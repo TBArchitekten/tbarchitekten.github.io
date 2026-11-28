@@ -17,6 +17,35 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-11-29 · Der Assistent weiß, was sich in den Projekten ändert, egal wer es ändert · Claude
+- Qué cambió y por qué: Gari (28.11., 23:25): «la asistente del chat también sepa de los cambios que hacen las IAs herramientas … que es la que debería estar como manager de todo». Grundlage für Schritt 3 (Samantha in den Werkzeugen).
+  - Datenbank: neue Tabelle `office_projekt_ereignisse`. Auslöser notieren jede Änderung in Planner, Terminplan, Listen und Desktop eines Projekts als kurzes Ereignis: was, wer (Person, KI nach Bestätigung, System) und wann.
+  - Kein Rauschen:
+    - dieselbe Sache durch dieselbe Person innerhalb von 10 Minuten ist ein Ereignis (das erste «alt», das letzte «neu»);
+    - viele neue, erledigte oder gelöschte Dinge auf einmal (eine Vorlage, ein Ordner voller Dateien) sind ein Ereignis mit Anzahl und bis zu 20 Namen;
+    - Zurückgestelltes ergibt «alt» = «neu», und der Assistent erwähnt es nicht.
+  - Listen: das Ereignis sagt, wovon die Zeile handelt (ihr erstes Textfeld). Was im Verlauf in zwei Schritten getippt oder zurückgenommen wird, schreibt auch das Ereignis fort.
+  - Lesen darf nur das Projektteam (RLS); selbst schreiben darf niemand. Scheitert ein Ereignis, wird die eigentliche Änderung trotzdem gespeichert.
+  - Motor (gari01234/minds #350, synchronisiert):
+    - `read_project_changes` liest die Ereignisse mit der Sitzung der Person, als lesbare Zeilen («Antonia: «Fliesenmuster anfragen» geändert (fällig 05.12.2026 → 12.12.2026)»);
+    - die Morgennachricht bekommt, was andere seit dem letzten Blick in die App geändert haben (mindestens 14 Stunden, höchstens 4 Tage), nur aus aktiven Projekten ihres Teams.
+- Archivos:
+  - `supabase/migrations/20261128231728_office_projekt_ereignisse.sql` (neu).
+  - `tests/sql/office-projekt-ereignisse-acceptance.sql` (neu, in `verify.yml` nach dem Schritt zum eigenen Namen).
+  - `tests/office-projekt-ereignisse.test.mjs` (neu).
+  - Motor aus Window: `supabase/functions/_shared/office-tools.mjs`, `_shared/isabella-presence.mjs`, `isabella-chat/index.ts`; Manifest weiter 102 Dateien. Dazu der Stift in `tests/office-assistent-schreibt.test.mjs`.
+- Base de datos: migración `office_projekt_ereignisse` — aplicada en Supabase: sí (MCP `apply_migration`, angekündigt; vorher im CI gegen eine leere Datenbank mit allen Migrationen geprüft). Registrierte Version 20261128231728.
+- Deploy de funciones: Window `isabella-chat`, `isabella-presence`; Office `isabella-chat`, `isabella-presence`.
+- Cómo se probó:
+  - SQL-Abnahme im CI (Planner, Terminplan, Listen über die echten Zeilen und ihren Verlauf, Desktop, Lesen und Schreiben). Lokal zusätzlich: ein Fehler beim Ereignis hält die Änderung nicht auf.
+  - Window 1317/1317 und `deno check` von `isabella-chat` und `isabella-presence`.
+  - Hier `node --test` 606/606.
+- Quedó pendiente o sin probar:
+  - Änderungen der Terminplan-KI zählen noch als Änderung der Person, weil die App sie mit deren Sitzung speichert. Sie werden «KI», wenn Samantha im Terminplan arbeitet (Schritt 3).
+  - Im echten Betrieb noch ungesehen: die Tabelle füllt sich ab jetzt.
+- Riesgos o decisiones que necesitan a Gari: Alte Ereignisse werden nicht von selbst gelöscht. Vorschlag: nach 180 Tagen löschen. Das ist Löschen und braucht dein OK.
+- PR: #227
+
 ### 2026-11-28 · Der Assistent schreibt im Projekt: Planner und Desktop, immer als Vorschlag · Claude
 - Qué cambió y por qué: Gari (28.11., 23:25): «Que pueda escribir: guardar en el Desktop, añadir filas a las listas y crear tareas del Planner, siempre como propuesta». Und (23:35): «Te doy el sí también para el paso 1».
   - Motor (gari01234/minds #349, synchronisiert): zwei Werkzeuge nur für das Office, `create_planner_task` und `save_to_desktop`, immer als Karte.
