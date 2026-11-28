@@ -17,6 +17,32 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-11-28 · Der Assistent schreibt im Projekt: Planner und Desktop, immer als Vorschlag · Claude
+- Qué cambió y por qué: Gari (28.11., 23:25): «Que pueda escribir: guardar en el Desktop, añadir filas a las listas y crear tareas del Planner, siempre como propuesta». Und (23:35): «Te doy el sí también para el paso 1».
+  - Motor (gari01234/minds #349, synchronisiert): zwei Werkzeuge nur für das Office, `create_planner_task` und `save_to_desktop`, immer als Karte.
+  - Projekt (Name oder Nummer), Spalte, Person aus dem Projektteam, Ordner und die eigene Datei des Assistenten löst der Motor mit dem Client der Person auf. Unklares kommt als Auswahl zurück und er fragt nach.
+  - Die App zeigt die Karte («Planner-Aufgabe anlegen · Projekt · Titel», «Im Desktop speichern · Projekt · Datei»), lässt Titel, Daten, Notizen bzw. den Dateinamen bearbeiten und schreibt erst nach «Bestätigen».
+  - Geschrieben wird mit der Sitzung der Person:
+    - die Aufgabe ans Ende ihrer Spalte;
+    - die Datei in den Desktop-Pfad, den die Speicherregeln verlangen (fremde Dateien werden abgelehnt, ohne Eintrag bleibt keine Datei zurück).
+  - Die Zeile der App nennt den Vorschlag: «Vorschlag: Planner-Aufgabe «…» in … · Bestätigung ausstehend.»
+  - Nebenbei: der Knopf im Bestätigen-Fenster sagte nach einem Fehler noch «Confirmar».
+- Archivos:
+  - Motor: `supabase/functions/_shared/office-tools.mjs` (neu) und `isabella-chat/index.ts`, beide aus Window; Manifest jetzt 102 Dateien.
+  - App: `app/turn-integrity.js` (romy5) aus Window; `app/app.js` (office65), `app/office.css` (office50), `app/index.html`.
+  - Tests: `tests/office-assistent-schreibt.test.mjs`, `tests/browser/office-assistent-schreibt.chromium.mjs` (neu, in `verify-romy-browser.yml`), dazu die Versionsstifte.
+- Base de datos: keine Migration. Es gelten die bestehenden Regeln für `isabella_tasks`, `minds_work_files` und den Speicher `minds-work`.
+- Deploy de funciones: Window `isabella-chat`; Office `isabella-chat`.
+- Cómo se probó:
+  - Window 1310/1310 und `deno check isabella-chat`.
+  - Hier `node --test` 602/602.
+  - Chromium: Planner-Karte schreibt genau eine Aufgabe ans Ende der Spalte; Text landet mit lesbarem Namen im Ordner; fremde Datei wird abgelehnt, nichts geschrieben.
+- Quedó pendiente o sin probar:
+  - Ein echter Vorschlag im Gespräch mit Samantha.
+  - Die Listen: sie kommen mit dem Projektdokumente-Spezialisten (Schritt 3), der ihre Spalten kennt und prüft.
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: #226
+
 ### 2026-11-28 · Jeder nennt seinen Assistenten; der Assistent duzt · Claude
 - Qué cambió y por qué: Gari (28.11., 12:28): «Propongo ponerle a todos por default KI-Assistent y que cada quien pueda escoger el suyo o dejarlo así». Seiner heißt «Samantha», Spitzname «Sam». Und: «Quiero que tutee, es más natural … acercarlo a Sam», «en todo lo del asistente, para todos».
   - Motor und gemeinsame Seiten aus Window (gari01234/minds #348): der Name kommt aus der eigenen Einstellung (`assistant_name`: name, spitzname, rufname); «Mein Assistent» im Menü; «du» in Chat, Live und Threads; der Vorgabename trägt im Satz seinen Artikel.

@@ -1,0 +1,107 @@
+// The assistant writes in a project only after the member confirms the card (Gari, 28.11.2026: «siempre como
+// propuesta»). Boots the whole Office app with a synthetic Supabase, puts a proposal into the chat and checks what
+// is written: a Planner task at the end of its column, or a text in the project's Desktop. No live services.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+
+const root=fileURLToPath(new URL('../../',import.meta.url));
+const fake=fs.readFileSync(new URL('./fixtures/fake-supabase.js',import.meta.url),'utf8');
+const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.json':'application/json'};
+const server=http.createServer((req,res)=>{
+  let p=decodeURIComponent(req.url.split('?')[0]);if(p.endsWith('/'))p+='index.html';
+  const file=path.join(root,p);
+  if(!file.startsWith(root)){res.writeHead(403);res.end();return}
+  fs.readFile(file,(e,b)=>{if(e){res.writeHead(404);res.end();return}
+    res.writeHead(200,{'content-type':types[path.extname(file)]||'application/octet-stream'});res.end(b)});
+}).listen(0);
+const browser=await chromium.launch({headless:true});
+test.after(async()=>{await browser.close();server.close()});
+
+const PROJECT='00000000-0000-4000-8000-0000000000a1',BUCKET='00000000-0000-4000-8000-0000000000b1';
+async function boot(rows){
+  const page=await browser.newPage({viewport:{width:1400,height:900}});
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase/,r=>r.fulfill({contentType:'text/javascript',body:fake}));
+  await page.route(/supabase\.co|fonts\.(googleapis|gstatic)|open-meteo/,r=>r.abort());
+  await page.addInitScript(r=>{window.__fakeRows=r},rows);
+  await page.goto(`http://localhost:${server.address().port}/app/#section=assistant`);
+  await page.waitForTimeout(1500);
+  return {page,errors};
+}
+async function offer(page,proposal){
+  await page.evaluate(p=>{
+    // As the shared engine delivers it: the canonical rows of the chat, the proposal in the metadata.
+    window.ISABELLA_APP.setOfficeMessages([{id:'m-vorschlag',role:'assistant',content:'Vorschlag: bitte prüfen.',created_at:new Date().toISOString(),
+      metadata:{assistant_prose:'Hier ist mein Vorschlag.',review_proposals:[p]}}]);
+  },proposal);
+  await page.click('[data-review-message="m-vorschlag"]');
+  await page.waitForSelector('#proposalConfirm');
+  return page.evaluate(()=>document.getElementById('modalBody')?.innerText||document.querySelector('.modal')?.innerText||'');
+}
+
+test('Planner: the card names project, column and person; confirming writes one task at the end of the column',async()=>{
+  const {page,errors}=await boot({minds_work_buckets:[{id:BUCKET}],isabella_tasks:[{id:'t-neu',work_sort_order:30}]});
+  try{
+    const text=await offer(page,{kind:'planner_task',action:'create',request_id:'r-planner',project_id:PROJECT,project:'2601 Wohnhaus Bernried',
+      title:'Fliesenmuster anfragen',bucket_id:BUCKET,bucket:'Bemusterung',assignee_id:null,assignee:null,start_date:null,due_date:'2026-12-05',
+      notes:'Drei Muster für das Bad im OG.',checklist:['Muster A','Muster B']});
+    assert.match(text,/Planner-Aufgabe anlegen · 2601 Wohnhaus Bernried · Fliesenmuster anfragen/);
+    assert.match(text,/Spalte: Bemusterung · Fällig: 05\.12\.2026/);
+    assert.match(text,/Erst mit deiner Bestätigung steht die Aufgabe im Planner\./);
+    assert.match(text,/Das Projektteam sieht die Aufgabe im Planner\./);
+    await page.evaluate(()=>{window.__writes=[]});
+    await page.click('#proposalConfirm');
+    await page.waitForTimeout(400);
+    const writes=await page.evaluate(()=>window.__writes.filter(w=>w.table==='isabella_tasks'&&w.op==='insert'));
+    assert.equal(writes.length,1);
+    const row=writes[0].value;
+    assert.deepEqual({title:row.title,project_id:row.project_id,work_bucket_id:row.work_bucket_id,work_sort_order:row.work_sort_order,
+      work_status:row.work_status,due_date:row.due_date,notes:row.notes,checks:row.checklist.map(x=>[x.text,x.done]),meta:row.metadata},
+      {title:'Fliesenmuster anfragen',project_id:PROJECT,work_bucket_id:BUCKET,work_sort_order:40,work_status:'not_started',due_date:'2026-12-05',
+       notes:'Drei Muster für das Bad im OG.',checks:[['Muster A',false],['Muster B',false]],meta:{source:'assistant',request_id:'r-planner'}});
+    assert.match(await page.evaluate(()=>document.body.innerText),/«Fliesenmuster anfragen» steht im Planner von 2601 Wohnhaus Bernried\./);
+    assert.deepEqual(errors,[]);
+  }finally{await page.close()}
+});
+
+test('Desktop: a text from the conversation is stored in the project with a readable name, only after confirming',async()=>{
+  const {page,errors}=await boot({minds_work_folders:[{id:'f1'}]});
+  try{
+    const text=await offer(page,{kind:'desktop_file',action:'create',request_id:'r-desk',project_id:PROJECT,project:'2601 Wohnhaus Bernried',
+      folder_id:'f1',folder:'Protokolle',file_name:'Bemusterung Bäder.md',source:'text',mime_type:'text/markdown',text:'# Bäder\n- Fliesen'});
+    assert.match(text,/Im Desktop speichern · 2601 Wohnhaus Bernried · Bemusterung Bäder\.md/);
+    assert.match(text,/Ordner: Protokolle · Text aus dem Gespräch/);
+    assert.match(text,/# Bäder/);
+    await page.evaluate(()=>{window.__writes=[]});
+    await page.click('#proposalConfirm');
+    await page.waitForTimeout(400);
+    const files=await page.evaluate(()=>window.__writes.filter(w=>w.table==='minds_work_files'&&w.op==='insert'));
+    assert.equal(files.length,1);
+    const f=files[0].value;
+    assert.equal(f.name,'Bemusterung Bäder.md');assert.equal(f.project_id,PROJECT);assert.equal(f.folder_id,'f1');
+    assert.equal(f.mime_type,'text/markdown');assert.equal(f.source_kind,'document');
+    assert.match(f.storage_path,new RegExp('^[^/]+/'+PROJECT+'/f1/\\d+-[a-z0-9]+-Bemusterung-Bader\\.md$'));
+    assert.deepEqual(f.metadata,{source:'assistant',request_id:'r-desk',artifact_id:null});
+    assert.match(await page.evaluate(()=>document.body.innerText),/«Bemusterung Bäder\.md» liegt im Desktop von 2601 Wohnhaus Bernried im Ordner «Protokolle»\./);
+    assert.deepEqual(errors,[]);
+  }finally{await page.close()}
+});
+
+test('Desktop: a file that is not the member\'s own is refused and nothing is written',async()=>{
+  const {page,errors}=await boot({});
+  try{
+    await offer(page,{kind:'desktop_file',action:'create',request_id:'r-fremd',project_id:PROJECT,project:'2601 Wohnhaus Bernried',
+      folder_id:null,folder:null,file_name:'Plan.pdf',source:'artifact',artifact_id:'a1',artifact_path:'jemand-anderes/x.pdf',mime_type:'application/pdf'});
+    await page.evaluate(()=>{window.__writes=[]});
+    await page.click('#proposalConfirm');
+    await page.waitForTimeout(400);
+    assert.deepEqual(await page.evaluate(()=>window.__writes.filter(w=>w.table==='minds_work_files')),[]);
+    assert.match(await page.evaluate(()=>document.body.innerText),/Diese Datei gehört nicht zu deinem Gespräch\./);
+    assert.deepEqual(errors,[]);
+  }finally{await page.close()}
+});
