@@ -58,7 +58,7 @@ begin
 
   -- Terminplan: «Bemusterung» verschoben, «Neu» dazu, «Alt» entfallen.
   insert into public.office_terminplan_instances(id,project_id,template_version,project_number,project_name,phase,owner_id,state)
-  values (plan,p,'t1','9901','Testhaus Ereignis','LPH 3',a,
+  values (plan,p,'t1','9901','Testhaus Ereignis','LPH3',a,
     '{"tasks":[{"id":"v1","name":"Bemusterung","start":"07.12.","end":"07.12."},{"id":"v2","name":"Alt","start":"01.12.","end":"02.12."},{"id":"v3","name":"Bleibt","start":"03.12.","end":"04.12."}]}');
   update public.office_terminplan_instances set state=
     '{"tasks":[{"id":"v1","name":"Bemusterung","start":"10.12.","end":"11.12."},{"id":"v3","name":"Bleibt","start":"03.12.","end":"04.12."},{"id":"v4","name":"Neu","start":"15.12.","end":"16.12."}]}'
