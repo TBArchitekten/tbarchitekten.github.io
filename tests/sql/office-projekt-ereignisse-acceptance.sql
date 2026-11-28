@@ -1,8 +1,14 @@
 -- Abnahme · Was sich in einem Projekt ändert, als Ereignisse für den Assistenten (Migration office_projekt_ereignisse).
 -- Erfundene Personen und ein erfundenes Projekt; alles in einer Transaktion, die am Ende zurückgerollt wird.
--- A ist im Team des Projekts, B nicht. Geprüft wird: Planner (neu, zwei Änderungen in 10 Minuten = ein Ereignis mit
--- dem ersten «alt» und dem letzten «neu», die Reihenfolge allein ist kein Ereignis, erledigt), Terminplan (verschoben,
--- neu, entfallen), Liste (Änderung der KI), Desktop (Datei des Assistenten); A liest alles, B nichts, niemand schreibt selbst.
+-- A ist im Team des Projekts, B nicht. Geprüft wird:
+--  · Planner: neu; zwei Änderungen in 10 Minuten = ein Ereignis mit dem ersten «alt» und dem letzten «neu»; die
+--    Reihenfolge allein ist kein Ereignis; zurückgestellt heißt «alt» = «neu»; erledigt; viele neue oder gelöschte
+--    Aufgaben auf einmal = ein Ereignis mit der Anzahl; eine Aufgabe des Assistenten zählt als KI.
+--  · Terminplan: verschoben, neu, entfallen.
+--  · Listen (über die echten Zeilen und ihren Verlauf): zwei neue Zeilen = ein Ereignis; in zwei Schritten getippt =
+--    ein Ereignis mit dem ersten «alt»; eine Änderung der KI; zurückgenommen = «alt» = «neu».
+--  · Desktop: zwei Dateien des Assistenten im selben Ordner = ein Ereignis.
+--  · A liest alles, B nichts, niemand schreibt selbst.
 begin;
 insert into auth.users(id,aud,role,email,instance_id) values
  ('f9200000-0000-4000-8000-00000000000a','authenticated','authenticated','ereignis-a@example.invalid','00000000-0000-0000-0000-000000000000'),
@@ -25,14 +31,21 @@ declare
   task constant uuid := 'f9200000-0000-4000-8000-0000000000c1';
   plan constant uuid := 'f9200000-0000-4000-8000-0000000000d1';
   doc constant uuid := 'f9200000-0000-4000-8000-0000000000f1';
+  z1 constant uuid := 'f9200000-0000-4000-8000-0000000000f2';
+  z2 constant uuid := 'f9200000-0000-4000-8000-0000000000f3';
   erwartet constant text :=
-       'planner_neu=Fliesenmuster anfragen|Bemusterung|2026-12-05|person|A; '
+       'planner_neu=Fliesenmuster anfragen|Bemusterung|2026-12-05|person|A|1; '
     || 'planner_geaendert=1|"2026-12-05"|"2026-12-12"|"Bemusterung"|"Ausführung"; '
-    || 'nur_reihenfolge=1; planner_erledigt=1; '
+    || 'nur_reihenfolge=1; zurueck="2026-12-05"|"2026-12-05"; planner_erledigt=1; '
+    || 'planner_viele=1|3|["Statik anfragen", "Brandschutz klären"]; planner_ki=Bemusterung Bäder|ki|1; '
+    || 'planner_geloescht=1|2|Statik anfragen; '
     || 'terminplan=3|"10.12."|"Neu"|null|1; '
-    || 'liste=Klärungsliste Nr 3|ki|"offen"|"gelöst"; '
-    || 'desktop=Protokoll.md|ki|Protokolle; '
-    || 'A_liest=6; B_liest=0; schreiben=verweigert; ';
+    || 'liste_neu=Klärungsliste Nr 1|2|Brandschutz Treppenhaus|["Fenster Süd"]|person; '
+    || 'liste_geaendert=1|Brandschutz Treppenhaus|"offen"|"gelöst"; '
+    || 'liste_ki=Klärungsliste Nr 2|ki|Fenster Süd|null|"Dreifachverglasung"; '
+    || 'liste_zurueck=2|null|null; '
+    || 'desktop=Protokoll.md|ki|Protokolle|2|["Protokoll 2.md"]; '
+    || 'A_liest=11; B_liest=0; schreiben=verweigert; ';
 begin
   -- A arbeitet im Projekt (auth.uid() = A); geschrieben wird hier als Eigentümer, die Leserechte prüft der Schluss.
   perform set_config('request.jwt.claims', '{"sub":"f9200000-0000-4000-8000-00000000000a","role":"authenticated"}', true);
@@ -40,7 +53,7 @@ begin
   -- Planner
   insert into public.isabella_tasks(id,user_id,title,project_id,work_bucket_id,due_date,work_sort_order)
   values (task,a,'Fliesenmuster anfragen',p,'f9200000-0000-4000-8000-0000000000b1','2026-12-05',10);
-  select titel||'|'||(details->>'spalte')||'|'||(details->>'faellig')||'|'||quelle||'|'||case when wer=a then 'A' else '?' end into t
+  select titel||'|'||(details->>'spalte')||'|'||(details->>'faellig')||'|'||quelle||'|'||case when wer=a then 'A' else '?' end||'|'||anzahl into t
     from public.office_projekt_ereignisse where project_id=p and bereich='planner' and art='neu';
   r := r || 'planner_neu=' || coalesce(t,'-') || '; ';
   update public.isabella_tasks set due_date='2026-12-08' where id=task;
@@ -52,9 +65,26 @@ begin
   update public.isabella_tasks set work_sort_order=50, sort_order=50 where id=task;
   select count(*) into n from public.office_projekt_ereignisse where project_id=p and bereich='planner' and art='geaendert';
   r := r || 'nur_reihenfolge=' || n || '; ';
+  update public.isabella_tasks set due_date='2026-12-05' where id=task;
+  select (details->'faellig'->'alt')::text||'|'||(details->'faellig'->'neu')::text into t
+    from public.office_projekt_ereignisse where project_id=p and bereich='planner' and art='geaendert';
+  r := r || 'zurueck=' || coalesce(t,'-') || '; ';
   update public.isabella_tasks set completed_at=now(), work_status='completed' where id=task;
   select count(*) into n from public.office_projekt_ereignisse where project_id=p and bereich='planner' and art='erledigt';
   r := r || 'planner_erledigt=' || n || '; ';
+  insert into public.isabella_tasks(id,user_id,title,project_id) values
+    ('f9200000-0000-4000-8000-0000000000c2',a,'Statik anfragen',p),('f9200000-0000-4000-8000-0000000000c3',a,'Brandschutz klären',p);
+  select count(*)::text||'|'||max(anzahl)::text||'|'||max((details->'weitere')::text) into t
+    from public.office_projekt_ereignisse where project_id=p and bereich='planner' and art='neu' and quelle='person';
+  r := r || 'planner_viele=' || coalesce(t,'-') || '; ';
+  insert into public.isabella_tasks(user_id,title,project_id,metadata) values (a,'Bemusterung Bäder',p,'{"source":"assistant"}');
+  select titel||'|'||quelle||'|'||anzahl into t
+    from public.office_projekt_ereignisse where project_id=p and bereich='planner' and art='neu' and quelle='ki';
+  r := r || 'planner_ki=' || coalesce(t,'-') || '; ';
+  delete from public.isabella_tasks where id in ('f9200000-0000-4000-8000-0000000000c2','f9200000-0000-4000-8000-0000000000c3');
+  select count(*)::text||'|'||max(anzahl)::text||'|'||min(titel) into t
+    from public.office_projekt_ereignisse where project_id=p and bereich='planner' and art='geloescht';
+  r := r || 'planner_geloescht=' || coalesce(t,'-') || '; ';
 
   -- Terminplan: «Bemusterung» verschoben, «Neu» dazu, «Alt» entfallen.
   insert into public.office_terminplan_instances(id,project_id,template_version,project_number,project_name,phase,owner_id,state)
@@ -68,20 +98,40 @@ begin
     from public.office_projekt_ereignisse where project_id=p and bereich='terminplan';
   r := r || 'terminplan=' || coalesce(t,'-') || '; ';
 
-  -- Liste: die KI hat in der Klärungsliste den Status geändert.
+  -- Liste, über die echten Zeilen: zwei neue Zeilen, eine in zwei Schritten getippte Änderung, eine Änderung der KI
+  -- (Verlaufseintrag «romy») und eine zurückgenommene Änderung.
   insert into public.office_projektdokumente(id,project_id,art,owner_id) values (doc,p,'klaerungsliste',a);
-  insert into public.office_projektdokument_aenderungen(dokument_id,nr,vorgang,feld,alt,neu,quelle,user_id)
-  values (doc,3,'geaendert','status','"offen"','"gelöst"','romy',a);
-  select titel||'|'||quelle||'|'||(details->'status'->'alt')::text||'|'||(details->'status'->'neu')::text into t
-    from public.office_projekt_ereignisse where project_id=p and bereich='liste';
-  r := r || 'liste=' || coalesce(t,'-') || '; ';
+  insert into public.office_projektdokument_zeilen(id,dokument_id,daten) values
+    (z1,doc,'{"sachverhalt":"Brandschutz Treppenhaus","status":"offen"}'),(z2,doc,'{"sachverhalt":"Fenster Süd","status":"offen"}');
+  select titel||'|'||anzahl||'|'||(details->>'zeile')||'|'||(details->'weitere')::text||'|'||quelle into t
+    from public.office_projekt_ereignisse where project_id=p and bereich='liste' and art='neu';
+  r := r || 'liste_neu=' || coalesce(t,'-') || '; ';
+  update public.office_projektdokument_zeilen set daten = daten || '{"status":"in Klärung"}' where id=z1;
+  update public.office_projektdokument_zeilen set daten = daten || '{"status":"gelöst"}' where id=z1;
+  select count(*)::text||'|'||max(details->>'zeile')||'|'||max((details->'status'->'alt')::text)||'|'||max((details->'status'->'neu')::text) into t
+    from public.office_projekt_ereignisse where project_id=p and bereich='liste' and art='geaendert' and ref_id=z1::text;
+  r := r || 'liste_geaendert=' || coalesce(t,'-') || '; ';
+  insert into public.office_projektdokument_aenderungen(dokument_id,zeile_id,nr,vorgang,feld,alt,neu,quelle,user_id)
+  values (doc,z2,2,'geaendert','loesung',null,'"Dreifachverglasung"','romy',a);
+  select titel||'|'||quelle||'|'||(details->>'zeile')||'|'||(details->'loesung'->'alt')::text||'|'||(details->'loesung'->'neu')::text into t
+    from public.office_projekt_ereignisse where project_id=p and bereich='liste' and art='geaendert' and ref_id=z2::text and quelle='ki';
+  r := r || 'liste_ki=' || coalesce(t,'-') || '; ';
+  update public.office_projektdokument_zeilen set daten = daten || '{"ort":"Achse 3"}' where id=z2;
+  update public.office_projektdokument_zeilen set daten = daten || '{"ort":""}' where id=z2;
+  select (select count(*) from public.office_projekt_ereignisse where project_id=p and bereich='liste' and art='geaendert' and ref_id=z2::text)::text
+         ||'|'||(details->'ort'->'alt')::text||'|'||(details->'ort'->'neu')::text into t
+    from public.office_projekt_ereignisse where project_id=p and bereich='liste' and art='geaendert' and ref_id=z2::text and quelle='person';
+  r := r || 'liste_zurueck=' || coalesce(t,'-') || '; ';
 
-  -- Desktop: eine Datei, die der Assistent nach der Bestätigung gespeichert hat.
+  -- Desktop: zwei Dateien, die der Assistent nach der Bestätigung im selben Ordner gespeichert hat.
   insert into public.minds_work_folders(id,user_id,project_id,name) values ('f9200000-0000-4000-8000-0000000000a1',a,p,'Protokolle');
-  insert into public.minds_work_files(user_id,project_id,folder_id,name,mime_type,size_bytes,storage_path,source_kind,metadata)
-  values (a,p,'f9200000-0000-4000-8000-0000000000a1','Protokoll.md','text/markdown',12,
-          'f9200000-0000-4000-8000-00000000000a/f9200000-0000-4000-8000-0000000000e1/f9200000-0000-4000-8000-0000000000a1/1-x-Protokoll.md','document','{"source":"assistant"}');
-  select titel||'|'||quelle||'|'||(details->>'ordner') into t from public.office_projekt_ereignisse where project_id=p and bereich='desktop';
+  insert into public.minds_work_files(user_id,project_id,folder_id,name,mime_type,size_bytes,storage_path,source_kind,metadata) values
+    (a,p,'f9200000-0000-4000-8000-0000000000a1','Protokoll.md','text/markdown',12,
+     'f9200000-0000-4000-8000-00000000000a/f9200000-0000-4000-8000-0000000000e1/f9200000-0000-4000-8000-0000000000a1/1-x-Protokoll.md','document','{"source":"assistant"}'),
+    (a,p,'f9200000-0000-4000-8000-0000000000a1','Protokoll 2.md','text/markdown',14,
+     'f9200000-0000-4000-8000-00000000000a/f9200000-0000-4000-8000-0000000000e1/f9200000-0000-4000-8000-0000000000a1/2-x-Protokoll-2.md','document','{"source":"assistant"}');
+  select titel||'|'||quelle||'|'||(details->>'ordner')||'|'||anzahl||'|'||(details->'weitere')::text into t
+    from public.office_projekt_ereignisse where project_id=p and bereich='desktop';
   r := r || 'desktop=' || coalesce(t,'-') || '; ';
 
   -- Lesen: A (im Team) alles, B (nicht im Team) nichts; selbst schreiben darf niemand.
