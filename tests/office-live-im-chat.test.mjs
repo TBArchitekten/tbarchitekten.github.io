@@ -41,7 +41,7 @@ test('Live-Seite im Rahmen kompakt; Farben des Blatts aus den Tokens',()=>{
   assert.doesNotMatch(blatt,/#[0-9a-f]{3,8}\b/i,'keine eigenen Farben');
   assert.match(blatt,/background:var\(--m-paper\);border:1px solid var\(--m-border\)/);
   const index=read('app/index.html');
-  for(const v of ['./voice-output.css?v=office4','./shell.js?v=office69','./app.js?v=office64'])assert.ok(index.includes(v),v);
+  for(const v of ['./voice-output.css?v=office4','./shell.js?v=office69','./app.js?v=office65'])assert.ok(index.includes(v),v);
 });
 
 // Wie bei Claude (Gari, 28.11.2026): keine feste Dauer mehr; nach 2 Minuten ohne Gespräch endet Live von selbst,

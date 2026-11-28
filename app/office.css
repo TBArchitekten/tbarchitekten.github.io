@@ -205,3 +205,5 @@
   color:var(--m-ink);font:inherit;font-size:13.5px;resize:vertical;box-sizing:border-box}
 .cockpit-card [data-cockpit-knoepfe][hidden]{display:none}
 .cockpit-hinweis-gesendet{color:var(--m-ink-soft)}
+/* Assistent schreibt (28.11.2026): der Text, den er im Desktop speichern will, gekürzt zur Durchsicht. */
+.proposal-text{margin:8px 0 0;max-height:220px;overflow:auto;white-space:pre-wrap;word-break:break-word;font:inherit;font-size:var(--m-size-meta);color:var(--m-ink-soft);background:var(--m-fill);border-radius:10px;padding:var(--m-space-2) var(--m-space-3)}
