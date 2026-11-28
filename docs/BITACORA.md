@@ -41,7 +41,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
   - Ein echter Vorschlag im Gespräch mit Samantha.
   - Die Listen: sie kommen mit dem Projektdokumente-Spezialisten (Schritt 3), der ihre Spalten kennt und prüft.
 - Riesgos o decisiones que necesitan a Gari: keine.
-- PR: pendiente
+- PR: #226
 
 ### 2026-11-28 · Jeder nennt seinen Assistenten; der Assistent duzt · Claude
 - Qué cambió y por qué: Gari (28.11., 12:28): «Propongo ponerle a todos por default KI-Assistent y que cada quien pueda escoger el suyo o dejarlo así». Seiner heißt «Samantha», Spitzname «Sam». Und: «Quiero que tutee, es más natural … acercarlo a Sam», «en todo lo del asistente, para todos».
