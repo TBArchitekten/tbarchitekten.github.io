@@ -1,6 +1,6 @@
 {
   "source_repository": "gari01234/minds",
-  "source_sha": "edd0e15b97f558aa325f17b7ccb9841f34783eeb",
+  "source_sha": "51df1e0953310ade3a797da8da7c8adceb86f4a2",
   "mode": "engine",
   "files": [
     {
@@ -168,8 +168,8 @@
     {
       "source": "supabase/functions/_shared/isabella-presence.mjs",
       "target": "supabase/functions/_shared/isabella-presence.mjs",
-      "sha": "ded05fb9b08c76e0b765f16722d3d39f588a3d5a",
-      "bytes": 33200
+      "sha": "c4ed2d5472d3b85c97c01a37bb743c2d23ff7f01",
+      "bytes": 34432
     },
     {
       "source": "supabase/functions/_shared/isabella-radar.mjs",
@@ -258,8 +258,8 @@
     {
       "source": "supabase/functions/_shared/office-tools.mjs",
       "target": "supabase/functions/_shared/office-tools.mjs",
-      "sha": "f69e64fa3987d07be39c81740e17a808d192abea",
-      "bytes": 15453
+      "sha": "7b58ec4f0ac86ef497e403c2fb3572908da11d69",
+      "bytes": 26281
     },
     {
       "source": "supabase/functions/_shared/openai-agents-runtime.test.ts",
@@ -522,8 +522,8 @@
     {
       "source": "supabase/functions/isabella-chat/index.ts",
       "target": "supabase/functions/isabella-chat/index.ts",
-      "sha": "6d487c23fb2e32edcc7fcf60d53c0ff360665eb6",
-      "bytes": 313810
+      "sha": "2b472bbbfd5fc4f15bf093121a4d3c503723f144",
+      "bytes": 314436
     },
     {
       "source": "supabase/functions/isabella-delivery-runner/index.ts",

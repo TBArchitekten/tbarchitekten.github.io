@@ -171,6 +171,11 @@ jobs:
           container=$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -1)
           docker exec -i "$container" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d postgres \
             < tests/sql/office-push-eigener-name-acceptance.sql
+      - name: Verify that project changes become events for the assistant (Planner, Terminplan, lists, Desktop; merged within 10 minutes; team reads, nobody writes)
+        run: |
+          container=$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -1)
+          docker exec -i "$container" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d postgres \
+            < tests/sql/office-projekt-ereignisse-acceptance.sql
       - name: Verify browser error reports (members only, cleaned, counted, throttled, unreadable through the app)
         run: |
           container=$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -1)
