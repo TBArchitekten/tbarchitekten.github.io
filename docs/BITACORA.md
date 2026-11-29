@@ -17,6 +17,18 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-11-29 · Anfragen: Satz nach dem Senden ohne «ihr» · Claude
+- Qué cambió y por qué: Nach dem Senden stand «Ihr Assistent legt ihr die Anfrage vor», auch wenn ein Kollege gefragt wurde. Jetzt: «Gesendet an … Die Antwort erfährst du hier, sobald sie da ist.»
+- Archivos: `app/app.js` (office71), `app/index.html`; Stifte in den Tests nachgezogen.
+- Base de datos: ninguna.
+- Deploy de funciones: ninguno.
+- Cómo se probó: `node --test` (639 grün).
+- Quedó pendiente o sin probar: nichts.
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: #240
+
+---
+
 ### 2026-11-29 · Anfragen zwischen den Assistenten · Claude
 - Qué cambió y por qué: Gari, 29.11.: «Sobre los «Anfragen» … también tienes mi OK». Eine Person bittet eine Kollegin um etwas, meist zu einem gemeinsamen Projekt, über ihren Assistenten; der Assistent der Kollegin legt es ihr vor, sie antwortet, und der Assistent der fragenden Person erzählt ihr die Antwort.
   - Fragen: «Frag die Kollegin, ob sie die Fensterliste prüfen kann» → Karte «Anfrage an … · Projekt · Titel» (`send_anfrage`, immer zu bestätigen; Empfängerin und Projekt löst der Motor mit den Rechten der Person auf, nur aktive Mitglieder, mit Projekt nur aus dem Projektteam). Erst nach «Bestätigen» schreibt die App mit der Sitzung der Person.

@@ -2459,7 +2459,7 @@ async function applyAnfrageProposal(p){
     const {error}=await sb.from('office_anfragen').insert({an:p.an_id,project_id:p.project_id||null,titel:String(p.titel||'').trim().slice(0,200),
       text:String(p.text||'').trim().slice(0,4000),bis:p.bis||null,quelle:'ki'});
     if(error)throw new Error('Die Anfrage konnte nicht gesendet werden.');
-    closeModal();sayEvent('Gesendet an '+(p.an||'die Kollegin')+'. Ihr Assistent legt ihr die Anfrage vor; die Antwort erfährst du hier.');
+    closeModal();sayEvent('Gesendet an '+(p.an||'die Kollegin')+'. Die Antwort erfährst du hier, sobald sie da ist.');
     return;
   }
   const {data,error}=await sb.from('office_anfragen').update({status:p.status,antwort:p.antwort||null}).eq('id',p.anfrage_id).select('id');

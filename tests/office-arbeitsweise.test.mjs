@@ -57,7 +57,7 @@ test('app: a wish is a card, written with the member\'s session, and says who se
   assert.match(app,/await personal\.noteWish\(p\);/);
   assert.match(app,/'Erst mit deiner Bestätigung steht der Wunsch auf der Liste\.'/);
   const html=read('app/index.html');
-  assert.match(html,/\.\/app\.js\?v=office70/);assert.match(html,/\.\/office-personal\.js\?v=romy6/);assert.match(html,/\.\/turn-integrity\.js\?v=romy8/);
+  assert.match(html,/\.\/app\.js\?v=office71/);assert.match(html,/\.\/office-personal\.js\?v=romy6/);assert.match(html,/\.\/turn-integrity\.js\?v=romy8/);
 });
 
 test('engine and panel come from Window: server rules in the chat, morning message and Live; Arbeitsweise in Mein Assistent',()=>{
