@@ -17,6 +17,35 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-11-29 · Arbeitsweise des Assistenten auf dem Server, mit Verlauf, Rückgängig und Wunschliste · Claude
+- Qué cambió y por qué: Schritt 1 aus Garis Plan (28.11., 23:35 freigegeben; 29.11., 07:16 «Has estos tres pasos»).
+  - Das Problem: Was eine Person ihrem Assistenten über seine Arbeitsweise bestätigt («ab jetzt …», z. B. wie die Morgennachricht aufgebaut ist), lag nur im Browser des jeweiligen Geräts. Morgennachricht, Live, Routinen und andere Geräte kannten es nicht.
+  - Datenbank: Die Regeln liegen jetzt wie im Motor in `isabella_preferences` (`assistant`, `value.behaviorRules`).
+    - Geändert wird nur über `office_assistent_regeln_setzen`: höchstens 20 Regeln zu je 300 Zeichen, Doppeltes fällt weg, andere Einstellungen bleiben. War ein anderes Gerät schneller, ändert sich nichts.
+    - Jede Änderung landet im Verlauf (`office_assistent_regeln_verlauf`); `office_assistent_regeln_rueckgaengig` nimmt die letzte zurück (noch einmal: stellt sie wieder her).
+    - Was ein Browser noch lokal hatte, kommt einmalig dazu (`uebernahme`), nie über Regeln, die schon auf dem Server stehen.
+  - Motor (Window #351, synchronisiert):
+    - im Office gilt im Chat die Liste des Servers, auch in Routinen und auf jedem Gerät;
+    - Morgennachricht und Live bekommen den Block «FORMA DE TRABAJAR», ans Ende gestellt und nach der Namensanpassung, damit die Worte der Person nie umgeschrieben werden;
+    - neues Werkzeug `note_wish`.
+  - App:
+    - die bestätigte Karte geht über den Server und meldet erst danach «Übernommen …»;
+    - «Mein Assistent → Arbeitsweise» zeigt die Regeln zum Bearbeiten, den Verlauf und «Letzte Änderung rückgängig»;
+    - Wünsche, die neuen Code brauchen (`office_assistent_wuensche`), sieht die Person selbst; die Administration sieht alle und gibt Status und Antwort.
+- Archivos:
+  - `supabase/migrations/<Version>_office_assistent_arbeitsweise.sql` (neu); `tests/sql/office-assistent-arbeitsweise-acceptance.sql` (neu, in `verify.yml`).
+  - `app/app.js` (office66), `app/index.html`.
+  - Aus Window: `app/office-personal.js` (romy6), `app/turn-integrity.js` (romy6), `supabase/functions/_shared/arbeitsweise.mjs` (neu, Manifest 103), `office-tools.mjs`, `isabella-presence.mjs`, `live-context.mjs`, `isabella-chat`, `isabella-live-session`.
+  - Tests: `tests/office-arbeitsweise.test.mjs` (neu), zwei neue Browser-Tests in `tests/browser/office-assistent-schreibt.chromium.mjs`, Stifte nachgezogen.
+- Base de datos: migración `office_assistent_arbeitsweise` — aplicada en Supabase: siehe unten (angekündigt; vorher im CI geprüft).
+- Deploy de funciones: Window `isabella-chat`, `isabella-presence`, `isabella-live-session`; Office ebenso.
+- Cómo se probó:
+  - SQL-Abnahme lokal und im CI: Setzen, veraltet, zu lang/zu viele, Übernahme, Rückgängig hin und zurück, fremde Person sieht und ändert nichts, Wünsche mit Administration.
+  - Window 1324/1324; hier `node --test` 612/612; Chromium (Karte «Wunsch», Karte «Arbeitsweise»).
+- Quedó pendiente o sin probar: Die erste echte Änderung im Chat und eine Morgennachricht mit einer eigenen Regel; beides zeigt sich ab jetzt im Betrieb.
+- Riesgos o decisiones que necesitan a Gari: ninguna.
+- PR: pendiente
+
 ### 2026-11-29 · Projekt-Ereignisse nach 180 Tagen löschen · Claude
 - Qué cambió y por qué: Gari (29.11., 07:16): «Tienes mi OK» zum Vorschlag, Projekt-Ereignisse nach 180 Tagen zu löschen. Jede Nacht um 03:29 UTC löscht `private.office_projekt_ereignisse_aufraeumen()` die Ereignisse, die zuletzt vor mehr als 180 Tagen geändert wurden. Aufgaben, Pläne, Listen und Dateien bleiben unberührt; die App kann das Löschen nicht auslösen.
 - Archivos: `supabase/migrations/20261129062307_office_projekt_ereignisse_aufbewahrung.sql` (neu); `tests/sql/office-projekt-ereignisse-acceptance.sql` (zweiter Block); `tests/office-projekt-ereignisse.test.mjs`.

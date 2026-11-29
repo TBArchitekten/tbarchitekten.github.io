@@ -105,3 +105,40 @@ test('Desktop: a file that is not the member\'s own is refused and nothing is wr
     assert.deepEqual(errors,[]);
   }finally{await page.close()}
 });
+
+test('Wish: the card says who sees it; confirming writes one wish with the member\'s session',async()=>{
+  const {page,errors}=await boot({office_assistent_wuensche:[{id:'w-neu'}]});
+  try{
+    const text=await offer(page,{kind:'wunsch',action:'create',request_id:'r-wunsch',wunsch:'Der Planner soll Feiertage zeigen.',warum:'Damit keine Frist auf einen Feiertag fällt.'});
+    assert.match(text,/Wunsch notieren · Der Planner soll Feiertage zeigen\./);
+    assert.match(text,/Erst mit deiner Bestätigung steht der Wunsch auf der Liste\./);
+    assert.match(text,/Sichtbar für dich und die Administration, in «Mein Assistent»\./);
+    await page.evaluate(()=>{window.__writes=[]});
+    await page.click('#proposalConfirm');
+    await page.waitForTimeout(400);
+    const writes=await page.evaluate(()=>window.__writes.filter(w=>w.table==='office_assistent_wuensche'&&w.op==='insert'));
+    assert.equal(writes.length,1);
+    assert.deepEqual(writes[0].value,{user_id:'11111111-1111-4111-8111-111111111111',wunsch:'Der Planner soll Feiertage zeigen.',
+      warum:'Damit keine Frist auf einen Feiertag fällt.',quelle:'ki'});
+    assert.match(await page.evaluate(()=>document.body.innerText),/Notiert\. Den Wunsch siehst du in «Mein Assistent»; die Administration auch\./);
+    assert.deepEqual(errors,[]);
+  }finally{await page.close()}
+});
+
+test('Way of working: a confirmed rule goes to the server, based on what the server has, and says where it counts',async()=>{
+  const {page,errors}=await boot({isabella_preferences:[{value:{behaviorRules:['Kurz antworten.'],curiosityEnabled:true}}]});
+  try{
+    await page.evaluate(()=>{const c=window.MINDS_SUPABASE;c.rpc=async(name,args)=>{window.__calls.push('rpc:'+name);window.__rpc=[name,args];
+      return {data:{status:'ok',regeln:args.p_regeln},error:null}}});
+    const text=await offer(page,{kind:'assistant_preferences',action:'update',request_id:'r-regel',add_rules:['Morgens zuerst die Termine, dann die Fristen.'],remove_rules:[]});
+    assert.match(text,/1 Regel übernehmen/);
+    assert.match(text,/Gilt danach im Chat, in der Morgennachricht, in Live und in den Routinen; rückgängig in «Mein Assistent»\./);
+    await page.click('#proposalConfirm');
+    await page.waitForTimeout(400);
+    assert.deepEqual(await page.evaluate(()=>window.__rpc),['office_assistent_regeln_setzen',
+      {p_regeln:['Kurz antworten.','Morgens zuerst die Termine, dann die Fristen.'],p_quelle:'ki',p_basis:['Kurz antworten.']}]);
+    assert.deepEqual(await page.evaluate(()=>window.ISABELLA_APP.getState().assistantPreferences.behaviorRules),['Kurz antworten.','Morgens zuerst die Termine, dann die Fristen.']);
+    assert.match(await page.evaluate(()=>document.body.innerText),/Übernommen\. Das gilt jetzt im Chat, in der Morgennachricht, in Live und in den Routinen/);
+    assert.deepEqual(errors,[]);
+  }finally{await page.close()}
+});

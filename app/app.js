@@ -1739,6 +1739,8 @@ function proposalLabel(p){
   // Office (28.11.2026): what the assistant may write in a project, always as a proposal (office-tools.mjs).
   if(p.kind==='planner_task')return ['Planner-Aufgabe anlegen',p.project,p.title].filter(Boolean).join(' · ');
   if(p.kind==='desktop_file')return ['Im Desktop speichern',p.project,p.file_name].filter(Boolean).join(' · ');
+  // 29.11.2026: a wish that needs new code (office_assistent_wuensche).
+  if(p.kind==='wunsch')return 'Wunsch notieren · '+String(p.wunsch||'').slice(0,160);
   if(p.kind==='routine'){
     const verb={create:'Einrichten',update:'Aktualisieren',pause:'Pausieren',resume:'Fortsetzen',delete:'Löschen'}[p.action||'create']||'Prüfen';
     if(['pause','resume','delete'].includes(p.action))return 'Routine '+verb.toLowerCase()+' · '+p.title;
@@ -1790,6 +1792,17 @@ function proposalEditor(p,onDone){
       const start=$('#plannerStart').value||null,due=$('#plannerDue').value||null;
       if(start&&due&&due<start){sayEvent('Fällig liegt vor dem Start.');return}
       onDone?.({...p,title,start_date:start,due_date:due,notes:$('#plannerNotes').value.trim()||null})};
+    return;
+  }
+  if(p.kind==='wunsch'){
+    modal('Wunsch prüfen',`<div class="form proposal-editor">
+      <label>Wunsch<textarea id="wishText" rows="3" maxlength="1000">${esc(p.wunsch||'')}</textarea></label>
+      <label>Wofür (optional)<textarea id="wishWhy" rows="2" maxlength="1000">${esc(p.warum||'')}</textarea></label>
+      <div class="confirm-actions"><button id="proposalEditCancel" class="secondary">Zurück</button><button id="proposalEditSave" class="primary">Übernehmen</button></div>
+    </div>`);
+    $('#proposalEditCancel').onclick=()=>onDone?.(null);
+    $('#proposalEditSave').onclick=()=>{const wunsch=$('#wishText').value.trim();if(wunsch.length<3)return;
+      onDone?.({...p,wunsch,warum:$('#wishWhy').value.trim()||null})};
     return;
   }
   if(p.kind==='desktop_file'){
@@ -2003,6 +2016,7 @@ function proposalDetails(p){
   if(p.kind==='planner_task')return `<div class="small">${[p.bucket?'Spalte: '+esc(p.bucket):'',p.assignee?'Zuständig: '+esc(p.assignee):'',
     p.start_date?'Start: '+esc(deDay(p.start_date)):'',p.due_date?'Fällig: '+esc(deDay(p.due_date)):''].filter(Boolean).join(' · ')||'Ohne Spalte, ohne Termin'}</div>${p.notes?`<p>${esc(p.notes)}</p>`:''}${(p.checklist||[]).length?`<ul class="small">${p.checklist.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}<div class="small">Das Projektteam sieht die Aufgabe im Planner.</div>`;
   if(p.kind==='desktop_file')return `<div class="small">${esc(p.folder?'Ordner: '+p.folder:'Oberste Ebene des Desktops')} · ${p.source==='artifact'?'Datei, die der Assistent erstellt hat':'Text aus dem Gespräch'}</div>${p.source==='text'?`<pre class="proposal-text">${esc(String(p.text||'').slice(0,1200))}${String(p.text||'').length>1200?'\n…':''}</pre>`:''}<div class="small">Das Projektteam sieht die Datei im Desktop.</div>`;
+  if(p.kind==='wunsch')return `<p>${esc(p.wunsch||'')}</p>${p.warum?`<div class="small">Wofür: ${esc(p.warum)}</div>`:''}<div class="small">Sichtbar für dich und die Administration, in «Mein Assistent».</div>`;
   if(p.kind==='routine')return `<p>${esc(p.instruction||'')}</p><div class="small">${esc(p.timezone||'')}${p.before?' · Aktuell: '+esc(p.before.schedule?.time||'')+' · '+(p.before.enabled?'Aktiv':'Pausiert'):''}</div>`;
   if(p.kind==='expectation')return `<p>${esc(p.expected_event||'')}</p><div class="small">${esc(p.due_date||'')}${p.due_time?' · '+esc(p.due_time):' · ohne genaue Uhrzeit'} · Läuft es ohne Beleg ab, bleibt es zur Prüfung offen.</div>`;
   if(p.kind==='standing_intent')return `<p>${esc(p.reminder_text||'')}</p><div class="small">Erinnerung im Gespräch; keine externe Überwachung · höchstens ${Number(p.max_triggers||3)} Hinweise · Abstand: ${Number(p.cooldown_hours??24)} Std. · läuft nach ${Number(p.expires_days||90)} Tagen ab</div>`;
@@ -2079,14 +2093,14 @@ function finalizeInlineReview(proposals,status){
 }
 function confirmProposal(p){
   p={...p,request_id:p.request_id||crypto.randomUUID()};
-  const reviewHint=p.kind==='planner_task'?'Erst mit deiner Bestätigung steht die Aufgabe im Planner.':p.kind==='desktop_file'?'Erst mit deiner Bestätigung liegt die Datei im Desktop des Projekts.':p.kind==='routine'?'Du kannst so bestätigen oder Inhalt und Zeitplan vorher anpassen.':p.kind==='standing_intent'?'Wird aktiv, wenn das Thema im Gespräch wieder auftaucht. Es wird nichts extern überwacht.':p.kind==='expectation'?'Das verfolgt ein künftiges Ereignis; ein verstrichenes Datum ohne Beleg gilt nicht als Fehler.':p.kind==='commitment'?'Das Ziel bleibt präsent, führt aber von sich aus keine Aktionen aus.':p.kind==='work_claim'?'Bitte besonders Status und Herkunft prüfen: Eine Quelle ist nicht automatisch eine bestätigte Tatsache.':p.kind==='skill_proposal'?'Diese Fähigkeit ist persönlich und wird erst mit der Bestätigung aktiv.':p.kind==='feed_preferences'?'Puedes revisar la constelación y los temas antes de modificar tu Feed.':p.kind==='assistant_preferences'?KI('Du kannst diese Verbesserung prüfen, bevor {wer} sie übernimmt.'):'Du kannst so bestätigen oder Name, Datum, Uhrzeit, Kategorie oder Projekt vorher anpassen.';
+  const reviewHint=p.kind==='wunsch'?'Erst mit deiner Bestätigung steht der Wunsch auf der Liste.':p.kind==='assistant_preferences'&&OFFICE?'Gilt danach im Chat, in der Morgennachricht, in Live und in den Routinen; rückgängig in «Mein Assistent».':p.kind==='planner_task'?'Erst mit deiner Bestätigung steht die Aufgabe im Planner.':p.kind==='desktop_file'?'Erst mit deiner Bestätigung liegt die Datei im Desktop des Projekts.':p.kind==='routine'?'Du kannst so bestätigen oder Inhalt und Zeitplan vorher anpassen.':p.kind==='standing_intent'?'Wird aktiv, wenn das Thema im Gespräch wieder auftaucht. Es wird nichts extern überwacht.':p.kind==='expectation'?'Das verfolgt ein künftiges Ereignis; ein verstrichenes Datum ohne Beleg gilt nicht als Fehler.':p.kind==='commitment'?'Das Ziel bleibt präsent, führt aber von sich aus keine Aktionen aus.':p.kind==='work_claim'?'Bitte besonders Status und Herkunft prüfen: Eine Quelle ist nicht automatisch eine bestätigte Tatsache.':p.kind==='skill_proposal'?'Diese Fähigkeit ist persönlich und wird erst mit der Bestätigung aktiv.':p.kind==='feed_preferences'?'Puedes revisar la constelación y los temas antes de modificar tu Feed.':p.kind==='assistant_preferences'?KI('Du kannst diese Verbesserung prüfen, bevor {wer} sie übernimmt.'):'Du kannst so bestätigen oder Name, Datum, Uhrzeit, Kategorie oder Projekt vorher anpassen.';
   modal('Bestätigen',`<div class="row"><div class="row-main"><b>${esc(proposalLabel(p))}</b><div class="small" style="margin-top:7px">${esc(reviewHint)}</div>${proposalDetails(p)}</div></div><div class="proposal-actions"><button id="proposalCancel" class="secondary">Abbrechen</button><button id="proposalEdit" class="secondary">Anpassen</button><button id="proposalConfirm" class="primary">Bestätigen</button></div>`);
   $('#proposalCancel').onclick=()=>{state.pendingIntent=null;save();proposalFeedback('rejected',p);finalizeInlineReview(p,'rejected');closeModal();sayEvent('Keine Änderung.')};
   $('#proposalEdit').onclick=()=>proposalEditor(p,q=>{if(q)confirmProposal(reviewedProposal(p,q));else confirmProposal(p)});
   $('#proposalConfirm').onclick=()=>{
     const b=$('#proposalConfirm');if(b.disabled)return;
     b.disabled=true;b.textContent='Speichere …';
-    const verified=p.kind==='routine'||p.kind==='planner_task'||p.kind==='desktop_file'||(p.kind==='task'&&['update','create'].includes(p.action||'create'));
+    const verified=p.kind==='routine'||p.kind==='planner_task'||p.kind==='desktop_file'||p.kind==='wunsch'||(OFFICE&&p.kind==='assistant_preferences')||(p.kind==='task'&&['update','create'].includes(p.action||'create'));
     // For a verified calendar mutation, accepting a proposal cannot precede
     // its canonical write receipt. The legacy feedback remains unchanged for
     // other kinds until each gains the same reviewed executor.
@@ -2109,7 +2123,7 @@ function confirmProposals(list){
   $$('[data-proposal-edit]').forEach(b=>b.onclick=()=>{const i=Number(b.dataset.proposalEdit);proposalEditor(items[i],q=>{if(q)items[i]=reviewedProposal(items[i],q);confirmProposals(items)})});
   $('#proposalBatchCancel').onclick=()=>{state.pendingIntent=null;save();for(const p of items)proposalFeedback('rejected',p);finalizeInlineReview(items,'rejected');closeModal();sayEvent('Keine Änderung.')};
   $('#proposalBatchConfirm').onclick=async()=>{const b=$('#proposalBatchConfirm');if(b.disabled)return;b.disabled=true;b.textContent='Speichere …';state.pendingIntent=null;save();const appliedTasks=[];let marked=false;try{for(const p of items){
-      const verified=p.kind==='routine'||p.kind==='planner_task'||p.kind==='desktop_file'||(p.kind==='task'&&['update','create'].includes(p.action||'create'));
+      const verified=p.kind==='routine'||p.kind==='planner_task'||p.kind==='desktop_file'||p.kind==='wunsch'||(OFFICE&&p.kind==='assistant_preferences')||(p.kind==='task'&&['update','create'].includes(p.action||'create'));
       if(!verified)proposalFeedback('accepted',p);
       await Promise.resolve().then(()=>applyProposal(p,{quiet:true}));
       if(verified)proposalFeedback('accepted',p);
@@ -2344,7 +2358,29 @@ function applyFeedPreferencesProposal(p){
   const added=(p.add_entities||[]).length,removed=(p.remove_entities||[]).length,weatherChanged=Object.prototype.hasOwnProperty.call(p,'weather_location');
   sayEvent(`Listo. Actualicé tu Feed${added?' y añadí '+added+(added===1?' seguimiento':' seguimientos'):''}${removed?'; quité '+removed:''}${weatherChanged?(weatherLocation?'; usaré '+weatherLocation+' como lugar habitual para el clima':'; dejé el clima sin ubicación habitual'):''}. La próxima edición ya usará estos ajustes.`);
 }
+// Office (29.11.2026): the way of working lives on the server (office-personal.js → office_assistent_regeln_setzen),
+// so chat, morning message, Live, routines and every device follow it; the change is only reported once stored.
+async function applyOfficeRuleProposal(p){
+  const personal=window.TBA_OFFICE_PERSONAL;
+  if(!personal?.applyRuleProposal)throw new Error('Die Arbeitsweise ist gerade nicht erreichbar.');
+  const result=await personal.applyRuleProposal(p);
+  closeModal();
+  sayEvent(result.status==='ok'?'Übernommen. Das gilt jetzt im Chat, in der Morgennachricht, in Live und in den Routinen; rückgängig machen kannst du es in «Mein Assistent → Arbeitsweise».':'Das stand schon so in deiner Arbeitsweise.');
+}
+async function applyWishProposal(p){
+  const personal=window.TBA_OFFICE_PERSONAL;
+  if(!OFFICE||!personal?.noteWish)throw new Error('Die Wunschliste ist gerade nicht erreichbar.');
+  await personal.noteWish(p);
+  closeModal();
+  sayEvent('Notiert. Den Wunsch siehst du in «Mein Assistent»; die Administration auch.');
+}
+function setAssistantRules(rules){
+  const list=Array.isArray(rules)?rules.filter(x=>typeof x==='string').slice(0,20):[];
+  state.assistantPreferences={...base.assistantPreferences,...(state.assistantPreferences||{}),behaviorRules:list};
+  save();
+}
 function applyAssistantPreferencesProposal(p){
+  if(OFFICE)return applyOfficeRuleProposal(p);
   const prefs={...base.assistantPreferences,...(state.assistantPreferences||{})};
   const key=s=>String(s||'').trim().toLocaleLowerCase();
   const remove=new Set((p.remove_rules||[]).map(key).filter(Boolean));
@@ -2638,6 +2674,7 @@ function applyProposal(p,opts={}){
     return applyVerifiedTaskCreate(p,opts);
   if(p.kind==='planner_task')return applyPlannerTaskProposal(p)
   if(p.kind==='desktop_file')return applyDesktopFileProposal(p)
+  if(p.kind==='wunsch')return applyWishProposal(p)
   if(p.kind==='routine')return createRoutineProposal(p)
   if(p.kind==='standing_intent')return createStandingIntentProposal(p)
   if(p.kind==='expectation')return createExpectationProposal(p)
@@ -2645,7 +2682,7 @@ function applyProposal(p,opts={}){
   if(p.kind==='work_claim')return createWorkClaimProposal(p)
   if(p.kind==='skill_proposal')return createSkillProposal(p)
   if(p.kind==='feed_preferences'){applyFeedPreferencesProposal(p);return}
-  if(p.kind==='assistant_preferences'){applyAssistantPreferencesProposal(p);return}
+  if(p.kind==='assistant_preferences'){if(OFFICE)return applyAssistantPreferencesProposal(p);applyAssistantPreferencesProposal(p);return}
   const action=p.action||'create';
   const categoryId=p.category?state.categories.find(c=>c.name.toLowerCase()===String(p.category).toLowerCase())?.id:null;
   const projectId=p.project?state.projects.find(x=>x.name.toLowerCase()===String(p.project).toLowerCase())?.id:null;
@@ -5350,6 +5387,7 @@ window.ISABELLA_APP={
     renderMessages(true);
   },
   addAssistantMessage:(text)=>say('assistant',text),
+  setAssistantRules,
   addUserMessage:(text)=>say('user',text),
   refresh:()=>{renderMessages();renderToday();renderCalendar()},
   openAiUsage:()=>void aiUsagePanel(),
