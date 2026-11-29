@@ -1741,6 +1741,8 @@ function proposalLabel(p){
   if(p.kind==='desktop_file')return ['Im Desktop speichern',p.project,p.file_name].filter(Boolean).join(' · ');
   // 29.11.2026: a wish that needs new code (office_assistent_wuensche).
   if(p.kind==='wunsch')return 'Wunsch notieren · '+String(p.wunsch||'').slice(0,160);
+  // 29.11.2026: rows the Projektdokumente specialist prepared; they wait in the list for the team.
+  if(p.kind==='list_rows'){const n=(p.vorschlaege||[]).length;return [n+(n===1?' Vorschlag':' Vorschläge')+' für die '+(p.liste||'Liste'),p.project].filter(Boolean).join(' · ')}
   if(p.kind==='routine'){
     const verb={create:'Einrichten',update:'Aktualisieren',pause:'Pausieren',resume:'Fortsetzen',delete:'Löschen'}[p.action||'create']||'Prüfen';
     if(['pause','resume','delete'].includes(p.action))return 'Routine '+verb.toLowerCase()+' · '+p.title;
@@ -1792,6 +1794,18 @@ function proposalEditor(p,onDone){
       const start=$('#plannerStart').value||null,due=$('#plannerDue').value||null;
       if(start&&due&&due<start){sayEvent('Fällig liegt vor dem Start.');return}
       onDone?.({...p,title,start_date:start,due_date:due,notes:$('#plannerNotes').value.trim()||null})};
+    return;
+  }
+  if(p.kind==='list_rows'){
+    const rows=p.vorschlaege||[];
+    modal('Vorschläge prüfen',`<div class="form proposal-editor">
+      <div class="small">${esc(p.liste||'')} · ${esc(p.project||'')}</div>
+      ${rows.map((v,i)=>`<label class="settings-check"><input type="checkbox" data-list-row="${i}" checked><span>${esc(listRowLine(v))}</span></label>`).join('')}
+      <div class="confirm-actions"><button id="proposalEditCancel" class="secondary">Zurück</button><button id="proposalEditSave" class="primary">Übernehmen</button></div>
+    </div>`);
+    $('#proposalEditCancel').onclick=()=>onDone?.(null);
+    $('#proposalEditSave').onclick=()=>{const keep=$$('[data-list-row]').filter(x=>x.checked).map(x=>rows[Number(x.dataset.listRow)]).filter(Boolean);
+      if(!keep.length)return;onDone?.({...p,vorschlaege:keep})};
     return;
   }
   if(p.kind==='wunsch'){
@@ -2016,6 +2030,7 @@ function proposalDetails(p){
   if(p.kind==='planner_task')return `<div class="small">${[p.bucket?'Spalte: '+esc(p.bucket):'',p.assignee?'Zuständig: '+esc(p.assignee):'',
     p.start_date?'Start: '+esc(deDay(p.start_date)):'',p.due_date?'Fällig: '+esc(deDay(p.due_date)):''].filter(Boolean).join(' · ')||'Ohne Spalte, ohne Termin'}</div>${p.notes?`<p>${esc(p.notes)}</p>`:''}${(p.checklist||[]).length?`<ul class="small">${p.checklist.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}<div class="small">Das Projektteam sieht die Aufgabe im Planner.</div>`;
   if(p.kind==='desktop_file')return `<div class="small">${esc(p.folder?'Ordner: '+p.folder:'Oberste Ebene des Desktops')} · ${p.source==='artifact'?'Datei, die der Assistent erstellt hat':'Text aus dem Gespräch'}</div>${p.source==='text'?`<pre class="proposal-text">${esc(String(p.text||'').slice(0,1200))}${String(p.text||'').length>1200?'\n…':''}</pre>`:''}<div class="small">Das Projektteam sieht die Datei im Desktop.</div>`;
+  if(p.kind==='list_rows')return `<ul class="small">${(p.vorschlaege||[]).slice(0,12).map(v=>`<li>${esc(listRowLine(v))}${v.fundstelle?` <span class="small">(${esc(v.fundstelle)})</span>`:''}</li>`).join('')}</ul>${(p.vorschlaege||[]).length>12?`<div class="small">und ${(p.vorschlaege||[]).length-12} weitere</div>`:''}<div class="small">Danach liegen sie in der Liste, bis jemand aus dem Team sie übernimmt oder verwirft. Entscheidungen trägt die KI nie ein.</div>`;
   if(p.kind==='wunsch')return `<p>${esc(p.wunsch||'')}</p>${p.warum?`<div class="small">Wofür: ${esc(p.warum)}</div>`:''}<div class="small">Sichtbar für dich und die Administration, in «Mein Assistent».</div>`;
   if(p.kind==='routine')return `<p>${esc(p.instruction||'')}</p><div class="small">${esc(p.timezone||'')}${p.before?' · Aktuell: '+esc(p.before.schedule?.time||'')+' · '+(p.before.enabled?'Aktiv':'Pausiert'):''}</div>`;
   if(p.kind==='expectation')return `<p>${esc(p.expected_event||'')}</p><div class="small">${esc(p.due_date||'')}${p.due_time?' · '+esc(p.due_time):' · ohne genaue Uhrzeit'} · Läuft es ohne Beleg ab, bleibt es zur Prüfung offen.</div>`;
@@ -2093,14 +2108,14 @@ function finalizeInlineReview(proposals,status){
 }
 function confirmProposal(p){
   p={...p,request_id:p.request_id||crypto.randomUUID()};
-  const reviewHint=p.kind==='wunsch'?'Erst mit deiner Bestätigung steht der Wunsch auf der Liste.':p.kind==='assistant_preferences'&&OFFICE?'Gilt danach im Chat, in der Morgennachricht, in Live und in den Routinen; rückgängig in «Mein Assistent».':p.kind==='planner_task'?'Erst mit deiner Bestätigung steht die Aufgabe im Planner.':p.kind==='desktop_file'?'Erst mit deiner Bestätigung liegt die Datei im Desktop des Projekts.':p.kind==='routine'?'Du kannst so bestätigen oder Inhalt und Zeitplan vorher anpassen.':p.kind==='standing_intent'?'Wird aktiv, wenn das Thema im Gespräch wieder auftaucht. Es wird nichts extern überwacht.':p.kind==='expectation'?'Das verfolgt ein künftiges Ereignis; ein verstrichenes Datum ohne Beleg gilt nicht als Fehler.':p.kind==='commitment'?'Das Ziel bleibt präsent, führt aber von sich aus keine Aktionen aus.':p.kind==='work_claim'?'Bitte besonders Status und Herkunft prüfen: Eine Quelle ist nicht automatisch eine bestätigte Tatsache.':p.kind==='skill_proposal'?'Diese Fähigkeit ist persönlich und wird erst mit der Bestätigung aktiv.':p.kind==='feed_preferences'?'Puedes revisar la constelación y los temas antes de modificar tu Feed.':p.kind==='assistant_preferences'?KI('Du kannst diese Verbesserung prüfen, bevor {wer} sie übernimmt.'):'Du kannst so bestätigen oder Name, Datum, Uhrzeit, Kategorie oder Projekt vorher anpassen.';
+  const reviewHint=p.kind==='list_rows'?'Erst mit deiner Bestätigung liegen die Vorschläge in der Liste.':p.kind==='wunsch'?'Erst mit deiner Bestätigung steht der Wunsch auf der Liste.':p.kind==='assistant_preferences'&&OFFICE?'Gilt danach im Chat, in der Morgennachricht, in Live und in den Routinen; rückgängig in «Mein Assistent».':p.kind==='planner_task'?'Erst mit deiner Bestätigung steht die Aufgabe im Planner.':p.kind==='desktop_file'?'Erst mit deiner Bestätigung liegt die Datei im Desktop des Projekts.':p.kind==='routine'?'Du kannst so bestätigen oder Inhalt und Zeitplan vorher anpassen.':p.kind==='standing_intent'?'Wird aktiv, wenn das Thema im Gespräch wieder auftaucht. Es wird nichts extern überwacht.':p.kind==='expectation'?'Das verfolgt ein künftiges Ereignis; ein verstrichenes Datum ohne Beleg gilt nicht als Fehler.':p.kind==='commitment'?'Das Ziel bleibt präsent, führt aber von sich aus keine Aktionen aus.':p.kind==='work_claim'?'Bitte besonders Status und Herkunft prüfen: Eine Quelle ist nicht automatisch eine bestätigte Tatsache.':p.kind==='skill_proposal'?'Diese Fähigkeit ist persönlich und wird erst mit der Bestätigung aktiv.':p.kind==='feed_preferences'?'Puedes revisar la constelación y los temas antes de modificar tu Feed.':p.kind==='assistant_preferences'?KI('Du kannst diese Verbesserung prüfen, bevor {wer} sie übernimmt.'):'Du kannst so bestätigen oder Name, Datum, Uhrzeit, Kategorie oder Projekt vorher anpassen.';
   modal('Bestätigen',`<div class="row"><div class="row-main"><b>${esc(proposalLabel(p))}</b><div class="small" style="margin-top:7px">${esc(reviewHint)}</div>${proposalDetails(p)}</div></div><div class="proposal-actions"><button id="proposalCancel" class="secondary">Abbrechen</button><button id="proposalEdit" class="secondary">Anpassen</button><button id="proposalConfirm" class="primary">Bestätigen</button></div>`);
   $('#proposalCancel').onclick=()=>{state.pendingIntent=null;save();proposalFeedback('rejected',p);finalizeInlineReview(p,'rejected');closeModal();sayEvent('Keine Änderung.')};
   $('#proposalEdit').onclick=()=>proposalEditor(p,q=>{if(q)confirmProposal(reviewedProposal(p,q));else confirmProposal(p)});
   $('#proposalConfirm').onclick=()=>{
     const b=$('#proposalConfirm');if(b.disabled)return;
     b.disabled=true;b.textContent='Speichere …';
-    const verified=p.kind==='routine'||p.kind==='planner_task'||p.kind==='desktop_file'||p.kind==='wunsch'||(OFFICE&&p.kind==='assistant_preferences')||(p.kind==='task'&&['update','create'].includes(p.action||'create'));
+    const verified=p.kind==='routine'||p.kind==='planner_task'||p.kind==='desktop_file'||p.kind==='wunsch'||p.kind==='list_rows'||(OFFICE&&p.kind==='assistant_preferences')||(p.kind==='task'&&['update','create'].includes(p.action||'create'));
     // For a verified calendar mutation, accepting a proposal cannot precede
     // its canonical write receipt. The legacy feedback remains unchanged for
     // other kinds until each gains the same reviewed executor.
@@ -2123,7 +2138,7 @@ function confirmProposals(list){
   $$('[data-proposal-edit]').forEach(b=>b.onclick=()=>{const i=Number(b.dataset.proposalEdit);proposalEditor(items[i],q=>{if(q)items[i]=reviewedProposal(items[i],q);confirmProposals(items)})});
   $('#proposalBatchCancel').onclick=()=>{state.pendingIntent=null;save();for(const p of items)proposalFeedback('rejected',p);finalizeInlineReview(items,'rejected');closeModal();sayEvent('Keine Änderung.')};
   $('#proposalBatchConfirm').onclick=async()=>{const b=$('#proposalBatchConfirm');if(b.disabled)return;b.disabled=true;b.textContent='Speichere …';state.pendingIntent=null;save();const appliedTasks=[];let marked=false;try{for(const p of items){
-      const verified=p.kind==='routine'||p.kind==='planner_task'||p.kind==='desktop_file'||p.kind==='wunsch'||(OFFICE&&p.kind==='assistant_preferences')||(p.kind==='task'&&['update','create'].includes(p.action||'create'));
+      const verified=p.kind==='routine'||p.kind==='planner_task'||p.kind==='desktop_file'||p.kind==='wunsch'||p.kind==='list_rows'||(OFFICE&&p.kind==='assistant_preferences')||(p.kind==='task'&&['update','create'].includes(p.action||'create'));
       if(!verified)proposalFeedback('accepted',p);
       await Promise.resolve().then(()=>applyProposal(p,{quiet:true}));
       if(verified)proposalFeedback('accepted',p);
@@ -2366,6 +2381,29 @@ async function applyOfficeRuleProposal(p){
   const result=await personal.applyRuleProposal(p);
   closeModal();
   sayEvent(result.status==='ok'?'Übernommen. Das gilt jetzt im Chat, in der Morgennachricht, in Live und in den Routinen; rückgängig machen kannst du es in «Mein Assistent → Arbeitsweise».':'Das stand schon so in deiner Arbeitsweise.');
+}
+// One line per proposed row: what it is about, or which row changes and how.
+function listRowLine(v){
+  const titel=String(v?.titel||'').trim();
+  if(v?.art==='aenderung'){
+    const felder=Object.entries(v.daten||{}).slice(0,3).map(([k,w])=>k+': '+String(typeof w==='string'?w:JSON.stringify(w)).slice(0,80)).join(' · ');
+    return 'Ändern'+(v.nr?' Nr '+v.nr:'')+(felder?' · '+felder:'');
+  }
+  return 'Neu · '+(titel||'Zeile');
+}
+// The rows go to the list as proposals (office_projektdokument_vorschlaege), written with the member's session; the
+// team takes them over or discards them there. The database never accepts a decision from the AI.
+async function applyListRowsProposal(p){
+  const sb=window.MINDS_SUPABASE;
+  if(!OFFICE||!sb||!/^[0-9a-f-]{36}$/i.test(String(p.dokument_id||'')))throw new Error('Die Liste ist gerade nicht erreichbar.');
+  const rows=(p.vorschlaege||[]).filter(v=>v&&['neu','aenderung'].includes(v.art)&&v.daten&&typeof v.daten==='object'&&(v.art==='neu'||v.zeile_id)).slice(0,20)
+    .map(v=>({dokument_id:p.dokument_id,zeile_id:v.art==='aenderung'?v.zeile_id:null,art:v.art,daten:v.daten,
+      fundstelle:String(v.fundstelle||'').slice(0,400),begruendung:String(v.begruendung||'').slice(0,2000),quelle:String(p.quelle||'Gespräch mit dem Assistenten').slice(0,300)}));
+  if(!rows.length)throw new Error('Keine Vorschläge übrig.');
+  const {data,error}=await sb.from('office_projektdokument_vorschlaege').insert(rows).select('id');
+  if(error||!Array.isArray(data)||data.length!==rows.length)throw new Error('Die Vorschläge wurden nicht gespeichert.');
+  closeModal();
+  sayEvent('In der '+(p.liste||'Liste')+(p.project?' von '+p.project:'')+' '+(rows.length===1?'wartet jetzt ein Vorschlag':'warten jetzt '+rows.length+' Vorschläge')+'; das Team übernimmt oder verwirft sie dort (Work → Listen).');
 }
 async function applyWishProposal(p){
   const personal=window.TBA_OFFICE_PERSONAL;
@@ -2675,6 +2713,7 @@ function applyProposal(p,opts={}){
   if(p.kind==='planner_task')return applyPlannerTaskProposal(p)
   if(p.kind==='desktop_file')return applyDesktopFileProposal(p)
   if(p.kind==='wunsch')return applyWishProposal(p)
+  if(p.kind==='list_rows')return applyListRowsProposal(p)
   if(p.kind==='routine')return createRoutineProposal(p)
   if(p.kind==='standing_intent')return createStandingIntentProposal(p)
   if(p.kind==='expectation')return createExpectationProposal(p)

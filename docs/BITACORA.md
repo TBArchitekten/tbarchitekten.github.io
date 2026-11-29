@@ -17,6 +17,23 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-11-29 · Listen über den Spezialisten der Projektdokumente: Samantha schlägt Zeilen vor, das Team übernimmt · Claude
+- Qué cambió y por qué: Schritt 3 aus Garis Plan (28.11., 23:25; 29.11., 07:16 «Has estos tres pasos»): «Listen: neue Zeilen über den Spezialisten der Projektdokumente».
+  - Werkzeug `propose_list_rows` (Window #353, synchronisiert): Samantha gibt das Material aus dem Gespräch (wer es wann gesagt oder geschrieben hat) für die Klärungsliste oder die Entscheidungsliste an `office-dokumente-ai` weiter, mit der Sitzung der Person.
+  - Der Spezialist kennt die Spalten, liest die vorhandenen Zeilen (nichts doppelt), gibt jedem Vorschlag seine Fundstelle und schlägt nie eine Entscheidung vor.
+  - Die Karte im Chat zeigt die Zeilen; einzelne lassen sich abwählen. Bestätigt, liegen sie als Vorschläge in der Liste (`office_projektdokument_vorschlaege`), bis jemand aus dem Team sie übernimmt oder verwirft. Direkt in die Liste schreibt die KI nie.
+  - Für die anderen Listen gibt es noch keinen Spezialisten: der Assistent sagt das und bietet einen Wunsch an.
+- Archivos:
+  - `app/app.js` (office67), `app/index.html`.
+  - Aus Window: `app/turn-integrity.js` (romy7), `supabase/functions/_shared/office-tools.mjs`, `supabase/functions/isabella-chat/index.ts`.
+  - Tests: `tests/office-listen-vorschlag.test.mjs` (neu), ein Browser-Test mehr in `tests/browser/office-assistent-schreibt.chromium.mjs`, Stifte nachgezogen.
+- Base de datos: ninguno (die Vorschläge nutzen die bestehende Tabelle mit ihren Regeln).
+- Deploy de funciones: Window `isabella-chat`; Office `isabella-chat`.
+- Cómo se probó: Window 1330/1330 (Werkzeug, Weitergabe an den Spezialisten, alle Rückfragen, Aufruf mit Zeitlimit); hier `node --test` 618/618; Chromium (Karte «Vorschläge für die Klärungsliste», geschrieben als Vorschläge).
+- Quedó pendiente o sin probar: ein echter Durchlauf mit dem Spezialisten (zeigt sich ab jetzt im Betrieb); die übrigen Listen, Kosten und Produkte.
+- Riesgos o decisiones que necesitan a Gari: ninguna.
+- PR: #231
+
 ### 2026-11-29 · Samantha im Terminplan (erster Teil): die KI des Terminplans arbeitet als ihr Assistent und meldet, was sie ändert · Claude
 - Qué cambió y por qué: Schritt 3 aus Garis Plan (28.11., 23:25: «si sin decir nada entro al Terminplan y le pido a la IA de ahí que haga algún cambio, esta IA también se lo debería comentar a Samantha … que es la que debería estar como manager de todo»; 29.11., 07:16 «Has estos tres pasos»).
   - Die KI des Terminplans spricht als der Assistent der Person: ihr Name im Fenster («Samantha · Terminplan», sonst «KI-Assistent»), «du», und sie folgt der bestätigten Arbeitsweise. `office-terminplan-ai` liest dafür nur die eigenen Einstellungen `assistant_name` und `assistant` (RLS).
