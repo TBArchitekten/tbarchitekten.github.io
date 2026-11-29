@@ -6,12 +6,15 @@
    Was eine Person braucht: die Vorschläge im Projektwissen, die sie entscheiden darf, also in den Projekten, deren
    Projektleitung sie ist, oder in allen als Admin. Vorgeschlagene Entscheidungen bestätigt oder verwirft sie über die
    Funktion des Wissens (dieselbe Karte wie im Panorama, mit Protokoll); Fristen, Aufgaben und Widersprüche aus der
-   nächtlichen Pflege über die Karte der Akte. Die Datenbank prüft die Rechte noch einmal. */
+   nächtlichen Pflege über die Karte der Akte. Die Datenbank prüft die Rechte noch einmal.
+   Anfragen (29.11.2026): was Kolleginnen und Kollegen von dieser Person wollen (office_anfragen, offen, an sie), mit
+   Absender und Projekt; beantwortet wird direkt auf der Karte. Sie zählen mit. */
 (()=>{
 'use strict';
 const $$=s=>[...document.querySelectorAll(s)];
 const SELECT='id,project_id,memory_type,title,body,status,occurred_at,metadata,created_at,updated_at';
-let eintraege=null,fehler='',laden=null,count=null,countAt=0;
+let eintraege=null,anfragen=[],fehler='',laden=null,count=null,countAt=0;
+const ANFRAGE='id,von,project_id,titel,text,bis,status,gelesen_am,created_at';
 
 async function ich(){
   const sb=window.MINDS_SUPABASE;if(!sb)return null;
@@ -24,9 +27,20 @@ function offen(rows){
     ...list.filter(r=>r.memory_type==='decision'||r.memory_type==='deadline'),
     ...list.filter(r=>r.memory_type==='commitment'&&r.metadata?.kind==='aufgabe')];
 }
+// Offene Anfragen an diese Person, die älteste zuerst; mit Namen und Projekt. Fehlt die Tabelle noch, bleibt es leer.
+async function holenAnfragen(sb,uid){
+  const {data,error}=await sb.from('office_anfragen').select(ANFRAGE).eq('an',uid).eq('status','offen').order('created_at',{ascending:true}).limit(50);
+  if(error||!data?.length)return [];
+  const ids=[...new Set(data.map(a=>a.von))],pids=[...new Set(data.map(a=>a.project_id).filter(Boolean))];
+  const [m,p]=await Promise.all([sb.from('office_members').select('user_id,display_name').in('user_id',ids),
+    pids.length?sb.from('office_projects').select('id,number,name').in('id',pids):Promise.resolve({data:[]})]);
+  const namen=new Map((m.data||[]).map(x=>[x.user_id,x.display_name])),projekte=new Map((p.data||[]).map(x=>[x.id,x]));
+  return data.map(a=>({...a,von_name:namen.get(a.von)||'Jemand im Büro',projekt:projekte.get(a.project_id)||null}));
+}
 async function holen(){
   const sb=window.MINDS_SUPABASE,uid=await ich();
   if(!sb||!uid)return [];
+  try{anfragen=await holenAnfragen(sb,uid)}catch{anfragen=[]}
   const [mem,proj,mitglied]=await Promise.all([
     sb.from('minds_work_memory').select(SELECT).eq('status','proposed')
       .in('memory_type',['deadline','decision','commitment','open_question']).order('created_at',{ascending:false}).limit(200),
@@ -47,15 +61,27 @@ function load(force=false){
   if(laden)return laden;
   if(!force&&eintraege!==null&&Date.now()-countAt<60000)return Promise.resolve(eintraege);
   laden=(async()=>{
-    try{eintraege=await holen();fehler='';publish(eintraege.length)}
+    try{eintraege=await holen();fehler='';publish(eintraege.length+anfragen.length)}
     catch{eintraege=eintraege||[];fehler='Was auf Sie wartet, konnte gerade nicht gelesen werden.'}
     return eintraege;
   })().finally(()=>{laden=null});
   return laden;
 }
+// Eine Anfrage beantworten, erledigen oder ablehnen; die Datenbank prüft, dass sie an diese Person geht und offen ist.
+async function anfrageAntworten(id,status,antwort){
+  const sb=window.MINDS_SUPABASE;if(!sb)return {ok:false,message:'Gerade keine Verbindung.'};
+  const text=String(antwort||'').trim().slice(0,4000);
+  if(status==='beantwortet'&&text.length<2)return {ok:false,message:'Bitte eine Antwort schreiben.'};
+  const {data,error}=await sb.from('office_anfragen').update({status,antwort:text||null}).eq('id',id).select('id,von');
+  if(error||!data?.length)return {ok:false,message:'Das konnte nicht gespeichert werden.'};
+  const a=anfragen.find(x=>x.id===id);
+  return {ok:true,message:(status==='abgelehnt'?'Abgelehnt':status==='erledigt'?'Als erledigt gemeldet':'Antwort gesendet')+(a?' an '+a.von_name.split(/\s+/)[0]:'')+'.'};
+}
 window.MINDS_BANDEJA={
   load,
   items:()=>eintraege||[],
+  anfragen:()=>anfragen,
+  anfrageAntworten,
   error:()=>fehler,
   refreshCount:(force=false)=>load(force).then(()=>count),
   lastCount:()=>count,
