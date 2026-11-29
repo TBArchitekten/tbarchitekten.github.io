@@ -30,7 +30,7 @@ test('the writes check again what may have changed and only take the member\'s o
 
 test('the engine module is the pinned copy from Window',()=>{
   const tools=read('supabase/functions/_shared/office-tools.mjs');
-  assert.match(tools,/export const OFFICE_TOOL_NAMES = Object\.freeze\(new Set\(\["create_planner_task", "save_to_desktop", "read_project_changes"\]\)\);/);
+  assert.match(tools,/export const OFFICE_TOOL_NAMES = Object\.freeze\(new Set\(\["create_planner_task", "save_to_desktop", "read_project_changes", "note_wish"\]\)\);/);
   const chat=read('supabase/functions/isabella-chat/index.ts');
   assert.match(chat,/if\(assistantProfile\.id==="office"&&!background\)tools\.push\(\.\.\.\(OFFICE_TOOLS as any\[\]\)\);/);
 });

@@ -1,6 +1,6 @@
 {
   "source_repository": "gari01234/minds",
-  "source_sha": "51df1e0953310ade3a797da8da7c8adceb86f4a2",
+  "source_sha": "3b74d313f3083edc2bef352e803b9dc08f77bb31",
   "mode": "engine",
   "files": [
     {
@@ -20,6 +20,12 @@
       "target": "supabase/functions/_shared/akte-skills.mjs",
       "sha": "bd1d404596a9ffb5400883187b8c1a90dad2058a",
       "bytes": 9924
+    },
+    {
+      "source": "supabase/functions/_shared/arbeitsweise.mjs",
+      "target": "supabase/functions/_shared/arbeitsweise.mjs",
+      "sha": "7f7b8b4c29de90c526da3451137d63f67fac1ae1",
+      "bytes": 2625
     },
     {
       "source": "supabase/functions/_shared/assistant-profile.mjs",
@@ -168,8 +174,8 @@
     {
       "source": "supabase/functions/_shared/isabella-presence.mjs",
       "target": "supabase/functions/_shared/isabella-presence.mjs",
-      "sha": "c4ed2d5472d3b85c97c01a37bb743c2d23ff7f01",
-      "bytes": 34432
+      "sha": "17bb9471294bcf670ca5b0761e108eb5036465ab",
+      "bytes": 34825
     },
     {
       "source": "supabase/functions/_shared/isabella-radar.mjs",
@@ -198,8 +204,8 @@
     {
       "source": "supabase/functions/_shared/live-context.mjs",
       "target": "supabase/functions/_shared/live-context.mjs",
-      "sha": "fb021d3fb642dd0ceba226d79e7f1871ec7ebaeb",
-      "bytes": 8800
+      "sha": "f35e85d16e293ddc5a2ad31814dd5582b35bd076",
+      "bytes": 9344
     },
     {
       "source": "supabase/functions/_shared/local-agenda.mjs",
@@ -258,8 +264,8 @@
     {
       "source": "supabase/functions/_shared/office-tools.mjs",
       "target": "supabase/functions/_shared/office-tools.mjs",
-      "sha": "7b58ec4f0ac86ef497e403c2fb3572908da11d69",
-      "bytes": 26281
+      "sha": "66eabe69265fb4c45027c4ea29540cd11e597eef",
+      "bytes": 28232
     },
     {
       "source": "supabase/functions/_shared/openai-agents-runtime.test.ts",
@@ -522,8 +528,8 @@
     {
       "source": "supabase/functions/isabella-chat/index.ts",
       "target": "supabase/functions/isabella-chat/index.ts",
-      "sha": "2b472bbbfd5fc4f15bf093121a4d3c503723f144",
-      "bytes": 314436
+      "sha": "2b6741b7e493125fda381b2043e0001ee0d287b3",
+      "bytes": 315467
     },
     {
       "source": "supabase/functions/isabella-delivery-runner/index.ts",
@@ -546,8 +552,8 @@
     {
       "source": "supabase/functions/isabella-live-session/index.ts",
       "target": "supabase/functions/isabella-live-session/index.ts",
-      "sha": "f30dd648a3d1ec9e98f66b486215611609c8a045",
-      "bytes": 11682
+      "sha": "cc64bf4d8e27b0e49776c1626da44daf6cdc9c5c",
+      "bytes": 11702
     },
     {
       "source": "supabase/functions/isabella-mission-runner/index.ts",
