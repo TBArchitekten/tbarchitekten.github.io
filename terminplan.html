@@ -647,7 +647,7 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
           <strong>Terminplan Gespräch</strong>
           <small>Nur dieser Terminplan · persönliche Verlaufsspeicherung · keine Daten aus MINDS</small>
           <div class="ai-mode" role="status">
-            <strong>KI-Assistent</strong>
+            <strong id="dialogueAssistantName">KI-Assistent</strong>
             <span id="dialogueAIStatus">Prüfe Verfügbarkeit …</span>
             <small class="ai-warning">Bei jeder Anfrage werden Terminplandaten und ausdrücklich angehängte PDFs oder Fotos an den externen Office-KI-Anbieter gesendet. Änderungen nur nach Freigabe.</small>
           </div>
@@ -844,6 +844,16 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
   let dialogueSelectedSourceIds=new Set();
   const rebuildEngine=window.TBATerminplanRebuild||null;
   let dialogueApproved=null;
+  // Samantha im Terminplan (Gari, 28./29.11.2026): what the person asked the Terminplan's AI travels with the approved
+  // change, so the project event (and the assistant in the chat) knows why it changed.
+  const dialoguePrompts=new Map();
+  // The panel speaks as the member's own assistant: the name from «Mein Assistent» (office-personal.js keeps it).
+  const assistantName=(()=>{
+    for(const w of [window,window.parent]){try{const n=w.MINDS_ASSISTANT_NAME?.();if(n)return String(n).slice(0,40)}catch{}}
+    try{const v=JSON.parse(localStorage.getItem('minds-assistant-name')||'null');const n=String(v?.name||'').trim();if(n&&n.length<=40)return n}catch{}
+    return 'KI-Assistent';
+  })();
+  const assistantDative=assistantName==='KI-Assistent'?'den KI-Assistenten':assistantName;
   let lastAuditedState=null;
   let auditReport=null;
   let auditChange=null;
@@ -854,12 +864,14 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
   // Ein Fenster für alle Assistenten des Office (assistant-window.js, 24.11.2026): offen und zu verschiebbar,
   // vergrößerbar, an der freien Ecke in der Größe änderbar; die Stelle merkt sich das Gerät.
   const assistantWindow=window.TBA_ASSISTANT_WINDOW?.mount(document.getElementById('assistantPanel'),{
-    key:'terminplan',titel:'Terminplan Assistent',isPopout:assistantIsPopout,
+    key:'terminplan',titel:assistantName+' · Terminplan',isPopout:assistantIsPopout,
     toggle:document.getElementById('assistantToggle'),close:document.getElementById('assistantClose'),
     wide:document.getElementById('assistantWide'),body:document.getElementById('assistantBody'),
     onToggle:()=>{assistantExpanded=!assistantExpanded;renderAssistant()},
     onClose:()=>{assistantExpanded=false;renderAssistant()}
   })||null;
+  {const label=document.getElementById('dialogueAssistantName');if(label)label.textContent=assistantName;
+   document.getElementById('dialogueInput')?.setAttribute('aria-label','Nachricht an '+assistantDative);}
   let pendingProactiveIds=[];
   let proactiveInFlight=false;
   let lastProactiveAt=0;
@@ -980,10 +992,18 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
     inFlightSave=batch;
     setSaveStatus('wird gespeichert …');
     try{
-      const {data:updated,error}=await sb.from('office_terminplan_instances').update({
+      // An approved change of the Terminplan's AI is stored through office_terminplan_ki_speichern: the same revision
+      // check, and the project event says it was the AI and what the person asked for. Anything else as before.
+      const viaKi=!!dialogueApproved&&batch.signature===dialogueApproved.signature;
+      const plainUpdate=()=>sb.from('office_terminplan_instances').update({
         state:batch.state,updated_at:new Date().toISOString()
       }).eq('id',PLAN_ID).eq('server_revision',serverRevision)
         .select('id,server_revision');
+      let {data:updated,error}=viaKi
+        ?await sb.rpc('office_terminplan_ki_speichern',{p_plan:PLAN_ID,p_state:batch.state,p_revision:serverRevision,p_anfrage:dialogueApproved.anfrage||null})
+        :await plainUpdate();
+      // Before the database knows the function, save as before (the change then counts as the person's).
+      if(viaKi&&error&&['PGRST202','42883'].includes(String(error.code||'')))({data:updated,error}=await plainUpdate());
       if(error)throw error;
       if(!updated||updated.length!==1){
         throw Object.assign(new Error('Revision mismatch or permission changed'),{code:'REVISION_MISMATCH'});
@@ -2045,7 +2065,7 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
           selectedTaskId:selectedId,revision:serverRevision,requestId
         });
       }
-      if(result.kind==='proposal')dialogueProposal=result.proposal;
+      if(result.kind==='proposal'){dialogueProposal=result.proposal;dialoguePrompts.set(requestId,prompt)}
       addDialogue('assistant',result.text,result.kind==='proposal'?'proposal':'answer',requestId,remoteSources);
       assistantExpanded=true;renderAssistant();
     }catch(error){
@@ -2147,7 +2167,8 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
         requestId:proposal.request_id,
         expectedState:clone(review.state),
         signature:JSON.stringify(review.state),
-        baseRevision:serverRevision
+        baseRevision:serverRevision,
+        anfrage:String(dialoguePrompts.get(proposal.request_id)||'').slice(0,300)
       };
       data=clone(review.state);
       addDialogue('assistant','Freigabe erhalten. Änderung wird serverseitig gespeichert und anschließend durch erneutes Lesen verifiziert.','approval',proposal.request_id);

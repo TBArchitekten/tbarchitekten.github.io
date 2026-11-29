@@ -17,6 +17,24 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-11-29 · Samantha im Terminplan (erster Teil): die KI des Terminplans arbeitet als ihr Assistent und meldet, was sie ändert · Claude
+- Qué cambió y por qué: Schritt 3 aus Garis Plan (28.11., 23:25: «si sin decir nada entro al Terminplan y le pido a la IA de ahí que haga algún cambio, esta IA también se lo debería comentar a Samantha … que es la que debería estar como manager de todo»; 29.11., 07:16 «Has estos tres pasos»).
+  - Die KI des Terminplans spricht als der Assistent der Person: ihr Name im Fenster («Samantha · Terminplan», sonst «KI-Assistent»), «du», und sie folgt der bestätigten Arbeitsweise. `office-terminplan-ai` liest dafür nur die eigenen Einstellungen `assistant_name` und `assistant` (RLS).
+  - Was die KI nach der Freigabe ändert, speichert der Terminplan über `office_terminplan_ki_speichern`: dieselbe Revisionsprüfung, mit den Rechten der Person. Das Projekt-Ereignis steht dann als «KI, von dir bestätigt», mit der Anfrage («Anfrage: …»). Von Hand bleibt alles wie bisher.
+  - Motor (Window #352, synchronisiert): Jeder Chat-Zug im Office kennt die Änderungen des letzten Tages in den eigenen Projekten (`cambios_en_proyectos`, höchstens 6, auch die eigenen und die der KI mit Anfrage). So weiß Samantha, was im Terminplan passiert ist, ohne dass jemand es ihr sagt.
+  - Die Knöpfe des Terminplans funktionieren wie bisher.
+- Archivos:
+  - `supabase/migrations/20261129065716_office_terminplan_ki.sql` (neu); `tests/sql/office-terminplan-ki-acceptance.sql` (neu, in `verify.yml`).
+  - `terminplan.html`, `supabase/functions/office-terminplan-ai/index.ts`.
+  - Aus Window: `supabase/functions/_shared/office-tools.mjs`, `supabase/functions/isabella-chat/index.ts`.
+  - Tests: `tests/office-samantha-terminplan.test.mjs` (neu); `tests/terminplan-ai-v04.test.mjs` erlaubt jetzt genau das Lesen der eigenen Assistenten-Einstellungen; `tests/office-assistent-fenster.test.mjs`.
+- Base de datos: migración `office_terminplan_ki` — aplicada en Supabase: sí (MCP `apply_migration`, angekündigt; vorher im CI geprüft). Registrierte Version 20261129065716.
+- Deploy de funciones: Window `isabella-chat`; Office `isabella-chat`, `office-terminplan-ai`.
+- Cómo se probó: SQL-Abnahme lokal und im CI (von Hand Person; über die Funktion KI mit Anfrage und neuer Revision; falsche Revision und fremde Person ändern nichts; danach wieder Person); `node --test` 616/616; Window 1325/1325; Chromium-Tests des Terminplans.
+- Quedó pendiente o sin probar: Eine echte Freigabe im Terminplan mit der KI (zeigt sich ab jetzt im Betrieb). Als Nächstes: Kosten, Produkte und Projektdokumente auf dieselbe Weise.
+- Riesgos o decisiones que necesitan a Gari: ninguna.
+- PR: #230
+
 ### 2026-11-29 · Arbeitsweise des Assistenten auf dem Server, mit Verlauf, Rückgängig und Wunschliste · Claude
 - Qué cambió y por qué: Schritt 1 aus Garis Plan (28.11., 23:35 freigegeben; 29.11., 07:16 «Has estos tres pasos»).
   - Das Problem: Was eine Person ihrem Assistenten über seine Arbeitsweise bestätigt («ab jetzt …», z. B. wie die Morgennachricht aufgebaut ist), lag nur im Browser des jeweiligen Geräts. Morgennachricht, Live, Routinen und andere Geräte kannten es nicht.

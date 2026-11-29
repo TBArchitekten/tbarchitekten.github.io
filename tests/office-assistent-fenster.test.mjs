@@ -25,7 +25,7 @@ test('Beide Assistenten im selben Fenster; die Seiten verschieben nichts selbst'
     assert.match(html,/<script src="\.\/assistant-window\.js\?v=1"><\/script>/,name);
   }
   assert.doesNotMatch(tp,/assistantFloating|assistantWindowState|applyAssistantPosition|office-plan-assistant-window-v1/,'kein eigenes Verschieben mehr');
-  assert.match(tp,/key:'terminplan',titel:'Terminplan Assistent',isPopout:assistantIsPopout,/);
+  assert.match(tp,/key:'terminplan',titel:assistantName\+' · Terminplan',isPopout:assistantIsPopout,/,'the member\'s own assistant (29.11.2026)');
   assert.match(client,/key:'kostenberechnung',titel:'Kosten Assistent',/);
   assert.match(client,/class="assistant-head"/);
   assert.match(client,/class="assistant-body as-body" id="asBody" hidden/);
