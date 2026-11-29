@@ -159,4 +159,33 @@ begin
 end
 $test$;
 
+-- Aufbewahrung (Migration office_projekt_ereignisse_aufbewahrung): älter als 180 Tage fällt weg, 179 Tage bleiben;
+-- die App kann das Aufräumen nicht aufrufen; der Zeitplan steht, wo pg_cron besteht.
+do $aufbewahrung$
+declare
+  r text := ''; n integer;
+  p constant uuid := 'f9200000-0000-4000-8000-0000000000e1';
+  erwartet constant text := 'geloescht=1; bleibt=1; app=verweigert; cron=1; ';
+begin
+  insert into public.office_projekt_ereignisse(project_id,bereich,art,titel,created_at,updated_at) values
+    (p,'planner','neu','Uralt',now() - interval '181 days',now() - interval '181 days'),
+    (p,'planner','neu','Fast alt',now() - interval '179 days',now() - interval '179 days');
+  r := r || 'geloescht=' || private.office_projekt_ereignisse_aufraeumen() || '; ';
+  select count(*) into n from public.office_projekt_ereignisse where project_id=p and titel in ('Uralt','Fast alt');
+  r := r || 'bleibt=' || n || '; ';
+  perform set_config('request.jwt.claims', '{"sub":"f9200000-0000-4000-8000-00000000000a","role":"authenticated"}', true);
+  execute 'set local role authenticated';
+  begin perform private.office_projekt_ereignisse_aufraeumen(); r := r || 'app=erlaubt; ';
+  exception when insufficient_privilege then r := r || 'app=verweigert; '; end;
+  execute 'reset role';
+  if to_regclass('cron.job') is null then n := 1;
+  else select count(*) into n from cron.job where jobname = 'office_projekt_ereignisse_aufraeumen_v1'; end if;
+  r := r || 'cron=' || n || '; ';
+  if r <> erwartet then
+    raise exception E'office_projekt_ereignisse retention failed\n got: %\nwant: %', r, erwartet;
+  end if;
+  raise notice 'office_projekt_ereignisse retention ok: %', r;
+end
+$aufbewahrung$;
+
 rollback;
