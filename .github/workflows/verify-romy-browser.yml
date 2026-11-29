@@ -88,3 +88,7 @@ jobs:
         env:
           CI: 'true'
         run: node --test tests/browser/office-wissen.chromium.mjs
+      - name: Exercise notifications and the team chat (Mehr → Mitteilungen with hours and test; chats per project and direct, unread count, safe text, mentions, threads, Realtime, read state, «An …» to the own assistant, files only in project chats, phone layout) with a synthetic Supabase
+        env:
+          CI: 'true'
+        run: node --test tests/browser/office-mitteilungen.chromium.mjs tests/browser/office-nachrichten.chromium.mjs

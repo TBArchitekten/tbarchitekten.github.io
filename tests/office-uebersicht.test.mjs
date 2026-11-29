@@ -240,7 +240,7 @@ test('Nur Administratoren: Menü, Seiten und die Funktionen der Datenbank', () =
     shell = read('app/shell.js'), verwaltung = read('app/office-verwaltung.js');
   assert.match(appIndex, /<script src="\.\.\/office-uebersicht\.js\?v=\d+"><\/script>\n<script src="\.\/office-verwaltung\.js\?v=\d+"><\/script>/);
   assert.match(appIndex, /<link rel="stylesheet" href="\.\/office-verwaltung\.css\?v=\d+">/);
-  assert.match(app, /const WINDOW_SECTIONS=\[[^\]]*'kinutzung','systemstatus','mitglieder'\];/);
+  assert.match(app, /const WINDOW_SECTIONS=\[[^\]]*'kinutzung','systemstatus','mitglieder'(,'nachrichten')?\];/);
   assert.match(app, /if\(\['kinutzung','systemstatus','mitglieder'\]\.includes\(name\)\)whenLoaded\(\(\)=>\{if\(state\.screen===name\)window\.TBA_OFFICE_VERWALTUNG\?\.zeigen\?\.\(name\)\}\);/);
   assert.match(verwaltung, /if\(mitglied\.role!=='admin'\)\{host\.innerHTML='<div class="empty">Diese Seite ist nur für die Administration\.<\/div>';return\}/);
   assert.match(verwaltung, /if\(name==='kinutzung'\)void U\?\.kiNutzung\(host,sb\(\)\);/);

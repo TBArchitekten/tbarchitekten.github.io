@@ -6,6 +6,7 @@ const NAV_ICONS = ({
   work:navIcon('<path d="M3 7V5a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 10h18"/>'),
   readings:navIcon('<path d="M12 21V5a4 4 0 0 0-4-2H3v16h5a4 4 0 0 1 4 2zm0 0V5a4 4 0 0 1 4-2h5v16h-5a4 4 0 0 0-4 2z"/>'),
   thoughts:navIcon('<path d="m12 2 9 5-9 5-9-5 9-5zM3 7v10l9 5 9-5V7M12 12v10"/>'),
+  nachrichten:navIcon('<path d="M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z"/><path d="M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1"/>'),
   bandeja:navIcon('<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>')
 });
 // TBA Office: Window's frame in German. Chat, Eingang, Lecturas and Thoughts stay in the page (the copied code
@@ -27,6 +28,8 @@ const shellKI=t=>{try{if(typeof window.MINDS_ASSISTANT_TEXT==='function')return 
   return String(t).replace(/\{(name|Wer|wer|wem|wen)\}/g,(_,k)=>({name:'KI-Assistent',Wer:'Der KI-Assistent',wer:'der KI-Assistent',wem:'dem KI-Assistenten',wen:'den KI-Assistenten'})[k])};
 // Only «Zu bestätigen» carries a number; the web and the iPhone show the same count.
 const bandejaBadge='<span class="nav-badge hidden" data-bandeja-badge aria-hidden="true"></span>';
+// Nachrichten (30.11.2026): ungelesene Nachrichten aus Chats, deren Mitteilungen nicht aus sind.
+const nachrichtenBadge='<span class="nav-badge hidden" data-nachrichten-badge aria-hidden="true"></span>';
 
 document.body.innerHTML = `
 <div class="app" id="app">
@@ -39,6 +42,7 @@ document.body.innerHTML = `
     <div class="lenses-heading">ANSICHTEN</div>
     <button class="lens-nav-item" data-nav="assistant" aria-label="${shellKI('{name}')}" data-assistant-aria="{name}"><span class="lens-glyph" aria-hidden="true">${NAV_ICONS.assistant}</span><span class="lens-copy"><strong data-assistant-name>${shellKI('{name}')}</strong><small>Persönliche Assistenz</small></span></button>
     <button class="lens-nav-item active" data-nav="feed" aria-label="Heute"><span class="lens-glyph" aria-hidden="true">${NAV_ICONS.feed}</span><span class="lens-copy"><strong>Heute</strong><small>Ihr Tag</small></span></button>
+    <button class="lens-nav-item" data-nav="nachrichten" aria-label="Nachrichten" hidden><span class="lens-glyph" aria-hidden="true">${NAV_ICONS.nachrichten}${nachrichtenBadge}</span><span class="lens-copy"><strong>Nachrichten</strong><small>Projekte und direkt</small></span></button>
     <button class="lens-nav-item" data-nav="calendar" aria-label="Kalender"><span class="lens-glyph" aria-hidden="true">${NAV_ICONS.calendar}</span><span class="lens-copy"><strong>Kalender</strong><small>Termine und Aufgaben</small></span></button>
     <button class="lens-nav-item" data-nav="work" aria-label="Work"><span class="lens-glyph" aria-hidden="true">${NAV_ICONS.work}</span><span class="lens-copy"><strong>Work</strong><small>Projekte</small></span></button>
     <button class="lens-nav-item office-link" data-nav="tools" aria-label="Tools"><span class="lens-glyph" aria-hidden="true">${NAV_ICONS.tools}</span><span class="lens-copy"><strong>Tools</strong><small>Terminplan und Muster</small></span></button>
@@ -188,6 +192,10 @@ document.body.innerHTML = `
     <section id="mitgliederScreen" class="screen office-verwaltung-screen" data-screen="mitglieder" aria-label="Mitglieder">
       <div class="office-verwaltung-scroll"><div id="officeMitglieder" class="office-verwaltung"></div></div>
     </section>
+    <!-- Nachrichten (30.11.2026): Chats je Projekt und Direktnachrichten; office-nachrichten.js füllt die Seite. -->
+    <section id="nachrichtenScreen" class="screen nachrichten-screen" data-screen="nachrichten" aria-label="Nachrichten">
+      <div id="officeNachrichten" class="nn-host"></div>
+    </section>
     <section id="workScreen" class="screen work-screen" data-screen="work">
       <div class="work-shell">
         <div class="work-head">
@@ -277,6 +285,7 @@ document.body.innerHTML = `
   <nav id="mainNav" class="main-nav" aria-label="MINDS">
     <button class="main-nav-item" data-nav="assistant" aria-label="${shellKI('{name}')}" data-assistant-aria="{name}"><span class="nav-icon">${NAV_ICONS.assistant}</span></button>
     <button class="main-nav-item active" data-nav="feed" aria-label="Heute"><span class="nav-icon">${NAV_ICONS.feed}</span></button>
+    <button class="main-nav-item" data-nav="nachrichten" aria-label="Nachrichten" hidden><span class="nav-icon">${NAV_ICONS.nachrichten}${nachrichtenBadge}</span></button>
     <button class="main-nav-item" data-nav="calendar" aria-label="Kalender"><span class="nav-icon">${NAV_ICONS.calendar}</span></button>
     <button class="main-nav-item" data-nav="work" aria-label="Work"><span class="nav-icon">${NAV_ICONS.work}</span></button>
     <button class="main-nav-item office-link" data-nav="tools" aria-label="Tools"><span class="nav-icon">${NAV_ICONS.tools}</span></button>
@@ -284,7 +293,7 @@ document.body.innerHTML = `
   </nav>
 
   <div id="drawerBackdrop" class="backdrop hidden"></div>
-  <aside id="drawer" class="drawer hidden"><div class="drawer-head"><div><div class="eyebrow">TBA OFFICE</div><div class="drawer-title">Mehr</div></div><button id="closeDrawer" class="round">×</button></div><a class="drawer-link" id="officeProjectsDrawer" href="#section=projects">Projekte verwalten</a><a class="drawer-link" href="#section=mitglieder" data-office-verwaltung="mitglieder" data-office-admin hidden>Mitglieder</a><a class="drawer-link" href="#section=kinutzung" data-office-verwaltung="kinutzung" data-office-admin hidden>KI-Nutzung</a><a class="drawer-link" href="#section=systemstatus" data-office-verwaltung="systemstatus" data-office-admin hidden>Systemstatus</a><button data-action="new">Neu anlegen</button><button data-action="tasks">Aufgaben</button><a class="drawer-link" href="#mitteilungen" data-office-mitteilungen>Mitteilungen</a><a class="drawer-link" href="../#password" data-office-verwaltung="passwort">Passwort ändern</a><button id="officeSwitchAccount" type="button" hidden>Zu Persönlich wechseln</button><button id="officeSignOut">Abmelden</button><button id="authButton" hidden>Synchronisieren</button><button id="refreshViewAction" data-action="refreshview" class="hidden">Ansicht aktualisieren</button><div class="office-hidden-actions" hidden><button data-shell-nav="readings">Lecturas</button><button data-shell-nav="thoughts">Thoughts</button><button data-action="memory"></button><button data-action="assistantprefs"></button><button data-action="push"></button><button data-action="permissions"></button><button data-action="reviews"></button><button data-action="routines"></button><button data-action="intents"></button><button data-action="continuity"></button><button data-action="skills"></button><button data-action="doctor"></button><button data-action="feedprefs"></button><button data-action="artifacts"></button><button data-action="aiusage"></button></div><div id="syncStatus" class="drawer-note">Verbinde mit dem Office …</div><div id="currentBuildInfo" class="drawer-note">TBA Office · auf Basis von Window</div></aside>
+  <aside id="drawer" class="drawer hidden"><div class="drawer-head"><div><div class="eyebrow">TBA OFFICE</div><div class="drawer-title">Mehr</div></div><button id="closeDrawer" class="round">×</button></div><a class="drawer-link" id="officeProjectsDrawer" href="#section=projects">Projekte verwalten</a><a class="drawer-link" href="#section=mitglieder" data-office-verwaltung="mitglieder" data-office-admin hidden>Mitglieder</a><a class="drawer-link" href="#section=kinutzung" data-office-verwaltung="kinutzung" data-office-admin hidden>KI-Nutzung</a><a class="drawer-link" href="#section=systemstatus" data-office-verwaltung="systemstatus" data-office-admin hidden>Systemstatus</a><button data-action="new">Neu anlegen</button><button data-action="tasks">Aufgaben</button><a class="drawer-link" href="#section=nachrichten" data-office-nachrichten hidden>Nachrichten</a><a class="drawer-link" href="#mitteilungen" data-office-mitteilungen>Mitteilungen</a><a class="drawer-link" href="../#password" data-office-verwaltung="passwort">Passwort ändern</a><button id="officeSwitchAccount" type="button" hidden>Zu Persönlich wechseln</button><button id="officeSignOut">Abmelden</button><button id="authButton" hidden>Synchronisieren</button><button id="refreshViewAction" data-action="refreshview" class="hidden">Ansicht aktualisieren</button><div class="office-hidden-actions" hidden><button data-shell-nav="readings">Lecturas</button><button data-shell-nav="thoughts">Thoughts</button><button data-action="memory"></button><button data-action="assistantprefs"></button><button data-action="push"></button><button data-action="permissions"></button><button data-action="reviews"></button><button data-action="routines"></button><button data-action="intents"></button><button data-action="continuity"></button><button data-action="skills"></button><button data-action="doctor"></button><button data-action="feedprefs"></button><button data-action="artifacts"></button><button data-action="aiusage"></button></div><div id="syncStatus" class="drawer-note">Verbinde mit dem Office …</div><div id="currentBuildInfo" class="drawer-note">TBA Office · auf Basis von Window</div></aside>
   <div id="focusMode" class="focus hidden" role="dialog" aria-modal="true"><div class="focus-head"><div class="focus-name" data-assistant-name>${shellKI('{name}')}</div><button id="focusClose" class="round">×</button></div><div class="focus-center"><div class="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div id="focusStatus" class="focus-status">Höre zu …</div><textarea id="focusTranscript" class="focus-transcript" rows="5" readonly placeholder="Hier erscheint die Transkription."></textarea></div><label class="focus-voice-option"><input id="focusSpeakReply" type="checkbox"><span>Antwort anhören</span></label><div class="focus-actions"><button id="focusKeyboard">Abbrechen</button><button id="focusStop" class="dark">Stopp</button></div></div>
   <div id="modalBackdrop" class="backdrop hidden"></div><div id="modal" class="modal hidden"><div class="modal-head"><div id="modalTitle" class="modal-title"></div><button id="closeModal" class="round">×</button></div><div id="modalBody"></div></div>
 </div>`;

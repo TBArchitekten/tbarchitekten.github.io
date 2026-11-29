@@ -516,7 +516,7 @@ function placeGlobalMenu(name){
 const WINDOW_TAB_FOR=OFFICE?{assistant:'chat',feed:'ahora',calendar:'tiempo',work:'work',tools:'tools',projects:'tools',plans:'tools'}
   :{assistant:'chat',feed:'ahora',calendar:'tiempo',work:'work',bandeja:'bandeja',ideas:'bandeja'};
 // Administration (27.11.2026): KI-Nutzung, Systemstatus und Mitglieder sind Seiten der App (office-verwaltung.js).
-const WINDOW_SECTIONS=['assistant','feed','bandeja','ideas','work','calendar','tools','projects','plans','readings','thoughts','kinutzung','systemstatus','mitglieder'];
+const WINDOW_SECTIONS=['assistant','feed','bandeja','ideas','work','calendar','tools','projects','plans','readings','thoughts','kinutzung','systemstatus','mitglieder','nachrichten'];
 let windowShell=false,windowShellTab='chat',windowShellCaps=[];
 function show(name,options={}){
   if(windowShell){
@@ -597,6 +597,8 @@ function showSection(name,options={}){
   if(name==='projects')whenLoaded(()=>{if(state.screen==='projects')window.TBA_OFFICE_PROJECTS?.render?.()});
   if(name==='plans')whenLoaded(()=>{if(state.screen==='plans')window.TBA_OFFICE_PROJECTS?.render?.()});
   if(['kinutzung','systemstatus','mitglieder'].includes(name))whenLoaded(()=>{if(state.screen===name)window.TBA_OFFICE_VERWALTUNG?.zeigen?.(name)});
+  // Nachrichten (30.11.2026): Chats je Projekt und Direktnachrichten (office-nachrichten.js).
+  if(name==='nachrichten')whenLoaded(()=>{if(state.screen==='nachrichten')void window.TBA_OFFICE_NACHRICHTEN?.zeigen?.()});
   if(name==='readings')ensureReadings();
   if(name==='thoughts')mountThoughts();
 }
