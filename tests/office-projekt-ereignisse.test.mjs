@@ -20,7 +20,19 @@ test('one migration under its registered version: the team reads, only the trigg
   assert.match(m,/create trigger office_ereignis_terminplan after update of state on public\.office_terminplan_instances/);
   assert.equal((m.match(/security definer\nset search_path = ''/g)||[]).length,5,'every function: definer rights, empty search path');
   assert.equal((m.match(/exception when others then\n\s+raise warning/g)||[]).length,5,'a failing event never stops the real change');
-  assert.doesNotMatch(m,/\bdelete from\b/i,'old events are not deleted automatically (needs Gari\'s OK)');
+  assert.doesNotMatch(m,/\bdelete from\b/i,'the events themselves never delete; retention is its own migration');
+});
+
+test('retention: 180 days (Gari\'s OK of 29.11.2026), every night, only the database itself',()=>{
+  const f=readdirSync(new URL('../supabase/migrations/',import.meta.url)).filter(x=>x.endsWith('_office_projekt_ereignisse_aufbewahrung.sql'));
+  assert.equal(f.length,1);
+  const sql=read('supabase/migrations/'+f[0]);
+  assert.match(sql,/create or replace function private\.office_projekt_ereignisse_aufraeumen\(\)\s*returns integer\s*language plpgsql\s*security definer\s*set search_path = ''/);
+  assert.match(sql,/delete from public\.office_projekt_ereignisse where updated_at < now\(\) - interval '180 days';/);
+  assert.equal((sql.match(/delete from/g)||[]).length,1,'nothing else is deleted');
+  assert.match(sql,/revoke all on function private\.office_projekt_ereignisse_aufraeumen\(\) from public, anon, authenticated, service_role;/);
+  assert.match(sql,/if not exists \(select 1 from cron\.job where jobname = 'office_projekt_ereignisse_aufraeumen_v1'\) then\s*perform cron\.schedule\('office_projekt_ereignisse_aufraeumen_v1', '29 3 \* \* \*',/);
+  assert.match(read('tests/sql/office-projekt-ereignisse-acceptance.sql'),/erwartet constant text := 'geloescht=1; bleibt=1; app=verweigert; cron=1; ';/);
 });
 
 test('no noise: the same thing within 10 minutes is one event, many things at once are one event with a count',()=>{
