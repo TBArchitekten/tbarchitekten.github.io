@@ -17,6 +17,22 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-11-29 · Sprache im Chat, ohne Blatt: das Eingabefeld wird zur Sprachleiste · Claude
+- Qué cambió y por qué: Gari (29.11., 09:59, mit einem Bildschirmfoto des Live-Blatts): «aun falta porque integres la voz al chat y que no habrá una nueva pestaña … Así no funciona tampoco en Claude o en GPT».
+  - Die Schallwelle neben dem Mikrofon startet das Gespräch sofort, ohne Blatt, Rahmen, Player oder «Gespräch starten». `app/live/voice-chat.js` (aus Window #354) macht das Eingabefeld zur Sprachleiste: Wellen, Zustand («Ich höre zu», «Samantha spricht», «… schaut nach»), stumm, Einstellungen (Stimme; «Text prüfen, bevor er an … geht») und «Beenden».
+  - Was gesagt wird, steht unter dem Gespräch, während es gesagt wird. Ein gespeicherter Zug erscheint im Gespräch, die vorläufige Zeile geht. Was die Sprach-KI selbst sagt, steht als «gesprochen» da, wird im Office aber nicht gespeichert (V3).
+  - Neu: die geprüfte Antwort auf eine gesprochene Frage bleibt im Gespräch (`isabella-chat`, nur Office, nur «answered» ohne Vorschläge). Vorher blieb von einer gesprochenen Frage nur die Frage.
+  - «Text prüfen» ist jetzt aus, wie bei Claude und ChatGPT (vorher an); Vorschläge werden ohnehin im Chat bestätigt.
+  - Die Live-Seite bleibt für einen Test für sich; der Chat öffnet sie nur, wenn die Sprache hier nicht starten kann.
+  - Nebenbei: kurze Quittungen, die bis zum 25.11. noch spanisch im Gespräch gespeichert wurden («Agregado.» in Garis Bildschirmfoto), liest der Chat jetzt deutsch («Eingetragen.»); eine Zeile der Übersetzungstabelle statt sieben.
+- Archivos:
+  - `app/app.js` (office68), `app/shell.js` (office70), `app/voice-output.css` (office5), `app/index.html`.
+  - Aus Window: `app/live/voice-chat.js` (neu), `supabase/functions/isabella-chat/index.ts`; `scripts/sync-window.mjs` kennt die neue Datei.
+  - Tests: `tests/office-live-im-chat.test.mjs` (neu gefasst), `tests/browser/office-voz-im-chat.chromium.mjs` (neu, auch in CI), `tests/browser/office-app-boot.chromium.mjs`, Stifte nachgezogen.
+- Base de datos: ninguno.
+- Deploy de funciones: Window `isabella-chat`; Office `isabella-chat`.
+- Cómo se probó: Window 1332/1332; hier `node --test` 619/619; Chromium 5/5 mit simuliertem WebRTC (Leiste statt Eingabefeld, Zeilen unter dem Gespräch, nur die Person gespeichert, eine delegierte Frage einmal und nur die geprüfte Antwort an die Stimme, «Text prüfen», stumm und Stimme); Start-Test und Live-Seite 9/9. Mit echtem Mikrofon und Lautsprecher: Montag mit Gari.
+
 ### 2026-11-29 · Listen über den Spezialisten der Projektdokumente: Samantha schlägt Zeilen vor, das Team übernimmt · Claude
 - Qué cambió y por qué: Schritt 3 aus Garis Plan (28.11., 23:25; 29.11., 07:16 «Has estos tres pasos»): «Listen: neue Zeilen über den Spezialisten der Projektdokumente».
   - Werkzeug `propose_list_rows` (Window #353, synchronisiert): Samantha gibt das Material aus dem Gespräch (wer es wann gesagt oder geschrieben hat) für die Klärungsliste oder die Entscheidungsliste an `office-dokumente-ai` weiter, mit der Sitzung der Person.

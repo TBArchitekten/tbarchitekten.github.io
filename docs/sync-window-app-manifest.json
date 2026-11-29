@@ -1,6 +1,6 @@
 {
   "source_repository": "gari01234/minds",
-  "source_sha": "5a92b6976104357e3e7284d92b267842a4475aca",
+  "source_sha": "e6e494eeb54f81a8c911d396be8f5100bf71800d",
   "mode": "app",
   "files": [
     {
@@ -50,6 +50,12 @@
       "target": "app/live/transcript.js",
       "sha": "3b8fc97031f10fc646845abac62cd49308a52cf3",
       "bytes": 1996
+    },
+    {
+      "source": "apps/isabella/live/voice-chat.js",
+      "target": "app/live/voice-chat.js",
+      "sha": "33aa0a8098583551ce5c20df033e9c371a41369a",
+      "bytes": 32864
     },
     {
       "source": "apps/isabella/office-personal.js",

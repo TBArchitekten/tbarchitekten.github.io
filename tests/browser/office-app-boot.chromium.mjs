@@ -76,8 +76,9 @@ test('Sync drops what the server no longer returns and keeps what was never ther
   }finally{await page.close()}
 });
 
-// Wie bei Claude (Gari, 28.11.2026): im Eingabefeld diktiert das Mikrofon, die Schallwelle daneben öffnet Live über dem Chat.
-test('Composer like Claude: microphone dictates, the sound wave next to it opens Live over the chat',async()=>{
+// Wie bei Claude (Gari, 28.11.2026): im Eingabefeld diktiert das Mikrofon, die Schallwelle daneben spricht. Seit dem
+// 29.11.2026 im Chat selbst: das Eingabefeld wird zur Sprachleiste, «Beenden» bringt es zurück (kein Blatt).
+test('Composer like Claude: microphone dictates, the sound wave turns the composer into the voice bar',async()=>{
   const {page,errors}=await boot('');
   try{
     await page.click('[data-nav="assistant"]');
@@ -87,11 +88,23 @@ test('Composer like Claude: microphone dictates, the sound wave next to it opens
         focusLive:!!document.getElementById('focusLiveLink'),speak:!!document.getElementById('focusSpeakReply')};
     });
     assert.deepEqual(ui,{nebeneinander:true,label:'Live sprechen',focusLive:false,speak:true});
+    // The microphone never answers here, so the bar stays at «Verbinde …» until «Beenden».
+    await page.evaluate(()=>{navigator.mediaDevices.getUserMedia=()=>new Promise(()=>{})});
     await page.click('#liveButton');
-    const blatt=await page.evaluate(()=>({offen:!document.getElementById('liveSheet').classList.contains('hidden'),
-      src:document.getElementById('liveFrame').getAttribute('src')}));
-    assert.deepEqual(blatt,{offen:true,src:'./live/?embed=1'});
-    await page.click('#liveSheetClose');
+    const an=await page.evaluate(()=>{
+      const wrap=document.querySelector('#assistantScreen .composer-wrap'),bar=wrap.querySelector('.voice-bar');
+      return {leiste:!!bar&&getComputedStyle(bar).display==='flex',eingabe:getComputedStyle(wrap.querySelector('.composer')).display,
+        status:bar?.querySelector('.voice-bar-status')?.textContent,blatt:!!document.getElementById('liveSheet'),
+        rahmen:document.querySelectorAll('iframe[src*="live"]').length,player:document.querySelectorAll('audio[controls]').length};
+    });
+    assert.deepEqual(an,{leiste:true,eingabe:'none',status:'Verbinde …',blatt:false,rahmen:0,player:0});
+    await page.click('.voice-bar-end');
+    const aus=await page.evaluate(()=>{
+      const wrap=document.querySelector('#assistantScreen .composer-wrap');
+      return {leiste:getComputedStyle(wrap.querySelector('.voice-bar')).display,eingabe:getComputedStyle(wrap.querySelector('.composer')).display,
+        aktiv:window.ISABELLA_VOICE_CHAT.isActive()};
+    });
+    assert.deepEqual(aus,{leiste:'none',eingabe:'flex',aktiv:false});
     assert.deepEqual(errors,[]);
   }finally{await page.close()}
 });

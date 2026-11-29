@@ -1332,8 +1332,12 @@ function latestExposureScope(){
 // call site, in turn-integrity.js (officeSummary) and in the engine (assistant-voice.mjs). What is
 // left of this table is a reader for the history: lines stored in Spanish before that date. Do not
 // add a row. A notice that comes out in Spanish is a line whose own source still has to be fixed.
+// The short receipts of the calendar form were still stored in Spanish until 25.11.2026 (Gari, 29.11.2026: «Agregado.»
+// in the chat). One row reads them all; their source writes German since then.
+const OFFICE_RECEIPTS_DE={'Sin cambios':'Keine Änderung','Agregado':'Eingetragen','Actualizado':'Aktualisiert','Eliminado':'Gelöscht',
+  'Archivada':'Archiviert','Deshecho':'Rückgängig gemacht','Marcada como completada':'Als erledigt markiert','Ya está en tu calendario':'Steht schon im Kalender'};
 const OFFICE_NOTICE_DE=[
-  [/^Sin cambios\.$/,'Keine Änderung.'],
+  [/^(Sin cambios|Agregado|Actualizado|Eliminado|Archivada|Deshecho|Marcada como completada|Ya está en tu calendario)\.$/,(_m,w)=>OFFICE_RECEIPTS_DE[w]+'.'],
   [/^Guardado\.$/,'Gespeichert.'],
   [/^No pude guardar el cambio, así que no lo doy por hecho: /,'Die Änderung konnte nicht gespeichert werden und gilt nicht als erledigt: '],
   [/^No pude guardar todos los cambios: /,'Nicht alle Änderungen konnten gespeichert werden: '],
@@ -3312,32 +3316,11 @@ function initVoice(){
   };
   $('#micButton').onclick=()=>{if(window.ISABELLA_VOICE_OUTPUT?.isSpeaking()){window.ISABELLA_VOICE_OUTPUT.stop();return;}void start()};
   $('#focusClose').onclick=cancel;primary.onclick=stop;secondary.onclick=secondaryAction;
-  // Zwei Knöpfe wie bei Claude (Gari, 28.11.2026): das Mikrofon diktiert, die Schallwelle daneben öffnet das
-  // Live-Gespräch im Blatt über dem Chat (V2). Ohne Blatt öffnet sie Live auf einer eigenen Seite.
-  const liveButton=$('#liveButton');if(liveButton)liveButton.onclick=()=>{window.ISABELLA_VOICE_OUTPUT?.stop();if(!openLiveSheet())location.href='./live/'};
-  const liveClose=$('#liveSheetClose');if(liveClose)liveClose.onclick=closeLiveSheet;
+  // Zwei Knöpfe wie bei Claude (Gari, 28.11.2026): das Mikrofon diktiert, die Schallwelle daneben spricht. Seit dem
+  // 29.11.2026 läuft das Gespräch im Chat selbst, wie bei ChatGPT und Claude (live/voice-chat.js): das Eingabefeld wird
+  // zur Sprachleiste. Nur wenn das hier nicht starten kann, öffnet der Knopf Live auf einer eigenen Seite.
+  const liveButton=$('#liveButton');if(liveButton)liveButton.onclick=()=>{window.ISABELLA_VOICE_OUTPUT?.stop();if(!window.ISABELLA_VOICE_CHAT?.start())location.href='./live/'};
 }
-// Live im Chat: die Live-Seite läuft in einem Rahmen über dem Chat. Was gesagt wird, speichert sie Zug um Zug in diesem
-// Chat (save_transcript); jeder gespeicherte Zug und das Ende des Gesprächs laden den Chat neu, so steht es sofort da.
-function openLiveSheet(){
-  const sheet=$('#liveSheet'),frame=$('#liveFrame');
-  if(!sheet||!frame)return false;
-  if(sheet.classList.contains('hidden')){frame.src='./live/?embed=1';sheet.classList.remove('hidden');document.body.classList.add('live-open')}
-  return true;
-}
-function liveChatNeuLaden(){void window.TBA_OFFICE_ENGINE_CHAT?.reconcile?.();void window.ISABELLA_SYNC_PULL_NOW?.()}
-function closeLiveSheet(){
-  const sheet=$('#liveSheet'),frame=$('#liveFrame');
-  if(!sheet||sheet.classList.contains('hidden'))return;
-  try{frame.contentWindow?.ISABELLA_LIVE_DIAGNOSTIC?.stop()}catch{}
-  frame.src='about:blank';sheet.classList.add('hidden');document.body.classList.remove('live-open');
-  liveChatNeuLaden();
-}
-window.addEventListener('message',e=>{
-  if(e.origin!==location.origin||e.data?.type!=='isabella-live')return;
-  const sheet=$('#liveSheet');if(sheet&&e.data.state)sheet.dataset.state=String(e.data.state);
-  if(e.data.event==='turn'||(e.data.event==='state'&&e.data.state==='idle'))liveChatNeuLaden();
-});
 function openFocus(){$('#focusMode').classList.remove('hidden');$('#focusStatus').textContent='Höre zu …';const t=$('#focusTranscript');if(t){t.value='';t.textContent='';t.readOnly=true}}function closeFocus(){$('#focusMode').classList.add('hidden');orb()}
 function startWeek(d){const x=new Date(d);const day=(x.getDay()+6)%7;return addDays(x,-day)} function weekNo(d){const x=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const n=x.getUTCDay()||7;x.setUTCDate(x.getUTCDate()+4-n);const y=new Date(Date.UTC(x.getUTCFullYear(),0,1));return Math.ceil((((x-y)/86400000)+1)/7)}
 function move(dir){let d=fromIso(state.date);if(state.view==='day')d=addDays(d,dir);else if(state.view==='week')d=addDays(d,dir*7);else d=new Date(d.getFullYear(),d.getMonth()+dir,1);state.date=iso(d);save();renderCalendar()}
