@@ -33,11 +33,11 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
     - «Mein Assistent → Arbeitsweise» zeigt die Regeln zum Bearbeiten, den Verlauf und «Letzte Änderung rückgängig»;
     - Wünsche, die neuen Code brauchen (`office_assistent_wuensche`), sieht die Person selbst; die Administration sieht alle und gibt Status und Antwort.
 - Archivos:
-  - `supabase/migrations/<Version>_office_assistent_arbeitsweise.sql` (neu); `tests/sql/office-assistent-arbeitsweise-acceptance.sql` (neu, in `verify.yml`).
+  - `supabase/migrations/20261129064336_office_assistent_arbeitsweise.sql` (neu); `tests/sql/office-assistent-arbeitsweise-acceptance.sql` (neu, in `verify.yml`).
   - `app/app.js` (office66), `app/index.html`.
   - Aus Window: `app/office-personal.js` (romy6), `app/turn-integrity.js` (romy6), `supabase/functions/_shared/arbeitsweise.mjs` (neu, Manifest 103), `office-tools.mjs`, `isabella-presence.mjs`, `live-context.mjs`, `isabella-chat`, `isabella-live-session`.
   - Tests: `tests/office-arbeitsweise.test.mjs` (neu), zwei neue Browser-Tests in `tests/browser/office-assistent-schreibt.chromium.mjs`, Stifte nachgezogen.
-- Base de datos: migración `office_assistent_arbeitsweise` — aplicada en Supabase: siehe unten (angekündigt; vorher im CI geprüft).
+- Base de datos: migración `office_assistent_arbeitsweise` — aplicada en Supabase: sí (MCP `apply_migration`, angekündigt; vorher im CI geprüft). Registrierte Version 20261129064336.
 - Deploy de funciones: Window `isabella-chat`, `isabella-presence`, `isabella-live-session`; Office ebenso.
 - Cómo se probó:
   - SQL-Abnahme lokal und im CI: Setzen, veraltet, zu lang/zu viele, Übernahme, Rückgängig hin und zurück, fremde Person sieht und ändert nichts, Wünsche mit Administration.
