@@ -27,6 +27,8 @@ async function boot(){
   const page=await browser.newPage({viewport:{width:1400,height:950}});
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
+  // Ein Browser, der noch nicht gefragt wurde (headless Chromium sagt sonst je nach Version «denied»).
+  await page.addInitScript(()=>{try{Object.defineProperty(Notification,'permission',{configurable:true,get:()=>'default'})}catch{}});
   await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase/,r=>r.fulfill({contentType:'text/javascript',body:fake}));
   await page.route(/supabase\.co|fonts\.(googleapis|gstatic)/,r=>r.abort());
   await page.goto(`http://localhost:${server.address().port}/app/`);
