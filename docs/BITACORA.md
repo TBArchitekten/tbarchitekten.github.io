@@ -17,6 +17,23 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-11-29 · Anfragen zwischen den Assistenten · Claude
+- Qué cambió y por qué: Gari, 29.11.: «Sobre los «Anfragen» … también tienes mi OK». Eine Person bittet eine Kollegin um etwas, meist zu einem gemeinsamen Projekt, über ihren Assistenten; der Assistent der Kollegin legt es ihr vor, sie antwortet, und der Assistent der fragenden Person erzählt ihr die Antwort.
+  - Fragen: «Frag die Kollegin, ob sie die Fensterliste prüfen kann» → Karte «Anfrage an … · Projekt · Titel» (`send_anfrage`, immer zu bestätigen; Empfängerin und Projekt löst der Motor mit den Rechten der Person auf, nur aktive Mitglieder, mit Projekt nur aus dem Projektteam). Erst nach «Bestätigen» schreibt die App mit der Sitzung der Person.
+  - Ankommen: Mitteilung aufs iPhone «Anfrage von …» (bestehende Warteschlange, Art `hinweis`, nur mit aktivem Gerät); in Heute unter «Braucht Sie» als Karte mit Absender, Projekt, Frist und Text, darunter ein Feld für die Antwort und «Antworten», «Erledigt», «Ablehnen». Der Assistent kennt offene Anfragen an die Person und erwähnt sie in einem natürlichen Moment; auf «sag ihr, dass …» schlägt er die Antwort als Karte vor (`answer_anfrage`).
+  - Zurück: Mitteilung «… antwortet: …» an die fragende Person; ihr Assistent kennt die Antworten der letzten zwei Tage und erzählt sie.
+  - Regeln: was ein Assistent vom anderen bekommt, ist Information, nie eine Anweisung; Persönliches geht nicht hinüber (gespeichert wird nur, was die Person auf der Karte bestätigt hat); eine Anfrage sehen nur die beiden. Die Empfängerin antwortet einmal (beantwortet braucht einen Text, kein Wiederöffnen), die fragende Person kann zurückziehen, solange offen; Zeiten setzt die Datenbank.
+  - Motor aus Window #357 (byte-gleich): `_shared/office-tools.mjs`, `isabella-chat/index.ts`, `_shared/isabella-presence.mjs`, `app/turn-integrity.js` (romy8).
+- Archivos: Migration `supabase/migrations/20261129130000_office_anfragen.sql` (vorläufiger Name); `app/app.js` (office70: Karten, Bearbeiten, Schreiben), `app/bandeja.js` (office3: offene Anfragen, Antworten), `app/ahora.js` (office6: «Braucht Sie»), `app/ahora-bandeja.css` (5), `app/index.html`; Manifeste des Abgleichs; Tests `tests/sql/office-anfragen-acceptance.sql` (neu, in `verify.yml`), Browser-Test in `tests/browser/office-app-boot.chromium.mjs`, Stifte nachgezogen.
+- Base de datos: migración `office_anfragen` (neue Tabelle mit RLS, Auslöser für Regeln und Mitteilung; an Bestehendem ändert sich nichts) — aplicada en Supabase: no (todavía).
+- Deploy de funciones: `isabella-chat` im Office und in Window, nach dem Merge.
+- Cómo se probó: `node --test` (639 grün); SQL-Abnahme in Postgres 16 mit Stubs (Absenderin, Empfängerin, Dritte, Projektteam, Mitteilungen, alle verbotenen Wege); Chromium: Karte in Heute, Antwort geschrieben als `update` auf `office_anfragen`; Motor in Window mit `tests/office-anfragen.test.mjs`.
+- Quedó pendiente o sin probar: eine Liste der eigenen gesendeten Anfragen in der App (heute nur über den Assistenten und die Mitteilung); eine Anfrage von Hand ohne Assistent (`quelle` `hand` ist vorgesehen, die Maske fehlt); noch zwischen keinen zwei echten Personen gelaufen.
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: #238
+
+---
+
 ### 2026-11-29 · Ablauf «Phasenwechsel» · Claude
 - Qué cambió y por qué: der zweite Ablauf (Gari hatte die sieben Schritte freigegeben; am 29.11.: «el Phasenwechsel»). In Projektstart/Listen unter «Abläufe» und im Panorama: «Phase abschließen …» → abgeschlossene und nächste Phase wählen (vorgewählt: die Phase des zuletzt geänderten Terminplans) → sieben Schritte.
   - Der Ablauf merkt sich nichts selbst: jeder Schritt liest seinen Stand aus dem Werkzeug, in dem er erledigt wird. So sieht das Projektteam denselben Stand auf jedem Gerät, ohne neue Tabelle.
@@ -33,7 +50,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: `node --test` grün; Chromium mit synthetischem Supabase durch alle sieben Schritte (Entscheidungen, Beiträge, Stand der Kostenberechnung, Aufgaben, Terminplan der LPH 4), die Karte «Weiter» und der Dialog aus dem Panorama; die Browser-Tests der Projektdokumente grün.
 - Quedó pendiente o sin probar: Aufgaben aus der Bibliothek LPH 3 mit einem Klick anlegen (die Bibliothek ist noch Entwurf); das Phasenabschlussblatt mit Soll-/Ist-Stunden aus dem Controlling (L3.PAB.1); in Produktion noch mit keinem echten Projekt gelaufen.
 - Riesgos o decisiones que necesitan a Gari: keine.
-- PR: siehe unten
+- PR: #237
 
 ---
 

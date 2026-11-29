@@ -124,16 +124,28 @@ function inboxKarte(r){
   // Die Karte der Akte nennt kein Projekt: es kommt hinter die Art, wie bei den Entscheidungen.
   return projekt?html.replace('</span>',' · '+esc(projekt)+'</span>'):html;
 }
+// Anfragen von Kolleginnen und Kollegen (29.11.2026): wer, Projekt, bis wann, der Text; Antwort direkt auf der Karte.
+function anfrageKarte(a){
+  const projekt=a.projekt?[a.projekt.number,a.projekt.name].filter(Boolean).join(' '):'';
+  return '<article class="cockpit-card ahora-anfrage" data-ahora-anfrage="'+esc(a.id)+'"><span class="cockpit-kind">Anfrage von '+esc(a.von_name)+
+      (a.bis?' · bis '+esc(datumKurz(a.bis)):'')+'</span><p>'+esc(a.titel)+'</p>'+(projekt?'<small>'+esc(projekt)+'</small>':'')+
+    '<small class="cockpit-detail">'+esc(a.text)+'</small>'+
+    '<label class="ahora-anfrage-antwort"><span class="sr-only">Antwort</span><textarea rows="2" maxlength="4000" placeholder="Antwort an '+esc(String(a.von_name).split(/\s+/)[0])+'" data-ahora-anfrage-text="'+esc(a.id)+'"></textarea></label>'+
+    '<div class="cockpit-actions"><button type="button" data-ahora-anfrage-status="beantwortet" data-id="'+esc(a.id)+'">Antworten</button>'+
+    '<button type="button" class="secondary" data-ahora-anfrage-status="erledigt" data-id="'+esc(a.id)+'">Erledigt</button>'+
+    '<button type="button" class="secondary" data-ahora-anfrage-status="abgelehnt" data-id="'+esc(a.id)+'">Ablehnen</button></div></article>';
+}
 function paintInbox(force=false){
   const box=$('#ahoraInbox');if(!box)return;
   // Wer gerade einen Hinweis oder Grund schreibt, verliert ihn nicht, wenn im Hintergrund neu gezeichnet wird.
   if(!force&&(box.querySelector('[data-cockpit-rueck-form]:not([hidden])')||box.contains(document.activeElement)&&document.activeElement!==document.body))return;
-  const B=window.MINDS_BANDEJA,items=offset===0?(B?.items?.()||[]):[];
-  if(!items.length){box.classList.add('hidden');box.innerHTML='';return}
+  const B=window.MINDS_BANDEJA,items=offset===0?(B?.items?.()||[]):[],anf=offset===0?(B?.anfragen?.()||[]):[];
+  if(!items.length&&!anf.length){box.classList.add('hidden');box.innerHTML='';return}
   box.classList.remove('hidden');
   const zeigen=inboxAlle?items:items.slice(0,INBOX_ERST);
-  box.innerHTML='<div class="ahora-section-head"><h2 id="ahoraInboxTitle" class="ahora-label">Braucht Sie</h2><span class="ahora-count">'+esc(items.length===1?'1 Entscheidung':items.length+' Entscheidungen')+'</span></div>'+
-    '<div class="cockpit-cards ahora-inbox-cards">'+zeigen.map(inboxKarte).join('')+'</div>'+
+  const zaehler=[anf.length?(anf.length===1?'1 Anfrage':anf.length+' Anfragen'):'',items.length?(items.length===1?'1 Entscheidung':items.length+' Entscheidungen'):''].filter(Boolean).join(' · ');
+  box.innerHTML='<div class="ahora-section-head"><h2 id="ahoraInboxTitle" class="ahora-label">Braucht Sie</h2><span class="ahora-count">'+esc(zaehler)+'</span></div>'+
+    '<div class="cockpit-cards ahora-inbox-cards">'+anf.map(anfrageKarte).join('')+zeigen.map(inboxKarte).join('')+'</div>'+
     (items.length>INBOX_ERST?'<button type="button" class="ahora-text-button ahora-more" data-ahora-inbox-alle>'+esc(inboxAlle?'Weniger anzeigen':'Alle '+items.length+' anzeigen')+'</button>':'')+
     '<p class="ahora-meldung" role="status" aria-live="polite">'+esc(meldung)+'</p>';
   window.MINDS_WORK?.fuerDich?.binden?.(box,{eintraege:items,projektVon:r=>r.project_id,
@@ -248,6 +260,9 @@ async function inboxAkte(button,run){
 function bind(){
   const screen=$('#feedScreen');if(!screen||screen.dataset.ahoraBound)return;screen.dataset.ahoraBound='1';
   screen.addEventListener('click',e=>{
+    const a=e.target.closest?.('[data-ahora-anfrage-status]');
+    if(a){const id=a.dataset.id,text=$('[data-ahora-anfrage-text="'+CSS.escape(id)+'"]')?.value||'';
+      void inboxAkte(a,()=>window.MINDS_BANDEJA?.anfrageAntworten?.(id,a.dataset.ahoraAnfrageStatus,text));return}
     const t=e.target.closest?.('[data-ahora-toggle],[data-ahora-task],[data-ahora-event],[data-ahora-frist],[data-ahora-day],[data-ahora-add],[data-ahora-inbox-alle],[data-ahora-aufraeumen],[data-ahora-verschieben],[data-akte-decide],[data-akte-task]');if(!t)return;
     const W=window.MINDS_WORK;
     if(t.dataset.akteDecide&&W?.akte){void inboxAkte(t,()=>W.akte.decide(t.dataset.akteId,t.dataset.akteDecide));return}

@@ -172,3 +172,36 @@ test('Projekte: Nummer und Name bearbeiten',async()=>{
     assert.deepEqual(errors,[]);
   }finally{await page.close()}
 });
+
+// Anfragen (29.11.2026): was eine Kollegin über ihren Assistenten von dieser Person will, steht in Heute unter
+// «Braucht Sie», mit Absender, Projekt und Text; beantwortet wird direkt auf der Karte, mit der Sitzung der Person.
+test('Heute: eine Anfrage einer Kollegin unter «Braucht Sie», direkt beantwortet',async()=>{
+  const page=await browser.newPage({viewport:{width:1400,height:1000}});
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase/,r=>r.fulfill({contentType:'text/javascript',body:fake}));
+  await page.route(/supabase\.co|fonts\.(googleapis|gstatic)/,r=>r.abort());
+  const me='11111111-1111-4111-8111-111111111111',kollegin='22222222-2222-4222-8222-222222222222';
+  await page.addInitScript(([me,kollegin])=>{window.__fakeRows={
+    office_members:[{user_id:me,email:'gari@fixture.invalid',display_name:'Gari Beispiel',role:'admin',is_active:true,must_change_password:false},
+      {user_id:kollegin,email:'k@fixture.invalid',display_name:'Antonia Beispiel',role:'member',is_active:true,must_change_password:false}],
+    office_anfragen:[{id:'33333333-3333-4333-8333-333333333333',von:kollegin,an:me,project_id:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',titel:'Fensterliste prüfen',
+      text:'Kannst du bis Freitag die Fensterliste gegen den Grundriss prüfen?',bis:'2026-12-04',status:'offen',gelesen_am:null,created_at:'2026-11-29T09:00:00Z'}]}},[me,kollegin]);
+  await page.goto(`http://localhost:${server.address().port}/app/`);
+  try{
+    await page.evaluate(()=>window.ISABELLA_APP?.show?.('feed'));
+    const karte=page.locator('#ahoraInbox .ahora-anfrage');
+    await karte.waitFor({timeout:10000});
+    assert.match(await page.locator('#ahoraInbox .ahora-count').innerText(),/1 Anfrage/);
+    const text=await karte.innerText();
+    assert.match(text,/Anfrage von Antonia Beispiel · bis/i);
+    assert.match(text,/Fensterliste prüfen/);assert.match(text,/101 Beispielhaus/);assert.match(text,/gegen den Grundriss prüfen/);
+    await karte.locator('textarea').fill('Ist geprüft, zwei Maße angepasst.');
+    await karte.locator('[data-ahora-anfrage-status="beantwortet"]').click();
+    await page.waitForFunction(()=>(window.__writes||[]).some(w=>w.table==='office_anfragen'&&w.op==='update'));
+    const w=await page.evaluate(()=>window.__writes.filter(w=>w.table==='office_anfragen'));
+    assert.deepEqual(w.map(x=>[x.op,x.value]),[['update',{status:'beantwortet',antwort:'Ist geprüft, zwei Maße angepasst.'}]]);
+    await page.locator('#ahoraInbox .ahora-meldung',{hasText:'Antwort gesendet an Antonia.'}).waitFor();
+    assert.deepEqual(errors,[]);
+  }finally{await page.close()}
+});

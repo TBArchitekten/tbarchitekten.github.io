@@ -191,6 +191,11 @@ jobs:
           container=$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -1)
           docker exec -i "$container" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d postgres \
             < tests/sql/office-kosten-produkte-ereignisse-acceptance.sql
+      - name: Verify requests between members through their assistants (only the two read, recipient answers, sender withdraws, notice on the phone)
+        run: |
+          container=$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -1)
+          docker exec -i "$container" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d postgres \
+            < tests/sql/office-anfragen-acceptance.sql
       - name: Verify browser error reports (members only, cleaned, counted, throttled, unreadable through the app)
         run: |
           container=$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -1)
