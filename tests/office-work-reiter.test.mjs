@@ -37,7 +37,9 @@ test('Reiter: Terminplan und Kostenberechnung sind Ansichten von Work, mit eigen
   const pd=read('projektdokumente.js');
   assert.match(pd,/const kopfHtml=IM_REITER\?meldungHtml\(\):kopf\(\{zurueck:\['\.\/app\/#section=tools','‹ Werkzeuge'\]/);
   assert.match(pd,/IM_REITER\?'‹ Listen':'‹ Projektstart'/);
-  assert.match(pd,/<p class="pd-folgt-text">Noch nicht gebaut<\/p>/);
+  // Seit dem 29.11.2026 sind Projektstartvermerk und Kick-off gebaut: keine Karte «Noch nicht gebaut» mehr.
+  assert.doesNotMatch(pd,/Noch nicht gebaut/);
+  assert.match(pd,/\(T\?TEXTE\.map\(textKarte\)\.join\(''\):''\)/);
   assert.match(read('app/work-lens.js'),/listen:svg\(/);
   // Panorama und «Neuer Terminplan» öffnen den Reiter.
   assert.match(work,/data-work-open-tool="terminplan" data-work-tool-id="/);

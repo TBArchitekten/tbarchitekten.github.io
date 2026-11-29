@@ -17,6 +17,26 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-11-29 · Projektstartvermerk und Kick-off als Dokumente des Projekts (Teil 3 der Listen) · Claude
+- Qué cambió y por qué: Gari, 29.11.: «la parte 3 de las listas». Die beiden Word-Vorlagen des Projektstarts (`LPH3_1_Projektstartvermerk.docx`, L3.PSV.1 mit dem Protokoll M00, und `LPH3_4_Kickoff_Fachplanung.docx`, L3.A1.ABS) sind jetzt Dokumente des Projekts statt Karten «Noch nicht gebaut».
+  - Papier wie die Vorlage: Kopf, alle Abschnitte, Tabellen, Punkte zum Ankreuzen, Fundstellen. Klick in ein Feld trägt ein (Enter/Tab weiter, Esc ab, wie in den Listen); Kästchen und «ja / nein» schalten mit einem Klick; neue Zeilen per Eintippen, mit laufender Nummer (1.9, TOP 11, 1.1 …); «…» öffnet Details mit Verlauf, dort auch löschen. Die grauen Klammertexte der Vorlage sind Platzhalter und kommen nicht ins Word.
+  - Angelegt mit den Daten des Projekts: Projekt und Nummer, Projektleitung (Verfasser, Einladende, Rolle «Projektleitung», Teilnehmer Architektur), M00 und M02 aus dem Terminplan, Fachplaner aus dem Fachplanerbedarf (Büro, beauftragt, Leistungsphasen; beteiligte Disziplinen in P-DIS).
+  - Kick-off mit den Listen verbunden: TOP 3 zeigt grau, was die Liste «Eingang» zum Lieferumfang schon sagt; «In den Eingang übernehmen» schreibt den vereinbarten Lieferumfang in den Eingang (fehlt die Liste, entsteht sie mit der Bürovorlage); TOP 6 zeigt zur Nummer die Frage aus der Fragenliste, «Antworten in die Fragenliste» trägt Antwort und «beantwortet von» ein (Status und Datum wie von Hand).
+  - Ausgabe: Projektstartvermerk als Word; Kick-off als «Einladung als Word» (Teil A) und «Protokoll als Word» (Teil B), PDF über Drucken. Karten in Projektstart/Listen mit Stand, Termin und Word.
+  - Gespeichert wie die Listen (`office_projektdokument_zeilen`, je Zeile `daten.block`): Speichern mit Revision, Zusammenführen, Verlauf und Projekt-Ereignisse gelten ohne neue Tabelle; Zeilen mit Angaben tragen den Namen ihres Abschnitts (`titel`), damit Ereignisse sie nennen. Samantha sieht die Änderungen so im Chat.
+- Archivos:
+  - `projektdokumente-texte.js` (neu, office1): Abschnitte, Spalten, Platzhalter, Anlegen, Zählen, Word-Blöcke, Abgleich mit Eingang und Fragenliste; rein, in Node geprüft.
+  - `projektdokumente.js` (office23): Ansicht «text», Papier, Details, Anlegen, Word, Abgleich; alle Schleifen über alle Arten mit Zeilen (`ARTEN`). `projektdokumente.css` (office19), `projektdokumente.html`.
+  - Tests: `tests/office-projektstart-texte.test.mjs` (neu), `tests/browser/office-projektstart-texte.chromium.mjs` (neu, in `verify-romy-browser.yml`), Stifte in `office-mustermappe`, `office-work-reiter`, Browser-Test der Projektdokumente.
+- Base de datos: keine Migration; die Arten `projektstartvermerk` und `kickoff` erlaubt die Datenbank seit `office_projektdokumente_weitere_listen` (28.11.).
+- Deploy de funciones: ninguno.
+- Cómo se probó: `node --test` (634 grün); Chromium mit synthetischem Supabase: Anlegen mit Projektdaten, Eintragen mit Enter, Kästchen, ja/nein, neue Zeilen, Verlauf, Löschen, Word (Projektstartvermerk, Einladung, Protokoll), Eingang und Fragenliste, iPhone ohne Querscrollen; die bisherigen Browser-Tests der Projektdokumente und der Mustermappe grün.
+- Quedó pendiente o sin probar: «KI fragen» für die beiden Texte (z. B. das Protokoll aus Notizen füllen) und Vorschläge von Samantha dafür; TOP 7 (Austausch) in die Liste «Austausch» und TOP 5 in die Schnittstellen übernehmen; Feldnamen der Texte in den Ereignissen lesbarer (Window, `FELD`); Briefkopf des Büros im Word.
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: siehe unten
+
+---
+
 ### 2026-11-29 · Alle Listen des Projekts über den Spezialisten · Claude
 - Qué cambió y por qué: Schritt 3, der Rest (Gari, 29.11.: «las demás listas con sus especialistas»).
   - `office-dokumente-ai` schlägt jetzt für jede Liste des Projekts Zeilen vor, nicht nur für die Klärungs- und die Entscheidungsliste: Fachplanerbedarf, Schnittstellen, Fragenliste, Eingang, Planliste, Dokumente, Ausgaben, Verteiler, Austausch, Ablage.

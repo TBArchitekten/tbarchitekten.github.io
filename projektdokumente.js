@@ -31,6 +31,15 @@ const K=window.TBA_PROJEKTDOKUMENTE,X=window.TBA_PROJEKTDOKUMENTE_EXPORT,OFFICE=
 const Z=window.TBA_PROJEKTDOKUMENTE_ZAHLEN,R=window.TBA_KOSTEN_RECHNEN,P=window.TBA_KOSTEN_POOL;
 // Vorbelegung der weiteren Listen aus der Bürovorlage.
 const V=window.TBA_PD_VORLAGEN||{};
+// Texte des Projektstarts (projektdokumente-texte.js, 29.11.2026): Projektstartvermerk und Kick-off Fachplanung, gespeichert
+// als Zeilen wie die Listen (je Zeile daten.block). ARTEN sind alle Dokumente, die Zeilen haben.
+const T=window.TBA_PD_TEXTE||null;
+const TEXTE=T?T.ARTEN:[];
+const ARTEN=[...K.ARTEN,...TEXTE];
+const istText=art=>TEXTE.includes(art);
+const dokInfo=art=>K.DOKUMENTE[art]||T?.DOKUMENTE?.[art]||{titel:art,kurz:art,zeile:'Zeile',zeilen:'Zeilen',code:''};
+const nummerVon=(art,z)=>istText(art)?T.nummer(art,z?.daten,z?.nr):K.nummer(art,z?.nr,z?.daten);
+const feldName=(art,key,daten)=>istText(art)?T.feldName(art,key,daten):K.feldName(art,key);
 const sb=window.MINDS_SUPABASE||(window.supabase&&OFFICE?window.supabase.createClient(OFFICE.url,OFFICE.key,
   {auth:{storageKey:OFFICE.storageKey,persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}}):null);
 const inApp=!!window.WINDOW_NATIVE?.available;
@@ -99,14 +108,14 @@ const VORSCHLAG='id,dokument_id,zeile_id,art,daten,fundstelle,begruendung,quelle
 const romy={bereit:false};
 let vorschlaege=[];
 const offene=art=>vorschlaege.filter(v=>artVon(v.dokument_id)===art);
-function leer(){return Object.fromEntries(K.ARTEN.map(a=>[a,[]]))}
+function leer(){return Object.fromEntries(ARTEN.map(a=>[a,[]]))}
 const heute=()=>K.heuteIso();
 const name=id=>mitglieder.find(m=>m.user_id===id)?.display_name||'';
 const meinName=()=>mitglied?.display_name||name(nutzer?.id)||'';
 const istAdmin=()=>mitglied?.role==='admin';
 function darf(p){return !!p&&(istAdmin()||p.projektleiter_id===nutzer.id||team.some(t=>t.project_id===p.id&&t.user_id===nutzer.id))}
 const artVon=dokId=>Object.keys(dokumente).find(a=>dokumente[a].id===dokId)||'';
-const zeileVon=id=>{for(const a of K.ARTEN){const z=zeilen[a].find(x=>x.id===id);if(z)return z}return null};
+const zeileVon=id=>{for(const a of ARTEN){const z=zeilen[a].find(x=>x.id===id);if(z)return z}return null};
 
 // ---------- Start ----------
 function fehler(text){root.innerHTML='<div class="pd-wrap"><a class="pd-back" href="./app/#section=tools">‹ Werkzeuge</a><div class="pd-banner warn">'+esc(text)+'</div></div>'}
@@ -175,6 +184,10 @@ async function route(){
     if(neu&&IM_REITER)zeichne('<div class="pd-wrap"><p class="meta">Neue Mustermappe …</p></div>',null);else render();
     if(neu)neueMappeDialog();
   }
+  else if(istText(liste)){
+    if(ui.art!==liste)ui.detail=null;
+    ui.ansicht='text';ui.art=liste;render();
+  }
   else if(LISTEN.includes(liste)){
     if(ui.art!==liste){ui.filter='alle';ui.disziplin='';ui.suche='';ui.detail=null}
     ui.ansicht='liste';ui.art=liste;render();
@@ -227,8 +240,8 @@ async function ladeZeilen(){
     if(alt&&(alt.timer||alt.inFlight||!gleich(alt.daten,alt.basis)))neu[art].push(alt);
     else neu[art].push(lokal(r));
   }
-  for(const a of K.ARTEN)for(const z of zeilen[a])if((z.timer||z.inFlight)&&!neu[a].includes(z))neu[a].push(z);
-  for(const a of K.ARTEN)neu[a].sort((x,y)=>x.nr-y.nr);
+  for(const a of ARTEN)for(const z of zeilen[a])if((z.timer||z.inFlight)&&!neu[a].includes(z))neu[a].push(z);
+  for(const a of ARTEN)neu[a].sort((x,y)=>x.nr-y.nr);
   zeilen=neu;
   await ladeAufgaben();
 }
@@ -259,7 +272,7 @@ function zeigeMeldung(){
   clearTimeout(meldungUhr);
   if(IM_REITER&&ui.meldung&&ui.ansicht==='mappe')meldungUhr=setTimeout(()=>{ui.meldung='';zeigeMeldung()},ui.meldungArt==='warn'?12000:6000);
 }
-const ungespeichert=()=>K.ARTEN.some(a=>zeilen[a].some(z=>z.timer||z.inFlight));
+const ungespeichert=()=>ARTEN.some(a=>zeilen[a].some(z=>z.timer||z.inFlight));
 function speicherText(){
   if(speicher.fehler)return 'Nicht gespeichert: '+speicher.fehler;
   if(speicher.laeuft||ungespeichert())return 'speichert …';
@@ -289,10 +302,10 @@ async function speichere(z,{vorschlagId=null}={}){
         // Jemand anderes hat die Zeile inzwischen gespeichert: Felder zusammenführen und neu versuchen.
         const {data:srv,error:e2}=await sb.from('office_projektdokument_zeilen').select(ZEILE).eq('id',z.id).maybeSingle();
         if(e2)throw e2;
-        if(!srv){zeilen[art]=zeilen[art].filter(x=>x!==z);meldung(K.DOKUMENTE[art].zeile+' '+K.nummer(art,z.nr,z.daten)+' wurde inzwischen gelöscht.','warn');render();break}
+        if(!srv){zeilen[art]=zeilen[art].filter(x=>x!==z);meldung(dokInfo(art).zeile+' '+nummerVon(art,z)+' wurde inzwischen gelöscht.','warn');render();break}
         const m=K.zusammenfuehren(z.basis,z.daten,srv.daten||{});
         z.daten=m.daten;z.basis=kopie(srv.daten);z.rev=srv.server_revision;
-        if(m.kollisionen.length)meldung(K.nummer(art,z.nr,z.daten)+': '+m.kollisionen.map(k=>'«'+K.feldName(art,k)+'»').join(', ')+' wurde gleichzeitig von '+(name(srv.updated_by)||'jemand anderem')+' geändert; deine Eingabe gilt.','warn');
+        if(m.kollisionen.length)meldung(nummerVon(art,z)+': '+m.kollisionen.map(k=>'«'+feldName(art,k,z.daten)+'»').join(', ')+' wurde gleichzeitig von '+(name(srv.updated_by)||'jemand anderem')+' geändert; deine Eingabe gilt.','warn');
       }
     }catch(e){console.error('Speichern',e);speicher.fehler=e?.message||'Verbindung';meldung('Nicht gespeichert: '+speicher.fehler,'warn')}
     finally{
@@ -304,7 +317,7 @@ async function speichere(z,{vorschlagId=null}={}){
 }
 async function alleSpeichern(){
   for(let runde=0;runde<5;runde++){
-    const offen=K.ARTEN.flatMap(a=>zeilen[a]).filter(z=>z.timer||z.inFlight||z.nochmal);
+    const offen=ARTEN.flatMap(a=>zeilen[a]).filter(z=>z.timer||z.inFlight||z.nochmal);
     if(!offen.length)return;
     for(const z of offen){if(z.timer){clearTimeout(z.timer);z.timer=null;await speichere(z)}else if(z.inFlight)await z.inFlight}
   }
@@ -398,6 +411,7 @@ const url=p=>'?'+new URLSearchParams(Object.entries(p).filter(([,v])=>v)).toStri
 function render(){
   document.title='TBA Office · '+(['mappe','mappen'].includes(ui.ansicht)?'Mustermappe':'Projektstart');
   if(ui.ansicht==='liste')renderListe();
+  else if(ui.ansicht==='text')renderText();
   else if(ui.ansicht==='vorlage')renderVorlage();
   else if(ui.ansicht==='mappe')renderMappe();
   else if(ui.ansicht==='mappen')renderMappen();
@@ -571,8 +585,16 @@ function renderUebersicht(){
   const wann=art=>'<p class="pd-wann">'+(WANN[art]||[]).map(([t,c])=>esc(t)+' '+'<span class="pd-ms" title="'+esc(K.meilensteinName(c))+'">'+esc(c)+'</span>'+
     (K.terminVon(c)?' '+esc(K.datumKurz(K.terminVon(c))):'')).join(' · ')+'</p>';
   const weitere=arten=>arten.map(art=>{const zz=K.zaehle(art,zeilen[art]);return karte(art,K.DOKUMENTE[art].code,zz,WANN[art]?wann(art):'<p class="pd-wann">'+esc(UNTER[art]||'')+'</p>')}).join('');
-  const folgt=(titel,code,text)=>'<article class="card pd-karte pd-folgt"><div class="pd-karte-kopf"><h3>'+esc(titel)+'</h3><span class="pd-code">'+esc(code)+'</span></div>'+
-    '<p class="meta">'+esc(text)+'</p><p class="pd-folgt-text">Noch nicht gebaut</p></article>';
+  // Projektstartvermerk und Kick-off (29.11.2026): Stand, Termin aus dem Terminplan, Öffnen oder Anlegen, Word.
+  const textKarte=art=>{
+    const doc=T.DOKUMENTE[art],n=zeilen[art].length,ms=doc.meilenstein,iso=K.terminVon(ms);
+    return '<article class="card pd-karte"><div class="pd-karte-kopf"><h3>'+esc(doc.kurz)+'</h3><span class="pd-code">'+esc(doc.code)+'</span></div>'+
+      '<p class="pd-karte-zahl">'+(n?esc(T.zusammenfassung(art,zeilen[art])):dokumente[art]?'Noch leer.':'Noch nicht angelegt.')+'</p>'+
+      '<p class="pd-wann"><span class="pd-ms" title="'+esc(K.meilensteinName(ms))+'">'+esc(ms)+'</span> '+esc(K.meilensteinName(ms))+(iso?' · '+esc(K.datumKurz(iso)):'')+'</p>'+
+      (n?'':'<p class="meta">'+esc(doc.karte)+'</p>')+
+      '<div class="pd-karte-aktionen"><a class="btn btn-primary" href="'+esc(url({projekt:projekt.id,liste:art}))+'" data-nav>'+(n?'Öffnen':'Anlegen')+'</a>'+
+      (n?'<button type="button" class="btn" data-act="tx-word" data-art="'+art+'">Word</button>':'')+'</div></article>';
+  };
   const vorlagenListe=vorlagen.length?'<ul class="pd-vorlagen">'+vorlagen.map(v=>{
     const inh=K.vorlageInhalt(v,zeilen.entscheidungsliste,{projekt});
     return '<li><a href="'+esc(url({projekt:projekt.id,vorlage:v.id}))+'" data-nav><span class="pd-nr">'+esc(inh.nr)+'</span> '+esc(inh.titel)+'</a> · '+
@@ -600,8 +622,7 @@ function renderUebersicht(){
     '<section class="pd-abschnitt"><h2>Texte</h2><p class="meta">feste Abschnitte, Daten des Projekts schon eingesetzt · Ausgabe als Word oder PDF</p><div class="pd-grid">'+
     '<article class="card pd-karte"><div class="pd-karte-kopf"><h3>Entscheidungsvorlagen</h3><span class="pd-code">L3.ENV.1</span></div>'+vorlagenListe+
     '<div class="pd-karte-aktionen"><button type="button" class="btn btn-primary" data-act="neue-vorlage">Neue Vorlage</button></div></article>'+
-    folgt('Projektstartvermerk','L3.PSV.1 · M00','Projektdaten, Beteiligte, Termine und Vereinbarungen zum Start')+
-    folgt('Kick-off Fachplanung','L3.A1.ABS','Tagesordnung und Protokoll des Kick-offs mit den Fachplanern')+
+    (T?TEXTE.map(textKarte).join(''):'')+
     '</div></section>'+
     '<section class="pd-abschnitt"><h2>So hängt es zusammen</h2><ol class="pd-kette">'+
     [['Eingang','Protokoll, Mail oder Plan im Schreibtisch des Projekts'],
@@ -746,6 +767,7 @@ function editor(art,z,sp){
   if(sp.typ==='ausgabe'&&sp.werte)return '<select'+a+' aria-label="'+esc(sp.kopf)+'"><option value=""></option>'+sp.werte.map(w=>'<option'+(w===v?' selected':'')+'>'+esc(w)+'</option>').join('')+'</select>';
   if(sp.typ==='ausgabe')return '<input'+a+' value="'+esc(v)+'" placeholder="'+esc(z.daten.index||'Index')+'" autocomplete="off">';
   if(sp.typ==='plannummer')return '<input'+a+' value="'+esc(v)+'" placeholder="'+esc(K.plannummerAus(z.daten))+'" autocomplete="off" title="leer: aus dem Planschlüssel">';
+  if(sp.liste)return '<input'+a+' value="'+esc(v)+'" autocomplete="off" list="pd-'+esc(sp.liste)+'">';
   if(sp.vorschlaege)return '<input'+a+' value="'+esc(v)+'" autocomplete="off" list="pdV-'+esc(z.id)+'"><datalist id="pdV-'+esc(z.id)+'">'+
     String(z.daten[sp.vorschlaege]||'').split(/\s+·\s+/).map(x=>x.trim()).filter(x=>x&&x!=='–').map(x=>'<option value="'+esc(x)+'"></option>').join('')+'</datalist>';
   return '<input'+a+' value="'+esc(v)+'" autocomplete="off">';
@@ -846,7 +868,7 @@ function renderListe(){
 }
 // Nächste bearbeitbare Zelle in der Zeile (Enter, Tab) oder die vorige (Umschalt+Tab).
 function naechsteZelle(art,z,key,richtung=1){
-  const spalten=spaltenFuer(art);
+  const spalten=istText(art)?T.spalten(art,z.daten.block):spaltenFuer(art);
   let i=spalten.findIndex(sp=>sp.key===key);
   for(i+=richtung;i>=0&&i<spalten.length;i+=richtung)if(BEARBEITBAR.includes(spalten[i].typ))return spalten[i].key;
   return null;
@@ -865,7 +887,7 @@ function lies(art,sp,roh){
 // Wert einer Zelle übernehmen, ohne neu zu zeichnen. Antwort: 'ok', 'falsch' (bleibt im Feld) oder 'dialog'.
 function uebernimmZelle(el){
   const z=zeileVon(el.dataset.z),art=artVon(z?.dokument_id);if(!z||!art)return 'falsch';
-  const sp=spaltenFuer(art).find(x=>x.key===el.dataset.k)||K.SPALTEN[art].find(x=>x.key===el.dataset.k);
+  const sp=istText(art)?T.spalte(art,z.daten,el.dataset.k):spaltenFuer(art).find(x=>x.key===el.dataset.k)||K.SPALTEN[art].find(x=>x.key===el.dataset.k);
   if(!sp)return 'falsch';
   const r=lies(art,sp,el.value);
   if(!r.ok)return 'falsch';
@@ -881,12 +903,12 @@ function bestaetige(el,{weiter=0}={}){
   if(r==='dialog'){ui.edit=null;renderListe();entscheidungDialog(z);return}
   const naechste=weiter?naechsteZelle(art,z,el.dataset.k,weiter):null;
   ui.edit=naechste?{z:z.id,k:naechste}:null;
-  renderListe();
+  render();
 }
 
 // ---------- Details einer Zeile ----------
 function feldEingabe(art,z,key,{typ,werte,lang=false,label=null,hinweis=''}={}){
-  const sp=K.SPALTEN[art].find(x=>x.key===key);
+  const sp=(K.SPALTEN[art]||[]).find(x=>x.key===key);
   const t=typ||sp?.typ||(lang?'lang':'text'),v=z.daten[key];
   const a=' data-feld="'+key+'" data-z="'+z.id+'" id="f-'+key+'"';
   let input;
@@ -901,12 +923,12 @@ function feldEingabe(art,z,key,{typ,werte,lang=false,label=null,hinweis=''}={}){
   else if(t==='plannummer')input='<input class="pd-in"'+a+' value="'+esc(v)+'" placeholder="'+esc(K.plannummerAus(z.daten))+'" autocomplete="off">';
   else if(t==='mehrfach'){
     const gew=Array.isArray(v)?v:[];
-    input='<div class="pd-codes" role="group" aria-label="'+esc(label||K.feldName(art,key))+'">'+(sp?.werte||[]).map(c=>'<button type="button" class="chip" data-act="code" data-z="'+z.id+'" data-feld="'+key+'" data-code="'+c+'" aria-pressed="'+gew.includes(c)+'" title="'+esc(K.DISZIPLINEN.find(d=>d[0]===c)?.[1]||'')+'">'+c+'</button>').join('')+'</div>';
+    input='<div class="pd-codes" role="group" aria-label="'+esc(label||feldName(art,key,z.daten))+'">'+(sp?.werte||[]).map(c=>'<button type="button" class="chip" data-act="code" data-z="'+z.id+'" data-feld="'+key+'" data-code="'+c+'" aria-pressed="'+gew.includes(c)+'" title="'+esc(K.DISZIPLINEN.find(d=>d[0]===c)?.[1]||'')+'">'+c+'</button>').join('')+'</div>';
   }
   else input='<input class="pd-in"'+a+' value="'+esc(v)+'" autocomplete="off">';
   const romy=Array.isArray(z.daten._romy)&&z.daten._romy.includes(key);
   const titel=sp?.typ==='ausgabe'&&ausgabeNr(sp.ausgabe)?.daten?.anlass?sp.kopf+' · '+ausgabeNr(sp.ausgabe).daten.anlass:sp?.kopf;
-  return '<div class="pd-feld'+(romy?' pd-romy':'')+'"><label for="f-'+key+'">'+esc(label||titel||K.feldName(art,key))+(romy?' <span class="pd-r" title="von der KI vorgeschlagen">KI</span>':'')+'</label>'+input+(hinweis?'<p class="meta">'+esc(hinweis)+'</p>':'')+'</div>';
+  return '<div class="pd-feld'+(romy?' pd-romy':'')+'"><label for="f-'+key+'">'+esc(label||titel||feldName(art,key,z.daten))+(romy?' <span class="pd-r" title="von der KI vorgeschlagen">KI</span>':'')+'</label>'+input+(hinweis?'<p class="meta">'+esc(hinweis)+'</p>':'')+'</div>';
 }
 function optionenEditor(z){
   const opts=K.optionen(z.daten);
@@ -993,7 +1015,7 @@ function verlaufHtml(art,z){
     const q=x.vorschlag_id&&ui.verlauf.quellen?.get(x.vorschlag_id);
     const romy=x.quelle==='romy'?' · Vorschlag von der KI'+(q?.fundstelle?' ('+esc(q.fundstelle)+')':'')+', übernommen von '+esc(wer):' · '+esc(wer);
     if(x.vorgang==='angelegt')return '<li><span>'+esc(wann)+'</span> angelegt'+romy+'</li>';
-    return '<li><span>'+esc(wann)+'</span> '+esc(K.feldName(art,x.feld))+': '+esc(wertText(art,x.feld,x.neu))+' <span class="pd-mute">(vorher '+esc(wertText(art,x.feld,x.alt))+')</span>'+romy+'</li>';
+    return '<li><span>'+esc(wann)+'</span> '+esc(feldName(art,x.feld,z.daten))+': '+esc(wertText(art,x.feld,x.neu))+' <span class="pd-mute">(vorher '+esc(wertText(art,x.feld,x.alt))+')</span>'+romy+'</li>';
   }).join('')+'</ol>';
 }
 async function ladeVerlauf(z){
@@ -1525,6 +1547,243 @@ function standDialog(id){
     '<div class="pd-papier pd-papier-stand">'+htmlAusBloecken(K.vorlageBloecke(s.inhalt||{punkte:[],projekt:{}}))+'</div></div>';
   dialog.querySelector('[data-dlg="zu"]').onclick=()=>dialog.close();
   dialog.showModal();
+}
+
+// ---------- Texte des Projektstarts (29.11.2026) ----------
+// Projektstartvermerk und Kick-off Fachplanung als Papier wie die Bürovorlage: Klick in ein Feld trägt ein (wie in den
+// Listen: Enter oder Tab springt weiter, Esc bricht ab), Kästchen und «ja / nein» schalten mit einem Klick, «…» öffnet
+// Details mit Verlauf. Grau stehen die Hinweise der Vorlage; ins Word und ins PDF kommt nur, was eingetragen ist.
+const MUSTER_DATEI={projektstartvermerk:'LPH3_1_Projektstartvermerk.docx',kickoff:'LPH3_4_Kickoff_Fachplanung.docx'};
+const mehrzahl=(n,e,m)=>n+' '+(n===1?e:m);
+const TX_BEARBEITBAR=['text','lang','datum'];
+function textKontext(){
+  return {projekt:{number:projekt.number,name:projekt.name},leitung:name(projekt.projektleiter_id),heute:heute(),
+    termine:{M00:K.terminVon('M00'),M02:K.terminVon('M02')},fachplaner:zeilen.fachplanerbedarf.map(z=>z.daten)};
+}
+// Namen im Büro für «Person» und «Vertretung»: zuerst das Projektteam.
+function teamNamen(){
+  const imTeam=id=>id===projekt.projektleiter_id||team.some(t=>t.project_id===projekt.id&&t.user_id===id);
+  return [...mitglieder].filter(m=>m.is_active!==false&&m.display_name).sort((a,b)=>Number(imTeam(b.user_id))-Number(imTeam(a.user_id))||a.display_name.localeCompare(b.display_name,'de'))
+    .map(m=>m.display_name).filter((n,i,l)=>l.indexOf(n)===i);
+}
+function abschnittVon(art,b){
+  const l=T.bloecke(art),i=l.indexOf(b);
+  return (i<0?null:l.slice(0,i).reverse().find(x=>x.typ==='h1'||x.typ==='h2'))?.text||T.DOKUMENTE[art].kurz;
+}
+const mehrKnopf=z=>'<button type="button" class="pd-link tx-mehr-btn" data-act="tx-detail" data-z="'+z.id+'" aria-label="Details und Verlauf" title="Details und Verlauf">…</button>';
+function txInhalt(art,z,sp){
+  const d=z.daten,v=d[sp.key];
+  if(sp.typ==='nr')return '<button type="button" class="pd-link tx-nr" data-act="tx-detail" data-z="'+z.id+'" title="Details und Verlauf">'+esc(String(v??'').trim()||'…')+'</button>';
+  if(sp.typ==='haken')return '<button type="button" class="tx-box" data-act="tx-haken" data-z="'+z.id+'" data-k="'+esc(sp.key)+'" aria-pressed="'+(v==='ja')+'" aria-label="'+esc(sp.kopf)+'">'+(v==='ja'?'☒':'☐')+'</button>';
+  if(sp.typ==='janein')return '<span class="tx-jn" role="group" aria-label="'+esc(sp.kopf)+'">'+['ja','nein'].map(w=>'<button type="button" class="chip" data-act="tx-jn" data-z="'+z.id+'" data-k="'+esc(sp.key)+'" data-wert="'+w+'" aria-pressed="'+(v===w)+'">'+w+'</button>').join('')+'</span>';
+  const t=sp.typ==='datum'?K.datumLang(v):String(v??'');
+  let html;
+  if(t.trim())html=esc(t).replace(/\n/g,'<br>');
+  else{
+    const ein=art==='kickoff'?T.ausEingang(d,zeilen.eingang,sp.key):'';
+    const p=ein||T.platzhalter(art,d,sp.key);
+    html=p?'<span class="tx-platz"'+(ein?' title="aus der Liste «Eingang»"':'')+'>'+esc(p)+'</span>':'<span class="tx-platz" aria-hidden="true">…</span>';
+  }
+  if(sp.key==='thema'&&String(d.pruefpunkt||'').trim())html+=' <span class="tx-pp">'+esc(d.pruefpunkt)+'</span>';
+  if(art==='kickoff'&&d.block==='rueckfragen'&&sp.key==='frage'&&String(v||'').trim()){
+    const f=zeilen.fragenliste.find(x=>String(x.daten.code||'').trim().toUpperCase()===String(v).trim().toUpperCase());
+    html+=f?'<span class="pd-unter">'+esc(K.kurz(f.daten.frage,90))+'</span>':'<span class="pd-unter tx-warn">nicht in der Fragenliste</span>';
+  }
+  return html;
+}
+function txZelle(art,z,sp,tag='td'){
+  if(ui.edit&&ui.edit.z===z.id&&ui.edit.k===sp.key)return '<'+tag+' class="pd-c pd-c-edit tx-c tx-t-'+sp.typ+'">'+editor(art,z,sp)+'</'+tag+'>';
+  return '<'+tag+' class="pd-c tx-c tx-t-'+sp.typ+'" data-z="'+z.id+'" data-k="'+esc(sp.key)+'"'+(TX_BEARBEITBAR.includes(sp.typ)?' tabindex="0"':'')+'>'+txInhalt(art,z,sp)+'</'+tag+'>';
+}
+const neuEingabe=b=>'<input class="pd-in pd-neu-in tx-neu-in" id="tx-neu-'+esc(b.id)+'" data-tx-neu="'+esc(b.id)+'" placeholder="'+esc('+ '+b.neu+(b.platzNeu?' ('+b.platzNeu+')':'')+': eintippen, Enter legt die Zeile an')+'" aria-label="'+esc('Neue Zeile: '+b.neu)+'" autocomplete="off">';
+const verlaufKnopf=z=>'<p class="tx-meta"><button type="button" class="pd-link" data-act="tx-detail" data-z="'+z.id+'">Verlauf</button></p>';
+function txFelder(art,b,z){
+  return '<table class="dv-felder tx-felder">'+T.spalten(art,b.id).map(sp=>'<tr><th scope="row">'+esc(sp.kopf)+'</th>'+txZelle(art,z,sp)+'</tr>').join('')+'</table>'+verlaufKnopf(z);
+}
+function txAbsatz(art,b,z){
+  return T.spalten(art,b.id).map(sp=>'<div class="tx-absatz">'+(sp.kopf?'<span class="tx-absatz-titel">'+esc(sp.kopf)+':</span>':'')+txZelle(art,z,sp,'div')+'</div>').join('')+verlaufKnopf(z);
+}
+function txTabelle(art,b,reihen){
+  const sp=b.spalten,n=sp.length;let gruppe='';
+  const rows=reihen.map(z=>{
+    const g=String(z.daten.gruppe||'').trim();
+    const kopfG=g&&g!==gruppe?'<tr class="tx-gruppe"><th colspan="'+(n+1)+'" scope="rowgroup">'+esc(g)+'</th></tr>':'';
+    gruppe=g;
+    return kopfG+'<tr class="tx-zeile'+(ui.detail===z.id?' pd-aktiv':'')+'">'+sp.map(x=>txZelle(art,z,x)).join('')+'<td class="tx-mehr">'+mehrKnopf(z)+'</td></tr>';
+  }).join('');
+  return '<div class="tx-tabelle-wrap"><table class="dv-tabelle tx-tabelle"><thead><tr>'+sp.map(x=>'<th scope="col" class="tx-t-'+x.typ+'">'+esc(x.kopf)+'</th>').join('')+
+    '<th class="tx-mehr" aria-label="Details"></th></tr></thead><tbody>'+rows+
+    (b.neu?'<tr class="tx-neu"><td colspan="'+(n+1)+'">'+neuEingabe(b)+'</td></tr>':'')+'</tbody></table></div>';
+}
+function txHaken(art,b,reihen){
+  const liste=b.typ==='liste',spalten=T.spalten(art,b.id);
+  return '<ul class="tx-haken'+(liste?' tx-liste':'')+'">'+reihen.map(z=>'<li class="tx-punkt'+(ui.detail===z.id?' pd-aktiv':'')+'">'+
+    (liste?'<span class="tx-bullet" aria-hidden="true">•</span>':txInhalt(art,z,spalten[0]))+txZelle(art,z,spalten[liste?0:1],'div')+mehrKnopf(z)+'</li>').join('')+
+    (b.neu?'<li class="tx-neu">'+neuEingabe(b)+'</li>':'')+'</ul>';
+}
+function papier(art){
+  const alle=zeilen[art],doc=T.DOKUMENTE[art],fehlt=new Set(T.fehlend(art,alle));
+  return '<h2 class="dv-titel">'+esc(doc.titel)+'</h2><p class="dv-unter">'+esc(projektName()+' · '+doc.untertitel)+'</p>'+T.bloecke(art).map(b=>{
+    if(b.typ==='h1')return '<h3 class="dv-h1">'+esc(b.text)+'</h3>';
+    if(b.typ==='h2')return '<h4 class="dv-h2">'+esc(b.text)+'</h4>';
+    if(b.typ==='text')return '<p>'+esc(b.text)+'</p>';
+    if(b.typ==='klein')return '<p class="dv-klein">'+esc(b.text)+'</p>';
+    if(b.typ==='hinweis')return '<p class="tx-hinweis">'+esc(b.text)+'</p>';
+    if(b.typ==='fundstellen')return '<h4 class="dv-h2">Fundstellen</h4><ul class="tx-fund">'+b.liste.map(([t,u])=>'<li>'+esc(t)+' – <a href="'+esc(u)+'" target="_blank" rel="noopener">'+esc(u.replace(/^https?:\/\//,''))+'</a></li>').join('')+'</ul><p class="dv-klein">'+esc(T.STAND)+'</p>';
+    if(fehlt.has(b.id))return '<div class="tx-fehlt"><button type="button" class="btn" data-act="tx-ergaenzen" data-block="'+esc(b.id)+'">Abschnitt aus der Vorlage ergänzen</button></div>';
+    const reihen=T.zeilenVon(alle,b.id);
+    if(b.typ==='felder')return txFelder(art,b,reihen[0]);
+    if(b.typ==='absatz')return txAbsatz(art,b,reihen[0]);
+    if(b.typ==='tabelle')return txTabelle(art,b,reihen);
+    return txHaken(art,b,reihen);
+  }).join('');
+}
+function textAnlegenPanel(art){
+  const doc=T.DOKUMENTE[art];
+  const schon=['Projekt und Nummer','Projektleitung',K.terminVon(doc.meilenstein)?'Termin '+doc.meilenstein+' aus dem Terminplan':'',
+    zeilen.fachplanerbedarf.length?'Fachplaner aus dem Fachplanerbedarf':''].filter(Boolean);
+  return '<section class="card pd-anlegen"><h2>'+esc(doc.kurz)+' anlegen</h2><p>Mit allen Abschnitten der Bürovorlage: '+esc(doc.karte)+'. Schon eingesetzt: '+esc(schon.join(', '))+
+    '. Danach gehört das Dokument dem Projekt: eintragen, ergänzen, nicht Zutreffendes löschen.</p><div class="pd-karte-aktionen"><button type="button" class="btn btn-primary" data-act="tx-anlegen">Anlegen</button>'+
+    '<a class="btn" href="./muster/lph3/'+MUSTER_DATEI[art]+'" download>Bürovorlage als Word</a></div></section>';
+}
+function textSeite(art){
+  const ms=T.DOKUMENTE[art].meilenstein,iso=K.terminVon(ms);
+  let html='<section class="card"><h2>Termin</h2><p class="meta"><span class="pd-ms" title="'+esc(K.meilensteinName(ms))+'">'+esc(ms)+'</span> '+esc(K.meilensteinName(ms))+': '+
+    (iso?esc(K.datumLang(iso))+' laut Terminplan':'im Terminplan noch ohne Datum')+'</p></section>';
+  if(art==='kickoff'){
+    const k=zeilen.kickoff,ab=T.eingangAbgleich(k,zeilen.eingang),fr=T.fragenAbgleich(k,zeilen.fragenliste);
+    const holen=T.zeilenVon(k,'lieferumfang').filter(z=>['umfang01','umfang_end'].some(f=>!String(z.daten[f]||'').trim()&&T.ausEingang(z.daten,zeilen.eingang,f))).length;
+    const rueck=T.zeilenVon(k,'rueckfragen').length;
+    html+='<section class="card tx-abgleich"><h2>Mit den Listen abgleichen</h2><p class="meta">TOP 3 Lieferumfang · Liste «Eingang»</p>'+
+      (holen?'<button type="button" class="btn" data-act="tx-eingang-holen">'+mehrzahl(holen,'Disziplin','Disziplinen')+' aus dem Eingang einsetzen</button>':'')+
+      (ab.length?'<button type="button" class="btn btn-primary" data-act="tx-eingang">In den Eingang übernehmen ('+ab.length+')</button>'
+        :'<p class="meta">Der Eingang hat den Lieferumfang aus dem Protokoll.</p>')+
+      '<p class="meta">TOP 6 Rückfragen · Fragenliste</p>'+
+      (fr.length?'<button type="button" class="btn btn-primary" data-act="tx-fragen">Antworten in die Fragenliste ('+fr.length+')</button>'
+        :'<p class="meta">'+(rueck?'Die Fragenliste hat die Antworten aus dem Protokoll.':'Noch keine Rückfrage im Protokoll.')+'</p>')+'</section>';
+  }else{
+    const links=['fachplanerbedarf','schnittstellen','fragenliste','eingang'].map(a=>'<li><a href="'+esc(url({projekt:projekt.id,liste:a}))+'" data-nav>'+esc(K.DOKUMENTE[a].kurz)+'</a>'+
+      (zeilen[a].length?' · '+esc(K.zusammenfassung(a,K.zaehle(a,zeilen[a]))):' · noch nicht angelegt')+'</li>').join('');
+    html+='<section class="card"><h2>Listen der Koordination</h2><ul class="pd-verknuepft">'+links+'</ul></section>';
+  }
+  html+='<section class="card"><h2>So arbeiten</h2><p class="meta">Klick in ein Feld trägt ein; Enter oder Tab springt weiter, Esc bricht ab. Grau sind die Hinweise der Bürovorlage; '+
+    'ins Word und ins PDF kommt nur, was eingetragen ist. «…» öffnet Details und Verlauf einer Zeile; dort lässt sie sich auch löschen.</p></section>';
+  return html;
+}
+function textDetail(art){
+  const z=zeilen[art].find(x=>x.id===ui.detail);if(!z)return '';
+  const b=T.block(art,z.daten.block);
+  const felder=T.spalten(art,z.daten.block).map(sp=>feldEingabe(art,z,sp.key,{typ:sp.typ==='nr'?'text':sp.typ==='haken'||sp.typ==='janein'?'auswahl':sp.typ,
+    werte:sp.typ==='haken'?['ja']:sp.typ==='janein'?['ja','nein']:undefined,label:sp.kopf||T.feldName(art,sp.key,z.daten)})).join('');
+  const loeschbar=!!b&&!['felder','absatz'].includes(b.typ);
+  return '<aside class="pd-detail" aria-label="Details"><div class="pd-detail-kopf"><h2>'+esc(T.nummer(art,z.daten,z.nr))+' · Details</h2><button type="button" class="pd-x" data-act="detail-zu" aria-label="Details schließen">×</button></div>'+
+    '<div class="pd-detail-inhalt"><p class="meta">'+esc(abschnittVon(art,b))+'</p>'+felder+'<h3>Verlauf</h3><div data-verlauf>'+verlaufHtml(art,z)+'</div>'+
+    (loeschbar?'<div class="pd-detail-fuss"><button type="button" class="btn btn-danger" data-act="loeschen" data-z="'+z.id+'">Zeile löschen</button></div>':'')+'</div></aside>';
+}
+function renderText(){
+  const art=ui.art,doc=T.DOKUMENTE[art],alle=zeilen[art],da=alle.length>0;
+  const meta=(da?esc(T.zusammenfassung(art,alle))+' · ':'')+'<span data-speicher>'+esc(speicherText())+'</span>';
+  const word=art==='kickoff'?'<button type="button" class="btn" data-act="tx-word" data-teil="A">Einladung als Word</button><button type="button" class="btn" data-act="tx-word" data-teil="B">Protokoll als Word</button>'
+    :'<button type="button" class="btn" data-act="tx-word">Word</button>';
+  const aktionen=da?word+'<button type="button" class="btn" data-act="tx-drucken">PDF</button>':'';
+  const fokus=vorZeichnen();
+  const inhalt=!da?textAnlegenPanel(art):'<div class="pd-vorlage tx-vorlage"><article class="pd-papier tx-papier" aria-label="'+esc(doc.titel)+'">'+papier(art)+'</article>'+
+    '<aside class="pd-seite">'+textSeite(art)+'</aside></div><div class="pd-druck" aria-hidden="true">'+htmlAusBloecken(T.ausgabe(art,alle,{projekt,heute:heute()}).bloecke)+'</div>';
+  const html='<div class="pd-wrap pd-vorlage-wrap tx-wrap'+(ui.detail?' mit-detail':'')+'">'+kopf({zurueck:[url({projekt:projekt.id}),IM_REITER?'‹ Listen':'‹ Projektstart'],
+    kicker:(IM_REITER?'Listen':'Projektstart · '+projektName())+' · '+doc.code,titel:doc.titel,meta,aktionen})+inhalt+
+    '<datalist id="pd-team">'+teamNamen().map(n=>'<option value="'+esc(n)+'"></option>').join('')+'</datalist>'+
+    (art==='kickoff'?'<datalist id="pd-fragen">'+zeilen.fragenliste.filter(z=>String(z.daten.code||'').trim()).map(z=>'<option value="'+esc(z.daten.code)+'">'+esc(K.kurz(z.daten.frage,70))+'</option>').join('')+'</datalist>':'')+
+    (ui.detail?textDetail(art):'')+'</div>';
+  zeichne(html,fokus);
+  for(const t of root.querySelectorAll('.tx-papier textarea.pd-in[data-edit]'))t.style.height=Math.max(t.scrollHeight,60)+'px';
+  if(ui.txNeu){const i=document.getElementById('tx-neu-'+ui.txNeu);ui.txNeu='';if(i&&!root.querySelector('[data-edit]'))i.focus({preventScroll:true})}
+}
+async function zeilenEinfuegen(art,reihen){
+  if(!reihen.length)return [];
+  const {data,error}=await sb.from('office_projektdokument_zeilen').insert(reihen).select(ZEILE);
+  if(error)throw error;
+  const neu=(data||[]).map(lokal);
+  zeilen[art]=[...zeilen[art],...neu].sort((a,b)=>a.nr-b.nr);
+  return neu;
+}
+// Anlegen: alle Blöcke der Vorlage in einem Schritt (die Datenbank nummeriert in dieser Reihenfolge). Hat das Dokument
+// inzwischen Zeilen (jemand anderes war schneller), bleibt es bei denen.
+async function textAnlegen(art){
+  const dok=await sichereDokument(art);
+  const {data:da,error:e1}=await sb.from('office_projektdokument_zeilen').select('id').eq('dokument_id',dok.id).limit(1);
+  if(e1)throw e1;
+  if(da&&da.length){await ladeZeilen();meldung(T.DOKUMENTE[art].kurz+' gibt es schon; nichts wurde doppelt angelegt.','warn');render();return}
+  await zeilenEinfuegen(art,T.vorlage(art,textKontext()).map(d=>({dokument_id:dok.id,daten:d})));
+  meldung(T.DOKUMENTE[art].kurz+' angelegt, mit den Daten des Projekts.');render();
+}
+async function blockErgaenzen(art,id){
+  const dok=await sichereDokument(art);
+  if(T.zeilenVon(zeilen[art],id).length){render();return}
+  await zeilenEinfuegen(art,T.blockVorlage(art,id,textKontext()).map(d=>({dokument_id:dok.id,daten:d})));
+  render();
+}
+async function textWord(art,teil=''){
+  await alleSpeichern();
+  const a=T.ausgabe(art,zeilen[art],{projekt,teil,heute:heute()});
+  laden(dateiName(a.datei)+'.docx',X.docx({titel:a.titel,bloecke:a.bloecke,fusszeile:a.fusszeile}),'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+}
+// Kick-off → Eingang: der vereinbarte Lieferumfang je Disziplin. Fehlt die Liste noch, entsteht sie mit den Zeilen der
+// Bürovorlage; Disziplinen, die sie nicht kennt, kommen als neue Zeile dazu.
+async function inEingang(){
+  await alleSpeichern();
+  if(!zeilen.eingang.length&&T.eingangAbgleich(zeilen.kickoff,[]).length){
+    const dok=await sichereDokument('eingang');
+    const {data:da,error:e1}=await sb.from('office_projektdokument_zeilen').select('id').eq('dokument_id',dok.id).limit(1);
+    if(e1)throw e1;
+    if(da&&da.length)await ladeZeilen();
+    else await zeilenEinfuegen('eingang',(V.eingang||[]).map(d=>({dokument_id:dok.id,daten:kopie(d)})));
+  }
+  const ab=T.eingangAbgleich(zeilen.kickoff,zeilen.eingang);
+  let ergaenzt=0,neu=0;
+  for(const x of ab){
+    if(x.zeile){for(const [k,v] of Object.entries(x.patch))setze('eingang',x.zeile,k,v);ergaenzt++}
+    else{await neueZeile('eingang',{...K.leereZeile('eingang'),disziplin:x.disziplin,...x.patch});neu++}
+  }
+  await alleSpeichern();
+  meldung(ab.length?'Liste «Eingang»: '+[ergaenzt?mehrzahl(ergaenzt,'Disziplin','Disziplinen')+' mit dem Lieferumfang aus dem Kick-off':'',neu?mehrzahl(neu,'Disziplin','Disziplinen')+' neu':''].filter(Boolean).join(', ')+'.'
+    :'Der Eingang hat schon den Lieferumfang aus dem Protokoll.');
+  render();
+}
+function ausEingangEinsetzen(){
+  let n=0;
+  for(const z of T.zeilenVon(zeilen.kickoff,'lieferumfang')){
+    let mit=false;
+    for(const f of ['umfang01','umfang_end']){if(String(z.daten[f]||'').trim())continue;const v=T.ausEingang(z.daten,zeilen.eingang,f);if(v&&setze('kickoff',z,f,v))mit=true}
+    if(mit)n++;
+  }
+  meldung(n?mehrzahl(n,'Disziplin','Disziplinen')+' aus dem Eingang eingesetzt; im Termin bestätigen oder ändern.':'Nichts einzusetzen.');render();
+}
+async function inFragenliste(){
+  await alleSpeichern();
+  const ab=T.fragenAbgleich(zeilen.kickoff,zeilen.fragenliste);
+  for(const x of ab)for(const [k,v] of Object.entries(x.patch))setze('fragenliste',x.zeile,k,v);
+  await alleSpeichern();
+  meldung(ab.length?'Fragenliste: '+ab.map(x=>x.code).join(', ')+' mit der Antwort aus dem Kick-off.':'Die Fragenliste hat die Antworten schon.');render();
+}
+function textKlick(c,e){
+  if(e.target.closest('a,button,input,textarea,select'))return;
+  const z=zeileVon(c.dataset.z),art=artVon(z?.dokument_id);if(!z||!istText(art))return;
+  const sp=T.spalte(art,z.daten,c.dataset.k);if(!sp)return;
+  if(sp.typ==='nr'){oeffneDetail(z);return}
+  if(TX_BEARBEITBAR.includes(sp.typ)){ui.edit={z:z.id,k:sp.key};render()}
+}
+function textAktion(act,el){
+  const z=el.dataset.z?zeileVon(el.dataset.z):null,art=z?artVon(z.dokument_id):ui.art;
+  if(act==='tx-haken'&&z){setze(art,z,el.dataset.k,z.daten[el.dataset.k]==='ja'?'':'ja');render()}
+  else if(act==='tx-jn'&&z){setze(art,z,el.dataset.k,z.daten[el.dataset.k]===el.dataset.wert?'':el.dataset.wert);render()}
+  else if(act==='tx-detail'&&z)oeffneDetail(z);
+  else if(act==='tx-anlegen'){el.disabled=true;void sicher(()=>textAnlegen(ui.art))}
+  else if(act==='tx-ergaenzen'){el.disabled=true;void sicher(()=>blockErgaenzen(ui.art,el.dataset.block))}
+  else if(act==='tx-word')void sicher(()=>textWord(el.dataset.art||ui.art,el.dataset.teil||''));
+  else if(act==='tx-drucken')void sicher(async()=>{await alleSpeichern();renderText();window.print()});
+  else if(act==='tx-eingang'){el.disabled=true;void sicher(()=>inEingang())}
+  else if(act==='tx-eingang-holen')ausEingangEinsetzen();
+  else if(act==='tx-fragen'){el.disabled=true;void sicher(()=>inFragenliste())}
 }
 
 // ---------- Mustermappe (L3.MAP.1, 24.11.2026) ----------
@@ -3171,9 +3430,12 @@ root.addEventListener('click',e=>{
       if(BEARBEITBAR.includes(sp.typ)){ui.edit={z:z.id,k:sp.key};renderListe();return}
       oeffneDetail(z);
     }
+    const t=e.target.closest('.tx-c[data-k]');
+    if(t&&ui.ansicht==='text')textKlick(t,e);
     return;
   }
   const act=el.dataset.act,art=ui.art;
+  if(act.startsWith('tx-')){textAktion(act,el);return}
   if(act==='mm-neu'){neueMappeDialog();return}
   if(act.startsWith('mm-')&&ui.ansicht==='mappe'){if(el.matches('select,input'))return;mappeKlick(act,el);return}
   if(act==='filter'){ui.filter=el.dataset.f;renderListe()}
@@ -3292,7 +3554,7 @@ root.addEventListener('focusout',e=>{
     const r=uebernimmZelle(el),z=zeileVon(el.dataset.z);
     setTimeout(()=>{
       if(!ui.edit||ui.edit.z!==el.dataset.z||ui.edit.k!==el.dataset.k)return;
-      ui.edit=null;renderListe();if(r==='dialog'&&z)entscheidungDialog(z);
+      ui.edit=null;render();if(r==='dialog'&&z)entscheidungDialog(z);
     },0);
     return;
   }
@@ -3311,7 +3573,7 @@ root.addEventListener('keydown',e=>{
     return;
   }
   if(el.matches('[data-edit]')){
-    if(e.key==='Escape'){e.preventDefault();ui.edit=null;ui.meldung='';renderListe();return}
+    if(e.key==='Escape'){e.preventDefault();ui.edit=null;ui.meldung='';render();return}
     if(e.key==='Tab'){e.preventDefault();bestaetige(el,{weiter:e.shiftKey?-1:1});return}
     if(e.key==='Enter'&&!(el.tagName==='TEXTAREA'&&e.shiftKey)){e.preventDefault();bestaetige(el,{weiter:1});return}
     return;
@@ -3328,7 +3590,21 @@ root.addEventListener('keydown',e=>{
     });
     return;
   }
+  if(el.matches('[data-tx-neu]')&&e.key==='Enter'){
+    e.preventDefault();const text=el.value.trim();if(!text)return;el.disabled=true;
+    void sicher(async()=>{
+      const art=ui.art,id=el.dataset.txNeu,b=T.block(art,id);
+      const d=T.neueZeile(art,id,zeilen[art],text);if(!d)return;
+      const z=await neueZeile(art,d);
+      const naechste=naechsteZelle(art,z,T.neuFeld(b),1);
+      ui.edit=naechste&&TX_BEARBEITBAR.includes(T.spalte(art,z.daten,naechste)?.typ)?{z:z.id,k:naechste}:null;
+      ui.txNeu=ui.edit?'':id;
+      render();
+    });
+    return;
+  }
   if(el.matches('td[data-k]')&&e.key==='Enter'){el.click()}
+  if(el.matches('.tx-c[data-k]')&&e.key==='Enter'&&ui.ansicht==='text'){e.preventDefault();textKlick(el,e)}
 });
 // ---------- Mustermappe, Etappe 2: Ereignisse auf der Seite ----------
 // Klick wählt einen Rahmen (ein Text bekommt dabei den Fokus wie bisher); daneben wählt ab.
@@ -3518,14 +3794,14 @@ async function punktWeg(id){
 }
 async function loeschen(z){
   if(!z)return;const art=artVon(z.dokument_id);
-  if(!window.confirm(K.DOKUMENTE[art].zeile+' '+K.nummer(art,z.nr,z.daten)+' wirklich löschen? Im Verlauf bleibt sie sichtbar.'))return;
+  if(!window.confirm(dokInfo(art).zeile+' '+nummerVon(art,z)+' wirklich löschen? Im Verlauf bleibt sie sichtbar.'))return;
   if(z.timer){clearTimeout(z.timer);z.timer=null}
   const {error}=await sb.from('office_projektdokument_zeilen').delete().eq('id',z.id);
   if(error)throw error;
   zeilen[art]=zeilen[art].filter(x=>x!==z);
   for(const k of zeilen.klaerungsliste)if(k.daten.entscheidung_id===z.id){const d={...k.daten};delete d.entscheidung_id;k.daten=d;markiere(k)}
   for(const v of zeilen.entscheidungsvorlagen)if((v.daten.punkte||[]).includes(z.id)){v.daten={...v.daten,punkte:v.daten.punkte.filter(x=>x!==z.id)};markiere(v)}
-  ui.detail=null;ui.auswahl.delete(z.id);meldung(K.DOKUMENTE[art].zeile+' '+K.nummer(art,z.nr,z.daten)+' gelöscht.');render();
+  ui.detail=null;ui.auswahl.delete(z.id);meldung(dokInfo(art).zeile+' '+nummerVon(art,z)+' gelöscht.');render();
 }
 window.addEventListener('beforeunload',e=>{
   if(ungespeichert()){void alleSpeichern();e.preventDefault();e.returnValue=''}

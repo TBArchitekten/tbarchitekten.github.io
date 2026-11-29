@@ -488,7 +488,8 @@ test('Weitere Listen: mit der Bürovorlage anlegen, Termine aus dem Terminplan, 
   await page.locator('h1',{hasText:'Projektstart'}).waitFor();
   const karte=page.locator('.pd-karte',{has:page.locator('h3',{hasText:/^Fragenliste$/})});
   assert.match(await karte.textContent(),/Noch nicht angelegt\.[\s\S]*mit M01 04\.12\. · beantwortet bis M02 11\.12\./);
-  assert.equal(await page.locator('.pd-folgt-text').count(),2,'nur die beiden Texte folgen noch');
+  // Seit dem 29.11.2026 sind auch die beiden Texte gebaut (tests/browser/office-projektstart-texte.chromium.mjs).
+  assert.equal(await page.locator('.pd-folgt-text').count(),0,'kein Dokument «noch nicht gebaut»');
   // Fragenliste: die 85 Fragen der Vorlage, nummeriert in ihrer Reihenfolge.
   await karte.locator('a',{hasText:'Anlegen'}).click();
   await page.locator('h1',{hasText:'Fragenliste je Disziplin'}).waitFor();
