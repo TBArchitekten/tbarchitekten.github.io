@@ -557,6 +557,39 @@ test('Weitere Listen: mit der Bürovorlage anlegen, Termine aus dem Terminplan, 
   await ctx.close();
 });
 
+// Alle Listen über den Spezialisten (29.11.2026): auch der Eingang, dessen Nummernspalte die Disziplin zeigt, bekommt
+// Vorschläge der KI mit Fundstelle und «Übernehmen»; «KI fragen» steht in jeder Liste.
+test('Vorschläge der KI auch im Eingang: Disziplin, Fundstelle und Übernehmen in der Nummernspalte',async()=>{
+  const {ctx,page,fehler}=await oeffne();
+  const PID='22222222-2222-4222-8222-222222222222';
+  await page.goto(adresse('projektdokumente.html?projekt='+PID+'&liste=eingang'));
+  // Angelegt, wenn eine frühere Prüfung es nicht schon getan hat (die Testdaten bleiben in diesem Durchlauf).
+  await page.locator('[data-act="anlegen-vorlage"], td[data-k="erwartet01"]').first().waitFor();
+  if(await page.locator('[data-act="anlegen-vorlage"]').count())await page.locator('[data-act="anlegen-vorlage"]').click();
+  await page.locator('td[data-k="erwartet01"]').first().waitFor();
+  assert.equal(await page.locator('[data-act="romy"]',{hasText:'KI fragen'}).count(),1,'«KI fragen» auch hier');
+  const vorher=(await zeilenVon(page,'eingang')).length;
+  await page.evaluate(()=>{
+    const dok=window.__fake.db.office_projektdokumente.find(d=>d.art==='eingang');
+    (window.__fake.db.office_projektdokument_vorschlaege||(window.__fake.db.office_projektdokument_vorschlaege=[])).push({
+      id:'99999999-9999-4999-8999-999999999991',dokument_id:dok.id,zeile_id:null,art:'neu',status:'offen',
+      daten:{disziplin:'AUF',buero:'Aufzug Plan GmbH',umfang01:'Schachtgrube, Lasten'},fundstelle:'Mail AUF vom 27.11.',
+      begruendung:'Neu beauftragt.',quelle:'Gespräch mit dem Assistenten',created_by:'11111111-1111-4111-8111-111111111111',created_at:new Date().toISOString()});
+    window.__fake.sichern();
+  });
+  await page.reload();
+  const zeile=page.locator('tr.pd-vorschlag[data-vorschlag="99999999-9999-4999-8999-999999999991"]');
+  await zeile.waitFor();
+  assert.match(await zeile.locator('td.pd-t-nr').innerText(),/neu\s+AUF[\s\S]*Fundstelle: Mail AUF vom 27\.11\./);
+  await zeile.locator('[data-act="vs-ja"]').click();
+  await page.locator('.pd-meldung',{hasText:'Übernommen.'}).waitFor();
+  const z=await zeilenVon(page,'eingang');
+  assert.equal(z.length,vorher+1);
+  assert.deepEqual([z.at(-1).daten.disziplin,z.at(-1).daten.buero,z.at(-1).daten.erwartet01],['AUF','Aufzug Plan GmbH','M03']);
+  assert.deepEqual(fehler,[]);
+  await ctx.close();
+});
+
 // Zweiter Teil (28.11.2026): Planliste mit Plannummer aus dem Kürzel, Index je Ausgabe; Ausgaben und Verteiler hängen daran.
 test('Planliste: Kürzel, Index je Ausgabe; Ausgaben und Verteiler mit Datum und Anlass',async()=>{
   const {ctx,page,fehler}=await oeffne();

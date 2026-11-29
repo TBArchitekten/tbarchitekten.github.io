@@ -285,12 +285,13 @@ test('Migration: nur die Prüfregel der Art, erweitert; nichts gelöscht, Rechte
   assert.match(read('tests/sql/office-projektdokumente-listen-acceptance.sql'),/B_vorlage=1,2,3/);
 });
 
-test('Seite: Vorbelegung geladen, alle Listen bearbeitbar, Romy nur bei Klärungen und Entscheidungen',()=>{
+test('Seite: Vorbelegung geladen, alle Listen bearbeitbar, «KI fragen» in jeder Liste (seit dem 29.11.2026)',()=>{
   const html=read('projektdokumente.html'),js=read('projektdokumente.js');
   const v=html.indexOf('projektdokumente-vorlagen.js?v='),seite=html.indexOf('projektdokumente.js?v=');
   assert.ok(v>0&&v<seite,'die Vorbelegung vor der Seite');
   assert.match(js,/const LISTEN=\['klaerungsliste','entscheidungsliste',\.\.\.K\.WEITERE\];/);
-  assert.match(js,/const MIT_ROMY=\['klaerungsliste','entscheidungsliste'\];/);
+  // Seit dem 29.11.2026 in jeder Liste (der Spezialist kennt alle Listen, tests/office-alle-listen.test.mjs).
+  assert.match(js,/const MIT_ROMY=\['klaerungsliste','entscheidungsliste',\.\.\.K\.WEITERE\];/);
   assert.match(js,/mitRomy=romy\.bereit&&MIT_ROMY\.includes\(art\)/);
   // Anlegen mit der Vorlage: eine Anweisung für alle Zeilen; die Daten der Meilensteine aus dem Terminplan.
   assert.match(js,/insert\(reihen\)\.select\(ZEILE\)/);

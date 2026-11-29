@@ -22,7 +22,8 @@ test('engine: the list tool asks the specialist as the member, and only for the 
 
 test('app: the card shows the rows, may drop some, and writes them as proposals with the member\'s session',()=>{
   const app=read('app/app.js');
-  assert.match(app,/if\(p\.kind==='list_rows'\)\{const n=\(p\.vorschlaege\|\|\[\]\)\.length;return \[n\+\(n===1\?' Vorschlag':' Vorschläge'\)\+' für die '/);
+  // Seit dem 29.11.2026 jede Liste: «für die Klärungsliste», «für den Fachplanerbedarf» (listeAkkusativ).
+  assert.match(app,/if\(p\.kind==='list_rows'\)\{const n=\(p\.vorschlaege\|\|\[\]\)\.length;return \[n\+\(n===1\?' Vorschlag':' Vorschläge'\)\+' für '\+listeAkkusativ\(p\)/);
   assert.match(app,/data-list-row="\$\{i\}" checked/);
   assert.match(app,/const \{data,error\}=await sb\.from\('office_projektdokument_vorschlaege'\)\.insert\(rows\)\.select\('id'\);/);
   assert.match(app,/if\(error\|\|!Array\.isArray\(data\)\|\|data\.length!==rows\.length\)throw new Error\('Die Vorschläge wurden nicht gespeichert\.'\);/);
@@ -30,5 +31,5 @@ test('app: the card shows the rows, may drop some, and writes them as proposals 
   assert.match(app,/Entscheidungen trägt die KI nie ein\./);
   assert.doesNotMatch(app.slice(app.indexOf('async function applyListRowsProposal'),app.indexOf('async function applyWishProposal')),/office_projektdokument_zeilen/,'never rows directly');
   assert.match(read('app/turn-integrity.js'),/if\(p\.kind==='list_rows'\)/);
-  assert.match(read('app/index.html'),/\.\/app\.js\?v=office68/);
+  assert.match(read('app/index.html'),/\.\/app\.js\?v=office69/);
 });
