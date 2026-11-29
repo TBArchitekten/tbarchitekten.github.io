@@ -150,7 +150,9 @@ test('die Funktion prüft zuerst ihr Geheimnis, schickt nur an die eigene App un
   for (const danach of ['sb.rpc("office_push_holen"', 'Deno.env.get("APNS_KEY_P8")', 'from("office_push_geraete")'])
     assert.ok(fn.indexOf(danach) > pruefung, danach + ' erst nach dem Geheimnis');
   assert.match(fn, /return antwort\(401,\{error:"unauthorized"\}\)/);
-  assert.match(fn, /if\(!p8\|\|!keyId\|\|!teamId\|\|!bundle\)return antwort\(503,\{error:"apns_not_configured"\}\)/);
+  // Seit dem 30.11.2026 gehen Mitteilungen auch an Browser: ohne APNs wartet nur das iPhone, der Lauf bricht nicht ab.
+  assert.match(fn, /const apnsEingerichtet=!!\(p8&&keyId&&teamId&&bundle\);/);
+  assert.match(fn, /if\(!apnsEingerichtet\|\|!jwt\)\{\n\s*ergebnisse\.push\(\{geraet:g\.id,was:"spaeter"/);
   assert.match(fn, /if\(g\.bundle_id!==bundle\)\{/);
   assert.match(fn, /signal:AbortSignal\.timeout\(15000\)/);
   assert.match(fn, /if\(was==="geraet_weg"\)\n\s*await sb\.from\("office_push_geraete"\)\.update\(\{aktiv:false/);

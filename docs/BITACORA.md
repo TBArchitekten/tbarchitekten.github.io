@@ -17,6 +17,22 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-11-30 · Mitteilungen für alle: im Browser und auf dem Home-Bildschirm, mit eigenen Zeiten · Claude
+- Qué cambió y por qué: Gari, 29.11. (23:35): «Sí, empieza por los avisos para todos y el chat, con Bernried como piloto». Bisher kamen Mitteilungen nur über die Window-App auf Garis iPhone; die Kolleginnen und Kollegen bekamen keine (auch keine Anfragen). Ohne Mitteilungen funktioniert kein Chat.
+  - Jede Person schaltet unter «Mehr → Mitteilungen» Mitteilungen im Browser ein: am PC (Edge, Chrome, Firefox) und auf dem iPhone, wenn das Office auf dem Home-Bildschirm liegt (neues Manifest `app/office.webmanifest`). Der Text reist nach dem Web-Push-Standard verschlüsselt (RFC 8291); der Push-Dienst des Browsers trägt ihn nur. Der Service Worker `app/sw.js` zeigt nur Mitteilungen (kein fetch-Handler, kein Cache); ein Klick öffnet die Stelle (Chat, Heute, Assistent).
+  - Zeiten je Person: Mitteilungen von Kolleginnen und Kollegen (Anfragen, bald der Chat) nur in den eigenen Zeiten, Vorgabe werktags 7:30–19:00; was außerhalb kommt, wartet bis zum Beginn («Work Can Wait» bei Basecamp). Der Assistent behält seine eigenen Ruhezeiten; der Test kommt immer.
+  - `office-push` schickt jede Mitteilung an iPhones (APNs, wie bisher) und an Browser (`@mmmike/web-push`, wie die Engine). Fehlt APNs, gehen die Browser trotzdem. Das Schlüsselpaar (VAPID) erzeugt die Funktion selbst und legt es in `isabella_runtime_secrets` ab; ein Browser holt den öffentlichen Teil mit seiner Anmeldung (`{aktion:"web_schluessel"}`, nur von der Office-Seite). Nur Adressen der Push-Dienste der Browser (Google, Mozilla, Apple, Microsoft), in der Datenbank und in der Funktion.
+  - Test, Assistent und Anfragen fragen jetzt nach einem Ziel (iPhone oder Browser) statt nur nach dem iPhone; der Text des Tests sagt «auf deinen angemeldeten Geräten».
+- Archivos: Migration `supabase/migrations/20261130000100_office_mitteilungen_browser.sql`, Abnahme `tests/sql/office-mitteilungen-acceptance.sql` (in `verify.yml`; `office-push-eigener-name-acceptance.sql` erwartet den neuen Testtext); `supabase/functions/office-push/index.ts` und `core.mjs`; neu `app/office-mitteilungen.js`, `app/office-mitteilungen.css`, `app/sw.js`, `app/office.webmanifest`; `app/shell.js` (office71, Eintrag «Mitteilungen» im Menü), `app/index.html`; Tests `tests/office-mitteilungen.test.mjs`, `tests/browser/office-mitteilungen.chromium.mjs`, `tests/office-push.test.mjs` und die Versions-Pins.
+- Base de datos: migración `office_mitteilungen_browser` (zwei neue Tabellen mit RLS, sechs Funktionen; `office_push_test`, `office_push_nach_romy` und `private.office_anfrage_mitteilung` neu geschrieben; nichts gelöscht) — aplicada en Supabase: pendiente (se anuncia antes).
+- Deploy de funciones: `office-push` (nach dem Merge).
+- Cómo se probó: `node --test` (alle grün), Abnahme lokal auf Postgres 16 mit den echten Migrationen von Push und Anfragen (auch die bestehenden Push- und Anfrage-Abnahmen), Chromium-Test der Seite, `deno check` der Funktion.
+- Quedó pendiente o sin probar: eine echte Mitteilung auf einem PC und auf einem iPhone vom Home-Bildschirm (braucht die angewandte Migration und die ausgerollte Funktion). In der Window-App kommen Mitteilungen weiter über APNs; ein Tippen öffnet dort den Assistenten.
+- Riesgos o decisiones que necesitan a Gari: ninguna.
+- PR: #242
+
+---
+
 ### 2026-11-29 · Projektwissen aus dem Gespräch und aus den Listen · Claude
 - Qué cambió y por qué: Gari, 29.11. (13:43): «Concuerdo con lo que propones en el punto 2 … que se siga decidiendo en la Entscheidungsliste. Lo que allí esté «entschieden» aparecería en el Wissen como decidido, con enlace a la fila y sin que tengas que confirmarlo otra vez … puedes hacer los puntos 1 y 2».
   - Punkt 1, «pásalo al Wissen»: der Assistent schlägt einen Beitrag ins Projektwissen als Karte vor («Ins Projektwissen · Projekt · Titel», `share_to_wissen`), wenn die Person es sagt oder etwas aufkommt, das das Team wissen sollte. Nur das Projektteam; die Seite nur, wenn es sie gibt; Herkunft «Gespräch mit der KI». Nach «Bestätigen» teilt die App ihn mit der Sitzung der Person (`office_wissen_beitrag_teilen`); die nächtliche Pflege arbeitet ihn ein.

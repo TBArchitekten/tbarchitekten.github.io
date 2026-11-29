@@ -32,7 +32,7 @@ declare
   f constant uuid := 'f9100000-0000-4000-8000-00000000000f';
   erwartet constant text :=
        'D=Samantha; E=KI-Assistent; F=KI-Assistent; D_hinweis=Samantha; '
-    || 'D_test=wartet; D_test_titel=Samantha; D_test_text=Testmitteilung: Die Mitteilungen deines Assistenten kommen auf diesem iPhone an.; '
+    || 'D_test=wartet; D_test_titel=Samantha; D_test_text=Testmitteilung: Die Mitteilungen kommen auf deinen angemeldeten Geräten an.; '
     || 'E_test=wartet; E_test_titel=KI-Assistent; hilfe=verweigert; ';
 begin
   insert into public.conversation_messages(user_id,conversation_id,role,content,client_key,metadata) values

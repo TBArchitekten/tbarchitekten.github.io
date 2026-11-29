@@ -25,7 +25,7 @@ test('die Module laden vor der App; die Sprachleiste hat ihre Farben aus den Tok
   const at=x=>index.indexOf(x);
   for(const file of ['./live/canonical.js?v=romy8','./live/transcript.js?v=romy7','./live/voice-chat.js?v=romy1'])
     assert.ok(at(file)>at('./turn-integrity.js')&&at(file)<at('./app.js?v=office72'),file);
-  for(const v of ['./voice-output.css?v=office5','./shell.js?v=office70','./app.js?v=office72'])assert.ok(index.includes(v),v);
+  for(const v of ['./voice-output.css?v=office5','./shell.js?v=office71','./app.js?v=office72'])assert.ok(index.includes(v),v);
   assert.doesNotMatch(css,/\.live-sheet|\.live-frame/);
   const leiste=css.slice(css.indexOf('/* Sprache im Chat'));
   assert.ok(leiste.length>500);
