@@ -9,7 +9,7 @@ import {readFileSync} from 'node:fs';
 import {assistentName,identitaetsBlock,assistentIdentitaet} from '../supabase/functions/_office/assistent-identitaet.mjs';
 
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
-const migration=read('supabase/migrations/20261129120000_office_kosten_produkte_ereignisse.sql');
+const migration=read('supabase/migrations/20261129100851_office_kosten_produkte_ereignisse.sql');
 
 test('die KI eines Werkzeugs arbeitet als der Assistent der Person: Name, «du», Arbeitsweise; sonst «KI-Assistent»',async()=>{
   assert.equal(assistentName({name:'  Samantha '}),'Samantha');
