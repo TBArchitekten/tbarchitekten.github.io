@@ -27,9 +27,9 @@ test('app: the card shows the rows, may drop some, and writes them as proposals 
   assert.match(app,/data-list-row="\$\{i\}" checked/);
   assert.match(app,/const \{data,error\}=await sb\.from\('office_projektdokument_vorschlaege'\)\.insert\(rows\)\.select\('id'\);/);
   assert.match(app,/if\(error\|\|!Array\.isArray\(data\)\|\|data\.length!==rows\.length\)throw new Error\('Die Vorschläge wurden nicht gespeichert\.'\);/);
-  assert.match(app,/p\.kind==='wunsch'\|\|p\.kind==='anfrage'\|\|p\.kind==='anfrage_antwort'\|\|p\.kind==='list_rows'\|\|\(OFFICE&&p\.kind==='assistant_preferences'\)/);
+  assert.match(app,/p\.kind==='wunsch'\|\|p\.kind==='anfrage'\|\|p\.kind==='anfrage_antwort'\|\|p\.kind==='wissen_beitrag'\|\|p\.kind==='list_rows'\|\|\(OFFICE&&p\.kind==='assistant_preferences'\)/);
   assert.match(app,/Entscheidungen trägt die KI nie ein\./);
   assert.doesNotMatch(app.slice(app.indexOf('async function applyListRowsProposal'),app.indexOf('async function applyWishProposal')),/office_projektdokument_zeilen/,'never rows directly');
   assert.match(read('app/turn-integrity.js'),/if\(p\.kind==='list_rows'\)/);
-  assert.match(read('app/index.html'),/\.\/app\.js\?v=office71/);
+  assert.match(read('app/index.html'),/\.\/app\.js\?v=office72/);
 });

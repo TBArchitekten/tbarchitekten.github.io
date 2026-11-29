@@ -17,6 +17,24 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-11-29 · Projektwissen aus dem Gespräch und aus den Listen · Claude
+- Qué cambió y por qué: Gari, 29.11. (13:43): «Concuerdo con lo que propones en el punto 2 … que se siga decidiendo en la Entscheidungsliste. Lo que allí esté «entschieden» aparecería en el Wissen como decidido, con enlace a la fila y sin que tengas que confirmarlo otra vez … puedes hacer los puntos 1 y 2».
+  - Punkt 1, «pásalo al Wissen»: der Assistent schlägt einen Beitrag ins Projektwissen als Karte vor («Ins Projektwissen · Projekt · Titel», `share_to_wissen`), wenn die Person es sagt oder etwas aufkommt, das das Team wissen sollte. Nur das Projektteam; die Seite nur, wenn es sie gibt; Herkunft «Gespräch mit der KI». Nach «Bestätigen» teilt die App ihn mit der Sitzung der Person (`office_wissen_beitrag_teilen`); die nächtliche Pflege arbeitet ihn ein.
+  - Punkt 2, Entscheidungen: was in der Entscheidungsliste «entschieden» ist, steht unter «Wissen → Entscheidungen» als beschlossen, mit Entscheider und Link «E-03 in der Entscheidungsliste», ohne zweite Bestätigung. Der Eintrag folgt der Zeile (ändert sich mit ihr; zurück auf vorgelegt, vertagt oder entfällt oder gelöscht: unter «ersetzt» mit Grund; wieder entschieden: gilt wieder). Im Wissen ersetzt ihn keine andere Entscheidung, auch nicht beim Bestätigen. Der Link öffnet den Reiter «Listen» an der Zeile, mit ihren Details (`?zeile=`).
+  - Punkt 2, Listen: der Assistent liest Listen und Texte des Projekts direkt (`read_project_list`, mit den Rechten der Person). Was in den Listen und Texten an einem Tag geklärt, beantwortet oder festgehalten wurde, teilt die neue geplante Aufgabe «Listen ins Wissen» als Beitrag; die Pflege um 22:54 arbeitet ihn ein.
+  - Connector: Entscheidungen aus der Liste stehen mit `aus` und `nur_in_der_liste_aendern`; die Anweisungen sagen, dass sie nicht erneut festgehalten oder ersetzt werden.
+  - Nebenbei: in der Karte einer Anfrage steht «Sehen können sie nur … und du.» statt «ihr Assistent legt sie ihr vor».
+- Archivos: Migration `supabase/migrations/20261129131959_office_entscheidungsliste_ins_wissen.sql`, Abnahme `tests/sql/office-entscheidungsliste-wissen-acceptance.sql` (in `verify.yml`); `app/app.js` (office72), `app/office-wissen.js` (office7), `app/work.js` (office72), `projektdokumente.js` (office25), `app/index.html`, `projektdokumente.html`; `supabase/functions/office-mcp/office-wissen.mjs`, `index.ts`; Motor aus Window #358 (byte-gleich): `_shared/office-tools.mjs`, `isabella-chat/index.ts`, `app/turn-integrity.js` (romy9); Tests `tests/office-wissen-aus-listen.test.mjs` (neu), Browser-Tests in `office-wissen.chromium.mjs` und `office-projektdokumente.chromium.mjs`, Stifte; `docs/PROJEKTWISSEN.md`.
+- Base de datos: migración `office_entscheidungsliste_ins_wissen` (neue Funktion und Auslöser, ein Index, je eine Prüfung in `office_wissen_entscheidung` und `office_wissen_entscheidung_pruefen`; nichts gelöscht, kein Recht geändert) — aplicada en Supabase: sí, am 29.11.2026 mit Garis OK (Punkt 2) über das Supabase-MCP, nach dem Trockenlauf im CI und angekündigt; registrierte Version `20261129131959`, Datei danach umbenannt. Sicherheitsprüfung von Supabase danach ohne neuen Befund; gespiegelt: 0 (keine Zeile ist entschieden).
+- Deploy de funciones: `isabella-chat` (Office und Window) und `office-mcp` (Office), nach dem Merge.
+- Geplante Aufgaben: neu «Listen ins Wissen (TBA Office)», werktags 22:41; «Desktop ins Wissen»: montags 73 Stunden zurück (das Wochenende fehlte bisher); «Projektwissen pflegen»: Entscheidungen aus der Liste nie erneut festhalten oder ersetzen, auf Seiten als (Entscheidungsliste E-03) zitieren.
+- Cómo se probó: `node --test` (643 grün); SQL-Abnahme lokal in Postgres 16 mit Stubs und in CI; Chromium `office-wissen` (12/12) und `office-projektdokumente` (13/13); `deno check` von `office-mcp` und `isabella-chat`; Window 1342 grün.
+- Quedó pendiente o sin probar: die nächtliche Pflege läuft mit Garis Konto, also nur in Projekten, in deren Team er ist; Beiträge aus anderen Projekten warten dort. Noch keine echte entschiedene Zeile (heute 7 Zeilen, alle «vorbereitet»).
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: #241
+
+---
+
 ### 2026-11-29 · Anfragen: Satz nach dem Senden ohne «ihr» · Claude
 - Qué cambió y por qué: Nach dem Senden stand «Ihr Assistent legt ihr die Anfrage vor», auch wenn ein Kollege gefragt wurde. Jetzt: «Gesendet an … Die Antwort erfährst du hier, sobald sie da ist.»
 - Archivos: `app/app.js` (office71), `app/index.html`; Stifte in den Tests nachgezogen.

@@ -52,12 +52,14 @@ export function createOfficeWissenTools({sb,userId,scope}){
     return r?.data?.text||'';
   }
   const liste=s=>({titel:s.title,kurz:s.metadata?.kurz||undefined,stand:s.updated_at});
+  // Entschieden in der Entscheidungsliste (29.11.2026): beschlossen ohne zweite Bestätigung, geändert nur dort.
+  const ausListe=x=>x?.metadata?.zeile_id?{aus:x.metadata.quelle||'Entscheidungsliste',nur_in_der_liste_aendern:true}:{};
 
   async function uebersicht({project}={}){
     const p=await scope(project);
     const [s,ents,offen,neu,leute]=await Promise.all([
       seiten(p),
-      sb.from('minds_work_memory').select('id,title,status,occurred_at,created_at').eq('project_id',p.id).eq('memory_type','decision')
+      sb.from('minds_work_memory').select('id,title,status,occurred_at,created_at,metadata').eq('project_id',p.id).eq('memory_type','decision')
         .in('status',['proposed','confirmed']).order('created_at',{ascending:false}).limit(60),
       sb.from('office_wissen_beitraege').select('id,titel,art,seite,created_at,user_id').eq('project_id',p.id).is('eingearbeitet_am',null)
         .order('created_at',{ascending:true}).limit(30),
@@ -66,7 +68,7 @@ export function createOfficeWissenTools({sb,userId,scope}){
     ]);
     const e=must(ents,'entscheidungen')||[];
     return {seiten:s.map(liste),
-      entscheidungen:{beschlossen:e.filter(x=>x.status==='confirmed').slice(0,20).map(x=>({id:x.id,titel:x.title,datum:tag(x.occurred_at)||tag(x.created_at)})),
+      entscheidungen:{beschlossen:e.filter(x=>x.status==='confirmed').slice(0,20).map(x=>({id:x.id,titel:x.title,datum:tag(x.occurred_at)||tag(x.created_at),...ausListe(x)})),
         vorgeschlagen:e.filter(x=>x.status==='proposed').map(x=>({id:x.id,titel:x.title,datum:tag(x.occurred_at)||tag(x.created_at)}))},
       offene_beitraege:(must(offen,'offene')||[]).map(b=>({id:b.id,titel:b.titel,art:ART_NAME[b.art]||b.art,seite:b.seite||undefined,am:tag(b.created_at),von:leute.get(b.user_id)||undefined})),
       neu:(must(neu,'protokoll')||[]).map(x=>({was:PROTOKOLL[x.art]||x.art,titel:x.titel,am:String(x.created_at||'').slice(0,16).replace('T',' '),von:leute.get(x.user_id)||undefined})),
@@ -166,14 +168,14 @@ export function createOfficeWissenTools({sb,userId,scope}){
     const cap=Math.min(Math.max(Number(limit)||12,1),30),like=muster(q);
     const [s,e,b]=await Promise.all([
       seitenQuery(p,'title,body,metadata,updated_at').eq('status','confirmed').or('title.ilike.'+like+',body.ilike.'+like).limit(cap),
-      sb.from('minds_work_memory').select('id,title,body,status,occurred_at').eq('project_id',p.id).eq('memory_type','decision').or('title.ilike.'+like+',body.ilike.'+like).limit(cap),
+      sb.from('minds_work_memory').select('id,title,body,status,occurred_at,metadata').eq('project_id',p.id).eq('memory_type','decision').or('title.ilike.'+like+',body.ilike.'+like).limit(cap),
       sb.from('office_wissen_beitraege').select('id,titel,inhalt,art,created_at').eq('project_id',p.id).or('titel.ilike.'+like+',inhalt.ilike.'+like).limit(cap)
     ]);
     const n=norm(q);
     const stelle=t=>{const s=String(t||''),i=norm(s).indexOf(n),a=Math.max(0,(i<0?0:i)-160);return (a>0?'…':'')+s.slice(a,a+420).replace(/\s+/g,' ')+(a+420<s.length?'…':'')};
     return {query:q,projekt:p.name,
       seiten:(must(s,'suche_seiten')||[]).map(x=>({titel:x.title,kurz:x.metadata?.kurz||undefined,stelle:stelle(x.body),stand:x.updated_at})),
-      entscheidungen:(must(e,'suche_entscheidungen')||[]).map(x=>({id:x.id,titel:x.title,status:STATUS[x.status]||x.status,datum:tag(x.occurred_at)||undefined})),
+      entscheidungen:(must(e,'suche_entscheidungen')||[]).map(x=>({id:x.id,titel:x.title,status:STATUS[x.status]||x.status,datum:tag(x.occurred_at)||undefined,...ausListe(x)})),
       beitraege:(must(b,'suche_beitraege')||[]).map(x=>({id:x.id,titel:x.titel,art:ART_NAME[x.art]||x.art,am:tag(x.created_at),stelle:stelle(x.inhalt)}))};
   }
 
