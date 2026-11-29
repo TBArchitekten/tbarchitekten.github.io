@@ -202,6 +202,56 @@ td .pd-r{position:absolute;top:4px;right:4px;margin:0}
 .dv-empfehlung select{width:auto;min-width:80px}
 .pd-druck{display:none}
 
+/* Texte des Projektstarts (29.11.2026): Projektstartvermerk und Kick-off auf dem Papier. Felder sehen aus wie in der
+   Vorlage; ein Klick trägt ein, grau sind die Hinweise der Vorlage. Schmale Spalten (Nr, Kästchen, ja / nein) so breit
+   wie ihr Inhalt, die Textspalten teilen sich den Rest. Mit offenen Details nur das Papier, ohne Seitenleiste. */
+.tx-papier{padding:36px 40px 48px}
+.tx-wrap.mit-detail .tx-vorlage{grid-template-columns:minmax(0,1fr)}
+.tx-wrap.mit-detail .tx-vorlage>.pd-seite{display:none}
+.tx-papier .dv-tabelle{table-layout:auto}
+.tx-tabelle-wrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.tx-papier .tx-c{min-width:0;overflow-wrap:break-word;hyphens:auto}
+.tx-papier .tx-t-nr,.tx-papier .tx-t-haken,.tx-papier .tx-t-janein,.tx-tabelle .tx-mehr{width:1%;white-space:nowrap}
+.tx-papier td.tx-c:hover,.tx-papier div.tx-c:hover{background:var(--pd-sel)}
+.tx-papier .tx-c:focus-visible{outline:2px solid var(--m-blue-line);outline-offset:-2px}
+.tx-papier .pd-c-edit{padding:3px!important}
+.tx-papier .pd-c-edit .pd-in{min-width:0;font-size:13px}
+.tx-papier td.pd-c-edit.tx-t-text,.tx-papier td.pd-c-edit.tx-t-lang{min-width:160px}
+.tx-platz{color:var(--m-ink-faint);font-style:italic}
+.tx-pp{color:var(--pd-meta);font-size:11px;white-space:nowrap}
+.tx-warn{color:var(--pd-att)}
+.tx-hinweis{font-size:13px;color:var(--pd-info);background:var(--pd-info-bg);border-radius:10px;padding:8px 12px;margin:6px 0 12px}
+.tx-gruppe th{background:var(--pd-card);font-weight:600;font-size:12px;text-align:left;padding:6px 8px;border:1px solid var(--pd-line)}
+.tx-tabelle th.tx-mehr,.tx-tabelle td.tx-mehr{padding:2px!important;text-align:center;vertical-align:middle}
+.tx-mehr-btn{min-width:28px;min-height:28px;border-radius:6px;color:var(--pd-meta);font-weight:700;text-align:center}
+.tx-mehr-btn:hover{background:var(--pd-sel);color:var(--pd-link)}
+.tx-nr{font-weight:600;color:var(--pd-ink)}
+.tx-box{border:0;background:none;padding:0 2px;font-size:20px;line-height:1;cursor:pointer;color:var(--pd-ink);min-width:28px;min-height:28px}
+.tx-box[aria-pressed="true"]{color:var(--pd-link)}
+.tx-jn{display:inline-flex;gap:4px}
+.tx-jn .chip{min-height:28px;padding:4px 9px}
+.tx-haken{list-style:none;margin:6px 0 12px;padding:0;display:grid;gap:4px}
+.tx-punkt{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:start;gap:6px;border-radius:8px}
+.tx-punkt.pd-aktiv{background:var(--m-blue-soft)}
+.tx-punkt .tx-c{padding:3px 6px;border-radius:6px}
+.tx-liste .tx-bullet{padding:3px 4px 0 6px;color:var(--pd-meta)}
+.tx-haken .tx-neu{display:block}
+.tx-papier .tx-neu-in{margin:2px 0}
+.tx-papier tr.tx-neu td{border-style:dashed}
+.tx-absatz{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px;align-items:start;margin:6px 0}
+.tx-absatz .tx-c{padding:3px 6px;border-radius:6px}
+.tx-absatz-titel{font-weight:600;padding-top:3px}
+.tx-meta{margin:-4px 0 12px;font-size:12px;text-align:right}
+.tx-fund{margin:4px 0 8px;padding-left:18px;font-size:12px;color:var(--pd-meta);display:grid;gap:3px}
+.tx-fund a{word-break:break-all}
+.tx-fehlt{margin:6px 0 12px}
+.tx-abgleich .btn{margin:0 0 8px;width:100%;white-space:normal;text-align:center}
+.tx-abgleich .meta{margin:6px 0 6px}
+@media (max-width:760px){
+  .tx-papier{padding:22px 14px 28px}
+  .tx-papier .dv-tabelle{min-width:520px}
+}
+
 @media (max-width:980px){
   .pd-vorlage{grid-template-columns:1fr}
 }

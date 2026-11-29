@@ -1,5 +1,7 @@
 # TBA Office · Estado actual
 
+**Stand 29.11.2026 · Claude · Projektstartvermerk und Kick-off im Projekt:** Projektstart/Listen hat beide Texte als Dokumente des Projekts (`projektdokumente-texte.js`): Papier wie die Bürovorlage, Eintragen in der Zelle, Kästchen und ja/nein, neue Zeilen mit laufender Nummer, Details mit Verlauf. Angelegt mit Projekt, Projektleitung, M00/M02 aus dem Terminplan und den Fachplanern aus dem Fachplanerbedarf. Der Kick-off gleicht TOP 3 mit der Liste «Eingang» und TOP 6 mit der Fragenliste ab; Word als Projektstartvermerk bzw. Einladung und Protokoll getrennt, PDF über Drucken. Gespeichert als Zeilen wie die Listen (Verlauf, Projekt-Ereignisse), ohne neue Tabelle.
+
 **Stand 29.11.2026 · Claude · Alle Listen über den Spezialisten:** `office-dokumente-ai` schlägt für jede der zwölf Listen des Projekts Zeilen vor (Spalten aus `projektdokumente-kern.js`); Samantha nutzt das mit `propose_list_rows`, und «KI fragen» steht in jeder Liste. Bestätigte Vorschläge warten in der Liste, bis das Team sie übernimmt oder verwirft.
 
 **Stand 29.11.2026 · Claude · Samantha in der Kostenberechnung:** Die KI der Kostenberechnung arbeitet als der Assistent der Person (Name, «du», Arbeitsweise). Was sie nach «Prüfen und übernehmen» ändert, speichert `office_kosten_ki_speichern` (Migration `office_kosten_produkte_ereignisse`, angewendet am 29.11.2026 mit Garis OK). Mit ihr meldet die Datenbank auch die Kostenberechnung und die Produkte eines Projekts als Projekt-Ereignisse.
