@@ -18,6 +18,13 @@ Auf Wunsch («Wissen pflegen») liest Claude alle Seiten, führt Doppeltes zusam
 
 **Nachts von selbst** (seit dem 26.11.2026, geplante Aufgabe in Claude): Montag bis Freitag gegen 23 Uhr arbeitet Claude die offenen Beiträge und Hinweise des Teams in die Seiten ein; im Verlauf steht als Grund «Nächtliche Pflege: …». Freitags kommen alle Seiten dazu: ein vergangener Termin ohne bekanntes Ergebnis wird zur offenen Frage, eindeutig Doppeltes wird zusammengeführt, Widersprüche zwischen Seiten werden benannt. Die nächtliche Pflege schlägt Entscheidungen nur vor; bestätigen tut die Projektleitung. Sie läuft über den Connector mit Garis Konto, also nur in Projekten, in deren Team er ist, und meldet ihm, was sich geändert hat.
 
+**Mit dem Assistenten im Office** (seit dem 29.11.2026, «pásalo al Wissen»): Der Assistent schlägt einen Beitrag als Karte vor («Ins Projektwissen · Projekt · Titel»), wenn die Person es sagt oder wenn im Gespräch etwas aufkommt, das das Team wissen sollte. Erst nach «Bestätigen» teilt die App ihn mit der Sitzung der Person (`office_wissen_beitrag_teilen`, nur das Projektteam); Herkunft «Gespräch mit der KI». Die nächtliche Pflege arbeitet ihn ein wie jeden Beitrag. Entscheidungen gehen nicht diesen Weg.
+
+**Aus den Listen** (seit dem 29.11.2026, Gari: «que se siga decidiendo en la Entscheidungsliste»):
+- Was in der **Entscheidungsliste** auf «entschieden» steht, steht unter «Entscheidungen» als beschlossen, mit Herkunft «Entscheidungsliste E-03», dem Entscheider und einem Link zur Zeile, ohne zweite Bestätigung. Der Eintrag folgt der Liste (Migration `office_entscheidungsliste_ins_wissen`): ändert sich die Zeile, ändert er sich; geht sie zurück oder wird sie gelöscht, steht er unter «ersetzt» mit dem Grund. Im Projektwissen ersetzt ihn nichts; geändert wird er in der Liste.
+- Was in den übrigen Listen und in den Texten des Projektstarts an einem Tag geklärt, beantwortet oder festgehalten wurde, teilt die geplante Aufgabe «Listen ins Wissen» (werktags 22:41, mit Garis Konto) als Beitrag; die Pflege um 22:54 arbeitet ihn ein.
+- Der Assistent liest die Listen und Texte auch direkt (`read_project_list`).
+
 **Im Office:** Work → Reiter **Wissen** (gleich neben Panorama).
 
 - Links die Seiten (die zuletzt geänderte oben), dazu «Neu» (was auf die KI wartet und was sich zuletzt geändert hat) und «Entscheidungen».
@@ -74,7 +81,7 @@ Der volle Text steht in `office_wissen_regeln` und geht bei jedem Teilen an Clau
 ## Romy
 
 - **Im Chat mit Romy** (Windows Motor, `isabella-chat`) findet die Projektsuche `search_work` die Seiten und Entscheidungen schon, denn sie liest die Projektakte (`minds_work_memory`) mit Titel, Text und Status. Der Motor ist byte-gleich mit Window (`docs/sync-window-engine-manifest.json`); Änderungen daran gehen über Window.
-- **In den Threads** (Work → Threads, `office-assistant`) seit dem 26.11.2026 zwei lesende Werkzeuge: `search_project_knowledge` (Seiten mit Kurzfassung und Stand, Entscheidungen «beschlossen» oder «vorgeschlagen», mit Suchbegriff ein Auszug) und `read_project_knowledge_page` (eine Seite ganz, mit Verweisen und ihren Entscheidungen; eine zusammengeführte Seite führt zur neuen). Beide mit dem JWT der Person: nur das Projektteam sieht etwas. Romy schreibt nicht ins Projektwissen.
+- **In den Threads** (Work → Threads, `office-assistant`) seit dem 26.11.2026 zwei lesende Werkzeuge: `search_project_knowledge` (Seiten mit Kurzfassung und Stand, Entscheidungen «beschlossen» oder «vorgeschlagen», mit Suchbegriff ein Auszug) und `read_project_knowledge_page` (eine Seite ganz, mit Verweisen und ihren Entscheidungen; eine zusammengeführte Seite führt zur neuen). Beide mit dem JWT der Person: nur das Projektteam sieht etwas. Seit dem 28.11.2026 laufen auch die Threads über `isabella-chat`. Seit dem 29.11.2026 schlägt der Assistent Beiträge ins Projektwissen vor (`share_to_wissen`, Karte) und liest die Listen (`read_project_list`); Seiten schreibt er nicht selbst.
 
 ## Dateien
 
@@ -82,6 +89,7 @@ Der volle Text steht in `office_wissen_regeln` und geht bei jedem Teilen an Clau
 - Connector: `supabase/functions/office-mcp/office-wissen.mjs`, Werkzeuge und Ablauf in `index.ts`.
 - Oberfläche: `app/office-wissen.js`, `app/office-wissen.css`; Reiter in `app/shell.js`, Aufruf in `app/work.js`.
 - Tests: `tests/office-projektwissen.test.mjs`, `tests/browser/office-wissen.chromium.mjs`.
+- Entscheidungsliste im Wissen (29.11.2026): Migration `office_entscheidungsliste_ins_wissen`, Abnahme `tests/sql/office-entscheidungsliste-wissen-acceptance.sql`, `tests/office-wissen-aus-listen.test.mjs`.
 
 ## Nächste Schritte (offen)
 

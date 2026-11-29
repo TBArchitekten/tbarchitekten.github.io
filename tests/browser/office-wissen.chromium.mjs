@@ -120,7 +120,17 @@ window.ISABELLA_APP={getState:()=>({}),openModal:(title,html)=>{const e=document
 <script src="./task-team.js"></script><script src="./task-detail.js"></script><script src="./planner-terminplan-sync.js"></script>
 <script src="./office-wissen.js"></script><script src="./work.js"></script></body></html>`;
 
-const pages=new Map([['gari',harness('pa',voll())],['ana',harness('pb',voll())],['carla',harness('pc',voll())],['leer',harness('pa',leer())],
+// Entschieden in der Entscheidungsliste (29.11.2026): beschlossen ohne zweite Bestätigung, mit der Zeile; eine zweite
+// ist dort wieder vertagt.
+const ZEILE='aaaaaaaa-1111-4111-8111-000000000003';
+const mitListe=()=>{const f=voll();f.minds_work_memory.push(
+  {id:'d5',project_id:'p1',memory_type:'decision',status:'confirmed',title:'Bodenbelag Treppenhaus',body:'Naturstein, geschliffen.\n\nFrage: Welcher Belag im Treppenhaus?',
+    occurred_at:'2026-12-03T12:00:00Z',confirmed_at:'2026-12-03T13:00:00Z',created_at:'2026-12-03T13:00:00Z',user_id:'pb',
+    metadata:{kind:'entscheidung',aus_liste:true,quelle:'Entscheidungsliste E-03',nr:'E-03',liste:'entscheidungsliste',dokument_id:'dok1',zeile_id:ZEILE,entscheider:'Bauherrschaft'}},
+  {id:'d6',project_id:'p1',memory_type:'decision',status:'superseded',title:'Geländer Galerie',body:'Flachstahl.',
+    occurred_at:'2026-12-01T12:00:00Z',confirmed_at:'2026-12-01T13:00:00Z',created_at:'2026-12-01T13:00:00Z',user_id:'pb',
+    metadata:{kind:'entscheidung',aus_liste:true,quelle:'Entscheidungsliste E-04',nr:'E-04',zeile_id:'aaaaaaaa-1111-4111-8111-000000000004',listenstatus:'vertagt'}});return f};
+const pages=new Map([['gari',harness('pa',voll())],['liste',harness('pa',mitListe())],['ana',harness('pb',voll())],['carla',harness('pc',voll())],['leer',harness('pa',leer())],
   ['panorama',harness('pa',voll(),'overview')],['panoramaana',harness('pb',voll(),'overview')],['panoramacarla',harness('pc',voll(),'overview')],['panoramaleer',harness('pa',leer(),'overview')]]);
 const server=http.createServer((req,res)=>{
  const pathname=decodeURIComponent((req.url||'').split('?')[0]);
@@ -418,6 +428,34 @@ test('Panorama: Rückmeldung an einer Entscheidung, Hinweis oder Verwerfen mit G
     assert.match(teilen.at(-1).args.p_inhalt,/^Keine Projektentscheidung, nur eine Idee aus der Besprechung\.\n\nVerworfen wurde die vorgeschlagene Entscheidung/);
     await page.waitForFunction(()=>/Nichts offen/.test(document.querySelector('section[aria-labelledby="cockpitParaTi"]')?.textContent||''));
     assert.deepEqual(await page.evaluate(()=>window.__writes),[],'kein direktes Schreiben');
+    assert.deepEqual(errors,[]);
+  }finally{await page.close()}
+});
+
+test('Entscheidungen aus der Entscheidungsliste: beschlossen ohne Bestätigen, mit Entscheider, führen zur Zeile',async()=>{
+  const {page,errors}=await oeffnen('liste');
+  try{
+    await page.locator('.wissen-liste [data-wissen-ansicht="entscheidungen"]').click();
+    await page.waitForFunction(()=>document.querySelector('.wissen-blatt h3')?.textContent==='Entscheidungen');
+    assert.match(await text(page,'.wissen-blatt'),/Was in der Entscheidungsliste entschieden ist, steht hier von selbst als beschlossen\./);
+    const karte=page.locator('article.wissen-entscheidung[data-aus-liste="1"][data-status="confirmed"]');
+    assert.equal(await karte.count(),1);
+    const t=await karte.innerText();
+    assert.match(t,/Bodenbelag Treppenhaus/);assert.match(t,/am 03\.12\.2026 · Entscheider: Bauherrschaft/);
+    assert.match(t,/Aus der Entscheidungsliste: E-03 in der Entscheidungsliste\. Geändert wird sie dort\./);
+    assert.doesNotMatch(t,/Herkunft:/);assert.equal(await karte.locator('button').count(),0);
+    const link=karte.locator('a.wissen-verweis');
+    assert.equal(await link.getAttribute('href'),'../projektdokumente.html?projekt=p1&liste=entscheidungsliste&zeile='+ZEILE);
+    assert.deepEqual([await link.getAttribute('data-work-open-tool'),await link.getAttribute('data-work-tool-liste'),await link.getAttribute('data-work-tool-zeile')],
+      ['listen','entscheidungsliste',ZEILE]);
+    // Die zweite ist in der Liste wieder vertagt: unter «ersetzt», mit dem Status der Liste.
+    await page.locator('.wissen-alt summary').click();
+    assert.match(await page.locator('article[data-aus-liste="1"][data-status="superseded"]').innerText(),/In der Entscheidungsliste wieder «vertagt»\./);
+    // Der Link öffnet den Reiter «Listen» an der Zeile.
+    await link.click();
+    await page.waitForFunction(z=>[...document.querySelectorAll('#workToolHost iframe')].some(f=>(f.getAttribute('src')||'').includes('zeile='+z)),ZEILE);
+    const src=await page.evaluate(()=>[...document.querySelectorAll('#workToolHost iframe')].map(f=>f.getAttribute('src')).join(' '));
+    assert.match(src,/projektdokumente\.html\?projekt=p1&liste=entscheidungsliste&zeile=aaaaaaaa-1111-4111-8111-000000000003/);
     assert.deepEqual(errors,[]);
   }finally{await page.close()}
 });

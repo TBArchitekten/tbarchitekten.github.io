@@ -30,7 +30,8 @@ test('Reiter: Terminplan und Kostenberechnung sind Ansichten von Work, mit eigen
   // «Listen»: eine Seite je Projekt (projektdokumente.html ?projekt=), immer da wie das Controlling; ein Ablauf aus dem
   // Panorama öffnet dort mit seinem Dialog, ohne Work zu verlassen.
   assert.match(work,/listen:\{page:'\.\.\/projektdokumente\.html',name:'Listen',single:true,/);
-  assert.match(work,/if\(listenAblauf\)\{p\.ablauf=listenAblauf;listenAblauf=null\}return '\.\.\/projektdokumente\.html\?'\+new URLSearchParams\(p\)/);
+  assert.match(work,/if\(listenAblauf\)\{p\.ablauf=listenAblauf;listenAblauf=null\}\n   else if\(listenZiel&&/);
+  assert.match(work,/listenZiel=null;return '\.\.\/projektdokumente\.html\?'\+new URLSearchParams\(p\)/);
   assert.match(work,/data-work-open-tool="listen" data-work-tool-ablauf="besprechung"/);
   assert.doesNotMatch(work,/cockpit-ablauf"[^>]*target="_blank"/);
   assert.match(work,/void Promise\.all\(offen\.map\(f=>flushToolFrame\(f\)\.then\(\(\)=>f\.remove\(\)\)\)\)/);
@@ -48,7 +49,7 @@ test('Reiter: Terminplan und Kostenberechnung sind Ansichten von Work, mit eigen
   assert.match(projects,/if\(typeof onCreated==='function'\)\{window\.ISABELLA_APP\?\.closeModal\?\.\(\);onCreated\(data\.id\);return\}/);
   // Nur eine Kostenberechnung «anlegen» im Rahmen; abgebrochen meldet die Seite selbst.
   assert.match(work,/e\.origin!==location\.origin\|\|e\.data\?\.tbaOfficeTool!=='abgebrochen'/);
-  for(const v of ['work.js?v=office71','shell.js?v=office70','office-projects.js?v=office62','work-polish.css?v=8','work-buckets.css?v=4'])
+  for(const v of ['work.js?v=office72','shell.js?v=office70','office-projects.js?v=office62','work-polish.css?v=8','work-buckets.css?v=4'])
     assert.ok(index.includes(v),'Version fehlt: '+v);
 });
 

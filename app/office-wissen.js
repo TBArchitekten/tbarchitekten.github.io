@@ -101,7 +101,7 @@ async function laden(ctx){
   ]);
   const fehler=[seiten,ents,beitr,prot].find(q=>q?.error);
   if(fehler)throw fehler.error;
-  return {uid,seiten:seiten.data||[],entscheidungen:ents.data||[],beitraege:beitr.data||[],protokoll:prot.data||[],
+  return {uid,projekt:project.id,seiten:seiten.data||[],entscheidungen:ents.data||[],beitraege:beitr.data||[],protokoll:prot.data||[],
     namen:new Map((leute.data||[]).map(m=>[m.user_id,m.display_name||''])),
     leitung:!!uid&&(proj.data?.projektleiter_id===uid||ich.data?.role==='admin'),
     // Lesen darf nur das Projektteam (wie die Projektakte). Unbekannt (Fehler) heißt nicht «nicht im Team».
@@ -153,15 +153,27 @@ function neu(){
     (daten.protokoll.length?'<ul class="wissen-zeilen">'+daten.protokoll.map(zeile).join('')+'</ul>':'<p class="wissen-leer-klein">Noch keine Änderungen.</p>')+'</section>';
 }
 
+// Eine Entscheidung aus der Entscheidungsliste (29.11.2026, Gari: «sin que tengas que confirmarlo otra vez»): beschlossen,
+// sobald die Zeile dort «entschieden» ist; sie folgt der Liste und führt zu ihrer Zeile.
+const ausListe=x=>!!x?.metadata?.zeile_id;
+function zurZeile(x){
+  const q=new URLSearchParams({projekt:daten.projekt||'',liste:'entscheidungsliste',zeile:x.metadata.zeile_id});
+  return '<a class="wissen-verweis" href="../projektdokumente.html?'+esc(q.toString())+'" data-work-open-tool="listen" data-work-tool-liste="entscheidungsliste"'+
+    ' data-work-tool-zeile="'+esc(x.metadata.zeile_id)+'">'+esc((x.metadata.nr||'Zeile')+' in der Entscheidungsliste')+'</a>';
+}
 function entscheidungen(){
   const e=daten.entscheidungen;
-  const karte=(x,knoepfe)=>'<article class="wissen-entscheidung" data-status="'+esc(x.status)+'"><h4>'+esc(x.title)+'</h4>'+
+  const karte=(x,knoepfe)=>'<article class="wissen-entscheidung" data-status="'+esc(x.status)+'"'+(ausListe(x)?' data-aus-liste="1"':'')+'><h4>'+esc(x.title)+'</h4>'+
     (x.body?'<p>'+esc(x.body)+'</p>':'')+
     '<p class="wissen-meta">'+[x.occurred_at?'am '+datum(x.occurred_at):'',
       x.status==='confirmed'&&x.metadata?.entschieden_von?'beschlossen von '+name(x.metadata.entschieden_von):'',
+      ausListe(x)&&x.metadata?.entscheider?'Entscheider: '+x.metadata.entscheider:'',
       x.status==='proposed'&&x.metadata?.vorgeschlagen_von?'vorgeschlagen von '+name(x.metadata.vorgeschlagen_von):'',
-      x.metadata?.quelle?'Herkunft: '+x.metadata.quelle:'',
+      x.metadata?.quelle&&!ausListe(x)?'Herkunft: '+x.metadata.quelle:'',
       x.metadata?.seite?'Seite: '+x.metadata.seite:''].filter(Boolean).map(esc).join(' · ')+'</p>'+
+    (ausListe(x)?'<p class="wissen-meta">Aus der Entscheidungsliste: '+zurZeile(x)+'. Geändert wird sie dort.</p>':'')+
+    (ausListe(x)&&x.status==='superseded'&&x.metadata?.listenstatus?'<p class="wissen-meta">In der Entscheidungsliste wieder «'+esc(x.metadata.listenstatus)+'».</p>':'')+
+    (ausListe(x)&&x.status==='superseded'&&x.metadata?.zeile_geloescht?'<p class="wissen-meta">Die Zeile wurde in der Entscheidungsliste gelöscht.</p>':'')+
     (x.metadata?.ersetzt?'<p class="wissen-meta">Ersetzt: «'+esc(e.find(y=>y.id===x.metadata.ersetzt)?.title||'eine frühere Entscheidung')+'»</p>':'')+
     // Was aus einer Entscheidung wurde: durch eine neuere ersetzt, oder als Arbeitsweise des Teams auf eine Seite gestellt.
     (x.status==='superseded'&&x.metadata?.ersetzt_durch?'<p class="wissen-meta">Ersetzt durch «'+esc(e.find(y=>y.id===x.metadata.ersetzt_durch)?.title||'eine neuere Entscheidung')+'»</p>':'')+
@@ -172,7 +184,7 @@ function entscheidungen(){
   const offen=e.filter(x=>x.status==='proposed'),fest=e.filter(x=>x.status==='confirmed'),alt=e.filter(x=>['superseded','rejected'].includes(x.status));
   const pruefen=x=>daten.leitung?'<div class="wissen-knoepfe"><button type="button" class="wissen-primaer" data-wissen-beschliessen="'+esc(x.id)+'">Bestätigen</button>'+
     '<button type="button" data-wissen-verwerfen="'+esc(x.id)+'">Verwerfen</button></div>':'<p class="wissen-fuss">Wartet auf die Projektleitung.</p>';
-  return '<h3>Entscheidungen</h3>'+
+  return '<h3>Entscheidungen</h3><p class="wissen-fuss">Was in der Entscheidungsliste entschieden ist, steht hier von selbst als beschlossen.</p>'+
     (offen.length?'<section class="wissen-teil"><h4>Zur Bestätigung <span>'+offen.length+'</span></h4>'+offen.map(x=>karte(x,pruefen(x))).join('')+'</section>':'')+
     '<section class="wissen-teil"><h4>Beschlossen <span>'+fest.length+'</span></h4>'+(fest.length?fest.map(x=>karte(x)).join(''):'<p class="wissen-leer-klein">Noch keine beschlossenen Entscheidungen.</p>')+'</section>'+
     (alt.length?'<details class="wissen-teil wissen-alt"><summary>Ersetzt oder verworfen ('+alt.length+')</summary>'+alt.map(x=>karte(x)).join('')+'</details>':'');

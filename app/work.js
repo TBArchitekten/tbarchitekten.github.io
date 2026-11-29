@@ -82,8 +82,10 @@ function bindStatic(){
       e.preventDefault();
       // Ein Ablauf (Panorama): die Seite im Reiter lädt mit ihm neu, auch wenn sie schon offen ist; was dort noch
       // aussteht, wird vorher gespeichert.
-      if(link.dataset.workToolAblauf){
-        listenAblauf=link.dataset.workToolAblauf;
+      // Eine Zeile einer Liste (29.11.2026, aus «Wissen → Entscheidungen»): wie ein Ablauf, die Seite lädt mit ihr neu.
+      if(link.dataset.workToolAblauf||link.dataset.workToolZeile){
+        if(link.dataset.workToolAblauf)listenAblauf=link.dataset.workToolAblauf;
+        else listenZiel={liste:link.dataset.workToolListe||'',zeile:link.dataset.workToolZeile};
         const offen=$$('#workToolHost [data-work-tool-pane="'+link.dataset.workOpenTool+'"] iframe');
         void Promise.all(offen.map(f=>flushToolFrame(f).then(()=>f.remove()))).then(()=>openToolTab(link.dataset.workOpenTool,link.dataset.workToolId));
         return;
@@ -1007,7 +1009,9 @@ const WORK_TOOLS={
  // je Projekt wie das Controlling; das Muster bleibt unter Werkzeuge. Ein Ablauf aus dem Panorama öffnet hier mit seinem
  // Dialog (listenAblauf, einmal).
  listen:{page:'../projektdokumente.html',name:'Listen',single:true,
-  src:pid=>{const p={projekt:pid};if(listenAblauf){p.ablauf=listenAblauf;listenAblauf=null}return '../projektdokumente.html?'+new URLSearchParams(p)}},
+  src:pid=>{const p={projekt:pid};if(listenAblauf){p.ablauf=listenAblauf;listenAblauf=null}
+   else if(listenZiel&&/^[a-z]{3,30}$/.test(listenZiel.liste)&&/^[0-9a-f-]{36}$/i.test(listenZiel.zeile)){p.liste=listenZiel.liste;p.zeile=listenZiel.zeile}
+   listenZiel=null;return '../projektdokumente.html?'+new URLSearchParams(p)}},
  mustermappe:{page:'../projektdokumente.html',name:'Mustermappe',idParam:'vorlage',load:loadMustermappen,
   none:'Für dieses Projekt gibt es noch keine Mustermappe.',create:'Mustermappe anlegen',add:'Neue Mustermappe',
   src:(pid,id,neu)=>'../projektdokumente.html?'+new URLSearchParams(neu?{projekt:pid,werkzeug:'mustermappe',neu:'1'}:{projekt:pid,vorlage:id})},
@@ -1028,7 +1032,7 @@ async function loadMustermappen(pid){
  if(error)return {data:null,error};
  return {data:(data||[]).map(r=>({id:r.id,phase:r.themenpaket||r.titel||'Mustermappe',updated_at:r.updated_at,server_revision:r.server_revision})),error:null};
 }
-let listenAblauf=null;
+let listenAblauf=null,listenZiel=null;
 const WORK_TOOL_PICK_KEY='tba-office-work-tool-v1';
 // Abschnitte je Projekt (Gari, 25.11.2026): Terminplan, Kostenberechnung, Mustermappe, Produkte und Hersteller braucht
 // nicht jedes Projekt (eine Machbarkeitsstudie etwa keinen davon). Das Projekt nimmt sie über «+» am Ende der Reiter

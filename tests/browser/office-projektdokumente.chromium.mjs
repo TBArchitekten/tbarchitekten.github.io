@@ -669,3 +669,19 @@ test('iPhone: Übersicht, Liste und Vorlage ohne Querscrollen der Seite',async()
   assert.deepEqual(fehler,[]);
   await ctx.close();
 });
+
+// Aus «Wissen → Entscheidungen» (29.11.2026): ?zeile= öffnet die Liste an dieser Zeile, mit ihren Details.
+test('Link auf eine Zeile: die Liste öffnet mit den Details dieser Zeile',async()=>{
+  const {ctx,page,fehler}=await oeffne();
+  await page.setViewportSize({width:1440,height:1000});
+  const e=(await zeilenVon(page,'entscheidungsliste'))[0];
+  await page.goto(adresse('projektdokumente.html?projekt=22222222-2222-4222-8222-222222222222&liste=entscheidungsliste&zeile='+e.id));
+  await page.locator('.pd-detail h2',{hasText:'E-01 · Details'}).waitFor();
+  assert.equal(await page.locator('tr.pd-zeile.pd-aktiv[data-zeile="'+e.id+'"]').count(),1);
+  // Eine Zeile, die es nicht gibt, öffnet nur die Liste.
+  await page.goto(adresse('projektdokumente.html?projekt=22222222-2222-4222-8222-222222222222&liste=entscheidungsliste&zeile=00000000-0000-4000-8000-000000000000'));
+  await page.locator('h1',{hasText:'Entscheidungsliste'}).waitFor();
+  assert.equal(await page.locator('.pd-detail').count(),0);
+  assert.deepEqual(fehler,[]);
+  await ctx.close();
+});

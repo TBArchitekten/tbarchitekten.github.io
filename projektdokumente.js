@@ -198,7 +198,13 @@ async function route(){
   }
   else if(LISTEN.includes(liste)){
     if(ui.art!==liste){ui.filter='alle';ui.disziplin='';ui.suche='';ui.detail=null}
-    ui.ansicht='liste';ui.art=liste;render();
+    ui.ansicht='liste';ui.art=liste;
+    // ?zeile= (29.11.2026, aus «Wissen → Entscheidungen»): die Zeile offen und ins Bild gerollt.
+    const zid=p.get('zeile');
+    const ziel=zid&&(zeilen[liste]||[]).find(z=>z.id===zid);
+    if(ziel){ui.filter='alle';ui.disziplin='';ui.suche='';ui.detail=ziel.id;ui.verlauf=null}
+    render();
+    if(ziel)requestAnimationFrame(()=>root.querySelector('[data-zeile="'+ziel.id+'"]')?.scrollIntoView({block:'center'}));
   }else{
     ui.ansicht='uebersicht';ui.detail=null;render();
     // ?ablauf=besprechung (aus dem Panorama): einmal den Dialog, das Neuladen öffnet ihn nicht wieder.
