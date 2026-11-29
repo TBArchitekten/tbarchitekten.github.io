@@ -68,7 +68,7 @@ test('Phases 3–6: shared Window browser modules match the pinned source Git bl
   assert.deepEqual(manifest.files.map(x=>x.target).sort(),[
     'app/ai.js','app/assistant-i18n.js','app/chat-stream-recovery.js',
     'app/final-round.js','app/live/canonical.js','app/live/live.css','app/live/live.js',
-    'app/live/transcript.js','app/office-personal.js','app/turn-integrity.js','app/voice-output.js'
+    'app/live/transcript.js','app/live/voice-chat.js','app/office-personal.js','app/turn-integrity.js','app/voice-output.js'
   ]);
   for(const entry of manifest.files){
     assert.equal(gitBlobHash(readFileSync(path(entry.target))),entry.sha,entry.target+' is not the same code as Window');

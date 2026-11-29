@@ -28,6 +28,10 @@ jobs:
         env:
           CI: 'true'
         run: node --test tests/browser/romy-chat.chromium.mjs tests/browser/romy-live.chromium.mjs tests/browser/office-app-boot.chromium.mjs
+      - name: Exercise the voice inside the chat (the message field becomes the voice bar; only the person's words are kept; checked answers only) with synthetic WebRTC
+        env:
+          CI: 'true'
+        run: node --test tests/browser/office-voz-im-chat.chromium.mjs
       - name: Exercise what the assistant may write in a project (a Planner task, a text in the Desktop) only after the member confirms, with a synthetic Supabase
         env:
           CI: 'true'

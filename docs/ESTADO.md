@@ -1,5 +1,7 @@
 # TBA Office · Estado actual
 
+**Stand 29.11.2026 · Claude · Sprache im Chat:** Die Schallwelle neben dem Mikrofon startet das Sprachgespräch im Chat selbst (`app/live/voice-chat.js`): das Eingabefeld wird zur Sprachleiste (Zustand, stumm, Stimme und «Text prüfen», «Beenden»), was gesagt wird, steht unter dem Gespräch. Gespeichert werden, was die Person sagt, und die geprüften Antworten; die Worte der Sprach-KI selbst nicht. Die Live-Seite `app/live/` bleibt für einen Test für sich.
+
 **Stand 29.11.2026 · Claude · Listen über den Spezialisten:** Samantha schlägt Zeilen für die Klärungsliste und die Entscheidungsliste vor (`propose_list_rows`); `office-dokumente-ai` prüft Spalten und Vorhandenes und gibt Fundstellen. Bestätigt, liegen sie als Vorschläge in der Liste, bis das Team sie übernimmt oder verwirft.
 
 **Stand 29.11.2026 · Claude · Samantha im Terminplan (erster Teil):** Die KI des Terminplans spricht als der Assistent der Person (Name, «du», bestätigte Arbeitsweise). Was sie nach der Freigabe ändert, wird über `office_terminplan_ki_speichern` gespeichert und steht im Projekt-Ereignis als KI mit der Anfrage. Jeder Chat-Zug im Office kennt die Änderungen des letzten Tages (`cambios_en_proyectos`).

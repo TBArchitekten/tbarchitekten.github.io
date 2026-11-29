@@ -1,47 +1,55 @@
-// Live im Chat (V2, 28.11.2026; Gari: «V2: sí»). Das Live-Gespräch mit Romy öffnet in einem Blatt über dem Chat statt
-// auf einer eigenen Seite. live.js und live.css sind die gepinnten Dateien aus Window (docs/sync-window-app-manifest.json);
-// hier geprüft: das Blatt mit dem Rahmen, das Neuladen des Chats nach jedem gespeicherten Zug und am Ende, die kompakte
-// Live-Seite im Rahmen und die Farben aus den Tokens.
+// Sprache im Chat (29.11.2026; Gari: «integra la voz al chat … así no funciona tampoco en Claude o en GPT»). Wie bei
+// ChatGPT und Claude startet die Schallwelle das Gespräch sofort, das Eingabefeld wird zur Sprachleiste, und was gesagt
+// wird, steht unter dem Gespräch, während es gesagt wird. Kein Blatt, kein Rahmen, kein Player. voice-chat.js ist die
+// gepinnte Datei aus Window (docs/sync-window-app-manifest.json); hier geprüft: der Chat ohne Blatt, die geladenen
+// Module, die Farben aus den Tokens, und dass das Office die geprüfte Antwort auf eine gesprochene Frage behält.
+// Die Live-Seite bleibt für einen Test für sich (unten).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 
-test('das Blatt im Chat: Rahmen mit Mikrofon, Schließen; Live hat einen eigenen Knopf neben dem Mikrofon',()=>{
-  const shell=read('app/shell.js');
-  assert.match(shell,/<div id="liveSheet" class="live-sheet hidden" role="dialog" aria-modal="false" aria-label="\$\{shellKI\('Live-Gespräch mit \{wem\}'\)\}" data-assistant-aria="Live-Gespräch mit \{wem\}">/);
-  assert.match(shell,/<iframe id="liveFrame" class="live-frame" title="\$\{shellKI\('Live-Gespräch mit \{wem\}'\)\}" data-assistant-title="Live-Gespräch mit \{wem\}" allow="microphone; autoplay"><\/iframe>/);
-  assert.match(shell,/id="liveSheetClose"[^>]*aria-label="Live-Gespräch schließen"/);
-  // Wie bei Claude (Gari, 28.11.2026): das Mikrofon diktiert, die Schallwelle daneben spricht live; kein Link im Diktat.
+test('der Chat hat kein Blatt mehr: die Schallwelle neben dem Mikrofon startet das Gespräch im Chat',()=>{
+  const shell=read('app/shell.js'),app=read('app/app.js');
+  assert.doesNotMatch(shell,/id="liveSheet"|id="liveFrame"|id="liveSheetClose"|class="live-frame"/);
+  // Wie bei Claude (Gari, 28.11.2026): das Mikrofon diktiert, die Schallwelle daneben spricht; kein Link im Diktat.
   assert.match(shell,/id="micButton" class="mic" aria-label="Diktieren"[^>]*>[\s\S]*?<\/button>\s*<button id="liveButton" class="mic mic-live" type="button" aria-label="Live sprechen"/);
-  assert.doesNotMatch(shell,/id="focusLiveLink"/);
-  assert.doesNotMatch(shell,/id="liveStart"/,'die Bedienung von Live steht nur im Rahmen');
+  assert.doesNotMatch(shell,/id="focusLiveLink"|id="liveStart"/);
+  assert.match(app,/const liveButton=\$\('#liveButton'\);if\(liveButton\)liveButton\.onclick=\(\)=>\{window\.ISABELLA_VOICE_OUTPUT\?\.stop\(\);if\(!window\.ISABELLA_VOICE_CHAT\?\.start\(\)\)location\.href='\.\/live\/'\};/);
+  assert.doesNotMatch(app,/openLiveSheet|closeLiveSheet|liveChatNeuLaden|ISABELLA_LIVE_DIAGNOSTIC|'isabella-live'/);
 });
 
-test('öffnen, schließen, neu laden: der Chat zeigt jeden gespeicherten Zug sofort',()=>{
-  const app=read('app/app.js');
-  assert.match(app,/const liveButton=\$\('#liveButton'\);if\(liveButton\)liveButton\.onclick=\(\)=>\{window\.ISABELLA_VOICE_OUTPUT\?\.stop\(\);if\(!openLiveSheet\(\)\)location\.href='\.\/live\/'\};/);
-  assert.match(app,/function openLiveSheet\(\)\{[\s\S]*?frame\.src='\.\/live\/\?embed=1'/);
-  assert.match(app,/function liveChatNeuLaden\(\)\{void window\.TBA_OFFICE_ENGINE_CHAT\?\.reconcile\?\.\(\);void window\.ISABELLA_SYNC_PULL_NOW\?\.\(\)\}/);
-  assert.match(app,/function closeLiveSheet\(\)\{[\s\S]*?ISABELLA_LIVE_DIAGNOSTIC\?\.stop\(\)[\s\S]*?frame\.src='about:blank'[\s\S]*?liveChatNeuLaden\(\);/);
-  assert.match(app,/if\(e\.origin!==location\.origin\|\|e\.data\?\.type!=='isabella-live'\)return;/,'nur Nachrichten der eigenen Seite');
-  assert.match(app,/if\(e\.data\.event==='turn'\|\|\(e\.data\.event==='state'&&e\.data\.state==='idle'\)\)liveChatNeuLaden\(\);/);
+test('die Module laden vor der App; die Sprachleiste hat ihre Farben aus den Tokens',()=>{
+  const index=read('app/index.html'),css=read('app/voice-output.css');
+  const at=x=>index.indexOf(x);
+  for(const file of ['./live/canonical.js?v=romy8','./live/transcript.js?v=romy7','./live/voice-chat.js?v=romy1'])
+    assert.ok(at(file)>at('./turn-integrity.js')&&at(file)<at('./app.js?v=office68'),file);
+  for(const v of ['./voice-output.css?v=office5','./shell.js?v=office70','./app.js?v=office68'])assert.ok(index.includes(v),v);
+  assert.doesNotMatch(css,/\.live-sheet|\.live-frame/);
+  const leiste=css.slice(css.indexOf('/* Sprache im Chat'));
+  assert.ok(leiste.length>500);
+  assert.doesNotMatch(leiste,/#[0-9a-f]{3,8}\b|rgba?\(/i,'keine eigenen Farben');
+  assert.match(leiste,/\.composer-wrap\.voice-on>\.composer,/);
+  assert.match(leiste,/\.voice-bar\{position:relative;display:flex;[^}]*background:var\(--m-paper\)/);
 });
 
-test('Live-Seite im Rahmen kompakt; Farben des Blatts aus den Tokens',()=>{
-  const page=read('app/live/index.html'),live=read('app/live/live.js'),css=read('app/voice-output.css');
-  assert.match(page,/<script>if\(window\.self!==window\.top\)document\.documentElement\.classList\.add\('live-embedded'\)<\/script>/);
+test('voice-chat.js: Office behält nie die Worte der Sprach-KI, geprüfte Antworten kommen aus dem Chat',()=>{
+  const voice=read('app/live/voice-chat.js'),chat=read('supabase/functions/isabella-chat/index.ts');
+  assert.match(voice,/if\(OFFICE&&turn\.author==="isabella"\)return;/);
+  assert.match(voice,/voice_delegation:true,voice_conversation_id:conversationId/);
+  assert.match(voice,/window\.TBA_OFFICE_ENGINE_CHAT;\n\s*if\(chat\?\.reconcile&&await chat\.reconcile\(\)===false\)/);
+  // Die Office-Liste hat keine persönliche Originalstimme; Prüfen vorher ist aus, wie bei Claude und ChatGPT.
+  assert.match(voice,/\?\[\["nuri","Nuri"\],\["brise","Brise"\],\["juni","Juni"\],\["flitz","Flitz"\],\["marin","Marin"\],\["cedar","Cedar"\],\["sage","Sage"\]\]/);
+  assert.match(voice,/review:saved\.review===true/);
+  // Die geprüfte Antwort auf eine gesprochene Frage bleibt im Gespräch (nur Office, nur «answered», ohne Vorschläge).
+  assert.match(chat,/if\(voiceDelegation&&assistantProfile\.multi_user&&browserTurn&&!toolProposals\.length&&outcomeReceipt\.outcome==="answered"\)/);
+});
+
+test('Live-Seite für sich: weiter erreichbar, nur Gesagtes der Person wird gespeichert',()=>{
+  const page=read('app/live/index.html'),live=read('app/live/live.js');
   assert.match(page,/\.\/live\.js\?v=romy9/);assert.match(page,/\.\/live\.css\?v=romy7/);
-  assert.match(live,/window\.parent\.postMessage\(\{type:"isabella-live",event,\.\.\.extra\},window\.location\.origin\)/);
-  // Im Office speichert Live nur das Gesagte der Person, nie die ungeprüfte Sprachausgabe als Antwort von Romy.
   assert.match(live,/if\(OFFICE_LIVE&&turn\.author==='isabella'\)return;/);
-  const blatt=css.slice(css.indexOf('/* Live im Chat'));
-  assert.ok(blatt.length>100);
-  assert.doesNotMatch(blatt,/#[0-9a-f]{3,8}\b/i,'keine eigenen Farben');
-  assert.match(blatt,/background:var\(--m-paper\);border:1px solid var\(--m-border\)/);
-  const index=read('app/index.html');
-  for(const v of ['./voice-output.css?v=office4','./shell.js?v=office69','./app.js?v=office67'])assert.ok(index.includes(v),v);
 });
 
 // Wie bei Claude (Gari, 28.11.2026): keine feste Dauer mehr; nach 2 Minuten ohne Gespräch endet Live von selbst,

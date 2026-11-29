@@ -1,6 +1,6 @@
 {
   "source_repository": "gari01234/minds",
-  "source_sha": "5a92b6976104357e3e7284d92b267842a4475aca",
+  "source_sha": "e6e494eeb54f81a8c911d396be8f5100bf71800d",
   "mode": "engine",
   "files": [
     {
@@ -528,8 +528,8 @@
     {
       "source": "supabase/functions/isabella-chat/index.ts",
       "target": "supabase/functions/isabella-chat/index.ts",
-      "sha": "801d3410a8d26b8a2a7bcafdd2af1f7fdf6a1e27",
-      "bytes": 317066
+      "sha": "54f5ac7f5d84ffc97738bd902b34bcdca2fb9a7f",
+      "bytes": 317786
     },
     {
       "source": "supabase/functions/isabella-delivery-runner/index.ts",
