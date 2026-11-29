@@ -17,6 +17,16 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-11-29 · Projekt-Ereignisse nach 180 Tagen löschen · Claude
+- Qué cambió y por qué: Gari (29.11., 07:16): «Tienes mi OK» zum Vorschlag, Projekt-Ereignisse nach 180 Tagen zu löschen. Jede Nacht um 03:29 UTC löscht `private.office_projekt_ereignisse_aufraeumen()` die Ereignisse, die zuletzt vor mehr als 180 Tagen geändert wurden. Aufgaben, Pläne, Listen und Dateien bleiben unberührt; die App kann das Löschen nicht auslösen.
+- Archivos: `supabase/migrations/20261129062307_office_projekt_ereignisse_aufbewahrung.sql` (neu); `tests/sql/office-projekt-ereignisse-acceptance.sql` (zweiter Block); `tests/office-projekt-ereignisse.test.mjs`.
+- Base de datos: migración `office_projekt_ereignisse_aufbewahrung` — aplicada en Supabase: sí (MCP `apply_migration`, angekündigt; vorher im CI geprüft). Zeitplan `office_projekt_ereignisse_aufraeumen_v1` (`29 3 * * *`) steht.
+- Deploy de funciones: ninguno.
+- Cómo se probó: SQL-Abnahme im CI und lokal (181 Tage weg, 179 bleiben, die App darf nicht, der Zeitplan steht); `node --test`.
+- Quedó pendiente o sin probar: der erste nächtliche Lauf (es gibt noch keine so alten Ereignisse).
+- Riesgos o decisiones que necesitan a Gari: ninguna.
+- PR: #228
+
 ### 2026-11-29 · Der Assistent weiß, was sich in den Projekten ändert, egal wer es ändert · Claude
 - Qué cambió y por qué: Gari (28.11., 23:25): «la asistente del chat también sepa de los cambios que hacen las IAs herramientas … que es la que debería estar como manager de todo». Grundlage für Schritt 3 (Samantha in den Werkzeugen).
   - Datenbank: neue Tabelle `office_projekt_ereignisse`. Auslöser notieren jede Änderung in Planner, Terminplan, Listen und Desktop eines Projekts als kurzes Ereignis: was, wer (Person, KI nach Bestätigung, System) und wann.
