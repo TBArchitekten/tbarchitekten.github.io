@@ -126,3 +126,61 @@ export function geheimnisPasst(gegeben, erwartet) {
   for (let i = 0; i < a.length; i++) d |= a[i] ^ b[i];
   return d === 0;
 }
+
+// ── Browser (Web Push, 30.11.2026) ───────────────────────────────────────────────────────────────────────────────
+// Seit dem 30.11.2026 gehen die Mitteilungen auch an Browser (am PC, und auf dem iPhone, wenn das Office auf dem
+// Home-Bildschirm liegt). Verschlüsselt wird nach dem Standard (RFC 8291) in office-push mit @mmmike/web-push; hier
+// stehen nur die Entscheidungen: welche Adressen erlaubt sind, was im Browser steht, wohin ein Klick führt, wie lange
+// der Push-Dienst die Mitteilung hält und was eine Antwort bedeutet.
+export const VAPID_SUBJECT = "https://tbarchitekten.github.io/app/";
+// Nur die Push-Dienste der Browser: Google (Chrome), Mozilla (Firefox), Apple (Safari, iPhone), Microsoft (Edge).
+// Dieselbe Regel steht in der Datenbank (private.office_push_endpunkt_erlaubt).
+export const WEB_PUSH_DIENSTE = /^https:\/\/(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|web\.push\.apple\.com|[a-z0-9-]+\.notify\.windows\.com)\/\S*$/;
+
+export function endpunktErlaubt(endpoint) {
+  const s = String(endpoint || "");
+  return s.length >= 30 && s.length <= 1000 && WEB_PUSH_DIENSTE.test(s);
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// Wohin ein Klick führt, relativ zur App (/app/): der Chat zum Gespräch, eine Anfrage nach Heute, sonst der Assistent.
+export function webZiel(m) {
+  const quelle = UUID.test(String(m?.quelle_id || "")) ? String(m.quelle_id) : "";
+  if (m?.ziel === "chat" && quelle) return "./#section=nachrichten&chat=" + quelle;
+  if (String(m?.dedupe || "").startsWith("anfrage:")) return "./#section=feed";
+  return "./#section=assistant";
+}
+
+// Was der Browser zeigt. Mitteilungen desselben Gesprächs ersetzen einander (tag), statt sich zu stapeln.
+export function webInhalt(m) {
+  const quelle = UUID.test(String(m?.quelle_id || "")) ? String(m.quelle_id) : "";
+  return {
+    title: String(m?.titel || "TBA Office").slice(0, 80),
+    body: String(m?.text || "").slice(0, 600),
+    url: webZiel(m),
+    tag: m?.ziel === "chat" && quelle ? "chat-" + quelle : "office-" + String(m?.id || "")
+  };
+}
+
+// Wie lange der Push-Dienst die Mitteilung für ein ausgeschaltetes Gerät aufhebt: bis sie ungültig wird, 1 Minute bis 2 Tage.
+export function webTtl(gueltigBis, jetzt = Date.now()) {
+  const sekunden = Math.floor((new Date(gueltigBis).getTime() - jetzt) / 1000);
+  return Number.isFinite(sekunden) ? Math.max(60, Math.min(172800, sekunden)) : 3600;
+}
+
+// Antwort des Push-Dienstes → was zu tun ist (RFC 8030): 404/410 die Adresse gilt nicht mehr, Last oder Störung später.
+export function webEinordnen(status) {
+  if (status === 404 || status === 410) return "geraet_weg";
+  if (!status || status === 408 || status === 429 || status >= 500) return "spaeter";
+  return "fehler";
+}
+
+// Ein Schlüsselpaar für Web Push aus dem Speicher, nur wenn beide Teile da sind.
+export function vapidAusSpeicher(wert) {
+  try {
+    const v = JSON.parse(String(wert || ""));
+    if (/^[A-Za-z0-9_-]{80,100}$/.test(v?.publicKey || "") && /^[A-Za-z0-9_-]{40,50}$/.test(v?.privateKey || "")) return {publicKey: v.publicKey, privateKey: v.privateKey};
+  } catch { /* kein oder kaputter Speicher */ }
+  return null;
+}
