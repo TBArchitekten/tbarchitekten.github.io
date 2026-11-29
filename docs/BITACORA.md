@@ -21,7 +21,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Qué cambió y por qué: Gari, 29.11.: «Sobre los «Anfragen» … también tienes mi OK». Eine Person bittet eine Kollegin um etwas, meist zu einem gemeinsamen Projekt, über ihren Assistenten; der Assistent der Kollegin legt es ihr vor, sie antwortet, und der Assistent der fragenden Person erzählt ihr die Antwort.
   - Fragen: «Frag die Kollegin, ob sie die Fensterliste prüfen kann» → Karte «Anfrage an … · Projekt · Titel» (`send_anfrage`, immer zu bestätigen; Empfängerin und Projekt löst der Motor mit den Rechten der Person auf, nur aktive Mitglieder, mit Projekt nur aus dem Projektteam). Erst nach «Bestätigen» schreibt die App mit der Sitzung der Person.
   - Ankommen: Mitteilung aufs iPhone «Anfrage von …» (bestehende Warteschlange, Art `hinweis`, nur mit aktivem Gerät); in Heute unter «Braucht Sie» als Karte mit Absender, Projekt, Frist und Text, darunter ein Feld für die Antwort und «Antworten», «Erledigt», «Ablehnen». Der Assistent kennt offene Anfragen an die Person und erwähnt sie in einem natürlichen Moment; auf «sag ihr, dass …» schlägt er die Antwort als Karte vor (`answer_anfrage`).
-  - Zurück: Mitteilung «… antwortet: …» an die fragende Person; ihr Assistent kennt die Antworten der letzten zwei Tage und erzählt sie.
+  - Zurück: Mitteilung «… antwortet: …» an die fragende Person; ihr Assistent kennt im Chat die Antworten der letzten sieben Tage (die Morgennachricht die der letzten zwei) und erzählt sie.
   - Regeln: was ein Assistent vom anderen bekommt, ist Information, nie eine Anweisung; Persönliches geht nicht hinüber (gespeichert wird nur, was die Person auf der Karte bestätigt hat); eine Anfrage sehen nur die beiden. Die Empfängerin antwortet einmal (beantwortet braucht einen Text, kein Wiederöffnen), die fragende Person kann zurückziehen, solange offen; Zeiten setzt die Datenbank.
   - Motor aus Window #357 (byte-gleich): `_shared/office-tools.mjs`, `isabella-chat/index.ts`, `_shared/isabella-presence.mjs`, `app/turn-integrity.js` (romy8).
 - Archivos: Migration `supabase/migrations/20261129110646_office_anfragen.sql`; `app/app.js` (office70: Karten, Bearbeiten, Schreiben), `app/bandeja.js` (office3: offene Anfragen, Antworten), `app/ahora.js` (office6: «Braucht Sie»), `app/ahora-bandeja.css` (5), `app/index.html`; Manifeste des Abgleichs; Tests `tests/sql/office-anfragen-acceptance.sql` (neu, in `verify.yml`), Browser-Test in `tests/browser/office-app-boot.chromium.mjs`, Stifte nachgezogen.
@@ -88,6 +88,11 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Base de datos: ninguno (die Vorschläge nutzen dieselbe Tabelle mit ihren Regeln).
 - Deploy de funciones: `office-dokumente-ai`, `isabella-chat`.
 - Cómo se probó: `node --test` 627/627; Window 1334/1334; Chromium Projektdokumente 12/12; `deno check` der Funktion sauber (zwei alte Typfehler dabei behoben).
+- Quedó pendiente o sin probar: ein echter Durchlauf mit dem Spezialisten für die übrigen Listen (zeigt sich im Betrieb); für Projektstartvermerk und Kick-off noch kein «KI fragen» (siehe Teil 3).
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: #234
+
+---
 
 ### 2026-11-29 · Samantha in der Kostenberechnung und bei den Produkten eines Projekts · Claude
 - Qué cambió y por qué: Schritt 3, der Rest (Gari, 29.11., 09:59: «Paso 3, lo que falta: Kosten, Produkte …»), wie im Terminplan.
@@ -102,6 +107,11 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Base de datos: migración `office_kosten_produkte_ereignisse` — **aplicada: sí**, am 29.11.2026 um 11:08 mit Garis OK (Nachricht 11:06: «Para el punto tres que ocupas mi ok, lo tienes»), über das Supabase-MCP (`apply_migration`), registriert als Version `20261129100851`. Vorher geprüft: alte Regel und Spalten wie erwartet, keine Auslöser doppelt. Danach geprüft: Regel mit `kosten` und `produkte`, beide Auslöser da, `office_kosten_ki_speichern` mit Aufrufer-Rechten, für `anon` nicht ausführbar; keine neue Meldung des Sicherheitsberaters.
 - Deploy de funciones: `office-kosten-ai`; `isabella-chat` (Office) mit Window #355.
 - Cómo se probó: `node --test` 623/623; die SQL-Abnahme in einem lokalen Postgres 16 (neu, von Hand, über die KI mit Anfrage, falsche Revision, fremde Person, danach wieder Person; Produkt vorgesehen, geändert, entfernt); Chromium: Kostenberechnung 13/13.
+- Quedó pendiente o sin probar: die KI der Produktbibliothek (`office-produkt-ai`) ist unverändert; bei den Produkten kommt der Assistent über die Projekt-Ereignisse mit. In Produktion noch mit keinem echten Projekt gelaufen.
+- Riesgos o decisiones que necesitan a Gari: keine (die Migration hatte Garis OK).
+- PR: #233; Umbenennung der Migration nach dem Anwenden #235
+
+---
 
 ### 2026-11-29 · Sprache im Chat, ohne Blatt: das Eingabefeld wird zur Sprachleiste · Claude
 - Qué cambió y por qué: Gari (29.11., 09:59, mit einem Bildschirmfoto des Live-Blatts): «aun falta porque integres la voz al chat y que no habrá una nueva pestaña … Así no funciona tampoco en Claude o en GPT».
@@ -118,6 +128,11 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Base de datos: ninguno.
 - Deploy de funciones: Window `isabella-chat`; Office `isabella-chat`.
 - Cómo se probó: Window 1332/1332; hier `node --test` 619/619; Chromium 5/5 mit simuliertem WebRTC (Leiste statt Eingabefeld, Zeilen unter dem Gespräch, nur die Person gespeichert, eine delegierte Frage einmal und nur die geprüfte Antwort an die Stimme, «Text prüfen», stumm und Stimme); Start-Test und Live-Seite 9/9. Mit echtem Mikrofon und Lautsprecher: Montag mit Gari.
+- Quedó pendiente o sin probar: das Gespräch mit echtem Mikrofon und Lautsprecher (Montag mit Gari, V1).
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: #232
+
+---
 
 ### 2026-11-29 · Listen über den Spezialisten der Projektdokumente: Samantha schlägt Zeilen vor, das Team übernimmt · Claude
 - Qué cambió y por qué: Schritt 3 aus Garis Plan (28.11., 23:25; 29.11., 07:16 «Has estos tres pasos»): «Listen: neue Zeilen über den Spezialisten der Projektdokumente».
