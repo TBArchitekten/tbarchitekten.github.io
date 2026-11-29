@@ -44,7 +44,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
   - Window 1324/1324; hier `node --test` 612/612; Chromium (Karte «Wunsch», Karte «Arbeitsweise»).
 - Quedó pendiente o sin probar: Die erste echte Änderung im Chat und eine Morgennachricht mit einer eigenen Regel; beides zeigt sich ab jetzt im Betrieb.
 - Riesgos o decisiones que necesitan a Gari: ninguna.
-- PR: pendiente
+- PR: #229
 
 ### 2026-11-29 · Projekt-Ereignisse nach 180 Tagen löschen · Claude
 - Qué cambió y por qué: Gari (29.11., 07:16): «Tienes mi OK» zum Vorschlag, Projekt-Ereignisse nach 180 Tagen zu löschen. Jede Nacht um 03:29 UTC löscht `private.office_projekt_ereignisse_aufraeumen()` die Ereignisse, die zuletzt vor mehr als 180 Tagen geändert wurden. Aufgaben, Pläne, Listen und Dateien bleiben unberührt; die App kann das Löschen nicht auslösen.
