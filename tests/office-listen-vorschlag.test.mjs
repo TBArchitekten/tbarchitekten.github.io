@@ -7,10 +7,10 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 
-test('engine: the list tool asks the specialist as the member, and only for the two lists it covers',()=>{
+test('engine: the list tool asks the specialist as the member, for every list of the project (since 29.11.2026)',()=>{
   const tools=read('supabase/functions/_shared/office-tools.mjs'),chat=read('supabase/functions/isabella-chat/index.ts');
   assert.match(tools,/name: "propose_list_rows"/);
-  assert.match(tools,/liste: \{ type: "string", enum: \["Klärungsliste", "Entscheidungsliste"\] \}/);
+  assert.match(tools,/liste: \{ type: "string", enum: \["Klärungsliste", "Entscheidungsliste", "Fachplanerbedarf", "Schnittstellen", "Fragenliste", "Eingang", "Planliste", "Dokumente", "Ausgaben", "Verteiler", "Austausch", "Ablage"\] \}/);
   assert.match(tools,/const answer = await delegate\(\{ action: "vorschlaege", dokument_id: dok\.data\.id, text: p\.material, quelle: clip\(quelle, 200\), hinweis: p\.hinweis \|\| "" \}\);/);
   assert.match(chat,/note_wish:"confirm",propose_list_rows:"confirm"/);
   assert.match(chat,/"office-dokumente-ai",body\),/);
