@@ -16,7 +16,8 @@ insert into public.office_members(user_id,email,display_name,role,is_active,must
 insert into public.office_projects(id,number,name,status) values ('f9500000-0000-4000-8000-0000000000e1','9903','Testhaus Kosten','aktiv');
 insert into public.office_project_members(project_id,user_id,added_by) values
  ('f9500000-0000-4000-8000-0000000000e1','f9500000-0000-4000-8000-00000000000a','f9500000-0000-4000-8000-00000000000a');
-insert into public.office_produkte(id,name,hersteller) values ('f9500000-0000-4000-8000-0000000000c1','Parkett Eiche','Bauwerk');
+insert into public.office_produkte(id,kategorie,name,hersteller,created_by) values
+ ('f9500000-0000-4000-8000-0000000000c1','bodenbelag','Parkett Eiche','Bauwerk','f9500000-0000-4000-8000-00000000000a');
 
 do $test$
 declare
