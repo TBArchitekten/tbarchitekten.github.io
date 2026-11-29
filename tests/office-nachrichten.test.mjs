@@ -10,7 +10,7 @@ import {createRequire} from 'node:module';
 const require = createRequire(import.meta.url);
 const K = require('../app/office-nachrichten-kern.js');
 const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
-const sql = read('supabase/migrations/20261130000200_office_nachrichten.sql');
+const sql = read('supabase/migrations/20261129232648_office_nachrichten.sql');
 const seite = read('app/office-nachrichten.js');
 const ohneKommentar = s => s.replace(/--.*$/gm, '');
 
