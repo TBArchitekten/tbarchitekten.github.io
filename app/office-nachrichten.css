@@ -1,0 +1,129 @@
+/* TBA Office · Nachrichten (30.11.2026). Wie Slack, im Stil des Office: Liste · Gespräch · Faden. Nur Farben, Abstände und
+   Radien aus den Tokens. Unter 950 px ist immer nur eine der drei Spalten zu sehen. */
+.office-app .nachrichten-screen{background:var(--m-surface)}
+.nn-host{flex:1;min-height:0;display:flex}
+.nn{flex:1;min-height:0;display:grid;grid-template-columns:300px minmax(0,1fr);font-family:var(--m-type);color:var(--m-ink)}
+.nn:has(>.nn-faden:not([hidden])){grid-template-columns:280px minmax(0,1fr) 360px}
+.nn button{font:inherit;cursor:pointer}
+.nn button:focus-visible,.nn textarea:focus-visible,.nn select:focus-visible{outline:2px solid var(--m-focus);outline-offset:2px}
+.nn-unsichtbar{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* Liste */
+.nn-liste{min-height:0;display:flex;flex-direction:column;border-right:1px solid var(--m-border-soft);background:var(--m-canvas)}
+.nn-liste-kopf{display:flex;align-items:center;justify-content:space-between;gap:var(--m-space-2);padding:var(--m-space-4) var(--m-space-4) var(--m-space-2)}
+.nn-liste-kopf h1{margin:0;font-size:22px;font-weight:700;letter-spacing:-.01em}
+.nn-neu{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;border:1px solid var(--m-blue-line);background:var(--m-surface);color:var(--m-blue);font-size:20px;line-height:1}
+.nn-neu:hover{background:var(--m-blue-soft)}
+.nn-hinweis{display:flex;align-items:center;gap:var(--m-space-2);margin:0 var(--m-space-3) var(--m-space-2);padding:10px 12px;border-radius:var(--m-radius-card);
+  background:var(--m-information-soft);color:var(--m-ink);font-size:13px;line-height:1.4}
+.nn-hinweis[hidden]{display:none}
+.nn-hinweis button{flex:none;border:0;border-radius:var(--m-radius-button);padding:6px 10px;background:var(--m-blue);color:var(--m-on-blue);font-size:13px}
+.nn-chats{flex:1;min-height:0;overflow:auto;padding:0 var(--m-space-2) var(--m-space-4)}
+.nn-gruppe-kopf{margin:var(--m-space-3) 10px 4px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--m-ink-faint);font-weight:700}
+.nn-chat{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border:0;border-radius:var(--m-radius-control);background:transparent;color:var(--m-ink);text-align:left}
+.nn-chat:hover{background:var(--m-fill)}
+.nn-chat.is-aktiv{background:var(--m-blue-soft)}
+.nn-chat-zeichen{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--m-fill);color:var(--m-ink-soft);font-size:14px;font-weight:650}
+.nn-chat.is-aktiv .nn-chat-zeichen{background:var(--m-surface);color:var(--m-blue)}
+.nn-chat-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.nn-chat-text strong{font-size:14px;font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nn-chat.is-ungelesen .nn-chat-text strong{font-weight:700}
+.nn-chat-text small{font-size:12.5px;color:var(--m-ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nn-chat-zahl{flex:none;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--m-blue);color:var(--m-on-blue);font-size:11px;font-weight:700;line-height:20px;text-align:center}
+.nn-chat-zahl.is-leise{background:var(--m-fill);color:var(--m-ink-soft)}
+.nn-chat-at{flex:none;color:var(--m-blue);font-weight:700}
+.nn-leer{margin:6px 10px;color:var(--m-ink-faint);font-size:13px;line-height:1.45}
+.nn-leer-gross{margin:auto;text-align:center;font-size:14px;padding:var(--m-space-6) var(--m-space-4)}
+
+/* Gespräch und Faden */
+.nn-gespraech,.nn-faden{min-width:0;min-height:0;display:flex;flex-direction:column;background:var(--m-surface)}
+.nn-faden{border-left:1px solid var(--m-border-soft)}
+.nn-faden[hidden]{display:none}
+.nn-kopf{display:flex;align-items:center;gap:var(--m-space-2);padding:var(--m-space-3) var(--m-space-4);border-bottom:1px solid var(--m-border-soft)}
+.nn-kopf-text{flex:1;min-width:0}
+.nn-kopf h2{margin:0;font-size:17px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nn-kopf p{margin:2px 0 0;font-size:12.5px;color:var(--m-ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nn-zurueck{display:none;border:0;background:transparent;color:var(--m-blue);font-size:26px;line-height:1;padding:0 6px 0 0}
+.nn-faden .nn-zurueck{display:inline-block}
+.nn-glocke select{font:inherit;font-size:13px;padding:6px 8px;border:1px solid var(--m-border);border-radius:var(--m-radius-control);background:var(--m-field);color:var(--m-ink)}
+.nn-meldung{margin:0;padding:8px var(--m-space-4);font-size:13px;background:var(--m-attention-soft);color:var(--m-ink)}
+.nn-meldung[hidden]{display:none}
+.nn-verlauf{flex:1;min-height:0;overflow:auto;padding:var(--m-space-2) var(--m-space-4) var(--m-space-3);display:flex;flex-direction:column}
+.nn-verlauf>:first-child{margin-top:auto}
+.nn-aelter{text-align:center;padding:var(--m-space-2)}
+.nn-aelter button{border:1px solid var(--m-border);border-radius:var(--m-radius-pill);background:var(--m-surface);color:var(--m-ink-soft);font-size:12.5px;padding:5px 12px}
+.nn-tag,.nn-neu-linie,.nn-faden-trenner{display:flex;align-items:center;gap:10px;margin:var(--m-space-3) 0 var(--m-space-1);font-size:12px;color:var(--m-ink-faint);font-weight:600}
+.nn-tag::before,.nn-tag::after,.nn-neu-linie::before,.nn-neu-linie::after,.nn-faden-trenner::after{content:"";flex:1;border-top:1px solid var(--m-border-soft)}
+.nn-faden-trenner::before{content:none}
+.nn-neu-linie{color:var(--m-error)}
+.nn-neu-linie::before,.nn-neu-linie::after{border-color:var(--m-error-soft)}
+.nn-gruppe{display:flex;gap:10px;padding:6px 0}
+.nn-avatar{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:var(--m-fill);color:var(--m-ink-soft);font-size:13px;font-weight:700}
+.nn-gruppe.is-ich .nn-avatar{background:var(--m-blue-soft);color:var(--m-blue)}
+.nn-avatar.klein{width:24px;height:24px;border-radius:7px;font-size:10.5px;display:inline-grid;vertical-align:middle;margin-right:8px}
+.nn-gruppe-inhalt{flex:1;min-width:0}
+.nn-gruppe-kopf{display:flex;align-items:baseline;gap:8px}
+.nn-gruppe-kopf strong{font-size:14.5px;font-weight:650}
+.nn-gruppe-kopf time{font-size:12px;color:var(--m-ink-faint)}
+.nn-nachricht{position:relative;border-radius:8px;padding:2px 6px;margin:0 -6px}
+.nn-nachricht:hover,.nn-nachricht.is-gewaehlt{background:var(--m-fill)}
+.nn-nachricht.is-wartet{opacity:.55}
+.nn-text{font-size:15px;line-height:1.5;white-space:normal;overflow-wrap:anywhere}
+.nn-text a{color:var(--m-link)}
+.nn-erwaehnung{color:var(--m-blue);background:var(--m-blue-soft);border-radius:4px;padding:0 3px;font-weight:600}
+.nn-erwaehnung.nn-ich{background:var(--m-attention-soft);color:var(--m-ink)}
+.nn-bearbeitet{font-size:11.5px;color:var(--m-ink-faint)}
+.nn-geloescht{color:var(--m-ink-faint)}
+.nn-dateien{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}
+.nn-datei{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:6px 10px;border:1px solid var(--m-border);border-radius:var(--m-radius-control);background:var(--m-surface);color:var(--m-ink);font-size:13px}
+.nn-datei span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nn-datei:hover{border-color:var(--m-blue-line);color:var(--m-blue)}
+.nn-antworten{display:inline-block;margin:2px 0;border:0;background:transparent;color:var(--m-link);font-size:13px;font-weight:600;padding:0}
+.nn-antworten:hover{text-decoration:underline}
+.nn-aktionen{position:absolute;top:-14px;right:6px;display:none;gap:2px;padding:2px;border:1px solid var(--m-border);border-radius:var(--m-radius-control);background:var(--m-surface-raised);z-index:2}
+.nn-nachricht:hover .nn-aktionen,.nn-nachricht.is-gewaehlt .nn-aktionen,.nn-aktionen:focus-within{display:flex}
+.nn-aktionen button{border:0;border-radius:6px;background:transparent;color:var(--m-ink-soft);font-size:12.5px;padding:4px 8px}
+.nn-aktionen button:hover{background:var(--m-blue-soft);color:var(--m-blue)}
+.nn-bearbeiten-feld{width:100%;box-sizing:border-box;font:inherit;font-size:15px;padding:8px 10px;border:1px solid var(--m-blue-line);border-radius:var(--m-radius-control);background:var(--m-field);color:var(--m-ink)}
+.nn-bearbeiten-knoepfe{display:flex;gap:6px;margin:6px 0}
+.nn-bearbeiten-knoepfe button{border:1px solid var(--m-blue-line);border-radius:var(--m-radius-button);background:var(--m-surface);color:var(--m-blue);font-size:13px;padding:6px 12px}
+.nn-bearbeiten-knoepfe button.primary{background:var(--m-blue);border-color:var(--m-blue);color:var(--m-on-blue)}
+
+/* Eingabe */
+.nn-eingabe{position:relative;padding:var(--m-space-2) var(--m-space-4) calc(var(--m-space-3) + env(safe-area-inset-bottom,0px))}
+.nn-eingabe-feld{display:flex;align-items:flex-end;gap:6px;padding:6px 6px 6px 12px;border:1px solid var(--m-border);border-radius:var(--m-radius-card);background:var(--m-field)}
+.nn-eingabe-feld:focus-within{border-color:var(--m-blue);box-shadow:0 0 0 3px var(--m-blue-ring)}
+.nn-eingabe textarea{flex:1;min-width:0;resize:none;border:0;outline:none;background:transparent;font:inherit;font-size:15px;line-height:1.45;padding:6px 0;max-height:180px;color:var(--m-ink)}
+.nn-eingabe-knoepfe{display:flex;align-items:center;gap:4px}
+.nn-anhang{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;color:var(--m-ink-soft);cursor:pointer}
+.nn-anhang[hidden]{display:none}
+.nn-anhang:hover{background:var(--m-fill);color:var(--m-ink)}
+.nn-senden{display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:50%;background:var(--m-blue);color:var(--m-on-blue)}
+.nn-senden:hover{background:var(--m-blue-hover)}
+.nn-vorschlaege{position:absolute;left:var(--m-space-4);bottom:calc(100% - 4px);min-width:240px;max-width:calc(100% - 2 * var(--m-space-4));padding:4px;border:1px solid var(--m-border);
+  border-radius:var(--m-radius-card);background:var(--m-surface-raised);z-index:5}
+.nn-vorschlaege[hidden]{display:none}
+.nn-vorschlag{display:flex;align-items:center;width:100%;padding:7px 8px;border:0;border-radius:8px;background:transparent;color:var(--m-ink);font-size:14px;text-align:left}
+.nn-vorschlag.is-aktiv,.nn-vorschlag:hover{background:var(--m-blue-soft)}
+
+/* Neue Nachricht (Fenster) */
+.nn-neu-fenster{display:flex;flex-direction:column;gap:var(--m-space-4);font-family:var(--m-type)}
+.nn-neu-fenster h3{margin:0 0 6px;font-size:15px}
+.nn-personen{display:flex;flex-direction:column;gap:6px;margin-bottom:var(--m-space-2)}
+.nn-personen label{display:flex;align-items:center;gap:8px;font-size:14px}
+.nn-projekte{display:flex;flex-wrap:wrap;gap:6px}
+.nn-neu-fenster button{font:inherit;font-size:14px;padding:8px 14px;border-radius:var(--m-radius-button);border:1px solid var(--m-blue-line);background:var(--m-surface);color:var(--m-blue);cursor:pointer}
+.nn-neu-fenster button.primary{background:var(--m-blue);border-color:var(--m-blue);color:var(--m-on-blue)}
+.nn-neu-fenster .nn-meldung{background:transparent;padding:0;color:var(--m-ink-soft)}
+
+/* Schmal: eine Spalte nach der anderen. */
+@media (max-width:949px){
+  .nn,.nn:has(>.nn-faden:not([hidden])){grid-template-columns:minmax(0,1fr)}
+  .nn>.nn-liste,.nn>.nn-gespraech,.nn>.nn-faden{display:none}
+  .nn[data-ansicht="liste"]>.nn-liste{display:flex;border-right:0}
+  .nn[data-ansicht="gespraech"]>.nn-gespraech{display:flex}
+  .nn[data-ansicht="faden"]>.nn-faden:not([hidden]){display:flex;border-left:0}
+  .nn-zurueck{display:inline-block}
+  .nn-glocke select{max-width:150px}
+  .nn-aktionen{top:auto;bottom:calc(100% - 4px)}
+}

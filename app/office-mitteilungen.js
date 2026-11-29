@@ -231,6 +231,7 @@
     void zeigen();
   }));
   window.addEventListener('office:member',()=>void auffrischen(),{once:true});
+  if(window.TBA_OFFICE_MEMBER)setTimeout(()=>void auffrischen(),0);
 
   window.TBA_OFFICE_MITTEILUNGEN={zeigen,aktivieren,ausschalten,status,auffrischen,geraetName,umgebung};
 })();

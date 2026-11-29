@@ -17,6 +17,26 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-11-30 · Nachrichten: ein Chat je Projekt und Direktnachrichten, wie Slack · Claude
+- Qué cambió y por qué: Gari, 29.11. (23:35): «Sí, empieza por los avisos para todos y el chat, con Bernried como piloto. El chat que funcione como Slack o Teams, como tú prefieras.» Teams bleibt für Videoanrufe; der Chat im Office gehört zum Projekt (Team, Desktop, Assistent). Beschreibung in `docs/NACHRICHTEN.md`.
+  - Neue Seite «Nachrichten» (Seitenleiste, untere Leiste, «Mehr»): links die Chats (je Projekt einer für das Team, darunter Direktnachrichten mit zwei bis acht Personen), rechts das Gespräch, Antworten im Faden daneben. Tage, Gruppen, «Neu» ab dem Lesestand, @Erwähnungen mit Vorschlägen aus dem Chat, Links, eigene Nachrichten bearbeiten und löschen (die Zeile bleibt, Antworten auch). Am Handy erst die Liste, dann das Gespräch.
+  - Dateien im Projekt-Chat landen im Desktop des Projekts (Ordner «Aus dem Chat», bis 50 MB, zehn auf einmal); in Direktnachrichten keine.
+  - «An Samantha» (Name des eigenen Assistenten) gibt eine Nachricht dem Assistenten: er öffnet sich mit ihr im Eingabefeld und macht daraus, was die Person sagt, als Vorschlag.
+  - Ohne «gesehen», «online» und «schreibt gerade»; den Lesestand kennt nur die Person selbst.
+  - Mitteilungen über die Warteschlange von `office-push` (#242): an alle im Chat außer der Person, je Chat alle / nur @Erwähnungen / keine, zu ihren Zeiten, 30 Sekunden später (wer den Chat offen hat, bekommt keine), mehrere werden eine, gelesen fallen sie weg; ein Klick öffnet den Chat.
+  - Neue Nachrichten über Supabase Realtime (mit der Regel zum Lesen); ohne Realtime fragt die Seite alle 4 Sekunden nach, solange sie offen ist.
+  - Versuch: einen Projekt-Chat richtet die Projektleitung mit «+» ein (die Administration auch, wenn sie im Team ist); Direktnachrichten nur unter Personen, die in einem Projekt mit Chat sind. Wer keinen Chat hat, sieht den Eintrag nicht.
+  - Nebenbei: `office-mitteilungen.js` (v2) frischt den Zustand auch auf, wenn das Mitglied schon bekannt ist, bevor das Skript lädt.
+- Archivos: Migration `supabase/migrations/20261130000200_office_nachrichten.sql`, Abnahme `tests/sql/office-nachrichten-acceptance.sql` (in `verify.yml`); neu `app/office-nachrichten.js`, `app/office-nachrichten-kern.js`, `app/office-nachrichten.css`, `docs/NACHRICHTEN.md`; `app/shell.js` (office72: Eintrag in Seitenleiste, unterer Leiste und Menü, Seite `nachrichtenScreen`), `app/app.js` (office73: Abschnitt `nachrichten`), `app/office-mitteilungen.js` (v2), `app/index.html`; Tests `tests/office-nachrichten.test.mjs`, `tests/browser/office-nachrichten.chromium.mjs` (mit dem Browser-Test der Mitteilungen in `verify-romy-browser.yml`) und die Versions-Pins.
+- Base de datos: migración `office_nachrichten` (vier neue Tabellen mit RLS, drei Hilfsfunktionen, neun Funktionen, `office_chat_nachrichten` in der Realtime-Veröffentlichung; nichts Bestehendes geändert oder gelöscht) — aplicada en Supabase: pendiente (se anuncia antes; nach `office_mitteilungen_browser`).
+- Deploy de funciones: ninguno (`office-push` aus #242 trägt auch den Chat).
+- Cómo se probó: `node --test` (alle grün), SQL-Abnahme lokal auf Postgres 16 mit den Migrationen von Push, Anfragen und Mitteilungen; Chromium `office-nachrichten` (Bildschirm und Handy) und die Nachbarn (Boot, Mitteilungen, Work, Assistent, Planner, Wissen).
+- Quedó pendiente o sin probar: ein echter Chat zwischen zwei Personen und eine echte Mitteilung (brauchen die Migrationen). In der Window-App öffnet ein Tippen auf eine Chat-Mitteilung den Assistenten, nicht den Chat (braucht die App). Der Assistent liest den Chat nicht von selbst. Suche, Reaktionen und angeheftete Nachrichten fehlen.
+- Riesgos o decisiones que necesitan a Gari: para el piloto ninguna. Más adelante: ¿chat para todo el despacho (también quien no está en un equipo con chat)?
+- PR: #243
+
+---
+
 ### 2026-11-30 · Mitteilungen für alle: im Browser und auf dem Home-Bildschirm, mit eigenen Zeiten · Claude
 - Qué cambió y por qué: Gari, 29.11. (23:35): «Sí, empieza por los avisos para todos y el chat, con Bernried como piloto». Bisher kamen Mitteilungen nur über die Window-App auf Garis iPhone; die Kolleginnen und Kollegen bekamen keine (auch keine Anfragen). Ohne Mitteilungen funktioniert kein Chat.
   - Jede Person schaltet unter «Mehr → Mitteilungen» Mitteilungen im Browser ein: am PC (Edge, Chrome, Firefox) und auf dem iPhone, wenn das Office auf dem Home-Bildschirm liegt (neues Manifest `app/office.webmanifest`). Der Text reist nach dem Web-Push-Standard verschlüsselt (RFC 8291); der Push-Dienst des Browsers trägt ihn nur. Der Service Worker `app/sw.js` zeigt nur Mitteilungen (kein fetch-Handler, kein Cache); ein Klick öffnet die Stelle (Chat, Heute, Assistent).
