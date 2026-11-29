@@ -16,6 +16,8 @@ insert into public.office_members(user_id,email,display_name,role,is_active,must
  ('f9700000-0000-4000-8000-00000000000a','mi-a@example.invalid','Mitteilung A','member',true,false),
  ('f9700000-0000-4000-8000-00000000000b','mi-b@example.invalid','Mitteilung B','member',true,false),
  ('f9700000-0000-4000-8000-00000000000c','mi-c@example.invalid','Mitteilung C','member',true,false);
+insert into public.conversations(id,user_id,app_scope) values
+ ('f9700000-0000-4000-8000-0000000000b1','f9700000-0000-4000-8000-00000000000b','isabella');
 
 do $test$
 declare
@@ -108,8 +110,9 @@ begin
   select (gueltig_bis - naechster_versuch)::text into t from public.office_push_nachrichten where user_id = b and quelle_id = anfrage limit 1;
   r := r || 'anfrage_gueltig=' || coalesce(t, '-') || '; ';
   -- Die eigene Nachricht des Assistenten erreicht auch eine Person, die nur einen Browser hat (B).
-  insert into public.conversation_messages(user_id, role, content, metadata)
-  values (b, 'assistant', 'Guten Morgen! Heute steht die Abgabe an.', '{"source":"isabella_presence","moment":"manana"}');
+  insert into public.conversation_messages(user_id, conversation_id, role, content, client_key, metadata)
+  values (b, 'f9700000-0000-4000-8000-0000000000b1', 'assistant', 'Guten Morgen! Heute steht die Abgabe an.', 'mi-b1',
+          '{"source":"isabella_presence","moment":"manana"}');
   select count(*) into n from public.office_push_nachrichten where user_id = b and art = 'romy';
   r := r || 'romy_browser=' || n || '; ';
   -- anon ruft keine Funktion.
@@ -121,6 +124,7 @@ begin
   if r <> erwartet then
     raise exception E'office_mitteilungen_browser\n erwartet: %\n bekommen: %', erwartet, r;
   end if;
+  raise notice 'office_mitteilungen_browser acceptance ok: %', r;
 end
 $test$;
 rollback;
