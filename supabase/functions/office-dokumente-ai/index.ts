@@ -4,7 +4,7 @@
 // Die Funktion schreibt nichts: Vorschläge speichert der Client als Vorschlag, gelten tun sie erst nach «Übernehmen».
 // «kuerzen» (27.11.2026): ein Text einer Mustermappe; die Mappe muss im Projekt stehen und lesbar sein.
 import {createClient} from "npm:@supabase/supabase-js@2.57.0";
-import {MODEL,VERSION,AUFGABEN,TEXTFELDER,GRENZE,KUERZEN,schemaVorschlaege,SCHEMA_TEXT,SCHEMA_FELDTEXT,SCHEMA_ZAHLEN,anweisungen,
+import {MODEL,VERSION,AUFGABEN,TEXTFELDER,GRENZE,KUERZEN,LISTEN,schemaVorschlaege,SCHEMA_TEXT,SCHEMA_FELDTEXT,SCHEMA_ZAHLEN,anweisungen,
   pruefeVorschlaege,pruefeText,pruefeFeldtext,pruefeKuerzung,pruefeZahlen,kandidatenPruefen,kurzZeilen,termineAusPlaenen} from "./core.mjs";
 import {normalizePlanAttachments} from "../office-terminplan-ai/attachments.mjs";
 import {dienstFuer,verbrauchSchreiben} from "../_office/ki-verbrauch.mjs";
@@ -73,7 +73,8 @@ Deno.serve(async req=>{
   const art=dok.art;
   // Mappen stehen bei den Entscheidungsvorlagen; zum Kürzen reicht die eine Zeile, ohne ihren Inhalt.
   const kuerzen=action==="kuerzen",mappeId=kuerzen?String(input.zeile_id||""):"";
-  if(!(kuerzen?["entscheidungsvorlagen"]:["klaerungsliste","entscheidungsliste"]).includes(art))return respond(400,{error:"invalid_document"});
+  // Vorschläge für jede Liste des Projekts (29.11.2026); die übrigen Aufgaben wie bisher.
+  if(!(kuerzen?["entscheidungsvorlagen"]:action==="vorschlaege"?LISTEN:["klaerungsliste","entscheidungsliste"]).includes(art))return respond(400,{error:"invalid_document"});
   if(kuerzen&&!/^[0-9a-f-]{36}$/i.test(mappeId))return respond(400,{error:"rows_required"});
   const [{data:zeilen,error:zeilenError},{data:projekt}]=await Promise.all([
     kuerzen?sb.from("office_projektdokument_zeilen").select("id,nr,form:daten->>form").eq("dokument_id",dokumentId).eq("id",mappeId).limit(1)

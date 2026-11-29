@@ -1746,7 +1746,7 @@ function proposalLabel(p){
   // 29.11.2026: a wish that needs new code (office_assistent_wuensche).
   if(p.kind==='wunsch')return 'Wunsch notieren · '+String(p.wunsch||'').slice(0,160);
   // 29.11.2026: rows the Projektdokumente specialist prepared; they wait in the list for the team.
-  if(p.kind==='list_rows'){const n=(p.vorschlaege||[]).length;return [n+(n===1?' Vorschlag':' Vorschläge')+' für die '+(p.liste||'Liste'),p.project].filter(Boolean).join(' · ')}
+  if(p.kind==='list_rows'){const n=(p.vorschlaege||[]).length;return [n+(n===1?' Vorschlag':' Vorschläge')+' für '+listeAkkusativ(p),p.project].filter(Boolean).join(' · ')}
   if(p.kind==='routine'){
     const verb={create:'Einrichten',update:'Aktualisieren',pause:'Pausieren',resume:'Fortsetzen',delete:'Löschen'}[p.action||'create']||'Prüfen';
     if(['pause','resume','delete'].includes(p.action))return 'Routine '+verb.toLowerCase()+' · '+p.title;
@@ -2387,6 +2387,11 @@ async function applyOfficeRuleProposal(p){
   sayEvent(result.status==='ok'?'Übernommen. Das gilt jetzt im Chat, in der Morgennachricht, in Live und in den Routinen; rückgängig machen kannst du es in «Mein Assistent → Arbeitsweise».':'Das stand schon so in deiner Arbeitsweise.');
 }
 // One line per proposed row: what it is about, or which row changes and how.
+// «für die Klärungsliste», «für den Fachplanerbedarf», «für die Schnittstellen» (29.11.2026: alle Listen des Projekts).
+function listeAkkusativ(p){
+  const name=String(p?.liste||'Liste');
+  return ({fachplanerbedarf:'den ',eingang:'den ',verteiler:'den ',austausch:'den '}[p?.art]||'die ')+name;
+}
 function listRowLine(v){
   const titel=String(v?.titel||'').trim();
   if(v?.art==='aenderung'){

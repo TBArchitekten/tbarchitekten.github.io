@@ -45,7 +45,8 @@ const DOK='id,art,owner_id,meta,server_revision,updated_at';
 const LETZTES='tba.office.projektdokumente.projekt';
 const LISTEN=['klaerungsliste','entscheidungsliste',...K.WEITERE];
 // Die KI liest und schlägt vor für diese beiden Listen (office-dokumente-ai).
-const MIT_ROMY=['klaerungsliste','entscheidungsliste'];
+// «KI fragen» (Vorschläge aus einem Dokument): seit dem 29.11.2026 in jeder Liste des Projekts (office-dokumente-ai).
+const MIT_ROMY=['klaerungsliste','entscheidungsliste',...K.WEITERE];
 // Kompakte Ansicht wie im Entwurf: 8 Spalten je Liste (die Entscheidungsliste mit der Spalte «Vorlage»). Die weiteren
 // Listen: die im Kern als kompakt markierten Spalten.
 const KOMPAKT={klaerungsliste:['nr','disziplinen','ort','sachverhalt','verantwortlich','frist','status','ag'],
@@ -3047,14 +3048,18 @@ function aenderungsZeilen(art,z,breite){
     (v.begruendung?'<span class="pd-unter">'+esc(v.begruendung)+'</span>':'')+'<span class="pd-unter">Fundstelle: '+esc(v.fundstelle)+'</span>'+vsKnoepfe(v)+'</td></tr>').join('');
 }
 function neueVorschlaege(art,spalten){
+  // Wo die Liste das benennende Feld in der Nummernspalte zeigt (Eingang, Verteiler, Austausch, Ablage; 29.11.2026: dort
+  // schlägt die KI jetzt auch vor), stehen Name, Fundstelle und Knöpfe in der Nummernspalte.
+  const inNr=NEU_SPALTE[art]==='nr'||!spalten.some(sp=>sp.key===NEU_FELD[art]);
+  const unter=v=>'<span class="pd-unter">Fundstelle: '+esc(v.fundstelle)+'</span>'+(v.begruendung?'<span class="pd-unter">'+esc(v.begruendung)+'</span>':'')+vsKnoepfe(v);
   return offene(art).filter(v=>v.art==='neu').map(v=>{
     const z={id:'',nr:0,daten:v.daten||{},dokument_id:v.dokument_id};
     return '<tr class="pd-vorschlag" data-vorschlag="'+esc(v.id)+'"><td class="pd-check"></td>'+spalten.map(sp=>{
-      if(sp.key==='nr')return '<td class="pd-c pd-t-nr"><span class="chip pd-neu-marke">neu</span></td>';
+      if(sp.key==='nr')return '<td class="pd-c pd-t-nr"><span class="chip pd-neu-marke">neu</span>'+
+        (inNr?' '+esc(String(z.daten[NEU_FELD[art]]||''))+unter(v):'')+'</td>';
       if(sp.key==='_vorlage')return '<td class="pd-c"></td>';
       const inhalt=zellInhalt(art,z,sp);
-      if(sp.key===NEU_FELD[art])return '<td class="pd-c pd-t-'+sp.typ+'">'+inhalt+'<span class="pd-unter">Fundstelle: '+esc(v.fundstelle)+'</span>'+
-        (v.begruendung?'<span class="pd-unter">'+esc(v.begruendung)+'</span>':'')+vsKnoepfe(v)+'</td>';
+      if(!inNr&&sp.key===NEU_FELD[art])return '<td class="pd-c pd-t-'+sp.typ+'">'+inhalt+unter(v)+'</td>';
       return '<td class="pd-c pd-t-'+sp.typ+'">'+inhalt+'</td>';
     }).join('')+'</tr>';
   }).join('');
@@ -3067,7 +3072,7 @@ function diffHtml(alt,neu,v){
 const alsDataUrl=datei=>new Promise((ok,bad)=>{const r=new FileReader();r.onload=()=>ok(String(r.result));r.onerror=()=>bad(new Error('Die Datei ist nicht lesbar.'));r.readAsDataURL(datei)});
 function romyDialog(art){
   dialog.innerHTML='<form class="pd-dlg"><h2>KI: Vorschläge aus einem Dokument</h2>'+
-    '<p class="meta">Die KI liest ein Protokoll, eine Mail oder einen Plan und schlägt für die '+esc(K.DOKUMENTE[art].kurz)+' neue Zeilen und Änderungen vor, jede mit Fundstelle. Nichts ändert sich, bis jemand «Übernehmen» drückt.</p>'+
+    '<p class="meta">Die KI liest ein Protokoll, eine Mail oder einen Plan und schlägt für die Liste «'+esc(K.DOKUMENTE[art].kurz)+'» neue Zeilen und Änderungen vor, jede mit Fundstelle. Nichts ändert sich, bis jemand «Übernehmen» drückt.</p>'+
     '<label class="pd-feld"><span>Quelle</span><input class="pd-in" name="quelle" placeholder="z. B. Protokoll Koordination 02" required autocomplete="off"></label>'+
     '<label class="pd-feld"><span>Datei (PDF oder Bild, bis 8 MB)</span><input class="pd-in" type="file" name="datei" accept="application/pdf,image/png,image/jpeg,image/webp"></label>'+
     '<label class="pd-feld"><span>oder Text einfügen</span><textarea class="pd-in" name="text" rows="6" placeholder="Text aus der Mail oder dem Protokoll"></textarea></label>'+

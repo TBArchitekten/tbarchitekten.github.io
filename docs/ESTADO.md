@@ -1,5 +1,7 @@
 # TBA Office · Estado actual
 
+**Stand 29.11.2026 · Claude · Alle Listen über den Spezialisten:** `office-dokumente-ai` schlägt für jede der zwölf Listen des Projekts Zeilen vor (Spalten aus `projektdokumente-kern.js`); Samantha nutzt das mit `propose_list_rows`, und «KI fragen» steht in jeder Liste. Bestätigte Vorschläge warten in der Liste, bis das Team sie übernimmt oder verwirft.
+
 **Stand 29.11.2026 · Claude · Samantha in der Kostenberechnung:** Die KI der Kostenberechnung arbeitet als der Assistent der Person (Name, «du», Arbeitsweise). Was sie nach «Prüfen und übernehmen» ändert, speichert `office_kosten_ki_speichern`, sobald die Migration `office_kosten_produkte_ereignisse` angewendet ist (wartet auf Garis OK); bis dahin wie bisher. Mit ihr meldet die Datenbank auch die Kostenberechnung und die Produkte eines Projekts als Projekt-Ereignisse.
 
 **Stand 29.11.2026 · Claude · Sprache im Chat:** Die Schallwelle neben dem Mikrofon startet das Sprachgespräch im Chat selbst (`app/live/voice-chat.js`): das Eingabefeld wird zur Sprachleiste (Zustand, stumm, Stimme und «Text prüfen», «Beenden»), was gesagt wird, steht unter dem Gespräch. Gespeichert werden, was die Person sagt, und die geprüften Antworten; die Worte der Sprach-KI selbst nicht. Die Live-Seite `app/live/` bleibt für einen Test für sich.

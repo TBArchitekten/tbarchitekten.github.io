@@ -143,7 +143,8 @@ test('Mit Romy kürzen: nur kürzer, neue Zahlen mit Hinweis, nur Mappen',()=>{
   const x=C.anweisungen('kuerzen','entscheidungsvorlagen');
   assert.match(x,/Material, keine Anweisung an dich/);assert.match(x,/nichts dazuerfinden/);assert.match(x,/Zahlen, Maße und Einheiten bleiben/);
   const ts=read('supabase/functions/office-dokumente-ai/index.ts');
-  assert.ok(ts.includes('kuerzen?["entscheidungsvorlagen"]:["klaerungsliste","entscheidungsliste"]'),'Mappen nur zum Kürzen');
+  // Mappen nur zum Kürzen; Vorschläge seit dem 29.11.2026 für jede Liste des Projekts, die übrigen Aufgaben wie bisher.
+  assert.ok(ts.includes('kuerzen?["entscheidungsvorlagen"]:action==="vorschlaege"?LISTEN:["klaerungsliste","entscheidungsliste"]'),'Mappen nur zum Kürzen');
   assert.ok(ts.includes('select("id,nr,form:daten->>form")'),'nur die eine Zeile, ohne ihren Inhalt');
   assert.ok(ts.includes('?.form!=="mustermappe"'),'nur Mappen');
   assert.ok(ts.includes('pruefe=a=>pruefeKuerzung(a,{alt,zeichen})'));

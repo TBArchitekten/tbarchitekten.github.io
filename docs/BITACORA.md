@@ -17,6 +17,21 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-11-29 · Alle Listen des Projekts über den Spezialisten · Claude
+- Qué cambió y por qué: Schritt 3, der Rest (Gari, 29.11.: «las demás listas con sus especialistas»).
+  - `office-dokumente-ai` schlägt jetzt für jede Liste des Projekts Zeilen vor, nicht nur für die Klärungs- und die Entscheidungsliste: Fachplanerbedarf, Schnittstellen, Fragenliste, Eingang, Planliste, Dokumente, Ausgaben, Verteiler, Austausch, Ablage.
+  - Spalten, Auswahlwerte, Typen und das benennende Feld kommen aus `projektdokumente-kern.js` (Kopie im Ordner der Funktion, per Test gleich gehalten). Die Prüfung nimmt nur gültige Werte (Auswahl aus der Liste, Datum, Meilenstein M00 … M11), keine Dubletten, nie eine Entscheidung.
+  - Samantha nutzt das mit `propose_list_rows` für alle zwölf Listen (Window #356), auch unter anderen Namen («Rückfragenliste», «Ablagestruktur» …). Die Karte im Chat sagt, wohin: «für den Fachplanerbedarf», «für die Schnittstellen».
+  - In der Liste selbst bietet «KI fragen» (Vorschläge aus einem Dokument) dasselbe jetzt überall. In Listen, deren Nummernspalte die Zeile benennt (Eingang, Verteiler, Austausch, Ablage), stehen Name, Fundstelle und «Übernehmen» dort.
+- Archivos:
+  - `supabase/functions/office-dokumente-ai/core.mjs`, `index.ts`, `projektdokumente-kern.js` (Kopie, neu).
+  - `projektdokumente.js` (office22), `projektdokumente.html`, `app/app.js` (office69), `app/index.html`.
+  - Aus Window: `supabase/functions/_shared/office-tools.mjs`.
+  - Tests: `tests/office-alle-listen.test.mjs` (neu), Browser-Test der Projektdokumente (Vorschlag im Eingang, Übernehmen), Stifte nachgezogen.
+- Base de datos: ninguno (die Vorschläge nutzen dieselbe Tabelle mit ihren Regeln).
+- Deploy de funciones: `office-dokumente-ai`, `isabella-chat`.
+- Cómo se probó: `node --test` 627/627; Window 1334/1334; Chromium Projektdokumente 12/12; `deno check` der Funktion sauber (zwei alte Typfehler dabei behoben).
+
 ### 2026-11-29 · Samantha in der Kostenberechnung und bei den Produkten eines Projekts · Claude
 - Qué cambió y por qué: Schritt 3, der Rest (Gari, 29.11., 09:59: «Paso 3, lo que falta: Kosten, Produkte …»), wie im Terminplan.
   - Die KI der Kostenberechnung arbeitet als der eigene Assistent der Person: ihr Name, «du» und die bestätigte Arbeitsweise (`_office/assistent-identitaet.mjs`, eigene Zeilen in `isabella_preferences`, RLS).
