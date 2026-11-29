@@ -56,7 +56,8 @@ async function makePage({settings=null}={}){
       }
       async createOffer(){return {type:'offer',sdp:'v=0'+'o'.repeat(100)}}
       async setLocalDescription(v){this.localDescription=v}
-      async setRemoteDescription(){}
+      // The data channel only opens after this (real WebRTC); the test may talk once it ran.
+      async setRemoteDescription(){fixture.remote=true}
       close(){}
     };
     window.fetch=async(url,options={})=>{
@@ -65,6 +66,8 @@ async function makePage({settings=null}={}){
       const json=(value,status=200)=>new Response(JSON.stringify(value),{status,headers:{'content-type':'application/json'}});
       if(url.endsWith('/functions/v1/isabella-live-session')){
         if(body.action==='save_transcript')return json({saved:true,turn_id:body.turn_id});
+        // Slower than the request itself, like a real server (CI once spoke before the answer came).
+        await new Promise(r=>setTimeout(r,250));
         return json({session:{id:'fixture-live',conversation_id:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'},transport:{type:'webrtc',sdp:'v=0'+'a'.repeat(80)}},201);
       }
       if(url.endsWith('/functions/v1/isabella-chat'))
@@ -81,7 +84,7 @@ const emit=(page,event)=>page.evaluate(e=>window.__fixture.channels.at(-1).liste
 const status=page=>page.locator('.voice-bar-status').textContent();
 async function startTalking(page){
   await page.click('#liveButton');
-  await page.waitForFunction(()=>window.__fixture.channels.length===1&&window.__fixture.requests.some(r=>r.body.sdp));
+  await page.waitForFunction(()=>window.__fixture.channels.length===1&&window.__fixture.remote===true);
   await emit(page,{type:'session.started'});
 }
 
