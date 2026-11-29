@@ -17,6 +17,26 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-11-29 · Ablauf «Phasenwechsel» · Claude
+- Qué cambió y por qué: der zweite Ablauf (Gari hatte die sieben Schritte freigegeben; am 29.11.: «el Phasenwechsel»). In Projektstart/Listen unter «Abläufe» und im Panorama: «Phase abschließen …» → abgeschlossene und nächste Phase wählen (vorgewählt: die Phase des zuletzt geänderten Terminplans) → sieben Schritte.
+  - Der Ablauf merkt sich nichts selbst: jeder Schritt liest seinen Stand aus dem Werkzeug, in dem er erledigt wird. So sieht das Projektteam denselben Stand auf jedem Gerät, ohne neue Tabelle.
+  - 1 Freigabe und Beauftragung: zwei Entscheidungen in der Entscheidungsliste («Freigabe der LPH 3 …», «Beauftragung der LPH 4 …», mit `daten.phasenwechsel`); erledigt, wenn beide entschieden sind und die Freigabe in Textform bestätigt ist. Die KI trägt nie eine Entscheidung ein.
+  - 2 Offene Punkte: Klärungen, Entscheidungen, Fragen (ohne die beiden des Wechsels), dazu Klärungen ohne Verantwortlichen oder Frist; «Ins Projektwissen übergeben» teilt sie als Beitrag.
+  - 3 Kosten festhalten: «Stand festhalten» legt in der Kostenberechnung den Stand «Phasenabschluss LPH 3 · Datum» an (wie dort «Stand festhalten»).
+  - 4 Honorar im Controlling und 6 Aufgaben der nächsten Phase: als Aufgabe im Planner (das Controlling sieht nicht jeder); erledigt mit der Aufgabe. Schritt 6 ist auch erledigt, wenn der Planner Aufgaben mit den Codes der nächsten Phase hat (Bibliothek).
+  - 5 Terminplan der nächsten Phase: erledigt, sobald es ihn gibt.
+  - 7 «Phasenabschluss» im Projektwissen: Beitrag mit Freigabe, Kosten, offenen Punkten, Honorar, Terminplan und Aufgaben.
+  - Aus dem Reiter «Listen» öffnen Kostenberechnung, Controlling und Terminplan als eigener Reiter in Work (Nachricht an Work, nur aus eigenen Rahmen und für bekannte Werkzeuge).
+- Archivos: `phasenwechsel-kern.js` (neu, office1), `projektdokumente.js` (office24), `projektdokumente.css` (office20), `projektdokumente.html`, `app/work.js` (office71: Panorama «Phasenwechsel», Werkzeug öffnen), `app/index.html`; Tests `tests/office-phasenwechsel.test.mjs` (neu), `tests/browser/office-phasenwechsel.chromium.mjs` (neu, im Browser-Workflow), der synthetische Supabase legt geteilte Beiträge jetzt ab; Versionsstifte nachgezogen.
+- Base de datos: keine Migration.
+- Deploy de funciones: ninguno.
+- Cómo se probó: `node --test` grün; Chromium mit synthetischem Supabase durch alle sieben Schritte (Entscheidungen, Beiträge, Stand der Kostenberechnung, Aufgaben, Terminplan der LPH 4), die Karte «Weiter» und der Dialog aus dem Panorama; die Browser-Tests der Projektdokumente grün.
+- Quedó pendiente o sin probar: Aufgaben aus der Bibliothek LPH 3 mit einem Klick anlegen (die Bibliothek ist noch Entwurf); das Phasenabschlussblatt mit Soll-/Ist-Stunden aus dem Controlling (L3.PAB.1); in Produktion noch mit keinem echten Projekt gelaufen.
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: siehe unten
+
+---
+
 ### 2026-11-29 · Projektstartvermerk und Kick-off als Dokumente des Projekts (Teil 3 der Listen) · Claude
 - Qué cambió y por qué: Gari, 29.11.: «la parte 3 de las listas». Die beiden Word-Vorlagen des Projektstarts (`LPH3_1_Projektstartvermerk.docx`, L3.PSV.1 mit dem Protokoll M00, und `LPH3_4_Kickoff_Fachplanung.docx`, L3.A1.ABS) sind jetzt Dokumente des Projekts statt Karten «Noch nicht gebaut».
   - Papier wie die Vorlage: Kopf, alle Abschnitte, Tabellen, Punkte zum Ankreuzen, Fundstellen. Klick in ein Feld trägt ein (Enter/Tab weiter, Esc ab, wie in den Listen); Kästchen und «ja / nein» schalten mit einem Klick; neue Zeilen per Eintippen, mit laufender Nummer (1.9, TOP 11, 1.1 …); «…» öffnet Details mit Verlauf, dort auch löschen. Die grauen Klammertexte der Vorlage sind Platzhalter und kommen nicht ins Word.
@@ -33,7 +53,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: `node --test` (634 grün); Chromium mit synthetischem Supabase: Anlegen mit Projektdaten, Eintragen mit Enter, Kästchen, ja/nein, neue Zeilen, Verlauf, Löschen, Word (Projektstartvermerk, Einladung, Protokoll), Eingang und Fragenliste, iPhone ohne Querscrollen; die bisherigen Browser-Tests der Projektdokumente und der Mustermappe grün.
 - Quedó pendiente o sin probar: «KI fragen» für die beiden Texte (z. B. das Protokoll aus Notizen füllen) und Vorschläge von Samantha dafür; TOP 7 (Austausch) in die Liste «Austausch» und TOP 5 in die Schnittstellen übernehmen; Feldnamen der Texte in den Ereignissen lesbarer (Window, `FELD`); Briefkopf des Büros im Word.
 - Riesgos o decisiones que necesitan a Gari: keine.
-- PR: siehe unten
+- PR: #236
 
 ---
 

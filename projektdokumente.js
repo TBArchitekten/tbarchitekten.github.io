@@ -40,6 +40,10 @@ const istText=art=>TEXTE.includes(art);
 const dokInfo=art=>K.DOKUMENTE[art]||T?.DOKUMENTE?.[art]||{titel:art,kurz:art,zeile:'Zeile',zeilen:'Zeilen',code:''};
 const nummerVon=(art,z)=>istText(art)?T.nummer(art,z?.daten,z?.nr):K.nummer(art,z?.nr,z?.daten);
 const feldName=(art,key,daten)=>istText(art)?T.feldName(art,key,daten):K.feldName(art,key);
+// Ablauf «Phasenwechsel» (phasenwechsel-kern.js, 29.11.2026): jeder Schritt liest seinen Stand aus seinem Werkzeug.
+const PW=window.TBA_PHASENWECHSEL||null;
+const pw={von:'',nach:'',daten:null,laedt:null};
+let terminplaeneListe=[];
 const sb=window.MINDS_SUPABASE||(window.supabase&&OFFICE?window.supabase.createClient(OFFICE.url,OFFICE.key,
   {auth:{storageKey:OFFICE.storageKey,persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}}):null);
 const inApp=!!window.WINDOW_NATIVE?.available;
@@ -184,6 +188,10 @@ async function route(){
     if(neu&&IM_REITER)zeichne('<div class="pd-wrap"><p class="meta">Neue Mustermappe …</p></div>',null);else render();
     if(neu)neueMappeDialog();
   }
+  else if(PW&&p.get('ablauf')==='phasenwechsel'&&PW.gueltig(p.get('von'))&&PW.gueltig(p.get('nach'))){
+    if(pw.von!==p.get('von')||pw.nach!==p.get('nach'))pw.daten=null;
+    ui.ansicht='phasenwechsel';ui.detail=null;pw.von=p.get('von');pw.nach=p.get('nach');render();void ladePhasenwechsel();
+  }
   else if(istText(liste)){
     if(ui.art!==liste)ui.detail=null;
     ui.ansicht='text';ui.art=liste;render();
@@ -195,6 +203,8 @@ async function route(){
     ui.ansicht='uebersicht';ui.detail=null;render();
     // ?ablauf=besprechung (aus dem Panorama): einmal den Dialog, das Neuladen öffnet ihn nicht wieder.
     if(p.get('ablauf')==='besprechung'){history.replaceState(null,'',url({projekt:pid}));void (romy.pruefung||(romy.pruefung=romyStatus())).then(()=>besprechungDialog())}
+    // ?ablauf=phasenwechsel ohne Phasen (aus dem Panorama): einmal der Dialog zum Beginnen.
+    if(p.get('ablauf')==='phasenwechsel'&&PW){history.replaceState(null,'',url({projekt:pid}));phasenwechselDialog()}
   }
 }
 async function ladeProjekt(){
@@ -212,6 +222,7 @@ async function ladeTermine(){
   const {data,error}=await sb.from('office_terminplan_instances').select('phase,state,updated_at').eq('project_id',projekt.id)
     .eq('is_archived',false).order('updated_at',{ascending:false}).limit(10);
   if(error){console.warn('Terminplan',error);return}
+  terminplaeneListe=(data||[]).map(p=>({phase:p.phase,updated_at:p.updated_at,is_archived:false}));
   const liste={};
   const plaene=[...(data||[])].sort((a,b)=>Number(b.phase==='LPH3')-Number(a.phase==='LPH3'));
   for(const p of plaene)for(const t of Array.isArray(p.state?.tasks)?p.state.tasks:[]){
@@ -412,6 +423,7 @@ function render(){
   document.title='TBA Office · '+(['mappe','mappen'].includes(ui.ansicht)?'Mustermappe':'Projektstart');
   if(ui.ansicht==='liste')renderListe();
   else if(ui.ansicht==='text')renderText();
+  else if(ui.ansicht==='phasenwechsel')renderPhasenwechsel();
   else if(ui.ansicht==='vorlage')renderVorlage();
   else if(ui.ansicht==='mappe')renderMappe();
   else if(ui.ansicht==='mappen')renderMappen();
@@ -611,6 +623,7 @@ function renderUebersicht(){
       '<article class="card pd-karte"><div class="pd-karte-kopf"><h3>Besprechung nachbereiten</h3></div><p class="meta">Die KI liest das Protokoll und schlägt Klärungen und Entscheidungen vor, '+
       'jede mit Fundstelle. Danach: Aufgaben im Planner, Fristen gegen den Terminplan, das Ergebnis ins Projektwissen.</p>'+
       '<div class="pd-karte-aktionen">'+(romy.bereit?'<button type="button" class="btn btn-primary" data-act="ablauf-besprechung">Protokoll lesen …</button>':'<span class="meta">Die KI ist gerade nicht erreichbar.</span>')+'</div></article>'+
+      (PW?phasenwechselKarte():'')+
       '</div></section>')+
     '<section class="pd-abschnitt"><h2>Listen</h2><p class="meta">bearbeiten wie im Büro-Excel · jede Spalte mit Typ · Ausgabe als Excel</p>'+
     '<h3 class="pd-gruppe-titel">Koordination und Entscheidungen</h3><div class="pd-grid">'+
@@ -1784,6 +1797,146 @@ function textAktion(act,el){
   else if(act==='tx-eingang'){el.disabled=true;void sicher(()=>inEingang())}
   else if(act==='tx-eingang-holen')ausEingangEinsetzen();
   else if(act==='tx-fragen'){el.disabled=true;void sicher(()=>inFragenliste())}
+}
+
+// ---------- Ablauf «Phasenwechsel» (29.11.2026) ----------
+// Eine Leistungsphase abschließen und die nächste vorbereiten, in sieben Schritten. Was ein Schritt braucht, entsteht in
+// seinem Werkzeug (Entscheidungsliste, Projektwissen, Kostenberechnung, Planner); von dort liest der Ablauf den Stand.
+function phasenwechselKarte(){
+  const lauf=PW.laufende(zeilen.entscheidungsliste)[0];
+  return '<article class="card pd-karte"><div class="pd-karte-kopf"><h3>Phasenwechsel</h3></div><p class="meta">Eine Leistungsphase abschließen und die nächste vorbereiten: '+
+    'Freigabe und Beauftragung, offene Punkte, Kosten, Honorar, Terminplan, Aufgaben, Abschluss im Projektwissen.</p>'+
+    (lauf?'<p class="pd-wann">Begonnen: '+esc(PW.kurz(lauf.von)+' → '+PW.kurz(lauf.nach))+'</p>':'')+
+    '<div class="pd-karte-aktionen">'+(lauf?'<a class="btn btn-primary" href="'+esc(url({projekt:projekt.id,ablauf:'phasenwechsel',von:lauf.von,nach:lauf.nach}))+'" data-nav>Weiter</a>':'')+
+    '<button type="button" class="btn'+(lauf?'':' btn-primary')+'" data-act="pw-start">'+(lauf?'Andere Phase …':'Phase abschließen …')+'</button></div></article>';
+}
+function phasenwechselDialog(){
+  const jetzt=PW.aktuellePhase(terminplaeneListe)||'LPH3';
+  const wahl=(name,sel)=>'<select class="pd-in" name="'+name+'">'+PW.PHASEN.map(([c,n])=>'<option value="'+c+'"'+(c===sel?' selected':'')+'>'+esc(PW.kurz(c)+' '+n)+'</option>').join('')+'</select>';
+  dialog.innerHTML='<form class="pd-dlg"><h2>Phasenwechsel</h2><p class="meta">Der Ablauf führt durch Freigabe und Beauftragung, offene Punkte, Kosten, Honorar, Terminplan und Aufgaben '+
+    'der nächsten Phase bis zum Abschluss im Projektwissen. Jeder Schritt zeigt den Stand aus seinem Werkzeug.</p>'+
+    '<div class="pd-zwei"><label class="pd-feld"><span>Abschließen</span>'+wahl('von',jetzt)+'</label><label class="pd-feld"><span>Nächste Phase</span>'+wahl('nach',PW.naechste(jetzt)||jetzt)+'</label></div>'+
+    '<p class="pd-dlg-fehler" data-dlg-fehler></p><div class="pd-dlg-aktionen"><button type="button" class="btn" data-dlg="abbrechen">Abbrechen</button><button type="submit" class="btn btn-primary">Beginnen</button></div></form>';
+  const form=dialog.querySelector('form');
+  form.querySelector('[data-dlg="abbrechen"]').onclick=()=>dialog.close();
+  form.von.onchange=()=>{const n=PW.naechste(form.von.value);if(n)form.nach.value=n};
+  form.onsubmit=e=>{
+    e.preventDefault();
+    const von=form.von.value,nach=form.nach.value,i=c=>PW.PHASEN.findIndex(p=>p[0]===c);
+    if(i(nach)<=i(von)){dialog.querySelector('[data-dlg-fehler]').textContent='Die nächste Phase kommt nach der abgeschlossenen.';return}
+    dialog.close();gehe({projekt:projekt.id,ablauf:'phasenwechsel',von,nach});
+  };
+  dialog.showModal();
+}
+async function ladePhasenwechsel(){
+  const lauf=pw.laedt=(async()=>{
+    const pid=projekt.id;
+    const [tp,ko,pa,au,be]=await Promise.all([
+      sb.from('office_terminplan_instances').select('id,phase,is_archived,updated_at').eq('project_id',pid),
+      sb.from('office_kosten_instances').select('id,phase,state,server_revision,updated_at').eq('project_id',pid).eq('is_archived',false),
+      sb.from('office_controlling_pakete').select('bezeichnung,leistung,status').eq('project_id',pid).order('created_at'),
+      sb.from('isabella_tasks').select('id,title,completed_at,archived_at,metadata,created_at').eq('project_id',pid).limit(2000),
+      sb.from('office_wissen_beitraege').select('titel,created_at').eq('project_id',pid).order('created_at',{ascending:false}).limit(500)]);
+    const kosten=(ko.data||[]).map(k=>{let summe='';try{if(R)summe=R.euro(R.berechne(k.state).gesamt.bekanntCent)}catch{}return {id:k.id,phase:k.phase,summe}});
+    const ve=kosten.length?await sb.from('office_kosten_versions').select('instance_id,label,created_at').in('instance_id',kosten.map(k=>k.id)).order('created_at',{ascending:false}).limit(300):{data:[]};
+    return {terminplaene:tp.data||[],kosten,versionen:ve.data||[],pakete:pa.error?null:(pa.data||[]),
+      aufgaben:(au.data||[]).filter(a=>!a.archived_at),beitraege:be.error?[]:(be.data||[])};
+  })();
+  try{const d=await lauf;if(pw.laedt===lauf)pw.daten=d}
+  catch(e){console.warn('Phasenwechsel',e);if(pw.laedt===lauf)pw.daten={terminplaene:[],kosten:[],versionen:[],pakete:null,aufgaben:[],beitraege:[]}}
+  if(ui.ansicht==='phasenwechsel'&&!ui.edit)render();
+}
+const pwKontext=()=>({von:pw.von,nach:pw.nach,heute:heute(),entscheidungsliste:zeilen.entscheidungsliste,klaerungen:zeilen.klaerungsliste,fragen:zeilen.fragenliste,...(pw.daten||{})});
+// Ein anderes Werkzeug öffnen: im Reiter von Work als eigener Reiter (Work öffnet ihn), sonst die Seite des Werkzeugs.
+function werkzeugKnopf(kind,text,id=''){
+  if(IM_REITER)return '<button type="button" class="btn" data-act="pw-werkzeug" data-kind="'+esc(kind)+'"'+(id?' data-id="'+esc(id)+'"':'')+'>'+esc(text)+'</button>';
+  const href=kind==='kosten'&&id?'./kostenberechnung.html?id='+encodeURIComponent(id):kind==='controlling'?'./controlling.html?projekt='+encodeURIComponent(projekt.id)
+    :'./app/#section=work&project='+encodeURIComponent(projekt.id);
+  return '<a class="btn" href="'+esc(href)+'">'+esc(text)+'</a>';
+}
+function pwSchritt(x){
+  const fertig=x.status==='erledigt',liste=a=>esc(url({projekt:projekt.id,liste:a}));
+  let mehr='',knopf='';
+  if(x.key==='freigabe'){
+    knopf=x.zeilen.length<2?'<button type="button" class="btn btn-primary" data-act="pw-entscheidungen">In die Entscheidungsliste</button>'
+      :'<a class="btn" href="'+liste('entscheidungsliste')+'" data-nav>Entscheidungsliste</a>';
+    if(!fertig)mehr='<p class="meta">Entschieden wird in der Entscheidungsliste («Entscheidung eintragen»): mit Datum, Entscheider und der Bestätigung in Textform.</p>';
+  }else if(x.key==='offene'){
+    const o=x.offene,teile=[['klaerungsliste',o.klaerungen.length],['entscheidungsliste',o.entscheidungen.length],['fragenliste',o.fragen.length]].filter(([,n])=>n);
+    if(teile.length)mehr='<p class="meta">'+teile.map(([a,n])=>'<a href="'+liste(a)+'" data-nav>'+esc(K.DOKUMENTE[a].kurz)+'</a> '+n).join(' · ')+'</p>';
+    if(o.gesamt&&!fertig)knopf='<button type="button" class="btn" data-act="pw-offene">Ins Projektwissen übergeben</button>';
+  }else if(x.key==='kosten'){
+    if(!fertig)knopf=x.kosten.length?x.kosten.map(k=>'<button type="button" class="btn" data-act="pw-kosten" data-id="'+esc(k.id)+'">Stand festhalten'+(x.kosten.length>1&&k.phase?' · '+esc(PW.kurz(k.phase)):'')+'</button>').join('')
+      :werkzeugKnopf('kosten','Kostenberechnung anlegen');
+  }else if(x.key==='honorar'){
+    knopf=(x.status==='offen'?'<button type="button" class="btn" data-act="pw-aufgabe" data-schritt="honorar">Als Aufgabe im Planner</button>':'')+werkzeugKnopf('controlling','Controlling');
+    mehr='<p class="meta">Im Controlling ändert, wer Zugang hat; die Aufgabe im Planner erreicht die Person, die es erledigt.</p>';
+  }else if(x.key==='terminplan'){
+    if(!fertig)knopf=werkzeugKnopf('terminplan',IM_REITER?'Terminplan anlegen':'Im Panorama: Neuer Terminplan');
+  }else if(x.key==='aufgaben'){
+    if(x.status==='offen')knopf='<button type="button" class="btn" data-act="pw-aufgabe" data-schritt="aufgaben">Als Aufgabe im Planner</button>';
+    if(x.bibliothek&&!fertig)mehr='<p class="meta"><a href="./app/#section=work&amp;muster='+esc(pw.nach)+'"'+(IM_REITER?' target="_top"':'')+'>Bibliothek der '+esc(PW.kurz(pw.nach))+' ansehen</a></p>';
+  }else if(x.key==='abschluss'){
+    if(!fertig)knopf='<button type="button" class="btn btn-primary" data-act="pw-abschluss">Ins Projektwissen</button>';
+  }
+  return '<li class="pd-ablauf-schritt pw-schritt'+(fertig?' fertig':x.status==='teilweise'?' teilweise':'')+'" data-schritt="'+x.key+'"><span class="pd-ablauf-nr" aria-hidden="true">'+(fertig?'✓':x.nr)+'</span>'+
+    '<div><strong>'+esc(x.titel)+'</strong><p class="meta">'+esc(x.text)+'</p>'+mehr+'</div>'+(knopf?'<div class="pd-ablauf-knopf">'+knopf+'</div>':'')+'</li>';
+}
+function renderPhasenwechsel(){
+  const fokus=vorZeichnen(),l=pw.daten?PW.schritte(pwKontext()):[];
+  const meta=pw.daten?PW.erledigt(l)+' von '+l.length+' Schritten erledigt · <span data-speicher>'+esc(speicherText())+'</span>':'Stand wird geladen …';
+  const html='<div class="pd-wrap pw-wrap">'+kopf({zurueck:[url({projekt:projekt.id}),IM_REITER?'‹ Listen':'‹ Projektstart'],kicker:(IM_REITER?'Listen':'Projektstart · '+projektName())+' · Ablauf',
+    titel:'Phasenwechsel '+PW.kurz(pw.von)+' → '+PW.kurz(pw.nach),meta,
+    intro:esc(PW.phaseName(pw.von)+' abschließen, '+PW.phaseName(pw.nach)+' vorbereiten. Jeder Schritt zeigt den Stand aus seinem Werkzeug; erledigt ist, was dort erledigt ist.'),
+    aktionen:'<button type="button" class="btn" data-act="pw-neu-laden">Stand neu laden</button>'})+
+    (pw.daten?'<section class="card pd-ablauf pw-ablauf" aria-label="Phasenwechsel"><ol class="pd-ablauf-schritte">'+l.map(pwSchritt).join('')+'</ol></section>':'<p class="meta">Stand wird aus den Werkzeugen geladen …</p>')+'</div>';
+  zeichne(html,fokus);
+}
+async function pwEntscheidungen(){
+  const da=zeilen.entscheidungsliste.filter(z=>z.daten?.phasenwechsel?.von===pw.von);
+  let n=0;
+  for(const d of PW.entscheidungen(pw.von,pw.nach)){if(da.some(z=>z.daten.phasenwechsel.art===d.phasenwechsel.art))continue;await neueZeile('entscheidungsliste',d);n++}
+  meldung(n?'Freigabe und Beauftragung stehen in der Entscheidungsliste; eintragen, wenn der Auftraggeber entschieden hat.':'Beide stehen schon in der Entscheidungsliste.');render();
+}
+async function pwTeilen(titel,inhalt){
+  const {error}=await sb.rpc('office_wissen_beitrag_teilen',{p_project:projekt.id,p_titel:titel.slice(0,200),p_inhalt:inhalt.slice(0,100000),p_art:'notiz',
+    p_quelle:PW.herkunft(pw.von,pw.nach),p_seite:null});
+  if(error){meldung('Das konnte nicht ins Projektwissen gehen. Gehört dein Konto zum Projektteam?','warn');return false}
+  return true;
+}
+async function pwOffene(){
+  await alleSpeichern();
+  if(!await pwTeilen(PW.titelOffene(pw.von),PW.offeneText(pwKontext(),(art,z)=>K.nummer(art,z.nr,z.daten))))return;
+  meldung('Offene Punkte im Projektwissen übergeben; die KI arbeitet sie beim nächsten Mal ein.');await ladePhasenwechsel();
+}
+async function pwKosten(id){
+  const {data:k,error}=await sb.from('office_kosten_instances').select('id,state,server_revision').eq('id',id).maybeSingle();
+  if(error||!k)throw new Error('Die Kostenberechnung ist nicht erreichbar.');
+  const label=PW.labelKosten(pw.von,heute());
+  const {error:e2}=await sb.from('office_kosten_versions').insert({instance_id:k.id,label,state:k.state,server_revision:k.server_revision,created_by:nutzer.id});
+  if(e2)throw new Error('Der Stand konnte nicht festgehalten werden.');
+  meldung('Stand «'+label+'» in der Kostenberechnung festgehalten.');await ladePhasenwechsel();
+}
+async function pwAufgabe(schritt){
+  if(projekt.status!=='aktiv'){meldung('Im archivierten Projekt entstehen keine Aufgaben.','warn');return}
+  const {error}=await sb.from('isabella_tasks').insert(PW.aufgabe(schritt,{von:pw.von,nach:pw.nach,projektId:projekt.id}));
+  if(error)throw new Error('Die Aufgabe konnte nicht angelegt werden.');
+  meldung('Aufgabe im Planner angelegt; dort zuweisen und mit Fälligkeit versehen.');await ladePhasenwechsel();
+}
+async function pwAbschluss(){
+  await alleSpeichern();
+  if(!await pwTeilen(PW.titelAbschluss(pw.von),PW.abschlussText(pwKontext())))return;
+  meldung('«'+PW.titelAbschluss(pw.von)+'» im Projektwissen geteilt.');await ladePhasenwechsel();
+}
+function pwAktion(act,el){
+  if(act==='pw-start')phasenwechselDialog();
+  else if(act==='pw-neu-laden')void sicher(async()=>{await auffrischen();await ladePhasenwechsel()});
+  else if(act==='pw-entscheidungen'){el.disabled=true;void sicher(pwEntscheidungen)}
+  else if(act==='pw-offene'){el.disabled=true;void sicher(pwOffene)}
+  else if(act==='pw-kosten'){el.disabled=true;void sicher(()=>pwKosten(el.dataset.id))}
+  else if(act==='pw-aufgabe'){el.disabled=true;void sicher(()=>pwAufgabe(el.dataset.schritt))}
+  else if(act==='pw-abschluss'){el.disabled=true;void sicher(pwAbschluss)}
+  else if(act==='pw-werkzeug')window.parent.postMessage({tbaOfficeTool:'oeffnen',kind:el.dataset.kind,id:el.dataset.id||null},location.origin);
 }
 
 // ---------- Mustermappe (L3.MAP.1, 24.11.2026) ----------
@@ -3436,6 +3589,7 @@ root.addEventListener('click',e=>{
   }
   const act=el.dataset.act,art=ui.art;
   if(act.startsWith('tx-')){textAktion(act,el);return}
+  if(act.startsWith('pw-')&&PW){pwAktion(act,el);return}
   if(act==='mm-neu'){neueMappeDialog();return}
   if(act.startsWith('mm-')&&ui.ansicht==='mappe'){if(el.matches('select,input'))return;mappeKlick(act,el);return}
   if(act==='filter'){ui.filter=el.dataset.f;renderListe()}
