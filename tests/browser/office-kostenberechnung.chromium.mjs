@@ -561,6 +561,12 @@ test('Assistent: Vorschlag aus einem Angebot prüfen, übernehmen und rückgäng
     await karte.locator('[data-as="uebernehmen"]').click();
     await as.locator('.as-msg.ok',{hasText:'Übernommen: 2 Positionen, 1 Element, 1 Kostengruppe entfällt'}).waitFor();
     await gespeichert(page);
+    // Samantha in der Kostenberechnung (29.11.2026): die übernommene Änderung der KI geht über office_kosten_ki_speichern,
+    // mit der Anfrage der Person; das Projekt-Ereignis nennt dann die KI. Das Rückgängig danach ist wieder die Person.
+    const ki=await page.evaluate(()=>(window.__fake.rpcs||[]).filter(x=>x.name==='office_kosten_ki_speichern').map(x=>x.args));
+    assert.equal(ki.length,1);
+    assert.equal(ki[0].p_anfrage,'Werte das Angebot aus.');
+    assert.equal(ki[0].p_revision+1,(await stand(page)).server_revision);
     const s=(await stand(page)).state;
     const neu=s.positionen.filter(p=>p.assistent);
     assert.equal(neu.length,2);
@@ -584,6 +590,7 @@ test('Assistent: Vorschlag aus einem Angebot prüfen, übernehmen und rückgäng
     await as.locator('[data-as="rueckgaengig"]').click();
     await as.locator('.as-msg.ok',{hasText:'Rückgängig gemacht'}).waitFor();
     await gespeichert(page);
+    assert.equal(await page.evaluate(()=>window.__fake.rpcs.filter(x=>x.name==='office_kosten_ki_speichern').length),1,'Rückgängig ist die Person');
     const z=(await stand(page)).state;
     assert.equal(z.positionen.length,0);
     assert.equal((z.elemente||[]).length,0);

@@ -41,6 +41,8 @@ const ui={tab:'uebersicht',offen:new Set(['300']),filter:'300',auswahl:null,kgAu
   sicht:PREFS.sicht==='gewerke'?'gewerke':'kg',zeilen:PREFS.zeilen==='kompakt'?'kompakt':'voll',breiteBez:Number(PREFS.bez)||null,breiteKom:Number(PREFS.kom)||null};
 function merkePrefs(){try{localStorage.setItem(PREFS_KEY,JSON.stringify({sicht:ui.sicht,zeilen:ui.zeilen,bez:ui.breiteBez,kom:ui.breiteKom}))}catch{}}
 let serverRevision=0,speichernTimer=null,laeuft=false,ausstehend=false,konflikt=false,speicherText='';
+// Eine im Assistenten übernommene Änderung der KI (Stand danach und die Anfrage der Person); gilt für genau dieses Speichern.
+let kiStand=null;
 
 // Kostenstand ist der Zeitpunkt der Ermittlung (DIN 276): wählbar bis zum laufenden Quartal, nicht in die Zukunft
 // (Gari, 24.11.2026). Für das laufende Quartal ist der Baupreisindex meist noch nicht veröffentlicht; dann schreibt
@@ -265,11 +267,20 @@ async function speichern(){
   if(laeuft||!ausstehend||konflikt)return;
   laeuft=true;ausstehend=false;
   const stand=JSON.parse(JSON.stringify(st));
+  // Samantha in der Kostenberechnung (29.11.2026, wie im Terminplan): eine übernommene Änderung der KI, ohne etwas
+  // dazu, speichert office_kosten_ki_speichern: dieselbe Revisionsprüfung, und das Projekt-Ereignis nennt die KI und
+  // die Anfrage. Alles andere wie bisher, als Änderung der Person.
+  const ki=kiStand&&kiStand.json===JSON.stringify(stand)?kiStand:null;
   try{
-    const {data,error}=await sb.from('office_kosten_instances').update({state:stand}).eq('id',doc.id).eq('server_revision',serverRevision).select('id,server_revision,updated_at');
+    const einfach=()=>sb.from('office_kosten_instances').update({state:stand}).eq('id',doc.id).eq('server_revision',serverRevision).select('id,server_revision,updated_at');
+    let {data,error}=ki
+      ?await sb.rpc('office_kosten_ki_speichern',{p_instance:doc.id,p_state:stand,p_revision:serverRevision,p_anfrage:ki.anfrage||null})
+      :await einfach();
+    // Kennt die Datenbank die Funktion noch nicht, wird wie bisher gespeichert (die Änderung gilt dann als die der Person).
+    if(ki&&error&&['PGRST202','42883'].includes(String(error.code||'')))({data,error}=await einfach());
     if(error)throw error;
     if(!data||data.length!==1)throw Object.assign(Error('Revision'),{code:'REVISION'});
-    serverRevision=Number(data[0].server_revision);doc.updated_at=data[0].updated_at;
+    serverRevision=Number(data[0].server_revision);doc.updated_at=data[0].updated_at;kiStand=null;
     speicherText='gespeichert · Revision '+serverRevision;
   }catch(e){
     console.error('Kostenberechnung speichern',e);
@@ -1369,6 +1380,7 @@ const assistent=A?.init({sb,R,I,esc,root,
   },
   schliesseDetails:()=>{ui.auswahl=null;ui.kgAuswahl=null;ui.elAuswahl=null;ui.loeschen=null},
   speichernJetzt,geaendert,render,neueId,heute:heuteIso,kgName,
+  alsKi:anfrage=>{kiStand={anfrage:String(anfrage||'').replace(/\s+/g,' ').trim().slice(0,300),json:JSON.stringify(st)}},
   zeige:(ids,kg)=>{ui.markiert=new Set(ids);ui.auswahl=null;ui.kgAuswahl=null;ui.elAuswahl=null;
     if(kg){ui.tab='positionen';ui.sicht='kg';ui.filter=kg[0]+'00';merkeTab()}render();
     if(ids.length)setTimeout(()=>root.querySelector('.ktab .pos.zeile.neu')?.scrollIntoView({block:'center'}),0)}

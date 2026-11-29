@@ -111,7 +111,19 @@
   const client={
     auth:{getSession:async()=>({data:{session},error:null}),getUser:async()=>({data:{user:session.user},error:null}),
       onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}}),signOut:async()=>({error:null})},
-    from:t=>builder(t),rpc:async()=>({data:null,error:null}),functions:{invoke}
+    from:t=>builder(t),
+    // office_kosten_ki_speichern (29.11.2026): wie das Speichern im Werkzeug, auf die erwartete Revision, danach +1;
+    // jeder Aufruf bleibt sichtbar (Anfrage der Person). Sonst wie bisher: kein Ergebnis.
+    rpc:async(name,args={})=>{
+      (window.__fake.rpcs||(window.__fake.rpcs=[])).push({name,args:kopie(args)});
+      if(name!=='office_kosten_ki_speichern')return {data:null,error:null};
+      if(window.__fake.ohneKiFunktion)return {data:null,error:{code:'PGRST202',message:'Could not find the function'}};
+      const r=(db.office_kosten_instances||[]).find(x=>x.id===args.p_instance&&Number(x.server_revision)===Number(args.p_revision));
+      if(!r)return {data:[],error:null};
+      r.state=kopie(args.p_state);r.server_revision=Number(r.server_revision)+1;r.updated_at=jetzt();sichern();
+      return {data:[{id:r.id,server_revision:r.server_revision,updated_at:r.updated_at}],error:null};
+    },
+    functions:{invoke}
   };
   window.supabase={createClient:()=>client};
 })();

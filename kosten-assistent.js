@@ -358,7 +358,7 @@ function init(b){
       if(r.vorschlag){try{v=vorschau(r.vorschlag,b.stand(),R)}catch(e){console.warn('Assistent: Vorschau',e)}}
       const brauchbar=v&&(v.positionen||v.elemente||v.aenderungen||v.entfallen);
       merke({role:'assistant',kind:brauchbar?'proposal':'answer',body:r.text,hinweise:r.hinweise||[],fragen:r.fragen||[],links:Array.isArray(r.links)?r.links:[]});
-      if(brauchbar)vorschlag={result:r,vorschau:v};
+      if(brauchbar)vorschlag={result:r,vorschau:v,anfrage:nachricht};
     }catch(e){
       console.error('Assistent',e);
       merke({role:'assistant',kind:'warning',body:'Die Anfrage konnte nicht abgeschlossen werden. Es wurde nichts geändert.'});
@@ -366,10 +366,12 @@ function init(b){
   }
   function uebernehmen(){
     if(!vorschlag||!b.darfBearbeiten()||b.konflikt())return;
-    const vorher=JSON.stringify(b.stand());
+    const vorher=JSON.stringify(b.stand()),anfrage=vorschlag.anfrage||'';
     let n=0;const r=wendeAn(b.stand(),vorschlag.result.vorschlag,R,{neueId:p=>b.neueId(p)+(n++).toString(36),heute:b.heute()});
     vorschlag=null;
     if(!r.positionen&&!r.elemente&&!r.aenderungen&&!r.entfallen){merke({role:'assistant',kind:'warning',body:'Nichts davon passt noch zum aktuellen Stand. Es wurde nichts geändert.'});return}
+    // Gespeichert als Änderung der KI, mit der Anfrage (das Projekt-Ereignis und Samantha im Chat sehen beides).
+    b.alsKi?.(anfrage);
     b.geaendert();b.zeige([...r.neu,...r.geaendert],r.kgs[0]||'');
     const summe=R.berechne(b.stand()).gesamt.bekanntCent;
     const teile=[];

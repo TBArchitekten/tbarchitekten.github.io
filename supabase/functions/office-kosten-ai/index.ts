@@ -8,6 +8,7 @@ import "./kosten-rechnen.js"; // derselbe Rechenkern wie im Werkzeug (Kopie, per
 import {MODEL,VERSION,SCHEMA,anweisungen,validId,validMessage,validRevision,pruefeTabelle,pruefeAuswahl,toContext,pruefeAntwort} from "./core.mjs";
 import {normalizePlanAttachments} from "../office-terminplan-ai/attachments.mjs";
 import {dienstFuer,verbrauchSchreiben} from "../_office/ki-verbrauch.mjs";
+import {assistentIdentitaet} from "../_office/assistent-identitaet.mjs";
 
 // deno-lint-ignore no-explicit-any
 const R=(globalThis as any).TBA_KOSTEN_RECHNEN;
@@ -105,6 +106,9 @@ Deno.serve(async req=>{
     .in("event_kind",["question","answer","proposal","receipt"]).order("created_at",{ascending:false}).limit(12);
   if(historyError)return respond(503,{error:"conversation_unavailable"});
   const message=String(input.message).trim();
+  // Samantha in der Kostenberechnung (Gari, 29.11.2026, wie im Terminplan): diese KI arbeitet als der eigene Assistent
+  // der Person, als sein Spezialist für die Kosten: sein Name, «du» und die bestätigte Arbeitsweise (eigene Zeilen, RLS).
+  const identitaet=await assistentIdentitaet(sb,auth.user.id,"this Kostenberechnung");
   const verlauf=(previous||[]).reverse().map(row=>({sprecher:row.role==="user"?"architekt":"assistent",text:String(row.body||"").slice(0,750)}));
   // Der Client speichert die Frage selbst (mit «Anhänge: …»); steht sie schon im Verlauf, nicht doppelt schicken.
   const letzte=verlauf[verlauf.length-1];
@@ -125,7 +129,7 @@ Deno.serve(async req=>{
       headers:{"Authorization":"Bearer "+secret,"Content-Type":"application/json"},
       body:JSON.stringify({
         model:MODEL,store:false,max_output_tokens:gross?12000:8000,reasoning:{effort:gross?"low":"medium"},
-        instructions:anweisungen(),
+        instructions:anweisungen()+identitaet.block,
         input:[{role:"user",content:[...content,...anhaenge.parts]}],
         tools:gross?[]:[{type:"web_search",search_context_size:"medium"}],
         text:{format:{type:"json_schema",name:"office_kosten_assistent_v1",strict:true,schema:SCHEMA}}
