@@ -24,11 +24,11 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
   - Motor (Window #352, synchronisiert): Jeder Chat-Zug im Office kennt die Änderungen des letzten Tages in den eigenen Projekten (`cambios_en_proyectos`, höchstens 6, auch die eigenen und die der KI mit Anfrage). So weiß Samantha, was im Terminplan passiert ist, ohne dass jemand es ihr sagt.
   - Die Knöpfe des Terminplans funktionieren wie bisher.
 - Archivos:
-  - `supabase/migrations/<Version>_office_terminplan_ki.sql` (neu); `tests/sql/office-terminplan-ki-acceptance.sql` (neu, in `verify.yml`).
+  - `supabase/migrations/20261129065716_office_terminplan_ki.sql` (neu); `tests/sql/office-terminplan-ki-acceptance.sql` (neu, in `verify.yml`).
   - `terminplan.html`, `supabase/functions/office-terminplan-ai/index.ts`.
   - Aus Window: `supabase/functions/_shared/office-tools.mjs`, `supabase/functions/isabella-chat/index.ts`.
   - Tests: `tests/office-samantha-terminplan.test.mjs` (neu); `tests/terminplan-ai-v04.test.mjs` erlaubt jetzt genau das Lesen der eigenen Assistenten-Einstellungen; `tests/office-assistent-fenster.test.mjs`.
-- Base de datos: migración `office_terminplan_ki` — aplicada en Supabase: siehe unten (angekündigt; vorher im CI geprüft).
+- Base de datos: migración `office_terminplan_ki` — aplicada en Supabase: sí (MCP `apply_migration`, angekündigt; vorher im CI geprüft). Registrierte Version 20261129065716.
 - Deploy de funciones: Window `isabella-chat`; Office `isabella-chat`, `office-terminplan-ai`.
 - Cómo se probó: SQL-Abnahme lokal und im CI (von Hand Person; über die Funktion KI mit Anfrage und neuer Revision; falsche Revision und fremde Person ändern nichts; danach wieder Person); `node --test` 616/616; Window 1325/1325; Chromium-Tests des Terminplans.
 - Quedó pendiente o sin probar: Eine echte Freigabe im Terminplan mit der KI (zeigt sich ab jetzt im Betrieb). Als Nächstes: Kosten, Produkte und Projektdokumente auf dieselbe Weise.
