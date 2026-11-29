@@ -33,7 +33,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: SQL-Abnahme lokal und im CI (von Hand Person; über die Funktion KI mit Anfrage und neuer Revision; falsche Revision und fremde Person ändern nichts; danach wieder Person); `node --test` 616/616; Window 1325/1325; Chromium-Tests des Terminplans.
 - Quedó pendiente o sin probar: Eine echte Freigabe im Terminplan mit der KI (zeigt sich ab jetzt im Betrieb). Als Nächstes: Kosten, Produkte und Projektdokumente auf dieselbe Weise.
 - Riesgos o decisiones que necesitan a Gari: ninguna.
-- PR: pendiente
+- PR: #230
 
 ### 2026-11-29 · Arbeitsweise des Assistenten auf dem Server, mit Verlauf, Rückgängig und Wunschliste · Claude
 - Qué cambió y por qué: Schritt 1 aus Garis Plan (28.11., 23:35 freigegeben; 29.11., 07:16 «Has estos tres pasos»).
