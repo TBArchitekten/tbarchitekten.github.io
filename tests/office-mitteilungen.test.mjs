@@ -9,7 +9,7 @@ import vm from 'node:vm';
 import * as core from '../supabase/functions/office-push/core.mjs';
 
 const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
-const sql = read('supabase/migrations/20261130000100_office_mitteilungen_browser.sql');
+const sql = read('supabase/migrations/20261129232514_office_mitteilungen_browser.sql');
 const fn = read('supabase/functions/office-push/index.ts');
 const sw = read('app/sw.js');
 const modul = read('app/office-mitteilungen.js');
