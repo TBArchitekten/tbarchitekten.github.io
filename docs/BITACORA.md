@@ -17,6 +17,20 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-11-29 · Samantha in der Kostenberechnung und bei den Produkten eines Projekts · Claude
+- Qué cambió y por qué: Schritt 3, der Rest (Gari, 29.11., 09:59: «Paso 3, lo que falta: Kosten, Produkte …»), wie im Terminplan.
+  - Die KI der Kostenberechnung arbeitet als der eigene Assistent der Person: ihr Name, «du» und die bestätigte Arbeitsweise (`_office/assistent-identitaet.mjs`, eigene Zeilen in `isabella_preferences`, RLS).
+  - Was sie nach «Prüfen und übernehmen» ändert, speichert `office_kosten_ki_speichern` (dieselbe Revisionsprüfung, Rechte der Person), wenn nichts dazugekommen ist; sonst wie bisher. Ohne die Funktion in der Datenbank wird wie bisher gespeichert.
+  - Die Datenbank meldet die Kostenberechnung (angelegt; Positionen neu, geändert, gelöscht; Kostengruppen entfallen; Kostenstand) und die Produkte eines Projekts (vorgesehen, Stand, Code, Räume, Menge, Notiz, entfernt) als Projekt-Ereignisse; eine Änderung der KI steht als KI mit der Anfrage da. Samantha liest sie wie die übrigen (`read_project_changes`, Window #355).
+- Archivos:
+  - `supabase/migrations/20261129120000_office_kosten_produkte_ereignisse.sql` (neu, vorläufige Nummer), `supabase/functions/_office/assistent-identitaet.mjs` (neu), `supabase/functions/office-kosten-ai/index.ts`.
+  - `kostenberechnung.js` (office16), `kosten-assistent.js` (office5), `kostenberechnung.html`.
+  - Aus Window: `supabase/functions/_shared/office-tools.mjs`.
+  - Tests: `tests/office-samantha-kosten.test.mjs` (neu), `tests/sql/office-kosten-produkte-ereignisse-acceptance.sql` (neu, in CI), Browser-Test der Kostenberechnung (die Übernahme geht über die neue Funktion, mit der Anfrage; Rückgängig ist die Person).
+- Base de datos: migración `office_kosten_produkte_ereignisse` — **aplicada: no**. Sie erweitert die Regel der Bereiche (`drop constraint` und neu, mit `kosten` und `produkte`): kein Datensatz und keine Rechte ändern sich, aber es ist ein DROP; deshalb erst mit Garis OK (am 29.11. gefragt). Bis dahin speichert die Kostenberechnung wie bisher.
+- Deploy de funciones: `office-kosten-ai`; `isabella-chat` (Office) mit Window #355.
+- Cómo se probó: `node --test` 623/623; die SQL-Abnahme in einem lokalen Postgres 16 (neu, von Hand, über die KI mit Anfrage, falsche Revision, fremde Person, danach wieder Person; Produkt vorgesehen, geändert, entfernt); Chromium: Kostenberechnung 13/13.
+
 ### 2026-11-29 · Sprache im Chat, ohne Blatt: das Eingabefeld wird zur Sprachleiste · Claude
 - Qué cambió y por qué: Gari (29.11., 09:59, mit einem Bildschirmfoto des Live-Blatts): «aun falta porque integres la voz al chat y que no habrá una nueva pestaña … Así no funciona tampoco en Claude o en GPT».
   - Die Schallwelle neben dem Mikrofon startet das Gespräch sofort, ohne Blatt, Rahmen, Player oder «Gespräch starten». `app/live/voice-chat.js` (aus Window #354) macht das Eingabefeld zur Sprachleiste: Wellen, Zustand («Ich höre zu», «Samantha spricht», «… schaut nach»), stumm, Einstellungen (Stimme; «Text prüfen, bevor er an … geht») und «Beenden».
