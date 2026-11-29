@@ -66,7 +66,11 @@ test("backend requires real user authorization, plan RLS, and separate secret",(
  assert.match(src,/validateIntent\(parsed,context,canEdit\)/);
   assert.match(src,/validateRebuild\(parsed\)/);
  assert.match(src,/sb\.rpc\("office_ai_consume_request"/);
- assert.doesNotMatch(src,/SERVICE_ROLE|isabella|minds[_-]/i);
+ // Samantha im Terminplan (Gari, 28./29.11.2026): the only personal data it reads is the member's own assistant name
+ // and confirmed way of working (isabella_preferences, own rows, RLS). Nothing else from the assistant or Window.
+ const own=/sb\.from\("isabella_preferences"\)\.select\("preference_key,value"\)\n\s+\.eq\("user_id",auth\.user\.id\)\.in\("preference_key",\["assistant_name","assistant"\]\);/;
+ assert.match(src,own);
+ assert.doesNotMatch(src.replace(own,'').replace('import {cleanRules} from "../_shared/arbeitsweise.mjs";',''),/SERVICE_ROLE|isabella|minds[_-]/i);
 });
 test("browser exposes automatic AI and safe fallback",()=>{
  const html=fs.readFileSync(new URL("../terminplan.html",import.meta.url),"utf8");

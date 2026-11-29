@@ -181,6 +181,11 @@ jobs:
           container=$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -1)
           docker exec -i "$container" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d postgres \
             < tests/sql/office-assistent-arbeitsweise-acceptance.sql
+      - name: Verify Terminplan changes by its AI are recorded as AI with the request
+        run: |
+          container=$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -1)
+          docker exec -i "$container" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d postgres \
+            < tests/sql/office-terminplan-ki-acceptance.sql
       - name: Verify browser error reports (members only, cleaned, counted, throttled, unreadable through the app)
         run: |
           container=$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -1)
