@@ -32,7 +32,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: Window 1330/1330 (Werkzeug, Weitergabe an den Spezialisten, alle Rückfragen, Aufruf mit Zeitlimit); hier `node --test` 618/618; Chromium (Karte «Vorschläge für die Klärungsliste», geschrieben als Vorschläge).
 - Quedó pendiente o sin probar: ein echter Durchlauf mit dem Spezialisten (zeigt sich ab jetzt im Betrieb); die übrigen Listen, Kosten und Produkte.
 - Riesgos o decisiones que necesitan a Gari: ninguna.
-- PR: pendiente
+- PR: #231
 
 ### 2026-11-29 · Samantha im Terminplan (erster Teil): die KI des Terminplans arbeitet als ihr Assistent und meldet, was sie ändert · Claude
 - Qué cambió y por qué: Schritt 3 aus Garis Plan (28.11., 23:25: «si sin decir nada entro al Terminplan y le pido a la IA de ahí que haga algún cambio, esta IA también se lo debería comentar a Samantha … que es la que debería estar como manager de todo»; 29.11., 07:16 «Has estos tres pasos»).
