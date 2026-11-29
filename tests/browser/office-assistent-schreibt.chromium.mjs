@@ -142,3 +142,29 @@ test('Way of working: a confirmed rule goes to the server, based on what the ser
     assert.deepEqual(errors,[]);
   }finally{await page.close()}
 });
+
+test('Lists: the specialist\'s rows wait in the list as proposals for the team, only after confirming',async()=>{
+  const DOK='00000000-0000-4000-8000-0000000000d1';
+  const {page,errors}=await boot({office_projektdokument_vorschlaege:[{id:'v1'},{id:'v2'}]});
+  try{
+    const text=await offer(page,{kind:'list_rows',action:'create',request_id:'r-liste',project_id:PROJECT,project:'2601 Wohnhaus Bernried',
+      dokument_id:DOK,art:'klaerungsliste',liste:'Klärungsliste',quelle:'Gespräch mit Samantha',hinweise:[],
+      vorschlaege:[{art:'neu',zeile_id:null,nr:null,titel:'Rauchabzug Treppenhaus T2 klären',daten:{sachverhalt:'Rauchabzug Treppenhaus T2 klären',disziplin:'BRS'},fundstelle:'Mail Antonia, 27.11.',begruendung:'Frage des Brandschutzplaners'},
+        {art:'aenderung',zeile_id:'z3',nr:3,titel:'in Klärung',daten:{status:'in Klärung'},fundstelle:'Mail Antonia, 27.11.',begruendung:''}]});
+    assert.match(text,/2 Vorschläge für die Klärungsliste · 2601 Wohnhaus Bernried/);
+    assert.match(text,/Neu · Rauchabzug Treppenhaus T2 klären \(Mail Antonia, 27\.11\.\)/);
+    assert.match(text,/Ändern Nr 3 · status: in Klärung/);
+    assert.match(text,/Erst mit deiner Bestätigung liegen die Vorschläge in der Liste\./);
+    assert.match(text,/Entscheidungen trägt die KI nie ein\./);
+    await page.evaluate(()=>{window.__writes=[]});
+    await page.click('#proposalConfirm');
+    await page.waitForTimeout(400);
+    const writes=await page.evaluate(()=>window.__writes.filter(w=>w.table==='office_projektdokument_vorschlaege'&&w.op==='insert'));
+    assert.equal(writes.length,1);
+    assert.deepEqual(writes[0].value,[
+      {dokument_id:DOK,zeile_id:null,art:'neu',daten:{sachverhalt:'Rauchabzug Treppenhaus T2 klären',disziplin:'BRS'},fundstelle:'Mail Antonia, 27.11.',begruendung:'Frage des Brandschutzplaners',quelle:'Gespräch mit Samantha'},
+      {dokument_id:DOK,zeile_id:'z3',art:'aenderung',daten:{status:'in Klärung'},fundstelle:'Mail Antonia, 27.11.',begruendung:'',quelle:'Gespräch mit Samantha'}]);
+    assert.match(await page.evaluate(()=>document.body.innerText),/In der Klärungsliste von 2601 Wohnhaus Bernried warten jetzt 2 Vorschläge; das Team übernimmt oder verwirft sie dort \(Work → Listen\)\./);
+    assert.deepEqual(errors,[]);
+  }finally{await page.close()}
+});

@@ -1,5 +1,7 @@
 # TBA Office · Estado actual
 
+**Stand 29.11.2026 · Claude · Listen über den Spezialisten:** Samantha schlägt Zeilen für die Klärungsliste und die Entscheidungsliste vor (`propose_list_rows`); `office-dokumente-ai` prüft Spalten und Vorhandenes und gibt Fundstellen. Bestätigt, liegen sie als Vorschläge in der Liste, bis das Team sie übernimmt oder verwirft.
+
 **Stand 29.11.2026 · Claude · Samantha im Terminplan (erster Teil):** Die KI des Terminplans spricht als der Assistent der Person (Name, «du», bestätigte Arbeitsweise). Was sie nach der Freigabe ändert, wird über `office_terminplan_ki_speichern` gespeichert und steht im Projekt-Ereignis als KI mit der Anfrage. Jeder Chat-Zug im Office kennt die Änderungen des letzten Tages (`cambios_en_proyectos`).
 
 **Stand 29.11.2026 · Claude · Arbeitsweise des Assistenten auf dem Server:** Was eine Person ihrem Assistenten über seine Arbeitsweise bestätigt, liegt in `isabella_preferences` (`assistant`) und gilt im Chat, in der Morgennachricht, in Live und in den Routinen, auf jedem Gerät. Geändert wird über `office_assistent_regeln_setzen` (mit Verlauf und Rückgängig) oder in «Mein Assistent → Arbeitsweise». Wünsche, die neuen Code brauchen, stehen in `office_assistent_wuensche`: die Person sieht ihre eigenen, die Administration alle.
