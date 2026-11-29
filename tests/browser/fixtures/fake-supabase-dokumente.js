@@ -215,7 +215,11 @@
   const client={
     auth:{getSession:async()=>({data:{session},error:null}),getUser:async()=>({data:{user:session.user},error:null}),
       onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}}),signOut:async()=>({error:null})},
-    from:t=>builder(t),rpc:async(name,args)=>{(window.__fake.rpc=window.__fake.rpc||[]).push({name,args:kopie(args||{})});return {data:null,error:null}},functions:{invoke},storage:{from:speicher}
+    from:t=>builder(t),rpc:async(name,args)=>{(window.__fake.rpc=window.__fake.rpc||[]).push({name,args:kopie(args||{})});
+      // Ein Beitrag ins Projektwissen steht danach im Projekt (Ablauf «Phasenwechsel» liest ihn wieder).
+      if(name==='office_wissen_beitrag_teilen'){(db.office_wissen_beitraege=db.office_wissen_beitraege||[]).push({id:crypto.randomUUID(),project_id:args.p_project,
+        titel:args.p_titel,inhalt:args.p_inhalt,art:args.p_art,quelle:args.p_quelle,created_at:jetzt()});sichern()}
+      return {data:null,error:null}},functions:{invoke},storage:{from:speicher}
   };
   window.supabase={createClient:()=>client};
 })();

@@ -71,6 +71,7 @@ function bindStatic(){
     if(e.target.closest('[data-work-tool-create]'))void createToolInstance(e.target.closest('[data-work-tool-pane]'));
   });
   window.addEventListener('message',onToolMessage);
+  window.addEventListener('message',onToolOeffnen);
   const input=$('#workFileInput');if(input)input.onchange=()=>{const fs=[...(input.files||[])];input.value='';if(fs.length)void uploadFiles(fs)};
   const body=$('#workBody');
   body?.addEventListener('click',e=>{
@@ -431,7 +432,10 @@ function officeTerminplaene(m){
     // Abläufe (27.11.2026): wiederkehrende Arbeit Schritt für Schritt; der Ablauf läuft im Reiter «Listen».
     '<section class="cockpit-panel" aria-labelledby="cockpitAblaeufe"><div class="cockpit-head"><h2 id="cockpitAblaeufe">Abläufe</h2></div>'+
       '<a class="cockpit-file cockpit-ablauf" href="../projektdokumente.html?'+esc(new URLSearchParams({projekt:project.id,ablauf:'besprechung'}).toString())+'" data-work-open-tool="listen" data-work-tool-ablauf="besprechung">'+
-      '<span>Besprechung nachbereiten</span><small>Protokoll lesen, Aufgaben, Fristen, Projektwissen</small></a></section></div>';
+      '<span>Besprechung nachbereiten</span><small>Protokoll lesen, Aufgaben, Fristen, Projektwissen</small></a>'+
+      // Phasenwechsel (29.11.2026): eine Leistungsphase abschließen, die nächste vorbereiten.
+      '<a class="cockpit-file cockpit-ablauf" href="../projektdokumente.html?'+esc(new URLSearchParams({projekt:project.id,ablauf:'phasenwechsel'}).toString())+'" data-work-open-tool="listen" data-work-tool-ablauf="phasenwechsel">'+
+      '<span>Phasenwechsel</span><small>Freigabe, offene Punkte, Kosten, Honorar, nächste Phase</small></a></section></div>';
 }
 function officeNextMilestone(state,today){
   const list=Array.isArray(state?.tasks)?state.tasks:[];
@@ -1199,6 +1203,13 @@ function onToolMessage(e){
  pane.dataset.creating='';
  pane.querySelector('iframe')?.remove();
  if(view===pane.dataset.workToolPane)void renderTool(view);
+}
+// Ein Werkzeug öffnet ein anderes als Reiter (29.11.2026, Ablauf «Phasenwechsel» → Kostenberechnung, Controlling,
+// Terminplan). Nur aus einem eigenen Rahmen und nur für bekannte Werkzeuge.
+function onToolOeffnen(e){
+ if(e.origin!==location.origin||e.data?.tbaOfficeTool!=='oeffnen'||!isToolView(e.data.kind))return;
+ if(!$$('#workToolHost [data-work-tool-pane] iframe').some(f=>f.contentWindow===e.source))return;
+ void openToolTab(e.data.kind,typeof e.data.id==='string'&&/^[0-9a-f-]{36}$/i.test(e.data.id)?e.data.id:null);
 }
 async function createToolInstance(pane){
  if(!pane||!project?.id)return;

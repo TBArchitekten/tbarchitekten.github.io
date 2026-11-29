@@ -303,6 +303,9 @@ td .pd-r{position:absolute;top:4px;right:4px;margin:0}
   box-shadow:inset 0 0 0 1px var(--m-border)}
 .pd-ablauf-schritt.fertig .pd-ablauf-nr{background:var(--m-success-soft);color:var(--m-success);box-shadow:none}
 .pd-ablauf-schritt.fertig strong{color:var(--m-ink-soft)}
+.pd-ablauf-schritt.teilweise .pd-ablauf-nr{background:var(--m-attention-soft);color:var(--m-attention);box-shadow:none}
+.pw-ablauf{border-color:var(--pd-line)}
+.pw-schritt .pd-ablauf-knopf{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
 @media (max-width:640px){.pd-ablauf-schritt{grid-template-columns:28px minmax(0,1fr)}.pd-ablauf-knopf{grid-column:2}}
 .pd-vorschlag td{background:var(--pd-romy-bg)}
 .pd-vorschlag td:first-child{box-shadow:inset 3px 0 0 var(--pd-romy-line)}
