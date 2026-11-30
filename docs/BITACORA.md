@@ -17,6 +17,18 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-11-30 · Produktbibliothek: Dokumente und Bilder wieder aus dem Browser hochladen · Claude (tägliche Codeprüfung)
+- Qué cambió y por qué: In der Regel `office_produkte_dateien_hochladen` (Migration `20261123180000`) stand in der Unterabfrage `storage.foldername(name)` ohne Tabelle. Postgres löst `name` dort zur Spalte des Produkts auf (`p.name`, so steht die Regel auch in der Datenbank), nicht zum Pfad der Datei. «Es gibt den Eintrag» war damit für jedes Produkt falsch, und jeder Upload aus `produktbibliothek.js` (Pfad `<Person>/<Produkt>/<Datei>`) wurde mit «new row violates row-level security policy» abgelehnt. In der Datenbank haben alle Dateien des Buckets `office-produkte` keinen Besitzer, kamen also nur über den Import (Service-Rolle). Die Korrektur nennt `objects.name`; sonst bleibt die Regel gleich (eigener Pfad, vorhandener Eintrag).
+- Archivos: Migration `supabase/migrations/20261130113657_office_produkte_dateien_pfad.sql` (nur `alter policy`), Abnahme `tests/sql/office-produktbibliothek-dateien-acceptance.sql` (neuer Schritt in `verify.yml`), Test in `tests/office-produktbibliothek.test.mjs`.
+- Base de datos: migración `office_produkte_dateien_pfad` — aplicada en Supabase: sí, am 30.11. mit Garis OK (angekündigt), registriert als `20261130113657`; die Regel in der Datenbank nennt jetzt `objects.name`.
+- Deploy de funciones: ninguno.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` grün. Lokal auf Postgres 16 mit nachgebauten `storage.objects`/`storage.foldername`: mit der alten Regel scheitert der Upload wie im Browser, nach der Migration geht er; unbekannter Eintrag, fremder Pfad und Nicht-Mitglied bleiben abgelehnt. In der Datenbank (nur lesend) ist die Unterabfrage der alten Regel für keines der Produkte wahr.
+- Quedó pendiente o sin probar: ein Upload im Browser (Datenblatt oder Foto) nach dem Anwenden. Die Abnahme lief im CI gegen das Supabase-Schema grün.
+- Riesgos o decisiones que necesitan a Gari: keine (OK vom 30.11.).
+- PR: #244
+
+---
+
 ### 2026-11-30 · Kostenvergleich: was in der Kostenberechnung entfällt, zählt nicht als 0 € · Claude
 - Qué cambió y por qué: Beim ersten echten Vergleich zeigte eine Zeile in der Spalte der Kostenberechnung 0,00 €, weil die verknüpften Positionen dort «entfällt» sind (offener Punkt aus dem Import der Kostenberechnung); die Abweichung «zur Kostenberechnung» sah dadurch vollständig aus und war zu hoch. Jetzt hat eine verknüpfte Zeile, in der nichts einen Betrag trägt, keinen Wert: sie sagt «entfällt in der Kostenberechnung» oder «dort noch ohne Betrag», die Summe der Kostenberechnung zeigt «1 Zeile ohne Wert», und die Abweichungen tragen «(unvollständig)». Sobald die Kostenberechnung die Positionen wieder zählt, rechnet der Vergleich live mit.
 - Archivos: `kostenvergleich-kern.js` (`kobeWert`, `?v=office2`) und seine Kopie in `supabase/functions/office-kostenvergleich-ai/`, `kostenvergleich.js` (`?v=office2`, Text der Zelle), `kostenvergleich.html`; Test in `tests/office-kostenvergleich.test.mjs`.
@@ -84,6 +96,8 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Quedó pendiente o sin probar: der Plan im Konto einer Projektleiterin, die ihn nicht angelegt hat (nach dem ersten Anmelden).
 - Riesgos o decisiones que necesitan a Gari: ninguno.
 - PR: #245
+
+---
 
 ### 2026-11-30 · Nachrichten: ein Chat je Projekt und Direktnachrichten, wie Slack · Claude
 - Qué cambió y por qué: Gari, 29.11. (23:35): «Sí, empieza por los avisos para todos y el chat, con Bernried como piloto. El chat que funcione como Slack o Teams, como tú prefieras.» Teams bleibt für Videoanrufe; der Chat im Office gehört zum Projekt (Team, Desktop, Assistent). Beschreibung in `docs/NACHRICHTEN.md`.

@@ -149,6 +149,27 @@ test('Migration: RLS mit Office-Helfern, nichts Destruktives, privater Speicher'
   assert.match(read('.github/workflows/verify-romy-browser.yml'),/node --test tests\/browser\/office-produktbibliothek\.chromium\.mjs/);
 });
 
+// Tägliche Codeprüfung, 30.11.2026: in der Unterabfrage der Upload-Regel las Postgres «name» als Spalte des Produkts
+// (p.name), nicht als Pfad der Datei; jeder Upload aus dem Browser wurde abgelehnt. Die Korrektur nennt objects.name.
+test('Upload-Regel: die Unterabfrage prüft den Pfad der Datei (objects.name), nicht den Namen des Produkts',()=>{
+  const korrektur=read('supabase/migrations/20261130113657_office_produkte_dateien_pfad.sql');
+  const ohneKommentare=korrektur.replace(/--.*$/gm,'');
+  assert.match(ohneKommentare,/alter policy office_produkte_dateien_hochladen on storage\.objects/);
+  assert.ok(!/\b(drop|truncate)\b|delete from/i.test(ohneKommentare),'nur ALTER POLICY, nichts Destruktives');
+  const exists=/exists \(select 1 from public\.office_produkte p where ([^;]+)\)\);/.exec(ohneKommentare);
+  assert.ok(exists,'Unterabfrage fehlt');
+  assert.match(exists[1],/storage\.foldername\(objects\.name\)\)\[2\]/,'die Unterabfrage muss objects.name nennen');
+  assert.ok(!/foldername\(name\)/.test(exists[1]),'unqualifiziertes name in der Unterabfrage ist p.name');
+  assert.match(ohneKommentare,/\(storage\.foldername\(objects\.name\)\)\[1\] = \(select auth\.uid\(\)\)::text/);
+  // Pfad wie im Browser: <Person>/<Produkt>/<Datei>.
+  assert.match(ui,/const pfad=nutzer\.id\+'\/'\+produktId\+'\/'\+crypto\.randomUUID\(\)/);
+  const abnahmeDateien=read('tests/sql/office-produktbibliothek-dateien-acceptance.sql');
+  assert.match(read('.github/workflows/verify.yml'),/< tests\/sql\/office-produktbibliothek-dateien-acceptance\.sql/);
+  assert.match(abnahmeDateien,/^begin;$/m);assert.match(abnahmeDateien,/^rollback;$/m);
+  for(const teil of ['B_hochladen=ok','unbekannter_eintrag=verweigert','fremder_pfad=verweigert','D_hochladen=verweigert'])
+    assert.ok(abnahmeDateien.includes(teil),'Abnahme prüft nicht: '+teil);
+});
+
 test('Seite und Werkzeugkarte: eigene Seite, gleicher Client wie die Kostenberechnung',()=>{
   assert.match(seite,/<html lang="de">/);
   assert.match(seite,/<link rel="stylesheet" href="\.\/produktbibliothek\.css\?v=office6">/);
