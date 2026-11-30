@@ -39,7 +39,7 @@ function wendeAn(stand,v,K){
   const bieterRef=new Map(),zeileRef=new Map();let weg=0;
   const r={bieter:0,zeilen:0,werte:0,vergabe:false,weg:0};
   for(const b of v?.bieter||[]){
-    try{const id=K.bieterHinzu(st,{name:b.name,angebot:b.angebot,art:b.art,brutto:b.brutto});
+    try{const id=K.bieterHinzu(st,{name:b.name,produkt:b.produkt,angebot:b.angebot,art:b.art,brutto:b.brutto});
       const neu=st.bieter.find(x=>x.id===id);neu.nachlass=K.prozentText(b.nachlass);neu.skonto=K.prozentText(b.skonto);neu.notiz=String(b.notiz||'').slice(0,2000);
       bieterRef.set(b.ref,id);r.bieter++}catch{weg++}
   }

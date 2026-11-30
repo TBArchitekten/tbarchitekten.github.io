@@ -70,6 +70,10 @@ section.kap h3[id]{scroll-margin-top:70px}
 h4.a-h4{font-size:17px;letter-spacing:-.01em;line-height:1.35;margin:26px 0 8px;max-width:860px}
 .a-tab td small{display:block;font-size:12px;line-height:1.4;color:var(--a-meta);margin-top:2px;font-weight:400}
 .a-tab td.kg{font-weight:650;font-variant-numeric:tabular-nums;min-width:96px}
+/* Kostenvergleich (Abbildung 12): Beträge rechts, der günstigste Betrag der Zeile hinterlegt wie im Werkzeug. */
+.a-tab-kv td.num small{text-align:right;white-space:normal}
+.a-tab-kv td.gut{background:var(--m-success-soft)}
+.a-tab-kv td.gut strong{color:var(--m-success)}
 .a-tab-ac td:first-child{min-width:190px}
 /* Schemata mit Beschriftung: auf dem iPhone seitlich schieben statt unlesbar klein */
 .abb-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}

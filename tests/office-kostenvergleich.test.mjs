@@ -81,6 +81,24 @@ test('«Nicht angeboten» ist nie 0 €: die Summe ist unvollständig und ohne R
   assert.equal(ohne.kobe.verbunden,false);assert.equal(ohne.zeilen[0].kobe.ohneKobe,true);assert.equal(ohne.kobe.vollstaendig,false);
 });
 
+test('Ein Teilangebot zählt in der Summe, ist aber weder günstigster noch auffällig; das Fabrikat steht beim Bieter',()=>{
+  const st=vergleich();
+  // Bieter A bietet die Decke nur als Mehrpreis an: 2.000 € brutto gegen 21.400 € netto von B.
+  st.zeilen[2].werte.b1={betrag:'2000',status:'teilweise',umfang:'nur Mehrkosten'};
+  st.bieter[0].produkt='  Fabrikat Nord  ';
+  const r=K.rechne(st,{R,kobe:kobe()});
+  const z3=r.zeilen.find(z=>z.id==='z3');
+  assert.equal(z3.guenstigster,null,'neben einem Teilangebot bleibt nur ein volles: kein günstigster');
+  assert.deepEqual(z3.auffaellig,['b2'],'B gegen die Kostenberechnung; das Teilangebot zählt nicht mit');
+  assert.equal(r.bieter.b1.vergleichbar.brutto,4821937n+21190455n+200000n,'in der Summe des Bieters zählt es');
+  assert.equal(r.bieter.b1.vollstaendig,true);
+  assert.equal(r.stand.bieter[0].produkt,'Fabrikat Nord');
+  assert.equal(K.preisspiegel(r).koepfe[1],'Bieter A (Fabrikat Nord) · 28.08.2026');
+  const neu=K.leer({titel:'X'});K.bieterHinzu(neu,{name:'C',produkt:'Fabrikat Süd'});
+  assert.equal(neu.bieter[0].produkt,'Fabrikat Süd');
+  assert.equal(K.normalisiere({bieter:[{id:'b1',name:'A',produkt:'x'.repeat(500)}]}).bieter[0].produkt.length,K.GRENZE.name);
+});
+
 test('Nachlass auf alles, Wertung der vergleichbaren Leistungen, Skonto nur als Hinweis',()=>{
   const st=vergleich();st.bieter[0].nachlass='3';st.bieter[0].skonto='2';
   const r=K.rechne(st,{R,kobe:kobe()}),a=r.bieter.b1;
@@ -164,14 +182,14 @@ const A=require('../kostenvergleich-assistent.js');
 
 test('Vorschlag übernehmen: neue Bieter und Zeilen über Verweise, Beträge, Vergabe; Unpassendes fällt weg',()=>{
   const st=vergleich();
-  const r=A.wendeAn(st,{bieter:[{ref:'B1',name:'Bieter C',angebot:'2026-09-25',art:'angebot',brutto:true,nachlass:'3',skonto:'',notiz:''}],
+  const r=A.wendeAn(st,{bieter:[{ref:'B1',name:'Bieter C',produkt:'Fabrikat Ost',angebot:'2026-09-25',art:'angebot',brutto:true,nachlass:'3',skonto:'',notiz:''}],
     zeilen:[{ref:'Z1',titel:'Fenster',gruppe:'weitere',kgs:['334','99'],notiz:'ohne Verschattung'}],
     werte:[{zeile:'Z1',bieter:'B1',betrag:'312640',umfang:'ohne Verschattung',status:''},{zeile:'z1',bieter:'B1',betrag:'60000',umfang:'',status:'nachfragen'},
       {zeile:'z9',bieter:'b1',betrag:'1',umfang:'',status:''},{zeile:'z2',bieter:'b2',betrag:'',umfang:'nur Teilflächen',status:'nachfragen'}],
     aenderungen:[{zeile:'z4',feld:'gruppe',wert:'vergleichbar'}],vergabe:{bieter:'B1',text:'Empfehlung: Bieter C.'}},K);
   assert.equal(r.bieter,1);assert.equal(r.werte,3);assert.equal(r.weg,1,'z9 gibt es nicht');assert.equal(r.vergabe,true);
   const c=r.stand.bieter.find(b=>b.name==='Bieter C');
-  assert.equal(c.nachlass,'3');assert.equal(r.stand.vergabe.bieter,c.id);
+  assert.equal(c.nachlass,'3');assert.equal(c.produkt,'Fabrikat Ost');assert.equal(r.stand.vergabe.bieter,c.id);
   const fenster=r.stand.zeilen.find(z=>z.titel==='Fenster');
   assert.deepEqual(fenster.kobe.kgs,['334']);assert.equal(fenster.gruppe,'weitere');assert.equal(fenster.werte[c.id].betrag,'312640');
   assert.deepEqual(r.stand.zeilen.find(z=>z.id==='z2').werte.b2,{betrag:'176230.4',umfang:'nur Teilflächen',status:'nachfragen'},'ein leerer Betrag ändert nur Umfang und Stand');
@@ -183,7 +201,7 @@ test('Funktion: Antwort prüfen, Beträge lesen, Verweise und Grenzen',async()=>
   assert.equal(C.betrag('12.345,67'),'12345.67');assert.equal(C.betrag('12345,67 €'),'12345.67');assert.equal(C.betrag('1.250.000'),'1250000');
   assert.equal(C.betrag('12345.67'),'12345.67');assert.equal(C.betrag('-5'),null);assert.equal(C.betrag(''),'');
   const antwort={kind:'vorschlag',text:'Zwei Beträge aus dem Angebot.',links:[{titel:'x',url:'javascript:alert(1)'}],
-    bieter:[{ref:'B1',name:'Bieter C',angebot:'2026-02-30',art:'richtpreis',brutto:true,nachlass:'2,5',skonto:'',notiz:''},{ref:'B1',name:'doppelt',angebot:'',art:'angebot',brutto:false,nachlass:'',skonto:'',notiz:''}],
+    bieter:[{ref:'B1',name:'Bieter C',produkt:'  Fabrikat West ',angebot:'2026-02-30',art:'richtpreis',brutto:true,nachlass:'2,5',skonto:'',notiz:''},{ref:'B1',name:'doppelt',angebot:'',art:'angebot',brutto:false,nachlass:'',skonto:'',notiz:''}],
     zeilen:[{ref:'Z1',titel:'Dach',gruppe:'vergleichbar',kgs:['361','abc'],notiz:''}],
     werte:[{zeile:'Z1',bieter:'B1',betrag:'138.912,47',umfang:'ohne Spengler',status:''},{zeile:'z1',bieter:'b2',betrag:'12',umfang:'',status:'nicht_angeboten'},
       {zeile:'zx',bieter:'b1',betrag:'1',umfang:'',status:''},{zeile:'z2',bieter:'b1',betrag:'zwölf',umfang:'',status:''}],
@@ -191,6 +209,7 @@ test('Funktion: Antwort prüfen, Beträge lesen, Verweise und Grenzen',async()=>
   const r=C.pruefeAntwort(antwort,vergleich(),K,{darfBearbeiten:true,zitate:[{title:'VOB/A',url:'https://example.org/vob'}]});
   assert.deepEqual(r.links,[{titel:'VOB/A',url:'https://example.org/vob'}]);
   assert.equal(r.vorschlag.bieter.length,1);assert.equal(r.vorschlag.bieter[0].angebot,'');assert.equal(r.vorschlag.bieter[0].nachlass,'2.5');
+  assert.equal(r.vorschlag.bieter[0].produkt,'Fabrikat West');assert.ok(C.SCHEMA.properties.bieter.items.required.includes('produkt'));
   assert.deepEqual(r.vorschlag.zeilen[0].kgs,['361']);
   const w=Object.fromEntries(r.vorschlag.werte.map(x=>[x.zeile+'|'+x.bieter,x]));
   assert.equal(w['Z1|B1'].betrag,'138912.47');assert.equal(w['z1|b2'].betrag,'','nicht angeboten hat keinen Betrag');
@@ -224,10 +243,10 @@ test('Die Funktion rechnet mit denselben Kernen wie die Seite; Anmeldung und RLS
 
 test('Seite, Work, Werkzeuge und Anleitung',()=>{
   const html=lies('kostenvergleich.html'),js=lies('kostenvergleich.js'),css=lies('kostenvergleich.css');
-  const reihenfolge=['kosten-rechnen.js?v=office6','kosten-import.js?v=office3','projektdokumente-export.js?v=office3','kostenvergleich-kern.js?v=office2',
-    'assistant-window.js?v=1','kostenvergleich-assistent.js?v=office1','kostenvergleich.js?v=office2'];
+  const reihenfolge=['kosten-rechnen.js?v=office6','kosten-import.js?v=office3','projektdokumente-export.js?v=office3','kostenvergleich-kern.js?v=office3',
+    'assistant-window.js?v=1','kostenvergleich-assistent.js?v=office2','kostenvergleich.js?v=office3'];
   let vorher=-1;for(const s of reihenfolge){const i=html.indexOf(s);assert.ok(i>vorher,'Reihenfolge: '+s);vorher=i}
-  assert.match(html,/kostenberechnung\.css\?v=office14/);assert.match(html,/kostenvergleich\.css\?v=office1/);
+  assert.match(html,/kostenberechnung\.css\?v=office14/);assert.match(html,/kostenvergleich\.css\?v=office2/);
   assert.match(js,/window\.TBA_OFFICE_TOOL=Object\.freeze\(\{kind:'kostenvergleich'/);
   assert.match(js,/\.eq\('id',doc\.id\)\.eq\('server_revision',serverRevision\)/,'gespeichert nur auf die erwartete Revision');
   assert.match(js,/office_kosten_versions'\)\.insert\(\{instance_id:aktuell\.id,label:\('Vor Übernahme aus dem Kostenvergleich/,'vor der Übernahme hält die Kostenberechnung ihren Stand fest');
