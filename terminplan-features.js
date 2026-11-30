@@ -140,8 +140,11 @@
      const info=result.byId[el.dataset.id],task=(state.tasks||[]).find(x=>x.id===el.dataset.id);
      el.classList.toggle('tp-computed-critical',!!(result.valid&&info?.critical));
      el.classList.toggle('tp-deadline-late',!!(task?.deadline&&task.end>task.deadline));
-     if(task&&info&&result.valid)el.title=task.name+' · Gesamtpuffer '+info.totalFloatAT+' AT · Freier Puffer '+info.freeFloatAT+' AT'+
+     // Puffer und Basisplan gehen ins Kärtchen des Terminplans (data-tp-netz), nicht in title: sonst legte der Browser
+     // ein zweites Kärtchen über das erste (30.11.2026).
+     if(task&&info&&result.valid)el.dataset.tpNetz='Gesamtpuffer '+info.totalFloatAT+' AT · Freier Puffer '+info.freeFloatAT+' AT'+
        (variance[task.id]?' · Basisplan Δ Ende '+fmtDelta(variance[task.id].finishDeltaKT):'');
+     else delete el.dataset.tpNetz;
    }
    if(dialog.open)renderAnalysis();
  }

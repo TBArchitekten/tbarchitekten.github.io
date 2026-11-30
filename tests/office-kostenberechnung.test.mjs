@@ -320,7 +320,7 @@ test('die Werkzeuge führen zur Kostenberechnung, und sie zurück',()=>{
   assert.match(shell,/NAV_ICONS\.kosten='<svg /);
   assert.match(projekte,/getElementById\('officeToolsKosten'\)\?\.addEventListener\('click',\(\)=>\{\s*window\.location\.href='\.\.\/kostenberechnung\.html';/);
   assert.match(index,/\.\/shell\.js\?v=office72/);
-  assert.match(index,/\.\/office-projects\.js\?v=office62/);
+  assert.match(index,/\.\/office-projects\.js\?v=office63/);
   assert.match(ui,/href="\.\/app\/#section=tools">‹ Werkzeuge/);
 });
 
@@ -412,7 +412,7 @@ test('Anleitungen: Kostenberechnung neu, Terminplan überarbeitet, beide im Stil
   const hilfe=read('kostenberechnung-hilfe.html'),tp=read('terminplan-hilfe.html'),stil=read('anleitung.css');
   for(const [name,html] of [['kostenberechnung-hilfe.html',hilfe],['terminplan-hilfe.html',tp]]){
     assert.match(html,/<html lang="de">/,name);
-    assert.match(html,/<link rel="stylesheet" href="\.\/anleitung\.css\?v=office6">/,name);
+    assert.match(html,/<link rel="stylesheet" href="\.\/anleitung\.css\?v=office7">/,name);
     assert.ok(!/<style[\s>]/.test(html),'Stil gehört in anleitung.css: '+name);
     assert.ok(!/\b(para|que|como|desde|proyecto|archivo|tarea|también|costos|cálculo|guardar)\b/i.test(html),'spanische Wörter in '+name);
   }
@@ -456,7 +456,7 @@ test('Anleitungen: Kostenberechnung neu, Terminplan überarbeitet, beide im Stil
   assert.match(stil,/\.a-sprung\{/);assert.match(stil,/@media\(max-width:760px\)\{\.abb-scroll svg\{min-width:720px\}\}/);
   // Terminplan: Assistent, Projektkalender mit Feiertagen, Muster-Planner v0.3.5, Weg zur Kostenberechnung.
   for(const t of ['id="assistent"','Prüfen und übernehmen','Was-wäre-wenn','Projektkalender','fünf folgenden Jahre','keine Notizen',
-    'v0.3.5','52 Aufgaben','366 Prüfpunkte','Termine aus Terminplan','Bauteilkatalog','04.03','M08A','./kostenberechnung-hilfe.html','21.11.2026'])
+    'v0.3.5','52 Aufgaben','366 Prüfpunkte','Termine aus Terminplan','Bauteilkatalog','04.03','M08A','./kostenberechnung-hilfe.html','30.11.2026'])
     assert.ok(tp.includes(t),'fehlt in der Anleitung zum Terminplan: '+t);
   for(const alt of ['Masterplanner','jetzt <strong>vier','v0.2 umfasst','Behalten, Ändern, Streichen','Ein Predecessor','Handbuchstand: 12.11.2026'])
     assert.ok(!tp.includes(alt),'veraltet in der Anleitung zum Terminplan: '+alt);

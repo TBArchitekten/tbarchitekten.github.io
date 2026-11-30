@@ -210,10 +210,12 @@ function newPlan(project,onCreated=null){
     '<p class="small">Projekt: '+esc(project.number)+' · '+esc(project.name)+'</p>'+
     '<label>Muster<select name="template" required>'+options+'</select></label>'+
     '<label>Projektstart<input type="date" name="start" required value="'+core.todayKey()+'"></label>'+
+    // Betriebsferien gleich beim Anlegen (30.11.2026): sonst liefen Vorgänge über die Weihnachtspause, als würde gearbeitet.
+    '<label>Weitere arbeitsfreie Tage (optional)<input name="extraDays" autocomplete="off" placeholder="z. B. 24.12.2026–06.01.2027, 07.05.2027"></label>'+
     '<label id="officePlanCommissioningOption"><input type="checkbox" name="fachplanerAlreadyCommissioned"> Erforderliche Fachplaner sind bereits beauftragt (Beauftragungsphase überspringen)</label>'+
     '<label id="officePlanPostIssueOption"><input type="checkbox" name="includePostIssueLPH5"> Optionale Fortschreibung nach erster LPH-5-Ausgabe mitplanen (nur bei bekanntem Ausführungs-/Vergabeablauf)</label>'+
     '<p id="officeCreatePlanPreview" class="small" aria-live="polite"></p>'+
-    '<p class="small">Auch ein Startdatum in der Vergangenheit ist möglich. Die Mustertermine werden entsprechend verschoben; Fortschritte werden nicht automatisch als erledigt markiert. Bayernweite Feiertage werden berücksichtigt (lokale Feiertage später im Projektkalender ergänzen). Das Muster bleibt unverändert.</p>'+
+    '<p class="small">Auch ein Startdatum in der Vergangenheit ist möglich. Die Mustertermine werden entsprechend verschoben; Fortschritte werden nicht automatisch als erledigt markiert. Bayernweite Feiertage werden berücksichtigt; Betriebsferien, Brückentage und örtliche Feiertage oben eintragen (einzelne Tage oder Zeiträume) oder später im Projektkalender ergänzen. Das Muster bleibt unverändert.</p>'+
     '<p id="officeCreatePlanError" class="small" role="alert"></p>'+
     '<button type="submit" class="primary">Terminplan anlegen</button></form>');
   const form=document.getElementById('officeCreatePlanForm');
@@ -229,6 +231,7 @@ function newPlan(project,onCreated=null){
     document.getElementById('officePlanPostIssueOption').hidden=!postIssue;
     if(!postIssue)form.elements.includePostIssueLPH5.checked=false;
   }
+  const extraDays=()=>core.parseNonWorkingDates(form.elements.extraDays.value);
   function updatePlanPreview(){
     updateCommissioningVisibility();
     const chosen=available.find(x=>x.id===form.elements.template.value);
@@ -236,6 +239,8 @@ function newPlan(project,onCreated=null){
     if(!chosen||!/^\d{4}-\d{2}-\d{2}$/.test(start)){
       preview.textContent='Bitte Muster und Projektstart wählen.';return;
     }
+    const frei=extraDays();
+    if(frei.invalid.length){preview.textContent='Nicht erkannt: '+frei.invalid.join(', ')+'. Bitte als TT.MM.JJJJ oder Zeitraum TT.MM.JJJJ–TT.MM.JJJJ eintragen.';return}
     const parsed=core.parseDate(start);
     if(!Number.isFinite(parsed.getTime())||core.isWeekend(parsed)){
       preview.textContent='Bitte einen gültigen Werktag wählen.';return;
@@ -245,16 +250,19 @@ function newPlan(project,onCreated=null){
         start,number:project.number,name:project.name,phase:chosen.phase,
         version:chosen.version,today:core.todayKey(),
         fachplanerAlreadyCommissioned:form.elements.fachplanerAlreadyCommissioned.checked,
-        includePostIssueLPH5:form.elements.includePostIssueLPH5.checked
+        includePostIssueLPH5:form.elements.includePostIssueLPH5.checked,
+        extraNonWorkingDates:frei.dates
       });
       preview.textContent=(draft.tasks||[]).length+' Vorgänge und Meilensteine · Voraussichtliches Ende: '+
-        core.formatDate(draft.project.end)+'. Alle Termine bleiben nach dem Anlegen bearbeitbar.';
+        core.formatDate(draft.project.end)+(frei.dates.length?' · '+frei.dates.length+(frei.dates.length===1?' weiterer arbeitsfreier Tag':' weitere arbeitsfreie Tage'):'')+
+        '. Alle Termine bleiben nach dem Anlegen bearbeitbar.';
     }catch(e){preview.textContent=e?.message||'Die Vorlage kann mit diesem Datum nicht verschoben werden.';}
   }
   form.elements.template.addEventListener('change',updatePlanPreview);
   form.elements.start.addEventListener('input',updatePlanPreview);
   form.elements.fachplanerAlreadyCommissioned.addEventListener('change',updatePlanPreview);
   form.elements.includePostIssueLPH5.addEventListener('change',updatePlanPreview);
+  form.elements.extraDays.addEventListener('input',updatePlanPreview);
   updatePlanPreview();
   form.addEventListener('submit',async event=>{
     event.preventDefault();
@@ -264,13 +272,16 @@ function newPlan(project,onCreated=null){
     if(!template||!/^\d{4}-\d{2}-\d{2}$/.test(start)||!Number.isFinite(core.parseDate(start).getTime())||core.isWeekend(core.parseDate(start))){
       error.textContent='Bitte einen gültigen Werktag und ein Muster wählen.';return;
     }
+    const frei=extraDays();
+    if(frei.invalid.length){error.textContent='Weitere arbeitsfreie Tage nicht erkannt: '+frei.invalid.join(', ')+'.';return}
     const submit=form.querySelector('[type="submit"]');submit.disabled=true;
     try{
       const state=core.cloneStateForProject(template.state,{
         start,number:project.number,name:project.name,phase:template.phase,
         version:template.version,today:core.todayKey(),
         fachplanerAlreadyCommissioned:form.elements.fachplanerAlreadyCommissioned.checked,
-        includePostIssueLPH5:form.elements.includePostIssueLPH5.checked
+        includePostIssueLPH5:form.elements.includePostIssueLPH5.checked,
+        extraNonWorkingDates:frei.dates
       });
       const {data, error:saveError}=await sb().from('office_terminplan_instances').insert({
         project_id:project.id,template_id:template.id,template_version:template.version,
@@ -278,21 +289,26 @@ function newPlan(project,onCreated=null){
         phase:template.phase,owner_id:userId,state,source:'template'
       }).select('id').single();
       if(saveError||!data?.id)throw Error('Terminplan konnte nicht erstellt werden.');
+      // Ein Projekt mit Terminplan zeigt ihn in Work (30.11.2026): neue Projekte haben keine Abschnitte, und wer den Plan
+      // unter Werkzeuge anlegt, fand ihn in Work sonst erst über «+». Schon aufgenommen oder ohne Recht dazu (nicht im
+      // Team) ändert nichts am Plan.
+      try{await sb().from('office_project_abschnitte').insert({project_id:project.id,abschnitt:'terminplan',created_by:userId})}catch{}
       // Aus Work (Reiter Terminplan): der neue Plan öffnet im Reiter, ohne Work zu verlassen.
       if(typeof onCreated==='function'){window.ISABELLA_APP?.closeModal?.();onCreated(data.id);return}
       window.location.assign('../terminplan.html?id='+encodeURIComponent(data.id));
     }catch(e){error.textContent=e?.message||'Terminplan konnte nicht erstellt werden.';submit.disabled=false}
   });
 }
-// Projektnummer und Name ändern. Work, Planner und die Werkzeuge lesen beides aus dem Projekt; Terminpläne und
-// Kostenberechnungen tragen ihre Kopfzeile selbst und behalten sie, bis man sie dort ändert.
+// Projektnummer und Name ändern. Work, Planner und die Werkzeuge lesen beides aus dem Projekt; der Terminplan zeigt sie
+// seit dem 30.11.2026 ebenfalls aus dem Projekt (und speichert sie mit seiner nächsten Änderung). Kostenberechnungen
+// tragen ihre Kopfzeile selbst.
 function editProject(project){
   const plansOf=plans.filter(x=>x.project_id===project.id).length;
   window.ISABELLA_APP?.openModal?.('Projekt bearbeiten',
     '<form id="officeEditProjectForm" class="form">'+
     '<label>Projektnummer<input name="number" required maxlength="20" autocomplete="off" value="'+esc(project.number)+'"></label>'+
     '<label>Projektname<input name="name" required maxlength="120" autocomplete="off" value="'+esc(project.name)+'"></label>'+
-    (plansOf?'<p class="small">Vorhandene Terminpläne behalten ihre Kopfzeile, bis du sie dort änderst.</p>':'')+
+    (plansOf?'<p class="small">Terminpläne zeigen die neue Nummer und den neuen Namen beim nächsten Öffnen.</p>':'')+
     '<p id="officeEditProjectError" class="small" role="alert"></p>'+
     '<button type="submit" class="primary">Speichern</button></form>');
   const form=document.getElementById('officeEditProjectForm');if(!form)return;

@@ -76,12 +76,36 @@
       return dates[index];
     };
   }
-  function cloneStateForProject(templateState,{start,number,name,phase,version,today,fachplanerAlreadyCommissioned=false,includePostIssueLPH5=false}){
+  // Weitere arbeitsfreie Tage beim Anlegen (30.11.2026): Betriebsferien, Brückentage, örtliche Feiertage. Einzelne Tage
+  // und Zeiträume, deutsch oder ISO, getrennt durch Komma, Semikolon oder Zeilen: «24.12.2026–06.01.2027, 07.05.2027».
+  // Wochenenden zählen nicht mit; ein Zeitraum hat höchstens 62 Tage, sonst ist er sehr wahrscheinlich ein Tippfehler.
+  function parseNonWorkingDates(text){
+    const toKey=raw=>{
+      const t=String(raw||'').trim();
+      let m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(t);
+      if(m)return validDateKey(t)?t:null;
+      m=/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(t);
+      if(!m)return null;
+      const k=m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');
+      return validDateKey(k)?k:null;
+    };
+    const dates=new Set(),invalid=[];
+    for(const part of String(text||'').split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean)){
+      const range=part.split(/\s*(?:–|—|\bbis\b|\s-\s|(?<=\d)-(?=\d{1,2}\.))\s*/);
+      if(range.length===1){const k=toKey(range[0]);if(k){if(!isWeekend(parseDate(k)))dates.add(k)}else invalid.push(part);continue}
+      const [a,b]=[toKey(range[0]),toKey(range[1])];
+      if(range.length!==2||!a||!b||b<a||(parseDate(b)-parseDate(a))/864e5>62){invalid.push(part);continue}
+      for(let d=parseDate(a);iso(d)<=b;d.setUTCDate(d.getUTCDate()+1))if(!isWeekend(d))dates.add(iso(d));
+    }
+    return {dates:[...dates].sort(),invalid};
+  }
+  function cloneStateForProject(templateState,{start,number,name,phase,version,today,fachplanerAlreadyCommissioned=false,includePostIssueLPH5=false,extraNonWorkingDates=[]}){
     if(!validDateKey(start)||isWeekend(parseDate(start)))throw Error('Bitte gültigen Werktag eingeben.');
     const state=JSON.parse(JSON.stringify(templateState));
     const templateBase=state.project.start;
     const fromYear=Number(start.slice(0,4)),originalExceptions=state.project?.calendar?.nonWorkingDates||[];
-    const blocked=new Set(projectHolidayDates(fromYear,Math.min(2100,fromYear+5),originalExceptions));
+    const extra=(Array.isArray(extraNonWorkingDates)?extraNonWorkingDates:[]).filter(validDateKey);
+    const blocked=new Set(projectHolidayDates(fromYear,Math.min(2100,fromYear+5),[...originalExceptions,...extra]));
     if(blocked.has(start))throw Error('Projektstart liegt auf einem Feiertag oder arbeitsfreien Tag.');
     const at=workdayDatesFrom(start,blocked);
     state.project={...state.project,
@@ -269,7 +293,7 @@
   }
 
   return {iso,parseDate,isWeekend,nextWorkday,addWorkdays,workdayOffset,formatDate,esc,todayKey,
-    cloneStateForProject,bavarianHolidays,projectHolidayDates,validDateKey,passwordProblem,ROLE_LABELS,canLead,adminErrorText,authErrorText,
+    cloneStateForProject,parseNonWorkingDates,bavarianHolidays,projectHolidayDates,validDateKey,passwordProblem,ROLE_LABELS,canLead,adminErrorText,authErrorText,
     initials,nextMilestone,viewFromHash,hashFor,
     WEEKDAYS,MONTHS,addDays,mondayOf,weekDays,monthGrid,isoWeek,weekTitle,monthTitle,shiftAnchor,
     mineForCalendar,tasksOnDay,overdueTasks,dueLabel,canEditTask,canDeleteTask,canEditBucket,nextPosition,checklistProgress,taskErrorText};
