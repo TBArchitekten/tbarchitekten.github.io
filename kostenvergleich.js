@@ -338,6 +338,8 @@ function kobeZelle(z,q){
   let wert,info;
   if(k.wert){wert='<span class="big-num">'+euro(k.wert[ui.sicht])+'</span>';info=k.quelle==='manuell'?'von Hand, netto eingetragen':[was,pos].filter(Boolean).join(' · ')}
   else if(verkn&&!kobe){wert='<span class="meta">–</span>';info='Kostenberechnung nicht geladen'}
+  // Verknüpft, aber ohne Betrag dort: sagen, warum (statt 0,00 €).
+  else if(verkn){wert='<span class="meta">–</span>';info=[was,pos].filter(Boolean).join(' · ')+' · '+(k.entfaellt?'entfällt in der Kostenberechnung':'dort noch ohne Betrag')}
   else{wert='<span class="meta">–</span>';info='nicht verknüpft'}
   return '<div class="kv-kobe-wert">'+wert+'<span class="meta">'+esc(info)+(k.fehlt?.length?' · '+k.fehlt.length+' fehlt':'')+'</span>'+
     (kannBearbeiten?'<button type="button" class="link kv-noprint" data-act="zeile" data-z="'+esc(z.id)+'">'+(verkn||k.quelle==='manuell'?'Verknüpfung':'Verknüpfen')+'</button>':'')+'</div>';

@@ -119,6 +119,8 @@ function prozentVon(diff,basis){if(basis===null||basis===undefined||basis<=0n)re
 // ---------- Kostenberechnung live ----------
 // Werte der Kostenberechnung je Zeile: verknüpfte Kostengruppen (ihre Summe) und Positionen (ihr Betrag), ohne doppelt
 // zu zählen, was unter einer verknüpften Kostengruppe liegt. Positionen außerhalb der Summe («entfällt») zählen nicht.
+// Trägt nichts Verknüpftes einen Betrag (alles entfällt dort, oder es fehlt noch ein Ansatz), hat die Zeile keinen Wert
+// der Kostenberechnung (nicht 0 €): sie fehlt dann in deren Summe, und das steht da (entfaellt sagt, warum).
 function kobeIndex(kobe,R){
   if(!kobe)return null;
   let calc;try{calc=R.berechne(kobe)}catch{return null}
@@ -132,15 +134,22 @@ function kobeWert(zeile,idx,R){
     return c===null?{cent:null,quelle:null,fehlt:[]}:{cent:c,quelle:'manuell',fehlt:[]};
   }
   if(!idx)return {cent:null,quelle:'verknuepft',fehlt:[],ohneKobe:true};
-  let cent=0n;const fehlt=[];
-  for(const kg of k.kgs||[]){const n=idx.calc.knoten.get(kg);if(n)cent+=n.bekanntCent;else fehlt.push('KG '+kg)}
+  let cent=0n,gezaehlt=0,entfaellt=0;const fehlt=[];
+  for(const kg of k.kgs||[]){
+    const n=idx.calc.knoten.get(kg);
+    if(!n){fehlt.push('KG '+kg);continue}
+    if(n.status==='entfaellt'){entfaellt++;continue}
+    if(n.bekanntCent>0n){cent+=n.bekanntCent;gezaehlt++}
+  }
   for(const id of k.positionen||[]){
     const r=idx.positionen.get(id);
     if(!r){fehlt.push(id);continue}
     if((k.kgs||[]).some(kg=>kg===r.kg||R.liegtUnter(r.kg,kg)))continue;
-    if(r.ausgeschlossen||r.status==='entfaellt'||r.betragCent===null)continue;
-    cent+=r.betragCent;
+    if(r.ausgeschlossen||r.status==='entfaellt'){entfaellt++;continue}
+    if(r.betragCent===null)continue;
+    cent+=r.betragCent;gezaehlt++;
   }
+  if(!gezaehlt)return {cent:null,quelle:'verknuepft',fehlt,entfaellt:entfaellt>0};
   return {cent,quelle:'verknuepft',fehlt};
 }
 
