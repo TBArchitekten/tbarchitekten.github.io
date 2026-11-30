@@ -53,9 +53,9 @@
 .office-verwaltung .row-sub{display:block;margin-top:3px;font-size:12.5px;color:var(--m-ink-soft)}
 
 /* Mitglieder */
-.office-verwaltung .member-form{display:grid;grid-template-columns:minmax(220px,1.4fr) minmax(160px,1fr) minmax(170px,1fr) auto;gap:12px;align-items:end;padding:18px}
-.office-verwaltung .member-row{grid-template-columns:minmax(0,1fr) 180px 150px auto auto}
-.office-verwaltung .member-row select{min-height:36px;padding:6px 10px;font-size:13px}
+.office-verwaltung .member-form{display:grid;grid-template-columns:minmax(220px,1.4fr) minmax(160px,1fr) minmax(170px,1fr) minmax(150px,1fr) auto;gap:12px;align-items:end;padding:18px}
+.office-verwaltung .member-row{grid-template-columns:minmax(0,1fr) 170px 180px 150px auto auto}
+.office-verwaltung .member-row :is(select,input){min-height:36px;padding:6px 10px;font-size:13px}
 .office-verwaltung .member-row.is-inactive{opacity:.55}
 .office-verwaltung .member-leitfaden{color:var(--m-ink-faint)}
 .office-verwaltung .start-password{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-top:14px;padding:16px 18px;border-color:var(--m-blue-line);background:var(--m-blue-wash)}
