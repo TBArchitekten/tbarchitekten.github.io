@@ -95,6 +95,14 @@ test('Kostengruppe und Position derselben Leistung zählen einmal; fehlende Verk
   const r=K.rechne(st,{R,kobe:kobe()});
   assert.equal(r.zeilen[1].kobe.wert.netto,7000000n,'KG 330 enthält 331 und 335; k1 nicht noch einmal');
   assert.deepEqual(r.zeilen[1].kobe.fehlt,['weg']);assert.deepEqual(r.kobe.fehlt,[{zeile:'z2',ref:'weg'}]);
+  // Verknüpft, aber dort ohne Betrag (alles «entfällt»): kein Wert statt 0 €, die Summe der Kostenberechnung ist dann
+  // unvollständig, und die Zeile sagt warum.
+  const weg=vergleich();weg.zeilen[0].kobe={kgs:[],positionen:['k6']};
+  const rw=K.rechne(weg,{R,kobe:kobe()});
+  assert.equal(rw.zeilen[0].kobe.wert,null);assert.equal(rw.zeilen[0].kobe.entfaellt,true);
+  assert.equal(rw.kobe.vollstaendig,false);assert.equal(rw.kobe.fehltVergleichbar,1);
+  const k2=kobe();k2.gruppen={'391':{status:'entfaellt'},'392':{status:'entfaellt'}};
+  assert.equal(K.rechne(vergleich(),{R,kobe:k2}).zeilen[0].kobe.entfaellt,true,'auch über die Kostengruppe');
   // Ohne Verknüpfung gilt ein von Hand eingetragener Wert (netto), etwa wenn das Projekt keine Kostenberechnung hat.
   st.zeilen[3].kobe={betrag:'50000'};
   assert.equal(K.rechne(st,{R,kobe:null}).zeilen[3].kobe.quelle,'manuell');
@@ -216,8 +224,8 @@ test('Die Funktion rechnet mit denselben Kernen wie die Seite; Anmeldung und RLS
 
 test('Seite, Work, Werkzeuge und Anleitung',()=>{
   const html=lies('kostenvergleich.html'),js=lies('kostenvergleich.js'),css=lies('kostenvergleich.css');
-  const reihenfolge=['kosten-rechnen.js?v=office6','kosten-import.js?v=office3','projektdokumente-export.js?v=office3','kostenvergleich-kern.js?v=office1',
-    'assistant-window.js?v=1','kostenvergleich-assistent.js?v=office1','kostenvergleich.js?v=office1'];
+  const reihenfolge=['kosten-rechnen.js?v=office6','kosten-import.js?v=office3','projektdokumente-export.js?v=office3','kostenvergleich-kern.js?v=office2',
+    'assistant-window.js?v=1','kostenvergleich-assistent.js?v=office1','kostenvergleich.js?v=office2'];
   let vorher=-1;for(const s of reihenfolge){const i=html.indexOf(s);assert.ok(i>vorher,'Reihenfolge: '+s);vorher=i}
   assert.match(html,/kostenberechnung\.css\?v=office12/);assert.match(html,/kostenvergleich\.css\?v=office1/);
   assert.match(js,/window\.TBA_OFFICE_TOOL=Object\.freeze\(\{kind:'kostenvergleich'/);
