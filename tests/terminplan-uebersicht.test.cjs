@@ -149,8 +149,10 @@ test('Overview is genuinely the default for fresh and old selection-default brow
   assert.match(html,/uiState\.linkModeVersion=2/);
   assert.match(html,/data\.project\?\.calendar/);
   assert.match(html,/terminplan-link-view\.js\?v=office2/);
-  assert.match(html,/let printConnectionMode='hidden'/,'ordinary PDF remains clean');
-  assert.match(html,/if\(printConnectionMode==='all'\)/,'technical PDF remains available');
+  // PDF mit den Verbindungen der Übersicht (Gari, 30.11.2026); ohne und alle bleiben wählbar.
+  assert.match(html,/let printConnectionMode='overview'/,'PDF wie die Übersicht am Bildschirm');
+  assert.match(html,/printConnectionMode==='hidden'\?\[\]:linkView\.visibleConnections\(/,'«Ohne» zeichnet keine, sonst dieselbe Auswahl wie am Bildschirm');
+  assert.match(html,/<option value="all">Alle \(technisch\)<\/option>/,'technical PDF remains available');
 });
 
 test('Handbuch states that Übersicht is only a visual representative, not the critical path',()=>{

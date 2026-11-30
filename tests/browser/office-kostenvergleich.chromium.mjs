@@ -413,3 +413,28 @@ test('Lesen: Ergebnis oben, ein Betrag je Zelle in derselben Sicht, Teilangebot,
     }finally{await ctx.close()}
   }
 });
+
+// Ein Vergleich nur aus weiteren Leistungen (etwa je Raum, ohne Wertung): keine leere Gruppe, keine Wertung, kein «unvollständig: 0».
+test('Ohne vergleichbare Leistungen: je Zeile der günstigste, unten weitere Leistungen und Gesamtsumme',async()=>{
+  const vorgabe={schema:'tba.office.kostenvergleich.v1',titel:'Einbaumöbel je Raum',kostenberechnung:'',
+    bieter:[{id:'b1',name:'Bieter Eins',angebot:'',art:'angebot',brutto:false},{id:'b2',name:'Bieter Zwei',angebot:'',art:'angebot',brutto:false}],
+    zeilen:[{id:'z1',titel:'Raum 1',gruppe:'weitere',werte:{b1:{betrag:'5000',umfang:'',status:''},b2:{betrag:'6000',umfang:'',status:''}},kobe:{kgs:[],positionen:[],betrag:'',notiz:''},notiz:''},
+      {id:'z2',titel:'Raum 2',gruppe:'weitere',werte:{b1:{betrag:'',umfang:'',status:'nicht_angeboten'},b2:{betrag:'4000',umfang:'',status:''}},kobe:{kgs:[],positionen:[],betrag:'',notiz:''},notiz:''}],
+    vergabe:{bieter:'',text:''}};
+  const {ctx,page,fehler}=await oeffne({vorher:{fn:v=>{window.__kvVergleich=v},arg:vorgabe}});
+  try{
+    await page.locator('.liste .card',{hasText:'Einbaumöbel je Raum'}).locator('a',{hasText:'Öffnen'}).click();
+    await page.locator('.kv-tab').waitFor();
+    assert.equal(await page.locator('.kv-ergebnis').count(),0,'ohne vergleichbare Leistungen keine Wertung oben');
+    assert.equal(await page.locator('.kv-tab tbody tr.kv-gruppe',{hasText:'Vergleichbare Leistungen'}).count(),0);
+    const fuss=await page.locator('.kv-tab tfoot').innerText();
+    assert.doesNotMatch(fuss,/Wertung|unvollständig/);
+    assert.match(fuss,/Weitere Leistungen/);assert.match(fuss,/Gesamtsumme/);
+    const raum1=page.locator('.kv-tab tbody tr',{has:page.locator('.kv-titel',{hasText:'Raum 1'})});
+    assert.deepEqual(await raum1.locator('td.kv-z').evaluateAll(t=>t.map(x=>x.classList.contains('ist-guenstig'))),[true,false]);
+    // Im Bearbeiten bleiben beide Gruppen da, mit «+ Teilleistung».
+    await page.click('[data-act="bearbeiten"]');
+    assert.equal(await page.locator('.kv-tab tbody tr.kv-gruppe').count(),2);
+    assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+});

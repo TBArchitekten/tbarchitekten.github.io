@@ -216,8 +216,10 @@
   .toast.show{opacity:1;transform:translateY(0)}
   #printSheet{display:none}
 
+  /* A2 quer als Maß: Chrome kennt das Wort «A2» nicht und verwirft sonst die ganze Angabe; dann öffnet der
+     Druckdialog in A4 hoch und jedes Mal muss jemand Format und Ausrichtung umstellen (Gari, 30.11.2026). */
   @page{
-    size:A2 landscape;
+    size:594mm 420mm;
     margin:8mm;
   }
 
@@ -570,7 +572,8 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
     <button class="btn" id="printBtn">Drucken / PDF</button>
     <label class="connection-mode" for="printConnectionMode">PDF-Verbindungen
       <select id="printConnectionMode" aria-label="Verbindungen im Druck oder PDF">
-        <option value="hidden" selected>Ohne (Standard)</option>
+        <option value="overview" selected>Übersicht (Standard)</option>
+        <option value="hidden">Ohne</option>
         <option value="all">Alle (technisch)</option>
       </select>
     </label>
@@ -830,7 +833,9 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
   let lesen = !!uiState.lesen;
   const linkView=window.TBATerminplanLinkView;
   let linkMode=linkView.normalizeMode(uiState.linkMode);
-  let printConnectionMode='hidden'; // Clean PDF by default; independent of Gantt mode.
+  // PDF mit den Verbindungen der Übersicht, wie am Bildschirm (Gari, 30.11.2026); «Ohne» oder «Alle» auf Wunsch.
+  // Unabhängig vom Gantt-Modus und nie Teil der Daten.
+  let printConnectionMode='overview';
   let currentPlan=null;
   const auditEngine=window.TBATerminplanEngine||null;
   const dialogueEngine=window.TBATerminplanDialogue||null;
@@ -2509,7 +2514,7 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
     $('#printFooterState').textContent=
       `${data.tasks.filter(t=>t.type!=='milestone').length} Vorgänge · `+
       `${data.tasks.filter(t=>t.type==='milestone').length} Meilensteine · `+
-      (printConnectionMode==='all'?'Verbindungen: alle (technische Ansicht)':'Verbindungen: ausgeblendet');
+      (printConnectionMode==='all'?'Verbindungen: alle (technische Ansicht)':printConnectionMode==='overview'?'Verbindungen: Übersicht':'Verbindungen: ausgeblendet');
 
     const leftBody=$('#printLeftBody');
     leftBody.innerHTML='';
@@ -2632,12 +2637,15 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
       return 0;
     };
 
-    // The printed PDF is clean by default; all technical links only when requested.
-    if(printConnectionMode==='all'){
-    data.tasks.forEach(task=>taskDependencies(task).forEach(dep=>{
-      if(!dep.pred||!rowByTask.has(task.id)||!rowByTask.has(dep.pred))return;
+    // Verbindungen im PDF: dieselbe Auswahl wie am Bildschirm (Übersicht: je Vorgang die maßgebende Vorgängerbeziehung;
+    // Alle: das ganze Netz), nur Darstellung. «Ohne» zeichnet keine.
+    const printLinks=printConnectionMode==='hidden'?[]:linkView.visibleConnections(
+      data.tasks,rowByTask.keys(),printConnectionMode,null,taskDependencies,data.project?.calendar
+    );
+    printLinks.forEach(dep=>{
+      const task=data.tasks.find(item=>item.id===dep.target);
       const predecessor=data.tasks.find(item=>item.id===dep.pred);
-      if(!predecessor)return;
+      if(!task||!predecessor)return;
 
       const relation=dep.rel||'EA';
       const [predSide,targetSide]=dependencySides(relation);
@@ -2662,9 +2670,7 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
         'stroke-width':1,
         'marker-end':'url(#printArrow)'
       });
-    }));
-
-    }
+    });
 
     printRows.forEach((row,rowIndex)=>{
       const y=rowIndex*rowHeight;
@@ -2908,7 +2914,7 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
     updateDependencyOverlay();
   };
   $('#printConnectionMode').onchange=e=>{
-    printConnectionMode=e.target.value==='all'?'all':'hidden';
+    printConnectionMode=['overview','hidden','all'].includes(e.target.value)?e.target.value:'overview';
   };
   ['arch','fach','ag','cost'].forEach(key=>{
     const input=$('#color-'+key);

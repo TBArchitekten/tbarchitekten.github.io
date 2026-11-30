@@ -98,7 +98,7 @@ test('Anleitung: zitierte Beschriftungen gibt es im Office',()=>{
     'Speicherkonflikt','Lokale Änderungen als JSON sichern','Serverstand neu laden','Folgetermine vorschlagen','Kalender übernehmen',
     'Technische Terminprüfung und Kalender','Änderung prüfen · Vorschau','Vorschau prüfen','Änderung übernehmen','Prüfen und übernehmen','Verwerfen',
     'KI-Assistent','Mein Assistent','Terminplan PSP','Termine aus Terminplan','Mitglieder','Bearbeiten','Hinzufügen','Duplizieren','Löschen',
-    'Auf dem kritischen Weg','Manuelle Risikomarkierung','‹ Terminpläne','Bearbeitung','nur Ansicht','Ohne (Standard)','Alle (technisch)'])
+    'Auf dem kritischen Weg','Manuelle Risikomarkierung','‹ Terminpläne','Bearbeitung','nur Ansicht','Übersicht (Standard)','Alle (technisch)'])
   {
     assert.ok(text.includes(b),'nicht in der Anleitung: '+b);
     assert.ok(code.includes(b),'nicht im Office: '+b);
