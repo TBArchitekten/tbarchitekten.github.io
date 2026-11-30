@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Terminplan · Anleitung | TBA Office</title>
-<meta name="description" content="TBA Office Terminplan: Bedienung, Terminplan-Assistent, fachliche Planung in LPH 3 und LPH 5 und Muster-Planner LPH 3.">
+<meta name="description" content="TBA Office Terminplan: Schnellstart LPH 5, Bedienung, Terminplan-Assistent, fachliche Planung in LPH 3 und LPH 5, Muster-Planner LPH 3, Fragen und Begriffe.">
 <link rel="stylesheet" href="./shared/minds-design-tokens.css?v=3">
-<link rel="stylesheet" href="./anleitung.css?v=office6">
+<link rel="stylesheet" href="./anleitung.css?v=office7">
 </head>
 <body>
 <header class="a-top"><div class="a-top-in"><span class="a-brand">TBA Office · Anleitung</span><a class="a-back" href="./app/#section=plans">‹ Zu den Terminplänen</a></div></header>
@@ -14,50 +14,233 @@
 <div class="a-hero">
   <p class="kicker">Anleitung · Terminplan LPH 3 und LPH 5</p>
   <h1>Termine bewusst planen. Zusammenhänge verstehen.</h1>
-  <p class="lead">Diese Anleitung erklärt die Bedienung des Terminplans und seines Assistenten, die fachliche Planung in LPH 3 und LPH 5 und den Muster-Planner LPH 3 mit den Aufgaben des Büros. Ein Terminplan ist keine Sammlung einzelner Daten, sondern eine nachvollziehbare Folge von Arbeitsergebnissen, Entscheidungen und Abhängigkeiten.</p>
-  <nav class="a-menu" aria-label="Kapitel">
-    <a href="#werkzeug"><span class="kicker">Teil I · Werkzeug</span><strong>So arbeitet der Terminplan</strong><small>Anlegen, Gantt, Verbindungen, Basispläne, Puffer und der Assistent.</small></a>
+  <p class="lead">Diese Anleitung erklärt den Terminplan des Office: wie man ihn anlegt, liest und fortschreibt, was sein Assistent kann und wie die Muster für LPH 3 und LPH 5 fachlich gedacht sind. Ein Terminplan ist keine Sammlung einzelner Daten, sondern eine nachvollziehbare Folge von Arbeitsergebnissen, Entscheidungen und Abhängigkeiten. Wer ein Projekt in der Ausführungsplanung übernimmt, beginnt mit dem Schnellstart.</p>
+  <nav class="a-menu" aria-label="Kapitel" style="--a-spalten:3">
+    <a href="#schnellstart"><span class="kicker">Schnellstart · LPH 5</span><strong>Ein Projekt übernehmen</strong><small>Zehn Schritte vom Anlegen bis zum wöchentlichen Fortschreiben.</small></a>
+    <a href="#werkzeug"><span class="kicker">Teil I · Werkzeug</span><strong>So arbeitet der Terminplan</strong><small>Anlegen, Bearbeiten, Lesen, Verbindungen, Basispläne, Puffer und der Assistent.</small></a>
     <a href="#planung"><span class="kicker">Teil II · LPH 3</span><strong>Entwurfsplanung organisieren</strong><small>Abgaben, Fachplanung, Bemusterung, Kostenberechnung und Freigabe.</small></a>
-    <a href="#planung-lph5"><span class="kicker">Teil III · LPH 5</span><strong>Ausführungsplanung organisieren</strong><small>Planläufe, Durchbrüche, Schlusskoordination und Ausgabe.</small></a>
+    <a href="#planung-lph5"><span class="kicker">Teil III · LPH 5</span><strong>Ausführungsplanung organisieren</strong><small>Das Muster, seine Meilensteine und Planläufe, anpassen und fortschreiben.</small></a>
     <a href="#masterplanner"><span class="kicker">Teil IV · Muster-Planner</span><strong>Aufgaben des Büros in LPH 3</strong><small>Abgaben als Buckets, Aufgaben mit Checklisten, Termine aus dem Terminplan.</small></a>
+    <a href="#fragen"><span class="kicker">Teil V · Nachschlagen</span><strong>Fragen und Begriffe</strong><small>Häufige Fragen, kleine Störungen und ein kurzes Glossar.</small></a>
   </nav>
 </div>
+<section class="kap" id="schnellstart">
+  <p class="kicker">Schnellstart · LPH 5</p>
+  <h2>Ein Projekt übernehmen: der LPH-5-Terminplan in zehn Schritten</h2>
+  <p>Für die Projektleitung, die einen Terminplan nach dem Muster LPH 5 aufsetzt oder von jemandem übernimmt. Jeder Schritt nennt den Abschnitt mit den Einzelheiten. Wer das Werkzeug noch nicht kennt, liest vorher <a href="#ort">Abschnitt 0</a>: wo der Terminplan liegt und wer ihn bearbeiten darf.</p>
+  <figure class="abb abb-scroll"><svg viewBox="0 0 1040 282" role="img" aria-label="Vier Etappen zum LPH-5-Terminplan: am ersten Tag anlegen, in der ersten Woche anpassen, bis M01 abstimmen und festhalten, danach jede Woche fortschreiben">
+<rect width="1040" height="282" fill="#fff"/>
+<rect x="20" y="34" width="228" height="176" rx="14" fill="#fbd2a8" stroke="#f28c28" stroke-opacity=".55"/>
+<text x="38" y="62" font-size="11" font-weight="700" fill="#5a3208" letter-spacing="1">TAG 1</text>
+<text x="38" y="88" font-size="20" font-weight="700" fill="#171717">Anlegen</text>
+<circle cx="49" cy="118" r="10" fill="#fff" stroke="#f28c28"/><text x="49" y="122" font-size="10.5" font-weight="700" fill="#5a3208" text-anchor="middle">1</text>
+<text x="66" y="122" font-size="12.5" fill="#2b3036">Projekt und Team prüfen</text>
+<circle cx="49" cy="146" r="10" fill="#fff" stroke="#f28c28"/><text x="49" y="150" font-size="10.5" font-weight="700" fill="#5a3208" text-anchor="middle">2</text>
+<text x="66" y="150" font-size="12.5" fill="#2b3036">Terminplan mit Muster LPH 5</text>
+<circle cx="49" cy="174" r="10" fill="#fff" stroke="#f28c28"/><text x="49" y="178" font-size="10.5" font-weight="700" fill="#5a3208" text-anchor="middle">3</text>
+<text x="66" y="178" font-size="12.5" fill="#2b3036">Betriebsferien eintragen</text>
+<path d="M252 122H270" stroke="#5c636d" stroke-width="2"/><polygon points="270,116 277,122 270,128" fill="#5c636d"/>
+<rect x="274" y="34" width="228" height="176" rx="14" fill="#d6e8f8" stroke="#2589d8" stroke-opacity=".55"/>
+<text x="292" y="62" font-size="11" font-weight="700" fill="#12406b" letter-spacing="1">WOCHE 1</text>
+<text x="292" y="88" font-size="20" font-weight="700" fill="#171717">Anpassen</text>
+<circle cx="303" cy="118" r="10" fill="#fff" stroke="#2589d8"/><text x="303" y="122" font-size="10.5" font-weight="700" fill="#12406b" text-anchor="middle">4</text>
+<text x="320" y="122" font-size="12.5" fill="#2b3036">Fachplanungen bestätigen</text>
+<circle cx="303" cy="146" r="10" fill="#fff" stroke="#2589d8"/><text x="303" y="150" font-size="10.5" font-weight="700" fill="#12406b" text-anchor="middle">5</text>
+<text x="320" y="150" font-size="12.5" fill="#2b3036">Dauern und Prüffristen</text>
+<circle cx="303" cy="174" r="10" fill="#fff" stroke="#2589d8"/><text x="303" y="178" font-size="10.5" font-weight="700" fill="#12406b" text-anchor="middle">6</text>
+<text x="320" y="178" font-size="12.5" fill="#2b3036">Verantwortliche eintragen</text>
+<path d="M506 122H524" stroke="#5c636d" stroke-width="2"/><polygon points="524,116 531,122 524,128" fill="#5c636d"/>
+<rect x="528" y="34" width="228" height="176" rx="14" fill="#e4dcf5" stroke="#7c5cc4" stroke-opacity=".55"/>
+<text x="546" y="62" font-size="11" font-weight="700" fill="#3d2a6e" letter-spacing="1">BIS M01</text>
+<text x="546" y="88" font-size="20" font-weight="700" fill="#171717">Festhalten</text>
+<circle cx="557" cy="118" r="10" fill="#fff" stroke="#7c5cc4"/><text x="557" y="122" font-size="10.5" font-weight="700" fill="#3d2a6e" text-anchor="middle">7</text>
+<text x="574" y="122" font-size="12.5" fill="#2b3036">Basisplan sichern</text>
+<circle cx="557" cy="146" r="10" fill="#fff" stroke="#7c5cc4"/><text x="557" y="150" font-size="10.5" font-weight="700" fill="#3d2a6e" text-anchor="middle">8</text>
+<text x="574" y="150" font-size="12.5" fill="#2b3036">Aufgaben im Planner</text>
+<path d="M760 122H778" stroke="#5c636d" stroke-width="2"/><polygon points="778,116 785,122 778,128" fill="#5c636d"/>
+<rect x="782" y="34" width="228" height="176" rx="14" fill="#d3eee1" stroke="#2f9e6f" stroke-opacity=".55"/>
+<text x="800" y="62" font-size="11" font-weight="700" fill="#17553a" letter-spacing="1">JEDE WOCHE</text>
+<text x="800" y="88" font-size="20" font-weight="700" fill="#171717">Fortschreiben</text>
+<circle cx="811" cy="118" r="10" fill="#fff" stroke="#2f9e6f"/><text x="811" y="122" font-size="10.5" font-weight="700" fill="#17553a" text-anchor="middle">9</text>
+<text x="828" y="122" font-size="12.5" fill="#2b3036">Ist-Termine und Folgen</text>
+<circle cx="811" cy="146" r="10" fill="#fff" stroke="#2f9e6f"/><text x="811" y="150" font-size="10.5" font-weight="700" fill="#17553a" text-anchor="middle">10</text>
+<text x="828" y="150" font-size="12.5" fill="#2b3036">PDF und neuer Basisplan</text>
+<path d="M970 210v18H822v-12" fill="none" stroke="#2f9e6f" stroke-width="2" stroke-dasharray="5 4"/><polygon points="816,218 822,210 828,218" fill="#2f9e6f"/>
+<text x="896.0" y="246" font-size="11.5" fill="#17553a" text-anchor="middle">jede Woche, bis zur Ausgabe (M07)</text>
+<text x="20" y="272" font-size="11" fill="#626c78">Die Nummern entsprechen den zehn Schritten des Schnellstarts. Etappen sind Richtwerte, keine Fristen.</text>
+</svg><figcaption>Abbildung 1. Vier Etappen: am ersten Tag anlegen, in der ersten Woche an den Auftrag anpassen, bis M01 abstimmen und festhalten, danach jede Woche fortschreiben.</figcaption></figure>
+  <div class="schritte">
+    <div class="schritt"><span class="nr">1</span><div><h4>Projekt und Team prüfen</h4><p>Unter Werkzeuge → Projekte ist das Projekt aktiv, und unter «Mitglieder» stehen alle, die mitarbeiten. Bearbeiten dürfen den Terminplan alle im Projektteam, lesen können ihn alle im Büro (<a href="#ort">Abschnitt 0</a>).</p></div></div>
+    <div class="schritt"><span class="nr">2</span><div><h4>Terminplan anlegen</h4><p>In Work das Projekt öffnen, Abschnitt «Terminplan», «Terminplan anlegen». Fehlt der Abschnitt: «＋ Abschnitt» → Terminplan → Hinzufügen. Muster «LPH 5», als Projektstart den Tag von M00. Die Fortschreibung nach der ersten Ausgabe (PSP 07) nur ankreuzen, wenn Vergabe und Bauablauf schon feststehen (<a href="#anlegen">Abschnitt 1</a>).</p></div></div>
+    <div class="schritt"><span class="nr">3</span><div><h4>Betriebsferien eintragen</h4><p>Gleich im selben Dialog unter «Weitere arbeitsfreie Tage», zum Beispiel «24.12.2026–06.01.2027». Die gesetzlichen Feiertage in Bayern sind schon enthalten; Brückentage und örtliche Feiertage gehören ebenfalls hierher. Nachträglich geht es im Projektkalender des Assistenten, dann aber ohne automatische Verschiebung (<a href="#anlegen">Abschnitt 1</a>).</p></div></div>
+    <div class="schritt"><span class="nr">4</span><div><h4>Fachplanungen bestätigen</h4><p>Das Muster setzt TWP, HLS und ELT als Pflichtbeiträge, Brandschutz als Option. Jede weitere beauftragte Fachplanung ergänzen und an M03 und M06 hängen, nicht beauftragte entfernen (<a href="#lph5-anpassen">Das Muster anpassen</a>).</p></div></div>
+    <div class="schritt"><span class="nr">5</span><div><h4>Dauern und Prüffristen abstimmen</h4><p>Mit Fachplanern und Bauherrn: Bearbeitungszeiten, Zahl der Planläufe, die 5 AT Prüfung durch den Bauherrn. Die Werte des Musters sind Richtwerte des Büros, keine Zusagen.</p></div></div>
+    <div class="schritt"><span class="nr">6</span><div><h4>Verantwortliche eintragen</h4><p>Im Vorgangsdialog unter «Verantwortlich» die Büros und Personen statt der Kürzel des Musters. Dann steht auch im PDF, wer liefert.</p></div></div>
+    <div class="schritt"><span class="nr">7</span><div><h4>Basisplan sichern</h4><p>Wenn alle zugestimmt haben: «Basisplan sichern» (im Abschnitt unter «•••») mit einem sprechenden Namen, etwa «Abgestimmt mit Bauherr 15.12.2026». Gegen diesen Stand misst der Plan später jede Abweichung (<a href="#basisplan">Abschnitt 6</a>).</p></div></div>
+    <div class="schritt"><span class="nr">8</span><div><h4>Aufgaben im Planner</h4><p>Die Arbeit des Büros im Planner des Projekts anlegen und bei jeder Aufgabe unter «Terminplan PSP» den Vorgang eintragen, zu dem sie gehört (<a href="#lph5-planner">Planner in LPH 5</a>).</p></div></div>
+    <div class="schritt"><span class="nr">9</span><div><h4>Jede Woche fortschreiben</h4><p>Fortschritt und Ist-Termine eintragen, verspätete Lieferungen verschieben, die Folgen in der Auswertung prüfen; nach jedem Planlauf die offenen Punkte nachziehen (<a href="#lph5-fortschreiben">Fortschreiben</a>).</p></div></div>
+    <div class="schritt"><span class="nr">10</span><div><h4>Verteilen und festhalten</h4><p>«Drucken / PDF» für Bauherrn und Fachplaner: A2 quer, ohne Pfeile. Nach jeder Freigabe einen neuen Basisplan sichern (<a href="#speichern">Abschnitt 10</a>).</p></div></div>
+  </div>
+  <div class="hinweis blau"><strong>Wenn jemand anderes den Plan angelegt hat:</strong> Wer im Projektteam ist, bearbeitet ihn genauso wie die Person, die ihn angelegt hat; oben rechts steht dann «Bearbeitung». Steht dort «nur Ansicht», fehlt die Aufnahme ins Team. Aufnehmen können alle, die schon im Team sind, die Person, die das Projekt angelegt hat, und die Administration: Werkzeuge → Projekte → «Mitglieder».</div>
+</section>
 
 <section class="kap" id="werkzeug">
   <p class="kicker">Teil I · Werkzeug</p>
   <h2>Bedienung des Terminplans</h2>
-  <p>Der Terminplan zeigt links den Projektstrukturplan (PSP) mit Vorgängen, Verantwortlichen, Anfangs- und Endterminen, Dauer und Fortschritt. Rechts liegt das Gantt-Diagramm mit Terminbalken, Meilensteinen und Pfeilen für die zeitlichen Beziehungen. Das Muster ist schreibgeschützt; jeder neu angelegte Projektterminplan ist eine unabhängige Kopie.</p>
-  <figure class="abb"><svg viewBox="0 0 1000 390" role="img" aria-label="Schematische Terminplanoberfläche mit PSP-Tabelle, Gantt, Abhängigkeitspfeilen und Auswertung">
-<rect width="1000" height="390" fill="#fff"/><rect width="1000" height="48" fill="#f4f5f7"/>
-<text x="25" y="30" font-size="14" font-weight="700" fill="#191919">TERMINPLAN</text><text x="700" y="30" font-size="12" fill="#5c636d">Auswertung · Basisplan · Anleitung</text>
-<rect x="18" y="64" width="415" height="286" rx="7" fill="#fafafa" stroke="#e4e6e9"/>
-<rect x="445" y="64" width="538" height="286" rx="7" fill="#fff" stroke="#e4e6e9"/>
-<text x="31" y="90" font-size="12" font-weight="700" fill="#5c636d">PSP</text><text x="98" y="90" font-size="12" font-weight="700" fill="#5c636d">Vorgang</text><text x="340" y="90" font-size="12" font-weight="700" fill="#5c636d">Dauer</text>
-<g font-size="12" fill="#191919"><text x="31" y="134">01.01</text><text x="98" y="134">Entwurf Arbeitsstand 01</text><text x="365" y="134">15 AT</text><text x="31" y="184">01.02</text><text x="98" y="184">Interne Prüfung</text><text x="365" y="184">5 AT</text><text x="31" y="234">01.03</text><text x="98" y="234">Übergabe AG</text><text x="365" y="234">0 AT</text><text x="31" y="284">01.04</text><text x="98" y="284">Rückmeldung AG</text><text x="365" y="284">5 AT</text></g>
-<g stroke="#eceef0"><path d="M18 104H983M18 155H983M18 205H983M18 255H983M18 305H983"/><path d="M508 64V350M576 64V350M644 64V350M712 64V350M780 64V350M848 64V350M916 64V350"/></g>
-<g font-size="11" fill="#626c78"><text x="467" y="90">KW 01</text><text x="593" y="90">KW 02</text><text x="729" y="90">KW 03</text><text x="865" y="90">KW 04</text></g>
-<rect x="482" y="117" width="277" height="20" rx="3" fill="#f28c28"/><rect x="675" y="168" width="84" height="20" rx="3" fill="#f28c28"/>
-<polygon points="769,218 779,228 769,238 759,228" fill="#7c5cc4"/>
-<rect x="790" y="270" width="84" height="20" rx="3" fill="#7c5cc4"/>
-<path d="M759 127H772V178H675M759 178H769V218M779 228H782V280H790" fill="none" stroke="#5c636d" stroke-width="2" stroke-linecap="round"/><text x="485" y="331" fill="#626c78" font-size="11">Gantt und Verknüpfungen · schematische Darstellung</text>
-</svg><figcaption>Abbildung 1. Die Oberfläche verbindet den PSP (was ist zu tun?) mit dem Gantt (wann?) und den Verbindungen (wovon hängt es ab?). Die Farben folgen dem Werkzeug: Objektplanung orange, Fachplanung blau, Auftraggeber violett, Kosten grün. Schematische Darstellung, kein Screenshot eines Projekts.</figcaption></figure>
+  <p>Der Terminplan zeigt links den Projektstrukturplan (PSP) mit Vorgängen, Verantwortlichen, Anfangs- und Endterminen, Dauer und Fortschritt. Rechts liegt das Gantt-Diagramm mit Terminbalken, Meilensteinen und Pfeilen für die zeitlichen Beziehungen. Die Muster sind schreibgeschützt; jeder neu angelegte Projektterminplan ist eine unabhängige Kopie.</p>
 
-  <h3>1. Einen Terminplan anlegen</h3>
-  <p>Im Office unter <strong>Terminpläne</strong> ein aktives Projekt wählen, dann das Muster für LPH 3 oder LPH 5 und den <strong>Projektstart</strong>. Der Start muss ein Werktag sein und darf in der Vergangenheit liegen; ein zurückliegender Start setzt weder Fortschritt noch Ist-Daten. In LPH 3 lässt sich angeben, dass die erforderlichen Fachplaner bereits beauftragt sind; dann entfällt nur die Beauftragungsphase. In LPH 5 lässt sich die optionale Fortschreibung nach der ersten Ausgabe mitplanen. Die Vorschau zeigt das voraussichtliche Ende, bevor «Terminplan anlegen» den Projektterminplan erstellt.</p>
-  <p>Beim Anlegen trägt das Office die gesetzlichen Feiertage in Bayern für das Startjahr und die fünf folgenden Jahre als arbeitsfreie Tage in den <strong>Projektkalender</strong> des Terminplans ein; Samstag und Sonntag sind immer arbeitsfrei. Örtliche Feiertage, etwa Mariä Himmelfahrt in Gemeinden mit überwiegend katholischer Bevölkerung oder das Augsburger Friedensfest, und Betriebsferien werden im Projektkalender ergänzt (Abschnitt 8).</p>
-  <p>Ein Terminplan enthält keine Notizen. Erläuterungen, Absprachen und Begründungen gehören in die Projektunterlagen oder in die Aufgaben des Planners.</p>
+  <h3 id="ort">0. Wo der Terminplan liegt und wer ihn bearbeitet</h3>
+  <p>Im Alltag öffnet man den Terminplan in <strong>Work</strong>: Projekt wählen, Abschnitt <strong>«Terminplan»</strong>. Ein neues Projekt zeigt nur die festen Abschnitte; der Terminplan erscheint, sobald einer angelegt ist, oder über «＋ Abschnitt» (in der Reiterleiste nur «＋»). Hat ein Projekt mehrere Terminpläne, etwa für LPH 3 und LPH 5, wählt man oben die <strong>Fassung</strong>. Unter <strong>Werkzeuge → Terminpläne</strong> liegen die Muster und alle Projektterminpläne des Büros; dort öffnet ein Plan als eigene Seite mit «‹ Terminpläne» oben links.</p>
+  <p><strong>Lesen</strong> können alle aktiven Mitglieder des Office. <strong>Bearbeiten</strong> dürfen das Projektteam, die Projektleitung, die Administration und wer den Plan angelegt hat. Oben rechts steht «Bearbeitung» oder «nur Ansicht». Auch ohne Bearbeitungsrecht lassen sich Vorgänge auswählen, Verbindungen ansehen, der Plan drucken und exportieren. Die Muster sind immer nur zur Ansicht. Am Handy lässt sich der Terminplan lesen; geplant und gedruckt wird am PC.</p>
+  <figure class="abb abb-scroll"><svg viewBox="0 0 1040 600" role="img" aria-label="Schema des Terminplans im Reiter von Work mit zehn nummerierten Bereichen: Abschnitt und Fassung, Neu, Zeitachse, Lesemodus, Suche, Kurzinfo und Rechte, Anleitung und weitere Befehle, PSP-Tabelle, Gantt mit Heute-Linie, Assistent">
+<rect width="1040" height="600" fill="#fff"/>
+<rect x="0" y="0" width="140" height="600" fill="#f4f5f7"/><path d="M140 0V600" stroke="#e4e6e9"/>
+<text x="18" y="34" font-size="11" font-weight="700" fill="#70737a" letter-spacing="1.2">WORK</text>
+<text x="18" y="60" font-size="13" font-weight="700" fill="#171717">Beispielprojekt</text>
+<text x="20" y="92" font-size="12.5" fill="#2b3036">Panorama</text>
+<text x="20" y="122" font-size="12.5" fill="#2b3036">Desktop</text>
+<text x="20" y="152" font-size="12.5" fill="#2b3036">Planner</text>
+<rect x="8" y="165" width="124" height="26" rx="8" fill="#eef5ff"/><text x="20" y="182" font-size="12.5" font-weight="700" fill="#0062cc">Terminplan</text>
+<text x="20" y="212" font-size="12.5" fill="#2b3036">Controlling</text>
+<text x="20" y="242" font-size="12.5" fill="#2b3036">Threads</text>
+<text x="20" y="292" font-size="12.5" fill="#0062cc">＋ Abschnitt</text>
+<rect x="154" y="12" width="52" height="24" rx="12" fill="#fff" stroke="#d3d4d2"/><text x="180" y="28" font-size="11.5" fill="#2b3036" text-anchor="middle">LPH 3</text>
+<rect x="212" y="12" width="52" height="24" rx="12" fill="#eef5ff" stroke="#0062cc"/><text x="238" y="28" font-size="11.5" fill="#0062cc" font-weight="700" text-anchor="middle">LPH 5</text>
+<rect x="154" y="48" width="72" height="28" rx="8" fill="#0062cc" stroke="#0062cc"/><text x="190.0" y="66.5" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">＋ Aufgabe</text>
+<rect x="231" y="48" width="86" height="28" rx="8" fill="#fff" stroke="#d9dfe5"/><text x="274.0" y="66.5" font-size="11" font-weight="500" fill="#2b3036" text-anchor="middle">◆ Meilenstein</text>
+<rect x="327" y="48" width="34" height="28" rx="8" fill="#fff" stroke="#d9dfe5"/><text x="344.0" y="66.5" font-size="11" font-weight="500" fill="#2b3036" text-anchor="middle">Tag</text>
+<rect x="366" y="48" width="48" height="28" rx="8" fill="#eef5ff" stroke="#0062cc"/><text x="390.0" y="66.5" font-size="11" font-weight="700" fill="#0062cc" text-anchor="middle">Woche</text>
+<rect x="419" y="48" width="48" height="28" rx="8" fill="#fff" stroke="#d9dfe5"/><text x="443.0" y="66.5" font-size="11" font-weight="500" fill="#2b3036" text-anchor="middle">Monat</text>
+<rect x="472" y="48" width="100" height="28" rx="8" fill="#fff" stroke="#d9dfe5"/><text x="522.0" y="66.5" font-size="11" font-weight="500" fill="#2b3036" text-anchor="middle">Heute ± 4 Wochen</text>
+<rect x="577" y="48" width="44" height="28" rx="8" fill="#fff" stroke="#d9dfe5"/><text x="599.0" y="66.5" font-size="11" font-weight="500" fill="#2b3036" text-anchor="middle">Heute</text>
+<rect x="631" y="48" width="66" height="28" rx="8" fill="#fff" stroke="#d9dfe5"/><text x="664.0" y="66.5" font-size="11" font-weight="500" fill="#2b3036" text-anchor="middle">Lesemodus</text>
+<rect x="707" y="48" width="100" height="28" rx="8" fill="#fff" stroke="#d9dfe5"/><text x="717" y="66.5" font-size="11" fill="#8a9099">Vorgang suchen…</text>
+<text x="815" y="66.5" font-size="11" fill="#60636a">32 Vorgänge · <tspan fill="#171717" font-weight="700">Bearbeitung</tspan></text>
+<circle cx="984" cy="62" r="13" fill="#fff" stroke="#d9dfe5"/><text x="984" y="66.5" font-size="12" font-weight="700" fill="#2b3036" text-anchor="middle">?</text>
+<rect x="1002" y="48" width="32" height="28" rx="8" fill="#fff" stroke="#d9dfe5"/><text x="1018" y="65" font-size="13" fill="#2b3036" text-anchor="middle">•••</text>
+<path d="M140 88H1040" stroke="#e4e6e9"/>
+<rect x="140" y="88" width="408" height="512" fill="#fafafa"/>
+<g font-size="10" font-weight="700" fill="#56606d" letter-spacing=".6"><text x="152" y="114">PSP</text><text x="194" y="114">VORGANG</text><text x="400" y="114">ANFANG</text><text x="452" y="114">ENDE</text><text x="498" y="114">DAUER</text></g>
+<path d="M140 124H548" stroke="#e4e6e9"/>
+<rect x="140" y="124" width="900" height="36" fill="#f1f2f4"/>
+<text x="152" y="146" font-size="11.5" font-weight="700" fill="#60636a">00</text>
+<text x="194" y="146" font-size="11.5" font-weight="700" fill="#171717">▼ Organisation und Grundlagen</text>
+<text x="400" y="146" font-size="11" fill="#2b3036">30.11.</text><text x="452" y="146" font-size="11" fill="#2b3036">09.12.</text><text x="498" y="146" font-size="11" fill="#2b3036" font-weight="700">8 AT</text>
+<path d="M140 160H1040" stroke="#eceef0"/>
+<text x="152" y="182" font-size="11.5" font-weight="400" fill="#60636a">00.01</text>
+<text x="194" y="182" font-size="11.5" font-weight="400" fill="#171717">◆ M00 · LPH 5 Projektstart</text>
+<text x="400" y="182" font-size="11" fill="#2b3036">30.11.</text><text x="452" y="182" font-size="11" fill="#2b3036">30.11.</text><text x="498" y="182" font-size="11" fill="#2b3036" font-weight="400">0 AT</text>
+<path d="M140 196H1040" stroke="#eceef0"/>
+<text x="152" y="218" font-size="11.5" font-weight="400" fill="#60636a">00.02</text>
+<text x="194" y="218" font-size="11.5" font-weight="400" fill="#171717">Ergebnisse LPH 3/4 prüfen</text>
+<text x="400" y="218" font-size="11" fill="#2b3036">01.12.</text><text x="452" y="218" font-size="11" fill="#2b3036">07.12.</text><text x="498" y="218" font-size="11" fill="#2b3036" font-weight="700">5 AT</text>
+<path d="M140 232H1040" stroke="#eceef0"/>
+<text x="152" y="254" font-size="11.5" font-weight="400" fill="#60636a">00.03</text>
+<text x="194" y="254" font-size="11.5" font-weight="400" fill="#171717">Fachplanerleistungen bestätigen</text>
+<text x="400" y="254" font-size="11" fill="#2b3036">01.12.</text><text x="452" y="254" font-size="11" fill="#2b3036">07.12.</text><text x="498" y="254" font-size="11" fill="#2b3036" font-weight="700">5 AT</text>
+<path d="M140 268H1040" stroke="#eceef0"/>
+<text x="152" y="290" font-size="11.5" font-weight="400" fill="#60636a">00.04</text>
+<text x="194" y="290" font-size="11.5" font-weight="400" fill="#171717">Planliste, Planläufe definieren</text>
+<text x="400" y="290" font-size="11" fill="#2b3036">03.12.</text><text x="452" y="290" font-size="11" fill="#2b3036">09.12.</text><text x="498" y="290" font-size="11" fill="#2b3036" font-weight="700">5 AT</text>
+<path d="M140 304H1040" stroke="#eceef0"/>
+<text x="152" y="326" font-size="11.5" font-weight="400" fill="#60636a">00.05</text>
+<text x="194" y="326" font-size="11.5" font-weight="400" fill="#171717">◆ M01 · Grundlagen geklärt</text>
+<text x="400" y="326" font-size="11" fill="#2b3036">09.12.</text><text x="452" y="326" font-size="11" fill="#2b3036">09.12.</text><text x="498" y="326" font-size="11" fill="#2b3036" font-weight="400">0 AT</text>
+<path d="M140 340H1040" stroke="#eceef0"/>
+<rect x="140" y="340" width="900" height="36" fill="#f1f2f4"/>
+<text x="152" y="362" font-size="11.5" font-weight="700" fill="#60636a">01</text>
+<text x="194" y="362" font-size="11.5" font-weight="700" fill="#171717">▼ Architektur · Arbeitsstand 01</text>
+<text x="400" y="362" font-size="11" fill="#2b3036">10.12.</text><text x="452" y="362" font-size="11" fill="#2b3036">11.01.</text><text x="498" y="362" font-size="11" fill="#2b3036" font-weight="700">20 AT</text>
+<path d="M140 376H1040" stroke="#eceef0"/>
+<text x="152" y="398" font-size="11.5" font-weight="400" fill="#60636a">01.01</text>
+<text x="194" y="398" font-size="11.5" font-weight="400" fill="#171717">Ausführungspläne 1:50</text>
+<text x="400" y="398" font-size="11" fill="#2b3036">10.12.</text><text x="452" y="398" font-size="11" fill="#2b3036">11.01.</text><text x="498" y="398" font-size="11" fill="#2b3036" font-weight="700">20 AT</text>
+<path d="M140 412H1040" stroke="#eceef0"/>
+<text x="152" y="434" font-size="11.5" font-weight="400" fill="#60636a">01.02</text>
+<text x="194" y="434" font-size="11.5" font-weight="400" fill="#171717">Leitdetails, Bauteilaufbauten</text>
+<text x="400" y="434" font-size="11" fill="#2b3036">17.12.</text><text x="452" y="434" font-size="11" fill="#2b3036">11.01.</text><text x="498" y="434" font-size="11" fill="#2b3036" font-weight="700">15 AT</text>
+<path d="M140 448H1040" stroke="#eceef0"/>
+<text x="152" y="470" font-size="11.5" font-weight="400" fill="#60636a">01.03</text>
+<text x="194" y="470" font-size="11.5" font-weight="400" fill="#171717">Anschlusspunkte priorisieren</text>
+<text x="400" y="470" font-size="11" fill="#2b3036">22.12.</text><text x="452" y="470" font-size="11" fill="#2b3036">07.01.</text><text x="498" y="470" font-size="11" fill="#2b3036" font-weight="700">10 AT</text>
+<path d="M140 484H1040" stroke="#eceef0"/>
+<text x="152" y="506" font-size="11.5" font-weight="400" fill="#60636a">01.04</text>
+<text x="194" y="506" font-size="11.5" font-weight="400" fill="#171717">Interne Planprüfung</text>
+<text x="400" y="506" font-size="11" fill="#2b3036">04.01.</text><text x="452" y="506" font-size="11" fill="#2b3036">11.01.</text><text x="498" y="506" font-size="11" fill="#2b3036" font-weight="700">5 AT</text>
+<path d="M140 520H1040" stroke="#eceef0"/>
+<text x="152" y="542" font-size="11.5" font-weight="400" fill="#60636a">01.05</text>
+<text x="194" y="542" font-size="11.5" font-weight="400" fill="#171717">◆ M02 · an Fachplaner</text>
+<text x="400" y="542" font-size="11" fill="#2b3036">11.01.</text><text x="452" y="542" font-size="11" fill="#2b3036">11.01.</text><text x="498" y="542" font-size="11" fill="#2b3036" font-weight="400">0 AT</text>
+<path d="M140 556H1040" stroke="#eceef0"/>
+<rect x="547" y="88" width="4" height="512" fill="#e4e6e9"/><rect x="546" y="330" width="6" height="34" rx="3" fill="#b8bec6"/>
+<text x="686" y="104" font-size="11" font-weight="700" fill="#2b3036">Dezember 2026</text><text x="920.0" y="104" font-size="11" font-weight="700" fill="#2b3036">Januar 2027</text>
+<path d="M556 108V600" stroke="#eceef0"/><text x="576" y="119" font-size="10" fill="#626c78">KW 49</text>
+<path d="M628 108V600" stroke="#eceef0"/><text x="648" y="119" font-size="10" fill="#626c78">KW 50</text>
+<path d="M700 108V600" stroke="#eceef0"/><text x="720" y="119" font-size="10" fill="#626c78">KW 51</text>
+<path d="M772 108V600" stroke="#eceef0"/><text x="792" y="119" font-size="10" fill="#626c78">KW 52</text>
+<path d="M844 108V600" stroke="#eceef0"/><text x="864" y="119" font-size="10" fill="#626c78">KW 53</text>
+<path d="M916 108V600" stroke="#eceef0"/><text x="936" y="119" font-size="10" fill="#626c78">KW 1</text>
+<path d="M988 108V600" stroke="#eceef0"/><text x="1008" y="119" font-size="10" fill="#626c78">KW 2</text>
+<rect x="556" y="138" width="113" height="8" rx="2" fill="#6b7280"/>
+<polygon points="561.0,170 569.0,178 561.0,186 553.0,178" fill="#7c5cc4"/>
+<rect x="570" y="204" width="70" height="20" rx="4" fill="#f28c28"/>
+<rect x="570" y="240" width="70" height="20" rx="4" fill="#2589d8"/>
+<rect x="599" y="276" width="70" height="20" rx="4" fill="#6b7280"/>
+<polygon points="661.8,314 669.8,322 661.8,330 653.8,322" fill="#7c5cc4"/>
+<rect x="671" y="354" width="315" height="8" rx="2" fill="#f28c28"/>
+<rect x="671" y="384" width="315" height="20" rx="4" fill="#f28c28"/>
+<rect x="743" y="420" width="243" height="20" rx="4" fill="#f28c28"/>
+<rect x="786" y="456" width="171" height="20" rx="4" fill="#f28c28"/>
+<rect x="902" y="492" width="84" height="20" rx="4" fill="#6b7280"/>
+<polygon points="978.6,530 986.6,538 978.6,546 970.6,538" fill="#f28c28"/>
+<g fill="none" stroke="#8a9099" stroke-width="1.5"><path d="M561 186V214H568"/><path d="M561 214V250H568"/><path d="M578 224V286H597"/></g>
+<path d="M559 108V600" stroke="#ef4444" stroke-width="2"/><rect x="559" y="90" width="44" height="15" rx="4" fill="#ef4444"/><text x="581" y="101" font-size="9" font-weight="700" fill="#fff" text-anchor="middle">HEUTE</text>
+<rect x="806" y="548" width="220" height="38" rx="19" fill="#fff" stroke="#d9dfe5"/><text x="916" y="572" font-size="12" font-weight="700" fill="#171717" text-anchor="middle">▸ KI-Assistent · Terminplan</text>
+<circle cx="128" cy="177" r="11" fill="#171717" stroke="#fff" stroke-width="2"/><text x="128" y="181" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">1</text>
+<circle cx="270" cy="24" r="11" fill="#171717" stroke="#fff" stroke-width="2"/><text x="270" y="28" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">1</text>
+<circle cx="313" cy="46" r="11" fill="#171717" stroke="#fff" stroke-width="2"/><text x="313" y="50" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">2</text>
+<circle cx="474" cy="46" r="11" fill="#171717" stroke="#fff" stroke-width="2"/><text x="474" y="50" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">3</text>
+<circle cx="693" cy="46" r="11" fill="#171717" stroke="#fff" stroke-width="2"/><text x="693" y="50" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">4</text>
+<circle cx="801" cy="46" r="11" fill="#171717" stroke="#fff" stroke-width="2"/><text x="801" y="50" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">5</text>
+<circle cx="879" cy="46" r="11" fill="#171717" stroke="#fff" stroke-width="2"/><text x="879" y="50" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">6</text>
+<circle cx="1000" cy="40" r="11" fill="#171717" stroke="#fff" stroke-width="2"/><text x="1000" y="44" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">7</text>
+<circle cx="368" cy="108" r="11" fill="#171717" stroke="#fff" stroke-width="2"/><text x="368" y="112" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">8</text>
+<circle cx="880" cy="142" r="11" fill="#171717" stroke="#fff" stroke-width="2"/><text x="880" y="146" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">9</text>
+<circle cx="800" cy="548" r="11" fill="#171717" stroke="#fff" stroke-width="2"/><text x="800" y="552" font-size="10.5" font-weight="700" fill="#fff" text-anchor="middle">10</text>
+</svg><figcaption>Abbildung 2. Der Terminplan im Abschnitt «Terminplan» von Work. Schema mit Beispieldaten, kein Projekt; die Nummern erklärt die Tabelle darunter.</figcaption></figure>
+  <div class="a-tab-wrap"><table class="a-tab a-legende"><thead><tr><th class="num">Nr.</th><th>Bereich</th><th>Wozu</th></tr></thead><tbody>
+    <tr><td class="num">1</td><td>Abschnitt und Fassung</td><td>Der Terminplan des Projekts in Work; mehrere Terminpläne (LPH 3, LPH 5 …) stehen als Fassungen nebeneinander.</td></tr>
+    <tr><td class="num">2</td><td>Neu</td><td>«＋ Aufgabe» und «◆ Meilenstein» öffnen den Vorgangsdialog für einen neuen Vorgang.</td></tr>
+    <tr><td class="num">3</td><td>Zeitachse</td><td>Tag, Woche oder Monat. «Heute ± 4 Wochen» zeigt die Wochen um heute so breit wie das Fenster, «Heute» springt zur roten Linie.</td></tr>
+    <tr><td class="num">4</td><td>Lesemodus</td><td>Nur lesen: Balken lassen sich nicht ziehen oder öffnen, die Tabelle zeigt PSP und Vorgang. Gut für Besprechungen am Bildschirm.</td></tr>
+    <tr><td class="num">5</td><td>Suche</td><td>Zeigt nur Vorgänge, deren Bezeichnung, Verantwortliche oder Sammelvorgang den Suchtext enthält. Die PSP-Nummern bleiben.</td></tr>
+    <tr><td class="num">6</td><td>Kurzinfo und Recht</td><td>Zeitraum, Zahl der Vorgänge und das Ergebnis der Netzprüfung (der volle Text erscheint beim Darüberfahren); «Bearbeitung» oder «nur Ansicht» und der Speicherstand.</td></tr>
+    <tr><td class="num">7</td><td>Anleitung und weitere Befehle</td><td>«?» öffnet diese Anleitung. Unter «•••»: Sammelvorgang, Wochenenden ausblenden, Verbindungen, Auswertung · Netzplan, Basisplan sichern, CSV, JSON exportieren und importieren, Drucken / PDF, PDF-Verbindungen, Jetzt speichern und die Farben der Kategorien.</td></tr>
+    <tr><td class="num">8</td><td>PSP-Tabelle</td><td>Doppelklick auf eine Zeile öffnet den Vorgang, die Dauer lässt sich direkt anklicken. Die Trennlinie zum Gantt ziehen macht die Tabelle breiter oder schmaler; ein Doppelklick darauf zeigt nur PSP und Vorgang.</td></tr>
+    <tr><td class="num">9</td><td>Gantt</td><td>Balken in den Farben der Kategorien (Architektur orange, Fachplanung blau, Auftraggeber und Freigabe violett, Kosten grün, Koordination und Qualitätssicherung grau), Meilensteine als Raute, Sammelvorgänge als schmaler Balken, heute als rote Linie.</td></tr>
+    <tr><td class="num">10</td><td>Assistent</td><td>Gespräch über den Plan, technische Terminprüfung und Projektkalender (<a href="#assistent">Abschnitt 9</a>).</td></tr>
+  </tbody></table></div>
+  <p>Auf der eigenen Seite unter Werkzeuge → Terminpläne stehen dieselben Befehle ausgeschrieben in der Werkzeugleiste; darunter nennt eine Statuszeile Stand, Projektzeitraum und die Zahl der Vorgänge, Meilensteine und Verknüpfungen.</p>
 
-  <h3>2. Vorgänge, Meilensteine und mehrere Vorgänger</h3>
+  <h3 id="anlegen">1. Einen Terminplan anlegen</h3>
+  <p>Anlegen geht an drei Stellen: in Work im Abschnitt «Terminplan» («Terminplan anlegen»), im Panorama des Projekts («+ Terminplan» bei den Terminplänen) und unter Werkzeuge → Terminpläne («+ Projektterminplan erstellen»). Der Dialog fragt das <strong>Muster</strong> (LPH 3 oder LPH 5) und den <strong>Projektstart</strong>, den Tag des ersten Meilensteins M00. Der Start muss ein Werktag und darf kein Feiertag sein, darf aber in der Vergangenheit liegen; ein zurückliegender Start setzt weder Fortschritt noch Ist-Daten. In LPH 3 lässt sich angeben, dass die erforderlichen Fachplaner bereits beauftragt sind; dann entfällt nur die Beauftragungsphase. In LPH 5 lässt sich die optionale Fortschreibung nach der ersten Ausgabe mitplanen; später lässt sie sich nur von Hand oder über den Assistenten ergänzen. Die Vorschau nennt die Zahl der Vorgänge und das voraussichtliche Ende, bevor «Terminplan anlegen» den Projektterminplan erstellt.</p>
+  <p>Beim Anlegen trägt das Office die gesetzlichen Feiertage in Bayern für das Startjahr und die fünf folgenden Jahre als arbeitsfreie Tage in den <strong>Projektkalender</strong> des Terminplans ein; Samstag und Sonntag sind immer arbeitsfrei. <strong>Weitere arbeitsfreie Tage</strong> gehören gleich in den Dialog: Betriebsferien zwischen den Jahren, Brückentage und örtliche Feiertage, etwa Mariä Himmelfahrt in Gemeinden mit überwiegend katholischer Bevölkerung oder das Augsburger Friedensfest. Erlaubt sind einzelne Tage und Zeiträume, durch Kommas getrennt, zum Beispiel «24.12.2026–06.01.2027, 07.05.2027» für die Weihnachtspause und den Brückentag nach Christi Himmelfahrt. Dann legt das Muster keinen Arbeitstag in die Ferien, und alle Termine danach rücken entsprechend.</p>
+  <div class="hinweis warm"><strong>Später ergänzt, verschiebt sich nichts von selbst.</strong> Arbeitsfreie Tage, die erst nach dem Anlegen im Projektkalender ergänzt werden (<a href="#assistent">Abschnitt 9</a>), lassen die Termine stehen: Ein Vorgang, der über die Ferien läuft, hat danach weniger Arbeitstage als vorher. Solche Vorgänge in der Spalte «Dauer» prüfen, bei Bedarf die Dauer wieder eintragen und für sie in der Auswertung die Folgetermine vorschlagen lassen (<a href="#folgen">Abschnitt 5</a>).</div>
+  <p>Ein Terminplan enthält keine Notizen. Erläuterungen, Absprachen und Begründungen gehören in die Projektunterlagen, die Listen oder die Aufgaben des Planners. Kopfzeile und PDF tragen Nummer und Namen des Projekts; ändern sie sich unter Werkzeuge → Projekte → «Bearbeiten» (Administration oder Projektleitung), zeigt der Terminplan beim nächsten Öffnen die neuen.</p>
+
+  <h3 id="bearbeiten">2. Vorgänge, Meilensteine und mehrere Vorgänger</h3>
   <p>Die PSP-Nummern folgen der Reihenfolge im Projektstrukturplan. Eine Terminverschiebung oder Suche nummeriert sie nicht neu; wer Vorgänge hinzufügt oder entfernt, kontrolliert danach die Struktur. Ein <strong>Vorgang</strong> hat eine Dauer und ein Arbeitsergebnis. Ein <strong>Meilenstein</strong> hat 0 AT und bezeichnet einen Zustand oder eine überprüfbare Entscheidung, zum Beispiel die Freigabe eines Planpakets. Vorgänge können mehrere Vorgänger haben; jeder Vorgänger erhält eine eigene Beziehung und einen Abstand in Arbeitstagen (AT).</p>
+  <p><strong>So wird bearbeitet:</strong> Ein Doppelklick auf Zeile oder Balken öffnet den Vorgangsdialog mit Vorgangsname, Typ, Sammelvorgang, Anfang und Ende, Verantwortlichen, Fortschritt, Kategorie, Vorgängern, Deadline, geschütztem Abgabetermin, Planaufwand, Ist-Terminen und Status. Einen Balken ziehen verschiebt ihn, die Griffe an seinen Enden ändern Anfang oder Ende. In der Tabelle lässt sich die Dauer anklicken und in Arbeitstagen eintragen; das Ende folgt dem Projektkalender. Ein Rechtsklick auf Zeile oder Balken (am Mac auch Control-Klick) bietet Bearbeiten, Duplizieren und Löschen. Eine Kopie hat noch keine Vorgänger; ein gelöschter Vorgang verschwindet auch aus den Vorgängern der anderen. «＋ Sammelvorgang» legt eine neue PSP-Gruppe an; ein Doppelklick auf eine Gruppe ändert ihre Nummer, Kategorie und Bezeichnung, ▼ klappt sie zu.</p>
+  <p><strong>Vorgänger eintragen:</strong> Im Vorgangsdialog stehen oben der erste Vorgänger, seine Anordnungsbeziehung und der Abstand. Jeder weitere kommt über «＋ Vorgänger hinzufügen» dazu und lässt sich mit «Entfernen» wieder lösen. Zur Wahl stehen alle Vorgänge des Plans, nach Anfang sortiert.</p>
   <figure class="abb"><svg viewBox="0 0 1000 290" role="img" aria-label="Drei parallele Fachplanungen führen über drei Ende-Anfang-Beziehungen zu einem gemeinsamen Meilenstein">
-<rect width="1000" height="290" fill="#fff"/><g font-size="14" font-weight="600" fill="#191919"><text x="54" y="69">TWP · Fachbeitrag</text><text x="54" y="137">HLS · Fachbeitrag</text><text x="54" y="205">ELT · Fachbeitrag</text><text x="690" y="144">M07</text><text x="690" y="164" font-size="12" font-weight="400">Beiträge vollständig</text></g>
+<rect width="1000" height="290" fill="#fff"/><g font-size="14" font-weight="600" fill="#191919"><text x="54" y="69">TWP · Fachbeitrag</text><text x="54" y="137">HLS · Fachbeitrag</text><text x="54" y="205">ELT · Fachbeitrag</text><text x="690" y="144">Meilenstein</text><text x="690" y="164" font-size="12" font-weight="400">Beiträge vollständig</text></g>
 <rect x="275" y="44" width="250" height="30" rx="4" fill="#d6e8f8" stroke="#2589d8"/>
 <rect x="275" y="112" width="250" height="30" rx="4" fill="#d6e8f8" stroke="#2589d8"/>
 <rect x="275" y="180" width="250" height="30" rx="4" fill="#d6e8f8" stroke="#2589d8"/>
 <g fill="none" stroke="#5c636d" stroke-width="2"><path d="M525 59H598V154H664"/><path d="M525 127H598"/><path d="M525 195H598V154"/></g>
 <polygon points="664,154 651,147 651,161" fill="#5c636d"/><polygon points="675,141 688,154 675,167 662,154" fill="#2589d8"/>
 <text x="54" y="265" font-size="12" fill="#626c78">Alle Fachplanungen parallel · ein gemeinsames, erst nach allen Pflichtbeiträgen erreichtes Abgabeereignis</text>
-</svg><figcaption>Abbildung 2. Der Meilenstein wartet auf alle erforderlichen Fachbeiträge. Ein Fachplaner ist nicht automatisch der Vorgänger des nächsten.</figcaption></figure>
+</svg><figcaption>Abbildung 3. Der Meilenstein wartet auf alle erforderlichen Fachbeiträge. Ein Fachplaner ist nicht automatisch der Vorgänger des nächsten.</figcaption></figure>
   <div class="a-tab-wrap"><table class="a-tab"><thead><tr><th>Beziehung</th><th>Regel</th><th>Typischer Einsatz</th></tr></thead><tbody>
     <tr><td>EA · Ende–Anfang</td><td>Nachfolger beginnt nach dem Ende des Vorgängers</td><td>Rückmeldung → Überarbeitung</td></tr>
     <tr><td>AA · Anfang–Anfang</td><td>Nachfolger darf beginnen, sobald der Vorgänger begonnen hat</td><td>Parallel beginnende Koordination</td></tr>
@@ -66,7 +249,10 @@
   </tbody></table></div>
   <div class="hinweis">TBA Office rechnet tagesgenau: <strong>EA + 0 AT</strong> erlaubt die Übergabe am selben Kalendertag. Die stundengenaue Logik von Microsoft Project wird damit nicht nachgebildet. Positive Abstände sind Wartezeiten, negative ermöglichen Überlappung. Ein Pfeil ohne sachlich richtige Beziehung hat keinen planerischen Wert.</div>
 
-  <h3>3. Verbindungen im Gantt gezielt einblenden</h3>
+  <h3 id="lesen">3. Lesen: Zeitachse, Lesemodus und Hinweise am Balken</h3>
+  <p>«Tag», «Woche» und «Monat» wählen den Maßstab. «Heute ± 4 Wochen» zeigt vier Wochen vor und nach heute so breit wie das Fenster, «Heute» springt zur roten Linie, «Wochenenden ausblenden» spart Platz. Kurze Balken tragen ihren Namen daneben, und die Namen bleiben beim seitlichen Schieben sichtbar. Wer mit der Maus über einen Balken fährt, sieht ein Kärtchen mit Zeitraum und Arbeitstagen, Kategorie, bis zu vier Vorgängern mit Art und Abstand, etwa «Nach HLS · Abgestimmten Ausführungsbeitrag fertigstellen (Anfang–Anfang +8 AT)», den Puffern aus der Netzprüfung und dem Hinweis «Auf dem kritischen Weg», wenn der Vorgang keinen Puffer hat. Der <strong>Lesemodus</strong> verhindert versehentliches Ziehen und zeigt in der Tabelle nur PSP und Vorgang. Die Farben der Kategorien lassen sich in der Legende ändern; das gilt nur auf dem eigenen Gerät.</p>
+
+  <h3 id="verbindungen">4. Verbindungen im Gantt gezielt einblenden</h3>
   <p>Ein Terminplan kann viele echte Anordnungsbeziehungen enthalten. Damit Balken und Abgaben lesbar bleiben, zeigt TBA Office die Pfeile <strong>nicht automatisch alle gleichzeitig</strong>. Der Schalter <strong>Verbindungen</strong> oben im Gantt hat <strong>vier Modi</strong>: <strong>Aus</strong> blendet alle Pfeile aus; <strong>Übersicht</strong> (Standard) zeigt eine repräsentative Beziehung je Vorgang; <strong>Auswahl</strong> zeigt alle direkten Beziehungen des angeklickten Vorgangs; <strong>Alle</strong> zeigt das gesamte sichtbare Netz für die technische Kontrolle.</p>
   <p><strong>Übersicht</strong> bildet ein sparsames Netzgerüst: Für jeden Vorgang mit Vorgängern wird diejenige eingetragene Verbindung gezeigt, die nach den aktuellen Terminen, der Art der Beziehung (EA, AA, EE, AE), dem Abstand in AT und dem Projektkalender die <strong>engste zeitliche Startbedingung</strong> ergibt. Bei Gleichstand werden Verbindungen über PSP-Gruppen und Beziehungen aus einem Meilenstein bevorzugt; danach entscheidet die stabile Vorgangskennung. Das ist eine <strong>visuelle Auswahl eines Repräsentanten</strong>, ausdrücklich <strong>nicht</strong> eine Berechnung des kritischen Pfads und keine Aussage, dass weitere Vorgänger entbehrlich wären. Bestimmt wird sie aus dem vollständigen Netz, bevor Suchfilter oder eingeklappte Gruppen wirken.</p>
   <p>Im Modus <strong>Übersicht</strong> lässt sich ein Vorgang anklicken: Zum zurückhaltend gezeichneten Netzgerüst kommen dann <strong>alle direkten Verbindungen</strong> dieses Vorgangs hinzu. Eingehende Pfeile von <strong>Vorgängern</strong> sind ocker, ausgehende zu <strong>Nachfolgern</strong> grün. Der Modus <strong>Auswahl</strong> blendet das Netzgerüst dagegen ganz aus und zeigt <em>nur</em> diese direkten Pfeile; ohne ausgewählten Vorgang zeigt er keine. Auswählen lässt sich auch im schreibgeschützten Muster, per Klick in die PSP-Tabelle oder auf Balken und Meilensteine.</p>
@@ -74,11 +260,12 @@
   <p>Der Export <strong>Drucken / PDF</strong> hat daneben eine <strong>eigene</strong> Auswahl <strong>PDF-Verbindungen</strong>. <strong>Ohne (Standard)</strong> erzeugt eine ruhige Übersicht ohne Pfeile, auch wenn am Bildschirm gerade «Alle» gewählt ist. <strong>Alle (technisch)</strong> druckt die vollständigen sichtbaren Anordnungsbeziehungen zur Netzprüfung. Die Druckauswahl ändert weder den Gantt-Modus noch die Daten; im CSV- und JSON-Export bleiben die gespeicherten Abhängigkeiten vollständig erhalten.</p>
   <div class="hinweis"><strong>Wichtig:</strong> «Übersicht» zeigt bewusst nicht alle fachlich erforderlichen Beziehungen. Ihr Repräsentant ist nicht unbedingt der kritische Pfad; gleichzeitige Lieferungen mehrerer Fachplaner bleiben weitere Pflichtvorgänger. Alle vier Ansichten ändern <em>nur die Darstellung</em>, nie das Netz, seine Berechnung, den Basisplan oder die Termine.</div>
 
-  <h3>4. Termine ändern und Folgen prüfen</h3>
+  <h3 id="folgen">5. Termine ändern und Folgen prüfen</h3>
   <p>Termine und Dauer lassen sich im Gantt oder im Vorgangsdialog ändern. Die Terminprüfung weist auf verletzte Beziehungen, Zyklen, fehlende Vorgänger und überschrittene Abgaben hin. Eine manuelle Änderung verschiebt die Nachfolger <strong>nicht</strong> automatisch.</p>
   <p>In der Auswertung des Netzplans lässt sich für einen ausgewählten Vorgang <em>Folgetermine vorschlagen</em> auslösen. Das Werkzeug berechnet eine <strong>Vorher-nachher-Vorschau</strong> für alle erreichbaren Nachfolger, mit mehreren Vorgängern und dem Projektkalender. Erst eine ausdrückliche Bestätigung übernimmt die Änderung; gespeichert wird nur auf den Serverstand, von dem sie ausging.</p>
+  <p>Gespeichert wird von selbst, kurz nach jeder Änderung. Rechts in der Leiste steht der Stand: «Änderungen ungespeichert», «wird gespeichert …» und schließlich «gespeichert · Revision» mit einer laufenden Nummer. «Jetzt speichern» (unter «•••») speichert sofort.</p>
 
-  <h3>5. Basisplan, aktuelle Termine und Ist-Termine</h3>
+  <h3 id="basisplan">6. Basisplan, aktuelle Termine und Ist-Termine</h3>
   <p>Mit <strong>Basisplan sichern</strong> wird ein ausdrücklich benannter Soll-Stand im Projektterminplan abgelegt. In der Auswertung wählt man einen Basisplan und vergleicht ihn mit der aktuellen Planung; im Gantt erscheinen seine Termine als dezente unterbrochene Linie. Bis zu zehn Basispläne sind möglich; einen älteren zu überschreiben ist nicht vorgesehen.</p>
   <figure class="abb"><svg viewBox="0 0 1000 225" role="img" aria-label="Vergleich zwischen Soll-Termin, aktualisiertem Termin und dokumentiertem Ist-Zeitpunkt">
 <rect width="1000" height="225" fill="#fff"/><g stroke="#eceef0"><path d="M300 40V190M425 40V190M550 40V190M675 40V190M800 40V190"/></g>
@@ -87,28 +274,32 @@
 <rect x="365" y="103" width="300" height="19" rx="4" fill="#f28c28"/>
 <circle cx="610" cy="166" r="7" fill="#191919"/><text x="628" y="171" font-size="12" fill="#5c636d">tatsächliches Ergebnis</text>
 <text x="301" y="202" font-size="11" fill="#626c78">Schematische Abweichung: späterer Plan ≠ bereits erfolgte Ausführung</text>
-</svg><figcaption>Abbildung 3. Soll, aktuelle Planung und Ist sind verschiedene Informationen. Eine Planung ist kein Nachweis der Ausführung.</figcaption></figure>
+</svg><figcaption>Abbildung 4. Soll, aktuelle Planung und Ist sind verschiedene Informationen. Eine Planung ist kein Nachweis der Ausführung.</figcaption></figure>
   <p>Für tatsächlich eingetretene Ereignisse gibt es im Vorgangsdialog <strong>Ist-Anfang</strong> und <strong>Ist-Ende</strong>. Sie werden bewusst dokumentiert; ein Fortschritt in Prozent belegt keine Fertigstellung. Die Abweichung zum Basisplan erscheint in <strong>Kalendertagen (KT)</strong>, nicht in Arbeitstagen.</p>
 
-  <h3>6. Kritischer Pfad und Puffer</h3>
+  <h3 id="puffer">7. Kritischer Pfad und Puffer</h3>
   <p>Die Netzplan-Auswertung zeigt <strong>Gesamtpuffer</strong> und <strong>freien Puffer</strong> in AT. Kritisch sind Vorgänge mit einem Gesamtpuffer von 0 AT oder weniger; das Gantt hebt sie hervor. Eine Deadline kann den rechnerischen Puffer begrenzen, ohne den Termin zu verschieben.</p>
   <p>Belastbar ist die Berechnung nur mit konsistenten Vorgängern, gültigen Daten und passendem Kalender. Bei Widersprüchen verweigert das Werkzeug die Pufferberechnung und nennt die Ursache. Einen <strong>Ressourcenabgleich</strong> gibt es nicht; Puffer sind Netzplanwerte, keine Zusage freier Kapazität im Büro.</p>
+  <p>Ein frisch angelegtes Muster zeigt viele kritische Vorgänge, im LPH-5-Muster 29 von 40. Das ist kein Fehler: Das Muster legt jedes Ergebnis so früh wie möglich und eng gekoppelt an, Reserven gibt es noch keine. Reserven plant man ausdrücklich, etwa als eigenen Vorgang vor einer Abgabe, wie die «Schlusskorrektur / Reserve» im Muster LPH 3.</p>
+  <p>Vorgänge, die die Netzprüfung als kritisch berechnet, zeigt das Gantt mit rotem Rahmen; ihr Kärtchen sagt «Auf dem kritischen Weg». Etwas anderes ist das Häkchen «Manuelle Risikomarkierung» im Vorgangsdialog: ein roter Punkt am Balken für ein bekanntes Risiko, etwa eine noch offene Beauftragung. Es wird nicht berechnet und ändert keinen Termin.</p>
 
-  <h3>7. Deadline, geschützter Abgabetermin, Dauer und Aufwand</h3>
+  <h3 id="deadline">8. Deadline, geschützter Abgabetermin, Dauer und Aufwand</h3>
   <p>Eine <strong>Deadline</strong> ist ein Soll-Ziel, das bei Überschreitung warnt; Anfang und Ende ändert sie nicht. Ein <strong>geschützter Abgabetermin</strong> verlangt beim Überschreiten eine ausdrückliche Bestätigung. Beides ist etwas anderes als eine fachliche Abhängigkeit.</p>
   <p>Die <strong>Dauer (AT)</strong> ist die Zeitspanne eines Vorgangs im Kalender, der <strong>Planaufwand (h)</strong> der erwartete Arbeitsumfang in Stunden: 15 AT Dauer können 24 Stunden Arbeit enthalten, wenn sich die Tätigkeit über Wochen verteilt. Personalzuweisungen oder Auslastungspläne leitet das Werkzeug daraus <strong>nicht</strong> ab.</p>
 
-  <h3 id="assistent">8. Der Terminplan-Assistent</h3>
-  <p>Der Assistent im Terminplan prüft und schlägt vor; selbst gespeichert wird dort nichts ohne Bestätigung. Er öffnet sich aus dem Reiter «Terminplan Assistent» unten rechts als eigenes Fenster über dem Gantt: am Kopf lässt es sich verschieben (offen und zu), mit ⤢ vergrößern, an der freien Ecke in der Größe ändern und mit ↗ in einem eigenen Browserfenster öffnen; die Stelle merkt sich das Gerät. Dasselbe Fenster hat der Assistent der Kostenberechnung. Er hat drei Bereiche:</p>
+  <h3 id="assistent">9. Der Terminplan-Assistent</h3>
+  <p>Der Assistent im Terminplan prüft und schlägt vor; gespeichert wird dort nichts ohne Bestätigung. Er sitzt unten rechts und trägt den Namen des eigenen Assistenten aus «Mehr → Mein Assistent», also «Name · Terminplan»; ohne eigenen Namen heißt er «KI-Assistent · Terminplan». Sein Fenster lässt sich am Kopf verschieben (offen und zu), mit ⤢ vergrößern, an der freien Ecke in der Größe ändern und mit ↗ in einem eigenen Browserfenster öffnen; die Stelle merkt sich das Gerät. Dasselbe Fenster hat der Assistent der Kostenberechnung. Oben steht das Gespräch, darunter aufklappbar «Technische Terminprüfung und Kalender».</p>
   <div class="schritte">
-    <div class="schritt"><span class="nr">A</span><div><h4>Abhängigkeiten und Hinweise</h4><p>Die Regelprüfung betrachtet ausschließlich eingetragene Vorgängerbeziehungen (EA, AA, EE, AE), mit Montag bis Freitag als Arbeitstagen abzüglich der arbeitsfreien Tage des Projektkalenders. Pufferzeiten setzt sie nicht an; fachliche Abhängigkeiten, die nicht eingetragen sind, kann sie nicht erkennen. Sie funktioniert auch, wenn die KI nicht erreichbar ist.</p></div></div>
-    <div class="schritt"><span class="nr">B</span><div><h4>Änderung prüfen · Vorschau</h4><p>Einen Vorgang wählen und um einige Arbeitstage verschieben: «Vorschau prüfen» zeigt die verknüpften Nachfolger mit ihren neuen Terminen und die Regelhinweise, «Änderung übernehmen» speichert. Außerdem führt der Assistent den <strong>Projektkalender</strong> mit allen arbeitsfreien Tagen außer den Wochenenden; «Kalender übernehmen» speichert Ergänzungen.</p></div></div>
-    <div class="schritt"><span class="nr">C</span><div><h4>Terminplan Gespräch</h4><p>Fragen in eigenen Worten: Was hängt an diesem Vorgang? Was wäre, wenn die Prüfung des Auftraggebers zwei Tage länger dauert? Die Was-wäre-wenn-Prüfung rechnet, ohne etwas zu schreiben. Aus dem Gespräch entstehen Vorschläge: Termine verschieben, Vorgänge ergänzen oder ändern, die Struktur umbauen oder einen Terminplan aus einem PDF neu aufbauen. Jeder Vorschlag zeigt vorher, was sich ändert, und wird erst mit «Prüfen und übernehmen» gespeichert; «Verwerfen» lässt den Plan unverändert. Vor einem Neuaufbau aus einem PDF wird die alte Fassung gesichert; erkennt der Assistent die Pfeile des PDFs nicht als Vorgängerbeziehungen, ist der Vorschlag nicht freigabefähig.</p></div></div>
+    <div class="schritt"><span class="nr">A</span><div><h4>Gespräch</h4><p>Fragen in eigenen Worten: Was hängt an diesem Vorgang? Was wäre, wenn die Prüfung des Auftraggebers zwei Tage länger dauert? Die Was-wäre-wenn-Prüfung rechnet, ohne etwas zu schreiben. Aus dem Gespräch entstehen Vorschläge: Termine verschieben, Vorgänge ergänzen oder ändern, die Struktur umbauen oder einen Terminplan aus einem PDF neu aufbauen. Jeder Vorschlag zeigt vorher, was sich ändert, und wird erst mit «Prüfen und übernehmen» gespeichert; «Verwerfen» lässt den Plan unverändert. Vor einem Neuaufbau aus einem PDF wird die alte Fassung gesichert; erkennt der Assistent die Pfeile des PDFs nicht als Vorgängerbeziehungen, ist der Vorschlag nicht freigabefähig.</p></div></div>
+    <div class="schritt"><span class="nr">B</span><div><h4>Technische Terminprüfung</h4><p>Die Regelprüfung betrachtet ausschließlich eingetragene Vorgängerbeziehungen (EA, AA, EE, AE), mit Montag bis Freitag als Arbeitstagen abzüglich der arbeitsfreien Tage des Projektkalenders. Pufferzeiten setzt sie nicht an; fachliche Abhängigkeiten, die nicht eingetragen sind, kann sie nicht erkennen. Sie funktioniert auch, wenn die KI nicht erreichbar ist. Unter «Änderung prüfen · Vorschau» einen Vorgang wählen und um einige Arbeitstage verschieben: «Vorschau prüfen» zeigt die verknüpften Nachfolger mit ihren neuen Terminen, «Änderung übernehmen» speichert.</p></div></div>
+    <div class="schritt"><span class="nr">C</span><div><h4>Projektkalender</h4><p>Hier stehen alle arbeitsfreien Tage außer den Wochenenden, als Liste im Format JJJJ-MM-TT. Ergänzungen speichert «Kalender übernehmen»; die Termine bleiben dabei stehen (<a href="#anlegen">Abschnitt 1</a>).</p></div></div>
   </div>
-  <div class="hinweis blau"><strong>Was der Assistent verwendet:</strong> nur diesen Terminplan. Angehängte PDFs und Fotos gehen zur Auswertung an den externen KI-Anbieter des Office. Der Gesprächsverlauf wird für jede Person getrennt gespeichert. Im Muster und ohne Schreibrecht lassen sich Vorschläge nur ansehen.</div>
+  <p>Eine über den Assistenten übernommene Änderung merkt sich das Office als «KI», zusammen mit der Bitte, aus der sie entstand. So erfahren auch die Assistenten des Projektteams, was sich im Terminplan geändert hat und warum.</p>
+  <div class="hinweis blau"><strong>Was der Assistent verwendet:</strong> nur diesen Terminplan. Angehängte PDFs und Fotos gehen zur Auswertung an den externen KI-Anbieter des Office. Der Gesprächsverlauf wird für jede Person getrennt gespeichert. Im Muster und ohne Bearbeitungsrecht lassen sich Vorschläge nur ansehen.</div>
 
-  <h3>9. Datenqualität und Zusammenarbeit</h3>
-  <p>Vor grundlegenden Änderungen empfiehlt sich ein neuer Basisplan; danach die Netzprüfung aufrufen und kontrollieren, ob Fristen, Nachfolger oder der Endtermin betroffen sind. Gespeichert wird mit Revisionsprüfung: Hat inzwischen jemand anderes gespeichert, überschreibt der Terminplan nichts und meldet «Serverstand weicht ab». Dann den eigenen Stand als JSON sichern und den aktuellen Serverstand neu laden.</p>
+  <h3 id="speichern">10. Speichern, Zusammenarbeit, Export und Druck</h3>
+  <p>Vor grundlegenden Änderungen empfiehlt sich ein neuer Basisplan; danach die Netzprüfung aufrufen und kontrollieren, ob Fristen, Nachfolger oder der Endtermin betroffen sind. Gespeichert wird mit Revisionsprüfung: Hat inzwischen jemand anderes gespeichert, überschreibt der Terminplan nichts. Es erscheint der Hinweis <strong>«Speicherkonflikt»</strong> mit zwei Knöpfen: zuerst «Lokale Änderungen als JSON sichern», dann «Serverstand neu laden» und die eigenen Änderungen erneut eintragen. Bis dahin speichert der Plan nichts mehr.</p>
+  <p><strong>CSV</strong> öffnet sich in Excel, mit allen Vorgängen, Terminen, Vorgängern, Puffern und dem Vergleich zum gewählten Basisplan. <strong>JSON exportieren</strong> ist die vollständige Sicherung; <strong>JSON importieren</strong> liest sie wieder ein (nur mit Bearbeitungsrecht). <strong>Drucken / PDF</strong> erzeugt einen Plan im Format <strong>A2 quer</strong>; das LPH-5-Muster passt auf eine Seite. Wer auf A3 druckt, lässt den Druckdialog auf die Seite verkleinern. Die Pfeile stellt man getrennt unter «PDF-Verbindungen» ein (<a href="#verbindungen">Abschnitt 4</a>).</p>
 </section>
 
 <section class="kap" id="planung">
@@ -128,7 +319,7 @@
 <rect x="587" y="252" width="205" height="27" rx="4" fill="#d3eee1"/><text x="606" y="270" font-size="12" fill="#17553a">DIN 276 · Kostenabgleich</text>
 <path d="M797 266H852V332" fill="none" stroke="#5c636d" stroke-width="2"/><path d="M729 129H852M805 61H852" fill="none" stroke="#5c636d" stroke-width="2"/><polygon points="870,319 882,332 870,345 857,332" fill="#191919"/>
 <text x="891" y="328" font-size="12" fill="#2b3036">Abgabe /</text><text x="891" y="345" font-size="12" fill="#2b3036">Freigabe</text>
-</svg><figcaption>Abbildung 4. Objektplanung, Fachplanung, Entscheidungen des Auftraggebers und Kostenberechnung laufen teilweise parallel. Der Abschluss braucht eine vollständige, in sich konsistente Ergebnislage.</figcaption></figure>
+</svg><figcaption>Abbildung 5. Objektplanung, Fachplanung, Entscheidungen des Auftraggebers und Kostenberechnung laufen teilweise parallel. Der Abschluss braucht eine vollständige, in sich konsistente Ergebnislage.</figcaption></figure>
   <h3>Die Grundfrage jedes PSP: Was muss vorliegen, damit etwas anderes beginnen oder enden darf?</h3>
   <p>Ein fachlich brauchbarer Terminplan wird von den benötigten Ergebnissen und Entscheidungen her aufgebaut. Ein Vorgänger ist nicht automatisch «die Zeile darüber». Ein Projektauftakt kann Zeichenarbeit und organisatorische Klärungen parallel auslösen; die nächste Entscheidung darf aber erst fallen, wenn die zugrunde liegenden Unterlagen vollständig und prüfbar sind.</p>
   <div class="beispiele"><div class="beispiel"><strong>Schlechtes Modell</strong>TWP → HLS → ELT → Koordination, obwohl die Fachplanungen parallel arbeiten können. Ein unnötig langer kritischer Pfad entsteht.</div><div class="beispiel"><strong>Besseres Modell</strong>TWP, HLS und ELT beginnen nach geklärten Grundlagen parallel. Ein gemeinsamer Meilenstein wartet auf alle tatsächlich erforderlichen Lieferungen.</div></div>
@@ -164,20 +355,80 @@
   <p class="kicker">Teil III · Fachliche Planung · LPH 5</p>
   <h2>Ausführungsplanung organisieren: von der Grundlage zum ausführungsreifen Planstand</h2>
   <p>Die Leistungsphase 5 setzt Entwurfs- und Genehmigungsplanung in ausführungsreife Unterlagen um. Für Gebäude und Innenräume beschreibt die HOAI Anlage 10 die Ausführungs-, Detail- und Konstruktionszeichnungen (etwa im Maßstab 1:50 bis 1:1), die Koordination und Integration der Fachplanung, die Fortschreibung des Terminplans und die Fortschreibung der Ausführungsplanung während der Ausführung. Arbeitstage nennt die HOAI dafür nicht. Die Dauern des Musters sind <strong>Richtwerte für die Erstplanung</strong>, die Projektleitung und Fachplaner prüfen und vereinbaren.</p>
-  <figure class="abb"><svg viewBox="0 0 1040 375" role="img" aria-label="Parallele Ausführungsplanung Architektur und Fachplanung mit gemeinsamem Schnittstellen- und Planlauf-Gate, Ausgabe und optionaler fortlaufender Anpassung">
-      <rect width="1040" height="375" fill="#fff"/>
-      <g fill="#2b3036" font-size="13" font-weight="700"><text x="28" y="66">Architektur</text><text x="28" y="137">TWP · HLS · ELT</text><text x="28" y="206">Koordination</text><text x="28" y="274">Projektleitung</text></g>
-      <g stroke="#eceef0"><path d="M184 28V322M328 28V322M472 28V322M616 28V322M760 28V322M904 28V322"/></g>
-      <rect x="191" y="47" width="278" height="28" rx="4" fill="#fbd2a8"/><text x="205" y="65" font-size="12" fill="#5a3208">Arbeitsstand 01 · Details</text>
-      <rect x="525" y="47" width="244" height="28" rx="4" fill="#fbd2a8"/><text x="539" y="65" font-size="12" fill="#5a3208">Arbeitsstand 02 · Prüfung</text>
-      <rect x="329" y="117" width="280" height="28" rx="4" fill="#d6e8f8"/><text x="341" y="135" font-size="12" fill="#12406b">Fachbeiträge und Durchbrüche</text>
-      <rect x="639" y="117" width="170" height="28" rx="4" fill="#d6e8f8"/><text x="650" y="135" font-size="12" fill="#12406b">Finale Beiträge</text>
-      <rect x="420" y="187" width="160" height="28" rx="4" fill="#e5e7eb"/><text x="434" y="205" font-size="12" fill="#374151">Planlauf 01</text>
-      <rect x="697" y="187" width="135" height="28" rx="4" fill="#e5e7eb"/><text x="710" y="205" font-size="12" fill="#374151">Planlauf 02</text>
-      <polygon points="879,259 893,274 879,289 865,274" fill="#191919"/><text x="907" y="269" font-size="12" fill="#2b3036">M07: Ausgabe</text><text x="907" y="286" font-size="10" fill="#626c78">erster Stand</text>
-      <g fill="none" stroke="#5c636d" stroke-width="2"><path d="M469 61H496V201H420"/><path d="M609 131H622V201H580"/><path d="M580 201H640V61H525"/><path d="M769 61H851V274H865"/><path d="M809 131H843V274H865"/><path d="M832 201H851V274"/></g>
-      <text x="192" y="341" font-size="11" fill="#626c78">Schematisch: Zeitfenster und Beziehungen, keine tatsächlichen Projekttermine.</text>
-    </svg><figcaption>Abbildung 5. Arbeitsstände und Fachbeiträge überlappen; der Meilenstein der koordinierten Ausgabe wartet auf mehrere abgeschlossene Prüfschritte. Spätere Änderungen aus Ausschreibung und Ausführung sind eigene Ereignisse und gelten nicht als bereits terminiert.</figcaption></figure>
+  <nav class="a-sprung" aria-label="Teil III">
+    <a href="#lph5-zahlen">Das Muster in Zahlen</a><a href="#lph5-meilensteine">Meilensteine</a><a href="#lph5-planlauf">Planlauf</a><a href="#lph5-anpassen">Muster anpassen</a><a href="#lph5-fortschreiben">Fortschreiben</a><a href="#lph5-planner">Planner</a>
+  </nav>
+  <h3 id="lph5-zahlen">Das Muster in Zahlen</h3>
+  <ul class="a-liste">
+    <li><strong>8 PSP-Gruppen</strong> (00 bis 07) mit <strong>45 Vorgängen und Meilensteinen</strong>. Beim Anlegen entstehen 40, bis zur ersten koordinierten Ausgabe M07; die 5 Vorgänge der Fortschreibung (PSP 07) nur auf Wunsch.</li>
+    <li><strong>Pflichtbeiträge</strong> im Muster sind TWP, HLS und ELT. Der Brandschutz steht «sofern erforderlich» darin, ist aber an keinen Meilenstein gebunden. Weitere Disziplinen fehlen bewusst.</li>
+    <li><strong>Zwei Planläufe:</strong> Planlauf 01 (PSP 03) und die Schlusskoordination als Planlauf 02 (05.05).</li>
+    <li><strong>Richtdauer</strong> von M00 bis M07: 94 Arbeitstage, mit den gesetzlichen Feiertagen knapp 20 Kalenderwochen; Betriebsferien kommen hinzu. Ohne die Fortschreibung (PSP 07) ist M07 das Planende.</li>
+  </ul>
+  <figure class="abb abb-scroll"><svg viewBox="0 0 1040 470" role="img" aria-label="Muster LPH 5 im Zeitraster: acht PSP-Gruppen als Balken über rund 23 Wochen, Meilensteine M00 bis M09; der Block 07 ist optional">
+<rect width="1040" height="470" fill="#fff"/>
+<g stroke="#eceef0"><path d="M300.0 56V396"/><path d="M358.3 56V396"/><path d="M416.7 56V396"/><path d="M475.0 56V396"/><path d="M533.3 56V396"/><path d="M591.7 56V396"/><path d="M650.0 56V396"/><path d="M708.3 56V396"/><path d="M766.7 56V396"/><path d="M825.0 56V396"/><path d="M883.3 56V396"/><path d="M941.7 56V396"/><path d="M1000.0 56V396"/></g>
+<g font-size="11" fill="#626c78" text-anchor="middle"><text x="300.0" y="50">0</text><text x="358.3" y="50">2</text><text x="416.7" y="50">4</text><text x="475.0" y="50">6</text><text x="533.3" y="50">8</text><text x="591.7" y="50">10</text><text x="650.0" y="50">12</text><text x="708.3" y="50">14</text><text x="766.7" y="50">16</text><text x="825.0" y="50">18</text><text x="883.3" y="50">20</text><text x="941.7" y="50">22</text><text x="1000.0" y="50">24</text></g>
+<text x="1000" y="34" font-size="11" fill="#626c78" text-anchor="end">Wochen ab M00 · gesetzliche Feiertage berücksichtigt, ohne Betriebsferien</text>
+<rect x="20" y="70" width="1000" height="40" fill="#fafafa"/>
+<text x="28" y="95" font-size="12.5" fill="#2b3036"><tspan font-weight="700">00</tspan>  Organisation und Planungsgrundlagen</text>
+<rect x="300.0" y="80" width="45.8" height="20" rx="4" fill="#e5e7eb" stroke="#6b7280"/>
+<polygon points="300.0,81 309.0,90 300.0,99 291.0,90" fill="#191919" stroke="#191919" stroke-width="1.5"/>
+<text x="300.0" y="78" font-size="11" font-weight="700" fill="#191919" text-anchor="middle">M00</text>
+<polygon points="341.7,81 350.7,90 341.7,99 332.7,90" fill="#191919" stroke="#191919" stroke-width="1.5"/>
+<text x="341.7" y="78" font-size="11" font-weight="700" fill="#191919" text-anchor="middle">M01</text>
+<text x="28" y="135" font-size="12.5" fill="#2b3036"><tspan font-weight="700">01</tspan>  Architektur · Arbeitsstand 01, Leitdetails</text>
+<rect x="345.8" y="120" width="116.7" height="20" rx="4" fill="#fbd2a8" stroke="#f28c28"/>
+<polygon points="458.3,121 467.3,130 458.3,139 449.3,130" fill="#191919" stroke="#191919" stroke-width="1.5"/>
+<text x="458.3" y="118" font-size="11" font-weight="700" fill="#191919" text-anchor="middle">M02</text>
+<rect x="20" y="150" width="1000" height="40" fill="#fafafa"/>
+<text x="28" y="175" font-size="12.5" fill="#2b3036"><tspan font-weight="700">02</tspan>  Fachplanung · Beiträge, Durchbrüche</text>
+<rect x="462.5" y="160" width="120.8" height="20" rx="4" fill="#d6e8f8" stroke="#2589d8"/>
+<polygon points="579.2,161 588.2,170 579.2,179 570.2,170" fill="#191919" stroke="#191919" stroke-width="1.5"/>
+<text x="579.2" y="158" font-size="11" font-weight="700" fill="#191919" text-anchor="middle">M03</text>
+<text x="28" y="215" font-size="12.5" fill="#2b3036"><tspan font-weight="700">03</tspan>  Planlauf 01 · Schnittstellen, Kollisionen</text>
+<rect x="520.8" y="200" width="112.5" height="20" rx="4" fill="#e5e7eb" stroke="#6b7280"/>
+<polygon points="629.2,201 638.2,210 629.2,219 620.2,210" fill="#191919" stroke="#191919" stroke-width="1.5"/>
+<text x="629.2" y="198" font-size="11" font-weight="700" fill="#191919" text-anchor="middle">M04</text>
+<rect x="20" y="230" width="1000" height="40" fill="#fafafa"/>
+<text x="28" y="255" font-size="12.5" fill="#2b3036"><tspan font-weight="700">04</tspan>  Architektur · Details, Arbeitsstand 02</text>
+<rect x="550.0" y="240" width="108.3" height="20" rx="4" fill="#fbd2a8" stroke="#f28c28"/>
+<polygon points="654.2,241 663.2,250 654.2,259 645.2,250" fill="#191919" stroke="#191919" stroke-width="1.5"/>
+<text x="654.2" y="238" font-size="11" font-weight="700" fill="#191919" text-anchor="middle">M05</text>
+<text x="28" y="295" font-size="12.5" fill="#2b3036"><tspan font-weight="700">05</tspan>  Fachplanung abgestimmt · Planlauf 02</text>
+<rect x="633.3" y="280" width="116.7" height="20" rx="4" fill="#d6e8f8" stroke="#2589d8"/>
+<polygon points="745.8,281 754.8,290 745.8,299 736.8,290" fill="#191919" stroke="#191919" stroke-width="1.5"/>
+<text x="745.8" y="278" font-size="11" font-weight="700" fill="#191919" text-anchor="middle">M06</text>
+<rect x="20" y="310" width="1000" height="40" fill="#fafafa"/>
+<text x="28" y="335" font-size="12.5" fill="#2b3036"><tspan font-weight="700">06</tspan>  Prüfung, Qualitätssicherung, Ausgabe</text>
+<rect x="750.0" y="320" width="125.0" height="20" rx="4" fill="#e5e7eb" stroke="#6b7280"/>
+<polygon points="870.8,321 879.8,330 870.8,339 861.8,330" fill="#191919" stroke="#191919" stroke-width="1.5"/>
+<text x="870.8" y="318" font-size="11" font-weight="700" fill="#191919" text-anchor="middle">M07</text>
+<text x="28" y="375" font-size="12.5" fill="#2b3036"><tspan font-weight="700">07</tspan>  Fortschreibung · optional</text>
+<rect x="883.3" y="360" width="91.7" height="20" rx="4" fill="#fff" stroke="#6b7280" stroke-dasharray="6 4"/>
+<polygon points="941.7,361 950.7,370 941.7,379 932.7,370" fill="#fff" stroke="#191919" stroke-width="1.5"/>
+<text x="941.7" y="358" font-size="11" font-weight="700" fill="#191919" text-anchor="middle">M08</text>
+<polygon points="970.8,361 979.8,370 970.8,379 961.8,370" fill="#fff" stroke="#191919" stroke-width="1.5"/>
+<text x="970.8" y="358" font-size="11" font-weight="700" fill="#191919" text-anchor="middle">M09</text>
+<path d="M870.8 62V394" stroke="#191919" stroke-width="1.5" stroke-dasharray="3 3"/>
+<text x="862.8" y="416" font-size="12" fill="#191919" text-anchor="end" font-weight="700">M07 · erste koordinierte Ausgabe nach 94 AT, knapp 20 Wochen</text>
+<text x="28" y="456" font-size="11" fill="#626c78">Muster LPH 5 v0.3: Lage und Länge der Gruppen aus der Vorlage berechnet. Gestrichelt und weiße Meilensteine: optionale Fortschreibung (PSP 07), beim Anlegen nur auf Wunsch.</text>
+</svg><figcaption>Abbildung 6. Das Muster LPH 5 im Zeitraster, aus der Vorlage berechnet: Die Gruppen überlappen, weil Koordination und Fachplanung beginnen, bevor die Architektur fertig ist. Im Projekt rechnet der Plan mit dem eigenen Start und Kalender.</figcaption></figure>
+
+  <h3 id="lph5-meilensteine">Die Meilensteine des Musters</h3>
+  <p>Ein Meilenstein ist erreicht, wenn alle seine Vorgänger fertig sind, nicht weil sein Datum gekommen ist. Die Tabelle nennt, worauf jeder Meilenstein wartet; die Woche zählt im Muster ab M00, wie in Abbildung 6.</p>
+  <div class="a-tab-wrap"><table class="a-tab a-tab-ms"><thead><tr><th>Meilenstein</th><th>PSP</th><th>Bedeutung</th><th>Wartet auf</th><th class="num">Woche</th></tr></thead><tbody>
+    <tr><td><strong>M00</strong></td><td>00.01</td><td>LPH 5 Projektstart, abgestimmter Bearbeitungsrahmen</td><td>—</td><td class="num">0</td></tr>
+    <tr><td><strong>M01</strong></td><td>00.05</td><td>Planungsgrundlagen und Planläufe geklärt</td><td>Ergebnisse LPH 3/4 geprüft, Fachplanerleistungen bestätigt, Planliste und Planläufe definiert</td><td class="num">1,4</td></tr>
+    <tr><td><strong>M02</strong></td><td>01.05</td><td>Arbeitsstand 01 an die Fachplaner übergeben</td><td>Ausführungspläne 1:50, Leitdetails, interne Planprüfung</td><td class="num">5,4</td></tr>
+    <tr><td><strong>M03</strong></td><td>02.07</td><td>Erforderliche Fachbeiträge Arbeitsstand 01 liegen vor</td><td>TWP, HLS, ELT, Schlitz- und Durchbruchsplanung</td><td class="num">9,6</td></tr>
+    <tr><td><strong>M04</strong></td><td>03.04</td><td>Planlauf 01 abgeschlossen, Schnittstellen geklärt</td><td>Konflikte und Durchbrüche aufgelöst, M03</td><td class="num">11,3</td></tr>
+    <tr><td><strong>M05</strong></td><td>04.06</td><td>Integrierter Architekturarbeitsstand 02 prüffähig</td><td>Arbeitsstand 02, Abgleich mit der Fachplanung, interne Prüfung</td><td class="num">12,1</td></tr>
+    <tr><td><strong>M06</strong></td><td>05.07</td><td>Abgestimmte Pflicht-Fachbeiträge vollständig</td><td>TWP, HLS und ELT abgestimmt, Planlauf 02, abschließender Abgleich</td><td class="num">15,3</td></tr>
+    <tr><td><strong>M07</strong></td><td>06.06</td><td>Koordinierte Ausführungsplanung zur Ausgabe bereit</td><td>Finalisierte Pläne, Vollständigkeitsprüfung, Planliste, Planindizes und Ausgabestatus</td><td class="num">19,6</td></tr>
+    <tr><td>M08</td><td>07.02</td><td>Fortgeschriebener Stand an Unternehmen übergeben (optional)</td><td>Anpassung an Ausschreibungsergebnisse</td><td class="num">22</td></tr>
+    <tr><td>M09</td><td>07.05</td><td>Optionaler Folgeplanlauf dokumentiert (optional)</td><td>M08, Rückläufe aus der Ausführung</td><td class="num">23</td></tr>
+  </tbody></table></div>
   <h3>Vor dem ersten Planlauf: Was ist überhaupt freigegeben?</h3>
   <p>Für LPH 5 müssen die gültigen Ergebnisse aus LPH 3 und 4 bekannt sein: Freigaben, genehmigte Unterlagen und gegebenenfalls Auflagen. Ist ein erforderlicher Fachplaner nicht beauftragt, gilt ein Kick-off des Musters nicht stillschweigend als gesicherter Start. Im PSP 00 werden deshalb Grundlagen, Disziplinen, Schnittstellen, Planliste und die geplanten Planläufe getrennt geklärt. Die Planliste sagt, wer welchen Planstand bis wann liefert, wer prüft und was eine «koordinierte Ausgabe» bedeutet.</p>
   <h3>PSP 01: Ausführungsplanung Architektur und Leitdetails</h3>
@@ -190,6 +441,50 @@
   </div>
   <h3>PSP 03: Planlauf 01 als überprüfbarer Koordinationsstand</h3>
   <p>Ein Planlauf ist mehr als eine Besprechung. Er braucht einen definierten Satz von Plänen, eine dokumentierte Liste offener Schnittstellen, Entscheidungen zur Lösung von Kollisionen und eine klare Rückmeldung der Fachplaner. Die Koordination darf beginnen, bevor alle Fachbeiträge endgültig vorliegen; abgeschlossen ist der Planlauf erst, wenn die erforderlichen Beiträge da sind. Erst dann ist der folgende Architekturstand fachlich belastbar.</p>
+  <figure class="abb abb-scroll" id="lph5-planlauf"><svg viewBox="0 0 1040 400" role="img" aria-label="Ein Planlauf in fünf Schritten: Planstand festlegen, verteilen, prüfen, klären und entscheiden, einarbeiten; abgeschlossen erst, wenn alle Pflichtbeiträge eingearbeitet sind">
+<rect width="1040" height="400" fill="#fff"/>
+<ellipse cx="318" cy="196" rx="226" ry="134" fill="none" stroke="#d3d4d2" stroke-width="2" stroke-dasharray="2 6"/>
+<path d="M406.0 72.6 L410.7 73.8 L415.4 75.1 L420.0 76.4 L424.6 77.9 L429.1 79.3 L433.6 80.9 L438.0 82.5 L442.4 84.1 L446.6 85.8 L450.8 87.6 L455.0 89.4 L459.0 91.3 L463.0 93.2 L467.0 95.2 L470.8 97.3 L474.6 99.4 L478.2 101.5 L481.8 103.7 L485.4 105.9 L488.8 108.2" fill="none" stroke="#5c636d" stroke-width="2"/>
+<polygon points="488.8,108.2 483.7,99.6 478.9,106.8" fill="#5c636d"/>
+<path d="M543.2 207.5 L542.7 210.5 L542.0 213.6 L541.3 216.6 L540.5 219.6 L539.5 222.6 L538.4 225.6 L537.2 228.6 L535.9 231.5 L534.5 234.5 L532.9 237.4 L531.3 240.3 L529.5 243.2 L527.7 246.0 L525.7 248.9 L523.6 251.7 L521.4 254.4 L519.1 257.2 L516.7 259.9 L514.2 262.5 L511.6 265.2" fill="none" stroke="#5c636d" stroke-width="2"/>
+<polygon points="511.6,265.2 521.0,261.8 514.8,255.7" fill="#5c636d"/>
+<path d="M346.9 328.9 L344.0 329.1 L341.2 329.3 L338.3 329.5 L335.4 329.6 L332.5 329.7 L329.6 329.8 L326.7 329.9 L323.8 330.0 L320.9 330.0 L318.0 330.0 L315.1 330.0 L312.2 330.0 L309.3 329.9 L306.4 329.8 L303.5 329.7 L300.6 329.6 L297.7 329.5 L294.8 329.3 L292.0 329.1 L289.1 328.9" fill="none" stroke="#5c636d" stroke-width="2"/>
+<polygon points="289.1,328.9 297.7,333.9 298.4,325.2" fill="#5c636d"/>
+<path d="M113.8 253.4 L112.5 251.8 L111.3 250.2 L110.2 248.7 L109.1 247.1 L108.0 245.5 L106.9 243.9 L105.9 242.3 L104.9 240.7 L104.0 239.0 L103.1 237.4 L102.2 235.8 L101.3 234.1 L100.5 232.5 L99.8 230.8 L99.0 229.2 L98.3 227.5 L97.7 225.8 L97.0 224.1 L96.4 222.4 L95.9 220.8" fill="none" stroke="#5c636d" stroke-width="2"/>
+<polygon points="95.9,220.8 94.6,230.7 102.8,228.0" fill="#5c636d"/>
+<path d="M147.2 108.2 L150.6 105.9 L154.2 103.7 L157.8 101.5 L161.4 99.4 L165.2 97.3 L169.0 95.2 L173.0 93.2 L177.0 91.3 L181.0 89.4 L185.2 87.6 L189.4 85.8 L193.6 84.1 L198.0 82.5 L202.4 80.9 L206.9 79.3 L211.4 77.9 L216.0 76.4 L220.6 75.1 L225.3 73.8 L230.0 72.6" fill="none" stroke="#5c636d" stroke-width="2"/>
+<polygon points="230.0,72.6 220.2,70.6 222.4,79.0" fill="#5c636d"/>
+<rect x="220" y="35" width="196" height="54" rx="12" fill="#f4f5f7" stroke="#d3d4d2"/>
+<circle cx="240" cy="54" r="10" fill="#171717"/><text x="240" y="58" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">1</text>
+<text x="256" y="58" font-size="12.5" font-weight="700" fill="#171717">Planstand festlegen</text>
+<text x="234" y="78" font-size="10.8" fill="#5c636d">Planliste, Index, Ausgabestatus</text>
+<rect x="435" y="128" width="196" height="54" rx="12" fill="#f4f5f7" stroke="#d3d4d2"/>
+<circle cx="455" cy="147" r="10" fill="#171717"/><text x="455" y="151" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">2</text>
+<text x="471" y="151" font-size="12.5" font-weight="700" fill="#171717">Verteilen</text>
+<text x="449" y="171" font-size="10.8" fill="#5c636d">an Fachplaner und Bauherrn</text>
+<rect x="353" y="277" width="196" height="54" rx="12" fill="#f4f5f7" stroke="#d3d4d2"/>
+<circle cx="373" cy="296" r="10" fill="#171717"/><text x="373" y="300" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">3</text>
+<text x="389" y="300" font-size="12.5" font-weight="700" fill="#171717">Prüfen</text>
+<text x="367" y="320" font-size="10.8" fill="#5c636d">Kollisionen, Durchbrüche, Fragen</text>
+<rect x="87" y="277" width="196" height="54" rx="12" fill="#f4f5f7" stroke="#d3d4d2"/>
+<circle cx="107" cy="296" r="10" fill="#171717"/><text x="107" y="300" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">4</text>
+<text x="123" y="300" font-size="12.5" font-weight="700" fill="#171717">Klären und entscheiden</text>
+<text x="101" y="320" font-size="10.8" fill="#5c636d">Schnittstellen- und Entscheidungsliste</text>
+<rect x="5" y="128" width="196" height="54" rx="12" fill="#f4f5f7" stroke="#d3d4d2"/>
+<circle cx="25" cy="147" r="10" fill="#171717"/><text x="25" y="151" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">5</text>
+<text x="41" y="151" font-size="12.5" font-weight="700" fill="#171717">Einarbeiten</text>
+<text x="19" y="171" font-size="10.8" fill="#5c636d">neuer Arbeitsstand, neuer Index</text>
+<text x="318" y="188" font-size="15" font-weight="700" fill="#171717" text-anchor="middle">Planlauf n</text>
+<text x="318" y="210" font-size="11.5" fill="#5c636d" text-anchor="middle">abgeschlossen, wenn alle</text><text x="318" y="226" font-size="11.5" fill="#5c636d" text-anchor="middle">Pflichtbeiträge eingearbeitet sind</text>
+<text x="664" y="52" font-size="11" font-weight="700" fill="#70737a" letter-spacing="1">IM MUSTER LPH 5</text>
+<text x="664" y="84" font-size="11.5" font-weight="700" fill="#60636a">03.01</text><text x="712" y="84" font-size="12.5" fill="#171717">Planlauf 01 · Koordination, Kollisionen</text><text x="712" y="102" font-size="11" fill="#5c636d">beginnt, wenn TWP, HLS und ELT 5 AT arbeiten</text>
+<text x="664" y="136" font-size="11.5" font-weight="700" fill="#60636a">03.02</text><text x="712" y="136" font-size="12.5" fill="#171717">Schnittstellenliste, offene Entscheidungen</text><text x="712" y="154" font-size="11" fill="#5c636d">parallel, mit Versatz</text>
+<text x="664" y="188" font-size="11.5" font-weight="700" fill="#60636a">03.03</text><text x="712" y="188" font-size="12.5" fill="#171717">Konflikte und Durchbrüche auflösen</text><text x="712" y="206" font-size="11" fill="#5c636d">endet nicht vor M03</text>
+<text x="664" y="240" font-size="11.5" font-weight="700" fill="#60636a">M04</text><text x="712" y="240" font-size="12.5" fill="#171717">Planlauf 01 abgeschlossen</text><text x="712" y="258" font-size="11" fill="#5c636d">öffnet die abgestimmten Beiträge</text>
+<text x="664" y="292" font-size="11.5" font-weight="700" fill="#60636a">05.05</text><text x="712" y="292" font-size="12.5" fill="#171717">Planlauf 02 · Schlusskoordination</text><text x="712" y="310" font-size="11" fill="#5c636d">vor M06</text>
+<text x="664" y="348" font-size="11.5" fill="#2b3036">Weitere Planläufe: als eigene Vorgänge ergänzen,</text><text x="664" y="366" font-size="11.5" fill="#2b3036">jeder mit seinem Abschluss-Meilenstein.</text>
+<text x="20" y="388" font-size="11" fill="#626c78">Schema. Ein Planlauf ist ein überprüfbarer Koordinationsstand, keine Besprechung.</text>
+</svg><figcaption>Abbildung 7. Ein Planlauf in fünf Schritten. Er beginnt mit einem festgelegten Planstand und endet erst, wenn alle Pflichtbeiträge eingearbeitet sind; rechts die Planläufe im Muster.</figcaption></figure>
   <h3>PSP 04–05: Arbeitsstand 02, Details und Schlusskoordination</h3>
   <p>Ausführungs- und Detailplanung werden präzisiert, während die Fachplaner ihre abgestimmten Beiträge abschließen. Hier liegt ein häufiger Fehler: Ein einzelner Fachbeitrag ist fertig, und ein gemeinsamer Meilenstein wird irrtümlich als erledigt markiert. Der Plan hat deshalb mehrere ausdrückliche Vorgänger an <strong>M06</strong>. Die Schlusskoordination stellt sicher, dass Architektur, HLS, ELT, TWP und weitere erforderliche Disziplinen widerspruchsfrei zueinander passen.</p>
   <h3>PSP 06: Prüfung durch den Auftraggeber, Qualitätssicherung und Ausgabe</h3>
@@ -198,9 +493,86 @@
   <p>Die HOAI nennt ausdrücklich die <strong>Fortschreibung der Ausführungsplanung während der Ausführung</strong>. Je nach Leistungsbild sind auch Montage- und Werkstattpläne der ausführenden Firmen zu prüfen. Im Muster ist PSP 07 deshalb ein <strong>optionaler Orientierungsblock</strong>. Beim Anlegen eines Projektterminplans ist er <strong>standardmäßig nicht aktiviert</strong>; die Projektleitung nimmt ihn im Startdialog hinzu, wenn die Folgeplanläufe konkret planbar sind. Im Muster selbst bleiben alle Vorgänge sichtbar. Die Dauern sind Platzhalter; das tatsächliche Zeitfenster hängt von Ausschreibung, Vergabe, Bauablauf und vertraglichem Prüfumfang ab. Eine Werkstattzeichnung zu prüfen ist etwas anderes, als sie selbst zu erstellen. Nicht anwendbare Vorgänge werden vor der Projektfreigabe entfernt, weitere reale Planläufe ergänzt.</p>
   <h3>Besonders wichtig: LPH 5 ist nicht LPH 6</h3>
   <p>Leistungsverzeichnisse und Vergabeunterlagen gehören in den Grundleistungen der Gebäudeplanung zur LPH 6 und sind kein stiller Pflichtteil des Musters LPH 5. Ausschreibungsergebnisse können dagegen eine Fortschreibung der LPH 5 auslösen. Die Grenze klärt der jeweilige Vertrag.</p>
-  <h3>Wie die Projektleitung das Muster verwendet</h3>
-  <p>Erstens bestätigt sie die tatsächlich vereinbarten Fachplanungen. Zweitens stimmt sie Abgaben und Zahl der Planläufe auf das Bauvorhaben ab. Drittens prüft sie Bearbeitungs- und Prüffristen mit den Verantwortlichen. Schließlich gilt kein Meilenstein allein wegen seines Datums als erreicht: Entscheidend ist der nachweislich vollständige und koordinierte Planstand. Die Denkweise aus LPH 3 gilt weiter: <strong>Fertigstellung einer Teilaufgabe</strong> ist nicht automatisch <strong>Freigabe einer gemeinsamen Lieferung</strong>.</p>
-  <div class="hinweis"><strong>Verbindlichkeit:</strong> Das Muster ist eine erste Struktur für ein privates Bauvorhaben mit mehreren Fachdisziplinen. Es gibt keine allgemeine Planungsdauer nach HOAI und keine Aussage, dass TWP, HLS, ELT und BRS in jedem Projekt vollständig erforderlich sind. Die 45 Vorgänge und Meilensteine des Musters und ihre Verknüpfungen werden vor der Nutzung an den Auftrag angepasst.</div>
+
+  <h3 id="lph5-anpassen">Das Muster an das Projekt anpassen</h3>
+  <p>Das Muster ist eine erste Struktur für ein privates Bauvorhaben mit mehreren Fachdisziplinen. Vor dem ersten Basisplan passt die Projektleitung es an den Auftrag an, am besten in dieser Reihenfolge:</p>
+  <div class="schritte">
+    <div class="schritt"><span class="nr">1</span><div><h4>Weitere Fachplanung ergänzen</h4><p>Eine beauftragte Disziplin, etwa Bauphysik, Fassade, Freianlagen oder Akustik, bekommt wie die TWP einen Vorgang in PSP 02 und einen in PSP 05. Am schnellsten mit einer Kopie: Rechtsklick auf «TWP · Tragwerks-/Ausführungsgrundlagen und Schalplanung» → Duplizieren. Die Kopie steht am Ende ihrer Gruppe (etwa 02.08), liegt einen Tag nach dem Original und hat noch keine Vorgänger. Umbenennen, «Verantwortlich» und die vereinbarten Termine eintragen und den Vorgänger des Originals setzen: «Fachplaner prüfen Architekturgrundlagen …», EA, 1 AT. Dann im Dialog von <strong>M03</strong> «＋ Vorgänger hinzufügen»: die neue Fachplanung, EA, 0 AT.</p><p>In PSP 05 ebenso, mit «TWP · Abgestimmten Ausführungsbeitrag fertigstellen» als Vorlage: Vorgänger sind M04 (EA, 1 AT) und «Ausführungsplanung Architektur · Arbeitsstand 02 fortschreiben» (AA, 5 AT), der Meilenstein ist <strong>M06</strong>. Werden die Pläne der neuen Disziplin in den Planläufen geprüft, wird sie auch Vorgänger von Planlauf 01 (03.01, AA, 5 AT), der Schlusskoordination (05.05, AA, 8 AT) und des abschließenden Abgleichs (05.06, EE, 0 AT).</p></div></div>
+    <div class="schritt"><span class="nr">2</span><div><h4>Nicht beauftragte Fachplanung entfernen</h4><p>Ihre Vorgänge löschen. Der Brandschutz (02.05 und 05.04) hängt im Muster an keinem Meilenstein; ist er beauftragt und verpflichtend, wird er wie in Schritt 1 Vorgänger von M03 und M06.</p></div></div>
+    <div class="schritt"><span class="nr">3</span><div><h4>Planläufe festlegen</h4><p>Ein weiterer Planlauf bekommt eigene Vorgänge (Koordination, Konflikte auflösen) und einen Meilenstein «Planlauf 03 abgeschlossen»; was danach kommt, hängt an diesem Meilenstein.</p></div></div>
+    <div class="schritt"><span class="nr">4</span><div><h4>Fristen des Bauherrn eintragen</h4><p>Die 5 AT für die Prüfung durch den Bauherrn (06.01) sind ein Vorschlag des Büros. Die vereinbarte Frist eintragen; einen fest zugesagten Termin als geschützten Abgabetermin.</p></div></div>
+    <div class="schritt"><span class="nr">5</span><div><h4>Dauern abstimmen</h4><p>Mit den Fachplanern die Bearbeitungszeiten vereinbaren; bei Abweichungen Ende oder Dauer ändern und die Folgetermine vorschlagen lassen (<a href="#folgen">Abschnitt 5</a>).</p></div></div>
+    <div class="schritt"><span class="nr">6</span><div><h4>Prüfen und festhalten</h4><p>«Auswertung · Netzplan» öffnen: Planende, kritische Vorgänge, keine Warnungen im Assistenten. Dann den Basisplan sichern (<a href="#basisplan">Abschnitt 6</a>).</p></div></div>
+  </div>
+  <figure class="abb abb-scroll"><svg viewBox="0 0 1040 404" role="img" aria-label="Eine weitere Fachplanung, hier Fassade, wird in PSP 02 und PSP 05 ergänzt und im Vorgangsdialog von M03 und M06 als weiterer Vorgänger eingetragen">
+<rect width="1040" height="404" fill="#fff"/>
+<text x="20" y="34" font-size="11" font-weight="700" fill="#70737a" letter-spacing="1">PSP 02 · ARBEITSSTAND 01</text>
+<rect x="20" y="50" width="236" height="26" rx="5" fill="#d6e8f8" stroke="#2589d8" stroke-width="1"/>
+<text x="30" y="67.5" font-size="12" fill="#12406b" font-weight="500">TWP · Ausführungsgrundlagen</text>
+<rect x="20" y="84" width="236" height="26" rx="5" fill="#d6e8f8" stroke="#2589d8" stroke-width="1"/>
+<text x="30" y="101.5" font-size="12" fill="#12406b" font-weight="500">HLS · Systeme, Dimensionierung</text>
+<rect x="20" y="118" width="236" height="26" rx="5" fill="#d6e8f8" stroke="#2589d8" stroke-width="1"/>
+<text x="30" y="135.5" font-size="12" fill="#12406b" font-weight="500">ELT · Anlagen, Trassen</text>
+<rect x="20" y="152" width="236" height="26" rx="5" fill="#fff" stroke="#2589d8" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="30" y="169.5" font-size="12" fill="#12406b" font-weight="700">FAS · Fassadenplanung (neu)</text>
+<path d="M256 63H290V114H306" fill="none" stroke="#5c636d" stroke-width="1.5"/>
+<path d="M256 97H290V114H306" fill="none" stroke="#5c636d" stroke-width="1.5"/>
+<path d="M256 131H290V114H306" fill="none" stroke="#5c636d" stroke-width="1.5"/>
+<path d="M256 165H290V114H306" fill="none" stroke="#2589d8" stroke-width="2.5" stroke-dasharray="6 4"/>
+<polygon points="320,103 331,114 320,125 309,114" fill="#191919"/><text x="338" y="118" font-size="12.5" font-weight="700" fill="#191919">M03</text>
+<text x="20" y="214" font-size="11" font-weight="700" fill="#70737a" letter-spacing="1">PSP 05 · ABGESTIMMT</text>
+<rect x="20" y="230" width="236" height="26" rx="5" fill="#d6e8f8" stroke="#2589d8" stroke-width="1"/>
+<text x="30" y="247.5" font-size="12" fill="#12406b" font-weight="500">TWP · abgestimmter Beitrag</text>
+<rect x="20" y="264" width="236" height="26" rx="5" fill="#d6e8f8" stroke="#2589d8" stroke-width="1"/>
+<text x="30" y="281.5" font-size="12" fill="#12406b" font-weight="500">HLS · abgestimmter Beitrag</text>
+<rect x="20" y="298" width="236" height="26" rx="5" fill="#d6e8f8" stroke="#2589d8" stroke-width="1"/>
+<text x="30" y="315.5" font-size="12" fill="#12406b" font-weight="500">ELT · abgestimmter Beitrag</text>
+<rect x="20" y="332" width="236" height="26" rx="5" fill="#fff" stroke="#2589d8" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="30" y="349.5" font-size="12" fill="#12406b" font-weight="700">FAS · abgestimmter Beitrag (neu)</text>
+<path d="M256 243H290V294H306" fill="none" stroke="#5c636d" stroke-width="1.5"/>
+<path d="M256 277H290V294H306" fill="none" stroke="#5c636d" stroke-width="1.5"/>
+<path d="M256 311H290V294H306" fill="none" stroke="#5c636d" stroke-width="1.5"/>
+<path d="M256 345H290V294H306" fill="none" stroke="#2589d8" stroke-width="2.5" stroke-dasharray="6 4"/>
+<polygon points="320,283 331,294 320,305 309,294" fill="#191919"/><text x="338" y="298" font-size="12.5" font-weight="700" fill="#191919">M06</text>
+<text x="338" y="316" font-size="10.5" fill="#5c636d">dazu Planlauf 02 und</text><text x="338" y="330" font-size="10.5" fill="#5c636d">Schlussabgleich</text>
+<text x="338" y="136" font-size="10.5" fill="#5c636d">dazu Durchbrüche</text>
+<rect x="520" y="34" width="500" height="318" rx="16" fill="#fff" stroke="#d3d4d2"/>
+<text x="542" y="68" font-size="15" font-weight="700" fill="#171717">Vorgang bearbeiten · M03</text><text x="998" y="68" font-size="16" fill="#8a9099" text-anchor="end">×</text>
+<text x="542" y="100" font-size="11" font-weight="600" fill="#5c636d">Vorgänger</text><text x="766" y="100" font-size="11" font-weight="600" fill="#5c636d">Anordnungsbeziehung</text><text x="924" y="100" font-size="11" font-weight="600" fill="#5c636d">Abstand (AT)</text>
+<rect x="542" y="108" width="214" height="28" rx="8" fill="#fff" stroke="#d9dfe5"/><text x="552" y="126.5" font-size="11.5" fill="#2b3036" font-weight="400">TWP · Ausführungsgrundlagen</text>
+<rect x="766" y="108" width="148" height="28" rx="8" fill="#fff" stroke="#d9dfe5"/><text x="776" y="126.5" font-size="11.5" fill="#2b3036" font-weight="400">EA · Ende–Anfang</text>
+<rect x="924" y="108" width="74" height="28" rx="8" fill="#fff" stroke="#d9dfe5"/><text x="934" y="126.5" font-size="11.5" fill="#2b3036" font-weight="400">0</text>
+<text x="542" y="162" font-size="11" font-weight="600" fill="#5c636d">Weitere Vorgänger</text>
+<rect x="542" y="170" width="214" height="28" rx="8" fill="#fff" stroke="#d9dfe5"/><text x="552" y="188.5" font-size="11.5" fill="#2b3036" font-weight="400">HLS · Systeme, Dimensionierung</text>
+<rect x="766" y="170" width="148" height="28" rx="8" fill="#fff" stroke="#d9dfe5"/><text x="776" y="188.5" font-size="11.5" fill="#2b3036" font-weight="400">EA · Ende–Anfang</text>
+<rect x="924" y="170" width="74" height="28" rx="8" fill="#fff" stroke="#d9dfe5"/><text x="934" y="188.5" font-size="11.5" fill="#2b3036" font-weight="400">0</text>
+<rect x="542" y="206" width="214" height="28" rx="8" fill="#fff" stroke="#d9dfe5"/><text x="552" y="224.5" font-size="11.5" fill="#2b3036" font-weight="400">ELT · Anlagen, Trassen</text>
+<rect x="766" y="206" width="148" height="28" rx="8" fill="#fff" stroke="#d9dfe5"/><text x="776" y="224.5" font-size="11.5" fill="#2b3036" font-weight="400">EA · Ende–Anfang</text>
+<rect x="924" y="206" width="74" height="28" rx="8" fill="#fff" stroke="#d9dfe5"/><text x="934" y="224.5" font-size="11.5" fill="#2b3036" font-weight="400">0</text>
+<rect x="542" y="242" width="214" height="28" rx="8" fill="#fff" stroke="#d9dfe5"/><text x="552" y="260.5" font-size="11.5" fill="#2b3036" font-weight="400">Schlitz-, Durchbruchsplanung</text>
+<rect x="766" y="242" width="148" height="28" rx="8" fill="#fff" stroke="#d9dfe5"/><text x="776" y="260.5" font-size="11.5" fill="#2b3036" font-weight="400">EA · Ende–Anfang</text>
+<rect x="924" y="242" width="74" height="28" rx="8" fill="#fff" stroke="#d9dfe5"/><text x="934" y="260.5" font-size="11.5" fill="#2b3036" font-weight="400">0</text>
+<rect x="542" y="278" width="214" height="28" rx="8" fill="#eef5ff" stroke="#0062cc"/><text x="552" y="296.5" font-size="11.5" fill="#0062cc" font-weight="700">FAS · Fassadenplanung (neu)</text>
+<rect x="766" y="278" width="148" height="28" rx="8" fill="#eef5ff" stroke="#0062cc"/><text x="776" y="296.5" font-size="11.5" fill="#0062cc" font-weight="700">EA · Ende–Anfang</text>
+<rect x="924" y="278" width="74" height="28" rx="8" fill="#eef5ff" stroke="#0062cc"/><text x="934" y="296.5" font-size="11.5" fill="#0062cc" font-weight="700">0</text>
+<text x="542" y="334" font-size="12" font-weight="700" fill="#0062cc">＋ Vorgänger hinzufügen</text>
+<path d="M376 110H512" stroke="#2589d8" stroke-width="1.5" stroke-dasharray="3 4"/>
+<text x="20" y="394" font-size="11" fill="#626c78">Schema mit einer Beispieldisziplin. Dasselbe gilt für Bauphysik, Freianlagen, Akustik oder jede andere beauftragte Fachplanung.</text>
+</svg><figcaption>Abbildung 8. Eine weitere Fachplanung, hier als Beispiel die Fassade, steht in PSP 02 und PSP 05 und ist im Vorgangsdialog von M03 und M06 als weiterer Vorgänger eingetragen.</figcaption></figure>
+  <div class="hinweis"><strong>Faustregel:</strong> Jede beauftragte Pflichtleistung hat einen Vorgang und hängt an dem Meilenstein, der ohne sie nicht erreicht ist. Ein fehlender Pfeil spart keine Zeit, er versteckt eine Lücke. Dabei gilt die Denkweise aus LPH 3 weiter: <strong>Fertigstellung einer Teilaufgabe</strong> ist nicht automatisch <strong>Freigabe einer gemeinsamen Lieferung</strong>.</div>
+
+  <h3 id="lph5-fortschreiben">Fortschreiben während der LPH 5</h3>
+  <p>Ein Terminplan der Ausführungsplanung lebt von kurzen Abständen. Bewährt hat sich ein fester Termin jede Woche, etwa im Jour fixe, mit vier Fragen:</p>
+  <ul class="a-liste">
+    <li><strong>Was ist erledigt?</strong> Ist-Anfang und Ist-Ende nur eintragen, wenn das Ergebnis vorliegt; der Fortschritt in Prozent bleibt eine Schätzung.</li>
+    <li><strong>Was kommt später?</strong> Das Ende des Vorgangs verschieben und für ihn in «Auswertung · Netzplan» die Folgetermine vorschlagen lassen; die Vorschau zeigt, welche Meilensteine wandern. Oder den Assistenten fragen: «Was passiert, wenn HLS fünf Arbeitstage später liefert?»</li>
+    <li><strong>Was hat der Planlauf ergeben?</strong> Offene Schnittstellen, Fragen und Entscheidungen gehören in die Listen des Projekts (Work → Listen: Klärungsliste, Schnittstellen, Entscheidungsliste), Plannummern, Indizes und Ausgaben in die Planliste und die Ausgaben. Der Terminplan zeigt nur, bis wann.</li>
+    <li><strong>Was ist freigegeben?</strong> Nach einer Freigabe einen neuen Basisplan sichern; der alte bleibt zum Vergleich.</li>
+  </ul>
+
+  <h3 id="lph5-planner">Terminplan und Planner in LPH 5</h3>
+  <p>Für LPH 5 gibt es keinen Muster-Planner. Die Aufgaben des Büros legt die Projektleitung im Planner des Projekts an oder lässt sie sich vom Assistenten vorschlagen. Im Feld «Terminplan PSP» einer Aufgabe steht, zu welchem Vorgang sie gehört, etwa «01.02»; das ist ein Verweis für den Überblick. Termine übernimmt der Planner daraus nicht: «Termine aus Terminplan» gibt es nur für Aufgaben, die mit Vorgängen verknüpft sind, wie im Muster-Planner LPH 3 (<a href="#masterplanner">Teil IV</a>).</p>
+  <div class="hinweis"><strong>Verbindlichkeit:</strong> Es gibt keine allgemeine Planungsdauer nach HOAI und keine Aussage, dass TWP, HLS, ELT und Brandschutz in jedem Projekt vollständig erforderlich sind. Die Vorgänge und Meilensteine des Musters und ihre Verknüpfungen werden vor der Nutzung an den Auftrag angepasst; kein Meilenstein gilt allein wegen seines Datums als erreicht.</div>
 </section>
 
 <section class="kap" id="masterplanner">
@@ -228,6 +600,48 @@
   <div class="hinweis"><strong>Vor der Übernahme in das Büromuster:</strong> Aufgaben, Vertragsumfang, Schnittstellen, Anwendbarkeit und Aufwand gemeinsam freigeben. Arbeitsstunden werden nicht aus der Dauer des Terminplans abgeleitet; der Muster-Planner enthält bewusst keine pauschalen Stundenansätze und keine Zuweisungen an Mitarbeitende.</div>
 </section>
 
+<section class="kap" id="fragen">
+  <p class="kicker">Teil V · Nachschlagen</p>
+  <h2>Häufige Fragen und Begriffe</h2>
+  <div class="a-fragen">
+    <details><summary>Oben rechts steht «nur Ansicht». Warum?</summary><p>Bearbeiten dürfen das Projektteam, die Projektleitung, die Administration und wer den Plan angelegt hat. Ins Team aufnehmen können alle, die schon im Team sind, die Person, die das Projekt angelegt hat, und die Administration: Werkzeuge → Projekte → «Mitglieder». Die Muster sind immer nur zur Ansicht. Nach einem Speicherkonflikt speichert der Plan nichts mehr, bis er neu geladen ist (<a href="#speichern">Abschnitt 10</a>).</p></details>
+    <details><summary>In Work fehlt der Abschnitt «Terminplan».</summary><p>«＋ Abschnitt» am Ende der Abschnitte (in der Reiterleiste nur «＋») → Terminplan → Hinzufügen. Die Wahl gilt für das ganze Projektteam; Ausblenden löscht nichts. Wird ein Terminplan angelegt, erscheint der Abschnitt von selbst.</p></details>
+    <details><summary>Ich sehe nicht alle Pfeile.</summary><p>Standard ist «Übersicht» mit einer Beziehung je Vorgang. Ein Klick auf einen Vorgang zeigt zusätzlich alle seine Vorgänger (ocker) und Nachfolger (grün); «Alle» zeigt das ganze Netz (<a href="#verbindungen">Abschnitt 4</a>).</p></details>
+    <details><summary>Ich habe einen Vorgang verschoben, die Nachfolger bleiben stehen.</summary><p>Das ist Absicht: Eine Änderung von Hand verschiebt nichts mit. Den Vorgang auswählen, «Auswertung · Netzplan» → «Folgetermine vorschlagen», die Vorschau prüfen und übernehmen (<a href="#folgen">Abschnitt 5</a>).</p></details>
+    <details><summary>Der Plan meldet viele kritische Vorgänge.</summary><p>Im frisch angelegten Muster ist das normal, weil es noch keine Reserven gibt (<a href="#puffer">Abschnitt 7</a>). Beunruhigend ist erst eine Deadline-Warnung oder ein Meilenstein, der hinter einen vereinbarten Termin rutscht.</p></details>
+    <details><summary>«Speicherkonflikt» erscheint.</summary><p>Jemand anderes hat inzwischen gespeichert. Zuerst «Lokale Änderungen als JSON sichern», dann «Serverstand neu laden» und die eigenen Änderungen erneut eintragen.</p></details>
+    <details><summary>Die Betriebsferien fehlen im Plan.</summary><p>Beim Anlegen unter «Weitere arbeitsfreie Tage». In einem bestehenden Plan im Assistenten unter «Technische Terminprüfung und Kalender» → «Kalender übernehmen»; danach die Vorgänge prüfen, die über die Ferien laufen (<a href="#anlegen">Abschnitt 1</a>).</p></details>
+    <details><summary>Das Projekt hat eine neue Nummer oder einen neuen Namen.</summary><p>Werkzeuge → Projekte → «Bearbeiten»; das dürfen die Administration und die Projektleitung. Der Terminplan zeigt beides beim nächsten Öffnen aus dem Projekt, in der Kopfzeile und im PDF.</p></details>
+    <details><summary>Wie bekommt der Bauherr den Plan?</summary><p>«Drucken / PDF» erzeugt einen Plan im Format A2 quer; ohne Pfeile (Standard) ist er am besten lesbar. Wer auf A3 druckt, lässt den Druckdialog auf die Seite verkleinern. Für Excel gibt es «CSV».</p></details>
+    <details><summary>Kann ich die Fortschreibung nach der Ausgabe (PSP 07) später noch aufnehmen?</summary><p>Nicht mehr über den Dialog beim Anlegen. Die Vorgänge lassen sich von Hand anlegen oder über das Gespräch mit dem Assistenten vorschlagen lassen; Vorbild sind die Vorgänge von PSP 07 im Muster.</p></details>
+  </div>
+
+  <h3 id="begriffe">Begriffe</h3>
+  <div class="a-tab-wrap"><table class="a-tab a-begriffe"><tbody>
+    <tr><td>AT</td><td>Arbeitstag: Montag bis Freitag ohne die arbeitsfreien Tage des Projektkalenders. Dauern, Abstände und Puffer rechnen in AT.</td></tr>
+    <tr><td>KT</td><td>Kalendertag. Abweichungen zum Basisplan stehen in KT.</td></tr>
+    <tr><td>PSP</td><td>Projektstrukturplan. Die Nummer, etwa 02.03, ergibt sich aus Gruppe und Reihenfolge.</td></tr>
+    <tr><td>Sammelvorgang</td><td>Eine PSP-Gruppe, etwa 02 «Fachplanungsbeiträge und Schlitz-/Durchbruchsplanung»; ihr Balken reicht vom frühesten Anfang bis zum spätesten Ende.</td></tr>
+    <tr><td>Vorgang, Meilenstein</td><td>Arbeit mit Dauer und Ergebnis; Zustand oder Entscheidung mit 0 AT.</td></tr>
+    <tr><td>Vorgänger, Nachfolger</td><td>Was vorliegen muss, damit etwas beginnen oder enden darf, und was davon abhängt.</td></tr>
+    <tr><td>EA, AA, EE, AE</td><td>Die vier Anordnungsbeziehungen: Ende–Anfang, Anfang–Anfang, Ende–Ende, Anfang–Ende (<a href="#bearbeiten">Abschnitt 2</a>).</td></tr>
+    <tr><td>Abstand</td><td>Wartezeit (positiv) oder Überlappung (negativ) zwischen Vorgänger und Nachfolger, in AT.</td></tr>
+    <tr><td>Basisplan</td><td>Gesicherter Soll-Stand zum Vergleich; bis zu zehn je Terminplan.</td></tr>
+    <tr><td>Ist-Anfang, Ist-Ende</td><td>Tatsächlich eingetretene Termine, nur mit Beleg.</td></tr>
+    <tr><td>Gesamtpuffer</td><td>Um wie viele AT sich ein Vorgang verschieben kann, ohne das Planende zu verschieben.</td></tr>
+    <tr><td>Freier Puffer</td><td>Um wie viele AT sich ein Vorgang verschieben kann, ohne einen Nachfolger zu verschieben.</td></tr>
+    <tr><td>Kritisch</td><td>Gesamtpuffer von 0 AT oder weniger.</td></tr>
+    <tr><td>Risikomarkierung</td><td>Häkchen im Vorgangsdialog für ein bekanntes Risiko, am Balken ein roter Punkt. Von Hand gesetzt, nicht berechnet.</td></tr>
+    <tr><td>Deadline</td><td>Zieltermin, der bei Überschreitung warnt und nichts verschiebt.</td></tr>
+    <tr><td>Geschützter Abgabetermin</td><td>Termin, dessen Überschreiten ausdrücklich bestätigt werden muss.</td></tr>
+    <tr><td>Planaufwand</td><td>Erwartete Arbeitsstunden, unabhängig von der Dauer.</td></tr>
+    <tr><td>Projektkalender</td><td>Die arbeitsfreien Tage des Terminplans außer den Wochenenden.</td></tr>
+    <tr><td>Arbeitsstand</td><td>Ein festgelegter Zwischenstand der Pläne, etwa Arbeitsstand 01.</td></tr>
+    <tr><td>Planlauf</td><td>Überprüfbarer Koordinationsstand: Planstand festlegen, verteilen, prüfen, klären und entscheiden, einarbeiten (<a href="#lph5-planlauf">Abbildung 7</a>).</td></tr>
+    <tr><td>Planliste, Planindex</td><td>Verzeichnis der Pläne mit Nummer, Index und Ausgabestatus (Work → Listen).</td></tr>
+  </tbody></table></div>
+</section>
+
 <section class="kap a-quellen" id="quellen">
   <p class="kicker">Grundlagen</p>
   <h2>Nachlesen und vertiefen</h2>
@@ -235,9 +649,14 @@
   <p>Für LPH 5 besonders relevant: <a href="https://www.gesetze-im-internet.de/hoai_2013/anlage_14.html" target="_blank" rel="noopener noreferrer">HOAI Anlage 14 (Tragwerksplanung)</a> und <a href="https://www.gesetze-im-internet.de/hoai_2013/anlage_15.html" target="_blank" rel="noopener noreferrer">HOAI Anlage 15 (Technische Ausrüstung)</a>, insbesondere Schlitz- und Durchbruchsplanung sowie die Prüfung der erforderlichen Montage- und Werkstattplanung.</p>
   <p>Für die Terminplanung: <a href="https://support.microsoft.com/en-us/project/how-project-schedules-tasks-behind-the-scenes" target="_blank" rel="noopener noreferrer">Microsoft Project, How Project schedules tasks</a>, <a href="https://support.microsoft.com/en-us/project/predecessors-task-field" target="_blank" rel="noopener noreferrer">Predecessors</a> und <a href="https://support.microsoft.com/en-us/project/manage-your-project-s-critical-path" target="_blank" rel="noopener noreferrer">Critical path</a>. Microsoft Project dient als Vergleichsmaßstab, nicht als Behauptung vollständiger Funktionsgleichheit.</p>
   <p>Für Bemusterung und Kostenberechnung in LPH 3: <a href="https://www.byak.de/aktuelles/newsdetail/muster-schnittstellenkatalog.html" target="_blank" rel="noopener noreferrer">ByAK, Muster-Schnittstellenkatalog</a>, <a href="https://www.dabonline.de/recht/die-feinheiten-der-kostenberechnung" target="_blank" rel="noopener noreferrer">DAB, Die Feinheiten der Kostenberechnung</a> und die <a href="./kostenberechnung-hilfe.html">Anleitung zur Kostenberechnung</a> mit ihren Quellen zur DIN 276.</p>
-  <p class="meta">Alle fünf Grafiken sind didaktische Schemata ohne Kundendaten und ohne Screenshots von Projekten. Anleitungsstand: 21.11.2026.</p>
+  <p class="meta">Alle acht Abbildungen sind didaktische Schemata ohne Kundendaten und ohne Bildschirmfotos von Projekten; Abbildung 6 ist aus der Vorlage LPH 5 v0.3 berechnet. Anleitungsstand: 30.11.2026.</p>
 </section>
 <footer class="a-fuss">TBA Office · Internes Arbeitsmittel · Richtdauern und Projekterfordernisse vor der Verwendung prüfen · Siehe auch die <a href="./kostenberechnung-hilfe.html">Anleitung zur Kostenberechnung</a>.</footer>
 </main>
+<script>
+// Beim Drucken sind alle Fragen aufgeklappt.
+addEventListener('beforeprint',()=>document.querySelectorAll('details').forEach(d=>{d.dataset.zu=d.open?'':'1';d.open=true}));
+addEventListener('afterprint',()=>document.querySelectorAll('details[data-zu="1"]').forEach(d=>{d.open=false}));
+</script>
 </body>
 </html>

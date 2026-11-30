@@ -49,7 +49,7 @@ test('Reiter: Terminplan und Kostenberechnung sind Ansichten von Work, mit eigen
   assert.match(projects,/if\(typeof onCreated==='function'\)\{window\.ISABELLA_APP\?\.closeModal\?\.\(\);onCreated\(data\.id\);return\}/);
   // Nur eine Kostenberechnung «anlegen» im Rahmen; abgebrochen meldet die Seite selbst.
   assert.match(work,/e\.origin!==location\.origin\|\|e\.data\?\.tbaOfficeTool!=='abgebrochen'/);
-  for(const v of ['work.js?v=office72','shell.js?v=office72','office-projects.js?v=office62','work-polish.css?v=8','work-buckets.css?v=4'])
+  for(const v of ['work.js?v=office72','shell.js?v=office72','office-projects.js?v=office63','work-polish.css?v=8','work-buckets.css?v=4'])
     assert.ok(index.includes(v),'Version fehlt: '+v);
 });
 
@@ -174,6 +174,8 @@ test('Abschnitte je Projekt: «+» am Ende der Reiter, für das ganze Team, Ausb
   assert.match(work,/b\.hidden=projectKey===OFFICE_ROOT\|\|!abschnittAn\(b\.dataset\.workView\)/);
   assert.match(work,/if\(!abschnittAn\(view\)\)\{view='overview';localStorage\.setItem\('minds-work-view',view\)\}/);
   assert.match(work,/if\(!abschnittAn\(kind\)&&!await abschnittAendern\(kind,true\)\)return;/);
+  // Ein neuer Terminplan (auch unter Werkzeuge angelegt) nimmt seinen Abschnitt auf (30.11.2026).
+  assert.match(read('app/office-projects.js'),/if\(saveError\|\|!data\?\.id\)throw Error\('Terminplan konnte nicht erstellt werden\.'\);\n(?:\s*\/\/[^\n]*\n)+\s*try\{await sb\(\)\.from\('office_project_abschnitte'\)\.insert\(\{project_id:project\.id,abschnitt:'terminplan',created_by:userId\}\)\}catch\{\}/);
   assert.match(work,/if\(b\.dataset\.workProject!==projectKey\)\{retireToolPanes\(\);abschnitte\.clear\(\);schliesseAbschnittMenu\(\)\}/);
   // Menü am Body, schließt mit Escape und Klick daneben; blau ist nur, was man anklickt.
   assert.match(work,/menu\.id='workAbschnitteMenu';menu\.className='work-abschnitte-menu';menu\.setAttribute\('role','dialog'\)/);

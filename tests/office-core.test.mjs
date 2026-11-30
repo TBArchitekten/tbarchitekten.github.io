@@ -138,6 +138,28 @@ test('LPH 5 accepts a past Projektstart without changing its independent Muster'
   assert.equal(JSON.stringify(tpl),before);
 });
 
+test('weitere arbeitsfreie Tage beim Anlegen: Betriebsferien schieben den Plan, Wochenenden zählen nicht',()=>{
+  // 30.11.2026: Ein LPH-5-Plan, der im Dezember beginnt, lief sonst über die Weihnachtspause, als würde gearbeitet.
+  assert.deepEqual(C.parseNonWorkingDates('24.12.2026–28.12.2026, 2027-01-05; 1.5.2027\n04.01.2027 bis 04.01.2027'),
+    {dates:['2026-12-24','2026-12-25','2026-12-28','2027-01-04','2027-01-05'],invalid:[]},'Samstag 01.05.2027 fällt weg');
+  assert.deepEqual(C.parseNonWorkingDates('31.02.2027, 01.01.2027–01.06.2027, morgen').invalid,['31.02.2027','01.01.2027–01.06.2027','morgen']);
+  assert.deepEqual(C.parseNonWorkingDates(''),{dates:[],invalid:[]});
+  const tpl=JSON.parse(read('supabase/seed/terminplan-templates.json')).find(x=>x.phase==='LPH5');
+  const args={start:'2026-11-30',number:'N.N.',name:'Beispiel',phase:'LPH5',version:tpl.version,today:'2026-11-30'};
+  const ohne=C.cloneStateForProject(tpl.state,args);
+  const ferien=C.parseNonWorkingDates('24.12.2026–06.01.2027').dates;
+  const mit=C.cloneStateForProject(tpl.state,{...args,extraNonWorkingDates:ferien});
+  const m07=s=>s.tasks.find(t=>t.id==='m60').start;
+  assert.equal(m07(ohne),'2027-04-16');
+  assert.equal(m07(mit),'2027-04-27','sechs Arbeitstage Betriebsferien plus die Feiertage dazwischen');
+  for(const d of ferien)assert.ok(mit.project.calendar.nonWorkingDates.includes(d),d);
+  assert.ok(mit.tasks.every(t=>!ferien.includes(t.start)&&!ferien.includes(t.end)),'kein Vorgang beginnt oder endet in den Ferien');
+  assert.throws(()=>C.cloneStateForProject(tpl.state,{...args,start:'2026-12-28',extraNonWorkingDates:ferien}),/arbeitsfreien Tag/);
+  const ui=read('app/office-projects.js');
+  assert.match(ui,/<label>Weitere arbeitsfreie Tage \(optional\)<input name="extraDays"/);
+  assert.equal((ui.match(/extraNonWorkingDates:frei\.dates/g)||[]).length,2,'Vorschau und Anlegen rechnen gleich');
+});
+
 test('Office plan creation previews dates and keeps manual approval',()=>{
   const ui=read('app/office-projects.js');
   assert.match(ui,/officeCreatePlanPreview/);
@@ -194,12 +216,17 @@ test('every new Terminplan belongs to an Office project',()=>{
   assert.doesNotMatch(read('app.js'),/office_terminplan_instances/);
 });
 
-test('the editor and the AI function share the edit rule: owner, admin or Projektleiter',()=>{
+test('the editor and the AI function share the edit rule: owner, admin, Projektleiter or the project team',()=>{
+  // 30.11.2026: the page left out the team, although the database (05.11.2026) and the AI function allow it; a colleague
+  // in the team of a project someone else set up saw its Terminplan only read-only.
   const editor=read('terminplan.html'),fn=read('supabase/functions/office-terminplan-ai/index.ts');
-  assert.match(editor,/canEdit=member\.role==='admin'\|\|row\.owner_id===userId\|\|leadsProject/);
-  assert.match(fn,/const canEdit=plan\.owner_id===auth\.user\.id\|\|member\.role==="admin"\|\|leadsProject/);
+  assert.match(editor,/canEdit=member\.role==='admin'\|\|row\.owner_id===userId\|\|leadsProject\|\|inTeam;/);
+  assert.match(editor,/sb\.from\('office_project_members'\)\.select\('user_id'\)\.eq\('project_id',row\.project_id\)\.eq\('user_id',userId\)\.maybeSingle\(\)/);
+  assert.match(fn,/const canEdit=plan\.owner_id===auth\.user\.id\|\|member\.role==="admin"\|\|leadsProject\|\|isTeammate;/);
   const sql=read('supabase/migrations/20261103222203_office_base_v1.sql');
   assert.match(sql,/p_owner = \(select auth\.uid\(\)\) or \(select private\.office_leads_project\(p_project\)\)/);
+  const team=read('supabase/migrations/20261105134320_office_project_collaboration_work_v1.sql');
+  assert.match(team,/create policy office_instances_team_update on public\.office_terminplan_instances for update to authenticated/);
 });
 
 test('Window design: helpers for the account avatar, the next milestone and the address bar',()=>{

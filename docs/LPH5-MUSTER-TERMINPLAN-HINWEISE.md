@@ -38,3 +38,5 @@ Stand 15.11.2026 · gehört zum Muster-Terminplan LPH 5 (Vorlage `supabase/seed/
 | 07.05 | `m70` | M09 · Optionaler Folgeplanlauf dokumentiert | Dieser Musterevent ist keine pauschale LPH-5-Schlussfreigabe. |
 
 PSP nach Vorlage v0.3. Termine, Dauern und Abhängigkeiten sind Orientierungswerte für ein Beispielprojekt, keine Vertragsfristen.
+
+**Berichtigung 30.11.2026:** Beim Hinweis zu 02.05 (`t024`) ist «M03/M05» als «M03» zu lesen (M05 ist der Architekturstand 02). Der zweite BRS-Beitrag, 05.04 (`t053`), wird bei verpflichtender Leistung Vorgänger von M06. Der Text der Tabelle bleibt wörtlich wie in der Vorlage v0.2.
