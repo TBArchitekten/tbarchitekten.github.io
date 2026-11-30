@@ -64,6 +64,10 @@ jobs:
         env:
           CI: 'true'
         run: node --test tests/browser/office-kostenberechnung.chromium.mjs
+      - name: Exercise Kostenvergleich (bidders net and gross, live link to the Kostenberechnung, adopt an offer, revision conflict, assistant saved as assistant, read-only view, iPhone width) with a synthetic Supabase
+        env:
+          CI: 'true'
+        run: node --test tests/browser/office-kostenvergleich.chromium.mjs
       - name: Exercise Produktbibliothek (read a datasheet, review, project use, iPhone width) with a synthetic Supabase
         env:
           CI: 'true'

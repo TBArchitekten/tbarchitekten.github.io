@@ -393,7 +393,8 @@ test('Reiter Mustermappe, Produkte und Hersteller: Mappen wählen, weitere anleg
   }finally{await page.close()}
 });
 
-// Gari, 25.11.2026: Terminplan, Kostenberechnung, Mustermappe, Produkte und Hersteller nimmt jedes Projekt über «+» auf;
+// Gari, 25.11.2026: Terminplan, Kostenberechnung, Mustermappe, Produkte und Hersteller nimmt jedes Projekt über «+» auf
+// (seit dem 30.11.2026 auch den Kostenvergleich);
 // Ausblenden löscht nichts, und ein Link auf einen ausgeblendeten Abschnitt nimmt ihn wieder auf.
 test('Abschnitte je Projekt: «+» am Ende der Reiter, ausblenden und wieder aufnehmen',async()=>{
   const {page,errors}=await board();
@@ -411,7 +412,7 @@ test('Abschnitte je Projekt: «+» am Ende der Reiter, ausblenden und wieder auf
     const menu=page.locator('#workAbschnitteMenu');
     await menu.waitFor();
     assert.equal(await plus.getAttribute('aria-expanded'),'true');
-    assert.deepEqual(await menu.locator('.work-abschnitt strong').allTextContents(),['Terminplan','Kostenberechnung','Mustermappe','Produkte','Hersteller'],'Controlling bleibt immer da');
+    assert.deepEqual(await menu.locator('.work-abschnitt strong').allTextContents(),['Terminplan','Kostenberechnung','Kostenvergleich','Mustermappe','Produkte','Hersteller'],'Controlling bleibt immer da');
     assert.equal(await menu.locator('[data-abschnitt-aus]').count(),5);
     // Hersteller ausblenden: der Reiter verschwindet, gelöscht wird nur die Zeile des Abschnitts.
     await menu.locator('[data-abschnitt-aus="hersteller"]').click();

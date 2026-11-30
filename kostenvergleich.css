@@ -1,0 +1,115 @@
+/* TBA Office · Kostenvergleich (30.11.2026). Grundregeln aus kostenberechnung.css (Karten, Knöpfe, Chips, Felder,
+   Dialoge, Seitenleiste), hier nur die Tabelle des Vergleichs: die erste Spalte steht beim Blättern fest, je Bieter eine
+   Spalte mit Betrag (wie im Angebot), Stand und Umfang, rechts die Kostenberechnung live. Alle Farben aus den Tokens. */
+.kv .kv-kopf-meta{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin-top:6px}
+.kv .kv-titel-eingabe{font:inherit;font-size:30px;font-weight:700;letter-spacing:-.03em;border:1px solid transparent;border-radius:10px;
+  padding:2px 8px;margin:6px 0 4px -9px;width:min(720px,100%);background:transparent;color:var(--m-ink)}
+.kv .kv-titel-eingabe:hover{border-color:var(--m-border)}
+.kv .kv-titel-eingabe:focus{outline:none;border-color:var(--m-blue);box-shadow:0 0 0 3px var(--m-blue-ring);background:var(--m-paper)}
+.kv .kv-werkzeuge{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin:4px 0 16px}
+.kv .kv-werkzeuge .kb-save{margin:0 0 0 auto;font-size:12px;color:var(--m-ink-soft)}
+
+/* Tabelle */
+.kv .kv-karte{padding:0;overflow:hidden}
+.kv .kv-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.kv-tab{border-collapse:separate;border-spacing:0;width:100%;min-width:640px;font-size:14px}
+.kv-tab th,.kv-tab td{border-bottom:1px solid var(--m-border-soft);padding:10px 12px;vertical-align:top;background:var(--m-paper)}
+.kv-tab thead th{position:sticky;top:0;z-index:2;font-size:12.5px;font-weight:600;color:var(--m-ink-soft);text-align:left;border-bottom:1px solid var(--m-border);
+  background:var(--m-paper);min-width:200px}
+.kv-tab .kv-erste{position:sticky;left:0;z-index:1;min-width:230px;max-width:320px;border-right:1px solid var(--m-border-soft)}
+.kv-tab thead .kv-erste{z-index:3}
+.kv-tab .kv-bieter-kopf{display:grid;gap:3px}
+.kv-tab .kv-bieter-kopf button{all:unset;cursor:pointer;font-size:15px;font-weight:650;color:var(--m-ink);letter-spacing:-.01em}
+.kv-tab .kv-bieter-kopf button:hover{color:var(--m-link)}
+.kv-tab .kv-bieter-kopf button:focus-visible{outline:2px solid var(--m-blue);outline-offset:2px;border-radius:4px}
+.kv-tab .kv-kobe{background:var(--m-surface);min-width:170px}
+.kv-tab thead .kv-kobe{background:var(--m-surface)}
+.kv-tab tr.kv-gruppe td{background:var(--m-fill);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--m-ink-faint);padding:8px 12px}
+.kv-tab tr.kv-gruppe td.kv-erste{background:var(--m-fill)}
+.kv-tab tr.kv-gruppe button.link{text-transform:none;letter-spacing:0;font-size:13px;font-weight:600}
+.kv-zeile-titel{display:flex;gap:6px;align-items:flex-start}
+.kv-zeile-titel textarea,.kv-zelle textarea,.kv-zelle input,.kv-zelle select{font:inherit;color:var(--m-ink);border:1px solid var(--m-field);border-radius:var(--m-radius-control);
+  background:var(--m-paper);width:100%}
+.kv-zeile-titel textarea{font-weight:600;font-size:14px;padding:6px 8px;resize:none;min-height:34px;line-height:1.35;overflow:hidden}
+.kv-zeile-titel .kv-mehr{flex:none}
+.kv-zelle{display:grid;gap:5px}
+.kv-zelle input{font-size:15px;padding:6px 8px;min-height:36px;text-align:right;font-variant-numeric:tabular-nums}
+.kv-zelle select{font-size:12px;padding:4px 6px;min-height:30px;color:var(--m-ink-soft)}
+.kv-zelle textarea{font-size:12.5px;padding:5px 8px;resize:none;min-height:30px;line-height:1.35;color:var(--m-ink-soft);overflow:hidden}
+.kv-tab :is(textarea,input,select):focus{outline:none;border-color:var(--m-blue);box-shadow:0 0 0 3px var(--m-blue-ring)}
+.kv-tab :is(textarea,input,select):disabled{background:var(--m-surface);color:var(--m-ink-soft);border-color:var(--m-border-soft)}
+.kv-zelle .kv-umgerechnet{font-size:12px;color:var(--m-ink-soft);text-align:right}
+.kv-zelle .kv-chips{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end}
+.kv .chip{padding:4px 8px;font-size:11.5px}
+.kv .chip-guenstig{background:var(--m-success-soft);color:var(--m-success)}
+.kv .chip-frage{background:var(--m-blue-soft);color:var(--m-blue)}
+.kv-zelle.ist-guenstig input{border-color:var(--m-success);box-shadow:inset 0 0 0 1px var(--m-success)}
+.kv-zelle.ist-auffaellig input{border-color:var(--m-attention)}
+.kv-zelle.ist-aus input{color:var(--m-ink-faint);text-decoration:line-through}
+.kv-kobe-wert{display:grid;gap:4px;justify-items:end}
+.kv-kobe-wert .big-num{font-size:15px;font-variant-numeric:tabular-nums}
+.kv-kobe-wert .meta{text-align:right}
+.kv-kobe-wert button.link{font-size:12.5px}
+
+/* Summen */
+.kv-tab tfoot td{background:var(--m-surface);border-bottom:1px solid var(--m-border-soft)}
+.kv-tab tfoot td.kv-erste{background:var(--m-surface);font-weight:600}
+.kv-tab tfoot tr.kv-wertung td{background:var(--m-blue-wash);font-weight:700;font-size:15px}
+.kv-tab tfoot tr.kv-wertung td.kv-erste{background:var(--m-blue-wash)}
+.kv-tab tfoot tr.kv-gesamt td{font-weight:700}
+.kv-summe{display:grid;gap:4px;justify-items:end;text-align:right}
+.kv-summe .num{font-size:15px}
+.kv-summe .meta{font-size:12px;font-weight:400}
+
+/* Unter der Tabelle */
+.kv-unten{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;margin-top:18px;align-items:start}
+.kv-unten .card{padding:18px 20px}
+.kv-unten h2{font-size:17px;margin:0 0 10px;letter-spacing:-.015em}
+.kv-vergabe textarea{width:100%;min-height:150px;font:inherit;font-size:14px;line-height:1.55;border:1px solid var(--m-field);border-radius:10px;padding:10px 12px;resize:vertical}
+.kv-vergabe select{font:inherit;font-size:14px;border:1px solid var(--m-field);border-radius:10px;padding:8px 10px;min-height:40px;background:var(--m-paper)}
+.kv-vergabe .kv-vergabe-kopf{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}
+.kv-staende{list-style:none;margin:0;padding:0;font-size:13.5px}
+.kv-staende li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--m-border-soft)}
+.kv-staende li:first-child{border-top:0}
+.kv-leer{padding:34px 24px;text-align:center}
+.kv-leer h2{font-size:19px;margin:0 0 6px}
+.kv-leer .acts{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin-top:16px}
+
+/* Seitenleiste: Zeile (Kostenberechnung, Übernahme) und Bieter */
+.kv .inspektor .panel h2{font-size:18px;margin:4px 0 10px}
+.kv-baum{border:1px solid var(--m-border-soft);border-radius:12px;max-height:46vh;overflow:auto;margin:8px 0}
+.kv-baum label{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:8px;align-items:start;padding:7px 10px;border-top:1px solid var(--m-border-soft);font-size:13px;cursor:pointer}
+.kv-baum label:first-child{border-top:0}
+.kv-baum label.kg2{font-weight:650;background:var(--m-surface)}
+.kv-baum label.pos{padding-left:30px;color:var(--m-ink-soft)}
+.kv-baum label.aus{color:var(--m-ink-faint);text-decoration:line-through}
+.kv-baum input{accent-color:var(--m-blue);margin-top:2px}
+.kv-uebernahme{display:grid;gap:8px;margin-top:8px}
+.kv-uebernahme label{display:flex;justify-content:space-between;gap:10px;padding:9px 12px;border:1px solid var(--m-border);border-radius:12px;cursor:pointer;font-size:14px}
+.kv-uebernahme label:has(input:checked){border-color:var(--m-blue);background:var(--m-blue-wash)}
+.kv-uebernahme input{accent-color:var(--m-blue)}
+.kv .panel .sec{margin-top:18px}
+.kv .panel .feld textarea{min-height:80px}
+
+@media(max-width:900px){.kv-unten{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){
+  .kv .kv-titel-eingabe{font-size:24px}
+  .kv-tab .kv-erste{min-width:170px}
+  .kv-tab thead th{min-width:170px}
+}
+@media print{
+  .kv .kv-werkzeuge,.kv .kv-mehr,.kv-unten .kv-staende-karte,.kv .assistant-panel,.kv-noprint{display:none!important}
+  .kv .kv-titel-eingabe{border:0;padding:0;margin:0;font-size:20pt}
+  .kv-tab{font-size:9pt;min-width:0}
+  .kv-tab th,.kv-tab td{padding:4px 6px}
+  .kv-tab .kv-erste{position:static}
+  .kv-tab thead th{position:static}
+  .kv-zelle :is(input,textarea,select){border:0;padding:0;box-shadow:none;background:transparent;min-height:0}
+  .kv-zelle select{appearance:none}
+  .kv .kv-scroll{overflow:visible}
+  .kv-unten{grid-template-columns:minmax(0,1fr)}
+}
+/* Abschnitte der Seitenleiste einer Teilleistung (nicht .sec der Kostenberechnung: das ist eine Überschrift). */
+.kv-abschnitt{margin-top:18px}
+.kv-abschnitt h3.lib{margin:0 0 6px}
+.kv-knoepfe{display:flex;flex-wrap:wrap;gap:8px}

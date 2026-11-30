@@ -1003,6 +1003,9 @@ const WORK_TOOLS={
   none:'Für dieses Projekt gibt es noch keinen Terminplan.',create:'Terminplan anlegen'},
  kosten:{table:'office_kosten_instances',page:'../kostenberechnung.html',name:'Kostenberechnung',
   none:'Für dieses Projekt gibt es noch keine Kostenberechnung.',create:'Kostenberechnung anlegen'},
+ // Kostenvergleich (Gari, 30.11.2026): je Vergabeeinheit einer (etwa Holzbau, Fenster), gewählt über ihren Titel.
+ kostenvergleich:{table:'office_kostenvergleiche',page:'../kostenvergleich.html',name:'Kostenvergleich',load:loadKostenvergleiche,
+  none:'Für dieses Projekt gibt es noch keinen Kostenvergleich.',create:'Kostenvergleich anlegen',add:'Neuer Kostenvergleich'},
  controlling:{page:'../controlling.html',name:'Controlling',single:true,
   src:pid=>'../controlling.html?projekt='+encodeURIComponent(pid)},
  // Listen (Gari, 27.11.2026: «listen»): Klärungsliste, Entscheidungsliste, Vorlagen und Abläufe des Projekts, eine Seite
@@ -1032,6 +1035,13 @@ async function loadMustermappen(pid){
  if(error)return {data:null,error};
  return {data:(data||[]).map(r=>({id:r.id,phase:r.themenpaket||r.titel||'Mustermappe',updated_at:r.updated_at,server_revision:r.server_revision})),error:null};
 }
+// Die Kostenvergleiche eines Projekts, benannt nach ihrem Titel (die Wahl zeigt ihn wie die Phase eines Terminplans).
+async function loadKostenvergleiche(pid){
+ const {data,error}=await sb.from('office_kostenvergleiche').select('id,titel,updated_at,server_revision')
+  .eq('project_id',pid).eq('is_archived',false).order('updated_at',{ascending:false});
+ if(error)return {data:null,error};
+ return {data:(data||[]).map(r=>({id:r.id,phase:r.titel||'Kostenvergleich',updated_at:r.updated_at,server_revision:r.server_revision})),error:null};
+}
 let listenAblauf=null,listenZiel=null;
 const WORK_TOOL_PICK_KEY='tba-office-work-tool-v1';
 // Abschnitte je Projekt (Gari, 25.11.2026): Terminplan, Kostenberechnung, Mustermappe, Produkte und Hersteller braucht
@@ -1042,6 +1052,7 @@ const WORK_TOOL_PICK_KEY='tba-office-work-tool-v1';
 const OPTIONALE_ABSCHNITTE=[
  ['terminplan','Terminplan','Termine und Phasen des Projekts als Gantt.'],
  ['kosten','Kostenberechnung','Kosten nach DIN 276 mit Mengen und Kennwerten.'],
+ ['kostenvergleich','Kostenvergleich','Angebote der Bieter je Teilleistung, mit der Kostenberechnung live.'],
  ['mustermappe','Mustermappe','Bemusterung je Themenpaket, für den Bemusterungstermin.'],
  ['produkte','Produkte','Was aus der Produktbibliothek für das Projekt ausgewählt ist.'],
  ['hersteller','Hersteller','Firmen mit Kontakt im Projekt.']
@@ -1219,6 +1230,8 @@ async function createToolInstance(pane){
  if(!pane||!project?.id)return;
  const kind=pane.dataset.workToolPane,pid=pane.dataset.workToolProject;
  if(kind==='kosten'){showToolFrame(pane,kind,pid,true);return}
+ // Ein weiterer Kostenvergleich: was im offenen noch aussteht, wird vorher gespeichert.
+ if(kind==='kostenvergleich'){const frame=pane.querySelector('iframe');if(frame)await flushToolFrame(frame);showToolFrame(pane,kind,pid,true);return}
  // Eine weitere Mappe: was in der offenen noch aussteht, wird vorher gespeichert; Abbrechen führt zu ihr zurück.
  if(kind==='mustermappe'){const frame=pane.querySelector('iframe');if(frame)await flushToolFrame(frame);showToolFrame(pane,kind,pid,true);return}
  if(!window.TBA_OFFICE_PROJECTS?.openNewPlan){setStatus('Terminplan anlegen ist gerade nicht verfügbar.');return}

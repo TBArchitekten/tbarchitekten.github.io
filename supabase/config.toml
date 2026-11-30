@@ -17,6 +17,10 @@ entrypoint = "./functions/office-terminplan-ai/index.ts"
 verify_jwt = true
 entrypoint = "./functions/office-kosten-ai/index.ts"
 
+[functions.office-kostenvergleich-ai]
+verify_jwt = true
+entrypoint = "./functions/office-kostenvergleich-ai/index.ts"
+
 [functions.office-produkt-ai]
 verify_jwt = true
 entrypoint = "./functions/office-produkt-ai/index.ts"
