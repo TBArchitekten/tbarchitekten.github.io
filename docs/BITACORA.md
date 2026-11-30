@@ -17,6 +17,18 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-11-30 · Assistent: fragt, wenn es einen nächsten Schritt gibt (Kern v8) · Claude
+- Qué cambió y por qué: Gari (30.11.): Samantha schließt fast nie mit einer Frage, auch wenn ein nächster Schritt naheliegt. Kern v8 mit den zwei Zeilen, die er freigegeben hat: «Conversa, no despaches» (eine einzige konkrete Frage, wenn es einen nächsten Schritt gibt oder etwas, das sie wirklich wissen will; leere Schlussformeln entfallen; nie, um ein Profil zu füllen), und «nur bei zwei Lesarten fragen» gilt nur noch, um eine Bitte zu verstehen. Im Motor (Window, PR gari01234/minds#361), hier über die Synchronisierung.
+- Archivos: `supabase/functions/_shared/isabella-core.mjs` (Kopie aus Window), `docs/sync-window-engine-manifest.json`.
+- Base de datos: ninguna.
+- Deploy de funciones: `isabella-chat`, `isabella-routine-runner`, `isabella-live-session` (mit `profile_set_in_dashboard=true`).
+- Cómo se probó: Window `node --test tests/*.test.mjs` (1343 grün); Office `node --test tests/*.test.cjs tests/*.test.mjs`.
+- Quedó pendiente o sin probar: im Gespräch beobachten, ob sie mit einer passenden Frage schließt, nicht bei jeder Antwort.
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: #257
+
+---
+
 ### 2026-11-30 · Terminplan-PDF: Verbindungen der Übersicht, A2 quer ohne Umstellen · Claude
 - Qué cambió y por qué: Gari (30.11.): das PDF des Terminplans hatte keine Verbindungen, wie die Ansicht «Aus» statt «Übersicht»; er will es per E-Mail verschicken. Und beim Drucken soll gleich A2 quer eingestellt sein, damit der Plan immer auf eine Seite passt. Jetzt: «PDF-Verbindungen» hat «Übersicht (Standard)», «Ohne» und «Alle (technisch)»; der Druck zeichnet mit derselben Auswahl wie der Bildschirm (`TBATerminplanLinkView.visibleConnections`), «Ohne» zeichnet keine; die Fußzeile nennt den Modus. Seitenformat: `@page{size:594mm 420mm}` statt `A2 landscape`: Chrome kennt das Wort «A2» nicht und verwarf die ganze Angabe (geprüft in Chromium: «A2 landscape» ergab Letter hoch, das Maß ergibt 1684 × 1191 pt), deshalb öffnete der Druckdialog in A4 hoch.
 - Archivos: `terminplan.html` (`@page`, Auswahl «PDF-Verbindungen», `printConnectionMode='overview'`, `buildPrintSheet`), `terminplan-hilfe.html` (Druck: Übersicht als Standard, A2 quer voreingestellt); Tests: `terminplan-uebersicht`, `terminplan-link-view`, `terminplan-editor-v02`, `terminplan-anleitung`, Chromium «PDF: Verbindungen wie die Übersicht, A2 quer ohne Umstellen».
