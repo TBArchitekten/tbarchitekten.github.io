@@ -19,6 +19,7 @@ on:
       - 'tests/sql/office-client-*.sql'
       - 'tests/sql/office-ki-*.sql'
       - 'tests/sql/office-admin-*.sql'
+      - 'tests/sql/office-kostenvergleich-*.sql'
       - 'tests/office-kostenberechnung.test.mjs'
       - 'tests/office-romy-*.test.mjs'
       - '.github/workflows/verify.yml'
@@ -244,6 +245,11 @@ jobs:
           container=$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -1)
           docker exec -i "$container" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d postgres \
             < tests/sql/office-ki-guthaben-limit-acceptance.sql
+      - name: Verify the Kostenvergleich (team writes, office reads, events in «kosten», own conversation, section in Work)
+        run: |
+          container=$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -1)
+          docker exec -i "$container" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d postgres \
+            < tests/sql/office-kostenvergleich-acceptance.sql
       - name: Verify no generated fixtures persist in the ephemeral database
         run: |
           container=$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -1)

@@ -154,7 +154,7 @@ function zusammenfassen(daten,ist=null){
 
 // ── Texte ──
 const FUNKTIONEN={
-  'office:kosten':'Kostenberechnung','office:dokumente':'Projektdokumente','office:produkte':'Produktbibliothek',
+  'office:kosten':'Kostenberechnung','office:kostenvergleich':'Kostenvergleich','office:dokumente':'Projektdokumente','office:produkte':'Produktbibliothek',
   'office:terminplan':'Terminplan','office:romy_chat':'Assistent in Threads','office:romy_faehigkeit':'Assistent · Dateien erzeugen',
   'office:romy_gedaechtnis':'Assistent · Suche im Gedächtnis','office:romy_auftrag':'Assistent · Aufträge',
   'romy:isabella_chat':'Assistent · Chat','romy:isabella_presence':'Assistent · meldet sich von selbst',

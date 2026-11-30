@@ -319,8 +319,8 @@ test('die Werkzeuge führen zur Kostenberechnung, und sie zurück',()=>{
   assert.match(shell,/<strong>Kostenberechnung<\/strong><small>Nach DIN 276 bis zur 3\. Ebene/);
   assert.match(shell,/NAV_ICONS\.kosten='<svg /);
   assert.match(projekte,/getElementById\('officeToolsKosten'\)\?\.addEventListener\('click',\(\)=>\{\s*window\.location\.href='\.\.\/kostenberechnung\.html';/);
-  assert.match(index,/\.\/shell\.js\?v=office73/);
-  assert.match(index,/\.\/office-projects\.js\?v=office64/);
+  assert.match(index,/\.\/shell\.js\?v=office74/);
+  assert.match(index,/\.\/office-projects\.js\?v=office65/);
   assert.match(ui,/href="\.\/app\/#section=tools">‹ Werkzeuge/);
 });
 
@@ -445,7 +445,7 @@ test('Anleitungen: Kostenberechnung neu, Terminplan überarbeitet, beide im Stil
   assert.equal((teil3.match(/<div class="abb-scroll"><svg viewBox="0 0 1000 \d+" role="img" aria-label="[^"]+">/g)||[]).length,6);
   assert.ok(!/<img\b|data:image|<image\b/.test(hilfe),'die Anleitung bettet Bilder ein');
   assert.equal((teil3.match(/Eigenes Schema nach Graphisoft, S\. /g)||[]).length,6);
-  assert.deepEqual([...hilfe.matchAll(/Abbildung (\d+)\./g)].map(m=>Number(m[1])),[1,2,3,4,5,6,7,8,9,10,11]);
+  assert.deepEqual([...hilfe.matchAll(/Abbildung (\d+)\./g)].map(m=>Number(m[1])),[1,2,3,4,5,6,7,8,9,10,11,12]);
   assert.match(hilfe,/href="https:\/\/pub\.graphisoft\.de\/gsmucftp\/bim-modellierungsrichtlinien\/GRAPHISOFT-Literatur-BIM-Modellierungsrichtlinien-fur-ARCHICAD-28\.pdf"/);
   assert.match(hilfe,/Stand 09\/2023 \(GRA223294\)/);
   assert.match(hilfe,/CC BY-NC-SA 4\.0/);

@@ -16,13 +16,14 @@
   <p class="kicker">Anleitung · Kostenberechnung LPH 3</p>
   <h1>Kosten nachvollziehbar berechnen. Jede Kostengruppe, jede Zahl mit Herkunft.</h1>
   <p class="lead">Die Kostenberechnung im Office führt die Gliederung nach DIN 276:2018-12 bis zur 3. Ebene, liest die Mengen aus einem nach Kostengruppen klassifizierten Archicad-Modell, rechnet Kennwerte mit sichtbarer Herkunft und vergleicht mit der Kostenschätzung. Ein Assistent wertet Angebote und das alte Büro-Excel aus und schlägt Positionen mit Fundstelle vor. Diese Anleitung zeigt den Ablauf und die Regeln, nach denen das Werkzeug rechnet.</p>
-  <nav class="a-menu" aria-label="Kapitel" style="--a-spalten:3">
+  <nav class="a-menu" aria-label="Kapitel" style="--a-spalten:4">
     <a href="#ablauf"><span class="kicker">Teil I</span><strong>Ablauf</strong><small>Vom Anlegen bis zum Bericht in sieben Schritten.</small></a>
     <a href="#kostengruppen"><span class="kicker">Teil II</span><strong>Kostengruppen klären</strong><small>Jede Kostengruppe der 3. Ebene: ansetzen, pauschal abdecken oder begründet streichen.</small></a>
     <a href="#archicad"><span class="kicker">Teil III</span><strong>Archicad</strong><small>So modellieren und klassifizieren, dass die Mengen stimmen; einrichten, auswerten, einlesen.</small></a>
     <a href="#kennwerte"><span class="kicker">Teil IV</span><strong>Kennwerte und Quellen</strong><small>BKI, Heinze, eigene Projekte, Angebote, Fachplanung: was jede Quelle braucht.</small></a>
     <a href="#bericht"><span class="kicker">Teil V</span><strong>Vergleich und Bericht</strong><small>Kostenschätzung, Kostenvorgabe, Bericht für die Kostenbesprechung und Stände.</small></a>
     <a href="#assistent"><span class="kicker">Teil VI</span><strong>Assistent</strong><small>Fragen, Angebote und das alte Büro-Excel: Vorschläge prüfen und übernehmen.</small></a>
+    <a href="#kostenvergleich"><span class="kicker">Teil VII</span><strong>Kostenvergleich</strong><small>Angebote je Teilleistung nebeneinander, die Kostenberechnung live daneben, Wertung und Übernahme.</small></a>
   </nav>
 </div>
 
@@ -363,6 +364,36 @@
   </ul>
   <h3>Daten</h3>
   <p>Vor jeder Anfrage wird gespeichert; dann gehen der gespeicherte Stand der Kostenberechnung und die angehängten Dateien an den KI-Anbieter des Office. Ins Internet gehen nur allgemeine Suchbegriffe, nie der Projektname, die Projektnummer, Namen oder Inhalte der Kostenberechnung; mit Anhängen sucht er nicht im Netz. Die Dateien werden nicht im Office abgelegt. Den Gesprächsverlauf sieht nur, wer ihn geführt hat, je Kostenberechnung. Ein Tageslimit gibt es nicht; jede Anfrage wird gezählt.</p>
+</section>
+
+<section class="kap" id="kostenvergleich">
+  <p class="kicker">Teil VII · Kostenvergleich</p>
+  <h2>Angebote nebeneinander, die Kostenberechnung live daneben</h2>
+  <p>Der Kostenvergleich ist ein Preisspiegel nach Teilleistungen: je Zeile eine Teilleistung (etwa Außenwände, Dach, Fenster), je Bieter eine Spalte mit dem Betrag aus dem Angebot, seinem Stand und dem Umfang, rechts die Kostenberechnung des Projekts. Er dient den Richtpreisangeboten in der Ausführungsplanung und der Wertung der Angebote in der Vergabe; die HOAI nennt dort das Aufstellen eines Preisspiegels nach Einzelpositionen oder Teilleistungen und den Vergleich mit der Kostenberechnung (Anlage 10, Leistungsphase 7). Ein Projekt hat so viele Kostenvergleiche, wie es Vergabeeinheiten hat. In Work steht er als Abschnitt «Kostenvergleich», unter Werkzeuge die Liste aller.</p>
+  <figure class="abb"><div class="flaeche"><div class="a-tab-wrap"><table class="a-tab"><thead><tr><th>Teilleistung</th><th>Bieter A<br><small>Richtpreisangebot · inkl. USt</small></th><th>Bieter B<br><small>Angebot · netto</small></th><th>Kostenberechnung<br><small>live · brutto</small></th></tr></thead><tbody>
+    <tr><td>Gerüst und Baustelleneinrichtung</td><td>48.000,00 €<br><small>ohne Statik</small></td><td>40.000,00 €<br><small>= 47.600,00 € brutto</small></td><td>53.550,00 €<br><small>KG 391, 392</small></td></tr>
+    <tr><td>Außenwände inkl. Putz</td><td>210.000,00 €</td><td>168.000,00 €<br><small>mit Installationsebene · günstigster</small></td><td>190.400,00 €</td></tr>
+    <tr><td>Decken</td><td>71.400,00 €</td><td>25.000,00 €<br><small>auffällig · nachfragen</small></td><td>76.160,00 €</td></tr>
+    <tr><td><strong>Vergleichbar · Wertung</strong></td><td><strong>329.400,00 €</strong><br><small>+18,8 % zum günstigsten</small></td><td><strong>277.270,00 €</strong><br><small>günstigster · −13,4 % zur Kostenberechnung</small></td><td><strong>320.110,00 €</strong></td></tr>
+  </tbody></table></div></div><figcaption>Abbildung 12. Ein Kostenvergleich mit zwei Bietern in der Ansicht brutto (Beispieldaten). Bieter B rechnet netto; seine Beträge stehen, wie im Angebot, und brutto daneben. Die Decken bei Bieter B sind auffällig günstig und zum Nachfragen markiert. Schematische Nachbildung, kein Projekt.</figcaption></figure>
+  <h3>Bieter und Beträge</h3>
+  <ul class="a-liste">
+    <li>Beträge so eintragen, wie sie im Angebot stehen. Je Bieter steht, ob seine Beträge die Umsatzsteuer enthalten; «brutto» und «netto» oben schalten die Ansicht um. Die eingegebene Seite bleibt auf den Cent genau, die andere wird gerechnet.</li>
+    <li>Stand je Betrag: angeboten, teilweise, nachfragen, nicht angeboten oder nicht vergleichbar. «Nicht angeboten» ist nie 0 €, und ein nicht vergleichbarer Betrag zählt in keine Summe.</li>
+    <li>Umfang: in wenigen Worten, was enthalten ist und was nicht, etwa «ohne Statik LPH 5» oder «inkl. Installationsebene».</li>
+    <li>Nachlass und Skonto stehen in den Angaben des Bieters (Klick auf seinen Namen). Der Nachlass gilt für alle Beträge und zählt in der Wertung; Skonto steht nur als Hinweis darunter, weil er von der Zahlung abhängt.</li>
+  </ul>
+  <h3>Summen und Wertung</h3>
+  <p>«Vergleichbare Leistungen» sind die Zeilen, die alle Bieter im Wesentlichen gleich anbieten; nur sie zählen in die Wertung. Was nur einzelne Bieter anbieten oder im Umfang verschieden ist, steht unter «Weitere Leistungen» und zählt in die Gesamtsumme. Fehlt einem Bieter ein Betrag in einer vergleichbaren Zeile, heißt seine Summe unvollständig, und er bekommt keinen Rang. Die Wertung zeigt den günstigsten Bieter, die Abweichung der anderen zu ihm und die Abweichung zur Kostenberechnung. Werte unter der Hälfte oder über dem Doppelten der übrigen Werte einer Zeile sind «auffällig» markiert, nie entfernt.</p>
+  <h3>Die Kostenberechnung live</h3>
+  <p>Jede Zeile lässt sich über «Verknüpfen» mit Kostengruppen oder einzelnen Positionen der Kostenberechnung des Projekts verbinden. Die Spalte rechnet mit ihrem aktuellen Stand, netto oder brutto wie die Ansicht; ändert jemand die Kostenberechnung, zieht der Vergleich nach. Eine Kostengruppe zählt mit allem darunter, und was darunter liegt, zählt nicht doppelt. Hat das Projekt keine Kostenberechnung im Office, steht der Wert von Hand da, netto.</p>
+  <h3>In die Kostenberechnung übernehmen</h3>
+  <p>In den Details einer Zeile übernimmt «In die Kostenberechnung übernehmen» den Betrag des gewählten Bieters: Er wird eine Position mit Herkunft «Angebot», netto, mit Firma, Datum und Zeile des Vergleichs als Fundstelle und dem Quartal des Angebots als Kostenstand. Die bisher verknüpften Positionen bleiben mit ihrem Betrag stehen, zählen aber nicht mehr («entfällt», mit dem Grund). Vorher hält die Kostenberechnung ihren Stand fest; zurück geht es über ihre Stände.</p>
+  <h3>Assistent</h3>
+  <p>«Vergleich Assistent» unten rechts arbeitet wie der Assistent der Kostenberechnung. Hängst du Angebote (PDF, Foto) oder eine Tabelle (Excel, CSV) an, schlägt er Bieter, Teilleistungen und Beträge mit Umfang vor; er nennt Unterschiede im Umfang und Fragen für das Bietergespräch und entwirft den Vergabevorschlag. Alles kommt als Vorschlag, den du prüfst und übernimmst; rückgängig, solange du danach nichts anderes änderst. Wer nur ansehen darf, bekommt Antworten, aber keine Vorschläge.</p>
+  <h3>Preisspiegel, Vergabevorschlag und Stände</h3>
+  <p>«Preisspiegel (Excel)» gibt die Tabelle mit den Summen in der gewählten Ansicht als Excel aus, «Drucken» als PDF. Unter der Tabelle stehen der Vergabevorschlag (Empfehlung und Begründung) und die Stände: Ein Stand vor dem Bietergespräch und einer vor der Vergabe machen später nachvollziehbar, was sich geändert hat.</p>
+  <p class="meta">Lesen kann den Kostenvergleich das ganze Office, wie die Kostenberechnung; anlegen und fortschreiben können die Projektleitung, das Projektteam und wer ihn angelegt hat.</p>
 </section>
 
 <section class="kap a-quellen" id="quellen">
