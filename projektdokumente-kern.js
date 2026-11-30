@@ -52,7 +52,7 @@ const UEBERGABE=['PDF','PDF + DWG','PDF + IFC','PDF + DWG + IFC','–'];
 const AUSGABEN_PLANLISTE=10,AUSGABEN_VERTEILER=8;
 // Meilensteine des Muster-Terminplans LPH 3 (Blatt «Projekt» der Bürovorlage). Das Datum steht im Terminplan des Projekts.
 const MEILENSTEINE=[['M00','Projektauftakt mit Auftraggeber'],['M00A','Erforderliche Fachplaner beauftragt'],
-  ['M01','Vorläufige Planungsgrundlagen an beauftragte Fachplaner übermittelt'],['M02','Kick-off Fachplaner'],
+  ['M01','Vorläufige Planungsgrundlagen an die Fachplaner übermittelt (beauftragte und angefragte)'],['M02','Kick-off Fachplaner'],
   ['M03','Zieltermin Fachplanungsbeiträge Arbeitsstand 01'],['M04','Entscheidungspunkte an Auftraggeber bereitstellen'],
   ['M05','Entscheidungsbesprechung Auftraggeber · Arbeitsstand 02'],['M06','Abstimmung Entwurfsstand LPH 3 mit Auftraggeber abgeschlossen'],
   ['M07','Abgestimmte Beiträge der beauftragten Fachplaner bereitgestellt'],['M08','Kostenbesprechung · Kostenberechnung mit Kostenschätzung vergleichen'],

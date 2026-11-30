@@ -19,11 +19,11 @@ test('a project copy keeps the Muster and moves dates by working days',()=>{
 });
 
 
-test('LPH3 v1.6 keeps 00–09 PSP, parallel multi-dependency gates and required review stages',()=>{
+test('LPH3 v1.7 keeps 00–09 PSP, parallel multi-dependency gates and required review stages',()=>{
   const E=require('../terminplan-engine.js');
   const templates=JSON.parse(read('supabase/seed/terminplan-templates.json'));
   const tpl=templates.find(x=>x.phase==='LPH3');
-  assert.equal(tpl.version,'1.6');
+  assert.equal(tpl.version,'1.7');
   // seit v1.6: ein Terminplan enthält keine Notizen (Entscheidung Gari, 15.11.2026)
   assert.ok(tpl.state.tasks.every(t=>t.note===''),'keine Notizen an Vorgängen');
   assert.equal(tpl.state.project.planningNotes,undefined,'keine Projektnotiz');
