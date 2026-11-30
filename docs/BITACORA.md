@@ -23,7 +23,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Base de datos: ninguna (Daten im Stand des Vergleichs; `produkt` ist ein neues Feld im Stand).
 - Deploy de funciones: `office-kostenvergleich-ai` (Kern und Schema geändert), per Workflow nach dem Merge.
 - Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (685 grün); Chromium Kostenvergleich (5 grün, darunter iPhone ohne Querscrollen); Bildschirmfotos Lesen/Bearbeiten geprüft.
-- Quedó pendiente o sin probar: der Kostenvergleich «Fenster» in Nagy wird nach dem Merge auf Nataliias Tabelle vom 19.11. gebracht (vorher ein Stand der Fassung vom 25.09.).
+- Quedó pendiente o sin probar: nichts. Nach dem Merge (und dem Deploy) ist der laufende Kostenvergleich «Fenster» eines Projekts auf die Tabelle des Büros vom 19.11. gebracht; die vorige Fassung steht dort als Stand.
 - Riesgos o decisiones que necesitan a Gari: keine; die Regel zum Teilangebot steht in der Anleitung.
 - PR: #253
 
@@ -110,7 +110,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
   - Verwaltung › Mitglieder: Feld «Funktion» beim Anlegen und in jeder Zeile (speichert beim Verlassen), mit Vorschlägen; der Einleitungstext sagt, dass nur die Rolle Rechte gibt.
   - Sichtbar: im Team eines Projekts unter dem Namen und oben im Menü «Mehr» («Name · Funktion»). Das Menü liest die Funktion getrennt; die Anmeldung (`app/sync.js`) hängt nicht an ihr.
 - Archivos: `supabase/migrations/20261130092734_office_members_funktion.sql`, `supabase/functions/office-admin/index.ts` und `rules.mjs`, `office-core.js` (Fehlertext; `?v=8` und App `office40`), `app/office-verwaltung.js` (`?v=2`), `app/office-verwaltung.css` (`?v=3`), `app/office-projects.js` (`office64`), `app/office.css` (`office51`), `app/shell.js` (`office73`); Tests: `tests/office-admin.test.mjs` und die Pins der App.
-- Base de datos: migración `office_members_funktion` (20261130092734) — aplicada en Supabase: sí, vor dem Merge (angekündigt). Titus: Funktion «Geschäftsführung».
+- Base de datos: migración `office_members_funktion` (20261130092734) — aplicada en Supabase: sí, vor dem Merge (angekündigt). Die Geschäftsführung hat die Funktion «Geschäftsführung».
 - Deploy de funciones: `office-admin`.
 - Cómo se probó: `node --test` (669 grün); Browser-Tests App-Start, Leitfaden, Seitenleiste; Mitglieder und Menü im Chromium mit erfundenen Daten fotografiert.
 - Quedó pendiente o sin probar: —
