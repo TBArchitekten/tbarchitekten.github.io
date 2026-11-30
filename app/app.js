@@ -1460,10 +1460,22 @@ function directlyApplied(p){
   return (p.kind==='event'?state.events:state.tasks).some(x=>x?.id===key||x?.metadata?.direct_request_id===id);
 }
 function allDirectlyApplied(items){return Array.isArray(items)&&items.length>0&&items.every(directlyApplied)}
+// Gari, 30.11.2026: a direct creation that is in the calendar shows what the assistant answered, not «Eingetragen.»;
+// the app's own line with what was saved follows it. Only the fixed engine line (no words of hers) becomes «Eingetragen.».
+const DIRECT_PENDING_LINE=/^(Anlage freigegeben, Bestätigung steht noch aus|Creación autorizada, pendiente de comprobante)\.$/;
+function directWords(m){
+  const t=String(m?.text||'').trim();
+  if(!t||DIRECT_PENDING_LINE.test(t))return '';
+  // Rows from before 30.11.2026 have no marker: there a fixed line of the app is never taken for her words.
+  if(!m?.metadata?.direct_create&&typeof window!=='undefined'&&window.MINDS_TURN_INTEGRITY?.isSystemNotice?.(t))return '';
+  return t;
+}
 function resolvedReviewText(m){
   const state=m?.metadata?.review_state,items=m?.metadata?.review_proposals;
   if(!Array.isArray(items)||!items.length)return null;
-  if(state==='applied_direct'||(!state&&allDirectlyApplied(items)))return OFFICE?'Eingetragen.':'Guardado.';
+  if(state==='applied_direct'||(!state&&allDirectlyApplied(items)))return directWords(m)||(OFFICE?'Eingetragen.':'Guardado.');
+  // A direct creation that is not in the calendar (the app closed, or saving failed): never her «ist eingetragen».
+  if(!state&&m?.metadata?.direct_create)return [String(m.metadata.assistant_prose||'').trim(),OFFICE?'Anlage freigegeben, Bestätigung steht noch aus.':'Creación autorizada, pendiente de comprobante.'].filter(Boolean).join('\n\n');
   if(state==='applied_verified')return confirmationText(items);
   if(state==='rejected')return typeof window!=='undefined'&&window.APP_PROFILE==='office' ? window.ASSISTANT_I18N?.t('review_cancelled')||'Vorschlag verworfen. Es wurde nichts geändert.' : 'Vorschlag verworfen. Es wurde nichts geändert.';
   if(state==='reviewed_locally')return typeof window!=='undefined'&&window.APP_PROFILE==='office' ? window.ASSISTANT_I18N?.t('review_locally')||'Erledigt. Wirf kurz einen Blick darauf, ob es so passt.' : 'Erledigt. Wirf kurz einen Blick darauf, ob es so passt.';
@@ -1490,6 +1502,19 @@ function naturalDayDe(day,now=new Date()){
   if(diff>1&&diff<7)return 'am '+weekday;
   return 'am '+weekday+', '+d+'. '+target.toLocaleDateString('de-DE',{month:'long'})+(y!==now.getFullYear()?' '+y:'');
 }
+// The hours of an event as they were saved (Gari, 30.11.2026: a Termin is confirmed with its hours, not only its day).
+// A direct creation carries them from the canonical row (start/end); a proposal from time and duration_minutes.
+function eventHours(p){
+  if(p?.kind!=='event')return null;
+  if(/^\d{2}:\d{2}$/.test(String(p.start||'')))return {start:p.start,end:/^\d{2}:\d{2}$/.test(String(p.end||''))&&p.end!==p.start?p.end:''};
+  const t=/^(\d{1,2}):(\d{2})$/.exec(String(p.time||''));
+  if(!t)return null;
+  const start=t[1].padStart(2,'0')+':'+t[2],minutes=Number(p.duration_minutes),total=Number(t[1])*60+Number(t[2])+minutes;
+  if(!(minutes>0)||total>=24*60)return {start,end:''};
+  return {start,end:String(Math.floor(total/60)).padStart(2,'0')+':'+String(total%60).padStart(2,'0')};
+}
+const hoursShort=p=>{const h=eventHours(p);return !h?'':h.start+(h.end&&!p.duration_defaulted?'–'+h.end:'')};
+const byDayAndHour=list=>[...list].sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))||String(eventHours(a)?.start||'').localeCompare(String(eventHours(b)?.start||'')));
 function confirmationTextDe(items,now=new Date()){
   const list=(Array.isArray(items)?items:[items]).filter(Boolean);
   if(!list.length)return 'Gespeichert.';
@@ -1497,12 +1522,17 @@ function confirmationTextDe(items,now=new Date()){
   const isCreate=p=>(p.action||'create')==='create';
   const and=xs=>{const v=xs.filter(Boolean);return v.length<2?(v[0]||''):v.slice(0,-1).join(', ')+' und '+v[v.length-1]};
   if(list.length===1){
-    const p=list[0],t=title(p),w=when(p);
-    if(isCreate(p))return p.kind==='event'?'«'+t+'» steht im Kalender'+(w?' ('+w+')':'')+(p.duration_defaulted?' · 1 Std. · änderbar':'')+'.':'«'+t+'» steht in den Aufgaben'+(w?' für '+w:'')+'.';
+    const p=list[0],t=title(p),w=when(p),h=hoursShort(p),wann=[w,h].filter(Boolean).join(', ');
+    if(isCreate(p))return p.kind==='event'?'«'+t+'» steht im Kalender'+(wann?' ('+wann+')':'')+(p.duration_defaulted?' · 1 Std. · änderbar':'')+'.':'«'+t+'» steht in den Aufgaben'+(w?' für '+w:'')+'.';
     if(t)return w?'«'+t+'» ist jetzt '+w+' geplant.':'Aktualisiert: «'+t+'».';
     return w?'Die Aufgabe ist jetzt '+w+' geplant.':'Aktualisiert.';
   }
-  if(list.every(isCreate))return list.length+' Einträge angelegt: '+and(list.map(p=>title(p)+(when(p)?' ('+when(p)+')':'')))+'.';
+  if(list.every(isCreate)){
+    const days=new Set(list.map(when)),sorted=byDayAndHour(list);
+    // One day: named once, the entries in the order of the day («für Montag, 7. Dezember», «für morgen»).
+    if(days.size===1&&[...days][0])return list.length+' Einträge für '+[...days][0].replace(/^am /,'')+' angelegt: '+and(sorted.map(p=>title(p)+(hoursShort(p)?' ('+hoursShort(p)+')':'')))+'.';
+    return list.length+' Einträge angelegt: '+and(sorted.map(p=>{const x=[when(p),hoursShort(p)].filter(Boolean).join(', ');return title(p)+(x?' ('+x+')':'')}))+'.';
+  }
   return list.length+' Änderungen gespeichert.';
 }
 function confirmationText(items,now=new Date()){
@@ -2603,6 +2633,8 @@ async function applyVerifiedTaskCreate(p,opts={}){
  * equality are mandatory, including on replay after a network interruption.
  */
 async function applyDirectCalendarCreate(p){
+  // Local clock time of a saved timestamp: the receipt says the hours as they are in the calendar.
+  const clockOf=iso=>{const d=new Date(iso);return Number.isNaN(d.getTime())?'':String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
   const sb=window.MINDS_SUPABASE;
   if(!sb||!p||!['task','event'].includes(p.kind)||p.action!=='create'||
      !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(String(p.request_id||'')))
@@ -2641,6 +2673,7 @@ async function applyDirectCalendarCreate(p){
   return {receipt_id:receipt.receipt_id,request_id:p.request_id,
     kind:p.kind,title:row.title,action:'create',
     date:p.kind==='task'?(row.due_date||null):new Date(row.starts_at).toLocaleDateString('sv-SE'),
+    ...(p.kind==='event'&&!row.all_day?{start:clockOf(row.starts_at),end:clockOf(row.ends_at)}:{}),
     duration_defaulted:p.kind==='event'&&p.duration_defaulted===true,
     when:p.kind==='task'?(row.due_date||'ohne Datum'):new Date(row.starts_at).toLocaleString('de-DE'),
     entity_client_key:receipt.entity_client_key,entity_id:receipt.entity_id};
@@ -3032,12 +3065,16 @@ async function handle(text,attachments=[],replyTo=null,options={}){
         !window.MINDS_TURN_INTEGRITY.isSystemNotice?.(result.isabella_reply)?result.isabella_reply.trim().slice(0,1500):'';
       const directBatch=directCreationBatch(result,integrity);
       if(directBatch){
-        if(isabellaProse)say('assistant',isabellaProse,{metadata:{exposure_scope:exposure,commentary_for:'direct_creation'}});
         const committed=[],failed=[];
         for(const p of directBatch){
           try{committed.push(await applyDirectCalendarCreate(p))}
           catch(e){failed.push({proposal:p,reason:String(e?.message||e)})}
         }
+        // Gari, 30.11.2026 («le di una explicación y solo me respondió con "Eingetragen"»): her own words, even «ist
+        // eingetragen», go above the app's line once every entry is saved; if one failed, only words that do not claim it.
+        const directProse=typeof result?.direct_prose==='string'?result.direct_prose.trim().slice(0,4000):'';
+        const words=!failed.length&&committed.length&&directProse?directProse:isabellaProse;
+        if(words)say('assistant',words,{metadata:{exposure_scope:exposure,commentary_for:'direct_creation'}});
         const text=committed.length?confirmationText(committed):'';
         if(committed.length)finalizeInlineReview(directBatch.filter(p=>committed.some(c=>c.request_id===p.request_id)),'applied_direct');
         const missing=failed.map(x=>'«'+String(x.proposal?.title||'sin título')+'»');
@@ -5482,7 +5519,7 @@ window.ISABELLA_APP={
     state.messages=(Array.isArray(rows)?rows:[]).map(m=>({
       id:String(m.id||uid()),role:m.role==='assistant'?'assistant':'user',
       // Romy's own words travel with a proposal card (metadata.assistant_prose); the fixed line follows.
-      text:m.role==='assistant'?[String(m.metadata?.assistant_prose||'').trim(),officeNotice(m.content||m.text||'')].filter(Boolean).join('\n\n'):String(m.content||m.text||''),
+      text:m.role==='assistant'?[...new Set([String(m.metadata?.assistant_prose||'').trim(),officeNotice(m.content||m.text||'')])].filter(Boolean).join('\n\n'):String(m.content||m.text||''),
       at:String(m.created_at||m.at||new Date().toISOString()),
       metadata:m.metadata&&typeof m.metadata==='object'?m.metadata:{},sources:Array.isArray(m.metadata?.sources)?m.metadata.sources:[],attachments:Array.isArray(m.attachments)&&m.attachments.length?m.attachments:(Array.isArray(m.metadata?.attachments)?m.metadata.attachments:[]),artifacts:Array.isArray(m.metadata?.artifacts)?m.metadata.artifacts:[],quickReplies:[]
     }));

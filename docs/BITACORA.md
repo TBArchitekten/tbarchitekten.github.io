@@ -17,6 +17,18 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-11-30 · Assistent: bei einer direkten Anlage seine eigenen Worte statt «Eingetragen.» · Claude
+- Qué cambió y por qué: Gari (30.11.): «le di una explicación y solo me respondió con "Eingetragen"» – «sí corrígelo para todos». Legt der Assistent einen Termin oder eine Aufgabe direkt an (mit «Rückgängig»), ersetzte die App seine Antwort durch «Eingetragen.»; was er verstanden hatte (die Entscheidung in dieser Besprechung, ein Vorschlag, den die Person nachreicht), stand nirgends. Jetzt steht seine Antwort im Chat, sobald alles gespeichert ist, über der Zeile der App; schlägt eine Anlage fehl, nur Worte, die nicht «erledigt» sagen. Eine direkte Anlage, die nicht im Kalender steht, zeigt «Anlage freigegeben, Bestätigung steht noch aus.» mit «Vorschlag prüfen», nie sein «ist eingetragen». Die Zeile der App nennt bei Terminen die Uhrzeiten, mehrere Einträge eines Tages in ihrer Reihenfolge («3 Einträge für Montag, 7. Dezember angelegt: Hinfahrt (12:30–14:00), …»). Im Motor (Window, PR gari01234/minds#360): die Antwort einer direkten Anlage sind seine Worte (`direct_prose`, Zeile im Chat mit `direct_create`), Kern v7 (auf alles antworten, was gesagt wurde; nennen, was er berechnet oder selbst ergänzt hat; keine inneren Vorsichtsmaßnahmen erzählen).
+- Archivos: `app/app.js` (`office74`: `resolvedReviewText`, `directWords`, direkter Ablauf, `confirmationTextDe`, `eventHours`, `applyDirectCalendarCreate`, keine doppelten Worte in `setOfficeMessages`), `app/index.html`; Tests: `tests/office-assistant.test.mjs` (neu: eigene Worte und Uhrzeiten), `tests/browser/office-app-boot.chromium.mjs` (neu: «Direkte Anlage: die eigenen Worte …»), Versionen in zwölf Tests. Der Motor kommt mit dem Sync-PR aus Window.
+- Base de datos: ninguna.
+- Deploy de funciones: nach dem Sync-PR die Funktionen mit dem Kern (`isabella-chat`, `isabella-live-session`, `isabella-routine-runner`) über «Deploy Supabase Edge Functions».
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` grün; Chromium `office-app-boot` (8 grün); in Window 1343 Tests grün.
+- Quedó pendiente o sin probar: eine echte direkte Anlage im Chat nach dem Deploy.
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: #250
+
+---
+
 ### 2026-11-30 · Produktbibliothek: Dokumente und Bilder wieder aus dem Browser hochladen · Claude (tägliche Codeprüfung)
 - Qué cambió y por qué: In der Regel `office_produkte_dateien_hochladen` (Migration `20261123180000`) stand in der Unterabfrage `storage.foldername(name)` ohne Tabelle. Postgres löst `name` dort zur Spalte des Produkts auf (`p.name`, so steht die Regel auch in der Datenbank), nicht zum Pfad der Datei. «Es gibt den Eintrag» war damit für jedes Produkt falsch, und jeder Upload aus `produktbibliothek.js` (Pfad `<Person>/<Produkt>/<Datei>`) wurde mit «new row violates row-level security policy» abgelehnt. In der Datenbank haben alle Dateien des Buckets `office-produkte` keinen Besitzer, kamen also nur über den Import (Service-Rolle). Die Korrektur nennt `objects.name`; sonst bleibt die Regel gleich (eigener Pfad, vorhandener Eintrag).
 - Archivos: Migration `supabase/migrations/20261130113657_office_produkte_dateien_pfad.sql` (nur `alter policy`), Abnahme `tests/sql/office-produktbibliothek-dateien-acceptance.sql` (neuer Schritt in `verify.yml`), Test in `tests/office-produktbibliothek.test.mjs`.

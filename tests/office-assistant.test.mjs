@@ -13,7 +13,7 @@ test('Assistant reuses Window chat rather than building another UI',()=>{
     assert.ok(shell.includes(needle),'Window shell missing '+needle);
   }
   assert.ok(!shell.includes('data-nav="assistant" aria-label="Assistent" hidden'));
-  for(const needle of ['office-assistant.js?v=office37','office-assistant.css?v=office10','app.js?v=office73']){
+  for(const needle of ['office-assistant.js?v=office37','office-assistant.css?v=office10','app.js?v=office74']){
     assert.ok(html.includes(needle),'asset cache not bumped '+needle);
   }
   for(const needle of ['office_assistant_conversations','office_assistant_messages','app()?.setOfficeMessages','window.TBA_OFFICE_ASSISTANT']){
@@ -103,5 +103,29 @@ test('Direkte Anlage: die Karte ist erledigt, nie eine zweite Kopie, in der Offi
   assert.match(app,/if\(committed\.length\)finalizeInlineReview\(directBatch\.filter\(p=>committed\.some\(c=>c\.request_id===p\.request_id\)\),'applied_direct'\);/);
   assert.match(app,/const createCategoryId=categoryId\|\|\(OFFICE\?'arbeit':'personal'\);/);
   assert.match(app,/sayEvent\(OFFICE\?'Eingetragen\.':'Agregado\.'\)/);
-  assert.match(read('app/index.html'),/app\.js\?v=office73/);
+  assert.match(read('app/index.html'),/app\.js\?v=office74/);
+});
+
+// Gari, 30.11.2026: «le di una explicación y solo me respondió con "Eingetragen"». Bei einer direkten Anlage steht im
+// Chat, was der Assistent geantwortet hat; die Zeile der App nennt die Uhrzeiten, mehrere Einträge eines Tages in ihrer
+// Reihenfolge. Das Verhalten im Browser prüft office-app-boot («Direkte Anlage: die eigenen Worte …»).
+test('Direkte Anlage: eigene Worte statt «Eingetragen.», die Quittung mit Uhrzeiten',async()=>{
+  const app=read('app/app.js');
+  assert.match(app,/return directWords\(m\)\|\|\(OFFICE\?'Eingetragen\.':'Guardado\.'\);/);
+  assert.match(app,/if\(!state&&m\?\.metadata\?\.direct_create\)return \[String\(m\.metadata\.assistant_prose\|\|''\)\.trim\(\),OFFICE\?'Anlage freigegeben, Bestätigung steht noch aus\.'/);
+  assert.match(app,/const words=!failed\.length&&committed\.length&&directProse\?directProse:isabellaProse;/);
+  assert.ok(app.indexOf('const words=!failed.length')>app.indexOf('committed.push(await applyDirectCalendarCreate(p))'),'ihre Worte erst nach dem Speichern');
+  assert.match(app,/\[\.\.\.new Set\(\[String\(m\.metadata\?\.assistant_prose\|\|''\)\.trim\(\),officeNotice\(m\.content\|\|m\.text\|\|''\)\]\)\]/);
+  const vm=await import('node:vm');
+  const a=app.indexOf('function naturalDayDe('),b=app.indexOf('function confirmationText(');
+  const {confirmationTextDe}=vm.runInNewContext(app.slice(a,b)+';({confirmationTextDe})',{Date,Math,Number,String,Set,Array});
+  const NOW=new Date(2026,10,30,9,0);
+  const ev=(title,date,start,end,x={})=>({kind:'event',action:'create',title,date,start,end,...x});
+  assert.equal(confirmationTextDe([ev('Besprechung','2026-12-07','14:00','16:00'),ev('Hinfahrt','2026-12-07','12:30','14:00'),ev('Rückfahrt','2026-12-07','16:00','17:30')],NOW),
+    '3 Einträge für Montag, 7. Dezember angelegt: Hinfahrt (12:30–14:00), Besprechung (14:00–16:00) und Rückfahrt (16:00–17:30).');
+  assert.equal(confirmationTextDe([ev('Jour fixe','2026-12-01','10:00','11:00')],NOW),'«Jour fixe» steht im Kalender (morgen, 10:00–11:00).');
+  assert.equal(confirmationTextDe([ev('Jour fixe','2026-12-01','10:00','11:00',{duration_defaulted:true})],NOW),'«Jour fixe» steht im Kalender (morgen, 10:00) · 1 Std. · änderbar.');
+  assert.equal(confirmationTextDe([{kind:'event',action:'create',title:'Jour fixe',date:'2026-12-01',time:'9:30',duration_minutes:45}],NOW),'«Jour fixe» steht im Kalender (morgen, 09:30–10:15).');
+  assert.equal(confirmationTextDe([ev('A','2026-11-30','10:00','11:00'),{kind:'task',action:'create',title:'B',date:'2026-12-01'}],NOW),'2 Einträge angelegt: A (heute, 10:00–11:00) und B (morgen).');
+  assert.equal(confirmationTextDe([{kind:'task',action:'create',title:'A'},{kind:'task',action:'create',title:'B'}],NOW),'2 Einträge angelegt: A und B.');
 });
