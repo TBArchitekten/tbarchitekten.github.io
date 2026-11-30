@@ -17,6 +17,16 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-11-30 · Kostenvergleich: was in der Kostenberechnung entfällt, zählt nicht als 0 € · Claude
+- Qué cambió y por qué: Beim ersten echten Vergleich zeigte eine Zeile in der Spalte der Kostenberechnung 0,00 €, weil die verknüpften Positionen dort «entfällt» sind (offener Punkt aus dem Import der Kostenberechnung); die Abweichung «zur Kostenberechnung» sah dadurch vollständig aus und war zu hoch. Jetzt hat eine verknüpfte Zeile, in der nichts einen Betrag trägt, keinen Wert: sie sagt «entfällt in der Kostenberechnung» oder «dort noch ohne Betrag», die Summe der Kostenberechnung zeigt «1 Zeile ohne Wert», und die Abweichungen tragen «(unvollständig)». Sobald die Kostenberechnung die Positionen wieder zählt, rechnet der Vergleich live mit.
+- Archivos: `kostenvergleich-kern.js` (`kobeWert`, `?v=office2`) und seine Kopie in `supabase/functions/office-kostenvergleich-ai/`, `kostenvergleich.js` (`?v=office2`, Text der Zelle), `kostenvergleich.html`; Test in `tests/office-kostenvergleich.test.mjs`.
+- Base de datos: ninguna.
+- Deploy de funciones: `office-kostenvergleich-ai` (Kopie des Kerns) über «Deploy Supabase Edge Functions» nach dem Merge.
+- Cómo se probó: `node --test` (682 grün); der Vergleich des Projekts lokal im Chromium mit einer nachgebauten Kostenberechnung (gleiche Ids und Summen), Bildschirmfotos geprüft.
+- Quedó pendiente o sin probar: —
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: #249
+
 ### 2026-11-30 · Kostenvergleich: Angebote je Teilleistung, live neben der Kostenberechnung, mit Assistent · Claude
 - Qué cambió y por qué: Gari, 30.11.: die Tabelle «Kostenvergleich» des Büros als Werkzeug, «live, editable y con asistente»; Entwurf am selben Tag freigegeben (KoBe-Spalte live, Schalter brutto/netto, Stand je Zelle, Assistent, «In die Kostenberechnung übernehmen», Preisspiegel als Excel und PDF; lesen das ganze Office, fortschreiben Projektteam, Projektleitung, Admins).
   - Werkzeug `kostenvergleich.html`: Liste je Projekt; ein Vergleich je Vergabeeinheit. Zeilen in zwei Gruppen («Vergleichbare Leistungen» zählen in die Wertung, «Weitere Leistungen» nicht). Je Bieter: Datum, Angebot oder Richtpreisangebot, Beträge mit oder ohne USt (die eingegebene Seite bleibt genau, die andere ist umgerechnet), Nachlass (zählt) und Skonto (nur Hinweis). Je Zelle Betrag, Stand und Umfang. «Nicht angeboten» ist nie 0 €: die Summe heißt dann unvollständig und hat keinen Rang. Günstigster je Zeile und in der Wertung, «auffällig» unter der Hälfte oder über dem Doppelten der übrigen Werte der Zeile. Ohne Wert steht ein Strich, nie 0,00 €.
