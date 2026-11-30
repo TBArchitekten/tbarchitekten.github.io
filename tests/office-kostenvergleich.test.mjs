@@ -241,7 +241,7 @@ test('Seite, Work, Werkzeuge und Anleitung',()=>{
 });
 
 test('Ein übernommener Vorschlag des Assistenten speichert als Assistent mit der Anfrage; Rückgängig ist die Person',()=>{
-  const js=lies('kostenvergleich.js'),as=lies('kostenvergleich-assistent.js'),sql=lies('supabase/migrations/20261130120000_office_kostenvergleich.sql');
+  const js=lies('kostenvergleich.js'),as=lies('kostenvergleich-assistent.js'),sql=lies('supabase/migrations/20261130101535_office_kostenvergleich.sql');
   const ueb=as.slice(as.indexOf('function uebernehmen(){'),as.indexOf('function rueckgaengigMachen(){'));
   assert.ok(ueb.indexOf('b.alsKi?.(anfrage);')>ueb.indexOf('wendeAn(')&&ueb.indexOf('b.alsKi?.(anfrage);')<ueb.indexOf('b.geaendert();'));
   assert.doesNotMatch(as.slice(as.indexOf('function rueckgaengigMachen(){'),as.indexOf('const STARTS=')),/alsKi/,'Rückgängig ist die Person');
