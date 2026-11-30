@@ -26,6 +26,9 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Quedó pendiente o sin probar: Safari übernimmt das Seitenformat aus der Seite nicht (dort A2 quer im Dialog wählen).
 - Riesgos o decisiones que necesitan a Gari: keine.
 - PR: #256
+
+---
+
 ### 2026-11-30 · Kostenvergleich ohne Wertung (nur weitere Leistungen) · Claude
 - Qué cambió y por qué: Gari (30.11.): alles aus der Vergleichstabelle des Büros soll im Office stehen, auch ein Vergleich je Raum, in dem nicht jeder Bieter jede Zeile anbietet. Ein Vergleich nur aus weiteren Leistungen zeigte eine leere Gruppe «Vergleichbare Leistungen» und unten «Wertung … unvollständig: 0 Zeilen». Jetzt: zum Lesen nur Gruppen mit Zeilen, ohne vergleichbare Zeilen keine Wertungszeilen (nur weitere Leistungen und Gesamtsumme), oben kein Ergebnis; je Zeile bleibt der günstigste hinterlegt. Im Bearbeiten bleiben beide Gruppen mit «+ Teilleistung».
 - Archivos: `kostenvergleich.js` (`office4`: `tabelle`, `summen`), `kostenvergleich.html`; Tests: Chromium «Ohne vergleichbare Leistungen», Versionsnummer.
