@@ -79,7 +79,7 @@ test('Funktion (30.11.2026): sichtbar, ohne Rechte, gepflegt über office-admin'
   assert.match(fn,/if\(body\.funktion!==undefined\)\{const f=funktionWert\(body\.funktion\);if\(f===undefined\)return respond\(400,\{error:"invalid_funktion"\}\);patch\.funktion=f\}/);
   // Die Funktion ändert keine Rechte: die Wache für die letzte Administration hängt nur an Rolle und Aktivität.
   assert.equal(lastAdminGuard({target:{user_id:'a',role:'admin',is_active:true},patch:{funktion:'Geschäftsführung'},callerId:'a',activeAdmins:1}),null);
-  const sql=read('supabase/migrations/20261130100000_office_members_funktion.sql');
+  const sql=read('supabase/migrations/20261130092734_office_members_funktion.sql');
   assert.match(sql,/alter table public\.office_members add column funktion text\s+check \(funktion is null or \(char_length\(funktion\) between 1 and 60 and funktion !~ '\[<>\]'\)\);/);
   assert.doesNotMatch(sql.replace(/--.*$/gm,''),/\b(grant|policy|drop|delete|truncate|revoke)\b/i,'keine neuen Rechte, nichts entfernt');
   const verwaltung=read('app/office-verwaltung.js'),projekte=read('app/office-projects.js'),shell=read('app/shell.js');

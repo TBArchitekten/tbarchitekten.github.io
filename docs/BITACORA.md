@@ -23,13 +23,13 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
   - `office-admin`: `list` liefert die Funktion, `create` und `update` nehmen sie an (leer entfernt sie; `funktionWert` in `rules.mjs`, Fehler `invalid_funktion`).
   - Verwaltung › Mitglieder: Feld «Funktion» beim Anlegen und in jeder Zeile (speichert beim Verlassen), mit Vorschlägen; der Einleitungstext sagt, dass nur die Rolle Rechte gibt.
   - Sichtbar: im Team eines Projekts unter dem Namen und oben im Menü «Mehr» («Name · Funktion»). Das Menü liest die Funktion getrennt; die Anmeldung (`app/sync.js`) hängt nicht an ihr.
-- Archivos: `supabase/migrations/20261130100000_office_members_funktion.sql`, `supabase/functions/office-admin/index.ts` und `rules.mjs`, `office-core.js` (Fehlertext; `?v=8` und App `office40`), `app/office-verwaltung.js` (`?v=2`), `app/office-verwaltung.css` (`?v=3`), `app/office-projects.js` (`office64`), `app/office.css` (`office51`), `app/shell.js` (`office73`); Tests: `tests/office-admin.test.mjs` und die Pins der App.
-- Base de datos: migración `office_members_funktion` — aplicada en Supabase: sí, vor dem Merge (angekündigt).
+- Archivos: `supabase/migrations/20261130092734_office_members_funktion.sql`, `supabase/functions/office-admin/index.ts` und `rules.mjs`, `office-core.js` (Fehlertext; `?v=8` und App `office40`), `app/office-verwaltung.js` (`?v=2`), `app/office-verwaltung.css` (`?v=3`), `app/office-projects.js` (`office64`), `app/office.css` (`office51`), `app/shell.js` (`office73`); Tests: `tests/office-admin.test.mjs` und die Pins der App.
+- Base de datos: migración `office_members_funktion` (20261130092734) — aplicada en Supabase: sí, vor dem Merge (angekündigt). Titus: Funktion «Geschäftsführung».
 - Deploy de funciones: `office-admin`.
 - Cómo se probó: `node --test` (669 grün); Browser-Tests App-Start, Leitfaden, Seitenleiste; Mitglieder und Menü im Chromium mit erfundenen Daten fotografiert.
 - Quedó pendiente o sin probar: —
 - Riesgos o decisiones que necesitan a Gari: keine; die Funktion gibt keine Rechte.
-- PR: siehe Verlauf
+- PR: #247
 
 ### 2026-11-30 · Datenpool: Archiv und laufende Kostenberechnung zählen einmal, das eigene Projekt nicht · Claude
 - Qué cambió y por qué: Seit dem 30.11. stehen zwei Projekte im Kostenarchiv und zugleich als laufende Kostenberechnung im Office (die laufende aus dem Archiv übernommen und im Projekt weitergeführt). Der Datenpool las beide Fassungen: im Pool eines dritten Projekts stand jeder Ansatz zweimal («gleich in 2 Kostenberechnungen», Fundstelle «gleicher Wert auch in» mit der eigenen Nummer), und im Pool der laufenden Kostenberechnung bestätigte der Archivstand des eigenen Projekts den eigenen Wert (Spanne und Median enthielten den Wert, der geprüft werden soll).
