@@ -518,6 +518,67 @@ test('Tabelle wie im Büro-Excel: Element mit Positionen, direkt in der Zeile, E
   }finally{await ctx.close()}
 });
 
+// Gari, 30.11.2026: KG 334 hat viele Positionen; um zu 335 zu kommen, muss man an allen vorbei. Pfeil links der Nummer
+// klappt eine Kostengruppe zu und auf, die Ebenen 1 · 2 · 3 · Alle wie die Gliederung im Excel; gemerkt je Kostenberechnung.
+test('Klappen: Kostengruppen zu- und aufklappen, Ebenen 1 · 2 · 3 · Alle, gemerkt',async()=>{
+  const {ctx,page,fehler}=await oeffne({width:1900,height:1000});
+  try{
+    await anlegen(page);
+    await page.click('.tab[data-tab="positionen"]');
+    await page.click('[data-act="filter"][data-kg="330"]');
+    for(const bez of ['Fenster Holz-Alu','Fenstertür Holz-Alu','Haustür']){
+      const vorher=await page.locator('.pos.zeile').count();
+      await page.click('.pos.kgz[data-kg="334"] [data-act="pos-neu"]');
+      await page.waitForFunction(n=>document.querySelectorAll('.pos.zeile').length===n+1&&/^pos:.*:titel$/.test(document.activeElement?.dataset?.key||''),vorher);
+      await page.keyboard.type(bez);await page.keyboard.press('Tab');
+    }
+    await page.waitForFunction(()=>window.__fake.db.office_kosten_instances[0].state.positionen.filter(p=>p.kg==='334').length===3);
+    const zeilen334=()=>page.evaluate(()=>{const t=[...document.querySelectorAll('.ktab .pos')];const i=t.findIndex(e=>e.dataset.kg==='334'),j=t.findIndex(e=>e.dataset.kg==='335');
+      return t.slice(i+1,j).filter(e=>e.classList.contains('zeile')).length});
+    assert.equal(await zeilen334(),3);
+    const pfeil=page.locator('.pos.kgz[data-kg="334"] .klapp');
+    assert.equal(await pfeil.getAttribute('aria-expanded'),'true');
+    await pfeil.click();
+    assert.equal(await zeilen334(),0);
+    assert.equal(await page.locator('.pos.kgz[data-kg="334"] .klapp').getAttribute('aria-expanded'),'false');
+    assert.match(await page.locator('.pos.kgz[data-kg="334"]').textContent(),/3 Positionen/);
+    assert.equal(await page.locator('.pos.kgz[data-kg="335"]').count(),1,'KG 335 direkt darunter');
+    await foto(page,'kobe-klappen-334');
+    // Gemerkt: nach dem Neuladen bleibt KG 334 zu.
+    await page.reload();await page.locator('h1',{hasText:'Testhaus'}).waitFor();
+    await page.click('.tab[data-tab="positionen"]');
+    await page.click('[data-act="filter"][data-kg="330"]');
+    assert.equal(await zeilen334(),0);
+    // Eine neue Position in einer zugeklappten Kostengruppe klappt sie auf.
+    await page.click('.pos.kgz[data-kg="334"] [data-act="pos-neu"]');
+    await page.waitForFunction(()=>/^pos:.*:titel$/.test(document.activeElement?.dataset?.key||''));
+    assert.equal(await zeilen334(),4);
+    // Ebenen auf «Alle Kostengruppen»: 1 nur die 1. Ebene, 3 alle Kostengruppen ohne Positionen, Alle alles.
+    await page.click('[data-act="filter"][data-kg=""]');
+    await page.click('[data-act="ebene"][data-wert="1"]');
+    assert.equal(await page.locator('.ktab .pos.grp').count(),0);
+    assert.equal(await page.locator('.ktab .pos.kgz').count(),0);
+    assert.ok(await page.locator('.ktab .pos.grp1').count()>=7);
+    assert.equal(await page.locator('[data-act="ebene"][data-wert="1"]').getAttribute('aria-pressed'),'true');
+    await page.click('[data-act="ebene"][data-wert="3"]');
+    assert.ok(await page.locator('.ktab .pos.kgz[data-kg="334"]').count()===1);
+    assert.equal(await page.locator('.ktab .pos.zeile').count(),0);
+    await foto(page,'kobe-klappen-ebene3');
+    await page.click('.pos.grp[data-kg="330"] .klapp');
+    assert.equal(await page.locator('.ktab .pos.kgz[data-kg="334"]').count(),0,'KG 330 zu');
+    assert.equal(await page.locator('[data-act="ebene"][aria-pressed="true"]').count(),0,'eigene Auswahl: keine Ebene gedrückt');
+    await page.click('[data-act="ebene"][data-wert="alle"]');
+    assert.equal(await zeilen334(),4);
+    assert.equal(await page.locator('[data-act="ebene"][data-wert="alle"]').getAttribute('aria-pressed'),'true');
+    // «Zu klären» zeigt immer alles, ohne Pfeile und ohne Ebenen.
+    await page.click('[data-act="ebene"][data-wert="1"]');
+    await page.click('[data-act="filter"][data-kg="offen"]');
+    assert.equal(await page.locator('.ktab .klapp').count(),0);
+    assert.equal(await page.locator('[data-act="ebene"]').count(),0);
+    assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+});
+
 test('Assistent: Vorschlag aus einem Angebot prüfen, übernehmen und rückgängig machen; Details gehen vor',async()=>{
   // Gari, 21.11.: «Falta agregar el asistente (de Inteligencia artificial, como en el Terminplan …)». Die KI ist hier
   // ein Testersatz (fake-supabase-kosten.js): Status bereit, ein fester Vorschlag mit Element, zwei Positionen und «entfällt».
