@@ -28,7 +28,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: `node --test` (668 grün); Browser-Tests Kostenberechnung (13), Kostenarchiv (5), Projektstart (13) und Zahlen der Varianten (1).
 - Quedó pendiente o sin probar: Die beiden Einträge im Kostenarchiv tragen noch ihren bisherigen Projektnamen; ob er angepasst wird, entscheidet Gari.
 - Riesgos o decisiones que necesitan a Gari: keine; das eigene Projekt im eigenen Datenpool war ein Zirkelschluss, deshalb ohne Rückfrage geändert und im Bericht genannt.
-- PR: siehe Verlauf
+- PR: #246
 
 ### 2026-11-30 · Terminplan LPH 5 im Projektteam, Betriebsferien beim Anlegen, Anleitung neu · Claude
 - Qué cambió y por qué: Gari, 30.11. (08:46): ein Projekt, das er nicht selbst führt, bekommt einen Terminplan LPH 5; «revisa que todo funcione» und die Anleitung «dale varias pasadas, agrega lo que consideres necesario, tanto textos como gráficos».
