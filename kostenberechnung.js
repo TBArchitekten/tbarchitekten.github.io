@@ -386,9 +386,16 @@ function ausgewaehltesZeigen(){
 const klaerungen=()=>Array.isArray(st?.klaerungen)?st.klaerungen:[];
 const istOffen=k=>k&&k.status!=='geklaert';
 const offeneKlaerungen=()=>klaerungen().filter(istOffen);
+// Positionen nach Id, neu gebaut, sobald sich die Liste ändert (die Zeilen fragen je Zeichnen oft nach).
+let posCache={liste:null,laenge:-1,map:null};
+function posNachId(id){
+  const a=st?.positionen||[];
+  if(posCache.liste!==a||posCache.laenge!==a.length)posCache={liste:a,laenge:a.length,map:new Map(a.map(p=>[p.id,p]))};
+  return posCache.map.get(id)||null;
+}
 // Das Ziel einer Klärung: die Position, solange es sie gibt; sonst ihre Kostengruppe.
 function klZiel(k){
-  const p=k.position?(st.positionen||[]).find(x=>x.id===k.position):null;
+  const p=k.position?posNachId(k.position):null;
   return p?{position:p.id,kg:KG_MUSTER.test(String(p.kg||''))?p.kg:k.kg}:{position:'',kg:k.kg};
 }
 const klFuerPosition=id=>klaerungen().filter(k=>k.position===id&&klZiel(k).position===id);
