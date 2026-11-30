@@ -86,3 +86,31 @@ test('Nicht im Team, nicht Leitung, nicht Admin: nur Ansicht',async()=>{
     assert.deepEqual(fehler,[]);
   }finally{await ctx.close()}
 });
+
+// PDF (Gari, 30.11.2026): mit den Verbindungen der Übersicht und gleich in A2 quer. Chrome kennt das Wort «A2» in
+// @page nicht; mit «A2 landscape» öffnete der Druckdialog in A4 hoch und das PDF hatte keine Pfeile.
+test('PDF: Verbindungen wie die Übersicht, A2 quer ohne Umstellen',async()=>{
+  const {ctx,page,fehler}=await oeffne('member',true);
+  try{
+    await page.evaluate(()=>{window.__gedruckt=0;window.print=()=>{window.__gedruckt++}});
+    const drucken=async modus=>{
+      if(modus)await page.evaluate(m=>{const s=document.getElementById('printConnectionMode');s.value=m;s.dispatchEvent(new Event('change',{bubbles:true}))},modus);
+      await page.evaluate(()=>document.getElementById('printBtn').click());
+      return page.evaluate(()=>({pfeile:document.querySelectorAll('#printSheet svg path[marker-end]').length,
+        fuss:document.getElementById('printFooterState').textContent}));
+    };
+    assert.equal(await page.evaluate(()=>document.getElementById('printConnectionMode').value),'overview');
+    let r=await drucken();
+    assert.equal(r.pfeile,1,'die Verbindung M00 → Grundlagen prüfen');
+    assert.match(r.fuss,/Verbindungen: Übersicht$/);
+    r=await drucken('hidden');assert.equal(r.pfeile,0);assert.match(r.fuss,/Verbindungen: ausgeblendet$/);
+    r=await drucken('all');assert.equal(r.pfeile,1);assert.match(r.fuss,/Verbindungen: alle/);
+    assert.equal(await page.evaluate(()=>window.__gedruckt),3);
+    // Die Seite gibt A2 quer vor (594 × 420 mm = 1684 × 1191 pt); der Druckdialog übernimmt das.
+    const pdf=(await page.pdf({preferCSSPageSize:true})).toString('latin1');
+    const box=pdf.match(/\/MediaBox\s*\[\s*0 0 ([\d.]+) ([\d.]+)\s*\]/);
+    assert.ok(box,'MediaBox');
+    assert.ok(Math.abs(Number(box[1])-1683.8)<1.5&&Math.abs(Number(box[2])-1190.6)<1.5,'A2 quer: '+box[1]+' × '+box[2]);
+    assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+});

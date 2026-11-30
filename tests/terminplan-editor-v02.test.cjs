@@ -28,7 +28,8 @@ test("multiple links retained in editor and in both graphical and print flows",(
   assert.match(editor,/id="extraDepRows"/);
   assert.match(editor,/dependencies:links/);
   assert.match(editor,/visibleConnections\(\s*data\.tasks,taskRows\.keys\(\),linkMode,selectedId,taskDependencies,data\.project\?\.calendar\s*\)/);
-  assert.match(editor,/taskDependencies\(task\)\.forEach\(dep=>/);
+  // Druck: dieselbe Auswahl über alle Abhängigkeiten je Vorgang (taskDependencies), wie am Bildschirm.
+  assert.match(editor,/visibleConnections\(\s*data\.tasks,rowByTask\.keys\(\),printConnectionMode,null,taskDependencies,data\.project\?\.calendar\s*\)/);
 });
 test("server revision is database-controlled, not client-writable",()=>{
   assert.match(sql,/server_revision bigint not null default 1/);
