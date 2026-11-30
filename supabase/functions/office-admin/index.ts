@@ -3,7 +3,7 @@
 // already confirmed, so no e-mail has to be sent. The start password is returned once to the
 // admin and never stored; the person sets their own at first sign-in (must_change_password).
 import {createClient} from "npm:@supabase/supabase-js@2.57.0";
-import {validEmail,validName,validRole,startPassword,lastAdminGuard} from "./rules.mjs";
+import {validEmail,validName,validRole,funktionWert,startPassword,lastAdminGuard} from "./rules.mjs";
 
 const ORIGIN="https://tbarchitekten.github.io";
 const DOMAIN=(Deno.env.get("OFFICE_EMAIL_DOMAIN")||"bernhardarchitekten.com").toLowerCase();
@@ -41,7 +41,7 @@ Deno.serve(async req=>{
 
   if(action==="list"){
     const {data:members,error}=await admin.from("office_members")
-      .select("user_id,email,display_name,role,is_active,must_change_password,created_at").order("display_name");
+      .select("user_id,email,display_name,role,funktion,is_active,must_change_password,created_at").order("display_name");
     if(error)return respond(500,{error:"read_failed"});
     const {data:users}=await admin.auth.admin.listUsers({perPage:200});
     const lastSeen=new Map((users?.users||[]).map(u=>[u.id,u.last_sign_in_at||null]));
@@ -55,11 +55,13 @@ Deno.serve(async req=>{
     if(!validEmail(email,DOMAIN))return respond(400,{error:"invalid_email",domain:DOMAIN});
     if(!validName(name))return respond(400,{error:"invalid_name"});
     if(!validRole(role))return respond(400,{error:"invalid_role"});
+    const funktion=funktionWert(body.funktion);
+    if(funktion===undefined)return respond(400,{error:"invalid_funktion"});
     const password=startPassword();
     const {data:created,error:createError}=await admin.auth.admin.createUser({email,password,email_confirm:true,user_metadata:{display_name:name}});
     if(createError||!created.user)return respond(409,{error:"account_exists_or_failed"});
     const {error:memberError}=await admin.from("office_members")
-      .insert({user_id:created.user.id,email,display_name:name,role,is_active:true,must_change_password:true});
+      .insert({user_id:created.user.id,email,display_name:name,role,funktion,is_active:true,must_change_password:true});
     if(memberError){
       await admin.auth.admin.deleteUser(created.user.id);
       return respond(500,{error:"member_failed"});
@@ -85,6 +87,8 @@ Deno.serve(async req=>{
     if(body.display_name!==undefined){const n=String(body.display_name).trim();if(!validName(n))return respond(400,{error:"invalid_name"});patch.display_name=n}
     if(body.role!==undefined){const r=String(body.role);if(!validRole(r))return respond(400,{error:"invalid_role"});patch.role=r}
     if(body.is_active!==undefined)patch.is_active=body.is_active===true;
+    // Funktion (30.11.2026): sichtbar im Team, ändert keine Rechte; leer entfernt sie.
+    if(body.funktion!==undefined){const f=funktionWert(body.funktion);if(f===undefined)return respond(400,{error:"invalid_funktion"});patch.funktion=f}
     if(!Object.keys(patch).length)return respond(400,{error:"nothing_to_change"});
     // The office never ends up without an active admin, and nobody locks themselves out.
     const {count}=await admin.from("office_members").select("user_id",{count:"exact",head:true}).eq("role","admin").eq("is_active",true);

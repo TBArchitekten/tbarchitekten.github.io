@@ -12,6 +12,13 @@ export function validName(name){
   return value.length>=1&&value.length<=80&&!/[<>]/.test(value);
 }
 export function validRole(role){return ROLES.includes(String(role))}
+// Funktion im Büro (30.11.2026), etwa «Geschäftsführung»: sichtbar, ohne Rechte. Leer heißt keine Funktion (null).
+export function funktionWert(value){
+  const text=String(value??'').trim().replace(/\s+/g,' ');
+  if(!text)return null;
+  if(text.length>60||/[<>]/.test(text))return undefined;
+  return text;
+}
 
 // Readable start password: three groups without look-alike characters (no 0/O, 1/l/I).
 const ALPHABET='abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {validEmail,validName,validRole,startPassword,lastAdminGuard} from '../supabase/functions/office-admin/rules.mjs';
+import {validEmail,validName,validRole,funktionWert,startPassword,lastAdminGuard} from '../supabase/functions/office-admin/rules.mjs';
 
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 
@@ -66,4 +66,28 @@ test('the base schema keeps every Office table behind membership and roles',()=>
   // Only Office tables: nothing from Bernried, MINDS or Isabella is referenced.
   assert.doesNotMatch(sql,/references public\.(?!office_)/);
   assert.doesNotMatch(sql,/public\.(minds_|isabella_|projects\b|project_members|documents)/);
+});
+
+test('Funktion (30.11.2026): sichtbar, ohne Rechte, gepflegt über office-admin',()=>{
+  assert.equal(funktionWert('  Geschäftsführung '),'Geschäftsführung');
+  assert.equal(funktionWert('Projekt   leitung'),'Projekt leitung','Leerraum wird zusammengezogen');
+  assert.equal(funktionWert(''),null,'leer entfernt die Funktion');assert.equal(funktionWert(null),null);
+  assert.equal(funktionWert('x'.repeat(61)),undefined);assert.equal(funktionWert('<b>Chef</b>'),undefined);
+  const fn=read('supabase/functions/office-admin/index.ts');
+  assert.match(fn,/select\("user_id,email,display_name,role,funktion,is_active,must_change_password,created_at"\)/);
+  assert.match(fn,/insert\(\{user_id:created\.user\.id,email,display_name:name,role,funktion,is_active:true,must_change_password:true\}\)/);
+  assert.match(fn,/if\(body\.funktion!==undefined\)\{const f=funktionWert\(body\.funktion\);if\(f===undefined\)return respond\(400,\{error:"invalid_funktion"\}\);patch\.funktion=f\}/);
+  // Die Funktion ändert keine Rechte: die Wache für die letzte Administration hängt nur an Rolle und Aktivität.
+  assert.equal(lastAdminGuard({target:{user_id:'a',role:'admin',is_active:true},patch:{funktion:'Geschäftsführung'},callerId:'a',activeAdmins:1}),null);
+  const sql=read('supabase/migrations/20261130092734_office_members_funktion.sql');
+  assert.match(sql,/alter table public\.office_members add column funktion text\s+check \(funktion is null or \(char_length\(funktion\) between 1 and 60 and funktion !~ '\[<>\]'\)\);/);
+  assert.doesNotMatch(sql.replace(/--.*$/gm,''),/\b(grant|policy|drop|delete|truncate|revoke)\b/i,'keine neuen Rechte, nichts entfernt');
+  const verwaltung=read('app/office-verwaltung.js'),projekte=read('app/office-projects.js'),shell=read('app/shell.js');
+  assert.match(verwaltung,/<input data-funktion type="text" maxlength="60" list="officeFunktionen"/);
+  assert.match(verwaltung,/admin\('update',\{user_id:m\.user_id,funktion:wert\}\)/);
+  assert.match(verwaltung,/funktion:form\.funktion\.value\.trim\(\)/);
+  assert.match(projekte,/'<small>'\+esc\(m\.funktion\)\+'<\/small>'/);
+  assert.match(shell,/<div id="officeIdentity" class="drawer-note drawer-ich" hidden><\/div>/);
+  assert.match(shell,/from\('office_members'\)\.select\('funktion'\)/);
+  assert.doesNotMatch(read('app/sync.js'),/funktion/,'die Anmeldung liest die Funktion nicht');
 });
