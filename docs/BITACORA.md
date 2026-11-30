@@ -17,6 +17,19 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-11-30 · Datenpool: Archiv und laufende Kostenberechnung zählen einmal, das eigene Projekt nicht · Claude
+- Qué cambió y por qué: Seit dem 30.11. stehen zwei Projekte im Kostenarchiv und zugleich als laufende Kostenberechnung im Office (die laufende aus dem Archiv übernommen und im Projekt weitergeführt). Der Datenpool las beide Fassungen: im Pool eines dritten Projekts stand jeder Ansatz zweimal («gleich in 2 Kostenberechnungen», Fundstelle «gleicher Wert auch in» mit der eigenen Nummer), und im Pool der laufenden Kostenberechnung bestätigte der Archivstand des eigenen Projekts den eigenen Wert (Spanne und Median enthielten den Wert, der geprüft werden soll).
+  - `kosten-pool.js`: `eintraege` lässt eine Position der laufenden Kostenberechnung weg, wenn das Archiv desselben Projekts sie mit derselben KG, Bezeichnung, Einheit und demselben Quellwert hat (Art, Wert und Kostenstand der Quelle; nicht der fortgeschriebene Wert, damit ein vorgerückter Kostenstand nichts ändert). Geänderte und neue Positionen bleiben; archivierte Stände untereinander und gleiche Zeilen einer Kostenberechnung bleiben wie bisher. Neu `andereProjekte(instanzen, doc)`: im Datenpool einer Kostenberechnung fallen alle Kostenberechnungen desselben Projekts weg, auch archivierte (ohne Projektnummer nur die eigene). `uebernahme`: «gleicher Wert auch in» nennt jedes andere Projekt einmal und nie das eigene.
+  - `kostenberechnung.js` und `projektdokumente.js` (Zahlen der Varianten im Projektstart) nutzen `andereProjekte`.
+  - Anleitung `kostenberechnung-hilfe.html`: neuer Abschnitt «Kennwerte aus eigenen Projekten» in Teil IV (was der Pool durchsucht, was ein Treffer zeigt, die drei Regeln); Anleitungsstand 30.11.2026.
+- Archivos: `kosten-pool.js` (`?v=office4` in `kostenberechnung.html` und `projektdokumente.html`), `kostenberechnung.js` (`?v=office17`), `projektdokumente.js` (`?v=office26`), `kostenberechnung-hilfe.html`; Tests: `tests/office-kosten-pool.test.mjs` (drei neue Tests), Pins in `tests/office-kostenberechnung.test.mjs`, `tests/office-work-reiter.test.mjs`, `tests/office-projektstart-texte.test.mjs`, `tests/office-mustermappe.test.mjs`, `tests/office-wissen-aus-listen.test.mjs`.
+- Base de datos: ninguna migración. In Supabase nur gelesen: in den beiden Projekten sind 217 von 221 und 114 von 114 Einheitspreisen in Archiv und laufender Kostenberechnung gleich; sie zählen jetzt einmal.
+- Deploy de funciones: ninguno.
+- Cómo se probó: `node --test` (668 grün); Browser-Tests Kostenberechnung (13), Kostenarchiv (5), Projektstart (13) und Zahlen der Varianten (1).
+- Quedó pendiente o sin probar: Die beiden Einträge im Kostenarchiv tragen noch ihren bisherigen Projektnamen; ob er angepasst wird, entscheidet Gari.
+- Riesgos o decisiones que necesitan a Gari: keine; das eigene Projekt im eigenen Datenpool war ein Zirkelschluss, deshalb ohne Rückfrage geändert und im Bericht genannt.
+- PR: siehe Verlauf
+
 ### 2026-11-30 · Terminplan LPH 5 im Projektteam, Betriebsferien beim Anlegen, Anleitung neu · Claude
 - Qué cambió y por qué: Gari, 30.11. (08:46): ein Projekt, das er nicht selbst führt, bekommt einen Terminplan LPH 5; «revisa que todo funcione» und die Anleitung «dale varias pasadas, agrega lo que consideres necesario, tanto textos como gráficos».
   - Bearbeiten im Team: `terminplan.html` lässt jetzt auch das Projektteam und die Projektleitung bearbeiten, wie die Datenbank und `office_terminplan_ki_speichern` es schon erlaubten (vorher nur Administration und wer den Plan angelegt hat; das Team sah «nur Ansicht»). Kopfzeile und PDF zeigen Nummer und Namen aus dem Projekt, nach einer Umbenennung beim nächsten Öffnen.

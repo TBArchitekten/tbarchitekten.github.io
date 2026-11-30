@@ -3,9 +3,11 @@
 // Einträge und Herkunft, Suche mit verwandter KG und Filtern, gleiche Werte zählen einmal (Ursprung = ältester Stand),
 // Spanne und Median mit Ausreißer, Fortschreiben über den Baupreisindex, Übernahme als «Eigenes Projekt»,
 // Kostenarchiv (KG 300, je m² BGF, Herkunft), übernommene Ansätze und auffällige Werte.
+// 30.11.2026: Archiv und laufende Kostenberechnung desselben Projekts zählen einmal; das eigene Projekt ist kein Vergleich.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
+import {readFileSync} from 'node:fs';
 const require=createRequire(import.meta.url);
 const R=require('../kosten-rechnen.js'),P=require('../kosten-pool.js');
 
@@ -144,4 +146,64 @@ test('Auffälliges Paar: markiert wird die Zeile außerhalb der Summe, gleich in
     const a=P.auffaellig(P.eintraege(liste,R));
     assert.equal(a.length,1,'ein Fall');assert.equal(a[0].e.instanz,'w');
   }
+});
+
+test('Archiv und laufende Kostenberechnung desselben Projekts: jede unveränderte Position zählt einmal',()=>{
+  const F=inst('f','T-31',{kostenstand:'2026-Q3',positionen:[
+    pos('f1','353','Parkett Eiche','100','m²','95',{ks:'2026-Q3',p:{archivZeile:40}}),
+    pos('f2','353','Zementestrich','100','m²','32',{ks:'2026-Q3',p:{archivZeile:41}}),
+    pos('f3','353','Parkett Eiche','20','m²','95',{ks:'2026-Q3',p:{archivZeile:42}})]});
+  // Die laufende ist aus dem Archiv übernommen und ein Quartal weiter: derselbe Quellwert, fortgeschrieben 98,80 €.
+  const G=inst('g','T-31',{archiv:false,kostenstand:'2026-Q4',positionen:[
+    pos('g1','353','Parkett Eiche','100','m²','95',{ks:'2026-Q3',p:{archivZeile:40}}),
+    pos('g2','353','Zementestrich','100','m²','35',{ks:'2026-Q3',p:{archivZeile:41}}),
+    pos('g3','353','Linoleum','30','m²','95',{ks:'2026-Q3'}),
+    pos('g4','353','Parkett Eiche','100','m²','95',{ks:'2026-Q3',p:{archivZeile:40,element:'el1'}})]});
+  G.state.indizes=[{quartal:'2026-Q3',wert:'100'},{quartal:'2026-Q4',wert:'104'}];
+  G.state.elemente=[{id:'el1',titel:'Boden EG'}];
+  const H=inst('h','T-32',{archiv:false,kostenstand:'2026-Q3',positionen:[pos('h1','353','Parkett Eiche','80','m²','95',{ks:'2026-Q3'})]});
+  for(const liste of [[F,G,H],[G,H,F]]){
+    const e=P.eintraege(liste,R);
+    assert.deepEqual(e.map(x=>x.position).sort(),['f1','f2','f3','g2','g3','h1'],
+      'unverändert (auch mit Element) zählt die Fassung des Archivs; neuer Preis und neue Position bleiben');
+    assert.equal(e.find(x=>x.position==='g2').epCent,3640n,'35 € × 1,04');
+  }
+  // Im Datenpool eines dritten Projekts steht T-31 einmal, T-32 bleibt ein eigenes Projekt.
+  const g=P.gruppiere(P.suche(P.eintraege([F,G,H],R),{text:'Parkett',kg:'353',einheit:'m²'}));
+  assert.equal(g.length,1);assert.deepEqual(g[0].projekte.map(x=>x.nr).sort(),['T-31','T-32']);
+  assert.equal(g[0].vorkommen.length,3,'f1, f3 und h1');
+  const auch=P.uebernahme(g[0],R).fundstelle.split(' · gleicher Wert auch in ')[1];
+  assert.equal(auch,g[0].ursprung.nr==='T-31'?'T-32':'T-31','das andere Projekt, einmal');
+  // Zwei Stände desselben Projekts im Archiv: kein «auch in» auf sich selbst, jedes andere Projekt einmal.
+  const K2=inst('k2','T-31',{kostenstand:'2025-Q4',positionen:[pos('k21','353','Parkett Eiche','100','m²','95',{ks:'2025-Q4',p:{archivZeile:7}})]});
+  const g2=P.gruppiere(P.suche(P.eintraege([F,K2,H],R),{text:'Parkett',kg:'353',einheit:'m²'}))[0];
+  assert.equal(g2.ursprung.instanz,'k2');
+  assert.match(P.uebernahme(g2,R).fundstelle,/ · gleicher Wert auch in T-32$/);
+  // Zwei archivierte Stände desselben Projekts bleiben, wie sie waren.
+  const K=inst('k','T-31',{kostenstand:'2026-Q3',meta:{stand:'2026-01-10'},positionen:[pos('k1','353','Parkett Eiche','100','m²','95',{ks:'2026-Q3',p:{archivZeile:9}})]});
+  assert.deepEqual(P.eintraege([F,K],R).map(x=>x.position).sort(),['f1','f2','f3','k1']);
+});
+
+test('Im Datenpool einer Kostenberechnung zählt das eigene Projekt nicht, auch nicht sein Stand im Archiv',()=>{
+  const liste=[inst('p1','T-41'),inst('p2','T-41',{archiv:false}),inst('p3','T-42'),{...inst('p4',''),project_number:null},null];
+  const ids=doc=>P.andereProjekte(liste,doc).map(i=>i.id);
+  assert.deepEqual(ids({id:'p2',project_number:'T-41'}),['p3','p4']);
+  assert.deepEqual(ids({id:'p2',project_number:' T-41 '}),['p3','p4'],'Leerzeichen zählen nicht');
+  assert.deepEqual(ids({id:'p4',project_number:null}),['p1','p2','p3'],'ohne Projektnummer fällt nur die eigene weg');
+  assert.deepEqual(ids({id:'m',project_number:'Muster'}),['p1','p2','p3','p4']);
+  assert.deepEqual(P.andereProjekte(null,{id:'x'}),[]);
+});
+
+test('Seite und Anleitung: der Datenpool lässt das eigene Projekt weg und sagt es',()=>{
+  const lies=f=>readFileSync(new URL('../'+f,import.meta.url),'utf8');
+  const js=lies('kostenberechnung.js'),hilfe=lies('kostenberechnung-hilfe.html');
+  assert.match(js,/const andere=P\.andereProjekte\(data,doc\);poolDaten=\{eintraege:P\.eintraege\(andere,R\),instanzen:andere\.length\}/);
+  // Projektstart: Zahlen der Varianten aus dem Datenpool, ebenfalls ohne das eigene Projekt.
+  assert.match(lies('projektdokumente.js'),/P\.eintraege\(P\.andereProjekte\(q\.instanzen,\{id:ohne,project_number:nr\}\),R\)/);
+  for(const knopf of ['Kennwert aus eigenen Projekten','Als Kennwert übernehmen']){
+    assert.ok(js.includes('>'+knopf+'</button>'),knopf+' heißt auf der Seite so');assert.ok(hilfe.includes('«'+knopf+'»'),knopf+' in der Anleitung');
+  }
+  assert.match(hilfe,/Dasselbe Projekt zählt nicht mit, auch nicht mit einem Stand im Kostenarchiv/);
+  assert.match(hilfe,/zählt jede unveränderte Position einmal, in der Fassung des Archivs/);
+  assert.match(hilfe,/Anleitungsstand: 30\.11\.2026\./);
 });
