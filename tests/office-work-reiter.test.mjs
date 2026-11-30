@@ -11,7 +11,7 @@ const shell=read('app/shell.js'),work=read('app/work.js'),index=read('app/index.
 
 test('Reiter: Terminplan und Kostenberechnung sind Ansichten von Work, mit eigenem Platz für die Werkzeugseite',()=>{
   // Seit dem 27.11.2026 steht «Listen» (Klärungs- und Entscheidungsliste, Vorlagen, Abläufe) neben dem Planner.
-  assert.match(shell,/<button data-work-view="planner">Planner<\/button>\s*<button data-work-view="listen" hidden>Listen<\/button>\s*<button data-work-view="terminplan" hidden>Terminplan<\/button>\s*<button data-work-view="kosten" hidden>Kostenberechnung<\/button>\s*<button data-work-view="controlling" hidden>Controlling<\/button>\s*<button data-work-view="mustermappe" hidden>Mustermappe<\/button>\s*<button data-work-view="produkte" hidden>Produkte<\/button>\s*<button data-work-view="hersteller" hidden>Hersteller<\/button>/);
+  assert.match(shell,/<button data-work-view="planner">Planner<\/button>\s*<button data-work-view="listen" hidden>Listen<\/button>\s*<button data-work-view="terminplan" hidden>Terminplan<\/button>\s*<button data-work-view="kosten" hidden>Kostenberechnung<\/button>\s*<button data-work-view="kostenvergleich" hidden>Kostenvergleich<\/button>\s*<button data-work-view="controlling" hidden>Controlling<\/button>\s*<button data-work-view="mustermappe" hidden>Mustermappe<\/button>\s*<button data-work-view="produkte" hidden>Produkte<\/button>\s*<button data-work-view="hersteller" hidden>Hersteller<\/button>/);
   assert.match(shell,/<div id="workBody" class="work-body">[^\n]*<\/div>\s*<div id="workToolHost" class="work-tool-host" hidden><\/div>/);
   assert.doesNotMatch(shell+work,/data-work-tool="|openProjectTool|work-tool-menu/,'kein Menü mehr, das Work verlässt');
   assert.match(work,/:isToolView\(view\)\?renderTool\(view\)/);
@@ -49,7 +49,7 @@ test('Reiter: Terminplan und Kostenberechnung sind Ansichten von Work, mit eigen
   assert.match(projects,/if\(typeof onCreated==='function'\)\{window\.ISABELLA_APP\?\.closeModal\?\.\(\);onCreated\(data\.id\);return\}/);
   // Nur eine Kostenberechnung «anlegen» im Rahmen; abgebrochen meldet die Seite selbst.
   assert.match(work,/e\.origin!==location\.origin\|\|e\.data\?\.tbaOfficeTool!=='abgebrochen'/);
-  for(const v of ['work.js?v=office72','shell.js?v=office73','office-projects.js?v=office64','work-polish.css?v=8','work-buckets.css?v=4'])
+  for(const v of ['work.js?v=office73','shell.js?v=office74','office-projects.js?v=office65','work-polish.css?v=8','work-buckets.css?v=4'])
     assert.ok(index.includes(v),'Version fehlt: '+v);
 });
 
@@ -163,8 +163,8 @@ test('Projekte: Nummer und Name bearbeiten, nur Admin oder Projektleitung (wie d
 test('Abschnitte je Projekt: «+» am Ende der Reiter, für das ganze Team, Ausblenden löscht nichts (Gari, 25.11.2026)',()=>{
   // Der Knopf steht als letztes in der Reiterzeile, nach Threads; ohne Projekt verborgen.
   assert.match(shell,/<button data-work-view="threads">Threads<\/button>\s*<button type="button" class="work-tab-plus" data-work-abschnitte aria-label="Abschnitt hinzufügen" title="Abschnitt hinzufügen" aria-haspopup="dialog" aria-expanded="false" hidden><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M8 3v10M3 8h10"\/><\/svg><\/button>\s*<\/div>/);
-  // Wählbar sind genau diese fünf; Panorama, Desktop, Planner, Controlling und Threads bleiben immer.
-  assert.match(work,/const OPTIONALE_ABSCHNITTE=\[\n \['terminplan','Terminplan',[^\n]*\n \['kosten','Kostenberechnung',[^\n]*\n \['mustermappe','Mustermappe',[^\n]*\n \['produkte','Produkte',[^\n]*\n \['hersteller','Hersteller',[^\n]*\n\];/);
+  // Wählbar sind genau diese sechs (Kostenvergleich seit dem 30.11.2026); Panorama, Desktop, Planner, Controlling und Threads bleiben immer.
+  assert.match(work,/const OPTIONALE_ABSCHNITTE=\[\n \['terminplan','Terminplan',[^\n]*\n \['kosten','Kostenberechnung',[^\n]*\n \['kostenvergleich','Kostenvergleich',[^\n]*\n \['mustermappe','Mustermappe',[^\n]*\n \['produkte','Produkte',[^\n]*\n \['hersteller','Hersteller',[^\n]*\n\];/);
   assert.doesNotMatch(work.slice(work.indexOf('const OPTIONALE_ABSCHNITTE'),work.indexOf('const OPTIONAL=')),/'controlling'/);
   // Ohne Tabelle oder bei einem Fehler steht alles da wie bisher.
   assert.match(work,/let an=new Set\(OPTIONAL\);\n try\{const \{data,error\}=await sb\.from\('office_project_abschnitte'\)\.select\('abschnitt'\)\.eq\('project_id',pid\);\n  if\(!error\)an=new Set/);

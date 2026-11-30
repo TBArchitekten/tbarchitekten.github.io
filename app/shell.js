@@ -128,6 +128,11 @@ document.body.innerHTML = `
           <span><strong>Kostenberechnung</strong><small>Nach DIN 276 bis zur 3. Ebene: Mengen aus Archicad, Kennwerte mit Herkunft, Vergleich mit der Kostenschätzung und Bericht für die Kostenbesprechung.</small></span>
           <span class="office-tools-arrow" aria-hidden="true">›</span>
         </button>
+        <button type="button" class="office-tools-card" id="officeToolsKostenvergleich" aria-label="Kostenvergleich öffnen">
+          <span class="office-tools-symbol" aria-hidden="true">${NAV_ICONS.kosten}</span>
+          <span><strong>Kostenvergleich</strong><small>Angebote der Bieter je Teilleistung nebeneinander, mit Umfang und Stand je Betrag, der Kostenberechnung live daneben, Vergabevorschlag und Preisspiegel als Excel.</small></span>
+          <span class="office-tools-arrow" aria-hidden="true">›</span>
+        </button>
         <button type="button" class="office-tools-card" id="officeToolsControlling" aria-label="Controlling öffnen">
           <span class="office-tools-symbol" aria-hidden="true">${NAV_ICONS.controlling}</span>
           <span><strong>Controlling</strong><small>Honorar laut Vertrag gegen die Stunden: Stundenbudget zum Kalkulationssatz, Leistungsstand, Zahlungen und Prognose je Projekt. Sätze und Gehälter sehen nur Admins.</small></span>
@@ -213,6 +218,7 @@ document.body.innerHTML = `
           <button data-work-view="listen" hidden>Listen</button>
           <button data-work-view="terminplan" hidden>Terminplan</button>
           <button data-work-view="kosten" hidden>Kostenberechnung</button>
+          <button data-work-view="kostenvergleich" hidden>Kostenvergleich</button>
           <button data-work-view="controlling" hidden>Controlling</button>
           <button data-work-view="mustermappe" hidden>Mustermappe</button>
           <button data-work-view="produkte" hidden>Produkte</button>
