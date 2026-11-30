@@ -1,5 +1,7 @@
 # TBA Office · Estado actual
 
+**Stand 30.11.2026 · Claude · Terminplan-PDF:** «Drucken / PDF» zeichnet standardmäßig die Verbindungen der Übersicht (wählbar: Ohne, Alle) und gibt A2 quer als Seitenformat vor (`@page{size:594mm 420mm}`), so dass der Druckdialog in Chrome und Edge gleich darauf steht.
+
 **Stand 30.11.2026 · Claude · Kostenvergleich ohne Wertung:** Ein Vergleich nur aus weiteren Leistungen (etwa je Raum) zeigt zum Lesen keine leere Gruppe und keine Wertung, nur je Zeile den günstigsten, die weiteren Leistungen und die Gesamtsumme.
 
 **Stand 30.11.2026 · Claude · Kostenvergleich zum Lesen:** Ein Kostenvergleich mit Inhalt öffnet zum Lesen: oben die Summe der vergleichbaren Leistungen je Bieter nach Rang als Balken mit der Kostenberechnung als Bezug, in der Tabelle je Zelle ein Betrag in der gewählten Sicht (brutto/netto), der günstigste der Zeile grün hinterlegt; «Bearbeiten» zeigt die Felder. Bieter haben ein «Produkt, Fabrikat». Ein Teilangebot («teilweise») zählt in der Summe, ist aber nie günstigster oder auffällig und wird oben genannt.

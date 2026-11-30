@@ -67,12 +67,13 @@ test('Gantt and print controls are independent and cannot write to plan data',()
   assert.match(html,/<option value="overview" selected>Übersicht<\/option>/);
   assert.match(html,/<option value="selected">Auswahl<\/option>/);
   assert.match(html,/id="printConnectionMode"/);
-  assert.match(html,/<option value="hidden" selected>Ohne \(Standard\)<\/option>/);
-  assert.match(html,/let printConnectionMode='hidden'/);
+  assert.match(html,/<option value="overview" selected>Übersicht \(Standard\)<\/option>/);
+  assert.match(html,/<option value="hidden">Ohne<\/option>/);
+  assert.match(html,/let printConnectionMode='overview'/);
   assert.match(html,/visibleConnections\(\s*data\.tasks,taskRows\.keys\(\),linkMode,selectedId,taskDependencies,data\.project\?\.calendar\s*\)/);
   assert.match(html,/el\.onclick=\(\)=>\{selectedId=r\.id;proposedShift=null;renderLeft\(\);updateDependencyOverlay\(\);renderAssistant\(\)\}/);
   assert.match(html,/updateDependencyOverlay\(\);\s*renderAssistant\(\);\s*if\(!canEdit\)return;\s*if\(lesen\)return;[^\n]*\s*e\.preventDefault\(\);e\.stopPropagation\(\);\s*drag=\{/);
-  assert.match(html,/if\(printConnectionMode==='all'\)\{\s*data\.tasks\.forEach\(task=>taskDependencies/);
+  assert.match(html,/visibleConnections\(\s*data\.tasks,rowByTask\.keys\(\),printConnectionMode,null,taskDependencies,data\.project\?\.calendar\s*\)/);
   assert.match(html,/saveUIState\(\); \/\/ Per-browser display preference, not part of the saved plan/);
   assert.match(html,/src="\.\/terminplan-link-view\.js\?v=office2"/);
   assert.match(html,/\.dep-path\.dep-incoming/);

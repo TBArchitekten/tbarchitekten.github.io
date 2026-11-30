@@ -17,6 +17,15 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-11-30 · Terminplan-PDF: Verbindungen der Übersicht, A2 quer ohne Umstellen · Claude
+- Qué cambió y por qué: Gari (30.11.): das PDF des Terminplans hatte keine Verbindungen, wie die Ansicht «Aus» statt «Übersicht»; er will es per E-Mail verschicken. Und beim Drucken soll gleich A2 quer eingestellt sein, damit der Plan immer auf eine Seite passt. Jetzt: «PDF-Verbindungen» hat «Übersicht (Standard)», «Ohne» und «Alle (technisch)»; der Druck zeichnet mit derselben Auswahl wie der Bildschirm (`TBATerminplanLinkView.visibleConnections`), «Ohne» zeichnet keine; die Fußzeile nennt den Modus. Seitenformat: `@page{size:594mm 420mm}` statt `A2 landscape`: Chrome kennt das Wort «A2» nicht und verwarf die ganze Angabe (geprüft in Chromium: «A2 landscape» ergab Letter hoch, das Maß ergibt 1684 × 1191 pt), deshalb öffnete der Druckdialog in A4 hoch.
+- Archivos: `terminplan.html` (`@page`, Auswahl «PDF-Verbindungen», `printConnectionMode='overview'`, `buildPrintSheet`), `terminplan-hilfe.html` (Druck: Übersicht als Standard, A2 quer voreingestellt); Tests: `terminplan-uebersicht`, `terminplan-link-view`, `terminplan-editor-v02`, `terminplan-anleitung`, Chromium «PDF: Verbindungen wie die Übersicht, A2 quer ohne Umstellen».
+- Base de datos: ninguna.
+- Deploy de funciones: ninguno.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (685 grün); Chromium Terminplan (Team, Reiter, Planner-Sync: 8 grün); PDF eines LPH-5-Musters gerendert (44 Verbindungen, eine Seite A2 quer).
+- Quedó pendiente o sin probar: Safari übernimmt das Seitenformat aus der Seite nicht (dort A2 quer im Dialog wählen).
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: #256
 ### 2026-11-30 · Kostenvergleich ohne Wertung (nur weitere Leistungen) · Claude
 - Qué cambió y por qué: Gari (30.11.): alles aus der Vergleichstabelle des Büros soll im Office stehen, auch ein Vergleich je Raum, in dem nicht jeder Bieter jede Zeile anbietet. Ein Vergleich nur aus weiteren Leistungen zeigte eine leere Gruppe «Vergleichbare Leistungen» und unten «Wertung … unvollständig: 0 Zeilen». Jetzt: zum Lesen nur Gruppen mit Zeilen, ohne vergleichbare Zeilen keine Wertungszeilen (nur weitere Leistungen und Gesamtsumme), oben kein Ergebnis; je Zeile bleibt der günstigste hinterlegt. Im Bearbeiten bleiben beide Gruppen mit «+ Teilleistung».
 - Archivos: `kostenvergleich.js` (`office4`: `tabelle`, `summen`), `kostenvergleich.html`; Tests: Chromium «Ohne vergleichbare Leistungen», Versionsnummer.
