@@ -151,6 +151,36 @@ test('Romy legte den Termin schon an: keine zweite Kopie, kein «Vorschlag prüf
   }finally{await page.close()}
 });
 
+// Gari, 30.11.2026: «le di una explicación y solo me respondió con "Eingetragen"». Was der Assistent bei einer
+// direkten Anlage antwortet, steht im Chat; nur die feste Zeile ohne eigene Worte wird zu «Eingetragen.». Ist der
+// Eintrag nicht im Kalender, steht nie sein «ist eingetragen», sondern die offene Zeile mit «Vorschlag prüfen».
+test('Direkte Anlage: die eigenen Worte des Assistenten statt «Eingetragen.»',async()=>{
+  const {page,errors}=await boot('');
+  try{
+    await page.waitForFunction(()=>/Synchronisiert/.test(document.getElementById('syncStatus')?.textContent||''),null,{timeout:10000});
+    const R4='aaaaaaaa-0000-4000-8000-000000000004',R5='aaaaaaaa-0000-4000-8000-000000000005';
+    await page.evaluate(([R4])=>{const S=window.ISABELLA_APP,st=S.getState();st.events=[...st.events,{id:'direct:'+R4,title:'Termin Vier',
+      date:'2026-11-26',start:'14:00',duration:120,allDay:false,categoryId:'arbeit',projectId:null,metadata:{source:'isabella',direct_request_id:R4}}];S.replaceState(st)},[R4]);
+    const worte='Ist eingetragen, mit der Fahrt davor und danach. In den Notizen steht, dass dort die Leuchte entschieden wird.';
+    await page.evaluate(([R4,R5,worte])=>{
+      const p=(req,title)=>({kind:'event',action:'create',request_id:req,title,date:'2026-11-26',time:'14:00',duration_minutes:120});
+      window.ISABELLA_APP.setOfficeMessages([
+        {id:'m4',role:'assistant',content:worte,created_at:new Date().toISOString(),metadata:{direct_create:true,review_proposals:[p(R4,'Termin Vier')]}},
+        {id:'m5',role:'assistant',content:'Ist eingetragen.',created_at:new Date().toISOString(),
+          metadata:{direct_create:true,assistant_prose:'Die Fahrt rechne ich mit 1,5 Stunden.',review_proposals:[p(R5,'Termin Fünf')]}}]);
+    },[R4,R5,worte]);
+    await page.evaluate(()=>window.ISABELLA_APP.show('assistant'));
+    const text=id=>page.locator('.message[data-message-id="'+id+'"] .message-text').textContent();
+    assert.equal((await text('m4')).trim(),worte);
+    assert.equal(await page.locator('.message[data-message-id="m4"] [data-review-message]').count(),0);
+    const fuenf=(await page.locator('.message[data-message-id="m5"] .message-text').innerText()).replace(/\s+/g,' ').trim();
+    assert.equal(fuenf,'Die Fahrt rechne ich mit 1,5 Stunden. Anlage freigegeben, Bestätigung steht noch aus.');
+    assert.doesNotMatch(fuenf,/Ist eingetragen/);
+    assert.equal(await page.locator('.message[data-message-id="m5"] [data-review-message]').count(),1);
+    assert.deepEqual(errors,[]);
+  }finally{await page.close()}
+});
+
 // Projekte (Gari, 25.11.2026): Nummer und Name eines Projekts ändern, als Admin oder Projektleitung.
 test('Projekte: Nummer und Name bearbeiten',async()=>{
   const {page,errors}=await boot('');
