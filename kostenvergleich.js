@@ -336,7 +336,8 @@ function tabelle(){
   let body='';
   for(const gruppe of ['vergleichbar','weitere']){
     const zeilen=rechnung.zeilen.filter(z=>z.gruppe===gruppe);
-    if(!zeilen.length&&gruppe==='weitere'&&!edit)continue;
+    // Zum Lesen nur Gruppen mit Zeilen: ein Vergleich nur aus weiteren Leistungen (etwa je Raum) hat keine leere Wertung.
+    if(!zeilen.length&&!edit)continue;
     body+='<tr class="kv-gruppe"><td class="kv-erste">'+esc(K.GRUPPEN[gruppe])+'<span class="kv-gruppe-hinweis">'+esc(GRUPPE_HINWEIS[gruppe])+'</span></td><td colspan="'+(st.bieter.length+1)+'">'+
       (edit?'<button type="button" class="link kv-noprint" data-act="zeile-neu" data-gruppe="'+gruppe+'">+ Teilleistung</button>':'')+'</td></tr>';
     body+=zeilen.map(zeileHtml).join('');
@@ -432,8 +433,10 @@ function summen(){
       return zelle('<span class="num">'+euro(x.vergleichbar[s])+'</span>'+(x.vollstaendig?'':'<span class="meta att">unvollständig: '+x.fehltVergleichbar+(x.fehltVergleichbar===1?' Zeile':' Zeilen')+' ohne Betrag</span>')+
         (nachlass?'':abweichungHtml(b)))}).join('')+
     kobeZ('<span class="num">'+euro(rk.vergleichbar[s])+'</span>'+(rk.vollstaendig||!st.zeilen.some(z=>z.gruppe==='vergleichbar')?'':'<span class="meta">'+rk.fehltVergleichbar+(rk.fehltVergleichbar===1?' Zeile':' Zeilen')+' ohne Wert</span>'))+'</tr>';
-  let h=vergleichbar;
-  if(nachlass){
+  // Ohne vergleichbare Zeilen (etwa ein Vergleich je Raum) gibt es keine Wertung: nur weitere Leistungen und die Gesamtsumme.
+  const hatVgl=st.zeilen.some(z=>z.gruppe==='vergleichbar');
+  let h=hatVgl?vergleichbar:'';
+  if(nachlass&&hatVgl){
     h+='<tr><td class="kv-erste">Nachlass</td>'+st.bieter.map(b=>{const x=rechnung.bieter[b.id];
       return zelle(b.nachlass?'<span class="num">− '+euro(x.nachlassVgl[s])+'</span><span class="meta">'+esc(fmtProzent(b.nachlass))+' %</span>':'<span class="meta">–</span>')}).join('')+'<td class="kv-kobe"></td></tr>';
     h+='<tr class="kv-wertung"><td class="kv-erste">Wertung (vergleichbar, nach Nachlass)</td>'+st.bieter.map(b=>{const x=rechnung.bieter[b.id];

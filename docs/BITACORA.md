@@ -29,6 +29,18 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-11-30 · Kostenvergleich ohne Wertung (nur weitere Leistungen) · Claude
+- Qué cambió y por qué: Gari (30.11.): alles aus der Vergleichstabelle des Büros soll im Office stehen, auch ein Vergleich je Raum, in dem nicht jeder Bieter jede Zeile anbietet. Ein Vergleich nur aus weiteren Leistungen zeigte eine leere Gruppe «Vergleichbare Leistungen» und unten «Wertung … unvollständig: 0 Zeilen». Jetzt: zum Lesen nur Gruppen mit Zeilen, ohne vergleichbare Zeilen keine Wertungszeilen (nur weitere Leistungen und Gesamtsumme), oben kein Ergebnis; je Zeile bleibt der günstigste hinterlegt. Im Bearbeiten bleiben beide Gruppen mit «+ Teilleistung».
+- Archivos: `kostenvergleich.js` (`office4`: `tabelle`, `summen`), `kostenvergleich.html`; Tests: Chromium «Ohne vergleichbare Leistungen», Versionsnummer.
+- Base de datos: ninguna.
+- Deploy de funciones: ninguno.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (685 grün); Chromium Kostenvergleich (6 grün).
+- Quedó pendiente o sin probar: nada.
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: #255
+
+---
+
 ### 2026-11-30 · Kostenvergleich: zum Lesen, Ergebnis oben, Fabrikat, Teilangebote · Claude
 - Qué cambió y por qué: Gari (30.11.): «batallo para entender a primera vista qué estoy comparando con qué»; die einfache Tabelle des Büros erklärt sich besser. Bisher stand jede Zelle als Eingabe (Betrag wie im Angebot, darunter umgerechnet, Auswahl, Umfang), Bieter mit und ohne Umsatzsteuer gemischt. Jetzt: ein Vergleich mit Inhalt öffnet **zum Lesen**: oben «Summe der vergleichbaren Leistungen» je Bieter nach Rang als Balken (der günstigste grün, die anderen mit Abstand in % und €, die Kostenberechnung als hohler Balken; die Abweichung zur Kostenberechnung nur, wenn sie für alle vergleichbaren Zeilen einen Wert hat), darunter je Zelle **ein Betrag in der gewählten Sicht** für alle Bieter, der günstigste der Zeile grün hinterlegt, Marken (auffällig, teilweise, nachfragen), Abweichung zur Kostenberechnung, Umfang; Legende über der Tabelle; lange Notizen gekürzt mit «mehr». «Bearbeiten» zeigt die bisherigen Felder und «+ Bieter/+ Teilleistung», «Fertig» zurück; ein neuer, leerer Vergleich beginnt im Bearbeiten. Neu beim Bieter: **«Produkt, Fabrikat»** (wenn der Bieter nicht selbst herstellt, etwa ein Fensterbauer mit Fenstern eines Herstellers): unter dem Namen, im Ergebnis, im Preisspiegel; der Assistent schlägt es mit vor. Rechenkern: ein **Teilangebot** («teilweise», etwa nur Mehrkosten) zählt weiter in der Summe seines Bieters, ist aber weder günstigster noch auffällig in seiner Zeile (sonst wäre es fast immer der günstigste); oben steht dabei «1 Teilleistung nur teilweise angeboten», in der Zelle keine Abweichung zur Kostenberechnung.
 - Archivos: `kostenvergleich.js` (`office3`: `ui.bearbeiten`, `ergebnis()`, `zelleLesen`/`zelleBearbeiten`, Legende, Notiz «mehr»), `kostenvergleich.css` (`office2`, nur Token-Farben), `kostenvergleich-kern.js` (`office3`, `produkt`; Teilangebot ohne günstigster/auffällig) und Kopie in `supabase/functions/office-kostenvergleich-ai/`, `supabase/functions/office-kostenvergleich-ai/core.mjs` (`produkt` im Schema, Kontext, Prüfung), `kostenvergleich-assistent.js` (`office2`), `kostenvergleich.html`, `kostenberechnung-hilfe.html` (Abbildung 12 als Lesesicht, «Lesen und Bearbeiten», Fabrikat, Teilangebot), `anleitung.css` (`office8`), `terminplan-hilfe.html` (CSS-Version); Tests: Kern (Teilangebot, Fabrikat), Assistent/Funktion (Fabrikat), Chromium «Lesen» (Desktop und iPhone) und Ablauf mit «Bearbeiten».
