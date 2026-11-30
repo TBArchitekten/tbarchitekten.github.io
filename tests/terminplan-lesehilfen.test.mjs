@@ -33,6 +33,18 @@ test('das Kärtchen nennt Zeitraum, Arbeitstage, Art, Vorgänger und den kritisc
   assert.match(html,/timelineBody\.addEventListener\('pointerdown',tipZu\);/);
   // Kein zweites Kärtchen vom Browser.
   assert.doesNotMatch(html,/bar\.title=t\.name/);
+  // 30.11.2026: auch die Auswertung setzt kein title mehr auf Balken und Meilensteine; Puffer und Basisplan stehen im
+  // Kärtchen. «Auf dem kritischen Weg» kommt aus der Netzprüfung, das Häkchen im Dialog ist eine Risikomarkierung.
+  const features=readFileSync(new URL('../terminplan-features.js',import.meta.url),'utf8');
+  assert.doesNotMatch(features,/el\.title=task\.name/);
+  assert.match(features,/el\.dataset\.tpNetz='Gesamtpuffer '\+info\.totalFloatAT\+' AT · Freier Puffer '/);
+  assert.match(features,/else delete el\.dataset\.tpNetz;/);
+  assert.match(tip,/const netz=el\?\.dataset\?\.tpNetz;if\(t&&netz\)teile\.push\(esc\(netz\)\);/);
+  assert.match(tip,/if\(t&&el\?\.classList\.contains\('tp-computed-critical'\)\)teile\.push\('<span class="tp-tip-krit">Auf dem kritischen Weg<\/span>'\);/);
+  assert.match(tip,/if\(t&&t\.critical\)teile\.push\('<span class="tp-tip-krit">Risikomarkierung \(manuell\)<\/span>'\);/);
+  assert.match(html,/const html=tipHtml\(el\.dataset\.id,el\.classList\.contains\('summary'\),el\);/);
+  assert.match(html,/<script src="\.\/terminplan-features\.js\?v=office2"><\/script>/);
+  assert.match(html,/<input type="checkbox" id="taskCritical"> Manuelle Risikomarkierung \(nicht berechneter kritischer Pfad\)/);
 });
 
 test('«Heute ± 4 Wochen» passt acht Wochen ins Fenster',()=>{

@@ -791,7 +791,7 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
 <script src="./terminplan-link-view.js?v=office2"></script>
 <script src="./terminplan-engine.js?v=office2"></script>
 <script src="./terminplan-planning.js?v=office2"></script>
-<script src="./terminplan-features.js?v=office1"></script>
+<script src="./terminplan-features.js?v=office2"></script>
 <script src="./terminplan-dialogue.js?v=office38"></script>
 <script src="./terminplan-rebuild.js?v=office40"></script>
 <script src="./assistant-window.js?v=1"></script>
@@ -1109,13 +1109,30 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
       data=row.state||loadData();
       serverRevision=Number(row.server_revision);
       if(!Number.isSafeInteger(serverRevision)||serverRevision<1)throw new Error('Missing server revision');
-      // Same rule as the database: the plan's owner, an admin, or the Projektleiter of its project.
-      let leadsProject=false;
-      if(row.project_id&&member.role!=='admin'&&row.owner_id!==userId){
-        const {data:project}=await sb.from('office_projects').select('projektleiter_id').eq('id',row.project_id).maybeSingle();
-        leadsProject=project?.projektleiter_id===userId;
+      // Same rule as the database and the Terminplan-KI: the plan's owner, an admin, the Projektleiter of its project or
+      // anyone in the project's team (office_instances_team_update, 05.11.2026). Until 30.11.2026 the page left out the
+      // team, so a colleague in the team saw a plan someone else had created only read-only.
+      let leadsProject=false,inTeam=false,liveProject=null;
+      if(row.project_id){
+        const needTeam=member.role!=='admin'&&row.owner_id!==userId;
+        const [{data:project},teammate]=await Promise.all([
+          sb.from('office_projects').select('number,name,projektleiter_id').eq('id',row.project_id).maybeSingle(),
+          needTeam?sb.from('office_project_members').select('user_id').eq('project_id',row.project_id).eq('user_id',userId).maybeSingle()
+            :Promise.resolve({data:null})
+        ]);
+        liveProject=project||null;
+        leadsProject=needTeam&&project?.projektleiter_id===userId;inTeam=!!teammate?.data;
       }
-      canEdit=member.role==='admin'||row.owner_id===userId||leadsProject;
+      canEdit=member.role==='admin'||row.owner_id===userId||leadsProject||inTeam;
+      // Nummer und Name des Projekts wie in Work und im Planner (30.11.2026): Seit «Projekte → Bearbeiten» (25.11.)
+      // lassen sie sich ändern, der Plan trug aber die alten in Kopfzeile und PDF weiter. Der Plan zeigt sie jetzt aus dem
+      // Projekt und speichert sie mit der nächsten Änderung; ohne Änderung wird nichts geschrieben.
+      const p=data?.project;
+      if(p&&liveProject?.number&&liveProject?.name&&(p.projectNumber!==liveProject.number||p.projectName!==liveProject.name)){
+        const phaseText=String(p.phase||row.phase||'').replace(/^LPH\s*/,'LPH ');
+        data.project={...p,projectNumber:liveProject.number,projectName:liveProject.name,
+          name:liveProject.number+' '+liveProject.name+(phaseText?' · '+phaseText:'')};
+      }
       setPlanChrome(row);
     }else{
       if(IN_WORK){document.body.innerHTML='<div class="empty">Kein Terminplan gewählt.</div>';return}
@@ -1462,8 +1479,10 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
   }
   // Das Kärtchen beim Zeigen: Name, Zeitraum, Arbeitstage, Art, Fortschritt, Vorgänger, kritischer Weg.
   const REL_TEXT={EA:'Ende–Anfang',AA:'Anfang–Anfang',EE:'Ende–Ende',AE:'Anfang–Ende'};
-  const ART_TEXT={arch:'Architektur',fach:'Fachplanung',ag:'Auftraggeber / Freigabe',cost:'Kosten / Abschluss'};
-  function tipHtml(id,summary){
+  const ART_TEXT={arch:'Architektur',fach:'Fachplanung',ag:'Auftraggeber / Freigabe',cost:'Kosten / Abschluss',qa:'Koordination / QS'};
+  // Kritisch heißt hier, was die Netzprüfung rechnet (Klasse tp-computed-critical, Puffer aus data-tp-netz); das Häkchen im
+  // Vorgangsdialog ist eine manuelle Risikomarkierung und heißt im Kärtchen auch so (30.11.2026).
+  function tipHtml(id,summary,el){
     const t=summary?null:data.tasks.find(x=>x.id===id);
     const r=summary?{...rows.find(x=>x.id===id),...(computeGroupRange(id)||{})}:t;
     if(!r||!r.start)return '';
@@ -1476,14 +1495,16 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
       const lag=Number(d.lagDays)||0;
       teile.push('Nach '+esc(v.name)+' ('+esc(REL_TEXT[d.rel||'EA']||d.rel||'EA')+(lag?(lag>0?' +':' ')+lag+' AT':'')+')');
     }
-    if(t&&t.critical)teile.push('<span class="tp-tip-krit">Auf dem kritischen Weg</span>');
+    const netz=el?.dataset?.tpNetz;if(t&&netz)teile.push(esc(netz));
+    if(t&&el?.classList.contains('tp-computed-critical'))teile.push('<span class="tp-tip-krit">Auf dem kritischen Weg</span>');
+    if(t&&t.critical)teile.push('<span class="tp-tip-krit">Risikomarkierung (manuell)</span>');
     return '<strong>'+esc(r.name||'Vorgang')+'</strong>'+teile.map(x=>'<span>'+x+'</span>').join('');
   }
   const tip=document.createElement('div');tip.className='tp-tip';tip.hidden=true;tip.setAttribute('role','tooltip');document.body.appendChild(tip);
   let tipTimer=0;
   function tipZu(){clearTimeout(tipTimer);tip.hidden=true}
   function tipAuf(el,x,y){
-    const html=tipHtml(el.dataset.id,el.classList.contains('summary'));if(!html){tipZu();return}
+    const html=tipHtml(el.dataset.id,el.classList.contains('summary'),el);if(!html){tipZu();return}
     tip.innerHTML=html;tip.hidden=false;
     const w=tip.offsetWidth,h=tip.offsetHeight;
     tip.style.left=Math.max(8,Math.min(window.innerWidth-w-8,x+14))+'px';
