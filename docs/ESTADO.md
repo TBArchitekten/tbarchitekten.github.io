@@ -1,5 +1,7 @@
 # TBA Office · Estado actual
 
+**Stand 30.11.2026 · Claude · Assistent fragt nach:** Kern v8: Gibt es einen nächsten Schritt oder etwas, das der Assistent wirklich wissen will, schließt er mit einer einzigen konkreten Frage; leere Schlussformeln entfallen.
+
 **Stand 30.11.2026 · Claude · Terminplan-PDF:** «Drucken / PDF» zeichnet standardmäßig die Verbindungen der Übersicht (wählbar: Ohne, Alle) und gibt A2 quer als Seitenformat vor (`@page{size:594mm 420mm}`), so dass der Druckdialog in Chrome und Edge gleich darauf steht.
 
 **Stand 30.11.2026 · Claude · Kostenvergleich ohne Wertung:** Ein Vergleich nur aus weiteren Leistungen (etwa je Raum) zeigt zum Lesen keine leere Gruppe und keine Wertung, nur je Zeile den günstigsten, die weiteren Leistungen und die Gesamtsumme.
