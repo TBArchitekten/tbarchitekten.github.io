@@ -843,7 +843,7 @@ async function ladePool(){
   poolLaedt=(async()=>{
     const {data,error}=await sb.from('office_kosten_instances').select('id,project_number,project_name,is_archived,state').limit(300);
     if(error)poolDaten={fehler:'Der Datenpool ist gerade nicht erreichbar.',eintraege:[],instanzen:0};
-    else{const andere=(data||[]).filter(i=>i.id!==doc?.id);poolDaten={eintraege:P.eintraege(andere,R),instanzen:andere.length}}
+    else{const andere=P.andereProjekte(data,doc);poolDaten={eintraege:P.eintraege(andere,R),instanzen:andere.length}}
     zeigePoolErgebnis();
   })();
   return poolLaedt;
