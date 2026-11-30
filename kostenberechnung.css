@@ -145,6 +145,29 @@ h2.kb-h2{font-size:17px;font-weight:700;letter-spacing:-.015em;margin:0}
 .ktab .klapp-platz{flex:none;width:22px}
 @media(prefers-reduced-motion:reduce){.ktab .klapp{transition:none}}
 .seg .seg-label{align-self:center;font-size:12px;color:var(--kb-meta);padding:0 6px 0 8px}
+/* Zu klären (Gari, 30.11.2026): in der Zeile ein Hinweis mit der Frage, in den Details Frage, Erklärung und Antwort. */
+.kl-zeile{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px;min-width:0}
+.kl-chip{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:baseline;gap:6px;max-width:100%;min-width:0;padding:4px 10px;border-radius:var(--m-radius-pill);background:var(--kb-att-bg);color:var(--kb-att);font-size:12.5px;line-height:1.35;font-weight:500}
+.kl-chip .kl-marke{font-weight:650;white-space:nowrap}
+.kl-chip .kl-text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kl-chip:hover .kl-text{text-decoration:underline}
+.ktab.voll .kl-chip .kl-text{white-space:normal;overflow:visible}
+.kl-chip:focus-visible{outline:2px solid var(--m-focus);outline-offset:2px}
+.kl-block{display:grid;gap:12px;margin:14px 0 4px}
+.klaerung{border:1px solid var(--kb-line);border-left:3px solid var(--kb-att);border-radius:var(--m-radius-control);padding:12px 14px;background:var(--kb-card)}
+.klaerung.aktiv{box-shadow:0 0 0 3px var(--m-attention-soft)}
+.klaerung .form{margin-top:4px}
+.klaerung .feld textarea{min-height:0}
+.kl-kopf{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px}
+.kl-frage{margin:0;font-weight:600;white-space:pre-wrap}
+.kl-erklaerung{margin:6px 0 0;white-space:pre-wrap}
+.kl-antwort{margin:6px 0 2px;white-space:pre-wrap}
+.kl-akt{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.kl-erledigt summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--kb-meta);min-height:32px;display:flex;align-items:center}
+.kl-alt{padding:10px 0;border-top:1px solid var(--kb-line-soft)}
+.kl-alt .kl-wieder{padding:0;min-height:0;margin-top:4px}
+.kl-neu-zeile{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;margin:10px 0 0}
+.kl-neu-zeile .kl-neu{padding:0;min-height:0;gap:4px}
 .seg.ebenen button{min-width:36px;padding:7px 10px}
 .ktab .c-netto,.ktab .c-brutto{font-variant-numeric:tabular-nums;white-space:nowrap;padding-top:9px!important}
 .ktab .pos.zeile .c-netto{font-weight:600}
