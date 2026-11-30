@@ -379,6 +379,36 @@ function ausgewaehltesZeigen(){
   const el=ui.elAuswahl&&(st.elemente||[]).find(x=>x.id===ui.elAuswahl);if(el?.kg)aufklappenBis(el.kg);
   if(ui.kgAuswahl)aufklappenBis(ui.kgAuswahl,false);
 }
+// ---------- Zu klären (Gari, 30.11.2026) ----------
+// Eine Frage zu einer Kostengruppe oder Position mit kurzer Erklärung, damit jemand aus dem Team sie allein klären kann:
+// was los ist, warum es zählt, was zu entscheiden ist. Geklärt wird mit Antwort, Name und Datum; Geklärtes bleibt in
+// den Details nachzulesen. Steht im Stand der Kostenberechnung (st.klaerungen).
+const klaerungen=()=>Array.isArray(st?.klaerungen)?st.klaerungen:[];
+const istOffen=k=>k&&k.status!=='geklaert';
+const offeneKlaerungen=()=>klaerungen().filter(istOffen);
+// Positionen nach Id, neu gebaut, sobald sich die Liste ändert (die Zeilen fragen je Zeichnen oft nach).
+let posCache={liste:null,laenge:-1,map:null};
+function posNachId(id){
+  const a=st?.positionen||[];
+  if(posCache.liste!==a||posCache.laenge!==a.length)posCache={liste:a,laenge:a.length,map:new Map(a.map(p=>[p.id,p]))};
+  return posCache.map.get(id)||null;
+}
+// Das Ziel einer Klärung: die Position, solange es sie gibt; sonst ihre Kostengruppe.
+function klZiel(k){
+  const p=k.position?posNachId(k.position):null;
+  return p?{position:p.id,kg:KG_MUSTER.test(String(p.kg||''))?p.kg:k.kg}:{position:'',kg:k.kg};
+}
+const klFuerPosition=id=>klaerungen().filter(k=>k.position===id&&klZiel(k).position===id);
+const klFuerKg=kg=>klaerungen().filter(k=>{const z=klZiel(k);return !z.position&&z.kg===kg});
+const offenInKg=kg=>offeneKlaerungen().filter(k=>{const z=klZiel(k);return z.kg===kg||R.liegtUnter(z.kg,kg)}).length;
+const hatOffeneKlaerung=id=>klFuerPosition(id).some(istOffen);
+const innenOffen=kg=>offenInKg(kg)-klFuerKg(kg).filter(istOffen).length;
+function klChip(k){
+  return '<button type="button" class="kl-chip" data-act="klaerung" data-id="'+esc(k.id)+'" title="'+esc(k.frage||'Zu klären')+'"><span class="kl-marke">Zu klären</span>'+
+    (k.frage?'<span class="kl-text">'+esc(k.frage)+'</span>':'')+'</button>';
+}
+const klChips=liste=>{const offen=liste.filter(istOffen);return offen.length?'<span class="kl-zeile">'+offen.map(klChip).join('')+'</span>':''};
+const wer=()=>String(mitglied?.display_name||nutzer?.email||'').trim();
 function klappKnopf(kg){
   if(!klappbar(kg))return '<span class="klapp-platz" aria-hidden="true"></span>';
   const offen=!ui.zu.has(kg);
@@ -516,7 +546,7 @@ function zeileUebersicht(k,klasse,kn,werte,chev){
     werte(b,aus,kn,false)+'<span class="hide-s">'+(pauschal?'':chipKg(kn))+'</span>'+(pauschal?'<span class="chev" aria-hidden="true"></span>':chev(k.kg,kinderVon(k.kg).length>0))+'</div>';
 }
 // Was die ganze Kostenberechnung betrifft, zuerst; dann Positionen, offene Kostengruppen, zuletzt Hinweise.
-const RANG_FEHLT={doppelt:0,grundlage:1,ursache:2,position:3,leer:4,gruppe:5,paar:6,bezug:7,vergleich:8,hinweis:9};
+const RANG_FEHLT={klaeren:-1,doppelt:0,grundlage:1,ursache:2,position:3,leer:4,gruppe:5,paar:6,bezug:7,vergleich:8,hinweis:9};
 function sortiereFehlt(f){return [...f].sort((a,b)=>(a.schwere==='hoch'?0:1)-(b.schwere==='hoch'?0:1)||(RANG_FEHLT[a.art]??9)-(RANG_FEHLT[b.art]??9))}
 // Archicad nennt den Bauteiltyp oft im Namen des Aufbaus («AW-01 KS 17,5 + WDVS 16»): nicht doppelt zeigen.
 function aufbauText(p){
@@ -525,7 +555,9 @@ function aufbauText(p){
   return t&&a.startsWith(t)?a.slice(t.length).replace(/^[\s·:–-]+/,''):a;
 }
 function karteFehlt(){
-  const f=calc.fehlt;
+  // Was zu klären ist, zuerst: «KG 391: Gehört KG 390 in die Summe?»
+  const kl=offeneKlaerungen().map(k=>{const z=klZiel(k);return {art:'klaeren',schwere:'hoch',kg:z.kg,positionId:z.position,code:k.id,text:'KG '+z.kg+': '+(k.frage||'Zu klären')}});
+  const f=[...kl,...calc.fehlt];
   if(!f.length)return '<section class="card" style="padding:18px 20px"><h2 class="kb-h2">Was noch fehlt</h2><p class="meta" style="margin-top:8px">Nichts. Jede Kostengruppe ist geklärt, jede Position hat Menge, Kennwert und Quelle.</p></section>';
   const sortiert=sortiereFehlt(f);
   const zeige=ui.alleFehlt?sortiert:sortiert.slice(0,7);
@@ -590,7 +622,7 @@ function tabPositionen(){
   const ergebnis=new Map(calc.positionen.map(r=>[r.id,r]));
   const gw=ui.sicht==='gewerke',f=gw?'':ui.filter,erste=(st.katalog||[]).filter(k=>R.ebene(k.kg)===1);
   ausgewaehltesZeigen();
-  const zuKlaeren=[...calc.blaetter.values()].filter(s=>s==='leer'||s==='offen').length;
+  const zuKlaeren=[...calc.blaetter.values()].filter(s=>s==='leer'||s==='offen').length+offeneKlaerungen().length;
   let chips='';
   if(!gw){
     chips='<div class="filter" role="group" aria-label="Kostengruppen 1. Ebene">'+chipFilter('','Alle',!f)+chipFilter('offen','Zu klären · '+zuKlaeren,f==='offen')+
@@ -651,14 +683,14 @@ function inspektor(ergebnis){
   if(!inhalt)return '';
   return '<aside class="inspektor" aria-label="Details"><div class="inspektor-kopf"><span class="meta">Details</span><button type="button" class="inspektor-zu" data-act="schliessen" aria-label="Details schließen">×</button></div>'+inhalt+'</aside>';
 }
-function istProblem(p,ergebnis){const r=ergebnis.get(p.id);return !!r&&!r.ausgeschlossen&&(r.status==='offen'||r.hinweise.length>0)}
+function istProblem(p,ergebnis){if(hatOffeneKlaerung(p.id))return true;const r=ergebnis.get(p.id);return !!r&&!r.ausgeschlossen&&(r.status==='offen'||r.hinweise.length>0)}
 function zeilenKnoten(k,ergebnis,nurOffen,mitKopf){
   const kinder=kinderVon(k.kg);
   if(!kinder.length)return zeilenBlatt(k,ergebnis,nurOffen);
   if(!nurOffen&&ui.zu.has(k.kg))return mitKopf?zeileKopf(k):'';
   let innen=zeilenPauschal(k.kg,ergebnis,nurOffen);
   for(const c of kinder)innen+=zeilenKnoten(c,ergebnis,nurOffen,R.ebene(c.kg)===2);
-  if(nurOffen&&!innen)return '';
+  if(nurOffen&&!innen&&!klFuerKg(k.kg).some(istOffen))return '';
   return (mitKopf?zeileKopf(k):'')+innen;
 }
 function zeileKopf(k){
@@ -667,7 +699,8 @@ function zeileKopf(k){
   return '<div class="pos '+(e===1?'grp1':'grp')+(ui.kgAuswahl===k.kg?' sel':'')+(aus?' aus':'')+(ui.zu.has(k.kg)&&klapp?' zu':'')+'" role="row" data-act="kg" data-kg="'+esc(k.kg)+'">'+
     zelle('kg',klapp+'<span>'+esc(k.kg)+'</span>')+zelle('gw','')+
     zelle('bez','<span class="bez-zeile"><button type="button" class="bez-link" data-act="kg" data-kg="'+esc(k.kg)+'">'+esc(k.titel)+'</button>'+chipKg(n)+'</span>'+
-      (n?.kgGesamt?'<small>'+n.geklaert+' von '+n.kgGesamt+' geklärt</small>':''))+
+      (n?.kgGesamt||(ui.zu.has(k.kg)&&klapp&&innenOffen(k.kg))?'<small>'+[n?.kgGesamt?n.geklaert+' von '+n.kgGesamt+' geklärt':'',ui.zu.has(k.kg)&&klapp&&innenOffen(k.kg)?innenOffen(k.kg)+' zu klären':''].filter(Boolean).join(' · ')+'</small>':'')+
+      klChips(klFuerKg(k.kg)))+
     zelleMitte('')+zelle('netto',aus?'entfällt':euroGenau(netto))+zelle('brutto',aus?'':euroGenau(bruttoVon(netto)))+zelle('quelle','')+
     zelle('kom',aus?'<span class="ct">'+esc(st.gruppen?.[k.kg]?.notiz||'')+'</span>':'')+'</div>';
 }
@@ -678,16 +711,16 @@ function zeilenPauschal(kg,ergebnis,nurOffen){
 // Kostengruppe der 3. Ebene (oder Blatt der 2.): ihre Zeile, dann die Positionen ohne Element, dann jedes Element mit seinen Positionen.
 function zeilenBlatt(k,ergebnis,nurOffen){
   const n=calc.knoten.get(k.kg),alle=positionenIn(k.kg);
-  if(nurOffen&&!(n?.status==='leer'||n?.status==='offen'||alle.some(p=>istProblem(p,ergebnis))))return '';
+  if(nurOffen&&!(n?.status==='leer'||n?.status==='offen'||alle.some(p=>istProblem(p,ergebnis))||offenInKg(k.kg)))return '';
   const aus=n?.status==='entfaellt',mit=entfaelltMit(k.kg),pau=n?.status==='enthalten'?pauschalIn(k.kg):'';
   const zu=!nurOffen&&ui.zu.has(k.kg)&&klappbar(k.kg);
-  const anzahl=zu?alle.length+(alle.length===1?' Position':' Positionen'):'';
+  const anzahl=zu?[alle.length+(alle.length===1?' Position':' Positionen'),innenOffen(k.kg)?innenOffen(k.kg)+' zu klären':''].filter(Boolean).join(' · '):'';
   const klein=[aus?(mit?'Entfällt mit KG '+mit:''):pau?'in der Pauschale von KG '+pau:((st.vorlagen||{})[k.kg]?.hinweis||''),anzahl].filter(Boolean).join(' · ');
   const plus=kannBearbeiten&&!aus&&!nurOffen?'<span class="zeile-akt"><button type="button" class="zeile-plus" data-act="pos-neu" data-kg="'+esc(k.kg)+'" data-quelle="tabelle">'+ICON_PLUS+'Position</button>'+
     '<button type="button" class="zeile-plus" data-act="el-neu" data-kg="'+esc(k.kg)+'">'+ICON_PLUS+'Element</button></span>':'';
   let html='<div class="pos kgz'+(ui.kgAuswahl===k.kg?' sel':'')+(aus?' aus':'')+(n?.status==='leer'?' leer-kg':'')+(zu?' zu':'')+'" role="row" data-act="kg" data-kg="'+esc(k.kg)+'">'+
     zelle('kg',(nurOffen?'':klappKnopf(k.kg))+'<span>'+esc(k.kg)+'</span>')+zelle('gw','')+
-    zelle('bez','<span class="bez-zeile"><button type="button" class="bez-link" data-act="kg" data-kg="'+esc(k.kg)+'">'+esc(k.titel)+'</button>'+chipKg(n)+'</span>'+(klein?'<small>'+esc(klein)+'</small>':''))+
+    zelle('bez','<span class="bez-zeile"><button type="button" class="bez-link" data-act="kg" data-kg="'+esc(k.kg)+'">'+esc(k.titel)+'</button>'+chipKg(n)+'</span>'+(klein?'<small>'+esc(klein)+'</small>':'')+klChips(klFuerKg(k.kg)))+
     zelleMitte(plus)+zelle('netto',aus?'entfällt':(n?.anzahl?euroGenau(n.bekanntCent||0n):'–'))+zelle('brutto',aus||!n?.anzahl?'':euroGenau(bruttoVon(n.bekanntCent||0n)))+
     zelle('quelle','')+zelle('kom',aus&&!mit?'<span class="ct">'+esc(st.gruppen?.[k.kg]?.notiz||'')+'</span>':'')+'</div>';
   if((aus&&!alle.length)||zu)return html;
@@ -733,7 +766,7 @@ function zeilePosition(p,r,{imElement=false,pauschal='',mitKg=false}={}){
     zelle('kg',mitKg?'<span class="ct">'+esc(p.kg||'–')+'</span>':mehrKnopf('waehle',p.id,'Details zur Position'))+
     zelle('gw',textFeld(k+'gewerk',p.gewerk,{label:'Gewerk'}))+
     zelle('bez','<span class="bez-pos">'+dot+textFeld(k+'titel',name,{ph:pauschal?'Pauschal für KG '+pauschal:'Bezeichnung',mehrzeilig:true,label:'Bezeichnung'})+'</span>'+
-      (p.ausImportEntfernt?'<small class="att">nicht mehr im Modell</small>':''))+
+      (p.ausImportEntfernt?'<small class="att">nicht mehr im Modell</small>':'')+klChips(klFuerPosition(p.id)))+
     zelle('ort',textFeld(k+'ort',p.ort,{label:'Ort'}))+
     zelle('menge',betragModus?'<span class="ct num">1</span>':textFeld(k+'menge',R.zahl(p.menge,3),{label:'Menge',zahl:true}))+
     zelle('eh',betragModus?'<span class="ct">psch</span>':einheitFeld(k+'einheit',p.einheit))+
@@ -761,6 +794,31 @@ function zeilenGewerke(ergebnis){
   }
   return html;
 }
+// Die Klärungen einer Position oder Kostengruppe in den Details: offene zum Bearbeiten, geklärte zum Nachlesen.
+function panelKlaerungen(liste){
+  const offen=liste.filter(istOffen),erledigt=liste.filter(k=>!istOffen(k));
+  if(!offen.length&&!erledigt.length)return '';
+  const textFeldKl=(k,feldName,label,ph,zeilen)=>'<label class="feld">'+esc(label)+'<textarea rows="'+zeilen+'" data-key="'+esc('kl:'+k.id+':'+feldName)+'" placeholder="'+esc(ph)+'">'+esc(k[feldName]||'')+'</textarea></label>';
+  let h='';
+  for(const k of offen){
+    const kopf='<p class="kl-kopf"><span class="chip chip-att">Zu klären</span><span class="meta">'+esc([k.von,k.am?datum(k.am):''].filter(Boolean).join(' · '))+'</span></p>';
+    h+='<div class="klaerung'+(ui.klAktiv===k.id?' aktiv':'')+'">'+kopf+(kannBearbeiten?
+      '<div class="form">'+textFeldKl(k,'frage','Frage','Was ist zu klären?',2)+
+        textFeldKl(k,'erklaerung','Erklärung','Was ist los, warum zählt es, was ist zu entscheiden?',5)+
+        textFeldKl(k,'antwort','Antwort','Was wurde geklärt oder entschieden?',2)+'</div>'+
+      '<div class="kl-akt"><button type="button" class="btn btn-primary" data-act="kl-geklaert" data-id="'+esc(k.id)+'">Geklärt</button>'+
+        '<button type="button" class="btn btn-quiet" data-act="kl-weg" data-id="'+esc(k.id)+'">'+(ui.loeschen===k.id?'Wirklich entfernen?':'Entfernen')+'</button></div>':
+      '<p class="kl-frage">'+esc(k.frage||'')+'</p>'+(k.erklaerung?'<p class="kl-erklaerung">'+esc(k.erklaerung)+'</p>':''))+'</div>';
+  }
+  if(erledigt.length)h+='<details class="kl-erledigt"><summary>Geklärt ('+erledigt.length+')</summary>'+erledigt.map(k=>
+    '<div class="kl-alt"><p class="kl-frage">'+esc(k.frage||'')+'</p>'+(k.erklaerung?'<p class="kl-erklaerung meta">'+esc(k.erklaerung)+'</p>':'')+
+    '<p class="kl-antwort"><strong>Antwort:</strong> '+esc(k.antwort||'')+'</p>'+
+    '<p class="meta">'+esc(['Geklärt',k.geklaertVon?'von '+k.geklaertVon:'',k.geklaertAm?'am '+datum(k.geklaertAm):''].filter(Boolean).join(' '))+'</p>'+
+    (kannBearbeiten?'<button type="button" class="btn btn-quiet kl-wieder" data-act="kl-wieder" data-id="'+esc(k.id)+'">Wieder öffnen</button>':'')+'</div>').join('')+'</details>';
+  return '<div class="kl-block">'+h+'</div>';
+}
+const klNeuKnopf=(kg,positionId='')=>kannBearbeiten&&KG_MUSTER.test(String(kg||''))?
+  '<button type="button" class="btn btn-quiet kl-neu" data-act="kl-neu" data-kg="'+esc(kg)+'"'+(positionId?' data-id="'+esc(positionId)+'"':'')+'>'+ICON_PLUS+'Zu klären</button>':'';
 function panelKg(kg){
   const n=calc.knoten.get(kg);if(!n)return '';
   const kinder=kinderVon(kg),poss=positionenIn(kg),markiert=st.gruppen?.[kg]?.status==='entfaellt',mit=entfaelltMit(kg),v=vorlage(kg);
@@ -776,7 +834,8 @@ function panelKg(kg){
   else stand=n.geklaert+' von '+n.kgGesamt+' Kostengruppen geklärt'+(n.zuKlaeren?', '+n.zuKlaeren+' zu klären':'')+'.';
   let html='<section class="card panel"><p class="kicker">Kostengruppe · '+['','1. Ebene','2. Ebene','3. Ebene'][R.ebene(kg)]+'</p><h2>'+esc(kgName(kg))+'</h2>'+
     '<p class="meta">'+esc(stand)+(n.bekanntCent>0n?' <strong style="color:var(--kb-ink)">'+R.euro(n.bekanntCent,{nachkomma:true})+'</strong> netto':'')+'</p>'+
-    (v.hinweis?'<p class="meta hinweis">'+esc(v.hinweis)+'</p>':'');
+    (v.hinweis?'<p class="meta hinweis">'+esc(v.hinweis)+'</p>':'')+
+    panelKlaerungen(klFuerKg(kg))+(klNeuKnopf(kg)?'<p class="kl-neu-zeile">'+klNeuKnopf(kg)+'</p>':'');
   if(kannBearbeiten&&!mit){
     html+='<div class="kg-akt">';
     if(markiert){
@@ -845,7 +904,8 @@ function panelPosition(p,r){
       'Offen: '+esc(r.fehlt.map(f=>({kg:'Kostengruppe',menge:'Menge',betrag:'Betrag',kennwert:'Kennwert',mengenquelle:'Herkunft der Menge',quelle:'Quelle',fundstelle:'Fundstelle'}[f]||f)).join(', ')))+'</p>'+
     (gruppe?'<p class="meta hinweis">Gilt für die ganze KG '+esc(p.kg)+'. Ihre Unter-Kostengruppen ohne eigene Position gelten als enthalten.</p>':'')+
     (p.assistent?'<p class="meta">Vom Assistenten vorgeschlagen, übernommen am '+esc(datum(p.assistent))+'.</p>':'')+
-    (KG_MUSTER.test(String(p.kg||''))?'<p style="margin:8px 0 0"><button type="button" class="btn btn-quiet" style="padding:0;min-height:0" data-act="kg" data-kg="'+esc(p.kg)+'">Zur KG '+esc(p.kg)+'</button></p>':'')+
+    (KG_MUSTER.test(String(p.kg||''))?'<p class="kl-neu-zeile" style="margin:8px 0 0"><button type="button" class="btn btn-quiet" style="padding:0;min-height:0" data-act="kg" data-kg="'+esc(p.kg)+'">Zur KG '+esc(p.kg)+'</button>'+klNeuKnopf(p.kg,p.id)+'</p>':'')+
+    panelKlaerungen(klFuerPosition(p.id))+
     (P&&p.modus!=='betrag'?'<div class="pool-auf"><button type="button" class="btn" data-act="pool" data-id="'+esc(p.id)+'">Kennwert aus eigenen Projekten</button>'+
       '<span class="meta">'+(istArchiv?'Vergleichen mit den anderen Kostenberechnungen des Büros.':'Werte mit Herkunft aus den Kostenberechnungen des Büros, auch aus dem Kostenarchiv.')+'</span></div>':'')+
     '<div class="form" style="margin-top:14px"><div class="two">'+feld('Kostengruppe',k+'kg',p.kg,{attr:'list="kbKgListe" inputmode="numeric" maxlength="3"'})+feld('Gewerk (GW)',k+'gewerk',p.gewerk,{attr:'list="kbGwListe" maxlength="8" placeholder="z. B. BM"'})+'</div>'+
@@ -1237,6 +1297,8 @@ function aendereFeld(el){
     if(feld==='kg'){if(!KG_MUSTER.test(wert)){ui.meldung='Die Kostengruppe hat drei Ziffern.';render();return}z.kg=wert}
     else{const d=R.eingabe(wert);if(!d||!(Number(d)>0&&Number(d)<=20)){ui.meldung='Der Faktor ist eine Zahl, zum Beispiel 1 oder 2.';render();return}z.faktor=d}
     ui.meldung='Rezept geändert. Es wirkt beim nächsten Import.'}
+  else if(key.startsWith('kl:')){const ende=key.lastIndexOf(':');const id=key.slice(3,ende),feld=key.slice(ende+1);
+    const k=klaerungen().find(x=>x.id===id);if(!k||!['frage','erklaerung','antwort'].includes(feld))return;k[feld]=wert}
   else if(key.startsWith('el:')){const ende=key.lastIndexOf(':');const id=key.slice(3,ende),feld=key.slice(ende+1);const e=(st.elemente||[]).find(x=>x.id===id);if(!e||!['titel','notiz'].includes(feld))return;e[feld]=wert}
   else if(key.startsWith('gewerk:')){const c=R.gewerkKurz(key.slice(7));if(!c)return;st.gewerke=st.gewerke||{};if(wert)st.gewerke[c]=wert;else delete st.gewerke[c]}
   else if(key.startsWith('rezepteinheit:')){const typ=key.slice(14);if(st.rezepte?.[typ])st.rezepte[typ].einheit=wert}
@@ -1284,6 +1346,7 @@ function neuesElement(kg){
 function zweiteEbene(kg){return KG_MUSTER.test(String(kg||''))?(R.ebene(kg)===3?kg.slice(0,2)+'0':kg):''}
 function geheZu(d){
   const {art,kg,id}=d;
+  if(art==='klaeren'){zeigeKlaerung(d.code);window.scrollTo({top:0,behavior:'smooth'});return}
   ui.sicht='kg';ui.elAuswahl=null;
   if(art==='position'||art==='hinweis'){ui.tab='positionen';ui.filter=zweiteEbene(kg);ui.auswahl=id||null;ui.kgAuswahl=null}
   else if(art==='leer'||art==='doppelt'||art==='gruppe'){ui.tab='positionen';ui.filter=kg||'';ui.auswahl=null;ui.kgAuswahl=kg||null}
@@ -1293,6 +1356,17 @@ function geheZu(d){
   merkeTab();render();window.scrollTo({top:0,behavior:'smooth'});
 }
 function merkeTab(){if(doc&&!istMuster)history.replaceState(null,'',location.pathname+location.search+'#tab='+ui.tab)}
+// Eine Klärung öffnen: ihre Position oder Kostengruppe in den Details, die Klärung hervorgehoben.
+function zeigeKlaerung(id){
+  const k=klaerungen().find(x=>x.id===id);if(!k)return;
+  const z=klZiel(k);
+  ui.sicht='kg';ui.elAuswahl=null;ui.pool=null;ui.loeschen=null;ui.klAktiv=k.id;
+  if(z.position){ui.auswahl=z.position;ui.kgAuswahl=null}else{ui.auswahl=null;ui.kgAuswahl=z.kg}
+  if(ui.tab!=='positionen'){ui.tab='positionen';merkeTab()}
+  if(!filterZeigt(z.kg))ui.filter=zweiteEbene(z.kg)||z.kg;
+  render();
+  setTimeout(()=>root.querySelector('.inspektor .klaerung.aktiv')?.scrollIntoView({block:'nearest'}),0);
+}
 // Die Details stehen fest rechts (auf dem iPhone unten); nichts zu scrollen.
 function zeigePanel(){}
 
@@ -1339,6 +1413,7 @@ root.addEventListener('click',ev=>{
     if(f){ui.pool[f]=!ui.pool[f];if(f==='alleKg'&&ui.pool.alleKg)ui.pool.verwandt=false}render();return}
   if(act==='waehle'){ui.pool=null;ui.auswahl=d.id;ui.kgAuswahl=null;ui.elAuswahl=null;ui.loeschen=null;if(ui.tab!=='positionen'){ui.tab='positionen';merkeTab()}render();zeigePanel();return}
   if(act==='goto'){geheZu(d);return}
+  if(act==='klaerung'){zeigeKlaerung(d.id);return}
   if(act==='drucken'){if(ui.tab!=='bericht'){ui.tab='bericht';render()}setTimeout(()=>window.print(),50);return}
   if(act==='import'&&kannBearbeiten){dialogImport();return}
   if(act==='sichern'){sichernAlsDatei();return}
@@ -1355,6 +1430,27 @@ root.addEventListener('click',ev=>{
     ui.pool=null;geaendert();render();return;
   }
   if(act==='pos-neu'){neuePosition(d.kg||'',d.el||'',d.quelle==='tabelle');return}
+  if(act==='kl-neu'){
+    const pos=d.id?(st.positionen||[]).find(x=>x.id===d.id):null,kg=pos?.kg||d.kg;
+    if(!KG_MUSTER.test(String(kg||'')))return;
+    const k={id:neueId('kl:'),kg,position:pos?pos.id:'',frage:'',erklaerung:'',antwort:'',von:wer(),am:new Date().toISOString(),status:'offen'};
+    st.klaerungen=[...klaerungen(),k];ui.klAktiv=k.id;ui.loeschen=null;geaendert();render();
+    setTimeout(()=>root.querySelector('[data-key="'+CSS.escape('kl:'+k.id+':frage')+'"]')?.focus(),0);return;
+  }
+  const klae=d.id&&act.startsWith('kl-')?klaerungen().find(x=>x.id===d.id):null;
+  if(act==='kl-geklaert'&&klae){
+    const feld=root.querySelector('[data-key="'+CSS.escape('kl:'+klae.id+':antwort')+'"]');
+    const antwort=String(feld?feld.value:klae.antwort||'').trim();
+    if(!antwort){ui.meldung='Bitte kurz die Antwort eintragen: was geklärt oder entschieden wurde.';render();
+      setTimeout(()=>root.querySelector('[data-key="'+CSS.escape('kl:'+klae.id+':antwort')+'"]')?.focus(),0);return}
+    Object.assign(klae,{antwort,status:'geklaert',geklaertVon:wer(),geklaertAm:new Date().toISOString()});
+    ui.klAktiv=null;ui.meldung='Geklärt: '+kurz(klae.frage||'Klärung',80);geaendert();render();return;
+  }
+  if(act==='kl-wieder'&&klae){klae.status='offen';delete klae.geklaertVon;delete klae.geklaertAm;ui.klAktiv=klae.id;geaendert();render();return}
+  if(act==='kl-weg'&&klae){
+    if(ui.loeschen!==klae.id){ui.loeschen=klae.id;render();setTimeout(()=>{if(ui.loeschen===klae.id){ui.loeschen=null;render()}},4000);return}
+    st.klaerungen=klaerungen().filter(x=>x.id!==klae.id);ui.loeschen=null;ui.klAktiv=null;geaendert();render();return;
+  }
   if(act==='el-neu'){neuesElement(d.kg);return}
   const e=d.id?(st.elemente||[]).find(x=>x.id===d.id):null;
   if(act==='el-loesen'&&e){for(const x of st.positionen||[])if(x.element===e.id)x.element='';st.elemente=st.elemente.filter(x=>x.id!==e.id);ui.elAuswahl=null;ui.kgAuswahl=e.kg;geaendert();render();return}

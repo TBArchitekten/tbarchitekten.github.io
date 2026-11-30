@@ -579,6 +579,72 @@ test('Klappen: Kostengruppen zu- und aufklappen, Ebenen 1 · 2 · 3 · Alle, gem
   }finally{await ctx.close()}
 });
 
+// Gari, 30.11.2026: offene Punkte sichtbar markieren, mit kurzer Erklärung, damit jemand aus dem Team sie allein klären
+// kann. «Zu klären» an Position oder Kostengruppe: Hinweis in der Zeile, im Filter «Zu klären» und in «Was noch fehlt»;
+// geklärt mit Antwort, Name und Datum, danach in den Details nachzulesen.
+test('Zu klären: Frage mit Erklärung an Position und Kostengruppe, sichtbar, geklärt mit Antwort',async()=>{
+  const {ctx,page,fehler}=await oeffne({width:1900,height:1000});
+  try{
+    await anlegen(page);
+    await page.click('.tab[data-tab="positionen"]');
+    await page.click('[data-act="filter"][data-kg="330"]');
+    await page.click('.pos.kgz[data-kg="334"] [data-act="pos-neu"]');
+    await page.waitForFunction(()=>/^pos:.*:titel$/.test(document.activeElement?.dataset?.key||''));
+    await page.keyboard.type('Fenster Holz-Alu');await page.keyboard.press('Tab');
+    const vorher=Number((await page.locator('[data-act="filter"][data-kg="offen"]').textContent()).replace(/\D+/g,''));
+    // An der Position: «Zu klären» in den Details, Frage und Erklärung.
+    await page.locator('.pos.zeile').first().locator('.mehr').click();
+    await page.click('.inspektor [data-act="kl-neu"]');
+    await page.waitForFunction(()=>/^kl:kl:.*:frage$/.test(document.activeElement?.dataset?.key||''));
+    await page.keyboard.type('Sonnenschutz im Einheitspreis enthalten?');
+    await page.locator('.inspektor [data-key$=":erklaerung"]').fill('Die Angebote rechnen ohne Verschattung; der Einheitspreis hier mit. Beim Bieter nachfragen, dann den Preis anpassen.');
+    await page.locator('.inspektor [data-key$=":erklaerung"]').press('Tab');
+    await page.waitForFunction(()=>{const k=window.__fake.db.office_kosten_instances[0].state.klaerungen?.[0];
+      return k&&k.frage==='Sonnenschutz im Einheitspreis enthalten?'&&/ohne Verschattung/.test(k.erklaerung)&&k.status==='offen'&&k.von==='Test Leitung'&&!!k.position});
+    // In der Zeile, im Filter und in «Was noch fehlt».
+    await page.keyboard.press('Escape');
+    assert.match(await page.locator('.pos.zeile .kl-chip').first().textContent(),/Zu klären.*Sonnenschutz im Einheitspreis enthalten\?/);
+    assert.equal(Number((await page.locator('[data-act="filter"][data-kg="offen"]').textContent()).replace(/\D+/g,'')),vorher+1);
+    await page.click('.pos.kgz[data-kg="334"] .klapp');
+    assert.match(await page.locator('.pos.kgz[data-kg="334"]').textContent(),/1 Position · 1 zu klären/);
+    await page.click('.tab[data-tab="uebersicht"]');
+    const erster=page.locator('.todo .todo-link').first();
+    assert.match(await erster.textContent(),/KG 334: Sonnenschutz im Einheitspreis enthalten\?/);
+    await erster.click();
+    await page.locator('.inspektor .klaerung.aktiv').waitFor();
+    await foto(page,'kobe-klaerung-offen');
+    assert.equal(await page.locator('.pos.zeile .kl-chip').count(),1,'aufgeklappt, um die Position zu zeigen');
+    // Geklärt nur mit Antwort.
+    await page.click('.inspektor [data-act="kl-geklaert"]');
+    await page.waitForFunction(()=>/^kl:kl:.*:antwort$/.test(document.activeElement?.dataset?.key||''));
+    assert.match(await page.locator('.kb-banner.info').textContent(),/Bitte kurz die Antwort eintragen/);
+    await page.keyboard.type('Bieter nennt den Sonnenschutz extra; Einheitspreis bleibt.');
+    await page.click('.inspektor [data-act="kl-geklaert"]');
+    await page.waitForFunction(()=>{const k=window.__fake.db.office_kosten_instances[0].state.klaerungen?.[0];
+      return k?.status==='geklaert'&&k.geklaertVon==='Test Leitung'&&/extra/.test(k.antwort)&&!!k.geklaertAm});
+    assert.equal(await page.locator('.pos.zeile .kl-chip').count(),0);
+    assert.match(await page.locator('.inspektor .kl-erledigt summary').textContent(),/Geklärt \(1\)/);
+    // Wieder öffnen.
+    await page.locator('.inspektor .kl-erledigt summary').click();
+    await page.click('.inspektor [data-act="kl-wieder"]');
+    await page.waitForFunction(()=>window.__fake.db.office_kosten_instances[0].state.klaerungen?.[0]?.status==='offen');
+    // An der Kostengruppe: Hinweis in ihrer Zeile.
+    await page.click('.pos.kgz[data-kg="335"] .bez-link');
+    await page.click('.inspektor [data-act="kl-neu"]');
+    await page.waitForFunction(()=>/^kl:kl:.*:frage$/.test(document.activeElement?.dataset?.key||''));
+    await page.keyboard.type('Gehört die Metallbekleidung hierher?');await page.keyboard.press('Tab');
+    await page.waitForFunction(()=>window.__fake.db.office_kosten_instances[0].state.klaerungen?.some(k=>k.kg==='335'&&!k.position&&/Metallbekleidung/.test(k.frage)));
+    assert.match(await page.locator('.pos.kgz[data-kg="335"] .kl-chip').textContent(),/Metallbekleidung/);
+    // Entfernen braucht zwei Klicks.
+    await page.click('.inspektor [data-act="kl-weg"]');
+    assert.match(await page.locator('.inspektor [data-act="kl-weg"]').textContent(),/Wirklich entfernen\?/);
+    await page.click('.inspektor [data-act="kl-weg"]');
+    await page.waitForFunction(()=>!window.__fake.db.office_kosten_instances[0].state.klaerungen.some(k=>k.kg==='335'));
+    await foto(page,'kobe-zu-klaeren');
+    assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+});
+
 test('Assistent: Vorschlag aus einem Angebot prüfen, übernehmen und rückgängig machen; Details gehen vor',async()=>{
   // Gari, 21.11.: «Falta agregar el asistente (de Inteligencia artificial, como en el Terminplan …)». Die KI ist hier
   // ein Testersatz (fake-supabase-kosten.js): Status bereit, ein fester Vorschlag mit Element, zwei Positionen und «entfällt».

@@ -17,6 +17,18 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-11-30 · Kostenberechnung: «Zu klären» an Kostengruppe oder Position · Claude
+- Qué cambió y por qué: Gari (30.11.): die offenen Punkte einer Kostenberechnung sollen markiert sein, mit kurzer Erklärung, damit eine Kollegin sie allein klären kann; bisher standen sie als «Zu klären: …» im Kommentar, ohne Stand und ohne dass jemand sah, wie viele offen sind (Vorschlag mit der Kommentarspalte verworfen). Jetzt: in den Details «+ Zu klären» mit Frage und Erklärung; in der Zeile ein Hinweis «Zu klären» mit der Frage; der Filter «Zu klären» zählt und zeigt sie, «Was noch fehlt» in der Übersicht nennt sie zuerst (Sprung öffnet die Details, klappt auf); zugeklappte Kostengruppen nennen die Zahl. Geklärt mit Antwort (Pflicht), Name und Datum; Geklärtes bleibt in den Details nachzulesen und lässt sich wieder öffnen; Entfernen mit zweitem Klick. Steht im Stand der Kostenberechnung (`state.klaerungen`), keine Migration.
+- Archivos: `kostenberechnung.js` (`office19`: `klaerungen`, `klZiel`, `klChip`, `panelKlaerungen`, `zeigeKlaerung`, Klicks `klaerung`, `kl-neu`, `kl-geklaert`, `kl-wieder`, `kl-weg`, Feld `kl:<id>:…`), `kostenberechnung.css` (`office14`, nur Token-Farben), `kostenberechnung.html`, `kostenvergleich.html` (CSS-Version), `kostenberechnung-hilfe.html` (neuer Abschnitt «Zu klären»); Tests: neu «Zu klären: …» in `tests/browser/office-kostenberechnung.chromium.mjs`, Versionen in drei Tests.
+- Base de datos: ninguna (Daten im Stand der Kostenberechnung).
+- Deploy de funciones: ninguno.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` grün; Chromium Kostenberechnung, Kostenvergleich, Kostenarchiv (24 grün); Bildschirmfotos geprüft.
+- Quedó pendiente o sin probar: die Punkte einer laufenden Kostenberechnung eintragen (nach dem Merge, als Edgar).
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: #252
+
+---
+
 ### 2026-11-30 · Kostenberechnung: Kostengruppen in der Tabelle zu- und aufklappen · Claude
 - Qué cambió y por qué: Gari (30.11.): In KG 334 eines Projekts stehen viele Positionen; um zu 335 zu kommen, muss man an allen vorbei – zuklappen wie im Excel. In «Positionen» steht links der Nummer jeder Kostengruppe mit Unter-Kostengruppen, Positionen oder Elementen ein Pfeil: zu- und aufklappen; zugeklappt nennt die Zeile die Zahl der Positionen. Über der Tabelle «Ebene 1 · 2 · 3 · Alle» wie die Gliederung im Excel (1 nur die 1. Ebene, 2 bis zur 2., 3 alle Kostengruppen ohne Positionen); gedrückt ist die Ebene, die dem Zustand entspricht. Der Browser merkt sich je Kostenberechnung, was zu ist. Was ausgewählt wird (Sprung aus «Was noch fehlt», neue Position, neues Element), klappt seine Kostengruppen auf; schließt man eine Kostengruppe mit der ausgewählten Position, gehen die Details zu. «Zu klären» und «Gewerke» zeigen immer alles.
 - Archivos: `kostenberechnung.js` (`office18`: `ui.zu`, `klappbar`, `zuAufEbene`, `aktiveEbene`, `aufklappenBis`, `klappKnopf`, Klicks `klappen` und `ebene`), `kostenberechnung.css` (`office13`, nur Token-Farben; KG-Spalte 64 px), `kostenberechnung.html`, `kostenvergleich.html` (CSS-Version), `kostenberechnung-hilfe.html` (Absatz in «Positionen und Elemente»); Tests: neu «Klappen: …» in `tests/browser/office-kostenberechnung.chromium.mjs`, Versionen in drei Tests.
