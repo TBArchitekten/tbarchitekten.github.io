@@ -25,7 +25,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` grün. Lokal auf Postgres 16 mit nachgebauten `storage.objects`/`storage.foldername`: mit der alten Regel scheitert der Upload wie im Browser, nach der Migration geht er; unbekannter Eintrag, fremder Pfad und Nicht-Mitglied bleiben abgelehnt. In der Datenbank (nur lesend) ist die Unterabfrage der alten Regel für keines der Produkte wahr.
 - Quedó pendiente o sin probar: die Abnahme im CI gegen das echte Supabase-Schema; ein Upload im Browser nach dem Anwenden.
 - Riesgos o decisiones que necesitan a Gari: die Migration anwenden.
-- PR: (Entwurf)
+- PR: #244 (Entwurf)
 
 ---
 
