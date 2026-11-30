@@ -30,7 +30,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: `node --test` (665 grün); Browser-Tests Terminplan (Team, Reiter, Planner-Sync); Anleitung am PC (1280) und in iPhone-Breite (390) fotografiert und gelesen, Druck A2 quer auf einer Seite; Kärtchen im lokalen Harness.
 - Quedó pendiente o sin probar: der Plan im Konto einer Projektleiterin, die ihn nicht angelegt hat (nach dem ersten Anmelden).
 - Riesgos o decisiones que necesitan a Gari: ninguno.
-- PR: #(siehe Git)
+- PR: #245
 
 ### 2026-11-30 · Nachrichten: ein Chat je Projekt und Direktnachrichten, wie Slack · Claude
 - Qué cambió y por qué: Gari, 29.11. (23:35): «Sí, empieza por los avisos para todos y el chat, con Bernried como piloto. El chat que funcione como Slack o Teams, como tú prefieras.» Teams bleibt für Videoanrufe; der Chat im Office gehört zum Projekt (Team, Desktop, Assistent). Beschreibung in `docs/NACHRICHTEN.md`.
