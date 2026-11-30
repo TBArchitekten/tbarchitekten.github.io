@@ -1,5 +1,7 @@
 # TBA Office · Estado actual
 
+**Stand 30.11.2026 · Claude · Kostenberechnung, Klappen:** In «Positionen» klappt der Pfeil links der Nummer eine Kostengruppe mit ihren Positionen zu und auf; «Ebene 1 · 2 · 3 · Alle» über der Tabelle wie die Gliederung im Excel. Gemerkt je Kostenberechnung im Browser (`tba.office.kostenberechnung.zu.<id>`); was ausgewählt wird, klappt auf; «Zu klären» und «Gewerke» zeigen alles.
+
 **Stand 30.11.2026 · Claude · Assistent, direkte Anlage:** Legt der Assistent einen Termin oder eine Aufgabe direkt an, steht im Chat seine eigene Antwort (über der Zeile der App, sobald alles gespeichert ist), nicht «Eingetragen.»; nur die feste Zeile ohne eigene Worte wird zu «Eingetragen.». Steht eine direkte Anlage nicht im Kalender, zeigt die Karte «Anlage freigegeben, Bestätigung steht noch aus.» mit «Vorschlag prüfen». Die Zeile der App nennt bei Terminen die Uhrzeiten. Motor: Kern v7 aus Window (`direct_prose`, `direct_create`).
 
 **Stand 30.11.2026 · Claude · Produktbibliothek, Upload-Regel:** Die Regel für Uploads in `office-produkte` prüfte in der Unterabfrage den Namen des Produkts statt des Dateipfads; Uploads aus dem Browser scheiterten deshalb immer. Korrektur in Migration `office_produkte_dateien_pfad` (nur `alter policy`), am 30.11.2026 mit Garis OK angewendet.

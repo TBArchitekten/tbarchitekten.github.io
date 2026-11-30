@@ -17,11 +17,23 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-11-30 · Kostenberechnung: Kostengruppen in der Tabelle zu- und aufklappen · Claude
+- Qué cambió y por qué: Gari (30.11.): In KG 334 eines Projekts stehen viele Positionen; um zu 335 zu kommen, muss man an allen vorbei – zuklappen wie im Excel. In «Positionen» steht links der Nummer jeder Kostengruppe mit Unter-Kostengruppen, Positionen oder Elementen ein Pfeil: zu- und aufklappen; zugeklappt nennt die Zeile die Zahl der Positionen. Über der Tabelle «Ebene 1 · 2 · 3 · Alle» wie die Gliederung im Excel (1 nur die 1. Ebene, 2 bis zur 2., 3 alle Kostengruppen ohne Positionen); gedrückt ist die Ebene, die dem Zustand entspricht. Der Browser merkt sich je Kostenberechnung, was zu ist. Was ausgewählt wird (Sprung aus «Was noch fehlt», neue Position, neues Element), klappt seine Kostengruppen auf; schließt man eine Kostengruppe mit der ausgewählten Position, gehen die Details zu. «Zu klären» und «Gewerke» zeigen immer alles.
+- Archivos: `kostenberechnung.js` (`office18`: `ui.zu`, `klappbar`, `zuAufEbene`, `aktiveEbene`, `aufklappenBis`, `klappKnopf`, Klicks `klappen` und `ebene`), `kostenberechnung.css` (`office13`, nur Token-Farben; KG-Spalte 64 px), `kostenberechnung.html`, `kostenvergleich.html` (CSS-Version), `kostenberechnung-hilfe.html` (Absatz in «Positionen und Elemente»); Tests: neu «Klappen: …» in `tests/browser/office-kostenberechnung.chromium.mjs`, Versionen in drei Tests.
+- Base de datos: ninguna.
+- Deploy de funciones: ninguno.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` grün; Chromium Kostenberechnung, Kostenvergleich und Kostenarchiv (23 grün); Bildschirmfotos geprüft.
+- Quedó pendiente o sin probar: —
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: #251
+
+---
+
 ### 2026-11-30 · Assistent: bei einer direkten Anlage seine eigenen Worte statt «Eingetragen.» · Claude
 - Qué cambió y por qué: Gari (30.11.): «le di una explicación y solo me respondió con "Eingetragen"» – «sí corrígelo para todos». Legt der Assistent einen Termin oder eine Aufgabe direkt an (mit «Rückgängig»), ersetzte die App seine Antwort durch «Eingetragen.»; was er verstanden hatte (die Entscheidung in dieser Besprechung, ein Vorschlag, den die Person nachreicht), stand nirgends. Jetzt steht seine Antwort im Chat, sobald alles gespeichert ist, über der Zeile der App; schlägt eine Anlage fehl, nur Worte, die nicht «erledigt» sagen. Eine direkte Anlage, die nicht im Kalender steht, zeigt «Anlage freigegeben, Bestätigung steht noch aus.» mit «Vorschlag prüfen», nie sein «ist eingetragen». Die Zeile der App nennt bei Terminen die Uhrzeiten, mehrere Einträge eines Tages in ihrer Reihenfolge («3 Einträge für Montag, 7. Dezember angelegt: Hinfahrt (12:30–14:00), …»). Im Motor (Window, PR gari01234/minds#360): die Antwort einer direkten Anlage sind seine Worte (`direct_prose`, Zeile im Chat mit `direct_create`), Kern v7 (auf alles antworten, was gesagt wurde; nennen, was er berechnet oder selbst ergänzt hat; keine inneren Vorsichtsmaßnahmen erzählen).
 - Archivos: `app/app.js` (`office74`: `resolvedReviewText`, `directWords`, direkter Ablauf, `confirmationTextDe`, `eventHours`, `applyDirectCalendarCreate`, keine doppelten Worte in `setOfficeMessages`), `app/index.html`; Tests: `tests/office-assistant.test.mjs` (neu: eigene Worte und Uhrzeiten), `tests/browser/office-app-boot.chromium.mjs` (neu: «Direkte Anlage: die eigenen Worte …»), Versionen in zwölf Tests. Motor aus Window synchronisiert (`docs/sync-window-engine-manifest.json` auf `28414d4`): `supabase/functions/_shared/isabella-core.mjs`, `supabase/functions/_shared/reply-verification.mjs`, `supabase/functions/isabella-chat/index.ts`.
 - Base de datos: ninguna.
-- Deploy de funciones: nach dem Merge die Funktionen mit dem Kern (`isabella-chat`, `isabella-live-session`, `isabella-routine-runner`) über «Deploy Supabase Edge Functions».
+- Deploy de funciones: `isabella-chat isabella-live-session isabella-routine-runner` über `deploy-functions.yml` mit `profile_set_in_dashboard=true` (am 30.11. nach dem Merge).
 - Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` grün; Chromium `office-app-boot` (8 grün); in Window 1343 Tests grün.
 - Quedó pendiente o sin probar: eine echte direkte Anlage im Chat nach dem Deploy.
 - Riesgos o decisiones que necesitan a Gari: keine.

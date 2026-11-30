@@ -114,8 +114,8 @@ h2.kb-h2{font-size:17px;font-weight:700;letter-spacing:-.015em;margin:0}
 .tbl{overflow-x:auto}
 .tabelle-karte{overflow:hidden}
 .tbl-werkzeuge{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-.ktab{--kb-bez:300px;--kb-kom:210px;min-width:calc(var(--kb-bez) + var(--kb-kom) + 990px);font-size:14px}
-.ktab .pos{display:grid;grid-template-columns:44px 58px minmax(var(--kb-bez),1fr) 86px 92px 66px 118px 118px 118px 152px var(--kb-kom);column-gap:10px;align-items:start;padding:3px 14px;border-top:1px solid var(--kb-line-soft)}
+.ktab{--kb-bez:300px;--kb-kom:210px;min-width:calc(var(--kb-bez) + var(--kb-kom) + 1010px);font-size:14px}
+.ktab .pos{display:grid;grid-template-columns:64px 58px minmax(var(--kb-bez),1fr) 86px 92px 66px 118px 118px 118px 152px var(--kb-kom);column-gap:10px;align-items:start;padding:3px 14px;border-top:1px solid var(--kb-line-soft)}
 .ktab .pos>span{min-width:0;padding:4px 0}
 .ktab .c-mitte{grid-column:4/span 4;display:flex;align-items:center;min-height:31px}
 .ktab .pos.kopf{border-top:0;align-items:end;background:#fafbfc}
@@ -136,6 +136,16 @@ h2.kb-h2{font-size:17px;font-weight:700;letter-spacing:-.015em;margin:0}
 .ktab .pos.aus{color:var(--kb-meta)}
 .ktab .pos.summe{border-top:1px solid var(--kb-line);font-weight:700;font-size:15px;padding-top:8px;padding-bottom:8px}
 .ktab .c-kg{font-weight:650;font-variant-numeric:tabular-nums}
+/* Kostengruppen auf- und zuklappen (Gari, 30.11.2026): Pfeil links der Nummer, wie die Gliederung im Excel. */
+.ktab .pos.grp1 .c-kg,.ktab .pos.grp .c-kg,.ktab .pos.kgz .c-kg{display:flex;align-items:center;gap:2px}
+.ktab .klapp{all:unset;box-sizing:border-box;cursor:pointer;flex:none;width:22px;height:24px;display:grid;place-items:center;border-radius:var(--m-radius-control);color:var(--m-ink-faint);font-size:18px;line-height:1;transition:transform var(--m-motion-fast) var(--m-ease)}
+.ktab .klapp:hover{background:var(--m-fill);color:var(--m-ink-soft)}
+.ktab .klapp:focus-visible{outline:2px solid var(--m-focus);outline-offset:1px}
+.ktab .klapp[aria-expanded="true"]{transform:rotate(90deg)}
+.ktab .klapp-platz{flex:none;width:22px}
+@media(prefers-reduced-motion:reduce){.ktab .klapp{transition:none}}
+.seg .seg-label{align-self:center;font-size:12px;color:var(--kb-meta);padding:0 6px 0 8px}
+.seg.ebenen button{min-width:36px;padding:7px 10px}
 .ktab .c-netto,.ktab .c-brutto{font-variant-numeric:tabular-nums;white-space:nowrap;padding-top:9px!important}
 .ktab .pos.zeile .c-netto{font-weight:600}
 .ktab .pos.grp1 .c-netto,.ktab .pos.grp1 .c-brutto,.ktab .pos.grp .c-netto,.ktab .pos.grp .c-brutto,.ktab .pos.kgz .c-netto,.ktab .pos.kgz .c-brutto{padding-top:6px!important}
@@ -342,7 +352,7 @@ select.ci{padding:4px 2px}
   .report{padding:18px}
   .kb-head .btn-primary{width:100%}
   .ktab{min-width:0}
-  .ktab .pos{grid-template-columns:30px minmax(0,1fr) 112px;padding:4px 10px;column-gap:8px}
+  .ktab .pos{grid-template-columns:52px minmax(0,1fr) 112px;padding:4px 10px;column-gap:8px}
   .ktab .c-gw,.ktab .c-ort,.ktab .c-menge,.ktab .c-eh,.ktab .c-ep,.ktab .c-brutto,.ktab .c-quelle,.ktab .c-kom,.ktab .c-mitte{display:none}
   .ktab .pos.zeile .c-bez,.ktab .pos.el .c-bez{padding-left:6px}.ktab .pos.zeile.im-el .c-bez{padding-left:16px}
   .inspektor{top:auto;width:100vw;max-height:88vh;border-left:0;border-radius:18px 18px 0 0;box-shadow:0 -12px 40px rgba(0,0,0,.18)}
