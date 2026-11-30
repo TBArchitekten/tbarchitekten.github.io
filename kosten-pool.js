@@ -11,7 +11,9 @@
    23.11.2026, abends: Bei einem auffälligen Paar wird die Zeile markiert, die im Original nicht in der Summe steht
    (an den vier Archiv-Ständen 8 von 9 Fällen); vorher entschied die Reihenfolge der Liste. Gleiche Zeilen einer
    Kostenberechnung zählen dabei als ein Wert, damit ein Paar nicht zweimal erscheint.
-   24.11.2026: normiere sagt, wenn der Index des Ziels noch nicht veröffentlicht ist (vorlaeufig = letztes Quartal der Reihe). */
+   24.11.2026: normiere sagt, wenn der Index des Ziels noch nicht veröffentlicht ist (vorlaeufig = letztes Quartal der Reihe).
+   30.11.2026: Archiv und laufende Kostenberechnung desselben Projekts: jede unveränderte Position zählt einmal. Im Datenpool
+   einer Kostenberechnung zählt das eigene Projekt nicht mit, auch nicht sein Stand im Kostenarchiv. */
 (function(root,factory){
   const api=factory();
   if(typeof module==='object'&&module.exports)module.exports=api;
@@ -81,6 +83,23 @@ function quelleKurz(p,archiv){
   if(p?.archivSeite)return 'PDF S. '+p.archivSeite;
   return archiv?'':'laufend';
 }
+// Steht ein Projekt im Kostenarchiv und zugleich als laufende Kostenberechnung im Office (30.11.2026: die laufende wurde
+// aus dem Archiv übernommen und wird dort weitergeführt), zählt jede unveränderte Position einmal: die Fassung des Archivs,
+// sie trägt Dokument, Stand und Reifegrad. Verglichen wird der Wert der Quelle, nicht der fortgeschriebene: rückt der
+// Kostenstand der laufenden vor, bleibt es derselbe Wert. Ändert das Team Preis oder Bezeichnung, ist es ein eigener Wert
+// und bleibt. Gleiche Werte innerhalb einer Kostenberechnung und zwischen archivierten Ständen bleiben, wie sie waren.
+const schluesselImProjekt=e=>[e.nr,e.kg,e.titel,e.einheit,e.quellwert].join('|');
+function ohneDoppelte(out){
+  const imArchiv=new Set(out.filter(e=>e.archiv&&e.nr).map(schluesselImProjekt));
+  if(!imArchiv.size)return out;
+  return out.filter(e=>e.archiv||!e.nr||!imArchiv.has(schluesselImProjekt(e)));
+}
+// Im Datenpool einer Kostenberechnung zählen die anderen Projekte. Dasselbe Projekt, auch mit einem Stand im Kostenarchiv,
+// ist kein Vergleich: es bestätigte nur den eigenen Wert (30.11.2026). Ohne Projektnummer fällt nur die eigene weg.
+function andereProjekte(instanzen,doc){
+  const id=doc?.id,nr=String(doc?.project_number??'').trim();
+  return (instanzen||[]).filter(i=>i&&i.id!==id&&!(nr&&String(i.project_number??'').trim()===nr));
+}
 // Alle Einheitspreise (Menge × EP) mit gültiger Einheit; Pauschalen und Beträge ohne Einheit sind keine Kennwerte.
 function eintraege(instanzen,R){
   const out=[];
@@ -105,13 +124,14 @@ function eintraege(instanzen,R){
         kg:String(p.kg||''),titel,element,kommentar,einheit:p.einheit,epCent:kette.nettoCent,menge:R.dezimal(p.menge),
         kostenstand:indexiert?String(st.kostenstand||''):String(kw.kostenstand||st.kostenstand||''),
         herkunft:herkunftVon(p,archiv),quelle:quelleKurz(p,archiv),fundstelle:String(kw.fundstelle||''),
+        quellwert:[kw.art||'',String(kw.wert??'').trim(),String(kw.kostenstand||'').trim()].join('~'),
         nichtInSumme:p.status==='entfaellt',abgerechnet:!!p.archivAbgerechnet,
         reifegrad:p.archivAbgerechnet?'feststellung':(a.reifegrad||(archiv?'berechnung':'laufend')),
         dokument:String(a.dokumentKurz||''),stand:String(a.stand||''),massnahme:String(a.massnahme||''),gebaeude:String(a.gebaeude||''),
         bez,text:normText(text),titelText:normText(bez),triTitel:trigramme(bez),woerterTitel:woerter(bez)});
     }
   }
-  return out;
+  return ohneDoppelte(out);
 }
 
 // ---------- Suche ----------
@@ -169,7 +189,8 @@ function statistik(gruppen,ziel,R){
 // Kennwert «Eigenes Projekt» aus einer Gruppe: Wert, Fundstelle mit Zeile und Stand, Kostenstand des Ursprungs.
 function uebernahme(g,R){
   const u=g.ursprung;
-  const andere=g.projekte.filter(e=>e.instanz!==u.instanz).map(e=>e.nr);
+  // Andere Projekte, jedes einmal; ein zweiter Stand desselben Projekts ist kein «auch in».
+  const andere=[...new Set(g.projekte.filter(e=>e.instanz!==u.instanz).map(e=>e.nr))].filter(nr=>nr&&nr!==u.nr);
   const dort=u.herkunft&&!['ohne','geschaetzt','annahme'].includes(u.herkunft)?' · dort: '+HERKUNFT[u.herkunft]:'';
   const fund=('Kostenberechnung '+[u.nr,u.projekt].filter(Boolean).join(' ')+(u.quelle&&u.quelle!=='laufend'?', '+u.quelle:'')+
     (u.dokument?' ('+u.dokument+')':'')+(andere.length?' · gleicher Wert auch in '+andere.join(', '):'')+dort).slice(0,240);
@@ -261,5 +282,5 @@ function auffaellig(liste,{schwelle=0.6,faktor=3}={}){
 }
 
 return Object.freeze({REIFEGRAD,HERKUNFT,VERWANDT,normText,trigramme,frage,aehnlich,dice,gleicheLeistung,centText,medianCent,normiere,
-  herkunftVon,eintraege,suche,gruppiere,statistik,uebernahme,archivZeilen,uebernommen,auffaellig});
+  herkunftVon,eintraege,andereProjekte,suche,gruppiere,statistik,uebernahme,archivZeilen,uebernommen,auffaellig});
 });

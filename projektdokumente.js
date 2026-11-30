@@ -1103,11 +1103,12 @@ function kobeDesProjekts(){
   return (quellen.daten?.instanzen||[]).filter(i=>i.project_id===projekt?.id&&!i.is_archived)
     .sort((a,b)=>String(b.updated_at||'').localeCompare(String(a.updated_at||'')))[0]||null;
 }
-// Datenpool ohne die Kostenberechnung des Projekts: deren Positionen stehen eigens zur Wahl.
+// Datenpool ohne die Kostenberechnung des Projekts: deren Positionen stehen eigens zur Wahl. Auch ein Stand desselben
+// Projekts im Kostenarchiv fällt weg (30.11.2026): er wiederholte die eigenen Werte.
 function poolEintraege(){
   const q=quellen.daten;if(!q)return [];
-  const ohne=kobeDesProjekts()?.id||'';
-  if(!q.pool||q.poolOhne!==ohne){q.pool=P.eintraege(q.instanzen.filter(i=>i.id!==ohne),R);q.poolOhne=ohne}
+  const ohne=kobeDesProjekts()?.id||'',nr=String(projekt?.number??'').trim(),schluessel=ohne+'|'+nr;
+  if(!q.pool||q.poolOhne!==schluessel){q.pool=P.eintraege(P.andereProjekte(q.instanzen,{id:ohne,project_number:nr}),R);q.poolOhne=schluessel}
   return q.pool;
 }
 const zielJetzt=()=>Z.ziel({kobe:kobeDesProjekts(),muster:quellen.daten?.muster,heute:heute()});
