@@ -51,7 +51,8 @@ function normalisiere(x){
   for(const b of Array.isArray(st.bieter)?st.bieter:[]){
     if(!b||!ID.test(String(b.id||''))||ids.has(b.id)||out.bieter.length>=GRENZE.bieter)continue;
     ids.add(b.id);
-    out.bieter.push({id:b.id,name:s(b.name,GRENZE.name),angebot:datumGueltig(b.angebot)?b.angebot:'',art:ARTEN[b.art]?b.art:'angebot',
+    // produkt: Fabrikat oder Produkt des Angebots, wenn der Bieter es nicht selbst herstellt (Gari, 30.11.2026).
+    out.bieter.push({id:b.id,name:s(b.name,GRENZE.name),produkt:s(b.produkt,GRENZE.name),angebot:datumGueltig(b.angebot)?b.angebot:'',art:ARTEN[b.art]?b.art:'angebot',
       brutto:b.brutto!==false,nachlass:prozentText(b.nachlass),skonto:prozentText(b.skonto),notiz:s(b.notiz,GRENZE.notiz)});
   }
   const zids=new Set();
@@ -182,7 +183,9 @@ function rechne(stand,{R,kobe=null}={}){
     for(const f of kw.fehlt)kobeSumme.fehlt.push({zeile:z.id,ref:f});
     // Günstigster der Zeile (ab zwei Werten) und auffällige Werte: weniger als die Hälfte oder mehr als das Doppelte
     // des Medians der übrigen Werte der Zeile (andere Bieter und Kostenberechnung). Markiert, nie entfernt.
-    const nutzbar=bieterIds.filter(id=>werte[id].nutzbar);
+    // Ein Teilangebot («teilweise», etwa nur Mehrkosten) zählt in der Summe seines Bieters, wird aber nicht mit vollen
+    // Angeboten verglichen: es wäre sonst fast immer der günstigste oder auffällig (30.11.2026).
+    const nutzbar=bieterIds.filter(id=>werte[id].nutzbar&&werte[id].status!=='teilweise');
     let guenstigster=null;
     if(nutzbar.length>=2){
       const min=nutzbar.reduce((m,id)=>werte[id].wert.netto<m?werte[id].wert.netto:m,werte[nutzbar[0]].wert.netto);
@@ -237,10 +240,10 @@ function rechne(stand,{R,kobe=null}={}){
 
 // ---------- Änderungen (rein; die Seite speichert) ----------
 function neueId(prefix,vorhanden){let i=vorhanden.length+1,id;do{id=prefix+(i++).toString(36)}while(vorhanden.includes(id));return id}
-function bieterHinzu(st,{name='',angebot='',art='angebot',brutto=true}={}){
+function bieterHinzu(st,{name='',produkt='',angebot='',art='angebot',brutto=true}={}){
   if(st.bieter.length>=GRENZE.bieter)throw Error('Höchstens '+GRENZE.bieter+' Bieter je Kostenvergleich.');
   const id=neueId('b',st.bieter.map(b=>b.id));
-  st.bieter.push({id,name:s(name,GRENZE.name),angebot:datumGueltig(angebot)?angebot:'',art:ARTEN[art]?art:'angebot',brutto:brutto!==false,nachlass:'',skonto:'',notiz:''});
+  st.bieter.push({id,name:s(name,GRENZE.name),produkt:s(produkt,GRENZE.name),angebot:datumGueltig(angebot)?angebot:'',art:ARTEN[art]?art:'angebot',brutto:brutto!==false,nachlass:'',skonto:'',notiz:''});
   return id;
 }
 function zeileHinzu(st,{titel='',gruppe='vergleichbar',nach=null}={}){
@@ -319,7 +322,7 @@ function uebernahme(stand,{zeileId,bieterId,kobe,R,neueId:neu,heute}){
 // Je Bieter zwei Spalten (Betrag, Umfang), dann die Kostenberechnung; Zahlen als Zahl, Summen als Formel mit Wert.
 function preisspiegel(r,{sicht='brutto',projekt=''}={}){
   const st=r.stand,euro=c=>c===null||c===undefined?'':Number(c)/100;
-  const koepfe=['Teilleistung',...st.bieter.flatMap(b=>[(b.name||'Bieter')+(b.angebot?' · '+deDatum(b.angebot):''),'Umfang / Hinweis']),'Kostenberechnung','Notiz'];
+  const koepfe=['Teilleistung',...st.bieter.flatMap(b=>[(b.name||'Bieter')+(b.produkt?' ('+b.produkt+')':'')+(b.angebot?' · '+deDatum(b.angebot):''),'Umfang / Hinweis']),'Kostenberechnung','Notiz'];
   const zeilen=[];
   const spalteVon=i=>{let t='';for(let n=i+1;n>0;n=Math.floor((n-1)/26))t=String.fromCharCode(65+(n-1)%26)+t;return t};
   const ersteDaten=7;let bereich={vergleichbar:[],weitere:[]};

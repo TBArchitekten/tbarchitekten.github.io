@@ -127,5 +127,5 @@ test('Anleitung: Stil für Legende, Meilensteine, Fragen und Begriffe, auch am i
   assert.match(mobil,/\.a-tab-ms td:nth-child\(5\)::before\{content:"Woche "\}/);
   assert.doesNotMatch(mobil,/#[0-9a-f]{3,6}\b|rgba?\(/i);
   assert.match(css,/@media print\{[\s\S]*\.a-fragen summary::after\{content:none\}/);
-  for(const f of ['terminplan-hilfe.html','kostenberechnung-hilfe.html'])assert.match(read(f),/href="\.\/anleitung\.css\?v=office7"/);
+  for(const f of ['terminplan-hilfe.html','kostenberechnung-hilfe.html'])assert.match(read(f),/href="\.\/anleitung\.css\?v=office8"/);
 });

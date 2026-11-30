@@ -136,7 +136,8 @@ test('Ablauf: anlegen, Bieter, Beträge brutto und netto, Kostenberechnung live,
     assert.match(fuss,/94\.605,00\s€/);
     assert.match(fuss,/345\.747,94\s€/);
     assert.match(fuss,/2 von 3 Teilleistungen angeboten/);
-    assert.match(await page.locator('.kv-tab thead').textContent(),/Bieter B.*günstigster/s);
+    // Oben das Ergebnis: B ist in der Wertung vorn.
+    assert.match(await page.locator('.kv-erg-zeile.ist-erster').textContent(),/Bieter B.*günstigster/s);
     await foto(page,'2-beträge');
     // Netto: dieselben Angebote, die Sicht bleibt gemerkt.
     await page.click('[data-act="sicht"][data-sicht="netto"]');
@@ -213,9 +214,11 @@ test('Ablauf: anlegen, Bieter, Beträge brutto und netto, Kostenberechnung live,
     assert.equal(bytes.subarray(0,2).toString(),'PK');
     assert.ok(bytes.length>2000);
     await foto(page,'5-stand');
-    // Neu laden: alles da.
+    // Neu laden: alles da. Ein Vergleich mit Inhalt öffnet zum Lesen; «Bearbeiten» bringt die Felder zurück.
     await page.reload();
     await page.locator('.kv-titel-eingabe').waitFor();
+    assert.equal(await page.locator('input[data-feld="betrag"]').count(),0);
+    await page.click('[data-act="bearbeiten"]');
     assert.equal(await betrag(page,'Bieter A','Außenwände').inputValue(),'211.904,55');
     assert.equal(await page.locator('select[data-feld="vergabe-bieter"] option:checked').textContent(),'Bieter B');
     assert.deepEqual(fehler,[]);
@@ -330,6 +333,82 @@ test('Das übrige Office sieht den Vergleich nur an; auf dem iPhone ohne Querscr
         assert.ok(breite.tabelle,'die Tabelle scrollt in ihrem Rahmen');
       }
       await foto(page,'8-ansicht-'+name);
+      assert.deepEqual(fehler,[]);
+    }finally{await ctx.close()}
+  }
+});
+
+// Lesen (Gari, 30.11.2026: «batallo para entender a primera vista qué estoy comparando con qué»): oben das Ergebnis nach
+// Rang mit der Kostenberechnung als Bezug, darunter je Zelle ein Betrag in derselben Sicht, der günstigste der Zeile
+// hinterlegt; ein Teilangebot zählt in der Summe, wird aber nicht als günstigster markiert und sagt es oben.
+test('Lesen: Ergebnis oben, ein Betrag je Zelle in derselben Sicht, Teilangebot, Notiz, Bearbeiten',async()=>{
+  const lang='Bieter Eins mit Fensterbänken außen, Bieter Zwei ohne; beide ohne Innenfensterbänke. Die Eventualpositionen sind nicht enthalten und werden im Bietergespräch geklärt, ebenso die Montage.';
+  const vorgabe={schema:'tba.office.kostenvergleich.v1',titel:'Fenster',kostenberechnung:'',
+    bieter:[{id:'b1',name:'Bieter Eins',produkt:'Fabrikat Nord',angebot:'2026-08-24',art:'angebot',brutto:true},{id:'b2',name:'Bieter Zwei',angebot:'',art:'angebot',brutto:false}],
+    zeilen:[{id:'z1',titel:'Außenwände',gruppe:'vergleichbar',werte:{b1:{betrag:'61880',umfang:'mit Fensterbänken außen',status:''},b2:{betrag:'48500',umfang:'',status:''}},kobe:{kgs:['331'],positionen:[],betrag:'',notiz:''},notiz:lang},
+      {id:'z2',titel:'Putz außen',gruppe:'vergleichbar',werte:{b1:{betrag:'2380',umfang:'nur Mehrkosten Sockel',status:'teilweise'},b2:{betrag:'21000',umfang:'',status:''}},kobe:{kgs:['335'],positionen:[],betrag:'',notiz:''},notiz:''},
+      {id:'z3',titel:'Gerüst',gruppe:'weitere',werte:{b1:{betrag:'',umfang:'',status:'nicht_angeboten'},b2:{betrag:'19800',umfang:'',status:''}},kobe:{kgs:['392'],positionen:[],betrag:'',notiz:''},notiz:''}],
+    vergabe:{bieter:'',text:''}};
+  const vorher={fn:v=>{window.__kvVergleich=v;try{localStorage.removeItem('tba.office.kostenvergleich.ansicht')}catch{}},arg:vorgabe};
+  for(const [name,viewport] of [['desktop',{width:1440,height:1000}],['iphone',{width:390,height:844}]]){
+    const {ctx,page,fehler}=await oeffne({viewport,vorher});
+    try{
+      await page.locator('.liste .card',{hasText:'Fenster'}).locator('a',{hasText:'Öffnen'}).click();
+      await page.locator('.kv-ergebnis').waitFor();
+      // Zum Lesen: keine Felder, «Bearbeiten» statt «+ Bieter».
+      assert.equal(await page.locator('input[data-feld="betrag"]').count(),0);
+      assert.equal(await page.locator('[data-act="bearbeiten"]').textContent(),'Bearbeiten');
+      assert.equal(await page.locator('.kv-werkzeuge [data-act="bieter-neu"]').count(),0);
+      // Ergebnis brutto: Eins vorn (mit einem Teilangebot, das dabeisteht), Zwei +28,7 %, die Kostenberechnung als Bezug.
+      const erg=page.locator('.kv-erg-zeile');
+      assert.deepEqual((await erg.locator('.kv-erg-name > :first-child').allTextContents()),['Bieter Eins','Bieter Zwei','Kostenberechnung']);
+      assert.deepEqual((await erg.locator('.kv-erg-betrag').allTextContents()).map(t=>t.replace(/\s/g,' ')),['64.260,00 €','82.705,00 €','83.300,00 €']);
+      const eins=await erg.nth(0).innerText(),zwei=await erg.nth(1).innerText();
+      assert.match(eins,/günstigster/);assert.match(eins,/1 Teilleistung nur teilweise angeboten/);assert.match(eins,/Fabrikat Nord/);
+      assert.match(eins,/−22,9\s%\szur Kostenberechnung/);
+      assert.match(zwei,/\+28,7\s%\s\(\+18\.445\s€\) zum günstigsten/);
+      assert.equal(await page.locator('.kv-ergebnis h2').textContent(),'Summe der vergleichbaren Leistungen');
+      assert.equal(await page.locator('.kv-erg-zeile.ist-erster .kv-erg-rang').textContent(),'1');
+      assert.match(await page.locator('.kv-erg-fuss').textContent(),/Mit den weiteren Leistungen: Bieter Eins 64\.260,00\s€ · Bieter Zwei 106\.267,00\s€/);
+      // Kopf: Fabrikat unter dem Bieter.
+      assert.equal(await page.locator('.kv-tab thead .kv-produkt').textContent(),'Fabrikat Nord');
+      // Zellen: ein Betrag in der Sicht, der günstigste der Zeile hinterlegt, Abweichung zur Kostenberechnung.
+      const zeile=t=>page.locator('.kv-tab tbody tr',{has:page.locator('.kv-titel',{hasText:t})});
+      const wand=zeile('Außenwände').locator('td.kv-z');
+      assert.match(await wand.nth(0).innerText(),/61\.880,00\s€[\s\S]*\+4\s%\szur Kostenberechnung/);
+      assert.match(await wand.nth(1).innerText(),/57\.715,00\s€[\s\S]*−3\s%\szur Kostenberechnung/);
+      assert.deepEqual(await wand.evaluateAll(t=>t.map(x=>x.classList.contains('ist-guenstig'))),[false,true]);
+      // Teilangebot: markiert, ohne Abweichung, kein günstigster in der Zeile.
+      const putz=zeile('Putz außen').locator('td.kv-z');
+      assert.match(await putz.nth(0).innerText(),/2\.380,00\s€[\s\S]*teilweise[\s\S]*nur Mehrkosten Sockel/);
+      assert.doesNotMatch(await putz.nth(0).innerText(),/zur Kostenberechnung/);
+      assert.equal(await zeile('Putz außen').locator('td.ist-guenstig').count(),0);
+      assert.match(await zeile('Gerüst').locator('td.kv-z').nth(0).innerText(),/nicht angeboten/);
+      // Die lange Notiz zuerst gekürzt; «mehr» zeigt sie ganz.
+      const notiz=zeile('Außenwände').locator('.kv-notiz');
+      assert.equal(await notiz.evaluate(n=>n.classList.contains('offen')),false);
+      assert.ok(await notiz.evaluate(n=>n.scrollHeight>n.clientHeight+2),'gekürzt');
+      await zeile('Außenwände').locator('[data-act="notiz"]').click();
+      assert.equal(await zeile('Außenwände').locator('.kv-notiz').evaluate(n=>n.classList.contains('offen')),true);
+      assert.equal(await zeile('Außenwände').locator('[data-act="notiz"]').textContent(),'weniger');
+      await foto(page,'9-lesen-'+name);
+      if(name==='iphone'){
+        const breite=await page.evaluate(()=>({seite:document.documentElement.scrollWidth,fenster:innerWidth}));
+        assert.ok(breite.seite<=breite.fenster,'die Seite scrollt quer: '+JSON.stringify(breite));
+      }else{
+        // Netto: dieselben Angebote, alle Beträge netto.
+        await page.click('[data-act="sicht"][data-sicht="netto"]');
+        assert.match(await zeile('Außenwände').locator('td.kv-z').nth(0).innerText(),/52\.000,00\s€/);
+        assert.deepEqual((await page.locator('.kv-erg-betrag').allTextContents()).map(t=>t.replace(/\s/g,' ')),['54.000,00 €','69.500,00 €','70.000,00 €']);
+        // Bearbeiten: die Felder; «Fertig» zurück zum Lesen.
+        await page.click('[data-act="bearbeiten"]');
+        assert.equal(await page.locator('input[data-feld="betrag"]').count(),6);
+        assert.equal(await page.locator('[data-act="bearbeiten"]').textContent(),'Fertig');
+        assert.equal(await page.locator('.kv-werkzeuge [data-act="bieter-neu"]').count(),1);
+        await foto(page,'10-bearbeiten');
+        await page.click('[data-act="bearbeiten"]');
+        assert.equal(await page.locator('input[data-feld="betrag"]').count(),0);
+      }
       assert.deepEqual(fehler,[]);
     }finally{await ctx.close()}
   }

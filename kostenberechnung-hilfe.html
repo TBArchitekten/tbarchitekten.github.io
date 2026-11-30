@@ -7,7 +7,7 @@
 <meta name="description" content="TBA Office Kostenberechnung: Ablauf, Kostengruppen bis zur 3. Ebene, Modellieren und Klassifizieren in Archicad, Mengen einlesen, Kennwerte mit Herkunft, Vergleich, Bericht und Assistent.">
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="./shared/minds-design-tokens.css?v=3">
-<link rel="stylesheet" href="./anleitung.css?v=office7">
+<link rel="stylesheet" href="./anleitung.css?v=office8">
 </head>
 <body>
 <header class="a-top"><div class="a-top-in"><span class="a-brand">TBA Office · Anleitung</span><a class="a-back" href="./kostenberechnung.html">‹ Zur Kostenberechnung</a></div></header>
@@ -378,17 +378,20 @@
   <p class="kicker">Teil VII · Kostenvergleich</p>
   <h2>Angebote nebeneinander, die Kostenberechnung live daneben</h2>
   <p>Der Kostenvergleich ist ein Preisspiegel nach Teilleistungen: je Zeile eine Teilleistung (etwa Außenwände, Dach, Fenster), je Bieter eine Spalte mit dem Betrag aus dem Angebot, seinem Stand und dem Umfang, rechts die Kostenberechnung des Projekts. Er dient den Richtpreisangeboten in der Ausführungsplanung und der Wertung der Angebote in der Vergabe; die HOAI nennt dort das Aufstellen eines Preisspiegels nach Einzelpositionen oder Teilleistungen und den Vergleich mit der Kostenberechnung (Anlage 10, Leistungsphase 7). Ein Projekt hat so viele Kostenvergleiche, wie es Vergabeeinheiten hat. In Work steht er als Abschnitt «Kostenvergleich», unter Werkzeuge die Liste aller.</p>
-  <figure class="abb"><div class="flaeche"><div class="a-tab-wrap"><table class="a-tab"><thead><tr><th>Teilleistung</th><th>Bieter A<br><small>Richtpreisangebot · inkl. USt</small></th><th>Bieter B<br><small>Angebot · netto</small></th><th>Kostenberechnung<br><small>live · brutto</small></th></tr></thead><tbody>
-    <tr><td>Gerüst und Baustelleneinrichtung</td><td>48.000,00 €<br><small>ohne Statik</small></td><td>40.000,00 €<br><small>= 47.600,00 € brutto</small></td><td>53.550,00 €<br><small>KG 391, 392</small></td></tr>
-    <tr><td>Außenwände inkl. Putz</td><td>210.000,00 €</td><td>168.000,00 €<br><small>mit Installationsebene · günstigster</small></td><td>190.400,00 €</td></tr>
-    <tr><td>Decken</td><td>71.400,00 €</td><td>25.000,00 €<br><small>auffällig · nachfragen</small></td><td>76.160,00 €</td></tr>
-    <tr><td><strong>Vergleichbar · Wertung</strong></td><td><strong>329.400,00 €</strong><br><small>+18,8 % zum günstigsten</small></td><td><strong>277.270,00 €</strong><br><small>günstigster · −13,4 % zur Kostenberechnung</small></td><td><strong>320.110,00 €</strong></td></tr>
-  </tbody></table></div></div><figcaption>Abbildung 12. Ein Kostenvergleich mit zwei Bietern in der Ansicht brutto (Beispieldaten). Bieter B rechnet netto; seine Beträge stehen, wie im Angebot, und brutto daneben. Die Decken bei Bieter B sind auffällig günstig und zum Nachfragen markiert. Schematische Nachbildung, kein Projekt.</figcaption></figure>
+  <figure class="abb"><div class="flaeche"><div class="a-tab-wrap"><table class="a-tab a-tab-kv"><thead><tr><th>Teilleistung</th><th class="num">Bieter A<br><small>Richtpreisangebot vom 28.08.2026</small></th><th class="num">Bieter B<br><small>Fabrikat Nord · Angebot</small></th><th class="num">Kostenberechnung<br><small>live · Bezug</small></th></tr></thead><tbody>
+    <tr><td>Gerüst und Baustelleneinrichtung</td><td class="num">48.000,00 €<small>ohne Statik</small></td><td class="num gut"><strong>47.600,00 €</strong></td><td class="num">53.550,00 €<small>KG 391, 392</small></td></tr>
+    <tr><td>Außenwände inkl. Putz</td><td class="num">210.000,00 €</td><td class="num gut"><strong>199.920,00 €</strong><small>mit Installationsebene</small></td><td class="num">190.400,00 €</td></tr>
+    <tr><td>Decken</td><td class="num">71.400,00 €</td><td class="num gut"><strong>29.750,00 €</strong><small>auffällig · nachfragen</small></td><td class="num">76.160,00 €</td></tr>
+    <tr><td><strong>Summe vergleichbar · Wertung</strong></td><td class="num"><strong>329.400,00 €</strong><small>+18,8 % (+52.130 €) zum günstigsten</small></td><td class="num"><strong>277.270,00 €</strong><small>günstigster · −13,4 % zur Kostenberechnung</small></td><td class="num"><strong>320.110,00 €</strong></td></tr>
+  </tbody></table></div></div><figcaption>Abbildung 12. Ein Kostenvergleich mit zwei Bietern zum Lesen, Ansicht brutto (Beispieldaten). Bieter B rechnet netto; in der Ansicht stehen alle Beträge brutto, der günstigste je Zeile ist hinterlegt. Die Decken bei Bieter B sind auffällig günstig und zum Nachfragen markiert. Schematische Nachbildung, kein Projekt.</figcaption></figure>
+  <h3>Lesen und Bearbeiten</h3>
+  <p>Ein Kostenvergleich öffnet zum Lesen. Oben steht die Summe der vergleichbaren Leistungen je Bieter, nach Rang und als Balken: der günstigste zuerst, bei den anderen der Abstand zu ihm, darunter die Kostenberechnung als Bezug (hohler Balken). Die Abweichung zur Kostenberechnung steht dort nur, wenn die Kostenberechnung für alle vergleichbaren Leistungen einen Wert hat. In der Tabelle zeigt jede Zelle einen Betrag in der gewählten Ansicht, brutto oder netto, für alle Bieter gleich; der günstigste Betrag der Zeile ist grün hinterlegt, darunter stehen die Abweichung zur Kostenberechnung, der Stand und der Umfang. Lange Notizen einer Zeile stehen zuerst gekürzt; «mehr» zeigt sie ganz. «Bearbeiten» zeigt die Felder zum Eintragen (Betrag wie im Angebot, Stand, Umfang) und die Knöpfe für neue Bieter und Teilleistungen, «Fertig» kehrt zur Ansicht zurück. Ein neuer, leerer Vergleich beginnt gleich mit dem Bearbeiten.</p>
   <h3>Bieter und Beträge</h3>
   <ul class="a-liste">
     <li>Beträge so eintragen, wie sie im Angebot stehen. Je Bieter steht, ob seine Beträge die Umsatzsteuer enthalten; «brutto» und «netto» oben schalten die Ansicht um. Die eingegebene Seite bleibt auf den Cent genau, die andere wird gerechnet.</li>
-    <li>Stand je Betrag: angeboten, teilweise, nachfragen, nicht angeboten oder nicht vergleichbar. «Nicht angeboten» ist nie 0 €, und ein nicht vergleichbarer Betrag zählt in keine Summe.</li>
+    <li>Stand je Betrag: angeboten, teilweise, nachfragen, nicht angeboten oder nicht vergleichbar. «Nicht angeboten» ist nie 0 €, und ein nicht vergleichbarer Betrag zählt in keine Summe. Ein Teilangebot («teilweise», etwa nur die Mehrkosten gegenüber einer Leistung, die schon in einer anderen Zeile steht) zählt in der Summe des Bieters, wird in seiner Zeile aber weder als günstigster noch als auffällig markiert und nicht mit der Kostenberechnung verglichen; oben steht, dass die Summe ein Teilangebot enthält.</li>
     <li>Umfang: in wenigen Worten, was enthalten ist und was nicht, etwa «ohne Statik LPH 5» oder «inkl. Installationsebene».</li>
+    <li>Stellt ein Bieter das Produkt nicht selbst her (etwa ein Montagebetrieb mit Fenstern eines Herstellers), gehört das Fabrikat in seine Angaben unter «Produkt, Fabrikat» (Klick auf seinen Namen); es steht dann unter seinem Namen und im Preisspiegel.</li>
     <li>Nachlass und Skonto stehen in den Angaben des Bieters (Klick auf seinen Namen). Der Nachlass gilt für alle Beträge und zählt in der Wertung; Skonto steht nur als Hinweis darunter, weil er von der Zahlung abhängt.</li>
   </ul>
   <h3>Summen und Wertung</h3>

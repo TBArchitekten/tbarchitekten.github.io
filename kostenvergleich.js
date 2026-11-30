@@ -29,7 +29,10 @@ let nutzer=null,mitglied=null,doc=null,projekt=null,st=null,rechnung=null,kannBe
 // Kostenberechnungen des Projekts (nur die laufenden) und die verknüpfte mit ihrem Stand.
 let kobeListe=[],kobe=null;
 let serverRevision=0,speichernTimer=null,laeuft=false,ausstehend=false,konflikt=false,speicherText='',renderPlan=0,kiStand=null;
-const ui={sicht:PREFS.sicht==='netto'?'netto':'brutto',panel:null,meldung:'',staende:null,suche:'',uebernahme:''};
+// Ansicht oder Bearbeiten (Gari, 30.11.2026: «batallo para entender a primera vista qué estoy comparando con qué»): gelesen wird
+// eine ruhige Tabelle, alle Beträge in derselben Sicht; die Felder zum Eintragen gibt es erst mit «Bearbeiten».
+const ui={sicht:PREFS.sicht==='netto'?'netto':'brutto',panel:null,meldung:'',staende:null,suche:'',uebernahme:'',bearbeiten:false,notizOffen:new Set()};
+const bearbeiten=()=>kannBearbeiten&&ui.bearbeiten;
 const euro=c=>c===null||c===undefined?'–':R.euro(c,{nachkomma:true});
 const prozent=p=>R.prozent(p,{vorzeichen:true});
 const fmtEingabe=t=>{const d=K.betragText(t);return d?new Intl.NumberFormat('de-DE',{minimumFractionDigits:2,maximumFractionDigits:4}).format(Number(d)):''};
@@ -138,6 +141,8 @@ async function ladeVergleich(id){
   kannBearbeiten=!row.is_archived&&(mitglied.role==='admin'||row.owner_id===nutzer.id||projekt?.projektleiter_id===nutzer.id||!!t.data);
   kobeListe=k.data||[];
   speicherText=kannBearbeiten?'gespeichert · Revision '+serverRevision:'';
+  // Ein neuer, noch leerer Vergleich beginnt gleich mit dem Eintragen.
+  ui.bearbeiten=kannBearbeiten&&!st.bieter.length&&!st.zeilen.length;
   await ladeKobe();
   render();
   void ladeStaende();
@@ -231,7 +236,8 @@ function render(){
   const f=merkeFokus();
   rechnung=K.rechne(st,{R,kobe:kobe?.state||null});
   root.classList.toggle('mit-inspektor',!!ui.panel);
-  root.innerHTML='<div class="kb-wrap">'+kopf()+werkzeuge()+banner()+tabelle()+unten()+'</div>'+panel();
+  root.classList.toggle('kv-bearbeiten',bearbeiten());
+  root.innerHTML='<div class="kb-wrap">'+kopf()+werkzeuge()+banner()+ergebnis()+tabelle()+unten()+'</div>'+panel();
   root.querySelectorAll('textarea').forEach(hoehe);
   fokusZurueck(f);
   assistent?.sync?.();
@@ -251,8 +257,10 @@ function kopf(){
 function werkzeuge(){
   const seg='<div class="seg" role="group" aria-label="Beträge"><button type="button" data-act="sicht" data-sicht="brutto" aria-pressed="'+(ui.sicht==='brutto')+'">brutto</button>'+
     '<button type="button" data-act="sicht" data-sicht="netto" aria-pressed="'+(ui.sicht==='netto')+'">netto</button></div>';
+  const edit=bearbeiten();
   return '<div class="kv-werkzeuge">'+seg+
-    (kannBearbeiten?'<button type="button" class="btn" data-act="bieter-neu">'+ICON_PLUS+'Bieter</button><button type="button" class="btn" data-act="zeile-neu" data-gruppe="vergleichbar">'+ICON_PLUS+'Teilleistung</button>':'')+
+    (kannBearbeiten?'<button type="button" class="btn'+(edit?' btn-primary':'')+'" data-act="bearbeiten" aria-pressed="'+edit+'">'+(edit?'Fertig':'Bearbeiten')+'</button>':'')+
+    (edit?'<button type="button" class="btn" data-act="bieter-neu">'+ICON_PLUS+'Bieter</button><button type="button" class="btn" data-act="zeile-neu" data-gruppe="vergleichbar">'+ICON_PLUS+'Teilleistung</button>':'')+
     '<button type="button" class="btn" data-act="excel">Preisspiegel (Excel)</button><button type="button" class="btn" data-act="drucken">Drucken</button>'+
     (kannBearbeiten?'<button type="button" class="btn" data-act="stand">Stand festhalten</button>':'')+
     '<span class="kb-save" id="kvSave">'+esc(speicherText)+'</span>'+
@@ -269,48 +277,121 @@ function banner(){
   return h;
 }
 
+// ---------- Ergebnis: wer am günstigsten ist, um wie viel, und wo die Kostenberechnung liegt ----------
+// Oben auf einen Blick (Gari, 30.11.2026): je Bieter die Wertung der vergleichbaren Leistungen in der gewählten Sicht, nach
+// Rang, als Balken; die Kostenberechnung als Bezug. Unvollständige Summen stehen hinten und sagen, was fehlt.
+const prozentZu=(wert,basis)=>basis>0n?Number((wert-basis)*1000000n/basis)/10000:null;
+function ergebnis(){
+  const vgl=st.zeilen.filter(z=>z.gruppe==='vergleichbar').length;
+  if(!st.bieter.length||!vgl)return '';
+  const s=ui.sicht,mehrere=st.bieter.length>1,nachlass=st.bieter.some(b=>b.nachlass);
+  const rk=rechnung.kobe,kobeWert=rk.vergleichbar[s]>0n?rk.vergleichbar[s]:null;
+  const liste=[...st.bieter].sort((a,b)=>{const x=rechnung.bieter[a.id],y=rechnung.bieter[b.id];
+    if(x.vollstaendig!==y.vollstaendig)return x.vollstaendig?-1:1;
+    const u=x.wertung[s],v=y.wertung[s];return u<v?-1:u>v?1:0});
+  const max=[...liste.map(b=>rechnung.bieter[b.id].wertung[s]),...(kobeWert?[kobeWert]:[])].reduce((m,v)=>v>m?v:m,0n);
+  const breite=v=>max>0n&&v>0n?Math.max(.8,Number(v*1000n/max)/10):0;
+  const zeile=b=>{
+    const x=rechnung.bieter[b.id],r=rechnung.rang[b.id]?.[s],a=rechnung.abweichung[b.id]?.[s];
+    const erster=mehrere&&x.vollstaendig&&r===1;
+    const info=[];
+    if(!x.vollstaendig)info.push('<span class="att">unvollständig: '+x.fehltVergleichbar+(x.fehltVergleichbar===1?' Teilleistung':' Teilleistungen')+' ohne Betrag</span>');
+    else if(mehrere&&a?.zumGuenstigsten)info.push(erster?'<span class="gut">günstigster</span>':esc(prozent(a.zumGuenstigsten.prozent))+' ('+esc(R.euro(a.zumGuenstigsten.cent,{vorzeichen:true}))+') zum günstigsten');
+    // Ein Teilangebot zählt in der Summe; damit niemand sie für die ganze Leistung hält, steht es dabei.
+    const teil=rechnung.zeilen.filter(z=>z.gruppe==='vergleichbar'&&z.werte[b.id]?.status==='teilweise'&&z.werte[b.id]?.wert).length;
+    if(teil)info.push('<span class="att">'+teil+(teil===1?' Teilleistung':' Teilleistungen')+' nur teilweise angeboten</span>');
+    // Gegen eine unvollständige Kostenberechnung wäre die Abweichung irreführend: dann nur in der Zeile der Kostenberechnung.
+    if(a?.zurKobe&&rk.vollstaendig)info.push(esc(prozent(a.zurKobe.prozent))+' zur Kostenberechnung');
+    const titel=bieterName(b)+': '+euro(x.wertung[s])+' '+sichtText()+(info.length?' · '+info.join(' · ').replace(/<[^>]+>/g,''):'');
+    return '<div class="kv-erg-zeile'+(erster?' ist-erster':'')+(x.vollstaendig?'':' ist-unvollstaendig')+'" role="listitem" title="'+esc(titel)+'">'+
+      '<span class="kv-erg-rang">'+(mehrere&&x.vollstaendig&&r?esc(r):'')+'</span>'+
+      '<span class="kv-erg-name"><button type="button" data-act="bieter" data-b="'+esc(b.id)+'">'+esc(bieterName(b))+'</button>'+
+        (b.produkt?'<span class="meta">'+esc(b.produkt)+'</span>':'')+'</span>'+
+      '<span class="kv-erg-spur" aria-hidden="true"><span style="width:'+breite(x.wertung[s])+'%"></span></span>'+
+      '<span class="kv-erg-betrag">'+euro(x.wertung[s])+'</span>'+
+      '<span class="kv-erg-info">'+info.join('<br>')+'</span></div>';
+  };
+  const kobeZeile=kobeWert?'<div class="kv-erg-zeile ist-kobe" role="listitem"><span class="kv-erg-rang"></span>'+
+    '<span class="kv-erg-name"><strong>Kostenberechnung</strong><span class="meta">'+(rk.vollstaendig?'Bezug':'Bezug, '+rk.fehltVergleichbar+(rk.fehltVergleichbar===1?' Teilleistung':' Teilleistungen')+' ohne Wert')+'</span></span>'+
+    '<span class="kv-erg-spur" aria-hidden="true"><span style="width:'+breite(kobeWert)+'%"></span></span>'+
+    '<span class="kv-erg-betrag">'+euro(kobeWert)+'</span><span class="kv-erg-info"></span></div>':'';
+  const weitere=st.zeilen.some(z=>z.gruppe==='weitere')?'<p class="kv-erg-fuss">Mit den weiteren Leistungen: '+
+    liste.map(b=>esc(bieterName(b))+' '+euro(rechnung.bieter[b.id].gesamtNach[s])).join(' · ')+'</p>':'';
+  return '<section class="card kv-ergebnis" aria-label="Ergebnis"><div class="kv-erg-kopf"><h2>Summe der vergleichbaren Leistungen'+(nachlass?' nach Nachlass':'')+'</h2>'+
+    '<span class="meta">Beträge '+sichtText()+' · '+vgl+(vgl===1?' Teilleistung':' Teilleistungen')+'</span></div>'+
+    '<div class="kv-erg-liste" role="list">'+liste.map(zeile).join('')+kobeZeile+'</div>'+weitere+'</section>';
+}
+
 // ---------- Tabelle ----------
 function leerKarte(){
   return '<section class="card kv-leer"><h2>Noch leer</h2><p class="meta">Trag die Bieter und Teilleistungen ein, oder lass den Assistenten ein Angebot (PDF) oder eine Tabelle (Excel) auswerten.</p>'+
     (kannBearbeiten?'<div class="acts"><button type="button" class="btn" data-act="bieter-neu">'+ICON_PLUS+'Bieter</button><button type="button" class="btn" data-act="zeile-neu" data-gruppe="vergleichbar">'+ICON_PLUS+'Teilleistung</button>'+
       '<button type="button" class="btn btn-primary" data-act="assistent">Mit dem Assistenten beginnen</button></div>':'')+'</section>';
 }
+const GRUPPE_HINWEIS={vergleichbar:'zählen in die Wertung',weitere:'nicht in der Wertung'};
 function tabelle(){
   if(!st.bieter.length&&!st.zeilen.length)return leerKarte();
+  const edit=bearbeiten();
   const kopfZeile='<tr><th class="kv-erste">Teilleistung</th>'+st.bieter.map(bieterKopf).join('')+'<th class="kv-kobe">'+kobeKopf()+'</th></tr>';
   let body='';
   for(const gruppe of ['vergleichbar','weitere']){
     const zeilen=rechnung.zeilen.filter(z=>z.gruppe===gruppe);
-    if(!zeilen.length&&gruppe==='weitere'&&!kannBearbeiten)continue;
-    body+='<tr class="kv-gruppe"><td class="kv-erste">'+esc(K.GRUPPEN[gruppe])+'</td><td colspan="'+(st.bieter.length+1)+'">'+
-      (kannBearbeiten?'<button type="button" class="link kv-noprint" data-act="zeile-neu" data-gruppe="'+gruppe+'">+ Teilleistung</button>':'')+'</td></tr>';
+    if(!zeilen.length&&gruppe==='weitere'&&!edit)continue;
+    body+='<tr class="kv-gruppe"><td class="kv-erste">'+esc(K.GRUPPEN[gruppe])+'<span class="kv-gruppe-hinweis">'+esc(GRUPPE_HINWEIS[gruppe])+'</span></td><td colspan="'+(st.bieter.length+1)+'">'+
+      (edit?'<button type="button" class="link kv-noprint" data-act="zeile-neu" data-gruppe="'+gruppe+'">+ Teilleistung</button>':'')+'</td></tr>';
     body+=zeilen.map(zeileHtml).join('');
   }
-  return '<section class="card kv-karte"><div class="kv-scroll"><table class="kv-tab"><thead>'+kopfZeile+'</thead><tbody>'+body+'</tbody><tfoot>'+summen()+'</tfoot></table></div></section>';
+  const legende=edit?'<p class="kv-legende">Beträge wie im Angebot; darunter umgerechnet '+sichtText()+'.</p>':
+    '<p class="kv-legende">Beträge '+sichtText()+' · <span class="kv-leg-gut">günstigster Betrag der Zeile</span> · <span class="kv-leg-att">auffällig</span>: weniger als die Hälfte oder mehr als das Doppelte der übrigen</p>';
+  return '<section class="card kv-karte">'+legende+'<div class="kv-scroll"><table class="kv-tab"><thead>'+kopfZeile+'</thead><tbody>'+body+'</tbody><tfoot>'+summen()+'</tfoot></table></div></section>';
 }
 function bieterKopf(b){
-  const art=K.ARTEN[b.art]||'Angebot',d=K.deDatum(b.angebot);
-  const r=rechnung.rang[b.id]?.[ui.sicht];
-  return '<th><div class="kv-bieter-kopf"><button type="button" data-act="bieter" data-b="'+esc(b.id)+'" aria-label="Angaben zu '+esc(bieterName(b))+'">'+esc(bieterName(b))+'</button>'+
-    '<span class="meta">'+esc(art+(d?' vom '+d:''))+' · '+(b.brutto?'Beträge inkl. USt':'Beträge netto')+'</span>'+
-    '<span>'+(r===1&&st.bieter.length>1?'<span class="chip chip-guenstig">günstigster</span> ':'')+(b.nachlass?'<span class="chip">Nachlass '+esc(fmtProzent(b.nachlass))+' %</span> ':'')+
-    (b.skonto?'<span class="chip chip-mute">Skonto '+esc(fmtProzent(b.skonto))+' %</span>':'')+'</span></div></th>';
+  const art=K.ARTEN[b.art]||'Angebot',d=K.deDatum(b.angebot),edit=bearbeiten();
+  const zusatz=[b.nachlass?'Nachlass '+fmtProzent(b.nachlass)+' %':'',b.skonto?'Skonto '+fmtProzent(b.skonto)+' %':''].filter(Boolean).join(' · ');
+  return '<th class="kv-b"><div class="kv-bieter-kopf"><button type="button" data-act="bieter" data-b="'+esc(b.id)+'" aria-label="Angaben zu '+esc(bieterName(b))+'">'+esc(bieterName(b))+'</button>'+
+    (b.produkt?'<span class="kv-produkt">'+esc(b.produkt)+'</span>':'')+
+    '<span class="meta">'+esc(art+(d?' vom '+d:''))+(edit?' · im Angebot '+(b.brutto?'brutto':'netto'):'')+'</span>'+
+    (zusatz?'<span class="meta">'+esc(zusatz)+'</span>':'')+'</div></th>';
 }
 function kobeKopf(){
   if(!kobe)return '<div class="kv-bieter-kopf"><strong>Kostenberechnung</strong><span class="meta">'+(kobeListe.length?'nicht geladen':'keine im Office; Werte von Hand, netto')+'</span></div>';
   return '<div class="kv-bieter-kopf"><a href="./kostenberechnung.html?id='+encodeURIComponent(kobe.id)+'" target="_blank" rel="noopener noreferrer"><strong>Kostenberechnung</strong></a>'+
-    '<span class="meta">'+esc(String(kobe.phase||'').replace('LPH','LPH '))+' · live · '+sichtText()+'</span></div>';
+    '<span class="meta">'+esc(String(kobe.phase||'').replace('LPH','LPH '))+' · live · Bezug</span></div>';
 }
 function zeileHtml(z){
-  const q=st.zeilen.find(x=>x.id===z.id);
-  const titel=kannBearbeiten?'<textarea rows="1" data-k="z:'+esc(z.id)+':titel" data-feld="ztitel" data-z="'+esc(z.id)+'" aria-label="Teilleistung" placeholder="Teilleistung">'+esc(q.titel)+'</textarea>':
-    '<strong>'+esc(q.titel||'Teilleistung')+'</strong>';
+  const q=st.zeilen.find(x=>x.id===z.id),edit=bearbeiten();
+  const titel=edit?'<textarea rows="1" data-k="z:'+esc(z.id)+':titel" data-feld="ztitel" data-z="'+esc(z.id)+'" aria-label="Teilleistung" placeholder="Teilleistung">'+esc(q.titel)+'</textarea>':
+    '<span class="kv-titel">'+esc(q.titel||'Teilleistung')+'</span>';
+  // Lange Notizen (etwa die Prüfung vom 30.11.) zuerst in zwei Zeilen; «mehr» zeigt sie ganz.
+  const lang=String(q.notiz||'').length>150,offen=edit||ui.notizOffen.has(z.id);
+  const notiz=q.notiz?'<p class="kv-notiz'+(offen?' offen':'')+'">'+esc(q.notiz)+'</p>'+
+    (lang&&!edit?'<button type="button" class="link kv-notiz-mehr kv-noprint" data-act="notiz" data-z="'+esc(z.id)+'" aria-expanded="'+offen+'">'+(offen?'weniger':'mehr')+'</button>':''):'';
   return '<tr><td class="kv-erste"><div class="kv-zeile-titel">'+titel+'<button type="button" class="btn btn-quiet kv-mehr" data-act="zeile" data-z="'+esc(z.id)+'" aria-label="Details zu '+esc(q.titel||'Teilleistung')+'" title="Details, Kostenberechnung, übernehmen">⋯</button></div>'+
-    (q.notiz?'<p class="meta">'+esc(q.notiz)+'</p>':'')+
-    (q.uebernommen?'<p class="meta"><span class="chip chip-src">übernommen: '+esc(bieterName(st.bieter.find(b=>b.id===q.uebernommen.bieter)))+'</span></p>':'')+'</td>'+
-    st.bieter.map(b=>zelleHtml(z,q,b)).join('')+'<td class="kv-kobe">'+kobeZelle(z,q)+'</td></tr>';
+    notiz+(q.uebernommen?'<p class="meta"><span class="chip chip-src">übernommen: '+esc(bieterName(st.bieter.find(b=>b.id===q.uebernommen.bieter)))+'</span></p>':'')+'</td>'+
+    st.bieter.map(b=>edit?zelleBearbeiten(z,q,b):zelleLesen(z,q,b)).join('')+'<td class="kv-kobe">'+kobeZelle(z,q)+'</td></tr>';
 }
-function zelleHtml(z,q,b){
+// Lesen: ein Betrag je Zelle, für alle Bieter in derselben Sicht (netto oder brutto); der günstigste der Zeile farbig
+// hinterlegt und fett, darunter die Abweichung zur Kostenberechnung, der Stand (wenn nicht «angeboten») und der Umfang.
+function zelleLesen(z,q,b){
+  const w=z.werte[b.id],s=ui.sicht,st0=w.status;
+  const guenstig=z.guenstigster===b.id,auff=z.auffaellig.includes(b.id),aus=st0==='nicht_angeboten'||st0==='nicht_vergleichbar';
+  let haupt;
+  if(st0==='nicht_angeboten')haupt='<span class="kv-ohne">nicht angeboten</span>';
+  else if(w.wert)haupt='<span class="kv-betrag">'+euro(w.wert[s])+'</span>';
+  else if(st0==='nicht_vergleichbar'&&w.eingegeben!==null)haupt='<span class="kv-betrag">'+euro(w.eingegeben)+'</span>';
+  else haupt='<span class="kv-ohne">'+(st0==='nachfragen'?'kein Betrag':'offen')+'</span>';
+  const marken=[auff?'<span class="kv-m kv-m-att" title="weniger als die Hälfte oder mehr als das Doppelte der übrigen Werte">auffällig</span>':'',
+    st0==='teilweise'?'<span class="kv-m">teilweise</span>':'',st0==='nachfragen'?'<span class="kv-m kv-m-frage">nachfragen</span>':'',
+    st0==='nicht_vergleichbar'?'<span class="kv-m">nicht vergleichbar</span>':''].join('');
+  // Ein Teilangebot (etwa nur Mehrkosten) wird nicht gegen die ganze Leistung der Kostenberechnung gerechnet.
+  const k=z.kobe.wert?.[s],p=w.wert&&!aus&&st0!=='teilweise'&&k&&k>0n?prozentZu(w.wert[s],k):null;
+  const delta=p===null?'':'<span class="kv-delta">'+esc(prozent(p))+' zur Kostenberechnung</span>';
+  const titel=bieterName(b)+(b.brutto!==(s==='brutto')&&w.eingegeben!==null?' · im Angebot '+euro(w.eingegeben)+' '+(b.brutto?'brutto':'netto'):'');
+  return '<td class="kv-z'+(guenstig?' ist-guenstig':'')+(auff?' ist-auffaellig':'')+(aus?' ist-aus':'')+'" title="'+esc(titel)+'"><div class="kv-lese">'+haupt+
+    (guenstig?'<span class="vh">günstigster Betrag der Zeile</span>':'')+(marken?'<span class="kv-marken">'+marken+'</span>':'')+delta+
+    (w.umfang?'<span class="kv-umfang">'+esc(w.umfang)+'</span>':'')+'</div></td>';
+}
+function zelleBearbeiten(z,q,b){
   const w=z.werte[b.id],roh=q.werte[b.id]||{betrag:'',umfang:'',status:''};
   const guenstig=z.guenstigster===b.id,auff=z.auffaellig.includes(b.id),aus=w.status==='nicht_angeboten'||w.status==='nicht_vergleichbar';
   const cls='kv-zelle'+(guenstig?' ist-guenstig':'')+(auff?' ist-auffaellig':'')+(aus?' ist-aus':'');
@@ -319,11 +400,6 @@ function zelleHtml(z,q,b){
   const chips=[guenstig?'<span class="chip chip-guenstig">günstigster</span>':'',auff?'<span class="chip chip-att" title="weniger als die Hälfte oder mehr als das Doppelte der übrigen Werte">auffällig</span>':'',
     w.status==='nachfragen'?'<span class="chip chip-frage">nachfragen</span>':'',w.offen&&roh.status===''?'<span class="chip chip-mute">offen</span>':''].join('');
   const key='w:'+z.id+':'+b.id+':';
-  if(!kannBearbeiten){
-    // «nachfragen» steht schon als Marke darunter.
-    return '<td><div class="'+cls+'"><span class="num">'+(w.eingegeben!==null?euro(w.eingegeben):'–')+'</span>'+umgerechnet+
-      (w.status&&w.status!=='nachfragen'?'<span class="meta">'+esc(K.STATUS[w.status])+'</span>':'')+(roh.umfang?'<span class="meta">'+esc(roh.umfang)+'</span>':'')+'<div class="kv-chips">'+chips+'</div></div></td>';
-  }
   const status='<select data-k="'+key+'status" data-feld="status" data-z="'+esc(z.id)+'" data-b="'+esc(b.id)+'" aria-label="Stand">'+
     Object.entries(K.STATUS).map(([v,l])=>'<option value="'+v+'"'+(roh.status===v?' selected':'')+'>'+esc(l)+'</option>').join('')+'</select>';
   return '<td><div class="'+cls+'"><input type="text" inputmode="decimal" autocomplete="off" data-k="'+key+'betrag" data-feld="betrag" data-z="'+esc(z.id)+'" data-b="'+esc(b.id)+'"'+
@@ -332,7 +408,7 @@ function zelleHtml(z,q,b){
     '<div class="kv-chips">'+chips+'</div></div></td>';
 }
 function kobeZelle(z,q){
-  const k=z.kobe,verkn=q.kobe.positionen.length+q.kobe.kgs.length;
+  const k=z.kobe,verkn=q.kobe.positionen.length+q.kobe.kgs.length,edit=bearbeiten();
   const was=q.kobe.kgs.length?'KG '+q.kobe.kgs.join(', '):'';
   const pos=q.kobe.positionen.length?q.kobe.positionen.length+(q.kobe.positionen.length===1?' Position':' Positionen'):'';
   let wert,info;
@@ -342,7 +418,7 @@ function kobeZelle(z,q){
   else if(verkn){wert='<span class="meta">–</span>';info=[was,pos].filter(Boolean).join(' · ')+' · '+(k.entfaellt?'entfällt in der Kostenberechnung':'dort noch ohne Betrag')}
   else{wert='<span class="meta">–</span>';info='nicht verknüpft'}
   return '<div class="kv-kobe-wert">'+wert+'<span class="meta">'+esc(info)+(k.fehlt?.length?' · '+k.fehlt.length+' fehlt':'')+'</span>'+
-    (kannBearbeiten?'<button type="button" class="link kv-noprint" data-act="zeile" data-z="'+esc(z.id)+'">'+(verkn||k.quelle==='manuell'?'Verknüpfung':'Verknüpfen')+'</button>':'')+'</div>';
+    (edit?'<button type="button" class="link kv-noprint" data-act="zeile" data-z="'+esc(z.id)+'">'+(verkn||k.quelle==='manuell'?'Verknüpfung':'Verknüpfen')+'</button>':'')+'</div>';
 }
 function summen(){
   const s=ui.sicht,nachlass=st.bieter.some(b=>b.nachlass),skonto=st.bieter.some(b=>b.skonto),hatWeitere=st.zeilen.some(z=>z.gruppe==='weitere');
@@ -413,6 +489,7 @@ function bieterPanel(b){
   const dis=kannBearbeiten?'':' disabled';
   return '<h2>'+esc(bieterName(b))+'</h2><div class="form">'+
     '<label class="feld">Firma<input data-k="b:'+esc(b.id)+':name" data-feld="b-name" data-b="'+esc(b.id)+'" value="'+esc(b.name)+'" maxlength="120"'+dis+'></label>'+
+    '<label class="feld">Produkt, Fabrikat<input data-k="b:'+esc(b.id)+':produkt" data-feld="b-produkt" data-b="'+esc(b.id)+'" value="'+esc(b.produkt)+'" maxlength="120" placeholder="z. B. Fabrikat der Fenster, wenn der Bieter es nicht selbst herstellt"'+dis+'></label>'+
     '<div class="two"><label class="feld">Datum des Angebots<input type="date" data-k="b:'+esc(b.id)+':angebot" data-feld="b-angebot" data-b="'+esc(b.id)+'" value="'+esc(b.angebot)+'"'+dis+'></label>'+
     '<label class="feld">Art<select data-k="b:'+esc(b.id)+':art" data-feld="b-art" data-b="'+esc(b.id)+'"'+dis+'>'+Object.entries(K.ARTEN).map(([v,l])=>'<option value="'+v+'"'+(b.art===v?' selected':'')+'>'+esc(l)+'</option>').join('')+'</select></label></div>'+
     '<label class="check"><input type="checkbox" data-feld="b-brutto" data-b="'+esc(b.id)+'"'+(b.brutto?' checked':'')+dis+'> Beträge enthalten die Umsatzsteuer (wie im Angebot)</label>'+
@@ -496,13 +573,15 @@ root.addEventListener('click',ev=>{
   if(a==='excel'){exportExcel();return}
   if(a==='drucken'){window.print();return}
   if(a==='panel-zu'){ui.panel=null;ui.suche='';render();return}
+  if(a==='notiz'){ui.notizOffen.has(z)?ui.notizOffen.delete(z):ui.notizOffen.add(z);render();return}
   if(a==='bieter'){ui.panel={art:'bieter',id:b};render();return}
   // Je Zeile neu: vorgewählt ist dort der günstigste Bieter, nicht der der zuletzt geöffneten Zeile.
   if(a==='zeile'){ui.panel={art:'zeile',id:z};ui.suche='';ui.uebernahme='';render();return}
   if(a==='assistent'||a==='assistent-vergabe'){assistent?.oeffnen?.(a==='assistent-vergabe'?'vergabe':'');return}
   if(!kannBearbeiten)return;
-  if(a==='bieter-neu'){try{const id=K.bieterHinzu(st,{});ui.panel={art:'bieter',id};geaendert();render();setTimeout(()=>root.querySelector('[data-feld="b-name"]')?.focus(),0)}catch(e){ui.meldung=e.message;render()}return}
-  if(a==='zeile-neu'){try{const id=K.zeileHinzu(st,{gruppe:el.dataset.gruppe||'vergleichbar'});geaendert();render();setTimeout(()=>root.querySelector('[data-k="z:'+CSS.escape(id)+':titel"]')?.focus(),0)}catch(e){ui.meldung=e.message;render()}return}
+  if(a==='bearbeiten'){ui.bearbeiten=!ui.bearbeiten;render();return}
+  if(a==='bieter-neu'){ui.bearbeiten=true;try{const id=K.bieterHinzu(st,{});ui.panel={art:'bieter',id};geaendert();render();setTimeout(()=>root.querySelector('[data-feld="b-name"]')?.focus(),0)}catch(e){ui.meldung=e.message;render()}return}
+  if(a==='zeile-neu'){ui.bearbeiten=true;try{const id=K.zeileHinzu(st,{gruppe:el.dataset.gruppe||'vergleichbar'});geaendert();render();setTimeout(()=>root.querySelector('[data-k="z:'+CSS.escape(id)+':titel"]')?.focus(),0)}catch(e){ui.meldung=e.message;render()}return}
   if(a==='gruppe'){const q=st.zeilen.find(x=>x.id===z);if(q){q.gruppe=el.dataset.gruppe;geaendert();render()}return}
   if(a==='hoch'||a==='runter'){if(K.zeileVerschieben(st,z,a==='hoch'?-1:1)){geaendert();render()}return}
   if(a==='zeile-weg'){bestaetigen('Teilleistung löschen?','Die Zeile mit allen Beträgen und Notizen wird entfernt. Ein festgehaltener Stand bleibt, wie er war.','Löschen',()=>{K.zeileEntfernen(st,z);ui.panel=null;geaendert();render()});return}
@@ -538,6 +617,7 @@ root.addEventListener('change',ev=>{
     z.kobe.positionen=z.kobe.positionen.filter(id=>{const p=(kobe?.state?.positionen||[]).find(x=>x.id===id);return !p||!z.kobe.kgs.some(kg=>String(p.kg)===kg||R.liegtUnter(String(p.kg),kg))})}
   else if(f==='link-pos'&&z){const s=new Set(z.kobe.positionen);if(el.checked)s.add(el.value);else s.delete(el.value);z.kobe.positionen=[...s]}
   else if(f==='b-name'&&b)b.name=el.value.trim().slice(0,120);
+  else if(f==='b-produkt'&&b)b.produkt=el.value.trim().slice(0,120);
   else if(f==='b-angebot'&&b)b.angebot=/^\d{4}-\d{2}-\d{2}$/.test(el.value)?el.value:'';
   else if(f==='b-art'&&b)b.art=K.ARTEN[el.value]?el.value:'angebot';
   else if(f==='b-brutto'&&b)b.brutto=el.checked;
