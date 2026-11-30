@@ -152,7 +152,7 @@ test('Migration: RLS mit Office-Helfern, nichts Destruktives, privater Speicher'
 // Tägliche Codeprüfung, 30.11.2026: in der Unterabfrage der Upload-Regel las Postgres «name» als Spalte des Produkts
 // (p.name), nicht als Pfad der Datei; jeder Upload aus dem Browser wurde abgelehnt. Die Korrektur nennt objects.name.
 test('Upload-Regel: die Unterabfrage prüft den Pfad der Datei (objects.name), nicht den Namen des Produkts',()=>{
-  const korrektur=read('supabase/migrations/20261130050000_office_produkte_dateien_pfad.sql');
+  const korrektur=read('supabase/migrations/20261130113657_office_produkte_dateien_pfad.sql');
   const ohneKommentare=korrektur.replace(/--.*$/gm,'');
   assert.match(ohneKommentare,/alter policy office_produkte_dateien_hochladen on storage\.objects/);
   assert.ok(!/\b(drop|truncate)\b|delete from/i.test(ohneKommentare),'nur ALTER POLICY, nichts Destruktives');

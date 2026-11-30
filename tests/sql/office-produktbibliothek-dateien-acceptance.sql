@@ -1,4 +1,4 @@
--- Abnahme · Dateien der Produktbibliothek (Migration 20261130050000_office_produkte_dateien_pfad.sql).
+-- Abnahme · Dateien der Produktbibliothek (Migration 20261130113657_office_produkte_dateien_pfad.sql).
 -- Erfundene Personen; alles läuft in einer Transaktion, die am Ende zurückgerollt wird.
 -- B = Mitglied, T = anderes Mitglied, D = kein Office-Mitglied.
 -- Geprüft wird: B lädt unter dem eigenen Pfad zu einem Eintrag hoch, den es gibt (wie produktbibliothek.js); nicht zu

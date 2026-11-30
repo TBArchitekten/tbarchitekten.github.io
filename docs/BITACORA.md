@@ -19,13 +19,13 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ### 2026-11-30 · Produktbibliothek: Dokumente und Bilder wieder aus dem Browser hochladen · Claude (tägliche Codeprüfung)
 - Qué cambió y por qué: In der Regel `office_produkte_dateien_hochladen` (Migration `20261123180000`) stand in der Unterabfrage `storage.foldername(name)` ohne Tabelle. Postgres löst `name` dort zur Spalte des Produkts auf (`p.name`, so steht die Regel auch in der Datenbank), nicht zum Pfad der Datei. «Es gibt den Eintrag» war damit für jedes Produkt falsch, und jeder Upload aus `produktbibliothek.js` (Pfad `<Person>/<Produkt>/<Datei>`) wurde mit «new row violates row-level security policy» abgelehnt. In der Datenbank haben alle Dateien des Buckets `office-produkte` keinen Besitzer, kamen also nur über den Import (Service-Rolle). Die Korrektur nennt `objects.name`; sonst bleibt die Regel gleich (eigener Pfad, vorhandener Eintrag).
-- Archivos: Migration `supabase/migrations/20261130050000_office_produkte_dateien_pfad.sql` (nur `alter policy`), Abnahme `tests/sql/office-produktbibliothek-dateien-acceptance.sql` (neuer Schritt in `verify.yml`), Test in `tests/office-produktbibliothek.test.mjs`.
-- Base de datos: migración `office_produkte_dateien_pfad` — aplicada en Supabase: no (braucht Garis OK).
+- Archivos: Migration `supabase/migrations/20261130113657_office_produkte_dateien_pfad.sql` (nur `alter policy`), Abnahme `tests/sql/office-produktbibliothek-dateien-acceptance.sql` (neuer Schritt in `verify.yml`), Test in `tests/office-produktbibliothek.test.mjs`.
+- Base de datos: migración `office_produkte_dateien_pfad` — aplicada en Supabase: sí, am 30.11. mit Garis OK (angekündigt), registriert als `20261130113657`; die Regel in der Datenbank nennt jetzt `objects.name`.
 - Deploy de funciones: ninguno.
 - Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` grün. Lokal auf Postgres 16 mit nachgebauten `storage.objects`/`storage.foldername`: mit der alten Regel scheitert der Upload wie im Browser, nach der Migration geht er; unbekannter Eintrag, fremder Pfad und Nicht-Mitglied bleiben abgelehnt. In der Datenbank (nur lesend) ist die Unterabfrage der alten Regel für keines der Produkte wahr.
-- Quedó pendiente o sin probar: die Abnahme im CI gegen das echte Supabase-Schema; ein Upload im Browser nach dem Anwenden.
-- Riesgos o decisiones que necesitan a Gari: die Migration anwenden.
-- PR: #244 (Entwurf)
+- Quedó pendiente o sin probar: ein Upload im Browser (Datenblatt oder Foto) nach dem Anwenden. Die Abnahme lief im CI gegen das Supabase-Schema grün.
+- Riesgos o decisiones que necesitan a Gari: keine (OK vom 30.11.).
+- PR: #244
 
 ---
 
