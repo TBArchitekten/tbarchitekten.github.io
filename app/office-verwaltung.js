@@ -39,6 +39,8 @@
     }
     return data;
   }
+  // Vorschläge für die Funktion; frei wählbar, höchstens 60 Zeichen.
+  const FUNKTIONEN=['Geschäftsführung','Projektleitung','Architektur','Bauleitung','Assistenz','Buchhaltung','Werkstudium'];
   const tagDe=iso=>{try{return new Date(iso).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'})}catch{return ''}};
   function mitglieder(host){
     host.innerHTML=`
@@ -46,7 +48,7 @@
         <div>
           <p class="eyebrow">Administration</p>
           <h1>Mitglieder</h1>
-          <p class="lead">Zugänge anlegen, Rollen ändern, Passwörter zurücksetzen. Es werden keine E-Mails verschickt: Das Startpasswort geben Sie persönlich weiter.</p>
+          <p class="lead">Zugänge anlegen, Rollen ändern, Passwörter zurücksetzen. Es werden keine E-Mails verschickt: Das Startpasswort geben Sie persönlich weiter. Die Funktion, etwa «Geschäftsführung», sehen alle im Team; die Rechte regelt nur die Rolle.</p>
         </div>
       </div>
       <form class="card member-form" data-member-form>
@@ -55,6 +57,8 @@
         <label>Rolle
           <select name="rolle">${Object.entries(C.ROLE_LABELS).map(([v,l])=>`<option value="${esc(v)}"${v==='member'?' selected':''}>${esc(l)}</option>`).join('')}</select>
         </label>
+        <label>Funktion<input name="funktion" type="text" maxlength="60" list="officeFunktionen" placeholder="optional"></label>
+        <datalist id="officeFunktionen">${FUNKTIONEN.map(f=>`<option value="${esc(f)}"></option>`).join('')}</datalist>
         <button class="primary" type="submit">Zugang anlegen</button>
       </form>
       <p class="message" data-member-meldung aria-live="polite"></p>
@@ -99,7 +103,7 @@
       e.preventDefault();
       const knopf=form.querySelector('button[type="submit"]');knopf.disabled=true;meldung.textContent='';
       try{
-        const r=await admin('create',{email:form.email.value.trim().toLowerCase(),display_name:form.name.value.trim(),role:form.rolle.value});
+        const r=await admin('create',{email:form.email.value.trim().toLowerCase(),display_name:form.name.value.trim(),role:form.rolle.value,funktion:form.funktion.value.trim()});
         startPasswort(r.email,r.start_password);
         form.reset();await liste();
       }catch(err){meldung.textContent=err.message}
@@ -147,6 +151,7 @@
           const gelesen=lf?.aktiv&&m.is_active
             ?`<div class="row-sub member-leitfaden">${lf.gelesen.has(m.user_id)?'Leitfaden gelesen am '+esc(tagDe(lf.gelesen.get(m.user_id))):'Leitfaden noch nicht bestätigt'}</div>`:'';
           zeile.innerHTML=`<span><div class="row-title">${esc(m.display_name)}</div><div class="row-sub">${esc(m.email)}</div>${gelesen}</span>
+            <input data-funktion type="text" maxlength="60" list="officeFunktionen" value="${esc(m.funktion||'')}" placeholder="Funktion" aria-label="Funktion von ${esc(m.display_name)}">
             <select data-rolle ${selbst?'disabled':''} aria-label="Rolle">${Object.entries(C.ROLE_LABELS).map(([v,l])=>`<option value="${esc(v)}" ${m.role===v?'selected':''}>${esc(l)}</option>`).join('')}</select>
             <div class="row-sub row-sub-date">${m.must_change_password?'Startpasswort aktiv':m.last_sign_in_at?'Zuletzt '+esc(C.formatDate(m.last_sign_in_at.slice(0,10))):'Noch nicht angemeldet'}</div>
             <button type="button" data-zuruecksetzen ${!m.is_active?'disabled':''}>Passwort zurücksetzen</button>
@@ -154,6 +159,13 @@
           zeile.querySelector('[data-rolle]').onchange=async e=>{
             try{await admin('update',{user_id:m.user_id,role:e.target.value});meldung.textContent=''}
             catch(err){meldung.textContent=err.message;e.target.value=m.role}
+          };
+          // Funktion (30.11.2026): beim Verlassen des Feldes speichern; leer entfernt sie.
+          const feld=zeile.querySelector('[data-funktion]');
+          feld.onchange=async()=>{
+            const wert=feld.value.trim();
+            try{await admin('update',{user_id:m.user_id,funktion:wert});m.funktion=wert||null;meldung.textContent=''}
+            catch(err){meldung.textContent=err.message;feld.value=m.funktion||''}
           };
           zeile.querySelector('[data-zuruecksetzen]').onclick=async e=>{
             e.target.disabled=true;

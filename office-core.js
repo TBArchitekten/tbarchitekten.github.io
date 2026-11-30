@@ -189,6 +189,7 @@
     invalid_email:'Bitte eine Büro-E-Mail-Adresse verwenden.',
     invalid_name:'Bitte einen Namen eingeben.',
     invalid_role:'Unbekannte Rolle.',
+    invalid_funktion:'Die Funktion darf höchstens 60 Zeichen haben, ohne spitze Klammern.',
     account_exists_or_failed:'Für diese E-Mail gibt es schon einen Zugang.',
     member_failed:'Der Zugang konnte nicht angelegt werden.',
     cannot_demote_self:'Sie können sich nicht selbst die Administration entziehen.',

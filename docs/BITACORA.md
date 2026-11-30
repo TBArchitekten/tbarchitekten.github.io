@@ -17,6 +17,20 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-11-30 · Funktion einer Person, sichtbar und ohne Rechte (etwa «Geschäftsführung») · Claude
+- Qué cambió y por qué: Gari, 30.11.: Für die Geschäftsführung gab es keine Rolle; gewählt hat er ein sichtbares Feld «Funktion», die Rechte bleiben bei der Rolle (admin, projektleiter, member).
+  - Datenbank: Spalte `office_members.funktion` (höchstens 60 Zeichen, ohne spitze Klammern). Keine neue Policy und kein neues Recht: lesen wie Name und Rolle, ändern nur über `office-admin`.
+  - `office-admin`: `list` liefert die Funktion, `create` und `update` nehmen sie an (leer entfernt sie; `funktionWert` in `rules.mjs`, Fehler `invalid_funktion`).
+  - Verwaltung › Mitglieder: Feld «Funktion» beim Anlegen und in jeder Zeile (speichert beim Verlassen), mit Vorschlägen; der Einleitungstext sagt, dass nur die Rolle Rechte gibt.
+  - Sichtbar: im Team eines Projekts unter dem Namen und oben im Menü «Mehr» («Name · Funktion»). Das Menü liest die Funktion getrennt; die Anmeldung (`app/sync.js`) hängt nicht an ihr.
+- Archivos: `supabase/migrations/20261130100000_office_members_funktion.sql`, `supabase/functions/office-admin/index.ts` und `rules.mjs`, `office-core.js` (Fehlertext; `?v=8` und App `office40`), `app/office-verwaltung.js` (`?v=2`), `app/office-verwaltung.css` (`?v=3`), `app/office-projects.js` (`office64`), `app/office.css` (`office51`), `app/shell.js` (`office73`); Tests: `tests/office-admin.test.mjs` und die Pins der App.
+- Base de datos: migración `office_members_funktion` — aplicada en Supabase: sí, vor dem Merge (angekündigt).
+- Deploy de funciones: `office-admin`.
+- Cómo se probó: `node --test` (669 grün); Browser-Tests App-Start, Leitfaden, Seitenleiste; Mitglieder und Menü im Chromium mit erfundenen Daten fotografiert.
+- Quedó pendiente o sin probar: —
+- Riesgos o decisiones que necesitan a Gari: keine; die Funktion gibt keine Rechte.
+- PR: siehe Verlauf
+
 ### 2026-11-30 · Datenpool: Archiv und laufende Kostenberechnung zählen einmal, das eigene Projekt nicht · Claude
 - Qué cambió y por qué: Seit dem 30.11. stehen zwei Projekte im Kostenarchiv und zugleich als laufende Kostenberechnung im Office (die laufende aus dem Archiv übernommen und im Projekt weitergeführt). Der Datenpool las beide Fassungen: im Pool eines dritten Projekts stand jeder Ansatz zweimal («gleich in 2 Kostenberechnungen», Fundstelle «gleicher Wert auch in» mit der eigenen Nummer), und im Pool der laufenden Kostenberechnung bestätigte der Archivstand des eigenen Projekts den eigenen Wert (Spanne und Median enthielten den Wert, der geprüft werden soll).
   - `kosten-pool.js`: `eintraege` lässt eine Position der laufenden Kostenberechnung weg, wenn das Archiv desselben Projekts sie mit derselben KG, Bezeichnung, Einheit und demselben Quellwert hat (Art, Wert und Kostenstand der Quelle; nicht der fortgeschriebene Wert, damit ein vorgerückter Kostenstand nichts ändert). Geänderte und neue Positionen bleiben; archivierte Stände untereinander und gleiche Zeilen einer Kostenberechnung bleiben wie bisher. Neu `andereProjekte(instanzen, doc)`: im Datenpool einer Kostenberechnung fallen alle Kostenberechnungen desselben Projekts weg, auch archivierte (ohne Projektnummer nur die eigene). `uebernahme`: «gleicher Wert auch in» nennt jedes andere Projekt einmal und nie das eigene.

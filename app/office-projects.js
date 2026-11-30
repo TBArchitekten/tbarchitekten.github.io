@@ -186,7 +186,7 @@ async function refresh(){
     const [pr,pl,me,tp,pm]=await Promise.all([
       sb().from('office_projects').select('id,number,name,status,projektleiter_id').order('number').limit(250),
       sb().from('office_terminplan_instances').select('id,project_id,phase,updated_at').eq('is_archived',false).limit(500),
-      sb().from('office_members').select('user_id,display_name,role,is_active,must_change_password').eq('is_active',true).eq('must_change_password',false).limit(250),
+      sb().from('office_members').select('user_id,display_name,role,funktion,is_active,must_change_password').eq('is_active',true).eq('must_change_password',false).limit(250),
       sb().from('office_terminplan_templates').select('id,phase,version,state,title').eq('is_active',true).limit(50),
       sb().from('office_project_members').select('project_id,user_id').limit(1000)
     ]);
@@ -332,7 +332,7 @@ function membersMarkup(selected=[]){
   const set=new Set(selected);
   return '<div class="office-project-team" role="group" aria-label="Projektmitglieder">'+
     members.map(m=>'<label><input type="checkbox" name="colleague" value="'+esc(m.user_id)+'" '+
-      (set.has(m.user_id)?'checked':'')+'><span>'+esc(m.display_name)+'</span></label>').join('')+
+      (set.has(m.user_id)?'checked':'')+'><span>'+esc(m.display_name)+(m.funktion?'<small>'+esc(m.funktion)+'</small>':'')+'</span></label>').join('')+
     (members.length?'':'<p>Weitere Mitarbeiter erscheinen hier, sobald sie im Office registriert sind.</p>')+'</div>';
 }
 async function saveTeam(projectId,oldIds,newIds){
