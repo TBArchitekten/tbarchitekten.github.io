@@ -155,7 +155,7 @@ test('Ablauf: anlegen, Bieter, Beträge brutto und netto, Kostenberechnung live,
     await page.click(`[data-act="zeile"][data-z="${await zeileId(page,'Außenwände')}"].kv-mehr`);
     // Suchen grenzt den Baum ein.
     await eintragen(panel.locator('input[data-feld="suche"]'),'Wand');
-    assert.equal(await panel.locator('input[data-feld="link-kg"][value="391"]').count(),0);
+    await panel.locator('input[data-feld="link-kg"][value="391"]').waitFor({state:'detached'});
     await panel.locator('input[data-feld="link-kg"][value="331"]').check();
     await gespeichert(page);
     const kobeZellen=await page.locator('tbody td.kv-kobe .big-num').allTextContents();
