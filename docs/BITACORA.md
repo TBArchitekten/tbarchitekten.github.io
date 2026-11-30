@@ -25,7 +25,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: `node --test` (682 grün); der Vergleich des Projekts lokal im Chromium mit einer nachgebauten Kostenberechnung (gleiche Ids und Summen), Bildschirmfotos geprüft.
 - Quedó pendiente o sin probar: —
 - Riesgos o decisiones que necesitan a Gari: keine.
-- PR: siehe Merge
+- PR: #249
 
 ### 2026-11-30 · Kostenvergleich: Angebote je Teilleistung, live neben der Kostenberechnung, mit Assistent · Claude
 - Qué cambió y por qué: Gari, 30.11.: die Tabelle «Kostenvergleich» des Büros als Werkzeug, «live, editable y con asistente»; Entwurf am selben Tag freigegeben (KoBe-Spalte live, Schalter brutto/netto, Stand je Zelle, Assistent, «In die Kostenberechnung übernehmen», Preisspiegel als Excel und PDF; lesen das ganze Office, fortschreiben Projektteam, Projektleitung, Admins).
