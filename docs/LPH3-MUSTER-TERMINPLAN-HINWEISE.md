@@ -19,7 +19,7 @@ Stand 15.11.2026 · gehört zum Muster-Terminplan LPH 3 (Vorlage `supabase/seed/
 | 01.02 | `t007` | Interne Vollständigkeits- und Konsistenzprüfung · Arbeitsstand 01 | Interne Vollständigkeits-/Konsistenzprüfung überlappt die letzten Arbeitstage der Planpaketerarbeitung (AA + EE). |
 | 01.04 | `t009` | Prüf- und Rückmeldephase Auftraggeber · Arbeitsstand 01 | Regelfrist 5 AT nur bei vollständigen Unterlagen, abgestimmter Prüffrist und entscheidungsfähigem Auftraggeber. |
 | 01.06 | `t011` | Planpaket · Vorabzug 02 nach Rückmeldung fortschreiben | Planungsaufwand orientierend 15 AT; für erhebliche Entwurfsänderungen projektspezifisch verlängern. |
-| 01.07 | `t012` | M01 · Vorläufige Planungsgrundlagen an beauftragte Fachplaner übermittelt | Teilstand an die beauftragten Fachplaner, keine Freigabe des vollständigen Entwurfs. |
+| 01.07 | `t012` | M01 · Vorläufige Planungsgrundlagen an die Fachplaner übermittelt (beauftragte und angefragte) | Teilstand an die beauftragten Fachplaner, keine Freigabe des vollständigen Entwurfs. Seit v1.7 (Gari, 30.11.2026) auch an die angefragten: Im Muster liegt M01 vor M00A, und wer noch ein Angebot macht, braucht den Teilstand dafür. |
 | 01.09 | `t014` | Prüf- und Rückmeldephase Auftraggeber · Vorabzug 02 | Regelfrist 5 AT. Rückmeldung und formale Entwurfsfreigabe sind separate Entscheidungen. |
 | 02.03 | `t018` | BRS · Fachplanungsbeitrag Arbeitsstand 01 (sofern beauftragt) | Optional, nur bei erforderlicher bzw. beauftragter Brandschutzplanung. Bei Pflichtbeitrag zusätzlich als Vorgänger zu M03 verknüpfen. |
 | 02.04 | `t019` | ELT · Fachplanungsbeitrag Arbeitsstand 01 (sofern beauftragt) | Elektrofachplanung als vereinbarter Regelumfang; projektspezifisch prüfen. |

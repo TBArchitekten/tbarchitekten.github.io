@@ -3,7 +3,7 @@
     "phase": "LPH3",
     "title": "Muster-Terminplan LPH 3",
     "description": "LPH 3 Referenzterminplan mit 10 PSP-Gruppen, 61 Vorgängen und Meilensteinen und expliziten Mehrfachabhängigkeiten; mit Auftraggeberprüfungen, Fachplanerbeauftragung, Bauphysik mit Bauteilkatalog, Vorbereitung und Übergabe der Bemusterungsunterlagen, Kosten- und Schlussfreigaben.",
-    "version": "1.6",
+    "version": "1.7",
     "status": "Office Standard",
     "is_active": true,
     "state": {
@@ -13,7 +13,7 @@
         "start": "2027-01-04",
         "end": "2027-05-28",
         "standDate": "2027-01-04",
-        "standLabel": "Muster v1.6",
+        "standLabel": "Muster v1.7",
         "scheduleModel": "network-v1",
         "criticalPathState": "not_calculated",
         "calendar": {
@@ -472,7 +472,7 @@
         },
         {
           "id": "t012",
-          "name": "M01 · Vorläufige Planungsgrundlagen an beauftragte Fachplaner übermittelt",
+          "name": "M01 · Vorläufige Planungsgrundlagen an die Fachplaner übermittelt (beauftragte und angefragte)",
           "type": "milestone",
           "group": "g02",
           "owner": "ARC",

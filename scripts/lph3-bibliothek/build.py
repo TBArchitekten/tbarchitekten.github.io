@@ -10,8 +10,8 @@ import os, pathlib, tempfile
 REPO = str(pathlib.Path(__file__).resolve().parents[2])
 OUT = sys.argv[1] if len(sys.argv) > 1 else tempfile.mkdtemp(prefix="lph3-bibliothek-")
 os.makedirs(OUT, exist_ok=True)
-VERSION, STAND = "0.3.5-draft", "2026-11-24"
-TPL = "1.6"
+VERSION, STAND = "0.3.6-draft", "2026-12-01"
+TPL = "1.7"
 
 # ───────── Muster-Terminplan (Seed der Seite)
 tpl = [x for x in json.load(open(f"{REPO}/supabase/seed/terminplan-templates.json", encoding="utf-8")) if x["phase"] == "LPH3" and x["version"] == TPL][0]["state"]
@@ -47,6 +47,15 @@ for t in TASKS:
     else:
         t["ende"] = max(V[x]["end"] for x in t["vorgang"]); t["beginn"] = min(V[x]["start"] for x in t["vorgang"])
     t["bedingt"] = bool(t["bed"]) and not t["bed"].startswith("P-DIS")
+# Prüfpunkt-Nummern: gestrichene Nummern bleiben frei (Codes werden nie neu vergeben).
+def nummern(t):
+    out, n = [], 0
+    while len(out) < len(t["checks"]):
+        n += 1
+        if n not in t["entfallen"]: out.append(n)
+    return out
+def codes(t): return [f"{t['id']}-{n:02d}" for n in nummern(t)]
+GESTRICHEN = {f"{t['id']}-{n:02d}": g for t in TASKS for n, g in sorted(t["entfallen"].items())}
 used_by = defaultdict(list)
 for t in TASKS:
     for b in t["braucht"]: used_by[b].append(t["id"])
@@ -107,6 +116,8 @@ for t in TASKS:
 chk("HOAI Anlage 10 LPH 3: jede Grundleistung a) bis g) ist mindestens einer Aufgabe zugeordnet", [h for h in "abcdefg" if not hoai[h]], ", ".join(f"{h}) {len(hoai[h])}" for h in "abcdefg"))
 nc = [len(t["checks"]) for t in TASKS]
 chk("Checklisten: Länge nach Bedarf, höchstens 10 Punkte", [t["id"] for t in TASKS if len(t["checks"]) > 10], f"{sum(nc)} Prüfpunkte, je Karte {min(nc)} bis {max(nc)}; Verteilung {dict(sorted(Counter(nc).items()))}")
+gest = [c for c in GESTRICHEN if any(c in codes(t) for t in TASKS)] + [c for t in TASKS for c in codes(t) if list(codes(t)).count(c) > 1]
+chk("Gestrichene Prüfpunkte: Nummer bleibt frei, kein Code wird neu vergeben", gest, ", ".join(GESTRICHEN) or "keine")
 def old_cov(titles, key, entf):
     m = defaultdict(list)
     for t in TASKS:
@@ -139,7 +150,7 @@ for a in ABG:
     jt = []
     for t in [t for t in TASKS if t["abg"] == a["id"]]:
         jt.append(dict(id=t["id"], title=t["title"], result=t["result"], checks=[c for c, b in t["checks"]],
-            checkCodes=[f"{t['id']}-{i:02d}" for i in range(1, len(t["checks"]) + 1)], checkBlocks=[b for c, b in t["checks"]],
+            checkCodes=codes(t), checkBlocks=[b for c, b in t["checks"]],
             psp=t["psp"], scope=t["scope"], owner=t["owner"], review=t["review"], participants=t["bet"], basis=t["basis"], effortHours=None,
             effortDrivers=t["treiber"], sourceType=SRC[t["schritt"]], step=STEP[t["schritt"]], labels=["Abgabe"] if t["schritt"] == "AUS" else [],
             produces=t["erzeugt"], requires=t["braucht"], hoai=t["hoai"], condition=t["bed"] or None, doneWhen=t["fertig"],
@@ -150,15 +161,15 @@ for a in ABG:
         plannerDescription=a["summary"], scheduleReferences=refs, deliverables=a["liefer"], closingResults=a["abschluss_erg"], note=a.get("hinweis"), tasks=jt))
 lib = dict(id="tba-lph3-aufgabenbibliothek", version=VERSION, draft=True, phase="LPH3", updated=STAND,
     status="Entwurf zur gemeinsamen Prüfung · nicht freigegeben",
-    reference=f"Muster-Terminplan LPH 3 v{TPL} / Claude v0.1 / ChatGPT v0.1 / Muster-Planner v0.2.1 / Entscheidungen Gari 13. bis 24.11.2026",
+    reference=f"Muster-Terminplan LPH 3 v{TPL} / Claude v0.1 / ChatGPT v0.1 / Muster-Planner v0.2.1 / Entscheidungen Gari 13. bis 30.11.2026",
     warning="Jeder Bucket ist eine Abgabe des Muster-Terminplans. Nur TBA-eigene Arbeit; Leistungen der Fachplaner und Prüfzeiten des Auftraggebers sind Wartezeit. Keine Stundenwerte. Termine des Musters sind keine Vertragsfristen.",
     coding=dict(pattern="L3.<Objekt>.<Zustand>", checkpoint="<Aufgabe>-NN", object="Arbeitsergebnis (3 Buchstaben, phasenunabhängig) oder Abgabe (A1 … A7)",
-                state="Stand des Ergebnisses (1, 2, 3) oder Schritt der Abgabe (PRF, AUS, ABS)", rule="Eine Aufgabe trägt den Code des Ergebnisstands, den sie erzeugt. Codes werden nie neu vergeben."),
+                state="Stand des Ergebnisses (1, 2, 3) oder Schritt der Abgabe (PRF, AUS, ABS)", rule="Eine Aufgabe trägt den Code des Ergebnisstands, den sie erzeugt. Codes werden nie neu vergeben – auch die Nummer eines gestrichenen Prüfpunkts bleibt frei."),
     steps=STEP, blocks=BLOCKS,
     results=[dict(code=c, name=n, states={str(s): b for s, b in st.items()}, toolHook=a,
                   producedBy={str(s): prod.get(f"{c}.{s}") for s in st}) for c, n, st, a in ERG],
     parameters=[dict(code=c, name=n, values=v, effect=e) for c, n, v, e in PARAM],
-    retired=dict(claude_v01=C01_ENTFALLEN, muster_v021=M021_ENTFALLEN, chatgpt_v01=G01_ENTFALLEN),
+    retired=dict(claude_v01=C01_ENTFALLEN, muster_v021=M021_ENTFALLEN, chatgpt_v01=G01_ENTFALLEN, pruefpunkte=GESTRICHEN),
     validation=[dict(check=n, result=r, detail=d) for n, r, d in P], buckets=jb)
 json.dump(lib, open(f"{REPO}/app/data/muster-planner-lph3-v0.3.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 
@@ -280,7 +291,7 @@ sheet("Aufgaben", ["Code", "Abgabe", "Schritt", "Aufgabe", "Arbeitsergebnis", "e
       review=(25, 26), freeze="E2", dv=(25,), datecols=(13, 14))
 
 # Checklisten
-rows = [[f"{t['id']}-{i:02d}", t["id"], t["title"], c, b or "", None, None, t["abg"], STEP[t["schritt"]]] for t in TASKS for i, (c, b) in enumerate(t["checks"], 1)]
+rows = [[k, t["id"], t["title"], c, b or "", None, None, t["abg"], STEP[t["schritt"]]] for t in TASKS for k, (c, b) in zip(codes(t), t["checks"])]
 sheet("Checklisten", ["Prüfpunkt-Code", "Aufgabe", "Aufgabentitel", "Prüfpunkt", "Baustein", "Entscheidung", "Änderung / Kommentar", "Abgabe", "Schritt"],
       rows, [16, 12, 44, 92, 10, 14, 46, 8, 12], review=(6, 7), freeze="D2", dv=(6,))
 

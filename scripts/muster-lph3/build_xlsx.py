@@ -6,7 +6,7 @@ Schreibt muster/lph3/LPH3_3_Koordination.xlsx und muster/lph3/LPH3_2_Planliste.x
 Danach Formelwerte berechnen (LibreOffice), damit Vorschau und die KI Werte sehen:
   python3 <xlsx-skill>/scripts/recalc.py muster/lph3/LPH3_3_Koordination.xlsx
 
-Inhalt und Fundstellen: Aufgabenbibliothek LPH 3 v0.3.4 (app/data/muster-planner-lph3-v0.3.json),
+Inhalt und Fundstellen: Aufgabenbibliothek LPH 3 v0.3.6 (app/data/muster-planner-lph3-v0.3.json),
 HOAI 2021, BayBO, ByAK-Merkblätter – Liste in scripts/muster-lph3/quellen.json.
 Die Mappen sind Muster: keine Projekt-, Kunden- oder Personendaten (das Repository ist öffentlich).
 """
@@ -256,7 +256,7 @@ def koordination():
     meilensteine = [
         ("M00", "Projektauftakt mit Auftraggeber", "L3.PSV.1"),
         ("M00A", "Erforderliche Fachplaner beauftragt", "L3.FPB.1 (Beauftragung ist Sache des Auftraggebers)"),
-        ("M01", "Vorläufige Planungsgrundlagen an beauftragte Fachplaner übermittelt", "L3.A1.AUS"),
+        ("M01", "Vorläufige Planungsgrundlagen an die Fachplaner übermittelt (beauftragte und angefragte)", "L3.A1.AUS"),
         ("M02", "Kick-off Fachplaner", "L3.A1.ABS"),
         ("M03", "Zieltermin Fachplanungsbeiträge Arbeitsstand 01", "L3.KLA.1"),
         ("M04", "Entscheidungspunkte an Auftraggeber bereitstellen", "L3.A3.AUS"),
@@ -387,7 +387,7 @@ def koordination():
         ("Brandschutz: Brandabschnitte, Rettungswege, Bauteilanforderungen", dict(kg="330–360; 450", chk=True, c=dict(BEH="F", ARCH="K", TWP="M", HLS="M", ELT="M", BPH="M", BRS="G"), was="Brandschutzkonzept (Entwurf): Einstufung, Brandabschnitte, Rettungswege, Anforderungen an Bauteile und Anlagen", fmt="Bericht und Pläne PDF", l1="M03", l2="M07", fuer="Grundrisse, Bauteilkatalog, Genehmigungsfähigkeit (L3.GEN.1)", grund="BayBO Art. 62b; L3.KLA.1-05", bem="Ohne Brandschutzplanung ist die Objektplanung Ersteller (G).")),
         ("Wärmeschutz und Energiekonzept (GEG)", dict(kg="330, 360; 420, 430", chk=True, c=dict(AG="F", ARCH="K", HLS="M", BPH="G"), was="Rechenmodell, Kennwerte, Nachweisstrategie GEG, sommerlicher Wärmeschutz", fmt="Bauteilkatalog, Kurzbericht", l1="M03", l2="M07", fuer="Bauteilkatalog, Fenster und Sonnenschutz, Objektbeschreibung", grund="HOAI Anl. 1 Nr. 1.2.2 LPH 3 a), c); L3.BTK.1", bem="Den energetischen Zielstandard legt der Auftraggeber fest.")),
         ("Schallschutz und Raumakustik", dict(kg="340, 350", chk=True, c=dict(AG="F", ARCH="K", TWP="M", HLS="M", BPH="G"), was="Anforderungsniveau, Bauteilnachweise, raumakustische Maßnahmen", fmt="Bauteilkatalog, Kurzbericht", l1="M03", l2="M07", fuer="Wand- und Deckenaufbauten, Kosten", grund="HOAI Anl. 1 Nr. 1.2; L3.KLA.1-04", bem="Das Schallschutzniveau entscheidet der Auftraggeber (Blatt Entscheidungen).")),
-        ("Fassade und Gebäudehülle", dict(kg="330, 360", chk=True, c=dict(ARCH="G/K", TWP="M", ELT="M", BPH="F", BRS="F"), was="Prinzipschnitt, Aufbauten, Öffnungen, Sonnenschutz, Leitdetails", fmt="Plan PDF 1:20", l1="M03", l2="M07", fuer="Ansichten, Bauteilkatalog, Bemusterung (L3.FAS.1)", grund="HOAI Anl. 10 LPH 3 a); L3.BTK.1-05", bem="")),
+        ("Fassade und Gebäudehülle", dict(kg="330, 360", chk=True, c=dict(ARCH="G/K", TWP="M", ELT="M", BPH="F", BRS="F"), was="Prinzipschnitt, Aufbauten, Öffnungen, Sonnenschutz, kritische Anschlüsse im Prinzip", fmt="Plan PDF 1:20", l1="M03", l2="M07", fuer="Ansichten, Bauteilkatalog, Bemusterung (L3.FAS.1)", grund="HOAI Anl. 10 LPH 3 a); L3.BTK.1-05", bem="")),
         ("Dach und Dachaufbauten", dict(kg="360; 440", chk=True, c=dict(ARCH="G/K", TWP="M", HLS="F", ELT="F", BPH="F", BRS="F"), was="Dachaufbau, Lage und Größe der Dachaufbauten, Photovoltaik, Dachentwässerung", fmt="Dachaufsicht PDF", l1="M03", l2="M07", fuer="Schnitte, Ansichten, Genehmigungsfähigkeit", grund="L3.KLA.1-03", bem="")),
         ("Aufzug und Förderanlagen", dict(kg="460", chk=True, c=dict(ARCH="K", TWP="M", HLS="?", ELT="?", BRS="F"), was="Aufzugstyp, Schachtmaße, Unter- und Überfahrt, Antrieb", fmt="Datenblatt, Skizze", l1="M03", l2="M07", fuer="Grundrisse, Schnitte, Tragwerk, Kosten KG 460", grund="HOAI § 53 (Anlagengruppe 6); BayBO Art. 37", bem="Wer plant die Förderanlage? Im Kick-off festlegen.")),
         ("Entwässerung: Schmutz- und Regenwasser, Versickerung", dict(kg="410; 550", chk=True, c=dict(BEH="F", ARCH="K", HLS="G", GEO="F", VER="M", FRA="M"), was="Entwässerungskonzept: Grundleitungen, Anschlusspunkte, Versickerung oder Rückhaltung, Hebeanlage", fmt="Plan PDF und DWG", l1="M03", l2="M07", fuer="Lageplan, Untergeschoss, Genehmigung, Kosten", grund="HOAI Anl. 15 LPH 3 a), e); Entwässerungssatzung", bem="")),
@@ -513,7 +513,7 @@ def koordination():
         ("BPH", A, "Außenlärm", "Ist Schutz gegen Außenlärm nachzuweisen, und welche Fenster- und Lüftungsqualitäten folgen daraus?", "Fenster, Lüftungskonzept, Kosten", "HOAI Anl. 1 Nr. 1.2 (Bauakustik)", "M03"),
         ("BPH", A, "Raumakustik", "Welche Räume brauchen raumakustische Maßnahmen, und in welchem Umfang?", "Decken, Oberflächen, Kosten", "HOAI Anl. 1 Nr. 1.2 (Raumakustik)", "M03"),
         ("BPH", A, "Sommerlicher Wärmeschutz", "Wie wird der sommerliche Wärmeschutz nachgewiesen, und was folgt für Sonnenschutz und Glasanteile?", "Fassade, Ansichten", "HOAI Anl. 1 Nr. 1.2 (Wärmeschutz)", "M03"),
-        ("BPH", A, "Leitdetails", "Wo sehen Sie Wärmebrücken- oder Feuchterisiken in den Leitdetails (Sockel, Fensteranschluss, Attika, Deckenanschluss)?", "Leitdetails, Fassade", "L3.BTK.1-05", "M03"),
+        ("BPH", A, "Kritische Anschlüsse", "Wo sehen Sie Wärmebrücken- oder Feuchterisiken an den kritischen Anschlüssen, die wir benannt haben (z. B. schwellenloser Terrassenausgang, Attika)?", "Kritische Anschlüsse, Fassade", "L3.BTK.1-05", "M03"),
         ("BPH", A, "Abhängigkeiten", "Welche Angaben brauchen Sie von Tragwerk und Technik, und bis wann?", "Schnittstellenmatrix", "HOAI Anl. 1 Nr. 1.2.2 LPH 3 b)", "M02"),
         ("BPH", A, "Simulationen", "Wären Simulationen sinnvoll (Besondere Leistung), und wofür?", "Entscheidung des Auftraggebers", "HOAI Anl. 1 Nr. 1.2.2, Besondere Leistungen LPH 3", "M03"),
         ("BPH", F, "Aufbauvorgaben", "Aufbauvorgaben: Konstruktionsart, Schichtenfolge, Materialien, angenommene Dicken je Bauteil", "Bauteilkatalog", "L3.BTK.1", "M01"),
@@ -827,7 +827,7 @@ def planliste():
     header(ws, 6, ["Nr", "Datum", "Anlass", "Meilenstein · PSP", "Empfänger", "Formate", "Pläne und Dokumente (mit Index)", "Versandweg", "Nachweis (Ablageort)", "Bemerkung"],
            [5, 11, 36, 14, 30, 14, 40, 16, 26, 26])
     ausgaben = [
-        ("Planungsgrundlagen an die Fachplaner (vorläufig)", "M01 · 01.07", "alle beauftragten Fachplaner", "PDF + DWG"),
+        ("Planungsgrundlagen an die Fachplaner (vorläufig)", "M01 · 01.07", "alle beauftragten und angefragten Fachplaner", "PDF + DWG"),
         ("Planpaket Arbeitsstand 01 an den Auftraggeber", "01.03", "Auftraggeber", "PDF"),
         ("Planpaket Vorabzug 02 an den Auftraggeber", "01.08", "Auftraggeber", "PDF"),
         ("Bemusterungsunterlagen", "04.04", "Auftraggeber", "PDF"),

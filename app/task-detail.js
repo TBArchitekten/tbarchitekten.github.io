@@ -134,6 +134,8 @@ function render(ctx){
       '<label class="minds-task-long-field">Prüfbares Arbeitsergebnis<textarea id="taskDetailWorkResult" rows="2" placeholder="Welches konkrete Ergebnis muss die Aufgabe liefern?">'+E(officeInfo.work_result||'')+'</textarea></label>'+
       '<label class="minds-task-long-field">Fachliche Einordnung<textarea id="taskDetailProfessionalContext" rows="3" placeholder="Fachliche Grundlage, Grenzen und Schnittstellen">'+E(officeInfo.professional_context||'')+'</textarea></label>'+
       (officeInfo.applicability?'<div class="minds-task-office-applicability">Anwendbarkeit: '+E(officeInfo.applicability)+'</div>':'')+
+      // Karten der Aufgabenbibliothek LPH 3: Erklärung jedes Prüfpunkts in der Anleitung (01.12.2026).
+      (/^L3\.[A-Z0-9]{2,3}\.[A-Z0-9]{1,3}$/.test(officeInfo.task_code||'')?'<a class="minds-task-office-help" href="../planner-lph3-hilfe.html#'+E(officeInfo.task_code)+'" target="_blank" rel="noopener">Anleitung zu dieser Karte ›</a>':'')+
     '</div>':'')+
     '<div class="minds-task-section"><div class="minds-task-section-head"><strong>Checklist</strong><span>'+checklist.filter(c=>c.done).length+'/'+checklist.length+'</span></div>'+
     '<div id="taskDetailChecks">'+checks+'</div><button type="button" class="minds-task-inline-add" id="taskDetailAddCheck">＋ Schritt hinzufügen</button></div>'+

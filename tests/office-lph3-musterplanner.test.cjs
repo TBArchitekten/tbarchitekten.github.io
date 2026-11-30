@@ -8,7 +8,7 @@ const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 const planner=JSON.parse(read('app/data/muster-planner-lph3-v0.3.json'));
 const previous=JSON.parse(read('app/data/muster-planner-lph3-v0.2.json'));
 const templates=JSON.parse(read('supabase/seed/terminplan-templates.json'));
-const schedule=templates.find(x=>x.phase==='LPH3'&&x.version==='1.6').state;
+const schedule=templates.find(x=>x.phase==='LPH3'&&x.version==='1.7').state;
 const taskById=new Map(schedule.tasks.map(t=>[t.id,t]));
 const all=planner.buckets.flatMap(b=>b.tasks.map(t=>({bucket:b,task:t})));
 const pspOf=(()=>{const wbs=new Map(schedule.groups.map(g=>[g.id,g.wbs])),n={},m=new Map();
@@ -19,14 +19,14 @@ const origin=key=>{const m=new Map();for(const {bucket,task} of all)for(const o 
 test('LPH3 Musterplanner is draft only, with exactly seven delivery-linked Buckets and no transversal bucket',()=>{
   assert.equal(planner.phase,'LPH3');
   assert.equal(planner.draft,true);
-  assert.equal(planner.version,'0.3.5-draft');
+  assert.equal(planner.version,'0.3.6-draft');
   assert.equal(planner.buckets.length,7);
   assert.ok(planner.buckets.every(b=>b.kind==='Abgabe'&&b.gate&&b.tasks.length>0));
   assert.deepEqual(planner.buckets.map(b=>b.id),['A1','A2','A3','A4','A5','A6','A7']);
   assert.ok(!planner.buckets.some(b=>/ORG|Organisation/i.test(b.id)));
   assert.equal(all.length,52);
   assert.equal(new Set(all.map(x=>x.task.id)).size,52);
-  assert.equal(all.reduce((sum,x)=>sum+x.task.checks.length,0),366);
+  assert.equal(all.reduce((sum,x)=>sum+x.task.checks.length,0),365);
 });
 
 test('Every card has an assignable TBA role, documented result and checklist, and no invented effort hours',()=>{
@@ -35,7 +35,13 @@ test('Every card has an assignable TBA role, documented result and checklist, an
     assert.match(task.id,/^L3\.([A-Z]{3}\.[1-3]|A[1-7]\.(PRF|AUS|ABS))$/,'stable code L3.<Objekt>.<Zustand>');
     assert.ok(task.checks.length<=10,task.id+' checklist as long as needed, at most 10');
     assert.ok(task.checks.every(s=>typeof s==='string'&&s.trim()));
-    assert.deepEqual(task.checkCodes,task.checks.map((_,i)=>task.id+'-'+String(i+1).padStart(2,'0')));
+    // Prüfpunkt-Codes: <Aufgabe>-NN, aufsteigend; eine Lücke ist immer ein gestrichener Prüfpunkt (Codes werden nie neu vergeben).
+    assert.equal(task.checkCodes.length,task.checks.length,task.id);
+    const nr=task.checkCodes.map(c=>{const m=/^(L3\.[A-Z0-9]+\.[A-Z0-9]+)-(\d{2})$/.exec(c);assert.ok(m&&m[1]===task.id,c);return Number(m[2])});
+    assert.ok(nr.every((n,i)=>i===0||n>nr[i-1]),task.id+' Codes aufsteigend');
+    for(let n=1;n<nr.at(-1);n++)if(!nr.includes(n))
+      assert.ok(planner.retired.pruefpunkte[task.id+'-'+String(n).padStart(2,'0')],task.id+'-'+n+': Lücke ohne gestrichenen Prüfpunkt');
+    assert.ok(task.checkCodes.every(c=>!(c in planner.retired.pruefpunkte)),task.id+': gestrichener Code neu vergeben'); 
     assert.ok(Array.isArray(task.psp)&&task.psp.length);
     assert.equal(task.effortHours,null,task.id+' must not assert unsupported hours');
     assert.ok(!/^(Auftraggeber|Bauherr|TWP|HLS|ELT|BRS|BPH|Fachplaner)$/.test(task.owner),
@@ -56,7 +62,7 @@ test('Every Abgabe has one Ausgabe card (label Abgabe) and one Abschluss card, l
     assert.ok(absRefs.includes(done.taskId),b.id+' Abschluss bound to its Vorgang');
     for(const r of b.scheduleReferences){
       const v=taskById.get(r.taskId);
-      assert.ok(v,r.taskId+' exists in Muster-Terminplan v1.6');
+      assert.ok(v,r.taskId+' exists in Muster-Terminplan v1.7');
       assert.equal(r.name,v.name);assert.equal(r.psp,pspOf(r.taskId));
       if(v.type==='milestone')assert.equal(r.date,v.end);else assert.equal(r.dateEnd,v.end);
       assert.ok(b.gate.includes(pspOf(r.taskId)),b.id+' gate shows PSP '+pspOf(r.taskId));
@@ -82,7 +88,7 @@ test('Results are linked as one system: every requirement is produced once and i
   assert.ok(planner.validation.every(v=>v.result!=='FEHLER'));
 });
 
-test('Bemusterung Bucket uses the REAL v1.6 preparation, handover, Abstimmung and M06',()=>{
+test('Bemusterung Bucket uses the REAL v1.7 preparation, handover, Abstimmung and M06',()=>{
   const bm=planner.buckets.find(x=>x.id==='A5');
   assert.ok(bm);
   assert.equal(bm.tasks.length,10);
@@ -124,6 +130,65 @@ test('Bauteilkatalog: the architect gives Aufbauvorgaben, the Bauphysik delivers
   assert.ok(abs.task.checks.some(c=>/an die Bauphysik/.test(c)),'Bemusterung decisions go back to the Bauphysik');
   assert.ok(k3.task.produces.includes('BTK.3')&&k3.task.schedule.waitsFor.includes('t061'));
   assert.ok(!card('L3.A5.AUS').task.doneWhen.includes('t059'),'no internal Vorgangs-ID in card text');
+});
+
+test('Freigegebene Änderungen vom 30.11.2026: Fachplanerbedarf, Liefermatrix, Aufbauvorgaben, M01',()=>{
+  const card=id=>all.find(x=>x.task.id===id).task;
+  const check=code=>{const t=card(code.replace(/-\d{2}$/,''));return t.checks[t.checkCodes.indexOf(code)]};
+  // Wir fragen an, prüfen nebeneinander und fordern die Beauftragung vor dem Kick-off an – entscheiden tut der Auftraggeber.
+  assert.match(check('L3.FPB.1-02'),/^Je Disziplin Umfang angefragt/);
+  assert.match(check('L3.FPB.1-03'),/wer Standsicherheits- und Brandschutznachweis erstellt und ob sie geprüft werden/);
+  assert.match(check('L3.FPB.1-04'),/^Angebote nebeneinander/);
+  assert.match(check('L3.FPB.1-06'),/Beauftragung vor dem Kick-off Fachplaner \(M02\)/);
+  // Termine und Formate sind vor dem Kick-off ein Vorschlag, verbindlich erst mit den Fachplanern.
+  assert.match(check('L3.SSM.1-05'),/als Vorschlag.*verbindlich nach dem Kick-off \(M02\)/);
+  assert.match(check('L3.PLI.1-06'),/vorgeschlagen.*verbindlich im Kick-off/);
+  assert.match(check('L3.A1.ABS-03'),/Liefertermine/);
+  assert.match(check('L3.A1.ABS-07'),/Austauschformate/);
+  // Aufbauvorgaben: Annahmen des Entwurfs; Dicken bemisst die Bauphysik; Details nur, wo der Entwurf davon abhängt.
+  assert.match(check('L3.BTK.1-01'),/^Regelaufbauten als Annahme vorgegeben.*bemessen werden sie von der Bauphysik$/);
+  assert.match(check('L3.BTK.1-02'),/„offen – Bemusterung“ mit Varianten/);
+  assert.match(check('L3.BTK.1-03'),/^Bekannte Zielvorgaben/);
+  assert.match(check('L3.BTK.1-05'),/^Kritische Anschlüsse benannt/);
+  assert.match(check('L3.BTK.1-07'),/Fragenliste \(L3\.PGF\.1\)/);
+  assert.equal(check('L3.BTK.1-06'),undefined,'L3.BTK.1-06 gestrichen');
+  assert.match(planner.retired.pruefpunkte['L3.BTK.1-06'],/Klassifizierung/);
+  assert.ok(!card('L3.BTK.1').checks.some(c=>/Kostengruppe/.test(c)),'keine Kostengruppen im Bauteilkatalog (Gari, 21.11.2026)');
+  // M01 liegt im Muster vor M00A: das Paket geht an beauftragte und angefragte Fachplaner.
+  assert.equal(taskById.get('t012').name,'M01 · Vorläufige Planungsgrundlagen an die Fachplaner übermittelt (beauftragte und angefragte)');
+  assert.ok(taskById.get('t012').end<taskById.get('t053').end,'M01 vor M00A');
+});
+
+test('Durchsicht v0.3.6: keine Fachleistung, keine Doppelung, Zeitfolge und Kostengruppen stimmen',()=>{
+  const card=id=>all.find(x=>x.task.id===id).task;
+  const check=code=>{const t=card(code.replace(/-\d{2}$/,''));return t.checks[t.checkCodes.indexOf(code)]};
+  // Nachweise und Abstimmungen der Fachplaner rechnen wir nicht nach; wir gleichen ab und halten nach.
+  assert.doesNotMatch(check('L3.KLA.1-04'),/Wärme-, Schall- und Feuchteschutz/);
+  assert.match(check('L3.KLA.1-04'),/die Nachweise führt die Bauphysik/);
+  assert.match(check('L3.KLA.1-06'),/^Abstimmung zwischen Technik und Tragwerk nachgehalten/);
+  // Gebäudeklasse: vorläufig im Projektstart, am Entwurf bestätigt in GEN.1.
+  assert.match(check('L3.PSV.1-07'),/vorläufig.*L3\.GEN\.1/);
+  assert.match(check('L3.GEN.1-02'),/bestätigt oder korrigiert/);
+  assert.match(check('L3.GEN.1-07'),/aus der bestätigten Gebäudeklasse abgeleitet/);
+  // Doppelungen: Katalog-Abgleich nur in KLA.1; Einzeichnen nur in GRU.2/SCH.2; Bemusterungstermin früh vereinbart, später bestätigt.
+  assert.match(check('L3.BTK.2-01'),/aus der Koordinationsrunde 01/);
+  assert.match(check('L3.BTK.2-04'),/übergeben/);
+  assert.match(check('L3.QUA.1-10'),/vorläufig vereinbart/);
+  assert.match(check('L3.A5.AUS-07'),/bestätigt$/);
+  // Zeitfolge: der Katalog der Bauphysik kommt erst mit M03.
+  assert.match(check('L3.QUA.1-04'),/Aufbauvorgaben \(L3\.BTK\.1\).*sobald er vorliegt \(M03\)/);
+  // KG 300 rechnet das Büro, KG 400 liefern die Fachplaner (Gari, 23.11.2026); Mengen über die Klassifizierung (21.11.2026).
+  assert.match(check('L3.QUA.1-05'),/KG 400.*Fachplaner/);
+  assert.match(check('L3.KOB.1-02'),/Kostenbeiträgen der Fachplaner übernommen \(KG 400\)/);
+  assert.match(check('L3.MEN.1-02'),/Klassifizierung/);
+  assert.doesNotMatch(check('L3.MEN.1-02'),/Bauteilkatalogs/);
+  // GRZ/GFZ sind keine Zusatzleistung, wenn der Bebauungsplan sie festsetzt.
+  assert.doesNotMatch(check('L3.FLA.1-07'),/z\. B\. Wohnfläche, GRZ/);
+  assert.match(check('L3.GEN.1-01'),/GRZ\/GFZ/);
+  // Keine Auswertung je Person.
+  assert.match(check('L3.PAB.1-01'),/keine Auswertung je Person/);
+  assert.ok(card('L3.SCH.1').requires.includes('BTK.1'),'SCH.1-03 nutzt die Aufbauvorgaben');
+  for(const t of all.map(x=>x.task))assert.doesNotMatch(t.doneWhen,/Führt die Vorgänge|Schließt die Lücke/,t.id+': Pflegehinweis gehört in den Ursprung');
 });
 
 test('Bemusterung includes distinct decisions, samples, bathroom plans, staircase, façade, light and cost inputs',()=>{
@@ -179,9 +244,9 @@ test('Muster is rendered inside EXISTING Office Work Planner (no second custom b
   assert.match(detail,/function preview\(\{task,buckets=\[\],projectName='Muster LPH 3'/);
   assert.match(detail,/if\(ctx\.readOnly\)\{/);
   assert.match(detail,/return; \/\/ No autoguardado, Upload, Checklistenänderung, Archiv oder Zeitplanung/);
-  assert.match(index,/work\.js\?v=office73/);
+  assert.match(index,/work\.js\?v=office74/);
   assert.match(work,/fetch\('\.\/data\/muster-planner-lph3-v0\.3\.json/);
-  assert.match(index,/task-detail\.js\?v=office5/);
+  assert.match(index,/task-detail\.js\?v=office6/);
 });
 
 test('Original task editor gains only optional Office metadata and keeps its operational features',()=>{

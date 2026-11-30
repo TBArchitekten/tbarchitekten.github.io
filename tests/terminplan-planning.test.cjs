@@ -236,7 +236,7 @@ test('LPH3 v1.4 migration stays historic; v1.5 only adds the Bauphysik with the 
 
 test('LPH3 v1.5 migration stays historic; v1.6 only removes the notes',()=>{
   const v15=migrationState('supabase/migrations/20261115120000_office_lph3_template_v15.sql');
-  const tpl=JSON.parse(read('supabase/seed/terminplan-templates.json')).find(x=>x.phase==='LPH3');
+  const tpl={state:migrationState('supabase/migrations/20261115190000_office_lph3_template_v16.sql')};
   assert.ok(v15.tasks.some(t=>t.note),'v1.5 hatte Notizen');
   assert.equal(tpl.state.tasks.length,v15.tasks.length);
   const strip=t=>({...t,note:''});
@@ -251,15 +251,28 @@ test('LPH3 v1.5 migration stays historic; v1.6 only removes the notes',()=>{
   for(const t of v15.tasks.filter(t=>t.note))assert.ok(hints.includes(t.note),t.id+' hint kept in docs');
 });
 
-test('LPH3 v1.6 migration is exactly the reviewed generic seed and never mutates project instances',()=>{
-  const sql=read('supabase/migrations/20261115190000_office_lph3_template_v16.sql');
+test('LPH3 v1.6 migration stays historic; v1.7 only renames M01 (Gari, 30.11.2026)',()=>{
+  const v16=migrationState('supabase/migrations/20261115190000_office_lph3_template_v16.sql');
+  const tpl=JSON.parse(read('supabase/seed/terminplan-templates.json')).find(x=>x.phase==='LPH3');
+  const m01=t=>t.id==='t012';
+  assert.equal(v16.tasks.find(m01).name,'M01 · Vorläufige Planungsgrundlagen an beauftragte Fachplaner übermittelt');
+  assert.equal(tpl.state.tasks.find(m01).name,'M01 · Vorläufige Planungsgrundlagen an die Fachplaner übermittelt (beauftragte und angefragte)');
+  assert.deepEqual(tpl.state.tasks.map(t=>m01(t)?{...t,name:''}:t),v16.tasks.map(t=>m01(t)?{...t,name:''}:t),'sonst unverändert');
+  const {standLabel:label17,...rest17}=tpl.state.project,{standLabel:label16,...rest16}=v16.project;
+  assert.equal(label16,'Muster v1.6');assert.equal(label17,'Muster v1.7');
+  assert.deepEqual(rest17,rest16);
+  assert.deepEqual(tpl.state.groups,v16.groups);
+});
+
+test('LPH3 v1.7 migration is exactly the reviewed generic seed and never mutates project instances',()=>{
+  const sql=read('supabase/migrations/20261201090000_office_lph3_template_v17.sql');
   const tpl=JSON.parse(read('supabase/seed/terminplan-templates.json')).find(x=>x.phase==='LPH3');
   const match=/\$tpl\$([\s\S]*?)\$tpl\$::jsonb/.exec(sql);
   assert.ok(match,'versioned migration contains a JSONB template');
   assert.deepEqual(JSON.parse(match[1]),tpl.state,'deployed migration must match reviewed seed');
-  assert.equal(tpl.version,'1.6');
+  assert.equal(tpl.version,'1.7');
   assert.match(sql,/on conflict \(phase,version\) do nothing/);
-  assert.match(sql,/set is_active=false\s+where phase='LPH3' and version<>'1\.6'/);
+  assert.match(sql,/set is_active=false\s+where phase='LPH3' and version<>'1\.7'/);
   assert.doesNotMatch(sql,/office_terminplan_instances|delete\s+from|truncate|drop\s+table/i,
     'existing project instances are not modified');
   assert.ok(tpl.state.tasks.every(t=>!('actualStart' in t)&&!('actualEnd' in t)));

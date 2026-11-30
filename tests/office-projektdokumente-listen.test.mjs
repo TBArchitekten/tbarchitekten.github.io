@@ -75,7 +75,7 @@ test('Spalten und Auswahllisten sind die der Bürovorlage; Excel hat genau ihre 
 
 test('Vorbelegung aus der Bürovorlage, ohne Fußnoten und ohne Formeln',()=>{
   assert.deepEqual(Object.fromEntries(Object.entries(V).map(([k,v])=>[k,v.length])),
-    {fragenliste:85,fachplanerbedarf:12,schnittstellen:25,eingang:6,planliste:18,dokumente:23,ausgaben:8,verteiler:9,austausch:8,ablage:12});
+    {fragenliste:85,fachplanerbedarf:12,schnittstellen:25,eingang:6,planliste:18,dokumente:22,ausgaben:8,verteiler:9,austausch:8,ablage:12});
   for(const art of K.WEITERE)for(const z of V[art])for(const k of Object.keys(z))assert.ok(K.FELDER[art].includes(k)||k==='eindeutig','Feld '+art+'.'+k);
   const js=read('projektdokumente-vorlagen.js');
   assert.match(js,/Erzeugt von\n {3}scripts\/projektdokumente-vorlagen\.py/);
@@ -256,7 +256,7 @@ test('Dokumente, Ausgaben, Verteiler, Austausch, Ablage: Name der Zeile, Zählen
   assert.equal(K.nummer('ablage',1,V.ablage[0]),'01_Grundlagen');
   assert.equal(K.nummer('ausgaben',3,V.ausgaben[2]),'3');
   const d=z('dokumente');d[0].daten={...d[0].daten,stand:'1: Vermerk mit Projektparametern'};
-  assert.equal(K.zusammenfassung('dokumente',K.zaehle('dokumente',d,HEUTE)),'23 Ergebnisse · 1 mit Stand · 22 noch ohne');
+  assert.equal(K.zusammenfassung('dokumente',K.zaehle('dokumente',d,HEUTE)),'22 Ergebnisse · 1 mit Stand · 21 noch ohne');
   const a=z('ausgaben');a[0].daten={...a[0].daten,datum:'2026-11-20'};a[1].daten={...a[1].daten,datum:'2026-12-20'};
   assert.equal(K.zusammenfassung('ausgaben',K.zaehle('ausgaben',a,HEUTE)),'8 Ausgaben · 1 ausgegeben · 7 geplant','ein späteres Datum ist geplant');
   assert.deepEqual(K.filtere('ausgaben',a,{filter:'ausgegeben',heute:HEUTE}).map(x=>x.nr),[1]);

@@ -111,7 +111,7 @@ function showPlans(){
       planner.href='../muster-planner.html';
       planner.textContent='Muster-Planner ansehen';
       planner.className='office-plan-library-link';
-      planner.title='Entwurf v0.3.5 im Office Planner · nur Ansicht';
+      planner.title='Entwurf v0.3.6 im Office Planner · nur Ansicht';
       actions.append(planner);
     }
     card.append(number,title,metadata,actions);templateHost.append(card);
@@ -122,11 +122,14 @@ function showPlans(){
   plannerNumber.textContent='LPH3 · MUSTER-PLANNER';
   const plannerTitle=document.createElement('h2');plannerTitle.textContent='Muster-Planner LPH 3';
   const plannerMeta=document.createElement('p');plannerMeta.className='office-project-meta';
-  plannerMeta.textContent='Entwurf v0.3.5 · 7 Abgabe-Buckets · 52 TBA-Aufgaben · schreibgeschützte Vorlage';
+  plannerMeta.textContent='Entwurf v0.3.6 · 7 Abgabe-Buckets · 52 TBA-Aufgaben · schreibgeschützte Vorlage';
   const plannerActions=document.createElement('div');plannerActions.className='office-project-actions';
   const plannerOpen=document.createElement('a');plannerOpen.href='../muster-planner.html';
   plannerOpen.textContent='Muster-Planner ansehen';plannerOpen.className='office-plan-library-link';
-  plannerActions.append(plannerOpen);plannerCard.append(plannerNumber,plannerTitle,plannerMeta,plannerActions);
+  // Anleitung zu jeder Karte und jedem Prüfpunkt (01.12.2026), verknüpft mit der Terminplan-Anleitung.
+  const plannerHelp=document.createElement('a');plannerHelp.href='../planner-lph3-hilfe.html';
+  plannerHelp.textContent='Anleitung';plannerHelp.className='office-plan-library-link';
+  plannerActions.append(plannerOpen,plannerHelp);plannerCard.append(plannerNumber,plannerTitle,plannerMeta,plannerActions);
   templateHost.append(plannerCard);
   if(!available.length){const empty=document.createElement('p');empty.textContent='Keine aktiven Terminplan-Muster verfügbar.';templateHost.append(empty)}
   for(const plan of plans){

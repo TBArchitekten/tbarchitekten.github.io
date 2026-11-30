@@ -1,5 +1,7 @@
 # TBA Office · Estado actual
 
+**Stand 01.12.2026 · Claude · Planner LPH 3 erklärt:** Aufgabenbibliothek LPH 3 **v0.3.6** (52 Karten, **365 Prüfpunkte**; gestrichene Prüfpunkte behalten ihre Nummer, `retired.pruefpunkte`) mit Muster-Terminplan LPH 3 **v1.7** (M01 «an die Fachplaner übermittelt (beauftragte und angefragte)»). Neue **Anleitung zum Planner LPH 3** (`planner-lph3-hilfe.html`), aus der Bibliothek gebaut (`scripts/muster-lph3/build_anleitung.mjs`): jede Karte, jeder Prüfpunkt mit Erklärung und Beispielen; verlinkt aus Muster-Planner, Projektkarten («Anleitung zu dieser Karte»), Terminplan-Anleitung und Projektstart. Die Korrekturen der Durchsicht stehen als Entwurf im Muster; Bernried hat nur die freigegebenen Texte.
+
 **Stand 30.11.2026 · Claude · Assistent fragt nach:** Kern v8: Gibt es einen nächsten Schritt oder etwas, das der Assistent wirklich wissen will, schließt er mit einer einzigen konkreten Frage; leere Schlussformeln entfallen.
 
 **Stand 30.11.2026 · Claude · Terminplan-PDF:** «Drucken / PDF» zeichnet standardmäßig die Verbindungen der Übersicht (wählbar: Ohne, Alle) und gibt A2 quer als Seitenformat vor (`@page{size:594mm 420mm}`), so dass der Druckdialog in Chrome und Edge gleich darauf steht.

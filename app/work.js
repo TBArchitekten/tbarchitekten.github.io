@@ -1475,7 +1475,7 @@ async function syncFromTerminplan(){
 async function renderPlanner(preview=false){
   rememberBoard($('#workBody'));
   if(preview){
-    const result=await fetch('./data/muster-planner-lph3-v0.3.json?v=lph3-031',{cache:'no-store'});
+    const result=await fetch('./data/muster-planner-lph3-v0.3.json?v=lph3-036',{cache:'no-store'});
     if(!result.ok)throw new Error('Das Muster LPH 3 konnte nicht geladen werden.');
     const source=await result.json();
     if(source.phase!=='LPH3'||source.draft!==true||!Array.isArray(source.buckets)||
@@ -1486,7 +1486,7 @@ async function renderPlanner(preview=false){
       id:t.id,title:t.title,project_id:null,work_bucket_id:b.id,sort_order:i*10,work_sort_order:i*10,
       work_status:'not_started',completed_at:null,priority:'normal',notes:'',labels:Array.isArray(t.labels)?t.labels:[],
       attachments:[],links:[],start_date:null,due_date:null,assignee:null,
-      checklist:(t.checks||[]).map((text,j)=>({id:t.id+'-check-'+j,text,done:false})),
+      checklist:(t.checks||[]).map((text,j)=>({id:(t.checkCodes||[])[j]||t.id+'-check-'+j,text,done:false})),
       metadata:{office_planner:{task_code:t.id,terminplan_psp:(t.psp||[]).join(', '),
         work_result:t.result||'',professional_context:t.basis||'',applicability:t.scope||'',
         template_version:source.version||''}}
@@ -1503,7 +1503,7 @@ async function renderPlanner(preview=false){
   // Buckets side by side by default (scroll sideways on the phone); the list is opt-in.
   const mobileList=localStorage.getItem(WORK_MOBILE_LAYOUT_KEY)==='list';
   // Eine Leiste (B2, 27.11.2026): Titel, Filter und Knöpfe in einer Zeile; wird es zu eng, bricht sie um.
-  body.innerHTML=`<div class="work-planner-toolbar"><div><strong>Board</strong><span>${preview?'Muster · nur Ansicht · ':''}${tasks.filter(t=>!t.completed_at).length} ${preview?'Vorlagen-Aufgaben':'offen'} · ${buckets.length} Buckets</span></div>${preview?'':plannerFilterBar(plannerFilter())}<span class="work-planner-actions"><button type="button" class="work-mobile-layout" data-work-layout-toggle aria-pressed="${mobileList}" aria-label="Listenansicht auf dem iPhone">Listenansicht</button>${preview?'<a href="#section=plans" class="work-muster-return">‹ Terminpläne</a>':(tasks.some(t=>window.TBAPlannerTerminplanSync?.linkOf(t))?'<button type="button" data-work-terminplan-sync title="Termine der verknüpften Aufgaben aus dem Projekt-Terminplan übernehmen">Termine aus Terminplan</button>':'')+'<button type="button" data-work-team>Team · '+team.length+'</button><button data-work-add-bucket>＋ Bucket</button><button type="button" data-work-show-bucket-archive title="Archivierte Buckets und erledigte Aufgaben ansehen">Archiv</button>'}</span></div>
+  body.innerHTML=`<div class="work-planner-toolbar"><div><strong>Board</strong><span>${preview?'Muster · nur Ansicht · ':''}${tasks.filter(t=>!t.completed_at).length} ${preview?'Vorlagen-Aufgaben':'offen'} · ${buckets.length} Buckets</span></div>${preview?'':plannerFilterBar(plannerFilter())}<span class="work-planner-actions"><button type="button" class="work-mobile-layout" data-work-layout-toggle aria-pressed="${mobileList}" aria-label="Listenansicht auf dem iPhone">Listenansicht</button>${preview?'<a href="#section=plans" class="work-muster-return">‹ Terminpläne</a><a href="../planner-lph3-hilfe.html" class="work-muster-return" title="Jede Karte und jeder Prüfpunkt erklärt">Anleitung</a>':(tasks.some(t=>window.TBAPlannerTerminplanSync?.linkOf(t))?'<button type="button" data-work-terminplan-sync title="Termine der verknüpften Aufgaben aus dem Projekt-Terminplan übernehmen">Termine aus Terminplan</button>':'')+'<button type="button" data-work-team>Team · '+team.length+'</button><button data-work-add-bucket>＋ Bucket</button><button type="button" data-work-show-bucket-archive title="Archivierte Buckets und erledigte Aufgaben ansehen">Archiv</button>'}</span></div>
     <div class="work-board ${mobileList?'mobile-stack':''}" data-work-board-project="${esc(String(preview?'muster':boardKey()||''))}">${columns.map(b=>{const all=tasks.filter(t=>b.virtual?!t.work_bucket_id:t.work_bucket_id===b.id),open=all.filter(t=>!t.completed_at),done=all.filter(t=>t.completed_at),info=!!(b.description||b.terminplan_ref);return `<section class="work-bucket" data-work-bucket-drop="${b.virtual?'':b.id}">
       ${b.terminplan_ref?`<div class="work-bucket-pretitle">Abgabe / Planungspaket${preview?' · '+esc(b.id):''}</div>`:''}
       <header class="work-bucket-header">${b.virtual
