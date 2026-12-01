@@ -25,7 +25,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: neuer Fall im Test «Kostengruppe und Position derselben Leistung zählen einmal» (330 und 331 angehakt ergibt 70.000 € wie 330 allein, vorher 120.000 €; 300 mit 330 und 391 ergibt die Summe von 300). Der Test schlug vor der Korrektur fehl. `node --test tests/*.test.cjs tests/*.test.mjs`: 694 von 694.
 - Quedó pendiente o sin probar: die Seite im Browser. Die Liste zeigt eine angehakte Unter-Kostengruppe weiterhin als angehakt; sie zählt nur nicht mehr mit.
 - Riesgos o decisiones que necesitan a Gari: keine.
-- PR: (Entwurf, Codeprüfung)
+- PR: #261 (Entwurf, Codeprüfung)
 
 ---
 
