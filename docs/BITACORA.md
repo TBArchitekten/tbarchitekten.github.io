@@ -41,7 +41,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
   - Bildschirmfoto des Thread-Felds mit sieben Zeilen und einem eingefügten Ausschnitt.
 - Quedó pendiente o sin probar: ein echter Thread-Turn mit Bild (Antwort des Motors auf das Bild).
 - Riesgos o decisiones que necesitan a Gari: Dateien in Direktnachrichten bräuchten einen eigenen Ablageort mit Rechten nur für die beiden Personen.
-- PR: (este)
+- PR: #268
 
 ---
 
