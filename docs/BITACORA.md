@@ -43,7 +43,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
   - Chromium lokal: Karte mit zwei Fassungen im Chat, Reiterwechsel, keine Fehler; Bildschirmfoto geprüft.
 - Quedó pendiente o sin probar: der erste echte Entwurf (Kosten etwa 9 US-Cent statt unter 1 Cent je Entwurf; Dauer).
 - Riesgos o decisiones que necesitan a Gari: ob es feste Schreibregeln des Büros geben soll; vorerst nur die allgemeine Regel oben.
-- PR: (este)
+- PR: #269
 
 ---
 
