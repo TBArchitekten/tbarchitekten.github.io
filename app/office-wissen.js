@@ -86,7 +86,7 @@ async function laden(ctx){
   const {sb,project}=ctx;
   const session=(await sb.auth.getSession())?.data?.session||null,uid=session?.user?.id||null;
   const keins=Promise.resolve({data:null,error:null});
-  const [seiten,ents,beitr,prot,leute,proj,ich,team]=await Promise.all([
+  const [seiten,ents,beitr,prot,leute,proj,ich,team,hinw]=await Promise.all([
     sb.from('minds_work_memory').select('id,title,metadata,updated_at,user_id').eq('project_id',project.id).eq('memory_type','document_state')
       .eq('metadata->>kind','wissensseite').eq('status','confirmed').order('updated_at',{ascending:false}).limit(400),
     sb.from('minds_work_memory').select('id,title,body,status,occurred_at,confirmed_at,metadata,created_at,user_id').eq('project_id',project.id)
@@ -97,11 +97,15 @@ async function laden(ctx){
     sb.from('office_members').select('user_id,display_name').limit(500),
     sb.from('office_projects').select('id,projektleiter_id').eq('id',project.id).maybeSingle(),
     uid?sb.from('office_members').select('role').eq('user_id',uid).maybeSingle():keins,
-    uid?sb.from('office_project_members').select('user_id').eq('project_id',project.id).eq('user_id',uid).maybeSingle():keins
+    uid?sb.from('office_project_members').select('user_id').eq('project_id',project.id).eq('user_id',uid).maybeSingle():keins,
+    sb.from('office_abgleich_hinweise').select('id,instance_id,frist_name,frist_datum,seite_titel,zitat,befund,created_at').eq('project_id',project.id)
+      .eq('status','offen').order('frist_datum',{ascending:true}).limit(50)
   ]);
   const fehler=[seiten,ents,beitr,prot].find(q=>q?.error);
   if(fehler)throw fehler.error;
   return {uid,projekt:project.id,seiten:seiten.data||[],entscheidungen:ents.data||[],beitraege:beitr.data||[],protokoll:prot.data||[],
+    // Ohne die Tabelle (noch nicht angelegt) oder bei einem Fehler: nichts zu prüfen, das Wissen lädt trotzdem.
+    hinweise:hinw?.error?[]:(hinw?.data||[]),
     namen:new Map((leute.data||[]).map(m=>[m.user_id,m.display_name||''])),
     leitung:!!uid&&(proj.data?.projektleiter_id===uid||ich.data?.role==='admin'),
     // Lesen darf nur das Projektteam (wie die Projektakte). Unbekannt (Fehler) heißt nicht «nicht im Team».
@@ -114,7 +118,10 @@ function navigation(){
   const eintrag=s=>'<button type="button" class="wissen-eintrag'+(zustand.ansicht==='seite'&&zustand.seite===s.id?' is-aktiv':'')+'" data-wissen-id="'+esc(s.id)+'"'+
     (zustand.ansicht==='seite'&&zustand.seite===s.id?' aria-current="page"':'')+'><strong>'+esc(s.title)+'</strong>'+
     (s.metadata?.kurz?'<small>'+esc(s.metadata.kurz)+'</small>':'')+'<span>'+esc(datum(s.updated_at))+'</span></button>';
+  const zuPruefen=(daten.hinweise||[]).length;
   return '<nav class="wissen-liste" aria-label="Projektwissen">'+
+    (zuPruefen||zustand.ansicht==='pruefen'?'<button type="button" class="wissen-sonder'+(zustand.ansicht==='pruefen'?' is-aktiv':'')+'" data-wissen-ansicht="pruefen">Fristen prüfen'+
+      (zuPruefen?'<span class="wissen-zahl">'+zuPruefen+'</span>':'')+'</button>':'')+
     '<button type="button" class="wissen-sonder'+(zustand.ansicht==='neu'?' is-aktiv':'')+'" data-wissen-ansicht="neu">Neu'+(wartend?'<span class="wissen-zahl">'+wartend+'</span>':'')+'</button>'+
     '<button type="button" class="wissen-sonder'+(zustand.ansicht==='entscheidungen'?' is-aktiv':'')+'" data-wissen-ansicht="entscheidungen">Entscheidungen'+
       (offen?'<span class="wissen-zahl">'+offen+' offen</span>':'')+'</button>'+
@@ -190,6 +197,27 @@ function entscheidungen(){
     (alt.length?'<details class="wissen-teil wissen-alt"><summary>Ersetzt oder verworfen ('+alt.length+')</summary>'+alt.map(x=>karte(x)).join('')+'</details>':'');
 }
 
+// «Fristen prüfen» (Gari, 01.12.2026: «tienes este Frist pero en el Wissen tienes esto … todos los del proyecto»): Fristen
+// aus dem Terminplan, denen das Projektwissen widerspricht, mit wörtlichem Zitat. Das ganze Projektteam sieht sie und kann
+// «Passt so» sagen; wird der Terminplan oder die Seite angepasst, verschwindet der Hinweis von selbst (office-abgleich).
+function pruefenHtml(hinweise){
+  const tag=iso=>/^\d{4}-\d{2}-\d{2}$/.test(String(iso||''))?iso.slice(8,10)+'.'+iso.slice(5,7)+'.'+iso.slice(0,4):'';
+  const karte=h=>'<article class="wissen-entscheidung wissen-frist" data-hinweis="'+esc(h.id)+'"><h4>Frist '+esc(tag(h.frist_datum))+' · '+esc(h.frist_name)+'</h4>'+
+    '<p>'+esc(h.befund)+'</p>'+
+    '<blockquote>'+esc(h.zitat)+'<cite>Projektwissen: <button type="button" class="wissen-verweis" data-wissen-seite="'+esc(h.seite_titel)+'">'+esc(h.seite_titel)+'</button></cite></blockquote>'+
+    '<div class="wissen-knoepfe">'+(h.instance_id?'<a class="wissen-knopf" href="../terminplan.html?id='+encodeURIComponent(h.instance_id)+'" data-work-open-tool="terminplan" data-work-tool-id="'+esc(h.instance_id)+'">Terminplan öffnen</a>':'')+
+      '<button type="button" data-wissen-passt="'+esc(h.id)+'">Passt so</button></div></article>';
+  return '<h3>Fristen prüfen</h3><p class="wissen-fuss">Fristen aus dem Terminplan, zu denen das Projektwissen etwas anderes sagt. Die KI prüft das an Werktagen morgens '+
+    'für die nächsten drei Wochen. Wird der Terminplan oder die Seite angepasst, verschwindet der Hinweis von selbst; «Passt so» blendet ihn für das ganze Team aus.</p>'+
+    (hinweise.length?hinweise.map(karte).join(''):'<p class="wissen-leer-klein">Nichts zu prüfen: Die Fristen der nächsten drei Wochen passen zum Projektwissen.</p>');
+}
+async function passt(ctx,id){
+  const {data,error}=await ctx.sb.rpc('office_abgleich_hinweis_passt',{p_id:id});
+  if(error){ctx.setStatus?.('Das ging nicht.');return}
+  ctx.setStatus?.(data==='passt'?'Ausgeblendet: passt so.':'');
+  await render(ctx,{behalten:true});
+}
+
 // Die Seite selbst: Kopf und Text. Was zu ihr gehört (Inhalt, Entscheidungen, Herkunft, Verweise, Fassungen, Hinweise)
 // steht daneben (B2, 27.11.2026, wie im Entwurf: «Herkunft, Entscheidungen und Verweise neben dem Text»).
 function seiteHtml(s,versionen){
@@ -248,6 +276,7 @@ async function zeichne(ctx){
   const oben=body.querySelector('[data-wissen-hinweis-oben]');if(oben)oben.hidden=true;
   if(zustand.ansicht==='suche'){blatt.innerHTML='<p class="wissen-leer-klein">Suche …</p>';await suche(ctx);return}
   if(zustand.ansicht==='entscheidungen'){blatt.innerHTML=entscheidungen();return}
+  if(zustand.ansicht==='pruefen'){blatt.innerHTML=pruefenHtml(daten.hinweise||[]);return}
   if(zustand.ansicht==='neu'){blatt.innerHTML=neu();return}
   if(zustand.ansicht==='seite'&&zustand.seite){
     blatt.innerHTML='<p class="wissen-leer-klein">Lade die Seite …</p>';
@@ -371,6 +400,7 @@ function binden(ctx,wurzel){
     if(t.hasAttribute('data-wissen-abbrechen')){const f=t.closest('form');if(f?.dataset.wissenFormular==='korrektur')f.parentElement.innerHTML='<button type="button" data-wissen-hinweis="'+esc(f.dataset.wissenZu||'')+'">Hinweis geben</button>';else if(f)f.remove();return}
     if(t.dataset.wissenBeschliessen){t.disabled=true;void pruefen(ctx,t.dataset.wissenBeschliessen,true);return}
     if(t.dataset.wissenVerwerfen){t.disabled=true;void pruefen(ctx,t.dataset.wissenVerwerfen,false);return}
+    if(t.dataset.wissenPasst){t.disabled=true;void passt(ctx,t.dataset.wissenPasst);return}
   });
   wurzel.addEventListener('submit',e=>{const f=e.target.closest('form[data-wissen-formular]');if(!f)return;e.preventDefault();void teilen(ctx,f)});
   wurzel.addEventListener('input',e=>{
@@ -422,7 +452,9 @@ async function render(ctx,{behalten=false}={}){
       '<details class="wissen-hilfe"><summary aria-label="So entsteht das Projektwissen" title="So entsteht das Projektwissen">?</summary><div class="wissen-hilfe-text">'+
         '<p>Was im Projekt erarbeitet wird, für das ganze Team. Die Seiten schreibt die KI aus dem, was geteilt wird; Sie lesen, suchen und geben Hinweise.</p>'+
         '<p>So entsteht es: In einem Chat mit Claude sagen Sie «Ins Office übernehmen». Claude teilt, was im Chat erarbeitet wurde, und schreibt daraus Seiten, '+
-        'die hier für das ganze Projektteam stehen. Niemand muss etwas ordnen.</p><p>Notizen und Hinweise aus dem Team arbeitet die KI beim nächsten Mal ein.</p></div></details></div>'+
+        'die hier für das ganze Projektteam stehen. Niemand muss etwas ordnen.</p><p>Notizen und Hinweise aus dem Team arbeitet die KI beim nächsten Mal ein.</p>'+
+        '<p>«Fristen prüfen»: An Werktagen morgens vergleicht die KI die Fristen der nächsten drei Wochen mit dem Projektwissen. '+
+        'Sagt eine Seite etwas anderes als der Terminplan, steht es dort mit dem Zitat, und das Projektteam bekommt eine Mitteilung.</p></div></details></div>'+
     '<div class="wissen-notiz-ort"></div>'+
     '<div class="wissen-raster">'+navigation()+'<article class="wissen-blatt" aria-live="polite"></article><aside class="wissen-kontext" aria-label="Zu dieser Seite"></aside></div></div>';
   binden(ctx,body.querySelector('.wissen'));
@@ -436,7 +468,7 @@ async function panorama({sb,project}){
   const uid=(await sb.auth.getSession())?.data?.session?.user?.id||null;
   const keins=Promise.resolve({data:null,error:null,count:0});
   const zahl=q=>q.select('id',{count:'exact',head:true}).eq('project_id',project.id);
-  const [team,seiten,offen,beitr,prot,proj,ich]=await Promise.all([
+  const [team,seiten,offen,beitr,prot,proj,ich,fristen]=await Promise.all([
     uid?sb.from('office_project_members').select('user_id').eq('project_id',project.id).eq('user_id',uid).maybeSingle():keins,
     zahl(sb.from('minds_work_memory')).eq('memory_type','document_state').eq('metadata->>kind','wissensseite').eq('status','confirmed'),
     zahl(sb.from('minds_work_memory')).eq('memory_type','decision').eq('status','proposed'),
@@ -444,11 +476,13 @@ async function panorama({sb,project}){
     sb.from('office_wissen_protokoll').select('art,titel,created_at').eq('project_id',project.id).order('created_at',{ascending:false}).limit(3),
     // Wer bestätigen darf (Projektleitung oder Admin), für «Für dich» im Panorama; die Datenbank prüft es noch einmal.
     sb.from('office_projects').select('projektleiter_id').eq('id',project.id).maybeSingle(),
-    uid?sb.from('office_members').select('role').eq('user_id',uid).maybeSingle():keins
+    uid?sb.from('office_members').select('role').eq('user_id',uid).maybeSingle():keins,
+    zahl(sb.from('office_abgleich_hinweise')).eq('status','offen')
   ]);
   const fehler=[team,seiten,offen,beitr,prot].find(r=>r?.error);
   if(fehler)return {data:null,error:fehler.error};
   return {data:{imTeam:!!team.data,seiten:seiten.count||0,offen:offen.count||0,beitraege:beitr.count||0,neu:prot.data||[],
+    fristen:fristen?.error?0:(fristen?.count||0),
     leitung:!!uid&&(proj?.data?.projektleiter_id===uid||ich?.data?.role==='admin')},error:null};
 }
 function panoramaHtml(w,heute=new Date()){
@@ -462,6 +496,7 @@ function panoramaHtml(w,heute=new Date()){
   const zeile=(ziel,titel,text,klein)=>'<button type="button" class="cockpit-file" data-work-wissen="'+esc(ziel)+'"'+(titel?' data-wissen-titel="'+esc(titel)+'"':'')+
     '><span>'+esc(text)+'</span>'+(klein?'<small>'+esc(klein)+'</small>':'')+'</button>';
   const zeilen=[];
+  if(w.fristen)zeilen.push(zeile('pruefen','',w.fristen+(w.fristen===1?' Frist passt':' Fristen passen')+' nicht zum Projektwissen','prüfen'));
   if(w.offen)zeilen.push(zeile('entscheidungen','',w.offen+(w.offen===1?' Entscheidung':' Entscheidungen')+' zur Bestätigung',''));
   if(w.beitraege)zeilen.push(zeile('neu','',w.beitraege+(w.beitraege===1?' Beitrag wartet':' Beiträge warten')+' auf die KI',''));
   for(const x of w.neu){
@@ -474,10 +509,33 @@ function panoramaHtml(w,heute=new Date()){
       '<p class="cockpit-empty">Noch kein Projektwissen. In einem Chat mit Claude «Ins Office übernehmen» sagen.</p>')+'</section>';
 }
 function vormerken(projektId,ziel){
-  const ansicht=['seite','neu','entscheidungen'].includes(ziel?.ansicht)?ziel.ansicht:null;
+  const ansicht=['seite','neu','entscheidungen','pruefen'].includes(ziel?.ansicht)?ziel.ansicht:null;
   zustand={projekt:projektId,ansicht:ansicht==='seite'?null:ansicht,seite:null,suche:'',seiteTitel:ansicht==='seite'&&ziel?.seite?String(ziel.seite):null};
 }
-const api={render,renderMarkdown,verweise,datum,zeit,panorama,panoramaHtml,vormerken,entscheiden,rueckmeldung};
+// Aus einer Mitteilung (office-push, Ziel «wissen»): die Adresse nennt das Projekt; Work kennt es über seinen Schlüssel.
+const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function zielAusAdresse(hash){
+  const q=new URLSearchParams(String(hash||'').replace(/^#/,''));
+  return q.get('section')==='work'&&q.get('wissen')==='pruefen'&&UUID.test(q.get('projekt')||'')?q.get('projekt'):null;
+}
+async function adresseOeffnen(versuch=0){
+  if(typeof location==='undefined')return;
+  const id=zielAusAdresse(location.hash);if(!id)return;
+  const sb=root.MINDS_SUPABASE,work=root.MINDS_WORK;
+  if(!sb||!work?.open){if(versuch<20)setTimeout(()=>void adresseOeffnen(versuch+1),300);return}
+  try{
+    const {data}=await sb.from('isabella_projects').select('client_key').eq('id',id).maybeSingle();
+    if(!data?.client_key)return;
+    vormerken(id,{ansicht:'pruefen'});
+    history.replaceState(null,'','#section=work&project='+encodeURIComponent(id));
+    work.open(data.client_key,'knowledge');
+  }catch{/* ohne Ziel bleibt die Seite, wie sie ist */}
+}
+if(typeof window!=='undefined'&&typeof module!=='object'){
+  window.addEventListener('hashchange',()=>void adresseOeffnen());
+  setTimeout(()=>void adresseOeffnen(),0);
+}
+const api={render,renderMarkdown,verweise,datum,zeit,panorama,panoramaHtml,vormerken,entscheiden,rueckmeldung,pruefenHtml,zielAusAdresse};
 if(typeof module==='object'&&module.exports)module.exports=api;
 else root.TBA_OFFICE_WISSEN=api;
 })(typeof window!=='undefined'?window:globalThis);

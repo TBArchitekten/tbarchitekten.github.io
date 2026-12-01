@@ -143,3 +143,11 @@
   .wissen-zuletzt{margin-left:0}
   .wissen-zeilen li{grid-template-columns:1fr;gap:0}
 }
+
+/* «Fristen prüfen» (01.12.2026): Frist, Befund, das Zitat aus dem Wissen und die zwei Wege – Terminplan öffnen, Passt so. */
+.wissen-frist{border-color:var(--m-attention-soft)}
+.wissen-frist>p{margin:0 0 var(--m-space-2);line-height:var(--m-leading-body);color:var(--m-ink)}
+.wissen-frist blockquote{margin:0 0 var(--m-space-2);padding:var(--m-space-2) var(--m-space-3);border-left:2px solid var(--m-border);background:var(--m-fill);border-radius:0 var(--m-radius-control) var(--m-radius-control) 0;color:var(--m-ink-soft);line-height:var(--m-leading-body)}
+.wissen-frist blockquote cite{display:block;margin-top:4px;font-style:normal;font-size:13px;color:var(--m-ink-faint)}
+.wissen-knoepfe>a.wissen-knopf{font-size:14px;padding:8px 14px;border-radius:var(--m-radius-button);border:1px solid var(--m-blue-line);background:var(--m-surface);color:var(--m-blue);text-decoration:none}
+.wissen-knoepfe>a.wissen-knopf:hover{background:var(--m-blue-soft)}
