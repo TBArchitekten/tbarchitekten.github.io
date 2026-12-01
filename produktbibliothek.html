@@ -5,15 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>TBA Office · Produktbibliothek</title>
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="./shared/minds-design-tokens.css?v=3">
-<link rel="stylesheet" href="./produktbibliothek.css?v=office7">
+<link rel="stylesheet" href="./shared/minds-design-tokens.css?v=4">
+<link rel="stylesheet" href="./produktbibliothek.css?v=office8">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js"></script>
 <script src="./office-config.js?v=1"></script>
 <!-- In der Window-App (Konto Office) leiht sich dieser Client die Sitzung der App; im Browser ist es der übliche Office-Client. -->
 <script src="./shared/supabase-client.js?v=office4"></script>
 <script src="./shared/fehler-melden.js?v=1"></script>
 <!-- Als Reiter eines Projekts in Work: ohne Rücksprung in die App. -->
-<script>if(window.self!==window.top)document.documentElement.classList.add('im-reiter')</script>
+<script>if(window.self!==window.top&&window.name!=='tba-werkzeug')document.documentElement.classList.add('im-reiter')</script>
 </head>
 <body>
 <main id="pb" class="pb"><div class="pb-wrap"><p class="meta">Produktbibliothek wird geladen …</p></div></main>
@@ -22,6 +22,6 @@
 <script src="./kosten-rechnen.js?v=office6"></script>
 <script src="./kosten-pool.js?v=office4"></script>
 <script src="./produktbibliothek-import.js?v=1"></script>
-<script src="./produktbibliothek.js?v=office12"></script>
+<script src="./produktbibliothek.js?v=office13"></script>
 </body>
 </html>

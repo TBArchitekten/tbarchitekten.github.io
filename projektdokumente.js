@@ -48,7 +48,7 @@ const sb=window.MINDS_SUPABASE||(window.supabase&&OFFICE?window.supabase.createC
   {auth:{storageKey:OFFICE.storageKey,persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}}):null);
 const inApp=!!window.WINDOW_NATIVE?.available;
 // Als Reiter in Work (Rahmen): nie die Startseite oder die App im Rahmen öffnen.
-const IM_REITER=window.self!==window.top;
+const IM_REITER=window.self!==window.top&&window.name!=='tba-werkzeug';
 const root=document.getElementById('pd'),dialog=document.getElementById('pdDialog');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const kopie=x=>JSON.parse(JSON.stringify(x??{}));

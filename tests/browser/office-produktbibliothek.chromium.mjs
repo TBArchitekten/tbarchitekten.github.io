@@ -178,6 +178,39 @@ test('Datenblatt: die KI liest, die Person prüft, gespeichert wird erst danach'
   }finally{await ctx.close()}
 });
 
+test('Karte: ein Klick irgendwo öffnet das Produktblatt; Knöpfe, markierter Text und Strg+Klick bleiben, wie sie sind',async()=>{
+  // Gari (01.12.2026): bisher öffnete nur der Name das Produktblatt; ein Klick auf die Karte soll genügen.
+  const {ctx,page,fehler}=await oeffne();
+  try{
+    const k=karte(page,'Kalkstein, geschliffen');
+    await k.waitFor();
+    assert.equal(await k.evaluate(e=>getComputedStyle(e).cursor),'pointer');
+    // «Zu Projekt» bleibt der Dialog, kein Produktblatt.
+    await k.locator('[data-zu-projekt]').click();
+    await page.locator('#pbDialog h2',{hasText:'Zu Projekt'}).waitFor();
+    assert.doesNotMatch(page.url(),/[?&]id=/);
+    await page.locator('#pbDialog button[value="abbrechen"]').click();
+    await page.waitForFunction(()=>!document.getElementById('pbDialog').open);
+    // Text markieren (ziehen) öffnet nichts.
+    const box=await k.locator('.pb-preis').boundingBox();
+    await page.mouse.move(box.x+2,box.y+box.height/2);await page.mouse.down();
+    await page.mouse.move(box.x+box.width-2,box.y+box.height/2,{steps:6});await page.mouse.up();
+    assert.ok((await page.evaluate(()=>String(getSelection()).trim())).length>0,'Text markiert');
+    await page.waitForTimeout(200);
+    assert.doesNotMatch(page.url(),/[?&]id=/);
+    await page.evaluate(()=>getSelection().removeAllRanges());
+    // Strg+Klick: das Produktblatt in einem neuen Tab, diese Seite bleibt.
+    const [neu]=await Promise.all([ctx.waitForEvent('page'),k.locator('.meta').first().click({modifiers:['Control']})]);
+    await neu.waitForURL(/produktbibliothek\.html\?id=/);
+    await neu.close();
+    assert.doesNotMatch(page.url(),/[?&]id=/);
+    // Ein Klick auf die Karte, nicht auf den Namen: das Produktblatt.
+    await Promise.all([page.waitForURL(/produktbibliothek\.html\?id=/),k.locator('.pb-preis').click()]);
+    await page.locator('h1',{hasText:'Kalkstein, geschliffen'}).waitFor();
+    assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+});
+
 test('Zu Projekt, Preis eintragen, Stand ändern und Entfernen nur nach Rückfrage',async()=>{
   const {ctx,page,fehler}=await oeffne();
   try{

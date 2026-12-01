@@ -90,9 +90,11 @@
 .nn-bearbeiten-knoepfe button.primary{background:var(--m-blue);border-color:var(--m-blue);color:var(--m-on-blue)}
 
 /* Eingabe */
-.nn-eingabe{position:relative;padding:var(--m-space-2) var(--m-space-4) calc(var(--m-space-3) + env(safe-area-inset-bottom,0px))}
-.nn-eingabe-feld{display:flex;align-items:flex-end;gap:6px;padding:6px 6px 6px 12px;border:1px solid var(--m-border);border-radius:var(--m-radius-card);background:var(--m-field)}
-.nn-eingabe-feld:focus-within{border-color:var(--m-blue);box-shadow:0 0 0 3px var(--m-blue-ring)}
+.nn-eingabe{position:relative;padding:12px 19px calc(15px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--m-composer-divider);background:var(--m-paper)}
+/* Wie das Eingabefeld des Assistenten (01.12.2026, Gari: «tiene que ser el mismo estilo y el mismo diseño»). */
+.nn-eingabe-feld{display:flex;align-items:center;gap:7px;min-height:61px;padding:7px 8px;border:1px solid var(--m-composer-border);border-radius:30px;background:var(--m-paper);box-shadow:var(--m-composer-shadow);
+  transition:border-color var(--m-motion-fast) var(--m-ease),box-shadow var(--m-motion-fast) var(--m-ease)}
+.nn-eingabe-feld:focus-within{border-color:var(--m-composer-focus-border);box-shadow:0 0 0 3px var(--m-composer-focus-ring)}
 /* Ein Fokuszeichen (01.12.2026): der Rahmen um das Feld zeigt den Fokus, kein zweites blaues Rechteck im Textfeld. */
 .nn .nn-eingabe textarea:focus,.nn .nn-eingabe textarea:focus-visible{outline:none}
 /* Anhänge, die auf das Senden warten (Büroklammer oder Strg+V). */
@@ -104,13 +106,15 @@
 .nn-anhang-wartet.is-bild img{display:block;width:100%;height:100%;object-fit:cover}
 .nn-anhang-wartet button{position:absolute;top:3px;right:3px;width:22px;height:22px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:var(--m-paper);color:var(--m-ink);font-size:14px;line-height:1;cursor:pointer;box-shadow:0 0 0 1px var(--m-border)}
 .nn-anhang-wartet button:hover{color:var(--m-blue)}
-.nn-eingabe textarea{flex:1;min-width:0;resize:none;border:0;outline:none;background:transparent;font:inherit;font-size:15px;line-height:1.45;padding:6px 0;max-height:180px;color:var(--m-ink)}
-.nn-eingabe-knoepfe{display:flex;align-items:center;gap:4px}
-.nn-anhang{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;color:var(--m-ink-soft);cursor:pointer}
+.nn-eingabe textarea{flex:1;min-width:0;min-height:44px;resize:none;border:0;outline:none;background:transparent;font:inherit;font-family:var(--m-composer-font);font-size:14px;line-height:1.42;padding:10px 5px;max-height:180px;color:var(--m-composer-text)}
+.nn-eingabe textarea::placeholder{color:var(--m-composer-placeholder);opacity:1}
+.nn-anhang,.nn-senden{display:inline-grid;place-items:center;flex:0 0 44px;width:44px;height:44px;padding:0;border:0;border-radius:50%;cursor:pointer}
+.nn-anhang{background:var(--m-composer-button);color:var(--m-composer-icon)}
 .nn-anhang[hidden]{display:none}
-.nn-anhang:hover{background:var(--m-fill);color:var(--m-ink)}
-.nn-senden{display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:50%;background:var(--m-blue);color:var(--m-on-blue)}
+.nn-anhang:hover{background:var(--m-composer-button-hover)}
+.nn-senden{background:var(--m-blue);color:var(--m-on-blue)}
 .nn-senden:hover{background:var(--m-blue-hover)}
+.nn-anhang:active,.nn-senden:active{transform:scale(.95)}
 .nn-vorschlaege{position:absolute;left:var(--m-space-4);bottom:calc(100% - 4px);min-width:240px;max-width:calc(100% - 2 * var(--m-space-4));padding:4px;border:1px solid var(--m-border);
   border-radius:var(--m-radius-card);background:var(--m-surface-raised);z-index:5}
 .nn-vorschlaege[hidden]{display:none}

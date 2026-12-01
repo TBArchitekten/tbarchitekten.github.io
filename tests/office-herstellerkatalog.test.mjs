@@ -78,13 +78,13 @@ test('Import: einmaliger Schlüssel (nur Hash mit Ablauf), strenge Prüfung von 
 test('Seite: eigene Seite im Werkzeugkasten, gleicher Client und dieselbe Gestalt wie die Produktbibliothek',()=>{
   assert.match(seite,/<html lang="de">/);
   assert.match(seite,/<title>TBA Office · Herstellerkatalog<\/title>/);
-  assert.match(seite,/<link rel="stylesheet" href="\.\/shared\/minds-design-tokens\.css\?v=3">\n<link rel="stylesheet" href="\.\/produktbibliothek\.css\?v=office7">\n<link rel="stylesheet" href="\.\/herstellerkatalog\.css\?v=office2">/);
+  assert.match(seite,/<link rel="stylesheet" href="\.\/shared\/minds-design-tokens\.css\?v=4">\n<link rel="stylesheet" href="\.\/produktbibliothek\.css\?v=office8">\n<link rel="stylesheet" href="\.\/herstellerkatalog\.css\?v=office2">/);
   assert.match(seite,/<script src="\.\/shared\/supabase-client\.js\?v=office4"><\/script>/);
-  assert.match(seite,/<script src="\.\/herstellerkatalog\.js\?v=office3"><\/script>/);
+  assert.match(seite,/<script src="\.\/herstellerkatalog\.js\?v=office4"><\/script>/);
   assert.match(seite,/<meta name="robots" content="noindex">/);
   assert.match(shell,/id="officeToolsHersteller" aria-label="Herstellerkatalog öffnen"/);
   assert.match(shell,/NAV_ICONS\.hersteller='<svg /);
-  assert.match(projekte,/getElementById\('officeToolsHersteller'\)\?\.addEventListener\('click',\(\)=>\{\s*window\.location\.href='\.\.\/herstellerkatalog\.html';/);
+  assert.match(projekte,/getElementById\('officeToolsHersteller'\)\?\.addEventListener\('click',\(\)=>werkzeugOeffnen\('\.\.\/herstellerkatalog\.html'\)\);/);
   // Daten: nur die Tabellen des Katalogs und der Bibliothek, Firma nie gelöscht (archivieren).
   for(const t of ['office_hersteller','office_hersteller_kontakte','office_produkte','office_projects','office_members'])assert.match(ui,new RegExp("from\\('"+t+"'\\)"));
   assert.doesNotMatch(ui,/from\('office_hersteller'\)\.delete/);
@@ -103,7 +103,7 @@ test('Produktbibliothek: Karte und Produktblatt zeigen den Kontakt; Firma beim A
   assert.match(pb,/hersteller_id:herstellerIdBeim\(f\.get\('hersteller'\),e\)/,'Formular: Verknüpfung bleibt bei gleichem Namen');
   assert.match(pb,/const herstellerIdBeim=\(name,e\)=>herstellerIdFuer\(name\)\|\|\(e&&String\(name\|\|''\)\.trim\(\)===String\(e\.hersteller\|\|''\)\.trim\(\)\?e\.hersteller_id\|\|null:null\)/);
   assert.match(pb,/if\(ui\.hersteller\)liste=liste\.filter\(e=>e\.hersteller_id===ui\.hersteller\);/);
-  assert.match(read('produktbibliothek.html'),/produktbibliothek\.js\?v=office12/);
+  assert.match(read('produktbibliothek.html'),/produktbibliothek\.js\?v=office13/);
 });
 
 test('Licht und Dokumentarten: Prüfregeln ersetzt, alle bisherigen Werte bleiben, Seite, Leser und Import kennen sie',()=>{

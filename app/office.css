@@ -47,11 +47,17 @@
    Window has a sixth Bandeja lane. Never retain an empty sixth grid slot. */
 @media(max-width:899px){
  .office-app #mainNav{grid-template-columns:repeat(5,minmax(0,1fr))}
+ /* Mit «Nachrichten» sechs Symbole in einer Zeile (01.12.2026; vorher rutschte «Tools» in eine zweite Zeile). */
+ .office-app #mainNav:has(.main-nav-item[data-nav="nachrichten"]:not([hidden])){grid-template-columns:repeat(6,minmax(0,1fr))}
 }
 
 /* Projects are a subview of the same authenticated Window shell, not a second application. */
 .office-app .office-tools-manage{background:none;border:0;padding:0;text-decoration:underline;cursor:pointer}
 .office-app .office-projects-screen{background:#fafafa;min-height:0}
+/* Werkzeuge mit Seitenleiste (01.12.2026): die Werkzeugseite füllt den Bereich neben der Seitenleiste (office-werkzeug.js). */
+.office-app .office-werkzeug-screen{background:var(--m-surface);min-height:0}
+.office-app .office-werkzeug-rahmen{display:block;flex:1;min-height:0;width:100%;border:0;background:var(--m-surface)}
+.office-app .office-werkzeug-rahmen.laedt{visibility:hidden}
 .office-app .office-projects-scroll{height:100%;overflow:auto;padding:30px clamp(20px,5vw,70px) 90px}
 .office-app .office-projects-back{background:transparent;border:0;color:var(--m-link);font:inherit;cursor:pointer;padding:0;margin-bottom:26px}
 .office-app .office-projects-back:hover{color:var(--m-link-hover)}

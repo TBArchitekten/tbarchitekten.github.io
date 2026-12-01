@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>TBA Office · Kostenvergleich</title>
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="./shared/minds-design-tokens.css?v=3">
+<link rel="stylesheet" href="./shared/minds-design-tokens.css?v=4">
 <!-- Dieselbe Sprache wie die Kostenberechnung: ihre Grundregeln, dazu die Tabelle des Vergleichs. -->
 <link rel="stylesheet" href="./kostenberechnung.css?v=office14">
 <link rel="stylesheet" href="./kostenvergleich.css?v=office2">
 <link rel="stylesheet" href="./assistant-surface.css?v=office39">
 <!-- In Work als Reiter (Rahmen): kein Rücksprung-Link, Work hat die Reiter. -->
-<script>if(window.self!==window.top)document.documentElement.classList.add('im-reiter')</script>
+<script>if(window.self!==window.top&&window.name!=='tba-werkzeug')document.documentElement.classList.add('im-reiter')</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js"></script>
 <script src="./office-config.js?v=1"></script>
 <!-- In der Window-App (Konto Office) leiht sich dieser Client die Sitzung der App; im Browser ist es der übliche Office-Client. -->
@@ -27,6 +27,6 @@
 <script src="./kostenvergleich-kern.js?v=office3"></script>
 <script src="./assistant-window.js?v=1"></script>
 <script src="./kostenvergleich-assistent.js?v=office2"></script>
-<script src="./kostenvergleich.js?v=office4"></script>
+<script src="./kostenvergleich.js?v=office5"></script>
 </body>
 </html>

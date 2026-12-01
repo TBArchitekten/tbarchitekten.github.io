@@ -61,7 +61,7 @@ if(params.get('suche')){ui.suche=params.get('suche').slice(0,80);ui.kategorie='a
 if(HERSTELLER&&/^[0-9a-f-]{36}$/i.test(HERSTELLER)){ui.hersteller=HERSTELLER;ui.kategorie='alle'}
 // Aus Work: ?projekt=<id> zeigt die Auswahl dieses Projekts in allen Kategorien.
 const PROJEKT=UUID.test(params.get('projekt')||'')?params.get('projekt'):null;
-const IM_REITER=window.self!==window.top;
+const IM_REITER=window.self!==window.top&&window.name!=='tba-werkzeug';
 if(PROJEKT){ui.projekt=PROJEKT;ui.kategorie='alle'}
 function mitProjekt(href){
   if(!PROJEKT)return href;
@@ -422,6 +422,15 @@ function renderErgebnis(){
         daten.produkte.length?'Nichts gefunden. Andere Kategorie oder weniger Suchbegriffe?':'Die Bibliothek ist noch leer.')+'</p>'+
       '<p class="meta">Am schnellsten mit «Unterlagen hochladen»: Die KI liest Datenblätter, Preislisten und Angebote, du prüfst, die Bibliothek übernimmt.</p></div>')}`;
   el.querySelectorAll('[data-zu-projekt]').forEach(b=>b.addEventListener('click',()=>zuProjekt(daten.produkte.find(e=>e.id===b.dataset.zuProjekt))));
+  // Gari (01.12.2026): ein Klick irgendwo auf die Karte öffnet das Produktblatt, nicht nur auf den Namen. Knöpfe und
+  // Links in der Karte (Zu Projekt, Telefon, E-Mail, Kontakt) behalten ihre eigene Wirkung; markierter Text bleibt markiert.
+  el.onclick=ev=>{
+    if(ev.defaultPrevented||ev.button!==0||ev.target.closest('a,button,input,select,textarea,label,summary'))return;
+    if(String(window.getSelection?.()||'').trim())return;
+    const name=ev.target.closest('.pb-karte')?.querySelector('h2 a[href]');if(!name)return;
+    if(ev.metaKey||ev.ctrlKey||ev.shiftKey){window.open(name.href,'_blank','noopener');return}
+    name.click();
+  };
 }
 function karte(e){
   const b=preisBild(e),doks=dokumenteVon(e);

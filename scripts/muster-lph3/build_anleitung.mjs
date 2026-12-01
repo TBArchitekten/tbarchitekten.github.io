@@ -107,7 +107,7 @@ export function baue(texte,{bib,tpl,vorgang}=daten(),anhang=''){
   const sprung='<nav class="a-sprung" aria-label="'+L.abgaben+'">'+bib.buckets.map(b=>'<a href="#'+b.id+'">'+b.id+' · <span lang="de">'+esc(b.title)+'</span></a>').join('')+'</nav>';
   const html='<!doctype html>\n<html lang="'+texte.sprache+'">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'+
     '<title>'+esc(texte.titel)+'</title>\n<meta name="description" content="'+esc(texte.beschreibung)+'">\n'+
-    '<link rel="stylesheet" href="./shared/minds-design-tokens.css?v=3">\n<link rel="stylesheet" href="./anleitung.css?v=office8">\n<style>'+STIL+'</style>\n</head>\n<body>\n'+
+    '<link rel="stylesheet" href="./shared/minds-design-tokens.css?v=4">\n<link rel="stylesheet" href="./anleitung.css?v=office8">\n<style>'+STIL+'</style>\n</head>\n<body>\n'+
     '<header class="a-top"><div class="a-top-in"><span class="a-brand">'+esc(L.marke)+'</span><a class="a-back" href="./muster-planner.html">'+esc(L.zurueck)+'</a></div></header>\n<main class="a-wrap">\n'+
     ersetzen(texte.einleitung)+'\n'+ersetzen(texte.teil1)+'\n'+
     '<section class="kap" id="karten"><p class="kicker">'+L.teil2kicker+'</p><h2>'+L.teil2titel+'</h2>'+ersetzen(texte.teil2)+sprung+'</section>\n'+
