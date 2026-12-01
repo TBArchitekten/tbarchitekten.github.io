@@ -2036,11 +2036,30 @@ function threadMessageMarkup(m){
   const deliverables=groups.deliverables.length?`<div class="work-thread-artifacts">${groups.deliverables.slice(0,8).map(a=>a?.storage_path?`<a href="#" data-thread-artifact="${esc(a.storage_path)}"><span>${esc(threadArtifactLabel(a.kind))}</span>${esc(a.title||'Datei')}</a>`:'').join('')}</div>`:'';
   // Messages Claude saved through the Window connector carry their author.
   const author=m.metadata?.source==='claude_connector'&&role==='assistant'?'<div class="work-thread-author">Claude</div>':'';
+  const anhaenge=role==='user'&&Array.isArray(m.metadata?.attachments)&&m.metadata.attachments.length?`<div class="work-thread-anhaenge-verlauf">${m.metadata.attachments.slice(0,3).map(a=>{
+    const pfad=String(a?.path||''),name=String(a?.name||'Datei');if(!pfad)return '';
+    if(String(a?.mime||'').startsWith('image/'))return `<button type="button" class="work-thread-anhang-bild" data-thread-upload-open="${esc(pfad)}" aria-label="${esc(name)} öffnen"><img data-thread-upload="${esc(pfad)}" alt="${esc(name)}"></button>`;
+    return `<a href="#" class="work-thread-anhang-datei" data-thread-upload-file="${esc(pfad)}">${esc(name)}</a>`;
+  }).join('')}</div>`:'';
   // App notices (Bestätigt, Verworfen, Keine Antwort möglich) are system lines, not Romy (08.11.2026).
   if(role==='assistant'&&m.metadata?.author==='system')return `<article class="work-thread-message assistant is-event"><div class="work-thread-message-copy">${esc(m.content||'')}</div></article>`;
-  return `<article class="work-thread-message ${role}${author?' from-claude':''}">${author}${copy?`<div class="work-thread-message-copy">${window.ISABELLA_APP?.formatMessageText?.(copy)||esc(copy).replace(/\n/g,'<br>')}</div>`:''}${previews}${deliverables}${sources.length?`<details><summary>Quellen</summary>${sources.slice(0,6).map(s=>`<div class="small">${esc(s.title||s.url||'Fuente')}</div>`).join('')}</details>`:''}${!OFFICE&&role==='assistant'&&!sources.length&&!author?'<div class="work-thread-source-boundary">Esta respuesta no incluye fuentes citadas verificables.</div>':''}${role==='assistant'&&m.metadata?.incomplete_response?`<div class="message-incomplete">Antwort unterbrochen. Der Text ist unvollständig.<button type="button" data-thread-continue="${esc(m.client_key||m.id||'')}">Antwort fortsetzen</button></div>`:''}</article>`;
+  return `<article class="work-thread-message ${role}${author?' from-claude':''}">${author}${anhaenge}${copy?`<div class="work-thread-message-copy">${window.ISABELLA_APP?.formatMessageText?.(copy)||esc(copy).replace(/\n/g,'<br>')}</div>`:''}${previews}${deliverables}${sources.length?`<details><summary>Quellen</summary>${sources.slice(0,6).map(s=>`<div class="small">${esc(s.title||s.url||'Fuente')}</div>`).join('')}</details>`:''}${!OFFICE&&role==='assistant'&&!sources.length&&!author?'<div class="work-thread-source-boundary">Esta respuesta no incluye fuentes citadas verificables.</div>':''}${role==='assistant'&&m.metadata?.incomplete_response?`<div class="message-incomplete">Antwort unterbrochen. Der Text ist unvollständig.<button type="button" data-thread-continue="${esc(m.client_key||m.id||'')}">Antwort fortsetzen</button></div>`:''}</article>`;
+}
+async function hydrateThreadUploads(root){
+  const bucket=window.ISABELLA_APP?.chatUploads?.bucket?.()||'isabella-uploads';
+  const nodes=[...root.querySelectorAll?.('[data-thread-upload],[data-thread-upload-file]')||[]].filter(n=>!n.dataset.geladen);
+  await Promise.all(nodes.map(async node=>{
+    try{
+      const pfad=String(node.dataset.threadUpload||node.dataset.threadUploadFile||'');if(!pfad)return;
+      const {data}=await sb.storage.from(bucket).createSignedUrl(pfad,3600);if(!data?.signedUrl)return;
+      node.dataset.geladen='1';
+      if(node.matches('img')){node.src=data.signedUrl;const b=node.closest('[data-thread-upload-open]');if(b)b.onclick=()=>window.open(data.signedUrl,'_blank','noopener')}
+      else{node.href=data.signedUrl;node.target='_blank';node.rel='noopener'}
+    }catch{}
+  }));
 }
 async function hydrateThreadArtifacts(root=document){
+  void hydrateThreadUploads(root);
   const files=[...root.querySelectorAll?.('[data-thread-artifact]')||[]],images=[...root.querySelectorAll?.('[data-thread-artifact-image]')||[]];
   await Promise.all([...files,...images].map(async node=>{
     try{
@@ -2056,6 +2075,45 @@ async function hydrateThreadArtifacts(root=document){
 }
 // Ephemeral transport/presentation state, never a persisted epistemic fact.
 const threadInFlight=new Set();
+// Anhänge, die im Thread auf das Senden warten (01.12.2026): höchstens drei wie im Chat, nur im Speicher der Seite.
+const threadAnhaenge=new Map(),threadAnhangUrls=new Map();
+function threadFeldHoehe(feld){
+  if(!feld)return;
+  const max=Math.max(120,Math.min(Math.round((window.innerHeight||800)*.4),320));
+  feld.style.height='auto';feld.style.height=Math.min(feld.scrollHeight+2,max)+'px';
+  feld.style.overflowY=feld.scrollHeight+2>max?'auto':'hidden';
+}
+function threadAnhaengeDazu(id,dateien){
+  const erlaubt=window.ISABELLA_APP?.chatUploads?.supported||(()=>true);
+  const neu=(dateien||[]).filter(f=>erlaubt(f));
+  if((dateien||[]).length&&!neu.length){setThreadProgress(id,'error','Dieses Format wird noch nicht unterstützt. Möglich sind PDF, Office-Dokumente, Text, CSV, JSON oder Bilder.');return}
+  const vorher=threadAnhaenge.get(id)||[],alle=[...vorher,...neu];
+  if(alle.length>3)setThreadProgress(id,'error','Höchstens drei Anhänge pro Nachricht.');
+  threadAnhaenge.set(id,alle.slice(0,3));
+  threadAnhaengeZeichnen(id);
+}
+function threadAnhaengeLeeren(id){
+  for(const f of threadAnhaenge.get(id)||[]){const u=threadAnhangUrls.get(f);if(u)URL.revokeObjectURL(u);threadAnhangUrls.delete(f)}
+  threadAnhaenge.delete(id);threadAnhaengeZeichnen(id);
+}
+function threadAnhaengeZeichnen(id){
+  const box=$('#workThreadAttachments');if(!box||activeThreadId!==id)return;
+  const liste=threadAnhaenge.get(id)||[];
+  box.hidden=!liste.length;
+  box.innerHTML=liste.map((f,i)=>{
+    const name=esc(f.name||'Datei'),weg=`<button type="button" data-thread-anhang-weg="${i}" aria-label="${name} entfernen">×</button>`;
+    if(window.TBA_ZWISCHENABLAGE?.istBild?.(f)){
+      let u=threadAnhangUrls.get(f);if(!u){u=URL.createObjectURL(f);threadAnhangUrls.set(f,u)}
+      return `<div class="work-thread-anhang-wartet is-bild"><img src="${esc(u)}" alt="${name}">${weg}</div>`;
+    }
+    return `<div class="work-thread-anhang-wartet"><span>${name}</span>${weg}</div>`;
+  }).join('');
+  box.querySelectorAll('[data-thread-anhang-weg]').forEach(b=>b.onclick=()=>{
+    const liste2=[...(threadAnhaenge.get(id)||[])],[f]=liste2.splice(Number(b.dataset.threadAnhangWeg),1);
+    const u=f&&threadAnhangUrls.get(f);if(u)URL.revokeObjectURL(u);if(f)threadAnhangUrls.delete(f);
+    threadAnhaenge.set(id,liste2);threadAnhaengeZeichnen(id);
+  });
+}
 let threadProgress={id:null,phase:'',label:''};
 function setThreadProgress(id,phase,label){
   threadProgress={id,phase,label};
@@ -2095,7 +2153,7 @@ async function renderThreadConversation(id){
     body.innerHTML=`<section class="work-thread-conversation">
       <header class="work-thread-head"><button data-thread-back class="text-btn">‹ Threads</button><div><strong>${esc(thread.title)}</strong><span>${esc(project.name)}</span></div>${OFFICE?'':`<a class="work-thread-claude" href="${esc(claudeContinueUrl(thread))}" target="_blank" rel="noopener" title="Abrir este tema en Claude con el conector Window">In Claude fortsetzen</a>`}<button data-thread-actions class="work-thread-head-more" aria-label="Thread-Optionen">•••</button></header>
       ${themenblattMarkup(thread)}<div class="work-thread-log" id="workThreadLog">${messages.map(threadMessageMarkup).join('')||'<div class="work-thread-empty">Dieser Thread ist noch leer. Stellen Sie die erste Frage.</div>'}</div>
-      <div class="work-thread-compose-region"><div id="workThreadProgress" class="chat-activity work-thread-progress" role="status" aria-live="polite" data-phase="${esc(threadProgress.phase)}" ${threadProgress.id===thread.id&&threadProgress.label?'':'hidden'}>${threadProgress.id===thread.id?esc(threadProgress.label):''}</div><form class="work-thread-composer ${threadInFlight.has(thread.id)?'is-busy':''}" id="workThreadForm"><textarea id="workThreadInput" rows="1" placeholder="${esc(KI('{name} fragen: '))}${esc(thread.title)} …"></textarea><button class="send" aria-label="Senden"><svg class="chat-ui-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button></form></div>
+      <div class="work-thread-compose-region"><div id="workThreadProgress" class="chat-activity work-thread-progress" role="status" aria-live="polite" data-phase="${esc(threadProgress.phase)}" ${threadProgress.id===thread.id&&threadProgress.label?'':'hidden'}>${threadProgress.id===thread.id?esc(threadProgress.label):''}</div><div class="work-thread-anhaenge" id="workThreadAttachments" hidden></div><form class="work-thread-composer ${threadInFlight.has(thread.id)?'is-busy':''}" id="workThreadForm"><textarea id="workThreadInput" rows="1" placeholder="${esc(KI('{name} fragen: '))}${esc(thread.title)} …"></textarea><button type="button" class="work-thread-anhang" id="workThreadAttach" aria-label="Bild oder Datei anhängen" title="Bild oder Datei anhängen (auch mit Strg+V)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m21.4 11.6-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg></button><input type="file" id="workThreadFile" multiple hidden accept="image/*,.pdf,.txt,.md,.csv,.json,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.eml"><button class="send" aria-label="Senden"><svg class="chat-ui-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button></form></div>
     </section>`;
     $('[data-thread-back]').onclick=()=>{activeThreadId=null;void renderThreads()};
     $('[data-thread-actions]').onclick=()=>openThreadActions(thread);
@@ -2110,15 +2168,41 @@ async function renderThreadConversation(id){
     $('#workThreadInput')?.addEventListener('keydown',e=>{
       if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('#workThreadForm')?.requestSubmit()}
     });
+    // Gari (01.12.2026): das Feld wächst mit dem Text wie im Chat; Strg+V legt einen Bildschirmausschnitt bereit.
+    $('#workThreadInput')?.addEventListener('input',e=>threadFeldHoehe(e.target));
+    $('#workThreadInput')?.addEventListener('paste',e=>{
+      const bilder=window.TBA_ZWISCHENABLAGE?.bilder?.(e)||[];
+      if(!bilder.length)return;
+      e.preventDefault();threadAnhaengeDazu(thread.id,bilder);
+    });
+    $('#workThreadAttach')?.addEventListener('click',()=>$('#workThreadFile')?.click());
+    $('#workThreadFile')?.addEventListener('change',e=>{const f=[...(e.target.files||[])];e.target.value='';threadAnhaengeDazu(thread.id,f)});
+    threadAnhaengeZeichnen(thread.id);
     void hydrateThreadArtifacts(body);
     requestAnimationFrame(()=>{const log=$('#workThreadLog');if(log)log.scrollTop=log.scrollHeight});
   }catch(e){console.error(e);body.innerHTML='<div class="work-empty">Dieser Thread konnte nicht geöffnet werden.</div>'}
 }
 async function sendThreadMessage(thread,overrideMessage=null){
   if(threadInFlight.has(thread.id))return;
-  const input=$('#workThreadInput'),message=String(overrideMessage??input?.value??'').trim();if(!message)return;
+  const input=$('#workThreadInput'),typed=String(overrideMessage??input?.value??'').trim();
+  const files=overrideMessage===null?[...(threadAnhaenge.get(thread.id)||[])]:[];
+  if(!typed&&!files.length)return;
+  const message=typed||(files.every(f=>window.TBA_ZWISCHENABLAGE?.istBild?.(f))?'Ich sende dir dieses Bild.':'Ich sende dir diese Datei.');
   threadInFlight.add(thread.id);
-  if(input){input.disabled=true;if(overrideMessage===null)input.value=''}
+  if(input){input.disabled=true;if(overrideMessage===null){input.value='';threadFeldHoehe(input)}}
+  let attachments=[];
+  if(files.length){
+    setThreadProgress(thread.id,'sending',files.length===1?'Anhang wird hochgeladen …':'Anhänge werden hochgeladen …');
+    try{attachments=await window.ISABELLA_APP.chatUploads.upload(files)}
+    catch(e){
+      setThreadProgress(thread.id,'error',e?.message||'Der Anhang konnte nicht hochgeladen werden.');
+      threadInFlight.delete(thread.id);
+      if(input){input.disabled=false;if(!input.value){input.value=typed;threadFeldHoehe(input)}}
+      return;
+    }
+    threadAnhaengeLeeren(thread.id);
+  }
+  const requestId=crypto.randomUUID();
   // Un solo motor (Gari, 28.11.2026): der Thread läuft auf demselben Motor wie der Chat mit Romy (isabella-chat).
   // Frage und Antwort schreibt der Server in das Gespräch des Threads (der Browser darf im Office nur eigene Züge
   // schreiben); die Seite schickt die Frage mit einer Anfrage-ID und lädt danach das Gespräch neu.
@@ -2127,18 +2211,19 @@ async function sendThreadMessage(thread,overrideMessage=null){
     await ensureThreadConversation(thread);
     if(activeThreadId===thread.id&&view==='threads'){
       const log=$('#workThreadLog');
-      if(log){log.querySelector('.work-thread-empty')?.remove();log.insertAdjacentHTML('beforeend',threadMessageMarkup({role:'user',content:message}));log.scrollTop=log.scrollHeight}
+      if(log){log.querySelector('.work-thread-empty')?.remove();log.insertAdjacentHTML('beforeend',threadMessageMarkup({role:'user',content:message,metadata:{attachments}}));void hydrateThreadArtifacts(log);log.scrollTop=log.scrollHeight}
     }
     setThreadProgress(thread.id,'thinking',KI('{Wer} sieht sich den Projektkontext an …'));
     const state=window.ISABELLA_APP?.getState?.()||{};
     const result=await window.ISABELLA_AI.ask(message,state,{
       workThread:{id:thread.id,project:project.name},
-      durableRequestId:crypto.randomUUID(),
+      durableRequestId:requestId,attachments,
       onProgress:event=>{if(event?.label)setThreadProgress(thread.id,'thinking',String(event.label))},
       onTextDelta:()=>setThreadProgress(thread.id,'thinking',KI('{Wer} schreibt …'))
     });
     const reply=String(result?.reply||result?.streamed_text||'').trim();
     const proposal=result?.proposal||(Array.isArray(result?.proposals)?result.proposals[0]:null);
+    if(attachments.length)await window.ISABELLA_APP.chatUploads.remember?.(requestId,attachments);
     await sb.from('minds_work_threads').update({last_activity_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq('id',thread.id);
     setThreadProgress(thread.id,'received',result?.incomplete?'Teilantwort erhalten. Sie können sie fortsetzen.':reply?'Antwort erhalten.':'Anfrage bearbeitet; es kam keine Textantwort.');
     setStatus('');
@@ -2146,6 +2231,7 @@ async function sendThreadMessage(thread,overrideMessage=null){
     if(proposal&&!result?.incomplete)window.MINDS_PROPOSALS?.edit?.(proposal);
   }catch(e){
     console.error(e);
+    if(attachments.length)await window.ISABELLA_APP.chatUploads.remember?.(requestId,attachments);
     setThreadProgress(thread.id,'error','Die Antwort wurde nicht abgeschlossen. Bitte vor dem erneuten Senden den Verlauf prüfen: Die Nachricht könnte gespeichert sein.');
     if(activeThreadId===thread.id&&view==='threads')await renderThreads();
   }finally{
