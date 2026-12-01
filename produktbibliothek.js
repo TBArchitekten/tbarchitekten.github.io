@@ -423,12 +423,13 @@ function renderErgebnis(){
       '<p class="meta">Am schnellsten mit «Unterlagen hochladen»: Die KI liest Datenblätter, Preislisten und Angebote, du prüfst, die Bibliothek übernimmt.</p></div>')}`;
   el.querySelectorAll('[data-zu-projekt]').forEach(b=>b.addEventListener('click',()=>zuProjekt(daten.produkte.find(e=>e.id===b.dataset.zuProjekt))));
   // Gari (01.12.2026): ein Klick irgendwo auf die Karte öffnet das Produktblatt, nicht nur auf den Namen. Knöpfe und
-  // Links in der Karte (Zu Projekt, Telefon, E-Mail, Kontakt) behalten ihre eigene Wirkung; markierter Text bleibt markiert.
+  // Links in der Karte (Zu Projekt, Telefon, E-Mail, Kontakt) behalten ihre eigene Wirkung; markierter Text bleibt markiert;
+  // ein neuer Tab (Strg, Cmd, Umschalt) behält im Projekt das Projekt, wie ein Klick auf den Namen.
   el.onclick=ev=>{
     if(ev.defaultPrevented||ev.button!==0||ev.target.closest('a,button,input,select,textarea,label,summary'))return;
     if(String(window.getSelection?.()||'').trim())return;
     const name=ev.target.closest('.pb-karte')?.querySelector('h2 a[href]');if(!name)return;
-    if(ev.metaKey||ev.ctrlKey||ev.shiftKey){window.open(name.href,'_blank','noopener');return}
+    if(ev.metaKey||ev.ctrlKey||ev.shiftKey){window.open(mitProjekt(name.getAttribute('href')),'_blank','noopener');return}
     name.click();
   };
 }

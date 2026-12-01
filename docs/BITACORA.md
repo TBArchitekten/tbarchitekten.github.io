@@ -17,6 +17,21 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-01 · Herstellerkarten öffnen mit einem Klick · Claude
+- Qué cambió y por qué: Gari (01.12.2026) auf die Frage, ob die Karten im Herstellerkatalog wie die Produktkarten öffnen sollen: «Sí, hazlo también».
+  - Ein Klick irgendwo auf die Karte einer Firma öffnet das Firmenblatt, nicht nur der Name.
+  - Links in der Karte (Telefon, E-Mail, Website, Produkte der Firma), markierter Text und Strg-, Cmd- oder Umschalt-Klick (neuer Tab) bleiben, wie sie sind.
+  - Im Projekt behält ein neuer Tab das Projekt, wie ein Klick auf den Namen; dasselbe jetzt auch bei den Produktkarten (vorher öffnete Strg-Klick dort das Blatt ohne Projekt).
+- Archivos: `herstellerkatalog.js` (office5), `herstellerkatalog.css` (office3), `produktbibliothek.js` (office14), Seiten und Versionsstifte; Tests `tests/office-herstellerkatalog.test.mjs`, `tests/browser/office-herstellerkatalog.chromium.mjs`.
+- Base de datos: ninguna.
+- Deploy de funciones: ninguno.
+- Cómo se probó: `node --test` 745 grün; Chromium `office-herstellerkatalog` (8, neu: Karte, Strg-Klick im Projekt bei Firma und Produkt) und `office-produktbibliothek` (8) grün.
+- Quedó pendiente o sin probar: nada.
+- Riesgos o decisiones que necesitan a Gari: ninguno.
+- PR: (folgt)
+
+---
+
 ### 2026-12-01 · Nachrichten wie der Assistent, Dateien in Direktnachrichten, Werkzeuge mit Seitenleiste, Produktkarten · Claude
 - Qué cambió y por qué: vier Wünsche von Gari (01.12.2026).
   - **Eingabefeld der Nachrichten** («tiene que ser el mismo estilo y el mismo diseño» wie im Chat mit dem Assistenten):

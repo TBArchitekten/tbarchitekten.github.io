@@ -5,6 +5,9 @@
 .hk-karte h2 a{color:var(--m-ink);text-decoration:none}
 .hk-karte h2 a:hover{color:var(--m-link)}
 .hk-karte .meta{margin:0}
+/* Die ganze Karte öffnet das Firmenblatt (01.12.2026), wie bei den Produkten. */
+.hk-grid .hk-karte{cursor:pointer;transition:border-color var(--m-motion-fast) var(--m-ease),box-shadow var(--m-motion-fast) var(--m-ease)}
+.hk-grid .hk-karte:hover{border-color:var(--m-border-strong);box-shadow:0 2px 10px var(--m-hairline)}
 .hk-produkte{margin:0;font-size:14px;line-height:1.45;color:var(--m-ink);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .hk-kontakt{margin:0;display:grid;gap:6px;font-size:13px;line-height:1.4}
 .hk-kontakt div{display:grid;grid-template-columns:104px minmax(0,1fr);gap:8px}
