@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 
 const read=f=>readFileSync(new URL('../'+f,import.meta.url),'utf8');
-const MIG='supabase/migrations/20261201180000_office_chat_dateien_direkt.sql';
+const MIG='supabase/migrations/20261201173238_office_chat_dateien_direkt.sql';
 
 test('Migration: privater Speicher, eine Lese- und eine Hochlade-Regel, nichts überschreiben oder löschen',()=>{
   const sql=read(MIG);
