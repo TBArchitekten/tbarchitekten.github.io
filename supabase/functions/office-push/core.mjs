@@ -144,10 +144,12 @@ export function endpunktErlaubt(endpoint) {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-// Wohin ein Klick führt, relativ zur App (/app/): der Chat zum Gespräch, eine Anfrage nach Heute, sonst der Assistent.
+// Wohin ein Klick führt, relativ zur App (/app/): der Chat zum Gespräch, eine Anfrage nach Heute, ein Hinweis aus dem
+// Abgleich von Fristen und Wissen zu «Fristen prüfen» im Wissen des Projekts, sonst der Assistent.
 export function webZiel(m) {
   const quelle = UUID.test(String(m?.quelle_id || "")) ? String(m.quelle_id) : "";
   if (m?.ziel === "chat" && quelle) return "./#section=nachrichten&chat=" + quelle;
+  if (m?.ziel === "wissen" && quelle) return "./#section=work&projekt=" + quelle + "&wissen=pruefen";
   if (String(m?.dedupe || "").startsWith("anfrage:")) return "./#section=feed";
   return "./#section=assistant";
 }

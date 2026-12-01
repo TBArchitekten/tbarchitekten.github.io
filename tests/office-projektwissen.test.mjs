@@ -309,12 +309,12 @@ test('Oberfläche: Reiter «Wissen» neben Panorama, geladen vor work.js, liest 
   assert.match(work,/\['overview','planner','knowledge'\]\.includes\(b\.dataset\.workView\)/);
   assert.match(work,/:view==='knowledge'\?\(OFFICE\?renderWissen\(\):renderKnowledge\(\)\)/);
   assert.match(work,/isCurrent:\(\)=>current===workRenderVersion&&view==='knowledge'&&project\?\.id===id/);
-  assert.ok(index.indexOf('<script src="./office-wissen.js?v=office7"></script>')>0);
-  assert.ok(index.indexOf('./office-wissen.js?v=office7')<index.indexOf('./work.js?v=office74'),'vor work.js');
-  assert.match(index,/<link rel="stylesheet" href="\.\/office-wissen\.css\?v=office2">/);
-  // Keine direkten Schreibzugriffe; nur die zwei Funktionen für das Team.
+  assert.ok(index.indexOf('<script src="./office-wissen.js?v=office8"></script>')>0);
+  assert.ok(index.indexOf('./office-wissen.js?v=office8')<index.indexOf('./work.js?v=office74'),'vor work.js');
+  assert.match(index,/<link rel="stylesheet" href="\.\/office-wissen\.css\?v=office3">/);
+  // Keine direkten Schreibzugriffe; nur die Funktionen für das Team (seit 01.12.2026 auch «Passt so» im Abgleich der Fristen).
   assert.doesNotMatch(js,/\.(insert|update|upsert|delete)\(/);
-  assert.deepEqual([...js.matchAll(/\.rpc\('([a-z_]+)'/g)].map(m=>m[1]).sort(),['office_wissen_beitrag_teilen','office_wissen_entscheidung_pruefen']);
+  assert.deepEqual([...js.matchAll(/\.rpc\('([a-z_]+)'/g)].map(m=>m[1]).sort(),['office_abgleich_hinweis_passt','office_wissen_beitrag_teilen','office_wissen_entscheidung_pruefen']);
   // Wer nicht im Team ist, bekommt eine Erklärung; Sie-Form.
   assert.match(js,/Sie gehören nicht zum Team von «/);
   assert.doesNotMatch(js.replace(/\/\/[^\n]*/g,''),/\b(du|dein|deine|dich|dir)\b/i);
