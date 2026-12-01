@@ -1,5 +1,7 @@
 # TBA Office · Estado actual
 
+**Stand 01.12.2026 · Claude · Bernried auf v0.3.6:** Gari hat die 38 Korrekturen der Durchsicht v0.3.6 freigegeben (01.12.), und der Planner von Bernried hat sie übernommen. Alle 51 Karten des Projekts haben jetzt den Inhalt von v0.3.6. 25 Karten tragen `template_version` 0.3.6-draft; die übrigen 26 waren schon gleich und behalten ihre ältere Versionsangabe. Projektbezogene Notizen bleiben; `L3.WEI.1` gibt es im Projekt nicht.
+
 **Stand 01.12.2026 · Claude · Planner LPH 3 erklärt:** Aufgabenbibliothek LPH 3 **v0.3.6** (52 Karten, **365 Prüfpunkte**; gestrichene Prüfpunkte behalten ihre Nummer, `retired.pruefpunkte`) mit Muster-Terminplan LPH 3 **v1.7** (M01 «an die Fachplaner übermittelt (beauftragte und angefragte)»). Neue **Anleitung zum Planner LPH 3** (`planner-lph3-hilfe.html`), aus der Bibliothek gebaut (`scripts/muster-lph3/build_anleitung.mjs`): jede Karte, jeder Prüfpunkt mit Erklärung und Beispielen; verlinkt aus Muster-Planner, Projektkarten («Anleitung zu dieser Karte»), Terminplan-Anleitung und Projektstart. Die Korrekturen der Durchsicht stehen als Entwurf im Muster; Bernried hat nur die freigegebenen Texte.
 
 **Stand 30.11.2026 · Claude · Assistent fragt nach:** Kern v8: Gibt es einen nächsten Schritt oder etwas, das der Assistent wirklich wissen will, schließt er mit einer einzigen konkreten Frage; leere Schlussformeln entfallen.
