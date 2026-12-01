@@ -17,6 +17,71 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-01 · Produktbibliothek: «Unterlagen hochladen» – mehrere Dateien, die KI ordnet, Fotos aus den PDFs · Claude
+- Qué cambió y por qué: Gari (01.12.2026): Eine Kollegin will Dachfenster in die Produktbibliothek bringen. Statt eines einzelnen Herstellerdatenblatts sollen Unterlagen hochgeladen werden, und die KI soll alles ordnen, wie es bisher Claude im Chat gemacht hat (Bodenbeläge, 24.11.). Der Vorschlag mit Recherche (Submittal: Hochladen, Analysieren, Extrahieren, Prüfen; Fohlio: Spec-Book-Import mit Prüfung; Programa: Produkt aus der Herstellerseite) ist am 01.12. freigegeben.
+  - **Entscheidung (Gari, 01.12.):**
+    - In die Produktbibliothek kommt jedes Produkt, das für ein Projekt relevant ist, also auch Fenster, Türen und Dachfenster. Das ersetzt «Fenster und Türen nicht» vom 23.11.
+    - Über Licht spricht Gari später; für Licht ist nichts Eigenes gebaut.
+  - **«Unterlagen hochladen»** (`?neu=unterlagen`, Knopf in der Bibliothek und im Reiter «Produkte» eines Projekts):
+    - bis 12 Dateien (PDF, JPG, PNG, WebP; je 25 MB), optional «für ein Projekt»;
+    - bis 8 MB liest die KI die Datei;
+    - ein größeres PDF als Text seiner Seiten (bis 60 Seiten, pdf.js im Browser);
+    - ein großes Bild verkleinert.
+  - **Lesen (`office-produkt-ai`, `lesen_v2`):**
+    - Je Unterlage bis 8 Produkte (Katalog, Preisliste, Angebot), jedes mit Merkmalen und Preisen samt Seite und mit den Seiten, auf denen ein Foto des Produkts ist.
+    - Fehlende Felder auch für Fenster und Türen (Uw, Ug, g, Schallschutz …).
+    - Dachfenster und Lichtkuppeln sind «Fenster und Türen».
+  - **Ordnen (`ordnen`, nur Text):**
+    - Welche Quellen dasselbe Produkt sind (Datenblatt + Zeile der Preisliste + Angebot).
+    - Welche schon in der Bibliothek stehen: ähnliche Einträge vorgefiltert, eine id nur aus dieser Liste.
+    - Familie wörtlich aus den bekannten.
+    - Die Funktion prüft jede ref; was das Modell vergisst, wird eine eigene Karte. Ohne Antwort ordnet die Seite nach Hersteller und Name.
+  - **Fotos:**
+    - Aus den PDFs: pdf.js zeichnet die Seite, die Operatorliste sagt, wo Bilder liegen, ausgeschnitten wird das Bild.
+    - Seiten in dieser Reihenfolge: die Seiten, die die KI als Foto nennt; die, auf denen der Text das Produkt nennt; die erste.
+    - Ein Bild, das selbst ein Produktfoto ist, geht vor.
+    - Die Person wählt das Foto oder keines.
+  - **Prüfen:** eine Seite mit einer Karte je Produkt.
+    - Felder: Neu oder «zu … hinzufügen», Foto, Kategorie, Name, Hersteller (mit Herstellerkatalog), Serie, Familie, Beschreibung, Code im Projekt.
+    - Angaben und Preise mit Datei und Seite, abwählbar; die Art des Preises lässt sich ändern.
+    - Die Art jedes Dokuments; was in keiner Unterlage steht.
+    - Bei einem vorhandenen Eintrag steht «ersetzt «alt»» an jeder Angabe, die ersetzt würde.
+    - Unterlagen ohne Karte lassen sich einer Karte zuordnen, sonst werden sie nicht gespeichert.
+  - **Übernehmen:** je Karte mit der Sitzung der Person, wie beim Datenblatt.
+    - Neuer Eintrag «geprüft», Hersteller verknüpft.
+    - Jede Unterlage beim Eintrag; liegt eine bei mehreren Produkten, wird sie bei jedem gespeichert.
+    - Angaben mit `dokument_id` der Unterlage, aus der sie stammen.
+    - Preise mit Dokument, Seite und Quelle. Ein Angebot bekommt das gewählte Projekt, ein Listenpreis nicht.
+    - Das Foto wird als «Bild» gespeichert.
+    - Mit Projekt: Verwendung «vorgeschlagen» mit dem nächsten Code (FE-01 …); ein belegter Code wird einmal neu vergeben.
+    - Eine Karte, die nicht klappt, bleibt markiert und lässt sich erneut übernehmen.
+  - **Preise automatisch:**
+    - Preise aus den Unterlagen kommen mit der Karte.
+    - Die Familie zeigt ihre Preise wie bisher.
+    - Neu auf dem Produktblatt: **«Kennwerte aus eigenen Projekten»**.
+      - Dieselbe Suche wie im Inspektor der Kostenberechnung (`kosten-pool.js`), nach Familie, sonst Name, mit der KG der Preise.
+      - Werte wie eingetragen, mit Kostenstand; ein Vergleich, kein Preis des Produkts.
+      - Ausgeblendet, wenn beim Eintrag oder seiner Familie schon Ansätze aus Kostenberechnungen stehen; so steht nichts doppelt.
+  - **KG-Hinweis für Fenster und Türen:** 334 außen, 344 innen, 362 Dachfenster und Lichtkuppeln.
+- Archivos:
+  - Seite: `produktbibliothek-import.js` (neu, rein: Dateiplan, Bilder einer Seite, Ähnlichkeit, Karten), `produktbibliothek.js` (office12), `produktbibliothek.html`, `produktbibliothek.css` (office7, auch in `herstellerkatalog.html` und `controlling.html`).
+  - Funktion: `supabase/functions/office-produkt-ai/core.mjs` und `index.ts` (`lesen` bleibt für das Produktblatt).
+  - Tests: `tests/office-produkt-import.test.mjs` (neu); `tests/browser/office-produktbibliothek.chromium.mjs` (Ablauf mit drei PDFs, eines über 8 MB, Foto aus dem PDF, vorhandener Eintrag, Kennwerte, iPhone); Pins in `tests/office-produktbibliothek.test.mjs`, `tests/office-herstellerkatalog.test.mjs`, `tests/office-controlling.test.mjs` und im Rahmen-Test des Herstellerkatalogs.
+- Base de datos: ninguna.
+- Deploy de funciones: `office-produkt-ai` über `deploy-functions.yml`.
+- Cómo se probó:
+  - `node --test tests/*.test.cjs tests/*.test.mjs` (718 grün); Chromium: Produktbibliothek 7/7, Herstellerkatalog 7/7, Controlling 9/9.
+  - Lage der Bilder mit dem echten pdf.js in Node gegen ein PDF mit eingebettetem Bild.
+  - Bildschirmfotos von «Karten prüfen» und Produktblatt (lokal, nicht im Repo).
+- Quedó pendiente o sin probar:
+  - Der erste echte Lauf mit dem Modell (Unterlagen der Kollegin).
+  - Ein gescanntes PDF über 8 MB ohne Text kann die KI nicht lesen, es lässt sich nur einer Karte zuordnen.
+  - Von großen Katalogen liest sie die ersten 60 Seiten.
+- Riesgos o decisiones que necesitan a Gari: Fotos aus Herstellerunterlagen sind für die interne Bibliothek; vor einer Weitergabe nach außen die Rechte prüfen (wie am 24.11.).
+- PR: #265
+
+---
+
 ### 2026-12-01 · Samantha kennt «Fristen prüfen»; Migrationen erkennen angewandte Versionen · Claude
 - Qué cambió y por qué: Gari (01.12.2026): «Samantha en el chat todavía no conoce estos avisos … esto hay que resolverlo también».
   - **Im Motor (Window, gari01234/minds#362, Kopie aus `f641cc0`):** der Assistent sieht die offenen Hinweise von «Fristen prüfen».

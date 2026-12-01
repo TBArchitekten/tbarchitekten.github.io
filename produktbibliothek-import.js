@@ -1,0 +1,252 @@
+/* TBA Office · Produktbibliothek · Unterlagen hochladen (01.12.2026, Claude; Vorschlag von Gari am 01.12.2026 freigegeben).
+   Rein und ohne DOM: was aus mehreren Unterlagen gelesen wurde, wird zu Karten geordnet, bevor die Person prüft.
+   - Welche Datei wie gelesen wird: bis 8 MB als Datei, ein größeres PDF als Text seiner Seiten (pdf.js im Browser).
+   - Wo auf einer PDF-Seite Bilder liegen (aus der Operatorliste von pdf.js), damit die Karte ein echtes Foto bekommt.
+   - Welche Einträge der Bibliothek ähnlich sind, damit nichts doppelt angelegt wird.
+   - Wie die Quellen einer Gruppe zu einer Karte werden: jede Angabe und jeder Preis behält Datei und Seite.
+   Vergleichbare Werkzeuge (Recherche 01.12.2026): Submittal (Hochladen, Analysieren, Extrahieren, Prüfen und Speichern),
+   Fohlio (Spec-Book-Import mit Prüfung vor dem Einfügen), Programa (Produkt aus der Herstellerseite mit Bildern und Preis).
+   Hier dazu: die Seite zu jeder Angabe, vorhandene Einträge werden ergänzt statt verdoppelt, Preise behalten ihre Herkunft. */
+(function(root,factory){
+  const api=factory();
+  if(typeof module==='object'&&module.exports)module.exports=api;
+  if(root)root.TBA_PRODUKT_IMPORT=api;
+})(typeof globalThis!=='undefined'?globalThis:null,function(){
+'use strict';
+
+const MAX_LESEN=8*1024*1024,MAX_DATEI=25*1024*1024,MAX_DATEIEN=12;
+const MAX_TEXT_SEITEN=60,MAX_SEITE_ZEICHEN=6000,MAX_TEXT=120000;
+const MIMES=Object.freeze(['application/pdf','image/jpeg','image/png','image/webp']);
+// Reihenfolge der Quellen einer Karte: Angaben aus dem Datenblatt gehen vor denen aus Preisliste oder Prospekt.
+const RANG=Object.freeze({datenblatt:0,leistungserklaerung:1,epd:2,zertifikat:3,verlegeanleitung:4,pflegeanleitung:5,
+  angebot:6,preisliste:7,sicherheitsdatenblatt:8,sonstiges:9});
+const FUELL=new Set(['und','mit','fuer','von','der','die','das','den','dem','des','aus','zum','zur','oder','ohne','inkl','typ','serie',
+  'produkt','artikel','gmbh','co','kg','ag','the','and','for']);
+
+// ---------- Text ----------
+function falten(t){
+  return String(t??'').replace(/[äÄ]/g,'ae').replace(/[öÖ]/g,'oe').replace(/[üÜ]/g,'ue').replace(/ß/g,'ss')
+    .normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replace(/[®™]/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+}
+// Wörter eines Namens: ab drei Zeichen ohne Füllwörter; mit Buchstaben und Ziffern (MK08, F100) ab zwei Zeichen.
+function woerter(t){return [...new Set(falten(t).split(' ').filter(w=>(w.length>=3&&!FUELL.has(w))||(w.length>=2&&/\d/.test(w)&&/[a-z]/.test(w))))]}
+// Typenbezeichnungen: Buchstaben mit Ziffern (MK08, F100) oder zwei bis fünf Großbuchstaben (ABC); ohne die Wörter des Herstellers.
+// Reine Zahlen (0066) sind oft Größen, die mehrere Modelle teilen: sie zählen als Wort des Namens.
+function codes(t,hersteller=''){
+  const weg=new Set(woerter(hersteller));
+  return [...new Set(String(t??'').split(/[^\p{L}\p{N}]+/u).filter(w=>(/\d/.test(w)&&/\p{L}/u.test(w))||/^\p{Lu}{2,5}$/u.test(w))
+    .map(falten).filter(w=>w&&!weg.has(w)))];
+}
+function trigramme(t){const s=' '+falten(t)+' ',g=new Set();for(let i=0;i+3<=s.length;i++)g.add(s.slice(i,i+3));return g}
+function dice(a,b){if(!a.size||!b.size)return 0;let n=0;for(const x of a)if(b.has(x))n++;return 2*n/(a.size+b.size)}
+// Firma ohne Rechtsform: «Muster Deutschland GmbH» und «muster» sind dieselbe, wenn das erste Wort gleich ist.
+function firma(t){return falten(t).replace(/\b(gmbh|co|kg|ag|se|srl|ohg|ek|deutschland|germany|international|vertrieb|vertriebs)\b/g,' ').replace(/\s+/g,' ').trim()}
+function gleicheFirma(a,b){
+  const x=firma(a),y=firma(b);if(!x||!y)return false;
+  if(x===y)return true;
+  const wx=x.split(' ')[0],wy=y.split(' ')[0];return wx.length>=4&&wx===wy;
+}
+
+// ---------- Dateien ----------
+/** Wie eine Datei gelesen wird: als Datei (bis 8 MB), als Text der Seiten (größeres PDF) oder verkleinert (großes Bild). */
+function dateiPlan(f){
+  const type=String(f?.type||''),size=Number(f?.size)||0;
+  if(!MIMES.includes(type))return {art:'nein',grund:'Nur PDF, JPG, PNG oder WebP.'};
+  if(size<=0)return {art:'nein',grund:'Die Datei ist leer.'};
+  if(size>MAX_DATEI)return {art:'nein',grund:'Größer als 25 MB.'};
+  if(size<=MAX_LESEN)return {art:'datei',grund:''};
+  if(type==='application/pdf')return {art:'text',grund:'Größer als 8 MB: Die KI liest den Text der Seiten, die Bilder kommen aus dem PDF.'};
+  return {art:'verkleinern',grund:'Größer als 8 MB: Für die KI wird eine verkleinerte Fassung gelesen.'};
+}
+/** Der Text der Seiten eines großen PDFs, wie ihn die Funktion annimmt: höchstens 60 Seiten und 120 000 Zeichen. */
+function seitenText(seiten){
+  const raus=[];let summe=0;
+  for(const x of Array.isArray(seiten)?seiten:[]){
+    if(raus.length>=MAX_TEXT_SEITEN)break;
+    const t=String(x?.text||'').replace(/\s+/g,' ').trim().slice(0,MAX_SEITE_ZEICHEN);
+    const nr=Number(x?.seite);
+    if(!t||!Number.isInteger(nr)||nr<1)continue;
+    if(summe+t.length>MAX_TEXT)break;
+    summe+=t.length;raus.push({seite:nr,text:t});
+  }
+  return raus;
+}
+
+// ---------- Bilder auf einer PDF-Seite ----------
+// Matrizen wie im Canvas: [a,b,c,d,e,f], ein Punkt wird zu (a·x + c·y + e, b·x + d·y + f).
+function mal(m,n){return [m[0]*n[0]+m[2]*n[1],m[1]*n[0]+m[3]*n[1],m[0]*n[2]+m[2]*n[3],m[1]*n[2]+m[3]*n[3],m[0]*n[4]+m[2]*n[5]+m[4],m[1]*n[4]+m[3]*n[5]+m[5]]}
+function punkt(m,x,y){return [m[0]*x+m[2]*y+m[4],m[1]*x+m[3]*y+m[5]]}
+const matrix=m=>Array.isArray(m)&&m.length===6&&m.every(Number.isFinite)?m:null;
+/**
+ * Wo die Bilder einer Seite liegen, in Bildpunkten der gezeichneten Seite: pdf.js zeichnet ein Bild in das Einheitsquadrat
+ * der aktuellen Matrix. Gelesen werden save/restore, transform, Formulare und Gruppen; Masken (Schrift, Symbole) nicht.
+ * @param {number[]} fnArray @param {any[]} argsArray @param {Record<string,number>} OPS @param {number[]} ansicht viewport.transform
+ */
+function bildBoxen(fnArray,argsArray,OPS,ansicht){
+  const bilder=new Set([OPS.paintImageXObject,OPS.paintInlineImageXObject,OPS.paintImageXObjectRepeat].filter(Number.isInteger));
+  let ctm=[1,0,0,1,0,0];const stapel=[],raus=[];
+  for(let i=0;i<(fnArray||[]).length;i++){
+    const fn=fnArray[i],args=argsArray?.[i];
+    if(fn===OPS.save)stapel.push(ctm);
+    else if(fn===OPS.restore)ctm=stapel.pop()||ctm;
+    else if(fn===OPS.transform){const m=matrix(args);if(m)ctm=mal(ctm,m)}
+    else if(fn===OPS.paintFormXObjectBegin){stapel.push(ctm);const m=matrix(args?.[0]);if(m)ctm=mal(ctm,m)}
+    else if(fn===OPS.paintFormXObjectEnd)ctm=stapel.pop()||ctm;
+    else if(fn===OPS.beginGroup){stapel.push(ctm);const m=matrix(args?.[0]?.matrix);if(m)ctm=mal(ctm,m)}
+    else if(fn===OPS.endGroup)ctm=stapel.pop()||ctm;
+    else if(bilder.has(fn)){
+      const voll=mal(matrix(ansicht)||[1,0,0,1,0,0],ctm);
+      const ecken=[[0,0],[1,0],[0,1],[1,1]].map(([x,y])=>punkt(voll,x,y));
+      const xs=ecken.map(p=>p[0]),ys=ecken.map(p=>p[1]);
+      raus.push({x1:Math.min(...xs),y1:Math.min(...ys),x2:Math.max(...xs),y2:Math.max(...ys)});
+    }
+  }
+  return raus;
+}
+/** Die Bilder, die als Foto in Frage kommen: groß genug, kein schmaler Streifen, ähnliche nur einmal, die größten zuerst. */
+function waehleBoxen(boxen,breite,hoehe,{min=140,anteil=0.02,max=6}={}){
+  const flaeche=breite*hoehe,out=[];
+  for(const b of boxen||[]){
+    const x1=Math.max(0,Math.min(b.x1,breite)),x2=Math.max(0,Math.min(b.x2,breite)),y1=Math.max(0,Math.min(b.y1,hoehe)),y2=Math.max(0,Math.min(b.y2,hoehe));
+    const w=x2-x1,h=y2-y1;
+    if(w<min||h<min||w*h<anteil*flaeche||w/h>5||h/w>5)continue;
+    const box={x:Math.round(x1),y:Math.round(y1),w:Math.round(w),h:Math.round(h),ganzeSeite:w*h>=0.85*flaeche};
+    if(out.some(o=>ueberlappung(o,box)>0.85))continue;
+    out.push(box);
+  }
+  out.sort((a,b)=>Number(a.ganzeSeite)-Number(b.ganzeSeite)||b.w*b.h-a.w*a.h);
+  return out.slice(0,max);
+}
+// Schnitt durch Vereinigung: ein Foto auf einer ganzseitigen Fläche ist ein eigenes Bild, nicht dasselbe.
+function ueberlappung(a,b){
+  const x=Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x)),y=Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y));
+  const schnitt=x*y;return schnitt/(a.w*a.h+b.w*b.h-schnitt);
+}
+/** Seiten, auf denen der Text ein Produkt nennt (Typenbezeichnung oder die meisten Wörter des Namens). */
+function erwaehnungsSeiten(seiten,produkt,max=3){
+  const text=[produkt?.name,produkt?.serie].join(' '),weg=new Set(woerter(produkt?.hersteller));
+  const typ=codes(text,produkt?.hersteller),namen=woerter(text).filter(w=>!typ.includes(w)&&!weg.has(w));
+  if(!typ.length&&!namen.length)return [];
+  const out=[];
+  for(const s of seiten||[]){
+    const t=' '+falten(s.text)+' ';
+    const tTreffer=typ.filter(w=>t.includes(' '+w+' ')).length,nTreffer=namen.filter(w=>t.includes(w)).length;
+    const ok=typ.length?tTreffer>=1&&(nTreffer>=1||!namen.length||tTreffer>=2):nTreffer>=Math.min(2,namen.length);
+    if(ok)out.push({seite:s.seite,punkte:tTreffer*2+nTreffer});
+  }
+  return out.sort((a,b)=>b.punkte-a.punkte||a.seite-b.seite).slice(0,max).map(x=>x.seite);
+}
+
+// ---------- Vorhandene Einträge ----------
+/** Wie ähnlich ein gelesenes Produkt einem Eintrag der Bibliothek ist, 0 … 1. */
+function aehnlichkeit(p,e){
+  const firmaGleich=p.hersteller&&e.hersteller?gleicheFirma(p.hersteller,e.hersteller):null;
+  if(firmaGleich===false)return 0;
+  const typP=codes([p.name,p.serie].join(' '),p.hersteller),typE=codes([e.name,e.serie].join(' '),e.hersteller);
+  const typ=typP.length&&typE.length?typP.filter(w=>typE.includes(w)).length/Math.min(typP.length,typE.length):0;
+  const name=dice(trigramme(p.name),trigramme(e.name));
+  const serie=p.serie&&e.serie&&falten(p.serie)===falten(e.serie)?1:0;
+  let s=Math.max(name,0.85*typ,serie?0.6:0);
+  if(firmaGleich)s=Math.min(1,s+0.15);
+  return Math.round(s*100)/100;
+}
+/** Die Einträge, die zu irgendeinem gelesenen Produkt passen könnten, für «ordnen» und die Auswahl auf der Karte. */
+function kandidaten(produkte,bibliothek,{schwelle=0.45,max=40}={}){
+  const out=[];
+  for(const e of bibliothek||[]){
+    if(e.archiviert)continue;
+    let best=0;for(const p of produkte||[])best=Math.max(best,aehnlichkeit(p,e));
+    if(best>=schwelle)out.push({e,score:best});
+  }
+  return out.sort((a,b)=>b.score-a.score||String(a.e.name).localeCompare(String(b.e.name),'de')).slice(0,max).map(x=>x.e);
+}
+
+// ---------- Ordnen ----------
+const ref=(i,j)=>'D'+(i+1)+(j==null?'':'P'+(j+1));
+/** Was «ordnen» bekommt: die gelesenen Produkte, Unterlagen ohne eigenes Produkt und ähnliche Einträge. */
+function ordnenEingabe(gelesen,bibliothek){
+  const produkte=[],dateien=[],alle=[];
+  (gelesen||[]).forEach((g,i)=>{
+    const r=g?.ergebnis;if(!r)return;
+    if(r.produkte?.length)r.produkte.forEach((p,j)=>{alle.push(p);produkte.push({ref:ref(i,j),datei:g.name,dokument_art:r.dokument_art,name:p.name,
+      hersteller:p.hersteller,serie:p.serie,kategorie:p.kategorie,familie:p.familie,
+      merkmale:(p.merkmale||[]).slice(0,8).map(m=>m.feld+': '+m.wert),
+      preise:(p.preise||[]).slice(0,4).map(x=>String(x.betrag).replace('.',',')+' €/'+x.einheit+(x.bezug?' ('+x.bezug+')':''))})});
+    else dateien.push({ref:ref(i),datei:g.name,dokument_art:r.dokument_art||'sonstiges',text:String(r.text||'').slice(0,400)});
+  });
+  const vorhandene=kandidaten(alle,bibliothek).map(e=>({id:e.id,name:e.name,hersteller:e.hersteller||'',serie:e.serie||'',familie:e.familie||'',kategorie:e.kategorie||''}));
+  return {produkte,dateien,vorhandene};
+}
+/** Ohne «ordnen» (nur ein Produkt, oder die KI antwortet nicht): gleicher Hersteller und Name sind eine Gruppe. */
+function gruppenOhneKi(gelesen,bibliothek){
+  const gruppen=new Map(),dateien=[];
+  (gelesen||[]).forEach((g,i)=>{
+    const r=g?.ergebnis;if(!r)return;
+    if(!r.produkte?.length){dateien.push(ref(i));return}
+    r.produkte.forEach((p,j)=>{
+      const k=firma(p.hersteller)+'|'+falten(p.name);
+      if(!gruppen.has(k)){
+        const gleich=(bibliothek||[]).filter(e=>!e.archiviert&&falten(e.name)===falten(p.name)&&(!p.hersteller||!e.hersteller||gleicheFirma(p.hersteller,e.hersteller)));
+        gruppen.set(k,{quellen:[],dateien:[],vorhanden_id:gleich.length===1?gleich[0].id:null,name:'',hersteller:'',serie:'',kategorie:'',familie:'',beschreibung:'',grund:''});
+      }
+      gruppen.get(k).quellen.push(ref(i,j));
+    });
+  });
+  const liste=[...gruppen.values()];
+  // Eine Unterlage ohne eigenes Produkt (etwa ein Foto) gehört zur einzigen Karte, wenn es nur eine gibt.
+  if(liste.length===1)liste[0].dateien.push(...dateien);
+  return liste;
+}
+const quelleAus=(gelesen,r)=>{const m=/^D(\d+)P(\d+)$/.exec(r);if(!m)return null;const i=Number(m[1])-1,j=Number(m[2])-1;
+  const p=gelesen?.[i]?.ergebnis?.produkte?.[j];return p?{datei:i,produkt:p,art:gelesen[i].ergebnis.dokument_art||'sonstiges'}:null};
+/**
+ * Aus einer Gruppe wird eine Karte: Angaben (die erste Quelle mit Datenblatt gewinnt), alle Preise, was in keiner Quelle
+ * steht, die Dateien und die Seiten mit Fotos. Jede Angabe und jeder Preis behält Datei und Seite.
+ */
+function karte(g,gelesen,{dateiRefs=true}={}){
+  const quellen=(g.quellen||[]).map(r=>quelleAus(gelesen,r)).filter(Boolean)
+    .sort((a,b)=>(RANG[a.art]??9)-(RANG[b.art]??9)||a.datei-b.datei);
+  if(!quellen.length)return null;
+  const erste=quellen[0].produkt,wert=k=>String(g[k]||quellen.map(q=>q.produkt[k]).find(Boolean)||'').trim();
+  const merkmale=[],felder=new Set();
+  for(const q of quellen)for(const m of q.produkt.merkmale||[]){
+    const k=falten(m.feld);if(!k||felder.has(k))continue;
+    felder.add(k);merkmale.push({feld:m.feld,wert:m.wert,seite:m.seite||null,datei:q.datei});
+  }
+  const preise=[],gesehen=new Set();
+  for(const q of quellen)for(const x of q.produkt.preise||[]){
+    const k=[x.art,Number(x.betrag).toFixed(2),x.einheit,falten(x.bezug)].join('|');if(gesehen.has(k))continue;
+    gesehen.add(k);preise.push({...x,datei:q.datei});
+  }
+  const fehlend=[...new Set(quellen.flatMap(q=>q.produkt.fehlend||[]))]
+    .filter(f=>!felder.has(falten(f))&&!(falten(f)==='preis'&&preise.length)).slice(0,20);
+  const dateien=[...new Set([...quellen.map(q=>q.datei),...(dateiRefs?(g.dateien||[]).map(r=>Number(String(r).slice(1))-1).filter(i=>gelesen?.[i]):[])])].sort((a,b)=>a-b);
+  const bildSeiten={};
+  for(const q of quellen)for(const s of q.produkt.bild_seiten||[])(bildSeiten[q.datei]||(bildSeiten[q.datei]=[])).includes(s)||bildSeiten[q.datei].push(s);
+  return {quellen:g.quellen.slice(),vorhanden_id:g.vorhanden_id||null,grund:g.grund||'',
+    name:wert('name')||erste.name,hersteller:wert('hersteller'),serie:wert('serie'),
+    kategorie:String(g.kategorie||quellen.map(q=>q.produkt.kategorie).find(Boolean)||''),
+    familie:wert('familie'),beschreibung:wert('beschreibung'),farbe:quellen.map(q=>q.produkt.farbe).find(Boolean)||'',
+    merkmale,preise,fehlend,dateien,bildSeiten};
+}
+
+// ---------- In einen vorhandenen Eintrag ----------
+/** Neue Angaben kommen dazu; eine Angabe mit demselben Namen ersetzt die alte (das zeigt die Karte vorher). */
+function merkmaleMischen(alt,neu){
+  const liste=new Map((alt||[]).map(m=>[falten(m.feld),m])),ersetzt=[];
+  for(const m of neu||[]){
+    const k=falten(m.feld),vorher=liste.get(k);
+    if(vorher&&falten(vorher.wert)!==falten(m.wert))ersetzt.push({feld:m.feld,alt:vorher.wert,neu:m.wert});
+    liste.set(k,m);
+  }
+  return {liste:[...liste.values()].slice(0,40),ersetzt};
+}
+/** Der nächste freie Code je Projekt (BO-01, FE-02 …), auch innerhalb eines Imports. */
+function naechsterFreierCode(kurz,benutzt){
+  for(let i=1;i<1000;i++){const c=String(kurz||'SO')+'-'+String(i).padStart(2,'0');if(!benutzt.has(c))return c}
+  return '';
+}
+
+return Object.freeze({MAX_LESEN,MAX_DATEI,MAX_DATEIEN,MIMES,falten,woerter,gleicheFirma,dateiPlan,seitenText,bildBoxen,waehleBoxen,
+  erwaehnungsSeiten,aehnlichkeit,kandidaten,ordnenEingabe,gruppenOhneKi,karte,merkmaleMischen,naechsterFreierCode});
+});
