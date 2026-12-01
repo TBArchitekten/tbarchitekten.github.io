@@ -37,7 +37,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
   - Office `node --test`.
 - Quedó pendiente o sin probar: der nächste lange Thread-Turn im Browser (Fortschrittstexte sichtbar, keine Unterbrechung).
 - Riesgos o decisiones que necesitan a Gari: ob «gründlicher nachdenken» im Office beim hohen Aufwand bleibt oder auf mittel geht (schneller, etwas weniger tief).
-- PR: (este)
+- PR: #267
 
 ---
 
