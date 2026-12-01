@@ -13,6 +13,4 @@ test('Thread im Office: begrenzte Geschichte, keine Reservierung, Rechte unverä
   assert.match(chat,/if\(!background&&!boundedGlobalChat\)\{\n    try\{\n      conversationInfo=activeConversation=await getOrCreateOpenAIConversation\(/);
   const rls=read('supabase/migrations/20261108203000_office_window_engine_rls_v1.sql');
   assert.match(rls,/grant update \(title,updated_at\) on public\.conversations to authenticated;/,'die Mitglieder ändern weiterhin nur den Titel');
-  const manifest=JSON.parse(read('docs/sync-window-engine-manifest.json'));
-  assert.equal(manifest.source_sha,'fb635ae1a3a0a0c701068345bf4f19c2399b0a8f');
 });

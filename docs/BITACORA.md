@@ -17,6 +17,30 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-01 · Chat und Threads: sichtbarer Fortschritt, offene Verbindung, eine Wiederholung · Claude
+- Qué cambió y por qué: Gari (01.12.2026, nach #266): Der Thread «denkt» zu lange und antwortet nicht.
+  - **Befund (nur technische Daten):** Die Antwort kam nach 2½ Minuten an.
+    - Der Assistent hat «gründlicher nachgedacht» (`think_deeper`: tiefes Modell, hoher Aufwand); allein diese Runde dauerte 83 s.
+    - Die Seite zeigte die ganze Zeit nichts Neues, deshalb wurde die Frage ein zweites Mal geschickt.
+    - Der erste Versuch endete nach 3 Minuten mit `model_stream_failed`: Der Anbieter hat den Stream mit einem Fehler abgebrochen.
+  - **Änderung im Motor** (Window, gari01234/minds#364, Kopie aus `7a0e25f`):
+    - Nach 15 s ohne Daten geht eine Kommentarzeile (`: ping`), damit die Verbindung unterwegs nicht geschlossen wird.
+    - Der Turn meldet seine Phase (`work`, `deep`, `research`, `tools`, `retry`). Die Seite zeigt dazu eigene deutsche Texte, z. B. «Der KI-Assistent denkt gründlicher nach. Das kann ein bis zwei Minuten dauern …».
+    - Bricht der Anbieter eine Runde ab und ist noch nichts von ihrem Text angekommen, läuft dieselbe Runde einmal pro Turn neu (Fehler im Stream, abgebrochener Stream oder 5xx). Werkzeuge laufen erst nach einer vollständigen Runde, also läuft nichts doppelt.
+    - Der Lauf speichert den Code des Anbieters (`model_stream_failed:<code>`) und die Wiederholungen (`provider_retries`).
+    - In `ai.js` steht `officeChat` jetzt vor dem Hinweis ohne Anmeldung (vorher ein ReferenceError statt des Hinweises).
+- Archivos: Kopien aus Window: `supabase/functions/_shared/final-round.mjs`, `supabase/functions/isabella-chat/index.ts`, `app/ai.js`, `app/final-round.js`; beide Manifeste; `app/index.html` (`final-round.js?v=romy5`, `ai.js?v=romy6`); Test `tests/office-progress-retry.test.mjs`; `tests/office-threads-bounded.test.mjs` ohne SHA-Pin.
+- Base de datos: ninguna.
+- Deploy de funciones: `isabella-chat` (mit `profile_set_in_dashboard=true`).
+- Cómo se probó:
+  - Window `node --test tests/*.test.mjs` (1352 grün, neu `tests/office-progress-retry.test.mjs`: Kommentarzeilen bei Stille, Fortschritt bis zur Seite, Fehlercode, «schon gesendet» ja/nein); CI der PR grün.
+  - Office `node --test`.
+- Quedó pendiente o sin probar: der nächste lange Thread-Turn im Browser (Fortschrittstexte sichtbar, keine Unterbrechung).
+- Riesgos o decisiones que necesitan a Gari: ob «gründlicher nachdenken» im Office beim hohen Aufwand bleibt oder auf mittel geht (schneller, etwas weniger tief).
+- PR: (este)
+
+---
+
 ### 2026-12-01 · Threads in Work antworten wieder (begrenzte Geschichte wie im Hauptchat) · Claude
 - Qué cambió y por qué: Gari (01.12.2026): Eine Kollegin hat einen Thread in Work probiert und nie eine Antwort bekommen.
   - **Ursache:** In `minds_agent_runs` stand bei beiden Versuchen `conversation_lock: permission denied for table conversations`.
