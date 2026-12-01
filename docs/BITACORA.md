@@ -29,6 +29,34 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-01 · Eingabefelder: Thread-Feld wächst mit, ein Fokuszeichen, Bilder mit Strg+V · Claude
+- Qué cambió y por qué: Gari (01.12.2026):
+  - «cuando escribo en los Threads y el mensaje es más largo que un par de oraciones el textbox no se hace más grande».
+  - «en el chatbox del chat siempre que voy a escribir algo aparece un rectángulo azul».
+  - «para los screenshot […] "snipping tool" […] en el textbox solo uso ctrl + v y se pega […] que eso mismo funcione también en Office».
+  - **Thread-Feld:** wächst mit dem Text bis 40 % der Fensterhöhe (zwischen 120 und 320 px), dann rollt es. Vorher blieb es einzeilig (keine Höhenanpassung, `max-height:140px`).
+  - **Ein Fokuszeichen:** In den Nachrichten und im Thread zeigte das Textfeld zusätzlich zum Rahmen des Feldes den globalen Fokus-Umriss (`.app textarea:focus-visible`, in den Nachrichten auch `.nn textarea:focus-visible`), also ein zweites blaues Rechteck.
+    - Jetzt zeigt nur noch der Rahmen den Fokus: in den Nachrichten der Rahmen um das Feld, im Thread der Rand des Feldes mit Ring.
+    - Im Chat mit dem Assistenten war das schon so (UX A.4.6).
+  - **Strg+V:** `app/zwischenablage.js` (neu) macht aus einem Bild der Zwischenablage einen Anhang. Ein «image.png» heißt dann «Bildschirmfoto JJJJ-MM-TT HH.MM.SS.png». Steht auch Text in der Zwischenablage (z. B. aus Excel), wird der Text eingefügt.
+    - **Chat mit dem Assistenten:** Das Bild liegt bereit wie über die Büroklammer (höchstens drei).
+    - **Threads:** Es gibt neu eine Büroklammer, dazu Strg+V.
+      - Höchstens drei Anhänge mit Vorschau. Sie gehen mit der Frage an denselben Motor (`attachments`, Bucket `isabella-uploads`, wie im Chat).
+      - Danach stehen sie an der eigenen Frage im Verlauf (`persistOfficeAttachments` über `ISABELLA_APP.chatUploads`).
+    - **Nachrichten im Projekt-Chat:** Büroklammer und Strg+V legen Dateien bereit (Vorschau, entfernen). Erst «Senden» lädt sie in den Desktop («Aus dem Chat») und schickt sie mit dem Text. Vorher schickte die Büroklammer sofort.
+    - **Direktnachrichten:** ein Hinweis, dass dort noch keine Dateien gehen (es gibt dafür noch keinen Ablageort).
+- Archivos: `app/zwischenablage.js` (neu), `app/app.js` (office76), `app/work.js` (office75), `app/office-nachrichten.js` (v2), `app/design-system.css` (v10), `app/office-nachrichten.css` (v2), `app/index.html`; Tests `tests/office-zwischenablage.test.mjs` (neu), `tests/browser/office-eingabe.chromium.mjs` (neu), `tests/browser/office-nachrichten.chromium.mjs` (Strg+V), `tests/office-threads.test.mjs` und Versions-Pins; `.github/workflows/verify-romy-browser.yml` (neuer Schritt).
+- Base de datos: ninguna. Deploy de funciones: ninguno (der Motor nimmt Anhänge schon an).
+- Cómo se probó:
+  - `node --test` (726 grün).
+  - Chromium lokal und in CI: `office-eingabe`, `office-nachrichten` (neuer Fall: Anhang wartet bis «Senden», Name, `source_kind:image`, Hinweis in Direktnachrichten, kein Umriss im Feld), `office-work-seitenleiste`, `office-app-boot`.
+  - Bildschirmfoto des Thread-Felds mit sieben Zeilen und einem eingefügten Ausschnitt.
+- Quedó pendiente o sin probar: ein echter Thread-Turn mit Bild (Antwort des Motors auf das Bild).
+- Riesgos o decisiones que necesitan a Gari: Dateien in Direktnachrichten bräuchten einen eigenen Ablageort mit Rechten nur für die beiden Personen.
+- PR: #268
+
+---
+
 ### 2026-12-01 · Chat und Threads: sichtbarer Fortschritt, offene Verbindung, eine Wiederholung · Claude
 - Qué cambió y por qué: Gari (01.12.2026, nach #266): Der Thread «denkt» zu lange und antwortet nicht.
   - **Befund (nur technische Daten):** Die Antwort kam nach 2½ Minuten an.
