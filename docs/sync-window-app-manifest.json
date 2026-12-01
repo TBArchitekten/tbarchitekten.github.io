@@ -1,13 +1,13 @@
 {
   "source_repository": "gari01234/minds",
-  "source_sha": "f641cc0f27ab9654d3cbe413d39d06644d211254",
+  "source_sha": "7a0e25f9375054acf9e1f0c42cfa262436cc4745",
   "mode": "app",
   "files": [
     {
       "source": "apps/isabella/ai.js",
       "target": "app/ai.js",
-      "sha": "f51d51c56fa1c7d6cef55f0ce1b2690919e4541a",
-      "bytes": 30170
+      "sha": "cdfb5043f8ba38185a51cf863df82d5c96e54d8d",
+      "bytes": 31087
     },
     {
       "source": "apps/isabella/assistant-i18n.js",
@@ -24,8 +24,8 @@
     {
       "source": "apps/isabella/final-round.js",
       "target": "app/final-round.js",
-      "sha": "659ba5e63b71c3b74af3bea277224e7666b3bddc",
-      "bytes": 1588
+      "sha": "5bea1475d1cc4bb1cce780b19999db49df5643d7",
+      "bytes": 1881
     },
     {
       "source": "apps/isabella/live/canonical.js",

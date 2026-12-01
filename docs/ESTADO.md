@@ -1,5 +1,7 @@
 # TBA Office · Estado actual
 
+**Stand 01.12.2026 · Claude · Chat-Fortschritt:** Während einer langen Runde nennt die Seite, was der Assistent gerade tut (Projektunterlagen, gründlicher nachdenken, Recherche, erneuter Versuch); die Verbindung bleibt mit Kommentarzeilen offen. Bricht der Anbieter eine Runde ab, bevor Text angekommen ist, läuft sie einmal pro Turn neu.
+
 **Stand 01.12.2026 · Claude · Threads in Work:** Im Office nimmt ein Thread die begrenzte Geschichte des Hauptchats (seine letzten Nachrichten aus der Datenbank) statt einer eigenen Unterhaltung beim Anbieter. Die hätte eine Reservierung der Unterhaltung gebraucht, die das Office seinen Mitgliedern nicht erlaubt; Threads haben deshalb nie geantwortet.
 
 **Stand 01.12.2026 · Claude · Produktbibliothek «Unterlagen hochladen»:** Bis 12 Dateien auf einmal (auch im Reiter «Produkte» eines Projekts). `office-produkt-ai` liest je Unterlage bis 8 Produkte mit Seiten (`lesen_v2`, große PDFs als Text der Seiten) und ordnet, was zusammengehört und was schon in der Bibliothek steht (`ordnen`). Fotos kommen per pdf.js aus den PDFs. Eine Karte je Produkt zum Prüfen; erst «übernehmen» speichert (Dokumente, Angaben mit Dokument, Preise mit Seite, Foto, mit Projekt Code FE-01 …). Auf dem Produktblatt «Kennwerte aus eigenen Projekten» aus dem Datenpool der Kostenberechnungen. In die Bibliothek kommt jedes für ein Projekt relevante Produkt (Gari, 01.12.); Licht folgt später.
