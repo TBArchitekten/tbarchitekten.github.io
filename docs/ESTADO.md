@@ -2,6 +2,8 @@
 
 **Stand 01.12.2026 · Claude · Kostenvergleich, Codeprüfung:** Sind in einer Zeile eine Kostengruppe und darunter eine weitere verknüpft (etwa KG 330 und 331), zählt die untere nicht mehr ein zweites Mal in den Wert der Kostenberechnung. Nach dem Merge `office-kostenvergleich-ai` neu ausliefern.
 
+**Stand 01.12.2026 · Claude · Entwürfe:** Eine Nachricht, die die Person selbst verschickt (E-Mail, Antwort, Brief, Chat), zeigt der Assistent als Karte mit ein bis drei Fassungen, Betreff, «Kopieren» und «In Mail öffnen», darunter eine kurze Erklärung. Diese Texte schreibt das tiefere Modell; unterschrieben wird mit dem Namen aus dem Office.
+
 **Stand 01.12.2026 · Claude · Eingabefelder:** Das Thread-Feld wächst mit dem Text; Eingabefelder zeigen den Fokus nur am Rahmen (kein zweites blaues Rechteck). Ein Bild aus der Zwischenablage (Strg+V) wird im Chat mit dem Assistenten, im Thread (neu mit Büroklammer) und im Projekt-Chat der Nachrichten ein Anhang, der bis «Senden» wartet; in Direktnachrichten gibt es noch keine Dateien.
 
 **Stand 01.12.2026 · Claude · Chat-Fortschritt:** Während einer langen Runde nennt die Seite, was der Assistent gerade tut (Projektunterlagen, gründlicher nachdenken, Recherche, erneuter Versuch); die Verbindung bleibt mit Kommentarzeilen offen. Bricht der Anbieter eine Runde ab, bevor Text angekommen ist, läuft sie einmal pro Turn neu.
