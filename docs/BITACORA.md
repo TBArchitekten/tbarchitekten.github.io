@@ -35,7 +35,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
   - Office `node --test`.
 - Quedó pendiente o sin probar: der nächste echte Thread-Turn. Die beiden unbeantworteten Nachrichten der Kollegin bleiben im Thread; sie schickt die Frage noch einmal.
 - Riesgos o decisiones que necesitan a Gari: keine.
-- PR: (este)
+- PR: #266
 
 ---
 
