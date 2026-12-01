@@ -89,10 +89,11 @@ function chatsEinrichten(){
   window.__msgs=msgs;
 }
 
-async function boot({width=1400,height=950,touch=false}={}){
+async function boot({width=1400,height=950,touch=false,rows=null}={}){
   const page=await browser.newPage({viewport:{width,height},hasTouch:touch,isMobile:touch});
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
+  if(rows)await page.addInitScript(r=>{window.__fakeRows=r},rows);
   await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase/,r=>r.fulfill({contentType:'text/javascript',body:fake}));
   await page.route(/supabase\.co|fonts\.(googleapis|gstatic)|example\.com/,r=>r.abort());
   await page.goto(`http://localhost:${server.address().port}/app/`);
@@ -103,6 +104,13 @@ async function boot({width=1400,height=950,touch=false}={}){
   return {page,errors,vorher};
 }
 const rpcs=(page,name)=>page.evaluate(n=>window.__rpc.filter(r=>r[0]===n).map(r=>r[1]),name);
+// Ein Einfügen wie mit Strg+V (Snipping Tool): ein kleines PNG.
+const einfuegen=(page,sel)=>page.evaluate(sel=>{
+  const bytes=Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='),c=>c.charCodeAt(0));
+  const dt=new DataTransfer();dt.items.add(new File([bytes],'image.png',{type:'image/png'}));
+  const ev=new ClipboardEvent('paste',{clipboardData:dt,bubbles:true,cancelable:true});
+  document.querySelector(sel).dispatchEvent(ev);return ev.defaultPrevented;
+},sel);
 
 test('am Bildschirm: Liste, Gespräch, gelesen, Erwähnung, Faden, Realtime, An den Assistenten',async()=>{
   const {page,errors,vorher}=await boot();
@@ -229,6 +237,39 @@ test('auf dem Handy: erst die Liste, dann das Gespräch, zurück zur Liste; Mitt
     await page.evaluate(()=>{location.hash='section=nachrichten&chat=c0000000-0000-4000-8000-000000000002'});
     await page.waitForSelector('[data-nn-id="m5"]');
     assert.equal(await page.evaluate(()=>window.TBA_OFFICE_NACHRICHTEN._stand().aktiv),'c0000000-0000-4000-8000-000000000002');
+    assert.deepEqual(errors,[]);
+  }finally{await page.close()}
+});
+
+test('Strg+V: im Projekt-Chat ein Anhang bis «Senden», in Direktnachrichten ein Hinweis; ein Fokuszeichen',async()=>{
+  const {page,errors}=await boot({rows:{minds_work_folders:[{id:'f1'}],minds_work_files:[{id:'d1',name:'Bildschirmfoto.png'}]}});
+  try{
+    await page.waitForFunction(()=>!document.querySelector('.lens-nav-item[data-nav="nachrichten"]').hidden);
+    await page.click('.lens-nav-item[data-nav="nachrichten"]');
+    await page.waitForSelector('[data-nn-id="m4"]');
+    const feld='[data-nn-eingabe="haupt"] [data-nn-text]';
+    await page.focus(feld);
+    assert.equal(await page.$eval(feld,e=>getComputedStyle(e).outlineStyle),'none','kein zweites Rechteck im Feld');
+    assert.match(await page.$eval('[data-nn-eingabe="haupt"] .nn-eingabe-feld',e=>getComputedStyle(e).boxShadow),/rgba\(0, 98, 204/);
+    await page.fill(feld,'Siehe Ausschnitt');
+    assert.equal(await einfuegen(page,feld),true);
+    await page.waitForSelector('[data-nn-eingabe="haupt"] [data-nn-anhaenge]:not([hidden]) .nn-anhang-wartet.is-bild img');
+    assert.equal((await rpcs(page,'office_chat_senden')).length,0,'noch nichts gesendet');
+    await page.press(feld,'Enter');
+    await page.waitForFunction(()=>window.__rpc.some(r=>r[0]==='office_chat_senden'));
+    const [gesendet]=await rpcs(page,'office_chat_senden');
+    assert.equal(gesendet.p_text,'Siehe Ausschnitt');
+    assert.deepEqual(gesendet.p_dateien,[{id:'d1',name:'Bildschirmfoto.png'}]);
+    const datei=await page.evaluate(()=>window.__writes.find(w=>w.table==='minds_work_files'&&w.op==='insert')?.value);
+    assert.match(datei.name,/^Bildschirmfoto \d{4}-\d{2}-\d{2} \d{2}\.\d{2}\.\d{2}\.png$/);
+    assert.equal(datei.source_kind,'image');
+    assert.equal(await page.$eval('[data-nn-eingabe="haupt"] [data-nn-anhaenge]',b=>b.hidden),true,'nach dem Senden leer');
+    // Direktnachricht: ein Hinweis, kein Anhang.
+    await page.click('[data-nn-chat="c0000000-0000-4000-8000-000000000002"]');
+    await page.waitForSelector('[data-nn-id="m5"]');
+    assert.equal(await einfuegen(page,feld),true);
+    await page.waitForFunction(()=>/Direktnachrichten/.test(document.querySelector('[data-nn-meldung]')?.textContent||''));
+    assert.equal(await page.$eval('[data-nn-eingabe="haupt"] [data-nn-anhaenge]',b=>b.hidden),true);
     assert.deepEqual(errors,[]);
   }finally{await page.close()}
 });

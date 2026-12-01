@@ -31,5 +31,5 @@ test('app: the card shows the rows, may drop some, and writes them as proposals 
   assert.match(app,/Entscheidungen trägt die KI nie ein\./);
   assert.doesNotMatch(app.slice(app.indexOf('async function applyListRowsProposal'),app.indexOf('async function applyWishProposal')),/office_projektdokument_zeilen/,'never rows directly');
   assert.match(read('app/turn-integrity.js'),/if\(p\.kind==='list_rows'\)/);
-  assert.match(read('app/index.html'),/\.\/app\.js\?v=office75/);
+  assert.match(read('app/index.html'),/\.\/app\.js\?v=office76/);
 });

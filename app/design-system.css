@@ -492,6 +492,24 @@ body:not([data-section="assistant"]) .app .topbar{display:none!important}
 .app .composer #chatInput:focus,
 .app .composer #chatInput:focus-visible{outline:0!important;box-shadow:none!important}
 .app .composer:focus-within{border-color:var(--m-ink-soft)}
+/* Threads in Work (01.12.2026, Gari): ein Fokuszeichen (der Rand des Feldes) statt eines zweiten blauen Rahmens; das
+   Feld wächst mit dem Text bis 40 % der Höhe (höchstens 320 px), dann rollt es; Anhänge warten über dem Feld. */
+.app .work-thread-composer textarea{max-height:min(40vh,320px)}
+.app .work-thread-composer textarea:focus,
+.app .work-thread-composer textarea:focus-visible{outline:none;border-color:var(--m-blue);box-shadow:0 0 0 3px var(--m-blue-ring)}
+.app .work-thread-anhang{width:40px;height:40px;flex:none;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:var(--m-surface);color:var(--m-ink-soft);cursor:pointer}
+.app .work-thread-anhang:hover{color:var(--m-blue)}
+.app .work-thread-anhaenge{display:flex;flex-wrap:wrap;gap:8px;padding:8px 12px 0;background:var(--m-paper)}
+.app .work-thread-anhaenge[hidden]{display:none}
+.app .work-thread-anhang-wartet{position:relative;display:inline-flex;align-items:center;max-width:240px;padding:6px 32px 6px 10px;border:1px solid var(--m-border);border-radius:var(--m-radius-control);background:var(--m-surface);color:var(--m-ink);font-size:13px}
+.app .work-thread-anhang-wartet span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.app .work-thread-anhang-wartet.is-bild{width:72px;height:72px;padding:0;overflow:hidden}
+.app .work-thread-anhang-wartet.is-bild img{display:block;width:100%;height:100%;object-fit:cover}
+.app .work-thread-anhang-wartet button{position:absolute;top:3px;right:3px;width:22px;height:22px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:var(--m-paper);color:var(--m-ink);font-size:14px;line-height:1;cursor:pointer;box-shadow:0 0 0 1px var(--m-border)}
+.app .work-thread-anhaenge-verlauf{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}
+.app .work-thread-anhang-bild{display:block;padding:0;border:1px solid var(--m-border);border-radius:var(--m-radius-control);overflow:hidden;background:var(--m-surface);cursor:zoom-in}
+.app .work-thread-anhang-bild img{display:block;max-width:240px;max-height:180px;object-fit:contain}
+.app .work-thread-anhang-datei{display:inline-block;padding:6px 10px;border:1px solid var(--m-border);border-radius:var(--m-radius-control);background:var(--m-surface);color:var(--m-ink);font-size:13px}
 
 /* UX A.4.7 — canonical Dear: Thoughts, not a duplicated renderer.
  * Full available lens viewport. The only persistent chrome is MINDS navigation.

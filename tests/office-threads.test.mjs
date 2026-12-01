@@ -38,7 +38,7 @@ test('Work shows Threads in the office; Romy answers on the shared engine, the s
   // question and the answer into the thread's conversation, the page only sends with a request id and reloads.
   assert.doesNotMatch(work,/sendOfficeThreadMessage|TBA_ROMY_TRANSPORT|office_assistant_messages|action:'review_proposal'|office-romy-artifacts/);
   const send=work.slice(work.indexOf('async function sendThreadMessage'),work.indexOf('window.MINDS_WORK='));
-  assert.match(send,/await window\.ISABELLA_AI\.ask\(message,state,\{\n      workThread:\{id:thread\.id,project:project\.name\},\n      durableRequestId:crypto\.randomUUID\(\),/);
+  assert.match(send,/await window\.ISABELLA_AI\.ask\(message,state,\{\n      workThread:\{id:thread\.id,project:project\.name\},\n      durableRequestId:requestId,attachments,/);
   assert.doesNotMatch(send,/persistThreadMessage|from\('conversation_messages'\)\.insert/,'the browser writes nothing in the thread');
   assert.match(work,/const \{data,error\}=await sb\.from\('conversation_messages'\)\n    \.select\('client_key,role,content,created_at,metadata'\)/);
   assert.match(work,/sb\.storage\.from\('minds-artifacts'\)/);

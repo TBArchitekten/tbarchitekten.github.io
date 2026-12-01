@@ -1,5 +1,7 @@
 # TBA Office · Estado actual
 
+**Stand 01.12.2026 · Claude · Eingabefelder:** Das Thread-Feld wächst mit dem Text; Eingabefelder zeigen den Fokus nur am Rahmen (kein zweites blaues Rechteck). Ein Bild aus der Zwischenablage (Strg+V) wird im Chat mit dem Assistenten, im Thread (neu mit Büroklammer) und im Projekt-Chat der Nachrichten ein Anhang, der bis «Senden» wartet; in Direktnachrichten gibt es noch keine Dateien.
+
 **Stand 01.12.2026 · Claude · Chat-Fortschritt:** Während einer langen Runde nennt die Seite, was der Assistent gerade tut (Projektunterlagen, gründlicher nachdenken, Recherche, erneuter Versuch); die Verbindung bleibt mit Kommentarzeilen offen. Bricht der Anbieter eine Runde ab, bevor Text angekommen ist, läuft sie einmal pro Turn neu.
 
 **Stand 01.12.2026 · Claude · Threads in Work:** Im Office nimmt ein Thread die begrenzte Geschichte des Hauptchats (seine letzten Nachrichten aus der Datenbank) statt einer eigenen Unterhaltung beim Anbieter. Die hätte eine Reservierung der Unterhaltung gebraucht, die das Office seinen Mitgliedern nicht erlaubt; Threads haben deshalb nie geantwortet.

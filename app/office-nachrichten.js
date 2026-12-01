@@ -22,6 +22,10 @@
   let ich=null,moeglich=null,chats=[],aktiv=null,fadenWurzel=null,gelesenBeimOeffnen=null;
   const verlauf=new Map(),mehr=new Map(),faeden=new Map();
   const gewaehlt={haupt:new Set(),faden:new Set()};
+  // Anhänge warten bis zum Senden (01.12.2026): Büroklammer oder Strg+V, mit Vorschau. Erst «Senden» lädt sie in den
+  // Desktop des Projekts und schickt sie zusammen mit dem Text.
+  const wartend={haupt:[],faden:[]},vorschauUrls=new Map();
+  let laedtAnhaenge=false;
   let realtime=null,realtimeOk=false,takt=null,lesenTakt=null,gebaut=false,gestartet=false;
 
   const offenUndSichtbar=()=>document.body.dataset.section==='nachrichten'&&document.visibilityState==='visible';
@@ -155,10 +159,11 @@
   function eingabeHtml(wo){
     return `<form class="nn-eingabe" data-nn-eingabe="${wo}">
       <div class="nn-vorschlaege" data-nn-vorschlaege hidden role="listbox" aria-label="Personen erwähnen"></div>
+      <div class="nn-anhaenge" data-nn-anhaenge hidden></div>
       <div class="nn-eingabe-feld">
         <textarea rows="1" maxlength="8000" data-nn-text aria-label="${wo==='faden'?'Antwort schreiben':'Nachricht schreiben'}" placeholder="${wo==='faden'?'Antworten …':'Nachricht …'}"></textarea>
         <div class="nn-eingabe-knoepfe">
-          <label class="nn-anhang" data-nn-anhang title="Datei anhängen (landet im Desktop des Projekts)" aria-label="Datei anhängen">
+          <label class="nn-anhang" data-nn-anhang title="Datei anhängen, auch mit Strg+V (landet im Desktop des Projekts)" aria-label="Datei anhängen">
             <input type="file" multiple data-nn-datei hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.4 11.6-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg>
           </label>
           <button type="submit" class="nn-senden" aria-label="Senden"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button>
@@ -279,7 +284,7 @@
     aufbauen();
     const c=chatVon(id);
     if(!c)return;
-    if(aktiv!==id){fadenSchliessen();gewaehlt.haupt.clear()}
+    if(aktiv!==id){fadenSchliessen();gewaehlt.haupt.clear();anhaengeLeeren('haupt')}
     aktiv=id;
     gelesenBeimOeffnen=c.ungelesen?c.gelesen_bis||'1970-01-01T00:00:00Z':null;
     ansicht('gespraech');
@@ -293,6 +298,7 @@
 
   // ── Faden ───────────────────────────────────────────────────────────────────────────────────────────────────────
   async function fadenOeffnen(wurzel){
+    if(fadenWurzel!==wurzel)anhaengeLeeren('faden');
     fadenWurzel=wurzel;gewaehlt.faden.clear();
     const f=$('[data-nn-faden]');if(f)f.hidden=false;
     ansicht('faden');
@@ -302,7 +308,7 @@
     $('[data-nn-eingabe="faden"] [data-nn-text]')?.focus();
   }
   function fadenSchliessen(){
-    fadenWurzel=null;
+    fadenWurzel=null;anhaengeLeeren('faden');
     const f=$('[data-nn-faden]');if(f)f.hidden=true;
     if($('.nn')?.dataset.ansicht==='faden')ansicht('gespraech');
   }
@@ -348,6 +354,43 @@
       aus.push({id:data.id,name:data.name});
     }
     return aus;
+  }
+  function anhaengeZeichnen(wo){
+    const box=$(`[data-nn-eingabe="${wo}"] [data-nn-anhaenge]`);
+    if(!box)return;
+    const liste=wartend[wo];
+    box.hidden=!liste.length;
+    box.innerHTML=liste.map((f,i)=>{
+      const name=esc(f.name||'Datei'),weg=`<button type="button" data-nn-anhang-weg="${i}" data-nn-wo="${wo}" aria-label="${name} entfernen">×</button>`;
+      if(window.TBA_ZWISCHENABLAGE?.istBild?.(f)){
+        let u=vorschauUrls.get(f);if(!u){u=URL.createObjectURL(f);vorschauUrls.set(f,u)}
+        return `<div class="nn-anhang-wartet is-bild" title="${name}"><img src="${esc(u)}" alt="${name}">${weg}</div>`;
+      }
+      return `<div class="nn-anhang-wartet"><span>${name}</span>${weg}</div>`;
+    }).join('');
+  }
+  function anhaengeLeeren(wo){
+    for(const f of wartend[wo]){const u=vorschauUrls.get(f);if(u)URL.revokeObjectURL(u);vorschauUrls.delete(f)}
+    wartend[wo]=[];anhaengeZeichnen(wo);
+  }
+  function anhaengeDazu(wo,dateien){
+    if(!dateien.length)return;
+    if(chatVon(aktiv)?.art!=='projekt'){meldung('In Direktnachrichten lassen sich noch keine Bilder oder Dateien senden; im Projekt-Chat geht es.');return}
+    const alle=[...wartend[wo],...dateien];
+    if(alle.length>10)meldung('Höchstens zehn Dateien auf einmal.');
+    wartend[wo]=alle.slice(0,10);anhaengeZeichnen(wo);
+  }
+  async function absenden(wo){
+    if(!wartend[wo].length)return senden(wo);
+    const c=chatVon(aktiv);
+    if(c?.art!=='projekt'){anhaengeLeeren(wo);return senden(wo)}
+    if(laedtAnhaenge)return;
+    laedtAnhaenge=true;
+    const liste=[...wartend[wo]];
+    meldung(`Lade ${liste.length===1?'die Datei':liste.length+' Dateien'} in den Desktop …`);
+    try{const hoch=await hochladen(c.project_id,liste);anhaengeLeeren(wo);meldung('');await senden(wo,{dateien:hoch})}
+    catch(err){meldung(err?.message||'Das Hochladen hat nicht geklappt.')}
+    finally{laedtAnhaenge=false}
   }
   async function senden(wo,{dateien=[]}={}){
     const form=$(`[data-nn-eingabe="${wo}"]`);
@@ -512,6 +555,18 @@
       if(t.hasAttribute('data-nn-aelter')){void ladeAeltere(aktiv).then(()=>{const box=$('[data-nn-verlauf]');const hoehe=box.scrollHeight;verlaufZeichnen();box.scrollTop=box.scrollHeight-hoehe});return}
       if(t.hasAttribute('data-nn-mitteilungen-an')){void window.TBA_OFFICE_MITTEILUNGEN?.zeigen?.();return}
       if(t.dataset.nnPerson){vorschlagNehmen(t.closest('form'),t);return}
+      if(t.dataset.nnAnhangWeg!==undefined){
+        const wo=t.dataset.nnWo==='faden'?'faden':'haupt',[f]=wartend[wo].splice(Number(t.dataset.nnAnhangWeg),1);
+        const u=f&&vorschauUrls.get(f);if(u)URL.revokeObjectURL(u);if(f)vorschauUrls.delete(f);
+        anhaengeZeichnen(wo);return;
+      }
+    });
+    h.addEventListener('paste',e=>{
+      if(!e.target.matches?.('[data-nn-text]'))return;
+      const bilder=window.TBA_ZWISCHENABLAGE?.bilder?.(e)||[];
+      if(!bilder.length)return;
+      e.preventDefault();
+      anhaengeDazu(e.target.closest('form')?.dataset.nnEingabe==='faden'?'faden':'haupt',bilder);
     });
     // Auf dem Touchscreen zeigt ein Tippen auf die Nachricht ihre Aktionen.
     h.addEventListener('click',e=>{
@@ -532,20 +587,14 @@
       if(e.target.matches('[data-nn-datei]')){
         const dateien=[...(e.target.files||[])];
         e.target.value='';
-        const c=chatVon(aktiv);
-        if(!dateien.length||c?.art!=='projekt')return;
-        if(dateien.length>10){meldung('Höchstens zehn Dateien auf einmal.');return}
-        const wo=e.target.closest('form')?.dataset.nnEingabe||'haupt';
-        meldung(`Lade ${dateien.length===1?'die Datei':dateien.length+' Dateien'} in den Desktop …`);
-        try{const hoch=await hochladen(c.project_id,dateien);meldung('');await senden(wo,{dateien:hoch})}
-        catch(err){meldung(err?.message||'Das Hochladen hat nicht geklappt.')}
+        anhaengeDazu(e.target.closest('form')?.dataset.nnEingabe==='faden'?'faden':'haupt',dateien);
       }
     });
     h.addEventListener('submit',e=>{
       const form=e.target.closest('[data-nn-eingabe]');
       if(!form)return;
       e.preventDefault();
-      void senden(form.dataset.nnEingabe);
+      void absenden(form.dataset.nnEingabe);
     });
     h.addEventListener('input',e=>{
       if(!e.target.matches('[data-nn-text]'))return;
@@ -568,7 +617,7 @@
         if(e.key==='Escape'){box.hidden=true;return}
       }
       const tippen=window.matchMedia?.('(pointer: coarse)')?.matches;
-      if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&!tippen){e.preventDefault();void senden(form.dataset.nnEingabe)}
+      if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&!tippen){e.preventDefault();void absenden(form.dataset.nnEingabe)}
     });
   }
 

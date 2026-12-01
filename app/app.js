@@ -3284,6 +3284,14 @@ function bind(){
  const autosize=()=>{i.style.height='auto';i.style.height=Math.min(i.scrollHeight,156)+'px'};
  attachButton.onclick=()=>imageInput.click();
  imageInput.onchange=()=>{const chosen=[...imageInput.files||[]],next=chosen.filter(chatUploadSupported);if(chosen.length&&!next.length)sayEvent('Dieses Format wird noch nicht unterstützt. Möglich sind PDF, Office-Dokumente, Text, CSV, JSON oder Bilder.');pendingChatFiles=[...pendingChatFiles,...next].slice(0,3);imageInput.value='';renderPendingChatFiles()};
+ // Strg+V mit einem Bild (Snipping Tool, kopiertes Bild): liegt bereit wie über die Büroklammer (01.12.2026).
+ i.addEventListener('paste',e=>{
+   const bilder=window.TBA_ZWISCHENABLAGE?.bilder?.(e)||[];
+   if(!bilder.length)return;
+   e.preventDefault();
+   if(pendingChatFiles.length+bilder.length>3)sayEvent('Höchstens drei Anhänge pro Nachricht.');
+   pendingChatFiles=[...pendingChatFiles,...bilder].slice(0,3);renderPendingChatFiles();
+ });
  let chatSending=false;
  const send=async()=>{
    if(chatSending)return;
@@ -5523,6 +5531,8 @@ window.addEventListener('isabella:synced',()=>{
 });
 window.ISABELLA_APP={
   getState:()=>JSON.parse(JSON.stringify(state)),
+  // Threads in Work (01.12.2026): dieselben Anhänge wie im Chat (Bilder aus der Zwischenablage, Dateien).
+  chatUploads:{supported:chatUploadSupported,upload:uploadChatFiles,remember:persistOfficeAttachments,bucket:chatUploadBucket},
   replaceState:(next)=>{
     const officeChatMessages=OFFICE?state.messages.slice():null;
     const visibleScreen=state.screen||'assistant';
