@@ -78,7 +78,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
   - Ein gescanntes PDF über 8 MB ohne Text kann die KI nicht lesen, es lässt sich nur einer Karte zuordnen.
   - Von großen Katalogen liest sie die ersten 60 Seiten.
 - Riesgos o decisiones que necesitan a Gari: Fotos aus Herstellerunterlagen sind für die interne Bibliothek; vor einer Weitergabe nach außen die Rechte prüfen (wie am 24.11.).
-- PR: (este)
+- PR: #265
 
 ---
 
