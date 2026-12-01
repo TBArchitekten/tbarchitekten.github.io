@@ -28,7 +28,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: `node --test` 745 grün; Chromium `office-herstellerkatalog` (8, neu: Karte, Strg-Klick im Projekt bei Firma und Produkt) und `office-produktbibliothek` (8) grün.
 - Quedó pendiente o sin probar: nada.
 - Riesgos o decisiones que necesitan a Gari: ninguno.
-- PR: (folgt)
+- PR: #271
 
 ---
 
