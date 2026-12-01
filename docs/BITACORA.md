@@ -17,6 +17,18 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-01 · Kostenvergleich: Unter-Kostengruppen zählen nicht doppelt · Claude (Codeprüfung)
+- Qué cambió y por qué: In der Verknüpfung einer Zeile mit der Kostenberechnung lassen sich eine Kostengruppe der 2. Ebene und darunter eine der 3. Ebene zugleich anhaken (etwa KG 330 und KG 331); beide Häkchen bietet die Liste an. `kobeWert` zählte dann die Summe von 331 ein zweites Mal, weil nur Positionen, nicht Unter-Kostengruppen, gegen die verknüpften Kostengruppen geprüft wurden. Folge: der Wert der Kostenberechnung in der Zeile und in der Summe war zu hoch, und die Abweichungen der Bieter zur Kostenberechnung (%) waren falsch. Jetzt fällt eine Kostengruppe weg, die unter einer ebenfalls verknüpften liegt (`R.liegtUnter`), genau wie schon die Positionen.
+- Archivos: `kostenvergleich-kern.js` und seine Kopie `supabase/functions/office-kostenvergleich-ai/kostenvergleich-kern.js`, `kostenvergleich.html` (`?v=office4`), `tests/office-kostenvergleich.test.mjs`.
+- Base de datos: ninguna. Gespeicherte Stände bleiben, wie sie sind; nur die Rechnung ändert sich.
+- Deploy de funciones: `office-kostenvergleich-ai` nach dem Merge neu ausliefern (die Kopie des Kerns gibt dem Assistenten die Zahlen). Nicht ausgeliefert.
+- Cómo se probó: neuer Fall im Test «Kostengruppe und Position derselben Leistung zählen einmal» (330 und 331 angehakt ergibt 70.000 € wie 330 allein, vorher 120.000 €; 300 mit 330 und 391 ergibt die Summe von 300). Der Test schlug vor der Korrektur fehl. `node --test tests/*.test.cjs tests/*.test.mjs`: 694 von 694.
+- Quedó pendiente o sin probar: die Seite im Browser. Die Liste zeigt eine angehakte Unter-Kostengruppe weiterhin als angehakt; sie zählt nur nicht mehr mit.
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: (Entwurf, Codeprüfung)
+
+---
+
 ### 2026-12-01 · Bernried: Korrekturen der Durchsicht v0.3.6 übernommen · Claude
 - Qué cambió y por qué: Gari (01.12.2026, 01:08): «Pasa a Bernried todas las correcciones». Damit sind die 38 Korrekturen der Durchsicht v0.3.6 (#258) freigegeben, und sie stehen jetzt auch im Planner von Bernried:
   - 29 Prüfpunkte: PSV.1-05/-07, PLI.1-06, SSM.1-03/-04, PGF.1-04/-06, A1.AUS-03, A1.ABS-03/-07, FLA.1-07, GEN.1-01/-02/-07, KLA.1-04/-06, BTK.2-01/-04, GEN.2-03/-05, QUA.1-04/-05/-10, FAS.1-02/-03, A5.AUS-07, MEN.1-02, KOB.1-02, PAB.1-01;
