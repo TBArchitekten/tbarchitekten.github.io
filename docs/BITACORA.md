@@ -17,6 +17,28 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-01 · Threads in Work antworten wieder (begrenzte Geschichte wie im Hauptchat) · Claude
+- Qué cambió y por qué: Gari (01.12.2026): Eine Kollegin hat einen Thread in Work probiert und nie eine Antwort bekommen.
+  - **Ursache:** In `minds_agent_runs` stand bei beiden Versuchen `conversation_lock: permission denied for table conversations`.
+    - Ein Thread nutzt eine eigene Unterhaltung beim Anbieter (`scoped_work_thread`). Dafür reserviert der Motor die Unterhaltung (`minds_lock_conversation` setzt `runtime_lease_token`/`runtime_lease_until`) und speichert deren id in `metadata`.
+    - Das Office erlaubt seinen Mitgliedern auf `conversations` nur `update (title, updated_at)` (`20261108203000`).
+    - So konnte im Office noch nie ein Thread antworten. Der Hauptchat war nicht betroffen: Er nutzt `bounded_scoped`.
+  - **Änderung im Motor** (Window, gari01234/minds#363, Kopie aus `fb635ae`): Im Profil `multi_user` wird `scoped_work_thread` zu `bounded_scoped`.
+    - Die letzten Nachrichten des Threads kommen wie im Hauptchat aus der Datenbank, mit dem Bereich des Threads.
+    - Keine Reservierung, nichts in `metadata`.
+    - Die Rechte bleiben, wie sie sind; Window ist unverändert.
+- Archivos: `supabase/functions/isabella-chat/index.ts` (Kopie aus Window), `docs/sync-window-engine-manifest.json`, Test `tests/office-threads-bounded.test.mjs`.
+- Base de datos: ninguna.
+- Deploy de funciones: `isabella-chat` (mit `profile_set_in_dashboard=true`).
+- Cómo se probó:
+  - Window `node --test tests/*.test.mjs` (1347 grün, neu `tests/office-work-threads-bounded.test.mjs`); CI der PR grün.
+  - Office `node --test`.
+- Quedó pendiente o sin probar: der nächste echte Thread-Turn. Die beiden unbeantworteten Nachrichten der Kollegin bleiben im Thread; sie schickt die Frage noch einmal.
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: (este)
+
+---
+
 ### 2026-12-01 · Produktbibliothek: «Unterlagen hochladen» – mehrere Dateien, die KI ordnet, Fotos aus den PDFs · Claude
 - Qué cambió y por qué: Gari (01.12.2026): Eine Kollegin will Dachfenster in die Produktbibliothek bringen. Statt eines einzelnen Herstellerdatenblatts sollen Unterlagen hochgeladen werden, und die KI soll alles ordnen, wie es bisher Claude im Chat gemacht hat (Bodenbeläge, 24.11.). Der Vorschlag mit Recherche (Submittal: Hochladen, Analysieren, Extrahieren, Prüfen; Fohlio: Spec-Book-Import mit Prüfung; Programa: Produkt aus der Herstellerseite) ist am 01.12. freigegeben.
   - **Entscheidung (Gari, 01.12.):**
