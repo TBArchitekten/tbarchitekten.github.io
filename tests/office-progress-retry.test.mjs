@@ -10,7 +10,7 @@ const read=f=>readFileSync(new URL('../'+f,import.meta.url),'utf8');
 test('Seite: neue Fassungen der Chat-Dateien, deutsche Texte für jede Phase',()=>{
   const html=read('app/index.html');
   assert.ok(html.includes('<script src="./final-round.js?v=romy5"></script>'));
-  assert.ok(html.includes('<script src="./ai.js?v=romy6"></script>'));
+  assert.ok(html.includes('<script src="./ai.js?v=romy7"></script>'));
   const ai=read('app/ai.js');
   for(const text of ['{Wer} liest in den Projektunterlagen …','{Wer} denkt gründlicher nach. Das kann ein bis zwei Minuten dauern …',
     '{Wer} recherchiert …','{Wer} arbeitet …','{Wer} versucht es noch einmal …'])assert.ok(ai.includes(text),text);

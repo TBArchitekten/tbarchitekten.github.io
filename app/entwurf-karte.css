@@ -1,0 +1,15 @@
+/* Entwurfskarte (01.12.2026): eine Nachricht, die die Person selbst verschickt. Nur Farben aus den Tokens. */
+.entwurf-karte{margin:0 0 var(--m-space-3);border:1px solid var(--m-border);border-radius:var(--m-radius-card);background:var(--m-paper);overflow:hidden;white-space:normal;max-width:720px}
+.entwurf-reiter{display:flex;flex-wrap:wrap;gap:6px;padding:var(--m-space-3) var(--m-space-4) var(--m-space-2)}
+.entwurf-reiter button{padding:5px 12px;border:1px solid transparent;border-radius:999px;background:var(--m-surface);color:var(--m-ink-soft);font:inherit;font-size:var(--m-size-meta);cursor:pointer}
+.entwurf-reiter button.is-aktiv{background:var(--m-blue-soft);border-color:var(--m-blue-line);color:var(--m-blue)}
+.entwurf-reiter button:only-child{cursor:default}
+.entwurf-betreff{display:flex;gap:10px;align-items:baseline;padding:var(--m-space-2) var(--m-space-4);border-top:1px solid var(--m-border);border-bottom:1px solid var(--m-border);font-size:var(--m-size-meta);color:var(--m-ink)}
+.entwurf-betreff span{color:var(--m-ink-faint);flex:none}
+.entwurf-betreff strong{font-weight:500;overflow-wrap:anywhere}
+.entwurf-text{padding:var(--m-space-3) var(--m-space-4);white-space:pre-wrap;overflow-wrap:anywhere;color:var(--m-ink);font-size:var(--m-size-body);line-height:var(--m-leading-body)}
+.entwurf-aktionen{display:flex;flex-wrap:wrap;gap:8px;padding:0 var(--m-space-4) var(--m-space-3)}
+.entwurf-aktionen button,.entwurf-aktionen a{display:inline-flex;align-items:center;padding:7px 14px;border:1px solid var(--m-border-strong);border-radius:var(--m-radius-control);background:var(--m-surface);color:var(--m-ink);font:inherit;font-size:var(--m-size-meta);text-decoration:none;cursor:pointer}
+.entwurf-aktionen button:hover,.entwurf-aktionen a:hover{border-color:var(--m-blue-line);color:var(--m-blue)}
+.entwurf-reiter button:focus-visible,.entwurf-aktionen button:focus-visible,.entwurf-aktionen a:focus-visible{outline:2px solid var(--m-focus);outline-offset:2px}
+.entwurf-fassung[hidden]{display:none}
