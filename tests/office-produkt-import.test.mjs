@@ -1,0 +1,231 @@
+// Produktbibliothek · Unterlagen hochladen (01.12.2026): wie Dateien gelesen werden, wo Fotos auf einer PDF-Seite liegen,
+// wie gelesene Produkte zu Karten werden (jede Angabe mit Datei und Seite), was die Funktion annimmt und zurückgibt, und
+// dass die Seite nichts ohne Prüfung speichert. Erfundene Hersteller und Produkte.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createRequire} from 'node:module';
+import * as core from '../supabase/functions/office-produkt-ai/core.mjs';
+
+const require=createRequire(import.meta.url);
+const K=require('../produktbibliothek-import.js');
+const R=require('../kosten-rechnen.js'),P=require('../kosten-pool.js');
+const read=f=>readFileSync(new URL('../'+f,import.meta.url),'utf8');
+const OPS={save:10,restore:11,transform:12,paintFormXObjectBegin:74,paintFormXObjectEnd:75,beginGroup:76,endGroup:77,
+  paintImageMaskXObject:83,paintImageXObject:85,paintInlineImageXObject:86,paintImageXObjectRepeat:88};
+
+test('Dateien: bis 8 MB als Datei, größeres PDF als Text der Seiten, großes Bild verkleinert, anderes nicht',()=>{
+  assert.equal(K.dateiPlan({type:'application/pdf',size:2e6}).art,'datei');
+  assert.equal(K.dateiPlan({type:'application/pdf',size:12e6}).art,'text');
+  assert.equal(K.dateiPlan({type:'image/jpeg',size:9e6}).art,'verkleinern');
+  assert.equal(K.dateiPlan({type:'application/pdf',size:30e6}).art,'nein');
+  assert.equal(K.dateiPlan({type:'application/zip',size:1e3}).art,'nein');
+  assert.equal(K.dateiPlan({type:'image/png',size:0}).art,'nein');
+  const lang='x'.repeat(5000);
+  const t=K.seitenText([{seite:1,text:'  Seite   eins '},{seite:2,text:''},{seite:'x',text:'a'},...Array.from({length:30},(_,i)=>({seite:i+3,text:lang}))]);
+  assert.deepEqual(t[0],{seite:1,text:'Seite eins'});
+  assert.equal(t.some(x=>x.seite===2),false,'leere Seiten fallen weg');
+  assert.ok(t.reduce((s,x)=>s+x.text.length,0)<=120000,'höchstens 120 000 Zeichen');
+});
+
+test('Fotos: Bilder der Seite aus Matrix und Einheitsquadrat, Formulare und Gruppen, keine Masken; groß genug und je eines',()=>{
+  // Seite 600 × 800 pt, Ansicht doppelt und gespiegelt wie bei pdf.js (y nach unten).
+  const ansicht=[2,0,0,-2,0,1600];
+  const fn=[OPS.save,OPS.transform,OPS.paintImageXObject,OPS.restore,
+    OPS.paintFormXObjectBegin,OPS.save,OPS.transform,OPS.paintImageXObject,OPS.restore,OPS.paintFormXObjectEnd,
+    OPS.save,OPS.transform,OPS.paintImageMaskXObject,OPS.restore,
+    OPS.save,OPS.transform,OPS.paintInlineImageXObject,OPS.restore];
+  const args=[null,[300,0,0,200,100,400],['img1',10,10],null,
+    [[1,0,0,1,50,0],[0,0,600,800]],null,[100,0,0,100,0,0],['img2',10,10],null,null,
+    null,[400,0,0,400,0,0],[{}],null,
+    null,[30,0,0,30,10,10],[{}],null];
+  const boxen=K.bildBoxen(fn,args,OPS,ansicht);
+  assert.deepEqual(boxen,[{x1:200,y1:400,x2:800,y2:800},{x1:100,y1:1400,x2:300,y2:1600},{x1:20,y1:1520,x2:80,y2:1580}],'die Maske zählt nicht');
+  const gewaehlt=K.waehleBoxen(boxen,1200,1600);
+  assert.deepEqual(gewaehlt,[{x:200,y:400,w:600,h:400,ganzeSeite:false},{x:100,y:1400,w:200,h:200,ganzeSeite:false}],'das kleine Logo fällt weg');
+  // Eine ganze Seite kommt nach den kleineren, ein schmaler Streifen nie, dasselbe Bild nur einmal.
+  const voll=K.waehleBoxen([{x1:0,y1:0,x2:1200,y2:1600},{x1:0,y1:0,x2:1200,y2:150},{x1:200,y1:200,x2:600,y2:600},{x1:205,y1:205,x2:600,y2:600}],1200,1600);
+  assert.deepEqual(voll.map(b=>[b.w,b.h,b.ganzeSeite]),[[400,400,false],[1200,1600,true]]);
+});
+
+test('Fotos mit pdf.js: ein eingebettetes Bild wird an der richtigen Stelle gefunden',async t=>{
+  let pdfjs,PDFLib;
+  try{pdfjs=await import(require.resolve('pdfjs-dist/legacy/build/pdf.mjs'));PDFLib=require('pdf-lib')}
+  catch{t.skip('pdfjs-dist oder pdf-lib nicht installiert');return}
+  const doc=await PDFLib.PDFDocument.create(),seite=doc.addPage([595,842]);
+  const png=await doc.embedPng(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP8z8DAwMDAxMDAwMDAAAANHQEDasKb6QAAAABJRU5ErkJggg==','base64'));
+  seite.drawImage(png,{x:100,y:400,width:300,height:200});
+  seite.drawImage(png,{x:50,y:50,width:20,height:20});
+  const pdf=await pdfjs.getDocument({data:await doc.save(),isEvalSupported:false,verbosity:0}).promise;
+  const s=await pdf.getPage(1),vp=s.getViewport({scale:2}),ops=await s.getOperatorList();
+  const gewaehlt=K.waehleBoxen(K.bildBoxen(ops.fnArray,ops.argsArray,pdfjs.OPS,vp.transform),vp.width,vp.height);
+  assert.deepEqual(gewaehlt,[{x:200,y:484,w:600,h:400,ganzeSeite:false}]);
+  await pdf.loadingTask?.destroy?.();
+});
+
+test('Seiten mit dem Produkt: Typenbezeichnung oder die meisten Wörter des Namens',()=>{
+  const seiten=[{seite:1,text:'Prospekt Dachfenster 2026'},{seite:2,text:'Schwingfenster GGU 0066 Holz-Kunststoff'},
+    {seite:3,text:'Klapp-Schwingfenster GPU 0066'},{seite:4,text:'Zubehör für GGU'}];
+  assert.deepEqual(K.erwaehnungsSeiten(seiten,{name:'Schwingfenster GGU 0066',serie:'GGU'}),[2]);
+  assert.deepEqual(K.erwaehnungsSeiten(seiten,{name:'Klapp-Schwingfenster GPU 0066'}),[3]);
+  assert.deepEqual(K.erwaehnungsSeiten(seiten,{name:''}),[]);
+});
+
+const BIB=[
+  {id:'11111111-1111-4111-8111-111111111111',name:'Schwingfenster GGU 0066',hersteller:'Fenster AG',serie:'GGU',familie:'Dachflächenfenster',kategorie:'fenster_tueren',
+    merkmale:[{feld:'Uw-Wert',wert:'1,3 W/(m²K)',seite:2,dokument_id:'d-alt'},{feld:'Material',wert:'Holz',seite:2}],fehlend:['Preis','Schallschutz'],archiviert:false},
+  {id:'22222222-2222-4222-8222-222222222222',name:'Landhausdiele Eiche',hersteller:'Holz GmbH',kategorie:'bodenbelag',archiviert:false},
+  {id:'33333333-3333-4333-8333-333333333333',name:'Schwingfenster GGU 0066',hersteller:'Andere Firma',kategorie:'fenster_tueren',archiviert:false},
+  {id:'44444444-4444-4444-8444-444444444444',name:'Schwingfenster GGU 0066 alt',hersteller:'Fenster AG',kategorie:'fenster_tueren',archiviert:true}];
+const GELESEN=[
+  {name:'Datenblatt GGU.pdf',ergebnis:{dokument_art:'datenblatt',text:'Datenblatt',seiten:4,ist_produktfoto:false,produkte:[
+    {name:'Schwingfenster GGU 0066',hersteller:'Fenster AG',serie:'GGU',kategorie:'fenster_tueren',familie:'Dachflächenfenster',beschreibung:'Holz-Kunststoff',farbe:'',
+      merkmale:[{feld:'Uw-Wert',wert:'1,0 W/(m²K)',seite:2},{feld:'Abmessungen',wert:'78 × 140 cm',seite:1}],fehlend:['Preis','Schallschutz'],preise:[],bild_seiten:[1]}]}},
+  {name:'Preisliste.pdf',ergebnis:{dokument_art:'preisliste',text:'Preisliste',seiten:12,ist_produktfoto:false,produkte:[
+    {name:'GGU 0066',hersteller:'Fenster AG Deutschland GmbH',serie:'GGU',kategorie:'fenster_tueren',familie:'',beschreibung:'',farbe:'',
+      merkmale:[{feld:'uw-wert',wert:'1,1',seite:3},{feld:'Schallschutz',wert:'35 dB',seite:3}],fehlend:[],
+      preise:[{art:'listenpreis_material',betrag:712.5,einheit:'St',stand:'2026-03-01',seite:3,bezug:'MK08'},
+        {art:'listenpreis_material',betrag:712.5,einheit:'St',stand:'2026-03-01',seite:3,bezug:'MK08'}],bild_seiten:[]},
+    {name:'Lichtkuppel Flach F100',hersteller:'Fenster AG',serie:'',kategorie:'fenster_tueren',familie:'Lichtkuppel',beschreibung:'',farbe:'',
+      merkmale:[],fehlend:['Uw-Wert'],preise:[],bild_seiten:[5]}]}},
+  {name:'Foto.jpg',ergebnis:{dokument_art:'sonstiges',text:'Ein Foto eines Dachfensters.',seiten:1,ist_produktfoto:true,produkte:[]}},
+  {name:'kaputt.pdf',ergebnis:null}];
+
+test('Vorhandene Einträge: gleicher Hersteller und Typ sind ähnlich, ein anderer Hersteller nie, Archiv nicht',()=>{
+  assert.ok(K.aehnlichkeit({name:'GGU 0066',hersteller:'Fenster AG Deutschland GmbH',serie:'GGU'},BIB[0])>=0.8);
+  assert.equal(K.aehnlichkeit({name:'Schwingfenster GGU 0066',hersteller:'Fenster AG'},BIB[2]),0,'anderer Hersteller');
+  assert.ok(K.gleicheFirma('Fenster AG','FENSTER AG Deutschland GmbH'));
+  const k=K.kandidaten(GELESEN[0].ergebnis.produkte,BIB);
+  assert.deepEqual(k.map(e=>e.id),[BIB[0].id]);
+});
+
+test('Ordnen: Produkte mit ref, Unterlagen ohne Produkt, ähnliche Einträge; nicht Gelesenes fehlt',()=>{
+  const e=K.ordnenEingabe(GELESEN,BIB);
+  assert.deepEqual(e.produkte.map(p=>p.ref),['D1P1','D2P1','D2P2']);
+  assert.deepEqual(e.produkte[1].preise,['712,5 €/St (MK08)','712,5 €/St (MK08)']);
+  assert.deepEqual(e.produkte[0].merkmale,['Uw-Wert: 1,0 W/(m²K)','Abmessungen: 78 × 140 cm']);
+  assert.deepEqual(e.dateien,[{ref:'D3',datei:'Foto.jpg',dokument_art:'sonstiges',text:'Ein Foto eines Dachfensters.'}]);
+  assert.deepEqual(e.vorhandene.map(v=>v.id),[BIB[0].id]);
+  // Was die Funktion annimmt: die gleiche Form, sonst 400.
+  const geprueft=core.pruefeOrdnenEingabe(e);
+  assert.equal(geprueft.produkte.length,3);assert.equal(geprueft.vorhandene[0].id,BIB[0].id);
+  assert.throws(()=>core.pruefeOrdnenEingabe({produkte:[{ref:'x'}]}),/invalid_request/);
+  assert.throws(()=>core.pruefeOrdnenEingabe({produkte:[]}),/invalid_request/);
+});
+
+test('Ohne KI: gleicher Hersteller und Name sind eine Gruppe; ein gleichnamiger Eintrag wird vorgeschlagen',()=>{
+  const g=K.gruppenOhneKi(GELESEN,BIB);
+  assert.deepEqual(g.map(x=>x.quellen),[['D1P1'],['D2P1'],['D2P2']]);
+  assert.equal(g[0].vorhanden_id,BIB[0].id);
+  assert.equal(g[1].vorhanden_id,null);
+  const eins=K.gruppenOhneKi([GELESEN[0],GELESEN[2]],[]);
+  assert.deepEqual(eins[0].dateien,['D2'],'das Foto gehört zur einzigen Karte');
+});
+
+test('Karte: Datenblatt vor Preisliste, jede Angabe mit Datei und Seite, Preise je einmal, fehlend ohne Vorhandenes',()=>{
+  const k=K.karte({quellen:['D2P1','D1P1'],dateien:['D3'],vorhanden_id:null,name:'',hersteller:'',serie:'',kategorie:'',familie:'',beschreibung:'',grund:'gleiches Modell'},GELESEN);
+  assert.equal(k.name,'Schwingfenster GGU 0066','der Name aus dem Datenblatt');
+  assert.equal(k.hersteller,'Fenster AG');assert.equal(k.familie,'Dachflächenfenster');assert.equal(k.kategorie,'fenster_tueren');
+  assert.deepEqual(k.merkmale,[{feld:'Uw-Wert',wert:'1,0 W/(m²K)',seite:2,datei:0},{feld:'Abmessungen',wert:'78 × 140 cm',seite:1,datei:0},
+    {feld:'Schallschutz',wert:'35 dB',seite:3,datei:1}],'«uw-wert» aus der Preisliste ist dieselbe Angabe');
+  assert.equal(k.preise.length,1);assert.equal(k.preise[0].datei,1);
+  assert.deepEqual(k.fehlend,[],'Preis und Schallschutz stehen jetzt da');
+  assert.deepEqual(k.dateien,[0,1,2]);
+  assert.deepEqual(k.bildSeiten,{0:[1]});
+  assert.equal(K.karte({quellen:['D9P9']},GELESEN),null);
+});
+
+test('In einen vorhandenen Eintrag: neue Angaben dazu, gleicher Name ersetzt (und wird genannt); Codes je Projekt',()=>{
+  const m=K.merkmaleMischen(BIB[0].merkmale,[{feld:'uw-wert',wert:'1,0 W/(m²K)',seite:2},{feld:'Schallschutz',wert:'35 dB',seite:3},{feld:'Material',wert:'Holz'}]);
+  assert.deepEqual(m.liste.map(x=>x.feld+'='+x.wert),['uw-wert=1,0 W/(m²K)','Material=Holz','Schallschutz=35 dB']);
+  assert.deepEqual(m.ersetzt,[{feld:'uw-wert',alt:'1,3 W/(m²K)',neu:'1,0 W/(m²K)'}]);
+  assert.equal(K.naechsterFreierCode('FE',new Set(['FE-01','FE-02'])),'FE-03');
+  assert.equal(K.naechsterFreierCode('',new Set()),'SO-01');
+});
+
+// Jedes Objekt eines strikten Schemas: keine weiteren Felder, alle Felder Pflicht (sonst lehnt der Anbieter ab).
+function strikt(s,pfad='schema'){
+  if(s&&s.type==='object'){
+    assert.equal(s.additionalProperties,false,pfad);
+    assert.deepEqual([...s.required].sort(),Object.keys(s.properties).sort(),pfad);
+    for(const [k,v] of Object.entries(s.properties))strikt(v,pfad+'.'+k);
+  }
+  if(s&&s.type==='array')strikt(s.items,pfad+'[]');
+}
+test('Funktion: lesen_v2 (Datei oder Text der Seiten) und ordnen, strikte Schemas, geprüfte Antworten, nichts gespeichert',()=>{
+  strikt(core.SCHEMA_V2);strikt(core.ORDNEN_SCHEMA);
+  assert.equal(core.VERSION_V2,'office-produkt-ai-v2');
+  const r=core.pruefeAntwortV2({erkannt:true,text:'t',dokument_art:'preisliste',seiten:'6',ist_produktfoto:false,produkte:[
+    {name:'Modell A',hersteller:'H',serie:'',kategorie:'fenster_tueren',familie:'',beschreibung:'',farbe:'#ABCDEF',merkmale:[{feld:'Uw',wert:'1',seite:'2'}],fehlend:[],
+      preise:[{art:'listenpreis_material',betrag:'712.50',einheit:'St',stand:'2026-03',seite:'3',bezug:'MK08'},{art:'erfunden',betrag:'1',einheit:'St',stand:'',seite:'',bezug:''}],bild_seiten:[1,9,1,2]},
+    {name:'',hersteller:'leer'},...Array.from({length:12},(_,i)=>({name:'P'+i}))]});
+  assert.equal(r.produkte.length,8,'höchstens acht, ohne Namen keines');
+  assert.deepEqual(r.produkte[0].bild_seiten,[1,2],'nur Seiten im Dokument, jede einmal');
+  assert.equal(r.produkte[0].farbe,'#abcdef');
+  assert.deepEqual(r.produkte[0].preise,[{art:'listenpreis_material',betrag:712.5,einheit:'St',stand:'2026-03-01',seite:3,bezug:'MK08'}]);
+  assert.equal(core.pruefeAntwortV2({erkannt:true,produkte:[]}).erkannt,false);
+  const o=core.pruefeOrdnen({text:'t',gruppen:[{quellen:['D1P1','D1P1','D2P1','D3','D9'],vorhanden_id:'fremd',name:'A',hersteller:'',serie:'',kategorie:'licht',familie:'',beschreibung:'',grund:'g'},
+    {quellen:['D3'],vorhanden_id:null,name:'nur Datei'}]},{produkte:['D1P1','D2P1','D2P2'],dateien:['D3'],vorhandene:['v1']});
+  assert.deepEqual(o.gruppen.map(g=>[g.quellen,g.dateien,g.vorhanden_id]),[[['D1P1','D2P1'],['D3'],null],[['D2P2'],[],null]],'vergessene ref wird eigene Gruppe');
+  assert.throws(()=>core.pruefeSeitenText([{seite:1,text:'a'},{seite:1,text:'b'}]),/invalid_page_text/);
+  assert.throws(()=>core.pruefeSeitenText(Array.from({length:61},(_,i)=>({seite:i+1,text:'a'}))),/invalid_page_text/);
+  assert.throws(()=>core.pruefeSeitenText(Array.from({length:30},(_,i)=>({seite:i+1,text:'x'.repeat(6000)}))),/page_text_too_long/);
+  assert.match(core.anweisungenV2(),/Dachfenster, Lichtkuppeln und Türen sind fenster_tueren/);
+  assert.match(core.anweisungenV2(),/bild_seiten: die Seiten, auf denen ein Foto oder eine Abbildung genau dieses Produkts/);
+  assert.match(core.ordnenAnweisungen(),/Nie eine id, die nicht in vorhandene steht/);
+  const edge=read('supabase/functions/office-produkt-ai/index.ts');
+  assert.match(edge,/if\(!\["status","lesen","lesen_v2","ordnen"\]\.includes\(action\)\)return respond\(400,\{error:"invalid_request"\}\);/);
+  assert.match(edge,/try\{e=pruefeOrdnenEingabe\(input\)\}catch\{return respond\(400,\{error:"invalid_request"\}\)\}/);
+  assert.match(edge,/try\{seiten=pruefeSeitenText\(input\.seiten_text\)\}/);
+  assert.ok(edge.indexOf('office_produkt_ai_consume_request')<edge.indexOf('api.openai.com'),'gezählt vor dem Modellaufruf');
+  assert.match(edge,/result=action==="ordnen"\?pruefeOrdnen\(roh,ordnenBekannt\):action==="lesen_v2"\?pruefeAntwortV2\(roh,\{seiten:seitenZahl\}\):pruefeAntwort\(roh\);/);
+  assert.match(edge,/if\(action==="lesen"\)return respond\(200,\{version:VERSION,authority:"none"/,'das Produktblatt liest weiter wie bisher');
+  assert.ok(!/\.insert\(|\.update\(|\.delete\(|\.upsert\(/.test(edge),'die Funktion schreibt nichts');
+});
+
+test('Seite: Unterlagen hochladen statt eines einzelnen Datenblatts, auch im Projekt; Prüfen vor dem Speichern',()=>{
+  const ui=read('produktbibliothek.js'),html=read('produktbibliothek.html');
+  assert.match(ui,/else if\(NEU==='unterlagen'\)zeigeImport\(\);/);
+  assert.match(ui,/href="\.\/produktbibliothek\.html\?neu=unterlagen">\$\{ICON_HOCH\}Unterlagen hochladen<\/a>/);
+  assert.match(ui,/href="\.\/produktbibliothek\.html\?neu=unterlagen&amp;projekt=\$\{esc\(PROJEKT\)\}"/);
+  assert.match(ui,/const LESER_V2='office-produkt-ai-v2';/);
+  assert.match(ui,/const PDFJS='https:\/\/cdn\.jsdelivr\.net\/npm\/pdfjs-dist@6\.2\.108\/legacy\/build\/';/);
+  // Erst «übernehmen» schreibt; vorher liest die Seite nur.
+  const vorher=ui.slice(ui.indexOf('// ---------- Unterlagen hochladen'),ui.indexOf('// ---------- Übernehmen ----------'));
+  assert.ok(!/\.insert\(|\.update\(|\.upload\(|speichereDokument\(/.test(vorher),'vor «übernehmen» wird nichts gespeichert');
+  assert.match(ui,/hersteller_id:herstellerIdFuer\(k\.hersteller\)/);
+  assert.match(ui,/dokument_id:m\.seite&&dokId\[m\.datei\]\?dokId\[m\.datei\]:null/);
+  assert.match(ui,/const dok=await speichereDokument\(eintrag\.id,datei,'bild',null,false\);/);
+  assert.match(ui,/if\(error\.code!=='23505'\|\|versuch\)throw/,'ein belegter Code wird einmal neu vergeben');
+  for(const s of ['./kosten-rechnen.js?v=office6','./kosten-pool.js?v=office4','./produktbibliothek-import.js?v=1','./produktbibliothek.js?v=office12'])
+    assert.ok(html.includes(s),s);
+  assert.ok(html.indexOf('produktbibliothek-import.js')<html.indexOf('produktbibliothek.js?v='),'der Kern vor der Seite');
+  assert.match(read('produktbibliothek.css'),/\.pb-thumb\[aria-pressed="true"\]\{border:2px solid var\(--m-blue\)/);
+});
+
+test('Kennwerte aus eigenen Projekten: gleiche Suche wie im Inspektor, Werte wie eingetragen, nicht doppelt',()=>{
+  const ui=read('produktbibliothek.js');
+  assert.match(ui,/const poolZeigen=\(e,eigene,familie\)=>!!RECHNEN&&!!POOL&&!\[\.\.\.eigene,\.\.\.familie\]\.some\(x=>x\.art==='ansatz_kobe'\);/);
+  assert.match(ui,/return \{text:e\.familie\|\|e\.name,kg,verwandt:!!kg,alleKg:!kg,einheit,andereEinheiten:!einheit\};/);
+  assert.match(ui,/const stat=POOL\.statistik\(gruppen,null,RECHNEN\)/);
+  // Die Suche des Pools findet ein Dachfenster über die Familie, auch wenn der Titel kürzer ist.
+  const inst={id:'a',project_number:'T-21',project_name:'Ort',is_archived:true,state:{schema:R.SCHEMA,ustProzent:'19',kostenstand:'2026-Q3',indizes:[],
+    katalog:[{kg:'360',titel:'G36'},{kg:'362',titel:'G362'}],elemente:[],gruppen:{},bezug:{},regionalfaktor:{wert:''},zuschlag:{wert:''},
+    archiv:{reifegrad:'berechnung',stand:'2026-09-01',dokumentKurz:'Prognose',massnahme:'Neubau'},
+    positionen:[{id:'p1',kg:'362',titel:'Dachfenster F0, 2mx1m',modus:'menge',menge:'3',einheit:'St',mengenquelle:{art:'manuell'},
+      kennwert:{art:'angebot',wert:'4200',kostenstand:'',fundstelle:'Zeile 9'},archivZeile:9}]}};
+  const treffer=P.suche(P.eintraege([inst],R),{text:'Dachflächenfenster',kg:'',alleKg:true,einheit:'',andereEinheiten:true});
+  assert.equal(treffer.length,1);
+  assert.equal(P.centText(treffer[0].e.epCent),'4200.00');
+});
+
+test('Öffentliches Repository: neue Dateien ohne Projekte, Personen, echte Marken und Spanisch',()=>{
+  // Die Wörter werden zusammengesetzt, damit diese Datei sich nicht selbst findet.
+  const verboten=new RegExp(['Bern'+'ried','Schw'+'arz','Anto'+'nia','Ve'+'lux','\\bRo'+'to\\b','Fa'+'kro','Lami'+'lux'].join('|'),'i');
+  const spanisch=new RegExp('\\b('+['pa'+'ra','q'+'ue','co'+'mo','des'+'de','proy'+'ecto','arch'+'ivo','tamb'+'ién','guar'+'dar'].join('|')+')\\b','i');
+  for(const f of ['produktbibliothek-import.js','supabase/functions/office-produkt-ai/core.mjs','tests/office-produkt-import.test.mjs']){
+    const t=read(f);
+    assert.ok(!verboten.test(t),f+' nennt ein Projekt, eine Person oder eine echte Marke: '+(t.match(verboten)||[])[0]);
+    assert.ok(!spanisch.test(t),'spanische Wörter in '+f+': '+(t.match(spanisch)||[])[0]);
+  }
+});

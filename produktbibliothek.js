@@ -49,7 +49,8 @@ const jahr=iso=>iso?String(iso).slice(0,4):'';
 const katName=k=>KAT.get(k)?.mehr||'Sonstiges';
 const katEins=k=>KAT.get(k)?.eins||'Sonstiges';
 // Kostengruppe der Bodenbeläge nach DIN 276:2018-12: auf der Bodenplatte 324, auf Decken 353 (Muster der Kostenberechnung).
-const KG_HINWEIS={bodenbelag:'die Kostengruppe ergibt sich aus der Verwendung: auf der Bodenplatte KG 324, auf Decken KG 353'};
+const KG_HINWEIS={bodenbelag:'die Kostengruppe ergibt sich aus der Verwendung: auf der Bodenplatte KG 324, auf Decken KG 353',
+  fenster_tueren:'Außenfenster und Außentüren KG 334, Innentüren KG 344, Dachfenster und Lichtkuppeln KG 362'};
 
 let nutzer=null,mitglied=null;
 const daten={produkte:[],preise:[],dokumente:[],verwendungen:[],projekte:[],team:new Set(),hersteller:[]};
@@ -99,6 +100,7 @@ async function start(){
     if(ID)await zeigeProdukt(ID);
     else if(BEARBEITEN){const e=UUID.test(BEARBEITEN)&&daten.produkte.find(p=>p.id===BEARBEITEN);if(e)zeigeFormular(e);else fehler('Diesen Eintrag gibt es nicht (mehr) in der Bibliothek.')}
     else if(NEU==='datenblatt')zeigeLeser();
+    else if(NEU==='unterlagen')zeigeImport();
     else if(NEU==='hand')zeigeFormular(null);
     else await zeigeListe();
   }catch(e){console.error('Produktbibliothek',e);fehler(e?.message||'Produktbibliothek nicht erreichbar.')}
@@ -351,13 +353,14 @@ function kopfListe(){
   if(!PROJEKT)return `<a class="pb-back" href="./app/#section=tools">‹ Werkzeuge</a>
     <header class="pb-head"><div class="pb-head-text"><p class="kicker">Werkzeuge</p><h1>Produktbibliothek</h1>
       <p class="pb-intro">Einmal erfassen, in jedem Projekt verwenden: Produkte mit Herstellerdatenblatt, Preisen mit ihrer Herkunft und den Projekten, in denen sie stecken.</p></div>
-      <div class="pb-actions"><a class="btn btn-primary" href="./produktbibliothek.html?neu=datenblatt">${ICON_HOCH}Herstellerdatenblatt hochladen</a>
+      <div class="pb-actions"><a class="btn btn-primary" href="./produktbibliothek.html?neu=unterlagen">${ICON_HOCH}Unterlagen hochladen</a>
       <a class="btn" href="./produktbibliothek.html?neu=hand">Von Hand anlegen</a></div></header>`;
   // Im Reiter nennt Work Projekt und Werkzeug schon; dort führt ein Knopf in die ganze Bibliothek (ganze Seite, nicht im Rahmen).
   return (IM_REITER?'':'<a class="pb-back" href="./produktbibliothek.html">‹ Produktbibliothek</a>')+
     `<header class="pb-head pb-auswahl-kopf"><div class="pb-head-text">${IM_REITER?'':'<p class="kicker">Produktbibliothek · Auswahl für das Projekt</p><h1>'+esc(projektName(projekt(PROJEKT))||'Projekt')+'</h1>'}
       <p class="pb-intro">Was für dieses Projekt ausgewählt ist, nach Code: Stand im Projekt, Preis mit Herkunft und Datenblatt. Ausgewählt wird in der Produktbibliothek mit «Zu Projekt».</p></div>
-      ${IM_REITER?'<div class="pb-actions"><a class="btn" href="./produktbibliothek.html" target="_top">Produktbibliothek öffnen</a></div>':''}</header>`;
+      <div class="pb-actions"><a class="btn btn-primary" href="./produktbibliothek.html?neu=unterlagen&amp;projekt=${esc(PROJEKT)}"${IM_REITER?' target="_top"':''}>${ICON_HOCH}Unterlagen hochladen</a>
+      ${IM_REITER?'<a class="btn" href="./produktbibliothek.html" target="_top">Produktbibliothek öffnen</a>':''}</div></header>`;
 }
 // Eine Werkzeugzeile im Reiter von Work (B2, 27.11.2026): Erklärungen stehen hinter «?».
 function hilfe(saetze){
@@ -417,7 +420,7 @@ function renderErgebnis(){
         'Für dieses Projekt ist noch nichts ausgewählt.')+'</p><p class="meta">Ausgewählt wird in der Produktbibliothek: «Zu Projekt» auf der Karte eines Produkts.</p></div>':
       '<div class="card pb-leer"><p>'+(fuer?'Für dieses Projekt ist hier noch nichts ausgewählt. «Zu Projekt» auf einer Karte wählt aus.':
         daten.produkte.length?'Nichts gefunden. Andere Kategorie oder weniger Suchbegriffe?':'Die Bibliothek ist noch leer.')+'</p>'+
-      '<p class="meta">Am schnellsten mit einem Herstellerdatenblatt: Die KI liest es, du prüfst, die Bibliothek übernimmt.</p></div>')}`;
+      '<p class="meta">Am schnellsten mit «Unterlagen hochladen»: Die KI liest Datenblätter, Preislisten und Angebote, du prüfst, die Bibliothek übernimmt.</p></div>')}`;
   el.querySelectorAll('[data-zu-projekt]').forEach(b=>b.addEventListener('click',()=>zuProjekt(daten.produkte.find(e=>e.id===b.dataset.zuProjekt))));
 }
 function karte(e){
@@ -495,6 +498,8 @@ function renderProdukt(e){
             (hinweiseFamilie.length?'<div class="pb-chips">'+hinweiseFamilie.map(badge).join('')+'</div>':'')+
             (uebernommen(familie).length?'<p class="pb-warn">'+KOPIE_TEXT+'</p>':'')+preisTabelle(familie,false,true):''}
         </section>
+        ${poolZeigen(e,eigene,familie)?`<section class="card pb-box" data-pool aria-live="polite"><div class="pb-box-kopf"><h2 class="pb-h2">Kennwerte aus eigenen Projekten</h2>
+          <p class="meta">aus den Kostenberechnungen des Büros, zum Vergleich</p></div><div data-pool-inhalt><p class="meta">werden gesucht …</p></div></section>`:''}
         <section class="card pb-box"><h2 class="pb-h2">Verwendet in</h2>
           ${verw.length?verwendungsTabelle(verw):'<p class="meta">In keinem Projekt.</p>'}
         </section>
@@ -512,6 +517,48 @@ function renderProdukt(e){
   root.querySelectorAll('[data-status]').forEach(s=>s.addEventListener('change',()=>statusAendern(e,s.dataset.status,s.value)));
   root.querySelector('#pbDokDatei').addEventListener('change',ev=>{const f=ev.target.files?.[0];if(f)void dokumentHochladen(e,f,root.querySelector('#pbDokArt').value)});
   root.querySelector('[data-foto]').addEventListener('change',ev=>{const f=ev.target.files?.[0];if(f)void dokumentHochladen(e,f,'bild')});
+  if(root.querySelector('[data-pool]'))void zeigePool(e);
+}
+// ---------- Kennwerte aus eigenen Projekten (Datenpool der Kostenberechnungen, 01.12.2026) ----------
+// Gari fragte am 01.12.2026, ob die Preise beim Anlegen von selbst verknüpft werden. Das Produktblatt sucht in allen Kostenberechnungen
+// des Büros nach der Familie (sonst dem Namen), mit der Kostengruppe der Preise: gleiche Suche wie im Inspektor der
+// Kostenberechnung (kosten-pool.js). Werte wie eingetragen, mit ihrem Kostenstand; ein Vergleich, kein Preis des Produkts.
+// Stehen schon Ansätze aus Kostenberechnungen beim Eintrag oder seiner Familie, zeigt die Box nichts doppelt.
+const RECHNEN=window.TBA_KOSTEN_RECHNEN,POOL=window.TBA_KOSTEN_POOL;
+let poolLaden=null;
+const poolZeigen=(e,eigene,familie)=>!!RECHNEN&&!!POOL&&![...eigene,...familie].some(x=>x.art==='ansatz_kobe');
+function ladePool(){
+  if(!poolLaden)poolLaden=(async()=>{
+    const {data,error}=await sb.from('office_kosten_instances').select('id,project_number,project_name,is_archived,state').limit(300);
+    if(error)return {fehler:'Der Datenpool ist gerade nicht erreichbar.'};
+    return {eintraege:POOL.eintraege(data||[],RECHNEN),instanzen:(data||[]).length};
+  })().catch(()=>({fehler:'Der Datenpool ist gerade nicht erreichbar.'}));
+  return poolLaden;
+}
+function poolSuche(e){
+  const kg=kgVon(e)[0]||'',l=preiseVon(e).length?preiseVon(e):familienPreise(e),einheit=l.length?haeufigste(l.map(x=>x.einheit)):'';
+  return {text:e.familie||e.name,kg,verwandt:!!kg,alleKg:!kg,einheit,andereEinheiten:!einheit};
+}
+const centZahl=c=>zahl(Number(POOL.centText(c)));
+async function zeigePool(e){
+  const el=root.querySelector('[data-pool]');if(!el)return;
+  const d=await ladePool(),inhalt=el.querySelector('[data-pool-inhalt]');
+  if(!el.isConnected||!inhalt)return;
+  if(d.fehler){inhalt.innerHTML='<p class="meta">'+esc(d.fehler)+'</p>';return}
+  const o=poolSuche(e);
+  let treffer=POOL.suche(d.eintraege,o);
+  if(!treffer.length&&e.familie&&e.familie!==e.name)treffer=POOL.suche(d.eintraege,{...o,text:e.name});
+  const gruppen=POOL.gruppiere(treffer).filter(g=>!g.nichtInSumme);
+  if(!gruppen.length){inhalt.innerHTML='<p class="meta">In den '+d.instanzen+' Kostenberechnungen des Büros steht dazu noch nichts'+(o.kg?' (KG '+esc(o.kg)+')':'')+'.</p>';return}
+  const stat=POOL.statistik(gruppen,null,RECHNEN),eh=o.einheit||gruppen[0].einheit;
+  const zeile=g=>{const u=g.ursprung;return '<li><b class="num">'+esc(centZahl(g.epCent))+' €/'+esc(g.einheit)+'</b> <span>'+esc([u.nr,u.projekt].filter(Boolean).join(' '))+
+    (u.kg?' · KG '+esc(u.kg):'')+' · «'+esc(String(u.bez||u.titel).slice(0,90))+'»</span><br><span class="meta">'+
+    esc([u.kostenstand?'Kostenstand '+RECHNEN.quartalText(u.kostenstand):'',POOL.HERKUNFT[u.herkunft]||'',g.kopie?'gleich in '+g.projekte.length+' Kostenberechnungen, zählt einmal':''].filter(Boolean).join(' · '))+'</span></li>'};
+  inhalt.innerHTML='<p><b>'+treffer.length+(treffer.length===1?' Wert':' Werte')+'</b> aus '+stat.projekte+(stat.projekte===1?' Kostenberechnung':' Kostenberechnungen')+
+    (stat.n>=2?' · Spanne '+esc(centZahl(stat.minCent))+' bis '+esc(centZahl(stat.maxCent))+' €/'+esc(eh):'')+(stat.n>=3?' · Median '+esc(centZahl(stat.medianCent))+' €/'+esc(eh):'')+'</p>'+
+    '<ul class="pb-pool">'+gruppen.slice(0,5).map(zeile).join('')+'</ul>'+(gruppen.length>5?'<p class="meta">… und '+(gruppen.length-5)+' weitere.</p>':'')+
+    '<p class="meta">Gesucht nach «'+esc(o.text)+'»'+(o.kg?' in KG '+esc(o.kg)+(POOL.VERWANDT[o.kg]?' und '+esc(POOL.VERWANDT[o.kg].join(', ')):''):' in allen Kostengruppen')+
+    '. Werte wie in der jeweiligen Kostenberechnung, mit ihrem Kostenstand: ein Vergleich, kein Preis dieses Produkts. Ein Angebot ist die bessere Quelle.</p>';
 }
 function preisTabelle(liste,eigene,familie=false){
   const zeilen=liste.slice().sort((a,b)=>String(b.stand||'').localeCompare(String(a.stand||''))).map(x=>{
@@ -906,6 +953,434 @@ async function uebernehmen(form){
     console.error('Übernehmen',e);knopf.disabled=false;
     meldung('Nicht übernommen: '+(e?.message||e),'warn');window.scrollTo({top:0,behavior:'smooth'});
   }
+}
+
+// ---------- Unterlagen hochladen (01.12.2026, Claude; Vorschlag von Gari am 01.12.2026 freigegeben) ----------
+// Mehrere Dateien auf einmal: die KI liest jede (lesen_v2), ordnet, was zum selben Produkt gehört und was schon in der
+// Bibliothek steht (ordnen), die Fotos kommen aus den PDFs (pdf.js). Alles erscheint als Karten auf einer Seite;
+// gespeichert wird erst mit «übernehmen», je Karte mit der Sitzung der Person (RLS wie beim Datenblatt).
+const IMP=window.TBA_PRODUKT_IMPORT;
+const LESER_V2='office-produkt-ai-v2';
+const PDFJS='https://cdn.jsdelivr.net/npm/pdfjs-dist@6.2.108/legacy/build/';
+const FOTO_SEITEN_JE_DATEI=6,FOTO_SEITEN_GESAMT=24;
+let pdfjsLaden=null;
+function pdfjs(){
+  if(!pdfjsLaden)pdfjsLaden=import(PDFJS+'pdf.min.mjs').then(m=>{m.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.mjs';return m})
+    .catch(e=>{pdfjsLaden=null;throw e});
+  return pdfjsLaden;
+}
+const imp={dateien:[],karten:[],projekt:'',text:'',warnung:'',laeuft:false,fertig:false};
+const mb=n=>zahl(Math.max(0.1,Math.round(n/104857.6)/10))+' MB';
+function zeigeImport(){
+  impAufraeumen();
+  imp.projekt=eigeneProjekte().some(p=>p.id===PROJEKT)?PROJEKT:'';
+  renderImportWahl();
+}
+function impAufraeumen(){
+  for(const d of imp.dateien){try{d.pdfTask?.destroy?.()}catch{}for(const l of d.bilder?.values?.()||[])for(const b of l)URL.revokeObjectURL(b.url);if(d.fotoUrl)URL.revokeObjectURL(d.fotoUrl)}
+  Object.assign(imp,{dateien:[],karten:[],text:'',warnung:'',laeuft:false,fertig:false});
+}
+function renderImportWahl(){
+  const projekte=eigeneProjekte();
+  root.innerHTML=`<div class="pb-wrap">
+    <a class="pb-back" href="${esc(mitProjekt('./produktbibliothek.html'))}">‹ Produktbibliothek</a>
+    <header class="pb-head"><div class="pb-head-text"><p class="kicker">Produktbibliothek · Unterlagen</p><h1>Unterlagen hochladen</h1>
+      <p class="pb-intro">Datenblätter, Prospekte, Preislisten, Angebote und Fotos, gern mehrere auf einmal. Die KI liest jede Datei, ordnet, was zum selben Produkt gehört, erkennt Einträge, die es schon gibt, und holt die Fotos aus den PDFs. Gespeichert wird erst, wenn du die Karten geprüft hast.</p></div></header>
+    <div class="pb-banner" data-meldung hidden></div>
+    <section class="card pb-box">
+      <label class="pb-drop" data-drop><input type="file" id="pbImportDateien" class="sr" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp">
+        <span class="pb-drop-titel">Dateien hierher ziehen oder auswählen</span>
+        <span class="meta">PDF, JPG, PNG oder WebP, bis ${IMP.MAX_DATEIEN} Dateien und je 25 MB. Ein größeres PDF liest die KI als Text seiner Seiten.</span></label>
+      <ul class="pb-dateiliste" data-dateiliste aria-live="polite"></ul>
+      ${projekte.length?`<div class="pb-felder"><label class="breit">Für ein Projekt (optional)<select id="pbImportProjekt" class="pb-input"><option value="">kein Projekt</option>${
+        projekte.map(p=>'<option value="'+esc(p.id)+'"'+(p.id===imp.projekt?' selected':'')+'>'+esc(projektName(p))+'</option>').join('')}</select></label></div>
+      <p class="meta">Mit Projekt kommen die übernommenen Produkte dort in die Auswahl («vorgeschlagen», mit dem nächsten Code).</p>`:''}
+      <div class="pb-actions"><button type="button" class="btn btn-primary" data-import-start disabled>Lesen und ordnen</button>
+        <a class="btn" href="${esc(mitProjekt('./produktbibliothek.html'))}">Abbrechen</a></div>
+    </section>
+  </div>`;
+  const eingabe=root.querySelector('#pbImportDateien'),drop=root.querySelector('[data-drop]');
+  eingabe.addEventListener('change',()=>{dateienDazu([...(eingabe.files||[])]);eingabe.value=''});
+  drop.addEventListener('dragover',ev=>{ev.preventDefault();drop.classList.add('aktiv')});
+  drop.addEventListener('dragleave',()=>drop.classList.remove('aktiv'));
+  drop.addEventListener('drop',ev=>{ev.preventDefault();drop.classList.remove('aktiv');dateienDazu([...(ev.dataTransfer?.files||[])])});
+  root.querySelector('#pbImportProjekt')?.addEventListener('change',ev=>{imp.projekt=ev.target.value});
+  root.querySelector('[data-import-start]').addEventListener('click',()=>void importStarten());
+  root.querySelector('[data-dateiliste]').addEventListener('click',ev=>{
+    const b=ev.target.closest?.('[data-datei-weg]');if(!b||imp.laeuft)return;
+    imp.dateien=imp.dateien.filter(d=>d.id!==b.dataset.dateiWeg);renderDateiliste();
+  });
+  renderDateiliste();
+}
+function dateienDazu(liste){
+  let zuviel=0;
+  for(const f of liste){
+    if(imp.dateien.length>=IMP.MAX_DATEIEN){zuviel++;continue}
+    if(imp.dateien.some(d=>d.name===f.name&&d.file.size===f.size))continue;
+    imp.dateien.push({id:crypto.randomUUID(),file:f,name:dateiname(f.name),plan:IMP.dateiPlan(f),status:'wartet',meldung:'',ergebnis:null,texte:[],pdf:null,seiten:null,bilder:new Map()});
+  }
+  meldung(zuviel?'Höchstens '+IMP.MAX_DATEIEN+' Dateien auf einmal; '+zuviel+' blieben draußen.':'',zuviel?'warn':'info');
+  renderDateiliste();
+}
+function renderDateiliste(){
+  const el=root.querySelector('[data-dateiliste]');if(!el)return;
+  el.innerHTML=imp.dateien.map(d=>{
+    const zustand=d.plan.art==='nein'?['att',d.plan.grund]:d.status==='liest'?['src','wird gelesen …']:d.status==='gelesen'?['ok',d.meldung]:
+      d.status==='fehler'?['att',d.meldung]:['mute',d.plan.grund||'bereit'];
+    return `<li><span><b>${esc(d.name)}</b> <span class="meta">${esc(mb(d.file.size))}</span></span><span class="chip chip-${zustand[0]}">${esc(zustand[1])}</span>
+      ${imp.laeuft||imp.fertig?'':'<button type="button" class="btn btn-quiet" data-datei-weg="'+esc(d.id)+'" aria-label="'+esc(d.name)+' entfernen">Entfernen</button>'}</li>`}).join('');
+  const start=root.querySelector('[data-import-start]');
+  if(start)start.disabled=imp.laeuft||!imp.dateien.some(d=>d.plan.art!=='nein');
+}
+async function mitHoechstens(n,liste,fn){
+  let i=0;const lauf=async()=>{while(i<liste.length){const x=liste[i++];await fn(x)}};
+  await Promise.all(Array.from({length:Math.min(n,liste.length)},lauf));
+}
+function leserFehler(antwort,error){
+  return (async()=>{
+    let grund=antwort?.error||'';
+    if(!grund&&error?.context){try{const r=error.context.clone?error.context.clone():error.context;const j=await r.json();grund=typeof j?.error==='string'?j.error:''}catch{}}
+    return Error(FEHLER[grund]||'Die KI hat nicht geantwortet ('+(grund||'nicht erreichbar')+').');
+  })();
+}
+async function rufeLeser(body){
+  const {data:antwort,error}=await sb.functions.invoke(FUNKTION,{body});
+  if(error||!antwort||antwort.error)throw await leserFehler(antwort,error);
+  if(antwort.version!==LESER_V2||antwort.authority!=='none'||!antwort.result)throw Error('Die Antwort der KI ist nicht prüfbar.');
+  return antwort;
+}
+// Ein PDF für Text und Fotos öffnen; ohne pdf.js liest die KI eine Datei bis 8 MB trotzdem, nur ohne Fotos.
+async function pdfOeffnen(d){
+  const lib=await pdfjs();
+  d.pdfTask=lib.getDocument({data:new Uint8Array(await d.file.arrayBuffer())});
+  d.pdf=await d.pdfTask.promise;
+  d.seiten=d.pdf.numPages;
+  for(let nr=1;nr<=Math.min(d.pdf.numPages,60);nr++){
+    const s=await d.pdf.getPage(nr),t=await s.getTextContent();
+    d.texte.push({seite:nr,text:t.items.map(x=>x.str||'').join(' ')});
+  }
+}
+async function verkleinert(f){
+  const bild=await createImageBitmap(f),faktor=Math.min(1,2400/Math.max(bild.width,bild.height));
+  const c=document.createElement('canvas');c.width=Math.round(bild.width*faktor);c.height=Math.round(bild.height*faktor);
+  c.getContext('2d').drawImage(bild,0,0,c.width,c.height);bild.close?.();
+  const blob=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.85));
+  if(!blob||blob.size>IMP.MAX_LESEN)throw Error('Das Bild ist auch verkleinert zu groß.');
+  return new File([blob],f.name.replace(/\.[a-z]+$/i,'')+'.jpg',{type:'image/jpeg'});
+}
+async function leseDatei(d){
+  d.status='liest';renderDateiliste();
+  try{
+    if(d.file.type==='application/pdf')try{await pdfOeffnen(d)}catch(e){console.warn('pdf.js',e);d.pdf=null}
+    let body;
+    if(d.plan.art==='text'){
+      const seiten=IMP.seitenText(d.texte);
+      if(!seiten.length)throw Error('Der Text des PDFs ist nicht lesbar (vielleicht nur gescannt). Es lässt sich trotzdem einer Karte zuordnen.');
+      body={action:'lesen_v2',dateiname:d.name,seiten:d.seiten||null,seiten_text:seiten};
+    }else{
+      const f=d.plan.art==='verkleinern'?await verkleinert(d.file):d.file;
+      body={action:'lesen_v2',attachments:[{name:d.name,mime:f.type,size:f.size,data:await alsDataUrl(f)}]};
+    }
+    d.ergebnis=(await rufeLeser(body)).result;d.status='gelesen';
+    const n=d.ergebnis.produkte.length;
+    d.meldung=n?(n===1?'1 Produkt':n+' Produkte'):d.ergebnis.ist_produktfoto?'Foto':'kein Produkt erkannt';
+  }catch(e){console.error('Unterlage',e);d.status='fehler';d.meldung=e?.message||'nicht gelesen'}
+  renderDateiliste();
+}
+async function importStarten(){
+  if(imp.laeuft)return;
+  const lesbar=imp.dateien.filter(d=>d.plan.art!=='nein');if(!lesbar.length)return;
+  imp.laeuft=true;renderDateiliste();
+  root.querySelectorAll('.pb-drop input,#pbImportProjekt').forEach(x=>x.disabled=true);
+  meldung('Die KI liest '+(lesbar.length===1?'die Datei':lesbar.length+' Dateien')+' … je Datei meist unter einer Minute.','info');
+  await mitHoechstens(2,lesbar,leseDatei);
+  const gelesen=imp.dateien.map(d=>({name:d.name,ergebnis:d.status==='gelesen'?d.ergebnis:null}));
+  const eingabe=IMP.ordnenEingabe(gelesen,daten.produkte);
+  if(!eingabe.produkte.length){
+    imp.laeuft=false;renderDateiliste();
+    root.querySelectorAll('.pb-drop input,#pbImportProjekt').forEach(x=>x.disabled=false);
+    meldung('In den Unterlagen hat die KI kein Produkt erkannt. Du kannst einen Eintrag von Hand anlegen und die Dateien dort hochladen.','warn');
+    root.querySelector('.pb-box .pb-actions')?.insertAdjacentHTML('afterbegin','<a class="btn" href="./produktbibliothek.html?neu=hand">Von Hand anlegen</a>');
+    return;
+  }
+  let gruppen=null;imp.text='';imp.warnung='';
+  if(eingabe.produkte.length>1||eingabe.vorhandene.length||eingabe.dateien.length){
+    meldung('Die KI ordnet, was zusammengehört …','info');
+    try{const a=await rufeLeser({action:'ordnen',...eingabe});gruppen=a.result.gruppen;imp.text=a.result.text||''}
+    catch(e){console.warn('Ordnen',e);imp.warnung='Die KI konnte nicht ordnen ('+(e?.message||'Fehler')+'). Die Karten folgen Hersteller und Namen; bitte die Zuordnung prüfen.'}
+  }
+  if(!gruppen)gruppen=IMP.gruppenOhneKi(gelesen,daten.produkte);
+  const benutzt=new Set(daten.verwendungen.filter(v=>v.projekt_id===imp.projekt&&v.code).map(v=>v.code));
+  imp.karten=gruppen.map(g=>IMP.karte(g,gelesen)).filter(Boolean).map((k,i)=>{
+    const fotoDatei=di=>imp.dateien[di]?.ergebnis?.ist_produktfoto&&imp.dateien[di].file.type!=='application/pdf';
+    const vorschlaege=IMP.kandidaten([k],daten.produkte,{max:5});
+    const vorhanden=k.vorhanden_id&&daten.produkte.find(e=>e.id===k.vorhanden_id&&!e.archiviert);
+    if(vorhanden&&!vorschlaege.includes(vorhanden))vorschlaege.unshift(vorhanden);
+    const karteNeu={...k,id:'k'+i,an:true,ziel:vorhanden?vorhanden.id:'neu',vorschlaege:vorschlaege.slice(0,6),
+      kategorie:KAT.has(k.kategorie)?k.kategorie:'',
+      merkmaleAn:k.merkmale.map(()=>true),preiseAn:k.preise.map(()=>true),preisArt:k.preise.map(x=>x.art),
+      dokumente:k.dateien.filter(di=>!fotoDatei(di)),fotoDateien:k.dateien.filter(fotoDatei),
+      dokArt:Object.fromEntries(k.dateien.map(di=>[di,imp.dateien[di]?.ergebnis?.dokument_art||'sonstiges'])),
+      fotos:[],foto:-1,code:'',codeAuto:true,ergebnis:null};
+    if(imp.projekt){karteNeu.code=IMP.naechsterFreierCode(KAT.get(karteNeu.kategorie)?.kurz||'SO',benutzt);benutzt.add(karteNeu.code)}
+    return karteNeu;
+  });
+  // Unterlagen ohne Karte (nicht gelesen, ohne Produkt oder von der KI keiner zugeordnet) kann die Person noch zuordnen.
+  const zugeordnet=new Set(imp.karten.flatMap(k=>k.dateien));
+  imp.ohneKarte=imp.dateien.map((d,i)=>i).filter(i=>!zugeordnet.has(i)&&imp.dateien[i].plan.art!=='nein');
+  meldung('Die Fotos werden aus den PDFs geholt …','info');
+  await fotosSammeln();
+  imp.laeuft=false;imp.fertig=true;
+  renderImport();
+}
+// Fotos je Karte: zuerst Bilddateien, die die KI als Produktfoto erkannt hat; dann aus den Seiten, die sie als Foto
+// dieses Produkts nennt, den Seiten, auf denen der Text das Produkt nennt, und der ersten Seite.
+async function fotosSammeln(){
+  let seitenGesamt=0;
+  for(const k of imp.karten){
+    for(const di of k.fotoDateien){const d=imp.dateien[di];if(!d.fotoUrl)d.fotoUrl=URL.createObjectURL(d.file);
+      k.fotos.push({blob:d.file,url:d.fotoUrl,datei:di,seite:null,ganzeSeite:false,eigen:true})}
+    for(const di of k.dateien){
+      const d=imp.dateien[di];if(!d?.pdf)continue;
+      const seiten=[...(k.bildSeiten[di]||[]),...IMP.erwaehnungsSeiten(d.texte,k),1].filter((s,i,a)=>s<=d.pdf.numPages&&a.indexOf(s)===i).slice(0,3);
+      for(const nr of seiten){
+        if(!d.bilder.has(nr)){
+          if(d.bilder.size>=FOTO_SEITEN_JE_DATEI||seitenGesamt>=FOTO_SEITEN_GESAMT)continue;
+          seitenGesamt++;
+          try{d.bilder.set(nr,await seitenBilder(d,nr,(k.bildSeiten[di]||[]).includes(nr)))}catch(e){console.warn('Foto',e);d.bilder.set(nr,[])}
+        }
+        for(const b of d.bilder.get(nr))if(!k.fotos.includes(b))k.fotos.push(b);
+      }
+    }
+    // Eine ganze Seite nur, wenn es nichts Kleineres gibt.
+    const i=k.fotos.findIndex(b=>!b.ganzeSeite);k.foto=i>=0?i:k.fotos.length?0:-1;
+  }
+}
+async function seitenBilder(d,nr,fotoSeite){
+  const lib=await pdfjs(),seite=await d.pdf.getPage(nr);
+  const v1=seite.getViewport({scale:1}),vp=seite.getViewport({scale:Math.min(3,1600/Math.max(v1.width,v1.height))});
+  const c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);
+  const ctx=c.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,c.width,c.height);
+  await seite.render({canvas:c,canvasContext:ctx,viewport:vp}).promise;
+  const ops=await seite.getOperatorList();
+  let boxen=IMP.waehleBoxen(IMP.bildBoxen(ops.fnArray,ops.argsArray,lib.OPS,vp.transform),c.width,c.height);
+  // Nennt die KI die Seite als Foto des Produkts, liegt dort aber kein Bild (gezeichnet statt eingebettet): die ganze Seite.
+  if(!boxen.length&&fotoSeite)boxen=[{x:0,y:0,w:c.width,h:c.height,ganzeSeite:true}];
+  const raus=[];
+  for(const b of boxen){
+    const k=document.createElement('canvas');k.width=b.w;k.height=b.h;
+    k.getContext('2d').drawImage(c,b.x,b.y,b.w,b.h,0,0,b.w,b.h);
+    const blob=await new Promise(ok=>k.toBlob(ok,'image/jpeg',.88));
+    if(blob)raus.push({blob,url:URL.createObjectURL(blob),datei:imp.dateien.indexOf(d),seite:nr,ganzeSeite:b.ganzeSeite,eigen:false});
+  }
+  seite.cleanup?.();
+  return raus;
+}
+// ---------- Karten prüfen ----------
+const quelleText=(di,seite)=>[imp.dateien[di]?.name||'Datei',seite?'S. '+seite:''].filter(Boolean).join(' · ');
+function renderImport(){
+  const familien=[...new Set(daten.produkte.map(x=>x.familie).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'de'));
+  const an=imp.karten.filter(k=>k.an&&!k.ergebnis?.id).length,fertig=imp.karten.filter(k=>k.ergebnis?.id).length;
+  const p=imp.projekt?projekt(imp.projekt):null;
+  root.innerHTML=`<div class="pb-wrap">
+    <a class="pb-back" href="${esc(mitProjekt('./produktbibliothek.html'))}">‹ Produktbibliothek</a>
+    <header class="pb-head"><div class="pb-head-text"><p class="kicker">Produktbibliothek · Unterlagen</p>
+      <h1>${imp.karten.length===1?'1 Produkt erkannt':imp.karten.length+' Produkte erkannt'}</h1>
+      <p class="pb-intro">${esc([imp.text,'Prüf jede Karte: Haken entfernen, was nicht stimmt; Namen und Familie lassen sich ändern. Gespeichert wird erst mit «übernehmen».'].filter(Boolean).join(' '))}</p></div></header>
+    <div class="pb-banner" data-meldung hidden></div>
+    ${imp.warnung?'<div class="pb-banner warn">'+esc(imp.warnung)+'</div>':''}
+    ${p?'<p class="meta">Für das Projekt '+esc(projektName(p))+': übernommene Produkte kommen dort mit ihrem Code in die Auswahl («vorgeschlagen»).</p>':''}
+    <datalist id="pbFamilien">${familien.map(f=>'<option value="'+esc(f)+'"></option>').join('')}</datalist>
+    <datalist id="pbFirmen">${daten.hersteller.filter(h=>!h.archiviert).map(h=>'<option value="'+esc(h.firma)+'"></option>').join('')}</datalist>
+    <div class="pb-import-liste">${imp.karten.map(importKarte).join('')}</div>
+    ${imp.ohneKarte?.length?`<section class="card pb-box"><h2 class="pb-h2">Ohne Karte</h2>
+      <p class="meta">Diese Unterlagen hat die KI keinem Produkt zugeordnet. Ohne Zuordnung werden sie nicht gespeichert.</p>
+      ${imp.ohneKarte.map(di=>{const d=imp.dateien[di];return `<div class="pb-import-zeile"><span><b>${esc(d.name)}</b>${d.status==='fehler'?' <span class="meta">· nicht gelesen: '+esc(d.meldung)+'</span>':d.ergebnis?.text?' <span class="meta">· '+esc(d.ergebnis.text)+'</span>':''}</span>
+        <label class="sr" for="pbOhne${di}">Zuordnen</label><select id="pbOhne${di}" class="pb-input" data-ohne="${di}"><option value="">nicht speichern</option>${
+          imp.karten.filter(k=>!k.ergebnis?.id).map(k=>'<option value="'+esc(k.id)+'">zu «'+esc(k.name)+'»</option>').join('')}</select></div>`}).join('')}</section>`:''}
+    <div class="pb-actions pb-import-aktionen">${an?`<button type="button" class="btn btn-primary" data-import-speichern>${an===1?'1 Karte übernehmen':an+' Karten übernehmen'}</button>`:''}
+      ${fertig?'<a class="btn" href="'+esc(mitProjekt('./produktbibliothek.html'))+'">Zur Bibliothek</a>':''}
+      <a class="btn" href="${esc(mitProjekt('./produktbibliothek.html?neu=unterlagen'))}" data-neu>Weitere Unterlagen</a>
+      ${fertig?'':'<a class="btn" href="'+esc(mitProjekt('./produktbibliothek.html'))+'">Verwerfen</a>'}</div>
+  </div>`;
+  root.querySelector('[data-import-speichern]')?.addEventListener('click',()=>void importUebernehmen());
+  root.querySelector('.pb-import-liste').addEventListener('change',importAenderung);
+  root.querySelector('.pb-import-liste').addEventListener('input',importAenderung);
+  root.querySelector('.pb-import-liste').addEventListener('click',importKlick);
+  root.querySelectorAll('[data-ohne]').forEach(s=>s.addEventListener('change',()=>{
+    const di=Number(s.dataset.ohne),k=imp.karten.find(x=>x.id===s.value);
+    for(const x of imp.karten){x.dokumente=x.dokumente.filter(i=>i!==di);x.dateien=x.dateien.filter(i=>i!==di)}
+    if(k){k.dokumente.push(di);k.dateien.push(di);k.dokArt[di]=imp.dateien[di]?.ergebnis?.dokument_art||'sonstiges'}
+    const el=root.querySelector('[data-karte="'+(k?.id||'')+'"] [data-dokumente]');if(el&&k)el.innerHTML=importDokumente(k);
+  }));
+  root.querySelectorAll('[data-neu]').forEach(a=>a.addEventListener('click',()=>impAufraeumen()));
+}
+function zielEintrag(k){return k.ziel!=='neu'?daten.produkte.find(e=>e.id===k.ziel)||null:null}
+function importKarte(k){
+  const ziel=zielEintrag(k),gemischt=ziel?IMP.merkmaleMischen(ziel.merkmale,k.merkmale.filter((m,i)=>k.merkmaleAn[i])):null;
+  const ersetzt=new Map((gemischt?.ersetzt||[]).map(x=>[IMP.falten(x.feld),x.alt]));
+  const firma=herstellerIdFuer(k.hersteller)?daten.hersteller.find(h=>h.id===herstellerIdFuer(k.hersteller)):null;
+  const foto=k.fotos[k.foto];
+  const zustand=k.ergebnis?.id?'<span class="chip chip-ok">übernommen</span> <a href="'+esc(mitProjekt('./produktbibliothek.html?id='+k.ergebnis.id))+'">'+esc(k.ergebnis.name||'Eintrag')+' ›</a>':
+    k.ergebnis?.fehler?'<span class="chip chip-att">nicht gespeichert: '+esc(k.ergebnis.fehler)+'</span>':'';
+  const gesperrt=k.ergebnis?.id?' disabled':'';
+  return `<article class="card pb-box pb-import-karte${k.an?'':' aus'}" data-karte="${esc(k.id)}">
+    <div class="pb-import-kopf">
+      <label class="pb-check"><input type="checkbox" data-k="an"${k.an?' checked':''}${gesperrt}> <b>Übernehmen</b></label>
+      <label class="pb-ziel"><span class="meta">Eintrag</span><select class="pb-input" data-k="ziel"${gesperrt}><option value="neu">neu anlegen</option>${
+        k.vorschlaege.map(e=>'<option value="'+esc(e.id)+'"'+(e.id===k.ziel?' selected':'')+'>zu «'+esc(e.name)+'»'+(e.hersteller?' ('+esc(e.hersteller)+')':'')+' hinzufügen</option>').join('')}</select></label>
+      ${zustand}
+    </div>
+    ${k.grund?'<p class="meta">'+esc(k.grund)+'</p>':''}
+    ${ziel?'<p class="pb-warn">Kommt zu <a href="./produktbibliothek.html?id='+esc(ziel.id)+'" target="_blank" rel="noopener">«'+esc(ziel.name)+'»</a> dazu: Dokumente, Preise, Foto und neue Angaben. Eine Angabe mit demselben Namen ersetzt die alte (unten markiert).</p>':''}
+    <div class="pb-import-cols">
+      <div class="pb-import-foto">
+        <div class="pb-swatch gross">${foto?'<img src="'+esc(foto.url)+'" alt="Gewähltes Foto">':'<span class="meta pb-ohne-foto">'+(k.fotos.length?'Kein Foto gewählt':'In den Unterlagen kein Foto gefunden')+'</span>'}</div>
+        ${k.fotos.length?`<div class="pb-thumbs" role="group" aria-label="Foto wählen">${k.fotos.map((b,i)=>`<button type="button" class="pb-thumb" data-foto="${i}" aria-pressed="${i===k.foto}" title="${esc(b.eigen?imp.dateien[b.datei]?.name||'Foto':quelleText(b.datei,b.seite))}"${gesperrt}><img src="${esc(b.url)}" alt="Foto ${i+1}"></button>`).join('')}
+          <button type="button" class="pb-thumb pb-thumb-ohne" data-foto="-1" aria-pressed="${k.foto===-1}"${gesperrt}>ohne</button></div>
+          ${foto?'<p class="meta">'+esc(foto.eigen?'Foto: '+(imp.dateien[foto.datei]?.name||''):'Aus '+quelleText(foto.datei,foto.seite)+(foto.ganzeSeite?' (ganze Seite)':''))+'</p>':''}`:''}
+      </div>
+      <div class="pb-felder">
+        ${ziel?`<p class="breit"><b>${esc(ziel.name)}</b><br><span class="meta">${esc([ziel.hersteller,ziel.serie?'Serie '+ziel.serie:'',ziel.familie?'Familie «'+ziel.familie+'»':''].filter(Boolean).join(' · '))}</span></p>`:`
+        <label>Kategorie<select class="pb-input" data-k="kategorie"${gesperrt}>${k.kategorie?'':'<option value="">bitte wählen</option>'}${KATEGORIEN.map(([kk,,eins])=>'<option value="'+kk+'"'+(kk===k.kategorie?' selected':'')+'>'+esc(eins)+'</option>').join('')}</select></label>
+        <label class="breit">Name<input class="pb-input" data-k="name" maxlength="200" value="${esc(k.name)}"${gesperrt}></label>
+        <label>Hersteller<input class="pb-input" data-k="hersteller" maxlength="160" list="pbFirmen" value="${esc(k.hersteller)}"${gesperrt}>
+          <span class="meta" data-k-firma>${firma?'im Herstellerkatalog: '+esc(firma.firma):k.hersteller?'nicht im Herstellerkatalog':''}</span></label>
+        <label>Serie<input class="pb-input" data-k="serie" maxlength="160" value="${esc(k.serie)}"${gesperrt}></label>
+        <label class="breit">Familie (Element der Kostenberechnung)<input class="pb-input" data-k="familie" maxlength="160" list="pbFamilien" value="${esc(k.familie)}" placeholder="z. B. Dachflächenfenster"${gesperrt}></label>
+        <label class="breit">Beschreibung<input class="pb-input" data-k="beschreibung" maxlength="600" value="${esc(k.beschreibung)}"${gesperrt}></label>`}
+        ${imp.projekt?`<label>Code im Projekt<input class="pb-input" data-k="code" maxlength="8" value="${esc(k.code)}" pattern="[A-Za-z]{1,4}-[0-9]{1,3}" title="z. B. FE-01"${gesperrt}></label>`:''}
+      </div>
+    </div>
+    <details class="pb-import-teil" open><summary>Technische Daten · ${k.merkmale.length}</summary>
+      ${k.merkmale.length?'<div class="pb-merkmal-liste">'+k.merkmale.map((m,i)=>`<label class="pb-import-zeile"><input type="checkbox" data-merkmal="${i}"${k.merkmaleAn[i]?' checked':''}${gesperrt}>
+        <span><b>${esc(m.feld)}</b>: ${esc(m.wert)}</span><span class="meta">${esc(quelleText(m.datei,m.seite))}</span>${ersetzt.has(IMP.falten(m.feld))?'<span class="chip chip-att">ersetzt «'+esc(ersetzt.get(IMP.falten(m.feld)))+'»</span>':''}</label>`).join('')+'</div>':'<p class="meta">Keine technischen Angaben in den Unterlagen.</p>'}
+    </details>
+    <details class="pb-import-teil"${k.preise.length?' open':''}><summary>Preise · ${k.preise.length}</summary>
+      ${k.preise.length?k.preise.map((x,i)=>`<div class="pb-import-zeile"><input type="checkbox" data-preis="${i}" aria-label="Preis übernehmen"${k.preiseAn[i]?' checked':''}${gesperrt}>
+        <label class="sr" for="pa-${esc(k.id)}-${i}">Art</label><select id="pa-${esc(k.id)}-${i}" class="pb-input" data-preis-art="${i}"${gesperrt}>${Object.entries(PREISARTEN).filter(([a])=>a!=='ansatz_kobe'&&a!=='abrechnung')
+          .map(([a,t])=>'<option value="'+a+'"'+(a===k.preisArt[i]?' selected':'')+'>'+esc(t)+'</option>').join('')}</select>
+        <b class="num">${esc(zahl(x.betrag))} €/${esc(x.einheit)}</b><span class="meta">${esc([x.stand?datum(x.stand):'',quelleText(x.datei,x.seite),x.bezug].filter(Boolean).join(' · '))}</span></div>`).join('')+
+        '<p class="meta">Ein Listenpreis ist kein eingebauter Preis: Montage und Zubehör kommen aus dem Element der Kostenberechnung.</p>':'<p class="meta">Die Unterlagen nennen keinen Preis. Vergleichswerte aus eigenen Kostenberechnungen zeigt das Produktblatt.</p>'}
+    </details>
+    <div class="pb-import-doks"><h3 class="pb-h3">Dokumente</h3><div data-dokumente>${importDokumente(k)}</div></div>
+    ${k.fehlend.length?'<p class="pb-fehlt">Nicht in den Unterlagen: '+esc(k.fehlend.join(' · '))+'</p>':''}
+  </article>`;
+}
+function importDokumente(k){
+  const gesperrt=k.ergebnis?.id?' disabled':'';
+  if(!k.dokumente.length)return '<p class="meta">Keine Dokumente.</p>';
+  return k.dokumente.map(di=>{const d=imp.dateien[di];return `<div class="pb-import-zeile"><span><b>${esc(d?.name||'Datei')}</b>${d?.status==='fehler'?' <span class="meta">· nicht gelesen</span>':''}</span>
+    <label class="sr" for="pd-${esc(k.id)}-${di}">Art</label><select id="pd-${esc(k.id)}-${di}" class="pb-input" data-dok-art="${di}"${gesperrt}>${Object.entries(DOKARTEN).filter(([a])=>a!=='bild')
+      .map(([a,t])=>'<option value="'+a+'"'+(a===k.dokArt[di]?' selected':'')+'>'+esc(t)+'</option>').join('')}</select></div>`}).join('');
+}
+function importAenderung(ev){
+  const el=ev.target,karteEl=el.closest?.('[data-karte]');if(!karteEl)return;
+  const k=imp.karten.find(x=>x.id===karteEl.dataset.karte);if(!k||k.ergebnis?.id)return;
+  if(el.dataset.k==='an'){k.an=el.checked;karteEl.classList.toggle('aus',!k.an);aktionenNeu();return}
+  if(el.dataset.k==='ziel'){if(ev.type!=='change')return;k.ziel=el.value;karteEl.outerHTML=importKarte(k);return}
+  if(el.dataset.k==='code'){k.code=el.value.trim().toUpperCase();k.codeAuto=false;return}
+  if(el.dataset.k){
+    k[el.dataset.k]=el.value;
+    if(el.dataset.k==='hersteller'){const id=herstellerIdFuer(k.hersteller),f=id&&daten.hersteller.find(h=>h.id===id);
+      const t=karteEl.querySelector('[data-k-firma]');if(t)t.textContent=f?'im Herstellerkatalog: '+f.firma:k.hersteller?'nicht im Herstellerkatalog':''}
+    if(el.dataset.k==='kategorie'&&imp.projekt&&k.codeAuto){
+      const benutzt=new Set([...daten.verwendungen.filter(v=>v.projekt_id===imp.projekt&&v.code).map(v=>v.code),...imp.karten.filter(x=>x!==k).map(x=>x.code)]);
+      k.code=IMP.naechsterFreierCode(KAT.get(k.kategorie)?.kurz||'SO',benutzt);const c=karteEl.querySelector('[data-k="code"]');if(c)c.value=k.code}
+    return;
+  }
+  if(el.dataset.merkmal!=null){k.merkmaleAn[Number(el.dataset.merkmal)]=el.checked;if(k.ziel!=='neu'&&ev.type==='change')karteEl.outerHTML=importKarte(k);return}
+  if(el.dataset.preis!=null){k.preiseAn[Number(el.dataset.preis)]=el.checked;return}
+  if(el.dataset.preisArt!=null){k.preisArt[Number(el.dataset.preisArt)]=el.value;return}
+  if(el.dataset.dokArt!=null){k.dokArt[Number(el.dataset.dokArt)]=el.value}
+}
+function importKlick(ev){
+  const b=ev.target.closest?.('[data-foto]'),karteEl=b?.closest('[data-karte]');if(!b||!karteEl)return;
+  const k=imp.karten.find(x=>x.id===karteEl.dataset.karte);if(!k||k.ergebnis?.id)return;
+  k.foto=Number(b.dataset.foto);karteEl.outerHTML=importKarte(k);
+}
+function aktionenNeu(){
+  const an=imp.karten.filter(k=>k.an&&!k.ergebnis?.id).length,b=root.querySelector('[data-import-speichern]');
+  if(b){b.textContent=an===1?'1 Karte übernehmen':an+' Karten übernehmen';b.disabled=!an}
+}
+// ---------- Übernehmen ----------
+async function importUebernehmen(){
+  const knopf=root.querySelector('[data-import-speichern]');if(knopf)knopf.disabled=true;
+  const liste=imp.karten.filter(k=>k.an&&!k.ergebnis?.id);
+  for(const k of liste){
+    k.ergebnis=null;
+    if(k.ziel==='neu'&&!String(k.name||'').trim()){k.ergebnis={fehler:'Bitte einen Namen angeben.'};continue}
+    if(k.ziel==='neu'&&!KAT.has(k.kategorie)){k.ergebnis={fehler:'Bitte eine Kategorie wählen.'};continue}
+    if(imp.projekt&&k.code&&!/^[A-Z]{1,4}-\d{1,3}$/.test(k.code)){k.ergebnis={fehler:'Code wie FE-01.'};continue}
+  }
+  let gut=0,i=0;
+  for(const k of liste){
+    i++;if(k.ergebnis?.fehler)continue;
+    meldung('Speichert '+i+' von '+liste.length+': «'+(zielEintrag(k)?.name||k.name)+'» …','info');
+    try{const e=await karteSpeichern(k);k.ergebnis={id:e.id,name:e.name};gut++}
+    catch(e){console.error('Übernehmen',e);k.ergebnis={fehler:e?.message||String(e)}}
+  }
+  renderImport();
+  const offen=imp.karten.filter(k=>k.an&&!k.ergebnis?.id).length;
+  meldung(gut?(gut===1?'1 Karte übernommen.':gut+' Karten übernommen.')+(offen?' '+offen+' nicht: siehe die markierten Karten.':''):
+    'Nichts übernommen: siehe die markierten Karten.',offen?'warn':'info');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+async function karteSpeichern(k){
+  let eintrag=zielEintrag(k);
+  const merkmale=k.merkmale.filter((m,i)=>k.merkmaleAn[i]);
+  if(!eintrag){
+    const fehlend=k.fehlend.filter(f=>!merkmale.some(m=>IMP.falten(m.feld)===IMP.falten(f)));
+    const {data,error}=await sb.from('office_produkte').insert({typ:'produkt',kategorie:k.kategorie,name:String(k.name).trim().slice(0,200),
+      hersteller:String(k.hersteller||'').trim().slice(0,160)||null,hersteller_id:herstellerIdFuer(k.hersteller),serie:String(k.serie||'').trim().slice(0,160)||null,
+      familie:String(k.familie||'').trim().slice(0,160)||null,beschreibung:String(k.beschreibung||'').trim().slice(0,4000)||null,
+      farbe:/^#[0-9a-f]{6}$/i.test(k.farbe||'')?k.farbe:null,merkmale:[],fehlend:fehlend.slice(0,20),status:'geprueft'}).select('*').single();
+    if(error)throw error;
+    eintrag=data;daten.produkte.unshift(data);
+  }
+  // Dokumente: jede Unterlage der Karte an den Eintrag (eine Unterlage für mehrere Produkte liegt bei jedem).
+  const dokId={};
+  for(const di of k.dokumente){
+    const d=imp.dateien[di];if(!d)continue;
+    const dok=await speichereDokument(eintrag.id,d.file,k.dokArt[di]||'sonstiges',d.ergebnis?.seiten||d.seiten||null,d.status==='gelesen');
+    daten.dokumente.unshift(dok);dokId[di]=dok.id;
+  }
+  // Angaben mit dem Dokument, aus dem sie stammen; in einen vorhandenen Eintrag gemischt (gleicher Name ersetzt).
+  const neu=merkmale.map(m=>({feld:String(m.feld).slice(0,60),wert:String(m.wert).slice(0,200),seite:m.seite||null,dokument_id:m.seite&&dokId[m.datei]?dokId[m.datei]:null}));
+  if(neu.length||zielEintrag(k)){
+    const liste=zielEintrag(k)?IMP.merkmaleMischen(eintrag.merkmale,neu).liste:neu.slice(0,40);
+    const felder=new Set(liste.map(m=>IMP.falten(m.feld)));
+    const fehlend=[...new Set([...(eintrag.fehlend||[]),...(zielEintrag(k)?k.fehlend:[])])].filter(f=>!felder.has(IMP.falten(f))).slice(0,20);
+    const {data,error}=await sb.from('office_produkte').update({merkmale:liste,fehlend}).eq('id',eintrag.id).select('*').single();
+    if(error)throw error;
+    eintrag=data;daten.produkte=daten.produkte.map(p=>p.id===data.id?data:p);
+  }
+  const preise=k.preise.map((x,i)=>({x,i})).filter(({i})=>k.preiseAn[i]).map(({x,i})=>({produkt_id:eintrag.id,art:k.preisArt[i]||x.art,betrag:x.betrag,
+    einheit:x.einheit,stand:x.stand||null,seite:x.seite||null,dokument_id:dokId[x.datei]||null,quelle:String(imp.dateien[x.datei]?.name||'Unterlage').slice(0,300),
+    kommentar:x.bezug?String(x.bezug).slice(0,1000):null,projekt_id:k.preisArt[i]!=='listenpreis_material'&&imp.projekt?imp.projekt:null}));
+  if(preise.length){
+    const {data,error}=await sb.from('office_produkt_preise').insert(preise).select('*');
+    if(error)throw error;
+    daten.preise.unshift(...(data||[]));
+  }
+  const foto=k.fotos[k.foto];
+  if(foto){
+    const name=foto.eigen?imp.dateien[foto.datei]?.name||'Foto.jpg':'Foto · '+String(imp.dateien[foto.datei]?.name||'Unterlage').replace(/\.pdf$/i,'')+' S. '+foto.seite+'.jpg';
+    const datei=foto.eigen?foto.blob:new File([foto.blob],dateiname(name),{type:'image/jpeg'});
+    const dok=await speichereDokument(eintrag.id,datei,'bild',null,false);
+    daten.dokumente.unshift(dok);bilder.delete(eintrag.id);
+  }
+  if(imp.projekt&&!daten.verwendungen.some(v=>v.produkt_id===eintrag.id&&v.projekt_id===imp.projekt)){
+    let code=k.code||null;
+    for(let versuch=0;versuch<2;versuch++){
+      const {data,error}=await sb.from('office_produkt_verwendungen').insert({produkt_id:eintrag.id,projekt_id:imp.projekt,code}).select('*').single();
+      if(!error){daten.verwendungen.unshift(data);break}
+      if(error.code!=='23505'||versuch)throw Error('Im Projekt nicht ausgewählt: '+(error.code==='23505'?'den Code gibt es schon.':error.message));
+      const benutzt=new Set(daten.verwendungen.filter(v=>v.projekt_id===imp.projekt&&v.code).map(v=>v.code));benutzt.add(code);
+      code=IMP.naechsterFreierCode(KAT.get(eintrag.kategorie)?.kurz||'SO',benutzt);
+    }
+  }
+  return eintrag;
 }
 
 // ---------- Von Hand anlegen und bearbeiten ----------

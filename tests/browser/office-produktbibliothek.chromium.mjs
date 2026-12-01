@@ -10,6 +10,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {createRequire} from 'node:module';
 
 const root=fileURLToPath(new URL('../../',import.meta.url));
 const fake=fs.readFileSync(new URL('./fixtures/fake-supabase-produkte.js',import.meta.url),'utf8');
@@ -321,6 +322,186 @@ test('iPhone: Bibliothek, Produktblatt und Prüfen ohne Querscrollen',async()=>{
     await page.locator('h1',{hasText:'Die KI hat das Dokument gelesen'}).waitFor();
     assert.ok(await ohneQuerscrollen(page),'Prüfen scrollt quer');
     await foto(page,'5-iphone-pruefen');
+    assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+});
+
+// ---------- Unterlagen hochladen (01.12.2026) ----------
+// pdf.js kommt im Büro vom CDN; hier aus dem lokal installierten Paket, sonst wird der Test übersprungen.
+let pdfjsOrdner='';
+try{pdfjsOrdner=path.join(path.dirname(createRequire(import.meta.url).resolve('pdfjs-dist/package.json')),'legacy','build')}catch{}
+if(pdfjsOrdner&&!fs.existsSync(path.join(pdfjsOrdner,'pdf.min.mjs')))pdfjsOrdner='';
+// Ein kleines PDF ohne Bibliothek: je Seite ein Text und auf Wunsch ein eingebettetes Bild an [x, y, Breite, Höhe] (pt).
+// «polster» macht die Datei größer als 8 MB, damit die KI den Text der Seiten bekommt statt der Datei.
+function testPdf(seiten,polster=0){
+  const teile=['%PDF-1.4\n'],offs=[];
+  const obj=(nr,inhalt)=>{offs[nr]=Buffer.byteLength(teile.join(''),'latin1');teile.push(nr+' 0 obj\n'+inhalt+'\nendobj\n')};
+  let next=3;const plan=seiten.map(s=>({seite:next++,inhalt:next++,bild:s.bild?next++:null}));
+  const font=next++,fuell=polster?next++:null;
+  obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2,'<< /Type /Pages /Kids ['+plan.map(x=>x.seite+' 0 R').join(' ')+'] /Count '+plan.length+' >>');
+  seiten.forEach((s,i)=>{const x=plan[i];
+    obj(x.seite,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 '+font+' 0 R >>'+(x.bild?' /XObject << /Im1 '+x.bild+' 0 R >>':'')+' >> /Contents '+x.inhalt+' 0 R >>');
+    const text='BT /F1 14 Tf 50 800 Td ('+s.text+') Tj ET'+(s.bild?'\nq '+s.bild[2]+' 0 0 '+s.bild[3]+' '+s.bild[0]+' '+s.bild[1]+' cm /Im1 Do Q':'');
+    obj(x.inhalt,'<< /Length '+text.length+' >>\nstream\n'+text+'\nendstream');
+    if(x.bild){const hex='C0503C3C78B4DCB43CB4B4B4>';obj(x.bild,'<< /Type /XObject /Subtype /Image /Width 2 /Height 2 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /ASCIIHexDecode /Length '+hex.length+' >>\nstream\n'+hex+'\nendstream')}
+  });
+  obj(font,'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
+  if(fuell)obj(fuell,'<< /Length '+polster+' >>\nstream\n'+' '.repeat(polster)+'\nendstream');
+  const xref=Buffer.byteLength(teile.join(''),'latin1');
+  teile.push('xref\n0 '+next+'\n0000000000 65535 f \n'+Array.from({length:next-1},(_,i)=>String(offs[i+1]).padStart(10,'0')+' 00000 n \n').join('')+
+    'trailer\n<< /Size '+next+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF\n');
+  return Buffer.from(teile.join(''),'latin1');
+}
+const DATENBLATT={name:'Datenblatt GGU.pdf',mimeType:'application/pdf',buffer:testPdf([{text:'Schwingfenster GGU 0066',bild:[100,400,300,200]},{text:'Technische Daten Uw-Wert'}])};
+const PREISLISTE={name:'Preisliste 2026.pdf',mimeType:'application/pdf',buffer:testPdf([{text:'Preisliste 2026 GGU 0066 Lichtkuppel F100'}])};
+const PROSPEKT={name:'Prospekt gross.pdf',mimeType:'application/pdf',buffer:testPdf([{text:'Prospekt Dachfenster Uebersicht'}],8.5*1024*1024)};
+
+async function oeffneMitPdf(ziel){
+  const ctx=await browser.newContext({viewport:{width:1440,height:1000},deviceScaleFactor:1});
+  const page=await ctx.newPage();
+  const fehler=[];
+  page.on('pageerror',e=>fehler.push(e.message));
+  await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase/,r=>r.fulfill({contentType:'text/javascript',body:fake}));
+  await page.route(/cdn\.jsdelivr\.net\/npm\/pdfjs-dist@[^/]+\/legacy\/build\/(pdf(\.worker)?\.min\.mjs)/,async r=>{
+    const datei=/build\/(.*)$/.exec(r.request().url())[1];
+    await r.fulfill({contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:fs.readFileSync(path.join(pdfjsOrdner,datei))});
+  });
+  await page.route(/supabase\.co/,r=>r.abort());
+  await page.goto(adresse(ziel));
+  await page.locator('h1').waitFor();
+  return {ctx,page,fehler};
+}
+// Die KI ist ersetzt: was sie aus jeder Unterlage liest und wie sie ordnet. Die Seiten stehen dabei, wie im Büro.
+function leserImTest(vorhandenId){
+  const produkt=(name,mehr)=>({name,hersteller:'Fenster AG',serie:'',kategorie:'fenster_tueren',familie:'',beschreibung:'',farbe:'',
+    merkmale:[],fehlend:[],preise:[],bild_seiten:[],...mehr});
+  return {vorhandenId,lesen:{
+    'Datenblatt GGU.pdf':{erkannt:true,text:'Datenblatt eines Schwingfensters.',dokument_art:'datenblatt',seiten:2,ist_produktfoto:false,produkte:[
+      produkt('Schwingfenster GGU 0066',{serie:'GGU',familie:'Dachflächenfenster',beschreibung:'Holz-Kunststoff, Schwingflügel',
+        merkmale:[{feld:'Uw-Wert',wert:'1,0 W/(m²K)',seite:2},{feld:'Abmessungen',wert:'78 × 140 cm',seite:1}],fehlend:['Preis','Schallschutz'],bild_seiten:[1]})]},
+    'Preisliste 2026.pdf':{erkannt:true,text:'Preisliste 2026, nur Material.',dokument_art:'preisliste',seiten:1,ist_produktfoto:false,produkte:[
+      produkt('GGU 0066',{serie:'GGU',merkmale:[{feld:'Schallschutz',wert:'35 dB',seite:1}],
+        preise:[{art:'listenpreis_material',betrag:712.5,einheit:'St',stand:'2026-03-01',seite:1,bezug:'MK08'}]}),
+      produkt('Lichtkuppel Flach F100',{merkmale:[{feld:'Uw-Wert',wert:'1,2 W/(m²K)',seite:1}],
+        preise:[{art:'listenpreis_material',betrag:455,einheit:'St',stand:'2026-03-01',seite:1,bezug:'100 × 100 cm'}]})]},
+    'Prospekt gross.pdf':{erkannt:false,text:'Ein Überblick ohne einzelnes Produkt.',dokument_art:'sonstiges',seiten:1,ist_produktfoto:false,produkte:[]}}};
+}
+
+test('Unterlagen: mehrere Dateien, die KI ordnet, Foto aus dem PDF, vorhandener Eintrag wird ergänzt; gespeichert erst danach',async t=>{
+  if(!pdfjsOrdner){t.skip('pdfjs-dist nicht installiert');return}
+  const {ctx,page,fehler}=await oeffneMitPdf('produktbibliothek.html');
+  try{
+    // Ein vorhandenes Produkt und eine alte Kostenberechnung mit einem Dachfenster (für die Kennwerte).
+    const ids=await page.evaluate(()=>{
+      const f=window.__fake,id='e5555555-5555-4555-8555-555555555555',jetzt=new Date().toISOString();
+      f.db.office_produkte.push({id,typ:'produkt',kategorie:'fenster_tueren',name:'Lichtkuppel Flach F100',hersteller:'Fenster AG',serie:null,familie:'Lichtkuppel',
+        beschreibung:null,merkmale:[{feld:'Uw-Wert',wert:'1,5 W/(m²K)',seite:1,dokument_id:null}],fehlend:['Schallschutz'],farbe:null,quelle_url:null,bestand:false,
+        status:'geprueft',archiviert:false,created_by:f.UID,created_at:jetzt,updated_at:jetzt});
+      f.db.office_kosten_instances=[{id:'k1',project_number:'T-09',project_name:'Altes Haus',is_archived:true,state:{schema:'tba.office.kostenberechnung.v1',ustProzent:'19',
+        kostenstand:'2026-Q3',indizes:[],katalog:[{kg:'360',titel:'G36'},{kg:'362',titel:'G362'}],elemente:[],gruppen:{},bezug:{},regionalfaktor:{wert:''},zuschlag:{wert:''},
+        archiv:{reifegrad:'berechnung',stand:'2026-09-01',dokumentKurz:'Prognose',massnahme:'Neubau'},
+        positionen:[{id:'p1',kg:'362',titel:'Dachfenster F0, 2mx1m',modus:'menge',menge:'3',einheit:'St',mengenquelle:{art:'manuell'},
+          kennwert:{art:'angebot',wert:'4200',kostenstand:'',fundstelle:'Zeile 9'},archivZeile:9}]}}];
+      f.sichern();return {vorhanden:id,P1:f.P1,UID:f.UID};
+    });
+    await page.goto(adresse('produktbibliothek.html?neu=unterlagen'));
+    await page.locator('h1',{hasText:'Unterlagen hochladen'}).waitFor();
+    const start=page.locator('[data-import-start]');
+    assert.equal(await start.isDisabled(),true);
+    await page.evaluate(plan=>{
+      window.__fake.leser=(name,body)=>{
+        if(body.action==='ordnen')return {data:{version:'office-produkt-ai-v2',authority:'none',model:'test',result:{text:'Datenblatt und Preisliste zeigen dasselbe Fenster; die Lichtkuppel steht schon in der Bibliothek.',
+          gruppen:[{quellen:['D1P1','D2P1'],dateien:[],vorhanden_id:null,name:'Schwingfenster GGU 0066',hersteller:'Fenster AG',serie:'GGU',kategorie:'fenster_tueren',
+            familie:'Dachflächenfenster',beschreibung:'Holz-Kunststoff, Schwingflügel',grund:'Datenblatt und Preisliste nennen dasselbe Modell.'},
+            {quellen:['D2P2'],dateien:[],vorhanden_id:plan.vorhandenId,name:'Lichtkuppel Flach F100',hersteller:'Fenster AG',serie:'',kategorie:'fenster_tueren',
+            familie:'Lichtkuppel',beschreibung:'',grund:'Steht schon in der Bibliothek.'}]}},error:null};
+        const datei=body.attachments?.[0]?.name||body.dateiname;
+        return {data:{version:'office-produkt-ai-v2',authority:'none',model:'test',quelle:datei,result:plan.lesen[datei]},error:null};
+      };
+    },leserImTest(ids.vorhanden));
+    await page.setInputFiles('#pbImportDateien',[DATENBLATT,PREISLISTE,PROSPEKT]);
+    assert.equal(await page.locator('[data-dateiliste] li').count(),3);
+    assert.match(await page.locator('[data-dateiliste]').textContent(),/Prospekt gross\.pdf.*Größer als 8 MB: Die KI liest den Text der Seiten/s);
+    await page.selectOption('#pbImportProjekt',ids.P1);
+    await start.click();
+    await page.locator('h1',{hasText:'2 Produkte erkannt'}).waitFor({timeout:30000});
+    // Gelesen: zwei Dateien als Datei, das große PDF als Text seiner Seiten; dann geordnet. Gespeichert ist nichts.
+    const anfragen=await page.evaluate(()=>window.__fake.anfragen.map(a=>({action:a.body.action,datei:a.body.attachments?.[0]?.name||a.body.dateiname||null,
+      text:a.body.seiten_text?a.body.seiten_text.map(s=>s.seite+':'+s.text).join('|'):null,anhaenge:a.body.attachments?.length||0,produkte:a.body.produkte?.map(p=>p.ref)||null,
+      vorhandene:a.body.vorhandene?.map(v=>v.id)||null})));
+    assert.deepEqual(anfragen.filter(a=>a.action==='lesen_v2').map(a=>a.datei).sort(),['Datenblatt GGU.pdf','Preisliste 2026.pdf','Prospekt gross.pdf']);
+    const gross=anfragen.find(a=>a.datei==='Prospekt gross.pdf');
+    assert.equal(gross.anhaenge,0);assert.match(gross.text,/^1:Prospekt Dachfenster Uebersicht$/);
+    const ordnen=anfragen.find(a=>a.action==='ordnen');
+    assert.deepEqual(ordnen.produkte,['D1P1','D2P1','D2P2']);
+    assert.ok(ordnen.vorhandene.includes(ids.vorhanden),'der ähnliche Eintrag geht mit');
+    let d=await db(page);
+    assert.equal(d.office_produkte.length,5);assert.ok(!Object.keys(d.__dateien).some(k=>!k.includes('b1111111')),'noch keine Datei hochgeladen');
+    // Karte 1: neu, Angaben mit Datei und Seite, Preis aus der Preisliste, Foto aus dem Datenblatt, Code FE-01.
+    const k1=page.locator('[data-karte="k0"]'),k2=page.locator('[data-karte="k1"]');
+    assert.equal(await k1.locator('[data-k="ziel"]').inputValue(),'neu');
+    assert.equal(await k1.locator('[data-k="name"]').inputValue(),'Schwingfenster GGU 0066');
+    assert.equal(await k1.locator('[data-k="kategorie"]').inputValue(),'fenster_tueren');
+    assert.equal(await k1.locator('[data-k="familie"]').inputValue(),'Dachflächenfenster');
+    assert.equal(await k1.locator('[data-k="code"]').inputValue(),'FE-01');
+    const zeilen=await k1.locator('.pb-merkmal-liste .pb-import-zeile').allTextContents();
+    assert.equal(zeilen.length,3);
+    assert.match(zeilen[0],/Uw-Wert: 1,0 W\/\(m²K\)\s*Datenblatt GGU\.pdf · S\. 2/);
+    assert.match(zeilen[2],/Schallschutz: 35 dB\s*Preisliste 2026\.pdf · S\. 1/);
+    assert.match(await k1.locator('details').nth(1).textContent(),/712,5 €\/St.*Preisliste 2026\.pdf · S\. 1 · MK08/s);
+    assert.ok(await k1.locator('.pb-thumb img').count()>=1,'ein Foto aus dem PDF');
+    assert.equal(await k1.locator('.pb-thumb[aria-pressed="true"] img').count(),1);
+    assert.match(await k1.locator('.pb-import-foto .meta').textContent(),/Aus Datenblatt GGU\.pdf · S\. 1/);
+    assert.deepEqual(await k1.locator('[data-dok-art]').evaluateAll(s=>s.map(x=>x.value)),['datenblatt','preisliste']);
+    assert.ok(!/Nicht in den Unterlagen/.test(await k1.textContent()),'Preis und Schallschutz stehen jetzt da');
+    // Karte 2: zum vorhandenen Eintrag; der neue Uw-Wert ersetzt den alten und sagt es.
+    assert.equal(await k2.locator('[data-k="ziel"]').inputValue(),ids.vorhanden);
+    assert.match(await k2.textContent(),/Kommt zu «Lichtkuppel Flach F100» dazu/);
+    assert.match(await k2.textContent(),/ersetzt «1,5 W\/\(m²K\)»/);
+    assert.equal(await k2.locator('[data-k="code"]').inputValue(),'FE-02');
+    // Das große PDF hat kein Produkt: ohne Zuordnung wird es nicht gespeichert.
+    assert.match(await page.locator('section',{hasText:'Ohne Karte'}).textContent(),/Prospekt gross\.pdf/);
+    await foto(page,'6-unterlagen-pruefen');
+    // Auf dem iPhone ohne Querscrollen.
+    await page.setViewportSize({width:390,height:844});
+    assert.ok(await ohneQuerscrollen(page),'Karten prüfen scrollt quer');
+    await page.setViewportSize({width:1440,height:1000});
+    await page.click('[data-import-speichern]');
+    await page.locator('[data-meldung]',{hasText:'2 Karten übernommen.'}).waitFor({timeout:20000});
+    d=await db(page);
+    const neu=d.office_produkte.find(p=>p.name==='Schwingfenster GGU 0066');
+    assert.equal(neu.status,'geprueft');assert.equal(neu.kategorie,'fenster_tueren');assert.equal(neu.familie,'Dachflächenfenster');assert.equal(neu.serie,'GGU');
+    const doks=d.office_produkt_dokumente.filter(x=>x.produkt_id===neu.id);
+    assert.deepEqual(doks.map(x=>x.art).sort(),['bild','datenblatt','preisliste']);
+    const db1=doks.find(x=>x.art==='datenblatt'),pl=doks.find(x=>x.art==='preisliste'),bild=doks.find(x=>x.art==='bild');
+    assert.equal(bild.mime_type,'image/jpeg');assert.match(bild.name,/^Foto · Datenblatt GGU S\. 1\.jpg$/);
+    assert.ok(d.__dateien[bild.storage_path],'das Foto liegt im Speicher');
+    assert.deepEqual(neu.merkmale.map(m=>[m.feld,m.dokument_id]),[['Uw-Wert',db1.id],['Abmessungen',db1.id],['Schallschutz',pl.id]]);
+    assert.deepEqual(neu.fehlend,[]);
+    const preis=d.office_produkt_preise.find(x=>x.produkt_id===neu.id);
+    assert.deepEqual({art:preis.art,betrag:preis.betrag,einheit:preis.einheit,seite:preis.seite,dokument_id:preis.dokument_id,quelle:preis.quelle,kommentar:preis.kommentar,projekt_id:preis.projekt_id},
+      {art:'listenpreis_material',betrag:712.5,einheit:'St',seite:1,dokument_id:pl.id,quelle:'Preisliste 2026.pdf',kommentar:'MK08',projekt_id:null});
+    assert.deepEqual(d.office_produkt_verwendungen.filter(v=>v.produkt_id===neu.id).map(v=>[v.projekt_id,v.code]),[[ids.P1,'FE-01']]);
+    const alt=d.office_produkte.find(p=>p.id===ids.vorhanden);
+    assert.equal(d.office_produkte.filter(p=>p.name==='Lichtkuppel Flach F100').length,1,'nicht doppelt angelegt');
+    assert.deepEqual(alt.merkmale.map(m=>m.feld+'='+m.wert),['Uw-Wert=1,2 W/(m²K)']);
+    assert.deepEqual(alt.fehlend,['Schallschutz']);
+    assert.ok(d.office_produkt_preise.some(x=>x.produkt_id===alt.id&&x.betrag===455));
+    assert.deepEqual(d.office_produkt_dokumente.filter(x=>x.produkt_id===alt.id).map(x=>x.art),['preisliste']);
+    assert.deepEqual(d.office_produkt_verwendungen.filter(v=>v.produkt_id===alt.id).map(v=>v.code),['FE-02']);
+    assert.ok(!Object.values(d.__dateien).some(x=>x.b64.length>4e6),'das große PDF ohne Karte wurde nicht gespeichert');
+    // Das Produktblatt: Foto, Angaben mit Seite und die Kennwerte aus eigenen Projekten.
+    await page.locator('[data-karte="k0"] a',{hasText:'Schwingfenster GGU 0066'}).click();
+    await page.locator('h1',{hasText:'Schwingfenster GGU 0066'}).waitFor();
+    const pool=page.locator('[data-pool]');
+    await pool.locator('ul.pb-pool li').first().waitFor();
+    const pt=await pool.textContent();
+    assert.match(pt,/1 Wert aus 1 Kostenberechnung/);
+    assert.match(pt,/4\.200 €\/St T-09 Altes Haus · KG 362 · «Dachfenster F0, 2mx1m»/);
+    assert.match(pt,/Gesucht nach «Dachflächenfenster» in allen Kostengruppen/);
+    assert.equal(await page.locator('.pb-swatch.gross img').count(),1,'das Foto steht auf dem Produktblatt');
+    await foto(page,'7-unterlagen-produktblatt');
     assert.deepEqual(fehler,[]);
   }finally{await ctx.close()}
 });
