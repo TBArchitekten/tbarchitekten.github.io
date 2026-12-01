@@ -17,6 +17,21 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-01 · Abgleich Fristen ↔ Projektwissen («Fristen prüfen») · Claude
+- Qué cambió y por qué: Gari (01.12.2026): «si en Wissen ya está que el tema … se hablará en la reunión con los Bauherren el 07.12, y en el Terminplan hay un Frist para el 04.12, porque no se da cuenta Office/Samantha …?» und «no lo haría para que solo lo vea el Projektleitung sino todos los del proyecto». Bisher prüfte jede Kontrolle nur ein Dokument; niemand legte eine Frist neben das, was das Wissen sagt. Neu:
+  - **Abgleich an Werktagen um 06:47** (Edge Function `office-abgleich`, pg_cron `office_abgleich_v1`, eigenes Geheimnis): je aktivem Projekt die Meilensteine der nächsten drei Wochen aus den Terminplänen und die Absätze des Projektwissens, die von ihnen sprechen. Die Auswahl geschieht ohne KI (Wortstämme auch in Komposita, Kürzel wie HLS/ELT/BPH, Daten nach der Frist zuerst; `_office/fristen-wissen.mjs`). Nur dann fragt sie das Modell (`gpt-6-luna`, über `TBA_OFFICE_ABGLEICH_MODEL` änderbar), ob ein Absatz die Frist unhaltbar oder überholt macht. Übernommen werden nur Befunde mit wörtlichem Zitat aus dem Absatz (sonst der passende Satz des Absatzes), höchstens drei je Plan; der Verbrauch steht in `office_ki_verbrauch` (Funktion `abgleich`).
+  - **Für das ganze Projektteam:** Hinweise in `office_abgleich_hinweise` (lesen: Team; schreiben: nur der Dienst). Jeder neue Hinweis wird eine Mitteilung an alle im Team mit iPhone oder Browser, zu ihren Zeiten; mehrere eines Projekts werden eine. Ein Klick öffnet im Wissen des Projekts die neue Ansicht «Fristen prüfen» (Frist, Befund, Zitat mit Seite, «Terminplan öffnen», «Passt so»); im Panorama zeigt «Neu im Projektwissen» die Zahl.
+  - **Ohne Rauschen:** derselbe Absatz zur selben Frist kommt nicht wieder, auch nicht nach «Passt so» (das jede Person im Team setzen kann). Erledigt wird ein Hinweis nur nachweisbar: Frist verschoben, entfernt oder vorbei, oder der Absatz steht so nicht mehr im Wissen – nie, weil das Modell ihn einmal nicht nennt. Nichts davon ändert einen Terminplan, eine Seite oder eine Aufgabe.
+- Archivos: `supabase/functions/_office/fristen-wissen.mjs` (nuevo), `supabase/functions/office-abgleich/index.ts` (nuevo), `supabase/config.toml`, `supabase/functions/office-push/core.mjs` (Ziel «wissen»), `app/office-wissen.js` (?v=office8), `app/office-wissen.css` (?v=office3), `app/index.html`, `tests/office-fristen-wissen.test.mjs` (nuevo), `tests/sql/office-abgleich-acceptance.sql` (nuevo), `.github/workflows/verify.yml`, Pins in `tests/office-projektwissen.test.mjs` und `tests/office-wissen-aus-listen.test.mjs`.
+- Base de datos: migración `20261201100000_office_abgleich_fristen_wissen.sql` (Tabelle mit RLS, `office_abgleich_hinweis_passt`, Auslöser der Mitteilung, Geheimnis, Zeitplan) — aplicada en Supabase: (siehe Nachtrag unten).
+- Deploy de funciones: `office-abgleich` (neu) und `office-push` (Ziel «wissen») — (siehe Nachtrag unten).
+- Cómo se probó: `node --test` (704 grün; neu: Auswahl, Stichworte, Daten, Zitatprüfung, Schlüssel, «erledigt», Mitteilungsziel, Ansicht, Migration gegen die Regeln von `apply-migration.yml`). SQL-Abnahme in der CI auf dem migrierten Schema: Team liest, niemand schreibt direkt, «Passt so» nur im Team, Mitteilung nur an Mitglieder mit Gerät und zusammengefasst. Ansicht im Browser angesehen.
+- Quedó pendiente o sin probar: Samantha selbst kennt die Hinweise im Chat noch nicht (dafür bräuchte der Motor aus Window einen Bereich «abgleich» in den Projekt-Ereignissen). Auf dem iPhone öffnet die Mitteilung die App; der Sprung direkt zu «Fristen prüfen» gilt im Browser.
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: #262
+
+---
+
 ### 2026-12-01 · Bernried: Korrekturen der Durchsicht v0.3.6 übernommen · Claude
 - Qué cambió y por qué: Gari (01.12.2026, 01:08): «Pasa a Bernried todas las correcciones». Damit sind die 38 Korrekturen der Durchsicht v0.3.6 (#258) freigegeben, und sie stehen jetzt auch im Planner von Bernried:
   - 29 Prüfpunkte: PSV.1-05/-07, PLI.1-06, SSM.1-03/-04, PGF.1-04/-06, A1.AUS-03, A1.ABS-03/-07, FLA.1-07, GEN.1-01/-02/-07, KLA.1-04/-06, BTK.2-01/-04, GEN.2-03/-05, QUA.1-04/-05/-10, FAS.1-02/-03, A5.AUS-07, MEN.1-02, KOB.1-02, PAB.1-01;

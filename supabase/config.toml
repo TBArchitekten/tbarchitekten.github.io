@@ -50,6 +50,12 @@ entrypoint = "./functions/office-romy-mission-runner/index.ts"
 verify_jwt = false
 entrypoint = "./functions/office-mcp/index.ts"
 
+# Abgleich Fristen ↔ Projektwissen. Called on weekday mornings by the database cron with its own secret in the body
+# (office_abgleich in isabella_runtime_secrets); anything else gets 401.
+[functions.office-abgleich]
+verify_jwt = false
+entrypoint = "./functions/office-abgleich/index.ts"
+
 # Romy's notifications to the iPhone (APNs, encrypted per device). Called every minute by the database cron
 # with its own secret in the body, only when a notification is due; anything else gets 401.
 [functions.office-push]
