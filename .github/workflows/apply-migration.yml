@@ -56,9 +56,16 @@ jobs:
           name="${MIGRATION%.sql}"
           api="https://api.supabase.com/v1/projects/$PROJECT_REF/database/migrations"
           auth=(-H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN")
-          # Already applied under the same name: nothing to do.
+          # Already applied: nothing to do. The history lists each migration by its version (the 14-digit prefix of the
+          # file name) and its name; a migration applied from the database itself (08.11. and 01.12.2026) has the
+          # name without the prefix, so the version decides. Without a readable history nothing is applied.
+          version="${MIGRATION%%_*}"
           code=$(curl -sS -o history.json -w '%{http_code}' "${auth[@]}" "$api")
-          if [ "$code" = "200" ] && jq -e --arg n "$name" 'any(.[]?; .name==$n)' history.json >/dev/null; then
+          if [ "$code" != "200" ]; then
+            echo "::error::The migration history cannot be read (HTTP $code). The token needs the permission «Migrations: Read-write»."
+            exit 1
+          fi
+          if jq -e --arg n "$name" --arg v "$version" 'any(.[]?; .version==$v or .name==$n)' history.json >/dev/null; then
             echo "already_applied"; exit 0
           fi
           jq -n --rawfile q "supabase/migrations/$MIGRATION" --arg n "$name" '{query:$q,name:$n}' > body.json

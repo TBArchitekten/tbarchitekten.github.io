@@ -1,5 +1,7 @@
 # TBA Office · Estado actual
 
+**Stand 01.12.2026 · Claude · Samantha kennt «Fristen prüfen»:** Im Chat sieht der Assistent die offenen Hinweise der eigenen Projekte (`fristen_pruefen`, bis zu 5), in der Nachricht am Morgen die der letzten 2 Tage. Einen neuen nennt er einmal; verschieben kann er einen Frist nicht (das macht der Assistent des Terminplans). «Passt so» schlägt er als Karte vor (`frist_passt_so` → `office_abgleich_hinweis_passt`). `apply-migration.yml` erkennt angewandte Migrationen an der Version und bricht ohne lesbaren Verlauf ab.
+
 **Stand 01.12.2026 · Claude · Fristen prüfen:** An Werktagen um 06:47 vergleicht `office-abgleich` die Fristen der nächsten drei Wochen mit dem Projektwissen. Widerspricht eine Seite einer Frist, steht der Hinweis mit wörtlichem Zitat im Wissen des Projekts unter «Fristen prüfen» und im Panorama, und alle im Projektteam bekommen eine Mitteilung. «Passt so» kann jede Person im Team setzen; erledigt wird ein Hinweis von selbst, wenn sich Frist oder Seite ändern. Tabelle `office_abgleich_hinweise` (RLS: Team liest, nur der Dienst schreibt), Zeitplan `office_abgleich_v1`.
 
 **Stand 01.12.2026 · Claude · Bernried auf v0.3.6:** Gari hat die 38 Korrekturen der Durchsicht v0.3.6 freigegeben (01.12.), und der Planner von Bernried hat sie übernommen. Alle 51 Karten des Projekts haben jetzt den Inhalt von v0.3.6. 25 Karten tragen `template_version` 0.3.6-draft; die übrigen 26 waren schon gleich und behalten ihre ältere Versionsangabe. Projektbezogene Notizen bleiben; `L3.WEI.1` gibt es im Projekt nicht.

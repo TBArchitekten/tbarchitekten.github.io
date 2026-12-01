@@ -44,7 +44,7 @@ test('app: a confirmed change of her way of working goes to the server and is re
   assert.match(app,/function applyAssistantPreferencesProposal\(p\)\{\n\s+if\(OFFICE\)return applyOfficeRuleProposal\(p\);/);
   assert.match(app,/const result=await personal\.applyRuleProposal\(p\);/);
   assert.match(app,/if\(p\.kind==='assistant_preferences'\)\{if\(OFFICE\)return applyAssistantPreferencesProposal\(p\);/);
-  assert.equal((app.match(/p\.kind==='wunsch'\|\|p\.kind==='anfrage'\|\|p\.kind==='anfrage_antwort'\|\|p\.kind==='wissen_beitrag'\|\|p\.kind==='list_rows'\|\|\(OFFICE&&p\.kind==='assistant_preferences'\)/g)||[]).length,2,'feedback only after the write, single and batch');
+  assert.equal((app.match(/p\.kind==='wunsch'\|\|p\.kind==='anfrage'\|\|p\.kind==='anfrage_antwort'\|\|p\.kind==='wissen_beitrag'\|\|p\.kind==='frist_passt'\|\|p\.kind==='list_rows'\|\|\(OFFICE&&p\.kind==='assistant_preferences'\)/g)||[]).length,2,'feedback only after the write, single and batch');
   assert.match(app,/'Übernommen\. Das gilt jetzt im Chat, in der Morgennachricht, in Live und in den Routinen; rückgängig machen kannst du es in «Mein Assistent → Arbeitsweise»\.'/);
   assert.match(app,/setAssistantRules,/);
 });
@@ -57,7 +57,7 @@ test('app: a wish is a card, written with the member\'s session, and says who se
   assert.match(app,/await personal\.noteWish\(p\);/);
   assert.match(app,/'Erst mit deiner Bestätigung steht der Wunsch auf der Liste\.'/);
   const html=read('app/index.html');
-  assert.match(html,/\.\/app\.js\?v=office74/);assert.match(html,/\.\/office-personal\.js\?v=romy6/);assert.match(html,/\.\/turn-integrity\.js\?v=romy9/);
+  assert.match(html,/\.\/app\.js\?v=office75/);assert.match(html,/\.\/office-personal\.js\?v=romy6/);assert.match(html,/\.\/turn-integrity\.js\?v=romy10/);
 });
 
 test('engine and panel come from Window: server rules in the chat, morning message and Live; Arbeitsweise in Mein Assistent',()=>{

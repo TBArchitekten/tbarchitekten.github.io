@@ -17,6 +17,39 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-01 · Samantha kennt «Fristen prüfen»; Migrationen erkennen angewandte Versionen · Claude
+- Qué cambió y por qué: Gari (01.12.2026): «Samantha en el chat todavía no conoce estos avisos … esto hay que resolverlo también».
+  - **Im Motor (Window, gari01234/minds#362, Kopie aus `f641cc0`):** der Assistent sieht die offenen Hinweise von «Fristen prüfen».
+    - Im Chat (`fristen_pruefen`): bis zu 5 aus den aktiven Projekten der Person, nächster Frist zuerst, mit `neu` für die des letzten Tages.
+    - In der Nachricht am Morgen: die der letzten 2 Tage, bis zu 3.
+    - Einen neuen nennt er einmal. Welche Seite recht hat, entscheidet er nicht.
+    - Einen Frist verschiebt er nie: Das macht der Assistent des Terminplans, und der Assistent sagt, wo.
+  - **«Passt so» im Chat:** Sagt die Person, der Frist passt, schlägt `frist_passt_so` eine Karte vor; Kandidaten sind nur offene Hinweise in den eigenen Projekten.
+    - Bestätigt schreibt `app/app.js` mit der Sitzung der Person über `office_abgleich_hinweis_passt`, dieselbe Funktion wie der Knopf im Wissen.
+    - Ist der Hinweis inzwischen erledigt (Frist oder Seite geändert), sagt die App das.
+  - **`apply-migration.yml`:**
+    - «schon angewandt» erkennt jetzt auch die Version (die 14 Ziffern vorn im Dateinamen). Die aus der Datenbank angewandten Migrationen (08.11. und 01.12.) stehen ohne diese Ziffern im Namen, und der Workflow hätte sie sonst ein zweites Mal geschickt.
+    - Ohne lesbaren Verlauf bricht er ab, statt blind anzuwenden.
+- Archivos:
+  - Motor aus Window (`docs/sync-window-engine-manifest.json` auf `f641cc0`): `supabase/functions/_shared/office-tools.mjs`, `supabase/functions/_shared/isabella-presence.mjs`, `supabase/functions/isabella-chat/index.ts`.
+  - App aus Window (`docs/sync-window-app-manifest.json` auf `f641cc0`): `app/turn-integrity.js` (romy10; Live romy5).
+  - Office: `app/app.js` (office75), `app/index.html`, `app/live/index.html`, `.github/workflows/apply-migration.yml`.
+  - Tests: `tests/office-fristen-wissen.test.mjs` (Karte im Chat) und Versions-Pins.
+  - Übernommen mit `scripts/sync-window.mjs` gegen den lokalen Klon desselben Commits; jede Datei ist gegen ihren Git-SHA geprüft.
+- Base de datos: ninguna (die Funktion `office_abgleich_hinweis_passt` gibt es seit #262).
+- Deploy de funciones: `isabella-chat` und `isabella-presence` über `deploy-functions.yml` (mit `profile_set_in_dashboard=true`).
+- Cómo se probó:
+  - Window: `node --test tests/*.test.mjs` (1346 grün, neu `tests/office-fristen-pruefen.test.mjs`); CI der PR grün, auch `deno check`.
+  - Office: `node --test tests/*.test.cjs tests/*.test.mjs` (705 grün).
+  - Der Workflow-Abgleich lokal mit `jq` gegen einen Verlauf mit beiden Namensformen.
+- Quedó pendiente o sin probar:
+  - Ein echtes Gespräch, in dem Samantha den Hinweis von Bernried nennt.
+  - Der Workflow selbst, bis das neue Token mit «Migrations: Read-write» im Environment `supabase` steht. Das kann nur Gari tun.
+- Riesgos o decisiones que necesitan a Gari: das Token (siehe oben).
+- PR: #264
+
+---
+
 ### 2026-12-01 · Abgleich Fristen ↔ Projektwissen («Fristen prüfen») · Claude
 - Qué cambió y por qué: Gari (01.12.2026): «si en Wissen ya está que el tema … se hablará en la reunión con los Bauherren el 07.12, y en el Terminplan hay un Frist para el 04.12, porque no se da cuenta Office/Samantha …?» und «no lo haría para que solo lo vea el Projektleitung sino todos los del proyecto». Bisher prüfte jede Kontrolle nur ein Dokument; niemand legte eine Frist neben das, was das Wissen sagt. Neu:
   - **Abgleich an Werktagen um 06:47** (Edge Function `office-abgleich`, pg_cron `office_abgleich_v1`, eigenes Geheimnis): je aktivem Projekt die Meilensteine der nächsten drei Wochen aus den Terminplänen und die Absätze des Projektwissens, die von ihnen sprechen. Die Auswahl geschieht ohne KI (Wortstämme auch in Komposita, Kürzel wie HLS/ELT/BPH, Daten nach der Frist zuerst; `_office/fristen-wissen.mjs`). Nur dann fragt sie das Modell (`gpt-6-luna`, über `TBA_OFFICE_ABGLEICH_MODEL` änderbar), ob ein Absatz die Frist unhaltbar oder überholt macht. Übernommen werden nur Befunde mit wörtlichem Zitat aus dem Absatz (sonst der passende Satz des Absatzes), höchstens drei je Plan; der Verbrauch steht in `office_ki_verbrauch` (Funktion `abgleich`).
