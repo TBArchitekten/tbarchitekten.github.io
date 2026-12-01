@@ -28,7 +28,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: `node --test` (704 grün; neu: Auswahl, Stichworte, Daten, Zitatprüfung, Schlüssel, «erledigt», Mitteilungsziel, Ansicht, Migration gegen die Regeln von `apply-migration.yml`). SQL-Abnahme in der CI auf dem migrierten Schema: Team liest, niemand schreibt direkt, «Passt so» nur im Team, Mitteilung nur an Mitglieder mit Gerät und zusammengefasst. Ansicht im Browser angesehen.
 - Quedó pendiente o sin probar: Samantha selbst kennt die Hinweise im Chat noch nicht (dafür bräuchte der Motor aus Window einen Bereich «abgleich» in den Projekt-Ereignissen). Auf dem iPhone öffnet die Mitteilung die App; der Sprung direkt zu «Fristen prüfen» gilt im Browser.
 - Riesgos o decisiones que necesitan a Gari: keine.
-- PR: #261
+- PR: #262
 
 ---
 
