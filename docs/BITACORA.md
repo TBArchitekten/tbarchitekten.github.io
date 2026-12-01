@@ -17,6 +17,36 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-01 · Entwürfe als Karte, geschrieben vom tieferen Modell · Claude
+- Qué cambió y por qué: Gari (01.12.2026) hat einen E-Mail-Entwurf des Assistenten mit dem von Claude für dieselbe Aufgabe verglichen; der von Claude war deutlich besser.
+  - **Technischer Befund:** Der Turn lief auf dem schnellen Modell, in einer Runde, ohne Schreibhinweise.
+  - **Garis Entscheidungen:**
+    - Texte für Dritte schreibt das tiefere Modell («concuerdo totalmente»).
+    - Die Unterschrift nur mit dem, was das Office schon von jeder Person weiß.
+    - Eine E-Mail-Karte wie bei Claude, mit einer oder mehreren Fassungen und danach einer Erklärung.
+  - **Motor** (Window gari01234/minds#365, Kopie aus `679829a`):
+    - Neues Werkzeug `entwurf_zeigen` (nur Office): ein bis drei Fassungen mit Titel, Betreff und Text.
+    - Regel `OFFICE · ENTWÜRFE`: Ziel klären, eine Fassung, außer es gibt eine echte Wahl, «AW:» beim Antworten, kurz, nichts, was die Person nicht sagen will, danach ein, zwei Sätze ohne Wiederholung.
+    - Unterschrift mit `office_members.display_name`, ohne erfundene Angaben.
+    - Greift das schnelle Modell zur Karte, läuft dieselbe Runde auf dem tieferen Modell mit mittlerem Aufwand neu (`model_route.reason: writing`, Fortschritt «… schreibt den Entwurf …»).
+    - Die Karte steht in der Antwort und in `metadata.message_draft` der gespeicherten Zeile; die folgenden Turns sehen den Entwurf als Text.
+  - **Seite:** `app/entwurf-karte.js` (neu) zeigt die Karte über der Erklärung, im Chat und in den Threads.
+    - Reiter je Fassung, Betreff und Text.
+    - «Kopieren» kopiert den Text.
+    - «In Mail öffnen» öffnet eine neue Mail (mailto) mit Betreff und Text, die Adresse nur, wenn sie eine reine Adresse ist.
+- Archivos: `app/entwurf-karte.js` und `app/entwurf-karte.css` (neu), `app/app.js` (office77), `app/work.js` (office76), `app/index.html`; Kopien aus Window: `supabase/functions/_shared/office-tools.mjs`, `supabase/functions/isabella-chat/index.ts`, `app/ai.js` (romy7), beide Manifeste; Test `tests/office-entwurf-karte.test.mjs` (neu), Pins in `tests/office-assistent-schreibt.test.mjs` und anderen.
+- Base de datos: ninguna.
+- Deploy de funciones: `isabella-chat` (mit `profile_set_in_dashboard=true`).
+- Cómo se probó:
+  - Window `node --test tests/*.test.mjs` (1355 grün, neu `tests/office-entwurf.test.mjs`), CI grün (auch `deno check`).
+  - Office `node --test` (730 grün).
+  - Chromium lokal: Karte mit zwei Fassungen im Chat, Reiterwechsel, keine Fehler; Bildschirmfoto geprüft.
+- Quedó pendiente o sin probar: der erste echte Entwurf (Kosten etwa 9 US-Cent statt unter 1 Cent je Entwurf; Dauer).
+- Riesgos o decisiones que necesitan a Gari: ob es feste Schreibregeln des Büros geben soll; vorerst nur die allgemeine Regel oben.
+- PR: #269
+
+---
+
 ### 2026-12-01 · Eingabefelder: Thread-Feld wächst mit, ein Fokuszeichen, Bilder mit Strg+V · Claude
 - Qué cambió y por qué: Gari (01.12.2026):
   - «cuando escribo en los Threads y el mensaje es más largo que un par de oraciones el textbox no se hace más grande».

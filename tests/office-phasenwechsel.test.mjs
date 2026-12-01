@@ -97,5 +97,5 @@ test('Seite und Panorama: Ablauf eingebunden, Werkzeuge öffnen als Reiter',()=>
   assert.match(work,/data-work-tool-ablauf="phasenwechsel"/);
   assert.match(work,/function onToolOeffnen\(e\)\{\n if\(e\.origin!==location\.origin\|\|e\.data\?\.tbaOfficeTool!=='oeffnen'\|\|!isToolView\(e\.data\.kind\)\)return;/);
   assert.match(work,/if\(!\$\$\('#workToolHost \[data-work-tool-pane\] iframe'\)\.some\(f=>f\.contentWindow===e\.source\)\)return;/);
-  assert.match(read('app/index.html'),/\.\/work\.js\?v=office75/);
+  assert.match(read('app/index.html'),/\.\/work\.js\?v=office76/);
 });
