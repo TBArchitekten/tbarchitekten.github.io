@@ -50,7 +50,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
   - SQL-Abnahme der Rechte in der Prüfung (lokales Supabase, erfundene Personen, zurückgerollt).
 - Quedó pendiente o sin probar: der erste echte Versand einer Datei in einer Direktnachricht; Diktieren und Live-Sprechen gibt es weiter nur im Chat mit dem Assistenten.
 - Riesgos o decisiones que necesitan a Gari: ob die Karten im Herstellerkatalog genauso öffnen sollen.
-- PR: (folgt)
+- PR: #270
 
 ---
 
