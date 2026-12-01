@@ -228,8 +228,11 @@ test('Im Rahmen (Reiter in Work): kein Rücksprung, keine zweite Überschrift, d
       assert.equal(await f.locator('html').evaluate(h=>h.classList.contains('im-reiter')),true);
       assert.equal(await f.locator('a.pb-back').count(),0,'kein Rücksprung im Rahmen');
       assert.equal(await f.locator('.pb-head h1').count(),0,'Work nennt das Projekt schon');
-      const ganz=f.locator('.pb-actions a.btn');
+      const ganz=f.locator('.pb-actions a.btn',{hasText:'öffnen'});
       assert.deepEqual([await ganz.getAttribute('href'),await ganz.getAttribute('target')],[ziel,'_top']);
+      // Die Bibliothek nimmt im Projekt auch Unterlagen an (01.12.2026), als ganze Seite mit dem Projekt.
+      if(id==='#p'){const hoch=f.locator('.pb-actions a.btn',{hasText:'Unterlagen hochladen'});
+        assert.deepEqual([await hoch.getAttribute('href'),await hoch.getAttribute('target')],['./produktbibliothek.html?neu=unterlagen&projekt='+P1,'_top'])}
       assert.equal(await f.locator('a[href^="./app/"]').count(),0);
     }
     assert.deepEqual(fehler,[]);

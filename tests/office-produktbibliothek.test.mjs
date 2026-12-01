@@ -102,7 +102,8 @@ test('Edge Function: nur Office-Mitglieder, ein Dokument, gezählt, nichts gespe
   assert.match(edge,/sb\.rpc\("office_produkt_ai_consume_request"\)/);
   assert.match(edge,/model:MODEL,store:false/);
   assert.ok(!/web_search|"tools"|tools:/.test(edge),'der Leser sucht nicht im Netz');
-  assert.match(edge,/name:"office_produkt_datenblatt_v1",strict:true,schema:SCHEMA/);
+  assert.match(edge,/schema:unknown=SCHEMA,schemaName="office_produkt_datenblatt_v1"/);
+  assert.match(edge,/text:\{format:\{type:"json_schema",name:schemaName,strict:true,schema\}\}/);
   assert.match(edge,/pruefeAntwort\(/);
   assert.match(edge,/authority:"none"/);
   assert.match(edge,/12\*1024\*1024/);
@@ -172,11 +173,11 @@ test('Upload-Regel: die Unterabfrage prüft den Pfad der Datei (objects.name), n
 
 test('Seite und Werkzeugkarte: eigene Seite, gleicher Client wie die Kostenberechnung',()=>{
   assert.match(seite,/<html lang="de">/);
-  assert.match(seite,/<link rel="stylesheet" href="\.\/produktbibliothek\.css\?v=office6">/);
+  assert.match(seite,/<link rel="stylesheet" href="\.\/produktbibliothek\.css\?v=office7">/);
   assert.match(seite,/supabase-js@2\.57\.0\/dist\/umd\/supabase\.min\.js/);
   assert.match(seite,/<script src="\.\/office-config\.js\?v=1"><\/script>/);
   assert.match(seite,/<script src="\.\/shared\/supabase-client\.js\?v=office4"><\/script>/);
-  assert.match(seite,/<script src="\.\/produktbibliothek\.js\?v=office11"><\/script>/);
+  assert.match(seite,/<script src="\.\/produktbibliothek\.js\?v=office12"><\/script>/);
   assert.match(seite,/<meta name="robots" content="noindex">/);
   assert.match(shell,/id="officeToolsProdukte" aria-label="Produktbibliothek öffnen"/);
   assert.match(shell,/<strong>Produktbibliothek<\/strong><small>Materialien einmal erfassen, in jedem Projekt verwenden/);
