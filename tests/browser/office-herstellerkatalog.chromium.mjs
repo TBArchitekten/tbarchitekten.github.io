@@ -153,7 +153,7 @@ test('Produktbibliothek: Karte und Produktblatt zeigen den Kontakt der Firma; ?h
     await page.locator('#pbFormular input[name="name"]').fill('Werkstein-Stufe');
     await page.locator('#pbFormular input[name="hersteller"]').fill('Werkstatt Terrazzo');
     await page.locator('#pbFormular button[type="submit"]').click();
-    await page.waitForFunction(()=>window.__fake.db.office_produkte.some(p=>p.name==='Werkstein-Stufe'));
+    await page.waitForFunction(()=>window.__fake?.db?.office_produkte?.some(p=>p.name==='Werkstein-Stufe')); // auch während die Seite wechselt
     const neu=(await db(page)).office_produkte.find(p=>p.name==='Werkstein-Stufe');
     assert.equal(neu.hersteller_id,await page.evaluate(()=>window.__fake.H2));
     assert.deepEqual(fehler,[]);

@@ -47,7 +47,7 @@ test('Chat und Threads zeigen die Karte über der Erklärung; die Seite lädt si
   assert.match(work,/\$\{author\}\$\{anhaenge\}\$\{entwurf\}\$\{copy\?/);
   const html_=read('app/index.html');
   assert.ok(html_.includes('<link rel="stylesheet" href="./entwurf-karte.css?v=1">'));
-  assert.ok(html_.indexOf('<script src="./entwurf-karte.js?v=1"></script>')<html_.indexOf('./app.js?v=office77'));
+  assert.ok(html_.indexOf('<script src="./entwurf-karte.js?v=1"></script>')<html_.indexOf('./app.js?v=office78'));
   assert.doesNotMatch(read('app/entwurf-karte.css'),/#[0-9a-f]{3,8}\b|rgba?\(/i,'nur Farben aus den Tokens');
 });
 

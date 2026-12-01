@@ -2,7 +2,8 @@
 // Teams». Geprüft wird: ohne Chat bleibt der Eintrag verborgen; mit Chats erscheint er mit der Zahl der ungelesenen
 // Nachrichten; das Gespräch zeigt Tage, Gruppen, «Neu», Erwähnungen und Links, aber nie HTML aus einer Nachricht; gelesen
 // wird, was offen ist; «@» schlägt die Personen des Chats vor; Antworten gehen in den Faden; Realtime bringt neue Nachrichten;
-// «An …» gibt die Nachricht dem eigenen Assistenten; Dateien gibt es nur im Projekt-Chat; auf dem Handy erst die Liste.
+// «An …» gibt die Nachricht dem eigenen Assistenten; Dateien in jedem Chat (im Projekt in den Desktop, direkt in den
+// Speicher des Chats, seit 01.12.2026); das Eingabefeld sieht aus wie das des Assistenten; auf dem Handy erst die Liste.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
@@ -80,6 +81,12 @@ function chatsEinrichten(){
     return q;
   };
   c.channel=()=>{const ch={on(_t,_f,cb){window.__rt=cb;return ch},subscribe(cb){setTimeout(()=>cb('SUBSCRIBED'),0);return ch}};return ch};
+  // Speicher: welcher Bereich, welcher Pfad (nichts geht ins Netz).
+  window.__speicher=[];
+  const speicher=c.storage.from.bind(c.storage);
+  c.storage.from=bucket=>({...speicher(bucket),
+    upload:async(pfad,datei,opt)=>{window.__speicher.push({art:'upload',bucket,pfad,typ:opt?.contentType||''});return {data:{path:pfad},error:null}},
+    createSignedUrl:async(pfad,sek)=>{window.__speicher.push({art:'link',bucket,pfad,sek});return {data:{signedUrl:'about:blank'},error:null}}});
   window.__neu=(text,{chat=CP,von=ANTONIA,antwortAuf=null}={})=>{
     const row=m('rt'+(++zaehler),chat,von,text,0,{antwort_auf:antwortAuf});
     msgs.push(row);chats.find(x=>x.id===chat).ungelesen++;
@@ -193,11 +200,14 @@ test('am Bildschirm: Liste, Gespräch, gelesen, Erwähnung, Faden, Realtime, An 
     await page.waitForFunction(()=>window.__rpc.some(r=>r[0]==='office_chat_mitteilungen'));
     assert.deepEqual((await rpcs(page,'office_chat_mitteilungen'))[0],{p_chat:'c0000000-0000-4000-8000-000000000001',p_art:'erwaehnungen'});
 
-    // Dateien nur im Projekt-Chat.
+    // Dateien in jedem Chat: im Projekt in den Desktop, direkt in den Speicher des Chats.
     assert.equal(await page.evaluate(()=>document.querySelector('[data-nn-eingabe="haupt"] [data-nn-anhang]').hidden),false);
+    assert.match(await page.getAttribute('[data-nn-eingabe="haupt"] [data-nn-anhang]','title'),/Desktop des Projekts/);
     await page.click('[data-nn-chat="c0000000-0000-4000-8000-000000000002"]');
     await page.waitForSelector('[data-nn-id="m5"]');
-    assert.equal(await page.evaluate(()=>document.querySelector('[data-nn-eingabe="haupt"] [data-nn-anhang]').hidden),true);
+    assert.equal(await page.evaluate(()=>document.querySelector('[data-nn-eingabe="haupt"] [data-nn-anhang]').hidden),false);
+    assert.equal(await page.getAttribute('[data-nn-eingabe="haupt"] [data-nn-anhang]','title'),'Datei anhängen, auch mit Strg+V');
+    assert.equal(await page.getAttribute('[data-nn-eingabe="haupt"] [data-nn-text]','placeholder'),'Nachricht an '+await page.textContent('[data-nn-titel]')+' …');
     assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('[data-nn-mitteilungen] option')].map(o=>o.value)),['alle','aus'],'in Direktnachrichten keine «Nur @Erwähnungen»');
 
     // Dem eigenen Assistenten geben: der Chat geht auf, die Nachricht steht im Eingabefeld.
@@ -241,7 +251,7 @@ test('auf dem Handy: erst die Liste, dann das Gespräch, zurück zur Liste; Mitt
   }finally{await page.close()}
 });
 
-test('Strg+V: im Projekt-Chat ein Anhang bis «Senden», in Direktnachrichten ein Hinweis; ein Fokuszeichen',async()=>{
+test('Strg+V und «+»: Anhänge bis «Senden», im Projekt-Chat in den Desktop, direkt in den Speicher des Chats; ein Fokuszeichen',async()=>{
   const {page,errors}=await boot({rows:{minds_work_folders:[{id:'f1'}],minds_work_files:[{id:'d1',name:'Bildschirmfoto.png'}]}});
   try{
     await page.waitForFunction(()=>!document.querySelector('.lens-nav-item[data-nav="nachrichten"]').hidden);
@@ -250,7 +260,8 @@ test('Strg+V: im Projekt-Chat ein Anhang bis «Senden», in Direktnachrichten ei
     const feld='[data-nn-eingabe="haupt"] [data-nn-text]';
     await page.focus(feld);
     assert.equal(await page.$eval(feld,e=>getComputedStyle(e).outlineStyle),'none','kein zweites Rechteck im Feld');
-    assert.match(await page.$eval('[data-nn-eingabe="haupt"] .nn-eingabe-feld',e=>getComputedStyle(e).boxShadow),/rgba\(0, 98, 204/);
+    // Der Ring blendet wie beim Assistenten kurz ein.
+    await page.waitForFunction(()=>/rgba\(0, 98, 204, 0\.08/.test(getComputedStyle(document.querySelector('[data-nn-eingabe="haupt"] .nn-eingabe-feld')).boxShadow));
     await page.fill(feld,'Siehe Ausschnitt');
     assert.equal(await einfuegen(page,feld),true);
     await page.waitForSelector('[data-nn-eingabe="haupt"] [data-nn-anhaenge]:not([hidden]) .nn-anhang-wartet.is-bild img');
@@ -264,12 +275,74 @@ test('Strg+V: im Projekt-Chat ein Anhang bis «Senden», in Direktnachrichten ei
     assert.match(datei.name,/^Bildschirmfoto \d{4}-\d{2}-\d{2} \d{2}\.\d{2}\.\d{2}\.png$/);
     assert.equal(datei.source_kind,'image');
     assert.equal(await page.$eval('[data-nn-eingabe="haupt"] [data-nn-anhaenge]',b=>b.hidden),true,'nach dem Senden leer');
-    // Direktnachricht: ein Hinweis, kein Anhang.
+    assert.deepEqual(await page.evaluate(()=>window.__speicher.map(s=>s.bucket)),['minds-work'],'im Projekt in den Desktop');
+    // Direktnachricht: Strg+V und «+» legen Anhänge bereit; gesendet wird der Pfad im eigenen Ordner des Chats.
     await page.click('[data-nn-chat="c0000000-0000-4000-8000-000000000002"]');
     await page.waitForSelector('[data-nn-id="m5"]');
+    await page.fill(feld,'Hier der Plan');
     assert.equal(await einfuegen(page,feld),true);
-    await page.waitForFunction(()=>/Direktnachrichten/.test(document.querySelector('[data-nn-meldung]')?.textContent||''));
-    assert.equal(await page.$eval('[data-nn-eingabe="haupt"] [data-nn-anhaenge]',b=>b.hidden),true);
+    await page.waitForSelector('[data-nn-eingabe="haupt"] [data-nn-anhaenge]:not([hidden]) .nn-anhang-wartet.is-bild img');
+    const [wahl]=await Promise.all([page.waitForEvent('filechooser'),page.click('[data-nn-eingabe="haupt"] [data-nn-anhang]')]);
+    await wahl.setFiles({name:'Plan EG.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4\n%%EOF\n')});
+    await page.waitForFunction(()=>document.querySelectorAll('[data-nn-eingabe="haupt"] .nn-anhang-wartet').length===2);
+    assert.equal((await rpcs(page,'office_chat_senden')).length,1,'noch nichts gesendet');
+    await page.press(feld,'Enter');
+    await page.waitForFunction(()=>window.__rpc.filter(r=>r[0]==='office_chat_senden').length===2);
+    const direkt=(await rpcs(page,'office_chat_senden'))[1];
+    assert.equal(direkt.p_chat,'c0000000-0000-4000-8000-000000000002');
+    assert.equal(direkt.p_text,'Hier der Plan');
+    const ordner='c0000000-0000-4000-8000-000000000002/11111111-1111-4111-8111-111111111111/';
+    assert.equal(direkt.p_dateien.length,2);
+    for(const d of direkt.p_dateien){assert.ok(d.pfad.startsWith(ordner),d.pfad);assert.deepEqual(Object.keys(d).sort(),['name','pfad'])}
+    assert.match(direkt.p_dateien[0].name,/^Bildschirmfoto \d{4}-\d{2}-\d{2} \d{2}\.\d{2}\.\d{2}\.png$/);
+    assert.equal(direkt.p_dateien[1].name,'Plan EG.pdf');
+    const hoch=await page.evaluate(()=>window.__speicher.filter(s=>s.art==='upload'&&s.bucket==='office-chat-dateien'));
+    assert.deepEqual(hoch.map(h=>h.pfad),direkt.p_dateien.map(d=>d.pfad));
+    assert.equal(hoch[1].typ,'application/pdf');
+    assert.equal(await page.evaluate(()=>window.__writes.filter(w=>w.table==='minds_work_files').length),1,'nichts in einem Desktop');
+    // Die Datei in der Nachricht öffnet über einen kurzen Link.
+    const knopf=`[data-nn-datei-pfad="${direkt.p_dateien[1].pfad}"]`;
+    await page.waitForSelector(knopf);
+    const [tab]=await Promise.all([page.context().waitForEvent('page'),page.click(knopf)]);
+    await page.waitForFunction(()=>window.__speicher.some(s=>s.art==='link'));
+    assert.deepEqual(await page.evaluate(()=>window.__speicher.filter(s=>s.art==='link').map(s=>[s.bucket,s.sek])),[['office-chat-dateien',900]]);
+    await tab.close();
+    assert.deepEqual(errors,[]);
+  }finally{await page.close()}
+});
+
+test('Eingabefeld wie beim Assistenten: Form, Farben, Knöpfe, Schrift, Fokus',async()=>{
+  // Gari (01.12.2026): «tiene que ser el mismo estilo y el mismo diseño» wie im Chat mit dem Assistenten.
+  const {page,errors}=await boot();
+  try{
+    const stil=(feld,plus,senden,text)=>page.evaluate(([feld,plus,senden,text])=>{
+      const s=sel=>getComputedStyle(document.querySelector(sel)),r=sel=>document.querySelector(sel).getBoundingClientRect();
+      const f=s(feld),p=s(plus),b=s(senden),t=s(text);
+      return {feld:{hoehe:Math.round(r(feld).height),radius:f.borderTopLeftRadius,rand:f.borderTopColor+' '+f.borderTopWidth,grund:f.backgroundColor,schatten:f.boxShadow,innen:f.padding,abstand:f.columnGap},
+        plus:{breite:Math.round(r(plus).width),hoehe:Math.round(r(plus).height),radius:p.borderTopLeftRadius,grund:p.backgroundColor,farbe:p.color},
+        senden:{breite:Math.round(r(senden).width),hoehe:Math.round(r(senden).height),radius:b.borderTopLeftRadius,grund:b.backgroundColor,farbe:b.color},
+        text:{schrift:t.fontFamily,groesse:t.fontSize,zeile:t.lineHeight,farbe:t.color,innen:t.padding,hoehe:Math.round(r(text).height),
+          platzhalter:getComputedStyle(document.querySelector(text),'::placeholder').color}};
+    },[feld,plus,senden,text]);
+    // Nach dem Übergang (das Feld des Assistenten blendet den Rand in 0,14 s ein).
+    const fokus=async(feld,text)=>{await page.focus(text);await page.waitForTimeout(400);return page.evaluate(([feld,text])=>{const f=getComputedStyle(document.querySelector(feld));
+      const o=getComputedStyle(document.querySelector(text)).outlineStyle;return {rand:f.borderTopColor,schatten:f.boxShadow,umriss:o}},[feld,text])};
+    await page.evaluate(()=>window.ISABELLA_APP.show('assistant'));
+    await page.waitForSelector('#chatInput');
+    await page.evaluate(()=>document.activeElement?.blur?.());await page.waitForTimeout(400);
+    const assistent=await stil('.composer','#attachButton','#sendButton','#chatInput');
+    const assistentFokus=await fokus('.composer','#chatInput');
+    await page.evaluate(()=>window.ISABELLA_APP.show('nachrichten'));
+    await page.waitForSelector('[data-nn-id="m4"]');
+    const H='[data-nn-eingabe="haupt"]';
+    await page.evaluate(()=>document.activeElement?.blur?.());await page.waitForTimeout(400);
+    const nachrichten=await stil(H+' .nn-eingabe-feld',H+' [data-nn-anhang]',H+' .nn-senden',H+' [data-nn-text]');
+    assert.deepEqual(nachrichten,assistent);
+    assert.deepEqual(await fokus(H+' .nn-eingabe-feld',H+' [data-nn-text]'),assistentFokus);
+    // Dieselben Zeichen: «+» links, der Pfeil rechts.
+    const zeichen=sel=>page.$eval(sel+' svg path',p=>p.getAttribute('d'));
+    assert.equal(await zeichen(H+' [data-nn-anhang]'),await zeichen('#attachButton'));
+    assert.equal(await zeichen(H+' .nn-senden'),await zeichen('#sendButton'));
     assert.deepEqual(errors,[]);
   }finally{await page.close()}
 });

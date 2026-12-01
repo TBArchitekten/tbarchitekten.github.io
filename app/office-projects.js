@@ -298,7 +298,8 @@ function newPlan(project,onCreated=null){
       try{await sb().from('office_project_abschnitte').insert({project_id:project.id,abschnitt:'terminplan',created_by:userId})}catch{}
       // Aus Work (Reiter Terminplan): der neue Plan öffnet im Reiter, ohne Work zu verlassen.
       if(typeof onCreated==='function'){window.ISABELLA_APP?.closeModal?.();onCreated(data.id);return}
-      window.location.assign('../terminplan.html?id='+encodeURIComponent(data.id));
+      // Werkzeuge mit Seitenleiste (01.12.2026): der neue Plan öffnet in der App; der Dialog schließt vorher.
+      window.ISABELLA_APP?.closeModal?.();werkzeugOeffnen('../terminplan.html?id='+encodeURIComponent(data.id));
     }catch(e){error.textContent=e?.message||'Terminplan konnte nicht erstellt werden.';submit.disabled=false}
   });
 }
@@ -414,43 +415,35 @@ qs('#officeProjectsBack').addEventListener('click',()=>{
   history.replaceState(null,'','#section=tools');
 });
 document.getElementById('officeToolsManage')?.addEventListener('click',openProjects);
+// Werkzeuge mit Seitenleiste (01.12.2026): die Werkzeugseiten öffnen in der App neben der Seitenleiste (office-werkzeug.js);
+// ohne das Modul wie bisher als eigene Seite.
+function werkzeugOeffnen(href){
+  const werkzeug=window.TBA_OFFICE_WERKZEUG;
+  if(werkzeug)void werkzeug.oeffnen(href);else window.location.href=href;
+}
 document.getElementById('officeToolsPlans')?.addEventListener('click',openPlans);
 // Projektstart: eigene Seite (projektdokumente.html im Wurzelverzeichnis, seit 24.11.2026). Die Bürovorlagen LPH 3
 // als Dokumente des Projekts: Klärungsliste, Entscheidungsliste, Entscheidungsvorlagen. Das Muster mit den fünf
 // Vorlagen zum Herunterladen bleibt projektstart.html («Muster ansehen»).
-document.getElementById('officeToolsStart')?.addEventListener('click',()=>{
-  window.location.href='../projektdokumente.html';
-});
+document.getElementById('officeToolsStart')?.addEventListener('click',()=>werkzeugOeffnen('../projektdokumente.html'));
 // Kostenberechnung: eigene Seite wie der Projektstart (kostenberechnung.html im Wurzelverzeichnis):
 // Muster und Projekt-Kostenberechnungen, Mengen aus Archicad, Vergleich und Bericht.
-document.getElementById('officeToolsKosten')?.addEventListener('click',()=>{
-  window.location.href='../kostenberechnung.html';
-});
+document.getElementById('officeToolsKosten')?.addEventListener('click',()=>werkzeugOeffnen('../kostenberechnung.html'));
 // Kostenvergleich (Gari, 30.11.2026): eigene Seite (kostenvergleich.html im Wurzelverzeichnis): Angebote je Teilleistung
 // mit der Kostenberechnung live, Vergabevorschlag und Preisspiegel. Im Projekt steht er als Reiter in Work.
-document.getElementById('officeToolsKostenvergleich')?.addEventListener('click',()=>{
-  window.location.href='../kostenvergleich.html';
-});
+document.getElementById('officeToolsKostenvergleich')?.addEventListener('click',()=>werkzeugOeffnen('../kostenvergleich.html'));
 // Controlling (Gari, 25.11.2026): eigene Seite (controlling.html im Wurzelverzeichnis): Honorar, Stunden, Zahlungen
 // und Prognose je Projekt; Sätze und Gehälter nur für Admins. Im Projekt steht es als Reiter in Work.
-document.getElementById('officeToolsControlling')?.addEventListener('click',()=>{
-  window.location.href='../controlling.html';
-});
+document.getElementById('officeToolsControlling')?.addEventListener('click',()=>werkzeugOeffnen('../controlling.html'));
 // Produktbibliothek: eigene Seite (produktbibliothek.html im Wurzelverzeichnis): Produkte und Leistungen mit
 // Datenblatt, Preisen mit Herkunft und Verwendung in Projekten.
-document.getElementById('officeToolsProdukte')?.addEventListener('click',()=>{
-  window.location.href='../produktbibliothek.html';
-});
+document.getElementById('officeToolsProdukte')?.addEventListener('click',()=>werkzeugOeffnen('../produktbibliothek.html'));
 // Herstellerkatalog: eigene Seite (herstellerkatalog.html im Wurzelverzeichnis): Firmen, Kontakt und Kontakte in Projekten.
-document.getElementById('officeToolsHersteller')?.addEventListener('click',()=>{
-  window.location.href='../herstellerkatalog.html';
-});
+document.getElementById('officeToolsHersteller')?.addEventListener('click',()=>werkzeugOeffnen('../herstellerkatalog.html'));
 // Mustermappe: eigenes Werkzeug (Gari, 25.11.2026), nicht mehr eine Karte im Projektstart. Die Seite bleibt
 // projektdokumente.html, weil jede Position eine Entscheidung der Entscheidungsliste ist; ?werkzeug=mustermappe zeigt
 // je Projekt die Mappen. Im Projekt steht die Mappe als Reiter in Work.
-document.getElementById('officeToolsMappe')?.addEventListener('click',()=>{
-  window.location.href='../projektdokumente.html?werkzeug=mustermappe';
-});
+document.getElementById('officeToolsMappe')?.addEventListener('click',()=>werkzeugOeffnen('../projektdokumente.html?werkzeug=mustermappe'));
 document.getElementById('officePlansBack')?.addEventListener('click',()=>{window.ISABELLA_APP?.show?.('tools');history.replaceState(null,'','#section=tools')});
 document.getElementById('officePlansDrawer')?.addEventListener('click',()=>{
   document.getElementById('closeDrawer')?.click();openPlans();

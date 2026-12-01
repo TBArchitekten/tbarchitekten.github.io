@@ -165,6 +165,10 @@ document.body.innerHTML = `
         </button>
       </div>
     </section>
+    <!-- Werkzeuge mit Seitenleiste (01.12.2026): die Werkzeugseite im Rahmen «tba-werkzeug» (office-werkzeug.js). -->
+    <section id="werkzeugScreen" class="screen office-werkzeug-screen" data-screen="werkzeug" aria-label="Werkzeug">
+      <iframe id="officeWerkzeugRahmen" class="office-werkzeug-rahmen" name="tba-werkzeug" title="Werkzeug" allow="fullscreen"></iframe>
+    </section>
     <section id="plansScreen" class="screen office-projects-screen" data-screen="plans" aria-label="Terminpläne">
       <div class="office-projects-scroll">
         <button type="button" id="officePlansBack" class="office-projects-back">‹ Werkzeuge</button>

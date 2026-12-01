@@ -38,7 +38,7 @@ const ui={kategorie:'alle',suche:'',typ:'alle',projekt:'alle',archiv:false};
 if(params.get('suche')){ui.suche=params.get('suche').slice(0,80)}
 // Aus Work: ?projekt=<id> zeigt die Firmen dieses Projekts.
 const PROJEKT=UUID.test(params.get('projekt')||'')?params.get('projekt'):null;
-const IM_REITER=window.self!==window.top;
+const IM_REITER=window.self!==window.top&&window.name!=='tba-werkzeug';
 function mitProjekt(href){
   if(!PROJEKT)return href;
   try{
