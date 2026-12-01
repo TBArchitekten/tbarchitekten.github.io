@@ -49,13 +49,13 @@ test('Reiter: Terminplan und Kostenberechnung sind Ansichten von Work, mit eigen
   assert.match(projects,/if\(typeof onCreated==='function'\)\{window\.ISABELLA_APP\?\.closeModal\?\.\(\);onCreated\(data\.id\);return\}/);
   // Nur eine Kostenberechnung «anlegen» im Rahmen; abgebrochen meldet die Seite selbst.
   assert.match(work,/e\.origin!==location\.origin\|\|e\.data\?\.tbaOfficeTool!=='abgebrochen'/);
-  for(const v of ['work.js?v=office76','shell.js?v=office74','office-projects.js?v=office66','work-polish.css?v=8','work-buckets.css?v=4'])
+  for(const v of ['work.js?v=office76','shell.js?v=office75','office-projects.js?v=office67','work-polish.css?v=8','work-buckets.css?v=4'])
     assert.ok(index.includes(v),'Version fehlt: '+v);
 });
 
 test('Werkzeugseiten im Rahmen: ohne Rücksprung, nie die App im Rahmen, Revision und Speichern für Work',()=>{
   const tp=read('terminplan.html'),kb=read('kostenberechnung.js'),kbHtml=read('kostenberechnung.html'),kbCss=read('kostenberechnung.css');
-  const marke="<script>if(window.self!==window.top)document.documentElement.classList.add('im-reiter')</script>";
+  const marke="<script>if(window.self!==window.top&&window.name!=='tba-werkzeug')document.documentElement.classList.add('im-reiter')</script>";
   assert.ok(tp.includes(marke)&&kbHtml.includes(marke));
   assert.match(tp,/html\.im-reiter #officeBack\{display:none\}/);
   // Im Reiter auch ohne «Office · Kostenberechnung» und ohne den Projektnamen als Überschrift (Gari, 24.11.2026).
@@ -66,7 +66,7 @@ test('Werkzeugseiten im Rahmen: ohne Rücksprung, nie die App im Rahmen, Revisio
   assert.match(kb,/if\(IM_REITER\)\{fehler\('Bitte in TBA Office neu anmelden\.'\);return\}/);
   assert.match(kb,/if\(IM_REITER\)dialog\.addEventListener\('close',\(\)=>\{if\(!angelegt\)window\.parent\.postMessage\(\{tbaOfficeTool:'abgebrochen'\},location\.origin\)\},\{once:true\}\)/);
   assert.match(kbHtml,/kostenberechnung\.css\?v=office14/);
-  assert.match(kbHtml,/kostenberechnung\.js\?v=office19/);
+  assert.match(kbHtml,/kostenberechnung\.js\?v=office20/);
 });
 
 test('Im Rahmen leiht die Seite die Brücke der App (die App nimmt nur den Hauptrahmen an)',()=>{
@@ -125,15 +125,15 @@ test('Reiter Mustermappe, Produkte, Hersteller: Mappen je Projekt, eine Seite je
   // Werkzeugkarte «Mustermappe» unter Tools; sie öffnet die Mappen je Projekt.
   assert.match(shell,/id="officeToolsMappe" aria-label="Mustermappe öffnen"/);
   assert.match(shell,/NAV_ICONS\.mappe='<svg /);
-  assert.match(read('app/office-projects.js'),/getElementById\('officeToolsMappe'\)\?\.addEventListener\('click',\(\)=>\{\n  window\.location\.href='\.\.\/projektdokumente\.html\?werkzeug=mustermappe';/);
+  assert.match(read('app/office-projects.js'),/getElementById\('officeToolsMappe'\)\?\.addEventListener\('click',\(\)=>werkzeugOeffnen\('\.\.\/projektdokumente\.html\?werkzeug=mustermappe'\)\);/);
 });
 
 test('Seiten im Reiter eines Projekts: Marke im Rahmen, kein Sprung in die App, Links bleiben im Projekt',()=>{
-  const marke="<script>if(window.self!==window.top)document.documentElement.classList.add('im-reiter')</script>";
+  const marke="<script>if(window.self!==window.top&&window.name!=='tba-werkzeug')document.documentElement.classList.add('im-reiter')</script>";
   for(const p of ['projektdokumente.html','produktbibliothek.html','herstellerkatalog.html'])assert.ok(read(p).includes(marke),p);
   const pd=read('projektdokumente.js'),pdCss=read('projektdokumente.css'),pb=read('produktbibliothek.js'),hk=read('herstellerkatalog.js'),pbCss=read('produktbibliothek.css');
   for(const [name,js] of [['projektdokumente.js',pd],['produktbibliothek.js',pb],['herstellerkatalog.js',hk]]){
-    assert.match(js,/const IM_REITER=window\.self!==window\.top;/,name);
+    assert.match(js,/const IM_REITER=window\.self!==window\.top&&window\.name!=='tba-werkzeug';/,name);
     assert.match(js,/if\(IM_REITER\)\{fehler\('Bitte in TBA Office neu anmelden\.'\);return\}/,name);
   }
   // Mustermappe: Revision der offenen Mappe, Speichern auf Zuruf, Abbrechen gemeldet, die neue Mappe über die Adresse.

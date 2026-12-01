@@ -513,10 +513,11 @@ function placeGlobalMenu(name){
 // and one shared page. The app chooses the section through the URL fragment
 // (#section=…); a section that belongs to another tab is opened by the app.
 // In the office account the fifth tab is Tools (Projekte and Terminplan-Muster open there too).
-const WINDOW_TAB_FOR=OFFICE?{assistant:'chat',feed:'ahora',calendar:'tiempo',work:'work',tools:'tools',projects:'tools',plans:'tools'}
+const WINDOW_TAB_FOR=OFFICE?{assistant:'chat',feed:'ahora',calendar:'tiempo',work:'work',tools:'tools',projects:'tools',plans:'tools',werkzeug:'tools'}
   :{assistant:'chat',feed:'ahora',calendar:'tiempo',work:'work',bandeja:'bandeja',ideas:'bandeja'};
 // Administration (27.11.2026): KI-Nutzung, Systemstatus und Mitglieder sind Seiten der App (office-verwaltung.js).
-const WINDOW_SECTIONS=['assistant','feed','bandeja','ideas','work','calendar','tools','projects','plans','readings','thoughts','kinutzung','systemstatus','mitglieder','nachrichten'];
+// Werkzeug (01.12.2026): eine Werkzeugseite in der App, neben der Seitenleiste (office-werkzeug.js).
+const WINDOW_SECTIONS=['assistant','feed','bandeja','ideas','work','calendar','tools','projects','plans','werkzeug','readings','thoughts','kinutzung','systemstatus','mitglieder','nachrichten'];
 let windowShell=false,windowShellTab='chat',windowShellCaps=[];
 function show(name,options={}){
   if(windowShell){
@@ -574,7 +575,7 @@ function showSection(name,options={}){
   state.screen=name;
   $$('.screen').forEach(x=>x.classList.toggle('active',x.dataset.screen===name));
   document.querySelectorAll('.main-nav-item, .lens-nav-item').forEach(x=>{
-    const active=x.dataset.nav===name||(['projects','plans'].includes(name)&&x.dataset.nav==='tools');
+    const active=x.dataset.nav===name||(['projects','plans','werkzeug'].includes(name)&&x.dataset.nav==='tools');
     x.classList.toggle('active',active);
     if(active)x.setAttribute('aria-current','page');
     else x.removeAttribute('aria-current');
@@ -596,6 +597,8 @@ function showSection(name,options={}){
   if(name==='work')setTimeout(()=>window.MINDS_WORK?.render?.(),0);
   if(name==='projects')whenLoaded(()=>{if(state.screen==='projects')window.TBA_OFFICE_PROJECTS?.render?.()});
   if(name==='plans')whenLoaded(()=>{if(state.screen==='plans')window.TBA_OFFICE_PROJECTS?.render?.()});
+  // Werkzeuge mit Seitenleiste (01.12.2026): nach dem Neuladen öffnet der Rahmen die Seite aus der Adresse.
+  if(name==='werkzeug')whenLoaded(()=>{if(state.screen==='werkzeug')window.TBA_OFFICE_WERKZEUG?.zeigen?.()});
   if(['kinutzung','systemstatus','mitglieder'].includes(name))whenLoaded(()=>{if(state.screen===name)window.TBA_OFFICE_VERWALTUNG?.zeigen?.(name)});
   // Nachrichten (30.11.2026): Chats je Projekt und Direktnachrichten (office-nachrichten.js).
   if(name==='nachrichten')whenLoaded(()=>{if(state.screen==='nachrichten')void window.TBA_OFFICE_NACHRICHTEN?.zeigen?.()});

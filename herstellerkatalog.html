@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>TBA Office · Herstellerkatalog</title>
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="./shared/minds-design-tokens.css?v=3">
-<link rel="stylesheet" href="./produktbibliothek.css?v=office7">
+<link rel="stylesheet" href="./shared/minds-design-tokens.css?v=4">
+<link rel="stylesheet" href="./produktbibliothek.css?v=office8">
 <link rel="stylesheet" href="./herstellerkatalog.css?v=office2">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js"></script>
 <script src="./office-config.js?v=1"></script>
@@ -14,11 +14,11 @@
 <script src="./shared/supabase-client.js?v=office4"></script>
 <script src="./shared/fehler-melden.js?v=1"></script>
 <!-- Als Reiter eines Projekts in Work: ohne Rücksprung in die App. -->
-<script>if(window.self!==window.top)document.documentElement.classList.add('im-reiter')</script>
+<script>if(window.self!==window.top&&window.name!=='tba-werkzeug')document.documentElement.classList.add('im-reiter')</script>
 </head>
 <body>
 <main id="hk" class="pb hk"><div class="pb-wrap"><p class="meta">Herstellerkatalog wird geladen …</p></div></main>
 <dialog id="hkDialog" class="pb-dialog" aria-label="Herstellerkatalog"></dialog>
-<script src="./herstellerkatalog.js?v=office3"></script>
+<script src="./herstellerkatalog.js?v=office4"></script>
 </body>
 </html>

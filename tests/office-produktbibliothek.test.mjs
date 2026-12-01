@@ -173,18 +173,18 @@ test('Upload-Regel: die Unterabfrage prüft den Pfad der Datei (objects.name), n
 
 test('Seite und Werkzeugkarte: eigene Seite, gleicher Client wie die Kostenberechnung',()=>{
   assert.match(seite,/<html lang="de">/);
-  assert.match(seite,/<link rel="stylesheet" href="\.\/produktbibliothek\.css\?v=office7">/);
+  assert.match(seite,/<link rel="stylesheet" href="\.\/produktbibliothek\.css\?v=office8">/);
   assert.match(seite,/supabase-js@2\.57\.0\/dist\/umd\/supabase\.min\.js/);
   assert.match(seite,/<script src="\.\/office-config\.js\?v=1"><\/script>/);
   assert.match(seite,/<script src="\.\/shared\/supabase-client\.js\?v=office4"><\/script>/);
-  assert.match(seite,/<script src="\.\/produktbibliothek\.js\?v=office12"><\/script>/);
+  assert.match(seite,/<script src="\.\/produktbibliothek\.js\?v=office13"><\/script>/);
   assert.match(seite,/<meta name="robots" content="noindex">/);
   assert.match(shell,/id="officeToolsProdukte" aria-label="Produktbibliothek öffnen"/);
   assert.match(shell,/<strong>Produktbibliothek<\/strong><small>Materialien einmal erfassen, in jedem Projekt verwenden/);
   assert.match(shell,/NAV_ICONS\.produkte='<svg /);
-  assert.match(projekte,/getElementById\('officeToolsProdukte'\)\?\.addEventListener\('click',\(\)=>\{\s*window\.location\.href='\.\.\/produktbibliothek\.html';/);
-  assert.match(index,/\.\/shell\.js\?v=office74/);
-  assert.match(index,/\.\/office-projects\.js\?v=office66/);
+  assert.match(projekte,/getElementById\('officeToolsProdukte'\)\?\.addEventListener\('click',\(\)=>werkzeugOeffnen\('\.\.\/produktbibliothek\.html'\)\);/);
+  assert.match(index,/\.\/shell\.js\?v=office75/);
+  assert.match(index,/\.\/office-projects\.js\?v=office67/);
   // Client: Bucket, Leser-Version, nur geprüfte Antworten, nur eigener Pfad.
   assert.match(ui,/BUCKET='office-produkte',FUNKTION='office-produkt-ai',LESER_VERSION='office-produkt-ai-v1'/);
   assert.equal(VERSION,'office-produkt-ai-v1');
@@ -216,4 +216,12 @@ test('Öffentliches Repository: keine DIN-Titel, keine Projekte, keine Adressen,
   }
   for(const [name,txt] of Object.entries(dateien))
     assert.ok(!/\b(para|que|como|desde|proyecto|archivo|tarea|también|costos|cálculo|guardar)\b/i.test(txt),'spanische Wörter in '+name);
+});
+
+test('Karte: ein Klick irgendwo öffnet das Produktblatt; Knöpfe, Links und markierter Text behalten ihre Wirkung',()=>{
+  // Gari (01.12.2026): bisher öffnete nur der Name das Produktblatt; ein Klick auf die Karte soll genügen.
+  const js=readFileSync(new URL('../produktbibliothek.js',import.meta.url),'utf8'),css=readFileSync(new URL('../produktbibliothek.css',import.meta.url),'utf8');
+  assert.match(js,/el\.onclick=ev=>\{\n    if\(ev\.defaultPrevented\|\|ev\.button!==0\|\|ev\.target\.closest\('a,button,input,select,textarea,label,summary'\)\)return;\n    if\(String\(window\.getSelection\?\.\(\)\|\|''\)\.trim\(\)\)return;\n    const name=ev\.target\.closest\('\.pb-karte'\)\?\.querySelector\('h2 a\[href\]'\);if\(!name\)return;\n    if\(ev\.metaKey\|\|ev\.ctrlKey\|\|ev\.shiftKey\)\{window\.open\(name\.href,'_blank','noopener'\);return\}\n    name\.click\(\);\n  \};/);
+  assert.match(css,/\.pb-grid \.pb-karte\{cursor:pointer;transition:border-color var\(--m-motion-fast\) var\(--m-ease\),box-shadow var\(--m-motion-fast\) var\(--m-ease\)\}/);
+  assert.match(css,/\.pb-grid \.pb-karte:hover\{border-color:var\(--m-border-strong\);box-shadow:0 2px 10px var\(--m-hairline\)\}/);
 });

@@ -100,3 +100,7 @@ jobs:
         env:
           CI: 'true'
         run: node --test tests/browser/office-eingabe.chromium.mjs
+      - name: Exercise tools beside the sidebar (a tool page opens inside the app in the tba-werkzeug frame; back, reload and the sidebar lead where they should; the app and the sign-in never load inside the frame; the phone keeps its bottom bar) with a synthetic Supabase
+        env:
+          CI: 'true'
+        run: node --test tests/browser/office-werkzeug.chromium.mjs

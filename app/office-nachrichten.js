@@ -161,13 +161,10 @@
       <div class="nn-vorschlaege" data-nn-vorschlaege hidden role="listbox" aria-label="Personen erwähnen"></div>
       <div class="nn-anhaenge" data-nn-anhaenge hidden></div>
       <div class="nn-eingabe-feld">
+        <button type="button" class="nn-anhang" data-nn-anhang title="Datei anhängen, auch mit Strg+V" aria-label="Datei anhängen"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg></button>
+        <input type="file" multiple data-nn-datei hidden>
         <textarea rows="1" maxlength="8000" data-nn-text aria-label="${wo==='faden'?'Antwort schreiben':'Nachricht schreiben'}" placeholder="${wo==='faden'?'Antworten …':'Nachricht …'}"></textarea>
-        <div class="nn-eingabe-knoepfe">
-          <label class="nn-anhang" data-nn-anhang title="Datei anhängen, auch mit Strg+V (landet im Desktop des Projekts)" aria-label="Datei anhängen">
-            <input type="file" multiple data-nn-datei hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.4 11.6-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg>
-          </label>
-          <button type="submit" class="nn-senden" aria-label="Senden"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button>
-        </div>
+        <button type="submit" class="nn-senden" aria-label="Senden" title="Nachricht senden"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button>
       </div>
     </form>`;
   }
@@ -226,7 +223,7 @@
   function dateienHtml(n){
     const d=Array.isArray(n.dateien)?n.dateien:[];
     if(!d.length)return '';
-    return `<div class="nn-dateien">${d.map(f=>`<button type="button" class="nn-datei" data-nn-datei-oeffnen="${esc(f.id)}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg><span>${esc(f.name||'Datei')}</span></button>`).join('')}</div>`;
+    return `<div class="nn-dateien">${d.map(f=>`<button type="button" class="nn-datei" ${f.pfad?`data-nn-datei-pfad="${esc(f.pfad)}"`:`data-nn-datei-oeffnen="${esc(f.id)}"`}><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg><span>${esc(f.name||'Datei')}</span></button>`).join('')}</div>`;
   }
   function nachrichtHtml(n,{imFaden=false}={}){
     const eigene=n.user_id===ich&&!n.geloescht_am;
@@ -278,7 +275,11 @@
     const arten=c?.art==='direkt'?['alle','aus']:['alle','erwaehnungen','aus'];
     sel.innerHTML=arten.map(a=>`<option value="${a}"${(c?.mitteilungen||'alle')===a?' selected':''}>${esc(MITTEILUNGEN_TEXT[a])}</option>`).join('');
     sel.disabled=!c;
-    document.querySelectorAll('[data-nn-anhang]').forEach(l=>{l.hidden=c?.art!=='projekt'});
+    // Dateien in jedem Chat (01.12.2026): im Projekt-Chat in den Desktop, in Direktnachrichten in den Speicher des Chats.
+    document.querySelectorAll('[data-nn-anhang]').forEach(l=>{l.hidden=!c;
+      l.title=c?.art==='projekt'?'Datei anhängen, auch mit Strg+V (landet im Desktop des Projekts)':'Datei anhängen, auch mit Strg+V'});
+    const haupt=$('[data-nn-eingabe="haupt"] [data-nn-text]');
+    if(haupt)haupt.placeholder=c?.titel?'Nachricht an '+c.titel+' …':'Nachricht …';
   }
   async function oeffnen(id){
     aufbauen();
@@ -374,8 +375,7 @@
     wartend[wo]=[];anhaengeZeichnen(wo);
   }
   function anhaengeDazu(wo,dateien){
-    if(!dateien.length)return;
-    if(chatVon(aktiv)?.art!=='projekt'){meldung('In Direktnachrichten lassen sich noch keine Bilder oder Dateien senden; im Projekt-Chat geht es.');return}
+    if(!dateien.length||!chatVon(aktiv))return;
     const alle=[...wartend[wo],...dateien];
     if(alle.length>10)meldung('Höchstens zehn Dateien auf einmal.');
     wartend[wo]=alle.slice(0,10);anhaengeZeichnen(wo);
@@ -383,14 +383,31 @@
   async function absenden(wo){
     if(!wartend[wo].length)return senden(wo);
     const c=chatVon(aktiv);
-    if(c?.art!=='projekt'){anhaengeLeeren(wo);return senden(wo)}
+    if(!c){anhaengeLeeren(wo);return senden(wo)}
     if(laedtAnhaenge)return;
     laedtAnhaenge=true;
     const liste=[...wartend[wo]];
-    meldung(`Lade ${liste.length===1?'die Datei':liste.length+' Dateien'} in den Desktop …`);
-    try{const hoch=await hochladen(c.project_id,liste);anhaengeLeeren(wo);meldung('');await senden(wo,{dateien:hoch})}
+    meldung(`Lade ${liste.length===1?'die Datei':liste.length+' Dateien'} ${c.art==='projekt'?'in den Desktop':'hoch'} …`);
+    try{const hoch=c.art==='projekt'?await hochladen(c.project_id,liste):await hochladenDirekt(c.id,liste);anhaengeLeeren(wo);meldung('');await senden(wo,{dateien:hoch})}
     catch(err){meldung(err?.message||'Das Hochladen hat nicht geklappt.')}
     finally{laedtAnhaenge=false}
+  }
+  // Direktnachricht (01.12.2026): Dateien in den eigenen Ordner dieses Chats im Speicher «office-chat-dateien»; lesen
+  // können sie nur die Teilnehmenden (RLS). Gesendet wird der Pfad; der Server prüft, dass die Datei dort liegt.
+  async function hochladenDirekt(chatId,dateien){
+    const {data:{session}}=await sb().auth.getSession();
+    const uid=session?.user?.id;
+    if(!uid)throw new Error('Nicht angemeldet.');
+    const zuGross=dateien.find(f=>f.size>MAX_DATEI);
+    if(zuGross)throw new Error(`«${zuGross.name}» ist größer als 50 MB.`);
+    const aus=[];
+    for(const f of dateien.slice(0,10)){
+      const pfad=`${chatId}/${uid}/${Date.now()}-${Math.random().toString(36).slice(2,8)}-${K.sicherDateiname(f.name)}`;
+      const {error}=await sb().storage.from('office-chat-dateien').upload(pfad,f,{contentType:f.type||'application/octet-stream',upsert:false});
+      if(error)throw new Error(`«${f.name}» konnte nicht hochgeladen werden.`);
+      aus.push({pfad,name:String(f.name||'Datei').slice(0,200)});
+    }
+    return aus;
   }
   async function senden(wo,{dateien=[]}={}){
     const form=$(`[data-nn-eingabe="${wo}"]`);
@@ -481,6 +498,12 @@
       try{feld.setSelectionRange(feld.value.length,feld.value.length)}catch{}
     },80);
   }
+  async function dateiOeffnenPfad(pfad){
+    const fenster=window.open('about:blank','_blank');
+    const {data:u,error}=await sb().storage.from('office-chat-dateien').createSignedUrl(pfad,900);
+    if(error||!u?.signedUrl){fenster?.close?.();meldung('Die Datei konnte nicht geöffnet werden.');return}
+    if(fenster){fenster.opener=null;fenster.location.href=u.signedUrl}else window.location.assign(u.signedUrl);
+  }
   async function dateiOeffnen(id){
     const fenster=window.open('about:blank','_blank');
     const {data}=await sb().from('minds_work_files').select('storage_path').eq('id',id).limit(1);
@@ -552,6 +575,8 @@
       if(t.dataset.nnBearbeiten){void bearbeiten(t.dataset.nnBearbeiten);return}
       if(t.dataset.nnLoeschen){void loeschen(t.dataset.nnLoeschen);return}
       if(t.dataset.nnDateiOeffnen){void dateiOeffnen(t.dataset.nnDateiOeffnen);return}
+      if(t.dataset.nnDateiPfad){void dateiOeffnenPfad(t.dataset.nnDateiPfad);return}
+      if(t.hasAttribute('data-nn-anhang')){t.closest('form')?.querySelector('[data-nn-datei]')?.click();return}
       if(t.hasAttribute('data-nn-aelter')){void ladeAeltere(aktiv).then(()=>{const box=$('[data-nn-verlauf]');const hoehe=box.scrollHeight;verlaufZeichnen();box.scrollTop=box.scrollHeight-hoehe});return}
       if(t.hasAttribute('data-nn-mitteilungen-an')){void window.TBA_OFFICE_MITTEILUNGEN?.zeigen?.();return}
       if(t.dataset.nnPerson){vorschlagNehmen(t.closest('form'),t);return}

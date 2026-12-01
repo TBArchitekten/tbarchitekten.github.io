@@ -29,6 +29,43 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-01 · Nachrichten wie der Assistent, Dateien in Direktnachrichten, Werkzeuge mit Seitenleiste, Produktkarten · Claude
+- Qué cambió y por qué: vier Wünsche von Gari (01.12.2026).
+  - **Eingabefeld der Nachrichten** («tiene que ser el mismo estilo y el mismo diseño» wie im Chat mit dem Assistenten):
+    - Kapsel mit «+» links und Senden rechts, dieselben Maße, Farben, Schrift und derselbe Fokus wie das Feld des Assistenten am Desktop.
+    - Die Werte stehen als Tokens `--m-composer-*` in `shared/minds-design-tokens.css` (v4); der Browsertest vergleicht beide Felder Wert für Wert.
+    - Platzhalter «Nachricht an <Chat> …».
+  - **Dateien in jedem Chat** («que en el chat también pueda enviar documentos, como con samantha»):
+    - Im Projekt-Chat wie bisher in den Desktop des Projekts.
+    - In Direktnachrichten in den neuen privaten Speicher `office-chat-dateien`, Pfad `<chat>/<person>/<datei>`: lesen nur die Teilnehmenden, hochladen nur in den eigenen Ordner, kein Überschreiben und kein Löschen.
+    - `office_chat_senden` nimmt in einer Direktnachricht nur eigene Dateien, die dort wirklich liegen; sonst ist die Funktion unverändert. Geöffnet wird über einen Link, der 15 Minuten gilt.
+  - **Werkzeuge mit Seitenleiste** («cuando entro a los tools (a la que sea) desaparece la barra lateral»):
+    - Die Werkzeugseiten öffnen in der App im Rahmen `tba-werkzeug` (Bereich `werkzeug`, `app/office-werkzeug.js`); Seitenleiste und untere Leiste bleiben, «Tools» ist markiert.
+    - Am Namen des Rahmens zeigt sich eine Seite wie allein (eigenes «‹ Werkzeuge»), als Reiter von Work bleibt sie Reiter.
+    - Adresse `#section=werkzeug&seite=…`: Neuladen öffnet das Werkzeug wieder, Zurück und Vorwärts funktionieren; über die Seitenleiste weg nennt die Adresse den neuen Bereich.
+    - Vor dem Wechsel speichert die Seite, was aussteht (`TBA_OFFICE_TOOL`).
+    - Die App und die Anmeldung laden nie im Rahmen: eine Wache als erstes Skript gibt an das Fenster ab.
+    - Fremde Links aus einer Werkzeugseite öffnen in einem neuen Tab, statt das Office zu verlassen.
+    - In der iPhone-App (eigene Tableiste) bleibt es beim Seitenwechsel wie bisher.
+  - **Produktkarten:** Ein Klick irgendwo auf die Karte öffnet das Produktblatt, nicht nur der Name. Knöpfe und Links in der Karte, markierter Text und Strg-Klick (neuer Tab) bleiben, wie sie sind.
+  - **Nebenbei:** Am Handy stehen mit «Nachrichten» sechs Symbole in einer Zeile; vorher rutschte «Tools» in eine zweite.
+- Archivos:
+  - Neu: `app/office-werkzeug.js`, Migration `supabase/migrations/20261201173238_office_chat_dateien_direkt.sql`, `tests/sql/office-chat-dateien-acceptance.sql`, `tests/office-werkzeug.test.mjs`, `tests/office-chat-dateien-direkt.test.mjs`, `tests/browser/office-werkzeug.chromium.mjs`.
+  - Geändert: `app/office-nachrichten.js` und `.css` (v3), `shared/minds-design-tokens.css` (v4 in allen Seiten), `app/shell.js` (office75), `app/app.js` (office78), `app/office-projects.js` (office67), `app/office.css` (office52), `app/index.html` und `index.html` (Wache), Frage «im Rahmen?» in allen Werkzeugseiten (`controlling` office10, `kostenberechnung` office20, `kostenvergleich` office5, `produktbibliothek` office13 und CSS office8, `herstellerkatalog` office4, `projektdokumente` office27, `terminplan.html`), `produktbibliothek.js`/`.css` (Karte).
+  - Prüfung: `.github/workflows/verify.yml` (SQL-Abnahme), `.github/workflows/verify-romy-browser.yml` (Werkzeuge im Browser); Versionsstifte in den Tests.
+- Base de datos: migración `20261201173238_office_chat_dateien_direkt` (neuer Speicher, Funktion `private.office_chat_datei_darf`, zwei Regeln auf `storage.objects`, `office_chat_senden` neu mit dem Zweig für Direktnachrichten; nichts entfernt) — aplicada en Supabase: sí (01.12.2026, nach grüner Prüfung und Ankündigung an Gari, über `apply_migration`; Version 20261201173238, die Datei heißt danach). Geprüft: Speicher privat (50 MB je Datei), zwei Regeln nur für `authenticated`, Hilfsfunktion `security definer` ohne Ausführung für `anon`, `office_chat_senden` gleich der Datei (md5 des Rumpfs).
+- Deploy de funciones: ninguno.
+- Cómo se probó:
+  - `node --test` im Office: 744 grün (neu: Werkzeuge, Dateien in Direktnachrichten, Produktkarte).
+  - Chromium lokal, alle 30 Dateien grün; neu oder erweitert: `office-werkzeug` (Desktop, Rahmen-Wache, Handy), `office-nachrichten` (Dateien in Direktnachrichten, Feld wie beim Assistenten), `office-produktbibliothek` (Karte).
+  - Bildschirmfotos geprüft: Werkzeug neben der Seitenleiste, Nachrichten am Desktop und am Handy.
+  - SQL-Abnahme der Rechte in der Prüfung (lokales Supabase, erfundene Personen, zurückgerollt).
+- Quedó pendiente o sin probar: der erste echte Versand einer Datei in einer Direktnachricht; Diktieren und Live-Sprechen gibt es weiter nur im Chat mit dem Assistenten.
+- Riesgos o decisiones que necesitan a Gari: ob die Karten im Herstellerkatalog genauso öffnen sollen.
+- PR: #270
+
+---
+
 ### 2026-12-01 · Entwürfe als Karte, geschrieben vom tieferen Modell · Claude
 - Qué cambió y por qué: Gari (01.12.2026) hat einen E-Mail-Entwurf des Assistenten mit dem von Claude für dieselbe Aufgabe verglichen; der von Claude war deutlich besser.
   - **Technischer Befund:** Der Turn lief auf dem schnellen Modell, in einer Runde, ohne Schreibhinweise.

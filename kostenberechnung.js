@@ -13,7 +13,7 @@ const sb=window.MINDS_SUPABASE||(window.supabase&&OFFICE?window.supabase.createC
 const inApp=!!window.WINDOW_NATIVE?.available;
 // Als Reiter in Work (Rahmen, 24.11.2026): ohne Rücksprung-Link, und die Seite springt nie zur Startseite oder in die
 // App (das hieße die App in der App). Work bekommt Bescheid, wenn das Anlegen abgebrochen wird.
-const IM_REITER=window.self!==window.top;
+const IM_REITER=window.self!==window.top&&window.name!=='tba-werkzeug';
 const params=new URLSearchParams(location.search);
 const ID=params.get('id'),MUSTER_ID=params.get('muster');
 // ?neu=<Projekt-ID>: aus dem Reiter «Kostenberechnung» eines Projekts ohne Kostenberechnung (Work), mit diesem Projekt.

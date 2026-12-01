@@ -11,7 +11,7 @@ const sb=window.MINDS_SUPABASE||(window.supabase&&OFFICE?window.supabase.createC
   {auth:{storageKey:OFFICE.storageKey,persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}}):null);
 const inApp=!!window.WINDOW_NATIVE?.available;
 // Als Reiter in Work (Rahmen): ohne Rücksprung-Link, und die Seite springt nie zur Startseite oder in die App.
-const IM_REITER=window.self!==window.top;
+const IM_REITER=window.self!==window.top&&window.name!=='tba-werkzeug';
 const params=new URLSearchParams(location.search);
 const ID=params.get('id');
 // ?neu=<Projekt-ID>: aus dem Reiter «Kostenvergleich» eines Projekts (Work), mit diesem Projekt.

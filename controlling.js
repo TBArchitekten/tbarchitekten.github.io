@@ -39,7 +39,7 @@ const params=new URLSearchParams(location.search);
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PROJEKT=UUID.test(params.get('projekt')||'')?params.get('projekt'):null;
 const ANSICHT=params.get('ansicht')==='saetze'?'saetze':PROJEKT?'projekt':'uebersicht';
-const IM_REITER=window.self!==window.top;
+const IM_REITER=window.self!==window.top&&window.name!=='tba-werkzeug';
 const root=document.getElementById('ct'),dialog=document.getElementById('ctDialog');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const zahl=(x,d=0)=>Number(x||0).toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d});

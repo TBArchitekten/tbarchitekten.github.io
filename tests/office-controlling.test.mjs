@@ -85,11 +85,11 @@ test('Übersicht nach Projektnummer (Gari, 25.11.2026): aufsteigend; im Projekt 
 
 test('Seite: Tokens zuerst, Kern vor der Seite, Marke im Rahmen, Anmeldung wie die anderen Werkzeuge',()=>{
   const html=read('controlling.html'),js=read('controlling.js');
-  assert.match(html,/<link rel="stylesheet" href="\.\/shared\/minds-design-tokens\.css\?v=3">\n<link rel="stylesheet" href="\.\/produktbibliothek\.css\?v=office7">\n<link rel="stylesheet" href="\.\/controlling\.css\?v=office8">/);
+  assert.match(html,/<link rel="stylesheet" href="\.\/shared\/minds-design-tokens\.css\?v=4">\n<link rel="stylesheet" href="\.\/produktbibliothek\.css\?v=office8">\n<link rel="stylesheet" href="\.\/controlling\.css\?v=office8">/);
   assert.match(html,/supabase-js@2\.57\.0\/dist\/umd\/supabase\.min\.js/);
-  assert.ok(html.indexOf('controlling-kern.js?v=office7')<html.indexOf('controlling.js?v=office9'));
-  assert.ok(html.includes("<script>if(window.self!==window.top)document.documentElement.classList.add('im-reiter')</script>"));
-  assert.match(js,/const IM_REITER=window\.self!==window\.top;/);
+  assert.ok(html.indexOf('controlling-kern.js?v=office7')<html.indexOf('controlling.js?v=office10'));
+  assert.ok(html.includes("<script>if(window.self!==window.top&&window.name!=='tba-werkzeug')document.documentElement.classList.add('im-reiter')</script>"));
+  assert.match(js,/const IM_REITER=window\.self!==window\.top&&window\.name!=='tba-werkzeug';/);
   assert.match(js,/if\(IM_REITER\)\{fehler\('Bitte in TBA Office neu anmelden\.'\);return\}/);
   assert.match(js,/window\.TBA_OFFICE_TOOL=Object\.freeze\(\{kind:'controlling',/);
   assert.match(read('controlling.css'),/\.im-reiter \.ct-zur-uebersicht\{display:none\}/);
@@ -155,7 +155,7 @@ test('Tools und Work: Karte «Controlling», Reiter je Projekt nach der Kostenbe
   const shell=read('app/shell.js'),work=read('app/work.js'),projekte=read('app/office-projects.js');
   assert.match(shell,/id="officeToolsControlling" aria-label="Controlling öffnen"/);
   assert.match(shell,/NAV_ICONS\.controlling='<svg /);
-  assert.match(projekte,/getElementById\('officeToolsControlling'\)\?\.addEventListener\('click',\(\)=>\{\n  window\.location\.href='\.\.\/controlling\.html';/);
+  assert.match(projekte,/getElementById\('officeToolsControlling'\)\?\.addEventListener\('click',\(\)=>werkzeugOeffnen\('\.\.\/controlling\.html'\)\);/);
   assert.match(work,/controlling:\{page:'\.\.\/controlling\.html',name:'Controlling',single:true,\n  src:pid=>'\.\.\/controlling\.html\?projekt='\+encodeURIComponent\(pid\)\},/);
 });
 
@@ -341,7 +341,7 @@ test('Farben der Lage (Gari, 25.11.2026): Füllungen grün, orange, rot aus den 
   assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g,''),/#[0-9a-f]{3,6}\b/i,'keine Farbwerte im Controlling, nur Tokens');
   for(const f of ['index.html','app/index.html','app/live/index.html','terminplan.html','terminplan-hilfe.html','kostenberechnung.html','kostenberechnung-hilfe.html',
     'projektdokumente.html','produktbibliothek.html','herstellerkatalog.html','controlling.html','projektstart.html','oauth-consent.html'])
-    assert.match(read(f),/minds-design-tokens\.css\?v=3"/,f);
+    assert.match(read(f),/minds-design-tokens\.css\?v=4"/,f);
 });
 
 test('PDF über den Druckdialog: Zahlungen, Bericht und Übersicht; Vertrauliches nur mit vollem Zugang und auf Wunsch',()=>{

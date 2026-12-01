@@ -41,7 +41,7 @@ test('Chat mit dem Assistenten: Strg+V legt das Bild bereit wie die Büroklammer
   assert.match(app,/chatUploads:\{supported:chatUploadSupported,upload:uploadChatFiles,remember:persistOfficeAttachments,bucket:chatUploadBucket\},/);
   const html=read('app/index.html');
   assert.ok(html.indexOf('<script src="./zwischenablage.js?v=1"></script>')>0);
-  assert.ok(html.indexOf('./zwischenablage.js')<html.indexOf('./app.js?v=office77'),'vor app.js');
+  assert.ok(html.indexOf('./zwischenablage.js')<html.indexOf('./app.js?v=office78'),'vor app.js');
 });
 
 test('Threads: Feld wächst mit, Büroklammer und Strg+V, Anhänge reisen mit der Frage und bleiben an ihr',()=>{
@@ -60,10 +60,12 @@ test('Threads: Feld wächst mit, Büroklammer und Strg+V, Anhänge reisen mit de
   assert.match(css,/\.app \.work-thread-anhaenge\[hidden\]\{display:none\}/);
 });
 
-test('Nachrichten: Anhänge warten bis «Senden»; in Direktnachrichten ein Hinweis; ein Fokuszeichen',()=>{
+test('Nachrichten: Anhänge warten bis «Senden», in jedem Chat; ein Fokuszeichen',()=>{
   const nn=read('app/office-nachrichten.js');
   assert.match(nn,/h\.addEventListener\('paste',e=>\{/);
-  assert.match(nn,/if\(chatVon\(aktiv\)\?\.art!=='projekt'\)\{meldung\('In Direktnachrichten lassen sich noch keine Bilder oder Dateien senden; im Projekt-Chat geht es\.'\);return\}/);
+  // Seit dem 01.12.2026 auch in Direktnachrichten (office-chat-dateien): kein Hinweis mehr, die Dateien warten wie im Projekt.
+  assert.match(nn,/if\(!dateien\.length\|\|!chatVon\(aktiv\)\)return;/);
+  assert.doesNotMatch(nn,/In Direktnachrichten lassen sich noch keine/);
   assert.match(nn,/void absenden\(form\.dataset\.nnEingabe\);/);
   assert.match(nn,/e\.preventDefault\(\);void absenden\(form\.dataset\.nnEingabe\)\}/);
   assert.doesNotMatch(nn,/await senden\(wo,\{dateien:hoch\}\)\}\n\s+catch\(err\)\{meldung\(err\?\.message\|\|'Das Hochladen hat nicht geklappt\.'\)\}\n\s+\}/,'die Büroklammer schickt nicht mehr sofort');

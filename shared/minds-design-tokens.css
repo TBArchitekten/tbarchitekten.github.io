@@ -24,6 +24,18 @@
   --m-border-strong:#d3d4d2;
   --m-hairline:rgba(25,28,36,.086);
   --m-field:#d9dfe5;
+  /* Eingabefeld der Chats (01.12.2026): dasselbe Aussehen im Chat mit dem Assistenten und in den Nachrichten. */
+  --m-composer-border:#dce2ea;
+  --m-composer-button:#f1f4f8;
+  --m-composer-button-hover:#e6eef9;
+  --m-composer-icon:#4b5461;
+  --m-composer-text:#212329;
+  --m-composer-font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Arial,sans-serif;
+  --m-composer-placeholder:#656870;
+  --m-composer-shadow:0 1px 6px rgba(32,42,57,.03);
+  --m-composer-divider:rgba(33,43,59,.075);
+  --m-composer-focus-border:rgba(0,98,204,.5);
+  --m-composer-focus-ring:rgba(0,98,204,.085);
   /* Das eine Blau: alles, was man anklickt */
   --m-blue:#0062cc;
   --m-blue-hover:#0055b3;

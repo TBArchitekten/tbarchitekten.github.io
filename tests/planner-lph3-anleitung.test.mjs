@@ -32,7 +32,7 @@ test('Jede Karte und jeder Prüfpunkt steht mit Erklärung in der Anleitung; ges
 });
 
 test('Gestaltung wie die anderen Anleitungen: Tokens und anleitung.css, Farben nur aus Tokens',()=>{
-  assert.match(seite,/<link rel="stylesheet" href="\.\/shared\/minds-design-tokens\.css\?v=3">/);
+  assert.match(seite,/<link rel="stylesheet" href="\.\/shared\/minds-design-tokens\.css\?v=4">/);
   assert.match(seite,/<link rel="stylesheet" href="\.\/anleitung\.css\?v=office8">/);
   const stil=seite.slice(seite.indexOf('<style>'),seite.indexOf('</style>'));
   assert.doesNotMatch(stil,/#[0-9a-fA-F]{3,6}\b|rgb\(/,'Farben nur aus shared/minds-design-tokens.css');

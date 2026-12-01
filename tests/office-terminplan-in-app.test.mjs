@@ -13,7 +13,7 @@ test('terminplan.html uses the bridged client and the app sign-in, and returns t
   assert.match(html,/const inApp=!!window\.WINDOW_NATIVE\?\.available;/);
   assert.match(html,/function needSignIn\(\)\{\n\s*if\(inApp\)\{void window\.WINDOW_NATIVE\.call\('session\.signIn'\);return\}\n\s*if\(IN_WORK\)\{document\.body\.innerHTML='<div class="empty">Bitte in TBA Office neu anmelden\.<\/div>';return\}\n\s*location\.href='\.\/';/);
   // Als Reiter in Work (Rahmen) springt die Seite nie zur Startseite oder in die App.
-  assert.match(html,/const IN_WORK=window\.self!==window\.top;/);
+  assert.match(html,/const IN_WORK=window\.self!==window\.top&&window\.name!=='tba-werkzeug';/);
   assert.match(html,/if\(IN_WORK\)\{document\.body\.innerHTML='<div class="empty">Kein Terminplan gewählt\.<\/div>';return\}\n\s*location\.href=inApp\?'\.\/app\/#section=plans':'\.\/';/);
   assert.match(html,/if\(sessionError\|\|!sessionData\.session\)\{\n\s*needSignIn\(\);/);
   assert.match(html,/location\.href=inApp\?'\.\/app\/#section=plans':'\.\/';/);
