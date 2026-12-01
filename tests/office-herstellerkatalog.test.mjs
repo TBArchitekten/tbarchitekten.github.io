@@ -78,9 +78,9 @@ test('Import: einmaliger Schlüssel (nur Hash mit Ablauf), strenge Prüfung von 
 test('Seite: eigene Seite im Werkzeugkasten, gleicher Client und dieselbe Gestalt wie die Produktbibliothek',()=>{
   assert.match(seite,/<html lang="de">/);
   assert.match(seite,/<title>TBA Office · Herstellerkatalog<\/title>/);
-  assert.match(seite,/<link rel="stylesheet" href="\.\/shared\/minds-design-tokens\.css\?v=4">\n<link rel="stylesheet" href="\.\/produktbibliothek\.css\?v=office8">\n<link rel="stylesheet" href="\.\/herstellerkatalog\.css\?v=office2">/);
+  assert.match(seite,/<link rel="stylesheet" href="\.\/shared\/minds-design-tokens\.css\?v=4">\n<link rel="stylesheet" href="\.\/produktbibliothek\.css\?v=office8">\n<link rel="stylesheet" href="\.\/herstellerkatalog\.css\?v=office3">/);
   assert.match(seite,/<script src="\.\/shared\/supabase-client\.js\?v=office4"><\/script>/);
-  assert.match(seite,/<script src="\.\/herstellerkatalog\.js\?v=office4"><\/script>/);
+  assert.match(seite,/<script src="\.\/herstellerkatalog\.js\?v=office5"><\/script>/);
   assert.match(seite,/<meta name="robots" content="noindex">/);
   assert.match(shell,/id="officeToolsHersteller" aria-label="Herstellerkatalog öffnen"/);
   assert.match(shell,/NAV_ICONS\.hersteller='<svg /);
@@ -103,7 +103,7 @@ test('Produktbibliothek: Karte und Produktblatt zeigen den Kontakt; Firma beim A
   assert.match(pb,/hersteller_id:herstellerIdBeim\(f\.get\('hersteller'\),e\)/,'Formular: Verknüpfung bleibt bei gleichem Namen');
   assert.match(pb,/const herstellerIdBeim=\(name,e\)=>herstellerIdFuer\(name\)\|\|\(e&&String\(name\|\|''\)\.trim\(\)===String\(e\.hersteller\|\|''\)\.trim\(\)\?e\.hersteller_id\|\|null:null\)/);
   assert.match(pb,/if\(ui\.hersteller\)liste=liste\.filter\(e=>e\.hersteller_id===ui\.hersteller\);/);
-  assert.match(read('produktbibliothek.html'),/produktbibliothek\.js\?v=office13/);
+  assert.match(read('produktbibliothek.html'),/produktbibliothek\.js\?v=office14/);
 });
 
 test('Licht und Dokumentarten: Prüfregeln ersetzt, alle bisherigen Werte bleiben, Seite, Leser und Import kennen sie',()=>{
@@ -128,4 +128,12 @@ test('Licht und Dokumentarten: Prüfregeln ersetzt, alle bisherigen Werte bleibe
   const ai=read('supabase/functions/office-produkt-ai/core.mjs');
   assert.match(ai,/"sanitaer","licht","beschlaege"/);
   assert.match(ai,/"zertifikat","angebot","sicherheitsdatenblatt","sonstiges"/);
+});
+
+test('Karte: ein Klick irgendwo öffnet das Firmenblatt; Links, markierter Text und Strg-Klick bleiben, wie sie sind',()=>{
+  // Gari (01.12.2026): wie bei den Produkten soll ein Klick auf die Karte genügen, nicht nur auf den Namen.
+  const js=readFileSync(new URL('../herstellerkatalog.js',import.meta.url),'utf8'),css=readFileSync(new URL('../herstellerkatalog.css',import.meta.url),'utf8');
+  assert.match(js,/el\.onclick=ev=>\{\n    if\(ev\.defaultPrevented\|\|ev\.button!==0\|\|ev\.target\.closest\('a,button,input,select,textarea,label,summary'\)\)return;\n    if\(String\(window\.getSelection\?\.\(\)\|\|''\)\.trim\(\)\)return;\n    const name=ev\.target\.closest\('\.hk-karte'\)\?\.querySelector\('h2 a\[href\]'\);if\(!name\)return;\n    if\(ev\.metaKey\|\|ev\.ctrlKey\|\|ev\.shiftKey\)\{window\.open\(mitProjekt\(name\.getAttribute\('href'\)\),'_blank','noopener'\);return\}\n    name\.click\(\);\n  \};/);
+  assert.match(css,/\.hk-grid \.hk-karte\{cursor:pointer;transition:border-color var\(--m-motion-fast\) var\(--m-ease\),box-shadow var\(--m-motion-fast\) var\(--m-ease\)\}/);
+  assert.match(css,/\.hk-grid \.hk-karte:hover\{border-color:var\(--m-border-strong\);box-shadow:0 2px 10px var\(--m-hairline\)\}/);
 });

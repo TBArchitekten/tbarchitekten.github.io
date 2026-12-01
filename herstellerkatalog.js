@@ -195,6 +195,16 @@ function renderErgebnis(){
       'Für dieses Projekt steht noch keine Firma im Katalog.')+'</p><p class="meta">Eine Firma gehört zum Projekt, sobald jemand einen Kontakt in diesem Projekt einträgt oder ein Produkt der Firma für das Projekt ausgewählt ist.</p></div>':
     '<div class="card pb-leer"><p>'+(daten.firmen.length?'Nichts gefunden. Andere Kategorie oder weniger Suchbegriffe?':
       'Der Katalog ist noch leer. «Firma anlegen» trägt die erste ein.')+'</p></div>';
+  // Gari (01.12.2026), wie bei den Produkten: ein Klick irgendwo auf die Karte öffnet das Firmenblatt, nicht nur der Name.
+  // Links in der Karte (Telefon, E-Mail, Website, Produkte) behalten ihre Wirkung; markierter Text bleibt markiert; mit
+  // Strg, Cmd oder Umschalt das Firmenblatt in einem neuen Tab, im Projekt wie der Name selbst mit dem Projekt.
+  el.onclick=ev=>{
+    if(ev.defaultPrevented||ev.button!==0||ev.target.closest('a,button,input,select,textarea,label,summary'))return;
+    if(String(window.getSelection?.()||'').trim())return;
+    const name=ev.target.closest('.hk-karte')?.querySelector('h2 a[href]');if(!name)return;
+    if(ev.metaKey||ev.ctrlKey||ev.shiftKey){window.open(mitProjekt(name.getAttribute('href')),'_blank','noopener');return}
+    name.click();
+  };
 }
 function karte(f){
   const kontakte=kontakteVon(f),produkte=produkteVon(f);
