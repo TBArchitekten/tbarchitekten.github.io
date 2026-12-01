@@ -46,7 +46,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
   - Ein echtes Gespräch, in dem Samantha den Hinweis von Bernried nennt.
   - Der Workflow selbst, bis das neue Token mit «Migrations: Read-write» im Environment `supabase` steht. Das kann nur Gari tun.
 - Riesgos o decisiones que necesitan a Gari: das Token (siehe oben).
-- PR: (este)
+- PR: #264
 
 ---
 
