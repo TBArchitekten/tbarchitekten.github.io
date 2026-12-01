@@ -110,6 +110,37 @@ test('Firmenblatt: Produkte der Bibliothek, Kontakt eintragen, bearbeiten',async
   }finally{await ctx.close()}
 });
 
+test('Karte: ein Klick irgendwo öffnet das Firmenblatt; Links, markierter Text und Strg-Klick bleiben, wie sie sind',async()=>{
+  // Gari (01.12.2026): wie bei den Produkten soll ein Klick auf die Karte genügen, nicht nur auf den Namen.
+  const {ctx,page,fehler}=await oeffne();
+  try{
+    const H1=await page.evaluate(()=>window.__fake.H1);
+    const b=karte(page,'Hersteller B');
+    assert.equal(await b.evaluate(e=>getComputedStyle(e).cursor),'pointer');
+    // Text markieren (ziehen) öffnet nichts.
+    const box=await b.locator('.meta').first().boundingBox();
+    await page.mouse.move(box.x+2,box.y+box.height/2);await page.mouse.down();
+    await page.mouse.move(box.x+box.width-2,box.y+box.height/2,{steps:6});await page.mouse.up();
+    assert.ok((await page.evaluate(()=>String(getSelection()).trim())).length>0,'Text markiert');
+    await page.waitForTimeout(200);
+    assert.doesNotMatch(page.url(),/[?&]id=/);
+    await page.evaluate(()=>getSelection().removeAllRanges());
+    // Strg-Klick: das Firmenblatt in einem neuen Tab, diese Seite bleibt.
+    const [neu]=await Promise.all([ctx.waitForEvent('page'),b.locator('.meta').first().click({modifiers:['Control']})]);
+    await neu.waitForURL(new RegExp('herstellerkatalog\\.html\\?id='+H1+'$'));
+    await neu.close();
+    assert.doesNotMatch(page.url(),/[?&]id=/);
+    // Ein Link in der Karte führt, wohin er führt (hier zu den Produkten der Firma), nicht zum Firmenblatt.
+    await Promise.all([page.waitForURL(/produktbibliothek\.html\?hersteller=/),b.locator('a[href*="produktbibliothek.html?hersteller="]').click()]);
+    await page.goBack();
+    await karte(page,'Hersteller B').waitFor();
+    // Ein Klick auf die Karte, nicht auf den Namen: das Firmenblatt.
+    await Promise.all([page.waitForURL(new RegExp('herstellerkatalog\\.html\\?id='+H1+'$')),karte(page,'Hersteller B').locator('.meta').first().click()]);
+    await page.locator('h1',{hasText:'Hersteller B'}).waitFor();
+    assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+});
+
 test('Firma anlegen: mit Kategorien; dieselbe Firma geht nicht zweimal',async()=>{
   const {ctx,page,fehler}=await oeffne();
   try{
@@ -185,8 +216,13 @@ test('Im Projekt: Produkte und Hersteller nur des Projekts, Links bleiben im Pro
     assert.equal(await page.locator('#hkProjekt').count(),0,'kein zweiter Projektfilter');
     assert.match(await page.locator('[data-zahl]').textContent(),/^1 Firma im Projekt/);
     assert.match(await karte(page,'Hersteller B').locator('.hk-im-projekt').textContent(),/^BO-01 · Kalkstein, geschliffen · bemustert$/);
-    // Firmenblatt: zurück zu den Firmen des Projekts; ein neuer Kontakt ist schon dem Projekt zugeordnet.
-    await karte(page,'Hersteller B').locator('h2 a').click();
+    // Strg-Klick auf die Karte: der neue Tab bleibt im Projekt, wie ein Klick auf den Namen.
+    const [tab]=await Promise.all([ctx.waitForEvent('page'),karte(page,'Hersteller B').locator('.meta').first().click({modifiers:['Control']})]);
+    await tab.waitForURL(/herstellerkatalog\.html\?/);
+    assert.equal(new URL(tab.url()).searchParams.get('projekt'),P1);
+    await tab.close();
+    // Firmenblatt (ein Klick auf die Karte): zurück zu den Firmen des Projekts; ein neuer Kontakt ist schon dem Projekt zugeordnet.
+    await karte(page,'Hersteller B').locator('.meta').first().click();
     await page.locator('h1',{hasText:'Hersteller B'}).waitFor();
     assert.equal(new URL(page.url()).searchParams.get('projekt'),P1);
     assert.equal(await page.locator('a.pb-back').textContent(),'‹ Firmen des Projekts');
@@ -202,6 +238,12 @@ test('Im Projekt: Produkte und Hersteller nur des Projekts, Links bleiben im Pro
     await page.locator('[data-zahl]').waitFor();
     assert.match(await page.locator('[data-zahl]').textContent(),/^1 Eintrag ausgewählt für T-01 · Testhaus/);
     assert.deepEqual(await page.locator('.pb-karte h2').allTextContents(),['Kalkstein, geschliffen']);
+    // Strg-Klick auf die Produktkarte: der neue Tab bleibt ebenso im Projekt.
+    const [blatt]=await Promise.all([ctx.waitForEvent('page'),page.locator('.pb-karte .pb-preis').first().click({modifiers:['Control']})]);
+    await blatt.waitForURL(/produktbibliothek\.html\?/);
+    assert.equal(new URL(blatt.url()).searchParams.get('projekt'),P1);
+    assert.ok(new URL(blatt.url()).searchParams.get('id'));
+    await blatt.close();
     assert.equal(await page.locator('#pbProjekt').count(),0);
     assert.equal(await page.locator('.pb-karte [data-zu-projekt]').count(),0,'schon im Projekt: kein «Zu Projekt» auf der Karte');
     assert.equal(await page.locator('.pb-verwendung').textContent(),'BO-01 · bemustert');
