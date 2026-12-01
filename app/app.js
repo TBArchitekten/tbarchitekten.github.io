@@ -1782,6 +1782,8 @@ function proposalLabel(p){
   if(p.kind==='anfrage_antwort')return [{beantwortet:'Antworten',erledigt:'Als erledigt melden',abgelehnt:'Ablehnen'}[p.status]||'Antworten',p.von,p.titel].filter(Boolean).join(' · ');
   // 29.11.2026: a contribution to the Projektwissen of a project (office_wissen_beitraege).
   if(p.kind==='wissen_beitrag')return ['Ins Projektwissen',p.project,p.titel].filter(Boolean).join(' · ');
+  // 01.12.2026: «Passt so» for a hint of «Fristen prüfen» (office_abgleich_hinweise).
+  if(p.kind==='frist_passt')return ['Frist passt so',p.project,p.frist].filter(Boolean).join(' · ');
   // 29.11.2026: rows the Projektdokumente specialist prepared; they wait in the list for the team.
   if(p.kind==='list_rows'){const n=(p.vorschlaege||[]).length;return [n+(n===1?' Vorschlag':' Vorschläge')+' für '+listeAkkusativ(p),p.project].filter(Boolean).join(' · ')}
   if(p.kind==='routine'){
@@ -1821,6 +1823,7 @@ function proposalLabel(p){
   return bits.filter(Boolean).join(' · ');
 }
 function proposalEditor(p,onDone){
+  if(p.kind==='frist_passt'){onDone?.(p);return}
   if(p.kind==='planner_task'){
     modal('Planner-Aufgabe prüfen',`<div class="form proposal-editor">
       <div class="small">${esc(p.project||'')}${p.bucket?' · '+esc(p.bucket):''}${p.assignee?' · '+esc(p.assignee):''}</div>
@@ -2111,6 +2114,7 @@ function proposalDetails(p){
   if(p.kind==='wunsch')return `<p>${esc(p.wunsch||'')}</p>${p.warum?`<div class="small">Wofür: ${esc(p.warum)}</div>`:''}<div class="small">Sichtbar für dich und die Administration, in «Mein Assistent».</div>`;
   if(p.kind==='anfrage')return `<p>${esc(p.text||'')}</p><div class="small">${p.bis?'Bis '+esc(deDay(p.bis))+' · ':''}Sehen können sie nur ${esc(p.an||'die Kollegin')} und du.</div>`;
   if(p.kind==='wissen_beitrag')return `<pre class="proposal-text">${esc(String(p.inhalt||'').slice(0,1200))}${String(p.inhalt||'').length>1200?'\n…':''}</pre><div class="small">${p.seite?'Zur Seite «'+esc(p.seite)+'» · ':''}Das ganze Projektteam liest es unter Work → Wissen; die KI arbeitet es in die Seiten ein.</div>`;
+  if(p.kind==='frist_passt')return `${p.befund?`<p>${esc(p.befund)}</p>`:''}<div class="small">${esc(['Frist '+(p.datum||''),p.wissen?'Projektwissen: «'+p.wissen+'»':''].filter(Boolean).join(' · '))}. Der Hinweis verschwindet für das ganze Projektteam; den Frist selbst verschiebt man im Terminplan.</div>`;
   if(p.kind==='anfrage_antwort')return `${p.antwort?`<p>${esc(p.antwort)}</p>`:''}<div class="small">${esc({beantwortet:'Antwort',erledigt:'Erledigt',abgelehnt:'Abgelehnt'}[p.status]||'Antwort')} an ${esc(p.von||'die Kollegin')}; nur ihr beide seht sie.</div>`;
   if(p.kind==='routine')return `<p>${esc(p.instruction||'')}</p><div class="small">${esc(p.timezone||'')}${p.before?' · Aktuell: '+esc(p.before.schedule?.time||'')+' · '+(p.before.enabled?'Aktiv':'Pausiert'):''}</div>`;
   if(p.kind==='expectation')return `<p>${esc(p.expected_event||'')}</p><div class="small">${esc(p.due_date||'')}${p.due_time?' · '+esc(p.due_time):' · ohne genaue Uhrzeit'} · Läuft es ohne Beleg ab, bleibt es zur Prüfung offen.</div>`;
@@ -2188,14 +2192,14 @@ function finalizeInlineReview(proposals,status){
 }
 function confirmProposal(p){
   p={...p,request_id:p.request_id||crypto.randomUUID()};
-  const reviewHint=p.kind==='wissen_beitrag'?'Erst mit deiner Bestätigung geht der Beitrag ins Projektwissen.':p.kind==='anfrage'?'Erst mit deiner Bestätigung geht die Anfrage an '+(p.an||'die Kollegin')+'.':p.kind==='anfrage_antwort'?'Erst mit deiner Bestätigung geht die Antwort zurück.':p.kind==='list_rows'?'Erst mit deiner Bestätigung liegen die Vorschläge in der Liste.':p.kind==='wunsch'?'Erst mit deiner Bestätigung steht der Wunsch auf der Liste.':p.kind==='assistant_preferences'&&OFFICE?'Gilt danach im Chat, in der Morgennachricht, in Live und in den Routinen; rückgängig in «Mein Assistent».':p.kind==='planner_task'?'Erst mit deiner Bestätigung steht die Aufgabe im Planner.':p.kind==='desktop_file'?'Erst mit deiner Bestätigung liegt die Datei im Desktop des Projekts.':p.kind==='routine'?'Du kannst so bestätigen oder Inhalt und Zeitplan vorher anpassen.':p.kind==='standing_intent'?'Wird aktiv, wenn das Thema im Gespräch wieder auftaucht. Es wird nichts extern überwacht.':p.kind==='expectation'?'Das verfolgt ein künftiges Ereignis; ein verstrichenes Datum ohne Beleg gilt nicht als Fehler.':p.kind==='commitment'?'Das Ziel bleibt präsent, führt aber von sich aus keine Aktionen aus.':p.kind==='work_claim'?'Bitte besonders Status und Herkunft prüfen: Eine Quelle ist nicht automatisch eine bestätigte Tatsache.':p.kind==='skill_proposal'?'Diese Fähigkeit ist persönlich und wird erst mit der Bestätigung aktiv.':p.kind==='feed_preferences'?'Puedes revisar la constelación y los temas antes de modificar tu Feed.':p.kind==='assistant_preferences'?KI('Du kannst diese Verbesserung prüfen, bevor {wer} sie übernimmt.'):'Du kannst so bestätigen oder Name, Datum, Uhrzeit, Kategorie oder Projekt vorher anpassen.';
+  const reviewHint=p.kind==='frist_passt'?'Erst mit deiner Bestätigung gilt der Frist als geprüft.':p.kind==='wissen_beitrag'?'Erst mit deiner Bestätigung geht der Beitrag ins Projektwissen.':p.kind==='anfrage'?'Erst mit deiner Bestätigung geht die Anfrage an '+(p.an||'die Kollegin')+'.':p.kind==='anfrage_antwort'?'Erst mit deiner Bestätigung geht die Antwort zurück.':p.kind==='list_rows'?'Erst mit deiner Bestätigung liegen die Vorschläge in der Liste.':p.kind==='wunsch'?'Erst mit deiner Bestätigung steht der Wunsch auf der Liste.':p.kind==='assistant_preferences'&&OFFICE?'Gilt danach im Chat, in der Morgennachricht, in Live und in den Routinen; rückgängig in «Mein Assistent».':p.kind==='planner_task'?'Erst mit deiner Bestätigung steht die Aufgabe im Planner.':p.kind==='desktop_file'?'Erst mit deiner Bestätigung liegt die Datei im Desktop des Projekts.':p.kind==='routine'?'Du kannst so bestätigen oder Inhalt und Zeitplan vorher anpassen.':p.kind==='standing_intent'?'Wird aktiv, wenn das Thema im Gespräch wieder auftaucht. Es wird nichts extern überwacht.':p.kind==='expectation'?'Das verfolgt ein künftiges Ereignis; ein verstrichenes Datum ohne Beleg gilt nicht als Fehler.':p.kind==='commitment'?'Das Ziel bleibt präsent, führt aber von sich aus keine Aktionen aus.':p.kind==='work_claim'?'Bitte besonders Status und Herkunft prüfen: Eine Quelle ist nicht automatisch eine bestätigte Tatsache.':p.kind==='skill_proposal'?'Diese Fähigkeit ist persönlich und wird erst mit der Bestätigung aktiv.':p.kind==='feed_preferences'?'Puedes revisar la constelación y los temas antes de modificar tu Feed.':p.kind==='assistant_preferences'?KI('Du kannst diese Verbesserung prüfen, bevor {wer} sie übernimmt.'):'Du kannst so bestätigen oder Name, Datum, Uhrzeit, Kategorie oder Projekt vorher anpassen.';
   modal('Bestätigen',`<div class="row"><div class="row-main"><b>${esc(proposalLabel(p))}</b><div class="small" style="margin-top:7px">${esc(reviewHint)}</div>${proposalDetails(p)}</div></div><div class="proposal-actions"><button id="proposalCancel" class="secondary">Abbrechen</button><button id="proposalEdit" class="secondary">Anpassen</button><button id="proposalConfirm" class="primary">Bestätigen</button></div>`);
   $('#proposalCancel').onclick=()=>{state.pendingIntent=null;save();proposalFeedback('rejected',p);finalizeInlineReview(p,'rejected');closeModal();sayEvent('Keine Änderung.')};
   $('#proposalEdit').onclick=()=>proposalEditor(p,q=>{if(q)confirmProposal(reviewedProposal(p,q));else confirmProposal(p)});
   $('#proposalConfirm').onclick=()=>{
     const b=$('#proposalConfirm');if(b.disabled)return;
     b.disabled=true;b.textContent='Speichere …';
-    const verified=p.kind==='routine'||p.kind==='planner_task'||p.kind==='desktop_file'||p.kind==='wunsch'||p.kind==='anfrage'||p.kind==='anfrage_antwort'||p.kind==='wissen_beitrag'||p.kind==='list_rows'||(OFFICE&&p.kind==='assistant_preferences')||(p.kind==='task'&&['update','create'].includes(p.action||'create'));
+    const verified=p.kind==='routine'||p.kind==='planner_task'||p.kind==='desktop_file'||p.kind==='wunsch'||p.kind==='anfrage'||p.kind==='anfrage_antwort'||p.kind==='wissen_beitrag'||p.kind==='frist_passt'||p.kind==='list_rows'||(OFFICE&&p.kind==='assistant_preferences')||(p.kind==='task'&&['update','create'].includes(p.action||'create'));
     // For a verified calendar mutation, accepting a proposal cannot precede
     // its canonical write receipt. The legacy feedback remains unchanged for
     // other kinds until each gains the same reviewed executor.
@@ -2218,7 +2222,7 @@ function confirmProposals(list){
   $$('[data-proposal-edit]').forEach(b=>b.onclick=()=>{const i=Number(b.dataset.proposalEdit);proposalEditor(items[i],q=>{if(q)items[i]=reviewedProposal(items[i],q);confirmProposals(items)})});
   $('#proposalBatchCancel').onclick=()=>{state.pendingIntent=null;save();for(const p of items)proposalFeedback('rejected',p);finalizeInlineReview(items,'rejected');closeModal();sayEvent('Keine Änderung.')};
   $('#proposalBatchConfirm').onclick=async()=>{const b=$('#proposalBatchConfirm');if(b.disabled)return;b.disabled=true;b.textContent='Speichere …';state.pendingIntent=null;save();const appliedTasks=[];let marked=false;try{for(const p of items){
-      const verified=p.kind==='routine'||p.kind==='planner_task'||p.kind==='desktop_file'||p.kind==='wunsch'||p.kind==='anfrage'||p.kind==='anfrage_antwort'||p.kind==='wissen_beitrag'||p.kind==='list_rows'||(OFFICE&&p.kind==='assistant_preferences')||(p.kind==='task'&&['update','create'].includes(p.action||'create'));
+      const verified=p.kind==='routine'||p.kind==='planner_task'||p.kind==='desktop_file'||p.kind==='wunsch'||p.kind==='anfrage'||p.kind==='anfrage_antwort'||p.kind==='wissen_beitrag'||p.kind==='frist_passt'||p.kind==='list_rows'||(OFFICE&&p.kind==='assistant_preferences')||(p.kind==='task'&&['update','create'].includes(p.action||'create'));
       if(!verified)proposalFeedback('accepted',p);
       await Promise.resolve().then(()=>applyProposal(p,{quiet:true}));
       if(verified)proposalFeedback('accepted',p);
@@ -2523,6 +2527,18 @@ async function applyWissenProposal(p){
     p_inhalt:String(p.inhalt||'').trim().slice(0,20000),p_art:'chat',p_quelle:String(p.quelle||'Gespräch mit der KI').slice(0,300),p_seite:p.seite||null});
   if(error)throw new Error(/Zugang/.test(String(error.message||''))?'Ins Projektwissen schreibt nur das Projektteam.':'Der Beitrag konnte nicht gespeichert werden.');
   closeModal();sayEvent('Im Projektwissen'+(p.project?' von '+p.project:'')+', unter Work → Wissen → Beiträge. Die KI arbeitet es in die Seiten ein.');
+}
+// Fristen prüfen (01.12.2026): «Passt so» with the member's own session; the database checks the project team
+// (office_abgleich_hinweis_passt) and answers with the hint's status: «passt», or «erledigt» when the morning check
+// already closed it because the Frist or the page changed.
+async function applyFristPasstProposal(p){
+  const sb=window.MINDS_SUPABASE;
+  if(!OFFICE||!sb)throw new Error('«Fristen prüfen» ist gerade nicht erreichbar.');
+  const {data,error}=await sb.rpc('office_abgleich_hinweis_passt',{p_id:p.hinweis_id});
+  if(error)throw new Error(/kein_zugriff/.test(String(error.message||''))?'Den Hinweis kann nur das Projektteam schließen.':'Der Hinweis konnte nicht gespeichert werden.');
+  closeModal();
+  sayEvent(data==='erledigt'?'Der Hinweis war schon erledigt: Der Frist oder die Seite im Projektwissen hat sich inzwischen geändert.'
+    :'Passt so: Der Hinweis zu «'+String(p.frist||'dem Frist').slice(0,120)+'» ist für das ganze Projektteam erledigt.');
 }
 function setAssistantRules(rules){
   const list=Array.isArray(rules)?rules.filter(x=>typeof x==='string').slice(0,20):[];
@@ -2830,6 +2846,7 @@ function applyProposal(p,opts={}){
   if(p.kind==='wunsch')return applyWishProposal(p)
   if(p.kind==='anfrage'||p.kind==='anfrage_antwort')return applyAnfrageProposal(p)
   if(p.kind==='wissen_beitrag')return applyWissenProposal(p)
+  if(p.kind==='frist_passt')return applyFristPasstProposal(p)
   if(p.kind==='list_rows')return applyListRowsProposal(p)
   if(p.kind==='routine')return createRoutineProposal(p)
   if(p.kind==='standing_intent')return createStandingIntentProposal(p)

@@ -29,14 +29,48 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-01 · Samantha kennt «Fristen prüfen»; Migrationen erkennen angewandte Versionen · Claude
+- Qué cambió y por qué: Gari (01.12.2026): «Samantha en el chat todavía no conoce estos avisos … esto hay que resolverlo también».
+  - **Im Motor (Window, gari01234/minds#362, Kopie aus `f641cc0`):** der Assistent sieht die offenen Hinweise von «Fristen prüfen».
+    - Im Chat (`fristen_pruefen`): bis zu 5 aus den aktiven Projekten der Person, nächster Frist zuerst, mit `neu` für die des letzten Tages.
+    - In der Nachricht am Morgen: die der letzten 2 Tage, bis zu 3.
+    - Einen neuen nennt er einmal. Welche Seite recht hat, entscheidet er nicht.
+    - Einen Frist verschiebt er nie: Das macht der Assistent des Terminplans, und der Assistent sagt, wo.
+  - **«Passt so» im Chat:** Sagt die Person, der Frist passt, schlägt `frist_passt_so` eine Karte vor; Kandidaten sind nur offene Hinweise in den eigenen Projekten.
+    - Bestätigt schreibt `app/app.js` mit der Sitzung der Person über `office_abgleich_hinweis_passt`, dieselbe Funktion wie der Knopf im Wissen.
+    - Ist der Hinweis inzwischen erledigt (Frist oder Seite geändert), sagt die App das.
+  - **`apply-migration.yml`:**
+    - «schon angewandt» erkennt jetzt auch die Version (die 14 Ziffern vorn im Dateinamen). Die aus der Datenbank angewandten Migrationen (08.11. und 01.12.) stehen ohne diese Ziffern im Namen, und der Workflow hätte sie sonst ein zweites Mal geschickt.
+    - Ohne lesbaren Verlauf bricht er ab, statt blind anzuwenden.
+- Archivos:
+  - Motor aus Window (`docs/sync-window-engine-manifest.json` auf `f641cc0`): `supabase/functions/_shared/office-tools.mjs`, `supabase/functions/_shared/isabella-presence.mjs`, `supabase/functions/isabella-chat/index.ts`.
+  - App aus Window (`docs/sync-window-app-manifest.json` auf `f641cc0`): `app/turn-integrity.js` (romy10; Live romy5).
+  - Office: `app/app.js` (office75), `app/index.html`, `app/live/index.html`, `.github/workflows/apply-migration.yml`.
+  - Tests: `tests/office-fristen-wissen.test.mjs` (Karte im Chat) und Versions-Pins.
+  - Übernommen mit `scripts/sync-window.mjs` gegen den lokalen Klon desselben Commits; jede Datei ist gegen ihren Git-SHA geprüft.
+- Base de datos: ninguna (die Funktion `office_abgleich_hinweis_passt` gibt es seit #262).
+- Deploy de funciones: `isabella-chat` und `isabella-presence` über `deploy-functions.yml` (mit `profile_set_in_dashboard=true`).
+- Cómo se probó:
+  - Window: `node --test tests/*.test.mjs` (1346 grün, neu `tests/office-fristen-pruefen.test.mjs`); CI der PR grün, auch `deno check`.
+  - Office: `node --test tests/*.test.cjs tests/*.test.mjs` (705 grün).
+  - Der Workflow-Abgleich lokal mit `jq` gegen einen Verlauf mit beiden Namensformen.
+- Quedó pendiente o sin probar:
+  - Ein echtes Gespräch, in dem Samantha den Hinweis von Bernried nennt.
+  - Der Workflow selbst, bis das neue Token mit «Migrations: Read-write» im Environment `supabase` steht. Das kann nur Gari tun.
+- Riesgos o decisiones que necesitan a Gari: das Token (siehe oben).
+- PR: #264
+
+---
+
 ### 2026-12-01 · Abgleich Fristen ↔ Projektwissen («Fristen prüfen») · Claude
 - Qué cambió y por qué: Gari (01.12.2026): «si en Wissen ya está que el tema … se hablará en la reunión con los Bauherren el 07.12, y en el Terminplan hay un Frist para el 04.12, porque no se da cuenta Office/Samantha …?» und «no lo haría para que solo lo vea el Projektleitung sino todos los del proyecto». Bisher prüfte jede Kontrolle nur ein Dokument; niemand legte eine Frist neben das, was das Wissen sagt. Neu:
   - **Abgleich an Werktagen um 06:47** (Edge Function `office-abgleich`, pg_cron `office_abgleich_v1`, eigenes Geheimnis): je aktivem Projekt die Meilensteine der nächsten drei Wochen aus den Terminplänen und die Absätze des Projektwissens, die von ihnen sprechen. Die Auswahl geschieht ohne KI (Wortstämme auch in Komposita, Kürzel wie HLS/ELT/BPH, Daten nach der Frist zuerst; `_office/fristen-wissen.mjs`). Nur dann fragt sie das Modell (`gpt-6-luna`, über `TBA_OFFICE_ABGLEICH_MODEL` änderbar), ob ein Absatz die Frist unhaltbar oder überholt macht. Übernommen werden nur Befunde mit wörtlichem Zitat aus dem Absatz (sonst der passende Satz des Absatzes), höchstens drei je Plan; der Verbrauch steht in `office_ki_verbrauch` (Funktion `abgleich`).
   - **Für das ganze Projektteam:** Hinweise in `office_abgleich_hinweise` (lesen: Team; schreiben: nur der Dienst). Jeder neue Hinweis wird eine Mitteilung an alle im Team mit iPhone oder Browser, zu ihren Zeiten; mehrere eines Projekts werden eine. Ein Klick öffnet im Wissen des Projekts die neue Ansicht «Fristen prüfen» (Frist, Befund, Zitat mit Seite, «Terminplan öffnen», «Passt so»); im Panorama zeigt «Neu im Projektwissen» die Zahl.
   - **Ohne Rauschen:** derselbe Absatz zur selben Frist kommt nicht wieder, auch nicht nach «Passt so» (das jede Person im Team setzen kann). Erledigt wird ein Hinweis nur nachweisbar: Frist verschoben, entfernt oder vorbei, oder der Absatz steht so nicht mehr im Wissen – nie, weil das Modell ihn einmal nicht nennt. Nichts davon ändert einen Terminplan, eine Seite oder eine Aufgabe.
 - Archivos: `supabase/functions/_office/fristen-wissen.mjs` (nuevo), `supabase/functions/office-abgleich/index.ts` (nuevo), `supabase/config.toml`, `supabase/functions/office-push/core.mjs` (Ziel «wissen»), `app/office-wissen.js` (?v=office8), `app/office-wissen.css` (?v=office3), `app/index.html`, `tests/office-fristen-wissen.test.mjs` (nuevo), `tests/sql/office-abgleich-acceptance.sql` (nuevo), `.github/workflows/verify.yml`, Pins in `tests/office-projektwissen.test.mjs` und `tests/office-wissen-aus-listen.test.mjs`.
-- Base de datos: migración `20261201100000_office_abgleich_fristen_wissen.sql` (Tabelle mit RLS, `office_abgleich_hinweis_passt`, Auslöser der Mitteilung, Geheimnis, Zeitplan) — aplicada en Supabase: (siehe Nachtrag unten).
-- Deploy de funciones: `office-abgleich` (neu) und `office-push` (Ziel «wissen») — (siehe Nachtrag unten).
+- Base de datos: migración `20261201100000_office_abgleich_fristen_wissen.sql` (Tabelle mit RLS, `office_abgleich_hinweis_passt`, Auslöser der Mitteilung, Geheimnis, Zeitplan) — aplicada en Supabase: sí (01.12.2026, `net.http_get` der Datei am Merge-Commit df19a48, SHA-256 geprüft, ohne den Rahmen begin/commit ausgeführt, in `supabase_migrations.schema_migrations` eingetragen). `apply-migration.yml` scheiterte: dem Token fehlt `database_migrations_write`.
+- Deploy de funciones: `office-abgleich` (neu) und `office-push` (Ziel «wissen») über `deploy-functions.yml` (01.12.2026; beide antworten ohne Geheimnis 401).
+- Erster Lauf (01.12.2026, 09:10): Probe ohne Schreiben, dann echt – 5 Projekte, 1 Modellaufruf, 1 Hinweis (Bernried: Frist M00A am 04.12. gegen die Seite «Fachplanerbeauftragung Entwurfsplanung», Vorstellung beim Jour fixe am 07.12.); die Mitteilung ging an die Person im Team mit angemeldetem Gerät. Keine Fehlmeldung zu den übrigen Fristen. Die Projektübersicht am Montag (geplante Aufgabe in Claude) liest die offenen Hinweise jetzt mit und schaut selbst ein zweites Mal nach.
 - Cómo se probó: `node --test` (704 grün; neu: Auswahl, Stichworte, Daten, Zitatprüfung, Schlüssel, «erledigt», Mitteilungsziel, Ansicht, Migration gegen die Regeln von `apply-migration.yml`). SQL-Abnahme in der CI auf dem migrierten Schema: Team liest, niemand schreibt direkt, «Passt so» nur im Team, Mitteilung nur an Mitglieder mit Gerät und zusammengefasst. Ansicht im Browser angesehen.
 - Quedó pendiente o sin probar: Samantha selbst kennt die Hinweise im Chat noch nicht (dafür bräuchte der Motor aus Window einen Bereich «abgleich» in den Projekt-Ereignissen). Auf dem iPhone öffnet die Mitteilung die App; der Sprung direkt zu «Fristen prüfen» gilt im Browser.
 - Riesgos o decisiones que necesitan a Gari: keine.

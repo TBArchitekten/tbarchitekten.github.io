@@ -167,3 +167,19 @@ test('Funktion, Zeitplan und Tabelle: eigenes Geheimnis, nur lesen bis auf Hinwe
   for (const m of code.matchAll(/^(delete|update|insert)\b[^;]*;/gim)) assert.match(m[0], /on\s+conflict[^;]*do\s+nothing/i, m[0].slice(0, 60));
   assert.ok(!/\b(drop\s+(table|schema|policy|column|database|view|materialized|trigger|index|function|type|extension)|truncate\b)/i.test(code));
 });
+
+test('Chat: «Passt so» als Karte des Assistenten, geschrieben mit der Sitzung der Person über dieselbe Funktion', () => {
+  const app = read('app/app.js');
+  assert.match(app, /if\(p\.kind==='frist_passt'\)return \['Frist passt so',p\.project,p\.frist\]\.filter\(Boolean\)\.join\(' · '\);/);
+  assert.match(app, /function proposalEditor\(p,onDone\)\{\n  if\(p\.kind==='frist_passt'\)\{onDone\?\.\(p\);return\}/, 'nichts anzupassen');
+  assert.match(app, /Der Hinweis verschwindet für das ganze Projektteam; den Frist selbst verschiebt man im Terminplan\./);
+  assert.match(app, /const reviewHint=p\.kind==='frist_passt'\?'Erst mit deiner Bestätigung gilt der Frist als geprüft\.'/);
+  assert.match(app, /if\(p\.kind==='frist_passt'\)return applyFristPasstProposal\(p\)/);
+  const f = app.slice(app.indexOf('async function applyFristPasstProposal'), app.indexOf('function setAssistantRules'));
+  assert.match(f, /await sb\.rpc\('office_abgleich_hinweis_passt',\{p_id:p\.hinweis_id\}\)/);
+  assert.match(f, /data==='erledigt'\?'Der Hinweis war schon erledigt/);
+  assert.doesNotMatch(f, /from\('office_abgleich_hinweise'\)/, 'nie direkt in die Tabelle');
+  assert.match(read('app/turn-integrity.js'), /if\(p\.kind==='frist_passt'\)return 'Vorschlag: Frist «'/);
+  for (const f of ['supabase/functions/_shared/office-tools.mjs', 'supabase/functions/isabella-chat/index.ts', 'supabase/functions/_shared/isabella-presence.mjs'])
+    assert.match(read(f), /fristenHinweiseFuerKontext/, f);
+});
