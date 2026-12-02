@@ -29,7 +29,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: `node --test` 754 grün, neu 9 Tests mit erfundenen Zeilen, in denen alles Verbotene steht (nichts davon kommt heraus); `deno check` der neuen Funktion und von `office-mcp` grün.
 - Quedó pendiente o sin probar: das Verbinden in ChatGPT macht Gari (Schritte in `docs/OFFICE-MUSTER-CONNECTOR.md`); erst dann ist die Anmeldung mit ChatGPT echt geprüft.
 - Riesgos o decisiones que necesitan a Gari: ob die Vorlage der Kostenberechnung dazukommt.
-- PR: (folgt)
+- PR: #272
 
 ---
 
