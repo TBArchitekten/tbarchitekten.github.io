@@ -1,5 +1,7 @@
 # TBA Office · Estado actual
 
+**Stand 02.12.2026 · Claude · Muster-Zugang:** `office-muster-mcp` lässt einen Assistenten außerhalb des Office (Dot in ChatGPT) nur lesen, was das Büro als Muster nutzt: Produktbibliothek (Listenpreise, Datenblätter, Nachweise), Herstellerkatalog (ohne Kontakte und Notizen) und Muster-Terminpläne; nie Projekte, Personen, Angebote oder das Kontaktprotokoll. Anleitung: `docs/OFFICE-MUSTER-CONNECTOR.md`.
+
 **Stand 01.12.2026 · Claude · Werkzeuge mit Seitenleiste, Nachrichten:** Werkzeugseiten öffnen in der App im Rahmen `tba-werkzeug` (Bereich `werkzeug`, `app/office-werkzeug.js`), die Seitenleiste bleibt; Neuladen, Zurück und «‹ Werkzeuge» führen, wohin sie sollen, und die App und die Anmeldung laden nie im Rahmen. Das Eingabefeld der Nachrichten hat die Gestalt des Assistenten (Tokens `--m-composer-*`). Dateien gehen in jedem Chat: im Projekt-Chat in den Desktop, in Direktnachrichten in den privaten Speicher `office-chat-dateien` (nur die Teilnehmenden). Eine Produkt- oder Herstellerkarte öffnet mit einem Klick irgendwo ihr Blatt.
 
 **Stand 01.12.2026 · Claude · Entwürfe:** Eine Nachricht, die die Person selbst verschickt (E-Mail, Antwort, Brief, Chat), zeigt der Assistent als Karte mit ein bis drei Fassungen, Betreff, «Kopieren» und «In Mail öffnen», darunter eine kurze Erklärung. Diese Texte schreibt das tiefere Modell; unterschrieben wird mit dem Namen aus dem Office.

@@ -1,0 +1,112 @@
+// TBA Office · Muster-Zugang (02.12.2026, Gari): ein MCP-Connector nur zum Lesen dessen, was das Büro als Muster nutzt
+// (Produktbibliothek, Herstellerkatalog, Muster-Terminpläne), für einen persönlichen Assistenten außerhalb des Office,
+// zuerst Dot in ChatGPT. Projekte, Personen, Angebote, Kontakte und Notizen gibt er nie heraus (office-muster.mjs).
+// Anmeldung wie beim Office-Connector für Claude: OAuth 2.1 über den OAuth-Server von Supabase Auth, mit dem Login der
+// Person; nur aktive Mitglieder mit eigenem Passwort. Keine Schreibwerkzeuge.
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import {createClient} from "npm:@supabase/supabase-js@2.57.0";
+import {createMcpHandler,McpServer} from "npm:@modelcontextprotocol/server@2.2.0";
+import * as z from "npm:zod@4.6.5";
+import {extractText as pdfText,getDocumentProxy} from "npm:unpdf@1.8.1";
+import {createMusterTools,ToolError,NIE_DABEI} from "./office-muster.mjs";
+
+const SUPABASE_URL=(Deno.env.get("SUPABASE_URL")||"").replace(/\/$/,"");
+// Die URL, die in ChatGPT eingetragen wird; die Metadaten des Schutzbereichs müssen sie genau wiederholen.
+const RESOURCE=SUPABASE_URL+"/functions/v1/office-muster-mcp";
+const METADATA_URL=RESOURCE+"/.well-known/oauth-protected-resource";
+const CORS:Record<string,string>={
+  "Access-Control-Allow-Origin":"*",
+  "Access-Control-Allow-Headers":"authorization, content-type, accept, mcp-session-id, mcp-protocol-version, last-event-id",
+  "Access-Control-Allow-Methods":"GET, POST, DELETE, OPTIONS",
+  "Access-Control-Expose-Headers":"WWW-Authenticate, mcp-session-id, mcp-protocol-version"
+};
+function json(data:unknown,status=200,headers:Record<string,string>={}){
+  return new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8",...CORS,...headers}});
+}
+function publishableKey(){
+  let key=Deno.env.get("SUPABASE_ANON_KEY")||"";
+  try{const keys=JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS")||"{}");key=keys?.default||key}catch{}
+  return key;
+}
+// Ein 401 mit dem Verweis auf die Metadaten startet die Anmeldung im Assistenten.
+function unauthorized(error="invalid_token",description="Bitte im TBA Office anmelden."){
+  return json({error,error_description:description},401,{"WWW-Authenticate":`Bearer resource_metadata="${METADATA_URL}", error="${error}"`});
+}
+export function protectedResourceMetadata(){
+  return {resource:RESOURCE,authorization_servers:[SUPABASE_URL+"/auth/v1"],bearer_methods_supported:["header"],
+    resource_name:"TBA Office · Muster",resource_documentation:"https://tbarchitekten.github.io/"};
+}
+
+// Nur PDF (Datenblätter, Anleitungen, Nachweise); gelesen im Moment, nichts wird gespeichert.
+async function extractText(bytes:Uint8Array,mime:string,name:string):Promise<{text:string,note?:string}>{
+  if(mime!=="application/pdf"&&!name.toLowerCase().endsWith(".pdf"))return {text:"",note:"Kein PDF."};
+  try{
+    const pdf=await getDocumentProxy(bytes);
+    const {totalPages,text}=await pdfText(pdf,{mergePages:true});
+    const t=String(text||"").trim();
+    return t?{text:t}:{text:"",note:"Das PDF ("+totalPages+" Seiten) enthält keinen lesbaren Text, vermutlich ein Scan."};
+  }catch(e){
+    console.error("office_muster_extract_failed",e instanceof Error?e.message:String(e));
+    return {text:"",note:"Der Text dieses Dokuments konnte nicht gelesen werden."};
+  }
+}
+
+const INSTRUCTIONS=`TBA Office · Muster: the read-only library that Titus Bernhard Architekten use as their Muster (templates): the Produktbibliothek (products and services with datasheet features and their page, list prices, datasheets, guides, declarations of performance, EPD, certificates, safety data sheets), the Herstellerkatalog (companies, what they offer, website) and the Muster-Terminpläne (reference schedules per Leistungsphase, with Vorgänge, durations in working days, dependencies and the roles responsible).
+${NIE_DABEI} Never ask for them and never guess them. The office's guides and Bürovorlagen are public web pages listed in overview.
+How to help: keep the library current (newer datasheet, EPD or certificate versions, discontinued products, changed list prices, data listed under fehlende_angaben), point out gaps per category, check the Muster-Terminpläne and the guides against current HOAI, GEG and BayBO, and report findings to the person with sources (product or company id and name, document name and page). This connector cannot change anything: propose, the office decides.
+Language: answer in the language the person writes in; keep product names and German technical terms as they are.
+Keep calls lean: search first (search_products, search_manufacturers), then read one item; read_document is paged (next_offset).`;
+
+const text=(value:unknown)=>({content:[{type:"text" as const,text:typeof value==="string"?value:JSON.stringify(value)}]});
+// Nur Lesewerkzeuge; ChatGPT darf sie deshalb auch in seiner eigenen Recherche nutzen.
+const READ={readOnlyHint:true,destructiveHint:false,openWorldHint:false};
+
+function buildServer(tools:ReturnType<typeof createMusterTools>){
+  const server=new McpServer({name:"TBA Office · Muster",version:"1.0.0"},{instructions:INSTRUCTIONS});
+  const run=(fn:(args:any)=>Promise<unknown>)=>async(args:any)=>{
+    try{return text(await fn(args||{}))}
+    catch(e){
+      if(e instanceof ToolError)return {...text(e.message),isError:true};
+      console.error("office_muster_tool_failed",e instanceof Error?e.message:String(e));
+      return {...text("Das Office konnte das gerade nicht lesen. Bitte gleich noch einmal versuchen."),isError:true};
+    }
+  };
+  server.registerTool("overview",{title:"Übersicht",description:"What the library holds: products per category, companies, the active Muster-Terminpläne, the public guide pages, and what is never included.",
+    inputSchema:z.object({}),annotations:READ},run(()=>tools.overview()));
+  server.registerTool("search_products",{title:"Produkte suchen",description:"Search the Produktbibliothek by words (name, manufacturer, series, family, description, datasheet features), category (e.g. 'Bodenbeläge', 'Licht') or manufacturer. Returns short entries with id, latest list price, document kinds and the number of missing data.",
+    inputSchema:z.object({query:z.string().optional(),kategorie:z.string().optional(),hersteller:z.string().optional(),nur_geprueft:z.boolean().optional(),
+      limit:z.number().int().min(1).max(50).optional()}),annotations:READ},run(a=>tools.searchProducts(a)));
+  server.registerTool("read_product",{title:"Produkt lesen",description:"One product: description, datasheet features with page, data missing in the datasheet, source URL, list prices with date and source, and its readable documents (ids for read_document).",
+    inputSchema:z.object({produkt_id:z.string()}),annotations:READ},run(a=>tools.readProduct(a)));
+  server.registerTool("read_document",{title:"Dokument lesen",description:"Text of a datasheet, guide, declaration of performance, EPD, certificate or safety data sheet of a product (PDF), paged with offset and next_offset.",
+    inputSchema:z.object({dokument_id:z.string(),offset:z.number().int().min(0).optional(),max_chars:z.number().int().min(1000).max(60000).optional()}),annotations:READ},run(a=>tools.readDocument(a)));
+  server.registerTool("search_manufacturers",{title:"Hersteller suchen",description:"Search the Herstellerkatalog by words (company, what it offers), category or type (Hersteller, Systemhersteller, Ausführende Firma, Vertrieb, Verband). Returns company, type, categories, offer, website and how many of its products are in the library.",
+    inputSchema:z.object({query:z.string().optional(),kategorie:z.string().optional(),typ:z.string().optional(),limit:z.number().int().min(1).max(50).optional()}),annotations:READ},run(a=>tools.searchManufacturers(a)));
+  server.registerTool("read_manufacturer",{title:"Hersteller lesen",description:"One company of the Herstellerkatalog with its products in the library (ids for read_product).",
+    inputSchema:z.object({hersteller_id:z.string()}),annotations:READ},run(a=>tools.readManufacturer(a)));
+  server.registerTool("schedule_templates",{title:"Muster-Terminpläne",description:"The active Muster-Terminpläne. Without phase: title, version and size of each. With phase (e.g. 'LPH3'): its groups and Vorgänge with duration in working days, dependencies (EA, AA, EE, AE with lag), the role responsible, conditions and notes.",
+    inputSchema:z.object({phase:z.string().optional()}),annotations:READ},run(a=>tools.scheduleTemplates(a)));
+  return server;
+}
+
+Deno.serve(async(req:Request)=>{
+  if(req.method==="OPTIONS")return new Response(null,{status:204,headers:CORS});
+  const path=new URL(req.url).pathname;
+  if(path.endsWith("/.well-known/oauth-protected-resource"))return json(protectedResourceMetadata());
+  const token=(req.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"").trim();
+  if(!token)return unauthorized("invalid_request","Das TBA Office braucht eine Anmeldung.");
+  const key=publishableKey();
+  if(!SUPABASE_URL||!key)return json({error:"server_not_configured"},503);
+  const sb=createClient(SUPABASE_URL,key,{global:{headers:{Authorization:"Bearer "+token}},auth:{persistSession:false,autoRefreshToken:false}});
+  const {data,error}=await sb.auth.getUser(token);
+  if(error||!data?.user)return unauthorized();
+  // Nur aktive Mitglieder mit eigenem Passwort, wie auf den Seiten des Office.
+  const {data:member,error:memberError}=await sb.from("office_members").select("is_active,must_change_password").eq("user_id",data.user.id).maybeSingle();
+  if(memberError||!member?.is_active)return json({error:"not_an_active_member",error_description:"Kein aktiver Office-Zugang."},403);
+  if(member.must_change_password)return json({error:"password_change_required",error_description:"Bitte zuerst im Office das Startpasswort ändern."},403);
+  const tools=createMusterTools({sb,extractText});
+  const handler=createMcpHandler(()=>buildServer(tools));
+  const res=await handler.fetch(req);
+  const headers=new Headers(res.headers);for(const [k,v] of Object.entries(CORS))headers.set(k,v);
+  return new Response(res.body,{status:res.status,statusText:res.statusText,headers});
+});

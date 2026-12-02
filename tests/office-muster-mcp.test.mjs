@@ -1,0 +1,222 @@
+// Muster-Zugang (02.12.2026, Gari): ein Connector nur zum Lesen dessen, was das Büro als Muster nutzt, für einen
+// Assistenten außerhalb des Office (Dot in ChatGPT). Diese Tests füttern ihn mit erfundenen Zeilen, in denen alles steht,
+// was nie hinaus darf (Projekte, Personen, Angebote, Kontakte, Notizen), und prüfen, dass davon nichts herauskommt.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync,existsSync} from 'node:fs';
+import {createMusterTools,ToolError,SPALTEN,DOKUMENT_ARTEN,OEFFENTLICHE_SEITEN,istListenpreis} from '../supabase/functions/office-muster-mcp/office-muster.mjs';
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+
+const ID=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
+const P=ID(900),PERSON=ID(901);
+// Alles, was in einer Antwort nie auftauchen darf.
+const GEHEIM=['PERSON-GEHEIM','ANGEBOT-GEHEIM','PROJEKT-GEHEIM','Projekt Geheimhaus','KOMMENTAR-GEHEIM','Frau Kontakt','kontakt@firma.invalid',
+  '+49 000 000','Musterweg 1','NOTIZ-GEHEIM','VERWENDUNG-GEHEIM','KONTAKTPROTOKOLL-GEHEIM','geheim/pfad','Angebot Geheimhaus.pdf','Preisliste intern.pdf',PERSON,P];
+
+const DB={
+  office_hersteller:[
+    {id:ID(1),firma:'Steinwerk Beispiel',typ:'hersteller',kategorien:['bodenbelag','wandbelag'],produkte:'Naturstein, Platten',website:'https://steinwerk.example',
+      adresse:'Musterweg 1',telefon:'+49 000 000',email:'kontakt@firma.invalid',ansprechpartner:'Frau Kontakt',notiz:'NOTIZ-GEHEIM',archiviert:false,created_by:PERSON,updated_at:'2026-11-20T10:00:00Z'},
+    {id:ID(2),firma:'Leuchten Beispiel',typ:'systemhersteller',kategorien:['licht'],produkte:'Strahler, Stromschienen',website:'https://licht.example',archiviert:false,updated_at:'2026-11-21T10:00:00Z'},
+    {id:ID(3),firma:'Alte Firma',typ:'hersteller',kategorien:['decke'],archiviert:true}
+  ],
+  office_hersteller_kontakte:[{id:ID(50),hersteller_id:ID(1),projekt_id:P,person_id:PERSON,art:'angebot',notiz:'KONTAKTPROTOKOLL-GEHEIM'}],
+  office_produkte:[
+    {id:ID(10),typ:'produkt',kategorie:'bodenbelag',name:'Kalkstein, geschliffen',hersteller:'Steinwerk',hersteller_id:ID(1),serie:'Jura',familie:'Kalkstein',
+      beschreibung:'Bodenplatte aus Kalkstein',merkmale:[{feld:'Format',wert:'60 × 60 cm',seite:2},{feld:'Rutschhemmung',wert:'R10',seite:3},{feld:'',wert:'leer'}],
+      fehlend:['Abriebklasse'],farbe:'#d9d3c5',quelle_url:'https://steinwerk.example/jura',bestand:false,status:'geprueft',geprueft_von:PERSON,geprueft_am:'2026-11-22T09:00:00Z',
+      archiviert:false,created_by:PERSON,updated_at:'2026-11-22T09:00:00Z'},
+    {id:ID(11),typ:'produkt',kategorie:'licht',name:'Strahler 3000 K',hersteller:null,hersteller_id:ID(2),beschreibung:'Stromschienenstrahler',merkmale:[],fehlend:[],
+      status:'entwurf',archiviert:false,created_by:PERSON,updated_at:'2026-11-23T09:00:00Z'},
+    {id:ID(12),typ:'produkt',kategorie:'decke',name:'Archiviertes Produkt',archiviert:true,created_by:PERSON}
+  ],
+  office_produkt_preise:[
+    {id:ID(20),produkt_id:ID(10),art:'listenpreis_material',betrag:89.5,einheit:'m²',stand:'2026-10-01',quelle:'Preisliste 2026, S. 12',kg:'352',gewerk:'NAT',
+      projekt_id:null,projekt_bezeichnung:null,kommentar:'KOMMENTAR-GEHEIM',created_by:PERSON},
+    {id:ID(21),produkt_id:ID(10),art:'angebot_material',betrag:61.2,einheit:'m²',quelle:'ANGEBOT-GEHEIM',projekt_id:P,created_by:PERSON},
+    {id:ID(22),produkt_id:ID(10),art:'abrechnung',betrag:70,einheit:'m²',quelle:'ANGEBOT-GEHEIM',projekt_id:P},
+    {id:ID(23),produkt_id:ID(10),art:'listenpreis_material',betrag:95,einheit:'m²',quelle:'PROJEKT-GEHEIM',projekt_id:P},
+    {id:ID(24),produkt_id:ID(10),art:'listenpreis_material',betrag:97,einheit:'m²',quelle:'PROJEKT-GEHEIM',projekt_id:null,projekt_bezeichnung:'Projekt Geheimhaus'},
+    {id:ID(25),produkt_id:ID(10),art:'ansatz_kobe',betrag:120,einheit:'m²',quelle:'ANGEBOT-GEHEIM'}
+  ],
+  office_produkt_verwendungen:[{id:ID(30),produkt_id:ID(10),projekt_id:P,code:'BO-01',notiz:'VERWENDUNG-GEHEIM'}],
+  office_produkt_dokumente:[
+    {id:ID(40),produkt_id:ID(10),art:'datenblatt',name:'Datenblatt Jura.pdf',mime_type:'application/pdf',seiten:4,storage_path:'geheim/pfad/datenblatt.pdf',created_at:'2026-11-20T08:00:00Z',created_by:PERSON},
+    {id:ID(41),produkt_id:ID(10),art:'angebot',name:'Angebot Geheimhaus.pdf',mime_type:'application/pdf',storage_path:'geheim/pfad/angebot.pdf'},
+    {id:ID(42),produkt_id:ID(10),art:'preisliste',name:'Preisliste intern.pdf',mime_type:'application/pdf',storage_path:'geheim/pfad/preisliste.pdf'},
+    {id:ID(43),produkt_id:ID(10),art:'epd',name:'EPD Jura.pdf',mime_type:'application/pdf',seiten:20,storage_path:'geheim/pfad/epd.pdf',created_at:'2026-11-21T08:00:00Z'},
+    {id:ID(44),produkt_id:ID(12),art:'datenblatt',name:'Archiv.pdf',mime_type:'application/pdf',storage_path:'geheim/pfad/archiv.pdf'},
+    {id:ID(45),produkt_id:ID(11),art:'zertifikat',name:'Foto.jpg',mime_type:'image/jpeg',storage_path:'geheim/pfad/foto.jpg'}
+  ],
+  office_terminplan_templates:[
+    {phase:'LPH3',title:'Muster-Terminplan LPH 3',description:'Referenzterminplan',version:'1.7',status:'Office Standard',is_active:true,created_by:PERSON,updated_at:'2026-12-01T08:00:00Z',
+      state:{project:{name:'Muster LPH 3'},groups:[{id:'g01',wbs:'1',name:'Grundlagen'}],tasks:[
+        {id:'t001',name:'Planungsgrundlagen sichten',group:'g01',type:'task',durationAT:5,dependencies:[],owner:'ARC',progress:0},
+        {id:'t002',name:'Freigabe',group:'g01',type:'milestone',durationAT:0,dependencies:[{rel:'EA',pred:'t001',lagDays:2},{rel:'AA',pred:'t001',lagDays:0}],owner:'Auftraggeber + ARC',note:'Hinweis'},
+        {id:'t003',name:'Alt',group:'g01',type:'task',durationAT:3,pred:'t002',rel:'EA',optional:true}]}},
+    {phase:'LPH5',title:'Muster-Terminplan LPH 5',version:'0.3',status:'Office Standard',is_active:true,state:{groups:[],tasks:[]}},
+    {phase:'LPH2',title:'Inaktiv',version:'0.1',is_active:false,state:{}}
+  ]
+};
+
+// Eine kleine Attrappe von supabase-js: wendet eq, in und is an, merkt sich jede Abfrage und gibt ganze Zeilen zurück
+// (auch Spalten, die nicht genannt wurden): so prüfen die Tests die Liste der Felder, nicht nur die Abfrage.
+function fakeSb(log=[]){
+  const make=table=>{
+    const q={table,select:null,filters:[]};log.push(q);
+    const api={
+      select(cols){q.select=cols;return api},
+      eq(c,v){q.filters.push(r=>r[c]===v);return api},
+      in(c,vs){q.filters.push(r=>vs.includes(r[c]));return api},
+      is(c,v){q.filters.push(r=>(r[c]??null)===v);return api},
+      order(){return api},limit(n){q.limit=n;return api},
+      then(ok,bad){
+        const data=(DB[table]||[]).filter(r=>q.filters.every(f=>f(r))).slice(0,q.limit||Infinity).map(r=>({...r}));
+        return Promise.resolve({data,error:null}).then(ok,bad);
+      }
+    };
+    return api;
+  };
+  const storage={from:bucket=>({download:async path=>{log.push({storage:bucket,path});return {data:new Blob(['%PDF']),error:null}}})};
+  return {from:make,storage};
+}
+const extractText=async()=>({text:'A'.repeat(25000)+'ENDE'});
+const werkzeuge=(log=[])=>createMusterTools({sb:fakeSb(log),extractText});
+const ERLAUBT=new Set(['office_produkte','office_produkt_preise','office_produkt_dokumente','office_hersteller','office_terminplan_templates']);
+function sauber(wert,wo){
+  const s=JSON.stringify(wert);
+  for(const g of GEHEIM)assert.ok(!s.includes(g),`${wo}: «${g}» darf nie hinaus`);
+  for(const k of ['storage_path','created_by','geprueft_von','projekt_id','projekt_bezeichnung','kommentar','ansprechpartner','telefon','email','adresse','notiz','"menge"'])
+    assert.ok(!s.includes(k),`${wo}: Feld ${k} darf nie hinaus`);
+}
+
+test('Abfragen nennen ihre Spalten: keine Personen, Projekte, Kontakte, Notizen; nur fünf Tabellen',async()=>{
+  for(const [name,cols] of Object.entries(SPALTEN)){
+    assert.doesNotMatch(cols,/\*|created_by|geprueft_von|ansprechpartner|telefon|email|adresse|notiz|kommentar|menge|raeume|person/,name);
+  }
+  assert.match(SPALTEN.preise,/projekt_id,projekt_bezeichnung$/,'nur, um solche Zeilen zu verwerfen');
+  const log=[],t=werkzeuge(log);
+  await t.overview();await t.searchProducts({query:'kalkstein'});await t.readProduct({produkt_id:ID(10)});
+  await t.readDocument({dokument_id:ID(40)});await t.searchManufacturers({});await t.readManufacturer({hersteller_id:ID(1)});
+  await t.scheduleTemplates({phase:'LPH3'});
+  for(const q of log.filter(q=>q.table)){
+    assert.ok(ERLAUBT.has(q.table),'nie '+q.table);
+    assert.ok(q.select&&!q.select.includes('*'),q.table+' nennt seine Spalten');
+  }
+  assert.deepEqual(log.filter(q=>q.storage).map(q=>q.storage),['office-produkte']);
+});
+
+test('Übersicht: Zahlen je Kategorie, aktive Muster-Terminpläne, öffentliche Seiten, was nie dabei ist',async()=>{
+  const o=await werkzeuge().overview();
+  sauber(o,'overview');
+  assert.deepEqual(o.produktbibliothek,{produkte:2,geprueft:1,je_kategorie:{'Bodenbeläge':1,'Licht':1}});
+  assert.equal(o.herstellerkatalog.firmen,2);
+  assert.deepEqual(o.muster_terminplaene.map(t=>[t.phase,t.version,t.vorgaenge]),[['LPH3','1.7',3],['LPH5','0.3',0]]);
+  assert.deepEqual(o.oeffentliche_seiten,OEFFENTLICHE_SEITEN);
+  assert.match(o.inhalt,/Nie dabei: Projekte .*Kontaktprotokoll\./);
+});
+
+test('Produkte suchen: Wörter, Kategorie, Hersteller; archivierte nie; kurz mit Listenpreis und Dokumentarten',async()=>{
+  const t=werkzeuge();
+  const alle=await t.searchProducts({});
+  sauber(alle,'search_products');
+  assert.deepEqual(alle.produkte.map(p=>p.name),['Kalkstein, geschliffen','Strahler 3000 K']);
+  const k=alle.produkte[0];
+  assert.deepEqual(k.listenpreis,{betrag:89.5,einheit:'m²',stand:'2026-10-01',quelle:'Preisliste 2026, S. 12',kg:'352',gewerk:'NAT'});
+  assert.deepEqual(k.dokumente,['Datenblatt','EPD']);
+  assert.equal(k.fehlende_angaben,1);
+  assert.equal(k.hersteller,'Steinwerk Beispiel','der Name aus dem Herstellerkatalog');
+  assert.deepEqual((await t.searchProducts({kategorie:'Licht'})).produkte.map(p=>p.name),['Strahler 3000 K']);
+  assert.deepEqual((await t.searchProducts({query:'rutschhemmung R10'})).produkte.map(p=>p.name),['Kalkstein, geschliffen'],'auch in den Merkmalen');
+  assert.deepEqual((await t.searchProducts({hersteller:'leuchten'})).produkte.map(p=>p.name),['Strahler 3000 K']);
+  assert.equal((await t.searchProducts({query:'archiviertes'})).gesamt,0);
+  await assert.rejects(()=>t.searchProducts({kategorie:'Möbel'}),e=>e instanceof ToolError&&/Unbekannte Kategorie/.test(e.message));
+});
+
+test('Produkt lesen: Merkmale mit Seite, fehlende Angaben, nur Listenpreise ohne Projekt, nur lesbare Dokumentarten',async()=>{
+  const t=werkzeuge();
+  const p=await t.readProduct({produkt_id:ID(10)});
+  sauber(p,'read_product');
+  assert.deepEqual(p.merkmale,[{feld:'Format',wert:'60 × 60 cm',seite:2},{feld:'Rutschhemmung',wert:'R10',seite:3}]);
+  assert.deepEqual(p.fehlende_angaben,['Abriebklasse']);
+  assert.deepEqual(p.listenpreise,[{betrag:89.5,einheit:'m²',stand:'2026-10-01',quelle:'Preisliste 2026, S. 12',kg:'352',gewerk:'NAT'}],
+    'Angebote, Abrechnungen, Ansätze und Listenpreise mit Projekt bleiben drin');
+  assert.deepEqual(p.dokumente.map(d=>[d.art,d.name,d.lesbar]),[['Datenblatt','Datenblatt Jura.pdf',true],['EPD','EPD Jura.pdf',true]]);
+  assert.equal(p.geprueft,true);assert.equal(p.geprueft_am,'2026-11-22');
+  assert.equal(p.quelle_url,'https://steinwerk.example/jura');
+  await assert.rejects(()=>t.readProduct({produkt_id:ID(12)}),/nicht \(mehr\) in der Produktbibliothek/);
+  await assert.rejects(()=>t.readProduct({produkt_id:'Kalkstein'}),/Unbekannte Produkt-ID/);
+  for(const art of ['listenpreis_material','angebot_material','angebot_eingebaut','ansatz_kobe','abrechnung'])
+    assert.equal(istListenpreis({art,projekt_id:null}),art==='listenpreis_material',art);
+});
+
+test('Dokument lesen: nur Datenblätter und Nachweise lebender Produkte, als Text und in Teilen',async()=>{
+  const log=[],t=werkzeuge(log);
+  const d=await t.readDocument({dokument_id:ID(40)});
+  sauber(d,'read_document');
+  assert.equal(d.dokument.name,'Datenblatt Jura.pdf');assert.equal(d.produkt.name,'Kalkstein, geschliffen');
+  assert.equal(d.text.length,20000);assert.equal(d.next_offset,20000);assert.equal(d.zeichen,25004);
+  const rest=await t.readDocument({dokument_id:ID(40),offset:20000});
+  assert.match(rest.text,/ENDE$/);assert.equal(rest.next_offset,undefined);
+  for(const [doc,muster] of [[ID(41),/gibt es hier nicht/],[ID(42),/gibt es hier nicht/],[ID(44),/nicht mehr in der Produktbibliothek/],['../x',/Unbekannte Dokument-ID/]])
+    await assert.rejects(()=>t.readDocument({dokument_id:doc}),e=>e instanceof ToolError&&muster.test(e.message),String(doc));
+  assert.deepEqual(log.filter(q=>q.storage).map(q=>q.path),['geheim/pfad/datenblatt.pdf','geheim/pfad/datenblatt.pdf'],'nur das erlaubte Dokument wird geladen');
+  const bild=await t.readDocument({dokument_id:ID(45)});
+  assert.equal(bild.hinweis,'Ein Bild, kein Text.');
+  assert.equal(DOKUMENT_ARTEN.includes('angebot')||DOKUMENT_ARTEN.includes('preisliste')||DOKUMENT_ARTEN.includes('sonstiges')||DOKUMENT_ARTEN.includes('bild'),false);
+});
+
+test('Hersteller: Firma, Typ, Kategorien, Angebot, Website, Produkte; nie Kontakte, Adresse, Notizen oder das Protokoll',async()=>{
+  const log=[],t=werkzeuge(log);
+  const s=await t.searchManufacturers({});
+  sauber(s,'search_manufacturers');
+  assert.deepEqual(s.hersteller.map(h=>[h.firma,h.typ,h.produkte_in_der_bibliothek]),[['Steinwerk Beispiel','Hersteller',1],['Leuchten Beispiel','Systemhersteller',1]]);
+  assert.deepEqual((await t.searchManufacturers({kategorie:'licht'})).hersteller.map(h=>h.firma),['Leuchten Beispiel']);
+  assert.deepEqual((await t.searchManufacturers({typ:'Systemhersteller'})).hersteller.map(h=>h.firma),['Leuchten Beispiel']);
+  assert.deepEqual((await t.searchManufacturers({query:'naturstein'})).hersteller.map(h=>h.firma),['Steinwerk Beispiel']);
+  const h=await t.readManufacturer({hersteller_id:ID(1)});
+  sauber(h,'read_manufacturer');
+  assert.deepEqual(h,{id:ID(1),firma:'Steinwerk Beispiel',typ:'Hersteller',kategorien:['Bodenbeläge','Wandbeläge'],angebot:'Naturstein, Platten',
+    website:'https://steinwerk.example',stand:'2026-11-20',produkte_in_der_bibliothek:1,produkte:[{id:ID(10),name:'Kalkstein, geschliffen',kategorie:'Bodenbeläge',geprueft:true}]});
+  await assert.rejects(()=>t.readManufacturer({hersteller_id:ID(3)}),/nicht \(mehr\) im Herstellerkatalog/);
+  assert.ok(!log.some(q=>q.table==='office_hersteller_kontakte'||q.table==='office_produkt_verwendungen'));
+});
+
+test('Muster-Terminpläne: ohne Phase die Liste, mit Phase Gruppen und Vorgänge mit Abhängigkeiten und Rollen',async()=>{
+  const t=werkzeuge();
+  const liste=await t.scheduleTemplates({});
+  assert.deepEqual(liste.muster_terminplaene.map(m=>m.titel),['Muster-Terminplan LPH 3','Muster-Terminplan LPH 5'],'nur aktive');
+  const lph3=(await t.scheduleTemplates({phase:'lph 3'})).muster_terminplaene[0];
+  sauber(lph3,'schedule_templates');
+  assert.deepEqual(lph3.gruppen_liste,[{id:'g01',psp:'1',name:'Grundlagen'}]);
+  assert.deepEqual(lph3.vorgaenge_liste,[
+    {id:'t001',name:'Planungsgrundlagen sichten',gruppe:'Grundlagen',art:'Vorgang',dauer_at:5,zustaendig:'ARC'},
+    {id:'t002',name:'Freigabe',gruppe:'Grundlagen',art:'Meilenstein',dauer_at:0,vorgaenger:[{id:'t001',art:'EA',versatz_at:2},{id:'t001',art:'AA'}],zustaendig:'Auftraggeber + ARC',hinweis:'Hinweis'},
+    {id:'t003',name:'Alt',gruppe:'Grundlagen',art:'Vorgang',dauer_at:3,vorgaenger:[{id:'t002',art:'EA'}],optional:true}]);
+  await assert.rejects(()=>t.scheduleTemplates({phase:'LPH0'}),/LPH 1 bis LPH 9/);
+  await assert.rejects(()=>t.scheduleTemplates({phase:'LPH2'}),/keinen aktiven Muster-Terminplan/);
+});
+
+test('Der Server: eigene OAuth-Metadaten, eigenes 401, nur aktive Mitglieder, nur Lesewerkzeuge, kein Dienstschlüssel',()=>{
+  const src=read('supabase/functions/office-muster-mcp/index.ts');
+  assert.match(src,/const RESOURCE=SUPABASE_URL\+"\/functions\/v1\/office-muster-mcp";/);
+  assert.match(src,/authorization_servers:\[SUPABASE_URL\+"\/auth\/v1"\]/);
+  assert.match(src,/"WWW-Authenticate":`Bearer resource_metadata="\$\{METADATA_URL\}"/);
+  assert.match(src,/if\(memberError\|\|!member\?\.is_active\)return json\(\{error:"not_an_active_member"/);
+  assert.match(src,/if\(member\.must_change_password\)/);
+  assert.doesNotMatch(src,/SERVICE_ROLE|service_role|readOnlyHint:false|WRITE/);
+  const tools=[...src.matchAll(/server\.registerTool\("([a-z_]+)"/g)].map(m=>m[1]);
+  assert.deepEqual(tools,['overview','search_products','read_product','read_document','search_manufacturers','read_manufacturer','schedule_templates']);
+  assert.equal((src.match(/annotations:READ\}/g)||[]).length,tools.length,'jedes Werkzeug nur lesend');
+  assert.doesNotMatch(src,/office-mcp\/|office-tools|office-wissen|office-akte/,'keine Werkzeuge des vollen Connectors');
+  assert.match(read('supabase/config.toml'),/\[functions\.office-muster-mcp\]\nverify_jwt = false\nentrypoint = "\.\/functions\/office-muster-mcp\/index\.ts"/);
+  assert.match(read('.github/workflows/verify-romy-engine.yml'),/run: deno check supabase\/functions\/office-muster-mcp\/index\.ts/);
+});
+
+test('Die öffentlichen Seiten gibt es im Repo und sie brauchen keine Anmeldung',()=>{
+  for(const s of OEFFENTLICHE_SEITEN){
+    const datei=new URL(s.url).pathname.slice(1);
+    assert.ok(existsSync(new URL('../'+datei,import.meta.url)),datei);
+    assert.doesNotMatch(read(datei),/supabase/i,datei+' lädt keine Daten des Office');
+  }
+});
