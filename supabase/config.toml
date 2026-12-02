@@ -50,6 +50,12 @@ entrypoint = "./functions/office-romy-mission-runner/index.ts"
 verify_jwt = false
 entrypoint = "./functions/office-mcp/index.ts"
 
+# Muster-Zugang (02.12.2026): nur lesen, Produktbibliothek, Herstellerkatalog und Muster-Terminpläne für einen Assistenten
+# außerhalb des Office (Dot in ChatGPT). Antwortet selbst mit 401 und dem Verweis auf die OAuth-Metadaten, wie office-mcp.
+[functions.office-muster-mcp]
+verify_jwt = false
+entrypoint = "./functions/office-muster-mcp/index.ts"
+
 # Abgleich Fristen ↔ Projektwissen. Called on weekday mornings by the database cron with its own secret in the body
 # (office_abgleich in isabella_runtime_secrets); anything else gets 401.
 [functions.office-abgleich]

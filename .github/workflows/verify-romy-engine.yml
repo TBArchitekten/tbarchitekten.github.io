@@ -50,3 +50,5 @@ jobs:
             supabase/functions/window-akte-pflege/index.ts
       - name: Type-check OAuth-scoped Office MCP connector
         run: deno check supabase/functions/office-mcp/index.ts
+      - name: Type-check the read-only Muster connector (Produktbibliothek, Herstellerkatalog, Muster-Terminpläne)
+        run: deno check supabase/functions/office-muster-mcp/index.ts

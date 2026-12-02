@@ -17,6 +17,22 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-02 · Muster-Zugang nur zum Lesen für einen Assistenten außerhalb des Office · Claude
+- Qué cambió y por qué: Gari (02.12.2026) will, dass Dot (OpenAI, in seinem ChatGPT) mit allem arbeiten kann, was das Büro als Muster nutzt, ohne Projekte oder Personen zu sehen: «sí haz el conector y todo lo necesario para que funcione».
+  - Neuer MCP-Connector `office-muster-mcp`, nur Lesewerkzeuge: Übersicht, Produkte suchen und lesen, Dokumente lesen (Datenblatt, Anleitungen, Leistungserklärung, EPD, Zertifikat, Sicherheitsdatenblatt), Hersteller suchen und lesen, Muster-Terminpläne.
+  - Nie dabei: Projekte und Verwendungen, Personen, Angebote, Ansätze und Abrechnungen, Ansprechpartner, Adresse, Telefon, E-Mail, Notizen, das Kontaktprotokoll, Angebots- und interne Preislisten-Dokumente. Jede Abfrage nennt ihre Spalten; jede Antwort entsteht aus einer festen Liste von Feldern.
+  - Die Vorlage der Kostenberechnung bleibt draußen, bis mit Gari geklärt ist, was sie enthält.
+  - Anmeldung wie beim Office-Connector für Claude (OAuth von Supabase, Login der Person, nur aktive Mitglieder).
+- Archivos: neu `supabase/functions/office-muster-mcp/index.ts` und `office-muster.mjs`, `tests/office-muster-mcp.test.mjs`, `docs/OFFICE-MUSTER-CONNECTOR.md`; geändert `supabase/config.toml` (`verify_jwt = false`, die Funktion antwortet selbst mit 401), `.github/workflows/verify-romy-engine.yml` (Deno-Prüfung), `docs/OFFICE-CONNECTOR.md` (Verweis).
+- Base de datos: ninguna.
+- Deploy de funciones: `office-muster-mcp` (nach dem Merge).
+- Cómo se probó: `node --test` 754 grün, neu 9 Tests mit erfundenen Zeilen, in denen alles Verbotene steht (nichts davon kommt heraus); `deno check` der neuen Funktion und von `office-mcp` grün.
+- Quedó pendiente o sin probar: das Verbinden in ChatGPT macht Gari (Schritte in `docs/OFFICE-MUSTER-CONNECTOR.md`); erst dann ist die Anmeldung mit ChatGPT echt geprüft.
+- Riesgos o decisiones que necesitan a Gari: ob die Vorlage der Kostenberechnung dazukommt.
+- PR: (folgt)
+
+---
+
 ### 2026-12-01 · Herstellerkarten öffnen mit einem Klick · Claude
 - Qué cambió y por qué: Gari (01.12.2026) auf die Frage, ob die Karten im Herstellerkatalog wie die Produktkarten öffnen sollen: «Sí, hazlo también».
   - Ein Klick irgendwo auf die Karte einer Firma öffnet das Firmenblatt, nicht nur der Name.
