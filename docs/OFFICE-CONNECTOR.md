@@ -33,6 +33,8 @@ Permite que Claude (claude.ai en web, escritorio y móvil) trabaje dentro de TBA
 
 Fuera por diseño: los chats con Romy y sus memorias, y los Threads (son privados).
 
+Para un asistente fuera del Office (p. ej. Dot en ChatGPT) hay un conector aparte, solo de lectura y solo con lo que la oficina usa como Muster: `docs/OFFICE-MUSTER-CONNECTOR.md`.
+
 ## Pasar a un proyecto lo de un chat de Claude («pásalo al Office»)
 
 Basta con decirlo cuando haya un resultado, no solo al final: al cerrar una investigación, al decidir algo o antes de dejar el chat unos días, también varias veces en el mismo chat (desde la segunda vez pasa solo lo nuevo o cambiado). Claude abre el proyecto, comparte lo trabajado como aporte (`share_knowledge`), lo integra en las páginas del **Projektwissen** (`read_page`, `write_page`: crea, une, actualiza y enlaza páginas, y marca las contradicciones), anota las decisiones (`record_decision`) y resume en 3–5 líneas qué cambió. El equipo lo lee en Work → **Wissen**, deja notas o correcciones, y la dirección del proyecto confirma las decisiones. Concepto, modelo y reglas: `PROJEKTWISSEN.md`.
