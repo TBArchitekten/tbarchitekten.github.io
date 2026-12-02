@@ -4,16 +4,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
-import {createMusterTools,ToolError,SPALTEN,DOKUMENT_ARTEN,OEFFENTLICHE_SEITEN,istListenpreis} from '../supabase/functions/office-muster-mcp/office-muster.mjs';
+import {createMusterTools,ToolError,SPALTEN,DOKUMENT_ARTEN,OEFFENTLICHE_SEITEN,istListenpreis,projektSchwaerzer} from '../supabase/functions/office-muster-mcp/office-muster.mjs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 
 const ID=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const P=ID(900),PERSON=ID(901);
 // Alles, was in einer Antwort nie auftauchen darf.
-const GEHEIM=['PERSON-GEHEIM','ANGEBOT-GEHEIM','PROJEKT-GEHEIM','Projekt Geheimhaus','KOMMENTAR-GEHEIM','Frau Kontakt','kontakt@firma.invalid',
+const GEHEIM=['2490','2491','Geheimhaus','Testweg','PERSON-GEHEIM','ANGEBOT-GEHEIM','PROJEKT-GEHEIM','Projekt Geheimhaus','KOMMENTAR-GEHEIM','Frau Kontakt','kontakt@firma.invalid',
   '+49 000 000','Musterweg 1','NOTIZ-GEHEIM','VERWENDUNG-GEHEIM','KONTAKTPROTOKOLL-GEHEIM','geheim/pfad','Angebot Geheimhaus.pdf','Preisliste intern.pdf',PERSON,P];
 
 const DB={
+  // Nur zum Schwärzen gelesen: Nummern und Namen der Projekte gehen nie hinaus.
+  office_projects:[{id:P,number:'2490',name:'Geheimhaus',status:'aktiv'},{id:ID(902),number:'2491',name:'Schwarz Testweg',status:'archiviert'}],
   office_hersteller:[
     {id:ID(1),firma:'Steinwerk Beispiel',typ:'hersteller',kategorien:['bodenbelag','wandbelag'],produkte:'Naturstein, Platten',website:'https://steinwerk.example',
       adresse:'Musterweg 1',telefon:'+49 000 000',email:'kontakt@firma.invalid',ansprechpartner:'Frau Kontakt',notiz:'NOTIZ-GEHEIM',archiviert:false,created_by:PERSON,updated_at:'2026-11-20T10:00:00Z'},
@@ -23,7 +25,7 @@ const DB={
   office_hersteller_kontakte:[{id:ID(50),hersteller_id:ID(1),projekt_id:P,person_id:PERSON,art:'angebot',notiz:'KONTAKTPROTOKOLL-GEHEIM'}],
   office_produkte:[
     {id:ID(10),typ:'produkt',kategorie:'bodenbelag',name:'Kalkstein, geschliffen',hersteller:'Steinwerk',hersteller_id:ID(1),serie:'Jura',familie:'Kalkstein',
-      beschreibung:'Bodenplatte aus Kalkstein',merkmale:[{feld:'Format',wert:'60 × 60 cm',seite:2},{feld:'Rutschhemmung',wert:'R10',seite:3},{feld:'',wert:'leer'}],
+      beschreibung:'Bodenplatte aus Kalkstein. Der Ansatz von 2490 enthält den ganzen Aufbau, in Geheimhaus nur das Deck. Farbe schwarz wie bei Schwarz Testweg.',merkmale:[{feld:'Format',wert:'60 × 60 cm',seite:2},{feld:'Rutschhemmung',wert:'R10',seite:3},{feld:'',wert:'leer'}],
       fehlend:['Abriebklasse'],farbe:'#d9d3c5',quelle_url:'https://steinwerk.example/jura',bestand:false,status:'geprueft',geprueft_von:PERSON,geprueft_am:'2026-11-22T09:00:00Z',
       archiviert:false,created_by:PERSON,updated_at:'2026-11-22T09:00:00Z'},
     {id:ID(11),typ:'produkt',kategorie:'licht',name:'Strahler 3000 K',hersteller:null,hersteller_id:ID(2),beschreibung:'Stromschienenstrahler',merkmale:[],fehlend:[],
@@ -80,9 +82,9 @@ function fakeSb(log=[]){
   const storage={from:bucket=>({download:async path=>{log.push({storage:bucket,path});return {data:new Blob(['%PDF']),error:null}}})};
   return {from:make,storage};
 }
-const extractText=async()=>({text:'A'.repeat(25000)+'ENDE'});
+const extractText=async()=>({text:'A'.repeat(25000)+'ENDE Geheimhaus, Länge 2490 mm'});
 const werkzeuge=(log=[])=>createMusterTools({sb:fakeSb(log),extractText});
-const ERLAUBT=new Set(['office_produkte','office_produkt_preise','office_produkt_dokumente','office_hersteller','office_terminplan_templates']);
+const ERLAUBT=new Set(['office_produkte','office_produkt_preise','office_produkt_dokumente','office_hersteller','office_terminplan_templates','office_projects']);
 function sauber(wert,wo){
   const s=JSON.stringify(wert);
   for(const g of GEHEIM)assert.ok(!s.includes(g),`${wo}: «${g}» darf nie hinaus`);
@@ -90,11 +92,12 @@ function sauber(wert,wo){
     assert.ok(!s.includes(k),`${wo}: Feld ${k} darf nie hinaus`);
 }
 
-test('Abfragen nennen ihre Spalten: keine Personen, Projekte, Kontakte, Notizen; nur fünf Tabellen',async()=>{
+test('Abfragen nennen ihre Spalten: keine Personen, Kontakte, Notizen; Projekte nur zum Schwärzen; sechs Tabellen',async()=>{
   for(const [name,cols] of Object.entries(SPALTEN)){
     assert.doesNotMatch(cols,/\*|created_by|geprueft_von|ansprechpartner|telefon|email|adresse|notiz|kommentar|menge|raeume|person/,name);
   }
   assert.match(SPALTEN.preise,/projekt_id,projekt_bezeichnung$/,'nur, um solche Zeilen zu verwerfen');
+  assert.equal(SPALTEN.projekte,'number,name','nur, um Projekte in Freitexten zu schwärzen');
   const log=[],t=werkzeuge(log);
   await t.overview();await t.searchProducts({query:'kalkstein'});await t.readProduct({produkt_id:ID(10)});
   await t.readDocument({dokument_id:ID(40)});await t.searchManufacturers({});await t.readManufacturer({hersteller_id:ID(1)});
@@ -139,6 +142,8 @@ test('Produkt lesen: Merkmale mit Seite, fehlende Angaben, nur Listenpreise ohne
   sauber(p,'read_product');
   assert.deepEqual(p.merkmale,[{feld:'Format',wert:'60 × 60 cm',seite:2},{feld:'Rutschhemmung',wert:'R10',seite:3}]);
   assert.deepEqual(p.fehlende_angaben,['Abriebklasse']);
+  assert.equal(p.beschreibung,'Bodenplatte aus Kalkstein. Der Ansatz von [Projekt] enthält den ganzen Aufbau, in [Projekt] nur das Deck. Farbe schwarz wie bei [Projekt].',
+    'Projektnummern und -namen werden geschwärzt, die Farbe bleibt'); 
   assert.deepEqual(p.listenpreise,[{betrag:89.5,einheit:'m²',stand:'2026-10-01',quelle:'Preisliste 2026, S. 12',kg:'352',gewerk:'NAT'}],
     'Angebote, Abrechnungen, Ansätze und Listenpreise mit Projekt bleiben drin');
   assert.deepEqual(p.dokumente.map(d=>[d.art,d.name,d.lesbar]),[['Datenblatt','Datenblatt Jura.pdf',true],['EPD','EPD Jura.pdf',true]]);
@@ -155,9 +160,9 @@ test('Dokument lesen: nur Datenblätter und Nachweise lebender Produkte, als Tex
   const d=await t.readDocument({dokument_id:ID(40)});
   sauber(d,'read_document');
   assert.equal(d.dokument.name,'Datenblatt Jura.pdf');assert.equal(d.produkt.name,'Kalkstein, geschliffen');
-  assert.equal(d.text.length,20000);assert.equal(d.next_offset,20000);assert.equal(d.zeichen,25004);
+  assert.equal(d.text.length,20000);assert.equal(d.next_offset,20000);assert.equal(d.zeichen,25029);
   const rest=await t.readDocument({dokument_id:ID(40),offset:20000});
-  assert.match(rest.text,/ENDE$/);assert.equal(rest.next_offset,undefined);
+  assert.match(rest.text,/ENDE \[Projekt\], Länge 2490 mm$/,'im Dokument nur die Namen; Zahlen sind dort Maße');assert.equal(rest.next_offset,undefined);
   for(const [doc,muster] of [[ID(41),/gibt es hier nicht/],[ID(42),/gibt es hier nicht/],[ID(44),/nicht mehr in der Produktbibliothek/],['../x',/Unbekannte Dokument-ID/]])
     await assert.rejects(()=>t.readDocument({dokument_id:doc}),e=>e instanceof ToolError&&muster.test(e.message),String(doc));
   assert.deepEqual(log.filter(q=>q.storage).map(q=>q.path),['geheim/pfad/datenblatt.pdf','geheim/pfad/datenblatt.pdf'],'nur das erlaubte Dokument wird geladen');
@@ -219,4 +224,16 @@ test('Die öffentlichen Seiten gibt es im Repo und sie brauchen keine Anmeldung'
     assert.ok(existsSync(new URL('../'+datei,import.meta.url)),datei);
     assert.doesNotMatch(read(datei),/supabase/i,datei+' lädt keine Daten des Office');
   }
+});
+
+test('Schwärzen: Nummern und Namen der Projekte als ganze Wörter; Alltagswörter und Teile anderer Wörter bleiben',()=>{
+  const ohne=projektSchwaerzer([{number:'2490',name:'Geheimhaus'},{number:'2491',name:'Schwarz Testweg'},{number:'IHKS',name:'IHK Beispielstraße'},{number:'12',name:'Bau'}]);
+  assert.equal(ohne('Ansatz 2490 und 24901 und A2490'),'Ansatz [Projekt] und 24901 und A2490');
+  assert.equal(ohne('geheimhaus, GEHEIMHAUS und Geheimhauser'),'[Projekt], [Projekt] und Geheimhauser');
+  assert.equal(ohne('Schwarz Testweg; Testweg; schwarz eloxiert; Schwarz'),'[Projekt]; [Projekt]; schwarz eloxiert; Schwarz');
+  assert.equal(ohne('IHKS und IHK Beispielstraße und Beispielstraße'),'[Projekt] und [Projekt] und [Projekt]');
+  assert.equal(ohne('Länge 2490 mm',{nummern:false}),'Länge 2490 mm');
+  assert.equal(ohne('Bau 12'),'Bau 12','zu kurze Nummern und Namen bleiben');
+  assert.equal(projektSchwaerzer([])('2490 Geheimhaus'),'2490 Geheimhaus');
+  assert.equal(ohne(null),null);
 });
