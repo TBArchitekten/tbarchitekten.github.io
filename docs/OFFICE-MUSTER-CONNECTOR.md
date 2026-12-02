@@ -28,7 +28,7 @@ Las Anleitungen y las Bürovorlagen ya son páginas públicas (`planner-lph3-hil
 - **Documentos internos:** ofertas, listas de precios internas y «sonstiges».
 - **Plantilla de la Kostenberechnung:** queda fuera hasta revisar con Gari qué contiene.
 
-Cada consulta nombra sus columnas, y cada respuesta se arma con una lista fija de campos. Las pruebas (`tests/office-muster-mcp.test.mjs`) dan al conector filas inventadas que llevan todo lo prohibido y comprueban que nada de eso sale.
+Cada consulta nombra sus columnas, y cada respuesta se arma con una lista fija de campos. En los textos libres de la oficina (descripción, características, datos que faltan, origen de un precio, qué ofrece una firma, nombres de archivo) los números y nombres de los proyectos salen como «[Projekt]»; en el texto de un documento solo los nombres, porque ahí los números de cuatro cifras suelen ser medidas. Las palabras de un nombre que también son de uso común (p. ej. un color) no se tocan. Las pruebas (`tests/office-muster-mcp.test.mjs`) dan al conector filas inventadas que llevan todo lo prohibido y comprueban que nada de eso sale.
 
 ## Conectarlo en ChatGPT (una vez, en la web)
 

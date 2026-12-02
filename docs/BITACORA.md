@@ -17,6 +17,18 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-02 · Muster-Zugang: Projekte auch in Freitexten geschwärzt · Claude
+- Qué cambió y por qué: Bei der Prüfung nach dem Deploy (#272) zeigte sich, dass eine Produktbeschreibung die Ansätze zweier Projekte mit deren Nummern vergleicht. Der Muster-Zugang verspricht «nie Projekte»; deshalb werden jetzt in allen Freitexten des Büros (Beschreibung, Merkmale, fehlende Angaben, Quelle eines Listenpreises, Angebot einer Firma, Datei- und Produktnamen) Nummern und Namen der Projekte zu «[Projekt]». Im Text eines Dokuments nur die Namen: dort sind vierstellige Zahlen meist Maße. Wörter eines Projektnamens, die zugleich Alltagswörter sind (etwa eine Farbe), bleiben.
+- Archivos: `supabase/functions/office-muster-mcp/office-muster.mjs` (`projektSchwaerzer`, liest dafür nur `office_projects.number,name`), `tests/office-muster-mcp.test.mjs`, `docs/OFFICE-MUSTER-CONNECTOR.md`.
+- Base de datos: ninguna.
+- Deploy de funciones: `office-muster-mcp`.
+- Cómo se probó: `node --test` 755 grün (neu: Schwärzen als ganze Wörter, Alltagswörter bleiben, im Dokument nur Namen); `deno check` grün.
+- Quedó pendiente o sin probar: nada Neues.
+- Riesgos o decisiones que necesitan a Gari: ninguno.
+- PR: #273
+
+---
+
 ### 2026-12-02 · Muster-Zugang nur zum Lesen für einen Assistenten außerhalb des Office · Claude
 - Qué cambió y por qué: Gari (02.12.2026) will, dass Dot (OpenAI, in seinem ChatGPT) mit allem arbeiten kann, was das Büro als Muster nutzt, ohne Projekte oder Personen zu sehen: «sí haz el conector y todo lo necesario para que funcione».
   - Neuer MCP-Connector `office-muster-mcp`, nur Lesewerkzeuge: Übersicht, Produkte suchen und lesen, Dokumente lesen (Datenblatt, Anleitungen, Leistungserklärung, EPD, Zertifikat, Sicherheitsdatenblatt), Hersteller suchen und lesen, Muster-Terminpläne.

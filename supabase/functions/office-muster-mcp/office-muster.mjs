@@ -4,7 +4,8 @@
 // Nie dabei: Projekte und wo ein Produkt verwendet wird, Personen, Angebote, Ansätze und Abrechnungen, Ansprechpartner,
 // Adressen, Telefon, E-Mail, Notizen und das Kontaktprotokoll. Der Filter steht hier, nicht in den Rechten der
 // angemeldeten Person (die sieht mehr): jede Abfrage nennt ihre Spalten, und jede Antwort entsteht aus einer festen Liste
-// von Feldern. Nur lesen; nichts wird geändert.
+// von Feldern. In Freitexten des Büros werden Nummern und Namen der Projekte zu «[Projekt]» (02.12.2026: eine
+// Produktbeschreibung verglich die Ansätze zweier Projekte). Nur lesen; nichts wird geändert.
 
 export class ToolError extends Error {}
 
@@ -18,7 +19,9 @@ export const SPALTEN = {
   preise: 'produkt_id,art,betrag,einheit,stand,quelle,kg,gewerk,projekt_id,projekt_bezeichnung',
   dokumente: 'id,produkt_id,art,name,mime_type,seiten,storage_path,created_at',
   hersteller: 'id,firma,typ,kategorien,produkte,website,updated_at',
-  vorlagen: 'phase,title,description,version,status,state,updated_at'
+  vorlagen: 'phase,title,description,version,status,state,updated_at',
+  // Nur, um Projektnummern und -namen in Freitexten zu schwärzen; sie gehen nie hinaus.
+  projekte: 'number,name'
 };
 export const KATEGORIEN = {
   bodenbelag: 'Bodenbeläge', wandbelag: 'Wandbeläge', decke: 'Decken', fassade: 'Fassade', fenster_tueren: 'Fenster und Türen',
@@ -57,6 +60,33 @@ function id(value, was) {
   if (!UUID.test(v)) throw new ToolError(`Unbekannte ${was}-ID. Erst suchen, dann die ID aus dem Ergebnis nehmen.`);
   return v.toLowerCase();
 }
+// Wörter aus Projektnamen, die zugleich Alltagswörter sind (eine Farbe im Datenblatt bleibt eine Farbe).
+const ALLTAGSWOERTER = new Set(['schwarz', 'weiss', 'grau', 'braun', 'gruen', 'roth', 'rot', 'blau', 'gelb', 'haus', 'villa', 'museum', 'neubau', 'umbau',
+  'sanierung', 'wohnhaus', 'wohnung', 'buero', 'halle', 'schule', 'kita']);
+const regexText = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const alsWort = t => `(?<![\\p{L}\\p{N}])${regexText(t)}(?![\\p{L}\\p{N}])`;
+// Aus der Liste der Projekte: eine Funktion, die Projektnummern (ab drei Zeichen) und Projektnamen (ganz, und einzelne
+// Wörter ab fünf Buchstaben außer Alltagswörtern) durch «[Projekt]» ersetzt. Bei Dokumenten ohne die Nummern: dort
+// sind vierstellige Zahlen meist Maße und Werte.
+export function projektSchwaerzer(projekte = []) {
+  const nummern = [...new Set(projekte.map(p => String(p?.number || '').trim()).filter(n => n.length >= 3))];
+  const namen = new Set();
+  for (const p of projekte) {
+    const name = String(p?.name || '').trim();
+    if (name.length >= 4) namen.add(name);
+    for (const w of name.split(/[\s,;:()\/–-]+/)) if (w.length >= 5 && !ALLTAGSWOERTER.has(fold(w))) namen.add(w);
+  }
+  const reNamen = namen.size ? new RegExp([...namen].sort((x, y) => y.length - x.length).map(alsWort).join('|'), 'giu') : null;
+  const reNummern = nummern.length ? new RegExp(nummern.sort((x, y) => y.length - x.length).map(alsWort).join('|'), 'giu') : null;
+  return (wert, { nummern: mitNummern = true } = {}) => {
+    if (typeof wert !== 'string' || !wert) return wert;
+    let r = reNamen ? wert.replace(reNamen, '[Projekt]') : wert;
+    if (mitNummern && reNummern) r = r.replace(reNummern, '[Projekt]');
+    return r;
+  };
+}
+const unveraendert = w => w;
+
 async function rows(query, was) {
   const { data, error } = await query;
   if (error) throw new Error(`office_muster_${was}: ${error.message || error.code || 'query_failed'}`);
@@ -64,45 +94,45 @@ async function rows(query, was) {
 }
 
 // Was hinaus darf, Feld für Feld.
-export function listenpreisAus(p) {
+export function listenpreisAus(p, ohneProjekt = unveraendert) {
   return ohneLeere({ betrag: Number.isFinite(Number(p.betrag)) ? Number(p.betrag) : null, einheit: text(p.einheit, 8), stand: datum(p.stand),
-    quelle: text(p.quelle, 300), kg: text(p.kg, 3), gewerk: text(p.gewerk, 12) });
+    quelle: ohneProjekt(text(p.quelle, 300)), kg: text(p.kg, 3), gewerk: text(p.gewerk, 12) });
 }
 // Nur Listenpreise ohne jeden Projektbezug.
 export const istListenpreis = p => p && p.art === 'listenpreis_material' && !p.projekt_id && !text(p.projekt_bezeichnung);
-export function dokumentAus(d) {
-  return ohneLeere({ id: d.id, art: DOKUMENT_NAMEN[d.art] || null, name: text(d.name, 200), seiten: Number.isInteger(d.seiten) ? d.seiten : null,
+export function dokumentAus(d, ohneProjekt = unveraendert) {
+  return ohneLeere({ id: d.id, art: DOKUMENT_NAMEN[d.art] || null, name: ohneProjekt(text(d.name, 200)), seiten: Number.isInteger(d.seiten) ? d.seiten : null,
     hochgeladen: datum(d.created_at), lesbar: d.mime_type === 'application/pdf' });
 }
-export function merkmaleAus(liste) {
+export function merkmaleAus(liste, ohneProjekt = unveraendert) {
   return (Array.isArray(liste) ? liste : []).filter(m => m && text(m.feld)).slice(0, 200)
-    .map(m => ohneLeere({ feld: text(m.feld, 120), wert: text(m.wert, 600), seite: Number.isInteger(m.seite) ? m.seite : null }));
+    .map(m => ohneLeere({ feld: ohneProjekt(text(m.feld, 120)), wert: ohneProjekt(text(m.wert, 600)), seite: Number.isInteger(m.seite) ? m.seite : null }));
 }
-export function produktAus(p, { firmen = new Map(), preise = [], dokumente = [], kurz = false } = {}) {
+export function produktAus(p, { firmen = new Map(), preise = [], dokumente = [], kurz = false, ohneProjekt = unveraendert } = {}) {
   const firma = p.hersteller_id ? firmen.get(p.hersteller_id) : null;
   const basis = {
-    id: p.id, name: text(p.name, 200), art: p.typ === 'leistung' ? 'Leistung' : 'Produkt', kategorie: KATEGORIEN[p.kategorie] || null,
-    hersteller: text(firma?.firma || p.hersteller, 200), hersteller_id: firma ? firma.id : null, serie: text(p.serie, 160), familie: text(p.familie, 160),
+    id: p.id, name: ohneProjekt(text(p.name, 200)), art: p.typ === 'leistung' ? 'Leistung' : 'Produkt', kategorie: KATEGORIEN[p.kategorie] || null,
+    hersteller: text(firma?.firma || p.hersteller, 200), hersteller_id: firma ? firma.id : null, serie: ohneProjekt(text(p.serie, 160)), familie: ohneProjekt(text(p.familie, 160)),
     geprueft: p.status === 'geprueft', geprueft_am: datum(p.geprueft_am), stand: datum(p.updated_at)
   };
-  const listenpreise = preise.filter(istListenpreis).map(listenpreisAus);
-  const docs = dokumente.filter(d => DOKUMENT_ARTEN.includes(d.art)).map(dokumentAus);
+  const listenpreise = preise.filter(istListenpreis).map(x => listenpreisAus(x, ohneProjekt));
+  const docs = dokumente.filter(d => DOKUMENT_ARTEN.includes(d.art)).map(d => dokumentAus(d, ohneProjekt));
   if (kurz) {
     const fehlend = Array.isArray(p.fehlend) ? p.fehlend.length : 0;
     return ohneLeere({ ...basis, listenpreis: listenpreise[0] || null, dokumente: [...new Set(docs.map(d => d.art))], fehlende_angaben: fehlend || null });
   }
   return ohneLeere({
-    ...basis, beschreibung: text(p.beschreibung, 4000), merkmale: merkmaleAus(p.merkmale),
-    fehlende_angaben: (Array.isArray(p.fehlend) ? p.fehlend : []).map(f => text(typeof f === 'string' ? f : f?.feld, 160)).filter(Boolean),
+    ...basis, beschreibung: ohneProjekt(text(p.beschreibung, 4000)), merkmale: merkmaleAus(p.merkmale, ohneProjekt),
+    fehlende_angaben: (Array.isArray(p.fehlend) ? p.fehlend : []).map(f => ohneProjekt(text(typeof f === 'string' ? f : f?.feld, 160))).filter(Boolean),
     farbe: /^#[0-9a-f]{6}$/i.test(p.farbe || '') ? p.farbe : null, quelle_url: httpsUrl(p.quelle_url), bestand: p.bestand === true ? true : null,
     listenpreise, dokumente: docs
   });
 }
-export function herstellerAus(h, { produkte = null, anzahl = null } = {}) {
+export function herstellerAus(h, { produkte = null, anzahl = null, ohneProjekt = unveraendert } = {}) {
   return ohneLeere({
     id: h.id, firma: text(h.firma, 200), typ: HERSTELLER_TYPEN[h.typ] || null,
     kategorien: (Array.isArray(h.kategorien) ? h.kategorien : []).map(k => KATEGORIEN[k]).filter(Boolean),
-    angebot: text(h.produkte, 1000), website: httpsUrl(h.website), stand: datum(h.updated_at),
+    angebot: ohneProjekt(text(h.produkte, 1000)), website: httpsUrl(h.website), stand: datum(h.updated_at),
     produkte_in_der_bibliothek: anzahl, produkte
   });
 }
@@ -131,6 +161,8 @@ export function terminplanAus(t, { mitVorgaengen = false } = {}) {
 
 // extractText(bytes, mime, name) → {text, note}: im Edge-Runtime das PDF-Lesen, in den Tests eine Attrappe; ohne es kein Text.
 export function createMusterTools({ sb, extractText }) {
+  let schwaerzer = null;
+  const ohneProjektLaden = () => (schwaerzer ||= rows(sb.from('office_projects').select(SPALTEN.projekte).limit(5000), 'projekte').then(projektSchwaerzer));
   async function firmenVon(ids) {
     const liste = [...new Set(ids.filter(Boolean))];
     if (!liste.length) return new Map();
@@ -187,10 +219,10 @@ export function createMusterTools({ sb, extractText }) {
     }
     const gesamt = liste.length;
     const seite = liste.slice(0, limit);
-    const extra = await zuProdukten(seite);
+    const [extra, ohneProjekt] = await Promise.all([zuProdukten(seite), ohneProjektLaden()]);
     return {
       gesamt, gezeigt: seite.length,
-      produkte: seite.map(p => produktAus(p, { firmen: extra.firmen, preise: von(extra.preise, p.id), dokumente: von(extra.dokumente, p.id), kurz: true }))
+      produkte: seite.map(p => produktAus(p, { firmen: extra.firmen, preise: von(extra.preise, p.id), dokumente: von(extra.dokumente, p.id), kurz: true, ohneProjekt }))
     };
   }
 
@@ -198,8 +230,8 @@ export function createMusterTools({ sb, extractText }) {
     const pid = id(a.produkt_id, 'Produkt');
     const [p] = await rows(sb.from('office_produkte').select(SPALTEN.produkte).eq('id', pid).eq('archiviert', false).limit(1), 'produkt');
     if (!p) throw new ToolError('Dieses Produkt steht nicht (mehr) in der Produktbibliothek.');
-    const extra = await zuProdukten([p]);
-    return produktAus(p, { firmen: extra.firmen, preise: extra.preise, dokumente: extra.dokumente });
+    const [extra, ohneProjekt] = await Promise.all([zuProdukten([p]), ohneProjektLaden()]);
+    return produktAus(p, { firmen: extra.firmen, preise: extra.preise, dokumente: extra.dokumente, ohneProjekt });
   }
 
   async function readDocument(a = {}) {
@@ -208,13 +240,16 @@ export function createMusterTools({ sb, extractText }) {
     if (!d) throw new ToolError('Dieses Dokument gibt es hier nicht. Lesbar sind Datenblätter, Anleitungen, Leistungserklärungen, EPD, Zertifikate und Sicherheitsdatenblätter.');
     const [p] = await rows(sb.from('office_produkte').select('id,name').eq('id', d.produkt_id).eq('archiviert', false).limit(1), 'produkt');
     if (!p) throw new ToolError('Das Produkt zu diesem Dokument steht nicht mehr in der Produktbibliothek.');
-    const kopf = { dokument: dokumentAus(d), produkt: { id: p.id, name: text(p.name, 200) } };
+    const ohneProjekt = await ohneProjektLaden();
+    const kopf = { dokument: dokumentAus(d, ohneProjekt), produkt: { id: p.id, name: ohneProjekt(text(p.name, 200)) } };
     if (d.mime_type !== 'application/pdf') return { ...kopf, text: '', hinweis: 'Ein Bild, kein Text.' };
     if (!extractText) return { ...kopf, text: '', hinweis: 'Text lesen geht hier nicht.' };
     const { data, error } = await sb.storage.from(BUCKET).download(d.storage_path);
     if (error || !data) throw new Error('office_muster_download: ' + (error?.message || 'no_data'));
     const bytes = new Uint8Array(await data.arrayBuffer());
-    const { text: inhalt = '', note } = await extractText(bytes, d.mime_type, d.name || 'dokument.pdf');
+    const gelesen = await extractText(bytes, d.mime_type, d.name || 'dokument.pdf');
+    // Im Dokument nur die Namen schwärzen: vierstellige Zahlen sind dort meist Maße und Werte.
+    const inhalt = ohneProjekt(String(gelesen?.text || ''), { nummern: false }), note = gelesen?.note;
     const offset = Math.max(0, Math.trunc(Number(a.offset) || 0));
     const max = begrenzt(a.max_chars, 20000, 60000);
     const teil = inhalt.slice(offset, offset + max);
@@ -242,7 +277,8 @@ export function createMusterTools({ sb, extractText }) {
       const produkte = await rows(sb.from('office_produkte').select('hersteller_id').in('hersteller_id', seite.map(h => h.id)).eq('archiviert', false), 'produkte');
       for (const p of produkte) zahl.set(p.hersteller_id, (zahl.get(p.hersteller_id) || 0) + 1);
     }
-    return { gesamt, gezeigt: seite.length, hersteller: seite.map(h => herstellerAus(h, { anzahl: zahl.get(h.id) || 0 })) };
+    const ohneProjekt = await ohneProjektLaden();
+    return { gesamt, gezeigt: seite.length, hersteller: seite.map(h => herstellerAus(h, { anzahl: zahl.get(h.id) || 0, ohneProjekt })) };
   }
 
   async function readManufacturer(a = {}) {
@@ -250,8 +286,9 @@ export function createMusterTools({ sb, extractText }) {
     const [h] = await rows(sb.from('office_hersteller').select(SPALTEN.hersteller).eq('id', hid).eq('archiviert', false).limit(1), 'hersteller');
     if (!h) throw new ToolError('Diese Firma steht nicht (mehr) im Herstellerkatalog.');
     const produkte = await rows(sb.from('office_produkte').select('id,name,kategorie,status').eq('hersteller_id', hid).eq('archiviert', false).order('name').limit(200), 'produkte');
-    return herstellerAus(h, { anzahl: produkte.length,
-      produkte: produkte.map(p => ohneLeere({ id: p.id, name: text(p.name, 200), kategorie: KATEGORIEN[p.kategorie] || null, geprueft: p.status === 'geprueft' })) });
+    const ohneProjekt = await ohneProjektLaden();
+    return herstellerAus(h, { anzahl: produkte.length, ohneProjekt,
+      produkte: produkte.map(p => ohneLeere({ id: p.id, name: ohneProjekt(text(p.name, 200)), kategorie: KATEGORIEN[p.kategorie] || null, geprueft: p.status === 'geprueft' })) });
   }
 
   async function scheduleTemplates(a = {}) {
