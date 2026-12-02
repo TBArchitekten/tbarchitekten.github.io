@@ -25,7 +25,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: `node --test` 755 grün (neu: Schwärzen als ganze Wörter, Alltagswörter bleiben, im Dokument nur Namen); `deno check` grün.
 - Quedó pendiente o sin probar: nada Neues.
 - Riesgos o decisiones que necesitan a Gari: ninguno.
-- PR: (folgt)
+- PR: #273
 
 ---
 
