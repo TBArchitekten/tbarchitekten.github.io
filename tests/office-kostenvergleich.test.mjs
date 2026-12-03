@@ -112,6 +112,11 @@ test('Kostengruppe und Position derselben Leistung zählen einmal; fehlende Verk
   const st=vergleich();st.zeilen[1].kobe={kgs:['330'],positionen:['k1','weg']};
   const r=K.rechne(st,{R,kobe:kobe()});
   assert.equal(r.zeilen[1].kobe.wert.netto,7000000n,'KG 330 enthält 331 und 335; k1 nicht noch einmal');
+  // Codeprüfung 01.12.2026: 330 und darunter 331 beide angehakt (die Liste bietet beide an): 331 zählt nicht doppelt.
+  const beide=vergleich();beide.zeilen[1].kobe={kgs:['330','331'],positionen:[]};
+  assert.equal(K.rechne(beide,{R,kobe:kobe()}).zeilen[1].kobe.wert.netto,7000000n,'KG 331 steckt schon in KG 330');
+  const mit300=vergleich();mit300.zeilen[1].kobe={kgs:['300','330','391'],positionen:[]};
+  assert.equal(K.rechne(mit300,{R,kobe:kobe()}).zeilen[1].kobe.wert.netto,R.berechne(kobe()).knoten.get('300').bekanntCent,'unter KG 300 zählt nichts ein zweites Mal');
   assert.deepEqual(r.zeilen[1].kobe.fehlt,['weg']);assert.deepEqual(r.kobe.fehlt,[{zeile:'z2',ref:'weg'}]);
   // Verknüpft, aber dort ohne Betrag (alles «entfällt»): kein Wert statt 0 €, die Summe der Kostenberechnung ist dann
   // unvollständig, und die Zeile sagt warum.
@@ -243,7 +248,7 @@ test('Die Funktion rechnet mit denselben Kernen wie die Seite; Anmeldung und RLS
 
 test('Seite, Work, Werkzeuge und Anleitung',()=>{
   const html=lies('kostenvergleich.html'),js=lies('kostenvergleich.js'),css=lies('kostenvergleich.css');
-  const reihenfolge=['kosten-rechnen.js?v=office6','kosten-import.js?v=office3','projektdokumente-export.js?v=office3','kostenvergleich-kern.js?v=office3',
+  const reihenfolge=['kosten-rechnen.js?v=office6','kosten-import.js?v=office3','projektdokumente-export.js?v=office3','kostenvergleich-kern.js?v=office4',
     'assistant-window.js?v=1','kostenvergleich-assistent.js?v=office2','kostenvergleich.js?v=office5'];
   let vorher=-1;for(const s of reihenfolge){const i=html.indexOf(s);assert.ok(i>vorher,'Reihenfolge: '+s);vorher=i}
   assert.match(html,/kostenberechnung\.css\?v=office14/);assert.match(html,/kostenvergleich\.css\?v=office2/);
