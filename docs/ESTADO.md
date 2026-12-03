@@ -1,5 +1,7 @@
 # TBA Office · Estado actual
 
+**Stand 03.12.2026 · Claude · Assistent, Entwürfe:** Entwürfe nutzen die Anrede, die die Person selbst mit dem Empfänger hat; eine Korrektur am Entwurf ergibt sofort einen neuen; legt ein Entwurf einen Termin oder eine Frist fest, fragt der Assistent, ob er ihn einträgt. Die Nachfrage nach einer Besprechung bleibt beim Thema der Besprechung.
+
 **Stand 01.12.2026 · Claude · Kostenvergleich, Codeprüfung:** Sind in einer Zeile eine Kostengruppe und darunter eine weitere verknüpft (etwa KG 330 und 331), zählt die untere nicht mehr ein zweites Mal in den Wert der Kostenberechnung. `office-kostenvergleich-ai` ist mit dem neuen Kern ausgeliefert (03.12.2026).
 
 **Stand 01.12.2026 · Claude · Werkzeuge mit Seitenleiste, Nachrichten:** Werkzeugseiten öffnen in der App im Rahmen `tba-werkzeug` (Bereich `werkzeug`, `app/office-werkzeug.js`), die Seitenleiste bleibt; Neuladen, Zurück und «‹ Werkzeuge» führen, wohin sie sollen, und die App und die Anmeldung laden nie im Rahmen. Das Eingabefeld der Nachrichten hat die Gestalt des Assistenten (Tokens `--m-composer-*`). Dateien gehen in jedem Chat: im Projekt-Chat in den Desktop, in Direktnachrichten in den privaten Speicher `office-chat-dateien` (nur die Teilnehmenden). Eine Produktkarte öffnet mit einem Klick irgendwo das Produktblatt.
