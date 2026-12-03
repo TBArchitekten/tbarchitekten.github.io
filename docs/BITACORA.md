@@ -17,6 +17,18 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-03 · Assistent: Entwürfe reagieren besser, Nachfrage nach Besprechungen passt zum Thema · Claude
+- Qué cambió y por qué: Gari testete die Entwurfskarte mit der Antwort auf eine E-Mail. Die Anrede war «Sie», obwohl er den Empfänger im Verlauf selbst duzt (die Grußformel des anderen enthielt «Sie»); auf seine Korrektur kam nur «wäre besser gewesen» statt eines neuen Entwurfs; und der Entwurf, der einen Termin zusagte, fragte nicht nach dem Kalendereintrag (die Regel erlaubte nach der Karte «nur ein oder zwei Sätze»). Neu in `OFFICE · ENTWÜRFE`: die Anrede, die die Person selbst mit dem Empfänger nutzt; eine Korrektur am gerade gezeigten Entwurf ruft `entwurf_zeigen` im selben Turn erneut auf; legt der Text einen Termin, eine Frist oder einen Auftrag fest, endet die Antwort mit einer konkreten Frage zum Eintragen (Kalender oder Aufgabe). Die Nachfrage nach einer Besprechung nennt nur offene Punkte, die zum Thema der Besprechung passen, und rät das Thema nicht.
+- Archivos: Sync aus Window (gari01234/minds#366, `bded9ca`): `supabase/functions/_shared/office-tools.mjs`, `supabase/functions/_shared/isabella-presence.mjs`, `docs/sync-window-engine-manifest.json`.
+- Base de datos: keine Migration. Gari bat am 03.12.2026 um eine ausführlichere Guten-Morgen-Nachricht; sie steht als seine eigene Arbeitsweise-Regel über `office_assistent_regeln_setzen` (mit Verlauf; in «Mein Assistent» sichtbar und rückgängig zu machen).
+- Deploy de funciones: `isabella-chat`, `isabella-heartbeat`, `isabella-presence`, `office-mcp`.
+- Cómo se probó: Window `node --test tests/*.test.mjs` 1356 von 1356 (neue Fälle in `office-entwurf` und `presencia-como-sam`); Office `node --test tests/*.test.cjs tests/*.test.mjs` 755 von 755.
+- Quedó pendiente o sin probar: das Verhalten des Modells im echten Chat (nächster Entwurf und nächste Guten-Morgen-Nachricht beobachten).
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: siehe unten
+
+---
+
 ### 2026-12-01 · Kostenvergleich: Unter-Kostengruppen zählen nicht doppelt · Claude (Codeprüfung)
 - Qué cambió y por qué: In der Verknüpfung einer Zeile mit der Kostenberechnung lassen sich eine Kostengruppe der 2. Ebene und darunter eine der 3. Ebene zugleich anhaken (etwa KG 330 und KG 331); beide Häkchen bietet die Liste an. `kobeWert` zählte dann die Summe von 331 ein zweites Mal, weil nur Positionen, nicht Unter-Kostengruppen, gegen die verknüpften Kostengruppen geprüft wurden. Folge: der Wert der Kostenberechnung in der Zeile und in der Summe war zu hoch, und die Abweichungen der Bieter zur Kostenberechnung (%) waren falsch. Jetzt fällt eine Kostengruppe weg, die unter einer ebenfalls verknüpften liegt (`R.liegtUnter`), genau wie schon die Positionen.
 - Archivos: `kostenvergleich-kern.js` und seine Kopie `supabase/functions/office-kostenvergleich-ai/kostenvergleich-kern.js`, `kostenvergleich.html` (`?v=office4`), `tests/office-kostenvergleich.test.mjs`.
