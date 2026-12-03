@@ -25,7 +25,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: Window `node --test tests/*.test.mjs` 1356 von 1356 (neue Fälle in `office-entwurf` und `presencia-como-sam`); Office `node --test tests/*.test.cjs tests/*.test.mjs` 755 von 755.
 - Quedó pendiente o sin probar: das Verhalten des Modells im echten Chat (nächster Entwurf und nächste Guten-Morgen-Nachricht beobachten).
 - Riesgos o decisiones que necesitan a Gari: keine.
-- PR: siehe unten
+- PR: #275
 
 ---
 
