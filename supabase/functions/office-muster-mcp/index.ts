@@ -1,5 +1,6 @@
 // TBA Office · Muster-Zugang (02.12.2026, Gari): ein MCP-Connector nur zum Lesen dessen, was das Büro als Muster nutzt
-// (Produktbibliothek, Herstellerkatalog, Muster-Terminpläne), für einen persönlichen Assistenten außerhalb des Office,
+// (Produktbibliothek, Herstellerkatalog, Muster-Terminpläne; seit 04.12.2026 auch Muster-Kostenberechnung,
+// Aufgabenbibliothek LPH 3 und Bürovorlagen des Projektstarts), für einen persönlichen Assistenten außerhalb des Office,
 // zuerst Dot in ChatGPT. Projekte, Personen, Angebote, Kontakte und Notizen gibt er nie heraus (office-muster.mjs).
 // Anmeldung wie beim Office-Connector für Claude: OAuth 2.1 über den OAuth-Server von Supabase Auth, mit dem Login der
 // Person; nur aktive Mitglieder mit eigenem Passwort. Keine Schreibwerkzeuge.
@@ -9,6 +10,12 @@ import {createMcpHandler,McpServer} from "npm:@modelcontextprotocol/server@2.2.0
 import * as z from "npm:zod@4.6.5";
 import {extractText as pdfText,getDocumentProxy} from "npm:unpdf@1.8.1";
 import {createMusterTools,ToolError,NIE_DABEI} from "./office-muster.mjs";
+// Aufgabenbibliothek LPH 3 und Bürovorlagen des Projektstarts (04.12.2026): Kopien der Dateien des Werkzeugs, per Test
+// gleich gehalten. Die beiden Vorlagen-Skripte legen im Deno ihre Daten auf globalThis, wie im Browser.
+import bibliothek from "./muster-planner-lph3.json" with {type:"json"};
+import * as listenModul from "./projektdokumente-vorlagen.js";
+import * as texteModul from "./projektdokumente-texte.js";
+const PROJEKTSTART={listen:(globalThis as any).TBA_PD_VORLAGEN||(listenModul as any).default,texte:(globalThis as any).TBA_PD_TEXTE||(texteModul as any).default};
 
 const SUPABASE_URL=(Deno.env.get("SUPABASE_URL")||"").replace(/\/$/,"");
 // Die URL, die in ChatGPT eingetragen wird; die Metadaten des Schutzbereichs müssen sie genau wiederholen.
@@ -53,6 +60,7 @@ async function extractText(bytes:Uint8Array,mime:string,name:string):Promise<{te
 
 const INSTRUCTIONS=`TBA Office · Muster: the read-only library that Titus Bernhard Architekten use as their Muster (templates): the Produktbibliothek (products and services with datasheet features and their page, list prices, datasheets, guides, declarations of performance, EPD, certificates, safety data sheets), the Herstellerkatalog (companies, what they offer, website) and the Muster-Terminpläne (reference schedules per Leistungsphase, with Vorgänge, durations in working days, dependencies and the roles responsible).
 ${NIE_DABEI} Never ask for them and never guess them. The office's guides and Bürovorlagen are public web pages listed in overview.
+Also read-only: the Muster-Kostenberechnung (cost_template: DIN 276 cost groups with what the office presets, and the Baupreisindex; no amounts), the Aufgabenbibliothek LPH 3 (task_library: deliverables, tasks, check points, roles, HOAI references) and the Bürovorlagen for starting a project (project_start_templates: lists and the texts Projektstartvermerk and Kick-off).
 How to help: keep the library current (newer datasheet, EPD or certificate versions, discontinued products, changed list prices, data listed under fehlende_angaben), point out gaps per category, check the Muster-Terminpläne and the guides against current HOAI, GEG and BayBO, and report findings to the person with sources (product or company id and name, document name and page). This connector cannot change anything: propose, the office decides.
 Language: answer in the language the person writes in; keep product names and German technical terms as they are.
 Keep calls lean: search first (search_products, search_manufacturers), then read one item; read_document is paged (next_offset).`;
@@ -86,6 +94,12 @@ function buildServer(tools:ReturnType<typeof createMusterTools>){
     inputSchema:z.object({hersteller_id:z.string()}),annotations:READ},run(a=>tools.readManufacturer(a)));
   server.registerTool("schedule_templates",{title:"Muster-Terminpläne",description:"The active Muster-Terminpläne. Without phase: title, version and size of each. With phase (e.g. 'LPH3'): its groups and Vorgänge with duration in working days, dependencies (EA, AA, EE, AE with lag), the role responsible, conditions and notes.",
     inputSchema:z.object({phase:z.string().optional()}),annotations:READ},run(a=>tools.scheduleTemplates(a)));
+  server.registerTool("cost_template",{title:"Muster-Kostenberechnung",description:"The office's Muster-Kostenberechnung (DIN 276 to the 3rd level): each cost group with what the office presets (omitted, input as quantity × rate or amount, unit, hint), VAT and the Baupreisindex series. No amounts. Optional kg (e.g. '300' for all 3xx, '331').",
+    inputSchema:z.object({kg:z.string().optional()}),annotations:READ},run(a=>tools.costTemplate(a)));
+  server.registerTool("task_library",{title:"Aufgabenbibliothek LPH 3",description:"The office's task library for LPH 3 (draft). Without arguments: version, status and the deliverables (Abgaben) with their size. abgabe (e.g. 'L3.A1'): its tasks in full. aufgabe (e.g. 'L3.PSV.1'): one task with result, check points, roles, basis, HOAI reference and done-when. query: find tasks by words.",
+    inputSchema:z.object({abgabe:z.string().optional(),aufgabe:z.string().optional(),query:z.string().optional()}),annotations:READ},run(a=>tools.taskLibrary(a)));
+  server.registerTool("project_start_templates",{title:"Bürovorlagen Projektstart",description:"The office's templates for starting a project in LPH 3. Without vorlage: the lists (e.g. fragenliste, fachplanerbedarf, schnittstellen, planliste) and the two texts. vorlage = a list name: its preset rows; 'projektstartvermerk' or 'kickoff': structure (headings, fields, table columns) and preset points.",
+    inputSchema:z.object({vorlage:z.string().optional()}),annotations:READ},run(a=>tools.projectStartTemplates(a)));
   return server;
 }
 
@@ -104,7 +118,7 @@ Deno.serve(async(req:Request)=>{
   const {data:member,error:memberError}=await sb.from("office_members").select("is_active,must_change_password").eq("user_id",data.user.id).maybeSingle();
   if(memberError||!member?.is_active)return json({error:"not_an_active_member",error_description:"Kein aktiver Office-Zugang."},403);
   if(member.must_change_password)return json({error:"password_change_required",error_description:"Bitte zuerst im Office das Startpasswort ändern."},403);
-  const tools=createMusterTools({sb,extractText});
+  const tools=createMusterTools({sb,extractText,bibliothek,projektstart:PROJEKTSTART});
   const handler=createMcpHandler(()=>buildServer(tools));
   const res=await handler.fetch(req);
   const headers=new Headers(res.headers);for(const [k,v] of Object.entries(CORS))headers.set(k,v);

@@ -6,6 +6,10 @@
 // angemeldeten Person (die sieht mehr): jede Abfrage nennt ihre Spalten, und jede Antwort entsteht aus einer festen Liste
 // von Feldern. In Freitexten des Büros werden Nummern und Namen der Projekte zu «[Projekt]» (02.12.2026: eine
 // Produktbeschreibung verglich die Ansätze zweier Projekte). Nur lesen; nichts wird geändert.
+// Seit 04.12.2026 (Gari: «ábrele el Aufgabenbibliothek y el Projektstart», dazu die Kostenberechnung): die
+// Muster-Kostenberechnung (office_kosten_templates, leere Vorlage ohne Beträge), die Aufgabenbibliothek LPH 3 und die
+// Bürovorlagen des Projektstarts. Die beiden letzten sind dieselben Dateien wie im Werkzeug (öffentlich auf der Seite);
+// die Funktion bekommt sie als Kopie (per Test gleich gehalten) von index.ts gereicht.
 
 export class ToolError extends Error {}
 
@@ -20,6 +24,7 @@ export const SPALTEN = {
   dokumente: 'id,produkt_id,art,name,mime_type,seiten,storage_path,created_at',
   hersteller: 'id,firma,typ,kategorien,produkte,website,updated_at',
   vorlagen: 'phase,title,description,version,status,state,updated_at',
+  kosten: 'title,norm,version,status,description,state,updated_at',
   // Nur, um Projektnummern und -namen in Freitexten zu schwärzen; sie gehen nie hinaus.
   projekte: 'number,name'
 };
@@ -159,8 +164,89 @@ export function terminplanAus(t, { mitVorgaengen = false } = {}) {
   };
 }
 
+// Freie Werte der Bürovorlagen (Texte, Listen, kleine Objekte) gekürzt und ohne Leeres weitergeben.
+function kappen(v, max = 1500, tiefe = 0) {
+  if (v === null || v === undefined || v === '') return null;
+  if (typeof v === 'string') return text(v, max);
+  if (typeof v === 'number') return Number.isFinite(v) ? v : null;
+  if (typeof v === 'boolean') return v;
+  if (tiefe > 4) return null;
+  if (Array.isArray(v)) { const a = v.slice(0, 80).map(x => kappen(x, max, tiefe + 1)).filter(x => x !== null); return a.length ? a : null }
+  if (typeof v === 'object') {
+    const o = {};
+    for (const [k, x] of Object.entries(v).slice(0, 40)) { const y = kappen(x, max, tiefe + 1); if (y !== null) o[k] = y }
+    return Object.keys(o).length ? o : null;
+  }
+  return null;
+}
+
+const EINGABE = { menge: 'Menge × Kennwert', betrag: 'Betrag' };
+// Muster-Kostenberechnung: die Kostengruppen der DIN 276 mit dem, was das Büro vorbelegt (entfällt, Eingabeart, Einheit,
+// Hinweis), und die Reihe des Baupreisindex. Die Vorlage hat keine Beträge und keine Mengen.
+export function kostenvorlageAus(t, { kg = null } = {}) {
+  const st = t.state && typeof t.state === 'object' ? t.state : {};
+  const ziffern = kg === null || kg === undefined || kg === '' ? '' : String(kg).replace(/\D/g, '').slice(0, 3);
+  if (kg && !ziffern) throw new ToolError('Kostengruppe als Zahl angeben, z. B. «300» für alle 3xx oder «331».');
+  const praefix = ziffern.replace(/0+$/, '') || ziffern;
+  const gruppen = st.gruppen && typeof st.gruppen === 'object' ? st.gruppen : {};
+  const vorlagen = st.vorlagen && typeof st.vorlagen === 'object' ? st.vorlagen : {};
+  const zeilen = (Array.isArray(st.katalog) ? st.katalog : [])
+    .filter(z => z && /^\d{3}$/.test(String(z.kg || '')) && (!praefix || String(z.kg).startsWith(praefix)))
+    .map(z => {
+      const g = gruppen[z.kg] || {}, v = vorlagen[z.kg] || {};
+      return ohneLeere({ kg: String(z.kg), titel: text(z.titel, 200), optional: z.optional === true ? true : null,
+        entfaellt: g.status === 'entfaellt' ? true : null, bemerkung: text(g.notiz, 300),
+        eingabe: EINGABE[v.modus] || null, einheit: text(v.einheit, 12), hinweis: text(v.hinweis, 400) });
+    });
+  const indizes = (Array.isArray(st.indizes) ? st.indizes : [])
+    .filter(x => x && /^\d{4}-Q[1-4]$/.test(String(x.quartal || '')) && Number.isFinite(Number(x.wert)))
+    .map(x => ({ quartal: x.quartal, wert: Number(x.wert) }));
+  return ohneLeere({
+    titel: text(t.title, 200), norm: text(t.norm, 40), version: text(t.version, 20), status: text(t.status, 40),
+    beschreibung: text(t.description, 1200), stand: datum(t.updated_at),
+    umsatzsteuer_prozent: Number.isFinite(Number(st.ustProzent)) && String(st.ustProzent).trim() ? Number(st.ustProzent) : null,
+    baupreisindex: indizes.length ? ohneLeere({ reihe: text(st.indexReihe, 300), werte: indizes }) : null,
+    zuschlag_hinweis: text(st.zuschlag?.notiz, 300),
+    kostengruppen_gesamt: zeilen.length, kostengruppen: zeilen,
+    anleitung: 'https://tbarchitekten.github.io/kostenberechnung-hilfe.html'
+  });
+}
+
+const LPH3_ANLEITUNG = 'https://tbarchitekten.github.io/planner-lph3-hilfe.html';
+// Aufgabenbibliothek LPH 3: Abgaben (Buckets) mit ihren Aufgaben, Prüfpunkten und Rollen. Ohne Stundenwerte.
+export function aufgabeAus(t) {
+  const checks = Array.isArray(t.checks) ? t.checks : [], codes = Array.isArray(t.checkCodes) ? t.checkCodes : [];
+  return ohneLeere({
+    id: text(t.id, 40), titel: text(t.title, 300), ergebnis: text(t.result, 1200),
+    pruefpunkte: checks.slice(0, 40).map((c, i) => ohneLeere({ code: text(codes[i], 40), text: text(c, 800) })),
+    psp: kappen(t.psp, 200), umfang: kappen(t.scope, 600), zustaendig: kappen(t.owner, 200), pruefung: kappen(t.review, 300),
+    beteiligte: kappen(t.participants, 300), grundlage: kappen(t.basis, 1200), hoai: kappen(t.hoai, 800),
+    bedingung: kappen(t.condition, 800), erledigt_wenn: kappen(t.doneWhen, 1200), erzeugt: kappen(t.produces, 400),
+    braucht: kappen(t.requires, 400), schritt: kappen(t.step, 200), labels: kappen(t.labels, 120), termin: kappen(t.schedule, 200),
+    anleitung: t.id ? LPH3_ANLEITUNG + '#' + encodeURIComponent(String(t.id)) : null
+  });
+}
+export function abgabeAus(b, { mitAufgaben = false } = {}) {
+  const aufgaben = Array.isArray(b.tasks) ? b.tasks : [];
+  return ohneLeere({
+    code: text(b.code, 40), titel: text(b.title, 300), tor: text(b.gate, 300), art: text(b.kind, 60), empfaenger: text(b.recipient, 200),
+    zusammenfassung: text(b.summary, 1200), lieferungen: kappen(b.deliverables, 600), abschluss: kappen(b.closingResults, 600),
+    hinweis: text(b.note, 800), aufgaben: mitAufgaben ? aufgaben.map(aufgabeAus) : aufgaben.length
+  });
+}
+
+// Bürovorlagen des Projektstarts: Textbausteine (Kopf, Überschriften, Tabellen mit ihren Spalten, Felder) und die
+// vorbelegten Zeilen, wie ein neues Projekt sie bekommt; das Datum des Tages fällt weg.
+function bausteinAus(b) {
+  return ohneLeere({
+    typ: text(b?.typ, 20), id: text(b?.id, 40), titel: text(b?.titel || b?.text, 800),
+    felder: Array.isArray(b?.felder) ? b.felder.map(f => ohneLeere({ feld: text(Array.isArray(f) ? f[1] : f?.kopf, 120), hilfe: text(Array.isArray(f) ? f[2] : null, 300) })) : null,
+    spalten: Array.isArray(b?.spalten) ? b.spalten.map(x => text(x?.kopf, 80)).filter(Boolean) : null
+  });
+}
+
 // extractText(bytes, mime, name) → {text, note}: im Edge-Runtime das PDF-Lesen, in den Tests eine Attrappe; ohne es kein Text.
-export function createMusterTools({ sb, extractText }) {
+export function createMusterTools({ sb, extractText, bibliothek, projektstart }) {
   let schwaerzer = null;
   const ohneProjektLaden = () => (schwaerzer ||= rows(sb.from('office_projects').select(SPALTEN.projekte).limit(5000), 'projekte').then(projektSchwaerzer));
   async function firmenVon(ids) {
@@ -183,10 +269,11 @@ export function createMusterTools({ sb, extractText }) {
   const von = (liste, produktId) => liste.filter(x => x.produkt_id === produktId);
 
   async function overview() {
-    const [produkte, firmen, vorlagen] = await Promise.all([
+    const [produkte, firmen, vorlagen, kosten] = await Promise.all([
       rows(sb.from('office_produkte').select('kategorie,status').eq('archiviert', false).limit(5000), 'produkte'),
       rows(sb.from('office_hersteller').select('id').eq('archiviert', false).limit(5000), 'hersteller'),
-      rows(sb.from('office_terminplan_templates').select(SPALTEN.vorlagen).eq('is_active', true).order('phase'), 'vorlagen')
+      rows(sb.from('office_terminplan_templates').select(SPALTEN.vorlagen).eq('is_active', true).order('phase'), 'vorlagen'),
+      rows(sb.from('office_kosten_templates').select(SPALTEN.kosten).eq('is_active', true).order('updated_at', { ascending: false }).limit(1), 'kostenvorlage')
     ]);
     const jeKategorie = {};
     for (const p of produkte) { const k = KATEGORIEN[p.kategorie] || 'Sonstiges'; jeKategorie[k] = (jeKategorie[k] || 0) + 1 }
@@ -195,6 +282,13 @@ export function createMusterTools({ sb, extractText }) {
       produktbibliothek: { produkte: produkte.length, geprueft: produkte.filter(p => p.status === 'geprueft').length, je_kategorie: jeKategorie },
       herstellerkatalog: { firmen: firmen.length },
       muster_terminplaene: vorlagen.map(t => terminplanAus(t)),
+      muster_kostenberechnung: kosten[0] ? ohneLeere({ titel: text(kosten[0].title, 200), norm: text(kosten[0].norm, 40), version: text(kosten[0].version, 20),
+        status: text(kosten[0].status, 40), stand: datum(kosten[0].updated_at), werkzeug: 'cost_template' }) : null,
+      aufgabenbibliothek: bibliothek && Array.isArray(bibliothek.buckets) ? ohneLeere({ phase: text(bibliothek.phase, 20), version: text(bibliothek.version, 20),
+        status: text(bibliothek.status, 120), abgaben: bibliothek.buckets.length,
+        aufgaben: bibliothek.buckets.reduce((n, b) => n + (Array.isArray(b.tasks) ? b.tasks.length : 0), 0), werkzeug: 'task_library' }) : null,
+      projektstart: projektstart?.listen && projektstart?.texte ? { listen: Object.keys(projektstart.listen).length,
+        texte: (projektstart.texte.ARTEN || []).length, werkzeug: 'project_start_templates' } : null,
       oeffentliche_seiten: OEFFENTLICHE_SEITEN
     };
   }
@@ -301,5 +395,66 @@ export function createMusterTools({ sb, extractText }) {
     return { muster_terminplaene: vorlagen.map(t => terminplanAus(t, { mitVorgaengen: Boolean(phase) })) };
   }
 
-  return { overview, searchProducts, readProduct, readDocument, searchManufacturers, readManufacturer, scheduleTemplates };
+  async function costTemplate(a = {}) {
+    const [t] = await rows(sb.from('office_kosten_templates').select(SPALTEN.kosten).eq('is_active', true)
+      .order('updated_at', { ascending: false }).limit(1), 'kostenvorlage');
+    if (!t) throw new ToolError('Es gibt gerade keine aktive Muster-Kostenberechnung.');
+    return kostenvorlageAus(t, { kg: a.kg });
+  }
+
+  async function taskLibrary(a = {}) {
+    const b = bibliothek;
+    if (!b || !Array.isArray(b.buckets)) throw new ToolError('Die Aufgabenbibliothek ist hier gerade nicht verfügbar.');
+    const kopf = ohneLeere({ titel: 'Aufgabenbibliothek LPH 3 (Muster-Planner)', phase: text(b.phase, 20), version: text(b.version, 20),
+      status: text(b.status, 120), entwurf: b.draft === true ? true : null, stand: datum(b.updated), grundlage: text(b.reference, 400),
+      hinweis: text(b.warning, 800), anleitung: LPH3_ANLEITUNG });
+    const alle = b.buckets.flatMap(k => (Array.isArray(k.tasks) ? k.tasks : []).map(t => [k, t]));
+    if (a.aufgabe) {
+      const code = String(a.aufgabe).trim().toUpperCase();
+      const f = alle.find(([, t]) => String(t.id || '').toUpperCase() === code);
+      if (!f) throw new ToolError('Diese Aufgabe gibt es in der Bibliothek nicht. Kennungen wie «L3.PSV.1»; ohne Angabe kommt die Übersicht.');
+      return { ...kopf, abgabe: abgabeAus({ ...f[0], tasks: [] }), aufgabe: aufgabeAus(f[1]) };
+    }
+    if (a.abgabe) {
+      const code = String(a.abgabe).trim().toUpperCase();
+      const k = b.buckets.find(x => String(x.code || '').toUpperCase() === code || String(x.id || '').toUpperCase() === code);
+      if (!k) throw new ToolError('Diese Abgabe gibt es nicht. Möglich: ' + b.buckets.map(x => x.code).filter(Boolean).join(', ') + '.');
+      return { ...kopf, abgabe: abgabeAus(k, { mitAufgaben: true }) };
+    }
+    if (a.query) {
+      const begriffe = fold(a.query).split(/[^a-z0-9]+/).filter(t => t.length > 1).slice(0, 12);
+      const treffer = alle.map(([k, t]) => {
+        const s = fold([t.id, t.title, t.result, ...(Array.isArray(t.checks) ? t.checks : []), k.title].join(' '));
+        return [begriffe.filter(w => s.includes(w)).length, k, t];
+      }).filter(([n]) => n > 0).sort((x, y) => y[0] - x[0]).slice(0, 25);
+      return { ...kopf, gefunden: treffer.length, aufgaben: treffer.map(([, k, t]) => ohneLeere({ id: text(t.id, 40), titel: text(t.title, 300), abgabe: text(k.code, 40) })) };
+    }
+    return { ...kopf, abgaben: b.buckets.map(k => abgabeAus(k)), parameter: kappen(b.parameters, 600), ergebnisse: Array.isArray(b.results) ? b.results.length : null };
+  }
+
+  async function projectStartTemplates(a = {}) {
+    const listen = projektstart?.listen, texte = projektstart?.texte;
+    if (!listen || !texte || !Array.isArray(texte.ARTEN)) throw new ToolError('Die Bürovorlagen des Projektstarts sind hier gerade nicht verfügbar.');
+    const namen = Object.keys(listen).filter(k => Array.isArray(listen[k]));
+    const wahl = a.vorlage ? fold(a.vorlage).replace(/[^a-z]/g, '') : '';
+    const kopf = { seite: 'https://tbarchitekten.github.io/projektstart.html', stand_der_fundstellen: text(texte.STAND, 800) };
+    if (!wahl) return {
+      inhalt: 'Bürovorlagen LPH 3, mit denen ein Projekt startet: Listen (eine Zeile je Punkt) und zwei Texte. Im Projekt gehören sie danach dem Projekt.',
+      ...kopf,
+      listen: namen.map(k => ({ vorlage: k, zeilen: listen[k].length, spalten: Object.keys(listen[k][0] || {}) })),
+      texte: texte.ARTEN.map(art => { const d = texte.DOKUMENTE?.[art] || {}; return ohneLeere({ vorlage: art, titel: text(d.titel, 200), code: text(d.code, 60),
+        untertitel: text(d.untertitel, 300), inhalt: text(d.karte, 400), meilenstein: text(d.meilenstein, 20) }) })
+    };
+    if (namen.includes(wahl)) return { ...kopf, vorlage: wahl, zeilen: listen[wahl].slice(0, 300).map(z => kappen(z, 1200)).filter(Boolean) };
+    if (texte.ARTEN.includes(wahl)) {
+      const d = texte.DOKUMENTE?.[wahl] || {};
+      const vorbelegt = (typeof texte.vorlage === 'function' ? texte.vorlage(wahl) : []).map(z => { const { datum: _heute, ...rest } = z || {}; return kappen(rest, 1200) }).filter(Boolean);
+      return { ...kopf, vorlage: wahl, titel: text(d.titel, 200), code: text(d.code, 60), untertitel: text(d.untertitel, 300),
+        aufbau: (Array.isArray(texte.BLOECKE?.[wahl]) ? texte.BLOECKE[wahl] : []).map(bausteinAus), vorbelegt };
+    }
+    throw new ToolError('Unbekannte Vorlage. Möglich: ' + [...namen, ...texte.ARTEN].join(', ') + '.');
+  }
+
+  return { overview, searchProducts, readProduct, readDocument, searchManufacturers, readManufacturer, scheduleTemplates,
+    costTemplate, taskLibrary, projectStartTemplates };
 }

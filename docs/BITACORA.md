@@ -17,6 +17,18 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-04 · Dot: Muster-Kostenberechnung, Aufgabenbibliothek LPH 3 und Projektstart im Muster-Connector; «Holzdeck, außen» geordnet · Claude
+- Qué cambió y por qué: Gari (03.12., 17:00; 04.12., 20:10): «ábrele el Aufgabenbibliothek y el Projektstart», dazu die Kostenberechnung. Drei neue Lesewerkzeuge in `office-muster-mcp`: `cost_template` (Kostengruppen der DIN 276 mit der Vorbelegung des Büros und die Reihe des Baupreisindex; keine Beträge, nichts, was ein Projekt einträgt), `task_library` (Abgaben, Aufgaben, Prüfpunkte, Rollen, HOAI; ohne Stunden) und `project_start_templates` (Listen und die Texte Projektstartvermerk und Kick-off). Aufgabenbibliothek und Vorlagen liegen als Kopie im Ordner der Funktion; ein Test hält sie gleich mit den Dateien des Planners und der Projektdokumente.
+- Archivos: `supabase/functions/office-muster-mcp/office-muster.mjs`, `index.ts`, Kopien `muster-planner-lph3.json`, `projektdokumente-vorlagen.js`, `projektdokumente-texte.js`; `tests/office-muster-mcp.test.mjs`; `docs/OFFICE-MUSTER-CONNECTOR.md`.
+- Base de datos: keine Migration. Daten (Gari, 03.12., 16:46: «lo del Holzdeck sí hazlo»): beim Produkt «Holzdeck, außen» steht der Unterschied der beiden Ansätze jetzt beim jeweiligen Preis (Kommentar «Umfang: ganzer Aufbau …» bzw. «Umfang: nur das Deck …»); die Beschreibung beschreibt nur das Produkt. Beide Preise blieben Ansätze der Kostenberechnung; geändert mit Prüfung der alten Werte, nur diese drei Felder.
+- Deploy de funciones: `office-muster-mcp`.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` 758 von 758; `deno check supabase/functions/office-muster-mcp/index.ts` ohne Fehler.
+- Quedó pendiente o sin probar: ein Aufruf aus Dot mit Garis Anmeldung.
+- Riesgos o decisiones que necesitan a Gari: ändert sich die Aufgabenbibliothek (neue Version) oder eine Vorlage, schlägt der Test an; dann Kopie erneuern und die Funktion neu ausliefern.
+- PR: #276
+
+---
+
 ### 2026-12-03 · Assistent: Entwürfe reagieren besser, Nachfrage nach Besprechungen passt zum Thema · Claude
 - Qué cambió y por qué: Gari testete die Entwurfskarte mit der Antwort auf eine E-Mail. Die Anrede war «Sie», obwohl er den Empfänger im Verlauf selbst duzt (die Grußformel des anderen enthielt «Sie»); auf seine Korrektur kam nur «wäre besser gewesen» statt eines neuen Entwurfs; und der Entwurf, der einen Termin zusagte, fragte nicht nach dem Kalendereintrag (die Regel erlaubte nach der Karte «nur ein oder zwei Sätze»). Neu in `OFFICE · ENTWÜRFE`: die Anrede, die die Person selbst mit dem Empfänger nutzt; eine Korrektur am gerade gezeigten Entwurf ruft `entwurf_zeigen` im selben Turn erneut auf; legt der Text einen Termin, eine Frist oder einen Auftrag fest, endet die Antwort mit einer konkreten Frage zum Eintragen (Kalender oder Aufgabe). Die Nachfrage nach einer Besprechung nennt nur offene Punkte, die zum Thema der Besprechung passen, und rät das Thema nicht.
 - Archivos: Sync aus Window (gari01234/minds#366, `bded9ca`): `supabase/functions/_shared/office-tools.mjs`, `supabase/functions/_shared/isabella-presence.mjs`, `docs/sync-window-engine-manifest.json`.

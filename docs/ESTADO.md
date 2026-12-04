@@ -1,5 +1,7 @@
 # TBA Office · Estado actual
 
+**Stand 04.12.2026 · Claude · Muster-Connector:** Der Muster-Connector für Dot liest auch die Muster-Kostenberechnung (ohne Beträge), die Aufgabenbibliothek LPH 3 und die Bürovorlagen des Projektstarts (`cost_template`, `task_library`, `project_start_templates`). Bei «Holzdeck, außen» steht der Umfang jetzt beim jeweiligen Preis.
+
 **Stand 03.12.2026 · Claude · Assistent, Entwürfe:** Entwürfe nutzen die Anrede, die die Person selbst mit dem Empfänger hat; eine Korrektur am Entwurf ergibt sofort einen neuen; legt ein Entwurf einen Termin oder eine Frist fest, fragt der Assistent, ob er ihn einträgt. Die Nachfrage nach einer Besprechung bleibt beim Thema der Besprechung.
 
 **Stand 01.12.2026 · Claude · Kostenvergleich, Codeprüfung:** Sind in einer Zeile eine Kostengruppe und darunter eine weitere verknüpft (etwa KG 330 und 331), zählt die untere nicht mehr ein zweites Mal in den Wert der Kostenberechnung. `office-kostenvergleich-ai` ist mit dem neuen Kern ausgeliefert (03.12.2026).

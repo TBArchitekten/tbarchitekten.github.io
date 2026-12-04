@@ -5,6 +5,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
 import {createMusterTools,ToolError,SPALTEN,DOKUMENT_ARTEN,OEFFENTLICHE_SEITEN,istListenpreis,projektSchwaerzer} from '../supabase/functions/office-muster-mcp/office-muster.mjs';
+import {createRequire} from 'node:module';
+const require=createRequire(import.meta.url);
+const BIBLIOTHEK=require('../supabase/functions/office-muster-mcp/muster-planner-lph3.json');
+const PROJEKTSTART={listen:require('../supabase/functions/office-muster-mcp/projektdokumente-vorlagen.js'),texte:require('../supabase/functions/office-muster-mcp/projektdokumente-texte.js')};
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 
 const ID=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
@@ -58,6 +62,19 @@ const DB={
         {id:'t003',name:'Alt',group:'g01',type:'task',durationAT:3,pred:'t002',rel:'EA',optional:true}]}},
     {phase:'LPH5',title:'Muster-Terminplan LPH 5',version:'0.3',status:'Office Standard',is_active:true,state:{groups:[],tasks:[]}},
     {phase:'LPH2',title:'Inaktiv',version:'0.1',is_active:false,state:{}}
+  ],
+  // Die Muster-Kostenberechnung ist eine leere Vorlage; was ein Projekt einträgt (Positionen, Bezugsgrößen, Importe), geht nie hinaus.
+  office_kosten_templates:[
+    {id:ID(60),title:'Kostenberechnung LPH 3',norm:'DIN 276:2018-12',version:'1.1',status:'Entwurf',is_active:true,created_by:PERSON,updated_at:'2026-11-24T04:51:51Z',
+      description:'DIN 276 bis zur 3. Ebene',
+      state:{katalog:[{kg:'100',titel:'Grundstück'},{kg:'300',titel:'Bauwerk – Baukonstruktionen'},{kg:'330',titel:'Außenwände/Vertikale Baukonstruktionen, außen'},
+          {kg:'331',titel:'Tragende Außenwände'},{kg:'339',titel:'Sonstiges zur KG 330',optional:true},{kg:'400',titel:'Bauwerk – Technische Anlagen'}],
+        gruppen:{'100':{status:'entfaellt',notiz:'Grundstück trägt der Bauherr'}},
+        vorlagen:{'300':{modus:'menge',einheit:'m²'},'331':{einheit:'m²',hinweis:'Fläche aus Archicad'},'400':{modus:'betrag'}},
+        indizes:[{quartal:'2026-Q2',wert:'140.9'},{quartal:'2026-Q3',wert:'141.7'},{quartal:'kaputt',wert:'x'}],
+        indexReihe:'Destatis 61261-0002',ustProzent:'19',zuschlag:{wert:'',notiz:'An eigenen Angeboten kalibrieren'},
+        positionen:[{text:'PROJEKT-GEHEIM',betrag:2490}],bezug:{BGF:'2490'},importe:[{datei:'Angebot Geheimhaus.pdf'}],kostenvorgabe:'ANGEBOT-GEHEIM'}},
+    {id:ID(61),title:'Alt',is_active:false,state:{}}
   ]
 };
 
@@ -83,8 +100,8 @@ function fakeSb(log=[]){
   return {from:make,storage};
 }
 const extractText=async()=>({text:'A'.repeat(25000)+'ENDE Geheimhaus, Länge 2490 mm'});
-const werkzeuge=(log=[])=>createMusterTools({sb:fakeSb(log),extractText});
-const ERLAUBT=new Set(['office_produkte','office_produkt_preise','office_produkt_dokumente','office_hersteller','office_terminplan_templates','office_projects']);
+const werkzeuge=(log=[])=>createMusterTools({sb:fakeSb(log),extractText,bibliothek:BIBLIOTHEK,projektstart:PROJEKTSTART});
+const ERLAUBT=new Set(['office_produkte','office_produkt_preise','office_produkt_dokumente','office_hersteller','office_terminplan_templates','office_kosten_templates','office_projects']);
 function sauber(wert,wo){
   const s=JSON.stringify(wert);
   for(const g of GEHEIM)assert.ok(!s.includes(g),`${wo}: «${g}» darf nie hinaus`);
@@ -92,7 +109,7 @@ function sauber(wert,wo){
     assert.ok(!s.includes(k),`${wo}: Feld ${k} darf nie hinaus`);
 }
 
-test('Abfragen nennen ihre Spalten: keine Personen, Kontakte, Notizen; Projekte nur zum Schwärzen; sechs Tabellen',async()=>{
+test('Abfragen nennen ihre Spalten: keine Personen, Kontakte, Notizen; Projekte nur zum Schwärzen; sieben Tabellen',async()=>{
   for(const [name,cols] of Object.entries(SPALTEN)){
     assert.doesNotMatch(cols,/\*|created_by|geprueft_von|ansprechpartner|telefon|email|adresse|notiz|kommentar|menge|raeume|person/,name);
   }
@@ -101,7 +118,7 @@ test('Abfragen nennen ihre Spalten: keine Personen, Kontakte, Notizen; Projekte 
   const log=[],t=werkzeuge(log);
   await t.overview();await t.searchProducts({query:'kalkstein'});await t.readProduct({produkt_id:ID(10)});
   await t.readDocument({dokument_id:ID(40)});await t.searchManufacturers({});await t.readManufacturer({hersteller_id:ID(1)});
-  await t.scheduleTemplates({phase:'LPH3'});
+  await t.scheduleTemplates({phase:'LPH3'});await t.costTemplate({});
   for(const q of log.filter(q=>q.table)){
     assert.ok(ERLAUBT.has(q.table),'nie '+q.table);
     assert.ok(q.select&&!q.select.includes('*'),q.table+' nennt seine Spalten');
@@ -117,6 +134,10 @@ test('Übersicht: Zahlen je Kategorie, aktive Muster-Terminpläne, öffentliche 
   assert.deepEqual(o.muster_terminplaene.map(t=>[t.phase,t.version,t.vorgaenge]),[['LPH3','1.7',3],['LPH5','0.3',0]]);
   assert.deepEqual(o.oeffentliche_seiten,OEFFENTLICHE_SEITEN);
   assert.match(o.inhalt,/Nie dabei: Projekte .*Kontaktprotokoll\./);
+  assert.deepEqual(o.muster_kostenberechnung,{titel:'Kostenberechnung LPH 3',norm:'DIN 276:2018-12',version:'1.1',status:'Entwurf',stand:'2026-11-24',werkzeug:'cost_template'});
+  assert.equal(o.aufgabenbibliothek.werkzeug,'task_library');
+  assert.equal(o.aufgabenbibliothek.aufgaben,BIBLIOTHEK.buckets.reduce((n,b)=>n+b.tasks.length,0));
+  assert.deepEqual(o.projektstart,{listen:Object.keys(PROJEKTSTART.listen).length,texte:2,werkzeug:'project_start_templates'});
 });
 
 test('Produkte suchen: Wörter, Kategorie, Hersteller; archivierte nie; kurz mit Listenpreis und Dokumentarten',async()=>{
@@ -211,7 +232,8 @@ test('Der Server: eigene OAuth-Metadaten, eigenes 401, nur aktive Mitglieder, nu
   assert.match(src,/if\(member\.must_change_password\)/);
   assert.doesNotMatch(src,/SERVICE_ROLE|service_role|readOnlyHint:false|WRITE/);
   const tools=[...src.matchAll(/server\.registerTool\("([a-z_]+)"/g)].map(m=>m[1]);
-  assert.deepEqual(tools,['overview','search_products','read_product','read_document','search_manufacturers','read_manufacturer','schedule_templates']);
+  assert.deepEqual(tools,['overview','search_products','read_product','read_document','search_manufacturers','read_manufacturer','schedule_templates',
+    'cost_template','task_library','project_start_templates']);
   assert.equal((src.match(/annotations:READ\}/g)||[]).length,tools.length,'jedes Werkzeug nur lesend');
   assert.doesNotMatch(src,/office-mcp\/|office-tools|office-wissen|office-akte/,'keine Werkzeuge des vollen Connectors');
   assert.match(read('supabase/config.toml'),/\[functions\.office-muster-mcp\]\nverify_jwt = false\nentrypoint = "\.\/functions\/office-muster-mcp\/index\.ts"/);
@@ -236,4 +258,57 @@ test('Schwärzen: Nummern und Namen der Projekte als ganze Wörter; Alltagswört
   assert.equal(ohne('Bau 12'),'Bau 12','zu kurze Nummern und Namen bleiben');
   assert.equal(projektSchwaerzer([])('2490 Geheimhaus'),'2490 Geheimhaus');
   assert.equal(ohne(null),null);
+});
+
+// 04.12.2026 (Gari: «ábrele el Aufgabenbibliothek y el Projektstart», dazu die Kostenberechnung).
+test('Muster-Kostenberechnung: Kostengruppen mit Vorbelegung und Baupreisindex; keine Beträge, nichts aus Projekten',async()=>{
+  const k=await werkzeuge().costTemplate({});
+  sauber(k,'cost_template');
+  for(const g of ['positionen','bezug','importe','kostenvorgabe','betrag'])assert.ok(!JSON.stringify(k).includes(g),g+' gehört dem Projekt');
+  assert.equal(k.titel,'Kostenberechnung LPH 3');assert.equal(k.umsatzsteuer_prozent,19);
+  assert.deepEqual(k.baupreisindex,{reihe:'Destatis 61261-0002',werte:[{quartal:'2026-Q2',wert:140.9},{quartal:'2026-Q3',wert:141.7}]});
+  assert.deepEqual(k.kostengruppen[0],{kg:'100',titel:'Grundstück',entfaellt:true,bemerkung:'Grundstück trägt der Bauherr'});
+  assert.deepEqual(k.kostengruppen.find(z=>z.kg==='300'),{kg:'300',titel:'Bauwerk – Baukonstruktionen',eingabe:'Menge × Kennwert',einheit:'m²'});
+  assert.equal(k.kostengruppen.find(z=>z.kg==='339').optional,true);
+  assert.equal(k.zuschlag_hinweis,'An eigenen Angeboten kalibrieren');
+  assert.deepEqual((await werkzeuge().costTemplate({kg:'300'})).kostengruppen.map(z=>z.kg),['300','330','331','339']);
+  assert.deepEqual((await werkzeuge().costTemplate({kg:'330'})).kostengruppen.map(z=>z.kg),['330','331','339']);
+  await assert.rejects(werkzeuge().costTemplate({kg:'Dach'}),ToolError);
+});
+
+test('Aufgabenbibliothek LPH 3: dieselbe Datei wie im Planner; Abgaben, Aufgaben, Prüfpunkte, Suche; keine Stundenwerte',async()=>{
+  const datei=read('app/work.js').match(/\.\/data\/(muster-planner-lph3-v[0-9.]+\.json)/)[1];
+  assert.equal(read('supabase/functions/office-muster-mcp/muster-planner-lph3.json'),read('app/data/'+datei),'die Kopie weicht von der Bibliothek des Planners ab');
+  const t=werkzeuge();
+  const u=await t.taskLibrary({});
+  assert.equal(u.abgaben.length,BIBLIOTHEK.buckets.length);
+  assert.ok(u.abgaben.every(a=>typeof a.aufgaben==='number'&&a.code));
+  const a=await t.taskLibrary({aufgabe:'l3.psv.1'});
+  assert.equal(a.aufgabe.id,'L3.PSV.1');
+  assert.equal(a.aufgabe.pruefpunkte[0].code,'L3.PSV.1-01');
+  assert.match(a.aufgabe.anleitung,/^https:\/\/tbarchitekten\.github\.io\/planner-lph3-hilfe\.html#L3\.PSV\.1$/);
+  const code=BIBLIOTHEK.buckets[0].code;
+  const b=await t.taskLibrary({abgabe:code});
+  assert.equal(b.abgabe.aufgaben.length,BIBLIOTHEK.buckets[0].tasks.length);
+  assert.ok((await t.taskLibrary({query:'Projektstart'})).gefunden>0);
+  await assert.rejects(t.taskLibrary({aufgabe:'L9.XX.1'}),ToolError);
+  await assert.rejects(t.taskLibrary({abgabe:'L9.ZZ'}),ToolError);
+  for(const r of [u,a,b])assert.doesNotMatch(JSON.stringify(r),/effort|Stunden"/,'keine Stundenwerte');
+  await assert.rejects(createMusterTools({sb:fakeSb()}).taskLibrary({}),ToolError,'ohne Datei eine klare Meldung');
+});
+
+test('Bürovorlagen des Projektstarts: dieselben Dateien wie im Werkzeug; Listen, Texte, vorbelegte Punkte ohne Tagesdatum',async()=>{
+  for(const f of ['projektdokumente-vorlagen.js','projektdokumente-texte.js'])
+    assert.equal(read('supabase/functions/office-muster-mcp/'+f),read(f),'die Kopie von '+f+' weicht ab');
+  const t=werkzeuge();
+  const u=await t.projectStartTemplates({});
+  assert.deepEqual(u.listen.map(l=>l.vorlage),Object.keys(PROJEKTSTART.listen));
+  assert.deepEqual(u.texte.map(x=>x.vorlage),['projektstartvermerk','kickoff']);
+  const l=await t.projectStartTemplates({vorlage:'Fragenliste'});
+  assert.equal(l.zeilen.length,PROJEKTSTART.listen.fragenliste.length);
+  const v=await t.projectStartTemplates({vorlage:'projektstartvermerk'});
+  assert.ok(v.aufbau.length>5&&v.vorbelegt.length>5);
+  assert.ok(v.vorbelegt.every(z=>!('datum' in z)),'das Datum des Tages gehört nicht zur Vorlage');
+  assert.ok(v.aufbau.some(b=>Array.isArray(b.spalten)&&b.spalten.length));
+  await assert.rejects(t.projectStartTemplates({vorlage:'gehaltsliste'}),ToolError);
 });
