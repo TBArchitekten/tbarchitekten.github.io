@@ -25,7 +25,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` 758 von 758; `deno check supabase/functions/office-muster-mcp/index.ts` ohne Fehler.
 - Quedó pendiente o sin probar: ein Aufruf aus Dot mit Garis Anmeldung.
 - Riesgos o decisiones que necesitan a Gari: ändert sich die Aufgabenbibliothek (neue Version) oder eine Vorlage, schlägt der Test an; dann Kopie erneuern und die Funktion neu ausliefern.
-- PR: siehe unten
+- PR: #276
 
 ---
 
