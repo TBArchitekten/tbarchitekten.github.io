@@ -17,6 +17,18 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-05 · Desktop: Pläne, Fotos, Modelle und große Dateien lesen · Claude
+- Qué cambió y por qué: Gari: «que la IA lea planos, imágenes, modelos y archivos grandes del Desktop … resuélvelo todo». Ohne Docling liest jetzt das Dokumentmodell PDFs und Bilder (png, jpg, webp, gif) bis 48 MB einmal: Text wörtlich, Seite für Seite, Pläne und Fotos sachlich beschrieben; über 20 MB holt es die Datei über eine signierte URL. Die Lesefassung wird Quelltext mit ungeprüften Seitenangaben, die Claims kommen daraus. IFC: der Browser legt beim Hochladen einen Modellauszug in die Metadaten (Geschosse, Räume mit Flächen, Bauteile, Materialien; ohne Geometrie), die Engine liest nur diesen, auch bei sehr großen Modellen. HEIC wird im Browser zu JPEG, wo er das kann (Safari); DWG/PLN bekommen den Hinweis, ein PDF oder IFC daneben abzulegen. Der Connector (`read_file`) nimmt bei Bildern, Scans, Plänen mit wenig Text, Dateien über 40 MB und IFC die gespeicherte Lesefassung; Text-PDFs liest er weiter genau.
+- Archivos: Sync aus Window (gari01234/minds#372, `65aac60`): `supabase/functions/_shared/work-lesefassung.mjs` (neu), `work-ingest-core.ts`, `work-source-materialize.ts`, `work-text-segments.mjs`, `app/datei-vorbereitung.js` (neu, in `APP_SHARED_FILES`); Office: `app/work.js` (Upload), `app/index.html` (`work.js?v=office77`), `supabase/functions/office-mcp/office-tools.mjs`, `index.ts`; Tests `office-mcp.test.mjs`, `romy-engine-parity.test.mjs` (104 Dateien).
+- Base de datos: keine Migration. Kosten in `minds_ai_usage` mit `feature: work_source_reading`. Schalter `WORK_LESEFASSUNG=off`.
+- Deploy de funciones: `isabella-work-ingest-runner`, `office-mcp`.
+- Cómo se probó: Window 1372 von 1372 (neu: `work-lesefassung.test.mjs`, `datei-vorbereitung.test.mjs`), Office `node --test` grün, Deno-Check beider Funktionen sauber; IFC-Auszug mit erfundenem Modell und 69 MB synthetisch (unter 1 s).
+- Quedó pendiente o sin probar: der erste echte Plan, das erste echte Foto und das erste echte IFC im Office (bisher liegen dort zwei Dateien); PDFs über 48 MB.
+- Riesgos o decisiones que necesitan a Gari: PDFs über 48 MB (Docling-Server oder Teilen im Browser) – entscheidet Gari.
+- PR: #278
+
+---
+
 ### 2026-12-05 · Assistent: Kommentar nach der Entwurfskarte in der Sprache der Person · Claude
 - Qué cambió y por qué: Im Samantha-Prüfstand (Window) kam der Kommentar nach der Entwurfskarte teils auf Deutsch, obwohl die Person Spanisch schreibt: «in der Sprache der Person» wurde als Sprache des Empfängers gelesen. Notiz nach der Karte, Beschreibung von `entwurf_zeigen` und `OFFICE · ENTWÜRFE` sagen jetzt: die Sprache, in der die Person schreibt. Gari, 05.12.2026: «Sí».
 - Archivos: Sync aus Window (gari01234/minds#371, `b3aec83`): `supabase/functions/_shared/office-tools.mjs`, `supabase/functions/isabella-chat/index.ts` (die Notiz kommt jetzt als `ENTWURF_GEZEIGT` aus office-tools.mjs, gleicher Text), `docs/sync-window-engine-manifest.json`.

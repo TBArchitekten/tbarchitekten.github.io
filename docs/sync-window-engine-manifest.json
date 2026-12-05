@@ -1,6 +1,6 @@
 {
   "source_repository": "gari01234/minds",
-  "source_sha": "b3aec832ba1cf38ecaf44ef1c4cd1c844417eede",
+  "source_sha": "65aac606f40111a47cedb82f2ba5d476a7a367c8",
   "mode": "engine",
   "files": [
     {
@@ -426,14 +426,20 @@
     {
       "source": "supabase/functions/_shared/work-ingest-core.ts",
       "target": "supabase/functions/_shared/work-ingest-core.ts",
-      "sha": "2a73d1ec2e239840df1db6adef52d27c223c01bc",
-      "bytes": 10643
+      "sha": "fa8a12e6a9b0ad83c25362e6494b59e2afa0e6fc",
+      "bytes": 14836
     },
     {
       "source": "supabase/functions/_shared/work-ingest-policy.mjs",
       "target": "supabase/functions/_shared/work-ingest-policy.mjs",
       "sha": "0b2a134d9a9fc0d2aca2855c8f808934d62eb278",
       "bytes": 974
+    },
+    {
+      "source": "supabase/functions/_shared/work-lesefassung.mjs",
+      "target": "supabase/functions/_shared/work-lesefassung.mjs",
+      "sha": "b5e612e47aaafbe1df5a660a6b8d0d830228b81d",
+      "bytes": 6167
     },
     {
       "source": "supabase/functions/_shared/work-model-prefetch.mjs",
@@ -468,8 +474,8 @@
     {
       "source": "supabase/functions/_shared/work-source-materialize.ts",
       "target": "supabase/functions/_shared/work-source-materialize.ts",
-      "sha": "7242b3340b9d5183e4cd998f88e146fef9bf87a5",
-      "bytes": 3860
+      "sha": "086cd34cea4b9bda5898419eeb528b59e0b669a5",
+      "bytes": 4360
     },
     {
       "source": "supabase/functions/_shared/work-source-proposals.ts",
@@ -480,8 +486,8 @@
     {
       "source": "supabase/functions/_shared/work-text-segments.mjs",
       "target": "supabase/functions/_shared/work-text-segments.mjs",
-      "sha": "fc8cabadaaa171bae2555d0e55942f11eb9d7657",
-      "bytes": 5242
+      "sha": "103475ba3c646b4aca710dff8d8aa927999ab0e1",
+      "bytes": 6314
     },
     {
       "source": "supabase/functions/isabella-agent-shadow/index.ts",

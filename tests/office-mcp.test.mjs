@@ -60,6 +60,32 @@ test('read_file: text directly, PDF/Word/Excel through extractText, paged', asyn
   await assert.rejects(()=>tools.readFile({file_id:'nope'}),ToolError);
 });
 
+test('read_file: plans, photos, scans, large PDFs and IFC models through their stored reading (05.12.2026)', async()=>{
+  const id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+  const base={id,storage_path:'x',project_id:P,created_at:'2026-11-01T00:00:00Z',metadata:{}};
+  const seg=[{segment_no:0,segment_kind:'page_text',locator:{page:1,verified:false},content:'Plankopf: Grundriss EG, M 1:100',extractor:'openai-lesefassung:gpt-test'},
+    {segment_no:1,segment_kind:'page_text',locator:{page:2,verified:false},content:'Schnitt A-A',extractor:'openai-lesefassung:gpt-test'}];
+  const lesen=async(file,{segmente=seg,extract=null}={})=>{
+    let downloads=0;
+    const sb=fakeSb(t=>t==='isabella_projects'?projects:t==='minds_work_files'?file:t==='minds_work_source_segments'?segmente:t==='storage'?(downloads++,'%PDF'):[]);
+    const r=await createOfficeTools({sb,userId:ME,now,extractText:extract||(async()=>({text:'',note:'Aus diesem Dateityp liest der Connector keinen Text (image/png).'}))}).readFile({file_id:id});
+    return {...r,downloads};
+  };
+  const foto=await lesen({...base,name:'Attika.png',mime_type:'image/png',size_bytes:100});
+  assert.equal(foto.text,'## Seite 1\nPlankopf: Grundriss EG, M 1:100\n\n## Seite 2\nSchnitt A-A');
+  assert.match(foto.note,/Lesefassung: von der KI gelesen .*Seitenangaben ungeprüft/);
+  const plan=await lesen({...base,name:'Plan.pdf',mime_type:'application/pdf',size_bytes:100},{extract:async()=>({text:'EG',pages:2})});
+  assert.match(plan.text,/Plankopf/,'a plan PDF with only a plan head prefers the reading');
+  const bericht=await lesen({...base,name:'Bericht.pdf',mime_type:'application/pdf',size_bytes:100},{extract:async()=>({text:'x'.repeat(2000),pages:2})});
+  assert.equal(bericht.text,'x'.repeat(2000),'a text PDF keeps its exact text');
+  const gross=await lesen({...base,name:'Gesamtplan.pdf',mime_type:'application/pdf',size_bytes:45*1024*1024});
+  assert.match(gross.text,/Schnitt A-A/);assert.equal(gross.downloads,0,'a large file is not downloaded');
+  const modell=await lesen({...base,name:'Haus.ifc',mime_type:'',size_bytes:300*1024*1024,metadata:{ifc_auszug:'# IFC-Modellauszug: Haus.ifc'}},{segmente:[]});
+  assert.equal(modell.text,'# IFC-Modellauszug: Haus.ifc');assert.match(modell.note,/Modellauszug/);assert.equal(modell.downloads,0);
+  await assert.rejects(()=>lesen({...base,name:'Alt.ifc',mime_type:'',size_bytes:10},{segmente:[]}),/noch keinen Modellauszug/);
+  await assert.rejects(()=>lesen({...base,name:'Riesig.pdf',mime_type:'application/pdf',size_bytes:60*1024*1024},{segmente:[]}),/über 40 MB.*Lesefassung gibt es noch nicht/);
+});
+
 test('search_files finds names and the files inside matching folders', async()=>{
   const F='cccccccc-cccc-4ccc-8ccc-cccccccccccc';
   const sb=fakeSb((t,q)=>{

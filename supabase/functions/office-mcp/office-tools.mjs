@@ -205,20 +205,42 @@ export function createOfficeTools({sb,userId,now=()=>new Date(),uuid=()=>crypto.
   async function readFile({file_id,offset=0,max_chars=30000}={}){
     const id=String(file_id||'').trim();
     if(!isId(id))throw new ToolError('Gib eine file_id aus search_files oder project_context an.');
-    const f=must(await sb.from('minds_work_files').select('id,name,mime_type,size_bytes,storage_path,project_id,folder_id,created_at').eq('id',id).maybeSingle(),'file');
+    const f=must(await sb.from('minds_work_files').select('id,name,mime_type,size_bytes,storage_path,project_id,folder_id,created_at,metadata').eq('id',id).maybeSingle(),'file');
     if(!f)throw new ToolError('Diese Datei gibt es im Office nicht (oder du hast keinen Zugriff).');
-    if(Number(f.size_bytes||0)>40*1024*1024)throw new ToolError('Die Datei ist zu groß zum Lesen (über 40 MB).');
-    const dl=await sb.storage.from(BUCKET).download(f.storage_path);
-    if(dl.error||!dl.data)throw new Error('download: '+(dl.error?.message||'empty'));
-    const bytes=new Uint8Array(await dl.data.arrayBuffer());
-    const mime=String(f.mime_type||''),name=String(f.name||'');
+    const mime=String(f.mime_type||''),name=String(f.name||''),ext=name.toLowerCase().split('.').pop();
+    // Gespeicherte Lesefassung (05.12.2026): Pläne, Fotos, Scans, große PDFs und IFC-Modelle hat die Engine schon gelesen.
+    const gespeichert=async()=>{
+      const rows=(await sb.from('minds_work_source_segments').select('segment_no,segment_kind,locator,content,extractor')
+        .eq('file_id',id).order('segment_no',{ascending:true}).limit(250)).data||[];
+      if(rows.length){
+        let seite=0;
+        const t=rows.map(r=>{const n=Number(r.locator?.page)||0;const kopf=r.segment_kind==='page_text'&&n&&n!==seite?'## Seite '+n+'\n':'';if(n)seite=n;return kopf+String(r.content||'')}).join('\n\n');
+        const art=String(rows[0].extractor||'');
+        return {text:t,note:art.startsWith('openai-lesefassung')?'Lesefassung: von der KI gelesen (Text wörtlich, Pläne und Fotos beschrieben); Seitenangaben ungeprüft.'
+          :art.startsWith('ifc-auszug')?'Modellauszug aus dem IFC (beim Hochladen gelesen; ohne Geometrie).':undefined};
+      }
+      const auszug=typeof f.metadata?.ifc_auszug==='string'?f.metadata.ifc_auszug:'';
+      return auszug?{text:auszug,note:'Modellauszug aus dem IFC (beim Hochladen gelesen; ohne Geometrie).'}:null;
+    };
     let text='',note;
-    if(TEXT_TYPES.test(mime)||TEXT_NAMES.test(name))text=new TextDecoder('utf-8',{fatal:false}).decode(bytes);
-    else if(extractText){
-      const r=await extractText(bytes,mime,name);
-      text=r?.text||'';note=r?.note;
+    if(ext==='ifc'||Number(f.size_bytes||0)>40*1024*1024){
+      const g=await gespeichert();
+      if(!g)throw new ToolError(ext==='ifc'?'Für dieses Modell gibt es noch keinen Modellauszug (er entsteht beim Hochladen im Office).':'Die Datei ist zu groß zum direkten Lesen (über 40 MB), und eine Lesefassung gibt es noch nicht.');
+      ({text,note}=g);
+    }else{
+      const dl=await sb.storage.from(BUCKET).download(f.storage_path);
+      if(dl.error||!dl.data)throw new Error('download: '+(dl.error?.message||'empty'));
+      const bytes=new Uint8Array(await dl.data.arrayBuffer());
+      let seiten=0;
+      if(TEXT_TYPES.test(mime)||TEXT_NAMES.test(name))text=new TextDecoder('utf-8',{fatal:false}).decode(bytes);
+      else if(extractText){
+        const r=await extractText(bytes,mime,name);
+        text=r?.text||'';note=r?.note;seiten=Number(r?.pages)||0;
+      }
+      // Kein Text (Bild, Scan) oder nur Planköpfe (unter ~400 Zeichen je Seite): die Lesefassung sagt mehr.
+      if(!text||(seiten&&text.length<400*seiten)){const g=await gespeichert();if(g&&g.text.length>text.length)({text,note}=g)}
     }
-    if(!text&&!note)note='Aus diesem Dateityp kann der Connector keinen Text lesen ('+(mime||name.split('.').pop()||'unbekannt')+').';
+    if(!text&&!note)note='Aus diesem Dateityp kann der Connector keinen Text lesen ('+(mime||name.split('.').pop()||'unbekannt')+'); eine Lesefassung gibt es noch nicht.';
     const start=Math.max(0,Number(offset)||0),cap=Math.min(Math.max(Number(max_chars)||30000,1000),60000);
     const part=text.slice(start,start+cap),next=start+part.length<text.length?start+part.length:null;
     const names=await projectNames();

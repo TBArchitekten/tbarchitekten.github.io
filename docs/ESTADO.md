@@ -1,5 +1,7 @@
 # TBA Office · Estado actual
 
+**Stand 05.12.2026 · Claude · Desktop lesen:** Pläne, Fotos und Scans (PDF und Bilder bis 48 MB) liest die KI einmal beim Einlesen, IFC-Modelle über einen Modellauszug, der beim Hochladen entsteht; HEIC wird zu JPEG. Der Connector liest diese Lesefassung mit. Offen: PDFs über 48 MB.
+
 **Stand 05.12.2026 · Claude · Assistent, Entwürfe:** Der Kommentar nach der Entwurfskarte kommt in der Sprache, in der die Person schreibt, nicht in der des Empfängers.
 
 **Stand 04.12.2026 · Claude · Muster-Connector:** Der Muster-Connector für Dot liest auch die Muster-Kostenberechnung (ohne Beträge), die Aufgabenbibliothek LPH 3 und die Bürovorlagen des Projektstarts (`cost_template`, `task_library`, `project_start_templates`). Bei «Holzdeck, außen» steht der Umfang jetzt beim jeweiligen Preis.

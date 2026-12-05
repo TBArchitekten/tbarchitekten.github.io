@@ -8,11 +8,11 @@ import {officeMilestonesFromPlans} from '../supabase/functions/_shared/office-te
 
 const path=p=>new URL('../'+p,import.meta.url);
 const read=p=>readFileSync(path(p),'utf8');
-test('Pinned Window engine is byte-identical to the 103 Git blobs in its committed manifest',()=>{
+test('Pinned Window engine is byte-identical to the 104 Git blobs in its committed manifest',()=>{
   const manifest=JSON.parse(read('docs/sync-window-engine-manifest.json'));
   assert.equal(manifest.source_repository,'gari01234/minds');
   assert.match(manifest.source_sha,/^[0-9a-f]{40}$/);
-  assert.equal(manifest.files.length,103); // +_shared/office-tools.mjs (28.11.2026), +_shared/arbeitsweise.mjs (29.11.2026)
+  assert.equal(manifest.files.length,104); // +_shared/office-tools.mjs (28.11.2026), +_shared/arbeitsweise.mjs (29.11.2026), +_shared/work-lesefassung.mjs (05.12.2026)
   for(const row of manifest.files){
     assert.ok(row.target.startsWith('supabase/functions/'));
     assert.equal(gitBlobHash(readFileSync(path(row.target))),row.sha,row.target+' diverged from its reviewed origin');
@@ -66,7 +66,7 @@ test('Phases 3–6: shared Window browser modules match the pinned source Git bl
   assert.match(manifest.source_sha,/^[0-9a-f]{40}$/);
   assert.equal(manifest.mode,'app');
   assert.deepEqual(manifest.files.map(x=>x.target).sort(),[
-    'app/ai.js','app/assistant-i18n.js','app/chat-stream-recovery.js',
+    'app/ai.js','app/assistant-i18n.js','app/chat-stream-recovery.js','app/datei-vorbereitung.js',
     'app/final-round.js','app/live/canonical.js','app/live/live.css','app/live/live.js',
     'app/live/transcript.js','app/live/voice-chat.js','app/office-personal.js','app/turn-integrity.js','app/voice-output.js'
   ]);
