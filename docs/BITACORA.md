@@ -24,7 +24,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: node 783 grün; Chromium Musterabgleich 4/4.
 - Quedó pendiente o sin probar: Gari bestätigt den Vorschlag des Musterabgleichs noch einmal mit der neuen Fassung.
 - Riesgos o decisiones que necesitan a Gari: keine.
-- PR: (dieser)
+- PR: #288
 
 ---
 
