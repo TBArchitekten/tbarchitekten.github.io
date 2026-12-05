@@ -176,7 +176,7 @@ test('Chat: Vorschlag mit vorher und nachher, Auswahl, Übernehmen und Ablehnen 
   assert.match(f, /sb\.rpc\('office_muster_ablehnen',\{p_ids:ids\}\)/);
   assert.doesNotMatch(f, /from\('(office_muster_abgleich|isabella_tasks)'\)/, 'nie direkt in Tabelle oder Karte');
   assert.match(f, /dispatchEvent\(new CustomEvent\('office:karten-geaendert'/);
-  assert.match(app, /if\(p\.kind==='muster_abgleich'\)musterAblehnen\(p\);proposalFeedback\('rejected',p\);/, '«Abbrechen» lehnt ab');
+  assert.match(app, /if\(p\.kind==='muster_abgleich'\)musterAblehnen\(p\);if\(p\.kind==='muster_vorschlag'\)musterVorschlagAblehnen\(p\);proposalFeedback\('rejected',p\);/, '«Abbrechen» lehnt ab');
   assert.match(app, /if\(state==='superseded'\)return 'Dieser Vorschlag ist überholt; es wurde nichts geändert\.';/);
   assert.match(read('app/work.js'), /window\.addEventListener\('office:karten-geaendert',e=>\{\n  if\(view==='planner'&&project\?\.id&&!isMusterPlanner\(\)&&String\(e\?\.detail\?\.project_id\|\|''\)===String\(project\.id\)\)void render\(\);/);
   const css = read('app/office-assistant.css');

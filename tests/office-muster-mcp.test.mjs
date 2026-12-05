@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
-import {createMusterTools,ToolError,SPALTEN,DOKUMENT_ARTEN,OEFFENTLICHE_SEITEN,istListenpreis,projektSchwaerzer} from '../supabase/functions/office-muster-mcp/office-muster.mjs';
+import {createMusterTools,ToolError,SPALTEN,DOKUMENT_ARTEN,OEFFENTLICHE_SEITEN,istListenpreis,projektSchwaerzer,vorschlagFuerDb} from '../supabase/functions/office-muster-mcp/office-muster.mjs';
 import {createRequire} from 'node:module';
 const require=createRequire(import.meta.url);
 const BIBLIOTHEK=require('../supabase/functions/office-muster-mcp/muster-planner-lph3.json');
@@ -75,6 +75,16 @@ const DB={
         indexReihe:'Destatis 61261-0002',ustProzent:'19',zuschlag:{wert:'',notiz:'An eigenen Angeboten kalibrieren'},
         positionen:[{text:'PROJEKT-GEHEIM',betrag:2490}],bezug:{BGF:'2490'},importe:[{datei:'Angebot Geheimhaus.pdf'}],kostenvorgabe:'ANGEBOT-GEHEIM'}},
     {id:ID(61),title:'Alt',is_active:false,state:{}}
+  ],
+  // Eigene Vorabzüge (die Zeilen, die RLS der Person zeigt): «vorher», «anzeige», «titel» und «felder» tragen Wissen des
+  // Büros und gehen nie hinaus, nur «eingabe» (was der Assistent selbst geschickt hat) und die Entscheidung.
+  office_muster_vorschlaege:[
+    {id:ID(70),user_id:PERSON,absender:'Dot',art:'produkt_aendern',produkt_id:ID(10),hersteller_id:null,titel:'Kalkstein Geheimhaus',status:'erledigt',erledigt_grund:'ueberholt',
+      felder:{beschreibung:'Neu',merkmale:[{feld:'PROJEKT-GEHEIM',wert:'2490'}]},vorher:{beschreibung:'Der Ansatz von 2490 in Geheimhaus'},anzeige:{felder:[{feld:'beschreibung',alt:'NOTIZ-GEHEIM'}]},
+      eingabe:{art:'produkt_aendern',produkt_id:ID(10),felder:{beschreibung:'Neu'},begruendung:'Datenblatt 2026',quellen:[{url:'https://steinwerk.example/db.pdf',seite:2}]},
+      created_at:'2026-12-05T10:00:00Z',erledigt_am:'2026-12-05T11:00:00Z',ergebnis_id:null},
+    {id:ID(71),user_id:PERSON,absender:'Dot',art:'hersteller_neu',titel:'Neue Firma',status:'offen',felder:{firma:'Neue Firma'},vorher:{},anzeige:{},
+      eingabe:{art:'hersteller_neu',felder:{firma:'Neue Firma'},begruendung:'Web',quellen:[{url:'https://neu.example'}]},created_at:'2026-12-05T12:00:00Z'}
   ]
 };
 
@@ -97,11 +107,19 @@ function fakeSb(log=[]){
     return api;
   };
   const storage={from:bucket=>({download:async path=>{log.push({storage:bucket,path});return {data:new Blob(['%PDF']),error:null}}})};
-  return {from:make,storage};
+  // Vorabzüge gehen nur über die Datenbankfunktion; die Attrappe antwortet wie sie (nr, id, art bzw. nr, grund).
+  const rpc=async(name,args)=>{log.push({rpc:name,args});
+    if(RPC_FEHLER.wert)return {data:null,error:{message:RPC_FEHLER.wert}};
+    const liste=args.p_vorschlaege||[];
+    return {data:{eingereicht:liste.map((v,i)=>({nr:i+1,id:ID(80+i),art:v.art})).filter(x=>x.art!=='hersteller_aendern'),
+      nicht_eingereicht:liste.map((v,i)=>({nr:i+1,grund:'Feld nicht erlaubt: telefon. Erlaubt: firma, typ, angebot, kategorien, website.',art:v.art})).filter(x=>x.art==='hersteller_aendern').map(({nr,grund})=>({nr,grund})),
+      im_chat:true},error:null}};
+  return {from:make,storage,rpc};
 }
+const RPC_FEHLER={wert:null};
 const extractText=async()=>({text:'A'.repeat(25000)+'ENDE Geheimhaus, Länge 2490 mm'});
 const werkzeuge=(log=[])=>createMusterTools({sb:fakeSb(log),extractText,bibliothek:BIBLIOTHEK,projektstart:PROJEKTSTART});
-const ERLAUBT=new Set(['office_produkte','office_produkt_preise','office_produkt_dokumente','office_hersteller','office_terminplan_templates','office_kosten_templates','office_projects']);
+const ERLAUBT=new Set(['office_produkte','office_produkt_preise','office_produkt_dokumente','office_hersteller','office_terminplan_templates','office_kosten_templates','office_projects','office_muster_vorschlaege']);
 function sauber(wert,wo){
   const s=JSON.stringify(wert);
   for(const g of GEHEIM)assert.ok(!s.includes(g),`${wo}: «${g}» darf nie hinaus`);
@@ -118,7 +136,7 @@ test('Abfragen nennen ihre Spalten: keine Personen, Kontakte, Notizen; Projekte 
   const log=[],t=werkzeuge(log);
   await t.overview();await t.searchProducts({query:'kalkstein'});await t.readProduct({produkt_id:ID(10)});
   await t.readDocument({dokument_id:ID(40)});await t.searchManufacturers({});await t.readManufacturer({hersteller_id:ID(1)});
-  await t.scheduleTemplates({phase:'LPH3'});await t.costTemplate({});
+  await t.scheduleTemplates({phase:'LPH3'});await t.costTemplate({});await t.myProposals({});
   for(const q of log.filter(q=>q.table)){
     assert.ok(ERLAUBT.has(q.table),'nie '+q.table);
     assert.ok(q.select&&!q.select.includes('*'),q.table+' nennt seine Spalten');
@@ -230,11 +248,19 @@ test('Der Server: eigene OAuth-Metadaten, eigenes 401, nur aktive Mitglieder, nu
   assert.match(src,/"WWW-Authenticate":`Bearer resource_metadata="\$\{METADATA_URL\}"/);
   assert.match(src,/if\(memberError\|\|!member\?\.is_active\)return json\(\{error:"not_an_active_member"/);
   assert.match(src,/if\(member\.must_change_password\)/);
-  assert.doesNotMatch(src,/SERVICE_ROLE|service_role|readOnlyHint:false|WRITE/);
+  assert.doesNotMatch(src,/SERVICE_ROLE|service_role|WRITE/);
   const tools=[...src.matchAll(/server\.registerTool\("([a-z_]+)"/g)].map(m=>m[1]);
   assert.deepEqual(tools,['overview','search_products','read_product','read_document','search_manufacturers','read_manufacturer','schedule_templates',
-    'cost_template','task_library','project_start_templates']);
-  assert.equal((src.match(/annotations:READ\}/g)||[]).length,tools.length,'jedes Werkzeug nur lesend');
+    'cost_template','task_library','propose_changes','my_proposals','project_start_templates']);
+  // Lesend alle außer propose_changes; das legt nur einen Vorabzug ab (nichts geändert, nichts gelöscht).
+  assert.equal((src.match(/annotations:READ\}/g)||[]).length,tools.length-1,'alles andere nur lesend');
+  assert.equal((src.match(/annotations:PROPOSE\}/g)||[]).length,1);
+  assert.match(src,/const PROPOSE=\{readOnlyHint:false,destructiveHint:false,idempotentHint:false,openWorldHint:false\};/);
+  assert.equal((src.match(/readOnlyHint:false/g)||[]).length,1,'nur der Vorabzug');
+  // Das Modul schreibt nie in eine Tabelle: nur die eine Datenbankfunktion für Vorabzüge.
+  const mod=read('supabase/functions/office-muster-mcp/office-muster.mjs');
+  assert.doesNotMatch(mod,/\.(insert|update|upsert|delete)\(/,'kein direktes Schreiben');
+  assert.deepEqual([...mod.matchAll(/sb\.rpc\('([a-z_]+)'/g)].map(m=>m[1]),['office_muster_vorschlaege_einreichen']);
   assert.doesNotMatch(src,/office-mcp\/|office-tools|office-wissen|office-akte/,'keine Werkzeuge des vollen Connectors');
   assert.match(read('supabase/config.toml'),/\[functions\.office-muster-mcp\]\nverify_jwt = false\nentrypoint = "\.\/functions\/office-muster-mcp\/index\.ts"/);
   assert.match(read('.github/workflows/verify-romy-engine.yml'),/run: deno check supabase\/functions\/office-muster-mcp\/index\.ts/);
@@ -311,4 +337,44 @@ test('Bürovorlagen des Projektstarts: dieselben Dateien wie im Werkzeug; Listen
   assert.ok(v.vorbelegt.every(z=>!('datum' in z)),'das Datum des Tages gehört nicht zur Vorlage');
   assert.ok(v.aufbau.some(b=>Array.isArray(b.spalten)&&b.spalten.length));
   await assert.rejects(t.projectStartTemplates({vorlage:'gehaltsliste'}),ToolError);
+});
+
+test('Vorabzug einreichen: nur über die Datenbankfunktion; Namen werden Schlüssel; was nicht durchkam, mit Grund',async()=>{
+  const log=[],t=werkzeuge(log);
+  const r=await t.proposeChanges({absender:'Dot',vorschlaege:[
+    {art:'hersteller_neu',felder:{firma:'Fliesen Beispiel',typ:'Ausführende Firma',kategorien:['Wandbeläge','licht']},begruendung:'Web',quellen:[{url:'https://fliesen.example'}]},
+    {art:'produkt_neu',felder:{name:'Platte',kategorie:'Bodenbeläge',typ:'Leistung'},begruendung:'Datenblatt',quellen:[{url:'https://x.example/db.pdf',seite:1}]},
+    {art:'hersteller_aendern',hersteller_id:ID(1),felder:{telefon:'+49 000 000'},begruendung:'x',quellen:[{titel:'x'}]}]});
+  const aufruf=log.find(x=>x.rpc);
+  assert.equal(aufruf.rpc,'office_muster_vorschlaege_einreichen');
+  assert.equal(aufruf.args.p_absender,'Dot');
+  assert.deepEqual(aufruf.args.p_vorschlaege[0].felder,{firma:'Fliesen Beispiel',typ:'ausfuehrender',kategorien:['wandbelag','licht']});
+  assert.deepEqual(aufruf.args.p_vorschlaege[1].felder,{name:'Platte',kategorie:'bodenbelag',typ:'leistung'});
+  assert.deepEqual(r.eingereicht,[{nr:1,id:ID(80),art:'hersteller_neu'},{nr:2,id:ID(81),art:'produkt_neu'}]);
+  assert.match(r.nicht_eingereicht[0].grund,/^Feld nicht erlaubt: telefon/);
+  assert.match(r.hinweis,/Liegt als Vorabzug im Chat des TBA Office\. Geändert wird erst, wenn die Person bestätigt/);
+  assert.equal(log.filter(x=>x.table).length,0,'keine Tabelle direkt');
+  // Unveränderte Eingaben bleiben, wie sie sind (die Datenbank prüft sie).
+  assert.deepEqual(vorschlagFuerDb({art:'listenpreis',produkt_id:ID(10),preis:{betrag:1,einheit:'m²',quelle:'x'}}),{art:'listenpreis',produkt_id:ID(10),preis:{betrag:1,einheit:'m²',quelle:'x'}});
+  await assert.rejects(t.proposeChanges({vorschlaege:[]}),ToolError);
+  await assert.rejects(t.proposeChanges({vorschlaege:Array(21).fill({art:'produkt_neu'})}),ToolError);
+  RPC_FEHLER.wert='kein_zugriff';
+  try{await assert.rejects(t.proposeChanges({vorschlaege:[{art:'produkt_neu'}]}),e=>e instanceof ToolError&&/aktives Mitglied mit eigenem Passwort/.test(e.message))}
+  finally{RPC_FEHLER.wert=null}
+});
+
+test('Meine Vorabzüge: nur was der Assistent geschickt hat und die Entscheidung; nie der Stand des Büros darin',async()=>{
+  const log=[],t=werkzeuge(log);
+  const r=await t.myProposals({});
+  sauber(r,'my_proposals');
+  for(const k of ['vorher','anzeige','titel','"felder":{"beschreibung":"Neu","merkmale"','user_id','absender'])assert.ok(!JSON.stringify(r).includes(k),k);
+  assert.equal(log.find(q=>q.table==='office_muster_vorschlaege').select,SPALTEN.vorschlaege);
+  const [a]=r.vorabzuege;
+  assert.equal(a.status,'nicht übernommen');
+  assert.match(a.grund,/inzwischen im Office geändert/);
+  assert.equal(a.vorschlag.begruendung,'Datenblatt 2026');
+  assert.equal(a.eingereicht,'2026-12-05');
+  const offen=await t.myProposals({status:'offen'});
+  assert.deepEqual(offen.vorabzuege.map(v=>v.id),[ID(71)]);
+  await assert.rejects(t.myProposals({status:'irgendwas'}),ToolError);
 });

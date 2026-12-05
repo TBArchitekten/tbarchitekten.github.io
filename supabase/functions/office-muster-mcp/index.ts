@@ -3,7 +3,10 @@
 // Aufgabenbibliothek LPH 3 und Bürovorlagen des Projektstarts), für einen persönlichen Assistenten außerhalb des Office,
 // zuerst Dot in ChatGPT. Projekte, Personen, Angebote, Kontakte und Notizen gibt er nie heraus (office-muster.mjs).
 // Anmeldung wie beim Office-Connector für Claude: OAuth 2.1 über den OAuth-Server von Supabase Auth, mit dem Login der
-// Person; nur aktive Mitglieder mit eigenem Passwort. Keine Schreibwerkzeuge.
+// Person; nur aktive Mitglieder mit eigenem Passwort. Seit 05.12.2026 (Gari: «Construye la bandeja así») zwei Werkzeuge für
+// Vorabzüge: propose_changes reicht Vorschläge für Produktbibliothek und Herstellerkatalog ein (die Datenbank prüft sie und
+// legt sie der Person in den Chat; erst ihr «Bestätigen» ändert etwas), my_proposals zeigt die eigenen und ihre
+// Entscheidung. Sonst nur Lesewerkzeuge; nichts schreibt direkt in eine Tabelle.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import {createClient} from "npm:@supabase/supabase-js@2.57.0";
 import {createMcpHandler,McpServer} from "npm:@modelcontextprotocol/server@2.2.0";
@@ -61,13 +64,28 @@ async function extractText(bytes:Uint8Array,mime:string,name:string):Promise<{te
 const INSTRUCTIONS=`TBA Office · Muster: the read-only library that Titus Bernhard Architekten use as their Muster (templates): the Produktbibliothek (products and services with datasheet features and their page, list prices, datasheets, guides, declarations of performance, EPD, certificates, safety data sheets), the Herstellerkatalog (companies, what they offer, website) and the Muster-Terminpläne (reference schedules per Leistungsphase, with Vorgänge, durations in working days, dependencies and the roles responsible).
 ${NIE_DABEI} Never ask for them and never guess them. The office's guides and Bürovorlagen are public web pages listed in overview.
 Also read-only: the Muster-Kostenberechnung (cost_template: DIN 276 cost groups with what the office presets, and the Baupreisindex; no amounts), the Aufgabenbibliothek LPH 3 (task_library: deliverables, tasks, check points, roles, HOAI references) and the Bürovorlagen for starting a project (project_start_templates: lists and the texts Projektstartvermerk and Kick-off).
-How to help: keep the library current (newer datasheet, EPD or certificate versions, discontinued products, changed list prices, data listed under fehlende_angaben), point out gaps per category, check the Muster-Terminpläne and the guides against current HOAI, GEG and BayBO, and report findings to the person with sources (product or company id and name, document name and page). This connector cannot change anything: propose, the office decides.
+How to help: keep the library current (newer datasheet, EPD or certificate versions, discontinued products, changed list prices, data listed under fehlende_angaben), point out gaps per category, check the Muster-Terminpläne and the guides against current HOAI, GEG and BayBO, and report findings to the person with sources (product or company id and name, document name and page).
+Vorabzüge: you cannot change anything directly. With propose_changes you submit proposals for the Produktbibliothek and the Herstellerkatalog (new product as draft, changed fields, merkmale with page, resolved fehlende_angaben, archiving a discontinued product, a new list price, a new company, changed company data). Each needs begruendung and at least one source (https URL, or dokument_id with seite). They appear to the person as one card in the TBA Office chat; nothing changes until they accept, and anything changed in the office meanwhile stays as it is. Search and read first, then propose; never invent ids. Never propose contacts, people, addresses, projects or prices from offers. my_proposals shows your proposals and the decisions: learn from rejections and do not resubmit them.
 Language: answer in the language the person writes in; keep product names and German technical terms as they are.
 Keep calls lean: search first (search_products, search_manufacturers), then read one item; read_document is paged (next_offset).`;
 
 const text=(value:unknown)=>({content:[{type:"text" as const,text:typeof value==="string"?value:JSON.stringify(value)}]});
-// Nur Lesewerkzeuge; ChatGPT darf sie deshalb auch in seiner eigenen Recherche nutzen.
+// Lesewerkzeuge; ChatGPT darf sie deshalb auch in seiner eigenen Recherche nutzen.
 const READ={readOnlyHint:true,destructiveHint:false,openWorldHint:false};
+// Vorabzug: legt nur einen Vorschlag ab (die Person entscheidet im Office); nichts wird geändert oder gelöscht.
+const PROPOSE={readOnlyHint:false,destructiveHint:false,idempotentHint:false,openWorldHint:false};
+const QUELLE=z.object({titel:z.string().max(200).optional(),url:z.string().max(600).optional(),dokument_id:z.string().optional(),
+  seite:z.number().int().min(1).max(2000).optional()});
+const MERKMAL=z.object({feld:z.string().max(120),wert:z.string().max(600),seite:z.number().int().min(1).max(2000).optional(),dokument_id:z.string().optional()});
+const VORSCHLAG=z.object({
+  art:z.enum(["produkt_neu","produkt_aendern","listenpreis","hersteller_neu","hersteller_aendern"]),
+  produkt_id:z.string().optional(),hersteller_id:z.string().optional(),
+  felder:z.record(z.string(),z.union([z.string(),z.array(z.string())])).optional(),
+  merkmale:z.array(MERKMAL).max(40).optional(),fehlend:z.array(z.string().max(160)).max(40).optional(),
+  fehlend_erledigt:z.array(z.string().max(160)).max(40).optional(),archivieren:z.boolean().optional(),
+  preis:z.object({betrag:z.number().min(0),einheit:z.string(),stand:z.string().optional(),quelle:z.string().max(300),kg:z.string().optional()}).optional(),
+  begruendung:z.string().min(1).max(1500),quellen:z.array(QUELLE).min(1).max(8)
+});
 
 function buildServer(tools:ReturnType<typeof createMusterTools>){
   const server=new McpServer({name:"TBA Office · Muster",version:"1.0.0"},{instructions:INSTRUCTIONS});
@@ -98,6 +116,10 @@ function buildServer(tools:ReturnType<typeof createMusterTools>){
     inputSchema:z.object({kg:z.string().optional()}),annotations:READ},run(a=>tools.costTemplate(a)));
   server.registerTool("task_library",{title:"Aufgabenbibliothek LPH 3",description:"The office's task library for LPH 3 (draft). Without arguments: version, status and the deliverables (Abgaben) with their size. abgabe (e.g. 'L3.A1'): its tasks in full. aufgabe (e.g. 'L3.PSV.1'): one task with result, check points, roles, basis, HOAI reference and done-when. query: find tasks by words.",
     inputSchema:z.object({abgabe:z.string().optional(),aufgabe:z.string().optional(),query:z.string().optional()}),annotations:READ},run(a=>tools.taskLibrary(a)));
+  server.registerTool("propose_changes",{title:"Vorabzug vorschlagen",description:"Submit up to 20 proposals (Vorabzüge) for the Produktbibliothek or the Herstellerkatalog; they reach the signed-in person as one card in the TBA Office chat and change nothing until accepted. art: produkt_neu (felder name, kategorie, optional typ, hersteller or hersteller_id, serie, familie, beschreibung, farbe, quelle_url; merkmale; fehlend; preis), produkt_aendern (produkt_id; any of those felder; merkmale add or replace by feld; fehlend_erledigt removes items from fehlende_angaben; archivieren true for a discontinued product), listenpreis (produkt_id, preis {betrag net, einheit m²|m|m³|St|psch|kg|t|h, stand YYYY-MM-DD, quelle}), hersteller_neu and hersteller_aendern (hersteller_id; felder firma, typ, angebot, kategorien, website). Every proposal needs begruendung and quellen. Returns which were submitted and why others were not.",
+    inputSchema:z.object({absender:z.string().max(40).optional(),vorschlaege:z.array(VORSCHLAG).min(1).max(20)}),annotations:PROPOSE},run(a=>tools.proposeChanges(a)));
+  server.registerTool("my_proposals",{title:"Meine Vorabzüge",description:"Your own proposals with their state (waiting, accepted, rejected, not applied) and reason, newest first; optional status filter (offen, uebernommen, abgelehnt, erledigt).",
+    inputSchema:z.object({status:z.string().optional(),limit:z.number().int().min(1).max(100).optional()}),annotations:READ},run(a=>tools.myProposals(a)));
   server.registerTool("project_start_templates",{title:"Bürovorlagen Projektstart",description:"The office's templates for starting a project in LPH 3. Without vorlage: the lists (e.g. fragenliste, fachplanerbedarf, schnittstellen, planliste) and the two texts. vorlage = a list name: its preset rows; 'projektstartvermerk' or 'kickoff': structure (headings, fields, table columns) and preset points.",
     inputSchema:z.object({vorlage:z.string().optional()}),annotations:READ},run(a=>tools.projectStartTemplates(a)));
   return server;

@@ -1,5 +1,7 @@
 # TBA Office · Estado actual
 
+**Stand 05.12.2026 · Claude · Vorabzüge (Bandeja für Dot):** Über den Muster-Connector kann ein Assistent außerhalb des Office (zuerst Dot) Änderungen an Produktbibliothek und Herstellerkatalog vorschlagen (`propose_changes`, `my_proposals`): neue Produkte als Entwurf, Felder, Merkmale, erledigte Angaben, archivieren, Listenpreise, Firmen (nie Kontakte, Status oder Projekte). Sie kommen als eine Karte in den Chat der Person (vorher und nachher, Begründung, Quellen); erst «Bestätigen» übernimmt, und nur, was sich seither nicht geändert hat (`docs/OFFICE-MUSTER-CONNECTOR.md`).
+
 **Stand 05.12.2026 · Claude · Avatar 3D, fünfte Runde:** Im 3D-Test bewegt sich der Avatar wie die dots (Kreis von 6 s, die Drehung wandert mal frontal, mal zur Seite, kein fester Winkel), blinzelt öfter, springt vor Freude beim Wählen einer Form, beim Speichern und mit «Geste testen» und nickt, wenn die Antwort da ist. Neu: echte Wayfarer, Clip als Klick-Spange, Glanzpunkte in den Augen.
 
 **Stand 05.12.2026 · Claude · Avatar 3D, vierte Runde:** Im 3D-Test ist «Filz» jetzt Kristall (Glas), hinter den Avataren kein dunkler Streifen und kein Schatten mehr, die Körper stehen in leichter Perspektive, und die Augen schauen: zur Eingabe beim Schreiben, nach oben beim Nachdenken, sonst ab und zu umher.

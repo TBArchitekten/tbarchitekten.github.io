@@ -39,3 +39,6 @@
 .muster-abgleich-neu{color:var(--m-ink)}
 .muster-abgleich-alt span,.muster-abgleich-neu span{display:block;font-size:11px;letter-spacing:.02em;color:var(--m-ink-soft)}
 .muster-abgleich-wahl span{font-size:var(--m-size-meta);line-height:1.45;overflow-wrap:anywhere}
+/* Vorabzug (05.12.2026): Begründung und Quellen unter jedem Vorschlag; Links brechen um. */
+.muster-vorschlag-warum,.muster-vorschlag-quellen{line-height:1.45;overflow-wrap:anywhere}
+.muster-vorschlag-quellen a{color:var(--m-ink);text-decoration:underline;text-underline-offset:2px}
