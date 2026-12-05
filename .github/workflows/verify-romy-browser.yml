@@ -36,6 +36,10 @@ jobs:
         env:
           CI: 'true'
         run: node --test tests/browser/office-assistent-schreibt.chromium.mjs
+      - name: Exercise the calendar button under a message draft (one tap enters the date or the deadline, «Rückgängig» takes it back) with a synthetic Supabase
+        env:
+          CI: 'true'
+        run: node --test tests/browser/office-entwurf-kalender.chromium.mjs
       - name: Exercise the guide «Was darf auf den Desktop?» (shown once when switched on, «Gelesen» before «Weiter», stays closed otherwise, read again, iPhone) with a synthetic Supabase
         env:
           CI: 'true'
