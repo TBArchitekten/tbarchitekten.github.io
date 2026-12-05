@@ -41,6 +41,29 @@ Stand 05.12.2026 (am selben Tag nach Garis Blick auf dem iPhone angepasst: schwe
   - `tests/office-avatar.test.mjs`: Kern, 85 Dateien, Speicherort.
   - `tests/browser/office-avatar.chromium.mjs`: Kopf und Telefon, alle 25 Kombinationen, Zubehör, Tastatur, Speichern, Neuladen, zwei Personen, reduzierte Bewegung, fehlende Bilder. Mit `AVATAR_FOTOS=<Ordner>` entstehen auch die Bilder für einen Bericht.
 
-## Offen: Ansicht von vorn
+## 3D-Ansicht (Test je Gerät, seit 05.12.2026)
 
-Die Renderings der v3 zeigen jeden Körper leicht von oben, die Augen schauen daher etwas nach unten. Gari möchte ihn von vorn (05.12.2026). Das geht nur mit neuen Renderings aus Dots Blender-Szene (gleiche 85 Ebenen, Kamera auf Augenhöhe; optional fünf Drehwinkel je Ebene für ein langsames Umschauen). Mit einer 2D-Drehung der vorhandenen Bilder lässt sich der Blickwinkel nicht ändern.
+Dot hat statt neuer Renderings echte 3D-Modelle geliefert («Serie Blanca 3D»): je Form ein GLB aus Blender mit allen
+Zubehörteilen und vier Augenstellungen, gezeichnet in WebGL 2 mit Kamera auf Augenhöhe, also **von vorn**, und mit einer
+ruhigen eigenen Bewegung (leichtes Wiegen und Schweben). Im Editor lässt sich der Avatar drehen («Drehen», Pfeiltasten,
+Ziehen) und mit «Blick zurücksetzen» wieder nach vorn stellen.
+
+- **Vorerst ein Test je Gerät:** «Mein Assistent» → «Aussehen» → «3D-Ansicht testen». Der Schalter liegt im Browser des
+  Geräts (`minds-avatar-3d` im localStorage), nicht in der Datenbank; das gespeicherte Aussehen (`assistant_avatar` v1)
+  bleibt, wie es ist. Ohne Schalter lädt das Office weder das Modul noch ein Modell; alle sehen die Bilder wie bisher.
+- **Mit Schalter:** `office-avatar.js` lädt `office-avatar-3d.js` bei Bedarf und für jede Form nur ihr Modell
+  (`app/avatar/blanca-live/<form>.glb`, je etwa 0,5 MB). Die Bilder bleiben darunter liegen, bis das erste WebGL-Bild
+  steht, und sind der Rückfall, wenn WebGL fehlt, der Kontext verloren geht oder ein Modell nicht lädt. Ein Renderer je
+  Seite; außerhalb des Bildschirms, bei verdeckter Seite und bei reduzierter Bewegung wird nicht laufend gezeichnet
+  (sonst etwa 30 Bilder je Sekunde). Die CSS-Bewegung über dem Chat entfällt, solange das Modell sich selbst bewegt.
+- **Geprüft:** `app/office-avatar-3d.js` ist byte-gleich mit dem Nachbau aus `scripts/avatar-3d/runtime.mjs` mit Three.js
+  0.180.0 und esbuild 0.25.11 (Prüfsumme im Test); der Renderer lädt nur die eigenen Modelle, nichts von außen. Die
+  Modelle haben keine Texturen und keine externen Verweise. Lizenz von Three.js: `app/office-avatar-3d.LICENSE.txt`.
+  In Dots Anpassung blieben «Drehen» und «Blick zurücksetzen» beim ersten Laden verborgen (`[data-avatar-3d-control]`
+  statt `[data-avatar3d-control]`); behoben.
+- **Was auffällt (Vergleich 05.12.):** Von vorn und in Ruhe wirkt der Würfel wie eine Fläche, und die weiße Brille ist
+  auf dem weißen Körper kaum zu sehen; in 40 und 72 px stärker als in der Vorschau. In Bewegung gewinnt das Modell. Ob
+  es so die Bilder ersetzt, entscheidet Gari am iPhone; Vorschlag an Dot, falls nicht: perspektivische Kamera mit leichtem
+  Winkel in Ruhe (auf Augenhöhe) und mehr Kontrast an Brille und Kanten.
+- **Nicht im Repository:** die bearbeitbaren Blender-Dateien und Dots Bauskript (in Dots Paket bei Gari).
+- Tests: `tests/office-avatar-3d.test.mjs`, `tests/browser/office-avatar-3d.chromium.mjs` (WebGL 2 in Software).

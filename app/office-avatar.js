@@ -39,7 +39,7 @@
     return {form:hat(FORMEN,o.form)?o.form:STANDARD.form,oberflaeche:hat(OBERFLAECHEN,o.oberflaeche)?o.oberflaeche:STANDARD.oberflaeche,
       brille:hat(BRILLEN,o.brille)?o.brille:STANDARD.brille,kopf:hat(KOPF,o.kopf)?o.kopf:'',ring:o.ring===true,clip:o.clip===true};
   }
-  // Reihenfolge wie im Entwurf (layers()): Oberfläche, Ring, Kopf, Clip, Augen, Brille.
+  // Reihenfolge der WebP-Rückfallebene und der Editor-Miniaturen (layers()): Oberfläche, Ring, Kopf, Clip, Augen, Brille.
   function ebenen(s,pose=0){
     const z=normal(s);
     return [z.oberflaeche,z.ring&&'ring',z.kopf,z.clip&&'clip','eye'+(pose>=0&&pose<=3?pose:0),z.brille!=='none'&&z.brille].filter(Boolean);
@@ -70,25 +70,64 @@
     const cacheSchreiben=(user,s)=>{try{w.localStorage.setItem(CACHE,JSON.stringify({user,value:normal(s)}))}catch{}};
     const cacheLoeschen=()=>{try{w.localStorage.removeItem(CACHE)}catch{}};
 
-    // Ein Avatar: übereinander gelegte Bilder. Fehlt der Körper, verschwindet er; fehlt eine Ebene, nur sie.
+    // 3D (Serie Blanca 3D von Dot, 05.12.2026): vorerst ein Test je Gerät, eingeschaltet im Editor mit «3D-Ansicht testen».
+    // Ohne den Schalter bleibt alles bei den WebP-Ebenen; Modul und Modelle werden dann gar nicht geladen.
+    // Mit ihm bleibt die WebP-Ansicht im DOM, bis ein echtes WebGL-Bild vorliegt, und ist der Rückfall, wenn WebGL fehlt.
+    const DREI_D='minds-avatar-3d';
+    const dreiD=()=>{try{return w.localStorage.getItem(DREI_D)==='1'}catch{return false}};
+    let liveImport;
+    const liveModule=(el,z)=>{
+      if(!dreiD())return;
+      const stand=el.dataset.avatarStand;
+      if(el.__tba3d)return;
+      const mount=()=>{
+        if(el.dataset.avatarPending===stand)delete el.dataset.avatarPending;
+        if(!dreiD()||!el.isConnected||el.dataset.avatarStand!==stand||el.__tba3d||!w.TBA_AVATAR_3D)return;
+        const gross=el.classList.contains('assistant-avatar--gross');
+        const view=w.TBA_AVATAR_3D.create(el,{animated:!el.matches('.office-avatar-chatzeile .assistant-avatar'),interactive:gross});
+        if(view)void view.set(z).then(ok=>{
+          if(el.dataset.avatarStand!==stand||!el.isConnected)return;
+          if(gross){
+            el.tabIndex=ok?0:-1;
+            const actions=el.closest('.office-avatar-editor');
+            actions?.querySelectorAll('[data-avatar3d-control]').forEach(b=>b.hidden=!ok);
+            if(ok)el.setAttribute('aria-description','Mit den Pfeiltasten drehen.');
+          }
+          if(!ok&&!el.querySelector('img[data-koerper]')?.naturalWidth&&el.querySelector('img[data-koerper]')?.complete)el.classList.add('is-fehlt');
+        });
+      };
+      if(w.TBA_AVATAR_3D){mount();return;}
+      if(el.dataset.avatarPending===stand)return;
+      el.dataset.avatarPending=stand;
+      liveImport??=import('./office-avatar-3d.js?v=1').catch(()=>null);
+      void liveImport.then(mount);
+    };
     function zeichnen(el,s=zustand,pose=0){
       if(!el)return;
       const z=normal(s),stand=JSON.stringify(z);
       el.classList.add('assistant-avatar');
-      if(el.dataset.avatarStand===stand&&el.childElementCount)return;
+      if(el.dataset.avatarStand===stand&&el.childElementCount){liveModule(el,z);return;}
+      el.__tba3d?.destroy();
       el.dataset.avatarStand=stand;el.classList.remove('is-fehlt');
       el.replaceChildren(...ebenen(z,pose).map(e=>{
         const img=d.createElement('img');img.alt='';img.decoding='async';img.draggable=false;
         if(e===z.oberflaeche)img.dataset.koerper='1';if(/^eye\d$/.test(e))img.dataset.auge='1';
-        img.addEventListener('error',()=>{if(img.dataset.koerper)el.classList.add('is-fehlt');else img.remove()},{once:true});
+        img.addEventListener('error',()=>{if(img.dataset.koerper){if(!el.__tba3d)el.classList.add('is-fehlt');}else img.remove()},{once:true});
         img.src=datei(z,e);return img;
       }));
+      liveModule(el,z);
       // Die anderen Augen vorladen, damit das Blinzeln nicht flackert.
       for(const p of [1,2,3]){const v=new w.Image();v.src=datei(z,'eye'+p)}
     }
     function pose(el,p){
+      el.__tba3d?.setPose(p);
       const img=el.querySelector('img[data-auge]');if(!img||!el.dataset.avatarStand)return;
       try{img.src=datei(JSON.parse(el.dataset.avatarStand),'eye'+p)}catch{}
+    }
+    function dreiDSetzen(an){
+      try{if(an)w.localStorage.setItem(DREI_D,'1');else w.localStorage.removeItem(DREI_D)}catch{}
+      if(!an)d.querySelectorAll('.assistant-avatar').forEach(el=>el.__tba3d?.destroy());
+      alleFuellen(d);
     }
     function alleFuellen(root=d){
       if(root.matches?.('[data-assistant-avatar]'))zeichnen(root);
@@ -185,12 +224,33 @@
       const geste=el('button','secondary','Geste testen');geste.type='button';
       const standard=el('button','secondary','Standard');standard.type='button';
       const sichern=el('button',null,'Speichern');sichern.type='button';
-      aktionen.append(geste,standard,sichern);box.appendChild(aktionen);
+      const dreher=el('button','secondary','Drehen');dreher.type='button';
+      dreher.setAttribute('aria-label','Avatar nach rechts drehen');
+      const frontal=el('button','secondary','Blick zurücksetzen');frontal.type='button';
+      dreher.dataset.avatar3dControl=frontal.dataset.avatar3dControl='';
+      dreher.hidden=frontal.hidden=true;
+      dreher.addEventListener('click',()=>gross.__tba3d?.turn(.35));
+      frontal.addEventListener('click',()=>gross.__tba3d?.reset());
+      gross.addEventListener('keydown',e=>{
+        if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+          if(!gross.__tba3d)return;e.preventDefault();gross.__tba3d.turn(e.key==='ArrowLeft'?-.22:.22);
+        }
+      });
+      aktionen.append(geste,dreher,frontal,standard,sichern);box.appendChild(aktionen);
       const status=el('p','small office-avatar-status');status.setAttribute('role','status');box.appendChild(status);
+      const schalter=el('label','settings-check office-avatar-3d-schalter');
+      const dreiDKnopf=el('input');dreiDKnopf.type='checkbox';dreiDKnopf.checked=dreiD();
+      const dreiDText=el('span',null,'3D-Ansicht testen');dreiDText.appendChild(el('small',null,' · nur auf diesem Gerät; aus bringt die bisherige Ansicht zurück'));
+      schalter.append(dreiDKnopf,dreiDText);box.appendChild(schalter);
+      dreiDKnopf.addEventListener('change',()=>{dreiDSetzen(dreiDKnopf.checked);zeigen()});
 
       function zeigen(){
         zeichnen(gross,vorschau);zeichnen(klein,vorschau);
         gross.setAttribute('aria-label','Avatar: '+beschreibung(vorschau));
+        gross.tabIndex=gross.__tba3d?0:-1;
+        dreher.hidden=frontal.hidden=!gross.__tba3d;
+        if(gross.__tba3d)gross.setAttribute('aria-description','Mit den Pfeiltasten drehen.');
+        else gross.removeAttribute('aria-description');
         box.querySelectorAll('.office-avatar-wahl').forEach(b=>{
           const g=b.dataset.gruppe,v=b.dataset.wert;
           const an=g==='form'?vorschau.form===v:g==='oberflaeche'?vorschau.oberflaeche===v:g==='brille'?vorschau.brille===v:g==='kopf'?vorschau.kopf===v:!!vorschau[v];
@@ -239,7 +299,7 @@
       if(!id){cacheLoeschen();besitzer=null;zustand=normal(STANDARD);anwenden();return}
       void laden();
     });
-    w.TBA_OFFICE_AVATAR=Object.freeze({editor,laden,speichern,zeichnen,zustand:()=>normal(zustand),normal,STANDARD});
+    w.TBA_OFFICE_AVATAR=Object.freeze({editor,laden,speichern,zeichnen,zustand:()=>normal(zustand),normal,STANDARD,dreiD,dreiDSetzen});
     chatZeile();alleFuellen(d);planen();
     if(sb)void laden();
   }
