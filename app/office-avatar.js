@@ -334,7 +334,8 @@
       dreiDKnopf.addEventListener('change',()=>{dreiDSetzen(dreiDKnopf.checked);zeigen()});
 
       function vorschau3d(img,z){
-        const key=z.form+'|'+z.oberflaeche;
+        // In der Farbe des Avatars (Gari, 05.12.2026, Bildschirmfoto: weiße Formen auf weißen Knöpfen sah man kaum).
+        const key=z.form+'|'+z.oberflaeche+'|'+z.farbe;
         if(img.dataset.bild3d===key)return;
         img.dataset.bild3d=key;img.hidden=false;
         if(vorschauBilder.has(key)){img.style.visibility='';img.src=vorschauBilder.get(key);return}
@@ -347,7 +348,7 @@
               if(box.isConnected){box.querySelectorAll('img[data-bild3d]').forEach(i=>delete i.dataset.bild3d);zeigen()}})}
           return;
         }
-        void w.TBA_AVATAR_3D.bild({form:z.form,oberflaeche:z.oberflaeche},96,{nurKoerper:true}).then(url=>{
+        void w.TBA_AVATAR_3D.bild({form:z.form,oberflaeche:z.oberflaeche,farbe:z.farbe},96,{nurKoerper:true}).then(url=>{
           if(!url){if(img.dataset.bild3d===key){img.style.visibility='';img.src=datei(z,z.oberflaeche)}return}
           vorschauBilder.set(key,url);
           if(img.dataset.bild3d===key){img.src=url;img.style.visibility=''}

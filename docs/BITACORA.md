@@ -19,9 +19,9 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ### 2026-12-05 · Avatar, achte Runde: Augenformen und weitere Brillen (nur 3D) · Claude
 - Qué cambió y por qué: Gari (21:06): «¿te animas a probar distintos tipos de ojos? ¿Y de lentes?», mit Bildschirmfotos der dots. Neues Feld `augen` (Punkte, groß, hoch, klein, müde), im Editor eine Gruppe «Augen» vor «Brille»; jede Seite um ihre eigene Mitte gestreckt (die Kugel hat die Lage in der Geometrie, die anderen Formen im Knoten), «groß» mit zweitem Glanzpunkt, «müde» zeigt halb geschlossen und schließt beim Blinzeln ganz. Brillen Pilot, Lennon und Retro aus eigener Geometrie mit den Maßen der Wayfarer; hinter dunklen Gläsern keine Augen, hinter Retro schon. Ohne 3D: bisherige Augen, Brille als Bild rechteckig (Pilot) oder rund (Lennon, Retro). Was vorher gespeichert wurde, hat Punkte.
-- Archivos: `scripts/avatar-3d/runtime.mjs`, `app/office-avatar-3d.js` (`?v=10`), `app/office-avatar.js` (`?v=13`), `app/index.html`; `scripts/avatar-3d/README.md`, `docs/OFFICE-AVATAR.md`; Tests `tests/office-avatar.test.mjs`, `tests/office-avatar-3d.test.mjs`, `tests/browser/office-avatar.chromium.mjs`, `tests/browser/office-avatar-3d.chromium.mjs` (neu: große Augen mit vier Glanzpunkten, Retro, Pilot ohne Augen dahinter).
+- Archivos: `scripts/avatar-3d/runtime.mjs`, `app/office-avatar-3d.js` (`?v=10`), `app/office-avatar.js` (`?v=14`; Vorschaubilder der Formen in der Farbe des Avatars), `app/index.html`; `scripts/avatar-3d/README.md`, `docs/OFFICE-AVATAR.md`; Tests `tests/office-avatar.test.mjs`, `tests/office-avatar-3d.test.mjs`, `tests/browser/office-avatar.chromium.mjs`, `tests/browser/office-avatar-3d.chromium.mjs` (neu: große Augen mit vier Glanzpunkten, Retro, Pilot ohne Augen dahinter).
 - Base de datos: keine. Deploy de funciones: keine.
-- Cómo se probó: node 793 grün; Chromium Avatar 10/10, Avatar 3D 13/13; Bilder in iPhone-Auflösung (alle Augenformen, alle neuen Brillen an mehreren Formen).
+- Cómo se probó: node 793 grün; Chromium Avatar 10/10, Avatar 3D 12/12; Bilder in iPhone-Auflösung (alle Augenformen, alle neuen Brillen an mehreren Formen).
 - Quedó pendiente o sin probar: Garis Urteil am iPhone; Augen mit Wimpern und die Lupe der dots fehlen noch.
 - Riesgos o decisiones que necesitan a Gari: keine.
 - PR: #298
