@@ -24,7 +24,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: node 690 grün; Chromium Avatar 3D 7/7 (WebGL 2 in Software; dazu: ohne Modul zeigen die Knöpfe die Bilder der v3), Avatar 9/9. Bilder vorher/nachher in 176 und 300 px; 48 Schalen und nach Größe gezählte nebeneinander (gleich). Zeit je Bild in Software-WebGL: Filz im Editor 4,0 → 2,2 s, im Kopf des Chats 0,64 → 0,21 s; Porzellan 0,1 s.
 - Quedó pendiente o sin probar: Garis Urteil am iPhone; Filz kostet auf schwachen Geräten am meisten (dort keine Messung).
 - Riesgos o decisiones que necesitan a Gari: ob die 3D-Ansicht für alle kommt; Clip golden oder schwarz.
-- PR: (dieser)
+- PR: #289
 
 ---
 
