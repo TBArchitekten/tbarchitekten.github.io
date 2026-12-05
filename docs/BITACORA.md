@@ -24,7 +24,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: node 792 grün; Chromium Avatar und Avatar 3D; Bilder in iPhone-Auflösung (Pompón in fünf Farben mit Zubehör, Filz an allen Formen).
 - Quedó pendiente o sin probar: Garis Urteil am iPhone, vor allem ob der Filz überzeugt (sonst nehmen wir ihn wieder heraus).
 - Riesgos o decisiones que necesitan a Gari: keine.
-- PR: (folgt)
+- PR: #297
 
 ---
 
