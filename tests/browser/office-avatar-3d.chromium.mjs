@@ -254,6 +254,36 @@ test('Farbe in 3D: das Modell färbt den Körper (Kristall wird getönt); die Fa
   }finally{await page.close()}
 });
 
+test('Filz und Pompón nur in 3D: Pompón erscheint nur an der Kugel und zeigt das Fell in der Farbe',async()=>{
+  // Gari (05.12.2026): «sí prueba el pompón. Prueba el Filz también, si no funciona lo quitamos».
+  const {page,errors}=await boot({dreiD:true});
+  try{
+    const box=await editor(page);
+    await bereit(page,GROSS);
+    const pompon=box.locator('[data-gruppe="oberflaeche"][data-wert="pompon"]'),filz=box.locator('[data-gruppe="oberflaeche"][data-wert="filz"]');
+    assert.equal(await filz.isVisible(),true,'Filz an jeder Form');
+    assert.equal(await pompon.isVisible(),false,'Pompón nur an der Kugel');
+    await filz.click();
+    await page.waitForFunction(sel=>document.querySelector(sel).__tba3d?.current?.state.oberflaeche==='filz',GROSS,{timeout:30000});
+    await box.locator('[data-gruppe="form"][data-wert="sphere"]').click();
+    await pompon.waitFor({state:'visible'});
+    await pompon.click();
+    await box.locator('[data-gruppe="farbe"][data-wert="gelb"]').click();
+    await page.waitForFunction(sel=>{const c=document.querySelector(sel).__tba3d?.current;return c?.state.oberflaeche==='pompon'&&c.state.farbe==='gelb'&&c.pompon?.visible},GROSS,{timeout:30000});
+    await page.waitForTimeout(400);
+    // Über den Augen ist das Fell gelb (rot und grün hoch, blau tief).
+    const px=await page.locator(GROSS+' canvas').evaluate(c=>{const g=c.getContext('2d'),d=g.getImageData(c.width/2-8,c.height*.3,16,8).data;
+      let r=0,gr=0,b=0,n=0;for(let i=0;i<d.length;i+=4){if(d[i+3]<250)continue;r+=d[i];gr+=d[i+1];b+=d[i+2];n++}return [r/n,gr/n,b/n]});
+    assert.ok(px[0]>170&&px[1]>140&&px[2]<px[1]-60,'gelb: '+px.map(Math.round));
+    assert.match(await page.locator(GROSS).getAttribute('aria-label'),/Kugel in Pompón, Farbe Gelb/);
+    // Wieder eine andere Form: aus Pompón wird Filz.
+    await box.locator('[data-gruppe="form"][data-wert="cube"]').click();
+    await page.waitForFunction(sel=>document.querySelector(sel).__tba3d?.current?.state.oberflaeche==='filz',GROSS,{timeout:30000});
+    assert.equal(await pompon.isVisible(),false);
+    assert.deepEqual(errors,[]);
+  }finally{await page.close()}
+});
+
 test('Reduzierte Bewegung: ein Bild, dann Stille; Blinzeln und Reaktionen bleiben aus',async()=>{
   const {page,errors}=await boot({width:390,height:760,dreiD:true,reducedMotion:'reduce'});
   try{
@@ -279,7 +309,7 @@ test('Ohne Modul, ohne Modell oder ohne WebGL: die bisherigen Bilder bleiben, de
       // Die Knöpfe im Editor zeigen dann die Bilder der v3, sichtbar (nicht leer).
       await editor(page);
       await page.waitForFunction(()=>{const b=[...document.querySelectorAll('.office-avatar-wahl img')];
-        return b.length===11&&b.every(i=>getComputedStyle(i).visibility==='visible'&&/\/avatar\/blanca-v3\//.test(i.src))},null,{timeout:30000});
+        return b.length===13&&b.every(i=>getComputedStyle(i).visibility==='visible'&&/\/avatar\/blanca-v3\//.test(i.src))},null,{timeout:30000});
       await page.locator('#chatInput').fill('Hallo');
       assert.equal(await page.locator('#chatInput').inputValue(),'Hallo');
       assert.deepEqual(errors,[],art);

@@ -162,5 +162,17 @@ Ziehen) und mit «Blick zurücksetzen» wieder nach vorn stellen.
       Form berechnet wie beim Dodekaeder, Filz mit echten Fasern; gerahmt wie die anderen (alle Ebenen zusammen mittig,
       längste Seite 305,5 von 320 px). Die Ebenen der fünf anderen Formen bleiben unverändert.
     - Im Editor stehen die sechs Formen in einer Reihe, auf dem Telefon in zwei Reihen zu drei.
+- **Siebte Runde (05.12.2026, Gari: «sí prueba el pompón. Prueba el Filz también, si no funciona lo quitamos»):** zwei
+  Oberflächen nur in 3D; ohne 3D zeigen beide das Bild «Filz» der v3.
+  - *Pompón* (nur an der Kugel): das Fell aus Blender (Dots Rezept, 24 000 Fasern, `app/avatar/blanca-live/pompon.webp`,
+    `scripts/avatar-3d/kugel-bilder.py pompon`) als Bild, das immer zur Kamera schaut, in der Farbe des Avatars. Eine
+    Kugel sieht von jeder Seite gleich aus, und das Licht steht zur Kamera fest; so gibt es Fell ohne Flimmern. Der
+    Körper schreibt nur Tiefe, damit Augen und Zubehör richtig davor oder dahinter liegen. Wechselt man die Form, wird
+    aus Pompón Filz.
+  - *Filz* (jede Form): ganz matt mit weichem hellem Rand, Fasern aus einer kachelbaren Textur mit Mipmaps (dreifach
+    projiziert, am Körper fest) und sechs Schalen kurzer Flor, dicht nur am Umriss. Der Unterschied zu Fell und Plüsch der
+    zweiten und dritten Runde: dort war das Rauschen je Bildpunkt gerechnet (mit Alpha zu Abdeckung) und flimmerte am
+    iPhone; eine Textur mit Mipmaps mittelt sich bei kleinen Größen von selbst.
+  - Kristall bleibt, wie er ist (Schlüssel «felt»).
 - **Nicht im Repository:** die bearbeitbaren Blender-Dateien und Dots Bauskript (in Dots Paket bei Gari).
 - Tests: `tests/office-avatar-3d.test.mjs`, `tests/browser/office-avatar-3d.chromium.mjs` (WebGL 2 in Software).

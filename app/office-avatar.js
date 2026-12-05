@@ -34,6 +34,10 @@
   // In der 3D-Ansicht heißen zwei Oberflächen anders, weil das Modell sie anders zeigt als die Bilder der v3.
   // «felt» ist in 3D Kristall (Gari, 05.12.2026: Filz, Fell und Plüsch funktionierten nicht: «¿se puede un cristal?»).
   const NAMEN_3D={stone:'Marmor',felt:'Kristall'};
+  // Nur in 3D (Gari, 05.12.2026: «sí prueba el pompón. Prueba el Filz también, si no funciona lo quitamos»): Filz mit kurzem
+  // Flor an jeder Form, Pompón (Fell aus Blender) nur an der Kugel. Ohne 3D zeigen beide das Bild «Filz» der v3.
+  const OBERFLAECHEN_3D=[['filz','Filz'],['pompon','Pompón']];
+  const BILD_EBENE={filz:'felt',pompon:'felt'};
   const KOPF=[['beret','Baskenmütze'],['phones','Kopfhörer']];
   // Farben der dots (aus Garis Bildschirmfotos abgelesen), in ihrer Reihenfolge; Weiß ist die Serie Blanca.
   const FARBEN=[['weiss','Weiß','#ffffff'],['rosa','Rosa','#e977a8'],['orchidee','Orchidee','#cf70d6'],['violett','Violett','#995ef6'],
@@ -50,7 +54,10 @@
 
   function normal(v){
     const o=v&&typeof v==='object'&&!Array.isArray(v)?v:{};
-    return {form:hat(FORMEN,o.form)?o.form:STANDARD.form,oberflaeche:hat(OBERFLAECHEN,o.oberflaeche)?o.oberflaeche:STANDARD.oberflaeche,
+    const form=hat(FORMEN,o.form)?o.form:STANDARD.form;
+    let oberflaeche=hat(OBERFLAECHEN,o.oberflaeche)||hat(OBERFLAECHEN_3D,o.oberflaeche)?o.oberflaeche:STANDARD.oberflaeche;
+    if(oberflaeche==='pompon'&&form!=='sphere')oberflaeche='filz';
+    return {form,oberflaeche,
       farbe:hat(FARBEN,o.farbe)?o.farbe:STANDARD.farbe,brille:hat(BRILLEN,o.brille)||hat(BRILLEN_3D,o.brille)?o.brille:STANDARD.brille,kopf:hat(KOPF,o.kopf)?o.kopf:'',ring:o.ring===true,clip:o.clip===true};
   }
   // Reihenfolge der WebP-Rückfallebene und der Editor-Miniaturen (layers()): Oberfläche, Ring, Kopf, Clip, Augen, Brille.
@@ -58,7 +65,7 @@
     const z=normal(s);
     return [z.oberflaeche,z.ring&&'ring',z.kopf,z.clip&&'clip','eye'+(pose>=0&&pose<=3?pose:0),z.brille!=='none'&&(z.brille==='sonne'?'frame':z.brille)].filter(Boolean);
   }
-  const datei=(s,ebene)=>BASIS+normal(s).form+'-'+ebene+'.webp';
+  const datei=(s,ebene)=>BASIS+normal(s).form+'-'+(BILD_EBENE[ebene]||ebene)+'.webp';
   // Eine Wahl im Editor; Baskenmütze und Kopfhörer schließen sich aus, Ring und Clip kommen dazu.
   function waehlen(s,gruppe,wert){
     const n={...normal(s)};
@@ -74,7 +81,7 @@
   const beschreibung3d=s=>beschreibung(s).replace(' in '+name(OBERFLAECHEN,'stone')+',',' in '+NAMEN_3D.stone+',').replace(' in '+name(OBERFLAECHEN,'felt')+',',' in '+NAMEN_3D.felt+',');
   function beschreibung(s){
     const z=normal(s),zu=[z.brille!=='none'&&(z.brille==='sonne'?'Sonnenbrille':'Brille '+name(BRILLEN,z.brille).toLowerCase()),z.kopf&&name(KOPF,z.kopf),z.ring&&'Ring',z.clip&&'Clip'].filter(Boolean);
-    return name(FORMEN,z.form)+' in '+name(OBERFLAECHEN,z.oberflaeche)+', '+(z.farbe==='weiss'?'weiß':'Farbe '+name(FARBEN,z.farbe))+', Augen schwarz'+(zu.length?'; '+zu.join(', '):'');
+    return name(FORMEN,z.form)+' in '+name([...OBERFLAECHEN,...OBERFLAECHEN_3D],z.oberflaeche)+', '+(z.farbe==='weiss'?'weiß':'Farbe '+name(FARBEN,z.farbe))+', Augen schwarz'+(zu.length?'; '+zu.join(', '):'');
   }
   const gleich=(a,b)=>JSON.stringify(normal(a))===JSON.stringify(normal(b));
 
@@ -142,7 +149,7 @@
       if(w.TBA_AVATAR_3D){mount();return;}
       if(el.dataset.avatarPending===stand)return;
       el.dataset.avatarPending=stand;
-      liveImport??=import('./office-avatar-3d.js?v=8').catch(()=>null);
+      liveImport??=import('./office-avatar-3d.js?v=9').catch(()=>null);
       void liveImport.then(mount);
     };
     function zeichnen(el,s=zustand,pose=0){
@@ -286,7 +293,9 @@
         b.classList.add('office-avatar-farbfeld');b.title=b.textContent;b.setAttribute('aria-label',b.textContent);
         const tupfer=el('i');tupfer.style.backgroundColor=farbwert(b.dataset.wert);b.prepend(tupfer);
       });
-      gruppe('Oberfläche','oberflaeche',OBERFLAECHEN,'oberflaeche');
+      gruppe('Oberfläche','oberflaeche',[...OBERFLAECHEN,...OBERFLAECHEN_3D],'oberflaeche');
+      for(const [k] of OBERFLAECHEN_3D)box.querySelector('.office-avatar-wahl[data-gruppe="oberflaeche"][data-wert="'+k+'"]').dataset.nur3d='';
+      box.querySelector('.office-avatar-wahl[data-gruppe="oberflaeche"][data-wert="pompon"]').dataset.nurKugel='';
       gruppe('Brille','brille',[...BRILLEN,...BRILLEN_3D]);
       for(const [k] of BRILLEN_3D)box.querySelector('.office-avatar-wahl[data-gruppe="brille"][data-wert="'+k+'"]').dataset.nur3d='';
       const zub=gruppe('Zubehör','zubehoer',[...KOPF,...DETAILS]);
@@ -326,7 +335,7 @@
         img.style.visibility='hidden';
         if(!w.TBA_AVATAR_3D?.bild){
           // Einmal laden; kommt das Modul nicht (offline, blockiert), zeigen die Knöpfe die bisherigen Bilder.
-          if(!wartetAufModul){wartetAufModul=true;liveImport??=import('./office-avatar-3d.js?v=8').catch(()=>null);
+          if(!wartetAufModul){wartetAufModul=true;liveImport??=import('./office-avatar-3d.js?v=9').catch(()=>null);
             void liveImport.then(()=>{wartetAufModul=false;modulFehlt=!w.TBA_AVATAR_3D?.bild;
               if(box.isConnected){box.querySelectorAll('img[data-bild3d]').forEach(i=>delete i.dataset.bild3d);zeigen()}})}
           return;
@@ -340,14 +349,15 @@
       function zeigen(){
         zeichnen(gross,vorschau);zeichnen(klein,vorschau);
         const drei=dreiD();
-        // In 3D ist «stone» Marmor und «felt» Plüsch (Gari, 05.12.2026); die Bilder der v3 zeigen Mineral und Filz.
+        // In 3D ist «stone» Marmor und «felt» Kristall (Gari, 05.12.2026); die Bilder der v3 zeigen Mineral und Filz.
         gross.setAttribute('aria-label','Avatar: '+(drei?beschreibung3d(vorschau):beschreibung(vorschau)));
         for(const [k,n3] of Object.entries(NAMEN_3D)){
           const sp=box.querySelector('.office-avatar-wahl[data-gruppe="oberflaeche"][data-wert="'+k+'"] span');
           if(sp)sp.textContent=drei?n3:name(OBERFLAECHEN,k);
         }
         // Die Sonnenbrille gibt es nur in 3D; gewählt bleibt sie sichtbar, damit man sie wieder abwählen kann.
-        box.querySelectorAll('[data-nur3d]').forEach(b=>{b.hidden=!drei&&vorschau.brille!==b.dataset.wert});
+        box.querySelectorAll('[data-nur3d]').forEach(b=>{const gewaehlt=b.dataset.gruppe==='oberflaeche'?vorschau.oberflaeche===b.dataset.wert:vorschau.brille===b.dataset.wert;
+          b.hidden=(!drei&&!gewaehlt)||(b.dataset.nurKugel!==undefined&&vorschau.form!=='sphere')});
         gross.tabIndex=gross.__tba3d?0:-1;
         dreher.hidden=frontal.hidden=!gross.__tba3d;
         if(gross.__tba3d)gross.setAttribute('aria-description','Mit den Pfeiltasten drehen.');
@@ -408,5 +418,5 @@
     if(sb)void laden();
   }
 
-  return {normal,ebenen,datei,waehlen,beschreibung,beschreibung3d,starten,FORMEN,OBERFLAECHEN,FARBEN,BRILLEN,BRILLEN_3D,NAMEN_3D,KOPF,DETAILS,EBENEN,STANDARD,SCHLUESSEL};
+  return {normal,ebenen,datei,waehlen,beschreibung,beschreibung3d,starten,FORMEN,OBERFLAECHEN,OBERFLAECHEN_3D,FARBEN,BRILLEN,BRILLEN_3D,NAMEN_3D,KOPF,DETAILS,EBENEN,STANDARD,SCHLUESSEL};
 });
