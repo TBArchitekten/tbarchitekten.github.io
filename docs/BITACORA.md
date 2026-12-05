@@ -24,7 +24,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: Vorher/nachher in Chromium (WebGL 2 in Software) in 176 und 72 px, Filz groß und gedreht; Augen und Brillen auf Filz sichtbar. Fell kostet höchstens rund 61 000 Dreiecke (die Körper haben 380 bis 1 916). Avatar-Tests in Chromium 15/15, node grün.
 - Quedó pendiente o sin probar: echtes iPhone (Gari hat den Schalter an).
 - Riesgos o decisiones que necesitan a Gari: ob 3D für alle gilt.
-- PR: (dieser)
+- PR: #287
 
 ---
 
