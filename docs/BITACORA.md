@@ -24,7 +24,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: node 698 grün; Chromium Avatar 10/10 (neu: zehn Farbfelder, multiplizierte Fläche, Speichern, Kopf des Chats) und Avatar 3D 10/10 (neu: das Modell violett, die Fläche der Bilder verborgen). Bilder in iPhone-Auflösung: zehn Farben, die Sonnenbrille auf allen fünf Formen.
 - Quedó pendiente o sin probar: Garis Urteil am iPhone; Töne nachjustieren, falls nötig.
 - Riesgos o decisiones que necesitan a Gari: keine.
-- PR: (dieser)
+- PR: #294
 
 ---
 
