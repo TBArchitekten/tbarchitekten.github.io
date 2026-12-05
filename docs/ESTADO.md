@@ -1,5 +1,7 @@
 # TBA Office · Estado actual
 
+**Stand 05.12.2026 · Claude · Avatar, Augen und Brillen:** Im 3D-Test gibt es fünf Augenformen (Punkte, groß, hoch, klein, müde) und drei weitere Brillen (Pilot, Lennon, Retro), nach den dots.
+
 **Stand 05.12.2026 · Claude · Avatar, Filz und Pompón:** Im 3D-Test gibt es zwei neue Oberflächen: Filz (jede Form, matt mit kurzem Flor, ohne Flimmern) und Pompón (nur an der Kugel, Fell aus Blender in der Farbe des Avatars). Ohne 3D zeigen beide das Bild «Filz».
 
 **Stand 05.12.2026 · Claude · Chat-Eingabe kompakt:** Die Eingabe im Chat ist eine Zeile wie bei Claude, ChatGPT und Dot (+ · Text · Mikrofon · Schallwelle); Senden erscheint erst mit Text oder Anhang, an der Stelle der Schallwelle. Cursor, Hauptknopf und Rand haben die Farbe des Avatars (Weiß = Blau). Wer weiter oben liest, kommt mit dem Pfeil ↓ ans Ende. Reaktionen: Emojis wie bei Dot (💗 👍 👎 😂 ‼️ ✅); die Schrift-Sticker stehen im Blatt unter «Schrift», das Blatt ist jetzt deutsch.

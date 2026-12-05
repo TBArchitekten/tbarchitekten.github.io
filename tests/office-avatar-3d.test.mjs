@@ -18,7 +18,7 @@ test('Das gebaute Skript ist das aus scripts/avatar-3d/runtime.mjs (three 0.180.
   // ohne festen Winkel, Reaktionen; dann Farben der dots und Sonnenbrille als Wayfarer; dann die Kugel).
   // Wer neu baut, trägt hier die neue Prüfsumme ein.
   assert.equal(createHash('sha256').update(read('app/office-avatar-3d.js')).digest('hex'),
-    '02ca7a5d4c0e858d2faa4a5766bbe78f4f38fa5712c7a53e12c9e8637d65e9dd');
+    'bcf16dfdabb2570604f605a3980542a440631e6d31c1e348486eb00b02bd5296');
   assert.match(text('app/office-avatar-3d.js'), /@license[\s\S]{0,120}three\.js authors[\s\S]{0,60}SPDX-License-Identifier: MIT/i);
   assert.match(text('app/office-avatar-3d.LICENSE.txt'), /^The MIT License\n\nCopyright © 2010-2025 three\.js authors/);
   assert.match(text('scripts/avatar-3d/README.md'), /three@0\.180\.0 esbuild@0\.25\.11/);
@@ -86,8 +86,13 @@ test('Der Renderer lädt nur die eigenen Modelle, ohne Netz nach außen', () => 
   assert.match(src, /glanzpunkt:new MeshBasicMaterial\(\{color:0xffffff,toneMapped:false\}\)/);
   // Runde Brille kreisrund, Sonnenbrille aus der rechteckigen Fassung mit dunklen Gläsern, Schatten halb so dunkel.
   assert.match(src, /parts\.round\.traverse\(o=>\{if\(o\.isMesh&&o\.geometry\.attributes\.position\.count>300\)kreisrund\(o\.geometry\);\}\);/);
-  assert.match(src, /const optics=\['none','frame','round','opal','mono','sonne'\]/);
-  assert.match(src, /state\.brille==='sonne'\?'':'eye'\+\(o\.pose\|\|0\)/, 'hinter Sonnengläsern keine Augen');
+  assert.match(src, /const optics=\['none','frame','round','opal','mono','sonne','pilot','lennon','retro'\]/);
+  // Augen und Brillen nur in 3D (Gari, 05.12.2026: «¿te animas a probar distintos tipos de ojos? ¿Y de lentes?»).
+  assert.match(src, /const augenformen=\['punkt','gross','hoch','klein','muede'\];/);
+  assert.match(src, /const dunkel=new Set\(\['sonne','pilot','lennon'\]\);/, 'hinter dunklen Gläsern keine Augen');
+  assert.match(src, /for\(const art of \['pilot','lennon','retro'\]\)parts\.frame\.parent\.add\(brille3d\(art,ringe,/);
+  assert.match(src, /const pose=state\.augen==='muede'\?\[1,2,2,3\]\[o\.pose\|\|0\]:\(o\.pose\|\|0\);/);
+  assert.match(src, /dunkel\.has\(state\.brille\)\?'':'eye'\+pose/, 'hinter Sonnengläsern keine Augen');
   assert.match(src, /const SCHATTEN=\.45;/);
   assert.match(src, /l\.shadow\.intensity=SCHATTEN;/);
   // Die ruhige Bewegung läuft mit 20 Bildern je Sekunde; Drehen, Blinzeln und Wechsel zeichnen sofort.
@@ -134,7 +139,7 @@ test('Office: 3D nur mit dem Schalter je Gerät; ohne ihn bleiben die Bilder und
   const js = text('app/office-avatar.js');
   assert.match(js, /const DREI_D='minds-avatar-3d';/);
   assert.match(js, /const liveModule=\(el,z\)=>\{\n      if\(!dreiD\(\)\)return;/, 'ohne Schalter kein Import');
-  assert.equal((js.match(/liveImport\?\?=import\('\.\/office-avatar-3d\.js\?v=9'\)\.catch\(\(\)=>null\);/g) || []).length, 2);
+  assert.equal((js.match(/liveImport\?\?=import\('\.\/office-avatar-3d\.js\?v=10'\)\.catch\(\(\)=>null\);/g) || []).length, 2);
   // Reaktionen: nicken, wenn die Antwort da ist; Freude beim Wählen einer Form (sobald sie steht), beim Speichern, mit der Geste.
   assert.match(js, /else if\(vorher==='denken'\)\{blicken\(0,0\);reagieren\('nicken'\);/);
   assert.match(js, /if\(el\.dataset\.freude\)\{delete el\.dataset\.freude;if\(ok\)view\.react\?\.\('freude'\)\}/);
@@ -151,6 +156,6 @@ test('Office: 3D nur mit dem Schalter je Gerät; ohne ihn bleiben die Bilder und
   const css = text('app/office-avatar.css'), drei = css.slice(css.indexOf('/* 3D-Ansicht'));
   assert.match(drei, /\.assistant-avatar\[data-avatar3d="ready"\]\{animation:none\}/, 'keine CSS-Bewegung über der eigenen');
   assert.doesNotMatch(drei, /#[0-9a-f]{3,8}\b|rgba?\(/i, 'nur Farben aus den Tokens');
-  assert.ok(text('app/index.html').includes('<script src="./office-avatar.js?v=12"></script>'));
+  assert.ok(text('app/index.html').includes('<script src="./office-avatar.js?v=13"></script>'));
   assert.ok(!text('app/index.html').includes('office-avatar-3d.js'), 'das Modul steht nicht in der Seite, es wird nur bei Bedarf geladen');
 });

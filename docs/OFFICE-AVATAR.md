@@ -174,5 +174,13 @@ Ziehen) und mit «Blick zurücksetzen» wieder nach vorn stellen.
     zweiten und dritten Runde: dort war das Rauschen je Bildpunkt gerechnet (mit Alpha zu Abdeckung) und flimmerte am
     iPhone; eine Textur mit Mipmaps mittelt sich bei kleinen Größen von selbst.
   - Kristall bleibt, wie er ist (Schlüssel «felt»).
+- **Achte Runde (05.12.2026, Gari: «¿te animas a probar distintos tipos de ojos? ¿Y de lentes?»):** nach den dots, nur in
+  3D; ohne 3D zeigen die Bilder die bisherigen Augen und die nächste Brille (Pilot rechteckig, Lennon und Retro rund).
+  - *Augen* (neue Gruppe im Editor, Feld `augen`): Punkte (wie bisher), groß mit zweitem kleinem Glanzpunkt, hoch, klein,
+    müde (halb geschlossen; Blinzeln schließt ganz). Jede Seite wird um ihre eigene Mitte gestreckt; Blinzeln, Blick und
+    Freude bleiben, wie sie sind.
+  - *Brillen:* Pilot (ein Steg über beiden Gläsern, Gläser oben gerade und unten rund, dunkel), Lennon (runde dunkle Gläser
+    in dünnem Metall), Retro (runde Fassung aus bernsteinbraunem Acetat, getönte Gläser, die Augen bleiben sichtbar). Hinter
+    dunklen Gläsern (Wayfarer, Pilot, Lennon) keine Augen.
 - **Nicht im Repository:** die bearbeitbaren Blender-Dateien und Dots Bauskript (in Dots Paket bei Gari).
 - Tests: `tests/office-avatar-3d.test.mjs`, `tests/browser/office-avatar-3d.chromium.mjs` (WebGL 2 in Software).

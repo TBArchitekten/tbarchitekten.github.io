@@ -13,7 +13,13 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 const forms=['tetrahedron','cube','octahedron','dodecahedron','icosahedron','sphere'];
 // Filz und Pompón nur in 3D (Gari, 05.12.2026: «sí prueba el pompón. Prueba el Filz también, si no funciona lo quitamos»).
 const finish=['chalk','ceramic','stone','felt','enamel','filz','pompon'];
-const optics=['none','frame','round','opal','mono','sonne'], hats=['','beret','phones'];
+const optics=['none','frame','round','opal','mono','sonne','pilot','lennon','retro'], hats=['','beret','phones'];
+// Augenformen nur in 3D (Gari, 05.12.2026: «¿te animas a probar distintos tipos de ojos?»), nach den dots: Punkte (wie
+// bisher), groß mit zwei Glanzpunkten, hoch, klein, müde (halb geschlossen).
+const augenformen=['punkt','gross','hoch','klein','muede'];
+const AUGEN_MASS={gross:[1.3,1.3],hoch:[.86,1.42],klein:[.62,.62]};
+// Hinter dunklen Gläsern keine Augen (am Würfel und Oktaeder ragten die hohen Augen oben und unten heraus).
+const dunkel=new Set(['sonne','pilot','lennon']);
 const sizes=[1.43,1.19,1.34,1.38,1.31,1.31];
 const heights=[.32,.11,.08,.08,.12,.12];
 const yaws=[0,0,0,0,0,0];
@@ -23,8 +29,8 @@ const yaws=[0,0,0,0,0,0];
 // Porzellan im Bild den Ton des Musters zeigt (scripts/avatar-3d/README.md). Kristall nimmt den Ton als Tönung des Glases.
 const palette={weiss:null,rosa:'#e977a8',orchidee:'#cf70d6',violett:'#995ef6',blau:'#5177f6',himmel:'#4eaef8',tuerkis:'#54b8a0',limette:'#bbd746',gelb:'#f6cd57',koralle:'#ef876e'};
 const grundfarbe={rosa:'#a74f76',orchidee:'#904996',violett:'#7923dd',blau:'#074ddd',himmel:'#0293e6',tuerkis:'#337f6e',limette:'#819628',gelb:'#ddb311',koralle:'#b8604a'};
-const standard={form:'cube',oberflaeche:'ceramic',farbe:'weiss',brille:'frame',kopf:'',ring:false,clip:false};
-function normal(s={}){return {form:forms.includes(s.form)?s.form:standard.form,oberflaeche:finish.includes(s.oberflaeche)?s.oberflaeche:standard.oberflaeche,farbe:Object.hasOwn(palette,s.farbe)?s.farbe:'weiss',brille:optics.includes(s.brille)?s.brille:standard.brille,kopf:hats.includes(s.kopf)?s.kopf:'',ring:s.ring===true,clip:s.clip===true};}
+const standard={form:'cube',oberflaeche:'ceramic',farbe:'weiss',brille:'frame',kopf:'',ring:false,clip:false,augen:'punkt'};
+function normal(s={}){return {form:forms.includes(s.form)?s.form:standard.form,oberflaeche:finish.includes(s.oberflaeche)?s.oberflaeche:standard.oberflaeche,farbe:Object.hasOwn(palette,s.farbe)?s.farbe:'weiss',brille:optics.includes(s.brille)?s.brille:standard.brille,kopf:hats.includes(s.kopf)?s.kopf:'',ring:s.ring===true,clip:s.clip===true,augen:augenformen.includes(s.augen)?s.augen:'punkt'};}
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const loader=new GLTFLoader(), sources=new Map(), buckets=new Map();
 const all=new Set();
@@ -253,6 +259,10 @@ const mats={
  // Sonnengläser dunkelgrau wie bei der Wayfarer (Gari, 05.12.2026, mit Foto), spiegelnd wie Glas.
  sonnenglas:glanzstreifen(material(0x1a1c20,.05,{clearcoat:1,clearcoatRoughness:.02,specularIntensity:1})),
  niete:material(0xb9bcc2,.25,{metalness:1}),
+ // Retro: Fassung aus bernsteinbraunem Acetat, Gläser bernsteinfarben getönt (die Augen bleiben sichtbar); Lennon: dünnes Metall.
+ retro:material(0x7a4218,.3,{clearcoat:.6,clearcoatRoughness:.14}),
+ retroglas:glanzstreifen(material(0xb4652a,.06,{transparent:true,opacity:.5,depthWrite:false,clearcoat:1,clearcoatRoughness:.03,side:DoubleSide})),
+ draht:material(0x1c1c1f,.22,{metalness:.85}),
  // Kopfhörer ganz schwarz, mit Stil (Gari: «les falta estilo y además lo pondría todo negro»): Bügel Klavierlack, Muscheln
  // seidenmatt, Deckel glänzend, Gelenke dunkles Metall, Polster aus weichem Leder.
  phonesBand:material(0x0b0b0d,.14,{clearcoat:1,clearcoatRoughness:.05}),
@@ -263,7 +273,7 @@ const mats={
 };
 // Augen und Zubehör im Durchsichtig-Durchgang (Deckkraft bleibt 1). three.js bricht im Glas das Bild der deckenden
 // Teile; Augen und Brille vor dem Kristall erschienen darin vielfach gespiegelt. Durchsichtiges kommt nicht in dieses Bild.
-for(const k of ['black','frame','ring','clip','hat','sonnenglas','niete','glanzpunkt','phonesBand','phonesSchale','phonesPlatte','phonesMetall','phonesPolster'])mats[k].transparent=true;
+for(const k of ['black','frame','ring','clip','hat','sonnenglas','niete','glanzpunkt','retro','draht','phonesBand','phonesSchale','phonesPlatte','phonesMetall','phonesPolster'])mats[k].transparent=true;
 // Weiß jeder Oberfläche, wie oben festgelegt: ein weißer Avatar setzt es zurück, bevor er gezeichnet wird.
 const weiss=Object.fromEntries(finish.map(k=>[k,{farbe:mats[k].color.clone(),glas:mats[k].attenuationColor?.clone(),weite:mats[k].attenuationDistance}]));
 // Farbe je Avatar. Die Materialien teilen sich alle Avatare (eine Zeichnung zeigt immer nur einen); darum setzt jeder Körper
@@ -354,6 +364,65 @@ function wayfarer(ringe,gross){
  g.scale.setScalar(gross);g.position.set(mx*(1-gross),cy*(1-gross),zv*(1-gross));
  return g;
 }
+// Weitere Brillen nur in 3D (Gari, 05.12.2026: «¿te animas a probar distintos tipos … de lentes?»), nach den dots: Pilot
+// (ein Steg oben über beide Gläser, Gläser oben gerade und unten rund, dunkel), Lennon (runde dunkle Gläser in dünnem
+// Metall), Retro (runde Fassung aus Acetat, Gläser bernsteinfarben, Augen sichtbar). Maße wie bei der Wayfarer.
+function brille3d(art,ringe,gross){
+ const g=new Group();g.name='part_'+art;
+ const [l,r]=ringe.map(o=>{o.geometry.computeBoundingBox();return o.geometry.boundingBox.clone();}).sort((u,v)=>u.min.x-v.min.x);
+ const cy=(l.min.y+l.max.y+r.min.y+r.max.y)/4,zv=Math.max(l.max.z,r.max.z)-.012,mx=(l.max.x+r.min.x)/2;
+ const lc=(l.min.x+l.max.x)/2,rc=(r.min.x+r.max.x)/2,W=Math.min((r.max.x-r.min.x)*1.12,(rc-lc)/1.24),H=W*.74;
+ const rund=(p,Klasse=Shape)=>{const mitte=(u,v)=>[(u[0]+v[0])/2,(u[1]+v[1])/2],sh=new Klasse();sh.moveTo(...mitte(p[p.length-1],p[0]));
+  for(let i=0;i<p.length;i++){const n=mitte(p[i],p[(i+1)%p.length]);sh.quadraticCurveTo(p[i][0],p[i][1],n[0],n[1]);}return sh;};
+ const scheibe=(shape,mat,cx,breite,hoehe,k,z)=>{const gl=new ShapeGeometry(shape,32),pos=gl.attributes.position,uv=[];
+  for(let i=0;i<pos.count;i++)uv.push(pos.getX(i)/(breite*.5)*k,pos.getY(i)/(hoehe*.5));gl.setAttribute('uv',new Float32BufferAttribute(uv,2));
+  const m=new Mesh(gl,mat);m.position.set(cx,cy,z);m.userData.key=mat===mats.retroglas?'lens':'sonnenglas';if(mat===mats.retroglas)m.renderOrder=3;g.add(m);};
+ const extrudiert=(shape,mat,z,tiefe=.04)=>{const m=new Mesh(new ExtrudeGeometry(shape,{depth:tiefe,bevelEnabled:true,bevelThickness:.01,bevelSize:.007,bevelSegments:3,curveSegments:24}),mat);
+  m.position.z=z;m.userData.key='frame';g.add(m);return m;};
+ const buegel=(cx,k,y,mat,dicke)=>{const b=new Mesh(new BoxGeometry(dicke,dicke*1.6,.3),mat);b.position.set(cx+k*.58*W,y,zv-.15);b.userData.key='frame';g.add(b);};
+ if(art==='pilot'){
+  const glas=[[-.56,.4],[0,.42],[.62,.4],[.62,0],[.44,-.42],[0,-.54],[-.42,-.42],[-.56,-.02]];
+  for(const [k,cx] of [[-1,lc],[1,rc]])scheibe(rund(glas.map(([x,y])=>[k*x*W,y*H])),mats.sonnenglas,cx,W,H,k,zv+.02);
+  // Steg: ein Balken mit runden Enden über beiden Gläsern, dazu die Bügel.
+  const x0=lc-.66*W,x1=rc+.66*W,y0=cy+.3*H,y1=cy+.5*H,rr=(y1-y0)/2,steg=new Shape();
+  steg.moveTo(x0+rr,y0);steg.lineTo(x1-rr,y0);steg.absarc(x1-rr,y0+rr,rr,-Math.PI/2,Math.PI/2,false);steg.lineTo(x0+rr,y1);steg.absarc(x0+rr,y0+rr,rr,Math.PI/2,Math.PI*1.5,false);
+  extrudiert(steg,mats.frame,zv+.01,.035);
+  for(const [k,cx] of [[-1,lc],[1,rc]])buegel(cx,k,cy+.4*H,mats.frame,.03);
+ }else{
+  // Runde Gläser: so groß, dass die Augen darin Platz haben, mit einem Steg zwischen den Fassungen.
+  const rr=Math.min(W*.5,(rc-lc)*.43),rand=art==='retro'?rr*.2:rr*.07,mat=art==='retro'?mats.retro:mats.draht;
+  for(const [k,cx] of [[-1,lc],[1,rc]]){
+   const ring=new Shape();ring.absarc(cx,cy,rr+rand,0,Math.PI*2,false);const loch=new Path();loch.absarc(cx,cy,rr,0,Math.PI*2,true);ring.holes.push(loch);
+   extrudiert(ring,mat,zv,art==='retro'?.05:.02);
+   const kreis=new Shape();kreis.absarc(0,0,rr+rand*.3,0,Math.PI*2,false);
+   scheibe(kreis,art==='retro'?mats.retroglas:mats.sonnenglas,cx,2*rr,2*rr,k,zv+(art==='retro'?.025:.012));
+   buegel(cx,k,cy+.25*rr,mat,art==='retro'?.03:.016);
+  }
+  const brueckeY=cy+rr*.35,spalt=(rc-rr-rand)-(lc+rr+rand)+.02,bruecke=new Mesh(new BoxGeometry(Math.max(spalt,.02),art==='retro'?.04:.016,art==='retro'?.04:.016),mat);
+  bruecke.position.set(mx,brueckeY,zv+.02);bruecke.userData.key='frame';g.add(bruecke);
+ }
+ g.scale.setScalar(gross);g.position.set(mx*(1-gross),cy*(1-gross),zv*(1-gross));
+ return g;
+}
+// Augenformen: jede Seite um ihre eigene Mitte gestreckt (Augen, Glanzpunkte), «groß» bekommt einen zweiten, kleinen
+// Glanzpunkt. Die Augen sind Kugeln mit eigener Lage und Größe; so bleiben Blinzeln und Blick, wie sie sind.
+function augenForm(parts,art){
+ const mass=AUGEN_MASS[art];if(!mass)return;
+ // Mitte jedes Teils im Raum des Augen-Teils (die Kugel hat ihre Lage in der Geometrie, die anderen Formen im Knoten).
+ const zentrum=o=>{if(!o.geometry)return null;o.updateMatrix();o.geometry.computeBoundingBox();const b=o.geometry.boundingBox.clone().applyMatrix4(o.matrix);
+  return {x:(b.min.x+b.max.x)/2,y:(b.min.y+b.max.y)/2,w:b.max.x-b.min.x,h:b.max.y-b.min.y};};
+ const mitten={};
+ for(const o of parts.eye0.children){if(o.userData.key==='glanzpunkt')continue;const c=zentrum(o);if(c)mitten[c.x<0?-1:1]=c;}
+ for(const k of ['eye0','eye1','eye2']){
+  for(const o of [...parts[k].children]){
+   const z=zentrum(o),c=z&&mitten[z.x<0?-1:1];if(!c)continue;
+   o.position.x=c.x+(o.position.x-c.x)*mass[0];o.position.y=c.y+(o.position.y-c.y)*mass[1];o.scale.x*=mass[0];o.scale.y*=mass[1];
+   if(art==='gross'&&k==='eye0'&&o.userData.key==='glanzpunkt'){
+    const zweiter=o.clone();zweiter.scale.multiplyScalar(.5);zweiter.position.x=c.x+c.w*mass[0]*.2;zweiter.position.y=c.y-c.h*mass[1]*.2;parts.eye0.add(zweiter);
+   }
+  }
+ }
+}
 // Clip neu (Gari: «otro clip, en dorado parece una aureola»): statt des offenen Rings eine Klick-Spange aus Gold,
 // verjüngt und mit Ausschnitt (so liest sie sich als Spange und nicht als Braue), in Lage und Richtung von Dots Clip,
 // etwas steiler gestellt.
@@ -405,6 +474,7 @@ function load(form,source){
    parts.round.traverse(o=>{if(o.isMesh&&o.geometry.attributes.position.count>300)kreisrund(o.geometry);});
    const ringe=[];parts.frame.traverse(o=>{if(o.isMesh&&o.geometry.attributes.position.count>300)ringe.push(o);});
    parts.frame.parent.add(wayfarer(ringe,form==='tetrahedron'?1.1:1.24));
+   for(const art of ['pilot','lennon','retro'])parts.frame.parent.add(brille3d(art,ringe,form==='tetrahedron'?1.1:1.24));
    const neu=spange(parts.clip);parts.clip.clear();parts.clip.add(neu);
    glanzpunkte(parts.eye0);
    // Boden des Körpers: darüber wird bei Reaktionen gestaucht.
@@ -438,13 +508,15 @@ function instance(proto,state){
  // Glas wirft und empfängt keine Schatten (graue Flecken auf klarem Glas sähen aus wie Schmutz).
  const glasKoerper=state.oberflaeche==='felt';
  model.traverse(o=>{if(o.isMesh){const ohne=o.material===mats.lens||o.material===mats.glanzpunkt||(glasKoerper&&o===body);o.castShadow=!ohne;o.receiveShadow=o.material!==mats.lens&&!(glasKoerper&&o===body);if(o.material===mats.lens)o.renderOrder=3;else if(o.userData.key&&o.userData.key!=='body')o.renderOrder=2;}});
+ augenForm(parts,state.augen);
  return {model,parts,state,boden:proto.boden,pompon};
 }
 // Ein Bild eines Modells in der Größe px (Gerätepixel). o: pose, yaw, pitch, neigung, hoehe; nurKoerper für Vorschaubilder.
 function abbilden(e,cur,o){
  const {model,parts,state}=cur,f=forms.indexOf(state.form),scale=sizes[f];
  // Hinter Sonnengläsern keine Augen: am Würfel und Oktaeder ragten die hohen Augen oben und unten heraus.
- const active=o.nurKoerper?['body']:[state.brille,state.kopf,state.ring?'ring':'',state.clip?'clip':'',state.brille==='sonne'?'':'eye'+(o.pose||0),'body'];
+ const pose=state.augen==='muede'?[1,2,2,3][o.pose||0]:(o.pose||0);
+ const active=o.nurKoerper?['body']:[state.brille,state.kopf,state.ring?'ring':'',state.clip?'clip':'',dunkel.has(state.brille)?'':'eye'+pose,'body'];
  for(const [k,node] of Object.entries(parts))node.visible=active.includes(k);
  if(cur.pompon)cur.pompon.visible=!!cur.pompon.material.map?.image;
  // Blick: die Augen rücken ein wenig in Blickrichtung (x nach rechts, y nach oben); die Brille bleibt.

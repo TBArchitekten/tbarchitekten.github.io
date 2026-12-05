@@ -24,9 +24,9 @@ Dispersion vor einer unsichtbaren Studiokulisse), Seitenlichter gegen den dunkle
 Perspektive mit kleinem Grundwinkel, Blick (`look()`, Blicksprünge in Ruhe), Sonnengläser passgenau. Fünfte Runde: Ruhe
 wie die dots ohne festen Winkel, Reaktionen (`react()`), Klick-Spange, Glanzpunkte. Sechste Runde: Farben der dots,
 Sonnenbrille im Stil der Wayfarer (eine Fassung für beide Gläser, Nieten); dann die Kugel als sechste Form; dann Filz
-und Pompón (nur 3D). Neu gebaut:
-SHA-256 `02ca7a5d4c0e858d2faa4a5766bbe78f4f38fa5712c7a53e12c9e8637d65e9dd`. Der Test `tests/office-avatar-3d.test.mjs` hält
-die Prüfsumme fest; wer neu baut, trägt die neue dort ein. Laden im Office: `office-avatar-3d.js?v=9`.
+und Pompón (nur 3D); dann fünf Augenformen und drei weitere Brillen (nur 3D). Neu gebaut:
+SHA-256 `bcf16dfdabb2570604f605a3980542a440631e6d31c1e348486eb00b02bd5296`. Der Test `tests/office-avatar-3d.test.mjs` hält
+die Prüfsumme fest; wer neu baut, trägt die neue dort ein. Laden im Office: `office-avatar-3d.js?v=10`.
 
 Lizenz von Three.js (MIT): `app/office-avatar-3d.LICENSE.txt`; der Kopf steht auch im gebauten Skript.
 
