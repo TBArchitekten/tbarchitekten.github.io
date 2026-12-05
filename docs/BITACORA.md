@@ -24,7 +24,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: node 691 grün; Chromium Avatar 3D 7/7, Avatar 9/9. Bilder in iPhone-Auflösung (176 px, dreifach): Plüsch an allen Formen, runde Brille vorher/nachher, Sonnenbrille, Schatten vorher/nachher am gedrehten Würfel.
 - Quedó pendiente o sin probar: Garis Urteil am iPhone; ob mit «sombra atrás» die Seitenfläche beim Drehen gemeint war (die blieb, wie sie ist).
 - Riesgos o decisiones que necesitan a Gari: Plüsch behalten oder Material tauschen; Clip (golden wirkt er wie ein Heiligenschein); Kugel als sechste Form.
-- PR: (dieser)
+- PR: #290
 
 ---
 
