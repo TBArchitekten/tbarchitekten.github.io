@@ -39,7 +39,9 @@ async function boot({width=1300,height=900,rows=null,cache=null,reducedMotion='n
   return {page,errors};
 }
 // Ebenen eines Avatars, und ob jede geladen ist (320 × 320).
-const ebenen=(page,sel)=>page.evaluate(sel=>{const el=document.querySelector(sel);return el?[...el.querySelectorAll('img')].map(i=>i.getAttribute('src').split('/').pop()):null},sel);
+// Ein Blinzeln (eye1, eye2) mitten in einer Prüfung zählt als offene Augen: der Avatar blinzelt seit der fünften Runde
+// alle drei bis vier Sekunden (geprüft wird hier der Aufbau der Ebenen; das Blinzeln prüft «blinzelt» unten).
+const ebenen=(page,sel)=>page.evaluate(sel=>{const el=document.querySelector(sel);return el?[...el.querySelectorAll('img')].map(i=>i.getAttribute('src').split('/').pop().replace(/-eye[12]\.webp$/,'-eye0.webp')):null},sel);
 const geladen=(page,sel)=>page.waitForFunction(sel=>{const el=document.querySelector(sel);const imgs=el?[...el.querySelectorAll('img')]:[];
   return imgs.length>0&&imgs.every(i=>i.complete&&i.naturalWidth===320)},sel,{timeout:5000});
 async function editor(page,{bilder=true}={}){
@@ -177,7 +179,7 @@ test('Zwei Personen auf einem Gerät: der Avatar der anderen erscheint nie',asyn
   }finally{await page.close()}
 });
 
-test('Blinzeln selten und nur ohne reduzierte Bewegung; mit reduzierter Bewegung steht alles still',async()=>{
+test('Blinzeln etwa alle drei bis vier Sekunden und nur ohne reduzierte Bewegung; mit reduzierter Bewegung steht alles still',async()=>{
   const blinzelt=async page=>page.evaluate(sel=>new Promise(res=>{const img=()=>document.querySelector(sel+' img[data-auge]');
     const t0=Date.now(),iv=setInterval(()=>{const s=img()?.getAttribute('src')||'';
       if(/eye[12]\.webp$/.test(s)){clearInterval(iv);res(true)}else if(Date.now()-t0>8600){clearInterval(iv);res(false)}},20)}),KOPF);

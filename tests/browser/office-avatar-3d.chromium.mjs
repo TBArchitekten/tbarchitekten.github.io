@@ -138,7 +138,8 @@ test('Solange das Modell lädt: Körper und Augen aus den Bildern, das (dort wei
   const {page,errors}=await boot({dreiD:true,modellVerzoegert:2500});
   try{
     await page.waitForFunction(sel=>{const e=document.querySelector(sel);return e&&(e.dataset.avatar3d==='loading'||e.dataset.avatarPending)},KOPF,{timeout:15000});
-    const sicht=await page.locator(KOPF).evaluate(e=>[...e.querySelectorAll('img')].map(i=>i.getAttribute('src').split('/').pop()+':'+getComputedStyle(i).visibility));
+    // Ein Blinzeln (eye1, eye2) in diesem Moment zählt als offene Augen (seit der fünften Runde alle drei bis vier Sekunden).
+    const sicht=await page.locator(KOPF).evaluate(e=>[...e.querySelectorAll('img')].map(i=>i.getAttribute('src').split('/').pop().replace(/-eye[12]\.webp$/,'-eye0.webp')+':'+getComputedStyle(i).visibility));
     assert.deepEqual(sicht,['cube-ceramic.webp:visible','cube-eye0.webp:visible','cube-frame.webp:hidden']);
     await bereit(page,KOPF);
     assert.equal(await page.locator(KOPF+' .tba-avatar-3d-canvas').evaluate(c=>getComputedStyle(c).visibility),'visible');
