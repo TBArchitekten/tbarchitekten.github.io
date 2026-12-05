@@ -1,5 +1,7 @@
 # TBA Office · Estado actual
 
+**Stand 05.12.2026 · Claude · Musterabgleich:** Bekommt ein Prüfpunkt der Aufgabenbibliothek LPH 3 eine neue Fassung, schlägt der Assistent sie nachts der Projektleitung der laufenden Projekte vor (vorher und nachher, ein Tippen übernimmt, Häkchen bleiben); nur derselbe Punkt in neuer Fassung, nie ein anders belegter Code. Codes bleiben ab jetzt beim Punkt (`docs/OFFICE-MUSTERABGLEICH.md`).
+
 **Stand 05.12.2026 · Claude · Avatar in Bewegung:** Der schwebende Avatar auf dem Telefon bewegt sich ruhig (nicht bei reduzierter Bewegung). Bernried: die Karte «Fachplanerbedarf klären …» hat die neuen Prüfpunkttexte.
 
 **Stand 05.12.2026 · Claude · Avatar und Schrift:** Auf dem Telefon schwebt der Avatar mittig über dem Chat und bleibt beim Scrollen stehen; keine graue Kachel mehr. Chattext 16 px (Desktop) und 17 px (Telefon) statt 14 px.

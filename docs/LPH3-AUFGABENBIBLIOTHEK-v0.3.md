@@ -14,6 +14,7 @@ Ein System, das den Muster-Terminplan LPH 3 mit dem Planner verbindet. Wer ein P
 5. **Checklisten** so lang wie nötig (0–10 Punkte, derzeit 4–10). Wiederkehrende Routinen sind als Baustein markiert (PLAN, AUS, F, ABS, THEMA).
 6. **Verknüpfung mit dem Terminplan über die Vorgangs-ID** (`t030`), nie über PSP oder Titel: `executes` (eigener Vorgang), `waitsFor` (Vorgang Dritter), `anchor` (Fälligkeit). Die PSP-Nummern im JSON sind aus der Vorlage abgeleitet.
 7. Keine Stundenwerte; Mustertermine sind keine Vertragsfristen; nur TBA-eigene Arbeit.
+8. **Codes bleiben beim Punkt** (seit 05.12.2026, wegen des Musterabgleichs, `docs/OFFICE-MUSTERABGLEICH.md`): Wer einen Prüfpunkt umformuliert oder ergänzt, behält seinen Code; laufende Projekte bekommen die neue Fassung als Vorschlag, die Häkchen bleiben. Wer einen anderen Punkt braucht, streicht die alte Nummer (`entfallen` in `scripts/lph3-bibliothek/build.py`, sie wird nie neu vergeben) und hängt einen neuen Punkt an. Bis v0.3.5 wurden Codes auch an andere Punkte weitergegeben; der Abgleich erkennt das an den gemeinsamen Wörtern und schlägt dort nichts vor.
 
 ## Bemusterung (A5) seit Muster-Terminplan v1.3 (Dauer seit v1.4: 20 AT)
 Bis v1.2 hatte die Vorbereitung der Bemusterung keinen Vorgang; 04.03 (`t030`) bildete nur die Abstimmung ab. v1.3 ergänzt in PSP 04:

@@ -62,6 +62,13 @@ entrypoint = "./functions/office-muster-mcp/index.ts"
 verify_jwt = false
 entrypoint = "./functions/office-abgleich/index.ts"
 
+# Musterabgleich (05.12.2026): veraltete Prüfpunkttexte in den Karten laufender Projekte, ohne KI. Called every night by
+# the database cron with its own secret in the body (office_muster_abgleich in isabella_runtime_secrets); anything else
+# gets 401. It never changes a card: the project lead confirms in the chat.
+[functions.office-muster-abgleich]
+verify_jwt = false
+entrypoint = "./functions/office-muster-abgleich/index.ts"
+
 # Romy's notifications to the iPhone (APNs, encrypted per device). Called every minute by the database cron
 # with its own secret in the body, only when a notification is due; anything else gets 401.
 [functions.office-push]

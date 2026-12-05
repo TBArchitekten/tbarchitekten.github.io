@@ -1141,6 +1141,12 @@ function oeffneAbschnittMenu(knopf){
 }
 // Die Seitenleiste (work-lens.js) öffnet dasselbe Menü an ihrem eigenen «+».
 window.TBA_WORK_ABSCHNITTE={oeffnen:knopf=>oeffneAbschnittMenu(knopf)};
+// Musterabgleich (05.12.2026): übernimmt die Projektleitung im Chat neue Fassungen aus der Aufgabenbibliothek, lädt das
+// offene Board dieses Projekts neu. Sonst zeigte eine danach geöffnete Karte noch die alten Texte und schriebe sie beim
+// Speichern zurück.
+window.addEventListener('office:karten-geaendert',e=>{
+  if(view==='planner'&&project?.id&&!isMusterPlanner()&&String(e?.detail?.project_id||'')===String(project.id))void render();
+});
 function isToolView(v){return Object.prototype.hasOwnProperty.call(WORK_TOOLS,v)}
 function toolPick(projectId,kind){
  try{return JSON.parse(localStorage.getItem(WORK_TOOL_PICK_KEY)||'{}')[projectId]?.[kind]||null}catch{return null}
