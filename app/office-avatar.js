@@ -11,8 +11,9 @@
 // - Gespeichert wird pro Person in isabella_preferences (preference_key 'assistant_avatar'), getrennt von Rechten,
 //   Projektdaten und Arbeitsweise; der Name bleibt der eigene des Assistenten (assistant_name, office-personal.js).
 //   localStorage ist nur ein Zwischenspeicher für den ersten Blick, immer mit der Person, der er gehört.
-// - Wo: jedes Element mit data-assistant-avatar bekommt den Avatar (Kopf des Chat-Panels am Desktop, Zeile über dem
-//   Chat auf dem Telefon); der Editor steht in «Mein Assistent» (office-personal.js ruft editor()).
+// - Wo: jedes Element mit data-assistant-avatar bekommt den Avatar (Kopf des Chat-Panels am Desktop, 40 px; auf dem
+//   Telefon schwebt er mittig über dem Chat, 64 px, mit dem Namen darunter); der Editor steht in «Mein Assistent»
+//   (office-personal.js ruft editor()). Ohne graue Kachel (Gari, 05.12.2026).
 // - Lädt ein Bild nicht, verschwindet der Avatar (oder nur die eine Ebene); der Chat bleibt, wie er ist.
 (function(root,factory){
   const kern=factory();
@@ -158,7 +159,7 @@
       const chat=el('div','office-avatar-chatzeile');
       const klein=el('span','assistant-avatar');klein.setAttribute('aria-hidden','true');klein.dataset.avatarVorschau='';
       const chatName=el('span','office-avatar-chatname',w.MINDS_ASSISTANT_NAME?.()||'KI-Assistent');
-      const chatText=el('span','office-avatar-chattext');chatText.append(chatName,el('small',null,'So im Chat, 40 px'));
+      const chatText=el('span','office-avatar-chattext');chatText.append(chatName,el('small',null,'So im Chat'));
       chat.append(klein,chatText);buehne.append(gross,chat);box.appendChild(buehne);
       const gruppen=[];
       const gruppe=(titel,art,liste,bild)=>{

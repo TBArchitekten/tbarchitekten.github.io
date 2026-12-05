@@ -1,5 +1,7 @@
 # TBA Office · Estado actual
 
+**Stand 05.12.2026 · Claude · Avatar und Schrift:** Auf dem Telefon schwebt der Avatar mittig über dem Chat und bleibt beim Scrollen stehen; keine graue Kachel mehr. Chattext 16 px (Desktop) und 17 px (Telefon) statt 14 px.
+
 **Stand 05.12.2026 · Claude · Avatar:** Der Assistent hat einen Avatar (Serie Blanca v3, von Gari mit Dot entworfen): 40 px vor seinem Namen im Chat, einstellbar in «Mein Assistent» → «Aussehen», pro Person gespeichert. Standard: Würfel in Porzellan mit rechteckiger Brille.
 
 **Stand 05.12.2026 · Claude · Entwurfskarte:** Nennt ein Entwurf einen Tag, zeigt die Karte selbst «In den Kalender: …» (oder «Als Aufgabe: bis …»); ein Tippen trägt ein, «Rückgängig» nimmt es zurück. Der Assistent muss nicht mehr danach fragen.

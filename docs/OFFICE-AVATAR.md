@@ -1,10 +1,14 @@
 # Avatar des Assistenten (Serie Blanca v3)
 
-Stand 05.12.2026. Entwurf von Gari mit Dot («Avatarstudio · Serie Blanca v3», HTML-Studie und Referenzblatt), am 05.12.2026 von Gari zum Einbau freigegeben. Die Studie war Vorlage für Gestaltung und Verhalten, nicht für den Code.
+Stand 05.12.2026 (am selben Tag nach Garis Blick auf dem iPhone angepasst: schwebend, ohne Kachel, größer). Entwurf von Gari mit Dot («Avatarstudio · Serie Blanca v3», HTML-Studie und Referenzblatt), am 05.12.2026 von Gari zum Einbau freigegeben. Die Studie war Vorlage für Gestaltung und Verhalten, nicht für den Code.
 
 ## Was die Person sieht
 
-- **Im Chat:** der Avatar in 40 px vor dem Namen des Assistenten: am Desktop im Kopf des Chat-Panels, auf dem Telefon in einer Zeile über dem Chat. Der Name ist der eigene des Assistenten (`assistant_name`, sonst «KI-Assistent»); kein Name steht fest im Code.
+- **Im Chat:**
+  - Am Desktop steht der Avatar in 40 px vor dem Namen im Kopf des Chat-Panels.
+  - Auf dem Telefon (Gari, 05.12.2026: «debería de aparecer flotando en medio siempre») schwebt er mittig über dem Chat, in 72 px, mit dem Namen in einer Kapsel darunter. Er bleibt beim Scrollen stehen; der Verlauf blendet darunter weich aus, wie in Dots Entwurf.
+  - Keine graue Kachel; ein weicher Schatten hält den weißen Körper auf Weiß lesbar.
+  - Der Name ist der eigene des Assistenten (`assistant_name`, sonst «KI-Assistent»); kein Name steht fest im Code.
 - **In «Mein Assistent» → «Aussehen»** (gleich nach dem Namen): große Vorschau, dieselbe Darstellung in 40 px, dazu die Wahl:
   - Form: Tetraeder, Würfel, Oktaeder, Dodekaeder, Ikosaeder.
   - Oberfläche: Gips matt, Porzellan seidenmatt, Mineral porös, Filz, Emaille glänzend.
