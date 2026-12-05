@@ -1,6 +1,8 @@
-# Conector «TBA Office · Muster» (solo lectura, para un asistente fuera del Office)
+# Conector «TBA Office · Muster» (lectura y Vorabzüge, para un asistente fuera del Office)
 
 Decisión de Gari del 02.12.2026: un asistente personal fuera del Office (primero Dot, en ChatGPT) puede leer lo que la oficina usa como Muster, y nada más. Así ayuda con la biblioteca y las plantillas sin ver proyectos ni personas.
+
+Desde el 05.12.2026 (Gari: «Construye la bandeja así»; «que Dot investigue materiales y que quizá los pueda agregar pero como Vorabzug y si yo los acepto entran los cambios … no quiero hacer tantos filtros»): además puede **proponer** cambios a la Produktbibliothek y al Herstellerkatalog. Las propuestas llegan como una tarjeta al chat del Office de la persona con cuya cuenta trabaja; entran sólo cuando ella toca «Bestätigen» (ver «Vorabzüge» abajo).
 
 - **Servidor:** `supabase/functions/office-muster-mcp`, MCP con Streamable HTTP y sin estado. El filtro está en `office-muster.mjs`.
 - **URL para pegar en ChatGPT:** `https://ynzsbemisjvfgbqcqliq.supabase.co/functions/v1/office-muster-mcp`
@@ -18,14 +20,26 @@ Decisión de Gari del 02.12.2026: un asistente personal fuera del Office (primer
 | `cost_template` | Muster-Kostenberechnung (desde el 04.12.2026): las Kostengruppen de la DIN 276 con lo que la oficina predefine (entfällt, forma de entrada, unidad, aviso), IVA y la serie del Baupreisindex. Sin importes; con `kg` («300», «331») solo esa parte |
 | `task_library` | Aufgabenbibliothek LPH 3 (desde el 04.12.2026; borrador): sin argumentos, versión y Abgaben; con `abgabe` («L3.A1») sus tareas; con `aufgabe` («L3.PSV.1») una tarea con resultado, Prüfpunkte, roles, base, HOAI y «erledigt wenn»; con `query`, búsqueda. Sin horas |
 | `project_start_templates` | Bürovorlagen del Projektstart (desde el 04.12.2026): las listas (Fragenliste, Fachplanerbedarf, Schnittstellen, Planliste…) con sus filas predefinidas, y el Projektstartvermerk y el Kick-off con su estructura y sus puntos predefinidos |
+| `propose_changes` | Vorabzug (desde el 05.12.2026): hasta 20 propuestas por llamada para la Produktbibliothek y el Herstellerkatalog. Devuelve cuáles entraron y, de las otras, por qué no |
+| `my_proposals` | Las propuestas propias con su estado (espera, übernommen, abgelehnt, no aplicada) y el motivo; sólo lo que el asistente mismo mandó |
 
-Todas son de lectura (`readOnlyHint`), así que el asistente puede usarlas también cuando investiga por su cuenta. No hay ninguna de escritura.
+Todas son de lectura (`readOnlyHint`) salvo `propose_changes`, que sólo deja una propuesta (no cambia ni borra nada); el asistente puede usar las de lectura también cuando investiga por su cuenta.
+
+## Vorabzüge (la bandeja)
+
+- **Qué puede proponer:** producto nuevo (entra como *Entwurf*), cambiar campos de un producto (nombre, fabricante, serie, familia, descripción, color, URL de origen, categoría, tipo), Merkmale con su página (se agregan o se sustituyen por nombre; los demás quedan), Angaben que faltaban y ya se conocen, archivar un producto que salió del mercado, un Listenpreis nuevo (neto, unidad, fecha, fuente), una firma nueva y cambios de firma (nombre, tipo, oferta, categorías, web). **Nunca** estado o revisión («geprüft»), contactos, direcciones, teléfonos, correos, notas, proyectos ni precios de ofertas.
+- **Cada propuesta lleva Begründung y al menos una fuente** (URL https, o un documento de la biblioteca con página). Sin eso la base la rechaza con el motivo.
+- **Cómo llega:** la base revisa cada propuesta (`office_muster_vorschlaege_einreichen`), guarda cómo estaba todo antes y escribe *un* mensaje fijo del asistente en el chat del Office (sin texto libre de Dot), con «Vorschlag prüfen»: antes y después, Merkmale, Listenpreis, Begründung y fuentes (sólo los enlaces https se abren). Un aviso al iPhone como máximo una vez al día.
+- **Decidir:** «Bestätigen» aplica; «Anpassen» deja quitar propuestas (ésas quedan rechazadas); «Abbrechen» rechaza todas. Sólo entra lo que no cambió en el Office desde la propuesta; si alguien lo editó entretanto, queda como está («überholt»). Productos nuevos entran como Entwurf. Decide sólo la persona dueña del Vorabzug.
+- **Límites:** 20 por llamada, 100 abiertas por persona; la misma propuesta no entra dos veces mientras espera.
+- **Qué ve Dot de vuelta:** con `my_proposals`, sólo lo que él mismo mandó y la decisión; nunca el estado anterior del Office guardado en la propuesta.
+- Archivos: migración `supabase/migrations/20261205170000_office_muster_vorschlaege.sql`, conector `office-muster.mjs` e `index.ts`, chat `app/app.js` (tipo `muster_vorschlag`). Pruebas: `tests/office-muster-vorschlaege.test.mjs`, `tests/office-muster-mcp.test.mjs`, `tests/sql/office-muster-vorschlaege-acceptance.sql`, `tests/browser/office-muster-vorschlaege.chromium.mjs`.
 
 La Aufgabenbibliothek y las Bürovorlagen del Projektstart son copias, en la carpeta de la función, de los mismos archivos que usan el Planner y Projektdokumente (`app/data/muster-planner-lph3-v*.json`, `projektdokumente-vorlagen.js`, `projektdokumente-texte.js`); un test comprueba que sean idénticas. Al cambiar la biblioteca o las plantillas hay que copiarlas y volver a desplegar la función.
 
 Las Anleitungen y las Bürovorlagen ya son páginas públicas (`planner-lph3-hilfe.html`, `terminplan-hilfe.html`, `kostenberechnung-hilfe.html`, `projektstart.html`); `overview` las nombra.
 
-## Qué no entrega nunca
+## Qué no entrega nunca (tampoco por la bandeja)
 
 - **Proyectos:** en qué proyecto se usa un producto (Verwendungen), precios con proyecto, el nombre de un proyecto.
 - **Personas:** quién creó o revisó algo, Ansprechpartner, dirección, teléfono, correo, notas de las firmas y el registro de contactos (quién de la oficina habló con quién).

@@ -10,6 +10,10 @@
 // Muster-Kostenberechnung (office_kosten_templates, leere Vorlage ohne Beträge), die Aufgabenbibliothek LPH 3 und die
 // Bürovorlagen des Projektstarts. Die beiden letzten sind dieselben Dateien wie im Werkzeug (öffentlich auf der Seite);
 // die Funktion bekommt sie als Kopie (per Test gleich gehalten) von index.ts gereicht.
+// Seit 05.12.2026 (Gari: «Construye la bandeja así»): Vorabzüge. Der Assistent schlägt Änderungen an Produktbibliothek
+// und Herstellerkatalog vor (propose_changes); die Datenbank prüft sie (office_muster_vorschlaege_einreichen) und legt sie
+// der Person in den Chat des Office, die mit «Bestätigen» übernimmt. Geschrieben wird hier nie in eine Tabelle; zurück
+// bekommt der Assistent nur seine eigenen Vorschläge und deren Entscheidung (my_proposals), nie den Stand des Büros darin.
 
 export class ToolError extends Error {}
 
@@ -26,7 +30,9 @@ export const SPALTEN = {
   vorlagen: 'phase,title,description,version,status,state,updated_at',
   kosten: 'title,norm,version,status,description,state,updated_at',
   // Nur, um Projektnummern und -namen in Freitexten zu schwärzen; sie gehen nie hinaus.
-  projekte: 'number,name'
+  projekte: 'number,name',
+  // Eigene Vorabzüge: was der Assistent geschickt hat (eingabe) und die Entscheidung; nie «vorher» oder «anzeige».
+  vorschlaege: 'id,art,produkt_id,hersteller_id,status,erledigt_grund,ergebnis_id,eingabe,created_at,erledigt_am'
 };
 export const KATEGORIEN = {
   bodenbelag: 'Bodenbeläge', wandbelag: 'Wandbeläge', decke: 'Decken', fassade: 'Fassade', fenster_tueren: 'Fenster und Türen',
@@ -46,6 +52,13 @@ export const OEFFENTLICHE_SEITEN = [
   { titel: 'Anleitung Kostenberechnung', url: 'https://tbarchitekten.github.io/kostenberechnung-hilfe.html' },
   { titel: 'Projektstart mit den Bürovorlagen', url: 'https://tbarchitekten.github.io/projektstart.html' }
 ];
+// Vorabzüge: Arten, Zustände und Gründe, wie der Assistent sie liest.
+export const VORSCHLAG_ARTEN = ['produkt_neu', 'produkt_aendern', 'listenpreis', 'hersteller_neu', 'hersteller_aendern'];
+export const VORSCHLAG_STATUS = { offen: 'wartet auf Entscheidung', uebernommen: 'übernommen', abgelehnt: 'abgelehnt', erledigt: 'nicht übernommen' };
+export const VORSCHLAG_GRUENDE = {
+  ueberholt: 'Der Eintrag hat sich inzwischen im Office geändert; nichts übernommen.', gibt_es_schon: 'Gab es inzwischen schon.',
+  ziel_fehlt: 'Der Eintrag ist nicht mehr da oder archiviert.'
+};
 export const NIE_DABEI = 'Nie dabei: Projekte und wo ein Produkt verwendet wird, Personen, Angebote, Ansätze und Abrechnungen, Ansprechpartner, Adressen, Telefon, E-Mail, Notizen und das Kontaktprotokoll.';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -455,6 +468,62 @@ export function createMusterTools({ sb, extractText, bibliothek, projektstart })
     throw new ToolError('Unbekannte Vorlage. Möglich: ' + [...namen, ...texte.ARTEN].join(', ') + '.');
   }
 
+  // Vorabzüge: die Datenbank prüft jeden Vorschlag und sagt, was nicht durchkam und warum. Hier nur die Namen aus den
+  // Leseantworten (z. B. «Bodenbeläge», «Ausführende Firma») auf die Schlüssel der Datenbank abbilden.
+  async function proposeChanges(a = {}) {
+    const liste = Array.isArray(a.vorschlaege) ? a.vorschlaege : [];
+    if (!liste.length || liste.length > 20) throw new ToolError('Ein bis zwanzig Vorschläge je Aufruf.');
+    const { data, error } = await sb.rpc('office_muster_vorschlaege_einreichen', { p_vorschlaege: liste.map(vorschlagFuerDb), p_absender: text(a.absender, 40) || 'Assistent' });
+    if (error) {
+      const m = String(error.message || '');
+      if (/kein_zugriff|nicht_angemeldet/.test(m)) throw new ToolError('Vorschlagen kann nur ein aktives Mitglied mit eigenem Passwort.');
+      if (/ungueltig/.test(m)) throw new ToolError('Ein bis zwanzig Vorschläge je Aufruf, als Liste.');
+      throw new Error('office_muster_vorschlaege: ' + (m || error.code || 'rpc_failed'));
+    }
+    const ein = Array.isArray(data?.eingereicht) ? data.eingereicht : [], nicht = Array.isArray(data?.nicht_eingereicht) ? data.nicht_eingereicht : [];
+    return ohneLeere({
+      eingereicht: ein.map(x => ({ nr: x.nr, id: x.id, art: x.art })),
+      nicht_eingereicht: nicht.map(x => ({ nr: x.nr, grund: text(x.grund, 400) })),
+      hinweis: ein.length
+        ? 'Liegt als Vorabzug im Chat des TBA Office. Geändert wird erst, wenn die Person bestätigt; was sich inzwischen im Office geändert hat, bleibt. Die Entscheidung steht später in my_proposals.'
+        : 'Nichts eingereicht; die Gründe stehen bei jedem Vorschlag.'
+    });
+  }
+  async function myProposals(a = {}) {
+    const limit = begrenzt(a.limit, 30, 100);
+    let q = sb.from('office_muster_vorschlaege').select(SPALTEN.vorschlaege).order('created_at', { ascending: false }).limit(limit);
+    if (a.status) {
+      const st = Object.keys(VORSCHLAG_STATUS).find(k => k === fold(a.status) || fold(VORSCHLAG_STATUS[k]) === fold(a.status));
+      if (!st) throw new ToolError('Unbekannter Status. Möglich: ' + Object.keys(VORSCHLAG_STATUS).join(', ') + '.');
+      q = q.eq('status', st);
+    }
+    const liste = await rows(q, 'vorschlaege');
+    return {
+      vorabzuege: liste.map(v => ohneLeere({
+        id: v.id, art: VORSCHLAG_ARTEN.includes(v.art) ? v.art : null, produkt_id: v.produkt_id || null, hersteller_id: v.hersteller_id || null,
+        status: VORSCHLAG_STATUS[v.status] || null, grund: VORSCHLAG_GRUENDE[v.erledigt_grund] || null, ergebnis_id: v.ergebnis_id || null,
+        eingereicht: datum(v.created_at), entschieden: datum(v.erledigt_am), vorschlag: kappen(v.eingabe, 1200)
+      }))
+    };
+  }
+
   return { overview, searchProducts, readProduct, readDocument, searchManufacturers, readManufacturer, scheduleTemplates,
-    costTemplate, taskLibrary, projectStartTemplates };
+    costTemplate, taskLibrary, projectStartTemplates, proposeChanges, myProposals };
+}
+
+// Ein Vorschlag für die Datenbank: Namen aus den Leseantworten (Kategorie, Typ) werden zu Schlüsseln; alles andere geht,
+// wie es ist, und die Datenbank prüft es.
+const schluessel = (wert, namen) => {
+  if (typeof wert !== 'string') return wert;
+  return Object.keys(namen).find(k => fold(k) === fold(wert) || fold(namen[k]) === fold(wert)) || wert;
+};
+export function vorschlagFuerDb(v) {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return v;
+  const felder = v.felder && typeof v.felder === 'object' && !Array.isArray(v.felder) ? { ...v.felder } : v.felder;
+  if (felder && typeof felder === 'object') {
+    if ('kategorie' in felder) felder.kategorie = schluessel(felder.kategorie, KATEGORIEN);
+    if (Array.isArray(felder.kategorien)) felder.kategorien = felder.kategorien.map(k => schluessel(k, KATEGORIEN));
+    if ('typ' in felder) felder.typ = String(v.art || '').startsWith('hersteller') ? schluessel(felder.typ, HERSTELLER_TYPEN) : schluessel(felder.typ, { produkt: 'Produkt', leistung: 'Leistung' });
+  }
+  return felder === undefined ? { ...v } : { ...v, felder };
 }
