@@ -906,16 +906,19 @@ async function renderDesktop(){
 async function newFolder(){const name=window.prompt('Name des Ordners');if(!name?.trim())return;setStatus('Lege Ordner an …');const {error}=await sb.from('minds_work_folders').insert({project_id:project?.id||null,parent_id:folderId,name:name.trim()});setStatus(error?'Der Ordner konnte nicht angelegt werden.':'');if(!error)await renderDesktop()}
 async function uploadFiles(list){
   const session=await getSession();if(!session||(projectKey!==OFFICE_ROOT&&!project))return;
-  const attempted=[...(list||[])],failed=[];let succeeded=0;
+  const attempted=[...(list||[])],failed=[],hinweise=[];let succeeded=0;
   setStatus(`Lade ${attempted.length} Datei${attempted.length===1?'':'en'} hoch …`);
-  for(const file of attempted){
+  for(const original of attempted){
+    // HEIC → JPEG, IFC → Modellauszug, Hinweis bei DWG/PLN (datei-vorbereitung.js aus Window, 05.12.2026).
+    const prep=await Promise.resolve(globalThis.MINDS_DATEI_VORBEREITUNG?.vorbereiten(original,{status:setStatus})).catch(()=>null)||{file:original,metadata:{}};
+    const file=prep.file||original;if(prep.hinweis)hinweise.push(prep.hinweis);
     const path=`${session.user.id}/${project?.client_key||'office'}/${folderId||'root'}/${Date.now()}-${Math.random().toString(36).slice(2,8)}-${safeName(file.name)}`;
     let stored=false;
     try{
       const {error:ue}=await sb.storage.from('minds-work').upload(path,file,{contentType:file.type||'application/octet-stream',upsert:false});
       if(ue)throw ue;
       stored=true;
-      const {error:ie}=await sb.from('minds_work_files').insert({project_id:project?.id||null,folder_id:folderId,name:file.name,mime_type:file.type||'application/octet-stream',size_bytes:file.size,storage_path:path,source_kind:sourceKind(file),metadata:{last_modified:file.lastModified||null}});
+      const {error:ie}=await sb.from('minds_work_files').insert({project_id:project?.id||null,folder_id:folderId,name:file.name,mime_type:file.type||'application/octet-stream',size_bytes:file.size,storage_path:path,source_kind:sourceKind(file),metadata:{last_modified:file.lastModified||null,...(prep.metadata||{})}});
       if(ie)throw ie;
       succeeded++;
     }catch(e){
@@ -924,8 +927,9 @@ async function uploadFiles(list){
     }
   }
   try{await renderDesktop()}catch(e){setStatus('Der Upload ist fertig, aber der Desktop konnte nicht aktualisiert werden. Bitte neu laden.');return}
-  if(failed.length)setStatus(`${succeeded} Datei${succeeded===1?'':'en'} gespeichert; ${failed.length} nicht gespeichert: ${failed.join(', ')}. Bitte diese erneut hochladen.`);
-  else setStatus(`${succeeded} Datei${succeeded===1?'':'en'} auf dem Desktop gespeichert.`);
+  const extra=hinweise.length?' '+hinweise.join(' '):'';
+  if(failed.length)setStatus(`${succeeded} Datei${succeeded===1?'':'en'} gespeichert; ${failed.length} nicht gespeichert: ${failed.join(', ')}. Bitte diese erneut hochladen.`+extra);
+  else setStatus(`${succeeded} Datei${succeeded===1?'':'en'} auf dem Desktop gespeichert.`+extra);
 }
 async function openFile(id){const f=files.find(x=>x.id===id);if(!f)return;const {data,error}=await sb.storage.from('minds-work').createSignedUrl(f.storage_path,900);if(error||!data?.signedUrl){setStatus('Die Datei konnte nicht geöffnet werden.');return}window.open(data.signedUrl,'_blank','noopener')}
 async function loadPlanner(){

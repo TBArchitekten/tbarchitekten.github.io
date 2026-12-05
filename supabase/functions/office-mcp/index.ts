@@ -43,14 +43,14 @@ export function protectedResourceMetadata(){
 }
 
 // Text from PDF, Word and Excel files on the project desktops (read on demand, nothing is stored).
-async function extractText(bytes:Uint8Array,mime:string,name:string):Promise<{text:string,note?:string}>{
+async function extractText(bytes:Uint8Array,mime:string,name:string):Promise<{text:string,note?:string,pages?:number}>{
   const lower=name.toLowerCase();
   try{
     if(mime==="application/pdf"||lower.endsWith(".pdf")){
       const pdf=await getDocumentProxy(bytes);
       const {totalPages,text}=await pdfText(pdf,{mergePages:true});
       const t=String(text||"").trim();
-      return t?{text:t}:{text:"",note:"Das PDF ("+totalPages+" Seiten) enthält keinen lesbaren Text, vermutlich ein Scan."};
+      return t?{text:t,pages:totalPages}:{text:"",pages:totalPages,note:"Das PDF ("+totalPages+" Seiten) enthält keinen lesbaren Text, vermutlich ein Scan oder Plan."};
     }
     if(mime.includes("wordprocessingml")||lower.endsWith(".docx")){
       const r=await mammoth.extractRawText({buffer:Buffer.from(bytes)});
@@ -107,7 +107,7 @@ function buildServer(tools:ReturnType<typeof createOfficeTools>,akte:ReturnType<
     inputSchema:z.object({project:z.string().optional(),days:z.number().int().min(1).max(366).optional()}),annotations:READ},run(a=>tools.deadlines(a)));
   server.registerTool("search_files",{title:"Dokumente suchen",description:"Search the project desktops by file and folder name (German names are common, e.g. 'Statik', 'Protokoll', 'Bauantrag'). Returns file ids for read_file.",
     inputSchema:z.object({query:z.string(),project:z.string().optional(),limit:z.number().int().min(1).max(50).optional()}),annotations:READ},run(a=>tools.searchFiles(a)));
-  server.registerTool("read_file",{title:"Dokument lesen",description:"Read the text of one desktop file (PDF, Word, Excel, e-mail, text). Paged: pass next_offset as offset to continue.",
+  server.registerTool("read_file",{title:"Dokument lesen",description:"Read the text of one desktop file (PDF, Word, Excel, e-mail, text; plans, photos, scans, large PDFs and IFC models through their stored reading). Paged: pass next_offset as offset to continue.",
     inputSchema:z.object({file_id:z.string(),offset:z.number().int().min(0).optional(),max_chars:z.number().int().min(1000).max(60000).optional()}),annotations:READ},run(a=>tools.readFile(a)));
   server.registerTool("list_tasks",{title:"Aufgaben",description:"Office tasks visible to the employee (shared project tasks and own personal tasks). range: 'today' (incl. overdue and multi-day tasks in progress), 'week', 'open', 'done_recent'. For another day such as tomorrow pass day:'YYYY-MM-DD' (also includes tasks still open from before, overdue:true). mine:true keeps only own or assigned tasks. Optional project and title filter.",
     inputSchema:z.object({range:z.enum(["today","week","open","done_recent"]).optional(),day:z.string().optional(),project:z.string().optional(),query:z.string().optional(),mine:z.boolean().optional(),limit:z.number().int().min(1).max(200).optional()}),annotations:READ},run(a=>tools.listTasks(a)));
