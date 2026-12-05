@@ -53,6 +53,8 @@
 .office-avatar-gruppe legend{padding:0;margin:0 0 6px;font-size:var(--m-size-meta,13px);font-weight:600;color:var(--m-ink-soft)}
 .office-avatar-reihe{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 .office-avatar-gruppe--zubehoer .office-avatar-reihe{grid-template-columns:repeat(4,minmax(0,1fr))}
+/* Sechs Formen seit der Kugel: in einer Reihe, auf dem Telefon zwei Reihen zu drei. */
+.office-avatar-gruppe--form .office-avatar-reihe{grid-template-columns:repeat(6,minmax(0,1fr))}
 
 .office-avatar-wahl{display:grid;justify-items:center;align-content:center;gap:4px;min-width:0;min-height:38px;padding:6px 4px;border:1px solid var(--m-border-strong);border-radius:var(--m-radius-control,10px);background:var(--m-paper);color:var(--m-ink);font:inherit;font-size:12px;line-height:1.2;text-align:center;cursor:pointer}
 .office-avatar-wahl img{width:38px;height:38px;object-fit:contain}
@@ -65,7 +67,7 @@
 .office-avatar-aktionen{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
 .office-avatar-status{margin:0;min-height:1.2em;color:var(--m-ink-soft)}
 .office-avatar-status:empty{display:none}
-@media (max-width:520px){.office-avatar-reihe{grid-template-columns:repeat(3,minmax(0,1fr))}.office-avatar-gruppe--zubehoer .office-avatar-reihe{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:520px){.office-avatar-reihe,.office-avatar-gruppe--form .office-avatar-reihe{grid-template-columns:repeat(3,minmax(0,1fr))}.office-avatar-gruppe--zubehoer .office-avatar-reihe{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* 3D-Ansicht (Test je Gerät, 05.12.2026): das Modell bewegt sich selbst (leichtes Wiegen und Schweben im Raum), daher ohne
    die CSS-Bewegung darüber; der weiche Schatten liegt wie bei den Bildern auf der Fläche, die WebGL zeichnet. */

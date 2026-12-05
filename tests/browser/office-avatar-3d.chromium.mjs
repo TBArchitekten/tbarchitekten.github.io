@@ -83,8 +83,8 @@ test('Schalter an: WebGL zeichnet im Editor und im Kopf des Chats; drehen und zu
     assert.equal(await page.evaluate(()=>localStorage.getItem('minds-avatar-3d')),'1');
     // Im Editor zeigen die Knöpfe jede Form aus dem Modell: jedes Modell genau einmal geladen.
     await page.waitForFunction(()=>[...document.querySelectorAll('.office-avatar-wahl img')].every(i=>i.src.startsWith('data:image/png')),null,{timeout:60000});
-    assert.deepEqual([...new Set(anfragen.map(a=>a.split('?')[0]))].sort(),['cube.glb','dodecahedron.glb','icosahedron.glb','octahedron.glb','office-avatar-3d.js','tetrahedron.glb']);
-    assert.equal(anfragen.filter(a=>/\.glb/.test(a)).length,5,'kein Modell doppelt');
+    assert.deepEqual([...new Set(anfragen.map(a=>a.split('?')[0]))].sort(),['cube.glb','dodecahedron.glb','icosahedron.glb','octahedron.glb','office-avatar-3d.js','sphere.glb','tetrahedron.glb']);
+    assert.equal(anfragen.filter(a=>/\.glb/.test(a)).length,6,'kein Modell doppelt');
     // Das Bild liegt über den Ebenen, die nur noch Rückfall sind.
     assert.equal(await page.locator(GROSS+' .tba-avatar-3d-canvas').evaluate(c=>getComputedStyle(c).visibility),'visible');
     assert.equal(await page.locator(GROSS+' img').first().evaluate(i=>getComputedStyle(i).visibility),'hidden');
@@ -279,7 +279,7 @@ test('Ohne Modul, ohne Modell oder ohne WebGL: die bisherigen Bilder bleiben, de
       // Die Knöpfe im Editor zeigen dann die Bilder der v3, sichtbar (nicht leer).
       await editor(page);
       await page.waitForFunction(()=>{const b=[...document.querySelectorAll('.office-avatar-wahl img')];
-        return b.length===10&&b.every(i=>getComputedStyle(i).visibility==='visible'&&/\/avatar\/blanca-v3\//.test(i.src))},null,{timeout:30000});
+        return b.length===11&&b.every(i=>getComputedStyle(i).visibility==='visible'&&/\/avatar\/blanca-v3\//.test(i.src))},null,{timeout:30000});
       await page.locator('#chatInput').fill('Hallo');
       assert.equal(await page.locator('#chatInput').inputValue(),'Hallo');
       assert.deepEqual(errors,[],art);

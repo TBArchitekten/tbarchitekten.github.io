@@ -27,7 +27,7 @@ Stand 05.12.2026 (am selben Tag nach Garis Blick auf dem iPhone angepasst: schwe
 
 ## Technik
 
-- **Bilder:** 85 WebP-Ebenen in `app/avatar/blanca-v3/`, 5 Körper × 17 Ebenen (5 Oberflächen, Augen `eye0` bis `eye3`, 4 Brillen, Baskenmütze, Kopfhörer, Ring, Clip). Jede Ebene ist 320 × 320 und je Körper fest gerahmt. Das Zubehör ist schon an den Körper angepasst, zum Beispiel die angehobene Mütze auf dem Würfel. Zusammen etwa 480 KB; ein Avatar lädt 3 bis 6 Ebenen.
+- **Bilder:** 102 WebP-Ebenen in `app/avatar/blanca-v3/`, 6 Körper × 17 Ebenen (5 Oberflächen, Augen `eye0` bis `eye3`, 4 Brillen, Baskenmütze, Kopfhörer, Ring, Clip). Jede Ebene ist 320 × 320 und je Körper fest gerahmt. Das Zubehör ist schon an den Körper angepasst, zum Beispiel die angehobene Mütze auf dem Würfel. Zusammen etwa 480 KB; ein Avatar lädt 3 bis 6 Ebenen.
 - **Zusammensetzung:** übereinander gelegte Bilder, in der Reihenfolge des Entwurfs: Oberfläche, Ring, Kopf, Clip, Augen, Brille (`ebenen()` in `app/office-avatar.js`). Kein WebGL, kein Blender, keine fremde Bibliothek.
 - **Speichern:** pro Person in `isabella_preferences`, `preference_key = 'assistant_avatar'`, Wert `{v:1, form, oberflaeche, brille, kopf, ring, clip}`. Das ist getrennt von Rechten, Projektdaten und Arbeitsweise. Der Motor liest diesen Schlüssel nicht.
 - **Zwischenspeicher:** `localStorage` (`minds-assistant-avatar`) nur für den ersten Blick, immer mit der Person, der er gehört. Der Server entscheidet.
@@ -38,13 +38,13 @@ Stand 05.12.2026 (am selben Tag nach Garis Blick auf dem iPhone angepasst: schwe
   - Den Editor ruft `office-personal.js` auf, die Quelle dafür liegt in Window (gari01234/minds#374).
 - **Fehler:** Lädt der Körper nicht, verschwindet der Avatar; lädt eine andere Ebene nicht, nur diese Ebene. Chat und Panel bleiben unverändert.
 - **Tests:**
-  - `tests/office-avatar.test.mjs`: Kern, 85 Dateien, Speicherort.
-  - `tests/browser/office-avatar.chromium.mjs`: Kopf und Telefon, alle 25 Kombinationen, Zubehör, Tastatur, Speichern, Neuladen, zwei Personen, reduzierte Bewegung, fehlende Bilder. Mit `AVATAR_FOTOS=<Ordner>` entstehen auch die Bilder für einen Bericht.
+  - `tests/office-avatar.test.mjs`: Kern, 102 Dateien, Speicherort.
+  - `tests/browser/office-avatar.chromium.mjs`: Kopf und Telefon, alle 30 Kombinationen, Zubehör, Tastatur, Speichern, Neuladen, zwei Personen, reduzierte Bewegung, fehlende Bilder. Mit `AVATAR_FOTOS=<Ordner>` entstehen auch die Bilder für einen Bericht.
 
 ## 3D-Ansicht (Test je Gerät, seit 05.12.2026)
 
 Dot hat statt neuer Renderings echte 3D-Modelle geliefert («Serie Blanca 3D»): je Form ein GLB aus Blender mit allen
-Zubehörteilen und vier Augenstellungen, gezeichnet in WebGL 2 mit Kamera auf Augenhöhe, also **von vorn**, und mit einer
+Zubehörteilen und vier Augenstellungen (die Kugel ist aus dem Ikosaeder abgeleitet, siehe sechste Runde), gezeichnet in WebGL 2 mit Kamera auf Augenhöhe, also **von vorn**, und mit einer
 ruhigen eigenen Bewegung (leichtes Wiegen und Schweben). Im Editor lässt sich der Avatar drehen («Drehen», Pfeiltasten,
 Ziehen) und mit «Blick zurücksetzen» wieder nach vorn stellen.
 
@@ -87,7 +87,7 @@ Ziehen) und mit «Blick zurücksetzen» wieder nach vorn stellen.
   - *Kein Aufblitzen:* steht schon ein 3D-Bild, bleibt es beim Wechseln stehen, bis das neue Modell gezeichnet ist; die
     Bilder der v3 kommen nur noch beim ersten Laden und als Rückfall. Die Vorschaubilder der Knöpfe (Form, Oberfläche)
     kommen bei eingeschalteter 3D-Ansicht aus dem Modell (`TBA_AVATAR_3D.bild`, nur der Körper); dafür lädt der Editor
-    alle fünf Modelle einmal (zusammen etwa 2,6 MB), der Kopf des Chats weiter nur das gewählte.
+    alle Modelle einmal (seit der Kugel sechs, zusammen etwa 3,2 MB), der Kopf des Chats weiter nur das gewählte.
 - **Dritte Runde (Gari, 05.12.2026, 13:33, am iPhone):** «El Filz lamentablemente no funciona … otro truco para que
   parezca peluche», runde Brille an manchen Formen oval, «lentes oscuros como los de Dot», der Schatten hinter Brille und
   Zubehör «muy fuerte/oscura».
@@ -152,5 +152,15 @@ Ziehen) und mit «Blick zurücksetzen» wieder nach vorn stellen.
   - *Sonnenbrille im Stil der Wayfarer:* trapezförmige Gläser (oben breit und fast gerade, außen schräg, unten rund),
     eine Fassung für beide Gläser ohne Naht am Steg, oben am dicksten, Flügel mit je zwei Nieten, Nasenausschnitt,
     dunkelgraue Gläser mit Glanzstreifen; etwas größer als zuvor. Keine Marke.
+  - *Kugel* («me gustaría que hicieras la esfera»), sechster Körper im Editor nach dem Ikosaeder, in allen Oberflächen,
+    Farben und mit allem Zubehör.
+    - 3D: `app/avatar/blanca-live/sphere.glb`, aus dem Ikosaeder abgeleitet (`scripts/avatar-3d/kugel.py`): Körper eine
+      glatte Kugel mit Radius 0,95; das Zubehör rückt um den Unterschied zur Oberfläche mit (kleine Teile starr, Brillen,
+      Mütze und Clip Punkt für Punkt, der Kopfbügel glatt). Größe und Höhe wie beim Ikosaeder.
+    - Bilder (ohne 3D): 17 Ebenen `app/avatar/blanca-v3/sphere-*.webp`, mit Dots Rezept der v3 in Blender gerendert
+      (Blender 4.3 als Python-Modul, `scripts/avatar-3d/kugel-bilder.py`): gleiches Licht, gleiche Kamera, Zubehör aus der
+      Form berechnet wie beim Dodekaeder, Filz mit echten Fasern; gerahmt wie die anderen (alle Ebenen zusammen mittig,
+      längste Seite 305,5 von 320 px). Die Ebenen der fünf anderen Formen bleiben unverändert.
+    - Im Editor stehen die sechs Formen in einer Reihe, auf dem Telefon in zwei Reihen zu drei.
 - **Nicht im Repository:** die bearbeitbaren Blender-Dateien und Dots Bauskript (in Dots Paket bei Gari).
 - Tests: `tests/office-avatar-3d.test.mjs`, `tests/browser/office-avatar-3d.chromium.mjs` (WebGL 2 in Software).
