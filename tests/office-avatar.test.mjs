@@ -76,7 +76,7 @@ test('Gespeichert pro Person in isabella_preferences; der Zwischenspeicher gehö
 test('Eingebunden: Panel-Kopf, Zeile über dem Chat, Editor in «Mein Assistent»; nur Farben aus den Tokens',()=>{
   const html=read('app/index.html');
   assert.ok(html.includes('<link rel="stylesheet" href="./office-avatar.css?v=6">'));
-  assert.ok(html.indexOf('./office-personal.js?v=romy7')<html.indexOf('<script src="./office-avatar.js?v=7"></script>'));
+  assert.ok(html.indexOf('./office-personal.js?v=romy7')<html.indexOf('<script src="./office-avatar.js?v=8"></script>'));
   assert.match(read('app/dashboard.js'),/\(key === 'chat' \? '<span class="assistant-avatar" data-assistant-avatar aria-hidden="true"><\/span>' : ''\)/);
   assert.match(read('app/office-personal.js'),/try\{window\.TBA_OFFICE_AVATAR\.editor\(aussehen\)\}catch\{aussehen\.remove\(\)\}/);
   const css=read('app/office-avatar.css');
@@ -88,4 +88,6 @@ test('Eingebunden: Panel-Kopf, Zeile über dem Chat, Editor in «Mein Assistent�
   assert.match(css,/@media \(prefers-reduced-motion:no-preference\)\{\s*\.assistant-identity \.assistant-avatar\{animation:office-avatar-atmen 7s ease-in-out infinite;/,'ruhige Bewegung nur ohne reduzierte Bewegung');
   assert.match(read('app/minds-unified-surface.css'),/@media \(max-width:949px\)\{\s*body\[data-section="assistant"\] \.message\{font-size:17px;line-height:1\.5\}/,'Chat auf dem Telefon in 17 px');
   assert.match(read('app/office-avatar.js'),/function planen\(\)\{\s*clearTimeout\(timer\);timer=null;\s*if\(reduziert\.matches\)return;/,'kein Blinzeln bei reduzierter Bewegung');
+  // Blinzeln wie bei den dots: etwa alle drei bis vier Sekunden, manchmal doppelt.
+  assert.match(read('app/office-avatar.js'),/if\(Math\.random\(\)<\.3\)setTimeout\(\(\)=>\{if\(!d\.hidden\)blinzeln\(\)\},330\)\}planen\(\)\},2800\+Math\.random\(\)\*1400\);/);
 });

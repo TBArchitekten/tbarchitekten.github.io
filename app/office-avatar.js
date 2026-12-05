@@ -87,6 +87,8 @@
     const vorschauBilder=new Map();
     const liveSetzen=(el,view,z,stand)=>void view.set(z).then(ok=>{
       if(el.dataset.avatarStand!==stand||!el.isConnected)return;
+      // Neu gewählte Form: Freude, sobald sie steht (wie bei den dots beim Auswählen).
+      if(el.dataset.freude){delete el.dataset.freude;if(ok)view.react?.('freude')}
       if(el.classList.contains('assistant-avatar--gross')){
         el.tabIndex=ok?0:-1;
         el.closest('.office-avatar-editor')?.querySelectorAll('[data-avatar3d-control]').forEach(b=>b.hidden=!ok);
@@ -100,6 +102,10 @@
     let tippenBis=0,blickJetzt='',blickUhr=null,blickZurueck=null;
     const arbeitet=()=>!!d.getElementById('isabellaChatActivity')||!!d.querySelector('#sendButton.is-working');
     const blicken=(x,y)=>{for(const el of d.querySelectorAll('.assistant-avatar'))el.__tba3d?.look?.(x,y)};
+    // Reaktionen (Gari, 05.12.2026: «agrega las dos reacciones al estilo dots»): «nicken», wenn die Antwort da ist;
+    // «freude» beim Wählen einer Form, beim Speichern und mit «Geste testen». Das Modul lässt sie bei reduzierter
+    // Bewegung und in ruhenden Ansichten aus.
+    const reagieren=art=>{for(const el of d.querySelectorAll('.assistant-avatar'))el.__tba3d?.react?.(art)};
     function blickSetzen(){
       if(!dreiD()||d.hidden)return;
       const jetzt=arbeitet()?'denken':Date.now()<tippenBis?'tippen':'';
@@ -107,7 +113,7 @@
       const vorher=blickJetzt;blickJetzt=jetzt;clearTimeout(blickZurueck);
       if(jetzt==='denken')blicken(.55,.75);
       else if(jetzt==='tippen')blicken(-.1,-.85);
-      else if(vorher==='denken'){blicken(0,0);blickZurueck=setTimeout(()=>blicken(null),1600)}
+      else if(vorher==='denken'){blicken(0,0);reagieren('nicken');blickZurueck=setTimeout(()=>blicken(null),1600)}
       else blicken(null);
     }
     d.addEventListener('input',e=>{if(e.target?.id==='chatInput'&&dreiD()){tippenBis=Date.now()+1400;blickSetzen()}},true);
@@ -127,7 +133,7 @@
       if(w.TBA_AVATAR_3D){mount();return;}
       if(el.dataset.avatarPending===stand)return;
       el.dataset.avatarPending=stand;
-      liveImport??=import('./office-avatar-3d.js?v=5').catch(()=>null);
+      liveImport??=import('./office-avatar-3d.js?v=6').catch(()=>null);
       void liveImport.then(mount);
     };
     function zeichnen(el,s=zustand,pose=0){
@@ -176,7 +182,8 @@
       try{w.dispatchEvent(new w.CustomEvent('minds-assistant-avatar',{detail:{avatar:normal(zustand)}}))}catch{}
     }
 
-    // Blinzeln: selten, alle sichtbaren Avatare zugleich, nie bei reduzierter Bewegung oder verdeckter Seite.
+    // Blinzeln wie bei den dots: etwa alle drei bis vier Sekunden, manchmal zweimal kurz hintereinander; alle sichtbaren
+    // Avatare zugleich, nie bei reduzierter Bewegung oder verdeckter Seite.
     function blinzeln(){
       d.querySelectorAll('.assistant-avatar[data-avatar-stand]').forEach(el=>{
         if(el.dataset.geste||!el.offsetParent)return;
@@ -186,7 +193,7 @@
     function planen(){
       clearTimeout(timer);timer=null;
       if(reduziert.matches)return;
-      timer=setTimeout(()=>{if(!d.hidden)blinzeln();planen()},5200+Math.random()*2800);
+      timer=setTimeout(()=>{if(!d.hidden){blinzeln();if(Math.random()<.3)setTimeout(()=>{if(!d.hidden)blinzeln()},330)}planen()},2800+Math.random()*1400);
     }
     reduziert.addEventListener?.('change',planen);
 
@@ -292,7 +299,7 @@
         img.style.visibility='hidden';
         if(!w.TBA_AVATAR_3D?.bild){
           // Einmal laden; kommt das Modul nicht (offline, blockiert), zeigen die Knöpfe die bisherigen Bilder.
-          if(!wartetAufModul){wartetAufModul=true;liveImport??=import('./office-avatar-3d.js?v=5').catch(()=>null);
+          if(!wartetAufModul){wartetAufModul=true;liveImport??=import('./office-avatar-3d.js?v=6').catch(()=>null);
             void liveImport.then(()=>{wartetAufModul=false;modulFehlt=!w.TBA_AVATAR_3D?.bild;
               if(box.isConnected){box.querySelectorAll('img[data-bild3d]').forEach(i=>delete i.dataset.bild3d);zeigen()}})}
           return;
@@ -333,22 +340,23 @@
         status.textContent=gleich(vorschau,zustand)?'':'Noch nicht gespeichert.';
       }
       function waehle(art,wert){
-        const vorher=vorschau.kopf;
+        const vorher=vorschau.kopf,formVorher=vorschau.form;
         vorschau=waehlen(vorschau,art,wert);
+        if(art==='form'&&vorschau.form!==formVorher&&gross.__tba3d)gross.dataset.freude='1';
         hinweisText=art==='kopf'&&vorher&&vorschau.kopf&&vorher!==vorschau.kopf?name(KOPF,vorschau.kopf)+' ersetzt '+(vorher==='beret'?'die Baskenmütze':'die Kopfhörer')+'.':'';
         zeigen();
       }
       geste.addEventListener('click',()=>{
         for(const a of [gross,klein]){
           if(reduziert.matches){const an=a.dataset.geste!=='1';a.dataset.geste=an?'1':'';pose(a,an?3:0);continue}
-          a.dataset.geste='1';pose(a,1);
+          a.dataset.geste='1';pose(a,1);a.__tba3d?.react?.('freude');
           setTimeout(()=>pose(a,3),105);setTimeout(()=>pose(a,1),1150);setTimeout(()=>{a.dataset.geste='';pose(a,0)},1260);
         }
       });
       standard.addEventListener('click',()=>{vorschau=normal(STANDARD);hinweisText='';zeigen()});
       sichern.addEventListener('click',async()=>{
         sichern.disabled=true;status.textContent='';
-        try{await speichern(vorschau);status.textContent='Gespeichert.'}
+        try{await speichern(vorschau);status.textContent='Gespeichert.';gross.__tba3d?.react?.('freude')}
         catch(e){status.textContent='Nicht gespeichert: '+String(e?.message||e)}
         finally{sichern.disabled=false}
       });
