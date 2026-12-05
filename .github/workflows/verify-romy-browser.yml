@@ -48,6 +48,10 @@ jobs:
         env:
           CI: 'true'
         run: node --test tests/browser/office-avatar.chromium.mjs
+      - name: Exercise the avatar's 3D view behind the per-device switch (nothing loads without it; WebGL 2 in the editor, chat head and phone; turn and reset; fallback without model or WebGL; no continuous drawing with reduced motion) with a synthetic Supabase
+        env:
+          CI: 'true'
+        run: node --test tests/browser/office-avatar-3d.chromium.mjs
       - name: Exercise the guide «Was darf auf den Desktop?» (shown once when switched on, «Gelesen» before «Weiter», stays closed otherwise, read again, iPhone) with a synthetic Supabase
         env:
           CI: 'true'
