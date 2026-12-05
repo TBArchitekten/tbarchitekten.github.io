@@ -13,3 +13,13 @@
 .entwurf-aktionen button:hover,.entwurf-aktionen a:hover{border-color:var(--m-blue-line);color:var(--m-blue)}
 .entwurf-reiter button:focus-visible,.entwurf-aktionen button:focus-visible,.entwurf-aktionen a:focus-visible{outline:2px solid var(--m-focus);outline-offset:2px}
 .entwurf-fassung[hidden]{display:none}
+
+/* Kalender-Knopf (05.12.2026): ein Tag aus dem Entwurf, mit einem Tippen im Kalender oder als Aufgabe. */
+.entwurf-termine{display:flex;flex-wrap:wrap;gap:8px;padding:0 var(--m-space-4) var(--m-space-3)}
+.entwurf-termin{display:inline-flex;align-items:center;gap:8px;font-size:var(--m-size-meta)}
+.entwurf-termin button{display:inline-flex;align-items:center;gap:7px;padding:7px 14px;border:1px solid var(--m-blue-line);border-radius:var(--m-radius-control);background:var(--m-blue-soft);color:var(--m-blue);font:inherit;cursor:pointer}
+.entwurf-termin.is-eingetragen>span{display:inline-flex;align-items:center;gap:7px;color:var(--m-ink-soft)}
+.entwurf-termin.is-eingetragen button{padding:4px 10px;border-color:var(--m-border-strong);background:var(--m-surface);color:var(--m-ink-soft)}
+.entwurf-termin button:hover{border-color:var(--m-blue);color:var(--m-blue)}
+.entwurf-termin button:focus-visible{outline:2px solid var(--m-focus);outline-offset:2px}
+.entwurf-termin svg{flex:none}

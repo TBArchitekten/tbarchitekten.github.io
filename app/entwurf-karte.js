@@ -17,7 +17,32 @@
     return 'mailto:'+encodeURIComponent(adresse(e?.an)).replace(/%40/g,'@')+'?'+teile.join('&');
   }
 
-  function html(e){
+  // Kalender-Knopf (05.12.2026, Gari: «Botón sí»): nennt eine Fassung einen Tag, zeigt die Karte darunter selbst
+  // «In den Kalender: Fr 11.12., 10:00» (bei «bis …» eine Aufgabe). Ein Tippen trägt ein, «Rückgängig» nimmt es zurück.
+  const KAL='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>';
+  function terminKnopf(t,eingetragen){
+    const was=window.TBA_TERMIN_ERKENNEN.beschriftung(t);
+    const daten=`data-key="${esc(t.key)}" data-datum="${esc(t.datum)}" data-start="${esc(t.start||'')}" data-ende="${esc(t.ende||'')}" data-frist="${t.frist?'1':''}" data-titel="${esc(t.titel)}" data-notiz="${esc(t.notiz)}"`;
+    if(eingetragen)return `<span class="entwurf-termin is-eingetragen" ${daten}><span>${KAL}${t.frist?'Aufgabe angelegt':'Im Kalender'}: ${esc(t.frist?'bis '+was:was)}</span>`+
+      `<button type="button" data-entwurf-zurueck aria-label="${esc((t.frist?'Aufgabe':'Termin')+' '+was+' wieder entfernen')}">Rückgängig</button></span>`;
+    return `<span class="entwurf-termin" ${daten}><button type="button" data-entwurf-termin>${KAL}${t.frist?'Als Aufgabe: bis ':'In den Kalender: '}${esc(was)}</button></span>`;
+  }
+  function termine(e,v,am){
+    const erkennen=window.TBA_TERMIN_ERKENNEN;
+    if(!erkennen)return '';
+    let liste=[];
+    try{liste=erkennen.termineImText((v.betreff?v.betreff+'\n':'')+String(v.text||''),am?new Date(am):new Date())}catch{return ''}
+    if(!liste.length)return '';
+    const app=window.ISABELLA_APP;
+    return `<div class="entwurf-termine">${liste.map(t=>{
+      const x={...t,key:erkennen.schluessel(e.art||'',v.betreff||'',v.text||'',t.datum,t.start||'',t.frist?'f':'t'),
+        titel:erkennen.titel(v.betreff,t.frist),notiz:'Aus dem Entwurf «'+String(v.titel||'Entwurf')+'»: '+t.quelle};
+      let schon=false;try{schon=!!app?.entwurfEintrag?.(x.key)}catch{}
+      return terminKnopf(x,schon);
+    }).join('')}</div>`;
+  }
+
+  function html(e,{am=null}={}){
     const liste=fassungen(e);
     if(!liste.length)return '';
     const email=(e.art||'email')==='email';
@@ -27,7 +52,7 @@
       (v.betreff?`<div class="entwurf-betreff"><span>Betreff:</span><strong>${esc(v.betreff)}</strong></div>`:'')+
       `<div class="entwurf-text">${esc(v.text)}</div>`+
       `<div class="entwurf-aktionen"><button type="button" data-entwurf-kopieren="${i}">Kopieren</button>`+
-      (email?`<a href="${esc(mailto(e,v))}" data-entwurf-mail="${i}">In Mail öffnen</a>`:'')+`</div></div>`).join('');
+      (email?`<a href="${esc(mailto(e,v))}" data-entwurf-mail="${i}">In Mail öffnen</a>`:'')+`</div>`+termine(e,v,am)+`</div>`).join('');
     return `<section class="entwurf-karte" data-entwurf aria-label="Entwurf">${reiter}${teile}</section>`;
   }
 
@@ -46,6 +71,19 @@
       const karte=reiter.closest('[data-entwurf]'),i=reiter.dataset.entwurfReiter;
       karte.querySelectorAll('[data-entwurf-reiter]').forEach(b=>{const an=b.dataset.entwurfReiter===i;b.classList.toggle('is-aktiv',an);b.setAttribute('aria-selected',an?'true':'false')});
       karte.querySelectorAll('[data-entwurf-fassung]').forEach(f=>{f.hidden=f.dataset.entwurfFassung!==i});
+      return;
+    }
+    const termin=ev.target.closest?.('[data-entwurf-termin],[data-entwurf-zurueck]');
+    if(termin){
+      const box=termin.closest('.entwurf-termin'),d=box?.dataset,app=window.ISABELLA_APP;
+      if(!d||!app?.entwurfEintragen)return;
+      const t={key:d.key,datum:d.datum,start:d.start||null,ende:d.ende||null,frist:d.frist==='1',titel:d.titel,notiz:d.notiz};
+      let ok=false;
+      try{ok=termin.hasAttribute('data-entwurf-zurueck')?!!app.entwurfZuruecknehmen(t.key):!!app.entwurfEintragen(t)}catch{ok=false}
+      if(!ok){termin.textContent='Nicht eingetragen';setTimeout(()=>{if(box.isConnected)box.outerHTML=terminKnopf(t,!!app.entwurfEintrag?.(t.key))},1800);return}
+      const neu=document.createElement('span');neu.innerHTML=terminKnopf(t,!!app.entwurfEintrag?.(t.key));
+      const ersatz=neu.firstElementChild;box.replaceWith(ersatz);
+      ersatz.querySelector('button')?.focus();
       return;
     }
     const knopf=ev.target.closest?.('[data-entwurf-kopieren]');
