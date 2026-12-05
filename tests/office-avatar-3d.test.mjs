@@ -141,6 +141,6 @@ test('Office: 3D nur mit dem Schalter je Gerät; ohne ihn bleiben die Bilder und
   const css = text('app/office-avatar.css'), drei = css.slice(css.indexOf('/* 3D-Ansicht'));
   assert.match(drei, /\.assistant-avatar\[data-avatar3d="ready"\]\{animation:none\}/, 'keine CSS-Bewegung über der eigenen');
   assert.doesNotMatch(drei, /#[0-9a-f]{3,8}\b|rgba?\(/i, 'nur Farben aus den Tokens');
-  assert.ok(text('app/index.html').includes('<script src="./office-avatar.js?v=10"></script>'));
+  assert.ok(text('app/index.html').includes('<script src="./office-avatar.js?v=11"></script>'));
   assert.ok(!text('app/index.html').includes('office-avatar-3d.js'), 'das Modul steht nicht in der Seite, es wird nur bei Bedarf geladen');
 });

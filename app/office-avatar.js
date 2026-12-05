@@ -197,6 +197,9 @@
     }
     function anwenden(){
       alleFuellen(d);
+      // Akzent der Chat-Eingabe in der Farbe des Avatars (Gari, 05.12.2026); die Töne stehen in den Design-Tokens.
+      const farbe=normal(zustand).farbe;
+      if(farbe&&farbe!=='weiss')d.documentElement.dataset.avatarFarbe=farbe;else delete d.documentElement.dataset.avatarFarbe;
       try{w.dispatchEvent(new w.CustomEvent('minds-assistant-avatar',{detail:{avatar:normal(zustand)}}))}catch{}
     }
 

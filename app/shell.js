@@ -65,9 +65,9 @@ document.body.innerHTML = `
         <div class="composer">
           <button id="attachButton" class="attach" aria-label="Datei anhängen" title="Datei anhängen"><svg class="chat-ui-icon" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg></button>
           <input id="chatImageInput" class="hidden" type="file" accept="image/*,.pdf,.txt,.md,.csv,.json,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.eml" multiple>
+          <textarea id="chatInput" rows="1" placeholder="${shellKI('Nachricht an {wen} …')}" data-assistant-placeholder="Nachricht an {wen} …"></textarea>
           <button id="micButton" class="mic" aria-label="Diktieren" title="Diktieren"><svg class="chat-ui-icon" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg></button>
           <button id="liveButton" class="mic mic-live" type="button" aria-label="Live sprechen" title="Live sprechen"><svg class="chat-ui-icon" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4 10v4M8 6.5v11M12 3.5v17M16 6.5v11M20 10v4"/></svg></button>
-          <textarea id="chatInput" rows="1" placeholder="${shellKI('Nachricht an {wen} …')}" data-assistant-placeholder="Nachricht an {wen} …"></textarea>
           <button id="sendButton" class="send" aria-label="Senden" title="Nachricht senden"><svg class="chat-ui-icon" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button>
         </div>
       </div>

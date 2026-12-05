@@ -33,6 +33,7 @@
   --m-composer-font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Arial,sans-serif;
   --m-composer-placeholder:#656870;
   --m-composer-shadow:0 1px 6px rgba(32,42,57,.03);
+  --m-shadow-float:0 3px 12px rgba(32,42,57,.14);
   --m-composer-divider:rgba(33,43,59,.075);
   --m-composer-focus-border:rgba(0,98,204,.5);
   --m-composer-focus-ring:rgba(0,98,204,.085);
@@ -48,6 +49,15 @@
   --m-on-blue:#fff;
   --m-link:var(--m-blue);
   --m-link-hover:var(--m-blue-hover);
+  /* Akzent der Chat-Eingabe: die Farbe des eigenen Avatars (Gari, 05.12.2026: «si tengo amarillo en mi avatar … la
+     línea que parpadea … también en color amarillo y cambian los botones de color»). Nur Cursor, Hauptknopf und Rand
+     der Eingabe im Chat mit dem Assistenten; ohne Farbe (Weiß) das Blau. Die Töne sind die der Avatar-Palette
+     (app/office-avatar.js), das Zeichen darauf ist dunkel oder weiß, je nachdem, was sich besser abhebt. */
+  --m-akzent:var(--m-blue);
+  --m-akzent-hover:var(--m-blue-hover);
+  --m-auf-akzent:var(--m-on-blue);
+  --m-akzent-rand:var(--m-composer-focus-border);
+  --m-akzent-ring:var(--m-composer-focus-ring);
   --m-focus:var(--m-blue);
   /* Hinweise und Status: nicht klickbar, daher getönt statt kräftig */
   --m-information:var(--m-blue-press);
@@ -100,3 +110,14 @@
 @media(prefers-reduced-motion:reduce){
   :root{--m-motion-fast:0ms;--m-motion-normal:0ms}
 }
+/* Avatarfarben für den Akzent der Chat-Eingabe (app/office-avatar.js setzt data-avatar-farbe am Dokument). */
+:root[data-avatar-farbe="rosa"]{--m-akzent:#e977a8;--m-akzent-hover:#d26b97;--m-auf-akzent:#1d1d1f;--m-akzent-rand:rgba(233,119,168,.62);--m-akzent-ring:rgba(233,119,168,.16)}
+:root[data-avatar-farbe="orchidee"]{--m-akzent:#cf70d6;--m-akzent-hover:#ba65c1;--m-auf-akzent:#1d1d1f;--m-akzent-rand:rgba(207,112,214,.62);--m-akzent-ring:rgba(207,112,214,.16)}
+:root[data-avatar-farbe="violett"]{--m-akzent:#995ef6;--m-akzent-hover:#8a55dd;--m-auf-akzent:#fff;--m-akzent-rand:rgba(153,94,246,.62);--m-akzent-ring:rgba(153,94,246,.16)}
+:root[data-avatar-farbe="blau"]{--m-akzent:#5177f6;--m-akzent-hover:#496bdd;--m-auf-akzent:#fff;--m-akzent-rand:rgba(81,119,246,.62);--m-akzent-ring:rgba(81,119,246,.16)}
+:root[data-avatar-farbe="himmel"]{--m-akzent:#4eaef8;--m-akzent-hover:#469ddf;--m-auf-akzent:#1d1d1f;--m-akzent-rand:rgba(78,174,248,.62);--m-akzent-ring:rgba(78,174,248,.16)}
+:root[data-avatar-farbe="tuerkis"]{--m-akzent:#54b8a0;--m-akzent-hover:#4ca690;--m-auf-akzent:#1d1d1f;--m-akzent-rand:rgba(84,184,160,.62);--m-akzent-ring:rgba(84,184,160,.16)}
+:root[data-avatar-farbe="limette"]{--m-akzent:#bbd746;--m-akzent-hover:#a8c23f;--m-auf-akzent:#1d1d1f;--m-akzent-rand:rgba(187,215,70,.62);--m-akzent-ring:rgba(187,215,70,.16)}
+:root[data-avatar-farbe="gelb"]{--m-akzent:#f6cd57;--m-akzent-hover:#ddb84e;--m-auf-akzent:#1d1d1f;--m-akzent-rand:rgba(246,205,87,.62);--m-akzent-ring:rgba(246,205,87,.16)}
+:root[data-avatar-farbe="koralle"]{--m-akzent:#ef876e;--m-akzent-hover:#d77a63;--m-auf-akzent:#1d1d1f;--m-akzent-rand:rgba(239,135,110,.62);--m-akzent-ring:rgba(239,135,110,.16)}
+

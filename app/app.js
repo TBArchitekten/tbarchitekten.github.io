@@ -1659,13 +1659,24 @@ function positionReactionPopover(pop,menu,el){
     menu.style.left=mleft+'px';menu.style.top=mtop+'px';
   }
 }
+// Schnellreaktionen wie bei Dot (Gari, 05.12.2026: «otros emojis en vez de los … con letras»): die Emojis des Geräts.
+// Die Schrift-Sticker bleiben unter «Weitere Emojis» → «Schrift», mit eigenem Wert («schrift:<Ton>»); ältere
+// Reaktionen mit ❤️, 👌 oder 😀 erscheinen jetzt als Emoji.
 const REACTION_QUICK=[
-  {value:'❤️',label:'<3',tone:'love',aria:'Me encanta'},
-  {value:'👍',label:'YE!',tone:'yes',aria:'Sí / genial'},
-  {value:'😂',label:'HA!',tone:'laugh',aria:'Me hizo reír'},
-  {value:'👌',label:'OK',tone:'ok',aria:'Perfecto'},
-  {value:'👎',label:'NOPE',tone:'nope',aria:'No / no me convence'},
-  {value:'😀',label:':)',tone:'smile',aria:'Me alegra'}
+  {value:'💗',aria:'Gefällt mir sehr'},
+  {value:'👍',aria:'Ja, gut'},
+  {value:'👎',aria:'Nein, überzeugt mich nicht'},
+  {value:'😂',aria:'Zum Lachen'},
+  {value:'‼️',aria:'Wichtig'},
+  {value:'✅',aria:'Erledigt'}
+];
+const REACTION_SCHRIFT=[
+  {value:'schrift:love',label:'<3',tone:'love',aria:'Schrift «<3»'},
+  {value:'schrift:yes',label:'YE!',tone:'yes',aria:'Schrift «YE!»'},
+  {value:'schrift:laugh',label:'HA!',tone:'laugh',aria:'Schrift «HA!»'},
+  {value:'schrift:ok',label:'OK',tone:'ok',aria:'Schrift «OK»'},
+  {value:'schrift:nope',label:'NOPE',tone:'nope',aria:'Schrift «NOPE»'},
+  {value:'schrift:smile',label:':)',tone:'smile',aria:'Schrift «:)»'}
 ];
 const REACTION_ART={
   love:{w:79,h:82,color:'#e85780',path:'M 61 70 L 60 71 L 60 74 L 61 75 L 61 77 L 62 78 L 62 79 L 64 81 L 65 81 L 66 80 L 66 77 L 65 76 L 65 74 L 64 73 L 64 72 L 62 70 Z M 11 66 L 10 67 L 9 67 L 7 69 L 7 70 L 4 73 L 4 76 L 7 76 L 10 73 L 10 72 L 12 70 L 12 67 Z M 38 19 L 37 18 L 36 18 L 35 17 L 34 17 L 33 18 L 32 18 L 29 21 L 28 21 L 23 26 L 22 26 L 16 32 L 15 32 L 8 39 L 7 39 L 4 42 L 4 44 L 3 45 L 4 46 L 4 47 L 5 48 L 5 49 L 6 50 L 8 50 L 9 51 L 10 51 L 11 52 L 14 52 L 15 53 L 17 53 L 18 54 L 21 54 L 22 55 L 24 55 L 25 56 L 28 56 L 29 57 L 31 57 L 32 58 L 38 58 L 39 57 L 39 56 L 40 55 L 40 54 L 39 53 L 39 52 L 38 52 L 36 50 L 33 50 L 32 49 L 29 49 L 28 48 L 26 48 L 25 47 L 22 47 L 21 46 L 19 46 L 18 45 L 16 45 L 15 44 L 15 43 L 18 40 L 19 40 L 25 34 L 26 34 L 30 30 L 31 30 L 38 23 Z M 0 14 L 0 17 L 4 21 L 5 21 L 7 23 L 8 23 L 9 22 L 9 20 L 3 14 Z M 71 0 L 67 0 L 66 1 L 63 1 L 62 2 L 60 2 L 59 3 L 56 3 L 53 5 L 51 5 L 50 6 L 45 8 L 43 11 L 44 14 L 45 14 L 46 15 L 48 15 L 53 12 L 55 12 L 56 11 L 58 11 L 59 10 L 61 10 L 62 9 L 63 9 L 64 10 L 59 15 L 59 16 L 48 27 L 48 28 L 47 29 L 47 33 L 49 35 L 52 35 L 53 34 L 55 34 L 58 32 L 60 32 L 61 31 L 64 31 L 65 30 L 69 30 L 70 31 L 70 32 L 68 34 L 68 35 L 66 37 L 66 38 L 61 43 L 61 44 L 49 56 L 48 56 L 45 59 L 44 62 L 45 63 L 45 64 L 48 66 L 51 65 L 54 62 L 55 62 L 61 56 L 61 55 L 68 48 L 68 47 L 72 43 L 72 42 L 74 40 L 74 39 L 76 37 L 76 36 L 77 35 L 77 33 L 78 32 L 78 28 L 77 27 L 77 26 L 74 23 L 71 23 L 70 22 L 65 23 L 64 22 L 64 21 L 65 20 L 66 20 L 66 19 L 73 11 L 73 10 L 75 7 L 75 4 L 74 3 L 74 2 Z'},
@@ -1676,7 +1687,7 @@ const REACTION_ART={
   smile:{w:65,h:92,color:'#ea8250',path:'M 9 80 L 6 80 L 4 82 L 4 83 L 0 87 L 0 90 L 1 91 L 3 91 L 5 89 L 5 88 L 8 85 L 8 84 L 9 83 Z M 49 79 L 48 80 L 48 83 L 54 89 L 56 89 L 57 88 L 57 87 L 56 86 L 56 85 L 51 80 L 50 80 Z M 15 57 L 12 60 L 12 62 L 11 63 L 11 64 L 12 65 L 12 66 L 13 67 L 13 68 L 15 68 L 16 69 L 18 69 L 19 68 L 20 68 L 22 66 L 22 65 L 23 64 L 23 62 L 22 61 L 22 60 L 19 57 Z M 15 38 L 14 39 L 13 39 L 13 40 L 12 41 L 12 46 L 15 49 L 18 49 L 21 46 L 21 42 L 20 41 L 20 40 L 19 39 L 17 39 L 16 38 Z M 64 26 L 61 26 L 57 30 L 57 31 L 55 33 L 55 34 L 54 35 L 56 37 L 57 37 L 61 33 L 61 32 L 64 29 Z M 32 20 L 28 20 L 27 21 L 27 22 L 26 23 L 26 25 L 28 27 L 29 27 L 35 33 L 35 34 L 37 36 L 37 37 L 38 38 L 38 39 L 39 40 L 39 42 L 40 43 L 40 45 L 41 46 L 41 54 L 40 55 L 40 58 L 39 59 L 39 61 L 38 62 L 38 63 L 37 64 L 37 65 L 35 67 L 35 68 L 33 70 L 33 71 L 27 77 L 26 77 L 25 78 L 25 83 L 26 84 L 27 84 L 28 85 L 29 85 L 30 84 L 31 84 L 32 83 L 33 83 L 40 76 L 40 75 L 43 72 L 43 71 L 44 70 L 44 69 L 45 68 L 45 67 L 46 66 L 46 65 L 47 64 L 47 63 L 48 62 L 48 58 L 49 57 L 49 43 L 48 42 L 48 40 L 47 39 L 47 37 L 46 36 L 46 35 L 45 34 L 45 33 L 43 31 L 43 30 L 41 28 L 41 27 L 40 27 L 39 26 L 39 25 L 38 25 L 34 21 L 33 21 Z M 51 15 L 49 15 L 48 16 L 48 17 L 47 18 L 47 19 L 46 20 L 48 22 L 50 20 L 50 16 Z M 52 10 L 51 11 L 51 12 L 52 13 L 53 12 L 53 11 Z M 14 0 L 13 1 L 13 4 L 15 6 L 15 7 L 17 9 L 17 10 L 20 13 L 21 13 L 23 11 L 23 10 L 22 9 L 22 8 L 21 7 L 21 6 L 19 4 L 19 3 L 17 1 L 17 0 Z'}
 };
 function typographicReaction(value,compact=false){
-  const r=REACTION_QUICK.find(x=>x.value===value);
+  const r=REACTION_SCHRIFT.find(x=>x.value===value);
   if(!r)return `<span class="reaction-native-emoji">${esc(value||'')}</span>`;
   const art=REACTION_ART[r.tone];if(!art)return esc(r.label);
   const scale=compact?.27:.42;
@@ -1684,16 +1695,17 @@ function typographicReaction(value,compact=false){
   return `<svg class="minds-reaction-art tone-${r.tone} ${compact?'is-compact':''}" width="${width}" height="${height}" viewBox="0 0 ${art.w} ${art.h}" aria-hidden="true" focusable="false"><path fill="${art.color}" fill-rule="evenodd" d="${art.path}"></path></svg>`;
 }
 const REACTION_CATEGORIES=[
-  {id:'recent',label:'Recientes',icon:'🕘',items:['👍','❤️','😂','👏','🙏','🔥','✨','✅','👀','💯','🎉','🤝']},
-  {id:'faces',label:'Caras',icon:'☺︎',items:['😀','😃','😄','😁','😆','😅','😂','🤣','🥲','🥹','☺️','😊','😇','🙂','🙃','😉','😌','😍','🥰','😘','😋','😛','😜','🤪','🤨','🧐','🤓','😎','🥸','🤩','🥳','😏','😒','😞','😔','😟','😕','🙁','😣','😖','😫','😩','🥺','😢','😭','😤','😠','😡','🤯','😳','🥵','🥶','😱','😨','😰','😥','😓','🤗','🤔','🫣','🤭','🫢','🫡','🤫','🫠','🤥','😶','🫥','😐','😑','😬','🙄','😯','😦','😧','😮','😲','🥱','😴','🤤','😪','😵','🤐','🥴','🤢','🤮','🤧','😷','🤒','🤕','🤑','🤠','😈','👻','💀','🤖','👽','💩']},
-  {id:'gestures',label:'Gestos y personas',icon:'👍',items:['👍','👎','👌','🤌','🤏','✌️','🤞','🫰','🤟','🤘','🤙','👈','👉','👆','👇','☝️','✋','🤚','🖐️','🖖','👋','🫶','👏','🙌','👐','🤲','🤝','🙏','✍️','💪','🫵','👀','🧠','🙋','🙆','🙅','🤷','🤦','🙇','💁','🧑‍💻','👷','🧑‍🎨','🧑‍🏫','🕺','💃','🏃','🚶']},
-  {id:'hearts',label:'Corazones',icon:'♥︎',items:['❤️','🩷','🧡','💛','💚','🩵','💙','💜','🖤','🩶','🤍','🤎','💔','❤️‍🔥','❤️‍🩹','❣️','💕','💞','💓','💗','💖','💘','💝','💌']},
-  {id:'nature',label:'Naturaleza',icon:'🌿',items:['🌱','🌿','☘️','🍀','🌵','🌲','🌳','🌴','🍁','🍂','🌾','🌷','🌸','🌹','🌻','🌼','💐','🌞','🌙','⭐','🌟','⚡','🌈','☀️','⛅','☁️','🌧️','❄️','🌊','🐶','🐱','🦊','🐻','🐼','🐨','🦁','🐯','🐸','🐵','🦉','🐝','🦋','🐢','🐳']},
-  {id:'food',label:'Comida y bebida',icon:'☕',items:['☕','🍵','🧉','🍷','🍺','🥂','🍾','🥐','🥖','🥨','🧀','🍳','🥗','🍝','🍕','🍔','🌮','🍣','🍜','🥟','🍰','🎂','🍪','🍫','🍩','🍦','🍎','🍋','🍓','🥑','🌶️','🍿']},
-  {id:'activities',label:'Actividades',icon:'🏆',items:['🎉','🎊','🎈','🎁','🏆','🥇','🎯','🎨','🎬','🎧','🎵','🎹','🎸','📷','⚽','🏀','🎾','🚴','🏊','⛷️','🧘','🎮','♟️','🎲','🧩']},
-  {id:'places',label:'Lugares y arquitectura',icon:'🏛️',items:['🏗️','🏛️','🏠','🏡','🏢','🏬','🏭','🏰','⛪','🗼','🌉','🏔️','⛰️','🏕️','🏖️','🏙️','🌆','🌃','🚗','🚆','🚇','✈️','🚀','🚲','⛵','🗺️','🧭','📍']},
-  {id:'objects',label:'Objetos y trabajo',icon:'💡',items:['💡','📌','📎','📏','📐','✏️','✒️','🖊️','📝','📒','📓','📚','📖','🗂️','📁','📂','🗃️','📅','🗓️','⏰','⏳','⌛','💻','🖥️','⌨️','🖱️','🖨️','📱','☎️','✉️','📧','📦','🔑','🔒','🔓','🔧','🔨','🪛','🧰','🧱','🪜','🧲','🔍','💰','🧾','📊','📈','📉']},
-  {id:'symbols',label:'Símbolos',icon:'✨',items:['‼️','⁉️','❓','❔','❗','❕','✅','☑️','✔️','❌','❎','➕','➖','💯','⭐','✨','💫','🔥','💥','⚠️','🚫','⛔','🔴','🟠','🟡','🟢','🔵','🟣','⚫','⚪','🔺','🔻','♻️','🆗','🆕','🔝','🔜','➡️','⬅️','⬆️','⬇️','🔁','🔄','⏸️','▶️','💤','💬','💭','🗯️']}
+  {id:'recent',label:'Zuletzt verwendet',icon:'🕘',items:['👍','❤️','😂','👏','🙏','🔥','✨','✅','👀','💯','🎉','🤝']},
+  {id:'faces',label:'Gesichter',icon:'☺︎',items:['😀','😃','😄','😁','😆','😅','😂','🤣','🥲','🥹','☺️','😊','😇','🙂','🙃','😉','😌','😍','🥰','😘','😋','😛','😜','🤪','🤨','🧐','🤓','😎','🥸','🤩','🥳','😏','😒','😞','😔','😟','😕','🙁','😣','😖','😫','😩','🥺','😢','😭','😤','😠','😡','🤯','😳','🥵','🥶','😱','😨','😰','😥','😓','🤗','🤔','🫣','🤭','🫢','🫡','🤫','🫠','🤥','😶','🫥','😐','😑','😬','🙄','😯','😦','😧','😮','😲','🥱','😴','🤤','😪','😵','🤐','🥴','🤢','🤮','🤧','😷','🤒','🤕','🤑','🤠','😈','👻','💀','🤖','👽','💩']},
+  {id:'gestures',label:'Gesten und Personen',icon:'👍',items:['👍','👎','👌','🤌','🤏','✌️','🤞','🫰','🤟','🤘','🤙','👈','👉','👆','👇','☝️','✋','🤚','🖐️','🖖','👋','🫶','👏','🙌','👐','🤲','🤝','🙏','✍️','💪','🫵','👀','🧠','🙋','🙆','🙅','🤷','🤦','🙇','💁','🧑‍💻','👷','🧑‍🎨','🧑‍🏫','🕺','💃','🏃','🚶']},
+  {id:'hearts',label:'Herzen',icon:'♥︎',items:['❤️','🩷','🧡','💛','💚','🩵','💙','💜','🖤','🩶','🤍','🤎','💔','❤️‍🔥','❤️‍🩹','❣️','💕','💞','💓','💗','💖','💘','💝','💌']},
+  {id:'nature',label:'Natur',icon:'🌿',items:['🌱','🌿','☘️','🍀','🌵','🌲','🌳','🌴','🍁','🍂','🌾','🌷','🌸','🌹','🌻','🌼','💐','🌞','🌙','⭐','🌟','⚡','🌈','☀️','⛅','☁️','🌧️','❄️','🌊','🐶','🐱','🦊','🐻','🐼','🐨','🦁','🐯','🐸','🐵','🦉','🐝','🦋','🐢','🐳']},
+  {id:'food',label:'Essen und Trinken',icon:'☕',items:['☕','🍵','🧉','🍷','🍺','🥂','🍾','🥐','🥖','🥨','🧀','🍳','🥗','🍝','🍕','🍔','🌮','🍣','🍜','🥟','🍰','🎂','🍪','🍫','🍩','🍦','🍎','🍋','🍓','🥑','🌶️','🍿']},
+  {id:'activities',label:'Aktivitäten',icon:'🏆',items:['🎉','🎊','🎈','🎁','🏆','🥇','🎯','🎨','🎬','🎧','🎵','🎹','🎸','📷','⚽','🏀','🎾','🚴','🏊','⛷️','🧘','🎮','♟️','🎲','🧩']},
+  {id:'places',label:'Orte und Architektur',icon:'🏛️',items:['🏗️','🏛️','🏠','🏡','🏢','🏬','🏭','🏰','⛪','🗼','🌉','🏔️','⛰️','🏕️','🏖️','🏙️','🌆','🌃','🚗','🚆','🚇','✈️','🚀','🚲','⛵','🗺️','🧭','📍']},
+  {id:'objects',label:'Objekte und Arbeit',icon:'💡',items:['💡','📌','📎','📏','📐','✏️','✒️','🖊️','📝','📒','📓','📚','📖','🗂️','📁','📂','🗃️','📅','🗓️','⏰','⏳','⌛','💻','🖥️','⌨️','🖱️','🖨️','📱','☎️','✉️','📧','📦','🔑','🔒','🔓','🔧','🔨','🪛','🧰','🧱','🪜','🧲','🔍','💰','🧾','📊','📈','📉']},
+  {id:'symbols',label:'Symbole',icon:'✨',items:['‼️','⁉️','❓','❔','❗','❕','✅','☑️','✔️','❌','❎','➕','➖','💯','⭐','✨','💫','🔥','💥','⚠️','🚫','⛔','🔴','🟠','🟡','🟢','🔵','🟣','⚫','⚪','🔺','🔻','♻️','🆗','🆕','🔝','🔜','➡️','⬅️','⬆️','⬇️','🔁','🔄','⏸️','▶️','💤','💬','💭','🗯️']},
+  {id:'schrift',label:'Schrift',icon:'Aa',items:REACTION_SCHRIFT.map(x=>x.value)}
 ];
 // Category tabs use one line-icon family (same stroke as the app), not mixed emoji/glyphs.
 const REACTION_TAB_ICONS={
@@ -1706,7 +1718,8 @@ const REACTION_TAB_ICONS={
   activities:'<path d="M8 4.5h8v4.5a4 4 0 0 1-8 0z"/><path d="M8 6H5.5a2.5 2.5 0 0 0 2.6 3.6M16 6h2.5a2.5 2.5 0 0 1-2.6 3.6M12 13v3.5M8.5 19.5h7M10 16.5h4v3h-4z"/>',
   places:'<path d="M4.5 20.5h15M6.5 20.5V8.5l5.5-4 5.5 4v12"/><path d="M10 20.5v-4.5h4v4.5M9.5 11h.01M14.5 11h.01"/>',
   objects:'<path d="M9 17.5h6M10 20.5h4M12 3.5a5.5 5.5 0 0 0-3.3 9.9c.6.5 1 1.2 1 2V16h4.6v-.6c0-.8.4-1.5 1-2A5.5 5.5 0 0 0 12 3.5z"/>',
-  symbols:'<path d="M9.5 4.5 8 19.5M16 4.5l-1.5 15M5 9h14.5M4.5 15H19"/>'
+  symbols:'<path d="M9.5 4.5 8 19.5M16 4.5l-1.5 15M5 9h14.5M4.5 15H19"/>',
+  schrift:'<path d="M3.5 18.5 8 5.5l4.5 13M5.2 14h5.6"/><path d="M19.5 18.5v-6.2a2.8 2.8 0 0 0-5.3-1.2M19.5 15.5c-3.6-.4-5.8.4-5.8 1.9 0 1.6 2.5 1.8 5.8-.6"/>'
 };
 function reactionTabIcon(id){
   return '<svg class="emoji-tab-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'+(REACTION_TAB_ICONS[id]||'')+'</svg>';
@@ -1735,13 +1748,14 @@ function openEmojiReactionSheet(id){
   const backdrop=document.createElement('div');backdrop.className='emoji-reaction-sheet-backdrop';
   const sheet=document.createElement('section');sheet.className='emoji-reaction-sheet';sheet.setAttribute('role','dialog');sheet.setAttribute('aria-modal','true');sheet.setAttribute('aria-label','Mit einem Emoji reagieren');
   sheet.innerHTML=`<div class="emoji-sheet-grabber"></div>
-    <div class="emoji-sheet-head"><strong>Reaccionar</strong><button type="button" data-emoji-close aria-label="Cerrar">×</button></div>
+    <div class="emoji-sheet-head"><strong>Reagieren</strong><button type="button" data-emoji-close aria-label="Schließen">×</button></div>
     <div class="emoji-sheet-tabs" role="tablist">${REACTION_CATEGORIES.map((c,i)=>`<button type="button" role="tab" data-emoji-category="${c.id}" class="${i===0?'active':''}" aria-label="${esc(c.label)}" title="${esc(c.label)}">${reactionTabIcon(c.id)}</button>`).join('')}</div>
     <div class="emoji-sheet-body"></div>`;
   document.body.append(backdrop,sheet);document.body.classList.add('emoji-reaction-sheet-open');
   const body=sheet.querySelector('.emoji-sheet-body');
   const paint=cat=>{
-    body.innerHTML=`<div class="emoji-category-title">${esc(cat.label)}</div><div class="emoji-grid">${(cat.id==='recent'?recentReactions():cat.items).map(x=>`<button type="button" data-emoji-reaction="${x}" class="${m.reaction===x?'selected':''}" aria-label="Reaccionar ${x}">${x}</button>`).join('')}</div>`;
+    body.innerHTML=`<div class="emoji-category-title">${esc(cat.label)}</div><div class="emoji-grid">${(cat.id==='recent'?recentReactions():cat.items).map(x=>{const schrift=REACTION_SCHRIFT.find(r=>r.value===x);
+      return `<button type="button" data-emoji-reaction="${esc(x)}" class="${m.reaction===x?'selected':''}${schrift?' is-schrift':''}" aria-label="${esc(schrift?schrift.aria:'Mit '+x+' reagieren')}">${schrift?typographicReaction(x,true):esc(x)}</button>`}).join('')}</div>`;
     body.querySelectorAll('[data-emoji-reaction]').forEach(b=>b.onclick=()=>{applyReaction(id,b.dataset.emojiReaction||null);closeEmojiReactionSheet()});
   };
   paint(REACTION_CATEGORIES[0]);
@@ -1776,7 +1790,7 @@ function bindMessageReactions(){
 
 function renderToday(){const d=today(),ev=state.events.filter(x=>x.date===d).sort((a,b)=>a.start.localeCompare(b.start)),ta=state.tasks.filter(x=>(x.date===d||taskSpansDay(x,d))&&activeTask(x)&&x.mine!==false);$('#todaySummary').textContent=`${ev.length} ${ev.length===1?'Termin':'Termine'} · ${ta.length} ${ta.length===1?'Aufgabe':'Aufgaben'}`;$('#todayNext').textContent=ev[0]?`${ev[0].start} · ${ev[0].title}`:'Kein nächster Termin'}
 function orb(mode='idle',label=''){const o=$('#orbButton');if(!o)return;o.classList.remove('listening','thinking');if(mode!=='idle')o.classList.add(mode);const s=$('#orbStatus');if(s)s.textContent=label}
-function setWorking(el,on){if(el)el.classList.toggle('is-working',!!on)}
+function setWorking(el,on){if(el)el.classList.toggle('is-working',!!on);if(el?.id==='sendButton')composerStand()}
 function localFallback(text){const n=text.toLowerCase();if(/was habe ich heute|was steht heute|heute an|qué tengo hoy|que tengo hoy/.test(n)){const d=today(),e=state.events.filter(x=>x.date===d),t=state.tasks.filter(x=>x.date===d&&activeTask(x));return `Heute: ${e.length} ${e.length===1?'Termin':'Termine'} und ${t.length} ${t.length===1?'offene Aufgabe':'offene Aufgaben'}.`}if(/kalender|calendario|agenda/.test(n)){show('calendar');return 'Ich öffne den Kalender.'}return KI('{Wer} ist gerade nicht erreichbar. Bitte versuche es gleich noch einmal.')}
 function rememberCandidates(items){for(const m of items||[]){if(!m?.content)continue;const exists=(state.memory||[]).some(x=>(typeof x==='object'?x.content:String(x))===m.content);if(!exists)state.memory.push({id:uid(),kind:normalizeMemoryKind(m.kind),content:m.content,confidence:Number(m.confidence??.7),status:'active',source:m.source||'ai_derived',metadata:{...(m.metadata||{}),derived:true,accepted_fact:false}})}save()}
 function proposalLabel(p){
@@ -3330,18 +3344,47 @@ function chatUploadExt(file){const name=String(file?.name||''),part=name.include
 function chatUploadIsImage(file){return String(file?.type||'').toLowerCase().startsWith('image/')}
 function chatUploadSupported(file){return chatUploadIsImage(file)||CHAT_UPLOAD_EXTENSIONS.has(chatUploadExt(file))}
 function formatUploadBytes(bytes){const n=Number(bytes||0);if(n<1024)return n+' B';if(n<1024*1024)return Math.round(n/1024)+' KB';return (n/1024/1024).toFixed(n<10*1024*1024?1:0)+' MB'}
+// Kompakte Eingabe (Gari, 05.12.2026: «hasta que uno empieza escribir aparece el botón de enviar»): wie bei Claude und
+// ChatGPT steht Senden erst da, wenn es etwas zu senden gibt (Text, Anhang) oder eine Antwort läuft; sonst an seiner
+// Stelle die Schallwelle für das Gespräch. Die Knöpfe selbst bleiben, wie sie sind.
+function composerStand(){
+  const box=document.querySelector('#assistantScreen .composer');if(!box)return;
+  const text=document.getElementById('chatInput'),senden=document.getElementById('sendButton');
+  box.classList.toggle('hat-inhalt',!!String(text?.value||'').trim()||pendingChatFiles.length>0||!!senden?.classList.contains('is-working'));
+}
+// Pfeil nach unten (Gari, 05.12.2026, wie bei Claude): wer weiter oben liest, kommt mit einem Tipp zur neuesten Nachricht.
+function chatNachUnten(){
+  const scroller=document.querySelector('#assistantScreen .assistant-scroll'),wrap=document.querySelector('#assistantScreen .composer-wrap');
+  if(!scroller||!wrap||document.getElementById('chatNachUnten'))return;
+  const knopf=document.createElement('button');knopf.type='button';knopf.id='chatNachUnten';knopf.className='chat-nach-unten';knopf.hidden=true;
+  knopf.setAttribute('aria-label','Zur neuesten Nachricht');knopf.title='Zur neuesten Nachricht';
+  knopf.innerHTML='<svg class="chat-ui-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5v14m-6-6 6 6 6-6"/></svg>';
+  wrap.prepend(knopf);
+  let geplant=0;
+  const pruefen=()=>{geplant=0;const weit=scroller.scrollHeight-scroller.scrollTop-scroller.clientHeight>240;if(knopf.hidden===weit)knopf.hidden=!weit};
+  const bald=()=>{if(!geplant)geplant=requestAnimationFrame(pruefen)};
+  scroller.addEventListener('scroll',bald,{passive:true});
+  const box=document.getElementById('messages');if(box)new MutationObserver(bald).observe(box,{childList:true,subtree:true});
+  try{new ResizeObserver(bald).observe(scroller)}catch{}
+  knopf.onclick=()=>{
+    const ruhig=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    scroller.scrollTo({top:scroller.scrollHeight,behavior:ruhig?'auto':'smooth'});knopf.hidden=true;
+  };
+  pruefen();
+}
 function renderPendingChatFiles(){
   const box=$('#chatAttachmentPreview');if(!box)return;
+  composerStand();
   if(!pendingChatFiles.length){box.innerHTML='';box.classList.add('hidden');return}
   box.classList.remove('hidden');
   box.innerHTML=pendingChatFiles.map((file,i)=>{
     if(chatUploadIsImage(file)){
       let url=pendingChatUrls.get(file);
       if(!url){url=URL.createObjectURL(file);pendingChatUrls.set(file,url)}
-      return '<div class="pending-photo"><img src="'+esc(url)+'" alt="'+esc(file.name||'Imagen')+'"><button data-remove-chat-file="'+i+'" aria-label="Quitar archivo">×</button></div>';
+      return '<div class="pending-photo"><img src="'+esc(url)+'" alt="'+esc(file.name||'Bild')+'"><button data-remove-chat-file="'+i+'" aria-label="Anhang entfernen">×</button></div>';
     }
     const ext=chatUploadExt(file).toUpperCase()||'DOC';
-    return '<div class="pending-file"><span>'+esc(ext)+'</span><div><strong>'+esc(file.name||'Archivo')+'</strong><small>'+esc(formatUploadBytes(file.size))+'</small></div><button data-remove-chat-file="'+i+'" aria-label="Quitar archivo">×</button></div>';
+    return '<div class="pending-file"><span>'+esc(ext)+'</span><div><strong>'+esc(file.name||'Datei')+'</strong><small>'+esc(formatUploadBytes(file.size))+'</small></div><button data-remove-chat-file="'+i+'" aria-label="Anhang entfernen">×</button></div>';
   }).join('');
   document.querySelectorAll('[data-remove-chat-file]').forEach(b=>b.onclick=()=>{
     const i=Number(b.dataset.removeChatFile),file=pendingChatFiles[i],url=pendingChatUrls.get(file);
@@ -3424,7 +3467,8 @@ function bind(){
  updateOrbCompact();
  const i=$('#chatInput'),imageInput=$('#chatImageInput'),attachButton=$('#attachButton');
  i.addEventListener('focus',()=>syncOrbCompact(true));
- const autosize=()=>{i.style.height='auto';i.style.height=Math.min(i.scrollHeight,156)+'px'};
+ const autosize=()=>{i.style.height='auto';i.style.height=Math.min(i.scrollHeight,156)+'px';composerStand()};
+ chatNachUnten();
  attachButton.onclick=()=>imageInput.click();
  imageInput.onchange=()=>{const chosen=[...imageInput.files||[]],next=chosen.filter(chatUploadSupported);if(chosen.length&&!next.length)sayEvent('Dieses Format wird noch nicht unterstützt. Möglich sind PDF, Office-Dokumente, Text, CSV, JSON oder Bilder.');pendingChatFiles=[...pendingChatFiles,...next].slice(0,3);imageInput.value='';renderPendingChatFiles()};
  // Strg+V mit einem Bild (Snipping Tool, kopiertes Bild): liegt bereit wie über die Büroklammer (01.12.2026).
