@@ -25,7 +25,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: `node --test` grün; Browser: Projektstart-Texte, Musterplaner, Planner-Karten, Projektdokumente grün.
 - Quedó pendiente o sin probar: C (Datum der Graphisoft-Richtlinie) fragt Gari bei Dot nach.
 - Riesgos o decisiones que necesitan a Gari: ob die Bernried-Karte den neuen Text bekommen soll.
-- PR: (dieser)
+- PR: #279
 
 ---
 
