@@ -1,6 +1,6 @@
 {
   "source_repository": "gari01234/minds",
-  "source_sha": "65aac606f40111a47cedb82f2ba5d476a7a367c8",
+  "source_sha": "cf947f3ec1d5d34ddc97d5425239c5b7d653c5e7",
   "mode": "engine",
   "files": [
     {
@@ -264,8 +264,8 @@
     {
       "source": "supabase/functions/_shared/office-tools.mjs",
       "target": "supabase/functions/_shared/office-tools.mjs",
-      "sha": "0dde207bb7b7b320450c75b702d701a92076ece0",
-      "bytes": 77032
+      "sha": "31d7dd644a53c6d0e9bb834dcf2479b35225d836",
+      "bytes": 76933
     },
     {
       "source": "supabase/functions/_shared/openai-agents-runtime.test.ts",
