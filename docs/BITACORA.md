@@ -24,7 +24,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: node 691 grün; Chromium Avatar 3D 8/8, Avatar 9/9. Bilder in iPhone-Auflösung: Kristall an allen Formen, Sonnenbrille am Würfel, gedrehte Avatare vorher/nachher.
 - Quedó pendiente o sin probar: Garis Urteil am iPhone (Kristall, Perspektive); Glas kostet etwa doppelt so viel Rechenzeit wie Porzellan (ein Zwischenbild je Ansicht).
 - Riesgos o decisiones que necesitan a Gari: Kristall behalten; Perspektive und Grundwinkel behalten.
-- PR: (dieser)
+- PR: #291
 
 ---
 
