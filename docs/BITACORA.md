@@ -25,7 +25,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: `node --test` grün; Chromium: Knopf, Eintragen, Neuzeichnen, Rückgängig mit Grabstein, Frist als Aufgabe, Fokus auf «Rückgängig».
 - Quedó pendiente o sin probar: der nächste echte Entwurf mit Termin.
 - Riesgos o decisiones que necesitan a Gari: keine.
-- PR: (dieser)
+- PR: #280
 
 ---
 
