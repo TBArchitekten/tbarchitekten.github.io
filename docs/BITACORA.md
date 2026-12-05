@@ -24,7 +24,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: node 691 grün; Chromium Avatar 3D 9/9 (neu: Nicken mit der Antwort; Freude beim Wählen, Speichern, Geste; keine Reaktion bei reduzierter Bewegung), Avatar 9/9. Bilder in iPhone-Auflösung: Wayfarer an allen Formen, Clip vorher/nachher, Ruhe über 26 s, Freude und Nicken Bild für Bild.
 - Quedó pendiente o sin probar: Garis Urteil am iPhone (Stärke der Bewegung, Sprunghöhe); die Ruhe bleibt bei 20 Bildern je Sekunde, nur Reaktionen zeichnen mit voller Rate.
 - Riesgos o decisiones que necesitan a Gari: Farben (Vorschlag im Bericht); Reaktionen auch an anderen Stellen (etwa wenn ein Vorschlag übernommen wird).
-- PR: (dieser)
+- PR: #292
 
 ---
 
