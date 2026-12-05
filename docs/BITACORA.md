@@ -24,7 +24,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: Modell und Bilder je zweimal erzeugt, byte-gleich mit dem Stand, den ich angesehen habe (Skript im Repo gegen Arbeitsfassung). Zur Probe Ikosaeder-Ebenen mit demselben Rezept gerendert: gleiches Bild wie die v3, die Rahmungsregel aus den 85 vorhandenen Ebenen abgelesen (alle fünf Formen mittig, längste Seite 305 bis 306 px). node 698 grün; Chromium Avatar 10/10 und Avatar 3D 10/10. Bilder in iPhone-Auflösung: Kugel in fünf Farben mit allem Zubehör, von vorn und von der Seite; Editor mit sechs Formen.
 - Quedó pendiente o sin probar: Garis Urteil am iPhone. Filz in 3D nicht neu versucht (siehe Bericht an Gari).
 - Riesgos o decisiones que necesitan a Gari: keine.
-- PR: (folgt)
+- PR: #295
 
 ---
 
