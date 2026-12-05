@@ -24,7 +24,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: node 793 grün; Chromium Avatar 10/10, Avatar 3D 13/13; Bilder in iPhone-Auflösung (alle Augenformen, alle neuen Brillen an mehreren Formen).
 - Quedó pendiente o sin probar: Garis Urteil am iPhone; Augen mit Wimpern und die Lupe der dots fehlen noch.
 - Riesgos o decisiones que necesitan a Gari: keine.
-- PR: (folgt)
+- PR: #298
 
 ---
 
