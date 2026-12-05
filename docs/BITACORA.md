@@ -25,7 +25,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: `node --test` grün (779); Chromium alle 179 grün, davon 3 neu (Vorschlag, Auswahl und Abbrechen, ohne Projektleitung); SQL-Abnahme in CI (Team liest, niemand schreibt direkt, nur die Projektleitung entscheidet, Text ersetzt und Häkchen bleiben, von Hand geänderte Karte bleibt, überholt, Wechsel der Projektleitung, 30 je Nachricht). Klassifizierung an allen Änderungen der Bibliothek seit v0.3.3 nachgemessen.
 - Quedó pendiente o sin probar: Den Aufbau älterer Karten an neuere Fassungen angleichen (Punkte ergänzen oder streichen) ist nicht Teil davon. Kurze, umformulierte Punkte unter vier Wörtern werden vorsichtshalber oft nicht vorgeschlagen.
 - Riesgos o decisiones que necesitan a Gari: Erster Lauf an Bernried (2401) – Zahl der Vorschläge im Bericht.
-- PR: (dieser)
+- PR: #284
 
 ---
 
