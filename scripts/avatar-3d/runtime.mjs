@@ -7,12 +7,13 @@ import {
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 
-const forms=['tetrahedron','cube','octahedron','dodecahedron','icosahedron'];
+// Die Kugel (Gari, 05.12.2026: «me gustaría que hicieras la esfera») ist aus dem Ikosaeder abgeleitet: scripts/avatar-3d/kugel.py.
+const forms=['tetrahedron','cube','octahedron','dodecahedron','icosahedron','sphere'];
 const finish=['chalk','ceramic','stone','felt','enamel'];
 const optics=['none','frame','round','opal','mono','sonne'], hats=['','beret','phones'];
-const sizes=[1.43,1.19,1.34,1.38,1.31];
-const heights=[.32,.11,.08,.08,.12];
-const yaws=[0,0,0,0,0];
+const sizes=[1.43,1.19,1.34,1.38,1.31,1.31];
+const heights=[.32,.11,.08,.08,.12,.12];
+const yaws=[0,0,0,0,0,0];
 // Farben wie bei den dots (Gari, 05.12.2026: «Agrega los colores de Dots y después vemos si los ajustamos»): Weiß bleibt
 // der Standard, dazu die neun Töne aus der Auswahl der dots (aus seinen Bildschirmfotos abgelesen). Unser Licht ist auf
 // Weiß eingestellt und hellt Farben auf; die Grundfarbe ist darum so abgeglichen, dass die Vorderseite eines Würfels in

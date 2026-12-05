@@ -7,7 +7,7 @@ import {createHash} from 'node:crypto';
 
 const read = f => readFileSync(new URL('../' + f, import.meta.url));
 const text = f => read(f).toString('utf8');
-const FORMEN = ['tetrahedron', 'cube', 'octahedron', 'dodecahedron', 'icosahedron'];
+const FORMEN = ['tetrahedron', 'cube', 'octahedron', 'dodecahedron', 'icosahedron', 'sphere'];
 const TEILE = ['beret', 'body', 'clip', 'eye0', 'eye1', 'eye2', 'eye3', 'frame', 'mono', 'opal', 'phones', 'ring', 'round'];
 
 test('Das gebaute Skript ist das aus scripts/avatar-3d/runtime.mjs (three 0.180.0, esbuild 0.25.11), mit Lizenz', () => {
@@ -15,10 +15,10 @@ test('Das gebaute Skript ist das aus scripts/avatar-3d/runtime.mjs (three 0.180.
   // Zubehör, Gold, Fell, neutrale Töne; danach Marmor, Kopfhörer ganz schwarz, Fell in dritter Fassung, kein Aufblitzen;
   // dann Plüsch statt Fell, runde Brille kreisrund, Sonnenbrille, hellere Schatten; dann Kristall statt Plüsch,
   // aufgehellte Seiten, leichte Perspektive, Blick; dann Wayfarer, Klick-Spange, Glanzpunkte, Ruhe wie bei den dots
-  // ohne festen Winkel, Reaktionen).
+  // ohne festen Winkel, Reaktionen; dann Farben der dots und Sonnenbrille als Wayfarer; dann die Kugel).
   // Wer neu baut, trägt hier die neue Prüfsumme ein.
   assert.equal(createHash('sha256').update(read('app/office-avatar-3d.js')).digest('hex'),
-    'e9cfc2c3b108b87c7018e9c5e11fedeb1b3321bd3a101454ed62b66450fc6485');
+    'c46b144ef8b166a6766d34ba56b263492eda811eca6df54523c891f0f02add8b');
   assert.match(text('app/office-avatar-3d.js'), /@license[\s\S]{0,120}three\.js authors[\s\S]{0,60}SPDX-License-Identifier: MIT/i);
   assert.match(text('app/office-avatar-3d.LICENSE.txt'), /^The MIT License\n\nCopyright © 2010-2025 three\.js authors/);
   assert.match(text('scripts/avatar-3d/README.md'), /three@0\.180\.0 esbuild@0\.25\.11/);
@@ -27,7 +27,8 @@ test('Das gebaute Skript ist das aus scripts/avatar-3d/runtime.mjs (three 0.180.
 test('Der Renderer lädt nur die eigenen Modelle, ohne Netz nach außen', () => {
   const src = text('scripts/avatar-3d/runtime.mjs');
   assert.match(src, /opts\.source\|\|\(\(f\)=>'\.\/avatar\/blanca-live\/'\+f\+'\.glb'\)/);
-  assert.match(src, /const forms=\['tetrahedron','cube','octahedron','dodecahedron','icosahedron'\];/);
+  assert.match(src, /const forms=\['tetrahedron','cube','octahedron','dodecahedron','icosahedron','sphere'\];/);
+  assert.match(src, /const sizes=\[1\.43,1\.19,1\.34,1\.38,1\.31,1\.31\];\nconst heights=\[\.32,\.11,\.08,\.08,\.12,\.12\];\nconst yaws=\[0,0,0,0,0,0\];/, 'Kugel wie der Ikosaeder');
   assert.doesNotMatch(src, /https?:\/\/|fetch\(|XMLHttpRequest|eval\(|new Function|innerHTML|localStorage/);
   assert.match(src, /matchMedia\('\(prefers-reduced-motion: reduce\)'\)/);
   assert.match(src, /document\.addEventListener\('visibilitychange'/, 'hält bei verdeckter Seite an');
@@ -96,14 +97,21 @@ test('Der Renderer lädt nur die eigenen Modelle, ohne Netz nach außen', () => 
   assert.match(src, /new IntersectionObserver/, 'zeichnet nichts außerhalb des Bildschirms');
 });
 
-test('Modelle: fünf GLB aus Blender, je 13 Teile, ohne Texturen und ohne Verweise nach außen', () => {
+test('Modelle: fünf GLB aus Blender und die Kugel daraus, je 13 Teile, ohne Texturen und ohne Verweise nach außen', () => {
   for (const form of FORMEN) {
     const b = read('app/avatar/blanca-live/' + form + '.glb');
     assert.equal(b.toString('latin1', 0, 4), 'glTF', form);
     assert.equal(b.readUInt32LE(8), b.length, form);
     assert.equal(b.toString('latin1', 16, 20), 'JSON', form);
     const j = JSON.parse(b.toString('utf8', 20, 20 + b.readUInt32LE(12)));
-    assert.match(j.asset.generator, /^Khronos glTF Blender I\/O/, form);
+    if (form === 'sphere') {
+      // Aus dem Ikosaeder abgeleitet (scripts/avatar-3d/kugel.py): Körper eine Kugel mit Radius 0,95 um die Mitte.
+      assert.equal(j.asset.generator, 'TBA Office · Kugel aus dem Ikosaeder (scripts/avatar-3d/kugel.py)');
+      const body = j.nodes.find(n => n.name === 'body_0');
+      const pos = j.accessors[j.meshes[body.mesh].primitives[0].attributes.POSITION];
+      for (const v of [...pos.min, ...pos.max]) assert.ok(Math.abs(Math.abs(v) - .95) < 1e-4, 'Radius 0,95');
+      assert.ok(!('translation' in body || 'rotation' in body || 'scale' in body || 'matrix' in body));
+    } else assert.match(j.asset.generator, /^Khronos glTF Blender I\/O/, form);
     assert.deepEqual([...(j.buffers || []), ...(j.images || [])].filter(x => x.uri), [], form + ': keine externen Dateien');
     assert.equal((j.images || []).length, 0, form);
     assert.deepEqual((j.extensionsUsed || []).filter(e => !/^KHR_materials_(clearcoat|specular|sheen)$/.test(e)), [], form);
@@ -116,7 +124,7 @@ test('Office: 3D nur mit dem Schalter je Gerät; ohne ihn bleiben die Bilder und
   const js = text('app/office-avatar.js');
   assert.match(js, /const DREI_D='minds-avatar-3d';/);
   assert.match(js, /const liveModule=\(el,z\)=>\{\n      if\(!dreiD\(\)\)return;/, 'ohne Schalter kein Import');
-  assert.equal((js.match(/liveImport\?\?=import\('\.\/office-avatar-3d\.js\?v=7'\)\.catch\(\(\)=>null\);/g) || []).length, 2);
+  assert.equal((js.match(/liveImport\?\?=import\('\.\/office-avatar-3d\.js\?v=8'\)\.catch\(\(\)=>null\);/g) || []).length, 2);
   // Reaktionen: nicken, wenn die Antwort da ist; Freude beim Wählen einer Form (sobald sie steht), beim Speichern, mit der Geste.
   assert.match(js, /else if\(vorher==='denken'\)\{blicken\(0,0\);reagieren\('nicken'\);/);
   assert.match(js, /if\(el\.dataset\.freude\)\{delete el\.dataset\.freude;if\(ok\)view\.react\?\.\('freude'\)\}/);
@@ -133,6 +141,6 @@ test('Office: 3D nur mit dem Schalter je Gerät; ohne ihn bleiben die Bilder und
   const css = text('app/office-avatar.css'), drei = css.slice(css.indexOf('/* 3D-Ansicht'));
   assert.match(drei, /\.assistant-avatar\[data-avatar3d="ready"\]\{animation:none\}/, 'keine CSS-Bewegung über der eigenen');
   assert.doesNotMatch(drei, /#[0-9a-f]{3,8}\b|rgba?\(/i, 'nur Farben aus den Tokens');
-  assert.ok(text('app/index.html').includes('<script src="./office-avatar.js?v=9"></script>'));
+  assert.ok(text('app/index.html').includes('<script src="./office-avatar.js?v=10"></script>'));
   assert.ok(!text('app/index.html').includes('office-avatar-3d.js'), 'das Modul steht nicht in der Seite, es wird nur bei Bedarf geladen');
 });

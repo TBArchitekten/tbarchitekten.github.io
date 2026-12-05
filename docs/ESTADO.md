@@ -1,5 +1,7 @@
 # TBA Office · Estado actual
 
+**Stand 05.12.2026 · Claude · Avatar, Kugel:** Als sechste Form gibt es die Kugel, in allen Oberflächen, Farben und mit allem Zubehör, in 3D und in den Bildern (gerendert wie die anderen Formen, mit Dots Rezept in Blender).
+
 **Stand 05.12.2026 · Claude · Avatar, sechste Runde:** Der Avatar gibt es jetzt in Weiß und den neun Farben der dots (in 3D färbt das Modell, in den Bildern eine Fläche unter dem weißen Körper); die Sonnenbrille ist im Stil der Wayfarer (Foto von Gari).
 
 **Stand 05.12.2026 · Claude · Vorabzüge (Bandeja für Dot):** Über den Muster-Connector kann ein Assistent außerhalb des Office (zuerst Dot) Änderungen an Produktbibliothek und Herstellerkatalog vorschlagen (`propose_changes`, `my_proposals`): neue Produkte als Entwurf, Felder, Merkmale, erledigte Angaben, archivieren, Listenpreise, Firmen (nie Kontakte, Status oder Projekte). Sie kommen als eine Karte in den Chat der Person (vorher und nachher, Begründung, Quellen); erst «Bestätigen» übernimmt, und nur, was sich seither nicht geändert hat (`docs/OFFICE-MUSTER-CONNECTOR.md`).

@@ -24,7 +24,7 @@ const browser=await chromium.launch({headless:true});
 test.after(async()=>{await browser.close();server.close()});
 const FOTOS=process.env.AVATAR_FOTOS||'';
 const UID='11111111-1111-4111-8111-111111111111';
-const FORMEN=['tetrahedron','cube','octahedron','dodecahedron','icosahedron'],OBERFLAECHEN=['chalk','ceramic','stone','felt','enamel'];
+const FORMEN=['tetrahedron','cube','octahedron','dodecahedron','icosahedron','sphere'],OBERFLAECHEN=['chalk','ceramic','stone','felt','enamel'];
 
 async function boot({width=1300,height=900,rows=null,cache=null,reducedMotion='no-preference',ohneBilder=false}={}){
   const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:2,reducedMotion});
@@ -93,7 +93,7 @@ test('Telefon: Avatar und Name schweben mittig über dem Chat, auch ganz unten i
   }finally{await page.close()}
 });
 
-test('Editor: nach dem Namen; fünf Körper × fünf Oberflächen laden; Zubehör nach den Regeln; Tastatur; Speichern',async()=>{
+test('Editor: nach dem Namen; sechs Körper × fünf Oberflächen laden; Zubehör nach den Regeln; Tastatur; Speichern',async()=>{
   const {page,errors}=await boot({height:1400});
   try{
     const box=await editor(page);
@@ -255,7 +255,7 @@ test('Lädt kein Bild, verschwindet nur der Avatar; Chat und Panel funktionieren
     await page.locator('#chatInput').fill('Hallo');
     assert.equal(await page.locator('#chatInput').inputValue(),'Hallo');
     const box=await editor(page,{bilder:false});
-    assert.equal(await box.locator('[data-gruppe="form"]').count(),5,'der Editor bleibt bedienbar');
+    assert.equal(await box.locator('[data-gruppe="form"]').count(),6,'der Editor bleibt bedienbar');
     await box.locator('[data-gruppe="form"][data-wert="octahedron"]').click();
     assert.equal(await box.locator('[data-gruppe="form"][data-wert="octahedron"]').getAttribute('aria-pressed'),'true');
     assert.deepEqual(errors,[]);

@@ -1,9 +1,10 @@
 // TBA Office · Avatar des Assistenten (05.12.2026). Gari hat mit Dot die «Avatarstudio · Serie Blanca v3» entworfen
 // und am 05.12.2026 freigegeben («sí lo hagas»). Fünf weiße Körper (Tetraeder, Würfel, Oktaeder, Dodekaeder,
 // Ikosaeder) in fünf Oberflächen, Augen schwarz. Seit 05.12.2026 (Gari: «Agrega los colores de Dots y después vemos si
-// los ajustamos») auch in den Farben der dots; Weiß bleibt der Standard. Brille (eine oder keine), Baskenmütze oder
-// Kopfhörer (eins von beiden), dazu Ring und Clip.
-// - Bild: 85 WebP-Ebenen in app/avatar/blanca-v3 (320 × 320, je Körper fest gerahmt, Zubehör schon an den Körper
+// los ajustamos») auch in den Farben der dots; Weiß bleibt der Standard. Seit 05.12.2026 als sechster Körper die Kugel
+// (Gari: «me gustaría que hicieras la esfera»), gerendert wie die anderen (scripts/avatar-3d/README.md). Brille (eine oder
+// keine), Baskenmütze oder Kopfhörer (eins von beiden), dazu Ring und Clip.
+// - Bild: 102 WebP-Ebenen in app/avatar/blanca-v3 (320 × 320, je Körper fest gerahmt, Zubehör schon an den Körper
 //   angepasst, z. B. die angehobene Mütze auf dem Würfel). Übereinander gelegt in der Reihenfolge des Entwurfs:
 //   Oberfläche, Ring, Kopf, Clip, Augen, Brille. Kein WebGL, keine fremde Bibliothek. Eine Farbe liegt als Fläche unter dem
 //   weißen Körper (auf seine Form beschnitten), der sie multipliziert: Licht und Schatten bleiben, das Weiß wird zur Farbe.
@@ -24,7 +25,7 @@
 })(typeof globalThis!=='undefined'?globalThis:this,function(){
   'use strict';
   const BASIS='./avatar/blanca-v3/';
-  const FORMEN=[['tetrahedron','Tetraeder'],['cube','Würfel'],['octahedron','Oktaeder'],['dodecahedron','Dodekaeder'],['icosahedron','Ikosaeder']];
+  const FORMEN=[['tetrahedron','Tetraeder'],['cube','Würfel'],['octahedron','Oktaeder'],['dodecahedron','Dodekaeder'],['icosahedron','Ikosaeder'],['sphere','Kugel']];
   const OBERFLAECHEN=[['chalk','Gips matt'],['ceramic','Porzellan seidenmatt'],['stone','Mineral porös'],['felt','Filz'],['enamel','Emaille glänzend']];
   const BRILLEN=[['none','Keine'],['frame','Rechteckig'],['round','Rund'],['opal','Opal'],['mono','Monokel']];
   // Nur in der 3D-Ansicht (Gari, 05.12.2026: «lentes oscuros como los de Dot»). Ohne 3D zeigt das Bild die rechteckige
@@ -141,7 +142,7 @@
       if(w.TBA_AVATAR_3D){mount();return;}
       if(el.dataset.avatarPending===stand)return;
       el.dataset.avatarPending=stand;
-      liveImport??=import('./office-avatar-3d.js?v=7').catch(()=>null);
+      liveImport??=import('./office-avatar-3d.js?v=8').catch(()=>null);
       void liveImport.then(mount);
     };
     function zeichnen(el,s=zustand,pose=0){
@@ -322,7 +323,7 @@
         img.style.visibility='hidden';
         if(!w.TBA_AVATAR_3D?.bild){
           // Einmal laden; kommt das Modul nicht (offline, blockiert), zeigen die Knöpfe die bisherigen Bilder.
-          if(!wartetAufModul){wartetAufModul=true;liveImport??=import('./office-avatar-3d.js?v=7').catch(()=>null);
+          if(!wartetAufModul){wartetAufModul=true;liveImport??=import('./office-avatar-3d.js?v=8').catch(()=>null);
             void liveImport.then(()=>{wartetAufModul=false;modulFehlt=!w.TBA_AVATAR_3D?.bild;
               if(box.isConnected){box.querySelectorAll('img[data-bild3d]').forEach(i=>delete i.dataset.bild3d);zeigen()}})}
           return;
