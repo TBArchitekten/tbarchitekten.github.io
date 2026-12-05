@@ -1,11 +1,10 @@
 import {
- WebGLRenderer, Scene, Group, OrthographicCamera, Vector3, PMREMGenerator, Color,
+ WebGLRenderer, Scene, Group, OrthographicCamera, PerspectiveCamera, Vector3, PMREMGenerator, Color,
  DirectionalLight, HemisphereLight, MeshPhysicalMaterial, Mesh, DoubleSide, PCFSoftShadowMap, NeutralToneMapping, SRGBColorSpace,
- BufferGeometry, Float32BufferAttribute
+ BufferGeometry, Float32BufferAttribute, SphereGeometry, ShaderMaterial, BackSide
 } from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
-import {mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
 
 const forms=['tetrahedron','cube','octahedron','dodecahedron','icosahedron'];
 const finish=['chalk','ceramic','stone','felt','enamel'];
@@ -28,6 +27,12 @@ const obs=typeof IntersectionObserver!=='undefined'?new IntersectionObserver(es=
 // Wie dunkel geworfene Schatten sind (1 = ganz). Gari, 05.12.2026: der Schatten hinter Brille und Zubehör sei «muy
 // fuerte/oscura», sichtbar, sobald sich der Avatar bewegt. Halb so dunkel; die Form bleibt lesbar.
 const SCHATTEN=.45;
+// Stärke der Seitenlichter (siehe makeEngine).
+const AUFHELLUNG=1.15;
+// Perspektive statt Parallelprojektion, und ein kleiner Grundwinkel, damit Körper Tiefe zeigen (Ruhe: leicht gedreht).
+const PERSPEKTIVE=true,GRUNDWINKEL=-.16;
+// Wie weit die Augen beim Blicken wandern (Modelleinheiten).
+const BLICK_X=.034,BLICK_Y=.026;
 function light(scene,x,y,z,intensity,shade=false){
  const l=new DirectionalLight(0xfffdfa,intensity);l.position.set(x,y,z);
  if(shade){l.castShadow=true;l.shadow.mapSize.set(1024,1024);l.shadow.camera.left=-1.52;l.shadow.camera.right=1.52;l.shadow.camera.top=1.62;l.shadow.camera.bottom=-1.52;l.shadow.camera.near=.3;l.shadow.camera.far=11;l.shadow.bias=-.00015;l.shadow.normalBias=.015;l.shadow.radius=2;l.shadow.intensity=SCHATTEN;}
@@ -46,7 +51,22 @@ function makeEngine(){
   const pmrem=new PMREMGenerator(renderer), env=new RoomEnvironment();
   const envrt=pmrem.fromScene(env,.12);scene.environment=envrt.texture;scene.environmentIntensity=.58;env.dispose();pmrem.dispose();
   light(scene,-3.6,4.1,4.75,2.7,true);light(scene,4,1.5,3.8,.89);light(scene,1,3.8,-3.7,1.7);
-  const camera=new OrthographicCamera(-1,1,1,-1,.1,40);
+  // Seitenlichter und ein Licht von unten (Gari, 05.12.2026: «detrás de los avatares aún se ve una sombra oscura,
+  // quítala»): dreht sich der Körper, zeigten Seiten und Unterseite sich als dunkler Streifen hinter der Vorderseite.
+  // Streiflicht trifft fast nur diese Flächen; die Vorderseite bleibt, wie sie war.
+  light(scene,-6,.6,.9,AUFHELLUNG);light(scene,6,.6,.9,AUFHELLUNG);light(scene,0,-6,1.4,AUFHELLUNG*.8);
+  // Leichte Perspektive (Brennweite wie ein langes Tele, 18°): Körper lesen sich als Volumen, ohne zu verzerren.
+  const camera=PERSPEKTIVE?new PerspectiveCamera(18,1,.5,60):new OrthographicCamera(-1,1,1,-1,.1,40);
+  // Kulisse nur für den Blick durch Glas: ein Studiohintergrund (oben hell, unten grau, zwei Lichtstreifen), den man im
+  // Bild selbst nie sieht. Ohne ihn bricht der Kristall nur leeres Weiß und wirkt flach. three.js zeichnet das Glas mit
+  // einem eigenen Zwischenbild (Render-Target); nur dort schreibt die Kulisse Farbe.
+  const kulisse=new Mesh(new SphereGeometry(30,48,24),new ShaderMaterial({side:BackSide,depthWrite:false,
+   vertexShader:'varying vec3 tbaR;void main(){tbaR=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+   fragmentShader:'varying vec3 tbaR;void main(){float y=tbaR.y;vec3 c=mix(vec3(.5,.52,.56),vec3(.99,.99,1.),smoothstep(-.6,.3,y));'+
+    'c+=vec3(.6)*exp(-pow((abs(tbaR.x)-.62)*7.,2.))*smoothstep(-.25,.5,y);gl_FragColor=vec4(c,1.);}'}));
+  kulisse.frustumCulled=false;kulisse.renderOrder=-1;
+  kulisse.onBeforeRender=r=>{kulisse.material.colorWrite=r.getRenderTarget()!==null;};
+  scene.add(kulisse);
   c.addEventListener('webglcontextlost',e=>{e.preventDefault();engine.lost=true;for(const i of all)i.fallback(true);});
   c.addEventListener('webglcontextrestored',()=>{engine.lost=false;for(const i of all)i.dirty=true;wake();});
   return engine={renderer,scene,holder,camera,lost:false,pixels:0};
@@ -117,8 +137,10 @@ const mats={
  chalk:grain(material(0xf8f8f4,.84),[42,42,42],.005,.047),
  ceramic:grain(material(0xfffefa,.39,{clearcoat:.13,clearcoatRoughness:.35}),[66,66,66],.0018,.018),
  stone:marmor(material(0xf7f7f5,.18,{clearcoat:.75,clearcoatRoughness:.07})),
- // Plüsch: samtig, fast weiß, Glanz an den Kanten; feines Gewebe statt groben Filzes.
- felt:grain(material(0xf4f2ec,1,{sheen:1,sheenColor:new Color(0xffffff),sheenRoughness:.5}),[90,90,90],.0025,.03),
+ // Kristall (Gari, 05.12.2026, nach Filz, Fell und Plüsch: «cambiemos de material, ¿se puede un cristal?»): klares
+ // Glas mit Brechung, Dispersion (Regenbogen an den Kanten) und einem Hauch Eisblau in der Tiefe; innen sieht man die
+ // Rückseiten der Flächen. Auf durchsichtigem Grund nimmt three.js für das Durchscheinende ein halbtransparentes Weiß.
+ felt:material(0xffffff,.03,{transmission:1,thickness:1.1,ior:1.52,dispersion:3.5,attenuationColor:new Color(0xe9f1fb),attenuationDistance:2.2,specularIntensity:1,clearcoat:1,clearcoatRoughness:.02,side:DoubleSide}),
  enamel:grain(material(0xfafcff,.21,{clearcoat:.57,clearcoatRoughness:.24}),[50,50,50],.0014,.020),
  black:material(0x171719,.49,{clearcoat:.08,specularIntensity:.27}),
  // Zubehör schwarz, Ring und Clip in Gold (Gari, 05.12.2026: «los accesorios ... quizá deberían ser negros. Y el arete Gold»;
@@ -138,8 +160,8 @@ const mats={
  phonesMetall:material(0x2a2a2f,.26,{metalness:1}),
  phonesPolster:material(0x161618,.6,{sheen:.55,sheenColor:new Color(0x3a3a3e),sheenRoughness:.5}),
 };
-// Augen und Zubehör im Durchsichtig-Durchgang (Deckkraft bleibt 1): so kommen sie nach den Plüschschalen, die sonst an
-// schrägen Flächen über den Augen lägen (three.js zeichnet Durchsichtiges immer nach allem Deckenden).
+// Augen und Zubehör im Durchsichtig-Durchgang (Deckkraft bleibt 1). three.js bricht im Glas das Bild der deckenden
+// Teile; Augen und Brille vor dem Kristall erschienen darin vielfach gespiegelt. Durchsichtiges kommt nicht in dieses Bild.
 for(const k of ['black','frame','ring','clip','hat','sonnenglas','phonesBand','phonesSchale','phonesPlatte','phonesMetall','phonesPolster'])mats[k].transparent=true;
 function category(o,part){
  if(part.startsWith('eye'))return 'black';
@@ -149,42 +171,6 @@ function category(o,part){
  if(n.includes('Ring'))return 'ring';
  if(n.includes('Emaille'))return 'clip';
  return 'frame';
-}
-// Plüsch (Gari, 05.12.2026, dritter Anlauf: «El Filz lamentablemente no funciona … otro truco para que parezca
-// peluche»). Am iPhone wurde das Fell der zweiten Fassung zu Rauschen: Haare von ein, zwei Bildpunkten flimmern, und die
-// Form verschwand. Plüsch liest sich anders: ein samtig weicher Körper (geglättete Normalen, Glanz an den Kanten) und ein
-// kurzer, weicher Flor, den man nur an der Silhouette sieht. Darum 16 kurze Schalen, deren Deckung mit dem Blickwinkel
-// wächst: von vorn unsichtbar (dort bleibt die Form), am Rand dicht. Ohne Alpha zu Abdeckung (das zitterte am iPhone).
-// Die Schalen werfen keine Schatten und werden vor Augen und Zubehör gezeichnet.
-const SCHALEN=16,FLOR=.075,schalen=[];
-function plueschSchalen(){
- if(schalen.length)return schalen;
- for(let i=0;i<SCHALEN;i++){
-  const h=(i+1)/SCHALEN, m=new MeshPhysicalMaterial({color:0xfdfcf8,roughness:1,sheen:1,sheenColor:new Color(0xffffff),sheenRoughness:.55,transparent:true,depthWrite:false});
-  m.customProgramCacheKey=()=> 'tba-pluesch-v1';
-  m.onBeforeCompile=sh=>{
-   sh.uniforms.tbaH={value:h};sh.uniforms.tbaLen={value:FLOR};
-   sh.vertexShader='uniform float tbaH;\nuniform float tbaLen;\nvarying vec3 tbaP;\n'+sh.vertexShader.replace('#include <begin_vertex>',
-    '#include <begin_vertex>\ntbaP=position;\ntransformed+=normalize(objectNormal)*tbaH*tbaLen;');
-   sh.fragmentShader='uniform float tbaH;\nvarying vec3 tbaP;\n'+rauschen+sh.fragmentShader
-    .replace('#include <color_fragment>',`#include <color_fragment>
-    float tbaF=tbaNoise(tbaP*150.)*.55+tbaNoise(tbaP*62.)*.3+tbaNoise(tbaP*23.)*.15;
-    float tbaFaser=smoothstep(tbaH*.9-.08,tbaH*.9+.12,tbaF);
-    diffuseColor.rgb*=mix(.82,1.02,tbaH);`)
-    .replace('#include <normal_fragment_begin>',`#include <normal_fragment_begin>
-    vec3 tbaV=isOrthographic?vec3(0.,0.,1.):normalize(vViewPosition);
-    float tbaRand=1.-abs(dot(normal,tbaV));
-    diffuseColor.a=tbaFaser*smoothstep(.05,.75,tbaRand)*(1.-tbaH*.55);
-    if(diffuseColor.a<.01) discard;`);
-  };
-  schalen.push(m);
- }
- return schalen;
-}
-// Für Plüsch ein weicher Körper: gleiche Punkte zusammengelegt, Normalen gemittelt (Kanten wie gepolstert).
-function glatt(geo){
- const g=geo.clone();for(const k of Object.keys(g.attributes))if(k!=='position')g.deleteAttribute(k);
- const m=mergeVertices(g,1e-4);m.computeVertexNormals();return m;
 }
 // Runde Brille (Gari, 05.12.2026: «para algunas formas aparecen circulares y para otras ovalados»). In Dots Modellen ist
 // die Fassung nur am Ikosaeder kreisrund, an den anderen eine Ellipse (Breite zu Höhe bis 1,27). Jeder Punkt rückt auf den
@@ -208,24 +194,32 @@ function kreisrund(geo){
 // Gläsern. Jedes Glas folgt der Innenkante seiner Fassung (72 Winkelschritte), liegt in ihrer Ebene und reicht ein Stück
 // unter den Rand, damit keine Fuge bleibt.
 function glas(geo){
- const p=geo.attributes.position;geo.computeBoundingBox();
- const b=geo.boundingBox,cx=(b.min.x+b.max.x)/2,cy=(b.min.y+b.max.y)/2,N=72,innen=new Array(N).fill(Infinity),aussen=new Array(N).fill(0);
+ const p=geo.attributes.position,ix=geo.index;geo.computeBoundingBox();
+ const b=geo.boundingBox,cx=(b.min.x+b.max.x)/2,cy=(b.min.y+b.max.y)/2,N=96,innen=new Array(N).fill(Infinity),aussen=new Array(N).fill(0);
  let mx=0,my=0,mz=0,xx=0,yy=0,xy=0,xz=0,yz=0;const k=p.count;
- for(let i=0;i<k;i++){
-  const x=p.getX(i)-cx,y=p.getY(i)-cy,z=p.getZ(i),r=Math.hypot(x,y),j=((Math.round(Math.atan2(y,x)/(2*Math.PI)*N)%N)+N)%N;
-  mx+=x;my+=y;mz+=z;xx+=x*x;yy+=y*y;xy+=x*y;xz+=x*z;yz+=y*z;innen[j]=Math.min(innen[j],r);aussen[j]=Math.max(aussen[j],r);
- }
+ for(let i=0;i<k;i++){const x=p.getX(i)-cx,y=p.getY(i)-cy,z=p.getZ(i);mx+=x;my+=y;mz+=z;xx+=x*x;yy+=y*y;xy+=x*y;xz+=x*z;yz+=y*z;}
  mx/=k;my/=k;mz/=k;const Sxx=xx/k-mx*mx,Syy=yy/k-my*my,Sxy=xy/k-mx*my,Sxz=xz/k-mx*mz,Syz=yz/k-my*mz,det=Sxx*Syy-Sxy*Sxy||1e-9;
  const ga=(Sxz*Syy-Syz*Sxy)/det,gb=(Syz*Sxx-Sxz*Sxy)/det,gc=mz-ga*mx-gb*my,z=(x,y)=>ga*x+gb*y+gc;
- for(let j=0;j<N;j++)if(!isFinite(innen[j])){let v=1;while(!isFinite(innen[(j+v)%N])&&v<N)v++;innen[j]=innen[(j+v)%N];aussen[j]=aussen[(j+v)%N];}
+ // Je Richtung erster und letzter Schnitt eines Strahls aus der Mitte mit einer Dreieckskante: Innen- und Außenkante.
+ // (Die Fassung des Würfels hat Punkte nur in den Ecken; Punkte allein ergaben zu große Gläser.)
+ const richtung=[...Array(N)].map((_,j)=>[Math.cos(j/N*2*Math.PI),Math.sin(j/N*2*Math.PI)]),punkt=i=>[p.getX(i)-cx,p.getY(i)-cy];
+ const dreiecke=ix?ix.count/3:k/3,ecke=i=>ix?ix.getX(i):i;
+ for(let t=0;t<dreiecke;t++){
+  const P=[punkt(ecke(3*t)),punkt(ecke(3*t+1)),punkt(ecke(3*t+2))];
+  for(const [u,w] of [[0,1],[1,2],[2,0]]){
+   const [x1,y1]=P[u],ex=P[w][0]-x1,ey=P[w][1]-y1;
+   for(let j=0;j<N;j++){const [dx,dy]=richtung[j],den=dx*ey-dy*ex;if(Math.abs(den)<1e-12)continue;
+    const s=(x1*ey-y1*ex)/den,q=(x1*dy-y1*dx)/den;if(s>0&&q>=0&&q<=1){if(s<innen[j])innen[j]=s;if(s>aussen[j])aussen[j]=s;}}
+  }
+ }
+ for(let j=0;j<N;j++)if(!isFinite(innen[j])){innen[j]=innen[(j+N-1)%N];aussen[j]=aussen[(j+N-1)%N];}
  const staerke=[...aussen.map((v,j)=>v-innen[j])].sort((u,v)=>u-v)[N>>1];
- const pos=[0,0,z(0,0)].map((v,i)=>i===0?cx:i===1?cy:v),nn=new Array(3*(N+1)),idx=[];
- const len=Math.hypot(ga,gb,1),nx=-ga/len,ny=-gb/len,nz=1/len;
+ const pos=[cx,cy,z(0,0)],nn=[],idx=[],len=Math.hypot(ga,gb,1),nx=-ga/len,ny=-gb/len,nz=1/len;
  for(let j=0;j<N;j++){
   const r=(innen[(j+N-1)%N]+innen[j]*2+innen[(j+1)%N])/4+staerke*.45,w=j/N*2*Math.PI,x=r*Math.cos(w),y=r*Math.sin(w);
   pos.push(cx+x,cy+y,z(x,y));idx.push(0,j+1,(j+1)%N+1);
  }
- for(let j=0;j<=N;j++){nn[3*j]=nx;nn[3*j+1]=ny;nn[3*j+2]=nz;}
+ for(let j=0;j<=N;j++)nn.push(nx,ny,nz);
  const rx=(b.max.x-b.min.x)/2,ry=(b.max.y-b.min.y)/2,uv=[];
  for(let j=0;j<=N;j++)uv.push((pos[3*j]-cx)/rx,(pos[3*j+1]-cy)/ry);
  const g=new BufferGeometry();g.setAttribute('position',new Float32BufferAttribute(pos,3));g.setAttribute('normal',new Float32BufferAttribute(nn,3));g.setAttribute('uv',new Float32BufferAttribute(uv,2));g.setIndex(idx);
@@ -265,28 +259,29 @@ function instance(proto,state){
  const model=proto.g.clone(true), parts={};
  model.traverse(o=>{if(o.name.startsWith('part_'))parts[o.name.slice(5)]=o;});
  let body;parts.body.traverse(o=>{if(o.isMesh)body=o;});body.material=mats[state.oberflaeche];
- const schalen=[];
- if(state.oberflaeche==='felt'){
-  body.geometry=proto.weich??=glatt(body.geometry);
-  plueschSchalen().forEach((m,k)=>{const sh=new Mesh(body.geometry,m);sh.frustumCulled=false;sh.userData.fell=true;sh.renderOrder=1+k/1000;body.add(sh);schalen.push(sh);});
- }
- model.traverse(o=>{if(o.isMesh){const weich=o.material===mats.lens||o.userData.fell===true;o.castShadow=!weich;o.receiveShadow=o.material!==mats.lens;if(o.material===mats.lens)o.renderOrder=3;else if(o.userData.key&&o.userData.key!=='body')o.renderOrder=2;}});
- return {model,parts,state,schalen};
+ // Glas wirft und empfängt keine Schatten (graue Flecken auf klarem Glas sähen aus wie Schmutz).
+ const glasKoerper=state.oberflaeche==='felt';
+ model.traverse(o=>{if(o.isMesh){const ohne=o.material===mats.lens||(glasKoerper&&o===body);o.castShadow=!ohne;o.receiveShadow=o.material!==mats.lens&&!(glasKoerper&&o===body);if(o.material===mats.lens)o.renderOrder=3;else if(o.userData.key&&o.userData.key!=='body')o.renderOrder=2;}});
+ return {model,parts,state};
 }
 // Ein Bild eines Modells in der Größe px (Gerätepixel). o: pose, yaw, pitch, neigung, hoehe; nurKoerper für Vorschaubilder.
 function abbilden(e,cur,o){
- const {model,parts,state,schalen}=cur,f=forms.indexOf(state.form),scale=sizes[f];
+ const {model,parts,state}=cur,f=forms.indexOf(state.form),scale=sizes[f];
  // Hinter Sonnengläsern keine Augen: am Würfel und Oktaeder ragten die hohen Augen oben und unten heraus.
  const active=o.nurKoerper?['body']:[state.brille,state.kopf,state.ring?'ring':'',state.clip?'clip':'',state.brille==='sonne'?'':'eye'+(o.pose||0),'body'];
  for(const [k,node] of Object.entries(parts))node.visible=active.includes(k);
- // Plüsch: etwa eine Schale je Bildpunkt Florhöhe (klein 6, groß 16); mehr sieht man nicht, es kostet nur.
- if(schalen?.length){const n=Math.max(6,Math.min(SCHALEN,Math.round(FLOR*o.px/(2*scale))));
-  schalen.forEach((sh,k)=>{sh.visible=Math.floor((k+1)*n/SCHALEN)>Math.floor(k*n/SCHALEN);});}
- model.rotation.set(o.pitch||0,yaws[f]+(o.yaw||0),o.neigung||0,'YXZ');
+ // Blick: die Augen rücken ein wenig in Blickrichtung (x nach rechts, y nach oben); die Brille bleibt.
+ const bx=(o.blick?.x||0)*BLICK_X,by=(o.blick?.y||0)*BLICK_Y;
+ for(const k of ['eye0','eye1','eye2','eye3'])parts[k]?.position.set(bx,by,0);
+ model.rotation.set(o.pitch||0,yaws[f]+(o.nurKoerper?0:GRUNDWINKEL)+(o.yaw||0),o.neigung||0,'YXZ');
  model.position.set(0,o.hoehe||0,0);
  if(e.pixels!==o.px){e.renderer.setSize(o.px,o.px,false);e.pixels=o.px;}
- e.camera.left=-scale;e.camera.right=scale;e.camera.top=scale;e.camera.bottom=-scale;
- e.camera.position.set(0,heights[f],5.8);e.camera.lookAt(0,heights[f],0);e.camera.updateProjectionMatrix();
+ if(e.camera.isPerspectiveCamera){
+  const abstand=scale*1.04/Math.tan(e.camera.fov*Math.PI/360);
+  e.camera.aspect=1;e.camera.near=Math.max(.1,abstand-4);e.camera.far=abstand+40;
+  e.camera.position.set(0,heights[f],abstand);
+ }else{e.camera.left=-scale;e.camera.right=scale;e.camera.top=scale;e.camera.bottom=-scale;e.camera.position.set(0,heights[f],5.8);}
+ e.camera.lookAt(0,heights[f],0);e.camera.updateProjectionMatrix();
  e.holder.clear();e.holder.add(model);
  try{e.renderer.render(e.scene,e.camera);}finally{e.holder.clear();}
 }
@@ -302,6 +297,12 @@ async function bild(next,px=96,opts={}){
  return c.toDataURL('image/png');
 }
 function wake(){if(!raf&&!document.hidden)raf=requestAnimationFrame(frame);}
+// Kleine Blicksprünge in Ruhe: alle paar Sekunden kurz zur Seite oder nach oben, dann wieder zu dir.
+function sakkade(i,ms){
+ const s=i.sakkade??={x:0,y:0,bis:0,naechste:ms+1800+Math.random()*2600};
+ if(ms>=s.naechste){s.x=(Math.random()*2-1)*.6;s.y=(Math.random()*2-1)*.4;s.bis=ms+500+Math.random()*1200;s.naechste=s.bis+2600+Math.random()*3800;}
+ return ms<s.bis?{x:s.x,y:s.y}:{x:0,y:0};
+}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){for(const i of all)i.dirty=true;wake();}});
 reduced.addEventListener?.('change',()=>{for(const i of all){i.dirty=true;i.t0=null;}wake();});
 function frame(ms){
@@ -327,7 +328,7 @@ function create(root,opts={}){
  const ro=typeof ResizeObserver!=='undefined'?new ResizeObserver(()=>{i.dirty=true;wake();}):null;
  let destroyed=false,version=0,drag=null;
  const i={root,canvas,current:null,state:null,dirty:true,visible:!obs,seen:false,animated:opts.animated!==false,
-  interactive:opts.interactive===true,pose:0,t0:null,yaw:0,pitch:0,manual:false,
+  interactive:opts.interactive===true,pose:0,t0:null,yaw:0,pitch:0,manual:false,blick:{x:0,y:0},blickZiel:null,tBlick:null,
   fallback(show){
    canvas.style.visibility=show?'hidden':'visible';root.dataset.avatar3d=show?'fallback':'ready';
    for(const img of root.querySelectorAll(':scope > img'))img.style.visibility=show?'':'hidden';
@@ -348,6 +349,8 @@ function create(root,opts={}){
    }catch(e){if(v===version&&!destroyed){i.fallback(true);root.dataset.avatar3d='error';console.warn('TBA Avatar model kept its fallback',e);}return false;}
   },
   setPose(p){i.pose=Number.isInteger(p)&&p>=0&&p<=3?p:0;i.dirty=true;wake();},
+  // Blickrichtung (x, y je -1…1; 0,0 = zu dir). Ohne Werte schaut der Avatar wieder selbst umher.
+  look(x,y){const z=v=>Math.max(-1,Math.min(1,+v||0));i.blickZiel=x==null?null:{x:z(x),y:z(y)};i.dirty=true;wake();},
   reset(){i.yaw=0;i.pitch=0;i.manual=false;i.dirty=true;wake();},
   turn(dy,dp=0){i.manual=true;i.yaw+=dy;i.pitch=Math.max(-.95,Math.min(.95,i.pitch+dp));i.dirty=true;wake();},
   draw(ms){
@@ -356,10 +359,15 @@ function create(root,opts={}){
    const px=Math.min(672,Math.max(32,Math.round(size*Math.min(3,window.devicePixelRatio||1))));
    if(canvas.width!==px||canvas.height!==px){canvas.width=canvas.height=px;}
    const animate=i.animated&&!reduced.matches&&!i.manual, t=(i.t0=T(i.t0,ms), (ms-i.t0)*.001);
+   // Bei reduzierter Bewegung schauen die Augen ruhig geradeaus.
+   const ziel=reduced.matches?{x:0,y:0}:i.blickZiel||(animate?sakkade(i,ms):{x:0,y:0}),dt=i.tBlick==null?1:Math.max(0,ms-i.tBlick)/1000,k=!reduced.matches&&(animate||i.blickZiel)?Math.min(1,dt*14):1;
+   i.tBlick=ms;i.blick.x+=(ziel.x-i.blick.x)*k;i.blick.y+=(ziel.y-i.blick.y)*k;
+   if(Math.abs(ziel.x-i.blick.x)+Math.abs(ziel.y-i.blick.y)>.004)i.dirty=true;
    try{
-    abbilden(e,i.current,{px,pose:i.pose,pitch:i.pitch,yaw:i.yaw+(animate?.05*Math.sin(t*.79):0),
+    abbilden(e,i.current,{px,pose:i.pose,blick:i.blick,pitch:i.pitch,yaw:i.yaw+(animate?.05*Math.sin(t*.79):0),
      neigung:animate?.019*Math.sin(t*.73):0,hoehe:animate?.036*Math.sin(t*.89):0});
-    ctx.clearRect(0,0,px,px);ctx.drawImage(e.renderer.domElement,0,0,px,px);i.gezeigt=true;i.fallback(false);i.dirty=false;
+    ctx.clearRect(0,0,px,px);ctx.drawImage(e.renderer.domElement,0,0,px,px);i.gezeigt=true;i.fallback(false);
+    if(Math.abs(ziel.x-i.blick.x)+Math.abs(ziel.y-i.blick.y)<=.004)i.dirty=false;else wake();
    }catch(err){i.contextFailure=true;i.dirty=false;i.fallback(true);console.warn('TBA Avatar frame unavailable',err);}
   },
   destroy(){
