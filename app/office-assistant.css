@@ -29,3 +29,13 @@
 .office-app .romy-review-actions button{padding:8px 13px;border:1px solid #d7dbe0;background:#fff;color:#262a30;border-radius:9px;cursor:pointer}
 .office-app .romy-review-actions button:first-child{background:#181818;color:#fff}
 .office-app .romy-review-actions button:disabled{opacity:.5}
+
+/* Musterabgleich (05.12.2026): neue Fassungen aus der Aufgabenbibliothek, vorher und nachher je Prüfpunkt. Nur Tokens. */
+.muster-abgleich{display:grid;gap:var(--m-space-3);margin-top:var(--m-space-3);max-height:min(52vh,560px);overflow:auto}
+.muster-abgleich-karte{display:grid;gap:var(--m-space-2)}
+.muster-abgleich-punkt{display:grid;gap:6px;padding:var(--m-space-2) var(--m-space-3);border:1px solid var(--m-border);border-radius:var(--m-radius-control);background:var(--m-paper)}
+.muster-abgleich-alt,.muster-abgleich-neu{font-size:var(--m-size-meta);line-height:1.45;overflow-wrap:anywhere}
+.muster-abgleich-alt{color:var(--m-ink-faint)}
+.muster-abgleich-neu{color:var(--m-ink)}
+.muster-abgleich-alt span,.muster-abgleich-neu span{display:block;font-size:11px;letter-spacing:.02em;color:var(--m-ink-soft)}
+.muster-abgleich-wahl span{font-size:var(--m-size-meta);line-height:1.45;overflow-wrap:anywhere}

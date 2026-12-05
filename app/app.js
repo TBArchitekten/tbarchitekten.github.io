@@ -1481,6 +1481,7 @@ function resolvedReviewText(m){
   if(!state&&m?.metadata?.direct_create)return [String(m.metadata.assistant_prose||'').trim(),OFFICE?'Anlage freigegeben, Bestätigung steht noch aus.':'Creación autorizada, pendiente de comprobante.'].filter(Boolean).join('\n\n');
   if(state==='applied_verified')return confirmationText(items);
   if(state==='rejected')return typeof window!=='undefined'&&window.APP_PROFILE==='office' ? window.ASSISTANT_I18N?.t('review_cancelled')||'Vorschlag verworfen. Es wurde nichts geändert.' : 'Vorschlag verworfen. Es wurde nichts geändert.';
+  if(state==='superseded')return 'Dieser Vorschlag ist überholt; es wurde nichts geändert.';
   if(state==='reviewed_locally')return typeof window!=='undefined'&&window.APP_PROFILE==='office' ? window.ASSISTANT_I18N?.t('review_locally')||'Erledigt. Wirf kurz einen Blick darauf, ob es so passt.' : 'Erledigt. Wirf kurz einen Blick darauf, ob es so passt.';
   return null;
 }
@@ -1521,6 +1522,7 @@ const byDayAndHour=list=>[...list].sort((a,b)=>String(a.date||'').localeCompare(
 function confirmationTextDe(items,now=new Date()){
   const list=(Array.isArray(items)?items:[items]).filter(Boolean);
   if(!list.length)return 'Gespeichert.';
+  if(list.length===1&&list[0].kind==='muster_abgleich')return 'Neue Fassungen übernommen'+(list[0].project?' · '+list[0].project:'')+'. Die Häkchen sind geblieben.';
   const title=p=>String(p.title||p.target_title||'').trim(),when=p=>naturalDayDe(p.date,now);
   const isCreate=p=>(p.action||'create')==='create';
   const and=xs=>{const v=xs.filter(Boolean);return v.length<2?(v[0]||''):v.slice(0,-1).join(', ')+' und '+v[v.length-1]};
@@ -1789,6 +1791,8 @@ function proposalLabel(p){
   if(p.kind==='wissen_beitrag')return ['Ins Projektwissen',p.project,p.titel].filter(Boolean).join(' · ');
   // 01.12.2026: «Passt so» for a hint of «Fristen prüfen» (office_abgleich_hinweise).
   if(p.kind==='frist_passt')return ['Frist passt so',p.project,p.frist].filter(Boolean).join(' · ');
+  // 05.12.2026: neue Fassungen aus der Aufgabenbibliothek für die Karten eines Projekts (office_muster_abgleich).
+  if(p.kind==='muster_abgleich'){const n=musterAuswahl(p).length;return ['Neue Fassungen übernehmen',p.project,n+(n===1?' Prüfpunkt':' Prüfpunkte')].filter(Boolean).join(' · ')}
   // 29.11.2026: rows the Projektdokumente specialist prepared; they wait in the list for the team.
   if(p.kind==='list_rows'){const n=(p.vorschlaege||[]).length;return [n+(n===1?' Vorschlag':' Vorschläge')+' für '+listeAkkusativ(p),p.project].filter(Boolean).join(' · ')}
   if(p.kind==='routine'){
@@ -1829,6 +1833,18 @@ function proposalLabel(p){
 }
 function proposalEditor(p,onDone){
   if(p.kind==='frist_passt'){onDone?.(p);return}
+  if(p.kind==='muster_abgleich'){
+    const alle=Array.isArray(p.punkte)?p.punkte:[],gewaehlt=new Set(musterAuswahl(p).map(x=>x.id));
+    modal('Neue Fassungen auswählen',`<div class="form proposal-editor">
+      <div class="small">${esc(p.project||'')} · Abgewählte Punkte behalten den alten Text; für sie kommt der Vorschlag nicht wieder.</div>
+      ${alle.map((x,i)=>`<label class="settings-check muster-abgleich-wahl"><input type="checkbox" data-muster-punkt="${i}" ${gewaehlt.has(x.id)?'checked':''}><span><b>${esc(x.karte||'Karte')}</b> · ${esc(x.punkt_id||'')}${x.abgehakt?' · abgehakt':''}<br>${esc(x.neu||'')}</span></label>`).join('')}
+      <div class="confirm-actions"><button id="proposalEditCancel" class="secondary">Zurück</button><button id="proposalEditSave" class="primary">Übernehmen</button></div>
+    </div>`);
+    $('#proposalEditCancel').onclick=()=>onDone?.(null);
+    $('#proposalEditSave').onclick=()=>{const auswahl=$$('[data-muster-punkt]').filter(x=>x.checked).map(x=>alle[Number(x.dataset.musterPunkt)]?.id).filter(Boolean);
+      if(!auswahl.length)return;onDone?.({...p,auswahl})};
+    return;
+  }
   if(p.kind==='planner_task'){
     modal('Planner-Aufgabe prüfen',`<div class="form proposal-editor">
       <div class="small">${esc(p.project||'')}${p.bucket?' · '+esc(p.bucket):''}${p.assignee?' · '+esc(p.assignee):''}</div>
@@ -2119,6 +2135,11 @@ function proposalDetails(p){
   if(p.kind==='wunsch')return `<p>${esc(p.wunsch||'')}</p>${p.warum?`<div class="small">Wofür: ${esc(p.warum)}</div>`:''}<div class="small">Sichtbar für dich und die Administration, in «Mein Assistent».</div>`;
   if(p.kind==='anfrage')return `<p>${esc(p.text||'')}</p><div class="small">${p.bis?'Bis '+esc(deDay(p.bis))+' · ':''}Sehen können sie nur ${esc(p.an||'die Kollegin')} und du.</div>`;
   if(p.kind==='wissen_beitrag')return `<pre class="proposal-text">${esc(String(p.inhalt||'').slice(0,1200))}${String(p.inhalt||'').length>1200?'\n…':''}</pre><div class="small">${p.seite?'Zur Seite «'+esc(p.seite)+'» · ':''}Das ganze Projektteam liest es unter Work → Wissen; die KI arbeitet es in die Seiten ein.</div>`;
+  if(p.kind==='muster_abgleich'){
+    const gewaehlt=musterAuswahl(p),uebrig=(Array.isArray(p.punkte)?p.punkte.length:0)-gewaehlt.length,karten=new Map();
+    for(const x of gewaehlt){const k=String(x.karte||'Karte');karten.set(k,[...(karten.get(k)||[]),x])}
+    return `<div class="muster-abgleich">${[...karten].map(([karte,xs])=>`<div class="muster-abgleich-karte"><b>${esc(karte)}</b>${xs.map(x=>`<div class="muster-abgleich-punkt"><div class="small">${esc(x.punkt_id||'')}${x.abgehakt?' · abgehakt, bleibt abgehakt':''}</div><div class="muster-abgleich-alt"><span>Bisher</span>${esc(x.alt||'')}</div><div class="muster-abgleich-neu"><span>Neu</span>${esc(x.neu||'')}</div></div>`).join('')}</div>`).join('')}</div>${uebrig>0?`<div class="small">${uebrig===1?'Ein Punkt behält':uebrig+' Punkte behalten'} den alten Text.</div>`:''}`;
+  }
   if(p.kind==='frist_passt')return `${p.befund?`<p>${esc(p.befund)}</p>`:''}<div class="small">${esc(['Frist '+(p.datum||''),p.wissen?'Projektwissen: «'+p.wissen+'»':''].filter(Boolean).join(' · '))}. Der Hinweis verschwindet für das ganze Projektteam; den Frist selbst verschiebt man im Terminplan.</div>`;
   if(p.kind==='anfrage_antwort')return `${p.antwort?`<p>${esc(p.antwort)}</p>`:''}<div class="small">${esc({beantwortet:'Antwort',erledigt:'Erledigt',abgelehnt:'Abgelehnt'}[p.status]||'Antwort')} an ${esc(p.von||'die Kollegin')}; nur ihr beide seht sie.</div>`;
   if(p.kind==='routine')return `<p>${esc(p.instruction||'')}</p><div class="small">${esc(p.timezone||'')}${p.before?' · Aktuell: '+esc(p.before.schedule?.time||'')+' · '+(p.before.enabled?'Aktiv':'Pausiert'):''}</div>`;
@@ -2197,14 +2218,14 @@ function finalizeInlineReview(proposals,status){
 }
 function confirmProposal(p){
   p={...p,request_id:p.request_id||crypto.randomUUID()};
-  const reviewHint=p.kind==='frist_passt'?'Erst mit deiner Bestätigung gilt der Frist als geprüft.':p.kind==='wissen_beitrag'?'Erst mit deiner Bestätigung geht der Beitrag ins Projektwissen.':p.kind==='anfrage'?'Erst mit deiner Bestätigung geht die Anfrage an '+(p.an||'die Kollegin')+'.':p.kind==='anfrage_antwort'?'Erst mit deiner Bestätigung geht die Antwort zurück.':p.kind==='list_rows'?'Erst mit deiner Bestätigung liegen die Vorschläge in der Liste.':p.kind==='wunsch'?'Erst mit deiner Bestätigung steht der Wunsch auf der Liste.':p.kind==='assistant_preferences'&&OFFICE?'Gilt danach im Chat, in der Morgennachricht, in Live und in den Routinen; rückgängig in «Mein Assistent».':p.kind==='planner_task'?'Erst mit deiner Bestätigung steht die Aufgabe im Planner.':p.kind==='desktop_file'?'Erst mit deiner Bestätigung liegt die Datei im Desktop des Projekts.':p.kind==='routine'?'Du kannst so bestätigen oder Inhalt und Zeitplan vorher anpassen.':p.kind==='standing_intent'?'Wird aktiv, wenn das Thema im Gespräch wieder auftaucht. Es wird nichts extern überwacht.':p.kind==='expectation'?'Das verfolgt ein künftiges Ereignis; ein verstrichenes Datum ohne Beleg gilt nicht als Fehler.':p.kind==='commitment'?'Das Ziel bleibt präsent, führt aber von sich aus keine Aktionen aus.':p.kind==='work_claim'?'Bitte besonders Status und Herkunft prüfen: Eine Quelle ist nicht automatisch eine bestätigte Tatsache.':p.kind==='skill_proposal'?'Diese Fähigkeit ist persönlich und wird erst mit der Bestätigung aktiv.':p.kind==='feed_preferences'?'Puedes revisar la constelación y los temas antes de modificar tu Feed.':p.kind==='assistant_preferences'?KI('Du kannst diese Verbesserung prüfen, bevor {wer} sie übernimmt.'):'Du kannst so bestätigen oder Name, Datum, Uhrzeit, Kategorie oder Projekt vorher anpassen.';
+  const reviewHint=p.kind==='frist_passt'?'Erst mit deiner Bestätigung gilt der Frist als geprüft.':p.kind==='muster_abgleich'?'Erst mit deiner Bestätigung bekommen die Karten die neuen Texte; die Häkchen bleiben. «Abbrechen» lässt die alten Texte stehen.':p.kind==='wissen_beitrag'?'Erst mit deiner Bestätigung geht der Beitrag ins Projektwissen.':p.kind==='anfrage'?'Erst mit deiner Bestätigung geht die Anfrage an '+(p.an||'die Kollegin')+'.':p.kind==='anfrage_antwort'?'Erst mit deiner Bestätigung geht die Antwort zurück.':p.kind==='list_rows'?'Erst mit deiner Bestätigung liegen die Vorschläge in der Liste.':p.kind==='wunsch'?'Erst mit deiner Bestätigung steht der Wunsch auf der Liste.':p.kind==='assistant_preferences'&&OFFICE?'Gilt danach im Chat, in der Morgennachricht, in Live und in den Routinen; rückgängig in «Mein Assistent».':p.kind==='planner_task'?'Erst mit deiner Bestätigung steht die Aufgabe im Planner.':p.kind==='desktop_file'?'Erst mit deiner Bestätigung liegt die Datei im Desktop des Projekts.':p.kind==='routine'?'Du kannst so bestätigen oder Inhalt und Zeitplan vorher anpassen.':p.kind==='standing_intent'?'Wird aktiv, wenn das Thema im Gespräch wieder auftaucht. Es wird nichts extern überwacht.':p.kind==='expectation'?'Das verfolgt ein künftiges Ereignis; ein verstrichenes Datum ohne Beleg gilt nicht als Fehler.':p.kind==='commitment'?'Das Ziel bleibt präsent, führt aber von sich aus keine Aktionen aus.':p.kind==='work_claim'?'Bitte besonders Status und Herkunft prüfen: Eine Quelle ist nicht automatisch eine bestätigte Tatsache.':p.kind==='skill_proposal'?'Diese Fähigkeit ist persönlich und wird erst mit der Bestätigung aktiv.':p.kind==='feed_preferences'?'Puedes revisar la constelación y los temas antes de modificar tu Feed.':p.kind==='assistant_preferences'?KI('Du kannst diese Verbesserung prüfen, bevor {wer} sie übernimmt.'):'Du kannst so bestätigen oder Name, Datum, Uhrzeit, Kategorie oder Projekt vorher anpassen.';
   modal('Bestätigen',`<div class="row"><div class="row-main"><b>${esc(proposalLabel(p))}</b><div class="small" style="margin-top:7px">${esc(reviewHint)}</div>${proposalDetails(p)}</div></div><div class="proposal-actions"><button id="proposalCancel" class="secondary">Abbrechen</button><button id="proposalEdit" class="secondary">Anpassen</button><button id="proposalConfirm" class="primary">Bestätigen</button></div>`);
-  $('#proposalCancel').onclick=()=>{state.pendingIntent=null;save();proposalFeedback('rejected',p);finalizeInlineReview(p,'rejected');closeModal();sayEvent('Keine Änderung.')};
+  $('#proposalCancel').onclick=()=>{state.pendingIntent=null;save();if(p.kind==='muster_abgleich')musterAblehnen(p);proposalFeedback('rejected',p);finalizeInlineReview(p,'rejected');closeModal();sayEvent('Keine Änderung.')};
   $('#proposalEdit').onclick=()=>proposalEditor(p,q=>{if(q)confirmProposal(reviewedProposal(p,q));else confirmProposal(p)});
   $('#proposalConfirm').onclick=()=>{
     const b=$('#proposalConfirm');if(b.disabled)return;
     b.disabled=true;b.textContent='Speichere …';
-    const verified=p.kind==='routine'||p.kind==='planner_task'||p.kind==='desktop_file'||p.kind==='wunsch'||p.kind==='anfrage'||p.kind==='anfrage_antwort'||p.kind==='wissen_beitrag'||p.kind==='frist_passt'||p.kind==='list_rows'||(OFFICE&&p.kind==='assistant_preferences')||(p.kind==='task'&&['update','create'].includes(p.action||'create'));
+    const verified=p.kind==='routine'||p.kind==='planner_task'||p.kind==='desktop_file'||p.kind==='wunsch'||p.kind==='anfrage'||p.kind==='anfrage_antwort'||p.kind==='wissen_beitrag'||p.kind==='frist_passt'||p.kind==='list_rows'||(OFFICE&&p.kind==='assistant_preferences')||p.kind==='muster_abgleich'||(p.kind==='task'&&['update','create'].includes(p.action||'create'));
     // For a verified calendar mutation, accepting a proposal cannot precede
     // its canonical write receipt. The legacy feedback remains unchanged for
     // other kinds until each gains the same reviewed executor.
@@ -2225,9 +2246,9 @@ function confirmProposals(list){
   if(items.length===1){confirmProposal(items[0]);return}
   modal('Änderungen bestätigen',`<div class="proposal-list">${items.map((p,i)=>`<div class="proposal-row"><span>${esc(proposalLabel(p))}${proposalDetails(p)}</span><button data-proposal-edit="${i}" class="proposal-inline-edit">Bearbeiten</button></div>`).join('')}</div><div class="small" style="margin-top:10px">Du kannst jede Änderung prüfen, bevor du alle bestätigst.</div><div class="confirm-actions" style="margin-top:18px"><button id="proposalBatchCancel" class="secondary">Abbrechen</button><button id="proposalBatchConfirm" class="primary">Alle bestätigen</button></div>`);
   $$('[data-proposal-edit]').forEach(b=>b.onclick=()=>{const i=Number(b.dataset.proposalEdit);proposalEditor(items[i],q=>{if(q)items[i]=reviewedProposal(items[i],q);confirmProposals(items)})});
-  $('#proposalBatchCancel').onclick=()=>{state.pendingIntent=null;save();for(const p of items)proposalFeedback('rejected',p);finalizeInlineReview(items,'rejected');closeModal();sayEvent('Keine Änderung.')};
+  $('#proposalBatchCancel').onclick=()=>{state.pendingIntent=null;save();for(const p of items){if(p.kind==='muster_abgleich')musterAblehnen(p);proposalFeedback('rejected',p)}finalizeInlineReview(items,'rejected');closeModal();sayEvent('Keine Änderung.')};
   $('#proposalBatchConfirm').onclick=async()=>{const b=$('#proposalBatchConfirm');if(b.disabled)return;b.disabled=true;b.textContent='Speichere …';state.pendingIntent=null;save();const appliedTasks=[];let marked=false;try{for(const p of items){
-      const verified=p.kind==='routine'||p.kind==='planner_task'||p.kind==='desktop_file'||p.kind==='wunsch'||p.kind==='anfrage'||p.kind==='anfrage_antwort'||p.kind==='wissen_beitrag'||p.kind==='frist_passt'||p.kind==='list_rows'||(OFFICE&&p.kind==='assistant_preferences')||(p.kind==='task'&&['update','create'].includes(p.action||'create'));
+      const verified=p.kind==='routine'||p.kind==='planner_task'||p.kind==='desktop_file'||p.kind==='wunsch'||p.kind==='anfrage'||p.kind==='anfrage_antwort'||p.kind==='wissen_beitrag'||p.kind==='frist_passt'||p.kind==='list_rows'||(OFFICE&&p.kind==='assistant_preferences')||p.kind==='muster_abgleich'||(p.kind==='task'&&['update','create'].includes(p.action||'create'));
       if(!verified)proposalFeedback('accepted',p);
       await Promise.resolve().then(()=>applyProposal(p,{quiet:true}));
       if(verified)proposalFeedback('accepted',p);
@@ -2545,6 +2566,34 @@ async function applyFristPasstProposal(p){
   sayEvent(data==='erledigt'?'Der Hinweis war schon erledigt: Der Frist oder die Seite im Projektwissen hat sich inzwischen geändert.'
     :'Passt so: Der Hinweis zu «'+String(p.frist||'dem Frist').slice(0,120)+'» ist für das ganze Projektteam erledigt.');
 }
+// Musterabgleich (05.12.2026, Gari: «Sí construye este aviso de puntos desactualizados»). Der Vorschlag kommt vom nächtlichen
+// Abgleich (office_muster_abgleich): die gewählten Punkte bekommen die neue Fassung, nur wo in der Karte noch genau der
+// alte Text steht, und die Häkchen bleiben; abgewählte behalten den alten Text. Entscheiden darf die Projektleitung.
+const MUSTER_ID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function musterIds(ids){return [...new Set((Array.isArray(ids)?ids:[]).map(String).filter(id=>MUSTER_ID.test(id)))].slice(0,200)}
+function musterAuswahl(p){const alle=Array.isArray(p?.punkte)?p.punkte:[];return Array.isArray(p?.auswahl)?alle.filter(x=>p.auswahl.includes(x.id)):alle}
+function musterFehler(e,was){return new Error(/kein_zugriff/.test(String(e?.message||''))?'Über neue Fassungen entscheidet die Projektleitung.':was)}
+async function applyMusterAbgleichProposal(p){
+  const sb=window.MINDS_SUPABASE;
+  if(!OFFICE||!sb)throw new Error('Der Musterabgleich ist gerade nicht erreichbar.');
+  const alle=musterIds(p.ids),wahl=new Set(musterAuswahl(p).map(x=>String(x.id))),nehmen=alle.filter(id=>wahl.has(id)),lassen=alle.filter(id=>!wahl.has(id));
+  if(!nehmen.length)throw new Error('Kein Prüfpunkt ausgewählt.');
+  const {data,error}=await sb.rpc('office_muster_uebernehmen',{p_ids:nehmen});
+  if(error)throw musterFehler(error,'Die neuen Texte konnten nicht übernommen werden.');
+  if(lassen.length){const {error:fehler}=await sb.rpc('office_muster_ablehnen',{p_ids:lassen});if(fehler)throw musterFehler(fehler,'Die übrigen Punkte konnten nicht als abgelehnt gespeichert werden.')}
+  closeModal();
+  const ok=Number(data?.uebernommen||0),weg=Number(data?.nicht_mehr_aktuell||0);
+  sayEvent((ok?(ok===1?'Ein Prüfpunkt hat':ok+' Prüfpunkte haben')+' jetzt die neue Fassung; die Häkchen sind geblieben.':'Keine Karte geändert.')
+    +(weg?' Bei '+(weg===1?'einem Punkt':weg+' Punkten')+' stand in der Karte inzwischen ein anderer Text; dort bleibt er.':''));
+  // Das offene Board lädt neu, damit eine danach geöffnete Karte die neuen Texte zeigt (und sie nicht überschreibt).
+  try{window.dispatchEvent(new CustomEvent('office:karten-geaendert',{detail:{project_id:String(p.project_id||'')}}))}catch{}
+}
+function musterAblehnen(p){
+  const sb=window.MINDS_SUPABASE,ids=musterIds(p?.ids);
+  if(!OFFICE||!sb||!ids.length)return;
+  const schade=()=>sayEvent('Die Ablehnung konnte nicht gespeichert werden; der Vorschlag bleibt offen.');
+  try{Promise.resolve(sb.rpc('office_muster_ablehnen',{p_ids:ids})).then(r=>{if(r?.error)schade()},schade)}catch{schade()}
+}
 function setAssistantRules(rules){
   const list=Array.isArray(rules)?rules.filter(x=>typeof x==='string').slice(0,20):[];
   state.assistantPreferences={...base.assistantPreferences,...(state.assistantPreferences||{}),behaviorRules:list};
@@ -2851,6 +2900,7 @@ function applyProposal(p,opts={}){
   if(p.kind==='wunsch')return applyWishProposal(p)
   if(p.kind==='anfrage'||p.kind==='anfrage_antwort')return applyAnfrageProposal(p)
   if(p.kind==='wissen_beitrag')return applyWissenProposal(p)
+  if(p.kind==='muster_abgleich')return applyMusterAbgleichProposal(p);
   if(p.kind==='frist_passt')return applyFristPasstProposal(p)
   if(p.kind==='list_rows')return applyListRowsProposal(p)
   if(p.kind==='routine')return createRoutineProposal(p)
