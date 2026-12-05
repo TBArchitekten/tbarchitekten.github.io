@@ -1,0 +1,219 @@
+// Avatar des Assistenten (05.12.2026, «Avatarstudio · Serie Blanca v3», von Gari mit Dot entworfen). Bootet das ganze
+// Office mit einem synthetischen Supabase: Kopf des Chats und Zeile über dem Chat (40 px), Editor in «Mein Assistent»
+// (fünf Körper × fünf Oberflächen, Zubehör, Tastatur, Speichern), Neuladen, zwei Personen auf einem Gerät, reduzierte
+// Bewegung und ein Bild, das nicht lädt. Keine echten Dienste. Mit AVATAR_FOTOS=<Ordner> entstehen Bilder für den Bericht.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+
+const root=fileURLToPath(new URL('../../',import.meta.url));
+const fake=fs.readFileSync(new URL('./fixtures/fake-supabase.js',import.meta.url),'utf8');
+const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.json':'application/json','.webp':'image/webp'};
+const server=http.createServer((req,res)=>{
+  let p=decodeURIComponent(req.url.split('?')[0]);if(p.endsWith('/'))p+='index.html';
+  const file=path.join(root,p);
+  if(!file.startsWith(root)){res.writeHead(403);res.end();return}
+  fs.readFile(file,(e,b)=>{if(e){res.writeHead(404);res.end();return}
+    res.writeHead(200,{'content-type':types[path.extname(file)]||'application/octet-stream'});res.end(b)});
+}).listen(0);
+const browser=await chromium.launch({headless:true});
+test.after(async()=>{await browser.close();server.close()});
+const FOTOS=process.env.AVATAR_FOTOS||'';
+const UID='11111111-1111-4111-8111-111111111111';
+const FORMEN=['tetrahedron','cube','octahedron','dodecahedron','icosahedron'],OBERFLAECHEN=['chalk','ceramic','stone','felt','enamel'];
+
+async function boot({width=1300,height=900,rows=null,cache=null,reducedMotion='no-preference',ohneBilder=false}={}){
+  const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:2,reducedMotion});
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase/,r=>r.fulfill({contentType:'text/javascript',body:fake}));
+  await page.route(/supabase\.co|fonts\.(googleapis|gstatic)|open-meteo/,r=>r.abort());
+  if(ohneBilder)await page.route(/\/avatar\/blanca-v3\//,r=>r.fulfill({status:404,body:''}));
+  if(rows)await page.addInitScript(r=>{window.__fakeRows=r},rows);
+  if(cache)await page.addInitScript(c=>{try{if(!sessionStorage.getItem('seeded')){sessionStorage.setItem('seeded','1');localStorage.setItem('minds-assistant-avatar',JSON.stringify(c))}}catch{}},cache);
+  await page.goto(`http://localhost:${server.address().port}/app/#section=assistant`);
+  await page.waitForTimeout(1500);
+  return {page,errors};
+}
+// Ebenen eines Avatars, und ob jede geladen ist (320 × 320).
+const ebenen=(page,sel)=>page.evaluate(sel=>{const el=document.querySelector(sel);return el?[...el.querySelectorAll('img')].map(i=>i.getAttribute('src').split('/').pop()):null},sel);
+const geladen=(page,sel)=>page.waitForFunction(sel=>{const el=document.querySelector(sel);const imgs=el?[...el.querySelectorAll('img')]:[];
+  return imgs.length>0&&imgs.every(i=>i.complete&&i.naturalWidth===320)},sel,{timeout:5000});
+async function editor(page){
+  await page.evaluate(()=>window.TBA_OFFICE_PERSONAL.openPanel());
+  await page.locator('.office-personal-aussehen .assistant-avatar--gross img').first().waitFor();
+  return page.locator('.office-personal-aussehen');
+}
+const KOPF='.desk-panel--chat .desk-panel-head [data-assistant-avatar]',GROSS='.office-personal-aussehen .assistant-avatar--gross';
+
+test('Kopf des Chats: Standard-Avatar (Würfel, Porzellan, rechteckige Brille) in 40 px vor dem Namen',async()=>{
+  const {page,errors}=await boot();
+  try{
+    await geladen(page,KOPF);
+    assert.deepEqual(await ebenen(page,KOPF),['cube-ceramic.webp','cube-eye0.webp','cube-frame.webp']);
+    const box=await page.locator(KOPF).boundingBox();assert.deepEqual([box.width,box.height],[40,40]);
+    assert.equal(await page.locator('.desk-panel--chat .desk-panel-title').innerText(),'KI-Assistent','der Name bleibt der eigene, kein fester');
+    assert.equal(await page.locator('.assistant-identity').isVisible(),false,'am Desktop steht er im Panel-Kopf');
+    if(FOTOS)await page.screenshot({path:FOTOS+'/chat-desktop.png',clip:{x:60,y:0,width:640,height:220}});
+    assert.deepEqual(errors,[]);
+  }finally{await page.close()}
+});
+
+test('Telefon: Avatar und Name über dem Chat',async()=>{
+  const {page,errors}=await boot({width:390,height:760});
+  try{
+    await geladen(page,'.assistant-identity [data-assistant-avatar]');
+    assert.equal(await page.locator('.assistant-identity').isVisible(),true);
+    assert.equal(await page.locator('.assistant-identity-name').innerText(),'KI-Assistent');
+    if(FOTOS)await page.screenshot({path:FOTOS+'/chat-telefon.png',clip:{x:0,y:0,width:390,height:200}});
+    assert.deepEqual(errors,[]);
+  }finally{await page.close()}
+});
+
+test('Editor: nach dem Namen; fünf Körper × fünf Oberflächen laden; Zubehör nach den Regeln; Tastatur; Speichern',async()=>{
+  const {page,errors}=await boot({height:1400});
+  try{
+    const box=await editor(page);
+    // Reihenfolge im Panel: Name, Aussehen, Arbeitsweise.
+    const reihe=await page.evaluate(()=>{const b=document.getElementById('modalBody');return [...b.children].map(c=>c.className||c.tagName)});
+    assert.ok(reihe.indexOf('office-personal-name')<reihe.findIndex(c=>String(c).includes('office-personal-aussehen')));
+    assert.ok(reihe.findIndex(c=>String(c).includes('office-personal-aussehen'))<reihe.indexOf('office-personal-arbeitsweise'));
+    if(FOTOS)await box.screenshot({path:FOTOS+'/editor-standard.png',animations:'disabled'});
+    for(const f of FORMEN)for(const o of OBERFLAECHEN){
+      await box.locator(`[data-gruppe="form"][data-wert="${f}"]`).click();
+      await box.locator(`[data-gruppe="oberflaeche"][data-wert="${o}"]`).click();
+      await geladen(page,GROSS);
+      assert.deepEqual(await ebenen(page,GROSS),[f+'-'+o+'.webp',f+'-eye0.webp',f+'-frame.webp'],f+' '+o);
+      assert.equal(await box.locator(`[data-gruppe="form"][data-wert="${f}"]`).getAttribute('aria-pressed'),'true');
+    }
+    // Ring zusammen mit Brille.
+    await box.locator('[data-gruppe="form"][data-wert="cube"]').click();
+    await box.locator('[data-gruppe="oberflaeche"][data-wert="ceramic"]').click();
+    await box.locator('[data-gruppe="detail"][data-wert="ring"]').click();
+    await geladen(page,GROSS);
+    assert.deepEqual(await ebenen(page,GROSS),['cube-ceramic.webp','cube-ring.webp','cube-eye0.webp','cube-frame.webp']);
+    // Baskenmütze, dann Kopfhörer: die Kopfhörer ersetzen die Mütze, mit Hinweis.
+    await box.locator('[data-gruppe="kopf"][data-wert="beret"]').click();
+    if(FOTOS){await geladen(page,GROSS);await page.locator(GROSS).screenshot({path:FOTOS+'/wuerfel-muetze.png',animations:'disabled'})}
+    await box.locator('[data-gruppe="kopf"][data-wert="phones"]').click();
+    assert.equal(await box.locator('[data-gruppe="kopf"][data-wert="beret"]').getAttribute('aria-pressed'),'false');
+    assert.equal(await box.locator('[data-gruppe="kopf"][data-wert="phones"]').getAttribute('aria-pressed'),'true');
+    assert.equal(await box.locator('.office-avatar-hinweis').innerText(),'Kopfhörer ersetzt die Baskenmütze.');
+    // Monokel, Clip und Kopfhörer, mit der Tastatur gewählt.
+    await box.locator('[data-gruppe="detail"][data-wert="ring"]').click();
+    await box.locator('[data-gruppe="brille"][data-wert="mono"]').focus();await page.keyboard.press('Enter');
+    await box.locator('[data-gruppe="detail"][data-wert="clip"]').focus();await page.keyboard.press('Space');
+    await geladen(page,GROSS);
+    assert.deepEqual(await ebenen(page,GROSS),['cube-ceramic.webp','cube-phones.webp','cube-clip.webp','cube-eye0.webp','cube-mono.webp']);
+    assert.match(await page.locator(GROSS).getAttribute('aria-label'),/^Avatar: Würfel in Porzellan seidenmatt, weiß, Augen schwarz; Brille monokel, Kopfhörer, Clip$/);
+    assert.equal(await box.locator('.office-avatar-status').innerText(),'Noch nicht gespeichert.');
+    // Speichern: eine Zeile in isabella_preferences, und der Kopf des Chats zeigt den neuen Avatar.
+    await page.evaluate(()=>{window.__writes.length=0});
+    await box.locator('.office-avatar-aktionen button',{hasText:'Speichern'}).click();
+    await page.waitForFunction(()=>window.__writes.some(w=>w.table==='isabella_preferences'));
+    const w=await page.evaluate(()=>window.__writes.filter(w=>w.table==='isabella_preferences'));
+    assert.equal(w.length,1);
+    assert.deepEqual([w[0].op,w[0].value.preference_key,w[0].value.status,w[0].value.value],
+      ['upsert','assistant_avatar','confirmed',{v:1,form:'cube',oberflaeche:'ceramic',brille:'mono',kopf:'phones',ring:false,clip:true}]);
+    await page.waitForFunction(()=>document.querySelector('.office-avatar-status')?.textContent==='Gespeichert.');
+    await geladen(page,KOPF);
+    assert.deepEqual(await ebenen(page,KOPF),['cube-ceramic.webp','cube-phones.webp','cube-clip.webp','cube-eye0.webp','cube-mono.webp']);
+    if(FOTOS){await page.locator(GROSS).screenshot({path:FOTOS+'/wuerfel-monokel-clip-kopfhoerer.png',animations:'disabled'})}
+    // Geste testen: kurz ein Lächeln (Bögen), dann wieder der ruhige Blick.
+    await box.locator('.office-avatar-aktionen button',{hasText:'Geste testen'}).click();
+    await page.waitForFunction(sel=>document.querySelector(sel+' img[data-auge]')?.getAttribute('src').endsWith('eye3.webp'),GROSS,{timeout:2000});
+    await page.waitForFunction(sel=>document.querySelector(sel+' img[data-auge]')?.getAttribute('src').endsWith('eye0.webp'),GROSS,{timeout:3000});
+    // Standard setzt die Vorschau zurück, ohne zu speichern.
+    await box.locator('.office-avatar-aktionen button',{hasText:'Standard'}).click();
+    assert.deepEqual(await ebenen(page,GROSS),['cube-ceramic.webp','cube-eye0.webp','cube-frame.webp']);
+    assert.deepEqual(errors,[]);
+  }finally{await page.close()}
+});
+
+test('Nach dem Neuladen: der gespeicherte Avatar kommt vom Server, nicht aus dem Browser',async()=>{
+  const value={v:1,form:'dodecahedron',oberflaeche:'felt',brille:'round',kopf:'beret',ring:true,clip:false};
+  const {page,errors}=await boot({rows:{isabella_preferences:[{user_id:UID,preference_key:'assistant_avatar',value}]}});
+  try{
+    await geladen(page,KOPF);
+    assert.deepEqual(await ebenen(page,KOPF),['dodecahedron-felt.webp','dodecahedron-ring.webp','dodecahedron-beret.webp','dodecahedron-eye0.webp','dodecahedron-round.webp']);
+    assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('minds-assistant-avatar'))),
+      {user:UID,value:{form:'dodecahedron',oberflaeche:'felt',brille:'round',kopf:'beret',ring:true,clip:false}});
+    await page.reload();await page.waitForTimeout(1200);
+    await geladen(page,KOPF);
+    assert.equal((await ebenen(page,KOPF))[0],'dodecahedron-felt.webp');
+    assert.deepEqual(errors,[]);
+  }finally{await page.close()}
+});
+
+test('Zwei Personen auf einem Gerät: der Avatar der anderen erscheint nie',async()=>{
+  const fremd={user:'22222222-2222-4222-8222-222222222222',value:{form:'tetrahedron',oberflaeche:'enamel',brille:'opal',kopf:'phones',ring:true,clip:true}};
+  const {page,errors}=await boot({cache:fremd});
+  try{
+    await geladen(page,KOPF);
+    assert.deepEqual(await ebenen(page,KOPF),['cube-ceramic.webp','cube-eye0.webp','cube-frame.webp'],'die angemeldete Person ohne eigenen Avatar sieht den Standard');
+    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('minds-assistant-avatar')||'null')?.user),UID,'der Zwischenspeicher gehört jetzt ihr');
+    assert.deepEqual(errors,[]);
+  }finally{await page.close()}
+});
+
+test('Blinzeln selten und nur ohne reduzierte Bewegung; mit reduzierter Bewegung steht alles still',async()=>{
+  const blinzelt=async page=>page.evaluate(sel=>new Promise(res=>{const img=()=>document.querySelector(sel+' img[data-auge]');
+    const t0=Date.now(),iv=setInterval(()=>{const s=img()?.getAttribute('src')||'';
+      if(/eye[12]\.webp$/.test(s)){clearInterval(iv);res(true)}else if(Date.now()-t0>8600){clearInterval(iv);res(false)}},20)}),KOPF);
+  const bewegt=await boot();
+  try{await geladen(bewegt.page,KOPF);assert.equal(await blinzelt(bewegt.page),true,'blinzelt innerhalb von gut acht Sekunden')}finally{await bewegt.page.close()}
+  const still=await boot({reducedMotion:'reduce',height:1400});
+  try{
+    await geladen(still.page,KOPF);
+    assert.equal(await blinzelt(still.page),false,'kein Blinzeln');
+    const box=await editor(still.page);
+    assert.equal(await still.page.locator(GROSS).evaluate(e=>getComputedStyle(e).animationName),'none','kein Schweben');
+    await box.locator('.office-avatar-aktionen button',{hasText:'Geste testen'}).click();
+    assert.ok((await ebenen(still.page,GROSS)).includes('cube-eye3.webp'),'die Geste zeigt das Lächeln ruhig');
+    await still.page.waitForTimeout(1500);
+    assert.ok((await ebenen(still.page,GROSS)).includes('cube-eye3.webp'),'und bleibt, bis man noch einmal tippt');
+    assert.deepEqual(still.errors,[]);
+  }finally{await still.page.close()}
+});
+
+test('Lädt kein Bild, verschwindet nur der Avatar; Chat und Panel funktionieren',async()=>{
+  const {page,errors}=await boot({ohneBilder:true,height:1200});
+  try{
+    await page.waitForFunction(sel=>document.querySelector(sel)?.classList.contains('is-fehlt'),KOPF,{timeout:5000});
+    assert.equal(await page.locator(KOPF).isVisible(),false);
+    assert.equal(await page.locator('.desk-panel--chat .desk-panel-title').innerText(),'KI-Assistent');
+    await page.locator('#chatInput').fill('Hallo');
+    assert.equal(await page.locator('#chatInput').inputValue(),'Hallo');
+    const box=await editor(page);
+    assert.equal(await box.locator('[data-gruppe="form"]').count(),5,'der Editor bleibt bedienbar');
+    assert.deepEqual(errors,[]);
+  }finally{await page.close()}
+});
+
+test('Lesbarkeit in 40 px auf hellem und dunklem Grund (Bilder für den Bericht)',async()=>{
+  if(!FOTOS)return;
+  const {page}=await boot();
+  try{
+    await page.setContent('<html><body style="margin:0;font:14px system-ui"></body></html>');
+    await page.addStyleTag({path:path.join(root,'shared/minds-design-tokens.css')});
+    await page.addStyleTag({path:path.join(root,'app/office-avatar.css')});
+    const base=`http://localhost:${server.address().port}/app/avatar/blanca-v3/`;
+    await page.evaluate(([base,formen,ob])=>{
+      const zeile=(bg,ink)=>{const z=document.createElement('div');z.style.cssText=`display:flex;gap:14px;padding:14px 16px;background:${bg};color:${ink}`;document.body.appendChild(z);return z};
+      for(const [bg,ink] of [['#ffffff','#171717'],['#272925','#f6f5f0']]){
+        for(const lens of ['frame','none']){const z=zeile(bg,ink);
+          for(const f of formen){const s=document.createElement('span');s.className='assistant-avatar';
+            for(const e of ['ceramic','eye0',lens==='none'?null:lens].filter(Boolean)){const i=document.createElement('img');i.src=base+f+'-'+e+'.webp';s.appendChild(i)}
+            z.appendChild(s)}
+          for(const o of ob){const s=document.createElement('span');s.className='assistant-avatar';
+            for(const e of [o,'eye0','frame']){const i=document.createElement('img');i.src=base+'cube-'+e+'.webp';s.appendChild(i)}
+            z.appendChild(s)}}
+      }
+    },[base,FORMEN,OBERFLAECHEN]);
+    await page.waitForTimeout(600);
+    await page.screenshot({path:FOTOS+'/lesbarkeit-40px.png',fullPage:true});
+  }finally{await page.close()}
+});
