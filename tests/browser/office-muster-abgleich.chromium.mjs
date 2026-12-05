@@ -126,3 +126,20 @@ test('Ohne Projektleitung: die Datenbank lehnt ab, nichts gilt als erledigt',asy
     assert.deepEqual(errors,[]);
   }finally{await page.close()}
 });
+
+test('Ein Vorschlag, den diese Fassung nicht kennt: Hinweis zum Neuladen, nichts angelegt, nichts als erledigt',async()=>{
+  const {page,errors}=await oeffnen();
+  try{
+    await page.evaluate(n=>window.ISABELLA_APP.setOfficeMessages([{...n,id:'m-neu',metadata:{source:'zukunft',review_proposals:[
+      {kind:'etwas_neues_v9',action:'update',request_id:'8a0e1d2c-0000-4000-8000-0000000000bb',title:'Etwas Neues'}]}}]),NACHRICHT);
+    const vorher=await page.evaluate(()=>{const s=window.ISABELLA_APP.getState();return s.tasks.length+'|'+s.events.length});
+    await page.locator('[data-review-message="m-neu"]').click();
+    await page.locator('#proposalConfirm').click();
+    await page.waitForTimeout(300);
+    assert.match(await page.locator('#messages').innerText(),/gilt nicht als erledigt: Diesen Vorschlag kennt diese Fassung der App noch nicht\. Lade die App neu/);
+    assert.equal(await page.evaluate(()=>{const s=window.ISABELLA_APP.getState();return s.tasks.length+'|'+s.events.length}),vorher);
+    assert.doesNotMatch(await page.locator('#messages').innerText(),/nicht klar, welcher Eintrag/);
+    assert.deepEqual(await page.evaluate(()=>window.__rpc),[]);
+    assert.deepEqual(errors,[]);
+  }finally{await page.close()}
+});
