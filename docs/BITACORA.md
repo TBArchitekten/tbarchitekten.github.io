@@ -25,7 +25,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: Window 1362 von 1362; Office `node --test` grün.
 - Quedó pendiente o sin probar: der nächste echte Entwurf.
 - Riesgos o decisiones que necesitan a Gari: keine.
-- PR: siehe unten
+- PR: #277
 
 ---
 
