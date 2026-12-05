@@ -25,7 +25,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: `node --test` grün; Chromium: Bewegung auf dem Telefon an, mit reduzierter Bewegung aus, Name still; die Lage des Kopfes in Ruhe unverändert (oben, mittig, 72 px).
 - Quedó pendiente o sin probar: Renderings von vorn (Dot).
 - Riesgos o decisiones que necesitan a Gari: ob der Abgleich laufender Projektkarten mit der Bibliothek gebaut wird (Vorschlag an Gari).
-- PR: (dieser)
+- PR: #283
 
 ---
 
