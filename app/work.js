@@ -1479,7 +1479,7 @@ async function syncFromTerminplan(){
 async function renderPlanner(preview=false){
   rememberBoard($('#workBody'));
   if(preview){
-    const result=await fetch('./data/muster-planner-lph3-v0.3.json?v=lph3-036',{cache:'no-store'});
+    const result=await fetch('./data/muster-planner-lph3-v0.3.json?v=lph3-037',{cache:'no-store'});
     if(!result.ok)throw new Error('Das Muster LPH 3 konnte nicht geladen werden.');
     const source=await result.json();
     if(source.phase!=='LPH3'||source.draft!==true||!Array.isArray(source.buckets)||

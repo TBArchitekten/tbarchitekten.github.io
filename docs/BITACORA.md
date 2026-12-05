@@ -17,6 +17,18 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-05 · Aufgabenbibliothek und Projektstart: Hinweise von Dot (A, B, D) · Claude
+- Qué cambió y por qué: Dot hat beim Durchsehen der Muster vier Stellen gefunden; Gari hat A, B und D so freigegeben, wie Claude sie vorgeschlagen hat (C klärt er selbst mit Dot). A: L3.FPB.1-02 nennt das Brandschutzkonzept nicht mehr als Besondere Leistung eines Fachplaners; Brandschutz hat kein Leistungsbild in der HOAI (Umfang und Honorar eigens vereinbaren, Orientierung AHO-Schriftenreihe Nr. 17; besondere Brandschutznachweise nur als Besondere Leistung der Objektplanung, Anlage 10.1 LPH 2). B: L3.FPB.1-03 sagt, dass der Standsicherheitsnachweis bei GK 4 und 5 grundsätzlich geprüft wird, außer für Bauteile mit Typenprüfung. D: der Projektstartvermerk hat die neue Zeile 1.9 «Genehmigungsweg» (Bauaufsichtsbehörde, digitale Einreichung, bei Wohnungsbau Bau-Turbo § 246e BauGB mit Zustimmung der Gemeinde § 36a BauGB).
+- Archivos: `app/data/muster-planner-lph3-v0.3.json` und die Kopie in `supabase/functions/office-muster-mcp/`, `planner-lph3-hilfe.html` (neu gebaut), `projektdokumente-texte.js` und die Kopie im Muster-Connector, `projektdokumente.html` (`?v=office2`), `app/work.js` (`lph3-037`), `app/index.html` (`work.js?v=office78`); Tests angepasst (neue Zeile 1.9, eigene neue Zeilen beginnen bei 1.10).
+- Base de datos: keine Migration. Bestehende Projektstartvermerke gibt es noch keine. In Bernried (2401) trägt die offene Karte «Fachplanerbedarf klären …» noch den alten Prüfpunkttext; nicht angefasst (Projektdaten).
+- Deploy de funciones: `office-muster-mcp` (damit Dot die neuen Texte liest).
+- Cómo se probó: `node --test` grün; Browser: Projektstart-Texte, Musterplaner, Planner-Karten, Projektdokumente grün.
+- Quedó pendiente o sin probar: C (Datum der Graphisoft-Richtlinie) fragt Gari bei Dot nach.
+- Riesgos o decisiones que necesitan a Gari: ob die Bernried-Karte den neuen Text bekommen soll.
+- PR: #279
+
+---
+
 ### 2026-12-05 · Desktop: Pläne, Fotos, Modelle und große Dateien lesen · Claude
 - Qué cambió y por qué: Gari: «que la IA lea planos, imágenes, modelos y archivos grandes del Desktop … resuélvelo todo». Ohne Docling liest jetzt das Dokumentmodell PDFs und Bilder (png, jpg, webp, gif) bis 48 MB einmal: Text wörtlich, Seite für Seite, Pläne und Fotos sachlich beschrieben; über 20 MB holt es die Datei über eine signierte URL. Die Lesefassung wird Quelltext mit ungeprüften Seitenangaben, die Claims kommen daraus. IFC: der Browser legt beim Hochladen einen Modellauszug in die Metadaten (Geschosse, Räume mit Flächen, Bauteile, Materialien; ohne Geometrie), die Engine liest nur diesen, auch bei sehr großen Modellen. HEIC wird im Browser zu JPEG, wo er das kann (Safari); DWG/PLN bekommen den Hinweis, ein PDF oder IFC daneben abzulegen. Der Connector (`read_file`) nimmt bei Bildern, Scans, Plänen mit wenig Text, Dateien über 40 MB und IFC die gespeicherte Lesefassung; Text-PDFs liest er weiter genau.
 - Archivos: Sync aus Window (gari01234/minds#372, `65aac60`): `supabase/functions/_shared/work-lesefassung.mjs` (neu), `work-ingest-core.ts`, `work-source-materialize.ts`, `work-text-segments.mjs`, `app/datei-vorbereitung.js` (neu, in `APP_SHARED_FILES`); Office: `app/work.js` (Upload), `app/index.html` (`work.js?v=office77`), `supabase/functions/office-mcp/office-tools.mjs`, `index.ts`; Tests `office-mcp.test.mjs`, `romy-engine-parity.test.mjs` (104 Dateien).

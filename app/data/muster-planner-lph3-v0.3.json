@@ -780,8 +780,8 @@
      "result": "Liste Fachplanerbedarf (Disziplin, erforderliche Leistungsphasen, Schnittstellen) und bewertete Angebote als Entscheidungshilfe für den Auftraggeber",
      "checks": [
       "Erforderliche Disziplinen bestimmt und begründet: Tragwerk, HLS, ELT, Brandschutz, Bauphysik, Geotechnik, Vermessung, Freianlagen",
-      "Je Disziplin Umfang angefragt: Leistungsphasen (mindestens LPH 3 mit Kostenbeitrag) und die Besonderen Leistungen, die das Projekt braucht (z. B. Bauteilkatalog der Bauphysik, Brandschutzkonzept)",
-      "Gebäudeklasse/Sonderbau festgestellt; daraus abgeleitet, wer Standsicherheits- und Brandschutznachweis erstellt und ob sie geprüft werden (BayBO Art. 62a, 62b)",
+      "Je Disziplin Umfang angefragt: Leistungsphasen (mindestens LPH 3 mit Kostenbeitrag) und die Besonderen Leistungen, die das Projekt braucht (z. B. Bauteilkatalog der Bauphysik). Brandschutz hat kein eigenes Leistungsbild in der HOAI: Umfang und Honorar des Brandschutzkonzepts eigens vereinbaren (Orientierung: AHO-Schriftenreihe Nr. 17); die HOAI nennt besondere Brandschutznachweise nur als Besondere Leistung der Objektplanung (Anlage 10.1, LPH 2: Sonderbauten, Bestand, Abweichungen).",
+      "Gebäudeklasse/Sonderbau festgestellt; daraus abgeleitet, wer Standsicherheits- und Brandschutznachweis erstellt und ob sie geprüft werden müssen – der Standsicherheitsnachweis bei GK 4 und 5 grundsätzlich, außer für Bauteile mit Typenprüfung (BayBO Art. 62a, 62b).",
       "Angebote nebeneinander auf Lücken und Doppelungen an den Schnittstellen geprüft (z. B. GEG-Nachweis, Schlitz- und Durchbruchsplanung, Fundamenterder)",
       "Angebote fachlich bewertet (Leistungsumfang, Termine); Empfehlung dokumentiert",
       "Entscheidungshilfe an den Auftraggeber übergeben; Beauftragung vor dem Kick-off Fachplaner (M02) angefordert"
