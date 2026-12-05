@@ -11,9 +11,10 @@ const FORMEN = ['tetrahedron', 'cube', 'octahedron', 'dodecahedron', 'icosahedro
 const TEILE = ['beret', 'body', 'clip', 'eye0', 'eye1', 'eye2', 'eye3', 'frame', 'mono', 'opal', 'phones', 'ring', 'round'];
 
 test('Das gebaute Skript ist das aus scripts/avatar-3d/runtime.mjs (three 0.180.0, esbuild 0.25.11), mit Lizenz', () => {
-  // Nachgebaut am 05.12.2026: byte-gleich mit der Lieferung. Wer neu baut, trägt hier die neue Prüfsumme ein.
+  // Am 05.12.2026 zuerst byte-gleich mit Dots Lieferung nachgebaut, dann mit Garis Feinschliff (schwarzes Zubehör, Gold,
+  // Fell, neutrale Töne) neu gebaut. Wer neu baut, trägt hier die neue Prüfsumme ein.
   assert.equal(createHash('sha256').update(read('app/office-avatar-3d.js')).digest('hex'),
-    'aa7f83c1095d3d8333fe08b2eeca78bd61fb53f918b06156a7cab47280ba4bd0');
+    '016362748bd8753298a88a6f74978daf46b4c1d4b636660a0626f992adfb683e');
   assert.match(text('app/office-avatar-3d.js'), /@license[\s\S]{0,120}three\.js authors[\s\S]{0,60}SPDX-License-Identifier: MIT/i);
   assert.match(text('app/office-avatar-3d.LICENSE.txt'), /^The MIT License\n\nCopyright © 2010-2025 three\.js authors/);
   assert.match(text('scripts/avatar-3d/README.md'), /three@0\.180\.0 esbuild@0\.25\.11/);
@@ -26,6 +27,14 @@ test('Der Renderer lädt nur die eigenen Modelle, ohne Netz nach außen', () => 
   assert.doesNotMatch(src, /https?:\/\/|fetch\(|XMLHttpRequest|eval\(|new Function|innerHTML|localStorage/);
   assert.match(src, /matchMedia\('\(prefers-reduced-motion: reduce\)'\)/);
   assert.match(src, /document\.addEventListener\('visibilitychange'/, 'hält bei verdeckter Seite an');
+  // Feinschliff (Gari, 05.12.2026): Zubehör schwarz, Ring und Clip in Gold, Fell aus Schalen, die nie über den Augen liegen.
+  assert.match(src, / frame:material\(0x161618,/);
+  assert.match(src, / ring:material\(0xe3c06a,\.24,\{metalness:1\}\),\n clip:material\(0xe3c06a,\.22,\{metalness:1\}\),/);
+  assert.match(src, /const SCHALEN=32,FELL=\.18,schalen=\[\];/);
+  assert.match(src, /side:DoubleSide,depthWrite:false\}\);/, 'das Fell schreibt keine Tiefe');
+  assert.match(src, /else if\(o\.userData\.key&&o\.userData\.key!=='body'\)o\.renderOrder=2;/, 'Augen und Zubehör nach dem Fell');
+  assert.match(src, /renderer\.toneMapping=NeutralToneMapping;/, 'Weiß bleibt weiß');
+  assert.match(src, /Math\.min\(3,window\.devicePixelRatio\|\|1\)/, 'scharf auf dem iPhone');
   assert.match(src, /new IntersectionObserver/, 'zeichnet nichts außerhalb des Bildschirms');
 });
 
@@ -49,7 +58,7 @@ test('Office: 3D nur mit dem Schalter je Gerät; ohne ihn bleiben die Bilder und
   const js = text('app/office-avatar.js');
   assert.match(js, /const DREI_D='minds-avatar-3d';/);
   assert.match(js, /const liveModule=\(el,z\)=>\{\n      if\(!dreiD\(\)\)return;/, 'ohne Schalter kein Import');
-  assert.match(js, /liveImport\?\?=import\('\.\/office-avatar-3d\.js\?v=1'\)\.catch\(\(\)=>null\);/);
+  assert.match(js, /liveImport\?\?=import\('\.\/office-avatar-3d\.js\?v=2'\)\.catch\(\(\)=>null\);/);
   assert.match(js, /if\(!an\)d\.querySelectorAll\('\.assistant-avatar'\)\.forEach\(el=>el\.__tba3d\?\.destroy\(\)\);/, 'aus heißt wieder Bilder');
   assert.match(js, /3D-Ansicht testen/);
   // dataset.avatar3dControl ist im DOM data-avatar3d-control (die Ziffer bekommt keinen Bindestrich).
@@ -59,6 +68,6 @@ test('Office: 3D nur mit dem Schalter je Gerät; ohne ihn bleiben die Bilder und
   const css = text('app/office-avatar.css'), drei = css.slice(css.indexOf('/* 3D-Ansicht'));
   assert.match(drei, /\.assistant-avatar\[data-avatar3d="ready"\]\{animation:none\}/, 'keine CSS-Bewegung über der eigenen');
   assert.doesNotMatch(drei, /#[0-9a-f]{3,8}\b|rgba?\(/i, 'nur Farben aus den Tokens');
-  assert.ok(text('app/index.html').includes('<script src="./office-avatar.js?v=3"></script>'));
+  assert.ok(text('app/index.html').includes('<script src="./office-avatar.js?v=4"></script>'));
   assert.ok(!text('app/index.html').includes('office-avatar-3d.js'), 'das Modul steht nicht in der Seite, es wird nur bei Bedarf geladen');
 });

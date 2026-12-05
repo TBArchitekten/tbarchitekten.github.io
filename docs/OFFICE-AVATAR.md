@@ -65,5 +65,12 @@ Ziehen) und mit «Blick zurücksetzen» wieder nach vorn stellen.
   auf dem weißen Körper kaum zu sehen; in 40 und 72 px stärker als in der Vorschau. In Bewegung gewinnt das Modell. Ob
   es so die Bilder ersetzt, entscheidet Gari am iPhone; Vorschlag an Dot, falls nicht: perspektivische Kamera mit leichtem
   Winkel in Ruhe (auf Augenhöhe) und mehr Kontrast an Brille und Kanten.
+- **Feinschliff (Gari, 05.12.2026: «va muy bien», Filz «más peludo», Zubehör schwarz, «el arete Gold», mehr Qualität):**
+  Brillen, Baskenmütze und Kopfhörer schwarz; Ring und Clip in Gold (der Clip ist Schmuck wie der Ring; schwarz las er
+  sich als Braue). Filz mit Fell aus 32 Schalen um den Körper (Büschel und einzelne Haare, innen dunkler, Spitzen leicht
+  hängend); das Fell schreibt keine Tiefe und wird vor Augen und Zubehör gezeichnet, damit es sie nie verdeckt. Weiß
+  bleibt weiß (Tonwerte «Khronos PBR Neutral» statt ACES), weichere Schatten, bis zu dreifache Gerätepixel. Die Bilder
+  der v3 haben weißes Zubehör: solange das Modell lädt, zeigen sie nur Körper und Augen; nur wenn es scheitert, stehen
+  sie mit allem Zubehör als Rückfall da.
 - **Nicht im Repository:** die bearbeitbaren Blender-Dateien und Dots Bauskript (in Dots Paket bei Gari).
 - Tests: `tests/office-avatar-3d.test.mjs`, `tests/browser/office-avatar-3d.chromium.mjs` (WebGL 2 in Software).
