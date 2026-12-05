@@ -25,7 +25,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: Abnahme-SQL erst lokal (Postgres 16 mit Attrappen), dann gegen die echte Datenbank in einer zurückgerollten Transaktion: 9 Vorschläge (5 gültig, 4 mit Grund abgelehnt), fester Text, Mitteilung, Rechte (B liest nicht, niemand schreibt direkt, C mit Startpasswort darf nicht), «überholt», Merkmale ersetzt und ergänzt, Listenpreis, neues Produkt mit Preis, neue Firma, ablehnen, archivieren; danach 0 Zeilen. node 697 grün, `deno check` des Connectors, Chromium Vorabzug 2/2 und Musterabgleich 4/4.
 - Quedó pendiente o sin probar: Dot ruft die Werkzeuge erst nach dem Deploy und einem Neuverbinden des Plugins in ChatGPT auf (die Werkzeugliste lädt ChatGPT beim Verbinden). Muster-Texte (Aufgabenbibliothek) bleiben außen vor; sie liegen im Repo.
 - Riesgos o decisiones que necesitan a Gari: ob Dot auch Dokumente (Datenblätter als Datei) vorschlagen soll; ob abgelaufene offene Vorabzüge nach einer Zeit verfallen.
-- PR: (dieser)
+- PR: #293
 
 ---
 
