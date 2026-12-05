@@ -57,6 +57,8 @@ test('Kopf des Chats: Standard-Avatar (Würfel, Porzellan, rechteckige Brille) i
     await geladen(page,KOPF);
     assert.deepEqual(await ebenen(page,KOPF),['cube-ceramic.webp','cube-eye0.webp','cube-frame.webp']);
     const box=await page.locator(KOPF).boundingBox();assert.deepEqual([box.width,box.height],[40,40]);
+    assert.equal(await page.locator(KOPF).evaluate(e=>getComputedStyle(e).backgroundColor),'rgba(0, 0, 0, 0)','ohne graue Kachel');
+    assert.equal(await page.evaluate(()=>getComputedStyle(document.querySelector('#messages')).fontSize),'16px','Chat am Desktop in 16 px');
     assert.equal(await page.locator('.desk-panel--chat .desk-panel-title').innerText(),'KI-Assistent','der Name bleibt der eigene, kein fester');
     assert.equal(await page.locator('.assistant-identity').isVisible(),false,'am Desktop steht er im Panel-Kopf');
     if(FOTOS)await page.screenshot({path:FOTOS+'/chat-desktop.png',clip:{x:60,y:0,width:640,height:220}});
@@ -64,13 +66,25 @@ test('Kopf des Chats: Standard-Avatar (Würfel, Porzellan, rechteckige Brille) i
   }finally{await page.close()}
 });
 
-test('Telefon: Avatar und Name über dem Chat',async()=>{
+test('Telefon: Avatar und Name schweben mittig über dem Chat, auch ganz unten im Verlauf; Text in 17 px',async()=>{
   const {page,errors}=await boot({width:390,height:760});
   try{
     await geladen(page,'.assistant-identity [data-assistant-avatar]');
     assert.equal(await page.locator('.assistant-identity').isVisible(),true);
     assert.equal(await page.locator('.assistant-identity-name').innerText(),'KI-Assistent');
-    if(FOTOS)await page.screenshot({path:FOTOS+'/chat-telefon.png',clip:{x:0,y:0,width:390,height:200}});
+    // Ein langer Verlauf, ganz nach unten gescrollt (Gari, 05.12.2026: «aparece solo si subí hasta arriba»).
+    await page.evaluate(()=>{const rows=[];for(let i=0;i<24;i++)rows.push({id:'v'+i,role:i%2?'assistant':'user',
+      content:i%2?'Das ist eine längere Antwort, damit der Verlauf weit über den Bildschirm hinausgeht und gescrollt werden muss.':'Frage '+i,
+      created_at:new Date(Date.now()-(24-i)*60000).toISOString(),metadata:{}});window.ISABELLA_APP.setOfficeMessages(rows)});
+    await page.evaluate(()=>{const s=document.querySelector('.assistant-scroll');s.scrollTop=s.scrollHeight});
+    await page.waitForTimeout(300);
+    const lage=await page.evaluate(()=>{const s=document.querySelector('.assistant-scroll'),k=document.querySelector('.assistant-identity'),
+      a=k.querySelector('.assistant-avatar').getBoundingClientRect();
+      return {gescrollt:s.scrollTop>400,oben:Math.round(k.getBoundingClientRect().top),mitte:Math.round(a.left+a.width/2),breite:a.width,
+        kachel:getComputedStyle(k.querySelector('.assistant-avatar')).backgroundColor,schrift:getComputedStyle(document.querySelector('#messages .message')).fontSize}});
+    assert.deepEqual(lage,{gescrollt:true,oben:0,mitte:195,breite:72,kachel:'rgba(0, 0, 0, 0)',schrift:'17px'});
+    assert.equal(await page.locator('.assistant-identity-name').isVisible(),true);
+    if(FOTOS)await page.screenshot({path:FOTOS+'/chat-telefon.png',animations:'disabled'});
     assert.deepEqual(errors,[]);
   }finally{await page.close()}
 });

@@ -17,6 +17,17 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-05 · Avatar schwebt über dem Chat; größere Schrift im Chat · Claude
+- Qué cambió y por qué: Gari auf dem iPhone: «aparece solo si subí hasta arriba de la conversación. Debería de aparecer flotando en medio siempre. Y obvio sin el fondo gris», mit einem Bildschirmfoto von Dots App zum Vergleich; dazu: «el tamaño de las letras también es más chico … si lo comparo también con Claude». Auf dem Telefon schwebt der Avatar jetzt mittig über dem Chat (72 px, Name in einer Kapsel darunter). Er bleibt beim Scrollen stehen, und der Verlauf blendet darunter weich aus. Die graue Kachel ist überall weg; ein weicher Schatten hält den weißen Körper lesbar. Der Chattext war 14 px; jetzt 16 px am Desktop und 17 px auf dem Telefon, Eingabefeld ebenso (wie iOS). In Window dieselbe Schrift (gari01234/minds#375).
+- Archivos: `app/office-avatar.css` und `.js` (`?v=2`), `app/minds-unified-surface.css` (`?v=3`), `app/index.html`; Tests `office-avatar.test.mjs`, `tests/browser/office-avatar.chromium.mjs`; `docs/OFFICE-AVATAR.md`.
+- Base de datos: keine. Deploy de funciones: keine.
+- Cómo se probó: `node --test` grün; Chromium im Telefonformat (390 × 760): langer Verlauf ganz unten, der Kopf steht oben bei 0, mittig, 72 px, ohne Kachel, Schrift 17 px; Desktop 40 px ohne Kachel, Schrift 16 px; die übrigen Chat-Tests (Live, Stimme, Vorschläge, Fenster, Eingabe) grün.
+- Quedó pendiente o sin probar: Garis iPhone (Sicherheitszone oben).
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: #282
+
+---
+
 ### 2026-12-05 · Avatar des Assistenten (Serie Blanca v3) · Claude
 - Qué cambió y por qué: Gari hat mit Dot einen Avatar für den Assistenten entworfen («Avatarstudio · Serie Blanca v3», HTML-Studie und Referenzblatt) und ihn am 05.12. zum Einbau freigegeben («sí lo hagas, siempre que hayas comprobado y aprobado todo»). Fünf weiße Körper in fünf Oberflächen, nur die Augen schwarz; Brille, Baskenmütze oder Kopfhörer, Ring und Clip. Im Chat steht er in 40 px vor dem Namen des Assistenten (Desktop: Kopf des Chat-Panels; Telefon: Zeile über dem Chat). In «Mein Assistent» gibt es nach dem Namen den Abschnitt «Aussehen». Er blinzelt selten, ein Lächeln gibt es nur mit «Geste testen»; mit reduzierter Bewegung steht er still. Gespeichert wird pro Person in `isabella_preferences` (`assistant_avatar`). Standard für alle, die nichts gewählt haben: Würfel in Porzellan mit rechteckiger Brille. Beschreibung: `docs/OFFICE-AVATAR.md`.
 - Archivos: `app/avatar/blanca-v3/` (85 WebP-Ebenen aus der Studie), `app/office-avatar.js`, `app/office-avatar.css` (neu), `app/dashboard.js` (Platzhalter im Chat-Kopf, `?v=office46`), `app/index.html`; Sync aus Window (gari01234/minds#374): `app/office-personal.js` (`?v=romy7`, Aufruf des Editors); `.github/workflows/verify-romy-browser.yml`; Tests `office-avatar.test.mjs`, `tests/browser/office-avatar.chromium.mjs`; `docs/OFFICE-AVATAR.md`.
