@@ -25,7 +25,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: Window 1372 von 1372 (neu: `work-lesefassung.test.mjs`, `datei-vorbereitung.test.mjs`), Office `node --test` grün, Deno-Check beider Funktionen sauber; IFC-Auszug mit erfundenem Modell und 69 MB synthetisch (unter 1 s).
 - Quedó pendiente o sin probar: der erste echte Plan, das erste echte Foto und das erste echte IFC im Office (bisher liegen dort zwei Dateien); PDFs über 48 MB.
 - Riesgos o decisiones que necesitan a Gari: PDFs über 48 MB (Docling-Server oder Teilen im Browser) – entscheidet Gari.
-- PR: (dieser)
+- PR: #278
 
 ---
 
