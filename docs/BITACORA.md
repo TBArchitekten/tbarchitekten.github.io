@@ -25,7 +25,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: `node --test` grün; Chromium: Standard im Chat-Kopf (40 × 40) und auf dem Telefon; alle 5 × 5 Körper und Oberflächen laden; Ring mit Brille; Monokel mit Clip und Kopfhörern (Tastatur); Baskenmütze ↔ Kopfhörer mit Hinweis; Speichern (eine Zeile, Kopf ändert sich); Neuladen vom Server; zwei Personen auf einem Gerät; Blinzeln nur ohne reduzierte Bewegung; fehlende Bilder (Avatar verschwindet, Chat geht). Lesbarkeit in 40 px auf hellem und dunklem Grund angesehen; die Kachel hat deshalb den Ton von `--m-border`.
 - Quedó pendiente o sin probar: wie es auf Garis iPhone in der Window-App aussieht.
 - Riesgos o decisiones que necesitan a Gari: keine.
-- PR: (dieser)
+- PR: #281
 
 ---
 
