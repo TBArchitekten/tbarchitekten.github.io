@@ -8,10 +8,10 @@ const A=createRequire(import.meta.url)('../app/office-avatar.js');
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 
 test('Standard: Würfel in Porzellan mit rechteckiger Brille; Ungültiges fällt auf den Standard zurück, Gültiges bleibt',()=>{
-  assert.deepEqual(A.normal(null),{form:'cube',oberflaeche:'ceramic',farbe:'weiss',brille:'frame',kopf:'',ring:false,clip:false});
+  assert.deepEqual(A.normal(null),{form:'cube',oberflaeche:'ceramic',farbe:'weiss',brille:'frame',kopf:'',ring:false,clip:false,augen:'punkt'});
   assert.deepEqual(A.normal({form:'kugel',oberflaeche:'gold',brille:'lupe',kopf:'hut',ring:'ja',clip:1,farbe:'rot'}),A.normal({}));
   const gespeichert={v:1,form:'icosahedron',oberflaeche:'felt',farbe:'gelb',brille:'mono',kopf:'phones',ring:true,clip:true};
-  assert.deepEqual(A.normal(gespeichert),{form:'icosahedron',oberflaeche:'felt',farbe:'gelb',brille:'mono',kopf:'phones',ring:true,clip:true});
+  assert.deepEqual(A.normal(gespeichert),{form:'icosahedron',oberflaeche:'felt',farbe:'gelb',brille:'mono',kopf:'phones',ring:true,clip:true,augen:'punkt'});
   // Was vor den Farben gespeichert wurde, bleibt weiß.
   assert.equal(A.normal({form:'cube',oberflaeche:'stone'}).farbe,'weiss');
 });
@@ -25,7 +25,7 @@ test('Ebenen in der Reihenfolge des Entwurfs: Oberfläche, Ring, Kopf, Clip, Aug
 });
 
 test('Sonnenbrille (nur 3D): gültig und gespeichert; als Bild die rechteckige Fassung; Namen der 3D-Ansicht',()=>{
-  assert.deepEqual(A.BRILLEN_3D,[['sonne','Sonnenbrille']]);
+  assert.deepEqual(A.BRILLEN_3D,[['sonne','Sonnenbrille'],['pilot','Pilot'],['lennon','Lennon'],['retro','Retro']]);
   assert.equal(A.normal({brille:'sonne'}).brille,'sonne');
   assert.deepEqual(A.ebenen({brille:'sonne',kopf:'beret'},1),['ceramic','beret','eye1','frame'],'ohne 3D die Fassung der v3');
   assert.equal(A.EBENEN.includes('sonne'),false,'keine eigenen Bilder');
@@ -82,7 +82,7 @@ test('Gespeichert pro Person in isabella_preferences; der Zwischenspeicher gehö
 test('Eingebunden: Panel-Kopf, Zeile über dem Chat, Editor in «Mein Assistent»; nur Farben aus den Tokens',()=>{
   const html=read('app/index.html');
   assert.ok(html.includes('<link rel="stylesheet" href="./office-avatar.css?v=8">'));
-  assert.ok(html.indexOf('./office-personal.js?v=romy7')<html.indexOf('<script src="./office-avatar.js?v=12"></script>'));
+  assert.ok(html.indexOf('./office-personal.js?v=romy7')<html.indexOf('<script src="./office-avatar.js?v=14"></script>'));
   assert.match(read('app/dashboard.js'),/\(key === 'chat' \? '<span class="assistant-avatar" data-assistant-avatar aria-hidden="true"><\/span>' : ''\)/);
   assert.match(read('app/office-personal.js'),/try\{window\.TBA_OFFICE_AVATAR\.editor\(aussehen\)\}catch\{aussehen\.remove\(\)\}/);
   const css=read('app/office-avatar.css');
@@ -126,4 +126,16 @@ test('Filz und Pompón nur in 3D: Pompón nur an der Kugel, ohne 3D das Bild «F
   const src=readFileSync(new URL('../app/office-avatar.js',import.meta.url),'utf8');
   assert.match(src,/dataset\.nurKugel=''/);
   assert.ok(existsSync(new URL('../app/avatar/blanca-live/pompon.webp',import.meta.url)),'Fellbild für den Pompón');
+});
+
+test('Augen und Brillen nur in 3D: fünf Augenformen, drei weitere Brillen; ohne 3D die bisherigen Bilder',()=>{
+  // Gari (05.12.2026): «¿te animas a probar distintos tipos de ojos? ¿Y de lentes?»
+  assert.deepEqual(A.AUGEN.map(([k])=>k),['punkt','gross','hoch','klein','muede']);
+  assert.equal(A.normal({augen:'gross'}).augen,'gross');
+  assert.equal(A.normal({augen:'riesig'}).augen,'punkt');
+  assert.equal(A.waehlen({},'augen','muede').augen,'muede');
+  for(const [b,bild] of [['pilot','frame'],['lennon','round'],['retro','round']])assert.equal(A.ebenen({brille:b}).at(-1),bild,b);
+  assert.deepEqual(A.ebenen({augen:'muede'}),['ceramic','eye0','frame'],'ohne 3D die bisherigen Augen');
+  assert.equal(A.beschreibung({form:'sphere',oberflaeche:'pompon',farbe:'gelb',augen:'gross',brille:'retro'}),'Kugel in Pompón, Farbe Gelb, Augen groß; Retrobrille');
+  assert.equal(A.beschreibung({brille:'pilot',augen:'muede'}),'Würfel in Porzellan seidenmatt, weiß, Augen müde; Pilotenbrille');
 });

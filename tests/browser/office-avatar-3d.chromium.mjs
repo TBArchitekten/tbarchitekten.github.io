@@ -284,6 +284,28 @@ test('Filz und Pompón nur in 3D: Pompón erscheint nur an der Kugel und zeigt d
   }finally{await page.close()}
 });
 
+test('Augen und Brillen nur in 3D: große Augen, Retro mit sichtbaren Augen, Pilot ohne Augen dahinter',async()=>{
+  // Gari (05.12.2026): «¿te animas a probar distintos tipos de ojos? ¿Y de lentes?»
+  const {page,errors}=await boot({dreiD:true});
+  try{
+    const box=await editor(page);
+    await bereit(page,GROSS);
+    assert.equal(await box.locator('[data-gruppe="augen"]').count(),5);
+    await box.locator('[data-gruppe="augen"][data-wert="gross"]').click();
+    await box.locator('[data-gruppe="brille"][data-wert="retro"]').click();
+    await page.waitForFunction(sel=>{const c=document.querySelector(sel).__tba3d?.current;return c?.state.augen==='gross'&&c.state.brille==='retro'},GROSS,{timeout:30000});
+    const sicht=await page.evaluate(sel=>{const c=document.querySelector(sel).__tba3d.current;
+      return {retro:!!c.parts.retro,glanz:c.parts.eye0.children.filter(o=>o.userData.key==='glanzpunkt').length}},GROSS);
+    assert.deepEqual(sicht,{retro:true,glanz:4},'zwei Glanzpunkte je Auge');
+    assert.match(await page.locator(GROSS).getAttribute('aria-label'),/Augen groß; Retrobrille/);
+    await box.locator('[data-gruppe="brille"][data-wert="pilot"]').click();
+    await page.waitForFunction(sel=>document.querySelector(sel).__tba3d?.current?.state.brille==='pilot',GROSS,{timeout:30000});
+    await page.waitForTimeout(300);
+    assert.equal(await page.evaluate(sel=>document.querySelector(sel).__tba3d.current.parts.eye0.visible,GROSS),false,'hinter dunklen Gläsern keine Augen');
+    assert.deepEqual(errors,[]);
+  }finally{await page.close()}
+});
+
 test('Reduzierte Bewegung: ein Bild, dann Stille; Blinzeln und Reaktionen bleiben aus',async()=>{
   const {page,errors}=await boot({width:390,height:760,dreiD:true,reducedMotion:'reduce'});
   try{

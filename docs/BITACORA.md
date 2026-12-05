@@ -17,6 +17,17 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-05 · Avatar, achte Runde: Augenformen und weitere Brillen (nur 3D) · Claude
+- Qué cambió y por qué: Gari (21:06): «¿te animas a probar distintos tipos de ojos? ¿Y de lentes?», mit Bildschirmfotos der dots. Neues Feld `augen` (Punkte, groß, hoch, klein, müde), im Editor eine Gruppe «Augen» vor «Brille»; jede Seite um ihre eigene Mitte gestreckt (die Kugel hat die Lage in der Geometrie, die anderen Formen im Knoten), «groß» mit zweitem Glanzpunkt, «müde» zeigt halb geschlossen und schließt beim Blinzeln ganz. Brillen Pilot, Lennon und Retro aus eigener Geometrie mit den Maßen der Wayfarer; hinter dunklen Gläsern keine Augen, hinter Retro schon. Ohne 3D: bisherige Augen, Brille als Bild rechteckig (Pilot) oder rund (Lennon, Retro). Was vorher gespeichert wurde, hat Punkte.
+- Archivos: `scripts/avatar-3d/runtime.mjs`, `app/office-avatar-3d.js` (`?v=10`), `app/office-avatar.js` (`?v=14`; Vorschaubilder der Formen in der Farbe des Avatars), `app/index.html`; `scripts/avatar-3d/README.md`, `docs/OFFICE-AVATAR.md`; Tests `tests/office-avatar.test.mjs`, `tests/office-avatar-3d.test.mjs`, `tests/browser/office-avatar.chromium.mjs`, `tests/browser/office-avatar-3d.chromium.mjs` (neu: große Augen mit vier Glanzpunkten, Retro, Pilot ohne Augen dahinter).
+- Base de datos: keine. Deploy de funciones: keine.
+- Cómo se probó: node 793 grün; Chromium Avatar 10/10, Avatar 3D 12/12; Bilder in iPhone-Auflösung (alle Augenformen, alle neuen Brillen an mehreren Formen).
+- Quedó pendiente o sin probar: Garis Urteil am iPhone; Augen mit Wimpern und die Lupe der dots fehlen noch.
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: #298
+
+---
+
 ### 2026-12-05 · Avatar, siebte Runde: Filz und Pompón (nur 3D) · Claude
 - Qué cambió y por qué: Gari (21:06): «sí prueba el pompón. Prueba el Filz también, si no funciona lo quitamos». Pompón (nur Kugel): Fellbild aus Blender (Dots Rezept, 24 000 Fasern, 1024 px, auf 512 × 512 zugeschnitten) als Sprite, das zur Kamera schaut, in der Farbe des Avatars (Ton ×1,28, weil das weiße Fell selbst dunkler ist); der Körper schreibt nur Tiefe (zuerst), damit Augen und Zubehör davor oder dahinter liegen; an anderen Formen wird aus Pompón Filz. Filz (jede Form): MeshPhysical matt mit Sheen, Fasern aus einer kachelbaren Textur (2600 gebogene Fasern, 256², Mipmaps), dreifach projiziert, als Helligkeit und Relief; sechs Schalen Flor (3,4 % der Größe) mit geglätteten Normalen, dicht nur am Umriss. Kein Rauschen je Bildpunkt, kein Alpha zu Abdeckung (daran flimmerten Fell und Plüsch der zweiten und dritten Runde). Editor: beide nur in 3D, Pompón nur an der Kugel; ohne 3D das Bild «Filz».
 - Archivos: `scripts/avatar-3d/runtime.mjs`, `app/office-avatar-3d.js` (`?v=9`), neu `app/avatar/blanca-live/pompon.webp`, `app/office-avatar.js` (`?v=12`), `app/index.html`, `scripts/avatar-3d/kugel-bilder.py` (Modus `pompon`), `scripts/avatar-3d/README.md`, `docs/OFFICE-AVATAR.md`; Tests `tests/office-avatar.test.mjs`, `tests/office-avatar-3d.test.mjs`, `tests/browser/office-avatar-3d.chromium.mjs` (neu: Pompón nur an der Kugel, Fell gelb, Wechsel zu Filz).

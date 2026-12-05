@@ -137,7 +137,7 @@ test('Editor: nach dem Namen; sechs Körper × fünf Oberflächen laden; Zubehö
     const w=await page.evaluate(()=>window.__writes.filter(w=>w.table==='isabella_preferences'));
     assert.equal(w.length,1);
     assert.deepEqual([w[0].op,w[0].value.preference_key,w[0].value.status,w[0].value.value],
-      ['upsert','assistant_avatar','confirmed',{v:1,form:'cube',oberflaeche:'ceramic',farbe:'weiss',brille:'mono',kopf:'phones',ring:false,clip:true}]);
+      ['upsert','assistant_avatar','confirmed',{v:1,form:'cube',oberflaeche:'ceramic',farbe:'weiss',brille:'mono',kopf:'phones',ring:false,clip:true,augen:'punkt'}]);
     await page.waitForFunction(()=>document.querySelector('.office-avatar-status')?.textContent==='Gespeichert.');
     await geladen(page,KOPF);
     assert.deepEqual(await ebenen(page,KOPF),['cube-ceramic.webp','cube-phones.webp','cube-clip.webp','cube-eye0.webp','cube-mono.webp']);
@@ -195,7 +195,7 @@ test('Nach dem Neuladen: der gespeicherte Avatar kommt vom Server, nicht aus dem
     await geladen(page,KOPF);
     assert.deepEqual(await ebenen(page,KOPF),['dodecahedron-felt.webp','dodecahedron-ring.webp','dodecahedron-beret.webp','dodecahedron-eye0.webp','dodecahedron-round.webp']);
     assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('minds-assistant-avatar'))),
-      {user:UID,value:{form:'dodecahedron',oberflaeche:'felt',farbe:'weiss',brille:'round',kopf:'beret',ring:true,clip:false}},'was vor den Farben gespeichert wurde, bleibt weiß');
+      {user:UID,value:{form:'dodecahedron',oberflaeche:'felt',farbe:'weiss',brille:'round',kopf:'beret',ring:true,clip:false,augen:'punkt'}},'was vor den Farben und Augenformen gespeichert wurde, bleibt weiß mit Punkten');
     await page.reload();await page.waitForTimeout(1200);
     await geladen(page,KOPF);
     assert.equal((await ebenen(page,KOPF))[0],'dodecahedron-felt.webp');
