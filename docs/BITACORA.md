@@ -17,6 +17,18 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-05 · Entwurfskarte: Knopf für Kalender oder Aufgabe · Claude
+- Qué cambió y por qué: Gari am 03.12.: «¿por qué no me preguntó si quiero que lo agregue al calendario?»; im Prüfstand fragte Samantha danach mal ja, mal nein, egal wie die Regel lautete. Am 05.12. hat Gari den Knopf freigegeben («Botón sí»). Nennt eine Fassung des Entwurfs einen Tag, zeigt die Karte darunter selbst «In den Kalender: Fr 11.12., 10:00» (mit Uhrzeit oder Zeitspanne; ohne Uhrzeit ganztägig), bei «bis …»/«hasta …» «Als Aufgabe: bis …». Ein Tippen trägt ein (Titel aus dem Betreff, Notiz mit der Stelle im Entwurf), «Rückgängig» nimmt es zurück. Erkannt werden deutsche und spanische Angaben («Freitag um 10 Uhr», «am 12.12. von 14 bis 15:30 Uhr», «morgen 9:00», «el viernes a las 10», «bis 15. Dezember»); nicht: Öffnungszeiten («Montag bis Freitag»), Vergangenes, Tageszeiten («Guten Morgen», «por la mañana»), bloße Zahlen. Höchstens zwei Knöpfe je Fassung; der Knopf zeigt immer das ausgerechnete Datum. Im Motor steht statt der Frage nur noch, dass die App den Knopf zeigt.
+- Archivos: `app/termin-erkennen.js` (neu), `app/entwurf-karte.js` und `.css` (`?v=2`), `app/app.js` (`entwurfEintrag`, `entwurfEintragen`, `entwurfZuruecknehmen`; `?v=office79`), `app/work.js` (Zeit der Nachricht an die Karte; `?v=office79`), `app/index.html`; Sync aus Window (gari01234/minds#373): `supabase/functions/_shared/office-tools.mjs`; Tests `office-termin-erkennen.test.mjs`, `tests/browser/office-entwurf-kalender.chromium.mjs`.
+- Base de datos: keine Migration; Einträge sind normale Termine und Aufgaben (`metadata.source = 'entwurf'`).
+- Deploy de funciones: `isabella-chat` (neue Zeile in den Regeln).
+- Cómo se probó: `node --test` grün; Chromium: Knopf, Eintragen, Neuzeichnen, Rückgängig mit Grabstein, Frist als Aufgabe, Fokus auf «Rückgängig».
+- Quedó pendiente o sin probar: der nächste echte Entwurf mit Termin.
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: #280
+
+---
+
 ### 2026-12-05 · Aufgabenbibliothek und Projektstart: Hinweise von Dot (A, B, D) · Claude
 - Qué cambió y por qué: Dot hat beim Durchsehen der Muster vier Stellen gefunden; Gari hat A, B und D so freigegeben, wie Claude sie vorgeschlagen hat (C klärt er selbst mit Dot). A: L3.FPB.1-02 nennt das Brandschutzkonzept nicht mehr als Besondere Leistung eines Fachplaners; Brandschutz hat kein Leistungsbild in der HOAI (Umfang und Honorar eigens vereinbaren, Orientierung AHO-Schriftenreihe Nr. 17; besondere Brandschutznachweise nur als Besondere Leistung der Objektplanung, Anlage 10.1 LPH 2). B: L3.FPB.1-03 sagt, dass der Standsicherheitsnachweis bei GK 4 und 5 grundsätzlich geprüft wird, außer für Bauteile mit Typenprüfung. D: der Projektstartvermerk hat die neue Zeile 1.9 «Genehmigungsweg» (Bauaufsichtsbehörde, digitale Einreichung, bei Wohnungsbau Bau-Turbo § 246e BauGB mit Zustimmung der Gemeinde § 36a BauGB).
 - Archivos: `app/data/muster-planner-lph3-v0.3.json` und die Kopie in `supabase/functions/office-muster-mcp/`, `planner-lph3-hilfe.html` (neu gebaut), `projektdokumente-texte.js` und die Kopie im Muster-Connector, `projektdokumente.html` (`?v=office2`), `app/work.js` (`lph3-037`), `app/index.html` (`work.js?v=office78`); Tests angepasst (neue Zeile 1.9, eigene neue Zeilen beginnen bei 1.10).

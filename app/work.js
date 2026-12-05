@@ -2048,7 +2048,7 @@ function threadMessageMarkup(m){
   // App notices (Bestätigt, Verworfen, Keine Antwort möglich) are system lines, not Romy (08.11.2026).
   if(role==='assistant'&&m.metadata?.author==='system')return `<article class="work-thread-message assistant is-event"><div class="work-thread-message-copy">${esc(m.content||'')}</div></article>`;
   // Entwurfskarte (01.12.2026): eine Nachricht, die die Person selbst verschickt, über der Erklärung.
-  const entwurf=role==='assistant'?(window.TBA_ENTWURF?.html?.(m.metadata?.message_draft)||''):'';
+  const entwurf=role==='assistant'?(window.TBA_ENTWURF?.html?.(m.metadata?.message_draft,{am:m.created_at})||''):'';
   return `<article class="work-thread-message ${role}${author?' from-claude':''}">${author}${anhaenge}${entwurf}${copy?`<div class="work-thread-message-copy">${window.ISABELLA_APP?.formatMessageText?.(copy)||esc(copy).replace(/\n/g,'<br>')}</div>`:''}${previews}${deliverables}${sources.length?`<details><summary>Quellen</summary>${sources.slice(0,6).map(s=>`<div class="small">${esc(s.title||s.url||'Fuente')}</div>`).join('')}</details>`:''}${!OFFICE&&role==='assistant'&&!sources.length&&!author?'<div class="work-thread-source-boundary">Esta respuesta no incluye fuentes citadas verificables.</div>':''}${role==='assistant'&&m.metadata?.incomplete_response?`<div class="message-incomplete">Antwort unterbrochen. Der Text ist unvollständig.<button type="button" data-thread-continue="${esc(m.client_key||m.id||'')}">Antwort fortsetzen</button></div>`:''}</article>`;
 }
 async function hydrateThreadUploads(root){

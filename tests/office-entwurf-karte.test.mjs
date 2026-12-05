@@ -39,15 +39,16 @@ test('fremder Text bleibt Text; ohne E-Mail kein «In Mail öffnen»; eine Adres
 
 test('Chat und Threads zeigen die Karte über der Erklärung; die Seite lädt sie vor app.js',()=>{
   const app=read('app/app.js');
-  assert.match(app,/const entwurf=m\.role==='assistant'&&!event\?\(window\.TBA_ENTWURF\?\.html\?\.\(m\.metadata\?\.message_draft\)\|\|''\):'';/);
+  assert.match(app,/const entwurf=m\.role==='assistant'&&!event\?\(window\.TBA_ENTWURF\?\.html\?\.\(m\.metadata\?\.message_draft,\{am:m\.at\}\)\|\|''\):'';/);
   assert.match(app,/\}\)\.join\(''\)\}<\/div>`:''\}\$\{entwurf\}\$\{displayText\?`<span class="message-text">/);
   assert.equal(app.match(/\.\.\.\(result\?\.message_draft\?\{message_draft:result\.message_draft\}:\{\}\)/g).length,2,'auch die gleich gezeigte Antwort');
   const work=read('app/work.js');
-  assert.match(work,/const entwurf=role==='assistant'\?\(window\.TBA_ENTWURF\?\.html\?\.\(m\.metadata\?\.message_draft\)\|\|''\):'';/);
+  assert.match(work,/const entwurf=role==='assistant'\?\(window\.TBA_ENTWURF\?\.html\?\.\(m\.metadata\?\.message_draft,\{am:m\.created_at\}\)\|\|''\):'';/);
   assert.match(work,/\$\{author\}\$\{anhaenge\}\$\{entwurf\}\$\{copy\?/);
   const html_=read('app/index.html');
-  assert.ok(html_.includes('<link rel="stylesheet" href="./entwurf-karte.css?v=1">'));
-  assert.ok(html_.indexOf('<script src="./entwurf-karte.js?v=1"></script>')<html_.indexOf('./app.js?v=office78'));
+  assert.ok(html_.includes('<link rel="stylesheet" href="./entwurf-karte.css?v=2">'));
+  assert.ok(html_.indexOf('<script src="./termin-erkennen.js?v=1"></script>')<html_.indexOf('<script src="./entwurf-karte.js?v=2"></script>'));
+  assert.ok(html_.indexOf('<script src="./entwurf-karte.js?v=2"></script>')<html_.indexOf('./app.js?v=office79'));
   assert.doesNotMatch(read('app/entwurf-karte.css'),/#[0-9a-f]{3,8}\b|rgba?\(/i,'nur Farben aus den Tokens');
 });
 

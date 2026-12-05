@@ -1589,7 +1589,7 @@ function renderMessages(forceBottom=false){
     const deliverables=artifactSurface.deliverables.length?`<div class="message-artifacts">${artifactSurface.deliverables.slice(0,8).map(a=>artifactMarkup(a,true)).join('')}</div>`:'';
     const event=isEventMessage(m);
     // Entwurfskarte (01.12.2026): eine Nachricht, die die Person selbst verschickt, über ihrer Erklärung.
-    const entwurf=m.role==='assistant'&&!event?(window.TBA_ENTWURF?.html?.(m.metadata?.message_draft)||''):'';
+    const entwurf=m.role==='assistant'&&!event?(window.TBA_ENTWURF?.html?.(m.metadata?.message_draft,{am:m.at})||''):'';
     return `<div class="message ${m.role}${event?' is-event':''}" data-message-id="${esc(m.id||'')}">${reply}${Array.isArray(m.attachments)&&m.attachments.length?`<div class="message-attachments">${m.attachments.map(a=>{const path=String(a.path||''),mime=String(a.mime||''),name=String(a.name||'Archivo');if(mime.startsWith('image/'))return `<img loading="lazy" data-chat-image-path="${esc(path)}" alt="${esc(name)}">`;const ext=(name.split('.').pop()||'FILE').toUpperCase();return `<a class="message-file" data-chat-file-path="${esc(path)}" data-chat-file-name="${esc(name)}" target="_blank" rel="noopener"><span>${esc(ext)}</span><strong>${esc(name)}</strong></a>`}).join('')}</div>`:''}${entwurf}${displayText?`<span class="message-text">${formatMessageText(displayText)}</span>`:''}${m.role==='assistant'&&m.metadata?.incomplete_response?`<div class="message-incomplete" role="status">${esc('Antwort unterbrochen. Der erhaltene Text ist unvollständig.')}<button type="button" data-continue-incomplete="${esc(m.id||'')}">${esc('Antwort fortsetzen')}</button></div>`:''}${previews}${deliverables}${directUndo?`<div class="message-review-action"><button type="button" class="secondary" data-direct-undo-message="${esc(m.id||'')}">${esc('Rückgängig')}</button></div>`:''}${m.role==='assistant'&&Array.isArray(m.metadata?.review_proposals)&&m.metadata.review_proposals.length&&
       !m.metadata?.review_state&&!allDirectlyApplied(m.metadata.review_proposals)?`<div class="message-review-action"><button type="button" class="secondary" data-review-message="${esc(m.id||'')}">${esc('Vorschlag prüfen')}</button></div>`:''}${m.role==='assistant'&&!event&&m.reaction?`<button type="button" class="message-reaction-badge" data-message-react="${esc(m.id||'')}" aria-label="${esc('Reaktion ändern')}">${typographicReaction(m.reaction,true)}</button>`:''}${m.role==='assistant'&&!event?`<div class="message-actions"><button class="message-react" data-message-react="${esc(m.id||'')}" aria-label="Reaccionar">＋</button><button class="message-reply" data-message-reply="${esc(m.id||'')}" aria-label="${esc('Auf diese Nachricht antworten')}">↩︎</button></div>`:''}${Array.isArray(m.sources)&&m.sources.length?`<div class="message-sources">${m.sources.map(s=>`<a href="${/^https?:\/\//i.test(String(s.url||''))?esc(s.url):'#'}" target="_blank" rel="noopener">${esc(s.title||'Fuente')}</a>`).join('')}</div>`:''}${m.role==='assistant'&&Array.isArray(m.quickReplies)&&m.quickReplies.length?`<div class="message-quick-replies">${m.quickReplies.map((q,i)=>`<button data-quick-message="${esc(m.id||'')}" data-quick-index="${i}">${esc(q.label)}</button>`).join('')}</div>`:''}</div>`;
   }).join('');
@@ -5560,6 +5560,41 @@ window.ISABELLA_APP={
     renderMessages(true);
   },
   addAssistantMessage:(text)=>say('assistant',text),
+  // Kalender-Knopf unter der Entwurfskarte (05.12.2026, Gari: «Botón sí»). Ein Tippen trägt den Tag ein (Termin, oder
+  // bei einer Frist eine Aufgabe), ein zweites nimmt ihn zurück. metadata.entwurf merkt sich, aus welcher Angabe welcher
+  // Karte er kam, damit die Karte nach dem Neuzeichnen und auf anderen Geräten «Eingetragen» zeigt.
+  entwurfEintrag:(key)=>{
+    const k=String(key||'');if(!k)return null;
+    const e=state.events.find(x=>x.metadata?.entwurf===k);if(e)return {id:e.id,kind:'event'};
+    const t=state.tasks.find(x=>x.metadata?.entwurf===k&&!x.archivedAt);return t?{id:t.id,kind:'task'}:null;
+  },
+  entwurfEintragen:(p)=>{
+    const key=String(p?.key||''),datum=String(p?.datum||''),start=p?.start?String(p.start):null,ende=p?.ende?String(p.ende):null;
+    if(!key||!/^\d{4}-\d{2}-\d{2}$/.test(datum)||iso(fromIso(datum))!==datum)return null;
+    if(start&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(start))return null;
+    const schon=window.ISABELLA_APP.entwurfEintrag(key);if(schon)return schon;
+    const title=String(p.titel||'Termin aus Entwurf').replace(/\s+/g,' ').trim().slice(0,200),notes=String(p.notiz||'').slice(0,1000);
+    const meta={source:'entwurf',entwurf:key},categoryId=OFFICE?'arbeit':'personal';
+    let item,kind;
+    if(p.frist){
+      kind='task';item={id:uid(),title,date:datum,done:false,completedAt:null,archivedAt:null,sortOrder:nextTaskOrder(datum),categoryId,projectId:null,recurrence:{},reminderTime:null,notes,metadata:meta};
+      state.tasks.push(item);
+    }else{
+      const min=t=>Number(t.slice(0,2))*60+Number(t.slice(3,5));
+      const dauer=start&&ende&&/^\d{2}:\d{2}$/.test(ende)&&min(ende)>min(start)?min(ende)-min(start):60;
+      kind='event';item={id:uid(),title,date:datum,start:start||'00:00',duration:start?dauer:1440,allDay:!start,categoryId,projectId:null,recurrence:{},notes,metadata:meta};
+      state.events.push(item);
+    }
+    mutation(kind,'create',null,item,'manual');save();renderCalendar();renderToday();
+    return {id:item.id,kind};
+  },
+  entwurfZuruecknehmen:(key)=>{
+    const found=window.ISABELLA_APP.entwurfEintrag(key);if(!found)return false;
+    const list=found.kind==='task'?state.tasks:state.events,idx=list.findIndex(x=>x.id===found.id);if(idx<0)return false;
+    const before=clone(list[idx]);list.splice(idx,1);tombstone(found.kind,found.id);
+    mutation(found.kind,'delete',before,null,'manual');save();renderCalendar();renderToday();
+    return true;
+  },
   setAssistantRules,
   addUserMessage:(text)=>say('user',text),
   refresh:()=>{renderMessages();renderToday();renderCalendar()},
