@@ -42,9 +42,11 @@ async function boot({width=1300,height=900,rows=null,cache=null,reducedMotion='n
 const ebenen=(page,sel)=>page.evaluate(sel=>{const el=document.querySelector(sel);return el?[...el.querySelectorAll('img')].map(i=>i.getAttribute('src').split('/').pop()):null},sel);
 const geladen=(page,sel)=>page.waitForFunction(sel=>{const el=document.querySelector(sel);const imgs=el?[...el.querySelectorAll('img')]:[];
   return imgs.length>0&&imgs.every(i=>i.complete&&i.naturalWidth===320)},sel,{timeout:5000});
-async function editor(page){
+async function editor(page,{bilder=true}={}){
   await page.evaluate(()=>window.TBA_OFFICE_PERSONAL.openPanel());
-  await page.locator('.office-personal-aussehen .assistant-avatar--gross img').first().waitFor();
+  // Ohne Bilder verschwindet die Vorschau (wie im Chat); dann genügt, dass der Abschnitt da ist.
+  if(bilder)await page.locator('.office-personal-aussehen .assistant-avatar--gross img').first().waitFor();
+  else await page.locator('.office-personal-aussehen [data-gruppe="form"]').first().waitFor();
   return page.locator('.office-personal-aussehen');
 }
 const KOPF='.desk-panel--chat .desk-panel-head [data-assistant-avatar]',GROSS='.office-personal-aussehen .assistant-avatar--gross';
@@ -187,8 +189,10 @@ test('Lädt kein Bild, verschwindet nur der Avatar; Chat und Panel funktionieren
     assert.equal(await page.locator('.desk-panel--chat .desk-panel-title').innerText(),'KI-Assistent');
     await page.locator('#chatInput').fill('Hallo');
     assert.equal(await page.locator('#chatInput').inputValue(),'Hallo');
-    const box=await editor(page);
+    const box=await editor(page,{bilder:false});
     assert.equal(await box.locator('[data-gruppe="form"]').count(),5,'der Editor bleibt bedienbar');
+    await box.locator('[data-gruppe="form"][data-wert="octahedron"]').click();
+    assert.equal(await box.locator('[data-gruppe="form"][data-wert="octahedron"]').getAttribute('aria-pressed'),'true');
     assert.deepEqual(errors,[]);
   }finally{await page.close()}
 });
