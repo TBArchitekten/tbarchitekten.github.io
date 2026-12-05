@@ -99,6 +99,8 @@
     node.setAttribute('aria-label',LABELS[key]);
     const head = elt('header','desk-panel-head',
       '<span class="desk-panel-grip" title="Zum Sortieren ziehen" aria-hidden="true">⠿</span>' +
+      // Avatar des Assistenten vor dem Namen (05.12.2026, office-avatar.js füllt data-assistant-avatar).
+      (key === 'chat' ? '<span class="assistant-avatar" data-assistant-avatar aria-hidden="true"></span>' : '') +
       '<span class="desk-panel-title"' + (key === 'chat' ? ' data-assistant-name' : '') + '>' + LABELS[key] + '</span>' +
       '<span class="desk-panel-actions">' +
       '<button type="button" data-desk-focus="' + key + '" aria-label="Vergrößern ' + LABELS[key] + '" title="Vergrößern">'+deskIcon('expand')+'</button>' +

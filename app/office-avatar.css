@@ -1,0 +1,41 @@
+/* TBA Office · Avatar des Assistenten (05.12.2026, Serie Blanca v3). Nur Farben aus den Tokens. Weiße Körper brauchen
+   eine graue Kachel, damit sie auf weißem Grund lesbar bleiben; sie nimmt den warmen Grauton der Linien (--m-border),
+   wie die 40-px-Kacheln auf Dots Referenzblatt. */
+.assistant-avatar{position:relative;display:inline-block;flex:none;width:40px;height:40px;border-radius:9px;background:var(--m-border);overflow:hidden;vertical-align:middle}
+.assistant-avatar img{position:absolute;left:2px;top:2px;width:36px;height:36px;object-fit:contain;pointer-events:none;user-select:none;-webkit-user-drag:none}
+.assistant-avatar.is-fehlt{display:none}
+/* Kopf des Chat-Panels am Desktop: Avatar vor dem Namen. */
+.desk-panel-head .assistant-avatar{margin:-4px 2px -4px 0}
+/* Telefon und schmale Fenster: Avatar und Name über dem Chat; am Desktop steht beides im Panel-Kopf. */
+.assistant-identity{display:flex;align-items:center;gap:10px;padding:10px var(--m-space-4,16px) 2px;color:var(--m-ink);font-weight:600;font-size:var(--m-size-body,15px)}
+.assistant-identity-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.desk-enabled .assistant-identity{display:none}
+
+/* Editor in «Mein Assistent» */
+.office-avatar-editor{display:grid;gap:12px;margin:0 0 18px}
+.office-avatar-editor h3{margin:0}
+.office-avatar-buehne{display:grid;justify-items:center;gap:12px;padding:18px 12px 14px;border:1px solid var(--m-border);border-radius:var(--m-radius-card,14px);background:var(--m-surface)}
+.assistant-avatar--gross{width:176px;height:176px;border-radius:0;background:none;overflow:visible}
+.assistant-avatar--gross img{left:0;top:0;width:100%;height:100%;filter:drop-shadow(0 10px 8px var(--m-hairline))}
+@media (prefers-reduced-motion:no-preference){.assistant-avatar--gross{animation:office-avatar-schweben 7s ease-in-out infinite}}
+@keyframes office-avatar-schweben{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+.office-avatar-chatzeile{display:flex;align-items:center;gap:10px;align-self:stretch;padding:8px 12px;border:1px solid var(--m-border);border-radius:var(--m-radius-control,10px);background:var(--m-paper)}
+.office-avatar-chattext{display:grid;min-width:0}
+.office-avatar-chatname{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.office-avatar-chattext small{color:var(--m-ink-faint)}
+.office-avatar-gruppe{border:0;margin:0;padding:0;min-width:0}
+.office-avatar-gruppe legend{padding:0;margin:0 0 6px;font-size:var(--m-size-meta,13px);font-weight:600;color:var(--m-ink-soft)}
+.office-avatar-reihe{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.office-avatar-gruppe--zubehoer .office-avatar-reihe{grid-template-columns:repeat(4,minmax(0,1fr))}
+.office-avatar-wahl{display:grid;justify-items:center;align-content:center;gap:4px;min-width:0;min-height:38px;padding:6px 4px;border:1px solid var(--m-border-strong);border-radius:var(--m-radius-control,10px);background:var(--m-paper);color:var(--m-ink);font:inherit;font-size:12px;line-height:1.2;text-align:center;cursor:pointer}
+.office-avatar-wahl img{width:38px;height:38px;object-fit:contain}
+.office-avatar-wahl span{overflow-wrap:anywhere}
+.office-avatar-wahl:hover{border-color:var(--m-blue-line)}
+.office-avatar-wahl[aria-pressed="true"]{border-color:var(--m-blue);background:var(--m-blue-soft);color:var(--m-blue);font-weight:600}
+.office-avatar-wahl:focus-visible,.office-avatar-aktionen button:focus-visible{outline:2px solid var(--m-focus);outline-offset:2px}
+.office-avatar-regel,.office-avatar-hinweis{margin:6px 0 0;color:var(--m-ink-faint)}
+.office-avatar-hinweis:empty{display:none}
+.office-avatar-aktionen{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.office-avatar-status{margin:0;min-height:1.2em;color:var(--m-ink-soft)}
+.office-avatar-status:empty{display:none}
+@media (max-width:520px){.office-avatar-reihe{grid-template-columns:repeat(3,minmax(0,1fr))}.office-avatar-gruppe--zubehoer .office-avatar-reihe{grid-template-columns:repeat(2,minmax(0,1fr))}}

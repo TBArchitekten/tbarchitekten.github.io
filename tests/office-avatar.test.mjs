@@ -1,0 +1,75 @@
+// Avatar des Assistenten (05.12.2026, «Avatarstudio · Serie Blanca v3», von Gari mit Dot entworfen und freigegeben).
+// Prüft den Kern (Wahl, Ebenen, Reihenfolge), die 85 Bilder und wo gespeichert wird. Der Browser-Test zeigt den Rest.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync,existsSync} from 'node:fs';
+import {createRequire} from 'node:module';
+const A=createRequire(import.meta.url)('../app/office-avatar.js');
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+
+test('Standard: Würfel in Porzellan mit rechteckiger Brille; Ungültiges fällt auf den Standard zurück, Gültiges bleibt',()=>{
+  assert.deepEqual(A.normal(null),{form:'cube',oberflaeche:'ceramic',brille:'frame',kopf:'',ring:false,clip:false});
+  assert.deepEqual(A.normal({form:'kugel',oberflaeche:'gold',brille:'sonne',kopf:'hut',ring:'ja',clip:1,farbe:'rot'}),A.normal({}));
+  const gespeichert={v:1,form:'icosahedron',oberflaeche:'felt',brille:'mono',kopf:'phones',ring:true,clip:true};
+  assert.deepEqual(A.normal(gespeichert),{form:'icosahedron',oberflaeche:'felt',brille:'mono',kopf:'phones',ring:true,clip:true});
+  assert.equal('farbe' in A.normal({farbe:'rot'}),false,'keine Farbwahl');
+});
+
+test('Ebenen in der Reihenfolge des Entwurfs: Oberfläche, Ring, Kopf, Clip, Augen, Brille',()=>{
+  assert.deepEqual(A.ebenen(A.STANDARD),['ceramic','eye0','frame']);
+  assert.deepEqual(A.ebenen({oberflaeche:'stone',brille:'round',ring:true}),['stone','ring','eye0','round'],'Ring zusammen mit Brille');
+  assert.deepEqual(A.ebenen({brille:'mono',clip:true,kopf:'phones'},2),['ceramic','phones','clip','eye2','mono'],'Monokel, Clip und Kopfhörer');
+  assert.deepEqual(A.ebenen({brille:'none',kopf:'beret'},3),['ceramic','beret','eye3']);
+  assert.equal(A.datei({form:'tetrahedron'},'eye1'),'./avatar/blanca-v3/tetrahedron-eye1.webp');
+});
+
+test('Wahl: eine Brille, Baskenmütze oder Kopfhörer, Ring und Clip unabhängig',()=>{
+  let s=A.normal(null);
+  s=A.waehlen(s,'kopf','beret');assert.equal(s.kopf,'beret');
+  s=A.waehlen(s,'kopf','phones');assert.equal(s.kopf,'phones','Kopfhörer ersetzt die Baskenmütze');
+  s=A.waehlen(s,'kopf','phones');assert.equal(s.kopf,'','noch einmal: ab');
+  s=A.waehlen(A.waehlen(s,'detail','ring'),'detail','clip');assert.deepEqual([s.ring,s.clip],[true,true]);
+  s=A.waehlen(s,'brille','opal');s=A.waehlen(s,'brille','mono');assert.equal(s.brille,'mono');
+  s=A.waehlen(s,'detail','farbe');assert.equal('farbe' in s,false);
+  assert.equal(A.beschreibung({form:'octahedron',oberflaeche:'enamel',brille:'round',kopf:'beret',clip:true}),
+    'Oktaeder in Emaille glänzend, weiß, Augen schwarz; Brille rund, Baskenmütze, Clip');
+});
+
+test('85 Ebenen: 5 Körper × 17 (5 Oberflächen, 4 Augen, 4 Brillen, 4 Zubehör), WebP 320 × 320, lokal im Office',()=>{
+  assert.equal(A.EBENEN.length,17);
+  let n=0;
+  for(const [form] of A.FORMEN)for(const e of A.EBENEN){
+    const p='app/avatar/blanca-v3/'+form+'-'+e+'.webp';assert.ok(existsSync(new URL('../'+p,import.meta.url)),p);
+    const b=readFileSync(new URL('../'+p,import.meta.url));
+    assert.equal(b.toString('latin1',0,4)+b.toString('latin1',8,12),'RIFFWEBP',p);
+    // VP8X: Leinwand 24 Bit Breite−1 und Höhe−1 ab Byte 24
+    assert.equal(b.toString('latin1',12,16),'VP8X',p);
+    assert.deepEqual([b.readUIntLE(24,3)+1,b.readUIntLE(27,3)+1],[320,320],p);
+    n++;
+  }
+  assert.equal(n,85);
+});
+
+test('Gespeichert pro Person in isabella_preferences; der Zwischenspeicher gehört immer einer Person',()=>{
+  const js=read('app/office-avatar.js');
+  assert.equal(A.SCHLUESSEL,'assistant_avatar');
+  assert.match(js,/upsert\(\{user_id:id,preference_key:SCHLUESSEL,value,\s*status:'confirmed',confidence:1,evidence:\[\{source:'explicit_user_setting',kind:SCHLUESSEL\}\]/);
+  assert.match(js,/\{onConflict:'user_id,preference_key'\}/);
+  assert.match(js,/if\(c&&c\.user===id\)\{zustand=normal\(c\.value\);anwenden\(\)\}else if\(c\)\{cacheLoeschen\(\);zustand=normal\(STANDARD\);anwenden\(\)\}/);
+  assert.match(js,/select\('value'\)\.eq\('user_id',id\)\.eq\('preference_key',SCHLUESSEL\)\.maybeSingle\(\)/,'der Server entscheidet');
+  assert.doesNotMatch(js,/Samantha/,'kein Name fest im Code');
+  assert.match(js,/w\.MINDS_ASSISTANT_NAME\?\.\(\)\|\|'KI-Assistent'/,'der eigene Name des Assistenten');
+});
+
+test('Eingebunden: Panel-Kopf, Zeile über dem Chat, Editor in «Mein Assistent»; nur Farben aus den Tokens',()=>{
+  const html=read('app/index.html');
+  assert.ok(html.includes('<link rel="stylesheet" href="./office-avatar.css?v=1">'));
+  assert.ok(html.indexOf('./office-personal.js?v=romy7')<html.indexOf('<script src="./office-avatar.js?v=1"></script>'));
+  assert.match(read('app/dashboard.js'),/\(key === 'chat' \? '<span class="assistant-avatar" data-assistant-avatar aria-hidden="true"><\/span>' : ''\)/);
+  assert.match(read('app/office-personal.js'),/try\{window\.TBA_OFFICE_AVATAR\.editor\(aussehen\)\}catch\{aussehen\.remove\(\)\}/);
+  const css=read('app/office-avatar.css');
+  assert.doesNotMatch(css,/#[0-9a-f]{3,8}\b|rgba?\(/i,'nur Farben aus den Tokens');
+  assert.match(css,/@media \(prefers-reduced-motion:no-preference\)\{\.assistant-avatar--gross\{animation:/,'Schweben nur ohne reduzierte Bewegung');
+  assert.match(css,/\.assistant-avatar\.is-fehlt\{display:none\}/,'fehlt ein Bild, verschwindet nur der Avatar');
+  assert.match(read('app/office-avatar.js'),/function planen\(\)\{\s*clearTimeout\(timer\);timer=null;\s*if\(reduziert\.matches\)return;/,'kein Blinzeln bei reduzierter Bewegung');
+});
