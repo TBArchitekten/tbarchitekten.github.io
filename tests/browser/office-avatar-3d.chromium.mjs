@@ -141,7 +141,7 @@ test('Solange das Modell lädt: Körper und Augen aus den Bildern, das (dort wei
   }finally{await page.close()}
 });
 
-test('Wechseln im Editor: die alten Bilder blitzen nie auf; Vorschaubilder aus dem Modell; «Mineral porös» heißt Marmor',async()=>{
+test('Wechseln im Editor: die alten Bilder blitzen nie auf; Vorschaubilder aus dem Modell; Marmor, Plüsch und Sonnenbrille nur in 3D',async()=>{
   const {page,errors}=await boot({dreiD:true,modellVerzoegert:900});
   try{
     const box=await editor(page);
@@ -164,11 +164,23 @@ test('Wechseln im Editor: die alten Bilder blitzen nie auf; Vorschaubilder aus d
     // Vorschaubilder: aus dem Modell (Bildadresse data:), Marmor statt Mineral.
     await page.waitForFunction(()=>[...document.querySelectorAll('.office-avatar-wahl img')].every(i=>i.src.startsWith('data:image/png')),null,{timeout:60000});
     assert.equal(await box.locator('.office-avatar-wahl[data-wert="stone"] span').innerText(),'Marmor');
+    assert.equal(await box.locator('.office-avatar-wahl[data-wert="felt"] span').innerText(),'Plüsch');
     assert.match(await page.locator(GROSS).getAttribute('aria-label'),/^Avatar: Ikosaeder in Marmor/);
+    // Sonnenbrille: nur in 3D; gewählt zeichnet das Modell die dunklen Gläser (ohne Augen dahinter).
+    const sonne=box.locator('.office-avatar-wahl[data-gruppe="brille"][data-wert="sonne"]');
+    assert.equal(await sonne.isVisible(),true);
+    await sonne.click();
+    await page.waitForFunction(sel=>document.querySelector(sel).__tba3d?.current?.state?.brille==='sonne',GROSS,{timeout:30000});
+    assert.match(await page.locator(GROSS).getAttribute('aria-label'),/; Sonnenbrille$/);
+    assert.equal(await page.locator(GROSS).evaluate(e=>e.__tba3d.current.parts.sonne.visible&&!e.__tba3d.current.parts.frame.visible&&!e.__tba3d.current.parts.eye0.visible),true);
+    await box.locator('.office-avatar-wahl[data-gruppe="brille"][data-wert="round"]').click();
+    await page.waitForFunction(sel=>document.querySelector(sel).__tba3d?.current?.state?.brille==='round',GROSS,{timeout:30000});
     if(FOTOS)await box.screenshot({path:FOTOS+'/3d-editor-vorschau.png'});
     // Aus: wieder die Bilder der v3 und der alte Name.
     await box.locator('.office-avatar-3d-schalter input').uncheck();
     assert.equal(await box.locator('.office-avatar-wahl[data-wert="stone"] span').innerText(),'Mineral porös');
+    assert.equal(await box.locator('.office-avatar-wahl[data-wert="felt"] span').innerText(),'Filz');
+    assert.equal(await box.locator('.office-avatar-wahl[data-gruppe="brille"][data-wert="sonne"]').isVisible(),false,'ohne 3D keine Sonnenbrille');
     assert.ok(await page.evaluate(()=>[...document.querySelectorAll('.office-avatar-wahl img')].every(i=>/\/avatar\/blanca-v3\//.test(i.src))));
     assert.deepEqual(errors,[]);
   }finally{await page.close()}

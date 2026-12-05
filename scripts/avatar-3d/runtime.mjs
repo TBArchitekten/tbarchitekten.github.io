@@ -1,13 +1,15 @@
 import {
  WebGLRenderer, Scene, Group, OrthographicCamera, Vector3, PMREMGenerator, Color,
- DirectionalLight, HemisphereLight, MeshPhysicalMaterial, Mesh, DoubleSide, PCFSoftShadowMap, NeutralToneMapping, SRGBColorSpace
+ DirectionalLight, HemisphereLight, MeshPhysicalMaterial, Mesh, DoubleSide, PCFSoftShadowMap, NeutralToneMapping, SRGBColorSpace,
+ BufferGeometry, Float32BufferAttribute
 } from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
 
 const forms=['tetrahedron','cube','octahedron','dodecahedron','icosahedron'];
 const finish=['chalk','ceramic','stone','felt','enamel'];
-const optics=['none','frame','round','opal','mono'], hats=['','beret','phones'];
+const optics=['none','frame','round','opal','mono','sonne'], hats=['','beret','phones'];
 const sizes=[1.43,1.19,1.34,1.38,1.31];
 const heights=[.32,.11,.08,.08,.12];
 const yaws=[0,0,0,0,0];
@@ -23,9 +25,12 @@ const obs=typeof IntersectionObserver!=='undefined'?new IntersectionObserver(es=
  for(const e of es){const i=e.target.__tba3d;if(i){i.visible=e.isIntersecting;i.dirty=true;}}
  wake();
 },{rootMargin:'12px'}):null;
+// Wie dunkel geworfene Schatten sind (1 = ganz). Gari, 05.12.2026: der Schatten hinter Brille und Zubehör sei «muy
+// fuerte/oscura», sichtbar, sobald sich der Avatar bewegt. Halb so dunkel; die Form bleibt lesbar.
+const SCHATTEN=.45;
 function light(scene,x,y,z,intensity,shade=false){
  const l=new DirectionalLight(0xfffdfa,intensity);l.position.set(x,y,z);
- if(shade){l.castShadow=true;l.shadow.mapSize.set(1024,1024);l.shadow.camera.left=-1.52;l.shadow.camera.right=1.52;l.shadow.camera.top=1.62;l.shadow.camera.bottom=-1.52;l.shadow.camera.near=.3;l.shadow.camera.far=11;l.shadow.bias=-.00015;l.shadow.normalBias=.015;l.shadow.radius=2;}
+ if(shade){l.castShadow=true;l.shadow.mapSize.set(1024,1024);l.shadow.camera.left=-1.52;l.shadow.camera.right=1.52;l.shadow.camera.top=1.62;l.shadow.camera.bottom=-1.52;l.shadow.camera.near=.3;l.shadow.camera.far=11;l.shadow.bias=-.00015;l.shadow.normalBias=.015;l.shadow.radius=2;l.shadow.intensity=SCHATTEN;}
  scene.add(l);return l;
 }
 function makeEngine(){
@@ -79,6 +84,18 @@ function grain(m,freq,amount,grain){
  return m;
 }
 const material=(color,roughness,props={})=>new MeshPhysicalMaterial({color:new Color(color),roughness,metalness:0,...props});
+// Zwei schräge, weiche Glanzstreifen oben links auf jedem Sonnenglas (uv: -1…1 vom Glasmittelpunkt aus).
+function glanzstreifen(m){
+ m.customProgramCacheKey=()=> 'tba-sonnenglas-v1';
+ m.onBeforeCompile=s=>{
+  s.vertexShader='varying vec2 tbaUv;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntbaUv=uv;');
+  s.fragmentShader='varying vec2 tbaUv;\n'+s.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+   float tbaQ=(tbaUv.x-tbaUv.y)*.7071;
+   float tbaS=(1.-smoothstep(.05,.11,abs(tbaQ+.62)))*.6+(1.-smoothstep(.02,.05,abs(tbaQ+.36)))*.4;
+   totalEmissiveRadiance+=vec3(tbaS*smoothstep(.98,.7,length(tbaUv))*.5);`);
+ };
+ return m;
+}
 // Marmor (Gari, 05.12.2026: statt «Mineral porös» «un tipo de Mármol, blanco también»): weißer Stein, poliert, mit grauen
 // Adern aus verwirbeltem Rauschen (eine breite, eine feine Schar) und leichten Wolken.
 function marmor(m){
@@ -100,7 +117,8 @@ const mats={
  chalk:grain(material(0xf8f8f4,.84),[42,42,42],.005,.047),
  ceramic:grain(material(0xfffefa,.39,{clearcoat:.13,clearcoatRoughness:.35}),[66,66,66],.0018,.018),
  stone:marmor(material(0xf7f7f5,.18,{clearcoat:.75,clearcoatRoughness:.07})),
- felt:grain(material(0xe4e1da,.95,{sheen:.45,sheenColor:new Color(0xfffefa),sheenRoughness:.84}),[59,29,75],.007,.064),
+ // Plüsch: samtig, fast weiß, Glanz an den Kanten; feines Gewebe statt groben Filzes.
+ felt:grain(material(0xf4f2ec,1,{sheen:1,sheenColor:new Color(0xffffff),sheenRoughness:.5}),[90,90,90],.0025,.03),
  enamel:grain(material(0xfafcff,.21,{clearcoat:.57,clearcoatRoughness:.24}),[50,50,50],.0014,.020),
  black:material(0x171719,.49,{clearcoat:.08,specularIntensity:.27}),
  // Zubehör schwarz, Ring und Clip in Gold (Gari, 05.12.2026: «los accesorios ... quizá deberían ser negros. Y el arete Gold»;
@@ -110,6 +128,8 @@ const mats={
  clip:material(0xe3c06a,.22,{metalness:1}),
  hat:grain(material(0x1d1d20,.9,{sheen:.7,sheenColor:new Color(0x6a6a70),sheenRoughness:.62}),[70,35,85],.0035,.05),
  lens:material(0xfafcfd,.25,{transparent:true,opacity:.145,depthWrite:false,side:DoubleSide}),
+ // Sonnengläser: fast schwarz, spiegelnd wie lackiertes Glas.
+ sonnenglas:glanzstreifen(material(0x060608,.05,{clearcoat:1,clearcoatRoughness:.02,specularIntensity:1})),
  // Kopfhörer ganz schwarz, mit Stil (Gari: «les falta estilo y además lo pondría todo negro»): Bügel Klavierlack, Muscheln
  // seidenmatt, Deckel glänzend, Gelenke dunkles Metall, Polster aus weichem Leder.
  phonesBand:material(0x0b0b0d,.14,{clearcoat:1,clearcoatRoughness:.05}),
@@ -118,6 +138,9 @@ const mats={
  phonesMetall:material(0x2a2a2f,.26,{metalness:1}),
  phonesPolster:material(0x161618,.6,{sheen:.55,sheenColor:new Color(0x3a3a3e),sheenRoughness:.5}),
 };
+// Augen und Zubehör im Durchsichtig-Durchgang (Deckkraft bleibt 1): so kommen sie nach den Plüschschalen, die sonst an
+// schrägen Flächen über den Augen lägen (three.js zeichnet Durchsichtiges immer nach allem Deckenden).
+for(const k of ['black','frame','ring','clip','hat','sonnenglas','phonesBand','phonesSchale','phonesPlatte','phonesMetall','phonesPolster'])mats[k].transparent=true;
 function category(o,part){
  if(part.startsWith('eye'))return 'black';
  const n=o.material?.name||'';
@@ -127,39 +150,86 @@ function category(o,part){
  if(n.includes('Emaille'))return 'clip';
  return 'frame';
 }
-// Fell (Gari, 05.12.2026: «el Filz creo que podemos hacerlo más peludo»; nach dem ersten Versuch: «no funciona … intenta
-// uno que sea como peludo»): 48 Schalen um den Körper. Jede Schale ist der Körper, entlang der Normalen hinausgeschoben.
-// In jeder Zelle des Raums steht ein Haar mit eigener Länge und eigenem Fuß; es ist rund und wird zur Spitze dünner, und
-// Büschel machen benachbarte Haare ähnlich lang. Am Fuß dunkel (Verdeckung), außen hell mit samtigem Glanz; die Spitzen
-// hängen leicht. Ohne Tiefe zu schreiben und vor Augen und Zubehör gezeichnet: das Fell liegt um die Augen, nie über
-// ihnen. Die Schalen werfen keine Schatten.
-const SCHALEN=48,FELL=.2,schalen=[];
-function fellSchalen(){
+// Plüsch (Gari, 05.12.2026, dritter Anlauf: «El Filz lamentablemente no funciona … otro truco para que parezca
+// peluche»). Am iPhone wurde das Fell der zweiten Fassung zu Rauschen: Haare von ein, zwei Bildpunkten flimmern, und die
+// Form verschwand. Plüsch liest sich anders: ein samtig weicher Körper (geglättete Normalen, Glanz an den Kanten) und ein
+// kurzer, weicher Flor, den man nur an der Silhouette sieht. Darum 16 kurze Schalen, deren Deckung mit dem Blickwinkel
+// wächst: von vorn unsichtbar (dort bleibt die Form), am Rand dicht. Ohne Alpha zu Abdeckung (das zitterte am iPhone).
+// Die Schalen werfen keine Schatten und werden vor Augen und Zubehör gezeichnet.
+const SCHALEN=16,FLOR=.075,schalen=[];
+function plueschSchalen(){
  if(schalen.length)return schalen;
  for(let i=0;i<SCHALEN;i++){
-  const h=(i+1)/SCHALEN, m=new MeshPhysicalMaterial({color:0xfefdfa,roughness:.86,sheen:1,sheenColor:new Color(0xffffff),sheenRoughness:.4,side:DoubleSide,depthWrite:false,alphaToCoverage:true});
-  m.customProgramCacheKey=()=> 'tba-fell-v3';
+  const h=(i+1)/SCHALEN, m=new MeshPhysicalMaterial({color:0xfdfcf8,roughness:1,sheen:1,sheenColor:new Color(0xffffff),sheenRoughness:.55,transparent:true,depthWrite:false});
+  m.customProgramCacheKey=()=> 'tba-pluesch-v1';
   m.onBeforeCompile=sh=>{
-   sh.uniforms.tbaH={value:h};sh.uniforms.tbaLen={value:FELL};
-   sh.vertexShader='uniform float tbaH;\nuniform float tbaLen;\nvarying vec3 tbaP;\nvarying vec3 tbaN;\n'+sh.vertexShader.replace('#include <begin_vertex>',
-    '#include <begin_vertex>\ntbaP=position;tbaN=normalize(objectNormal);\ntransformed+=tbaN*tbaH*tbaLen;\ntransformed.y-=tbaH*tbaH*tbaLen*.22;');
-   sh.fragmentShader='uniform float tbaH;\nvarying vec3 tbaP;\nvarying vec3 tbaN;\n'+rauschen+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-    vec3 tbaQ=tbaP*92.,tbaId=floor(tbaQ),tbaF=fract(tbaQ)-.5;
-    vec3 tbaR=vec3(tbaHash(tbaId),tbaHash(tbaId+7.13),tbaHash(tbaId+3.71))-.5;
-    float tbaBusch=tbaNoise(tbaP*5.)*.6+tbaNoise(tbaP*12.)*.4;
-    float tbaL=(.55+.45*tbaHash(tbaId+1.37))*(.75+.45*tbaBusch);
-    float tbaS=tbaH/tbaL;
-    if(tbaS>1.) discard;
-    vec3 tbaNeig=(vec3(tbaHash(tbaId+2.3),tbaHash(tbaId+5.9),tbaHash(tbaId+8.4))-.5)*1.5;
-    vec3 tbaD=tbaF-tbaR*.55-tbaNeig*tbaS*tbaS;tbaD-=tbaN*dot(tbaD,tbaN);
-    float tbaRad=.8*pow(1.-tbaS,.6);
-    diffuseColor.a=1.-smoothstep(tbaRad*.55,tbaRad,length(tbaD));
-    if(diffuseColor.a<.02) discard;
-    diffuseColor.rgb*=(.88+.12*tbaHash(tbaId+9.1))*mix(.62,1.04,pow(tbaH,.7));`);
+   sh.uniforms.tbaH={value:h};sh.uniforms.tbaLen={value:FLOR};
+   sh.vertexShader='uniform float tbaH;\nuniform float tbaLen;\nvarying vec3 tbaP;\n'+sh.vertexShader.replace('#include <begin_vertex>',
+    '#include <begin_vertex>\ntbaP=position;\ntransformed+=normalize(objectNormal)*tbaH*tbaLen;');
+   sh.fragmentShader='uniform float tbaH;\nvarying vec3 tbaP;\n'+rauschen+sh.fragmentShader
+    .replace('#include <color_fragment>',`#include <color_fragment>
+    float tbaF=tbaNoise(tbaP*150.)*.55+tbaNoise(tbaP*62.)*.3+tbaNoise(tbaP*23.)*.15;
+    float tbaFaser=smoothstep(tbaH*.9-.08,tbaH*.9+.12,tbaF);
+    diffuseColor.rgb*=mix(.82,1.02,tbaH);`)
+    .replace('#include <normal_fragment_begin>',`#include <normal_fragment_begin>
+    vec3 tbaV=isOrthographic?vec3(0.,0.,1.):normalize(vViewPosition);
+    float tbaRand=1.-abs(dot(normal,tbaV));
+    diffuseColor.a=tbaFaser*smoothstep(.05,.75,tbaRand)*(1.-tbaH*.55);
+    if(diffuseColor.a<.01) discard;`);
   };
   schalen.push(m);
  }
  return schalen;
+}
+// Für Plüsch ein weicher Körper: gleiche Punkte zusammengelegt, Normalen gemittelt (Kanten wie gepolstert).
+function glatt(geo){
+ const g=geo.clone();for(const k of Object.keys(g.attributes))if(k!=='position')g.deleteAttribute(k);
+ const m=mergeVertices(g,1e-4);m.computeVertexNormals();return m;
+}
+// Runde Brille (Gari, 05.12.2026: «para algunas formas aparecen circulares y para otras ovalados»). In Dots Modellen ist
+// die Fassung nur am Ikosaeder kreisrund, an den anderen eine Ellipse (Breite zu Höhe bis 1,27). Jeder Punkt rückt auf den
+// Kreis gleicher Fläche; sein Abstand zur Mittellinie (die Strichstärke) bleibt, die Normalen drehen mit.
+function kreisrund(geo){
+ const p=geo.attributes.position,n=geo.attributes.normal;geo.computeBoundingBox();
+ const b=geo.boundingBox,cx=(b.min.x+b.max.x)/2,cy=(b.min.y+b.max.y)/2,a=(b.max.x-b.min.x)/2,c=(b.max.y-b.min.y)/2;
+ let lo=Infinity,hi=-Infinity;
+ for(let i=0;i<p.count;i++){const x=p.getX(i)-cx,y=p.getY(i)-cy;if(x>0&&Math.abs(y)<c*.08){lo=Math.min(lo,x);hi=Math.max(hi,x);}}
+ const t=hi>lo?hi-lo:.04,A=a-t/2,B=c-t/2,R=Math.sqrt(a*c)-t/2;
+ if(Math.abs(A-B)<1e-4)return;
+ for(let i=0;i<p.count;i++){
+  const x=p.getX(i)-cx,y=p.getY(i)-cy,w=Math.atan2(y,x),r=Math.hypot(x,y);
+  const mitte=A*B/Math.hypot(B*Math.cos(w),A*Math.sin(w)),neu=R+(r-mitte);
+  p.setXY(i,cx+neu*Math.cos(w),cy+neu*Math.sin(w));
+  if(n){const d=w-Math.atan2(Math.sin(w)/(B*B),Math.cos(w)/(A*A)),cs=Math.cos(d),sn=Math.sin(d),nx=n.getX(i),ny=n.getY(i);n.setXY(i,nx*cs-ny*sn,nx*sn+ny*cs);}
+ }
+ p.needsUpdate=true;if(n)n.needsUpdate=true;geo.computeBoundingBox();geo.computeBoundingSphere();
+}
+// Sonnenbrille (Gari, 05.12.2026: «lentes oscuros como los de Dot»): die rechteckige Fassung mit dunklen, spiegelnden
+// Gläsern. Jedes Glas folgt der Innenkante seiner Fassung (72 Winkelschritte), liegt in ihrer Ebene und reicht ein Stück
+// unter den Rand, damit keine Fuge bleibt.
+function glas(geo){
+ const p=geo.attributes.position;geo.computeBoundingBox();
+ const b=geo.boundingBox,cx=(b.min.x+b.max.x)/2,cy=(b.min.y+b.max.y)/2,N=72,innen=new Array(N).fill(Infinity),aussen=new Array(N).fill(0);
+ let mx=0,my=0,mz=0,xx=0,yy=0,xy=0,xz=0,yz=0;const k=p.count;
+ for(let i=0;i<k;i++){
+  const x=p.getX(i)-cx,y=p.getY(i)-cy,z=p.getZ(i),r=Math.hypot(x,y),j=((Math.round(Math.atan2(y,x)/(2*Math.PI)*N)%N)+N)%N;
+  mx+=x;my+=y;mz+=z;xx+=x*x;yy+=y*y;xy+=x*y;xz+=x*z;yz+=y*z;innen[j]=Math.min(innen[j],r);aussen[j]=Math.max(aussen[j],r);
+ }
+ mx/=k;my/=k;mz/=k;const Sxx=xx/k-mx*mx,Syy=yy/k-my*my,Sxy=xy/k-mx*my,Sxz=xz/k-mx*mz,Syz=yz/k-my*mz,det=Sxx*Syy-Sxy*Sxy||1e-9;
+ const ga=(Sxz*Syy-Syz*Sxy)/det,gb=(Syz*Sxx-Sxz*Sxy)/det,gc=mz-ga*mx-gb*my,z=(x,y)=>ga*x+gb*y+gc;
+ for(let j=0;j<N;j++)if(!isFinite(innen[j])){let v=1;while(!isFinite(innen[(j+v)%N])&&v<N)v++;innen[j]=innen[(j+v)%N];aussen[j]=aussen[(j+v)%N];}
+ const staerke=[...aussen.map((v,j)=>v-innen[j])].sort((u,v)=>u-v)[N>>1];
+ const pos=[0,0,z(0,0)].map((v,i)=>i===0?cx:i===1?cy:v),nn=new Array(3*(N+1)),idx=[];
+ const len=Math.hypot(ga,gb,1),nx=-ga/len,ny=-gb/len,nz=1/len;
+ for(let j=0;j<N;j++){
+  const r=(innen[(j+N-1)%N]+innen[j]*2+innen[(j+1)%N])/4+staerke*.45,w=j/N*2*Math.PI,x=r*Math.cos(w),y=r*Math.sin(w);
+  pos.push(cx+x,cy+y,z(x,y));idx.push(0,j+1,(j+1)%N+1);
+ }
+ for(let j=0;j<=N;j++){nn[3*j]=nx;nn[3*j+1]=ny;nn[3*j+2]=nz;}
+ const rx=(b.max.x-b.min.x)/2,ry=(b.max.y-b.min.y)/2,uv=[];
+ for(let j=0;j<=N;j++)uv.push((pos[3*j]-cx)/rx,(pos[3*j+1]-cy)/ry);
+ const g=new BufferGeometry();g.setAttribute('position',new Float32BufferAttribute(pos,3));g.setAttribute('normal',new Float32BufferAttribute(nn,3));g.setAttribute('uv',new Float32BufferAttribute(uv,2));g.setIndex(idx);
+ return g;
 }
 // Teile der Kopfhörer nach ihrer Rolle (aus dem Material im Blender-Modell): Gelenke, Polster, Deckel, Muscheln, Bügel.
 const kopfhoerer=(o,art)=>art==='ring'?'phonesMetall':art==='hat'?'phonesPolster':art==='clip'?'phonesPlatte':o.scale.x<.5?'phonesSchale':'phonesBand';
@@ -176,6 +246,14 @@ function load(form,source){
     o.userData.key=k==='phones'?kopfhoerer(o,art):art;o.material=mats[o.userData.key]||mats.ceramic;
     if(k==='phones'&&o.userData.key!=='phonesBand'&&o.userData.key!=='phonesMetall')o.scale.multiplyScalar(1.16);
    }});
+   parts.round.traverse(o=>{if(o.isMesh&&o.geometry.attributes.position.count>300)kreisrund(o.geometry);});
+   const sonne=parts.frame.clone(true);sonne.name='part_sonne';
+   const ringe=[];sonne.traverse(o=>{if(o.isMesh&&o.geometry.attributes.position.count>300)ringe.push(o);});
+   for(const o of ringe){const g=new Mesh(glas(o.geometry),mats.sonnenglas);g.userData.key='sonnenglas';o.add(g);}
+   const mitte=new Vector3();for(const o of ringe){o.geometry.computeBoundingBox();mitte.add(o.geometry.boundingBox.getCenter(new Vector3()));}
+   mitte.multiplyScalar(1/Math.max(1,ringe.length));const gross=form==='tetrahedron'?1.08:1.2;
+   sonne.scale.setScalar(gross);sonne.position.copy(mitte).multiplyScalar(1-gross);
+   parts.frame.parent.add(sonne);
    return {g:g.scene};
   });
   sources.set(key,promise);
@@ -189,7 +267,8 @@ function instance(proto,state){
  let body;parts.body.traverse(o=>{if(o.isMesh)body=o;});body.material=mats[state.oberflaeche];
  const schalen=[];
  if(state.oberflaeche==='felt'){
-  fellSchalen().forEach((m,k)=>{const sh=new Mesh(body.geometry,m);sh.frustumCulled=false;sh.userData.fell=true;sh.renderOrder=1+k/1000;body.add(sh);schalen.push(sh);});
+  body.geometry=proto.weich??=glatt(body.geometry);
+  plueschSchalen().forEach((m,k)=>{const sh=new Mesh(body.geometry,m);sh.frustumCulled=false;sh.userData.fell=true;sh.renderOrder=1+k/1000;body.add(sh);schalen.push(sh);});
  }
  model.traverse(o=>{if(o.isMesh){const weich=o.material===mats.lens||o.userData.fell===true;o.castShadow=!weich;o.receiveShadow=o.material!==mats.lens;if(o.material===mats.lens)o.renderOrder=3;else if(o.userData.key&&o.userData.key!=='body')o.renderOrder=2;}});
  return {model,parts,state,schalen};
@@ -197,10 +276,11 @@ function instance(proto,state){
 // Ein Bild eines Modells in der Größe px (Gerätepixel). o: pose, yaw, pitch, neigung, hoehe; nurKoerper für Vorschaubilder.
 function abbilden(e,cur,o){
  const {model,parts,state,schalen}=cur,f=forms.indexOf(state.form),scale=sizes[f];
- const active=o.nurKoerper?['body']:[state.brille,state.kopf,state.ring?'ring':'',state.clip?'clip':'','eye'+(o.pose||0),'body'];
+ // Hinter Sonnengläsern keine Augen: am Würfel und Oktaeder ragten die hohen Augen oben und unten heraus.
+ const active=o.nurKoerper?['body']:[state.brille,state.kopf,state.ring?'ring':'',state.clip?'clip':'',state.brille==='sonne'?'':'eye'+(o.pose||0),'body'];
  for(const [k,node] of Object.entries(parts))node.visible=active.includes(k);
- // Fell: etwa eine Schale je Bildpunkt Haarlänge (klein 12, groß bis 48); mehr sieht man nicht, es kostet nur.
- if(schalen?.length){const n=Math.max(12,Math.min(SCHALEN,Math.round(FELL*o.px/(2*scale))));
+ // Plüsch: etwa eine Schale je Bildpunkt Florhöhe (klein 6, groß 16); mehr sieht man nicht, es kostet nur.
+ if(schalen?.length){const n=Math.max(6,Math.min(SCHALEN,Math.round(FLOR*o.px/(2*scale))));
   schalen.forEach((sh,k)=>{sh.visible=Math.floor((k+1)*n/SCHALEN)>Math.floor(k*n/SCHALEN);});}
  model.rotation.set(o.pitch||0,yaws[f]+(o.yaw||0),o.neigung||0,'YXZ');
  model.position.set(0,o.hoehe||0,0);

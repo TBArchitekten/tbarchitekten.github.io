@@ -88,5 +88,21 @@ Ziehen) und mit «Blick zurücksetzen» wieder nach vorn stellen.
     Bilder der v3 kommen nur noch beim ersten Laden und als Rückfall. Die Vorschaubilder der Knöpfe (Form, Oberfläche)
     kommen bei eingeschalteter 3D-Ansicht aus dem Modell (`TBA_AVATAR_3D.bild`, nur der Körper); dafür lädt der Editor
     alle fünf Modelle einmal (zusammen etwa 2,6 MB), der Kopf des Chats weiter nur das gewählte.
+- **Dritte Runde (Gari, 05.12.2026, 13:33, am iPhone):** «El Filz lamentablemente no funciona … otro truco para que
+  parezca peluche», runde Brille an manchen Formen oval, «lentes oscuros como los de Dot», der Schatten hinter Brille und
+  Zubehör «muy fuerte/oscura».
+  - *Plüsch statt Fell:* Am iPhone wurde das Fell zu Rauschen (Haare von ein, zwei Bildpunkten flimmern, Alpha zu
+    Abdeckung zitterte), und die Form ging verloren. Jetzt ein samtiger Körper mit geglätteten Normalen (Kanten wie
+    gepolstert, Glanz an den Rändern) und ein kurzer, weicher Flor aus 16 Schalen, dessen Deckung mit dem Blickwinkel
+    wächst: von vorn unsichtbar, an der Silhouette dicht. Augen und Zubehör werden danach gezeichnet (im
+    Durchsichtig-Durchgang, Deckkraft 1). In der 3D-Ansicht heißt «Filz» «Plüsch»; die Bilder der v3 bleiben Filz.
+  - *Runde Brille:* In Dots Modellen ist sie nur am Ikosaeder ein Kreis, sonst eine Ellipse (Breite zu Höhe 1,16 am
+    Tetraeder, 1,27 an Würfel, Oktaeder und Dodekaeder). Beim Laden rückt jeder Punkt der Fassung auf den Kreis gleicher
+    Fläche; Strichstärke und Steg bleiben. Die Bilder der v3 sind davon nicht betroffen.
+  - *Sonnenbrille* (`brille: 'sonne'`, nur in der 3D-Ansicht wählbar): die rechteckige Fassung, 1,2-fach (am Tetraeder
+    1,08), mit fast schwarzen, spiegelnden Gläsern und zwei schrägen Glanzstreifen; die Augen dahinter werden nicht
+    gezeichnet. Ohne 3D zeigt das Bild die rechteckige Fassung der v3 (dort ist alles Zubehör weiß). Gespeichert wird der
+    Wert wie jeder andere in `assistant_avatar`.
+  - *Schatten:* geworfene Schatten (Brille, Zubehör, Mütze) halb so dunkel (`shadow.intensity` 0,45).
 - **Nicht im Repository:** die bearbeitbaren Blender-Dateien und Dots Bauskript (in Dots Paket bei Gari).
 - Tests: `tests/office-avatar-3d.test.mjs`, `tests/browser/office-avatar-3d.chromium.mjs` (WebGL 2 in Software).

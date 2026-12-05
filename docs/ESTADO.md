@@ -1,5 +1,7 @@
 # TBA Office · Estado actual
 
+**Stand 05.12.2026 · Claude · Avatar 3D, dritte Runde:** Im 3D-Test ist «Filz» jetzt Plüsch (weich, Flor nur am Rand), die runde Brille ist auf allen Formen rund, es gibt eine Sonnenbrille (nur in 3D), und die Schatten von Brille und Zubehör sind heller.
+
 **Stand 05.12.2026 · Claude · Avatar 3D, zweite Runde:** Im 3D-Test ist der Filz ein weißes Fell, «Mineral porös» heißt Marmor (weiß mit feinen Adern), die Kopfhörer sind ganz schwarz; beim Wechseln im Editor bleibt das 3D-Bild stehen, die Knöpfe zeigen die Formen aus dem Modell.
 
 **Stand 05.12.2026 · Claude · Vorschläge:** Kennt die App eine Art von Vorschlag nicht (ältere Fassung im Speicher), sagt sie «Lade die App neu» und ändert nichts.

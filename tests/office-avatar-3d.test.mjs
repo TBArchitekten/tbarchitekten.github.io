@@ -12,10 +12,11 @@ const TEILE = ['beret', 'body', 'clip', 'eye0', 'eye1', 'eye2', 'eye3', 'frame',
 
 test('Das gebaute Skript ist das aus scripts/avatar-3d/runtime.mjs (three 0.180.0, esbuild 0.25.11), mit Lizenz', () => {
   // Am 05.12.2026 zuerst byte-gleich mit Dots Lieferung nachgebaut, dann mit Garis Feinschliff neu gebaut (schwarzes
-  // Zubehör, Gold, Fell, neutrale Töne; danach Marmor, Kopfhörer ganz schwarz, Fell in dritter Fassung, kein Aufblitzen).
+  // Zubehör, Gold, Fell, neutrale Töne; danach Marmor, Kopfhörer ganz schwarz, Fell in dritter Fassung, kein Aufblitzen;
+  // dann Plüsch statt Fell, runde Brille kreisrund, Sonnenbrille, hellere Schatten).
   // Wer neu baut, trägt hier die neue Prüfsumme ein.
   assert.equal(createHash('sha256').update(read('app/office-avatar-3d.js')).digest('hex'),
-    'f9f4ec3a0c6f0b21017992729c92610b6376d3fad9f6c53ae17c7b39565a1340');
+    '1add150cae469b1fa3ae07ee6e89949e2a6fb7bcd8a07987b257a07544358523');
   assert.match(text('app/office-avatar-3d.js'), /@license[\s\S]{0,120}three\.js authors[\s\S]{0,60}SPDX-License-Identifier: MIT/i);
   assert.match(text('app/office-avatar-3d.LICENSE.txt'), /^The MIT License\n\nCopyright © 2010-2025 three\.js authors/);
   assert.match(text('scripts/avatar-3d/README.md'), /three@0\.180\.0 esbuild@0\.25\.11/);
@@ -31,12 +32,23 @@ test('Der Renderer lädt nur die eigenen Modelle, ohne Netz nach außen', () => 
   // Feinschliff (Gari, 05.12.2026): Zubehör schwarz, Ring und Clip in Gold, Fell aus Schalen, die nie über den Augen liegen.
   assert.match(src, / frame:material\(0x161618,/);
   assert.match(src, / ring:material\(0xe3c06a,\.24,\{metalness:1\}\),\n clip:material\(0xe3c06a,\.22,\{metalness:1\}\),/);
-  assert.match(src, /const SCHALEN=48,FELL=\.2,schalen=\[\];/);
-  assert.match(src, /side:DoubleSide,depthWrite:false,alphaToCoverage:true\}\);/, 'das Fell schreibt keine Tiefe, weiche Spitzen');
-  assert.match(src, /m\.customProgramCacheKey=\(\)=> 'tba-fell-v3';/);
-  assert.doesNotMatch(src, /function fibers\(/, 'die Linienhaare der ersten Fassung sind weg');
-  // Etwa eine Schale je Bildpunkt Haarlänge: klein 12, im Editor rund 27, groß bis 48 (gleiches Bild, halbe Last).
-  assert.match(src, /const n=Math\.max\(12,Math\.min\(SCHALEN,Math\.round\(FELL\*o\.px\/\(2\*scale\)\)\)\);/);
+  // Plüsch (dritter Anlauf, Gari: «el Filz lamentablemente no funciona»): kurzer Flor nur an der Silhouette, ohne Alpha
+  // zu Abdeckung (das zitterte am iPhone), auf einem geglätteten, samtigen Körper.
+  assert.match(src, /const SCHALEN=16,FLOR=\.075,schalen=\[\];/);
+  assert.match(src, /m\.customProgramCacheKey=\(\)=> 'tba-pluesch-v1';/);
+  assert.match(src, /float tbaRand=1\.-abs\(dot\(normal,tbaV\)\);/, 'Deckung wächst mit dem Blickwinkel');
+  assert.doesNotMatch(src, /alphaToCoverage|tba-fell-v3|function fibers\(/, 'keine Haare der ersten und zweiten Fassung');
+  assert.match(src, /body\.geometry=proto\.weich\?\?=glatt\(body\.geometry\);/);
+  assert.match(src, /for\(const k of \['black','frame','ring','clip','hat','sonnenglas',/, 'Augen und Zubehör nach dem Plüsch');
+  // Etwa eine Schale je Bildpunkt Florhöhe: klein 6, groß 16.
+  assert.match(src, /const n=Math\.max\(6,Math\.min\(SCHALEN,Math\.round\(FLOR\*o\.px\/\(2\*scale\)\)\)\);/);
+  // Runde Brille kreisrund, Sonnenbrille aus der rechteckigen Fassung mit dunklen Gläsern, Schatten halb so dunkel.
+  assert.match(src, /parts\.round\.traverse\(o=>\{if\(o\.isMesh&&o\.geometry\.attributes\.position\.count>300\)kreisrund\(o\.geometry\);\}\);/);
+  assert.match(src, /const sonne=parts\.frame\.clone\(true\);sonne\.name='part_sonne';/);
+  assert.match(src, /const optics=\['none','frame','round','opal','mono','sonne'\]/);
+  assert.match(src, /state\.brille==='sonne'\?'':'eye'\+\(o\.pose\|\|0\)/, 'hinter Sonnengläsern keine Augen');
+  assert.match(src, /const SCHATTEN=\.45;/);
+  assert.match(src, /l\.shadow\.intensity=SCHATTEN;/);
   // Die ruhige Bewegung läuft mit 20 Bildern je Sekunde; Drehen, Blinzeln und Wechsel zeichnen sofort.
   assert.match(src, /const TAKT=50;/);
   assert.match(src, /if\(i\.dirty\|\|\(motion&&ms-last>=TAKT\)\)i\.draw\(ms\);/);
@@ -74,7 +86,7 @@ test('Office: 3D nur mit dem Schalter je Gerät; ohne ihn bleiben die Bilder und
   const js = text('app/office-avatar.js');
   assert.match(js, /const DREI_D='minds-avatar-3d';/);
   assert.match(js, /const liveModule=\(el,z\)=>\{\n      if\(!dreiD\(\)\)return;/, 'ohne Schalter kein Import');
-  assert.equal((js.match(/liveImport\?\?=import\('\.\/office-avatar-3d\.js\?v=3'\)\.catch\(\(\)=>null\);/g) || []).length, 2);
+  assert.equal((js.match(/liveImport\?\?=import\('\.\/office-avatar-3d\.js\?v=4'\)\.catch\(\(\)=>null\);/g) || []).length, 2);
   assert.match(js, /if\(el\.__tba3d&&dreiD\(\)&&el\.dataset\.avatar3d==='ready'\)\{/, 'beim Wechseln kein Neuaufbau');
   assert.match(js, /if\(!an\)d\.querySelectorAll\('\.assistant-avatar'\)\.forEach\(el=>el\.__tba3d\?\.destroy\(\)\);/, 'aus heißt wieder Bilder');
   assert.match(js, /3D-Ansicht testen/);
@@ -85,6 +97,6 @@ test('Office: 3D nur mit dem Schalter je Gerät; ohne ihn bleiben die Bilder und
   const css = text('app/office-avatar.css'), drei = css.slice(css.indexOf('/* 3D-Ansicht'));
   assert.match(drei, /\.assistant-avatar\[data-avatar3d="ready"\]\{animation:none\}/, 'keine CSS-Bewegung über der eigenen');
   assert.doesNotMatch(drei, /#[0-9a-f]{3,8}\b|rgba?\(/i, 'nur Farben aus den Tokens');
-  assert.ok(text('app/index.html').includes('<script src="./office-avatar.js?v=5"></script>'));
+  assert.ok(text('app/index.html').includes('<script src="./office-avatar.js?v=6"></script>'));
   assert.ok(!text('app/index.html').includes('office-avatar-3d.js'), 'das Modul steht nicht in der Seite, es wird nur bei Bedarf geladen');
 });
