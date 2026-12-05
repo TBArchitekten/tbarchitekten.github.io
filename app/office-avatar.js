@@ -76,6 +76,16 @@
     const DREI_D='minds-avatar-3d';
     const dreiD=()=>{try{return w.localStorage.getItem(DREI_D)==='1'}catch{return false}};
     let liveImport;
+    const vorschauBilder=new Map();
+    const liveSetzen=(el,view,z,stand)=>void view.set(z).then(ok=>{
+      if(el.dataset.avatarStand!==stand||!el.isConnected)return;
+      if(el.classList.contains('assistant-avatar--gross')){
+        el.tabIndex=ok?0:-1;
+        el.closest('.office-avatar-editor')?.querySelectorAll('[data-avatar3d-control]').forEach(b=>b.hidden=!ok);
+        if(ok)el.setAttribute('aria-description','Mit den Pfeiltasten drehen.');
+      }
+      if(!ok&&!el.querySelector('img[data-koerper]')?.naturalWidth&&el.querySelector('img[data-koerper]')?.complete)el.classList.add('is-fehlt');
+    });
     const liveModule=(el,z)=>{
       if(!dreiD())return;
       const stand=el.dataset.avatarStand;
@@ -85,21 +95,12 @@
         if(!dreiD()||!el.isConnected||el.dataset.avatarStand!==stand||el.__tba3d||!w.TBA_AVATAR_3D)return;
         const gross=el.classList.contains('assistant-avatar--gross');
         const view=w.TBA_AVATAR_3D.create(el,{animated:!el.matches('.office-avatar-chatzeile .assistant-avatar'),interactive:gross});
-        if(view)void view.set(z).then(ok=>{
-          if(el.dataset.avatarStand!==stand||!el.isConnected)return;
-          if(gross){
-            el.tabIndex=ok?0:-1;
-            const actions=el.closest('.office-avatar-editor');
-            actions?.querySelectorAll('[data-avatar3d-control]').forEach(b=>b.hidden=!ok);
-            if(ok)el.setAttribute('aria-description','Mit den Pfeiltasten drehen.');
-          }
-          if(!ok&&!el.querySelector('img[data-koerper]')?.naturalWidth&&el.querySelector('img[data-koerper]')?.complete)el.classList.add('is-fehlt');
-        });
+        if(view)liveSetzen(el,view,z,stand);
       };
       if(w.TBA_AVATAR_3D){mount();return;}
       if(el.dataset.avatarPending===stand)return;
       el.dataset.avatarPending=stand;
-      liveImport??=import('./office-avatar-3d.js?v=2').catch(()=>null);
+      liveImport??=import('./office-avatar-3d.js?v=3').catch(()=>null);
       void liveImport.then(mount);
     };
     function zeichnen(el,s=zustand,pose=0){
@@ -107,14 +108,24 @@
       const z=normal(s),stand=JSON.stringify(z);
       el.classList.add('assistant-avatar');
       if(el.dataset.avatarStand===stand&&el.childElementCount){liveModule(el,z);return;}
-      el.__tba3d?.destroy();
-      el.dataset.avatarStand=stand;el.classList.remove('is-fehlt');
-      el.replaceChildren(...ebenen(z,pose).map(e=>{
+      const bilder=()=>ebenen(z,pose).map(e=>{
         const img=d.createElement('img');img.alt='';img.decoding='async';img.draggable=false;
         if(e===z.oberflaeche)img.dataset.koerper='1';if(/^eye\d$/.test(e))img.dataset.auge='1';
         img.addEventListener('error',()=>{if(img.dataset.koerper){if(!el.__tba3d)el.classList.add('is-fehlt');}else img.remove()},{once:true});
         img.src=datei(z,e);return img;
-      }));
+      });
+      // Steht schon ein 3D-Bild: es bleibt, bis das neue fertig ist; die Bilder darunter (Rückfall) werden still getauscht.
+      // Sonst blitzten beim Wechseln im Editor die alten Renderings auf (Gari, 05.12.2026).
+      if(el.__tba3d&&dreiD()&&el.dataset.avatar3d==='ready'){
+        el.dataset.avatarStand=stand;
+        el.querySelectorAll(':scope > img').forEach(i=>i.remove());
+        el.prepend(...bilder().map(img=>{img.style.visibility='hidden';return img}));
+        liveSetzen(el,el.__tba3d,z,stand);
+        return;
+      }
+      el.__tba3d?.destroy();
+      el.dataset.avatarStand=stand;el.classList.remove('is-fehlt');
+      el.replaceChildren(...bilder());
       liveModule(el,z);
       // Die anderen Augen vorladen, damit das Blinzeln nicht flackert.
       for(const p of [1,2,3]){const v=new w.Image();v.src=datei(z,'eye'+p)}
@@ -189,7 +200,7 @@
     // Editor in «Mein Assistent». Die Vorschau ändert sich sofort; gespeichert wird mit «Speichern».
     function editor(box){
       if(!box)return;
-      let vorschau=normal(zustand),hinweisText='';
+      let vorschau=normal(zustand),hinweisText='',wartetAufModul=false,modulFehlt=false;
       const el=(tag,cls,text)=>{const e=d.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
       box.replaceChildren();box.classList.add('office-avatar-editor');
       box.appendChild(el('h3',null,'Aussehen'));
@@ -244,9 +255,33 @@
       schalter.append(dreiDKnopf,dreiDText);box.appendChild(schalter);
       dreiDKnopf.addEventListener('change',()=>{dreiDSetzen(dreiDKnopf.checked);zeigen()});
 
+      function vorschau3d(img,z){
+        const key=z.form+'|'+z.oberflaeche;
+        if(img.dataset.bild3d===key)return;
+        img.dataset.bild3d=key;img.hidden=false;
+        if(vorschauBilder.has(key)){img.style.visibility='';img.src=vorschauBilder.get(key);return}
+        if(!w.TBA_AVATAR_3D?.bild&&modulFehlt){img.style.visibility='';img.src=datei(z,z.oberflaeche);return}
+        img.style.visibility='hidden';
+        if(!w.TBA_AVATAR_3D?.bild){
+          // Einmal laden; kommt das Modul nicht (offline, blockiert), zeigen die Knöpfe die bisherigen Bilder.
+          if(!wartetAufModul){wartetAufModul=true;liveImport??=import('./office-avatar-3d.js?v=3').catch(()=>null);
+            void liveImport.then(()=>{wartetAufModul=false;modulFehlt=!w.TBA_AVATAR_3D?.bild;
+              if(box.isConnected){box.querySelectorAll('img[data-bild3d]').forEach(i=>delete i.dataset.bild3d);zeigen()}})}
+          return;
+        }
+        void w.TBA_AVATAR_3D.bild({form:z.form,oberflaeche:z.oberflaeche},96,{nurKoerper:true}).then(url=>{
+          if(!url){if(img.dataset.bild3d===key){img.style.visibility='';img.src=datei(z,z.oberflaeche)}return}
+          vorschauBilder.set(key,url);
+          if(img.dataset.bild3d===key){img.src=url;img.style.visibility=''}
+        },()=>{if(img.dataset.bild3d===key){img.style.visibility='';img.src=datei(z,z.oberflaeche)}});
+      }
       function zeigen(){
         zeichnen(gross,vorschau);zeichnen(klein,vorschau);
-        gross.setAttribute('aria-label','Avatar: '+beschreibung(vorschau));
+        const drei=dreiD();
+        // In 3D ist «stone» Marmor (Gari, 05.12.2026); die Bilder der v3 zeigen noch das poröse Mineral.
+        gross.setAttribute('aria-label','Avatar: '+(drei?beschreibung(vorschau).replace('Mineral porös','Marmor'):beschreibung(vorschau)));
+        const steinName=box.querySelector('.office-avatar-wahl[data-gruppe="oberflaeche"][data-wert="stone"] span');
+        if(steinName)steinName.textContent=drei?'Marmor':name(OBERFLAECHEN,'stone');
         gross.tabIndex=gross.__tba3d?0:-1;
         dreher.hidden=frontal.hidden=!gross.__tba3d;
         if(gross.__tba3d)gross.setAttribute('aria-description','Mit den Pfeiltasten drehen.');
@@ -258,6 +293,8 @@
           const img=b.querySelector('img');
           // Vorschaubilder: jede Form in der gewählten Oberfläche, jede Oberfläche an der gewählten Form.
           if(img){const s=img.dataset.bild==='form'?{...vorschau,form:v}:{...vorschau,oberflaeche:v};const z=normal(s);
+            if(drei){vorschau3d(img,z);return}
+            delete img.dataset.bild3d;img.style.visibility='';
             const src=datei(z,z.oberflaeche);if(img.getAttribute('src')!==src){img.hidden=false;img.onerror=()=>{img.hidden=true};img.src=src}}
         });
         hinweis.textContent=hinweisText;

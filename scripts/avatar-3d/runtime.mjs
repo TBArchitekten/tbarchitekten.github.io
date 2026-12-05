@@ -1,7 +1,6 @@
 import {
- WebGLRenderer, Scene, Group, OrthographicCamera, Vector3, Matrix3, Box3, PMREMGenerator, Color,
- DirectionalLight, HemisphereLight, MeshStandardMaterial, MeshPhysicalMaterial, Mesh, BufferGeometry,
- Float32BufferAttribute, DoubleSide, PCFSoftShadowMap, NeutralToneMapping, SRGBColorSpace
+ WebGLRenderer, Scene, Group, OrthographicCamera, Vector3, PMREMGenerator, Color,
+ DirectionalLight, HemisphereLight, MeshPhysicalMaterial, Mesh, DoubleSide, PCFSoftShadowMap, NeutralToneMapping, SRGBColorSpace
 } from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
@@ -18,6 +17,8 @@ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const loader=new GLTFLoader(), sources=new Map(), buckets=new Map();
 const all=new Set();
 let engine, unavailable=false, raf=0, last=0;
+// Die ruhige Bewegung braucht keine 30 Bilder je Sekunde: sie verschiebt weniger als einen halben Bildpunkt je Bild.
+const TAKT=50;
 const obs=typeof IntersectionObserver!=='undefined'?new IntersectionObserver(es=>{
  for(const e of es){const i=e.target.__tba3d;if(i){i.visible=e.isIntersecting;i.dirty=true;}}
  wake();
@@ -78,11 +79,28 @@ function grain(m,freq,amount,grain){
  return m;
 }
 const material=(color,roughness,props={})=>new MeshPhysicalMaterial({color:new Color(color),roughness,metalness:0,...props});
+// Marmor (Gari, 05.12.2026: statt «Mineral porös» «un tipo de Mármol, blanco también»): weißer Stein, poliert, mit grauen
+// Adern aus verwirbeltem Rauschen (eine breite, eine feine Schar) und leichten Wolken.
+function marmor(m){
+ m.customProgramCacheKey=()=> 'tba-marmor-v1';
+ m.onBeforeCompile=s=>{
+  s.vertexShader='varying vec3 tbaLocal;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntbaLocal=position;');
+  s.fragmentShader=s.fragmentShader.replace('#include <color_pars_fragment>','#include <color_pars_fragment>\nvarying vec3 tbaLocal;\n'+rauschen);
+  s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+   vec3 tbaQ=tbaLocal*1.6;
+   float tbaT=tbaNoise(tbaQ*2.)*.55+tbaNoise(tbaQ*4.3)*.27+tbaNoise(tbaQ*9.1)*.12+tbaNoise(tbaQ*19.)*.06;
+   float tbaA=abs(sin((tbaQ.x*1.3+tbaQ.y*.9-tbaQ.z*.6)*2.6+tbaT*7.5));
+   float tbaB=abs(sin((tbaQ.y*1.7-tbaQ.x*.45+tbaQ.z*1.1)*4.7+tbaT*11.));
+   float tbaAder=clamp((1.-smoothstep(0.,.1,tbaA))*.85+(1.-smoothstep(0.,.045,tbaB))*.45,0.,1.);
+   diffuseColor.rgb=mix(diffuseColor.rgb*(1.-tbaNoise(tbaQ*1.3)*.06),vec3(.3,.32,.35),tbaAder*.85);`);
+ };
+ return m;
+}
 const mats={
  chalk:grain(material(0xf8f8f4,.84),[42,42,42],.005,.047),
  ceramic:grain(material(0xfffefa,.39,{clearcoat:.13,clearcoatRoughness:.35}),[66,66,66],.0018,.018),
- stone:grain(material(0xf9faf9,.68),[25,26,25],.021,.18),
- felt:grain(material(0xfdfcf7,.91,{sheen:.45,sheenColor:new Color(0xfffefa),sheenRoughness:.84}),[59,29,75],.007,.064),
+ stone:marmor(material(0xf7f7f5,.18,{clearcoat:.75,clearcoatRoughness:.07})),
+ felt:grain(material(0xe4e1da,.95,{sheen:.45,sheenColor:new Color(0xfffefa),sheenRoughness:.84}),[59,29,75],.007,.064),
  enamel:grain(material(0xfafcff,.21,{clearcoat:.57,clearcoatRoughness:.24}),[50,50,50],.0014,.020),
  black:material(0x171719,.49,{clearcoat:.08,specularIntensity:.27}),
  // Zubehör schwarz, Ring und Clip in Gold (Gari, 05.12.2026: «los accesorios ... quizá deberían ser negros. Y el arete Gold»;
@@ -92,7 +110,13 @@ const mats={
  clip:material(0xe3c06a,.22,{metalness:1}),
  hat:grain(material(0x1d1d20,.9,{sheen:.7,sheenColor:new Color(0x6a6a70),sheenRoughness:.62}),[70,35,85],.0035,.05),
  lens:material(0xfafcfd,.25,{transparent:true,opacity:.145,depthWrite:false,side:DoubleSide}),
- fur:new MeshStandardMaterial({color:0xfdfcf8,roughness:.96,vertexColors:true,side:DoubleSide}),
+ // Kopfhörer ganz schwarz, mit Stil (Gari: «les falta estilo y además lo pondría todo negro»): Bügel Klavierlack, Muscheln
+ // seidenmatt, Deckel glänzend, Gelenke dunkles Metall, Polster aus weichem Leder.
+ phonesBand:material(0x0b0b0d,.14,{clearcoat:1,clearcoatRoughness:.05}),
+ phonesSchale:material(0x111113,.42,{clearcoat:.3,clearcoatRoughness:.3}),
+ phonesPlatte:material(0x0a0a0c,.18,{metalness:.5,clearcoat:1,clearcoatRoughness:.04}),
+ phonesMetall:material(0x2a2a2f,.26,{metalness:1}),
+ phonesPolster:material(0x161618,.6,{sheen:.55,sheenColor:new Color(0x3a3a3e),sheenRoughness:.5}),
 };
 function category(o,part){
  if(part.startsWith('eye'))return 'black';
@@ -103,72 +127,42 @@ function category(o,part){
  if(n.includes('Emaille'))return 'clip';
  return 'frame';
 }
-function fibers(body){
- const positions=[],colors=[];
- const v=body.geometry.getAttribute('position'),n=body.geometry.getAttribute('normal'),ix=body.geometry.index;
- if(!v||!n)return null;
- const a=new Vector3(),b=new Vector3(),c=new Vector3(),q=new Vector3(),r=new Vector3(),face=new Vector3();
- const tri=[],cum=[];let total=0;
- for(let j=0;j<(ix?.count??v.count);j+=3){
-  const ia=ix?ix.getX(j):j,ib=ix?ix.getX(j+1):j+1,ic=ix?ix.getX(j+2):j+2;
-  a.fromBufferAttribute(v,ia);b.fromBufferAttribute(v,ib);c.fromBufferAttribute(v,ic);
-  const area=q.subVectors(b,a).cross(r.subVectors(c,a)).length();
-  if(area>1e-10){total+=area;tri.push([ia,ib,ic]);cum.push(total);}
- }
- if(!total)return null;
- let seed=180773;const rng=()=>{seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return (seed>>>0)/4294967296;};
- const root=new Vector3(),nn=new Vector3(),t=new Vector3(),u=new Vector3(),lean=new Vector3();
- const one=new Vector3(),two=new Vector3(),tip=new Vector3(),side=new Vector3(),h0=new Vector3(),h1=new Vector3(),h2=new Vector3(),axis=new Vector3(.11,.82,.39);
- function add(p,k){positions.push(p.x,p.y,p.z);colors.push(k,k,k);}
- for(let j=0;j<8300;j++){
-  const p=rng()*total;let lo=0,hi=cum.length-1;while(lo<hi){const md=(lo+hi)>>1;if(cum[md]<p)lo=md+1;else hi=md;}
-  const [ia,ib,ic]=tri[lo];
-  let x=rng(),y=rng();if(x+y>1){x=1-x;y=1-y;}
-  const z=1-x-y;
-  root.fromBufferAttribute(v,ia).multiplyScalar(z).addScaledVector(a.fromBufferAttribute(v,ib),x).addScaledVector(b.fromBufferAttribute(v,ic),y);
-  nn.fromBufferAttribute(n,ia).multiplyScalar(z).addScaledVector(a.fromBufferAttribute(n,ib),x).addScaledVector(b.fromBufferAttribute(n,ic),y).normalize();
-  t.crossVectors(nn,axis);if(t.lengthSq()<.01)t.crossVectors(nn,new Vector3(1,0,0));t.normalize();u.crossVectors(nn,t).normalize();
-  const angle=rng()*Math.PI*2;lean.copy(t).multiplyScalar(Math.cos(angle)).addScaledVector(u,Math.sin(angle));
-  const len=(.019+(j%8===0?.077:.056)*rng()**1.55)*(1+.12*Math.sin(29*root.x+19*root.y));
-  const w=.00135+.0013*rng(), bend=.25+.7*rng(), bright=.86+.14*rng();
-  h0.copy(root).addScaledVector(nn,-.003);
-  h1.copy(root).addScaledVector(nn,len*.52).addScaledVector(lean,len*.28*bend);
-  h2.copy(root).addScaledVector(nn,len).addScaledVector(lean,len*bend);
-  for(const s of [t,u]){
-   one.copy(h0).addScaledVector(s,w);two.copy(h0).addScaledVector(s,-w);
-   q.copy(h1).addScaledVector(s,w*.62);r.copy(h1).addScaledVector(s,-w*.62);
-   add(one,bright*.92);add(two,bright*.92);add(q,bright);add(two,bright*.92);add(r,bright);add(q,bright);
-   add(q,bright);add(r,bright);add(h2,1);
-  }
- }
- const geo=new BufferGeometry();geo.setAttribute('position',new Float32BufferAttribute(positions,3));geo.setAttribute('color',new Float32BufferAttribute(colors,3));geo.computeVertexNormals();geo.computeBoundingSphere();return geo;
-}
-// Fell (Gari, 05.12.2026: «el Filz creo que podemos hacerlo más peludo»): Schalen um den Körper. Jede Schale ist der Körper,
-// entlang der Normalen hinausgeschoben; ein Rauschen im Raum entscheidet, ob an einer Stelle ein Haar bis in diese Höhe
-// reicht (Büschel und einzelne Haare). Innen dunkler, außen heller; die Spitzen hängen leicht nach unten. Die Schalen
-// werfen keine Schatten, und die Haare stehen fest im Körper: beim Wiegen bewegen sie sich mit.
-const SCHALEN=32,FELL=.18,schalen=[];
+// Fell (Gari, 05.12.2026: «el Filz creo que podemos hacerlo más peludo»; nach dem ersten Versuch: «no funciona … intenta
+// uno que sea como peludo»): 48 Schalen um den Körper. Jede Schale ist der Körper, entlang der Normalen hinausgeschoben.
+// In jeder Zelle des Raums steht ein Haar mit eigener Länge und eigenem Fuß; es ist rund und wird zur Spitze dünner, und
+// Büschel machen benachbarte Haare ähnlich lang. Am Fuß dunkel (Verdeckung), außen hell mit samtigem Glanz; die Spitzen
+// hängen leicht. Ohne Tiefe zu schreiben und vor Augen und Zubehör gezeichnet: das Fell liegt um die Augen, nie über
+// ihnen. Die Schalen werfen keine Schatten.
+const SCHALEN=48,FELL=.2,schalen=[];
 function fellSchalen(){
  if(schalen.length)return schalen;
  for(let i=0;i<SCHALEN;i++){
-  // Ohne Tiefe zu schreiben und vor Augen und Zubehör gezeichnet: das Fell liegt um die Augen, nie über ihnen.
-  const h=(i+1)/SCHALEN, m=new MeshStandardMaterial({color:0xfdfcf8,roughness:.94,side:DoubleSide,depthWrite:false});
-  m.customProgramCacheKey=()=> 'tba-fell-v1';
+  const h=(i+1)/SCHALEN, m=new MeshPhysicalMaterial({color:0xfefdfa,roughness:.86,sheen:1,sheenColor:new Color(0xffffff),sheenRoughness:.4,side:DoubleSide,depthWrite:false,alphaToCoverage:true});
+  m.customProgramCacheKey=()=> 'tba-fell-v3';
   m.onBeforeCompile=sh=>{
    sh.uniforms.tbaH={value:h};sh.uniforms.tbaLen={value:FELL};
-   sh.vertexShader='uniform float tbaH;\nuniform float tbaLen;\nvarying vec3 tbaP;\n'+sh.vertexShader.replace('#include <begin_vertex>',
-    '#include <begin_vertex>\ntbaP=position;\ntransformed+=normalize(objectNormal)*tbaH*tbaLen;\ntransformed.y-=tbaH*tbaH*tbaLen*.18;');
-   sh.fragmentShader='uniform float tbaH;\nvarying vec3 tbaP;\n'+rauschen+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-    float tbaHaar=tbaHash(floor(tbaP*170.));
-    float tbaBusch=tbaNoise(tbaP*6.)*.5+tbaNoise(tbaP*17.)*.5;
-    float tbaLaenge=tbaHaar*.55+tbaBusch*.62;
-    if(tbaLaenge<tbaH) discard;
-    diffuseColor.rgb*=mix(.6,1.04,pow(tbaH,.65));`);
+   sh.vertexShader='uniform float tbaH;\nuniform float tbaLen;\nvarying vec3 tbaP;\nvarying vec3 tbaN;\n'+sh.vertexShader.replace('#include <begin_vertex>',
+    '#include <begin_vertex>\ntbaP=position;tbaN=normalize(objectNormal);\ntransformed+=tbaN*tbaH*tbaLen;\ntransformed.y-=tbaH*tbaH*tbaLen*.22;');
+   sh.fragmentShader='uniform float tbaH;\nvarying vec3 tbaP;\nvarying vec3 tbaN;\n'+rauschen+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+    vec3 tbaQ=tbaP*92.,tbaId=floor(tbaQ),tbaF=fract(tbaQ)-.5;
+    vec3 tbaR=vec3(tbaHash(tbaId),tbaHash(tbaId+7.13),tbaHash(tbaId+3.71))-.5;
+    float tbaBusch=tbaNoise(tbaP*5.)*.6+tbaNoise(tbaP*12.)*.4;
+    float tbaL=(.55+.45*tbaHash(tbaId+1.37))*(.75+.45*tbaBusch);
+    float tbaS=tbaH/tbaL;
+    if(tbaS>1.) discard;
+    vec3 tbaNeig=(vec3(tbaHash(tbaId+2.3),tbaHash(tbaId+5.9),tbaHash(tbaId+8.4))-.5)*1.5;
+    vec3 tbaD=tbaF-tbaR*.55-tbaNeig*tbaS*tbaS;tbaD-=tbaN*dot(tbaD,tbaN);
+    float tbaRad=.8*pow(1.-tbaS,.6);
+    diffuseColor.a=1.-smoothstep(tbaRad*.55,tbaRad,length(tbaD));
+    if(diffuseColor.a<.02) discard;
+    diffuseColor.rgb*=(.88+.12*tbaHash(tbaId+9.1))*mix(.62,1.04,pow(tbaH,.7));`);
   };
   schalen.push(m);
  }
  return schalen;
 }
+// Teile der Kopfhörer nach ihrer Rolle (aus dem Material im Blender-Modell): Gelenke, Polster, Deckel, Muscheln, Bügel.
+const kopfhoerer=(o,art)=>art==='ring'?'phonesMetall':art==='hat'?'phonesPolster':art==='clip'?'phonesPlatte':o.scale.x<.5?'phonesSchale':'phonesBand';
 function load(form,source){
  const u=source(form),key=form+'|'+u.length+'|'+u.slice(-32);
  if(!sources.has(key)){
@@ -177,8 +171,12 @@ function load(form,source){
    g.scene.traverse(o=>{if(o.name.startsWith('part_'))parts[o.name.slice(5)]=o;});
    for(const k of ['body','eye0','eye1','eye2','eye3','frame','round','opal','mono','beret','phones','ring','clip'])
     if(!parts[k])throw Error('Missing 3D module: '+form+' '+k);
-   for(const [k,node] of Object.entries(parts))node.traverse(o=>{if(o.isMesh){o.userData.key=k==='body'?'body':category(o,k);o.material=mats[o.userData.key]||mats.ceramic;}});
-   return {g:g.scene,fur:null};
+   for(const [k,node] of Object.entries(parts))node.traverse(o=>{if(o.isMesh){
+    const art=k==='body'?'body':category(o,k);
+    o.userData.key=k==='phones'?kopfhoerer(o,art):art;o.material=mats[o.userData.key]||mats.ceramic;
+    if(k==='phones'&&o.userData.key!=='phonesBand'&&o.userData.key!=='phonesMetall')o.scale.multiplyScalar(1.16);
+   }});
+   return {g:g.scene};
   });
   sources.set(key,promise);
   promise.catch(()=>sources.delete(key));
@@ -189,13 +187,39 @@ function instance(proto,state){
  const model=proto.g.clone(true), parts={};
  model.traverse(o=>{if(o.name.startsWith('part_'))parts[o.name.slice(5)]=o;});
  let body;parts.body.traverse(o=>{if(o.isMesh)body=o;});body.material=mats[state.oberflaeche];
+ const schalen=[];
  if(state.oberflaeche==='felt'){
-  proto.fur??=fibers(body);
-  if(proto.fur){const fur=new Mesh(proto.fur,mats.fur);fur.frustumCulled=false;body.add(fur);}
-  fellSchalen().forEach((m,k)=>{const sh=new Mesh(body.geometry,m);sh.frustumCulled=false;sh.userData.fell=true;sh.renderOrder=1+k/1000;body.add(sh);});
+  fellSchalen().forEach((m,k)=>{const sh=new Mesh(body.geometry,m);sh.frustumCulled=false;sh.userData.fell=true;sh.renderOrder=1+k/1000;body.add(sh);schalen.push(sh);});
  }
- model.traverse(o=>{if(o.isMesh){const weich=o.material===mats.lens||o.material===mats.fur||o.userData.fell===true;o.castShadow=!weich;o.receiveShadow=o.material!==mats.lens&&o.material!==mats.fur;if(o.material===mats.lens)o.renderOrder=3;else if(o.userData.key&&o.userData.key!=='body')o.renderOrder=2;}});
- return {model,parts};
+ model.traverse(o=>{if(o.isMesh){const weich=o.material===mats.lens||o.userData.fell===true;o.castShadow=!weich;o.receiveShadow=o.material!==mats.lens;if(o.material===mats.lens)o.renderOrder=3;else if(o.userData.key&&o.userData.key!=='body')o.renderOrder=2;}});
+ return {model,parts,state,schalen};
+}
+// Ein Bild eines Modells in der Größe px (Gerätepixel). o: pose, yaw, pitch, neigung, hoehe; nurKoerper für Vorschaubilder.
+function abbilden(e,cur,o){
+ const {model,parts,state,schalen}=cur,f=forms.indexOf(state.form),scale=sizes[f];
+ const active=o.nurKoerper?['body']:[state.brille,state.kopf,state.ring?'ring':'',state.clip?'clip':'','eye'+(o.pose||0),'body'];
+ for(const [k,node] of Object.entries(parts))node.visible=active.includes(k);
+ // Fell: etwa eine Schale je Bildpunkt Haarlänge (klein 12, groß bis 48); mehr sieht man nicht, es kostet nur.
+ if(schalen?.length){const n=Math.max(12,Math.min(SCHALEN,Math.round(FELL*o.px/(2*scale))));
+  schalen.forEach((sh,k)=>{sh.visible=Math.floor((k+1)*n/SCHALEN)>Math.floor(k*n/SCHALEN);});}
+ model.rotation.set(o.pitch||0,yaws[f]+(o.yaw||0),o.neigung||0,'YXZ');
+ model.position.set(0,o.hoehe||0,0);
+ if(e.pixels!==o.px){e.renderer.setSize(o.px,o.px,false);e.pixels=o.px;}
+ e.camera.left=-scale;e.camera.right=scale;e.camera.top=scale;e.camera.bottom=-scale;
+ e.camera.position.set(0,heights[f],5.8);e.camera.lookAt(0,heights[f],0);e.camera.updateProjectionMatrix();
+ e.holder.clear();e.holder.add(model);
+ try{e.renderer.render(e.scene,e.camera);}finally{e.holder.clear();}
+}
+// Vorschaubild ohne eigene Ansicht (Editor: jede Form, jede Oberfläche), als Bildadresse.
+async function bild(next,px=96,opts={}){
+ const e=makeEngine();if(!e||e.lost)return null;
+ const state=normal(next);
+ const p=await load(state.form,opts.source||((f)=>'./avatar/blanca-live/'+f+'.glb'));
+ if(e.lost)return null;
+ const cur=instance(p,state),c=document.createElement('canvas');c.width=c.height=px;
+ abbilden(e,cur,{px,nurKoerper:opts.nurKoerper===true});
+ c.getContext('2d').drawImage(e.renderer.domElement,0,0,px,px);
+ return c.toDataURL('image/png');
 }
 function wake(){if(!raf&&!document.hidden)raf=requestAnimationFrame(frame);}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){for(const i of all)i.dirty=true;wake();}});
@@ -208,9 +232,9 @@ function frame(ms){
   i.seen=true;if(!i.visible||!i.current)continue;
   const motion=i.animated&&!reduced.matches&&!i.contextFailure;
   if(motion)again=true;
-  if(i.dirty||(motion&&ms-last>=33))i.draw(ms);
+  if(i.dirty||(motion&&ms-last>=TAKT))i.draw(ms);
  }
- if(ms-last>=33)last=ms;
+ if(ms-last>=TAKT)last=ms;
  if(again)wake();
 }
 function create(root,opts={}){
@@ -233,7 +257,9 @@ function create(root,opts={}){
    if(destroyed)return false;
    const state=normal(next), v=++version;
    if(i.state&&i.state.form!==state.form)i.reset();
-   i.state=state;i.current=null;i.dirty=true;i.fallback(true);root.dataset.avatar3d='loading';
+   i.state=state;i.dirty=true;
+   // Steht schon ein 3D-Bild, bleibt es, bis das neue fertig ist: beim Wechseln blitzen die alten Bilder nicht auf.
+   if(!i.gezeigt){i.current=null;i.fallback(true);root.dataset.avatar3d='loading';}
    try{
     const p=await load(state.form,opts.source||((f)=>'./avatar/blanca-live/'+f+'.glb'));
     if(v!==version||destroyed)return false;
@@ -249,21 +275,12 @@ function create(root,opts={}){
    const size=Math.round(Math.min(root.clientWidth,root.clientHeight));if(size<8)return;
    const px=Math.min(672,Math.max(32,Math.round(size*Math.min(3,window.devicePixelRatio||1))));
    if(canvas.width!==px||canvas.height!==px){canvas.width=canvas.height=px;}
-   if(e.pixels!==px){e.renderer.setSize(px,px,false);e.pixels=px;}
-   const {model,parts}=i.current,f=forms.indexOf(i.state.form);
-   const p=i.pose,active=[i.state.brille,i.state.kopf,i.state.ring?'ring':'',i.state.clip?'clip':'','eye'+p,'body'];
-   for(const [k,node] of Object.entries(parts))node.visible=active.includes(k);
    const animate=i.animated&&!reduced.matches&&!i.manual, t=(i.t0=T(i.t0,ms), (ms-i.t0)*.001);
-   const orbitY=yaws[f]+i.yaw+(animate?.05*Math.sin(t*.79):0);
-   model.rotation.set(i.pitch,orbitY,animate?.019*Math.sin(t*.73):0,'YXZ');
-   model.position.set(0,animate?.036*Math.sin(t*.89):0,0);
-   const scale=sizes[f];
-   e.camera.left=-scale;e.camera.right=scale;e.camera.top=scale;e.camera.bottom=-scale;
-   e.camera.position.set(0,heights[f],5.8);e.camera.lookAt(0,heights[f],0);e.camera.updateProjectionMatrix();
-   e.holder.clear();e.holder.add(model);
-   try{e.renderer.render(e.scene,e.camera);ctx.clearRect(0,0,px,px);ctx.drawImage(e.renderer.domElement,0,0,px,px);i.fallback(false);i.dirty=false;}
-   catch(err){i.contextFailure=true;i.dirty=false;i.fallback(true);console.warn('TBA Avatar frame unavailable',err);}
-   e.holder.clear();
+   try{
+    abbilden(e,i.current,{px,pose:i.pose,pitch:i.pitch,yaw:i.yaw+(animate?.05*Math.sin(t*.79):0),
+     neigung:animate?.019*Math.sin(t*.73):0,hoehe:animate?.036*Math.sin(t*.89):0});
+    ctx.clearRect(0,0,px,px);ctx.drawImage(e.renderer.domElement,0,0,px,px);i.gezeigt=true;i.fallback(false);i.dirty=false;
+   }catch(err){i.contextFailure=true;i.dirty=false;i.fallback(true);console.warn('TBA Avatar frame unavailable',err);}
   },
   destroy(){
    if(destroyed)return;destroyed=true;version++;all.delete(i);ro?.disconnect();obs?.unobserve(root);
@@ -282,4 +299,4 @@ function create(root,opts={}){
  root.__tba3d=i;obs?.observe(root);ro?.observe(root);all.add(i);
  return i;
 }
-globalThis.TBA_AVATAR_3D=Object.freeze({create,normal,standard,forms});
+globalThis.TBA_AVATAR_3D=Object.freeze({create,bild,normal,standard,forms});

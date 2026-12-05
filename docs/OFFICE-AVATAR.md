@@ -55,7 +55,8 @@ Ziehen) und mit «Blick zurücksetzen» wieder nach vorn stellen.
   (`app/avatar/blanca-live/<form>.glb`, je etwa 0,5 MB). Die Bilder bleiben darunter liegen, bis das erste WebGL-Bild
   steht, und sind der Rückfall, wenn WebGL fehlt, der Kontext verloren geht oder ein Modell nicht lädt. Ein Renderer je
   Seite; außerhalb des Bildschirms, bei verdeckter Seite und bei reduzierter Bewegung wird nicht laufend gezeichnet
-  (sonst etwa 30 Bilder je Sekunde). Die CSS-Bewegung über dem Chat entfällt, solange das Modell sich selbst bewegt.
+  (sonst etwa 20 Bilder je Sekunde; die Bewegung verschiebt weniger als einen halben Bildpunkt je Bild, mehr Bilder sähe
+  man nicht). Die CSS-Bewegung über dem Chat entfällt, solange das Modell sich selbst bewegt.
 - **Geprüft:** `app/office-avatar-3d.js` ist byte-gleich mit dem Nachbau aus `scripts/avatar-3d/runtime.mjs` mit Three.js
   0.180.0 und esbuild 0.25.11 (Prüfsumme im Test); der Renderer lädt nur die eigenen Modelle, nichts von außen. Die
   Modelle haben keine Texturen und keine externen Verweise. Lizenz von Three.js: `app/office-avatar-3d.LICENSE.txt`.
@@ -72,5 +73,20 @@ Ziehen) und mit «Blick zurücksetzen» wieder nach vorn stellen.
   bleibt weiß (Tonwerte «Khronos PBR Neutral» statt ACES), weichere Schatten, bis zu dreifache Gerätepixel. Die Bilder
   der v3 haben weißes Zubehör: solange das Modell lädt, zeigen sie nur Körper und Augen; nur wenn es scheitert, stehen
   sie mit allem Zubehör als Rückfall da.
+- **Zweite Runde (Gari, 05.12.2026: Filz «no funciona … intenta uno que sea como peludo», Mineral → «un tipo de Mármol
+  (Blanco también)», Kopfhörer «les falta estilo … todos negro», beim Wechseln blitzen die alten Renderings auf):**
+  - *Fell, dritte Fassung:* bis zu 48 Schalen, je Zelle ein Haar mit eigener Länge, Neigung und Büschelung, weiche
+    Spitzen (Alpha zu Abdeckung), unten dunkler; reinweiß mit Glanz (Sheen). Es zeichnet etwa eine Schale je Bildpunkt
+    Haarlänge (Kopf des Chats 12, Editor rund 27, groß bis 48): gleiches Bild, rund halbe Last. Filz bleibt die teuerste
+    Oberfläche (in Software-WebGL gut zwanzigmal Porzellan); auf Telefon und Rechner mit Grafik kein Problem.
+  - *Marmor statt «Mineral porös»* (gleicher Schlüssel `stone`, nur in der 3D-Ansicht so benannt): fast weiß, feine graue
+    Adern aus Rauschen im Modellraum, polierter Klarlack. Die Bilder der v3 zeigen weiter das Mineral; darum heißen Knopf
+    und Beschreibung nur bei eingeschalteter 3D-Ansicht «Marmor».
+  - *Kopfhörer ganz schwarz:* Bügel glänzend, Muscheln seidenmatt, Deckel spiegelnd mit etwas Metall, Gelenke als dunkles
+    Metall, Polster samtig; Muscheln und Polster etwas größer.
+  - *Kein Aufblitzen:* steht schon ein 3D-Bild, bleibt es beim Wechseln stehen, bis das neue Modell gezeichnet ist; die
+    Bilder der v3 kommen nur noch beim ersten Laden und als Rückfall. Die Vorschaubilder der Knöpfe (Form, Oberfläche)
+    kommen bei eingeschalteter 3D-Ansicht aus dem Modell (`TBA_AVATAR_3D.bild`, nur der Körper); dafür lädt der Editor
+    alle fünf Modelle einmal (zusammen etwa 2,6 MB), der Kopf des Chats weiter nur das gewählte.
 - **Nicht im Repository:** die bearbeitbaren Blender-Dateien und Dots Bauskript (in Dots Paket bei Gari).
 - Tests: `tests/office-avatar-3d.test.mjs`, `tests/browser/office-avatar-3d.chromium.mjs` (WebGL 2 in Software).

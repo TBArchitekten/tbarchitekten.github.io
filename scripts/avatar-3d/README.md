@@ -14,9 +14,12 @@ npx --no-install esbuild scripts/avatar-3d/runtime.mjs --bundle --format=iife --
 Am 05.12.2026 von Claude so nachgebaut: byte-gleich mit Dots Lieferung (SHA-256
 `aa7f83c1095d3d8333fe08b2eeca78bd61fb53f918b06156a7cab47280ba4bd0`). Danach Garis Feinschliff in `runtime.mjs` (Zubehör
 schwarz, Ring und Clip in Gold, Fell aus 32 Schalen, die keine Tiefe schreiben und vor Augen und Zubehör gezeichnet werden,
-Tonwerte «Khronos PBR Neutral» statt ACES, weichere Schatten, bis zu dreifache Gerätepixel) und neu gebaut: SHA-256
-`016362748bd8753298a88a6f74978daf46b4c1d4b636660a0626f992adfb683e`. Der Test `tests/office-avatar-3d.test.mjs` hält die
-Prüfsumme fest; wer neu baut, trägt die neue dort ein. Laden im Office: `office-avatar-3d.js?v=2`.
+Tonwerte «Khronos PBR Neutral» statt ACES, weichere Schatten, bis zu dreifache Gerätepixel). Zweite Runde am selben Tag:
+Marmor statt Mineral, Kopfhörer ganz schwarz in fünf Materialien, Fell in dritter Fassung (bis 48 Schalen, etwa eine je
+Bildpunkt Haarlänge), Vorschaubilder aus dem Modell (`bild()`), beim Wechseln bleibt das letzte Bild stehen, ruhige
+Bewegung mit 20 Bildern je Sekunde. Neu gebaut: SHA-256
+`f9f4ec3a0c6f0b21017992729c92610b6376d3fad9f6c53ae17c7b39565a1340`. Der Test `tests/office-avatar-3d.test.mjs` hält die
+Prüfsumme fest; wer neu baut, trägt die neue dort ein. Laden im Office: `office-avatar-3d.js?v=3`.
 
 Lizenz von Three.js (MIT): `app/office-avatar-3d.LICENSE.txt`; der Kopf steht auch im gebauten Skript.
 
