@@ -25,7 +25,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: Renderer mit three@0.180.0 und esbuild@0.25.11 nachgebaut: byte-gleich mit Dots Datei (SHA-256 im Test). Quelltext gelesen: lädt nur `./avatar/blanca-live/<form>.glb`, nichts von außen, kein eval. Modelle zerlegt: Blender-Export, je 13 Teile, keine Texturen, keine externen Verweise. Chromium mit WebGL 2 in Software: ohne Schalter keine Anfrage; mit Schalter Editor, Kopf des Chats und Telefon in 3D, drehen und zurücksetzen, nur das Modell der Form, aus und wieder an; ohne Modell oder ohne WebGL bleiben die Bilder; reduzierte Bewegung zeichnet nicht laufend. Bestehende Avatar-Tests unverändert grün. Fehler in Dots Anpassung gefunden und behoben: «Drehen» und «Blick zurücksetzen» blieben beim ersten Laden verborgen (Selektor `[data-avatar-3d-control]` statt `[data-avatar3d-control]`).
 - Quedó pendiente o sin probar: echtes iPhone (Safari, Akku, Wärme), Ansicht in hell/dunkel am Gerät. Die Blender-Dateien bleiben in Dots Paket.
 - Riesgos o decisiones que necesitan a Gari: ob die 3D-Ansicht für alle die Bilder ersetzt, so oder nach einer Überarbeitung durch Dot (perspektivische Kamera mit leichtem Winkel in Ruhe, mehr Kontrast an Brille und Kanten).
-- PR: (dieser)
+- PR: #286
 
 ---
 
