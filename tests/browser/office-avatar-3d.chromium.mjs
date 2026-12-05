@@ -223,13 +223,33 @@ test('Freude: beim Wählen einer Form, sobald sie steht, beim Speichern und mit 
     await box.locator('.office-avatar-wahl[data-gruppe="form"][data-wert="octahedron"]').click();
     await page.waitForFunction(sel=>document.querySelector(sel).__tba3d.__reaktionen.length===1,GROSS,{timeout:30000});
     assert.equal(await page.evaluate(sel=>document.querySelector(sel).__tba3d.current.state.form,GROSS),'octahedron','erst wenn die neue Form steht');
-    await page.waitForFunction(sel=>document.querySelector(sel).__tba3d.current.model.position.y>.1,GROSS,{timeout:5000});
+    // Der Sprung, unabhängig davon, wie schnell der Rechner zeichnet: ein Bild 0,54 s nach dem Anlauf (höchster Punkt).
+    await page.waitForFunction(sel=>document.querySelector(sel).__tba3d.reaktion?.t0!=null,GROSS,{timeout:10000});
+    assert.ok(await page.evaluate(sel=>{const v=document.querySelector(sel).__tba3d;v.draw(v.reaktion.t0+540);return v.current.model.position.y},GROSS)>.1,'springt');
     await page.waitForFunction(sel=>document.querySelector(sel).__tba3d.reaktion===null,GROSS,{timeout:8000});
     await box.locator('.office-avatar-wahl[data-gruppe="form"][data-wert="octahedron"]').click();
     await box.getByRole('button',{name:'Speichern'}).click();
     await page.waitForFunction(()=>document.querySelector('.office-avatar-status')?.textContent==='Gespeichert.',null,{timeout:10000});
     await box.getByRole('button',{name:'Geste testen'}).click();
     assert.deepEqual(await reaktionen(page,GROSS),['freude','freude','freude'],'dieselbe Form noch einmal: keine Freude');
+    assert.deepEqual(errors,[]);
+  }finally{await page.close()}
+});
+
+test('Farbe in 3D: das Modell färbt den Körper (Kristall wird getönt); die Farbfläche der Bilder bleibt verborgen',async()=>{
+  const {page,errors}=await boot({dreiD:true});
+  try{
+    const box=await editor(page);
+    await bereit(page,GROSS);
+    await box.locator('[data-gruppe="farbe"][data-wert="violett"]').click();
+    await page.waitForFunction(sel=>document.querySelector(sel).__tba3d?.current?.state.farbe==='violett',GROSS,{timeout:30000});
+    await page.waitForTimeout(400);
+    assert.equal(await page.locator(GROSS+' .assistant-avatar-farbe').evaluate(f=>getComputedStyle(f).visibility),'hidden');
+    // Oberhalb der Augen ist der Würfel jetzt violett (blau vor rot vor grün), nicht weiß.
+    const px=await page.locator(GROSS+' canvas').evaluate(c=>{const g=c.getContext('2d'),d=g.getImageData(c.width/2-8,c.height*.3,16,8).data;
+      let r=0,gr=0,b=0,n=0;for(let i=0;i<d.length;i+=4){if(d[i+3]<250)continue;r+=d[i];gr+=d[i+1];b+=d[i+2];n++}return [r/n,gr/n,b/n]});
+    assert.ok(px[2]>px[0]&&px[0]>px[1]&&px[2]-px[1]>60,'violett: '+px.map(Math.round));
+    assert.match(await page.locator(GROSS).getAttribute('aria-label'),/Farbe Violett/);
     assert.deepEqual(errors,[]);
   }finally{await page.close()}
 });

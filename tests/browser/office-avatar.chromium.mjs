@@ -137,7 +137,7 @@ test('Editor: nach dem Namen; fünf Körper × fünf Oberflächen laden; Zubehö
     const w=await page.evaluate(()=>window.__writes.filter(w=>w.table==='isabella_preferences'));
     assert.equal(w.length,1);
     assert.deepEqual([w[0].op,w[0].value.preference_key,w[0].value.status,w[0].value.value],
-      ['upsert','assistant_avatar','confirmed',{v:1,form:'cube',oberflaeche:'ceramic',brille:'mono',kopf:'phones',ring:false,clip:true}]);
+      ['upsert','assistant_avatar','confirmed',{v:1,form:'cube',oberflaeche:'ceramic',farbe:'weiss',brille:'mono',kopf:'phones',ring:false,clip:true}]);
     await page.waitForFunction(()=>document.querySelector('.office-avatar-status')?.textContent==='Gespeichert.');
     await geladen(page,KOPF);
     assert.deepEqual(await ebenen(page,KOPF),['cube-ceramic.webp','cube-phones.webp','cube-clip.webp','cube-eye0.webp','cube-mono.webp']);
@@ -153,6 +153,41 @@ test('Editor: nach dem Namen; fünf Körper × fünf Oberflächen laden; Zubehö
   }finally{await page.close()}
 });
 
+test('Farbe: zehn runde Felder wie bei den dots; die Wahl färbt den Körper im Bild, wird gespeichert und erscheint im Chat',async()=>{
+  const {page,errors}=await boot({height:1400});
+  try{
+    const box=await editor(page);
+    const felder=box.locator('.office-avatar-farbfeld');
+    assert.equal(await felder.count(),10);
+    assert.deepEqual(await felder.evaluateAll(b=>b.map(x=>x.getAttribute('aria-label'))),
+      ['Weiß','Rosa','Orchidee','Violett','Blau','Himmelblau','Türkis','Limette','Gelb','Koralle']);
+    assert.equal(await box.locator('[data-gruppe="farbe"][data-wert="weiss"]').getAttribute('aria-pressed'),'true');
+    assert.equal(await page.locator(GROSS+' .assistant-avatar-farbe').count(),0,'Weiß ohne Farbfläche');
+    await box.locator('[data-gruppe="farbe"][data-wert="gelb"]').click();
+    await geladen(page,GROSS);
+    const flaeche=page.locator(GROSS+' .assistant-avatar-farbe');
+    assert.equal(await flaeche.count(),1);
+    const st=await flaeche.evaluate(f=>{const c=getComputedStyle(f);return [c.backgroundColor,c.maskImage||c.webkitMaskImage,c.visibility]});
+    assert.equal(st[0],'rgb(246, 205, 87)');
+    assert.match(st[1],/cube-ceramic\.webp/,'auf den Körper beschnitten');
+    assert.equal(await page.locator(GROSS+' img[data-koerper]').evaluate(i=>getComputedStyle(i).mixBlendMode),'multiply');
+    assert.deepEqual(await ebenen(page,GROSS),['cube-ceramic.webp','cube-eye0.webp','cube-frame.webp'],'die Ebenen bleiben');
+    assert.match(await page.locator(GROSS).getAttribute('aria-label'),/^Avatar: Würfel in Porzellan seidenmatt, Farbe Gelb, Augen schwarz; Brille rechteckig$/);
+    if(FOTOS){await box.locator('[data-gruppe="kopf"][data-wert="beret"]').click();await geladen(page,GROSS);
+      await box.screenshot({path:FOTOS+'/editor-farbe.png',animations:'disabled'});await box.locator('[data-gruppe="kopf"][data-wert="beret"]').click()}
+    await page.evaluate(()=>{window.__writes.length=0});
+    await box.locator('.office-avatar-aktionen button',{hasText:'Speichern'}).click();
+    await page.waitForFunction(()=>window.__writes.some(w=>w.table==='isabella_preferences'));
+    const w=await page.evaluate(()=>window.__writes.filter(w=>w.table==='isabella_preferences'));
+    assert.equal(w[0].value.value.farbe,'gelb');
+    await geladen(page,KOPF);
+    assert.equal(await page.locator(KOPF+' .assistant-avatar-farbe[data-farbe="gelb"]').count(),1,'auch im Kopf des Chats');
+    await box.locator('[data-gruppe="farbe"][data-wert="weiss"]').click();
+    assert.equal(await page.locator(GROSS+' .assistant-avatar-farbe').count(),0);
+    assert.deepEqual(errors,[]);
+  }finally{await page.close()}
+});
+
 test('Nach dem Neuladen: der gespeicherte Avatar kommt vom Server, nicht aus dem Browser',async()=>{
   const value={v:1,form:'dodecahedron',oberflaeche:'felt',brille:'round',kopf:'beret',ring:true,clip:false};
   const {page,errors}=await boot({rows:{isabella_preferences:[{user_id:UID,preference_key:'assistant_avatar',value}]}});
@@ -160,7 +195,7 @@ test('Nach dem Neuladen: der gespeicherte Avatar kommt vom Server, nicht aus dem
     await geladen(page,KOPF);
     assert.deepEqual(await ebenen(page,KOPF),['dodecahedron-felt.webp','dodecahedron-ring.webp','dodecahedron-beret.webp','dodecahedron-eye0.webp','dodecahedron-round.webp']);
     assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('minds-assistant-avatar'))),
-      {user:UID,value:{form:'dodecahedron',oberflaeche:'felt',brille:'round',kopf:'beret',ring:true,clip:false}});
+      {user:UID,value:{form:'dodecahedron',oberflaeche:'felt',farbe:'weiss',brille:'round',kopf:'beret',ring:true,clip:false}},'was vor den Farben gespeichert wurde, bleibt weiß');
     await page.reload();await page.waitForTimeout(1200);
     await geladen(page,KOPF);
     assert.equal((await ebenen(page,KOPF))[0],'dodecahedron-felt.webp');

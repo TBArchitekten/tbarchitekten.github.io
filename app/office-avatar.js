@@ -1,10 +1,12 @@
 // TBA Office · Avatar des Assistenten (05.12.2026). Gari hat mit Dot die «Avatarstudio · Serie Blanca v3» entworfen
 // und am 05.12.2026 freigegeben («sí lo hagas»). Fünf weiße Körper (Tetraeder, Würfel, Oktaeder, Dodekaeder,
-// Ikosaeder) in fünf Oberflächen; die Farbe wählt man nicht: Körper und Zubehör weiß, nur die Augen schwarz.
-// Brille (eine oder keine), Baskenmütze oder Kopfhörer (eins von beiden), dazu Ring und Clip.
+// Ikosaeder) in fünf Oberflächen, Augen schwarz. Seit 05.12.2026 (Gari: «Agrega los colores de Dots y después vemos si
+// los ajustamos») auch in den Farben der dots; Weiß bleibt der Standard. Brille (eine oder keine), Baskenmütze oder
+// Kopfhörer (eins von beiden), dazu Ring und Clip.
 // - Bild: 85 WebP-Ebenen in app/avatar/blanca-v3 (320 × 320, je Körper fest gerahmt, Zubehör schon an den Körper
 //   angepasst, z. B. die angehobene Mütze auf dem Würfel). Übereinander gelegt in der Reihenfolge des Entwurfs:
-//   Oberfläche, Ring, Kopf, Clip, Augen, Brille. Kein WebGL, keine fremde Bibliothek.
+//   Oberfläche, Ring, Kopf, Clip, Augen, Brille. Kein WebGL, keine fremde Bibliothek. Eine Farbe liegt als Fläche unter dem
+//   weißen Körper (auf seine Form beschnitten), der sie multipliziert: Licht und Schatten bleiben, das Weiß wird zur Farbe.
 // - Augen sind Ausdruck, keine Einstellung: ruhiger Blick, ab und zu ein Blinzeln; ein Lächeln nur mit «Geste
 //   testen» im Editor. Im Chat hängt nichts an Zuhören oder Zuständen des Assistenten. prefers-reduced-motion: kein
 //   Blinzeln, keine Bewegung.
@@ -32,10 +34,15 @@
   // «felt» ist in 3D Kristall (Gari, 05.12.2026: Filz, Fell und Plüsch funktionierten nicht: «¿se puede un cristal?»).
   const NAMEN_3D={stone:'Marmor',felt:'Kristall'};
   const KOPF=[['beret','Baskenmütze'],['phones','Kopfhörer']];
+  // Farben der dots (aus Garis Bildschirmfotos abgelesen), in ihrer Reihenfolge; Weiß ist die Serie Blanca.
+  const FARBEN=[['weiss','Weiß','#ffffff'],['rosa','Rosa','#e977a8'],['orchidee','Orchidee','#cf70d6'],['violett','Violett','#995ef6'],
+    ['blau','Blau','#5177f6'],['himmel','Himmelblau','#4eaef8'],['tuerkis','Türkis','#54b8a0'],['limette','Limette','#bbd746'],
+    ['gelb','Gelb','#f6cd57'],['koralle','Koralle','#ef876e']];
+  const farbwert=k=>(FARBEN.find(([x])=>x===k)||[])[2]||'';
   const DETAILS=[['ring','Ring'],['clip','Clip']];
   const EBENEN=[...OBERFLAECHEN.map(([k])=>k),'eye0','eye1','eye2','eye3',...BRILLEN.slice(1).map(([k])=>k),...KOPF.map(([k])=>k),...DETAILS.map(([k])=>k)];
   // Wer noch nichts gewählt hat: Würfel in Porzellan, rechteckige Brille.
-  const STANDARD=Object.freeze({form:'cube',oberflaeche:'ceramic',brille:'frame',kopf:'',ring:false,clip:false});
+  const STANDARD=Object.freeze({form:'cube',oberflaeche:'ceramic',farbe:'weiss',brille:'frame',kopf:'',ring:false,clip:false});
   const SCHLUESSEL='assistant_avatar',VERSION=1;
   const name=(liste,k)=>(liste.find(([x])=>x===k)||[])[1]||'';
   const hat=(liste,k)=>liste.some(([x])=>x===k);
@@ -43,7 +50,7 @@
   function normal(v){
     const o=v&&typeof v==='object'&&!Array.isArray(v)?v:{};
     return {form:hat(FORMEN,o.form)?o.form:STANDARD.form,oberflaeche:hat(OBERFLAECHEN,o.oberflaeche)?o.oberflaeche:STANDARD.oberflaeche,
-      brille:hat(BRILLEN,o.brille)||hat(BRILLEN_3D,o.brille)?o.brille:STANDARD.brille,kopf:hat(KOPF,o.kopf)?o.kopf:'',ring:o.ring===true,clip:o.clip===true};
+      farbe:hat(FARBEN,o.farbe)?o.farbe:STANDARD.farbe,brille:hat(BRILLEN,o.brille)||hat(BRILLEN_3D,o.brille)?o.brille:STANDARD.brille,kopf:hat(KOPF,o.kopf)?o.kopf:'',ring:o.ring===true,clip:o.clip===true};
   }
   // Reihenfolge der WebP-Rückfallebene und der Editor-Miniaturen (layers()): Oberfläche, Ring, Kopf, Clip, Augen, Brille.
   function ebenen(s,pose=0){
@@ -56,6 +63,7 @@
     const n={...normal(s)};
     if(gruppe==='form')n.form=wert;
     else if(gruppe==='oberflaeche')n.oberflaeche=wert;
+    else if(gruppe==='farbe')n.farbe=wert;
     else if(gruppe==='brille')n.brille=wert;
     else if(gruppe==='kopf')n.kopf=n.kopf===wert?'':wert;
     else if(gruppe==='detail'&&hat(DETAILS,wert))n[wert]=!n[wert];
@@ -65,7 +73,7 @@
   const beschreibung3d=s=>beschreibung(s).replace(' in '+name(OBERFLAECHEN,'stone')+',',' in '+NAMEN_3D.stone+',').replace(' in '+name(OBERFLAECHEN,'felt')+',',' in '+NAMEN_3D.felt+',');
   function beschreibung(s){
     const z=normal(s),zu=[z.brille!=='none'&&(z.brille==='sonne'?'Sonnenbrille':'Brille '+name(BRILLEN,z.brille).toLowerCase()),z.kopf&&name(KOPF,z.kopf),z.ring&&'Ring',z.clip&&'Clip'].filter(Boolean);
-    return name(FORMEN,z.form)+' in '+name(OBERFLAECHEN,z.oberflaeche)+', weiß, Augen schwarz'+(zu.length?'; '+zu.join(', '):'');
+    return name(FORMEN,z.form)+' in '+name(OBERFLAECHEN,z.oberflaeche)+', '+(z.farbe==='weiss'?'weiß':'Farbe '+name(FARBEN,z.farbe))+', Augen schwarz'+(zu.length?'; '+zu.join(', '):'');
   }
   const gleich=(a,b)=>JSON.stringify(normal(a))===JSON.stringify(normal(b));
 
@@ -133,7 +141,7 @@
       if(w.TBA_AVATAR_3D){mount();return;}
       if(el.dataset.avatarPending===stand)return;
       el.dataset.avatarPending=stand;
-      liveImport??=import('./office-avatar-3d.js?v=6').catch(()=>null);
+      liveImport??=import('./office-avatar-3d.js?v=7').catch(()=>null);
       void liveImport.then(mount);
     };
     function zeichnen(el,s=zustand,pose=0){
@@ -141,17 +149,26 @@
       const z=normal(s),stand=JSON.stringify(z);
       el.classList.add('assistant-avatar');
       if(el.dataset.avatarStand===stand&&el.childElementCount){liveModule(el,z);return;}
-      const bilder=()=>ebenen(z,pose).map(e=>{
-        const img=d.createElement('img');img.alt='';img.decoding='async';img.draggable=false;
-        if(e===z.oberflaeche)img.dataset.koerper='1';if(/^eye\d$/.test(e))img.dataset.auge='1';
-        img.addEventListener('error',()=>{if(img.dataset.koerper){if(!el.__tba3d)el.classList.add('is-fehlt');}else img.remove()},{once:true});
-        img.src=datei(z,e);return img;
-      });
+      const bilder=()=>{
+        const liste=ebenen(z,pose).map(e=>{
+          const img=d.createElement('img');img.alt='';img.decoding='async';img.draggable=false;
+          if(e===z.oberflaeche)img.dataset.koerper='1';if(/^eye\d$/.test(e))img.dataset.auge='1';
+          img.addEventListener('error',()=>{if(img.dataset.koerper){if(!el.__tba3d)el.classList.add('is-fehlt');}else img.remove()},{once:true});
+          img.src=datei(z,e);return img;
+        });
+        // Farbe: eine Fläche in der Farbe, auf den Körper beschnitten, unter dem weißen Körper, der sie multipliziert.
+        if(z.farbe!=='weiss'){
+          const f=d.createElement('span');f.className='assistant-avatar-farbe';f.dataset.farbe=z.farbe;
+          const maske='url("'+datei(z,z.oberflaeche)+'")';f.style.backgroundColor=farbwert(z.farbe);
+          f.style.webkitMaskImage=maske;f.style.maskImage=maske;liste[0].dataset.gefaerbt='1';liste.unshift(f);
+        }
+        return liste;
+      };
       // Steht schon ein 3D-Bild: es bleibt, bis das neue fertig ist; die Bilder darunter (Rückfall) werden still getauscht.
       // Sonst blitzten beim Wechseln im Editor die alten Renderings auf (Gari, 05.12.2026).
       if(el.__tba3d&&dreiD()&&el.dataset.avatar3d==='ready'){
         el.dataset.avatarStand=stand;
-        el.querySelectorAll(':scope > img').forEach(i=>i.remove());
+        el.querySelectorAll(':scope > img, :scope > .assistant-avatar-farbe').forEach(i=>i.remove());
         el.prepend(...bilder().map(img=>{img.style.visibility='hidden';return img}));
         liveSetzen(el,el.__tba3d,z,stand);
         return;
@@ -259,6 +276,12 @@
         fs.appendChild(reihe);box.appendChild(fs);gruppen.push(fs);return fs;
       };
       gruppe('Form','form',FORMEN,'form');
+      // Farben als runde Felder wie bei den dots; der Name steht für Vorlesen und Tooltip am Feld.
+      const farben=gruppe('Farbe','farbe',FARBEN.map(([k,n])=>[k,n]));
+      farben.querySelectorAll('.office-avatar-wahl').forEach(b=>{
+        b.classList.add('office-avatar-farbfeld');b.title=b.textContent;b.setAttribute('aria-label',b.textContent);
+        const tupfer=el('i');tupfer.style.backgroundColor=farbwert(b.dataset.wert);b.prepend(tupfer);
+      });
       gruppe('Oberfläche','oberflaeche',OBERFLAECHEN,'oberflaeche');
       gruppe('Brille','brille',[...BRILLEN,...BRILLEN_3D]);
       for(const [k] of BRILLEN_3D)box.querySelector('.office-avatar-wahl[data-gruppe="brille"][data-wert="'+k+'"]').dataset.nur3d='';
@@ -299,7 +322,7 @@
         img.style.visibility='hidden';
         if(!w.TBA_AVATAR_3D?.bild){
           // Einmal laden; kommt das Modul nicht (offline, blockiert), zeigen die Knöpfe die bisherigen Bilder.
-          if(!wartetAufModul){wartetAufModul=true;liveImport??=import('./office-avatar-3d.js?v=6').catch(()=>null);
+          if(!wartetAufModul){wartetAufModul=true;liveImport??=import('./office-avatar-3d.js?v=7').catch(()=>null);
             void liveImport.then(()=>{wartetAufModul=false;modulFehlt=!w.TBA_AVATAR_3D?.bild;
               if(box.isConnected){box.querySelectorAll('img[data-bild3d]').forEach(i=>delete i.dataset.bild3d);zeigen()}})}
           return;
@@ -327,7 +350,7 @@
         else gross.removeAttribute('aria-description');
         box.querySelectorAll('.office-avatar-wahl').forEach(b=>{
           const g=b.dataset.gruppe,v=b.dataset.wert;
-          const an=g==='form'?vorschau.form===v:g==='oberflaeche'?vorschau.oberflaeche===v:g==='brille'?vorschau.brille===v:g==='kopf'?vorschau.kopf===v:!!vorschau[v];
+          const an=g==='form'?vorschau.form===v:g==='oberflaeche'?vorschau.oberflaeche===v:g==='farbe'?vorschau.farbe===v:g==='brille'?vorschau.brille===v:g==='kopf'?vorschau.kopf===v:!!vorschau[v];
           b.setAttribute('aria-pressed',an?'true':'false');
           const img=b.querySelector('img');
           // Vorschaubilder: jede Form in der gewählten Oberfläche, jede Oberfläche an der gewählten Form.
@@ -381,5 +404,5 @@
     if(sb)void laden();
   }
 
-  return {normal,ebenen,datei,waehlen,beschreibung,beschreibung3d,starten,FORMEN,OBERFLAECHEN,BRILLEN,BRILLEN_3D,NAMEN_3D,KOPF,DETAILS,EBENEN,STANDARD,SCHLUESSEL};
+  return {normal,ebenen,datei,waehlen,beschreibung,beschreibung3d,starten,FORMEN,OBERFLAECHEN,FARBEN,BRILLEN,BRILLEN_3D,NAMEN_3D,KOPF,DETAILS,EBENEN,STANDARD,SCHLUESSEL};
 });
