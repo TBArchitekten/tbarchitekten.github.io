@@ -17,9 +17,11 @@ schwarz, Ring und Clip in Gold, Fell aus 32 Schalen, die keine Tiefe schreiben u
 Tonwerte «Khronos PBR Neutral» statt ACES, weichere Schatten, bis zu dreifache Gerätepixel). Zweite Runde am selben Tag:
 Marmor statt Mineral, Kopfhörer ganz schwarz in fünf Materialien, Fell in dritter Fassung (bis 48 Schalen, etwa eine je
 Bildpunkt Haarlänge), Vorschaubilder aus dem Modell (`bild()`), beim Wechseln bleibt das letzte Bild stehen, ruhige
-Bewegung mit 20 Bildern je Sekunde. Neu gebaut: SHA-256
-`f9f4ec3a0c6f0b21017992729c92610b6376d3fad9f6c53ae17c7b39565a1340`. Der Test `tests/office-avatar-3d.test.mjs` hält die
-Prüfsumme fest; wer neu baut, trägt die neue dort ein. Laden im Office: `office-avatar-3d.js?v=3`.
+Bewegung mit 20 Bildern je Sekunde. Dritte Runde (Nachmittag): Plüsch statt Fell (kurzer Flor nur an der Silhouette,
+geglätteter samtiger Körper), runde Brille auf allen Formen kreisrund, Sonnenbrille aus der rechteckigen Fassung mit
+dunklen Gläsern, geworfene Schatten halb so dunkel. Neu gebaut: SHA-256
+`1add150cae469b1fa3ae07ee6e89949e2a6fb7bcd8a07987b257a07544358523`. Der Test `tests/office-avatar-3d.test.mjs` hält die
+Prüfsumme fest; wer neu baut, trägt die neue dort ein. Laden im Office: `office-avatar-3d.js?v=4`.
 
 Lizenz von Three.js (MIT): `app/office-avatar-3d.LICENSE.txt`; der Kopf steht auch im gebauten Skript.
 

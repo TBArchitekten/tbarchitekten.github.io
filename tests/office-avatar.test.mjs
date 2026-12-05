@@ -9,7 +9,7 @@ const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 
 test('Standard: Würfel in Porzellan mit rechteckiger Brille; Ungültiges fällt auf den Standard zurück, Gültiges bleibt',()=>{
   assert.deepEqual(A.normal(null),{form:'cube',oberflaeche:'ceramic',brille:'frame',kopf:'',ring:false,clip:false});
-  assert.deepEqual(A.normal({form:'kugel',oberflaeche:'gold',brille:'sonne',kopf:'hut',ring:'ja',clip:1,farbe:'rot'}),A.normal({}));
+  assert.deepEqual(A.normal({form:'kugel',oberflaeche:'gold',brille:'lupe',kopf:'hut',ring:'ja',clip:1,farbe:'rot'}),A.normal({}));
   const gespeichert={v:1,form:'icosahedron',oberflaeche:'felt',brille:'mono',kopf:'phones',ring:true,clip:true};
   assert.deepEqual(A.normal(gespeichert),{form:'icosahedron',oberflaeche:'felt',brille:'mono',kopf:'phones',ring:true,clip:true});
   assert.equal('farbe' in A.normal({farbe:'rot'}),false,'keine Farbwahl');
@@ -21,6 +21,18 @@ test('Ebenen in der Reihenfolge des Entwurfs: Oberfläche, Ring, Kopf, Clip, Aug
   assert.deepEqual(A.ebenen({brille:'mono',clip:true,kopf:'phones'},2),['ceramic','phones','clip','eye2','mono'],'Monokel, Clip und Kopfhörer');
   assert.deepEqual(A.ebenen({brille:'none',kopf:'beret'},3),['ceramic','beret','eye3']);
   assert.equal(A.datei({form:'tetrahedron'},'eye1'),'./avatar/blanca-v3/tetrahedron-eye1.webp');
+});
+
+test('Sonnenbrille (nur 3D): gültig und gespeichert; als Bild die rechteckige Fassung; Namen der 3D-Ansicht',()=>{
+  assert.deepEqual(A.BRILLEN_3D,[['sonne','Sonnenbrille']]);
+  assert.equal(A.normal({brille:'sonne'}).brille,'sonne');
+  assert.deepEqual(A.ebenen({brille:'sonne',kopf:'beret'},1),['ceramic','beret','eye1','frame'],'ohne 3D die Fassung der v3');
+  assert.equal(A.EBENEN.includes('sonne'),false,'keine eigenen Bilder');
+  assert.equal(A.waehlen(A.normal(null),'brille','sonne').brille,'sonne');
+  assert.equal(A.beschreibung({form:'cube',oberflaeche:'felt',brille:'sonne'}),'Würfel in Filz, weiß, Augen schwarz; Sonnenbrille');
+  assert.equal(A.beschreibung3d({form:'cube',oberflaeche:'felt',brille:'sonne'}),'Würfel in Plüsch, weiß, Augen schwarz; Sonnenbrille');
+  assert.equal(A.beschreibung3d({form:'cube',oberflaeche:'stone'}),'Würfel in Marmor, weiß, Augen schwarz; Brille rechteckig');
+  assert.deepEqual(A.NAMEN_3D,{stone:'Marmor',felt:'Plüsch'});
 });
 
 test('Wahl: eine Brille, Baskenmütze oder Kopfhörer, Ring und Clip unabhängig',()=>{
@@ -64,7 +76,7 @@ test('Gespeichert pro Person in isabella_preferences; der Zwischenspeicher gehö
 test('Eingebunden: Panel-Kopf, Zeile über dem Chat, Editor in «Mein Assistent»; nur Farben aus den Tokens',()=>{
   const html=read('app/index.html');
   assert.ok(html.includes('<link rel="stylesheet" href="./office-avatar.css?v=5">'));
-  assert.ok(html.indexOf('./office-personal.js?v=romy7')<html.indexOf('<script src="./office-avatar.js?v=5"></script>'));
+  assert.ok(html.indexOf('./office-personal.js?v=romy7')<html.indexOf('<script src="./office-avatar.js?v=6"></script>'));
   assert.match(read('app/dashboard.js'),/\(key === 'chat' \? '<span class="assistant-avatar" data-assistant-avatar aria-hidden="true"><\/span>' : ''\)/);
   assert.match(read('app/office-personal.js'),/try\{window\.TBA_OFFICE_AVATAR\.editor\(aussehen\)\}catch\{aussehen\.remove\(\)\}/);
   const css=read('app/office-avatar.css');

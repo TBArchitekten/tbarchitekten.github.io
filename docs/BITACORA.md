@@ -17,6 +17,17 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-05 · Avatar 3D, dritte Runde: Plüsch, runde Brille rund, Sonnenbrille, hellere Schatten · Claude
+- Qué cambió y por qué: Garis Rückmeldung vom iPhone (13:33): das Fell wird zu Rauschen («el Filz lamentablemente no funciona»), die runde Brille ist an manchen Formen oval, «lentes oscuros como los de Dot», der Schatten hinter Brille und Zubehör ist «muy fuerte/oscura». Plüsch statt Fell: samtiger, geglätteter Körper und kurzer Flor nur an der Silhouette (16 Schalen, Deckung nach Blickwinkel, ohne Alpha zu Abdeckung); in 3D heißt «Filz» «Plüsch». Runde Fassungen beim Laden auf Kreise gleicher Fläche gebracht (Dots Modelle: nur am Ikosaeder rund). Sonnenbrille `sonne` nur in 3D: rechteckige Fassung mit dunklen, glänzenden Gläsern, ohne Augen dahinter; ohne 3D die rechteckige Fassung der v3. Geworfene Schatten auf 0,45.
+- Archivos: `scripts/avatar-3d/runtime.mjs`, `app/office-avatar-3d.js` (neu gebaut, `?v=4`), `app/office-avatar.js` (`?v=6`: Sonnenbrille, Namen der 3D-Ansicht), `app/index.html`; `scripts/avatar-3d/README.md`, `docs/OFFICE-AVATAR.md`; Tests `tests/office-avatar.test.mjs`, `tests/office-avatar-3d.test.mjs`, `tests/browser/office-avatar-3d.chromium.mjs`.
+- Base de datos: keine (der Wert `sonne` liegt wie jede Wahl in `assistant_avatar`). Deploy de funciones: keine.
+- Cómo se probó: node 691 grün; Chromium Avatar 3D 7/7, Avatar 9/9. Bilder in iPhone-Auflösung (176 px, dreifach): Plüsch an allen Formen, runde Brille vorher/nachher, Sonnenbrille, Schatten vorher/nachher am gedrehten Würfel.
+- Quedó pendiente o sin probar: Garis Urteil am iPhone; ob mit «sombra atrás» die Seitenfläche beim Drehen gemeint war (die blieb, wie sie ist).
+- Riesgos o decisiones que necesitan a Gari: Plüsch behalten oder Material tauschen; Clip (golden wirkt er wie ein Heiligenschein); Kugel als sechste Form.
+- PR: #290
+
+---
+
 ### 2026-12-05 · Avatar 3D, zweite Runde: Fell, Marmor, schwarze Kopfhörer, kein Aufblitzen · Claude
 - Qué cambió y por qué: Garis Rückmeldung von 11:58 (Filz «no funciona … como peludo», Mineral → weißer Marmor, Kopfhörer «les falta estilo … todos negro», beim Wechseln blitzen für einen Moment die alten Renderings auf, Qualität «nos vamos acercando»). Fell in dritter Fassung (bis 48 Schalen, je Zelle ein Haar mit eigener Länge, Neigung und Büschelung, weiche Spitzen, reinweiß mit Glanz), etwa eine Schale je Bildpunkt Haarlänge, damit kleine Ansichten nicht unnötig rechnen. `stone` heißt in der 3D-Ansicht «Marmor» (fast weiß, feine graue Adern, Klarlack); ohne 3D bleibt «Mineral porös», weil die Bilder der v3 das zeigen. Kopfhörer ganz schwarz in fünf Materialien (Bügel, Muscheln, Deckel, Gelenke, Polster). Beim Wechseln bleibt das letzte 3D-Bild stehen, bis das neue gezeichnet ist; die Vorschaubilder der Knöpfe kommen bei eingeschalteter 3D-Ansicht aus dem Modell (`TBA_AVATAR_3D.bild`). Ruhige Bewegung mit 20 statt 30 Bildern je Sekunde (unter einem halben Bildpunkt je Bild, sichtbar gleich, halbe Last).
 - Archivos: `scripts/avatar-3d/runtime.mjs`, `app/office-avatar-3d.js` (neu gebaut, `?v=3`), `app/office-avatar.js` (`?v=5`), `app/index.html`; `scripts/avatar-3d/README.md`, `docs/OFFICE-AVATAR.md`; Tests `tests/office-avatar-3d.test.mjs`, `tests/office-avatar.test.mjs` (Versionsstand), `tests/browser/office-avatar-3d.chromium.mjs` (Wechseln ohne Aufblitzen, Vorschaubilder aus dem Modell, Marmor, Anfragen mit und ohne Editor).
