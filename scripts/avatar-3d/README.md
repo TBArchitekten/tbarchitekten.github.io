@@ -19,9 +19,11 @@ Marmor statt Mineral, Kopfhörer ganz schwarz in fünf Materialien, Fell in drit
 Bildpunkt Haarlänge), Vorschaubilder aus dem Modell (`bild()`), beim Wechseln bleibt das letzte Bild stehen, ruhige
 Bewegung mit 20 Bildern je Sekunde. Dritte Runde (Nachmittag): Plüsch statt Fell (kurzer Flor nur an der Silhouette,
 geglätteter samtiger Körper), runde Brille auf allen Formen kreisrund, Sonnenbrille aus der rechteckigen Fassung mit
-dunklen Gläsern, geworfene Schatten halb so dunkel. Neu gebaut: SHA-256
-`1add150cae469b1fa3ae07ee6e89949e2a6fb7bcd8a07987b257a07544358523`. Der Test `tests/office-avatar-3d.test.mjs` hält die
-Prüfsumme fest; wer neu baut, trägt die neue dort ein. Laden im Office: `office-avatar-3d.js?v=4`.
+dunklen Gläsern, geworfene Schatten halb so dunkel. Vierte Runde: Kristall statt Plüsch (Glas mit Brechung und
+Dispersion vor einer unsichtbaren Studiokulisse), Seitenlichter gegen den dunklen Streifen beim Drehen, leichte
+Perspektive mit kleinem Grundwinkel, Blick (`look()`, Blicksprünge in Ruhe), Sonnengläser passgenau. Neu gebaut: SHA-256
+`7e3223d9fda2fd3fa6de59d05ff4b4f4551983a6722bcbb1793aa5076259b122`. Der Test `tests/office-avatar-3d.test.mjs` hält die
+Prüfsumme fest; wer neu baut, trägt die neue dort ein. Laden im Office: `office-avatar-3d.js?v=5`.
 
 Lizenz von Three.js (MIT): `app/office-avatar-3d.LICENSE.txt`; der Kopf steht auch im gebauten Skript.
 

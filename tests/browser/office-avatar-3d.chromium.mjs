@@ -141,7 +141,7 @@ test('Solange das Modell lädt: Körper und Augen aus den Bildern, das (dort wei
   }finally{await page.close()}
 });
 
-test('Wechseln im Editor: die alten Bilder blitzen nie auf; Vorschaubilder aus dem Modell; Marmor, Plüsch und Sonnenbrille nur in 3D',async()=>{
+test('Wechseln im Editor: die alten Bilder blitzen nie auf; Vorschaubilder aus dem Modell; Marmor, Kristall und Sonnenbrille nur in 3D',async()=>{
   const {page,errors}=await boot({dreiD:true,modellVerzoegert:900});
   try{
     const box=await editor(page);
@@ -164,7 +164,7 @@ test('Wechseln im Editor: die alten Bilder blitzen nie auf; Vorschaubilder aus d
     // Vorschaubilder: aus dem Modell (Bildadresse data:), Marmor statt Mineral.
     await page.waitForFunction(()=>[...document.querySelectorAll('.office-avatar-wahl img')].every(i=>i.src.startsWith('data:image/png')),null,{timeout:60000});
     assert.equal(await box.locator('.office-avatar-wahl[data-wert="stone"] span').innerText(),'Marmor');
-    assert.equal(await box.locator('.office-avatar-wahl[data-wert="felt"] span').innerText(),'Plüsch');
+    assert.equal(await box.locator('.office-avatar-wahl[data-wert="felt"] span').innerText(),'Kristall');
     assert.match(await page.locator(GROSS).getAttribute('aria-label'),/^Avatar: Ikosaeder in Marmor/);
     // Sonnenbrille: nur in 3D; gewählt zeichnet das Modell die dunklen Gläser (ohne Augen dahinter).
     const sonne=box.locator('.office-avatar-wahl[data-gruppe="brille"][data-wert="sonne"]');
@@ -182,6 +182,26 @@ test('Wechseln im Editor: die alten Bilder blitzen nie auf; Vorschaubilder aus d
     assert.equal(await box.locator('.office-avatar-wahl[data-wert="felt"] span').innerText(),'Filz');
     assert.equal(await box.locator('.office-avatar-wahl[data-gruppe="brille"][data-wert="sonne"]').isVisible(),false,'ohne 3D keine Sonnenbrille');
     assert.ok(await page.evaluate(()=>[...document.querySelectorAll('.office-avatar-wahl img')].every(i=>/\/avatar\/blanca-v3\//.test(i.src))));
+    assert.deepEqual(errors,[]);
+  }finally{await page.close()}
+});
+
+test('Blick: beim Schreiben zur Eingabe, beim Arbeiten nach oben, mit der Antwort kurz zu dir, dann wieder von selbst',async()=>{
+  const {page,errors}=await boot({dreiD:true});
+  try{
+    await bereit(page,KOPF);
+    const ziel=()=>page.evaluate(sel=>document.querySelector(sel).__tba3d.blickZiel,KOPF);
+    await page.locator('#chatInput').fill('Hallo');
+    await page.waitForFunction(sel=>(document.querySelector(sel).__tba3d.blickZiel?.y??0)<-.5,KOPF,{timeout:5000});
+    await page.waitForFunction(sel=>document.querySelector(sel).__tba3d.current.parts.eye0.position.y<-.01,KOPF,{timeout:5000});
+    await page.waitForFunction(sel=>document.querySelector(sel).__tba3d.blickZiel===null,KOPF,{timeout:6000});
+    // Der Assistent arbeitet: im Chat steht die Zeile «… denkt nach».
+    await page.evaluate(()=>{const n=document.createElement('div');n.id='isabellaChatActivity';document.getElementById('messages').appendChild(n)});
+    await page.waitForFunction(sel=>(document.querySelector(sel).__tba3d.blickZiel?.y??0)>.5,KOPF,{timeout:5000});
+    await page.evaluate(()=>document.getElementById('isabellaChatActivity').remove());
+    await page.waitForFunction(sel=>{const z=document.querySelector(sel).__tba3d.blickZiel;return z&&z.x===0&&z.y===0},KOPF,{timeout:5000});
+    await page.waitForFunction(sel=>document.querySelector(sel).__tba3d.blickZiel===null,KOPF,{timeout:5000});
+    assert.equal(await ziel(),null);
     assert.deepEqual(errors,[]);
   }finally{await page.close()}
 });

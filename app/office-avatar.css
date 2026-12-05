@@ -63,8 +63,8 @@
 /* 3D-Ansicht (Test je Gerät, 05.12.2026): das Modell bewegt sich selbst (leichtes Wiegen und Schweben im Raum), daher ohne
    die CSS-Bewegung darüber; der weiche Schatten liegt wie bei den Bildern auf der Fläche, die WebGL zeichnet. */
 .assistant-avatar[data-avatar3d="ready"]{animation:none}
-.assistant-avatar .tba-avatar-3d-canvas{filter:drop-shadow(0 1px 1.5px var(--m-hairline)) drop-shadow(0 3px 5px var(--m-hairline))}
-.assistant-avatar--gross .tba-avatar-3d-canvas{filter:drop-shadow(0 10px 8px var(--m-hairline))}
+/* Ohne Schatten hinter dem 3D-Bild (Gari, 05.12.2026: «detrás de los avatares aún se ve una sombra oscura, quítala»). */
+.assistant-avatar .tba-avatar-3d-canvas{filter:none}
 .assistant-avatar--gross[data-avatar3d="ready"]{cursor:grab}
 .assistant-avatar--gross[data-avatar3d="ready"]:focus-visible{outline:2px solid var(--m-focus);outline-offset:6px;border-radius:12px}
 .office-avatar-3d-schalter{display:flex;align-items:center;gap:8px;margin:0;font-size:var(--m-size-meta,13px)}

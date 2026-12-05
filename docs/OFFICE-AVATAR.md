@@ -104,5 +104,22 @@ Ziehen) und mit «Blick zurücksetzen» wieder nach vorn stellen.
     gezeichnet. Ohne 3D zeigt das Bild die rechteckige Fassung der v3 (dort ist alles Zubehör weiß). Gespeichert wird der
     Wert wie jeder andere in `assistant_avatar`.
   - *Schatten:* geworfene Schatten (Brille, Zubehör, Mütze) halb so dunkel (`shadow.intensity` 0,45).
+- **Vierte Runde (Gari, 05.12.2026, 14:29):** Plüsch «tampoco funcionó, cambiemos de material, ¿se puede un cristal?»;
+  unter den Sonnengläsern ein zweites schwarzes Volumen (am Würfel); hinter den Avataren «aún … una sombra oscura,
+  quítala»; die Vorschläge «pruébalas».
+  - *Kristall statt Plüsch* (Schlüssel `felt`, in 3D «Kristall»): Glas mit Brechung (ior 1,52), Dispersion und einem
+    Hauch Eisblau in der Tiefe; Glas wirft und empfängt keine Schatten. three.js bricht im Glas ein Zwischenbild der
+    deckenden Teile; damit der Kristall nicht leeres Weiß bricht, steht im Zwischenbild eine Studiokulisse (oben hell,
+    unten grau, zwei Lichtstreifen), die im eigentlichen Bild nie zu sehen ist. Augen und Zubehör kommen nicht ins
+    Zwischenbild (sonst erschienen sie im Kristall vielfach gespiegelt). Fell und Plüsch sind entfernt.
+  - *Sonnengläser passgenau:* Die Fassung des Würfels hat Punkte nur in den Ecken; die Glasform kommt jetzt aus Strahlen
+    gegen die Kanten der Fassung statt aus Punkten, die Gläser ragen nicht mehr heraus.
+  - *Kein dunkler Streifen dahinter:* Seitenlichter links und rechts und ein Licht von unten hellen die Flächen auf, die
+    beim Drehen erscheinen; der CSS-Schatten hinter dem 3D-Bild ist weg.
+  - *Leichte Perspektive* (18°) mit kleinem Grundwinkel (rund 9°): die Körper zeigen Tiefe; «Blick zurücksetzen» führt
+    dorthin zurück.
+  - *Blick:* in Ruhe ab und zu ein kurzer Blick zur Seite; beim Schreiben schaut der Avatar zur Eingabe, während der
+    Assistent arbeitet nach oben, mit der Antwort kurz zu dir. Das Modul hat dafür `look(x,y)`; die Augen rücken um
+    höchstens 0,034 × 0,026 Einheiten. Bei reduzierter Bewegung bleiben die Augen ruhig.
 - **Nicht im Repository:** die bearbeitbaren Blender-Dateien und Dots Bauskript (in Dots Paket bei Gari).
 - Tests: `tests/office-avatar-3d.test.mjs`, `tests/browser/office-avatar-3d.chromium.mjs` (WebGL 2 in Software).

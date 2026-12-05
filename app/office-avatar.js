@@ -29,7 +29,8 @@
   // Fassung der v3 (dort ist alles Zubehör weiß); eigene Bilder gibt es dafür nicht.
   const BRILLEN_3D=[['sonne','Sonnenbrille']];
   // In der 3D-Ansicht heißen zwei Oberflächen anders, weil das Modell sie anders zeigt als die Bilder der v3.
-  const NAMEN_3D={stone:'Marmor',felt:'Plüsch'};
+  // «felt» ist in 3D Kristall (Gari, 05.12.2026: Filz, Fell und Plüsch funktionierten nicht: «¿se puede un cristal?»).
+  const NAMEN_3D={stone:'Marmor',felt:'Kristall'};
   const KOPF=[['beret','Baskenmütze'],['phones','Kopfhörer']];
   const DETAILS=[['ring','Ring'],['clip','Clip']];
   const EBENEN=[...OBERFLAECHEN.map(([k])=>k),'eye0','eye1','eye2','eye3',...BRILLEN.slice(1).map(([k])=>k),...KOPF.map(([k])=>k),...DETAILS.map(([k])=>k)];
@@ -93,8 +94,27 @@
       }
       if(!ok&&!el.querySelector('img[data-koerper]')?.naturalWidth&&el.querySelector('img[data-koerper]')?.complete)el.classList.add('is-fehlt');
     });
+    // Blick (Gari, 05.12.2026, Vorschlag «Mirada viva», «pruébalas»): beim Schreiben schaut der Avatar zur Eingabe
+    // hinunter, während der Assistent arbeitet nach oben zur Seite, mit der Antwort kurz zu dir; sonst schaut er von
+    // selbst ab und zu umher (im Modul). Nur mit 3D; bei reduzierter Bewegung bleiben die Augen ruhig (im Modul).
+    let tippenBis=0,blickJetzt='',blickUhr=null,blickZurueck=null;
+    const arbeitet=()=>!!d.getElementById('isabellaChatActivity')||!!d.querySelector('#sendButton.is-working');
+    const blicken=(x,y)=>{for(const el of d.querySelectorAll('.assistant-avatar'))el.__tba3d?.look?.(x,y)};
+    function blickSetzen(){
+      if(!dreiD()||d.hidden)return;
+      const jetzt=arbeitet()?'denken':Date.now()<tippenBis?'tippen':'';
+      if(jetzt===blickJetzt)return;
+      const vorher=blickJetzt;blickJetzt=jetzt;clearTimeout(blickZurueck);
+      if(jetzt==='denken')blicken(.55,.75);
+      else if(jetzt==='tippen')blicken(-.1,-.85);
+      else if(vorher==='denken'){blicken(0,0);blickZurueck=setTimeout(()=>blicken(null),1600)}
+      else blicken(null);
+    }
+    d.addEventListener('input',e=>{if(e.target?.id==='chatInput'&&dreiD()){tippenBis=Date.now()+1400;blickSetzen()}},true);
+    const blickStarten=()=>{blickUhr??=setInterval(blickSetzen,350)};
     const liveModule=(el,z)=>{
       if(!dreiD())return;
+      blickStarten();
       const stand=el.dataset.avatarStand;
       if(el.__tba3d)return;
       const mount=()=>{
@@ -107,7 +127,7 @@
       if(w.TBA_AVATAR_3D){mount();return;}
       if(el.dataset.avatarPending===stand)return;
       el.dataset.avatarPending=stand;
-      liveImport??=import('./office-avatar-3d.js?v=4').catch(()=>null);
+      liveImport??=import('./office-avatar-3d.js?v=5').catch(()=>null);
       void liveImport.then(mount);
     };
     function zeichnen(el,s=zustand,pose=0){
@@ -272,7 +292,7 @@
         img.style.visibility='hidden';
         if(!w.TBA_AVATAR_3D?.bild){
           // Einmal laden; kommt das Modul nicht (offline, blockiert), zeigen die Knöpfe die bisherigen Bilder.
-          if(!wartetAufModul){wartetAufModul=true;liveImport??=import('./office-avatar-3d.js?v=4').catch(()=>null);
+          if(!wartetAufModul){wartetAufModul=true;liveImport??=import('./office-avatar-3d.js?v=5').catch(()=>null);
             void liveImport.then(()=>{wartetAufModul=false;modulFehlt=!w.TBA_AVATAR_3D?.bild;
               if(box.isConnected){box.querySelectorAll('img[data-bild3d]').forEach(i=>delete i.dataset.bild3d);zeigen()}})}
           return;
