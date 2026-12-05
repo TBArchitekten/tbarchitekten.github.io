@@ -69,3 +69,7 @@
 .assistant-avatar--gross[data-avatar3d="ready"]:focus-visible{outline:2px solid var(--m-focus);outline-offset:6px;border-radius:12px}
 .office-avatar-3d-schalter{display:flex;align-items:center;gap:8px;margin:0;font-size:var(--m-size-meta,13px)}
 .office-avatar-3d-schalter small{color:var(--m-ink-faint)}
+/* Feinschliff (Gari, 05.12.2026): im Modell ist das Zubehör schwarz und der Schmuck golden, in den Bildern weiß. Solange das
+   Modell lädt, zeigen die Bilder daher nur Körper und Augen; scheitert es, sind sie mit allem Zubehör der Rückfall. */
+.assistant-avatar[data-avatar-pending] img:not([data-koerper]):not([data-auge]),
+.assistant-avatar[data-avatar3d="loading"] img:not([data-koerper]):not([data-auge]){visibility:hidden}

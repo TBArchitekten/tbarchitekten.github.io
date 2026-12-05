@@ -1,7 +1,7 @@
 import {
  WebGLRenderer, Scene, Group, OrthographicCamera, Vector3, Matrix3, Box3, PMREMGenerator, Color,
  DirectionalLight, HemisphereLight, MeshStandardMaterial, MeshPhysicalMaterial, Mesh, BufferGeometry,
- Float32BufferAttribute, DoubleSide, PCFShadowMap, ACESFilmicToneMapping, SRGBColorSpace
+ Float32BufferAttribute, DoubleSide, PCFSoftShadowMap, NeutralToneMapping, SRGBColorSpace
 } from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
@@ -33,8 +33,8 @@ function makeEngine(){
   const c=document.createElement('canvas'), gl=c.getContext('webgl2',{alpha:true,antialias:true,premultipliedAlpha:true,powerPreference:'default',preserveDrawingBuffer:true});
   if(!gl){unavailable=true;return null;}
   const renderer=new WebGLRenderer({canvas:c,context:gl,alpha:true,antialias:true});
-  renderer.setClearColor(0,0);renderer.outputColorSpace=SRGBColorSpace;renderer.toneMapping=ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
-  renderer.shadowMap.enabled=true;renderer.shadowMap.type=PCFShadowMap;
+  renderer.setClearColor(0,0);renderer.outputColorSpace=SRGBColorSpace;renderer.toneMapping=NeutralToneMapping;renderer.toneMappingExposure=1;
+  renderer.shadowMap.enabled=true;renderer.shadowMap.type=PCFSoftShadowMap;
   const scene=new Scene(), holder=new Group();scene.add(holder);
   scene.add(new HemisphereLight(0xfffefa,0xf5f6fa,1.12));
   const pmrem=new PMREMGenerator(renderer), env=new RoomEnvironment();
@@ -46,13 +46,16 @@ function makeEngine(){
   return engine={renderer,scene,holder,camera,lost:false,pixels:0};
  }catch(e){unavailable=true;console.warn('TBA Avatar 3D unavailable',e);return null;}
 }
-const fragment=`
-varying vec3 tbaLocal;
+const rauschen=`
 float tbaHash(vec3 v){ v=fract(v*.3183099+vec3(.11,.31,.74));v*=17.;return fract(v.x*v.y*v.z*(v.x+v.y+v.z));}
 float tbaNoise(vec3 x){ vec3 i=floor(x),f=fract(x); f=f*f*(3.-2.*f);
  return mix(mix(mix(tbaHash(i),tbaHash(i+vec3(1,0,0)),f.x),mix(tbaHash(i+vec3(0,1,0)),tbaHash(i+vec3(1,1,0)),f.x),f.y),
  mix(mix(tbaHash(i+vec3(0,0,1)),tbaHash(i+vec3(1,0,1)),f.x),mix(tbaHash(i+vec3(0,1,1)),tbaHash(i+vec3(1,1,1)),f.x),f.y),f.z);
 }
+`;
+const fragment=`
+varying vec3 tbaLocal;
+${rauschen}
 uniform vec3 tbaFreq;
 uniform float tbaRelief;
 uniform float tbaGrain;
@@ -82,10 +85,12 @@ const mats={
  felt:grain(material(0xfdfcf7,.91,{sheen:.45,sheenColor:new Color(0xfffefa),sheenRoughness:.84}),[59,29,75],.007,.064),
  enamel:grain(material(0xfafcff,.21,{clearcoat:.57,clearcoatRoughness:.24}),[50,50,50],.0014,.020),
  black:material(0x171719,.49,{clearcoat:.08,specularIntensity:.27}),
- frame:material(0xfffef9,.39,{clearcoat:.10}),
- ring:material(0xfbfaf5,.32,{metalness:.26,clearcoat:.11}),
- clip:material(0xfffefa,.26,{clearcoat:.28}),
- hat:grain(material(0xf6f5f0,.83,{sheen:.32}),[70,35,85],.0035,.064),
+ // Zubehör schwarz, Ring und Clip in Gold (Gari, 05.12.2026: «los accesorios ... quizá deberían ser negros. Y el arete Gold»;
+ // der Clip ist Schmuck wie der Ring: schwarz läse er sich als Braue).
+ frame:material(0x161618,.3,{clearcoat:.5,clearcoatRoughness:.16,specularIntensity:.6}),
+ ring:material(0xe3c06a,.24,{metalness:1}),
+ clip:material(0xe3c06a,.22,{metalness:1}),
+ hat:grain(material(0x1d1d20,.9,{sheen:.7,sheenColor:new Color(0x6a6a70),sheenRoughness:.62}),[70,35,85],.0035,.05),
  lens:material(0xfafcfd,.25,{transparent:true,opacity:.145,depthWrite:false,side:DoubleSide}),
  fur:new MeshStandardMaterial({color:0xfdfcf8,roughness:.96,vertexColors:true,side:DoubleSide}),
 };
@@ -138,6 +143,32 @@ function fibers(body){
  }
  const geo=new BufferGeometry();geo.setAttribute('position',new Float32BufferAttribute(positions,3));geo.setAttribute('color',new Float32BufferAttribute(colors,3));geo.computeVertexNormals();geo.computeBoundingSphere();return geo;
 }
+// Fell (Gari, 05.12.2026: «el Filz creo que podemos hacerlo más peludo»): Schalen um den Körper. Jede Schale ist der Körper,
+// entlang der Normalen hinausgeschoben; ein Rauschen im Raum entscheidet, ob an einer Stelle ein Haar bis in diese Höhe
+// reicht (Büschel und einzelne Haare). Innen dunkler, außen heller; die Spitzen hängen leicht nach unten. Die Schalen
+// werfen keine Schatten, und die Haare stehen fest im Körper: beim Wiegen bewegen sie sich mit.
+const SCHALEN=32,FELL=.18,schalen=[];
+function fellSchalen(){
+ if(schalen.length)return schalen;
+ for(let i=0;i<SCHALEN;i++){
+  // Ohne Tiefe zu schreiben und vor Augen und Zubehör gezeichnet: das Fell liegt um die Augen, nie über ihnen.
+  const h=(i+1)/SCHALEN, m=new MeshStandardMaterial({color:0xfdfcf8,roughness:.94,side:DoubleSide,depthWrite:false});
+  m.customProgramCacheKey=()=> 'tba-fell-v1';
+  m.onBeforeCompile=sh=>{
+   sh.uniforms.tbaH={value:h};sh.uniforms.tbaLen={value:FELL};
+   sh.vertexShader='uniform float tbaH;\nuniform float tbaLen;\nvarying vec3 tbaP;\n'+sh.vertexShader.replace('#include <begin_vertex>',
+    '#include <begin_vertex>\ntbaP=position;\ntransformed+=normalize(objectNormal)*tbaH*tbaLen;\ntransformed.y-=tbaH*tbaH*tbaLen*.18;');
+   sh.fragmentShader='uniform float tbaH;\nvarying vec3 tbaP;\n'+rauschen+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+    float tbaHaar=tbaHash(floor(tbaP*170.));
+    float tbaBusch=tbaNoise(tbaP*6.)*.5+tbaNoise(tbaP*17.)*.5;
+    float tbaLaenge=tbaHaar*.55+tbaBusch*.62;
+    if(tbaLaenge<tbaH) discard;
+    diffuseColor.rgb*=mix(.6,1.04,pow(tbaH,.65));`);
+  };
+  schalen.push(m);
+ }
+ return schalen;
+}
 function load(form,source){
  const u=source(form),key=form+'|'+u.length+'|'+u.slice(-32);
  if(!sources.has(key)){
@@ -161,8 +192,9 @@ function instance(proto,state){
  if(state.oberflaeche==='felt'){
   proto.fur??=fibers(body);
   if(proto.fur){const fur=new Mesh(proto.fur,mats.fur);fur.frustumCulled=false;body.add(fur);}
+  fellSchalen().forEach((m,k)=>{const sh=new Mesh(body.geometry,m);sh.frustumCulled=false;sh.userData.fell=true;sh.renderOrder=1+k/1000;body.add(sh);});
  }
- model.traverse(o=>{if(o.isMesh){o.castShadow=o.material!==mats.lens&&o.material!==mats.fur;o.receiveShadow=o.material!==mats.lens&&o.material!==mats.fur;if(o.material===mats.lens)o.renderOrder=3;}});
+ model.traverse(o=>{if(o.isMesh){const weich=o.material===mats.lens||o.material===mats.fur||o.userData.fell===true;o.castShadow=!weich;o.receiveShadow=o.material!==mats.lens&&o.material!==mats.fur;if(o.material===mats.lens)o.renderOrder=3;else if(o.userData.key&&o.userData.key!=='body')o.renderOrder=2;}});
  return {model,parts};
 }
 function wake(){if(!raf&&!document.hidden)raf=requestAnimationFrame(frame);}
@@ -215,7 +247,7 @@ function create(root,opts={}){
   draw(ms){
    const e=engine;if(!e||e.lost||!i.current||destroyed)return;
    const size=Math.round(Math.min(root.clientWidth,root.clientHeight));if(size<8)return;
-   const px=Math.min(672,Math.max(32,Math.round(size*Math.min(2,window.devicePixelRatio||1))));
+   const px=Math.min(672,Math.max(32,Math.round(size*Math.min(3,window.devicePixelRatio||1))));
    if(canvas.width!==px||canvas.height!==px){canvas.width=canvas.height=px;}
    if(e.pixels!==px){e.renderer.setSize(px,px,false);e.pixels=px;}
    const {model,parts}=i.current,f=forms.indexOf(i.state.form);

@@ -27,13 +27,14 @@ test.after(async()=>{await browser.close();server.close()});
 const FOTOS=process.env.AVATAR3D_FOTOS||'';
 const KOPF='.desk-panel--chat .desk-panel-head [data-assistant-avatar]',GROSS='.office-personal-aussehen .assistant-avatar--gross';
 
-async function boot({width=1300,height=900,reducedMotion='no-preference',dreiD=false,ohneModell=false,ohneWebgl=false}={}){
+async function boot({width=1300,height=900,reducedMotion='no-preference',dreiD=false,ohneModell=false,ohneWebgl=false,modellVerzoegert=0}={}){
   const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:2,reducedMotion});
   const errors=[],anfragen=[];page.on('pageerror',e=>errors.push(e.message));
   page.on('request',r=>{if(/office-avatar-3d\.js|\.glb/.test(r.url()))anfragen.push(r.url().split('/').pop())});
   await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase/,r=>r.fulfill({contentType:'text/javascript',body:fake}));
   await page.route(/supabase\.co|fonts\.(googleapis|gstatic)|open-meteo/,r=>r.abort());
   if(ohneModell)await page.route(/\/avatar\/blanca-live\//,r=>r.fulfill({status:404,body:''}));
+  if(modellVerzoegert)await page.route(/\/avatar\/blanca-live\//,async r=>{await new Promise(x=>setTimeout(x,modellVerzoegert));await r.continue()});
   if(ohneWebgl)await page.addInitScript(()=>{const g=HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext=function(t,...a){return /webgl/.test(t)?null:g.call(this,t,...a)}});
   if(dreiD)await page.addInitScript(()=>{try{localStorage.setItem('minds-avatar-3d','1')}catch{}});
@@ -118,6 +119,18 @@ test('Telefon: der Avatar über dem Chat zeichnet in 3D, bewegt sich selbst und 
     const vorher=await page.evaluate(()=>window.__bilder);await page.waitForTimeout(800);
     assert.ok(await page.evaluate(()=>window.__bilder)-vorher>=5,'bewegt sich (rund 30 Bilder je Sekunde, solange sichtbar)');
     if(FOTOS)await page.locator('.assistant-identity').screenshot({path:FOTOS+'/3d-telefon.png'});
+    assert.deepEqual(errors,[]);
+  }finally{await page.close()}
+});
+
+test('Solange das Modell lädt: Körper und Augen aus den Bildern, das (dort weiße) Zubehör erst mit dem Modell',async()=>{
+  const {page,errors}=await boot({dreiD:true,modellVerzoegert:2500});
+  try{
+    await page.waitForFunction(sel=>{const e=document.querySelector(sel);return e&&(e.dataset.avatar3d==='loading'||e.dataset.avatarPending)},KOPF,{timeout:15000});
+    const sicht=await page.locator(KOPF).evaluate(e=>[...e.querySelectorAll('img')].map(i=>i.getAttribute('src').split('/').pop()+':'+getComputedStyle(i).visibility));
+    assert.deepEqual(sicht,['cube-ceramic.webp:visible','cube-eye0.webp:visible','cube-frame.webp:hidden']);
+    await bereit(page,KOPF);
+    assert.equal(await page.locator(KOPF+' .tba-avatar-3d-canvas').evaluate(c=>getComputedStyle(c).visibility),'visible');
     assert.deepEqual(errors,[]);
   }finally{await page.close()}
 });

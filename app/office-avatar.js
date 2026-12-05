@@ -99,7 +99,7 @@
       if(w.TBA_AVATAR_3D){mount();return;}
       if(el.dataset.avatarPending===stand)return;
       el.dataset.avatarPending=stand;
-      liveImport??=import('./office-avatar-3d.js?v=1').catch(()=>null);
+      liveImport??=import('./office-avatar-3d.js?v=2').catch(()=>null);
       void liveImport.then(mount);
     };
     function zeichnen(el,s=zustand,pose=0){

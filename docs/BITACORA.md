@@ -17,6 +17,17 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-05 · Avatar 3D: Zubehör schwarz, Schmuck in Gold, Fell, sauberes Weiß · Claude
+- Qué cambió y por qué: Gari am iPhone: «va muy bien. Solo el Filz creo que podemos hacerlo más peludo. Y los lentes no se notan mucho, o sea los accesorios … quizá deberían ser negros. Y el arete Gold. Y no sé si es posible aumentar la calidad» (mit Bildern von Coucou als Bezug). Im Renderer: Brillen, Baskenmütze und Kopfhörer schwarz; Ring und Clip in Gold (Clip als Schmuck; schwarz las er sich als Braue); Filz mit Fell aus 32 Schalen (keine Tiefe, vor Augen und Zubehör gezeichnet, damit es sie nie verdeckt); Tonwerte «Khronos PBR Neutral» (Weiß bleibt weiß), weichere Schatten, bis zu dreifache Gerätepixel. Weil die Bilder der v3 weißes Zubehör haben, zeigen sie beim Laden nur Körper und Augen.
+- Archivos: `scripts/avatar-3d/runtime.mjs`, `app/office-avatar-3d.js` (neu gebaut, `?v=2`), `app/office-avatar.js` (`?v=4`), `app/office-avatar.css` (`?v=5`), `app/index.html`; `scripts/avatar-3d/README.md`, `docs/OFFICE-AVATAR.md`; Tests `tests/office-avatar-3d.test.mjs` (neue Prüfsumme), `tests/browser/office-avatar-3d.chromium.mjs` (Laden ohne weißes Zubehör), `tests/office-avatar.test.mjs` (Versionen).
+- Base de datos: keine. Deploy de funciones: keine.
+- Cómo se probó: Vorher/nachher in Chromium (WebGL 2 in Software) in 176 und 72 px, Filz groß und gedreht; Augen und Brillen auf Filz sichtbar. Fell kostet höchstens rund 61 000 Dreiecke (die Körper haben 380 bis 1 916). Avatar-Tests in Chromium 15/15, node grün.
+- Quedó pendiente o sin probar: echtes iPhone (Gari hat den Schalter an).
+- Riesgos o decisiones que necesitan a Gari: ob 3D für alle gilt.
+- PR: (dieser)
+
+---
+
 ### 2026-12-05 · Avatar in 3D (Dot) als Test je Gerät · Claude
 - Qué cambió y por qué: Gari wollte den Avatar «de frente y con movimiento»; Dot hat dafür echte 3D-Modelle geliefert («Serie Blanca 3D»: fünf GLB aus Blender, Renderer auf Three.js in WebGL 2, Kamera auf Augenhöhe, ruhige eigene Bewegung, im Editor drehbar). Gari: «te adjunto el 3D que hizo Dot» (zuvor zum Avatar: einbauen, wenn alles geprüft ist und die Idee überzeugt). Eingebaut mit Dots Anpassung von `office-avatar.js`, aber **als Test je Gerät**: «Mein Assistent» → «Aussehen» → «3D-Ansicht testen». Ohne Schalter lädt nichts davon und alle sehen die Bilder wie bisher. Grund: Dot selbst verlangt einen Test am echten iPhone vor dem Einsatz, und im Vergleich wirkt der Würfel von vorn in Ruhe flächig, die weiße Brille ist in 40/72 px kaum zu sehen; in Bewegung gewinnt er. Gari entscheidet am iPhone.
 - Archivos: `app/office-avatar-3d.js` (Renderer, gebaut aus `scripts/avatar-3d/runtime.mjs`), `app/avatar/blanca-live/*.glb`, `app/office-avatar-3d.LICENSE.txt` (Three.js, MIT), `app/office-avatar.js` (`?v=3`, Dots Anpassung plus Schalter), `app/office-avatar.css` (`?v=4`), `app/index.html`; `scripts/avatar-3d/README.md`; `docs/OFFICE-AVATAR.md`; Tests `tests/office-avatar-3d.test.mjs`, `tests/browser/office-avatar-3d.chromium.mjs` (Schritt in `verify-romy-browser.yml`), `tests/office-avatar.test.mjs` (Versionen).
