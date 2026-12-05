@@ -27,13 +27,14 @@ test.after(async()=>{await browser.close();server.close()});
 const FOTOS=process.env.AVATAR3D_FOTOS||'';
 const KOPF='.desk-panel--chat .desk-panel-head [data-assistant-avatar]',GROSS='.office-personal-aussehen .assistant-avatar--gross';
 
-async function boot({width=1300,height=900,reducedMotion='no-preference',dreiD=false,ohneModell=false,ohneWebgl=false,modellVerzoegert=0}={}){
+async function boot({width=1300,height=900,reducedMotion='no-preference',dreiD=false,ohneModell=false,ohneWebgl=false,ohneModul=false,modellVerzoegert=0}={}){
   const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:2,reducedMotion});
   const errors=[],anfragen=[];page.on('pageerror',e=>errors.push(e.message));
   page.on('request',r=>{if(/office-avatar-3d\.js|\.glb/.test(r.url()))anfragen.push(r.url().split('/').pop())});
   await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase/,r=>r.fulfill({contentType:'text/javascript',body:fake}));
   await page.route(/supabase\.co|fonts\.(googleapis|gstatic)|open-meteo/,r=>r.abort());
   if(ohneModell)await page.route(/\/avatar\/blanca-live\//,r=>r.fulfill({status:404,body:''}));
+  if(ohneModul)await page.route(/office-avatar-3d\.js/,r=>r.fulfill({status:404,body:''}));
   if(modellVerzoegert)await page.route(/\/avatar\/blanca-live\//,async r=>{await new Promise(x=>setTimeout(x,modellVerzoegert));await r.continue()});
   if(ohneWebgl)await page.addInitScript(()=>{const g=HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext=function(t,...a){return /webgl/.test(t)?null:g.call(this,t,...a)}});
@@ -75,7 +76,10 @@ test('Schalter an: WebGL zeichnet im Editor und im Kopf des Chats; drehen und zu
     await box.locator('.office-avatar-3d-schalter input').check();
     await bereit(page,GROSS);await bereit(page,KOPF);
     assert.equal(await page.evaluate(()=>localStorage.getItem('minds-avatar-3d')),'1');
-    assert.deepEqual([...new Set(anfragen.map(a=>a.split('?')[0]))].sort(),['cube.glb','office-avatar-3d.js'],'nur das Modell der gewählten Form');
+    // Im Editor zeigen die Knöpfe jede Form aus dem Modell: jedes Modell genau einmal geladen.
+    await page.waitForFunction(()=>[...document.querySelectorAll('.office-avatar-wahl img')].every(i=>i.src.startsWith('data:image/png')),null,{timeout:60000});
+    assert.deepEqual([...new Set(anfragen.map(a=>a.split('?')[0]))].sort(),['cube.glb','dodecahedron.glb','icosahedron.glb','octahedron.glb','office-avatar-3d.js','tetrahedron.glb']);
+    assert.equal(anfragen.filter(a=>/\.glb/.test(a)).length,5,'kein Modell doppelt');
     // Das Bild liegt über den Ebenen, die nur noch Rückfall sind.
     assert.equal(await page.locator(GROSS+' .tba-avatar-3d-canvas').evaluate(c=>getComputedStyle(c).visibility),'visible');
     assert.equal(await page.locator(GROSS+' img').first().evaluate(i=>getComputedStyle(i).visibility),'hidden');
@@ -110,14 +114,16 @@ test('Schalter an: WebGL zeichnet im Editor und im Kopf des Chats; drehen und zu
 });
 
 test('Telefon: der Avatar über dem Chat zeichnet in 3D, bewegt sich selbst und trägt keine CSS-Bewegung darüber',async()=>{
-  const {page,errors}=await boot({width:390,height:760,dreiD:true});
+  const {page,errors,anfragen}=await boot({width:390,height:760,dreiD:true});
   try{
     const sel='.assistant-identity [data-assistant-avatar]';
     await bereit(page,sel);
     assert.equal(await page.locator(sel).evaluate(e=>getComputedStyle(e).animationName),'none');
     const box=await page.locator(sel).boundingBox();assert.deepEqual([box.width,box.height],[72,72]);
-    const vorher=await page.evaluate(()=>window.__bilder);await page.waitForTimeout(800);
-    assert.ok(await page.evaluate(()=>window.__bilder)-vorher>=5,'bewegt sich (rund 30 Bilder je Sekunde, solange sichtbar)');
+    // Rund 20 Bilder je Sekunde, solange sichtbar; in Software-WebGL unter Last weniger, darum ein großzügiges Fenster.
+    const vorher=await page.evaluate(()=>window.__bilder);await page.waitForTimeout(2000);
+    assert.ok(await page.evaluate(()=>window.__bilder)-vorher>=5,'bewegt sich');
+    assert.deepEqual([...new Set(anfragen.map(a=>a.split('?')[0]))].sort(),['cube.glb','office-avatar-3d.js'],'ohne Editor nur das Modell der gewählten Form');
     if(FOTOS)await page.locator('.assistant-identity').screenshot({path:FOTOS+'/3d-telefon.png'});
     assert.deepEqual(errors,[]);
   }finally{await page.close()}
@@ -135,6 +141,39 @@ test('Solange das Modell lädt: Körper und Augen aus den Bildern, das (dort wei
   }finally{await page.close()}
 });
 
+test('Wechseln im Editor: die alten Bilder blitzen nie auf; Vorschaubilder aus dem Modell; «Mineral porös» heißt Marmor',async()=>{
+  const {page,errors}=await boot({dreiD:true,modellVerzoegert:900});
+  try{
+    const box=await editor(page);
+    await bereit(page,GROSS);
+    // Beobachtet jede Änderung: zu keinem Zeitpunkt darf ein Bild der v3 sichtbar sein, solange das 3D-Bild steht.
+    await page.evaluate(sel=>{window.__blitz=[];const el=document.querySelector(sel);
+      const pruefen=()=>{const sicht=[...el.querySelectorAll(':scope > img')].filter(i=>getComputedStyle(i).visibility!=='hidden');
+        const c=el.querySelector('.tba-avatar-3d-canvas');if(sicht.length||!c||getComputedStyle(c).visibility!=='visible')window.__blitz.push(sicht.map(i=>i.src.split('/').pop()).join(',')||'leer')};
+      new MutationObserver(pruefen).observe(el,{subtree:true,childList:true,attributes:true});
+      const t=()=>{pruefen();if(window.__blitzAn!==false)requestAnimationFrame(t)};t()},GROSS);
+    for(const f of ['octahedron','tetrahedron','icosahedron']){
+      await box.locator('[data-gruppe="form"][data-wert="'+f+'"]').click();
+      await page.waitForFunction(([sel,f])=>JSON.parse(document.querySelector(sel).dataset.avatarStand).form===f&&document.querySelector(sel).__tba3d?.current?.state?.form===f,[GROSS,f],{timeout:30000});
+    }
+    // Auch der Wechsel der Oberfläche (Marmor; Filz ist in Software-WebGL zu langsam für den Test) blitzt nicht.
+    await box.locator('[data-gruppe="oberflaeche"][data-wert="stone"]').click();
+    await page.waitForFunction(sel=>document.querySelector(sel).__tba3d?.current?.state?.oberflaeche==='stone',GROSS,{timeout:30000});
+    await page.evaluate(()=>{window.__blitzAn=false});
+    assert.deepEqual(await page.evaluate(()=>window.__blitz),[],'kein Bild der v3, nie ohne 3D-Bild');
+    // Vorschaubilder: aus dem Modell (Bildadresse data:), Marmor statt Mineral.
+    await page.waitForFunction(()=>[...document.querySelectorAll('.office-avatar-wahl img')].every(i=>i.src.startsWith('data:image/png')),null,{timeout:60000});
+    assert.equal(await box.locator('.office-avatar-wahl[data-wert="stone"] span').innerText(),'Marmor');
+    assert.match(await page.locator(GROSS).getAttribute('aria-label'),/^Avatar: Ikosaeder in Marmor/);
+    if(FOTOS)await box.screenshot({path:FOTOS+'/3d-editor-vorschau.png'});
+    // Aus: wieder die Bilder der v3 und der alte Name.
+    await box.locator('.office-avatar-3d-schalter input').uncheck();
+    assert.equal(await box.locator('.office-avatar-wahl[data-wert="stone"] span').innerText(),'Mineral porös');
+    assert.ok(await page.evaluate(()=>[...document.querySelectorAll('.office-avatar-wahl img')].every(i=>/\/avatar\/blanca-v3\//.test(i.src))));
+    assert.deepEqual(errors,[]);
+  }finally{await page.close()}
+});
+
 test('Reduzierte Bewegung: ein Bild, dann Stille; Blinzeln bleibt aus',async()=>{
   const {page,errors}=await boot({width:390,height:760,dreiD:true,reducedMotion:'reduce'});
   try{
@@ -146,8 +185,8 @@ test('Reduzierte Bewegung: ein Bild, dann Stille; Blinzeln bleibt aus',async()=>
   }finally{await page.close()}
 });
 
-test('Ohne Modell oder ohne WebGL: die bisherigen Bilder bleiben, der Chat funktioniert',async()=>{
-  for(const art of ['ohneModell','ohneWebgl']){
+test('Ohne Modul, ohne Modell oder ohne WebGL: die bisherigen Bilder bleiben, der Chat funktioniert',async()=>{
+  for(const art of ['ohneModul','ohneModell','ohneWebgl']){
     const {page,errors}=await boot({dreiD:true,[art]:true});
     try{
       await page.locator(KOPF+' img').first().waitFor();
@@ -156,6 +195,10 @@ test('Ohne Modell oder ohne WebGL: die bisherigen Bilder bleiben, der Chat funkt
       assert.notEqual(await zustand(page,KOPF),'ready',art);
       assert.equal(await page.locator(KOPF).evaluate(e=>e.classList.contains('is-fehlt')),false,art);
       assert.equal(await page.locator(KOPF+' img').first().evaluate(i=>getComputedStyle(i).visibility),'visible',art);
+      // Die Knöpfe im Editor zeigen dann die Bilder der v3, sichtbar (nicht leer).
+      await editor(page);
+      await page.waitForFunction(()=>{const b=[...document.querySelectorAll('.office-avatar-wahl img')];
+        return b.length===10&&b.every(i=>getComputedStyle(i).visibility==='visible'&&/\/avatar\/blanca-v3\//.test(i.src))},null,{timeout:30000});
       await page.locator('#chatInput').fill('Hallo');
       assert.equal(await page.locator('#chatInput').inputValue(),'Hallo');
       assert.deepEqual(errors,[],art);

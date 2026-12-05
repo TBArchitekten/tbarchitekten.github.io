@@ -17,6 +17,17 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-05 · Avatar 3D, zweite Runde: Fell, Marmor, schwarze Kopfhörer, kein Aufblitzen · Claude
+- Qué cambió y por qué: Garis Rückmeldung von 11:58 (Filz «no funciona … como peludo», Mineral → weißer Marmor, Kopfhörer «les falta estilo … todos negro», beim Wechseln blitzen für einen Moment die alten Renderings auf, Qualität «nos vamos acercando»). Fell in dritter Fassung (bis 48 Schalen, je Zelle ein Haar mit eigener Länge, Neigung und Büschelung, weiche Spitzen, reinweiß mit Glanz), etwa eine Schale je Bildpunkt Haarlänge, damit kleine Ansichten nicht unnötig rechnen. `stone` heißt in der 3D-Ansicht «Marmor» (fast weiß, feine graue Adern, Klarlack); ohne 3D bleibt «Mineral porös», weil die Bilder der v3 das zeigen. Kopfhörer ganz schwarz in fünf Materialien (Bügel, Muscheln, Deckel, Gelenke, Polster). Beim Wechseln bleibt das letzte 3D-Bild stehen, bis das neue gezeichnet ist; die Vorschaubilder der Knöpfe kommen bei eingeschalteter 3D-Ansicht aus dem Modell (`TBA_AVATAR_3D.bild`). Ruhige Bewegung mit 20 statt 30 Bildern je Sekunde (unter einem halben Bildpunkt je Bild, sichtbar gleich, halbe Last).
+- Archivos: `scripts/avatar-3d/runtime.mjs`, `app/office-avatar-3d.js` (neu gebaut, `?v=3`), `app/office-avatar.js` (`?v=5`), `app/index.html`; `scripts/avatar-3d/README.md`, `docs/OFFICE-AVATAR.md`; Tests `tests/office-avatar-3d.test.mjs`, `tests/office-avatar.test.mjs` (Versionsstand), `tests/browser/office-avatar-3d.chromium.mjs` (Wechseln ohne Aufblitzen, Vorschaubilder aus dem Modell, Marmor, Anfragen mit und ohne Editor).
+- Base de datos: keine. Deploy de funciones: keine.
+- Cómo se probó: node 690 grün; Chromium Avatar 3D 7/7 (WebGL 2 in Software; dazu: ohne Modul zeigen die Knöpfe die Bilder der v3), Avatar 9/9. Bilder vorher/nachher in 176 und 300 px; 48 Schalen und nach Größe gezählte nebeneinander (gleich). Zeit je Bild in Software-WebGL: Filz im Editor 4,0 → 2,2 s, im Kopf des Chats 0,64 → 0,21 s; Porzellan 0,1 s.
+- Quedó pendiente o sin probar: Garis Urteil am iPhone; Filz kostet auf schwachen Geräten am meisten (dort keine Messung).
+- Riesgos o decisiones que necesitan a Gari: ob die 3D-Ansicht für alle kommt; Clip golden oder schwarz.
+- PR: #289
+
+---
+
 ### 2026-12-05 · Vorschläge, die eine ältere Fassung der App nicht kennt · Claude
 - Qué cambió y por qué: Bei der Probe des Musterabgleichs tippte Gari am iPhone um 09:54 «Bestätigen»; die App lief noch mit der Fassung von vorher (nicht neu geladen) und kannte die Art `muster_abgleich` nicht. Sie fiel in den allgemeinen Weg für Termine und Aufgaben und meldete «Es ist nicht klar, welcher Eintrag geändert werden soll»; geändert wurde nichts. Ab jetzt meldet `applyProposal` bei einer unbekannten Art: «Diesen Vorschlag kennt diese Fassung der App noch nicht. Lade die App neu …»; nichts wird angelegt (der allgemeine Weg hätte bei «anlegen» sonst eine Aufgabe erzeugt) und nichts gilt als erledigt. Ohne Art bleiben es Aufgaben wie bisher.
 - Archivos: `app/app.js` (`?v=office81`), `app/index.html`; Test `tests/browser/office-muster-abgleich.chromium.mjs` (unbekannte Art), Versionsstände in den Tests.

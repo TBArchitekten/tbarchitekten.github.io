@@ -1,5 +1,7 @@
 # TBA Office · Estado actual
 
+**Stand 05.12.2026 · Claude · Avatar 3D, zweite Runde:** Im 3D-Test ist der Filz ein weißes Fell, «Mineral porös» heißt Marmor (weiß mit feinen Adern), die Kopfhörer sind ganz schwarz; beim Wechseln im Editor bleibt das 3D-Bild stehen, die Knöpfe zeigen die Formen aus dem Modell.
+
 **Stand 05.12.2026 · Claude · Vorschläge:** Kennt die App eine Art von Vorschlag nicht (ältere Fassung im Speicher), sagt sie «Lade die App neu» und ändert nichts.
 
 **Stand 05.12.2026 · Claude · Avatar 3D, Feinschliff:** Im 3D-Test ist das Zubehör schwarz, Ring und Clip sind golden, der Filz hat Fell, Weiß bleibt weiß; schärfer auf dem iPhone.
