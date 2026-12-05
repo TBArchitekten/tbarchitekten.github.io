@@ -74,8 +74,11 @@ test('Eingabefeld wie beim Assistenten: «+» links, Senden rechts, dieselben Ze
   // Nur Farben aus den Tokens im Eingabefeld der Nachrichten.
   const eingabe=css.split('/* Eingabe */')[1].split('.nn-vorschlaege{')[0];
   assert.doesNotMatch(eingabe,/#[0-9a-f]{3,8}\b|rgba?\(/i);
-  assert.match(eingabe,/\.nn-eingabe-feld\{display:flex;align-items:center;gap:7px;min-height:61px;padding:7px 8px;border:1px solid var\(--m-composer-border\);border-radius:30px;/);
-  assert.match(eingabe,/\.nn-anhang,\.nn-senden\{display:inline-grid;place-items:center;flex:0 0 44px;width:44px;height:44px;/);
+  // Seit 05.12.2026 kompakt wie die Eingabe des Assistenten (app/chat-eingabe.css): eine Zeile, Akzent aus dem Avatar.
+  assert.match(eingabe,/\.nn-eingabe-feld\{display:flex;align-items:flex-end;gap:2px;min-height:48px;padding:4px 5px;border:1px solid var\(--m-composer-border\);border-radius:24px;/);
+  assert.match(eingabe,/\.nn-anhang,\.nn-senden\{display:inline-grid;place-items:center;flex:0 0 38px;width:38px;height:38px;/);
+  assert.match(eingabe,/\.nn-senden\{background:var\(--m-akzent\);color:var\(--m-auf-akzent\)\}/);
+  assert.match(read('app/chat-eingabe.css'),/#assistantScreen \.composer:not\(\.hat-inhalt\) \.send\{display:none!important\}/);
   for(const f of ['app/index.html','app/live/index.html','index.html','terminplan.html','produktbibliothek.html'])
-    assert.ok(read(f).includes('minds-design-tokens.css?v=4'),f);
+    assert.ok(read(f).includes('minds-design-tokens.css?v=5'),f);
 });

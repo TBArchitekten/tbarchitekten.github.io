@@ -1,0 +1,88 @@
+/* Chat-Eingabe kompakt (Gari, 05.12.2026: «reducir el tamaño del Text box … hasta que uno empieza escribir aparece el
+   botón de enviar»). Eine Zeile wie bei Claude, ChatGPT und Dot: + · Text · Mikrofon · Schallwelle; sobald etwas zu
+   senden ist, steht an der Stelle der Schallwelle der Senden-Knopf (app.js, composerStand). Cursor, Hauptknopf und
+   Rand in der Farbe des Avatars (Tokens --m-akzent…, ohne Farbe das Blau). Die Knöpfe und ihre Aufgaben bleiben, wie
+   sie sind; das Gespräch (live/voice-chat.js) ersetzt die Eingabe weiter durch seine Leiste.
+   Die Regeln hängen an #assistantScreen, damit sie die älteren Schichten (app.css, chat-apple-finish.css,
+   daily-controls.css, dashboard*.css) auf dem Telefon und am Rechner übersteuern. */
+#assistantScreen .composer{
+  align-items:flex-end!important;
+  gap:2px!important;
+  min-height:48px!important;
+  padding:4px 5px!important;
+  border-radius:24px!important;
+  caret-color:var(--m-akzent);
+}
+#assistantScreen .composer:focus-within{
+  border-color:var(--m-akzent-rand)!important;
+  box-shadow:0 0 0 3px var(--m-akzent-ring)!important;
+}
+#assistantScreen .composer textarea{
+  flex:1 1 auto!important;
+  min-width:0!important;
+  min-height:38px!important;
+  padding:9px 6px 8px!important;
+  font-size:16px!important;
+  line-height:21px!important;
+  caret-color:var(--m-akzent);
+}
+#assistantScreen .composer textarea::placeholder{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#assistantScreen .composer :is(.attach,.mic,.send){
+  width:38px!important;min-width:38px!important;
+  height:38px!important;min-height:38px!important;
+  flex:0 0 38px!important;
+  margin:0!important;
+}
+#assistantScreen .composer .chat-ui-icon{width:19px!important;height:19px!important}
+/* + und Mikrofon: leise Zeichen ohne Fläche */
+#assistantScreen .composer :is(.attach,#micButton){
+  background:transparent!important;
+  color:var(--m-composer-icon)!important;
+  box-shadow:none!important;
+}
+#assistantScreen .composer :is(.attach,#micButton):hover{background:var(--m-composer-button)!important}
+/* Der Hauptknopf rechts: Schallwelle, solange nichts zu senden ist, sonst Senden; beide in der Akzentfarbe. */
+#assistantScreen .composer :is(#liveButton,.send){
+  background:var(--m-akzent)!important;
+  color:var(--m-auf-akzent)!important;
+  box-shadow:none!important;
+}
+#assistantScreen .composer :is(#liveButton,.send):hover{background:var(--m-akzent-hover)!important}
+#assistantScreen .composer :is(#liveButton,.send):focus-visible{outline:2px solid var(--m-akzent)!important;outline-offset:2px}
+#assistantScreen .composer:not(.hat-inhalt) .send{display:none!important}
+#assistantScreen .composer.hat-inhalt #liveButton{display:none!important}
+@media(min-width:950px){
+  #assistantScreen .composer textarea{font-size:15px!important}
+}
+
+/* Pfeil nach unten (Gari, 05.12.2026, wie bei Claude): über der Eingabe, solange man weiter oben liest. */
+#assistantScreen .composer-wrap .chat-nach-unten{
+  position:absolute;
+  left:50%;
+  bottom:calc(100% + 2px);
+  transform:translateX(-50%);
+  width:38px;height:38px;
+  display:grid;place-items:center;
+  padding:0;
+  border:1px solid var(--m-composer-border);
+  border-radius:50%;
+  background:var(--m-paper);
+  color:var(--m-ink);
+  box-shadow:var(--m-shadow-float);
+  cursor:pointer;
+  z-index:3;
+}
+#assistantScreen .composer-wrap .chat-nach-unten[hidden],
+#assistantScreen .composer-wrap.voice-on .chat-nach-unten{display:none}
+#assistantScreen .composer-wrap .chat-nach-unten:hover{background:var(--m-fill)}
+#assistantScreen .composer-wrap .chat-nach-unten:focus-visible{outline:2px solid var(--m-focus);outline-offset:2px}
+
+/* Reaktionen: Emojis des Geräts in der Schnellleiste (wie bei Dot), die Schrift-Sticker im Blatt unter «Schrift». */
+.reaction-popover.imessage-reactions .reaction-quick-row .minds-reaction-choice,
+.reaction-popover.imessage-reactions .reaction-quick-row .minds-reaction-choice:nth-child(5){
+  min-width:44px!important;width:44px!important;height:44px!important;padding:0!important;border-radius:50%!important;
+}
+.reaction-popover.imessage-reactions .reaction-quick-row .reaction-native-emoji{font-size:28px;line-height:1}
+.emoji-grid button.is-schrift .minds-reaction-art{max-width:38px;max-height:28px}
+/* Elf Reiter seit «Schrift»: alle in einer Reihe. */
+.emoji-reaction-sheet .emoji-sheet-tabs{grid-template-columns:repeat(11,minmax(0,1fr))}

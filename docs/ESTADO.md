@@ -1,5 +1,7 @@
 # TBA Office · Estado actual
 
+**Stand 05.12.2026 · Claude · Chat-Eingabe kompakt:** Die Eingabe im Chat ist eine Zeile wie bei Claude, ChatGPT und Dot (+ · Text · Mikrofon · Schallwelle); Senden erscheint erst mit Text oder Anhang, an der Stelle der Schallwelle. Cursor, Hauptknopf und Rand haben die Farbe des Avatars (Weiß = Blau). Wer weiter oben liest, kommt mit dem Pfeil ↓ ans Ende. Reaktionen: Emojis wie bei Dot (💗 👍 👎 😂 ‼️ ✅); die Schrift-Sticker stehen im Blatt unter «Schrift», das Blatt ist jetzt deutsch.
+
 **Stand 05.12.2026 · Claude · Avatar, Kugel:** Als sechste Form gibt es die Kugel, in allen Oberflächen, Farben und mit allem Zubehör, in 3D und in den Bildern (gerendert wie die anderen Formen, mit Dots Rezept in Blender).
 
 **Stand 05.12.2026 · Claude · Avatar, sechste Runde:** Der Avatar gibt es jetzt in Weiß und den neun Farben der dots (in 3D färbt das Modell, in den Bildern eine Fläche unter dem weißen Körper); die Sonnenbrille ist im Stil der Wayfarer (Foto von Gari).
