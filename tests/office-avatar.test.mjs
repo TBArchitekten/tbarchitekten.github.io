@@ -8,11 +8,12 @@ const A=createRequire(import.meta.url)('../app/office-avatar.js');
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 
 test('Standard: Würfel in Porzellan mit rechteckiger Brille; Ungültiges fällt auf den Standard zurück, Gültiges bleibt',()=>{
-  assert.deepEqual(A.normal(null),{form:'cube',oberflaeche:'ceramic',brille:'frame',kopf:'',ring:false,clip:false});
+  assert.deepEqual(A.normal(null),{form:'cube',oberflaeche:'ceramic',farbe:'weiss',brille:'frame',kopf:'',ring:false,clip:false});
   assert.deepEqual(A.normal({form:'kugel',oberflaeche:'gold',brille:'lupe',kopf:'hut',ring:'ja',clip:1,farbe:'rot'}),A.normal({}));
-  const gespeichert={v:1,form:'icosahedron',oberflaeche:'felt',brille:'mono',kopf:'phones',ring:true,clip:true};
-  assert.deepEqual(A.normal(gespeichert),{form:'icosahedron',oberflaeche:'felt',brille:'mono',kopf:'phones',ring:true,clip:true});
-  assert.equal('farbe' in A.normal({farbe:'rot'}),false,'keine Farbwahl');
+  const gespeichert={v:1,form:'icosahedron',oberflaeche:'felt',farbe:'gelb',brille:'mono',kopf:'phones',ring:true,clip:true};
+  assert.deepEqual(A.normal(gespeichert),{form:'icosahedron',oberflaeche:'felt',farbe:'gelb',brille:'mono',kopf:'phones',ring:true,clip:true});
+  // Was vor den Farben gespeichert wurde, bleibt weiß.
+  assert.equal(A.normal({form:'cube',oberflaeche:'stone'}).farbe,'weiss');
 });
 
 test('Ebenen in der Reihenfolge des Entwurfs: Oberfläche, Ring, Kopf, Clip, Augen, Brille',()=>{
@@ -42,9 +43,11 @@ test('Wahl: eine Brille, Baskenmütze oder Kopfhörer, Ring und Clip unabhängig
   s=A.waehlen(s,'kopf','phones');assert.equal(s.kopf,'','noch einmal: ab');
   s=A.waehlen(A.waehlen(s,'detail','ring'),'detail','clip');assert.deepEqual([s.ring,s.clip],[true,true]);
   s=A.waehlen(s,'brille','opal');s=A.waehlen(s,'brille','mono');assert.equal(s.brille,'mono');
-  s=A.waehlen(s,'detail','farbe');assert.equal('farbe' in s,false);
+  s=A.waehlen(s,'detail','farbe');assert.equal(s.farbe,'weiss','keine Farbe über das Zubehör');
+  s=A.waehlen(s,'farbe','koralle');assert.equal(s.farbe,'koralle');
   assert.equal(A.beschreibung({form:'octahedron',oberflaeche:'enamel',brille:'round',kopf:'beret',clip:true}),
     'Oktaeder in Emaille glänzend, weiß, Augen schwarz; Brille rund, Baskenmütze, Clip');
+  assert.equal(A.beschreibung({form:'cube',farbe:'himmel'}),'Würfel in Porzellan seidenmatt, Farbe Himmelblau, Augen schwarz; Brille rechteckig');
 });
 
 test('85 Ebenen: 5 Körper × 17 (5 Oberflächen, 4 Augen, 4 Brillen, 4 Zubehör), WebP 320 × 320, lokal im Office',()=>{
@@ -75,8 +78,8 @@ test('Gespeichert pro Person in isabella_preferences; der Zwischenspeicher gehö
 
 test('Eingebunden: Panel-Kopf, Zeile über dem Chat, Editor in «Mein Assistent»; nur Farben aus den Tokens',()=>{
   const html=read('app/index.html');
-  assert.ok(html.includes('<link rel="stylesheet" href="./office-avatar.css?v=6">'));
-  assert.ok(html.indexOf('./office-personal.js?v=romy7')<html.indexOf('<script src="./office-avatar.js?v=8"></script>'));
+  assert.ok(html.includes('<link rel="stylesheet" href="./office-avatar.css?v=7">'));
+  assert.ok(html.indexOf('./office-personal.js?v=romy7')<html.indexOf('<script src="./office-avatar.js?v=9"></script>'));
   assert.match(read('app/dashboard.js'),/\(key === 'chat' \? '<span class="assistant-avatar" data-assistant-avatar aria-hidden="true"><\/span>' : ''\)/);
   assert.match(read('app/office-personal.js'),/try\{window\.TBA_OFFICE_AVATAR\.editor\(aussehen\)\}catch\{aussehen\.remove\(\)\}/);
   const css=read('app/office-avatar.css');
@@ -90,4 +93,18 @@ test('Eingebunden: Panel-Kopf, Zeile über dem Chat, Editor in «Mein Assistent�
   assert.match(read('app/office-avatar.js'),/function planen\(\)\{\s*clearTimeout\(timer\);timer=null;\s*if\(reduziert\.matches\)return;/,'kein Blinzeln bei reduzierter Bewegung');
   // Blinzeln wie bei den dots: etwa alle drei bis vier Sekunden, manchmal doppelt.
   assert.match(read('app/office-avatar.js'),/if\(Math\.random\(\)<\.3\)setTimeout\(\(\)=>\{if\(!d\.hidden\)blinzeln\(\)\},330\)\}planen\(\)\},2800\+Math\.random\(\)\*1400\);/);
+});
+
+test('Farben wie bei den dots: Weiß und neun Töne in ihrer Reihenfolge; im Bild eine Fläche unter dem weißen Körper',()=>{
+  assert.deepEqual(A.FARBEN.map(([k])=>k),['weiss','rosa','orchidee','violett','blau','himmel','tuerkis','limette','gelb','koralle']);
+  assert.deepEqual(A.FARBEN.slice(1).map(([,,h])=>h),['#e977a8','#cf70d6','#995ef6','#5177f6','#4eaef8','#54b8a0','#bbd746','#f6cd57','#ef876e']);
+  // Dieselben Töne im 3D-Modul.
+  const rt=read('scripts/avatar-3d/runtime.mjs');
+  for(const [k,,h] of A.FARBEN.slice(1))assert.ok(rt.includes(k+":'"+h+"'"),k);
+  const js=read('app/office-avatar.js'),css=read('app/office-avatar.css');
+  assert.match(js,/if\(z\.farbe!=='weiss'\)\{\s*const f=d\.createElement\('span'\);f\.className='assistant-avatar-farbe';/);
+  assert.match(js,/f\.style\.webkitMaskImage=maske;f\.style\.maskImage=maske;liste\[0\]\.dataset\.gefaerbt='1';liste\.unshift\(f\);/);
+  assert.match(css,/\.assistant-avatar img\[data-gefaerbt\]\{mix-blend-mode:multiply\}/);
+  assert.match(css,/\.assistant-avatar\[data-avatar3d="ready"\] \.assistant-avatar-farbe\{visibility:hidden\}/,'in 3D färbt das Modell');
+  assert.match(css,/\.assistant-avatar\{position:relative;[^}]*isolation:isolate\}/,'die Multiplikation bleibt im Avatar');
 });

@@ -21,11 +21,23 @@ Bewegung mit 20 Bildern je Sekunde. Dritte Runde (Nachmittag): Plüsch statt Fel
 geglätteter samtiger Körper), runde Brille auf allen Formen kreisrund, Sonnenbrille aus der rechteckigen Fassung mit
 dunklen Gläsern, geworfene Schatten halb so dunkel. Vierte Runde: Kristall statt Plüsch (Glas mit Brechung und
 Dispersion vor einer unsichtbaren Studiokulisse), Seitenlichter gegen den dunklen Streifen beim Drehen, leichte
-Perspektive mit kleinem Grundwinkel, Blick (`look()`, Blicksprünge in Ruhe), Sonnengläser passgenau. Neu gebaut: SHA-256
-`9c6e65deb48040e5b2c66a6f3f5b12fcc22763dccf7060c2beaa243d684677e4`. Der Test `tests/office-avatar-3d.test.mjs` hält die
-Prüfsumme fest; wer neu baut, trägt die neue dort ein. Laden im Office: `office-avatar-3d.js?v=6`.
+Perspektive mit kleinem Grundwinkel, Blick (`look()`, Blicksprünge in Ruhe), Sonnengläser passgenau. Fünfte Runde: Ruhe
+wie die dots ohne festen Winkel, Reaktionen (`react()`), Klick-Spange, Glanzpunkte. Sechste Runde: Farben der dots,
+Sonnenbrille im Stil der Wayfarer (eine Fassung für beide Gläser, Nieten). Neu gebaut: SHA-256
+`e9cfc2c3b108b87c7018e9c5e11fedeb1b3321bd3a101454ed62b66450fc6485`. Der Test `tests/office-avatar-3d.test.mjs` hält die
+Prüfsumme fest; wer neu baut, trägt die neue dort ein. Laden im Office: `office-avatar-3d.js?v=7`.
 
 Lizenz von Three.js (MIT): `app/office-avatar-3d.LICENSE.txt`; der Kopf steht auch im gebauten Skript.
 
 Die bearbeitbaren Blender-Dateien (`*.blend`, mit Zubehör und vier Augenstellungen) und das Skript, mit dem Dot die
 Modelle gebaut hat, liegen in Dots Paket «TBA_Office_Avatar_3D_Integracion» (bei Gari), nicht im Repository.
+
+## Farben abgleichen
+
+Unser Licht ist auf weiße Körper eingestellt und hellt Farben auf. `grundfarbe` in `runtime.mjs` ist darum so gewählt, dass
+die Vorderseite eines Würfels in Porzellan (oberhalb der Augen, 176 px, Gerätepixel 2) den Ton aus `palette` zeigt. So
+abgeglichen (05.12.2026): je Farbe zeichnen, den Mittelwert messen, die Grundfarbe linear um Ziel/gemessen verschieben,
+neun Runden; die größte Abweichung danach 16 von 255 (Himmelblau und Blau im Rotkanal, der nicht unter null kann).
+Gips, Emaille und Marmor nehmen dieselbe Grundfarbe und zeigen sie mit ihrem eigenen Glanz; Kristall nimmt den Ton aus
+`palette` als Tönung des Glases. In den Bildern (ohne 3D) liegt der Ton als Fläche unter dem weißen Körper, der ihn
+multipliziert (`app/office-avatar.css`).

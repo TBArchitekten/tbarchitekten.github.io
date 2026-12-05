@@ -1,6 +1,12 @@
 /* TBA Office · Avatar des Assistenten (05.12.2026, Serie Blanca v3). Nur Farben aus den Tokens.
    Ohne Kachel (Gari: «obvio sin el fondo gris»): der weiße Körper steht frei, ein weicher Schatten hält ihn auf Weiß lesbar. */
-.assistant-avatar{position:relative;display:inline-block;flex:none;width:40px;height:40px;vertical-align:middle}
+.assistant-avatar{position:relative;display:inline-block;flex:none;width:40px;height:40px;vertical-align:middle;isolation:isolate}
+/* Farbe (Gari, 05.12.2026: «Agrega los colores de Dots»): eine Fläche in der Farbe unter dem weißen Körper, auf seine Form
+   beschnitten; der Körper multipliziert sie, Licht und Schatten bleiben. In 3D färbt das Modell selbst. */
+.assistant-avatar-farbe{position:absolute;inset:0;pointer-events:none;
+  -webkit-mask-size:contain;mask-size:contain;-webkit-mask-position:center;mask-position:center;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
+.assistant-avatar img[data-gefaerbt]{mix-blend-mode:multiply}
+.assistant-avatar[data-avatar3d="ready"] .assistant-avatar-farbe{visibility:hidden}
 .assistant-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;user-select:none;-webkit-user-drag:none;
   filter:drop-shadow(0 1px 1.5px var(--m-hairline)) drop-shadow(0 3px 5px var(--m-hairline))}
 .assistant-avatar.is-fehlt{display:none}
@@ -47,6 +53,7 @@
 .office-avatar-gruppe legend{padding:0;margin:0 0 6px;font-size:var(--m-size-meta,13px);font-weight:600;color:var(--m-ink-soft)}
 .office-avatar-reihe{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 .office-avatar-gruppe--zubehoer .office-avatar-reihe{grid-template-columns:repeat(4,minmax(0,1fr))}
+
 .office-avatar-wahl{display:grid;justify-items:center;align-content:center;gap:4px;min-width:0;min-height:38px;padding:6px 4px;border:1px solid var(--m-border-strong);border-radius:var(--m-radius-control,10px);background:var(--m-paper);color:var(--m-ink);font:inherit;font-size:12px;line-height:1.2;text-align:center;cursor:pointer}
 .office-avatar-wahl img{width:38px;height:38px;object-fit:contain}
 .office-avatar-wahl span{overflow-wrap:anywhere}
@@ -73,3 +80,10 @@
    Modell lädt, zeigen die Bilder daher nur Körper und Augen; scheitert es, sind sie mit allem Zubehör der Rückfall. */
 .assistant-avatar[data-avatar-pending] img:not([data-koerper]):not([data-auge]),
 .assistant-avatar[data-avatar3d="loading"] img:not([data-koerper]):not([data-auge]){visibility:hidden}
+/* Farbfelder rund wie bei den dots, in einer Reihe; der Name nur zum Vorlesen und als Tooltip. */
+.office-avatar-gruppe--farbe .office-avatar-reihe{display:flex;flex-wrap:wrap;gap:8px}
+.office-avatar-wahl.office-avatar-farbfeld{position:relative;width:40px;height:40px;min-height:0;padding:0;border:2px solid transparent;border-radius:50%;background:none}
+.office-avatar-wahl.office-avatar-farbfeld i{display:block;width:30px;height:30px;border-radius:50%;box-shadow:inset 0 0 0 1px var(--m-border-strong)}
+.office-avatar-wahl.office-avatar-farbfeld span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.office-avatar-wahl.office-avatar-farbfeld:hover{border-color:var(--m-border-strong)}
+.office-avatar-wahl.office-avatar-farbfeld[aria-pressed="true"]{border-color:var(--m-ink);background:none}

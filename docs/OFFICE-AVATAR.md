@@ -142,5 +142,15 @@ Ziehen) und mit «Blick zurücksetzen» wieder nach vorn stellen.
   - *Weicher Studio-Verlauf* auf Keramik und Marmor (oben links etwas heller, unten rechts etwas dunkler) statt eines
     gebackenen Schattens aus Blender: Blender gibt es in dieser Umgebung nicht, und Umgebungsverdeckung bringt an
     konvexen Körpern wenig.
+- **Sechste Runde (Gari, 05.12.2026, 19:07):** «Excelente trabajo, ha mejorado muchísimo la calidad y el movimiento!!»;
+  die Sonnenbrille «al estilo Ray-Ban» (mit Foto), «Agrega los colores de Dots y después vemos si los ajustamos».
+  - *Farben:* Weiß (Standard) und die neun Töne der dots aus Garis Bildschirmfotos (Rosa, Orchidee, Violett, Blau,
+    Himmelblau, Türkis, Limette, Gelb, Koralle), im Editor als runde Felder unter «Form». In 3D färbt das Modell den
+    Körper (Grundfarbe so abgeglichen, dass die Vorderseite den Ton zeigt, `scripts/avatar-3d/README.md`), Kristall wird
+    getönt; in den Bildern liegt der Ton unter dem weißen Körper, der ihn multipliziert (Licht und Schatten bleiben).
+    Gespeichert als `farbe`; was vorher gespeichert wurde, bleibt weiß.
+  - *Sonnenbrille im Stil der Wayfarer:* trapezförmige Gläser (oben breit und fast gerade, außen schräg, unten rund),
+    eine Fassung für beide Gläser ohne Naht am Steg, oben am dicksten, Flügel mit je zwei Nieten, Nasenausschnitt,
+    dunkelgraue Gläser mit Glanzstreifen; etwas größer als zuvor. Keine Marke.
 - **Nicht im Repository:** die bearbeitbaren Blender-Dateien und Dots Bauskript (in Dots Paket bei Gari).
 - Tests: `tests/office-avatar-3d.test.mjs`, `tests/browser/office-avatar-3d.chromium.mjs` (WebGL 2 in Software).

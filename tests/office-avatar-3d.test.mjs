@@ -18,7 +18,7 @@ test('Das gebaute Skript ist das aus scripts/avatar-3d/runtime.mjs (three 0.180.
   // ohne festen Winkel, Reaktionen).
   // Wer neu baut, trägt hier die neue Prüfsumme ein.
   assert.equal(createHash('sha256').update(read('app/office-avatar-3d.js')).digest('hex'),
-    '9c6e65deb48040e5b2c66a6f3f5b12fcc22763dccf7060c2beaa243d684677e4');
+    'e9cfc2c3b108b87c7018e9c5e11fedeb1b3321bd3a101454ed62b66450fc6485');
   assert.match(text('app/office-avatar-3d.js'), /@license[\s\S]{0,120}three\.js authors[\s\S]{0,60}SPDX-License-Identifier: MIT/i);
   assert.match(text('app/office-avatar-3d.LICENSE.txt'), /^The MIT License\n\nCopyright © 2010-2025 three\.js authors/);
   assert.match(text('scripts/avatar-3d/README.md'), /three@0\.180\.0 esbuild@0\.25\.11/);
@@ -60,7 +60,15 @@ test('Der Renderer lädt nur die eigenen Modelle, ohne Netz nach außen', () => 
   // Sonnenbrille als Wayfarer aus eigener Geometrie (Maße aus der rechteckigen Fassung), Clip als Klick-Spange mit
   // Ausschnitt, Glanzpunkte in den offenen Augen.
   assert.match(src, /function wayfarer\(ringe,gross\)\{\n const g=new Group\(\);g\.name='part_sonne';/);
-  assert.match(src, /parts\.frame\.parent\.add\(wayfarer\(ringe,form==='tetrahedron'\?1\.04:1\.14\)\);/);
+  assert.match(src, /parts\.frame\.parent\.add\(wayfarer\(ringe,form==='tetrahedron'\?1\.1:1\.24\)\);/);
+  // Wayfarer im Stil des Fotos von Gari: eine Fassung für beide Gläser (keine Naht am Steg), Nieten, dunkelgraue Gläser.
+  assert.match(src, /for\(const \[k,cx\] of \[\[-1,lc\],\[1,rc\]\]\)front\.holes\.push\(rund\(glasPunkte\(k,cx\),Path\)\);/);
+  assert.match(src, /const n=new Mesh\(new CylinderGeometry\(\.011,\.011,\.008,14\),mats\.niete\);/);
+  assert.match(src, /sonnenglas:glanzstreifen\(material\(0x1a1c20,/);
+  // Farbe je Avatar: unmittelbar vor dem Zeichnen; Kristall wird getönt.
+  assert.match(src, /body\.onBeforeRender=\(\)=>\{if\(m\.attenuationColor&&m\.transmission>0\)\{m\.attenuationColor\.copy\(glas\);m\.attenuationDistance=weite;\}else m\.color\.copy\(farbe\);\};/);
+  assert.match(src, /body\.material=mats\[state\.oberflaeche\];faerben\(body,state\);/);
+  assert.match(src, /farbe:Object\.hasOwn\(palette,s\.farbe\)\?s\.farbe:'weiss'/);
   assert.match(src, /sh\.holes\.push\(kapsel\(/);
   assert.match(src, /const neu=spange\(parts\.clip\);parts\.clip\.clear\(\);parts\.clip\.add\(neu\);/);
   assert.match(src, /glanzpunkte\(parts\.eye0\);/);
@@ -81,7 +89,7 @@ test('Der Renderer lädt nur die eigenen Modelle, ohne Netz nach außen', () => 
     assert.match(src, new RegExp(' ' + k + ':material\\(0x[0-3][0-9a-f]{5},'), k + ' schwarz oder dunkel');
   // Beim Wechseln bleibt das letzte 3D-Bild stehen, bis das neue fertig ist; Vorschaubilder kommen aus dem Modell.
   assert.match(src, /if\(!i\.gezeigt\)\{i\.current=null;i\.fallback\(true\);root\.dataset\.avatar3d='loading';\}/);
-  assert.match(src, /globalThis\.TBA_AVATAR_3D=Object\.freeze\(\{create,bild,normal,standard,forms\}\);/);
+  assert.match(src, /globalThis\.TBA_AVATAR_3D=Object\.freeze\(\{create,bild,normal,standard,forms,palette\}\);/);
   assert.match(src, /else if\(o\.userData\.key&&o\.userData\.key!=='body'\)o\.renderOrder=2;/, 'Augen und Zubehör nach dem Fell');
   assert.match(src, /renderer\.toneMapping=NeutralToneMapping;/, 'Weiß bleibt weiß');
   assert.match(src, /Math\.min\(3,window\.devicePixelRatio\|\|1\)/, 'scharf auf dem iPhone');
@@ -108,7 +116,7 @@ test('Office: 3D nur mit dem Schalter je Gerät; ohne ihn bleiben die Bilder und
   const js = text('app/office-avatar.js');
   assert.match(js, /const DREI_D='minds-avatar-3d';/);
   assert.match(js, /const liveModule=\(el,z\)=>\{\n      if\(!dreiD\(\)\)return;/, 'ohne Schalter kein Import');
-  assert.equal((js.match(/liveImport\?\?=import\('\.\/office-avatar-3d\.js\?v=6'\)\.catch\(\(\)=>null\);/g) || []).length, 2);
+  assert.equal((js.match(/liveImport\?\?=import\('\.\/office-avatar-3d\.js\?v=7'\)\.catch\(\(\)=>null\);/g) || []).length, 2);
   // Reaktionen: nicken, wenn die Antwort da ist; Freude beim Wählen einer Form (sobald sie steht), beim Speichern, mit der Geste.
   assert.match(js, /else if\(vorher==='denken'\)\{blicken\(0,0\);reagieren\('nicken'\);/);
   assert.match(js, /if\(el\.dataset\.freude\)\{delete el\.dataset\.freude;if\(ok\)view\.react\?\.\('freude'\)\}/);
@@ -125,6 +133,6 @@ test('Office: 3D nur mit dem Schalter je Gerät; ohne ihn bleiben die Bilder und
   const css = text('app/office-avatar.css'), drei = css.slice(css.indexOf('/* 3D-Ansicht'));
   assert.match(drei, /\.assistant-avatar\[data-avatar3d="ready"\]\{animation:none\}/, 'keine CSS-Bewegung über der eigenen');
   assert.doesNotMatch(drei, /#[0-9a-f]{3,8}\b|rgba?\(/i, 'nur Farben aus den Tokens');
-  assert.ok(text('app/index.html').includes('<script src="./office-avatar.js?v=8"></script>'));
+  assert.ok(text('app/index.html').includes('<script src="./office-avatar.js?v=9"></script>'));
   assert.ok(!text('app/index.html').includes('office-avatar-3d.js'), 'das Modul steht nicht in der Seite, es wird nur bei Bedarf geladen');
 });

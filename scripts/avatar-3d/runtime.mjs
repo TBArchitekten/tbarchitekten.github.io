@@ -2,7 +2,7 @@ import {
  WebGLRenderer, Scene, Group, OrthographicCamera, PerspectiveCamera, Vector3, PMREMGenerator, Color,
  DirectionalLight, HemisphereLight, MeshPhysicalMaterial, Mesh, DoubleSide, PCFSoftShadowMap, NeutralToneMapping, SRGBColorSpace,
  BufferGeometry, Float32BufferAttribute, SphereGeometry, ShaderMaterial, BackSide,
- Shape, Path, ExtrudeGeometry, ShapeGeometry, CircleGeometry, BoxGeometry, MeshBasicMaterial, Box3
+ Shape, Path, ExtrudeGeometry, ShapeGeometry, CircleGeometry, BoxGeometry, CylinderGeometry, MeshBasicMaterial, Box3
 } from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
@@ -13,8 +13,14 @@ const optics=['none','frame','round','opal','mono','sonne'], hats=['','beret','p
 const sizes=[1.43,1.19,1.34,1.38,1.31];
 const heights=[.32,.11,.08,.08,.12];
 const yaws=[0,0,0,0,0];
-const standard={form:'cube',oberflaeche:'ceramic',brille:'frame',kopf:'',ring:false,clip:false};
-function normal(s={}){return {form:forms.includes(s.form)?s.form:standard.form,oberflaeche:finish.includes(s.oberflaeche)?s.oberflaeche:standard.oberflaeche,brille:optics.includes(s.brille)?s.brille:standard.brille,kopf:hats.includes(s.kopf)?s.kopf:'',ring:s.ring===true,clip:s.clip===true};}
+// Farben wie bei den dots (Gari, 05.12.2026: «Agrega los colores de Dots y después vemos si los ajustamos»): Weiß bleibt
+// der Standard, dazu die neun Töne aus der Auswahl der dots (aus seinen Bildschirmfotos abgelesen). Unser Licht ist auf
+// Weiß eingestellt und hellt Farben auf; die Grundfarbe ist darum so abgeglichen, dass die Vorderseite eines Würfels in
+// Porzellan im Bild den Ton des Musters zeigt (scripts/avatar-3d/README.md). Kristall nimmt den Ton als Tönung des Glases.
+const palette={weiss:null,rosa:'#e977a8',orchidee:'#cf70d6',violett:'#995ef6',blau:'#5177f6',himmel:'#4eaef8',tuerkis:'#54b8a0',limette:'#bbd746',gelb:'#f6cd57',koralle:'#ef876e'};
+const grundfarbe={rosa:'#a74f76',orchidee:'#904996',violett:'#7923dd',blau:'#074ddd',himmel:'#0293e6',tuerkis:'#337f6e',limette:'#819628',gelb:'#ddb311',koralle:'#b8604a'};
+const standard={form:'cube',oberflaeche:'ceramic',farbe:'weiss',brille:'frame',kopf:'',ring:false,clip:false};
+function normal(s={}){return {form:forms.includes(s.form)?s.form:standard.form,oberflaeche:finish.includes(s.oberflaeche)?s.oberflaeche:standard.oberflaeche,farbe:Object.hasOwn(palette,s.farbe)?s.farbe:'weiss',brille:optics.includes(s.brille)?s.brille:standard.brille,kopf:hats.includes(s.kopf)?s.kopf:'',ring:s.ring===true,clip:s.clip===true};}
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const loader=new GLTFLoader(), sources=new Map(), buckets=new Map();
 const all=new Set();
@@ -159,7 +165,9 @@ const mats={
  hat:grain(material(0x1d1d20,.9,{sheen:.7,sheenColor:new Color(0x6a6a70),sheenRoughness:.62}),[70,35,85],.0035,.05),
  lens:material(0xfafcfd,.25,{transparent:true,opacity:.145,depthWrite:false,side:DoubleSide}),
  // Sonnengläser: fast schwarz, spiegelnd wie lackiertes Glas.
- sonnenglas:glanzstreifen(material(0x060608,.05,{clearcoat:1,clearcoatRoughness:.02,specularIntensity:1})),
+ // Sonnengläser dunkelgrau wie bei der Wayfarer (Gari, 05.12.2026, mit Foto), spiegelnd wie Glas.
+ sonnenglas:glanzstreifen(material(0x1a1c20,.05,{clearcoat:1,clearcoatRoughness:.02,specularIntensity:1})),
+ niete:material(0xb9bcc2,.25,{metalness:1}),
  // Kopfhörer ganz schwarz, mit Stil (Gari: «les falta estilo y además lo pondría todo negro»): Bügel Klavierlack, Muscheln
  // seidenmatt, Deckel glänzend, Gelenke dunkles Metall, Polster aus weichem Leder.
  phonesBand:material(0x0b0b0d,.14,{clearcoat:1,clearcoatRoughness:.05}),
@@ -170,7 +178,16 @@ const mats={
 };
 // Augen und Zubehör im Durchsichtig-Durchgang (Deckkraft bleibt 1). three.js bricht im Glas das Bild der deckenden
 // Teile; Augen und Brille vor dem Kristall erschienen darin vielfach gespiegelt. Durchsichtiges kommt nicht in dieses Bild.
-for(const k of ['black','frame','ring','clip','hat','sonnenglas','glanzpunkt','phonesBand','phonesSchale','phonesPlatte','phonesMetall','phonesPolster'])mats[k].transparent=true;
+for(const k of ['black','frame','ring','clip','hat','sonnenglas','niete','glanzpunkt','phonesBand','phonesSchale','phonesPlatte','phonesMetall','phonesPolster'])mats[k].transparent=true;
+// Weiß jeder Oberfläche, wie oben festgelegt: ein weißer Avatar setzt es zurück, bevor er gezeichnet wird.
+const weiss=Object.fromEntries(finish.map(k=>[k,{farbe:mats[k].color.clone(),glas:mats[k].attenuationColor?.clone(),weite:mats[k].attenuationDistance}]));
+// Farbe je Avatar. Die Materialien teilen sich alle Avatare (eine Zeichnung zeigt immer nur einen); darum setzt jeder Körper
+// seine Farbe unmittelbar vor dem Zeichnen. Kristall: der Ton färbt das Glas in der Tiefe.
+function faerben(body,state){
+ const m=body.material,w=weiss[state.oberflaeche],hex=grundfarbe[state.farbe];
+ const farbe=hex?new Color(hex):w.farbe,glas=hex?new Color(palette[state.farbe]):w.glas,weite=hex?1.25:w.weite;
+ body.onBeforeRender=()=>{if(m.attenuationColor&&m.transmission>0){m.attenuationColor.copy(glas);m.attenuationDistance=weite;}else m.color.copy(farbe);};
+}
 function category(o,part){
  if(part.startsWith('eye'))return 'black';
  const n=o.material?.name||'';
@@ -208,35 +225,46 @@ function punkteVon(teil){
 // Sonnenbrille als Wayfarer (Gari, 05.12.2026: «lentes oscuros como los de Dot», dann «tipo wayfarer de verdad … hazlo
 // tú»): je Glas eine Fassung mit kräftigem Oberrand, Gläser oben breiter und außen hochgezogen, ein Steg oben, kurze
 // Bügel. Maße aus den beiden Ringen der rechteckigen Fassung jeder Form; Gläser fast schwarz mit Glanzstreifen.
+// Sonnenbrille im Stil der klassischen Wayfarer (Gari, 05.12.2026, mit Foto: «hazlos de nuevo pero al estilo Ray-Ban»):
+// trapezförmige Gläser (oben breit und fast gerade, außen schräg nach innen, unten rund), eine kräftige Fassung aus
+// mattschwarzem Acetat, oben am dicksten, die äußeren oberen Ecken als Flügel mit je zwei kleinen Nieten, oben ein
+// durchgehender Steg, kurze Bügel; Gläser dunkelgrau. Maße aus der rechteckigen Fassung jeder Form; keine Marke.
 function wayfarer(ringe,gross){
  const g=new Group();g.name='part_sonne';
  const [l,r]=ringe.map(o=>{o.geometry.computeBoundingBox();return o.geometry.boundingBox.clone();}).sort((u,v)=>u.min.x-v.min.x);
  const cy=(l.min.y+l.max.y+r.min.y+r.max.y)/4,zv=Math.max(l.max.z,r.max.z)-.012,mx=(l.max.x+r.min.x)/2;
- // Gläser breiter als hoch (D-Form: oben fast gerade, außen leicht hochgezogen, unten rund), Steg oben auf Höhe des Rands.
- const lc=(l.min.x+l.max.x)/2,rc=(r.min.x+r.max.x)/2,W=Math.min((r.max.x-r.min.x)*1.1,2*(rc-mx-.03)),H=W*.66;
- const ecken=[[-.52,.46],[-.1,.49],[.32,.53],[.54,.56],[.56,.36],[.53,.02],[.38,-.4],[.08,-.55],[-.26,-.5],[-.47,-.24],[-.53,.12]];
- const form=(k,rand,oben,Klasse=Shape)=>{
-  const sx=W+2*rand,sy=H+2*rand,p=ecken.map(([x,y])=>[k*x*sx,y*sy+(y>.3?oben:0)]),mitte=(u,v)=>[(u[0]+v[0])/2,(u[1]+v[1])/2];
-  const sh=new Klasse();sh.moveTo(...mitte(p[p.length-1],p[0]));
+ const lc=(l.min.x+l.max.x)/2,rc=(r.min.x+r.max.x)/2;
+ // Glasbreite W, Höhe H; zwischen den Fassungen bleibt unter dem Steg ein schmaler Nasenausschnitt.
+ const W=Math.min((r.max.x-r.min.x)*1.12,(rc-lc)/1.24),H=W*.74;
+ const L=(x,y)=>[lc-x*W,cy+y*H],R=(x,y)=>[rc+x*W,cy+y*H];
+ // Eine Fassung für beide Gläser (oben durchgehend, ohne Naht am Steg): Flügel links, Oberkante, Flügel rechts, außen schräg
+ // hinunter, unten rund, innen hinauf bis unter den Steg, der Nasenausschnitt, und auf der linken Seite zurück.
+ const aussen=[L(.66,.8),L(0,.74),[mx,cy+.73*H],R(0,.74),R(.66,.8),R(.68,.52),R(.58,.1),R(.44,-.48),R(.02,-.64),R(-.42,-.54),R(-.58,-.06),R(-.58,.26),
+  [mx,cy+.36*H],L(-.58,.26),L(-.58,-.06),L(-.42,-.54),L(.02,-.64),L(.44,-.48),L(.58,.1),L(.68,.52)];
+ // Glas etwas größer als die Kontrollpunkte (die Rundung zieht es nach innen), damit die Fassung unten nicht zu breit wirkt.
+ const glas=[[-.52,.52],[0,.54],[.55,.58],[.52,.08],[.39,-.44],[.02,-.57],[-.37,-.46],[-.5,-.02]];
+ const rund=(p,Klasse=Shape)=>{
+  const mitte=(u,v)=>[(u[0]+v[0])/2,(u[1]+v[1])/2],sh=new Klasse();sh.moveTo(...mitte(p[p.length-1],p[0]));
   for(let i=0;i<p.length;i++){const n=mitte(p[i],p[(i+1)%p.length]);sh.quadraticCurveTo(p[i][0],p[i][1],n[0],n[1]);}
   return sh;
  };
- const tiefe={depth:.045,bevelEnabled:true,bevelThickness:.012,bevelSize:.008,bevelSegments:2,curveSegments:10};
+ const glasPunkte=(k,cx)=>glas.map(([x,y])=>[cx+k*x*W,cy+y*H]);
+ const front=rund(aussen);
+ for(const [k,cx] of [[-1,lc],[1,rc]])front.holes.push(rund(glasPunkte(k,cx),Path));
+ const tiefe={depth:.05,bevelEnabled:true,bevelThickness:.014,bevelSize:.01,bevelSegments:3,curveSegments:12};
+ const f=new Mesh(new ExtrudeGeometry(front,tiefe),mats.frame);f.position.z=zv;f.userData.key='frame';g.add(f);
  for(const [k,cx] of [[-1,lc],[1,rc]]){
-  const rand=form(k,.04,.03);rand.holes.push(form(k,0,0,Path));
-  const f=new Mesh(new ExtrudeGeometry(rand,tiefe),mats.frame);f.position.set(cx,cy,zv);f.userData.key='frame';g.add(f);
-  const gl=new ShapeGeometry(form(k,0,0),24),pos=gl.attributes.position,uv=[];
+  // Glas in eigenen Koordinaten (uv -1…1 vom Glasmittelpunkt) für die Glanzstreifen.
+  const gl=new ShapeGeometry(rund(glas.map(([x,y])=>[k*x*W,y*H])),24),pos=gl.attributes.position,uv=[];
   for(let i=0;i<pos.count;i++)uv.push(pos.getX(i)/(W*.5)*k,pos.getY(i)/(H*.5));
   gl.setAttribute('uv',new Float32BufferAttribute(uv,2));
-  const glas=new Mesh(gl,mats.sonnenglas);glas.position.set(cx,cy,zv+.024);glas.userData.key='sonnenglas';g.add(glas);
-  const buegel=new Mesh(new BoxGeometry(.032,.05,.3),mats.frame);buegel.position.set(cx+k*(W*.52+.03),cy+H*.4,zv-.13);buegel.userData.key='frame';g.add(buegel);
- }
- // Steg nur, wo die Fassungen nicht schon aneinanderstoßen: oben, bündig mit dem Rand, knapp dahinter (kein Flimmern).
- const luecke=(rc-W*.5-.04)-(lc+W*.5+.04);
- if(luecke>.004){
-  const steg=new Shape(),sb=luecke+.08,sh=.066;
-  steg.moveTo(-sb/2,-sh/2);steg.lineTo(sb/2,-sh/2);steg.lineTo(sb/2,sh/2);steg.lineTo(-sb/2,sh/2);steg.lineTo(-sb/2,-sh/2);
-  const st=new Mesh(new ExtrudeGeometry(steg,tiefe),mats.frame);st.position.set(mx,cy+H*.52+.03,zv-.001);st.userData.key='frame';g.add(st);
+  const scheibe=new Mesh(gl,mats.sonnenglas);scheibe.position.set(cx,cy,zv+.03);scheibe.userData.key='sonnenglas';g.add(scheibe);
+  // Zwei Nieten auf jedem Flügel.
+  for(const dx of [.5,.59]){
+   const n=new Mesh(new CylinderGeometry(.011,.011,.008,14),mats.niete);n.rotation.x=Math.PI/2;
+   n.position.set(cx+k*dx*W,cy+.64*H,zv+.05+.014+.003);n.userData.key='frame';g.add(n);
+  }
+  const buegel=new Mesh(new BoxGeometry(.03,.06,.32),mats.frame);buegel.position.set(cx+k*.62*W,cy+.62*H,zv-.15);buegel.userData.key='frame';g.add(buegel);
  }
  g.scale.setScalar(gross);g.position.set(mx*(1-gross),cy*(1-gross),zv*(1-gross));
  return g;
@@ -291,7 +319,7 @@ function load(form,source){
    }});
    parts.round.traverse(o=>{if(o.isMesh&&o.geometry.attributes.position.count>300)kreisrund(o.geometry);});
    const ringe=[];parts.frame.traverse(o=>{if(o.isMesh&&o.geometry.attributes.position.count>300)ringe.push(o);});
-   parts.frame.parent.add(wayfarer(ringe,form==='tetrahedron'?1.04:1.14));
+   parts.frame.parent.add(wayfarer(ringe,form==='tetrahedron'?1.1:1.24));
    const neu=spange(parts.clip);parts.clip.clear();parts.clip.add(neu);
    glanzpunkte(parts.eye0);
    // Boden des Körpers: darüber wird bei Reaktionen gestaucht.
@@ -305,7 +333,7 @@ function load(form,source){
 function instance(proto,state){
  const model=proto.g.clone(true), parts={};
  model.traverse(o=>{if(o.name.startsWith('part_'))parts[o.name.slice(5)]=o;});
- let body;parts.body.traverse(o=>{if(o.isMesh)body=o;});body.material=mats[state.oberflaeche];
+ let body;parts.body.traverse(o=>{if(o.isMesh)body=o;});body.material=mats[state.oberflaeche];faerben(body,state);
  // Glas wirft und empfängt keine Schatten (graue Flecken auf klarem Glas sähen aus wie Schmutz).
  const glasKoerper=state.oberflaeche==='felt';
  model.traverse(o=>{if(o.isMesh){const ohne=o.material===mats.lens||o.material===mats.glanzpunkt||(glasKoerper&&o===body);o.castShadow=!ohne;o.receiveShadow=o.material!==mats.lens&&!(glasKoerper&&o===body);if(o.material===mats.lens)o.renderOrder=3;else if(o.userData.key&&o.userData.key!=='body')o.renderOrder=2;}});
@@ -472,4 +500,4 @@ function create(root,opts={}){
  root.__tba3d=i;obs?.observe(root);ro?.observe(root);all.add(i);
  return i;
 }
-globalThis.TBA_AVATAR_3D=Object.freeze({create,bild,normal,standard,forms});
+globalThis.TBA_AVATAR_3D=Object.freeze({create,bild,normal,standard,forms,palette});
