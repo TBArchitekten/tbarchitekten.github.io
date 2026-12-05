@@ -1,5 +1,7 @@
 # TBA Office · Estado actual
 
+**Stand 05.12.2026 · Claude · Vorschläge:** Kennt die App eine Art von Vorschlag nicht (ältere Fassung im Speicher), sagt sie «Lade die App neu» und ändert nichts.
+
 **Stand 05.12.2026 · Claude · Avatar 3D, Feinschliff:** Im 3D-Test ist das Zubehör schwarz, Ring und Clip sind golden, der Filz hat Fell, Weiß bleibt weiß; schärfer auf dem iPhone.
 
 **Stand 05.12.2026 · Claude · Avatar 3D (Test):** Dots 3D-Avatar (WebGL 2, von vorn, mit eigener Bewegung, im Editor drehbar) ist eingebaut, aber nur auf Geräten, auf denen «3D-Ansicht testen» eingeschaltet ist; sonst bleiben die Bilder (`docs/OFFICE-AVATAR.md`).

@@ -2911,6 +2911,10 @@ function applyProposal(p,opts={}){
   if(p.kind==='skill_proposal')return createSkillProposal(p)
   if(p.kind==='feed_preferences'){applyFeedPreferencesProposal(p);return}
   if(p.kind==='assistant_preferences'){if(OFFICE)return applyAssistantPreferencesProposal(p);applyAssistantPreferencesProposal(p);return}
+  // Ein Vorschlag, den diese Fassung der App nicht kennt (05.12.2026: am iPhone lief noch die Fassung von vorher, als der
+  // Musterabgleich kam, und meldete «Es ist nicht klar, welcher Eintrag …»): nichts raten, nichts anlegen, nichts als
+  // erledigt zeigen; neu laden hilft. Ohne Art sind es Aufgaben aus früheren Fassungen.
+  if(p.kind&&p.kind!=='task'&&p.kind!=='event')throw new Error('Diesen Vorschlag kennt diese Fassung der App noch nicht. Lade die App neu und versuche es noch einmal; geändert wurde nichts.');
   const action=p.action||'create';
   const categoryId=p.category?state.categories.find(c=>c.name.toLowerCase()===String(p.category).toLowerCase())?.id:null;
   const projectId=p.project?state.projects.find(x=>x.name.toLowerCase()===String(p.project).toLowerCase())?.id:null;

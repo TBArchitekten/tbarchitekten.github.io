@@ -17,6 +17,17 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-05 · Vorschläge, die eine ältere Fassung der App nicht kennt · Claude
+- Qué cambió y por qué: Bei der Probe des Musterabgleichs tippte Gari am iPhone um 09:54 «Bestätigen»; die App lief noch mit der Fassung von vorher (nicht neu geladen) und kannte die Art `muster_abgleich` nicht. Sie fiel in den allgemeinen Weg für Termine und Aufgaben und meldete «Es ist nicht klar, welcher Eintrag geändert werden soll»; geändert wurde nichts. Ab jetzt meldet `applyProposal` bei einer unbekannten Art: «Diesen Vorschlag kennt diese Fassung der App noch nicht. Lade die App neu …»; nichts wird angelegt (der allgemeine Weg hätte bei «anlegen» sonst eine Aufgabe erzeugt) und nichts gilt als erledigt. Ohne Art bleiben es Aufgaben wie bisher.
+- Archivos: `app/app.js` (`?v=office81`), `app/index.html`; Test `tests/browser/office-muster-abgleich.chromium.mjs` (unbekannte Art), Versionsstände in den Tests.
+- Base de datos: keine. Deploy de funciones: keine.
+- Cómo se probó: node 783 grün; Chromium Musterabgleich 4/4.
+- Quedó pendiente o sin probar: Gari bestätigt den Vorschlag des Musterabgleichs noch einmal mit der neuen Fassung.
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: (dieser)
+
+---
+
 ### 2026-12-05 · Avatar 3D: Zubehör schwarz, Schmuck in Gold, Fell, sauberes Weiß · Claude
 - Qué cambió y por qué: Gari am iPhone: «va muy bien. Solo el Filz creo que podemos hacerlo más peludo. Y los lentes no se notan mucho, o sea los accesorios … quizá deberían ser negros. Y el arete Gold. Y no sé si es posible aumentar la calidad» (mit Bildern von Coucou als Bezug). Im Renderer: Brillen, Baskenmütze und Kopfhörer schwarz; Ring und Clip in Gold (Clip als Schmuck; schwarz las er sich als Braue); Filz mit Fell aus 32 Schalen (keine Tiefe, vor Augen und Zubehör gezeichnet, damit es sie nie verdeckt); Tonwerte «Khronos PBR Neutral» (Weiß bleibt weiß), weichere Schatten, bis zu dreifache Gerätepixel. Weil die Bilder der v3 weißes Zubehör haben, zeigen sie beim Laden nur Körper und Augen.
 - Archivos: `scripts/avatar-3d/runtime.mjs`, `app/office-avatar-3d.js` (neu gebaut, `?v=2`), `app/office-avatar.js` (`?v=4`), `app/office-avatar.css` (`?v=5`), `app/index.html`; `scripts/avatar-3d/README.md`, `docs/OFFICE-AVATAR.md`; Tests `tests/office-avatar-3d.test.mjs` (neue Prüfsumme), `tests/browser/office-avatar-3d.chromium.mjs` (Laden ohne weißes Zubehör), `tests/office-avatar.test.mjs` (Versionen).
