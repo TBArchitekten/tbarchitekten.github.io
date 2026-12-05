@@ -2,14 +2,17 @@ import {
  WebGLRenderer, Scene, Group, OrthographicCamera, PerspectiveCamera, Vector3, PMREMGenerator, Color,
  DirectionalLight, HemisphereLight, MeshPhysicalMaterial, Mesh, DoubleSide, PCFSoftShadowMap, NeutralToneMapping, SRGBColorSpace,
  BufferGeometry, Float32BufferAttribute, SphereGeometry, ShaderMaterial, BackSide,
- Shape, Path, ExtrudeGeometry, ShapeGeometry, CircleGeometry, BoxGeometry, CylinderGeometry, MeshBasicMaterial, Box3
+ Shape, Path, ExtrudeGeometry, ShapeGeometry, CircleGeometry, BoxGeometry, CylinderGeometry, MeshBasicMaterial, Box3,
+ Sprite, SpriteMaterial, TextureLoader, DataTexture, RepeatWrapping, LinearFilter, LinearMipmapLinearFilter,
+ CustomBlending, SrcAlphaFactor, OneMinusSrcAlphaFactor, OneFactor
 } from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 
 // Die Kugel (Gari, 05.12.2026: «me gustaría que hicieras la esfera») ist aus dem Ikosaeder abgeleitet: scripts/avatar-3d/kugel.py.
 const forms=['tetrahedron','cube','octahedron','dodecahedron','icosahedron','sphere'];
-const finish=['chalk','ceramic','stone','felt','enamel'];
+// Filz und Pompón nur in 3D (Gari, 05.12.2026: «sí prueba el pompón. Prueba el Filz también, si no funciona lo quitamos»).
+const finish=['chalk','ceramic','stone','felt','enamel','filz','pompon'];
 const optics=['none','frame','round','opal','mono','sonne'], hats=['','beret','phones'];
 const sizes=[1.43,1.19,1.34,1.38,1.31,1.31];
 const heights=[.32,.11,.08,.08,.12,.12];
@@ -145,6 +148,84 @@ function marmor(m){
  };
  return m;
 }
+// Filz: eine kachelbare Textur aus kurzen, gebogenen Fasern, mit Mipmaps. Die früheren Versuche (Fell, Plüsch) rechneten
+// das Rauschen je Bildpunkt und flimmerten am iPhone; eine Textur mittelt sich bei kleinen Größen von selbst zu einem
+// weichen Ton. Dreifach projiziert (ohne UV-Koordinaten in den Modellen), am Körper fest.
+let faserTextur=null;
+function fasern(){
+ if(faserTextur)return faserTextur;
+ const N=256,h=new Float32Array(N*N);let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+ for(let f=0;f<2600;f++){
+  let x=rnd()*N,y=rnd()*N,a=rnd()*Math.PI*2;const len=5+rnd()*14,bieg=(rnd()-.5)*.25,st=.55+rnd()*.45;
+  for(let t=0;t<len;t+=.7){
+   const xi=Math.floor(x),yi=Math.floor(y),fx=x-xi,fy=y-yi;
+   for(const [dx,dy,w] of [[0,0,(1-fx)*(1-fy)],[1,0,fx*(1-fy)],[0,1,(1-fx)*fy],[1,1,fx*fy]]){
+    const i=(((yi+dy)%N)+N)%N*N+(((xi+dx)%N)+N)%N;h[i]=Math.max(h[i],w*st*(1-t/len*.35));
+   }
+   x+=Math.cos(a)*.7;y+=Math.sin(a)*.7;a+=bieg;
+  }
+ }
+ const d=new Uint8Array(N*N*4);
+ for(let i=0;i<N*N;i++){d[i*4]=d[i*4+1]=d[i*4+2]=255;d[i*4+3]=Math.min(255,Math.round(h[i]*255));}
+ faserTextur=new DataTexture(d,N,N);faserTextur.wrapS=faserTextur.wrapT=RepeatWrapping;faserTextur.anisotropy=4;
+ faserTextur.magFilter=LinearFilter;faserTextur.minFilter=LinearMipmapLinearFilter;faserTextur.generateMipmaps=true;faserTextur.needsUpdate=true;
+ return faserTextur;
+}
+const faserGlsl=`
+uniform sampler2D tbaFaser;uniform float tbaFaserSkala;varying vec3 tbaLocal;varying vec3 tbaNormalLocal;
+float tbaFaserH(){
+ vec3 w=pow(abs(normalize(tbaNormalLocal)),vec3(4.));w/=(w.x+w.y+w.z);vec3 p=tbaLocal*tbaFaserSkala;
+ return texture2D(tbaFaser,p.yz).a*w.x+texture2D(tbaFaser,p.xz+.37).a*w.y+texture2D(tbaFaser,p.xy+.71).a*w.z;
+}`;
+// Körper in Filz: ganz matt, Fasern als Helligkeit und Relief, ein weicher heller Rand (Sheen) wie bei Wollfilz.
+// flor=true: die Schalen darüber (kurzer Flor), am Rand dichter als in der Mitte, damit die Kante weich wird.
+function filz(flor){
+ const m=material(0xffffff,.96,{sheen:flor?.35:.75,sheenRoughness:.5,sheenColor:new Color(0xf2f2f2),specularIntensity:.25,...(flor?{transparent:true,depthWrite:false}:{})});
+ m.customProgramCacheKey=()=>flor?'tba-filz-flor-v1':'tba-filz-v1';
+ m.onBeforeCompile=s=>{
+  s.uniforms.tbaFaser={value:fasern()};s.uniforms.tbaFaserSkala={value:3.1};s.uniforms.tbaFlorLaenge={value:.034};
+  s.vertexShader='varying vec3 tbaLocal;varying vec3 tbaNormalLocal;'+(flor?'attribute float tbaLevel;varying float tbaL;uniform float tbaFlorLaenge;':'')+'\n'+
+   s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntbaLocal=position;tbaNormalLocal=normal;'+(flor?'tbaL=tbaLevel;transformed+=normal*tbaLevel*tbaFlorLaenge;':''));
+  s.fragmentShader=s.fragmentShader.replace('#include <color_pars_fragment>','#include <color_pars_fragment>\n'+rauschen+faserGlsl+(flor?'varying float tbaL;':''));
+  s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat tbaH=tbaFaserH();'+
+   (flor?'float tbaA=smoothstep(tbaL-.1,tbaL+.06,tbaH);float tbaNdv=abs(dot(normalize(vNormal),normalize(vViewPosition)));'+
+     'tbaA*=mix(.12,1.,smoothstep(.62,.96,1.-tbaNdv))*(1.-.5*tbaL);diffuseColor.a*=tbaA;diffuseColor.rgb*=mix(.8,1.02,tbaL)*tbaVerlauf(tbaLocal);'
+    :'diffuseColor.rgb*=mix(.8,1.04,tbaH)*tbaVerlauf(tbaLocal);'));
+  if(!flor)s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+   vec3 tbaD0=dFdx(-vViewPosition),tbaD1=dFdy(-vViewPosition);vec3 tbaR1=cross(tbaD1,normal),tbaR2=cross(normal,tbaD0);
+   float tbaDet=dot(tbaD0,tbaR1);if(abs(tbaDet)>1.e-9)normal=normalize(abs(tbaDet)*normal-sign(tbaDet)*(dFdx(tbaH)*tbaR1+dFdy(tbaH)*tbaR2)*.006);`);
+ };
+ return m;
+}
+// Flor: die Fläche des Körpers sechsmal, jeweils ein Stück weiter außen (tbaLevel 1/6 … 1), in einem Zug gezeichnet.
+const florGeos=new WeakMap();
+function florGeometrie(g,n=6){
+ if(florGeos.has(g))return florGeos.get(g);
+ const pos=g.attributes.position,nor=g.attributes.normal,cnt=pos.count,P=new Float32Array(cnt*3*n),Q=new Float32Array(cnt*3*n),L=new Float32Array(cnt*n),I=[];
+ // Gleiche Lage, gleiche Richtung: an harten Kanten rissen die Schalen sonst auf und zeichneten Linien.
+ const summe=new Map(),schluessel=j=>[pos.getX(j),pos.getY(j),pos.getZ(j)].map(v=>Math.round(v*1e4)).join(',');
+ for(let j=0;j<cnt;j++){const k=schluessel(j),v=summe.get(k)||[0,0,0];v[0]+=nor.getX(j);v[1]+=nor.getY(j);v[2]+=nor.getZ(j);summe.set(k,v);}
+ const glatt=new Float32Array(cnt*3);
+ for(let j=0;j<cnt;j++){const v=summe.get(schluessel(j)),l=Math.hypot(...v)||1;glatt[j*3]=v[0]/l;glatt[j*3+1]=v[1]/l;glatt[j*3+2]=v[2]/l;}
+ for(let k=0;k<n;k++){
+  for(let j=0;j<cnt;j++){const o=(k*cnt+j)*3;P[o]=pos.getX(j);P[o+1]=pos.getY(j);P[o+2]=pos.getZ(j);Q[o]=glatt[j*3];Q[o+1]=glatt[j*3+1];Q[o+2]=glatt[j*3+2];L[k*cnt+j]=(k+1)/n;}
+  if(g.index)for(let j=0;j<g.index.count;j++)I.push(g.index.getX(j)+k*cnt);else for(let j=0;j<cnt;j++)I.push(j+k*cnt);
+ }
+ const geo=new BufferGeometry();geo.setAttribute('position',new Float32BufferAttribute(P,3));geo.setAttribute('normal',new Float32BufferAttribute(Q,3));
+ geo.setAttribute('tbaLevel',new Float32BufferAttribute(L,1));geo.setIndex(I);florGeos.set(g,geo);return geo;
+}
+// Pompón (nur die Kugel): das Fell aus Blender (Dots Rezept, 24 000 Fasern) als Bild, das immer zur Kamera schaut. Eine
+// Kugel sieht von jeder Seite gleich aus, und das Licht steht zur Kamera fest; so gibt es Fell ohne Flimmern. Der Körper
+// zeichnet nur Tiefe, damit Augen und Zubehör richtig davor oder dahinter liegen.
+const POMPON_HALB=1.0666;
+let pomponTex=null,pomponWarten=null;
+function pomponLaden(url){
+ if(!pomponWarten)pomponWarten=new Promise(fertig=>{
+  pomponTex=new TextureLoader().load(url,t=>{for(const i of all)i.dirty=true;wake();fertig(t);},undefined,()=>fertig(null));
+  pomponTex.colorSpace=SRGBColorSpace;
+ });
+ return pomponWarten;
+}
 const mats={
  chalk:grain(material(0xf8f8f4,.84),[42,42,42],.005,.047),
  ceramic:grain(material(0xfffefa,.39,{clearcoat:.13,clearcoatRoughness:.35}),[66,66,66],.0018,.018),
@@ -154,6 +235,9 @@ const mats={
  // Rückseiten der Flächen. Auf durchsichtigem Grund nimmt three.js für das Durchscheinende ein halbtransparentes Weiß.
  felt:material(0xffffff,.03,{transmission:1,thickness:1.1,ior:1.52,dispersion:3.5,attenuationColor:new Color(0xe9f1fb),attenuationDistance:2.2,specularIntensity:1,clearcoat:1,clearcoatRoughness:.02,side:DoubleSide}),
  enamel:grain(material(0xfafcff,.21,{clearcoat:.57,clearcoatRoughness:.24}),[50,50,50],.0014,.020),
+ filz:filz(false),filzFlor:filz(true),
+ // Pompón: der Körper schreibt nur Tiefe; das Fell ist ein Bild (siehe oben).
+ pompon:new MeshBasicMaterial({colorWrite:false}),
  black:material(0x171719,.49,{clearcoat:.08,specularIntensity:.27}),
  // Zubehör schwarz, Ring und Clip in Gold (Gari, 05.12.2026: «los accesorios ... quizá deberían ser negros. Y el arete Gold»;
  // der Clip ist Schmuck wie der Ring: schwarz läse er sich als Braue).
@@ -324,7 +408,7 @@ function load(form,source){
    const neu=spange(parts.clip);parts.clip.clear();parts.clip.add(neu);
    glanzpunkte(parts.eye0);
    // Boden des Körpers: darüber wird bei Reaktionen gestaucht.
-   return {g:g.scene,boden:new Box3().setFromObject(parts.body).min.y};
+   return {g:g.scene,boden:new Box3().setFromObject(parts.body).min.y,quelle:u};
   });
   sources.set(key,promise);
   promise.catch(()=>sources.delete(key));
@@ -334,11 +418,27 @@ function load(form,source){
 function instance(proto,state){
  const model=proto.g.clone(true), parts={};
  model.traverse(o=>{if(o.name.startsWith('part_'))parts[o.name.slice(5)]=o;});
- let body;parts.body.traverse(o=>{if(o.isMesh)body=o;});body.material=mats[state.oberflaeche];faerben(body,state);
+ let body;parts.body.traverse(o=>{if(o.isMesh)body=o;});
+ // Pompón gibt es nur an der Kugel; an anderen Formen (Vorschaubilder) Filz.
+ const ob=state.oberflaeche==='pompon'&&state.form!=='sphere'?'filz':state.oberflaeche;
+ body.material=mats[ob];faerben(body,{...state,oberflaeche:ob});
+ let pompon=null;
+ if(ob==='filz'){
+  const flor=new Mesh(florGeometrie(body.geometry),mats.filzFlor);flor.renderOrder=1;flor.castShadow=false;flor.receiveShadow=true;
+  flor.onBeforeRender=()=>{mats.filzFlor.color.copy(mats.filz.color);};
+  body.add(flor);
+ }else if(ob==='pompon'){
+  body.renderOrder=-.5;pomponLaden(proto.quelle.replace(/[^/]*\.glb(\?.*)?$/,'pompon.webp'));
+  const ton=palette[state.farbe]?new Color(palette[state.farbe]).multiplyScalar(1.28):new Color(0xffffff);ton.r=Math.min(1,ton.r);ton.g=Math.min(1,ton.g);ton.b=Math.min(1,ton.b);
+  pompon=new Sprite(new SpriteMaterial({map:pomponTex,color:ton,toneMapped:false,transparent:false,
+   depthTest:false,depthWrite:false,blending:CustomBlending,blendSrc:SrcAlphaFactor,blendDst:OneMinusSrcAlphaFactor,blendSrcAlpha:OneFactor,blendDstAlpha:OneMinusSrcAlphaFactor}));
+  const d=2*POMPON_HALB*1.006;pompon.scale.set(d,d,1);pompon.renderOrder=-1;
+  pompon.position.copy(new Box3().setFromObject(body).getCenter(new Vector3()));model.add(pompon);
+ }
  // Glas wirft und empfängt keine Schatten (graue Flecken auf klarem Glas sähen aus wie Schmutz).
  const glasKoerper=state.oberflaeche==='felt';
  model.traverse(o=>{if(o.isMesh){const ohne=o.material===mats.lens||o.material===mats.glanzpunkt||(glasKoerper&&o===body);o.castShadow=!ohne;o.receiveShadow=o.material!==mats.lens&&!(glasKoerper&&o===body);if(o.material===mats.lens)o.renderOrder=3;else if(o.userData.key&&o.userData.key!=='body')o.renderOrder=2;}});
- return {model,parts,state,boden:proto.boden};
+ return {model,parts,state,boden:proto.boden,pompon};
 }
 // Ein Bild eines Modells in der Größe px (Gerätepixel). o: pose, yaw, pitch, neigung, hoehe; nurKoerper für Vorschaubilder.
 function abbilden(e,cur,o){
@@ -346,6 +446,7 @@ function abbilden(e,cur,o){
  // Hinter Sonnengläsern keine Augen: am Würfel und Oktaeder ragten die hohen Augen oben und unten heraus.
  const active=o.nurKoerper?['body']:[state.brille,state.kopf,state.ring?'ring':'',state.clip?'clip':'',state.brille==='sonne'?'':'eye'+(o.pose||0),'body'];
  for(const [k,node] of Object.entries(parts))node.visible=active.includes(k);
+ if(cur.pompon)cur.pompon.visible=!!cur.pompon.material.map?.image;
  // Blick: die Augen rücken ein wenig in Blickrichtung (x nach rechts, y nach oben); die Brille bleibt.
  const bx=(o.blick?.x||0)*BLICK_X,by=(o.blick?.y||0)*BLICK_Y;
  for(const k of ['eye0','eye1','eye2','eye3'])parts[k]?.position.set(bx,by,0);
@@ -367,6 +468,7 @@ async function bild(next,px=96,opts={}){
  const state=normal(next);
  const p=await load(state.form,opts.source||((f)=>'./avatar/blanca-live/'+f+'.glb'));
  if(e.lost)return null;
+ if(state.oberflaeche==='pompon'&&state.form==='sphere'){await pomponLaden(p.quelle.replace(/[^/]*\.glb(\?.*)?$/,'pompon.webp'));if(e.lost)return null;}
  const cur=instance(p,state),c=document.createElement('canvas');c.width=c.height=px;
  abbilden(e,cur,{px,nurKoerper:opts.nurKoerper===true});
  c.getContext('2d').drawImage(e.renderer.domElement,0,0,px,px);

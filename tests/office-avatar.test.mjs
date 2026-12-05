@@ -82,7 +82,7 @@ test('Gespeichert pro Person in isabella_preferences; der Zwischenspeicher gehö
 test('Eingebunden: Panel-Kopf, Zeile über dem Chat, Editor in «Mein Assistent»; nur Farben aus den Tokens',()=>{
   const html=read('app/index.html');
   assert.ok(html.includes('<link rel="stylesheet" href="./office-avatar.css?v=8">'));
-  assert.ok(html.indexOf('./office-personal.js?v=romy7')<html.indexOf('<script src="./office-avatar.js?v=11"></script>'));
+  assert.ok(html.indexOf('./office-personal.js?v=romy7')<html.indexOf('<script src="./office-avatar.js?v=12"></script>'));
   assert.match(read('app/dashboard.js'),/\(key === 'chat' \? '<span class="assistant-avatar" data-assistant-avatar aria-hidden="true"><\/span>' : ''\)/);
   assert.match(read('app/office-personal.js'),/try\{window\.TBA_OFFICE_AVATAR\.editor\(aussehen\)\}catch\{aussehen\.remove\(\)\}/);
   const css=read('app/office-avatar.css');
@@ -110,4 +110,20 @@ test('Farben wie bei den dots: Weiß und neun Töne in ihrer Reihenfolge; im Bil
   assert.match(css,/\.assistant-avatar img\[data-gefaerbt\]\{mix-blend-mode:multiply\}/);
   assert.match(css,/\.assistant-avatar\[data-avatar3d="ready"\] \.assistant-avatar-farbe\{visibility:hidden\}/,'in 3D färbt das Modell');
   assert.match(css,/\.assistant-avatar\{position:relative;[^}]*isolation:isolate\}/,'die Multiplikation bleibt im Avatar');
+});
+
+test('Filz und Pompón nur in 3D: Pompón nur an der Kugel, ohne 3D das Bild «Filz» der v3',()=>{
+  // Gari (05.12.2026): «sí prueba el pompón. Prueba el Filz también, si no funciona lo quitamos».
+  assert.deepEqual(A.OBERFLAECHEN_3D,[['filz','Filz'],['pompon','Pompón']]);
+  assert.equal(A.normal({form:'sphere',oberflaeche:'pompon'}).oberflaeche,'pompon');
+  assert.equal(A.normal({form:'cube',oberflaeche:'pompon'}).oberflaeche,'filz','an anderen Formen Filz');
+  assert.equal(A.normal({form:'cube',oberflaeche:'filz'}).oberflaeche,'filz');
+  assert.equal(A.waehlen({form:'sphere',oberflaeche:'pompon'},'form','cube').oberflaeche,'filz');
+  assert.deepEqual(A.ebenen({form:'sphere',oberflaeche:'pompon'}).slice(0,1),['pompon']);
+  assert.match(A.datei({form:'sphere',oberflaeche:'pompon'},'pompon'),/\/sphere-felt\.webp$/);
+  assert.match(A.datei({form:'cube',oberflaeche:'filz'},'filz'),/\/cube-felt\.webp$/);
+  assert.equal(A.beschreibung({form:'sphere',oberflaeche:'pompon',farbe:'gelb',brille:'none'}),'Kugel in Pompón, Farbe Gelb, Augen schwarz');
+  const src=readFileSync(new URL('../app/office-avatar.js',import.meta.url),'utf8');
+  assert.match(src,/dataset\.nurKugel=''/);
+  assert.ok(existsSync(new URL('../app/avatar/blanca-live/pompon.webp',import.meta.url)),'Fellbild für den Pompón');
 });

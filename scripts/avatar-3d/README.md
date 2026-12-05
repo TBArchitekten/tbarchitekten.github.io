@@ -23,9 +23,10 @@ dunklen Gläsern, geworfene Schatten halb so dunkel. Vierte Runde: Kristall stat
 Dispersion vor einer unsichtbaren Studiokulisse), Seitenlichter gegen den dunklen Streifen beim Drehen, leichte
 Perspektive mit kleinem Grundwinkel, Blick (`look()`, Blicksprünge in Ruhe), Sonnengläser passgenau. Fünfte Runde: Ruhe
 wie die dots ohne festen Winkel, Reaktionen (`react()`), Klick-Spange, Glanzpunkte. Sechste Runde: Farben der dots,
-Sonnenbrille im Stil der Wayfarer (eine Fassung für beide Gläser, Nieten); dann die Kugel als sechste Form. Neu gebaut:
-SHA-256 `c46b144ef8b166a6766d34ba56b263492eda811eca6df54523c891f0f02add8b`. Der Test `tests/office-avatar-3d.test.mjs` hält
-die Prüfsumme fest; wer neu baut, trägt die neue dort ein. Laden im Office: `office-avatar-3d.js?v=8`.
+Sonnenbrille im Stil der Wayfarer (eine Fassung für beide Gläser, Nieten); dann die Kugel als sechste Form; dann Filz
+und Pompón (nur 3D). Neu gebaut:
+SHA-256 `02ca7a5d4c0e858d2faa4a5766bbe78f4f38fa5712c7a53e12c9e8637d65e9dd`. Der Test `tests/office-avatar-3d.test.mjs` hält
+die Prüfsumme fest; wer neu baut, trägt die neue dort ein. Laden im Office: `office-avatar-3d.js?v=9`.
 
 Lizenz von Three.js (MIT): `app/office-avatar-3d.LICENSE.txt`; der Kopf steht auch im gebauten Skript.
 
@@ -61,3 +62,6 @@ aus dem Ikosaeder abgeleitet und lässt sich neu erzeugen.
   der Form berechnet wie beim Dodekaeder und runden Augen wie beim Ikosaeder. Gerahmt wie die anderen Formen: alle 17
   Ebenen zusammen (Alpha > 8) mittig auf 160/160, längste Seite 305,5 px, WebP Qualität 92 mit verlustfreiem Alpha. Mit
   Blender 4.3.0 auf zwei Kernen rund eine Minute; zweimal gerendert, byte-gleich.
+- **Fellbild des Pompón:** `python -I scripts/avatar-3d/kugel-bilder.py pompon <render_v3.py> <…blend> <arbeitsordner>
+  app/avatar/blanca-live` rendert dieselbe Kugel nur in «felt» mit 1024 px und schneidet sie auf 512 × 512 zu
+  (halbe Bildbreite = 1,0666 Einheiten, `POMPON_HALB` in `runtime.mjs`).
