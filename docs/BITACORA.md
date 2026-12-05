@@ -17,6 +17,18 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-05 · Assistent: Kommentar nach der Entwurfskarte in der Sprache der Person · Claude
+- Qué cambió y por qué: Im Samantha-Prüfstand (Window) kam der Kommentar nach der Entwurfskarte teils auf Deutsch, obwohl die Person Spanisch schreibt: «in der Sprache der Person» wurde als Sprache des Empfängers gelesen. Notiz nach der Karte, Beschreibung von `entwurf_zeigen` und `OFFICE · ENTWÜRFE` sagen jetzt: die Sprache, in der die Person schreibt. Gari, 05.12.2026: «Sí».
+- Archivos: Sync aus Window (gari01234/minds#371, `b3aec83`): `supabase/functions/_shared/office-tools.mjs`, `supabase/functions/isabella-chat/index.ts` (die Notiz kommt jetzt als `ENTWURF_GEZEIGT` aus office-tools.mjs, gleicher Text), `docs/sync-window-engine-manifest.json`.
+- Base de datos: keine Migration. Daten: bei «Holzdeck, außen» steht bei beiden Preisen «Zu prüfen (05.12.2026)» (die Werte passen nicht zusammen); dazu eine persönliche Aufgabe für Gari am 07.12.
+- Deploy de funciones: `isabella-chat`, `office-mcp`.
+- Cómo se probó: Window 1362 von 1362; Office `node --test` grün.
+- Quedó pendiente o sin probar: der nächste echte Entwurf.
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: #277
+
+---
+
 ### 2026-12-04 · Dot: Muster-Kostenberechnung, Aufgabenbibliothek LPH 3 und Projektstart im Muster-Connector; «Holzdeck, außen» geordnet · Claude
 - Qué cambió y por qué: Gari (03.12., 17:00; 04.12., 20:10): «ábrele el Aufgabenbibliothek y el Projektstart», dazu die Kostenberechnung. Drei neue Lesewerkzeuge in `office-muster-mcp`: `cost_template` (Kostengruppen der DIN 276 mit der Vorbelegung des Büros und die Reihe des Baupreisindex; keine Beträge, nichts, was ein Projekt einträgt), `task_library` (Abgaben, Aufgaben, Prüfpunkte, Rollen, HOAI; ohne Stunden) und `project_start_templates` (Listen und die Texte Projektstartvermerk und Kick-off). Aufgabenbibliothek und Vorlagen liegen als Kopie im Ordner der Funktion; ein Test hält sie gleich mit den Dateien des Planners und der Projektdokumente.
 - Archivos: `supabase/functions/office-muster-mcp/office-muster.mjs`, `index.ts`, Kopien `muster-planner-lph3.json`, `projektdokumente-vorlagen.js`, `projektdokumente-texte.js`; `tests/office-muster-mcp.test.mjs`; `docs/OFFICE-MUSTER-CONNECTOR.md`.
