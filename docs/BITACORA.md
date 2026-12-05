@@ -24,7 +24,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: `node --test` grün; Chromium im Telefonformat (390 × 760): langer Verlauf ganz unten, der Kopf steht oben bei 0, mittig, 72 px, ohne Kachel, Schrift 17 px; Desktop 40 px ohne Kachel, Schrift 16 px; die übrigen Chat-Tests (Live, Stimme, Vorschläge, Fenster, Eingabe) grün.
 - Quedó pendiente o sin probar: Garis iPhone (Sicherheitszone oben).
 - Riesgos o decisiones que necesitan a Gari: keine.
-- PR: (dieser)
+- PR: #282
 
 ---
 
