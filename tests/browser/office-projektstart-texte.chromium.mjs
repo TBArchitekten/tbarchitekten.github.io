@@ -113,7 +113,7 @@ test('Projektstartvermerk: anlegen mit den Daten des Projekts, eintragen, ankreu
   for(const t of ['1 Grundlagen und Auftrag','2 Beauftragter Leistungsumfang LPH 3','3 Fachplaner','4 Projektparameter für den Planner','5 Rollen im Büro','6 Protokoll Projektauftakt (M00)','7 Nach dem Vermerk','Fundstellen'])
     await papier.locator('.dv-h1,.dv-h2',{hasText:t}).first().waitFor();
   assert.match(await papier.locator('.tx-platz',{hasText:'Datum, Form – z. B. E-Mail vom …'}).innerText(),/E-Mail vom/);
-  assert.match(await page.locator('.pd-head .meta').innerText(),/0 von 8 Grundlagen bestätigt · 1 Fachplaner beauftragt · nach dem Vermerk 0 von 6 erledigt/);
+  assert.match(await page.locator('.pd-head .meta').innerText(),/0 von 9 Grundlagen bestätigt · 1 Fachplaner beauftragt · nach dem Vermerk 0 von 6 erledigt/);
   // 1.1: Stand eintragen, Enter springt in «offen» (das Kästchen dazwischen schaltet mit einem Klick).
   const z11=alle.find(z=>z.daten.block==='grundlagen'&&z.daten.code==='1.1');
   await page.locator(`.tx-c[data-z="${z11.id}"][data-k="stand"]`).click();
@@ -129,10 +129,10 @@ test('Projektstartvermerk: anlegen mit den Daten des Projekts, eintragen, ankreu
   const za=alle.find(z=>z.daten.block==='grundleistungen'&&z.daten.code==='a)');
   await page.locator(`[data-act="tx-jn"][data-z="${za.id}"][data-wert="ja"]`).click();
   await warteAuf(page,id=>window.__fake.db.office_projektdokument_zeilen.find(z=>z.id===id)?.daten.beauftragt==='ja',za.id);
-  // Neue Zeile in «1 Grundlagen»: Nummer 1.9, in der Gruppe der Planungsgrundlagen; Enter springt in «Stand».
+  // Neue Zeile in «1 Grundlagen»: Nummer 1.10 (1.9 ist seit 05.12.2026 der Genehmigungsweg), in der Gruppe der Planungsgrundlagen; Enter springt in «Stand».
   await page.locator('[data-tx-neu="grundlagen"]').fill('Denkmalschutz: Abstimmung mit der Unteren Denkmalschutzbehörde');
   await page.keyboard.press('Enter');
-  const neu=await (async()=>{await warteAuf(page,()=>window.__fake.db.office_projektdokument_zeilen.some(z=>z.daten.block==='grundlagen'&&z.daten.code==='1.9'));return zeile(page,'projektstartvermerk','grundlagen',d=>d.code==='1.9')})();
+  const neu=await (async()=>{await warteAuf(page,()=>window.__fake.db.office_projektdokument_zeilen.some(z=>z.daten.block==='grundlagen'&&z.daten.code==='1.10'));return zeile(page,'projektstartvermerk','grundlagen',d=>d.code==='1.10')})();
   assert.equal(neu.daten.gruppe,'Planungsgrundlagen (L3.PSV.1-05)');
   await page.locator(`[data-edit][data-z="${neu.id}"][data-k="stand"]`).waitFor();
   await page.keyboard.type('Termin vereinbart');await page.keyboard.press('Escape');
@@ -150,10 +150,10 @@ test('Projektstartvermerk: anlegen mit den Daten des Projekts, eintragen, ankreu
   const schritt=alle.find(z=>z.daten.block==='nachher');
   await page.locator(`[data-act="tx-haken"][data-z="${schritt.id}"]`).click();
   await warteAuf(page,id=>window.__fake.db.office_projektdokument_zeilen.find(z=>z.id===id)?.daten.erledigt==='ja',schritt.id);
-  await page.waitForFunction(()=>/1 von 9 Grundlagen bestätigt · 1 Fachplaner beauftragt · 1 offener Punkt · nach dem Vermerk 1 von 6 erledigt/.test(document.querySelector('.pd-head .meta')?.textContent||''));
+  await page.waitForFunction(()=>/1 von 10 Grundlagen bestätigt · 1 Fachplaner beauftragt · 1 offener Punkt · nach dem Vermerk 1 von 6 erledigt/.test(document.querySelector('.pd-head .meta')?.textContent||''));
   // Details der neuen Zeile: Verlauf, dann löschen.
   await page.locator(`.tx-mehr-btn[data-z="${neu.id}"]`).click();
-  await page.locator('.pd-detail h2',{hasText:'1.9 · Details'}).waitFor();
+  await page.locator('.pd-detail h2',{hasText:'1.10 · Details'}).waitFor();
   await page.locator('.pd-detail [data-verlauf] li').first().waitFor();
   assert.match(await page.locator('.pd-detail').innerText(),/1 Grundlagen und Auftrag/);
   assert.match(await page.locator('.pd-detail [data-verlauf]').innerText(),/Stand · Fundstelle: Termin vereinbart|angelegt/);

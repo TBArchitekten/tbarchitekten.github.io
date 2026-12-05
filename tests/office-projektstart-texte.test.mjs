@@ -58,7 +58,7 @@ test('Anlegen mit den Daten des Projekts: Kopf, Termine, Fachplaner, Rollen; Hin
   assert.equal(psv.find(d=>d.code==='P-DIS').festlegung,'TWP, AUF, HLS');
   assert.equal(psv.find(d=>d.code==='P-FPL').festlegung,'nein');
   assert.equal(psv.find(d=>d.block==='rollen'&&d.thema==='Projektleitung').person,'Test Leitung');
-  assert.equal(psv.filter(d=>d.block==='grundlagen').length,8);
+  assert.equal(psv.filter(d=>d.block==='grundlagen').length,9); // 1.9 Genehmigungsweg (05.12.2026, Hinweis von Dot)
   assert.equal(psv.filter(d=>d.block==='grundleistungen').length,7);
   assert.equal(psv.filter(d=>d.block==='offene').length,0,'offene Punkte beginnen leer');
   assert.ok(psv.filter(d=>d.block==='nachher').every(d=>d.erledigt===undefined||d.erledigt===''));
@@ -86,7 +86,8 @@ test('Hinweise, Feldnamen, Nummern und neue Zeilen',()=>{
   assert.equal(T.platzhalter('projektstartvermerk',{block:'fachplaner',kuerzel:'BRS'},'bemerkung'),'Prüfpflicht: Art. 62b BayBO');
   assert.equal(T.platzhalter('kickoff',{block:'lieferumfang',disziplin:'HLS'},'umfang01'),'Anlagenkonzept, Technikflächen, Schächte, Schemata');
   assert.equal(T.platzhalter('kickoff',{block:'austausch'},'hoehe'),'±0,00 = … m ü. NHN');
-  assert.equal(T.platzhalter('projektstartvermerk',{block:'grundlagen',code:'1.9'},'stand'),'');
+  assert.equal(T.platzhalter('projektstartvermerk',{block:'grundlagen',code:'1.9'},'stand'),'Behörde; digital ja / nein; Bau-Turbo ja / nein');
+  assert.equal(T.platzhalter('projektstartvermerk',{block:'grundlagen',code:'1.10'},'stand'),'');
   assert.equal(T.feldName('projektstartvermerk','bestaetigt',{block:'grundlagen'}),'bestätigt');
   assert.equal(T.feldName('kickoff','umfang_end',{block:'lieferumfang'}),'Endstand (M07)');
   assert.equal(T.feldName('kickoff','code'),'Nr');
@@ -94,7 +95,7 @@ test('Hinweise, Feldnamen, Nummern und neue Zeilen',()=>{
   assert.equal(T.nummer('projektstartvermerk',{block:'m00'},2),'Protokoll Projektauftakt (M00)');
   assert.equal(T.nummer('kickoff',{block:'teilnehmer',disziplin:'HLS'},9),'HLS');
   const psv=nummeriert(T.vorlage('projektstartvermerk',CTX));
-  assert.deepEqual(T.neueZeile('projektstartvermerk','grundlagen',psv,' Denkmalschutz geklärt '),{block:'grundlagen',thema:'Denkmalschutz geklärt',code:'1.9',gruppe:'Planungsgrundlagen (L3.PSV.1-05)'});
+  assert.deepEqual(T.neueZeile('projektstartvermerk','grundlagen',psv,' Denkmalschutz geklärt '),{block:'grundlagen',thema:'Denkmalschutz geklärt',code:'1.10',gruppe:'Planungsgrundlagen (L3.PSV.1-05)'});
   assert.deepEqual(T.neueZeile('projektstartvermerk','offene',psv,'Vermessung anfordern'),{block:'offene',thema:'Vermessung anfordern',code:'1'});
   assert.deepEqual(T.neueZeile('projektstartvermerk','fachplaner',psv,'Aufzug (AUF)'),{block:'fachplaner',disziplin:'Aufzug (AUF)',kuerzel:'AUF'});
   assert.deepEqual(T.neueZeile('projektstartvermerk','besondere',psv,'Raumbuch'),{block:'besondere',thema:'Raumbuch',vereinbart:''});
@@ -149,11 +150,11 @@ test('Word und PDF: Aufbau der Vorlage mit dem, was eingetragen ist; Kick-off al
 
 test('Zählen für Karte und Kopf',()=>{
   const psv=nummeriert(T.vorlage('projektstartvermerk',CTX));
-  assert.equal(T.zusammenfassung('projektstartvermerk',psv),'0 von 8 Grundlagen bestätigt · 1 Fachplaner beauftragt · nach dem Vermerk 0 von 6 erledigt');
+  assert.equal(T.zusammenfassung('projektstartvermerk',psv),'0 von 9 Grundlagen bestätigt · 1 Fachplaner beauftragt · nach dem Vermerk 0 von 6 erledigt');
   psv.find(z=>z.daten.code==='1.1').daten.bestaetigt='ja';
   psv.find(z=>z.daten.block==='nachher').daten.erledigt='ja';
   psv.push({id:'x',nr:99,daten:{block:'offene',code:'1',thema:'a'}});
-  assert.equal(T.zusammenfassung('projektstartvermerk',psv),'1 von 8 Grundlagen bestätigt · 1 Fachplaner beauftragt · 1 offener Punkt · nach dem Vermerk 1 von 6 erledigt');
+  assert.equal(T.zusammenfassung('projektstartvermerk',psv),'1 von 9 Grundlagen bestätigt · 1 Fachplaner beauftragt · 1 offener Punkt · nach dem Vermerk 1 von 6 erledigt');
   const ko=nummeriert(T.vorlage('kickoff',CTX));
   assert.equal(T.zusammenfassung('kickoff',ko),'Termin 11.12.2026 · 0 von 6 anwesend · nach dem Kick-off 0 von 3 erledigt');
   assert.equal(T.zusammenfassung('kickoff',[]),'');
@@ -180,7 +181,7 @@ test('Kick-off und Listen: Lieferumfang ↔ Eingang, Rückfragen → Fragenliste
 
 test('Seite: Texte eingebunden, Ansicht «text», alle Arten mit Zeilen, Karten statt «Noch nicht gebaut»',()=>{
   const html=read('projektdokumente.html'),js=read('projektdokumente.js'),css=read('projektdokumente.css');
-  assert.ok(html.indexOf('projektdokumente-texte.js?v=office1')>0&&html.indexOf('projektdokumente-texte.js?v=')<html.indexOf('projektdokumente.js?v='),'Texte vor der Seite');
+  assert.ok(html.indexOf('projektdokumente-texte.js?v=office2')>0&&html.indexOf('projektdokumente-texte.js?v=')<html.indexOf('projektdokumente.js?v='),'Texte vor der Seite');
   assert.match(html,/projektdokumente\.js\?v=office27/);assert.match(html,/projektdokumente\.css\?v=office20/);
   assert.match(js,/const ARTEN=\[\.\.\.K\.ARTEN,\.\.\.TEXTE\];/);
   assert.ok(!/for\(const a of K\.ARTEN\)|K\.ARTEN\.(some|flatMap|map)/.test(js),'Schleifen über alle Arten, auch die Texte');

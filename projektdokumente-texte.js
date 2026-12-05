@@ -71,7 +71,8 @@ const BLOECKE={
         {code:'1.5',gruppe:PLANUNGSGRUNDLAGEN,thema:'Baugrund: geotechnischer Bericht (Gründung, Grundwasser, Versickerung)'},
         {code:'1.6',gruppe:PLANUNGSGRUNDLAGEN,thema:'Bestandsunterlagen (bei Bestand: Aufmaß, Bauakten)'},
         {code:'1.7',gruppe:PLANUNGSGRUNDLAGEN,thema:'Bebauungsplan, örtliche Satzungen (Stellplätze, Gestaltung, Freiflächen, Entwässerung)'},
-        {code:'1.8',gruppe:PLANUNGSGRUNDLAGEN,thema:'Raumprogramm mit Nutzungen'}]},
+        {code:'1.8',gruppe:PLANUNGSGRUNDLAGEN,thema:'Raumprogramm mit Nutzungen'},
+        {code:'1.9',gruppe:PLANUNGSGRUNDLAGEN,thema:'Genehmigungsweg: zuständige Bauaufsichtsbehörde und ob dort digital eingereicht wird. Bei Wohnungsbau: ob der Bau-Turbo (§ 246e BauGB) in Frage kommt – er braucht die Zustimmung der Gemeinde (§ 36a BauGB); deren Frist im Terminplan berücksichtigen.',platz:{stand:'Behörde; digital ja / nein; Bau-Turbo ja / nein'}}]},
     {typ:'klein',text:'Zu 1.3: Für das Honorar gilt DIN 276-1:2008-12 (HOAI § 4 Abs. 1); DIN 276:2018-12 gilt nicht automatisch. Für die Kostenberechnung als Leistung: '+
       'nach DIN 276:2018-12 mindestens 3. Ebene, nach DIN 276-1:2008-12 mindestens 2. Ebene (ByAK-Merkblatt M01); Technische Ausrüstung 3. Ebene (HOAI Anlage 15 LPH 3 f).'},
     {typ:'h1',text:'2 Beauftragter Leistungsumfang LPH 3'},
