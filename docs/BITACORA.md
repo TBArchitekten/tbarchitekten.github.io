@@ -17,6 +17,18 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-05 · Avatar bewegt sich ruhig; Bernried-Karte mit den neuen Prüfpunkttexten · Claude
+- Qué cambió y por qué: Gari auf dem iPhone: «está siempre como en un ángulo mirando hacia abajo, estaría mejor de frente y con movimiento». Bewegung: der schwebende Avatar auf dem Telefon schwebt jetzt ruhig auf und ab, mit einer kleinen Neigung (7 s); mit reduzierter Bewegung steht er still, der Name bewegt sich nie. Die Ansicht von vorn braucht neue Renderings von Dot (siehe `docs/OFFICE-AVATAR.md`). Bernried: Gari hat die Aktualisierung freigegeben («Sí, actualízalo»).
+- Archivos: `app/office-avatar.css` (`?v=3`), `app/index.html`; Tests `office-avatar.test.mjs`, `tests/browser/office-avatar.chromium.mjs`; `docs/OFFICE-AVATAR.md`.
+- Base de datos: keine Migration. Daten: in Bernried (2401) haben bei der offenen Karte «Fachplanerbedarf klären und Beauftragung fachlich unterstützen» die Prüfpunkte L3.FPB.1-02 und -03 die neuen Texte der Bibliothek. Häkchen, Reihenfolge und die übrigen Punkte sind unverändert; geändert wurde nur, wo noch genau der alte Text stand.
+- Deploy de funciones: keine.
+- Cómo se probó: `node --test` grün; Chromium: Bewegung auf dem Telefon an, mit reduzierter Bewegung aus, Name still; die Lage des Kopfes in Ruhe unverändert (oben, mittig, 72 px).
+- Quedó pendiente o sin probar: Renderings von vorn (Dot).
+- Riesgos o decisiones que necesitan a Gari: ob der Abgleich laufender Projektkarten mit der Bibliothek gebaut wird (Vorschlag an Gari).
+- PR: (dieser)
+
+---
+
 ### 2026-12-05 · Avatar schwebt über dem Chat; größere Schrift im Chat · Claude
 - Qué cambió y por qué: Gari auf dem iPhone: «aparece solo si subí hasta arriba de la conversación. Debería de aparecer flotando en medio siempre. Y obvio sin el fondo gris», mit einem Bildschirmfoto von Dots App zum Vergleich; dazu: «el tamaño de las letras también es más chico … si lo comparo también con Claude». Auf dem Telefon schwebt der Avatar jetzt mittig über dem Chat (72 px, Name in einer Kapsel darunter). Er bleibt beim Scrollen stehen, und der Verlauf blendet darunter weich aus. Die graue Kachel ist überall weg; ein weicher Schatten hält den weißen Körper lesbar. Der Chattext war 14 px; jetzt 16 px am Desktop und 17 px auf dem Telefon, Eingabefeld ebenso (wie iOS). In Window dieselbe Schrift (gari01234/minds#375).
 - Archivos: `app/office-avatar.css` und `.js` (`?v=2`), `app/minds-unified-surface.css` (`?v=3`), `app/index.html`; Tests `office-avatar.test.mjs`, `tests/browser/office-avatar.chromium.mjs`; `docs/OFFICE-AVATAR.md`.

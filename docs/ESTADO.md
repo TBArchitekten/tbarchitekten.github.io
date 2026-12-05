@@ -1,5 +1,7 @@
 # TBA Office · Estado actual
 
+**Stand 05.12.2026 · Claude · Avatar in Bewegung:** Der schwebende Avatar auf dem Telefon bewegt sich ruhig (nicht bei reduzierter Bewegung). Bernried: die Karte «Fachplanerbedarf klären …» hat die neuen Prüfpunkttexte.
+
 **Stand 05.12.2026 · Claude · Avatar und Schrift:** Auf dem Telefon schwebt der Avatar mittig über dem Chat und bleibt beim Scrollen stehen; keine graue Kachel mehr. Chattext 16 px (Desktop) und 17 px (Telefon) statt 14 px.
 
 **Stand 05.12.2026 · Claude · Avatar:** Der Assistent hat einen Avatar (Serie Blanca v3, von Gari mit Dot entworfen): 40 px vor seinem Namen im Chat, einstellbar in «Mein Assistent» → «Aussehen», pro Person gespeichert. Standard: Würfel in Porzellan mit rechteckiger Brille.

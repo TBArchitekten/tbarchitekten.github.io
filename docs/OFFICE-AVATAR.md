@@ -20,6 +20,7 @@ Stand 05.12.2026 (am selben Tag nach Garis Blick auf dem iPhone angepasst: schwe
 
 ## Bewegung
 
+- Auf dem Telefon schwebt der Avatar ruhig: 7 Sekunden auf und ab, mit einer kleinen Neigung; der Name bleibt stehen.
 - Ruhiger Blick, alle 5 bis 8 Sekunden ein kurzes Blinzeln (nicht bei verdeckter Seite).
 - Das Lächeln gibt es nur mit «Geste testen» im Editor. Im Chat hängt kein Ausdruck an Zuhören oder anderen Zuständen des Assistenten.
 - Mit `prefers-reduced-motion: reduce`: kein Blinzeln, kein Schweben; «Geste testen» schaltet das Lächeln ruhig an und aus.
@@ -39,3 +40,7 @@ Stand 05.12.2026 (am selben Tag nach Garis Blick auf dem iPhone angepasst: schwe
 - **Tests:**
   - `tests/office-avatar.test.mjs`: Kern, 85 Dateien, Speicherort.
   - `tests/browser/office-avatar.chromium.mjs`: Kopf und Telefon, alle 25 Kombinationen, Zubehör, Tastatur, Speichern, Neuladen, zwei Personen, reduzierte Bewegung, fehlende Bilder. Mit `AVATAR_FOTOS=<Ordner>` entstehen auch die Bilder für einen Bericht.
+
+## Offen: Ansicht von vorn
+
+Die Renderings der v3 zeigen jeden Körper leicht von oben, die Augen schauen daher etwas nach unten. Gari möchte ihn von vorn (05.12.2026). Das geht nur mit neuen Renderings aus Dots Blender-Szene (gleiche 85 Ebenen, Kamera auf Augenhöhe; optional fünf Drehwinkel je Ebene für ein langsames Umschauen). Mit einer 2D-Drehung der vorhandenen Bilder lässt sich der Blickwinkel nicht ändern.

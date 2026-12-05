@@ -78,6 +78,8 @@ test('Telefon: Avatar und Name schweben mittig über dem Chat, auch ganz unten i
       created_at:new Date(Date.now()-(24-i)*60000).toISOString(),metadata:{}});window.ISABELLA_APP.setOfficeMessages(rows)});
     await page.evaluate(()=>{const s=document.querySelector('.assistant-scroll');s.scrollTop=s.scrollHeight});
     await page.waitForTimeout(300);
+    // Gemessen im Ruhezustand: die Schwebe-Bewegung kurz anhalten, sonst misst man die Neigung mit.
+    await page.addStyleTag({content:'.assistant-identity .assistant-avatar{animation:none!important}'});
     const lage=await page.evaluate(()=>{const s=document.querySelector('.assistant-scroll'),k=document.querySelector('.assistant-identity'),
       a=k.querySelector('.assistant-avatar').getBoundingClientRect();
       return {gescrollt:s.scrollTop>400,oben:Math.round(k.getBoundingClientRect().top),mitte:Math.round(a.left+a.width/2),breite:a.width,
@@ -193,6 +195,18 @@ test('Blinzeln selten und nur ohne reduzierte Bewegung; mit reduzierter Bewegung
     assert.ok((await ebenen(still.page,GROSS)).includes('cube-eye3.webp'),'und bleibt, bis man noch einmal tippt');
     assert.deepEqual(still.errors,[]);
   }finally{await still.page.close()}
+});
+
+test('Telefon: der schwebende Avatar bewegt sich ruhig, bei reduzierter Bewegung nicht',async()=>{
+  for(const [reducedMotion,erwartet] of [['no-preference','office-avatar-atmen'],['reduce','none']]){
+    const {page,errors}=await boot({width:390,height:760,reducedMotion});
+    try{
+      await geladen(page,'.assistant-identity [data-assistant-avatar]');
+      assert.equal(await page.locator('.assistant-identity .assistant-avatar').evaluate(e=>getComputedStyle(e).animationName),erwartet,reducedMotion);
+      assert.equal(await page.locator('.assistant-identity-name').evaluate(e=>getComputedStyle(e).animationName),'none','der Name bleibt stehen');
+      assert.deepEqual(errors,[]);
+    }finally{await page.close()}
+  }
 });
 
 test('Lädt kein Bild, verschwindet nur der Avatar; Chat und Panel funktionieren',async()=>{
