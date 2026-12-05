@@ -24,7 +24,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: node 791 grün; Chromium neu 4/4 (eine Zeile, Senden mit Text oder Anhang, Farben Gelb/Violett/Weiß mit Cursor, Pfeil ↓, Reaktionen und Blatt), dazu App-Start, Eingabefelder, Gespräch im Chat, Nachrichten 4/4 (gleiche Eingabe wie beim Assistenten), Avatar. Bilder in iPhone-Größe und am Rechner.
 - Quedó pendiente o sin probar: Garis Urteil am iPhone (Emojis des Geräts sehen dort wie die von Apple aus). In Window (persönliche App) ist die Eingabe noch die alte; übertragen, wenn Gari will.
 - Riesgos o decisiones que necesitan a Gari: ob das Gespräch wie bei Dot als Telefon oben im Chat stehen soll (dann bliebe in der Eingabe nur das Mikrofon).
-- PR: (folgt)
+- PR: #296
 
 ---
 
