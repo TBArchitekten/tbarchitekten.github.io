@@ -1,7 +1,8 @@
 import {
  WebGLRenderer, Scene, Group, OrthographicCamera, PerspectiveCamera, Vector3, PMREMGenerator, Color,
  DirectionalLight, HemisphereLight, MeshPhysicalMaterial, Mesh, DoubleSide, PCFSoftShadowMap, NeutralToneMapping, SRGBColorSpace,
- BufferGeometry, Float32BufferAttribute, SphereGeometry, ShaderMaterial, BackSide
+ BufferGeometry, Float32BufferAttribute, SphereGeometry, ShaderMaterial, BackSide,
+ Shape, Path, ExtrudeGeometry, ShapeGeometry, CircleGeometry, BoxGeometry, MeshBasicMaterial, Box3
 } from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
@@ -30,7 +31,9 @@ const SCHATTEN=.45;
 // Stärke der Seitenlichter (siehe makeEngine).
 const AUFHELLUNG=1.15;
 // Perspektive statt Parallelprojektion, und ein kleiner Grundwinkel, damit Körper Tiefe zeigen (Ruhe: leicht gedreht).
-const PERSPEKTIVE=true,GRUNDWINKEL=-.16;
+// Kein fester Grundwinkel mehr (Gari, 05.12.2026: «siempre en un ángulo, como viendo siempre hacia el mismo lado»);
+// die Ruhebewegung wandert zwischen links, vorn und rechts.
+const PERSPEKTIVE=true,GRUNDWINKEL=0;
 // Wie weit die Augen beim Blicken wandern (Modelleinheiten).
 const BLICK_X=.034,BLICK_Y=.026;
 function light(scene,x,y,z,intensity,shade=false){
@@ -73,6 +76,8 @@ function makeEngine(){
  }catch(e){unavailable=true;console.warn('TBA Avatar 3D unavailable',e);return null;}
 }
 const rauschen=`
+// Verlauf wie unter einer großen Softbox oben links vorn: über jede Fläche ein paar Prozent, fest am Körper.
+float tbaVerlauf(vec3 p){ return mix(.9,1.03,smoothstep(-.85,.85,dot(normalize(p+vec3(1e-4)),vec3(-.42,.62,.66)))); }
 float tbaHash(vec3 v){ v=fract(v*.3183099+vec3(.11,.31,.74));v*=17.;return fract(v.x*v.y*v.z*(v.x+v.y+v.z));}
 float tbaNoise(vec3 x){ vec3 i=floor(x),f=fract(x); f=f*f*(3.-2.*f);
  return mix(mix(mix(tbaHash(i),tbaHash(i+vec3(1,0,0)),f.x),mix(tbaHash(i+vec3(0,1,0)),tbaHash(i+vec3(1,1,0)),f.x),f.y),
@@ -93,7 +98,7 @@ function grain(m,freq,amount,grain){
   s.uniforms.tbaFreq={value:new Vector3(...freq)};s.uniforms.tbaRelief={value:amount};s.uniforms.tbaGrain={value:grain};
   s.vertexShader='varying vec3 tbaLocal;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntbaLocal=position;');
   s.fragmentShader=s.fragmentShader.replace('#include <color_pars_fragment>','#include <color_pars_fragment>\n'+fragment);
-  s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat tbaH=tbaHeight(tbaLocal); diffuseColor.rgb *= 1.0-tbaGrain*(1.0-tbaH);');
+  s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat tbaH=tbaHeight(tbaLocal); diffuseColor.rgb *= (1.0-tbaGrain*(1.0-tbaH))*tbaVerlauf(tbaLocal);');
   s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
    vec3 tbaD0=dFdx(-vViewPosition),tbaD1=dFdy(-vViewPosition);
    vec3 tbaR1=cross(tbaD1,normal),tbaR2=cross(normal,tbaD0);
@@ -129,7 +134,7 @@ function marmor(m){
    float tbaA=abs(sin((tbaQ.x*1.3+tbaQ.y*.9-tbaQ.z*.6)*2.6+tbaT*7.5));
    float tbaB=abs(sin((tbaQ.y*1.7-tbaQ.x*.45+tbaQ.z*1.1)*4.7+tbaT*11.));
    float tbaAder=clamp((1.-smoothstep(0.,.1,tbaA))*.85+(1.-smoothstep(0.,.045,tbaB))*.45,0.,1.);
-   diffuseColor.rgb=mix(diffuseColor.rgb*(1.-tbaNoise(tbaQ*1.3)*.06),vec3(.3,.32,.35),tbaAder*.85);`);
+   diffuseColor.rgb=mix(diffuseColor.rgb*(1.-tbaNoise(tbaQ*1.3)*.06),vec3(.3,.32,.35),tbaAder*.85)*tbaVerlauf(tbaLocal);`);
  };
  return m;
 }
@@ -147,7 +152,10 @@ const mats={
  // der Clip ist Schmuck wie der Ring: schwarz läse er sich als Braue).
  frame:material(0x161618,.3,{clearcoat:.5,clearcoatRoughness:.16,specularIntensity:.6}),
  ring:material(0xe3c06a,.24,{metalness:1}),
- clip:material(0xe3c06a,.22,{metalness:1}),
+ // Clip satiniert: eine flache Spange spiegelt sonst nur das Dunkle hinter der Kamera und wirkt oliv.
+ clip:material(0xecc96f,.34,{metalness:.82}),
+ // Glanzpunkt in den offenen Augen: unbeleuchtetes Weiß.
+ glanzpunkt:new MeshBasicMaterial({color:0xffffff,toneMapped:false}),
  hat:grain(material(0x1d1d20,.9,{sheen:.7,sheenColor:new Color(0x6a6a70),sheenRoughness:.62}),[70,35,85],.0035,.05),
  lens:material(0xfafcfd,.25,{transparent:true,opacity:.145,depthWrite:false,side:DoubleSide}),
  // Sonnengläser: fast schwarz, spiegelnd wie lackiertes Glas.
@@ -162,7 +170,7 @@ const mats={
 };
 // Augen und Zubehör im Durchsichtig-Durchgang (Deckkraft bleibt 1). three.js bricht im Glas das Bild der deckenden
 // Teile; Augen und Brille vor dem Kristall erschienen darin vielfach gespiegelt. Durchsichtiges kommt nicht in dieses Bild.
-for(const k of ['black','frame','ring','clip','hat','sonnenglas','phonesBand','phonesSchale','phonesPlatte','phonesMetall','phonesPolster'])mats[k].transparent=true;
+for(const k of ['black','frame','ring','clip','hat','sonnenglas','glanzpunkt','phonesBand','phonesSchale','phonesPlatte','phonesMetall','phonesPolster'])mats[k].transparent=true;
 function category(o,part){
  if(part.startsWith('eye'))return 'black';
  const n=o.material?.name||'';
@@ -190,40 +198,81 @@ function kreisrund(geo){
  }
  p.needsUpdate=true;if(n)n.needsUpdate=true;geo.computeBoundingBox();geo.computeBoundingSphere();
 }
-// Sonnenbrille (Gari, 05.12.2026: «lentes oscuros como los de Dot»): die rechteckige Fassung mit dunklen, spiegelnden
-// Gläsern. Jedes Glas folgt der Innenkante seiner Fassung (72 Winkelschritte), liegt in ihrer Ebene und reicht ein Stück
-// unter den Rand, damit keine Fuge bleibt.
-function glas(geo){
- const p=geo.attributes.position,ix=geo.index;geo.computeBoundingBox();
- const b=geo.boundingBox,cx=(b.min.x+b.max.x)/2,cy=(b.min.y+b.max.y)/2,N=96,innen=new Array(N).fill(Infinity),aussen=new Array(N).fill(0);
- let mx=0,my=0,mz=0,xx=0,yy=0,xy=0,xz=0,yz=0;const k=p.count;
- for(let i=0;i<k;i++){const x=p.getX(i)-cx,y=p.getY(i)-cy,z=p.getZ(i);mx+=x;my+=y;mz+=z;xx+=x*x;yy+=y*y;xy+=x*y;xz+=x*z;yz+=y*z;}
- mx/=k;my/=k;mz/=k;const Sxx=xx/k-mx*mx,Syy=yy/k-my*my,Sxy=xy/k-mx*my,Sxz=xz/k-mx*mz,Syz=yz/k-my*mz,det=Sxx*Syy-Sxy*Sxy||1e-9;
- const ga=(Sxz*Syy-Syz*Sxy)/det,gb=(Syz*Sxx-Sxz*Sxy)/det,gc=mz-ga*mx-gb*my,z=(x,y)=>ga*x+gb*y+gc;
- // Je Richtung erster und letzter Schnitt eines Strahls aus der Mitte mit einer Dreieckskante: Innen- und Außenkante.
- // (Die Fassung des Würfels hat Punkte nur in den Ecken; Punkte allein ergaben zu große Gläser.)
- const richtung=[...Array(N)].map((_,j)=>[Math.cos(j/N*2*Math.PI),Math.sin(j/N*2*Math.PI)]),punkt=i=>[p.getX(i)-cx,p.getY(i)-cy];
- const dreiecke=ix?ix.count/3:k/3,ecke=i=>ix?ix.getX(i):i;
- for(let t=0;t<dreiecke;t++){
-  const P=[punkt(ecke(3*t)),punkt(ecke(3*t+1)),punkt(ecke(3*t+2))];
-  for(const [u,w] of [[0,1],[1,2],[2,0]]){
-   const [x1,y1]=P[u],ex=P[w][0]-x1,ey=P[w][1]-y1;
-   for(let j=0;j<N;j++){const [dx,dy]=richtung[j],den=dx*ey-dy*ex;if(Math.abs(den)<1e-12)continue;
-    const s=(x1*ey-y1*ex)/den,q=(x1*dy-y1*dx)/den;if(s>0&&q>=0&&q<=1){if(s<innen[j])innen[j]=s;if(s>aussen[j])aussen[j]=s;}}
-  }
+// Punkte eines Teils im Raum des Teils (die Augen haben eigene Knotenlagen, darum mit den Matrizen der Netze).
+function punkteVon(teil){
+ const pts=[],v=new Vector3();teil.updateMatrixWorld(true);const inv=teil.matrixWorld.clone().invert();
+ teil.traverse(o=>{if(o.isMesh){const m=inv.clone().multiply(o.matrixWorld),p=o.geometry.attributes.position;
+  for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(m);pts.push([v.x,v.y,v.z]);}}});
+ return pts;
+}
+// Sonnenbrille als Wayfarer (Gari, 05.12.2026: «lentes oscuros como los de Dot», dann «tipo wayfarer de verdad … hazlo
+// tú»): je Glas eine Fassung mit kräftigem Oberrand, Gläser oben breiter und außen hochgezogen, ein Steg oben, kurze
+// Bügel. Maße aus den beiden Ringen der rechteckigen Fassung jeder Form; Gläser fast schwarz mit Glanzstreifen.
+function wayfarer(ringe,gross){
+ const g=new Group();g.name='part_sonne';
+ const [l,r]=ringe.map(o=>{o.geometry.computeBoundingBox();return o.geometry.boundingBox.clone();}).sort((u,v)=>u.min.x-v.min.x);
+ const cy=(l.min.y+l.max.y+r.min.y+r.max.y)/4,zv=Math.max(l.max.z,r.max.z)-.012,mx=(l.max.x+r.min.x)/2;
+ // Gläser breiter als hoch (D-Form: oben fast gerade, außen leicht hochgezogen, unten rund), Steg oben auf Höhe des Rands.
+ const lc=(l.min.x+l.max.x)/2,rc=(r.min.x+r.max.x)/2,W=Math.min((r.max.x-r.min.x)*1.1,2*(rc-mx-.03)),H=W*.66;
+ const ecken=[[-.52,.46],[-.1,.49],[.32,.53],[.54,.56],[.56,.36],[.53,.02],[.38,-.4],[.08,-.55],[-.26,-.5],[-.47,-.24],[-.53,.12]];
+ const form=(k,rand,oben,Klasse=Shape)=>{
+  const sx=W+2*rand,sy=H+2*rand,p=ecken.map(([x,y])=>[k*x*sx,y*sy+(y>.3?oben:0)]),mitte=(u,v)=>[(u[0]+v[0])/2,(u[1]+v[1])/2];
+  const sh=new Klasse();sh.moveTo(...mitte(p[p.length-1],p[0]));
+  for(let i=0;i<p.length;i++){const n=mitte(p[i],p[(i+1)%p.length]);sh.quadraticCurveTo(p[i][0],p[i][1],n[0],n[1]);}
+  return sh;
+ };
+ const tiefe={depth:.045,bevelEnabled:true,bevelThickness:.012,bevelSize:.008,bevelSegments:2,curveSegments:10};
+ for(const [k,cx] of [[-1,lc],[1,rc]]){
+  const rand=form(k,.04,.03);rand.holes.push(form(k,0,0,Path));
+  const f=new Mesh(new ExtrudeGeometry(rand,tiefe),mats.frame);f.position.set(cx,cy,zv);f.userData.key='frame';g.add(f);
+  const gl=new ShapeGeometry(form(k,0,0),24),pos=gl.attributes.position,uv=[];
+  for(let i=0;i<pos.count;i++)uv.push(pos.getX(i)/(W*.5)*k,pos.getY(i)/(H*.5));
+  gl.setAttribute('uv',new Float32BufferAttribute(uv,2));
+  const glas=new Mesh(gl,mats.sonnenglas);glas.position.set(cx,cy,zv+.024);glas.userData.key='sonnenglas';g.add(glas);
+  const buegel=new Mesh(new BoxGeometry(.032,.05,.3),mats.frame);buegel.position.set(cx+k*(W*.52+.03),cy+H*.4,zv-.13);buegel.userData.key='frame';g.add(buegel);
  }
- for(let j=0;j<N;j++)if(!isFinite(innen[j])){innen[j]=innen[(j+N-1)%N];aussen[j]=aussen[(j+N-1)%N];}
- const staerke=[...aussen.map((v,j)=>v-innen[j])].sort((u,v)=>u-v)[N>>1];
- const pos=[cx,cy,z(0,0)],nn=[],idx=[],len=Math.hypot(ga,gb,1),nx=-ga/len,ny=-gb/len,nz=1/len;
- for(let j=0;j<N;j++){
-  const r=(innen[(j+N-1)%N]+innen[j]*2+innen[(j+1)%N])/4+staerke*.45,w=j/N*2*Math.PI,x=r*Math.cos(w),y=r*Math.sin(w);
-  pos.push(cx+x,cy+y,z(x,y));idx.push(0,j+1,(j+1)%N+1);
+ // Steg nur, wo die Fassungen nicht schon aneinanderstoßen: oben, bündig mit dem Rand, knapp dahinter (kein Flimmern).
+ const luecke=(rc-W*.5-.04)-(lc+W*.5+.04);
+ if(luecke>.004){
+  const steg=new Shape(),sb=luecke+.08,sh=.066;
+  steg.moveTo(-sb/2,-sh/2);steg.lineTo(sb/2,-sh/2);steg.lineTo(sb/2,sh/2);steg.lineTo(-sb/2,sh/2);steg.lineTo(-sb/2,-sh/2);
+  const st=new Mesh(new ExtrudeGeometry(steg,tiefe),mats.frame);st.position.set(mx,cy+H*.52+.03,zv-.001);st.userData.key='frame';g.add(st);
  }
- for(let j=0;j<=N;j++)nn.push(nx,ny,nz);
- const rx=(b.max.x-b.min.x)/2,ry=(b.max.y-b.min.y)/2,uv=[];
- for(let j=0;j<=N;j++)uv.push((pos[3*j]-cx)/rx,(pos[3*j+1]-cy)/ry);
- const g=new BufferGeometry();g.setAttribute('position',new Float32BufferAttribute(pos,3));g.setAttribute('normal',new Float32BufferAttribute(nn,3));g.setAttribute('uv',new Float32BufferAttribute(uv,2));g.setIndex(idx);
+ g.scale.setScalar(gross);g.position.set(mx*(1-gross),cy*(1-gross),zv*(1-gross));
  return g;
+}
+// Clip neu (Gari: «otro clip, en dorado parece una aureola»): statt des offenen Rings eine Klick-Spange aus Gold,
+// verjüngt und mit Ausschnitt (so liest sie sich als Spange und nicht als Braue), in Lage und Richtung von Dots Clip,
+// etwas steiler gestellt.
+function kapsel(L,r1,r2,Art=Shape){
+ const k=new Art();k.moveTo(-L/2+r1,-r1);k.lineTo(L/2-r2,-r2);k.absarc(L/2-r2,0,r2,-Math.PI/2,Math.PI/2,false);
+ k.lineTo(-L/2+r1,r1);k.absarc(-L/2+r1,0,r1,Math.PI/2,Math.PI*1.5,false);return k;
+}
+function spange(teil){
+ const pts=punkteVon(teil);let mx=0,my=0,zmax=-Infinity;
+ for(const [x,y,z] of pts){mx+=x;my+=y;zmax=Math.max(zmax,z);}mx/=pts.length;my/=pts.length;
+ let sxx=0,syy=0,sxy=0;for(const [x,y] of pts){sxx+=(x-mx)**2;syy+=(y-my)**2;sxy+=(x-mx)*(y-my);}
+ const w=.5*Math.atan2(2*sxy,sxx-syy),c=Math.cos(w),s=Math.sin(w);
+ let lo=Infinity,hi=-Infinity,qlo=Infinity,qhi=-Infinity;
+ for(const [x,y] of pts){const u=(x-mx)*c+(y-my)*s,v=-(x-mx)*s+(y-my)*c;lo=Math.min(lo,u);hi=Math.max(hi,u);qlo=Math.min(qlo,v);qhi=Math.max(qhi,v);}
+ const L=(hi-lo)*.94,B=Math.min(.11,(qhi-qlo)*.8),r1=B*.5,r2=B*.3,t=B*.2,sh=kapsel(L,r1,r2);
+ sh.holes.push(kapsel(L-2*t-B*.35,r1-t,Math.max(.006,r2-t),Path));
+ const geo=new ExtrudeGeometry(sh,{depth:.022,bevelEnabled:true,bevelThickness:.012,bevelSize:.009,bevelSegments:4,curveSegments:18});
+ const m=new Mesh(geo,mats.clip),mitte=(lo+hi)/2;
+ m.position.set(mx+mitte*c,my+mitte*s,zmax-.024);m.rotation.z=w+.28*Math.sign(w||1);m.userData.key='clip';
+ return m;
+}
+// Glanzpunkte in den offenen Augen (wie bei den dots): je Auge ein kleiner heller Punkt oben links; er wandert mit dem
+// Blick und verschwindet beim Blinzeln (er hängt nur an der offenen Augenstellung).
+function glanzpunkte(teil){
+ const pts=punkteVon(teil);
+ for(const seite of [-1,1]){
+  const q=pts.filter(([x])=>x*seite>0);if(q.length<3)continue;
+  let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity,z1=-Infinity;
+  for(const [x,y,z] of q){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);z1=Math.max(z1,z);}
+  const w=x1-x0,h=y1-y0,m=new Mesh(new CircleGeometry(Math.min(w,h)*.17,20),mats.glanzpunkt);
+  m.position.set((x0+x1)/2-w*.2,(y0+y1)/2+h*.22,z1+.003);m.userData.key='glanzpunkt';teil.add(m);
+ }
 }
 // Teile der Kopfhörer nach ihrer Rolle (aus dem Material im Blender-Modell): Gelenke, Polster, Deckel, Muscheln, Bügel.
 const kopfhoerer=(o,art)=>art==='ring'?'phonesMetall':art==='hat'?'phonesPolster':art==='clip'?'phonesPlatte':o.scale.x<.5?'phonesSchale':'phonesBand';
@@ -241,14 +290,12 @@ function load(form,source){
     if(k==='phones'&&o.userData.key!=='phonesBand'&&o.userData.key!=='phonesMetall')o.scale.multiplyScalar(1.16);
    }});
    parts.round.traverse(o=>{if(o.isMesh&&o.geometry.attributes.position.count>300)kreisrund(o.geometry);});
-   const sonne=parts.frame.clone(true);sonne.name='part_sonne';
-   const ringe=[];sonne.traverse(o=>{if(o.isMesh&&o.geometry.attributes.position.count>300)ringe.push(o);});
-   for(const o of ringe){const g=new Mesh(glas(o.geometry),mats.sonnenglas);g.userData.key='sonnenglas';o.add(g);}
-   const mitte=new Vector3();for(const o of ringe){o.geometry.computeBoundingBox();mitte.add(o.geometry.boundingBox.getCenter(new Vector3()));}
-   mitte.multiplyScalar(1/Math.max(1,ringe.length));const gross=form==='tetrahedron'?1.08:1.2;
-   sonne.scale.setScalar(gross);sonne.position.copy(mitte).multiplyScalar(1-gross);
-   parts.frame.parent.add(sonne);
-   return {g:g.scene};
+   const ringe=[];parts.frame.traverse(o=>{if(o.isMesh&&o.geometry.attributes.position.count>300)ringe.push(o);});
+   parts.frame.parent.add(wayfarer(ringe,form==='tetrahedron'?1.04:1.14));
+   const neu=spange(parts.clip);parts.clip.clear();parts.clip.add(neu);
+   glanzpunkte(parts.eye0);
+   // Boden des Körpers: darüber wird bei Reaktionen gestaucht.
+   return {g:g.scene,boden:new Box3().setFromObject(parts.body).min.y};
   });
   sources.set(key,promise);
   promise.catch(()=>sources.delete(key));
@@ -261,8 +308,8 @@ function instance(proto,state){
  let body;parts.body.traverse(o=>{if(o.isMesh)body=o;});body.material=mats[state.oberflaeche];
  // Glas wirft und empfängt keine Schatten (graue Flecken auf klarem Glas sähen aus wie Schmutz).
  const glasKoerper=state.oberflaeche==='felt';
- model.traverse(o=>{if(o.isMesh){const ohne=o.material===mats.lens||(glasKoerper&&o===body);o.castShadow=!ohne;o.receiveShadow=o.material!==mats.lens&&!(glasKoerper&&o===body);if(o.material===mats.lens)o.renderOrder=3;else if(o.userData.key&&o.userData.key!=='body')o.renderOrder=2;}});
- return {model,parts,state};
+ model.traverse(o=>{if(o.isMesh){const ohne=o.material===mats.lens||o.material===mats.glanzpunkt||(glasKoerper&&o===body);o.castShadow=!ohne;o.receiveShadow=o.material!==mats.lens&&!(glasKoerper&&o===body);if(o.material===mats.lens)o.renderOrder=3;else if(o.userData.key&&o.userData.key!=='body')o.renderOrder=2;}});
+ return {model,parts,state,boden:proto.boden};
 }
 // Ein Bild eines Modells in der Größe px (Gerätepixel). o: pose, yaw, pitch, neigung, hoehe; nurKoerper für Vorschaubilder.
 function abbilden(e,cur,o){
@@ -274,7 +321,7 @@ function abbilden(e,cur,o){
  const bx=(o.blick?.x||0)*BLICK_X,by=(o.blick?.y||0)*BLICK_Y;
  for(const k of ['eye0','eye1','eye2','eye3'])parts[k]?.position.set(bx,by,0);
  model.rotation.set(o.pitch||0,yaws[f]+(o.nurKoerper?0:GRUNDWINKEL)+(o.yaw||0),o.neigung||0,'YXZ');
- model.position.set(0,o.hoehe||0,0);
+ model.position.set(0,(o.hoehe||0)+(cur.boden||0)*(1-(o.sy||1)),0);model.scale.set(o.sx||1,o.sy||1,o.sx||1);
  if(e.pixels!==o.px){e.renderer.setSize(o.px,o.px,false);e.pixels=o.px;}
  if(e.camera.isPerspectiveCamera){
   const abstand=scale*1.04/Math.tan(e.camera.fov*Math.PI/360);
@@ -297,6 +344,31 @@ async function bild(next,px=96,opts={}){
  return c.toDataURL('image/png');
 }
 function wake(){if(!raf&&!document.hidden)raf=requestAnimationFrame(frame);}
+// Reaktionen: Sprunghöhe, Nicken, Neigung und Stauchen (sy; sx gleicht das Volumen aus). Gestaucht wird über dem
+// Boden des Körpers (abbilden), er bleibt stehen. Alle Kurven laufen stetig ineinander, ohne Ruck.
+const sanft=a=>a*a*(3-2*a);
+const REAKTIONEN={
+ // Freude (wie «Excite» bei den dots, 2,3 s): ducken, abspringen, in der Luft leicht kippen, landen, nachfedern.
+ freude(s){
+  if(s>2.3)return null;let h=0,sy=1,neigung=0,pitch=0;
+  if(s<.2){const a=Math.sin(s/.2*Math.PI/2);sy=1-.1*a;neigung=-.03*a;pitch=.04*a;}
+  else if(s<.28){const a=sanft((s-.2)/.08);sy=.9+.18*a;neigung=-.03*(1-a);pitch=.04-.08*a;}
+  else if(s<.8){const u=(s-.28)/.52;h=.2*4*u*(1-u);sy=1+.08*(1-u)**2;neigung=.07*Math.sin(u*Math.PI);pitch=-.04*(1-u);}
+  else if(s<1){sy=1-.12*Math.sin((s-.8)/.2*Math.PI);}
+  else{const a=(s-1)/1.3,d=Math.exp(-a*4.5);sy=1+.035*Math.sin(a*14)*d;neigung=-.025*Math.sin(a*9)*d;}
+  return {hoehe:h,sy,sx:1/Math.sqrt(sy),neigung,pitch};
+ },
+ // Nicken (0,9 s): zweimal kurz «ja», wenn die Antwort da ist.
+ nicken(s){
+  if(s>.9)return null;const d=Math.exp(-s*3),w=Math.sin(s*Math.PI*2/.45);
+  return {pitch:.15*w*d,hoehe:-.012*Math.abs(w)*d,sy:1,sx:1,neigung:0};
+ }
+};
+function reaktion(i,ms){
+ const r=i.reaktion;if(!r)return null;if(r.t0==null)r.t0=ms;
+ const w=REAKTIONEN[r.art]?.((ms-r.t0)/1000);if(!w)i.reaktion=null;
+ return w||null;
+}
 // Kleine Blicksprünge in Ruhe: alle paar Sekunden kurz zur Seite oder nach oben, dann wieder zu dir.
 function sakkade(i,ms){
  const s=i.sakkade??={x:0,y:0,bis:0,naechste:ms+1800+Math.random()*2600};
@@ -328,7 +400,7 @@ function create(root,opts={}){
  const ro=typeof ResizeObserver!=='undefined'?new ResizeObserver(()=>{i.dirty=true;wake();}):null;
  let destroyed=false,version=0,drag=null;
  const i={root,canvas,current:null,state:null,dirty:true,visible:!obs,seen:false,animated:opts.animated!==false,
-  interactive:opts.interactive===true,pose:0,t0:null,yaw:0,pitch:0,manual:false,blick:{x:0,y:0},blickZiel:null,tBlick:null,
+  interactive:opts.interactive===true,pose:0,t0:null,yaw:0,pitch:0,manual:false,blick:{x:0,y:0},blickZiel:null,tBlick:null,reaktion:null,
   fallback(show){
    canvas.style.visibility=show?'hidden':'visible';root.dataset.avatar3d=show?'fallback':'ready';
    for(const img of root.querySelectorAll(':scope > img'))img.style.visibility=show?'':'hidden';
@@ -351,6 +423,9 @@ function create(root,opts={}){
   setPose(p){i.pose=Number.isInteger(p)&&p>=0&&p<=3?p:0;i.dirty=true;wake();},
   // Blickrichtung (x, y je -1…1; 0,0 = zu dir). Ohne Werte schaut der Avatar wieder selbst umher.
   look(x,y){const z=v=>Math.max(-1,Math.min(1,+v||0));i.blickZiel=x==null?null:{x:z(x),y:z(y)};i.dirty=true;wake();},
+  // Reaktionen wie bei den dots: «freude» (Anlauf, Sprung, Landen, Ausschwingen; 2,3 s) und «nicken» (zweimal, 0,9 s).
+  // Bei reduzierter Bewegung oder ruhenden Ansichten nicht.
+  react(art){if(reduced.matches||!i.animated||!REAKTIONEN[art])return false;i.reaktion={art,t0:null};i.dirty=true;wake();return true;},
   reset(){i.yaw=0;i.pitch=0;i.manual=false;i.dirty=true;wake();},
   turn(dy,dp=0){i.manual=true;i.yaw+=dy;i.pitch=Math.max(-.95,Math.min(.95,i.pitch+dp));i.dirty=true;wake();},
   draw(ms){
@@ -359,15 +434,25 @@ function create(root,opts={}){
    const px=Math.min(672,Math.max(32,Math.round(size*Math.min(3,window.devicePixelRatio||1))));
    if(canvas.width!==px||canvas.height!==px){canvas.width=canvas.height=px;}
    const animate=i.animated&&!reduced.matches&&!i.manual, t=(i.t0=T(i.t0,ms), (ms-i.t0)*.001);
+   // Ruhe wie bei den dots: ein Kreis von 6 s (Höhe, Drehung, Neigung, ein Hauch Nicken). Darüber wandert die Drehung
+   // langsam und ohne festen Takt (17 s und 29 s überlagert): mal frontal, mal zur einen, mal zur anderen Seite (Gari:
+   // «siempre en un ángulo … a veces más de frente, a veces más hacia el otro lado»). Die Augen gleichen die Drehung
+   // aus: sie suchen dich.
+   const kreis=t*2*Math.PI/6;
+   const ruhe=animate?{yaw:.13*Math.sin(t*2*Math.PI/17)+.08*Math.sin(t*2*Math.PI/29)+.05*Math.sin(kreis),hoehe:.032*Math.sin(kreis),
+    neigung:.022*Math.sin(kreis+1.7),pitch:.016*Math.sin(kreis+.4)}:{yaw:0,hoehe:0,neigung:0,pitch:0};
+   const re=reduced.matches?null:reaktion(i,ms);
    // Bei reduzierter Bewegung schauen die Augen ruhig geradeaus.
-   const ziel=reduced.matches?{x:0,y:0}:i.blickZiel||(animate?sakkade(i,ms):{x:0,y:0}),dt=i.tBlick==null?1:Math.max(0,ms-i.tBlick)/1000,k=!reduced.matches&&(animate||i.blickZiel)?Math.min(1,dt*14):1;
+   const roh=reduced.matches?{x:0,y:0}:i.blickZiel||(animate?sakkade(i,ms):{x:0,y:0});
+   const ziel=reduced.matches?roh:{x:Math.max(-1,Math.min(1,roh.x-ruhe.yaw*2.2)),y:roh.y},dt=i.tBlick==null?1:Math.max(0,ms-i.tBlick)/1000,k=!reduced.matches&&(animate||i.blickZiel)?Math.min(1,dt*14):1;
    i.tBlick=ms;i.blick.x+=(ziel.x-i.blick.x)*k;i.blick.y+=(ziel.y-i.blick.y)*k;
-   if(Math.abs(ziel.x-i.blick.x)+Math.abs(ziel.y-i.blick.y)>.004)i.dirty=true;
+   const unruhig=Math.abs(ziel.x-i.blick.x)+Math.abs(ziel.y-i.blick.y)>.004;
    try{
-    abbilden(e,i.current,{px,pose:i.pose,blick:i.blick,pitch:i.pitch,yaw:i.yaw+(animate?.05*Math.sin(t*.79):0),
-     neigung:animate?.019*Math.sin(t*.73):0,hoehe:animate?.036*Math.sin(t*.89):0});
+    abbilden(e,i.current,{px,pose:i.pose,blick:i.blick,pitch:i.pitch+ruhe.pitch+(re?.pitch||0),yaw:i.yaw+ruhe.yaw,
+     neigung:ruhe.neigung+(re?.neigung||0),hoehe:ruhe.hoehe+(re?.hoehe||0),sx:re?.sx||1,sy:re?.sy||1});
     ctx.clearRect(0,0,px,px);ctx.drawImage(e.renderer.domElement,0,0,px,px);i.gezeigt=true;i.fallback(false);
-    if(Math.abs(ziel.x-i.blick.x)+Math.abs(ziel.y-i.blick.y)<=.004)i.dirty=false;else wake();
+    // Reaktionen mit voller Bildrate; ruhende Ansichten, bis die Augen stehen; die ruhige Bewegung bleibt beim Takt.
+    if(i.reaktion||(unruhig&&!animate)){i.dirty=true;wake();}else i.dirty=false;
    }catch(err){i.contextFailure=true;i.dirty=false;i.fallback(true);console.warn('TBA Avatar frame unavailable',err);}
   },
   destroy(){

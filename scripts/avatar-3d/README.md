@@ -22,8 +22,8 @@ geglätteter samtiger Körper), runde Brille auf allen Formen kreisrund, Sonnenb
 dunklen Gläsern, geworfene Schatten halb so dunkel. Vierte Runde: Kristall statt Plüsch (Glas mit Brechung und
 Dispersion vor einer unsichtbaren Studiokulisse), Seitenlichter gegen den dunklen Streifen beim Drehen, leichte
 Perspektive mit kleinem Grundwinkel, Blick (`look()`, Blicksprünge in Ruhe), Sonnengläser passgenau. Neu gebaut: SHA-256
-`7e3223d9fda2fd3fa6de59d05ff4b4f4551983a6722bcbb1793aa5076259b122`. Der Test `tests/office-avatar-3d.test.mjs` hält die
-Prüfsumme fest; wer neu baut, trägt die neue dort ein. Laden im Office: `office-avatar-3d.js?v=5`.
+`9c6e65deb48040e5b2c66a6f3f5b12fcc22763dccf7060c2beaa243d684677e4`. Der Test `tests/office-avatar-3d.test.mjs` hält die
+Prüfsumme fest; wer neu baut, trägt die neue dort ein. Laden im Office: `office-avatar-3d.js?v=6`.
 
 Lizenz von Three.js (MIT): `app/office-avatar-3d.LICENSE.txt`; der Kopf steht auch im gebauten Skript.
 

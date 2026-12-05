@@ -1,7 +1,8 @@
 // 3D-Ansicht des Avatars (Serie Blanca 3D von Dot, 05.12.2026), vorerst als Test je Gerät. Bootet das ganze Office mit
 // einem synthetischen Supabase und WebGL 2 in Software (SwiftShader): ohne Schalter lädt nichts davon; mit «3D-Ansicht
 // testen» zeichnet WebGL im Editor, im Kopf des Chats und über dem Chat am Telefon; Drehen mit Knopf, Pfeiltasten und
-// «Blick zurücksetzen»; ohne Modell oder ohne WebGL bleiben die Bilder; mit reduzierter Bewegung kein Dauerzeichnen;
+// «Blick zurücksetzen»; Blick und Reaktionen (Nicken, Freude); ohne Modell oder ohne WebGL bleiben die Bilder; mit
+// reduzierter Bewegung kein Dauerzeichnen und keine Reaktionen;
 // ausgeschaltet ist alles wie vorher. Der Schalter gilt nur für das Gerät und schreibt nichts in die Datenbank.
 // Mit AVATAR3D_FOTOS=<Ordner> entstehen Bilder für den Bericht. Keine echten Dienste.
 import test from 'node:test';
@@ -48,6 +49,10 @@ async function boot({width=1300,height=900,reducedMotion='no-preference',dreiD=f
 }
 const zustand=(page,sel)=>page.evaluate(sel=>document.querySelector(sel)?.dataset.avatar3d||'',sel);
 const bereit=(page,sel,timeout=30000)=>page.waitForFunction(sel=>document.querySelector(sel)?.dataset.avatar3d==='ready',sel,{timeout});
+// Reaktionen mitschreiben (das Office ruft el.__tba3d.react(art)).
+const mitschreiben=(page,sel)=>page.evaluate(sel=>{const v=document.querySelector(sel).__tba3d,r=v.react;v.__reaktionen=[];
+  v.react=art=>{v.__reaktionen.push(art);return r(art)}},sel);
+const reaktionen=(page,sel)=>page.evaluate(sel=>document.querySelector(sel).__tba3d.__reaktionen,sel);
 async function editor(page){
   await page.evaluate(()=>window.TBA_OFFICE_PERSONAL.openPanel());
   await page.locator('.office-personal-aussehen [data-gruppe="form"]').first().waitFor();
@@ -133,7 +138,8 @@ test('Solange das Modell lädt: Körper und Augen aus den Bildern, das (dort wei
   const {page,errors}=await boot({dreiD:true,modellVerzoegert:2500});
   try{
     await page.waitForFunction(sel=>{const e=document.querySelector(sel);return e&&(e.dataset.avatar3d==='loading'||e.dataset.avatarPending)},KOPF,{timeout:15000});
-    const sicht=await page.locator(KOPF).evaluate(e=>[...e.querySelectorAll('img')].map(i=>i.getAttribute('src').split('/').pop()+':'+getComputedStyle(i).visibility));
+    // Ein Blinzeln (eye1, eye2) in diesem Moment zählt als offene Augen (seit der fünften Runde alle drei bis vier Sekunden).
+    const sicht=await page.locator(KOPF).evaluate(e=>[...e.querySelectorAll('img')].map(i=>i.getAttribute('src').split('/').pop().replace(/-eye[12]\.webp$/,'-eye0.webp')+':'+getComputedStyle(i).visibility));
     assert.deepEqual(sicht,['cube-ceramic.webp:visible','cube-eye0.webp:visible','cube-frame.webp:hidden']);
     await bereit(page,KOPF);
     assert.equal(await page.locator(KOPF+' .tba-avatar-3d-canvas').evaluate(c=>getComputedStyle(c).visibility),'visible');
@@ -186,10 +192,10 @@ test('Wechseln im Editor: die alten Bilder blitzen nie auf; Vorschaubilder aus d
   }finally{await page.close()}
 });
 
-test('Blick: beim Schreiben zur Eingabe, beim Arbeiten nach oben, mit der Antwort kurz zu dir, dann wieder von selbst',async()=>{
+test('Blick: beim Schreiben zur Eingabe, beim Arbeiten nach oben, mit der Antwort kurz zu dir und ein Nicken, dann wieder von selbst',async()=>{
   const {page,errors}=await boot({dreiD:true});
   try{
-    await bereit(page,KOPF);
+    await bereit(page,KOPF);await mitschreiben(page,KOPF);
     const ziel=()=>page.evaluate(sel=>document.querySelector(sel).__tba3d.blickZiel,KOPF);
     await page.locator('#chatInput').fill('Hallo');
     await page.waitForFunction(sel=>(document.querySelector(sel).__tba3d.blickZiel?.y??0)<-.5,KOPF,{timeout:5000});
@@ -198,21 +204,44 @@ test('Blick: beim Schreiben zur Eingabe, beim Arbeiten nach oben, mit der Antwor
     // Der Assistent arbeitet: im Chat steht die Zeile «… denkt nach».
     await page.evaluate(()=>{const n=document.createElement('div');n.id='isabellaChatActivity';document.getElementById('messages').appendChild(n)});
     await page.waitForFunction(sel=>(document.querySelector(sel).__tba3d.blickZiel?.y??0)>.5,KOPF,{timeout:5000});
+    assert.deepEqual(await reaktionen(page,KOPF),[],'beim Denken noch kein Nicken');
     await page.evaluate(()=>document.getElementById('isabellaChatActivity').remove());
     await page.waitForFunction(sel=>{const z=document.querySelector(sel).__tba3d.blickZiel;return z&&z.x===0&&z.y===0},KOPF,{timeout:5000});
+    assert.deepEqual(await reaktionen(page,KOPF),['nicken'],'mit der Antwort ein Nicken');
+    await page.waitForFunction(sel=>document.querySelector(sel).__tba3d.reaktion===null,KOPF,{timeout:5000});
     await page.waitForFunction(sel=>document.querySelector(sel).__tba3d.blickZiel===null,KOPF,{timeout:5000});
     assert.equal(await ziel(),null);
     assert.deepEqual(errors,[]);
   }finally{await page.close()}
 });
 
-test('Reduzierte Bewegung: ein Bild, dann Stille; Blinzeln bleibt aus',async()=>{
+test('Freude: beim Wählen einer Form, sobald sie steht, beim Speichern und mit «Geste testen»; der Avatar springt',async()=>{
+  const {page,errors}=await boot({dreiD:true});
+  try{
+    const box=await editor(page);
+    await bereit(page,GROSS);await mitschreiben(page,GROSS);
+    await box.locator('.office-avatar-wahl[data-gruppe="form"][data-wert="octahedron"]').click();
+    await page.waitForFunction(sel=>document.querySelector(sel).__tba3d.__reaktionen.length===1,GROSS,{timeout:30000});
+    assert.equal(await page.evaluate(sel=>document.querySelector(sel).__tba3d.current.state.form,GROSS),'octahedron','erst wenn die neue Form steht');
+    await page.waitForFunction(sel=>document.querySelector(sel).__tba3d.current.model.position.y>.1,GROSS,{timeout:5000});
+    await page.waitForFunction(sel=>document.querySelector(sel).__tba3d.reaktion===null,GROSS,{timeout:8000});
+    await box.locator('.office-avatar-wahl[data-gruppe="form"][data-wert="octahedron"]').click();
+    await box.getByRole('button',{name:'Speichern'}).click();
+    await page.waitForFunction(()=>document.querySelector('.office-avatar-status')?.textContent==='Gespeichert.',null,{timeout:10000});
+    await box.getByRole('button',{name:'Geste testen'}).click();
+    assert.deepEqual(await reaktionen(page,GROSS),['freude','freude','freude'],'dieselbe Form noch einmal: keine Freude');
+    assert.deepEqual(errors,[]);
+  }finally{await page.close()}
+});
+
+test('Reduzierte Bewegung: ein Bild, dann Stille; Blinzeln und Reaktionen bleiben aus',async()=>{
   const {page,errors}=await boot({width:390,height:760,dreiD:true,reducedMotion:'reduce'});
   try{
     const sel='.assistant-identity [data-assistant-avatar]';
     await bereit(page,sel);await page.waitForTimeout(300);
     const vorher=await page.evaluate(()=>window.__bilder);await page.waitForTimeout(1000);
     assert.equal(await page.evaluate(()=>window.__bilder)-vorher,0,'kein Dauerzeichnen');
+    assert.equal(await page.evaluate(sel=>document.querySelector(sel).__tba3d.react('freude'),sel),false,'keine Reaktion');
     assert.deepEqual(errors,[]);
   }finally{await page.close()}
 });

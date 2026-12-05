@@ -121,5 +121,26 @@ Ziehen) und mit «Blick zurücksetzen» wieder nach vorn stellen.
   - *Blick:* in Ruhe ab und zu ein kurzer Blick zur Seite; beim Schreiben schaut der Avatar zur Eingabe, während der
     Assistent arbeitet nach oben, mit der Antwort kurz zu dir. Das Modul hat dafür `look(x,y)`; die Augen rücken um
     höchstens 0,034 × 0,026 Einheiten. Bei reduzierter Bewegung bleiben die Augen ruhig.
+- **Fünfte Runde (Gari, 05.12.2026, 16:30):** «agrega las dos reacciones al estilo dots»; Wayfarer, neuer Clip (in Gold
+  «parece una aureola») und weicher Schatten «quizá si lo haces tú»; der Avatar stehe «siempre en un ángulo … a veces
+  más de frente, a veces más hacia el otro lado».
+  - *Ruhe wie bei den dots:* ein Kreis von 6 s hebt, dreht, neigt und nickt den Körper ein wenig; darüber wandert die
+    Drehung ohne festen Takt (17 s und 29 s überlagert, höchstens rund 15°): mal frontal, mal zur einen, mal zur
+    anderen Seite. Der Grundwinkel ist weg. Die Augen gleichen die Drehung aus und suchen den Betrachter. Die ruhige
+    Bewegung bleibt bei 20 Bildern je Sekunde.
+  - *Zwei Reaktionen* (`react('freude')`, `react('nicken')`): Freude (2,3 s: ducken, abspringen, in der Luft kippen,
+    landen, nachfedern; gestaucht über dem Boden des Körpers, das Volumen bleibt) beim Wählen einer Form, sobald sie
+    steht, beim Speichern und mit «Geste testen»; Nicken (0,9 s, zweimal), wenn die Antwort da ist. Nicht bei
+    reduzierter Bewegung und nicht in ruhenden Ansichten (Chatzeile im Editor).
+  - *Blinzeln* etwa alle 3–4 s, manchmal zweimal kurz hintereinander (vorher alle 5–8 s).
+  - *Wayfarer* aus eigener Geometrie: je Glas eine Fassung in D-Form (oben fast gerade, außen hochgezogen), Gläser fast
+    schwarz mit Glanzstreifen, kurze Bügel, Steg nur wo die Fassungen nicht aneinanderstoßen. Maße aus der
+    rechteckigen Fassung jeder Form.
+  - *Clip als Klick-Spange:* verjüngt, mit Ausschnitt, etwas steiler; satiniertes Gold (die flache Spange spiegelte
+    sonst das Dunkle hinter der Kamera und wirkte oliv). In Lage und Richtung von Dots Clip.
+  - *Glanzpunkte* in den offenen Augen (ein kleiner heller Punkt oben links je Auge; beim Blinzeln weg).
+  - *Weicher Studio-Verlauf* auf Keramik und Marmor (oben links etwas heller, unten rechts etwas dunkler) statt eines
+    gebackenen Schattens aus Blender: Blender gibt es in dieser Umgebung nicht, und Umgebungsverdeckung bringt an
+    konvexen Körpern wenig.
 - **Nicht im Repository:** die bearbeitbaren Blender-Dateien und Dots Bauskript (in Dots Paket bei Gari).
 - Tests: `tests/office-avatar-3d.test.mjs`, `tests/browser/office-avatar-3d.chromium.mjs` (WebGL 2 in Software).

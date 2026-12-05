@@ -14,10 +14,11 @@ test('Das gebaute Skript ist das aus scripts/avatar-3d/runtime.mjs (three 0.180.
   // Am 05.12.2026 zuerst byte-gleich mit Dots Lieferung nachgebaut, dann mit Garis Feinschliff neu gebaut (schwarzes
   // Zubehör, Gold, Fell, neutrale Töne; danach Marmor, Kopfhörer ganz schwarz, Fell in dritter Fassung, kein Aufblitzen;
   // dann Plüsch statt Fell, runde Brille kreisrund, Sonnenbrille, hellere Schatten; dann Kristall statt Plüsch,
-  // aufgehellte Seiten, leichte Perspektive, Blick).
+  // aufgehellte Seiten, leichte Perspektive, Blick; dann Wayfarer, Klick-Spange, Glanzpunkte, Ruhe wie bei den dots
+  // ohne festen Winkel, Reaktionen).
   // Wer neu baut, trägt hier die neue Prüfsumme ein.
   assert.equal(createHash('sha256').update(read('app/office-avatar-3d.js')).digest('hex'),
-    '7e3223d9fda2fd3fa6de59d05ff4b4f4551983a6722bcbb1793aa5076259b122');
+    '9c6e65deb48040e5b2c66a6f3f5b12fcc22763dccf7060c2beaa243d684677e4');
   assert.match(text('app/office-avatar-3d.js'), /@license[\s\S]{0,120}three\.js authors[\s\S]{0,60}SPDX-License-Identifier: MIT/i);
   assert.match(text('app/office-avatar-3d.LICENSE.txt'), /^The MIT License\n\nCopyright © 2010-2025 three\.js authors/);
   assert.match(text('scripts/avatar-3d/README.md'), /three@0\.180\.0 esbuild@0\.25\.11/);
@@ -32,7 +33,8 @@ test('Der Renderer lädt nur die eigenen Modelle, ohne Netz nach außen', () => 
   assert.match(src, /document\.addEventListener\('visibilitychange'/, 'hält bei verdeckter Seite an');
   // Feinschliff (Gari, 05.12.2026): Zubehör schwarz, Ring und Clip in Gold, Fell aus Schalen, die nie über den Augen liegen.
   assert.match(src, / frame:material\(0x161618,/);
-  assert.match(src, / ring:material\(0xe3c06a,\.24,\{metalness:1\}\),\n clip:material\(0xe3c06a,\.22,\{metalness:1\}\),/);
+  assert.match(src, / ring:material\(0xe3c06a,\.24,\{metalness:1\}\),/);
+  assert.match(src, / clip:material\(0xecc96f,\.34,\{metalness:\.82\}\),/, 'Clip satiniert, nicht oliv');
   // Kristall statt Filz, Fell und Plüsch (Gari: «cambiemos de material, ¿se puede un cristal?»): Glas mit Brechung und
   // Dispersion; die Kulisse dafür schreibt nur im Zwischenbild des Glases Farbe; Augen und Zubehör bleiben außerhalb.
   assert.match(src, / felt:material\(0xffffff,\.03,\{transmission:1,thickness:1\.1,ior:1\.52,dispersion:3\.5,/);
@@ -41,15 +43,30 @@ test('Der Renderer lädt nur die eigenen Modelle, ohne Netz nach außen', () => 
   assert.doesNotMatch(src, /alphaToCoverage|tba-fell-v3|tba-pluesch|function fibers\(|plueschSchalen/, 'keine Haare und kein Plüsch mehr');
   // Seiten und Unterseite aufgehellt (der «dunkle Schatten dahinter»), leichte Perspektive mit Grundwinkel, Blick.
   assert.match(src, /light\(scene,-6,\.6,\.9,AUFHELLUNG\);light\(scene,6,\.6,\.9,AUFHELLUNG\);light\(scene,0,-6,1\.4,AUFHELLUNG\*\.8\);/);
-  assert.match(src, /const PERSPEKTIVE=true,GRUNDWINKEL=-\.16;/);
+  assert.match(src, /const PERSPEKTIVE=true,GRUNDWINKEL=0;/, 'kein fester Winkel mehr (Gari: «siempre en un ángulo»)');
   assert.match(src, /look\(x,y\)\{const z=v=>Math\.max\(-1,Math\.min\(1,\+v\|\|0\)\);i\.blickZiel=x==null\?null:/);
   assert.match(src, /function sakkade\(i,ms\)\{/);
-  assert.match(src, /const ziel=reduced\.matches\?\{x:0,y:0\}:/, 'bei reduzierter Bewegung ruhige Augen');
-  // Sonnengläser über Strahlen gegen die Kanten der Fassung (am Würfel ragten zu große Gläser schwarz heraus).
-  assert.match(src, /const s=\(x1\*ey-y1\*ex\)\/den,q=\(x1\*dy-y1\*dx\)\/den;/);
+  assert.match(src, /const roh=reduced\.matches\?\{x:0,y:0\}:/, 'bei reduzierter Bewegung ruhige Augen');
+  // Ruhe wie bei den dots: Kreis von 6 s; die Drehung wandert ohne festen Takt; die Augen gleichen sie aus.
+  assert.match(src, /const kreis=t\*2\*Math\.PI\/6;/);
+  assert.match(src, /yaw:\.13\*Math\.sin\(t\*2\*Math\.PI\/17\)\+\.08\*Math\.sin\(t\*2\*Math\.PI\/29\)\+\.05\*Math\.sin\(kreis\)/);
+  assert.match(src, /x:Math\.max\(-1,Math\.min\(1,roh\.x-ruhe\.yaw\*2\.2\)\)/, 'die Augen suchen dich');
+  // Reaktionen: Freude 2,3 s, Nicken 0,9 s; nie bei reduzierter Bewegung; mit voller Bildrate nur solange sie laufen.
+  assert.match(src, /react\(art\)\{if\(reduced\.matches\|\|!i\.animated\|\|!REAKTIONEN\[art\]\)return false;/);
+  assert.match(src, /freude\(s\)\{\n  if\(s>2\.3\)return null;/);
+  assert.match(src, /nicken\(s\)\{\n  if\(s>\.9\)return null;/);
+  assert.match(src, /if\(i\.reaktion\|\|\(unruhig&&!animate\)\)\{i\.dirty=true;wake\(\);\}else i\.dirty=false;/, 'Ruhe bleibt beim Takt');
+  assert.match(src, /model\.position\.set\(0,\(o\.hoehe\|\|0\)\+\(cur\.boden\|\|0\)\*\(1-\(o\.sy\|\|1\)\),0\);/, 'gestaucht über dem Boden');
+  // Sonnenbrille als Wayfarer aus eigener Geometrie (Maße aus der rechteckigen Fassung), Clip als Klick-Spange mit
+  // Ausschnitt, Glanzpunkte in den offenen Augen.
+  assert.match(src, /function wayfarer\(ringe,gross\)\{\n const g=new Group\(\);g\.name='part_sonne';/);
+  assert.match(src, /parts\.frame\.parent\.add\(wayfarer\(ringe,form==='tetrahedron'\?1\.04:1\.14\)\);/);
+  assert.match(src, /sh\.holes\.push\(kapsel\(/);
+  assert.match(src, /const neu=spange\(parts\.clip\);parts\.clip\.clear\(\);parts\.clip\.add\(neu\);/);
+  assert.match(src, /glanzpunkte\(parts\.eye0\);/);
+  assert.match(src, /glanzpunkt:new MeshBasicMaterial\(\{color:0xffffff,toneMapped:false\}\)/);
   // Runde Brille kreisrund, Sonnenbrille aus der rechteckigen Fassung mit dunklen Gläsern, Schatten halb so dunkel.
   assert.match(src, /parts\.round\.traverse\(o=>\{if\(o\.isMesh&&o\.geometry\.attributes\.position\.count>300\)kreisrund\(o\.geometry\);\}\);/);
-  assert.match(src, /const sonne=parts\.frame\.clone\(true\);sonne\.name='part_sonne';/);
   assert.match(src, /const optics=\['none','frame','round','opal','mono','sonne'\]/);
   assert.match(src, /state\.brille==='sonne'\?'':'eye'\+\(o\.pose\|\|0\)/, 'hinter Sonnengläsern keine Augen');
   assert.match(src, /const SCHATTEN=\.45;/);
@@ -91,7 +108,11 @@ test('Office: 3D nur mit dem Schalter je Gerät; ohne ihn bleiben die Bilder und
   const js = text('app/office-avatar.js');
   assert.match(js, /const DREI_D='minds-avatar-3d';/);
   assert.match(js, /const liveModule=\(el,z\)=>\{\n      if\(!dreiD\(\)\)return;/, 'ohne Schalter kein Import');
-  assert.equal((js.match(/liveImport\?\?=import\('\.\/office-avatar-3d\.js\?v=5'\)\.catch\(\(\)=>null\);/g) || []).length, 2);
+  assert.equal((js.match(/liveImport\?\?=import\('\.\/office-avatar-3d\.js\?v=6'\)\.catch\(\(\)=>null\);/g) || []).length, 2);
+  // Reaktionen: nicken, wenn die Antwort da ist; Freude beim Wählen einer Form (sobald sie steht), beim Speichern, mit der Geste.
+  assert.match(js, /else if\(vorher==='denken'\)\{blicken\(0,0\);reagieren\('nicken'\);/);
+  assert.match(js, /if\(el\.dataset\.freude\)\{delete el\.dataset\.freude;if\(ok\)view\.react\?\.\('freude'\)\}/);
+  assert.match(js, /status\.textContent='Gespeichert\.';gross\.__tba3d\?\.react\?\.\('freude'\)/);
   assert.match(js, /const arbeitet=\(\)=>!!d\.getElementById\('isabellaChatActivity'\)\|\|!!d\.querySelector\('#sendButton\.is-working'\);/, 'Blick beim Arbeiten');
   assert.match(text('app/office-avatar.css'), /\.assistant-avatar \.tba-avatar-3d-canvas\{filter:none\}/, 'kein Schatten hinter dem 3D-Bild');
   assert.match(js, /if\(el\.__tba3d&&dreiD\(\)&&el\.dataset\.avatar3d==='ready'\)\{/, 'beim Wechseln kein Neuaufbau');
@@ -104,6 +125,6 @@ test('Office: 3D nur mit dem Schalter je Gerät; ohne ihn bleiben die Bilder und
   const css = text('app/office-avatar.css'), drei = css.slice(css.indexOf('/* 3D-Ansicht'));
   assert.match(drei, /\.assistant-avatar\[data-avatar3d="ready"\]\{animation:none\}/, 'keine CSS-Bewegung über der eigenen');
   assert.doesNotMatch(drei, /#[0-9a-f]{3,8}\b|rgba?\(/i, 'nur Farben aus den Tokens');
-  assert.ok(text('app/index.html').includes('<script src="./office-avatar.js?v=7"></script>'));
+  assert.ok(text('app/index.html').includes('<script src="./office-avatar.js?v=8"></script>'));
   assert.ok(!text('app/index.html').includes('office-avatar-3d.js'), 'das Modul steht nicht in der Seite, es wird nur bei Bedarf geladen');
 });
