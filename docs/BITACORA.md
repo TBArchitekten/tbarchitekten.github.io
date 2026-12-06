@@ -28,6 +28,9 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Quedó pendiente o sin probar: Garis Blick am PC.
 - Riesgos o decisiones que necesitan a Gari: ob am Desktop auch der Name unter dem Avatar stehen soll (wie bei Dot); dann stünde er doppelt, im Kopf des Panels und darunter.
 - PR: #306
+
+---
+
 ### 2026-12-06 · Feinschliff: Karten «Aufgaben», kleiner Kalender, rote Linie für heute, Soll-Termine abschaltbar · Claude
 - Qué cambió y por qué: Gari (23:39), Punkte 8, 2, 4 und 5.
   - Die Karten in «Aufgaben» haben keinen farbigen Streifen links mehr; sie sehen aus wie die Karten im Planner («como una sombra»). Die Bänder ebenso.
