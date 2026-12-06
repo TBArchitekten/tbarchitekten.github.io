@@ -260,8 +260,10 @@ test('Strg+V und «+»: Anhänge bis «Senden», im Projekt-Chat in den Desktop,
     const feld='[data-nn-eingabe="haupt"] [data-nn-text]';
     await page.focus(feld);
     assert.equal(await page.$eval(feld,e=>getComputedStyle(e).outlineStyle),'none','kein zweites Rechteck im Feld');
-    // Der Ring blendet wie beim Assistenten kurz ein.
-    await page.waitForFunction(()=>/rgba\(0, 98, 204, 0\.08/.test(getComputedStyle(document.querySelector('[data-nn-eingabe="haupt"] .nn-eingabe-feld')).boxShadow));
+    // Der Ring blendet wie beim Assistenten kurz ein, in der Akzentfarbe des Avatars (Standard seit 06.12.2026: Koralle).
+    await page.waitForFunction(()=>{const p=document.createElement('i');p.style.color='var(--m-akzent-ring)';document.body.appendChild(p);
+      const ring=getComputedStyle(p).color;p.remove();
+      return ring.startsWith('rgba(239, 135, 110')&&getComputedStyle(document.querySelector('[data-nn-eingabe="haupt"] .nn-eingabe-feld')).boxShadow.startsWith(ring)});
     await page.fill(feld,'Siehe Ausschnitt');
     assert.equal(await einfuegen(page,feld),true);
     await page.waitForSelector('[data-nn-eingabe="haupt"] [data-nn-anhaenge]:not([hidden]) .nn-anhang-wartet.is-bild img');

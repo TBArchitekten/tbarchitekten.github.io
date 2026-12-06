@@ -42,6 +42,9 @@ let geteilt=null;
 async function oeffne(){
   if(!geteilt){
     const ctx=await browser.newContext({viewport:{width:1440,height:1000},deviceScaleFactor:1,acceptDownloads:true});
+    // Ein fester Tag (die Zeit läuft von dort weiter): die Fristen der Tests (05.12.2026 noch offen, 01.11.2026
+    // überfällig) gelten zwischen dem 02.11. und dem 04.12.2026; ab dem 06.12.2026 schlug der Test sonst fehl.
+    await ctx.clock.install({time:new Date('2026-11-25T09:00:00')});
     const page=await ctx.newPage();
     const fehler=[];
     page.on('pageerror',e=>fehler.push(e.message));

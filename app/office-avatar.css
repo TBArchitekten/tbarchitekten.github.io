@@ -89,3 +89,28 @@
 .office-avatar-wahl.office-avatar-farbfeld span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .office-avatar-wahl.office-avatar-farbfeld:hover{border-color:var(--m-border-strong)}
 .office-avatar-wahl.office-avatar-farbfeld[aria-pressed="true"]{border-color:var(--m-ink);background:none}
+
+/* Ein einziges «Speichern» für «Mein Assistent» (Gari, 06.12.2026: «hay muchos botones de speichern»): Name, Aussehen
+   und Arbeitsweise zusammen, unten im Panel und beim Scrollen sichtbar. Der eigene Knopf der Arbeitsweise bleibt verborgen. */
+.office-assistent-speichern{position:sticky;bottom:0;z-index:2;display:flex;align-items:center;justify-content:flex-end;gap:12px;
+  margin:18px calc(-1 * var(--m-space-5)) 0;padding:12px var(--m-space-5) calc(14px + env(safe-area-inset-bottom,0px));
+  background:var(--m-paper);border-top:1px solid var(--m-composer-border)}
+/* Der untere Rand des Fensters (24 px) lag sonst unter der Leiste, und der Inhalt lief darunter sichtbar weiter. */
+#modal:has(.office-assistent-speichern){padding-bottom:0}
+.office-assistent-speichern .office-avatar-status{flex:1;margin:0}
+#modalBody form.office-personal-rules > button[type="submit"]{display:none}
+.office-avatar-name{margin:0 0 16px}
+/* «Mein Assistent» kommt aus Window (office-personal.js) ohne eigene Gestaltung der Felder; im Office sehen die Zeilen
+   für Regeln und Wünsche aus wie die übrigen Formulare (06.12.2026; vorher Browser-Standard). */
+#modalBody:has(> .office-personal-aussehen) .office-personal-memory-row{display:flex;gap:8px;align-items:center;margin:0 0 8px}
+#modalBody:has(> .office-personal-aussehen) .office-personal-memory-row > input[type="text"]{flex:1;min-width:0;min-height:42px;
+  padding:10px 12px;border:1px solid var(--m-field);border-radius:var(--m-radius-control);background:var(--m-paper);color:var(--m-ink);
+  font:inherit;font-size:14px}
+#modalBody:has(> .office-personal-aussehen) .office-personal-memory-row > input[type="text"]:focus{outline:3px solid var(--m-blue-ring);
+  border-color:var(--m-composer-focus-border)}
+#modalBody:has(> .office-personal-aussehen) .office-personal-memory-row > button{flex:none}
+/* Tippen auf den Avatar im Chat öffnet «Mein Assistent». */
+[data-bearbeiten]{cursor:pointer}
+/* Über dem Chat lässt die Zeile Tippen durch; Avatar und Name nehmen es an. */
+.assistant-identity[data-bearbeiten] .assistant-avatar,.assistant-identity[data-bearbeiten] .assistant-identity-name{pointer-events:auto}
+[data-bearbeiten]:focus-visible{outline:2px solid var(--m-focus);outline-offset:3px;border-radius:12px}

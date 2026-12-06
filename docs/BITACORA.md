@@ -17,6 +17,28 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-06 · Test Projektdokumente: ein fester Tag statt heute · Claude
+- Qué cambió y por qué: Der Browser-Test der Projektdokumente legt eine Klärung mit Frist 05.12.2026 an und erwartet «0 überfällig». Seit dem 06.12.2026 ist die Frist vorbei; der Test schlug auch auf `main` fünfmal fehl und hielt jeden PR auf. Die Seite im Test läuft jetzt ab einem festen Tag (25.11.2026; die Zeit läuft von dort weiter, Playwright `clock.install`).
+- Archivos: `tests/browser/office-projektdokumente.chromium.mjs`.
+- Base de datos: keine. Deploy de funciones: keine.
+- Cómo se probó: die Gruppe der Projektdokumente im CI (31 Tests) grün; auf `main` ohne die Änderung 5 Fehler.
+- Quedó pendiente o sin probar: nichts.
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: #299
+
+---
+
+### 2026-12-06 · Avatar, neunte Runde: 3D für alle, neuer Standard, ein Speichern · Claude
+- Qué cambió y por qué: Gari (06:48): Spitzname und «Wie soll dein Assistent dich nennen?» weg («siempre debe usar el nombre del usuario»), neue Augen (Wimpern und die «T T»-Augen der dots), «Lennon» umbenennen, gern eine Brille wie Le Corbusier, Tippen auf den Avatar öffnet den Editor, «3D-Ansicht testen» weg und 3D für alle, Standard für alle die Kugel in Filz «de color naranja» mit Brille wie auf seinem Bild, Fehler beheben; 06:52: «hay muchos botones de speichern, quizá habrá que reducirlo a solo uno»; 07:18: große Augen als Standard; 07:19: Sonnenbrillen ohne Reflexlinien. Umgesetzt: 3D für alle (nur `minds-avatar-3d = '0'` schaltet ab), Standard Kugel/Filz/Koralle/rund/groß, ein «Speichern» am Ende des Panels (Name, Aussehen, Regeln), nur der Name des Assistenten (das Office speichert `{name}`), Tippen auf den Avatar öffnet «Mein Assistent», Augen «Wimpern» und «Lässig», «Rund dunkel» (`rundsonne`) statt «Lennon», Brille «Architekt», Sonnengläser ohne Glanzstreifen. Das Panel «Mein Assistent» (aus Window, ohne eigene Gestaltung der Felder) hat im Office jetzt Felder und Knöpfe wie die übrigen Formulare; vorher Browser-Standard. Fehler: die Bügel warfen einen dunklen Streifen auf die Kugel; der Flor des Filzes warf Schatten (sechs volle Schalen im Schattenpass); der Blick-Test schlug zufällig fehl, wenn das Software-Zeichnen nach dem Laden länger als 1,4 s keine Bilder lieferte (auch vorher schon); ebenso verpasste der Test des Lächelns im Editor unter Last die eine Sekunde, in der es steht (jetzt wird jeder Wechsel mitgeschrieben).
+- Archivos: `app/office-avatar.js` (`?v=16`), `app/office-avatar.css` (`?v=11`), `app/index.html`, `scripts/avatar-3d/runtime.mjs`, `app/office-avatar-3d.js` (`?v=11`), `scripts/avatar-3d/README.md`, `docs/OFFICE-AVATAR.md`; Tests `tests/office-avatar.test.mjs`, `tests/office-avatar-3d.test.mjs`, `tests/browser/office-avatar.chromium.mjs`, `tests/browser/office-avatar-3d.chromium.mjs`, `tests/browser/office-nachrichten.chromium.mjs` (Fokusring in der Akzentfarbe).
+- Base de datos: keine (nur lesend geprüft: niemand hatte Spitzname oder Anrede gespeichert). Deploy de funciones: keine.
+- Cómo se probó: node 793 grün; Chromium: Avatar, Avatar 3D und Nachrichten grün, dazu Chat-Eingabe, App-Start und Eingabe; Bilder in iPhone-Auflösung (Standard, neue Augen, Architekt, Sonnenbrillen ohne Glanz, Panel am Telefon und am Desktop). Gemessen im Software-Zeichnen der Tests: Kugel in Filz mit Brille etwa 9 Bilder je Sekunde, Porzellan 60 (auf echten Grafikkarten kein Unterschied).
+- Quedó pendiente o sin probar: Garis Urteil am iPhone. In Window gibt es Spitzname und Anrede noch (`office-personal.js` und der Motor sind Window-Dateien; das Office blendet die Felder nur aus). Die Zeilen «Wünsche aus dem Team» (nur Admin) haben weiter je ein eigenes «Speichern».
+- Riesgos o decisiones que necesitan a Gari: Die Akzentfarbe folgt dem Avatar, also sind Cursor und Hauptknöpfe für alle ohne eigene Wahl jetzt koralle statt blau.
+- PR: #299
+
+---
+
 ### 2026-12-05 · Avatar, achte Runde: Augenformen und weitere Brillen (nur 3D) · Claude
 - Qué cambió y por qué: Gari (21:06): «¿te animas a probar distintos tipos de ojos? ¿Y de lentes?», mit Bildschirmfotos der dots. Neues Feld `augen` (Punkte, groß, hoch, klein, müde), im Editor eine Gruppe «Augen» vor «Brille»; jede Seite um ihre eigene Mitte gestreckt (die Kugel hat die Lage in der Geometrie, die anderen Formen im Knoten), «groß» mit zweitem Glanzpunkt, «müde» zeigt halb geschlossen und schließt beim Blinzeln ganz. Brillen Pilot, Lennon und Retro aus eigener Geometrie mit den Maßen der Wayfarer; hinter dunklen Gläsern keine Augen, hinter Retro schon. Ohne 3D: bisherige Augen, Brille als Bild rechteckig (Pilot) oder rund (Lennon, Retro). Was vorher gespeichert wurde, hat Punkte.
 - Archivos: `scripts/avatar-3d/runtime.mjs`, `app/office-avatar-3d.js` (`?v=10`), `app/office-avatar.js` (`?v=14`; Vorschaubilder der Formen in der Farbe des Avatars), `app/index.html`; `scripts/avatar-3d/README.md`, `docs/OFFICE-AVATAR.md`; Tests `tests/office-avatar.test.mjs`, `tests/office-avatar-3d.test.mjs`, `tests/browser/office-avatar.chromium.mjs`, `tests/browser/office-avatar-3d.chromium.mjs` (neu: große Augen mit vier Glanzpunkten, Retro, Pilot ohne Augen dahinter).

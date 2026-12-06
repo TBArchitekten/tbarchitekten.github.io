@@ -18,7 +18,7 @@ test('Das gebaute Skript ist das aus scripts/avatar-3d/runtime.mjs (three 0.180.
   // ohne festen Winkel, Reaktionen; dann Farben der dots und Sonnenbrille als Wayfarer; dann die Kugel).
   // Wer neu baut, trägt hier die neue Prüfsumme ein.
   assert.equal(createHash('sha256').update(read('app/office-avatar-3d.js')).digest('hex'),
-    'bcf16dfdabb2570604f605a3980542a440631e6d31c1e348486eb00b02bd5296');
+    '794f08b574c55c2aa9dbe932b7c7f717e4d6e6f629416b7cb3faa54f57c9027d');
   assert.match(text('app/office-avatar-3d.js'), /@license[\s\S]{0,120}three\.js authors[\s\S]{0,60}SPDX-License-Identifier: MIT/i);
   assert.match(text('app/office-avatar-3d.LICENSE.txt'), /^The MIT License\n\nCopyright © 2010-2025 three\.js authors/);
   assert.match(text('scripts/avatar-3d/README.md'), /three@0\.180\.0 esbuild@0\.25\.11/);
@@ -65,7 +65,10 @@ test('Der Renderer lädt nur die eigenen Modelle, ohne Netz nach außen', () => 
   // Wayfarer im Stil des Fotos von Gari: eine Fassung für beide Gläser (keine Naht am Steg), Nieten, dunkelgraue Gläser.
   assert.match(src, /for\(const \[k,cx\] of \[\[-1,lc\],\[1,rc\]\]\)front\.holes\.push\(rund\(glasPunkte\(k,cx\),Path\)\);/);
   assert.match(src, /const n=new Mesh\(new CylinderGeometry\(\.011,\.011,\.008,14\),mats\.niete\);/);
-  assert.match(src, /sonnenglas:glanzstreifen\(material\(0x1a1c20,/);
+  assert.match(src, /sonnenglas:material\(0x1a1c20,/, 'Sonnengläser ohne Glanzstreifen (06.12.2026)');
+  assert.doesNotMatch(src, /sonnenglas:glanzstreifen/);
+  assert.match(src, /retroglas:glanzstreifen\(/);
+  assert.match(src, /o\.material===mats\.filzFlor/, 'der Flor wirft keinen Schatten');
   // Farbe je Avatar: unmittelbar vor dem Zeichnen; Kristall wird getönt.
   assert.match(src, /body\.onBeforeRender=\(\)=>\{if\(m\.attenuationColor&&m\.transmission>0\)\{m\.attenuationColor\.copy\(glas\);m\.attenuationDistance=weite;\}else m\.color\.copy\(farbe\);\};/);
   assert.match(src, /body\.material=mats\[ob\];faerben\(body,\{\.\.\.state,oberflaeche:ob\}\);/);
@@ -86,11 +89,14 @@ test('Der Renderer lädt nur die eigenen Modelle, ohne Netz nach außen', () => 
   assert.match(src, /glanzpunkt:new MeshBasicMaterial\(\{color:0xffffff,toneMapped:false\}\)/);
   // Runde Brille kreisrund, Sonnenbrille aus der rechteckigen Fassung mit dunklen Gläsern, Schatten halb so dunkel.
   assert.match(src, /parts\.round\.traverse\(o=>\{if\(o\.isMesh&&o\.geometry\.attributes\.position\.count>300\)kreisrund\(o\.geometry\);\}\);/);
-  assert.match(src, /const optics=\['none','frame','round','opal','mono','sonne','pilot','lennon','retro'\]/);
+  assert.match(src, /const optics=\['none','frame','round','opal','mono','sonne','pilot','rundsonne','retro','architekt'\]/);
   // Augen und Brillen nur in 3D (Gari, 05.12.2026: «¿te animas a probar distintos tipos de ojos? ¿Y de lentes?»).
-  assert.match(src, /const augenformen=\['punkt','gross','hoch','klein','muede'\];/);
-  assert.match(src, /const dunkel=new Set\(\['sonne','pilot','lennon'\]\);/, 'hinter dunklen Gläsern keine Augen');
-  assert.match(src, /for\(const art of \['pilot','lennon','retro'\]\)parts\.frame\.parent\.add\(brille3d\(art,ringe,/);
+  assert.match(src, /const augenformen=\['punkt','gross','hoch','klein','muede','wimpern','laessig'\];/);
+  assert.match(src, /const dunkel=new Set\(\['sonne','pilot','rundsonne'\]\);/, 'hinter dunklen Gläsern keine Augen');
+  assert.match(src, /for\(const art of \['pilot','rundsonne','retro','architekt'\]\)parts\.frame\.parent\.add\(brille3d\(art,ringe,/);
+  // Standard für alle (Gari, 06.12.2026) und Bügel ohne Schatten (der Streifen auf der Kugel).
+  assert.match(src, /const standard=\{form:'sphere',oberflaeche:'filz',farbe:'koralle',brille:'round',kopf:'',ring:false,clip:false,augen:'gross'\};/);
+  assert.match(src, /\|\|buegelTeil\(o\);o\.castShadow=!ohne;/);
   assert.match(src, /const pose=state\.augen==='muede'\?\[1,2,2,3\]\[o\.pose\|\|0\]:\(o\.pose\|\|0\);/);
   assert.match(src, /dunkel\.has\(state\.brille\)\?'':'eye'\+pose/, 'hinter Sonnengläsern keine Augen');
   assert.match(src, /const SCHATTEN=\.45;/);
@@ -135,20 +141,21 @@ test('Modelle: fünf GLB aus Blender und die Kugel daraus, je 13 Teile, ohne Tex
   }
 });
 
-test('Office: 3D nur mit dem Schalter je Gerät; ohne ihn bleiben die Bilder und nichts wird geladen', () => {
+test('Office: 3D für alle (seit 06.12.2026), ohne Schalter; «0» im Gerät nur für Tests und Fehlersuche', () => {
   const js = text('app/office-avatar.js');
   assert.match(js, /const DREI_D='minds-avatar-3d';/);
+  assert.match(js, /const dreiD=\(\)=>\{try\{return w\.localStorage\.getItem\(DREI_D\)!=='0'\}catch\{return true\}\};/);
   assert.match(js, /const liveModule=\(el,z\)=>\{\n      if\(!dreiD\(\)\)return;/, 'ohne Schalter kein Import');
-  assert.equal((js.match(/liveImport\?\?=import\('\.\/office-avatar-3d\.js\?v=10'\)\.catch\(\(\)=>null\);/g) || []).length, 2);
+  assert.equal((js.match(/liveImport\?\?=import\('\.\/office-avatar-3d\.js\?v=11'\)\.catch\(\(\)=>null\);/g) || []).length, 2);
   // Reaktionen: nicken, wenn die Antwort da ist; Freude beim Wählen einer Form (sobald sie steht), beim Speichern, mit der Geste.
   assert.match(js, /else if\(vorher==='denken'\)\{blicken\(0,0\);reagieren\('nicken'\);/);
   assert.match(js, /if\(el\.dataset\.freude\)\{delete el\.dataset\.freude;if\(ok\)view\.react\?\.\('freude'\)\}/);
-  assert.match(js, /status\.textContent='Gespeichert\.';gross\.__tba3d\?\.react\?\.\('freude'\)/);
+  assert.match(js, /try\{await speichern\(vorschau\);geaendert=true;gross\.__tba3d\?\.react\?\.\('freude'\)\}/);
   assert.match(js, /const arbeitet=\(\)=>!!d\.getElementById\('isabellaChatActivity'\)\|\|!!d\.querySelector\('#sendButton\.is-working'\);/, 'Blick beim Arbeiten');
   assert.match(text('app/office-avatar.css'), /\.assistant-avatar \.tba-avatar-3d-canvas\{filter:none\}/, 'kein Schatten hinter dem 3D-Bild');
   assert.match(js, /if\(el\.__tba3d&&dreiD\(\)&&el\.dataset\.avatar3d==='ready'\)\{/, 'beim Wechseln kein Neuaufbau');
   assert.match(js, /if\(!an\)d\.querySelectorAll\('\.assistant-avatar'\)\.forEach\(el=>el\.__tba3d\?\.destroy\(\)\);/, 'aus heißt wieder Bilder');
-  assert.match(js, /3D-Ansicht testen/);
+  assert.doesNotMatch(js, /el\('span',null,'3D-Ansicht testen'\)/, 'kein Schalter im Editor');
   // dataset.avatar3dControl ist im DOM data-avatar3d-control (die Ziffer bekommt keinen Bindestrich).
   assert.match(js, /querySelectorAll\('\[data-avatar3d-control\]'\)/);
   assert.doesNotMatch(js, /\[data-avatar-3d-control\]/);
@@ -156,6 +163,6 @@ test('Office: 3D nur mit dem Schalter je Gerät; ohne ihn bleiben die Bilder und
   const css = text('app/office-avatar.css'), drei = css.slice(css.indexOf('/* 3D-Ansicht'));
   assert.match(drei, /\.assistant-avatar\[data-avatar3d="ready"\]\{animation:none\}/, 'keine CSS-Bewegung über der eigenen');
   assert.doesNotMatch(drei, /#[0-9a-f]{3,8}\b|rgba?\(/i, 'nur Farben aus den Tokens');
-  assert.ok(text('app/index.html').includes('<script src="./office-avatar.js?v=14"></script>'));
+  assert.ok(text('app/index.html').includes('<script src="./office-avatar.js?v=16"></script>'));
   assert.ok(!text('app/index.html').includes('office-avatar-3d.js'), 'das Modul steht nicht in der Seite, es wird nur bei Bedarf geladen');
 });

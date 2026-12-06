@@ -7,37 +7,42 @@ import {createRequire} from 'node:module';
 const A=createRequire(import.meta.url)('../app/office-avatar.js');
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 
-test('Standard: Würfel in Porzellan mit rechteckiger Brille; Ungültiges fällt auf den Standard zurück, Gültiges bleibt',()=>{
-  assert.deepEqual(A.normal(null),{form:'cube',oberflaeche:'ceramic',farbe:'weiss',brille:'frame',kopf:'',ring:false,clip:false,augen:'punkt'});
+// Seit 06.12.2026 ist der Standard für alle die Kugel in Filz, Koralle, runde Brille, müde Augen (Gari: «la esfera con Filz
+// de color naranja … con los ojos y los lentes como en mi screenshot»). Die älteren Tests rechnen mit dem alten Bild.
+const ALT={form:'cube',oberflaeche:'ceramic',farbe:'weiss',brille:'frame',augen:'punkt'};
+test('Standard: Kugel in Filz, Koralle, runde Brille, große Augen; Ungültiges fällt auf den Standard zurück, Gültiges bleibt',()=>{
+  assert.deepEqual(A.normal(null),{form:'sphere',oberflaeche:'filz',farbe:'koralle',brille:'round',kopf:'',ring:false,clip:false,augen:'gross'});
+  assert.equal(A.beschreibung(null),'Kugel in Filz, Farbe Koralle, Augen groß; Brille rund');
   assert.deepEqual(A.normal({form:'kugel',oberflaeche:'gold',brille:'lupe',kopf:'hut',ring:'ja',clip:1,farbe:'rot'}),A.normal({}));
   const gespeichert={v:1,form:'icosahedron',oberflaeche:'felt',farbe:'gelb',brille:'mono',kopf:'phones',ring:true,clip:true};
   assert.deepEqual(A.normal(gespeichert),{form:'icosahedron',oberflaeche:'felt',farbe:'gelb',brille:'mono',kopf:'phones',ring:true,clip:true,augen:'punkt'});
-  // Was vor den Farben gespeichert wurde, bleibt weiß.
-  assert.equal(A.normal({form:'cube',oberflaeche:'stone'}).farbe,'weiss');
+  // Was vor den Farben und Augenformen gespeichert wurde (mit «v»), bleibt weiß mit Punkten.
+  assert.deepEqual([A.normal({v:1,form:'cube',oberflaeche:'stone'}).farbe,A.normal({v:1,form:'cube'}).augen],['weiss','punkt']);
 });
 
 test('Ebenen in der Reihenfolge des Entwurfs: Oberfläche, Ring, Kopf, Clip, Augen, Brille',()=>{
-  assert.deepEqual(A.ebenen(A.STANDARD),['ceramic','eye0','frame']);
-  assert.deepEqual(A.ebenen({oberflaeche:'stone',brille:'round',ring:true}),['stone','ring','eye0','round'],'Ring zusammen mit Brille');
-  assert.deepEqual(A.ebenen({brille:'mono',clip:true,kopf:'phones'},2),['ceramic','phones','clip','eye2','mono'],'Monokel, Clip und Kopfhörer');
-  assert.deepEqual(A.ebenen({brille:'none',kopf:'beret'},3),['ceramic','beret','eye3']);
+  assert.deepEqual(A.ebenen(A.STANDARD),['filz','eye0','round']);
+  assert.deepEqual(A.ebenen({...ALT,oberflaeche:'stone',brille:'round',ring:true}),['stone','ring','eye0','round'],'Ring zusammen mit Brille');
+  assert.deepEqual(A.ebenen({...ALT,brille:'mono',clip:true,kopf:'phones'},2),['ceramic','phones','clip','eye2','mono'],'Monokel, Clip und Kopfhörer');
+  assert.deepEqual(A.ebenen({...ALT,brille:'none',kopf:'beret'},3),['ceramic','beret','eye3']);
   assert.equal(A.datei({form:'tetrahedron'},'eye1'),'./avatar/blanca-v3/tetrahedron-eye1.webp');
 });
 
 test('Sonnenbrille (nur 3D): gültig und gespeichert; als Bild die rechteckige Fassung; Namen der 3D-Ansicht',()=>{
-  assert.deepEqual(A.BRILLEN_3D,[['sonne','Sonnenbrille'],['pilot','Pilot'],['lennon','Lennon'],['retro','Retro']]);
+  assert.deepEqual(A.BRILLEN_3D,[['sonne','Sonnenbrille'],['pilot','Pilot'],['rundsonne','Rund dunkel'],['retro','Retro'],['architekt','Architekt']]);
   assert.equal(A.normal({brille:'sonne'}).brille,'sonne');
-  assert.deepEqual(A.ebenen({brille:'sonne',kopf:'beret'},1),['ceramic','beret','eye1','frame'],'ohne 3D die Fassung der v3');
+  assert.equal(A.normal({brille:'lennon'}).brille,'round','der alte Name gilt nicht mehr');
+  assert.deepEqual(A.ebenen({...ALT,brille:'sonne',kopf:'beret'},1),['ceramic','beret','eye1','frame'],'ohne 3D die Fassung der v3');
   assert.equal(A.EBENEN.includes('sonne'),false,'keine eigenen Bilder');
   assert.equal(A.waehlen(A.normal(null),'brille','sonne').brille,'sonne');
-  assert.equal(A.beschreibung({form:'cube',oberflaeche:'felt',brille:'sonne'}),'Würfel in Filz, weiß, Augen schwarz; Sonnenbrille');
-  assert.equal(A.beschreibung3d({form:'cube',oberflaeche:'felt',brille:'sonne'}),'Würfel in Kristall, weiß, Augen schwarz; Sonnenbrille');
-  assert.equal(A.beschreibung3d({form:'cube',oberflaeche:'stone'}),'Würfel in Marmor, weiß, Augen schwarz; Brille rechteckig');
+  assert.equal(A.beschreibung({...ALT,oberflaeche:'felt',brille:'sonne'}),'Würfel in Filz, weiß, Augen schwarz; Sonnenbrille');
+  assert.equal(A.beschreibung3d({...ALT,oberflaeche:'felt',brille:'sonne'}),'Würfel in Kristall, weiß, Augen schwarz; Sonnenbrille');
+  assert.equal(A.beschreibung3d({...ALT,oberflaeche:'stone'}),'Würfel in Marmor, weiß, Augen schwarz; Brille rechteckig');
   assert.deepEqual(A.NAMEN_3D,{stone:'Marmor',felt:'Kristall'});
 });
 
 test('Wahl: eine Brille, Baskenmütze oder Kopfhörer, Ring und Clip unabhängig',()=>{
-  let s=A.normal(null);
+  let s=A.normal(ALT);
   s=A.waehlen(s,'kopf','beret');assert.equal(s.kopf,'beret');
   s=A.waehlen(s,'kopf','phones');assert.equal(s.kopf,'phones','Kopfhörer ersetzt die Baskenmütze');
   s=A.waehlen(s,'kopf','phones');assert.equal(s.kopf,'','noch einmal: ab');
@@ -45,15 +50,15 @@ test('Wahl: eine Brille, Baskenmütze oder Kopfhörer, Ring und Clip unabhängig
   s=A.waehlen(s,'brille','opal');s=A.waehlen(s,'brille','mono');assert.equal(s.brille,'mono');
   s=A.waehlen(s,'detail','farbe');assert.equal(s.farbe,'weiss','keine Farbe über das Zubehör');
   s=A.waehlen(s,'farbe','koralle');assert.equal(s.farbe,'koralle');
-  assert.equal(A.beschreibung({form:'octahedron',oberflaeche:'enamel',brille:'round',kopf:'beret',clip:true}),
+  assert.equal(A.beschreibung({...ALT,form:'octahedron',oberflaeche:'enamel',brille:'round',kopf:'beret',clip:true}),
     'Oktaeder in Emaille glänzend, weiß, Augen schwarz; Brille rund, Baskenmütze, Clip');
-  assert.equal(A.beschreibung({form:'cube',farbe:'himmel'}),'Würfel in Porzellan seidenmatt, Farbe Himmelblau, Augen schwarz; Brille rechteckig');
+  assert.equal(A.beschreibung({...ALT,farbe:'himmel'}),'Würfel in Porzellan seidenmatt, Farbe Himmelblau, Augen schwarz; Brille rechteckig');
 });
 
 test('102 Ebenen: 6 Körper × 17 (5 Oberflächen, 4 Augen, 4 Brillen, 4 Zubehör), WebP 320 × 320, lokal im Office',()=>{
   // Die Kugel kam am 05.12.2026 dazu (Gari: «me gustaría que hicieras la esfera»), gerendert wie die anderen.
   assert.deepEqual(A.FORMEN.map(([k])=>k),['tetrahedron','cube','octahedron','dodecahedron','icosahedron','sphere']);
-  assert.equal(A.beschreibung({form:'sphere'}),'Kugel in Porzellan seidenmatt, weiß, Augen schwarz; Brille rechteckig');
+  assert.equal(A.beschreibung({...ALT,form:'sphere'}),'Kugel in Porzellan seidenmatt, weiß, Augen schwarz; Brille rechteckig');
   assert.equal(A.EBENEN.length,17);
   let n=0;
   for(const [form] of A.FORMEN)for(const e of A.EBENEN){
@@ -81,8 +86,8 @@ test('Gespeichert pro Person in isabella_preferences; der Zwischenspeicher gehö
 
 test('Eingebunden: Panel-Kopf, Zeile über dem Chat, Editor in «Mein Assistent»; nur Farben aus den Tokens',()=>{
   const html=read('app/index.html');
-  assert.ok(html.includes('<link rel="stylesheet" href="./office-avatar.css?v=8">'));
-  assert.ok(html.indexOf('./office-personal.js?v=romy7')<html.indexOf('<script src="./office-avatar.js?v=14"></script>'));
+  assert.ok(html.includes('<link rel="stylesheet" href="./office-avatar.css?v=11">'));
+  assert.ok(html.indexOf('./office-personal.js?v=romy7')<html.indexOf('<script src="./office-avatar.js?v=16"></script>'));
   assert.match(read('app/dashboard.js'),/\(key === 'chat' \? '<span class="assistant-avatar" data-assistant-avatar aria-hidden="true"><\/span>' : ''\)/);
   assert.match(read('app/office-personal.js'),/try\{window\.TBA_OFFICE_AVATAR\.editor\(aussehen\)\}catch\{aussehen\.remove\(\)\}/);
   const css=read('app/office-avatar.css');
@@ -122,20 +127,29 @@ test('Filz und Pompón nur in 3D: Pompón nur an der Kugel, ohne 3D das Bild «F
   assert.deepEqual(A.ebenen({form:'sphere',oberflaeche:'pompon'}).slice(0,1),['pompon']);
   assert.match(A.datei({form:'sphere',oberflaeche:'pompon'},'pompon'),/\/sphere-felt\.webp$/);
   assert.match(A.datei({form:'cube',oberflaeche:'filz'},'filz'),/\/cube-felt\.webp$/);
-  assert.equal(A.beschreibung({form:'sphere',oberflaeche:'pompon',farbe:'gelb',brille:'none'}),'Kugel in Pompón, Farbe Gelb, Augen schwarz');
+  assert.equal(A.beschreibung({form:'sphere',oberflaeche:'pompon',farbe:'gelb',brille:'none',augen:'punkt'}),'Kugel in Pompón, Farbe Gelb, Augen schwarz');
   const src=readFileSync(new URL('../app/office-avatar.js',import.meta.url),'utf8');
   assert.match(src,/dataset\.nurKugel=''/);
   assert.ok(existsSync(new URL('../app/avatar/blanca-live/pompon.webp',import.meta.url)),'Fellbild für den Pompón');
 });
 
-test('Augen und Brillen nur in 3D: fünf Augenformen, drei weitere Brillen; ohne 3D die bisherigen Bilder',()=>{
-  // Gari (05.12.2026): «¿te animas a probar distintos tipos de ojos? ¿Y de lentes?»
-  assert.deepEqual(A.AUGEN.map(([k])=>k),['punkt','gross','hoch','klein','muede']);
+test('Augen und Brillen nur in 3D: sieben Augenformen, fünf weitere Brillen; ohne 3D die bisherigen Bilder',()=>{
+  // Gari (05.12.2026): «¿te animas a probar distintos tipos de ojos? ¿Y de lentes?»; 06.12.2026: Wimpern und «T T»
+  // dazu, «Lennon» heißt «Rund dunkel», die Architektenbrille dazu.
+  assert.deepEqual(A.AUGEN.map(([k])=>k),['punkt','gross','hoch','klein','muede','wimpern','laessig']);
   assert.equal(A.normal({augen:'gross'}).augen,'gross');
-  assert.equal(A.normal({augen:'riesig'}).augen,'punkt');
-  assert.equal(A.waehlen({},'augen','muede').augen,'muede');
-  for(const [b,bild] of [['pilot','frame'],['lennon','round'],['retro','round']])assert.equal(A.ebenen({brille:b}).at(-1),bild,b);
-  assert.deepEqual(A.ebenen({augen:'muede'}),['ceramic','eye0','frame'],'ohne 3D die bisherigen Augen');
+  assert.equal(A.normal({augen:'riesig'}).augen,'gross','Ungültiges: der Standard');
+  assert.equal(A.waehlen({},'augen','laessig').augen,'laessig');
+  for(const [b,bild] of [['pilot','frame'],['rundsonne','round'],['retro','round'],['architekt','round']])assert.equal(A.ebenen({brille:b}).at(-1),bild,b);
+  assert.deepEqual(A.ebenen({...ALT,augen:'muede'}),['ceramic','eye0','frame'],'ohne 3D die bisherigen Augen');
   assert.equal(A.beschreibung({form:'sphere',oberflaeche:'pompon',farbe:'gelb',augen:'gross',brille:'retro'}),'Kugel in Pompón, Farbe Gelb, Augen groß; Retrobrille');
-  assert.equal(A.beschreibung({brille:'pilot',augen:'muede'}),'Würfel in Porzellan seidenmatt, weiß, Augen müde; Pilotenbrille');
+  assert.equal(A.beschreibung({...ALT,brille:'pilot',augen:'muede'}),'Würfel in Porzellan seidenmatt, weiß, Augen müde; Pilotenbrille');
+  assert.equal(A.beschreibung({...ALT,brille:'architekt',augen:'laessig'}),'Würfel in Porzellan seidenmatt, weiß, Augen lässig; Architektenbrille');
+  // Ein einziges «Speichern» in «Mein Assistent», der Name im Editor, Spitzname und Anrede verborgen; Tippen auf den Avatar.
+  const src=readFileSync(new URL('../app/office-avatar.js',import.meta.url),'utf8');
+  assert.match(src,/alterName\.hidden=true/);
+  assert.match(src,/P\.saveAssistantName\(\{name:nameEingabe\.value\.trim\(\)\}\)/,'nur der Name, ohne Spitzname und Anrede');
+  assert.match(src,/regeln\.requestSubmit\(\)/,'die Arbeitsweise mit demselben Knopf');
+  assert.match(src,/void w\.TBA_OFFICE_PERSONAL\?\.openPanel\?\.\(\)/);
+  assert.doesNotMatch(src,/3D-Ansicht testen'/,'kein Schalter mehr');
 });
