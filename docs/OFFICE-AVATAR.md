@@ -9,14 +9,19 @@ Stand 05.12.2026 (am selben Tag nach Garis Blick auf dem iPhone angepasst: schwe
   - Auf dem Telefon (Gari, 05.12.2026: «debería de aparecer flotando en medio siempre») schwebt er mittig über dem Chat, in 72 px, mit dem Namen in einer Kapsel darunter. Er bleibt beim Scrollen stehen; der Verlauf blendet darunter weich aus, wie in Dots Entwurf.
   - Keine graue Kachel; ein weicher Schatten hält den weißen Körper auf Weiß lesbar.
   - Der Name ist der eigene des Assistenten (`assistant_name`, sonst «KI-Assistent»); kein Name steht fest im Code.
-- **In «Mein Assistent» → «Aussehen»** (gleich nach dem Namen): große Vorschau, dieselbe Darstellung in 40 px, dazu die Wahl:
-  - Form: Tetraeder, Würfel, Oktaeder, Dodekaeder, Ikosaeder.
-  - Oberfläche: Gips matt, Porzellan seidenmatt, Mineral porös, Filz, Emaille glänzend.
-  - Brille: keine, rechteckig, rund, Opal, Monokel (eine auf einmal).
-  - Zubehör: Baskenmütze oder Kopfhörer (eins von beiden, mit Hinweis beim Wechsel), Ring und Clip unabhängig dazu, auch mit Brille.
-  - «Geste testen» (Lächeln), «Standard», «Speichern».
-- **Keine Farbwahl:** Körper und Zubehör weiß, nur die Augen schwarz. Kein Bart.
-- **Standard** für alle, die noch nichts gewählt haben: Würfel in Porzellan, rechteckige Brille.
+  - Ein Tippen auf den Avatar (am Desktop im Kopf des Chats, auf dem Telefon die schwebende Zeile) öffnet «Mein
+    Assistent» (seit 06.12.2026).
+- **In «Mein Assistent»** (seit 06.12.2026): oben nur der Name des Assistenten («Wie soll dein Assistent heißen?»).
+  Spitzname und «Wie soll dein Assistent dich nennen?» gibt es im Office nicht mehr: der Assistent nennt jede Person
+  bei ihrem Namen. Dann «Aussehen»: große Vorschau, dieselbe Darstellung in 40 px, dazu die Wahl von Form, Oberfläche,
+  Farbe, Augen, Brille und Zubehör (Baskenmütze oder Kopfhörer, Ring und Clip unabhängig dazu; Einzelheiten in den
+  Runden unten), «Geste testen» und «Standard». **Ein einziges «Speichern»** steht immer sichtbar am Ende des Panels
+  und speichert Name, Aussehen und Regeln zusammen.
+- **Farbe:** Weiß und die neun Farben der dots (seit der sechsten Runde). Die Farbe des Avatars ist auch die
+  Akzentfarbe des Office (Cursor, Hauptknöpfe, Fokusring; Weiß = Blau). Kein Bart.
+- **Standard** für alle, die noch nichts gewählt haben (seit 06.12.2026): Kugel in Filz, Koralle, runde Brille, große
+  Augen; ohne 3D das Bild der Kugel in «Filz» mit runder Brille. Wer schon gespeichert hat, behält das eigene Aussehen;
+  ältere Einträge ohne Farbe oder Augen bleiben weiß mit Punktaugen.
 
 ## Bewegung
 
@@ -41,17 +46,18 @@ Stand 05.12.2026 (am selben Tag nach Garis Blick auf dem iPhone angepasst: schwe
   - `tests/office-avatar.test.mjs`: Kern, 102 Dateien, Speicherort.
   - `tests/browser/office-avatar.chromium.mjs`: Kopf und Telefon, alle 30 Kombinationen, Zubehör, Tastatur, Speichern, Neuladen, zwei Personen, reduzierte Bewegung, fehlende Bilder. Mit `AVATAR_FOTOS=<Ordner>` entstehen auch die Bilder für einen Bericht.
 
-## 3D-Ansicht (Test je Gerät, seit 05.12.2026)
+## 3D-Ansicht (seit 06.12.2026 für alle)
 
 Dot hat statt neuer Renderings echte 3D-Modelle geliefert («Serie Blanca 3D»): je Form ein GLB aus Blender mit allen
 Zubehörteilen und vier Augenstellungen (die Kugel ist aus dem Ikosaeder abgeleitet, siehe sechste Runde), gezeichnet in WebGL 2 mit Kamera auf Augenhöhe, also **von vorn**, und mit einer
 ruhigen eigenen Bewegung (leichtes Wiegen und Schweben). Im Editor lässt sich der Avatar drehen («Drehen», Pfeiltasten,
 Ziehen) und mit «Blick zurücksetzen» wieder nach vorn stellen.
 
-- **Vorerst ein Test je Gerät:** «Mein Assistent» → «Aussehen» → «3D-Ansicht testen». Der Schalter liegt im Browser des
-  Geräts (`minds-avatar-3d` im localStorage), nicht in der Datenbank; das gespeicherte Aussehen (`assistant_avatar` v1)
-  bleibt, wie es ist. Ohne Schalter lädt das Office weder das Modul noch ein Modell; alle sehen die Bilder wie bisher.
-- **Mit Schalter:** `office-avatar.js` lädt `office-avatar-3d.js` bei Bedarf und für jede Form nur ihr Modell
+- **Für alle** (Gari, 06.12.2026: «quita ya la opción de 3D-Ansichten testen y ponlo ahora ya para todos en 3D»): kein
+  Schalter mehr. Nur `minds-avatar-3d = '0'` im localStorage des Browsers schaltet 3D ab (für Tests und Fehlersuche, ohne
+  Knopf). Vom 05. bis 06.12.2026 war 3D ein Test je Gerät («3D-Ansicht testen», `minds-avatar-3d = '1'`). Das
+  gespeicherte Aussehen (`assistant_avatar` v1) bleibt, wie es ist.
+- **Laden:** `office-avatar.js` lädt `office-avatar-3d.js` bei Bedarf und für jede Form nur ihr Modell
   (`app/avatar/blanca-live/<form>.glb`, je etwa 0,5 MB). Die Bilder bleiben darunter liegen, bis das erste WebGL-Bild
   steht, und sind der Rückfall, wenn WebGL fehlt, der Kontext verloren geht oder ein Modell nicht lädt. Ein Renderer je
   Seite; außerhalb des Bildschirms, bei verdeckter Seite und bei reduzierter Bewegung wird nicht laufend gezeichnet
@@ -182,5 +188,25 @@ Ziehen) und mit «Blick zurücksetzen» wieder nach vorn stellen.
   - *Brillen:* Pilot (ein Steg über beiden Gläsern, Gläser oben gerade und unten rund, dunkel), Lennon (runde dunkle Gläser
     in dünnem Metall), Retro (runde Fassung aus bernsteinbraunem Acetat, getönte Gläser, die Augen bleiben sichtbar). Hinter
     dunklen Gläsern (Wayfarer, Pilot, Lennon) keine Augen.
+- **Neunte Runde (06.12.2026, Gari 06:48 bis 07:19):**
+  - *3D für alle* und *ein Speichern*, *nur der Name*, *Tippen auf den Avatar*: siehe oben. Die Felder für Spitzname
+    und Anrede kommen aus der Window-Datei `office-personal.js`; das Office blendet sie aus und speichert nur `{name}`.
+    Gespeichert hatte sie niemand (nur lesend geprüft, 06.12.2026). In Window gibt es sie noch.
+  - *Standard:* Kugel in Filz, Koralle, runde Brille, große Augen (zuerst die müden Augen von Garis Bildschirmfoto,
+    07:18: «Quería los ojos grandes como estándar»). Weil die Farbe des Avatars die Akzentfarbe ist, sind Cursor,
+    Hauptknöpfe und Fokusring für alle ohne eigene Wahl koralle statt blau.
+  - *Augen:* «Wimpern» (drei feine Striche oben außen an jedem Auge) und «Lässig» (nach den «T T»-Augen der dots: ein
+    gerades Lid über einer halben Pupille, ohne Glanzpunkt).
+  - *Brillen:* «Lennon» heißt «Rund dunkel» (Schlüssel `rundsonne`; ein gespeichertes `lennon` fällt auf den Standard
+    zurück). Neu «Architekt» (nach der Brille von Le Corbusier): kräftige runde schwarze Fassung, klare Gläser; ohne 3D
+    das Bild der runden Brille. Sonnengläser ohne Glanzstreifen (Gari, 07:19); Retro- und Klarglas behalten sie.
+  - *Schatten:* Die Bügel werfen keinen Schatten mehr (auf der Kugel lag er als dunkler Streifen), der Flor des Filzes
+    auch nicht (der Schattenpass zeichnete sonst die sechs Schalen als volle Kugeln).
+  - *Panel:* Felder und Knöpfe von «Mein Assistent» sehen im Office aus wie die übrigen Formulare (vorher
+    Browser-Standard, die Datei aus Window bringt keine Gestaltung mit); die Leiste mit «Speichern» deckt auch den
+    unteren Rand des Fensters ab.
+  - *Leistung:* Im Software-Zeichnen der Tests (SwiftShader) schafft die Kugel in Filz mit Brille etwa 9 Bilder je
+    Sekunde, Porzellan 60; auf Geräten mit Grafikkarte ist das kein Unterschied. Chrome schaltet WebGL ohne Grafikkarte
+    inzwischen ab, dann zeigt das Office die Bilder.
 - **Nicht im Repository:** die bearbeitbaren Blender-Dateien und Dots Bauskript (in Dots Paket bei Gari).
 - Tests: `tests/office-avatar-3d.test.mjs`, `tests/browser/office-avatar-3d.chromium.mjs` (WebGL 2 in Software).

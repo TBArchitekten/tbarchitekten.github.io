@@ -26,12 +26,20 @@ const FOTOS=process.env.AVATAR_FOTOS||'';
 const UID='11111111-1111-4111-8111-111111111111';
 const FORMEN=['tetrahedron','cube','octahedron','dodecahedron','icosahedron','sphere'],OBERFLAECHEN=['chalk','ceramic','stone','felt','enamel'];
 
-async function boot({width=1300,height=900,rows=null,cache=null,reducedMotion='no-preference',ohneBilder=false}={}){
+// Diese Tests sind mit dem früheren Standard geschrieben (Würfel, Porzellan, weiß, rechteckige Brille, Punkte). Seit
+// 06.12.2026 gilt für alle die Kugel in Filz; wer nichts gespeichert hat, bekommt hier den alten als gespeicherten Avatar.
+// Den neuen Standard prüft der Test «Standard für alle» (boot mit neuerStandard).
+const ALT_GESPEICHERT={user_id:'11111111-1111-4111-8111-111111111111',preference_key:'assistant_avatar',
+  value:{v:1,form:'cube',oberflaeche:'ceramic',farbe:'weiss',brille:'frame',kopf:'',ring:false,clip:false,augen:'punkt'}};
+async function boot({width=1300,height=900,rows=null,cache=null,reducedMotion='no-preference',ohneBilder=false,neuerStandard=false}={}){
+  if(!neuerStandard&&!rows?.isabella_preferences)rows={...(rows||{}),isabella_preferences:[ALT_GESPEICHERT]};
   const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:2,reducedMotion});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase/,r=>r.fulfill({contentType:'text/javascript',body:fake}));
   await page.route(/supabase\.co|fonts\.(googleapis|gstatic)|open-meteo/,r=>r.abort());
   if(ohneBilder)await page.route(/\/avatar\/blanca-v3\//,r=>r.fulfill({status:404,body:''}));
+  // Diese Tests prüfen die Bilder der v3 (Rückfall ohne WebGL); seit 06.12.2026 ist 3D für alle an, «0» schaltet es hier aus.
+  await page.addInitScript(()=>{try{localStorage.setItem('minds-avatar-3d','0')}catch{}});
   if(rows)await page.addInitScript(r=>{window.__fakeRows=r},rows);
   if(cache)await page.addInitScript(c=>{try{if(!sessionStorage.getItem('seeded')){sessionStorage.setItem('seeded','1');localStorage.setItem('minds-assistant-avatar',JSON.stringify(c))}}catch{}},cache);
   await page.goto(`http://localhost:${server.address().port}/app/#section=assistant`);
@@ -129,10 +137,10 @@ test('Editor: nach dem Namen; sechs Körper × fünf Oberflächen laden; Zubehö
     await geladen(page,GROSS);
     assert.deepEqual(await ebenen(page,GROSS),['cube-ceramic.webp','cube-phones.webp','cube-clip.webp','cube-eye0.webp','cube-mono.webp']);
     assert.match(await page.locator(GROSS).getAttribute('aria-label'),/^Avatar: Würfel in Porzellan seidenmatt, weiß, Augen schwarz; Brille monokel, Kopfhörer, Clip$/);
-    assert.equal(await box.locator('.office-avatar-status').innerText(),'Noch nicht gespeichert.');
+    assert.equal(await page.locator('.office-assistent-speichern .office-avatar-status').innerText(),'Noch nicht gespeichert.');
     // Speichern: eine Zeile in isabella_preferences, und der Kopf des Chats zeigt den neuen Avatar.
     await page.evaluate(()=>{window.__writes.length=0});
-    await box.locator('.office-avatar-aktionen button',{hasText:'Speichern'}).click();
+    await page.locator('.office-assistent-speichern button').click();
     await page.waitForFunction(()=>window.__writes.some(w=>w.table==='isabella_preferences'));
     const w=await page.evaluate(()=>window.__writes.filter(w=>w.table==='isabella_preferences'));
     assert.equal(w.length,1);
@@ -148,7 +156,7 @@ test('Editor: nach dem Namen; sechs Körper × fünf Oberflächen laden; Zubehö
     await page.waitForFunction(sel=>document.querySelector(sel+' img[data-auge]')?.getAttribute('src').endsWith('eye0.webp'),GROSS,{timeout:3000});
     // Standard setzt die Vorschau zurück, ohne zu speichern.
     await box.locator('.office-avatar-aktionen button',{hasText:'Standard'}).click();
-    assert.deepEqual(await ebenen(page,GROSS),['cube-ceramic.webp','cube-eye0.webp','cube-frame.webp']);
+    assert.deepEqual(await ebenen(page,GROSS),['sphere-felt.webp','sphere-eye0.webp','sphere-round.webp'],'der neue Standard: Kugel in Filz (ohne 3D das Bild «Filz»)');
     assert.deepEqual(errors,[]);
   }finally{await page.close()}
 });
@@ -176,7 +184,7 @@ test('Farbe: zehn runde Felder wie bei den dots; die Wahl färbt den Körper im 
     if(FOTOS){await box.locator('[data-gruppe="kopf"][data-wert="beret"]').click();await geladen(page,GROSS);
       await box.screenshot({path:FOTOS+'/editor-farbe.png',animations:'disabled'});await box.locator('[data-gruppe="kopf"][data-wert="beret"]').click()}
     await page.evaluate(()=>{window.__writes.length=0});
-    await box.locator('.office-avatar-aktionen button',{hasText:'Speichern'}).click();
+    await page.locator('.office-assistent-speichern button').click();
     await page.waitForFunction(()=>window.__writes.some(w=>w.table==='isabella_preferences'));
     const w=await page.evaluate(()=>window.__writes.filter(w=>w.table==='isabella_preferences'));
     assert.equal(w[0].value.value.farbe,'gelb');

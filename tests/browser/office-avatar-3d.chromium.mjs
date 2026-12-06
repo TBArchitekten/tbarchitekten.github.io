@@ -1,4 +1,4 @@
-// 3D-Ansicht des Avatars (Serie Blanca 3D von Dot, 05.12.2026), vorerst als Test je Gerät. Bootet das ganze Office mit
+// 3D-Ansicht des Avatars (Serie Blanca 3D von Dot, 05.12.2026), seit 06.12.2026 für alle. Bootet das ganze Office mit
 // einem synthetischen Supabase und WebGL 2 in Software (SwiftShader): ohne Schalter lädt nichts davon; mit «3D-Ansicht
 // testen» zeichnet WebGL im Editor, im Kopf des Chats und über dem Chat am Telefon; Drehen mit Knopf, Pfeiltasten und
 // «Blick zurücksetzen»; Blick und Reaktionen (Nicken, Freude); ohne Modell oder ohne WebGL bleiben die Bilder; mit
@@ -28,7 +28,12 @@ test.after(async()=>{await browser.close();server.close()});
 const FOTOS=process.env.AVATAR3D_FOTOS||'';
 const KOPF='.desk-panel--chat .desk-panel-head [data-assistant-avatar]',GROSS='.office-personal-aussehen .assistant-avatar--gross';
 
-async function boot({width=1300,height=900,reducedMotion='no-preference',dreiD=false,ohneModell=false,ohneWebgl=false,ohneModul=false,modellVerzoegert=0}={}){
+// Diese Tests sind mit dem früheren Standard geschrieben (Würfel, Porzellan, weiß, rechteckige Brille, Punkte). Seit
+// 06.12.2026 gilt für alle die Kugel in Filz; wer nichts gespeichert hat, bekommt hier den alten als gespeicherten Avatar.
+// Den neuen Standard prüft der Test «Standard für alle» (boot mit neuerStandard).
+const ALT_GESPEICHERT={user_id:'11111111-1111-4111-8111-111111111111',preference_key:'assistant_avatar',
+  value:{v:1,form:'cube',oberflaeche:'ceramic',farbe:'weiss',brille:'frame',kopf:'',ring:false,clip:false,augen:'punkt'}};
+async function boot({width=1300,height=900,reducedMotion='no-preference',dreiD=true,ohneModell=false,ohneWebgl=false,ohneModul=false,modellVerzoegert=0,neuerStandard=false}={}){
   const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:2,reducedMotion});
   const errors=[],anfragen=[];page.on('pageerror',e=>errors.push(e.message));
   page.on('request',r=>{if(/office-avatar-3d\.js|\.glb/.test(r.url()))anfragen.push(r.url().split('/').pop())});
@@ -39,10 +44,12 @@ async function boot({width=1300,height=900,reducedMotion='no-preference',dreiD=f
   if(modellVerzoegert)await page.route(/\/avatar\/blanca-live\//,async r=>{await new Promise(x=>setTimeout(x,modellVerzoegert));await r.continue()});
   if(ohneWebgl)await page.addInitScript(()=>{const g=HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext=function(t,...a){return /webgl/.test(t)?null:g.call(this,t,...a)}});
-  if(dreiD)await page.addInitScript(()=>{try{localStorage.setItem('minds-avatar-3d','1')}catch{}});
+  // Seit 06.12.2026 ist 3D für alle an; «0» im Gerät schaltet es nur für Tests und Fehlersuche aus.
+  if(!dreiD)await page.addInitScript(()=>{try{localStorage.setItem('minds-avatar-3d','0')}catch{}});
   // Zeichnet das Modul, zählt es Bilder (jedes WebGL-Bild wird auf die Fläche des Avatars kopiert).
   await page.addInitScript(()=>{window.__bilder=0;const d=CanvasRenderingContext2D.prototype.drawImage;
     CanvasRenderingContext2D.prototype.drawImage=function(...a){if(this.canvas?.classList?.contains('tba-avatar-3d-canvas'))window.__bilder++;return d.apply(this,a)}});
+  if(!neuerStandard)await page.addInitScript(r=>{window.__fakeRows={...(window.__fakeRows||{}),isabella_preferences:[r]}},ALT_GESPEICHERT);
   await page.goto(`http://localhost:${server.address().port}/app/#section=assistant`);
   await page.waitForTimeout(1500);
   return {page,errors,anfragen};
@@ -59,13 +66,12 @@ async function editor(page){
   return page.locator('.office-personal-aussehen');
 }
 
-test('Ohne Schalter: nichts von 3D wird geladen, alles bleibt wie bisher',async()=>{
-  const {page,errors,anfragen}=await boot();
+test('Mit «0» im Gerät (nur Tests und Fehlersuche): nichts von 3D wird geladen; einen Schalter gibt es nicht mehr',async()=>{
+  const {page,errors,anfragen}=await boot({dreiD:false});
   try{
     await page.locator(KOPF+' img').first().waitFor();
     const box=await editor(page);
-    assert.equal(await box.locator('.office-avatar-3d-schalter input').isChecked(),false);
-    assert.match(await box.locator('.office-avatar-3d-schalter').innerText(),/3D-Ansicht testen · nur auf diesem Gerät/);
+    assert.equal(await box.locator('.office-avatar-3d-schalter').count(),0,'kein Schalter «3D-Ansicht testen»');
     assert.equal(await box.getByRole('button',{name:'Drehen'}).isVisible(),false);
     await page.waitForTimeout(500);
     assert.deepEqual(anfragen,[],'weder das Modul noch ein Modell');
@@ -74,13 +80,12 @@ test('Ohne Schalter: nichts von 3D wird geladen, alles bleibt wie bisher',async(
   }finally{await page.close()}
 });
 
-test('Schalter an: WebGL zeichnet im Editor und im Kopf des Chats; drehen und zurücksetzen; aus bringt die Bilder zurück',async()=>{
+test('Für alle: WebGL zeichnet im Editor und im Kopf des Chats; drehen und zurücksetzen; ohne WebGL-Bild die Bilder',async()=>{
   const {page,errors,anfragen}=await boot();
   try{
     const box=await editor(page);
-    await box.locator('.office-avatar-3d-schalter input').check();
     await bereit(page,GROSS);await bereit(page,KOPF);
-    assert.equal(await page.evaluate(()=>localStorage.getItem('minds-avatar-3d')),'1');
+    assert.equal(await page.evaluate(()=>localStorage.getItem('minds-avatar-3d')),null,'nichts im Gerät nötig');
     // Im Editor zeigen die Knöpfe jede Form aus dem Modell: jedes Modell genau einmal geladen.
     await page.waitForFunction(()=>[...document.querySelectorAll('.office-avatar-wahl img')].every(i=>i.src.startsWith('data:image/png')),null,{timeout:60000});
     assert.deepEqual([...new Set(anfragen.map(a=>a.split('?')[0]))].sort(),['cube.glb','dodecahedron.glb','icosahedron.glb','octahedron.glb','office-avatar-3d.js','sphere.glb','tetrahedron.glb']);
@@ -102,15 +107,15 @@ test('Schalter an: WebGL zeichnet im Editor und im Kopf des Chats; drehen und zu
     await box.locator('[data-gruppe="form"][data-wert="icosahedron"]').click();
     await bereit(page,GROSS);
     assert.ok(anfragen.some(a=>a.startsWith('icosahedron.glb')));
-    assert.equal(JSON.parse(await page.locator(KOPF).getAttribute('data-avatar-stand')).form,'cube');
-    // Aus: keine WebGL-Fläche mehr, die Bilder sind wieder da.
-    await box.locator('.office-avatar-3d-schalter input').uncheck();
+    assert.equal(JSON.parse(await page.locator(KOPF).getAttribute('data-avatar-stand')).form,'cube','der gespeicherte Avatar');
+    // Aus (Fehlersuche): keine WebGL-Fläche mehr, die Bilder sind wieder da.
+    await page.evaluate(()=>window.TBA_OFFICE_AVATAR.dreiDSetzen(false));
     assert.equal(await page.locator('.tba-avatar-3d-canvas').count(),0);
     assert.equal(await page.locator(KOPF+' img').first().evaluate(i=>getComputedStyle(i).visibility),'visible');
     assert.equal(await box.getByRole('button',{name:'Drehen'}).isVisible(),false);
-    assert.equal(await page.evaluate(()=>localStorage.getItem('minds-avatar-3d')),null);
+    assert.equal(await page.evaluate(()=>localStorage.getItem('minds-avatar-3d')),'0');
     // Und wieder an: dieselben Stellen zeichnen erneut.
-    await box.locator('.office-avatar-3d-schalter input').check();
+    await page.evaluate(()=>window.TBA_OFFICE_AVATAR.dreiDSetzen(true));
     await bereit(page,KOPF);await bereit(page,GROSS);
     // Der Schalter schreibt nichts in die Datenbank.
     assert.equal(await page.evaluate(()=>(window.__writes||[]).filter(w=>JSON.stringify(w).includes('avatar-3d')||JSON.stringify(w).includes('dreiD')).length),0);
@@ -182,8 +187,8 @@ test('Wechseln im Editor: die alten Bilder blitzen nie auf; Vorschaubilder aus d
     await box.locator('.office-avatar-wahl[data-gruppe="brille"][data-wert="round"]').click();
     await page.waitForFunction(sel=>document.querySelector(sel).__tba3d?.current?.state?.brille==='round',GROSS,{timeout:30000});
     if(FOTOS)await box.screenshot({path:FOTOS+'/3d-editor-vorschau.png'});
-    // Aus: wieder die Bilder der v3 und der alte Name.
-    await box.locator('.office-avatar-3d-schalter input').uncheck();
+    // Aus (Fehlersuche): wieder die Bilder der v3 und der alte Name.
+    await page.evaluate(()=>window.TBA_OFFICE_AVATAR.dreiDSetzen(false));
     assert.equal(await box.locator('.office-avatar-wahl[data-wert="stone"] span').innerText(),'Mineral porös');
     assert.equal(await box.locator('.office-avatar-wahl[data-wert="felt"] span').innerText(),'Filz');
     assert.equal(await box.locator('.office-avatar-wahl[data-gruppe="brille"][data-wert="sonne"]').isVisible(),false,'ohne 3D keine Sonnenbrille');
@@ -197,9 +202,13 @@ test('Blick: beim Schreiben zur Eingabe, beim Arbeiten nach oben, mit der Antwor
   try{
     await bereit(page,KOPF);await mitschreiben(page,KOPF);
     const ziel=()=>page.evaluate(sel=>document.querySelector(sel).__tba3d.blickZiel,KOPF);
-    await page.locator('#chatInput').fill('Hallo');
-    await page.waitForFunction(sel=>(document.querySelector(sel).__tba3d.blickZiel?.y??0)<-.5,KOPF,{timeout:5000});
-    await page.waitForFunction(sel=>document.querySelector(sel).__tba3d.current.parts.eye0.position.y<-.01,KOPF,{timeout:5000});
+    // Schreiben und das nächste Bild in einem Zug: im Software-Zeichnen der Tests kamen nach dem Laden zeitweise länger
+    // als die 1,4 s des Schreib-Blicks keine Bilder (auch vor dem 06.12.2026; der Test schlug dann zufällig fehl).
+    const [zielY,augeY]=await page.evaluate(sel=>{const ein=document.getElementById('chatInput');ein.value='Hallo';
+      ein.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertText',data:'Hallo'}));
+      const v=document.querySelector(sel).__tba3d;v.draw(performance.now()+500);return [v.blickZiel?.y,v.current.parts.eye0.position.y]},KOPF);
+    assert.ok(zielY<-.5,'beim Schreiben schaut er zur Eingabe');
+    assert.ok(augeY<-.01,'die Augen folgen im nächsten Bild');
     await page.waitForFunction(sel=>document.querySelector(sel).__tba3d.blickZiel===null,KOPF,{timeout:6000});
     // Der Assistent arbeitet: im Chat steht die Zeile «… denkt nach».
     await page.evaluate(()=>{const n=document.createElement('div');n.id='isabellaChatActivity';document.getElementById('messages').appendChild(n)});
@@ -228,7 +237,7 @@ test('Freude: beim Wählen einer Form, sobald sie steht, beim Speichern und mit 
     assert.ok(await page.evaluate(sel=>{const v=document.querySelector(sel).__tba3d;v.draw(v.reaktion.t0+540);return v.current.model.position.y},GROSS)>.1,'springt');
     await page.waitForFunction(sel=>document.querySelector(sel).__tba3d.reaktion===null,GROSS,{timeout:8000});
     await box.locator('.office-avatar-wahl[data-gruppe="form"][data-wert="octahedron"]').click();
-    await box.getByRole('button',{name:'Speichern'}).click();
+    await page.locator('.office-assistent-speichern').getByRole('button',{name:'Speichern'}).click();
     await page.waitForFunction(()=>document.querySelector('.office-avatar-status')?.textContent==='Gespeichert.',null,{timeout:10000});
     await box.getByRole('button',{name:'Geste testen'}).click();
     assert.deepEqual(await reaktionen(page,GROSS),['freude','freude','freude'],'dieselbe Form noch einmal: keine Freude');
@@ -290,7 +299,7 @@ test('Augen und Brillen nur in 3D: große Augen, Retro mit sichtbaren Augen, Pil
   try{
     const box=await editor(page);
     await bereit(page,GROSS);
-    assert.equal(await box.locator('[data-gruppe="augen"]').count(),5);
+    assert.equal(await box.locator('[data-gruppe="augen"]').count(),7);
     await box.locator('[data-gruppe="augen"][data-wert="gross"]').click();
     await box.locator('[data-gruppe="brille"][data-wert="retro"]').click();
     await page.waitForFunction(sel=>{const c=document.querySelector(sel).__tba3d?.current;return c?.state.augen==='gross'&&c.state.brille==='retro'},GROSS,{timeout:30000});
@@ -302,6 +311,35 @@ test('Augen und Brillen nur in 3D: große Augen, Retro mit sichtbaren Augen, Pil
     await page.waitForFunction(sel=>document.querySelector(sel).__tba3d?.current?.state.brille==='pilot',GROSS,{timeout:30000});
     await page.waitForTimeout(300);
     assert.equal(await page.evaluate(sel=>document.querySelector(sel).__tba3d.current.parts.eye0.visible,GROSS),false,'hinter dunklen Gläsern keine Augen');
+    assert.deepEqual(errors,[]);
+  }finally{await page.close()}
+});
+
+test('Standard für alle (06.12.2026): Kugel in Filz, Koralle, runde Brille, große Augen; Tippen auf den Avatar öffnet den Editor; ein Speichern',async()=>{
+  const {page,errors}=await boot({width:390,height:760,neuerStandard:true});
+  try{
+    const KOPF_TELEFON='.assistant-identity [data-assistant-avatar]';
+    await bereit(page,KOPF_TELEFON);
+    const stand=JSON.parse(await page.locator(KOPF_TELEFON).getAttribute('data-avatar-stand'));
+    assert.deepEqual([stand.form,stand.oberflaeche,stand.farbe,stand.brille,stand.augen],['sphere','filz','koralle','round','gross']);
+    assert.equal(await page.evaluate(()=>document.documentElement.dataset.avatarFarbe),'koralle','Akzent der Eingabe');
+    // Tippen auf den Avatar über dem Chat öffnet «Mein Assistent».
+    const zeile=page.locator('.assistant-identity[data-bearbeiten]');
+    assert.equal(await zeile.getAttribute('aria-label'),'Assistent bearbeiten');
+    await page.locator('.assistant-identity [data-assistant-avatar]').click();
+    const box=page.locator('.office-personal-aussehen');await box.locator('[data-gruppe="form"]').first().waitFor();
+    // Nur noch der Name, kein Spitzname, keine Anrede, und ein einziges Speichern.
+    assert.equal(await page.locator('form.office-personal-name').isVisible(),false);
+    assert.equal(await page.locator('#modalBody input[name="spitzname"]:visible, #modalBody input[name="rufname"]:visible').count(),0);
+    assert.equal(await page.locator('#modalBody button:visible',{hasText:/^Speichern$/}).count(),1,'ein Speichern');
+    await box.locator('.office-avatar-name input').fill('Agnes');
+    await box.locator('[data-gruppe="augen"][data-wert="laessig"]').click();
+    await page.locator('.office-assistent-speichern button').click();
+    await page.waitForFunction(()=>/Gespeichert/.test(document.querySelector('.office-assistent-speichern .office-avatar-status')?.textContent||''));
+    const schreiben=await page.evaluate(()=>(window.__writes||[]).filter(w=>JSON.stringify(w).includes('isabella_preferences')).map(w=>JSON.stringify(w)));
+    assert.ok(schreiben.some(w=>w.includes('assistant_name')&&w.includes('Agnes')&&!w.includes('spitzname')),'Name gespeichert');
+    assert.ok(schreiben.some(w=>w.includes('assistant_avatar')&&w.includes('laessig')),'Augen gespeichert');
+    assert.equal(await page.locator('.assistant-identity-name').textContent(),'Agnes');
     assert.deepEqual(errors,[]);
   }finally{await page.close()}
 });

@@ -31,10 +31,12 @@
   // Nur in der 3D-Ansicht (Gari, 05.12.2026: «lentes oscuros como los de Dot»). Ohne 3D zeigt das Bild die rechteckige
   // Fassung der v3 (dort ist alles Zubehör weiß); eigene Bilder gibt es dafür nicht.
   // Weitere Brillen und Augen nur in 3D (Gari, 05.12.2026: «¿te animas a probar distintos tipos de ojos? ¿Y de lentes?»).
-  const BRILLEN_3D=[['sonne','Sonnenbrille'],['pilot','Pilot'],['lennon','Lennon'],['retro','Retro']];
-  const BRILLE_TEXT={sonne:'Sonnenbrille',pilot:'Pilotenbrille',lennon:'runde Sonnenbrille',retro:'Retrobrille'};
-  const BRILLE_BILD={sonne:'frame',pilot:'frame',lennon:'round',retro:'round'};
-  const AUGEN=[['punkt','Punkte'],['gross','Groß'],['hoch','Hoch'],['klein','Klein'],['muede','Müde']];
+  // 06.12.2026 (Gari): «cambia el nombre de Lennon por otro» → «Rund dunkel»; dazu die Architektenbrille (rund, dicke
+  // schwarze Fassung wie die von Le Corbusier) und die Augen «Wimpern» und «Lässig» (die «T T» der dots).
+  const BRILLEN_3D=[['sonne','Sonnenbrille'],['pilot','Pilot'],['rundsonne','Rund dunkel'],['retro','Retro'],['architekt','Architekt']];
+  const BRILLE_TEXT={sonne:'Sonnenbrille',pilot:'Pilotenbrille',rundsonne:'runde Sonnenbrille',retro:'Retrobrille',architekt:'Architektenbrille'};
+  const BRILLE_BILD={sonne:'frame',pilot:'frame',rundsonne:'round',retro:'round',architekt:'round'};
+  const AUGEN=[['punkt','Punkte'],['gross','Groß'],['hoch','Hoch'],['klein','Klein'],['muede','Müde'],['wimpern','Wimpern'],['laessig','Lässig']];
   // In der 3D-Ansicht heißen zwei Oberflächen anders, weil das Modell sie anders zeigt als die Bilder der v3.
   // «felt» ist in 3D Kristall (Gari, 05.12.2026: Filz, Fell und Plüsch funktionierten nicht: «¿se puede un cristal?»).
   const NAMEN_3D={stone:'Marmor',felt:'Kristall'};
@@ -50,8 +52,9 @@
   const farbwert=k=>(FARBEN.find(([x])=>x===k)||[])[2]||'';
   const DETAILS=[['ring','Ring'],['clip','Clip']];
   const EBENEN=[...OBERFLAECHEN.map(([k])=>k),'eye0','eye1','eye2','eye3',...BRILLEN.slice(1).map(([k])=>k),...KOPF.map(([k])=>k),...DETAILS.map(([k])=>k)];
-  // Wer noch nichts gewählt hat: Würfel in Porzellan, rechteckige Brille.
-  const STANDARD=Object.freeze({form:'cube',oberflaeche:'ceramic',farbe:'weiss',brille:'frame',kopf:'',ring:false,clip:false,augen:'punkt'});
+  // Standard für alle, bis jede Person ihren eigenen wählt (Gari, 06.12.2026): «la esfera con Filz de color naranja», runde
+  // Brille und große Augen («Quería los ojos grandes como estándar»).
+  const STANDARD=Object.freeze({form:'sphere',oberflaeche:'filz',farbe:'koralle',brille:'round',kopf:'',ring:false,clip:false,augen:'gross'});
   const SCHLUESSEL='assistant_avatar',VERSION=1;
   const name=(liste,k)=>(liste.find(([x])=>x===k)||[])[1]||'';
   const hat=(liste,k)=>liste.some(([x])=>x===k);
@@ -61,8 +64,13 @@
     const form=hat(FORMEN,o.form)?o.form:STANDARD.form;
     let oberflaeche=hat(OBERFLAECHEN,o.oberflaeche)||hat(OBERFLAECHEN_3D,o.oberflaeche)?o.oberflaeche:STANDARD.oberflaeche;
     if(oberflaeche==='pompon'&&form!=='sphere')oberflaeche='filz';
+    // Gespeicherte Avatare (mit «v») ohne Farbe oder Augenform stammen von vor diesen Feldern: sie bleiben weiß mit Punkten,
+    // statt zum neuen Standard (Koralle, müde) zu werden.
+    const alt=Object.prototype.hasOwnProperty.call(o,'v');
     return {form,oberflaeche,
-      farbe:hat(FARBEN,o.farbe)?o.farbe:STANDARD.farbe,brille:hat(BRILLEN,o.brille)||hat(BRILLEN_3D,o.brille)?o.brille:STANDARD.brille,kopf:hat(KOPF,o.kopf)?o.kopf:'',ring:o.ring===true,clip:o.clip===true,augen:hat(AUGEN,o.augen)?o.augen:STANDARD.augen};
+      farbe:hat(FARBEN,o.farbe)?o.farbe:alt&&!('farbe' in o)?'weiss':STANDARD.farbe,
+      brille:hat(BRILLEN,o.brille)||hat(BRILLEN_3D,o.brille)?o.brille:STANDARD.brille,kopf:hat(KOPF,o.kopf)?o.kopf:'',ring:o.ring===true,clip:o.clip===true,
+      augen:hat(AUGEN,o.augen)?o.augen:alt&&!('augen' in o)?'punkt':STANDARD.augen};
   }
   // Reihenfolge der WebP-Rückfallebene und der Editor-Miniaturen (layers()): Oberfläche, Ring, Kopf, Clip, Augen, Brille.
   function ebenen(s,pose=0){
@@ -99,11 +107,11 @@
     const cacheSchreiben=(user,s)=>{try{w.localStorage.setItem(CACHE,JSON.stringify({user,value:normal(s)}))}catch{}};
     const cacheLoeschen=()=>{try{w.localStorage.removeItem(CACHE)}catch{}};
 
-    // 3D (Serie Blanca 3D von Dot, 05.12.2026): vorerst ein Test je Gerät, eingeschaltet im Editor mit «3D-Ansicht testen».
-    // Ohne den Schalter bleibt alles bei den WebP-Ebenen; Modul und Modelle werden dann gar nicht geladen.
-    // Mit ihm bleibt die WebP-Ansicht im DOM, bis ein echtes WebGL-Bild vorliegt, und ist der Rückfall, wenn WebGL fehlt.
+    // 3D für alle seit 06.12.2026 (Gari: «quita ya la opción de 3D-Ansicht testen y ponlo ahora ya para todos en 3D»).
+    // Die WebP-Ansicht bleibt im DOM, bis ein echtes WebGL-Bild vorliegt, und ist der Rückfall, wenn WebGL fehlt.
+    // «0» im Speicher des Geräts schaltet 3D aus (nur für Tests und Fehlersuche, ohne Knopf).
     const DREI_D='minds-avatar-3d';
-    const dreiD=()=>{try{return w.localStorage.getItem(DREI_D)==='1'}catch{return false}};
+    const dreiD=()=>{try{return w.localStorage.getItem(DREI_D)!=='0'}catch{return true}};
     let liveImport;
     const vorschauBilder=new Map();
     const liveSetzen=(el,view,z,stand)=>void view.set(z).then(ok=>{
@@ -154,7 +162,7 @@
       if(w.TBA_AVATAR_3D){mount();return;}
       if(el.dataset.avatarPending===stand)return;
       el.dataset.avatarPending=stand;
-      liveImport??=import('./office-avatar-3d.js?v=10').catch(()=>null);
+      liveImport??=import('./office-avatar-3d.js?v=11').catch(()=>null);
       void liveImport.then(mount);
     };
     function zeichnen(el,s=zustand,pose=0){
@@ -199,9 +207,10 @@
       try{img.src=datei(JSON.parse(el.dataset.avatarStand),'eye'+p)}catch{}
     }
     function dreiDSetzen(an){
-      try{if(an)w.localStorage.setItem(DREI_D,'1');else w.localStorage.removeItem(DREI_D)}catch{}
+      try{if(an)w.localStorage.removeItem(DREI_D);else w.localStorage.setItem(DREI_D,'0')}catch{}
       if(!an)d.querySelectorAll('.assistant-avatar').forEach(el=>el.__tba3d?.destroy());
       alleFuellen(d);
+      try{w.dispatchEvent(new w.CustomEvent('minds-avatar-3d-wechsel'))}catch{}
     }
     function alleFuellen(root=d){
       if(root.matches?.('[data-assistant-avatar]'))zeichnen(root);
@@ -253,12 +262,28 @@
       return zustand;
     }
 
+    // Tippen auf den Avatar im Chat öffnet «Mein Assistent» (Gari, 06.12.2026: «lo más práctico e intuitivo sería picarle
+    // al icono del asistente y que aparezca el menú para modificarlo»): auf dem Telefon die Zeile über dem Chat, am
+    // Rechner der Avatar im Kopf des Chat-Panels.
+    function bearbeitbar(ziel){
+      if(!ziel||ziel.dataset.bearbeiten)return;
+      ziel.dataset.bearbeiten='';ziel.setAttribute('role','button');ziel.tabIndex=0;ziel.removeAttribute('aria-hidden');
+      ziel.setAttribute('aria-label','Assistent bearbeiten');ziel.title='Assistent bearbeiten';
+    }
+    function bearbeitenOeffnen(e){
+      const ziel=e.target.closest?.('[data-bearbeiten]');if(!ziel)return;
+      if(e.type==='keydown'&&e.key!=='Enter'&&e.key!==' ')return;
+      e.preventDefault();void w.TBA_OFFICE_PERSONAL?.openPanel?.();
+    }
+    d.addEventListener('click',bearbeitenOeffnen);d.addEventListener('keydown',bearbeitenOeffnen);
+    const kopfAvatare=root=>root.querySelectorAll?.('.desk-panel[data-desk-panel="chat"] .desk-panel-head .assistant-avatar').forEach(bearbeitbar);
     // Auf dem Telefon (ohne Panel-Kopf) steht der Avatar mit dem Namen über dem Chat.
     function chatZeile(){
       const scroll=d.querySelector('#assistantScreen .assistant-scroll');
       if(!scroll||scroll.querySelector('.assistant-identity'))return;
       const zeile=d.createElement('div');zeile.className='assistant-identity';
       zeile.innerHTML='<span class="assistant-avatar" data-assistant-avatar aria-hidden="true"></span><span class="assistant-identity-name" data-assistant-name></span>';
+      bearbeitbar(zeile);
       zeile.querySelector('[data-assistant-name]').textContent=(w.MINDS_ASSISTANT_NAME?.()||'KI-Assistent');
       scroll.insertBefore(zeile,scroll.firstChild);
       zeichnen(zeile.firstChild);
@@ -270,6 +295,21 @@
       let vorschau=normal(zustand),hinweisText='',wartetAufModul=false,modulFehlt=false;
       const el=(tag,cls,text)=>{const e=d.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
       box.replaceChildren();box.classList.add('office-avatar-editor');
+      // Ein einziges «Speichern» für «Mein Assistent» (Gari, 06.12.2026: «hay muchos botones de speichern, quizá habrá
+      // que reducirlo a solo uno»): der Name steht hier, Spitzname und Anrede gibt es nicht mehr («siempre debe usar el
+      // nombre del usuario»); der Block «Name» des Panels (office-personal.js aus Window) bleibt verborgen.
+      const panel=box.parentElement,P=w.TBA_OFFICE_PERSONAL;
+      const alterName=panel?.querySelector('form.office-personal-name');
+      if(alterName){alterName.hidden=true;const h=alterName.previousElementSibling;if(h?.tagName==='H3')h.hidden=true;}
+      let nameStart='',nameEingabe=null;
+      if(typeof P?.saveAssistantName==='function'){
+        box.appendChild(el('h3',null,'Name'));
+        // Wie die übrigen Formulare im Office («form»: kleine Beschriftung, Feld mit runden Ecken).
+        const feld=el('div','form office-avatar-name'),beschriftung=el('label');beschriftung.appendChild(el('span',null,'Wie soll dein Assistent heißen?'));
+        nameEingabe=el('input');nameEingabe.type='text';nameEingabe.maxLength=40;nameEingabe.autocomplete='off';nameEingabe.placeholder='KI-Assistent';
+        const jetzt=String(P.assistantName?.()||'');nameStart=jetzt==='KI-Assistent'?'':jetzt;nameEingabe.value=nameStart;
+        beschriftung.appendChild(nameEingabe);feld.appendChild(beschriftung);box.appendChild(feld);
+      }
       box.appendChild(el('h3',null,'Aussehen'));
       const buehne=el('div','office-avatar-buehne');
       const gross=el('span','assistant-avatar assistant-avatar--gross');gross.setAttribute('role','img');gross.dataset.avatarVorschau='';
@@ -312,7 +352,7 @@
       const aktionen=el('div','office-avatar-aktionen');
       const geste=el('button','secondary','Geste testen');geste.type='button';
       const standard=el('button','secondary','Standard');standard.type='button';
-      const sichern=el('button',null,'Speichern');sichern.type='button';
+      const sichern=el('button','primary','Speichern');sichern.type='button';
       const dreher=el('button','secondary','Drehen');dreher.type='button';
       dreher.setAttribute('aria-label','Avatar nach rechts drehen');
       const frontal=el('button','secondary','Blick zurücksetzen');frontal.type='button';
@@ -325,13 +365,16 @@
           if(!gross.__tba3d)return;e.preventDefault();gross.__tba3d.turn(e.key==='ArrowLeft'?-.22:.22);
         }
       });
-      aktionen.append(geste,dreher,frontal,standard,sichern);box.appendChild(aktionen);
-      const status=el('p','small office-avatar-status');status.setAttribute('role','status');box.appendChild(status);
-      const schalter=el('label','settings-check office-avatar-3d-schalter');
-      const dreiDKnopf=el('input');dreiDKnopf.type='checkbox';dreiDKnopf.checked=dreiD();
-      const dreiDText=el('span',null,'3D-Ansicht testen');dreiDText.appendChild(el('small',null,' · nur auf diesem Gerät; aus bringt die bisherige Ansicht zurück'));
-      schalter.append(dreiDKnopf,dreiDText);box.appendChild(schalter);
-      dreiDKnopf.addEventListener('change',()=>{dreiDSetzen(dreiDKnopf.checked);zeigen()});
+      aktionen.append(geste,dreher,frontal,standard);box.appendChild(aktionen);
+      // Die Leiste mit dem einen «Speichern» steht unten im Panel und bleibt beim Scrollen sichtbar.
+      const leiste=el('div','office-assistent-speichern');
+      const status=el('p','small office-avatar-status');status.setAttribute('role','status');
+      leiste.append(status,sichern);(panel||box).appendChild(leiste);
+      if(panel){try{new w.MutationObserver(()=>{if(leiste.isConnected&&panel.lastElementChild!==leiste)panel.appendChild(leiste)}).observe(panel,{childList:true})}catch{}}
+      let regelnGeaendert=false;
+      panel?.addEventListener('input',e=>{if(e.target.closest?.('form.office-personal-rules'))regelnGeaendert=true});
+      panel?.addEventListener('click',e=>{if(e.target.closest?.('form.office-personal-rules button'))regelnGeaendert=true});
+      nameEingabe?.addEventListener('input',()=>{chatName.textContent=nameEingabe.value.trim()||'KI-Assistent'});
 
       function vorschau3d(img,z){
         // In der Farbe des Avatars (Gari, 05.12.2026, Bildschirmfoto: weiße Formen auf weißen Knöpfen sah man kaum).
@@ -343,7 +386,7 @@
         img.style.visibility='hidden';
         if(!w.TBA_AVATAR_3D?.bild){
           // Einmal laden; kommt das Modul nicht (offline, blockiert), zeigen die Knöpfe die bisherigen Bilder.
-          if(!wartetAufModul){wartetAufModul=true;liveImport??=import('./office-avatar-3d.js?v=10').catch(()=>null);
+          if(!wartetAufModul){wartetAufModul=true;liveImport??=import('./office-avatar-3d.js?v=11').catch(()=>null);
             void liveImport.then(()=>{wartetAufModul=false;modulFehlt=!w.TBA_AVATAR_3D?.bild;
               if(box.isConnected){box.querySelectorAll('img[data-bild3d]').forEach(i=>delete i.dataset.bild3d);zeigen()}})}
           return;
@@ -400,19 +443,31 @@
       });
       standard.addEventListener('click',()=>{vorschau=normal(STANDARD);hinweisText='';zeigen()});
       sichern.addEventListener('click',async()=>{
-        sichern.disabled=true;status.textContent='';
-        try{await speichern(vorschau);status.textContent='Gespeichert.';gross.__tba3d?.react?.('freude')}
-        catch(e){status.textContent='Nicht gespeichert: '+String(e?.message||e)}
-        finally{sichern.disabled=false}
+        sichern.disabled=true;status.textContent='Speichert …';
+        const fehler=[];let geaendert=false;
+        if(nameEingabe&&nameEingabe.value.trim()!==nameStart){
+          try{await P.saveAssistantName({name:nameEingabe.value.trim()});nameStart=nameEingabe.value.trim();geaendert=true}
+          catch(e){fehler.push('Name: '+String(e?.message||e))}
+        }
+        if(JSON.stringify(normal(vorschau))!==JSON.stringify(normal(zustand))){
+          try{await speichern(vorschau);geaendert=true;gross.__tba3d?.react?.('freude')}
+          catch(e){fehler.push('Aussehen: '+String(e?.message||e))}
+        }
+        const regeln=panel?.querySelector('form.office-personal-rules');
+        if(regeln&&regelnGeaendert){regelnGeaendert=false;geaendert=true;regeln.requestSubmit()}
+        status.textContent=fehler.length?'Nicht gespeichert: '+fehler.join(' · '):geaendert?'Gespeichert.':'Nichts geändert.';
+        sichern.disabled=false;
       });
       const umbenannt=ev=>{if(!box.isConnected){w.removeEventListener('minds-assistant-name',umbenannt);return}chatName.textContent=ev.detail?.name||chatName.textContent};
       w.addEventListener('minds-assistant-name',umbenannt);
+      const gewechselt=()=>{if(!box.isConnected){w.removeEventListener('minds-avatar-3d-wechsel',gewechselt);return}zeigen()};
+      w.addEventListener('minds-avatar-3d-wechsel',gewechselt);
       zeigen();
     }
 
     // Neue Stellen (der Panel-Kopf wird neu gebaut) bekommen den Avatar ohne Umweg.
     try{
-      new w.MutationObserver(liste=>{for(const m of liste)for(const n of m.addedNodes)if(n.nodeType===1)alleFuellen(n)})
+      new w.MutationObserver(liste=>{for(const m of liste)for(const n of m.addedNodes)if(n.nodeType===1){alleFuellen(n);kopfAvatare(n.parentElement||n)}})
         .observe(d.body,{childList:true,subtree:true});
     }catch{}
     sb?.auth?.onAuthStateChange?.((_e,session)=>{
@@ -422,7 +477,7 @@
       void laden();
     });
     w.TBA_OFFICE_AVATAR=Object.freeze({editor,laden,speichern,zeichnen,zustand:()=>normal(zustand),normal,STANDARD,dreiD,dreiDSetzen});
-    chatZeile();alleFuellen(d);planen();
+    chatZeile();alleFuellen(d);kopfAvatare(d);planen();
     if(sb)void laden();
   }
 
