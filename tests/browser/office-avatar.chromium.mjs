@@ -272,6 +272,36 @@ test('Lädt kein Bild, verschwindet nur der Avatar; Chat und Panel funktionieren
   }finally{await page.close()}
 });
 
+test('«Was … sich gemerkt hat»: der Name einer Seite öffnet sie, mit ihrer Art; Erinnerungen bleiben eine Zeile; Vergessen bleibt',async()=>{
+  // Synthetische Einträge (keine echten Daten): zwei Seiten und eine Erinnerung.
+  const {page,errors}=await boot({width:390,height:844,rows:{
+    isabella_entities:[
+      {id:'e1',user_id:UID,name:'Person A',entity_type:'person',metadata:{page:'Fachplanung Tragwerk; schreibt lieber Mails als zu telefonieren.',origin:'isabella_dream'}},
+      {id:'e2',user_id:UID,name:'Assistent',entity_type:'isabella',metadata:{page:'Antwortet knapp und fragt nach, wenn etwas fehlt.',origin:'isabella_dream'}},
+      {id:'e3',user_id:UID,name:'Ohne Seite',entity_type:'person',metadata:{origin:'isabella_dream'}}],
+    isabella_memories:[{id:'m1',user_id:UID,content:'Morgens zuerst die Termine.',status:'active',created_at:'2026-12-01T08:00:00Z'}]}});
+  try{
+    await editor(page);
+    const seiten=page.locator('details.office-personal-seite');
+    await seiten.first().waitFor();
+    assert.equal(await seiten.count(),2,'nur Einträge mit Seite');
+    assert.equal(await seiten.nth(0).locator('summary').innerText(),'Person A Person');
+    assert.equal(await seiten.nth(1).locator('.office-personal-seite-art').innerText(),'über sich');
+    const text=seiten.nth(0).locator('.office-personal-seite-text');
+    assert.equal(await text.isVisible(),false,'zu, bis man den Namen antippt');
+    await seiten.nth(0).locator('summary').click();
+    assert.equal(await text.isVisible(),true);
+    assert.equal(await text.innerText(),'Fachplanung Tragwerk; schreibt lieber Mails als zu telefonieren.');
+    if(FOTOS)await page.locator('#modal').screenshot({path:FOTOS+'/gemerkte-seiten.png'});
+    // Die Erinnerung bleibt eine Zeile mit ihrem Text; «Vergessen» steht neben jedem Eintrag.
+    const zeilen=page.locator('#modalBody > .office-personal-memory-row');
+    assert.equal(await zeilen.count(),3);
+    assert.equal(await zeilen.nth(0).locator('span').innerText(),'Morgens zuerst die Termine.');
+    assert.equal(await zeilen.getByRole('button',{name:'Persönlichen Eintrag vergessen'}).count(),3);
+    assert.deepEqual(errors,[]);
+  }finally{await page.close()}
+});
+
 test('Lesbarkeit in 40 px auf hellem und dunklem Grund (Bilder für den Bericht)',async()=>{
   if(!FOTOS)return;
   const {page}=await boot();

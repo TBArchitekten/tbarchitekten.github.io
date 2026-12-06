@@ -109,6 +109,15 @@
 #modalBody:has(> .office-personal-aussehen) .office-personal-memory-row > input[type="text"]:focus{outline:3px solid var(--m-blue-ring);
   border-color:var(--m-composer-focus-border)}
 #modalBody:has(> .office-personal-aussehen) .office-personal-memory-row > button{flex:none}
+/* «Was … sich gemerkt hat»: eine Seite je Person oder Thema; der Name öffnet sie (Gari, 06.12.2026: «solo aparecen
+   nombres y no el contexto»). Daneben bleibt «Vergessen». */
+#modalBody:has(> .office-personal-aussehen) .office-personal-memory-row:has(> .office-personal-seite){align-items:flex-start;
+  padding:2px 0;border-bottom:1px solid var(--m-border-soft)}
+#modalBody:has(> .office-personal-aussehen) .office-personal-seite{flex:1;min-width:0}
+#modalBody:has(> .office-personal-aussehen) .office-personal-seite > summary{cursor:pointer;padding:11px 0;font-weight:560;color:var(--m-ink)}
+#modalBody:has(> .office-personal-aussehen) .office-personal-seite-art{margin-left:4px;font-weight:400;font-size:13px;color:var(--m-ink-faint)}
+#modalBody:has(> .office-personal-aussehen) .office-personal-seite-text{margin:0 0 12px;white-space:pre-wrap;font-size:15px;line-height:1.5;
+  color:var(--m-ink-soft)}
 /* Tippen auf den Avatar im Chat öffnet «Mein Assistent». */
 [data-bearbeiten]{cursor:pointer}
 /* Über dem Chat lässt die Zeile Tippen durch; Avatar und Name nehmen es an. */
