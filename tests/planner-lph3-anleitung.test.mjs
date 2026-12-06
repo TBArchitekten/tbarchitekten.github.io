@@ -114,4 +114,6 @@ test('Karten und Listen laden die Codes und zeigen sie mit Bedeutung',()=>{
   for(const s of ["codesLink(code)","codesLink(doc.code)","codesLink('L3.ENV.1')","codesLink('L3.MAP.1')","codesLink(b.text)","codesLink(projektName()+' · '+doc.untertitel)"])
     assert.ok(pd.includes(s),s);
   assert.match(pd,/const codesLink=t=>window\.TBA_LPH3_CODES\?window\.TBA_LPH3_CODES\.verlinke\(esc\(t\),'\.\/'\):esc\(t\);/);
+  // Im Muster-Planner neben «Anleitung» der Sprung zur Tabelle.
+  assert.match(read('app/work.js'),/<a href="\.\.\/planner-lph3-hilfe\.html#alle-codes" class="work-muster-return" title="[^"]+">Codes<\/a>/);
 });
