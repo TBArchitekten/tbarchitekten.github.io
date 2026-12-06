@@ -36,6 +36,8 @@ const ROWS={
     aufgabe('k-rest','Protokoll schreiben',{due_date:'2026-12-18',metadata:{planning:{estimated_minutes:90}}}),
     aufgabe('k-fertig','Bemusterung vorbereiten',{due_date:'2026-12-08',completed_at:'2026-12-09T08:00:00Z'}),
     aufgabe('k-kollegin','Aufgabe einer Kollegin',{user_id:KOLLEGIN,due_date:'2026-12-10'}),
+    // Vier weitere über die ganze Woche: das Band zeigt vier Bahnen, die fünfte steht hinter «＋ 1 weitere».
+    ...[1,2,3,4].map(n=>aufgabe('k-m'+n,'Lange Aufgabe '+n,{start_date:'2026-12-07',due_date:'2026-12-11'})),
   ],
   isabella_events:[{id:'ev-1',client_key:'ev-1',user_id:ICH,title:'Baubesprechung',starts_at:'2026-12-10T10:00:00',ends_at:'2026-12-10T11:30:00',
     all_day:false,project_id:P,metadata:{},updated_at:jetzt}],
@@ -81,6 +83,14 @@ test('Woche: Karten, Last, Band, Überfällig und Ohne Tag; Ziehen und «Tag» �
     assert.match(await band.getAttribute('style'),/grid-column:1 \/ span 5/);
     assert.match(await band.innerText(),/Werkplanung Fassade · bis Fr 11\.12\./);
     assert.equal(await page.locator('.aw-karte[data-aw-key="k-lang"]').count(),0,'mehrtägig zählt erst in einem Tag');
+    assert.equal(await page.locator('.aw-band').count(),4,'vier Bahnen');
+    const mehr=page.locator('[data-aw-band-mehr]');
+    assert.equal(await mehr.innerText(),'＋ 1 weitere mehrtägige Aufgabe');
+    await mehr.click();
+    assert.equal(await page.locator('.aw-band').count(),5);
+    assert.equal(await page.locator('[data-aw-band-mehr]').innerText(),'Weniger zeigen');
+    await page.locator('[data-aw-band-mehr]').click();
+    assert.equal(await page.locator('.aw-band').count(),4);
     assert.match(await page.locator('.aw-liste-ueberfaellig > summary').innerText(),/Überfällig\s*1/);
     assert.match(await page.locator('.aw-liste-ueberfaellig .aw-karte[data-aw-key="k-alt"] .aw-meta').innerText(),/fällig Fr 4\.12\./);
     assert.match(await page.locator('.aw-liste-ohne > summary').innerText(),/Ohne Tag\s*1/);

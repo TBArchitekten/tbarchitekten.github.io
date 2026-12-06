@@ -4106,7 +4106,9 @@ function week(){
  * Beginn und Fälligkeit des Projekts bleiben. Eigene Klassen, damit die Datums-Ziehen des Kalenders nicht greifen. */
 const aufgabenTage={at:0,rows:[],loading:false,fehlt:false,version:0,offen:0};
 const awOffen={ueberfaellig:true,ohne:false};
-let awQueue=Promise.resolve(),awDrag=null,awScroll={woche:'',left:0};
+let awQueue=Promise.resolve(),awDrag=null,awScroll={woche:'',left:0},awBandAlle=false;
+// Viele mehrtägige Aufgaben in einer Woche: vier Bahnen, der Rest hinter «＋ n weitere», damit die Tage oben bleiben.
+const AW_BAND_MAX=4;
 const awTmp=new Map();
 function loadAufgabenTage(force=false){
   const sb=window.MINDS_SUPABASE;
@@ -4155,7 +4157,8 @@ function aufgabenWoche(){
   const m=M.build({tasks:state.tasks,events:state.events,other:otherCalendar.rows,fristen:akteFristen.rows,tage:aufgabenTage.rows,weekStart:woche,today:heute});
   const scroller=box.querySelector('.aw-scroller');
   if(scroller&&awScroll.woche===woche)awScroll.left=scroller.scrollLeft;
-  const cols=m.columns.length,lanes=m.band.lanes;
+  const cols=m.columns.length,zuViele=m.band.lanes>AW_BAND_MAX,lanes=zuViele&&!awBandAlle?AW_BAND_MAX:m.band.lanes;
+  const versteckt=m.band.items.filter(s=>s.lane>=lanes).length,mehrZeile=zuViele?1:0;
   let h='<div class="aw" data-aw-root><div class="aw-oben">';
   if(m.live)h+='<div class="aw-seiten">'+awListe('ueberfaellig','Überfällig',m.ueberfaellig,'Nichts überfällig.')+
     awListe('ohne','Ohne Tag',m.ohneTag,'Alle Aufgaben haben einen Tag.')+'</div>';
@@ -4171,14 +4174,16 @@ function aufgabenWoche(){
       (d.load.capacity?`<div class="aw-balken" aria-hidden="true"><i style="width:${pct}%"></i></div>`:'')+'</div>';
   });
   for(const s of m.band.items){
+    if(s.lane>=lanes)continue;
     const t=s.task;
     h+=`<div class="aw-band ${s.done?'ist-erledigt':''} ${s.continuesBefore?'weiter-links':''} ${s.continuesAfter?'weiter-rechts':''}" style="grid-column:${s.col} / span ${s.length};grid-row:${2+s.lane};--item-color:${itemColor(t)}" ${s.done||!m.live?'':'draggable="true"'} data-aw-card data-aw-key="${esc(s.key)}" data-aw-art="band" data-aw-von="">`+
       `<button type="button" class="aw-band-titel" data-aw-open="${esc(s.key)}" title="${esc(t.title)} · ${esc(awTagKurz(s.von))} bis ${esc(awTagKurz(s.bis))}">${s.done?'✓ ':''}${esc(t.title)}<span class="aw-band-zeit"> · bis ${esc(awTagKurz(s.bis))}</span></button>`+
       (s.done||!m.live?'':`<button type="button" class="aw-tag-knopf" data-aw-menu="${esc(s.key)}" data-aw-art="band" data-aw-von="" aria-haspopup="menu" aria-label="An einem Tag planen: ${esc(t.title)}">＋ Tag</button>`)+'</div>';
   }
+  if(zuViele)h+=`<button type="button" class="aw-band-mehr" style="grid-column:1 / -1;grid-row:${2+lanes}" data-aw-band-mehr aria-expanded="${awBandAlle}">${awBandAlle?'Weniger zeigen':`＋ ${versteckt} weitere mehrtägige ${versteckt===1?'Aufgabe':'Aufgaben'}`}</button>`;
   m.columns.forEach((d,i)=>{
     const ziel=d.date>=heute?` data-aw-drop="${d.date}"`:'';
-    h+=`<div class="aw-tag ${d.isToday?'ist-heute':''} ${d.isPast?'ist-vorbei':''}" style="grid-column:${i+1};grid-row:${2+lanes}" data-aw-datum="${d.date}"${ziel}>`;
+    h+=`<div class="aw-tag ${d.isToday?'ist-heute':''} ${d.isPast?'ist-vorbei':''}" style="grid-column:${i+1};grid-row:${2+lanes+mehrZeile}" data-aw-datum="${d.date}"${ziel}>`;
     for(const f of d.fristen)h+=`<button type="button" class="aw-frist" data-frist-project="${esc(f.projectKey)}" title="Frist · ${esc(f.project||'')}">Frist · ${esc(f.title)}</button>`;
     for(const e of d.ganztags)h+=e.otherAccount?`<div class="aw-termin ist-fremd" title="${esc(otherTitle(e))}">${esc(e.title)}</div>`:
       `<button type="button" class="aw-termin" data-aw-termin="${esc(e.id)}">Ganztägig · ${esc(e.title)}</button>`;
@@ -4211,6 +4216,7 @@ function bindAufgabenWoche(m,woche){
     scroller.addEventListener('scroll',()=>{awScroll.left=scroller.scrollLeft;awMenueZu()},{passive:true});
   }
   root.querySelectorAll('[data-aw-liste]').forEach(d=>d.addEventListener('toggle',()=>{awOffen[d.dataset.awListe]=d.open}));
+  root.querySelector('[data-aw-band-mehr]')?.addEventListener('click',()=>{awBandAlle=!awBandAlle;renderCalendar()});
   root.querySelectorAll('[data-aw-open]').forEach(b=>b.onclick=e=>{e.stopPropagation();editItem('task',b.dataset.awOpen)});
   root.querySelectorAll('[data-aw-termin]').forEach(b=>b.onclick=e=>{e.stopPropagation();editItem('event',b.dataset.awTermin)});
   root.querySelectorAll('[data-aw-menu]').forEach(b=>b.onclick=e=>{e.stopPropagation();awMenue(b,m)});

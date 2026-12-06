@@ -11,7 +11,7 @@ Das Modell steht in `app/aufgaben-woche.js` (ohne DOM, getestet in `tests/office
 - **Eigener Arbeitstag zuerst:** Hat die Aufgabe eigene Arbeitstage (siehe unten), liegt sie an diesen Tagen. Eine Aufgabe kann mehrere Tage haben.
 - **Sonst bestimmen die Daten des Projekts den Platz:**
   - Eine eintägige Aufgabe liegt an ihrem Datum.
-  - Eine mehrtägige steht nur im **Band** über den Tagen. Sie zählt erst mit, wenn man sie in einen Tag zieht oder mit «＋ Tag» einplant.
+  - Eine mehrtägige steht nur im **Band** über den Tagen. Sie zählt erst mit, wenn man sie in einen Tag zieht oder mit «＋ Tag» einplant. Das Band zeigt höchstens vier Bahnen; der Rest steht hinter «＋ n weitere mehrtägige Aufgaben».
   - Eine Aufgabe ohne Datum steht unter **«Ohne Tag»**.
 - **Laufende Woche, vergangene Tage:** Dort steht nur Erledigtes.
   - Was ich für einen vergangenen Tag geplant und nicht erledigt habe, steht heute, mit «offen seit Mo 7.12.».
