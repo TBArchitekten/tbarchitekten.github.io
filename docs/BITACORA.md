@@ -24,7 +24,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: node 793 grün; Chromium: Avatar, Avatar 3D und Nachrichten grün, dazu Chat-Eingabe, App-Start und Eingabe; Bilder in iPhone-Auflösung (Standard, neue Augen, Architekt, Sonnenbrillen ohne Glanz, Panel am Telefon und am Desktop). Gemessen im Software-Zeichnen der Tests: Kugel in Filz mit Brille etwa 9 Bilder je Sekunde, Porzellan 60 (auf echten Grafikkarten kein Unterschied).
 - Quedó pendiente o sin probar: Garis Urteil am iPhone. In Window gibt es Spitzname und Anrede noch (`office-personal.js` und der Motor sind Window-Dateien; das Office blendet die Felder nur aus). Die Zeilen «Wünsche aus dem Team» (nur Admin) haben weiter je ein eigenes «Speichern».
 - Riesgos o decisiones que necesitan a Gari: Die Akzentfarbe folgt dem Avatar, also sind Cursor und Hauptknöpfe für alle ohne eigene Wahl jetzt koralle statt blau.
-- PR: (folgt)
+- PR: #299
 
 ---
 

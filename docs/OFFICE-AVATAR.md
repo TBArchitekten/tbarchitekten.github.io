@@ -205,8 +205,8 @@ Ziehen) und mit «Blick zurücksetzen» wieder nach vorn stellen.
   - *Panel:* Felder und Knöpfe von «Mein Assistent» sehen im Office aus wie die übrigen Formulare (vorher
     Browser-Standard, die Datei aus Window bringt keine Gestaltung mit); die Leiste mit «Speichern» deckt auch den
     unteren Rand des Fensters ab.
-  - *Leistung:* Im Software-Zeichnen der Tests (SwiftShader) schafft die Kugel in Filz mit Brille etwa 9 Bilder je
-    Sekunde, Porzellan 60; auf Geräten mit Grafikkarte ist das kein Unterschied. Chrome schaltet WebGL ohne Grafikkarte
-    inzwischen ab, dann zeigt das Office die Bilder.
+  - *Leistung:* Im Software-Zeichnen (SwiftShader, wie in den Tests und auf Rechnern ohne Grafikbeschleunigung, etwa
+    in manchen Remote-Desktop-Sitzungen) schafft die Kugel in Filz mit Brille etwa 9 Bilder je Sekunde, Porzellan 60;
+    auf Geräten mit Grafikkarte ist das kein Unterschied. Fehlt WebGL ganz, zeigt das Office die Bilder.
 - **Nicht im Repository:** die bearbeitbaren Blender-Dateien und Dots Bauskript (in Dots Paket bei Gari).
 - Tests: `tests/office-avatar-3d.test.mjs`, `tests/browser/office-avatar-3d.chromium.mjs` (WebGL 2 in Software).
