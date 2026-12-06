@@ -31,7 +31,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: node 810 grün; Chromium neu (Rückgängig, Strg+Z, Löschen und Zurückholen mit Nummer und Kennung, Spalten umbenennen/ausblenden/Breite, PDF mit Stand, Stände, Excel mit Kopfzeile) grün; Projektdokumente (13), Mustermappe (12), Wissen (12), Projektstart-Texte (4), Kostenvergleich (6), Zahlen grün; PDF über Chromium auf A4 quer angesehen.
 - Quedó pendiente o sin probar: die Abnahme in der Datenbank nach dem Merge; Garis Blick. Aus Punkt 9 noch offen: angelegte Listen als Zeilen statt Karten; der Assistent im Gespräch statt «KI fragen» (braucht Vorschläge zum Ändern und Löschen von Zeilen in der Engine, zuerst in Window).
 - Riesgos o decisiones que necesitan a Gari: Spalten gelten für alle im Projekt (nicht je Person); ob das PDF statt der sichtbaren Spalten immer alle drucken soll.
-- PR: (folgt)
+- PR: #307
 
 ---
 
