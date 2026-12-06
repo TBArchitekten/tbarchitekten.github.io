@@ -24,7 +24,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: node 803 grün; Chromium Aufgaben (PC und Telefon) grün; Bild am PC.
 - Quedó pendiente o sin probar: Garis Blick mit seinen echten Aufgaben.
 - Riesgos o decisiones que necesitan a Gari: keine.
-- PR: (folgt)
+- PR: #304
 
 ---
 
