@@ -70,13 +70,17 @@ test('Einbindung: Bereich «werkzeug» mit Rahmen, Seitenleiste markiert «Tools
   assert.match(app,/const WINDOW_SECTIONS=\[[^\]]*'plans','werkzeug',/);
   assert.match(app,/\['projects','plans','werkzeug'\]\.includes\(name\)&&x\.dataset\.nav==='tools'/);
   assert.match(app,/if\(name==='werkzeug'\)whenLoaded\(\(\)=>\{if\(state\.screen==='werkzeug'\)window\.TBA_OFFICE_WERKZEUG\?\.zeigen\?\.\(\)\}\);/);
-  assert.ok(index.indexOf('./office-projects.js?v=office67')<index.indexOf('./office-werkzeug.js?v=1'));
-  for(const v of ['./shell.js?v=office77','./app.js?v=office86','./office.css?v=office53'])assert.ok(index.includes(v),v);
+  assert.ok(index.indexOf('./office-projects.js?v=office68')<index.indexOf('./office-werkzeug.js?v=1'));
+  for(const v of ['./shell.js?v=office78','./app.js?v=office86','./office.css?v=office53'])assert.ok(index.includes(v),v);
 });
 
 test('Werkzeugkarten und der neue Terminplan öffnen über das Modul; ohne Modul wie bisher',()=>{
   const p=read('app/office-projects.js');
-  assert.doesNotMatch(p,/window\.location\.(href=|assign\()'\.\.\//,'kein Sprung mehr aus der App');
+  // Ausnahme (07.12.2026): der Muster-Planner ist Teil der App (Work). Seine Karte lädt die App über muster-planner.html
+  // neu, weil die Tab-Leiste der iPhone-App einen reinen #-Wechsel abfängt.
+  const MUSTER="document.getElementById('officeToolsMusterPlanner')?.addEventListener('click',()=>{window.location.href='../muster-planner.html'});";
+  assert.ok(p.includes(MUSTER));
+  assert.doesNotMatch(p.replace(MUSTER,''),/window\.location\.(href=|assign\()'\.\.\//,'kein Sprung mehr aus der App');
   assert.match(p,/function werkzeugOeffnen\(href\)\{\n  const werkzeug=window\.TBA_OFFICE_WERKZEUG;\n  if\(werkzeug\)void werkzeug\.oeffnen\(href\);else window\.location\.href=href;\n\}/);
   for(const [id,seite] of [['officeToolsStart','projektdokumente.html'],['officeToolsKosten','kostenberechnung.html'],['officeToolsKostenvergleich','kostenvergleich.html'],
     ['officeToolsControlling','controlling.html'],['officeToolsProdukte','produktbibliothek.html'],['officeToolsHersteller','herstellerkatalog.html'],

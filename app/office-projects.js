@@ -104,33 +104,9 @@ function showPlans(){
     const open=document.createElement('a');open.href='../terminplan.html?template='+encodeURIComponent(template.id);
     open.textContent='Muster ansehen';open.className='office-plan-library-link';
     actions.append(open);
-    if(template.phase==='LPH3'){
-      const planner=document.createElement('a');
-      // Volle Seitennavigation wie die Muster-Planner-Karte: in der iPhone-App fängt die Tab-Leiste einen
-      // reinen #-Wechsel ab und öffnet Work mit dem zuletzt gewählten Projekt statt des Musters.
-      planner.href='../muster-planner.html';
-      planner.textContent='Muster-Planner ansehen';
-      planner.className='office-plan-library-link';
-      planner.title='Entwurf v0.3.6 im Office Planner · nur Ansicht';
-      actions.append(planner);
-    }
     card.append(number,title,metadata,actions);templateHost.append(card);
   }
-  // Versioned LPH3 Muster-Planner: a review-only master, never an extra project board.
-  const plannerCard=document.createElement('article');plannerCard.className='office-project-card office-plan-library-card';
-  const plannerNumber=document.createElement('span');plannerNumber.className='office-project-number';
-  plannerNumber.textContent='LPH3 · MUSTER-PLANNER';
-  const plannerTitle=document.createElement('h2');plannerTitle.textContent='Muster-Planner LPH 3';
-  const plannerMeta=document.createElement('p');plannerMeta.className='office-project-meta';
-  plannerMeta.textContent='Entwurf v0.3.6 · 7 Abgabe-Buckets · 52 TBA-Aufgaben · schreibgeschützte Vorlage';
-  const plannerActions=document.createElement('div');plannerActions.className='office-project-actions';
-  const plannerOpen=document.createElement('a');plannerOpen.href='../muster-planner.html';
-  plannerOpen.textContent='Muster-Planner ansehen';plannerOpen.className='office-plan-library-link';
-  // Anleitung zu jeder Karte und jedem Prüfpunkt (01.12.2026), verknüpft mit der Terminplan-Anleitung.
-  const plannerHelp=document.createElement('a');plannerHelp.href='../planner-lph3-hilfe.html';
-  plannerHelp.textContent='Anleitung';plannerHelp.className='office-plan-library-link';
-  plannerActions.append(plannerOpen,plannerHelp);plannerCard.append(plannerNumber,plannerTitle,plannerMeta,plannerActions);
-  templateHost.append(plannerCard);
+  // Der Muster-Planner LPH 3 ist seit 07.12.2026 ein eigenes Werkzeug (Karte «Muster-Planner» unter Werkzeuge).
   if(!available.length){const empty=document.createElement('p');empty.textContent='Keine aktiven Terminplan-Muster verfügbar.';templateHost.append(empty)}
   for(const plan of plans){
     const project=projects.find(p=>p.id===plan.project_id);
@@ -422,6 +398,10 @@ function werkzeugOeffnen(href){
   if(werkzeug)void werkzeug.oeffnen(href);else window.location.href=href;
 }
 document.getElementById('officeToolsPlans')?.addEventListener('click',openPlans);
+// Muster-Planner (Gari, 06.12.2026): eigenes Werkzeug. Die Musteraufgaben LPH 3 (nur Ansicht) im Planner von Work.
+// Volle Seitennavigation über muster-planner.html: in der iPhone-App fängt die Tab-Leiste einen reinen #-Wechsel ab und
+// öffnet Work mit dem zuletzt gewählten Projekt statt des Musters.
+document.getElementById('officeToolsMusterPlanner')?.addEventListener('click',()=>{window.location.href='../muster-planner.html'});
 // Projektstart: eigene Seite (projektdokumente.html im Wurzelverzeichnis, seit 24.11.2026). Die Bürovorlagen LPH 3
 // als Dokumente des Projekts: Klärungsliste, Entscheidungsliste, Entscheidungsvorlagen. Das Muster mit den fünf
 // Vorlagen zum Herunterladen bleibt projektstart.html («Muster ansehen»).

@@ -1,5 +1,7 @@
 # TBA Office · Estado actual
 
+**Stand 07.12.2026 · Claude · Muster-Planner als eigenes Werkzeug:** Unter Werkzeuge steht die Karte «Muster-Planner» (nach Terminplan): die Musteraufgaben LPH 3 je Abgabe, nur Ansicht, mit Anleitung; aus der Bibliothek der Terminpläne ist er verschwunden. Im Muster führt «‹ Werkzeuge» zurück.
+
 **Stand 06.12.2026 · Claude · Kalender «Aufgaben» und Kontaktzeiten:** Im Kalender gibt es neben Tag, Woche und Monat die Ansicht «Aufgaben»: meine Aufgaben aus allen Projekten als Woche (Mo–Fr), über jedem Tag die Last («5 h 30 von 8 h»: Termine plus Schätzungen), mehrtägige Aufgaben als Band, oben «Überfällig» und «Ohne Tag». Ziehen oder «Tag» legt nur den eigenen Arbeitstag fest (`office_aufgaben_arbeitstage`, nur für die Person sichtbar); Beginn und Fälligkeit im Projekt bleiben. Regeln: `docs/OFFICE-AUFGABEN-WOCHE.md`. In «Mein Assistent» stellt jede Person ein, wann (Tage, von–bis) und wie oft (selten, normal, öfter) ihr Assistent von sich aus schreibt; Standard wie bisher (Mo–Fr, 7:30–19:00, höchstens drei am Tag); auch per Chat, als Karte zum Bestätigen.
 
 **Stand 06.12.2026 · Claude · Mein Assistent, Avatar, Planner:** «Was … sich gemerkt hat» zeigt die Seiten lesbar (Zusammenfassung, Punkte mit Datum und Stand); die Seite über den Assistenten und die über beide folgen seinem Namen; die Regeln der Arbeitsweise stehen in Feldern, die mit dem Text wachsen. Der Avatar erscheint ohne Standbild direkt in 3D. Im Planner treten beim Filtern Buckets ohne passende Aufgabe zurück.

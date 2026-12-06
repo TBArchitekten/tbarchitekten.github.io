@@ -17,6 +17,21 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-07 · Muster-Planner als eigenes Werkzeug · Claude
+- Qué cambió y por qué: Gari (06.12., 23:39, Punkt 7): «El Muster-Planner lo tienes adentro del Tool de Terminplan, ¿no debería ser su propio Tool?»
+  - Unter Werkzeuge steht jetzt die Karte «Muster-Planner» (gleich nach Terminplan, mit dem Symbol des Planner-Boards): die Musteraufgaben der LPH 3 je Abgabe, mit Prüfpunkten, Codes und Anleitung; Fassung und Umfang stehen auf der Karte.
+  - In der Bibliothek der Terminpläne sind die Karte «Muster-Planner LPH 3» und der Link «Muster-Planner ansehen» am Muster LPH 3 weg (nichts doppelt).
+  - Im Muster führt «‹ Werkzeuge» zurück (vorher «‹ Terminpläne»); «Anleitung» bleibt daneben.
+  - Die Karte lädt die App wie bisher über `muster-planner.html` neu: in der iPhone-App fängt die Tab-Leiste einen reinen #-Wechsel ab.
+- Archivos: `app/shell.js` (`?v=office78`, Karte und Symbol `NAV_ICONS.planner`), `app/office-projects.js` (`?v=office68`), `app/work.js` (`?v=office82`), `app/index.html`; Tests angepasst: `tests/office-werkzeug.test.mjs`, `tests/browser/office-werkzeug.chromium.mjs` (die Anleitung öffnet jetzt aus der Leiste des Musters im Rahmen), `tests/planner-lph3-anleitung.test.mjs`, `tests/office-musterplanner-lph3.test.cjs`, `tests/office-lph3-musterplanner.test.cjs` und die Fassungen.
+- Base de datos: keine. Deploy de funciones: keine.
+- Cómo se probó: node 803 grün; Chromium Werkzeuge (3), Muster-Planner (5), Planner-Board grün; Bild der Werkzeuge und des Musters angesehen.
+- Quedó pendiente o sin probar: Garis Blick.
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: (folgt)
+
+---
+
 ### 2026-12-06 · Avatar mittig über dem Chat, auch am Desktop · Claude
 - Qué cambió y por qué: Gari (23:39, Punkt 1): «el avatar debe salir en el medio, tipo como en GPT (Dot) y no al lado tan pequeño, ni adentro de la pestaña del chat sino encima».
   - Am Desktop stand der Avatar mit 40 px im Kopf des Chat-Panels. Jetzt schwebt er wie am Telefon mittig über dem Chat, 72 px, und bleibt beim Scrollen oben stehen; der Verlauf läuft darunter durch.

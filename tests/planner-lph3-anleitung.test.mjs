@@ -40,7 +40,8 @@ test('Gestaltung wie die anderen Anleitungen: Tokens und anleitung.css, Farben n
 });
 
 test('Verknüpft: Muster-Planner, Karte im Projekt, Anleitung zum Terminplan und zurück',()=>{
-  assert.match(read('app/office-projects.js'),/plannerHelp\.href='\.\.\/planner-lph3-hilfe\.html'/);
+  // Seit 07.12.2026 ein eigenes Werkzeug; die Anleitung steht in der Leiste des Musters und an jeder Karte.
+  assert.match(read('app/shell.js'),/id="officeToolsMusterPlanner" aria-label="Muster-Planner öffnen"/);
   assert.match(read('app/work.js'),/<a href="\.\.\/planner-lph3-hilfe\.html" class="work-muster-return"/);
   assert.match(read('app/task-detail.js'),/href="\.\.\/planner-lph3-hilfe\.html#'\+E\(officeInfo\.task_code\)\+'"/);
   assert.match(read('terminplan-hilfe.html'),/href="\.\/planner-lph3-hilfe\.html"/);
