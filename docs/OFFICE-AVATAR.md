@@ -208,5 +208,9 @@ Ziehen) und mit «Blick zurücksetzen» wieder nach vorn stellen.
   - *Leistung:* Im Software-Zeichnen (SwiftShader, wie in den Tests und auf Rechnern ohne Grafikbeschleunigung, etwa
     in manchen Remote-Desktop-Sitzungen) schafft die Kugel in Filz mit Brille etwa 9 Bilder je Sekunde, Porzellan 60;
     auf Geräten mit Grafikkarte ist das kein Unterschied. Fehlt WebGL ganz, zeigt das Office die Bilder.
+- **Nachtrag 06.12.2026 (Gari, 12:15: «primero me aparece por un milisegundo una imagen estática del avatar y después ya
+  se cambia al 3D»):** Solange Modul und Modell laden, bleibt der Platz leer; das 3D-Bild blendet in 0,22 s ein. Erst
+  nach 2,5 s ohne 3D-Bild (`data-avatar-langsam`) zeigen Körper und Augen den Avatar; scheitert das Modell oder fehlt
+  WebGL, sind die Bilder wie bisher der Rückfall.
 - **Nicht im Repository:** die bearbeitbaren Blender-Dateien und Dots Bauskript (in Dots Paket bei Gari).
 - Tests: `tests/office-avatar-3d.test.mjs`, `tests/browser/office-avatar-3d.chromium.mjs` (WebGL 2 in Software).

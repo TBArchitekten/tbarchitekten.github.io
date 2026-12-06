@@ -82,6 +82,14 @@
    Modell lädt, zeigen die Bilder daher nur Körper und Augen; scheitert es, sind sie mit allem Zubehör der Rückfall. */
 .assistant-avatar[data-avatar-pending] img:not([data-koerper]):not([data-auge]),
 .assistant-avatar[data-avatar3d="loading"] img:not([data-koerper]):not([data-auge]){visibility:hidden}
+/* Kein Standbild vor dem 3D-Bild (Gari, 06.12.2026): solange Modul und Modell laden, bleibt der Platz leer, und das
+   3D-Bild blendet ein. Erst nach 2,5 s (data-avatar-langsam) zeigen Körper und Augen den Avatar; scheitert das Modell,
+   sind die Bilder mit allem Zubehör der Rückfall. */
+.assistant-avatar[data-avatar-pending]:not([data-avatar-langsam]) > :is(img,.assistant-avatar-farbe),
+.assistant-avatar[data-avatar3d="loading"]:not([data-avatar-langsam]) > :is(img,.assistant-avatar-farbe){visibility:hidden}
+.assistant-avatar .tba-avatar-3d-canvas{transition:opacity .22s ease-out}
+.assistant-avatar:not([data-avatar3d="ready"]) .tba-avatar-3d-canvas{opacity:0}
+@media (prefers-reduced-motion:reduce){.assistant-avatar .tba-avatar-3d-canvas{transition:none}}
 /* Farbfelder rund wie bei den dots, in einer Reihe; der Name nur zum Vorlesen und als Tooltip. */
 .office-avatar-gruppe--farbe .office-avatar-reihe{display:flex;flex-wrap:wrap;gap:8px}
 .office-avatar-wahl.office-avatar-farbfeld{position:relative;width:40px;height:40px;min-height:0;padding:0;border:2px solid transparent;border-radius:50%;background:none}
@@ -106,18 +114,32 @@
 #modalBody:has(> .office-personal-aussehen) .office-personal-memory-row > input[type="text"]{flex:1;min-width:0;min-height:42px;
   padding:10px 12px;border:1px solid var(--m-field);border-radius:var(--m-radius-control);background:var(--m-paper);color:var(--m-ink);
   font:inherit;font-size:14px}
-#modalBody:has(> .office-personal-aussehen) .office-personal-memory-row > input[type="text"]:focus{outline:3px solid var(--m-blue-ring);
+#modalBody:has(> .office-personal-aussehen) .office-personal-memory-row > input[type="text"]:focus,
+#modalBody:has(> .office-personal-aussehen) .office-personal-memory-row > textarea:focus{outline:3px solid var(--m-blue-ring);
   border-color:var(--m-composer-focus-border)}
+/* Regeln der Arbeitsweise: Felder, die mit dem Text wachsen (06.12.2026); der Knopf daneben bleibt oben. */
+#modalBody:has(> .office-personal-aussehen) .office-personal-memory-row:has(> textarea){align-items:flex-start}
+#modalBody:has(> .office-personal-aussehen) .office-personal-memory-row > textarea{flex:1;min-width:0;min-height:42px;box-sizing:border-box;
+  padding:10px 12px;border:1px solid var(--m-field);border-radius:var(--m-radius-control);background:var(--m-paper);color:var(--m-ink);
+  font:inherit;font-size:14px;line-height:1.45;resize:none;overflow:hidden}
 #modalBody:has(> .office-personal-aussehen) .office-personal-memory-row > button{flex:none}
 /* «Was … sich gemerkt hat»: eine Seite je Person oder Thema; der Name öffnet sie (Gari, 06.12.2026: «solo aparecen
    nombres y no el contexto»). Daneben bleibt «Vergessen». */
-#modalBody:has(> .office-personal-aussehen) .office-personal-memory-row:has(> .office-personal-seite){align-items:flex-start;
+#modalBody:has(> .office-personal-aussehen) .office-personal-memory-row:has(> .office-personal-seite){position:relative;display:block;
   padding:2px 0;border-bottom:1px solid var(--m-border-soft)}
-#modalBody:has(> .office-personal-aussehen) .office-personal-seite{flex:1;min-width:0}
-#modalBody:has(> .office-personal-aussehen) .office-personal-seite > summary{cursor:pointer;padding:11px 0;font-weight:560;color:var(--m-ink)}
+/* Offen nutzt die Seite die ganze Breite; «Vergessen» steht oben rechts neben dem Namen. */
+#modalBody:has(> .office-personal-aussehen) .office-personal-memory-row:has(> .office-personal-seite) > button{position:absolute;top:2px;right:0}
+#modalBody:has(> .office-personal-aussehen) .office-personal-seite{min-width:0}
+#modalBody:has(> .office-personal-aussehen) .office-personal-seite > summary{cursor:pointer;padding:11px 132px 11px 0;font-weight:560;color:var(--m-ink)}
 #modalBody:has(> .office-personal-aussehen) .office-personal-seite-art{margin-left:4px;font-weight:400;font-size:13px;color:var(--m-ink-faint)}
 #modalBody:has(> .office-personal-aussehen) .office-personal-seite-text{margin:0 0 12px;white-space:pre-wrap;font-size:15px;line-height:1.5;
   color:var(--m-ink-soft)}
+/* Die Punkte einer Seite, mit Datum und Stand; überholte blasser (06.12.2026). */
+#modalBody:has(> .office-personal-aussehen) .office-personal-seite-punkte{margin:0 0 12px;padding-left:20px;font-size:15px;line-height:1.5;
+  color:var(--m-ink-soft)}
+#modalBody:has(> .office-personal-aussehen) .office-personal-seite-punkte li{margin:0 0 6px}
+#modalBody:has(> .office-personal-aussehen) .office-personal-seite-meta{font-size:13px;color:var(--m-ink-faint);white-space:nowrap}
+#modalBody:has(> .office-personal-aussehen) .office-personal-seite-punkte li.ist-ueberholt{color:var(--m-ink-faint)}
 /* Tippen auf den Avatar im Chat öffnet «Mein Assistent». */
 [data-bearbeiten]{cursor:pointer}
 /* Über dem Chat lässt die Zeile Tippen durch; Avatar und Name nehmen es an. */

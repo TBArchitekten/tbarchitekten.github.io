@@ -272,32 +272,56 @@ test('Lädt kein Bild, verschwindet nur der Avatar; Chat und Panel funktionieren
   }finally{await page.close()}
 });
 
-test('«Was … sich gemerkt hat»: der Name einer Seite öffnet sie, mit ihrer Art; Erinnerungen bleiben eine Zeile; Vergessen bleibt',async()=>{
-  // Synthetische Einträge (keine echten Daten): zwei Seiten und eine Erinnerung.
+test('«Was … sich gemerkt hat»: der Name öffnet die Seite (Zusammenfassung, Punkte mit Datum und Stand); Seiten folgen dem Namen des Assistenten; Regeln in wachsenden Feldern',async()=>{
+  // Synthetische Einträge (keine echten Daten) in der Form der nächtlichen Pflege: {resumen, hechos}.
+  const seite=(resumen,hechos=[])=>({resumen,hechos,source:'isabella_dream',updated_at:'2026-12-01T03:00:00Z',version:2});
   const {page,errors}=await boot({width:390,height:844,rows:{
+    isabella_preferences:[{user_id:UID,preference_key:'assistant_name',value:{name:'Agnes'}}],
     isabella_entities:[
-      {id:'e1',user_id:UID,name:'Person A',entity_type:'person',metadata:{page:'Fachplanung Tragwerk; schreibt lieber Mails als zu telefonieren.',origin:'isabella_dream'}},
-      {id:'e2',user_id:UID,name:'Assistent',entity_type:'isabella',metadata:{page:'Antwortet knapp und fragt nach, wenn etwas fehlt.',origin:'isabella_dream'}},
-      {id:'e3',user_id:UID,name:'Ohne Seite',entity_type:'person',metadata:{origin:'isabella_dream'}}],
+      {id:'e1',user_id:UID,name:'Person A',entity_type:'person',metadata:{origin:'isabella_dream',page:seite('Fachplanung Tragwerk.',[
+        {texto:'Schreibt lieber Mails als zu telefonieren.',fecha:'2026-11-28',fuente:'Gespräch',estado:'vigente'},
+        {texto:'Rief früher jeden Morgen an.',fecha:'2026-11-02',fuente:'Gespräch',estado:'reemplazado'}])}},
+      {id:'e2',user_id:UID,name:'Samantha',entity_type:'isabella',metadata:{origin:'isabella_dream',page:seite('Antwortet knapp und fragt nach.')}},
+      {id:'e3',user_id:UID,name:'Edgar y Samantha',entity_type:'relationship',metadata:{origin:'isabella_dream',page:seite('Arbeiten auf Spanisch.')}},
+      {id:'e4',user_id:UID,name:'Ohne Seite',entity_type:'person',metadata:{origin:'isabella_dream'}}],
     isabella_memories:[{id:'m1',user_id:UID,content:'Morgens zuerst die Termine.',status:'active',created_at:'2026-12-01T08:00:00Z'}]}});
   try{
     await editor(page);
     const seiten=page.locator('details.office-personal-seite');
     await seiten.first().waitFor();
-    assert.equal(await seiten.count(),2,'nur Einträge mit Seite');
+    assert.equal(await seiten.count(),3,'nur Einträge mit Seite');
+    // Der Name des Assistenten ist Agnes: die Seite über ihn und die über beide werden umbenannt (Gari: «sí»).
+    const umbenannt=await page.evaluate(()=>window.__writes.filter(w=>w.table==='isabella_entities'&&w.op==='update').map(w=>w.value.name+'|'+w.value.normalized_name));
+    assert.deepEqual(umbenannt,['Agnes|agnes','Edgar y Agnes|edgar y agnes']);
     assert.equal(await seiten.nth(0).locator('summary').innerText(),'Person A Person');
-    assert.equal(await seiten.nth(1).locator('.office-personal-seite-art').innerText(),'über sich');
-    const text=seiten.nth(0).locator('.office-personal-seite-text');
-    assert.equal(await text.isVisible(),false,'zu, bis man den Namen antippt');
+    const inhalt=seiten.nth(0).locator('.office-personal-seite-text');
+    assert.equal(await inhalt.isVisible(),false,'zu, bis man den Namen antippt');
     await seiten.nth(0).locator('summary').click();
-    assert.equal(await text.isVisible(),true);
-    assert.equal(await text.innerText(),'Fachplanung Tragwerk; schreibt lieber Mails als zu telefonieren.');
+    assert.equal(await inhalt.innerText(),'Fachplanung Tragwerk.');
+    const punkte=seiten.nth(0).locator('.office-personal-seite-punkte li');
+    assert.deepEqual(await punkte.allInnerTexts(),['Schreibt lieber Mails als zu telefonieren. 28.11.2026','Rief früher jeden Morgen an. 02.11.2026 · überholt']);
+    assert.equal(await punkte.nth(1).evaluate(li=>li.classList.contains('ist-ueberholt')),true);
+    assert.equal(await page.locator('#modalBody').evaluate(b=>b.textContent.includes('[object Object]')),false);
     if(FOTOS)await page.locator('#modal').screenshot({path:FOTOS+'/gemerkte-seiten.png'});
     // Die Erinnerung bleibt eine Zeile mit ihrem Text; «Vergessen» steht neben jedem Eintrag.
     const zeilen=page.locator('#modalBody > .office-personal-memory-row');
-    assert.equal(await zeilen.count(),3);
+    assert.equal(await zeilen.count(),4);
     assert.equal(await zeilen.nth(0).locator('span').innerText(),'Morgens zuerst die Termine.');
-    assert.equal(await zeilen.getByRole('button',{name:'Persönlichen Eintrag vergessen'}).count(),3);
+    assert.equal(await zeilen.getByRole('button',{name:'Persönlichen Eintrag vergessen'}).count(),4);
+    // Arbeitsweise: Regeln in Feldern, die mit dem Text wachsen (Gari: «un box grande en el que pueda leer todo el texto»).
+    const neu=page.getByRole('textbox',{name:'Neue Regel'});
+    await neu.scrollIntoViewIfNeeded();
+    assert.equal(await neu.evaluate(e=>e.tagName),'TEXTAREA');
+    const lang='Guten-Morgen-Nachricht immer mit den Terminen des Tages beginnen, dann die Fristen der Woche und zuletzt was offen ist.';
+    const hoch=await neu.evaluate(e=>e.offsetHeight);
+    await neu.fill(lang);
+    assert.ok(await neu.evaluate(e=>e.offsetHeight)>hoch,'das Feld wächst mit dem Text');
+    assert.equal(await neu.evaluate(e=>e.scrollHeight<=e.clientHeight+1),true,'der ganze Text ist zu sehen');
+    await neu.press('Enter');
+    const regel=page.getByRole('textbox',{name:'Regel',exact:true});
+    assert.equal(await regel.inputValue(),lang,'Enter fügt die Regel hinzu, ohne Zeilenumbruch');
+    assert.equal(await neu.inputValue(),'');
+    assert.ok(await regel.evaluate(e=>e.offsetHeight)>50,'die hinzugefügte Regel zeigt sich ganz');
     assert.deepEqual(errors,[]);
   }finally{await page.close()}
 });
