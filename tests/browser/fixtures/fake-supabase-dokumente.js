@@ -76,6 +76,7 @@
     const q={
       select(){if(op!=='select')zurueck=true;return q},
       eq(c,v){filter.push(r=>String(r[c])===String(v));return q},
+      is(c,v){filter.push(r=>(r[c]??null)===v);return q},
       in(c,v){const s=new Set(v.map(String));filter.push(r=>s.has(String(r[c])));return q},
       gt(c,v){filter.push(r=>String(r[c])>String(v));return q},
       order(c,o){sort=[c,o?.ascending!==false];return q},
@@ -105,7 +106,11 @@
           }
           if(table==='office_projektdokument_zeilen'){
             // Wie der Trigger: auch die Zeilen, die dieselbe Anweisung schon eingefügt hat, zählen (mehrere Zeilen auf einmal).
-            r.nr=[...zeilen,...neu].filter(z=>z.dokument_id===r.dokument_id).reduce((m,z)=>Math.max(m,z.nr),0)+1;
+            // Seit 07.12.2026 (Rückgängig): eine angegebene Nummer bleibt, wenn ihre Zeile in diesem Dokument gelöscht wurde
+            // und sie frei ist; sonst die nächste.
+            const im=[...zeilen,...neu].filter(z=>z.dokument_id===r.dokument_id);
+            const geloescht=(db.__geloescht||[]).some(g=>g.dokument_id===r.dokument_id&&g.nr===r.nr);
+            if(!(geloescht&&!im.some(z=>z.nr===r.nr)))r.nr=im.reduce((m,z)=>Math.max(m,z.nr),0)+1;
             r.server_revision=1;r.quelle=r.vorschlag_id?'romy':'hand';r.created_by=UID;r.updated_by=null;
             const f=regeln(r);if(f)return {data:null,error:{message:f}};
           }
@@ -138,7 +143,10 @@
         }
         sichern();return {data:zurueck?kopie(treffer):null,error:null};
       }
-      if(op==='delete'){db[table]=zeilen.filter(r=>!treffer.includes(r));sichern();return {data:null,error:null}}
+      if(op==='delete'){
+        // Wie der Verlauf (vorgang «geloescht»): die Nummern gelöschter Zeilen je Dokument.
+        if(table==='office_projektdokument_zeilen')db.__geloescht=(db.__geloescht||[]).concat(treffer.map(r=>({dokument_id:r.dokument_id,nr:r.nr})));
+        db[table]=zeilen.filter(r=>!treffer.includes(r));sichern();return {data:null,error:null}}
       if(sort)treffer=[...treffer].sort((a,b)=>{const x=a[sort[0]],y=b[sort[0]];return (typeof x==='number'&&typeof y==='number'?x-y:String(x)<String(y)?-1:String(x)>String(y)?1:0)*(sort[1]?1:-1)});
       if(grenze)treffer=treffer.slice(0,grenze);
       return {data:einzeln?(treffer[0]?kopie(treffer[0]):null):kopie(treffer),error:null};

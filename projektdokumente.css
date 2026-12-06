@@ -736,3 +736,66 @@ th.pd-t-ausgabe,td.pd-t-ausgabe{width:84px;min-width:84px;white-space:nowrap}
 th.pd-t-plannummer,td.pd-t-plannummer{min-width:150px;white-space:nowrap}
 .pd-kuerzel{width:96px;min-height:36px}
 .pd-gruppe-titel{font-size:13px!important;font-weight:600;color:var(--pd-meta);letter-spacing:.02em;margin:16px 0 8px!important}
+
+/* Listen wie Excel (Gari, 07.12.2026): Rückgängig, Spalten benennen, ausblenden und breiter ziehen. */
+.pd-rueck{display:inline-flex;gap:4px}
+.pd-rueck-knopf{min-width:38px;padding-left:8px;padding-right:8px;font-size:17px;line-height:1}
+.pd-rueck-knopf:disabled{opacity:.4;cursor:default}
+.pd-tabelle th.pd-th{padding-right:14px}
+.pd-th-in{display:flex;align-items:flex-end;gap:4px;min-width:0}
+.pd-th-text{flex:1;min-width:0}
+.pd-th-menue{flex:none;width:22px;height:22px;margin:-3px -6px -3px 0;padding:0;border:0;border-radius:6px;background:transparent;
+  color:var(--m-ink-soft);font:inherit;font-size:13px;line-height:1;cursor:pointer;opacity:0}
+.pd-tabelle th:hover .pd-th-menue,.pd-th-menue:focus-visible,.pd-th-menue[aria-expanded="true"]{opacity:1}
+.pd-th-menue:hover{background:var(--m-fill);color:var(--m-link)}
+/* Das Zeichen kommt aus dem CSS: so bleibt der Text des Kopfs (Kopieren, Vorlesen) nur der Name der Spalte. */
+.pd-th-menue::before{content:"⋯"}
+@media (hover:none){.pd-th-menue{opacity:.7}}
+/* Ganz im eigenen Kopf: der nächste (sticky) Kopf liegt darüber und würde die rechte Hälfte verdecken. */
+.pd-th-griff{position:absolute;top:0;right:0;z-index:3;width:10px;height:100%;cursor:col-resize;touch-action:none}
+.pd-th-griff::after{content:"";position:absolute;top:20%;bottom:20%;right:1px;width:2px;border-radius:2px;background:transparent}
+.pd-tabelle th:hover .pd-th-griff::after,.pd-th-zieht .pd-th-griff::after{background:var(--m-blue-line)}
+.pd-spalten-menue{position:fixed;z-index:1000;display:grid;min-width:200px;max-width:280px;padding:6px;border:1px solid var(--m-border);
+  border-radius:var(--m-radius-overlay);background:var(--m-paper);box-shadow:var(--m-shadow-float)}
+.pd-spalten-menue .meta{margin:2px 8px 6px;font-size:12px}
+.pd-spalten-menue button{padding:8px 10px;border:0;border-radius:var(--m-radius-control);background:transparent;color:var(--m-ink);font:inherit;font-size:14px;text-align:left;cursor:pointer}
+.pd-spalten-menue button:hover,.pd-spalten-menue button:focus-visible{background:var(--m-fill)}
+.pd-ausgeblendet{margin-top:4px}
+.pd-check-zeile{display:flex;align-items:center;gap:8px;margin:10px 0 4px;font-size:14px}
+.pd-check-zeile input{accent-color:var(--m-blue)}
+.pd-dlg-oben{justify-content:flex-start;margin:0 0 12px}
+.pd-stand-papier{max-height:62vh;overflow:auto;padding:14px;border:1px solid var(--m-border);border-radius:var(--m-radius-card);background:var(--m-paper)}
+.pd-stand-papier .pd-druck-liste{font-size:12px}
+
+/* PDF einer Liste mit Briefkopf (Gari, 07.12.2026): A4 quer, Kopf mit dem Büro und dem Stand, Seitenzahl unten. */
+.pd-druck-bereich{display:none}
+.pd-druck-liste{font-family:Arial,Helvetica,sans-serif;color:var(--m-ink)}
+.pd-druck-kopf{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding-bottom:6px;margin-bottom:12px;border-bottom:1px solid var(--m-ink)}
+.pd-buero{font-size:13px;letter-spacing:.01em}
+.pd-buero b{font-weight:700}
+.pd-druck-stand{font-size:12px;color:var(--m-ink-soft)}
+.pd-druck-liste h1{margin:0 0 2px;font-size:18px}
+.pd-druck-projekt{margin:0 0 10px;font-size:12px;color:var(--m-ink-soft)}
+.pd-druck-tabelle{width:100%;border-collapse:collapse;font-size:11px;line-height:1.35}
+.pd-druck-tabelle th{text-align:left;font-weight:700;background:var(--m-fill);border-bottom:1px solid var(--m-ink)}
+/* break-word statt anywhere: sonst rechnet die Tabelle schmale Spalten bis auf einen Buchstaben herunter. */
+.pd-druck-tabelle th,.pd-druck-tabelle td{padding:4px 5px;vertical-align:top;border-bottom:1px solid var(--m-border);overflow-wrap:break-word;hyphens:auto}
+.pd-druck-tabelle th{hyphens:manual}
+.pd-druck-tabelle .pd-d-kurz{white-space:nowrap}
+.pd-druck-fuss{margin-top:10px;font-size:10px;color:var(--m-ink-soft)}
+@page liste{size:A4 landscape;margin:12mm 12mm 14mm;
+  @bottom-right{content:"Seite " counter(page) " von " counter(pages);font:8pt Arial,sans-serif;color:var(--m-ink-soft)}}
+@media print{
+  html.pd-drucken-liste body>*:not(.pd-druck-bereich){display:none!important}
+  html.pd-drucken-liste .pd-druck-bereich{display:block}
+  .pd-druck-liste{page:liste;font-size:8.5pt;color:var(--m-ink)}
+  .pd-druck-kopf{border-bottom:.6pt solid var(--m-ink);margin-bottom:4mm;padding-bottom:2mm}
+  .pd-buero{font-size:10pt}
+  .pd-druck-stand,.pd-druck-projekt{font-size:8.5pt;color:var(--m-ink-soft)}
+  .pd-druck-liste h1{font-size:14pt}
+  .pd-druck-tabelle{font-size:8pt}
+  .pd-druck-tabelle th{background:var(--m-fill);border-bottom:.6pt solid var(--m-ink);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .pd-druck-tabelle td{border-bottom:.3pt solid var(--m-border)}
+  .pd-druck-tabelle tr{break-inside:avoid}
+  .pd-druck-fuss{font-size:7.5pt;color:var(--m-ink-soft)}
+}

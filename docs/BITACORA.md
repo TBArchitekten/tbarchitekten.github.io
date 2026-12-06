@@ -17,6 +17,24 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-07 · Listen wie Excel: Rückgängig, Zeilen löschen, Spalten, PDF mit Briefkopf und Stände · Claude
+- Qué cambió y por qué: Gari (06.12., 23:39, Punkt 9): In einer Liste gab es kein Rückgängig (weder Knopf noch Strg+Z), keine Möglichkeit, Zeilen zu löschen, und die Spaltenköpfe ließen sich weder anpassen noch entfernen («quizá deba funcionar más como Excel»). Dazu die Fragen nach PDF, Briefkopf, Datum der Ausgabe und festgehaltenen Ständen (zu jeder Abgabe geht eine Planliste hinaus).
+  - Rückgängig und Wiederholen: Knöpfe ↶ ↷ neben «+ Zeile», Strg/⌘+Z, Strg+Umschalt+Z, Strg+Y. Ein Schritt ist das, was ein Klick oder eine Eingabe auslöst: eine Zelle, eine Änderung in den Details, eine neue Zeile, ein Löschen (mit allen Verweisen), eine Spaltenänderung. Bis zu 100 Schritte; gilt für die offene Liste (eine andere Liste oder ein anderes Projekt beginnt von vorn). In einem Feld, in dem man schon tippt, gilt das Rückgängig des Felds.
+  - Löschen: in der Auswahlleiste («Löschen», eine oder mehrere Zeilen) und wie bisher in den Details, mit Rückfrage. Rückgängig holt die Zeile mit Nummer, Kennung und Inhalt zurück und stellt die Verweise wieder her (Klärungspunkt ↔ Entscheidung, Punkte einer Vorlage). Der Verlauf behält das Löschen.
+  - Spalten wie in Excel: ⋯ im Kopf → «Umbenennen …», «Name der Vorlage», «Breite zurücksetzen», «Ausblenden» (nicht für «Nr»); am rechten Rand des Kopfs die Breite ziehen (Doppelklick: zurück). Ausgeblendete Spalten stehen unter der Tabelle zum Einblenden. Gespeichert in der Liste des Projekts (alle sehen dasselbe), gilt für Excel und PDF. Löschen einer Spalte gibt es bewusst nicht: die Spalten sind die der Bürovorlage, die Werte gehen nicht verloren.
+  - «PDF»: druckt die sichtbare Ansicht (Filter, Spalten) mit dem Briefkopf «Titus Bernhard Architekten BDA», Datum («Stand vom») und Bezeichnung (z. B. «Ausgabe 03»), A4 quer, «Seite x von y». Auf Wunsch («Als Stand festhalten», vorbelegt) wird der Stand in `office_projektdokument_staende` festgehalten (ohne Zeile: der Stand der ganzen Liste, Schema `liste-v1`).
+  - «Stände»: die festgehaltenen Stände der Liste, je als Blatt zum Ansehen und wieder als PDF oder Excel. Ein Stand ändert sich nicht.
+  - Excel: Kopfzeile mit dem Büro links und Titel · Stand rechts, Fußzeile mit dem Projekt und «Seite x von y»; umbenannte Spalten mit ihrem Namen. Excel behält alle Spalten der Vorlage, das PDF druckt die sichtbaren.
+- Archivos: `projektdokumente.js` (`?v=office28`), `projektdokumente.css` (`?v=office21`), `projektdokumente-export.js` (`?v=office4`, Kopf- und Fußzeile nur wenn `kopfzeile` gesetzt: der Kostenvergleich bleibt wie er ist), `projektdokumente.html`, `kostenvergleich.html` (nur die Fassung des Exporters); Tests neu `tests/office-listen-excel.test.mjs`, `tests/browser/office-listen-excel.chromium.mjs`, `tests/sql/office-listen-nummer-zurueck-acceptance.sql` (in `.github/workflows/verify.yml`); angepasst `tests/browser/fixtures/fake-supabase-dokumente.js` (`.is()`, gelöschte Nummer zurück) und die Fassungen in vier Tests.
+- Base de datos: migración `20261207010000_office_listen_nummer_zurueck.sql` — `private.office_projektdokument_zeile_vorher()` lässt eine angegebene Nummer nur stehen, wenn das Dokument sie schon hatte, ihre Zeile gelöscht ist (Verlauf «geloescht») und sie frei ist; sonst wie bisher die nächste. Der Rest der Funktion ist Zeichen für Zeichen der von v1 (Test). Aplicada en Supabase: (folgt, nach dem Merge).
+- Deploy de funciones: ninguno.
+- Cómo se probó: node 810 grün; Chromium neu (Rückgängig, Strg+Z, Löschen und Zurückholen mit Nummer und Kennung, Spalten umbenennen/ausblenden/Breite, PDF mit Stand, Stände, Excel mit Kopfzeile) grün; Projektdokumente (13), Mustermappe (12), Wissen (12), Projektstart-Texte (4), Kostenvergleich (6), Zahlen grün; PDF über Chromium auf A4 quer angesehen.
+- Quedó pendiente o sin probar: die Abnahme in der Datenbank nach dem Merge; Garis Blick. Aus Punkt 9 noch offen: angelegte Listen als Zeilen statt Karten; der Assistent im Gespräch statt «KI fragen» (braucht Vorschläge zum Ändern und Löschen von Zeilen in der Engine, zuerst in Window).
+- Riesgos o decisiones que necesitan a Gari: Spalten gelten für alle im Projekt (nicht je Person); ob das PDF statt der sichtbaren Spalten immer alle drucken soll.
+- PR: #307
+
+---
+
 ### 2026-12-06 · Avatar mittig über dem Chat, auch am Desktop · Claude
 - Qué cambió y por qué: Gari (23:39, Punkt 1): «el avatar debe salir en el medio, tipo como en GPT (Dot) y no al lado tan pequeño, ni adentro de la pestaña del chat sino encima».
   - Am Desktop stand der Avatar mit 40 px im Kopf des Chat-Panels. Jetzt schwebt er wie am Telefon mittig über dem Chat, 72 px, und bleibt beim Scrollen oben stehen; der Verlauf läuft darunter durch.
