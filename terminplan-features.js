@@ -10,7 +10,18 @@
  const fmt=s=>s?new Date(s+'T00:00:00Z').toLocaleDateString('de-DE',{timeZone:'UTC',day:'2-digit',month:'2-digit',year:'numeric'}):'—';
  const fmtDelta=n=>n===null||n===undefined?'—':(n>0?'+':'')+n+' KT';
  const hour=n=>typeof n==='number'&&Number.isFinite(n)?n.toLocaleString('de-DE')+' h':'—';
- let bridge=null,dialog=null,activeBaseline=null,showBaseline=true,preview=null,lastResult=null;
+ // Soll-Termine (die gestrichelten Linien unter den Balken) lassen sich abschalten (Gari, 06.12.2026: «¿hay una forma de
+ // apagar las líneas punteadas?»); die Wahl bleibt im Browser, im Menü «•••» und in der Auswertung derselbe Schalter.
+ const SOLL_KEY='tba-terminplan-soll-linien';
+ let bridge=null,dialog=null,activeBaseline=null,preview=null,lastResult=null;
+ let showBaseline=(()=>{try{return root.localStorage.getItem(SOLL_KEY)!=='aus'}catch{return true}})();
+ function setShowBaseline(on){
+   showBaseline=!!on;
+   try{root.localStorage.setItem(SOLL_KEY,showBaseline?'an':'aus')}catch{}
+   const schalter=document.getElementById('tpSollToggle');if(schalter)schalter.checked=showBaseline;
+   const imDialog=dialog?.querySelector('#tpShowBaseline');if(imDialog)imDialog.checked=showBaseline;
+   refresh();
+ }
  function button(label,id,handler){
    const b=document.createElement('button');b.className='btn';b.type='button';b.id=id;b.textContent=label;
    b.addEventListener('click',handler);return b;
@@ -30,7 +41,11 @@
    );
    const help=document.createElement('a');help.className='btn tp-help-link';help.id='tpHelp';
    help.href='./terminplan-hilfe.html';help.target='_blank';help.rel='noopener noreferrer';
-   help.textContent='Anleitung';nav.append(help);
+   help.textContent='Anleitung';
+   const soll=document.createElement('label');soll.className='tp-soll-schalter';
+   soll.innerHTML='<input class="toggle" type="checkbox" id="tpSollToggle"> Soll-Termine anzeigen (gestrichelt)';
+   const sollBox=soll.querySelector('input');sollBox.checked=showBaseline;sollBox.onchange=e=>setShowBaseline(e.target.checked);
+   nav.append(soll,help);
    anchor.before(nav);
    const summary=document.createElement('span');summary.id='tpInsights';summary.className='tp-insights';summary.setAttribute('aria-live','polite');
    document.querySelector('.statusbar')?.append(summary);
@@ -52,9 +67,7 @@
    dialog.querySelector('#tpBaselineSelect').onchange=e=>{
      activeBaseline=e.target.value||null;preview=null;renderAnalysis();refresh();
    };
-   dialog.querySelector('#tpShowBaseline').onchange=e=>{
-     showBaseline=e.target.checked;refresh();
-   };
+   dialog.querySelector('#tpShowBaseline').onchange=e=>setShowBaseline(e.target.checked);
    dialog.querySelector('#tpPreviewCascade').onclick=previewSuccessors;
    dialog.querySelector('#tpApplyCascade').onclick=applySuccessors;
    dialog.addEventListener('close',()=>{preview=null});
@@ -196,5 +209,5 @@
      body.append(tr);
    }
  }
- root.OfficePlanFeatures={mount,refresh,getNetwork:()=>lastResult,selectedBaseline};
+ root.OfficePlanFeatures={mount,refresh,getNetwork:()=>lastResult,selectedBaseline,setShowBaseline,showsBaseline:()=>showBaseline};
 })(window);

@@ -28,6 +28,18 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Quedó pendiente o sin probar: Garis Blick am PC.
 - Riesgos o decisiones que necesitan a Gari: ob am Desktop auch der Name unter dem Avatar stehen soll (wie bei Dot); dann stünde er doppelt, im Kopf des Panels und darunter.
 - PR: #306
+### 2026-12-06 · Feinschliff: Karten «Aufgaben», kleiner Kalender, rote Linie für heute, Soll-Termine abschaltbar · Claude
+- Qué cambió y por qué: Gari (23:39), Punkte 8, 2, 4 und 5.
+  - Die Karten in «Aufgaben» haben keinen farbigen Streifen links mehr; sie sehen aus wie die Karten im Planner («como una sombra»). Die Bänder ebenso.
+  - Kleiner Kalender am Schreibtisch: Der Kreis liegt nur um die Zahl, die Punkte der Termine darunter. Vorher war der ganze Knopf der Kreis, und die Zahl saß über der Mitte. Heute hat einen feinen roten Ring.
+  - Terminplan: Die rote Linie für heute fehlte, weil heute Sonntag war und die Wochenenden ausgeblendet sind. Jetzt steht sie dann zwischen Freitag und Montag, auch im Druck.
+  - Terminplan: Die gestrichelten Linien sind die Soll-Termine des Basisplans. Sie lassen sich im Menü «•••» abschalten («Soll-Termine anzeigen (gestrichelt)»). Die Wahl bleibt im Browser; der Schalter in der Auswertung ist derselbe.
+- Archivos: `app/kalender-aufgaben.css` (`?v=3`), `app/app.js` (`?v=office86`), `app/office.css` (`?v=office53`), `app/index.html`, `terminplan.html`, `terminplan-features.js` (`?v=office3`); Test neu `tests/browser/office-terminplan-heute-soll.chromium.mjs`; im Aufgaben-Test wird nur geprüft, was an Daten mitgeht (fehlende Felder bleiben in der Datenbank unberührt).
+- Base de datos: keine. Deploy de funciones: keine.
+- Cómo se probó: node 803 grün; Chromium Terminplan (Sonntag, Linie an der Kante zum Montag, Soll-Termine aus und nach dem Neuladen noch aus) und Aufgaben grün; Bilder vom kleinen Kalender (Kreis 25 × 25, Zahl mittig) und vom Monat.
+- Quedó pendiente o sin probar: nichts.
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: #305
 
 ---
 

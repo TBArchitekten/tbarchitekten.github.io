@@ -43,7 +43,7 @@ test('das Kärtchen nennt Zeitraum, Arbeitstage, Art, Vorgänger und den kritisc
   assert.match(tip,/if\(t&&el\?\.classList\.contains\('tp-computed-critical'\)\)teile\.push\('<span class="tp-tip-krit">Auf dem kritischen Weg<\/span>'\);/);
   assert.match(tip,/if\(t&&t\.critical\)teile\.push\('<span class="tp-tip-krit">Risikomarkierung \(manuell\)<\/span>'\);/);
   assert.match(html,/const html=tipHtml\(el\.dataset\.id,el\.classList\.contains\('summary'\),el\);/);
-  assert.match(html,/<script src="\.\/terminplan-features\.js\?v=office2"><\/script>/);
+  assert.match(html,/<script src="\.\/terminplan-features\.js\?v=office3"><\/script>/);
   assert.match(html,/<input type="checkbox" id="taskCritical"> Manuelle Risikomarkierung \(nicht berechneter kritischer Pfad\)/);
 });
 

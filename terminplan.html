@@ -794,7 +794,7 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
 <script src="./terminplan-link-view.js?v=office2"></script>
 <script src="./terminplan-engine.js?v=office2"></script>
 <script src="./terminplan-planning.js?v=office2"></script>
-<script src="./terminplan-features.js?v=office2"></script>
+<script src="./terminplan-features.js?v=office3"></script>
 <script src="./terminplan-dialogue.js?v=office38"></script>
 <script src="./terminplan-rebuild.js?v=office40"></script>
 <script src="./assistant-window.js?v=1"></script>
@@ -1449,14 +1449,24 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
     });
     drawDependencies(svg);
 
-    const today=localIsoToday();
-    if(visibleDates.includes(today)){
-      const x=visibleDates.indexOf(today)*cellWidth+cellWidth/2;
+    const heute=heuteX(visibleDates,cellWidth);
+    if(heute){
+      const x=heute.x;
       const line=document.createElement('div');line.className='today-line';line.style.left=x+'px';line.style.height=(totalH+92)+'px';line.style.top='-92px';
       const label=document.createElement('div');label.className='today-label';label.style.left=x+'px';label.style.top='-88px';label.textContent='HEUTE';
       timelineBody.append(line,label);
     }
     stickyNamen();
+  }
+
+  // Die rote Linie für heute. Ist heute ein ausgeblendetes Wochenende (Gari, Sonntag 06.12.2026: «antes aparecía una
+  // línea roja»), steht sie zwischen Freitag und Montag; außerhalb des Plans gibt es keine.
+  function heuteX(dates,width){
+    const heute=localIsoToday(),i=dates.indexOf(heute);
+    if(i>=0)return {x:i*width+width/2};
+    if(!dates.length||heute<dates[0]||heute>dates[dates.length-1])return null;
+    const n=dates.findIndex(d=>d>heute);
+    return n>0?{x:n*width}:null;
   }
 
   // «Heute ± 4 Wochen»: so breite Tage, dass acht Wochen um heute ins Fenster passen.
@@ -2762,10 +2772,9 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
       }
     });
 
-    const today=localIsoToday();
-    const todayIndex=printDates.indexOf(today);
-    if(todayIndex>=0){
-      const x=(todayIndex+.5)*dayWidth;
+    const heutePos=heuteX(printDates,dayWidth);
+    if(heutePos){
+      const x=heutePos.x;
       append('line',{
         x1:x,y1:0,x2:x,y2:totalHeight,
         stroke:'#ef4444',
