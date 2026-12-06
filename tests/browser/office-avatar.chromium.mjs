@@ -150,10 +150,12 @@ test('Editor: nach dem Namen; sechs Körper × fünf Oberflächen laden; Zubehö
     await geladen(page,KOPF);
     assert.deepEqual(await ebenen(page,KOPF),['cube-ceramic.webp','cube-phones.webp','cube-clip.webp','cube-eye0.webp','cube-mono.webp']);
     if(FOTOS){await page.locator(GROSS).screenshot({path:FOTOS+'/wuerfel-monokel-clip-kopfhoerer.png',animations:'disabled'})}
-    // Geste testen: kurz ein Lächeln (Bögen), dann wieder der ruhige Blick.
+    // Geste testen: kurz ein Lächeln (Bögen), dann wieder der ruhige Blick. Jeder Wechsel des Augenbilds wird
+    // mitgeschrieben (das Lächeln steht nur eine Sekunde; abgefragt verpasste der Test es unter Last).
+    await page.evaluate(sel=>{const img=document.querySelector(sel+' img[data-auge]');window.__augen=[];
+      new MutationObserver(()=>window.__augen.push(img.getAttribute('src').split('-').pop())).observe(img,{attributes:true,attributeFilter:['src']})},GROSS);
     await box.locator('.office-avatar-aktionen button',{hasText:'Geste testen'}).click();
-    await page.waitForFunction(sel=>document.querySelector(sel+' img[data-auge]')?.getAttribute('src').endsWith('eye3.webp'),GROSS,{timeout:2000});
-    await page.waitForFunction(sel=>document.querySelector(sel+' img[data-auge]')?.getAttribute('src').endsWith('eye0.webp'),GROSS,{timeout:3000});
+    await page.waitForFunction(()=>window.__augen.includes('eye3.webp')&&window.__augen.at(-1)==='eye0.webp',null,{timeout:5000});
     // Standard setzt die Vorschau zurück, ohne zu speichern.
     await box.locator('.office-avatar-aktionen button',{hasText:'Standard'}).click();
     assert.deepEqual(await ebenen(page,GROSS),['sphere-felt.webp','sphere-eye0.webp','sphere-round.webp'],'der neue Standard: Kugel in Filz (ohne 3D das Bild «Filz»)');
