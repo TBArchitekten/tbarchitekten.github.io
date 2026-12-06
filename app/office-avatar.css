@@ -34,7 +34,12 @@
 .assistant-identity-name{max-width:min(70vw,260px);margin-top:-8px;padding:4px 14px;border:1px solid var(--m-border);border-radius:999px;
   background:var(--m-paper);box-shadow:var(--m-composer-shadow);color:var(--m-ink);font-size:15px;font-weight:650;line-height:1.3;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.desk-enabled .assistant-identity{display:none}
+/* Am Desktop wie am Telefon und wie bei Dot (Gari, 06.12.2026: «el avatar debe salir en el medio … ni adentro de la
+   pestaña del chat sino encima»): mittig über dem Chat, schwebend, beim Scrollen oben stehend; der Verlauf läuft darunter
+   durch. Der Name steht schon im Kopf des Panels, hier nur der Avatar. */
+.desk-enabled .assistant-identity{position:sticky;top:-9px;margin:-9px 0 0;padding:12px 0 8px}
+.desk-enabled .assistant-identity .assistant-avatar{width:72px;height:72px}
+.desk-enabled .assistant-identity-name{display:none}
 
 /* Editor in «Mein Assistent» */
 .office-avatar-editor{display:grid;gap:12px;margin:0 0 18px}

@@ -26,7 +26,7 @@ const server=http.createServer((req,res)=>{
 const browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 test.after(async()=>{await browser.close();server.close()});
 const FOTOS=process.env.AVATAR3D_FOTOS||'';
-const KOPF='.desk-panel--chat .desk-panel-head [data-assistant-avatar]',GROSS='.office-personal-aussehen .assistant-avatar--gross';
+const KOPF='.desk-panel--chat .assistant-identity [data-assistant-avatar]',GROSS='.office-personal-aussehen .assistant-avatar--gross';
 
 // Diese Tests sind mit dem früheren Standard geschrieben (Würfel, Porzellan, weiß, rechteckige Brille, Punkte). Seit
 // 06.12.2026 gilt für alle die Kugel in Filz; wer nichts gespeichert hat, bekommt hier den alten als gespeicherten Avatar.

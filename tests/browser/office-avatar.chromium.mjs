@@ -59,18 +59,25 @@ async function editor(page,{bilder=true}={}){
   else await page.locator('.office-personal-aussehen [data-gruppe="form"]').first().waitFor();
   return page.locator('.office-personal-aussehen');
 }
-const KOPF='.desk-panel--chat .desk-panel-head [data-assistant-avatar]',GROSS='.office-personal-aussehen .assistant-avatar--gross';
+const KOPF='.desk-panel--chat .assistant-identity [data-assistant-avatar]',GROSS='.office-personal-aussehen .assistant-avatar--gross';
 
-test('Kopf des Chats: Standard-Avatar (Würfel, Porzellan, rechteckige Brille) in 40 px vor dem Namen',async()=>{
+test('Desktop: Standard-Avatar (Würfel, Porzellan, rechteckige Brille) in 72 px mittig über dem Chat, nicht im Kopf',async()=>{
   const {page,errors}=await boot();
   try{
     await geladen(page,KOPF);
     assert.deepEqual(await ebenen(page,KOPF),['cube-ceramic.webp','cube-eye0.webp','cube-frame.webp']);
-    const box=await page.locator(KOPF).boundingBox();assert.deepEqual([box.width,box.height],[40,40]);
+    // Gemessen ohne die Schwebe-Neigung (die vergrößert den Rahmen).
+    assert.deepEqual(await page.locator(KOPF).evaluate(e=>[e.offsetWidth,e.offsetHeight]),[72,72]);
+    // Mittig über dem Chat (Gari, 06.12.2026: «en el medio … ni adentro de la pestaña del chat sino encima»).
+    const mitte=await page.evaluate(()=>{const s=document.querySelector('.desk-panel--chat .assistant-scroll').getBoundingClientRect(),
+      a=document.querySelector('.desk-panel--chat .assistant-identity .assistant-avatar').getBoundingClientRect();return Math.round((a.left+a.width/2)-(s.left+s.width/2))});
+    assert.ok(Math.abs(mitte)<=1,'mittig: '+mitte);
+    assert.equal(await page.locator('.desk-panel--chat .desk-panel-head [data-assistant-avatar]').count(),0,'nicht mehr im Kopf des Panels');
     assert.equal(await page.locator(KOPF).evaluate(e=>getComputedStyle(e).backgroundColor),'rgba(0, 0, 0, 0)','ohne graue Kachel');
     assert.equal(await page.evaluate(()=>getComputedStyle(document.querySelector('#messages')).fontSize),'16px','Chat am Desktop in 16 px');
     assert.equal(await page.locator('.desk-panel--chat .desk-panel-title').innerText(),'KI-Assistent','der Name bleibt der eigene, kein fester');
-    assert.equal(await page.locator('.assistant-identity').isVisible(),false,'am Desktop steht er im Panel-Kopf');
+    assert.equal(await page.locator('.assistant-identity').isVisible(),true,'am Desktop schwebt er über dem Chat');
+    assert.equal(await page.locator('.assistant-identity-name').isVisible(),false,'der Name steht schon im Kopf des Panels');
     if(FOTOS)await page.screenshot({path:FOTOS+'/chat-desktop.png',clip:{x:60,y:0,width:640,height:220}});
     assert.deepEqual(errors,[]);
   }finally{await page.close()}
