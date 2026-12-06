@@ -24,7 +24,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: Window 1380 Tests grün; Office node 793 grün; Chromium: Avatar (auch Seiten als Objekte, Umbenennung, wachsende Felder), Avatar 3D (kein Standbild, Einblenden, Rückfall nach 2,5 s), Planner-Karten (leere Buckets beim Filtern), App-Start; Bilder am Telefon.
 - Quedó pendiente o sin probar: Garis Blick am iPhone. Die nächtliche Pflege findet die zwei Seiten nach ihrer Art und übernimmt den Namen, den das Modell schreibt; nach der Umbenennung sieht es «Agnes».
 - Riesgos o decisiones que necesitan a Gari: Wie oft und wann der Assistent von sich aus schreibt (höchstens drei am Tag, werktags 7:30–19 Uhr) steht fest im Motor; ob und wie jede Person das ändern kann, ist ein Vorschlag im Bericht.
-- PR: (folgt)
+- PR: #301
 
 ---
 
