@@ -425,6 +425,9 @@ function kopf({zurueck,kicker,titel,meta='',aktionen='',intro=''}){
 }
 function meldungHtml(){return '<p class="pd-meldung'+(ui.meldung?' '+ui.meldungArt:'')+'" data-meldung role="status" aria-live="polite">'+esc(ui.meldung)+'</p>'}
 const projektName=()=>projekt?projekt.number+' · '+projekt.name:'';
+// Codes als Link auf ihre Erklärung (Gari, 06.12.2026: «ocupo saber qué significa»): Bedeutung als Titel, Klick öffnet die
+// Anleitung zum Planner an der Stelle des Codes (shared/codes-lph3.js, aus der Aufgabenbibliothek gebaut). Nur für Text.
+const codesLink=t=>window.TBA_LPH3_CODES?window.TBA_LPH3_CODES.verlinke(esc(t),'./'):esc(t);
 const url=p=>'?'+new URLSearchParams(Object.entries(p).filter(([,v])=>v)).toString();
 function render(){
   document.title='TBA Office · '+(['mappe','mappen'].includes(ui.ansicht)?'Mustermappe':'Projektstart');
@@ -594,20 +597,40 @@ function renderUebersicht(){
   const karte=(art,code,zahlen,extra)=>{
     const da=!!dokumente[art],ohne=K.WEITERE.includes(art)&&!zeilen[art].length;
     const vs=offene(art),quellen=[...new Set(vs.map(v=>v.quelle).filter(Boolean))];
-    return '<article class="card pd-karte"><div class="pd-karte-kopf"><h3>'+esc(K.DOKUMENTE[art].kurz)+(art==='klaerungsliste'?' · Koordination':'')+'</h3><span class="pd-code">'+esc(code)+'</span></div>'+
+    return '<article class="card pd-karte"><div class="pd-karte-kopf"><h3>'+esc(K.DOKUMENTE[art].kurz)+(art==='klaerungsliste'?' · Koordination':'')+'</h3><span class="pd-code">'+codesLink(code)+'</span></div>'+
       '<p class="pd-karte-zahl">'+(da&&!ohne?esc(K.zusammenfassung(art,zahlen)):da?'Noch leer.':'Noch nicht angelegt.')+'</p>'+
       (vs.length?'<p class="pd-romy-hinweis">KI: '+vs.length+(vs.length===1?' Vorschlag':' Vorschläge')+(quellen.length?' aus '+quellen.map(q=>'«'+esc(q)+'»').join(', '):'')+'</p>':'')+(extra||'')+
       '<div class="pd-karte-aktionen"><a class="btn btn-primary" href="'+esc(url({projekt:projekt.id,liste:art}))+'" data-nav>'+(da?'Öffnen':'Anlegen')+'</a>'+
       (da&&!ohne?'<button type="button" class="btn" data-act="excel" data-art="'+art+'">Excel</button>':'')+'</div></article>';
   };
+  // Angelegte Listen als Zeilen (Gari, 06.12.2026: die schon angelegten Listen anders zeigen als die Karten, eher als
+  // Zeile, die man anklickt und die Liste sieht): ein Klick auf die Zeile öffnet die Liste. Was noch nicht angelegt ist,
+  // bleibt als Karte mit «Anlegen» darunter, in den Gruppen der Bürovorlage.
+  const GRUPPEN=[['Koordination und Entscheidungen',['klaerungsliste','entscheidungsliste']],['Fachplaner',['fachplanerbedarf','schnittstellen','fragenliste','eingang']],
+    ['Pläne und Dokumente',['planliste','dokumente','ausgaben','verteiler','austausch','ablage']]];
+  const codeVon=art=>({klaerungsliste:'L3.KLA',entscheidungsliste:'L3.ENV · L3.A3'})[art]||K.DOKUMENTE[art].code;
+  const zahlenVon=art=>art==='klaerungsliste'?zk:art==='entscheidungsliste'?ze:K.zaehle(art,zeilen[art]);
+  const zusatzVon=art=>art==='klaerungsliste'&&zk.aufgaben?'<span class="meta">'+zk.aufgaben+(zk.aufgaben===1?' Punkt als Aufgabe':' Punkte als Aufgabe')+' im Planner</span>'
+    :art==='entscheidungsliste'&&warten.length?'<span class="pd-hinweis">'+warten.length+(warten.length===1?' Entscheidungspunkt wartet':' Entscheidungspunkte warten')+'</span>':'';
+  const reihe=art=>{
+    const leer=!zeilen[art].length,vs=offene(art);
+    return '<li class="pd-reihe" data-reihe><a class="pd-reihe-name" href="'+esc(url({projekt:projekt.id,liste:art}))+'" data-nav>'+esc(K.DOKUMENTE[art].kurz)+
+        (art==='klaerungsliste'?' · Koordination':'')+'</a><span class="pd-code">'+codesLink(codeVon(art))+'</span>'+
+      '<span class="pd-reihe-zahl">'+(leer?'Noch leer.':esc(K.zusammenfassung(art,zahlenVon(art))))+'</span>'+
+      '<span class="pd-reihe-mehr">'+(WANN[art]?wannText(art):'')+(vs.length?'<span class="pd-romy-hinweis">KI: '+vs.length+(vs.length===1?' Vorschlag':' Vorschläge')+'</span>':'')+zusatzVon(art)+'</span>'+
+      '<span class="pd-reihe-aktionen">'+(leer?'':'<button type="button" class="btn btn-quiet" data-act="excel" data-art="'+art+'">Excel</button>')+
+        '<span class="pd-reihe-pfeil" aria-hidden="true">›</span></span></li>';
+  };
   // Wann die Liste im Ablauf dran ist, mit dem Datum aus dem Terminplan.
+  const wannText=art=>(WANN[art]||[]).map(([t,c])=>esc(t)+' '+'<span class="pd-ms" title="'+esc(K.meilensteinName(c))+'">'+esc(c)+'</span>'+
+    (K.terminVon(c)?' '+esc(K.datumKurz(K.terminVon(c))):'')).join(' · ');
   const wann=art=>'<p class="pd-wann">'+(WANN[art]||[]).map(([t,c])=>esc(t)+' '+'<span class="pd-ms" title="'+esc(K.meilensteinName(c))+'">'+esc(c)+'</span>'+
     (K.terminVon(c)?' '+esc(K.datumKurz(K.terminVon(c))):'')).join(' · ')+'</p>';
   const weitere=arten=>arten.map(art=>{const zz=K.zaehle(art,zeilen[art]);return karte(art,K.DOKUMENTE[art].code,zz,WANN[art]?wann(art):'<p class="pd-wann">'+esc(UNTER[art]||'')+'</p>')}).join('');
   // Projektstartvermerk und Kick-off (29.11.2026): Stand, Termin aus dem Terminplan, Öffnen oder Anlegen, Word.
   const textKarte=art=>{
     const doc=T.DOKUMENTE[art],n=zeilen[art].length,ms=doc.meilenstein,iso=K.terminVon(ms);
-    return '<article class="card pd-karte"><div class="pd-karte-kopf"><h3>'+esc(doc.kurz)+'</h3><span class="pd-code">'+esc(doc.code)+'</span></div>'+
+    return '<article class="card pd-karte"><div class="pd-karte-kopf"><h3>'+esc(doc.kurz)+'</h3><span class="pd-code">'+codesLink(doc.code)+'</span></div>'+
       '<p class="pd-karte-zahl">'+(n?esc(T.zusammenfassung(art,zeilen[art])):dokumente[art]?'Noch leer.':'Noch nicht angelegt.')+'</p>'+
       '<p class="pd-wann"><span class="pd-ms" title="'+esc(K.meilensteinName(ms))+'">'+esc(ms)+'</span> '+esc(K.meilensteinName(ms))+(iso?' · '+esc(K.datumKurz(iso)):'')+'</p>'+
       (n?'':'<p class="meta">'+esc(doc.karte)+'</p>')+
@@ -619,6 +642,7 @@ function renderUebersicht(){
     return '<li><a href="'+esc(url({projekt:projekt.id,vorlage:v.id}))+'" data-nav><span class="pd-nr">'+esc(inh.nr)+'</span> '+esc(inh.titel)+'</a> · '+
       (v.daten.status==='vorgelegt'?'vorgelegt am '+esc(K.datumKurz(v.daten.vorgelegt_am)):'in Arbeit')+'</li>';
   }).join('')+'</ul>':'<p class="meta">Noch keine Vorlage. Eine Vorlage entsteht aus Entscheidungen der Entscheidungsliste.</p>';
+  const angelegt=GRUPPEN.flatMap(([,arten])=>arten).filter(art=>!!dokumente[art]);
   const fokus=vorZeichnen();
   // Im Reiter «Listen» von Work (Gari, 27.11.2026: «listen»): ohne Kopf, Projektwahl und Rückweg, denn das Projekt wählt
   // Work; das Muster bleibt unter Werkzeuge.
@@ -632,15 +656,14 @@ function renderUebersicht(){
       '<div class="pd-karte-aktionen">'+(romy.bereit?'<button type="button" class="btn btn-primary" data-act="ablauf-besprechung">Protokoll lesen …</button>':'<span class="meta">Die KI ist gerade nicht erreichbar.</span>')+'</div></article>'+
       (PW?phasenwechselKarte():'')+
       '</div></section>')+
-    '<section class="pd-abschnitt"><h2>Listen</h2><p class="meta">bearbeiten wie im Büro-Excel · jede Spalte mit Typ · Ausgabe als Excel</p>'+
-    '<h3 class="pd-gruppe-titel">Koordination und Entscheidungen</h3><div class="pd-grid">'+
-    karte('klaerungsliste','L3.KLA',zk,zk.aufgaben?'<p class="meta">'+zk.aufgaben+(zk.aufgaben===1?' Punkt als Aufgabe':' Punkte als Aufgabe')+' im Planner</p>':'')+
-    karte('entscheidungsliste','L3.ENV · L3.A3',ze,warten.length?'<p class="pd-hinweis">'+warten.length+(warten.length===1?' Entscheidungspunkt aus der Klärungsliste wartet':' Entscheidungspunkte aus der Klärungsliste warten')+'</p>':'')+
-    '</div><h3 class="pd-gruppe-titel">Fachplaner</h3><div class="pd-grid">'+weitere(['fachplanerbedarf','schnittstellen','fragenliste','eingang'])+
-    '</div><h3 class="pd-gruppe-titel">Pläne und Dokumente</h3><div class="pd-grid">'+weitere(['planliste','dokumente','ausgaben','verteiler','austausch','ablage'])+
-    '</div></section>'+
+    '<section class="pd-abschnitt"><h2>Listen</h2><p class="meta">bearbeiten wie im Büro-Excel · jede Spalte mit Typ · Ausgabe als Excel oder PDF</p>'+
+    (angelegt.length?'<h3 class="pd-gruppe-titel">Im Projekt · '+angelegt.length+'</h3><ul class="pd-reihen">'+angelegt.map(reihe).join('')+'</ul>':'')+
+    GRUPPEN.map(([titel,arten])=>{const neu=arten.filter(art=>!dokumente[art]);if(!neu.length)return '';
+      return '<h3 class="pd-gruppe-titel">'+esc(titel)+(angelegt.length?' · noch nicht angelegt':'')+'</h3><div class="pd-grid">'+neu.map(art=>
+        art==='klaerungsliste'||art==='entscheidungsliste'?karte(art,codeVon(art),zahlenVon(art),''):weitere([art])).join('')+'</div>'}).join('')+
+    '</section>'+
     '<section class="pd-abschnitt"><h2>Texte</h2><p class="meta">feste Abschnitte, Daten des Projekts schon eingesetzt · Ausgabe als Word oder PDF</p><div class="pd-grid">'+
-    '<article class="card pd-karte"><div class="pd-karte-kopf"><h3>Entscheidungsvorlagen</h3><span class="pd-code">L3.ENV.1</span></div>'+vorlagenListe+
+    '<article class="card pd-karte"><div class="pd-karte-kopf"><h3>Entscheidungsvorlagen</h3><span class="pd-code">'+codesLink('L3.ENV.1')+'</span></div>'+vorlagenListe+
     '<div class="pd-karte-aktionen"><button type="button" class="btn btn-primary" data-act="neue-vorlage">Neue Vorlage</button></div></article>'+
     (T?TEXTE.map(textKarte).join(''):'')+
     '</div></section>'+
@@ -651,7 +674,7 @@ function renderUebersicht(){
      ['Entscheidungsliste','ein Entscheidungspunkt des Auftraggebers wird eine Entscheidung'],
      ['Entscheidungsvorlage','Varianten mit Kosten und Quelle, Folgen, Empfehlung; beim Vorlegen wird der Stand festgehalten'],
      ['Entscheidung','mit Datum und Entscheider, in Textform bestätigt']].map(([t,x],i)=>'<li><strong>'+(i+1)+' · '+esc(t)+'</strong><span>'+esc(x)+'</span></li>').join('')+'</ol></section>'+
-    '<section class="pd-abschnitt"><h2>Ausgabe für Fachplaner und Bauherr</h2><p class="meta">Excel, Word und PDF im Aufbau der Bürovorlagen, aber mit den Daten des Projekts. Der Briefkopf des Büros fehlt noch.</p></section>'+
+    '<section class="pd-abschnitt"><h2>Ausgabe für Fachplaner und Bauherr</h2><p class="meta">Excel, Word und PDF im Aufbau der Bürovorlagen, mit den Daten des Projekts. Listen tragen als PDF und Excel den Briefkopf des Büros und das Datum des Stands; festgehaltene Stände stehen in jeder Liste unter «Stände».</p></section>'+
     '</div>';
   zeichne(html,fokus);
 }
@@ -1738,7 +1761,7 @@ function inhaltVon(v,stand=heute()){return K.vorlageInhalt(v,zeilen.entscheidung
 function htmlAusBloecken(bloecke){
   return bloecke.map(b=>{
     if(b.typ==='titel')return '<h2 class="dv-titel">'+esc(b.text)+'</h2>';
-    if(b.typ==='unter')return '<p class="dv-unter">'+esc(b.text)+'</p>';
+    if(b.typ==='unter')return '<p class="dv-unter">'+codesLink(b.text)+'</p>';
     if(b.typ==='h1')return '<h3 class="dv-h1'+(b.seitenumbruch?' dv-umbruch':'')+'">'+esc(b.text)+'</h3>';
     if(b.typ==='h2')return '<h4 class="dv-h2">'+esc(b.text)+'</h4>';
     if(b.typ==='klein')return '<p class="dv-klein">'+esc(b.text)+'</p>';
@@ -1957,7 +1980,7 @@ function txHaken(art,b,reihen){
 }
 function papier(art){
   const alle=zeilen[art],doc=T.DOKUMENTE[art],fehlt=new Set(T.fehlend(art,alle));
-  return '<h2 class="dv-titel">'+esc(doc.titel)+'</h2><p class="dv-unter">'+esc(projektName()+' · '+doc.untertitel)+'</p>'+T.bloecke(art).map(b=>{
+  return '<h2 class="dv-titel">'+esc(doc.titel)+'</h2><p class="dv-unter">'+codesLink(projektName()+' · '+doc.untertitel)+'</p>'+T.bloecke(art).map(b=>{
     if(b.typ==='h1')return '<h3 class="dv-h1">'+esc(b.text)+'</h3>';
     if(b.typ==='h2')return '<h4 class="dv-h2">'+esc(b.text)+'</h4>';
     if(b.typ==='text')return '<p>'+esc(b.text)+'</p>';
@@ -2330,7 +2353,7 @@ function renderMappen(){
     '<option value="'+esc(p.id)+'"'+(p.id===projekt.id?' selected':'')+'>'+esc(p.number+' · '+p.name)+'</option>').join('')+'</select></label>';
   const karte=v=>{
     const n=(v.daten.punkte||[]).length,seiten=M.seitenVon(v.daten).length,ziel=esc(url({projekt:projekt.id,vorlage:v.id}));
-    return '<article class="card pd-karte mm-karte"><div class="pd-karte-kopf"><h3><a href="'+ziel+'" data-nav>'+esc(v.daten.titel||'Mustermappe')+'</a></h3><span class="pd-code">L3.MAP.1</span></div>'+
+    return '<article class="card pd-karte mm-karte"><div class="pd-karte-kopf"><h3><a href="'+ziel+'" data-nav>'+esc(v.daten.titel||'Mustermappe')+'</a></h3><span class="pd-code">'+codesLink('L3.MAP.1')+'</span></div>'+
       '<p class="pd-karte-zahl">'+n+(n===1?' Position':' Positionen')+' · '+seiten+(seiten===1?' Seite':' Seiten')+'</p>'+
       '<p class="meta">'+(v.daten.besprechung_am?'Bemusterung am '+esc(K.datumLang(v.daten.besprechung_am)):'Bemusterungstermin noch offen')+' · '+
         (v.daten.status==='vorgelegt'?'vorgelegt am '+esc(K.datumKurz(v.daten.vorgelegt_am)):'in Arbeit')+'</p>'+
@@ -3893,6 +3916,9 @@ root.addEventListener('click',e=>{
   if(ui.ansicht==='mappe'&&e.target.closest?.('.mm-buehne'))blattKlick(e);
   const nav=e.target.closest('a[data-nav]');
   if(nav&&!e.metaKey&&!e.ctrlKey&&nav.getAttribute('href').startsWith('?')){e.preventDefault();ui.meldung='';history.pushState(null,'',nav.getAttribute('href'));void route();return}
+  // Die ganze Zeile einer angelegten Liste öffnet sie; Knöpfe und Links darin tun ihres.
+  const reihe=e.target.closest('[data-reihe]');
+  if(reihe&&!e.target.closest('a,button')){reihe.querySelector('a.pd-reihe-name')?.click();return}
   const el=e.target.closest('[data-act]');
   if(!el){
     const c=e.target.closest('td[data-k]');

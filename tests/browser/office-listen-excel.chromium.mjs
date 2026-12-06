@@ -53,6 +53,11 @@ test('Klärungsliste: Rückgängig, Löschen mit Nummer zurück, Spalten wie Exc
     await page.goto(adresse('projektdokumente.html'));
     await page.locator('a.pd-wahl-projekt',{hasText:'Testhaus'}).click();
     await page.locator('h2',{hasText:'Listen'}).waitFor();
+    // Codes der Karten als Link mit Bedeutung (07.12.2026).
+    const code=page.locator('.pd-karte',{hasText:'Klärungsliste'}).locator('.pd-code a.lph3-code');
+    assert.equal(await code.getAttribute('href'),'./planner-lph3-hilfe.html#code-KLA');
+    assert.equal(await code.getAttribute('title'),'L3.KLA: Klärungsliste Koordination mit Protokollen');
+    assert.equal(await code.getAttribute('target'),'_blank');
     await page.locator('.pd-karte',{hasText:'Klärungsliste'}).locator('a',{hasText:'Anlegen'}).click();
     await page.locator('h1',{hasText:'Klärungsliste Koordination'}).waitFor();
     assert.equal(await page.locator('[data-act="rueckgaengig"]').isDisabled(),true,'noch nichts zum Rückgängigmachen');
@@ -156,6 +161,18 @@ test('Klärungsliste: Rückgängig, Löschen mit Nummer zurück, Spalten wie Exc
     assert.match(blatt,/Seite &amp;P von &amp;N/);
     const strings=datei['xl/sharedStrings.xml']||blatt;
     assert.match(strings,/Bauteil/);
+
+    // 8 · Übersicht: die angelegte Liste als Zeile, ein Klick irgendwo auf die Zeile öffnet sie; der Rest bleibt Karte.
+    await page.locator('a.pd-back').click();
+    await page.locator('h2',{hasText:'Listen'}).waitFor();
+    const zeile=page.locator('.pd-reihe',{hasText:'Klärungsliste'});
+    assert.match(await zeile.innerText(),/Klärungsliste · Koordination[\s\S]*L3\.KLA[\s\S]*3 Punkte/);
+    assert.equal(await page.locator('.pd-karte',{hasText:'Klärungsliste'}).count(),0,'keine Karte mehr für die angelegte Liste');
+    assert.equal(await page.locator('.pd-karte',{has:page.locator('h3',{hasText:/^Entscheidungsliste$/})}).locator('a',{hasText:'Anlegen'}).count(),1);
+    assert.match(await page.locator('h3.pd-gruppe-titel').first().innerText(),/^Im Projekt · 1$/);
+    if(FOTOS)await page.screenshot({path:FOTOS+'/listen-uebersicht.png'});
+    await zeile.locator('.pd-reihe-zahl').click();
+    await page.locator('.pd-head h1',{hasText:'Klärungsliste Koordination'}).waitFor();
     assert.deepEqual(fehler,[]);
   }finally{await ctx.close()}
 });

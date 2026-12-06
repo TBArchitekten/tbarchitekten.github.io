@@ -85,9 +85,9 @@ test('PDF und Stände: Briefkopf, Datum, Bezeichnung, A4 quer, nur Farben aus de
 });
 
 test('Seite lädt die neuen Fassungen',()=>{
-  assert.match(html,/projektdokumente\.css\?v=office21/);
+  assert.match(html,/projektdokumente\.css\?v=office22/);
   assert.match(html,/projektdokumente-export\.js\?v=office4/);
-  assert.match(html,/projektdokumente\.js\?v=office28/);
+  assert.match(html,/projektdokumente\.js\?v=office29/);
   assert.match(lies('kostenvergleich.html'),/projektdokumente-export\.js\?v=office4/);
 });
 

@@ -246,7 +246,7 @@ test('Muster is rendered inside EXISTING Office Work Planner (no second custom b
   assert.match(detail,/return; \/\/ No autoguardado, Upload, Checklistenänderung, Archiv oder Zeitplanung/);
   assert.match(index,/work\.js\?v=office81/);
   assert.match(work,/fetch\('\.\/data\/muster-planner-lph3-v0\.3\.json/);
-  assert.match(index,/task-detail\.js\?v=office6/);
+  assert.match(index,/task-detail\.js\?v=office7/);
 });
 
 test('Original task editor gains only optional Office metadata and keeps its operational features',()=>{

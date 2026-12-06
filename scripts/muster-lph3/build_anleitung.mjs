@@ -187,7 +187,8 @@ const STIL=`
 // Nur Daten aus der Bibliothek, keine Erklärungen (die stehen in der Anleitung).
 export function codesModul({bib}=daten()){
   const karten=bib.buckets.flatMap(b=>b.tasks);
-  const pp=k=>Math.max(k.checkCodes.length,...Object.keys(bib.retired.pruefpunkte||{}).filter(c=>c.startsWith(k.id+'-')).map(c=>Number(c.slice(-2))));
+  // Höchste Nummer eines Prüfpunkts der Karte, gestrichene eingeschlossen (ihre Nummer bleibt frei, der Anker bleibt).
+  const pp=k=>Math.max(0,...k.checkCodes.map(c=>Number(c.slice(-2))),...Object.keys(bib.retired.pruefpunkte||{}).filter(c=>c.startsWith(k.id+'-')).map(c=>Number(c.slice(-2))));
   const json=o=>JSON.stringify(o);
   const ERGEBNISSE=Object.fromEntries(bib.results.map(r=>[r.code,[r.name,r.states||{}]]));
   const KARTEN=Object.fromEntries(karten.map(k=>[k.id,[k.title,pp(k)]]));
