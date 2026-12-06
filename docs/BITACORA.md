@@ -28,7 +28,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: node 803 grün; Chromium Terminplan (Sonntag, Linie an der Kante zum Montag, Soll-Termine aus und nach dem Neuladen noch aus) und Aufgaben grün; Bilder vom kleinen Kalender (Kreis 25 × 25, Zahl mittig) und vom Monat.
 - Quedó pendiente o sin probar: nichts.
 - Riesgos o decisiones que necesitan a Gari: keine.
-- PR: (folgt)
+- PR: #305
 
 ---
 
