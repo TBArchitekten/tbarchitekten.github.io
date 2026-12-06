@@ -24,7 +24,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: Window 1377 Tests grün; Office node grün, Chromium «Mein Assistent» mit synthetischen Seiten (zu, aufgeklappt, Art, Vergessen); Bild am Telefon.
 - Quedó pendiente o sin probar: Garis Blick am iPhone. Die Seite des Assistenten und die der Beziehung heißen bei Gari noch «Samantha» (der frühere Name); ein neuer Name des Assistenten benennt die Seiten nicht um.
 - Riesgos o decisiones que necesitan a Gari: keine.
-- PR: (folgt)
+- PR: #300
 
 ---
 
