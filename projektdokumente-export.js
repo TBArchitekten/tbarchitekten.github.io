@@ -98,6 +98,15 @@ function zelle(ref,w,stil){
 // blatt: {name, titel, untertitel, projekt, hinweis, koepfe[], breiten[], zeilen[[wert]], fixiert:{spalten,zeilen},
 //         auswahl:[{spalte, werte[]}], bedingt:[{bereich, formel, stil}]}
 // Ein Wert ist Text, Zahl, {datum: Excel-Tag oder null} oder {formel, wert}.
+// Kopf- und Fußzeile jeder gedruckten Seite (07.12.2026, Gari: «¿llevan el encabezado de Titus Bernhard Architekten?»):
+// links das Büro, rechts Liste und Stand, unten Projekt und Seite. In Excel-Kopfzeilen ist «&» ein Steuerzeichen.
+const hfText=t=>String(t??'').replace(/&/g,'&&');
+function kopfFuss(blatt){
+  if(!blatt.kopfzeile)return '';
+  const kopf='&L&"Arial,Fett"'+hfText(blatt.kopfzeile)+'&R&"Arial,Standard"'+hfText((blatt.titel||'')+(blatt.stand?' · Stand '+blatt.stand:''));
+  const fuss='&L&"Arial,Standard"'+hfText(blatt.projekt||'')+'&RSeite &P von &N';
+  return '<headerFooter><oddHeader>'+esc(kopf)+'</oddHeader><oddFooter>'+esc(fuss)+'</oddFooter></headerFooter>';
+}
 function xlsx(blatt,jetzt=new Date()){
   const n=blatt.koepfe.length,kopfZeile=6,erste=7,letzte=Math.max(erste,erste+blatt.zeilen.length-1);
   const name=String(blatt.name||'Liste').replace(/[[\]:*?/\\]/g,' ').slice(0,31);
@@ -126,7 +135,7 @@ function xlsx(blatt,jetzt=new Date()){
     '<sheetViews><sheetView workbookViewId="0">'+pane+'</sheetView></sheetViews><sheetFormatPr defaultRowHeight="12.75"/>'+cols+
     '<sheetData>'+reihen.join('')+'</sheetData><autoFilter ref="A'+kopfZeile+':'+ende+letzte+'"/>'+bedingt+pruefung+
     '<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/>'+
-    '<pageSetup paperSize="8" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>';
+    '<pageSetup paperSize="8" orientation="landscape" fitToWidth="1" fitToHeight="0"/>'+kopfFuss(blatt)+'</worksheet>';
   const quote="'"+name.replace(/'/g,"''")+"'";
   const workbook=XML+'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'+
     '<bookViews><workbookView xWindow="0" yWindow="0" windowWidth="28800" windowHeight="16000"/></bookViews>'+
