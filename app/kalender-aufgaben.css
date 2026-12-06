@@ -37,7 +37,7 @@
 .app .aw-kopf.ist-voll .aw-balken i{background:var(--m-attention-fill)}
 
 .app .aw-band{display:flex;align-items:center;gap:6px;min-width:0;min-height:30px;padding:0 4px 0 8px;
-  border-radius:var(--m-radius-control);background:var(--m-surface);border-left:3px solid var(--item-color,var(--m-border-strong));font-size:12px}
+  border-radius:var(--m-radius-control);background:var(--m-surface);font-size:12px}
 .app .aw-band.weiter-links{border-top-left-radius:0;border-bottom-left-radius:0}
 .app .aw-band.weiter-rechts{border-top-right-radius:0;border-bottom-right-radius:0}
 .app .aw-band[draggable="true"]{cursor:grab}
@@ -56,9 +56,9 @@
 .app .aw-tag.ist-vorbei{background:var(--m-canvas)}
 .app :is(.aw-tag,.aw-kopf).ist-ziel{background:var(--m-blue-wash);box-shadow:inset 0 0 0 2px var(--m-blue-line)}
 
-.app .aw-karte{position:relative;display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:8px;align-items:start;padding:9px 8px 9px 9px;
-  background:var(--m-paper);border:1px solid var(--m-border);border-left:3px solid var(--item-color,var(--m-border-strong));
-  border-radius:var(--m-radius-card)}
+/* Wie die Karten im Planner: weiß, feiner Rand, ohne farbigen Streifen links (Gari, 06.12.2026: «como una sombra»). */
+.app .aw-karte{position:relative;display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:8px;align-items:start;padding:10px 9px 10px 10px;
+  background:var(--m-paper);border:1px solid var(--m-border);border-radius:var(--m-radius-card)}
 .app .aw-karte[draggable="true"]{cursor:grab}
 .app .aw-karte.ist-gezogen,.app .aw-band.ist-gezogen{opacity:.45}
 .app .aw-haken{width:18px;height:18px;margin-top:1px;padding:0;border:1.5px solid var(--m-border-strong);border-radius:50%;

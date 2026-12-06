@@ -39,5 +39,5 @@ test('Reiter «+»: gezeichnetes Kreuz, Kreis ausdrücklich mittig',()=>{
   assert.match(css,/\.work-tab-plus svg\{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round\}/);
   // Neue Fassungen werden geladen.
   const index=read('app/index.html');
-  for(const v of ['./work-polish.css?v=9','./shell.js?v=office77','./app.js?v=office85','./dashboard.js?v=office46'])assert.ok(index.includes(v),v);
+  for(const v of ['./work-polish.css?v=9','./shell.js?v=office77','./app.js?v=office86','./dashboard.js?v=office46'])assert.ok(index.includes(v),v);
 });

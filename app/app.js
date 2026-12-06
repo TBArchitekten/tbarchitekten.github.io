@@ -4140,7 +4140,7 @@ function awKarte(k,planbar=true){
   else if(span&&span.end!==k.tag&&k.art!=='erledigt')fest('fällig '+awTagKurz(span.end));
   // Vergangene Wochen nur ansehen: ohne «Tag» und ohne Ziehen.
   const menue=!done&&planbar?`<button type="button" class="aw-tag-knopf" data-aw-menu="${esc(k.key)}" data-aw-art="${esc(k.art)}" data-aw-von="${esc(k.tag||'')}" aria-haspopup="menu" aria-label="Tag wählen: ${esc(t.title)}">Tag</button>`:'';
-  return `<article class="aw-karte ${done?'ist-erledigt':''} ${k.art==='rest'?'ist-rest':''} ${k.art==='ueberfaellig'?'ist-ueberfaellig':''}" ${done||!planbar?'':'draggable="true"'} data-aw-card data-aw-key="${esc(k.key)}" data-aw-art="${esc(k.art)}" data-aw-von="${esc(k.tag||'')}" style="--item-color:${itemColor(t)}">`+
+  return `<article class="aw-karte ${done?'ist-erledigt':''} ${k.art==='rest'?'ist-rest':''} ${k.art==='ueberfaellig'?'ist-ueberfaellig':''}" ${done||!planbar?'':'draggable="true"'} data-aw-card data-aw-key="${esc(k.key)}" data-aw-art="${esc(k.art)}" data-aw-von="${esc(k.tag||'')}">`+
     `<button type="button" class="aw-haken ${done?'checked':''}" data-task-toggle="${esc(k.key)}" aria-label="${done?'Als offen markieren':'Als erledigt markieren'}: ${esc(t.title)}"></button>`+
     `<div class="aw-text"><button type="button" class="aw-titel" data-aw-open="${esc(k.key)}">${esc(t.title)}</button><div class="aw-meta">${meta.filter(Boolean).join(' · ')}</div></div>${menue}</article>`;
 }
@@ -4176,7 +4176,7 @@ function aufgabenWoche(){
   for(const s of m.band.items){
     if(s.lane>=lanes)continue;
     const t=s.task;
-    h+=`<div class="aw-band ${s.done?'ist-erledigt':''} ${s.continuesBefore?'weiter-links':''} ${s.continuesAfter?'weiter-rechts':''}" style="grid-column:${s.col} / span ${s.length};grid-row:${2+s.lane};--item-color:${itemColor(t)}" ${s.done||!m.live?'':'draggable="true"'} data-aw-card data-aw-key="${esc(s.key)}" data-aw-art="band" data-aw-von="">`+
+    h+=`<div class="aw-band ${s.done?'ist-erledigt':''} ${s.continuesBefore?'weiter-links':''} ${s.continuesAfter?'weiter-rechts':''}" style="grid-column:${s.col} / span ${s.length};grid-row:${2+s.lane}" ${s.done||!m.live?'':'draggable="true"'} data-aw-card data-aw-key="${esc(s.key)}" data-aw-art="band" data-aw-von="">`+
       `<button type="button" class="aw-band-titel" data-aw-open="${esc(s.key)}" title="${esc(t.title)} · ${esc(awTagKurz(s.von))} bis ${esc(awTagKurz(s.bis))}">${s.done?'✓ ':''}${esc(t.title)}<span class="aw-band-zeit"> · bis ${esc(awTagKurz(s.bis))}</span></button>`+
       (s.done||!m.live?'':`<button type="button" class="aw-tag-knopf" data-aw-menu="${esc(s.key)}" data-aw-art="band" data-aw-von="" aria-haspopup="menu" aria-label="An einem Tag planen: ${esc(t.title)}">＋ Tag</button>`)+'</div>';
   }
