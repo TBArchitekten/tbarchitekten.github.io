@@ -48,6 +48,9 @@
 .app .aw-band>.aw-tag-knopf{position:sticky;right:4px}
 .app .aw-band-zeit{font-weight:400;color:var(--m-ink-soft)}
 .app .aw-band.ist-erledigt .aw-band-titel{color:var(--m-ink-faint);text-decoration:line-through}
+.app .aw-band-mehr{position:sticky;left:0;justify-self:start;padding:4px 8px;border:0;border-radius:var(--m-radius-control);background:transparent;
+  color:var(--m-blue);font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+.app .aw-band-mehr:hover{background:var(--m-blue-soft)}
 
 .app .aw-tag{align-self:stretch;display:flex;flex-direction:column;gap:6px;min-height:220px;padding:6px 2px 18px;border-radius:var(--m-radius-card)}
 .app .aw-tag.ist-vorbei{background:var(--m-canvas)}

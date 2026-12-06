@@ -17,6 +17,17 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-06 · Kalender «Aufgaben»: Band höchstens vier Bahnen · Claude
+- Qué cambió y por qué: Wer viele mehrtägige Aufgaben in einer Woche hat (Terminplan-Phasen), hätte sonst viele Bänder über den Tagen; die Tage rutschen nach unten, am Telefon weit. Jetzt höchstens vier Bahnen, der Rest hinter «＋ n weitere mehrtägige Aufgaben» (aufklappbar, «Weniger zeigen»).
+- Archivos: `app/app.js` (`?v=office85`), `app/kalender-aufgaben.css` (`?v=2`), `app/index.html`, `docs/OFFICE-AUFGABEN-WOCHE.md`; Tests `tests/browser/office-aufgaben-woche.chromium.mjs` (fünf mehrtägige Aufgaben), Versionen in den übrigen Tests.
+- Base de datos: keine. Deploy de funciones: keine.
+- Cómo se probó: node 803 grün; Chromium Aufgaben (PC und Telefon) grün; Bild am PC.
+- Quedó pendiente o sin probar: Garis Blick mit seinen echten Aufgaben.
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: (folgt)
+
+---
+
 ### 2026-12-06 · Kalender «Aufgaben» (meine Woche über alle Projekte) und Kontaktzeiten je Person · Claude
 - Qué cambió y por qué: Gari (15:01): «Puedes hacer todos estos puntos».
   - (1) Neue Ansicht «Aufgaben» im Kalender, nach dem Vorbild von Sunsama:
