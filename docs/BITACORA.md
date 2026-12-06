@@ -41,8 +41,15 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Base de datos: Migration `20261206150000_office_arbeitstage_kontaktzeiten.sql`, nur hinzugefügt.
   - Tabelle `office_aufgaben_arbeitstage`: RLS nur eigene Zeilen; anlegen nur für sichtbare, nicht archivierte Aufgaben; kein `update`.
   - Funktion `office_assistent_kontaktzeiten_setzen`: security invoker; führt zusammen und prüft das Ganze.
-  - Aplicada en Supabase: siehe unten.
-- Deploy de funciones: `isabella-chat`, `isabella-heartbeat`, `isabella-presence` (siehe unten).
+  - Aplicada en Supabase: ja, nach dem Merge mit Supabase MCP, registriert als Version `20261206150105`.
+  - Abnahme in Produktion, zurückgerollt, alles grün:
+    - Eigene Zeilen: anlegen, sehen, löschen.
+    - Abgelehnt: doppelte Zeile, `update`, archivierte Aufgabe, persönliche Aufgabe einer anderen Person, fremde `user_id`.
+    - Eine andere Person sieht und löscht nichts. `anon` ist gesperrt.
+    - Löschen der Aufgabe nimmt ihre Tage mit.
+    - Kontaktzeiten: zusammenführen, Tage sortiert, zu kurz, zu früh, ohne Tag, Tag 8 und unbekanntes «wie oft» abgelehnt; der Rest der Einstellung unverändert; `null` stellt den Standard her.
+    - Danach geprüft: 0 Zeilen, keine Kontaktzeiten gespeichert.
+- Deploy de funciones: `isabella-chat`, `isabella-heartbeat`, `isabella-presence` im Office (Workflow, `profile_set_in_dashboard=true`) und dieselben in Window; beide erfolgreich.
 - Cómo se probó:
   - Window: 1387 Tests grün.
   - Office: node 803 grün.

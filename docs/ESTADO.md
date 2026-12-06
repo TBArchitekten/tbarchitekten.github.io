@@ -722,7 +722,7 @@ PR #35 fusionado a `main` en el commit `369dab63038cb49fabd7523ddc295472492e15e3
 - `office_projects`: número, nombre, `status` `aktiv`/`archiviert`, `projektleiter_id`.
 - `office_terminplan_templates` / `office_terminplan_instances`: el Terminplan es `state` jsonb, con `server_revision` para no pisar cambios.
 - Desktop: `minds_work_folders` y `minds_work_files` (Büro con `project_id` nulo, proyectos con su UUID; RLS de lectura compartida para miembros activos; las carpetas de tareas personales siguen privadas en Storage).
-- `office_aufgaben_arbeitstage` (06.12.2026): eigener Arbeitstag je Person und Aufgabe; RLS nur eigene Zeilen (lesen, anlegen, löschen), kein `update`.
+- `office_aufgaben_arbeitstage` (06.12.2026, Migration `20261206150000_…`, angewendet als Version `20261206150105`): eigener Arbeitstag je Person und Aufgabe; RLS nur eigene Zeilen (lesen, anlegen, löschen), kein `update`. Dazu `office_assistent_kontaktzeiten_setzen` (security invoker).
 - Tablas de Window: `isabella_tasks`, `isabella_events`, `isabella_categories`, `isabella_preferences`, `isabella_deleted_items`, `minds_work_buckets`, `minds_work_project_people`, `minds_work_task_assignees`, `minds_work_task_allocations`. Las vistas `isabella_projects` e `isabella_people` son de solo lectura.
 
 **Reglas (RLS).** Los helpers `SECURITY DEFINER` están en el esquema `private`: `office_is_member`, `office_is_admin`, `office_can_lead`, `office_leads_project(uuid)`, `office_can_edit_plan`, `office_can_edit_window_task`, `office_can_edit_window_task_id`.
