@@ -17,6 +17,17 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-06 · «Was … sich gemerkt hat»: der Name einer Seite öffnet sie · Claude
+- Qué cambió y por qué: Gari (08:25): «solo aparecen nombres y no el contexto, ¿por qué?»; 09:24: «Hazlo». Die Liste zeigt drei Arten von Einträgen: Erinnerungen und Annahmen mit ihrem Text, Seiten (eine je Person oder Thema, aus der nächtlichen Pflege) nur mit dem Namen. Bei Gari waren alle sechs Einträge Seiten (nur lesend geprüft, nur seine). Jetzt öffnet der Name die Seite, wie der Assistent sie geschrieben hat (nur als Text), mit ihrer Art daneben: über dich, über sich (die Seite des Assistenten), Person, Thema, Beziehung. «Vergessen» bleibt neben jedem Eintrag.
+- Archivos: Sync aus Window (gari01234/minds#376, `fa0c5af`): `app/office-personal.js` (`?v=romy8`), `docs/sync-window-app-manifest.json`; `app/office-avatar.css` (`?v=12`, Gestaltung der Seiten), `app/index.html`; Tests `tests/browser/office-avatar.chromium.mjs` (neu: Seiten öffnen), Versionen in `tests/office-avatar.test.mjs`, `tests/office-arbeitsweise.test.mjs`, `tests/romy-phase4-personal-ui.test.mjs`.
+- Base de datos: keine. Deploy de funciones: keine.
+- Cómo se probó: Window 1377 Tests grün; Office node grün, Chromium «Mein Assistent» mit synthetischen Seiten (zu, aufgeklappt, Art, Vergessen); Bild am Telefon.
+- Quedó pendiente o sin probar: Garis Blick am iPhone. Die Seite des Assistenten und die der Beziehung heißen bei Gari noch «Samantha» (der frühere Name); ein neuer Name des Assistenten benennt die Seiten nicht um.
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: (folgt)
+
+---
+
 ### 2026-12-06 · Test Projektdokumente: ein fester Tag statt heute · Claude
 - Qué cambió y por qué: Der Browser-Test der Projektdokumente legt eine Klärung mit Frist 05.12.2026 an und erwartet «0 überfällig». Seit dem 06.12.2026 ist die Frist vorbei; der Test schlug auch auf `main` fünfmal fehl und hielt jeden PR auf. Die Seite im Test läuft jetzt ab einem festen Tag (25.11.2026; die Zeit läuft von dort weiter, Playwright `clock.install`).
 - Archivos: `tests/browser/office-projektdokumente.chromium.mjs`.
