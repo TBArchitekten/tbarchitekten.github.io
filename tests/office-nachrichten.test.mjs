@@ -99,7 +99,7 @@ test('die Seite schreibt nur über die Funktionen der Datenbank und zeigt Nachri
 
 test('Einbindung: Seite, Leiste, Menü, Abschnitt der App', () => {
   const index = read('app/index.html'), shell = read('app/shell.js'), app = read('app/app.js');
-  for (const v of ['./office-nachrichten.css?v=4', './office-nachrichten-kern.js?v=1', './office-nachrichten.js?v=3', './shell.js?v=office77', './app.js?v=office85'])
+  for (const v of ['./office-nachrichten.css?v=4', './office-nachrichten-kern.js?v=1', './office-nachrichten.js?v=3', './shell.js?v=office77', './app.js?v=office86'])
     assert.ok(index.includes(v), v);
   assert.ok(index.indexOf('office-nachrichten-kern.js') < index.indexOf('office-nachrichten.js?'), 'erst der Kern');
   assert.match(shell, /<section id="nachrichtenScreen" class="screen nachrichten-screen" data-screen="nachrichten" aria-label="Nachrichten">/);

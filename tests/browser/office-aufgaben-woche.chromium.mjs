@@ -143,11 +143,12 @@ test('Woche: Karten, Last, Band, Überfällig und Ohne Tag; Ziehen und «Tag» �
     // Beginn und Fälligkeit der Aufgaben sind unverändert, auch in allem, was zum Server ging.
     const st=await page.evaluate(()=>Object.fromEntries(window.ISABELLA_APP.getState().tasks.map(t=>[t.id,[t.startDate,t.date]])));
     assert.deepEqual([st['k-do'],st['k-lang'],st['k-ohne'],st['k-rest']],[[null,'2026-12-10'],['2026-12-07','2026-12-11'],[null,null],[null,'2026-12-18']]);
-    const gesendet=await page.evaluate(()=>window.__writes.filter(w=>w.table==='isabella_tasks').flatMap(w=>Array.isArray(w.value)?w.value:[w.value]).filter(Boolean)
-      .map(r=>[r.client_key,r.start_date??null,r.due_date??null]));
-    for(const [key,beginn,faellig] of gesendet){
-      const vorher=ROWS.isabella_tasks.find(t=>t.client_key===key);
-      if(vorher)assert.deepEqual([beginn,faellig],[vorher.start_date,vorher.due_date],key);
+    // Was nicht mitgeschickt wird, bleibt in der Datenbank unberührt; geprüft wird, was mitgeht.
+    const gesendet=await page.evaluate(()=>window.__writes.filter(w=>w.table==='isabella_tasks').flatMap(w=>Array.isArray(w.value)?w.value:[w.value]).filter(Boolean));
+    for(const r of gesendet){
+      const vorher=ROWS.isabella_tasks.find(t=>t.client_key===r.client_key);
+      if(!vorher)continue;
+      for(const feld of ['start_date','due_date'])if(feld in r)assert.equal(r[feld],vorher[feld],r.client_key+' '+feld);
     }
 
     // 6 · Vergangene Woche: nur ansehen.
