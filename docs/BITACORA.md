@@ -28,7 +28,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: node 803 grün; Chromium Werkzeuge (3), Muster-Planner (5), Planner-Board grün; Bild der Werkzeuge und des Musters angesehen.
 - Quedó pendiente o sin probar: Garis Blick.
 - Riesgos o decisiones que necesitan a Gari: keine.
-- PR: (folgt)
+- PR: #308
 
 ---
 
