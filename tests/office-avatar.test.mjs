@@ -84,11 +84,12 @@ test('Gespeichert pro Person in isabella_preferences; der Zwischenspeicher gehö
   assert.match(js,/w\.MINDS_ASSISTANT_NAME\?\.\(\)\|\|'KI-Assistent'/,'der eigene Name des Assistenten');
 });
 
-test('Eingebunden: Panel-Kopf, Zeile über dem Chat, Editor in «Mein Assistent»; nur Farben aus den Tokens',()=>{
+test('Eingebunden: mittig über dem Chat (Desktop und Telefon), Editor in «Mein Assistent»; nur Farben aus den Tokens',()=>{
   const html=read('app/index.html');
-  assert.ok(html.includes('<link rel="stylesheet" href="./office-avatar.css?v=14">'));
-  assert.ok(html.indexOf('./office-personal.js?v=romy10')<html.indexOf('<script src="./office-avatar.js?v=17"></script>'));
-  assert.match(read('app/dashboard.js'),/\(key === 'chat' \? '<span class="assistant-avatar" data-assistant-avatar aria-hidden="true"><\/span>' : ''\)/);
+  assert.ok(html.includes('<link rel="stylesheet" href="./office-avatar.css?v=15">'));
+  assert.ok(html.indexOf('./office-personal.js?v=romy10')<html.indexOf('<script src="./office-avatar.js?v=18"></script>'));
+  // Seit 06.12.2026 nicht mehr im Kopf des Panels, sondern mittig über dem Chat, auch am Desktop.
+  assert.doesNotMatch(read('app/dashboard.js'),/data-assistant-avatar/);
   assert.match(read('app/office-personal.js'),/try\{window\.TBA_OFFICE_AVATAR\.editor\(aussehen\)\}catch\{aussehen\.remove\(\)\}/);
   const css=read('app/office-avatar.css');
   assert.doesNotMatch(css,/#[0-9a-f]{3,8}\b|rgba?\(/i,'nur Farben aus den Tokens');
@@ -96,6 +97,8 @@ test('Eingebunden: Panel-Kopf, Zeile über dem Chat, Editor in «Mein Assistent�
   assert.match(css,/\.assistant-avatar\.is-fehlt\{display:none\}/,'fehlt ein Bild, verschwindet nur der Avatar');
   assert.doesNotMatch(css,/\.assistant-avatar\{[^}]*background:var/,'ohne graue Kachel (Gari, 05.12.2026)');
   assert.match(css,/@media \(max-width:899px\)\{\s*\.assistant-identity\{position:sticky;/,'auf dem Telefon schwebt der Kopf über dem Chat');
+  assert.match(css,/\.desk-enabled \.assistant-identity\{position:sticky;top:-9px;/,'am Desktop ebenso');
+  assert.doesNotMatch(css,/\.desk-enabled \.assistant-identity\{display:none\}/);
   assert.match(css,/@media \(prefers-reduced-motion:no-preference\)\{\s*\.assistant-identity \.assistant-avatar\{animation:office-avatar-atmen 7s ease-in-out infinite;/,'ruhige Bewegung nur ohne reduzierte Bewegung');
   assert.match(read('app/minds-unified-surface.css'),/@media \(max-width:949px\)\{\s*body\[data-section="assistant"\] \.message\{font-size:17px;line-height:1\.5\}/,'Chat auf dem Telefon in 17 px');
   assert.match(read('app/office-avatar.js'),/function planen\(\)\{\s*clearTimeout\(timer\);timer=null;\s*if\(reduziert\.matches\)return;/,'kein Blinzeln bei reduzierter Bewegung');

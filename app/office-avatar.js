@@ -14,9 +14,10 @@
 // - Gespeichert wird pro Person in isabella_preferences (preference_key 'assistant_avatar'), getrennt von Rechten,
 //   Projektdaten und Arbeitsweise; der Name bleibt der eigene des Assistenten (assistant_name, office-personal.js).
 //   localStorage ist nur ein Zwischenspeicher für den ersten Blick, immer mit der Person, der er gehört.
-// - Wo: jedes Element mit data-assistant-avatar bekommt den Avatar (Kopf des Chat-Panels am Desktop, 40 px; auf dem
-//   Telefon schwebt er mittig über dem Chat, 64 px, mit dem Namen darunter); der Editor steht in «Mein Assistent»
-//   (office-personal.js ruft editor()). Ohne graue Kachel (Gari, 05.12.2026).
+// - Wo: jedes Element mit data-assistant-avatar bekommt den Avatar. Er schwebt mittig über dem Chat, 72 px, auf dem
+//   Telefon mit dem Namen darunter; seit 06.12.2026 auch am Desktop (Gari: «en el medio … ni adentro de la pestaña del
+//   chat sino encima, tipo como Dot»), dort ohne Namen, der schon im Kopf des Panels steht. Der Editor steht in «Mein
+//   Assistent» (office-personal.js ruft editor()). Ohne graue Kachel (Gari, 05.12.2026).
 // - Lädt ein Bild nicht, verschwindet der Avatar (oder nur die eine Ebene); der Chat bleibt, wie er ist.
 (function(root,factory){
   const kern=factory();
@@ -287,7 +288,7 @@
     }
     d.addEventListener('click',bearbeitenOeffnen);d.addEventListener('keydown',bearbeitenOeffnen);
     const kopfAvatare=root=>root.querySelectorAll?.('.desk-panel[data-desk-panel="chat"] .desk-panel-head .assistant-avatar').forEach(bearbeitbar);
-    // Auf dem Telefon (ohne Panel-Kopf) steht der Avatar mit dem Namen über dem Chat.
+    // Über dem Chat steht der Avatar mit dem Namen (am Desktop blendet office-avatar.css den Namen aus).
     function chatZeile(){
       const scroll=d.querySelector('#assistantScreen .assistant-scroll');
       if(!scroll||scroll.querySelector('.assistant-identity'))return;
