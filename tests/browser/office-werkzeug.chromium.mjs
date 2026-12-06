@@ -122,11 +122,18 @@ test('Desktop: Werkzeug neben der Seitenleiste, «‹ Werkzeuge», Zurück, Neul
 test('Die App und die Anmeldung laden nie im Rahmen; Links aus der App öffnen im Rahmen',async()=>{
   const {page,errors,geladen}=await oeffne('#section=plans');
   try{
-    // Ein Link der App auf eine Werkzeugseite (die Anleitung zum Planner unter Terminpläne) öffnet im Rahmen; einer mit
-    // neuem Tab (die Anleitung zum Terminplan) bleibt ein neuer Tab.
-    await page.waitForSelector('#plansScreen a[href$="planner-lph3-hilfe.html"]');
+    // Ein Link der App auf eine Werkzeugseite (die Anleitung in der Leiste des Muster-Planners, seit 07.12.2026 ein eigenes
+    // Werkzeug) öffnet im Rahmen; einer mit neuem Tab (die Anleitung zum Terminplan unter Terminpläne) bleibt ein neuer Tab.
+    await page.waitForSelector('#plansScreen a[href$="terminplan-hilfe.html"]');
     assert.equal(await page.$eval('#plansScreen a[href$="terminplan-hilfe.html"]',a=>a.target),'_blank');
-    await page.click('#plansScreen a[href$="planner-lph3-hilfe.html"]');
+    assert.equal(await page.locator('#plansScreen a[href$="muster-planner.html"],#plansScreen a[href$="planner-lph3-hilfe.html"]').count(),0,
+      'der Muster-Planner steht nicht mehr unter Terminpläne');
+    await page.evaluate(()=>window.ISABELLA_APP.show('tools'));
+    await page.click('#officeToolsMusterPlanner');
+    await page.waitForFunction(()=>document.body.dataset.section==='work'&&/Muster-Planner/.test(document.getElementById('workProjectTitle')?.textContent||''));
+    await page.waitForSelector('a.work-muster-return[href$="planner-lph3-hilfe.html"]');
+    assert.equal(await page.locator('a.work-muster-return',{hasText:'‹ Werkzeuge'}).count(),1);
+    await page.click('a.work-muster-return[href$="planner-lph3-hilfe.html"]');
     await warteAufSeite(page,'planner-lph3-hilfe.html');
     assert.equal((await zustand(page)).hash,'#section=werkzeug&seite=planner-lph3-hilfe.html');
     // Ein Link im Rahmen auf eine andere Werkzeugseite bleibt im Rahmen; die Adresse der App folgt.
@@ -140,7 +147,7 @@ test('Die App und die Anmeldung laden nie im Rahmen; Links aus der App öffnen i
     assert.equal(geladen.some(u=>/\/app\/(index\.html)?(#|$)/.test(u)),false,'die App startet nie im Rahmen');
 
     // Springt die Seite selbst in die App (wie der Terminplan ohne Plan), übernimmt das Fenster.
-    await page.click('#plansScreen a[href$="planner-lph3-hilfe.html"]');
+    await page.evaluate(()=>window.TBA_OFFICE_WERKZEUG.oeffnen('../planner-lph3-hilfe.html'));
     await warteAufSeite(page,'planner-lph3-hilfe.html');
     await rahmen(page).evaluate(()=>{location.href='./app/#section=tools'}).catch(()=>{});
     await page.waitForFunction(()=>document.body.dataset.section==='tools');

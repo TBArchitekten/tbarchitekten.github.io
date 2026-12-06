@@ -18,6 +18,8 @@ NAV_ICONS.produkte='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" s
 NAV_ICONS.hersteller='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="11" r="2.5"/><path d="M5.5 17a3.5 3.5 0 0 1 7 0"/><path d="M15 9h3"/><path d="M15 13h3"/></svg>';
 // Mustermappe: Blätter mit Bild, im Strich der übrigen Symbole.
 NAV_ICONS.mappe='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 22H4a2 2 0 0 1-2-2V6"/><path d="m22 13-1.3-1.3a2.4 2.4 0 0 0-3.4 0L11 18"/><circle cx="12" cy="8" r="2"/><rect width="16" height="16" x="6" y="2" rx="2"/></svg>';
+// Muster-Planner: das Board des Planners (wie im Reiter «Planner» von Work), im Strich der übrigen Symbole.
+NAV_ICONS.planner='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 7v7M12 7v4M16 7v9"/></svg>';
 // Controlling: Kurve über der Achse, im Strich der übrigen Symbole.
 NAV_ICONS.controlling='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="m7 14 4-4 4 4 5-5"/></svg>';
 // Kostenberechnung: Rechner, im Strich der übrigen Symbole.
@@ -121,6 +123,12 @@ document.body.innerHTML = `
         <button type="button" class="office-tools-card" id="officeToolsPlans" aria-label="Terminplan öffnen">
           <span class="office-tools-symbol" aria-hidden="true">${NAV_ICONS.tools}</span>
           <span><strong>Terminplan</strong><small>Projekt auswählen, LPH 3 oder LPH 5 als Muster instanziieren und fortschreiben.</small></span>
+          <span class="office-tools-arrow" aria-hidden="true">›</span>
+        </button>
+        <!-- Muster-Planner (Gari, 06.12.2026): eigenes Werkzeug, nicht mehr eine Karte in der Bibliothek der Terminpläne. -->
+        <button type="button" class="office-tools-card" id="officeToolsMusterPlanner" aria-label="Muster-Planner öffnen">
+          <span class="office-tools-symbol" aria-hidden="true">${NAV_ICONS.planner}</span>
+          <span><strong>Muster-Planner</strong><small>Die Musteraufgaben der LPH 3 je Abgabe, mit Prüfpunkten, Codes und der Anleitung zu jeder Karte. Entwurf v0.3.6 · 7 Abgabe-Buckets · 52 TBA-Aufgaben · schreibgeschützte Vorlage.</small></span>
           <span class="office-tools-arrow" aria-hidden="true">›</span>
         </button>
         <button type="button" class="office-tools-card" id="officeToolsKosten" aria-label="Kostenberechnung öffnen">

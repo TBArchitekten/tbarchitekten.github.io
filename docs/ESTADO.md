@@ -1,5 +1,7 @@
 # TBA Office · Estado actual
 
+**Stand 07.12.2026 · Claude · Muster-Planner als eigenes Werkzeug:** Unter Werkzeuge steht die Karte «Muster-Planner» (nach Terminplan): die Musteraufgaben LPH 3 je Abgabe, nur Ansicht, mit Anleitung; aus der Bibliothek der Terminpläne ist er verschwunden. Im Muster führt «‹ Werkzeuge» zurück.
+
 **Stand 07.12.2026 · Claude · Listen wie Excel, PDF und Stände:** In jeder Liste (Projektstart/Listen) gibt es «Rückgängig» und «Wiederholen» (↶ ↷, Strg+Z, Strg+Umschalt+Z, Strg+Y) für Eingaben, neue und gelöschte Zeilen und Spalten, für die offene Liste. Zeilen löscht man in der Auswahlleiste oder in den Details; Rückgängig holt sie mit Nummer, Kennung und Verweisen zurück (die Datenbank lässt eine angegebene Nummer nur stehen, wenn die Liste sie schon hatte, ihre Zeile gelöscht ist und sie frei ist). Spalten: ⋯ im Kopf benennt um oder blendet aus, der rechte Rand ändert die Breite; gilt für alle im Projekt, für Excel und PDF. «PDF» druckt die sichtbare Ansicht mit dem Briefkopf des Büros, Datum und Bezeichnung (A4 quer, Seitenzahlen) und hält sie auf Wunsch als Stand fest; «Stände» zeigt die festgehaltenen wieder als PDF oder Excel. Excel hat Kopf- und Fußzeile des Büros.
 
 **Stand 06.12.2026 (spät) · Claude · Avatar mittig über dem Chat:** Auch am Desktop schwebt der Avatar (72 px) mittig über dem Chat und bleibt beim Scrollen stehen; der Name steht dort nur im Kopf des Panels.
