@@ -17,6 +17,21 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-07 · Muster-Planner als eigenes Werkzeug · Claude
+- Qué cambió y por qué: Gari (06.12., 23:39, Punkt 7): «El Muster-Planner lo tienes adentro del Tool de Terminplan, ¿no debería ser su propio Tool?»
+  - Unter Werkzeuge steht jetzt die Karte «Muster-Planner» (gleich nach Terminplan, mit dem Symbol des Planner-Boards): die Musteraufgaben der LPH 3 je Abgabe, mit Prüfpunkten, Codes und Anleitung; Fassung und Umfang stehen auf der Karte.
+  - In der Bibliothek der Terminpläne sind die Karte «Muster-Planner LPH 3» und der Link «Muster-Planner ansehen» am Muster LPH 3 weg (nichts doppelt).
+  - Im Muster führt «‹ Werkzeuge» zurück (vorher «‹ Terminpläne»); «Anleitung» bleibt daneben.
+  - Die Karte lädt die App wie bisher über `muster-planner.html` neu: in der iPhone-App fängt die Tab-Leiste einen reinen #-Wechsel ab.
+- Archivos: `app/shell.js` (`?v=office78`, Karte und Symbol `NAV_ICONS.planner`), `app/office-projects.js` (`?v=office68`), `app/work.js` (`?v=office82`), `app/index.html`; Tests angepasst: `tests/office-werkzeug.test.mjs`, `tests/browser/office-werkzeug.chromium.mjs` (die Anleitung öffnet jetzt aus der Leiste des Musters im Rahmen), `tests/planner-lph3-anleitung.test.mjs`, `tests/office-musterplanner-lph3.test.cjs`, `tests/office-lph3-musterplanner.test.cjs` und die Fassungen.
+- Base de datos: keine. Deploy de funciones: keine.
+- Cómo se probó: node 803 grün; Chromium Werkzeuge (3), Muster-Planner (5), Planner-Board grün; Bild der Werkzeuge und des Musters angesehen.
+- Quedó pendiente o sin probar: Garis Blick.
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: #308
+
+---
+
 ### 2026-12-07 · Listen wie Excel: Rückgängig, Zeilen löschen, Spalten, PDF mit Briefkopf und Stände · Claude
 - Qué cambió y por qué: Gari (06.12., 23:39, Punkt 9): In einer Liste gab es kein Rückgängig (weder Knopf noch Strg+Z), keine Möglichkeit, Zeilen zu löschen, und die Spaltenköpfe ließen sich weder anpassen noch entfernen («quizá deba funcionar más como Excel»). Dazu die Fragen nach PDF, Briefkopf, Datum der Ausgabe und festgehaltenen Ständen (zu jeder Abgabe geht eine Planliste hinaus).
   - Rückgängig und Wiederholen: Knöpfe ↶ ↷ neben «+ Zeile», Strg/⌘+Z, Strg+Umschalt+Z, Strg+Y. Ein Schritt ist das, was ein Klick oder eine Eingabe auslöst: eine Zelle, eine Änderung in den Details, eine neue Zeile, ein Löschen (mit allen Verweisen), eine Spaltenänderung. Bis zu 100 Schritte; gilt für die offene Liste (eine andere Liste oder ein anderes Projekt beginnt von vorn). In einem Feld, in dem man schon tippt, gilt das Rückgängig des Felds.
@@ -26,10 +41,10 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
   - «Stände»: die festgehaltenen Stände der Liste, je als Blatt zum Ansehen und wieder als PDF oder Excel. Ein Stand ändert sich nicht.
   - Excel: Kopfzeile mit dem Büro links und Titel · Stand rechts, Fußzeile mit dem Projekt und «Seite x von y»; umbenannte Spalten mit ihrem Namen. Excel behält alle Spalten der Vorlage, das PDF druckt die sichtbaren.
 - Archivos: `projektdokumente.js` (`?v=office28`), `projektdokumente.css` (`?v=office21`), `projektdokumente-export.js` (`?v=office4`, Kopf- und Fußzeile nur wenn `kopfzeile` gesetzt: der Kostenvergleich bleibt wie er ist), `projektdokumente.html`, `kostenvergleich.html` (nur die Fassung des Exporters); Tests neu `tests/office-listen-excel.test.mjs`, `tests/browser/office-listen-excel.chromium.mjs`, `tests/sql/office-listen-nummer-zurueck-acceptance.sql` (in `.github/workflows/verify.yml`); angepasst `tests/browser/fixtures/fake-supabase-dokumente.js` (`.is()`, gelöschte Nummer zurück) und die Fassungen in vier Tests.
-- Base de datos: migración `20261207010000_office_listen_nummer_zurueck.sql` — `private.office_projektdokument_zeile_vorher()` lässt eine angegebene Nummer nur stehen, wenn das Dokument sie schon hatte, ihre Zeile gelöscht ist (Verlauf «geloescht») und sie frei ist; sonst wie bisher die nächste. Der Rest der Funktion ist Zeichen für Zeichen der von v1 (Test). Aplicada en Supabase: (folgt, nach dem Merge).
+- Base de datos: migración `20261207010000_office_listen_nummer_zurueck.sql` — `private.office_projektdokument_zeile_vorher()` lässt eine angegebene Nummer nur stehen, wenn das Dokument sie schon hatte, ihre Zeile gelöscht ist (Verlauf «geloescht») und sie frei ist; sonst wie bisher die nächste. Der Rest der Funktion ist Zeichen für Zeichen der von v1 (Test). Aplicada en Supabase: sí, 07.12.2026 nach dem Merge über MCP `apply_migration` (registriert als Version `20261206233632`; vorher geprüft: die Funktion in Produktion war unverändert v1); Abnahme in Produktion in einer zurückgerollten Transaktion grün (gleiche Prüfung wie `tests/sql/office-listen-nummer-zurueck-acceptance.sql`), danach keine Testdaten und keine offene Transaktion.
 - Deploy de funciones: ninguno.
 - Cómo se probó: node 810 grün; Chromium neu (Rückgängig, Strg+Z, Löschen und Zurückholen mit Nummer und Kennung, Spalten umbenennen/ausblenden/Breite, PDF mit Stand, Stände, Excel mit Kopfzeile) grün; Projektdokumente (13), Mustermappe (12), Wissen (12), Projektstart-Texte (4), Kostenvergleich (6), Zahlen grün; PDF über Chromium auf A4 quer angesehen.
-- Quedó pendiente o sin probar: die Abnahme in der Datenbank nach dem Merge; Garis Blick. Aus Punkt 9 noch offen: angelegte Listen als Zeilen statt Karten; der Assistent im Gespräch statt «KI fragen» (braucht Vorschläge zum Ändern und Löschen von Zeilen in der Engine, zuerst in Window).
+- Quedó pendiente o sin probar: Garis Blick. Aus Punkt 9 noch offen: angelegte Listen als Zeilen statt Karten; der Assistent im Gespräch statt «KI fragen» (braucht Vorschläge zum Ändern und Löschen von Zeilen in der Engine, zuerst in Window).
 - Riesgos o decisiones que necesitan a Gari: Spalten gelten für alle im Projekt (nicht je Person); ob das PDF statt der sichtbaren Spalten immer alle drucken soll.
 - PR: #307
 
