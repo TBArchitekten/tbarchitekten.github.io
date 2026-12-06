@@ -197,7 +197,7 @@ async function route(){
     ui.ansicht='text';ui.art=liste;render();
   }
   else if(LISTEN.includes(liste)){
-    if(ui.art!==liste){ui.filter='alle';ui.disziplin='';ui.suche='';ui.detail=null}
+    if(ui.art!==liste){ui.filter='alle';ui.disziplin='';ui.suche='';ui.detail=null;rueckLeeren()}
     ui.ansicht='liste';ui.art=liste;
     // ?zeile= (29.11.2026, aus «Wissen → Entscheidungen»): die Zeile offen und ins Bild gerollt.
     const zid=p.get('zeile');
@@ -214,7 +214,7 @@ async function route(){
   }
 }
 async function ladeProjekt(){
-  dokumente={};zeilen=leer();aufgaben=new Map();K.setzeTermine({});termineDa=false;
+  dokumente={};zeilen=leer();aufgaben=new Map();K.setzeTermine({});termineDa=false;rueckLeeren();
   const {data:docs,error}=await sb.from('office_projektdokumente').select(DOK).eq('project_id',projekt.id);
   if(error)throw error;
   for(const d of docs||[])dokumente[d.art]=d;
@@ -412,6 +412,7 @@ function setze(art,z,key,wert){
   if(art==='schnittstellen'&&d.status==='v1 abgestimmt'&&/^(z_|liefert$|format$|lieferung)/.test(key))d.status='geändert';
   const p=K.pruefe(art,d);
   if(p){meldung(p,'warn');return false}
+  merkeFeld(art,z,z.daten,d);
   z.daten=d;markiere(z);return true;
 }
 
@@ -657,6 +658,10 @@ function renderUebersicht(){
 
 // ---------- Listen ----------
 function spaltenFuer(art){
+  const aus=spaltenMeta(art),sichtbar=sp=>sp&&(sp.key==='nr'||!aus[sp.key]?.aus);
+  return spaltenRoh(art).filter(sichtbar);
+}
+function spaltenRoh(art){
   const alle=K.SPALTEN[art].concat(art==='entscheidungsliste'?[VORLAGE_SPALTE]:[]);
   if(ui.alleSpalten)return alle;
   // Planliste kompakt: dazu die Spalten der Ausgaben, die es gibt oder in denen schon ein Index steht.
@@ -828,10 +833,15 @@ function renderListe(){
   const meta=(runde?'Runde '+esc(runde)+' · ':'')+esc(K.zusammenfassung(art,zahlen))+' · <span data-speicher>'+esc(speicherText())+'</span>';
   // Die Fragenliste für eine Fachplanung: Excel mit ihren Fragen und denen an alle.
   const excelText=art==='fragenliste'&&ui.disziplin?'Excel für '+ui.disziplin:'Excel';
-  const aktionen='<button type="button" class="btn btn-primary" data-act="neu">+ '+esc(NEU_KNOPF[art]||'Zeile')+'</button>'+
+  const rueckKnoepfe='<span class="pd-rueck" role="group" aria-label="Rückgängig und Wiederholen">'+
+    '<button type="button" class="btn pd-rueck-knopf" data-act="rueckgaengig" title="Rückgängig (Strg+Z)" aria-label="Rückgängig (Strg+Z)"'+(rueck.zurueck.length&&!rueck.laeuft?'':' disabled')+'>↶</button>'+
+    '<button type="button" class="btn pd-rueck-knopf" data-act="wiederholen" title="Wiederholen (Strg+Umschalt+Z)" aria-label="Wiederholen (Strg+Umschalt+Z)"'+(rueck.vor.length&&!rueck.laeuft?'':' disabled')+'>↷</button></span>';
+  const aktionen=rueckKnoepfe+'<button type="button" class="btn btn-primary" data-act="neu">+ '+esc(NEU_KNOPF[art]||'Zeile')+'</button>'+
     (mitRomy?'<button type="button" class="btn btn-romy" data-act="romy">KI fragen</button>':'')+
     '<button type="button" class="btn" data-act="spalten" aria-pressed="'+ui.alleSpalten+'">'+(ui.alleSpalten?'Kompakt':'Alle Spalten')+'</button>'+
-    (alle.length||!weitere?'<button type="button" class="btn" data-act="excel" data-art="'+art+'">'+esc(excelText)+'</button>':'');
+    (alle.length||!weitere?'<button type="button" class="btn" data-act="excel" data-art="'+art+'">'+esc(excelText)+'</button>':'')+
+    (alle.length?'<button type="button" class="btn" data-act="pdf-liste">PDF</button>':'')+
+    (dokumente[art]?'<button type="button" class="btn" data-act="staende-liste">Stände</button>':'');
   const filter='<div class="pd-filter">'+K.FILTER[art].map(([k,l])=>'<button type="button" class="chip" data-act="filter" data-f="'+esc(k)+'" aria-pressed="'+(ui.filter===k)+'">'+esc(l)+' '+fz[k]+'</button>').join('')+
     (K.MIT_DISZIPLIN.includes(art)?disziplinWahl(art):'')+
     (art==='klaerungsliste'?'<label class="pd-sel"><span>Runde</span><select data-act="runde">'+K.RUNDEN.map(r=>'<option'+(r===runde?' selected':'')+'>'+r+'</option>').join('')+'</select></label>':'')+
@@ -856,9 +866,10 @@ function renderListe(){
   const leiste=auswahl.length?'<div class="pd-auswahl" role="region" aria-label="Auswahl"><strong>'+auswahl.length+(auswahl.length===1?' Zeile':' Zeilen')+' ausgewählt</strong>'+eigene+
     (mitRomy?'<span class="pd-auswahl-romy">KI:</span>'+(art==='klaerungsliste'?'<button type="button" class="btn" data-act="romy-fachplaner">Frage an die Fachplaner formulieren</button><button type="button" class="btn" data-act="romy-fristen">Fristen mit dem Terminplan prüfen</button>'
       :'<button type="button" class="btn" data-act="romy-bestaetigung">Bestätigung als Mail entwerfen</button>')+'<button type="button" class="btn" data-act="romy-frage">Frage stellen …</button>':'')+
+    '<button type="button" class="btn btn-danger" data-act="auswahl-loeschen">Löschen</button>'+
     '<button type="button" class="btn btn-quiet" data-act="auswahl-weg">Auswahl aufheben</button></div>':'';
   const kopfzeile='<tr><th class="pd-check"><input type="checkbox" data-act="alle" aria-label="Alle auswählen"'+(sicht.length&&sicht.every(z=>ui.auswahl.has(z.id))?' checked':'')+'></th>'+
-    spalten.map(sp=>'<th class="pd-t-'+sp.typ+'" scope="col"'+(sp.typ==='zustaendigkeit'?' title="'+esc(sp.kopf)+'"':'')+'>'+(sp.typ==='ausgabe'?ausgabeKopf(sp):esc(kopfText(art,sp)))+'</th>').join('')+'</tr>';
+    spalten.map(sp=>kopfZelle(art,sp)).join('')+'</tr>';
   let gruppe=null;
   const reihen=sicht.map(z=>{
     const d=z.daten;
@@ -873,7 +884,10 @@ function renderListe(){
   const naechsteNr=K.nummer(art,(alle.reduce((m,z)=>Math.max(m,z.nr),0))+1);
   const neuZeile='<tr class="pd-neu"><td class="pd-check"></td>'+spalten.map((sp,i)=>i===neuIndex?'<td class="pd-c" colspan="'+(spalten.length-i)+'"><input class="pd-in pd-neu-in" data-neu placeholder="Neue Zeile: '+esc(NEU_TEXT[art]||'Thema')+' eintippen, Enter legt sie an und springt in die nächste Spalte" aria-label="Neue Zeile"></td>':i<neuIndex?'<td class="pd-c">'+(i===0&&!['fragenliste','eingang'].includes(art)?'<span class="pd-mute">'+esc(naechsteNr)+'</span>':'')+'</td>':'').join('')+'</tr>';
   const fuss='<p class="meta pd-fuss">'+(ui.alleSpalten?'Alle '+(spalten.length)+' Spalten wie in der Bürovorlage.':'Kompakt: '+KOMPAKT[art].filter(k=>k!=='_vorlage').length+' von '+K.SPALTEN[art].length+' Spalten. «Alle Spalten» zeigt alle Spalten der Bürovorlage.')+
-    ' Klick in eine Zelle bearbeitet sie; Enter oder Tab springt weiter, Esc bricht ab. '+(art==='eingang'?'Die Disziplin':'Die Nummer')+' öffnet die Details.'+(sicht.length<alle.length?' Gefiltert: '+sicht.length+' von '+alle.length+'.':'')+'</p>';
+    ' Klick in eine Zelle bearbeitet sie; Enter oder Tab springt weiter, Esc bricht ab. '+(art==='eingang'?'Die Disziplin':'Die Nummer')+' öffnet die Details.'+(sicht.length<alle.length?' Gefiltert: '+sicht.length+' von '+alle.length+'.':'')+
+    ' Spalten: ⋯ im Kopf benennt um oder blendet aus, der rechte Rand ändert die Breite. Strg+Z macht rückgängig.</p>'+
+    (ausgeblendet(art).length?'<p class="meta pd-ausgeblendet">Ausgeblendet: '+ausgeblendet(art).map(sp=>'<button type="button" class="pd-link" data-act="spalte-ein" data-k="'+esc(sp.key)+'">'+
+      esc(spaltenName(art,sp)||sp.kopf)+' einblenden</button>').join(' · ')+'</p>':'');
   const tabelle=weitere&&!alle.length?anlegenPanel(art)+(dokumente[art]?'<div class="pd-tabelle-wrap pd-tabelle-leer"><table class="pd-tabelle"><thead>'+kopfzeile+'</thead><tbody>'+neuZeile+'</tbody></table></div>':'')
     :'<div class="pd-tabelle-wrap"><table class="pd-tabelle'+(ui.alleSpalten?' pd-alle':'')+(art==='schnittstellen'?' pd-matrix':'')+'"><thead>'+kopfzeile+'</thead><tbody>'+reihen+neuZeile+'</tbody></table></div>'+fuss;
   const fokus=vorZeichnen();
@@ -924,6 +938,303 @@ function bestaetige(el,{weiter=0}={}){
   ui.edit=naechste?{z:z.id,k:naechste}:null;
   render();
 }
+
+// ---------- Rückgängig, Löschen, Spalten, PDF und Stände der Listen (Gari, 07.12.2026) ----------
+// Gari: In einer Liste fehlten ein Rückgängig (Knopf und Strg+Z) und das Löschen von Zeilen; die Spaltenköpfe ließen sich
+// weder anpassen noch entfernen («eher wie Excel?»). Dazu: Listen als PDF mit dem Briefkopf des Büros, dem Datum der
+// Ausgabe und festgehaltenen Ständen (zu jeder Abgabe geht eine Planliste hinaus).
+// - Rückgängig und Wiederholen (Knöpfe, Strg+Z, Strg+Umschalt+Z oder Strg+Y) für das, was man in einer Liste tut: Eingaben
+//   in Zellen und Details, neue und gelöschte Zeilen, Spalten. Gilt für die offene Seite; was ein Klick auslöst, ist ein
+//   Schritt; eine andere Liste oder ein anderes Projekt beginnt von vorn. Eine gelöschte Zeile kommt mit Nummer, Kennung
+//   und Verweisen zurück (die Datenbank lässt eine angegebene Nummer nur stehen, wenn das Dokument sie schon hatte, ihre
+//   Zeile gelöscht ist und sie frei ist). In einem Feld, in dem man schon tippt, gilt das Rückgängig des Felds.
+// - Löschen in der Auswahlleiste, für eine oder mehrere Zeilen.
+// - Spalten wie in Excel: Kopf ⋯ → umbenennen oder ausblenden, am rechten Rand die Breite ziehen (Doppelklick: zurück).
+//   Gilt für die Liste des Projekts (alle sehen dasselbe) und für Excel und PDF.
+// - PDF mit dem Briefkopf des Büros, Datum des Stands und Bezeichnung (z. B. «Ausgabe 03 · Vorabzug 02»); auf Wunsch als
+//   Stand festgehalten (office_projektdokument_staende, ohne Zeile: der Stand der ganzen Liste), später wieder als PDF
+//   oder Excel. Ein Stand ändert sich nicht mehr.
+const BUERO_KOPF='<span class="pd-buero">Titus Bernhard <b>Architekten</b> BDA</span>';
+const rueck={zurueck:[],vor:[],offen:null,tiefe:0,still:0,laeuft:false};
+const spaltenMeta=art=>dokumente[art]?.meta?.spalten||{};
+const ohneLeere=o=>Object.fromEntries(Object.entries(o).filter(([,v])=>v!==undefined&&v!==null&&v!==''));
+const wertKopie=v=>v===undefined?undefined:JSON.parse(JSON.stringify(v));
+function merke(teil){
+  if(rueck.still)return;
+  const jetzt=Date.now();
+  if(rueck.offen&&(rueck.tiefe||jetzt-rueck.offen.zeit<80)){rueck.offen.teile.push(teil);rueck.offen.zeit=jetzt}
+  else{rueck.offen={teile:[teil],zeit:jetzt};rueck.zurueck.push(rueck.offen);if(rueck.zurueck.length>100)rueck.zurueck.shift()}
+  rueck.vor=[];zeigeRueck();
+}
+// Rückgängig gilt für die offene Liste: ein anderes Projekt oder eine andere Liste beginnt von vorn.
+function rueckLeeren(){rueck.zurueck=[];rueck.vor=[];rueck.offen=null}
+// Ein Schritt aus mehreren Teilen (Löschen mit seinen Verweisen, mehrere Zeilen auf einmal).
+async function einSchritt(f){rueck.tiefe++;try{return await f()}finally{rueck.tiefe--;if(!rueck.tiefe)rueck.offen=null}}
+function merkeFeld(art,z,vorher,nachher){
+  const keys=[...new Set([...Object.keys(vorher||{}),...Object.keys(nachher||{})])].filter(k=>!gleich(vorher?.[k],nachher?.[k]));
+  if(!keys.length)return;
+  const v={},n={};for(const k of keys){v[k]=wertKopie(vorher?.[k]);n[k]=wertKopie(nachher?.[k])}
+  merke({typ:'feld',art,id:z.id,vorher:v,nachher:n});
+}
+// Daten einer Zeile direkt ändern (Folgen anderer Schritte), mit Rückgängig.
+function aendereDaten(art,z,d){merkeFeld(art,z,z.daten,d);z.daten=d;markiere(z)}
+function zeigeRueck(){
+  const z=root.querySelector('[data-act="rueckgaengig"]'),v=root.querySelector('[data-act="wiederholen"]');
+  if(z)z.disabled=!rueck.zurueck.length||rueck.laeuft;if(v)v.disabled=!rueck.vor.length||rueck.laeuft;
+}
+async function zeileEinfuegen(art,{id,nr,daten}){
+  const dok=await sichereDokument(art);
+  const {data,error}=await sb.from('office_projektdokument_zeilen').insert({id,dokument_id:dok.id,nr,daten:kopie(daten)}).select(ZEILE).single();
+  if(error)throw error;
+  const z=lokal(data);zeilen[art]=zeilen[art].filter(x=>x.id!==z.id).concat(z).sort((a,b)=>a.nr-b.nr);return z;
+}
+async function zeileEntfernen(art,id){
+  const z=zeilen[art].find(x=>x.id===id);if(!z)return;
+  if(z.timer){clearTimeout(z.timer);z.timer=null}
+  if(z.inFlight)await z.inFlight;
+  const {error}=await sb.from('office_projektdokument_zeilen').delete().eq('id',id);
+  if(error)throw error;
+  zeilen[art]=zeilen[art].filter(x=>x.id!==id);ui.auswahl.delete(id);if(ui.detail===id)ui.detail=null;
+}
+async function teilAnwenden(t,richtung){
+  const vor=richtung>0,werte=vor?t.nachher:t.vorher;
+  if(t.typ==='feld'){
+    const z=zeileVon(t.id);if(!z)return;
+    const d={...z.daten};for(const k of Object.keys({...t.vorher,...t.nachher})){const w=werte[k];if(w===undefined)delete d[k];else d[k]=wertKopie(w)}
+    z.daten=d;markiere(z);return;
+  }
+  if(t.typ==='neu'||t.typ==='weg'){
+    const einfuegen=(t.typ==='neu')===vor;
+    if(einfuegen)await zeileEinfuegen(t.art,t);else await zeileEntfernen(t.art,t.id);
+    return;
+  }
+  if(t.typ==='spalten')await setzeMeta(t.art,{spalten:kopie(werte)});
+}
+async function rueckSchritt(richtung){
+  const von=richtung<0?rueck.zurueck:rueck.vor,nach=richtung<0?rueck.vor:rueck.zurueck;
+  if(rueck.laeuft||!von.length)return;
+  const s=von.pop();rueck.offen=null;rueck.laeuft=true;rueck.still++;zeigeRueck();
+  try{
+    const teile=richtung<0?[...s.teile].reverse():s.teile;
+    for(const t of teile)await teilAnwenden(t,richtung);
+    nach.push(s);
+    meldung(richtung<0?'Rückgängig gemacht.':'Wiederholt.');
+  }catch(e){von.push(s);throw e}
+  finally{rueck.still--;rueck.laeuft=false;ui.edit=null;render()}
+}
+// Zeilen löschen (Auswahlleiste und Details), als ein Schritt.
+async function zeilenLoeschen(liste,{fragen=true}={}){
+  liste=liste.filter(Boolean);if(!liste.length)return;
+  if(projekt?.status!=='aktiv'){meldung('Im archivierten Projekt werden keine Zeilen gelöscht.','warn');return}
+  const art=artVon(liste[0].dokument_id),info=dokInfo(art);
+  const was=liste.length===1?info.zeile+' '+nummerVon(art,liste[0]):liste.length+' '+info.zeilen;
+  if(fragen&&!window.confirm(was+' löschen? Mit «Rückgängig» (Strg+Z) kommt es zurück; im Verlauf bleibt es sichtbar.'))return;
+  await einSchritt(async()=>{
+    for(const z of liste){
+      const alt={id:z.id,nr:z.nr,daten:kopie(z.daten),art};
+      await zeileEntfernen(art,z.id);
+      merke({typ:'weg',...alt});
+      for(const k of zeilen.klaerungsliste)if(k.daten.entscheidung_id===z.id){const d={...k.daten};delete d.entscheidung_id;aendereDaten('klaerungsliste',k,d)}
+      for(const v of zeilen.entscheidungsvorlagen)if((v.daten.punkte||[]).includes(z.id))aendereDaten('entscheidungsvorlagen',v,{...v.daten,punkte:v.daten.punkte.filter(x=>x!==z.id)});
+    }
+  });
+  meldung(was+' gelöscht. «Rückgängig» holt es zurück.');render();
+}
+// Spalten: Name, Breite (px), ausgeblendet; gespeichert in der Liste (meta.spalten), mit Rückgängig.
+async function spalteSetzen(art,key,patch){
+  await sichereDokument(art);
+  const vorher=kopie(spaltenMeta(art)),nachher=kopie(vorher);
+  const neu=ohneLeere({...(nachher[key]||{}),...patch});
+  if(Object.keys(neu).length)nachher[key]=neu;else delete nachher[key];
+  if(gleich(vorher,nachher))return;
+  await setzeMeta(art,{spalten:nachher});
+  merke({typ:'spalten',art,vorher,nachher});
+  render();
+}
+function spaltenName(art,sp){const n=spaltenMeta(art)[sp.key]?.name;return n?String(n):''}
+let spaltenMenueOffen=null;
+function spaltenMenueZu(){document.querySelector('#pdSpaltenMenue')?.remove();spaltenMenueOffen=null;document.removeEventListener('pointerdown',spaltenMenueAussen,true)}
+function spaltenMenueAussen(e){if(!e.target.closest?.('#pdSpaltenMenue,[data-act="spalte-menue"]'))spaltenMenueZu()}
+function spaltenMenue(knopf){
+  const art=ui.art,key=knopf.dataset.k;
+  if(spaltenMenueOffen===key){spaltenMenueZu();return}
+  spaltenMenueZu();spaltenMenueOffen=key;
+  const sp=K.SPALTEN[art].find(x=>x.key===key);if(!sp)return;
+  const m=spaltenMeta(art)[key]||{};
+  const menue=document.createElement('div');menue.id='pdSpaltenMenue';menue.className='pd-spalten-menue';menue.setAttribute('role','menu');
+  menue.innerHTML='<p class="meta">'+esc(m.name||kopfText(art,sp))+(m.name?' · Vorlage: '+esc(sp.kopf):'')+'</p>'+
+    '<button type="button" role="menuitem" data-sm="umbenennen">Umbenennen …</button>'+
+    (m.name?'<button type="button" role="menuitem" data-sm="name-weg">Name der Vorlage</button>':'')+
+    (m.breite?'<button type="button" role="menuitem" data-sm="breite-weg">Breite zurücksetzen</button>':'')+
+    (key==='nr'?'':'<button type="button" role="menuitem" data-sm="aus">Ausblenden</button>');
+  document.body.append(menue);
+  const r=knopf.getBoundingClientRect();
+  menue.style.left=Math.max(8,Math.min(r.left,window.innerWidth-menue.offsetWidth-8))+'px';menue.style.top=(r.bottom+4)+'px';
+  menue.addEventListener('click',e=>{
+    const b=e.target.closest('[data-sm]');if(!b)return;const was=b.dataset.sm;spaltenMenueZu();
+    if(was==='umbenennen')spalteUmbenennen(art,sp);
+    else if(was==='name-weg')void sicher(()=>spalteSetzen(art,key,{name:null}));
+    else if(was==='breite-weg')void sicher(()=>spalteSetzen(art,key,{breite:null}));
+    else if(was==='aus')void sicher(()=>spalteSetzen(art,key,{aus:true}));
+  });
+  menue.querySelector('button')?.focus();
+  document.addEventListener('pointerdown',spaltenMenueAussen,true);
+}
+function spalteUmbenennen(art,sp){
+  const jetzt=spaltenName(art,sp)||kopfText(art,sp);
+  dialog.innerHTML='<form class="pd-dlg" method="dialog"><div class="pd-detail-kopf"><h2>Spalte umbenennen</h2><button type="button" class="pd-x" data-dlg="zu" aria-label="Schließen">×</button></div>'+
+    '<label class="pd-feld"><span>Name der Spalte</span><input class="pd-in" name="name" maxlength="60" value="'+esc(jetzt)+'" autocomplete="off"></label>'+
+    '<p class="meta">In der Bürovorlage heißt sie «'+esc(sp.kopf)+'». Der Name gilt für diese Liste im Projekt, auch in Excel und PDF.</p>'+
+    '<div class="pd-dlg-aktionen"><button type="button" class="btn" data-dlg="zu">Abbrechen</button><button type="submit" class="btn btn-primary">Übernehmen</button></div></form>';
+  const form=dialog.querySelector('form');
+  dialog.querySelectorAll('[data-dlg="zu"]').forEach(b=>b.onclick=()=>dialog.close());
+  form.onsubmit=e=>{e.preventDefault();const n=String(form.elements.name.value||'').trim();dialog.close();
+    void sicher(()=>spalteSetzen(art,sp.key,{name:n&&n!==kopfText(art,sp)&&n!==sp.kopf?n:null}))};
+  dialog.showModal();form.elements.name.select();
+}
+// Breite ziehen am rechten Rand des Kopfs.
+let griff=null;
+root.addEventListener('pointerdown',e=>{
+  const g=e.target.closest?.('[data-spaltengriff]');if(!g)return;
+  const th=g.closest('th');if(!th)return;
+  e.preventDefault();g.setPointerCapture?.(e.pointerId);
+  griff={key:g.dataset.spaltengriff,art:ui.art,th,x:e.clientX,breite:th.getBoundingClientRect().width,neu:null};
+  th.classList.add('pd-th-zieht');
+});
+root.addEventListener('pointermove',e=>{
+  if(!griff)return;
+  const b=Math.round(Math.max(48,Math.min(900,griff.breite+e.clientX-griff.x)));
+  griff.neu=b;griff.th.style.width=b+'px';griff.th.style.minWidth=b+'px';
+});
+function griffEnde(){
+  if(!griff)return;const g=griff;griff=null;g.th.classList.remove('pd-th-zieht');
+  if(g.neu&&Math.abs(g.neu-g.breite)>=2)void sicher(()=>spalteSetzen(g.art,g.key,{breite:g.neu}));
+}
+root.addEventListener('pointerup',griffEnde);root.addEventListener('pointercancel',griffEnde);
+root.addEventListener('dblclick',e=>{const g=e.target.closest?.('[data-spaltengriff]');if(g)void sicher(()=>spalteSetzen(ui.art,g.dataset.spaltengriff,{breite:null}))});
+function kopfZelle(art,sp){
+  const m=spaltenMeta(art)[sp.key]||{},name=m.name||'';
+  const text=sp.typ==='ausgabe'&&!name?ausgabeKopf(sp):esc(name||kopfText(art,sp));
+  const stil=m.breite?' style="width:'+Number(m.breite)+'px;min-width:'+Number(m.breite)+'px"':'';
+  const titel=sp.typ==='zustaendigkeit'?esc(sp.kopf):name?esc('Vorlage: '+sp.kopf):'';
+  if(sp.key==='_vorlage')return '<th class="pd-t-'+sp.typ+'" scope="col">'+text+'</th>';
+  return '<th class="pd-t-'+sp.typ+' pd-th" scope="col" data-spalte="'+esc(sp.key)+'"'+stil+(titel?' title="'+titel+'"':'')+'><span class="pd-th-in">'+
+    '<span class="pd-th-text">'+text+'</span><button type="button" class="pd-th-menue" data-act="spalte-menue" data-k="'+esc(sp.key)+'" aria-haspopup="menu" aria-label="Spalte «'+esc(name||kopfText(art,sp))+'»: umbenennen, ausblenden"></button></span>'+
+    '<span class="pd-th-griff" data-spaltengriff="'+esc(sp.key)+'" title="Breite ziehen · Doppelklick: zurücksetzen" aria-hidden="true"></span></th>';
+}
+function ausgeblendet(art){return K.SPALTEN[art].filter(sp=>spaltenMeta(art)[sp.key]?.aus)}
+// ---------- PDF und Stände ----------
+function druckText(art,z,sp){
+  const d=z.daten||{};
+  if(sp.key==='nr')return nummerVon(art,z);
+  if(sp.typ==='plannummer')return K.plannummer(d);
+  if(sp.typ==='datum')return K.datumLang(d[sp.key])||'';
+  return String(K.zellText(art,sp.key,d,{nr:z.nr,heute:heute()})??'');
+}
+function druckKopf(sp,art){return spaltenName(art,sp)||(sp.typ==='ausgabe'?'Ausgabe '+sp.ausgabe:kopfText(art,sp))}
+function listeInhalt(art,{stand,bezeichnung}){
+  const spalten=spaltenFuer(art).filter(sp=>sp.key!=='_vorlage');
+  let sicht=K.filtere(art,zeilen[art],{filter:ui.filter,disziplin:ui.disziplin,suche:ui.suche});
+  if(art==='schnittstellen')sicht=nachGruppen(zeilen[art],sicht);
+  return {schema:'liste-v1',art,titel:K.DOKUMENTE[art].titel,projekt:projektName(),stand,bezeichnung:bezeichnung||'',
+    zusammenfassung:K.zusammenfassung(art,K.zaehle(art,zeilen[art])),gefiltert:sicht.length<zeilen[art].length?sicht.length+' von '+zeilen[art].length:'',
+    spalten:spalten.map(sp=>({key:sp.key,typ:sp.typ,kopf:druckKopf(sp,art),breite:Number(spaltenMeta(art)[sp.key]?.breite)||0})),
+    zeilen:sicht.map(z=>({nr:nummerVon(art,z),werte:spalten.map(sp=>druckText(art,z,sp))}))};
+}
+// Aus dem Inhalt (auch eines gespeicherten Stands), alles maskiert.
+// Kurze Spalten (Nummer, Datum, Auswahl) brechen nicht mitten im Wort um.
+const DRUCK_KURZ=new Set(['nr','datum','auswahl','klein','p','meilenstein','plannummer','berechnet']);
+const druckKlasse=s=>DRUCK_KURZ.has(s?.typ)?' class="pd-d-kurz"':'';
+function druckHtml(inh){
+  return '<section class="pd-druck-liste" lang="de"><header class="pd-druck-kopf">'+BUERO_KOPF+'<span class="pd-druck-stand">Stand '+esc(K.datumLang(inh.stand))+
+    (inh.bezeichnung?' · '+esc(inh.bezeichnung):'')+'</span></header>'+
+    '<h1>'+esc(inh.titel)+'</h1><p class="pd-druck-projekt">'+esc(inh.projekt)+' · '+esc(inh.zusammenfassung)+(inh.gefiltert?' · gefiltert: '+esc(inh.gefiltert):'')+'</p>'+
+    '<table class="pd-druck-tabelle"><thead><tr>'+inh.spalten.map(s=>'<th'+druckKlasse(s)+(s.breite?' style="width:'+Number(s.breite)+'px"':'')+'>'+esc(s.kopf)+'</th>').join('')+'</tr></thead><tbody>'+
+    inh.zeilen.map(r=>'<tr>'+r.werte.map((w,i)=>'<td'+druckKlasse(inh.spalten[i])+'>'+esc(w)+'</td>').join('')+'</tr>').join('')+'</tbody></table>'+
+    '<footer class="pd-druck-fuss">Titus Bernhard Architekten BDA · '+esc(inh.titel)+' · '+esc(inh.projekt)+' · Stand '+esc(K.datumLang(inh.stand))+'</footer></section>';
+}
+function drucke(html){
+  document.querySelector('.pd-druck-bereich')?.remove();
+  const box=document.createElement('div');box.className='pd-druck-bereich';box.innerHTML=html;document.body.append(box);
+  document.documentElement.classList.add('pd-drucken-liste');
+  const weg=()=>{box.remove();document.documentElement.classList.remove('pd-drucken-liste')};
+  window.addEventListener('afterprint',weg,{once:true});
+  window.print();
+}
+function pdfDialog(art){
+  const inhJetzt=listeInhalt(art,{stand:heute()});
+  dialog.innerHTML='<form class="pd-dlg" method="dialog"><div class="pd-detail-kopf"><h2>'+esc(K.DOKUMENTE[art].kurz)+' als PDF</h2><button type="button" class="pd-x" data-dlg="zu" aria-label="Schließen">×</button></div>'+
+    '<p class="meta">Mit dem Briefkopf des Büros. '+inhJetzt.zeilen.length+' '+esc(inhJetzt.zeilen.length===1?dokInfo(art).zeile:dokInfo(art).zeilen)+(inhJetzt.gefiltert?' (gefiltert)':'')+
+    ', '+inhJetzt.spalten.length+' Spalten wie angezeigt.</p>'+
+    '<label class="pd-feld"><span>Stand vom</span><input class="pd-in" type="date" name="stand" value="'+esc(heute())+'" required></label>'+
+    '<label class="pd-feld"><span>Bezeichnung (optional)</span><input class="pd-in" name="bezeichnung" maxlength="80" placeholder="z. B. Ausgabe 03 · Vorabzug 02" autocomplete="off"></label>'+
+    '<label class="pd-check-zeile"><input type="checkbox" name="festhalten" checked> Als Stand festhalten (bleibt unter «Stände», ändert sich nicht mehr)</label>'+
+    '<div class="pd-dlg-aktionen"><button type="button" class="btn" data-dlg="zu">Abbrechen</button><button type="submit" class="btn btn-primary">PDF erstellen</button></div></form>';
+  const form=dialog.querySelector('form');
+  dialog.querySelectorAll('[data-dlg="zu"]').forEach(b=>b.onclick=()=>dialog.close());
+  form.onsubmit=e=>{
+    e.preventDefault();
+    const stand=K.gueltigIso(form.elements.stand.value)?form.elements.stand.value:heute();
+    const bezeichnung=String(form.elements.bezeichnung.value||'').trim(),festhalten=form.elements.festhalten.checked;
+    dialog.close();
+    void sicher(async()=>{
+      await alleSpeichern();
+      const inh=listeInhalt(art,{stand,bezeichnung}),html=druckHtml(inh);
+      if(festhalten){
+        const dok=await sichereDokument(art);
+        const {error}=await sb.from('office_projektdokument_staende').insert({dokument_id:dok.id,zeile_id:null,
+          bezeichnung:K.DOKUMENTE[art].kurz+' · Stand '+K.datumLang(stand)+(bezeichnung?' · '+bezeichnung:''),inhalt:inh,html});
+        if(error)throw error;
+        ui.listenStaende=null;meldung('Stand festgehalten: '+K.datumLang(stand)+(bezeichnung?' · '+bezeichnung:'')+'.');
+      }
+      drucke(html);
+    });
+  };
+  dialog.showModal();
+}
+async function listenStaende(art){
+  const dok=dokumente[art];if(!dok)return [];
+  const {data,error}=await sb.from('office_projektdokument_staende').select('id,bezeichnung,inhalt,created_by,created_at')
+    .eq('dokument_id',dok.id).is('zeile_id',null).order('created_at',{ascending:false}).limit(200);
+  if(error)throw error;
+  return (data||[]).filter(s=>s.inhalt?.schema==='liste-v1');
+}
+async function staendeDialog(art){
+  const liste=await listenStaende(art);ui.listenStaende=liste;
+  dialog.innerHTML='<div class="pd-dlg pd-dlg-breit"><div class="pd-detail-kopf"><h2>Stände · '+esc(K.DOKUMENTE[art].kurz)+'</h2><button type="button" class="pd-x" data-dlg="zu" aria-label="Schließen">×</button></div>'+
+    (liste.length?'<ul class="pd-staende">'+liste.map(s=>'<li><button type="button" class="pd-link" data-stand-liste="'+esc(s.id)+'">'+esc(s.bezeichnung)+'</button>'+
+      '<span class="meta"> · festgehalten am '+esc(K.datumLang(String(s.created_at).slice(0,10)))+' von '+esc(name(s.created_by)||'jemandem')+'</span></li>').join('')+'</ul>'
+      :'<p class="meta">Noch kein Stand. «PDF» hält auf Wunsch den Stand fest, etwa bei jeder Ausgabe einer Planliste.</p>')+'</div>';
+  dialog.querySelector('[data-dlg="zu"]').onclick=()=>dialog.close();
+  dialog.querySelectorAll('[data-stand-liste]').forEach(b=>b.onclick=()=>standZeigen(art,liste.find(s=>s.id===b.dataset.standListe)));
+  if(!dialog.open)dialog.showModal();
+}
+function standZeigen(art,s){
+  if(!s)return;const inh=s.inhalt;
+  dialog.innerHTML='<div class="pd-dlg pd-dlg-breit"><div class="pd-detail-kopf"><h2>'+esc(s.bezeichnung)+'</h2><button type="button" class="pd-x" data-dlg="zu" aria-label="Schließen">×</button></div>'+
+    '<p class="meta">Festgehalten am '+esc(K.datumLang(String(s.created_at).slice(0,10)))+' von '+esc(name(s.created_by)||'jemandem')+'; dieser Stand ändert sich nicht.</p>'+
+    '<div class="pd-dlg-aktionen pd-dlg-oben"><button type="button" class="btn" data-dlg="zurueck">‹ Alle Stände</button><button type="button" class="btn" data-dlg="excel">Excel</button><button type="button" class="btn btn-primary" data-dlg="pdf">PDF</button></div>'+
+    '<div class="pd-stand-papier">'+druckHtml(inh)+'</div></div>';
+  dialog.querySelector('[data-dlg="zu"]').onclick=()=>dialog.close();
+  dialog.querySelector('[data-dlg="zurueck"]').onclick=()=>void sicher(()=>staendeDialog(art));
+  dialog.querySelector('[data-dlg="pdf"]').onclick=()=>{dialog.close();drucke(druckHtml(inh))};
+  dialog.querySelector('[data-dlg="excel"]').onclick=()=>{
+    const blatt={name:K.DOKUMENTE[art].kurz,titel:inh.titel,untertitel:'Stand '+K.datumLang(inh.stand)+(inh.bezeichnung?' · '+inh.bezeichnung:''),projekt:inh.projekt,
+      hinweis:inh.zusammenfassung,koepfe:inh.spalten.map(x=>x.kopf),breiten:inh.spalten.map(x=>Math.max(8,Math.round((x.breite||110)/7))),
+      zeilen:inh.zeilen.map(r=>r.werte),fixiert:{spalten:1,zeilen:6},kopfzeile:'Titus Bernhard Architekten BDA',stand:K.datumLang(inh.stand)};
+    laden(dateiName(projekt.number+'_'+K.DOKUMENTE[art].kurz+'_Stand_'+inh.stand)+'.xlsx',X.xlsx(blatt),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  };
+}
+// Strg+Z / Strg+Umschalt+Z / Strg+Y in einer Liste. In einem Feld, in dem schon getippt wurde, gilt das des Felds.
+document.addEventListener('keydown',e=>{
+  if(ui.ansicht!=='liste'||dialog.open)return;
+  const k=String(e.key||'').toLowerCase(),mod=(e.metaKey||e.ctrlKey)&&!e.altKey;
+  if(!mod||(k!=='z'&&k!=='y'))return;
+  const t=e.target,feld=t.closest?.('input,textarea,select,[contenteditable]');
+  if(feld&&!(feld.matches('[data-edit]')&&feld.value===feld.defaultValue)&&!feld.matches('[type="checkbox"]'))return;
+  e.preventDefault();
+  void sicher(()=>rueckSchritt(k==='y'||e.shiftKey?1:-1));
+});
 
 // ---------- Details einer Zeile ----------
 function feldEingabe(art,z,key,{typ,werte,lang=false,label=null,hinweis=''}={}){
@@ -1395,6 +1706,9 @@ async function excel(art){
   const fuer=art==='fragenliste'&&ui.ansicht==='liste'&&ui.art===art&&ui.disziplin?ui.disziplin:'';
   const liste=fuer?K.filtere(art,zeilen[art],{disziplin:fuer}):zeilen[art];
   const blatt=X.listenBlatt(K,art,liste,{projekt:projektName()+(fuer?' · Fragen an '+fuer:''),ausgaben:zeilen.ausgaben});
+  // Umbenannte Spalten (07.12.2026) und der Briefkopf des Büros in der Kopfzeile jeder gedruckten Seite.
+  blatt.koepfe=blatt.koepfe.map(k=>{const sp=K.SPALTEN[art].find(x=>x.kopf===k);return (sp&&spaltenName(art,sp))||k});
+  blatt.kopfzeile='Titus Bernhard Architekten BDA';blatt.stand=K.datumLang(heute());
   laden(dateiName(projekt.number+'_'+K.DOKUMENTE[art].kurz+(fuer?'_'+fuer:'')+'_'+heute())+'.xlsx',X.xlsx(blatt),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
 }
 // Planliste: für die ausgewählten Pläne den aktuellen Index in die Spalte der Ausgabe eintragen (was mit ihr hinausging).
@@ -3610,6 +3924,13 @@ root.addEventListener('click',e=>{
   else if(act==='waehle'){if(el.checked)ui.auswahl.add(el.dataset.z);else ui.auswahl.delete(el.dataset.z);renderListe()}
   else if(act==='alle'){const sicht=K.filtere(art,zeilen[art],{filter:ui.filter,disziplin:ui.disziplin,suche:ui.suche});ui.auswahl=el.checked?new Set(sicht.map(z=>z.id)):new Set();renderListe()}
   else if(act==='auswahl-weg'){ui.auswahl=new Set();renderListe()}
+  else if(act==='auswahl-loeschen')void sicher(()=>zeilenLoeschen([...ui.auswahl].map(zeileVon).filter(z=>z&&artVon(z.dokument_id)===art)));
+  else if(act==='rueckgaengig')void sicher(()=>rueckSchritt(-1));
+  else if(act==='wiederholen')void sicher(()=>rueckSchritt(1));
+  else if(act==='spalte-menue'){e.stopPropagation();spaltenMenue(el)}
+  else if(act==='spalte-ein')void sicher(()=>spalteSetzen(art,el.dataset.k,{aus:null}));
+  else if(act==='pdf-liste')pdfDialog(art);
+  else if(act==='staende-liste')void sicher(()=>staendeDialog(art));
   else if(act==='aufgaben')void sicher(()=>aufgabenAnlegen([...ui.auswahl].map(zeileVon).filter(Boolean)));
   else if(act==='aufgabe')void sicher(()=>aufgabenAnlegen([zeileVon(el.dataset.z)].filter(Boolean)));
   else if(act==='in-entscheidungen')void sicher(()=>inEntscheidungen([...ui.auswahl].map(zeileVon).filter(Boolean)));
@@ -3746,6 +4067,7 @@ root.addEventListener('keydown',e=>{
       const wert=art==='eingang'?text.toUpperCase():text;
       const d={...K.leereZeile(art,{runde:dok?.meta?.runde||''}),[NEU_FELD[art]]:wert};
       const z=await neueZeile(art,d);
+      merke({typ:'neu',art,id:z.id,nr:z.nr,daten:kopie(z.daten)});rueck.offen=null;
       const spalte=NEU_SPALTE[art]||NEU_FELD[art];
       ui.edit={z:z.id,k:naechsteZelle(art,z,spalte,1)||spalte};renderListe();
     });
@@ -3953,17 +4275,8 @@ async function punktWeg(id){
   if(ui.detail===id)ui.detail=null;
   renderVorlage();
 }
-async function loeschen(z){
-  if(!z)return;const art=artVon(z.dokument_id);
-  if(!window.confirm(dokInfo(art).zeile+' '+nummerVon(art,z)+' wirklich löschen? Im Verlauf bleibt sie sichtbar.'))return;
-  if(z.timer){clearTimeout(z.timer);z.timer=null}
-  const {error}=await sb.from('office_projektdokument_zeilen').delete().eq('id',z.id);
-  if(error)throw error;
-  zeilen[art]=zeilen[art].filter(x=>x!==z);
-  for(const k of zeilen.klaerungsliste)if(k.daten.entscheidung_id===z.id){const d={...k.daten};delete d.entscheidung_id;k.daten=d;markiere(k)}
-  for(const v of zeilen.entscheidungsvorlagen)if((v.daten.punkte||[]).includes(z.id)){v.daten={...v.daten,punkte:v.daten.punkte.filter(x=>x!==z.id)};markiere(v)}
-  ui.detail=null;ui.auswahl.delete(z.id);meldung(dokInfo(art).zeile+' '+nummerVon(art,z)+' gelöscht.');render();
-}
+// Löschen aus den Details: wie in der Auswahlleiste, mit Rückgängig (07.12.2026).
+async function loeschen(z){if(z)await zeilenLoeschen([z])}
 window.addEventListener('beforeunload',e=>{
   if(ungespeichert()){void alleSpeichern();e.preventDefault();e.returnValue=''}
 });
