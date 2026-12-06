@@ -48,7 +48,7 @@ test('Chat und Threads zeigen die Karte über der Erklärung; die Seite lädt si
   const html_=read('app/index.html');
   assert.ok(html_.includes('<link rel="stylesheet" href="./entwurf-karte.css?v=2">'));
   assert.ok(html_.indexOf('<script src="./termin-erkennen.js?v=1"></script>')<html_.indexOf('<script src="./entwurf-karte.js?v=2"></script>'));
-  assert.ok(html_.indexOf('<script src="./entwurf-karte.js?v=2"></script>')<html_.indexOf('./app.js?v=office83'));
+  assert.ok(html_.indexOf('<script src="./entwurf-karte.js?v=2"></script>')<html_.indexOf('./app.js?v=office84'));
   assert.doesNotMatch(read('app/entwurf-karte.css'),/#[0-9a-f]{3,8}\b|rgba?\(/i,'nur Farben aus den Tokens');
 });
 

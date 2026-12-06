@@ -1,5 +1,7 @@
 # TBA Office · Estado actual
 
+**Stand 06.12.2026 · Claude · Kalender «Aufgaben» und Kontaktzeiten:** Im Kalender gibt es neben Tag, Woche und Monat die Ansicht «Aufgaben»: meine Aufgaben aus allen Projekten als Woche (Mo–Fr), über jedem Tag die Last («5 h 30 von 8 h»: Termine plus Schätzungen), mehrtägige Aufgaben als Band, oben «Überfällig» und «Ohne Tag». Ziehen oder «Tag» legt nur den eigenen Arbeitstag fest (`office_aufgaben_arbeitstage`, nur für die Person sichtbar); Beginn und Fälligkeit im Projekt bleiben. Regeln: `docs/OFFICE-AUFGABEN-WOCHE.md`. In «Mein Assistent» stellt jede Person ein, wann (Tage, von–bis) und wie oft (selten, normal, öfter) ihr Assistent von sich aus schreibt; Standard wie bisher (Mo–Fr, 7:30–19:00, höchstens drei am Tag); auch per Chat, als Karte zum Bestätigen.
+
 **Stand 06.12.2026 · Claude · Mein Assistent, Avatar, Planner:** «Was … sich gemerkt hat» zeigt die Seiten lesbar (Zusammenfassung, Punkte mit Datum und Stand); die Seite über den Assistenten und die über beide folgen seinem Namen; die Regeln der Arbeitsweise stehen in Feldern, die mit dem Text wachsen. Der Avatar erscheint ohne Standbild direkt in 3D. Im Planner treten beim Filtern Buckets ohne passende Aufgabe zurück.
 
 **Stand 06.12.2026 · Claude · Gemerkte Seiten lesbar:** In «Mein Assistent» unter «Was … sich gemerkt hat» öffnet der Name einer Seite (eine je Person oder Thema) ihren Text, mit der Art daneben (über dich, über sich, Person, Thema, Beziehung); vorher stand nur der Name.
@@ -520,6 +522,7 @@ Revisión completa de PR #16–#39 (código, migraciones, Supabase en vivo, func
   - Los Termine de otros son de solo lectura.
 - **Heute** sigue siendo personal.
 - **Persönlich** nunca llega a Office: solo existe en la app de Window de Gari.
+- **Aufgaben** (seit 06.12.2026): die Woche meiner Aufgaben aus allen Projekten, mit der Last jedes Tages; Ziehen ändert nur den eigenen Arbeitstag (`office_aufgaben_arbeitstage`), nie die Daten des Projekts. Regeln in `docs/OFFICE-AUFGABEN-WOCHE.md`.
 
 ### Conector de Claude para Office (desde el 07.11, PR #49)
 - `office-mcp`: Claude trabaja en Office con el login de cada persona, bajo la RLS de la oficina. Puede leer todo, documentos incluidos (decisión de Gari), y crear y cambiar tareas.
@@ -719,6 +722,7 @@ PR #35 fusionado a `main` en el commit `369dab63038cb49fabd7523ddc295472492e15e3
 - `office_projects`: número, nombre, `status` `aktiv`/`archiviert`, `projektleiter_id`.
 - `office_terminplan_templates` / `office_terminplan_instances`: el Terminplan es `state` jsonb, con `server_revision` para no pisar cambios.
 - Desktop: `minds_work_folders` y `minds_work_files` (Büro con `project_id` nulo, proyectos con su UUID; RLS de lectura compartida para miembros activos; las carpetas de tareas personales siguen privadas en Storage).
+- `office_aufgaben_arbeitstage` (06.12.2026): eigener Arbeitstag je Person und Aufgabe; RLS nur eigene Zeilen (lesen, anlegen, löschen), kein `update`.
 - Tablas de Window: `isabella_tasks`, `isabella_events`, `isabella_categories`, `isabella_preferences`, `isabella_deleted_items`, `minds_work_buckets`, `minds_work_project_people`, `minds_work_task_assignees`, `minds_work_task_allocations`. Las vistas `isabella_projects` e `isabella_people` son de solo lectura.
 
 **Reglas (RLS).** Los helpers `SECURITY DEFINER` están en el esquema `private`: `office_is_member`, `office_is_admin`, `office_can_lead`, `office_leads_project(uuid)`, `office_can_edit_plan`, `office_can_edit_window_task`, `office_can_edit_window_task_id`.
