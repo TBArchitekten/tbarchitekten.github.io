@@ -11,15 +11,24 @@
   };
   // A test may add synthetic tables before the page loads (page.addInitScript), e.g. the guide of 25.11.2026.
   Object.assign(rows,window.__fakeRows||{});
-  window.__calls=[];window.__writes=[];
+  window.__calls=[];window.__writes=[];window.__rpcArgs=[];window.__fakeDb=rows;
+  // Tabellen, die ein Test lebendig haben will (window.__fakeLive), merken sich Einfügen und Löschen nach id; alle
+  // anderen antworten wie bisher immer mit allen Zeilen. RPCs kann ein Test über window.__fakeRpc beantworten.
+  const live=new Set(window.__fakeLive||[]);let nextId=0;
   function builder(table){
-    let single=false,head=false;
-    const q={};
+    let single=false,head=false,op=null,val=null;
+    const q={},ids=[];
     const pass=()=>q;
     ['select','eq','neq','in','is','lt','lte','gt','gte','order','limit','range','match','not','or','filter','contains','ilike','like','textSearch','overlaps'].forEach(k=>q[k]=(...a)=>{if(k==='select'&&a[1]&&a[1].head)head=true;return q});
-    ['insert','update','upsert','delete'].forEach(k=>q[k]=v=>{window.__writes.push({table,op:k,value:v===undefined?null:JSON.parse(JSON.stringify(v))});return q});
+    ['insert','update','upsert','delete'].forEach(k=>q[k]=v=>{window.__writes.push({table,op:k,value:v===undefined?null:JSON.parse(JSON.stringify(v))});op=k;val=v;return q});
+    q.in=(col,list)=>{if(col==='id')ids.push(...(list||[]));return q};
+    q.eq=(col,v)=>{if(col==='id')ids.push(v);return q};
     q.single=()=>{single=true;return q};q.maybeSingle=()=>{single=true;return q};
-    q.then=(ok,bad)=>{window.__calls.push(table);const r=rows[table]||[];const v=head?{count:r.length,data:null,error:null}:{data:single?(r[0]||null):r,error:null,count:r.length};return Promise.resolve(v).then(ok,bad)};
+    q.then=(ok,bad)=>{window.__calls.push(table);
+      if(live.has(table)&&op==='insert'){const neu=(Array.isArray(val)?val:[val]).map(v=>({id:'fake-'+(++nextId),...JSON.parse(JSON.stringify(v))}));
+        (rows[table]=rows[table]||[]).push(...neu);return Promise.resolve({data:single?neu[0]:neu,error:null}).then(ok,bad)}
+      if(live.has(table)&&op==='delete'){rows[table]=(rows[table]||[]).filter(x=>!ids.includes(x.id));return Promise.resolve({data:null,error:null}).then(ok,bad)}
+      const r=rows[table]||[];const v=head?{count:r.length,data:null,error:null}:{data:single?(r[0]||null):r,error:null,count:r.length};return Promise.resolve(v).then(ok,bad)};
     return q;
   }
   const client={
@@ -27,7 +36,8 @@
       onAuthStateChange:(cb)=>{setTimeout(()=>cb('INITIAL_SESSION',session),0);return {data:{subscription:{unsubscribe(){}}}}},
       signOut:async()=>({error:null}),refreshSession:async()=>({data:{session},error:null})},
     from:(t)=>builder(t),
-    rpc:async(name)=>{window.__calls.push('rpc:'+name);return {data:null,error:null}},
+    rpc:async(name,args)=>{window.__calls.push('rpc:'+name);window.__rpcArgs.push({name,args:args===undefined?null:JSON.parse(JSON.stringify(args))});
+      const f=window.__fakeRpc&&window.__fakeRpc[name];return typeof f==='function'?await f(args):{data:null,error:null}},
     storage:{from:()=>({upload:async()=>({error:null}),createSignedUrl:async()=>({data:{signedUrl:'about:blank'},error:null}),remove:async()=>({error:null}),download:async()=>({data:null,error:null})})},
     functions:{invoke:async()=>({data:null,error:null})},
     channel:()=>({on(){return this},subscribe(){return this}}),removeChannel(){}

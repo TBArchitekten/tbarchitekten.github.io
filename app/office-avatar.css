@@ -140,6 +140,32 @@
 #modalBody:has(> .office-personal-aussehen) .office-personal-seite-punkte li{margin:0 0 6px}
 #modalBody:has(> .office-personal-aussehen) .office-personal-seite-meta{font-size:13px;color:var(--m-ink-faint);white-space:nowrap}
 #modalBody:has(> .office-personal-aussehen) .office-personal-seite-punkte li.ist-ueberholt{color:var(--m-ink-faint)}
+/* Kontaktzeiten (Gari, 06.12.2026): «Wann» als Tage und von–bis, «Wie oft» als drei Stufen. Die Felder kommen aus
+   Window (office-personal.js); hier sehen sie aus wie die übrigen Formulare. Ohne Erlaubnis zum Schreiben blass. */
+#modalBody:has(> .office-personal-aussehen) .office-personal-kontakt{min-width:0;margin:10px 0 4px;padding:0;border:0}
+#modalBody:has(> .office-personal-aussehen) .office-personal-kontakt[disabled]{opacity:.55}
+#modalBody:has(> .office-personal-aussehen) :is(.office-personal-kontakt legend,.office-personal-kontakt-titel){margin:0 0 8px;padding:0;
+  font-size:14px;font-weight:600;color:var(--m-ink)}
+#modalBody:has(> .office-personal-aussehen) .office-personal-kontakt-tage{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+#modalBody:has(> .office-personal-aussehen) .office-personal-kontakt-tage button{min-width:44px;min-height:36px;padding:0 10px;
+  border:1px solid var(--m-border-strong);border-radius:var(--m-radius-pill);background:var(--m-paper);color:var(--m-ink-soft);
+  font:inherit;font-size:14px;cursor:pointer}
+#modalBody:has(> .office-personal-aussehen) .office-personal-kontakt-tage button[aria-pressed="true"]{border-color:var(--m-blue);
+  background:var(--m-blue-soft);color:var(--m-blue-press);font-weight:600}
+#modalBody:has(> .office-personal-aussehen) .office-personal-kontakt-zeit{display:flex;flex-wrap:wrap;align-items:center;gap:8px;
+  margin:0 0 16px;font-size:14px;color:var(--m-ink-soft)}
+#modalBody:has(> .office-personal-aussehen) .office-personal-kontakt-zeit input[type="time"]{min-height:40px;padding:6px 10px;
+  border:1px solid var(--m-field);border-radius:var(--m-radius-control);background:var(--m-paper);color:var(--m-ink);font:inherit;font-size:14px}
+#modalBody:has(> .office-personal-aussehen) .office-personal-kontakt-zeit input[type="time"]:focus{outline:3px solid var(--m-blue-ring);
+  border-color:var(--m-composer-focus-border)}
+#modalBody:has(> .office-personal-aussehen) .office-personal-kontakt-oft{display:grid;gap:8px;margin:0 0 10px}
+#modalBody:has(> .office-personal-aussehen) .office-personal-kontakt-oft label{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;
+  font-size:14px;color:var(--m-ink);cursor:pointer}
+#modalBody:has(> .office-personal-aussehen) .office-personal-kontakt-oft input{margin:0;accent-color:var(--m-blue)}
+#modalBody:has(> .office-personal-aussehen) .office-personal-kontakt-oft small{font-size:13px;color:var(--m-ink-faint)}
+#modalBody:has(> .office-personal-aussehen) .office-personal-kontakt-fuss{display:flex;align-items:center;gap:10px;min-height:36px}
+#modalBody:has(> .office-personal-aussehen) .office-personal-kontakt-status{flex:1;margin:0;font-size:13px;color:var(--m-ink-soft)}
+#modalBody:has(> .office-personal-aussehen) .office-personal-kontakt-hinweis{margin:6px 0 0;font-size:13px;line-height:1.45;color:var(--m-ink-faint)}
 /* Tippen auf den Avatar im Chat öffnet «Mein Assistent». */
 [data-bearbeiten]{cursor:pointer}
 /* Über dem Chat lässt die Zeile Tippen durch; Avatar und Name nehmen es an. */

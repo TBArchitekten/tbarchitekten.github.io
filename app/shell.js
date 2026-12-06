@@ -238,7 +238,7 @@ document.body.innerHTML = `
     </section>
 
     <section id="calendarScreen" class="screen" data-screen="calendar">
-      <div class="cal-toolbar"><button id="backButton" class="text-btn" hidden>‹</button><div class="segments"><button data-view="day">Tag</button><button data-view="week">Woche</button><button class="active" data-view="month">Monat</button></div><div class="cal-toolbar-right"><button id="todayButton" class="text-btn right">Heute</button><span class="minds-menu-slot" data-menu-slot="calendar"></span></div></div>
+      <div class="cal-toolbar"><button id="backButton" class="text-btn" hidden>‹</button><div class="segments"><button data-view="day">Tag</button><button data-view="week">Woche</button><button class="active" data-view="month">Monat</button><button data-view="aufgaben">Aufgaben</button></div><div class="cal-toolbar-right"><button id="todayButton" class="text-btn right">Heute</button><span class="minds-menu-slot" data-menu-slot="calendar"></span></div></div>
       <div class="cal-nav"><button id="prevButton" class="round">‹</button><div id="calTitle" class="cal-title"></div><button id="nextButton" class="round">›</button></div>
       <div id="calendarContent" class="calendar-content"></div>
     </section>

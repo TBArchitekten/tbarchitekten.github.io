@@ -1799,6 +1799,8 @@ function proposalLabel(p){
   if(p.kind==='desktop_file')return ['Im Desktop speichern',p.project,p.file_name].filter(Boolean).join(' · ');
   // 29.11.2026: a wish that needs new code (office_assistent_wuensche).
   if(p.kind==='wunsch')return 'Wunsch notieren · '+String(p.wunsch||'').slice(0,160);
+  // 06.12.2026: when and how often the assistant writes on its own (Kontaktzeiten).
+  if(p.kind==='kontaktzeiten')return 'Kontaktzeiten ändern · '+kontaktAenderung(p);
   // 29.11.2026: Anfragen, a request to a colleague through her assistant, or the answer to one (office_anfragen).
   if(p.kind==='anfrage')return ['Anfrage an '+(p.an||'eine Kollegin'),p.project,p.titel].filter(Boolean).join(' · ');
   if(p.kind==='anfrage_antwort')return [{beantwortet:'Antworten',erledigt:'Als erledigt melden',abgelehnt:'Ablehnen'}[p.status]||'Antworten',p.von,p.titel].filter(Boolean).join(' · ');
@@ -1850,6 +1852,8 @@ function proposalLabel(p){
 }
 function proposalEditor(p,onDone){
   if(p.kind==='frist_passt'){onDone?.(p);return}
+  // Kontaktzeiten: genauer einstellen in «Mein Assistent»; hier bleibt der Vorschlag, wie er ist.
+  if(p.kind==='kontaktzeiten'){onDone?.(p);return}
   if(p.kind==='muster_abgleich'){
     const alle=Array.isArray(p.punkte)?p.punkte:[],gewaehlt=new Set(musterAuswahl(p).map(x=>x.id));
     modal('Neue Fassungen auswählen',`<div class="form proposal-editor">
@@ -2162,6 +2166,7 @@ function proposalDetails(p){
   if(p.kind==='desktop_file')return `<div class="small">${esc(p.folder?'Ordner: '+p.folder:'Oberste Ebene des Desktops')} · ${p.source==='artifact'?'Datei, die der Assistent erstellt hat':'Text aus dem Gespräch'}</div>${p.source==='text'?`<pre class="proposal-text">${esc(String(p.text||'').slice(0,1200))}${String(p.text||'').length>1200?'\n…':''}</pre>`:''}<div class="small">Das Projektteam sieht die Datei im Desktop.</div>`;
   if(p.kind==='list_rows')return `<ul class="small">${(p.vorschlaege||[]).slice(0,12).map(v=>`<li>${esc(listRowLine(v))}${v.fundstelle?` <span class="small">(${esc(v.fundstelle)})</span>`:''}</li>`).join('')}</ul>${(p.vorschlaege||[]).length>12?`<div class="small">und ${(p.vorschlaege||[]).length-12} weitere</div>`:''}<div class="small">Danach liegen sie in der Liste, bis jemand aus dem Team sie übernimmt oder verwirft. Entscheidungen trägt die KI nie ein.</div>`;
   if(p.kind==='wunsch')return `<p>${esc(p.wunsch||'')}</p>${p.warum?`<div class="small">Wofür: ${esc(p.warum)}</div>`:''}<div class="small">Sichtbar für dich und die Administration, in «Mein Assistent».</div>`;
+  if(p.kind==='kontaktzeiten')return `<div class="small">Was nicht genannt ist, bleibt wie bisher. Ändern kannst du es jederzeit in «Mein Assistent».</div>`;
   if(p.kind==='anfrage')return `<p>${esc(p.text||'')}</p><div class="small">${p.bis?'Bis '+esc(deDay(p.bis))+' · ':''}Sehen können sie nur ${esc(p.an||'die Kollegin')} und du.</div>`;
   if(p.kind==='wissen_beitrag')return `<pre class="proposal-text">${esc(String(p.inhalt||'').slice(0,1200))}${String(p.inhalt||'').length>1200?'\n…':''}</pre><div class="small">${p.seite?'Zur Seite «'+esc(p.seite)+'» · ':''}Das ganze Projektteam liest es unter Work → Wissen; die KI arbeitet es in die Seiten ein.</div>`;
   if(p.kind==='muster_vorschlag')return musterVorschlagDetails(p);
@@ -2248,14 +2253,15 @@ function finalizeInlineReview(proposals,status){
 }
 function confirmProposal(p){
   p={...p,request_id:p.request_id||crypto.randomUUID()};
-  const reviewHint=p.kind==='frist_passt'?'Erst mit deiner Bestätigung gilt der Frist als geprüft.':p.kind==='muster_abgleich'?'Erst mit deiner Bestätigung bekommen die Karten die neuen Texte; die Häkchen bleiben. «Abbrechen» lässt die alten Texte stehen.':p.kind==='muster_vorschlag'?'Erst mit deiner Bestätigung kommt es in die Produktbibliothek oder den Herstellerkatalog. «Abbrechen» lehnt alles ab.':p.kind==='wissen_beitrag'?'Erst mit deiner Bestätigung geht der Beitrag ins Projektwissen.':p.kind==='anfrage'?'Erst mit deiner Bestätigung geht die Anfrage an '+(p.an||'die Kollegin')+'.':p.kind==='anfrage_antwort'?'Erst mit deiner Bestätigung geht die Antwort zurück.':p.kind==='list_rows'?'Erst mit deiner Bestätigung liegen die Vorschläge in der Liste.':p.kind==='wunsch'?'Erst mit deiner Bestätigung steht der Wunsch auf der Liste.':p.kind==='assistant_preferences'&&OFFICE?'Gilt danach im Chat, in der Morgennachricht, in Live und in den Routinen; rückgängig in «Mein Assistent».':p.kind==='planner_task'?'Erst mit deiner Bestätigung steht die Aufgabe im Planner.':p.kind==='desktop_file'?'Erst mit deiner Bestätigung liegt die Datei im Desktop des Projekts.':p.kind==='routine'?'Du kannst so bestätigen oder Inhalt und Zeitplan vorher anpassen.':p.kind==='standing_intent'?'Wird aktiv, wenn das Thema im Gespräch wieder auftaucht. Es wird nichts extern überwacht.':p.kind==='expectation'?'Das verfolgt ein künftiges Ereignis; ein verstrichenes Datum ohne Beleg gilt nicht als Fehler.':p.kind==='commitment'?'Das Ziel bleibt präsent, führt aber von sich aus keine Aktionen aus.':p.kind==='work_claim'?'Bitte besonders Status und Herkunft prüfen: Eine Quelle ist nicht automatisch eine bestätigte Tatsache.':p.kind==='skill_proposal'?'Diese Fähigkeit ist persönlich und wird erst mit der Bestätigung aktiv.':p.kind==='feed_preferences'?'Puedes revisar la constelación y los temas antes de modificar tu Feed.':p.kind==='assistant_preferences'?KI('Du kannst diese Verbesserung prüfen, bevor {wer} sie übernimmt.'):'Du kannst so bestätigen oder Name, Datum, Uhrzeit, Kategorie oder Projekt vorher anpassen.';
-  modal('Bestätigen',`<div class="row"><div class="row-main"><b>${esc(proposalLabel(p))}</b><div class="small" style="margin-top:7px">${esc(reviewHint)}</div>${proposalDetails(p)}</div></div><div class="proposal-actions"><button id="proposalCancel" class="secondary">Abbrechen</button><button id="proposalEdit" class="secondary">Anpassen</button><button id="proposalConfirm" class="primary">Bestätigen</button></div>`);
+  const reviewHint=p.kind==='frist_passt'?'Erst mit deiner Bestätigung gilt der Frist als geprüft.':p.kind==='muster_abgleich'?'Erst mit deiner Bestätigung bekommen die Karten die neuen Texte; die Häkchen bleiben. «Abbrechen» lässt die alten Texte stehen.':p.kind==='muster_vorschlag'?'Erst mit deiner Bestätigung kommt es in die Produktbibliothek oder den Herstellerkatalog. «Abbrechen» lehnt alles ab.':p.kind==='wissen_beitrag'?'Erst mit deiner Bestätigung geht der Beitrag ins Projektwissen.':p.kind==='anfrage'?'Erst mit deiner Bestätigung geht die Anfrage an '+(p.an||'die Kollegin')+'.':p.kind==='anfrage_antwort'?'Erst mit deiner Bestätigung geht die Antwort zurück.':p.kind==='list_rows'?'Erst mit deiner Bestätigung liegen die Vorschläge in der Liste.':p.kind==='wunsch'?'Erst mit deiner Bestätigung steht der Wunsch auf der Liste.':p.kind==='kontaktzeiten'?'Erst mit deiner Bestätigung gilt die neue Zeit.':p.kind==='assistant_preferences'&&OFFICE?'Gilt danach im Chat, in der Morgennachricht, in Live und in den Routinen; rückgängig in «Mein Assistent».':p.kind==='planner_task'?'Erst mit deiner Bestätigung steht die Aufgabe im Planner.':p.kind==='desktop_file'?'Erst mit deiner Bestätigung liegt die Datei im Desktop des Projekts.':p.kind==='routine'?'Du kannst so bestätigen oder Inhalt und Zeitplan vorher anpassen.':p.kind==='standing_intent'?'Wird aktiv, wenn das Thema im Gespräch wieder auftaucht. Es wird nichts extern überwacht.':p.kind==='expectation'?'Das verfolgt ein künftiges Ereignis; ein verstrichenes Datum ohne Beleg gilt nicht als Fehler.':p.kind==='commitment'?'Das Ziel bleibt präsent, führt aber von sich aus keine Aktionen aus.':p.kind==='work_claim'?'Bitte besonders Status und Herkunft prüfen: Eine Quelle ist nicht automatisch eine bestätigte Tatsache.':p.kind==='skill_proposal'?'Diese Fähigkeit ist persönlich und wird erst mit der Bestätigung aktiv.':p.kind==='feed_preferences'?'Puedes revisar la constelación y los temas antes de modificar tu Feed.':p.kind==='assistant_preferences'?KI('Du kannst diese Verbesserung prüfen, bevor {wer} sie übernimmt.'):'Du kannst so bestätigen oder Name, Datum, Uhrzeit, Kategorie oder Projekt vorher anpassen.';
+  modal('Bestätigen',`<div class="row"><div class="row-main"><b>${esc(proposalLabel(p))}</b><div class="small" style="margin-top:7px">${esc(reviewHint)}</div>${proposalDetails(p)}</div></div><div class="proposal-actions"><button id="proposalCancel" class="secondary">Abbrechen</button>${p.kind==='kontaktzeiten'?'':'<button id="proposalEdit" class="secondary">Anpassen</button>'}<button id="proposalConfirm" class="primary">Bestätigen</button></div>`);
   $('#proposalCancel').onclick=()=>{state.pendingIntent=null;save();if(p.kind==='muster_abgleich')musterAblehnen(p);if(p.kind==='muster_vorschlag')musterVorschlagAblehnen(p);proposalFeedback('rejected',p);finalizeInlineReview(p,'rejected');closeModal();sayEvent('Keine Änderung.')};
-  $('#proposalEdit').onclick=()=>proposalEditor(p,q=>{if(q)confirmProposal(reviewedProposal(p,q));else confirmProposal(p)});
+  // Kontaktzeiten: kein «Anpassen» hier; genauer einstellen geht in «Mein Assistent» (der Hinweis auf der Karte sagt es).
+  const proposalEdit=$('#proposalEdit');if(proposalEdit)proposalEdit.onclick=()=>proposalEditor(p,q=>{if(q)confirmProposal(reviewedProposal(p,q));else confirmProposal(p)});
   $('#proposalConfirm').onclick=()=>{
     const b=$('#proposalConfirm');if(b.disabled)return;
     b.disabled=true;b.textContent='Speichere …';
-    const verified=p.kind==='routine'||p.kind==='planner_task'||p.kind==='desktop_file'||p.kind==='wunsch'||p.kind==='anfrage'||p.kind==='anfrage_antwort'||p.kind==='wissen_beitrag'||p.kind==='frist_passt'||p.kind==='list_rows'||(OFFICE&&p.kind==='assistant_preferences')||p.kind==='muster_abgleich'||p.kind==='muster_vorschlag'||(p.kind==='task'&&['update','create'].includes(p.action||'create'));
+    const verified=p.kind==='routine'||p.kind==='planner_task'||p.kind==='desktop_file'||p.kind==='wunsch'||p.kind==='anfrage'||p.kind==='anfrage_antwort'||p.kind==='wissen_beitrag'||p.kind==='frist_passt'||p.kind==='list_rows'||(OFFICE&&p.kind==='assistant_preferences')||p.kind==='muster_abgleich'||p.kind==='kontaktzeiten'||p.kind==='muster_vorschlag'||(p.kind==='task'&&['update','create'].includes(p.action||'create'));
     // For a verified calendar mutation, accepting a proposal cannot precede
     // its canonical write receipt. The legacy feedback remains unchanged for
     // other kinds until each gains the same reviewed executor.
@@ -2278,7 +2284,7 @@ function confirmProposals(list){
   $$('[data-proposal-edit]').forEach(b=>b.onclick=()=>{const i=Number(b.dataset.proposalEdit);proposalEditor(items[i],q=>{if(q)items[i]=reviewedProposal(items[i],q);confirmProposals(items)})});
   $('#proposalBatchCancel').onclick=()=>{state.pendingIntent=null;save();for(const p of items){if(p.kind==='muster_abgleich')musterAblehnen(p);if(p.kind==='muster_vorschlag')musterVorschlagAblehnen(p);proposalFeedback('rejected',p)}finalizeInlineReview(items,'rejected');closeModal();sayEvent('Keine Änderung.')};
   $('#proposalBatchConfirm').onclick=async()=>{const b=$('#proposalBatchConfirm');if(b.disabled)return;b.disabled=true;b.textContent='Speichere …';state.pendingIntent=null;save();const appliedTasks=[];let marked=false;try{for(const p of items){
-      const verified=p.kind==='routine'||p.kind==='planner_task'||p.kind==='desktop_file'||p.kind==='wunsch'||p.kind==='anfrage'||p.kind==='anfrage_antwort'||p.kind==='wissen_beitrag'||p.kind==='frist_passt'||p.kind==='list_rows'||(OFFICE&&p.kind==='assistant_preferences')||p.kind==='muster_abgleich'||p.kind==='muster_vorschlag'||(p.kind==='task'&&['update','create'].includes(p.action||'create'));
+      const verified=p.kind==='routine'||p.kind==='planner_task'||p.kind==='desktop_file'||p.kind==='wunsch'||p.kind==='anfrage'||p.kind==='anfrage_antwort'||p.kind==='wissen_beitrag'||p.kind==='frist_passt'||p.kind==='list_rows'||(OFFICE&&p.kind==='assistant_preferences')||p.kind==='muster_abgleich'||p.kind==='kontaktzeiten'||p.kind==='muster_vorschlag'||(p.kind==='task'&&['update','create'].includes(p.action||'create'));
       if(!verified)proposalFeedback('accepted',p);
       await Promise.resolve().then(()=>applyProposal(p,{quiet:true}));
       if(verified)proposalFeedback('accepted',p);
@@ -2549,6 +2555,26 @@ async function applyListRowsProposal(p){
   if(error||!Array.isArray(data)||data.length!==rows.length)throw new Error('Die Vorschläge wurden nicht gespeichert.');
   closeModal();
   sayEvent('In der '+(p.liste||'Liste')+(p.project?' von '+p.project:'')+' '+(rows.length===1?'wartet jetzt ein Vorschlag':'warten jetzt '+rows.length+' Vorschläge')+'; das Team übernimmt oder verwirft sie dort (Work → Listen).');
+}
+// Kontaktzeiten (06.12.2026): what the member asked for in the chat («ab jetzt nur vormittags»); the database merges it
+// into the current times and checks the whole (office_assistent_kontaktzeiten_setzen), the answer names the result.
+const KONTAKT_TAG_NAMEN=['Mo','Di','Mi','Do','Fr','Sa','So'];
+function kontaktAenderung(p){
+  const teile=[];
+  if(Array.isArray(p.tage)&&p.tage.length)teile.push(p.tage.map(d=>KONTAKT_TAG_NAMEN[Number(d)-1]).filter(Boolean).join(', '));
+  if(p.von&&p.bis)teile.push(String(p.von).replace(/^0(\d)/,'$1')+'–'+String(p.bis).replace(/^0(\d)/,'$1'));
+  else if(p.von)teile.push('ab '+String(p.von).replace(/^0(\d)/,'$1'));
+  else if(p.bis)teile.push('bis '+String(p.bis).replace(/^0(\d)/,'$1'));
+  if(p.wie_oft)teile.push({selten:'selten',normal:'normal',oefter:'öfter'}[p.wie_oft]||'');
+  return teile.filter(Boolean).join(' · ')||'—';
+}
+async function applyKontaktzeitenProposal(p){
+  const personal=window.TBA_OFFICE_PERSONAL;
+  if(!OFFICE||!personal?.saveKontaktzeiten)throw new Error('Die Kontaktzeiten sind gerade nicht erreichbar.');
+  const neu={};for(const k of ['tage','von','bis','wie_oft'])if(p[k]!==undefined&&p[k]!==null)neu[k]=p[k];
+  const r=await personal.saveKontaktzeiten(neu);
+  closeModal();
+  sayEvent('Übernommen: '+(personal.kontaktText?.(r.kontaktzeiten)||kontaktAenderung(r.kontaktzeiten))+'. Ändern kannst du es auch in «Mein Assistent».');
 }
 async function applyWishProposal(p){
   const personal=window.TBA_OFFICE_PERSONAL;
@@ -2993,6 +3019,7 @@ function applyProposal(p,opts={}){
   if(p.kind==='planner_task')return applyPlannerTaskProposal(p)
   if(p.kind==='desktop_file')return applyDesktopFileProposal(p)
   if(p.kind==='wunsch')return applyWishProposal(p)
+  if(p.kind==='kontaktzeiten')return applyKontaktzeitenProposal(p)
   if(p.kind==='anfrage'||p.kind==='anfrage_antwort')return applyAnfrageProposal(p)
   if(p.kind==='wissen_beitrag')return applyWissenProposal(p)
   if(p.kind==='muster_abgleich')return applyMusterAbgleichProposal(p);
@@ -3652,7 +3679,7 @@ function initVoice(){
 }
 function openFocus(){$('#focusMode').classList.remove('hidden');$('#focusStatus').textContent='Höre zu …';const t=$('#focusTranscript');if(t){t.value='';t.textContent='';t.readOnly=true}}function closeFocus(){$('#focusMode').classList.add('hidden');orb()}
 function startWeek(d){const x=new Date(d);const day=(x.getDay()+6)%7;return addDays(x,-day)} function weekNo(d){const x=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const n=x.getUTCDay()||7;x.setUTCDate(x.getUTCDate()+4-n);const y=new Date(Date.UTC(x.getUTCFullYear(),0,1));return Math.ceil((((x-y)/86400000)+1)/7)}
-function move(dir){let d=fromIso(state.date);if(state.view==='day')d=addDays(d,dir);else if(state.view==='week')d=addDays(d,dir*7);else d=new Date(d.getFullYear(),d.getMonth()+dir,1);state.date=iso(d);save();renderCalendar()}
+function move(dir){let d=fromIso(state.date);if(state.view==='day')d=addDays(d,dir);else if(state.view==='week'||state.view==='aufgaben')d=addDays(d,dir*7);else d=new Date(d.getFullYear(),d.getMonth()+dir,1);state.date=iso(d);save();renderCalendar()}
 /* Native continuous planning shows the *same* canonical tasks on Week/Month.
  * Session events are kept separate; teammate calendars are never inferred. */
 let nativePlanRoster={projectId:'',people:[]},nativePlanFetching='';
@@ -3965,7 +3992,7 @@ function otherTitle(e){return OTHER_CALENDAR_LABEL+' · '+(e.allDay?'ganztägig'
 function otherChip(e){return `<span class="wk-chip other-account-entry" title="${esc(otherTitle(e))}"><span class="wk-chip-label">${esc(e.title)}</span></span>`}
 function otherPill(e){return `<span class="pill other-account-entry" title="${esc(otherTitle(e))}">${esc(e.title)}</span>`}
 function otherAgendaRow(e){return `<div class="agenda-item other-account-entry" title="${esc(otherTitle(e))}"><span class="other-account-mark" aria-hidden="true"></span><div class="agenda-main"><strong>${esc(e.title)}</strong><div class="meta">${esc(OTHER_CALENDAR_LABEL)} · nur lesen</div></div><div class="agenda-tail"><div class="atime">${esc(e.allDay?'Ganztägig':e.start)}</div></div></div>`}
-function renderCalendar(){loadAkteFristen();loadOtherCalendar();$$('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===state.view));const d=fromIso(state.date);$('#calTitle').textContent=state.view==='month'?d.toLocaleDateString('de-DE',{month:'long'}):state.view==='week'?`KW ${weekNo(d)}`:d.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'});if(state.view==='month')month();else if(state.view==='week')week();else day()}
+function renderCalendar(){loadAkteFristen();loadOtherCalendar();$$('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===state.view));const d=fromIso(state.date);$('#calTitle').textContent=state.view==='month'?d.toLocaleDateString('de-DE',{month:'long'}):(state.view==='week'||state.view==='aufgaben')?`KW ${weekNo(d)}`:d.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'});if(state.view==='month')month();else if(state.view==='week')week();else if(state.view==='aufgaben')aufgabenWoche();else day()}
 function taskSpansDay(task,key){return !!window.MINDS_DESK_MODEL?.spansDay?.(task,key)}
 function spanUntilLabel(task){const d=fromIso(task.date);return 'bis '+d.toLocaleDateString('de-DE',{day:'numeric',month:'short'}).replace('.','')}
 function workSessionPresentation(event){
@@ -4072,6 +4099,204 @@ function week(){
     h+='</div>';
   }
   h+='</div></div>';$('#calendarContent').innerHTML=h;bindCalendarItems();bindNativePlanControls();bindFristen();
+}
+/* Kalender → «Aufgaben» (Gari, 06.12.2026): meine Aufgaben aus allen Projekten als Woche, wie bei Sunsama. Dieselben
+ * Aufgaben wie im Planner, keine Kopien; das Modell (Tag jeder Karte, Band, Last) steht in aufgaben-woche.js.
+ * Ziehen oder «Tag» ändert nur meinen eigenen Arbeitstag (office_aufgaben_arbeitstage, nur für mich sichtbar);
+ * Beginn und Fälligkeit des Projekts bleiben. Eigene Klassen, damit die Datums-Ziehen des Kalenders nicht greifen. */
+const aufgabenTage={at:0,rows:[],loading:false,fehlt:false,version:0,offen:0};
+const awOffen={ueberfaellig:true,ohne:false};
+let awQueue=Promise.resolve(),awDrag=null,awScroll={woche:'',left:0};
+const awTmp=new Map();
+function loadAufgabenTage(force=false){
+  const sb=window.MINDS_SUPABASE;
+  if(!sb||aufgabenTage.loading||aufgabenTage.offen||(!force&&Date.now()-aufgabenTage.at<60000))return;
+  aufgabenTage.loading=true;const version=aufgabenTage.version;
+  Promise.resolve(sb.from('office_aufgaben_arbeitstage').select('id,task_client_key,tag')
+    .gte('tag',iso(addDays(new Date(),-180))).order('tag',{ascending:true}).limit(3000))
+    .then(({data,error})=>{
+      aufgabenTage.loading=false;aufgabenTage.at=Date.now();
+      // Ohne die Tabelle (vor der Migration) zeigt das Brett die Aufgaben trotzdem, nur ohne eigene Tage.
+      if(error){aufgabenTage.fehlt=true;return}
+      aufgabenTage.fehlt=false;
+      if(version!==aufgabenTage.version||aufgabenTage.offen)return;
+      const rows=(Array.isArray(data)?data:[]).filter(r=>r&&r.id&&r.task_client_key&&/^\d{4}-\d{2}-\d{2}/.test(String(r.tag||'')))
+        .map(r=>({id:r.id,task_client_key:r.task_client_key,tag:String(r.tag).slice(0,10)}));
+      const changed=JSON.stringify(rows)!==JSON.stringify(aufgabenTage.rows);aufgabenTage.rows=rows;
+      if(changed&&state.screen==='calendar'&&state.view==='aufgaben')renderCalendar();
+    },()=>{aufgabenTage.loading=false;aufgabenTage.at=Date.now()});
+}
+const awTagKurz=key=>{const d=fromIso(key);return d.toLocaleDateString('de-DE',{weekday:'short'}).replace('.','')+' '+d.getDate()+'.'+(d.getMonth()+1)+'.'};
+function awKarte(k,planbar=true){
+  const t=k.task,done=!!t.done,M=window.MINDS_AUFGABEN_WOCHE,span=M.interval(t);
+  // Das Projekt darf umbrechen; Dauer und Daten bleiben zusammen («1 h 30», «offen seit Mo 7.12.»).
+  const meta=[esc(t.projectId?project(t.projectId):'Persönlich')],fest=x=>meta.push(`<span class="aw-fest">${esc(x)}</span>`);
+  if(k.estimate)fest(M.dauerText(k.estimate));
+  if(k.art==='rest')fest('offen seit '+awTagKurz(k.seit));
+  else if(k.art==='ueberfaellig')fest('fällig '+awTagKurz(k.faellig));
+  else if(span&&span.start<span.end)fest('bis '+awTagKurz(span.end));
+  else if(span&&span.end!==k.tag&&k.art!=='erledigt')fest('fällig '+awTagKurz(span.end));
+  // Vergangene Wochen nur ansehen: ohne «Tag» und ohne Ziehen.
+  const menue=!done&&planbar?`<button type="button" class="aw-tag-knopf" data-aw-menu="${esc(k.key)}" data-aw-art="${esc(k.art)}" data-aw-von="${esc(k.tag||'')}" aria-haspopup="menu" aria-label="Tag wählen: ${esc(t.title)}">Tag</button>`:'';
+  return `<article class="aw-karte ${done?'ist-erledigt':''} ${k.art==='rest'?'ist-rest':''} ${k.art==='ueberfaellig'?'ist-ueberfaellig':''}" ${done||!planbar?'':'draggable="true"'} data-aw-card data-aw-key="${esc(k.key)}" data-aw-art="${esc(k.art)}" data-aw-von="${esc(k.tag||'')}" style="--item-color:${itemColor(t)}">`+
+    `<button type="button" class="aw-haken ${done?'checked':''}" data-task-toggle="${esc(k.key)}" aria-label="${done?'Als offen markieren':'Als erledigt markieren'}: ${esc(t.title)}"></button>`+
+    `<div class="aw-text"><button type="button" class="aw-titel" data-aw-open="${esc(k.key)}">${esc(t.title)}</button><div class="aw-meta">${meta.filter(Boolean).join(' · ')}</div></div>${menue}</article>`;
+}
+function awListe(name,titel,karten,hinweis){
+  return `<details class="aw-liste aw-liste-${name}" data-aw-liste="${name}" data-aw-drop="none" ${awOffen[name]?'open':''}>`+
+    `<summary><span>${titel}</span><span class="aw-zahl">${karten.length}</span></summary>`+
+    `<div class="aw-liste-inhalt">${karten.length?karten.map(k=>awKarte(k)).join(''):`<p class="aw-leer">${hinweis}</p>`}</div></details>`;
+}
+function aufgabenWoche(){
+  const M=window.MINDS_AUFGABEN_WOCHE,box=$('#calendarContent');
+  if(!M){box.innerHTML='<p class="aw-leer">Die Aufgaben-Ansicht konnte nicht geladen werden. Bitte die Seite neu laden.</p>';return}
+  loadAufgabenTage();
+  const woche=iso(startWeek(fromIso(state.date))),heute=today();
+  const m=M.build({tasks:state.tasks,events:state.events,other:otherCalendar.rows,fristen:akteFristen.rows,tage:aufgabenTage.rows,weekStart:woche,today:heute});
+  const scroller=box.querySelector('.aw-scroller');
+  if(scroller&&awScroll.woche===woche)awScroll.left=scroller.scrollLeft;
+  const cols=m.columns.length,lanes=m.band.lanes;
+  let h='<div class="aw" data-aw-root><div class="aw-oben">';
+  if(m.live)h+='<div class="aw-seiten">'+awListe('ueberfaellig','Überfällig',m.ueberfaellig,'Nichts überfällig.')+
+    awListe('ohne','Ohne Tag',m.ohneTag,'Alle Aufgaben haben einen Tag.')+'</div>';
+  h+='<div class="calendar-create-row aw-neu"><button type="button" data-calendar-create>＋ Aufgabe oder Termin</button></div></div>';
+  h+=`<div class="aw-scroller"><div class="aw-brett" style="--aw-cols:${cols};--aw-lanes:${lanes}">`;
+  m.columns.forEach((d,i)=>{
+    const datum=fromIso(d.date),pct=d.load.capacity?Math.min(100,Math.round(d.load.minutes/d.load.capacity*100)):0;
+    const last=d.load.capacity?`${M.dauerText(d.load.minutes)} von ${M.dauerText(d.load.capacity)}`:`${M.dauerText(d.load.minutes)} geplant`;
+    const ziel=d.date>=heute?` data-aw-drop="${d.date}"`:'';
+    h+=`<div class="aw-kopf ${d.isToday?'ist-heute':''} ${d.isPast?'ist-vorbei':''} ${d.load.voll?'ist-voll':''}" style="grid-column:${i+1};grid-row:1" data-aw-datum="${d.date}"${ziel}>`+
+      `<div class="aw-datum"><span>${esc(datum.toLocaleDateString('de-DE',{weekday:'short'}).replace('.',''))}</span><strong>${datum.getDate()}.${datum.getMonth()+1}.</strong>${d.isToday?'<em>Heute</em>':''}</div>`+
+      `<div class="aw-last">${esc(last)}${d.load.ohneSchaetzung?` · ${d.load.ohneSchaetzung} ohne Schätzung`:''}</div>`+
+      (d.load.capacity?`<div class="aw-balken" aria-hidden="true"><i style="width:${pct}%"></i></div>`:'')+'</div>';
+  });
+  for(const s of m.band.items){
+    const t=s.task;
+    h+=`<div class="aw-band ${s.done?'ist-erledigt':''} ${s.continuesBefore?'weiter-links':''} ${s.continuesAfter?'weiter-rechts':''}" style="grid-column:${s.col} / span ${s.length};grid-row:${2+s.lane};--item-color:${itemColor(t)}" ${s.done||!m.live?'':'draggable="true"'} data-aw-card data-aw-key="${esc(s.key)}" data-aw-art="band" data-aw-von="">`+
+      `<button type="button" class="aw-band-titel" data-aw-open="${esc(s.key)}" title="${esc(t.title)} · ${esc(awTagKurz(s.von))} bis ${esc(awTagKurz(s.bis))}">${s.done?'✓ ':''}${esc(t.title)}<span class="aw-band-zeit"> · bis ${esc(awTagKurz(s.bis))}</span></button>`+
+      (s.done||!m.live?'':`<button type="button" class="aw-tag-knopf" data-aw-menu="${esc(s.key)}" data-aw-art="band" data-aw-von="" aria-haspopup="menu" aria-label="An einem Tag planen: ${esc(t.title)}">＋ Tag</button>`)+'</div>';
+  }
+  m.columns.forEach((d,i)=>{
+    const ziel=d.date>=heute?` data-aw-drop="${d.date}"`:'';
+    h+=`<div class="aw-tag ${d.isToday?'ist-heute':''} ${d.isPast?'ist-vorbei':''}" style="grid-column:${i+1};grid-row:${2+lanes}" data-aw-datum="${d.date}"${ziel}>`;
+    for(const f of d.fristen)h+=`<button type="button" class="aw-frist" data-frist-project="${esc(f.projectKey)}" title="Frist · ${esc(f.project||'')}">Frist · ${esc(f.title)}</button>`;
+    for(const e of d.ganztags)h+=e.otherAccount?`<div class="aw-termin ist-fremd" title="${esc(otherTitle(e))}">${esc(e.title)}</div>`:
+      `<button type="button" class="aw-termin" data-aw-termin="${esc(e.id)}">Ganztägig · ${esc(e.title)}</button>`;
+    for(const e of d.termine){
+      const bis=(()=>{const [hh,mm]=String(e.start).split(':').map(Number),x=hh*60+mm+Number(e.duration);return pad(Math.floor(x/60)%24)+':'+pad(x%60)})();
+      h+=e.otherAccount?`<div class="aw-termin ist-fremd" title="${esc(otherTitle(e))}"><b>${esc(e.start)}–${bis}</b> ${esc(e.title)}</div>`:
+        `<button type="button" class="aw-termin" data-aw-termin="${esc(e.id)}"><b>${esc(e.start)}–${bis}</b> ${esc(e.title)}</button>`;
+    }
+    h+=d.cards.map(k=>awKarte(k,m.live)).join('');
+    if(!d.cards.length&&!d.termine.length&&!d.ganztags.length&&!d.fristen.length)h+=`<p class="aw-leer">${d.isPast?'—':'Nichts geplant'}</p>`;
+    h+='</div>';
+  });
+  h+='</div></div>';
+  if(!m.live)h+='<p class="aw-fuss">Vergangene Woche: so war sie geplant. Verschieben geht ab heute.</p>';
+  else h+=`<p class="aw-fuss">Ziehen oder «Tag» legt nur deinen Arbeitstag fest; Beginn und Fälligkeit im Projekt bleiben. Ein Tag hat ${M.dauerText(m.capacity)}: Termine plus geschätzte Zeit.</p>`;
+  h+='</div>';
+  box.innerHTML=h;
+  bindCalendarItems();bindFristen();bindAufgabenWoche(m,woche);
+}
+function bindAufgabenWoche(m,woche){
+  const root=$('#calendarContent .aw');if(!root)return;
+  const scroller=root.querySelector('.aw-scroller');
+  if(scroller){
+    if(awScroll.woche===woche)scroller.scrollLeft=awScroll.left;
+    else{
+      awScroll={woche,left:0};
+      const heute=scroller.querySelector('.aw-kopf.ist-heute');
+      if(heute&&scroller.scrollWidth>scroller.clientWidth+4)scroller.scrollLeft=Math.max(0,heute.getBoundingClientRect().left-scroller.getBoundingClientRect().left+scroller.scrollLeft-8);
+    }
+    scroller.addEventListener('scroll',()=>{awScroll.left=scroller.scrollLeft;awMenueZu()},{passive:true});
+  }
+  root.querySelectorAll('[data-aw-liste]').forEach(d=>d.addEventListener('toggle',()=>{awOffen[d.dataset.awListe]=d.open}));
+  root.querySelectorAll('[data-aw-open]').forEach(b=>b.onclick=e=>{e.stopPropagation();editItem('task',b.dataset.awOpen)});
+  root.querySelectorAll('[data-aw-termin]').forEach(b=>b.onclick=e=>{e.stopPropagation();editItem('event',b.dataset.awTermin)});
+  root.querySelectorAll('[data-aw-menu]').forEach(b=>b.onclick=e=>{e.stopPropagation();awMenue(b,m)});
+  root.querySelectorAll('[data-aw-card][draggable="true"]').forEach(el=>{
+    el.addEventListener('dragstart',e=>{
+      awDrag={key:el.dataset.awKey,art:el.dataset.awArt,von:el.dataset.awVon||null};el.classList.add('ist-gezogen');awMenueZu();
+      try{e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',el.dataset.awKey)}catch{}
+    });
+    el.addEventListener('dragend',()=>{el.classList.remove('ist-gezogen');awDrag=null;root.querySelectorAll('.ist-ziel').forEach(x=>x.classList.remove('ist-ziel'))});
+  });
+  const passt=z=>!!awDrag&&(z.dataset.awDrop==='none'?['tag','rest'].includes(awDrag.art):true);
+  root.querySelectorAll('[data-aw-drop]').forEach(z=>{
+    z.addEventListener('dragover',e=>{if(!passt(z))return;e.preventDefault();if(e.dataTransfer)e.dataTransfer.dropEffect='move';z.classList.add('ist-ziel')});
+    z.addEventListener('dragleave',e=>{if(!z.contains(e.relatedTarget))z.classList.remove('ist-ziel')});
+    z.addEventListener('drop',e=>{
+      if(!passt(z))return;e.preventDefault();e.stopPropagation();
+      const d=awDrag;awDrag=null;root.querySelectorAll('.ist-ziel').forEach(x=>x.classList.remove('ist-ziel'));
+      void aufgabeVerschieben(d,z.dataset.awDrop);
+    });
+  });
+}
+function awMenueZu(){document.querySelector('#awMenue')?.remove();document.removeEventListener('pointerdown',awMenueAussen,true);document.removeEventListener('keydown',awMenueTaste,true)}
+function awMenueAussen(e){if(!e.target.closest('#awMenue,[data-aw-menu]'))awMenueZu()}
+function awMenueTaste(e){if(e.key==='Escape'){const zurueck=document.querySelector('[data-aw-menu].ist-offen');awMenueZu();zurueck?.focus()}}
+function awMenue(knopf,m){
+  const offen=document.querySelector('#awMenue');
+  document.querySelectorAll('[data-aw-menu].ist-offen').forEach(b=>b.classList.remove('ist-offen'));
+  if(offen&&offen.dataset.fuer===knopf.dataset.awMenu+'|'+knopf.dataset.awVon){awMenueZu();return}
+  awMenueZu();
+  const M=window.MINDS_AUFGABEN_WOCHE,heute=today(),key=knopf.dataset.awMenu,art=knopf.dataset.awArt,von=knopf.dataset.awVon||null;
+  const geplant=new Set(aufgabenTage.rows.filter(r=>r.task_client_key===key).map(r=>r.tag));
+  const tage=[];
+  if(!m.laufend)tage.push([heute,'Heute · '+awTagKurz(heute)]);
+  for(const d of m.days)if(d.date>=heute&&(!d.weekend||m.showWeekend))tage.push([d.date,(d.date===heute?'Heute · ':'')+awTagKurz(d.date)]);
+  const naechste=M.addDays(m.start,7);tage.push([naechste,'Nächste Woche · '+awTagKurz(naechste)]);
+  const menue=document.createElement('div');
+  menue.id='awMenue';menue.className='aw-menue';menue.setAttribute('role','menu');menue.dataset.fuer=key+'|'+(von||'');
+  menue.setAttribute('aria-label','An welchem Tag arbeitest du daran?');
+  menue.innerHTML='<div class="aw-menue-titel">An welchem Tag arbeitest du daran?</div>'+
+    tage.map(([d,label])=>`<button type="button" role="menuitem" data-aw-nach="${d}" class="${geplant.has(d)?'ist-geplant':''}">${esc(label)}${geplant.has(d)?' <span aria-label="geplant">✓</span>':''}</button>`).join('')+
+    (['tag','rest'].includes(art)?'<button type="button" role="menuitem" data-aw-nach="none" class="aw-menue-weg">Nicht mehr planen</button>':'');
+  document.body.append(menue);
+  knopf.classList.add('ist-offen');
+  const r=knopf.getBoundingClientRect(),w=menue.offsetWidth,hgt=menue.offsetHeight;
+  const unten=r.bottom+6+hgt<=window.innerHeight-8;
+  menue.style.left=Math.max(8,Math.min(r.right-w,window.innerWidth-w-8))+'px';
+  menue.style.top=(unten?r.bottom+6:Math.max(8,r.top-6-hgt))+'px';
+  menue.querySelectorAll('[data-aw-nach]').forEach(b=>b.onclick=()=>{awMenueZu();void aufgabeVerschieben({key,art,von},b.dataset.awNach)});
+  menue.querySelector('button')?.focus();
+  document.addEventListener('pointerdown',awMenueAussen,true);
+  document.addEventListener('keydown',awMenueTaste,true);
+}
+async function aufgabeVerschieben(d,nach){
+  const M=window.MINDS_AUFGABEN_WOCHE,sb=window.MINDS_SUPABASE;
+  if(!M||!sb||!d?.key)return;
+  if(aufgabenTage.fehlt){nativePlanToast('Eigene Arbeitstage sind gerade nicht verfügbar. Bitte später noch einmal.');loadAufgabenTage(true);return}
+  if(nach!=='none'&&nach<today())return;
+  const p=M.plan({tage:aufgabenTage.rows,key:d.key,art:d.art,von:d.von,nach,today:today()});
+  if(!p.remove.length&&!p.add.length)return;
+  const vorher=aufgabenTage.rows.slice();
+  const neu=p.add.map(tag=>({id:'neu:'+uid(),task_client_key:d.key,tag}));
+  aufgabenTage.version++;aufgabenTage.offen++;
+  aufgabenTage.rows=aufgabenTage.rows.filter(r=>!p.remove.includes(r.id)).concat(neu);
+  renderCalendar();
+  awQueue=awQueue.then(async()=>{
+    try{
+      const ids=p.remove.map(id=>awTmp.get(id)||id).filter(id=>!String(id).startsWith('neu:'));
+      if(ids.length){const {error}=await sb.from('office_aufgaben_arbeitstage').delete().in('id',ids);if(error)throw error}
+      for(const r of neu){
+        const {data,error}=await sb.from('office_aufgaben_arbeitstage').insert({task_client_key:r.task_client_key,tag:r.tag}).select('id,task_client_key,tag').single();
+        // Schon vorhanden (zweites Fenster): kein Fehler, der nächste Abgleich holt die echte Zeile.
+        if(error&&error.code!=='23505')throw error;
+        if(!error&&data?.id&&data.task_client_key===r.task_client_key&&String(data.tag).slice(0,10)===r.tag){
+          awTmp.set(r.id,data.id);const x=aufgabenTage.rows.find(y=>y.id===r.id);if(x)x.id=data.id;
+        }else aufgabenTage.at=0;
+      }
+    }catch(error){
+      aufgabenTage.rows=vorher;aufgabenTage.at=0;
+      nativePlanToast('Nicht gespeichert: '+(error?.message||'Bitte noch einmal versuchen.'));
+      if(state.screen==='calendar'&&state.view==='aufgaben')renderCalendar();
+    }finally{
+      aufgabenTage.offen--;
+      if(!aufgabenTage.offen&&!aufgabenTage.at)loadAufgabenTage(true);
+    }
+  });
+  return awQueue;
 }
 function day(){
   const other=otherCalendarOn(state.date);
@@ -5788,7 +6013,7 @@ window.ISABELLA_APP={
   reorderDeskTasks,
   scrollChatToLatest:()=>scrollAssistantToLatest(true),
   renderNativeCalendar:()=>renderCalendar(),
-  setCalendarView:(view)=>{if(!['day','week','month'].includes(view))return false;state.view=view;save();renderCalendar();return true;},
+  setCalendarView:(view)=>{if(!['day','week','month','aufgaben'].includes(view))return false;state.view=view;save();renderCalendar();return true;},
   selectCalendarDate:(date)=>{
     if(!/^\d{4}-\d{2}-\d{2}$/.test(String(date))||iso(fromIso(date))!==date)return false;
     state.date=date;save();renderCalendar();return true;

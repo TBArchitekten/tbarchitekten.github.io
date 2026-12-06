@@ -17,6 +17,47 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-06 · Kalender «Aufgaben» (meine Woche über alle Projekte) und Kontaktzeiten je Person · Claude
+- Qué cambió y por qué: Gari (15:01): «Puedes hacer todos estos puntos».
+  - (1) Neue Ansicht «Aufgaben» im Kalender, nach dem Vorbild von Sunsama:
+    - Meine Aufgaben aus allen Projekten als Woche Mo–Fr. Sa und So erscheinen nur, wenn dort etwas liegt.
+    - Über jedem Tag die Last, «5 h 30 von 8 h»: Termine mit Uhrzeit plus Schätzungen.
+    - Mehrtägige Aufgaben stehen als Band über ihren Tagen. Es sind dieselben Karten wie im Planner, keine Kopien; sie zählen erst, wenn man sie in einen Tag zieht.
+    - Oben stehen «Überfällig» und «Ohne Tag».
+    - Geplantes, das liegen blieb, steht heute («offen seit …»).
+    - Ziehen (PC) oder «Tag» (auch Telefon) legt nur den eigenen Arbeitstag fest (Gari: «día de trabajo propio por persona: sí»). Beginn und Fälligkeit aus dem Terminplan bleiben.
+    - Regeln: `docs/OFFICE-AUFGABEN-WOCHE.md`.
+  - (2) Kontaktzeiten: Statt der festen Zeile «höchstens drei Nachrichten, werktags 7:30–19 Uhr» stellt jede Person in «Mein Assistent» selbst ein:
+    - «Wann»: Tage und von–bis.
+    - «Wie oft»: Selten = nur die Morgennachricht, Normal = bis drei, Öfter = bis fünf.
+    - Sofort gespeichert. Der Standard bleibt wie bisher.
+    - Auch per Chat («ab jetzt nur vormittags»), als Karte, gespeichert erst mit «Bestätigen».
+    - Der Motor kam zuerst in Window (gari01234/minds#378, `62ff723`), dann per Sync hierher.
+- Archivos:
+  - Neu: `app/aufgaben-woche.js` (`?v=1`, das Modell), `app/kalender-aufgaben.css` (`?v=1`), `docs/OFFICE-AUFGABEN-WOCHE.md`.
+  - Geändert: `app/app.js` (`?v=office84`: Ansicht, Speichern der Tage, Karte «Kontaktzeiten ändern»), `app/shell.js` (`?v=office77`: Knopf «Aufgaben»), `app/office-avatar.css` (`?v=14`: Gestaltung der Kontaktzeiten), `app/index.html`.
+  - Sync aus Window: `app/office-personal.js` (`?v=romy10`), `app/turn-integrity.js` (`?v=romy11`), `supabase/functions/_shared/isabella-presence.mjs`, `supabase/functions/_shared/office-tools.mjs`, `supabase/functions/isabella-chat/index.ts`, beide Manifeste.
+  - Tests: neu `tests/office-aufgaben-woche.test.mjs`, `tests/browser/office-aufgaben-woche.chromium.mjs`, `tests/browser/office-kontaktzeiten.chromium.mjs`. Das Test-Supabase merkt sich auf Wunsch Einfügen und Löschen einer Tabelle (`__fakeLive`) und beantwortet RPCs (`__fakeRpc`). Versionen in den übrigen Tests.
+- Base de datos: Migration `20261206150000_office_arbeitstage_kontaktzeiten.sql`, nur hinzugefügt.
+  - Tabelle `office_aufgaben_arbeitstage`: RLS nur eigene Zeilen; anlegen nur für sichtbare, nicht archivierte Aufgaben; kein `update`.
+  - Funktion `office_assistent_kontaktzeiten_setzen`: security invoker; führt zusammen und prüft das Ganze.
+  - Aplicada en Supabase: siehe unten.
+- Deploy de funciones: `isabella-chat`, `isabella-heartbeat`, `isabella-presence` (siehe unten).
+- Cómo se probó:
+  - Window: 1387 Tests grün.
+  - Office: node 803 grün.
+  - Chromium neu: Aufgaben (Woche, Last, Band, Ziehen, Menü, Nicht mehr planen, Häkchen, vergangene Woche, Telefon) und Kontaktzeiten (Panel, gesperrt, Chat-Karte).
+  - Der Browser-Test fand einen Fehler: Speichern aus der Chat-Karte verlangte das offene Panel; in Window behoben.
+  - Bilder am PC (1440 und 1100 px) und am Telefon.
+- Quedó pendiente o sin probar: Garis Blick am iPhone und am PC.
+- Riesgos o decisiones que necesitan a Gari:
+  - 8 Stunden gelten für alle; Teilzeit wäre eine Einstellung.
+  - Liegengebliebenes zählt heute mit seinem Anteil (Schätzung ÷ geplante Tage).
+  - Die Reihenfolge innerhalb eines Tages ist fest.
+- PR: (folgt)
+
+---
+
 ### 2026-12-06 · Mein Assistent: Seiten lesbar, ganze Regeln, Seiten folgen dem Namen; Avatar ohne Standbild; Planner ohne leere Buckets beim Filtern · Claude
 - Qué cambió y por qué: Gari (12:15), fünf Punkte. (1) «solo sale object object»: Seiten der nächtlichen Pflege sind Objekte (`resumen`, `hechos` mit Datum und Stand); #300 zeigte sie als Text, also «[object Object]» (mein Fehler: geprüft hatte ich nur die Länge des JSON-Textes). Jetzt Zusammenfassung und Punkte mit Datum, überholte, widersprüchliche und unsichere Punkte so markiert; offen nutzt die Seite die ganze Breite. (2) «un box grande en el que pueda leer todo el texto»: Regeln der Arbeitsweise in Feldern, die mit dem Text wachsen; Enter fügt die neue Regel hinzu statt einer Zeile. (3) «¿Quieres que se renombren solas cuando cambies el nombre?» – «sí»: nach dem Speichern des Namens und beim Öffnen von «Mein Assistent» heißen die Seite über den Assistenten und die über beide wie er (bei Gari «Samantha» und «Edgar y Samantha» → «Agnes» und «Edgar y Agnes»); das spanische «y» wird vor einem i-Laut zu «e». (4) «primero me aparece por un milisegundo una imagen estática del avatar»: solange Modul und Modell laden, bleibt der Platz leer, dann blendet das 3D-Bild ein; nach 2,5 s ohne 3D zeigen Körper und Augen den Avatar, scheitert das Modell, wie bisher die Bilder. (5) Planner: «si le pico a mi nombre me aparecen todos los Buckets (la mayoría vacíos)»: mit Filter treten Buckets ohne passende Aufgabe zurück, das Ergebnis nennt, wie viele; passt nichts, steht ein Satz statt leerer Buckets.
 - Archivos: Sync aus Window (gari01234/minds#377, `6846753`): `app/office-personal.js` (`?v=romy9`), `docs/sync-window-app-manifest.json`; `app/office-avatar.css` (`?v=13`), `app/office-avatar.js` (`?v=17`), `app/work.js` (`?v=office81`), `app/work-polish.css` (`?v=9`), `app/index.html`; Tests `tests/browser/office-avatar.chromium.mjs`, `tests/browser/office-avatar-3d.chromium.mjs`, `tests/browser/office-planner-karten.chromium.mjs` und die Versionen in den Unit-Tests.
