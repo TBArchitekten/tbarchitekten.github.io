@@ -1,5 +1,7 @@
 # TBA Office · Estado actual
 
+**Stand 06.12.2026 · Claude · Mein Assistent, Avatar, Planner:** «Was … sich gemerkt hat» zeigt die Seiten lesbar (Zusammenfassung, Punkte mit Datum und Stand); die Seite über den Assistenten und die über beide folgen seinem Namen; die Regeln der Arbeitsweise stehen in Feldern, die mit dem Text wachsen. Der Avatar erscheint ohne Standbild direkt in 3D. Im Planner treten beim Filtern Buckets ohne passende Aufgabe zurück.
+
 **Stand 06.12.2026 · Claude · Gemerkte Seiten lesbar:** In «Mein Assistent» unter «Was … sich gemerkt hat» öffnet der Name einer Seite (eine je Person oder Thema) ihren Text, mit der Art daneben (über dich, über sich, Person, Thema, Beziehung); vorher stand nur der Name.
 
 **Stand 06.12.2026 · Claude · Avatar für alle in 3D:** Alle sehen den Avatar in 3D; der Schalter «3D-Ansicht testen» ist weg. Wer noch nichts gewählt hat, bekommt die Kugel in Filz, Koralle, mit runder Brille und großen Augen; damit ist auch die Akzentfarbe Koralle. Ein Tippen auf den Avatar öffnet «Mein Assistent»: dort nur der Name des Assistenten (kein Spitzname, keine Anrede; er nennt jede Person bei ihrem Namen) und ein einziges «Speichern» am Ende. Neu: Augen «Wimpern» und «Lässig», Brille «Architekt»; «Lennon» heißt «Rund dunkel»; Sonnenbrillen ohne Glanzstreifen.

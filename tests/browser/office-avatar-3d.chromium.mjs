@@ -139,15 +139,35 @@ test('Telefon: der Avatar über dem Chat zeichnet in 3D, bewegt sich selbst und 
   }finally{await page.close()}
 });
 
-test('Solange das Modell lädt: Körper und Augen aus den Bildern, das (dort weiße) Zubehör erst mit dem Modell',async()=>{
-  const {page,errors}=await boot({dreiD:true,modellVerzoegert:2500});
+test('Solange das Modell lädt: kein Standbild (06.12.2026); nach 2,5 s Körper und Augen aus den Bildern, das Zubehör erst mit dem Modell',async()=>{
+  const {page,errors}=await boot({dreiD:true,modellVerzoegert:5000});
   try{
     await page.waitForFunction(sel=>{const e=document.querySelector(sel);return e&&(e.dataset.avatar3d==='loading'||e.dataset.avatarPending)},KOPF,{timeout:15000});
     // Ein Blinzeln (eye1, eye2) in diesem Moment zählt als offene Augen (seit der fünften Runde alle drei bis vier Sekunden).
-    const sicht=await page.locator(KOPF).evaluate(e=>[...e.querySelectorAll('img')].map(i=>i.getAttribute('src').split('/').pop().replace(/-eye[12]\.webp$/,'-eye0.webp')+':'+getComputedStyle(i).visibility));
-    assert.deepEqual(sicht,['cube-ceramic.webp:visible','cube-eye0.webp:visible','cube-frame.webp:hidden']);
+    const sicht=()=>page.locator(KOPF).evaluate(e=>[...e.querySelectorAll('img')].map(i=>i.getAttribute('src').split('/').pop().replace(/-eye[12]\.webp$/,'-eye0.webp')+':'+getComputedStyle(i).visibility));
+    // Zuerst bleibt der Platz leer (Gari: «primero me aparece por un milisegundo una imagen estática»).
+    if(!await page.locator(KOPF).evaluate(e=>!!e.dataset.avatarLangsam))
+      assert.deepEqual(await sicht(),['cube-ceramic.webp:hidden','cube-eye0.webp:hidden','cube-frame.webp:hidden']);
+    // Dauert es länger: Körper und Augen; das (in den Bildern weiße) Zubehör erst mit dem Modell.
+    await page.waitForFunction(sel=>document.querySelector(sel).dataset.avatarLangsam==='1',KOPF,{timeout:8000});
+    assert.deepEqual(await sicht(),['cube-ceramic.webp:visible','cube-eye0.webp:visible','cube-frame.webp:hidden']);
     await bereit(page,KOPF);
     assert.equal(await page.locator(KOPF+' .tba-avatar-3d-canvas').evaluate(c=>getComputedStyle(c).visibility),'visible');
+    await page.waitForFunction(sel=>getComputedStyle(document.querySelector(sel+' .tba-avatar-3d-canvas')).opacity==='1',KOPF,{timeout:3000});
+    assert.deepEqual(errors,[]);
+  }finally{await page.close()}
+});
+
+test('Schnelles Modell: kein Standbild bis zum 3D-Bild, dann blendet es ein',async()=>{
+  const {page,errors}=await boot({dreiD:true});
+  try{
+    // Jede Änderung mitschreiben: sichtbare Bilder vor dem fertigen 3D-Bild dürfen nicht vorkommen.
+    await page.evaluate(sel=>{window.__stand=[];const t=()=>{const e=document.querySelector(sel);
+      if(e&&e.dataset.avatar3d!=='ready'&&!e.dataset.avatarLangsam){const sicht=[...e.querySelectorAll(':scope > img')].filter(i=>getComputedStyle(i).visibility!=='hidden');if(sicht.length)window.__stand.push(sicht.length)}
+      if(!e||e.dataset.avatar3d!=='ready')requestAnimationFrame(t)};t()},KOPF);
+    await bereit(page,KOPF);
+    const langsam=await page.locator(KOPF).evaluate(e=>!!e.dataset.avatarLangsam);
+    if(!langsam)assert.deepEqual(await page.evaluate(()=>window.__stand),[],'kein Standbild vor dem 3D-Bild');
     assert.deepEqual(errors,[]);
   }finally{await page.close()}
 });

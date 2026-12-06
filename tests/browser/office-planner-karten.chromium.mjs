@@ -25,7 +25,8 @@ const tag=n=>{const d=new Date();d.setDate(d.getDate()+n);return [d.getFullYear(
 const people=[['pa','Gari Beispiel'],['pb','Ana Muster'],['pc','Carla Test'],['pd','Dora Probe'],['pe','Emil Beispiel']];
 const fixtures={
   isabella_projects:[{id:'p1',client_key:'p1',name:'Testprojekt',number:'0001',archived:false}],
-  minds_work_buckets:[{id:'b0',name:'A5 · Paket',description:'Was zu diesem Paket gehört und wann es fertig ist.',terminplan_ref:'PSP 04.03',sort_order:0,archived:false}],
+  minds_work_buckets:[{id:'b0',name:'A5 · Paket',description:'Was zu diesem Paket gehört und wann es fertig ist.',terminplan_ref:'PSP 04.03',sort_order:0,archived:false},
+    {id:'b1',name:'A6 · Leer',description:'',terminplan_ref:'',sort_order:1,archived:false}],
   isabella_tasks:[
     task('zwei',{work_status:'in_progress'}),
     task('fuenf',{work_status:'waiting'}),
@@ -189,7 +190,9 @@ test('Filter: Nur meine, Person, Status und Fällig; nur für mich, und das Ger�
     await page.locator('[data-work-filter-person="mine"]').click();
     assert.deepEqual(await sichtbar(page),['fuenf','liste','zwei']);
     assert.equal(await page.locator('[data-work-bucket-drop="b0"] .work-bucket-count').textContent(),'3 / 5');
-    assert.equal(await page.locator('[data-work-filter-result]').textContent(),'3 von 5 Aufgaben');
+    // Buckets ohne passende Aufgabe treten zurück (Gari, 06.12.2026); das Ergebnis sagt es.
+    assert.equal(await page.locator('[data-work-filter-result]').textContent(),'3 von 5 Aufgaben · 1 leerer Bucket ausgeblendet');
+    assert.equal(await page.locator('[data-work-bucket-drop="b1"]').isVisible(),false);
     assert.equal(await page.locator('[data-work-filter-reset]').isVisible(),true);
     assert.deepEqual(await page.evaluate(()=>window.__writes.length),0,'ein Filter schreibt nichts');
     // Neu laden: der Filter bleibt auf diesem Gerät.
@@ -206,6 +209,7 @@ test('Filter: Nur meine, Person, Status und Fällig; nur für mich, und das Ger�
     await page.locator('[data-work-filter-reset]').click();
     assert.deepEqual(await sichtbar(page),['fuenf','kollegin','liste','ueberfaellig','zwei']);
     assert.equal(await page.locator('[data-work-bucket-drop="b0"] .work-bucket-count').textContent(),'5');
+    assert.equal(await page.locator('[data-work-bucket-drop="b1"]').isVisible(),true,'ohne Filter wieder alle Buckets');
     assert.equal(await page.locator('[data-work-filter-reset]').isVisible(),false);
     await waehle(page,'status','in_progress');
     assert.deepEqual(await sichtbar(page),['zwei']);
@@ -216,11 +220,13 @@ test('Filter: Nur meine, Person, Status und Fällig; nur für mich, und das Ger�
     assert.deepEqual(await sichtbar(page),['kollegin']);
     await waehle(page,'due','none');
     assert.deepEqual(await sichtbar(page),['fuenf','liste','zwei']);
-    // Nichts passt: der Bucket sagt es.
+    // Nichts passt: statt leerer Buckets ein Satz.
     await waehle(page,'status','waiting');await waehle(page,'person','none');
     assert.deepEqual(await sichtbar(page),[]);
-    const leer=await page.evaluate(()=>getComputedStyle(document.querySelector('[data-work-bucket-drop="b0"] [data-work-task-list="open"]'),'::after').content);
-    assert.equal(leer,'"Keine passenden Aufgaben"');
+    assert.equal(await page.locator('[data-work-bucket-drop="b0"]').isVisible(),false);
+    assert.equal(await page.locator('.work-filter-leer').textContent(),'Keine Aufgabe passt zu diesem Filter.');
+    assert.equal(await page.locator('.work-filter-leer').isVisible(),true);
+    assert.equal(await page.locator('[data-work-filter-result]').textContent(),'0 von 5 Aufgaben · 2 leere Buckets ausgeblendet');
     assert.deepEqual(errors,[]);
   }finally{await page.close()}
 });

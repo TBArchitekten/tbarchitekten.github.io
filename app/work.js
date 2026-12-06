@@ -1362,7 +1362,7 @@ function applyPlannerFilter(body){
  bar.querySelector('[data-work-filter="person"]').value=['all','mine'].includes(f.person)?'':f.person;
  bar.querySelector('[data-work-filter="status"]').value=f.status;
  bar.querySelector('[data-work-filter="due"]').value=f.due;
- let shown=0,total=0;
+ let shown=0,total=0,leer=0;
  body.querySelectorAll('.work-bucket').forEach(section=>{
   let open=0,openAll=0,done=0,doneAll=0;
   section.querySelectorAll('[data-work-task]').forEach(card=>{
@@ -1375,10 +1375,17 @@ function applyPlannerFilter(body){
    count.setAttribute('aria-label',active?open+' von '+openAll+' offenen Aufgaben':openAll+' offene Aufgaben')}
   const details=section.querySelector('details.work-completed');
   if(details){details.hidden=active&&!done;const n=details.querySelector('summary span');if(n)n.textContent=String(active?done:doneAll)}
+  // Gefiltert treten Buckets ohne passende Aufgabe zurück (Gari, 06.12.2026: «si le pico a mi nombre me aparecen todos
+  // los Buckets, la mayoría vacíos»): es bleiben die Karten, jede in ihrem Bucket.
+  const ohne=active&&!(open||done);section.hidden=ohne;if(ohne)leer++;
  });
+ const board=body.querySelector('.work-board');
+ let hinweis=board?.querySelector(':scope > .work-filter-leer');
+ if(board&&!hinweis){hinweis=document.createElement('p');hinweis.className='work-filter-leer';hinweis.setAttribute('role','status');hinweis.textContent='Keine Aufgabe passt zu diesem Filter.';board.prepend(hinweis)}
+ if(hinweis)hinweis.hidden=!(active&&!shown);
  body.querySelector('.work-board')?.classList.toggle('is-filtered',active);
  bar.classList.toggle('is-active',active);
- bar.querySelector('[data-work-filter-result]').textContent=active?shown+' von '+total+' Aufgaben':'';
+ bar.querySelector('[data-work-filter-result]').textContent=active?shown+' von '+total+' Aufgaben'+(leer?' · '+leer+(leer===1?' leerer Bucket':' leere Buckets')+' ausgeblendet':''):'';
  bar.querySelector('[data-work-filter-reset]').hidden=!active;
 }
 function bindPlannerFilter(body){

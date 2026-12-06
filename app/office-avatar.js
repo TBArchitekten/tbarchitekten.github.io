@@ -147,11 +147,21 @@
     }
     d.addEventListener('input',e=>{if(e.target?.id==='chatInput'&&dreiD()){tippenBis=Date.now()+1400;blickSetzen()}},true);
     const blickStarten=()=>{blickUhr??=setInterval(blickSetzen,350)};
+    // Kein Standbild vor dem 3D-Bild (Gari, 06.12.2026: «primero me aparece por un milisegundo una imagen estática del
+    // avatar y después ya se cambia al 3D»): solange Modul und Modell laden, bleiben die Bilder unsichtbar (CSS). Dauert
+    // es länger als 2,5 s, zeigen sie den Avatar doch (data-avatar-langsam); scheitert es, sind sie ohnehin der Rückfall.
+    const LANGSAM_MS=2500;
+    const langsamPlanen=(el,stand)=>{
+      if(el.dataset.avatarLangsamStand===stand)return;
+      el.dataset.avatarLangsamStand=stand;delete el.dataset.avatarLangsam;
+      w.setTimeout(()=>{if(el.isConnected&&el.dataset.avatarStand===stand&&el.dataset.avatar3d!=='ready')el.dataset.avatarLangsam='1'},LANGSAM_MS);
+    };
     const liveModule=(el,z)=>{
       if(!dreiD())return;
       blickStarten();
       const stand=el.dataset.avatarStand;
       if(el.__tba3d)return;
+      langsamPlanen(el,stand);
       const mount=()=>{
         if(el.dataset.avatarPending===stand)delete el.dataset.avatarPending;
         if(!dreiD()||!el.isConnected||el.dataset.avatarStand!==stand||el.__tba3d||!w.TBA_AVATAR_3D)return;

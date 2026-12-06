@@ -425,6 +425,8 @@ body[data-section="work"] .work-filter-field select{
   font:inherit;font-weight:560;color:#2b2e35;border:1px solid #dfe2e7;border-radius:9px;background-color:#fff;
   padding:5px 9px;min-height:30px;max-width:190px}
 body[data-section="work"] .work-filter-result{color:#0a64d6;font-weight:600}
+/* Gefiltert ohne Treffer (06.12.2026): statt leerer Buckets ein Satz. */
+body[data-section="work"] .work-board > .work-filter-leer{flex:0 0 auto;align-self:flex-start;margin:8px 4px;color:var(--m-ink-soft);font-size:14px}
 body[data-section="work"] .work-filter-reset{
   border:0;background:transparent;color:#0a64d6;font:inherit;font-weight:600;cursor:pointer;padding:4px 2px}
 body[data-section="work"] .work-task-card[hidden],
