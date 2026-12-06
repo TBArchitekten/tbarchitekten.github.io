@@ -54,7 +54,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
   - 8 Stunden gelten für alle; Teilzeit wäre eine Einstellung.
   - Liegengebliebenes zählt heute mit seinem Anteil (Schätzung ÷ geplante Tage).
   - Die Reihenfolge innerhalb eines Tages ist fest.
-- PR: (folgt)
+- PR: #302
 
 ---
 
