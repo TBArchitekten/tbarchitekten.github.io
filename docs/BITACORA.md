@@ -30,7 +30,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: node grün; Chromium Muster-Planner, Listen, Projektdokumente, Mustermappe, Projektstart-Texte, Phasenwechsel grün; Bilder der Tabelle und einer Karte angesehen. Ein Test prüft, dass jeder Code in Karten, Listen, Vorlagen und Texten eine Bedeutung und einen Anker hat.
 - Quedó pendiente o sin probar: Garis Blick.
 - Riesgos o decisiones que necesitan a Gari: Der Projektstartvermerk nennt bei P-MUS noch die frühere Karte «L3.MUS.1» («Bei „nein“ entfällt L3.MUS.1.»); in der Bibliothek entfallen bei «nein» die Prüfpunkte zu Mustern in den Themenpaketen. Vorschlag: den Satz an die Bibliothek angleichen. Bis dahin ist der Code im Test als bekannt vermerkt.
-- PR: (folgt)
+- PR: #309
 
 ---
 
@@ -44,7 +44,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: wie oben; Bild der Übersicht angesehen.
 - Quedó pendiente o sin probar: Garis Blick. Die Texte (Projektstartvermerk, Kick-off) und Entscheidungsvorlagen bleiben Karten.
 - Riesgos o decisiones que necesitan a Gari: keine.
-- PR: (folgt)
+- PR: #309
 
 ---
 
