@@ -17,6 +17,20 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-06 · Avatar mittig über dem Chat, auch am Desktop · Claude
+- Qué cambió y por qué: Gari (23:39, Punkt 1): «el avatar debe salir en el medio, tipo como en GPT (Dot) y no al lado tan pequeño, ni adentro de la pestaña del chat sino encima».
+  - Am Desktop stand der Avatar mit 40 px im Kopf des Chat-Panels. Jetzt schwebt er wie am Telefon mittig über dem Chat, 72 px, und bleibt beim Scrollen oben stehen; der Verlauf läuft darunter durch.
+  - Der Name steht am Desktop nur im Kopf des Panels (nicht doppelt), am Telefon wie bisher unter dem Avatar.
+  - Antippen öffnet weiterhin «Mein Assistent».
+- Archivos: `app/dashboard.js` (`?v=office47`, kein Avatar mehr im Kopf), `app/office-avatar.css` (`?v=15`), `app/office-avatar.js` (`?v=18`, nur der Kommentar), `app/index.html`; Tests `tests/office-avatar.test.mjs`, `tests/browser/office-avatar.chromium.mjs`, `tests/browser/office-avatar-3d.chromium.mjs` (Ort, 72 px, mittig).
+- Base de datos: keine. Deploy de funciones: keine.
+- Cómo se probó: node 803 grün; Chromium Avatar und Avatar 3D (25) grün; Bild am Desktop, auch gescrollt.
+- Quedó pendiente o sin probar: Garis Blick am PC.
+- Riesgos o decisiones que necesitan a Gari: ob am Desktop auch der Name unter dem Avatar stehen soll (wie bei Dot); dann stünde er doppelt, im Kopf des Panels und darunter.
+- PR: #306
+
+---
+
 ### 2026-12-06 · Kalender «Aufgaben»: Band höchstens vier Bahnen · Claude
 - Qué cambió y por qué: Wer viele mehrtägige Aufgaben in einer Woche hat (Terminplan-Phasen), hätte sonst viele Bänder über den Tagen; die Tage rutschen nach unten, am Telefon weit. Jetzt höchstens vier Bahnen, der Rest hinter «＋ n weitere mehrtägige Aufgaben» (aufklappbar, «Weniger zeigen»).
 - Archivos: `app/app.js` (`?v=office85`), `app/kalender-aufgaben.css` (`?v=2`), `app/index.html`, `docs/OFFICE-AUFGABEN-WOCHE.md`; Tests `tests/browser/office-aufgaben-woche.chromium.mjs` (fünf mehrtägige Aufgaben), Versionen in den übrigen Tests.
