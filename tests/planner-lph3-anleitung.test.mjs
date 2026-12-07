@@ -84,9 +84,8 @@ test('Jeder Code in Karten und Listen hat eine Bedeutung und führt an eine Stel
   const ids=new Set([...seite.matchAll(/ id="([^"]+)"/g)].map(m=>m[1]));
   const quellen={karten:JSON.stringify(karten),kern:read('projektdokumente-kern.js'),vorlagen:read('projektdokumente-vorlagen.js'),
     texte:read('projektdokumente-texte.js'),phasenwechsel:read('phasenwechsel-kern.js'),projektstart:read('projektstart.html'),listen:read('projektdokumente.js')};
-  // Bekannt und Gari zur Korrektur vorgeschlagen (07.12.2026): der Projektstartvermerk nennt bei P-MUS noch die frühere
-  // Karte L3.MUS.1; in der Bibliothek entfallen bei «nein» die Prüfpunkte zu Mustern in den Themenpaketen.
-  const BEKANNT=new Set(['L3.MUS.1']);
+  // Der Projektstartvermerk nennt bei P-MUS seit 07.12.2026 nicht mehr die frühere Karte L3.MUS.1 (Gari: «sí, cámbialo»).
+  const BEKANNT=new Set();
   for(const [name,t] of Object.entries(quellen)){
     for(const c of C.finde(t))assert.ok(ids.has(C.anker(c)),name+': '+c+' → #'+C.anker(c));
     const roh=[...new Set(t.match(/\bL3\.[A-Z0-9]{2,3}(?:\.[A-Z0-9]{1,3})?(?:-\d{2})?\b/g)||[])];
