@@ -136,6 +136,7 @@ function render(ctx){
       (officeInfo.applicability?'<div class="minds-task-office-applicability">Anwendbarkeit: '+E(officeInfo.applicability)+'</div>':'')+
       // Karten der Aufgabenbibliothek LPH 3: Erklärung jedes Prüfpunkts in der Anleitung (01.12.2026).
       (/^L3\.[A-Z0-9]{2,3}\.[A-Z0-9]{1,3}$/.test(officeInfo.task_code||'')?'<a class="minds-task-office-help" href="../planner-lph3-hilfe.html#'+E(officeInfo.task_code)+'" target="_blank" rel="noopener">Anleitung zu dieser Karte ›</a>':'')+
+      codeVerweise(t,officeInfo,checklist)+
     '</div>':'')+
     '<div class="minds-task-section"><div class="minds-task-section-head"><strong>Checklist</strong><span>'+checklist.filter(c=>c.done).length+'/'+checklist.length+'</span></div>'+
     '<div id="taskDetailChecks">'+checks+'</div><button type="button" class="minds-task-inline-add" id="taskDetailAddCheck">＋ Schritt hinzufügen</button></div>'+
@@ -172,6 +173,19 @@ function render(ctx){
 const GRIP='<svg width="10" height="16" viewBox="0 0 10 16" aria-hidden="true"><g fill="currentColor">'+
   '<circle cx="2.5" cy="3" r="1.3"/><circle cx="7.5" cy="3" r="1.3"/><circle cx="2.5" cy="8" r="1.3"/>'+
   '<circle cx="7.5" cy="8" r="1.3"/><circle cx="2.5" cy="13" r="1.3"/><circle cx="7.5" cy="13" r="1.3"/></g></svg>';
+// Codes in der Karte (Gari, 06.12.2026: «¿ponemos el link en las tarjetas?»): jeder Code, der in Titel, Ergebnis,
+// Einordnung, Notizen oder Checkliste vorkommt (z. B. «Aufbauvorgaben (L3.BTK.1)»), mit seiner Bedeutung und dem Link
+// auf die Erklärung; dazu die Tabelle «Alle Codes». Bedeutung und Anker aus shared/codes-lph3.js (aus der Bibliothek).
+function codeVerweise(t,officeInfo,checklist){
+  const C=window.TBA_LPH3_CODES;if(!C)return '';
+  const eigen=String(officeInfo.task_code||'');
+  const codes=C.finde([t.title,officeInfo.work_result,officeInfo.professional_context,officeInfo.applicability,t.notes,
+    ...checklist.map(c=>c.text)].join('\n')).filter(c=>c!==eigen);
+  if(!codes.length&&!/^L3\./.test(eigen))return '';
+  return '<div class="minds-task-office-codes">'+(codes.length?'<strong>Codes in dieser Karte</strong><ul>'+codes.map(c=>
+    '<li><a href="../planner-lph3-hilfe.html#'+E(C.anker(c))+'" target="_blank" rel="noopener">'+E(c)+'</a><span>'+E(C.bedeutung(c))+'</span></li>').join('')+'</ul>':'')+
+    '<a class="minds-task-office-help" href="../planner-lph3-hilfe.html#alle-codes" target="_blank" rel="noopener">Alle Codes erklärt ›</a></div>';
+}
 function checkRow(c){
   return '<div class="minds-task-check-row" data-task-check-id="'+E(c.id||uid())+'">'+
     '<button type="button" class="minds-task-check-grip" data-task-check-grip title="Ziehen zum Verschieben" '+

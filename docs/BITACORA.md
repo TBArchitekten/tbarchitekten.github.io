@@ -17,6 +17,37 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-07 · Codes erklärt und verlinkt: Tabelle «Alle Codes», Codes in Karten und Listen · Claude
+- Qué cambió y por qué: Gari (06.12., 23:39, Punkt 6 und aus Punkt 9): «ponemos el link en las tarjetas? … no encuentro todo el significado de todos los codierung, hay alguna tabla que los muestre todos? … tiene que tener estructura clara, ahorrar trabajo y no repetir todo mil veces» und in den Listen «ocupo saber qué significa».
+  - Eine Stelle für alle Codes: in der Anleitung zum Planner LPH 3 die Tabelle «Alle Codes auf einen Blick» (`#alle-codes`): je Arbeitsergebnis (32) seine Stände und die Karte, die jeden Stand erzeugt; L3.PLA; je Abgabe A1–A7 ihre Schritte (PRF, AUS, ABS) mit Karte. Dazu «Kürzel und Nummern in den Listen»: Disziplinen, Zuständigkeit der Schnittstellenmatrix, Planarten, die Nummern (Nr 3, E-03, TWP-02, Runde, Index). Die übrigen Kürzel (M00–M11, P-…, Bausteine, H/R/V/E) verweisen auf ihre Tabellen, nichts doppelt.
+  - Gebaut, nicht abgeschrieben: alles aus `app/data/muster-planner-lph3-v0.3.json` und `projektdokumente-kern.js` (`scripts/muster-lph3/build_anleitung.mjs`); ändert sich die Bibliothek, baut der Befehl Tabelle und Codes neu, der Test prüft es.
+  - `shared/codes-lph3.js` (gebaut): Bedeutung und Anker jedes Codes. Karte, Prüfpunkt (auch gestrichene), Ergebnis, Abgabe; unbekannte Codes bleiben Text.
+  - Karten (Detail im Planner und im Muster): «Codes in dieser Karte» – jeder Code aus Titel, Ergebnis, Einordnung, Notizen und Checkliste mit Bedeutung und Link (z. B. L3.KLA.1 → «L3.BTK.1 Karte «Aufbauvorgaben für die Bauphysik festlegen»»), dazu «Alle Codes erklärt ›».
+  - Listen: die Codes auf den Karten und in den Untertiteln der Texte sind Links mit der Bedeutung als Titel (Zeigen) und öffnen die Erklärung in einem neuen Tab.
+  - Muster-Planner: in der Leiste neben «Anleitung» der Link «Codes».
+- Archivos: `scripts/muster-lph3/build_anleitung.mjs`, `scripts/muster-lph3/anleitung/de.mjs`, `planner-lph3-hilfe.html` und `shared/codes-lph3.js` (beide gebaut), `app/task-detail.js` (`?v=office7`), `app/task-detail.css` (`?v=7`), `app/work.js` (`?v=office83`), `app/index.html`, `projektdokumente.js` (`?v=office29`), `projektdokumente.css` (`?v=office22`), `projektdokumente.html`; Tests `tests/planner-lph3-anleitung.test.mjs` (drei neue), `tests/browser/office-musterplanner.chromium.mjs`, `tests/browser/office-listen-excel.chromium.mjs`, Fassungen.
+- Base de datos: keine. Deploy de funciones: keine.
+- Cómo se probó: node grün; Chromium Muster-Planner, Listen, Projektdokumente, Mustermappe, Projektstart-Texte, Phasenwechsel grün; Bilder der Tabelle und einer Karte angesehen. Ein Test prüft, dass jeder Code in Karten, Listen, Vorlagen und Texten eine Bedeutung und einen Anker hat.
+- Quedó pendiente o sin probar: Garis Blick.
+- Riesgos o decisiones que necesitan a Gari: Der Projektstartvermerk nennt bei P-MUS noch die frühere Karte «L3.MUS.1» («Bei „nein“ entfällt L3.MUS.1.»); in der Bibliothek entfallen bei «nein» die Prüfpunkte zu Mustern in den Themenpaketen. Vorschlag: den Satz an die Bibliothek angleichen. Bis dahin ist der Code im Test als bekannt vermerkt.
+- PR: #309
+
+---
+
+### 2026-12-07 · Listen: angelegte Listen als Zeilen · Claude
+- Qué cambió y por qué: Gari (06.12., Punkt 9): die schon angelegten Listen nicht als Karten, sondern als Zeile, die man anklickt und die Liste sieht.
+  - Unter «Listen» stehen oben «Im Projekt · N»: je angelegte Liste eine Zeile mit Name, Code, Stand (z. B. «3 Punkte · 3 offen …»), Termin im Ablauf, KI-Vorschlägen und «Excel». Ein Klick irgendwo auf die Zeile öffnet die Liste.
+  - Darunter, in den Gruppen der Bürovorlage, die noch nicht angelegten als Karten mit «Anlegen».
+  - Der Hinweis «Der Briefkopf des Büros fehlt noch» unter «Ausgabe» ist ersetzt: Listen tragen als PDF und Excel den Briefkopf und das Datum des Stands.
+- Archivos: `projektdokumente.js`, `projektdokumente.css` (in derselben Fassung wie oben); `tests/browser/office-mustermappe.chromium.mjs` (öffnet die Entscheidungsliste über ihre Zeile), `tests/browser/office-listen-excel.chromium.mjs`.
+- Base de datos: keine. Deploy de funciones: keine.
+- Cómo se probó: wie oben; Bild der Übersicht angesehen.
+- Quedó pendiente o sin probar: Garis Blick. Die Texte (Projektstartvermerk, Kick-off) und Entscheidungsvorlagen bleiben Karten.
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: #309
+
+---
+
 ### 2026-12-07 · Muster-Planner als eigenes Werkzeug · Claude
 - Qué cambió y por qué: Gari (06.12., 23:39, Punkt 7): «El Muster-Planner lo tienes adentro del Tool de Terminplan, ¿no debería ser su propio Tool?»
   - Unter Werkzeuge steht jetzt die Karte «Muster-Planner» (gleich nach Terminplan, mit dem Symbol des Planner-Boards): die Musteraufgaben der LPH 3 je Abgabe, mit Prüfpunkten, Codes und Anleitung; Fassung und Umfang stehen auf der Karte.

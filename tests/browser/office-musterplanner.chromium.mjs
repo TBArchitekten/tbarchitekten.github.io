@@ -38,6 +38,7 @@ window.ISABELLA_APP={getState:()=>({}),openModal:(title,html)=>{
 },closeModal:()=>{const e=document.getElementById('modalRoot');e.hidden=true;e.innerHTML=''}};
 </script>
 <script src="./task-team.js"></script>
+<script src="../shared/codes-lph3.js"></script>
 <script src="./task-detail.js"></script>
 <script src="./work.js"></script></body></html>`;
 // Second harness: EVERY stylesheet of the real page in its real order and the real shell frame.
@@ -94,6 +95,15 @@ test('Desktop Muster uses the real work-bucket + work-task-card + canonical task
    assert.equal(await page.locator('#taskDetailWorkResult').isDisabled(),true);
    assert.equal(await page.locator('#taskDetailPropose').isDisabled(),true);
    assert.equal(await page.locator('#taskDetailBook').isDisabled(),true);
+   // Codes in der Karte (07.12.2026): jeder Code, der in der Karte steht, mit Bedeutung und Link auf seine Erklärung;
+   // dazu «Alle Codes erklärt». Die Bäder-Karte nennt keinen anderen Code.
+   assert.equal(await page.locator('.minds-task-office-codes li').count(),0);
+   assert.equal(await page.locator('.minds-task-office-codes a[href="../planner-lph3-hilfe.html#alle-codes"]').count(),1);
+   await page.locator('#testClose').click();
+   await page.locator('[data-work-task="L3.KLA.1"]').click();
+   assert.deepEqual(await page.locator('.minds-task-office-codes li a').allInnerTexts(),['L3.BTK.1']);
+   assert.equal(await page.locator('.minds-task-office-codes li a').getAttribute('href'),'../planner-lph3-hilfe.html#L3.BTK.1');
+   assert.match(await page.locator('.minds-task-office-codes li').first().innerText(),/Karte «Aufbauvorgaben für die Bauphysik festlegen»/);
    assert.deepEqual(await page.evaluate(()=>window.__dbWrites),[]);
    assert.deepEqual(errors,[]);
  }finally{await page.close()}
