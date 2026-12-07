@@ -27,6 +27,7 @@ function outputText(payload){
   return result.join("").trim()||null;
 }
 Deno.serve(async req=>{
+  const beginn=Date.now();
   const origin=req.headers.get("origin");
   if(origin&&origin!==ORIGIN)return respond(403,{error:"origin_forbidden"});
   if(req.method==="OPTIONS")return new Response(null,{status:204,headers});
@@ -235,6 +236,8 @@ Deno.serve(async req=>{
         kontext:Schritte.kontext(plan.state,{heute,ausgewaehlt:context.selected_task_id||null}),
         instructions:planerAnweisungen({identityBlock,domain:domainLens(plan.phase),darfAendern:canEdit}),
         nachricht:input.message.trim(),verlauf:history as any[],parts:allParts as any[],webSuche:!(allParts as any[]).length,
+        // Die ganze Anfrage bleibt unter 150 s: Einordnen und Dokumente laden zählen mit.
+        zeitMs:Math.max(30000,140000-(Date.now()-beginn)),
         protokoll:(payload:any,runde:number)=>verbrauchSchreiben(dienstFuer(createClient),{funktion:"terminplan",modell:MODEL,payload,
           projectId:plan.project_id,details:{schritt:"planen",runde}})} as any);
     }catch(error){

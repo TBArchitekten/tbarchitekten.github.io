@@ -139,6 +139,8 @@ test('Edge Function: alles im Gespräch geht an den Planer; nur «aus dem PDF ne
   assert.match(ai,/instructions:planerAnweisungen\(\{identityBlock,domain:domainLens\(plan\.phase\),darfAendern:canEdit\}\),/);
   assert.match(ai,/version:PLANER_VERSION,source:"office_ai_planer",authority:"none",\n\s+base_revision:plan\.server_revision,model:MODEL,/);
   assert.match(ai,/\["low","medium","high"\]\.includes\(Deno\.env\.get\("OFFICE_TERMINPLAN_EFFORT"\)\|\|""\)/);
+  assert.match(ai,/Deno\.serve\(async req=>\{\n  const beginn=Date\.now\(\);/);
+  assert.match(ai,/zeitMs:Math\.max\(30000,140000-\(Date\.now\(\)-beginn\)\),/);
   // Kontingent vor jedem Modellaufruf, Revision geprüft, kein Schreiben in der Function.
   assert.ok(ai.indexOf('office_ai_consume_request')<ai.indexOf('if(effectiveAction==="planen"){'));
   assert.match(ai,/if\(plan\.server_revision!==input\.expected_revision\)/);
