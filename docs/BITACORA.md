@@ -25,7 +25,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: node 840 grün (neu: Schritte 11 mit dem öffentlichen Muster LPH 5 als Testhaus, Planer 7 mit nachgebautem Modell); Browser `office-terminplan-planer` 2 sowie Terminplan Team, Reiter und Heute grün; Deno lädt Planer und Motor.
 - Quedó pendiente o sin probar: der erste echte Lauf mit dem Modell (die zwei Bitten von heute noch einmal stellen); später derselbe Planer im Chat mit dem eigenen Assistenten.
 - Riesgos o decisiones que necesitan a Gari: keine.
-- PR: (folgt)
+- PR: #317
 
 ---
 
