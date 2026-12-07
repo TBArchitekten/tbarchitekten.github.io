@@ -292,7 +292,8 @@ test('Vorlegen hält den Stand fest; Übersicht, Entscheidungsliste und iPhone',
   assert.equal(await page.locator('.pd-karte',{hasText:'Mustermappen'}).count(),0);
   assert.doesNotMatch(await page.locator('.pd-karte',{hasText:'Entscheidungsvorlagen'}).innerText(),/Mustermappe/);
   // In der Entscheidungsliste steht die Position mit Herkunft und Vorlage.
-  await page.locator('.pd-karte',{hasText:'Entscheidungsliste'}).locator('a',{hasText:'Öffnen'}).click();
+  // Angelegte Listen stehen als Zeile (07.12.2026); der Name öffnet sie.
+  await page.locator('.pd-reihe',{hasText:'Entscheidungsliste'}).locator('a.pd-reihe-name').click();
   await page.locator('td',{hasText:'B2 · Holz – Eiche'}).first().waitFor();
   // iPhone: die Mappe ohne Querscrollen.
   await page.setViewportSize({width:390,height:844});

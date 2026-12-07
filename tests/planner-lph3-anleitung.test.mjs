@@ -3,7 +3,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {baue,daten,ZIEL} from '../scripts/muster-lph3/build_anleitung.mjs';
+import {baue,daten,ZIEL,codesModul,CODES_ZIEL} from '../scripts/muster-lph3/build_anleitung.mjs';
+import {createRequire} from 'node:module';
 import texte from '../scripts/muster-lph3/anleitung/de.mjs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const seite=read(ZIEL);
@@ -61,4 +62,58 @@ test('Termine und Meilensteine kommen aus dem Muster-Terminplan; M01 mit dem neu
 test('Öffentliches Repository: keine Projekt-, Kunden- oder Personennamen in der Anleitung',()=>{
   for(const name of ['Bernried','Nagy','Schönmeyer','Höhenweg','Reichenau','Nataliia','Yvonne','Antonia','Regina','Titus'])
     assert.ok(!seite.includes(name),'Name in der Anleitung: '+name);
+});
+
+// Alle Codes (Gari, 06.12.2026): eine Tabelle in der Anleitung, aus der Bibliothek gebaut; Karten und Listen verlinken
+// ihre Codes dorthin über shared/codes-lph3.js (aus derselben Bibliothek).
+test('Alle Codes: Tabelle und shared/codes-lph3.js aus der Bibliothek, aktuell; jedes Objekt hat seine Zeile',()=>{
+  assert.equal(read(CODES_ZIEL),codesModul(daten()),'shared/codes-lph3.js neu bauen (node scripts/muster-lph3/build_anleitung.mjs)');
+  const ids=new Set([...seite.matchAll(/ id="([^"]+)"/g)].map(m=>m[1]));
+  for(const id of ['alle-codes','kuerzel-listen','kuerzel-disziplinen','kuerzel-zustaendigkeit','kuerzel-planarten'])assert.ok(ids.has(id),id);
+  for(const r of bib.results)assert.ok(ids.has('code-'+r.code),'Zeile für '+r.code);
+  assert.ok(ids.has('code-PLA'),'Karte ohne eigenes Ergebnis (L3.PLA.3)');
+  for(const b of bib.buckets)assert.ok(seite.includes('<td><strong><a href="#'+b.id+'">'+b.id+'</a></strong></td>'),'Abgabe '+b.id);
+  // Die Kürzel der Listen kommen aus projektdokumente-kern.js, nicht kopiert.
+  assert.match(seite,/<dt>TWP<\/dt><dd lang="de">Tragwerksplanung<\/dd>/);
+  assert.match(seite,/<dt>K<\/dt><dd lang="de">koordiniert und integriert<\/dd>/);
+  assert.match(seite,/<dt>GR<\/dt><dd lang="de">Grundriss<\/dd>/);
+});
+
+test('Jeder Code in Karten und Listen hat eine Bedeutung und führt an eine Stelle der Anleitung',()=>{
+  const C=createRequire(import.meta.url)('../shared/codes-lph3.js');
+  const ids=new Set([...seite.matchAll(/ id="([^"]+)"/g)].map(m=>m[1]));
+  const quellen={karten:JSON.stringify(karten),kern:read('projektdokumente-kern.js'),vorlagen:read('projektdokumente-vorlagen.js'),
+    texte:read('projektdokumente-texte.js'),phasenwechsel:read('phasenwechsel-kern.js'),projektstart:read('projektstart.html'),listen:read('projektdokumente.js')};
+  // Bekannt und Gari zur Korrektur vorgeschlagen (07.12.2026): der Projektstartvermerk nennt bei P-MUS noch die frühere
+  // Karte L3.MUS.1; in der Bibliothek entfallen bei «nein» die Prüfpunkte zu Mustern in den Themenpaketen.
+  const BEKANNT=new Set(['L3.MUS.1']);
+  for(const [name,t] of Object.entries(quellen)){
+    for(const c of C.finde(t))assert.ok(ids.has(C.anker(c)),name+': '+c+' → #'+C.anker(c));
+    const roh=[...new Set(t.match(/\bL3\.[A-Z0-9]{2,3}(?:\.[A-Z0-9]{1,3})?(?:-\d{2})?\b/g)||[])];
+    assert.deepEqual(roh.filter(c=>!C.bedeutung(c)&&!BEKANNT.has(c)),[],name+': Codes ohne Bedeutung');
+  }
+  assert.equal(C.bedeutung('L3.BTK.1'),'Karte «Aufbauvorgaben für die Bauphysik festlegen»');
+  assert.equal(C.bedeutung('L3.BTK.1-07'),'Prüfpunkt 07 der Karte «Aufbauvorgaben für die Bauphysik festlegen»');
+  assert.equal(C.anker('L3.BTK.1-06'),'L3.BTK.1-06','gestrichen: der Anker bleibt');
+  assert.equal(C.bedeutung('L3.BTK.1-40'),'','einen solchen Prüfpunkt gibt es nicht');
+  assert.equal(C.bedeutung('L3.KLA'),'Klärungsliste Koordination mit Protokollen');assert.equal(C.anker('L3.KLA'),'code-KLA');
+  assert.equal(C.bedeutung('L3.GRU.3'),'Grundrisse · Endstand LPH 3');assert.equal(C.anker('L3.GRU.3'),'code-GRU');
+  assert.equal(C.bedeutung('L3.A3'),'Abgabe A3 · Koordination & Entscheidungsvorlage');assert.equal(C.anker('L3.A3'),'A3');
+  assert.deepEqual(C.finde('Aufbauvorgaben (L3.BTK.1); L3.ENV · L3.A3. L3.BTK.12 xL3.BTK.1 L3.GRU.2-3 L3.A1.AUS-03'),['L3.BTK.1','L3.ENV','L3.A3','L3.A1.AUS-03']);
+  assert.equal(C.verlinke('L3.ENV · L3.A3','./'),'<a class="lph3-code" href="./planner-lph3-hilfe.html#code-ENV" target="_blank" rel="noopener" title="L3.ENV: Entscheidungsvorlage">L3.ENV</a> · '+
+    '<a class="lph3-code" href="./planner-lph3-hilfe.html#A3" target="_blank" rel="noopener" title="L3.A3: Abgabe A3 · Koordination &amp; Entscheidungsvorlage">L3.A3</a>');
+});
+
+test('Karten und Listen laden die Codes und zeigen sie mit Bedeutung',()=>{
+  const index=read('app/index.html'),detail=read('app/task-detail.js'),pd=read('projektdokumente.js'),pdh=read('projektdokumente.html');
+  assert.ok(index.indexOf('../shared/codes-lph3.js?v=1')>0&&index.indexOf('../shared/codes-lph3.js?v=1')<index.indexOf('./task-detail.js?v=office7'),'vor der Karte geladen');
+  assert.ok(pdh.indexOf('./shared/codes-lph3.js?v=1')>0&&pdh.indexOf('./shared/codes-lph3.js?v=1')<pdh.indexOf('./projektdokumente.js?v='),'vor den Listen geladen');
+  assert.match(detail,/codeVerweise\(t,officeInfo,checklist\)\+/);
+  assert.match(detail,/<strong>Codes in dieser Karte<\/strong>/);
+  assert.match(detail,/href="\.\.\/planner-lph3-hilfe\.html#alle-codes" target="_blank" rel="noopener">Alle Codes erklärt ›<\/a>/);
+  for(const s of ["codesLink(code)","codesLink(doc.code)","codesLink('L3.ENV.1')","codesLink('L3.MAP.1')","codesLink(b.text)","codesLink(projektName()+' · '+doc.untertitel)"])
+    assert.ok(pd.includes(s),s);
+  assert.match(pd,/const codesLink=t=>window\.TBA_LPH3_CODES\?window\.TBA_LPH3_CODES\.verlinke\(esc\(t\),'\.\/'\):esc\(t\);/);
+  // Im Muster-Planner neben «Anleitung» der Sprung zur Tabelle.
+  assert.match(read('app/work.js'),/<a href="\.\.\/planner-lph3-hilfe\.html#alle-codes" class="work-muster-return" title="[^"]+">Codes<\/a>/);
 });

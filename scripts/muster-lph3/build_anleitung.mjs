@@ -4,15 +4,21 @@
 //   supabase/seed/terminplan-templates.json (Vorgänge, Mustertermine) und den Erklärungen in
 //   scripts/muster-lph3/anleitung/de.mjs. Karten- und Prüfpunkttexte kommen immer aus der Bibliothek;
 //   die Anleitung erklärt sie nur. Ändert sich die Bibliothek, die Seite neu bauen (der Test prüft das).
+// Dazu shared/codes-lph3.js (Gari, 07.12.2026): Bedeutung und Anker jedes Codes (L3.BTK.1, L3.KLA.1-07, L3.A3 …), damit
+//   Karten und Listen ihre Codes auf die Tabelle «Alle Codes» und die Erklärungen hier verlinken – aus derselben Bibliothek.
 // Andere Sprache (z. B. eine spanische Kopie als PDF):
 //   node scripts/muster-lph3/build_anleitung.mjs --texte=/pfad/es.mjs --out=/pfad/datei.html
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
+import {createRequire} from 'node:module';
 
 const REPO=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..','..');
 const lies=p=>JSON.parse(fs.readFileSync(path.join(REPO,p),'utf8'));
 export const ZIEL='planner-lph3-hilfe.html';
+export const CODES_ZIEL='shared/codes-lph3.js';
+// Kürzel der Listen (Disziplinen, Zuständigkeit, Planarten) stehen in projektdokumente-kern.js: von dort gelesen, nicht kopiert.
+const KERN=createRequire(import.meta.url)(path.join(REPO,'projektdokumente-kern.js'));
 const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const datum=(iso,j=false)=>{if(!iso)return '';const [y,m,d]=iso.split('-');return d+'.'+m+'.'+(j?y:'')};
 
@@ -101,7 +107,26 @@ export function baue(texte,{bib,tpl,vorgang}=daten(),anhang=''){
     ms.map(v=>'<tr><td><strong>'+esc(v.ms)+'</strong></td><td class="num">'+datum(v.end,true)+'</td><td lang="de">'+esc(v.name.replace(/^M\d+A? · /,''))+(texte.meilensteine?.[v.ms]?'<small>'+texte.meilensteine[v.ms]+'</small>':'')+'</td><td>'+kartenZu(v.id).join(' ')+'</td></tr>').join('')+'</tbody></table></div>';
   const bausteine='<div class="a-tab-wrap"><table class="a-tab"><tbody>'+Object.entries(texte.bausteine).map(([k,v])=>
     '<tr id="baustein-'+k.toLowerCase()+'"><td><strong>'+esc(k)+'</strong></td><td><strong>'+v.titel+'</strong><br>'+v.text+'</td></tr>').join('')+'</tbody></table></div>';
-  const ersetzen=html=>html.replace(/\{\{(\w+)\}\}/g,(_,k)=>({ABGABEN:tabAbgaben,PARAMETER:tabParameter,MEILENSTEINE:tabMeilensteine,BAUSTEINE:bausteine,
+  // Alle Codes auf einen Blick (Gari, 06.12.2026: «¿hay alguna tabla que los muestre todos?»): je Objekt eine Zeile mit
+  // Anker (code-BTK, für Abgaben ihr Kapitel), seine Stände und die Karte, die jeden Stand erzeugt. Dazu die Kürzel der Listen.
+  const kartenTitel=new Map(karten.map(k=>[k.id,k.title]));
+  const standZeile=(z,text,karte)=>'<li><strong>'+esc(z)+'</strong> '+(text?'<span lang="de">'+esc(text)+'</span> ':'')+
+    (karte?'<span class="pl-meta">'+L.codes.durch+'</span> '+kartenLink(karte):'')+'</li>';
+  const objekte=[...bib.results.map(r=>({code:r.code,anker:'code-'+r.code,name:r.name,
+      staende:Object.keys(r.states||{}).map(z=>standZeile(z,r.states[z],r.producedBy?.[z]))})),
+    ...[...new Set(karten.map(k=>k.id.split('.')[1]))].filter(o=>!/^A\d$/.test(o)&&!bib.results.some(r=>r.code===o)).map(o=>{
+      const ks=karten.filter(k=>k.id.split('.')[1]===o);
+      return {code:o,anker:'code-'+o,name:ks.map(k=>k.title).join(' · '),staende:ks.map(k=>standZeile(k.id.split('.')[2],'',k.id))}}),
+    ...bib.buckets.map(b=>({code:b.id,anker:b.id,name:L.abgabe+' '+b.id+' · '+b.title,
+      staende:b.tasks.filter(k=>k.id.startsWith('L3.'+b.id+'.')).map(k=>standZeile(k.id.split('.')[2],schritt(bib.steps[k.id.split('.')[2]]||k.id.split('.')[2]),k.id))}))];
+  const tabCodes='<div class="a-tab-wrap"><table class="a-tab pl-codes"><thead><tr><th>'+L.codes.code+'</th><th>'+L.codes.bedeutung+'</th><th>'+L.codes.staende+'</th></tr></thead><tbody>'+
+    objekte.map(o=>'<tr'+(o.anker.startsWith('code-')?' id="'+esc(o.anker)+'"':'')+'><td><strong>'+(o.anker.startsWith('code-')?esc(o.code):'<a href="#'+esc(o.anker)+'">'+esc(o.code)+'</a>')+
+      '</strong></td><td lang="de">'+esc(o.name)+'</td><td><ul class="pl-staende">'+o.staende.join('')+'</ul></td></tr>').join('')+'</tbody></table></div>';
+  const paare=liste=>'<dl class="pl-kuerzel">'+liste.map(([k,v])=>'<div><dt>'+esc(k)+'</dt><dd lang="de">'+esc(v)+'</dd></div>').join('')+'</dl>';
+  const tabListen='<h4 id="kuerzel-disziplinen">'+L.codes.disziplinen+'</h4>'+paare(KERN.DISZIPLINEN)+
+    '<h4 id="kuerzel-zustaendigkeit">'+L.codes.zustaendigkeit+'</h4>'+paare(KERN.LEGENDE)+
+    '<h4 id="kuerzel-planarten">'+L.codes.planarten+'</h4>'+paare(KERN.PLANARTEN);
+  const ersetzen=html=>html.replace(/\{\{(\w+)\}\}/g,(_,k)=>({CODES:tabCodes,KUERZEL_LISTEN:tabListen,ABGABEN:tabAbgaben,PARAMETER:tabParameter,MEILENSTEINE:tabMeilensteine,BAUSTEINE:bausteine,
     VERSION:esc(bib.version.replace(/-draft$/,'')),KARTEN:String(karten.length),PRUEFPUNKTE:String(karten.reduce((s,k)=>s+k.checks.length,0)),
     TERMINPLAN:esc(tpl.version),STAND:esc(texte.stand)}[k]??'{{'+k+'}}'));
   const sprung='<nav class="a-sprung" aria-label="'+L.abgaben+'">'+bib.buckets.map(b=>'<a href="#'+b.id+'">'+b.id+' · <span lang="de">'+esc(b.title)+'</span></a>').join('')+'</nav>';
@@ -140,6 +165,15 @@ const STIL=`
 .pl-bsp span{font-weight:700;color:var(--m-ink)}
 .pl-chip{display:inline-block;margin-left:8px;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--m-fill);color:var(--m-ink-soft);vertical-align:1px}
 .pl-weg .pl-pp,.pl-weg .pl-nr{color:var(--m-ink-faint);font-weight:600}
+.pl-codes td{vertical-align:top}
+.pl-codes tr:target td{background:var(--m-blue-wash)}
+.pl-codes tr{scroll-margin-top:70px}
+.pl-staende{list-style:none;margin:0;padding:0}
+.pl-staende li{margin:0 0 3px}
+.pl-kuerzel{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:4px 18px;margin:6px 0 16px;max-width:1000px}
+.pl-kuerzel div{display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px;padding:5px 0;border-bottom:1px solid var(--m-border-soft)}
+.pl-kuerzel dt{font-weight:700}
+.pl-kuerzel dd{margin:0}
 .pl-kette{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:18px 0 26px;max-width:1000px}
 .pl-kette div{background:var(--m-paper);border:1px solid var(--m-border);border-radius:14px;padding:14px 16px;font-size:14px;position:relative}
 .pl-kette div strong{display:block;font-size:16px;margin-bottom:2px}
@@ -148,6 +182,59 @@ const STIL=`
 @media(max-width:760px){.pl-daten{grid-template-columns:minmax(0,1fr)}.pl-daten dt{margin-top:6px}.pl-kette{grid-template-columns:minmax(0,1fr)}.pl-kette div::after{display:none}}
 @media print{.pl-karte{break-inside:auto;border-color:var(--m-border-soft)}.pl-liste li{break-inside:avoid}.a-sprung{display:none}}
 `;
+
+// shared/codes-lph3.js: Bedeutung und Anker jedes Codes, für Karten (app/task-detail.js) und Listen (projektdokumente.js).
+// Nur Daten aus der Bibliothek, keine Erklärungen (die stehen in der Anleitung).
+export function codesModul({bib}=daten()){
+  const karten=bib.buckets.flatMap(b=>b.tasks);
+  // Höchste Nummer eines Prüfpunkts der Karte, gestrichene eingeschlossen (ihre Nummer bleibt frei, der Anker bleibt).
+  const pp=k=>Math.max(0,...k.checkCodes.map(c=>Number(c.slice(-2))),...Object.keys(bib.retired.pruefpunkte||{}).filter(c=>c.startsWith(k.id+'-')).map(c=>Number(c.slice(-2))));
+  const json=o=>JSON.stringify(o);
+  const ERGEBNISSE=Object.fromEntries(bib.results.map(r=>[r.code,[r.name,r.states||{}]]));
+  const KARTEN=Object.fromEntries(karten.map(k=>[k.id,[k.title,pp(k)]]));
+  const ABGABEN=Object.fromEntries(bib.buckets.map(b=>[b.id,b.title]));
+  const SCHRITTE=Object.fromEntries(Object.entries(bib.steps).filter(([k])=>k!=='E'));
+  return String.raw`// TBA Office · Codes der Aufgabenbibliothek LPH 3 v${bib.version.replace(/-draft$/,'')}: Bedeutung und Anker in der Anleitung.
+// Gebaut von scripts/muster-lph3/build_anleitung.mjs aus app/data/muster-planner-lph3-v0.3.json – nicht von Hand ändern
+// (der Test prüft, dass die Datei aktuell ist). Karten (app/task-detail.js) und Listen (projektdokumente.js) verlinken so
+// jeden Code auf seine Erklärung in planner-lph3-hilfe.html; die Tabelle «Alle Codes» dort ist die eine Stelle für alles.
+(function(g){'use strict';
+const ERGEBNISSE=${json(ERGEBNISSE)};
+const KARTEN=${json(KARTEN)};
+const ABGABEN=${json(ABGABEN)};
+const SCHRITTE=${json(SCHRITTE)};
+// L3.<Objekt>[.<Zustand>][-NN]: Objekt drei Buchstaben oder A1 … A7; Zustand 1–3 oder PRF, AUS, ABS; NN der Prüfpunkt.
+const TEIL=/^L3\.([A-Z]{3}|A[1-7])(?:\.([1-3]|PRF|AUS|ABS))?(?:-(\d{2}))?$/;
+const MUSTER=/\bL3\.(?:[A-Z]{3}|A[1-7])(?:\.(?:[1-3]|PRF|AUS|ABS))?(?:-\d{2})?(?![A-Za-z0-9]|[.-][A-Za-z0-9])/g;
+function bedeutung(code){
+  const m=TEIL.exec(String(code||''));if(!m)return '';
+  const [,o,z,p]=m,k=z&&KARTEN['L3.'+o+'.'+z];
+  let t=k?'Karte «'+k[0]+'»':/^A\d$/.test(o)?(ABGABEN[o]?'Abgabe '+o+' · '+ABGABEN[o]+(z?' · '+(SCHRITTE[z]||z):''):'')
+    :ERGEBNISSE[o]?ERGEBNISSE[o][0]+(z&&ERGEBNISSE[o][1][z]?' · '+ERGEBNISSE[o][1][z]:''):'';
+  if(!t)return '';
+  if(p)t=k&&Number(p)<=k[1]?'Prüfpunkt '+p+' der '+t:'';
+  return t;
+}
+// Karte und Prüfpunkt haben einen eigenen Anker, eine Abgabe ihr Kapitel, ein Ergebnis seine Zeile in «Alle Codes».
+function anker(code){
+  const m=TEIL.exec(String(code||''));if(!m)return 'alle-codes';
+  const k='L3.'+m[1]+'.'+m[2];
+  if(m[2]&&KARTEN[k])return m[3]&&Number(m[3])<=KARTEN[k][1]?code:k;
+  return /^A\d$/.test(m[1])?m[1]:'code-'+m[1];
+}
+const attr=t=>String(t).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+function finde(text){return [...new Set(String(text||'').match(MUSTER)||[])].filter(bedeutung)}
+// Nur für maskierten Text ohne Tags: jeder bekannte Code wird ein Link (neuer Tab) mit seiner Bedeutung als Titel.
+function verlinke(html,basis='./'){
+  return String(html??'').replace(MUSTER,c=>{const b=bedeutung(c);return b?'<a class="lph3-code" href="'+basis+'planner-lph3-hilfe.html#'+anker(c)+
+    '" target="_blank" rel="noopener" title="'+attr(c+': '+b)+'">'+c+'</a>':c});
+}
+const api=Object.freeze({version:${json(bib.version.replace(/-draft$/,''))},ERGEBNISSE,KARTEN,ABGABEN,bedeutung,anker,finde,verlinke});
+g.TBA_LPH3_CODES=api;
+if(typeof module==='object'&&module.exports)module.exports=api;
+})(typeof window!=='undefined'?window:globalThis);
+`;
+}
 
 const istHaupt=process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url;
 if(istHaupt){
@@ -159,4 +246,5 @@ if(istHaupt){
   const out=arg('out')||path.join(REPO,ZIEL);
   fs.writeFileSync(out,baue(texte,daten(),anhang));
   console.log('geschrieben:',path.relative(process.cwd(),out));
+  if(!arg('out')){fs.writeFileSync(path.join(REPO,CODES_ZIEL),codesModul());console.log('geschrieben:',CODES_ZIEL)}
 }

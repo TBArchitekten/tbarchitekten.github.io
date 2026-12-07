@@ -22,6 +22,8 @@ export default {
     rollen:{'Ausgabe':'Ausgabe','Abschluss':'Abschluss','Interne Prüfung':'Interne Prüfung','Weiterer Meilenstein':'Weiterer Meilenstein','Weiterer Vorgang':'Weiterer Vorgang'},
     empfaenger:{},
     teil2kicker:'Teil II · Die Karten',teil2titel:'Alle Karten und Prüfpunkte, Abgabe für Abgabe',
+    codes:{code:'Code',bedeutung:'Bedeutung',staende:'Stände oder Schritte · Karte',durch:'→',disziplinen:'Disziplinen',
+      zustaendigkeit:'Zuständigkeit in der Schnittstellen- und Liefermatrix',planarten:'Planarten in der Planliste'},
     spalten:{abgabe:'Abgabe (Bucket)',an:'geht an',ausgabe:'Ausgabe',abschluss:'Abschluss',karten:'Karten',parameter:'Parameter',werte:'Werte',wirkung:'Wirkung',ms:'Meilenstein',muster:'im Muster',bedeutung:'Bedeutung'}
   },
   einleitung:`<div class="a-hero">
@@ -71,9 +73,16 @@ export default {
     <tr><td>Grundlage</td><td>Woher die Aufgabe kommt. <strong>H</strong> HOAI, <strong>R</strong> Recht (z. B. BayBO, BauGB, BGB), <strong>V</strong> Vertrag – nur geschuldet, wenn vereinbart, <strong>E</strong> Empfehlung oder Norm (Architektenkammer, DIN), <strong>I</strong> interner Bürostandard.</td></tr>
   </tbody></table></div>
   <h3 id="codes">Codes lesen</h3>
-  <p>Ein Code hat die Form <code>L3.&lt;Objekt&gt;.&lt;Zustand&gt;</code>. <code>L3</code> ist die Leistungsphase. Das Objekt ist ein Arbeitsergebnis mit drei Buchstaben (GRU Grundrisse, BTK Bauteilkatalog, QUA Qualitätsliste …) oder eine Abgabe (A1 bis A7). Der Zustand ist der Stand des Ergebnisses – <strong>1</strong> Arbeitsstand 01, <strong>2</strong> Stand 02, <strong>3</strong> Endstand – oder der Schritt der Abgabe: <strong>PRF</strong> prüfen, <strong>AUS</strong> ausgeben, <strong>ABS</strong> abschließen.</p>
+  <p>Ein Code hat die Form <code>L3.&lt;Objekt&gt;.&lt;Zustand&gt;</code>. <code>L3</code> ist die Leistungsphase. Das Objekt ist ein Arbeitsergebnis mit drei Buchstaben (GRU Grundrisse, BTK Bauteilkatalog, QUA Qualitätsliste …; alle in der Tabelle <a href="#alle-codes">Alle Codes</a>) oder eine Abgabe (A1 bis A7). Der Zustand ist der Stand des Ergebnisses – <strong>1</strong> Arbeitsstand 01, <strong>2</strong> Stand 02, <strong>3</strong> Endstand – oder der Schritt der Abgabe: <strong>PRF</strong> prüfen, <strong>AUS</strong> ausgeben, <strong>ABS</strong> abschließen.</p>
   <div class="beispiele"><div class="beispiel"><strong>L3.GRU.2</strong>Die Karte «Grundrisse auf Stand 02 fortschreiben» – und zugleich ihr Ergebnis, die Grundrisse Stand 02.</div><div class="beispiel"><strong>L3.A4.AUS</strong>Die Ausgabe-Karte der Abgabe A4. Ihr dritter Prüfpunkt heißt <code>L3.A4.AUS-03</code>.</div></div>
   <p>Codes sind stabil: Sie hängen nicht an Reihenfolge, Bucket oder PSP-Nummer und werden <strong>nie neu vergeben</strong>. Wird ein Prüfpunkt gestrichen, bleibt seine Nummer frei – so wie <code>L3.BTK.1-06</code> seit v0.3.6. Wer in einem Protokoll oder einer Liste auf einen Prüfpunkt verweist, meint damit auch später noch dasselbe.</p>
+  <h3 id="alle-codes">Alle Codes auf einen Blick</h3>
+  <p>Jede Zeile ist ein Objekt: ein Arbeitsergebnis mit seinen Ständen oder eine Abgabe mit ihren Schritten. Daneben steht die Karte, die den Stand erzeugt; ein Klick führt zu ihrer Erklärung in Teil II. Die Codes in den Karten eines Projekts und in den Listen verlinken hierher: Diese Tabelle ist die eine Stelle, an der alle Codes erklärt sind. Sie wird aus der Aufgabenbibliothek gebaut und ist darum immer auf ihrem Stand.</p>
+  {{CODES}}
+  <p>Die übrigen Kürzel stehen je an einer Stelle: die Meilensteine <code>M00</code> bis <code>M11</code> unter <a href="#meilensteine">Meilensteine</a>, die Projektparameter <code>P-…</code> unter <a href="#parameter">Projektparameter</a>, die Bausteine PLAN, AUS, F, ABS und THEMA unter <a href="#bausteine">Bausteine</a> und die Grundlage einer Karte (H, R, V, E) unter <a href="#felder">Was auf einer Karte steht</a>.</p>
+  <h3 id="kuerzel-listen">Kürzel und Nummern in den Listen</h3>
+  <p>Jede Liste des Projekts (Projektstart → Listen) trägt den Code der Karte, die sie führt: die Klärungsliste <code>L3.KLA</code>, die Entscheidungsliste <code>L3.ENV · L3.A3</code>, die Planliste <code>L3.PLI.1</code>. In den Zeilen stehen dazu die Nummer eines Punkts (<strong>Nr 3</strong>), die Nummer einer Entscheidung (<strong>E-03</strong>), der Code einer Frage aus Disziplin und laufender Nummer (<strong>TWP-02</strong>), die Runde der Klärungsliste (<strong>01</strong>, <strong>02</strong>, <strong>03</strong>) und der Index eines Plans je Ausgabe. Die Kürzel kommen aus den Listen selbst:</p>
+  {{KUERZEL_LISTEN}}
   <h3 id="staende">Arbeitsstand 01, Stand 02, Endstand</h3>
   <p>Die Pläne entstehen in drei Ständen. <strong>Arbeitsstand 01</strong> ist unser erster vollständiger Entwurf, noch ohne die Beiträge der Fachplaner (Abgabe A2). <strong>Stand 02</strong> ist der integrierte Stand: Rückmeldung des Auftraggebers, seine Entscheidungen und die Beiträge der Fachplaner sind eingearbeitet (Abgabe A4). Der <strong>Endstand</strong> ist der abgestimmte Stand am Ende der Phase (Abgabe A7). Jede Karte zeigt bei «Braucht», welche Ergebnisse anderer Karten sie voraussetzt; so sieht man, was zuerst fertig sein muss.</p>
   <h3 id="bausteine">Bausteine: wiederkehrende Prüfpunkte</h3>

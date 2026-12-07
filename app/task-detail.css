@@ -70,6 +70,14 @@
 .minds-task-office-applicability{padding:8px 10px;border-radius:8px;background:#fbf3e9;color:#8c6b45;font-size:11px;align-self:flex-start}
 .minds-task-office-help{align-self:flex-start;font-size:12px;color:var(--m-link);text-decoration:none}
 .minds-task-office-help:hover{text-decoration:underline}
+/* Codes in der Karte (07.12.2026): Code als Link, daneben seine Bedeutung. Farben nur aus den Tokens. */
+.minds-task-office-codes{display:flex;flex-direction:column;gap:6px;align-self:stretch}
+.minds-task-office-codes strong{font-size:11px;font-weight:500;color:var(--m-ink-soft)}
+.minds-task-office-codes ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.minds-task-office-codes li{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px;font-size:12px;line-height:1.4;color:var(--m-ink)}
+.minds-task-office-codes li a{color:var(--m-link);text-decoration:none;font-variant-numeric:tabular-nums}
+.minds-task-office-codes li a:hover{text-decoration:underline}
+.minds-task-office-codes li span{color:var(--m-ink-soft)}
 .minds-task-detail.is-muster-readonly input:disabled,.minds-task-detail.is-muster-readonly textarea:disabled,.minds-task-detail.is-muster-readonly select:disabled{opacity:1;color:#4c5968;-webkit-text-fill-color:#4c5968;cursor:default;background:#f8f9fa}
 .minds-task-detail.is-muster-readonly button:disabled{opacity:.65;cursor:default}
 .minds-task-detail.is-muster-readonly .minds-task-more{display:none}
