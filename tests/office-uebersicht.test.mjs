@@ -133,15 +133,15 @@ test('Monatslimit mit den tatsächlichen Kosten bei OpenAI', () => {
   nah(l.rate, 0.5);
   nah(l.hochrechnung, 13.5 + 0.5 * 3.5);
   assert.equal(l.projekte.length, 2);
-  const html = U.kiNutzungHtml({...DATEN, monatslimit: {limit_usd: 100, warnen_ab_prozent: 80}}, ist);
+  const html = U.kostenHtml({...DATEN, monatslimit: {limit_usd: 100, warnen_ab_prozent: 80}}, ist);
   assert.match(html, /Tatsächlich bei OpenAI seit 01\.11\., ganzes Konto/);
   assert.match(html, /Nach OpenAI-Projekt: Window 10,50/);
   assert.match(html, /Die Kosten liest die Seite selbst bei OpenAI/);
   // Ohne Schlüssel sagt die Seite, wie es genauer wird.
-  const ohne = U.kiNutzungHtml({...DATEN, monatslimit: {limit_usd: 100, warnen_ab_prozent: 80}}, {verfuegbar: false, grund: 'kein_schluessel'});
+  const ohne = U.kostenHtml({...DATEN, monatslimit: {limit_usd: 100, warnen_ab_prozent: 80}}, {verfuegbar: false, grund: 'kein_schluessel'});
   assert.match(ohne, /OPENAI_ADMIN_KEY/);
   assert.match(ohne, /Nur die Aufrufe des Office seit 01\.11\., geschätzt/);
-  assert.match(U.kiNutzungHtml(DATEN), /Noch kein Monatslimit eingetragen/);
+  assert.match(U.kostenHtml(DATEN), /Noch kein Monatslimit eingetragen/);
 });
 
 // Guthaben (27.11.2026, abends): vorausbezahlt; bei 0 $ hält OpenAI die Anfragen an. Abgelesen am 25.11. um 08:00 UTC.
@@ -178,7 +178,7 @@ test('Guthaben: Ablesung minus Verbrauch seitdem; das ganze Konto zählt, wenn e
 });
 
 test('KI-Nutzung zeigt Guthaben und Monatslimit; der Balken endet am Limit, die Hochrechnung ist eine Verlängerung', () => {
-  const html = U.kiNutzungHtml({...DATEN, zeilen: DATEN.zeilen.map(z => ({...z, nach_guthaben: !!z.nach_stand})),
+  const html = U.kostenHtml({...DATEN, zeilen: DATEN.zeilen.map(z => ({...z, nach_guthaben: !!z.nach_stand})),
     monatslimit: {limit_usd: 50, warnen_ab_prozent: 80, ausgegeben_usd: 7.93, abgelesen_am: '2026-11-25T08:00:00Z'}});
   assert.match(html, /<p class="eyebrow">Guthaben bei OpenAI<\/p>/);
   assert.match(html, /Bei 0 \$ hält OpenAI alle Anfragen an, auch den Assistenten und Window, solange die automatische Aufladung aus ist\./);
@@ -192,7 +192,7 @@ test('KI-Nutzung zeigt Guthaben und Monatslimit; der Balken endet am Limit, die 
   assert.doesNotMatch(html, /ki-limit-hoch" style="left/, 'kein Strich mehr, der wie das Limit aussieht');
   assert.match(html, /<p class="ki-legende">/);
   // Ohne Guthaben sagt die Karte, was einzutragen ist.
-  assert.match(U.kiNutzungHtml({...DATEN, guthaben: null}), /Noch kein Guthaben eingetragen/);
+  assert.match(U.kostenHtml({...DATEN, guthaben: null}), /Noch kein Guthaben eingetragen/);
 });
 
 test('Systemstatus prüft Guthaben und Monatslimit', () => {
@@ -207,10 +207,12 @@ test('Systemstatus prüft Guthaben und Monatslimit', () => {
 });
 
 test('Die Seiten zeigen nie eine Person und maskieren fremden Text', () => {
-  const html = U.kiNutzungHtml({...DATEN, projekte: [{id: 'p1', nummer: 'T-1', name: '<img src=x onerror=alert(1)>'}]});
+  const html = U.kostenHtml({...DATEN, projekte: [{id: 'p1', nummer: 'T-1', name: '<img src=x onerror=alert(1)>'}]});
   assert.ok(html.includes('&lt;img src=x onerror=alert(1)&gt;'));
   assert.ok(!html.includes('<img src=x'));
-  assert.match(html, /<h1>KI-Nutzung<\/h1>/);
+  // Seit dem 07.12.2026 heißt die Seite «Kosten» (Gari); OpenAI steht darunter im Detail.
+  assert.match(html, /<h1>Kosten<\/h1>/);
+  assert.match(html, /<h2>OpenAI im Detail<\/h2>/);
   assert.match(html, /Summen je Funktion und Projekt, nie je Person/);
   assert.match(html, /Monatslimit \(USD\)/);
   assert.match(html, /Diesen Monat laut OpenAI \(USD\)/);
@@ -249,9 +251,9 @@ test('Nur Administratoren: Menü, Seiten und die Funktionen der Datenbank', () =
     assert.match(shell, new RegExp(`<section id="${name}Screen" class="screen office-verwaltung-screen" data-screen="${name}"`), name);
     assert.ok(shell.includes(`id="${id}"`), id);
   }
-  assert.match(shell, /<a class="drawer-link" href="#section=kinutzung" data-office-verwaltung="kinutzung" data-office-admin hidden>KI-Nutzung<\/a>/);
+  assert.match(shell, /<a class="drawer-link" href="#section=kinutzung" data-office-verwaltung="kinutzung" data-office-admin hidden>Kosten<\/a>/);
   assert.match(shell, /<a class="drawer-link" href="#section=systemstatus" data-office-verwaltung="systemstatus" data-office-admin hidden>Systemstatus<\/a>/);
-  assert.match(read('office-uebersicht.js'), /<a href="#section=kinutzung">KI-Nutzung öffnen<\/a>/);
+  assert.match(read('office-uebersicht.js'), /<a href="#section=kinutzung">Kosten öffnen<\/a>/);
   assert.match(core, /const VIEWS=\[[^\]]*'kinutzung','systemstatus'\]/);
   assert.match(root, /if\(\['plans','tools','kinutzung','systemstatus'\]\.includes\(r\.view\)\)return '\.\/app\/#section='\+r\.view;/);
   assert.doesNotMatch(read('index.html'), /office-uebersicht\.js|kinutzungHost/);

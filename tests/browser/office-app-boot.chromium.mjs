@@ -290,6 +290,56 @@ test('Braucht Sie: ein Vorschlag für die Entscheidungsliste aus dem Projektwiss
 });
 
 
+// Kosten (07.12.2026, Gari: «Página «Kosten» en vez de «KI-Nutzung»»): feste Posten und OpenAI je Monat, Summe oben;
+// «Ändern» und «Posten hinzufügen» schreiben mit der Sitzung (die Datenbank prüft die Administration).
+test('Kosten: feste Posten, OpenAI und Summe; ändern und hinzufügen',async()=>{
+  const page=await browser.newPage({viewport:{width:1400,height:1000}});
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase/,r=>r.fulfill({contentType:'text/javascript',body:fake}));
+  await page.route(/supabase\.co|fonts\.(googleapis|gstatic)/,r=>r.abort());
+  await page.addInitScript(()=>{
+    window.__fakeRows={office_kosten_posten:[
+      {id:'55555555-5555-4555-8555-555555555551',anbieter:'Supabase',bezeichnung:'Plan Pro',betrag_usd:25,rhythmus:'monat',naechste_zahlung:null,notiz:'',reihenfolge:10,aktiv:true},
+      {id:'55555555-5555-4555-8555-555555555552',anbieter:'Apple',bezeichnung:'Apple Developer Program',betrag_usd:99,rhythmus:'jahr',naechste_zahlung:'2027-10-26',notiz:'Verlängerung jährlich.',reihenfolge:30,aktiv:true}]};
+    window.__fakeRpc={office_ki_nutzung:()=>({data:{heute:'2026-12-07',stand:'2026-12-07T11:00:00Z',monat_beginn:'2026-12-01',zeilen:[],projekte:[]},error:null})};
+  });
+  await page.goto(`http://localhost:${server.address().port}/app/#section=kinutzung`);
+  try{
+    const host=page.locator('#officeKiNutzung');
+    await host.locator('h1',{hasText:'Kosten'}).waitFor({timeout:10000});
+    const text=await host.innerText();
+    assert.match(text,/Diesen Monat · Hochrechnung/i);
+    assert.match(text,/≈ 33,25\s\$/);
+    assert.match(text,/Apple · Apple Developer Program/);
+    assert.match(text,/26\.10\.2027/);
+    assert.match(text,/OpenAI im Detail/);
+    assert.match(await page.locator('#drawer a[data-office-verwaltung="kinutzung"]').innerText().catch(()=>'Kosten'),/Kosten/);
+    // Ändern: die Zeile öffnet ihr Formular, Speichern schreibt den Posten.
+    await host.locator('[data-kosten-aendern="55555555-5555-4555-8555-555555555551"]').click();
+    const form=host.locator('form[data-kosten-form="55555555-5555-4555-8555-555555555551"]');
+    await form.waitFor({state:'visible'});
+    await form.locator('input[name="betrag"]').fill('30');
+    await form.locator('button[type="submit"]').click();
+    await page.waitForFunction(()=>(window.__writes||[]).some(w=>w.table==='office_kosten_posten'&&w.op==='update'));
+    const u=await page.evaluate(()=>window.__writes.filter(w=>w.table==='office_kosten_posten'));
+    assert.deepEqual(u.map(x=>[x.op,x.value]),[['update',{anbieter:'Supabase',bezeichnung:'Plan Pro',betrag_usd:30,rhythmus:'monat',naechste_zahlung:null,notiz:''}]]);
+    // Hinzufügen: ein jährlicher Posten.
+    await host.locator('h1',{hasText:'Kosten'}).waitFor();
+    await host.locator('.kosten-neu summary').click();
+    const neu=host.locator('form[data-kosten-form="neu"]');
+    await neu.locator('input[name="anbieter"]').fill('Domain');
+    await neu.locator('input[name="betrag"]').fill('12.5');
+    await neu.locator('select[name="rhythmus"]').selectOption('jahr');
+    await neu.locator('button[type="submit"]').click();
+    await page.waitForFunction(()=>(window.__writes||[]).some(w=>w.table==='office_kosten_posten'&&w.op==='insert'));
+    const i=await page.evaluate(()=>window.__writes.filter(w=>w.table==='office_kosten_posten'&&w.op==='insert'));
+    assert.deepEqual(i.map(x=>x.value),[{anbieter:'Domain',bezeichnung:'',betrag_usd:12.5,rhythmus:'jahr',naechste_zahlung:null,notiz:''}]);
+    assert.deepEqual(errors,[]);
+  }finally{await page.close()}
+});
+
+
 // Schreibtisch statt Heute am Desktop (07.12.2026, Gari: «Has la C»): ohne offene Punkte ist «Braucht Sie» nur ein Satz;
 // das Panel «Heute» nennt Überfälliges, und der Hinweis führt zu Kalender «Aufgaben».
 test('Schreibtisch: «Braucht Sie» leer nur ein Satz, «überfällig» führt zu Kalender «Aufgaben»',async()=>{

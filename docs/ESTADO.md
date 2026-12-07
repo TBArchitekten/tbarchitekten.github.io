@@ -9,7 +9,7 @@ TBA Office ist die interne Seite von Titus Bernhard Architekten (GitHub Pages, �
 **Anmeldung und App**
 - `index.html` / `app.js`: nur Anmeldung und erstes eigenes Passwort; danach sofort `app/`. Alte Adressen (`#members`, `#work`, `#project=…` usw.) führen in die App.
 - `app/`: Heute, Kalender, Work, Werkzeuge, Nachrichten und der Chat mit dem eigenen Assistenten (Seitenleiste am Desktop, Leiste am Telefon). Läuft auch in der iPhone-App von Window (Konto «Office», Sitzung über die Brücke, `shared/supabase-client.js`).
-- Verwaltung in der App (nur Admin): Mitglieder (mit sichtbarer «Funktion», ohne Rechte), KI-Nutzung, Systemstatus (`app/office-verwaltung.js`). «Passwort ändern» ist ein Dialog.
+- Verwaltung in der App (nur Admin): Mitglieder (mit sichtbarer «Funktion», ohne Rechte), Kosten (bis 07.12.2026 «KI-Nutzung»), Systemstatus (`app/office-verwaltung.js`). «Passwort ändern» ist ein Dialog.
 - Gestaltung: alle Farben, Schrift und Formen aus `shared/minds-design-tokens.css`; Blau = klickbar.
 
 **Heute und Kalender**
@@ -78,7 +78,7 @@ TBA Office ist die interne Seite von Titus Bernhard Architekten (GitHub Pages, �
 - **pg_cron**: Heartbeat alle 15 Minuten; Läufer des Motors (Chat, Routinen, Aufträge, Dokumente) jede Minute; `office_push_v1` jede Minute; `office_abgleich_v1` (Fristen prüfen, werktags früh); `office_muster_abgleich_v1` (nachts); Aufräumen nachts: Projekt-Ereignisse nach 180 Tagen, Browser-Fehler nach 30 Tagen, Cron-Verlauf nach 7 Tagen. Romys Aufträge (Missionen) sind pausiert.
 - **Nächtliche KI-Pflege**: Akte-Pflege des Motors; werktags 22:41 «Listen ins Wissen», 22:54 «Projektwissen pflegen» (geplante Aufgabe in Claude).
 - **Geplante Aufgaben in Claude** (Garis Konto, lesen nur): täglich Office-Prüfung, montags Projektübersicht, Codeprüfung Mo–Fr (nur Entwurfs-PRs), Radar Mo/Do, Quellen-Wächter monatlich, Baupreisindex vierteljährlich.
-- **Wo man den Zustand sieht**: in der App «Systemstatus» (Heartbeat, Pflege, Cron, `pg_net`, Push, Browser-Fehler, KI-Verbrauch) und «KI-Nutzung» (Monatslimit, Guthaben, Verbrauch je Funktion/Projekt, nie je Person; `office_ki_verbrauch`). Browser-Fehler sammelt `shared/fehler-melden.js`.
+- **Wo man den Zustand sieht**: in der App «Systemstatus» (Heartbeat, Pflege, Cron, `pg_net`, Push, Browser-Fehler, KI-Verbrauch) und «Kosten» (oben die festen Posten aus `office_kosten_posten` – Supabase Plan Pro und Rechenleistung, Apple Developer 99 $ im Jahr mit Verlängerung am 26.10.2027 – plus OpenAI je Monat; darunter OpenAI im Detail: Monatslimit, Guthaben, Verbrauch je Funktion/Projekt, nie je Person; `office_ki_verbrauch`). Browser-Fehler sammelt `shared/fehler-melden.js`.
 - **Modelle**: Werkzeuge (Terminplan, Kosten, Dokumente …) alltäglich `gpt-6.1-terra`, gründlich und Dokumente `gpt-6.2-sol`, Einordnen `gpt-6-luna`; Denktiefe der Assistenten in Terminplan, Kosten, Kostenvergleich und Dokumenten «high» (Produkte und Abgleich «low»). Assistent im Chat (Motor): Terra mit «high», Gruß in Luna.
 - **Migrationen**: `supabase/migrations/` ist die vollständige Liste; ob eine angewendet ist, steht in der Bitácora.
 - **CI**: `.github/workflows/` (verify, Terminplan-Audit, Motor, Schema, Browser).
