@@ -258,7 +258,7 @@ test('Window design: the start page is the sign-in, Mitglieder in the app menu, 
   // Seit dem 27.11.2026 ist die Startseite nur die Anmeldung; Mitglieder, KI-Nutzung und Systemstatus stehen im Menü
   // der App, nur für die Administration (die Datenbank prüft es noch einmal).
   assert.doesNotMatch(index,/id="accountMenu"|id="projectView"|data-view=/);
-  for(const [name,label] of [['mitglieder','Mitglieder'],['kinutzung','KI-Nutzung'],['systemstatus','Systemstatus']])
+  for(const [name,label] of [['mitglieder','Mitglieder'],['kinutzung','Kosten'],['systemstatus','Systemstatus']])
     assert.ok(shell.includes(`<a class="drawer-link" href="#section=${name}" data-office-verwaltung="${name}" data-office-admin hidden>${label}</a>`),name);
   // One blue for actions, Window tokens, cards with a hairline. Since 24.11.2026 the values live only in the shared
   // tokens file, which the page loads before style.css (Gari: one file so the pages cannot drift apart again).

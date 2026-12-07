@@ -147,3 +147,43 @@
 .office-passwort .message{min-height:18px;font-size:13px;color:var(--m-error)}
 .office-passwort-knoepfe{display:flex;justify-content:flex-end;gap:8px}
 .office-passwort-ok{color:var(--m-ink)}
+
+/* Kosten (07.12.2026): feste Posten und OpenAI je Monat; nur Tokens des Office. */
+.office-verwaltung .kosten-oben{margin-bottom:22px}
+.office-verwaltung .kosten-faellig{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:10px}
+.office-verwaltung .kosten-faellig li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:baseline}
+.office-verwaltung .kosten-faellig small{grid-column:1/-1;color:var(--m-ink-soft)}
+.office-verwaltung .kosten-liste td small.kosten-notiz{display:block;color:var(--m-ink-soft);margin-top:2px}
+.office-verwaltung .kosten-liste tfoot th{text-align:left;padding-top:10px;border-top:1px solid var(--m-border-soft)}
+.office-verwaltung .kosten-liste tfoot th.zahl{text-align:right}
+.office-verwaltung .kosten-aendern{font:inherit;background:none;border:0;color:var(--m-link);cursor:pointer;padding:2px 4px}
+.office-verwaltung .kosten-form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 14px;align-items:end;margin:6px 0}
+.office-verwaltung .kosten-form .kosten-breit{grid-column:span 2}
+.office-verwaltung .kosten-form .kosten-weg{display:flex;gap:8px;align-items:center}
+.office-verwaltung .kosten-form .kosten-knoepfe{display:flex;gap:8px;grid-column:1/-1}
+.office-verwaltung .kosten-neu{margin-top:12px;padding:14px 18px}
+.office-verwaltung .kosten-neu summary{cursor:pointer;font-weight:600}
+.office-verwaltung .kosten-openai{margin-bottom:8px}
+.office-verwaltung .kosten-openai-lead{margin:0 0 14px;font-size:14px;line-height:1.5}
+.office-verwaltung .kosten-liste td[data-label]::before{display:none}
+/* Am Telefon: jeder Posten als Block (Anbieter und «Ändern», darunter wofür, Betrag und je Monat, nächste Zahlung). */
+@media(max-width:700px){
+  .office-verwaltung .kosten-form{grid-template-columns:1fr}.office-verwaltung .kosten-form .kosten-breit{grid-column:auto}
+  .office-verwaltung .kosten-liste thead{display:none}
+  .office-verwaltung .kosten-liste,.office-verwaltung .kosten-liste tbody,.office-verwaltung .kosten-liste tfoot{display:block;width:100%}
+  .office-verwaltung .kosten-liste tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:12px 14px;border-bottom:1px solid var(--m-border-soft)}
+  .office-verwaltung .kosten-liste tr[hidden]{display:none}
+  .office-verwaltung .kosten-liste td,.office-verwaltung .kosten-liste th{display:block;padding:0;border:0;text-align:left}
+  .office-verwaltung .kosten-liste td:nth-child(1){grid-column:1;grid-row:1;font-weight:600}
+  .office-verwaltung .kosten-liste td:nth-child(6){grid-column:2;grid-row:1;text-align:right}
+  .office-verwaltung .kosten-liste td:nth-child(2){grid-column:1/-1;grid-row:2}
+  .office-verwaltung .kosten-liste td.zahl:nth-child(3){grid-column:1;grid-row:3;text-align:left}
+  .office-verwaltung .kosten-liste td.zahl:nth-child(4){grid-column:2;grid-row:3;text-align:right}
+  .office-verwaltung .kosten-liste td:nth-child(5){grid-column:1/-1;grid-row:4}
+  .office-verwaltung .kosten-liste td:nth-child(5):empty{display:none}
+  .office-verwaltung .kosten-liste td[data-label]:not([data-label=""])::before{display:inline;content:attr(data-label) ": ";color:var(--m-ink-soft)}
+  .office-verwaltung .kosten-liste .kosten-form-zeile td{grid-column:1/-1;grid-row:auto}
+  .office-verwaltung .kosten-liste tfoot tr{display:flex;justify-content:space-between;border-bottom:0}
+  .office-verwaltung .kosten-liste tfoot th{border-top:0;padding:0}
+  .office-verwaltung .kosten-liste tfoot th:empty{display:none}
+}

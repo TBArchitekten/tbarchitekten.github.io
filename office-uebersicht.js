@@ -8,6 +8,10 @@
 // Guthaben (27.11.2026, abends, Gari: «creo que solo tengo eso de créditos, aunque tenga un limit de 50?»): das Konto ist
 // vorausbezahlt. Bei 0 $ hält OpenAI alle Anfragen an, solange die automatische Aufladung aus ist; das Monatslimit ist
 // nur eine Obergrenze. Die Seite zeigt beides: wie lange das Guthaben reicht und wie nah das Limit des Monats ist.
+// Kosten (07.12.2026, Gari: «Página «Kosten» en vez de «KI-Nutzung» … Supabase, OpenAI y Apple Developer»): die Seite
+// heißt «Kosten» und zeigt oben, was das Office im Monat kostet: die festen Posten (office_kosten_posten, nur
+// Administratoren; ein Jahresposten zählt mit einem Zwölftel) und OpenAI (gelesen oder geschätzt wie bisher). Darunter
+// steht OpenAI im Detail wie bisher.
 (function(root){
 'use strict';
 
@@ -291,21 +295,103 @@ function guthabenKarte(s){
         <p class="muted ki-hinweis">Das Guthaben steht bei OpenAI unter Settings → Billing («Credit balance»).</p>
       </section>`;
 }
-function kiNutzungHtml(daten,ist=null){
-  const s=zusammenfassen(daten,ist);
+// ── Kosten: feste Posten und OpenAI je Monat ──
+function tageBis(tag,heute){
+  const a=Date.parse(String(heute)+'T12:00:00Z'),b=Date.parse(String(tag)+'T12:00:00Z');
+  return Number.isFinite(a)&&Number.isFinite(b)?Math.round((b-a)/864e5):null;
+}
+// Je Posten der Betrag im Monat und im Jahr; OpenAI: bis heute und hochgerechnet bis Monatsende (mit Monatslimit wie
+// dort, sonst die Schätzung des Office mit dem Durchschnitt der letzten sieben Tage).
+function kostenRechnen(posten,s){
+  const liste=(Array.isArray(posten)?posten:[]).filter(p=>p&&p.aktiv!==false).map(p=>{
+    const betrag=zahl(p.betrag_usd),jahr=p.rhythmus==='jahr';
+    return {...p,betrag,jeMonat:jahr?betrag/12:betrag,jeJahr:jahr?betrag:betrag*12,
+      tage:p.naechste_zahlung?tageBis(p.naechste_zahlung,s.heute):null};
+  });
+  const l=s.monatslimit,tagImMonat=Number(String(s.heute).slice(8,10))||1,restTage=Math.max(0,monatsTage(s.heute)-tagImMonat);
+  const openai=l?{ausgegeben:l.ausgegeben,hochrechnung:l.hochrechnung,quelle:l.quelle}
+    :{ausgegeben:s.monatOffice,hochrechnung:s.monatOffice+s.durchschnitt*restTage,quelle:'schaetzung'};
+  const festMonat=liste.reduce((a,p)=>a+p.jeMonat,0),festJahr=liste.reduce((a,p)=>a+p.jeJahr,0);
+  return {posten:liste,openai,festMonat,monat:festMonat+openai.hochrechnung,jahr:festJahr+openai.hochrechnung*12,
+    naechste:liste.filter(p=>p.tage!==null&&p.tage>=0).sort((a,b)=>a.tage-b.tage)};
+}
+const RHYTHMUS={monat:'im Monat',jahr:'im Jahr'};
+function faelligText(p){
+  if(p.tage===null||p.tage===undefined)return '';
+  if(p.tage<0)return 'war am '+datumLang(p.naechste_zahlung);
+  return datumLang(p.naechste_zahlung)+(p.tage===0?' · heute':p.tage===1?' · morgen':p.tage<=60?' · in '+p.tage+' Tagen':'');
+}
+function postenForm(p=null){
+  const id=p?p.id:'neu',wert=k=>p&&p[k]!=null?p[k]:'';
+  return `<form class="ki-form kosten-form" data-kosten-form="${esc(id)}">
+      <label>Anbieter<input name="anbieter" type="text" maxlength="80" value="${esc(wert('anbieter'))}" required></label>
+      <label class="kosten-breit">Wofür<input name="bezeichnung" type="text" maxlength="200" value="${esc(wert('bezeichnung'))}"></label>
+      <label>Betrag (USD)<input name="betrag" type="number" min="0" step="0.01" inputmode="decimal" value="${esc(p?p.betrag:'')}" required></label>
+      <label>Rhythmus<select name="rhythmus">${Object.entries({monat:'monatlich',jahr:'jährlich'}).map(([v,t])=>`<option value="${v}"${(p?p.rhythmus:'monat')===v?' selected':''}>${t}</option>`).join('')}</select></label>
+      <label>Nächste Zahlung<input name="naechste" type="date" value="${esc(wert('naechste_zahlung'))}"></label>
+      <label class="kosten-breit">Notiz<input name="notiz" type="text" maxlength="500" value="${esc(wert('notiz'))}"></label>
+      ${p?'<label class="kosten-weg"><input name="weg" type="checkbox"> fällt weg (ausblenden)</label>':''}
+      <div class="kosten-knoepfe"><button class="primary" type="submit">${p?'Speichern':'Hinzufügen'}</button>${p?`<button type="button" data-kosten-abbrechen="${esc(id)}">Abbrechen</button>`:''}</div>
+    </form>`;
+}
+function postenTabelle(k){
+  const o=k.openai,ca=o.quelle==='openai'?'':'≈ ';
+  const zeilen=k.posten.map(p=>`<tr data-kosten-posten="${esc(p.id)}"><td>${esc(p.anbieter)}</td><td>${esc(p.bezeichnung)}${p.notiz?`<small class="kosten-notiz">${esc(p.notiz)}</small>`:''}</td>
+        <td class="zahl">${esc(usd(p.betrag))} <span class="muted">${esc(RHYTHMUS[p.rhythmus]||'')}</span></td><td class="zahl" data-label="je Monat">${esc(usd(p.jeMonat))}</td>
+        <td data-label="${p.naechste_zahlung?'Nächste Zahlung':''}">${esc(faelligText(p))}</td><td><button type="button" class="kosten-aendern" data-kosten-aendern="${esc(p.id)}">Ändern</button></td></tr>
+      <tr class="kosten-form-zeile" data-kosten-form-zeile="${esc(p.id)}" hidden><td colspan="6">${postenForm(p)}</td></tr>`).join('');
+  const openai=`<tr class="kosten-openai"><td>OpenAI</td><td>KI im Office und in Window (ein Konto)<small class="kosten-notiz">${o.quelle==='schaetzung'?'Nur die Aufrufe des Office, geschätzt; Window fehlt.':'Bis heute '+ca+esc(usd(o.ausgegeben))+'; der Betrag rechts ist die Hochrechnung bis Monatsende.'} Einzelheiten unten.</small></td>
+        <td class="zahl">${ca}${esc(usd(o.ausgegeben))} <span class="muted">bis heute</span></td><td class="zahl" data-label="je Monat">≈ ${esc(usd(o.hochrechnung))}</td><td>Guthaben, vorausbezahlt</td><td></td></tr>`;
+  return `<table class="ki-liste kosten-liste"><thead><tr><th>Anbieter</th><th>Wofür</th><th class="zahl">Betrag</th><th class="zahl">je Monat</th><th>Nächste Zahlung</th><th aria-label="Ändern"></th></tr></thead>
+      <tbody>${zeilen}${openai}</tbody><tfoot><tr><th colspan="3">Summe im Monat</th><th class="zahl">≈ ${esc(usd(k.monat))}</th><th colspan="2"></th></tr></tfoot></table>`;
+}
+function kostenOben(k){
+  const o=k.openai,ca=o.quelle==='openai'?'':'≈ ';
+  const naechste=k.naechste.slice(0,4).map(p=>`<li><span>${esc(p.anbieter)}${p.bezeichnung?' · '+esc(p.bezeichnung):''}</span><span class="zahl">${esc(usd(p.betrag))}</span><small>${esc(faelligText(p))}</small></li>`).join('');
+  return `<div class="ki-oben kosten-oben">
+      <section class="card ki-karte kosten-summe">
+        <p class="eyebrow">Diesen Monat · Hochrechnung</p>
+        <p class="ki-zahl">≈ ${esc(usd(k.monat))}</p>
+        <p class="ki-sub">Feste Posten ${esc(usd(k.festMonat))} · OpenAI ≈ ${esc(usd(o.hochrechnung))} (bis heute ${ca}${esc(usd(o.ausgegeben))})</p>
+        <p class="ki-sub">Im Jahr ≈ ${esc(usd(k.jahr))}</p>
+      </section>
+      <section class="card ki-karte kosten-naechste">
+        <p class="eyebrow">Nächste Zahlungen</p>
+        ${naechste?`<ul class="kosten-faellig">${naechste}</ul>`:'<p class="ki-sub">Kein Posten mit Datum.</p>'}
+      </section>
+    </div>`;
+}
+function kostenHtml(daten,ist=null,posten=null){
+  const s=zusammenfassen(daten,ist),k=kostenRechnen(posten,s);
+  return `
+    <div class="page-head">
+      <div>
+        <p class="eyebrow">Administration</p>
+        <h1>Kosten</h1>
+        <p class="lead">Was das Office kostet: die festen Posten (Supabase, Apple Developer …) und OpenAI, das die Seite selbst liest oder schätzt. Feste Posten tragen Administratoren hier ein und ändern sie hier.</p>
+      </div>
+      <div class="page-actions"><button type="button" data-ki-neu>Aktualisieren</button></div>
+    </div>
+    ${kostenOben(k)}
+    <section class="section">
+      <div class="section-title"><h2>Posten</h2><span class="count">in US-Dollar</span></div>
+      <div class="card">${Array.isArray(posten)?postenTabelle(k):'<p class="muted ki-leer-text">Die festen Posten konnten gerade nicht gelesen werden.</p>'}</div>
+      ${Array.isArray(posten)?`<details class="card kosten-neu"><summary>Posten hinzufügen</summary>${postenForm()}</details>`:''}
+      <p class="message" data-kosten-meldung aria-live="polite"></p>
+      <p class="muted ki-hinweis">Kostenlos: GitHub mit GitHub Pages (öffentliches Repository) und die Mitteilungen im Browser. Die Mitteilungen aufs iPhone sind im Apple Developer Program enthalten.</p>
+    </section>
+    <section class="section kosten-openai">
+      <div class="section-title"><h2>OpenAI im Detail</h2></div>
+      <p class="muted kosten-openai-lead">Wie lange das Guthaben bei OpenAI reicht, wie nah das Monatslimit ist und was das Office verbraucht, geschätzt aus den Tokens jedes Aufrufs. Summen je Funktion und Projekt, nie je Person.</p>
+    </section>
+    ${openaiHtml(s,daten)}`;
+}
+function openaiHtml(s,daten){
   const projekte=Object.fromEntries((daten.projekte||[]).map(p=>[p.id,(p.nummer?p.nummer+' · ':'')+(p.name||'')]));
   const funktionZeilen=s.nachFunktion.map(f=>`<tr><td>${esc(funktionName(f.schluessel))}</td><td class="zahl">${esc(ganz.format(f.aufrufe))}</td><td class="zahl">${esc(usd(f.usd))}</td><td class="zahl">${s.summe30>0?esc(Math.round(f.usd/s.summe30*100)+' %'):'–'}</td></tr>`).join('');
   const projektZeilen=s.nachProjekt.map(p=>`<tr><td>${p.projekt_id?esc(projekte[p.projekt_id]||'Projekt'):'Ohne Projekt'}</td><td class="zahl">${esc(ganz.format(p.aufrufe))}</td><td class="zahl">${esc(usd(p.usd))}</td></tr>`).join('');
   const tabelle=s.proTag.slice().reverse().map(d=>`<tr><td>${esc(tagKurz(d.tag))}</td><td class="zahl">${esc(usd(d.usd))}</td></tr>`).join('');
   return `
-    <div class="page-head">
-      <div>
-        <p class="eyebrow">Administration</p>
-        <h1>KI-Nutzung</h1>
-        <p class="lead">Wie lange das Guthaben bei OpenAI reicht, wie nah das Monatslimit ist und was das Office verbraucht, geschätzt aus den Tokens jedes Aufrufs. Summen je Funktion und Projekt, nie je Person.</p>
-      </div>
-      <div class="page-actions"><button type="button" data-ki-neu>Aktualisieren</button></div>
-    </div>
     <div class="ki-oben">
       ${guthabenKarte(s)}
       ${limitKarte(s)}
@@ -343,17 +429,26 @@ async function istKosten(sb){
     return error||!data?null:data;
   }catch{return null}
 }
+// Die festen Posten; fehlt die Tabelle oder geht es schief: null (die Seite sagt es, der Rest bleibt).
+async function postenLaden(sb){
+  try{
+    const {data,error}=await sb.from('office_kosten_posten').select('id,anbieter,bezeichnung,betrag_usd,rhythmus,naechste_zahlung,notiz,reihenfolge,aktiv,updated_at')
+      .eq('aktiv',true).order('reihenfolge',{ascending:true});
+    return error||!Array.isArray(data)?null:data;
+  }catch{return null}
+}
 async function kiNutzung(host,sb){
   if(!host||!sb)return;
-  host.innerHTML='<div class="empty">Lade die KI-Nutzung …</div>';
-  let daten,ist=null;
+  host.innerHTML='<div class="empty">Lade die Kosten …</div>';
+  let daten,ist=null,posten=null;
   try{
-    const [nutzung,kostenIst]=await Promise.all([sb.rpc('office_ki_nutzung',{p_tage:35}),istKosten(sb)]);
+    const [nutzung,kostenIst,festePosten]=await Promise.all([sb.rpc('office_ki_nutzung',{p_tage:35}),istKosten(sb),postenLaden(sb)]);
     if(nutzung.error)throw nutzung.error;
     if(!nutzung.data)throw new Error('Die Datenbank hat keine Zahlen geliefert. Bitte später noch einmal versuchen.');
-    daten=nutzung.data;ist=kostenIst;
+    daten=nutzung.data;ist=kostenIst;posten=festePosten;
   }catch(e){host.innerHTML=`<div class="empty">${esc(fehlerText(e))}</div>`;return}
-  host.innerHTML=kiNutzungHtml(daten,ist);
+  host.innerHTML=kostenHtml(daten,ist,posten);
+  postenVerbinden(host,sb);
   const figur=host.querySelector('.ki-chart'),proTag=zusammenfassen(daten,ist).proTag;
   // Das Diagramm in seiner echten Breite zeichnen: so bleibt die Schrift der Achsen so groß wie der Text daneben.
   const svg=figur.querySelector('.ki-svg');
@@ -388,6 +483,43 @@ async function kiNutzung(host,sb){
       await kiNutzung(host,sb);
     }catch(err){meldung.textContent=fehlerText(err);knopf.disabled=false}
   };
+}
+
+// Ändern, hinzufügen, ausblenden: nur Administratoren (die Datenbank prüft es noch einmal); danach neu laden.
+function postenVerbinden(host,sb){
+  const meldung=host.querySelector('[data-kosten-meldung]');
+  host.querySelectorAll('[data-kosten-aendern]').forEach(b=>b.onclick=()=>{
+    const zeile=host.querySelector(`[data-kosten-form-zeile="${CSS.escape(b.dataset.kostenAendern)}"]`);
+    if(zeile){zeile.hidden=!zeile.hidden;if(!zeile.hidden)zeile.querySelector('input')?.focus()}
+  });
+  host.querySelectorAll('[data-kosten-abbrechen]').forEach(b=>b.onclick=()=>{
+    const zeile=host.querySelector(`[data-kosten-form-zeile="${CSS.escape(b.dataset.kostenAbbrechen)}"]`);if(zeile)zeile.hidden=true;
+  });
+  host.querySelectorAll('[data-kosten-form]').forEach(form=>form.onsubmit=async e=>{
+    e.preventDefault();
+    const werte=postenWerte(form);
+    if(werte.fehler){if(meldung)meldung.textContent=werte.fehler;return}
+    const knopf=form.querySelector('button[type="submit"]');knopf.disabled=true;if(meldung)meldung.textContent='';
+    try{
+      const id=form.dataset.kostenForm;
+      const {error}=id==='neu'?await sb.from('office_kosten_posten').insert(werte.zeile)
+        :await sb.from('office_kosten_posten').update(werte.zeile).eq('id',id);
+      if(error)throw error;
+      await kiNutzung(host,sb);
+    }catch(err){if(meldung)meldung.textContent=fehlerText(err);knopf.disabled=false}
+  });
+}
+// Die Felder eines Postens, geprüft; Komma oder Punkt im Betrag.
+function postenWerte(form){
+  const anbieter=String(form.anbieter.value||'').trim(),roh=String(form.betrag.value||'').trim().replace(',','.'),betrag=roh?Number(roh):NaN;
+  if(!anbieter)return {fehler:'Bitte den Anbieter eintragen.'};
+  if(!(betrag>=0))return {fehler:'Bitte den Betrag in US-Dollar eintragen.'};
+  const naechste=String(form.naechste.value||'').trim();
+  if(naechste&&!/^\d{4}-\d{2}-\d{2}$/.test(naechste))return {fehler:'Bitte das Datum der nächsten Zahlung prüfen.'};
+  const zeile={anbieter:anbieter.slice(0,80),bezeichnung:String(form.bezeichnung.value||'').trim().slice(0,200),betrag_usd:Math.round(betrag*100)/100,
+    rhythmus:form.rhythmus.value==='jahr'?'jahr':'monat',naechste_zahlung:naechste||null,notiz:String(form.notiz.value||'').trim().slice(0,500)};
+  if(form.weg&&form.weg.checked)zeile.aktiv=false;
+  return {zeile};
 }
 
 // ── Systemstatus ──
@@ -428,7 +560,7 @@ function pruefungHtml(p){
   const t=pruefungText(p),status=STATUS[p.status]?p.status:'unbekannt';
   const jobs=t.jobs?`<ul class="status-details">${t.jobs.map(j=>`<li><span class="pill status-${esc(STATUS[j.status]?j.status:'unbekannt')}">${esc(STATUS[j.status]||STATUS.unbekannt)}</span> ${esc(ZEITPLAENE[j.name]||j.name)}${j.zuletzt?' · zuletzt '+esc(datum(j.zuletzt))+', '+esc(zeit(j.zuletzt))+' Uhr':''}${j.fehler_24h?' · '+esc(ganz.format(j.fehler_24h))+' Fehler in 24 Stunden':''}</li>`).join('')}</ul>`:'';
   const fehler=t.fehler&&t.fehler.length?`<ul class="status-details">${t.fehler.map(f=>`<li><code>${esc(f.nachricht)}</code> <span class="muted">${esc(f.seite||'')}${f.ort?' · '+esc(f.ort):''} · ${esc(ganz.format(f.anzahl||0))}-mal${Number(f.personen)>1?' · '+esc(ganz.format(f.personen))+' Personen':''}</span></li>`).join('')}</ul>`:'';
-  const link=t.link?' <a href="#section=kinutzung">KI-Nutzung öffnen</a>':'';
+  const link=t.link?' <a href="#section=kinutzung">Kosten öffnen</a>':'';
   return `<div class="row status-row"><span class="pill status-${esc(status)}">${esc(STATUS[status])}</span><span class="status-inhalt"><span class="row-title">${esc(t.titel)}</span><span class="row-sub">${esc(t.text)}${link}</span>${jobs}${fehler}</span></div>`;
 }
 function systemstatusHtml(daten,nutzung,ist=null){
@@ -473,7 +605,7 @@ async function systemstatus(host,sb){
   host.querySelector('[data-status-neu]').onclick=()=>void systemstatus(host,sb);
 }
 
-const API={kiNutzung,systemstatus,kiNutzungHtml,systemstatusHtml,modell:{PREISE,PREISE_STAND,WEBSUCHE_USD,CONTAINER_USD,LANG_INPUT,preisFuer,kosten,zusammenfassen,monatslimitRechnen,guthabenRechnen,tageText,obereGrenze,funktionName,pruefungText,LIMIT_STUFE,GUTHABEN_STUFE}};
+const API={kiNutzung,systemstatus,kostenHtml,systemstatusHtml,modell:{kostenRechnen,postenWerte,faelligText,PREISE,PREISE_STAND,WEBSUCHE_USD,CONTAINER_USD,LANG_INPUT,preisFuer,kosten,zusammenfassen,monatslimitRechnen,guthabenRechnen,tageText,obereGrenze,funktionName,pruefungText,LIMIT_STUFE,GUTHABEN_STUFE}};
 if(typeof module==='object'&&module.exports)module.exports=API;
 root.TBA_OFFICE_UEBERSICHT=API;
 })(typeof self!=='undefined'?self:globalThis);
