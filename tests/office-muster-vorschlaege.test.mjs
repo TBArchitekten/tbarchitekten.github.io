@@ -60,5 +60,5 @@ test('Chat: Vorabzug mit vorher und nachher, Auswahl, Übernehmen und Ablehnen n
   assert.doesNotMatch(f, /from\('(office_muster_vorschlaege|office_produkte|office_hersteller|office_produkt_preise)'\)/, 'nie direkt in eine Tabelle');
   assert.match(f, /target="_blank" rel="noopener noreferrer"/);
   assert.match(f, /const url=\/\^https:\\\/\\\/\[\^\\s\]\+\$\/\.test/, 'nur https-Links');
-  assert.match(read('app/index.html'), /app\.js\?v=office86/);
+  assert.match(read('app/index.html'), /app\.js\?v=office87/);
 });

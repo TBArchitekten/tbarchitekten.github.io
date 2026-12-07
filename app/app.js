@@ -561,6 +561,11 @@ function showSection(name,options={}){
   if(name==='ideas'){name='bandeja';options={...options,view:'ideas'}}
   // Office (27.11.2026, Gari: «una sola bandeja… y una sola vista del día»): der Eingang steht in Heute unter «Braucht Sie».
   if(OFFICE&&name==='bandeja'){name='feed';options={...options,inbox:true}}
+  // Office (07.12.2026, Gari: «Has la C»): am Desktop ist Heute Teil des Schreibtischs («Braucht Sie», Kalender, Heute und
+  // Arbeitsplan neben dem Chat). Wer Heute oder den Eingang öffnet, landet dort; am Telefon bleibt Heute die eigene Seite.
+  if(OFFICE&&name==='feed'&&!windowShell&&window.matchMedia?.('(min-width: 950px)')?.matches){
+    name='assistant';setTimeout(()=>window.MINDS_DESK?.zeigeBraucht?.(),0);
+  }
   // The native Time controls may be temporarily docked inside Chat.
   // Return them to their original screen BEFORE that screen becomes active.
   window.dispatchEvent(new CustomEvent('isabella:before-screen-change',{detail:{next:name}}));
