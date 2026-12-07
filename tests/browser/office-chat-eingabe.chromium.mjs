@@ -116,7 +116,7 @@ test('Reaktionen: Emojis wie bei Dot, Blatt auf Deutsch, Schrift-Sticker unter �
     await page.locator('[data-message-react]').first().waitFor();
     await page.locator('[data-message-react]').first().click({force:true});
     const leiste=await page.$$eval('.reaction-quick-row [data-inline-reaction]',b=>b.map(x=>x.dataset.inlineReaction+'|'+x.getAttribute('aria-label')));
-    assert.deepEqual(leiste,['💗|Gefällt mir sehr','👍|Ja, gut','👎|Nein, überzeugt mich nicht','😂|Zum Lachen','‼️|Wichtig','✅|Erledigt']);
+    assert.deepEqual(leiste,['❤️|Gefällt mir sehr','👍|Ja, gut','👎|Nein, überzeugt mich nicht','😂|Zum Lachen','🙏|Danke','✅|Erledigt']);
     assert.equal(await page.locator('.reaction-quick-row .minds-reaction-art').count(),0,'keine Schrift in der Leiste');
     await page.click('[data-inline-reaction="👍"]');
     assert.equal((await page.locator('.message-reaction-badge .reaction-native-emoji').textContent()).trim(),'👍');

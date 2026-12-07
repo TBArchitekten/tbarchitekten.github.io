@@ -99,7 +99,7 @@ test('die Seite schreibt nur über die Funktionen der Datenbank und zeigt Nachri
 
 test('Einbindung: Seite, Leiste, Menü, Abschnitt der App', () => {
   const index = read('app/index.html'), shell = read('app/shell.js'), app = read('app/app.js');
-  for (const v of ['./office-nachrichten.css?v=5', './office-nachrichten-kern.js?v=2', './office-nachrichten.js?v=4', './shell.js?v=office78', './app.js?v=office87'])
+  for (const v of ['./office-nachrichten.css?v=5', './office-nachrichten-kern.js?v=3', './office-nachrichten.js?v=4', './shell.js?v=office78', './app.js?v=office88'])
     assert.ok(index.includes(v), v);
   assert.ok(index.indexOf('office-nachrichten-kern.js') < index.indexOf('office-nachrichten.js?'), 'erst der Kern');
   assert.match(shell, /<section id="nachrichtenScreen" class="screen nachrichten-screen" data-screen="nachrichten" aria-label="Nachrichten">/);
@@ -149,7 +149,8 @@ test('Kern: Reaktionen zusammengezählt mit Namen, «Du» vorn; das Zitat kurz',
   assert.match(K.zitatKurz({text: 'Wort '.repeat(60)}), / …$/);
   assert.equal(K.zitatKurz({geloescht_am: '2026-12-07T10:00:00Z', text: ''}), 'Nachricht gelöscht');
   assert.equal(K.zitatKurz({text: '', dateien: [{name: 'Grundriss EG.pdf'}]}), 'Datei: Grundriss EG.pdf');
-  assert.deepEqual([...K.REAKTIONEN_SCHNELL], ['💗', '👍', '👎', '😂', '‼️', '✅'], 'dieselben wie im Chat mit dem Assistenten');
+  assert.deepEqual([...K.REAKTIONEN_SCHNELL], ['❤️', '👍', '👎', '😂', '🙏', '✅'], 'dieselben wie im Chat mit dem Assistenten (Gari, 07.12.: rotes Herz, 🙏 statt ‼️)');
+  assert.ok(K.REAKTIONEN_MEHR.every(e => !K.REAKTIONEN_SCHNELL.includes(e)), 'unter «+» keine doppelt');
   const app = read('app/app.js');
   for (const e of K.REAKTIONEN_SCHNELL) assert.ok(app.includes(`{value:'${e}'`), e);
   assert.ok(K.REAKTIONEN_MEHR.length >= 24 && K.REAKTIONEN_MEHR.every(e => !/[A-Za-z0-9<>&"'`\s]/.test(e) && [...e].length <= 16));

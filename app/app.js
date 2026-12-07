@@ -1666,13 +1666,14 @@ function positionReactionPopover(pop,menu,el){
 }
 // Schnellreaktionen wie bei Dot (Gari, 05.12.2026: «otros emojis en vez de los … con letras»): die Emojis des Geräts.
 // Die Schrift-Sticker bleiben unter «Weitere Emojis» → «Schrift», mit eigenem Wert («schrift:<Ton>»); ältere
-// Reaktionen mit ❤️, 👌 oder 😀 erscheinen jetzt als Emoji.
+// Reaktionen mit ❤️, 👌 oder 😀 erscheinen jetzt als Emoji. Gari, 07.12.2026: das rote Herz wie in den gängigen Chats
+// statt 💗 und 🙏 statt ‼️ («ese no es de los que más se usa»); dieselben in «Nachrichten» (office-nachrichten-kern.js).
 const REACTION_QUICK=[
-  {value:'💗',aria:'Gefällt mir sehr'},
+  {value:'❤️',aria:'Gefällt mir sehr'},
   {value:'👍',aria:'Ja, gut'},
   {value:'👎',aria:'Nein, überzeugt mich nicht'},
   {value:'😂',aria:'Zum Lachen'},
-  {value:'‼️',aria:'Wichtig'},
+  {value:'🙏',aria:'Danke'},
   {value:'✅',aria:'Erledigt'}
 ];
 const REACTION_SCHRIFT=[

@@ -96,7 +96,7 @@ TBA Office ist die interne Seite von Titus Bernhard Architekten (GitHub Pages, �
 - **Mustermappe**: Schritte 3 (Anforderungen prüfen) und 4 (Kostenberechnung aus dem Entschiedenen) nicht gebaut.
 - **Produktbibliothek**: Licht folgt; Fotos aus Herstellerunterlagen nur intern, vor Weitergabe Rechte prüfen.
 - **Projektakte**: eine eigene Spalte für den System-Autor statt technischer Mitglieds-ID ist offen (zu prüfen).
-- **Window-Kopie ist ein Fork**: beim Übernehmen von Window-Code die Office-Anpassungen erneut anwenden (Flags `OFFICE`, `sync.js`, Texte deutsch, `office-fristen.js`, `work-team.js`, Menü in `shell.js`). Einige Window-Panels rufen RPC, die das Office nicht hat; sie sind verborgen.
+- **Window-Kopie ist ein Fork**: beim Übernehmen von Window-Code die Office-Anpassungen erneut anwenden (Flags `OFFICE`, `sync.js`, Texte deutsch, Schnellreaktionen, `office-fristen.js`, `work-team.js`, Menü in `shell.js`). Einige Window-Panels rufen RPC, die das Office nicht hat; sie sind verborgen.
 - **Tests** prüfen oft exakte Muster im Code; wer eine geprüfte Zeile ändert, passt den Test bewusst an.
 - **Viele Funktionen warten auf den ersten echten Lauf** mit Kolleginnen und Kollegen (Nachrichten zwischen zwei Personen, Mitteilungen am PC, Kostenvergleich mit echtem Angebot, Websuche im Kosten-Assistenten). Was davon geprüft ist, steht in der Bitácora.
 - Später (Fahrplan): Anmeldung mit Microsoft 365.
