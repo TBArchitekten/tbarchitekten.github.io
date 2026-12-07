@@ -105,7 +105,7 @@ const HINWEIS={
 
 let nutzer=null,mitglied=null,mitglieder=[],projekte=[],team=[];
 let projekt=null,dokumente={},zeilen=leer(),aufgaben=new Map(),geladenUm=0;
-const ui={ansicht:'',werkzeug:'',art:'',vorlage:null,filter:'alle',disziplin:'',suche:'',alleSpalten:false,auswahl:new Set(),detail:null,
+const ui={ansicht:'',werkzeug:'',art:'',vorlage:null,filter:'alle',disziplin:'',thema:'',suche:'',alleSpalten:false,auswahl:new Set(),detail:null,
   verlauf:null,edit:null,meldung:'',meldungArt:'info',staende:null,spaeter:new Set(),romyText:null,ablauf:null};
 const speicher={laeuft:0,fehler:''};
 const VORSCHLAG='id,dokument_id,zeile_id,art,daten,fundstelle,begruendung,quelle,created_by,created_at';
@@ -198,12 +198,12 @@ async function route(){
     ui.ansicht='text';ui.art=liste;render();
   }
   else if(LISTEN.includes(liste)){
-    if(ui.art!==liste){ui.filter='alle';ui.disziplin='';ui.suche='';ui.detail=null;rueckLeeren()}
+    if(ui.art!==liste){ui.filter='alle';ui.disziplin='';ui.thema='';ui.suche='';ui.detail=null;rueckLeeren()}
     ui.ansicht='liste';ui.art=liste;
     // ?zeile= (29.11.2026, aus «Wissen → Entscheidungen»): die Zeile offen und ins Bild gerollt.
     const zid=p.get('zeile');
     const ziel=zid&&(zeilen[liste]||[]).find(z=>z.id===zid);
-    if(ziel){ui.filter='alle';ui.disziplin='';ui.suche='';ui.detail=ziel.id;ui.verlauf=null}
+    if(ziel){ui.filter='alle';ui.disziplin='';ui.thema='';ui.suche='';ui.detail=ziel.id;ui.verlauf=null}
     render();
     if(ziel)requestAnimationFrame(()=>root.querySelector('[data-zeile="'+ziel.id+'"]')?.scrollIntoView({block:'center'}));
   }else{
@@ -832,6 +832,15 @@ function disziplinWahl(art){
   const liste=art==='schnittstellen'?K.MATRIX.map(m=>[m[2],m[1]]):art==='planliste'?K.PLANARTEN:K.DISZIPLINEN.filter(d=>d[0]!=='ALLE');
   return '<label class="pd-sel"><span>'+(art==='planliste'?'Planart':'Disziplin')+'</span><select data-act="disziplin"><option value="">alle</option>'+liste.map(([c,l])=>'<option value="'+c+'"'+(ui.disziplin===c?' selected':'')+' title="'+esc(l)+'">'+c+'</option>').join('')+'</select></label>';
 }
+// Thema (07.12.2026, Gari: «un filtro por Thema en la lista»): die Themen der Liste mit ihrer Zahl. Ein gewähltes Thema,
+// das es nicht mehr gibt, bleibt wählbar, bis jemand «alle» wählt.
+function themaWahl(alle){
+  const liste=K.themen(alle);
+  if(ui.thema&&!liste.some(t=>t.thema.toLowerCase()===ui.thema.toLowerCase()))liste.unshift({thema:ui.thema,anzahl:0});
+  if(!liste.length)return '';
+  return '<label class="pd-sel"><span>Thema</span><select data-act="thema"><option value="">alle</option>'+liste.map(t=>'<option value="'+esc(t.thema)+'"'+
+    (ui.thema.toLowerCase()===t.thema.toLowerCase()?' selected':'')+'>'+esc(t.thema)+' ('+t.anzahl+')</option>').join('')+'</select></label>';
+}
 // Leere weitere Liste: anlegen mit den Zeilen der Bürovorlage oder leer beginnen.
 function anlegenPanel(art){
   const n=(V[art]||[]).length,doc=K.DOKUMENTE[art];
@@ -850,8 +859,8 @@ function nachGruppen(alle,sicht){
 function renderListe(){
   const art=ui.art,doc=K.DOKUMENTE[art],alle=zeilen[art],weitere=K.WEITERE.includes(art),mitRomy=romy.bereit&&MIT_ROMY.includes(art);
   // Die Zahlen an den Filtern gelten für die gewählte Disziplin (die Fragen an die TWP: wie viele offen, wie viele überfällig).
-  const zahlen=K.zaehle(art,alle),fz=K.zaehleFilter(art,ui.disziplin?K.filtere(art,alle,{disziplin:ui.disziplin}):alle);
-  let sicht=K.filtere(art,alle,{filter:ui.filter,disziplin:ui.disziplin,suche:ui.suche});
+  const zahlen=K.zaehle(art,alle),fz=K.zaehleFilter(art,ui.disziplin||ui.thema?K.filtere(art,alle,{disziplin:ui.disziplin,thema:ui.thema}):alle);
+  let sicht=K.filtere(art,alle,{filter:ui.filter,disziplin:ui.disziplin,thema:ui.thema,suche:ui.suche});
   if(art==='schnittstellen')sicht=nachGruppen(alle,sicht);
   const spalten=spaltenFuer(art);
   const runde=art==='klaerungsliste'?(dokumente[art]?.meta?.runde||'01'):'';
@@ -868,6 +877,7 @@ function renderListe(){
     (dokumente[art]?'<button type="button" class="btn" data-act="staende-liste">Stände</button>':'');
   const filter='<div class="pd-filter">'+K.FILTER[art].map(([k,l])=>'<button type="button" class="chip" data-act="filter" data-f="'+esc(k)+'" aria-pressed="'+(ui.filter===k)+'">'+esc(l)+' '+fz[k]+'</button>').join('')+
     (K.MIT_DISZIPLIN.includes(art)?disziplinWahl(art):'')+
+    (art==='entscheidungsliste'?themaWahl(alle):'')+
     (art==='klaerungsliste'?'<label class="pd-sel"><span>Runde</span><select data-act="runde">'+K.RUNDEN.map(r=>'<option'+(r===runde?' selected':'')+'>'+r+'</option>').join('')+'</select></label>':'')+
     (art==='planliste'?'<label class="pd-sel" title="Projektkürzel für die Plannummer, z. B. drei Buchstaben wie im Büro üblich"><span>Kürzel</span><input class="pd-in pd-kuerzel" data-act="kuerzel" value="'+esc(K.planschluessel().kuerzel)+'" placeholder="z. B. ABC" maxlength="12" autocomplete="off"></label>':'')+
     '<input type="search" class="pd-suche" id="pd-suche" data-act="suche" placeholder="Suchen" value="'+esc(ui.suche)+'" aria-label="In der Liste suchen"></div>';
@@ -1158,7 +1168,7 @@ function druckText(art,z,sp){
 function druckKopf(sp,art){return spaltenName(art,sp)||(sp.typ==='ausgabe'?'Ausgabe '+sp.ausgabe:kopfText(art,sp))}
 function listeInhalt(art,{stand,bezeichnung}){
   const spalten=spaltenFuer(art).filter(sp=>sp.key!=='_vorlage');
-  let sicht=K.filtere(art,zeilen[art],{filter:ui.filter,disziplin:ui.disziplin,suche:ui.suche});
+  let sicht=K.filtere(art,zeilen[art],{filter:ui.filter,disziplin:ui.disziplin,thema:ui.thema,suche:ui.suche});
   if(art==='schnittstellen')sicht=nachGruppen(zeilen[art],sicht);
   return {schema:'liste-v1',art,titel:K.DOKUMENTE[art].titel,projekt:projektName(),stand,bezeichnung:bezeichnung||'',
     zusammenfassung:K.zusammenfassung(art,K.zaehle(art,zeilen[art])),gefiltert:sicht.length<zeilen[art].length?sicht.length+' von '+zeilen[art].length:'',
@@ -3968,7 +3978,7 @@ root.addEventListener('click',e=>{
   else if(act==='index-eintragen')indexEintragen([...ui.auswahl].map(zeileVon).filter(Boolean),Number(root.querySelector('[data-act="ausgabe-ziel"]')?.value)||1);
   else if(act==='neu'){const i=root.querySelector('[data-neu]');if(i){i.focus();i.scrollIntoView({block:'nearest'})}}
   else if(act==='waehle'){if(el.checked)ui.auswahl.add(el.dataset.z);else ui.auswahl.delete(el.dataset.z);renderListe()}
-  else if(act==='alle'){const sicht=K.filtere(art,zeilen[art],{filter:ui.filter,disziplin:ui.disziplin,suche:ui.suche});ui.auswahl=el.checked?new Set(sicht.map(z=>z.id)):new Set();renderListe()}
+  else if(act==='alle'){const sicht=K.filtere(art,zeilen[art],{filter:ui.filter,disziplin:ui.disziplin,thema:ui.thema,suche:ui.suche});ui.auswahl=el.checked?new Set(sicht.map(z=>z.id)):new Set();renderListe()}
   else if(act==='auswahl-weg'){ui.auswahl=new Set();renderListe()}
   else if(act==='auswahl-loeschen')void sicher(()=>zeilenLoeschen([...ui.auswahl].map(zeileVon).filter(z=>z&&artVon(z.dokument_id)===art)));
   else if(act==='rueckgaengig')void sicher(()=>rueckSchritt(-1));
@@ -4033,6 +4043,7 @@ root.addEventListener('change',e=>{
   const el=e.target;
   if(el.matches('[data-act="projekt"]')){ui.meldung='';gehe({werkzeug:ui.ansicht==='mappen'?ui.werkzeug:'',projekt:el.value});return}
   if(el.matches('[data-act="disziplin"]')){ui.disziplin=el.value;renderListe();return}
+  if(el.matches('[data-act="thema"]')){ui.thema=el.value;renderListe();return}
   if(el.matches('[data-act="ausgabe-ziel"]')){ui.ausgabeZiel=Number(el.value)||1;return}
   if(el.matches('[data-act="kuerzel"]')){const k=el.value.trim();void sicher(async()=>{await sichereDokument('planliste');await setzeMeta('planliste',{kuerzel:k});renderListe()});return}
   if(el.matches('[data-act="runde"]')){void sicher(async()=>{await sichereDokument('klaerungsliste');await setzeMeta('klaerungsliste',{runde:el.value});renderListe()});return}

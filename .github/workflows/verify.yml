@@ -22,6 +22,7 @@ on:
       - 'tests/sql/office-ki-*.sql'
       - 'tests/sql/office-admin-*.sql'
       - 'tests/sql/office-kostenvergleich-*.sql'
+      - 'tests/sql/office-entscheidung*.sql'
       - 'tests/office-kostenberechnung.test.mjs'
       - 'tests/office-romy-*.test.mjs'
       - '.github/workflows/verify.yml'
@@ -222,6 +223,11 @@ jobs:
           container=$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -1)
           docker exec -i "$container" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d postgres \
             < tests/sql/office-entscheidungsliste-wissen-acceptance.sql
+      - name: Verify decisions of the client proposed from the Projektwissen into the Entscheidungsliste (never a decision, no duplicates, team only, a proposed Wissen decision moves along)
+        run: |
+          container=$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -1)
+          docker exec -i "$container" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d postgres \
+            < tests/sql/office-entscheidung-vorschlagen-acceptance.sql
       - name: Verify notifications in the browser and each person's hours (push-service addresses only, keys unreadable, moves with the browser, requests wait for the hours)
         run: |
           container=$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -1)

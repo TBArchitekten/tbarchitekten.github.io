@@ -690,12 +690,26 @@ function passt(art,d,filter,heute=heuteIso()){
   if(filter==='ohne_bestaetigung')return ohneBestaetigung(d);
   return d?.status===filter;
 }
-function filtere(art,zeilen,{filter='alle',disziplin='',suche='',heute=heuteIso()}={}){
-  const q=s(suche).trim().toLowerCase();
+// Das Thema einer Zeile, wie der Filter es vergleicht: ohne doppelte Leerzeichen, Groß/klein egal.
+const themaSchluessel=t=>s(t).replace(/\s+/g,' ').trim().toLowerCase();
+// Die Themen einer Liste für den Filter (07.12.2026, Gari: «un filtro por Thema en la lista»): jedes Thema einmal, mit
+// der Zahl seiner Zeilen, alphabetisch; Zeilen ohne Thema zählen nicht.
+function themen(zeilen){
+  const m=new Map();
+  for(const z of zeilen||[]){
+    const t=s(z?.daten?.thema).replace(/\s+/g,' ').trim();if(!t)continue;
+    const k=t.toLowerCase(),e=m.get(k);
+    if(e)e.anzahl++;else m.set(k,{thema:t,anzahl:1});
+  }
+  return [...m.values()].sort((a,b)=>a.thema.localeCompare(b.thema,'de'));
+}
+function filtere(art,zeilen,{filter='alle',disziplin='',thema='',suche='',heute=heuteIso()}={}){
+  const q=s(suche).trim().toLowerCase(),th=themaSchluessel(thema);
   return zeilen.filter(z=>{
     const d=z.daten||{};
     if(!passt(art,d,filter,heute))return false;
     if(disziplin&&!betrifft(art,d,disziplin))return false;
+    if(th&&themaSchluessel(d.thema)!==th)return false;
     if(q){
       const t=((SPALTEN[art]||[]).map(sp=>zellText(art,sp.key,d,{nr:z.nr,heute})).join(' ')+' '+s(d.gruppe)).toLowerCase();
       if(!t.includes(q))return false;
@@ -925,7 +939,7 @@ return Object.freeze({DISZIPLINEN,RUNDEN,STATUS_KLAERUNG,STATUS_ENTSCHEIDUNG,JA_
   plannummer,plannummerAus,ausgegeben,setzeTermine,termine,istMeilenstein,meilensteinName,terminVon,leseTermin,terminFehlt,terminText,naechsterCode,
   zustaendigkeit,eingangStand,betrifft,faelligAm,
   kurz,gueltigIso,heuteIso,leseDatum,datumKurz,datumLang,excelTag,leseZahl,euro,leereZeile,optionen,naechsteOptionId,erledigt,ueberfaellig,
-  istEntscheidungspunkt,ohneBestaetigung,optionenText,folgenText,empfehlungText,nummer,zellText,feldName,zaehle,zusammenfassung,passt,filtere,
+  istEntscheidungspunkt,ohneBestaetigung,optionenText,folgenText,empfehlungText,nummer,zellText,feldName,zaehle,zusammenfassung,passt,filtere,themen,
   zaehleFilter,wartendeEntscheidungspunkte,entscheidungAusKlaerung,aufgabeAusKlaerung,zusammenfuehren,geaenderteFelder,vorschlagErlaubt,
   ohneEntscheidung,pruefe,wortDiff,aenderungText,betragVon,mehrkosten,vorlageInhalt,vorlageBloecke,optionenZusammen,optionenAenderung,
   belegText,fundstellenText});

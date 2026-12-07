@@ -757,3 +757,35 @@ test('Link auf eine Zeile: die Liste öffnet mit den Details dieser Zeile',async
   assert.deepEqual(fehler,[]);
   await ctx.close();
 });
+
+// Filter «Thema» (07.12.2026, Gari: «un filtro por Thema en la lista»): die Themen der Entscheidungsliste mit ihrer Zahl;
+// gewählt bleiben nur die Zeilen dieses Themas, «alle» zeigt wieder alles.
+test('Entscheidungsliste: Filter nach Thema',async()=>{
+  const {ctx,page,fehler}=await oeffne();
+  await page.setViewportSize({width:1440,height:1000});
+  await page.goto(adresse('projektdokumente.html?projekt=22222222-2222-4222-8222-222222222222&liste=entscheidungsliste'));
+  await page.locator('h1',{hasText:'Entscheidungsliste'}).waitFor();
+  await page.evaluate(()=>{
+    const d=window.__fake.db,dok=d.office_projektdokumente.find(x=>x.art==='entscheidungsliste');
+    let nr=d.office_projektdokument_zeilen.filter(z=>z.dokument_id===dok.id).reduce((m,z)=>Math.max(m,z.nr),0);
+    for(const [i,thema,frage] of [[1,'Bodenbelag Bad','Feinsteinzeug oder Terrazzo?'],[2,'bodenbelag  bad','Fugenfarbe?'],[3,'Fassade','Putz oder Holz?']])
+      d.office_projektdokument_zeilen.push({id:'88888888-8888-4888-8888-88888888888'+i,dokument_id:dok.id,nr:++nr,server_revision:1,quelle:'hand',
+        daten:{thema,frage,status:'vorbereitet'},created_by:window.__fake.UID,created_at:new Date().toISOString(),updated_at:new Date().toISOString()});
+    window.__fake.sichern();
+  });
+  await page.reload();
+  const wahl=page.locator('select[data-act="thema"]');
+  await wahl.waitFor();
+  const optionen=await wahl.locator('option').allInnerTexts();
+  assert.ok(optionen.includes('Bodenbelag Bad (2)'),optionen.join(' | '));
+  assert.ok(optionen.includes('Fassade (1)'),optionen.join(' | '));
+  const alle=await page.locator('tr.pd-zeile[data-zeile]').count();
+  await wahl.selectOption('Bodenbelag Bad');
+  await page.waitForFunction(()=>document.querySelectorAll('tr.pd-zeile[data-zeile]').length===2);
+  const ids=await page.locator('tr.pd-zeile[data-zeile]').evaluateAll(z=>z.map(x=>x.dataset.zeile).sort());
+  assert.deepEqual(ids,['88888888-8888-4888-8888-888888888881','88888888-8888-4888-8888-888888888882']);
+  await page.locator('select[data-act="thema"]').selectOption('');
+  await page.waitForFunction(n=>document.querySelectorAll('tr.pd-zeile[data-zeile]').length===n,alle);
+  assert.deepEqual(fehler,[]);
+  await ctx.close();
+});

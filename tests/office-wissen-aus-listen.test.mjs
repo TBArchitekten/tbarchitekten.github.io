@@ -50,12 +50,13 @@ test('Oberfläche: aus der Liste mit Entscheider und Link zur Zeile; Work öffne
   assert.match(wissen,/data-work-open-tool="listen" data-work-tool-liste="entscheidungsliste"'\+\n    ' data-work-tool-zeile="'/);
   assert.match(wissen,/Aus der Entscheidungsliste: '\+zurZeile\(x\)\+'\. Geändert wird sie dort\./);
   assert.match(wissen,/Was in der Entscheidungsliste entschieden ist, steht hier von selbst als beschlossen\./);
-  assert.match(work,/else if\(listenZiel&&\/\^\[a-z\]\{3,30\}\$\/\.test\(listenZiel\.liste\)&&\/\^\[0-9a-f-\]\{36\}\$\/i\.test\(listenZiel\.zeile\)\)\{p\.liste=listenZiel\.liste;p\.zeile=listenZiel\.zeile\}/);
+  // Seit dem 07.12.2026 auch ohne Zeile («Braucht Sie» → «In der Liste ansehen»): die Liste allein.
+  assert.match(work,/else if\(listenZiel&&\/\^\[a-z\]\{3,30\}\$\/\.test\(listenZiel\.liste\)\)\{p\.liste=listenZiel\.liste;if\(\/\^\[0-9a-f-\]\{36\}\$\/i\.test\(listenZiel\.zeile\|\|''\)\)p\.zeile=listenZiel\.zeile\}/);
   assert.match(pd,/const ziel=zid&&\(zeilen\[liste\]\|\|\[\]\)\.find\(z=>z\.id===zid\);/);
   assert.match(pd,/scrollIntoView\(\{block:'center'\}\)/);
   assert.match(index,/<script src="\.\/office-wissen\.js\?v=office8"><\/script>/);
-  assert.match(index,/<script src="\.\/work\.js\?v=office83"><\/script>/);
-  assert.match(read('projektdokumente.html'),/projektdokumente\.js\?v=office30/);
+  assert.match(index,/<script src="\.\/work\.js\?v=office84"><\/script>/);
+  assert.match(read('projektdokumente.html'),/projektdokumente\.js\?v=office31/);
 });
 
 test('Connector: Entscheidungen aus der Liste sind beschlossen, mit Herkunft, und werden nicht ersetzt',async()=>{
