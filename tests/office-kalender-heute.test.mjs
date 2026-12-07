@@ -20,7 +20,8 @@ test('Romy: der Schreibtisch bleibt, mit Kalender, Heute und Arbeitsplan daneben
   // Gespräch allein reduziert worden; das darf nicht wiederkommen, ohne dass Gari es will.
   const dash=read('app/dashboard.js'),css=read('app/office-assistant.css');
   assert.match(dash,/parts=Object\.fromEntries\(M\.PANELS\.map\(k=>\[k,panel\(k\)\]\)\);/);
-  assert.match(read('app/dashboard-model.js'),/const PANELS = \['chat', 'calendar', 'today', 'plan'\];/);
+  // Seit 07.12.2026 mit «Braucht Sie» (Gari: «Has la C»): am Desktop ist Heute Teil des Schreibtischs.
+  assert.match(read('app/dashboard-model.js'),/const PANELS = \['chat', 'braucht', 'calendar', 'today', 'plan'\];/);
   assert.doesNotMatch(dash,/desk-shell--allein|const PANELS = \['chat'\]/);
   assert.doesNotMatch(css,/desk-shell--allein/);
 });
@@ -39,5 +40,24 @@ test('Reiter «+»: gezeichnetes Kreuz, Kreis ausdrücklich mittig',()=>{
   assert.match(css,/\.work-tab-plus svg\{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round\}/);
   // Neue Fassungen werden geladen.
   const index=read('app/index.html');
-  for(const v of ['./work-polish.css?v=9','./shell.js?v=office78','./app.js?v=office86','./dashboard.js?v=office48'])assert.ok(index.includes(v),v);
+  for(const v of ['./work-polish.css?v=9','./shell.js?v=office78','./app.js?v=office87','./dashboard.js?v=office49'])assert.ok(index.includes(v),v);
+});
+
+// Heute am Desktop im Schreibtisch (07.12.2026, Gari: «Has la C»): «Braucht Sie» als Panel mit den Karten aus Heute,
+// Heute und der Eingang führen am Desktop dorthin; am Telefon bleibt die Seite Heute.
+test('Heute am Desktop: «Braucht Sie» als Panel im Schreibtisch, Heute führt dorthin, am Telefon bleibt die Seite',()=>{
+  const dash=read('app/dashboard.js'),app=read('app/app.js'),ahora=read('app/ahora.js'),model=read('app/dashboard-model.js'),css=read('app/office.css');
+  assert.match(model,/order:\['braucht','calendar','today','plan'\]/);
+  assert.match(model,/if \(order\.length && !order\.includes\('braucht'\)\) order\.unshift\('braucht'\);/,'wer schon eine Reihenfolge hat, bekommt es oben');
+  assert.match(dash,/braucht:'Braucht Sie'/);
+  assert.match(dash,/window\.MINDS_AHORA\.inbox\.panel\(box\);/);
+  assert.match(dash,/for \(const name of \['minds:bandeja-count','minds:bandeja-changed','minds:braucht-geaendert'\]\)/);
+  assert.match(dash,/void window\.MINDS_BANDEJA\?\.load\?\.\(\);/);
+  assert.match(app,/if\(OFFICE&&name==='feed'&&!windowShell&&window\.matchMedia\?\.\('\(min-width: 950px\)'\)\?\.matches\)\{\s*name='assistant';setTimeout\(\(\)=>window\.MINDS_DESK\?\.zeigeBraucht\?\.\(\),0\);/);
+  assert.ok(app.indexOf("if(OFFICE&&name==='bandeja'){name='feed'")<app.indexOf("if(OFFICE&&name==='feed'&&!windowShell"),'auch der Eingang landet im Schreibtisch');
+  assert.match(ahora,/inbox:\{panel:inboxPanel,zaehler:inboxZaehler\}/);
+  assert.match(ahora,/const LEER_PANEL='Nichts wartet auf dich\.';/);
+  assert.match(ahora,/document\.querySelectorAll\('\[data-braucht-host\]'\)\.forEach\(box=>inboxZeichnen\(box,\{force:true,leer:LEER_PANEL\}\)\);/,'nach einer Handlung neu gezeichnet, auch mit Fokus auf dem Knopf');
+  assert.match(css,/body\.desk-enabled #desktopLenses \[data-nav="feed"\]\{display:none\}/);
+  assert.match(dash,/data-desk-ueberfaellig>' \+ ueberfaellig \+ ' überfällig<\/button>/);
 });

@@ -6,7 +6,8 @@
   if (root) root.MINDS_DESK_MODEL = api;
 })(typeof window === 'undefined' ? null : window, function () {
   'use strict';
-  const PANELS = ['chat', 'calendar', 'today', 'plan'];
+  // «Braucht Sie» (07.12.2026, Gari: «Has la C»): am Desktop ist Heute Teil des Schreibtischs.
+  const PANELS = ['chat', 'braucht', 'calendar', 'today', 'plan'];
   const dayKey = date => {
     const d = date instanceof Date ? date : new Date(String(date) + 'T12:00:00');
     if (Number.isNaN(d.valueOf())) return '';
@@ -198,7 +199,7 @@
   const categoryFor = (state,id) => (state.categories || []).find(c => c.id === id);
   const colorFor = (state,item) =>
     projectFor(state,item.projectId)?.color || categoryFor(state,item.categoryId)?.color || '#7d8692';
-  const defaultPreferences = () => ({focus:'chat',order:['calendar','today','plan'],
+  const defaultPreferences = () => ({focus:'chat',order:['braucht','calendar','today','plan'],
     minimized:[],width:332,navCollapsed:true,selectedDate:dayKey(new Date()),
     planMode:'day',planProject:'',planPerson:'',planGrouping:'date'});
   const sanitizePreferences = saved => {
@@ -209,6 +210,8 @@
     const minimized = min.filter(v => v !== focus);
     const width = Number(input.width);
     const order = filtered(input.order).filter(v => v !== 'chat');
+    // Wer seine Reihenfolge schon hatte, bekommt «Braucht Sie» oben dazu; neue Panels sonst ans Ende.
+    if (order.length && !order.includes('braucht')) order.unshift('braucht');
     return {focus,order:[...order,...PANELS.filter(v => v !== 'chat' && !order.includes(v))],
       minimized,width:Number.isFinite(width) ? Math.max(270,Math.min(460,width)) : 332,
       navCollapsed: input.navCollapsed === true,

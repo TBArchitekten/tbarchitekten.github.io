@@ -203,35 +203,78 @@ test('Projekte: Nummer und Name bearbeiten',async()=>{
   }finally{await page.close()}
 });
 
-// Anfragen (29.11.2026): was eine Kollegin über ihren Assistenten von dieser Person will, steht in Heute unter
-// «Braucht Sie», mit Absender, Projekt und Text; beantwortet wird direkt auf der Karte, mit der Sitzung der Person.
-test('Heute: eine Anfrage einer Kollegin unter «Braucht Sie», direkt beantwortet',async()=>{
-  const page=await browser.newPage({viewport:{width:1400,height:1000}});
+// Anfragen (29.11.2026): was eine Kollegin über ihren Assistenten von dieser Person will, steht unter «Braucht Sie», mit
+// Absender, Projekt und Text; beantwortet wird direkt auf der Karte, mit der Sitzung der Person. Seit 07.12.2026 (Gari:
+// «Has la C») ist «Braucht Sie» am Desktop ein Panel im Schreibtisch, und Heute führt dorthin; am Telefon bleibt Heute.
+for(const [art,viewport,kasten] of [['Schreibtisch am Desktop',{width:1400,height:1000},'.desk-panel--braucht'],
+  ['Heute am Telefon',{width:390,height:844},'#ahoraInbox']]){
+  test(`Braucht Sie (${art}): eine Anfrage einer Kollegin, direkt beantwortet`,async()=>{
+    const page=await browser.newPage({viewport});
+    const errors=[];
+    page.on('pageerror',e=>errors.push(e.message));
+    await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase/,r=>r.fulfill({contentType:'text/javascript',body:fake}));
+    await page.route(/supabase\.co|fonts\.(googleapis|gstatic)/,r=>r.abort());
+    const me='11111111-1111-4111-8111-111111111111',kollegin='22222222-2222-4222-8222-222222222222';
+    await page.addInitScript(([me,kollegin])=>{window.__fakeRows={
+      office_members:[{user_id:me,email:'gari@fixture.invalid',display_name:'Gari Beispiel',role:'admin',is_active:true,must_change_password:false},
+        {user_id:kollegin,email:'k@fixture.invalid',display_name:'Antonia Beispiel',role:'member',is_active:true,must_change_password:false}],
+      office_anfragen:[{id:'33333333-3333-4333-8333-333333333333',von:kollegin,an:me,project_id:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',titel:'Fensterliste prüfen',
+        text:'Kannst du bis Freitag die Fensterliste gegen den Grundriss prüfen?',bis:'2026-12-04',status:'offen',gelesen_am:null,created_at:'2026-11-29T09:00:00Z'}]}},[me,kollegin]);
+    await page.goto(`http://localhost:${server.address().port}/app/`);
+    try{
+      await page.evaluate(()=>window.ISABELLA_APP?.show?.('feed'));
+      const karte=page.locator(kasten+' .ahora-anfrage');
+      await karte.waitFor({timeout:10000});
+      if(viewport.width>=950){
+        assert.equal(await page.evaluate(()=>document.body.dataset.section),'assistant','Heute führt am Desktop in den Schreibtisch');
+        await page.locator('.desk-panel--braucht .desk-panel-title',{hasText:'Braucht Sie · 1'}).waitFor();
+        assert.equal(await page.locator('#desktopLenses [data-nav="feed"]').isVisible(),false,'kein eigener Eintrag Heute am Desktop');
+      }else{
+        assert.equal(await page.evaluate(()=>document.body.dataset.section),'feed');
+        assert.match(await page.locator('#ahoraInbox .ahora-count').innerText(),/1 Anfrage/);
+      }
+      const text=await karte.innerText();
+      assert.match(text,/Anfrage von Antonia Beispiel · bis/i);
+      assert.match(text,/Fensterliste prüfen/);assert.match(text,/101 Beispielhaus/);assert.match(text,/gegen den Grundriss prüfen/);
+      await karte.locator('textarea').fill('Ist geprüft, zwei Maße angepasst.');
+      await karte.locator('[data-ahora-anfrage-status="beantwortet"]').click();
+      await page.waitForFunction(()=>(window.__writes||[]).some(w=>w.table==='office_anfragen'&&w.op==='update'));
+      const w=await page.evaluate(()=>window.__writes.filter(w=>w.table==='office_anfragen'));
+      assert.deepEqual(w.map(x=>[x.op,x.value]),[['update',{status:'beantwortet',antwort:'Ist geprüft, zwei Maße angepasst.'}]]);
+      await page.locator(kasten+' .ahora-meldung',{hasText:'Antwort gesendet an Antonia.'}).waitFor();
+      assert.deepEqual(errors,[]);
+    }finally{await page.close()}
+  });
+}
+
+
+// Schreibtisch statt Heute am Desktop (07.12.2026, Gari: «Has la C»): ohne offene Punkte ist «Braucht Sie» nur ein Satz;
+// das Panel «Heute» nennt Überfälliges, und der Hinweis führt zu Kalender «Aufgaben».
+test('Schreibtisch: «Braucht Sie» leer nur ein Satz, «überfällig» führt zu Kalender «Aufgaben»',async()=>{
+  const ctx=await browser.newContext({viewport:{width:1400,height:1000}});
+  await ctx.clock.install({time:new Date('2026-12-09T09:00:00')});
+  const page=await ctx.newPage();
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase/,r=>r.fulfill({contentType:'text/javascript',body:fake}));
   await page.route(/supabase\.co|fonts\.(googleapis|gstatic)/,r=>r.abort());
-  const me='11111111-1111-4111-8111-111111111111',kollegin='22222222-2222-4222-8222-222222222222';
-  await page.addInitScript(([me,kollegin])=>{window.__fakeRows={
-    office_members:[{user_id:me,email:'gari@fixture.invalid',display_name:'Gari Beispiel',role:'admin',is_active:true,must_change_password:false},
-      {user_id:kollegin,email:'k@fixture.invalid',display_name:'Antonia Beispiel',role:'member',is_active:true,must_change_password:false}],
-    office_anfragen:[{id:'33333333-3333-4333-8333-333333333333',von:kollegin,an:me,project_id:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',titel:'Fensterliste prüfen',
-      text:'Kannst du bis Freitag die Fensterliste gegen den Grundriss prüfen?',bis:'2026-12-04',status:'offen',gelesen_am:null,created_at:'2026-11-29T09:00:00Z'}]}},[me,kollegin]);
-  await page.goto(`http://localhost:${server.address().port}/app/`);
+  const me='11111111-1111-4111-8111-111111111111',jetzt='2026-12-09T08:00:00Z';
+  await page.addInitScript(([me,jetzt])=>{window.__fakeRows={
+    office_members:[{user_id:me,email:'gari@fixture.invalid',display_name:'Gari Beispiel',role:'admin',is_active:true,must_change_password:false}],
+    isabella_tasks:[{id:'id-alt',client_key:'k-alt',user_id:me,title:'Rückfrage Statik',due_date:'2026-12-04',start_date:null,completed_at:null,archived_at:null,
+      project_id:null,metadata:{},updated_at:jetzt,created_at:jetzt}]}},[me,jetzt]);
+  await page.goto(`http://localhost:${server.address().port}/app/#section=feed`);
   try{
-    await page.evaluate(()=>window.ISABELLA_APP?.show?.('feed'));
-    const karte=page.locator('#ahoraInbox .ahora-anfrage');
-    await karte.waitFor({timeout:10000});
-    assert.match(await page.locator('#ahoraInbox .ahora-count').innerText(),/1 Anfrage/);
-    const text=await karte.innerText();
-    assert.match(text,/Anfrage von Antonia Beispiel · bis/i);
-    assert.match(text,/Fensterliste prüfen/);assert.match(text,/101 Beispielhaus/);assert.match(text,/gegen den Grundriss prüfen/);
-    await karte.locator('textarea').fill('Ist geprüft, zwei Maße angepasst.');
-    await karte.locator('[data-ahora-anfrage-status="beantwortet"]').click();
-    await page.waitForFunction(()=>(window.__writes||[]).some(w=>w.table==='office_anfragen'&&w.op==='update'));
-    const w=await page.evaluate(()=>window.__writes.filter(w=>w.table==='office_anfragen'));
-    assert.deepEqual(w.map(x=>[x.op,x.value]),[['update',{status:'beantwortet',antwort:'Ist geprüft, zwei Maße angepasst.'}]]);
-    await page.locator('#ahoraInbox .ahora-meldung',{hasText:'Antwort gesendet an Antonia.'}).waitFor();
+    await page.waitForFunction(()=>window.ISABELLA_APP?.getState?.().tasks.some(t=>t.id==='k-alt'),null,{timeout:15000});
+    await page.locator('.desk-panel--braucht.is-leer .ahora-leer',{hasText:'Nichts wartet auf dich.'}).waitFor({timeout:10000});
+    assert.equal(await page.evaluate(()=>document.body.dataset.section),'assistant','#section=feed öffnet am Desktop den Schreibtisch');
+    assert.equal(await page.locator('.desk-panel--braucht .desk-panel-title').innerText(),'Braucht Sie');
+    const hinweis=page.locator('[data-desk-ueberfaellig]');
+    await hinweis.waitFor();
+    assert.equal(await hinweis.innerText(),'1 überfällig');
+    await hinweis.click();
+    await page.waitForFunction(()=>document.body.dataset.section==='calendar');
+    assert.equal(await page.evaluate(()=>window.ISABELLA_APP.getState().view),'aufgaben');
     assert.deepEqual(errors,[]);
-  }finally{await page.close()}
+  }finally{await ctx.close()}
 });

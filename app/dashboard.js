@@ -15,8 +15,10 @@
   // für einen Abend auf das Gespräch allein reduziert, aus einem Missverständnis.
   // Das Gespräch trägt den Namen, den die Person ihrem Assistenten gibt (28.11.2026), bis dahin «KI-Assistent».
   const assistantLabel = () => { try { if (typeof window.MINDS_ASSISTANT_TEXT === 'function') return String(window.MINDS_ASSISTANT_TEXT('{name}')); } catch {} return 'KI-Assistent'; };
-  const LABELS = {get chat(){ return assistantLabel(); },calendar:'Kalender',today:'Heute',plan:'Arbeitsplan'};
-  const ICONS = {chat:'◇',calendar:'▦',today:'☷',plan:'▤'};
+  // «Braucht Sie» (07.12.2026, Gari: «Has la C»): am Desktop ist Heute Teil des Schreibtischs. Das Panel zeigt dieselben
+  // Karten wie Heute (Entscheidungen, Anfragen; MINDS_AHORA.inbox), die Seite Heute bleibt fürs Telefon.
+  const LABELS = {get chat(){ return assistantLabel(); },braucht:'Braucht Sie',calendar:'Kalender',today:'Heute',plan:'Arbeitsplan'};
+  const ICONS = {chat:'◇',braucht:'◉',calendar:'▦',today:'☷',plan:'▤'};
 
   const DESK_ICONS={
     expand:'<path d="M8 5h11v11M19 5 9 15"/><path d="M17 19H5V7"/>',
@@ -203,6 +205,9 @@
   const ownTasks = state => (state.tasks || []).filter(t => t.mine !== false);
   const todayHtml = state => {
     const items = M.tasksForDay({...state,tasks:ownTasks(state)},prefs.selectedDate);
+    const heute = M.dayKey(new Date());
+    const ueberfaellig = prefs.selectedDate === heute ? ownTasks(state).filter(t => !t.done && !t.archivedAt && t.date
+      && t.date < heute && !M.spansDay(t,heute)).length : 0;
     const meetings = M.eventsForDay(state,prefs.selectedDate);
     const dateName = prefs.selectedDate === M.dayKey(new Date()) ?
       'Heute · ' + niceDate(prefs.selectedDate) : niceDate(prefs.selectedDate);
@@ -243,7 +248,9 @@
       '<div class="desk-task-list" data-desk-task-list>' +
       (rows || '<p class="desk-empty">Keine Aufgaben an diesem Tag.</p>') + '</div>' +
       '<div class="desk-panel-footer">' +
-      '<span>' + items.filter(x=>!x.done).length + ' offen · ' + meetings.length + (meetings.length===1?' Termin':' Termine') + '</span>' +
+      '<span>' + items.filter(x=>!x.done).length + ' offen · ' + meetings.length + (meetings.length===1?' Termin':' Termine') +
+      // Überfällig (07.12.2026): am Desktop gibt es die Seite Heute nicht mehr; der Hinweis führt zu Kalender «Aufgaben».
+      (ueberfaellig ? ' · <button type="button" class="desk-ueberfaellig" data-desk-ueberfaellig>' + ueberfaellig + ' überfällig</button>' : '') + '</span>' +
       '<button type="button" data-desk-open-time>Im Kalender ansehen '+deskIcon('arrow')+'</button></div>';
   };
   // One read-only weekly view inside the existing Plan, never another calendar.
@@ -440,6 +447,17 @@
       const container = q(parts[key],'.desk-panel-content');
       if (container && map[key] !== null) container.innerHTML = map[key];
     }
+    renderBraucht();
+  };
+  // Braucht Sie: Karten aus Heute; im Kopf die Zahl, leer nur ein Satz (das Panel wird dann niedrig).
+  const renderBraucht = () => {
+    const node = parts.braucht,box = node && q(node,'.desk-panel-content');
+    if (!box || !window.MINDS_AHORA?.inbox) return;
+    window.MINDS_AHORA.inbox.panel(box);
+    const z = window.MINDS_AHORA.inbox.zaehler();
+    const titel = q(node,'.desk-panel-title');
+    if (titel) titel.textContent = LABELS.braucht + (z.anzahl ? ' · ' + z.anzahl : '');
+    node.classList.toggle('is-leer',!z.anzahl);
   };
   const scheduleRender = () => {
     if (!shell || frame) return;
@@ -466,6 +484,7 @@
   const onClick = event => {
     const button = event.target.closest('button');
     if (!button || !shell) return;
+    if (button.dataset.deskUeberfaellig !== undefined) {app()?.setCalendarView?.('aufgaben');openTime();return;}
     const focus = button.dataset.deskFocus,mini = button.dataset.deskMinimize,restore = button.dataset.deskRestore;
     if (focus && parts[focus]) {
       previousFocus=prefs.focus;prefs.focus=focus;
@@ -666,11 +685,14 @@
     document.body.classList.add('desk-enabled');
     layout();
     render();
+    void window.MINDS_BANDEJA?.load?.();
     // The scroller was laid out while detached during application bootstrap.
     // After docking it, restore the same bottom anchor as the original Chat.
     requestAnimationFrame(()=>requestAnimationFrame(()=>{
       if (shell && prefs.focus==='chat') app()?.scrollChatToLatest?.();
     }));
+    // Heute am Desktop ist der Schreibtisch (07.12.2026): wer mit offener Seite Heute breit wird, landet hier (Regel in app.js).
+    if (document.body.dataset.section === 'feed') app()?.show?.('feed');
   };
   const deactivate = () => {
     if (!shell) return;
@@ -683,6 +705,13 @@
     parts={};
   };
   const reconcile = () => mq.matches ? activate() : deactivate();
+  // Heute am Desktop (07.12.2026): «Braucht Sie» sichtbar machen (aus dem Dock holen, im Stapel zeigen).
+  window.MINDS_DESK = {zeigeBraucht:() => {
+    if (!shell || !parts.braucht) return;
+    if (prefs.minimized.includes('braucht')) {prefs.minimized = prefs.minimized.filter(k=>k!=='braucht');remember();layout();}
+    renderBraucht();
+    parts.braucht.scrollIntoView?.({block:'nearest',behavior:'smooth'});
+  }};
   window.addEventListener('isabella:before-screen-change',event=>{
     if (event.detail?.next!=='assistant') releaseTime();
     if (event.detail?.next==='assistant') requestAnimationFrame(()=>requestAnimationFrame(()=>{
@@ -690,6 +719,8 @@
     }));
   });
   window.addEventListener('isabella:state',scheduleRender);
+  for (const name of ['minds:bandeja-count','minds:bandeja-changed','minds:braucht-geaendert'])
+    window.addEventListener(name,()=>{if (shell) renderBraucht();});
   window.addEventListener('isabella:synced',()=>{loadedPeopleKey='';projectRoster.key='';scheduleRender()});
   mq.addEventListener('change',reconcile);
   reconcile();

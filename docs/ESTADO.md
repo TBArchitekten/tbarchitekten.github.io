@@ -13,7 +13,8 @@ TBA Office ist die interne Seite von Titus Bernhard Architekten (GitHub Pages, �
 - Gestaltung: alle Farben, Schrift und Formen aus `shared/minds-design-tokens.css`; Blau = klickbar.
 
 **Heute und Kalender**
-- Heute: «Braucht Sie» (Entscheidungen, Anfragen von Kolleginnen und Kollegen), Tag, bald fällig, überfällig, demnächst, Wetter.
+- Heute am Telefon (auch iPhone-App): «Braucht Sie» (Entscheidungen, Anfragen von Kolleginnen und Kollegen), Tag, bald fällig, überfällig, demnächst, Wetter.
+- Am Desktop ist Heute Teil des Schreibtischs (`app/dashboard.js`): Chat mit den Panels «Braucht Sie» (dieselben Karten, `MINDS_AHORA.inbox`), Kalender, Heute (mit «N überfällig» → Kalender «Aufgaben») und Arbeitsplan. «Heute» und der Eingang führen dorthin; kein eigener Eintrag in der Seitenleiste.
 - Kalender: Tag, Woche, Monat und «Aufgaben» (meine Aufgaben aus allen Projekten als Woche mit Last je Tag; Ziehen ändert nur den eigenen Arbeitstag, `office_aufgaben_arbeitstage`; Regeln `docs/OFFICE-AUFGABEN-WOCHE.md`). Zeigt die Projekte, in deren Team man ist, plus Eigenes; Fristen = Meilensteine der Terminpläne.
 
 **Work (je Projekt)**

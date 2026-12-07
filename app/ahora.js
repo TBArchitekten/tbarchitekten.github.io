@@ -8,7 +8,9 @@
       einem Terminplan bekommen ihr Datum nur vom Terminplan (Gari, 27.11.2026).
    5. Demnächst: Fristen und Termine der nächsten fünf Tage.
    Keine zweite Aufgabenliste: Abhaken, Öffnen und Verschieben sind die Aktionen des Kalenders. Blättert man zu einem
-   anderen Tag, zeigt Heute nur diesen Tag. */
+   anderen Tag, zeigt Heute nur diesen Tag.
+   Am Desktop (07.12.2026, Gari: «Has la C») ist Heute Teil des Schreibtischs: «Braucht Sie» ist dort ein Panel mit
+   denselben Karten und Handlungen (MINDS_AHORA.inbox, dashboard.js); die Seite Heute bleibt fürs Telefon. */
 (()=>{
 'use strict';
 const $=s=>document.querySelector(s);
@@ -18,7 +20,11 @@ const APP=()=>window.ISABELLA_APP;
 const SESSION_KIND='task_work_session_v1';
 const NEXT_DAYS=5,NEXT_MAX=8,BALD_MAX=3,INBOX_ERST=3;
 let offset=0,fristen={rows:[],at:0,loading:null,ok:false},renderQueued=0;
-let inboxAlle=false,aufraeumen=false,ueberfaelligOffen=false,meldung='';
+let inboxAlle=false,aufraeumen=false,ueberfaelligOffen=false,meldung='',meldungAm=0;
+// Die Rückmeldung nach einer Handlung («Antwort gesendet an …») steht beim Neuzeichnen noch eine Weile, dann nicht mehr.
+const MELDUNG_MS=20000;
+const setzeMeldung=text=>{meldung=String(text||'');meldungAm=Date.now()};
+const aktuelleMeldung=()=>meldung&&Date.now()-meldungAm<MELDUNG_MS?meldung:'';
 
 const todayKey=()=>M().dayKey(new Date());
 const cap=t=>t?t.charAt(0).toUpperCase()+t.slice(1):'';
@@ -137,20 +143,45 @@ function anfrageKarte(a){
 }
 function paintInbox(force=false){
   const box=$('#ahoraInbox');if(!box)return;
+  inboxZeichnen(box,{force,heute:offset===0,titel:true});
+}
+// Zählt Anfragen und Entscheidungen, wie im Kopf von «Braucht Sie».
+function inboxZaehler(){
+  const B=window.MINDS_BANDEJA,items=B?.items?.()||[],anf=B?.anfragen?.()||[];
+  return {anzahl:items.length+anf.length,text:[anf.length?(anf.length===1?'1 Anfrage':anf.length+' Anfragen'):'',
+    items.length?(items.length===1?'1 Entscheidung':items.length+' Entscheidungen'):''].filter(Boolean).join(' · ')};
+}
+// «Braucht Sie» in einen Kasten zeichnen: in Heute (#ahoraInbox) oder ins Panel des Schreibtischs (box.dataset.brauchtHost).
+// heute=false (ein anderer Tag in Heute) zeigt nichts. Im Panel steht der Titel im Kopf des Panels; leer sagt es das.
+function inboxZeichnen(box,{force=false,heute=true,titel=false,leer=''}={}){
   // Wer gerade einen Hinweis oder Grund schreibt, verliert ihn nicht, wenn im Hintergrund neu gezeichnet wird.
   if(!force&&(box.querySelector('[data-cockpit-rueck-form]:not([hidden])')||box.contains(document.activeElement)&&document.activeElement!==document.body))return;
-  const B=window.MINDS_BANDEJA,items=offset===0?(B?.items?.()||[]):[],anf=offset===0?(B?.anfragen?.()||[]):[];
-  if(!items.length&&!anf.length){box.classList.add('hidden');box.innerHTML='';return}
+  const B=window.MINDS_BANDEJA,items=heute?(B?.items?.()||[]):[],anf=heute?(B?.anfragen?.()||[]):[];
+  if(!items.length&&!anf.length){
+    // Leer im Schreibtisch: ein Satz, und die Rückmeldung der letzten Handlung, solange sie frisch ist.
+    if(leer){box.classList.remove('hidden');box.innerHTML='<p class="ahora-leer">'+esc(leer)+'</p>'+
+      (aktuelleMeldung()?'<p class="ahora-meldung" role="status" aria-live="polite">'+esc(aktuelleMeldung())+'</p>':'');return}
+    box.classList.add('hidden');box.innerHTML='';return;
+  }
   box.classList.remove('hidden');
+  // Ein angefangener Antworttext auf einer anderen Karte bleibt beim Neuzeichnen stehen.
+  const entwuerfe=new Map([...box.querySelectorAll('[data-ahora-anfrage-text]')].filter(t=>t.value).map(t=>[t.dataset.ahoraAnfrageText,t.value]));
   const zeigen=inboxAlle?items:items.slice(0,INBOX_ERST);
-  const zaehler=[anf.length?(anf.length===1?'1 Anfrage':anf.length+' Anfragen'):'',items.length?(items.length===1?'1 Entscheidung':items.length+' Entscheidungen'):''].filter(Boolean).join(' · ');
-  box.innerHTML='<div class="ahora-section-head"><h2 id="ahoraInboxTitle" class="ahora-label">Braucht Sie</h2><span class="ahora-count">'+esc(zaehler)+'</span></div>'+
+  box.innerHTML=(titel?'<div class="ahora-section-head"><h2 id="ahoraInboxTitle" class="ahora-label">Braucht Sie</h2><span class="ahora-count">'+esc(inboxZaehler().text)+'</span></div>':'')+
     '<div class="cockpit-cards ahora-inbox-cards">'+anf.map(anfrageKarte).join('')+zeigen.map(inboxKarte).join('')+'</div>'+
     (items.length>INBOX_ERST?'<button type="button" class="ahora-text-button ahora-more" data-ahora-inbox-alle>'+esc(inboxAlle?'Weniger anzeigen':'Alle '+items.length+' anzeigen')+'</button>':'')+
-    '<p class="ahora-meldung" role="status" aria-live="polite">'+esc(meldung)+'</p>';
+    '<p class="ahora-meldung" role="status" aria-live="polite">'+esc(aktuelleMeldung())+'</p>';
+  if(entwuerfe.size)box.querySelectorAll('[data-ahora-anfrage-text]').forEach(t=>{if(entwuerfe.has(t.dataset.ahoraAnfrageText))t.value=entwuerfe.get(t.dataset.ahoraAnfrageText)});
   window.MINDS_WORK?.fuerDich?.binden?.(box,{eintraege:items,projektVon:r=>r.project_id,
-    meldung:text=>{meldung=String(text||'');const el=box.querySelector('.ahora-meldung');if(el)el.textContent=meldung},
-    nachher:()=>Promise.resolve(B?.load?.(true)).then(()=>{paint();paintInbox(true)})});
+    meldung:text=>{setzeMeldung(text);const el=box.querySelector('.ahora-meldung');if(el)el.textContent=meldung},
+    nachher:()=>Promise.resolve(B?.load?.(true)).then(()=>{inboxGeaendert()})});
+}
+// Nach einer Handlung: Heute und das Panel des Schreibtischs neu zeichnen (erzwungen: der geklickte Knopf hat noch den Fokus).
+const LEER_PANEL='Nichts wartet auf dich.';
+function inboxGeaendert(){
+  paint();paintInbox(true);
+  document.querySelectorAll('[data-braucht-host]').forEach(box=>inboxZeichnen(box,{force:true,leer:LEER_PANEL}));
+  try{window.dispatchEvent(new CustomEvent('minds:braucht-geaendert'))}catch{}
 }
 
 // 2 · Der Tag
@@ -249,25 +280,37 @@ function queue(){
   clearTimeout(renderQueued);renderQueued=setTimeout(paint,120);
 }
 async function inboxAkte(button,run){
-  const karte=button.closest('.cockpit-card');
+  const karte=button.closest('.cockpit-card'),kasten=button.closest('[data-braucht-host]')||$('#ahoraInbox');
   karte?.querySelectorAll('button').forEach(b=>b.disabled=true);
   const result=await run();
-  meldung=result?.ok?String(result.message||'Gespeichert.'):String(result?.message||'Das konnte nicht gespeichert werden.');
-  if(!result?.ok){karte?.querySelectorAll('button').forEach(b=>b.disabled=false);const el=$('#ahoraInbox .ahora-meldung');if(el)el.textContent=meldung;return}
+  setzeMeldung(result?.ok?String(result.message||'Gespeichert.'):String(result?.message||'Das konnte nicht gespeichert werden.'));
+  if(!result?.ok){karte?.querySelectorAll('button').forEach(b=>b.disabled=false);const el=kasten?.querySelector('.ahora-meldung');if(el)el.textContent=meldung;return}
   await Promise.resolve(window.MINDS_BANDEJA?.load?.(true));
-  paint();paintInbox(true);
+  inboxGeaendert();
+}
+// Klicks auf die Karten von «Braucht Sie», in Heute und im Schreibtisch: true, wenn erledigt.
+function inboxKlick(e,host){
+  const a=e.target.closest?.('[data-ahora-anfrage-status]');
+  if(a&&host.contains(a)){const id=a.dataset.id,text=a.closest('.cockpit-card')?.querySelector('[data-ahora-anfrage-text]')?.value||'';
+    void inboxAkte(a,()=>window.MINDS_BANDEJA?.anfrageAntworten?.(id,a.dataset.ahoraAnfrageStatus,text));return true}
+  const t=e.target.closest?.('[data-akte-decide],[data-akte-task],[data-ahora-inbox-alle]');if(!t||!host.contains(t))return false;
+  const W=window.MINDS_WORK;
+  if(t.dataset.akteDecide&&W?.akte){void inboxAkte(t,()=>W.akte.decide(t.dataset.akteId,t.dataset.akteDecide));return true}
+  if(t.dataset.akteTask&&W?.akte){void inboxAkte(t,()=>W.akte.toTask(t.dataset.akteTask));return true}
+  if(t.dataset.ahoraInboxAlle!==undefined){inboxAlle=!inboxAlle;inboxGeaendert();return true}
+  return false;
+}
+// Das Panel «Braucht Sie» im Schreibtisch (dashboard.js): einmal binden, dann zeichnen, wann immer der Schreibtisch zeichnet.
+function inboxPanel(box){
+  if(!box)return;
+  if(!box.dataset.brauchtHost){box.dataset.brauchtHost='1';box.addEventListener('click',e=>{inboxKlick(e,box)})}
+  inboxZeichnen(box,{leer:LEER_PANEL});
 }
 function bind(){
   const screen=$('#feedScreen');if(!screen||screen.dataset.ahoraBound)return;screen.dataset.ahoraBound='1';
   screen.addEventListener('click',e=>{
-    const a=e.target.closest?.('[data-ahora-anfrage-status]');
-    if(a){const id=a.dataset.id,text=$('[data-ahora-anfrage-text="'+CSS.escape(id)+'"]')?.value||'';
-      void inboxAkte(a,()=>window.MINDS_BANDEJA?.anfrageAntworten?.(id,a.dataset.ahoraAnfrageStatus,text));return}
+    if(inboxKlick(e,screen))return;
     const t=e.target.closest?.('[data-ahora-toggle],[data-ahora-task],[data-ahora-event],[data-ahora-frist],[data-ahora-day],[data-ahora-add],[data-ahora-inbox-alle],[data-ahora-aufraeumen],[data-ahora-verschieben],[data-akte-decide],[data-akte-task]');if(!t)return;
-    const W=window.MINDS_WORK;
-    if(t.dataset.akteDecide&&W?.akte){void inboxAkte(t,()=>W.akte.decide(t.dataset.akteId,t.dataset.akteDecide));return}
-    if(t.dataset.akteTask&&W?.akte){void inboxAkte(t,()=>W.akte.toTask(t.dataset.akteTask));return}
-    if(t.dataset.ahoraInboxAlle!==undefined){inboxAlle=!inboxAlle;paintInbox(true);return}
     if(t.dataset.ahoraAufraeumen!==undefined){aufraeumen=!aufraeumen;ueberfaelligOffen=true;paint();return}
     if(t.dataset.ahoraVerschieben){APP()?.moveTaskToDate?.(t.dataset.ahoraVerschieben,t.dataset.ziel);paint();return}
     if(t.dataset.ahoraToggle){APP()?.toggleTaskById?.(t.dataset.ahoraToggle);paint();return}
@@ -281,5 +324,6 @@ function bind(){
   window.addEventListener('minds:bandeja-changed',queue);
   window.addEventListener('minds:bandeja-count',queue);
 }
-window.MINDS_AHORA={render:(options)=>{bind();return render(options||{})},paint};
+window.MINDS_AHORA={render:(options)=>{bind();return render(options||{})},paint,
+  inbox:{panel:inboxPanel,zaehler:inboxZaehler}};
 })();
