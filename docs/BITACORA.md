@@ -17,6 +17,17 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-07 · Projektstartvermerk: P-MUS wie in der Aufgabenbibliothek · Claude
+- Qué cambió y por qué: Gari (07.12., 08:28, «Sí, cámbialo»): Der Projektstartvermerk nannte bei P-MUS noch die Karte `L3.MUS.1`, die es seit v0.3.5 nicht mehr gibt. Jetzt steht dort der Text der Bibliothek: «Bei „nein“ entfallen in den Themenpaketen die Prüfpunkte zu Mustern; die Entscheidung stützt sich auf Datenblätter und Abbildungen.» Ein neuer Test hält Name und Wirkung jedes Parameters gleich mit der Bibliothek; noch ausgenommen und Gari vorgeschlagen: P-AGT (nennt die frühere Karte MAT.1) und P-THE (kürzer als in der Bibliothek). Die Ausnahme `L3.MUS.1` im Codes-Test ist weg.
+- Archivos: `projektdokumente-texte.js` (`?v=office3`) und seine Kopie für Dot `supabase/functions/office-muster-mcp/projektdokumente-texte.js`, `projektdokumente.html`; Tests `tests/office-projektstart-texte.test.mjs`, `tests/planner-lph3-anleitung.test.mjs`, Fassungen.
+- Base de datos: keine. Deploy de funciones: `office-muster-mcp` (die Kopie) – nach dem Merge über den Workflow.
+- Cómo se probó: node grün. Schon angelegte Projektstartvermerke behalten ihren Text (die Vorlage gilt beim Anlegen).
+- Quedó pendiente o sin probar: P-AGT und P-THE (Vorschlag an Gari).
+- Riesgos o decisiones que necesitan a Gari: P-AGT und P-THE angleichen?
+- PR: (folgt)
+
+---
+
 ### 2026-12-07 · ESTADO.md kurz; Historial getrennt · Claude
 - Qué cambió y por qué: Gari (01.12.2026, «sí, hazlo»): `docs/ESTADO.md` lesen alle Sitzungen ganz und war mit ~188 KB zu teuer. Die bisherige Datei heißt jetzt `docs/ESTADO-HISTORIAL.md` (`git mv`, Geschichte bleibt; oben zwei Zeilen, sonst unverändert). Neues `docs/ESTADO.md` (~14 KB, deutsch): Was es gibt, Betrieb, Offen und Vorsicht, Wo steht was. Offene Punkte gegen Historial und Bitácora geprüft; Unsicheres als «zu prüfen». `AGENTS.md`: Regel 1 vor dem Start und Regel 2 am Ende angepasst (ESTADO kurz halten, an Ort und Stelle korrigieren, eine Stand-Zeile).
 - Archivos: `docs/ESTADO.md` (neu), `docs/ESTADO-HISTORIAL.md` (umbenannt), `AGENTS.md`, `tests/office-romy-profile-contract.test.mjs` (historische Sätze jetzt im Historial), `tests/office-controlling.test.mjs` (Historial in der Liste der geprüften Dateien).

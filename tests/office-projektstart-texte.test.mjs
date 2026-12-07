@@ -181,7 +181,7 @@ test('Kick-off und Listen: Lieferumfang ↔ Eingang, Rückfragen → Fragenliste
 
 test('Seite: Texte eingebunden, Ansicht «text», alle Arten mit Zeilen, Karten statt «Noch nicht gebaut»',()=>{
   const html=read('projektdokumente.html'),js=read('projektdokumente.js'),css=read('projektdokumente.css');
-  assert.ok(html.indexOf('projektdokumente-texte.js?v=office2')>0&&html.indexOf('projektdokumente-texte.js?v=')<html.indexOf('projektdokumente.js?v='),'Texte vor der Seite');
+  assert.ok(html.indexOf('projektdokumente-texte.js?v=office3')>0&&html.indexOf('projektdokumente-texte.js?v=')<html.indexOf('projektdokumente.js?v='),'Texte vor der Seite');
   assert.match(html,/projektdokumente\.js\?v=office29/);assert.match(html,/projektdokumente\.css\?v=office22/);
   assert.match(js,/const ARTEN=\[\.\.\.K\.ARTEN,\.\.\.TEXTE\];/);
   assert.ok(!/for\(const a of K\.ARTEN\)|K\.ARTEN\.(some|flatMap|map)/.test(js),'Schleifen über alle Arten, auch die Texte');
@@ -196,4 +196,20 @@ test('Seite: Texte eingebunden, Ansicht «text», alle Arten mit Zeilen, Karten 
   assert.ok(neu.length>500&&!/#[0-9a-f]{3,6}\b|rgba?\(/i.test(neu),'Farben nur aus Tokens');
   const ci=read('.github/workflows/verify-romy-browser.yml');
   assert.ok(ci.includes('tests/browser/office-projektstart-texte.chromium.mjs'));
+});
+
+// Die Parameter des Projektstartvermerks folgen der Aufgabenbibliothek (07.12.2026: P-MUS angeglichen, Gari «sí,
+// cámbialo»). Noch abweichend und Gari vorgeschlagen: P-AGT (nennt die frühere Karte MAT.1) und P-THE (kürzer).
+test('Projektstartvermerk: Parameter wie in der Aufgabenbibliothek',()=>{
+  const lib=new Map(require('../app/data/muster-planner-lph3-v0.3.json').parameters.map(p=>[p.code,p]));
+  const tabellen=[];
+  (function suche(o){if(Array.isArray(o))o.forEach(suche);else if(o&&typeof o==='object'){if(o.typ==='tabelle'&&o.id==='parameter')tabellen.push(o);Object.values(o).forEach(suche)}})(T);
+  assert.ok(tabellen.length>=1,'Parametertabelle gefunden');
+  const VORGESCHLAGEN=new Set(['P-AGT','P-THE']);
+  for(const z of tabellen[0].zeilen){
+    const l=lib.get(z.code);assert.ok(l,'in der Bibliothek: '+z.code);
+    assert.equal(z.thema,l.name,z.code);
+    if(!VORGESCHLAGEN.has(z.code))assert.equal(z.wirkung,l.effect,z.code);
+  }
+  assert.equal(tabellen[0].zeilen.find(z=>z.code==='P-MUS').wirkung,'Bei „nein“ entfallen in den Themenpaketen die Prüfpunkte zu Mustern; die Entscheidung stützt sich auf Datenblätter und Abbildungen.');
 });

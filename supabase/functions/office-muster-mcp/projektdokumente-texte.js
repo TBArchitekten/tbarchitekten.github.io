@@ -114,7 +114,7 @@ const BLOECKE={
         {code:'P-AGT',thema:'Art des Auftraggebers',wirkung:'Bei öffentlichem Auftraggeber: Bemusterung produktneutral (MAT.1); Vergabe der Fachplaner als eigener Terminstrang – nicht ausgearbeitet.',platz:{festlegung:'privat / öffentlich'}},
         {code:'P-KOT',thema:'Kostenberechnung: Normfassung und Gliederungstiefe',wirkung:'Steuert den Umfang von MEN.1 und KOB.1.',platz:{festlegung:'DIN 276 Fassung; 2. / 3. Ebene'}},
         {code:'P-THE',thema:'Aktive Themenpakete',wirkung:'Je aktivem Thema wird eine Themenkarte angelegt. Weitere Themen nach dem Themenpaket-Muster.',platz:{festlegung:'BAD, TRE, FAS, LIC, BOD, weitere'}},
-        {code:'P-MUS',thema:'Physische Muster / Mustermappe vereinbart',wirkung:'Bei „nein“ entfällt L3.MUS.1.',platz:{festlegung:'ja / nein'}},
+        {code:'P-MUS',thema:'Physische Muster / Mustermappe vereinbart',wirkung:'Bei „nein“ entfallen in den Themenpaketen die Prüfpunkte zu Mustern; die Entscheidung stützt sich auf Datenblätter und Abbildungen.',platz:{festlegung:'ja / nein'}},
         {code:'P-BES',thema:'Neubau oder Bestand',wirkung:'Bestand erfordert zusätzliche Grundlagen – nicht ausgearbeitet.',platz:{festlegung:'Neubau / Bestand'}},
         {code:'P-GRO',thema:'Projektgröße',wirkung:'Planarten je Person teilen oder bündeln; bei kleinen Projekten KLA.1 und KLA.2 zusammenlegen.',platz:{festlegung:'klein / mittel / groß'}}]},
     {typ:'klein',text:'Gebäudeklasse nach Art. 2 Abs. 3 BayBO, Sonderbau nach Art. 2 Abs. 4 BayBO. Daraus folgen die Prüfpflichten von Standsicherheits- und Brandschutznachweis (Art. 62a, 62b BayBO).'},

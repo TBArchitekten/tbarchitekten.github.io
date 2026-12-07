@@ -1,6 +1,6 @@
 # TBA Office · Stand des Systems
 
-**Stand 07.12.2026 · Claude · Neu gefasst:** Kurzfassung des aktuellen Stands. Das Detail je Datum steht in `docs/ESTADO-HISTORIAL.md` (bis 07.12.2026, wird nicht mehr fortgeschrieben), was in jedem Schritt geschah in `docs/BITACORA.md`.
+**Stand 07.12.2026 · Claude:** Kurzfassung des aktuellen Stands. Das Detail je Datum steht in `docs/ESTADO-HISTORIAL.md` (bis 07.12.2026, wird nicht mehr fortgeschrieben), was in jedem Schritt geschah in `docs/BITACORA.md`.
 
 TBA Office ist die interne Seite von Titus Bernhard Architekten (GitHub Pages, öffentliches Repo) mit Supabase «TBA Office» (Frankfurt) als Backend. Die Oberfläche ist deutsch. Heute, Kalender, Work und der Chat sind eine Kopie der App Window (`gari01234/minds`, getrennte Daten); der Motor des Assistenten kommt byte-gleich aus Window (`scripts/sync-window.mjs`, Manifeste in `docs/`).
 
@@ -87,7 +87,7 @@ TBA Office ist die interne Seite von Titus Bernhard Architekten (GitHub Pages, �
 - **Modelle des Motors** (Hintergrund, Präsenz, Traum, Pflege) kommen aus Secrets `OPENAI_*_MODEL`, die nur Gari setzt: zu prüfen, ob sie gesetzt sind.
 - **Migrations-Workflow** `apply-migration.yml`: dem Token fehlt das Recht für Migrationen; Migrationen werden bisher über den Supabase-Connector angewendet. Ein neues Token kann nur Gari anlegen.
 - **Obsolete Tabellen** `office_tasks`, `office_task_buckets`, `office_task_assignees`, `office_project_folders`, `office_project_files`, `minds_work_project_people`: nicht gelöscht; löschen nur mit Garis OK.
-- **Aufgabenbibliothek LPH 3** ist Entwurf (nicht freigegeben); Aufgaben aus der Bibliothek mit einem Klick anlegen fehlt. Projektstartvermerk nennt bei P-MUS noch die frühere Karte `L3.MUS.1`: Angleichen schlägt die Bitácora vor (zu prüfen).
+- **Aufgabenbibliothek LPH 3** ist Entwurf (nicht freigegeben); Aufgaben aus der Bibliothek mit einem Klick anlegen fehlt. Im Projektstartvermerk weichen P-AGT (nennt die frühere Karte MAT.1) und P-THE noch von der Bibliothek ab: Angleichen ist Gari vorgeschlagen (07.12.2026); P-MUS ist angeglichen, ein Test hält die übrigen gleich.
 - **Listen**: der Assistent im Gespräch statt «KI fragen» (braucht Vorschläge zum Ändern/Löschen von Zeilen im Motor, zuerst in Window).
 - **Desktop**: PDFs über 48 MB (Docling-Server oder Teilen im Browser) entscheidet Gari.
 - **Controlling**: drei Fragen an die Büroleitung unter «Zu klären» (zu prüfen, ob beantwortet).
