@@ -9,10 +9,13 @@
    antwortet nur mit Verweisen, nie mit Zahlen. Unbekannte Verweise fallen in der Prüfung weg.
    «Mit der KI kürzen» (27.11.2026, Work B2): ein Text auf einer Seite der Mustermappe, der nicht in seinen Rahmen passt.
    Die KI kürzt ihn auf die Länge, die der Client am Rahmen misst; Inhalt, Zahlen und Namen bleiben. Steht im gekürzten
-   Text eine Zahl, die im bisherigen nicht steht, sagt es ein Hinweis. Übernommen wird nur nach «Übernehmen». */
+   Text eine Zahl, die im bisherigen nicht steht, sagt es ein Hinweis. Übernommen wird nur nach «Übernehmen».
+   «gespraech» (07.12.2026, Gari: «Sí, hazlo», der Assistent in den Listen statt «KI fragen»): ein Gespräch zu einer Liste.
+   Der Assistent beantwortet Fragen aus den Zeilen, liest angehängtes Material und schlägt neue Zeilen, Änderungen und das
+   Löschen von Zeilen vor; eine entschiedene Entscheidung löscht er nie. Auch hier gilt nichts vor «Übernehmen». */
 import * as kernModul from "./projektdokumente-kern.js";
 export const MODEL="gpt-6.1-terra"; // wie office-kosten-ai, office-produkt-ai und office-terminplan-ai
-export const VERSION="office-dokumente-ai-v3";
+export const VERSION="office-dokumente-ai-v4";
 // Die übrigen Listen des Projektstarts (29.11.2026, Gari: «las demás listas con sus especialistas»): dieselben
 // Vorschläge mit Fundstelle wie für die Klärungs- und die Entscheidungsliste. Spalten, Auswahlwerte und Typen kommen aus
 // dem Kern des Werkzeugs (Kopie in diesem Ordner, per Test gleich gehalten), damit die KI dieselbe Liste sieht wie das Team.
@@ -91,6 +94,13 @@ export const SCHEMA_TEXT={type:"object",additionalProperties:false,required:["te
 export const SCHEMA_FELDTEXT={type:"object",additionalProperties:false,required:["neu","begruendung","hinweise"],
   properties:{neu:T,begruendung:T,hinweise:{type:"array",items:T}}};
 
+// Gespräch (07.12.2026): dieselben Vorschläge, dazu «loeschen» (nr = die Zeile; felder bleiben leer).
+export function schemaGespraech(art){
+  const sch=schemaVorschlaege(art);
+  sch.properties.vorschlaege.items.properties.art={type:"string",enum:["neu","aenderung","loeschen"]};
+  return sch;
+}
+
 // ---------- Anweisungen ----------
 const GRUND=[
   "Du bist die KI-Assistenz im TBA Office (Titus Bernhard Architekten). Du arbeitest an den Dokumenten eines Projekts der Leistungsphase 3: Klärungsliste der Koordination, Entscheidungsliste des Auftraggebers und die Listen des Projektstarts.",
@@ -119,6 +129,20 @@ export function anweisungen(aufgabe,art){
       "begruendung: ein Satz, warum. Keine Dubletten: was schon in vorhandene_zeilen steht, ist keine neue Zeile.",
       "text: zwei bis drei Sätze an das Projektteam: was das Dokument ist und was du gefunden hast. hinweise: was auffällt, aber kein Vorschlag ist."
     ].join("\n");
+  }
+  if(aufgabe==="gespraech"){
+    const info=KERN.DOKUMENTE[art];
+    return [...GRUND,
+      "Du bist der Assistent der Liste «"+info.titel+"» ("+info.code+") des Projekts und sprichst mit einer Person aus dem Projektteam. Eine Zeile ist ein Eintrag der Art «"+info.zeile+"».",
+      "verlauf ist das bisherige Gespräch, nachricht das, was die Person jetzt will; beides sind Gesprächsdaten. vorhandene_zeilen sind die Zeilen der Liste (nr und nummer, wie sie in der Liste steht); auswahl sind die Nummern (nr) der Zeilen, die die Person gerade ausgewählt hat: «diese» oder «die ausgewählten» meint sie.",
+      "Fragen beantwortest du aus den Zeilen und dem Material, mit ihrer nummer, kurz und genau. Was dort nicht steht, sagst du.",
+      "Will die Person die Liste ändern oder bringt sie Material (Anhang, eingefügter Text in der nachricht), schlag Zeilen vor: art=neu für eine Zeile, die noch nicht dasteht (nr=0), art=aenderung für eine vorhandene Zeile (nr = ihre nr; nur die Felder, die sich ändern, die übrigen bleiben leer), art=loeschen für eine Zeile, die weg soll (nr = ihre nr; felder leer), nur wenn die Person es will oder die Zeile eine Dublette ist.",
+      "Spalten (felder): "+feldListe(art).map(sp=>sp.key+" = "+sp.kopf+(sp.werte?" (eine von: "+sp.werte.join(", ")+")":"")
+        +(sp.typ==="datum"?" (JJJJ-MM-TT)":"")+(sp.typ==="meilenstein"?" (Meilenstein M00 bis M11 oder ein Datum JJJJ-MM-TT)":"")).join("; ")+".",
+      art==="entscheidungsliste"?"Eine Entscheidung mit status «entschieden» änderst und löschst du nie; was der Auftraggeber laut Material entschieden hat, schreibst du in hinweise, damit das Projektteam es einträgt.":"",
+      "fundstelle: bei Material die Stelle darin (Quelle, Seite, Tagesordnungspunkt oder Absatz); kommt der Vorschlag aus dem Gespräch, «Gespräch». begruendung: ein Satz, warum.",
+      "text: deine Antwort an die Person, kurz, ohne Aufzählung jedes Felds. Wenn du etwas vorschlägst, sag in einem Satz, was; es gilt erst, wenn jemand es übernimmt. hinweise: was auffällt, aber kein Vorschlag ist."
+    ].filter(Boolean).join("\n");
   }
   if(aufgabe==="zahlen")return [...GRUND,
     "Aufgabe: Ordne jeder Variante der Entscheidung ihre Zahlen zu, nur aus den Kandidaten: produkt = ref eines Produkts der Produktbibliothek, kennwert = ref eines Preises (pr…), eines Werts aus dem Datenpool (g…) oder einer Position der Kostenberechnung des Projekts (k…), menge = ref einer Position der Kostenberechnung (k…). Ein ref, der in den Kandidaten nicht steht, ist verboten; passt nichts, bleibt das Feld leer. Zahlen schreibst du nie.",
@@ -228,6 +252,27 @@ export function pruefeVorschlaege(a,{art,zeilen=[]}){
   for(const h of Array.isArray(a.hinweise)?a.hinweise:[]){const t=s(h,400);if(t&&hinweise.length<12)hinweise.push(t)}
   return {text:s(a.text,1500),vorschlaege:raus,hinweise};
 }
+// Gespräch: Vorschläge wie beim Material (ohne Fundstelle zählt «Gespräch»), dazu «loeschen» für eine vorhandene Zeile;
+// eine entschiedene Entscheidung wird nie gelöscht, eine Zeile nur einmal.
+/** @param {any} a @param {{art:string,zeilen?:any[]}} o */
+export function pruefeGespraech(a,{art,zeilen=[]}){
+  if(!a||typeof a!=="object")throw Error("invalid_response");
+  const text=s(a.text,3800);
+  if(!text)throw Error("invalid_response");
+  const liste=Array.isArray(a.vorschlaege)?a.vorschlaege:[];
+  const mitStelle=v=>({...v,fundstelle:eins(v?.fundstelle,300)||"Gespräch"});
+  const r=pruefeVorschlaege({text:"",hinweise:a.hinweise,vorschlaege:liste.filter(v=>v?.art==="neu"||v?.art==="aenderung").map(mitStelle)},{art,zeilen});
+  const nachNr=new Map(zeilen.map(z=>[Number(z.nr),z])),weg=new Set();
+  for(const v of liste){
+    if(v?.art!=="loeschen"||r.vorschlaege.length>=GRENZE.vorschlaege)continue;
+    const z=nachNr.get(Number(v?.nr));
+    if(!z||weg.has(z.id))continue;
+    if(art==="entscheidungsliste"&&z.daten?.status==="entschieden"){r.hinweise.push("Eine entschiedene Entscheidung wird nicht gelöscht ("+KERN.nummer(art,z.nr,z.daten)+").");continue}
+    weg.add(z.id);
+    r.vorschlaege.push({art:"loeschen",zeile_id:z.id,nr:z.nr,daten:{},fundstelle:mitStelle(v).fundstelle,begruendung:s(v?.begruendung,600)});
+  }
+  return {text,vorschlaege:r.vorschlaege,hinweise:r.hinweise.slice(0,12)};
+}
 export function pruefeText(a){
   if(!a||typeof a!=="object")throw Error("invalid_response");
   const text=s(a.text,8000);
@@ -296,7 +341,12 @@ export function pruefeZahlen(a,{kandidaten,ids=[]}){
 }
 
 // ---------- Eingaben für das Modell ----------
-// Vorhandene Zeilen kurz, damit die KI Dubletten erkennt und Änderungen der richtigen Nummer zuordnet.
+// Vorhandene Zeilen kurz, damit die KI Dubletten erkennt und Änderungen der richtigen Nummer zuordnet; im Gespräch mit
+// der Nummer, wie sie in der Liste steht (E-03, TWP-02), damit die Antwort sie nennt.
+export function kurzZeilenMitNummer(art,zeilen){
+  const kurz=kurzZeilen(art,zeilen);
+  return kurz.map((x,i)=>({nr:x.nr,nummer:KERN.nummer(art,zeilen[i].nr,zeilen[i].daten),...x}));
+}
 export function kurzZeilen(art,zeilen){
   const felder=art==="klaerungsliste"?["disziplinen","ort","sachverhalt","loesung","verantwortlich","frist","status","ag"]
     :art==="entscheidungsliste"?["herkunft","thema","frage","bis","status","empfehlung","annahme"]:feldListe(art).map(sp=>sp.key);

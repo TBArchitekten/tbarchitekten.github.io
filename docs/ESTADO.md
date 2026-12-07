@@ -14,7 +14,7 @@ TBA Office ist die interne Seite von Titus Bernhard Architekten (GitHub Pages, �
 
 **Heute und Kalender**
 - Heute am Telefon (auch iPhone-App): «Braucht Sie» (Entscheidungen, Anfragen von Kolleginnen und Kollegen), Tag, bald fällig, überfällig, demnächst, Wetter.
-- Am Desktop ist Heute Teil des Schreibtischs (`app/dashboard.js`): Chat mit den Panels «Braucht Sie» (dieselben Karten, `MINDS_AHORA.inbox`), Kalender, Heute (mit «N überfällig» → Kalender «Aufgaben») und Arbeitsplan. «Heute» und der Eingang führen dorthin; kein eigener Eintrag in der Seitenleiste.
+- Desktop: Heute ist Teil des Schreibtischs (`app/dashboard.js`): Panels «Braucht Sie» (`MINDS_AHORA.inbox`), Kalender, Heute («N überfällig» → Kalender «Aufgaben»), Arbeitsplan; «Heute» und der Eingang führen dorthin.
 - Kalender: Tag, Woche, Monat und «Aufgaben» (meine Aufgaben aus allen Projekten als Woche mit Last je Tag; Ziehen ändert nur den eigenen Arbeitstag, `office_aufgaben_arbeitstage`; Regeln `docs/OFFICE-AUFGABEN-WOCHE.md`). Zeigt die Projekte, in deren Team man ist, plus Eigenes; Fristen = Meilensteine der Terminpläne.
 
 **Work (je Projekt)**
@@ -31,7 +31,7 @@ TBA Office ist die interne Seite von Titus Bernhard Architekten (GitHub Pages, �
 **Listen und Projektstart** (`projektdokumente.html`, Reiter «Listen»)
 - Zwölf Listen nach den Bürovorlagen LPH 3 (Klärung, Entscheidung, Fachplanerbedarf, Schnittstellen, Fragen, Eingang, Planliste, Dokumente, Ausgaben, Verteiler, Austausch, Ablage) plus die Texte Projektstartvermerk und Kick-off; Entscheidungsvorlagen mit Ständen. Rückgängig/Wiederholen, Spalten umbenennen/ausblenden, Excel und PDF mit Briefkopf, festgehaltene Stände. Angelegte Listen als Zeilen, die übrigen als Karten.
 - Abläufe «Besprechung nachbereiten» und «Phasenwechsel» (`phasenwechsel-kern.js`).
-- KI: `office-dokumente-ai` schlägt Zeilen mit Fundstelle vor; erst das Team übernimmt.
+- Assistent der Liste (`listen-assistent.js`, statt «KI fragen»): Gespräch je Person und Liste (`office_projektdokument_dialogue_messages`, privat); Fragen zur Liste und Auswahl, Anhang oder eingefügter Text; schlägt neue Zeilen und Änderungen (blau, fürs Team) und Löschen (nur auf seiner Karte) vor; «Alle übernehmen» ist ein Schritt mit Rückgängig; Entschiedenes löscht er nie (`office-dokumente-ai` v4, «gespraech»).
 - Muster: `projektstart.html` mit den fünf Bürovorlagen in `muster/lph3/` (erzeugt aus `scripts/muster-lph3/`, nie von Hand).
 
 **Terminplan** (`terminplan.html`, Anleitung `terminplan-hilfe.html`)
@@ -89,7 +89,7 @@ TBA Office ist die interne Seite von Titus Bernhard Architekten (GitHub Pages, �
 - **Migrations-Workflow** `apply-migration.yml`: dem Token fehlt das Recht für Migrationen; Migrationen werden bisher über den Supabase-Connector angewendet. Ein neues Token kann nur Gari anlegen.
 - **Obsolete Tabellen** `office_tasks`, `office_task_buckets`, `office_task_assignees`, `office_project_folders`, `office_project_files`, `minds_work_project_people`: nicht gelöscht; löschen nur mit Garis OK.
 - **Aufgabenbibliothek LPH 3** ist Entwurf (nicht freigegeben); Aufgaben aus der Bibliothek mit einem Klick anlegen fehlt. Im Projektstartvermerk weichen P-AGT (nennt die frühere Karte MAT.1) und P-THE noch von der Bibliothek ab: Angleichen ist Gari vorgeschlagen (07.12.2026); P-MUS ist angeglichen, ein Test hält die übrigen gleich.
-- **Listen**: der Assistent im Gespräch statt «KI fragen» (braucht Vorschläge zum Ändern/Löschen von Zeilen im Motor, zuerst in Window).
+- **Listen**: im Hauptchat schlägt der Assistent weiterhin nur neue Zeilen vor (Ändern/Löschen dort bräuchte den Motor, zuerst in Window); in der Liste selbst kann es der Assistent der Liste.
 - **Desktop**: PDFs über 48 MB (Docling-Server oder Teilen im Browser) entscheidet Gari.
 - **Controlling**: drei Fragen an die Büroleitung unter «Zu klären» (zu prüfen, ob beantwortet).
 - **Kostenarchiv**: alte Kostenberechnungen im Browser einlesen fehlt (bis dahin über Claude). Nächster Baupreisindex Anfang Januar 2027.

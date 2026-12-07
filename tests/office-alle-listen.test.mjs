@@ -66,12 +66,13 @@ test('die Anweisungen nennen die Liste, ihre Spalten mit den Werten und das bene
   assert.match(C.anweisungen('vorschlaege','klaerungsliste'),/Vorschläge für die Klärungsliste|Zeilen für die Klärungsliste/);
 });
 
-test('die Funktion nimmt jede Liste für Vorschläge an; in der Liste bietet «KI fragen» dasselbe; die Karte im Chat sagt, welche Liste',()=>{
+// Seit 07.12.2026 statt «KI fragen» der Assistent der Liste (listen-assistent.js), in jeder Liste des Projekts.
+test('die Funktion nimmt jede Liste für Vorschläge an; in der Liste bietet der Assistent dasselbe; die Karte im Chat sagt, welche Liste',()=>{
   const ts=read('supabase/functions/office-dokumente-ai/index.ts');
-  assert.match(ts,/action==="vorschlaege"\?LISTEN:\["klaerungsliste","entscheidungsliste"\]/);
+  assert.match(ts,/action==="vorschlaege"\|\|action==="gespraech"\?LISTEN:\["klaerungsliste","entscheidungsliste"\]/);
   const pd=read('projektdokumente.js');
   assert.match(pd,/const MIT_ROMY=\['klaerungsliste','entscheidungsliste',\.\.\.K\.WEITERE\];/);
-  assert.match(pd,/schlägt für die Liste «'\+esc\(K\.DOKUMENTE\[art\]\.kurz\)\+'» neue Zeilen und Änderungen vor/);
+  assert.match(pd,/art:\(\)=>ui\.ansicht==='liste'&&MIT_ROMY\.includes\(ui\.art\)&&projekt&&darf\(projekt\)\?ui\.art:''/);
   const app=read('app/app.js');
   const fn=new Function(app.slice(app.indexOf('function listeAkkusativ(p){'),app.indexOf('function listRowLine(v){'))+';return listeAkkusativ;')();
   assert.equal(fn({art:'klaerungsliste',liste:'Klärungsliste'}),'die Klärungsliste');

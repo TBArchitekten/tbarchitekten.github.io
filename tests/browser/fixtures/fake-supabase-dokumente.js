@@ -159,10 +159,32 @@
     window.__fake.anfragen.push({name,body:kopie(body||{})});
     if(name!=='office-dokumente-ai')return {data:null,error:{message:'keine Funktion im Test'}};
     if(window.__fake.ki)return window.__fake.ki(body);
-    if(body.action==='status')return {data:{ready:true,version:'office-dokumente-ai-v1',model:'test-modell'},error:null};
+    // Seit 07.12.2026 mit dem Gespräch des Assistenten der Liste (Fassung 4).
+    if(body.action==='status')return {data:{ready:true,version:'office-dokumente-ai-v4',model:'test-modell'},error:null};
     const dok=db.office_projektdokumente.find(d=>d.id===body.dokument_id);
     const zeilen=db.office_projektdokument_zeilen.filter(z=>z.dokument_id===body.dokument_id);
     const q=body.quelle||'Protokoll';
+    // Der Assistent der Liste (07.12.2026): mit Material wie «vorschlaege»; «löschen» schlägt das Löschen von Nr 2 vor;
+    // sonst eine Antwort ohne Vorschlag. Eine entschiedene Entscheidung schlägt der Prüfer nie zum Löschen vor.
+    if(body.action==='gespraech'){
+      const msg=String(body.message||'');
+      if(body.text||(body.attachments||[]).length){
+        const eins=zeilen.find(z=>z.nr===1);
+        const quelle=body.quelle||'eingefügter Text';
+        return ok({...body,quelle:body.quelle||'Gespräch'},{text:'Im Material stehen zwei neue Klärungen und eine neue Frist.',hinweise:['TOP 9 betrifft die Bemusterung, keine Klärung.'],vorschlaege:[
+          {art:'neu',zeile_id:null,nr:null,daten:{disziplinen:['HLS','TWP'],ort:'Decke über EG, Achse B/2',sachverhalt:'Aussparung für den Steigschacht fehlt im Positionsplan',verantwortlich:'TWP',frist:'2026-12-06'},
+            fundstelle:quelle+', TOP 4',begruendung:'Offener Punkt.'},
+          {art:'neu',zeile_id:null,nr:null,daten:{disziplinen:['HLS','BPH'],ort:'Außenanlage Nord',sachverhalt:'Außengerät der Wärmepumpe: Abstand zur Grenze wegen Schall prüfen',verantwortlich:'HLS',frist:'2026-12-10',ag:'ja'},
+            fundstelle:quelle+', TOP 7',begruendung:''},
+          ...(eins?[{art:'aenderung',zeile_id:eins.id,nr:1,daten:{frist:'2026-12-08'},fundstelle:quelle+', TOP 3',begruendung:'TWP liefert die Lösung erst mit dem Vorabzug.'}]:[])]});
+      }
+      if(/lösch/i.test(msg)){
+        const zwei=zeilen.find(z=>z.nr===2);
+        return ok({...body,quelle:'Gespräch'},{text:zwei?'Nr 2 ist eine Dublette von Nr 1; ich schlage vor, sie zu löschen.':'Es gibt keine Nr 2.',hinweise:[],
+          vorschlaege:zwei?[{art:'loeschen',zeile_id:zwei.id,nr:2,daten:{},fundstelle:'Gespräch',begruendung:'Dublette von Nr 1.'}]:[]});
+      }
+      return ok({...body,quelle:'Gespräch'},{text:'In der Liste sind '+zeilen.length+' Zeilen; ausgewählt: '+(body.auswahl||[]).length+'.',hinweise:[],vorschlaege:[]});
+    }
     if(body.action==='vorschlaege'&&dok?.art==='klaerungsliste'){
       const eins=zeilen.find(z=>z.nr===1);
       return ok(body,{text:'Im Protokoll stehen zwei neue Klärungen und eine neue Frist.',hinweise:['TOP 9 betrifft die Bemusterung, keine Klärung.'],vorschlaege:[
