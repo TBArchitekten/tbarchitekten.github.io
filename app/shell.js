@@ -31,13 +31,15 @@ const shellKI=t=>{try{if(typeof window.MINDS_ASSISTANT_TEXT==='function')return 
 // Only «Zu bestätigen» carries a number; the web and the iPhone show the same count.
 const bandejaBadge='<span class="nav-badge hidden" data-bandeja-badge aria-hidden="true"></span>';
 // Nachrichten (30.11.2026): ungelesene Nachrichten aus Chats, deren Mitteilungen nicht aus sind.
+// In der Window-App (eigene Tableiste ohne Nachrichten) steht oben rechts ein Knopf dafür (Gari, 07.12.2026: «en el iPhone
+// no veo la sección de chat»); im Browser bleiben Seitenleiste und untere Leiste.
 const nachrichtenBadge='<span class="nav-badge hidden" data-nachrichten-badge aria-hidden="true"></span>';
 
 document.body.innerHTML = `
 <div class="app" id="app">
   <header class="topbar">
     <div class="topbar-brand"><div class="eyebrow">TBA OFFICE</div></div>
-    <div class="top-actions"><button id="menuButton" class="dots" aria-label="Menü">•••</button></div>
+    <div class="top-actions"><button id="nachrichtenKnopf" class="nn-kopfknopf" type="button" data-office-nachrichten aria-label="Nachrichten" title="Nachrichten" hidden><span class="nn-kopfknopf-icon" aria-hidden="true">${NAV_ICONS.nachrichten}${nachrichtenBadge}</span></button><button id="menuButton" class="dots" aria-label="Menü">•••</button></div>
   </header>
 
   <nav id="desktopLenses" class="desktop-lenses" aria-label="Office">

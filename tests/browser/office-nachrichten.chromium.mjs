@@ -148,10 +148,10 @@ const einfuegen=(page,sel)=>page.evaluate(sel=>{
 test('am Bildschirm: Liste, Gespräch, gelesen, Erwähnung, Faden, Realtime, An den Assistenten',async()=>{
   const {page,errors,vorher}=await boot();
   try{
-    assert.deepEqual(vorher,[true,true,true],'ohne Chat bleiben Seitenleiste, untere Leiste und Menü ohne «Nachrichten»');
+    assert.deepEqual(vorher,[true,true,true,true],'ohne Chat bleiben Seitenleiste, untere Leiste, Menü und der Knopf der Window-App ohne «Nachrichten»');
     await page.waitForFunction(()=>!document.querySelector('.lens-nav-item[data-nav="nachrichten"]').hidden);
     assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('[data-nachrichten-badge]')].map(b=>[b.textContent,b.classList.contains('hidden')])),
-      [['2',false],['2',false]],'zwei ungelesene im Projekt-Chat');
+      [['2',false],['2',false],['2',false]],'zwei ungelesene im Projekt-Chat (Seitenleiste, untere Leiste, Knopf der Window-App)');
 
     // Öffnen: am breiten Bildschirm gleich der erste Chat, der des Projekts.
     await page.click('.lens-nav-item[data-nav="nachrichten"]');
@@ -502,6 +502,27 @@ test('wie ein Chat am Handy: Antippen öffnet Reaktionen und Menü, keine Knöpf
     await page.tap('.nn-reagieren [data-nn-emoji="😂"]');
     await page.waitForSelector('[data-nn-id="m5"] .nn-reaktion.is-ich[data-nn-reaktion="😂"]');
     await foto(page,'chat-handy');
+    assert.deepEqual(errors,[]);
+  }finally{await page.close()}
+});
+
+test('in der Window-App: Knopf «Nachrichten» oben rechts mit den ungelesenen, öffnet die Nachrichten',async()=>{
+  // Gari, 07.12.2026: «en el iPhone no veo la sección de chat». Die App zeigt ihre eigene Tableiste ohne Nachrichten.
+  const {page,errors}=await boot({width:390,height:844,touch:true});
+  try{
+    await page.waitForFunction(()=>!document.querySelector('.main-nav-item[data-nav="nachrichten"]').hidden);
+    assert.equal(await page.isVisible('#nachrichtenKnopf'),false,'im Browser genügt die untere Leiste');
+    await page.evaluate(()=>{document.body.classList.add('window-app-shell');window.ISABELLA_APP.show('feed')});
+    assert.equal(await page.isVisible('#nachrichtenKnopf'),true);
+    assert.equal(await page.evaluate(()=>document.querySelector('#nachrichtenKnopf').nextElementSibling?.id),'menuButton','direkt vor dem Menü');
+    const r=await page.locator('#nachrichtenKnopf').boundingBox();
+    assert.ok(r.x+r.width>300&&r.y<120&&r.width>=44&&r.height>=44,'oben rechts, groß genug '+JSON.stringify(r));
+    assert.match(await page.textContent('#nachrichtenKnopf [data-nachrichten-badge]'),/^\d+$/);
+    await foto(page,'chat-app-heute');
+    await page.tap('#nachrichtenKnopf');
+    await page.waitForFunction(()=>document.body.dataset.section==='nachrichten');
+    await page.waitForSelector('[data-nn-chat="c0000000-0000-4000-8000-000000000002"]');
+    await foto(page,'chat-app-knopf');
     assert.deepEqual(errors,[]);
   }finally{await page.close()}
 });

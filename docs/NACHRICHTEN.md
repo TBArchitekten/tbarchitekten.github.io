@@ -14,6 +14,8 @@ Stand 07.12.2026. Gari, 29.11.2026: «Sí, empieza por los avisos para todos y e
 - **Reaktionen:** je Person eine; dieselbe noch einmal nimmt sie zurück, eine andere ersetzt sie. Unter der Nachricht steht jede mit ihrer Zahl (die Namen beim Darüberfahren); ein Tippen darauf reagiert genauso. Reaktionen machen eine Nachricht nicht «bearbeitet» und lösen keine Mitteilung aus;
 - **Antworten mit Zitat:** Die Antwort zeigt oben in der Blase kurz die Nachricht, auf die sie sich bezieht; ein Tippen auf das Zitat springt dorthin. Zitiert wird nur aus demselben Chat, auch im Faden.
 
+**In der Window-App (iPhone, 07.12.2026):** Die App hat ihre eigene Tableiste ohne «Nachrichten». Deshalb steht oben rechts neben dem Menü (•••) in jedem Bereich ein Knopf «Nachrichten» mit der Zahl der ungelesenen; außerdem «••• → Nachrichten». Im Browser bleiben Seitenleiste und untere Leiste.
+
 **Wie Slack:**
 - links die Chats (oben die Projekte, darunter die Direktnachrichten), mit der Zahl der ungelesenen Nachrichten und «@», wenn man erwähnt wurde;
 - rechts das Gespräch: Tage, Nachrichten derselben Person in Gruppen, «Neu» ab der letzten gelesenen Stelle;

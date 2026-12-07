@@ -99,7 +99,7 @@ test('die Seite schreibt nur über die Funktionen der Datenbank und zeigt Nachri
 
 test('Einbindung: Seite, Leiste, Menü, Abschnitt der App', () => {
   const index = read('app/index.html'), shell = read('app/shell.js'), app = read('app/app.js');
-  for (const v of ['./office-nachrichten.css?v=5', './office-nachrichten-kern.js?v=3', './office-nachrichten.js?v=4', './shell.js?v=office78', './app.js?v=office88'])
+  for (const v of ['./office-nachrichten.css?v=6', './office-nachrichten-kern.js?v=3', './office-nachrichten.js?v=4', './shell.js?v=office79', './app.js?v=office89'])
     assert.ok(index.includes(v), v);
   assert.ok(index.indexOf('office-nachrichten-kern.js') < index.indexOf('office-nachrichten.js?'), 'erst der Kern');
   assert.match(shell, /<section id="nachrichtenScreen" class="screen nachrichten-screen" data-screen="nachrichten" aria-label="Nachrichten">/);
@@ -192,4 +192,13 @@ test('Migration Reaktionen und Zitate: neue Spalten und Funktionen, nichts geän
   assert.match(s, /revoke all on function public\.office_chat_reagieren\(uuid, text\) from public, anon;/);
   assert.match(s, /grant execute on function public\.office_chat_senden_zitat\(uuid, text, uuid, uuid, uuid\[\], jsonb\) to authenticated;/);
   assert.ok(read('.github/workflows/verify.yml').includes('< tests/sql/office-chat-reaktionen-zitate-acceptance.sql'));
+});
+
+test('Window-App: Nachrichten oben rechts, weil die App ihre eigene Tableiste ohne Nachrichten hat',()=>{
+  const shell=read('app/shell.js'),css=read('app/office-nachrichten.css');
+  assert.match(shell,/<div class="top-actions"><button id="nachrichtenKnopf" class="nn-kopfknopf" type="button" data-office-nachrichten aria-label="Nachrichten" title="Nachrichten" hidden>/);
+  assert.match(css,/\.nn-kopfknopf\{display:none\}\nbody\.window-app-shell \.nn-kopfknopf:not\(\[hidden\]\)\{display:inline-grid;/);
+  // Sichtbar nur, wer chatten kann (dieselbe Regel wie für Menü und Leiste), Klick öffnet die Nachrichten.
+  assert.match(seite,/document\.querySelectorAll\('\[data-nav="nachrichten"\],\[data-office-nachrichten\]'\)\.forEach\(el=>\{el\.hidden=!darf\}\);/);
+  assert.match(seite,/document\.querySelectorAll\('\[data-office-nachrichten\]'\)\.forEach\(link=>link\.addEventListener\('click',e=>\{/);
 });

@@ -196,3 +196,13 @@
   .nn-glocke select{max-width:150px}
   .nn-nachricht{max-width:90%}
 }
+
+/* Window-App (07.12.2026): Knopf «Nachrichten» oben rechts, mit Zahl der ungelesenen; nur dort sichtbar. */
+.nn-kopfknopf{display:none}
+body.window-app-shell .nn-kopfknopf:not([hidden]){display:inline-grid;place-items:center;width:var(--m-touch,44px);height:var(--m-touch,44px);
+  padding:0;border:0;border-radius:999px;background:transparent;color:var(--m-ink);cursor:pointer;-webkit-tap-highlight-color:transparent}
+body.window-app-shell .nn-kopfknopf:active{background:var(--m-fill)}
+body.window-app-shell .app .minds-menu-slot:has(.nn-kopfknopf:not([hidden])){flex:0 0 auto;gap:2px}
+body.window-app-shell[data-section="nachrichten"] .nn-kopfknopf{color:var(--m-blue)}
+.nn-kopfknopf-icon{position:relative;display:inline-grid;place-items:center;width:22px;height:22px}
+.nn-kopfknopf-icon svg{width:22px;height:22px}

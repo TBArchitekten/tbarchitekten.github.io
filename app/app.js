@@ -508,6 +508,9 @@ function placeGlobalMenu(name){
   const desk=!!window.matchMedia?.('(min-width: 950px)')?.matches&&!!document.querySelector('[data-menu-slot="sidebar"]');
   const host=desk?document.querySelector('[data-menu-slot="sidebar"]'):name==='assistant'?$('.top-actions'):(document.querySelector('[data-menu-slot="'+name+'"]')||(OFFICE?$('.top-actions'):null));
   if(button&&host&&button.parentElement!==host)host.appendChild(button);
+  // Window-App (07.12.2026): «Nachrichten» steht direkt vor dem Menü, in jedem Bereich (nur dort sichtbar).
+  const chat=$('#nachrichtenKnopf');
+  if(chat&&button&&chat.nextElementSibling!==button)button.before(chat);
 }
 // Window iPhone app: the app shows its own tab bar (Chat · Ahora · Tiempo · Work · Bandeja)
 // and one shared page. The app chooses the section through the URL fragment

@@ -135,9 +135,9 @@ test('App: Ansicht «Aufgaben» im Kalender, eigene Klassen, schreibt nur die ei
   assert.match(block,/data-task-toggle=/);assert.match(block,/editItem\('task',b\.dataset\.awOpen\)/);
   assert.match(block,/aria-haspopup="menu"/);assert.match(block,/>Nicht mehr planen<\/button>/);
   const at=s=>html.indexOf(s);
-  assert.ok(at('./calendar-plan.js?v=office3')<at('./aufgaben-woche.js?v=1')&&at('./aufgaben-woche.js?v=1')<at('./app.js?v=office88'));
+  assert.ok(at('./calendar-plan.js?v=office3')<at('./aufgaben-woche.js?v=1')&&at('./aufgaben-woche.js?v=1')<at('./app.js?v=office89'));
   assert.ok(at('./minds-calendar-shell.css?v=5')<at('./kalender-aufgaben.css?v=3')&&at('./kalender-aufgaben.css?v=3')<at('./office.css?v='));
-  assert.match(html,/\.\/shell\.js\?v=office78/);
+  assert.match(html,/\.\/shell\.js\?v=office79/);
   const css=read('app/kalender-aufgaben.css').replace(/\/\*[\s\S]*?\*\//g,'');
   assert.doesNotMatch(css,/#[0-9a-f]{3,8}\b|rgba?\(/i,'nur Farben aus den Tokens');
 });
