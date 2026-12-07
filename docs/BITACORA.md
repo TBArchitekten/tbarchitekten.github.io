@@ -24,7 +24,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: node 815 grün. Browser: Anfrage im Panel am Desktop und in Heute am Telefon beantwortet, leeres Panel, «überfällig» öffnet Kalender «Aufgaben», `#section=feed` landet am Desktop im Schreibtisch, schmal → breit ebenso; Bildschirmfotos Desktop und Telefon angesehen. `office-avatar-3d` (Bilder je Sekunde) scheitert hier auch auf `main` (Software-WebGL unter Last), in CI grün.
 - Quedó pendiente o sin probar: «Bald fällig», «Demnächst» und das Wetter gibt es am Desktop nur noch über den Kalender; Nutzung mit vielen Einträgen (Panel höchstens 440 px, scrollt innen).
 - Riesgos o decisiones que necesitan a Gari: ob am Desktop eine Zeile «Nächste Frist» im Panel «Heute» fehlt.
-- PR: (folgt)
+- PR: #313
 
 ### 2026-12-07 · Projektstartvermerk: P-MUS wie in der Aufgabenbibliothek · Claude
 - Qué cambió y por qué: Gari (07.12., 08:28, «Sí, cámbialo»): Der Projektstartvermerk nannte bei P-MUS noch die Karte `L3.MUS.1`, die es seit v0.3.5 nicht mehr gibt. Jetzt steht dort der Text der Bibliothek: «Bei „nein“ entfallen in den Themenpaketen die Prüfpunkte zu Mustern; die Entscheidung stützt sich auf Datenblätter und Abbildungen.» Ein neuer Test hält Name und Wirkung jedes Parameters gleich mit der Bibliothek; noch ausgenommen und Gari vorgeschlagen: P-AGT (nennt die frühere Karte MAT.1) und P-THE (kürzer als in der Bibliothek). Die Ausnahme `L3.MUS.1` im Codes-Test ist weg.
