@@ -214,7 +214,7 @@ Deno.serve(async req=>{
       headers:{"Authorization":"Bearer "+secret,"Content-Type":"application/json"},
       body:JSON.stringify({
         model:MODEL,store:false,max_output_tokens:action==="vorschlaege"||gross?12000:action==="gespraech"?7000:5000,
-        reasoning:{effort:action==="vorschlaege"||action==="gespraech"?"medium":"low"},
+        reasoning:{effort:action==="vorschlaege"||action==="gespraech"?"high":"low"},
         instructions:anweisungen(aufgabe,art)+zusatz,
         input:[{role:"user",content:teile}],
         text:{format:{type:"json_schema",name:"office_dokumente_"+aufgabe+"_v1",strict:true,schema}}

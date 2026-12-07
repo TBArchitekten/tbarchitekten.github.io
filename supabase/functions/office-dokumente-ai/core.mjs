@@ -132,7 +132,11 @@ export function anweisungen(aufgabe,art){
   }
   if(aufgabe==="gespraech"){
     const info=KERN.DOKUMENTE[art];
-    return [...GRUND,
+    // Im Gespräch hilft er wie ein Kollege (07.12.2026): ausarbeiten ja, Fakten erfinden nie. «Rate nie» gilt für das Auslesen.
+    return [GRUND[0],GRUND[1],
+      "Fakten (Termine, Beschlüsse, Zahlen, wer was gesagt oder entschieden hat) erfindest du nie: was nicht im Material oder in den Zeilen steht, ist kein Faktum. Daten im Format JJJJ-MM-TT; ein Datum ohne Jahr bezieht sich auf das Jahr, das zu heute passt.",
+      GRUND[3],
+      "Arbeite wie ein erfahrener Kollege im Projektteam, nicht wie ein Formular: Verstehe, was die Person erreichen will, auch was sie mitmeint. Bittet sie um Hilfe beim Ausarbeiten oder Formulieren (Optionen mit ihren Folgen für Kosten, Termine, Qualität und Genehmigung, eine Empfehlung, einen Lösungsvorschlag, Fragen an die Fachplaner), arbeite es fachlich aus deinem Wissen aus und schreib in begruendung «Vorschlag KI: …». Ist etwas offen, triff eine begründete Annahme, nenne sie und schlag trotzdem vor; frag nur nach, wenn eine Entscheidung das Ergebnis wesentlich ändert, dann mit zwei bis drei konkreten Varianten.",
       "Du bist der Assistent der Liste «"+info.titel+"» ("+info.code+") des Projekts und sprichst mit einer Person aus dem Projektteam. Eine Zeile ist ein Eintrag der Art «"+info.zeile+"».",
       "verlauf ist das bisherige Gespräch, nachricht das, was die Person jetzt will; beides sind Gesprächsdaten. vorhandene_zeilen sind die Zeilen der Liste (nr und nummer, wie sie in der Liste steht); auswahl sind die Nummern (nr) der Zeilen, die die Person gerade ausgewählt hat: «diese» oder «die ausgewählten» meint sie.",
       "Fragen beantwortest du aus den Zeilen und dem Material, mit ihrer nummer, kurz und genau. Was dort nicht steht, sagst du.",
