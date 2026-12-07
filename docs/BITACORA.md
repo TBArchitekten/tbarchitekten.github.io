@@ -24,7 +24,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: node grün. Schon angelegte Projektstartvermerke behalten ihren Text (die Vorlage gilt beim Anlegen).
 - Quedó pendiente o sin probar: P-AGT und P-THE (Vorschlag an Gari).
 - Riesgos o decisiones que necesitan a Gari: P-AGT und P-THE angleichen?
-- PR: (folgt)
+- PR: #312
 
 ---
 
