@@ -1,4 +1,6 @@
-# TBA Office · Estado actual
+# TBA Office · Historial del estado (hasta el 07.12.2026)
+
+Este archivo ya no se actualiza: el estado actual está en `docs/ESTADO.md`; aquí está el detalle por fecha (búscalo con grep).
 
 **Stand 07.12.2026 · Claude · Chat ohne Kopfzeile:** Am Schreibtisch hat das große Chat-Panel keine Kopfzeile mehr: der Avatar steht ganz oben mittig, sein Name darunter (wie am Telefon); Griff und «–» schweben in den Ecken. Kein seitlicher Rollbalken mehr im Chat.
 
