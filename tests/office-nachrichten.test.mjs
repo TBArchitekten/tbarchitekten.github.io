@@ -99,7 +99,7 @@ test('die Seite schreibt nur über die Funktionen der Datenbank und zeigt Nachri
 
 test('Einbindung: Seite, Leiste, Menü, Abschnitt der App', () => {
   const index = read('app/index.html'), shell = read('app/shell.js'), app = read('app/app.js');
-  for (const v of ['./office-nachrichten.css?v=4', './office-nachrichten-kern.js?v=1', './office-nachrichten.js?v=3', './shell.js?v=office78', './app.js?v=office87'])
+  for (const v of ['./office-nachrichten.css?v=5', './office-nachrichten-kern.js?v=2', './office-nachrichten.js?v=4', './shell.js?v=office78', './app.js?v=office87'])
     assert.ok(index.includes(v), v);
   assert.ok(index.indexOf('office-nachrichten-kern.js') < index.indexOf('office-nachrichten.js?'), 'erst der Kern');
   assert.match(shell, /<section id="nachrichtenScreen" class="screen nachrichten-screen" data-screen="nachrichten" aria-label="Nachrichten">/);
@@ -134,4 +134,61 @@ test('Migration: Team liest, nur Funktionen schreiben, Mitteilungen zu den Zeite
   assert.match(s, /grant execute on function private\.office_chat_darf\(uuid\) to authenticated;/);
   const ci = read('.github/workflows/verify.yml');
   assert.ok(ci.includes('< tests/sql/office-nachrichten-acceptance.sql'));
+});
+
+// Wie ein Chat (07.12.2026, Gari: «que funcione más como un chat … cada mensaje de un color distinto, que pueda picarle y
+// poner emojis, picarle y responder o copiar»): Reaktionen je Person ein Emoji, Antworten mit Zitat, das Menü einer
+// Nachricht wie im Chat mit dem Assistenten. Rechte prüft tests/sql/office-chat-reaktionen-zitate-acceptance.sql in CI.
+test('Kern: Reaktionen zusammengezählt mit Namen, «Du» vorn; das Zitat kurz', () => {
+  const r = K.reaktionenListe({[A]: '👍', [B]: '👍', [C]: '😂', x: '', y: 3}, A, {[B]: 'Antonia Muster', [C]: 'Anna Maria Huber'});
+  assert.deepEqual(r, [{emoji: '👍', anzahl: 2, ich: true, namen: ['Du', 'Antonia']}, {emoji: '😂', anzahl: 1, ich: false, namen: ['Anna']}]);
+  assert.deepEqual(K.reaktionenListe(null, A, {}), []);
+  assert.deepEqual(K.reaktionenListe(['👍'], A, {}), [], 'nur ein Objekt zählt');
+  assert.equal(K.zitatKurz({text: 'Bitte  die\nPläne prüfen'}), 'Bitte die Pläne prüfen');
+  assert.equal(K.zitatKurz({text: 'x'.repeat(200)}).length <= 141, true);
+  assert.match(K.zitatKurz({text: 'Wort '.repeat(60)}), / …$/);
+  assert.equal(K.zitatKurz({geloescht_am: '2026-12-07T10:00:00Z', text: ''}), 'Nachricht gelöscht');
+  assert.equal(K.zitatKurz({text: '', dateien: [{name: 'Grundriss EG.pdf'}]}), 'Datei: Grundriss EG.pdf');
+  assert.deepEqual([...K.REAKTIONEN_SCHNELL], ['💗', '👍', '👎', '😂', '‼️', '✅'], 'dieselben wie im Chat mit dem Assistenten');
+  const app = read('app/app.js');
+  for (const e of K.REAKTIONEN_SCHNELL) assert.ok(app.includes(`{value:'${e}'`), e);
+  assert.ok(K.REAKTIONEN_MEHR.length >= 24 && K.REAKTIONEN_MEHR.every(e => !/[A-Za-z0-9<>&"'`\s]/.test(e) && [...e].length <= 16));
+});
+
+test('Seite: zwei Farben, Menü wie im Chat mit dem Assistenten, Reaktionen und Zitat über die Funktionen', () => {
+  const css = read('app/office-nachrichten.css');
+  assert.match(seite, /const SPALTEN='[^']*,reaktionen,zitat_von';/);
+  // Eigene rechts in Blau, die anderen links in Grau; nur Tokens.
+  assert.match(css, /\.nn-blase\{[^}]*background:var\(--m-fill\)/);
+  assert.match(css, /\.nn-nachricht\.is-ich \.nn-blase\{background:var\(--m-blue-soft-hover\)\}/, "eigene deutlich blau");
+  assert.match(css, /\.nn-nachricht\.is-ich\{align-items:flex-end\}/);
+  assert.doesNotMatch(css, /#[0-9a-fA-F]{3,6}\b/, 'nur Farben aus den Tokens');
+  // Dieselben Bausteine wie das Menü im Chat mit dem Assistenten (app.css).
+  assert.match(seite, /hinter\.className='reaction-backdrop nn-menue-teil'/);
+  assert.match(seite, /pop\.className='reaction-popover imessage-reactions nn-menue-teil nn-reagieren'/);
+  assert.match(seite, /menue\.className='message-action-menu nn-menue-teil nn-aktionen-menue'/);
+  assert.match(seite, /const liste=\[\['zitieren','Antworten'\]\];\n\s+if\(!imFaden&&!n\.antwort_auf&&c\?\.art==='projekt'\)liste\.push\(\['faden','Im Faden antworten'\]\);\n\s+liste\.push\(\['kopieren','Kopieren'\],\['assistent',KI\('An \{wen\}'\)\]\);\n\s+if\(n\.user_id===ich\)liste\.push\(\['bearbeiten','Bearbeiten'\],\['loeschen','Löschen'\]\);/);
+  // Geschrieben wird nur über die Funktionen; wer Text markiert, öffnet nichts.
+  assert.match(seite, /sb\(\)\.rpc\('office_chat_reagieren',\{p_nachricht:id,p_emoji:emoji\|\|null\}\)/);
+  assert.match(seite, /sb\(\)\.rpc\('office_chat_senden_zitat',\{p_chat:chat,p_text:text,p_zitat:zitiert,p_antwort_auf:antwortAuf,p_erwaehnt:erwaehnt,p_dateien:dateien\}\)/);
+  assert.match(seite, /if\(!blase\|\|String\(window\.getSelection\?\.\(\)\|\|''\)\.trim\(\)\)return;/);
+  assert.doesNotMatch(seite, /\.from\('office_chat_nachrichten'\)\.(insert|update|upsert|delete)/);
+});
+
+test('Migration Reaktionen und Zitate: neue Spalten und Funktionen, nichts geändert oder gelöscht', () => {
+  const m = read('supabase/migrations/20261207120000_office_chat_reaktionen_zitate.sql'), s = ohneKommentar(m);
+  assert.doesNotMatch(s, /^\s*(drop|truncate|delete)\b/im, 'nichts wird gelöscht');
+  assert.doesNotMatch(s, /alter\s+table[^;]*\bdrop\b/i);
+  assert.doesNotMatch(s, /create or replace function public\.office_chat_senden\(/, 'office_chat_senden bleibt, wie sie ist');
+  assert.match(s, /add column reaktionen jsonb not null default '\{\}'::jsonb/);
+  assert.match(s, /add column zitat_von uuid references public\.office_chat_nachrichten\(id\) on delete set null;/);
+  for (const f of ['office_chat_reagieren', 'office_chat_senden_zitat']) {
+    const teil = s.slice(s.indexOf('create function public.' + f));
+    assert.match(teil.slice(0, teil.indexOf('$$;')), /security definer\nset search_path = ''/, f);
+  }
+  assert.match(s, /if v_n\.id is null or not private\.office_chat_darf\(v_n\.chat_id\) then/);
+  assert.match(s, /v_n := public\.office_chat_senden\(p_chat, p_text, p_antwort_auf, p_erwaehnt, p_dateien\);/);
+  assert.match(s, /revoke all on function public\.office_chat_reagieren\(uuid, text\) from public, anon;/);
+  assert.match(s, /grant execute on function public\.office_chat_senden_zitat\(uuid, text, uuid, uuid, uuid\[\], jsonb\) to authenticated;/);
+  assert.ok(read('.github/workflows/verify.yml').includes('< tests/sql/office-chat-reaktionen-zitate-acceptance.sql'));
 });

@@ -1,7 +1,9 @@
 /* TBA Office · Nachrichten, der reine Kern (30.11.2026, Claude, auf Wunsch von Gari: «El chat que funcione como Slack o
    Teams, como tú prefieras»). Ohne DOM und ohne Netz, im Browser und in Node prüfbar: Tage und Uhrzeiten, Gruppen
    aufeinanderfolgender Nachrichten (wie Slack), Text mit Links und @Erwähnungen (immer erst maskiert), wen eine Nachricht
-   erwähnt, die Vorschau in der Liste, Initialen und Dateigrößen. */
+   erwähnt, die Vorschau in der Liste, Initialen und Dateigrößen.
+   Wie ein Chat (07.12.2026, Gari: «que funcione más como un chat … poner emojis, responder, copiar»): Reaktionen (je
+   Person ein Emoji) zusammengezählt mit den Namen, und der kurze Text eines Zitats. */
 (function(root,factory){
   const api=factory();
   if(typeof module==='object'&&module.exports)module.exports=api;
@@ -134,8 +136,35 @@ function zusammen(alt,neu){
   return [...map.values()].sort((a,b)=>new Date(a.created_at)-new Date(b.created_at)||String(a.id).localeCompare(String(b.id)));
 }
 
+// Reaktionen: dieselben schnellen wie im Chat mit dem Assistenten, dazu eine kleine Auswahl für «+».
+const REAKTIONEN_SCHNELL=Object.freeze(['💗','👍','👎','😂','‼️','✅']);
+const REAKTIONEN_MEHR=Object.freeze(['❤️','🙏','👏','🔥','🎉','💯','👀','🤝','💪','🙌','😊','😅','🙈','🤔','😮','😢','👌','✌️',
+  '☕','💡','📌','📐','✏️','📎','⏰','✔️','❌','⚠️','🏗️','🏠']);
+// {user_id: emoji} → [{emoji, anzahl, ich, namen}], die häufigsten zuerst; «Du» steht vorn.
+function reaktionenListe(reaktionen,ich,namen){
+  const aus=new Map();
+  for(const [uid,emoji] of Object.entries(reaktionen&&typeof reaktionen==='object'&&!Array.isArray(reaktionen)?reaktionen:{})){
+    if(typeof emoji!=='string'||!emoji.trim())continue;
+    const e=aus.get(emoji)||{emoji,anzahl:0,ich:false,namen:[]};
+    e.anzahl++;
+    if(uid===ich){e.ich=true;e.namen.unshift('Du')}
+    else e.namen.push(String(namen?.[uid]||'Ehemaliges Mitglied').trim().split(/\s+/)[0]);
+    aus.set(emoji,e);
+  }
+  return [...aus.values()].sort((a,b)=>b.anzahl-a.anzahl);
+}
+// Der kurze Text eines Zitats: der Anfang der Nachricht, sonst ihre erste Datei; gelöscht heißt gelöscht.
+function zitatKurz(n,max=140){
+  if(!n)return '';
+  if(n.geloescht_am)return 'Nachricht gelöscht';
+  const t=String(n.text||'').replace(/\s+/g,' ').trim();
+  if(t)return t.length>max?t.slice(0,max-1).trimEnd()+' …':t;
+  const d=Array.isArray(n.dateien)?n.dateien[0]:null;
+  return d?'Datei: '+(d.name||'Datei'):'';
+}
+
 const sicherDateiname=name=>String(name||'datei').replace(/[^a-zA-Z0-9._-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,150)||'datei';
 
 return Object.freeze({esc,tagLabel,uhrzeit,gruppieren,namenListe,erwaehnungenAus,textHtml,erwaehnungImGange,vorschlaege,
-  initialen,vorschau,groesse,zusammen,sicherDateiname,tagSchluessel});
+  initialen,vorschau,groesse,zusammen,sicherDateiname,tagSchluessel,REAKTIONEN_SCHNELL,REAKTIONEN_MEHR,reaktionenListe,zitatKurz});
 });

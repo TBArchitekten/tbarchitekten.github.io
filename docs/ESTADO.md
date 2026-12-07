@@ -61,7 +61,7 @@ TBA Office ist die interne Seite von Titus Bernhard Architekten (GitHub Pages, �
 - Kennt die Änderungen in den Projekten (`office_projekt_ereignisse`, 180 Tage) und schreibt von sich aus nur in den eigenen Kontaktzeiten.
 - Der alte Rückweg `office-assistant` (`tba_office_chat_backend=legacy`) bleibt als Ersatz.
 
-**Nachrichten** (`docs/NACHRICHTEN.md`): Chat je Projekt und Direktnachrichten, Fäden, Erwähnungen, Dateien; Mitteilungen über `office-push` (iPhone über APNs, Browser über Web Push) in den Zeiten der Person.
+**Nachrichten** (`docs/NACHRICHTEN.md`): Chat je Projekt und Direktnachrichten, wie ein Chat (eigene Blasen blau, andere grau; Tippen: Reaktionen, Antworten mit Zitat, Kopieren), Fäden, Erwähnungen, Dateien; Mitteilungen über `office-push` (iPhone über APNs, Browser über Web Push) in den Zeiten der Person.
 
 **Connectoren**
 - `office-mcp`: Claude-Connector «TBA Office» (OAuth, Login der Person, Projektakte nur fürs Projektteam; `docs/OFFICE-CONNECTOR.md`).

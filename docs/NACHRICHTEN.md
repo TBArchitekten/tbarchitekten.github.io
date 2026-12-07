@@ -1,6 +1,6 @@
 # Nachrichten und Mitteilungen
 
-Stand 30.11.2026. Gari, 29.11.2026: «Sí, empieza por los avisos para todos y el chat, con Bernried como piloto. El chat que funcione como Slack o Teams, como tú prefieras.» Teams bleibt für Videoanrufe und für das, was das ganze Büro betrifft; der Chat im Office gehört zum Projekt: zu seinem Team, seinem Desktop und den Assistenten.
+Stand 07.12.2026. Gari, 29.11.2026: «Sí, empieza por los avisos para todos y el chat, con Bernried como piloto. El chat que funcione como Slack o Teams, como tú prefieras.» Teams bleibt für Videoanrufe und für das, was das ganze Büro betrifft; der Chat im Office gehört zum Projekt: zu seinem Team, seinem Desktop und den Assistenten.
 
 ## Was es gibt
 
@@ -8,13 +8,19 @@ Stand 30.11.2026. Gari, 29.11.2026: «Sí, empieza por los avisos para todos y e
 
 **Direktnachrichten** mit einer Person oder einer kleinen Runde (zwei bis acht Personen). Dieselbe Runde ist immer derselbe Chat. Nur die Teilnehmenden lesen sie.
 
+**Wie ein Chat** (seit 07.12.2026; Gari: «que funcione más como un chat … que cada mensaje salga de un color distinto, que pueda picarle y poner emojis, picarle y responder o copiar»):
+- die eigenen Nachrichten rechts in Blau, die der anderen links in Grau, die Uhrzeit klein in der Blase; in Runden mit mehr als zwei Personen stehen Bild und Name über den Nachrichten der anderen;
+- ein Tippen (am PC ein Klick) auf eine Nachricht öffnet dasselbe Menü wie im Chat mit dem Assistenten: oben die Reaktionen (💗 👍 👎 😂 ‼️ ✅, «+» für mehr), darunter «Antworten», «Im Faden antworten» (nur im Projekt-Chat), «Kopieren», «An Samantha» und bei den eigenen Nachrichten «Bearbeiten» und «Löschen». Am PC stehen Reagieren, Antworten und «…» auch neben der Nachricht, sobald die Maus darüber ist. Wer Text markiert, öffnet nichts;
+- **Reaktionen:** je Person eine; dieselbe noch einmal nimmt sie zurück, eine andere ersetzt sie. Unter der Nachricht steht jede mit ihrer Zahl (die Namen beim Darüberfahren); ein Tippen darauf reagiert genauso. Reaktionen machen eine Nachricht nicht «bearbeitet» und lösen keine Mitteilung aus;
+- **Antworten mit Zitat:** Die Antwort zeigt oben in der Blase kurz die Nachricht, auf die sie sich bezieht; ein Tippen auf das Zitat springt dorthin. Zitiert wird nur aus demselben Chat, auch im Faden.
+
 **Wie Slack:**
 - links die Chats (oben die Projekte, darunter die Direktnachrichten), mit der Zahl der ungelesenen Nachrichten und «@», wenn man erwähnt wurde;
 - rechts das Gespräch: Tage, Nachrichten derselben Person in Gruppen, «Neu» ab der letzten gelesenen Stelle;
 - **Antworten im Faden** neben dem Gespräch, damit ein Thema nicht den ganzen Chat füllt;
 - **@Erwähnungen**: «@» und die ersten Buchstaben schlagen die Personen des Chats vor;
 - Links werden klickbar; HTML aus einer Nachricht wird nie ausgeführt;
-- die eigene Nachricht lässt sich bearbeiten («bearbeitet») und löschen («Nachricht gelöscht», Antworten bleiben stehen);
+- die eigene Nachricht lässt sich bearbeiten («bearbeitet», direkt in der Blase) und löschen («Nachricht gelöscht», Antworten bleiben stehen);
 - am Handy erst die Liste, dann das Gespräch; Enter macht dort eine neue Zeile, am PC schickt Enter (Umschalt+Enter: neue Zeile).
 
 **Dateien** im Projekt-Chat landen im Desktop des Projekts, Ordner «Aus dem Chat» (bis 50 MB je Datei, zehn auf einmal). Der Chat zeigt nur den Link; die Datei bleibt im Desktop, auch wenn die Nachricht gelöscht wird. In Direktnachrichten gibt es keine Dateien.
@@ -38,14 +44,14 @@ Einen Projekt-Chat richtet die Projektleitung ein («+» → «Chat für ein Pro
 
 ## Technik
 
-- Tabellen `office_chats`, `office_chat_teilnehmer`, `office_chat_nachrichten`, `office_chat_lesestand` (Migration `office_nachrichten`), alle mit RLS über `private.office_chat_darf`. Geschrieben wird nur über die Funktionen `office_chat_projekt_einrichten`, `office_chat_direkt`, `office_chat_senden`, `office_chat_bearbeiten`, `office_chat_loeschen`, `office_chat_gelesen`, `office_chat_mitteilungen`; gelesen über `office_chat_uebersicht`, `office_chat_moeglich` und die Tabelle der Nachrichten mit den Rechten der Person.
+- Tabellen `office_chats`, `office_chat_teilnehmer`, `office_chat_nachrichten`, `office_chat_lesestand` (Migration `office_nachrichten`), alle mit RLS über `private.office_chat_darf`. Geschrieben wird nur über die Funktionen `office_chat_projekt_einrichten`, `office_chat_direkt`, `office_chat_senden`, `office_chat_bearbeiten`, `office_chat_loeschen`, `office_chat_gelesen`, `office_chat_mitteilungen`, seit 07.12.2026 auch `office_chat_reagieren` (Spalte `reaktionen`: je Person ein Emoji) und `office_chat_senden_zitat` (Spalte `zitat_von`; ruft `office_chat_senden`, damit Rechte, Erwähnungen, Dateien und Mitteilungen dieselben bleiben; Migration `office_chat_reaktionen_zitate`); gelesen über `office_chat_uebersicht`, `office_chat_moeglich` und die Tabelle der Nachrichten mit den Rechten der Person.
 - Neue und geänderte Nachrichten kommen über Supabase Realtime (`postgres_changes` auf `office_chat_nachrichten`, mit derselben Regel zum Lesen); ohne Realtime fragt die Seite alle 4 Sekunden nach, solange sie offen ist, sonst jede Minute (im Hintergrund alle fünf).
 - Mitteilungen gehen über die Warteschlange `office_push_nachrichten` (art «hinweis», ziel «chat») an `office-push`, das iPhones (APNs) und Browser (Web Push) beliefert; Zeiten aus `office_push_zeiten`, Geräte aus `office_push_browser` (Migration `office_mitteilungen_browser`).
-- Seite: `app/office-nachrichten.js` (Aufbau, Daten, Ereignisse), `app/office-nachrichten-kern.js` (reine Funktionen: Tage, Gruppen, Erwähnungen, maskierter Text), `app/office-nachrichten.css`; Mitteilungen `app/office-mitteilungen.js` und `app/sw.js`.
-- Tests: `tests/office-nachrichten.test.mjs`, `tests/browser/office-nachrichten.chromium.mjs`, `tests/sql/office-nachrichten-acceptance.sql`.
+- Seite: `app/office-nachrichten.js` (Aufbau, Daten, Ereignisse), `app/office-nachrichten-kern.js` (reine Funktionen: Tage, Gruppen, Erwähnungen, maskierter Text, Reaktionen, Zitat), `app/office-nachrichten.css`; Mitteilungen `app/office-mitteilungen.js` und `app/sw.js`.
+- Tests: `tests/office-nachrichten.test.mjs`, `tests/browser/office-nachrichten.chromium.mjs`, `tests/sql/office-nachrichten-acceptance.sql`, `tests/sql/office-chat-reaktionen-zitate-acceptance.sql`.
 
 ## Noch nicht
 
 - Der Assistent liest den Chat nicht von selbst; er sieht nur, was man ihm gibt.
-- Suche im Chat, Reaktionen und angeheftete Nachrichten.
+- Suche im Chat und angeheftete Nachrichten.
 - In der Window-App öffnet ein Tippen auf eine Chat-Mitteilung den Assistenten, nicht den Chat.
