@@ -248,6 +248,48 @@ for(const [art,viewport,kasten] of [['Schreibtisch am Desktop',{width:1400,heigh
 }
 
 
+// Für die Entscheidungsliste (07.12.2026, Gari: «y en «Braucht Sie» de la Projektleitung»): was die KI aus dem
+// Projektwissen in der Entscheidungsliste vorschlägt, steht unter «Braucht Sie», mit Frage und Fundstelle; «Verwerfen»
+// schreibt nur den Status, «In der Liste ansehen» führt nach Work in die Listen des Projekts.
+test('Braucht Sie: ein Vorschlag für die Entscheidungsliste aus dem Projektwissen',async()=>{
+  const page=await browser.newPage({viewport:{width:390,height:844}});
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase/,r=>r.fulfill({contentType:'text/javascript',body:fake}));
+  await page.route(/supabase\.co|fonts\.(googleapis|gstatic)/,r=>r.abort());
+  await page.addInitScript(()=>{window.__fakeRows={
+    office_projektdokument_vorschlaege:[{id:'44444444-4444-4444-8444-444444444444',created_at:'2026-12-07T21:00:00Z',
+      daten:{herkunft:'Projektwissen',thema:'Bodenbelag Bad',frage:'Welcher Belag im Bad: Feinsteinzeug oder Terrazzo?',status:'vorbereitet'},
+      fundstelle:'Projektwissen · Seite „Bäder“',begruendung:'Laut Protokoll ist Terrazzo gewünscht; bitte in der Liste eintragen.',
+      office_projektdokumente:{project_id:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',art:'entscheidungsliste'}}]}});
+  await page.goto(`http://localhost:${server.address().port}/app/`);
+  try{
+    await page.evaluate(()=>window.ISABELLA_APP?.show?.('feed'));
+    const karte=page.locator('#ahoraInbox .ahora-listenvorschlag');
+    await karte.waitFor({timeout:10000});
+    const text=await karte.innerText();
+    assert.match(text,/Für die Entscheidungsliste · Mo 07\.12\. · Beispielhaus/i);
+    assert.match(text,/Bodenbelag Bad/);assert.match(text,/Feinsteinzeug oder Terrazzo\?/);
+    assert.match(text,/Fundstelle: Projektwissen · Seite „Bäder“/);assert.match(text,/Terrazzo gewünscht/);
+    assert.match(await page.locator('#ahoraInbox .ahora-count').innerText(),/1 Entscheidung/);
+    await karte.locator('[data-ahora-listenvorschlag-verwerfen]').click();
+    await page.waitForFunction(()=>(window.__writes||[]).some(w=>w.table==='office_projektdokument_vorschlaege'));
+    const w=await page.evaluate(()=>window.__writes.filter(w=>w.table==='office_projektdokument_vorschlaege'));
+    assert.deepEqual(w.map(x=>[x.op,x.value]),[['update',{status:'verworfen'}]]);
+    await page.locator('#ahoraInbox .ahora-meldung',{hasText:'Vorschlag verworfen.'}).waitFor();
+    // Ansehen: Work mit den Listen des Projekts.
+    await page.evaluate(()=>window.MINDS_AHORA.inbox&&window.ISABELLA_APP.show('feed'));
+    const knopf=page.locator('#ahoraInbox [data-ahora-listenvorschlag-oeffnen]');
+    await knopf.waitFor({timeout:10000});
+    await knopf.click();
+    await page.waitForFunction(()=>document.body.dataset.section==='work');
+    assert.equal(await page.evaluate(()=>localStorage.getItem('minds-work-view')),'listen');
+    assert.equal(await page.evaluate(()=>localStorage.getItem('minds-work-project')),'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
+    assert.deepEqual(errors,[]);
+  }finally{await page.close()}
+});
+
+
 // Schreibtisch statt Heute am Desktop (07.12.2026, Gari: «Has la C»): ohne offene Punkte ist «Braucht Sie» nur ein Satz;
 // das Panel «Heute» nennt Überfälliges, und der Hinweis führt zu Kalender «Aufgaben».
 test('Schreibtisch: «Braucht Sie» leer nur ein Satz, «überfällig» führt zu Kalender «Aufgaben»',async()=>{

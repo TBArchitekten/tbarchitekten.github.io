@@ -28,7 +28,7 @@ test('rein: eine entschiedene Entscheidung ist nie löschbar; Zusammenfassung; l
 
 test('Seite: der Assistent statt «KI fragen», in jeder Liste; die Brücke zur Liste',()=>{
   const html=read('projektdokumente.html'),js=read('projektdokumente.js'),as=read('listen-assistent.js');
-  const fenster=html.indexOf('assistant-window.js?v='),assistent=html.indexOf('listen-assistent.js?v=office1'),seite=html.indexOf('projektdokumente.js?v=office30');
+  const fenster=html.indexOf('assistant-window.js?v='),assistent=html.indexOf('listen-assistent.js?v=office1'),seite=html.indexOf('projektdokumente.js?v=office31');
   assert.ok(fenster>0&&fenster<assistent&&assistent<seite,'Fenster, Assistent, dann die Seite');
   assert.match(html,/assistant-surface\.css\?v=office39/);
   assert.doesNotMatch(js,/data-act="romy">KI fragen</,'kein «KI fragen» mehr in der Liste');

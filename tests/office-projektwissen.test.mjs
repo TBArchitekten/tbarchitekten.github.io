@@ -82,11 +82,13 @@ test('Migration: schärfere Regel für Entscheidungen, nur der Abschnitt, nur we
   const code=sql.replace(/\$regeln\$[\s\S]*?\$regeln\$/,'').replace(/--[^\n]*/g,'');
   assert.deepEqual([...code.matchAll(/\b(update|insert|delete|drop|truncate|alter|grant|revoke|create)\b/gi)].map(m=>m[1].toLowerCase()),['update']);
   assert.match(code,/update public\.office_wissen_regeln set text = /);
-  // Der Connector sagt dasselbe.
+  // Der Connector sagt dasselbe; seit dem 07.12.2026 (Gari: «decidir en un solo sitio») gehen Entscheidungen der
+  // Bauherrschaft in die Entscheidungsliste (propose_decision), record_decision bleibt der Projektleitung.
   const ts=read('supabase/functions/office-mcp/index.ts');
-  assert.match(ts,/\(4\) record_decision only for what binds the project \(what is planned or built, scope, costs, dates, the client's specifications\), never for the team's working rules/);
-  assert.match(ts,/a recommendation to the client stays proposed until the client agrees;/);
-  assert.match(ts,/Only what binds the project \(design, scope, costs, dates, the client's specifications\); team working rules go on the page instead\./);
+  assert.match(ts,/\(4\) decisions bind the project \(what is planned or built, scope, costs, dates, the client's specifications\), never the team's working rules/);
+  assert.match(ts,/What the client \(Bauherrschaft\) decides is decided in one place, the Entscheidungsliste: propose it there with propose_decision/);
+  assert.match(ts,/record_decision only for what the project lead decides about the office's own planning, beschlossen only if the lead decided it explicitly;/);
+  assert.match(ts,/Record a decision of the project lead about the office's own planning: what, when \(datum YYYY-MM-DD\), origin\. What the client \(Bauherrschaft\) decides or has decided never goes here: propose it in the Entscheidungsliste with propose_decision\. Team working rules go on the page instead\./);
   // Die Oberfläche zeigt, was aus einer alten Entscheidung wurde.
   const js=read('app/office-wissen.js');
   assert.match(js,/Keine Projektentscheidung, sondern Arbeitsweise des Teams: steht auf der Seite /);
@@ -310,7 +312,7 @@ test('Oberfläche: Reiter «Wissen» neben Panorama, geladen vor work.js, liest 
   assert.match(work,/:view==='knowledge'\?\(OFFICE\?renderWissen\(\):renderKnowledge\(\)\)/);
   assert.match(work,/isCurrent:\(\)=>current===workRenderVersion&&view==='knowledge'&&project\?\.id===id/);
   assert.ok(index.indexOf('<script src="./office-wissen.js?v=office8"></script>')>0);
-  assert.ok(index.indexOf('./office-wissen.js?v=office8')<index.indexOf('./work.js?v=office83'),'vor work.js');
+  assert.ok(index.indexOf('./office-wissen.js?v=office8')<index.indexOf('./work.js?v=office84'),'vor work.js');
   assert.match(index,/<link rel="stylesheet" href="\.\/office-wissen\.css\?v=office3">/);
   // Keine direkten Schreibzugriffe; nur die Funktionen für das Team (seit 01.12.2026 auch «Passt so» im Abgleich der Fristen).
   assert.doesNotMatch(js,/\.(insert|update|upsert|delete)\(/);

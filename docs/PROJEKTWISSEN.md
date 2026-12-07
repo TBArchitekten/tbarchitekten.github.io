@@ -11,7 +11,7 @@ Was es nicht ist: Der **Desktop** bleibt der Dateiserver des Büros (PDFs und Pl
 1. öffnet das Projekt (`open_project`: Seiten, Entscheidungen, offene Beiträge, Neues),
 2. teilt das Wissen aus dem Chat als **Beitrag** (`share_knowledge`): vollständig, auf Deutsch, mit Herkunft; der Beitrag bleibt unverändert,
 3. arbeitet es in die **Seiten** ein (`read_page`, dann `write_page`): jede betroffene Seite wird als aktueller Stand neu geschrieben, Zusammengehöriges zusammengeführt, Verwandtes mit `[[Titel]]` verknüpft, Widersprüche benannt,
-4. hält **Entscheidungen** fest (`record_decision`),
+4. schlägt **Entscheidungen der Bauherrschaft** in der Entscheidungsliste vor (`propose_decision`, mit Fundstelle) und hält Entscheidungen der Projektleitung zur eigenen Planung fest (`record_decision`),
 5. sagt in drei bis fünf Zeilen, was sich geändert hat.
 
 Auf Wunsch («Wissen pflegen») liest Claude alle Seiten, führt Doppeltes zusammen, ersetzt Überholtes und arbeitet offene Hinweise ein.
@@ -24,6 +24,13 @@ Auf Wunsch («Wissen pflegen») liest Claude alle Seiten, führt Doppeltes zusam
 - Was in der **Entscheidungsliste** auf «entschieden» steht, steht unter «Entscheidungen» als beschlossen, mit Herkunft «Entscheidungsliste E-03», dem Entscheider und einem Link zur Zeile, ohne zweite Bestätigung. Der Eintrag folgt der Liste (Migration `office_entscheidungsliste_ins_wissen`): ändert sich die Zeile, ändert er sich; geht sie zurück oder wird sie gelöscht, steht er unter «ersetzt» mit dem Grund. Im Projektwissen ersetzt ihn nichts; geändert wird er in der Liste.
 - Was in den übrigen Listen und in den Texten des Projektstarts an einem Tag geklärt, beantwortet oder festgehalten wurde, teilt die geplante Aufgabe «Listen ins Wissen» (werktags 22:41, mit Garis Konto) als Beitrag; die Pflege um 22:54 arbeitet ihn ein.
 - Der Assistent liest die Listen und Texte auch direkt (`read_project_list`).
+
+**Entscheidungen der Bauherrschaft an einem Ort** (seit dem 07.12.2026, Gari: «decidir en un solo sitio, como acordamos el 29.11»):
+- Was die Bauherrschaft entscheidet (oder laut einer Quelle schon entschieden hat), schlägt die KI in der **Entscheidungsliste** vor statt es im Wissen festzuhalten: eine neue Zeile in Blau, Herkunft «Projektwissen», mit Fundstelle wie «Projektwissen · Seite „Bäder“» (`propose_decision`, Funktion `office_entscheidung_vorschlagen`). Nie eine Entscheidung; dieselbe Frage zweimal legt nichts an.
+- Die Projektleitung sieht diese Vorschläge in Heute unter **«Braucht Sie»** («Für die Entscheidungsliste»): «In der Liste ansehen» öffnet die Liste, dort übernehmen, ergänzen und entscheiden; «Verwerfen» auch direkt auf der Karte.
+- Eine im Wissen vorgeschlagene Entscheidung, die der Bauherrschaft zusteht, wandert in die Liste und tritt im Wissen zurück (ersetzt, mit Vermerk im Verlauf).
+- Die nächtliche Pflege sucht auf den Seiten nach offenen Entscheidungen der Bauherrschaft, die noch nicht in der Liste stehen, und schlägt sie dort vor.
+- In der Entscheidungsliste filtert **«Thema»** die Zeilen (mit der Zahl je Thema).
 
 **Im Office:** Work → Reiter **Wissen** (gleich neben Panorama).
 

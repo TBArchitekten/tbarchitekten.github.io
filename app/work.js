@@ -1017,7 +1017,7 @@ const WORK_TOOLS={
  // Dialog (listenAblauf, einmal).
  listen:{page:'../projektdokumente.html',name:'Listen',single:true,
   src:pid=>{const p={projekt:pid};if(listenAblauf){p.ablauf=listenAblauf;listenAblauf=null}
-   else if(listenZiel&&/^[a-z]{3,30}$/.test(listenZiel.liste)&&/^[0-9a-f-]{36}$/i.test(listenZiel.zeile)){p.liste=listenZiel.liste;p.zeile=listenZiel.zeile}
+   else if(listenZiel&&/^[a-z]{3,30}$/.test(listenZiel.liste)){p.liste=listenZiel.liste;if(/^[0-9a-f-]{36}$/i.test(listenZiel.zeile||''))p.zeile=listenZiel.zeile}
    listenZiel=null;return '../projektdokumente.html?'+new URLSearchParams(p)}},
  mustermappe:{page:'../projektdokumente.html',name:'Mustermappe',idParam:'vorlage',load:loadMustermappen,
   none:'Für dieses Projekt gibt es noch keine Mustermappe.',create:'Mustermappe anlegen',add:'Neue Mustermappe',
@@ -2260,7 +2260,16 @@ async function sendThreadMessage(thread,overrideMessage=null){
   }
 }
 
-window.MINDS_WORK={akte:{card:akteCard,toConfirm:akteToConfirm,decide:saveAkteDecision,toTask:saveAkteTask},
+// Eine Liste eines Projekts öffnen, von außerhalb von Work (07.12.2026, «Braucht Sie»: «In der Liste ansehen»). Eine schon
+// offene Seite der Listen wird vorher gespeichert und lädt mit der Liste neu.
+function openListe(key,liste,zeile=''){
+ if(!key||!/^[a-z]{3,30}$/.test(String(liste||'')))return;
+ listenZiel={liste:String(liste),zeile:String(zeile||'')};
+ const offen=$$('#workToolHost [data-work-tool-pane="listen"] iframe');
+ if(!offen.length){window.MINDS_WORK.open(key,'listen');return}
+ void Promise.all(offen.map(f=>flushToolFrame(f).then(()=>f.remove()))).then(()=>window.MINDS_WORK.open(key,'listen'));
+}
+window.MINDS_WORK={akte:{card:akteCard,toConfirm:akteToConfirm,decide:saveAkteDecision,toTask:saveAkteTask},openListe,
   fuerDich:{karte:fuerDichKarte,binden:fuerDichBinden},render,open:(key,nextView='overview')=>{if(key){if(key!==projectKey)retireToolPanes();if(isMusterPlanner())history.replaceState(null,'','#section=work');projectKey=key;localStorage.setItem('minds-work-project',key)}view=nextView;localStorage.setItem('minds-work-view',view);folderId=null;activeThreadId=null;if(document.body.dataset.section==='work')void render()},refresh:()=>document.body.dataset.section==='work'?render():null,context:()=>project?{name:project.name,key:project.client_key,active:document.body.dataset.section==='work',view,thread_id:activeThreadId||null}:null};
 if(document.body.dataset.section==='work'&&typeof setTimeout==='function')setTimeout(()=>{if(!bound)void render()},0);
 })();

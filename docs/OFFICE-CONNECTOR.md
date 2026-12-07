@@ -27,7 +27,8 @@ Permite que Claude (claude.ai en web, escritorio y móvil) trabaje dentro de TBA
 | `open_topic` | lectura | Un tema de la Projektakte (solo con pertenencia al equipo) |
 | `share_knowledge` | escritura | Comparte con el proyecto lo trabajado en el chat, como aporte sin cambios y con su origen |
 | `read_page`, `write_page` | lectura / escritura | Lee una página del Projektwissen; la escribe como estado actual (la versión anterior queda en el historial; con `basis` no pisa lo que otro escribió mientras tanto) |
-| `record_decision` | escritura | Solo lo que vincula al proyecto (diseño, alcance, costes, fechas, lo que fija el Bauherr); las reglas de trabajo del equipo van a la página. «beschlossen» solo si lo decidió quien tiene que decidirlo (una recomendación al Bauherr queda propuesta hasta que la acepta) y quien lo anota dirige el proyecto |
+| `propose_decision` | escritura | Lo que decide el Bauherr (o ya decidió según una fuente) se decide en un solo sitio, la Entscheidungsliste (07.12.2026): la propone allí como fila nueva, azul, con Fundstelle («Projektwissen · Seite …»); la Projektleitung la ve en «Braucht Sie», la acepta, la completa y anota la decisión en la lista. Nunca una decisión; la misma pregunta dos veces no se crea. `wissen_entscheidung`: una decisión propuesta del Wissen que es del Bauherr pasa a la lista y sale del Wissen |
+| `record_decision` | escritura | Solo lo que la Projektleitung decide sobre la planificación propia; lo del Bauherr va con `propose_decision` a la Entscheidungsliste. Las reglas de trabajo del equipo van a la página. «beschlossen» solo si lo decidió la Projektleitung y quien lo anota dirige el proyecto |
 | `search_knowledge`, `read_contribution` | lectura | Busca en páginas, decisiones y aportes; lee un aporte completo, paginado |
 | `search_akte`, `turn_diagnostics` | lectura | Fuentes de la Akte con página; diagnóstico propio sin contenido |
 

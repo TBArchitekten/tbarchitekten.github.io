@@ -8,7 +8,10 @@
    Funktion des Wissens (dieselbe Karte wie im Panorama, mit Protokoll); Fristen, Aufgaben und Widersprüche aus der
    nächtlichen Pflege über die Karte der Akte. Die Datenbank prüft die Rechte noch einmal.
    Anfragen (29.11.2026): was Kolleginnen und Kollegen von dieser Person wollen (office_anfragen, offen, an sie), mit
-   Absender und Projekt; beantwortet wird direkt auf der Karte. Sie zählen mit. */
+   Absender und Projekt; beantwortet wird direkt auf der Karte. Sie zählen mit.
+   Für die Entscheidungsliste (07.12.2026, Gari: «y en «Braucht Sie» de la Projektleitung»): was die KI aus dem
+   Projektwissen in der Entscheidungsliste vorschlägt (Herkunft «Projektwissen», offen), in den Projekten, die diese
+   Person leitet (oder allen als Admin). Angesehen und übernommen wird in der Liste; verworfen auch hier. */
 (()=>{
 'use strict';
 const $$=s=>[...document.querySelectorAll(s)];
@@ -21,11 +24,23 @@ async function ich(){
   try{const {data}=await sb.auth.getSession();return data?.session?.user?.id||null}catch{return null}
 }
 // Dieselbe Reihenfolge wie «Für dich»: Widersprüche, dann Fristen und Entscheidungen, dann vorgeschlagene Aufgaben.
-function offen(rows){
+// Die Vorschläge für die Entscheidungsliste stehen bei den Entscheidungen.
+function offen(rows,listen=[]){
   const list=Array.isArray(rows)?rows:[];
   return [...list.filter(r=>r.memory_type==='open_question'&&r.metadata?.kind==='widerspruch'),
     ...list.filter(r=>r.memory_type==='decision'||r.memory_type==='deadline'),
+    ...listen,
     ...list.filter(r=>r.memory_type==='commitment'&&r.metadata?.kind==='aufgabe')];
+}
+// Offene Vorschläge aus dem Projektwissen für die Entscheidungslisten (die Datenbank zeigt nur die eigenen Projekte).
+const LISTENVORSCHLAG='id,daten,fundstelle,begruendung,created_at,office_projektdokumente!inner(project_id,art)';
+async function holenListenvorschlaege(sb){
+  const {data,error}=await sb.from('office_projektdokument_vorschlaege').select(LISTENVORSCHLAG).eq('status','offen').eq('art','neu')
+    .eq('daten->>herkunft','Projektwissen').eq('office_projektdokumente.art','entscheidungsliste').order('created_at',{ascending:true}).limit(50);
+  if(error||!data?.length)return [];
+  return data.map(v=>({id:v.id,art:'listenvorschlag',project_id:v.office_projektdokumente?.project_id||null,
+    title:String(v.daten?.thema||v.daten?.frage||'Entscheidung'),daten:v.daten||{},fundstelle:v.fundstelle||'',begruendung:v.begruendung||'',
+    created_at:v.created_at})).filter(v=>v.project_id);
 }
 // Offene Anfragen an diese Person, die älteste zuerst; mit Namen und Projekt. Fehlt die Tabelle noch, bleibt es leer.
 async function holenAnfragen(sb,uid){
@@ -41,15 +56,16 @@ async function holen(){
   const sb=window.MINDS_SUPABASE,uid=await ich();
   if(!sb||!uid)return [];
   try{anfragen=await holenAnfragen(sb,uid)}catch{anfragen=[]}
-  const [mem,proj,mitglied]=await Promise.all([
+  const [mem,proj,mitglied,listen]=await Promise.all([
     sb.from('minds_work_memory').select(SELECT).eq('status','proposed')
       .in('memory_type',['deadline','decision','commitment','open_question']).order('created_at',{ascending:false}).limit(200),
     sb.from('office_projects').select('id,number,name,projektleiter_id'),
-    sb.from('office_members').select('role').eq('user_id',uid).maybeSingle()
+    sb.from('office_members').select('role').eq('user_id',uid).maybeSingle(),
+    holenListenvorschlaege(sb).catch(()=>[])
   ]);
   if(mem.error)throw mem.error;
   const admin=mitglied.data?.role==='admin',projekte=new Map((proj.data||[]).map(p=>[p.id,p]));
-  return offen(mem.data).filter(r=>{const p=projekte.get(r.project_id);return !!p&&(admin||p.projektleiter_id===uid)})
+  return offen(mem.data,listen).filter(r=>{const p=projekte.get(r.project_id);return !!p&&(admin||p.projektleiter_id===uid)})
     .map(r=>({...r,projekt:projekte.get(r.project_id)}));
 }
 function publish(n){
@@ -77,11 +93,19 @@ async function anfrageAntworten(id,status,antwort){
   const a=anfragen.find(x=>x.id===id);
   return {ok:true,message:(status==='abgelehnt'?'Abgelehnt':status==='erledigt'?'Als erledigt gemeldet':'Antwort gesendet')+(a?' an '+a.von_name.split(/\s+/)[0]:'')+'.'};
 }
+// Einen Vorschlag für die Entscheidungsliste verwerfen (wer und wann setzt die Datenbank). Übernommen wird in der Liste.
+async function listenvorschlagVerwerfen(id){
+  const sb=window.MINDS_SUPABASE;if(!sb)return {ok:false,message:'Gerade keine Verbindung.'};
+  const {data,error}=await sb.from('office_projektdokument_vorschlaege').update({status:'verworfen'}).eq('id',id).eq('status','offen').select('id');
+  if(error||!data?.length)return {ok:false,message:'Das konnte nicht gespeichert werden.'};
+  return {ok:true,message:'Vorschlag verworfen.'};
+}
 window.MINDS_BANDEJA={
   load,
   items:()=>eintraege||[],
   anfragen:()=>anfragen,
   anfrageAntworten,
+  listenvorschlagVerwerfen,
   error:()=>fehler,
   refreshCount:(force=false)=>load(force).then(()=>count),
   lastCount:()=>count,

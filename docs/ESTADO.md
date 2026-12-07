@@ -26,6 +26,7 @@ TBA Office ist die interne Seite von Titus Bernhard Architekten (GitHub Pages, �
 
 **Projektwissen** (`docs/PROJEKTWISSEN.md`)
 - Je Projekt Seiten, Entscheidungen und Beiträge, geschrieben von der KI, gelesen vom Projektteam (Reiter «Wissen»). Beiträge kommen über den Claude-Connector («pásalo al Office»), aus dem Chat, als Notiz/Hinweis des Teams und aus den Listen. Was in der Entscheidungsliste «entschieden» ist, gilt als beschlossen. Keine Fassung geht verloren.
+- Entscheidungen der Bauherrschaft an einem Ort (07.12.2026): die KI schlägt sie in der Entscheidungsliste vor (Herkunft «Projektwissen», mit Fundstelle; `propose_decision`, `office_entscheidung_vorschlagen`), nie im Wissen; die Projektleitung sieht sie unter «Braucht Sie». Im Wissen bleiben nur Entscheidungen der Projektleitung zur eigenen Planung. Filter «Thema» in der Entscheidungsliste.
 - «Fristen prüfen»: Hinweise, wenn eine Seite einer Frist der nächsten drei Wochen widerspricht (`office_abgleich_hinweise`).
 
 **Listen und Projektstart** (`projektdokumente.html`, Reiter «Listen»)

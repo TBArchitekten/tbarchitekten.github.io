@@ -125,10 +125,23 @@ const ICON_RECHTS='<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="
 function projektName(p){return p?String(p.name||''):''}
 function inboxKarte(r){
   const W=window.MINDS_WORK,projekt=projektName(r.projekt);
+  if(r.art==='listenvorschlag')return listenvorschlagKarte(r);
   if(r.memory_type==='decision'&&W?.fuerDich?.karte)return W.fuerDich.karte(r,{projekt});
   const html=W?.akte?.card?W.akte.card(r):'';
   // Die Karte der Akte nennt kein Projekt: es kommt hinter die Art, wie bei den Entscheidungen.
   return projekt?html.replace('</span>',' · '+esc(projekt)+'</span>'):html;
+}
+// Für die Entscheidungsliste (07.12.2026): was die KI aus dem Projektwissen dort vorschlägt, mit Fundstelle. In der Liste
+// übernehmen, ergänzen und entscheiden; hier nur ansehen oder verwerfen.
+function listenvorschlagKarte(r){
+  const projekt=projektName(r.projekt),d=r.daten||{};
+  return '<article class="cockpit-card ahora-listenvorschlag" data-ahora-listenvorschlag="'+esc(r.id)+'"><span class="cockpit-kind">Für die Entscheidungsliste'+
+      (r.created_at?' · '+esc(datumKurz(String(r.created_at).slice(0,10))):'')+(projekt?' · '+esc(projekt):'')+'</span>'+
+    '<p>'+esc(d.thema||d.frage||'Entscheidung')+'</p>'+(d.thema&&d.frage?'<small class="cockpit-detail">'+esc(d.frage)+'</small>':'')+
+    (r.begruendung?'<small class="cockpit-detail">'+esc(r.begruendung)+'</small>':'')+
+    (r.fundstelle?'<small>Fundstelle: '+esc(r.fundstelle)+'</small>':'')+
+    '<div class="cockpit-actions"><button type="button" data-ahora-listenvorschlag-oeffnen="'+esc(r.project_id)+'">In der Liste ansehen</button>'+
+    '<button type="button" class="secondary" data-ahora-listenvorschlag-verwerfen="'+esc(r.id)+'">Verwerfen</button></div></article>';
 }
 // Anfragen von Kolleginnen und Kollegen (29.11.2026): wer, Projekt, bis wann, der Text; Antwort direkt auf der Karte.
 function anfrageKarte(a){
@@ -293,6 +306,11 @@ function inboxKlick(e,host){
   const a=e.target.closest?.('[data-ahora-anfrage-status]');
   if(a&&host.contains(a)){const id=a.dataset.id,text=a.closest('.cockpit-card')?.querySelector('[data-ahora-anfrage-text]')?.value||'';
     void inboxAkte(a,()=>window.MINDS_BANDEJA?.anfrageAntworten?.(id,a.dataset.ahoraAnfrageStatus,text));return true}
+  const lv=e.target.closest?.('[data-ahora-listenvorschlag-oeffnen],[data-ahora-listenvorschlag-verwerfen]');
+  if(lv&&host.contains(lv)){
+    if(lv.dataset.ahoraListenvorschlagVerwerfen){const id=lv.dataset.ahoraListenvorschlagVerwerfen;void inboxAkte(lv,()=>window.MINDS_BANDEJA?.listenvorschlagVerwerfen?.(id));return true}
+    window.MINDS_WORK?.openListe?.(lv.dataset.ahoraListenvorschlagOeffnen,'entscheidungsliste');APP()?.show?.('work');return true;
+  }
   const t=e.target.closest?.('[data-akte-decide],[data-akte-task],[data-ahora-inbox-alle]');if(!t||!host.contains(t))return false;
   const W=window.MINDS_WORK;
   if(t.dataset.akteDecide&&W?.akte){void inboxAkte(t,()=>W.akte.decide(t.dataset.akteId,t.dataset.akteDecide));return true}

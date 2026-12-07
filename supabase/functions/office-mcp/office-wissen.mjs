@@ -55,16 +55,33 @@ export function createOfficeWissenTools({sb,userId,scope}){
   // Entschieden in der Entscheidungsliste (29.11.2026): beschlossen ohne zweite Bestätigung, geändert nur dort.
   const ausListe=x=>x?.metadata?.zeile_id?{aus:x.metadata.quelle||'Entscheidungsliste',nur_in_der_liste_aendern:true}:{};
 
+  // Was in der Entscheidungsliste steht (07.12.2026): Zeilen und offene Vorschläge, damit nichts doppelt vorgeschlagen wird.
+  const einzeilig=(t,n)=>String(t??'').replace(/\s+/g,' ').trim().slice(0,n);
+  const eNr=nr=>'E-'+String(nr).padStart(2,'0');
+  async function entscheidungsliste(p){
+    const dok=must(await sb.from('office_projektdokumente').select('id').eq('project_id',p.id).eq('art','entscheidungsliste').maybeSingle(),'liste');
+    if(!dok)return {zeilen:[],offene_vorschlaege:[]};
+    const [z,v]=await Promise.all([
+      sb.from('office_projektdokument_zeilen').select('nr,daten').eq('dokument_id',dok.id).order('nr').limit(150),
+      sb.from('office_projektdokument_vorschlaege').select('id,daten,fundstelle,created_at').eq('dokument_id',dok.id).eq('status','offen').eq('art','neu').limit(50)
+    ]);
+    return {zeilen:(must(z,'zeilen')||[]).map(r=>({nr:eNr(r.nr),thema:einzeilig(r.daten?.thema,200)||undefined,frage:einzeilig(r.daten?.frage,240)||undefined,
+        status:r.daten?.status||'vorbereitet'})),
+      offene_vorschlaege:(must(v,'vorschlaege')||[]).map(x=>({id:x.id,thema:einzeilig(x.daten?.thema,200)||undefined,frage:einzeilig(x.daten?.frage,240)||undefined,
+        fundstelle:x.fundstelle||undefined,am:tag(x.created_at)}))};
+  }
+
   async function uebersicht({project}={}){
     const p=await scope(project);
-    const [s,ents,offen,neu,leute]=await Promise.all([
+    const [s,ents,offen,neu,leute,eliste]=await Promise.all([
       seiten(p),
       sb.from('minds_work_memory').select('id,title,status,occurred_at,created_at,metadata').eq('project_id',p.id).eq('memory_type','decision')
         .in('status',['proposed','confirmed']).order('created_at',{ascending:false}).limit(60),
       sb.from('office_wissen_beitraege').select('id,titel,art,seite,created_at,user_id').eq('project_id',p.id).is('eingearbeitet_am',null)
         .order('created_at',{ascending:true}).limit(30),
       sb.from('office_wissen_protokoll').select('art,titel,created_at,user_id').eq('project_id',p.id).order('created_at',{ascending:false}).limit(12),
-      namen()
+      namen(),
+      entscheidungsliste(p)
     ]);
     const e=must(ents,'entscheidungen')||[];
     return {seiten:s.map(liste),
@@ -72,6 +89,7 @@ export function createOfficeWissenTools({sb,userId,scope}){
         vorgeschlagen:e.filter(x=>x.status==='proposed').map(x=>({id:x.id,titel:x.title,datum:tag(x.occurred_at)||tag(x.created_at)}))},
       offene_beitraege:(must(offen,'offene')||[]).map(b=>({id:b.id,titel:b.titel,art:ART_NAME[b.art]||b.art,seite:b.seite||undefined,am:tag(b.created_at),von:leute.get(b.user_id)||undefined})),
       neu:(must(neu,'protokoll')||[]).map(x=>({was:PROTOKOLL[x.art]||x.art,titel:x.titel,am:String(x.created_at||'').slice(0,16).replace('T',' '),von:leute.get(x.user_id)||undefined})),
+      entscheidungsliste:eliste,
       hinweis:s.length?undefined:'Noch kein Projektwissen. Mit share_knowledge und write_page entstehen die ersten Seiten.'};
   }
 
@@ -87,7 +105,8 @@ export function createOfficeWissenTools({sb,userId,scope}){
     return {beitrag_id:id,projekt:p.name,seiten:s.map(liste),regeln:r||undefined,
       naechster_schritt:'Jetzt einarbeiten: jede betroffene Seite mit read_page lesen und mit write_page als aktuellen Stand neu schreiben '+
         '(quellen:[beitrag_id], basis:stand). Eine neue Seite nur, wenn das Neue zu keiner passt; Zusammengehöriges zusammenführen. '+
-        'Entscheidungen mit record_decision. Danach der Person in 3–5 Zeilen sagen, was sich geändert hat.'};
+        'Was die Bauherrschaft entscheidet (oder schon entschieden hat), mit propose_decision in die Entscheidungsliste; record_decision nur für '+
+        'Entscheidungen der Projektleitung zur eigenen Planung. Danach der Person in 3–5 Zeilen sagen, was sich geändert hat.'};
   }
 
   async function seiteLesen({project,titel}={}){
@@ -161,6 +180,34 @@ export function createOfficeWissenTools({sb,userId,scope}){
       hinweis:status==='vorgeschlagen'?'Vorgeschlagen: die Projektleitung bestätigt es im Office (Work → Wissen → Entscheidungen).':undefined};
   }
 
+  // Entscheidungen der Bauherrschaft (07.12.2026, Gari: «decidir en un solo sitio, como acordamos el 29.11»): sie werden in
+  // der Entscheidungsliste entschieden. Die KI schlägt sie dort vor (blau, mit Fundstelle, Herkunft «Projektwissen»); die
+  // Projektleitung sieht sie unter «Braucht Sie», übernimmt, ergänzt und entscheidet in der Liste. Eine vorgeschlagene
+  // Entscheidung des Wissens, die der Bauherrschaft zusteht, wandert mit (wissen_entscheidung) und tritt im Wissen zurück.
+  async function entscheidungVorschlagen({project,thema,frage,optionen=[],empfehlung,begruendung,festliegt,bis,anlass,fundstelle,warum,quelle,wissen_entscheidung}={}){
+    const p=await scope(project);
+    const mehrzeilig=(t,n)=>String(t??'').trim().slice(0,n);
+    const t=einzeilig(thema,200),f=mehrzeilig(frage,2000),fs=einzeilig(fundstelle,400);
+    if(!t&&!f)throw new ToolError('Thema oder Frage an den Auftraggeber angeben.');
+    if(!fs)throw new ToolError('fundstelle angeben, zum Beispiel «Projektwissen · Seite „Bäder“» oder «Protokoll Jour fixe vom 03.12.2026, TOP 4».');
+    if(bis&&!isDay(bis))throw new ToolError('bis im Format JJJJ-MM-TT.');
+    if(wissen_entscheidung&&!isId(wissen_entscheidung))throw new ToolError('wissen_entscheidung: die id einer vorgeschlagenen Entscheidung aus open_project.');
+    const texte=(Array.isArray(optionen)?optionen:[]).map(o=>mehrzeilig(typeof o==='string'?o:o?.text,600)).filter(Boolean).slice(0,8);
+    // Empfehlung: der Buchstabe einer Option («B», «Variante B», «Option b»); sonst keine.
+    const ids='ABCDEFGH'.slice(0,texte.length),e=(String(empfehlung??'').trim().replace(/^(variante|option)\s*/i,'').match(/^[a-h](?![a-z])/i)||[''])[0].toUpperCase();
+    const daten={thema:t||undefined,frage:f||undefined,anlass:mehrzeilig(anlass,1000)||undefined,
+      optionen:texte.length?texte.map((text,i)=>({id:ids[i],text})):undefined,
+      empfehlung:e&&ids.includes(e)?e:undefined,begruendung:mehrzeilig(begruendung,2000)||undefined,
+      festliegt:mehrzeilig(festliegt,1000)||undefined,bis:bis||undefined};
+    const rows=antwort(await sb.rpc('office_entscheidung_vorschlagen',{p_project:p.id,p_daten:JSON.parse(JSON.stringify(daten)),p_fundstelle:fs,
+      p_begruendung:mehrzeilig(warum,2000)||null,p_quelle:einzeilig(quelle,300)||null,p_wissen:wissen_entscheidung||null}),'vorschlag');
+    const r=Array.isArray(rows)?rows[0]:rows;
+    if(r?.schon_da)return {schon_da:r.schon_da,hinweis:'Steht schon in der Entscheidungsliste ('+r.schon_da+'); nichts Neues angelegt. Auf Seiten so zitieren: (Entscheidungsliste '+r.schon_da+').'};
+    if(!r?.vorschlag_id)throw new Error('vorschlag: keine Antwort');
+    return {vorschlag_id:r.vorschlag_id,status:'in der Entscheidungsliste vorgeschlagen',
+      hinweis:'Blau in der Entscheidungsliste, mit Fundstelle; die Projektleitung sieht es unter «Braucht Sie», übernimmt es, ergänzt es und trägt dort die Entscheidung ein.'};
+  }
+
   async function suchen({project,query,limit=12}={}){
     const p=await scope(project);
     const q=String(query||'').trim();
@@ -192,5 +239,5 @@ export function createOfficeWissenTools({sb,userId,scope}){
       offset:start,next_offset:start+teil.length<b.inhalt.length?start+teil.length:null,total_chars:b.inhalt.length,inhalt:teil};
   }
 
-  return {uebersicht,teilen,seiteLesen,seiteSchreiben,entscheidung,suchen,beitragLesen};
+  return {uebersicht,teilen,seiteLesen,seiteSchreiben,entscheidung,entscheidungVorschlagen,suchen,beitragLesen};
 }
