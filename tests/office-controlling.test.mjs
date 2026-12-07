@@ -171,7 +171,7 @@ test('Keine Namen aus Projekten und Team, keine spanischen Wörter',()=>{
     assert.ok(!/[\w.+-]+@[\w-]+\.[a-z]{2,}/i.test(s.replace(/@supabase\/supabase-js@2\.57\.0/g,'').replace(/[\w.+-]+@[\w-]+\.invalid\b/g,'')),f+' enthält eine E-Mail-Adresse');
     assert.ok(!/\b(para|que|como|desde|proyecto|pagos|horas|sueldo|también|cálculo)\b/i.test(s),'spanische Wörter in '+f);
   }
-  for(const f of ['controlling.js','controlling-kern.js','tests/browser/fixtures/fake-supabase-controlling.js','tests/sql/office-controlling-acceptance.sql','docs/BITACORA.md','docs/ESTADO.md',
+  for(const f of ['controlling.js','controlling-kern.js','tests/browser/fixtures/fake-supabase-controlling.js','tests/sql/office-controlling-acceptance.sql','docs/BITACORA.md','docs/ESTADO.md','docs/ESTADO-HISTORIAL.md',
     ...readdirSync(new URL('../supabase/migrations/',import.meta.url)).filter(f=>/_office_controlling_/.test(f)).map(f=>'supabase/migrations/'+f)])
     for(const z of new Set(read(f).match(/\d+[.,]\d+/g)||[]))
       assert.ok(!ZAHLEN.has(createHash('sha256').update(z).digest('hex').slice(0,16)),f+' nennt den Gemeinkostenfaktor des Büros');

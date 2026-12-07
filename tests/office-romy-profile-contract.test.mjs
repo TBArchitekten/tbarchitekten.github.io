@@ -13,7 +13,7 @@ test('Phase 0: D1 is explicit direct create with server receipt and bounded Undo
 });
 
 test('Phase 0: Office documents verified code acceptance without deployment/migration', () => {
-  const state = read('docs/ESTADO.md');
+  const state = read('docs/ESTADO-HISTORIAL.md');
   const journal = read('docs/BITACORA.md');
   assert.match(state, /fase 0 ha pasado las pruebas de perfil y la CI de los dos repositorios/i);
   assert.match(state, /no hay merges, migraciones aplicadas, secretos configurados/i);
@@ -23,7 +23,7 @@ test('Phase 0: Office documents verified code acceptance without deployment/migr
 });
 
 test('Phase 0: no replacement of the Office assistant runtime or credential configuration', () => {
-  const state = read('docs/ESTADO.md');
+  const state = read('docs/ESTADO-HISTORIAL.md');
   assert.match(state, /office-assistant.*permanece como respaldo/);
   assert.match(read('app/index.html'), /office-assistant\.js/);
 });
