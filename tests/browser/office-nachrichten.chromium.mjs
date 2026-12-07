@@ -24,6 +24,9 @@ const server=http.createServer((req,res)=>{
 }).listen(0);
 const browser=await chromium.launch({headless:true});
 test.after(async()=>{await browser.close();server.close()});
+// Bildschirmfotos nur, wenn NACHRICHTEN_FOTOS auf einen Ordner zeigt.
+const FOTOS=process.env.NACHRICHTEN_FOTOS||'';
+const foto=async(page,name)=>{if(FOTOS)await page.screenshot({path:path.join(FOTOS,name+'.png')})};
 
 // Läuft in der Seite: Chats, Nachrichten und Funktionen der Datenbank, alles erfunden.
 function chatsEinrichten(){
@@ -31,7 +34,7 @@ function chatsEinrichten(){
   const PROJEKT='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',CP='c0000000-0000-4000-8000-000000000001',CD='c0000000-0000-4000-8000-000000000002';
   const jetzt=Date.now(),vor=min=>new Date(jetzt-min*60000).toISOString();
   const m=(id,chat,user,text,min,extra={})=>({id,chat_id:chat,user_id:user,text,antwort_auf:null,erwaehnt:[],dateien:[],antworten:0,
-    letzte_antwort_am:null,created_at:vor(min),bearbeitet_am:null,geloescht_am:null,...extra});
+    letzte_antwort_am:null,created_at:vor(min),bearbeitet_am:null,geloescht_am:null,reaktionen:{},zitat_von:null,...extra});
   const msgs=[
     m('m1',CP,ICH,'Ich habe die Fenster angefragt.',60*24*3),
     m('m2',CP,ANTONIA,'Danke! Die Angebote kommen bis Freitag.',60*24*3-2),
@@ -56,10 +59,27 @@ function chatsEinrichten(){
     if(name==='office_chat_moeglich')return {data:{nutzer:true,personen:[team[0],team[2]],projekte:[]},error:null};
     if(name==='office_chat_gelesen'){const ch=chats.find(x=>x.id===args.p_chat);if(ch){ch.ungelesen=0;ch.erwaehnt=0;ch.gelesen_bis=new Date().toISOString()}return {data:true,error:null}}
     if(name==='office_chat_mitteilungen'){const ch=chats.find(x=>x.id===args.p_chat);if(ch)ch.mitteilungen=args.p_art;return {data:args.p_art,error:null}}
-    if(name==='office_chat_senden'){
+    if(name==='office_chat_bearbeiten'){
+      const n=msgs.find(x=>x.id===args.p_id&&x.user_id===ICH);
+      if(!n)return {data:null,error:{message:'Nur die eigene Nachricht.'}};
+      n.text=String(args.p_text||'').trim();n.bearbeitet_am=new Date().toISOString();
+      return {data:{...n},error:null};
+    }
+    // Wie ein Chat (07.12.2026): je Person ein Emoji, dasselbe noch einmal nimmt es zurück; Senden mit Zitat.
+    if(name==='office_chat_reagieren'){
+      const n=msgs.find(x=>x.id===args.p_nachricht);
+      if(!n||n.geloescht_am)return {data:null,error:{message:'Kein Zugang zu dieser Nachricht.'}};
+      const r={...(n.reaktionen||{})};
+      if(!args.p_emoji||r[ICH]===args.p_emoji)delete r[ICH];else r[ICH]=args.p_emoji;
+      n.reaktionen=r;
+      return {data:{...n},error:null};
+    }
+    if(name==='office_chat_senden'||name==='office_chat_senden_zitat'){
       const wurzel=args.p_antwort_auf?msgs.find(x=>x.id===args.p_antwort_auf):null;
+      if(name==='office_chat_senden_zitat'&&!msgs.some(x=>x.id===args.p_zitat&&x.chat_id===args.p_chat))return {data:null,error:{message:'Die zitierte Nachricht ist nicht in diesem Chat.'}};
       const row={id:'n'+(++zaehler),chat_id:args.p_chat,user_id:ICH,text:args.p_text,antwort_auf:wurzel?.id||null,erwaehnt:args.p_erwaehnt||[],
-        dateien:args.p_dateien||[],antworten:0,letzte_antwort_am:null,created_at:new Date().toISOString(),bearbeitet_am:null,geloescht_am:null};
+        dateien:args.p_dateien||[],antworten:0,letzte_antwort_am:null,created_at:new Date().toISOString(),bearbeitet_am:null,geloescht_am:null,
+        reaktionen:{},zitat_von:name==='office_chat_senden_zitat'?args.p_zitat:null};
       msgs.push(row);
       if(wurzel){wurzel.antworten++;wurzel.letzte_antwort_am=row.created_at}
       return {data:{...row},error:null};
@@ -91,6 +111,12 @@ function chatsEinrichten(){
     const row=m('rt'+(++zaehler),chat,von,text,0,{antwort_auf:antwortAuf});
     msgs.push(row);chats.find(x=>x.id===chat).ungelesen++;
     window.__rt?.({new:{...row}});
+  };
+  // Eine Kollegin reagiert (Realtime bringt die geänderte Nachricht).
+  window.__reaktion=(id,von,emoji)=>{
+    const n=msgs.find(x=>x.id===id);const r={...(n.reaktionen||{})};
+    if(emoji)r[von]=emoji;else delete r[von];
+    n.reaktionen=r;window.__rt?.({new:{...n}});
   };
   window.__ids={ICH,ANTONIA,YVONNE,CP,CD};
   window.__msgs=msgs;
@@ -139,7 +165,8 @@ test('am Bildschirm: Liste, Gespräch, gelesen, Erwähnung, Faden, Realtime, An 
       return {tage:[...v.querySelectorAll('.nn-tag')].map(t=>t.textContent.trim()),
         erwartet:[...new Set(window.__msgs.filter(x=>x.chat_id===window.__ids.CP&&!x.antwort_auf).map(x=>K.tagLabel(x.created_at)))],
         neuVor:v.querySelector('.nn-neu-linie')?.nextElementSibling?.querySelector('[data-nn-id]')?.dataset.nnId,
-        gruppen:[...v.querySelectorAll('.nn-gruppe')].map(g=>g.querySelector('.nn-gruppe-kopf strong').textContent),
+        gruppen:[...v.querySelectorAll('.nn-gruppe')].map(g=>g.dataset.nnVon),
+        koepfe:[...v.querySelectorAll('.nn-gruppe-kopf strong')].map(k=>k.textContent),
         img:v.querySelectorAll('img').length,
         m3:v.querySelector('[data-nn-id="m3"] .nn-text').textContent,
         link:v.querySelector('[data-nn-id="m3"] a')?.getAttribute('href'),
@@ -150,6 +177,7 @@ test('am Bildschirm: Liste, Gespräch, gelesen, Erwähnung, Faden, Realtime, An 
     assert.ok(bild.tage.length>=2);
     assert.equal(bild.neuVor,'m3','«Neu» steht vor der ersten ungelesenen Nachricht');
     assert.deepEqual(bild.gruppen,['Du','Antonia','Yvonne','Antonia']);
+    assert.deepEqual(bild.koepfe,['Antonia','Yvonne','Antonia'],'im Projekt-Chat steht der Name über den anderen, nicht über den eigenen');
     assert.equal(bild.img,0,'kein HTML aus einer Nachricht');
     assert.ok(bild.m3.startsWith('<img src=x onerror="window.__xss=1"> Bodenbelag'),bild.m3);
     assert.equal(bild.link,'https://example.com/muster');
@@ -179,9 +207,10 @@ test('am Bildschirm: Liste, Gespräch, gelesen, Erwähnung, Faden, Realtime, An 
     await page.waitForSelector('[data-nn-id="n101"]');
     assert.equal(await page.inputValue(feld),'');
 
-    // Faden: «Antworten» öffnet ihn daneben; die Antwort geht an die Nachricht, die Zahl steht darunter.
+    // Faden: «Im Faden antworten» (Menü der Nachricht) öffnet ihn daneben; die Antwort geht an die Nachricht, die Zahl steht darunter.
     await page.hover('[data-nn-id="m2"]');
-    await page.click('[data-nn-id="m2"] [data-nn-antworten]');
+    await page.click('[data-nn-id="m2"] [data-nn-mehr]');
+    await page.click('.nn-aktionen-menue [data-nn-aktion="faden"]');
     await page.waitForSelector('[data-nn-faden]:not([hidden])');
     await page.fill('[data-nn-eingabe="faden"] [data-nn-text]','Bis Freitag passt.');
     await page.click('[data-nn-eingabe="faden"] .nn-senden');
@@ -210,11 +239,12 @@ test('am Bildschirm: Liste, Gespräch, gelesen, Erwähnung, Faden, Realtime, An 
     assert.equal(await page.getAttribute('[data-nn-eingabe="haupt"] [data-nn-text]','placeholder'),'Nachricht an '+await page.textContent('[data-nn-titel]')+' …');
     assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('[data-nn-mitteilungen] option')].map(o=>o.value)),['alle','aus'],'in Direktnachrichten keine «Nur @Erwähnungen»');
 
-    // Dem eigenen Assistenten geben: der Chat geht auf, die Nachricht steht im Eingabefeld.
-    const knopf=await page.textContent('[data-nn-id="m5"] [data-nn-assistent]');
+    // Dem eigenen Assistenten geben (Menü der Nachricht): der Chat geht auf, die Nachricht steht im Eingabefeld.
+    await page.click('[data-nn-id="m5"] .nn-blase');
+    const knopf=await page.textContent('.nn-aktionen-menue [data-nn-aktion="assistent"]');
     assert.match(knopf,/^An \S/);
     assert.doesNotMatch(knopf,/[{}]/);
-    await page.evaluate(()=>document.querySelector('[data-nn-id="m5"] [data-nn-assistent]').click());
+    await page.click('.nn-aktionen-menue [data-nn-aktion="assistent"]');
     await page.waitForFunction(()=>document.body.dataset.section==='assistant'&&document.getElementById('chatInput').value.length>0);
     const zitat=await page.inputValue('#chatInput');
     const tag=await page.evaluate(()=>window.TBA_OFFICE_NACHRICHTEN_KERN.tagLabel(window.__msgs.find(x=>x.id==='m5').created_at));
@@ -345,6 +375,133 @@ test('Eingabefeld wie beim Assistenten: Form, Farben, Knöpfe, Schrift, Fokus',a
     const zeichen=sel=>page.$eval(sel+' svg path',p=>p.getAttribute('d'));
     assert.equal(await zeichen(H+' [data-nn-anhang]'),await zeichen('#attachButton'));
     assert.equal(await zeichen(H+' .nn-senden'),await zeichen('#sendButton'));
+    assert.deepEqual(errors,[]);
+  }finally{await page.close()}
+});
+
+// Wie ein Chat (07.12.2026, Gari: «que funcione más como un chat … cada mensaje de un color distinto, que pueda picarle y
+// poner emojis, picarle y responder o copiar»): eigene Blasen rechts in Blau, die anderen links in Grau; Antippen öffnet
+// Reaktionen und Menü; je Person ein Emoji; Antworten mit Zitat; Kopieren; Esc schließt.
+test('wie ein Chat: Blasen in zwei Farben, Reaktionen, Antworten mit Zitat, Kopieren, Menü',async()=>{
+  const {page,errors}=await boot();
+  try{
+    await page.context().grantPermissions(['clipboard-read','clipboard-write'],{origin:`http://localhost:${server.address().port}`});
+    await page.waitForFunction(()=>!document.querySelector('.lens-nav-item[data-nav="nachrichten"]').hidden);
+    await page.click('.lens-nav-item[data-nav="nachrichten"]');
+    await page.waitForSelector('[data-nn-id="m4"]');
+    // Zwei Farben, zwei Seiten; die Uhrzeit steht in der Blase.
+    const farben=await page.evaluate(()=>{
+      const v=document.querySelector('[data-nn-verlauf]').getBoundingClientRect();
+      const b=id=>document.querySelector(`[data-nn-id="${id}"] .nn-blase`),r=id=>b(id).getBoundingClientRect();
+      return {ich:getComputedStyle(b('m1')).backgroundColor,andere:getComputedStyle(b('m2')).backgroundColor,
+        ichRechts:Math.round(v.right-r('m1').right),andereLinks:Math.round(r('m2').left-v.left),
+        zeit:document.querySelector('[data-nn-id="m1"] .nn-blase .nn-zeit time')?.textContent||''};
+    });
+    assert.notEqual(farben.ich,farben.andere,'meine und die anderen in zwei Farben');
+    assert.ok(farben.ichRechts<40,'meine rechts '+JSON.stringify(farben));
+    assert.ok(farben.andereLinks<90,'die anderen links '+JSON.stringify(farben));
+    assert.match(farben.zeit,/^\d{2}:\d{2}$/);
+
+    // Antippen öffnet Reaktionen und Menü; bei einer fremden Nachricht ohne Bearbeiten und Löschen.
+    await page.click('[data-nn-id="m2"] .nn-blase');
+    await page.waitForSelector('.nn-reagieren [data-nn-emoji="👍"]');
+    assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('.nn-aktionen-menue [data-nn-aktion]')].map(b=>b.dataset.nnAktion)),
+      ['zitieren','faden','kopieren','assistent']);
+    await page.click('.nn-reagieren [data-nn-emoji="👍"]');
+    await page.waitForFunction(()=>window.__rpc.some(r=>r[0]==='office_chat_reagieren'));
+    assert.deepEqual((await rpcs(page,'office_chat_reagieren'))[0],{p_nachricht:'m2',p_emoji:'👍'});
+    await page.waitForSelector('[data-nn-id="m2"] .nn-reaktion.is-ich[data-nn-reaktion="👍"]');
+    assert.equal(await page.locator('.nn-menue-teil').count(),0,'die Wahl schließt das Menü');
+    // Die Reaktion antippen nimmt sie zurück.
+    await page.click('[data-nn-id="m2"] .nn-reaktion.is-ich');
+    await page.waitForFunction(()=>window.__rpc.filter(r=>r[0]==='office_chat_reagieren').length===2);
+    await page.waitForFunction(()=>!document.querySelector('[data-nn-id="m2"] .nn-reaktion'));
+    // Realtime: Antonia reagiert auf meine Nachricht.
+    await page.evaluate(()=>window.__reaktion('m1',window.__ids.ANTONIA,'💗'));
+    await page.waitForSelector('[data-nn-id="m1"] .nn-reaktion[data-nn-reaktion="💗"]');
+    assert.equal(await page.getAttribute('[data-nn-id="m1"] .nn-reaktion','title'),'Antonia');
+    await page.click('[data-nn-id="m2"] .nn-blase');await page.waitForSelector('.nn-aktionen-menue');
+    await foto(page,'chat-menue');
+    await page.keyboard.press('Escape');
+    // Weitere Emojis hinter «+»; Esc schließt.
+    await page.hover('[data-nn-id="m3"]');
+    await page.click('[data-nn-id="m3"] [data-nn-reagieren]');
+    await page.waitForSelector('.nn-reagieren');
+    assert.equal(await page.locator('.nn-aktionen-menue').count(),0,'der Knopf «Reagieren» zeigt nur die Reaktionen');
+    await page.click('.nn-reagieren [data-nn-emoji-mehr]');
+    await page.waitForSelector('.nn-reagieren .reaction-row-more:not(.is-hidden) [data-nn-emoji="🙏"]');
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('.nn-menue-teil').count(),0);
+
+    // Antworten mit Zitat: die Leiste über der Eingabe, gesendet mit dem Zitat; das Zitat steht in der neuen Blase.
+    await page.click('[data-nn-id="m4"] .nn-blase');
+    await page.click('.nn-aktionen-menue [data-nn-aktion="zitieren"]');
+    await page.waitForSelector('[data-nn-eingabe="haupt"] [data-nn-zitat-leiste]:not([hidden])');
+    assert.match(await page.textContent('[data-nn-eingabe="haupt"] [data-nn-zitat-leiste]'),/Antwort an Antonia[\s\S]*schau bitte auf den Plan/);
+    assert.equal(await page.evaluate(()=>document.activeElement?.matches('[data-nn-eingabe="haupt"] [data-nn-text]')),true,'die Eingabe hat den Fokus');
+    await page.keyboard.type('Mache ich heute.');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(()=>window.__rpc.some(r=>r[0]==='office_chat_senden_zitat'));
+    const mitZitat=(await rpcs(page,'office_chat_senden_zitat'))[0];
+    assert.deepEqual(mitZitat,{p_chat:'c0000000-0000-4000-8000-000000000001',p_text:'Mache ich heute.',p_zitat:'m4',p_antwort_auf:null,p_erwaehnt:[],p_dateien:[]});
+    const neu=await page.evaluate(()=>window.__msgs.at(-1).id);
+    await page.waitForSelector(`[data-nn-id="${neu}"] .nn-zitat[data-nn-zitat-ziel="m4"]`);
+    assert.match(await page.textContent(`[data-nn-id="${neu}"] .nn-zitat`),/Antonia[\s\S]*schau bitte auf den Plan/);
+    assert.equal(await page.$eval('[data-nn-eingabe="haupt"] [data-nn-zitat-leiste]',e=>e.hidden),true,'nach dem Senden ohne Leiste');
+    await foto(page,'chat-zitat');
+    await page.click(`[data-nn-id="${neu}"] .nn-zitat`);
+    await page.waitForSelector('[data-nn-id="m4"].is-markiert');
+    // Abbrechen: × nimmt das Zitat weg, gesendet wird normal.
+    await page.click('[data-nn-id="m2"] .nn-blase');
+    await page.click('.nn-aktionen-menue [data-nn-aktion="zitieren"]');
+    await page.click('[data-nn-zitat-weg="haupt"]');
+    assert.equal(await page.$eval('[data-nn-eingabe="haupt"] [data-nn-zitat-leiste]',e=>e.hidden),true);
+
+    // Kopieren: der Text landet in der Zwischenablage.
+    await page.click('[data-nn-id="m5"]').catch(()=>{});
+    await page.click('[data-nn-id="m3"] .nn-blase');
+    await page.click('.nn-aktionen-menue [data-nn-aktion="kopieren"]');
+    await page.waitForSelector('[data-nn-meldung]:not([hidden])');
+    assert.equal(await page.textContent('[data-nn-meldung]'),'Kopiert.');
+    assert.match(await page.evaluate(()=>navigator.clipboard.readText()),/^<img src=x onerror="window.__xss=1"> Bodenbelag/);
+    // Meine Nachricht: auch Bearbeiten und Löschen; bearbeitet wird in der Blase.
+    await page.click('[data-nn-id="m1"] .nn-blase');
+    assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('.nn-aktionen-menue [data-nn-aktion]')].map(b=>b.dataset.nnAktion)),
+      ['zitieren','faden','kopieren','assistent','bearbeiten','loeschen']);
+    await page.click('.nn-aktionen-menue [data-nn-aktion="bearbeiten"]');
+    await page.waitForSelector('[data-nn-id="m1"] .nn-bearbeiten-feld');
+    await page.fill('[data-nn-id="m1"] .nn-bearbeiten-feld','Ich habe die Fenster und Türen angefragt.');
+    await foto(page,'chat-bearbeiten');
+    await page.click('[data-nn-id="m1"] [data-nn-sichern]');
+    await page.waitForFunction(()=>document.querySelector('[data-nn-id="m1"] .nn-text')?.textContent==='Ich habe die Fenster und Türen angefragt.');
+    assert.match(await page.textContent('[data-nn-id="m1"] .nn-zeit'),/bearbeitet/);
+    assert.ok(await page.$('[data-nn-id="m1"] .nn-reaktion[data-nn-reaktion="💗"]'),'die Reaktion bleibt');
+    assert.deepEqual(errors,[]);
+  }finally{await page.close()}
+});
+
+test('wie ein Chat am Handy: Antippen öffnet Reaktionen und Menü, keine Knöpfe neben der Blase',async()=>{
+  const {page,errors}=await boot({width:390,height:844,touch:true});
+  try{
+    await page.waitForFunction(()=>!document.querySelector('.main-nav-item[data-nav="nachrichten"]').hidden);
+    await page.evaluate(()=>window.ISABELLA_APP.show('nachrichten'));
+    await page.tap('[data-nn-chat="c0000000-0000-4000-8000-000000000002"]');
+    await page.waitForSelector('[data-nn-id="m5"]');
+    assert.equal(await page.isVisible('[data-nn-id="m5"] [data-nn-mehr]'),false,'am Handy tippt man die Nachricht an');
+    assert.equal(await page.locator('[data-nn-id="m5"]').evaluate(el=>el.closest('.nn-gruppe').querySelector('.nn-avatar')),null,'zu zweit ohne Bild');
+    await page.tap('[data-nn-id="m5"] .nn-blase');
+    await page.waitForSelector('.nn-reagieren [data-nn-emoji="😂"]');
+    // Im Direktchat kein Faden im Menü.
+    assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('.nn-aktionen-menue [data-nn-aktion]')].map(b=>b.dataset.nnAktion)),
+      ['zitieren','kopieren','assistent']);
+    const lage=await page.evaluate(()=>{const p=document.querySelector('.nn-reagieren').getBoundingClientRect(),m=document.querySelector('.nn-aktionen-menue').getBoundingClientRect();
+      return {p:[p.left,p.right,p.top,p.bottom],m:[m.left,m.right,m.top,m.bottom],w:innerWidth,h:innerHeight}});
+    assert.ok(lage.p[0]>=0&&lage.p[1]<=lage.w&&lage.m[0]>=0&&lage.m[1]<=lage.w,'im Bild '+JSON.stringify(lage));
+    assert.ok(lage.m[2]>=lage.p[3]||lage.m[3]<=lage.p[2],'Menü und Reaktionen überdecken sich nicht '+JSON.stringify(lage));
+    await foto(page,'chat-handy-menue');
+    await page.tap('.nn-reagieren [data-nn-emoji="😂"]');
+    await page.waitForSelector('[data-nn-id="m5"] .nn-reaktion.is-ich[data-nn-reaktion="😂"]');
+    await foto(page,'chat-handy');
     assert.deepEqual(errors,[]);
   }finally{await page.close()}
 });

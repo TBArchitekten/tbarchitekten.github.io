@@ -6,6 +6,12 @@
 // zum Wissen, wie immer als Vorschlag. Neue Nachrichten kommen über Realtime; ohne Realtime fragt die Seite alle vier
 // Sekunden nach, solange sie offen ist. Gelesen wird, was offen und sichtbar ist; wartende Mitteilungen fallen dann weg.
 // Geschrieben wird nur über die Funktionen der Datenbank (office_chat_*), gelesen mit den Rechten der Person.
+// Wie ein Chat (07.12.2026, Gari: «que funcione más como un chat, aunque sea tipo como el del principal … cada mensaje de un
+// color distinto, que pueda picarle y poner emojis, picarle y responder o copiar»): eigene Nachrichten rechts in Blau,
+// die der anderen links in Grau, die Uhrzeit in der Blase. Ein Tippen auf eine Nachricht (am PC auch ein Klick oder die
+// Knöpfe daneben) öffnet wie im Chat mit dem Assistenten die Reaktionen und das Menü: Antworten (mit Zitat, im Gespräch),
+// im Faden antworten (Projekt-Chat), Kopieren, an den eigenen Assistenten, Bearbeiten und Löschen der eigenen. Je Person
+// ein Emoji je Nachricht (office_chat_reagieren); Antworten mit Zitat über office_chat_senden_zitat.
 (()=>{
   'use strict';
   const K=window.TBA_OFFICE_NACHRICHTEN_KERN;
@@ -14,7 +20,7 @@
   const esc=K.esc;
   const KI=t=>{try{if(typeof window.MINDS_ASSISTANT_TEXT==='function')return String(window.MINDS_ASSISTANT_TEXT(t))}catch{}
     return String(t).replace(/\{(name|Wer|wer|wem|wen)\}/g,(_,k)=>({name:'KI-Assistent',Wer:'Der KI-Assistent',wer:'der KI-Assistent',wem:'dem KI-Assistenten',wen:'den KI-Assistenten'})[k])};
-  const SPALTEN='id,chat_id,user_id,text,antwort_auf,erwaehnt,dateien,antworten,letzte_antwort_am,created_at,bearbeitet_am,geloescht_am';
+  const SPALTEN='id,chat_id,user_id,text,antwort_auf,erwaehnt,dateien,antworten,letzte_antwort_am,created_at,bearbeitet_am,geloescht_am,reaktionen,zitat_von';
   const SEITE=50;
   const MAX_DATEI=50*1024*1024;
   const MITTEILUNGEN_TEXT={alle:'Alle Nachrichten',erwaehnungen:'Nur @Erwähnungen',aus:'Keine Mitteilungen'};
@@ -25,6 +31,9 @@
   // Anhänge warten bis zum Senden (01.12.2026): Büroklammer oder Strg+V, mit Vorschau. Erst «Senden» lädt sie in den
   // Desktop des Projekts und schickt sie zusammen mit dem Text.
   const wartend={haupt:[],faden:[]},vorschauUrls=new Map();
+  // Antwort mit Zitat: die Nachricht, auf die die Eingabe antwortet (je Eingabe). Zitierte Nachrichten, die nicht im
+  // geladenen Verlauf stehen, kommen einzeln nach.
+  const zitat={haupt:null,faden:null},zitate=new Map(),zitateLaden=new Set();
   let laedtAnhaenge=false;
   let realtime=null,realtimeOk=false,takt=null,lesenTakt=null,gebaut=false,gestartet=false;
 
@@ -160,6 +169,7 @@
     return `<form class="nn-eingabe" data-nn-eingabe="${wo}">
       <div class="nn-vorschlaege" data-nn-vorschlaege hidden role="listbox" aria-label="Personen erwähnen"></div>
       <div class="nn-anhaenge" data-nn-anhaenge hidden></div>
+      <div class="nn-zitat-leiste" data-nn-zitat-leiste hidden></div>
       <div class="nn-eingabe-feld">
         <button type="button" class="nn-anhang" data-nn-anhang title="Datei anhängen, auch mit Strg+V" aria-label="Datei anhängen"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg></button>
         <input type="file" multiple data-nn-datei hidden>
@@ -225,34 +235,61 @@
     if(!d.length)return '';
     return `<div class="nn-dateien">${d.map(f=>`<button type="button" class="nn-datei" ${f.pfad?`data-nn-datei-pfad="${esc(f.pfad)}"`:`data-nn-datei-oeffnen="${esc(f.id)}"`}><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg><span>${esc(f.name||'Datei')}</span></button>`).join('')}</div>`;
   }
+  // Eine Nachricht suchen: im Verlauf, im Faden oder unter den nachgeladenen Zitaten.
+  const nachrichtVon=id=>[...(verlauf.get(aktiv)||[]),...(faeden.get(fadenWurzel)||[])].find(x=>x.id===id)||zitate.get(id)||null;
+  async function zitatLaden(id){
+    if(!id||zitateLaden.has(id)||zitate.has(id))return;
+    zitateLaden.add(id);
+    const n=await ladeEine(id);
+    zitateLaden.delete(id);
+    zitate.set(id,n||{id,geloescht_am:'nicht sichtbar',user_id:null});
+    verlaufZeichnen();fadenZeichnen();
+  }
+  function zitatHtml(n){
+    if(!n.zitat_von)return '';
+    const z=nachrichtVon(n.zitat_von);
+    if(!z){void zitatLaden(n.zitat_von);return `<button type="button" class="nn-zitat" data-nn-zitat-ziel="${esc(n.zitat_von)}"><span>…</span></button>`}
+    return `<button type="button" class="nn-zitat" data-nn-zitat-ziel="${esc(z.id)}" title="Zur Nachricht springen"><strong>${esc(z.user_id?nameVon(z.user_id):'Nachricht')}</strong><span>${esc(K.zitatKurz(z))}</span></button>`;
+  }
+  function reaktionenHtml(n){
+    if(n.geloescht_am)return '';
+    const liste=K.reaktionenListe(n.reaktionen,ich,namen());
+    if(!liste.length)return '';
+    return `<div class="nn-reaktionen">${liste.map(r=>`<button type="button" class="nn-reaktion${r.ich?' is-ich':''}" data-nn-reaktion="${esc(r.emoji)}" data-nn-fuer="${esc(n.id)}" title="${esc(r.namen.join(', '))}" aria-label="${esc(r.emoji+' von '+r.namen.join(', ')+(r.ich?'. Noch einmal tippen nimmt deine Reaktion zurück.':'. Tippen reagiert genauso.'))}"><span class="nn-reaktion-emoji">${esc(r.emoji)}</span>${r.anzahl>1?`<span class="nn-reaktion-zahl">${r.anzahl}</span>`:''}</button>`).join('')}</div>`;
+  }
+  const SVG_REAGIEREN='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M8.6 14.2c.8 1.2 2 1.9 3.4 1.9s2.6-.7 3.4-1.9M9.3 9.6h.01M14.7 9.6h.01"/></svg>';
+  const SVG_ANTWORTEN='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9.5 7 5 11.5 9.5 16"/><path d="M5.5 11.5h8a5 5 0 0 1 5 5v1"/></svg>';
+  const SVG_MEHR='<svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg>';
   function nachrichtHtml(n,{imFaden=false}={}){
-    const eigene=n.user_id===ich&&!n.geloescht_am;
-    const text=n.geloescht_am?'<em class="nn-geloescht">Nachricht gelöscht</em>':K.textHtml(n.text,mitglieder(n.chat_id),ich);
+    const meine=n.user_id===ich,weg=!!n.geloescht_am;
+    const text=weg?'<em class="nn-geloescht">Nachricht gelöscht</em>':K.textHtml(n.text,mitglieder(n.chat_id),ich);
+    const zeit=`<span class="nn-zeit"><time datetime="${esc(n.created_at)}">${esc(K.uhrzeit(n.created_at))}</time>${n.bearbeitet_am&&!weg?' · bearbeitet':''}</span>`;
     const antworten=!imFaden&&!n.antwort_auf&&Number(n.antworten)>0
       ?`<button type="button" class="nn-antworten" data-nn-faden-oeffnen="${esc(n.id)}">${Number(n.antworten)===1?'1 Antwort':esc(n.antworten)+' Antworten'}${n.letzte_antwort_am?' · '+esc(K.uhrzeit(n.letzte_antwort_am)):''}</button>`:'';
-    const aktionen=n.geloescht_am?'':`<div class="nn-aktionen" role="group" aria-label="Aktionen">
-      ${imFaden?'':`<button type="button" data-nn-antworten="${esc(n.id)}" title="Im Faden antworten">Antworten</button>`}
-      <button type="button" data-nn-assistent="${esc(n.id)}" title="${esc(KI('Dem Assistenten geben: Aufgabe, Entscheidung oder Wissen'))}">${esc(KI('An {wen}'))}</button>
-      ${eigene?`<button type="button" data-nn-bearbeiten="${esc(n.id)}">Bearbeiten</button><button type="button" data-nn-loeschen="${esc(n.id)}">Löschen</button>`:''}
-    </div>`;
-    return `<div class="nn-nachricht${n._wartet?' is-wartet':''}" data-nn-id="${esc(n.id)}">
-      <div class="nn-text">${text}${n.bearbeitet_am&&!n.geloescht_am?' <span class="nn-bearbeitet">(bearbeitet)</span>':''}</div>
-      ${dateienHtml(n)}${antworten}${aktionen}
+    // Am PC neben der Blase (beim Zeigen und mit der Tastatur): reagieren, antworten, mehr. Am Telefon tippt man die Nachricht an.
+    const werkzeug=weg||n._wartet?'':`<div class="nn-werkzeug" role="group" aria-label="Aktionen">
+        <button type="button" data-nn-reagieren="${esc(n.id)}" aria-label="Reagieren" title="Reagieren">${SVG_REAGIEREN}</button>
+        <button type="button" data-nn-zitieren="${esc(n.id)}" aria-label="Antworten" title="Antworten">${SVG_ANTWORTEN}</button>
+        <button type="button" data-nn-mehr="${esc(n.id)}" aria-label="Weitere Aktionen" title="Mehr" aria-haspopup="menu">${SVG_MEHR}</button>
+      </div>`;
+    return `<div class="nn-nachricht${meine?' is-ich':''}${n._wartet?' is-wartet':''}${weg?' is-weg':''}" data-nn-id="${esc(n.id)}">
+      <div class="nn-zeile"><div class="nn-blase">${zitatHtml(n)}<div class="nn-text">${text}</div>${dateienHtml(n)}${zeit}</div>${werkzeug}</div>
+      ${reaktionenHtml(n)}${antworten}
     </div>`;
   }
   function gruppenHtml(liste,{imFaden=false,neuAb=null}={}){
     let neuGesetzt=false;
+    // Name und Bild der anderen nur, wo mehr als zwei mitlesen; zu zweit ist klar, wer schreibt.
+    const mehrere=(chatVon(aktiv)?.mitglieder||[]).length>2;
     return K.gruppieren(liste).map(g=>{
       if(g.typ==='tag')return `<div class="nn-tag" role="separator"><span>${esc(g.label)}</span></div>`;
-      const name=nameVon(g.user_id);
+      const name=nameVon(g.user_id),meine=g.user_id===ich;
       let davor='';
-      if(neuAb&&!neuGesetzt&&g.user_id!==ich&&new Date(g.start)>new Date(neuAb)){neuGesetzt=true;davor='<div class="nn-neu-linie" role="separator"><span>Neu</span></div>'}
-      return `${davor}<div class="nn-gruppe${g.user_id===ich?' is-ich':''}">
-        <div class="nn-avatar" aria-hidden="true">${esc(K.initialen(g.user_id===ich?(namen()[ich]||'Ich'):name))}</div>
-        <div class="nn-gruppe-inhalt">
-          <div class="nn-gruppe-kopf"><strong>${esc(name)}</strong><time datetime="${esc(g.start)}">${esc(K.uhrzeit(g.start))}</time></div>
-          ${g.nachrichten.map(n=>nachrichtHtml(n,{imFaden})).join('')}
-        </div>
+      if(neuAb&&!neuGesetzt&&!meine&&new Date(g.start)>new Date(neuAb)){neuGesetzt=true;davor='<div class="nn-neu-linie" role="separator"><span>Neu</span></div>'}
+      const bild=!meine&&mehrere?`<div class="nn-avatar" aria-hidden="true">${esc(K.initialen(name))}</div>`:'';
+      const kopf=!meine&&mehrere?`<div class="nn-gruppe-kopf"><strong>${esc(name)}</strong></div>`:`<span class="nn-unsichtbar">${esc(name)}</span>`;
+      return `${davor}<div class="nn-gruppe${meine?' is-ich':''}${bild?' mit-bild':''}" data-nn-von="${esc(name)}">
+        ${bild}<div class="nn-gruppe-inhalt">${kopf}${g.nachrichten.map(n=>nachrichtHtml(n,{imFaden})).join('')}</div>
       </div>`;
     }).join('');
   }
@@ -285,7 +322,7 @@
     aufbauen();
     const c=chatVon(id);
     if(!c)return;
-    if(aktiv!==id){fadenSchliessen();gewaehlt.haupt.clear();anhaengeLeeren('haupt')}
+    if(aktiv!==id){fadenSchliessen();gewaehlt.haupt.clear();anhaengeLeeren('haupt');zitatSetzen('haupt',null)}
     aktiv=id;
     gelesenBeimOeffnen=c.ungelesen?c.gelesen_bis||'1970-01-01T00:00:00Z':null;
     ansicht('gespraech');
@@ -299,7 +336,7 @@
 
   // ── Faden ───────────────────────────────────────────────────────────────────────────────────────────────────────
   async function fadenOeffnen(wurzel){
-    if(fadenWurzel!==wurzel)anhaengeLeeren('faden');
+    if(fadenWurzel!==wurzel){anhaengeLeeren('faden');zitatSetzen('faden',null)}
     fadenWurzel=wurzel;gewaehlt.faden.clear();
     const f=$('[data-nn-faden]');if(f)f.hidden=false;
     ansicht('faden');
@@ -309,7 +346,7 @@
     $('[data-nn-eingabe="faden"] [data-nn-text]')?.focus();
   }
   function fadenSchliessen(){
-    fadenWurzel=null;anhaengeLeeren('faden');
+    fadenWurzel=null;anhaengeLeeren('faden');zitatSetzen('faden',null);
     const f=$('[data-nn-faden]');if(f)f.hidden=true;
     if($('.nn')?.dataset.ansicht==='faden')ansicht('gespraech');
   }
@@ -418,18 +455,21 @@
     if(text.length>8000){meldung('Eine Nachricht hat höchstens 8000 Zeichen.');return}
     const erwaehnt=K.erwaehnungenAus(text,mitglieder(aktiv)).filter(uid=>uid!==ich);
     const antwortAuf=wo==='faden'?fadenWurzel:null;
-    const chat=aktiv;
+    const chat=aktiv,zitiert=zitat[wo];
     // Sofort zeigen, solange der Server antwortet.
     const vorlaeufig={id:'neu-'+Date.now(),chat_id:chat,user_id:ich,text,antwort_auf:antwortAuf,erwaehnt,dateien,antworten:0,
-      created_at:new Date().toISOString(),_wartet:true};
-    feld.value='';feld.style.height='';gewaehlt[wo].clear();
+      created_at:new Date().toISOString(),reaktionen:{},zitat_von:zitiert,_wartet:true};
+    feld.value='';feld.style.height='';gewaehlt[wo].clear();zitatSetzen(wo,null);
     if(antwortAuf){faeden.set(antwortAuf,K.zusammen(faeden.get(antwortAuf),[vorlaeufig]));fadenZeichnen({nachUnten:true})}
     else{verlauf.set(chat,K.zusammen(verlauf.get(chat),[vorlaeufig]));verlaufZeichnen({nachUnten:true})}
-    const {data,error}=await sb().rpc('office_chat_senden',{p_chat:chat,p_text:text,p_antwort_auf:antwortAuf,p_erwaehnt:erwaehnt,p_dateien:dateien});
+    const {data,error}=zitiert
+      ?await sb().rpc('office_chat_senden_zitat',{p_chat:chat,p_text:text,p_zitat:zitiert,p_antwort_auf:antwortAuf,p_erwaehnt:erwaehnt,p_dateien:dateien})
+      :await sb().rpc('office_chat_senden',{p_chat:chat,p_text:text,p_antwort_auf:antwortAuf,p_erwaehnt:erwaehnt,p_dateien:dateien});
     const weg=liste=>(liste||[]).filter(n=>n.id!==vorlaeufig.id);
     if(antwortAuf)faeden.set(antwortAuf,weg(faeden.get(antwortAuf)));else verlauf.set(chat,weg(verlauf.get(chat)));
     if(error||!data){
       if(!feld.value)feld.value=text;
+      if(zitiert&&aktiv===chat&&!zitat[wo])zitatSetzen(wo,zitiert);
       meldung('Die Nachricht wurde nicht gesendet. Bitte noch einmal.');
       antwortAuf?fadenZeichnen():verlaufZeichnen();
       return;
@@ -513,6 +553,152 @@
     if(fenster){fenster.opener=null;fenster.location.href=u.signedUrl}else window.location.assign(u.signedUrl);
   }
 
+  // ── Wie ein Chat: Antworten mit Zitat, Reaktionen, Kopieren, das Menü einer Nachricht ──────────────────────────────
+  function zitatSetzen(wo,id){
+    zitat[wo]=id||null;
+    const box=$(`[data-nn-eingabe="${wo}"] [data-nn-zitat-leiste]`);
+    if(!box)return;
+    const n=id?nachrichtVon(id):null;
+    box.hidden=!n;
+    box.innerHTML=n?`<div class="nn-zitat-leiste-text"><strong>${n.user_id===ich?'Antwort auf deine Nachricht':'Antwort an '+esc(nameVon(n.user_id))}</strong><span>${esc(K.zitatKurz(n))}</span></div>
+      <button type="button" data-nn-zitat-weg="${wo}" aria-label="Antwort abbrechen" title="Antwort abbrechen">×</button>`:'';
+  }
+  // Antworten: im Gespräch mit Zitat (im Faden auch dort). Die Eingabe bekommt den Fokus.
+  function zitieren(id,wo){
+    const n=nachrichtVon(id);
+    if(!n||n.geloescht_am)return;
+    zitatSetzen(wo,id);
+    const feld=$(`[data-nn-eingabe="${wo}"] [data-nn-text]`);
+    feld?.focus();
+  }
+  // Springt zur zitierten Nachricht und hebt sie kurz hervor.
+  function zielZeigen(id,wo){
+    const box=wo==='faden'?$('[data-nn-faden-verlauf]'):$('[data-nn-verlauf]');
+    const el=box?.querySelector(`[data-nn-id="${CSS.escape(id)}"]`)||host().querySelector(`[data-nn-id="${CSS.escape(id)}"]`);
+    if(!el){meldung('Die Nachricht steht weiter oben: «Ältere Nachrichten» lädt sie.');return}
+    el.scrollIntoView?.({block:'center',behavior:'smooth'});
+    el.classList.remove('is-markiert');void el.offsetWidth;el.classList.add('is-markiert');
+    setTimeout(()=>el.classList.remove('is-markiert'),1600);
+  }
+  // Je Person ein Emoji: dasselbe noch einmal nimmt es zurück, ein anderes ersetzt es. Sofort zu sehen, der Server bestätigt.
+  async function reagieren(id,emoji){
+    const n=nachrichtVon(id);
+    if(!n||n.geloescht_am||String(id).startsWith('neu-'))return;
+    const vorher={...(n.reaktionen||{})},neu={...vorher};
+    if(!emoji||vorher[ich]===emoji)delete neu[ich];else neu[ich]=emoji;
+    n.reaktionen=neu;neuZeichnen();
+    const {data,error}=await sb().rpc('office_chat_reagieren',{p_nachricht:id,p_emoji:emoji||null});
+    if(error||!data){n.reaktionen=vorher;neuZeichnen();meldung('Die Reaktion wurde nicht gespeichert.');return}
+    await eingang(Array.isArray(data)?data[0]:data);
+  }
+  function neuZeichnen(){verlaufZeichnen();if(fadenWurzel)fadenZeichnen()}
+  async function kopieren(id){
+    const n=nachrichtVon(id);
+    if(!n||n.geloescht_am)return;
+    const text=String(n.text||'')||(Array.isArray(n.dateien)?n.dateien.map(d=>d.name).filter(Boolean).join('\n'):'');
+    try{await navigator.clipboard.writeText(text);meldung('Kopiert.');return}catch{}
+    const ta=document.createElement('textarea');ta.value=text;ta.setAttribute('readonly','');ta.style.position='fixed';ta.style.opacity='0';
+    document.body.append(ta);ta.select();
+    try{document.execCommand('copy');meldung('Kopiert.')}catch{meldung('Kopieren ging hier nicht.')}
+    ta.remove();
+  }
+
+  // Das Menü einer Nachricht, wie im Chat mit dem Assistenten (dieselben Bausteine aus app.css): oben die Reaktionen,
+  // unten die Aktionen. Ein Klick daneben, Esc oder eine Wahl schließt es.
+  let menueZurueck=null;
+  function menueSchliessen(){
+    document.querySelectorAll('.nn-menue-teil').forEach(x=>x.remove());
+    host()?.querySelectorAll('.nn-nachricht.is-ziel').forEach(x=>x.classList.remove('is-ziel'));
+    document.removeEventListener('keydown',menueTaste,true);
+    const z=menueZurueck;menueZurueck=null;
+    if(z?.isConnected)z.focus?.({preventScroll:true});
+  }
+  function menueTaste(e){if(e.key==='Escape'){e.preventDefault();e.stopPropagation();menueSchliessen()}}
+  function menueAktionen(n,imFaden){
+    const c=chatVon(n.chat_id);
+    const liste=[['zitieren','Antworten']];
+    if(!imFaden&&!n.antwort_auf&&c?.art==='projekt')liste.push(['faden','Im Faden antworten']);
+    liste.push(['kopieren','Kopieren'],['assistent',KI('An {wen}')]);
+    if(n.user_id===ich)liste.push(['bearbeiten','Bearbeiten'],['loeschen','Löschen']);
+    return liste;
+  }
+  // Ist über und unter der Nachricht kein Platz für Reaktionen und Menü (am Telefon steht die neueste unten), rückt das
+  // Gespräch sie erst in die Mitte.
+  let scrollRuhe=0;
+  function menueOeffnen(id,{nurReaktionen=false,von=null}={}){
+    const n=nachrichtVon(id);
+    const el=host()?.querySelector(`.nn-nachricht[data-nn-id="${CSS.escape(id)}"]`);
+    if(!n||!el||n.geloescht_am||n._wartet)return;
+    menueSchliessen();
+    const r0=el.querySelector('.nn-blase').getBoundingClientRect();
+    const unten=nurReaktionen?0:46*menueAktionen(n,!!el.closest('[data-nn-faden-verlauf]')).length+24;
+    if(r0.top<80||innerHeight-r0.bottom<unten&&r0.height<innerHeight/2){
+      scrollRuhe=Date.now()+500;
+      el.scrollIntoView?.({block:'center',behavior:'instant'});
+      requestAnimationFrame(()=>menueAufbauen(id,n,el,{nurReaktionen,von}));
+      return;
+    }
+    menueAufbauen(id,n,el,{nurReaktionen,von});
+  }
+  function menueAufbauen(id,n,el,{nurReaktionen=false,von=null}={}){
+    menueZurueck=von||null;
+    const imFaden=!!el.closest('[data-nn-faden-verlauf]'),wo=imFaden?'faden':'haupt';
+    el.classList.add('is-ziel');
+    try{navigator.vibrate?.(8)}catch{}
+    const meine=n.reaktionen?.[ich]||'';
+    const knopf=e=>`<button type="button" data-nn-emoji="${esc(e)}" class="${meine===e?'selected':''}" aria-label="Mit ${esc(e)} reagieren" aria-pressed="${meine===e}">${esc(e)}</button>`;
+    const hinter=document.createElement('div');hinter.className='reaction-backdrop nn-menue-teil';
+    const pop=document.createElement('div');pop.className='reaction-popover imessage-reactions nn-menue-teil nn-reagieren';
+    pop.setAttribute('role','dialog');pop.setAttribute('aria-label','Reagieren');
+    pop.innerHTML=`<div class="reaction-row">${K.REAKTIONEN_SCHNELL.map(knopf).join('')}<button type="button" class="reaction-more" data-nn-emoji-mehr aria-label="Weitere Emojis" aria-expanded="false">+</button></div>
+      <div class="reaction-row-more is-hidden">${K.REAKTIONEN_MEHR.map(knopf).join('')}</div>`;
+    const menue=nurReaktionen?null:document.createElement('div');
+    if(menue){
+      menue.className='message-action-menu nn-menue-teil nn-aktionen-menue';menue.setAttribute('role','menu');menue.setAttribute('aria-label','Aktionen');
+      menue.innerHTML=menueAktionen(n,imFaden).map(([k,l])=>`<button type="button" role="menuitem" data-nn-aktion="${k}"${k==='loeschen'?' class="is-gefahr"':''}>${esc(l)}</button>`).join('');
+    }
+    document.body.append(hinter,pop,...(menue?[menue]:[]));
+    // Reaktionen über der Blase, das Menü darunter; ist unten kein Platz, stehen beide darüber, ist oben keiner, darunter.
+    const setzen=()=>{
+      const r=el.querySelector('.nn-blase').getBoundingClientRect(),vw=innerWidth,vh=innerHeight,ich=el.classList.contains('is-ich');
+      const pw=Math.min(pop.offsetWidth||330,vw-24),ph=pop.offsetHeight||58;
+      const mw=menue?Math.min(menue.offsetWidth||260,vw-32):0,mh=menue?menue.offsetHeight||200:0;
+      let pTop=r.top-ph-10,mTop=r.bottom+10;
+      if(menue&&mTop+mh>vh-16){mTop=r.top-mh-10;pTop=mTop-ph-8}
+      if(pTop<12){pTop=r.bottom+10;mTop=pTop+ph+8}
+      pop.style.left=Math.max(12,Math.min(vw-pw-12,ich?r.right-pw:r.left))+'px';
+      pop.style.top=Math.max(12,Math.min(vh-ph-12,pTop))+'px';
+      if(menue){
+        menue.style.left=Math.max(16,Math.min(vw-mw-16,ich?r.right-mw:r.left))+'px';
+        menue.style.top=Math.max(12,Math.min(vh-mh-12,mTop))+'px';
+      }
+    };
+    setzen();requestAnimationFrame(setzen);
+    hinter.addEventListener('click',menueSchliessen);
+    pop.addEventListener('click',e=>{
+      const b=e.target.closest('button');if(!b)return;
+      e.stopPropagation();
+      if(b.hasAttribute('data-nn-emoji-mehr')){const mehr=pop.querySelector('.reaction-row-more');const offen=mehr.classList.toggle('is-hidden')===false;
+        b.setAttribute('aria-expanded',String(offen));pop.classList.toggle('expanded',offen);setzen();return}
+      const emoji=b.dataset.nnEmoji;if(!emoji)return;
+      menueSchliessen();void reagieren(id,emoji);
+    });
+    menue?.addEventListener('click',e=>{
+      const b=e.target.closest('[data-nn-aktion]');if(!b)return;
+      e.stopPropagation();
+      const a=b.dataset.nnAktion;
+      menueSchliessen();
+      if(a==='zitieren')zitieren(id,wo);
+      else if(a==='faden')void fadenOeffnen(id);
+      else if(a==='kopieren')void kopieren(id);
+      else if(a==='assistent')anAssistenten(id);
+      else if(a==='bearbeiten')void bearbeiten(id);
+      else if(a==='loeschen')void loeschen(id);
+    });
+    document.addEventListener('keydown',menueTaste,true);
+    (pop.querySelector('button.selected')||pop.querySelector('button'))?.focus({preventScroll:true});
+  }
+
   // Neue Direktnachricht oder Chat für ein Projekt.
   async function neu(){
     await ladeMoeglich();
@@ -570,10 +756,14 @@
       if(t.hasAttribute('data-nn-zurueck')&&!t.hasAttribute('data-nn-faden-zu')){aktiv=null;fadenSchliessen();ansicht('liste');listeZeichnen();return}
       if(t.hasAttribute('data-nn-faden-zu')){fadenSchliessen();return}
       if(t.dataset.nnFadenOeffnen){void fadenOeffnen(t.dataset.nnFadenOeffnen);return}
-      if(t.dataset.nnAntworten){void fadenOeffnen(t.dataset.nnAntworten);return}
-      if(t.dataset.nnAssistent){anAssistenten(t.dataset.nnAssistent);return}
-      if(t.dataset.nnBearbeiten){void bearbeiten(t.dataset.nnBearbeiten);return}
-      if(t.dataset.nnLoeschen){void loeschen(t.dataset.nnLoeschen);return}
+      // Wie ein Chat: reagieren, antworten mit Zitat, das Menü; eine Reaktion darunter antippen reagiert genauso.
+      const wo=t.closest('[data-nn-faden]')?'faden':'haupt';
+      if(t.dataset.nnReagieren){menueOeffnen(t.dataset.nnReagieren,{nurReaktionen:true,von:t});return}
+      if(t.dataset.nnZitieren){zitieren(t.dataset.nnZitieren,wo);return}
+      if(t.dataset.nnMehr){menueOeffnen(t.dataset.nnMehr,{von:t});return}
+      if(t.dataset.nnReaktion){void reagieren(t.dataset.nnFuer,t.dataset.nnReaktion);return}
+      if(t.dataset.nnZitatZiel){zielZeigen(t.dataset.nnZitatZiel,wo);return}
+      if(t.dataset.nnZitatWeg){zitatSetzen(t.dataset.nnZitatWeg==='faden'?'faden':'haupt',null);return}
       if(t.dataset.nnDateiOeffnen){void dateiOeffnen(t.dataset.nnDateiOeffnen);return}
       if(t.dataset.nnDateiPfad){void dateiOeffnenPfad(t.dataset.nnDateiPfad);return}
       if(t.hasAttribute('data-nn-anhang')){t.closest('form')?.querySelector('[data-nn-datei]')?.click();return}
@@ -593,13 +783,18 @@
       e.preventDefault();
       anhaengeDazu(e.target.closest('form')?.dataset.nnEingabe==='faden'?'faden':'haupt',bilder);
     });
-    // Auf dem Touchscreen zeigt ein Tippen auf die Nachricht ihre Aktionen.
+    // Ein Tippen (oder Klick) auf die Blase öffnet Reaktionen und Menü, wie im Chat mit dem Assistenten; wer am PC Text
+    // markiert, um ihn zu kopieren, öffnet nichts.
     h.addEventListener('click',e=>{
       if(e.target.closest('button,a,textarea,input,select'))return;
-      const n=e.target.closest('.nn-nachricht');
-      h.querySelectorAll('.nn-nachricht.is-gewaehlt').forEach(x=>{if(x!==n)x.classList.remove('is-gewaehlt')});
-      n?.classList.toggle('is-gewaehlt');
+      const blase=e.target.closest('.nn-blase');
+      if(!blase||String(window.getSelection?.()||'').trim())return;
+      const id=blase.closest('.nn-nachricht')?.dataset.nnId;
+      if(id)menueOeffnen(id);
     });
+    // Das Menü steht an der Nachricht: wer weiterblättert oder das Fenster ändert, schließt es.
+    h.addEventListener('scroll',()=>{if(Date.now()>scrollRuhe&&document.querySelector('.nn-menue-teil'))menueSchliessen()},true);
+    window.addEventListener('resize',()=>{if(document.querySelector('.nn-menue-teil'))menueSchliessen()});
     h.addEventListener('change',async e=>{
       if(e.target.matches('[data-nn-mitteilungen]')&&aktiv){
         const art=e.target.value;

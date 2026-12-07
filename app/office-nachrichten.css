@@ -57,33 +57,83 @@
 .nn-faden-trenner::before{content:none}
 .nn-neu-linie{color:var(--m-error)}
 .nn-neu-linie::before,.nn-neu-linie::after{border-color:var(--m-error-soft)}
-.nn-gruppe{display:flex;gap:10px;padding:6px 0}
-.nn-avatar{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:var(--m-fill);color:var(--m-ink-soft);font-size:13px;font-weight:700}
-.nn-gruppe.is-ich .nn-avatar{background:var(--m-blue-soft);color:var(--m-blue)}
-.nn-avatar.klein{width:24px;height:24px;border-radius:7px;font-size:10.5px;display:inline-grid;vertical-align:middle;margin-right:8px}
-.nn-gruppe-inhalt{flex:1;min-width:0}
-.nn-gruppe-kopf{display:flex;align-items:baseline;gap:8px}
-.nn-gruppe-kopf strong{font-size:14.5px;font-weight:650}
-.nn-gruppe-kopf time{font-size:12px;color:var(--m-ink-faint)}
-.nn-nachricht{position:relative;border-radius:8px;padding:2px 6px;margin:0 -6px}
-.nn-nachricht:hover,.nn-nachricht.is-gewaehlt{background:var(--m-fill)}
-.nn-nachricht.is-wartet{opacity:.55}
-.nn-text{font-size:15px;line-height:1.5;white-space:normal;overflow-wrap:anywhere}
+.nn-gruppe{display:flex;gap:8px;padding:5px 0}
+.nn-avatar{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--m-fill);color:var(--m-ink-soft);font-size:12px;font-weight:700;margin-top:18px}
+.nn-avatar.klein{width:24px;height:24px;border-radius:7px;font-size:10.5px;display:inline-grid;vertical-align:middle;margin:0 8px 0 0}
+.nn-gruppe-inhalt{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.nn-gruppe.is-ich .nn-gruppe-inhalt{align-items:flex-end}
+.nn-gruppe-inhalt>.nn-gruppe-kopf{margin:0 0 1px 12px;text-transform:none;letter-spacing:0}
+.nn-gruppe-inhalt>.nn-gruppe-kopf strong{font-size:12.5px;font-weight:650;color:var(--m-ink-soft)}
+
+/* Wie ein Chat (07.12.2026, Gari: «cada mensaje de un color distinto»): eigene Nachrichten rechts in Blau, die der
+   anderen links in Grau; die Uhrzeit in der Blase; aufeinanderfolgende Blasen rücken zusammen. */
+.nn-nachricht{position:relative;display:flex;flex-direction:column;align-items:flex-start;max-width:min(680px,86%)}
+.nn-nachricht.is-ich{align-items:flex-end}
+.nn-zeile{display:flex;align-items:center;gap:4px;max-width:100%}
+.nn-nachricht.is-ich .nn-zeile{flex-direction:row-reverse}
+.nn-blase{position:relative;min-width:0;max-width:100%;padding:7px 12px 5px;border-radius:18px;background:var(--m-fill);color:var(--m-ink);cursor:pointer;
+  -webkit-tap-highlight-color:transparent;transition:box-shadow var(--m-motion-fast) var(--m-ease)}
+.nn-nachricht.is-ich .nn-blase{background:var(--m-blue-soft)}
+.nn-gruppe:not(.is-ich) .nn-nachricht+.nn-nachricht .nn-blase{border-top-left-radius:6px}
+.nn-gruppe:not(.is-ich) .nn-nachricht:not(:last-child) .nn-blase{border-bottom-left-radius:6px}
+.nn-gruppe.is-ich .nn-nachricht+.nn-nachricht .nn-blase{border-top-right-radius:6px}
+.nn-gruppe.is-ich .nn-nachricht:not(:last-child) .nn-blase{border-bottom-right-radius:6px}
+.nn-nachricht.is-wartet .nn-blase{opacity:.55}
+.nn-nachricht.is-weg .nn-blase{background:transparent;box-shadow:inset 0 0 0 1px var(--m-border-soft);cursor:default}
+.nn-nachricht.is-ziel{z-index:112}
+.nn-nachricht.is-ziel .nn-blase{box-shadow:0 10px 28px var(--m-hairline),0 0 0 2px var(--m-blue-line)}
+.nn-nachricht.is-markiert .nn-blase{box-shadow:0 0 0 3px var(--m-blue-ring)}
+/* Die Uhrzeit rückt, wo Platz ist, in die letzte Zeile (wie in den bekannten Chats). */
+.nn-text{display:inline;font-size:15px;line-height:1.45;white-space:normal;overflow-wrap:anywhere}
 .nn-text a{color:var(--m-link)}
+.nn-zeit{float:right;margin:8px -3px -2px 12px;font-size:11px;line-height:1.3;color:var(--m-ink-faint);white-space:nowrap}
+.nn-blase::after{content:"";display:table;clear:both}
 .nn-erwaehnung{color:var(--m-blue);background:var(--m-blue-soft);border-radius:4px;padding:0 3px;font-weight:600}
+.nn-nachricht.is-ich .nn-erwaehnung{background:var(--m-surface)}
 .nn-erwaehnung.nn-ich{background:var(--m-attention-soft);color:var(--m-ink)}
-.nn-bearbeitet{font-size:11.5px;color:var(--m-ink-faint)}
 .nn-geloescht{color:var(--m-ink-faint)}
-.nn-dateien{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}
+.nn-dateien{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 2px}
 .nn-datei{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:6px 10px;border:1px solid var(--m-border);border-radius:var(--m-radius-control);background:var(--m-surface);color:var(--m-ink);font-size:13px}
 .nn-datei span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nn-datei:hover{border-color:var(--m-blue-line);color:var(--m-blue)}
-.nn-antworten{display:inline-block;margin:2px 0;border:0;background:transparent;color:var(--m-link);font-size:13px;font-weight:600;padding:0}
+.nn-antworten{display:inline-block;margin:2px 12px;border:0;background:transparent;color:var(--m-link);font-size:13px;font-weight:600;padding:0}
 .nn-antworten:hover{text-decoration:underline}
-.nn-aktionen{position:absolute;top:-14px;right:6px;display:none;gap:2px;padding:2px;border:1px solid var(--m-border);border-radius:var(--m-radius-control);background:var(--m-surface-raised);z-index:2}
-.nn-nachricht:hover .nn-aktionen,.nn-nachricht.is-gewaehlt .nn-aktionen,.nn-aktionen:focus-within{display:flex}
-.nn-aktionen button{border:0;border-radius:6px;background:transparent;color:var(--m-ink-soft);font-size:12.5px;padding:4px 8px}
-.nn-aktionen button:hover{background:var(--m-blue-soft);color:var(--m-blue)}
+
+/* Antwort mit Zitat: oben in der Blase, antippen springt zur Nachricht. */
+.nn-zitat{display:flex;flex-direction:column;align-items:flex-start;gap:1px;width:100%;max-width:420px;margin:2px 0 5px;padding:5px 9px;border:0;border-left:3px solid var(--m-border-strong);
+  border-radius:8px;background:var(--m-surface);color:var(--m-ink);text-align:left}
+.nn-nachricht.is-ich .nn-zitat{border-left-color:var(--m-blue)}
+.nn-zitat strong{font-size:12.5px;font-weight:650;color:var(--m-ink-soft)}
+.nn-zitat span{font-size:13px;line-height:1.35;color:var(--m-ink-soft);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
+/* Reaktionen unter der Blase: je Emoji die Zahl; die eigene blau umrandet. */
+.nn-reaktionen{display:flex;flex-wrap:wrap;gap:4px;margin:-3px 8px 2px}
+.nn-reaktion{display:inline-flex;align-items:center;gap:4px;min-height:26px;padding:2px 8px;border:1px solid var(--m-border);border-radius:var(--m-radius-pill);
+  background:var(--m-surface-raised);color:var(--m-ink);font-size:12.5px;line-height:1}
+.nn-reaktion-emoji{font-size:15px}
+.nn-reaktion.is-ich{border-color:var(--m-blue-line);background:var(--m-blue-soft);color:var(--m-blue)}
+.nn-reaktion:hover{border-color:var(--m-blue-line)}
+
+/* Neben der Blase (am PC beim Zeigen und mit der Tastatur): reagieren, antworten, mehr. */
+.nn-werkzeug{display:flex;gap:1px;opacity:0;pointer-events:none;transition:opacity var(--m-motion-fast) var(--m-ease)}
+.nn-werkzeug button{display:grid;place-items:center;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--m-ink-faint)}
+.nn-werkzeug button:hover{background:var(--m-fill);color:var(--m-blue)}
+@media (hover:hover){.nn-nachricht:hover .nn-werkzeug{opacity:1;pointer-events:auto}}
+.nn-werkzeug:focus-within{opacity:1;pointer-events:auto}
+@media (hover:none){.nn-werkzeug{display:none}}
+
+/* Das Menü einer Nachricht (Bausteine aus app.css wie im Chat mit dem Assistenten): Löschen in Rot. */
+.nn-aktionen-menue button.is-gefahr{color:var(--m-error)}
+
+/* Über der Eingabe: auf welche Nachricht man antwortet. */
+.nn-zitat-leiste{display:flex;align-items:center;gap:8px;margin:0 0 8px;padding:7px 8px 7px 11px;border-left:3px solid var(--m-blue);border-radius:10px;background:var(--m-blue-wash)}
+.nn-zitat-leiste[hidden]{display:none}
+.nn-zitat-leiste-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.nn-zitat-leiste-text strong{font-size:12.5px;font-weight:650;color:var(--m-blue)}
+.nn-zitat-leiste-text span{font-size:13px;color:var(--m-ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nn-zitat-leiste button{flex:none;display:grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--m-ink-soft);font-size:18px;line-height:1}
+.nn-zitat-leiste button:hover{background:var(--m-fill);color:var(--m-ink)}
+.nn-blase:has(.nn-bearbeiten-feld){width:min(520px,78vw);cursor:default}
 .nn-bearbeiten-feld{width:100%;box-sizing:border-box;font:inherit;font-size:15px;padding:8px 10px;border:1px solid var(--m-blue-line);border-radius:var(--m-radius-control);background:var(--m-field);color:var(--m-ink)}
 .nn-bearbeiten-knoepfe{display:flex;gap:6px;margin:6px 0}
 .nn-bearbeiten-knoepfe button{border:1px solid var(--m-blue-line);border-radius:var(--m-radius-button);background:var(--m-surface);color:var(--m-blue);font-size:13px;padding:6px 12px}
@@ -144,5 +194,5 @@
   .nn[data-ansicht="faden"]>.nn-faden:not([hidden]){display:flex;border-left:0}
   .nn-zurueck{display:inline-block}
   .nn-glocke select{max-width:150px}
-  .nn-aktionen{top:auto;bottom:calc(100% - 4px)}
+  .nn-nachricht{max-width:90%}
 }
