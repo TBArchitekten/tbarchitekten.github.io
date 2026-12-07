@@ -7,7 +7,8 @@
 --  · dieselbe Frage noch einmal (anders geschrieben): nichts Neues, «offener Vorschlag»; als Zeile übernommen: «E-01»;
 --  · eine vorgeschlagene Entscheidung des Wissens wandert mit: dort «ersetzt», mit dem Vorschlag, im Verlauf vermerkt;
 --    eine beschlossene oder schon gewanderte wandert nicht;
---  · ohne Fundstelle, ohne Thema und Frage, im archivierten Projekt: abgelehnt; C und anon: kein Zugang, C sieht nichts;
+--  · ohne Fundstelle, ohne Thema und Frage: abgelehnt; im archivierten Projekt hat auch das Team keinen Zugang mehr;
+--    C und anon: kein Zugang, C sieht nichts;
 --  · die Regeln sagen, dass die Bauherrschaft an einem Ort entscheidet.
 begin;
 insert into auth.users(id,aud,role,email,instance_id) values
@@ -42,7 +43,7 @@ declare
        'liste=0; neu=ja|1; daten=offen|neu|Projektwissen|vorbereitet|nein|nein|nein|nein|nein|2027-01-31|A; quelle=Projektwissen|Projektwissen · Seite „Bäder“; '
     || 'doppelt=offener Vorschlag|ja; zeile=E-01|ja; '
     || 'wandert=superseded|ja|entscheidung_ersetzt; nochmal=22023; beschlossen=22023; '
-    || 'ohne_fundstelle=22023; leer=22023; archiv=22023; c=42501; c_sieht=0; anon=42501; '
+    || 'ohne_fundstelle=22023; leer=22023; archiv=42501; c=42501; c_sieht=0; anon=42501; '
     || 'regeln=ja|ja; ';
 begin
   perform set_config('request.jwt.claims', format(sub, b), true);

@@ -153,7 +153,7 @@ test('Abnahme in der isolierten Datenbank: erwartetes Ergebnis und Schritt in CI
   assert.match(ci,/- 'tests\/sql\/office-entscheidung\*\.sql'/);
   const abnahme=read('tests/sql/office-entscheidung-vorschlagen-acceptance.sql');
   for(const teil of ['liste=0; neu=ja|1; daten=offen|neu|Projektwissen|vorbereitet|nein|nein|nein|nein|nein|2027-01-31|A;','doppelt=offener Vorschlag|ja; zeile=E-01|ja;',
-    'wandert=superseded|ja|entscheidung_ersetzt; nochmal=22023; beschlossen=22023;','ohne_fundstelle=22023; leer=22023; archiv=22023; c=42501; c_sieht=0; anon=42501;','regeln=ja|ja;'])
+    'wandert=superseded|ja|entscheidung_ersetzt; nochmal=22023; beschlossen=22023;','ohne_fundstelle=22023; leer=22023; archiv=42501; c=42501; c_sieht=0; anon=42501;','regeln=ja|ja;'])
     assert.ok(abnahme.includes(teil),teil);
   assert.match(abnahme,/rollback;\s*$/);
 });
