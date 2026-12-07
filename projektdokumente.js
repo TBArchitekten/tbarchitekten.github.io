@@ -3897,7 +3897,8 @@ let assistent=null;
 function assistentStarten(){
   if(assistent||!window.TBA_LISTEN_ASSISTENT||!sb||!nutzer)return;
   assistent=window.TBA_LISTEN_ASSISTENT.init({sb,
-    art:()=>ui.ansicht==='liste'&&MIT_ROMY.includes(ui.art)&&projekt&&darf(projekt)?ui.art:'',
+    // Eine weitere Liste, die noch nicht angelegt ist (Bürovorlage oder leer), legt der Assistent nicht nebenbei an.
+    art:()=>ui.ansicht==='liste'&&MIT_ROMY.includes(ui.art)&&projekt&&darf(projekt)&&(dokumente[ui.art]||!K.WEITERE.includes(ui.art))?ui.art:'',
     titel:art=>dokInfo(art).titel,
     dok:art=>dokumente[art]||null,
     sichereDokument:art=>sichereDokument(art),

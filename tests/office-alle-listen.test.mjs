@@ -72,7 +72,8 @@ test('die Funktion nimmt jede Liste für Vorschläge an; in der Liste bietet der
   assert.match(ts,/action==="vorschlaege"\|\|action==="gespraech"\?LISTEN:\["klaerungsliste","entscheidungsliste"\]/);
   const pd=read('projektdokumente.js');
   assert.match(pd,/const MIT_ROMY=\['klaerungsliste','entscheidungsliste',\.\.\.K\.WEITERE\];/);
-  assert.match(pd,/art:\(\)=>ui\.ansicht==='liste'&&MIT_ROMY\.includes\(ui\.art\)&&projekt&&darf\(projekt\)\?ui\.art:''/);
+  assert.match(pd,/art:\(\)=>ui\.ansicht==='liste'&&MIT_ROMY\.includes\(ui\.art\)&&projekt&&darf\(projekt\)&&\(dokumente\[ui\.art\]\|\|!K\.WEITERE\.includes\(ui\.art\)\)\?ui\.art:''/,
+    'eine weitere Liste legt der Assistent nicht nebenbei an');
   const app=read('app/app.js');
   const fn=new Function(app.slice(app.indexOf('function listeAkkusativ(p){'),app.indexOf('function listRowLine(v){'))+';return listeAkkusativ;')();
   assert.equal(fn({art:'klaerungsliste',liste:'Klärungsliste'}),'die Klärungsliste');
