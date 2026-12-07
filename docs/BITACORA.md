@@ -28,7 +28,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: node grün; Chromium Avatar grün (ganz oben ≤ 16 px, Name darunter, kein seitliches Scrollen, «–» und Griff sichtbar); «–» minimiert weiterhin; Bilder mit leerem und mit langem Verlauf angesehen.
 - Quedó pendiente o sin probar: Garis Blick am PC.
 - Riesgos o decisiones que necesitan a Gari: keine.
-- PR: (folgt)
+- PR: #310
 
 ---
 
