@@ -29,13 +29,13 @@ TBA Office ist die interne Seite von Titus Bernhard Architekten (GitHub Pages, �
 - «Fristen prüfen»: Hinweise, wenn eine Seite einer Frist der nächsten drei Wochen widerspricht (`office_abgleich_hinweise`).
 
 **Listen und Projektstart** (`projektdokumente.html`, Reiter «Listen»)
-- Zwölf Listen nach den Bürovorlagen LPH 3 (Klärung, Entscheidung, Fachplanerbedarf, Schnittstellen, Fragen, Eingang, Planliste, Dokumente, Ausgaben, Verteiler, Austausch, Ablage) plus die Texte Projektstartvermerk und Kick-off; Entscheidungsvorlagen mit Ständen. Rückgängig/Wiederholen, Spalten umbenennen/ausblenden, Excel und PDF mit Briefkopf, festgehaltene Stände. Angelegte Listen als Zeilen, die übrigen als Karten.
+- Zwölf Listen nach den Bürovorlagen LPH 3 (Klärung, Entscheidung, Fachplanerbedarf, Schnittstellen, Fragen, Eingang, Planliste, Dokumente, Ausgaben, Verteiler, Austausch, Ablage) plus die Texte Projektstartvermerk und Kick-off; Entscheidungsvorlagen mit Ständen. Rückgängig/Wiederholen, Spalten anpassen, Excel und PDF mit Briefkopf, festgehaltene Stände.
 - Abläufe «Besprechung nachbereiten» und «Phasenwechsel» (`phasenwechsel-kern.js`).
-- Assistent der Liste (`listen-assistent.js`, statt «KI fragen»): Gespräch je Person und Liste (`office_projektdokument_dialogue_messages`, privat); Fragen zur Liste und Auswahl, Anhang oder eingefügter Text; schlägt neue Zeilen und Änderungen (blau, fürs Team) und Löschen (nur auf seiner Karte) vor; «Alle übernehmen» ist ein Schritt mit Rückgängig; Entschiedenes löscht er nie (`office-dokumente-ai` v4, «gespraech»).
+- Assistent der Liste (`listen-assistent.js`, `office-dokumente-ai` v4): Gespräch je Person und Liste (privat); schlägt Zeilen, Änderungen und Löschen vor, «Alle übernehmen» mit Rückgängig; Entschiedenes löscht er nie.
 - Muster: `projektstart.html` mit den fünf Bürovorlagen in `muster/lph3/` (erzeugt aus `scripts/muster-lph3/`, nie von Hand).
 
 **Terminplan** (`terminplan.html`, Anleitung `terminplan-hilfe.html`)
-- Gantt je Projekt und Phase mit Netzplan (EA/AA/EE/AE, Puffer, kritischer Weg berechnet), Basisplan, Druck/PDF (A2 quer, Verbindungen wählbar), Assistent `office-terminplan-ai` (schlägt vor, schreibt nur nach Freigabe).
+- Gantt je Projekt und Phase mit Netzplan (EA/AA/EE/AE, Puffer, kritischer Weg berechnet), Basisplan, Druck/PDF (A2 quer, Verbindungen wählbar), Assistent `office-terminplan-ai` v0.8 als Planer: rechnet Änderungen und Varianten mit dem Netzplan (`terminplan-schritte.js`, auch Betriebsferien, Staffelung, Termin halten), schlägt mit Annahmen vor, schreibt nur nach Freigabe (`docs/TERMINPLAN-ASSISTENT-v0.8.md`).
 - Muster-Terminplan **LPH 3 v1.7**, **LPH 5 v0.3** (Hinweise in `docs/LPH3-MUSTER-TERMINPLAN-HINWEISE.md`, `docs/LPH5-MUSTER-TERMINPLAN-HINWEISE.md`).
 - Bearbeiten: Projektteam, Projektleitung, Admins, wer ihn angelegt hat.
 

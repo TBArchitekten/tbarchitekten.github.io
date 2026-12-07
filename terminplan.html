@@ -794,6 +794,7 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
 <script src="./terminplan-link-view.js?v=office2"></script>
 <script src="./terminplan-engine.js?v=office2"></script>
 <script src="./terminplan-planning.js?v=office2"></script>
+<script src="./terminplan-schritte.js?v=office1"></script>
 <script src="./terminplan-features.js?v=office3"></script>
 <script src="./terminplan-dialogue.js?v=office38"></script>
 <script src="./terminplan-rebuild.js?v=office40"></script>
@@ -848,6 +849,8 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
   let dialogueSavedSources=[];
   let dialogueSelectedSourceIds=new Set();
   const rebuildEngine=window.TBATerminplanRebuild||null;
+  // Planer v0.8 (07.12.2026): Schritte der KI rechnet der Netzplan hier selbst nach; nur dieser Stand wird vorgeschlagen.
+  const schritteEngine=window.TBATerminplanSchritte||null;
   let dialogueApproved=null;
   // Samantha im Terminplan (Gari, 28./29.11.2026): what the person asked the Terminplan's AI travels with the approved
   // change, so the project event (and the assistant in the chat) knows why it changed.
@@ -1813,13 +1816,17 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
     const valid=!!dialogueProposal&&!!dialogueEngine&&
       (dialogueProposal.kind==='replace_plan'
         ?!!rebuildEngine&&rebuildEngine.review(dialogueProposal,data,serverRevision).ok
-        :dialogueEngine.review(dialogueProposal,data,auditEngine,serverRevision).ok);
+        :dialogueProposal.kind==='schritte'
+          ?!!schritteEngine&&schritteEngine.review(dialogueProposal,data,serverRevision).ok
+          :dialogueEngine.review(dialogueProposal,data,auditEngine,serverRevision).ok);
     action.hidden=!dialogueProposal;
     const missingGraph=dialogueProposal?.kind==='replace_plan'&&!!dialogueProposal.graph_not_transcribed;
     $('#dialogueProposalText').textContent=!dialogueProposal?'':missingGraph?
       'Nicht freigabefähig: Die PDF-Pfeile wurden nicht als Vorgängerbeziehungen erkannt. Der Plan wird nicht überschrieben.':!valid?
       'Vorschlag ist nicht mehr aktuell. Bitte erneut anfragen.':
-      dialogueProposal.kind==='replace_plan'&&dialogueProposal.mode==='transform'
+      dialogueProposal.kind==='schritte'
+        ? schritteEngine.kurzfassung(dialogueProposal.bericht).replace(/^Vorschau: /,'Vorschlag: ')
+      : dialogueProposal.kind==='replace_plan'&&dialogueProposal.mode==='transform'
         ? 'Planänderung: '+dialogueProposal.diff.groups.created.length+' Gruppen neu, '+
            dialogueProposal.diff.groups.deleted.length+' entfernt, '+
            dialogueProposal.diff.groups.edited.length+' bearbeitet; '+
@@ -2058,7 +2065,24 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
           addDialogue('assistant',message,'warning',requestId);
           return;
         }
-        if(remote.source==='office_ai_complete_plan_proposal'){
+        if(remote.source==='office_ai_planer'){
+          const r=remote.result||{};
+          if(remote.version!=='office-ai-v0.8'||remote.base_revision!==serverRevision||typeof r.text!=='string'||!r.text.trim()){
+            addDialogue('assistant','Die Antwort der KI passt nicht zum aktuellen Stand. Es wurde nichts geändert.','warning',requestId);
+            return;
+          }
+          const annahmen=Array.isArray(r.annahmen)?r.annahmen.filter(a=>typeof a==='string'&&a.trim()).slice(0,8):[];
+          const begleit=r.text.trim()+(annahmen.length?'\nAnnahmen: '+annahmen.join(' · '):'');
+          if(r.art==='vorschlag'&&Array.isArray(r.schritte)&&r.schritte.length&&canEdit&&schritteEngine){
+            try{
+              result=schritteEngine.preview({state:clone(data),schritte:r.schritte,revision:serverRevision,requestId,text:begleit});
+            }catch(ex){
+              addDialogue('assistant',begleit+'\n\nDer Vorschlag ließ sich im Editor nicht nachrechnen ('+String(ex.message||ex)+
+                '). Es wurde nichts geändert.','warning',requestId);
+              return;
+            }
+          }else result={kind:'answer',text:begleit};
+        }else if(remote.source==='office_ai_complete_plan_proposal'){
           const mode=remote.mode;
           if(remote.version!=='office-ai-v0.6'||!['rebuild','transform'].includes(mode)||
              remote.base_revision!==serverRevision||!remote.result){
@@ -2066,9 +2090,9 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
             return;
           }
           if(!remote.result.complete){
-            addDialogue('assistant','Ich kann den vollständigen Plan noch nicht zuverlässig rekonstruieren: '+
+            addDialogue('assistant',(mode==='transform'?'Für diese Änderung fehlt mir noch etwas: ':'Ich kann den vollständigen Plan noch nicht zuverlässig rekonstruieren: ')+
               String(remote.result.summary||'')+
-              '\nBitte diese unlesbaren Angaben präzisieren: '+
+              (mode==='transform'?'\nOffen: ':'\nBitte diese unlesbaren Angaben präzisieren: ')+
               (remote.result.uncertainties||[]).join(' · ')+
               '\nDer bisherige Plan bleibt unverändert.','warning',requestId);
             return;
@@ -2115,7 +2139,9 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
     const proposal=dialogueProposal;
     const review=proposal.kind==='replace_plan'
       ?rebuildEngine?.review(proposal,data,serverRevision)
-      :dialogueEngine.review(proposal,data,auditEngine,serverRevision);
+      :proposal.kind==='schritte'
+        ?schritteEngine?.review(proposal,data,serverRevision)
+        :dialogueEngine.review(proposal,data,auditEngine,serverRevision);
     if(!review?.ok){
       dialogueProposal=null;
       addDialogue('assistant','Vorschlag veraltet: '+review.reason+'. Bitte erneut anfragen.','warning',proposal.request_id);
@@ -2156,6 +2182,8 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
         '\nQuelle: '+proposal.source_name+dependencyWarning+
         '\n\nDer alte Plan wird vorher als Version gesichert. Bitte die neuen Daten und Abhängigkeiten prüfen.'))return;
     }
+    if(proposal.kind==='schritte'&&!confirm('Diese Planänderung übernehmen?\n\n'+schritteEngine.liste(proposal.bericht).join('\n')+
+      '\n\nDie bisherige Fassung wird vorher als Version gesichert.'))return;
     if(proposal.kind==='add_tasks'){
       const summary=proposal.created_tasks.map(t=>t.name+' ('+t.start+' – '+t.end+')').join('\n');
       const warning=proposal.new_issue_codes.length?'\nAchtung: '+proposal.new_issue_codes.length+' neue Regelhinweise.':'';
@@ -2187,9 +2215,9 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
         addDialogue('assistant','Nicht ausgeführt: Serverstand geändert oder nicht lesbar.','warning',proposal.request_id);
         return;
       }
-      if(proposal.kind==='replace_plan'){
+      if(proposal.kind==='replace_plan'||proposal.kind==='schritte'){
         const {error:snapshotError}=await sb.from('office_terminplan_versions').insert({
-          instance_id:PLAN_ID,label:(proposal.mode==='transform'?'Vor Planänderung · ':'Vor PDF-Übernahme · ')+
+          instance_id:PLAN_ID,label:(proposal.kind==='schritte'||proposal.mode==='transform'?'Vor Planänderung · ':'Vor PDF-Übernahme · ')+
             localIsoToday()+' · Revision '+serverRevision,
           state:clone(data),created_by:dialogueUserId
         });
