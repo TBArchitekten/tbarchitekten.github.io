@@ -25,7 +25,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: node 822 grün; Browser `office-nachrichten` und `office-chat-eingabe` 10 grün (Leiste im Chat mit dem Assistenten und in «Nachrichten»).
 - Quedó pendiente o sin probar: nichts.
 - Riesgos o decisiones que necesitan a Gari: keine. Window hat seine eigene Leiste; beim Übernehmen von Window-Code bleibt die des Office (Liste in `docs/ESTADO.md`).
-- PR: (folgt)
+- PR: #316
 
 ### 2026-12-07 · Nachrichten wie ein Chat: zwei Farben, Reaktionen, Antworten mit Zitat · Claude
 - Qué cambió y por qué: Gari (07.12., 10:46): «que funcione más como un chat … que cada mensaje salga de un color distinto (el mío y el de la otra persona), que pueda picarle y poner emojis, que pueda picarle y responder o copiar». Die eigenen Nachrichten stehen jetzt rechts in Blau, die der anderen links in Grau, die Uhrzeit klein in der Blase; Bild und Name nur in Runden mit mehr als zwei Personen. Ein Tippen (am PC ein Klick) öffnet dasselbe Menü wie im Chat mit dem Assistenten (gleiche Bausteine aus `app.css`): oben die sechs Reaktionen und «+» für mehr, darunter «Antworten» (mit Zitat), «Im Faden antworten» (Projekt-Chat), «Kopieren», «An Samantha», bei eigenen «Bearbeiten» (in der Blase) und «Löschen». Am PC dazu Reagieren, Antworten und «…» beim Darüberfahren. Reaktionen: je Person eine, noch einmal nimmt sie zurück, andere ersetzt sie; sie machen nichts «bearbeitet» und schicken keine Mitteilung. Das Zitat steht oben in der Antwort und springt beim Tippen zur Nachricht; es kommt nur aus demselben Chat. Weiter ohne «gesehen» und ohne «online».
