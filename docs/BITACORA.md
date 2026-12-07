@@ -25,7 +25,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: node 841 grün; Browser `office-nachrichten` 7 grün (neu: Window-App am Handy, Knopf vor dem Menü, Zahl, öffnet die Nachrichten; ohne Chat bleibt er verborgen).
 - Quedó pendiente o sin probar: am echten iPhone ansehen.
 - Riesgos o decisiones que necesitan a Gari: keine.
-- PR: (folgt)
+- PR: #319
 
 ### 2026-12-07 · Terminplan-Assistent v0.8: Planer mit Werkzeugen, rechnet wie die Projektleitung · Claude
 - Qué cambió y por qué: Gari (07.12., 18:31): «Tiene que ser el asistente tan inteligente o astuto o flexible o poder hacer los cambios que tú y como tú los haces». Der Assistent im Terminplan hatte am Nachmittag die beiden Bitten von Garis Chef (Fachplaner gewerkeweise gestaffelt starten; Weihnachtspause 23.12.–10.01. berücksichtigen, Fertigstellung LPH 5 halten) zweimal abgelehnt und einmal mit `source_row_counts_inconsistent` abgebrochen. Grund: Jede Änderung musste als ganzer neuer Plan kommen, ohne Kalender, ohne Rechnen, und Urteil war per Anweisung ausgeschlossen. Jetzt beschreibt das Modell Schritte (arbeitsfrei, verschieben, dauer, ende, beziehung, nachziehen, festhalten, anlegen …), lässt sie mit `rechnen` vom Netzplan des Office durchrechnen, vergleicht Varianten und schließt mit `antworten` ab. Anweisung «wie ein Projektleiter»: Hebel zuerst bei eigenen Leistungen, bei Fachplanern und Bauherr nur mit Hinweis auf deren Zustimmung, Annahmen statt Ablehnung, Rückfrage nur mit gerechneten Varianten. Der Editor rechnet die Schritte selbst nach, zeigt Folgen und Änderungsliste, sichert die bisherige Fassung und speichert als KI-Änderung mit der Bitte. Details in `docs/TERMINPLAN-ASSISTENT-v0.8.md`.
