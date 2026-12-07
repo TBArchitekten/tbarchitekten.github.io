@@ -59,6 +59,8 @@ TBA Office ist die interne Seite von Titus Bernhard Architekten (GitHub Pages, �
 - Chat mit Avatar in 3D (Einstellungen in «Mein Assistent»: Name, Aussehen, Arbeitsweise, Kontaktzeiten, gemerkte Seiten; `docs/OFFICE-AVATAR.md`). Sprachgespräch im Chat (`app/live/voice-chat.js`).
 - Legt eigene Aufgaben/Termine auf ausdrücklichen Wunsch direkt an (mit Rückgängig); alles Übrige als Karte zum Bestätigen: Planner-Aufgaben, Dateien in den Desktop, Listenzeilen, Wissensbeiträge, Anfragen an Kolleginnen und Kollegen (`office_anfragen`), Entwürfe für Mails.
 - Kennt die Änderungen in den Projekten (`office_projekt_ereignisse`, 180 Tage) und schreibt von sich aus nur in den eigenen Kontaktzeiten.
+- Denkt gründlich: jede Nachricht außer einem bloßen Gruß läuft im Modell «Terra» mit Denktiefe «high» (seit 07.12.2026; zurück ohne Deploy über das Secret `OFFICE_CHAT_TERRA=off`).
+- Erklärt das Office aus den eigenen Anleitungen (`office_anleitung`: Planner LPH 3 mit Karten, Prüfpunkten und Codes, Aufgabenbibliothek, Terminplan, Kostenberechnung, Nachrichten, Projektwissen, Musterabgleich …) mit Link auf die Stelle; bei einem Punkt der LPH 3 liest sie Karte und Prüfpunkte und arbeitet ihn mit (`docs/ASISTENTE-OFFICE-TERRA-Y-ANLEITUNG.md` in Window).
 - Der alte Rückweg `office-assistant` (`tba_office_chat_backend=legacy`) bleibt als Ersatz.
 
 **Nachrichten** (`docs/NACHRICHTEN.md`): Chat je Projekt und Direktnachrichten, wie ein Chat (eigene Blasen blau, andere grau; Tippen: Reaktionen, Antworten mit Zitat, Kopieren; in der Window-App Knopf oben rechts), Fäden, Erwähnungen, Dateien; Mitteilungen über `office-push` (iPhone über APNs, Browser über Web Push) in den Zeiten der Person.
@@ -76,7 +78,7 @@ TBA Office ist die interne Seite von Titus Bernhard Architekten (GitHub Pages, �
 - **Nächtliche KI-Pflege**: Akte-Pflege des Motors; werktags 22:41 «Listen ins Wissen», 22:54 «Projektwissen pflegen» (geplante Aufgabe in Claude).
 - **Geplante Aufgaben in Claude** (Garis Konto, lesen nur): täglich Office-Prüfung, montags Projektübersicht, Codeprüfung Mo–Fr (nur Entwurfs-PRs), Radar Mo/Do, Quellen-Wächter monatlich, Baupreisindex vierteljährlich.
 - **Wo man den Zustand sieht**: in der App «Systemstatus» (Heartbeat, Pflege, Cron, `pg_net`, Push, Browser-Fehler, KI-Verbrauch) und «KI-Nutzung» (Monatslimit, Guthaben, Verbrauch je Funktion/Projekt, nie je Person; `office_ki_verbrauch`). Browser-Fehler sammelt `shared/fehler-melden.js`.
-- **Modelle**: alltäglich `gpt-6.1-terra`, gründlich und Dokumente `gpt-6.2-sol`, Einordnen `gpt-6-luna`.
+- **Modelle**: Werkzeuge (Terminplan, Kosten, Dokumente …) alltäglich `gpt-6.1-terra`, gründlich und Dokumente `gpt-6.2-sol`, Einordnen `gpt-6-luna`; Denktiefe der Assistenten in Terminplan, Kosten, Kostenvergleich und Dokumenten «high» (Produkte und Abgleich «low»). Assistent im Chat (Motor): Terra mit «high», Gruß in Luna.
 - **Migrationen**: `supabase/migrations/` ist die vollständige Liste; ob eine angewendet ist, steht in der Bitácora.
 - **CI**: `.github/workflows/` (verify, Terminplan-Audit, Motor, Schema, Browser).
 
