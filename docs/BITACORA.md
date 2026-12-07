@@ -17,6 +17,16 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-07 · Assistenten wie ein Kollege, Denktiefe «high» · Claude
+- Qué cambió y por qué: Gari (07.12., 21:58): «quizá hay otros de los asistentes en Office que tampoco reaccionarían como tú … acerca a los asistentes a que reaccionen como tú lo harías, do not give up. Súbelos de OpenAI Terra medio a alto». Geprüft wurden die Assistenten, die nicht aus Window kommen: Kostenberechnung, Kostenvergleich, Listen, Terminplan, Produktbibliothek, Abgleich. Kostenberechnung und Kostenvergleich fragten bei jeder Unklarheit zurück; jetzt nennen sie eine fachliche Annahme und schlagen trotzdem vor, nachgefragt wird nur bei einer Entscheidung, die das Ergebnis wesentlich ändert, und dann mit 2–3 Varianten. Der Assistent der Listen durfte im Gespräch nichts ausarbeiten («Rate nie»); jetzt arbeitet er Optionen, Folgen, Empfehlungen und Lösungen fachlich aus («Vorschlag KI: …»), Fakten erfindet er weiter nie, Entscheidungen trägt weiter nur das Team ein, und das Auslesen von Protokollen bleibt streng. Denktiefe von «medium» auf «high»: Gespräch und Vorschläge der Kostenberechnung, des Kostenvergleichs, der Listen und des Terminplans (Planer und Prüfung, mit mehr Zeit: 110 s, mit Dokument 125 s). Große Importe, Produkt-Auslesen und Abgleich bleiben «low» (mechanisch, sonst zu langsam).
+- Archivos: `supabase/functions/office-kosten-ai/{core.mjs,index.ts}`, `office-kostenvergleich-ai/{core.mjs,index.ts}`, `office-dokumente-ai/{core.mjs,index.ts}`, `office-terminplan-ai/index.ts`; neu `tests/office-assistenten-kollege.test.mjs`; bewusst angepasst `tests/terminplan-assistant-v06.test.mjs` (Denktiefe).
+- Base de datos: ninguna.
+- Deploy de funciones: `office-kosten-ai`, `office-kostenvergleich-ai`, `office-dokumente-ai`, `office-terminplan-ai` — (folgt).
+- Cómo se probó: node 844 grün.
+- Quedó pendiente o sin probar: der Assistent im Chat (Agnes) und die nächtliche Pflege des Wissens kommen aus dem Motor von Window; dort zuerst ändern, dann übernehmen (nächster Schritt).
+- Riesgos o decisiones que necesitan a Gari: «high» kostet mehr und dauert länger; ohne Deploy zurück über das Secret `OFFICE_TERMINPLAN_EFFORT` (Terminplan) bzw. eine Zeile je Function.
+- PR: #320
+
 ### 2026-12-07 · Nachrichten in der Window-App: Knopf oben rechts · Claude
 - Qué cambió y por qué: Gari (07.12., 21:58): «en el iPhone no veo la sección de chat, quería escribirle algo a Antonia». In der Window-App ist die untere Leiste der Seite aus, die App zeigt ihre eigene Tableiste (Chat · Ahora · Tiempo · Work · Tools) ohne «Nachrichten»; erreichbar war es nur über «••• → Nachrichten». Jetzt steht in der App in jedem Bereich direkt vor dem Menü ein Knopf «Nachrichten» mit der Zahl der ungelesenen (dieselbe Regel wie Leiste und Menü: nur wer chatten kann). Im Browser ändert sich nichts.
 - Archivos: `app/shell.js` (`office79`, Knopf in den `top-actions`), `app/app.js` (`office89`, `placeGlobalMenu` stellt ihn vor das Menü), `app/office-nachrichten.css` (`?v=6`, nur Tokens), `app/index.html`; Versionen in den Tests; `docs/NACHRICHTEN.md`.

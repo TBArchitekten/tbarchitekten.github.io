@@ -130,7 +130,7 @@ Deno.serve(async req=>{
       method:"POST",signal:controller.signal,
       headers:{"Authorization":"Bearer "+secret,"Content-Type":"application/json"},
       body:JSON.stringify({
-        model:MODEL,store:false,max_output_tokens:gross?14000:8000,reasoning:{effort:gross?"low":"medium"},
+        model:MODEL,store:false,max_output_tokens:gross?14000:8000,reasoning:{effort:gross?"low":"high"},
         instructions:anweisungen()+identitaet.block,
         input:[{role:"user",content:[...content,...anhaenge.parts]}],
         tools:gross?[]:[{type:"web_search",search_context_size:"medium"}],
