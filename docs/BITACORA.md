@@ -17,6 +17,28 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-07 · Terminplan-Assistent v0.8: Planer mit Werkzeugen, rechnet wie die Projektleitung · Claude
+- Qué cambió y por qué: Gari (07.12., 18:31): «Tiene que ser el asistente tan inteligente o astuto o flexible o poder hacer los cambios que tú y como tú los haces». Der Assistent im Terminplan hatte am Nachmittag die beiden Bitten von Garis Chef (Fachplaner gewerkeweise gestaffelt starten; Weihnachtspause 23.12.–10.01. berücksichtigen, Fertigstellung LPH 5 halten) zweimal abgelehnt und einmal mit `source_row_counts_inconsistent` abgebrochen. Grund: Jede Änderung musste als ganzer neuer Plan kommen, ohne Kalender, ohne Rechnen, und Urteil war per Anweisung ausgeschlossen. Jetzt beschreibt das Modell Schritte (arbeitsfrei, verschieben, dauer, ende, beziehung, nachziehen, festhalten, anlegen …), lässt sie mit `rechnen` vom Netzplan des Office durchrechnen, vergleicht Varianten und schließt mit `antworten` ab. Anweisung «wie ein Projektleiter»: Hebel zuerst bei eigenen Leistungen, bei Fachplanern und Bauherr nur mit Hinweis auf deren Zustimmung, Annahmen statt Ablehnung, Rückfrage nur mit gerechneten Varianten. Der Editor rechnet die Schritte selbst nach, zeigt Folgen und Änderungsliste, sichert die bisherige Fassung und speichert als KI-Änderung mit der Bitte. Details in `docs/TERMINPLAN-ASSISTENT-v0.8.md`.
+- Archivos: `terminplan-schritte.js` (neu; gleiche Kopien von ihm und `terminplan-planning.js` in `supabase/functions/_shared/`), `supabase/functions/office-terminplan-ai/planer-core.mjs` (neu), `index.ts` (Planer statt `transform`; eingeordnet wird nur noch mit Dokument: planen oder rebuild; Denktiefe über das Secret `OFFICE_TERMINPLAN_EFFORT`), `terminplan.html` (Vorschlag aus Schritten, Freigabe, Sicherung; bei Planänderungen kein «unlesbar» mehr), `terminplan-hilfe.html`, Browser-Workflow; bewusst angepasst: `tests/office-38-window-parity.test.mjs` (Einordnung) und `tests/office-ki-verbrauch.test.mjs` (der Planer zählt über `index.ts`).
+- Base de datos: ninguna.
+- Deploy de funciones: `office-terminplan-ai` — (folgt).
+- Cómo se probó: node 840 grün (neu: Schritte 11 mit dem öffentlichen Muster LPH 5 als Testhaus, Planer 7 mit nachgebautem Modell); Browser `office-terminplan-planer` 2 sowie Terminplan Team, Reiter und Heute grün; Deno lädt Planer und Motor.
+- Quedó pendiente o sin probar: der erste echte Lauf mit dem Modell (die zwei Bitten von heute noch einmal stellen); später derselbe Planer im Chat mit dem eigenen Assistenten.
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: (folgt)
+
+---
+
+### 2026-12-07 · LPH-5-Terminplan: Weihnachtspause eingetragen, Fertigstellung gehalten (Daten, auf Garis Wunsch) · Claude
+- Qué cambió y por qué: Gari (07.12., 18:31): «mete la pausa». In dem LPH-5-Terminplan, in dem sein Chef gefragt hatte: neu arbeitsfrei 23.12.2026, 07.01. und 08.01.2027 (24.12.–06.01. war schon frei). Die Vorgänge ab den Fachbeiträgen behalten ihre Arbeitstage und rücken 3 AT. Damit der Freigabe-Meilenstein am 30.03.2027 bleibt, hat «Ausführungsplanung finalisieren und Prüfhinweise einarbeiten» 7 statt 10 AT, und die beiden Prüfungen beginnen 2 statt 5 AT nach dessen Start. Vorher mit dem Netzplan gerechnet; dieselben Schritte rechnet der neue Motor genauso.
+- Archivos: ninguno.
+- Base de datos: Datenänderung in `office_terminplan_instances` (ein Plan, Revision 2 → 3) über `office_terminplan_ki_speichern` als Gari (KI-Änderung mit Anfrage im Projektereignis); vorher die Version «Vor Planänderung · 2026-12-07 · Revision 2» in `office_terminplan_versions`; Notiz im Gespräch des Assistenten. Abgleich danach: geändert nur 26 Termine, eine Dauer, zwei Abstände und drei Kalendertage, alles andere gleich.
+- Deploy de funciones: ninguno.
+- Cómo se probó: Netzplan gültig, Freigabe-Meilenstein 30.03.2027; alte Version gegen neuen Stand per SQL verglichen.
+- Quedó pendiente o sin probar: nada.
+- Riesgos o decisiones que necesitan a Gari: die Kürzung beim Finalisieren ist eine Annahme (eigene Leistung); mit dem Chef bestätigen.
+- PR: keiner (nur Daten)
+
 ### 2026-12-07 · Reaktionen: rotes Herz und 🙏 statt 💗 und ‼️ · Claude
 - Qué cambió y por qué: Gari (07.12., 12:16): «solo el emoji del corazón, por el corazón rojo normal, no ese rosa … como los principales, y cambia por otro el de ‼️, ese no es de los que más se usa»; dasselbe im Chat mit dem Assistenten. Die Schnellreaktionen sind jetzt in beiden Chats ❤️ 👍 👎 😂 🙏 ✅ (🙏 «Danke», wie in den gängigen Chats). Unter «+» in «Nachrichten» stehen ❤️ und 🙏 nicht mehr doppelt (dafür 😍 und 😉). Ältere Reaktionen mit 💗 oder ‼️ bleiben an ihren Nachrichten stehen; in «Nachrichten» gab es noch keine. Die Reaktionen sind nur Anzeige; der Motor liest sie nicht.
 - Archivos: `app/app.js` (`office88`, `REACTION_QUICK`), `app/office-nachrichten-kern.js` (`?v=3`), `app/index.html`; Tests mit der Version von `app.js`; `docs/NACHRICHTEN.md`.

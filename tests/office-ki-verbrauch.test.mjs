@@ -94,8 +94,10 @@ test('jede Funktion des Office, die OpenAI ruft, schreibt ihren Verbrauch', () =
 
 test('neue Aufrufe an OpenAI in Office-Funktionen bleiben nicht ungezählt', () => {
   const wurzel = new URL('../supabase/functions/', import.meta.url);
-  // Der Einordner des Chats liefert seinen Verbrauch an index.ts zurück, das ihn schreibt.
-  const vomAufruferGezaehlt = new Set(['office-assistant/romy-router.mjs']);
+  // Der Einordner des Chats und der Planer des Terminplans liefern ihren Verbrauch an index.ts zurück, das ihn schreibt.
+  const vomAufruferGezaehlt = new Set(['office-assistant/romy-router.mjs', 'office-terminplan-ai/planer-core.mjs']);
+  assert.match(read('supabase/functions/office-terminplan-ai/index.ts'),
+    /protokoll:\(payload:any,runde:number\)=>verbrauchSchreiben\(dienstFuer\(createClient\),\{funktion:"terminplan",modell:MODEL,payload,\n\s+projectId:plan\.project_id,details:\{schritt:"planen",runde\}\}\)/);
   const ungezaehlt = [];
   for (const ordner of readdirSync(wurzel).filter(x => x.startsWith('office-'))) {
     for (const datei of readdirSync(new URL(ordner + '/', wurzel)).filter(x => /\.(ts|mjs|js)$/.test(x))) {

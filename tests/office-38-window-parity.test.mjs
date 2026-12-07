@@ -30,7 +30,8 @@ test('Terminplan is a conversation, no mode-specific editing button is required'
  assert.doesNotMatch(html,/id="dialogueRebuild"/);
  assert.match(html,/body:\{action:'auto'/);
  assert.match(edge,/office_terminplan_route_v1/);
- assert.match(edge,/mode:\{type:"string",enum:\["discuss","transform","rebuild"\]\}/);
+ // Seit v0.8 (07.12.2026) beantwortet der Planer alles im Gespräch; eingeordnet wird nur noch «aus dem PDF neu aufbauen».
+ assert.match(edge,/mode:\{type:"string",enum:\["planen","rebuild"\]\}/);
  assert.match(edge,/mode:effectiveAction/);
  const scripts=html.split('<script>').slice(1).map(x=>x.split('</script>')[0]).filter(Boolean);
  for(const code of scripts)new Function(code);
