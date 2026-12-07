@@ -25,7 +25,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: node 818 grün; Browser 14 grün (Material im Gespräch → Vorschläge blau in der Liste und auf der Karte; Auswahl geht mit; Löschen nur auf der Karte, «Alle übernehmen», Rückgängig holt die Zeile mit Kennung und Nummer zurück; entschiedene Entscheidung bleibt); `deno check` der Funktion grün; Bildschirmfotos angesehen.
 - Quedó pendiente o sin probar: echte Antworten des Modells (Ton, Länge, ob es Löschen zu oft vorschlägt); mehrere Dateien auf einmal (bisher eine).
 - Riesgos o decisiones que necesitan a Gari: keine.
-- PR: (folgt)
+- PR: #314
 
 ### 2026-12-07 · Heute im Schreibtisch (Desktop) · Claude
 - Qué cambió y por qué: Gari (07.12., 08:28, «Has la C»): Am Desktop ist Heute jetzt Teil des Schreibtischs statt einer eigenen Seite mit viel leerer Fläche. Neues Panel «Braucht Sie» oben in der Spalte neben dem Chat, mit denselben Karten wie in Heute (Anfragen, Entscheidungen, Fristen zum Bestätigen); im Kopf die Zahl, leer nur «Nichts wartet auf dich.». Wer schon eine eigene Reihenfolge der Panels hat, bekommt es oben dazu. «Heute» und der Eingang (`#section=feed`, Bandeja) führen am Desktop in den Schreibtisch, auch beim Wechsel von schmal auf breit; der Eintrag «Heute» in der Seitenleiste entfällt dort. Das Panel «Heute» nennt Überfälliges («N überfällig» → Kalender «Aufgaben»). Am Telefon und in der iPhone-App bleibt Heute die eigene Seite. Nach einer Handlung zeichnet das Panel neu, ein angefangener Antworttext auf einer anderen Karte bleibt stehen, die Rückmeldung («Antwort gesendet an …») steht 20 Sekunden.
