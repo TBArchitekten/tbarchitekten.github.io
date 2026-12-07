@@ -17,6 +17,21 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-07 · Chat am Desktop ohne Kopfzeile: Avatar ganz oben, Name darunter · Claude
+- Qué cambió y por qué: Gari (07.12., 00:56, mit Bild): «el avatar tiene que ir más arriba, quita la columna que solo se ocupa para el nombre de Agnes (que es mucho desperdicio de espacio) y pon el nombre del avatar abajo del avatar, así como se ve en el cel y en la foto de Dot».
+  - Das große Chat-Panel am Schreibtisch hat keine Kopfzeile mehr. Der Avatar steht ganz oben mittig, sein Name darunter (dieselbe Pille wie am Telefon); beim Scrollen bleibt beides oben.
+  - Griff zum Verschieben und «–» schweben klein in den oberen Ecken und funktionieren wie vorher. Der Name im Kopf bleibt nur für Vorleser.
+  - Im schmalen Stapel rechts (wenn ein anderes Panel groß ist) bleibt der Kopf des Chats wie bei den übrigen Panels; darüber nur der Avatar.
+  - Behoben: Seit dem Avatar über dem Chat (#306) reichte sein Schleier 40 px über den Rand; der Verlauf war dadurch breiter als das Panel und der Chat zeigte unten einen seitlichen Rollbalken (in Garis Bild zu sehen). Jetzt nicht mehr.
+- Archivos: `app/office-avatar.css` (`?v=16`), `app/dashboard.js` (`?v=office48`, nur der Kommentar), `app/index.html`; Tests `tests/office-avatar.test.mjs`, `tests/browser/office-avatar.chromium.mjs`, Fassungen.
+- Base de datos: keine. Deploy de funciones: keine.
+- Cómo se probó: node grün; Chromium Avatar grün (ganz oben ≤ 16 px, Name darunter, kein seitliches Scrollen, «–» und Griff sichtbar); «–» minimiert weiterhin; Bilder mit leerem und mit langem Verlauf angesehen.
+- Quedó pendiente o sin probar: Garis Blick am PC.
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: (folgt)
+
+---
+
 ### 2026-12-07 · Muster-Planner als eigenes Werkzeug · Claude
 - Qué cambió y por qué: Gari (06.12., 23:39, Punkt 7): «El Muster-Planner lo tienes adentro del Tool de Terminplan, ¿no debería ser su propio Tool?»
   - Unter Werkzeuge steht jetzt die Karte «Muster-Planner» (gleich nach Terminplan, mit dem Symbol des Planner-Boards): die Musteraufgaben der LPH 3 je Abgabe, mit Prüfpunkten, Codes und Anleitung; Fassung und Umfang stehen auf der Karte.

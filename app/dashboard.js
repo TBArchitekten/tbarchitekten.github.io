@@ -100,7 +100,9 @@
     const head = elt('header','desk-panel-head',
       '<span class="desk-panel-grip" title="Zum Sortieren ziehen" aria-hidden="true">⠿</span>' +
       // Der Avatar steht seit 06.12.2026 nicht mehr hier im Kopf, sondern schwebt mittig über dem Chat (office-avatar.js,
-      // Gari: «ni adentro de la pestaña del chat sino encima, tipo como Dot»); der Kopf trägt nur den Namen.
+      // Gari: «ni adentro de la pestaña del chat sino encima, tipo como Dot»). Seit 07.12.2026 hat das große Chat-Panel
+      // keine Kopfzeile mehr: Griff und Knöpfe schweben in den Ecken, der Name steht unter dem Avatar; hier bleibt er für
+      // Vorleser und für das Chat-Panel im schmalen Stapel (office-avatar.css).
       '<span class="desk-panel-title"' + (key === 'chat' ? ' data-assistant-name' : '') + '>' + LABELS[key] + '</span>' +
       '<span class="desk-panel-actions">' +
       '<button type="button" data-desk-focus="' + key + '" aria-label="Vergrößern ' + LABELS[key] + '" title="Vergrößern">'+deskIcon('expand')+'</button>' +
