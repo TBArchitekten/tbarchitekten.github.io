@@ -24,6 +24,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Deploy de funciones: `office-dokumente-ai` (Workflow, nach dem Merge).
 - Cómo se probó: node 818 grün; Browser 14 grün (Material im Gespräch → Vorschläge blau in der Liste und auf der Karte; Auswahl geht mit; Löschen nur auf der Karte, «Alle übernehmen», Rückgängig holt die Zeile mit Kennung und Nummer zurück; entschiedene Entscheidung bleibt); `deno check` der Funktion grün; Bildschirmfotos angesehen.
 - Quedó pendiente o sin probar: echte Antworten des Modells (Ton, Länge, ob es Löschen zu oft vorschlägt); mehrere Dateien auf einmal (bisher eine).
+- Nebenbei: zwei Browserprüfungen schlugen in CI zufällig fehl (Werkzeug im Rahmen, «Was … sich gemerkt hat»). Die zweite prüfte die Höhe einer neuen Regel, bevor sie im nächsten Bild wuchs; sie wartet jetzt zwei Bilder (`tests/browser/office-avatar.chromium.mjs`).
 - Riesgos o decisiones que necesitan a Gari: keine.
 - PR: #314
 
