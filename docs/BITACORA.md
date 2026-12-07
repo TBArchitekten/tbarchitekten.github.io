@@ -25,7 +25,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: node 844 grün.
 - Quedó pendiente o sin probar: der Assistent im Chat (Agnes) und die nächtliche Pflege des Wissens kommen aus dem Motor von Window; dort zuerst ändern, dann übernehmen (nächster Schritt).
 - Riesgos o decisiones que necesitan a Gari: «high» kostet mehr und dauert länger; ohne Deploy zurück über das Secret `OFFICE_TERMINPLAN_EFFORT` (Terminplan) bzw. eine Zeile je Function.
-- PR: (folgt)
+- PR: #320
 
 ### 2026-12-07 · Nachrichten in der Window-App: Knopf oben rechts · Claude
 - Qué cambió y por qué: Gari (07.12., 21:58): «en el iPhone no veo la sección de chat, quería escribirle algo a Antonia». In der Window-App ist die untere Leiste der Seite aus, die App zeigt ihre eigene Tableiste (Chat · Ahora · Tiempo · Work · Tools) ohne «Nachrichten»; erreichbar war es nur über «••• → Nachrichten». Jetzt steht in der App in jedem Bereich direkt vor dem Menü ein Knopf «Nachrichten» mit der Zahl der ungelesenen (dieselbe Regel wie Leiste und Menü: nur wer chatten kann). Im Browser ändert sich nichts.
