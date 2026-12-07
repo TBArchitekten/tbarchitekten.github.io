@@ -147,6 +147,7 @@ async function start(){
     document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&projekt&&Date.now()-geladenUm>30000)void auffrischen()});
     await route();
     romy.pruefung=romy.pruefung||romyStatus();
+    assistentStarten();
   }catch(e){console.error('Projektdokumente',e);fehler(e?.message||'Projektdokumente nicht erreichbar.')}
 }
 const params=()=>new URLSearchParams(location.search);
@@ -438,6 +439,7 @@ function render(){
   else if(ui.ansicht==='mappe')renderMappe();
   else if(ui.ansicht==='mappen')renderMappen();
   else renderUebersicht();
+  assistent?.sync();
 }
 // Neu zeichnen, ohne Eingaben zu verlieren. Chrome meldet beim Ersetzen des DOM noch change und focusout der alten
 // Felder; die gelten nicht (zeichnet). Was im Feld mit dem Fokus steht, wandert als Text ins neue Feld (feste ids);
@@ -860,7 +862,6 @@ function renderListe(){
     '<button type="button" class="btn pd-rueck-knopf" data-act="rueckgaengig" title="Rückgängig (Strg+Z)" aria-label="Rückgängig (Strg+Z)"'+(rueck.zurueck.length&&!rueck.laeuft?'':' disabled')+'>↶</button>'+
     '<button type="button" class="btn pd-rueck-knopf" data-act="wiederholen" title="Wiederholen (Strg+Umschalt+Z)" aria-label="Wiederholen (Strg+Umschalt+Z)"'+(rueck.vor.length&&!rueck.laeuft?'':' disabled')+'>↷</button></span>';
   const aktionen=rueckKnoepfe+'<button type="button" class="btn btn-primary" data-act="neu">+ '+esc(NEU_KNOPF[art]||'Zeile')+'</button>'+
-    (mitRomy?'<button type="button" class="btn btn-romy" data-act="romy">KI fragen</button>':'')+
     '<button type="button" class="btn" data-act="spalten" aria-pressed="'+ui.alleSpalten+'">'+(ui.alleSpalten?'Kompakt':'Alle Spalten')+'</button>'+
     (alle.length||!weitere?'<button type="button" class="btn" data-act="excel" data-art="'+art+'">'+esc(excelText)+'</button>':'')+
     (alle.length?'<button type="button" class="btn" data-act="pdf-liste">PDF</button>':'')+
@@ -3744,16 +3745,16 @@ async function romyAufruf(body){
 }
 // Vorschläge speichern: für alle im Projekt sichtbar, bis jemand sie übernimmt oder verwirft. Eine Entscheidung ist
 // nie dabei (die Datenbank lehnt sie auch ab).
-async function vorschlaegeSpeichern(art,liste,quelle){
-  const dok=dokumente[art];if(!dok)return 0;
+async function vorschlaegeSpeichern(art,liste,quelle,{alsZeilen=false}={}){
+  const dok=dokumente[art];if(!dok)return alsZeilen?[]:0;
   const neu=(liste||[]).map(v=>({dokument_id:dok.id,zeile_id:v.art==='aenderung'?v.zeile_id:null,art:v.art,daten:K.ohneEntscheidung(v.daten),
     fundstelle:String(v.fundstelle||'').slice(0,400),begruendung:String(v.begruendung||'').slice(0,2000),quelle:String(quelle||'').slice(0,300)}))
     .filter(v=>['neu','aenderung'].includes(v.art)&&(v.art==='neu'||v.zeile_id)&&Object.keys(v.daten).length&&K.vorschlagErlaubt(v.daten));
-  if(!neu.length)return 0;
+  if(!neu.length)return alsZeilen?[]:0;
   const {data,error}=await sb.from('office_projektdokument_vorschlaege').insert(neu).select(VORSCHLAG);
   if(error)throw error;
   vorschlaege.push(...(data||[]));
-  return (data||[]).length;
+  return alsZeilen?(data||[]):(data||[]).length;
 }
 async function vorschlagStatus(v,status){
   const {error}=await sb.from('office_projektdokument_vorschlaege').update({status}).eq('id',v.id);
@@ -3766,6 +3767,8 @@ async function uebernehmen(v){
   if(v.art==='neu'){
     const d={...K.leereZeile(art,{runde:dokumente[art]?.meta?.runde||''}),...v.daten,fundstelle:v.fundstelle,_romy:Object.keys(v.daten)};
     const neu=await neueZeile(art,d,{vorschlagId:v.id});
+    // Rückgängig (07.12.2026): ein übernommener Vorschlag ist ein Schritt wie eine Eingabe von Hand.
+    if(neu)merke({typ:'neu',art,id:neu.id,nr:neu.nr,daten:kopie(neu.daten)});
     ablaufNotieren(art,neu?.id,v);
   }else{
     const z=zeileVon(v.zeile_id);
@@ -3776,6 +3779,7 @@ async function uebernehmen(v){
     if(art==='entscheidungsliste'&&v.daten.status==='vorgelegt'&&!neu.vorgelegt_am)neu.vorgelegt_am=heute();
     neu._romy=[...new Set([...(Array.isArray(z.daten._romy)?z.daten._romy:[]),...Object.keys(v.daten)])];
     const p=K.pruefe(art,neu);if(p)throw new Error(p);
+    merkeFeld(art,z,z.daten,neu);
     z.daten=neu;
     await speichere(z,{vorschlagId:v.id});
     if(speicher.fehler)throw new Error('Nicht gespeichert: '+speicher.fehler);
@@ -3789,7 +3793,8 @@ function romyBanner(art){
   const vs=offene(art);let html='';
   if(vs.length){
     const quellen=[...new Set(vs.map(v=>v.quelle).filter(Boolean))];
-    html+='<div class="pd-banner romy">Die KI hat '+(quellen.length?'in '+quellen.map(q=>'«'+esc(q)+'»').join(', ')+' ':'')+vs.length+(vs.length===1?' Vorschlag':' Vorschläge')+
+    // Aus dem Gespräch (Assistent der Liste oder Chat): «im Gespräch mit dem Assistenten», sonst «in «Protokoll …»».
+    html+='<div class="pd-banner romy">Die KI hat '+(quellen.length?quellen.map(q=>/^Gespräch/.test(q)?'im '+esc(q):'in «'+esc(q)+'»').join(', ')+' ':'')+vs.length+(vs.length===1?' Vorschlag':' Vorschläge')+
       ' gemacht. Sie stehen blau markiert in der Liste; jeden einzeln übernehmen oder verwerfen.<div class="pd-banner-actions">'+
       '<button type="button" class="btn btn-romy" data-act="vs-alle-ja">'+(vs.length===1?'Übernehmen':'Alle '+vs.length+' übernehmen')+'</button><button type="button" class="btn btn-quiet" data-act="vs-alle-nein">'+(vs.length===1?'Verwerfen':'Alle verwerfen')+'</button></div></div>';
   }
@@ -3826,34 +3831,6 @@ function diffHtml(alt,neu,v){
     '<p class="pd-vs-zeile"><span>KI: '+esc(v.begruendung||'neu formuliert')+'</span>'+vsKnoepfe(v)+'</p>';
 }
 const alsDataUrl=datei=>new Promise((ok,bad)=>{const r=new FileReader();r.onload=()=>ok(String(r.result));r.onerror=()=>bad(new Error('Die Datei ist nicht lesbar.'));r.readAsDataURL(datei)});
-function romyDialog(art){
-  dialog.innerHTML='<form class="pd-dlg"><h2>KI: Vorschläge aus einem Dokument</h2>'+
-    '<p class="meta">Die KI liest ein Protokoll, eine Mail oder einen Plan und schlägt für die Liste «'+esc(K.DOKUMENTE[art].kurz)+'» neue Zeilen und Änderungen vor, jede mit Fundstelle. Nichts ändert sich, bis jemand «Übernehmen» drückt.</p>'+
-    '<label class="pd-feld"><span>Quelle</span><input class="pd-in" name="quelle" placeholder="z. B. Protokoll Koordination 02" required autocomplete="off"></label>'+
-    '<label class="pd-feld"><span>Datei (PDF oder Bild, bis 8 MB)</span><input class="pd-in" type="file" name="datei" accept="application/pdf,image/png,image/jpeg,image/webp"></label>'+
-    '<label class="pd-feld"><span>oder Text einfügen</span><textarea class="pd-in" name="text" rows="6" placeholder="Text aus der Mail oder dem Protokoll"></textarea></label>'+
-    '<label class="pd-feld"><span>Hinweis an die KI (optional)</span><input class="pd-in" name="hinweis" placeholder="z. B. nur TOP 3 bis 7" autocomplete="off"></label>'+
-    '<p class="pd-dlg-fehler" data-dlg-fehler></p><div class="pd-dlg-aktionen"><button type="button" class="btn" data-dlg="abbrechen">Abbrechen</button><button type="submit" class="btn btn-primary">Vorschläge holen</button></div></form>';
-  const form=dialog.querySelector('form'),f=dialog.querySelector('[data-dlg-fehler]');
-  form.querySelector('[data-dlg="abbrechen"]').onclick=()=>dialog.close();
-  form.onsubmit=async e=>{
-    e.preventDefault();
-    const datei=form.datei.files[0],text=form.text.value.trim(),quelle=form.quelle.value.trim();
-    if(!datei&&!text){f.textContent='Bitte eine Datei wählen oder Text einfügen.';return}
-    if(datei&&datei.size>8*1024*1024){f.textContent='Die Datei ist größer als 8 MB.';return}
-    const knopf=form.querySelector('button[type="submit"]');knopf.disabled=true;knopf.textContent='Die KI liest …';f.textContent='';
-    try{
-      const dok=await sichereDokument(art);
-      const attachments=datei?[{name:datei.name.slice(0,180),mime:datei.type,size:datei.size,data:await alsDataUrl(datei)}]:undefined;
-      const antwort=await romyAufruf({action:'vorschlaege',dokument_id:dok.id,quelle,text,hinweis:form.hinweis.value.trim(),attachments});
-      const q=antwort.quelle||quelle;
-      const n=await vorschlaegeSpeichern(art,antwort.result.vorschlaege,q);
-      ui.romyText={art,quelle:q,text:antwort.result.text||'',hinweise:antwort.result.hinweise||[],n};
-      dialog.close();render();
-    }catch(err){f.textContent=err?.message||'Die KI ist gerade nicht erreichbar.';knopf.disabled=false;knopf.textContent='Vorschläge holen'}
-  };
-  dialog.showModal();
-}
 async function romyAuswahl(aufgabe,{frage='',ids=[...ui.auswahl]}={}){
   const art=artVon(zeileVon(ids[0])?.dokument_id)||ui.art,dok=dokumente[art];
   if(!dok||!ids.length){meldung('Bitte zuerst Zeilen auswählen.','warn');return}
@@ -3902,12 +3879,55 @@ async function romyAbschnitt(zeileId,feld,auftrag){
 async function alleVorschlaege(art,ja){
   const liste=offene(art);
   let n=0;
-  for(const v of [...liste.filter(x=>x.art==='neu'),...liste.filter(x=>x.art==='aenderung')]){
-    if(ja)await uebernehmen(v);else await vorschlagStatus(v,'verworfen');
-    n++;
-  }
+  await einSchritt(async()=>{
+    for(const v of [...liste.filter(x=>x.art==='neu'),...liste.filter(x=>x.art==='aenderung')]){
+      if(ja)await uebernehmen(v);else await vorschlagStatus(v,'verworfen');
+      n++;
+    }
+  });
   meldung(n?(ja?(n===1?'Übernommen.':n+' Vorschläge übernommen.'):(n===1?'Verworfen.':n+' Vorschläge verworfen.')):'');
   render();
+}
+
+// ---------- Der Assistent der Liste (07.12.2026, Gari: «Sí, hazlo»: ein Assistent statt «KI fragen») ----------
+// listen-assistent.js: das Gespräch je Person und Liste im gemeinsamen Fenster der Assistenten. Neue Zeilen und Änderungen
+// speichert er als Vorschläge der Liste (blau, für das Team); das Löschen schlägt er nur der Person vor, die fragt.
+// «Alle übernehmen» ist ein Schritt, den «Rückgängig» zurücknimmt. Eine entschiedene Entscheidung wird nie gelöscht.
+let assistent=null;
+function assistentStarten(){
+  if(assistent||!window.TBA_LISTEN_ASSISTENT||!sb||!nutzer)return;
+  assistent=window.TBA_LISTEN_ASSISTENT.init({sb,
+    // Eine weitere Liste, die noch nicht angelegt ist (Bürovorlage oder leer), legt der Assistent nicht nebenbei an.
+    art:()=>ui.ansicht==='liste'&&MIT_ROMY.includes(ui.art)&&projekt&&darf(projekt)&&(dokumente[ui.art]||!K.WEITERE.includes(ui.art))?ui.art:'',
+    titel:art=>dokInfo(art).titel,
+    dok:art=>dokumente[art]||null,
+    sichereDokument:art=>sichereDokument(art),
+    nutzerId:()=>nutzer?.id||'',
+    auswahl:()=>[...ui.auswahl].filter(id=>zeilen[ui.art]?.some(z=>z.id===id)),
+    darf:()=>projekt?.status==='aktiv'&&darf(projekt),
+    alleSpeichern:()=>alleSpeichern(),
+    vorschlaegeSpeichern:(art,liste,quelle)=>vorschlaegeSpeichern(art,liste,quelle,{alsZeilen:true}),
+    offen:ids=>vorschlaege.filter(v=>ids.includes(v.id)),
+    zeile:id=>zeileVon(id),
+    nummer:(art,z)=>nummerVon(art,z),
+    kernText:(art,d)=>K.kurz(String(d?.[NEU_FELD[art]]||''),120),
+    aenderungText:(art,z,d)=>K.aenderungText(art,z.daten,d),
+    uebernimm:(ids,loeschIds)=>assistentUebernehmen(ids,loeschIds),
+    verwirf:async ids=>{for(const v of vorschlaege.filter(x=>ids.includes(x.id)))await vorschlagStatus(v,'verworfen');render()},
+    render:()=>render()});
+}
+async function assistentUebernehmen(ids,loeschIds){
+  await alleSpeichern();
+  const vs=vorschlaege.filter(v=>ids.includes(v.id));
+  const weg=loeschIds.map(id=>zeileVon(id)).filter(z=>z&&window.TBA_LISTEN_ASSISTENT.loeschbar(artVon(z.dokument_id),z));
+  const r={neu:0,aenderung:0,geloescht:0};
+  await einSchritt(async()=>{
+    for(const v of [...vs.filter(x=>x.art==='neu'),...vs.filter(x=>x.art==='aenderung')]){await uebernehmen(v);r[v.art]++}
+    if(weg.length){await zeilenLoeschen(weg,{fragen:false});r.geloescht=weg.length}
+  });
+  meldung('Vom Assistenten übernommen. «Rückgängig» nimmt es zurück.');
+  render();
+  return r;
 }
 
 // ---------- Ereignisse ----------
@@ -3986,7 +4006,6 @@ root.addEventListener('click',e=>{
   else if(act==='stand')standDialog(el.dataset.id);
   else if(act==='punkt-details'){const z=zeileVon(el.dataset.z);if(z){ui.detail=z.id;ui.verlauf=null;render()}}
   else if(act==='punkt-weg')void sicher(()=>punktWeg(el.dataset.z));
-  else if(act==='romy')romyDialog(ui.art);
   else if(act==='ablauf-besprechung')besprechungDialog();
   else if(act==='ablauf-ende'){ui.ablauf=null;ablaufMerken();render()}
   else if(act==='ablauf-aufgaben'){const l=ablaufZeilen('klaerungsliste').filter(z=>ablaufOffen(z)&&!z.daten.aufgabe_id&&String(z.daten.verantwortlich||'').trim()&&z.daten.frist);void sicher(()=>aufgabenAnlegen(l))}

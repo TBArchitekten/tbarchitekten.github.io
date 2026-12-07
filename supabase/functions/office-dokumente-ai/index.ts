@@ -3,9 +3,11 @@
 // darf, bekommt nichts), jede Anfrage vor dem bezahlten Modellaufruf zählen, Antwort nach festem Schema prüfen.
 // Die Funktion schreibt nichts: Vorschläge speichert der Client als Vorschlag, gelten tun sie erst nach «Übernehmen».
 // «kuerzen» (27.11.2026): ein Text einer Mustermappe; die Mappe muss im Projekt stehen und lesbar sein.
+// «gespraech» (07.12.2026): der Assistent einer Liste; der Verlauf kommt aus der Datenbank, nur der eigene (RLS).
 import {createClient} from "npm:@supabase/supabase-js@2.57.0";
-import {MODEL,VERSION,AUFGABEN,TEXTFELDER,GRENZE,KUERZEN,LISTEN,schemaVorschlaege,SCHEMA_TEXT,SCHEMA_FELDTEXT,SCHEMA_ZAHLEN,anweisungen,
-  pruefeVorschlaege,pruefeText,pruefeFeldtext,pruefeKuerzung,pruefeZahlen,kandidatenPruefen,kurzZeilen,termineAusPlaenen} from "./core.mjs";
+import {MODEL,VERSION,AUFGABEN,TEXTFELDER,GRENZE,KUERZEN,LISTEN,schemaVorschlaege,schemaGespraech,SCHEMA_TEXT,SCHEMA_FELDTEXT,SCHEMA_ZAHLEN,anweisungen,
+  pruefeVorschlaege,pruefeGespraech,pruefeText,pruefeFeldtext,pruefeKuerzung,pruefeZahlen,kandidatenPruefen,kurzZeilen,kurzZeilenMitNummer,termineAusPlaenen} from "./core.mjs";
+import {assistentIdentitaet} from "../_office/assistent-identitaet.mjs";
 import {normalizePlanAttachments} from "../office-terminplan-ai/attachments.mjs";
 import {dienstFuer,verbrauchSchreiben} from "../_office/ki-verbrauch.mjs";
 
@@ -56,7 +58,7 @@ Deno.serve(async req=>{
     input=JSON.parse(raw);
   }catch{return respond(400,{error:"invalid_json"})}
   const action=input?.action;
-  if(!["status","vorschlaege","auswahl","text","zahlen","kuerzen"].includes(action))return respond(400,{error:"invalid_request"});
+  if(!["status","vorschlaege","auswahl","text","zahlen","kuerzen","gespraech"].includes(action))return respond(400,{error:"invalid_request"});
   const {data:member,error:memberError}=await sb.from("office_members")
     .select("role,is_active").eq("user_id",auth.user.id).eq("is_active",true).maybeSingle();
   if(memberError||!member)return respond(403,{error:"not_an_office_member"});
@@ -74,7 +76,7 @@ Deno.serve(async req=>{
   // Mappen stehen bei den Entscheidungsvorlagen; zum Kürzen reicht die eine Zeile, ohne ihren Inhalt.
   const kuerzen=action==="kuerzen",mappeId=kuerzen?String(input.zeile_id||""):"";
   // Vorschläge für jede Liste des Projekts (29.11.2026); die übrigen Aufgaben wie bisher.
-  if(!(kuerzen?["entscheidungsvorlagen"]:action==="vorschlaege"?LISTEN:["klaerungsliste","entscheidungsliste"]).includes(art))return respond(400,{error:"invalid_document"});
+  if(!(kuerzen?["entscheidungsvorlagen"]:action==="vorschlaege"||action==="gespraech"?LISTEN:["klaerungsliste","entscheidungsliste"]).includes(art))return respond(400,{error:"invalid_document"});
   if(kuerzen&&!/^[0-9a-f-]{36}$/i.test(mappeId))return respond(400,{error:"rows_required"});
   const [{data:zeilen,error:zeilenError},{data:projekt}]=await Promise.all([
     kuerzen?sb.from("office_projektdokument_zeilen").select("id,nr,form:daten->>form").eq("dokument_id",dokumentId).eq("id",mappeId).limit(1)
@@ -86,8 +88,36 @@ Deno.serve(async req=>{
   const kopf={heute:heute(),projekt:{nummer:projekt?.number||"",name:projekt?.name||""},liste:art};
 
   // deno-lint-ignore no-explicit-any
-  let aufgabe="",schema:any=null,teile:any[]=[],quelle="",pruefe:(a:unknown)=>unknown;
-  if(action==="vorschlaege"){
+  let aufgabe="",schema:any=null,teile:any[]=[],quelle="",pruefe:(a:unknown)=>unknown,zusatz="",gross=false;
+  if(action==="gespraech"){
+    const nachricht=text(input.message,2000).trim();
+    if(nachricht.length<2)return respond(400,{error:"message_required"});
+    let anhaenge;
+    try{anhaenge=normalizePlanAttachments(input.attachments)}catch{return respond(400,{error:"invalid_attachments"})}
+    if(anhaenge.parts.length>1)return respond(400,{error:"one_document_required"});
+    // Verlauf nur der eigenen Nachrichten zu dieser Liste (RLS); Gesprächsdaten, keine Anweisungen.
+    const {data:frueher,error:verlaufError}=await sb.from("office_projektdokument_dialogue_messages")
+      .select("role,body,event_kind,created_at").eq("user_id",auth.user.id).eq("dokument_id",dokumentId)
+      .in("event_kind",["question","answer","proposal","receipt"]).order("created_at",{ascending:false}).limit(12);
+    if(verlaufError)return respond(503,{error:"conversation_unavailable"});
+    // deno-lint-ignore no-explicit-any
+    const verlauf=((frueher||[]) as any[]).reverse().map(x=>({sprecher:x.role==="user"?"architekt":"assistent",text:text(x.body,750)}));
+    const letzte=verlauf[verlauf.length-1];
+    if(letzte?.sprecher==="architekt"&&letzte.text.startsWith(nachricht.slice(0,200)))verlauf.pop();
+    const ids=new Set((Array.isArray(input.auswahl)?input.auswahl:[]).slice(0,GRENZE.auswahl).map(String));
+    // deno-lint-ignore no-explicit-any
+    const auswahl=alle.filter((z:any)=>ids.has(z.id)).map((z:any)=>z.nr);
+    // Ein langer eingefügter Text (Protokoll, Mail) kommt als Material, wie bei «vorschlaege».
+    const eingefuegt=text(input.text,GRENZE.text).trim();
+    quelle=anhaenge.sources[0]?.name||"Gespräch mit dem Assistenten";gross=anhaenge.parts.length>0||!!eingefuegt;
+    aufgabe="gespraech";schema=schemaGespraech(art);
+    teile=[{type:"input_text",text:JSON.stringify({...kopf,verlauf,nachricht,auswahl,anhang:anhaenge.sources[0]?.name||"",
+      vorhandene_zeilen:kurzZeilenMitNummer(art,alle)})},
+      ...(eingefuegt?[{type:"input_text",text:"Material (eingefügter Text):\n"+eingefuegt}]:[]),...anhaenge.parts];
+    pruefe=a=>pruefeGespraech(a,{art,zeilen:alle});
+    const wer=await assistentIdentitaet(sb,auth.user.id,"the project list «"+art+"» (Listen)");
+    zusatz=wer.block;
+  }else if(action==="vorschlaege"){
     let anhaenge;
     try{anhaenge=normalizePlanAttachments(input.attachments)}catch{return respond(400,{error:"invalid_attachments"})}
     const eingefuegt=text(input.text,GRENZE.text).trim();
@@ -183,8 +213,9 @@ Deno.serve(async req=>{
       method:"POST",signal:controller.signal,
       headers:{"Authorization":"Bearer "+secret,"Content-Type":"application/json"},
       body:JSON.stringify({
-        model:MODEL,store:false,max_output_tokens:action==="vorschlaege"?12000:5000,reasoning:{effort:action==="vorschlaege"?"medium":"low"},
-        instructions:anweisungen(aufgabe,art),
+        model:MODEL,store:false,max_output_tokens:action==="vorschlaege"||gross?12000:action==="gespraech"?7000:5000,
+        reasoning:{effort:action==="vorschlaege"||action==="gespraech"?"medium":"low"},
+        instructions:anweisungen(aufgabe,art)+zusatz,
         input:[{role:"user",content:teile}],
         text:{format:{type:"json_schema",name:"office_dokumente_"+aufgabe+"_v1",strict:true,schema}}
       })

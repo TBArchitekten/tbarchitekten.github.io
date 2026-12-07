@@ -329,23 +329,38 @@ test('Excel im Aufbau der Bürovorlage',async()=>{
   await ctx.close();
 });
 
+// Seit 07.12.2026 (Gari: «Sí, hazlo») statt «KI fragen» der Assistent der Liste: das Material (hier eingefügter Text)
+// geht ins Gespräch; die Vorschläge stehen wie bisher blau in der Liste.
+async function assistentFragen(page,text){
+  if(!(await page.locator('#laAssistent.is-open').count()))await page.locator('#laToggle').click();
+  await page.locator('#laSenden:not([disabled])').waitFor();
+  await page.locator('#laText').fill(text);
+  await page.locator('#laSenden').click();
+}
 test('KI: Vorschläge mit Fundstelle, nichts ändert sich ohne «Übernehmen», nie eine Entscheidung',async()=>{
   const {ctx,page,fehler}=await oeffne();
   await page.goto(adresse('projektdokumente.html?projekt=22222222-2222-4222-8222-222222222222&liste=klaerungsliste'));
-  await page.locator('[data-act="romy"]',{hasText:'KI fragen'}).waitFor();
+  await page.locator('#laAssistent:not([hidden])').waitFor();
+  assert.equal(await page.locator('[data-act="romy"]').count(),0,'«KI fragen» ist jetzt der Assistent');
   const vorher=(await zeilenVon(page,'klaerungsliste')).length;
-  await page.locator('[data-act="romy"]').click();
-  await page.locator('dialog[open] h2',{hasText:'Vorschläge aus einem Dokument'}).waitFor();
-  await page.locator('dialog input[name="quelle"]').fill('Protokoll Koordination 02');
-  await page.locator('dialog textarea[name="text"]').fill('TOP 3: Unterzug … TOP 4: Aussparung Steigschacht … TOP 7: Wärmepumpe …');
-  await page.locator('dialog button[type="submit"]').click();
-  await page.locator('.pd-banner.romy',{hasText:'Die KI hat in «Protokoll Koordination 02» 3 Vorschläge gemacht.'}).waitFor();
-  assert.match(await page.locator('.pd-romy-antwort').innerText(),/zwei neue Klärungen[\s\S]*TOP 9 betrifft die Bemusterung/);
+  await assistentFragen(page,'Protokoll Koordination 02\n'+'TOP 3: Unterzug … TOP 4: Aussparung Steigschacht … TOP 7: Wärmepumpe … '.repeat(30));
+  await page.locator('.pd-banner.romy',{hasText:'3 Vorschläge gemacht.'}).waitFor();
+  await page.locator('#laStream .la-msg.ki',{hasText:'zwei neue Klärungen'}).waitFor();
+  assert.match(await page.locator('#laStream').innerText(),/TOP 9 betrifft|1 Hinweis/);
+  // Langer eingefügter Text geht als Material an die KI, die Nachricht sagt, was zu tun ist.
+  const anfrage=(await page.evaluate(()=>window.__fake.anfragen)).filter(a=>a.body.action==='gespraech').at(-1).body;
+  assert.match(anfrage.text,/^Protokoll Koordination 02/);assert.match(anfrage.message,/Werte den eingefügten Text aus/);
+  // Die Karte im Assistenten nennt, was vorgeschlagen ist; das Gespräch gehört der Person.
+  assert.match(await page.locator('#laKarte').innerText(),/2 neue Zeilen, 1 Änderung[\s\S]*Aussparung für den Steigschacht/);
+  await foto(page,'7a-assistent');
+  const gespraech=await db(page,'office_projektdokument_dialogue_messages');
+  assert.deepEqual(gespraech.map(m=>[m.role,m.event_kind]),[['user','question'],['assistant','proposal']]);
+  assert.equal(gespraech[1].event_data.karte.ids.length,3);
   assert.equal((await zeilenVon(page,'klaerungsliste')).length,vorher,'ein Vorschlag ändert die Liste nicht');
   assert.equal((await db(page,'office_projektdokument_vorschlaege')).filter(v=>v.status==='offen').length,3);
   const neue=page.locator('tr.pd-vorschlag:not(.pd-vs-aenderung)');
   assert.equal(await neue.count(),2);
-  assert.match(await neue.first().innerText(),/Aussparung für den Steigschacht[\s\S]*Fundstelle: Protokoll Koordination 02, S\. 2, TOP 4/);
+  assert.match(await neue.first().innerText(),/Aussparung für den Steigschacht[\s\S]*Fundstelle: eingefügter Text, TOP 4/);
   assert.match(await page.locator('tr.pd-vs-aenderung').innerText(),/Die KI schlägt für 1 vor: Frist: 05\.12\. → 08\.12\./);
   await foto(page,'7-romy-vorschlaege');
   // Übernehmen: neue Zeile mit «R», Herkunft «romy»; Verwerfen: nichts.
@@ -355,7 +370,7 @@ test('KI: Vorschläge mit Fundstelle, nichts ändert sich ohne «Übernehmen», 
   assert.equal(z.length,vorher+1);
   const neu=z[z.length-1];
   assert.equal(neu.quelle,'romy');
-  assert.equal(neu.daten.fundstelle,'Protokoll Koordination 02, S. 2, TOP 4');
+  assert.equal(neu.daten.fundstelle,'eingefügter Text, TOP 4');
   assert.deepEqual(neu.daten.disziplinen,['HLS','TWP']);
   assert.equal(neu.daten.status,'offen','Vorgaben der Liste bleiben');
   assert.ok(await page.locator('tr[data-zeile="'+neu.id+'"] td.pd-romy').count()>=3,'übernommene Felder tragen «R»');
@@ -370,7 +385,7 @@ test('KI: Vorschläge mit Fundstelle, nichts ändert sich ohne «Übernehmen», 
   assert.equal(await page.locator('.pd-banner.romy').count(),0);
   // Verlauf: woher der Wert kam und wer ihn übernommen hat.
   await page.locator('td[data-k="nr"]').first().click();
-  await page.locator('.pd-verlauf li',{hasText:'Vorschlag von der KI (Protokoll Koordination 02, S. 2, TOP 3), übernommen von Test Leitung'}).waitFor();
+  await page.locator('.pd-verlauf li',{hasText:'Vorschlag von der KI (eingefügter Text, TOP 3), übernommen von Test Leitung'}).waitFor();
   await page.locator('[data-act="detail-zu"]').click();
   // Fristen mit dem Terminplan prüfen: ein Vorschlag mit Fundstelle im Terminplan.
   await page.locator('input[data-act="waehle"]').first().check();
@@ -388,11 +403,14 @@ test('KI: Vorschläge mit Fundstelle, nichts ändert sich ohne «Übernehmen», 
   await page.locator('dialog [data-dlg="zu"]').click();
   // Entscheidungsliste: Romy schlägt eine Frage vor; «entschieden» und Entscheider kommen nicht mit.
   await page.goto(adresse('projektdokumente.html?projekt=22222222-2222-4222-8222-222222222222&liste=entscheidungsliste'));
-  await page.locator('[data-act="romy"]').click();
-  await page.locator('dialog input[name="quelle"]').fill('Protokoll Bauherr 03');
-  await page.locator('dialog textarea[name="text"]').fill('Fenster: Holz oder Holz-Aluminium, AG entscheidet.');
-  await page.locator('dialog button[type="submit"]').click();
+  await page.evaluate(()=>{window.__fake.ki=async body=>{
+    if(body.action==='status')return {data:{ready:true,version:'office-dokumente-ai-v4',model:'test-modell'},error:null};
+    return {data:{version:'office-dokumente-ai-v4',authority:'none',model:'test-modell',aufgabe:'gespraech',quelle:'Protokoll Bauherr 03',result:{text:'Eine Frage an den Auftraggeber.',hinweise:[],vorschlaege:[
+      {art:'neu',zeile_id:null,nr:null,daten:{thema:'Fenster, Material',frage:'Holz oder Holz-Aluminium für die Fenster?',optionen:[{id:'A',text:'Holz'},{id:'B',text:'Holz-Aluminium'}],status:'entschieden',entscheider:'AG'},
+        fundstelle:'Protokoll Bauherr 03, S. 1',begruendung:'Im Protokoll als offene Frage.'}]}},error:null}}});
+  await assistentFragen(page,'Fenster: Holz oder Holz-Aluminium, AG entscheidet.');
   await page.locator('.pd-banner.romy',{hasText:'1 Vorschlag'}).waitFor();
+  await page.evaluate(()=>{window.__fake.ki=null});
   const offen=(await db(page,'office_projektdokument_vorschlaege')).filter(v=>v.status==='offen');
   assert.equal(offen.length,1);
   assert.equal(offen[0].daten.status,undefined);
@@ -424,6 +442,57 @@ test('KI: Vorschläge mit Fundstelle, nichts ändert sich ohne «Übernehmen», 
 
 // Abläufe (Gari, 27.11.2026): «Besprechung nachbereiten» liest das Protokoll einmal je Liste und führt durch Prüfen,
 // Aufgaben im Planner, Fristen gegen den Terminplan und das Projektwissen.
+// Der Assistent der Liste (07.12.2026): eine Frage zu ausgewählten Zeilen; Löschen schlägt er nur der Person vor, die fragt,
+// «Alle übernehmen» ist ein Schritt, den «Rückgängig» zurücknimmt; eine entschiedene Entscheidung löscht er nie.
+test('Assistent der Liste: Auswahl im Gespräch, Löschen als ein Schritt mit Rückgängig, nie eine Entscheidung',async()=>{
+  const {ctx,page,fehler}=await oeffne();
+  await page.goto(adresse('projektdokumente.html?projekt=22222222-2222-4222-8222-222222222222&liste=klaerungsliste'));
+  await page.locator('#laAssistent:not([hidden])').waitFor();
+  await page.locator('input[data-act="waehle"]').first().check();
+  await assistentFragen(page,'Was ist mit dieser Zeile?');
+  await page.locator('#laStream .la-msg.ki',{hasText:'ausgewählt: 1.'}).waitFor();
+  const vorher=await zeilenVon(page,'klaerungsliste');
+  const zwei=vorher.find(z=>z.nr===2);
+  await assistentFragen(page,'Lösch bitte die Dublette.');
+  await page.locator('#laKarte',{hasText:'1 Zeile löschen'}).waitFor();
+  assert.match(await page.locator('#laKarte .la-pos.weg').innerText(),/löschen[\s\S]*Dublette von Nr 1/);
+  await foto(page,'7c-assistent-loeschen');
+  assert.equal((await db(page,'office_projektdokument_vorschlaege')).filter(v=>v.status==='offen').length,0,'Löschen ist kein Vorschlag für das Team');
+  assert.equal((await zeilenVon(page,'klaerungsliste')).length,vorher.length,'vor dem Übernehmen gelöscht ist nichts');
+  await page.locator('#laKarte [data-la="uebernehmen"]').click();
+  await page.locator('#laStream .la-msg.ok',{hasText:'Übernommen: 1 Zeile gelöscht.'}).waitFor();
+  assert.equal((await zeilenVon(page,'klaerungsliste')).length,vorher.length-1);
+  assert.equal(await page.locator('#laKarte .la-karte').count(),0);
+  // Rückgängig holt die Zeile mit Kennung und Nummer zurück.
+  await page.locator('[data-act="rueckgaengig"]').click();
+  await page.locator('.pd-meldung',{hasText:'Rückgängig gemacht.'}).waitFor();
+  const zurueck=(await zeilenVon(page,'klaerungsliste')).find(z=>z.id===zwei.id);
+  assert.equal(zurueck?.nr,2);
+  // Eine entschiedene Entscheidung: der Vorschlag zum Löschen fällt weg, die Zeile bleibt.
+  await page.goto(adresse('projektdokumente.html?projekt=22222222-2222-4222-8222-222222222222&liste=entscheidungsliste'));
+  await page.evaluate(()=>{
+    const d=window.__fake.db,dok=d.office_projektdokumente.find(x=>x.art==='entscheidungsliste');
+    const nr=d.office_projektdokument_zeilen.filter(z=>z.dokument_id===dok.id).reduce((m,z)=>Math.max(m,z.nr),0)+1;
+    d.office_projektdokument_zeilen.push({id:'77777777-7777-4777-8777-777777777771',dokument_id:dok.id,nr,server_revision:1,quelle:'hand',
+      daten:{thema:'Dach, Deckung',frage:'Ziegel oder Blech?',status:'entschieden',entschieden_am:'2026-11-20',entscheider:'AG',entscheidung:'Ziegel'},
+      created_by:window.__fake.UID,created_at:new Date().toISOString(),updated_at:new Date().toISOString()});
+    window.__fake.sichern();
+  });
+  await page.reload();
+  const e=(await zeilenVon(page,'entscheidungsliste')).find(z=>z.id==='77777777-7777-4777-8777-777777777771');
+  await page.evaluate(id=>{window.__fake.ki=async body=>{
+    if(body.action==='status')return {data:{ready:true,version:'office-dokumente-ai-v4',model:'test-modell'},error:null};
+    return {data:{version:'office-dokumente-ai-v4',authority:'none',model:'test-modell',aufgabe:'gespraech',quelle:'Gespräch',
+      result:{text:'Erledigt ist erledigt.',hinweise:[],vorschlaege:[{art:'loeschen',zeile_id:id,nr:1,daten:{},fundstelle:'Gespräch',begruendung:'alt'}]}},error:null}}},e.id);
+  await assistentFragen(page,'Lösch die erledigte Entscheidung.');
+  await page.locator('#laStream .la-msg.ki',{hasText:'Erledigt ist erledigt.'}).waitFor();
+  assert.equal(await page.locator('#laKarte .la-karte').count(),0,'keine Karte zum Löschen');
+  assert.ok((await zeilenVon(page,'entscheidungsliste')).some(z=>z.id===e.id));
+  await page.evaluate(()=>{window.__fake.ki=null});
+  assert.deepEqual(fehler,[]);
+  await ctx.close();
+});
+
 test('Ablauf «Besprechung nachbereiten»: beide Listen, Aufgaben, Fristen, Projektwissen',async()=>{
   const {page,fehler}=await oeffne();
   const PID='22222222-2222-4222-8222-222222222222',Q='Protokoll Jour fixe 05';
@@ -562,7 +631,7 @@ test('Weitere Listen: mit der Bürovorlage anlegen, Termine aus dem Terminplan, 
 });
 
 // Alle Listen über den Spezialisten (29.11.2026): auch der Eingang, dessen Nummernspalte die Disziplin zeigt, bekommt
-// Vorschläge der KI mit Fundstelle und «Übernehmen»; «KI fragen» steht in jeder Liste.
+// Vorschläge der KI mit Fundstelle und «Übernehmen»; der Assistent steht in jeder Liste.
 test('Vorschläge der KI auch im Eingang: Disziplin, Fundstelle und Übernehmen in der Nummernspalte',async()=>{
   const {ctx,page,fehler}=await oeffne();
   const PID='22222222-2222-4222-8222-222222222222';
@@ -571,7 +640,7 @@ test('Vorschläge der KI auch im Eingang: Disziplin, Fundstelle und Übernehmen 
   await page.locator('[data-act="anlegen-vorlage"], td[data-k="erwartet01"]').first().waitFor();
   if(await page.locator('[data-act="anlegen-vorlage"]').count())await page.locator('[data-act="anlegen-vorlage"]').click();
   await page.locator('td[data-k="erwartet01"]').first().waitFor();
-  assert.equal(await page.locator('[data-act="romy"]',{hasText:'KI fragen'}).count(),1,'«KI fragen» auch hier');
+  await page.locator('#laAssistent:not([hidden])').waitFor();
   const vorher=(await zeilenVon(page,'eingang')).length;
   await page.evaluate(()=>{
     const dok=window.__fake.db.office_projektdokumente.find(d=>d.art==='eingang');

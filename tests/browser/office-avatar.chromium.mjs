@@ -339,6 +339,8 @@ test('«Was … sich gemerkt hat»: der Name öffnet die Seite (Zusammenfassung,
     const regel=page.getByRole('textbox',{name:'Regel',exact:true});
     assert.equal(await regel.inputValue(),lang,'Enter fügt die Regel hinzu, ohne Zeilenumbruch');
     assert.equal(await neu.inputValue(),'');
+    // Die neue Zeile wächst im nächsten Bild (requestAnimationFrame); unter Last in CI kam die Prüfung sonst zu früh.
+    await regel.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
     assert.ok(await regel.evaluate(e=>e.offsetHeight)>50,'die hinzugefügte Regel zeigt sich ganz');
     assert.deepEqual(errors,[]);
   }finally{await page.close()}

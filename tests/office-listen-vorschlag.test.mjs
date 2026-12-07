@@ -16,7 +16,8 @@ test('engine: the list tool asks the specialist as the member, for every list of
   assert.match(chat,/"office-dokumente-ai",body\),/);
   // The specialist keeps its own checks: team access through RLS, the request limit and no decisions.
   const ai=read('supabase/functions/office-dokumente-ai/index.ts');
-  assert.match(ai,/if\(!\["status","vorschlaege","auswahl","text","zahlen","kuerzen"\]\.includes\(action\)\)/);
+  // Seit 07.12.2026 auch «gespraech» (der Assistent in den Listen).
+  assert.match(ai,/if\(!\["status","vorschlaege","auswahl","text","zahlen","kuerzen","gespraech"\]\.includes\(action\)\)/);
   assert.match(read('supabase/functions/office-dokumente-ai/core.mjs'),/const felder=ohneEntscheidung\(/);
 });
 
