@@ -73,7 +73,7 @@
 .nn-nachricht.is-ich .nn-zeile{flex-direction:row-reverse}
 .nn-blase{position:relative;min-width:0;max-width:100%;padding:7px 12px 5px;border-radius:18px;background:var(--m-fill);color:var(--m-ink);cursor:pointer;
   -webkit-tap-highlight-color:transparent;transition:box-shadow var(--m-motion-fast) var(--m-ease)}
-.nn-nachricht.is-ich .nn-blase{background:var(--m-blue-soft)}
+.nn-nachricht.is-ich .nn-blase{background:var(--m-blue-soft-hover)}
 .nn-gruppe:not(.is-ich) .nn-nachricht+.nn-nachricht .nn-blase{border-top-left-radius:6px}
 .nn-gruppe:not(.is-ich) .nn-nachricht:not(:last-child) .nn-blase{border-bottom-left-radius:6px}
 .nn-gruppe.is-ich .nn-nachricht+.nn-nachricht .nn-blase{border-top-right-radius:6px}

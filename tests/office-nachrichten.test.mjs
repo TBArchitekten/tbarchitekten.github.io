@@ -160,7 +160,7 @@ test('Seite: zwei Farben, Menü wie im Chat mit dem Assistenten, Reaktionen und 
   assert.match(seite, /const SPALTEN='[^']*,reaktionen,zitat_von';/);
   // Eigene rechts in Blau, die anderen links in Grau; nur Tokens.
   assert.match(css, /\.nn-blase\{[^}]*background:var\(--m-fill\)/);
-  assert.match(css, /\.nn-nachricht\.is-ich \.nn-blase\{background:var\(--m-blue-soft\)\}/);
+  assert.match(css, /\.nn-nachricht\.is-ich \.nn-blase\{background:var\(--m-blue-soft-hover\)\}/, "eigene deutlich blau");
   assert.match(css, /\.nn-nachricht\.is-ich\{align-items:flex-end\}/);
   assert.doesNotMatch(css, /#[0-9a-fA-F]{3,6}\b/, 'nur Farben aus den Tokens');
   // Dieselben Bausteine wie das Menü im Chat mit dem Assistenten (app.css).
