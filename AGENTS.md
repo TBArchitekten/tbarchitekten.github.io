@@ -3,13 +3,13 @@
 Este repositorio es la página interna de Titus Bernhard Architekten (TBA Office). Lo trabajan por turnos varias IA y Gari. Para que nadie empiece a ciegas, cada cambio deja constancia escrita.
 
 ## Antes de empezar
-1. Lee `docs/ESTADO.md` completo: qué existe, dónde estamos, qué falta y con qué hay que tener cuidado.
+1. Lee `docs/ESTADO.md` completo (es corto: el estado actual). El historial con el detalle por fecha está en `docs/ESTADO-HISTORIAL.md`: consúltalo solo para algo concreto (con grep), no entero.
 2. Lee las últimas 5 entradas de `docs/BITACORA.md`.
 3. Si algo de lo que vas a hacer contradice ESTADO.md o una decisión de la bitácora, pregunta a Gari antes.
 
 ## Al terminar cada cambio (en el mismo PR)
 1. **Añade una entrada al principio de `docs/BITACORA.md`** con la plantilla que hay al inicio del archivo. Escríbela aunque el cambio sea pequeño o haya quedado a medias.
-2. **Actualiza `docs/ESTADO.md`** si cambió algo de lo que describe: lo hecho, lo pendiente, las migraciones aplicadas o las preguntas abiertas. Pon la fecha y el autor arriba.
+2. Actualiza `docs/ESTADO.md` si cambió algo de lo que describe: corrige en su sitio la parte afectada y la línea Stand de arriba (fecha y autor), sin añadir otra línea Stand por cada cambio; el detalle va en la bitácora. Que siga siendo corto (unos 15 KB como máximo).
 3. Si dejas algo sin probar o sin aplicar (una migración, un deploy), escríbelo con claridad en ambos archivos. El siguiente agente no lo sabrá de otra forma.
 
 Si trabajas sin acceso al repositorio (un chat normal), termina dándole a Gari la entrada de bitácora ya escrita, para que la pegue él.

@@ -1,0 +1,108 @@
+# TBA Office · Stand des Systems
+
+**Stand 07.12.2026 · Claude · Neu gefasst:** Kurzfassung des aktuellen Stands. Das Detail je Datum steht in `docs/ESTADO-HISTORIAL.md` (bis 07.12.2026, wird nicht mehr fortgeschrieben), was in jedem Schritt geschah in `docs/BITACORA.md`.
+
+TBA Office ist die interne Seite von Titus Bernhard Architekten (GitHub Pages, öffentliches Repo) mit Supabase «TBA Office» (Frankfurt) als Backend. Die Oberfläche ist deutsch. Heute, Kalender, Work und der Chat sind eine Kopie der App Window (`gari01234/minds`, getrennte Daten); der Motor des Assistenten kommt byte-gleich aus Window (`scripts/sync-window.mjs`, Manifeste in `docs/`).
+
+## Was es gibt
+
+**Anmeldung und App**
+- `index.html` / `app.js`: nur Anmeldung und erstes eigenes Passwort; danach sofort `app/`. Alte Adressen (`#members`, `#work`, `#project=…` usw.) führen in die App.
+- `app/`: Heute, Kalender, Work, Werkzeuge, Nachrichten und der Chat mit dem eigenen Assistenten (Seitenleiste am Desktop, Leiste am Telefon). Läuft auch in der iPhone-App von Window (Konto «Office», Sitzung über die Brücke, `shared/supabase-client.js`).
+- Verwaltung in der App (nur Admin): Mitglieder (mit sichtbarer «Funktion», ohne Rechte), KI-Nutzung, Systemstatus (`app/office-verwaltung.js`). «Passwort ändern» ist ein Dialog.
+- Gestaltung: alle Farben, Schrift und Formen aus `shared/minds-design-tokens.css`; Blau = klickbar.
+
+**Heute und Kalender**
+- Heute: «Braucht Sie» (Entscheidungen, Anfragen von Kolleginnen und Kollegen), Tag, bald fällig, überfällig, demnächst, Wetter.
+- Kalender: Tag, Woche, Monat und «Aufgaben» (meine Aufgaben aus allen Projekten als Woche mit Last je Tag; Ziehen ändert nur den eigenen Arbeitstag, `office_aufgaben_arbeitstage`; Regeln `docs/OFFICE-AUFGABEN-WOCHE.md`). Zeigt die Projekte, in deren Team man ist, plus Eigenes; Fristen = Meilensteine der Terminpläne.
+
+**Work (je Projekt)**
+- Immer da: Panorama («Für dich», Themen, Entscheidungen, Neu im Desktop, Neu im Projektwissen), Desktop (gemeinsam fürs Projektteam), Planner, Listen, Controlling, Wissen, Threads. Über «+» je Projekt: Terminplan, Kostenberechnung, Kostenvergleich, Mustermappe, Produkte, Hersteller (`office_project_abschnitte`).
+- Planner: Window-Modell (`isabella_tasks`, `minds_work_buckets`, `minds_work_task_assignees`); Filter je Person/Status/Fällig; «Termine aus Terminplan» übernimmt Verschiebungen verknüpfter Vorgänge.
+- Desktop: `minds_work_folders`/`minds_work_files`, privater Speicher. Die KI liest Dateien einmal beim Einlesen (PDF und Bilder bis 48 MB, HEIC → JPEG, IFC über einen Modellauszug).
+- Threads: Gespräch mit dem Assistenten zu einem Projekt, privat; nehmen die letzten Nachrichten des Hauptchats als Kontext.
+- Werkzeugseiten laufen im Reiter als Rahmen (`#workToolHost`), mit Werkzeugleiste (`shared/werkzeugleiste.js`); als eigene Seite bleiben sie erreichbar.
+
+**Projektwissen** (`docs/PROJEKTWISSEN.md`)
+- Je Projekt Seiten, Entscheidungen und Beiträge, geschrieben von der KI, gelesen vom Projektteam (Reiter «Wissen»). Beiträge kommen über den Claude-Connector («pásalo al Office»), aus dem Chat, als Notiz/Hinweis des Teams und aus den Listen. Was in der Entscheidungsliste «entschieden» ist, gilt als beschlossen. Keine Fassung geht verloren.
+- «Fristen prüfen»: Hinweise, wenn eine Seite einer Frist der nächsten drei Wochen widerspricht (`office_abgleich_hinweise`).
+
+**Listen und Projektstart** (`projektdokumente.html`, Reiter «Listen»)
+- Zwölf Listen nach den Bürovorlagen LPH 3 (Klärung, Entscheidung, Fachplanerbedarf, Schnittstellen, Fragen, Eingang, Planliste, Dokumente, Ausgaben, Verteiler, Austausch, Ablage) plus die Texte Projektstartvermerk und Kick-off; Entscheidungsvorlagen mit Ständen. Rückgängig/Wiederholen, Spalten umbenennen/ausblenden, Excel und PDF mit Briefkopf, festgehaltene Stände. Angelegte Listen als Zeilen, die übrigen als Karten.
+- Abläufe «Besprechung nachbereiten» und «Phasenwechsel» (`phasenwechsel-kern.js`).
+- KI: `office-dokumente-ai` schlägt Zeilen mit Fundstelle vor; erst das Team übernimmt.
+- Muster: `projektstart.html` mit den fünf Bürovorlagen in `muster/lph3/` (erzeugt aus `scripts/muster-lph3/`, nie von Hand).
+
+**Terminplan** (`terminplan.html`, Anleitung `terminplan-hilfe.html`)
+- Gantt je Projekt und Phase mit Netzplan (EA/AA/EE/AE, Puffer, kritischer Weg berechnet), Basisplan, Druck/PDF (A2 quer, Verbindungen wählbar), Assistent `office-terminplan-ai` (schlägt vor, schreibt nur nach Freigabe).
+- Muster-Terminplan **LPH 3 v1.7**, **LPH 5 v0.3** (Hinweise in `docs/LPH3-MUSTER-TERMINPLAN-HINWEISE.md`, `docs/LPH5-MUSTER-TERMINPLAN-HINWEISE.md`).
+- Bearbeiten: Projektteam, Projektleitung, Admins, wer ihn angelegt hat.
+
+**Muster-Planner und Aufgabenbibliothek LPH 3**
+- **Aufgabenbibliothek LPH 3 v0.3.6** (Entwurf, 7 Abgabe-Buckets, 52 Karten, 365 Prüfpunkte; Codes `L3.<Objekt>.<Zustand>`; Daten `app/data/muster-planner-lph3-v0.3.json`, erzeugt aus `scripts/lph3-bibliothek/`, nie von Hand). Beschreibung `docs/LPH3-AUFGABENBIBLIOTHEK-v0.3.md`.
+- Muster-Planner als eigenes Werkzeug (nur Ansicht) unter Werkzeuge.
+- **Anleitung zum Planner LPH 3** `planner-lph3-hilfe.html` (gebaut mit `scripts/muster-lph3/build_anleitung.mjs`), mit Tabelle «Alle Codes» (`#alle-codes`); `shared/codes-lph3.js` erklärt und verlinkt jeden Code in Karten und Listen.
+- Musterabgleich: neue Fassungen eines Prüfpunkts schlägt die Nacht der Projektleitung laufender Projekte vor (`docs/OFFICE-MUSTERABGLEICH.md`).
+
+**Kosten**
+- Kostenberechnung LPH 3 (`kostenberechnung.html`): DIN 276 bis zur 3. Ebene, Mengen aus Archicad, Kennwerte mit Herkunft und Baupreisindex (Destatis-Reihe im Muster), «Zu klären», Gliederung klappbar, Kostenarchiv und Datenpool (`kosten-pool.js`), Assistent `office-kosten-ai`. Anleitung `kostenberechnung-hilfe.html` (Teil III Archicad, Teil IV Datenpool, Teil VII Kostenvergleich).
+- Kostenvergleich (`kostenvergleich.html`): Angebote je Vergabeeinheit neben der Kostenberechnung, Preisspiegel, Übernahme in die Kostenberechnung; Assistent `office-kostenvergleich-ai`.
+- Controlling (`controlling.html`): Honorar je Paket gegen Stunden, Zahlungen, Lage. Voller Zugang (Sätze, Gehälter, Stunden je Person) nur über `office_controlling_zugang`; das Team sieht den Gewinn nur als Stufe.
+
+**Produkte und Hersteller**
+- Produktbibliothek (`produktbibliothek.html`): Produkte mit Datenblättern, Preisen mit Herkunft, Verwendung im Projekt (Code), Kennwerte aus eigenen Projekten; «Unterlagen hochladen» (bis 12 Dateien, `office-produkt-ai`), erst «übernehmen» speichert.
+- Herstellerkatalog (`herstellerkatalog.html`): Firmen, Kontakte in Projekten, verknüpft mit den Produkten.
+- Mustermappe (`projektdokumente.html?werkzeug=mustermappe`, `mustermappe-kern.js`): je Themenpaket A3 quer auf dem TBA-Raster, Präsentieren im Bemusterungstermin, Freigabe in die Bibliothek.
+
+**Assistent** (je Person, Motor aus Window, Profil `office`)
+- Chat mit Avatar in 3D (Einstellungen in «Mein Assistent»: Name, Aussehen, Arbeitsweise, Kontaktzeiten, gemerkte Seiten; `docs/OFFICE-AVATAR.md`). Sprachgespräch im Chat (`app/live/voice-chat.js`).
+- Legt eigene Aufgaben/Termine auf ausdrücklichen Wunsch direkt an (mit Rückgängig); alles Übrige als Karte zum Bestätigen: Planner-Aufgaben, Dateien in den Desktop, Listenzeilen, Wissensbeiträge, Anfragen an Kolleginnen und Kollegen (`office_anfragen`), Entwürfe für Mails.
+- Kennt die Änderungen in den Projekten (`office_projekt_ereignisse`, 180 Tage) und schreibt von sich aus nur in den eigenen Kontaktzeiten.
+- Der alte Rückweg `office-assistant` (`tba_office_chat_backend=legacy`) bleibt als Ersatz.
+
+**Nachrichten** (`docs/NACHRICHTEN.md`): Chat je Projekt und Direktnachrichten, Fäden, Erwähnungen, Dateien; Mitteilungen über `office-push` (iPhone über APNs, Browser über Web Push) in den Zeiten der Person.
+
+**Connectoren**
+- `office-mcp`: Claude-Connector «TBA Office» (OAuth, Login der Person, Projektakte nur fürs Projektteam; `docs/OFFICE-CONNECTOR.md`).
+- `office-muster-mcp`: liest für Dot (Assistent in ChatGPT) nur die Muster (Produktbibliothek, Herstellerkatalog ohne Kontakte, Muster-Terminpläne, Muster-Kostenberechnung ohne Beträge, Aufgabenbibliothek, Bürovorlagen) und nimmt Vorabzüge an, die die Person im Chat bestätigt (`docs/OFFICE-MUSTER-CONNECTOR.md`).
+
+**Leitfaden «Was darf ins TBA Office?»** (`app/office-leitfaden.js`): gebaut, mit «Gelesen»-Bestätigung; ausgeschaltet (siehe unten).
+
+## Betrieb
+
+- **Edge Functions** (`supabase/functions/`, Auslieferung über `.github/workflows/deploy-functions.yml`): Motor `isabella-*` und `window-akte-pflege` (aus Window), dazu `office-admin`, `office-assistant`, `office-terminplan-ai`, `office-kosten-ai`, `office-kostenvergleich-ai`, `office-dokumente-ai`, `office-produkt-ai`, `office-produkt-import`, `office-push`, `office-abgleich`, `office-muster-abgleich`, `office-ki-kosten`, `office-mcp`, `office-muster-mcp`.
+- **pg_cron**: Heartbeat alle 15 Minuten; Läufer des Motors (Chat, Routinen, Aufträge, Dokumente) jede Minute; `office_push_v1` jede Minute; `office_abgleich_v1` (Fristen prüfen, werktags früh); `office_muster_abgleich_v1` (nachts); Aufräumen nachts: Projekt-Ereignisse nach 180 Tagen, Browser-Fehler nach 30 Tagen, Cron-Verlauf nach 7 Tagen. Romys Aufträge (Missionen) sind pausiert.
+- **Nächtliche KI-Pflege**: Akte-Pflege des Motors; werktags 22:41 «Listen ins Wissen», 22:54 «Projektwissen pflegen» (geplante Aufgabe in Claude).
+- **Geplante Aufgaben in Claude** (Garis Konto, lesen nur): täglich Office-Prüfung, montags Projektübersicht, Codeprüfung Mo–Fr (nur Entwurfs-PRs), Radar Mo/Do, Quellen-Wächter monatlich, Baupreisindex vierteljährlich.
+- **Wo man den Zustand sieht**: in der App «Systemstatus» (Heartbeat, Pflege, Cron, `pg_net`, Push, Browser-Fehler, KI-Verbrauch) und «KI-Nutzung» (Monatslimit, Guthaben, Verbrauch je Funktion/Projekt, nie je Person; `office_ki_verbrauch`). Browser-Fehler sammelt `shared/fehler-melden.js`.
+- **Modelle**: alltäglich `gpt-6.1-terra`, gründlich und Dokumente `gpt-6.2-sol`, Einordnen `gpt-6-luna`.
+- **Migrationen**: `supabase/migrations/` ist die vollständige Liste; ob eine angewendet ist, steht in der Bitácora.
+- **CI**: `.github/workflows/` (verify, Terminplan-Audit, Motor, Schema, Browser).
+
+## Offen und Vorsicht
+
+- **Leitfaden ausgeschaltet**, bis die Büroleitung zugestimmt hat und das OpenAI-Konto auf das Büro läuft. Gari schaltet ihn frei.
+- **Was real hochgeladen wird** (Kundendaten, vertrauliche Dokumente) ist mit der Büroleitung noch nicht vereinbart.
+- **OpenAI-Konto**: Office und Window teilen dasselbe Konto; Monatsbudget des Assistenten nicht vereinbart. Den Admin-Schlüssel nur zum Lesen (`OPENAI_ADMIN_KEY`) für echte Kosten legt Gari an; bis dahin Ablesung plus Schätzung.
+- **Modelle des Motors** (Hintergrund, Präsenz, Traum, Pflege) kommen aus Secrets `OPENAI_*_MODEL`, die nur Gari setzt: zu prüfen, ob sie gesetzt sind.
+- **Migrations-Workflow** `apply-migration.yml`: dem Token fehlt das Recht für Migrationen; Migrationen werden bisher über den Supabase-Connector angewendet. Ein neues Token kann nur Gari anlegen.
+- **Obsolete Tabellen** `office_tasks`, `office_task_buckets`, `office_task_assignees`, `office_project_folders`, `office_project_files`, `minds_work_project_people`: nicht gelöscht; löschen nur mit Garis OK.
+- **Aufgabenbibliothek LPH 3** ist Entwurf (nicht freigegeben); Aufgaben aus der Bibliothek mit einem Klick anlegen fehlt. Projektstartvermerk nennt bei P-MUS noch die frühere Karte `L3.MUS.1`: Angleichen schlägt die Bitácora vor (zu prüfen).
+- **Listen**: der Assistent im Gespräch statt «KI fragen» (braucht Vorschläge zum Ändern/Löschen von Zeilen im Motor, zuerst in Window).
+- **Desktop**: PDFs über 48 MB (Docling-Server oder Teilen im Browser) entscheidet Gari.
+- **Controlling**: drei Fragen an die Büroleitung unter «Zu klären» (zu prüfen, ob beantwortet).
+- **Kostenarchiv**: alte Kostenberechnungen im Browser einlesen fehlt (bis dahin über Claude). Nächster Baupreisindex Anfang Januar 2027.
+- **Mustermappe**: Schritte 3 (Anforderungen prüfen) und 4 (Kostenberechnung aus dem Entschiedenen) nicht gebaut.
+- **Produktbibliothek**: Licht folgt; Fotos aus Herstellerunterlagen nur intern, vor Weitergabe Rechte prüfen.
+- **Projektakte**: eine eigene Spalte für den System-Autor statt technischer Mitglieds-ID ist offen (zu prüfen).
+- **Window-Kopie ist ein Fork**: beim Übernehmen von Window-Code die Office-Anpassungen erneut anwenden (Flags `OFFICE`, `sync.js`, Texte deutsch, `office-fristen.js`, `work-team.js`, Menü in `shell.js`). Einige Window-Panels rufen RPC, die das Office nicht hat; sie sind verborgen.
+- **Tests** prüfen oft exakte Muster im Code; wer eine geprüfte Zeile ändert, passt den Test bewusst an.
+- **Viele Funktionen warten auf den ersten echten Lauf** mit Kolleginnen und Kollegen (Nachrichten zwischen zwei Personen, Mitteilungen am PC, Kostenvergleich mit echtem Angebot, Websuche im Kosten-Assistenten). Was davon geprüft ist, steht in der Bitácora.
+- Später (Fahrplan): Anmeldung mit Microsoft 365.
+
+## Wo steht was
+
+- Regeln für Agenten: `AGENTS.md`. Verlauf der Änderungen: `docs/BITACORA.md`. Stand je Datum bis 07.12.2026: `docs/ESTADO-HISTORIAL.md` (mit grep suchen).
+- Anleitungen: `terminplan-hilfe.html`, `kostenberechnung-hilfe.html`, `planner-lph3-hilfe.html`.
+- Docs: `docs/PROJEKTWISSEN.md`, `docs/NACHRICHTEN.md`, `docs/OFFICE-CONNECTOR.md`, `docs/OFFICE-MUSTER-CONNECTOR.md`, `docs/OFFICE-MUSTERABGLEICH.md`, `docs/OFFICE-AUFGABEN-WOCHE.md`, `docs/OFFICE-AVATAR.md`, `docs/LPH3-AUFGABENBIBLIOTHEK-v0.3.md`, `docs/LPH3-MUSTERPLANNER-BEMUSTERUNG-v01.md`, `docs/LPH3-MUSTER-TERMINPLAN-HINWEISE.md`, `docs/LPH5-MUSTER-TERMINPLAN-HINWEISE.md`, `docs/TERMINPLAN-ASSISTENT-v0.1…v0.7.md`, `docs/TERMINPLAN-PLANNER-INTEGRATION-v0.1.md`, `docs/ROMY-WINDOW-PARITY-ACCEPTANCE.md`; Manifeste des Window-Syncs in `docs/sync-window-*.json`.
+- Tests: `node --test tests/*.test.cjs tests/*.test.mjs`; Skripte prüfen: `for f in app/*.js shared/*.js app.js office-core.js; do node --check "$f"; done`. RLS von Hand nur in einer Transaktion, die zurückgerollt wird.

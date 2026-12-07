@@ -17,6 +17,14 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-07 · ESTADO.md kurz; Historial getrennt · Claude
+- Qué cambió y por qué: Gari (01.12.2026, «sí, hazlo»): `docs/ESTADO.md` lesen alle Sitzungen ganz und war mit ~188 KB zu teuer. Die bisherige Datei heißt jetzt `docs/ESTADO-HISTORIAL.md` (`git mv`, Geschichte bleibt; oben zwei Zeilen, sonst unverändert). Neues `docs/ESTADO.md` (~14 KB, deutsch): Was es gibt, Betrieb, Offen und Vorsicht, Wo steht was. Offene Punkte gegen Historial und Bitácora geprüft; Unsicheres als «zu prüfen». `AGENTS.md`: Regel 1 vor dem Start und Regel 2 am Ende angepasst (ESTADO kurz halten, an Ort und Stelle korrigieren, eine Stand-Zeile).
+- Archivos: `docs/ESTADO.md` (neu), `docs/ESTADO-HISTORIAL.md` (umbenannt), `AGENTS.md`, `tests/office-romy-profile-contract.test.mjs` (historische Sätze jetzt im Historial), `tests/office-controlling.test.mjs` (Historial in der Liste der geprüften Dateien).
+- Base de datos: keine. Deploy de funciones: keine.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` grün (813).
+- Quedó pendiente o sin probar: die Punkte «zu prüfen» in ESTADO.md (Modell-Secrets des Motors, Controlling-Fragen, Satz zu `L3.MUS.1` im Projektstartvermerk, System-Autor der Projektakte).
+- Riesgos o decisiones que necesitan a Gari: keine.
+
 ### 2026-12-07 · Chat am Desktop ohne Kopfzeile: Avatar ganz oben, Name darunter · Claude
 - Qué cambió y por qué: Gari (07.12., 00:56, mit Bild): «el avatar tiene que ir más arriba, quita la columna que solo se ocupa para el nombre de Agnes (que es mucho desperdicio de espacio) y pon el nombre del avatar abajo del avatar, así como se ve en el cel y en la foto de Dot».
   - Das große Chat-Panel am Schreibtisch hat keine Kopfzeile mehr. Der Avatar steht ganz oben mittig, sein Name darunter (dieselbe Pille wie am Telefon); beim Scrollen bleibt beides oben.
