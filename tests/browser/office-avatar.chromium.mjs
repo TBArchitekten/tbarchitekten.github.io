@@ -61,7 +61,7 @@ async function editor(page,{bilder=true}={}){
 }
 const KOPF='.desk-panel--chat .assistant-identity [data-assistant-avatar]',GROSS='.office-personal-aussehen .assistant-avatar--gross';
 
-test('Desktop: Standard-Avatar (Würfel, Porzellan, rechteckige Brille) in 72 px mittig über dem Chat, nicht im Kopf',async()=>{
+test('Desktop: Standard-Avatar (Würfel, Porzellan, rechteckige Brille) in 72 px mittig ganz oben im Chat, Name darunter, ohne Kopfzeile',async()=>{
   const {page,errors}=await boot();
   try{
     await geladen(page,KOPF);
@@ -77,7 +77,18 @@ test('Desktop: Standard-Avatar (Würfel, Porzellan, rechteckige Brille) in 72 px
     assert.equal(await page.evaluate(()=>getComputedStyle(document.querySelector('#messages')).fontSize),'16px','Chat am Desktop in 16 px');
     assert.equal(await page.locator('.desk-panel--chat .desk-panel-title').innerText(),'KI-Assistent','der Name bleibt der eigene, kein fester');
     assert.equal(await page.locator('.assistant-identity').isVisible(),true,'am Desktop schwebt er über dem Chat');
-    assert.equal(await page.locator('.assistant-identity-name').isVisible(),false,'der Name steht schon im Kopf des Panels');
+    // Ohne Kopfzeile (Gari, 07.12.2026: «quita la columna que solo se ocupa para el nombre … pon el nombre del avatar abajo
+    // del avatar»): der Avatar ganz oben, der Name darunter; Griff und «–» bleiben bedienbar; kein seitliches Scrollen.
+    assert.equal(await page.locator('.desk-panel--chat .assistant-identity-name').isVisible(),true,'der Name unter dem Avatar');
+    const lage=await page.evaluate(()=>{const r=s=>document.querySelector(s).getBoundingClientRect();
+      const p=r('.desk-panel--chat'),a=r('.desk-panel--chat .assistant-identity .assistant-avatar'),n=r('.desk-panel--chat .assistant-identity-name'),
+        k=document.querySelector('.desk-panel--chat .desk-panel-head'),sc=document.querySelector('.desk-panel--chat .assistant-scroll');
+      return {oben:Math.round(a.top-p.top),nameUnter:n.top>a.top+a.height/2,kopf:getComputedStyle(k).position,breiter:sc.scrollWidth-sc.clientWidth,
+        titel:Math.round(document.querySelector('.desk-panel--chat .desk-panel-title').getBoundingClientRect().width)}});
+    assert.ok(lage.oben<=16,'ganz oben: '+lage.oben);assert.ok(lage.nameUnter,'Name unter dem Avatar');
+    assert.equal(lage.kopf,'absolute');assert.equal(lage.breiter,0,'kein seitliches Scrollen');assert.ok(lage.titel<=1,'der Titel nur für Vorleser');
+    assert.equal(await page.locator('.desk-panel--chat [data-desk-minimize="chat"]').isVisible(),true,'«–» bleibt');
+    assert.equal(await page.locator('.desk-panel--chat .desk-panel-grip').isVisible(),true,'der Griff bleibt');
     if(FOTOS)await page.screenshot({path:FOTOS+'/chat-desktop.png',clip:{x:60,y:0,width:640,height:220}});
     assert.deepEqual(errors,[]);
   }finally{await page.close()}

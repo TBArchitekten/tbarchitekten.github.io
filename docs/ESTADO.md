@@ -1,5 +1,7 @@
 # TBA Office · Estado actual
 
+**Stand 07.12.2026 · Claude · Chat ohne Kopfzeile:** Am Schreibtisch hat das große Chat-Panel keine Kopfzeile mehr: der Avatar steht ganz oben mittig, sein Name darunter (wie am Telefon); Griff und «–» schweben in den Ecken. Kein seitlicher Rollbalken mehr im Chat.
+
 **Stand 07.12.2026 · Claude · Codes erklärt und verlinkt; Listen als Zeilen:** Die Anleitung zum Planner LPH 3 hat die Tabelle «Alle Codes» (`#alle-codes`, gebaut aus Bibliothek und Listen): je Ergebnis seine Stände mit der erzeugenden Karte, je Abgabe ihre Schritte, dazu die Kürzel und Nummern der Listen. `shared/codes-lph3.js` (gebaut) gibt jedem Code Bedeutung und Anker: Karten zeigen «Codes in dieser Karte» mit Bedeutung und Link, die Codes in den Listen sind Links mit Bedeutung, der Muster-Planner hat «Codes» in der Leiste. Im Projektstart stehen angelegte Listen als Zeilen (Klick öffnet), die übrigen als Karten zum Anlegen.
 
 **Stand 07.12.2026 · Claude · Muster-Planner als eigenes Werkzeug:** Unter Werkzeuge steht die Karte «Muster-Planner» (nach Terminplan): die Musteraufgaben LPH 3 je Abgabe, nur Ansicht, mit Anleitung; aus der Bibliothek der Terminpläne ist er verschwunden. Im Muster führt «‹ Werkzeuge» zurück.

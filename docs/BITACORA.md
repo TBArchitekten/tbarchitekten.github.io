@@ -17,6 +17,21 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-07 · Chat am Desktop ohne Kopfzeile: Avatar ganz oben, Name darunter · Claude
+- Qué cambió y por qué: Gari (07.12., 00:56, mit Bild): «el avatar tiene que ir más arriba, quita la columna que solo se ocupa para el nombre de Agnes (que es mucho desperdicio de espacio) y pon el nombre del avatar abajo del avatar, así como se ve en el cel y en la foto de Dot».
+  - Das große Chat-Panel am Schreibtisch hat keine Kopfzeile mehr. Der Avatar steht ganz oben mittig, sein Name darunter (dieselbe Pille wie am Telefon); beim Scrollen bleibt beides oben.
+  - Griff zum Verschieben und «–» schweben klein in den oberen Ecken und funktionieren wie vorher. Der Name im Kopf bleibt nur für Vorleser.
+  - Im schmalen Stapel rechts (wenn ein anderes Panel groß ist) bleibt der Kopf des Chats wie bei den übrigen Panels; darüber nur der Avatar.
+  - Behoben: Seit dem Avatar über dem Chat (#306) reichte sein Schleier 40 px über den Rand; der Verlauf war dadurch breiter als das Panel und der Chat zeigte unten einen seitlichen Rollbalken (in Garis Bild zu sehen). Jetzt nicht mehr.
+- Archivos: `app/office-avatar.css` (`?v=16`), `app/dashboard.js` (`?v=office48`, nur der Kommentar), `app/index.html`; Tests `tests/office-avatar.test.mjs`, `tests/browser/office-avatar.chromium.mjs`, Fassungen.
+- Base de datos: keine. Deploy de funciones: keine.
+- Cómo se probó: node grün; Chromium Avatar grün (ganz oben ≤ 16 px, Name darunter, kein seitliches Scrollen, «–» und Griff sichtbar); «–» minimiert weiterhin; Bilder mit leerem und mit langem Verlauf angesehen.
+- Quedó pendiente o sin probar: Garis Blick am PC.
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: #310
+
+---
+
 ### 2026-12-07 · Codes erklärt und verlinkt: Tabelle «Alle Codes», Codes in Karten und Listen · Claude
 - Qué cambió y por qué: Gari (06.12., 23:39, Punkt 6 und aus Punkt 9): «ponemos el link en las tarjetas? … no encuentro todo el significado de todos los codierung, hay alguna tabla que los muestre todos? … tiene que tener estructura clara, ahorrar trabajo y no repetir todo mil veces» und in den Listen «ocupo saber qué significa».
   - Eine Stelle für alle Codes: in der Anleitung zum Planner LPH 3 die Tabelle «Alle Codes auf einen Blick» (`#alle-codes`): je Arbeitsergebnis (32) seine Stände und die Karte, die jeden Stand erzeugt; L3.PLA; je Abgabe A1–A7 ihre Schritte (PRF, AUS, ABS) mit Karte. Dazu «Kürzel und Nummern in den Listen»: Disziplinen, Zuständigkeit der Schnittstellenmatrix, Planarten, die Nummern (Nr 3, E-03, TWP-02, Runde, Index). Die übrigen Kürzel (M00–M11, P-…, Bausteine, H/R/V/E) verweisen auf ihre Tabellen, nichts doppelt.
