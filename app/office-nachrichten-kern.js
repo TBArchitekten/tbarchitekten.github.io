@@ -137,8 +137,8 @@ function zusammen(alt,neu){
 }
 
 // Reaktionen: dieselben schnellen wie im Chat mit dem Assistenten, dazu eine kleine Auswahl für «+».
-const REAKTIONEN_SCHNELL=Object.freeze(['💗','👍','👎','😂','‼️','✅']);
-const REAKTIONEN_MEHR=Object.freeze(['❤️','🙏','👏','🔥','🎉','💯','👀','🤝','💪','🙌','😊','😅','🙈','🤔','😮','😢','👌','✌️',
+const REAKTIONEN_SCHNELL=Object.freeze(['❤️','👍','👎','😂','🙏','✅']);
+const REAKTIONEN_MEHR=Object.freeze(['👏','🔥','🎉','💯','👀','🤝','💪','🙌','😊','😍','😉','😅','🙈','🤔','😮','😢','👌','✌️',
   '☕','💡','📌','📐','✏️','📎','⏰','✔️','❌','⚠️','🏗️','🏠']);
 // {user_id: emoji} → [{emoji, anzahl, ich, namen}], die häufigsten zuerst; «Du» steht vorn.
 function reaktionenListe(reaktionen,ich,namen){

@@ -417,8 +417,8 @@ test('wie ein Chat: Blasen in zwei Farben, Reaktionen, Antworten mit Zitat, Kopi
     await page.waitForFunction(()=>window.__rpc.filter(r=>r[0]==='office_chat_reagieren').length===2);
     await page.waitForFunction(()=>!document.querySelector('[data-nn-id="m2"] .nn-reaktion'));
     // Realtime: Antonia reagiert auf meine Nachricht.
-    await page.evaluate(()=>window.__reaktion('m1',window.__ids.ANTONIA,'💗'));
-    await page.waitForSelector('[data-nn-id="m1"] .nn-reaktion[data-nn-reaktion="💗"]');
+    await page.evaluate(()=>window.__reaktion('m1',window.__ids.ANTONIA,'❤️'));
+    await page.waitForSelector('[data-nn-id="m1"] .nn-reaktion[data-nn-reaktion="❤️"]');
     assert.equal(await page.getAttribute('[data-nn-id="m1"] .nn-reaktion','title'),'Antonia');
     await page.click('[data-nn-id="m2"] .nn-blase');await page.waitForSelector('.nn-aktionen-menue');
     await foto(page,'chat-menue');
@@ -429,7 +429,7 @@ test('wie ein Chat: Blasen in zwei Farben, Reaktionen, Antworten mit Zitat, Kopi
     await page.waitForSelector('.nn-reagieren');
     assert.equal(await page.locator('.nn-aktionen-menue').count(),0,'der Knopf «Reagieren» zeigt nur die Reaktionen');
     await page.click('.nn-reagieren [data-nn-emoji-mehr]');
-    await page.waitForSelector('.nn-reagieren .reaction-row-more:not(.is-hidden) [data-nn-emoji="🙏"]');
+    await page.waitForSelector('.nn-reagieren .reaction-row-more:not(.is-hidden) [data-nn-emoji="🎉"]');
     await page.keyboard.press('Escape');
     assert.equal(await page.locator('.nn-menue-teil').count(),0);
 
@@ -475,7 +475,7 @@ test('wie ein Chat: Blasen in zwei Farben, Reaktionen, Antworten mit Zitat, Kopi
     await page.click('[data-nn-id="m1"] [data-nn-sichern]');
     await page.waitForFunction(()=>document.querySelector('[data-nn-id="m1"] .nn-text')?.textContent==='Ich habe die Fenster und Türen angefragt.');
     assert.match(await page.textContent('[data-nn-id="m1"] .nn-zeit'),/bearbeitet/);
-    assert.ok(await page.$('[data-nn-id="m1"] .nn-reaktion[data-nn-reaktion="💗"]'),'die Reaktion bleibt');
+    assert.ok(await page.$('[data-nn-id="m1"] .nn-reaktion[data-nn-reaktion="❤️"]'),'die Reaktion bleibt');
     assert.deepEqual(errors,[]);
   }finally{await page.close()}
 });
