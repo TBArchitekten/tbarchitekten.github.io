@@ -17,6 +17,16 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-07 · Nachrichten in der Window-App: Knopf oben rechts · Claude
+- Qué cambió y por qué: Gari (07.12., 21:58): «en el iPhone no veo la sección de chat, quería escribirle algo a Antonia». In der Window-App ist die untere Leiste der Seite aus, die App zeigt ihre eigene Tableiste (Chat · Ahora · Tiempo · Work · Tools) ohne «Nachrichten»; erreichbar war es nur über «••• → Nachrichten». Jetzt steht in der App in jedem Bereich direkt vor dem Menü ein Knopf «Nachrichten» mit der Zahl der ungelesenen (dieselbe Regel wie Leiste und Menü: nur wer chatten kann). Im Browser ändert sich nichts.
+- Archivos: `app/shell.js` (`office79`, Knopf in den `top-actions`), `app/app.js` (`office89`, `placeGlobalMenu` stellt ihn vor das Menü), `app/office-nachrichten.css` (`?v=6`, nur Tokens), `app/index.html`; Versionen in den Tests; `docs/NACHRICHTEN.md`.
+- Base de datos: ninguna.
+- Deploy de funciones: ninguno.
+- Cómo se probó: node 841 grün; Browser `office-nachrichten` 7 grün (neu: Window-App am Handy, Knopf vor dem Menü, Zahl, öffnet die Nachrichten; ohne Chat bleibt er verborgen).
+- Quedó pendiente o sin probar: am echten iPhone ansehen.
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: #319
+
 ### 2026-12-07 · Terminplan-Assistent v0.8: Planer mit Werkzeugen, rechnet wie die Projektleitung · Claude
 - Qué cambió y por qué: Gari (07.12., 18:31): «Tiene que ser el asistente tan inteligente o astuto o flexible o poder hacer los cambios que tú y como tú los haces». Der Assistent im Terminplan hatte am Nachmittag die beiden Bitten von Garis Chef (Fachplaner gewerkeweise gestaffelt starten; Weihnachtspause 23.12.–10.01. berücksichtigen, Fertigstellung LPH 5 halten) zweimal abgelehnt und einmal mit `source_row_counts_inconsistent` abgebrochen. Grund: Jede Änderung musste als ganzer neuer Plan kommen, ohne Kalender, ohne Rechnen, und Urteil war per Anweisung ausgeschlossen. Jetzt beschreibt das Modell Schritte (arbeitsfrei, verschieben, dauer, ende, beziehung, nachziehen, festhalten, anlegen …), lässt sie mit `rechnen` vom Netzplan des Office durchrechnen, vergleicht Varianten und schließt mit `antworten` ab. Anweisung «wie ein Projektleiter»: Hebel zuerst bei eigenen Leistungen, bei Fachplanern und Bauherr nur mit Hinweis auf deren Zustimmung, Annahmen statt Ablehnung, Rückfrage nur mit gerechneten Varianten. Der Editor rechnet die Schritte selbst nach, zeigt Folgen und Änderungsliste, sichert die bisherige Fassung und speichert als KI-Änderung mit der Bitte. Details in `docs/TERMINPLAN-ASSISTENT-v0.8.md`.
 - Archivos: `terminplan-schritte.js` (neu; gleiche Kopien von ihm und `terminplan-planning.js` in `supabase/functions/_shared/`), `supabase/functions/office-terminplan-ai/planer-core.mjs` (neu), `index.ts` (Planer statt `transform`; eingeordnet wird nur noch mit Dokument: planen oder rebuild; Denktiefe über das Secret `OFFICE_TERMINPLAN_EFFORT`), `terminplan.html` (Vorschlag aus Schritten, Freigabe, Sicherung; bei Planänderungen kein «unlesbar» mehr), `terminplan-hilfe.html`, Browser-Workflow; bewusst angepasst: `tests/office-38-window-parity.test.mjs` (Einordnung) und `tests/office-ki-verbrauch.test.mjs` (der Planer zählt über `index.ts`).
