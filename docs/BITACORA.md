@@ -25,7 +25,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: node `office-projekt-hub` grün (drei Fälle und unbekannter Fehler); Browser `office-projekt-hub` 2 grün.
 - Quedó pendiente o sin probar: nichts Neues.
 - Riesgos o decisiones que necesitan a Gari: keine.
-- PR: (folgt)
+- PR: #325
 
 ### 2026-12-08 · Projekt-Hub, Phase 1: ein Hub für alle Projekte, gepflegt aus dem Office · Claude
 - Qué cambió y por qué: Gari (07.12., 21:58): «Tienes mi OK hazlo como propones» zum Vorschlag, den «Bernried Project Hub» zum gemeinsamen Hub zu machen, mit Bernried als erstem Projekt. Phase 1: (1) Seite für die Bauherrschaft unter `/pages/` (Adresse nach Garis Wunsch vom 08.12., 07:19, statt `/hub/`; persönliche Zugänge, eigenes Passwort beim ersten Mal, Wahl des Projekts, Planstand, Termine, Dokumente, Verlauf, Kontakt, Dateien über Links für fünf Minuten, nur Veröffentlichtes); (2) Werkzeug «Projekt-Hub» in Work: Hub anlegen, Bereiche schalten, Zugänge anlegen (Startpasswort, Text zum Weitergeben, das Office verschickt nichts), neues Startpasswort, Zugang entfernen, Planstand aus PDF des Desktops veröffentlichen (danach eine Zeile in «Ausgaben»), Meilensteine des Terminplans «für den Bauherrn»; (3) im Hub-Projekt die Funktion `hub-office` (prüft die Anmeldung beim Office, verwalten nur Projektleitung oder Admin, liest Dateien mit der Anmeldung der Person; kein geteiltes Geheimnis) und eine Migration, die nur ergänzt (Verbindung zum Office, Bereiche, E-Mail/Name/entfernt je Zugang, `hub_termine`, entfernte Zugänge zählen nicht, Bernried mit 2401 verbunden).
