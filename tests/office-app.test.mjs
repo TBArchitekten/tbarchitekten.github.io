@@ -40,7 +40,7 @@ test('Office browser profile selects German shared assistant labels, never Windo
   assert.ok(loaded.includes('assistant-i18n.js'));
 });
 
-test('Office runs the shared Window chat under Office profile and isolates legacy fallback',()=>{
+test('Office runs the shared Window chat under Office profile; the former assistant is retired',()=>{
   // D1/D2, chat continuity, and German copy are shared. Separate identity/
   // database and disabled personal navigation remain Office responsibilities.
   for(const f of ['ai.js','chat-stream-recovery.js','turn-integrity.js','final-round.js','voice-output.js','office-engine-chat.js'])
@@ -51,15 +51,16 @@ test('Office runs the shared Window chat under Office profile and isolates legac
   // window.MINDS_BANDEJA, so without the file the Eingang stayed on its loading line and the link
   // «N zu bestätigen» in Heute never appeared (lastCount() was undefined). Ported on Gari's
   // request, with only the «Zu bestätigen» tab — isabella-feed and isabella-ideas do not exist here.
-  for(const f of ['shell.js','app.js','work.js','bandeja.js','ahora.js','sync.js','task-detail.js','office-fristen.js','office-assistant.js'])
+  for(const f of ['shell.js','app.js','work.js','bandeja.js','ahora.js','sync.js','task-detail.js','office-fristen.js'])
     assert.ok(loaded.includes(f),f+' is loaded');
+  // Seit dem 08.12.2026 (Gari: «si, retíralo») gibt es den alten Assistenten nicht mehr, auch nicht als Rückweg.
+  for(const f of ['office-assistant.js','romy-transport.js'])assert.ok(!loaded.includes(f),f+' is retired');
   assert.ok(loaded.indexOf('bandeja.js')>loaded.indexOf('work.js'),'the Eingang needs MINDS_WORK.akte');
   assert.ok(loaded.indexOf('office-fristen.js')<loaded.indexOf('app.js'));
   assert.ok(loaded.indexOf('ai.js')<loaded.indexOf('app.js'),'common AI initializes before canonical app');
   assert.ok(loaded.indexOf('office-engine-chat.js')>loaded.indexOf('app.js'));
   // Since 09.11.2026 the shared engine (ASSISTANT_PROFILE=office) is the default. Since 23.11.2026 (Gari) the
   // former runtime can no longer be chosen: no «Vorherige Romy-Version», a stale choice in the browser is cleared.
-  assert.match(src('office-assistant.js'),/if\(window\.APP_CHAT_RUNTIME!==['"]legacy['"]\)return/,'old runtime only via explicit choice');
   assert.match(src('office-engine-chat.js'),/if\(window\.APP_PROFILE!==['"]office['"]\|\|window\.APP_CHAT_RUNTIME===['"]legacy['"]\)return/);
   const shell=src('shell.js');
   // Menü «Mehr» (Gari, 23.11.2026): keine Gesprächsliste, kein «Neues Gespräch», keine frühere Romy-Version,

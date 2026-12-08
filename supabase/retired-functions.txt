@@ -1,0 +1,7 @@
+# Edge Functions, die das Office nicht mehr braucht (08.12.2026). Der Workflow «Retire Supabase Edge Functions»
+# entfernt sie aus Supabase – nur Namen aus dieser Liste und nur, wenn ihr Ordner im Repository nicht mehr existiert.
+# Gari (08.12.2026) zu office-assistant: «si, retíralo». Der Läufer der Missionen gehörte nur zu ihm;
+# office-messung war eine vorübergehende Messung der Antwortzeiten.
+office-assistant
+office-romy-mission-runner
+office-messung

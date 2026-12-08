@@ -74,11 +74,8 @@ test('jede Funktion des Office, die OpenAI ruft, schreibt ihren Verbrauch', () =
     'supabase/functions/office-dokumente-ai/index.ts': ['funktion:"dokumente"', 'projectId:dok.project_id'],
     'supabase/functions/office-produkt-ai/index.ts': ['funktion:"produkte"'],
     'supabase/functions/office-terminplan-ai/index.ts': ['funktion:"terminplan"', 'schritt:"einordnen"', 'projectId:plan.project_id'],
-    'supabase/functions/office-assistant/index.ts': ['funktion:"romy_chat"', 'await merken(payload,"antwort")', 'await merken(again,"antwort")', '"einordnen"'],
-    'supabase/functions/office-assistant/romy-capability-runtime.ts': ['funktion:"romy_faehigkeit"', 'einmal:String(run.id)'],
-    'supabase/functions/office-assistant/romy-semantic-memory.mjs': ['funktion:"romy_gedaechtnis"'],
-    'supabase/functions/office-romy-mission-runner/index.ts': ['funktion:"romy_auftrag"', 'runCheckpoint(mission,ai,admin)']
   };
+  // Der alte Assistent (office-assistant, Läufer der Missionen) ist seit 08.12.2026 entfernt; seine Zeilen bleiben in der Tabelle.
   for (const [datei, stellen] of Object.entries(erwartet)) {
     const code = read(datei);
     assert.match(code, /from "\.\.\/_office\/ki-verbrauch\.mjs"/, datei);
@@ -94,8 +91,8 @@ test('jede Funktion des Office, die OpenAI ruft, schreibt ihren Verbrauch', () =
 
 test('neue Aufrufe an OpenAI in Office-Funktionen bleiben nicht ungezählt', () => {
   const wurzel = new URL('../supabase/functions/', import.meta.url);
-  // Der Einordner des Chats und der Planer des Terminplans liefern ihren Verbrauch an index.ts zurück, das ihn schreibt.
-  const vomAufruferGezaehlt = new Set(['office-assistant/romy-router.mjs', 'office-terminplan-ai/planer-core.mjs']);
+  // Der Planer des Terminplans liefert seinen Verbrauch an index.ts zurück, das ihn schreibt.
+  const vomAufruferGezaehlt = new Set(['office-terminplan-ai/planer-core.mjs']);
   assert.match(read('supabase/functions/office-terminplan-ai/index.ts'),
     /protokoll:\(payload:any,runde:number\)=>verbrauchSchreiben\(dienstFuer\(createClient\),\{funktion:"terminplan",modell:MODEL,payload,\n\s+projectId:plan\.project_id,details:\{schritt:"planen",runde\}\}\)/);
   const ungezaehlt = [];

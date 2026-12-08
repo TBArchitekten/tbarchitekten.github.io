@@ -22,8 +22,8 @@ test('Phase 0: Office documents verified code acceptance without deployment/migr
   assert.match(journal, /CI de Office y de minds correctas/i);
 });
 
-test('Phase 0: no replacement of the Office assistant runtime or credential configuration', () => {
+test('Phase 0: the former runtime stayed as a fallback; retired on 08.12.2026 (Gari: «si, retíralo»)', () => {
   const state = read('docs/ESTADO-HISTORIAL.md');
   assert.match(state, /office-assistant.*permanece como respaldo/);
-  assert.match(read('app/index.html'), /office-assistant\.js/);
+  assert.doesNotMatch(read('app/index.html'), /office-assistant\.js/);
 });
