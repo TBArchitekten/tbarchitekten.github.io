@@ -251,7 +251,7 @@ test('Seite, Work, Werkzeuge und Anleitung',()=>{
   const reihenfolge=['kosten-rechnen.js?v=office6','kosten-import.js?v=office3','projektdokumente-export.js?v=office4','kostenvergleich-kern.js?v=office4',
     'assistant-window.js?v=1','kostenvergleich-assistent.js?v=office3','kostenvergleich.js?v=office5'];
   let vorher=-1;for(const s of reihenfolge){const i=html.indexOf(s);assert.ok(i>vorher,'Reihenfolge: '+s);vorher=i}
-  assert.match(html,/kostenberechnung\.css\?v=office14/);assert.match(html,/kostenvergleich\.css\?v=office2/);
+  assert.match(html,/kostenberechnung\.css\?v=office15/);assert.match(html,/kostenvergleich\.css\?v=office2/);
   assert.match(js,/window\.TBA_OFFICE_TOOL=Object\.freeze\(\{kind:'kostenvergleich'/);
   assert.match(js,/\.eq\('id',doc\.id\)\.eq\('server_revision',serverRevision\)/,'gespeichert nur auf die erwartete Revision');
   assert.match(js,/office_kosten_versions'\)\.insert\(\{instance_id:aktuell\.id,label:\('Vor Übernahme aus dem Kostenvergleich/,'vor der Übernahme hält die Kostenberechnung ihren Stand fest');

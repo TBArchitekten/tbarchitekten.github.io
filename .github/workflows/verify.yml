@@ -21,6 +21,7 @@ on:
       - 'tests/sql/office-client-*.sql'
       - 'tests/sql/office-ki-*.sql'
       - 'tests/sql/office-kosten-posten-*.sql'
+      - 'tests/sql/office-gewerke-*.sql'
       - 'tests/sql/office-admin-*.sql'
       - 'tests/sql/office-kostenvergleich-*.sql'
       - 'tests/sql/office-entscheidung*.sql'
@@ -279,6 +280,11 @@ jobs:
           container=$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -1)
           docker exec -i "$container" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d postgres \
             < tests/sql/office-kosten-posten-acceptance.sql
+      - name: Verify the Gewerke of the office (members read, project leads and admins maintain, nothing is deleted, prefilled)
+        run: |
+          container=$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -1)
+          docker exec -i "$container" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d postgres \
+            < tests/sql/office-gewerke-acceptance.sql
       - name: Verify the Kostenvergleich (team writes, office reads, events in «kosten», own conversation, section in Work)
         run: |
           container=$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -1)

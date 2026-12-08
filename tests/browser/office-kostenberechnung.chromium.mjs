@@ -504,7 +504,10 @@ test('Tabelle wie im Büro-Excel: Element mit Positionen, direkt in der Zeile, E
     assert.equal(await page.locator('.inspektor:not(.assistent)').count(),0);
     // Dieselben Positionen nach Gewerken; die Summe bleibt dieselbe.
     await page.click('[data-act="sicht"][data-wert="gewerke"]');
-    assert.match(await page.locator('.pos.grp',{hasText:'Gewerk WD'}).textContent(),/83\.062,20/);
+    // WD ist im Katalog des Büros ein anderes Kürzel für PU (Wärmedämmsysteme macht der Stuckateur): eine Gruppe mit
+    // dem Namen aus dem Katalog; gespeichert bleibt, was eingetragen ist (08.12.2026).
+    assert.match(await page.locator('.pos.grp',{hasText:'Putz und Stuck, Wärmedämmsysteme'}).textContent(),/PU.*178\.903,20/s);
+    assert.ok((await stand(page)).state.positionen.some(p=>p.gewerk==='WD'));
     assert.match(await page.locator('.pos.summe').textContent(),/178\.903,20/);
     // Einzeilig wie in Excel; die Wahl bleibt im Browser.
     await page.click('[data-act="zeilen"][data-wert="kompakt"]');
@@ -514,6 +517,14 @@ test('Tabelle wie im Büro-Excel: Element mit Positionen, direkt in der Zeile, E
     await page.click('.tab[data-tab="bericht"]');
     assert.match(await page.locator('.positionen-b').textContent(),/WDVS Mineralwolle 160–200 mm \+ Putz.*Wärmedämmung Mineralfaser 200 mm/);
     assert.match(await page.locator('#kbBericht').textContent(),/Zusammenstellung nach Gewerken/);
+    assert.match(await page.locator('#kbBericht').textContent(),/PU\s*Putz und Stuck, Wärmedämmsysteme/);
+    // Quellen: Gewerke mit Namen aus dem Katalog; der Katalog des Büros als Dialog (ohne Tabelle in der Datenbank: Standard).
+    await page.click('.tab[data-tab="quellen"]');
+    assert.match(await page.locator('.card',{hasText:'Ein Gewerk ist die Vergabeeinheit'}).textContent(),/PU.*Putz und Stuck/s);
+    await page.click('[data-act="gw-katalog"]');
+    await page.locator('#kbDialog .dlg-breit tbody tr').nth(33).waitFor();
+    assert.equal(await page.locator('#kbDialog .dlg-breit tbody tr').count(),34);
+    await page.click('#kbDialog [data-dlg="zu"]');
     assert.deepEqual(fehler,[]);
   }finally{await ctx.close()}
 });
@@ -536,6 +547,11 @@ test('Klappen: Kostengruppen zu- und aufklappen, Ebenen 1 · 2 · 3 · Alle, gem
     const zeilen334=()=>page.evaluate(()=>{const t=[...document.querySelectorAll('.ktab .pos')];const i=t.findIndex(e=>e.dataset.kg==='334'),j=t.findIndex(e=>e.dataset.kg==='335');
       return t.slice(i+1,j).filter(e=>e.classList.contains('zeile')).length});
     assert.equal(await zeilen334(),3);
+    // Ohne Eintrag in GW schlägt die Regel das Gewerk vor (grau); gespeichert wird nichts (08.12.2026).
+    const gw334=page.locator('.pos.zeile [data-key$=":gewerk"]');
+    assert.deepEqual(await gw334.evaluateAll(els=>els.map(e=>e.placeholder)),['FE','FE','FE']);
+    assert.match(await gw334.first().getAttribute('title'),/^Vorschlag: FE · Fenster und Außentüren/);
+    assert.ok((await stand(page)).state.positionen.filter(p=>p.kg==='334').every(p=>!p.gewerk));
     const pfeil=page.locator('.pos.kgz[data-kg="334"] .klapp');
     assert.equal(await pfeil.getAttribute('aria-expanded'),'true');
     await pfeil.click();
