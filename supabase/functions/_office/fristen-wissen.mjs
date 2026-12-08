@@ -44,13 +44,15 @@ export function meilensteine(state) {
     if (!v || v.type !== "milestone") continue;
     const id = String(v.id ?? "").trim(), datum = tagAus(v.start) || tagAus(v.end);
     if (!id || !datum) continue;
-    out.set(id, {id, name: String(v.name ?? "").replace(/\s+/g, " ").trim().slice(0, 300) || "Meilenstein", datum});
+    out.set(id, {id, name: String(v.name ?? "").replace(/\s+/g, " ").trim().slice(0, 300) || "Meilenstein", datum, frist: v.frist !== false});
   }
   return out;
 }
+// Ein Bauzeitenplan im Entwurf (08.12.2026) hat noch keine Fristen; frist:false sind Meilensteine nur für den Plan.
 export function fristenAus(state, heute, tage = FENSTER_TAGE) {
+  if (state?.project?.entwurf === true) return [];
   const bis = plusTage(heute, tage);
-  return [...meilensteine(state).values()].filter(f => f.datum >= heute && f.datum <= bis)
+  return [...meilensteine(state).values()].filter(f => f.frist && f.datum >= heute && f.datum <= bis)
     .sort((a, b) => a.datum.localeCompare(b.datum) || a.name.localeCompare(b.name));
 }
 

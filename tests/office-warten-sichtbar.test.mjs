@@ -62,7 +62,7 @@ test('Chat und Thread: erledigte Schritte höchstens vier; «Gelesen» nur beim 
   assert.match(app,/function zeigeGelesen\(id\)/);
   assert.match(work,/schritte=\[\.\.\.schritte,j\.done\]\.slice\(-4\)/);
   assert.match(work,/function threadGelesen\(id\)/);
-  assert.match(read('app/index.html'),/<script src="\.\/work\.js\?v=office87"><\/script>/);
+  assert.match(read('app/index.html'),/<script src="\.\/work\.js\?v=office88"><\/script>/);
   // Zwischen Kolleginnen und Kollegen zeigt das Office nie, wer was gelesen hat.
   for(const f of ['app/office-nachrichten.js','app/office-nachrichten-kern.js'])
     assert.doesNotMatch(read(f),/['"`]Gelesen['"`]/,f);

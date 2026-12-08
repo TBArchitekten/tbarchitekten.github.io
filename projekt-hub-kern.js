@@ -19,10 +19,13 @@ function meilensteine(instanzen){
   const out=[];
   for(const i of Array.isArray(instanzen)?instanzen:[]){
     if(!i||i.is_archived)continue;
+    // Bauzeitenplan (08.12.2026): im Entwurf nichts für Pages; die Meilensteine heißen «Bauzeit · …».
+    if(i.state?.project?.entwurf===true)continue;
+    const phase=i.phase==='LPH8'||i.state?.project?.planArt==='bauzeitenplan'?'Bauzeit':String(i.phase||'').trim();
     for(const t of Array.isArray(i.state?.tasks)?i.state.tasks:[]){
-      if(t?.type!=='milestone'||!gueltig(t.start))continue;
+      if(t?.type!=='milestone'||t.frist===false||!gueltig(t.start))continue;
       const name=String(t.name||'').replace(/\s+/g,' ').trim();if(!name)continue;
-      out.push({id:String(i.id)+':'+String(t.id),titel:(i.phase?String(i.phase).trim()+' · ':'')+name,datum:t.start});
+      out.push({id:String(i.id)+':'+String(t.id),titel:(phase?phase+' · ':'')+name,datum:t.start});
     }
   }
   return out.sort((a,b)=>a.datum.localeCompare(b.datum)||a.titel.localeCompare(b.titel,'de'));

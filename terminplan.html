@@ -57,6 +57,20 @@
     background:#fff;border-bottom:1px solid var(--line);display:flex;gap:20px;padding:8px 24px;font-size:12px;color:var(--muted);flex-wrap:wrap
   }
   .statusbar strong{color:var(--text)}
+  /* Bauzeitenplan (08.12.2026): Entwurf und Freigabe, Baubeginn nach Meilenstein, Hinweise zum Bauablauf. */
+  .bz-leiste{background:var(--m-paper);border-bottom:1px solid var(--m-border);padding:6px 24px;font-size:12px;color:var(--m-ink-soft)}
+  .bz-zeile{display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap}
+  .bz-leiste .btn{min-height:0;height:28px;padding:0 10px;font-size:12px;border-radius:8px}
+  .bz-leiste a.btn{text-decoration:none}
+  .bz-titel{color:var(--m-ink);font-weight:700}
+  .bz-chip{border-radius:999px;padding:2px 8px;font-weight:600}
+  .bz-entwurf{background:var(--m-attention-soft);color:var(--m-attention)}
+  .bz-att{color:var(--m-attention)}
+  .bz-liste{margin:6px 0 2px;padding:0;list-style:none;display:grid;gap:4px}
+  .bz-liste li{display:flex;gap:10px;align-items:baseline;justify-content:space-between}
+  .bz-liste .btn{height:24px}
+  .gw-chip{flex:0 0 auto;font-size:10px;font-weight:700;letter-spacing:.02em;color:var(--m-ink-soft);border:1px solid var(--m-border);border-radius:4px;padding:0 4px;line-height:15px}
+  #taskGewerkField[hidden]{display:none}
   .status-stand{color:var(--text)}
   .status-stand strong{font-weight:700}
   .workspace{flex:1;min-height:0;display:flex;position:relative}
@@ -583,6 +597,7 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
       <span><label class="swatch-label"><input class="color-picker" type="color" id="color-fach" title="Farbe Fachplanung"><i class="dot" id="legend-dot-fach"></i></label>Fachplanung</span>
       <span><label class="swatch-label"><input class="color-picker" type="color" id="color-ag" title="Farbe AG / Freigabe"><i class="dot" id="legend-dot-ag"></i></label>AG / Freigabe</span>
       <span><label class="swatch-label"><input class="color-picker" type="color" id="color-cost" title="Farbe Kosten / Abschluss"><i class="dot" id="legend-dot-cost"></i></label>Kosten / Abschluss</span>
+      <span id="legendBau" hidden><label class="swatch-label"><input class="color-picker" type="color" id="color-bau" title="Farbe Ausführung"><i class="dot" id="legend-dot-bau"></i></label>Ausführung</span>
     </div>
   </div>
 
@@ -593,6 +608,7 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
     <span>Meilensteine: <strong id="milestoneCount"></strong></span>
     <span id="pdfLinkSummary">Verknüpfungen: <strong id="linkCount"></strong></span>
   </div>
+  <div class="bz-leiste" id="bzLeiste" hidden></div>
 
   <main class="workspace">
     <section class="left" id="leftPanel">
@@ -726,6 +742,7 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
       <div class="field"><label>Anfang</label><input type="date" id="taskStart" required></div>
       <div class="field"><label>Ende</label><input type="date" id="taskEnd" required></div>
       <div class="field"><label>Verantwortlich</label><input id="taskOwner"></div>
+      <div class="field" id="taskGewerkField" hidden><label>Gewerk (GW)</label><input id="taskGewerk" maxlength="8" autocomplete="off" list="taskGewerkListe" placeholder="z. B. ZI"><datalist id="taskGewerkListe"></datalist></div>
       <div class="field"><label>Fortschritt %</label><input type="number" id="taskProgress" min="0" max="100" step="5"></div>
       <div class="field"><label>Kategorie</label>
         <select id="taskCategory">
@@ -734,6 +751,7 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
           <option value="ag">Auftraggeber / Freigabe</option>
           <option value="cost">Kosten / Abschluss</option>
           <option value="qa">Koordination / QS</option>
+          <option value="bau">Ausführung (Firmen)</option>
         </select>
       </div>
       <div class="field"><label>Vorgänger</label><select id="taskPred"><option value="">— keiner —</option></select></div>
@@ -773,7 +791,7 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
       <input type="hidden" id="groupId">
       <div class="field"><label>PSP</label><input id="groupWbs" placeholder="10"></div>
       <div class="field"><label>Kategorie</label>
-        <select id="groupCategory"><option value="arch">Architektur</option><option value="fach">Fachplanung</option><option value="ag">Auftraggeber / Freigabe</option><option value="cost">Kosten / Abschluss</option><option value="qa">Koordination / QS</option></select>
+        <select id="groupCategory"><option value="arch">Architektur</option><option value="fach">Fachplanung</option><option value="ag">Auftraggeber / Freigabe</option><option value="cost">Kosten / Abschluss</option><option value="qa">Koordination / QS</option><option value="bau">Ausführung (Firmen)</option></select>
       </div>
       <div class="field full"><label>Bezeichnung</label><input id="groupName"></div>
     </div>
@@ -796,6 +814,9 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
 <script src="./terminplan-planning.js?v=office2"></script>
 <script src="./terminplan-schritte.js?v=office1"></script>
 <script src="./terminplan-features.js?v=office3"></script>
+<script src="./gewerke.js?v=1"></script>
+<script src="./bauzeit.js?v=2"></script>
+<script src="./terminplan-bauzeit.js?v=1"></script>
 <script src="./terminplan-dialogue.js?v=office38"></script>
 <script src="./terminplan-rebuild.js?v=office40"></script>
 <script src="./assistant-window.js?v=1"></script>
@@ -804,7 +825,7 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
 (function(){
   'use strict';
 
-  const DEFAULT_COLORS = {arch:'#f28c28', fach:'#2589d8', ag:'#7c5cc4', cost:'#2f9e6f', qa:'#6b7280'};
+  const DEFAULT_COLORS = {arch:'#f28c28', fach:'#2589d8', ag:'#7c5cc4', cost:'#2f9e6f', qa:'#6b7280', bau:'#8a6d3b'};
   const DAY_MS = 86400000;
   const OFFICE=window.TBA_OFFICE_CONFIG;
   const params=new URLSearchParams(location.search);
@@ -926,12 +947,19 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
     rows:()=>rows,dates:()=>visibleDates,cell:()=>cellWidth
   });
 
+  // Bauzeitenplan (terminplan-bauzeit.js): Leiste mit Entwurf/Freigabe, Baubeginn nach Meilenstein und Hinweisen.
+  window.TBATerminplanBauzeit?.mount({
+    sb,read:()=>data,write:next=>{data=next;render()},canEdit:()=>canEdit&&!saveConflict,
+    planId:()=>PLAN_ID,focus:id=>selectAuditTask(id),heute:()=>localIsoToday(),toast:m=>toast(m)
+  });
+
   function loadData(){return clone(initialData)}
 
   function setPlanChrome(meta={}){
     const project=data.project||{};
     const title=[project.projectNumber,project.projectName].filter(Boolean).join(' · ')||meta.title||project.name||'Terminplan';
-    const phase=project.phase||meta.phase||'';
+    const bauzeit=project.planArt==='bauzeitenplan'||(project.phase||meta.phase)==='LPH8';
+    const phase=bauzeit?'Bauzeitenplan':(project.phase||meta.phase||'');
     // Als Reiter in Work steht das Projekt schon darüber: hier nur die Phase.
     $('#officePlanLabel').textContent=IN_WORK&&phase?phase:[title,phase].filter(Boolean).join(' · ');
     $('#officeMode').textContent=TEMPLATE_ID?'Muster · nur Ansicht':(canEdit?'Bearbeitung':'nur Ansicht');
@@ -941,9 +969,10 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
       if(TEMPLATE_ID){back.href='./app/#section=plans';back.textContent='‹ Muster'}
       else if(meta.project_id){back.href='./app/#section=plans';back.textContent='‹ Terminpläne'}
     }
-    $('#printPlanTitle').textContent=[title,'Planungsterminplan',phase].filter(Boolean).join(' · ');
+    $('#printPlanTitle').textContent=bauzeit?[title,'Bauzeitenplan'].filter(Boolean).join(' · '):[title,'Planungsterminplan',phase].filter(Boolean).join(' · ');
     $('#printPlanSubtitle').textContent=TEMPLATE_ID
       ?'Office Muster · unveränderliche Vorlage'
+      :bauzeit?'Vergabe, Bemusterung und Lieferzeiten · Rohbau · Gebäudehülle · Technik · Innenausbau · Außenanlagen · Übergabe'
       :(phase==='LPH5'?'Ausführungsplanung · Koordination Fachplanung · Planläufe · Dokumentation':'Entwurfsplanung · Koordination Fachplanung · Kostenberechnung · Abschluss');
   }
 
@@ -1201,7 +1230,7 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
 
     const colors={...DEFAULT_COLORS,...(uiState.colors||{})};
     uiState.colors=colors;
-    ['arch','fach','ag','cost'].forEach(key=>{
+    ['arch','fach','ag','cost','bau'].forEach(key=>{
       const dot=$('#legend-dot-'+key);
       const input=$('#color-'+key);
       if(dot) dot.style.background=colors[key];
@@ -1302,6 +1331,8 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
     renderAssistant();
     saveData();
     window.OfficePlanFeatures?.refresh();
+    window.TBATerminplanBauzeit?.refresh();
+    {const lb=document.getElementById('legendBau');if(lb)lb.hidden=!(data.tasks||[]).some(t=>t.category==='bau')}
   }
 
   function renderHeader(){
@@ -1359,7 +1390,7 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
       } else {
         el.innerHTML=`
           <div class="cell wbs">${r.wbs}</div>
-          <div class="cell name-cell" title="${esc(r.name)}"><span class="indent"></span>${r.type==='milestone'?'◆ ':''}${esc(r.name)}</div>
+          <div class="cell name-cell" title="${esc(r.name)}"><span class="indent"></span>${r.gewerk?`<span class="gw-chip" title="Gewerk ${esc(r.gewerk)}">${esc(r.gewerk)}</span>`:''}${r.type==='milestone'?'◆ ':''}${esc(r.name)}</div>
           <div class="cell">${esc(ownerDisplay(r.owner))}</div>
           <div class="cell">${fmtDate(r.start)}</div>
           <div class="cell">${fmtDate(r.end)}</div>
@@ -1498,7 +1529,7 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
   }
   // Das Kärtchen beim Zeigen: Name, Zeitraum, Arbeitstage, Art, Fortschritt, Vorgänger, kritischer Weg.
   const REL_TEXT={EA:'Ende–Anfang',AA:'Anfang–Anfang',EE:'Ende–Ende',AE:'Anfang–Ende'};
-  const ART_TEXT={arch:'Architektur',fach:'Fachplanung',ag:'Auftraggeber / Freigabe',cost:'Kosten / Abschluss',qa:'Koordination / QS'};
+  const ART_TEXT={arch:'Architektur',fach:'Fachplanung',ag:'Auftraggeber / Freigabe',cost:'Kosten / Abschluss',qa:'Koordination / QS',bau:'Ausführung'};
   // Kritisch heißt hier, was die Netzprüfung rechnet (Klasse tp-computed-critical, Puffer aus data-tp-netz); das Häkchen im
   // Vorgangsdialog ist eine manuelle Risikomarkierung und heißt im Kärtchen auch so (30.11.2026).
   function tipHtml(id,summary,el){
@@ -2411,6 +2442,9 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
     $('#taskStart').value=t?.start||data.project.start;
     $('#taskEnd').value=t?.end||data.project.start;
     $('#taskOwner').value=t?.owner||'';
+    // Gewerk nur beim Bauzeitenplan (08.12.2026): Kürzel aus dem Katalog des Büros (Mittelabfluss, Hinweise).
+    {const bau=!!window.TBATerminplanBauzeit?.istBauzeit(data);$('#taskGewerkField').hidden=!bau;$('#taskGewerk').value=t?.gewerk||'';
+     if(bau&&window.TBA_GEWERKE){const l=$('#taskGewerkListe');l.replaceChildren(...window.TBA_GEWERKE.STANDARD.map(g=>new Option(g.name,g.code)))}}
     $('#taskProgress').value=t?.progress||0;
     $('#taskCategory').value=t?.category||'arch';
     const links=taskDependencies(t);
@@ -2464,6 +2498,7 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
       actualStart,actualEnd,effortHours,
       status:$('#taskStatus').value,critical:$('#taskCritical').checked,note:'' // Ein Terminplan enthält keine Notizen (Entscheidung Gari, 15.11.2026)
     };
+    if(!$('#taskGewerkField').hidden)obj.gewerk=String($('#taskGewerk').value||'').trim().toUpperCase().replace(/\s+/g,'').slice(0,8);
     if(!obj.name||!obj.start||!obj.end){toast('Name und Termine sind erforderlich.');return}
     if(obj.end<obj.start){toast('Der Endtermin liegt vor dem Anfangstermin.');return}
     if(obj.protectedDate&&obj.end>obj.protectedDate&&
@@ -2958,7 +2993,7 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
   $('#printConnectionMode').onchange=e=>{
     printConnectionMode=['overview','hidden','all'].includes(e.target.value)?e.target.value:'overview';
   };
-  ['arch','fach','ag','cost'].forEach(key=>{
+  ['arch','fach','ag','cost','bau'].forEach(key=>{
     const input=$('#color-'+key);
     if(input) input.oninput=e=>{
       if(!canEdit)return;

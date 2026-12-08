@@ -156,11 +156,38 @@
         }
         if(begin<0||begin+span>2500)throw Error('Muster außerhalb des Projektzeitraums');
         const dates={start:begin,end:begin+span};
-        scheduled.set(id,dates);visiting.delete(id);
+        scheduled.set(id,dates);visiting.delete(id);order.push(id);
         return dates;
       }
+      const order=[];
+      for(const task of state.tasks)visit(task.id);
+      // «So spät wie möglich» (Bauzeitenplan, 08.12.2026): Entscheidungen der Bauherrschaft, Vergabe und Lieferzeiten
+      // (alap) liegen so spät, wie ihre Nachfolger es erlauben, nie früher als vorwärts gerechnet. So steht bei einer
+      // Entscheidung der Tag, bis zu dem sie fallen muss. Ohne alap bleibt alles wie bisher.
+      if(state.tasks.some(t=>t.alap===true)){
+        const succ=new Map();
+        for(const t of state.tasks)for(const d of t.dependencies||[]){
+          if(!succ.has(d.pred))succ.set(d.pred,[]);
+          succ.get(d.pred).push({id:t.id,rel:d.rel||'EA',lag:d.lagDays??0});
+        }
+        for(const id of [...order].reverse()){
+          if(byId.get(id)?.alap!==true)continue;
+          const own=scheduled.get(id),span=own.end-own.start;
+          let lateEnd=Infinity;
+          for(const s of succ.get(id)||[]){
+            const o=scheduled.get(s.id);if(!o)continue;
+            if(s.rel==='EA')lateEnd=Math.min(lateEnd,o.start-s.lag);
+            else if(s.rel==='AA')lateEnd=Math.min(lateEnd,o.start-s.lag+span);
+            else if(s.rel==='EE')lateEnd=Math.min(lateEnd,o.end-s.lag);
+            else if(s.rel==='AE')lateEnd=Math.min(lateEnd,o.end-s.lag+span);
+          }
+          if(!Number.isFinite(lateEnd))continue;
+          const start=Math.max(own.start,lateEnd-span);
+          scheduled.set(id,{start,end:start+span});
+        }
+      }
       for(const task of state.tasks){
-        const dates=visit(task.id);
+        const dates=scheduled.get(task.id);
         task.start=at(dates.start);task.end=at(dates.end);
         task.pred=task.dependencies?.[0]?.pred||'';
         task.rel=task.dependencies?.[0]?.rel||'EA';
