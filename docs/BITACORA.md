@@ -25,7 +25,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: node `office-kosten-seite` grün (Migration, Rechnen je Währung, ältere Zeilen mit `betrag_usd` zählen weiter in Dollar, Seite, Eingaben); Browser «Kosten» grün (Summe «25,00 $ + 8,25 €», Ändern und Hinzufügen mit Währung).
 - Quedó pendiente o sin probar: zwischen Migration und Veröffentlichung dieser Seite (wenige Minuten) las die alte Seite die Posten nicht.
 - Riesgos o decisiones que necesitan a Gari: keine.
-- PR: (folgt)
+- PR: #326
 
 ### 2026-12-08 · Projekt-Hub: verständliche Meldung bei abgelehntem Passwort · Claude
 - Qué cambió y por qué: Lehnt die Anmeldung des Hub ein neues Passwort als zu leicht oder bekannt ab, sagte die Seite bisher «Bitte ein anderes Passwort als das Startpasswort wählen» (die Meldung enthält «different»). Jetzt je Grund eine eigene Meldung; die Zuordnung steht in `hub-kern.js` und ist getestet.
