@@ -111,6 +111,11 @@ test('Seite des Hub: nur Veröffentlichtes, der aktuelle Planstand, Termine, Kon
   assert.equal(H.passwortFehler('langes-passwort','anders-passwort'),'Die beiden Eingaben sind nicht gleich.');
   assert.equal(H.passwortFehler('langes-passwort','langes-passwort'),'');
   assert.deepEqual(H.kontaktZeilen({office:'Büro',phone:'+49 821 1',fax:'',email:'info@example.org'}),[['Büro','Büro','office'],['Telefon','+49 821 1','phone'],['E-Mail','info@example.org','email']]);
+  // Abgelehntes Passwort: verständlich für die Bauherrschaft.
+  assert.match(H.speicherFehler({code:'weak_password',message:'Password is known to be weak and easy to guess, please choose a different one.'}),/zu leicht zu erraten/);
+  assert.equal(H.speicherFehler({code:'same_password',message:'New password should be different from the old password.'}),'Bitte ein anderes Passwort als das Startpasswort wählen.');
+  assert.equal(H.speicherFehler({message:'New password should be different from the old password.'}),'Bitte ein anderes Passwort als das Startpasswort wählen.');
+  assert.equal(H.speicherFehler({message:'Netzwerkfehler'}),'Das Passwort konnte nicht gespeichert werden.');
   // Das Datum des Planstands steht nur einmal da.
   assert.equal(H.standZeile({label:'Planstand 08.12.2026',stand_date:'2026-12-08'}),'Planstand 08.12.2026');
   assert.equal(H.standZeile({label:'Vorentwurf',stand_date:'2026-12-08'}),'Vorentwurf · 08.12.2026');
@@ -129,7 +134,7 @@ test('Seite und Werkzeug: nur öffentliche Schlüssel, Anmeldung je Person, kurz
   assert.match(hub,/if\(session\?\.user\?\.user_metadata\?\.must_change_password\)\{eigenesPasswort\(\);return\}/);
   assert.match(hub,/sb\.auth\.updateUser\(\{password:form\.a\.value,data:\{must_change_password:false\}\}\)/);
   assert.match(hub,/createSignedUrl\(f\.dataset\.pfad,300\)/);
-  assert.match(html,/<script src="\.\/hub-kern\.js\?v=1"><\/script>\n<script src="\.\/hub\.js\?v=1"><\/script>/);
+  assert.match(html,/<script src="\.\/hub-kern\.js\?v=2"><\/script>\n<script src="\.\/hub\.js\?v=2"><\/script>/);
   assert.match(html,/<meta name="robots" content="noindex">/);
   assert.match(werkzeug,/const HUB_FUNKTION='https:\/\/mmrteayudgywutghpdev\.supabase\.co\/functions\/v1\/hub-office';/);
   assert.match(werkzeug,/headers:\{'Content-Type':'application\/json',Authorization:'Bearer '\+token\}/);

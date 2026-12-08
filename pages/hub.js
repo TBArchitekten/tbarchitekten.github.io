@@ -46,7 +46,7 @@ function eigenesPasswort(){
     if(fehler){m.textContent=fehler;return}
     const knopf=form.querySelector('button');knopf.disabled=true;
     const {data,error}=await sb.auth.updateUser({password:form.a.value,data:{must_change_password:false}});
-    if(error){knopf.disabled=false;m.textContent=/same|different/i.test(error.message||'')?'Bitte ein anderes Passwort als das Startpasswort wählen.':'Das Passwort konnte nicht gespeichert werden.';return}
+    if(error){knopf.disabled=false;m.textContent=H.speicherFehler(error);return}
     if(data?.user)session={...session,user:data.user};
     await weiter();
   };

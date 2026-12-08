@@ -17,6 +17,16 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-08 · Projekt-Hub: verständliche Meldung bei abgelehntem Passwort · Claude
+- Qué cambió y por qué: Lehnt die Anmeldung des Hub ein neues Passwort als zu leicht oder bekannt ab, sagte die Seite bisher «Bitte ein anderes Passwort als das Startpasswort wählen» (die Meldung enthält «different»). Jetzt je Grund eine eigene Meldung; die Zuordnung steht in `hub-kern.js` und ist getestet.
+- Archivos: `pages/hub-kern.js` (`speicherFehler`), `pages/hub.js`, `pages/index.html` (`v=2`), `tests/office-projekt-hub.test.mjs`.
+- Base de datos: ninguna.
+- Deploy de funciones: ninguno.
+- Cómo se probó: node `office-projekt-hub` grün (drei Fälle und unbekannter Fehler); Browser `office-projekt-hub` 2 grün.
+- Quedó pendiente o sin probar: nichts Neues.
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: (folgt)
+
 ### 2026-12-08 · Projekt-Hub, Phase 1: ein Hub für alle Projekte, gepflegt aus dem Office · Claude
 - Qué cambió y por qué: Gari (07.12., 21:58): «Tienes mi OK hazlo como propones» zum Vorschlag, den «Bernried Project Hub» zum gemeinsamen Hub zu machen, mit Bernried als erstem Projekt. Phase 1: (1) Seite für die Bauherrschaft unter `/pages/` (Adresse nach Garis Wunsch vom 08.12., 07:19, statt `/hub/`; persönliche Zugänge, eigenes Passwort beim ersten Mal, Wahl des Projekts, Planstand, Termine, Dokumente, Verlauf, Kontakt, Dateien über Links für fünf Minuten, nur Veröffentlichtes); (2) Werkzeug «Projekt-Hub» in Work: Hub anlegen, Bereiche schalten, Zugänge anlegen (Startpasswort, Text zum Weitergeben, das Office verschickt nichts), neues Startpasswort, Zugang entfernen, Planstand aus PDF des Desktops veröffentlichen (danach eine Zeile in «Ausgaben»), Meilensteine des Terminplans «für den Bauherrn»; (3) im Hub-Projekt die Funktion `hub-office` (prüft die Anmeldung beim Office, verwalten nur Projektleitung oder Admin, liest Dateien mit der Anmeldung der Person; kein geteiltes Geheimnis) und eine Migration, die nur ergänzt (Verbindung zum Office, Bereiche, E-Mail/Name/entfernt je Zugang, `hub_termine`, entfernte Zugänge zählen nicht, Bernried mit 2401 verbunden).
 - Archivos: `pages/` (Seite: `index.html`, `hub.js`, `hub-kern.js`, `hub.css`); `hub/supabase/` (Hub-Projekt: `migrations/20261208090000_hub_gemeinsam.sql`, `functions/hub-office/{index.ts,logik.mjs}`); `projekt-hub.html`, `projekt-hub.js`, `projekt-hub-kern.js`, `projekt-hub.css`; `app/work.js` (`office85`, Reiter «Projekt-Hub»), `app/shell.js` (`office80`), `app/office-werkzeug.js` (`v=2`), `app/index.html`; `docs/PROJEKT-HUB.md`; neu `tests/office-projekt-hub.test.mjs`, `tests/browser/office-projekt-hub.chromium.mjs` (mit `fixtures/fake-supabase-hub.js`, Schritt in `verify-romy-browser.yml`); bewusst angepasst: Versionen und Reiterliste in den Tests, Liste der Werkzeugseiten.
