@@ -9,7 +9,7 @@ import {readFileSync,readdirSync} from 'node:fs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const tokens=read('shared/minds-design-tokens.css');
 const SEITEN=['index.html','app/index.html','app/live/index.html','terminplan.html','terminplan-hilfe.html','kostenberechnung.html',
-  'kostenberechnung-hilfe.html','projektdokumente.html','produktbibliothek.html','herstellerkatalog.html','controlling.html','projektstart.html','oauth-consent.html'];
+  'kostenberechnung-hilfe.html','projektdokumente.html','produktbibliothek.html','herstellerkatalog.html','controlling.html','projektstart.html','oauth-consent.html','bauablauf.html'];
 // live.css ist die gepinnte Kopie aus Window (docs/sync-window-app-manifest.json) und bleibt unverändert.
 const GEPINNT=new Set(JSON.parse(read('docs/sync-window-app-manifest.json')).files.map(f=>f.target));
 const css=[...readdirSync(new URL('../',import.meta.url)).filter(f=>f.endsWith('.css')),
@@ -46,7 +46,7 @@ test('Nur die Token-Datei legt das Blau fest; die Seiten verweisen darauf',()=>{
 
 test('Blau = klickbar: keine schwarzen Hauptaktionen, kein zweites Blau, kein Grün als Dekor',()=>{
   const alteBlaus=/#(007aff|1769d4|0067d8|355d99|0759ba|0056b9|0069d[ab]|2d67c3|1459a4)\b|rgba\(0,\s*(122,\s*255|103,\s*216),/i;
-  const alle=[...css.map(f=>[f,ohneKommentare(read(f))]),...['terminplan.html','projektstart.html','oauth-consent.html'].map(p=>[p,ohneKommentare(stile(p))])];
+  const alle=[...css.map(f=>[f,ohneKommentare(read(f))]),...['terminplan.html','projektstart.html','oauth-consent.html','bauablauf.html'].map(p=>[p,ohneKommentare(stile(p))])];
   for(const [f,s] of alle){
     assert.doesNotMatch(s,alteBlaus,'altes Blau in '+f);
     for(const m of s.matchAll(/([^{}]*)\{([^{}]*)\}/g)){

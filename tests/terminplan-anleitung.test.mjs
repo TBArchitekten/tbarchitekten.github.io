@@ -22,7 +22,7 @@ test('Anleitung: Kapitel, Sprungmarken und Abbildungen hängen zusammen',()=>{
   for(const h of html.matchAll(/href="#([^"]+)"/g))assert.ok(ids.includes(h[1]),'Sprungziel fehlt: '+h[1]);
   for(const id of ['schnellstart','werkzeug','ort','anlegen','bearbeiten','lesen','verbindungen','folgen','basisplan','puffer','deadline',
     'assistent','speichern','planung','planung-lph5','lph5-zahlen','lph5-meilensteine','lph5-planlauf','lph5-anpassen','lph5-fortschreiben',
-    'lph5-planner','masterplanner','fragen','begriffe','quellen'])assert.ok(ids.includes(id),'Kapitel fehlt: '+id);
+    'lph5-planner','masterplanner','fragen','begriffe','quellen','bauzeitenplan','bz-anlegen','bz-vorlauf','bz-leiste'])assert.ok(ids.includes(id),'Kapitel fehlt: '+id);
   // Sechs Karten im Kopf, drei je Zeile; der Schnellstart zuerst.
   const menu=html.slice(html.indexOf('<nav class="a-menu"'),html.indexOf('</nav>',html.indexOf('<nav class="a-menu"')));
   assert.match(menu,/^<nav class="a-menu" aria-label="Kapitel" style="--a-spalten:3">/);

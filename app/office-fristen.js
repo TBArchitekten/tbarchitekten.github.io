@@ -11,9 +11,11 @@ function rowsFrom(plans){
   const out=[];
   for(const p of plans||[]){
     if(!p||p.office_projects?.status==='archiviert')continue;
+    // Ein Bauzeitenplan im Entwurf (08.12.2026) hat noch keine Fristen; frist:false sind Meilensteine nur für den Plan.
+    if(p.state?.project?.entwurf===true)continue;
     const tasks=Array.isArray(p.state?.tasks)?p.state.tasks:[];
     for(const t of tasks){
-      if(!t||t.type!=='milestone'||typeof t.start!=='string'||!DAY.test(t.start))continue;
+      if(!t||t.type!=='milestone'||t.frist===false||typeof t.start!=='string'||!DAY.test(t.start))continue;
       out.push({id:String(p.id)+':'+String(t.id??t.name??''),title:String(t.name||'Meilenstein'),date:t.start.slice(0,10),
         project:String(p.office_projects?.name||p.project_name||''),projectKey:String(p.project_id||''),planId:String(p.id)});
     }

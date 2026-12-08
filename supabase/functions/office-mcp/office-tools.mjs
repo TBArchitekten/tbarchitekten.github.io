@@ -121,12 +121,14 @@ export function createOfficeTools({sb,userId,now=()=>new Date(),uuid=()=>crypto.
     if(p)q=q.eq('project_id',p.id);
     const plans=must(await q.limit(100),'plans')||[],names=await projectNames(),out=[];
     for(const plan of plans){
+      // Ein Bauzeitenplan im Entwurf hat noch keine Fristen; frist:false sind Meilensteine nur für den Plan (08.12.2026).
+      if(plan?.state?.project?.entwurf===true)continue;
       const tasks=Array.isArray(plan?.state?.tasks)?plan.state.tasks:[];
       for(const t of tasks){
-        if(t?.type!=='milestone')continue;
+        if(t?.type!=='milestone'||t.frist===false)continue;
         const date=String(t.start||t.end||'').slice(0,10);
         if(!isDay(date)||date<day||date>until)continue;
-        out.push({date,title:String(t.name||'Meilenstein'),project:names.get(plan.project_id)||null,plan:plan.phase?'Terminplan '+plan.phase:'Terminplan'});
+        out.push({date,title:String(t.name||'Meilenstein'),project:names.get(plan.project_id)||null,plan:plan.phase==='LPH8'?'Bauzeitenplan':plan.phase?'Terminplan '+plan.phase:'Terminplan'});
       }
     }
     out.sort((a,b)=>a.date.localeCompare(b.date));

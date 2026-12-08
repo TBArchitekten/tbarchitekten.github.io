@@ -320,7 +320,7 @@ test('die Werkzeuge führen zur Kostenberechnung, und sie zurück',()=>{
   assert.match(shell,/NAV_ICONS\.kosten='<svg /);
   assert.match(projekte,/getElementById\('officeToolsKosten'\)\?\.addEventListener\('click',\(\)=>werkzeugOeffnen\('\.\.\/kostenberechnung\.html'\)\);/);
   assert.match(index,/\.\/shell\.js\?v=office81/);
-  assert.match(index,/\.\/office-projects\.js\?v=office68/);
+  assert.match(index,/\.\/office-projects\.js\?v=office69/);
   assert.match(ui,/href="\.\/app\/#section=tools">‹ Werkzeuge/);
 });
 

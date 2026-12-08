@@ -37,7 +37,15 @@ export function domainLens(phase){
  "Potential interface hypotheses — not automatic mandatory tasks: Architektur Planstand/Planlauf, TWP Schal-/Tragwerksintegration, TGA routing and openings, ELT if separate, Brandschutz where contracted, Bauphysik where required, interfaces at Durchbruchsplanung, clash review, coordinated plan release, revisions and plan status.",
  "Distinguish deliverable from approval; a milestone in a plan isn't evidence that a person actually checked and released the document. Clarify parallel contributions versus serial handovers and coordination buffers."
  ];
- return [...general,...(String(phase).toUpperCase().includes("3")?lph3:lph5),
+ // Bauzeitenplan (LPH 8, 08.12.2026): Bauablauf statt Planungsablauf.
+ const lph8=[
+ "LPH 8 Bauzeitenplan (HOAI Anlage 10: Aufstellen, Fortschreiben und Überwachen eines Terminplans als Balkendiagramm). Rows are trades (Gewerke, field trade = office code such as BM, ZI, FE, HLS, ELT, TB, ES, NS, BO, MA, BT, AA) and their procurement chain: Bauherr decision (category ag) → Vergabe (arch) → Werkplanung, Fertigung, Lieferung (lead_time) → Montage (bau). Chains marked as_late_as_possible show the latest date; an earlier decision only creates float.",
+ "Construction logic to check, as hypotheses with the user: building envelope closed (Gebäude dicht) before interior trades; rough-in of HLS/ELT before closing drywall and before screed; heating running before functional heating of heated screed; screed drying and Belegreife (CM measurement) before floor finishes (waiting_time); measurement on site (Aufmaß) for joinery, doors, glass and metalwork only after drywall or screed; scaffold until facade and roof plumbing are done; weather-sensitive work (earthworks, concrete, roofing, render, landscaping) in winter needs buffers or Winterbaumaßnahmen; planting in spring or autumn; utility connections need long application lead times.",
+ "Typical lead times are assumptions, not facts: windows 6–12 weeks after release of shop drawings, prefabricated timber 2–8 weeks, lifts, natural stone and joinery often 8 weeks or more. Durations scale with building size and quality. Say when a value is an assumption and ask for real offers or contractor schedules.",
+ "Contract context: VOB/B execution periods (Ausführungsfristen) and hindrance notices (Behinderungsanzeige) matter once firms are contracted; distinguish binding contract dates from internal targets. Never invent contractual dates."
+ ];
+ const lens=/8/.test(String(phase))?lph8:String(phase).toUpperCase().includes("3")?lph3:lph5;
+ return [...general,...lens,
   "SOURCE REGISTER (verified URLs, sources to distinguish from hypotheses): "+
   OFFICIAL_SOURCES.map(s=>s.title+" — "+s.url+" ["+s.kind+"]").join(" | ")
  ].join("\n");

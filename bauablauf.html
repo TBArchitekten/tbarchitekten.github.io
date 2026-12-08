@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TBA Office · Bauablauf</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="./shared/minds-design-tokens.css?v=5">
+<style>
+  /* Bauherren-Ansicht des Bauzeitenplans (08.12.2026): eine Seite, die auf ein Blatt A3 quer passt. */
+  body{margin:0;background:var(--m-canvas);color:var(--m-ink);font:var(--m-size-body)/var(--m-leading-body) var(--m-type)}
+  .ba{max-width:1180px;margin:0 auto;padding:var(--m-space-6) var(--m-space-5)}
+  .ba-kopf{display:flex;gap:var(--m-space-4);align-items:flex-start;justify-content:space-between;flex-wrap:wrap;margin-bottom:var(--m-space-5)}
+  .ba-kicker{margin:0;color:var(--m-ink-soft);font-size:var(--m-size-meta);text-transform:uppercase;letter-spacing:.06em}
+  .ba h1{margin:2px 0 4px;font-size:28px;letter-spacing:-.02em}
+  .ba-meta{margin:0;color:var(--m-ink-soft);font-size:var(--m-size-meta)}
+  .ba-entwurf{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:var(--m-radius-pill);background:var(--m-attention-soft);color:var(--m-attention);font-weight:600}
+  .ba-karte{background:var(--m-paper);border:1px solid var(--m-border);border-radius:var(--m-radius-card);padding:var(--m-space-4) var(--m-space-5);margin-bottom:var(--m-space-4)}
+  .ba-karte h2{margin:0 0 var(--m-space-2);font-size:var(--m-size-section)}
+  .ba-hinweis{margin:var(--m-space-2) 0 0;color:var(--m-ink-soft);font-size:var(--m-size-meta)}
+  .ba-knopf{font:inherit;font-size:14px;border:1px solid var(--m-blue);background:var(--m-blue);color:var(--m-on-blue);border-radius:var(--m-radius-button);padding:8px 14px;cursor:pointer}
+  .ba-svg{display:block;width:100%;height:auto}
+  .ba-monat{fill:var(--m-paper)}
+  .ba-monat-b{fill:var(--m-canvas)}
+  .ba-mtext{font-size:11px;fill:var(--m-ink-soft)}
+  .ba-jahr{font-size:12px;font-weight:700;fill:var(--m-ink)}
+  .ba-jahrlinie,.ba-achse{stroke:var(--m-border);stroke-width:1}
+  .ba-gitter{stroke:var(--m-hairline);stroke-width:1}
+  .ba-abschnitt{font-size:13px;font-weight:700;fill:var(--m-ink)}
+  .ba-label{font-size:13px;fill:var(--m-ink)}
+  .ba-balken{fill:var(--m-ink-soft)}
+  .ba-planung{fill:var(--m-ink-faint);opacity:.55}
+  .ba-vergabe{fill:var(--m-decision);opacity:.75}
+  .ba-bau,.ba-block{fill:var(--m-success-fill)}
+  .ba-ms{fill:var(--m-ink)}
+  .ba-mslinie{stroke:var(--m-ink-faint);stroke-width:1;stroke-dasharray:2 3}
+  .ba-mslabel{font-size:11px;fill:var(--m-ink)}
+  .ba-heute{stroke:var(--m-attention-fill);stroke-width:1.5;stroke-dasharray:4 3}
+  .ba-saeule{fill:var(--m-success-fill)}
+  table.ba-tab{width:100%;border-collapse:collapse;font-size:14px}
+  .ba-tab th{text-align:left;font-size:var(--m-size-meta);color:var(--m-ink-soft);font-weight:600;border-bottom:1px solid var(--m-border);padding:6px 8px}
+  .ba-tab td{border-bottom:1px solid var(--m-hairline);padding:6px 8px;vertical-align:top}
+  .ba-tab .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .ba-tab td.ba-datum,.ba-tab th.ba-datum{width:1%;text-align:left;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .ba-tab tr.ba-erledigt td{color:var(--m-ink-faint)}
+  .ba-faellig{color:var(--m-attention);font-weight:600}
+  .ba-zwei{display:grid;grid-template-columns:minmax(0,1fr);gap:0 var(--m-space-4)}
+  @media(min-width:900px){.ba-zwei{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}}
+  .ba-fehler{color:var(--m-error)}
+  @media print{
+    @page{size:A3 landscape;margin:12mm}
+    body{background:var(--m-paper)}
+    .ba{max-width:none;padding:0}
+    .ba-drucken{display:none}
+    .ba-karte{break-inside:avoid;border-color:var(--m-border)}
+  }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js"></script>
+<script src="./office-config.js?v=1"></script>
+<script src="./shared/supabase-client.js?v=office4"></script>
+<script src="./shared/fehler-melden.js?v=1"></script>
+</head>
+<body>
+<main id="ba" class="ba"><p class="ba-meta">Bauablauf wird geladen …</p></main>
+<script src="./kosten-rechnen.js?v=office6"></script>
+<script src="./gewerke.js?v=1"></script>
+<script src="./bauzeit.js?v=1"></script>
+<script src="./bauablauf.js?v=1"></script>
+<script>
+(()=>{
+  'use strict';
+  // Bauherren-Ansicht im Office (08.12.2026): liest den Bauzeitenplan (?id=), die anderen Pläne des Projekts und die
+  // Kostenberechnung, aus der er entstand. Nur lesen; veröffentlicht wird in Pages erst nach der Freigabe.
+  const OFFICE=window.TBA_OFFICE_CONFIG,A=window.TBA_BAUABLAUF,B=window.TBA_BAUZEIT,G=window.TBA_GEWERKE,R=window.TBA_KOSTEN_RECHNEN;
+  const sb=window.MINDS_SUPABASE||(window.supabase&&OFFICE?window.supabase.createClient(OFFICE.url,OFFICE.key,
+    {auth:{storageKey:OFFICE.storageKey,persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}}):null);
+  const root=document.getElementById('ba');
+  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const euro=c=>(Number(c)/100).toLocaleString('de-DE',{maximumFractionDigits:0})+' €';
+  const MONATE=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+  const heute=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
+  const fehler=t=>{root.innerHTML='<p class="ba-fehler">'+esc(t)+'</p>'};
+  async function start(){
+    const id=new URLSearchParams(location.search).get('id');
+    if(!sb||!A||!B||!G||!R){fehler('Office-Verbindung nicht verfügbar.');return}
+    if(!id){fehler('Kein Bauzeitenplan gewählt.');return}
+    const {data:s}=await sb.auth.getSession();
+    if(!s?.session){fehler('Bitte in TBA Office anmelden.');return}
+    const {data:plan,error}=await sb.from('office_terminplan_instances').select('id,project_id,phase,state,is_archived,updated_at').eq('id',id).maybeSingle();
+    if(error||!plan){fehler('Bauzeitenplan nicht gefunden oder ohne Zugriff.');return}
+    if(!A.istBauzeit(plan)){fehler('Dieser Plan ist kein Bauzeitenplan.');return}
+    const kbId=plan.state?.project?.ausKostenberechnung?.id||null;
+    const [pl,kb,gw]=await Promise.all([
+      sb.from('office_terminplan_instances').select('id,phase,state,is_archived').eq('project_id',plan.project_id).eq('is_archived',false).limit(20),
+      kbId?sb.from('office_kosten_instances').select('id,updated_at,state').eq('id',kbId).maybeSingle()
+        :sb.from('office_kosten_instances').select('id,updated_at,state').eq('project_id',plan.project_id).eq('is_archived',false).order('updated_at',{ascending:false}).limit(1).maybeSingle(),
+      sb.from('office_gewerke').select('code,name,stlb,block,reihenfolge,vorlauf_wochen,witterung,aliase,aktiv').order('reihenfolge')
+    ]);
+    let gewerkeCent=null,ust='19',kbStand='';
+    if(kb.data?.state){
+      try{const m=B.merkmale(kb.data.state,{R,G,katalog:G.index(gw.data?.length?gw.data:null)});
+        gewerkeCent=new Map([...m.gewerke].map(([c,g])=>[c,g.cent]));ust=kb.data.state.ustProzent||'19';kbStand=String(kb.data.updated_at||'').slice(0,10)}catch{}
+    }
+    zeige(A.modell(plan,{plaene:pl.data||[],gewerkeCent,ustProzent:ust,heute:heute()}),kbStand);
+  }
+  function zeige(m,kbStand){
+    const ma=m.mittelabfluss;
+    const entsch=m.entscheidungen.map(e=>'<tr class="'+(e.erledigt?'ba-erledigt':'')+'"><td class="ba-datum'+(e.ueberfaellig?' ba-faellig':'')+'">bis '+esc(A.de(e.datum))+'</td><td>'+esc(e.name)+'</td><td>'+
+      (e.erledigt?'entschieden':e.ueberfaellig?'<span class="ba-faellig">überfällig</span>':'offen')+'</td></tr>').join('');
+    const ms=m.meilensteine.map(x=>'<tr><td class="ba-datum">'+esc(A.de(x.datum))+'</td><td>'+esc(x.name)+'</td></tr>').join('');
+    const maTab=ma&&ma.monate.length?'<table class="ba-tab"><thead><tr><th>Monat</th><th class="num">brutto</th><th class="num">kumuliert</th></tr></thead><tbody>'+
+      ma.monate.map(x=>'<tr><td>'+MONATE[Number(x.monat.slice(5,7))-1]+' '+x.monat.slice(0,4)+'</td><td class="num">'+euro(x.brutto)+'</td><td class="num">'+euro(x.bruttoKumuliert)+'</td></tr>').join('')+'</tbody></table>':'';
+    root.innerHTML='<header class="ba-kopf"><div><p class="ba-kicker">Bauablauf für die Bauherrschaft</p><h1>'+esc(m.titel)+'</h1>'+
+      '<p class="ba-meta">Stand '+esc(A.de(m.stand)||A.de(heute()))+(m.entwurf?'<span class="ba-entwurf">Entwurf, noch nicht freigegeben</span>':'')+'</p></div>'+
+      '<button type="button" class="ba-knopf ba-drucken" id="baDrucken">Drucken / PDF</button></header>'+
+      '<section class="ba-karte"><h2>Ablauf nach Monaten</h2>'+A.svg(m)+
+        '<p class="ba-hinweis">Oben die Planung und die Vergabe, darunter die Abschnitte der Ausführung. Die Termine sind der Planungsstand und können sich ändern, etwa durch Witterung, Lieferzeiten oder Entscheidungen.</p></section>'+
+      '<div class="ba-zwei"><section class="ba-karte"><h2>Meilensteine</h2>'+(ms?'<table class="ba-tab"><tbody>'+ms+'</tbody></table>':'<p class="ba-hinweis">Keine Meilensteine.</p>')+'</section>'+
+      '<section class="ba-karte"><h2>Ihre Entscheidungen</h2>'+(entsch?'<table class="ba-tab"><thead><tr><th class="ba-datum">Bis wann</th><th>Was</th><th>Stand</th></tr></thead><tbody>'+entsch+'</tbody></table>'+
+        '<p class="ba-hinweis">Das Datum ist der späteste Tag: danach verschiebt sich die Ausführung, weil Vergabe, Werkplanung, Fertigung und Lieferung Zeit brauchen. Früher zu entscheiden schafft Spielraum.</p>':'<p class="ba-hinweis">Keine offenen Entscheidungen im Plan.</p>')+'</section></div>'+
+      (ma&&ma.monate.length?'<section class="ba-karte"><h2>Voraussichtlicher Mittelabfluss</h2>'+A.svgMittelabfluss(ma)+maTab+
+        '<p class="ba-hinweis">Die Baukosten der Kostenberechnung'+(kbStand?' vom '+esc(A.de(kbStand)):'')+' (Kostengruppen 200 bis 600, brutto mit '+esc(ma.ustProzent)+' % Umsatzsteuer: '+euro(ma.summeBrutto)+'), je Gewerk über die Zeit seiner Ausführung verteilt. '+
+        'Ohne Baunebenkosten (Honorare, Gebühren), Anzahlungen und Einbehalte; Abschläge folgen dem Baufortschritt.'+
+        (ma.ohneTermin.length?' Ohne Vorgang im Plan: '+esc(ma.ohneTermin.map(x=>x.gewerk).join(', '))+' ('+euro(ma.ohneTerminCent)+' netto).':'')+'</p></section>':'');
+    document.getElementById('baDrucken')?.addEventListener('click',()=>window.print());
+  }
+  start().catch(e=>{console.error('Bauablauf',e);fehler('Bauablauf nicht erreichbar.')});
+})();
+</script>
+</body>
+</html>

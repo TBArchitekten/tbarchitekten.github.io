@@ -21,6 +21,9 @@ export function toContext(state,phase,selectedId){
     return {
       id:String(t.id||"").slice(0,90),name:String(t.name||"").slice(0,180),
       group_id:String(t.group||"").slice(0,90),owner:String(t.owner||"").slice(0,80),category:String(t.category||"").slice(0,30),
+      // Bauzeitenplan (08.12.2026): Gewerk (Kürzel GW), «so spät wie möglich» und Lieferzeit/Trocknung als Merkmale.
+      ...(t.gewerk?{trade:String(t.gewerk).slice(0,8)}:{}),...(t.alap===true?{as_late_as_possible:true}:{}),
+      ...(t.lieferzeit===true?{lead_time:true}:{}),...(t.wartezeit===true?{waiting_time:true}:{}),
       start:String(t.start||"").slice(0,10),end:String(t.end||"").slice(0,10),
       type:String(t.type||"task").slice(0,30),
       predecessors:deps.slice(0,12).map(d=>({
@@ -40,7 +43,8 @@ export function toContext(state,phase,selectedId){
     calendar_exceptions:(state?.project?.calendar?.nonWorkingDates||[]).slice(0,100),
     selected_task_id:packed.some(t=>t.id===selectedId)?selectedId:null,
     tasks:packed};
-  if(JSON.stringify(result).length>20000)throw new Error("plan_context_too_large");
+  // Ein Bauzeitenplan hat mit Vergabe und Lieferzeiten über hundert Vorgänge (08.12.2026): bis 48 000 Zeichen.
+  if(JSON.stringify(result).length>48000)throw new Error("plan_context_too_large");
   return result;
 }
 export function validateIntent(raw,context,canEdit){
