@@ -1,6 +1,6 @@
 {
   "source_repository": "gari01234/minds",
-  "source_sha": "3c27eb1ad0226e54336d41e5fad5c1e142d378f9",
+  "source_sha": "28e17f99ed026c8782e969037a4a520805a219c1",
   "mode": "engine",
   "files": [
     {
@@ -258,8 +258,8 @@
     {
       "source": "supabase/functions/_shared/office-terminplan.mjs",
       "target": "supabase/functions/_shared/office-terminplan.mjs",
-      "sha": "a6d0de767270e942abb4e30cabf0dbbe63f9c425",
-      "bytes": 3473
+      "sha": "ff30db2e97278a452c04f8e75eb27f4bd6a9db1d",
+      "bytes": 3681
     },
     {
       "source": "supabase/functions/_shared/office-tools.mjs",

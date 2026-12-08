@@ -106,4 +106,3 @@ Annahmen, zu kalibrieren mit Angeboten, Bauzeitenplänen der Firmen und abgeschl
   - Entscheidungen in die Entscheidungsliste übernehmen;
   - Bauablauf in Pages;
   - eigenes Gewerk-Feld im Kostenvergleich.
-- Der Motor des Assistenten (`_shared/office-terminplan.mjs`, aus Window) liest Fristen noch ohne die Regel «Entwurf». Das ändert sich zuerst in Window, dann per Abgleich.
