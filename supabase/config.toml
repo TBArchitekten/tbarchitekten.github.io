@@ -5,10 +5,6 @@ project_id = "ynzsbemisjvfgbqcqliq"
 verify_jwt = true
 entrypoint = "./functions/office-admin/index.ts"
 
-[functions.office-assistant]
-verify_jwt = true
-entrypoint = "./functions/office-assistant/index.ts"
-
 [functions.office-terminplan-ai]
 verify_jwt = true
 entrypoint = "./functions/office-terminplan-ai/index.ts"
@@ -38,11 +34,6 @@ entrypoint = "./functions/office-ki-kosten/index.ts"
 [functions.office-produkt-import]
 verify_jwt = false
 entrypoint = "./functions/office-produkt-import/index.ts"
-
-# Called by the database cron with its own secret header, not by browsers.
-[functions.office-romy-mission-runner]
-verify_jwt = false
-entrypoint = "./functions/office-romy-mission-runner/index.ts"
 
 # Claude connector (remote MCP). It answers the unauthenticated 401 itself (OAuth discovery)
 # and checks the Supabase JWT and the office membership on every request.

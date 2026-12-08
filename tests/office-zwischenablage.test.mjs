@@ -41,7 +41,7 @@ test('Chat mit dem Assistenten: Strg+V legt das Bild bereit wie die Büroklammer
   assert.match(app,/chatUploads:\{supported:chatUploadSupported,upload:uploadChatFiles,remember:persistOfficeAttachments,bucket:chatUploadBucket\},/);
   const html=read('app/index.html');
   assert.ok(html.indexOf('<script src="./zwischenablage.js?v=1"></script>')>0);
-  assert.ok(html.indexOf('./zwischenablage.js')<html.indexOf('./app.js?v=office90'),'vor app.js');
+  assert.ok(html.indexOf('./zwischenablage.js')<html.indexOf('./app.js?v=office91'),'vor app.js');
 });
 
 test('Threads: Feld wächst mit, Büroklammer und Strg+V, Anhänge reisen mit der Frage und bleiben an ihr',()=>{

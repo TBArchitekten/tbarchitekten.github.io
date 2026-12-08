@@ -3,7 +3,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {shapeTaskRows,executeRomyTool} from '../supabase/functions/office-assistant/romy-tools.mjs';
 import {createOfficeTools} from '../supabase/functions/office-mcp/office-tools.mjs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const me='11111111-1111-4111-8111-111111111111';
@@ -14,30 +13,7 @@ const rows=[
   {id:'d',title:'Mehrtägig',start_date:'2026-11-06',due_date:'2026-11-10',completed_at:null,user_id:me},
   {id:'e',title:'Übermorgen',due_date:'2026-11-09',completed_at:null,user_id:me}];
 
-test('Romy, a specific day (tomorrow): still-open older tasks count, overdue measured against today', ()=>{
-  const out=shapeTaskRows(rows,{day:'2026-11-08',range:'day',userId:me,today:'2026-11-07'});
-  assert.deepEqual(out.map(t=>[t.id,!!t.overdue,!!t.in_progress]),
-    [['a',true,false],['b',false,false],['c',false,false],['d',false,true]]);
-  const src=read('supabase/functions/office-assistant/romy-tools.mjs');
-  assert.match(src,/day:\{type:"string",description:"YYYY-MM-DD, for 'what is pending on <day>' \(e\.g\. tomorrow\)"\}/);
-  assert.match(src,/never use due_from\/due_to for such questions/);
-  assert.match(read('supabase/functions/office-assistant/index.ts'),/Für morgen oder einen anderen Tag: list_tasks mit day/);
-});
-
-test('Romy list_tasks with day: the query takes everything due by that day and still open', async()=>{
-  const ops=[];
-  const chain=new Proxy({},{get(_,name){
-    if(name==='then')return ok=>ok({data:rows.slice(0,4),error:null});
-    return (...args)=>{ops.push([name,...args]);return chain};
-  }});
-  const userDb={from:()=>chain};
-  const r=await executeRomyTool('list_tasks',{day:'2026-11-08'},{userDb,userId:me});
-  assert.equal(r.day,'2026-11-08');assert.equal(r.range,'day');
-  assert.ok(ops.some(o=>o[0]==='or'&&o[1]==='due_date.lte.2026-11-08,start_date.lte.2026-11-08'));
-  assert.ok(r.tasks.find(t=>t.id==='a').overdue);
-  assert.equal((await executeRomyTool('list_tasks',{day:'8.11.'},{userDb,userId:me})).error,'invalid_day');
-});
-
+// Die beiden Prüfungen am alten Assistenten (office-assistant, entfernt am 08.12.2026) entfallen; der Connector bleibt.
 test('Connector list_tasks with day behaves the same', async()=>{
   const sb={from:t=>{const c=new Proxy({},{get(_,n){if(n==='then')return ok=>ok({data:t==='isabella_tasks'?rows:[],error:null});return ()=>c}});return c}};
   const tools=createOfficeTools({sb,userId:me,now:()=>new Date('2026-11-07T18:00:00Z')});

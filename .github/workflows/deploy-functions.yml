@@ -6,9 +6,9 @@ on:
   workflow_dispatch:
     inputs:
       functions:
-        description: 'Functions to deploy, separated by spaces (e.g. office-assistant office-terminplan-ai)'
+        description: 'Functions to deploy, separated by spaces (e.g. isabella-chat office-terminplan-ai)'
         required: true
-        default: 'office-assistant'
+        default: 'isabella-chat'
       profile_set_in_dashboard:
         description: 'ASSISTANT_PROFILE=office is already set in Supabase → Edge Functions → Secrets (only needed while the token cannot set secrets)'
         type: boolean
@@ -83,7 +83,6 @@ jobs:
         run: |
           set -f
           for f in $FUNCTIONS; do
-            [ "$f" = "office-romy-mission-runner" ] && continue
             code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "https://$PROJECT_REF.supabase.co/functions/v1/$f" -H 'Content-Type: application/json' -d '{}')
             echo "$f → HTTP $code"
             if awk -v f="[functions.$f]" '$0==f{s=1;next} /^\[/{s=0} s&&/^verify_jwt = false/{found=1} END{exit !found}' supabase/config.toml; then

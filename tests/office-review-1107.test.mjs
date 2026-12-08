@@ -4,27 +4,7 @@ import assert from 'node:assert/strict';
 import {readFileSync,readdirSync} from 'node:fs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 
-test('Romy sees the last 24 messages, like Window, and keeps a cacheable prompt',()=>{
-  const src=read('supabase/functions/office-assistant/index.ts');
-  assert.match(src,/const HISTORY_LIMIT=24;/);
-  assert.match(src,/\.order\("created_at",\{ascending:false\}\)\.order\("id",\{ascending:false\}\)\s*\.limit\(HISTORY_LIMIT\*2\)/);
-  assert.match(src,/\.slice\(0,HISTORY_LIMIT\)\.reverse\(\)/);
-  assert.doesNotMatch(src,/range\(from,from\+999\)/,'no full replay of the conversation');
-  // The clock lives in the turn input, not in the instructions, so the stable prefix can be cached.
-  // Since 08.11 the clock note is built with the dialogue in romy-continuity.mjs (still in the turn input).
-  assert.match(src,/const apiInput=romyDialogueInput;/);
-  assert.match(read('supabase/functions/office-assistant/romy-continuity.mjs'),/const clock=\{role:"developer",content:"Aktuelles Datum und Ortszeit \(Europe\/Berlin\): "\+officeLocalNow\(\)\};/);
-  const request=src.slice(src.indexOf('async function requestModel'),src.indexOf('async function runRomy'));
-  assert.doesNotMatch(request,/officeLocalNow/);
-  assert.match(src,/Du siehst nur die letzten Nachrichten dieses Gesprächs\. Für Früheres nutze search_semantic_history oder search_conversation_history/);
-});
-
-test('Romy input files: inputRefs has its uuid helper',()=>{
-  const src=read('supabase/functions/office-assistant/romy-capability-inputs.ts');
-  assert.match(src,/function uuid\(v:any\)\{const s=String\(v\|\|""\)\.trim\(\);return ID\.test\(s\)\?s:""\}/);
-  assert.match(src,/id=uuid\(raw\?\.id\)/);
-});
-
+// Zwei Prüfungen am alten Assistenten (office-assistant, entfernt am 08.12.2026) entfallen.
 test('Assignments must belong to the same project as their task',()=>{
   const sql=read('supabase/migrations/20261107062242_office_task_assignees_project_check.sql');
   assert.equal((sql.match(/t\.project_id=office_task_assignees\.project_id/g)||[]).length,2);
@@ -62,9 +42,10 @@ test('Functions deploy manually from the repo, like Window',()=>{
   assert.match(wf,/node --test tests\/\*\.test\.cjs tests\/\*\.test\.mjs/);
   assert.match(wf,/supabase functions deploy "\$f" --project-ref "\$PROJECT_REF" --use-api --yes/);
   const cfg=read('supabase/config.toml');
-  assert.match(cfg,/\[functions\.office-romy-mission-runner\]\nverify_jwt = false/);
-  for(const f of ['office-admin','office-assistant','office-terminplan-ai'])
+  for(const f of ['office-admin','office-terminplan-ai'])
     assert.match(cfg,new RegExp(`\\[functions\\.${f}\\]\\nverify_jwt = true`));
+  // Entfernt am 08.12.2026: kein Eintrag mehr; aus Supabase nimmt sie der Workflow «Retire Supabase Edge Functions».
+  for(const f of ['office-assistant','office-romy-mission-runner'])assert.ok(!cfg.includes(`[functions.${f}]`),f);
 });
 
 test('Romy chat in German: no Isabella or Spanish in the send and voice flow',()=>{
@@ -78,25 +59,4 @@ test('Romy chat in German: no Isabella or Spanish in the send and voice flow',()
   assert.doesNotMatch(read('app/dashboard.js'),/ eventos</);
 });
 
-test('Romy: "today" includes overdue and multi-day tasks, like Window', async()=>{
-  const src=read('supabase/functions/office-assistant/romy-tools.mjs');
-  assert.match(src,/range:\{type:"string",enum:\["today","week"\]\}/);
-  assert.match(src,/if\(range\)q=q\.is\("completed_at",null\)\.or\("due_date\.lte\."\+until\+",start_date\.lte\."\+until\);/);
-  assert.match(read('supabase/functions/office-assistant/index.ts'),/list_tasks mit range \\"today\\"/);
-  // The logic, run on sample rows (the case of 07.11.2026: an open task due 04.11 was missed).
-  const {shapeTaskRows}=await import('../supabase/functions/office-assistant/romy-tools.mjs');
-  const me='u1',day='2026-11-07';
-  const rows=[
-    {id:'a',title:'Test',due_date:'2026-11-04',start_date:'2026-11-04',completed_at:null,user_id:me},
-    {id:'b',title:'Heute',due_date:'2026-11-07',completed_at:null,user_id:'u2',assignee_person_id:me},
-    {id:'c',title:'Mehrtägig',start_date:'2026-11-05',due_date:'2026-11-12',completed_at:null,user_id:'u2'},
-    {id:'d',title:'Später',start_date:'2026-11-10',due_date:'2026-11-12',completed_at:null,user_id:me},
-    {id:'e',title:'Erledigt',due_date:'2026-11-03',completed_at:'2026-11-03T10:00:00Z',user_id:me},
-    {id:'f',title:'Nächste Woche',due_date:'2026-11-13',completed_at:null,user_id:'u2'}];
-  const today=shapeTaskRows(rows,{day,range:'today',userId:me,assigned:new Set(['c'])});
-  assert.deepEqual(today.map(t=>[t.id,!!t.overdue,!!t.in_progress,!!t.mine]),
-    [['a',true,false,true],['b',false,false,true],['c',false,true,true]]);
-  assert.ok(today.every(t=>!('user_id' in t)&&!('assignee_person_id' in t)),'no raw ids in the model input');
-  assert.deepEqual(shapeTaskRows(rows,{day,range:'week',userId:me}).map(t=>t.id),['a','b','c','d','f']);
-  assert.equal(shapeTaskRows(rows,{day,userId:me}).length,6,'without range nothing is filtered');
-});
+// «today» mit überfälligen und mehrtägigen Aufgaben prüfte das Werkzeug des alten Assistenten (entfernt am 08.12.2026).
