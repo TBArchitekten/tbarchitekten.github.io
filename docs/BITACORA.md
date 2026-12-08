@@ -28,7 +28,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: node grün (neu 8: Regel an allgemeinen Texten, «prüfen», Katalog mit Alias und Losen, gleiche Summe mit und ohne Gewerke, Stand unverändert, Katalog in der Migration gleich `STANDARD`); Browser Kostenberechnung 15 grün (Vorschlag FE grau in KG 334 ohne Speichern, WD in der Gruppe PU, Katalog-Dialog mit 34 Gewerken); die Migration vorher in einer zurückgerollten Transaktion.
 - Quedó pendiente o sin probar: der Kostenvergleich zeigt sein Gewerk noch nicht (der Bauzeitenplan liest es aus dem Titel); Vorlaufwochen sind Annahmen, zu kalibrieren.
 - Riesgos o decisiones que necesitan a Gari: die Kürzel und Namen des Katalogs sind ein Vorschlag; er korrigiert sie im Dialog «Katalog der Gewerke» (WD als eigenes Gewerk statt PU, HLS getrennt nach Heizung und Sanitär, Garagentor bei SL oder FE …).
-- PR: (folgt)
+- PR: #333
 
 ### 2026-12-08 · Zeitplan des alten Läufers gelöscht; OPENAI_DEEP_MODEL bleibt ungesetzt · Claude
 - Qué cambió y por qué: Gari (08.12., 18:06) zum seit dem 07.11.2026 pausierten Zeitplan `office-romy-mission-runner`: «Te doy el ok». Seine Funktion ist seit heute aus Supabase entfernt; der Eintrag in pg_cron ist jetzt gelöscht, sonst nichts (die übrigen 12 Zeitpläne laufen weiter; keiner ruft eine entfernte Funktion auf). Zu `OPENAI_DEEP_MODEL`: «sí, hazlo como propones» – es bleibt ungesetzt (gpt-6.1-terra «high» brauchte gemessen bis zur ersten Zeile etwa dreimal so lange); im Stand vermerkt.
