@@ -234,6 +234,7 @@ document.body.innerHTML = `
           <button data-work-view="kosten" hidden>Kostenberechnung</button>
           <button data-work-view="kostenvergleich" hidden>Kostenvergleich</button>
           <button data-work-view="controlling" hidden>Controlling</button>
+          <button data-work-view="hub" hidden>Projekt-Hub</button>
           <button data-work-view="mustermappe" hidden>Mustermappe</button>
           <button data-work-view="produkte" hidden>Produkte</button>
           <button data-work-view="hersteller" hidden>Hersteller</button>

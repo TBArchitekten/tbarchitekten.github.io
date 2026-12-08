@@ -40,7 +40,7 @@ test('Reiter «+»: gezeichnetes Kreuz, Kreis ausdrücklich mittig',()=>{
   assert.match(css,/\.work-tab-plus svg\{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round\}/);
   // Neue Fassungen werden geladen.
   const index=read('app/index.html');
-  for(const v of ['./work-polish.css?v=9','./shell.js?v=office79','./app.js?v=office89','./dashboard.js?v=office49'])assert.ok(index.includes(v),v);
+  for(const v of ['./work-polish.css?v=9','./shell.js?v=office80','./app.js?v=office89','./dashboard.js?v=office49'])assert.ok(index.includes(v),v);
 });
 
 // Heute am Desktop im Schreibtisch (07.12.2026, Gari: «Has la C»): «Braucht Sie» als Panel mit den Karten aus Heute,
