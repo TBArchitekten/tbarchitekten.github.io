@@ -28,7 +28,7 @@ Stand: 08.12.2026 · v0.1, Entwurf. Erzeugt aus `scripts/bauzeitenplan/muster.mj
 - **So spät wie möglich** (`alap`, in `office-core.js`): Entscheidungen, Vergaben und Lieferzeiten liegen so spät, wie ihre Nachfolger es erlauben, nie früher als vorwärts gerechnet.
   - Das Datum einer Entscheidung ist der späteste Tag.
   - Sie liegen nur dann auf dem kritischen Weg, wenn es die Montage auch tut.
-- **Plan und Baubeginn:** Der Plan beginnt 40 Arbeitstage vor dem Baubeginn. Darin liegen die Vergabe von Erd- und Rohbau (25 AT) und 10 AT Arbeitsvorbereitung. Die Baugenehmigung liegt eine Woche vor dem Baubeginn, damit der Baubeginn rechtzeitig angezeigt werden kann.
+- **Plan und Baubeginn:** Der Plan beginnt 40 Arbeitstage vor dem Baubeginn. Hängt der Baubeginn an einem Meilenstein (etwa M07 der LPH 5), schlägt der Dialog 40 AT danach vor: dann beginnt der Bauzeitenplan mit dem Meilenstein. Darin liegen die Vergabe von Erd- und Rohbau (25 AT) und 10 AT Arbeitsvorbereitung. Die Baugenehmigung liegt eine Woche vor dem Baubeginn, damit der Baubeginn rechtzeitig angezeigt werden kann.
 - **Aufmaß auf der Baustelle:** Schreiner, Innentüren und Glas warten zusätzlich auf den Baufortschritt (Trockenbau beziehungsweise Belegreife), Naturstein und Metallbau auf «Gebäude dicht».
 - **Physik des Bauablaufs:**
   - Gebäude dicht vor dem Innenausbau;
@@ -53,6 +53,7 @@ Stand: 08.12.2026 · v0.1, Entwurf. Erzeugt aus `scripts/bauzeitenplan/muster.mj
 - **Fehlt ein Gewerk:** Seine Vorgänger werden mit seinen Nachfolgern verbunden, ohne seine Dauer (P →r1 B →r2 T wird P →r1[0]+r2[1], Versatz l1+l2 T).
 - **Größe:** Die Ausführung (`skaliert`) wird mit dem Faktor √(BGF/400) skaliert, begrenzt auf 0,75 bis 1,6. Lieferzeiten, Trocknung und Vergabe werden nicht skaliert.
 - **Laufende Vergabe:** Hat ein Kostenvergleich des Gewerks Angebote, dauert die Vergabe noch 5 AT und steht auf «In Bearbeitung». Steht ein Bieter als vergeben, ist sie erledigt.
+- **Außenanlagen nicht im Winter:** Begänne das Gelände (t502) oder der Belag (t503) zwischen dem 15. Dezember und Ende Februar, beginnen die Außenanlagen frühestens am 1. März. Abnahme, Fertigstellung und Übergabe hängen nicht an den Außenanlagen (im Test geprüft), die Fertigstellung bleibt. Erdarbeiten, Rohbau, Dach und Fassade im Winter bleiben Hinweise: dort entscheidet die Projektleitung zwischen Winterbaumaßnahmen und einem späteren Baubeginn.
 - **Pflanzfenster:** Fällt die Pflanzung in den Winter (Dezember bis Februar) oder Sommer (Juni bis August), beginnt sie frühestens am 1. März beziehungsweise 1. September.
 - **Ohne Kostenberechnung** gilt als Standard eine Villa mit Keller, massiv, mit Holzdachstuhl, Steildach, Innen- und Außenputz und Fußbodenheizung.
 

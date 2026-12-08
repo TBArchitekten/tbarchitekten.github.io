@@ -183,7 +183,7 @@ async function refresh(){
 // Baubeginn als Datum oder nach einem Meilenstein eines anderen Plans des Projekts. Er entsteht als Entwurf: erst nach
 // «Freigeben» im Terminplan stehen seine Meilensteine in den Fristen des Teams und in Pages. Die Module lädt der Dialog
 // erst, wenn das Muster gewählt ist.
-const BZ_SKRIPTE=['../kosten-rechnen.js?v=office6','../gewerke.js?v=1','../bauzeit.js?v=1'];
+const BZ_SKRIPTE=['../kosten-rechnen.js?v=office6','../gewerke.js?v=1','../bauzeit.js?v=2'];
 let bzLaden=null;
 function bzModule(){
   if(window.TBA_BAUZEIT&&window.TBA_GEWERKE&&window.TBA_KOSTEN_RECHNEN)return Promise.resolve();
@@ -228,7 +228,7 @@ function newPlan(project,onCreated=null){
     '<p class="small">Projekt: '+esc(project.number)+' · '+esc(project.name)+'</p>'+
     '<label>Muster<select name="template" required>'+options+'</select></label>'+
     '<label id="officePlanAnkerOption" hidden>Baubeginn nach Meilenstein (optional)<select name="anker"><option value="">– Datum selbst wählen –</option></select></label>'+
-    '<label id="officePlanAnkerLag" hidden>Arbeitstage danach (Vergabe Erd- und Rohbau, Vorbereitung)<input type="number" name="ankerAT" min="0" max="260" step="1" value="30"></label>'+
+    '<label id="officePlanAnkerLag" hidden>Arbeitstage danach (bei 40 beginnt der Bauzeitenplan mit dem Meilenstein: Vergabe Erd- und Rohbau, Vorbereitung)<input type="number" name="ankerAT" min="0" max="260" step="1" value="40"></label>'+
     '<label><span id="officePlanStartLabel">Projektstart</span><input type="date" name="start" required value="'+core.todayKey()+'"></label>'+
     // Betriebsferien gleich beim Anlegen (30.11.2026): sonst liefen Vorgänge über die Weihnachtspause, als würde gearbeitet.
     '<label>Weitere arbeitsfreie Tage (optional)<input name="extraDays" autocomplete="off" placeholder="z. B. 24.12.2026–06.01.2027, 07.05.2027"></label>'+
@@ -311,6 +311,7 @@ function newPlan(project,onCreated=null){
             (bericht.kurzVergabe.length?' · Vergabe läuft: '+bericht.kurzVergabe.map(v=>v.gewerk).join(', '):'')
             :'Standard: Villa mit Keller, massiv, ohne Kostenberechnung')+
           ' · Baubeginn '+tag('m101')+' · Fertigstellung '+tag('m601')+' · Übergabe '+tag('m602')+
+          (bericht.aussenanlagen?' · Außenanlagen nach dem Winter ab '+core.formatDate(bericht.aussenanlagen):'')+
           (bericht.pflanzung?' · Pflanzung ins Pflanzfenster ab '+core.formatDate(bericht.pflanzung):'')+
           (entsch.length?' · erste Entscheidung der Bauherrschaft bis '+core.formatDate(entsch[0].start):'')+'. Alle Termine bleiben bearbeitbar.';
       }catch(e){preview.textContent=e?.message||'Der Bauzeitenplan kann mit diesem Datum nicht gerechnet werden.'}

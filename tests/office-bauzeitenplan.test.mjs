@@ -87,6 +87,22 @@ test('Zuschnitt: Villa massiv mit Keller; nur Gewerke der Kostenberechnung; Baub
   assert.equal(B.pflanzfenster(st),null,'danach im Fenster');
 });
 
+test('Außenanlagen nicht im Winter: Beginn am 1. März, die Fertigstellung bleibt',()=>{
+  // Fertigstellung und Übergabe hängen nicht an den Außenanlagen (Gruppe 05): die Verschiebung kostet keinen Tag.
+  const byM=new Map(MUSTER.tasks.map(t=>[t.id,t])),vorher=new Set(),stapel=['m602'];
+  while(stapel.length)for(const d of byM.get(stapel.pop()).dependencies)if(!vorher.has(d.pred)){vorher.add(d.pred);stapel.push(d.pred)}
+  assert.ok([...vorher].every(id=>byM.get(id).group!=='g05'),'Übergabe ohne Außenanlagen');
+  // Baubeginn im Juni: Gelände im Dezember, Beläge im Januar. Sie beginnen am 1. März, ohne Hinweis zur Witterung.
+  const {by,st,z}=plan(VILLA,{baubeginn:'2027-06-07'});
+  assert.equal(z.bericht.aussenanlagen,'2028-03-01');
+  assert.equal(by.get('t502').start,'2028-03-01');
+  assert.ok(by.get('t503').start>by.get('t502').end&&by.get('t506').start>by.get('t503').end);
+  assert.equal(B.aussenanlagenFenster(st),null,'danach nicht im Winter');
+  assert.ok(B.pruefen(st,{heute:'2026-12-08'}).every(h=>by.get(h.taskId)?.group!=='g05'),'kein Hinweis zu den Außenanlagen');
+  // Im Herbst fertig: nichts verschoben.
+  assert.equal(plan(VILLA).z.bericht.aussenanlagen,null);
+});
+
 test('So spät wie möglich: Entscheidung, Vergabe und Lieferzeit liegen direkt vor der Montage',()=>{
   const {by,st}=plan(VILLA);
   const cal=E.calendarOf(st);
@@ -197,17 +213,19 @@ test('Entwurf: nicht in den Fristen, nicht in Pages, nicht im Abgleich; frist:fa
 
 test('Anlegen im Office: Baubeginn, Zuschnitt aus der Kostenberechnung, Meilenstein als Anker, Entwurf',()=>{
   const js=read('app/office-projects.js');
-  assert.match(js,/const BZ_SKRIPTE=\['\.\.\/kosten-rechnen\.js\?v=office6','\.\.\/gewerke\.js\?v=1','\.\.\/bauzeit\.js\?v=1'\];/);
+  assert.match(js,/const BZ_SKRIPTE=\['\.\.\/kosten-rechnen\.js\?v=office6','\.\.\/gewerke\.js\?v=1','\.\.\/bauzeit\.js\?v=2'\];/);
   assert.match(js,/document\.getElementById\('officePlanStartLabel'\)\.textContent=bau\?'Baubeginn':'Projektstart';/);
   assert.match(read('bauzeit.js'),/planArt:'bauzeitenplan',entwurf:true,/);
   assert.match(js,/B\.erzeugen\(\{muster:template\.state,/);
   assert.match(js,/if\(a\)state\.project\.anker=a\.anker/);
   assert.match(js,/source:bau&&state\.project\.ausKostenberechnung\?'kostenberechnung':'template'/);
   assert.match(js,/form\.elements\.extraDays\.value=window\.TBA_BAUZEIT\.weihnachtspause\(y-1,y\+2\);/);
+  // Baubeginn nach Meilenstein: 40 AT nach dem Meilenstein, dann beginnt der Bauzeitenplan mit ihm (Vergabe Erd- und Rohbau).
+  assert.match(js,/name="ankerAT" min="0" max="260" step="1" value="40"/);
   // Die Module lädt der Dialog erst beim Bauzeitenplan; dieselben Versionen wie auf den Seiten.
-  for(const f of ['bauablauf.html'])for(const s of ['kosten-rechnen.js?v=office6','gewerke.js?v=1','bauzeit.js?v=1','bauablauf.js?v=1'])assert.ok(read(f).includes(s),f+' '+s);
+  for(const f of ['bauablauf.html'])for(const s of ['kosten-rechnen.js?v=office6','gewerke.js?v=1','bauzeit.js?v=2','bauablauf.js?v=1'])assert.ok(read(f).includes(s),f+' '+s);
   const tp=read('terminplan.html');
-  for(const s of ['gewerke.js?v=1','bauzeit.js?v=1','terminplan-bauzeit.js?v=1'])assert.ok(tp.includes(s),s);
+  for(const s of ['gewerke.js?v=1','bauzeit.js?v=2','terminplan-bauzeit.js?v=1'])assert.ok(tp.includes(s),s);
   assert.ok(tp.indexOf('terminplan-engine.js')<tp.indexOf('terminplan-bauzeit.js'),'Motor vor der Leiste');
   assert.match(tp,/<div class="bz-leiste" id="bzLeiste" hidden><\/div>/);
   assert.match(tp,/bau:'#8a6d3b'/);

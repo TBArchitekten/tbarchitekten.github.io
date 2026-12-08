@@ -140,3 +140,59 @@ test('Bauherren-Ansicht: Ablauf nach Monaten, Meilensteine, Entscheidungen, Mitt
     }finally{await ctx.close()}
   }
 });
+
+// Anlegen im Office (app/office-projects.js): Muster «Bauzeitenplan», Baubeginn nach dem Meilenstein eines anderen
+// Plans, Zuschnitt aus der Kostenberechnung, laufende Vergabe aus einem Kostenvergleich, Entwurf. Attrappe der App.
+test('Anlegen: Baubeginn nach Meilenstein, Zuschnitt aus der Kostenberechnung, Entwurf',async()=>{
+  const P='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  const ctx=await browser.newContext({viewport:{width:1440,height:900}});
+  const page=await ctx.newPage();const fehler=[];page.on('pageerror',e=>fehler.push(e.message));
+  try{
+    await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase/,r=>r.fulfill({contentType:'text/javascript',
+      body:fs.readFileSync(new URL('./fixtures/fake-supabase.js',import.meta.url),'utf8')}));
+    await page.route(/supabase\.co|fonts\.(googleapis|gstatic)/,r=>r.abort());
+    await page.addInitScript(({P,MUSTER,kbState})=>{
+      window.__fakeLive=['office_terminplan_instances'];
+      window.__fakeRows={office_projects:[{id:P,number:'T-08',name:'Testvilla',status:'aktiv',projektleiter_id:null}],
+        isabella_projects:[{id:P,client_key:P,name:'Testvilla',number:'T-08',archived:false}],
+        office_project_members:[{project_id:P,user_id:'11111111-1111-4111-8111-111111111111'}],
+        office_terminplan_templates:[{id:'tpl-8',phase:'LPH8',version:'0.1',title:'Muster-Bauzeitenplan',state:MUSTER}],
+        office_terminplan_instances:[{id:'tp-5',project_id:P,phase:'LPH5',is_archived:false,updated_at:'2026-12-01T08:00:00Z',
+          state:{project:{phase:'LPH5'},groups:[],tasks:[{id:'m07',type:'milestone',name:'M07 · Ausführungsplanung zur Ausgabe bereit',start:'2027-03-30',end:'2027-03-30'}]}}],
+        office_kosten_instances:[{id:'kb-1',updated_at:'2026-12-01T10:00:00Z',state:kbState}],office_gewerke:[],
+        office_kostenvergleiche:[{titel:'Fenster',state:{bieter:[{name:'A'},{name:'B'}],vergabe:{bieter:''},stand:'2026-11-19'}}]};
+    },{P,MUSTER,kbState});
+    await page.goto(`http://localhost:${server.address().port}/app/#section=tools`);
+    await page.waitForFunction(()=>!!window.TBA_OFFICE_PROJECTS?.openNewPlan);
+    await page.evaluate(P=>window.TBA_OFFICE_PROJECTS.openNewPlan(P,{onCreated:id=>{window.__neu=id}}),P);
+    const form=page.locator('#officeCreatePlanForm');
+    await form.waitFor();
+    await form.locator('select[name="template"]').selectOption('tpl-8');
+    // Die Module und die Daten des Projekts sind geladen: Anker, Zuschnitt, Weihnachtspause.
+    await page.locator('#officePlanAnkerOption').waitFor({state:'visible'});
+    assert.equal(await page.locator('#officePlanStartLabel').textContent(),'Baubeginn');
+    assert.equal(await form.locator('input[name="ausKosten"]').isChecked(),true);
+    assert.match(await form.locator('[name="extraDays"]').inputValue(),/24\.12\.\d{4}–06\.01\.\d{4}/);
+    await form.locator('select[name="anker"]').selectOption('tp-5:m07');
+    assert.equal(await form.locator('input[name="ankerAT"]').inputValue(),'40');
+    // M07 am 30.03.2027 + 40 Arbeitstage (Ostern, 1. Mai, Himmelfahrt, Pfingsten, Fronleichnam frei) = 28.05.2027.
+    assert.equal(await form.locator('input[name="start"]').inputValue(),'2027-05-28');
+    assert.equal(await form.locator('input[name="start"]').isDisabled(),true);
+    const vorschau=await page.locator('#officeCreatePlanPreview').textContent();
+    assert.match(vorschau,/Vorgänge und Meilensteine · \d+ Gewerke aus der Kostenberechnung \(Ausführung ×1,22 für 600 m² BGF\) · Vergabe läuft: FE · Baubeginn 28\.05\.2027 · Fertigstellung \d\d\.\d\d\.\d{4} · Übergabe/);
+    assert.match(vorschau,/erste Entscheidung der Bauherrschaft bis \d\d\.\d\d\.\d{4}/);
+    await form.locator('button[type="submit"]').click();
+    await page.waitForFunction(()=>!!window.__neu);
+    const neu=await page.evaluate(()=>window.__writes.find(w=>w.table==='office_terminplan_instances'&&w.op==='insert').value);
+    assert.equal(neu.phase,'LPH8');assert.equal(neu.source,'kostenberechnung');assert.equal(neu.template_id,'tpl-8');
+    const pr=neu.state.project;
+    assert.deepEqual([pr.entwurf,pr.planArt,pr.standLabel,pr.baubeginn,pr.start],[true,'bauzeitenplan','Entwurf','2027-05-28','2027-03-30'],'beginnt mit dem Meilenstein');
+    assert.deepEqual(pr.anker,{planId:'tp-5',taskId:'m07',lagAT:40,label:'LPH 5 · M07 · Ausführungsplanung zur Ausgabe bereit'});
+    assert.equal(pr.ausKostenberechnung.id,'kb-1');
+    const by=new Map(neu.state.tasks.map(t=>[t.id,t]));
+    assert.equal(by.get('v_FE').status,'In Bearbeitung','Vergabe Fenster läuft (Kostenvergleich mit Angeboten)');
+    assert.ok(!neu.state.tasks.some(t=>t.gewerk==='AZ'),'kein Aufzug ohne Aufzug in der Kostenberechnung');
+    assert.equal(by.get('m101').start,'2027-05-28');
+    assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+});

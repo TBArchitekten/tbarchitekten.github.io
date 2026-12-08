@@ -168,25 +168,46 @@
     const t=[];for(let j=vonJahr;j<=bisJahr;j++)t.push('24.12.'+j+'–06.01.'+(j+1));return t.join(', ');
   }
   // ---------- Anlegen ----------
+  // Erster Arbeitstag ab «ziel», als Abstand in Arbeitstagen vom Beginn des Plans (für earliestOffsetAT).
+  function abstandAb(state,ziel){
+    const frei=new Set(state.project.calendar?.nonWorkingDates||[]);
+    const d=new Date(state.project.start+'T00:00:00Z');let idx=-1;
+    for(let i=0;i<5000;i++){
+      const x=d.toISOString().slice(0,10),w=d.getUTCDay();
+      if(w>0&&w<6&&!frei.has(x)){idx++;if(x>=ziel)return {offset:idx,ziel:x}}
+      d.setUTCDate(d.getUTCDate()+1);
+    }
+    return null;
+  }
   // Pflanzung ins Pflanzfenster (Frühjahr ab 1. März, Herbst ab 1. September): liegt sie im Winter oder im Sommer,
-  // bekommt sie einen frühesten Beginn. Nur die Pflanzung; alles andere bleibt ein Hinweis.
+  // bekommt sie einen frühesten Beginn.
   function pflanzfenster(state){
     const t=(state?.tasks||[]).find(x=>x.pflanzzeit===true&&/^\d{4}-\d{2}-\d{2}$/.test(String(x.start||'')));
     if(!t||!state.project?.start)return null;
     const y=Number(t.start.slice(0,4)),m=Number(t.start.slice(5,7));
     const ziel=m===12?(y+1)+'-03-01':m<=2?y+'-03-01':m>=6&&m<=8?y+'-09-01':null;
     if(!ziel)return null;
-    const frei=new Set(state.project.calendar?.nonWorkingDates||[]);
-    const d=new Date(state.project.start+'T00:00:00Z');let idx=-1;
-    for(let i=0;i<5000;i++){
-      const x=d.toISOString().slice(0,10),w=d.getUTCDay();
-      if(w>0&&w<6&&!frei.has(x)){idx++;if(x>=ziel)return {id:t.id,offset:idx,ziel:x}}
-      d.setUTCDate(d.getUTCDate()+1);
-    }
-    return null;
+    const a=abstandAb(state,ziel);
+    return a?{id:t.id,...a}:null;
+  }
+  // Außenanlagen nicht im Winter: begänne das Gelände (t502) oder der Belag (t503) zwischen dem 15. Dezember und Ende
+  // Februar, beginnen die Außenanlagen am 1. März. Abnahme, Fertigstellung und Übergabe hängen am Gebäude, nicht an den
+  // Außenanlagen; das kostet die Fertigstellung keinen Tag. Alles andere im Winter (Erdarbeiten, Rohbau, Dach, Fassade)
+  // bleibt ein Hinweis: dort entscheidet die Projektleitung zwischen Winterbaumaßnahmen und einem späteren Baubeginn.
+  function aussenanlagenFenster(state){
+    const by=new Map((state?.tasks||[]).map(t=>[t.id,t])),iso=x=>/^\d{4}-\d{2}-\d{2}$/.test(String(x?.start||''));
+    const t=by.get('t502');
+    if(!iso(t)||!state.project?.start)return null;
+    const im=[t,by.get('t503')].find(x=>iso(x)&&WINTER(x.start));
+    if(!im)return null;
+    const y=Number(im.start.slice(0,4)),ziel=(im.start.slice(5,7)==='12'?y+1:y)+'-03-01';
+    if(t.start>=ziel)return null;
+    const a=abstandAb(state,ziel);
+    return a?{id:t.id,...a}:null;
   }
   // Der ganze Weg vom Muster zum Plan des Projekts (Office-Dialog und Tests): zuschneiden, acht Wochen Vergabe vor dem
-  // Baubeginn, Termine rechnen (office-core.js, mit «so spät wie möglich»), Pflanzung ins Pflanzfenster, Entwurf.
+  // Baubeginn, Termine rechnen (office-core.js, mit «so spät wie möglich»), Außenanlagen nicht im Winter, Pflanzung
+  // ins Pflanzfenster, Entwurf.
   function erzeugen({muster,merkmale,vergaben=new Map(),katalog=null,baubeginn,frei=[],core,projekt,version='0.1',heute}){
     if(!core?.cloneStateForProject)throw Error('office-core.js fehlt.');
     const z=zuschneiden(muster,merkmale,{vergaben,katalog});
@@ -195,16 +216,19 @@
     const start=startVor(baubeginn,vor,new Set(core.projectHolidayDates(y-1,y+5,frei)));
     const opts={start,number:projekt.number,name:projekt.name,phase:'LPH8',version,today:heute,extraNonWorkingDates:frei};
     let state=core.cloneStateForProject(z.state,opts);
+    const af=aussenanlagenFenster(state);
+    if(af){z.state.tasks.find(t=>t.id===af.id).earliestOffsetAT=af.offset;state=core.cloneStateForProject(z.state,opts)}
     const pf=pflanzfenster(state);
     if(pf){z.state.tasks.find(t=>t.id===pf.id).earliestOffsetAT=pf.offset;state=core.cloneStateForProject(z.state,opts)}
     state.project={...state.project,name:projekt.number+' '+projekt.name+' · Bauzeitenplan',planArt:'bauzeitenplan',entwurf:true,
       standLabel:'Entwurf',baubeginn:state.tasks.find(t=>t.id==='m101')?.start||baubeginn};
-    return {state,bericht:{...z.bericht,pflanzung:pf?.ziel||null,planStart:start}};
+    return {state,bericht:{...z.bericht,aussenanlagen:af?.ziel||null,pflanzung:pf?.ziel||null,planStart:start}};
   }
 
   // ---------- Prüfungen des Bauablaufs ----------
   // Was ein Bauleiter sieht und ein Gantt nicht: Witterung, Pflanzzeit, Trocknung, «Gebäude dicht», fehlende Vorläufe
   // und überfällige Entscheidungen der Bauherrschaft. Nur Hinweise; nichts wird verschoben.
+  // Winter: vom 15. Dezember bis Ende Februar (auch für die Außenanlagen beim Anlegen).
   const WINTER=d=>{const m=Number(d.slice(5,7)),t=Number(d.slice(8,10));return m===1||m===2||(m===12&&t>=15)};
   const WITTERUNG_TEXT={ER:'Erdarbeiten und Beton bei Frost nur mit Winterbaumaßnahmen',BM:'Beton und Mauerwerk bei Frost nur mit Winterbaumaßnahmen',
     AB:'Abdichtung bei Frost und Nässe eingeschränkt',ZI:'Holzbau bei Regen und Schnee nur mit Witterungsschutz',DA:'Dachdeckung bei Frost und Nässe eingeschränkt',
@@ -266,5 +290,5 @@
     const rang={warnung:0,hinweis:1};
     return out.sort((a,b)=>rang[a.schwere]-rang[b.schwere]||String(byId.get(a.taskId)?.start||'').localeCompare(String(byId.get(b.taskId)?.start||'')));
   }
-  return Object.freeze({REFERENZ_BGF,merkmale,standardMerkmale,bedingungErfuellt,faktor,vergabeStand,zuschneiden,startVor,weihnachtspause,pflanzfenster,erzeugen,pruefen});
+  return Object.freeze({REFERENZ_BGF,merkmale,standardMerkmale,bedingungErfuellt,faktor,vergabeStand,zuschneiden,startVor,weihnachtspause,pflanzfenster,aussenanlagenFenster,erzeugen,pruefen});
 });
