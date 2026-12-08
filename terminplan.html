@@ -519,7 +519,7 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
 </style>
 <!-- In Work als Reiter (Rahmen): kein Rücksprung-Link, Work hat die Reiter. -->
 <script>if(window.self!==window.top&&window.name!=='tba-werkzeug')document.documentElement.classList.add('im-reiter')</script>
-<link rel="stylesheet" href="./assistant-surface.css?v=office39">
+<link rel="stylesheet" href="./assistant-surface.css?v=office40">
 <link rel="stylesheet" href="./window-editor.css?v=2">
 <link rel="stylesheet" href="./terminplan-planning.css?v=office1">
 <link rel="stylesheet" href="./shared/werkzeugleiste.css?v=2">
@@ -799,6 +799,7 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
 <script src="./terminplan-dialogue.js?v=office38"></script>
 <script src="./terminplan-rebuild.js?v=office40"></script>
 <script src="./assistant-window.js?v=1"></script>
+<script src="./assistant-warten.js?v=1"></script>
 <script>
 (function(){
   'use strict';
@@ -1808,7 +1809,9 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
       const indicator=document.createElement('div');
       indicator.className='dialogue-message typing';
       indicator.setAttribute('role','status');
-      indicator.textContent='Analysiere den Terminplan …';
+      // Wartezeit sichtbar (08.12.2026): was der Assistent gerade tut, nach der Zeit gestuft (assistant-warten.js).
+      indicator.textContent=window.TBA_ASSISTANT_WARTEN?.text()||'Analysiere den Terminplan …';
+      window.TBA_ASSISTANT_WARTEN?.binden(indicator);
       host.append(indicator);
     }
     host.scrollTop=host.scrollHeight;
@@ -2027,6 +2030,7 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
     const prompt=input.value.trim()||(files.length?'Bitte analysiere die beigefügten Dokumente.':'');
     if(!prompt)return;
     input.value='';dialogueProposal=null;dialogueWriting=true;
+    window.TBA_ASSISTANT_WARTEN?.beginnen(files.length?'📄 {Wer} liest die Unterlagen …':'📅 {Wer} analysiert den Terminplan …');
     const requestId=crypto.randomUUID();
     addDialogue('user',prompt+(files.length?'\nAnhänge: '+files.map(f=>f.name).join(' · '):''),'question',requestId);
     renderDialogue();
@@ -2131,7 +2135,7 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
     }catch(error){
       console.error('Office dialogue error',error);
       addDialogue('assistant','Die Anfrage konnte nicht sicher abgeschlossen werden. Alle gespeicherten Quellen bleiben erhalten; es wurden keine Plandaten geändert.','warning',requestId);
-    }finally{dialogueWriting=false;renderDialogue()}
+    }finally{dialogueWriting=false;window.TBA_ASSISTANT_WARTEN?.ende();renderDialogue()}
   }
   async function approveDialogue(){
     if(!canEdit||!PLAN_ID||!dialogueProposal||!dialogueEngine||!auditEngine||
@@ -2203,6 +2207,7 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
         '\n\nDie Änderungen werden ausschließlich nach dieser Freigabe gespeichert.'))return;
     }
     dialogueWriting=true;
+    window.TBA_ASSISTANT_WARTEN?.beginnen('💾 {Wer} übernimmt die Änderung in den Terminplan …');
     renderDialogue();
     try{
       // Recheck against live server, not only a client-supplied revision.
@@ -2243,7 +2248,7 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
       console.error('Approval check failed',error);
       addDialogue('assistant','Vorschlag nicht übernommen: der Server konnte nicht sicher geprüft werden.','warning',proposal.request_id);
     }finally{
-      dialogueWriting=false;
+      dialogueWriting=false;window.TBA_ASSISTANT_WARTEN?.ende();
       renderDialogue();
     }
   }

@@ -128,3 +128,7 @@ jobs:
         env:
           CI: 'true'
         run: node --test tests/browser/office-projekt-hub.chromium.mjs
+      - name: Wartezeit sichtbar (Chat und Thread mit Schritten und «Gelesen», Werkzeug-Assistenten nach der Zeit gestuft) with a synthetic Supabase and engine
+        env:
+          CI: 'true'
+        run: node --test tests/browser/office-warten-sichtbar.chromium.mjs

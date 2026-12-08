@@ -48,7 +48,7 @@ test('Chat und Threads zeigen die Karte über der Erklärung; die Seite lädt si
   const html_=read('app/index.html');
   assert.ok(html_.includes('<link rel="stylesheet" href="./entwurf-karte.css?v=2">'));
   assert.ok(html_.indexOf('<script src="./termin-erkennen.js?v=1"></script>')<html_.indexOf('<script src="./entwurf-karte.js?v=2"></script>'));
-  assert.ok(html_.indexOf('<script src="./entwurf-karte.js?v=2"></script>')<html_.indexOf('./app.js?v=office89'));
+  assert.ok(html_.indexOf('<script src="./entwurf-karte.js?v=2"></script>')<html_.indexOf('./app.js?v=office90'));
   assert.doesNotMatch(read('app/entwurf-karte.css'),/#[0-9a-f]{3,8}\b|rgba?\(/i,'nur Farben aus den Tokens');
 });
 
@@ -57,5 +57,5 @@ test('Motor (Kopie aus Window): Entwürfe auf dem tieferen Modell, Karte in Antw
   assert.match(chat,/deeperModel=\{model:deepModel\(modelEnv\(\)\),tier:"deep",reason:"writing"\};\n      model=deeperModel\.model;reasoningEffort="medium";/);
   assert.match(chat,/exposure_scope:exposureScope,\n    message_draft:messageDraft\n  \};/);
   assert.match(read('supabase/functions/_shared/office-tools.mjs'),/name: "entwurf_zeigen",/);
-  assert.ok(read('app/ai.js').includes("writing:'{Wer} schreibt den Entwurf …'"));
+  assert.ok(read('app/ai.js').includes("writing:['✍️ {Wer} schreibt den Entwurf …','Entwurf geschrieben']"));
 });

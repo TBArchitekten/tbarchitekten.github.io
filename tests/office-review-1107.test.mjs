@@ -70,8 +70,9 @@ test('Functions deploy manually from the repo, like Window',()=>{
 test('Romy chat in German: no Isabella or Spanish in the send and voice flow',()=>{
   const app=read('app/app.js');
   // Since the shared Window chat (08.11.2026) the German texts come from assistant-i18n (de).
-  assert.match(app,/setChatActivity\(KI\('Wird an \{wen\} gesendet…'\)\);orb\('thinking',KI\('\{Wer\} denkt nach…'\)\)/);
-  assert.match(app,/setChatActivity\(KI\('\{Wer\} bereitet die Antwort vor…'\)\)/);
+  // Wartezeit sichtbar (08.12.2026): «📨 Wird an … gesendet» bis der Server die Nachricht hat, dann die Schritte aus ai.js.
+  assert.match(app,/setChatActivity\(KI\('📨 Wird an \{wen\} gesendet …'\)\);orb\('thinking',KI\('\{Wer\} denkt nach…'\)\)/);
+  assert.match(app,/setChatActivity\(KI\('✍️ \{Wer\} antwortet …'\),\{done:'Antwort geschrieben'\}\)/);
   for(const es of ["'Enviando a Isabella…'","'Escuchando…'","primary.textContent='Enviar'","Respuesta interrumpida"])
     assert.ok(!app.includes(es),es);
   assert.doesNotMatch(read('app/dashboard.js'),/ eventos</);
