@@ -1014,7 +1014,7 @@ const WORK_TOOLS={
   src:pid=>'../controlling.html?projekt='+encodeURIComponent(pid)},
  // Projekt-Hub (08.12.2026, Gari: «hazlo como propones»): die Seite des Projekts für die Bauherrschaft, gepflegt aus dem
  // Office (projekt-hub.html); verwalten darf die Projektleitung oder ein Admin, das Team sieht den Stand.
- hub:{page:'../projekt-hub.html',name:'Projekt-Hub',single:true,
+ hub:{page:'../projekt-hub.html',name:'Pages',single:true,
   src:pid=>'../projekt-hub.html?projekt='+encodeURIComponent(pid)},
  // Listen (Gari, 27.11.2026: «listen»): Klärungsliste, Entscheidungsliste, Vorlagen und Abläufe des Projekts, eine Seite
  // je Projekt wie das Controlling; das Muster bleibt unter Werkzeuge. Ein Ablauf aus dem Panorama öffnet hier mit seinem

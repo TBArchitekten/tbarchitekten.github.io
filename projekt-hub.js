@@ -1,10 +1,12 @@
-/* TBA Office · Projekt-Hub (08.12.2026, Claude; Gari, 07.12.2026: «Tienes mi OK hazlo como propones»).
-   Das Werkzeug pflegt die Seite des Projekts für die Bauherrschaft (tbarchitekten.github.io/pages/): Hub anlegen, festlegen,
-   was die Bauherrschaft sieht, Zugänge anlegen und entfernen, einen Planstand aus PDF des Desktops veröffentlichen und
-   Meilensteine des Terminplans «für den Bauherrn» zeigen. Der Hub ist ein eigenes Supabase-Projekt; seine Funktion
-   hub-office prüft die Anmeldung im Office und lässt Verwalten nur der Projektleitung oder einem Admin zu. Nach einem
-   Planstand notiert das Werkzeug die Ausgabe in der Liste «Ausgaben» des Projekts (die Planliste liest sie dort).
-   Seite: ?projekt=<id>, auch als Reiter «Projekt-Hub» eines Projekts in Work. Regeln: projekt-hub-kern.js. */
+/* TBA Office · Pages (früher Projekt-Hub; Name seit 08.12.2026, Gari) (08.12.2026, Claude; Gari, 07.12.2026: «Tienes mi
+   OK hazlo como propones»). Das Werkzeug pflegt die Seite des Projekts für die Bauherrschaft
+   (tbarchitekten.github.io/pages/): Seite anlegen, festlegen, was die Bauherrschaft sieht, Zugänge anlegen und entfernen,
+   einen Planstand aus PDF des Desktops veröffentlichen und Meilensteine des Terminplans «für den Bauherrn» zeigen;
+   «Vorschau» zeigt die Seite so, wie die Bauherrschaft sie sieht, ohne eigenen Zugang. Pages ist ein eigenes
+   Supabase-Projekt; seine Funktion hub-office prüft die Anmeldung im Office und lässt Verwalten nur der Projektleitung
+   oder einem Admin zu. Nach einem Planstand notiert das Werkzeug die Ausgabe in der Liste «Ausgaben» des Projekts (die
+   Planliste liest sie dort). Seite: ?projekt=<id>, auch als Reiter «Pages» eines Projekts in Work. Regeln:
+   projekt-hub-kern.js. */
 (()=>{
 'use strict';
 const K=window.TBA_PROJEKT_HUB,OFFICE=window.TBA_OFFICE_CONFIG;
@@ -25,9 +27,9 @@ async function hubAufruf(action,body={}){
   if(!token)throw new Error('Bitte im Office anmelden.');
   let r;
   try{r=await fetch(HUB_FUNKTION,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action,projekt:PROJEKT,...body})})}
-  catch{throw new Error('Der Projekt-Hub ist gerade nicht erreichbar.')}
+  catch{throw new Error('Pages ist gerade nicht erreichbar.')}
   const j=await r.json().catch(()=>({}));
-  if(!r.ok)throw new Error(j.message||'Der Projekt-Hub ist gerade nicht erreichbar.');
+  if(!r.ok)throw new Error(j.message||'Pages ist gerade nicht erreichbar.');
   return j;
 }
 function setzeMeldung(text,art='info'){meldung={text,art};const el=root.querySelector('[data-meldung]');if(el)el.innerHTML=meldungHtml()}
@@ -35,7 +37,7 @@ const meldungHtml=()=>meldung.text?'<div class="pb-banner '+esc(meldung.art)+'" 
 
 async function start(){
   if(!sb){root.innerHTML='<div class="pb-wrap"><div class="pb-banner warn">Das Office ist gerade nicht erreichbar.</div></div>';return}
-  if(!PROJEKT){root.innerHTML='<div class="pb-wrap"><div class="pb-banner info">Den Projekt-Hub öffnet man in einem Projekt: Work → Projekt-Hub.</div></div>';return}
+  if(!PROJEKT){root.innerHTML='<div class="pb-wrap"><div class="pb-banner info">Pages öffnet man in einem Projekt: Work → Pages.</div></div>';return}
   const {data}=await sb.auth.getSession();
   if(!data?.session){root.innerHTML='<div class="pb-wrap"><div class="pb-banner warn">Bitte im Office anmelden.</div></div>';return}
   await laden();
@@ -56,7 +58,7 @@ async function laden(){
 
 function kopf(){
   return (IM_REITER?'':'<a class="pb-back" href="./app/#section=work">‹ Work</a>')+
-    '<header class="pb-head"><div class="pb-head-text"><p class="kicker">Projekt-Hub</p><h1>'+esc([projekt.number,projekt.name].filter(Boolean).join(' · '))+'</h1>'+
+    '<header class="pb-head"><div class="pb-head-text"><p class="kicker">Pages</p><h1>'+esc([projekt.number,projekt.name].filter(Boolean).join(' · '))+'</h1>'+
     '<p class="pb-intro">Die Seite des Projekts für die Bauherrschaft: Pläne, Termine und Zugänge, gepflegt aus dem Office. Was hier nicht veröffentlicht ist, sieht dort niemand.</p></div></header>'+
     '<div data-meldung>'+meldungHtml()+'</div>';
 }
@@ -64,8 +66,8 @@ function zeichne(){
   const h=stand?.hub,darf=!!stand?.darf_verwalten;
   let html='<div class="pb-wrap">'+kopf();
   if(!h){
-    html+='<section class="card pb-box"><h2 class="pb-h2">Noch kein Hub</h2><p class="meta">Der Hub ist eine eigene Seite mit eigenen Zugängen für die Bauherrschaft, getrennt von der Datenbank des Office.</p>'+
-      (darf?'<div class="pb-actions"><button type="button" class="btn btn-primary" data-act="anlegen">Hub anlegen</button></div>':'<p class="meta">Den Hub legt die Projektleitung an.</p>')+'</section>';
+    html+='<section class="card pb-box"><h2 class="pb-h2">Noch keine Seite in Pages</h2><p class="meta">Pages ist eine eigene Seite mit eigenen Zugängen für die Bauherrschaft, getrennt von der Datenbank des Office.</p>'+
+      (darf?'<div class="pb-actions"><button type="button" class="btn btn-primary" data-act="anlegen">Seite anlegen</button></div>':'<p class="meta">Die Seite legt die Projektleitung an.</p>')+'</section>';
   }else{
     html+=hubKarte(h,darf)+zugaengeKarte(darf)+plaeneKarte(darf)+termineKarte(darf);
   }
@@ -74,7 +76,9 @@ function zeichne(){
 function hubKarte(h,darf){
   const b=h.bereiche||{};
   return '<section class="card pb-box"><div class="pb-box-kopf"><h2 class="pb-h2">Was die Bauherrschaft sieht</h2>'+
-      '<a class="btn" href="'+esc(stand.seite)+'" target="_blank" rel="noopener">Hub öffnen</a></div>'+
+      '<div class="pb-actions"><a class="btn btn-primary" href="./pages/?vorschau='+esc(PROJEKT)+'" data-vorschau>Vorschau</a>'+
+      '<a class="btn" href="'+esc(stand.seite)+'" target="_blank" rel="noopener">Pages öffnen</a></div></div>'+
+    '<p class="meta">«Vorschau» zeigt die Seite so, wie die Bauherrschaft sie sieht, mit Ihrer Anmeldung im Office. Ein eigener Zugang ist dafür nicht nötig.</p>'+
     '<p class="meta">Adresse für alle Projekte: <strong>'+esc(stand.seite)+'</strong>. Jede Person sieht dort nur die Projekte, für die sie einen Zugang hat.</p>'+
     '<form class="ph-bereiche" data-form="bereiche">'+K.BEREICHE.map(([k,name,text])=>'<label class="pb-check"><input type="checkbox" name="'+k+'"'+(b[k]!==false?' checked':'')+(darf?'':' disabled')+'> <span><strong>'+esc(name)+'</strong> <small>'+esc(text)+'</small></span></label>').join('')+
     (darf?'<div class="pb-actions"><button type="submit" class="btn">Speichern</button></div>':'')+'</form></section>';
@@ -91,25 +95,25 @@ function zugaengeKarte(darf){
       '<label>E-Mail<input class="pb-input" name="email" type="email" maxlength="254" required autocomplete="off"></label>'+
       '<label>Rolle<select class="pb-input" name="rolle"><option value="bauherr">Bauherrschaft</option><option value="fachplaner">Fachplanung</option></select></label></div>'+
       '<div class="pb-actions"><button type="submit" class="btn btn-primary">Zugang anlegen</button></div>'+
-      '<p class="meta">Der Hub erzeugt ein Startpasswort; beim ersten Anmelden legt die Person ein eigenes fest. Das Office verschickt keine E-Mail: Sie geben Link und Startpasswort selbst weiter.</p></form>'+
+      '<p class="meta">Pages erzeugt ein Startpasswort; beim ersten Anmelden legt die Person ein eigenes fest. Das Office verschickt keine E-Mail: Sie geben Link und Startpasswort selbst weiter.</p></form>'+
       ergebnisHtml():'')+'</section>';
 }
 function ergebnisHtml(){
   if(!ergebnis)return '';
   const text=K.zugangText({projekt:projekt.name,name:ergebnis.name,email:ergebnis.email,startpasswort:ergebnis.startpasswort,seite:ergebnis.seite});
   return '<div class="ph-ergebnis" role="status"><p><strong>'+esc(ergebnis.startpasswort?'Zugang für '+(ergebnis.name||ergebnis.email)+' · Startpasswort nur jetzt sichtbar':'Zugang für '+(ergebnis.name||ergebnis.email)+' angelegt')+'</strong></p>'+
-    (ergebnis.startpasswort?'':'<p class="meta">Diese Person hat schon ein Konto im Hub und meldet sich mit ihrem Passwort an.</p>')+
+    (ergebnis.startpasswort?'':'<p class="meta">Diese Person hat schon einen Zugang zu Pages und meldet sich mit ihrem Passwort an.</p>')+
     '<pre class="ph-text" data-zugang-text>'+esc(text)+'</pre><div class="pb-actions"><button type="button" class="btn btn-primary" data-act="kopieren">Text kopieren</button><button type="button" class="btn btn-quiet" data-act="ausblenden">Ausblenden</button></div></div>';
 }
 function plaeneKarte(darf){
   const ps=stand.planstand;
   const liste=dateien.map(f=>'<label class="pb-check ph-datei"><input type="checkbox" name="datei" value="'+esc(f.id)+'"> <span>'+esc(f.name)+' <small>'+esc(K.groesse(f.size_bytes))+' · '+esc(K.datumLang(f.created_at))+'</small></span></label>').join('');
   return '<section class="card pb-box"><h2 class="pb-h2">Pläne</h2>'+
-    '<p class="meta">'+(ps?'Im Hub: <strong>'+esc(ps.label)+'</strong>'+(String(ps.label||'').includes(K.datumLang(ps.datum))?'':' vom '+esc(K.datumLang(ps.datum)))+' mit '+esc(ps.plaene)+(ps.plaene===1?' Plan':' Plänen')+'.':'Noch kein Planstand im Hub.')+'</p>'+
+    '<p class="meta">'+(ps?'In Pages: <strong>'+esc(ps.label)+'</strong>'+(String(ps.label||'').includes(K.datumLang(ps.datum))?'':' vom '+esc(K.datumLang(ps.datum)))+' mit '+esc(ps.plaene)+(ps.plaene===1?' Plan':' Plänen')+'.':'Noch kein Planstand in Pages.')+'</p>'+
     (darf?'<form class="pb-form" data-form="planstand"><div class="pb-felder">'+
       '<label>Bezeichnung<input class="pb-input" name="bezeichnung" maxlength="120" value="'+esc(K.standardBezeichnung(K.heute()))+'" required></label>'+
       '<label>Datum<input class="pb-input" name="datum" type="date" value="'+esc(K.heute())+'" required></label></div>'+
-      (dateien.length?'<p class="meta">PDF aus dem Desktop des Projekts wählen; der neue Planstand ersetzt den bisherigen im Hub (der bleibt im Verlauf).</p>'+
+      (dateien.length?'<p class="meta">PDF aus dem Desktop des Projekts wählen; der neue Planstand ersetzt den bisherigen in Pages (der bleibt im Verlauf).</p>'+
         '<input class="pb-input ph-filter" type="search" placeholder="PDF suchen" data-filter aria-label="PDF suchen"><div class="ph-dateien">'+liste+'</div>'+
         '<div class="pb-actions"><button type="submit" class="btn btn-primary"'+(laeuft?' disabled':'')+'>Planstand veröffentlichen</button></div>'
         :'<p class="meta">Im Desktop des Projekts liegt noch kein PDF.</p>')+
@@ -119,7 +123,7 @@ function termineKarte(darf){
   const gewaehlt=new Set((stand.termine||[]).map(t=>t.office_vorgang_id));
   const liste=meilensteine.map(m=>'<label class="pb-check"><input type="checkbox" name="termin" value="'+esc(m.id)+'"'+(gewaehlt.has(m.id)?' checked':'')+(darf?'':' disabled')+'> <span>'+esc(K.datumLang(m.datum))+' · '+esc(m.titel)+'</span></label>').join('');
   return '<section class="card pb-box"><h2 class="pb-h2">Termine für den Bauherrn</h2>'+
-    (meilensteine.length?'<form class="pb-form" data-form="termine"><p class="meta">Meilensteine aus dem Terminplan des Projekts. Was hier angehakt ist, steht im Hub mit dem Datum aus dem Terminplan; nach einer Änderung im Terminplan hier erneut veröffentlichen.</p>'+
+    (meilensteine.length?'<form class="pb-form" data-form="termine"><p class="meta">Meilensteine aus dem Terminplan des Projekts. Was hier angehakt ist, steht in Pages mit dem Datum aus dem Terminplan; nach einer Änderung im Terminplan hier erneut veröffentlichen.</p>'+
       '<div class="ph-termine">'+liste+'</div>'+(darf?'<div class="pb-actions"><button type="submit" class="btn btn-primary">Termine veröffentlichen</button></div>':'')+'</form>'
       :'<p class="meta">Im Terminplan des Projekts gibt es noch keine Meilensteine.</p>')+'</section>';
 }
@@ -144,13 +148,13 @@ async function planstandVeroeffentlichen(form){
   laeuft=true;form.querySelectorAll('button,input').forEach(el=>el.disabled=true);
   try{
     const {stand_id}=await hubAufruf('planstand_anlegen',{bezeichnung,datum});
-    for(const [i,id] of ids.entries()){zeige('Lade '+(i+1)+' von '+ids.length+' in den Hub …');await hubAufruf('plan_uebernehmen',{stand_id,datei_id:id})}
+    for(const [i,id] of ids.entries()){zeige('Lade '+(i+1)+' von '+ids.length+' nach Pages …');await hubAufruf('plan_uebernehmen',{stand_id,datei_id:id})}
     zeige('Gebe den Planstand frei …');
     const r=await hubAufruf('planstand_freigeben',{stand_id});
     let notiz='';
     try{await ausgabeNotieren(r.planstand,r.titel)}catch{notiz=' Die Ausgabe konnte nicht in der Liste «Ausgaben» notiert werden; bitte dort von Hand eintragen.'}
     laeuft=false;stand=await hubAufruf('status');zeichne();
-    setzeMeldung(r.planstand.label+' ist im Hub: '+r.planstand.plaene+(r.planstand.plaene===1?' Plan.':' Pläne.')+(notiz||' Die Ausgabe steht in der Liste «Ausgaben».'),notiz?'warn':'info');
+    setzeMeldung(r.planstand.label+' ist in Pages: '+r.planstand.plaene+(r.planstand.plaene===1?' Plan.':' Pläne.')+(notiz||' Die Ausgabe steht in der Liste «Ausgaben».'),notiz?'warn':'info');
   }catch(e){laeuft=false;form.querySelectorAll('button,input').forEach(el=>el.disabled=false);zeige('');setzeMeldung(e.message||String(e),'warn')}
 }
 
@@ -161,7 +165,7 @@ root.addEventListener('submit',async e=>{
   try{
     if(art==='bereiche'){
       const b=Object.fromEntries(K.BEREICHE.map(([k])=>[k,!!form.querySelector('input[name="'+k+'"]')?.checked]));
-      await hubAufruf('bereiche',{bereiche:b});stand=await hubAufruf('status');zeichne();setzeMeldung('Gespeichert: so sieht die Bauherrschaft den Hub.');
+      await hubAufruf('bereiche',{bereiche:b});stand=await hubAufruf('status');zeichne();setzeMeldung('Gespeichert: so sieht die Bauherrschaft die Seite.');
     }else if(art==='zugang'){
       form.querySelector('button[type="submit"]').disabled=true;
       ergebnis=await hubAufruf('zugang_anlegen',{name:form.name.value.trim(),email:form.email.value.trim(),rolle:form.rolle.value});
@@ -170,7 +174,7 @@ root.addEventListener('submit',async e=>{
     else if(art==='termine'){
       const ids=new Set([...form.querySelectorAll('input[name="termin"]:checked')].map(i=>i.value));
       const r=await hubAufruf('termine',{termine:meilensteine.filter(m=>ids.has(m.id))});
-      stand=await hubAufruf('status');zeichne();setzeMeldung(r.termine?r.termine+(r.termine===1?' Termin steht':' Termine stehen')+' im Hub.':'Im Hub stehen keine Termine mehr.');
+      stand=await hubAufruf('status');zeichne();setzeMeldung(r.termine?r.termine+(r.termine===1?' Termin steht':' Termine stehen')+' in Pages.':'In Pages stehen keine Termine mehr.');
     }
   }catch(err){form.querySelectorAll('button').forEach(b=>b.disabled=false);setzeMeldung(err.message||String(err),'warn')}
 });
@@ -178,14 +182,14 @@ root.addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');if(!b)return;
   const act=b.dataset.act;
   try{
-    if(act==='anlegen'){b.disabled=true;await hubAufruf('anlegen');stand=await hubAufruf('status');zeichne();setzeMeldung('Der Hub ist angelegt. Legen Sie jetzt die Zugänge für die Bauherrschaft an.')}
+    if(act==='anlegen'){b.disabled=true;await hubAufruf('anlegen');stand=await hubAufruf('status');zeichne();setzeMeldung('Die Seite ist angelegt. Legen Sie jetzt die Zugänge für die Bauherrschaft an.')}
     else if(act==='passwort'){
       if(!window.confirm('Ein neues Startpasswort setzen? Das bisherige Passwort gilt dann nicht mehr.'))return;
       const r=await hubAufruf('passwort_neu',{user_id:b.dataset.id});
       const z=(stand.zugaenge||[]).find(x=>x.user_id===b.dataset.id);
       ergebnis={...r,name:z?.name||''};stand=await hubAufruf('status');zeichne();
     }else if(act==='entfernen'){
-      if(!window.confirm('Den Zugang von '+(b.dataset.name||'dieser Person')+' entfernen? Die Person sieht den Hub dieses Projekts danach nicht mehr.'))return;
+      if(!window.confirm('Den Zugang von '+(b.dataset.name||'dieser Person')+' entfernen? Die Person sieht die Seite dieses Projekts danach nicht mehr.'))return;
       await hubAufruf('zugang_entfernen',{user_id:b.dataset.id});stand=await hubAufruf('status');zeichne();setzeMeldung('Zugang entfernt.');
     }else if(act==='kopieren'){
       const text=root.querySelector('[data-zugang-text]')?.textContent||'';

@@ -1,4 +1,4 @@
-// Chromium · Projekt-Hub (08.12.2026, Gari, 07.12.2026: «Tienes mi OK hazlo como propones»). Die Seite für die
+// Chromium · Pages, früher Projekt-Hub (08.12.2026, Gari, 07.12.2026: «Tienes mi OK hazlo como propones»). Die Seite für die
 // Bauherrschaft: Anmeldung je Person, beim ersten Mal ein eigenes Passwort, dann nur Veröffentlichtes (Planstand,
 // Termine, Dokumente, Verlauf, Kontakt), fremder Text maskiert, Dateien über kurze Links. Dazu das Werkzeug im Office
 // mit nachgebauter Funktion des Hub: Zugang anlegen zeigt den Text für die Bauherrschaft. Kein Netz, keine Produktion.
@@ -43,7 +43,7 @@ test('Hub: anmelden, eigenes Passwort, dann der Planstand, Termine, Dokumente, V
         {id:'d4',project_id:'h1',category:'dokumente',title:'Intern',file_path:'testhaus/documents/i.pdf',is_published:false,document_kind:'sonstiges'}],
       document_stands:[{id:'s1',project_id:'h1',category:'plaene',label:'Planstand 08.12.2026',stand_date:'2026-12-08',is_current:true},{id:'s0',project_id:'h1',category:'plaene',label:'Alt',is_current:false}],
       hub_termine:[{project_id:'h1',titel:'Freigabe Entwurf',datum:'2099-03-30',hinweis:''},{project_id:'h1',titel:'Kick-off',datum:'2020-01-11',hinweis:''}],
-      timeline_events:[{id:'e1',project_id:'h1',event_date:'2026-12-08',category:'planstand',title:'Planstand 08.12.2026',description:'1 Plan im Hub'}]
+      timeline_events:[{id:'e1',project_id:'h1',event_date:'2026-12-08',category:'planstand',title:'Planstand 08.12.2026',description:'1 Plan veröffentlicht'}]
     }});
   await page.goto(adresse('pages/'));
   try{
@@ -64,7 +64,7 @@ test('Hub: anmelden, eigenes Passwort, dann der Planstand, Termine, Dokumente, V
     assert.doesNotMatch(text,/Intern/,'nur Veröffentlichtes');
     assert.match(text,/Protokoll <img src=x onerror=alert\(1\)>/);
     assert.match(text,/30\.03\.2099\s+Freigabe Entwurf[\s\S]*11\.01\.2020\s+Kick-off/,'Kommendes vor Vergangenem');
-    assert.match(text,/Projektverlauf[\s\S]*1 Plan im Hub/);
+    assert.match(text,/Projektverlauf[\s\S]*1 Plan veröffentlicht/);
     assert.match(text,/Kontakt[\s\S]*Büro Beispiel/);
     assert.equal(await page.locator('#hub img[src="x"]').count(),0);
     assert.equal(await page.locator('a[href^="javascript"]').count(),0,'kein unsicherer Link');
@@ -115,8 +115,44 @@ test('Werkzeug im Office: Status lesen, Zugang anlegen, Text für die Bauherrsch
     assert.deepEqual(aufrufe.find(a=>a.action==='zugang_anlegen'),{action:'zugang_anlegen',projekt:P,name:'Ana Beispiel',email:'ana@example.org',rolle:'bauherr',auth:aufrufe[0].auth});
     await page.locator('form[data-form="termine"] input[name="termin"]').check();
     await page.locator('form[data-form="termine"] button[type="submit"]').click();
-    await page.locator('[data-meldung]',{hasText:'1 Termin steht im Hub.'}).waitFor();
+    await page.locator('[data-meldung]',{hasText:'1 Termin steht in Pages.'}).waitFor();
     assert.deepEqual(aufrufe.find(a=>a.action==='termine').termine,[{id:'i1:m1',titel:'LPH 3 · Freigabe Entwurf',datum:'2027-03-30'}]);
+    assert.deepEqual(errors,[]);
+  }finally{await page.close()}
+});
+
+// Vorschau (08.12.2026, Gari: «no pude entrar a ver una»): das Büro sieht die Seite mit seiner Anmeldung im Office so, wie
+// die Bauherrschaft sie sieht; Daten und Dateien kommen über die Funktion, ein Hinweis oben sagt, dass es die Vorschau ist.
+test('Vorschau: Seite mit der Anmeldung des Office, Hinweis oben, Terminplan unter Termine, Datei über die Funktion',async()=>{
+  const page=await browser.newPage({viewport:{width:390,height:844}});
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase/,r=>r.fulfill({contentType:'text/javascript',body:fakeOffice}));
+  const aufrufe=[];
+  await page.route(/mmrteayudgywutghpdev\.supabase\.co\/functions\/v1\/hub-office/,async r=>{
+    const body=JSON.parse(r.request().postData()||'{}');aufrufe.push({...body,auth:r.request().headers().authorization||''});
+    const antwort=body.action==='vorschau_datei'?{url:'https://files.example.org/vorschau.pdf'}:{
+      projekt:{name:'Beispielhaus',d5_url:null,contact:{office:'Titus Bernhard Architekten'},bereiche:{plaene:true,dokumente:true,termine:true,verlauf:true}},bild:'',
+      dokumente:[{id:'d1',category:'plaene',title:'Grundriss EG',file_path:'beispiel/plaene/s1/a-grundriss.pdf',stand_id:'s1',sort_order:0,is_published:true,document_kind:'plan',document_date:'2026-12-08'},
+        {id:'d2',category:'terminplan',title:'Terminplan LPH 3',file_path:'beispiel/documents/terminplan.html',is_published:true,document_kind:'terminplan',document_date:'2026-12-01'}],
+      staende:[{id:'s1',category:'plaene',label:'Planstand 08.12.2026',stand_date:'2026-12-08',is_current:true}],
+      termine:[{titel:'LPH 3 · Freigabe Entwurf',datum:'2027-03-30',hinweis:''}],verlauf:[]};
+    await r.fulfill({status:200,contentType:'application/json',body:JSON.stringify(antwort)});
+  });
+  await page.route(/ynzsbemisjvfgbqcqliq|files\.example\.org|fonts\.(googleapis|gstatic)/,r=>r.abort());
+  await page.goto(adresse('pages/?vorschau='+P));
+  try{
+    await page.locator('.hub-vorschau').waitFor();
+    const text=await page.locator('#hub').innerText();
+    assert.match(text,/Vorschau · So sieht die Bauherrschaft dieses Projekt/);
+    assert.match(text,/Beispielhaus[\s\S]*Pläne[\s\S]*Planstand 08\.12\.2026[\s\S]*Grundriss EG/);
+    assert.match(text,/Termine[\s\S]*Freigabe Entwurf[\s\S]*Terminplan LPH 3/,'der Terminplan steht unter Termine');
+    assert.doesNotMatch(text,/Dokumente/,'ohne weitere Dokumente kein Abschnitt');
+    assert.equal(await page.locator('#hubKonto').isVisible(),false,'kein Abmelden in der Vorschau');
+    assert.equal(aufrufe[0].action,'vorschau');assert.equal(aufrufe[0].projekt,P);assert.match(aufrufe[0].auth,/^Bearer fake$/);
+    const [popup]=await Promise.all([page.waitForEvent('popup'),page.locator('[data-pfad="beispiel/plaene/s1/a-grundriss.pdf"]').click()]);
+    await page.waitForFunction(()=>true);
+    assert.deepEqual(aufrufe.find(a=>a.action==='vorschau_datei'),{action:'vorschau_datei',projekt:P,pfad:'beispiel/plaene/s1/a-grundriss.pdf',auth:'Bearer fake'});
+    await popup.close().catch(()=>{});
     assert.deepEqual(errors,[]);
   }finally{await page.close()}
 });

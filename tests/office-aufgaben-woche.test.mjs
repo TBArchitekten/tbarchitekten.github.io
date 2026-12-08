@@ -137,7 +137,7 @@ test('App: Ansicht «Aufgaben» im Kalender, eigene Klassen, schreibt nur die ei
   const at=s=>html.indexOf(s);
   assert.ok(at('./calendar-plan.js?v=office3')<at('./aufgaben-woche.js?v=1')&&at('./aufgaben-woche.js?v=1')<at('./app.js?v=office89'));
   assert.ok(at('./minds-calendar-shell.css?v=5')<at('./kalender-aufgaben.css?v=3')&&at('./kalender-aufgaben.css?v=3')<at('./office.css?v='));
-  assert.match(html,/\.\/shell\.js\?v=office80/);
+  assert.match(html,/\.\/shell\.js\?v=office81/);
   const css=read('app/kalender-aufgaben.css').replace(/\/\*[\s\S]*?\*\//g,'');
   assert.doesNotMatch(css,/#[0-9a-f]{3,8}\b|rgba?\(/i,'nur Farben aus den Tokens');
 });
