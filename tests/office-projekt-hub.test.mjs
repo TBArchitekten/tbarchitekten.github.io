@@ -10,7 +10,7 @@ import {slugAus,startpasswort,pruefeEmail,dateiname,istTag,pruefeTermine,bereich
 
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const require=createRequire(import.meta.url);
-const K=require('../projekt-hub-kern.js'),H=require('../hub/hub-kern.js');
+const K=require('../projekt-hub-kern.js'),H=require('../pages/hub-kern.js');
 
 test('Regeln der Funktion: Kurzname, Startpasswort, E-Mail, Dateiname, Termine, Bereiche',()=>{
   assert.equal(slugAus('2608','Schwarz Höhenweg'),'2608-schwarz-hoehenweg');
@@ -35,7 +35,7 @@ test('Regeln der Funktion: Kurzname, Startpasswort, E-Mail, Dateiname, Termine, 
   assert.deepEqual(BEREICHE,['plaene','dokumente','termine','verlauf']);
   assert.deepEqual(bereicheAus({plaene:true,termine:false},{termine:true,fremd:true,verlauf:'ja'}),{plaene:true,dokumente:true,termine:true,verlauf:true});
   assert.deepEqual(bereicheAus(null,{plaene:false}),{plaene:false,dokumente:true,termine:true,verlauf:true});
-  assert.equal(HUB_SEITE,'https://tbarchitekten.github.io/hub/');
+  assert.equal(HUB_SEITE,'https://tbarchitekten.github.io/pages/');
 });
 
 test('Migration des Hub: nur ergänzt, Termine nur für Mitglieder lesbar, entfernte Zugänge zählen nicht, Bernried verbunden',()=>{
@@ -83,8 +83,8 @@ test('Werkzeug: Meilensteine, PDF, Text für die Bauherrschaft, Ausgabe für die
     {id:'i2',phase:'',is_archived:true,state:{tasks:[{id:'m9',type:'milestone',name:'Alt',start:'2026-01-01'}]}}];
   assert.deepEqual(K.meilensteine(inst),[{id:'i1:m2',titel:'LPH 3 · Kick-off',datum:'2027-01-11'},{id:'i1:m1',titel:'LPH 3 · Freigabe Entwurf',datum:'2027-03-30'}]);
   assert.deepEqual(K.pdfs([{id:'a',name:'A.pdf',created_at:'2026-12-01'},{id:'b',name:'B.dwg',created_at:'2026-12-05'},{id:'c',name:'C',mime_type:'application/pdf',created_at:'2026-12-03'}]).map(f=>f.id),['c','a']);
-  const text=K.zugangText({projekt:'Testhaus',name:'Ana Beispiel',email:'ana@example.org',startpasswort:'abc-def-ghk-mnp',seite:'https://tbarchitekten.github.io/hub/'});
-  assert.match(text,/^Guten Tag Ana Beispiel,\n\nhier ist Ihr Zugang zum Projekt-Hub «Testhaus»:\nhttps:\/\/tbarchitekten\.github\.io\/hub\/\n\nE-Mail: ana@example\.org\nStartpasswort: abc-def-ghk-mnp\n\nBeim ersten Anmelden legen Sie ein eigenes Passwort fest\./);
+  const text=K.zugangText({projekt:'Testhaus',name:'Ana Beispiel',email:'ana@example.org',startpasswort:'abc-def-ghk-mnp',seite:'https://tbarchitekten.github.io/pages/'});
+  assert.match(text,/^Guten Tag Ana Beispiel,\n\nhier ist Ihr Zugang zum Projekt-Hub «Testhaus»:\nhttps:\/\/tbarchitekten\.github\.io\/pages\/\n\nE-Mail: ana@example\.org\nStartpasswort: abc-def-ghk-mnp\n\nBeim ersten Anmelden legen Sie ein eigenes Passwort fest\./);
   assert.match(K.zugangText({email:'x@example.org',seite:'s'}),/Ihr Passwort: wie bisher/);
   assert.deepEqual(K.ausgabeZeile({label:'Planstand 08.12.2026',datum:'2026-12-08',titel:['Grundriss EG','Schnitt A-A']}),
     {datum:'2026-12-08',anlass:'Projekt-Hub: Planstand 08.12.2026',meilenstein:'',empfaenger:'Bauherrschaft (Projekt-Hub)',formate:'PDF',
@@ -122,7 +122,7 @@ test('Seite des Hub: nur Veröffentlichtes, der aktuelle Planstand, Termine, Kon
 });
 
 test('Seite und Werkzeug: nur öffentliche Schlüssel, Anmeldung je Person, kurze Links; Einbindung in Work',()=>{
-  const hub=read('hub/hub.js'),html=read('hub/index.html'),werkzeug=read('projekt-hub.js'),work=read('app/work.js'),shell=read('app/shell.js');
+  const hub=read('pages/hub.js'),html=read('pages/index.html'),werkzeug=read('projekt-hub.js'),work=read('app/work.js'),shell=read('app/shell.js');
   assert.match(hub,/const HUB_KEY='sb_publishable_[A-Za-z0-9_]+';/);
   assert.doesNotMatch(hub+werkzeug,/service_role|sb_secret_/);
   assert.match(hub,/sb\.auth\.signInWithPassword\(\{email:form\.email\.value\.trim\(\),password:form\.passwort\.value\}\)/);

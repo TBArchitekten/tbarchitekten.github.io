@@ -71,4 +71,4 @@ export function bereicheAus(alt, neu) {
 }
 
 /** Die Seite des Hub, die die Bauherrschaft öffnet. */
-export const HUB_SEITE = "https://tbarchitekten.github.io/hub/";
+export const HUB_SEITE = "https://tbarchitekten.github.io/pages/";

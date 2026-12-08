@@ -45,7 +45,7 @@ test('Hub: anmelden, eigenes Passwort, dann der Planstand, Termine, Dokumente, V
       hub_termine:[{project_id:'h1',titel:'Freigabe Entwurf',datum:'2099-03-30',hinweis:''},{project_id:'h1',titel:'Kick-off',datum:'2020-01-11',hinweis:''}],
       timeline_events:[{id:'e1',project_id:'h1',event_date:'2026-12-08',category:'planstand',title:'Planstand 08.12.2026',description:'1 Plan im Hub'}]
     }});
-  await page.goto(adresse('hub/'));
+  await page.goto(adresse('pages/'));
   try{
     const form=page.locator('#hubAnmelden');await form.waitFor();
     await form.locator('input[name="email"]').fill('ana@example.org');await form.locator('input[name="passwort"]').fill('falsch');
@@ -86,11 +86,11 @@ test('Werkzeug im Office: Status lesen, Zugang anlegen, Text für die Bauherrsch
   const aufrufe=[];
   let status={hub:{slug:'101-beispielhaus',name:'Beispielhaus',bereiche:{plaene:true,dokumente:true,termine:true,verlauf:true},status:'aktiv'},
     zugaenge:[{user_id:'22222222-2222-4222-8222-222222222222',name:'Bea Muster',email:'bea@example.org',rolle:'bauherr',gruppe:false,entfernt_am:null,angemeldet_am:null,passwort_offen:true}],
-    planstand:null,termine:[],darf_verwalten:true,seite:'https://tbarchitekten.github.io/hub/'};
+    planstand:null,termine:[],darf_verwalten:true,seite:'https://tbarchitekten.github.io/pages/'};
   await page.route(/mmrteayudgywutghpdev\.supabase\.co\/functions\/v1\/hub-office/,async r=>{
     const body=JSON.parse(r.request().postData()||'{}');aufrufe.push({...body,auth:r.request().headers().authorization||''});
     let antwort=status;
-    if(body.action==='zugang_anlegen')antwort={email:body.email,name:body.name,rolle:body.rolle,startpasswort:'abc-def-ghk-mnp',bestehendes_konto:false,seite:'https://tbarchitekten.github.io/hub/'};
+    if(body.action==='zugang_anlegen')antwort={email:body.email,name:body.name,rolle:body.rolle,startpasswort:'abc-def-ghk-mnp',bestehendes_konto:false,seite:'https://tbarchitekten.github.io/pages/'};
     if(body.action==='termine')antwort={termine:body.termine.length};
     await r.fulfill({status:200,contentType:'application/json',body:JSON.stringify(antwort)});
   });
@@ -111,7 +111,7 @@ test('Werkzeug im Office: Status lesen, Zugang anlegen, Text für die Bauherrsch
     await form.locator('button[type="submit"]').click();
     await page.locator('[data-zugang-text]').waitFor();
     const zugang=await page.locator('[data-zugang-text]').innerText();
-    assert.match(zugang,/Guten Tag Ana Beispiel,[\s\S]*https:\/\/tbarchitekten\.github\.io\/hub\/[\s\S]*Startpasswort: abc-def-ghk-mnp/);
+    assert.match(zugang,/Guten Tag Ana Beispiel,[\s\S]*https:\/\/tbarchitekten\.github\.io\/pages\/[\s\S]*Startpasswort: abc-def-ghk-mnp/);
     assert.deepEqual(aufrufe.find(a=>a.action==='zugang_anlegen'),{action:'zugang_anlegen',projekt:P,name:'Ana Beispiel',email:'ana@example.org',rolle:'bauherr',auth:aufrufe[0].auth});
     await page.locator('form[data-form="termine"] input[name="termin"]').check();
     await page.locator('form[data-form="termine"] button[type="submit"]').click();

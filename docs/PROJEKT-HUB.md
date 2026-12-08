@@ -4,7 +4,7 @@ Stand: 08.12.2026 (Phase 1). Auftrag: Gari, 07.12.2026: «Tienes mi OK hazlo com
 
 ## Was es ist
 
-Eine Seite für die Bauherrschaft je Projekt, unter einer Adresse für alle: **https://tbarchitekten.github.io/hub/**.
+Eine Seite für die Bauherrschaft je Projekt, unter einer Adresse für alle: **https://tbarchitekten.github.io/pages/**.
 - Jede Person meldet sich mit ihrem eigenen Zugang an (E-Mail und Passwort).
 - Beim ersten Anmelden legt sie ein eigenes Passwort fest.
 - Danach sieht sie nur die Projekte, für die sie einen Zugang hat.
@@ -88,7 +88,7 @@ Passwort vergessen: die Projektleitung setzt im Werkzeug ein neues Startpasswort
 - Hub, Funktion: `hub/supabase/functions/hub-office/` (`index.ts`, Regeln in `logik.mjs`).
   - Bereitgestellt über den Supabase-Connector; `verify_jwt` ist aus, weil die Funktion die Anmeldung beim Office selbst prüft.
 - Office: `projekt-hub.html`, `projekt-hub.js`, `projekt-hub-kern.js`, `projekt-hub.css`; in Work der Reiter «Projekt-Hub» (`app/work.js`, `app/shell.js`).
-- Seite: `hub/index.html`, `hub/hub.js`, `hub/hub-kern.js`, `hub/hub.css`.
+- Seite: `pages/index.html`, `pages/hub.js`, `pages/hub-kern.js`, `pages/hub.css` (Adresse `/pages/`, Garis Wunsch vom 08.12.).
 - Tests: `tests/office-projekt-hub.test.mjs` und `tests/browser/office-projekt-hub.chromium.mjs`.
 
 ## Phase 2 (noch nicht gebaut)
@@ -99,4 +99,4 @@ Passwort vergessen: die Projektleitung setzt im Werkzeug ein neues Startpasswort
   - Die Projektleitung bestätigt «entschieden».
 - **Fragen:** Fragen der Bauherrschaft gehen in «Braucht Sie» oder in die Klärungsliste.
 - **Projektverlauf:** auch aus dem Office (Entscheidungen, Termine).
-- **Die alte Seite `/Bernried/`:** auf `/hub/` umleiten, sobald ihr Repository in der Sitzung ist; danach die Gruppenzugänge entfernen.
+- **Die alte Seite `/Bernried/`:** auf `/pages/` umleiten, sobald ihr Repository in der Sitzung ist; danach die Gruppenzugänge entfernen.

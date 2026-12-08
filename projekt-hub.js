@@ -1,5 +1,5 @@
 /* TBA Office · Projekt-Hub (08.12.2026, Claude; Gari, 07.12.2026: «Tienes mi OK hazlo como propones»).
-   Das Werkzeug pflegt die Seite des Projekts für die Bauherrschaft (tbarchitekten.github.io/hub/): Hub anlegen, festlegen,
+   Das Werkzeug pflegt die Seite des Projekts für die Bauherrschaft (tbarchitekten.github.io/pages/): Hub anlegen, festlegen,
    was die Bauherrschaft sieht, Zugänge anlegen und entfernen, einen Planstand aus PDF des Desktops veröffentlichen und
    Meilensteine des Terminplans «für den Bauherrn» zeigen. Der Hub ist ein eigenes Supabase-Projekt; seine Funktion
    hub-office prüft die Anmeldung im Office und lässt Verwalten nur der Projektleitung oder einem Admin zu. Nach einem
