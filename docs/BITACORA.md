@@ -25,7 +25,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: node grün (die Migration löscht genau diesen einen Eintrag, ohne DROP, DELETE oder ALTER).
 - Quedó pendiente o sin probar: nichts. Ohne Nutzen, aber harmlos, bleiben die private Kennung des Läufers und ihre Prüffunktion (nur für den Dienst); entfernen nur mit Garis OK.
 - Riesgos o decisiones que necesitan a Gari: keine.
-- PR: (folgt)
+- PR: #332
 
 ### 2026-12-08 · CI: alle Browser-Tests laufen mit; /hub/ führt zu /pages/ · Claude
 - Qué cambió y por qué: Beim Prüfen der Wartezeit fiel auf, dass sechs Browser-Tests in keinem Workflow standen (Chat-Eingabe, Aufgabenwoche, Kontaktzeiten, Listen aus Excel, Muster-Vorschläge, Soll-Termine im Terminplan); lokal sind alle grün, jetzt laufen sie in der CI mit. Ein neuer Test prüft, dass jeder Browser-Test in einem Workflow steht. Die alte Adresse `/hub/` (bis 08.12. die Seite für die Bauherrschaft) führt mit ihren Parametern zu `/pages/`.
