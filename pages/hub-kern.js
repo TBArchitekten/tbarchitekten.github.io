@@ -14,6 +14,13 @@ function passwortFehler(a,b){
   if(a!==b)return 'Die beiden Eingaben sind nicht gleich.';
   return '';
 }
+// Antwort der Anmeldung beim Speichern des eigenen Passworts, in Worten für die Bauherrschaft.
+function speicherFehler(error){
+  const code=String(error?.code||''),text=String(error?.message||'');
+  if(code==='weak_password'||/weak|leaked|pwned|easy to guess/i.test(text))return 'Dieses Passwort ist zu leicht zu erraten oder schon einmal bekannt geworden. Bitte ein anderes wählen.';
+  if(code==='same_password'||/should be different|same/i.test(text))return 'Bitte ein anderes Passwort als das Startpasswort wählen.';
+  return 'Das Passwort konnte nicht gespeichert werden.';
+}
 const KATEGORIE={plaene:'Pläne',dokumente:'Dokumente',terminplan:'Terminplan'};
 const ART={praesentation:'Präsentation',protokoll:'Protokoll',plan:'Plan',terminplan:'Terminplan',sonstiges:'Dokument'};
 // Was die Bauherrschaft sieht: nur Veröffentlichtes. Pläne: der aktuelle Planstand (ohne Planstand alle Pläne);
@@ -42,5 +49,5 @@ function kontaktZeilen(kontakt){
 // Kopfzeile des Planstands: das Datum nur, wenn es nicht schon in der Bezeichnung steht.
 function standZeile(stand){const label=String(stand?.label||'').trim(),d=datumLang(stand?.stand_date);return d&&!label.includes(d)?(label?label+' · '+d:d):label}
 function sichererLink(url){try{const u=new URL(String(url||''));return u.protocol==='https:'?u.href:''}catch{return ''}}
-return Object.freeze({datumLang,heute,passwortFehler,KATEGORIE,ART,ordnen,termineOrdnen,kontaktZeilen,standZeile,sichererLink});
+return Object.freeze({datumLang,heute,passwortFehler,speicherFehler,KATEGORIE,ART,ordnen,termineOrdnen,kontaktZeilen,standZeile,sichererLink});
 });
