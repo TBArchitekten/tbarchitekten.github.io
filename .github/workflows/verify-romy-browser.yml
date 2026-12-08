@@ -132,3 +132,7 @@ jobs:
         env:
           CI: 'true'
         run: node --test tests/browser/office-warten-sichtbar.chromium.mjs
+      - name: Bisher nicht in der CI (08.12.2026 nachgetragen) – Chat-Eingabe, Aufgabenwoche, Kontaktzeiten, Listen aus Excel, Muster-Vorschläge, Soll-Termine im Terminplan – with a synthetic Supabase
+        env:
+          CI: 'true'
+        run: node --test tests/browser/office-chat-eingabe.chromium.mjs tests/browser/office-aufgaben-woche.chromium.mjs tests/browser/office-kontaktzeiten.chromium.mjs tests/browser/office-listen-excel.chromium.mjs tests/browser/office-muster-vorschlaege.chromium.mjs tests/browser/office-terminplan-heute-soll.chromium.mjs

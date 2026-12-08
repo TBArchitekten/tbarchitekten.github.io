@@ -17,6 +17,16 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-08 · CI: alle Browser-Tests laufen mit; /hub/ führt zu /pages/ · Claude
+- Qué cambió y por qué: Beim Prüfen der Wartezeit fiel auf, dass sechs Browser-Tests in keinem Workflow standen (Chat-Eingabe, Aufgabenwoche, Kontaktzeiten, Listen aus Excel, Muster-Vorschläge, Soll-Termine im Terminplan); lokal sind alle grün, jetzt laufen sie in der CI mit. Ein neuer Test prüft, dass jeder Browser-Test in einem Workflow steht. Die alte Adresse `/hub/` (bis 08.12. die Seite für die Bauherrschaft) führt mit ihren Parametern zu `/pages/`.
+- Archivos: `.github/workflows/verify-romy-browser.yml`, `hub/index.html` (neu), `tests/office-ci-vollstaendig.test.mjs` (neu); `deploy-functions.yml` und `retire-functions.yml` zeigen die Version der Supabase-CLI.
+- Base de datos: ninguna.
+- Deploy de funciones: ninguno.
+- Cómo se probó: node grün; die sechs Browser-Tests lokal 13 grün.
+- Quedó pendiente o sin probar: beide Workflows für Funktionen nehmen die neueste Supabase-CLI und `--project-ref`; die CLI meldet, dass die Option mit v4 entfällt. Vor v4 auf `--remote` umstellen oder die Version festlegen (der erste Lauf mit der Versionszeile zeigt, welche gerade läuft).
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: #331
+
 ### 2026-12-08 · Alter Assistent entfernt: office-assistant, sein Transport und der Läufer der Missionen · Claude
 - Qué cambió y por qué: Gari (08.12., 12:41) zu «retirar office-assistant»: «si, retíralo». Seit dem 23.11.2026 ließ er sich nicht mehr wählen (die Seite setzt immer den gemeinsamen Motor und löscht eine alte Wahl), Code und Funktion lagen trotzdem noch da. Entfernt: `app/office-assistant.js` und `app/romy-transport.js` (nicht mehr geladen), der Rückweg in `app/app.js` (`office91`; Uploads immer in `isabella-uploads`, wie schon seit dem 23.11.), die Funktionen `office-assistant` und `office-romy-mission-runner` (Ordner und `supabase/config.toml`) und die Prüfungen, die nur ihnen galten. Neu: Workflow `retire-functions.yml` mit der Liste `supabase/retired-functions.txt` (dazu `office-messung`, die vorübergehende Messung der Antwortzeiten); er nimmt nur Namen aus der Liste, die hier keinen Ordner mehr haben, und prüft danach, dass sie weg sind. Der Deploy-Workflow schlägt jetzt `isabella-chat` vor.
 - Archivos: gelöscht `app/office-assistant.js`, `app/romy-transport.js`, `supabase/functions/office-assistant/`, `supabase/functions/office-romy-mission-runner/`, `tests/office-romy-runtime.test.mjs`, `tests/office-romy-research-recall.test.mjs`, `tests/office-romy-time-and-attachment.test.mjs`; geändert `app/app.js`, `app/index.html`, `supabase/config.toml`, `.github/workflows/deploy-functions.yml`, `docs/ESTADO.md`, `docs/PROJEKTWISSEN.md` und 15 Tests (Prüfungen der Tabellen, Karten und der App bleiben); neu `.github/workflows/retire-functions.yml`, `supabase/retired-functions.txt`, `tests/office-funktionen-entfernt.test.mjs`.
