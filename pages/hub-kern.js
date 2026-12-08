@@ -24,14 +24,16 @@ function speicherFehler(error){
 const KATEGORIE={plaene:'Pläne',dokumente:'Dokumente',terminplan:'Terminplan'};
 const ART={praesentation:'Präsentation',protokoll:'Protokoll',plan:'Plan',terminplan:'Terminplan',sonstiges:'Dokument'};
 // Was die Bauherrschaft sieht: nur Veröffentlichtes. Pläne: der aktuelle Planstand (ohne Planstand alle Pläne);
-// Dokumente: alles Übrige, das Neueste zuerst.
+// Terminplan: unter «Termine» (wie in der Datenbank, Bereich termine); Dokumente: alles Übrige, das Neueste zuerst.
 function ordnen(dokumente,staende){
   const sichtbar=(Array.isArray(dokumente)?dokumente:[]).filter(d=>d&&d.is_published!==false);
   const aktuell=(Array.isArray(staende)?staende:[]).find(s=>s.is_current&&s.category==='plaene')||null;
   const plaeneAlle=sichtbar.filter(d=>d.category==='plaene');
   const plaene=(aktuell?plaeneAlle.filter(d=>d.stand_id===aktuell.id):plaeneAlle).sort((a,b)=>(a.sort_order||0)-(b.sort_order||0)||String(a.title).localeCompare(String(b.title),'de'));
-  const weitere=sichtbar.filter(d=>d.category!=='plaene').sort((a,b)=>String(b.document_date||'').localeCompare(String(a.document_date||''))||String(a.title).localeCompare(String(b.title),'de'));
-  return {stand:aktuell,plaene,dokumente:weitere};
+  const neuesteZuerst=(a,b)=>String(b.document_date||'').localeCompare(String(a.document_date||''))||String(a.title).localeCompare(String(b.title),'de');
+  const terminplan=sichtbar.filter(d=>d.category==='terminplan').sort(neuesteZuerst);
+  const weitere=sichtbar.filter(d=>d.category!=='plaene'&&d.category!=='terminplan').sort(neuesteZuerst);
+  return {stand:aktuell,plaene,terminplan,dokumente:weitere};
 }
 // Termine: was noch kommt zuerst (nach Datum), Vergangenes danach (das Jüngste zuerst).
 function termineOrdnen(termine,tag=heute()){
@@ -45,9 +47,9 @@ function kontaktZeilen(kontakt){
   const k=kontakt&&typeof kontakt==='object'?kontakt:{};
   return KONTAKT.map(([key,name])=>[name,String(k[key]??'').trim(),key]).filter(([,wert])=>wert);
 }
-// Ein Link nach außen nur mit https.
 // Kopfzeile des Planstands: das Datum nur, wenn es nicht schon in der Bezeichnung steht.
 function standZeile(stand){const label=String(stand?.label||'').trim(),d=datumLang(stand?.stand_date);return d&&!label.includes(d)?(label?label+' · '+d:d):label}
+// Ein Link nach außen nur mit https.
 function sichererLink(url){try{const u=new URL(String(url||''));return u.protocol==='https:'?u.href:''}catch{return ''}}
 return Object.freeze({datumLang,heute,passwortFehler,speicherFehler,KATEGORIE,ART,ordnen,termineOrdnen,kontaktZeilen,standZeile,sichererLink});
 });

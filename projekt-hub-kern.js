@@ -1,4 +1,4 @@
-/* TBA Office · Projekt-Hub · Regeln ohne Oberfläche (08.12.2026, Claude). Für projekt-hub.js und die Tests. */
+/* TBA Office · Pages (früher Projekt-Hub) · Regeln ohne Oberfläche (08.12.2026, Claude). Für projekt-hub.js und die Tests. */
 (function(root,factory){
   const api=factory();
   if(typeof module==='object'&&module.exports)module.exports=api;
@@ -36,16 +36,16 @@ function groesse(bytes){const n=Number(bytes)||0;return n>=1048576?(n/1048576).t
 // Der Text, den die Projektleitung der Bauherrschaft persönlich schickt (das Office verschickt keine E-Mails).
 function zugangText({projekt,name,email,startpasswort,seite}){
   const anrede=name?'Guten Tag '+name+',':'Guten Tag,';
-  return [anrede,'','hier ist Ihr Zugang zum Projekt-Hub'+(projekt?' «'+projekt+'»':'')+':',seite,'','E-Mail: '+email,
+  return [anrede,'','hier ist Ihr Zugang zu Pages'+(projekt?', der Seite Ihres Projekts «'+projekt+'»':'')+':',seite,'','E-Mail: '+email,
     startpasswort?'Startpasswort: '+startpasswort:'Ihr Passwort: wie bisher',
     ...(startpasswort?['','Beim ersten Anmelden legen Sie ein eigenes Passwort fest.']:[]),'','Viele Grüße'].join('\n');
 }
 // Eine Zeile für die Liste «Ausgaben»: die Planliste liest Datum und Anlass von dort.
 function ausgabeZeile({label,datum,titel}){
   const liste=(Array.isArray(titel)?titel:[]).map(t=>String(t||'').trim()).filter(Boolean);
-  return {datum:gueltig(datum)?datum:'',anlass:'Projekt-Hub: '+String(label||'Planstand').trim(),meilenstein:'',
-    empfaenger:'Bauherrschaft (Projekt-Hub)',formate:'PDF',inhalt:liste.join(' · ').slice(0,4000),versandweg:'Projekt-Hub',
-    nachweis:'Projekt-Hub · '+String(label||'Planstand').trim()};
+  return {datum:gueltig(datum)?datum:'',anlass:'Pages: '+String(label||'Planstand').trim(),meilenstein:'',
+    empfaenger:'Bauherrschaft (Pages)',formate:'PDF',inhalt:liste.join(' · ').slice(0,4000),versandweg:'Pages',
+    nachweis:'Pages · '+String(label||'Planstand').trim()};
 }
 const ROLLE={bauherr:'Bauherrschaft',fachplaner:'Fachplanung',buero:'Büro'};
 function zugangStand(z){

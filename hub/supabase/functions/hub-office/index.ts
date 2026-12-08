@@ -1,11 +1,13 @@
-// Projekt-Hub · hub-office (08.12.2026, Claude; Gari, 07.12.2026: «Tienes mi OK hazlo como propones»).
-// Läuft im Supabase-Projekt des Hub (nicht im Office). Das Werkzeug «Projekt-Hub» im TBA Office ruft sie mit der
+// Pages (früher Projekt-Hub; Name seit 08.12.2026, Gari) · hub-office (08.12.2026, Claude; Gari, 07.12.2026: «Tienes mi OK
+// hazlo como propones»). Die Vorschau (08.12.2026, Gari: «no pude entrar a ver una») zeigt jedem, der das Projekt im Office
+// lesen kann, die Seite so, wie die Bauherrschaft sie sieht: dieselben Regeln wie in der Datenbank (sichtbareDokumente).
+// Läuft im Supabase-Projekt von Pages (nicht im Office). Das Werkzeug «Pages» im TBA Office ruft sie mit der
 // Anmeldung der Person im Office auf; die Funktion prüft diese Anmeldung beim Office selbst (Konto, aktives Mitglied,
 // Projekt lesbar) und lässt Verwalten nur der Projektleitung des Projekts oder einem Admin des Office zu. Erst dann
 // schreibt sie mit der Service-Rolle des Hub. Dateien holt sie mit derselben Anmeldung aus dem Desktop des Office
 // (dort prüft die Datenbank des Office den Zugriff). Kein geteiltes Geheimnis, keine Schlüssel im Browser.
 import { createClient } from "npm:@supabase/supabase-js@2.57.0";
-import { ROLLEN, HUB_SEITE, slugAus, startpasswort, pruefeEmail, dateiname, istTag, pruefeTermine, bereicheAus } from "./logik.mjs";
+import { ROLLEN, HUB_SEITE, slugAus, startpasswort, pruefeEmail, dateiname, istTag, pruefeTermine, bereicheAus, sichtbareDokumente } from "./logik.mjs";
 
 const OFFICE_URL = "https://ynzsbemisjvfgbqcqliq.supabase.co";
 const OFFICE_KEY = "sb_publishable_A59RSOlLQ71V8hEnexaLZA_GFSyMIgR";
@@ -22,8 +24,8 @@ const MELDUNG: Record<string, string> = {
   office_anmeldung: "Bitte im Office neu anmelden.",
   kein_mitglied: "Kein aktiver Zugang zum Office.",
   kein_projekt: "Dieses Projekt ist für dieses Konto nicht sichtbar.",
-  nur_projektleitung: "Den Projekt-Hub verwaltet die Projektleitung (oder ein Admin).",
-  kein_hub: "Für dieses Projekt gibt es noch keinen Hub.",
+  nur_projektleitung: "Pages verwaltet die Projektleitung (oder ein Admin).",
+  kein_hub: "Für dieses Projekt gibt es noch keine Seite in Pages.",
 };
 function cors(origin: string | null) {
   return {
@@ -61,7 +63,7 @@ async function pruefeOffice(token: string, projektId: string): Promise<Pruefung>
 function verwalten(p: Pruefung) { if (!p.darfVerwalten) throw new Fehler(403, "nur_projektleitung", MELDUNG.nur_projektleitung); }
 // deno-lint-ignore no-explicit-any
 const muss = (r: { data: any; error: unknown }, was: string): any => {
-  if (r.error) { console.error("hub_office_" + was, (r.error as { message?: string })?.message || r.error); throw new Fehler(500, "hub_fehler", "Der Hub konnte das gerade nicht speichern."); }
+  if (r.error) { console.error("hub_office_" + was, (r.error as { message?: string })?.message || r.error); throw new Fehler(500, "hub_fehler", "Pages konnte das gerade nicht speichern."); }
   return r.data;
 };
 async function hubProjekt(officeId: string) {
@@ -241,7 +243,7 @@ async function planUebernehmen(p: Pruefung, token: string, a: Record<string, unk
   if (bytes.byteLength > MAX_DATEI) throw new Fehler(413, "zu_gross", "Die Datei ist größer als 60 MB.");
   const pfad = h.slug + "/plaene/" + stand.id + "/" + crypto.randomUUID().slice(0, 8) + "-" + dateiname(datei.name);
   const up = await hub.storage.from(BUCKET).upload(pfad, bytes, { contentType: datei.mime_type || "application/pdf", upsert: false });
-  if (up.error) throw new Fehler(500, "hub_fehler", "Die Datei konnte im Hub nicht gespeichert werden.");
+  if (up.error) throw new Fehler(500, "hub_fehler", "Die Datei konnte in Pages nicht gespeichert werden.");
   const titel = String(a.titel ?? "").replace(/\s+/g, " ").trim().slice(0, 200) || String(datei.name).replace(/\.[a-z0-9]{1,8}$/i, "");
   const anzahl = (muss(await hub.from("documents").select("id").eq("stand_id", stand.id), "anzahl") || []).length;
   const d = muss(await hub.from("documents").insert({ project_id: h.id, category: "plaene", title: titel, file_path: pfad, stand_id: stand.id,
@@ -257,9 +259,38 @@ async function planstandFreigeben(p: Pruefung, a: Record<string, unknown>) {
   muss(await hub.from("document_stands").update({ is_current: false }).eq("project_id", h.id).eq("category", "plaene").neq("id", stand.id).select("id"), "alt");
   muss(await hub.from("document_stands").update({ is_current: true, updated_at: new Date().toISOString() }).eq("id", stand.id).select("id"), "aktuell");
   const ev = muss(await hub.from("timeline_events").insert({ project_id: h.id, event_date: stand.stand_date, category: "planstand",
-    title: stand.label, description: docs.length + (docs.length === 1 ? " Plan" : " Pläne") + " im Hub" }).select("id").single(), "verlauf");
+    title: stand.label, description: docs.length + (docs.length === 1 ? " Plan veröffentlicht" : " Pläne veröffentlicht") }).select("id").single(), "verlauf");
   muss(await hub.from("timeline_event_documents").insert(docs.map((d: { id: string }, i: number) => ({ event_id: ev.id, document_id: d.id, sort_order: i }))).select("event_id"), "verlauf_dokumente");
   return { planstand: { id: stand.id, label: stand.label, datum: stand.stand_date, plaene: docs.length }, titel: docs.map((d: { title: string }) => d.title) };
+}
+
+// Vorschau: die Seite des Projekts so, wie die Bauherrschaft sie sieht (veröffentlicht, eingeschaltete Bereiche).
+async function vorschau(p: Pruefung) {
+  const h = await brauchtHub(p.projekt.id);
+  const b = bereicheAus(h.bereiche, null) as Record<string, boolean>;
+  // deno-lint-ignore no-explicit-any
+  const leer: Promise<any> = Promise.resolve({ data: [], error: null });
+  const [d, s, t, v] = await Promise.all([
+    hub.from("documents").select("id,category,title,file_path,stand_id,sort_order,is_published,document_kind,document_date").eq("project_id", h.id),
+    b.plaene ? hub.from("document_stands").select("id,category,label,stand_date,is_current").eq("project_id", h.id) : leer,
+    b.termine ? hub.from("hub_termine").select("titel,datum,hinweis").eq("project_id", h.id) : leer,
+    b.verlauf ? hub.from("timeline_events").select("id,event_date,category,title,description").eq("project_id", h.id).order("event_date", { ascending: false }).limit(60) : leer,
+  ]);
+  let bild = "";
+  if (h.landing_path) { const { data } = await hub.storage.from(BUCKET).createSignedUrl(h.landing_path, 3600); bild = data?.signedUrl || ""; }
+  return { projekt: { name: h.project_name, d5_url: h.d5_url || null, contact: h.contact || {}, bereiche: b }, bild,
+    dokumente: sichtbareDokumente(muss(d, "vorschau_dokumente") || [], b), staende: muss(s, "vorschau_staende") || [],
+    termine: muss(t, "vorschau_termine") || [], verlauf: muss(v, "vorschau_verlauf") || [] };
+}
+// Eine Datei der Vorschau: nur, wenn die Bauherrschaft sie sieht; der Link gilt fünf Minuten.
+async function vorschauDatei(p: Pruefung, pfad: string) {
+  const h = await brauchtHub(p.projekt.id);
+  if (!pfad || pfad.length > 600) throw new Fehler(400, "datei", "Unbekannte Datei.");
+  const d = muss(await hub.from("documents").select("category,is_published,file_path").eq("project_id", h.id).eq("file_path", pfad), "vorschau_datei") || [];
+  if (!sichtbareDokumente(d, bereicheAus(h.bereiche, null)).length) throw new Fehler(404, "datei", "Diese Datei sieht die Bauherrschaft nicht.");
+  const { data, error } = await hub.storage.from(BUCKET).createSignedUrl(pfad, 300);
+  if (error || !data?.signedUrl) throw new Fehler(500, "hub_fehler", "Die Datei konnte gerade nicht geöffnet werden.");
+  return { url: data.signedUrl };
 }
 
 Deno.serve(async (req: Request) => {
@@ -284,11 +315,13 @@ Deno.serve(async (req: Request) => {
       case "planstand_anlegen": return antwort(await planstandAnlegen(p, a), 200, origin);
       case "plan_uebernehmen": return antwort(await planUebernehmen(p, token, a), 200, origin);
       case "planstand_freigeben": return antwort(await planstandFreigeben(p, a), 200, origin);
+      case "vorschau": return antwort(await vorschau(p), 200, origin);
+      case "vorschau_datei": return antwort(await vorschauDatei(p, String(a.pfad ?? "")), 200, origin);
       default: throw new Fehler(400, "action", "Unbekannte Aktion.");
     }
   } catch (e) {
     if (e instanceof Fehler) return antwort({ error: e.code, message: e.message }, e.status, origin);
     console.error("hub_office_failed", e instanceof Error ? e.message : String(e));
-    return antwort({ error: "fehler", message: "Der Hub konnte das gerade nicht erledigen." }, 500, origin);
+    return antwort({ error: "fehler", message: "Pages konnte das gerade nicht erledigen." }, 500, origin);
   }
 });

@@ -1,4 +1,4 @@
-// Projekt-Hub · reine Regeln der Funktion hub-office (08.12.2026). Ohne Netz und ohne Datenbank, damit sie geprüft
+// Pages (früher Projekt-Hub) · reine Regeln der Funktion hub-office (08.12.2026). Ohne Netz und ohne Datenbank, damit sie geprüft
 // werden können (tests/office-projekt-hub.test.mjs).
 
 export const BEREICHE = Object.freeze(["plaene", "dokumente", "termine", "verlauf"]);
@@ -63,6 +63,17 @@ export function pruefeTermine(liste) {
   return out;
 }
 
+/** Zu welchem Bereich ein Dokument gehört (wie private.hub_dokument_bereich in der Datenbank). */
+export function bereichVon(kategorie) {
+  return kategorie === "plaene" ? "plaene" : kategorie === "terminplan" ? "termine" : "dokumente";
+}
+
+/** Was die Bauherrschaft von den Dokumenten sieht: veröffentlicht und im eingeschalteten Bereich (wie die Datenbank). */
+export function sichtbareDokumente(dokumente, bereiche) {
+  const b = bereicheAus(bereiche, null);
+  return (Array.isArray(dokumente) ? dokumente : []).filter(d => d && d.is_published === true && b[bereichVon(d.category)]);
+}
+
 /** Was veröffentlicht ist: nur bekannte Bereiche, jeweils ja oder nein; Fehlendes bleibt, wie es war. */
 export function bereicheAus(alt, neu) {
   const out = {};
@@ -70,5 +81,5 @@ export function bereicheAus(alt, neu) {
   return out;
 }
 
-/** Die Seite des Hub, die die Bauherrschaft öffnet. */
+/** Die Seite (Pages), die die Bauherrschaft öffnet. */
 export const HUB_SEITE = "https://tbarchitekten.github.io/pages/";
