@@ -28,7 +28,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: node grün (854; neu: Zahlen, Meilensteintabelle und Vorlauftabelle gegen das Muster, Beschriftungen gegen den Code, Abbildungen aktuell); Seite am Desktop und bei 390 px angesehen, ohne Konsolenfehler.
 - Quedó pendiente o sin probar: Tippfehler im Namen von M08 der Vorlage LPH 5 v0.3 («Fortschriebenen …»): Korrektur nur mit neuer Vorlagenversion (Migration), Gari entscheidet.
 - Riesgos o decisiones que necesitan a Gari: keine.
-- PR: (folgt)
+- PR: #335
 
 ### 2026-12-08 · Bauzeitenplan (LPH 8): aus der Kostenberechnung, Vorläufe so spät wie möglich, Bauherren-Ansicht · Claude
 - Qué cambió y por qué: Gari (08.12., 20:43): «Integra el Bauzeitplan tal como lo propones … has una investigación exhaustiva de lo que hacen las otras herramientas … tiene que ser mejor que las otras herramientas … analiza en conjunto con office». Recherche (NOVA AVA, California, MS Project, Powerproject, Capmo, CoConstruct/Buildertrend, Lean, ALICE/nPlan; Entwurf im Projekt-Doc `tba-office-bauzeitenplan`) und Umsetzung:
