@@ -96,7 +96,13 @@
     <li>Wird die Position gelöscht, hängt die Frage an ihrer Kostengruppe.</li>
   </ul>
   <h3>Nach Gewerken</h3>
-  <p>Das Kürzel in der Spalte <strong>GW</strong> ordnet eine Position einem Gewerk zu, wie im Büro-Excel (etwa BM, PU, MA). <strong>Gewerke</strong> zeigt dieselben Positionen je Gewerk mit Summen, etwa für die spätere Vergabe; die Summe bleibt dieselbe wie nach Kostengruppen. Die Namen der Gewerke werden in «Quellen» eingetragen, und der Bericht enthält eine Zusammenstellung nach Gewerken.</p>
+  <p>Ein Gewerk ist die Vergabeeinheit, nicht die Kostengruppe: KG 331 kann im selben Haus Rohbau (BM, Stahlbeton im UG) und Holzbau (ZI, Holzrahmen im EG und OG) sein. Das Kürzel in der Spalte <strong>GW</strong> ordnet eine Position einem Gewerk zu, wie im Büro-Excel (etwa BM, PU, MA).</p>
+  <ul>
+    <li><strong>Steht in GW nichts, schlägt die Regel das Gewerk vor</strong>, aus Kostengruppe und Bezeichnung (auch der Titel des Elements zählt): grau in der Spalte, mit dem Grund im Hinweis, wenn man darauf zeigt. «?» heißt: nur die Kostengruppe passt, bitte prüfen. Beispiele: 331 mit «Holzrahmen» → ZI, mit «Stahlbeton» → BM; 335 mit «Putz» → PU, mit «Metall» → FA; 353 mit «Estrich» → ES, mit «Parkett» → BO.</li>
+    <li><strong>Eintragen legt das Gewerk fest</strong> und gilt vor dem Vorschlag. «--» heißt ausdrücklich ohne Gewerk. Gespeichert wird nur, was eingetragen ist; der Vorschlag ändert weder Positionen noch Beträge.</li>
+    <li><strong>Gewerke</strong> (oben neben «Kostengruppen») zeigt dieselben Positionen je Gewerk in der Reihenfolge des Bauablaufs, mit Summen und der Zahl der Vorschläge; die Summe bleibt dieselbe wie nach Kostengruppen. Der Bericht enthält eine Zusammenstellung nach Gewerken.</li>
+    <li><strong>Katalog der Gewerke</strong> (in «Quellen»): Kürzel, Namen, Leistungsbereiche nach STLB-Bau und der Vorlauf (Wochen für Werkplanung, Fertigung und Lieferung) gelten für das ganze Büro, also für Kostenberechnung, Kostenvergleich und Bauzeitenplan. Projektleitung und Admin pflegen ihn; gelöscht wird nichts, ein Gewerk wird ausgeschaltet. Alte Kürzel sind als anderes Kürzel hinterlegt (SO → SS, HS → SP, WD → PU); Lose wie BT1, BT2 heißen wie ihr Gewerk mit «Los».</li>
+  </ul>
   <h3>Was eine Kostengruppe anbietet</h3>
   <p>Ein Klick auf eine Kostengruppe öffnet ihre Details. Dort stehen ihr Stand, ein Hinweis aus dem Muster, falls es einen gibt, und diese Aktionen:</p>
   <ul class="a-liste">

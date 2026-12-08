@@ -1,6 +1,6 @@
 # TBA Office · Stand des Systems
 
-**Stand 07.12.2026 · Claude:** Kurzfassung des aktuellen Stands. Das Detail je Datum steht in `docs/ESTADO-HISTORIAL.md` (bis 07.12.2026, wird nicht mehr fortgeschrieben), was in jedem Schritt geschah in `docs/BITACORA.md`.
+**Stand 08.12.2026 · Claude:** Kurzfassung des aktuellen Stands. Das Detail je Datum steht in `docs/ESTADO-HISTORIAL.md` (bis 07.12.2026, wird nicht mehr fortgeschrieben), was in jedem Schritt geschah in `docs/BITACORA.md`.
 
 TBA Office ist die interne Seite von Titus Bernhard Architekten (GitHub Pages, öffentliches Repo) mit Supabase «TBA Office» (Frankfurt) als Backend. Die Oberfläche ist deutsch. Heute, Kalender, Work und der Chat sind eine Kopie der App Window (`gari01234/minds`, getrennte Daten); der Motor des Assistenten kommt byte-gleich aus Window (`scripts/sync-window.mjs`, Manifeste in `docs/`).
 
@@ -48,6 +48,7 @@ TBA Office ist die interne Seite von Titus Bernhard Architekten (GitHub Pages, �
 
 **Kosten**
 - Kostenberechnung LPH 3 (`kostenberechnung.html`): DIN 276 bis zur 3. Ebene, Mengen aus Archicad, Kennwerte mit Herkunft und Baupreisindex (Destatis-Reihe im Muster), «Zu klären», Gliederung klappbar, Kostenarchiv und Datenpool (`kosten-pool.js`), Assistent `office-kosten-ai`. Anleitung `kostenberechnung-hilfe.html` (Teil III Archicad, Teil IV Datenpool, Teil VII Kostenvergleich).
+- **Gewerke des Büros** (seit 08.12.2026): Katalog `office_gewerke` (Kürzel GW nach STLB-Bau, Vorlauf, Witterung, alte Kürzel; pflegen Projektleitung und Admin) und die Regel `gewerke.js` (KG + Bezeichnung → Gewerk). In der Kostenberechnung steht ohne Eintrag in GW der Vorschlag grau («?» = prüfen); gespeichert wird nur Eingetragenes. Dieselbe Liste für Kostenvergleich und Bauzeitenplan.
 - Kostenvergleich (`kostenvergleich.html`): Angebote je Vergabeeinheit neben der Kostenberechnung, Preisspiegel, Übernahme in die Kostenberechnung; Assistent `office-kostenvergleich-ai`.
 - Controlling (`controlling.html`): Honorar je Paket gegen Stunden, Zahlungen, Lage. Voller Zugang (Sätze, Gehälter, Stunden je Person) nur über `office_controlling_zugang`; das Team sieht den Gewinn nur als Stufe.
 
@@ -91,7 +92,7 @@ TBA Office ist die interne Seite von Titus Bernhard Architekten (GitHub Pages, �
 - **Leitfaden ausgeschaltet**, bis die Büroleitung zugestimmt hat und das OpenAI-Konto auf das Büro läuft. Gari schaltet ihn frei.
 - **Was real hochgeladen wird** (Kundendaten, vertrauliche Dokumente) ist mit der Büroleitung noch nicht vereinbart.
 - **OpenAI-Konto**: Office und Window teilen dasselbe Konto; Monatsbudget des Assistenten nicht vereinbart. Den Admin-Schlüssel nur zum Lesen (`OPENAI_ADMIN_KEY`) für echte Kosten legt Gari an; bis dahin Ablesung plus Schätzung.
-- **Modelle des Motors** (Hintergrund, Präsenz, Traum, Pflege) kommen aus Secrets `OPENAI_*_MODEL`, die nur Gari setzt: zu prüfen, ob sie gesetzt sind.
+- **Modelle des Motors** (Hintergrund, Präsenz, Traum, Pflege) kommen aus Secrets `OPENAI_*_MODEL`, die nur Gari setzt: nicht gesetzt (geprüft am 08.12.2026, es gelten die Vorgaben des Motors); Vorschlag: so lassen. `OPENAI_DEEP_MODEL` bleibt ungesetzt (entschieden am 08.12.2026).
 - **Migrations-Workflow** `apply-migration.yml`: dem Token fehlt das Recht für Migrationen; Migrationen werden bisher über den Supabase-Connector angewendet. Ein neues Token kann nur Gari anlegen.
 - **Obsolete Tabellen** `office_tasks`, `office_task_buckets`, `office_task_assignees`, `office_project_folders`, `office_project_files`, `minds_work_project_people`: nicht gelöscht; löschen nur mit Garis OK.
 - **Aufgabenbibliothek LPH 3** ist Entwurf (nicht freigegeben); Aufgaben aus der Bibliothek mit einem Klick anlegen fehlt. Die Parameter des Projektstartvermerks stehen wie in der Bibliothek (P-MUS seit 07.12., P-AGT und P-THE seit 08.12.2026); ein Test hält alle gleich.

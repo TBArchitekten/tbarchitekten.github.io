@@ -8,6 +8,10 @@
 (()=>{
 'use strict';
 const R=window.TBA_KOSTEN_RECHNEN,I=window.TBA_KOSTEN_IMPORT,A=window.TBA_KOSTEN_ASSISTENT,P=window.TBA_KOSTEN_POOL,OFFICE=window.TBA_OFFICE_CONFIG;
+// Gewerke des Büros (08.12.2026, gewerke.js und Tabelle office_gewerke): ohne Eintrag in der Spalte GW schlägt die Regel
+// das Gewerk aus KG und Text vor (grau, «?» = prüfen); gespeichert wird nur, was jemand in GW schreibt.
+const G=window.TBA_GEWERKE||null;
+let katalog=G?G.index(null):null,katalogZeilen=null,gwWirksam=new Map();
 const sb=window.MINDS_SUPABASE||(window.supabase&&OFFICE?window.supabase.createClient(OFFICE.url,OFFICE.key,
   {auth:{storageKey:OFFICE.storageKey,persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}}):null);
 const inApp=!!window.WINDOW_NATIVE?.available;
@@ -92,6 +96,8 @@ async function start(){
   if(me||!m){fehler('Kein Zugriff auf TBA Office.');return}
   if(m.must_change_password){if(inApp||IM_REITER){fehler('Bitte zuerst im Browser auf tbarchitekten.github.io das Startpasswort ändern.');return}location.href='./';return}
   mitglied=m;
+  // Der Katalog kommt parallel; bis er da ist, gelten die Namen des Standards (gewerke.js).
+  if(ID||MUSTER_ID)void ladeKatalog();
   try{
     if(ID)await ladeKostenberechnung(ID);
     else if(MUSTER_ID)await ladeMuster(MUSTER_ID);
@@ -435,11 +441,40 @@ function chipKg(n){
   return '<span class="chip chip-mute">–</span>';
 }
 
+// ---------- Gewerke ----------
+// Die Rechnung bekommt eine Kopie mit dem Gewerk, das gilt (eingetragen, sonst der Vorschlag der Regel; Alias wie SO
+// heißt SS, «--» ohne Gewerk). Der Stand selbst bleibt, wie er ist.
+function mitGewerken(s){
+  gwWirksam=new Map();
+  if(!G||!Array.isArray(s?.positionen))return s;
+  const titel=new Map((s.elemente||[]).map(e=>[e.id,e.titel||'']));
+  const positionen=s.positionen.map(p=>{
+    const w=G.wirksam(p,{element:titel.get(p.element)||'',katalog});gwWirksam.set(p.id,w);
+    return w.code===R.gewerkKurz(p.gewerk)?p:{...p,gewerk:w.code};
+  });
+  return {...s,positionen};
+}
+const gwName=c=>!c?'Ohne Gewerk':(st?.gewerke?.[c]||katalog?.name(c)||'');
+function gwHinweis(w){
+  if(!w||w.quelle!=='regel'||!w.code)return '';
+  return 'Vorschlag: '+w.code+(gwName(w.code)?' · '+gwName(w.code):'')+' ('+w.regel+')'+(w.sicher?'':'. Bitte prüfen')+'. Eintragen legt das Gewerk fest; «--» heißt ohne Gewerk.';
+}
+async function ladeKatalog(){
+  if(!G||!sb)return;
+  try{
+    const {data,error}=await sb.from('office_gewerke').select('code,name,stlb,block,reihenfolge,vorlauf_wochen,witterung,aliase,aktiv').order('reihenfolge');
+    if(error||!data?.length)return;
+    katalogZeilen=data;katalog=G.index(data);if(st)render();
+  }catch{}
+}
+// Reihenfolge der Gewerke wie im Bauablauf (Katalog), Unbekanntes dahinter, ohne Gewerk zuletzt.
+function gwOrdnung(){const m=new Map((katalog?.liste()||[]).map((x,i)=>[x.code,i]));return c=>!c?1e6:(m.get(katalog?.eintrag(c)?.basis||c)??5e5)}
+
 // ---------- Rendern ----------
 function render(){
   if(!st)return;
   renderSpaeter=false;
-  calc=R.berechne(st);baum=baueBaum();
+  calc=R.berechne(mitGewerken(st));baum=baueBaum();
   if(ui.kgAuswahl&&!calc.knoten.has(ui.kgAuswahl))ui.kgAuswahl=null;
   if(ui.elAuswahl&&!(st.elemente||[]).some(e=>e.id===ui.elAuswahl))ui.elAuswahl=null;
   const aktiv=document.activeElement?.dataset?.key||null,imInspektor=!!document.activeElement?.closest?.('.inspektor');
@@ -490,8 +525,10 @@ function archivBanner(){
     (a.hinweise?.length?'<ul class="archiv-hinweise">'+a.hinweise.map(h=>'<li>'+esc(h)+'</li>').join('')+'</ul>':'')+'</div>';
 }
 function datalistGw(){
-  const codes=[...new Set([...(st.positionen||[]).map(p=>R.gewerkKurz(p.gewerk)).filter(Boolean),...Object.keys(st.gewerke||{})])].sort();
-  return '<datalist id="kbGwListe">'+codes.map(c=>'<option value="'+esc(c)+'">'+esc(st.gewerke?.[c]||'')+'</option>').join('')+'</datalist>';
+  const ord=gwOrdnung();
+  const codes=[...new Set([...(katalog?.liste()||[]).filter(x=>x.aktiv).map(x=>x.code),...(st.positionen||[]).map(p=>R.gewerkKurz(p.gewerk)).filter(Boolean),
+    ...Object.keys(st.gewerke||{})])].sort((a,b)=>ord(a)-ord(b)||a.localeCompare(b,'de'));
+  return '<datalist id="kbGwListe">'+codes.map(c=>'<option value="'+esc(c)+'">'+esc(gwName(c))+'</option>').join('')+'</datalist>';
 }
 function datalistKg(){return '<datalist id="kbKgListe">'+(st.katalog||[]).map(k=>'<option value="'+esc(k.kg)+'">'+esc(k.kg+' '+k.titel)+'</option>').join('')+'</datalist>'}
 
@@ -603,11 +640,18 @@ function bruttoVon(cent){return cent===null||cent===undefined?null:BigInt(cent)+
 const elementeIn=kg=>(st.elemente||[]).filter(e=>e&&e.kg===kg);
 function chipFilter(kg,text,an,aus){return '<button type="button" class="chip'+(aus?' chip-aus':'')+'" data-act="filter" data-kg="'+esc(kg)+'" aria-pressed="'+an+'">'+esc(text)+'</button>'}
 // Eingabe direkt in der Zeile; ohne Schreibrecht nur Text.
-function textFeld(key,wert,{ph='',mehrzeilig=false,label='',zahl=false}={}){
-  if(!kannBearbeiten)return '<span class="ct'+(zahl?' num':'')+'">'+esc(wert||'')+'</span>';
-  const a=' data-key="'+esc(key)+'" aria-label="'+esc(label)+'"'+(ph?' placeholder="'+esc(ph)+'"':'');
+function textFeld(key,wert,{ph='',mehrzeilig=false,label='',zahl=false,titel='',klasse=''}={}){
+  const t=titel?' title="'+esc(titel)+'"':'';
+  if(!kannBearbeiten)return '<span class="ct'+(zahl?' num':'')+(klasse?' '+klasse:'')+'"'+t+'>'+esc(wert||(klasse?ph:''))+'</span>';
+  const a=' data-key="'+esc(key)+'" aria-label="'+esc(label)+'"'+(ph?' placeholder="'+esc(ph)+'"':'')+t;
   return mehrzeilig?'<textarea class="ci" rows="1"'+a+'>'+esc(wert||'')+'</textarea>':
-    '<input class="ci'+(zahl?' num':'')+'" type="text"'+(zahl?' inputmode="decimal"':'')+a+' value="'+esc(wert??'')+'">';
+    '<input class="ci'+(zahl?' num':'')+(klasse?' '+klasse:'')+'" type="text"'+(zahl?' inputmode="decimal"':'')+a+' value="'+esc(wert??'')+'">';
+}
+// Spalte GW: eingetragen oder, grau, der Vorschlag der Regel («?» = prüfen).
+function gwFeld(key,p){
+  const w=gwWirksam.get(p.id),auto=!R.gewerkKurz(p.gewerk)&&w?.quelle==='regel'&&w.code;
+  return textFeld(key,p.gewerk,{label:'Gewerk',ph:auto?w.code+(w.sicher?'':' ?'):'',titel:auto?gwHinweis(w):'',
+    klasse:auto?(w.sicher?'gw-auto':'gw-auto gw-pruefen'):''});
 }
 function einheitFeld(key,wert){
   if(!kannBearbeiten)return '<span class="ct">'+esc(wert||'')+'</span>';
@@ -655,7 +699,8 @@ function tabPositionen(){
     zelle('bez','<span class="bez-zeile"><strong>Ohne gültige Kostengruppe</strong></span><small>Kostengruppe in den Details eintragen</small>')+zelleMitte('')+zelle('netto','')+zelle('brutto','')+zelle('quelle','')+zelle('kom','')+'</div>'+
     ohneKg.map(p=>zeilePosition(p,ergebnis.get(p.id),{mitKg:true})).join('');
   const summe=gw||!f?calc.gesamt.bekanntCent:(nurOffen?null:(calc.knoten.get(f)?.bekanntCent??0n));
-  const kopfText=gw?'Nach Gewerken':!f?'Alle Kostengruppen':nurOffen?'Zu klären':kgName(f);
+  const gwAuto=gw?[...gwWirksam.values()].filter(w=>w.quelle==='regel'&&w.code):[],gwPruefen=gwAuto.filter(w=>!w.sicher).length;
+  const kopfText=gw?'Nach Gewerken'+(gwAuto.length?' · '+gwAuto.length+' vorgeschlagen'+(gwPruefen?', '+gwPruefen+' zu prüfen':''):''):!f?'Alle Kostengruppen':nurOffen?'Zu klären':kgName(f);
   const neuKg=ui.kgAuswahl&&calc.knoten.get(ui.kgAuswahl)?.blatt?ui.kgAuswahl:(f&&f!=='offen'&&R.ebene(f)===3?f:'');
   // Ebenen wie die Gliederung im Excel (1 · 2 · 3 · Alle); in «Zu klären» und nach Gewerken ist alles offen.
   const ebene=gw||nurOffen?'':aktiveEbene();
@@ -764,7 +809,7 @@ function zeilePosition(p,r,{imElement=false,pauschal='',mitKg=false}={}){
     '<button type="button" class="chip q chip-att" data-act="waehle" data-id="'+esc(p.id)+'">Quelle fehlt</button>';
   return '<div class="pos zeile'+(imElement?' im-el':'')+(pauschal?' pauschal':'')+(ui.auswahl===p.id?' sel':'')+(aus?' aus':'')+(ui.markiert.has(p.id)?' neu':'')+'" role="row" data-act="waehle" data-id="'+esc(p.id)+'">'+
     zelle('kg',mitKg?'<span class="ct">'+esc(p.kg||'–')+'</span>':mehrKnopf('waehle',p.id,'Details zur Position'))+
-    zelle('gw',textFeld(k+'gewerk',p.gewerk,{label:'Gewerk'}))+
+    zelle('gw',gwFeld(k+'gewerk',p))+
     zelle('bez','<span class="bez-pos">'+dot+textFeld(k+'titel',name,{ph:pauschal?'Pauschal für KG '+pauschal:'Bezeichnung',mehrzeilig:true,label:'Bezeichnung'})+'</span>'+
       (p.ausImportEntfernt?'<small class="att">nicht mehr im Modell</small>':'')+klChips(klFuerPosition(p.id)))+
     zelle('ort',textFeld(k+'ort',p.ort,{label:'Ort'}))+
@@ -781,14 +826,18 @@ function zeilenGewerke(ergebnis){
   const gruppen=new Map();
   for(const p of st.positionen||[]){
     const r=ergebnis.get(p.id);if(!r||r.ausgeschlossen||!baum.eintrag.has(String(p.kg||'')))continue;
-    const g=R.gewerkKurz(p.gewerk);if(!gruppen.has(g))gruppen.set(g,[]);gruppen.get(g).push(p);
+    const g=r.gewerk||'';if(!gruppen.has(g))gruppen.set(g,[]);gruppen.get(g).push(p);
   }
-  const codes=[...gruppen.keys()].sort((a,b)=>(a===''?1:0)-(b===''?1:0)||a.localeCompare(b,'de'));
+  const ord=gwOrdnung();
+  const codes=[...gruppen.keys()].sort((a,b)=>ord(a)-ord(b)||a.localeCompare(b,'de'));
   let html='';
   for(const c of codes){
-    const s=calc.gewerke.get(c)||{bekanntCent:0n,anzahl:0,offen:0},name=c?(st.gewerke?.[c]||''):'Ohne Gewerk';
+    const s=calc.gewerke.get(c)||{bekanntCent:0n,anzahl:0,offen:0},name=gwName(c);
+    const auto=gruppen.get(c).filter(p=>gwWirksam.get(p.id)?.quelle==='regel'),pruefen=auto.filter(p=>!gwWirksam.get(p.id)?.sicher).length;
     html+='<div class="pos grp" role="row">'+zelle('kg','')+zelle('gw','<strong>'+esc(c||'–')+'</strong>')+
-      zelle('bez','<span class="bez-zeile"><strong>'+esc(name||'Gewerk '+c)+'</strong>'+(s.offen?'<span class="chip chip-att">'+s.offen+' offen</span>':'')+'</span><small>'+s.anzahl+(s.anzahl===1?' Position':' Positionen')+'</small>')+
+      zelle('bez','<span class="bez-zeile"><strong>'+esc(name||'Gewerk '+c)+'</strong>'+(s.offen?'<span class="chip chip-att">'+s.offen+' offen</span>':'')+
+        (pruefen?'<span class="chip chip-att" title="Vorschläge der Regel, bei denen nur die Kostengruppe passt">'+pruefen+' prüfen</span>':'')+'</span><small>'+s.anzahl+(s.anzahl===1?' Position':' Positionen')+
+        (auto.length?' · '+(auto.length===s.anzahl?'alle':auto.length)+' vorgeschlagen':'')+'</small>')+
       zelleMitte('')+zelle('netto',euroGenau(s.bekanntCent))+zelle('brutto',euroGenau(bruttoVon(s.bekanntCent)))+zelle('quelle','')+zelle('kom','')+'</div>';
     html+=gruppen.get(c).sort((a,b)=>String(a.kg).localeCompare(String(b.kg))).map(p=>zeilePosition(p,ergebnis.get(p.id),{mitKg:true})).join('');
   }
@@ -908,7 +957,8 @@ function panelPosition(p,r){
     panelKlaerungen(klFuerPosition(p.id))+
     (P&&p.modus!=='betrag'?'<div class="pool-auf"><button type="button" class="btn" data-act="pool" data-id="'+esc(p.id)+'">Kennwert aus eigenen Projekten</button>'+
       '<span class="meta">'+(istArchiv?'Vergleichen mit den anderen Kostenberechnungen des Büros.':'Werte mit Herkunft aus den Kostenberechnungen des Büros, auch aus dem Kostenarchiv.')+'</span></div>':'')+
-    '<div class="form" style="margin-top:14px"><div class="two">'+feld('Kostengruppe',k+'kg',p.kg,{attr:'list="kbKgListe" inputmode="numeric" maxlength="3"'})+feld('Gewerk (GW)',k+'gewerk',p.gewerk,{attr:'list="kbGwListe" maxlength="8" placeholder="z. B. BM"'})+'</div>'+
+    '<div class="form" style="margin-top:14px"><div class="two">'+feld('Kostengruppe',k+'kg',p.kg,{attr:'list="kbKgListe" inputmode="numeric" maxlength="3"'})+feld('Gewerk (GW)',k+'gewerk',p.gewerk,{attr:'list="kbGwListe" maxlength="8" placeholder="'+esc((()=>{const w=gwWirksam.get(p.id);return w?.quelle==='regel'&&w.code?w.code+(w.sicher?'':' ?'):'z. B. BM'})())+'"'})+'</div>'+
+    (()=>{const w=gwWirksam.get(p.id);return !R.gewerkKurz(p.gewerk)&&w?.quelle==='regel'?'<p class="meta hinweis">'+esc(gwHinweis(w))+'</p>':''})()+
     feld('Bezeichnung',k+'titel',p.titel&&p.titel!==titel(p.kg)?p.titel:'',{attr:'placeholder="'+esc(gruppe?'Pauschal für KG '+p.kg:'z. B. Wärmedämmung Mineralfaser 200 mm')+'"'})+
     '<div class="two">'+feld('Ort',k+'ort',p.ort,{attr:'placeholder="z. B. EG / OG"'})+
     (els.length?auswahl('Element',k+'element',p.element||'',[['','– kein Element –'],...els.map(e=>[e.id,e.titel||'Element ohne Namen'])]):feld('Bauteiltyp',k+'bauteiltyp',p.bauteiltyp,{attr:'placeholder="z. B. AW-01"'}))+'</div>'+
@@ -1080,11 +1130,57 @@ function tabQuellen(){
     '</div>';
 }
 function gewerkeKarte(){
-  const codes=[...new Set([...(st.positionen||[]).map(p=>R.gewerkKurz(p.gewerk)).filter(Boolean),...Object.keys(st.gewerke||{})])].sort((a,b)=>a.localeCompare(b,'de'));
-  return '<section class="card" style="grid-column:1/-1"><h2 class="kb-h2">Gewerke</h2><p class="meta" style="margin:6px 0 8px">Das Kürzel steht in der Spalte GW der Positionen, wie im Büro-Excel (etwa BM, PU, MA). Hier bekommt es seinen Namen. «Positionen · Gewerke» zeigt dieselben Positionen je Gewerk, etwa für die spätere Vergabe; die Summe bleibt dieselbe.</p>'+
-    (codes.length?'<div class="tbl"><table class="kb-table"><thead><tr><th>GW</th><th>Bezeichnung</th><th class="num">Netto</th></tr></thead><tbody>'+codes.map(c=>'<tr><td><strong>'+esc(c)+'</strong></td><td>'+
-      (kannBearbeiten?'<input data-key="gewerk:'+esc(c)+'" value="'+esc(st.gewerke?.[c]||'')+'" placeholder="Name des Gewerks" aria-label="Bezeichnung des Gewerks '+esc(c)+'">':esc(st.gewerke?.[c]||''))+
-      '</td><td class="num">'+R.euro(calc.gewerke.get(c)?.bekanntCent||0n)+'</td></tr>').join('')+'</tbody></table></div>':'<p class="meta">Noch keine Kürzel vergeben.</p>')+'</section>';
+  const ord=gwOrdnung();
+  const codes=[...new Set([...[...calc.gewerke.entries()].filter(([c,s])=>c&&s.anzahl).map(([c])=>c),...Object.keys(st.gewerke||{})])].sort((a,b)=>ord(a)-ord(b)||a.localeCompare(b,'de'));
+  const zahl=c=>{let a=0,v=0,q=0;for(const p of st.positionen||[]){const w=gwWirksam.get(p.id);if(!w||w.code!==c||calc.positionen.find(r=>r.id===p.id)?.ausgeschlossen)continue;a++;if(w.quelle==='regel'){v++;if(!w.sicher)q++}}return [a,v,q]};
+  return '<section class="card" style="grid-column:1/-1"><h2 class="kb-h2">Gewerke</h2><p class="meta" style="margin:6px 0 8px">Ein Gewerk ist die Vergabeeinheit, nicht die Kostengruppe: KG 331 kann Rohbau (BM) und Holzbau (ZI) sein. '+
+    'Das Kürzel steht in der Spalte GW. Steht dort nichts, schlägt die Regel das Gewerk aus Kostengruppe und Bezeichnung vor (grau); «?» heißt prüfen. Eintragen legt es fest, «--» heißt ohne Gewerk. '+
+    'Kürzel und Namen gelten für das ganze Büro: Kostenberechnung, Kostenvergleich und Bauzeitenplan.'+(G?' <button type="button" class="btn btn-quiet" style="padding:0;min-height:0" data-act="gw-katalog">Katalog der Gewerke</button>':'')+'</p>'+
+    (codes.length?'<div class="tbl"><table class="kb-table"><thead><tr><th>GW</th><th>Gewerk</th><th class="num">Positionen</th><th class="num">Netto</th></tr></thead><tbody>'+codes.map(c=>{
+      const imKatalog=!!katalog?.eintrag(c),[a,v,q]=zahl(c);
+      return '<tr><td><strong>'+esc(c)+'</strong></td><td>'+
+        (imKatalog||!kannBearbeiten?esc(gwName(c)):'<input data-key="gewerk:'+esc(c)+'" value="'+esc(st.gewerke?.[c]||'')+'" placeholder="Name im Projekt (nicht im Katalog)" aria-label="Bezeichnung des Gewerks '+esc(c)+'">')+
+        '</td><td class="num">'+a+(v?' <small class="meta">('+(v===a?'alle':v)+' vorgeschlagen'+(q?', '+q+' prüfen':'')+')</small>':'')+'</td><td class="num">'+R.euro(calc.gewerke.get(c)?.bekanntCent||0n)+'</td></tr>'}).join('')+
+      '</tbody></table></div>':'<p class="meta">Noch keine Positionen mit Gewerk.</p>')+'</section>';
+}
+// Katalog der Gewerke des Büros: alle sehen ihn, Projektleitung und Admin pflegen Namen, Vorlauf und «aktiv»
+// (gelöscht wird nichts). Neue Kürzel: groß, bis 8 Zeichen.
+function katalogDialog(meldung=''){
+  const darf=['admin','projektleiter'].includes(mitglied?.role),liste=katalog?.liste()||[];
+  const bl=G?.BLOECKE||[];
+  const zeile=x=>'<tr><td><strong>'+esc(x.code)+'</strong>'+(x.aliase?.length?'<small class="meta"> auch '+esc(x.aliase.join(', '))+'</small>':'')+'</td>'+
+    '<td>'+(darf?'<input data-gw-feld="name" data-code="'+esc(x.code)+'" value="'+esc(x.name)+'" maxlength="120" aria-label="Name '+esc(x.code)+'">':esc(x.name))+'</td>'+
+    '<td>'+esc((x.stlb||[]).join(', '))+'</td><td>'+esc((bl.find(b=>b[0]===x.block)||[,x.block])[1])+'</td>'+
+    '<td class="num">'+(darf?'<input data-gw-feld="vorlauf_wochen" data-code="'+esc(x.code)+'" value="'+esc(x.vorlauf)+'" inputmode="numeric" maxlength="2" style="width:3.5em" aria-label="Vorlauf in Wochen '+esc(x.code)+'">':esc(x.vorlauf))+'</td>'+
+    '<td>'+(darf?'<input type="checkbox" data-gw-feld="aktiv" data-code="'+esc(x.code)+'"'+(x.aktiv?' checked':'')+' aria-label="aktiv '+esc(x.code)+'">':(x.aktiv?'ja':'nein'))+'</td></tr>';
+  dialog.innerHTML='<div class="dlg dlg-breit"><h2>Katalog der Gewerke</h2>'+
+    '<p class="meta">Gilt für das ganze Büro. Vorlauf: Wochen nach dem Zuschlag für Werkplanung, Fertigung und Lieferung (für den Bauzeitenplan). STLB-Bau: Leistungsbereiche.'+
+    (darf?' Änderungen speichern sofort.':' Pflegen dürfen Projektleitung und Admin.')+'</p>'+(meldung?'<p class="meta hinweis" role="status">'+esc(meldung)+'</p>':'')+
+    '<div class="tbl"><table class="kb-table"><thead><tr><th>GW</th><th>Name</th><th>STLB-Bau</th><th>Block</th><th class="num">Vorlauf (Wo.)</th><th>aktiv</th></tr></thead><tbody>'+liste.map(zeile).join('')+'</tbody></table></div>'+
+    (darf?'<div class="two" style="margin-top:12px"><label>Neues Kürzel<input data-gw-neu="code" maxlength="8" placeholder="z. B. PO" autocomplete="off"></label><label>Name<input data-gw-neu="name" maxlength="120" placeholder="z. B. Pool"></label></div>'+
+      '<label>Block<select data-gw-neu="block">'+bl.map(b=>'<option value="'+esc(b[0])+'"'+(b[0]==='ausbau'?' selected':'')+'>'+esc(b[1])+'</option>').join('')+'</select></label>'+
+      '<div class="dlg-actions" style="justify-content:flex-start"><button type="button" class="btn" data-gw-act="neu">Gewerk anlegen</button></div>':'')+
+    '<div class="dlg-actions"><button type="button" class="btn btn-primary" data-dlg="zu">Schließen</button></div></div>';
+  if(!dialog.open)dialog.showModal();
+}
+async function katalogAendern(code,feld,wert){
+  if(!sb||!['name','vorlauf_wochen','aktiv'].includes(feld))return;
+  let w=wert;
+  if(feld==='vorlauf_wochen'){w=Number(String(wert).trim());if(!Number.isInteger(w)||w<0||w>52){katalogDialog('Vorlauf: ganze Wochen von 0 bis 52.');return}}
+  if(feld==='name'){w=String(wert).trim();if(!w){katalogDialog('Der Name darf nicht leer sein.');return}}
+  const {error}=await sb.from('office_gewerke').update({[feld]:w}).eq('code',code);
+  if(error){katalogDialog('Nicht gespeichert: '+(error.message||'Fehler'));return}
+  await ladeKatalog();katalogDialog('Gespeichert: '+code+'.');
+}
+async function katalogNeu(){
+  const code=G.kurz(dialog.querySelector('[data-gw-neu="code"]')?.value),name=String(dialog.querySelector('[data-gw-neu="name"]')?.value||'').trim();
+  const block=dialog.querySelector('[data-gw-neu="block"]')?.value||'ausbau';
+  if(!/^[A-ZÄÖÜ0-9]{1,8}$/.test(code)||!name){katalogDialog('Bitte Kürzel (Buchstaben oder Ziffern, bis 8) und Namen eintragen.');return}
+  if(katalog?.eintrag(code)&&katalog.liste().some(x=>x.code===code)){katalogDialog(code+' gibt es schon.');return}
+  const max=Math.max(0,...(katalogZeilen||[]).map(x=>Number(x.reihenfolge)||0));
+  const {error}=await sb.from('office_gewerke').insert({code,name,block,reihenfolge:max+10});
+  if(error){katalogDialog('Nicht angelegt: '+(error.message||'Fehler'));return}
+  await ladeKatalog();katalogDialog(code+' ist im Katalog.');
 }
 function bauteiltypen(){
   const m=new Map();
@@ -1167,7 +1263,7 @@ function bericht(){
   const ergebnis=new Map(calc.positionen.map(r=>[r.id,r]));
   const posZeileB=(p,imEl)=>{const r=ergebnis.get(p.id),kw=p.kennwert||{},bet=p.modus==='betrag';
     const name=(p.titel&&p.titel!==titel(p.kg)?p.titel:[p.bauteiltyp,aufbauText(p)].filter(Boolean).join(' · '))||'Position';
-    return '<tr class="'+(imEl?'p2':'p1')+'"><td></td><td>'+esc(p.gewerk||'')+'</td><td>'+esc(name)+'</td><td>'+esc(p.ort||'')+'</td>'+
+    return '<tr class="'+(imEl?'p2':'p1')+'"><td></td><td>'+esc(r.gewerk||'')+'</td><td>'+esc(name)+'</td><td>'+esc(p.ort||'')+'</td>'+
       '<td class="num">'+(bet?'1':(R.dezimal(p.menge)?esc(R.zahl(p.menge,2)):''))+'</td><td>'+(bet?'psch':esc(p.einheit||''))+'</td>'+
       '<td class="num">'+(bet?euroGenau(r.betragCent):(r.kennwertCent===null?'':euroGenau(r.kennwertCent)))+'</td>'+
       '<td class="num">'+(r.status==='entfaellt'?'entfällt':r.betragCent===null?'offen':euroGenau(r.betragCent))+'</td>'+
@@ -1188,10 +1284,11 @@ function bericht(){
   }
   const herleitung=pz?'<div class="tbl"><table class="kb-table positionen-b"><thead><tr><th>KG</th><th>GW</th><th>Bezeichnung</th><th>Ort</th><th class="num">Menge</th><th>EH</th><th class="num">EP netto</th><th class="num">Netto</th><th class="num">Brutto</th><th>Quelle · Kommentar</th></tr></thead><tbody>'+pz+'</tbody></table></div>':
     '<p class="meta">Noch keine Positionen.</p>';
-  const gwListe=[...calc.gewerke.entries()].filter(([c,s])=>c&&s.anzahl).sort((x,y)=>x[0].localeCompare(y[0],'de'));
+  const gwOrd=gwOrdnung();
+  const gwListe=[...calc.gewerke.entries()].filter(([c,s])=>c&&s.anzahl).sort((x,y)=>gwOrd(x[0])-gwOrd(y[0])||x[0].localeCompare(y[0],'de'));
   const ohneGw=calc.gewerke.get('');
   const gewerkeTab=gwListe.length?'<h3>Zusammenstellung nach Gewerken</h3><div class="tbl"><table class="kb-table"><thead><tr><th>GW</th><th>Gewerk</th><th class="num">Netto</th><th class="num">Brutto</th></tr></thead><tbody>'+
-    gwListe.map(([c,s])=>'<tr><td>'+esc(c)+'</td><td>'+esc(st.gewerke?.[c]||'')+'</td><td class="num">'+euroGenau(s.bekanntCent)+'</td><td class="num">'+euroGenau(bruttoVon(s.bekanntCent))+'</td></tr>').join('')+
+    gwListe.map(([c,s])=>'<tr><td>'+esc(c)+'</td><td>'+esc(gwName(c))+'</td><td class="num">'+euroGenau(s.bekanntCent)+'</td><td class="num">'+euroGenau(bruttoVon(s.bekanntCent))+'</td></tr>').join('')+
     (ohneGw?.anzahl?'<tr><td>–</td><td>ohne Gewerk</td><td class="num">'+euroGenau(ohneGw.bekanntCent)+'</td><td class="num">'+euroGenau(bruttoVon(ohneGw.bekanntCent))+'</td></tr>':'')+
     '</tbody><tfoot><tr><td></td><td>Summe</td><td class="num">'+euroGenau(g.bekanntCent)+'</td><td class="num">'+euroGenau(calc.bruttoCent)+'</td></tr></tfoot></table></div>':'';
   const vgl=calc.ksSummeCent===null?'<p class="meta">Keine Kostenschätzung eingetragen.</p>':'<div class="tbl"><table class="kb-table"><thead><tr><th>KG</th><th class="num">Kostenschätzung</th><th class="num">Kostenberechnung</th><th class="num">Abweichung</th><th>Ursache</th></tr></thead><tbody>'+
@@ -1377,6 +1474,7 @@ root.addEventListener('click',ev=>{
   if(ev.target.closest('.ci')&&b.classList.contains('pos'))return;
   const act=b.dataset.act,d=b.dataset;
   if(act==='neu'){dialogNeu();return}
+  if(act==='gw-katalog'){katalogDialog();return}
   if(!st)return;
   if(act==='tab'){ui.tab=d.tab;ui.meldung='';merkeTab();render();return}
   if(act==='aufklappen'){ui.offen.has(d.kg)?ui.offen.delete(d.kg):ui.offen.add(d.kg);render();return}
@@ -1531,6 +1629,10 @@ root.addEventListener('submit',ev=>{
   const label=ev.target.elements.label.value.trim();if(label)void standFesthalten(label);
 });
 dialog.addEventListener('click',ev=>{if(ev.target.closest('[data-dlg="zu"]')||ev.target===dialog)dialog.close()});
+// Katalog der Gewerke (Dialog): Felder speichern beim Verlassen, «Gewerk anlegen» legt ein neues Kürzel an.
+dialog.addEventListener('click',ev=>{if(ev.target.closest('[data-gw-act="neu"]'))void katalogNeu()});
+dialog.addEventListener('change',ev=>{const el=ev.target.closest('[data-gw-feld]');if(!el)return;
+  void katalogAendern(el.dataset.code,el.dataset.gwFeld,el.type==='checkbox'?el.checked:el.value)});
 function tabAusHash(){const t=new URLSearchParams(location.hash.slice(1)).get('tab');return TABS.some(([k])=>k===t)?t:null}
 window.addEventListener('hashchange',()=>{const t=tabAusHash();if(t&&t!==ui.tab&&st){ui.tab=t;render()}});
 

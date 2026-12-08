@@ -190,6 +190,9 @@ textarea.ci{resize:none;overflow:hidden;display:block}
 select.ci{padding:4px 2px}
 .ct{display:block;padding:5px 0;line-height:1.4;overflow-wrap:anywhere}
 .ktab .c-gw .ci{text-transform:uppercase}
+/* Gewerke (08.12.2026): der Vorschlag der Regel steht grau in GW, «?» (prüfen) in der Farbe für Aufmerksamkeit. */
+.ktab .c-gw .ci.gw-auto::placeholder,.ktab .c-gw .ct.gw-auto{color:var(--m-ink-faint)}
+.ktab .c-gw .ci.gw-pruefen::placeholder,.ktab .c-gw .ct.gw-pruefen{color:var(--m-attention)}
 .mehr{all:unset;cursor:pointer;color:#9aa1aa;width:28px;height:28px;display:grid;place-items:center;border-radius:6px;margin-top:1px}
 .mehr:hover{background:#eef1f4;color:var(--kb-ink)}
 .mehr:focus-visible{outline:2px solid var(--kb-link)}
@@ -341,6 +344,8 @@ select.ci{padding:4px 2px}
 .kb-dialog .dlg{padding:22px 24px;display:grid;gap:14px;max-height:calc(100vh - 60px);overflow:auto}
 .kb-dialog h2{font-size:20px;margin:0;letter-spacing:-.02em}
 .kb-dialog .dlg-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.kb-dialog:has(.dlg-breit){max-width:min(980px,calc(100vw - 24px))}
+.kb-dialog .dlg-breit input:not([type=checkbox]){font:inherit;width:100%;min-width:0;border:1px solid var(--m-border);border-radius:var(--m-radius-control);padding:4px 6px}
 /* Bericht */
 .report{padding:28px 32px}
 .report h2{font-size:22px;margin:0 0 4px;letter-spacing:-.02em}
