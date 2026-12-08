@@ -192,6 +192,15 @@ test('Bauherren-Ansicht: Gesamtablauf, Abschnitte, Meilensteine, Entscheidungen,
   assert.equal(ma.monate[0].brutto,ma.monate[0].cent+(ma.monate[0].cent*1900n+5000n)/10000n);
   const svg=A.svg(v);
   assert.match(svg,/^<svg class="ba-svg"/);assert.match(svg,/Baubeginn/);assert.match(svg,/class="ba-heute"/);
+  // Ein Abschnitt mit langer Pause zeigt zwei Balken: Stützwände im Herbst, Außenanlagen nach dem Winter.
+  const mitPause=plan([...VILLA,['541','Stützwand Stahlbeton']],{baubeginn:'2027-06-07'});
+  const aussen=A.modell({id:'b',phase:'LPH8',state:mitPause.st}).bloecke.find(b=>b.id==='g05');
+  assert.equal(aussen.teile.length,2,JSON.stringify(aussen.teile));
+  assert.ok(aussen.teile[0].bis<'2027-12-15'&&aussen.teile[1].von==='2028-03-01');
+  assert.deepEqual([aussen.von,aussen.bis],[aussen.teile[0].von,aussen.teile[1].bis]);
+  assert.equal((A.svg(A.modell({id:'b',phase:'LPH8',state:mitPause.st})).match(/<title>Außenanlagen: /g)||[]).length,2);
+  // Die Weihnachtspause trennt keinen Abschnitt.
+  assert.ok(v.bloecke.every(b=>b.teile.every((z,i,a)=>!i||(Date.parse(z.von)-Date.parse(a[i-1].bis))/864e5>21)));
   assert.match(A.svgMittelabfluss(ma),/class="ba-saeule"/);
 });
 
@@ -223,7 +232,7 @@ test('Anlegen im Office: Baubeginn, Zuschnitt aus der Kostenberechnung, Meilenst
   // Baubeginn nach Meilenstein: 40 AT nach dem Meilenstein, dann beginnt der Bauzeitenplan mit ihm (Vergabe Erd- und Rohbau).
   assert.match(js,/name="ankerAT" min="0" max="260" step="1" value="40"/);
   // Die Module lädt der Dialog erst beim Bauzeitenplan; dieselben Versionen wie auf den Seiten.
-  for(const f of ['bauablauf.html'])for(const s of ['kosten-rechnen.js?v=office6','gewerke.js?v=1','bauzeit.js?v=2','bauablauf.js?v=1'])assert.ok(read(f).includes(s),f+' '+s);
+  for(const f of ['bauablauf.html'])for(const s of ['kosten-rechnen.js?v=office6','gewerke.js?v=1','bauzeit.js?v=2','bauablauf.js?v=2'])assert.ok(read(f).includes(s),f+' '+s);
   const tp=read('terminplan.html');
   for(const s of ['gewerke.js?v=1','bauzeit.js?v=2','terminplan-bauzeit.js?v=1'])assert.ok(tp.includes(s),s);
   assert.ok(tp.indexOf('terminplan-engine.js')<tp.indexOf('terminplan-bauzeit.js'),'Motor vor der Leiste');

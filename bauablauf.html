@@ -39,7 +39,8 @@
   .ba-saeule{fill:var(--m-success-fill)}
   table.ba-tab{width:100%;border-collapse:collapse;font-size:14px}
   .ba-tab th{text-align:left;font-size:var(--m-size-meta);color:var(--m-ink-soft);font-weight:600;border-bottom:1px solid var(--m-border);padding:6px 8px}
-  .ba-tab td{border-bottom:1px solid var(--m-hairline);padding:6px 8px;vertical-align:top}
+  .ba-tab td{border-bottom:1px solid var(--m-hairline);padding:6px 8px;vertical-align:top;overflow-wrap:break-word;-webkit-hyphens:auto;hyphens:auto}
+  @media(max-width:760px){.ba-tab th,.ba-tab td{padding:6px 4px}.ba-karte{padding:var(--m-space-3) var(--m-space-3)}}
   .ba-tab .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
   .ba-tab td.ba-datum,.ba-tab th.ba-datum{width:1%;text-align:left;font-variant-numeric:tabular-nums;white-space:nowrap}
   .ba-tab tr.ba-erledigt td{color:var(--m-ink-faint)}
@@ -65,7 +66,7 @@
 <script src="./kosten-rechnen.js?v=office6"></script>
 <script src="./gewerke.js?v=1"></script>
 <script src="./bauzeit.js?v=2"></script>
-<script src="./bauablauf.js?v=1"></script>
+<script src="./bauablauf.js?v=2"></script>
 <script>
 (()=>{
   'use strict';

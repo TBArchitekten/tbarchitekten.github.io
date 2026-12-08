@@ -71,7 +71,7 @@ Die Hinweise verschieben nichts:
 ## Bauherren-Ansicht und Mittelabfluss (`bauablauf.js`, `bauablauf.html`)
 
 - **Gesamtablauf:** die Pläne der Planung, die Vergabe und die Bauzeit.
-- **Abschnitte 01–06** nach Monaten, mit den Meilensteinen.
+- **Abschnitte 01–06** nach Monaten, in ihren Arbeitszeiträumen (Vorgänge mit weniger als drei Wochen Abstand bilden einen Balken; die Weihnachtspause trennt nicht), mit den Meilensteinen.
 - **Ihre Entscheidungen:** das Datum ist der späteste Tag.
 - **Mittelabfluss:**
   - Die Kosten je Gewerk (KG 200–600; Gewerk wie in der Kostenberechnung) werden gleichmäßig über die Arbeitstage seiner Ausführung verteilt; Lieferzeit und Trocknung zählen nicht als Ausführung.

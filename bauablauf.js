@@ -30,6 +30,20 @@
     if(!t.length)return null;
     return {von:t.map(x=>x.start).sort()[0],bis:t.map(x=>x.end).sort().at(-1)};
   }
+  // Zeiträume, in denen ein Abschnitt arbeitet: Vorgänge mit weniger als drei Wochen Abstand zusammen (die
+  // Weihnachtspause trennt nicht), längere Pausen getrennt, etwa Stützwände im Herbst und Außenanlagen im Frühjahr.
+  // Wie die Balken mehrerer Zeiträume in einer Zeile bei Powerproject; die Bauherrschaft sieht, wann gebaut wird.
+  function zeitraeume(tasks,lueckeTage=21){
+    const t=(tasks||[]).filter(x=>x?.type!=='milestone'&&ISO.test(String(x?.start||''))&&ISO.test(String(x?.end||'')))
+      .map(x=>({von:x.start,bis:x.end})).sort((a,b)=>a.von.localeCompare(b.von));
+    const out=[];
+    for(const z of t){
+      const letzte=out.at(-1);
+      if(letzte&&(tag(z.von)-tag(letzte.bis))/864e5<=lueckeTage){if(z.bis>letzte.bis)letzte.bis=z.bis}
+      else out.push({...z});
+    }
+    return out;
+  }
   // Arbeitstage eines Vorgangs im Kalender des Plans (Wochenende und arbeitsfreie Tage zählen nicht).
   function arbeitstage(von,bis,frei){
     const out=[];for(let d=tag(von);iso(d)<=bis;d.setUTCDate(d.getUTCDate()+1)){const w=d.getUTCDay(),x=iso(d);if(w>0&&w<6&&!frei.has(x))out.push(x)}
@@ -71,8 +85,8 @@
     const bb=tasks.find(t=>t.id==='m101')?.start,ue=tasks.find(t=>t.id==='m602')?.start||spanne(tasks)?.bis;
     if(bb&&ue)gesamt.push({label:'Bauzeit',von:bb,bis:ue,art:'bau'});
     const bloecke=(st.groups||[]).filter(g=>g.id!=='g00').map(g=>{
-      const s=spanne(tasks.filter(t=>t.group===g.id&&!t.lieferzeit));
-      return s?{id:g.id,name:BLOCKNAME[g.id]||g.name,...s}:null;
+      const eigene=tasks.filter(t=>t.group===g.id&&!t.lieferzeit),s=spanne(eigene);
+      return s?{id:g.id,name:BLOCKNAME[g.id]||g.name,...s,teile:zeitraeume(eigene)}:null;
     }).filter(Boolean);
     const meilensteine=tasks.filter(t=>t.type==='milestone'&&t.bauherr===true&&ISO.test(String(t.start||'')))
       .map(t=>({id:t.id,name:t.name.replace(/\s*\(.*\)$/,''),datum:t.start})).sort((a,b)=>a.datum.localeCompare(b.datum));
@@ -127,10 +141,11 @@
     reihen.forEach((r,i)=>{
       const y=kopf+i*zeile;
       if(r.kopf){teile.push('<text class="ba-abschnitt" x="4" y="'+(y+17)+'">'+esc(r.kopf)+'</text>');return}
-      const b=r.balken,x0=x(b.von),x1=xe(b.bis);
+      const b=r.balken,stuecke=b.teile?.length?b.teile:[{von:b.von,bis:b.bis}];
       teile.push('<text class="ba-label" x="16" y="'+(y+17)+'">'+esc(b.label)+'</text>');
-      teile.push('<rect class="ba-balken ba-'+esc(b.art)+'" x="'+x0.toFixed(1)+'" y="'+(y+7)+'" width="'+Math.max(3,x1-x0).toFixed(1)+'" height="13" rx="3"><title>'+
-        esc(b.label+': '+de(b.von)+' bis '+de(b.bis))+'</title></rect>');
+      for(const z of stuecke){const x0=x(z.von),x1=xe(z.bis);
+        teile.push('<rect class="ba-balken ba-'+esc(b.art)+'" x="'+x0.toFixed(1)+'" y="'+(y+7)+'" width="'+Math.max(3,x1-x0).toFixed(1)+'" height="13" rx="3"><title>'+
+          esc(b.label+': '+de(z.von)+' bis '+de(z.bis))+'</title></rect>')}
     });
     // Meilensteine: Raute auf der Zeitachse unten, Name darüber versetzt.
     if(m.meilensteine.length){
