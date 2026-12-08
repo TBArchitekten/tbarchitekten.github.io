@@ -3233,13 +3233,6 @@ async function syncDurableChatJobs(){
 
 let voiceTurnEpoch=0;
 async function handle(text,attachments=[],replyTo=null,options={}){
-  // Office: the former assistant only as an explicitly chosen fallback.
-  if(OFFICE&&window.APP_CHAT_RUNTIME==='legacy'){
-    clearReplyTarget();
-    if(!window.TBA_OFFICE_ASSISTANT?.send)return;
-    await window.TBA_OFFICE_ASSISTANT.send(text,{attachments,replyTo});
-    return;
-  }
   const voiceTurn=++voiceTurnEpoch;
   // A new owner message closes the previous ten-minute Undo option.
   for(const m of state.messages)if(m.metadata?.direct_undo)m.metadata.direct_undo=null;
@@ -3471,7 +3464,7 @@ async function normalizeChatUpload(file){
 }
 // The shared engine reads chat attachments from 'isabella-uploads' (as in Window). Until 11.11.2026
 // Office uploaded to the former runtime's bucket, so Romy never received the photo.
-function chatUploadBucket(){return OFFICE&&window.APP_CHAT_RUNTIME==='legacy'?'office-romy-uploads':'isabella-uploads'}
+function chatUploadBucket(){return 'isabella-uploads'}
 // Office: the server writes the owner's turn without the attachment references; the owner adds them
 // to the metadata of their own turn so the photo stays in the chat after it is rebuilt from the server.
 async function persistOfficeAttachments(requestId,attachments){

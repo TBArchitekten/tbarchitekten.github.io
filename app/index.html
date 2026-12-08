@@ -53,7 +53,7 @@
 </head>
 <body class="office-app">
 <!-- TBA Office uses the reviewed Window engine under the Office profile and Office database.
-     The former Office assistant remains an explicit legacy fallback; no Window credentials or data. -->
+     No Window credentials or data. The former Office assistant (office-assistant) was retired on 08.12.2026. -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js"></script>
 <script src="../office-config.js?v=1"></script>
 <script>window.APP_PROFILE="office";window.APP_CHAT_RUNTIME="window";try{localStorage.removeItem("tba_office_chat_backend")}catch(e){}</script>
@@ -80,7 +80,7 @@
 <script src="./zwischenablage.js?v=1"></script>
 <script src="./termin-erkennen.js?v=1"></script>
 <script src="./entwurf-karte.js?v=2"></script>
-<script src="./app.js?v=office90"></script>
+<script src="./app.js?v=office91"></script>
 <script src="./work-team.js?v=office40"></script>
 <script src="./office-desktop-ops.js?v=office39"></script>
 <script src="./planner-terminplan-sync.js?v=office1"></script>
@@ -98,8 +98,6 @@
 <script src="./time-plan-model.js?v=office2"></script>
 <script src="./time-plan.js?v=office2"></script>
 <script src="./dashboard.js?v=office50"></script>
-<script src="./romy-transport.js?v=office27"></script>
-<script src="./office-assistant.js?v=office37"></script>
 <script src="./office-engine-chat.js?v=romy6"></script>
 <script src="./office-personal.js?v=romy10"></script>
 <script src="./office-avatar.js?v=18"></script>
