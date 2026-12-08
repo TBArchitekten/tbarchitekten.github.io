@@ -17,6 +17,16 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-08 · Zeitplan des alten Läufers gelöscht; OPENAI_DEEP_MODEL bleibt ungesetzt · Claude
+- Qué cambió y por qué: Gari (08.12., 18:06) zum seit dem 07.11.2026 pausierten Zeitplan `office-romy-mission-runner`: «Te doy el ok». Seine Funktion ist seit heute aus Supabase entfernt; der Eintrag in pg_cron ist jetzt gelöscht, sonst nichts (die übrigen 12 Zeitpläne laufen weiter; keiner ruft eine entfernte Funktion auf). Zu `OPENAI_DEEP_MODEL`: «sí, hazlo como propones» – es bleibt ungesetzt (gpt-6.1-terra «high» brauchte gemessen bis zur ersten Zeile etwa dreimal so lange); im Stand vermerkt.
+- Archivos: `supabase/migrations/20261208171045_office_romy_mission_runner_zeitplan_entfernt.sql`, `tests/office-romy-persistent-work.test.mjs`, `docs/ESTADO.md`.
+- Base de datos: Migration `20261208171045` angewandt (`cron.unschedule` nur für diesen Namen). Vorher in einer zurückgerollten Transaktion geprüft: 13 → 12 Zeitpläne, nur dieser fehlt. Danach: kein Eintrag mehr, 12 Zeitpläne aktiv.
+- Deploy de funciones: ninguno.
+- Cómo se probó: node grün (die Migration löscht genau diesen einen Eintrag, ohne DROP, DELETE oder ALTER).
+- Quedó pendiente o sin probar: nichts. Ohne Nutzen, aber harmlos, bleiben die private Kennung des Läufers und ihre Prüffunktion (nur für den Dienst); entfernen nur mit Garis OK.
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: (folgt)
+
 ### 2026-12-08 · CI: alle Browser-Tests laufen mit; /hub/ führt zu /pages/ · Claude
 - Qué cambió y por qué: Beim Prüfen der Wartezeit fiel auf, dass sechs Browser-Tests in keinem Workflow standen (Chat-Eingabe, Aufgabenwoche, Kontaktzeiten, Listen aus Excel, Muster-Vorschläge, Soll-Termine im Terminplan); lokal sind alle grün, jetzt laufen sie in der CI mit. Ein neuer Test prüft, dass jeder Browser-Test in einem Workflow steht. Die alte Adresse `/hub/` (bis 08.12. die Seite für die Bauherrschaft) führt mit ihren Parametern zu `/pages/`.
 - Archivos: `.github/workflows/verify-romy-browser.yml`, `hub/index.html` (neu), `tests/office-ci-vollstaendig.test.mjs` (neu); `deploy-functions.yml` und `retire-functions.yml` zeigen die Version der Supabase-CLI.
