@@ -40,10 +40,11 @@ Stand: 08.12.2026 · v0.1, Entwurf. Erzeugt aus `scripts/bauzeitenplan/muster.mj
 
   | Variante | Woran erkannt |
   |---|---|
-  | `keller` | Baugrube, KG 311–313, oder Bauteile im UG |
+  | `keller` | Erdarbeiten in KG 311–313 oder Rohbau mit UG, Untergeschoss oder Keller in der Bezeichnung |
   | `holzbau` | Holzbau in den tragenden KG 331, 332, 341, 342, 351, 355 |
   | `massivteile` | Stahlbeton über Gelände: Kern, Treppenhaus |
-  | `holzdach` | Holzbau in KG 361 |
+  | `holzdach` | Holzbau in KG 361 oder 365 |
+  | `steildach`, `flachdach` | Gewerk DA beziehungsweise DAB |
   | `innenputz`, `aussenputz` | Putz in KG 336, 345 oder 354 beziehungsweise 335 |
   | `fbh` | Fußbodenheizung oder Heizestrich |
   | `stuetzwand` | Beton in KG 500 |
@@ -95,6 +96,11 @@ Annahmen, zu kalibrieren mit Angeboten, Bauzeitenplänen der Firmen und abgeschl
 | Glas | 5 | 20 AT nach Aufmaß | Annahme |
 | Hausanschlüsse | 5 | 60 AT Antrag | Annahme |
 | Estrich trocknen und heizen | 30 | – | Belegreife nach Dicke und Heizen; Messung (CM) entscheidet |
+
+## Anleitung
+
+- `terminplan-hilfe.html`, Teil V «Bauzeitenplan»: das Muster in Zahlen, Meilensteine, Vorläufe, Varianten, Anlegen, Leiste, Bauherren-Ansicht, Kostenberechnung und Bauzeitenplan, Anpassen, Fortschreiben, typische Fehler.
+- Die Abbildungen 9 bis 11 (Zeitraster, Kette der Fenster, Bauherren-Ansicht mit einer erfundenen Kostenberechnung) rechnet `scripts/bauzeitenplan/anleitung.mjs` aus dem Muster; `tests/terminplan-anleitung.test.mjs` prüft die Zahlen der Anleitung gegen das Muster und dass die Abbildungen aktuell sind. Nach einer Änderung am Muster: `node scripts/bauzeitenplan/anleitung.mjs`.
 
 ## Offen
 

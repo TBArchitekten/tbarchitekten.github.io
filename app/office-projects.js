@@ -143,7 +143,7 @@ function showPlans(){
   guide.href='../terminplan-hilfe.html';
   guide.target='_blank';
   guide.rel='noopener noreferrer';
-  guide.textContent='Anleitung zum Terminplan · Werkzeug, Assistent, LPH 3 und LPH 5';
+  guide.textContent='Anleitung zum Terminplan · Werkzeug, Assistent, LPH 3, LPH 5 und Bauzeitenplan';
   guide.className='office-plan-library-link';
   guide.style.display='inline-block';
   guide.style.margin='14px 0';
