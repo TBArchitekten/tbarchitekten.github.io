@@ -17,6 +17,16 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-08 · Kosten: jeder Posten in seiner Währung, Apple 98,99 € · Claude
+- Qué cambió y por qué: Gari (08.12., 12:41): «Sobre Apple son 98,99 Euros». Die festen Posten kannten nur US-Dollar. Jetzt trägt jeder Posten seine Währung (USD oder EUR, wie der Anbieter berechnet); die Seite zeigt Beträge in ihrer Währung und summiert je Währung, ohne umzurechnen («≈ 25,00 $ + 8,25 €»). Im Formular «Währung». Apple Developer Program: 98,99 € im Jahr.
+- Archivos: `supabase/migrations/20261208120151_office_kosten_waehrung.sql` (neu: `betrag_usd` → `betrag`, `waehrung`, Apple), `office-uebersicht.js` (`?v=9`: `betragText`, `summeText`, `kostenRechnen` je Währung, Formular, Laden), `app/index.html`; Tests `tests/office-kosten-seite.test.mjs`, `tests/sql/office-kosten-posten-acceptance.sql`, `tests/browser/office-app-boot.chromium.mjs` (Kosten).
+- Base de datos: migración `office_kosten_waehrung` — aplicada: sí (Connector, 08.12.2026, nach Ankündigung; vorher zurückgerollt geprüft). Nichts entfernt: Spalte und Prüfung umbenannt, Spalte `waehrung` neu.
+- Deploy de funciones: ninguno.
+- Cómo se probó: node `office-kosten-seite` grün (Migration, Rechnen je Währung, ältere Zeilen mit `betrag_usd` zählen weiter in Dollar, Seite, Eingaben); Browser «Kosten» grün (Summe «25,00 $ + 8,25 €», Ändern und Hinzufügen mit Währung).
+- Quedó pendiente o sin probar: zwischen Migration und Veröffentlichung dieser Seite (wenige Minuten) las die alte Seite die Posten nicht.
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: #326
+
 ### 2026-12-08 · Projekt-Hub: verständliche Meldung bei abgelehntem Passwort · Claude
 - Qué cambió y por qué: Lehnt die Anmeldung des Hub ein neues Passwort als zu leicht oder bekannt ab, sagte die Seite bisher «Bitte ein anderes Passwort als das Startpasswort wählen» (die Meldung enthält «different»). Jetzt je Grund eine eigene Meldung; die Zuordnung steht in `hub-kern.js` und ist getestet.
 - Archivos: `pages/hub-kern.js` (`speicherFehler`), `pages/hub.js`, `pages/index.html` (`v=2`), `tests/office-projekt-hub.test.mjs`.

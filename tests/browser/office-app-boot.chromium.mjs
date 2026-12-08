@@ -300,8 +300,8 @@ test('Kosten: feste Posten, OpenAI und Summe; ändern und hinzufügen',async()=>
   await page.route(/supabase\.co|fonts\.(googleapis|gstatic)/,r=>r.abort());
   await page.addInitScript(()=>{
     window.__fakeRows={office_kosten_posten:[
-      {id:'55555555-5555-4555-8555-555555555551',anbieter:'Supabase',bezeichnung:'Plan Pro',betrag_usd:25,rhythmus:'monat',naechste_zahlung:null,notiz:'',reihenfolge:10,aktiv:true},
-      {id:'55555555-5555-4555-8555-555555555552',anbieter:'Apple',bezeichnung:'Apple Developer Program',betrag_usd:99,rhythmus:'jahr',naechste_zahlung:'2027-10-26',notiz:'Verlängerung jährlich.',reihenfolge:30,aktiv:true}]};
+      {id:'55555555-5555-4555-8555-555555555551',anbieter:'Supabase',bezeichnung:'Plan Pro',betrag:25,waehrung:'USD',rhythmus:'monat',naechste_zahlung:null,notiz:'',reihenfolge:10,aktiv:true},
+      {id:'55555555-5555-4555-8555-555555555552',anbieter:'Apple',bezeichnung:'Apple Developer Program',betrag:98.99,waehrung:'EUR',rhythmus:'jahr',naechste_zahlung:'2027-10-26',notiz:'Verlängerung jährlich.',reihenfolge:30,aktiv:true}]};
     window.__fakeRpc={office_ki_nutzung:()=>({data:{heute:'2026-12-07',stand:'2026-12-07T11:00:00Z',monat_beginn:'2026-12-01',zeilen:[],projekte:[]},error:null})};
   });
   await page.goto(`http://localhost:${server.address().port}/app/#section=kinutzung`);
@@ -310,7 +310,8 @@ test('Kosten: feste Posten, OpenAI und Summe; ändern und hinzufügen',async()=>
     await host.locator('h1',{hasText:'Kosten'}).waitFor({timeout:10000});
     const text=await host.innerText();
     assert.match(text,/Diesen Monat · Hochrechnung/i);
-    assert.match(text,/≈ 33,25\s\$/);
+    assert.match(text,/≈ 25,00\s\$ \+ 8,25\s€/);
+    assert.match(text,/98,99\s€/);
     assert.match(text,/Apple · Apple Developer Program/);
     assert.match(text,/26\.10\.2027/);
     assert.match(text,/OpenAI im Detail/);
@@ -323,7 +324,7 @@ test('Kosten: feste Posten, OpenAI und Summe; ändern und hinzufügen',async()=>
     await form.locator('button[type="submit"]').click();
     await page.waitForFunction(()=>(window.__writes||[]).some(w=>w.table==='office_kosten_posten'&&w.op==='update'));
     const u=await page.evaluate(()=>window.__writes.filter(w=>w.table==='office_kosten_posten'));
-    assert.deepEqual(u.map(x=>[x.op,x.value]),[['update',{anbieter:'Supabase',bezeichnung:'Plan Pro',betrag_usd:30,rhythmus:'monat',naechste_zahlung:null,notiz:''}]]);
+    assert.deepEqual(u.map(x=>[x.op,x.value]),[['update',{anbieter:'Supabase',bezeichnung:'Plan Pro',betrag:30,waehrung:'USD',rhythmus:'monat',naechste_zahlung:null,notiz:''}]]);
     // Hinzufügen: ein jährlicher Posten.
     await host.locator('h1',{hasText:'Kosten'}).waitFor();
     await host.locator('.kosten-neu summary').click();
@@ -331,10 +332,11 @@ test('Kosten: feste Posten, OpenAI und Summe; ändern und hinzufügen',async()=>
     await neu.locator('input[name="anbieter"]').fill('Domain');
     await neu.locator('input[name="betrag"]').fill('12.5');
     await neu.locator('select[name="rhythmus"]').selectOption('jahr');
+    await neu.locator('select[name="waehrung"]').selectOption('EUR');
     await neu.locator('button[type="submit"]').click();
     await page.waitForFunction(()=>(window.__writes||[]).some(w=>w.table==='office_kosten_posten'&&w.op==='insert'));
     const i=await page.evaluate(()=>window.__writes.filter(w=>w.table==='office_kosten_posten'&&w.op==='insert'));
-    assert.deepEqual(i.map(x=>x.value),[{anbieter:'Domain',bezeichnung:'',betrag_usd:12.5,rhythmus:'jahr',naechste_zahlung:null,notiz:''}]);
+    assert.deepEqual(i.map(x=>x.value),[{anbieter:'Domain',bezeichnung:'',betrag:12.5,waehrung:'EUR',rhythmus:'jahr',naechste_zahlung:null,notiz:''}]);
     assert.deepEqual(errors,[]);
   }finally{await page.close()}
 });
