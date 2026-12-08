@@ -10,13 +10,14 @@ const read=f=>readFileSync(new URL('../'+f,import.meta.url),'utf8');
 test('Seite: neue Fassungen der Chat-Dateien, deutsche Texte für jede Phase',()=>{
   const html=read('app/index.html');
   assert.ok(html.includes('<script src="./final-round.js?v=romy5"></script>'));
-  assert.ok(html.includes('<script src="./ai.js?v=romy7"></script>'));
+  assert.ok(html.includes('<script src="./ai.js?v=romy8"></script>'));
   const ai=read('app/ai.js');
   for(const text of ['{Wer} liest in den Projektunterlagen …','{Wer} denkt gründlicher nach. Das kann ein bis zwei Minuten dauern …',
     '{Wer} recherchiert …','{Wer} arbeitet …','{Wer} versucht es noch einmal …'])assert.ok(ai.includes(text),text);
   // Thread und Hauptchat zeigen das Etikett schon an (onProgress → label).
-  assert.match(read('app/work.js'),/onProgress:event=>\{if\(event\?\.label\)setThreadProgress\(thread\.id,'thinking',String\(event\.label\)\)\}/);
-  assert.match(read('app/app.js'),/onProgress:event=>\{if\(event\?\.label\)\{orb\('thinking',event\.label\);setChatActivity\(event\.label\)\}\}/);
+  assert.match(read('app/work.js'),/onProgress:event=>\{if\(event\?\.phase==='reading'\)threadGelesen\(thread\.id\);if\(event\?\.label\)setThreadProgress\(thread\.id,'thinking',String\(event\.label\),event\.done\)\}/);
+  // Hauptchat (08.12.2026): «Gelesen» bei «reading», der Schritt mit seinem «done» für die Liste der erledigten Schritte.
+  assert.match(read('app/app.js'),/onProgress:event=>\{if\(event\?\.phase==='reading'\)zeigeGelesen\(userTurn\?\.id\);if\(event\?\.label\)\{orb\('thinking',event\.label\);setChatActivity\(event\.label,event\)\}\}/);
 });
 
 test('Motor: Verbindung bleibt offen, eine Wiederholung pro Turn, Code des Anbieters im Lauf',()=>{

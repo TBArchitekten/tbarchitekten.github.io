@@ -196,3 +196,8 @@ body.assistant-popout .assistant-resize{display:none!important}
  .assistant-head{cursor:default;touch-action:auto}
  .assistant-resize{display:none!important}
 }
+
+/* Wartezeit sichtbar (08.12.2026, Gari: «que en el tiempo de espera uno va viendo lo que la IA hace»): neben den Punkten
+   steht, was der Assistent gerade tut; die Stufen kommen aus assistant-warten.js. */
+.as-msg.denkt,.la-msg.denkt{display:flex;align-items:center;gap:9px}
+.assistent-warten{color:var(--m-ink-soft,#5f636b);font-size:12px;line-height:1.4}

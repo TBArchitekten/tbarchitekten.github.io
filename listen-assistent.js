@@ -52,6 +52,8 @@ function init(b){
   const sb=b.sb;
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   let offen=false,geprueft=false,bereit=false,modell='',schreibt=false,art='',anhang=null;
+  // Wartezeit sichtbar (08.12.2026): was sie gerade tut, nach der Zeit gestuft (assistant-warten.js).
+  const warten=root?.TBA_ASSISTANT_WARTEN||null;
   // Je Liste: das Gespräch und die Karte der letzten Vorschläge.
   const gespraeche=new Map();
   const g=()=>{if(!gespraeche.has(art))gespraeche.set(art,{verlauf:[],geladen:false,karte:null});return gespraeche.get(art)};
@@ -128,7 +130,8 @@ function init(b){
       const hinweise=m.hinweise?.length?'<details class="la-hinweise"><summary>'+mehr(m.hinweise.length,'Hinweis','Hinweise')+'</summary><ul>'+
         m.hinweise.map(h=>'<li>'+esc(h)+'</li>').join('')+'</ul></details>':'';
       return '<div class="la-msg ki'+(m.kind==='warning'?' warn':m.kind==='receipt'?' ok':'')+'"><p>'+esc(m.body)+'</p>'+hinweise+'</div>';
-    }).join('')+(schreibt?'<div class="la-msg ki denkt" aria-label="Assistent denkt nach"><span class="la-punkte"><i></i><i></i><i></i></span></div>':'');
+    }).join('')+(schreibt?'<div class="la-msg ki denkt" role="status"><span class="la-punkte" aria-hidden="true"><i></i><i></i><i></i></span><span class="assistent-warten">'+esc(warten?.text()||'Assistent denkt nach …')+'</span></div>':'');
+    warten?.binden($('#laStream .assistent-warten'));
     $('#laLeer').hidden=gs.verlauf.length>0||schreibt;
     $('#laTitel').textContent='Gespräch zur '+(art?b.titel(art):'Liste');
     zeigeKarte();
@@ -206,7 +209,7 @@ function init(b){
     const nachricht=m.nachricht||(anhang?'Werte den Anhang aus: beantworte, was gefragt ist, und schlag Zeilen für diese Liste vor, jede mit Fundstelle.':'');
     if(nachricht.length<2)return;
     const mitArt=art,datei=anhang;
-    text.value='';hoehe();schreibt=true;zeigeEingabe();zeigeVerlauf();
+    text.value='';hoehe();schreibt=true;warten?.beginnen(datei?'📄 {Wer} liest den Anhang …':'📋 {Wer} geht die Liste durch …');zeigeEingabe();zeigeVerlauf();
     try{
       // Erst speichern, was in der Liste noch offen ist, und die Liste anlegen, falls es sie noch nicht gibt.
       await b.alleSpeichern();
@@ -237,7 +240,7 @@ function init(b){
     }catch(e){
       console.error('Listen-Assistent',e);
       merke({role:'assistant',kind:'warning',body:(e?.message&&!/fetch|network/i.test(e.message)?e.message+' ':'')+'Es wurde nichts geändert.'});
-    }finally{schreibt=false;zeigeEingabe();zeigeVerlauf()}
+    }finally{schreibt=false;warten?.ende();zeigeEingabe();zeigeVerlauf()}
   }
   async function uebernehmen(){
     const k=g().karte,st=kartenStand(k);

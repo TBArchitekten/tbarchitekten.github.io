@@ -85,6 +85,8 @@ function init(b){
   const {sb,K}=b,I=root.TBA_KOSTEN_IMPORT;
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   let offen=false,geprueft=false,bereit=false,modell='',geladen=false,schreibt=false;
+  // Wartezeit sichtbar (08.12.2026): was sie gerade tut, nach der Zeit gestuft (assistant-warten.js).
+  const warten=root?.TBA_ASSISTANT_WARTEN||null;
   let verlauf=[],vorschlag=null,anhaenge=[],tabelle=null,rueckgaengig=null,startArt='';
   const aside=d.createElement('aside');
   aside.id='kvAssistent';aside.className='assistant-panel assistent';aside.hidden=true;aside.setAttribute('aria-label','Assistent des Kostenvergleichs');
@@ -155,7 +157,8 @@ function init(b){
         m.hinweise.map(h=>'<li>'+esc(h)+'</li>').join('')+'</ul></details>';
       if(m.undo&&rueckgaengig?.id===m.undo&&unveraendert())extra+='<button type="button" class="btn as-undo" data-as="rueckgaengig">Rückgängig</button>';
       return '<div class="as-msg ki'+(m.kind==='warning'?' warn':m.kind==='receipt'?' ok':'')+'"><p>'+esc(m.body)+'</p>'+extra+'</div>';
-    }).join('')+(schreibt?'<div class="as-msg ki denkt" aria-label="Assistent denkt nach"><span class="as-punkte"><i></i><i></i><i></i></span></div>':'');
+    }).join('')+(schreibt?'<div class="as-msg ki denkt" role="status"><span class="as-punkte" aria-hidden="true"><i></i><i></i><i></i></span><span class="assistent-warten">'+esc(warten?.text()||'Assistent denkt nach …')+'</span></div>':'');
+    warten?.binden($('#asStream .assistent-warten'));
     $('#asLeer').hidden=verlauf.length>0||schreibt;
     zeigeVorschlag();
     const body=$('#asVerlauf');body.scrollTop=body.scrollHeight;
@@ -254,7 +257,8 @@ function init(b){
     const nachricht=eingabe||(tabelle||anhaenge.length?'Bitte werte die Anhänge aus und schlage Bieter, Teilleistungen und Beträge mit Umfang vor.':'');
     if(nachricht.length<2)return;
     const namen=[...(tabelle?[tabelle.name]:[]),...anhaenge.map(a=>a.name)];
-    text.value='';hoehe();vorschlag=null;schreibt=true;zeigeEingabe();
+    text.value='';hoehe();vorschlag=null;schreibt=true;
+    warten?.beginnen(namen.length?'📄 {Wer} liest die Anhänge …':'📊 {Wer} geht den Kostenvergleich durch …');zeigeEingabe();
     merke({role:'user',kind:'question',body:nachricht+(namen.length?'\nAnhänge: '+namen.join(' · '):'')});
     try{
       await b.speichernJetzt();
@@ -277,7 +281,7 @@ function init(b){
     }catch(e){
       console.error('Assistent',e);
       merke({role:'assistant',kind:'warning',body:'Die Anfrage konnte nicht abgeschlossen werden. Es wurde nichts geändert.'});
-    }finally{schreibt=false;zeigeEingabe();zeigeVerlauf()}
+    }finally{schreibt=false;warten?.ende();zeigeEingabe();zeigeVerlauf()}
   }
   function uebernehmen(){
     if(!vorschlag||!b.darfBearbeiten()||b.konflikt())return;
