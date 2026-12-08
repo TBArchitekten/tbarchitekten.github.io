@@ -181,6 +181,11 @@ const ZEITPLAENE={
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const geld=new Intl.NumberFormat('de-DE',{style:'currency',currency:'USD',minimumFractionDigits:2,maximumFractionDigits:2});
 function usd(n){const v=Number(n)||0;return v>0&&v<0.005?'< '+geld.format(0.01):geld.format(v)}
+// Feste Posten tragen ihre Währung (Apple berechnet in Euro, 08.12.2026); umgerechnet wird nicht.
+const geldEur=new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR',minimumFractionDigits:2,maximumFractionDigits:2});
+function betragText(n,waehrung){return waehrung==='EUR'?geldEur.format(Number(n)||0):usd(n)}
+// Ein Betrag in Dollar und einer in Euro: «35,00 $ + 8,25 €»; ohne Euro nur der Dollarbetrag.
+function summeText(dollar,euro){return usd(dollar)+(euro>0?' + '+geldEur.format(euro):'')}
 const ganz=new Intl.NumberFormat('de-DE');
 function zeit(iso){const d=new Date(iso);return isNaN(d)?'':d.toLocaleTimeString('de-DE',{timeZone:'Europe/Berlin',hour:'2-digit',minute:'2-digit'})}
 function datum(iso){const d=new Date(iso);return isNaN(d)?'':d.toLocaleDateString('de-DE',{timeZone:'Europe/Berlin',day:'2-digit',month:'2-digit'})}
@@ -304,15 +309,16 @@ function tageBis(tag,heute){
 // dort, sonst die Schätzung des Office mit dem Durchschnitt der letzten sieben Tage).
 function kostenRechnen(posten,s){
   const liste=(Array.isArray(posten)?posten:[]).filter(p=>p&&p.aktiv!==false).map(p=>{
-    const betrag=zahl(p.betrag_usd),jahr=p.rhythmus==='jahr';
-    return {...p,betrag,jeMonat:jahr?betrag/12:betrag,jeJahr:jahr?betrag:betrag*12,
+    const betrag=zahl(p.betrag??p.betrag_usd),jahr=p.rhythmus==='jahr',waehrung=p.waehrung==='EUR'?'EUR':'USD';
+    return {...p,betrag,waehrung,jeMonat:jahr?betrag/12:betrag,jeJahr:jahr?betrag:betrag*12,
       tage:p.naechste_zahlung?tageBis(p.naechste_zahlung,s.heute):null};
   });
   const l=s.monatslimit,tagImMonat=Number(String(s.heute).slice(8,10))||1,restTage=Math.max(0,monatsTage(s.heute)-tagImMonat);
   const openai=l?{ausgegeben:l.ausgegeben,hochrechnung:l.hochrechnung,quelle:l.quelle}
     :{ausgegeben:s.monatOffice,hochrechnung:s.monatOffice+s.durchschnitt*restTage,quelle:'schaetzung'};
-  const festMonat=liste.reduce((a,p)=>a+p.jeMonat,0),festJahr=liste.reduce((a,p)=>a+p.jeJahr,0);
-  return {posten:liste,openai,festMonat,monat:festMonat+openai.hochrechnung,jahr:festJahr+openai.hochrechnung*12,
+  const summe=(w,k)=>liste.filter(p=>p.waehrung===w).reduce((a,p)=>a+p[k],0);
+  const festMonat=summe('USD','jeMonat'),festJahr=summe('USD','jeJahr'),festMonatEur=summe('EUR','jeMonat'),festJahrEur=summe('EUR','jeJahr');
+  return {posten:liste,openai,festMonat,festMonatEur,festJahrEur,monat:festMonat+openai.hochrechnung,jahr:festJahr+openai.hochrechnung*12,
     naechste:liste.filter(p=>p.tage!==null&&p.tage>=0).sort((a,b)=>a.tage-b.tage)};
 }
 const RHYTHMUS={monat:'im Monat',jahr:'im Jahr'};
@@ -326,7 +332,8 @@ function postenForm(p=null){
   return `<form class="ki-form kosten-form" data-kosten-form="${esc(id)}">
       <label>Anbieter<input name="anbieter" type="text" maxlength="80" value="${esc(wert('anbieter'))}" required></label>
       <label class="kosten-breit">Wofür<input name="bezeichnung" type="text" maxlength="200" value="${esc(wert('bezeichnung'))}"></label>
-      <label>Betrag (USD)<input name="betrag" type="number" min="0" step="0.01" inputmode="decimal" value="${esc(p?p.betrag:'')}" required></label>
+      <label>Betrag<input name="betrag" type="number" min="0" step="0.01" inputmode="decimal" value="${esc(p?p.betrag:'')}" required></label>
+      <label>Währung<select name="waehrung">${[['USD','US-Dollar ($)'],['EUR','Euro (€)']].map(([v,t])=>`<option value="${v}"${(p?p.waehrung:'USD')===v?' selected':''}>${t}</option>`).join('')}</select></label>
       <label>Rhythmus<select name="rhythmus">${Object.entries({monat:'monatlich',jahr:'jährlich'}).map(([v,t])=>`<option value="${v}"${(p?p.rhythmus:'monat')===v?' selected':''}>${t}</option>`).join('')}</select></label>
       <label>Nächste Zahlung<input name="naechste" type="date" value="${esc(wert('naechste_zahlung'))}"></label>
       <label class="kosten-breit">Notiz<input name="notiz" type="text" maxlength="500" value="${esc(wert('notiz'))}"></label>
@@ -337,23 +344,23 @@ function postenForm(p=null){
 function postenTabelle(k){
   const o=k.openai,ca=o.quelle==='openai'?'':'≈ ';
   const zeilen=k.posten.map(p=>`<tr data-kosten-posten="${esc(p.id)}"><td>${esc(p.anbieter)}</td><td>${esc(p.bezeichnung)}${p.notiz?`<small class="kosten-notiz">${esc(p.notiz)}</small>`:''}</td>
-        <td class="zahl">${esc(usd(p.betrag))} <span class="muted">${esc(RHYTHMUS[p.rhythmus]||'')}</span></td><td class="zahl" data-label="je Monat">${esc(usd(p.jeMonat))}</td>
+        <td class="zahl">${esc(betragText(p.betrag,p.waehrung))} <span class="muted">${esc(RHYTHMUS[p.rhythmus]||'')}</span></td><td class="zahl" data-label="je Monat">${esc(betragText(p.jeMonat,p.waehrung))}</td>
         <td data-label="${p.naechste_zahlung?'Nächste Zahlung':''}">${esc(faelligText(p))}</td><td><button type="button" class="kosten-aendern" data-kosten-aendern="${esc(p.id)}">Ändern</button></td></tr>
       <tr class="kosten-form-zeile" data-kosten-form-zeile="${esc(p.id)}" hidden><td colspan="6">${postenForm(p)}</td></tr>`).join('');
   const openai=`<tr class="kosten-openai"><td>OpenAI</td><td>KI im Office und in Window (ein Konto)<small class="kosten-notiz">${o.quelle==='schaetzung'?'Nur die Aufrufe des Office, geschätzt; Window fehlt.':'Bis heute '+ca+esc(usd(o.ausgegeben))+'; der Betrag rechts ist die Hochrechnung bis Monatsende.'} Einzelheiten unten.</small></td>
         <td class="zahl">${ca}${esc(usd(o.ausgegeben))} <span class="muted">bis heute</span></td><td class="zahl" data-label="je Monat">≈ ${esc(usd(o.hochrechnung))}</td><td>Guthaben, vorausbezahlt</td><td></td></tr>`;
   return `<table class="ki-liste kosten-liste"><thead><tr><th>Anbieter</th><th>Wofür</th><th class="zahl">Betrag</th><th class="zahl">je Monat</th><th>Nächste Zahlung</th><th aria-label="Ändern"></th></tr></thead>
-      <tbody>${zeilen}${openai}</tbody><tfoot><tr><th colspan="3">Summe im Monat</th><th class="zahl">≈ ${esc(usd(k.monat))}</th><th colspan="2"></th></tr></tfoot></table>`;
+      <tbody>${zeilen}${openai}</tbody><tfoot><tr><th colspan="3">Summe im Monat</th><th class="zahl">≈ ${esc(summeText(k.monat,k.festMonatEur))}</th><th colspan="2"></th></tr></tfoot></table>`;
 }
 function kostenOben(k){
   const o=k.openai,ca=o.quelle==='openai'?'':'≈ ';
-  const naechste=k.naechste.slice(0,4).map(p=>`<li><span>${esc(p.anbieter)}${p.bezeichnung?' · '+esc(p.bezeichnung):''}</span><span class="zahl">${esc(usd(p.betrag))}</span><small>${esc(faelligText(p))}</small></li>`).join('');
+  const naechste=k.naechste.slice(0,4).map(p=>`<li><span>${esc(p.anbieter)}${p.bezeichnung?' · '+esc(p.bezeichnung):''}</span><span class="zahl">${esc(betragText(p.betrag,p.waehrung))}</span><small>${esc(faelligText(p))}</small></li>`).join('');
   return `<div class="ki-oben kosten-oben">
       <section class="card ki-karte kosten-summe">
         <p class="eyebrow">Diesen Monat · Hochrechnung</p>
-        <p class="ki-zahl">≈ ${esc(usd(k.monat))}</p>
-        <p class="ki-sub">Feste Posten ${esc(usd(k.festMonat))} · OpenAI ≈ ${esc(usd(o.hochrechnung))} (bis heute ${ca}${esc(usd(o.ausgegeben))})</p>
-        <p class="ki-sub">Im Jahr ≈ ${esc(usd(k.jahr))}</p>
+        <p class="ki-zahl">≈ ${esc(summeText(k.monat,k.festMonatEur))}</p>
+        <p class="ki-sub">Feste Posten ${esc(summeText(k.festMonat,k.festMonatEur))} · OpenAI ≈ ${esc(usd(o.hochrechnung))} (bis heute ${ca}${esc(usd(o.ausgegeben))})</p>
+        <p class="ki-sub">Im Jahr ≈ ${esc(summeText(k.jahr,k.festJahrEur))}</p>
       </section>
       <section class="card ki-karte kosten-naechste">
         <p class="eyebrow">Nächste Zahlungen</p>
@@ -374,7 +381,7 @@ function kostenHtml(daten,ist=null,posten=null){
     </div>
     ${kostenOben(k)}
     <section class="section">
-      <div class="section-title"><h2>Posten</h2><span class="count">in US-Dollar</span></div>
+      <div class="section-title"><h2>Posten</h2><span class="count">je Posten in seiner Währung</span></div>
       <div class="card">${Array.isArray(posten)?postenTabelle(k):'<p class="muted ki-leer-text">Die festen Posten konnten gerade nicht gelesen werden.</p>'}</div>
       ${Array.isArray(posten)?`<details class="card kosten-neu"><summary>Posten hinzufügen</summary>${postenForm()}</details>`:''}
       <p class="message" data-kosten-meldung aria-live="polite"></p>
@@ -432,7 +439,7 @@ async function istKosten(sb){
 // Die festen Posten; fehlt die Tabelle oder geht es schief: null (die Seite sagt es, der Rest bleibt).
 async function postenLaden(sb){
   try{
-    const {data,error}=await sb.from('office_kosten_posten').select('id,anbieter,bezeichnung,betrag_usd,rhythmus,naechste_zahlung,notiz,reihenfolge,aktiv,updated_at')
+    const {data,error}=await sb.from('office_kosten_posten').select('id,anbieter,bezeichnung,betrag,waehrung,rhythmus,naechste_zahlung,notiz,reihenfolge,aktiv,updated_at')
       .eq('aktiv',true).order('reihenfolge',{ascending:true});
     return error||!Array.isArray(data)?null:data;
   }catch{return null}
@@ -513,10 +520,11 @@ function postenVerbinden(host,sb){
 function postenWerte(form){
   const anbieter=String(form.anbieter.value||'').trim(),roh=String(form.betrag.value||'').trim().replace(',','.'),betrag=roh?Number(roh):NaN;
   if(!anbieter)return {fehler:'Bitte den Anbieter eintragen.'};
-  if(!(betrag>=0))return {fehler:'Bitte den Betrag in US-Dollar eintragen.'};
+  if(!(betrag>=0))return {fehler:'Bitte den Betrag eintragen.'};
   const naechste=String(form.naechste.value||'').trim();
   if(naechste&&!/^\d{4}-\d{2}-\d{2}$/.test(naechste))return {fehler:'Bitte das Datum der nächsten Zahlung prüfen.'};
-  const zeile={anbieter:anbieter.slice(0,80),bezeichnung:String(form.bezeichnung.value||'').trim().slice(0,200),betrag_usd:Math.round(betrag*100)/100,
+  const zeile={anbieter:anbieter.slice(0,80),bezeichnung:String(form.bezeichnung.value||'').trim().slice(0,200),betrag:Math.round(betrag*100)/100,
+    waehrung:form.waehrung&&form.waehrung.value==='EUR'?'EUR':'USD',
     rhythmus:form.rhythmus.value==='jahr'?'jahr':'monat',naechste_zahlung:naechste||null,notiz:String(form.notiz.value||'').trim().slice(0,500)};
   if(form.weg&&form.weg.checked)zeile.aktiv=false;
   return {zeile};
