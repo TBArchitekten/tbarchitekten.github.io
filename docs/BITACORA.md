@@ -33,7 +33,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: node grün (neu 11: Muster ohne Lücke und Zyklus, Migration gleich dem Skript, Zuschnitt massiv und Holzbau, «so spät wie möglich» Tag für Tag, Skalierung, laufende Vergabe, Prüfungen, Mittelabfluss ohne Rundungsverlust, Entwurf außerhalb der Fristen und Pages, Assistent); Browser neu 2 grün (Leiste, Freigeben über die Revision, Hinweise und «Zeigen», Gewerk im Dialog; Bauherren-Ansicht am Desktop und iPhone ohne Querscrollen).
 - Quedó pendiente o sin probar: der Motor des Assistenten im Chat (`_shared/office-terminplan.mjs`, aus Window) liest Fristen noch ohne die Regel «Entwurf» (zuerst in Window ändern); Bauablauf in Pages, Meilensteintrendanalyse, Entscheidungen in die Entscheidungsliste: später. Dauern und Lieferzeiten sind Annahmen (kalibrieren).
 - Riesgos o decisiones que necesitan a Gari: den ersten Entwurf eines Projekts prüfen und freigeben; die Bauherren-Ansicht ansehen, bevor etwas in Pages steht.
-- PR: (folgt)
+- PR: #334
 
 ### 2026-12-08 · Gewerke des Büros: Katalog, Vorschlag aus KG und Text, Kostenberechnung · Claude
 - Qué cambió y por qué: Gari (08.12., 20:43) zur Kostenberechnung: «La KB está ordenada por KG, no por Gewerk, y la columna GW … está vacía. Además una KG no siempre es un Gewerk … La agrupación la propone el asistente y tú la corriges … definida una vez, sirve para la KB, la Vergabe y el Bauzeitenplan». Erster Teil des Bauzeitenplans (Entwurf im Projekt-Doc `tba-office-bauzeitenplan`):
