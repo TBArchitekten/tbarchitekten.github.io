@@ -25,7 +25,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: node grün; Browser «Schreibtisch» 3 grün (nur die nächste künftige Frist, «in 6 Tagen», Klick öffnet Work); Bildschirmfoto des Panels angesehen.
 - Quedó pendiente o sin probar: nichts.
 - Riesgos o decisiones que necesitan a Gari: keine.
-- PR: (folgt)
+- PR: #328
 
 ### 2026-12-08 · Kosten: jeder Posten in seiner Währung, Apple 98,99 € · Claude
 - Qué cambió y por qué: Gari (08.12., 12:41): «Sobre Apple son 98,99 Euros». Die festen Posten kannten nur US-Dollar. Jetzt trägt jeder Posten seine Währung (USD oder EUR, wie der Anbieter berechnet); die Seite zeigt Beträge in ihrer Währung und summiert je Währung, ohne umzurechnen («≈ 25,00 $ + 8,25 €»). Im Formular «Währung». Apple Developer Program: 98,99 € im Jahr.
