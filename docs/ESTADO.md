@@ -93,7 +93,7 @@ TBA Office ist die interne Seite von Titus Bernhard Architekten (GitHub Pages, �
 - **Modelle des Motors** (Hintergrund, Präsenz, Traum, Pflege) kommen aus Secrets `OPENAI_*_MODEL`, die nur Gari setzt: zu prüfen, ob sie gesetzt sind.
 - **Migrations-Workflow** `apply-migration.yml`: dem Token fehlt das Recht für Migrationen; Migrationen werden bisher über den Supabase-Connector angewendet. Ein neues Token kann nur Gari anlegen.
 - **Obsolete Tabellen** `office_tasks`, `office_task_buckets`, `office_task_assignees`, `office_project_folders`, `office_project_files`, `minds_work_project_people`: nicht gelöscht; löschen nur mit Garis OK.
-- **Aufgabenbibliothek LPH 3** ist Entwurf (nicht freigegeben); Aufgaben aus der Bibliothek mit einem Klick anlegen fehlt. Im Projektstartvermerk weichen P-AGT (nennt die frühere Karte MAT.1) und P-THE noch von der Bibliothek ab: Angleichen ist Gari vorgeschlagen (07.12.2026); P-MUS ist angeglichen, ein Test hält die übrigen gleich.
+- **Aufgabenbibliothek LPH 3** ist Entwurf (nicht freigegeben); Aufgaben aus der Bibliothek mit einem Klick anlegen fehlt. Die Parameter des Projektstartvermerks stehen wie in der Bibliothek (P-MUS seit 07.12., P-AGT und P-THE seit 08.12.2026); ein Test hält alle gleich.
 - **Listen**: im Hauptchat schlägt der Assistent weiterhin nur neue Zeilen vor (Ändern/Löschen dort bräuchte den Motor, zuerst in Window); in der Liste selbst kann es der Assistent der Liste.
 - **Desktop**: PDFs über 48 MB (Docling-Server oder Teilen im Browser) entscheidet Gari.
 - **Controlling**: drei Fragen an die Büroleitung unter «Zu klären» (zu prüfen, ob beantwortet).

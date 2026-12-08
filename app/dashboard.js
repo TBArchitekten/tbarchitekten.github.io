@@ -203,6 +203,33 @@
   // Heute und Plan zeigen nur die eigenen Aufgaben (Gari, 23.11.2026): wo man verantwortlich ist, oder ohne
   // Verantwortliche selbst angelegt (sync.js setzt mine). Der Kalender bleibt der Kalender der Projekte.
   const ownTasks = state => (state.tasks || []).filter(t => t.mine !== false);
+  // Nächste Frist (08.12.2026, Gari: «Hazlo como lo propones»): am Desktop steht Heute im Schreibtisch; die nächste Frist
+  // der eigenen Projekte (Meilensteine der Terminpläne, office-fristen.js, wie in Heute am Telefon) steht im Panel «Heute».
+  let naechsteFrist = {row:null,key:'',laedt:false,at:0};
+  const fristLaden = () => {
+    const F = window.TBA_OFFICE_FRISTEN;
+    if (!F?.load || naechsteFrist.laedt || Date.now() - naechsteFrist.at < 5*60000) return;
+    naechsteFrist.laedt = true;
+    F.load().then(c => {
+      const heute = M.dayKey(new Date());
+      const row = c?.ok ? (c.rows||[]).find(r => r.date >= heute) || null : null;
+      const key = row ? row.id + '|' + row.date : '';
+      naechsteFrist.at = Date.now();
+      if (key !== naechsteFrist.key) {naechsteFrist.row = row;naechsteFrist.key = key;scheduleRender();}
+    }).catch(() => {naechsteFrist.at = Date.now();}).finally(() => {naechsteFrist.laedt = false;});
+  };
+  const fristWann = (tag,heute) => {
+    const d = M.dateFromKey(tag),h = M.dateFromKey(heute),n = d && h ? Math.round((d-h)/864e5) : null;
+    const datum = d ? d.toLocaleDateString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit'}) : tag;
+    return datum + (n===0?' · heute':n===1?' · morgen':n>1?' · in '+n+' Tagen':'');
+  };
+  const fristHtml = heute => {
+    const f = naechsteFrist.row;
+    if (!f) return '';
+    return '<button type="button" class="desk-naechste-frist" data-desk-frist="' + E(f.projectKey) + '">' +
+      '<span class="desk-frist-art">Nächste Frist</span><strong>' + E(f.title) + '</strong><small>' +
+      E([f.project, fristWann(f.date,heute)].filter(Boolean).join(' · ')) + '</small></button>';
+  };
   const todayHtml = state => {
     const items = M.tasksForDay({...state,tasks:ownTasks(state)},prefs.selectedDate);
     const heute = M.dayKey(new Date());
@@ -247,6 +274,7 @@
       '<button type="button" class="desk-add-task" data-desk-add-task>'+deskIcon('plus')+'Aufgabe hinzufügen</button></div>' +
       '<div class="desk-task-list" data-desk-task-list>' +
       (rows || '<p class="desk-empty">Keine Aufgaben an diesem Tag.</p>') + '</div>' +
+      (prefs.selectedDate === heute ? (fristLaden(), fristHtml(heute)) : '') +
       '<div class="desk-panel-footer">' +
       '<span>' + items.filter(x=>!x.done).length + ' offen · ' + meetings.length + (meetings.length===1?' Termin':' Termine') +
       // Überfällig (07.12.2026): am Desktop gibt es die Seite Heute nicht mehr; der Hinweis führt zu Kalender «Aufgaben».
@@ -485,6 +513,7 @@
     const button = event.target.closest('button');
     if (!button || !shell) return;
     if (button.dataset.deskUeberfaellig !== undefined) {app()?.setCalendarView?.('aufgaben');openTime();return;}
+    if (button.dataset.deskFrist !== undefined) {if (button.dataset.deskFrist) window.MINDS_WORK?.open?.(button.dataset.deskFrist,'overview');app()?.show?.('work');return;}
     const focus = button.dataset.deskFocus,mini = button.dataset.deskMinimize,restore = button.dataset.deskRestore;
     if (focus && parts[focus]) {
       previousFocus=prefs.focus;prefs.focus=focus;

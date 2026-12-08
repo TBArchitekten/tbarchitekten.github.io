@@ -251,3 +251,9 @@ body[data-section="assistant"].desk-enabled .desk-panel--braucht.is-leer .desk-p
 .desk-panel--braucht .cockpit-actions button{min-height:32px;padding:0 12px;font-size:13px}
 .desk-ueberfaellig{border:0;background:none;padding:0;font:inherit;color:var(--m-error);cursor:pointer}
 .desk-ueberfaellig:hover{text-decoration:underline}
+/* Nächste Frist im Panel «Heute» (08.12.2026): eine ruhige Karte über dem Fuß, Farbe der Frist wie in Heute am Telefon. */
+.desk-naechste-frist{display:grid;gap:1px;width:100%;margin:6px 0 2px;padding:9px 11px;border:1px solid var(--m-border-soft);border-radius:var(--m-radius-control);background:var(--m-surface);font:inherit;text-align:left;color:var(--m-ink);cursor:pointer}
+.desk-naechste-frist:hover{border-color:var(--m-blue)}
+.desk-frist-art{font-size:11px;font-weight:600;letter-spacing:.02em;text-transform:uppercase;color:var(--m-attention)}
+.desk-naechste-frist strong{font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.desk-naechste-frist small{font-size:12px;color:var(--m-ink-soft)}

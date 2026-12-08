@@ -344,6 +344,37 @@ test('Kosten: feste Posten, OpenAI und Summe; ändern und hinzufügen',async()=>
 
 // Schreibtisch statt Heute am Desktop (07.12.2026, Gari: «Has la C»): ohne offene Punkte ist «Braucht Sie» nur ein Satz;
 // das Panel «Heute» nennt Überfälliges, und der Hinweis führt zu Kalender «Aufgaben».
+// Nächste Frist im Panel «Heute» (08.12.2026, Gari: «Hazlo como lo propones»): die nächste Frist der eigenen Projekte
+// (Meilensteine der Terminpläne), mit Projekt und «in N Tagen»; ein Klick öffnet das Projekt in Work.
+test('Schreibtisch: «Nächste Frist» im Panel «Heute», ein Klick öffnet das Projekt',async()=>{
+  const ctx=await browser.newContext({viewport:{width:1400,height:1000}});
+  await ctx.clock.install({time:new Date('2026-12-09T09:00:00')});
+  const page=await ctx.newPage();
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase/,r=>r.fulfill({contentType:'text/javascript',body:fake}));
+  await page.route(/supabase\.co|fonts\.(googleapis|gstatic)/,r=>r.abort());
+  const me='11111111-1111-4111-8111-111111111111',P='77777777-7777-4777-8777-777777777777';
+  await page.addInitScript(([me,P])=>{window.__fakeRows={
+    office_members:[{user_id:me,email:'gari@fixture.invalid',display_name:'Gari Beispiel',role:'admin',is_active:true,must_change_password:false}],
+    office_project_members:[{project_id:P,user_id:me}],
+    office_terminplan_instances:[{id:'i1',project_id:P,project_name:'Testhaus',is_archived:false,office_projects:{name:'Testhaus',status:'aktiv'},
+      state:{tasks:[{id:'m0',type:'milestone',name:'Vorbei',start:'2026-12-01'},{id:'m1',type:'milestone',name:'Freigabe Entwurf',start:'2026-12-15'},
+        {id:'m2',type:'milestone',name:'Später',start:'2027-01-20'}]}}]}},[me,P]);
+  await page.goto(`http://localhost:${server.address().port}/app/#section=feed`);
+  try{
+    const frist=page.locator('[data-desk-frist]');
+    await frist.waitFor({timeout:15000});
+    const text=await frist.innerText();
+    assert.match(text,/Nächste Frist/i);assert.match(text,/Freigabe Entwurf/);assert.match(text,/Testhaus · .*15\.12\. · in 6 Tagen/);
+    assert.doesNotMatch(text,/Vorbei|Später/);
+    assert.equal(await frist.getAttribute('data-desk-frist'),P);
+    await frist.click();
+    await page.waitForFunction(()=>document.body.dataset.section==='work');
+    assert.deepEqual(errors,[]);
+  }finally{await ctx.close()}
+});
+
 test('Schreibtisch: «Braucht Sie» leer nur ein Satz, «überfällig» führt zu Kalender «Aufgaben»',async()=>{
   const ctx=await browser.newContext({viewport:{width:1400,height:1000}});
   await ctx.clock.install({time:new Date('2026-12-09T09:00:00')});

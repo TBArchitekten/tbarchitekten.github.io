@@ -17,6 +17,16 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-08 · Projektstartvermerk: P-AGT und P-THE wie in der Bibliothek; «Nächste Frist» im Panel «Heute» · Claude
+- Qué cambió y por qué: Gari (08.12., 12:58): «Concuerdo con estas dos propuestas tuyas» und zu «Nächste Frist»: «Hazlo como lo propones». (1) Im Projektstartvermerk (Vorlage für neue Dokumente) stehen P-AGT («Bemusterung produktneutral (Regel in QUA.1, Prüfung in A5.AUS)» statt der früheren Karte MAT.1) und P-THE (eine Person bearbeitet das ganze Paket; weitere Felder auf L3.WEI.1) jetzt wortgleich wie in der Aufgabenbibliothek; der Test kennt keine Ausnahme mehr. Schon angelegte Vermerke behalten ihren Text. (2) Am Desktop zeigt das Panel «Heute» (für heute) über dem Fuß die nächste Frist der eigenen Projekte: Titel, Projekt, Datum und «in N Tagen», aus den Meilensteinen der Terminpläne wie Heute am Telefon (`office-fristen.js`); ein Klick öffnet das Projekt in Work.
+- Archivos: `projektdokumente-texte.js` (`?v=office4`) und die Kopie für Dot `supabase/functions/office-muster-mcp/projektdokumente-texte.js`, `projektdokumente.html`; `app/dashboard.js` (`office50`: `fristLaden`, `fristHtml`, Klick `data-desk-frist`), `app/office.css` (`office55`), `app/index.html`; Tests `tests/office-projektstart-texte.test.mjs`, `tests/browser/office-app-boot.chromium.mjs` (neu: «Nächste Frist»), Versionen in vier Tests.
+- Base de datos: ninguna.
+- Deploy de funciones: `office-muster-mcp` (die Kopie der Texte) nach dem Merge über den Workflow.
+- Cómo se probó: node grün; Browser «Schreibtisch» 3 grün (nur die nächste künftige Frist, «in 6 Tagen», Klick öffnet Work); Bildschirmfoto des Panels angesehen.
+- Quedó pendiente o sin probar: nichts.
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: #328
+
 ### 2026-12-08 · Kosten: jeder Posten in seiner Währung, Apple 98,99 € · Claude
 - Qué cambió y por qué: Gari (08.12., 12:41): «Sobre Apple son 98,99 Euros». Die festen Posten kannten nur US-Dollar. Jetzt trägt jeder Posten seine Währung (USD oder EUR, wie der Anbieter berechnet); die Seite zeigt Beträge in ihrer Währung und summiert je Währung, ohne umzurechnen («≈ 25,00 $ + 8,25 €»). Im Formular «Währung». Apple Developer Program: 98,99 € im Jahr.
 - Archivos: `supabase/migrations/20261208120151_office_kosten_waehrung.sql` (neu: `betrag_usd` → `betrag`, `waehrung`, Apple), `office-uebersicht.js` (`?v=9`: `betragText`, `summeText`, `kostenRechnen` je Währung, Formular, Laden), `app/index.html`; Tests `tests/office-kosten-seite.test.mjs`, `tests/sql/office-kosten-posten-acceptance.sql`, `tests/browser/office-app-boot.chromium.mjs` (Kosten).
