@@ -9,7 +9,8 @@
 (function(){
   'use strict';
   const SEITEN=new Set(['terminplan.html','kostenberechnung.html','kostenvergleich.html','controlling.html','produktbibliothek.html',
-    'herstellerkatalog.html','projektdokumente.html','projektstart.html','terminplan-hilfe.html','kostenberechnung-hilfe.html','planner-lph3-hilfe.html']);
+    'herstellerkatalog.html','projektdokumente.html','projektstart.html','terminplan-hilfe.html','kostenberechnung-hilfe.html','planner-lph3-hilfe.html',
+    'projekt-hub.html']);
   const WURZEL=new URL('../',location.href).pathname;
   const APP=new URL('./',location.href).pathname;
   let rahmen=null,aktuell='';

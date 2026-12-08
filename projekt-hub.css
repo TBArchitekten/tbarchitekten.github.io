@@ -1,0 +1,26 @@
+/* TBA Office · Projekt-Hub (08.12.2026). Baut auf produktbibliothek.css auf; nur Tokens des Office. */
+.ph .pb-box{margin-bottom:18px}
+.ph .pb-box-kopf{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.ph .ph-bereiche{display:grid;gap:10px;margin-top:10px}
+.ph .pb-check small{color:var(--m-ink-soft)}
+.ph .ph-tabelle td small{display:block;color:var(--m-ink-soft)}
+.ph .ph-tabelle tr.ph-weg td{color:var(--m-ink-faint)}
+.ph .ph-knoepfe{white-space:nowrap;text-align:right}
+.ph .ph-knoepfe .btn+.btn{margin-left:6px}
+.ph .ph-ergebnis{margin-top:14px;padding:14px 16px;border:1px solid var(--m-border);border-radius:var(--m-radius-card);background:var(--m-surface)}
+.ph .ph-text{white-space:pre-wrap;font:inherit;font-size:14px;margin:8px 0;padding:10px 12px;background:var(--m-paper);border-radius:var(--m-radius-control);border:1px solid var(--m-border-soft)}
+.ph .ph-dateien,.ph .ph-termine{display:grid;gap:6px;max-height:340px;overflow:auto;margin:8px 0;padding-right:4px}
+.ph .ph-filter{max-width:320px;margin-top:6px}
+.ph .ph-fortschritt{color:var(--m-ink-soft);min-height:1.2em;margin-top:6px}
+/* Formulare in den Karten ohne eigenen Rand: sie stehen bündig mit der Überschrift. */
+.ph .pb-box .pb-form{padding:12px 0 0}
+@media(max-width:700px){
+  .ph .ph-knoepfe{white-space:normal;text-align:left}.ph .ph-knoepfe .btn{margin:4px 6px 0 0}
+  /* Auf dem Telefon eine Person je Block statt einer breiten Tabelle. */
+  .ph .ph-tabelle,.ph .ph-tabelle tbody,.ph .ph-tabelle tr,.ph .ph-tabelle td{display:block;width:100%}
+  .ph .ph-tabelle thead{display:none}
+  .ph .ph-tabelle tr{padding:10px 12px;border-bottom:1px solid var(--m-border-soft)}
+  .ph .ph-tabelle tr:last-child{border-bottom:0}
+  .ph .ph-tabelle td{padding:2px 0;border:0}
+  .ph .ph-tabelle td:first-child{font-weight:600}.ph .ph-tabelle td:first-child small{font-weight:400}
+}
