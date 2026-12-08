@@ -1,8 +1,8 @@
 // Anleitung zum Terminplan, überarbeitet am 30.11.2026 (Gari: die Anleitung für ein Projekt, das jemand anderes führt,
 // «varias pasadas, textos y gráficos»): Schnellstart LPH 5, Teil I mit Ort und Rechten, Teil III mit dem Muster in
-// Zahlen, Meilensteinen, Planlauf und Anpassen, Teil V mit Fragen und Begriffen. Die Zahlen zum Muster LPH 5 werden hier
-// aus der Vorlage nachgerechnet und die zitierten Beschriftungen gegen den Code geprüft, damit die Anleitung nicht still
-// veraltet.
+// Zahlen, Meilensteinen, Planlauf und Anpassen, Teil V zum Bauzeitenplan (08.12.2026), Teil VI mit Fragen und Begriffen.
+// Die Zahlen zu den Mustern LPH 5 und Bauzeitenplan werden hier aus den Vorlagen nachgerechnet und die zitierten
+// Beschriftungen gegen den Code geprüft, damit die Anleitung nicht still veraltet.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -10,6 +10,9 @@ import {createRequire} from 'node:module';
 const require=createRequire(import.meta.url);
 const C=require('../office-core.js');
 const P=require('../terminplan-planning.js');
+const G=require('../gewerke.js');
+import {MUSTER} from '../scripts/bauzeitenplan/muster.mjs';
+import {einsetzen} from '../scripts/bauzeitenplan/anleitung.mjs';
 const read=p=>fs.readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const html=read('terminplan-hilfe.html'),css=read('anleitung.css');
 const tpl=JSON.parse(read('supabase/seed/terminplan-templates.json')).find(x=>x.phase==='LPH5');
@@ -22,19 +25,21 @@ test('Anleitung: Kapitel, Sprungmarken und Abbildungen hängen zusammen',()=>{
   for(const h of html.matchAll(/href="#([^"]+)"/g))assert.ok(ids.includes(h[1]),'Sprungziel fehlt: '+h[1]);
   for(const id of ['schnellstart','werkzeug','ort','anlegen','bearbeiten','lesen','verbindungen','folgen','basisplan','puffer','deadline',
     'assistent','speichern','planung','planung-lph5','lph5-zahlen','lph5-meilensteine','lph5-planlauf','lph5-anpassen','lph5-fortschreiben',
-    'lph5-planner','masterplanner','fragen','begriffe','quellen','bauzeitenplan','bz-anlegen','bz-vorlauf','bz-leiste'])assert.ok(ids.includes(id),'Kapitel fehlt: '+id);
-  // Sechs Karten im Kopf, drei je Zeile; der Schnellstart zuerst.
+    'lph5-planner','masterplanner','fragen','begriffe','quellen','bauzeitenplan','bz-zahlen','bz-meilensteine','bz-vorlauf','bz-varianten',
+    'bz-anlegen','bz-leiste','bz-bauherr','bz-kb','bz-anpassen','bz-fortschreiben','bz-fehler'])assert.ok(ids.includes(id),'Kapitel fehlt: '+id);
+  // Acht Karten im Kopf, vier je Zeile; der Schnellstart zuerst, die Grundlagen zuletzt.
   const menu=html.slice(html.indexOf('<nav class="a-menu"'),html.indexOf('</nav>',html.indexOf('<nav class="a-menu"')));
-  assert.match(menu,/^<nav class="a-menu" aria-label="Kapitel" style="--a-spalten:3">/);
-  assert.deepEqual([...menu.matchAll(/<a href="#([^"]+)">/g)].map(m=>m[1]),['schnellstart','werkzeug','planung','planung-lph5','masterplanner','fragen']);
-  // Acht Abbildungen, fortlaufend nummeriert, alle als Schema gezeichnet, keine eingebetteten Bilder.
-  assert.deepEqual([...html.matchAll(/<figcaption>Abbildung (\d+)\./g)].map(m=>Number(m[1])),[1,2,3,4,5,6,7,8]);
-  assert.equal((html.match(/<figure class="abb/g)||[]).length,8);
-  assert.equal((html.match(/<svg /g)||[]).length,8);
-  assert.match(text,/Alle acht Abbildungen sind didaktische Schemata ohne Kundendaten/);
+  assert.match(menu,/^<nav class="a-menu" aria-label="Kapitel" style="--a-spalten:4">/);
+  assert.deepEqual([...menu.matchAll(/<a href="#([^"]+)">/g)].map(m=>m[1]),
+    ['schnellstart','werkzeug','planung','planung-lph5','masterplanner','bauzeitenplan','fragen','quellen']);
+  // Elf Abbildungen, fortlaufend nummeriert, alle als Schema gezeichnet, keine eingebetteten Bilder.
+  assert.deepEqual([...html.matchAll(/<figcaption>Abbildung (\d+)\./g)].map(m=>Number(m[1])),[1,2,3,4,5,6,7,8,9,10,11]);
+  assert.equal((html.match(/<figure class="abb/g)||[]).length,11);
+  assert.equal((html.match(/<svg /g)||[]).length,11);
+  assert.match(text,/Alle elf Abbildungen sind didaktische Schemata ohne Kundendaten/);
   assert.ok(!/<img\b|data:image|<image\b/.test(html),'keine Bilder oder Bildschirmfotos');
   // Öffentliches Repository: keine Projekte des Büros und kein Name eines persönlichen Assistenten; die Beispiele sind erfunden.
-  assert.ok(!/Bernried|Schwarz|Samantha/.test(html),'Projekt oder Assistent genannt');
+  assert.ok(!/Bernried|Schwarz|Samantha|Nagy|Nataliia/.test(html),'Projekt, Person oder Assistent genannt');
   assert.match(text,/Schema mit Beispieldaten, kein Projekt/);
   // Beim Drucken sind die Fragen aufgeklappt.
   assert.match(html,/addEventListener\('beforeprint',\(\)=>document\.querySelectorAll\('details'\)\.forEach/);
@@ -128,4 +133,84 @@ test('Anleitung: Stil für Legende, Meilensteine, Fragen und Begriffe, auch am i
   assert.doesNotMatch(mobil,/#[0-9a-f]{3,6}\b|rgba?\(/i);
   assert.match(css,/@media print\{[\s\S]*\.a-fragen summary::after\{content:none\}/);
   for(const f of ['terminplan-hilfe.html','kostenberechnung-hilfe.html'])assert.match(read(f),/href="\.\/anleitung\.css\?v=office8"/);
+});
+
+// Teil V · Bauzeitenplan (08.12.2026, Gari: «agrega también un Anleitung como el de Terminplan LPH5»): Zahlen, Meilensteine
+// und Vorläufe aus dem Muster nachgerechnet; die Abbildungen 9 bis 11 erzeugt scripts/bauzeitenplan/anleitung.mjs.
+const BZ=new Map(MUSTER.tasks.map(t=>[t.id,t]));
+const bzAT=(von,bis)=>{const frei=new Set(MUSTER.project.calendar.nonWorkingDates);let n=0;
+  for(let d=new Date(von+'T00:00:00Z');d<=new Date(bis+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+1)){
+    const k=d.toISOString().slice(0,10),w=d.getUTCDay();if(w&&w<6&&!frei.has(k))n++}
+  return n-1};
+const minus=s=>s.replace('-','−');
+
+test('Anleitung: die Zahlen zum Bauzeitenplan stimmen mit dem Muster',()=>{
+  const t=MUSTER.tasks,ms=t.filter(x=>x.type==='milestone'),e=t.filter(x=>x.id.startsWith('e_')),
+    v=t.filter(x=>x.id.startsWith('v_')),l=t.filter(x=>x.id.startsWith('l_'));
+  const ausf=t.length-ms.length-v.length-l.length;
+  assert.ok(text.includes(MUSTER.groups.length+' PSP-Gruppen (00 bis 06) mit '+t.length+' Vorgängen und Meilensteinen: '+ausf+
+    ' Vorgänge der Ausführung, '+v.length+' Vergaben (einschließlich des Antrags der Hausanschlüsse), '+l.length+' Lieferzeiten, '+
+    e.length+' Entscheidungen der Bauherrschaft und '+(ms.length-e.length)+' weitere Meilensteine.'));
+  assert.ok(v.some(x=>x.id==='v_HA'));
+  assert.ok(text.includes(t.filter(x=>x.bedingung).length+' Vorgänge sind Varianten'));
+  assert.ok(text.includes(t.filter(x=>x.skaliert).length+' Vorgänge der Ausführung wachsen mit der Größe des Hauses, '+t.filter(x=>x.witterung).length+' hängen von der Witterung ab.'));
+  const bb=BZ.get('m101').start;
+  assert.ok(text.includes('Richtdauer vom Baubeginn bis zur Fertigstellung: '+bzAT(bb,BZ.get('m601').start)+' Arbeitstage'));
+  assert.deepEqual(BZ.get('m602').dependencies.map(d=>[d.pred,d.rel,d.lagDays]),[['m601','EA',5]]);
+  assert.equal(BZ.get('t604').durationAT,15);
+  assert.ok(text.includes('Die Übergabe folgt 5 AT nach der Fertigstellung, die Mängelbeseitigung dauert 15 AT.'));
+  // Vorlauf: der Plan beginnt 40 AT vor dem Baubeginn, darin die Vergabe von Erd- und Rohbau und zwei Wochen.
+  assert.equal(bzAT(MUSTER.project.start,bb),40);
+  assert.equal(BZ.get('v_BM').durationAT,25);
+  assert.deepEqual(BZ.get('m101').dependencies.find(d=>d.pred==='v_BM').lagDays,10);
+  assert.ok(text.includes('Der Plan beginnt 40 Arbeitstage (acht Wochen) vor dem Baubeginn. Darin liegen, so spät wie möglich, die Vergabe von Erd- und Rohbau (25 AT)'));
+  // Meilensteintabelle: PSP-Nummer und Woche ab dem Baubeginn.
+  const psp=new Map();
+  for(const g of [...MUSTER.groups].sort((x,y)=>x.wbs.localeCompare(y.wbs)))t.filter(x=>x.group===g.id).forEach((x,i)=>psp.set(x.id,g.wbs+'.'+String(i+1).padStart(2,'0')));
+  const kap=html.slice(html.indexOf('id="bz-meilensteine"'),html.indexOf('id="bz-vorlauf"'));
+  const zeilen={Baugenehmigung:'m100',Baubeginn:'m101',Richtfest:'m102','Gebäude dicht':'m201','Estrich belegreif':'m401','Außenanlagen fertig':'m501',Fertigstellung:'m601','Übergabe':'m602'};
+  for(const [name,id] of Object.entries(zeilen)){
+    const w=(Date.parse(BZ.get(id).start)-Date.parse(bb))/864e5/7;
+    const woche=minus(Math.abs(w-Math.round(w))<1e-9?String(Math.round(w)):w.toFixed(1).replace('.',','));
+    const z=kap.match(new RegExp('<tr><td>(?:<strong>)?'+name+'(?:</strong>)?</td><td>([0-9.]+)</td>[\\s\\S]*?<td class="num">([−0-9,]+)</td></tr>'));
+    assert.ok(z,'Zeile fehlt: '+name);
+    assert.equal(z[1],psp.get(id),name+' PSP');
+    assert.equal(z[2],woche,name+' Woche');
+  }
+  assert.equal(BZ.get('m401').frist,false);
+  // Vorlauftabelle: je Gewerk mit Lieferzeit Name aus dem Katalog, Entscheidung, Vergabe, Lieferzeit und Aufmaß wie im Muster.
+  const K=G.index(null),AUFMASS={m201:'Gebäude dicht',t403:'Trockenbau (Beplankung)',m401:'Estrich belegreif'};
+  const vl=html.slice(html.indexOf('id="bz-vorlauf"'),html.indexOf('id="bz-varianten"'));
+  const reihen=[...vl.matchAll(/<tr><td><strong>([A-Z]+)<\/strong> · ([^<]+)<\/td><td>([^<]+)<\/td><td class="num">(\d+)<\/td><td class="num">(\d+)<\/td><td>([^<]+)<\/td><\/tr>/g)];
+  assert.deepEqual(reihen.map(r=>r[1]).sort(),l.map(x=>x.gewerk).sort());
+  for(const [,gw,name,ent,vt,lt,auf] of reihen){
+    assert.equal(name,K.name(gw),gw+' Name');
+    const ee=BZ.get('e_'+gw);
+    assert.equal(ent,ee?ee.name.replace('Entscheidung Bauherrschaft: ',''):'–',gw+' Entscheidung');
+    assert.equal(Number(vt),BZ.get('v_'+gw).durationAT,gw+' Vergabe');
+    assert.equal(Number(lt),BZ.get('l_'+gw).durationAT,gw+' Lieferzeit');
+    const nach=BZ.get('l_'+gw).dependencies.map(d=>d.pred).filter(p=>p!=='v_'+gw);
+    assert.equal(auf,nach.length?nach.map(p=>AUFMASS[p]).join(', '):'–',gw+' Aufmaß');
+  }
+  // Abbildung 10: die Kette der Fenster.
+  assert.deepEqual([BZ.get('v_FE').durationAT,BZ.get('l_FE').durationAT,BZ.get('t204').durationAT],[20,50,10]);
+  assert.ok(text.includes('Entscheidung am spätesten Tag, 20 AT Vergabe, 50 AT Werkplanung, Fertigung und Lieferung, Montage nach dem Richtfest'));
+  assert.ok(BZ.get('t204').dependencies.some(d=>d.pred==='m102'));
+});
+
+test('Anleitung: Bauzeitenplan, Beschriftungen und Abbildungen sind aktuell',()=>{
+  const code=['terminplan-bauzeit.js','app/office-projects.js','bauablauf.html','bauablauf.js','terminplan.html','projekt-hub-kern.js'].map(read).join('\n');
+  for(const b of ['Freigeben','Bauzeitenplan verschieben','Bauherren-Ansicht','Zeigen','Gewerk (GW)','Aus der Kostenberechnung',
+    'Aus der Kostenberechnung des Projekts zuschneiden','Weitere arbeitsfreie Tage','entschieden','überfällig','Bauzeit · ','Ausführung ×'])
+  {
+    assert.ok(text.includes(b),'nicht in der Anleitung: '+b);
+    assert.ok(code.includes(b),'nicht im Office: '+b);
+  }
+  // «Aus der Kostenberechnung vom … · Ausführung ×1,22» steht in der Leiste aus Teilen zusammengesetzt.
+  assert.match(read('terminplan-bauzeit.js'),/Aus der Kostenberechnung'\+\s*\(p\.ausKostenberechnung\.stand\?' vom '/);
+  assert.ok(text.includes('«Aus der Kostenberechnung vom … · Ausführung ×1,22»'));
+  assert.match(read('bauablauf.html'),/@page\{size:A3 landscape/);
+  assert.ok(text.includes('zum Drucken auf A3 quer'));
+  // Die Abbildungen 9 bis 11 sind so, wie das Skript sie aus dem Muster rechnet (nie von Hand ändern).
+  assert.equal(einsetzen(html),html,'Abbildungen 9 bis 11 veraltet: node scripts/bauzeitenplan/anleitung.mjs');
 });

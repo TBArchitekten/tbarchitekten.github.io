@@ -320,7 +320,7 @@ test('die Werkzeuge führen zur Kostenberechnung, und sie zurück',()=>{
   assert.match(shell,/NAV_ICONS\.kosten='<svg /);
   assert.match(projekte,/getElementById\('officeToolsKosten'\)\?\.addEventListener\('click',\(\)=>werkzeugOeffnen\('\.\.\/kostenberechnung\.html'\)\);/);
   assert.match(index,/\.\/shell\.js\?v=office81/);
-  assert.match(index,/\.\/office-projects\.js\?v=office70/);
+  assert.match(index,/\.\/office-projects\.js\?v=office71/);
   assert.match(ui,/href="\.\/app\/#section=tools">‹ Werkzeuge/);
 });
 
@@ -418,7 +418,7 @@ test('Anleitungen: Kostenberechnung neu, Terminplan überarbeitet, beide im Stil
   }
   // Erreichbar aus dem Werkzeug, so wie die Anleitung zum Terminplan aus den Terminplänen.
   assert.match(ui,/href="\.\/kostenberechnung-hilfe\.html"/);
-  assert.match(read('app/office-projects.js'),/Anleitung zum Terminplan · Werkzeug, Assistent, LPH 3 und LPH 5/);
+  assert.match(read('app/office-projects.js'),/Anleitung zum Terminplan · Werkzeug, Assistent, LPH 3, LPH 5 und Bauzeitenplan/);
   for(const id of ['ablauf','kostengruppen','archicad','kennwerte','bericht','assistent','quellen'])assert.match(hilfe,new RegExp('id="'+id+'"'));
   // Assistent (Teil VI): was er kann, prüfen und übernehmen, keine Preise ohne Herkunft, Daten und Grenzen.
   for(const t of ['Teil VI · Assistent','Altes Büro-Excel übernehmen','Prüfen und übernehmen','Rückgängig','Du sprichst mit ihm wie mit einem Kollegen über diese Kostenberechnung',
@@ -456,7 +456,7 @@ test('Anleitungen: Kostenberechnung neu, Terminplan überarbeitet, beide im Stil
   assert.match(stil,/\.a-sprung\{/);assert.match(stil,/@media\(max-width:760px\)\{\.abb-scroll svg\{min-width:720px\}\}/);
   // Terminplan: Assistent, Projektkalender mit Feiertagen, Muster-Planner v0.3.6 mit eigener Anleitung, Weg zur Kostenberechnung.
   for(const t of ['id="assistent"','Prüfen und übernehmen','Was-wäre-wenn','Projektkalender','fünf folgenden Jahre','keine Notizen',
-    'v0.3.6','52 Aufgaben','365 Prüfpunkte','./planner-lph3-hilfe.html','Termine aus Terminplan','Bauteilkatalog','04.03','M08A','./kostenberechnung-hilfe.html','30.11.2026'])
+    'v0.3.6','52 Aufgaben','365 Prüfpunkte','./planner-lph3-hilfe.html','Termine aus Terminplan','Bauteilkatalog','04.03','M08A','./kostenberechnung-hilfe.html','08.12.2026'])
     assert.ok(tp.includes(t),'fehlt in der Anleitung zum Terminplan: '+t);
   for(const alt of ['Masterplanner','jetzt <strong>vier','v0.2 umfasst','Behalten, Ändern, Streichen','Ein Predecessor','Handbuchstand: 12.11.2026'])
     assert.ok(!tp.includes(alt),'veraltet in der Anleitung zum Terminplan: '+alt);
