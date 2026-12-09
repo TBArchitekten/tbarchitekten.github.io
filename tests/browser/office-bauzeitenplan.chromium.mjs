@@ -52,11 +52,21 @@ function bauzeitenplan(){
 }
 const plan={id:'bz-1',owner_id:ICH,project_id:'p-8',project_number:'T-08',project_name:'Testvilla',phase:'LPH8',template_version:'0.1',
   updated_at:'2026-12-08T08:00:00Z',server_revision:1,is_archived:false,state:bauzeitenplan()};
+// Voller Bauzeitenplan: alle Gewerke und Bauteile des Musters (126 Zeilen, rund 16 Monate), für das PDF.
+function vollerPlan(){
+  const k=G.index(null),m=B.standardMerkmale(MUSTER);m.bgf=600;
+  for(const key of Object.keys(m))if(typeof m[key]==='boolean')m[key]=true;
+  for(const t of MUSTER.tasks)for(const c of [t.gewerk,...(t.fuer||[])])if(c&&!m.gewerke.has(c))m.gewerke.set(c,{cent:0n,anzahl:0,offen:0});
+  const frei=C.parseNonWorkingDates(B.weihnachtspause(2026,2028)).dates;
+  const {state}=B.erzeugen({muster:MUSTER,merkmale:m,katalog:k,baubeginn:'2027-10-11',frei,core:C,projekt:{number:'T-08',name:'Testvilla'},heute:'2026-12-08'});
+  return {id:'bz-voll',owner_id:ICH,project_id:'p-8',project_number:'T-08',project_name:'Testvilla',phase:'LPH8',template_version:'0.1',
+    updated_at:'2026-12-08T08:00:00Z',server_revision:1,is_archived:false,state};
+}
 const lph5={id:'tp-5',owner_id:ICH,project_id:'p-8',phase:'LPH5',is_archived:false,server_revision:1,
   state:{project:{phase:'LPH5'},groups:[],tasks:[{id:'m07',type:'milestone',name:'M07 · Ausführungsplanung zur Ausgabe bereit',start:'2027-02-26',end:'2027-02-26'}]}};
-const fake=`(function(){
+const attrappe=instanzen=>`(function(){
   const rows={office_members:[{user_id:'${ICH}',email:'t@fixture.invalid',display_name:'Test Leitung',role:'projektleiter',is_active:true,must_change_password:false}],
-    office_terminplan_instances:[${JSON.stringify(plan)},${JSON.stringify(lph5)}],office_projects:[{id:'p-8',number:'T-08',name:'Testvilla',projektleiter_id:'${ICH}'}],
+    office_terminplan_instances:${JSON.stringify(instanzen)},office_projects:[{id:'p-8',number:'T-08',name:'Testvilla',projektleiter_id:'${ICH}'}],
     office_project_members:[{user_id:'${ICH}'}],office_kosten_instances:[{id:'kb-1',updated_at:'2026-12-01T10:00:00Z',state:${JSON.stringify(kbState)}}],office_gewerke:[]};
   let rev=1;window.__geschrieben=[];window.__gespeichert=null;
   function builder(table){let single=false,art='select',daten=null;const q={};
@@ -76,11 +86,12 @@ const fake=`(function(){
     channel:()=>({on(){return this},subscribe(){return this}}),removeChannel(){}};
   window.supabase={createClient:()=>client};
 })();`;
-async function oeffne(seite,viewport={width:1440,height:900}){
+const fake=attrappe([plan,lph5]);
+async function oeffne(seite,viewport={width:1440,height:900},body=fake){
   const ctx=await browser.newContext({viewport});
   const page=await ctx.newPage();const fehler=[];page.on('pageerror',e=>fehler.push(e.message));
   page.on('dialog',d=>d.accept());
-  await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase/,r=>r.fulfill({contentType:'text/javascript',body:fake}));
+  await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase/,r=>r.fulfill({contentType:'text/javascript',body}));
   await page.route(/supabase\.co|fonts\.(googleapis|gstatic)/,r=>r.abort());
   await page.goto(`http://localhost:${server.address().port}/${seite}`);
   return {ctx,page,fehler};
@@ -208,6 +219,57 @@ test('Anlegen: Baubeginn nach Meilenstein, Zuschnitt aus der Kostenberechnung, E
     assert.equal(by.get('v_FE').status,'In Bearbeitung','Vergabe Fenster läuft (Kostenvergleich mit Angeboten)');
     assert.ok(!neu.state.tasks.some(t=>t.gewerk==='AZ'),'kein Aufzug ohne Aufzug in der Kostenberechnung');
     assert.equal(by.get('m101').start,'2027-05-28');
+    assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+});
+
+// PDF des Bauzeitenplans (Gari, 09.12.2026: «que aparezca en el formato que debe ser para que se lea bien todo … si se
+// ocupa un formato como A1, hazlo»): A1 quer statt A2 auf 48 %, nichts verkleinert, Spalten so breit wie ihre Texte,
+// Kalenderwochen statt unlesbarer Tage, Namen neben den Balken.
+test('PDF: Bauzeitenplan in A1 quer, lesbar ohne Verkleinern',async()=>{
+  const voll=vollerPlan();
+  const {ctx,page,fehler}=await oeffne('terminplan.html?id=bz-voll',undefined,attrappe([voll]));
+  try{
+    await page.waitForFunction(()=>/Bearbeitung/.test(document.querySelector('#officeMode')?.textContent||''));
+    await page.evaluate(()=>{window.print=()=>{}});
+    await page.evaluate(()=>document.getElementById('printBtn').click());
+    const info=await page.evaluate(()=>{
+      const s=document.getElementById('printSheet');
+      return {format:s.dataset.format,seite:document.getElementById('printPageStyle').textContent,
+        zeilen:document.querySelectorAll('#printLeftBody .print-left-row').length,
+        tage:document.getElementById('printDays').classList.contains('aus'),wochen:document.getElementById('printWeeks').classList.contains('aus'),
+        schrift:s.style.getPropertyValue('--p-schrift'),namen:document.querySelectorAll('#printSheet svg text').length,
+        legende:document.getElementById('printLegende').textContent};
+    });
+    assert.equal(info.format,'A1');
+    assert.match(info.seite,/@page\{size:841mm 594mm;margin:8mm\}/);
+    assert.equal(info.zeilen,voll.state.tasks.length+voll.state.groups.length,'alle Zeilen');
+    assert.ok(info.zeilen>120,'voller Plan: '+info.zeilen);
+    assert.equal(info.tage,true,'keine Tageszeile bei mehr als einem Jahr');
+    assert.equal(info.wochen,false,'Kalenderwochen');
+    assert.ok(parseFloat(info.schrift)>=7,'Schrift '+info.schrift);
+    assert.equal(info.namen,voll.state.tasks.length,'jeder Vorgang mit Namen neben dem Balken');
+    assert.match(info.legende,/Architektur.*Ausführung.*Meilenstein/);
+    // Druckansicht in der Größe der bedruckbaren Fläche von A1 quer (841 × 594 mm, Rand 8 mm).
+    const mm=96/25.4;
+    await page.setViewportSize({width:Math.round((841-16)*mm),height:Math.round((594-16)*mm)});
+    await page.emulateMedia({media:'print'});
+    const m=await page.evaluate(()=>{
+      const s=document.getElementById('printSheet').getBoundingClientRect();
+      const namen=[...document.querySelectorAll('#printLeftBody .print-name')];
+      return {hoehe:s.height,breite:s.width,abgeschnitten:namen.filter(n=>n.scrollWidth>n.clientWidth+1).map(n=>n.textContent).slice(0,3),
+        fs:getComputedStyle(document.querySelector('#printLeftBody .print-left-row.task > div')).fontSize};
+    });
+    assert.ok(m.hoehe<=(594-16)*mm,'passt auf eine Seite: '+(m.hoehe/mm).toFixed(1)+' mm');
+    assert.ok(Math.abs(m.breite-(841-16)*mm)<2,'volle Breite: '+(m.breite/mm).toFixed(1)+' mm');
+    assert.deepEqual(m.abgeschnitten,[],'kein Vorgangsname abgeschnitten');
+    assert.ok(parseFloat(m.fs)>=9.3,'mindestens 7 pt: '+m.fs);
+    const pdf=await page.pdf({preferCSSPageSize:true,printBackground:true});
+    const text=pdf.toString('latin1');
+    const box=text.match(/\/MediaBox\s*\[\s*0 0 ([\d.]+) ([\d.]+)\s*\]/);
+    assert.ok(box&&Math.abs(Number(box[1])-2383.9)<1.5&&Math.abs(Number(box[2])-1683.8)<1.5,'A1 quer: '+(box?box[1]+' × '+box[2]:'?'));
+    assert.equal((text.match(/\/Type\s*\/Page\b/g)||[]).length,1,'eine Seite');
+    if(process.env.BAU_FOTOS)fs.writeFileSync(path.join(process.env.BAU_FOTOS,'bauzeitenplan-a1.pdf'),pdf);
     assert.deepEqual(fehler,[]);
   }finally{await ctx.close()}
 });
