@@ -28,7 +28,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: node grün (856; neu: Abgleich, Terminentwicklung, 34 AT, Wortlaut); Browser Bauzeitenplan (Abgleich in der Leiste, Terminentwicklung mit zwei Basisplänen, iPhone ohne Querscrollen) und Terminplan grün; Abbildung 12 und Bauherren-Ansicht angesehen.
 - Quedó pendiente o sin probar: Tippfehler im Namen von M08 der Vorlage LPH 5 v0.3 wird mit der nächsten Änderung der Vorlage korrigiert (so entschieden). Die PDF der Anleitung entstehen außerhalb des Repositorys aus dieser Seite.
 - Riesgos o decisiones que necesitan a Gari: keine.
-- PR: (folgt)
+- PR: #336
 
 ### 2026-12-08 · Anleitung zum Terminplan: Teil V «Bauzeitenplan», LPH 5 nachgeschärft · Claude
 - Qué cambió y por qué: Gari (08.12., 22:47): «Puedes agregar también un Anleitung como el de Terminplan LPH5. Revisa muy bien también el del LPH5 seguro encuentras algo.»
