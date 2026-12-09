@@ -17,6 +17,23 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-09 · Drucken / PDF: Format nach dem Umfang des Plans, Spalten nach den Texten · Claude
+- Qué cambió y por qué: Gari (09.12., 10:09): der Bauzeitenplan als PDF kam in A2 auf 48 % verkleinert und war kaum lesbar; die Spalten sollen sich den Texten anpassen, und wenn nötig A1. Der Druck (`buildPrintSheet`, `buildPrintHeader`, neu `printLayout` in `terminplan.html`) rechnet jetzt in Millimetern und verkleinert nichts mehr:
+  - **Format** nach der Zahl der Zeilen: das kleinste Papier, auf dem jede Zeile mindestens 4 mm hoch ist (Schrift 7 bis 8,5 pt) und ein Arbeitstag mindestens 0,5 mm breit: A2 quer (LPH-5-Muster, 53 Zeilen, 8,5 pt), A1 quer (vollständiger Bauzeitenplan, 126 Zeilen, 7,3 pt), A0 quer nur darüber. `@page` setzt das Blatt je Plan (`#printPageStyle`, Maße in mm); die feste Angabe A2 gilt nur bis zum ersten Aufbau.
+  - **Spalten** so breit wie ihr längster Text (gemessen mit der Schrift des Drucks); erst ein Name über 30 % der Breite würde gekürzt. Der Gantt bekommt den Rest (beim vollständigen Bauzeitenplan rund 590 mm statt rund 180 mm wirksam).
+  - **Zeitachse**: Monate (lang oder kurz, je nach Platz), Kalenderwochen, Tage nur ab 3,5 mm je Tag; Raster mit Tageslinien oder, bei schmalen Tagen, Wochen und kräftiger die Monate. Zebrastreifen.
+  - **Namen neben den Balken** (rechts, am Ende der Zeitachse links), mit weißem Rand über Raster und Pfeilen; Meilensteine fett.
+  - **Verbindungen** in einer schmalen Gasse hinter dem Ende des Vorgängers und in der Zeile des Nachfolgers; bei knappen Folgen endet der Pfeil von oben auf dem Balken, Anfang–Anfang fällt aus dem Balken des Vorgängers. Auswahl wie bisher (`visibleConnections`, Übersicht, Alle, Ohne).
+  - **Legende** im Fuß aus den Kategorien des Plans; am Knopf ein Hinweis zum Druckdialog («Als PDF speichern», Skalierung «Standard»).
+  - **Anleitung**: Abschnitt 4 und 10, Schnellstart Schritt 10, Frage «Wie bekommt der Bauherr den Plan?» und Teil V (Bauherren-Ansicht) nennen das Format nach dem Umfang und den Druckdialog.
+- Archivos: `terminplan.html`, `terminplan-hilfe.html`, `tests/browser/office-bauzeitenplan.chromium.mjs` (voller Plan aus dem Muster, Test «PDF: Bauzeitenplan in A1 quer»), `docs/ESTADO.md`.
+- Base de datos: ninguna.
+- Deploy de funciones: ninguno.
+- Cómo se probó: node grün (856); Browser: neuer Test (A1 quer 2384 × 1684 pt, eine Seite, alle 126 Zeilen, Schrift ≥ 7 pt, kein Name abgeschnitten, Kalenderwochen ohne Tageszeile, jeder Vorgang mit Namen am Balken, Legende) und die Terminplan-Tests mit dem A2-Test für kleine Pläne grün. PDF des vollständigen Musters (A1), des Plans mit 76 Zeilen (A2) und des LPH-5-Musters (A2) gerendert und angesehen.
+- Quedó pendiente o sin probar: Druck auf einen echten Plotter. Mit einem Drucker als Ziel (statt «Als PDF speichern») passt Chrome das Blatt an dessen Papier an; das steht in der Anleitung.
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: #337
+
 ### 2026-12-09 · Anleitung als Büroanleitung; Terminentwicklung (MTA) und Abgleich mit der Kostenberechnung · Claude
 - Qué cambió y por qué: Gari (09.12., 07:52): die Anleitungen «con lupa» lesen und so schreiben, wie eine Anleitung des Büros, ohne Bemerkungen an ihn und ohne Hinweise auf Änderungen; dazu die Anleitung zur Bedienung; sie werden gedruckt und sind die Anleitung für alle im Büro. Gari (07:57) zu den Vorschlägen: «Hazlo como tú has propuesto».
   - **Anleitung** (`terminplan-hilfe.html`, Stand 09.12.2026): Du-Form im Abschnitt zum Assistenten durch die Form der Anleitung ersetzt; Entwicklerbemerkungen gestrichen (Netzgerüst und Vorgangskennung bei «Übersicht», Serverstand, Microsoft-Project-Vergleich, «mit Herkunft beschrieben», «ohne Kundendaten»); «PSP 00» statt «Abschnitt 00» (Abschnitt 0 bis 10 sind die Abschnitte der Bedienung); Kategorie «Ausführung» (braun) in der Legende; Teil V: Faktor der Größe, Außenanlagen im Winter und Baubeginn unter 34 AT klarer; vier Fragen und sechs Begriffe zum Bauzeitenplan; neuer Abschnitt «Die Terminentwicklung lesen» mit Abbildung 12.

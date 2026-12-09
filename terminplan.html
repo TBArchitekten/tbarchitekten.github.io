@@ -231,7 +231,9 @@
   #printSheet{display:none}
 
   /* A2 quer als Maß: Chrome kennt das Wort «A2» nicht und verwirft sonst die ganze Angabe; dann öffnet der
-     Druckdialog in A4 hoch und jedes Mal muss jemand Format und Ausrichtung umstellen (Gari, 30.11.2026). */
+     Druckdialog in A4 hoch und jedes Mal muss jemand Format und Ausrichtung umstellen (Gari, 30.11.2026).
+     Seit 09.12.2026 setzt buildPrintSheet das Format je Plan (#printPageStyle: A2, A1 oder A0 quer, nach der Zahl der
+     Zeilen); diese Angabe gilt nur, bis das Blatt zum ersten Mal gebaut ist. */
   @page{
     size:594mm 420mm;
     margin:8mm;
@@ -272,25 +274,27 @@
     }
     .print-title h1{
       margin:0;
-      font-size:14pt;
+      font-size:var(--p-titel,14pt);
       line-height:1.1;
       font-weight:700;
     }
     .print-title p{
       margin:1mm 0 0;
-      font-size:7.5pt;
+      font-size:var(--p-meta,7.5pt);
       color:#4b5563;
     }
     .print-title-meta{
       text-align:right;
-      font-size:7.5pt;
+      font-size:var(--p-meta,7.5pt);
       line-height:1.4;
       white-space:nowrap;
     }
 
+    /* Maße aus buildPrintSheet (09.12.2026): Spalten so breit wie ihre Texte, Zeilenhöhe und Schrift aus der Zahl der
+       Zeilen und dem Papier; die Werte stehen als Variablen am #printSheet. */
     .print-plan{
       display:grid;
-      grid-template-columns:44% 56%;
+      grid-template-columns:var(--p-plan,44% 56%);
       width:100%;
       border:0.25mm solid #9ca3af;
       overflow:hidden;
@@ -305,16 +309,16 @@
     }
 
     .print-left-head{
-      height:15mm;
+      height:var(--p-kopfhoehe,15mm);
       display:grid;
-      grid-template-columns:6% 47% 16% 11% 11% 9%;
+      grid-template-columns:var(--p-spalten,6% 47% 16% 11% 11% 9%);
       align-items:end;
       border-bottom:0.3mm solid #6b7280;
       background:#f3f4f6!important;
     }
     .print-left-head div{
-      padding:0 1.1mm 1.1mm;
-      font-size:6.1pt;
+      padding:0 var(--p-pad,1.1mm) 1.1mm;
+      font-size:var(--p-kopfschrift,6.1pt);
       font-weight:700;
       text-transform:uppercase;
       letter-spacing:.02em;
@@ -324,41 +328,38 @@
 
     .print-left-row{
       display:grid;
-      grid-template-columns:6% 47% 16% 11% 11% 9%;
+      grid-template-columns:var(--p-spalten,6% 47% 16% 11% 11% 9%);
       align-items:center;
       border-bottom:0.18mm solid #d1d5db;
       overflow:hidden;
+    }
+    .print-left-row.zebra{
+      background:#f7f8fa!important;
     }
     .print-left-row.group{
       background:#e9edf2!important;
       font-weight:700;
     }
     .print-left-row > div{
-      padding:0 1.1mm;
+      padding:0 var(--p-pad,1.1mm);
       overflow:hidden;
-      font-size:6.2pt;
+      font-size:var(--p-schrift,6.2pt);
       line-height:1.15;
-    }
-    .print-left-row > div:not(.print-name){
       white-space:nowrap;
-      text-overflow:clip;
+      text-overflow:ellipsis;
     }
-    .print-left-row .print-name{
-      padding-left:1.4mm;
-      white-space:normal;
-      overflow:visible;
-      text-overflow:clip;
-      overflow-wrap:anywhere;
-      word-break:normal;
+    .print-left-row > div.zahl{
+      text-align:right;
+      font-variant-numeric:tabular-nums;
     }
     .print-left-row.task .print-name{
-      padding-left:4mm;
+      padding-left:calc(var(--p-pad,1.1mm) + 2.8mm);
     }
 
     .print-time-head{
-      height:15mm;
+      height:var(--p-kopfhoehe,15mm);
       display:grid;
-      grid-template-rows:5mm 5mm 5mm;
+      grid-template-rows:repeat(var(--p-kopfzeilen,3),minmax(0,1fr));
       border-bottom:0.3mm solid #6b7280;
       background:#fff!important;
     }
@@ -367,13 +368,16 @@
       width:100%;
       min-width:0;
     }
+    .print-grid-line.aus{
+      display:none;
+    }
     .print-head-cell{
       display:flex;
       align-items:center;
       justify-content:center;
       border-right:0.18mm solid #d1d5db;
       border-bottom:0.18mm solid #d1d5db;
-      font-size:5.2pt;
+      font-size:var(--p-kopfschrift,5.2pt);
       line-height:1;
       overflow:hidden;
       white-space:nowrap;
@@ -381,14 +385,14 @@
     .print-month-cell{
       background:#f3f4f6!important;
       font-weight:700;
-      font-size:6pt;
+      font-size:var(--p-monatschrift,6pt);
     }
     .print-week-cell{
       background:#fafafa!important;
       font-weight:600;
     }
     .print-day-cell{
-      font-size:4.8pt;
+      font-size:var(--p-tagschrift,4.8pt);
       flex-direction:column;
       gap:.35mm;
     }
@@ -398,8 +402,6 @@
 
     .print-svg{
       display:block;
-      width:100%;
-      height:auto;
       overflow:visible;
       background:#fff;
     }
@@ -408,9 +410,25 @@
       margin-top:2.5mm;
       display:flex;
       justify-content:space-between;
+      align-items:center;
       gap:8mm;
-      font-size:5.8pt;
+      font-size:var(--p-meta,5.8pt);
       color:#4b5563;
+    }
+    .print-legende{
+      display:flex;
+      flex-wrap:wrap;
+      justify-content:center;
+      gap:1mm 4mm;
+      color:#111827;
+    }
+    .print-legende i{
+      display:inline-block;
+      width:4mm;
+      height:2.2mm;
+      border-radius:.5mm;
+      margin-right:1.2mm;
+      vertical-align:-.3mm;
     }
   }
   body.read-only #addTaskBtn,
@@ -583,7 +601,7 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
     <button class="btn" id="exportJsonBtn">JSON exportieren</button>
     <button class="btn" id="importJsonBtn">JSON importieren</button>
     <input type="file" id="jsonFile" accept=".json,application/json" hidden />
-    <button class="btn" id="printBtn">Drucken / PDF</button>
+    <button class="btn" id="printBtn" title="Plan als PDF im passenden Format: A2 quer, bei vielen Zeilen A1 oder A0 quer. Im Druckdialog «Als PDF speichern» wählen, Skalierung «Standard».">Drucken / PDF</button>
     <label class="connection-mode" for="printConnectionMode">PDF-Verbindungen
       <select id="printConnectionMode" aria-label="Verbindungen im Druck oder PDF">
         <option value="overview" selected>Übersicht (Standard)</option>
@@ -724,6 +742,7 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
 
   <div class="print-footer">
     <span>Arbeitstage Montag–Freitag ohne die arbeitsfreien Tage des Projektkalenders · Regeltermine separat im Kalender / Besprechungsplan</span>
+    <span class="print-legende" id="printLegende"></span>
     <span id="printFooterState"></span>
   </div>
 </section>
@@ -2577,14 +2596,79 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
     return printRows;
   }
 
+  // ---------- PDF (Drucken / PDF) ----------
+  // Format und Maß aus dem Plan (Gari, 09.12.2026: «que aparezca en el formato que debe ser para que se lea bien todo …
+  // si se ocupa un formato como A1, hazlo»). Gerechnet wird in Millimetern, verkleinert wird nichts: Zeilenhöhe und
+  // Schrift folgen aus der Zahl der Zeilen; reicht A2 quer dafür nicht, wird es A1 quer, dann A0 quer. Die Spalten
+  // links sind so breit wie ihre Texte, der Rest gehört dem Gantt; die Zeitachse zeigt Kalenderwochen und Tage nur,
+  // wenn sie lesbar sind. Jeder Vorgang trägt seinen Namen neben dem Balken.
+  const PRINT_FORMATE=[{name:'A2',breite:594,hoehe:420,titel:14},{name:'A1',breite:841,hoehe:594,titel:18},{name:'A0',breite:1189,hoehe:841,titel:22}];
+  // Maße in mm; Schrift in pt. Lesbar heißt hier: Zeilen ab 4 mm und Schrift ab 7 pt, ein Tag ab 0,5 mm.
+  const PRINT_RAND=8,PX_MM=96/25.4,PT_PX=96/72,PT_MM=25.4/72,MIN_ZEILE=4,MAX_ZEILE=5.6,MIN_TAG=.5,KOPFZEILE=5,RAHMEN=.8;
+  let printMessCtx=null;
+  function printMessen(text,pt,fett){
+    printMessCtx=printMessCtx||document.createElement('canvas').getContext('2d');
+    printMessCtx.font=(fett?'700 ':'400 ')+pt+'pt Arial, Helvetica, sans-serif';
+    return printMessCtx.measureText(String(text??'')).width/PX_MM;
+  }
+  function printLayout(printRows,printDates){
+    const n=Math.max(1,printRows.length),tage=Math.max(1,printDates.length);
+    const tasks=printRows.filter(r=>r.kind==='task'),gruppen=printRows.filter(r=>r.kind==='group');
+    const masse=format=>{
+      // Kopf (Titel links, zwei Zeilen Angaben rechts), Zeitachse (höchstens drei Zeilen), Fuß (bis zu zwei Zeilen),
+      // Rahmen und 2 mm Reserve bleiben frei; der Rest gehört den Zeilen.
+      const titel=Math.max(format.titel*PT_MM*1.1+1+8*PT_MM*1.2,2*8*PT_MM*1.4)+5.9;
+      const fuss=2.5+2*8*PT_MM*1.25;
+      const frei=format.hoehe-2*PRINT_RAND-titel-3*KOPFZEILE-fuss-RAHMEN-2;
+      const zeile=Math.min(MAX_ZEILE,frei/n);
+      const schrift=Math.round(Math.max(7,Math.min(8.5,zeile*1.75))*10)/10;
+      const kopfschrift=Math.round(Math.max(6.5,schrift-.8)*10)/10,pad=1.2;
+      const breite=format.breite-2*PRINT_RAND;
+      const spalte=(texte,pt,fett,min)=>Math.max(min,...texte.map(t=>printMessen(t,pt,fett)+2*pad));
+      const kopf=t=>printMessen(String(t).toUpperCase(),kopfschrift,true)+2*pad+.6;
+      // Spalten so breit wie ihr längster Text; nur ein ungewöhnlich langer Name (über 30 % der Breite) wird gekürzt.
+      const psp=spalte(printRows.map(r=>r.wbs),schrift,false,kopf('PSP'));
+      const vorgang=Math.min(breite*.3,Math.max(kopf('Vorgang'),
+        spalte(gruppen.map(r=>'▾ '+r.name),schrift,true,0),
+        spalte(tasks.map(r=>(r.type==='milestone'?'◆ ':'')+r.name),schrift,false,0)+2.8));
+      const verantwortlich=Math.min(breite*.16,spalte(tasks.map(r=>ownerDisplay(r.owner)),schrift,false,kopf('Verantwortlich')));
+      const datum=spalte(['00.00.00'],schrift,false,kopf('Anfang')),dauer=spalte(['000 AT'],schrift,false,kopf('Dauer'));
+      const spalten=[psp,vorgang,verantwortlich,datum,datum,dauer].map(x=>Math.ceil(x*10)/10);
+      const links=Math.round(spalten.reduce((x,y)=>x+y,0)*10)/10;
+      const gantt=Math.floor((breite-links-RAHMEN)*10)/10,tagMm=gantt/tage;
+      const zeigeTage=tagMm>=3.5,zeigeWochen=tagMm*7>=4.5;
+      return {format,zeile,schrift,kopfschrift,pad,breite,spalten,links,gantt,tagMm,zeigeTage,zeigeWochen,
+        kopfzeilen:1+(zeigeWochen?1:0)+(zeigeTage?1:0)};
+    };
+    // Das kleinste Papier, auf dem Zeilen und Zeitachse lesbar bleiben; reicht keines, das größte.
+    let L=null;
+    for(const f of PRINT_FORMATE){L=masse(f);if(L.zeile>=MIN_ZEILE&&L.tagMm>=MIN_TAG)break}
+    return L;
+  }
+
   function buildPrintSheet(){
     const printRows=buildPrintRows();
     const printDates=dateRange(data.project.start,data.project.end);
-    const rowHeight=printRows.length>50?20:22;
+    const L=printLayout(printRows,printDates);
+    const rowHeight=L.zeile*PX_MM;
     const totalHeight=printRows.length*rowHeight;
     const totalDays=Math.max(1,printDates.length);
-    const svgWidth=1200;
+    const svgWidth=L.gantt*PX_MM;
     const dayWidth=svgWidth/totalDays;
+    const labelPx=Math.max(6.8,L.schrift-.4)*PT_PX;
+
+    // Papier: @page nach dem gewählten Format (in mm, denn Chrome kennt «A1» in @page nicht).
+    let seite=document.getElementById('printPageStyle');
+    if(!seite){seite=document.createElement('style');seite.id='printPageStyle';document.head.appendChild(seite)}
+    seite.textContent=`@page{size:${L.format.breite}mm ${L.format.hoehe}mm;margin:${PRINT_RAND}mm}`;
+    const sheet=$('#printSheet');
+    sheet.dataset.format=L.format.name;
+    sheet.style.width=L.breite+'mm';
+    const vars={'--p-titel':L.format.titel+'pt','--p-meta':Math.max(7.5,L.schrift-.5)+'pt','--p-plan':L.links+'mm '+(L.breite-L.links)+'mm',
+      '--p-spalten':L.spalten.map(x=>x+'mm').join(' '),'--p-pad':L.pad+'mm','--p-schrift':L.schrift+'pt','--p-kopfschrift':L.kopfschrift+'pt',
+      '--p-monatschrift':(L.kopfschrift+.6)+'pt','--p-tagschrift':Math.max(5.5,Math.min(6.5,L.kopfschrift-1))+'pt',
+      '--p-kopfhoehe':(L.kopfzeilen*KOPFZEILE)+'mm','--p-kopfzeilen':String(L.kopfzeilen)};
+    Object.entries(vars).forEach(([k,v])=>sheet.style.setProperty(k,v));
 
     $('#printTitleMeta').innerHTML=
       `<strong>Projektzeitraum</strong> ${fmtDate(data.project.start)} – ${fmtDate(data.project.end)}<br>`+
@@ -2594,14 +2678,19 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
       `${data.tasks.filter(t=>t.type!=='milestone').length} Vorgänge · `+
       `${data.tasks.filter(t=>t.type==='milestone').length} Meilensteine · `+
       (printConnectionMode==='all'?'Verbindungen: alle (technische Ansicht)':printConnectionMode==='overview'?'Verbindungen: Übersicht':'Verbindungen: ausgeblendet');
+    // Legende: die Kategorien, die im Plan vorkommen, in ihren Farben.
+    const kategorien=[...new Set([...data.groups.map(g=>g.category),...data.tasks.map(t=>t.category)].filter(Boolean))]
+      .filter(k=>ART_TEXT[k]).sort((a,b)=>Object.keys(ART_TEXT).indexOf(a)-Object.keys(ART_TEXT).indexOf(b));
+    $('#printLegende').innerHTML=kategorien.map(k=>`<span><i style="background:${esc(categoryColor(k))}"></i>${esc(ART_TEXT[k])}</span>`).join('')+
+      '<span><i style="background:#111827;width:2.2mm;transform:rotate(45deg)"></i>Meilenstein</span>';
 
     const leftBody=$('#printLeftBody');
     leftBody.innerHTML='';
 
-    printRows.forEach(row=>{
+    printRows.forEach((row,index)=>{
       const line=document.createElement('div');
-      line.className='print-left-row '+row.kind;
-      line.style.height=rowHeight+'px';
+      line.className='print-left-row '+row.kind+(row.kind==='task'&&index%2?' zebra':'');
+      line.style.height=L.zeile+'mm';
 
       if(row.kind==='group'){
         const range=computeGroupRange(row.id);
@@ -2611,7 +2700,7 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
           `<div>—</div>`+
           `<div>${range?fmtDate(range.start):'—'}</div>`+
           `<div>${range?fmtDate(range.end):'—'}</div>`+
-          `<div>${range?workDuration(range.start,range.end)+' AT':'—'}</div>`;
+          `<div class="zahl">${range?workDuration(range.start,range.end)+' AT':'—'}</div>`;
       }else{
         line.innerHTML=
           `<div>${esc(row.wbs)}</div>`+
@@ -2619,21 +2708,23 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
           `<div>${esc(ownerDisplay(row.owner))}</div>`+
           `<div>${fmtDate(row.start)}</div>`+
           `<div>${fmtDate(row.end)}</div>`+
-          `<div>${row.type==='milestone'?'0 AT':workDuration(row.start,row.end)+' AT'}</div>`;
+          `<div class="zahl">${row.type==='milestone'?'0 AT':workDuration(row.start,row.end)+' AT'}</div>`;
       }
       leftBody.appendChild(line);
     });
 
-    buildPrintHeader(printDates);
+    buildPrintHeader(printDates,L);
 
     const ns='http://www.w3.org/2000/svg';
     const svg=document.createElementNS(ns,'svg');
     svg.setAttribute('class','print-svg');
     svg.setAttribute('viewBox',`0 0 ${svgWidth} ${totalHeight}`);
-    svg.setAttribute('preserveAspectRatio','none');
+    svg.setAttribute('width',String(svgWidth));
+    svg.setAttribute('height',String(totalHeight));
     svg.setAttribute('role','img');
-    svg.setAttribute('aria-label','Gantt-Diagramm des Planungsterminplans');
-    svg.style.height=totalHeight+'px';
+    svg.setAttribute('aria-label','Gantt-Diagramm des Terminplans');
+    svg.style.width=L.gantt+'mm';
+    svg.style.height=(printRows.length*L.zeile)+'mm';
 
     const append=(name,attrs,parent=svg)=>{
       const el=document.createElementNS(ns,name);
@@ -2645,25 +2736,23 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
     const defs=append('defs');
     const marker=append('marker',{
       id:'printArrow',
-      markerWidth:7,
-      markerHeight:7,
-      refX:6,
-      refY:3.5,
+      markerWidth:5,
+      markerHeight:5,
+      refX:4.6,
+      refY:2.5,
       orient:'auto',
       markerUnits:'strokeWidth'
     },defs);
-    append('path',{d:'M0,0 L7,3.5 L0,7 z',fill:'#7b8490'},marker);
+    append('path',{d:'M0,0 L5,2.5 L0,5 z',fill:'#7b8490'},marker);
 
     printRows.forEach((row,rowIndex)=>{
       const y=rowIndex*rowHeight;
-
-      if(row.kind==='group'){
+      if(row.kind==='group'||rowIndex%2){
         append('rect',{
           x:0,y,width:svgWidth,height:rowHeight,
-          fill:'#e9edf2'
+          fill:row.kind==='group'?'#e9edf2':'#f7f8fa'
         });
       }
-
       append('line',{
         x1:0,y1:y+rowHeight,
         x2:svgWidth,y2:y+rowHeight,
@@ -2672,19 +2761,17 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
       });
     });
 
+    // Raster: bei lesbaren Tagen Tageslinien und Wochenenden, sonst Wochen (montags) und kräftiger die Monate.
     printDates.forEach((date,index)=>{
-      const x=index*dayWidth;
-      if(isWeekend(date)){
-        append('rect',{
-          x,y:0,width:dayWidth,height:totalHeight,
-          fill:'#f2f3f5'
-        });
+      const x=index*dayWidth,d=parseDate(date);
+      if(L.zeigeTage||L.tagMm>=2.5){
+        if(isWeekend(date))append('rect',{x,y:0,width:dayWidth,height:totalHeight,fill:'#f2f3f5'});
+        append('line',{x1:x,y1:0,x2:x,y2:totalHeight,stroke:'#d9dde3','stroke-width':0.55});
+      }else if(d.getUTCDate()===1){
+        append('line',{x1:x,y1:0,x2:x,y2:totalHeight,stroke:'#b8bfc8','stroke-width':0.9});
+      }else if(d.getUTCDay()===1){
+        append('line',{x1:x,y1:0,x2:x,y2:totalHeight,stroke:'#e1e4e8','stroke-width':0.55});
       }
-      append('line',{
-        x1:x,y1:0,x2:x,y2:totalHeight,
-        stroke:'#d9dde3',
-        'stroke-width':0.55
-      });
     });
     append('line',{
       x1:svgWidth,y1:0,x2:svgWidth,y2:totalHeight,
@@ -2716,93 +2803,130 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
       return 0;
     };
 
+    // Lage jedes Balkens (px): Anfang, Ende, Mitte; Meilensteine als Raute.
+    const barH=Math.max(6,rowHeight*.52);
+    const lage=printRows.map((row,rowIndex)=>{
+      const cy=rowIndex*rowHeight+rowHeight/2;
+      if(row.kind==='group'){
+        const range=computeGroupRange(row.id);
+        if(!range)return null;
+        const start=indexForDate(range.start),end=indexForDate(range.end);
+        return {cy,x0:start*dayWidth+1.2,x1:Math.max(start*dayWidth+4.2,(end+1)*dayWidth-1.2)};
+      }
+      const start=indexForDate(row.start),end=indexForDate(row.end);
+      if(row.type==='milestone'){
+        const cx=(start+.5)*dayWidth,size=Math.max(4,rowHeight*.3);
+        return {cy,cx,size,x0:cx-size,x1:cx+size,oben:cy-size,unten:cy+size};
+      }
+      const x=start*dayWidth+1.3,width=Math.max(3,(end-start+1)*dayWidth-2.6);
+      return {cy,x0:x,x1:x+width,oben:cy-barH/2,unten:cy+barH/2};
+    });
+
+    // Namen neben den Balken: rechts davon; ist dort kein Platz, links davon; nur wenn beides nicht geht, im Balken.
+    const gasse=1.1*PX_MM,abstand=2.2*PX_MM;
+    const beschriftung=printRows.map((row,rowIndex)=>{
+      const l=lage[rowIndex];
+      if(row.kind!=='task'||!l)return null;
+      const fett=row.type==='milestone';
+      const w=printMessen(row.name,labelPx/PT_PX,fett)*PX_MM;
+      if(l.x1+abstand+w+6*PX_MM<=svgWidth-2)return {seite:'rechts',x:l.x1+abstand,w,fett};
+      if(l.x0-abstand-w>=2)return {seite:'links',x:l.x0-abstand,w,fett};
+      return {seite:'innen',x:l.x0+3,w,fett};
+    });
+
     // Verbindungen im PDF: dieselbe Auswahl wie am Bildschirm (Übersicht: je Vorgang die maßgebende Vorgängerbeziehung;
     // Alle: das ganze Netz), nur Darstellung. «Ohne» zeichnet keine.
+    // Führung: senkrecht in der schmalen Gasse hinter dem Ende des Vorgängers (vor dessen Namen), waagrecht in der Zeile
+    // des Nachfolgers bis an seinen Anfang. Liegt der Nachfolger knapp dahinter oder steht sein Name links, endet der
+    // Pfeil von oben auf seinem Balken. Anfang–Anfang fällt aus dem Balken des Vorgängers auf den Anfang des Nachfolgers
+    // (sonst links an beiden Anfängen vorbei); Bezüge auf das Ende kommen von rechts.
     const printLinks=printConnectionMode==='hidden'?[]:linkView.visibleConnections(
       data.tasks,rowByTask.keys(),printConnectionMode,null,taskDependencies,data.project?.calendar
     );
+    const pfade=[];
     printLinks.forEach(dep=>{
       const task=data.tasks.find(item=>item.id===dep.target);
       const predecessor=data.tasks.find(item=>item.id===dep.pred);
       if(!task||!predecessor)return;
+      const predRow=rowByTask.get(predecessor.id);
+      const taskRow=rowByTask.get(task.id);
+      const p=lage[predRow],t=lage[taskRow];
+      if(!p||!t)return;
 
       const relation=dep.rel||'EA';
       const [predSide,targetSide]=dependencySides(relation);
-      const predDate=predSide==='start'?predecessor.start:predecessor.end;
-      const taskDate=targetSide==='start'?task.start:task.end;
-      const predIndex=indexForDate(predDate);
-      const taskIndex=indexForDate(taskDate);
-      const x1=predSide==='start'?predIndex*dayWidth:(predIndex+1)*dayWidth;
-      const x2=targetSide==='start'?taskIndex*dayWidth:(taskIndex+1)*dayWidth;
-      const predRow=rowByTask.get(predecessor.id);
-      const taskRow=rowByTask.get(task.id);
-      const y1=predRow*rowHeight+rowHeight/2;
-      const y2=taskRow*rowHeight+rowHeight/2;
-      const forward=x2>=x1;
-      const elbow=forward?Math.max(x1+7,(x1+x2)/2):Math.max(x1,x2)+8;
-      const endX=forward?x2-2:x2+2;
-
-      append('path',{
-        d:`M ${x1} ${y1} H ${elbow} V ${y2} H ${endX}`,
-        fill:'none',
-        stroke:'#7b8490',
-        'stroke-width':1,
-        'marker-end':'url(#printArrow)'
-      });
+      const x1=predSide==='start'?p.x0:p.x1;
+      const y1=p.cy,y2=t.cy;
+      const abwaerts=y2>=y1;
+      const kante=abwaerts?t.oben:t.unten;
+      let d;
+      if(targetSide==='end'){
+        const xr=Math.max(x1,t.x1)+gasse;
+        d=`M ${x1} ${y1} H ${xr} V ${y2} H ${t.x1+1}`;
+        if(beschriftung[taskRow]?.seite==='rechts')beschriftung[taskRow].x=Math.max(beschriftung[taskRow].x,xr+abstand-gasse);
+      }else if(predSide==='start'){
+        const xa=t.x0+gasse;
+        if(beschriftung[taskRow]?.seite==='links'||(x1<=t.x0&&xa<=p.x1)){
+          // Aus dem Balken des Vorgängers senkrecht auf den Anfang des Nachfolgers.
+          d=`M ${Math.min(x1,xa)} ${y1} H ${xa} V ${kante+(abwaerts?-1:1)}`;
+        }else{
+          const xl=Math.min(x1,t.x0)-gasse*1.6;
+          d=`M ${x1} ${y1} H ${xl} V ${y2} H ${t.x0-1}`;
+        }
+      }else{
+        const xv=x1+gasse;
+        if(t.x0-xv>=3*PX_MM&&beschriftung[taskRow]?.seite!=='links'){
+          d=`M ${x1} ${y1} H ${xv} V ${y2} H ${t.x0-1}`;
+        }else{
+          // Von oben (oder unten) auf den Balken, kurz hinter seinem Anfang.
+          const xd=Math.max(xv,Math.min(t.x1-1.5,t.x0+gasse));
+          d=`M ${x1} ${y1} H ${xd} V ${kante+(abwaerts?-1:1)}`;
+          const b=beschriftung[predRow];
+          if(b?.seite==='rechts')b.x=Math.max(b.x,xd+abstand-gasse);
+        }
+      }
+      pfade.push(d);
     });
+    pfade.forEach(d=>append('path',{
+      d,
+      fill:'none',
+      stroke:'#7b8490',
+      'stroke-width':0.9,
+      'marker-end':'url(#printArrow)'
+    }));
 
     printRows.forEach((row,rowIndex)=>{
-      const y=rowIndex*rowHeight;
+      const l=lage[rowIndex];
+      if(!l)return;
 
       if(row.kind==='group'){
-        const range=computeGroupRange(row.id);
-        if(!range)return;
-        const start=indexForDate(range.start);
-        const end=indexForDate(range.end);
+        const h=Math.max(3,rowHeight*.22);
         append('rect',{
-          x:start*dayWidth+1.2,
-          y:y+rowHeight/2-2.6,
-          width:Math.max(3,(end-start+1)*dayWidth-2.4),
-          height:5.2,
+          x:l.x0,
+          y:l.cy-h/2,
+          width:l.x1-l.x0,
+          height:h,
           rx:1.2,
           fill:categoryColor(row.category)
         });
         return;
       }
 
-      const start=indexForDate(row.start);
-      const end=indexForDate(row.end);
       const color=categoryColor(row.category);
 
       if(row.type==='milestone'){
-        const cx=(start+.5)*dayWidth;
-        const cy=y+rowHeight/2;
-        const size=5.5;
         append('polygon',{
-          points:`${cx},${cy-size} ${cx+size},${cy} ${cx},${cy+size} ${cx-size},${cy}`,
+          points:`${l.cx},${l.cy-l.size} ${l.cx+l.size},${l.cy} ${l.cx},${l.cy+l.size} ${l.cx-l.size},${l.cy}`,
           fill:color,
           stroke:row.critical?'#dc2626':'#4b5563',
           'stroke-width':row.critical?1.4:.75
         });
-        const label=append('text',{
-          x:cx+7.5,
-          y:cy+2.3,
-          fill:'#111827',
-          'font-size':6.2,
-          'font-family':'Arial, Helvetica, sans-serif',
-          'font-weight':600
-        });
-        label.textContent=row.name;
         return;
       }
 
-      const x=start*dayWidth+1.3;
-      const width=Math.max(3,(end-start+1)*dayWidth-2.6);
-      const barY=y+3.5;
-      const barH=10;
-
+      const width=l.x1-l.x0;
       append('rect',{
-        x,y:barY,width,height:barH,rx:1.5,
+        x:l.x0,y:l.oben,width,height:barH,rx:1.5,
         fill:color,
         stroke:color,
         'stroke-width':.5
@@ -2811,7 +2935,7 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
       const progress=Math.max(0,Math.min(100,Number(row.progress)||0));
       if(progress>0){
         append('rect',{
-          x,y:barY,width:width*(progress/100),height:barH,rx:1.5,
+          x:l.x0,y:l.oben,width:width*(progress/100),height:barH,rx:1.5,
           fill:'#111827',
           opacity:.16
         });
@@ -2819,26 +2943,34 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
 
       if(row.critical){
         append('circle',{
-          cx:x+width-1.3,
-          cy:barY+1.3,
+          cx:l.x1-1.3,
+          cy:l.oben+1.3,
           r:2.2,
           fill:'#dc2626',
           stroke:'#ffffff',
           'stroke-width':.8
         });
       }
+    });
 
-      if(width>45){
-        const label=append('text',{
-          x:x+3,
-          y:barY+7.2,
-          fill:'#ffffff',
-          'font-size':5.8,
-          'font-family':'Arial, Helvetica, sans-serif',
-          'font-weight':600
-        });
-        label.textContent=row.name.length>42?row.name.slice(0,41)+'…':row.name;
-      }
+    // Namen zuletzt, mit weißem Rand: über Raster und Pfeilen lesbar.
+    printRows.forEach((row,rowIndex)=>{
+      const b=beschriftung[rowIndex];
+      if(!b)return;
+      const innen=b.seite==='innen';
+      const t=append('text',{
+        x:b.x,y:lage[rowIndex].cy+labelPx*0.35,
+        fill:innen?'#ffffff':'#1f2937',
+        'font-size':labelPx,
+        'font-family':'Arial, Helvetica, sans-serif',
+        'font-weight':b.fett?700:400,
+        'text-anchor':b.seite==='links'?'end':'start',
+        stroke:innen?'none':'#ffffff',
+        'stroke-width':2.4,
+        'stroke-linejoin':'round',
+        'paint-order':'stroke'
+      });
+      t.textContent=row.name;
     });
 
     const heutePos=heuteX(printDates,dayWidth);
@@ -2856,7 +2988,7 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
     timeline.appendChild(svg);
   }
 
-  function buildPrintHeader(printDates){
+  function buildPrintHeader(printDates,L){
     const totalDays=Math.max(1,printDates.length);
     const monthGroups=[];
     const weekGroups=[];
@@ -2874,7 +3006,7 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
           key:monthKey,
           start:index,
           count:1,
-          label:d.toLocaleDateString('de-DE',{month:'long',year:'numeric',timeZone:'UTC'})
+          date:d
         });
       }else{
         monthGroups.at(-1).count++;
@@ -2885,7 +3017,7 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
           key:weekKey,
           start:index,
           count:1,
-          label:'KW '+getISOWeek(d)
+          kw:getISOWeek(d)
         });
       }else{
         weekGroups.at(-1).count++;
@@ -2898,28 +3030,37 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
     months.innerHTML='';
     weeks.innerHTML='';
     days.innerHTML='';
+    weeks.classList.toggle('aus',!L?.zeigeWochen);
+    days.classList.toggle('aus',!L?.zeigeTage);
 
     [months,weeks,days].forEach(line=>{
       line.style.gridTemplateColumns=`repeat(${totalDays}, minmax(0, 1fr))`;
     });
 
+    // Monatsnamen lang, wenn Platz ist («April 2027»), sonst kurz («Apr 27»); Wochen «KW 14» oder nur «14».
+    const tagMm=L?.tagMm||3;
+    const monatsSchrift=Number.parseFloat(L?.kopfschrift||6)+.6;
     monthGroups.forEach(group=>{
       const cell=document.createElement('div');
       cell.className='print-head-cell print-month-cell';
       cell.style.gridColumn=`${group.start+1} / span ${group.count}`;
-      cell.textContent=group.label;
+      const lang=group.date.toLocaleDateString('de-DE',{month:'long',year:'numeric',timeZone:'UTC'});
+      const kurz=group.date.toLocaleDateString('de-DE',{month:'short',timeZone:'UTC'}).replace('.','')+' '+String(group.date.getUTCFullYear()).slice(2);
+      const breit=group.count*tagMm;
+      cell.textContent=printMessen(lang,monatsSchrift,true)+2<=breit?lang:printMessen(kurz,monatsSchrift,true)+1<=breit?kurz:'';
       months.appendChild(cell);
     });
 
-    weekGroups.forEach(group=>{
+    if(L?.zeigeWochen!==false)weekGroups.forEach(group=>{
       const cell=document.createElement('div');
       cell.className='print-head-cell print-week-cell';
       cell.style.gridColumn=`${group.start+1} / span ${group.count}`;
-      cell.textContent=group.label;
+      const breit=group.count*tagMm,schrift=L?.kopfschrift||6;
+      cell.textContent=printMessen('KW '+group.kw,schrift,true)+1<=breit?'KW '+group.kw:printMessen(String(group.kw),schrift,true)+.6<=breit?String(group.kw):'';
       weeks.appendChild(cell);
     });
 
-    printDates.forEach((date,index)=>{
+    if(L?.zeigeTage!==false)printDates.forEach((date,index)=>{
       const d=parseDate(date);
       const cell=document.createElement('div');
       cell.className='print-head-cell print-day-cell'+(isWeekend(date)?' weekend':'')+(!isProjectWorkday(date)?' nonwork':'');
