@@ -157,8 +157,8 @@ test('Overview is genuinely the default for fresh and old selection-default brow
 
 test('Handbuch states that Übersicht is only a visual representative, not the critical path',()=>{
   const help=read('terminplan-hilfe.html');
-  for(const phrase of ['vier Modi','Übersicht','engste zeitliche Startbedingung',
-    'nicht</strong> eine Berechnung des kritischen Pfads','alle direkten Verbindungen',
+  for(const phrase of ['vier Modi','Übersicht','<strong>am engsten bestimmt</strong>',
+    '<strong>keine</strong> Berechnung des kritischen Pfads','Die übrigen Vorgänger gelten weiter','alle direkten Verbindungen',
     'Die Beziehung bleibt jedoch gespeichert']){
     assert.ok(help.includes(phrase),'missing handbook caveat '+phrase);
   }

@@ -41,7 +41,13 @@ function bauzeitenplan(){
   const k=G.index(null),m=B.merkmale(kbState,{R,G,katalog:k});
   const frei=C.parseNonWorkingDates(B.weihnachtspause(2026,2028)).dates;
   const {state:st}=B.erzeugen({muster:MUSTER,merkmale:m,katalog:k,baubeginn:'2027-10-11',frei,core:C,projekt:{number:'T-08',name:'Testvilla'},heute:'2026-12-08'});
-  st.project.ausKostenberechnung={...st.project.ausKostenberechnung,id:'kb-1',stand:'2026-12-01'};
+  // Beim Anlegen stand noch Abbruch (AR) in der Kostenberechnung; jetzt nicht mehr: die Leiste meldet es.
+  st.project.ausKostenberechnung={...st.project.ausKostenberechnung,id:'kb-1',stand:'2026-12-01',gewerke:[...st.project.ausKostenberechnung.gewerke,'AR']};
+  // Zwei gesicherte Basispläne für die Terminentwicklung; im zweiten lagen Gebäude dicht und Übergabe eine Woche später.
+  const kopie=(tage)=>st.tasks.map(t=>{const d=tage[t.id]||0,x=s=>{const z=new Date(s+'T00:00:00Z');z.setUTCDate(z.getUTCDate()+d);return z.toISOString().slice(0,10)};
+    return {id:t.id,name:t.name,start:x(t.start),end:x(t.end)}});
+  st.project.baselines=[{id:'BL-001',label:'Abgestimmt mit Bauherrschaft',recordedAt:'2026-12-01T10:00:00Z',tasks:kopie({})},
+    {id:'BL-002',label:'Vergabe Rohbau',recordedAt:'2026-12-05T10:00:00Z',tasks:kopie({m201:7,m602:7})}];
   return st;
 }
 const plan={id:'bz-1',owner_id:ICH,project_id:'p-8',project_number:'T-08',project_name:'Testvilla',phase:'LPH8',template_version:'0.1',
@@ -89,6 +95,8 @@ test('Bauzeitenplan im Terminplan: Entwurf freigeben, Hinweise zum Bauablauf, Ge
     await leiste.locator('.bz-entwurf').waitFor();
     assert.match(await leiste.textContent(),/Entwurf.*Noch nicht in den Fristen des Teams und nicht in Pages/s);
     assert.match(await leiste.textContent(),/Aus der Kostenberechnung vom 01\.12\.2026 · Ausführung ×1,22/);
+    // Abgleich mit der Kostenberechnung: Abbruch stand beim Anlegen darin und fehlt jetzt.
+    await page.waitForFunction(()=>/seitdem geändert, siehe Hinweise/.test(document.querySelector('#bzLeiste')?.textContent||''));
     assert.ok(await page.locator('.row.task .gw-chip').count()>15,'Kürzel der Gewerke in der Tabelle');
     assert.equal(await page.locator('#legendBau').isVisible(),true,'Legende «Ausführung»');
     // Vergabe, Bemusterung und Lieferzeiten sind zugeklappt.
@@ -100,6 +108,7 @@ test('Bauzeitenplan im Terminplan: Entwurf freigeben, Hinweise zum Bauablauf, Ge
     await knopf.click();
     await leiste.locator('.bz-liste li').first().waitFor();
     assert.match(await leiste.locator('.bz-liste').textContent(),/Winter/);
+    assert.match(await leiste.locator('.bz-liste li').first().textContent(),/^Kostenberechnung: AR · .+ ist dort nicht mehr enthalten; die Vorgänge des Gewerks prüfen\./);
     await leiste.locator('.bz-liste [data-bz="zeigen"]').first().click();
     await page.locator('.row.selected').waitFor();
     await foto(page,'bauzeitenplan-entwurf');
@@ -123,7 +132,13 @@ test('Bauherren-Ansicht: Ablauf nach Monaten, Meilensteine, Entscheidungen, Mitt
     try{
       await page.locator('h1',{hasText:'T-08 · Testvilla'}).waitFor();
       assert.match(await page.locator('.ba-meta').textContent(),/Entwurf, noch nicht freigegeben/);
-      assert.equal(await page.locator('svg.ba-svg').count(),2,'Ablauf und Mittelabfluss');
+      assert.equal(await page.locator('svg.ba-svg').count(),3,'Ablauf, Terminentwicklung und Mittelabfluss');
+      // Terminentwicklung: vier Meilensteine, zwei Basispläne und heute, Verschiebung in Kalendertagen.
+      const trend=page.locator('section',{hasText:'Terminentwicklung'});
+      assert.deepEqual(await trend.locator('.ba-leg').allTextContents(),['Baubeginn','Richtfest','Gebäude dicht','Übergabe']);
+      assert.equal(await trend.locator('tbody tr').count(),4);
+      assert.match(await trend.locator('tbody tr').nth(1).textContent(),/Vergabe Rohbau/);
+      assert.match(await trend.locator('tr.ba-summe').textContent(),/Verschiebung seit dem ersten Basisplan±0 KT±0 KT±0 KT±0 KT/);
       const ablauf=await page.locator('svg.ba-svg').first().textContent();
       for(const s of ['Gesamtablauf','Ausführungsplanung (LPH 5)','Vergabe und Bemusterung','Bauzeit','Erdarbeiten und Rohbau','Innenausbau','Baubeginn','Richtfest'])
         assert.ok(ablauf.includes(s),s);

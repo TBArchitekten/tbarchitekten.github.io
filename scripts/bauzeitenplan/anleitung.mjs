@@ -1,4 +1,4 @@
-// TBA Office · Abbildungen 9 bis 11 der Anleitung zum Terminplan (Teil VI, Bauzeitenplan, 08.12.2026; Gari: «agrega
+// TBA Office · Abbildungen 9 bis 12 der Anleitung zum Terminplan (Teil VI, Bauzeitenplan, 08.12.2026; Gari: «agrega
 // también un Anleitung como el de Terminplan LPH5»). Berechnet aus dem Muster (muster.mjs) und, für die Bauherren-Ansicht,
 // aus einer erfundenen Kostenberechnung: Schemata ohne Kundendaten und ohne Bildschirmfotos.
 // Aufruf: node scripts/bauzeitenplan/anleitung.mjs schreibt sie zwischen die Marken <!-- bz-abb-N --> … <!-- /bz-abb-N -->
@@ -142,13 +142,18 @@ function inline(svg){
     // Bei «ba-monat ba-monat-b» gilt die zweite Füllung.
     return a.length?' '+(a.length>1&&/^fill=/.test(a[0])&&/^fill=/.test(a.at(-1))?a.at(-1):a.join(' ')):''});
 }
-function bauherr(){
+// Der Beispielplan der Abbildungen 11 und 12: die erfundene Villa, Baubeginn 12.04.2027.
+function beispiel(){
   const k=G.index(null),m=B.merkmale(BEISPIEL_KB,{R,G,katalog:k});
   const frei=C.parseNonWorkingDates(B.weihnachtspause(2026,2028)).dates;
   const {state}=B.erzeugen({muster:MUSTER,merkmale:m,katalog:k,baubeginn:'2027-04-12',frei,core:C,projekt:{number:'B-1',name:'Beispielvilla'},heute:'2026-12-08'});
+  return {m,state};
+}
+const innen=s=>{const vb=s.match(/viewBox="0 0 (\d+) ([\d.]+)"/);return {b:Number(vb[1]),h:Number(vb[2]),inhalt:inline(s.replace(/^<svg[^>]*>/,'').replace(/<\/svg>$/,''))}};
+function bauherr(){
+  const {m,state}=beispiel();
   const lph5={id:'p5',phase:'LPH5',is_archived:false,state:{tasks:[{id:'x',start:'2026-11-02',end:'2027-03-02'}]}};
   const modell=A.modell({id:'b',phase:'LPH8',state},{plaene:[lph5],gewerkeCent:new Map([...m.gewerke].map(([c,g])=>[c,g.cent])),ustProzent:'19'});
-  const innen=s=>{const vb=s.match(/viewBox="0 0 (\d+) ([\d.]+)"/);return {b:Number(vb[1]),h:Number(vb[2]),inhalt:inline(s.replace(/^<svg[^>]*>/,'').replace(/<\/svg>$/,''))}};
   const ablauf=innen(A.svg(modell)),geld=innen(A.svgMittelabfluss(modell.mittelabfluss));
   const breite=ablauf.b,yGeld=36+ablauf.h+46,hoehe=yGeld+geld.h+40;
   const summe=Number(modell.mittelabfluss.summeBrutto)/100;
@@ -158,11 +163,36 @@ function bauherr(){
     '<g transform="translate(0,36)">'+ablauf.inhalt+'</g>',
     text(20,yGeld-14,'Voraussichtlicher Mittelabfluss, brutto je Monat (zusammen '+summe.toLocaleString('de-DE',{maximumFractionDigits:0})+' €)',{groesse:15,farbe:TINTE,fett:true}),
     '<g transform="translate(0,'+yGeld+')">'+geld.inhalt+'</g>',
-    text(20,hoehe-12,'Schema mit Beispieldaten, kein Projekt: erfundene Villa mit 600 m² BGF, Baubeginn 12.04.2027. Im Office stehen hier die Zahlen der Kostenberechnung des Projekts.',{groesse:11,farbe:GRAU}),
+    text(20,hoehe-12,'Schema mit Beispieldaten: Villa mit 600 m² BGF, Baubeginn 12.04.2027. Im Office stehen hier die Zahlen der Kostenberechnung des Projekts.',{groesse:11,farbe:GRAU}),
     '</svg>'].join('\n');
 }
 
-export function abbildungen(){return {9:zeitraster(),10:kette(),11:bauherr()}}
+// ---------- Abbildung 12: Terminentwicklung (Meilenstein-Trendanalyse) des Beispielplans ----------
+// Zwei gesicherte Basispläne (15.01. und 20.04.2027) und der Stand am 15.07.2027; Richtfest, Gebäude dicht und Übergabe
+// haben sich nach hinten verschoben, der Baubeginn ist erreicht.
+function trend(){
+  const {state}=beispiel();
+  const verschoben=tage=>state.tasks.map(t=>{const d=tage[t.id]||0;
+    const x=v=>{const z=new Date(v+'T00:00:00Z');z.setUTCDate(z.getUTCDate()+d);return z.toISOString().slice(0,10)};
+    return {id:t.id,name:t.name,start:x(t.start),end:x(t.end)}});
+  const jetzt=new Map(verschoben({m102:14,m201:21,m602:14}).map(t=>[t.id,t]));
+  const st={...state,project:{...state.project,baselines:[
+      {id:'BL-001',label:'Abgestimmt mit Bauherrschaft',recordedAt:'2027-01-15T09:00:00Z',tasks:verschoben({})},
+      {id:'BL-002',label:'Vergabe Rohbau',recordedAt:'2027-04-20T09:00:00Z',tasks:verschoben({m102:7,m201:14,m602:7})}]},
+    tasks:state.tasks.map(t=>({...t,start:jetzt.get(t.id).start,end:jetzt.get(t.id).end}))};
+  const m=A.mta({state:st},{heute:'2027-07-15'});
+  const bild=innen(A.svgMta(m));
+  const breite=bild.b,y=62,hoehe=y+bild.h+40;
+  const legende=m.reihen.map((r,i)=>{const lx=20+i*130;return '<circle cx="'+(lx+5)+'" cy="44" r="5" fill="'+r.farbe+'"/>'+text(lx+15,48,r.name,{groesse:12.5,farbe:TEXT})}).join('');
+  return ['<svg viewBox="0 0 '+breite+' '+hoehe+'" role="img" aria-label="Terminentwicklung als Schema mit Beispieldaten: vier Meilensteine über zwei Basispläne und den heutigen Stand">',
+    '<rect width="'+breite+'" height="'+hoehe+'" fill="#fff"/>',
+    text(20,24,'Terminentwicklung',{groesse:15,farbe:TINTE,fett:true}),legende,
+    '<g transform="translate(0,'+y+')">'+bild.inhalt+'</g>',
+    text(20,hoehe-14,'Schema mit Beispieldaten: Stände 15.01., 20.04. und 15.07.2027. Waagrecht hält der Termin, steigend verschiebt er sich; erreichte Meilensteine enden auf der Diagonale.',{groesse:11,farbe:GRAU}),
+    '</svg>'].join('\n');
+}
+
+export function abbildungen(){return {9:zeitraster(),10:kette(),11:bauherr(),12:trend()}}
 export function einsetzen(html,abb=abbildungen()){
   for(const [n,svg] of Object.entries(abb)){
     const re=new RegExp('<!-- bz-abb-'+n+' -->[\\s\\S]*?<!-- /bz-abb-'+n+' -->');
@@ -175,5 +205,5 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   const datei=new URL('../../terminplan-hilfe.html',import.meta.url);
   const vorher=fs.readFileSync(datei,'utf8'),nachher=einsetzen(vorher);
   fs.writeFileSync(datei,nachher);
-  console.log(vorher===nachher?'unverändert':'Abbildungen 9 bis 11 geschrieben');
+  console.log(vorher===nachher?'unverändert':'Abbildungen 9 bis 12 geschrieben');
 }

@@ -7,6 +7,8 @@
  *  - Ihre Entscheidungen: was die Bauherrschaft bis wann entscheidet (der späteste Tag);
  *  - Mittelabfluss: die Kostenberechnung (KG 200 bis 600, nach Gewerken) über die Ausführung der Gewerke verteilt, je
  *    Monat. Baunebenkosten (KG 700) und Vorgänge ohne Ausführung (Lieferzeit, Trocknung) tragen keine Kosten.
+ *  - Terminentwicklung (09.12.2026, Meilenstein-Trendanalyse): je Meilenstein eine Linie über die gesicherten
+ *    Basispläne bis heute (mta, svgMta).
  */
 (function(root,factory){
   'use strict';
@@ -190,5 +192,95 @@
     });
     return '<svg class="ba-svg" viewBox="0 0 '+breite+' '+hoehe+'" role="img" aria-label="Mittelabfluss je Monat, brutto">'+t.join('')+'</svg>';
   }
-  return Object.freeze({modell,mittelabfluss,svg,svgMittelabfluss,istBauzeit,de});
+
+  // ---------- Terminentwicklung (Meilenstein-Trendanalyse, MTA) ----------
+  // Je Meilenstein eine Linie: waagrecht der Stand (gesicherte Basispläne, zuletzt heute), senkrecht sein Termin in diesem
+  // Stand. Waagrecht hält der Termin, steigend verschiebt er sich nach hinten. Liegt der Termin nicht mehr nach dem Stand,
+  // ist der Meilenstein erreicht: Die Linie endet auf der Diagonale. Vier Meilensteine, damit die Linien lesbar bleiben
+  // (die Fertigstellung liegt immer eine Woche vor der Übergabe); Farben aus der geprüften Palette (dataviz, Kontrast
+  // unter 3:1, deshalb Namen an den Linien und eine Tabelle).
+  const MTA_IDS=['m101','m102','m201','m602'];
+  const MTA_FARBEN=['#257de0','#f47230','#00b894','#f2a600'];
+  const MTA_NAME={m101:'Baubeginn',m102:'Richtfest',m201:'Gebäude dicht',m602:'Übergabe'};
+  const kt=(a,b)=>Math.round((tag(b)-tag(a))/864e5);
+  function mta(plan,{heute=''}={}){
+    const st=plan?.state||{},p=st.project||{},tasks=Array.isArray(st.tasks)?st.tasks:[];
+    const jetzt=ISO.test(String(heute||''))?heute:iso(new Date());
+    const staende=(Array.isArray(p.baselines)?p.baselines:[])
+      .filter(b=>Array.isArray(b?.tasks)&&ISO.test(String(b.recordedAt||'').slice(0,10)))
+      .map(b=>({datum:String(b.recordedAt).slice(0,10),label:String(b.label||b.id||'Basisplan'),tasks:new Map(b.tasks.map(t=>[t.id,t]))}))
+      .sort((a,b)=>a.datum.localeCompare(b.datum));
+    if(!staende.length)return null;
+    staende.push({datum:jetzt,label:'heute',heute:true,tasks:new Map(tasks.map(t=>[t.id,t]))});
+    const reihen=[];
+    for(const id of MTA_IDS){
+      const t=tasks.find(x=>x.id===id&&x.type==='milestone');if(!t)continue;
+      const punkte=[];
+      for(const s of staende){
+        const x=s.tasks.get(id);if(!x||!ISO.test(String(x.start||'')))continue;
+        const vorher=punkte.at(-1)?.stand||'';
+        if(s.datum>=x.start){punkte.push({stand:x.start>vorher?x.start:vorher,termin:x.start,label:s.label,heute:!!s.heute,erreicht:true});break}
+        punkte.push({stand:s.datum,termin:x.start,label:s.label,heute:!!s.heute});
+      }
+      // Die Farbe gehört zum Meilenstein, nicht zur Reihenfolge: fehlt einer, behalten die anderen ihre Farbe.
+      if(punkte.length)reihen.push({id,name:MTA_NAME[id]||String(t.name||id).replace(/\s*\(.*\)$/,''),farbe:MTA_FARBEN[MTA_IDS.indexOf(id)],punkte,
+        verschiebungKT:kt(punkte[0].termin,punkte.at(-1).termin),erreicht:!!punkte.at(-1).erreicht});
+    }
+    if(!reihen.length)return null;
+    return {staende:staende.map(s=>({datum:s.datum,label:s.label,heute:!!s.heute,termine:Object.fromEntries(reihen.map(r=>[r.id,s.tasks.get(r.id)?.start||'']))})),reihen};
+  }
+  function svgMta(m,{breite=1120,hoehe=320,links=64,rechts=190,oben=16,unten=40}={}){
+    if(!m?.reihen?.length)return '';
+    // Beschriftet werden nur die Stände (Basispläne und heute); die Punkte auf der Diagonale liegen dazwischen.
+    const staende=[...new Set(m.staende.map(s=>s.datum))].sort();
+    const alle=[...staende,...m.reihen.flatMap(r=>r.punkte.map(p=>p.stand))].sort();
+    let x0=+tag(alle[0]),x1=+tag(alle.at(-1));
+    const mindestens=62*864e5;
+    if(x1-x0<mindestens){const mitte=(x0+x1)/2;x0=mitte-mindestens/2;x1=mitte+mindestens/2}
+    const randX=(x1-x0)*0.05;x0-=randX;x1+=randX;
+    const termine=m.reihen.flatMap(r=>r.punkte.map(p=>p.termin)).sort();
+    const y0d=tag(termine[0].slice(0,7)+'-01'),y1d=tag(termine.at(-1).slice(0,7)+'-01');y1d.setUTCMonth(y1d.getUTCMonth()+1);
+    const y0=+y0d,y1=+y1d;
+    const pw=breite-links-rechts,ph=hoehe-oben-unten;
+    const X=d=>links+((+tag(d)-x0)/(x1-x0))*pw,Y=d=>oben+ph-((+tag(d)-y0)/(y1-y0))*ph;
+    const f=n=>n.toFixed(1);
+    const t=[];
+    // Monate senkrecht: Gitter und Beschriftung (bei vielen Monaten jeder zweite oder dritte).
+    const monate=monatsListe(iso(y0d),iso(new Date(y1-864e5)));
+    const schritt=monate.length>24?3:monate.length>12?2:1;
+    monate.forEach((k,i)=>{
+      const y=Y(k+'-01');
+      t.push('<line class="ba-gitter" x1="'+links+'" x2="'+(links+pw)+'" y1="'+f(y)+'" y2="'+f(y)+'"/>');
+      if(i%schritt===0)t.push('<text class="ba-mtext" x="'+(links-8)+'" y="'+f(y-3)+'" text-anchor="end">'+MONATE[Number(k.slice(5,7))-1]+' '+k.slice(2,4)+'</text>');
+    });
+    t.push('<line class="ba-gitter" x1="'+links+'" x2="'+(links+pw)+'" y1="'+f(oben)+'" y2="'+f(oben)+'"/>');
+    // Stände waagrecht: eine feine Linie je Stand, darunter das Datum (bei zu engen Ständen versetzt).
+    let letzteX=-1e9,reihe=0;
+    for(const d of staende){
+      const x=X(d);reihe=x-letzteX<58?1-reihe:0;letzteX=x;
+      t.push('<line class="ba-gitter" x1="'+f(x)+'" x2="'+f(x)+'" y1="'+f(oben)+'" y2="'+f(oben+ph)+'"/>');
+      t.push('<text class="ba-mtext" x="'+f(x)+'" y="'+f(oben+ph+15+reihe*13)+'" text-anchor="middle">'+de(d).slice(0,6)+d.slice(2,4)+'</text>');
+    }
+    t.push('<line class="ba-achse" x1="'+links+'" x2="'+(links+pw)+'" y1="'+f(oben+ph)+'" y2="'+f(oben+ph)+'"/>');
+    // Diagonale: Stand = Termin; erreichte Meilensteine enden hier.
+    const d0=Math.max(x0,y0),d1=Math.min(x1,y1);
+    if(d0<d1){const a=iso(new Date(d0)),b=iso(new Date(d1));
+      t.push('<line class="ba-mslinie" x1="'+f(X(a))+'" y1="'+f(Y(a))+'" x2="'+f(X(b))+'" y2="'+f(Y(b))+'"/>');
+      t.push('<text class="ba-mtext" x="'+f(X(b)-4)+'" y="'+f(Y(b)+15)+'" text-anchor="end">erreicht</text>')}
+    // Linien, Punkte mit Ring, Namen am Ende (in Textfarbe; der Punkt davor trägt die Farbe).
+    const marken=[];
+    for(const r of m.reihen){
+      const pts=r.punkte.map(p=>[X(p.stand),Y(p.termin)]);
+      if(pts.length>1)t.push('<polyline fill="none" stroke="'+r.farbe+'" stroke-width="2" stroke-linejoin="round" points="'+pts.map(([a,b])=>f(a)+','+f(b)).join(' ')+'"/>');
+      r.punkte.forEach((p,i)=>t.push('<circle cx="'+f(pts[i][0])+'" cy="'+f(pts[i][1])+'" r="4" fill="'+r.farbe+'" stroke="#fff" stroke-width="2"><title>'+
+        esc(r.name+': '+de(p.termin)+(p.erreicht?' (erreicht)':'')+' · Stand '+(p.heute?'heute':de(p.stand)+', Basisplan «'+p.label+'»'))+'</title></circle>'));
+      const [lx,ly]=pts.at(-1);
+      marken.push({x:lx,y:ly,text:r.name+' · '+de(r.punkte.at(-1).termin).slice(0,6)+r.punkte.at(-1).termin.slice(2,4)});
+    }
+    marken.sort((a,b)=>a.y-b.y);
+    for(let i=1;i<marken.length;i++)if(marken[i].y-marken[i-1].y<14)marken[i].y=marken[i-1].y+14;
+    for(const mk of marken)t.push('<text class="ba-label" x="'+f(mk.x+10)+'" y="'+f(mk.y+4)+'">'+esc(mk.text)+'</text>');
+    return '<svg class="ba-svg" viewBox="0 0 '+breite+' '+hoehe+'" role="img" aria-label="Terminentwicklung der Meilensteine über die gesicherten Basispläne">'+t.join('')+'</svg>';
+  }
+  return Object.freeze({modell,mittelabfluss,svg,svgMittelabfluss,mta,svgMta,MTA_IDS,MTA_FARBEN,istBauzeit,de});
 });

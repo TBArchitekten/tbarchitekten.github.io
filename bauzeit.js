@@ -239,6 +239,34 @@
     for(;d<=e;d.setUTCDate(d.getUTCDate()+1)){const x=d.toISOString().slice(0,10);if(test(x))out.push(x)}
     return out;
   }
+  // Abgleich mit der Kostenberechnung (09.12.2026, Gari: «hazlo como tú has propuesto»): Der Plan ändert sich nicht von
+  // selbst, wenn sich die Kostenberechnung ändert. Die Leiste meldet aber, welche Gewerke seit dem Anlegen dazugekommen
+  // oder entfallen sind und ob sich die Größe (BGF, Faktor der Ausführung) geändert hat. m: merkmale() der aktuellen
+  // Kostenberechnung; verglichen wird mit project.ausKostenberechnung, dem Stand beim Anlegen.
+  function kbAbgleich(state,m,{katalog=null}={}){
+    const aus=state?.project?.ausKostenberechnung;
+    if(!aus||!Array.isArray(aus.gewerke)||!(m?.gewerke instanceof Map))return [];
+    const vorher=new Set(aus.gewerke),jetzt=new Set(m.gewerke.keys());
+    const name=c=>{try{return katalog?.name?.(c)||c}catch{return c}};
+    const tasks=Array.isArray(state?.tasks)?state.tasks:[];
+    const out=[];
+    for(const c of [...jetzt].filter(c=>!vorher.has(c)).sort())
+      out.push({art:'kostenberechnung',schwere:'warnung',gewerk:c,
+        text:'Kostenberechnung: '+c+' · '+name(c)+' ist dort neu und hat im Plan noch keine Vorgänge.'});
+    for(const c of [...vorher].filter(c=>!jetzt.has(c)).sort()){
+      const t=tasks.find(x=>x.gewerk===c&&x.type!=='milestone')||tasks.find(x=>x.gewerk===c);
+      out.push({art:'kostenberechnung',schwere:'warnung',gewerk:c,taskId:t?.id||'',
+        text:'Kostenberechnung: '+c+' · '+name(c)+' ist dort nicht mehr enthalten; die Vorgänge des Gewerks prüfen.'});
+    }
+    const fNeu=faktor(m.bgf),fAlt=Number(aus.faktor);
+    if(Number.isFinite(fAlt)&&Math.abs(fNeu-fAlt)>=0.05){
+      const zahl=x=>String(x).replace('.',',');
+      out.push({art:'kostenberechnung',schwere:'hinweis',
+        text:'Kostenberechnung: '+(m.bgf?'BGF jetzt '+zahl(Math.round(m.bgf))+' m², ':'')+'Faktor der Ausführung ×'+zahl(fNeu)+' statt ×'+zahl(fAlt)+'; die Dauern der Ausführung prüfen.'});
+    }
+    return out;
+  }
+
   function pruefen(state,{heute='',katalog=null}={}){
     const tasks=Array.isArray(state?.tasks)?state.tasks:[];
     const byId=new Map(tasks.map(t=>[t.id,t]));
@@ -290,5 +318,5 @@
     const rang={warnung:0,hinweis:1};
     return out.sort((a,b)=>rang[a.schwere]-rang[b.schwere]||String(byId.get(a.taskId)?.start||'').localeCompare(String(byId.get(b.taskId)?.start||'')));
   }
-  return Object.freeze({REFERENZ_BGF,merkmale,standardMerkmale,bedingungErfuellt,faktor,vergabeStand,zuschneiden,startVor,weihnachtspause,pflanzfenster,aussenanlagenFenster,erzeugen,pruefen});
+  return Object.freeze({REFERENZ_BGF,merkmale,standardMerkmale,bedingungErfuellt,faktor,vergabeStand,zuschneiden,startVor,weihnachtspause,pflanzfenster,aussenanlagenFenster,erzeugen,pruefen,kbAbgleich});
 });

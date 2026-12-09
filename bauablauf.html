@@ -48,6 +48,12 @@
   .ba-zwei{display:grid;grid-template-columns:minmax(0,1fr);gap:0 var(--m-space-4)}
   @media(min-width:900px){.ba-zwei{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}}
   .ba-fehler{color:var(--m-error)}
+  /* Terminentwicklung (Meilenstein-Trendanalyse): Legende, Tabelle der Stände. */
+  .ba-legende{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0 0 var(--m-space-2);font-size:var(--m-size-meta);color:var(--m-ink-soft)}
+  .ba-leg{display:inline-flex;align-items:center;gap:6px}
+  .ba-leg i{display:inline-block;width:10px;height:10px;border-radius:50%}
+  .ba-tab tr.ba-summe td{font-weight:600;border-top:1px solid var(--m-border)}
+  .ba-tab-scroll{overflow-x:auto}
   @media print{
     @page{size:A3 landscape;margin:12mm}
     body{background:var(--m-paper)}
@@ -65,13 +71,14 @@
 <main id="ba" class="ba"><p class="ba-meta">Bauablauf wird geladen …</p></main>
 <script src="./kosten-rechnen.js?v=office6"></script>
 <script src="./gewerke.js?v=1"></script>
-<script src="./bauzeit.js?v=2"></script>
-<script src="./bauablauf.js?v=2"></script>
+<script src="./bauzeit.js?v=3"></script>
+<script src="./bauablauf.js?v=3"></script>
 <script>
 (()=>{
   'use strict';
   // Bauherren-Ansicht im Office (08.12.2026): liest den Bauzeitenplan (?id=), die anderen Pläne des Projekts und die
   // Kostenberechnung, aus der er entstand. Nur lesen; veröffentlicht wird in Pages erst nach der Freigabe.
+  // Terminentwicklung (09.12.2026): Meilenstein-Trendanalyse aus den Basisplänen des Bauzeitenplans.
   const OFFICE=window.TBA_OFFICE_CONFIG,A=window.TBA_BAUABLAUF,B=window.TBA_BAUZEIT,G=window.TBA_GEWERKE,R=window.TBA_KOSTEN_RECHNEN;
   const sb=window.MINDS_SUPABASE||(window.supabase&&OFFICE?window.supabase.createClient(OFFICE.url,OFFICE.key,
     {auth:{storageKey:OFFICE.storageKey,persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}}):null);
@@ -102,10 +109,20 @@
       try{const m=B.merkmale(kb.data.state,{R,G,katalog:G.index(gw.data?.length?gw.data:null)});
         gewerkeCent=new Map([...m.gewerke].map(([c,g])=>[c,g.cent]));ust=kb.data.state.ustProzent||'19';kbStand=String(kb.data.updated_at||'').slice(0,10)}catch{}
     }
-    zeige(A.modell(plan,{plaene:pl.data||[],gewerkeCent,ustProzent:ust,heute:heute()}),kbStand);
+    let trend=null;try{trend=A.mta(plan,{heute:heute()})}catch{}
+    zeige(A.modell(plan,{plaene:pl.data||[],gewerkeCent,ustProzent:ust,heute:heute()}),kbStand,trend);
   }
-  function zeige(m,kbStand){
+  function zeige(m,kbStand,trend){
     const ma=m.mittelabfluss;
+    const ktText=n=>(n>0?'+'+n:n<0?'−'+Math.abs(n):'±0')+' KT';
+    const trendHtml=trend?'<section class="ba-karte"><h2>Terminentwicklung</h2>'+
+      '<p class="ba-legende">'+trend.reihen.map(r=>'<span class="ba-leg"><i style="background:'+r.farbe+'"></i>'+esc(r.name)+'</span>').join('')+'</p>'+A.svgMta(trend)+
+      '<div class="ba-tab-scroll"><table class="ba-tab"><thead><tr><th class="ba-datum">Stand</th><th>Basisplan</th>'+trend.reihen.map(r=>'<th class="ba-datum">'+esc(r.name)+'</th>').join('')+'</tr></thead><tbody>'+
+      trend.staende.map(x=>'<tr><td class="ba-datum">'+(x.heute?'heute':esc(A.de(x.datum)))+'</td><td>'+(x.heute?'aktueller Plan':esc(x.label))+'</td>'+
+        trend.reihen.map(r=>'<td class="ba-datum">'+(esc(A.de(x.termine[r.id]))||'—')+'</td>').join('')+'</tr>').join('')+
+      '<tr class="ba-summe"><td colspan="2">Verschiebung seit dem ersten Basisplan</td>'+trend.reihen.map(r=>'<td class="ba-datum">'+ktText(r.verschiebungKT)+'</td>').join('')+'</tr></tbody></table></div>'+
+      '<p class="ba-hinweis">Je Meilenstein eine Linie über die gesicherten Basispläne bis heute. Waagrecht heißt: Der Termin hält. Steigt die Linie, hat er sich nach hinten verschoben, fällt sie, nach vorn. Erreichte Meilensteine enden auf der gestrichelten Linie. KT: Kalendertage.</p></section>'
+      :'<section class="ba-karte ba-drucken"><h2>Terminentwicklung</h2><p class="ba-hinweis">Erscheint, sobald im Bauzeitenplan ein Basisplan gesichert ist (im Terminplan unter «•••» → «Basisplan sichern»).</p></section>';
     const entsch=m.entscheidungen.map(e=>'<tr class="'+(e.erledigt?'ba-erledigt':'')+'"><td class="ba-datum'+(e.ueberfaellig?' ba-faellig':'')+'">bis '+esc(A.de(e.datum))+'</td><td>'+esc(e.name)+'</td><td>'+
       (e.erledigt?'entschieden':e.ueberfaellig?'<span class="ba-faellig">überfällig</span>':'offen')+'</td></tr>').join('');
     const ms=m.meilensteine.map(x=>'<tr><td class="ba-datum">'+esc(A.de(x.datum))+'</td><td>'+esc(x.name)+'</td></tr>').join('');
@@ -119,6 +136,7 @@
       '<div class="ba-zwei"><section class="ba-karte"><h2>Meilensteine</h2>'+(ms?'<table class="ba-tab"><tbody>'+ms+'</tbody></table>':'<p class="ba-hinweis">Keine Meilensteine.</p>')+'</section>'+
       '<section class="ba-karte"><h2>Ihre Entscheidungen</h2>'+(entsch?'<table class="ba-tab"><thead><tr><th class="ba-datum">Bis wann</th><th>Was</th><th>Stand</th></tr></thead><tbody>'+entsch+'</tbody></table>'+
         '<p class="ba-hinweis">Das Datum ist der späteste Tag: danach verschiebt sich die Ausführung, weil Vergabe, Werkplanung, Fertigung und Lieferung Zeit brauchen. Früher zu entscheiden schafft Spielraum.</p>':'<p class="ba-hinweis">Keine offenen Entscheidungen im Plan.</p>')+'</section></div>'+
+      trendHtml+
       (ma&&ma.monate.length?'<section class="ba-karte"><h2>Voraussichtlicher Mittelabfluss</h2>'+A.svgMittelabfluss(ma)+maTab+
         '<p class="ba-hinweis">Die Baukosten der Kostenberechnung'+(kbStand?' vom '+esc(A.de(kbStand)):'')+' (Kostengruppen 200 bis 600, brutto mit '+esc(ma.ustProzent)+' % Umsatzsteuer: '+euro(ma.summeBrutto)+'), je Gewerk über die Zeit seiner Ausführung verteilt. '+
         'Ohne Baunebenkosten (Honorare, Gebühren), Anzahlungen und Einbehalte; Abschläge folgen dem Baufortschritt.'+

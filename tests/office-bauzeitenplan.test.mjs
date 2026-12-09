@@ -222,7 +222,7 @@ test('Entwurf: nicht in den Fristen, nicht in Pages, nicht im Abgleich; frist:fa
 
 test('Anlegen im Office: Baubeginn, Zuschnitt aus der Kostenberechnung, Meilenstein als Anker, Entwurf',()=>{
   const js=read('app/office-projects.js');
-  assert.match(js,/const BZ_SKRIPTE=\['\.\.\/kosten-rechnen\.js\?v=office6','\.\.\/gewerke\.js\?v=1','\.\.\/bauzeit\.js\?v=2'\];/);
+  assert.match(js,/const BZ_SKRIPTE=\['\.\.\/kosten-rechnen\.js\?v=office6','\.\.\/gewerke\.js\?v=1','\.\.\/bauzeit\.js\?v=3'\];/);
   assert.match(js,/document\.getElementById\('officePlanStartLabel'\)\.textContent=bau\?'Baubeginn':'Projektstart';/);
   assert.match(read('bauzeit.js'),/planArt:'bauzeitenplan',entwurf:true,/);
   assert.match(js,/B\.erzeugen\(\{muster:template\.state,/);
@@ -232,9 +232,9 @@ test('Anlegen im Office: Baubeginn, Zuschnitt aus der Kostenberechnung, Meilenst
   // Baubeginn nach Meilenstein: 40 AT nach dem Meilenstein, dann beginnt der Bauzeitenplan mit ihm (Vergabe Erd- und Rohbau).
   assert.match(js,/name="ankerAT" min="0" max="260" step="1" value="40"/);
   // Die Module lädt der Dialog erst beim Bauzeitenplan; dieselben Versionen wie auf den Seiten.
-  for(const f of ['bauablauf.html'])for(const s of ['kosten-rechnen.js?v=office6','gewerke.js?v=1','bauzeit.js?v=2','bauablauf.js?v=2'])assert.ok(read(f).includes(s),f+' '+s);
+  for(const f of ['bauablauf.html'])for(const s of ['kosten-rechnen.js?v=office6','gewerke.js?v=1','bauzeit.js?v=3','bauablauf.js?v=3'])assert.ok(read(f).includes(s),f+' '+s);
   const tp=read('terminplan.html');
-  for(const s of ['gewerke.js?v=1','bauzeit.js?v=2','terminplan-bauzeit.js?v=1'])assert.ok(tp.includes(s),s);
+  for(const s of ['kosten-rechnen.js?v=office6','gewerke.js?v=1','bauzeit.js?v=3','terminplan-bauzeit.js?v=2'])assert.ok(tp.includes(s),s);
   assert.ok(tp.indexOf('terminplan-engine.js')<tp.indexOf('terminplan-bauzeit.js'),'Motor vor der Leiste');
   assert.match(tp,/<div class="bz-leiste" id="bzLeiste" hidden><\/div>/);
   assert.match(tp,/bau:'#8a6d3b'/);
@@ -251,4 +251,63 @@ test('Assistent des Terminplans: Bauablauf als Linse, Gewerk je Vorgang, größe
   assert.equal(c.tasks.find(t=>t.id==='t111')?.trade??c.tasks.find(t=>t.id==='t109').trade,'BM');
   assert.equal(c.tasks.find(t=>t.id==='e_FE').as_late_as_possible,true);
   assert.ok(JSON.stringify(c).length<48000,'ein Bauzeitenplan passt in den Rahmen');
+});
+
+// 09.12.2026, Gari: «hazlo como tú has propuesto»: Abgleich mit der Kostenberechnung in der Leiste und die
+// Terminentwicklung (Meilenstein-Trendanalyse) in der Bauherren-Ansicht.
+test('Abgleich mit der Kostenberechnung: neue und entfallene Gewerke, andere BGF; sonst still',()=>{
+  const {st,m}=plan(VILLA,{bgf:400});
+  const k=G.index(null);
+  assert.deepEqual(B.kbAbgleich(st,m,{katalog:k}),[],'unverändert: keine Hinweise');
+  // Die Kostenberechnung bekommt Spenglerarbeiten und eine größere BGF; Abbruch stand beim Anlegen darin und fehlt jetzt.
+  const jetzt=B.merkmale(kb([...VILLA,['363','Spenglerarbeiten Zink']],743),{R,G,katalog:k});
+  assert.ok(jetzt.gewerke.has('SP'));
+  const st2={...st,project:{...st.project,ausKostenberechnung:{...st.project.ausKostenberechnung,gewerke:[...st.project.ausKostenberechnung.gewerke,'AR']}},
+    tasks:[...st.tasks,{id:'t-ar',name:'Abbruch',type:'task',gewerk:'AR'}]};
+  const h=B.kbAbgleich(st2,jetzt,{katalog:k});
+  assert.deepEqual(h.map(x=>[x.gewerk||'',x.schwere,x.taskId||'']),[['SP','warnung',''],['AR','warnung','t-ar'],['','hinweis','']]);
+  assert.equal(h[0].text,'Kostenberechnung: SP · '+k.name('SP')+' ist dort neu und hat im Plan noch keine Vorgänge.');
+  assert.match(h[1].text,/^Kostenberechnung: AR · .+ ist dort nicht mehr enthalten; die Vorgänge des Gewerks prüfen\.$/);
+  assert.equal(h[2].text,'Kostenberechnung: BGF jetzt 743 m², Faktor der Ausführung ×1,36 statt ×1; die Dauern der Ausführung prüfen.');
+  assert.ok(h.every(x=>x.art==='kostenberechnung'));
+  // Ohne gespeicherten Stand (Plan nicht aus der Kostenberechnung) kein Abgleich.
+  assert.deepEqual(B.kbAbgleich({project:{},tasks:[]},jetzt,{katalog:k}),[]);
+  // Die Leiste lädt die Kostenberechnung, aus der der Plan entstand, und zeigt die Hinweise zuerst.
+  const js=read('terminplan-bauzeit.js');
+  assert.match(js,/from\('office_kosten_instances'\)\.select\('id,state,is_archived'\)\.eq\('id',id\)\.maybeSingle\(\)/);
+  assert.match(js,/return \[\.\.\.kbHinweise\(d\),\.\.\.liste\];/);
+  assert.match(js,/' · seitdem geändert, siehe Hinweise'/);
+});
+
+test('Terminentwicklung (MTA): Linien über die Basispläne, erreicht auf der Diagonale, Farbe je Meilenstein',()=>{
+  const {st}=plan(VILLA,{baubeginn:'2027-04-12'});
+  assert.equal(A.mta({state:st},{heute:'2027-01-20'}),null,'ohne Basisplan keine Terminentwicklung');
+  const kopie=(tage)=>st.tasks.map(t=>{const d=tage[t.id]||0;if(!d)return {id:t.id,name:t.name,start:t.start,end:t.end};
+    const x=s=>{const z=new Date(s+'T00:00:00Z');z.setUTCDate(z.getUTCDate()+d);return z.toISOString().slice(0,10)};return {id:t.id,name:t.name,start:x(t.start),end:x(t.end)}});
+  const bl=[{id:'BL-001',label:'Abgestimmt',recordedAt:'2027-01-15T09:00:00Z',tasks:kopie({})},
+    {id:'BL-002',label:'Vergabe Rohbau',recordedAt:'2027-04-20T09:00:00Z',tasks:kopie({m102:7,m201:14,m602:7})}];
+  const heute=kopie({m102:14,m201:21,m602:14});
+  const state={...st,project:{...st.project,baselines:bl},tasks:st.tasks.map(t=>({...t,...heute.find(x=>x.id===t.id)}))};
+  const m=A.mta({state},{heute:'2027-07-15'});
+  assert.deepEqual(m.reihen.map(r=>[r.id,r.name,r.farbe,r.verschiebungKT,r.erreicht]),[
+    ['m101','Baubeginn','#257de0',0,true],['m102','Richtfest','#f47230',14,false],['m201','Gebäude dicht','#00b894',21,false],['m602','Übergabe','#f2a600',14,false]]);
+  // Der Baubeginn ist beim zweiten Stand erreicht: Der letzte Punkt liegt auf der Diagonale (Stand = Termin).
+  const bb=m.reihen[0].punkte;
+  assert.equal(bb.length,2);assert.equal(bb[1].stand,bb[1].termin);assert.equal(bb[1].termin,'2027-04-12');
+  assert.deepEqual(m.staende.map(s=>[s.datum,s.label,s.heute]),[['2027-01-15','Abgestimmt',false],['2027-04-20','Vergabe Rohbau',false],['2027-07-15','heute',true]]);
+  // Fehlt ein Meilenstein, behalten die anderen ihre Farbe.
+  const ohne=A.mta({state:{...state,tasks:state.tasks.filter(t=>t.id!=='m102')}},{heute:'2027-07-15'});
+  assert.deepEqual(ohne.reihen.map(r=>[r.id,r.farbe]),[['m101','#257de0'],['m201','#00b894'],['m602','#f2a600']]);
+  const svg=A.svgMta(m);
+  assert.match(svg,/^<svg class="ba-svg" viewBox="0 0 1120 320" role="img" aria-label="Terminentwicklung der Meilensteine/);
+  assert.equal((svg.match(/<polyline /g)||[]).length,4);
+  assert.equal((svg.match(/<circle /g)||[]).length,11);
+  for(const s of ['Baubeginn · 12.04.27','Richtfest · ','Gebäude dicht · ','Übergabe · ','>erreicht<','15.01.27','20.04.27','15.07.27','Stand heute','Basisplan «Abgestimmt»'])
+    assert.ok(svg.includes(s),s);
+  // Die Bauherren-Ansicht zeigt die Terminentwicklung mit Legende und Tabelle; ohne Basisplan nur am Bildschirm einen Hinweis.
+  const html=read('bauablauf.html');
+  assert.match(html,/A\.mta\(plan,\{heute:heute\(\)\}\)/);
+  assert.match(html,/<h2>Terminentwicklung<\/h2>/);
+  assert.match(html,/Verschiebung seit dem ersten Basisplan/);
+  assert.match(html,/ba-karte ba-drucken"><h2>Terminentwicklung<\/h2><p class="ba-hinweis">Erscheint, sobald im Bauzeitenplan ein Basisplan gesichert ist/);
 });
