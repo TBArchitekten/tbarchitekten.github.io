@@ -32,7 +32,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: node grün (856); Browser: neuer Test (A1 quer 2384 × 1684 pt, eine Seite, alle 126 Zeilen, Schrift ≥ 7 pt, kein Name abgeschnitten, Kalenderwochen ohne Tageszeile, jeder Vorgang mit Namen am Balken, Legende) und die Terminplan-Tests mit dem A2-Test für kleine Pläne grün. PDF des vollständigen Musters (A1), des Plans mit 76 Zeilen (A2) und des LPH-5-Musters (A2) gerendert und angesehen.
 - Quedó pendiente o sin probar: Druck auf einen echten Plotter. Mit einem Drucker als Ziel (statt «Als PDF speichern») passt Chrome das Blatt an dessen Papier an; das steht in der Anleitung.
 - Riesgos o decisiones que necesitan a Gari: keine.
-- PR: (folgt)
+- PR: #337
 
 ### 2026-12-09 · Anleitung als Büroanleitung; Terminentwicklung (MTA) und Abgleich mit der Kostenberechnung · Claude
 - Qué cambió y por qué: Gari (09.12., 07:52): die Anleitungen «con lupa» lesen und so schreiben, wie eine Anleitung des Büros, ohne Bemerkungen an ihn und ohne Hinweise auf Änderungen; dazu die Anleitung zur Bedienung; sie werden gedruckt und sind die Anleitung für alle im Büro. Gari (07:57) zu den Vorschlägen: «Hazlo como tú has propuesto».
