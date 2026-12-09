@@ -26,21 +26,22 @@ test('Anleitung: Kapitel, Sprungmarken und Abbildungen hängen zusammen',()=>{
   for(const id of ['schnellstart','werkzeug','ort','anlegen','bearbeiten','lesen','verbindungen','folgen','basisplan','puffer','deadline',
     'assistent','speichern','planung','planung-lph5','lph5-zahlen','lph5-meilensteine','lph5-planlauf','lph5-anpassen','lph5-fortschreiben',
     'lph5-planner','masterplanner','fragen','begriffe','quellen','bauzeitenplan','bz-zahlen','bz-meilensteine','bz-vorlauf','bz-varianten',
-    'bz-anlegen','bz-leiste','bz-bauherr','bz-kb','bz-anpassen','bz-fortschreiben','bz-fehler'])assert.ok(ids.includes(id),'Kapitel fehlt: '+id);
+    'bz-anlegen','bz-leiste','bz-bauherr','bz-trend','bz-kb','bz-anpassen','bz-fortschreiben','bz-fehler'])assert.ok(ids.includes(id),'Kapitel fehlt: '+id);
   // Acht Karten im Kopf, vier je Zeile; der Schnellstart zuerst, die Grundlagen zuletzt.
   const menu=html.slice(html.indexOf('<nav class="a-menu"'),html.indexOf('</nav>',html.indexOf('<nav class="a-menu"')));
   assert.match(menu,/^<nav class="a-menu" aria-label="Kapitel" style="--a-spalten:4">/);
   assert.deepEqual([...menu.matchAll(/<a href="#([^"]+)">/g)].map(m=>m[1]),
     ['schnellstart','werkzeug','planung','planung-lph5','masterplanner','bauzeitenplan','fragen','quellen']);
-  // Elf Abbildungen, fortlaufend nummeriert, alle als Schema gezeichnet, keine eingebetteten Bilder.
-  assert.deepEqual([...html.matchAll(/<figcaption>Abbildung (\d+)\./g)].map(m=>Number(m[1])),[1,2,3,4,5,6,7,8,9,10,11]);
-  assert.equal((html.match(/<figure class="abb/g)||[]).length,11);
-  assert.equal((html.match(/<svg /g)||[]).length,11);
-  assert.match(text,/Alle elf Abbildungen sind didaktische Schemata ohne Kundendaten/);
+  // Zwölf Abbildungen, fortlaufend nummeriert, alle als Schema gezeichnet, keine eingebetteten Bilder.
+  assert.deepEqual([...html.matchAll(/<figcaption>Abbildung (\d+)\./g)].map(m=>Number(m[1])),[1,2,3,4,5,6,7,8,9,10,11,12]);
+  assert.equal((html.match(/<figure class="abb/g)||[]).length,12);
+  assert.equal((html.match(/<svg /g)||[]).length,12);
+  assert.match(text,/Die Abbildungen sind Schemata mit Beispieldaten: Abbildung 6 zeigt die Vorlage LPH 5 v0\.3/);
   assert.ok(!/<img\b|data:image|<image\b/.test(html),'keine Bilder oder Bildschirmfotos');
   // Öffentliches Repository: keine Projekte des Büros und kein Name eines persönlichen Assistenten; die Beispiele sind erfunden.
   assert.ok(!/Bernried|Schwarz|Samantha|Nagy|Nataliia/.test(html),'Projekt, Person oder Assistent genannt');
-  assert.match(text,/Schema mit Beispieldaten, kein Projekt/);
+  assert.match(text,/Schema mit Beispieldaten; die Nummern erklärt die Tabelle darunter\./);
+  assert.match(html,/Schema mit Beispieldaten: Villa mit 600 m² BGF/);
   // Beim Drucken sind die Fragen aufgeklappt.
   assert.match(html,/addEventListener\('beforeprint',\(\)=>document\.querySelectorAll\('details'\)\.forEach/);
 });
@@ -164,6 +165,9 @@ test('Anleitung: die Zahlen zum Bauzeitenplan stimmen mit dem Muster',()=>{
   assert.equal(BZ.get('v_BM').durationAT,25);
   assert.deepEqual(BZ.get('m101').dependencies.find(d=>d.pred==='v_BM').lagDays,10);
   assert.ok(text.includes('Der Plan beginnt 40 Arbeitstage (acht Wochen) vor dem Baubeginn. Darin liegen, so spät wie möglich, die Vergabe von Erd- und Rohbau (25 AT)'));
+  // So spät wie möglich: Die Vergabe des Rohbaus beginnt 34 AT vor dem Baubeginn, mit 40 AT nach dem Meilenstein also 6 AT nach ihm.
+  assert.equal(bzAT(BZ.get('v_BM').start,bb),34);
+  assert.ok(text.includes('Unter 34 AT beginnt die Vergabe des Rohbaus vor dem Meilenstein'));
   // Meilensteintabelle: PSP-Nummer und Woche ab dem Baubeginn.
   const psp=new Map();
   for(const g of [...MUSTER.groups].sort((x,y)=>x.wbs.localeCompare(y.wbs)))t.filter(x=>x.group===g.id).forEach((x,i)=>psp.set(x.id,g.wbs+'.'+String(i+1).padStart(2,'0')));

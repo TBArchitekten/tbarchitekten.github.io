@@ -67,13 +67,15 @@ Die Hinweise verschieben nichts:
 - Bodenbelag vor der Belegreife;
 - Innenausbau vor «Gebäude dicht»;
 - Gewerk mit mindestens 6 Wochen Vorlauf ohne Vergabe und Lieferzeit im Plan;
-- Entscheidungen der Bauherrschaft, die fällig oder überfällig sind.
+- Entscheidungen der Bauherrschaft, die fällig oder überfällig sind;
+- Abgleich mit der Kostenberechnung (`kbAbgleich`, seit 09.12.2026): Gewerke, die seit dem Anlegen dazugekommen oder entfallen sind, und ein anderer Faktor der Ausführung (ab 0,05). Die Leiste lädt dafür die Kostenberechnung, aus der der Plan entstand (`project.ausKostenberechnung.id`), und markiert «Aus der Kostenberechnung vom …» mit «seitdem geändert, siehe Hinweise». Der Plan ändert sich dadurch nicht.
 
 ## Bauherren-Ansicht und Mittelabfluss (`bauablauf.js`, `bauablauf.html`)
 
 - **Gesamtablauf:** die Pläne der Planung, die Vergabe und die Bauzeit.
 - **Abschnitte 01–06** nach Monaten, in ihren Arbeitszeiträumen (Vorgänge mit weniger als drei Wochen Abstand bilden einen Balken; die Weihnachtspause trennt nicht), mit den Meilensteinen.
 - **Ihre Entscheidungen:** das Datum ist der späteste Tag.
+- **Terminentwicklung** (Meilenstein-Trendanalyse, `mta`, `svgMta`, seit 09.12.2026): Baubeginn, Richtfest, Gebäude dicht und Übergabe über die gesicherten Basispläne bis heute; ein Meilenstein, dessen Termin nicht mehr nach dem Stand liegt, endet auf der Diagonale. Farben aus der geprüften Palette (#257de0, #f47230, #00b894, #f2a600; Kontrast unter 3:1, deshalb Namen an den Linien und eine Tabelle mit der Verschiebung in Kalendertagen). Ohne Basisplan steht nur am Bildschirm ein Hinweis.
 - **Mittelabfluss:**
   - Die Kosten je Gewerk (KG 200–600; Gewerk wie in der Kostenberechnung) werden gleichmäßig über die Arbeitstage seiner Ausführung verteilt; Lieferzeit und Trocknung zählen nicht als Ausführung.
   - Das Ergebnis steht brutto mit der Umsatzsteuer der Kostenberechnung, je Monat und kumuliert, ohne Rundungsverlust (der Rest liegt am letzten Tag).
@@ -100,7 +102,7 @@ Annahmen, zu kalibrieren mit Angeboten, Bauzeitenplänen der Firmen und abgeschl
 ## Anleitung
 
 - `terminplan-hilfe.html`, Teil V «Bauzeitenplan»: das Muster in Zahlen, Meilensteine, Vorläufe, Varianten, Anlegen, Leiste, Bauherren-Ansicht, Kostenberechnung und Bauzeitenplan, Anpassen, Fortschreiben, typische Fehler.
-- Die Abbildungen 9 bis 11 (Zeitraster, Kette der Fenster, Bauherren-Ansicht mit einer erfundenen Kostenberechnung) rechnet `scripts/bauzeitenplan/anleitung.mjs` aus dem Muster; `tests/terminplan-anleitung.test.mjs` prüft die Zahlen der Anleitung gegen das Muster und dass die Abbildungen aktuell sind. Nach einer Änderung am Muster: `node scripts/bauzeitenplan/anleitung.mjs`.
+- Die Abbildungen 9 bis 12 (Zeitraster, Kette der Fenster, Bauherren-Ansicht und Terminentwicklung mit einer erfundenen Kostenberechnung) rechnet `scripts/bauzeitenplan/anleitung.mjs` aus dem Muster; `tests/terminplan-anleitung.test.mjs` prüft die Zahlen der Anleitung gegen das Muster und dass die Abbildungen aktuell sind. Nach einer Änderung am Muster: `node scripts/bauzeitenplan/anleitung.mjs`.
 
 ## Offen
 
