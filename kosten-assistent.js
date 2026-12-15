@@ -115,6 +115,11 @@ function wendeAn(st,v,R,{neueId,heute}={}){
     neu.push(pos.id);
   }
   const geaendert=[];
+  // Neuer Einheitspreis aus einer anderen Quelle: Kostenstand, Umsatzsteuer und Zuschläge des alten Preises gelten für ihn nicht.
+  for(const a of g.aenderungen.filter(x=>x.feld==='ep')){
+    const kw=st.positionen.find(x=>x.id===a.id)?.kennwert,q=g.aenderungen.find(x=>x.id===a.id&&x.feld==='quelle')?.wert;
+    if(kw&&q&&q!==kw.art)for(const k of ['kostenstand','brutto','regional','zuschlag','indexieren'])delete kw[k];
+  }
   for(const a of g.aenderungen){
     const p=st.positionen.find(x=>x.id===a.id);if(!p)continue;
     p.kennwert=p.kennwert||{};
