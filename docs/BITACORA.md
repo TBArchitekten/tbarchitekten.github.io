@@ -29,7 +29,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: die neuen Tests schlagen ohne die Korrektur fehl und sind mit ihr grün; node grün.
 - Quedó pendiente o sin probar: ein Gespräch mit dem echten Modell.
 - Riesgos o decisiones que necesitan a Gari: Merge und Deploy.
-- PR: #NUMMER
+- PR: #338
 
 ### 2026-12-09 · Drucken / PDF: Format nach dem Umfang des Plans, Spalten nach den Texten · Claude
 - Qué cambió y por qué: Gari (09.12., 10:09): der Bauzeitenplan als PDF kam in A2 auf 48 % verkleinert und war kaum lesbar; die Spalten sollen sich den Texten anpassen, und wenn nötig A1. Der Druck (`buildPrintSheet`, `buildPrintHeader`, neu `printLayout` in `terminplan.html`) rechnet jetzt in Millimetern und verkleinert nichts mehr:
