@@ -182,6 +182,28 @@ test('Kontext für die KI: Dauer, Vorgänger, Puffer, Kalender und Freigabe-Meil
   assert.deepEqual(S.rechnen(st,[leer({typ:'dauer',vorgaenge:['m60'],at:3})]),{ok:false,fehler:[{schritt:1,grund:'Ein Meilenstein hat keine Dauer: m60'}]});
 });
 
+test('Vorgänge vor den Projektbeginn: der Projektbeginn zieht mit, sonst fielen sie aus Ansicht und Druck',()=>{
+  // 16.12.2026: «Start LPH 5 September 2026» verschob die Vorgänge richtig, der Projektbeginn blieb aber am 02.11.
+  const st=testhaus();
+  const r=S.anwenden(st,[leer({typ:'verschieben',vorgaenge:['m00'],von:'2026-09-01'}),
+    leer({typ:'nachziehen',vorgaenge:['t001','t002','t003','m01','t010','t011','t012','t013','m10']})]);
+  assert.equal(r.ok,true,JSON.stringify(r.fehler));
+  const t=by(r.state);
+  assert.equal(t.get('m00').start,'2026-09-01');
+  assert.equal(t.get('m10').end,'2026-10-08');
+  assert.equal(r.state.project.start,'2026-09-01','Projektbeginn folgt dem frühesten Vorgang');
+  assert.equal(st.project.start,'2026-11-02','die Vorlage bleibt unverändert');
+  assert.deepEqual(r.bericht.beginn,{vorher:'2026-11-02',nachher:'2026-09-01'});
+  assert.match(S.kurzfassung(r.bericht),/Projektbeginn 02\.11\.2026 → 01\.09\.2026/);
+  assert.ok(S.liste(r.bericht).includes('Projektbeginn: 02.11.2026 → 01.09.2026'));
+  // Später beginnen verschiebt den Projektbeginn nicht nach hinten.
+  const spaeter=S.anwenden(st,[leer({typ:'verschieben',vorgaenge:['m00'],von:'2026-11-09'})]);
+  assert.equal(spaeter.ok,true,JSON.stringify(spaeter.fehler));
+  assert.equal(spaeter.state.project.start,'2026-11-02');
+  assert.deepEqual(spaeter.bericht.beginn,{vorher:'2026-11-02',nachher:'2026-11-02'});
+  assert.doesNotMatch(S.kurzfassung(spaeter.bericht),/Projektbeginn/);
+});
+
 test('Editor und KI rechnen mit denselben Dateien (Kopien im Edge Function gleich)',()=>{
   assert.equal(read('supabase/functions/_shared/terminplan-schritte.js'),read('terminplan-schritte.js'));
   assert.equal(read('supabase/functions/_shared/terminplan-planning.js'),read('terminplan-planning.js'));

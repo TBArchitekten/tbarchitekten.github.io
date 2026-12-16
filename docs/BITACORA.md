@@ -17,6 +17,16 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-16 · Terminplan-Assistent: vorgezogene Vorgänge ziehen den Projektbeginn mit · Claude
+- Qué cambió y por qué: Edgar Martínez bat den Assistenten im Terminplan, die LPH 5 im September beginnen zu lassen. Die Vorgänge wurden richtig vorgezogen, der Projektbeginn blieb aber am alten Datum; Ansicht und Druck zeigen den Plan erst ab dem Projektbeginn, die vorgezogenen Vorgänge fielen deshalb aus dem Bild. Jetzt zieht der Projektbeginn mit, wenn ein Vorgang davor zu liegen kommt (wie das Projektende schon bisher nach hinten mitging); später beginnen verschiebt ihn nicht. Vorschau und Bestätigung nennen die Änderung («Projektbeginn 02.11.2026 → 01.09.2026»). Gari: «te doy el ok».
+- Archivos: `terminplan-schritte.js` und die gleiche Kopie `supabase/functions/_shared/terminplan-schritte.js`, `terminplan.html` (Skript-Version), `tests/terminplan-schritte.test.mjs`, `docs/ESTADO.md`.
+- Base de datos: ninguna.
+- Deploy de funciones: `office-terminplan-ai` (enthält die Kopie für die Rechnung der KI) über den Workflow «Deploy Supabase Edge Functions»; gespeichert wird ohnehin, was der Editor im Browser rechnet.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (857), neu: Vorgänge vor den Projektbeginn ziehen ihn mit, Bericht und Kurzfassung nennen es, später beginnen ändert ihn nicht.
+- Quedó pendiente o sin probar: —
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: #341
+
 ### 2026-12-16 · Pages: mehrere Zugänge je Gruppe, Rolle «Büro» aktiv, Zugang für Edgar Martínez · Claude
 - Qué cambió y por qué: Gari (11:56) konnte sich in Pages nicht anmelden: mit dem Büro-Zugang von Bernried stimmte das Passwort nicht (Anmeldeprotokoll: `invalid_credentials`), mit seinem eigenen Konto ging die Anmeldung, aber kein Projekt war freigegeben. Die Datenbank von Pages hatte noch die Regel der ersten Seite von Bernried «ein Konto je Gruppe und Projekt» (`UNIQUE (project_id, audience)`), darum ging kein zweiter Büro-Zugang. Mit Garis OK («Sí, hazlo ahora») ist die Regel weg; der Primärschlüssel (project_id, user_id) bleibt. Danach hat sein Konto bei Bernried die Rolle Büro (`editor`). Die Funktion `hub-office` ist jetzt mit der Rolle «Büro» bereitgestellt (Stand aus PR #339): ein Zugang «Büro (bearbeitet die Seite)» aus dem Office bearbeitet direkt auf der Seite.
 - Archivos: `hub/supabase/migrations/20261216105736_hub_zugaenge_je_person.sql`, `docs/PAGES.md`, `docs/ESTADO.md`.
