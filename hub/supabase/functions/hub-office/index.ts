@@ -140,7 +140,7 @@ async function zugangAnlegen(p: Pruefung, a: Record<string, unknown>) {
   verwalten(p);
   const h = await brauchtHub(p.projekt.id);
   const email = pruefeEmail(a.email), name = String(a.name ?? "").replace(/\s+/g, " ").trim().slice(0, 120);
-  const rolle = a.rolle === "fachplaner" ? "fachplaner" : "bauherr";
+  const rolle = a.rolle === "fachplaner" ? "fachplaner" : a.rolle === "buero" ? "buero" : "bauherr";
   if (!email) throw new Fehler(400, "email", "Bitte eine gültige E-Mail-Adresse eingeben.");
   if (!name) throw new Fehler(400, "name", "Bitte den Namen eingeben.");
   const konten = await alleKonten();
@@ -160,7 +160,7 @@ async function zugangAnlegen(p: Pruefung, a: Record<string, unknown>) {
   }
   const bisher = muss(await hub.from("project_members").select("user_id,entfernt_am").eq("project_id", h.id).eq("user_id", konto.id).maybeSingle(), "mitglied");
   if (bisher && !bisher.entfernt_am) throw new Fehler(409, "schon_zugang", "Diese Person hat schon einen Zugang zu diesem Projekt.");
-  const zeile = { role: "viewer", audience: ROLLEN[rolle], display_name: name, name, email, angelegt_von: p.name || null, entfernt_am: null };
+  const zeile = { role: rolle === "buero" ? "editor" : "viewer", audience: ROLLEN[rolle], display_name: name, name, email, angelegt_von: p.name || null, entfernt_am: null };
   if (bisher) muss(await hub.from("project_members").update(zeile).eq("project_id", h.id).eq("user_id", konto.id).select("user_id"), "wieder");
   else muss(await hub.from("project_members").insert({ project_id: h.id, user_id: konto.id, ...zeile }).select("user_id"), "neu");
   return { email, name, rolle, startpasswort: passwort, bestehendes_konto: !passwort, seite: HUB_SEITE };
