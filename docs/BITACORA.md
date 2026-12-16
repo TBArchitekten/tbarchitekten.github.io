@@ -30,7 +30,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs`; Chromium `tests/browser/office-projekt-hub.chromium.mjs` (Anmeldung, eigenes Passwort, Ansichten, nur Veröffentlichtes, Text statt HTML, kein unsicherer Link, Büro mit Bearbeiten, Wechsel zwischen zwei Projekten, Vorschau).
 - Quedó pendiente o sin probar: echtes Hochladen in Produktion (mit Garis Anmeldung); persönlicher Büro-Zugang für Gari bei Bernried (geht erst ohne die Regel «ein Zugang je Gruppe»; bis dahin der Büro-Zugang von Bernried); die alte Seite `/Bernried/` bleibt, wie sie ist.
 - Riesgos o decisiones que necesitan a Gari: OK für `alter table project_members drop constraint project_members_project_id_audience_key` im Projekt von Pages.
-- PR: (folgt)
+- PR: #339
 
 ### 2026-12-09 · Drucken / PDF: Format nach dem Umfang des Plans, Spalten nach den Texten · Claude
 - Qué cambió y por qué: Gari (09.12., 10:09): der Bauzeitenplan als PDF kam in A2 auf 48 % verkleinert und war kaum lesbar; die Spalten sollen sich den Texten anpassen, und wenn nötig A1. Der Druck (`buildPrintSheet`, `buildPrintHeader`, neu `printLayout` in `terminplan.html`) rechnet jetzt in Millimetern und verkleinert nichts mehr:
