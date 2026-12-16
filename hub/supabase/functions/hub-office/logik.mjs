@@ -2,7 +2,9 @@
 // werden können (tests/office-projekt-hub.test.mjs).
 
 export const BEREICHE = Object.freeze(["plaene", "dokumente", "termine", "verlauf"]);
-export const ROLLEN = Object.freeze({ bauherr: "bauherren", fachplaner: "fachplaner" });
+// «buero»: ein Zugang des Büros, der auf der Seite selbst bearbeitet (Rolle editor in Pages; 16.12.2026, Gari: die Dokumente
+// direkt auf der Seite hochladen wie in Bernried).
+export const ROLLEN = Object.freeze({ bauherr: "bauherren", fachplaner: "fachplaner", buero: "tba" });
 const UMLAUTE = { "ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss", "Ä": "Ae", "Ö": "Oe", "Ü": "Ue" };
 
 /** Kurzname des Hub aus Nummer und Name des Projekts: «2608 Schwarz Höhenweg» → «2608-schwarz-hoehenweg». */

@@ -78,7 +78,8 @@ function hubKarte(h,darf){
   return '<section class="card pb-box"><div class="pb-box-kopf"><h2 class="pb-h2">Was die Bauherrschaft sieht</h2>'+
       '<div class="pb-actions"><a class="btn btn-primary" href="./pages/?vorschau='+esc(PROJEKT)+'" data-vorschau>Vorschau</a>'+
       '<a class="btn" href="'+esc(stand.seite)+'" target="_blank" rel="noopener">Pages öffnen</a></div></div>'+
-    '<p class="meta">«Vorschau» zeigt die Seite so, wie die Bauherrschaft sie sieht, mit Ihrer Anmeldung im Office. Ein eigener Zugang ist dafür nicht nötig.</p>'+
+    '<p class="meta">«Vorschau» zeigt die Seite so, wie die Bauherrschaft sie sieht, mit Ihrer Anmeldung im Office. Ein eigener Zugang ist dafür nicht nötig. '+
+      'Pläne, Dokumente, Images und Timeline laden Sie direkt auf der Seite hoch: mit einem Zugang der Rolle «Büro».</p>'+
     '<p class="meta">Adresse für alle Projekte: <strong>'+esc(stand.seite)+'</strong>. Jede Person sieht dort nur die Projekte, für die sie einen Zugang hat.</p>'+
     '<form class="ph-bereiche" data-form="bereiche">'+K.BEREICHE.map(([k,name,text])=>'<label class="pb-check"><input type="checkbox" name="'+k+'"'+(b[k]!==false?' checked':'')+(darf?'':' disabled')+'> <span><strong>'+esc(name)+'</strong> <small>'+esc(text)+'</small></span></label>').join('')+
     (darf?'<div class="pb-actions"><button type="submit" class="btn">Speichern</button></div>':'')+'</form></section>';
@@ -93,7 +94,7 @@ function zugaengeKarte(darf){
     (darf?'<form class="pb-form ph-zugang" data-form="zugang"><div class="pb-felder">'+
       '<label>Name<input class="pb-input" name="name" maxlength="120" required autocomplete="off"></label>'+
       '<label>E-Mail<input class="pb-input" name="email" type="email" maxlength="254" required autocomplete="off"></label>'+
-      '<label>Rolle<select class="pb-input" name="rolle"><option value="bauherr">Bauherrschaft</option><option value="fachplaner">Fachplanung</option></select></label></div>'+
+      '<label>Rolle<select class="pb-input" name="rolle"><option value="bauherr">Bauherrschaft</option><option value="fachplaner">Fachplanung</option><option value="buero">Büro (bearbeitet die Seite)</option></select></label></div>'+
       '<div class="pb-actions"><button type="submit" class="btn btn-primary">Zugang anlegen</button></div>'+
       '<p class="meta">Pages erzeugt ein Startpasswort; beim ersten Anmelden legt die Person ein eigenes fest. Das Office verschickt keine E-Mail: Sie geben Link und Startpasswort selbst weiter.</p></form>'+
       ergebnisHtml():'')+'</section>';

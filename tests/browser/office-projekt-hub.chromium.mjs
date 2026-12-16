@@ -47,34 +47,76 @@ test('Hub: anmelden, eigenes Passwort, dann der Planstand, Termine, Dokumente, V
     }});
   await page.goto(adresse('pages/'));
   try{
-    const form=page.locator('#hubAnmelden');await form.waitFor();
-    await form.locator('input[name="email"]').fill('ana@example.org');await form.locator('input[name="passwort"]').fill('falsch');
-    await form.locator('button').click();
-    await page.locator('.hub-meldung',{hasText:'E-Mail oder Passwort stimmt nicht.'}).waitFor();
-    await form.locator('input[name="passwort"]').fill('start-passwort');await form.locator('button').click();
-    const pw=page.locator('#hubPasswort');await pw.waitFor();
-    await pw.locator('input[name="a"]').fill('mein-eigenes-pw');await pw.locator('input[name="b"]').fill('anderes-pw-123');await pw.locator('button').click();
-    await page.locator('#hubPasswort .hub-meldung',{hasText:'nicht gleich'}).waitFor();
-    await pw.locator('input[name="b"]').fill('mein-eigenes-pw');await pw.locator('button').click();
-    await page.locator('.hub-titel h1').waitFor();
+    // Aufgebaut wie die erste Seite von Bernried (16.12.2026): Anmeldung je Person, dann die Ansichten der Navigation.
+    const form=page.locator('#loginForm');await form.waitFor();
+    await page.locator('#loginEmail').fill('ana@example.org');await page.locator('#loginPassword').fill('falsch');
+    await form.locator('button[type="submit"]').click();
+    await page.locator('#authMessage',{hasText:'E-Mail oder Passwort stimmt nicht.'}).waitFor();
+    await page.locator('#loginPassword').fill('start-passwort');await form.locator('button[type="submit"]').click();
+    const pw=page.locator('#passwordForm');await pw.waitFor({state:'visible'});
+    await page.locator('#newPassword').fill('mein-eigenes-pw');await page.locator('#newPassword2').fill('anderes-pw-123');await pw.locator('button[type="submit"]').click();
+    await page.locator('#passwordMessage',{hasText:'nicht gleich'}).waitFor();
+    await page.locator('#newPassword2').fill('mein-eigenes-pw');await pw.locator('button[type="submit"]').click();
+    await page.locator('#appShell').waitFor({state:'visible'});
     assert.equal(await page.evaluate(()=>window.__hubNeuesPasswort),'mein-eigenes-pw');
-    const text=await page.locator('#hub').innerText();
-    assert.match(text,/Testhaus <b>Nord<\/b>/,'Name als Text, nicht als HTML');
-    assert.match(text,/Planstand 08\.12\.2026/);assert.match(text,/Grundriss EG/);assert.doesNotMatch(text,/Alter Plan/);
-    assert.doesNotMatch(text,/Intern/,'nur Veröffentlichtes');
-    assert.match(text,/Protokoll <img src=x onerror=alert\(1\)>/);
-    assert.match(text,/30\.03\.2099\s+Freigabe Entwurf[\s\S]*11\.01\.2020\s+Kick-off/,'Kommendes vor Vergangenem');
-    assert.match(text,/Projektverlauf[\s\S]*1 Plan veröffentlicht/);
-    assert.match(text,/Kontakt[\s\S]*Büro Beispiel/);
-    assert.equal(await page.locator('#hub img[src="x"]').count(),0);
-    assert.equal(await page.locator('a[href^="javascript"]').count(),0,'kein unsicherer Link');
-    await page.locator('.hub-datei',{hasText:'Grundriss EG'}).click();
-    await page.waitForFunction(()=>window.__geoeffnet.length===1);
-    assert.match(await page.evaluate(()=>window.__geoeffnet[0]),/^https:\/\/files\.example\.org\/testhaus%2Fplaene%2Fs1%2Fa-grundriss\.pdf$/);
-    assert.ok((await page.evaluate(()=>window.__hubCalls)).includes('sign:testhaus/plaene/s1/a-grundriss.pdf:300'));
+    assert.equal(await page.locator('#projectName').innerText(),'Testhaus <b>Nord</b>','Name als Text, nicht als HTML');
+    assert.equal(await page.locator('body.editor-mode').count(),0,'Bauherrschaft bearbeitet nicht');
+    assert.equal(await page.locator('[data-view="modell"]').isVisible(),false,'ohne sicheren 3D-Link keine Ansicht');
+    assert.equal(await page.locator('#modelFrame').getAttribute('src'),'about:blank','kein unsicherer Link');
+    await page.locator('.site-nav [data-view="plaene"]').click();
+    const plaene=await page.locator('#view-plaene').innerText();
+    assert.match(plaene,/Planstand 08\.12\.2026/);assert.match(plaene,/Grundriss EG/);assert.doesNotMatch(plaene,/Alter Plan/);
+    await page.locator('.site-nav [data-view="dokumente"]').click();
+    const doks=await page.locator('#view-dokumente').innerText();
+    assert.match(doks,/Protokoll <img src=x onerror=alert\(1\)>/);assert.doesNotMatch(doks,/Intern/,'nur Veröffentlichtes');
+    await page.locator('.site-nav [data-view="terminplan"]').click();
+    assert.match(await page.locator('#scheduleTermine').innerText(),/30\.03\.2099\s+Freigabe Entwurf[\s\S]*11\.01\.2020\s+Kick-off/,'Kommendes vor Vergangenem');
+    await page.locator('.site-nav [data-view="timeline"]').click();
+    assert.match(await page.locator('#view-timeline').innerText(),/1 Plan veröffentlicht/);
+    await page.locator('.site-nav [data-view="kontakt"]').click();
+    assert.match(await page.locator('#view-kontakt').innerText(),/Büro Beispiel/);
+    assert.equal(await page.locator('img[src="x"]').count(),0);
+    await page.locator('.site-nav [data-view="plaene"]').click();
+    await page.locator('.doc-card',{hasText:'Grundriss EG'}).locator('button',{hasText:'Öffnen'}).click();
+    await page.locator('#viewerModal.open').waitFor();
+    assert.ok((await page.evaluate(()=>window.__hubCalls)).includes('sign:testhaus/plaene/s1/a-grundriss.pdf:3600'));
+    await page.locator('#viewerClose').click();
     // Abmelden führt zurück zur Anmeldung.
-    await page.locator('#hubAbmelden').click();
-    await page.locator('#hubAnmelden').waitFor();
+    await page.locator('#logout').click();
+    await page.locator('#loginForm').waitFor({state:'visible'});
+    assert.deepEqual(errors,[]);
+  }finally{await page.close()}
+});
+
+test('Pages: ein Zugang des Büros bearbeitet direkt auf der Seite (wie Bernried)',async()=>{
+  const page=await browser.newPage({viewport:{width:1400,height:900}});
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase/,r=>r.fulfill({contentType:'text/javascript',body:fakeHub}));
+  await page.route(/supabase\.co|example\.org/,r=>r.abort());
+  await page.addInitScript(()=>{
+    window.__hubPasswort='mein-eigenes-pw';
+    window.__hubRows={
+      project_members:[{project_id:'h1',user_id:'u1',role:'editor',audience:'tba',name:'Büro Beispiel',entfernt_am:null},{project_id:'h2',user_id:'u1',role:'viewer',audience:'bauherren',entfernt_am:null}],
+      projects:[{id:'h1',slug:'testhaus',project_name:'Testhaus',status:'aktiv',bereiche:{plaene:true,dokumente:false,termine:true,verlauf:true},contact:{}},
+        {id:'h2',slug:'zweites',project_name:'Zweites Haus',status:'aktiv',bereiche:{},contact:{}}],
+      documents:[],document_stands:[],hub_termine:[],timeline_events:[]
+    }});
+  await page.goto(adresse('pages/?projekt=testhaus'));
+  try{
+    await page.locator('#loginEmail').fill('ana@example.org');await page.locator('#loginPassword').fill('mein-eigenes-pw');
+    await page.locator('#loginForm button[type="submit"]').click();
+    await page.locator('body.editor-mode').waitFor();
+    assert.equal(await page.locator('#roleMode').innerText(),'Bearbeiten');
+    assert.equal(await page.locator('[data-view="dokumente"]').isVisible(),true,'das Büro sieht alle Bereiche');
+    await page.locator('.site-nav [data-view="plaene"]').click();
+    assert.equal(await page.locator('#addStand-plaene').isVisible(),true);
+    assert.equal(await page.locator('label.file-action',{hasText:'Pläne hochladen'}).isVisible(),true);
+    // Zwei Projekte: Wahl unten rechts; im zweiten nur lesen.
+    assert.equal(await page.locator('#projectSelect').isVisible(),true);
+    await page.locator('#projectSelect').selectOption('h2');
+    await page.waitForFunction(()=>!document.body.classList.contains('editor-mode'));
+    assert.equal(await page.locator('#projectName').innerText(),'Zweites Haus');
+    assert.equal(await page.locator('#roleMode').innerText(),'Lesen / Download');
     assert.deepEqual(errors,[]);
   }finally{await page.close()}
 });

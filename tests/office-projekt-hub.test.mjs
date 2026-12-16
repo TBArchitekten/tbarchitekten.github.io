@@ -161,7 +161,21 @@ test('Seite (Pages): nur Veröffentlichtes, der aktuelle Planstand, Terminplan u
 });
 
 test('Seite und Werkzeug: nur öffentliche Schlüssel, Anmeldung je Person, kurze Links; Einbindung in Work',()=>{
-  const hub=read('pages/hub.js'),html=read('pages/index.html'),werkzeug=read('projekt-hub.js'),work=read('app/work.js'),shell=read('app/shell.js');
+  // Die Vorschau des Office (früher die ganze Seite) liegt seit 16.12.2026 in pages/vorschau.html; die Seite selbst ist wie Bernried
+  // aufgebaut (pages/index.html, pages/portal.js).
+  const hub=read('pages/hub.js'),html=read('pages/vorschau.html'),werkzeug=read('projekt-hub.js'),work=read('app/work.js'),shell=read('app/shell.js');
+  const seite=read('pages/index.html'),portal=read('pages/portal.js');
+  assert.match(portal,/const SUPABASE_KEY='sb_publishable_[A-Za-z0-9_]+';/);
+  assert.doesNotMatch(portal+seite,/service_role|sb_secret_/);
+  assert.match(portal,/storageKey:'tba-hub-auth-v1'/);
+  assert.match(portal,/if\(session\.user\?\.user_metadata\?\.must_change_password\)\{showAuth\('passwort'\);return\}/);
+  assert.match(portal,/\.from\('project_members'\)\.select\('\*'\)\.eq\('user_id',userId\)\.is\('entfernt_am',null\)/);
+  assert.match(portal,/function isEditor\(\)\{return membership\?\.role==='editor'\}/);
+  assert.match(portal,/const path=`\$\{project\.slug\}\/\$\{folder\}\//);
+  assert.match(seite,/if\(q\.get\('vorschau'\)\)location\.replace\('vorschau\.html'\+location\.search\+location\.hash\)/);
+  assert.match(seite,/<meta name="robots" content="noindex">/);
+  assert.match(seite,/<script src="hub-kern\.js\?v=3"><\/script>\n  <script src="portal\.js\?v=1"><\/script>/);
+  assert.doesNotMatch(seite+portal,/access\.invalid|PROJECT_SLUG/,'keine Gruppenzugänge und kein festes Projekt im Code');
   assert.match(hub,/const HUB_KEY='sb_publishable_[A-Za-z0-9_]+';/);
   assert.doesNotMatch(hub+werkzeug,/service_role|sb_secret_/);
   assert.match(hub,/sb\.auth\.signInWithPassword\(\{email:form\.email\.value\.trim\(\),password:form\.passwort\.value\}\)/);
