@@ -300,6 +300,10 @@
     cand.project={...cand.project,calendar:{...(cand.project.calendar||{}),nonWorkingDates:[...frei].sort()}};
     const latest=cand.tasks.reduce((a,t)=>t.end>a?t.end:a,'');
     if(!cand.project.end||latest>cand.project.end)cand.project.end=latest;
+    // Vorgänge vor dem Projektbeginn ziehen den Projektbeginn mit (16.12.2026): Ansicht und Druck zeigen den Plan erst ab
+    // project.start; ohne das fielen die vorgezogenen Vorgänge aus dem Bild («Start LPH 5 September»).
+    const earliest=cand.tasks.reduce((a,t)=>!a||t.start<a?t.start:a,'');
+    if(earliest&&(!cand.project.start||earliest<cand.project.start))cand.project.start=earliest;
     const nachher=P.analyze(cand);
     if(!nachher.valid)return {ok:false,fehler:[{schritt:0,grund:'Netzplan danach nicht gültig: '+nachher.reason}]};
     const dauer=new Map();
@@ -346,6 +350,7 @@
     }
     return {
       kalender:{hinzu,entfernt:weg},
+      beginn:{vorher:alt.project?.start||'',nachher:neu.project?.start||''},
       ende:{vorher:ende(alt.tasks),nachher:ende(neu.tasks)},
       freigabe,meilensteine,geaendert,neu:neuListe,geloescht,beziehungen,sonst,verletzungen,
       hinweise:[...new Set(hinweise)].slice(0,20),
@@ -366,6 +371,7 @@
       ?'Freigabe-Meilenstein bleibt am '+de(b.freigabe.nachher)
       :'Freigabe-Meilenstein '+de(b.freigabe.vorher)+' → '+de(b.freigabe.nachher));
     else if(b.ende.vorher!==b.ende.nachher)teile.push('Planende '+de(b.ende.vorher)+' → '+de(b.ende.nachher));
+    if(b.beginn&&b.beginn.vorher&&b.beginn.vorher!==b.beginn.nachher)teile.push('Projektbeginn '+de(b.beginn.vorher)+' → '+de(b.beginn.nachher));
     const neuVerletzt=b.verletzungen.filter(v=>v.neu);
     teile.push(neuVerletzt.length?'ACHTUNG: '+neuVerletzt.length+' Termingrenzen überschritten ('+neuVerletzt.slice(0,3).map(v=>v.name+' '+de(v.ende)+' statt '+de(v.grenze)).join('; ')+')':'keine Termingrenze neu überschritten');
     return 'Vorschau: '+teile.join(' · ')+'. Gespeichert wird erst mit «Übernehmen».';
@@ -376,6 +382,7 @@
     const z=[];
     if(b.kalender.hinzu.length)z.push('Neu arbeitsfrei: '+b.kalender.hinzu.map(de).join(', '));
     if(b.kalender.entfernt.length)z.push('Wieder Arbeitstage: '+b.kalender.entfernt.map(de).join(', '));
+    if(b.beginn&&b.beginn.vorher&&b.beginn.vorher!==b.beginn.nachher)z.push('Projektbeginn: '+de(b.beginn.vorher)+' → '+de(b.beginn.nachher));
     const dauerAnders=b.geaendert.filter(g=>g.art==='Vorgang'&&g.dauer_vorher_at&&g.dauer_at&&g.dauer_vorher_at!==g.dauer_at);
     for(const g of dauerAnders)z.push(g.name+': '+g.dauer_vorher_at+' → '+g.dauer_at+' AT, neu '+de(g.nachher.start)+'–'+de(g.nachher.ende));
     for(const x of b.beziehungen.slice(0,10))z.push(x.name+': '+(x.nachher_abstand===null?'Beziehung '+x.art+' zu «'+x.vorgaenger_name+'» entfernt':
