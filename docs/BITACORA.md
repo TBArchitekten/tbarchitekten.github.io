@@ -25,7 +25,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (857), neu: Vorgänge vor den Projektbeginn ziehen ihn mit, Bericht und Kurzfassung nennen es, später beginnen ändert ihn nicht.
 - Quedó pendiente o sin probar: —
 - Riesgos o decisiones que necesitan a Gari: keine.
-- PR: (folgt)
+- PR: #341
 
 ### 2026-12-16 · Pages: mehrere Zugänge je Gruppe, Rolle «Büro» aktiv, Zugang für Edgar Martínez · Claude
 - Qué cambió y por qué: Gari (11:56) konnte sich in Pages nicht anmelden: mit dem Büro-Zugang von Bernried stimmte das Passwort nicht (Anmeldeprotokoll: `invalid_credentials`), mit seinem eigenen Konto ging die Anmeldung, aber kein Projekt war freigegeben. Die Datenbank von Pages hatte noch die Regel der ersten Seite von Bernried «ein Konto je Gruppe und Projekt» (`UNIQUE (project_id, audience)`), darum ging kein zweiter Büro-Zugang. Mit Garis OK («Sí, hazlo ahora») ist die Regel weg; der Primärschlüssel (project_id, user_id) bleibt. Danach hat sein Konto bei Bernried die Rolle Büro (`editor`). Die Funktion `hub-office` ist jetzt mit der Rolle «Büro» bereitgestellt (Stand aus PR #339): ein Zugang «Büro (bearbeitet die Seite)» aus dem Office bearbeitet direkt auf der Seite.
