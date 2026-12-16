@@ -1,5 +1,7 @@
 # Pages (früher Projekt-Hub)
 
+**16.12.2026 (Gari: «quiero que hagamos como lo habíamos hecho en el proyecto de Bernried»):** die Seite `/pages/` ist jetzt die Seite von Bernried für alle Projekte (`pages/index.html`, `pages/portal.js`, `pages/portal.css`): Titelbild, Pläne mit Planständen, 3D Modell, Terminplan, Timeline, Dokumente, Images, Kontakt. Zugänge der Rolle «Büro» (`editor`, im Office anzulegen als «Büro (bearbeitet die Seite)») laden direkt auf der Seite hoch und bearbeiten. Anmeldung je Person; mehrere Projekte unten rechts wählbar, `?projekt=<Kurzname>` öffnet eines direkt. Die Vorschau des Office liegt in `pages/vorschau.html` (die frühere Seite). Offen: `UNIQUE (project_id, audience)` an `project_members` erlaubt je Projekt nur einen Zugang je Rolle; entfernen nur mit Garis OK.
+
 Stand: 08.12.2026 (Phase 1). Auftrag: Gari, 07.12.2026: «Tienes mi OK hazlo como propones» zum Vorschlag, den «Bernried Project Hub» zum gemeinsamen Hub aller Projekte zu machen, mit Bernried als erstem Projekt. Name «Pages» und Adresse `/pages/`: Gari, 08.12.2026. Im Code heißen Funktion und Dateien weiter `hub` (`hub-office`, `projekt-hub.*`, `pages/hub.js`).
 
 ## Was es ist

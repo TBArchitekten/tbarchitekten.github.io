@@ -17,6 +17,21 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-16 · Pages wie die erste Seite von Bernried: direkt auf der Seite hochladen · Claude
+- Qué cambió y por qué: Gari (16.12., 10:33): Pages soll so funktionieren wie die Seite, die es für Bernried gab: deren Aufbau ist ihm am praktischsten, und dort lud er die Dokumente direkt auf der Seite hoch, ohne sie vorher in den Desktop des Office zu legen. Der Code der alten Seite (Repository `TBArchitekten/bernried`, öffentlich, nur gelesen) ist jetzt die Seite `/pages/`, für alle Projekte:
+  - **Aufbau wie Bernried:** Titelbild, Pläne (Planstand wählbar, Vorschaubilder), 3D Modell, Terminplan, Timeline, Dokumente, Images, Kontakt.
+  - **Büro bearbeitet direkt auf der Seite** (Zugang mit Rolle `editor`): Stand anlegen, Pläne hochladen (PDF, Vorschaubild wird erzeugt), Dokumente, Images, Timeline-Ereignisse mit Dateien, Terminplan, Titelbild, Projektname, 3D-Link, Kontakt. Die Regeln dafür standen schon in der Datenbank von Pages (`private.is_project_editor`, Speicher je Kurzname des Projekts).
+  - **Anmeldung je Person** (E-Mail und Passwort, beim ersten Mal eigenes Passwort) statt der drei Gruppenknöpfe; mehrere Projekte: Wahl unten rechts, `?projekt=<Kurzname>` öffnet eines direkt. Bauherrschaft und Fachplanung sehen nur eingeschaltete Bereiche (die Datenbank liefert ohnehin nur Veröffentlichtes); Termine aus dem Terminplan des Office stehen über dem Terminplan.
+  - **Vorschau** des Office bleibt: `/pages/?vorschau=…` führt auf `pages/vorschau.html` (die bisherige Seite).
+  - **Office, Work → Pages:** neue Rolle «Büro (bearbeitet die Seite)» beim Anlegen eines Zugangs; Hinweis, dass Pläne und Dokumente direkt auf der Seite hochgeladen werden.
+- Archivos: `pages/index.html`, `pages/portal.js`, `pages/portal.css` (neu, aus der Seite von Bernried), `pages/vorschau.html` (bisherige `pages/index.html`), `projekt-hub.js`, `hub/supabase/functions/hub-office/index.ts` und `logik.mjs` (Rolle `buero` → `editor`/`tba`), `tests/office-projekt-hub.test.mjs`, `tests/browser/office-projekt-hub.chromium.mjs` (Seite neu, Büro bearbeitet, zwei Projekte), `docs/PAGES.md`, `docs/ESTADO.md`.
+- Base de datos: ninguna Migration. Gefunden: `project_members` hat noch `UNIQUE (project_id, audience)` aus der ersten Seite (ein Konto je Gruppe); damit geht je Projekt nur **ein** Zugang je Rolle, auch über das Office. Entfernen braucht Garis OK (DROP).
+- Deploy de funciones: `hub-office` mit der Rolle «Büro» (über den Supabase-Connector, `verify_jwt` aus wie bisher) — siehe unten, ob erfolgt.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs`; Chromium `tests/browser/office-projekt-hub.chromium.mjs` (Anmeldung, eigenes Passwort, Ansichten, nur Veröffentlichtes, Text statt HTML, kein unsicherer Link, Büro mit Bearbeiten, Wechsel zwischen zwei Projekten, Vorschau).
+- Quedó pendiente o sin probar: echtes Hochladen in Produktion (mit Garis Anmeldung); persönlicher Büro-Zugang für Gari bei Bernried (geht erst ohne die Regel «ein Zugang je Gruppe»; bis dahin der Büro-Zugang von Bernried); die alte Seite `/Bernried/` bleibt, wie sie ist.
+- Riesgos o decisiones que necesitan a Gari: OK für `alter table project_members drop constraint project_members_project_id_audience_key` im Projekt von Pages.
+- PR: #339
+
 ### 2026-12-09 · Drucken / PDF: Format nach dem Umfang des Plans, Spalten nach den Texten · Claude
 - Qué cambió y por qué: Gari (09.12., 10:09): der Bauzeitenplan als PDF kam in A2 auf 48 % verkleinert und war kaum lesbar; die Spalten sollen sich den Texten anpassen, und wenn nötig A1. Der Druck (`buildPrintSheet`, `buildPrintHeader`, neu `printLayout` in `terminplan.html`) rechnet jetzt in Millimetern und verkleinert nichts mehr:
   - **Format** nach der Zahl der Zeilen: das kleinste Papier, auf dem jede Zeile mindestens 4 mm hoch ist (Schrift 7 bis 8,5 pt) und ein Arbeitstag mindestens 0,5 mm breit: A2 quer (LPH-5-Muster, 53 Zeilen, 8,5 pt), A1 quer (vollständiger Bauzeitenplan, 126 Zeilen, 7,3 pt), A0 quer nur darüber. `@page` setzt das Blatt je Plan (`#printPageStyle`, Maße in mm); die feste Angabe A2 gilt nur bis zum ersten Aufbau.
