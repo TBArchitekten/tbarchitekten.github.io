@@ -25,7 +25,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: siehe oben; die Seite selbst wie in PR #339.
 - Quedó pendiente o sin probar: Hochladen durch Gari in Produktion; persönliche Zugänge für die Bauherrschaft von Bernried (jetzt möglich, aus dem Office); danach die Gruppenzugänge und die alte Seite `/Bernried/` ablösen.
 - Riesgos o decisiones que necesitan a Gari: keine.
-- PR: (folgt)
+- PR: #340
 
 ### 2026-12-16 · Pages wie die erste Seite von Bernried: direkt auf der Seite hochladen · Claude
 - Qué cambió y por qué: Gari (16.12., 10:33): Pages soll so funktionieren wie die Seite, die es für Bernried gab: deren Aufbau ist ihm am praktischsten, und dort lud er die Dokumente direkt auf der Seite hoch, ohne sie vorher in den Desktop des Office zu legen. Der Code der alten Seite (Repository `TBArchitekten/bernried`, öffentlich, nur gelesen) ist jetzt die Seite `/pages/`, für alle Projekte:
