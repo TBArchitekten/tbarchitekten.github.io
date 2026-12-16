@@ -17,6 +17,16 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-16 · Pages: mehrere Zugänge je Gruppe, Rolle «Büro» aktiv, Zugang für Edgar Martínez · Claude
+- Qué cambió y por qué: Gari (11:56) konnte sich in Pages nicht anmelden: mit dem Büro-Zugang von Bernried stimmte das Passwort nicht (Anmeldeprotokoll: `invalid_credentials`), mit seinem eigenen Konto ging die Anmeldung, aber kein Projekt war freigegeben. Die Datenbank von Pages hatte noch die Regel der ersten Seite von Bernried «ein Konto je Gruppe und Projekt» (`UNIQUE (project_id, audience)`), darum ging kein zweiter Büro-Zugang. Mit Garis OK («Sí, hazlo ahora») ist die Regel weg; der Primärschlüssel (project_id, user_id) bleibt. Danach hat sein Konto bei Bernried die Rolle Büro (`editor`). Die Funktion `hub-office` ist jetzt mit der Rolle «Büro» bereitgestellt (Stand aus PR #339): ein Zugang «Büro (bearbeitet die Seite)» aus dem Office bearbeitet direkt auf der Seite.
+- Archivos: `hub/supabase/migrations/20261216105736_hub_zugaenge_je_person.sql`, `docs/PAGES.md`, `docs/ESTADO.md`.
+- Base de datos: Migration `hub_zugaenge_je_person` — aplicada en Supabase (Projekt von Pages): sí (Connector). Dazu eine Zeile in `project_members` (Bernried, Konto von Edgar Martínez, `editor`/`tba`), geprüft in einer zurückgerollten Transaktion mit seiner Rolle: sieht Bernried (13 Dokumente, Planstand, Verlauf), darf bearbeiten und hochladen.
+- Deploy de funciones: `hub-office` Version 4 (Connector, `verify_jwt` aus wie bisher); OPTIONS 204, ohne Anmeldung 401 wie vorgesehen.
+- Cómo se probó: siehe oben; die Seite selbst wie in PR #339.
+- Quedó pendiente o sin probar: Hochladen durch Gari in Produktion; persönliche Zugänge für die Bauherrschaft von Bernried (jetzt möglich, aus dem Office); danach die Gruppenzugänge und die alte Seite `/Bernried/` ablösen.
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: #340
+
 ### 2026-12-16 · Pages wie die erste Seite von Bernried: direkt auf der Seite hochladen · Claude
 - Qué cambió y por qué: Gari (16.12., 10:33): Pages soll so funktionieren wie die Seite, die es für Bernried gab: deren Aufbau ist ihm am praktischsten, und dort lud er die Dokumente direkt auf der Seite hoch, ohne sie vorher in den Desktop des Office zu legen. Der Code der alten Seite (Repository `TBArchitekten/bernried`, öffentlich, nur gelesen) ist jetzt die Seite `/pages/`, für alle Projekte:
   - **Aufbau wie Bernried:** Titelbild, Pläne (Planstand wählbar, Vorschaubilder), 3D Modell, Terminplan, Timeline, Dokumente, Images, Kontakt.
@@ -26,10 +36,10 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
   - **Office, Work → Pages:** neue Rolle «Büro (bearbeitet die Seite)» beim Anlegen eines Zugangs; Hinweis, dass Pläne und Dokumente direkt auf der Seite hochgeladen werden.
 - Archivos: `pages/index.html`, `pages/portal.js`, `pages/portal.css` (neu, aus der Seite von Bernried), `pages/vorschau.html` (bisherige `pages/index.html`), `projekt-hub.js`, `hub/supabase/functions/hub-office/index.ts` und `logik.mjs` (Rolle `buero` → `editor`/`tba`), `tests/office-projekt-hub.test.mjs`, `tests/browser/office-projekt-hub.chromium.mjs` (Seite neu, Büro bearbeitet, zwei Projekte), `docs/PAGES.md`, `docs/ESTADO.md`.
 - Base de datos: ninguna Migration. Gefunden: `project_members` hat noch `UNIQUE (project_id, audience)` aus der ersten Seite (ein Konto je Gruppe); damit geht je Projekt nur **ein** Zugang je Rolle, auch über das Office. Entfernen braucht Garis OK (DROP).
-- Deploy de funciones: `hub-office` mit der Rolle «Büro» (über den Supabase-Connector, `verify_jwt` aus wie bisher) — siehe unten, ob erfolgt.
+- Deploy de funciones: `hub-office` mit der Rolle «Büro»: bereitgestellt am selben Tag mit dem Eintrag darüber.
 - Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs`; Chromium `tests/browser/office-projekt-hub.chromium.mjs` (Anmeldung, eigenes Passwort, Ansichten, nur Veröffentlichtes, Text statt HTML, kein unsicherer Link, Büro mit Bearbeiten, Wechsel zwischen zwei Projekten, Vorschau).
 - Quedó pendiente o sin probar: echtes Hochladen in Produktion (mit Garis Anmeldung); persönlicher Büro-Zugang für Gari bei Bernried (geht erst ohne die Regel «ein Zugang je Gruppe»; bis dahin der Büro-Zugang von Bernried); die alte Seite `/Bernried/` bleibt, wie sie ist.
-- Riesgos o decisiones que necesitan a Gari: OK für `alter table project_members drop constraint project_members_project_id_audience_key` im Projekt von Pages.
+- Riesgos o decisiones que necesitan a Gari: OK für `alter table project_members drop constraint project_members_project_id_audience_key` im Projekt von Pages (erteilt, siehe Eintrag darüber).
 - PR: #339
 
 ### 2026-12-09 · Drucken / PDF: Format nach dem Umfang des Plans, Spalten nach den Texten · Claude
