@@ -1,0 +1,113 @@
+// Pages im Office (17.12.2026; Gari: «hazlo como tú propones» zum Konzept «eine Tür», «Adelante con pages», und am
+// 17.12.2026, 13:17: «sí ponemos los costos … que se actualice en pages solo hasta que se apruebe»). Prüft die Regeln der
+// Tür (wer sieht was), den Import mit einmaligem Schlüssel, die Rechte in den Migrationen und die neue Seite.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {sichtbar,bereichAn,filtern,termineAus,dateiFreigegeben,kleinPfad,downloadName} from '../supabase/functions/pages-tuer/logik.mjs';
+import {pfadErlaubt,pruefePfade,schluesselForm,sha256Hex} from '../supabase/functions/pages-import/core.mjs';
+
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+const pub={veroeffentlicht:true,fuer_bauherr:true,fuer_fachplanung:true};
+
+test('Tür: das Büro sieht alles; Bauherrschaft und Fachplanung nur Veröffentlichtes für sie',()=>{
+  assert.equal(sichtbar('buero',{veroeffentlicht:false}),true);
+  assert.equal(sichtbar('bauherr',{...pub,veroeffentlicht:false}),false);
+  assert.equal(sichtbar('bauherr',{...pub,fuer_bauherr:false}),false);
+  assert.equal(sichtbar('fachplanung',{...pub,fuer_fachplanung:false}),false);
+  assert.equal(sichtbar('fachplanung',pub),true);
+  assert.equal(sichtbar('fremd',pub),false,'unbekannte Sicht sieht nichts');
+});
+
+test('Tür: Kosten nur, wenn der Bereich ausdrücklich eingeschaltet ist; die anderen Bereiche, bis man sie ausschaltet',()=>{
+  assert.equal(bereichAn({bereiche:{}},'kosten','bauherr'),false);
+  assert.equal(bereichAn({bereiche:{kosten:true}},'kosten','bauherr'),true);
+  assert.equal(bereichAn({bereiche:{}},'plaene','bauherr'),true);
+  assert.equal(bereichAn({bereiche:{plaene:false}},'plaene','bauherr'),false);
+  assert.equal(bereichAn({bereiche:{plaene:false}},'plaene','buero'),true);
+  const f=filtern({sicht:'bauherr',seite:{bereiche:{}},kosten:[{id:'k',datum:'2026-10-27',...pub}]});
+  assert.deepEqual(f.kosten,[],'ohne Schalter keine Kosten');
+  const g=filtern({sicht:'fachplanung',seite:{bereiche:{kosten:true}},kosten:[{id:'k',datum:'2026-10-27',...pub,fuer_fachplanung:false}]});
+  assert.deepEqual(g.kosten,[],'Kosten für die Fachplanung nur, wenn der Stand es sagt');
+});
+
+test('Tür: ein unveröffentlichter Planstand nimmt seine Fassungen und Medien mit',()=>{
+  const staende=[{id:'s1',datum:'2026-10-27',...pub},{id:'s2',datum:'2026-12-15',...pub,veroeffentlicht:false}];
+  const plaene=[{id:'p1',titel:'Grundriss EG',sortierung:1},{id:'p2',titel:'Neu im Vorabzug',sortierung:2}];
+  const indizes=[{id:'i1',plan_id:'p1',stand_id:'s1'},{id:'i2',plan_id:'p1',stand_id:'s2'},{id:'i3',plan_id:'p2',stand_id:'s2'}];
+  const medien=[{id:'m1',art:'bild',stand_id:'s2',...pub},{id:'m2',art:'dokument',...pub},{id:'m3',art:'bild',...pub,veroeffentlicht:false}];
+  const f=filtern({sicht:'bauherr',seite:{bereiche:{}},staende,plaene,indizes,medien,verlauf:[{id:'v',datum:'2026-11-01',...pub,fuer_bauherr:false}]});
+  assert.deepEqual(f.staende.map(s=>s.id),['s1']);
+  assert.deepEqual(f.plaene.map(p=>[p.id,p.indizes.map(i=>i.id)]),[['p1',['i1']]]);
+  assert.deepEqual(f.medien.map(m=>m.id),['m2']);
+  assert.deepEqual(f.verlauf,[]);
+  const b=filtern({sicht:'buero',seite:{bereiche:{}},staende,plaene,indizes,medien});
+  assert.equal(b.staende.length,2);assert.deepEqual(b.plaene.find(p=>p.id==='p1').indizes.map(i=>i.id),['i1','i2'],'Fassungen in der Reihenfolge der Planstände');
+  assert.equal(b.medien.length,3);
+});
+
+test('Tür: Dateien nur für Freigegebenes; Terminplan ohne Notizen und Verantwortliche',()=>{
+  const staende=[{id:'s1',...pub},{id:'s2',...pub,veroeffentlicht:false}];
+  assert.equal(dateiFreigegeben({sicht:'bauherr',seite:{bereiche:{}},art:'plan',eintrag:{stand_id:'s1'},staende}),true);
+  assert.equal(dateiFreigegeben({sicht:'bauherr',seite:{bereiche:{}},art:'plan',eintrag:{stand_id:'s2'},staende}),false);
+  assert.equal(dateiFreigegeben({sicht:'bauherr',seite:{bereiche:{dokumente:false}},art:'medium',eintrag:{art:'dokument',...pub},staende}),false);
+  assert.equal(dateiFreigegeben({sicht:'bauherr',seite:{bereiche:{}},art:'kosten',eintrag:pub,staende}),false);
+  assert.equal(dateiFreigegeben({sicht:'bauherr',seite:{bereiche:{kosten:true}},art:'kosten',eintrag:pub,staende}),true);
+  assert.equal(dateiFreigegeben({sicht:'bauherr',seite:{bereiche:{}},art:'fremd',eintrag:pub,staende}),false);
+  const t=termineAus({project:{name:'X',start:'2026-09-01',end:'2027-03-30'},groups:[{id:'g1',name:'Planung'}],tasks:[
+    {id:1,name:'Intern',start:'2026-09-01',end:'2026-09-10',category:'qa',group:'g1',note:'nur intern',owner:'Büro'},
+    {id:2,name:'Entscheidung',start:'2026-10-01',end:'2026-10-01',category:'ag',group:'g1',note:'x'},
+    {id:3,name:'Abgabe',start:'2026-11-01',end:'2026-11-01',type:'milestone',category:'arch',group:'g1'}]},'bauherr');
+  assert.deepEqual(t.vorgaenge.map(v=>v.name),['Entscheidung','Abgabe']);
+  assert.ok(t.vorgaenge.every(v=>!('note' in v)&&!('owner' in v)));
+  assert.equal(kleinPfad('a/b/x_v.jpg'),'a/b/x_v_k.jpg');assert.equal(kleinPfad('a.pdf'),null);
+  assert.equal(downloadName('ordner/Plan: EG?.pdf'),'Plan_ EG_.pdf');
+});
+
+test('Import: einmaliger Schlüssel, nur Pfade im Desktop der freigegebenen Projekte',async()=>{
+  const B='aaaaaaaa-0000-4000-8000-000000000001',P1='aaaaaaaa-0000-4000-8000-000000000002',O='aaaaaaaa-0000-4000-8000-000000000003';
+  const k={besitzer:B,projekte:[P1]};
+  assert.equal(pfadErlaubt(`${B}/${P1}/${O}/1797-abc-Plan.pdf`,k),true);
+  assert.equal(pfadErlaubt(`${B}/${P1}/vorschau/1797-abc-Plan_v.jpg`,k),true);
+  assert.equal(pfadErlaubt(`${B}/${P1}/fremd/x.pdf`,k),false);
+  assert.equal(pfadErlaubt(`${B}/aaaaaaaa-0000-4000-8000-000000000009/${O}/x.pdf`,k),false,'anderes Projekt');
+  assert.equal(pfadErlaubt(`aaaaaaaa-0000-4000-8000-000000000008/${P1}/${O}/x.pdf`,k),false,'anderer Besitzer');
+  assert.equal(pfadErlaubt(`${B}/${P1}/${O}/../x.pdf`,k),false);
+  assert.equal(pfadErlaubt(`${B}/${P1}/${O}/Plan EG.pdf`,k),false,'Leerzeichen im Speicherpfad');
+  assert.equal(pruefePfade([],k).fehler,'invalid_paths');
+  assert.equal(pruefePfade(Array(61).fill(`${B}/${P1}/${O}/x.pdf`),k).fehler,'invalid_paths');
+  assert.equal(schluesselForm('kurz'),false);assert.equal(schluesselForm('a'.repeat(64)),true);
+  assert.equal(await sha256Hex('abc'),'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
+});
+
+test('Migrationen: jede Tabelle von Pages mit RLS; ändern nur die Projektleitung; Zugriffe und Schlüssel nicht für die Seite',()=>{
+  const m=read('supabase/migrations/20261217131500_office_pages_im_office.sql'),k=read('supabase/migrations/20261217141500_office_pages_kosten.sql');
+  for(const t of ['office_pages_seiten','office_pages_staende','office_pages_plaene','office_pages_plan_indizes','office_pages_medien','office_pages_verlauf'])assert.match(m,new RegExp(`'${t}'`));
+  assert.match(m,/for insert to authenticated\s+with check \(\(select private\.office_leads_project\(project_id\)\)\)/);
+  assert.match(m,/using \(\(select private\.office_project_team_has_access\(project_id\)\) or \(select private\.office_leads_project\(project_id\)\)\)/);
+  assert.match(m,/alter table public\.office_pages_zugriffe enable row level security;/);
+  assert.match(m,/grant select on public\.office_pages_zugriffe to authenticated;/);
+  assert.doesNotMatch(m,/grant [a-z, ]*insert[a-z, ]* on public\.office_pages_zugriffe/);
+  assert.match(m,/alter table public\.office_pages_import_schluessel enable row level security;\nrevoke all on public\.office_pages_import_schluessel from public, anon, authenticated;/);
+  assert.match(k,/alter table public\.office_pages_kosten enable row level security;/);
+  assert.match(k,/fuer_fachplanung boolean not null default false/);
+  assert.match(k,/"kosten":false/);
+  const c=read('supabase/config.toml');
+  assert.match(c,/\[functions\.pages-tuer\]\nverify_jwt = false/);assert.match(c,/\[functions\.pages-import\]\nverify_jwt = false/);
+});
+
+test('Seite: Gestaltung aus den Tokens, nur öffentliche Schlüssel, Anmeldung nach Adresse, Kosten nur freigegeben',()=>{
+  const html=read('pages/index.html'),js=read('pages/pages.js'),css=read('pages/pages.css'),tuer=read('supabase/functions/pages-tuer/index.ts');
+  assert.match(html,/<link rel="stylesheet" href="\.\.\/shared\/minds-design-tokens\.css\?v=\d+">\n  <link rel="stylesheet" href="pages\.css\?v=\d+">/);
+  assert.match(html,/<script src="\.\.\/office-config\.js\?v=1"><\/script>\n<script src="pages\.js\?v=\d+"><\/script>/);
+  assert.match(html,/if\(q\.get\('vorschau'\)\)location\.replace\('vorschau\.html'/);
+  assert.match(html,/<meta name="robots" content="noindex">/);
+  assert.doesNotMatch(html+js+css,/service_role|sb_secret_/);
+  assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g,''),/#[0-9a-fA-F]{3,8}\b|rgba?\(/,'Farben nur aus den Tokens');
+  assert.match(js,/const c=mail\.endsWith\('@'\+CFG\.emailDomain\)\?office:pages;/);
+  assert.match(js,/auth:auth\('tba-hub-auth-v1'\)/);
+  assert.match(js,/const TUER=CFG\.url\+'\/functions\/v1\/pages-tuer';/);
+  assert.match(js,/Was im Office noch in Arbeit ist, erscheint hier erst nach der Freigabe\./);
+  assert.match(tuer,/if\(k\.art!=="pages"\)return;/,'Zugangsnachweis nur für Konten von Pages, nicht für Kolleginnen und Kollegen');
+  assert.match(tuer,/const URSPRUENGE=new Set\(\["https:\/\/tbarchitekten\.github\.io"\]\);/);
+});

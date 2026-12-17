@@ -17,6 +17,37 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-17 · Pages im Office: eine Tür, Planstände mit Fassungen, freigegebene Kosten · Claude
+- Qué cambió y por qué: Gari entschied am 17.12.2026 das Konzept «eine Tür» («hazlo como tú propones»): Umfang LPH 2 bis 5; VA für Vorabzüge, Buchstaben nach der Freigabe; Vorabzüge für die Bauherrschaft nur, wenn das Büro sie auswählt; Fachplanung ab LPH 3; Bilder aus D5 unter Bilder, ein IFC-Modell für das Modell. Um 13:17 auch die Kosten, in Pages aber nur, was freigegeben ist. Dafür:
+  - neue Tabellen im Office für Seite, Planstände, Pläne mit Fassungen, Medien, Verlauf, Kostenstände und Zugangsnachweis (`office_pages_*`);
+  - die neue Seite `/pages/`: das Büro bearbeitet mit dem Konto des Office, Bauherrschaft und Fachplanung lesen über die Funktion `pages-tuer`;
+  - die Funktion `pages-import`, mit der Claude Unterlagen mit einem einmaligen Schlüssel in den Desktop einspielt;
+  - die bisherige Seite bleibt als `pages/alt.html` für Bernried; wer nur Projekte dort hat, kommt nach der Anmeldung gleich dorthin (gleiche Anmeldung);
+  - «Seite bearbeiten» verbindet einen Terminplan des Office; Bauherrschaft und Fachplanung sehen daraus nur ihre Vorgänge und die Meilensteine (auch in der «Ansicht» des Büros).
+- Archivos: `supabase/migrations/20261217131500_office_pages_im_office.sql`, `supabase/migrations/20261217141500_office_pages_kosten.sql`, `supabase/functions/pages-tuer/` (`index.ts`, `logik.mjs`), `supabase/functions/pages-import/` (`index.ts`, `core.mjs`), `supabase/config.toml`, `pages/index.html`, `pages/pages.js`, `pages/pages.css`, `pages/alt.html`, `tests/office-pages.test.mjs`, `tests/browser/office-pages.chromium.mjs`, `tests/browser/fixtures/fake-supabase-pages.js`, `tests/office-projekt-hub.test.mjs`, `tests/browser/office-projekt-hub.chromium.mjs`, `.github/workflows/verify-romy-browser.yml`, `docs/PAGES.md`, `docs/ESTADO.md`.
+- Base de datos: Migrationen `office_pages_im_office` und `office_pages_kosten` — aplicadas en Supabase (Office): sí (Connector).
+  - RLS in einer zurückgerollten Transaktion geprüft: Fremde lesen nicht, das Team liest und ändert nicht, die Projektleitung legt an, der Trigger prüft das Projekt.
+  - Inhalte des ersten Projekts (LPH 2) im Office: 15 Pläne, 30 Medien, ein Kostenstand, ein Eintrag im Verlauf, 47 Dateien im Desktop (Ordner «Pages»).
+  - Bernried aus der bisherigen Seite übernommen: Vorabzug 01 (13.08.2026) mit 9 Plänen, 3 Dokumente, 3 Visualisierungen, Titelbild, Eintrag im Verlauf, Rundgang aus D5 als Link; 16 Dateien im Desktop (Ordner «Pages»). Der Terminplan LPH 3 des Office ist mit der Seite verbunden; der Bereich «Termine» bleibt für Bauherrschaft und Fachplanung aus, bis Gari ihn einschaltet.
+  - Seite der Machbarkeitsstudie 2612 angelegt, noch ohne Inhalt.
+- Deploy de funciones: `pages-import` und `pages-tuer` Version 1 über den Connector. `pages-tuer` nach dem Merge erneut über den Workflow, weil die Version 1 Kosten, kleine Vorschauen, Links und den Hinweis auf die bisherige Seite noch nicht kennt.
+  - Im Projekt von Pages vorübergehend `pages-export` (Connector): nur signierte Links zum Lesen, nur Pfade von Bernried, einmaliger Schlüssel, Ablauf am selben Tag. Nach dem Herunterladen durch eine geschlossene Fassung ersetzt (antwortet immer 410); entfernen kann man sie im Dashboard. Nicht im Repo, weil sie nur einmal gebraucht wurde.
+- Cómo se probó:
+  - `node --test tests/*.test.cjs tests/*.test.mjs`; neu `tests/office-pages.test.mjs` (Regeln der Tür, Pfade des Imports, RLS in den Migrationen, Seite);
+  - `tests/browser/office-pages.chromium.mjs`: die Bauherrschaft sieht nur Veröffentlichtes, das Büro arbeitet mit Schaltern und der Ansicht als Bauherrschaft, die Anmeldung richtet sich nach der Adresse, das Telefon rollt nicht quer;
+  - die Tests der bisherigen Seite zeigen auf `pages/alt.html`;
+  - Funktionen in Produktion: ohne Anmeldung 401, OPTIONS 204.
+- Quedó pendiente o sin probar:
+  - Anmeldung und Bearbeiten in Produktion (mit Gari);
+  - mit dem Merge sehen die Zugänge von Bernried die neue Seite mit dem Inhalt aus dem Office; die bisherige Seite bleibt unter `pages/alt.html`;
+  - Zugänge der Bauherrschaft für die neuen Projekte, also die Zuordnung `projects.office_project_id` im Projekt von Pages;
+  - IFC-Betrachter;
+  - «Für Pages freigeben» in der Kostenberechnung;
+  - das Werkzeug Work → Pages auf die neuen Tabellen umstellen;
+  - ein Speicherobjekt aus dem ersten Einspielen ohne Eintrag (ältere Fassung einer Präsentation) — löschen nur mit Garis OK.
+- Riesgos o decisiones que necesitan a Gari: keine neuen; Zugänge legt er an.
+- PR: #342
+
 ### 2026-12-16 · Terminplan-Assistent: vorgezogene Vorgänge ziehen den Projektbeginn mit · Claude
 - Qué cambió y por qué: Edgar Martínez bat den Assistenten im Terminplan, die LPH 5 im September beginnen zu lassen. Die Vorgänge wurden richtig vorgezogen, der Projektbeginn blieb aber am alten Datum; Ansicht und Druck zeigen den Plan erst ab dem Projektbeginn, die vorgezogenen Vorgänge fielen deshalb aus dem Bild. Jetzt zieht der Projektbeginn mit, wenn ein Vorgang davor zu liegen kommt (wie das Projektende schon bisher nach hinten mitging); später beginnen verschiebt ihn nicht. Vorschau und Bestätigung nennen die Änderung («Projektbeginn 02.11.2026 → 01.09.2026»). Gari: «te doy el ok».
 - Archivos: `terminplan-schritte.js` und die gleiche Kopie `supabase/functions/_shared/terminplan-schritte.js`, `terminplan.html` (Skript-Version), `tests/terminplan-schritte.test.mjs`, `docs/ESTADO.md`.

@@ -45,7 +45,7 @@ test('Hub: anmelden, eigenes Passwort, dann der Planstand, Termine, Dokumente, V
       hub_termine:[{project_id:'h1',titel:'Freigabe Entwurf',datum:'2099-03-30',hinweis:''},{project_id:'h1',titel:'Kick-off',datum:'2020-01-11',hinweis:''}],
       timeline_events:[{id:'e1',project_id:'h1',event_date:'2026-12-08',category:'planstand',title:'Planstand 08.12.2026',description:'1 Plan veröffentlicht'}]
     }});
-  await page.goto(adresse('pages/'));
+  await page.goto(adresse('pages/alt.html'));
   try{
     // Aufgebaut wie die erste Seite von Bernried (16.12.2026): Anmeldung je Person, dann die Ansichten der Navigation.
     const form=page.locator('#loginForm');await form.waitFor();
@@ -101,7 +101,7 @@ test('Pages: ein Zugang des Büros bearbeitet direkt auf der Seite (wie Bernried
         {id:'h2',slug:'zweites',project_name:'Zweites Haus',status:'aktiv',bereiche:{},contact:{}}],
       documents:[],document_stands:[],hub_termine:[],timeline_events:[]
     }});
-  await page.goto(adresse('pages/?projekt=testhaus'));
+  await page.goto(adresse('pages/alt.html?projekt=testhaus'));
   try{
     await page.locator('#loginEmail').fill('ana@example.org');await page.locator('#loginPassword').fill('mein-eigenes-pw');
     await page.locator('#loginForm button[type="submit"]').click();
