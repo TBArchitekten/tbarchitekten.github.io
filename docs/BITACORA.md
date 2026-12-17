@@ -17,6 +17,16 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-17 · Pages: Karte der Geschäftsführung im Kontakt jeder Seite · Claude
+- Qué cambió y por qué: Gari (17.12.2026, 19:25): «en Kontakt de todos los Pages encuentro adecuado también el correo de Titus con su tarjeta de jefe». Der Kontakt zeigt jetzt nach der Karte des Büros eine Karte der Geschäftsführung (Name, Adresse; Rolle wie im Office «Geschäftsführung»), danach die Personen des Projekts. Sie gehört zum Büro (`kontakt.buero.leitung`) und kommt deshalb mit «Seite anlegen» auf jede neue Seite.
+- Archivos: `pages/pages.js`, `pages/index.html` (`pages.js?v=8`), `tests/office-pages.test.mjs`, `tests/browser/office-pages.chromium.mjs`, `docs/PAGES.md`, `docs/ESTADO.md`.
+- Base de datos: keine Migration. Daten: `kontakt.buero.leitung` in den drei Seiten ergänzt. Außerdem eingespielt (nur Daten, über `pages-import`, Schlüssel danach geschlossen): eine Zwischenpräsentation vom 22.09.2026 als früherer Planstand eines Projekts, nur für die Bauherrschaft (sieben Pläne als frühere Fassungen, die Präsentation unter Dokumente, ein Eintrag im Verlauf).
+- Deploy de funciones: ninguno.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (866); `tests/browser/office-pages.chromium.mjs` (Reihenfolge Büro, Geschäftsführung, Projektleitung und der Mail-Link); der eingespielte Planstand mit den echten Daten durch die Regeln der Tür (`logik.mjs`) und als Bildschirmfoto in der Sicht der Bauherrschaft (Fassungen, Vergleich, Verlauf, Dokumente); die Fachplanung sieht ihn nicht.
+- Quedó pendiente o sin probar: der Kontakt hat noch keine Bearbeitung auf der Seite (Änderungen über Claude).
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: #345
+
 ### 2026-12-17 · Pages im Reiter des Office, Zugänge auf der Seite, Start am Telefon · Claude
 - Qué cambió y por qué: Gari (17.12.2026, 18:47) öffnete Pages am Telefon aus dem Office und sah im Reiter Work → Pages noch das bisherige Werkzeug; «Pensé que podía entrar directo desde office … sin salir de office». Und: «el Landing no se ve bien para el cel». Dafür:
   - der Reiter Work → Pages zeigt jetzt die Seite selbst (`pages/?projekt=…&im=office`), mit der Anmeldung des Office: die Bereiche als Reiterzeile oben wie in Work (keine zweite Seitenleiste), Ansicht, Bearbeiten und «Eigenes Fenster»; kein Abmelden (das macht das Office);

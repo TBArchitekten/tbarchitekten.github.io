@@ -485,9 +485,12 @@ function zeigeFilm(id){
 }
 
 /* Kontakt und Modell */
+// Kontakt: das Büro, die Geschäftsführung des Büros (buero.leitung, steht mit dem Büro auf jeder Seite; Gari 17.12.2026),
+// dann die Personen des Projekts.
 R.kontakt=()=>{
   const k=P.seite.kontakt||{},b=k.buero;
-  $('#kontakt').innerHTML=`<h2>Kontakt</h2><div class="kg" style="margin-top:12px">${b?`<div class="card"><span class="meta">Architektur</span><h2 style="margin-top:4px">${esc(b.name||'')}</h2>${b.adresse?`<p class="meta" style="margin-top:4px">${esc(b.adresse)}</p>`:''}${b.telefon?`<p style="margin-top:6px"><a class="lnk" href="tel:${esc(String(b.telefon).replace(/[^+0-9]/g,''))}">${esc(b.telefon)}</a></p>`:''}</div>`:''}${(k.personen||[]).map(x=>`<div class="card"><span class="meta">${esc(x.rolle||'')}</span><h2 style="margin-top:4px">${esc(x.name||'')}</h2>${x.mail?`<p style="margin-top:6px"><a class="lnk" href="mailto:${esc(x.mail)}">${esc(x.mail)}</a></p>`:''}${x.telefon?`<p class="meta">${esc(x.telefon)}</p>`:''}</div>`).join('')}</div>`;
+  const person=x=>`<div class="card"><span class="meta">${esc(x.rolle||'')}</span><h2 style="margin-top:4px">${esc(x.name||'')}</h2>${x.mail?`<p style="margin-top:6px"><a class="lnk" href="mailto:${esc(x.mail)}">${esc(x.mail)}</a></p>`:''}${x.telefon?`<p class="meta">${esc(x.telefon)}</p>`:''}</div>`;
+  $('#kontakt').innerHTML=`<h2>Kontakt</h2><div class="kg" style="margin-top:12px">${b?`<div class="card"><span class="meta">Architektur</span><h2 style="margin-top:4px">${esc(b.name||'')}</h2>${b.adresse?`<p class="meta" style="margin-top:4px">${esc(b.adresse)}</p>`:''}${b.telefon?`<p style="margin-top:6px"><a class="lnk" href="tel:${esc(String(b.telefon).replace(/[^+0-9]/g,''))}">${esc(b.telefon)}</a></p>`:''}</div>`:''}${b?.leitung?.name?person({rolle:'Geschäftsführung',...b.leitung}):''}${(k.personen||[]).map(person).join('')}</div>`;
 };
 R.modell=()=>{
   const l=medien(['modell']);

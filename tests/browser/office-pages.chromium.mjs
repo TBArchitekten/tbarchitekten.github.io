@@ -35,7 +35,8 @@ const PLAN={project:{name:'Testhaus',phase:'LPH 3',start:'2026-09-01',end:'2027-
 const ROH={
   seite:{titel:'Haus am See',ort:'Seestraße 1, Musterstadt',phase:'LPH 2 · Vorentwurf',titelbild:bild('titel'),startbilder:['m1','m3'],
     bereiche:{plaene:true,termine:true,verlauf:true,dokumente:true,bilder:true,kontakt:true,kosten:true},links:[{titel:'360°-Rundgang',url:'https://example.org/rundgang'}],
-    kontakt:{buero:{name:'Musterbüro Architekten',adresse:'Musterstraße 1, 00000 Musterstadt',telefon:'+49 000 000000'},personen:[{rolle:'Projektleitung',name:'Pat Muster',mail:'pl@example.org'}]}},
+    kontakt:{buero:{name:'Musterbüro Architekten',adresse:'Musterstraße 1, 00000 Musterstadt',telefon:'+49 000 000000',
+      leitung:{rolle:'Geschäftsführung',name:'Kim Muster',mail:'gf@example.org'}},personen:[{rolle:'Projektleitung',name:'Pat Muster',mail:'pl@example.org'}]}},
   staende:[{id:S1,titel:'Vorentwurf · Abgabe',art:'praesentation',datum:'2026-10-27',...pub},
            {id:S2,titel:'Entwurf · Vorabzug 01',art:'vorabzug',datum:'2026-12-15',veroeffentlicht:false,fuer_bauherr:false,fuer_fachplanung:true}],
   plaene:[{id:'p1',titel:'Grundriss EG',gruppe:'grundrisse',massstab:'1:100',sortierung:10},{id:'p2',titel:'Ansicht Süd',gruppe:'ansichten',massstab:'1:100',sortierung:20}],
@@ -120,6 +121,9 @@ test('Pages: die Bauherrschaft sieht nur ihr Projekt und nur Veröffentlichtes; 
   await zu(page,'kosten');
   const k=await page.textContent('#kosten');assert.match(k,/Kostenschätzung/);assert.match(k,/1\.190\.000\s€/);assert.match(k,/Gesamt/);
   await zu(page,'kontakt');assert.match(await page.textContent('#kontakt'),/Pat Muster/);
+  // die Karte der Geschäftsführung steht nach dem Büro und vor der Projektleitung, mit ihrer Adresse
+  assert.deepEqual(await page.$$eval('#kontakt .card > .meta:first-child',e=>e.map(x=>x.textContent)),['Architektur','Geschäftsführung','Projektleitung']);
+  assert.equal(await page.getAttribute('#kontakt .card:nth-child(2) a','href'),'mailto:gf@example.org');
   assert.ok(aufrufe.every(a=>a.token==='pages-token'));
   assert.deepEqual(fehler,[]);
   await page.close();
