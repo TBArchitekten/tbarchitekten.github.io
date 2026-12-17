@@ -44,7 +44,8 @@ const ROH={
           {id:'m2',art:'bild',album:'Moodboards',titel:'Moodboard Licht',vorschau:bild('v2'),klein:bild('v2k'),stand_id:S1,sortierung:2,...pub},
           {id:'m3',art:'bild',album:'Visualisierungen außen',titel:'Unveröffentlichte Studie',vorschau:bild('v3'),klein:bild('v3k'),sortierung:3,veroeffentlicht:false,fuer_bauherr:true,fuer_fachplanung:true},
           {id:'m4',art:'video',album:'Film',titel:'Film zum Vorentwurf',vorschau:bild('f'),klein:bild('fk'),url:'https://files.example.org/film.mp4',sortierung:0,...pub},
-          {id:'m5',art:'dokument',album:'Präsentationen',titel:'Vorentwurf · Präsentation',vorschau:bild('d'),klein:bild('dk'),datum:'2026-10-27',datei:{name:'Praesentation.pdf',groesse:17000000},sortierung:0,...pub}],
+          {id:'m5',art:'dokument',album:'Präsentationen',titel:'Vorentwurf · Präsentation',vorschau:bild('d'),klein:bild('dk'),datum:'2026-10-27',datei:{name:'Praesentation.pdf',groesse:17000000},sortierung:0,...pub},
+          {id:'m6',art:'dokument',album:'Präsentationen',titel:'Raumprogramm',datum:'2026-10-27',datei:{name:'Raumprogramm.xlsx',groesse:10000},sortierung:1,...pub}],
   verlauf:[{id:'h1',datum:'2026-10-27',art:'planstand',titel:'Vorentwurf übergeben',stand_id:S1,...pub},{id:'h2',datum:'2026-12-01',art:'sonstiges',titel:'Interne Notiz zum Ablauf',veroeffentlicht:false,fuer_bauherr:true,fuer_fachplanung:true}],
   kosten:[{id:'k1',titel:'Kostenschätzung · Vorentwurf',stufe:'kostenschaetzung',datum:'2026-10-27',freigegeben_am:'2026-12-17T10:00:00Z',
     summen:[{kg:'300',titel:'Bauwerk – Baukonstruktionen',netto:1000000,brutto:1190000},{kg:'400',titel:'Bauwerk – Technische Anlagen',netto:200000,brutto:238000}],
@@ -91,6 +92,8 @@ test('Pages: die Bauherrschaft sieht nur Veröffentlichtes, mit Planstand, Film,
   assert.doesNotMatch(await page.textContent('#bilder'),/Unveröffentlichte Studie/);
   assert.match(await page.textContent('#bilder'),/360°-Rundgang/);
   await zu(page,'verlauf');assert.doesNotMatch(await page.textContent('#verlauf'),/Interne Notiz/);
+  await zu(page,'dokumente');assert.equal(await page.textContent('#dokumente .dtyp'),'XLSX','ohne Vorschau die Dateiart');
+  assert.equal(await page.locator('#dokumente img[src=""]').count(),0);
   await zu(page,'kosten');
   const k=await page.textContent('#kosten');assert.match(k,/Kostenschätzung/);assert.match(k,/1\.190\.000\s€/);assert.match(k,/Gesamt/);
   await zu(page,'kontakt');assert.match(await page.textContent('#kontakt'),/Pat Muster/);

@@ -280,9 +280,11 @@ R.verlauf=()=>{
 };
 
 /* Dokumente */
+// Ohne Vorschau (Tabellen, Texte) zeigt die Zeile die Dateiart statt eines leeren Bildes.
+const dateityp=m=>{const e=String(m.datei?.name||'').split('.').pop();return `<span class="dtyp" aria-hidden="true">${esc(e&&e.length<=5?e.toUpperCase():'DATEI')}</span>`};
 R.dokumente=()=>{
   const l=medien(['dokument']);const alben=[...new Set(l.map(m=>m.album||'Dokumente'))];
-  $('#dokumente').innerHTML=`<div class="kopfzeile"><h2>Dokumente</h2>${edit()?'<button data-aktion="hoch|dokument">Dokumente hochladen</button>':''}</div>`+(alben.map(a=>`<div class="card dl" style="margin-bottom:14px"><h3>${esc(a)}</h3>${l.filter(m=>(m.album||'Dokumente')===a).map(m=>`<div class="dr"><img src="${esc(m.klein||m.vorschau||'')}" alt="" loading="lazy"><span><b style="font-weight:600">${esc(m.titel)}</b>${nichtVeroeffentlicht(m)}<br><span class="meta">${[datum(m.datum),groesse(m.datei?.groesse)].filter(Boolean).join(' · ')}</span>${edit()?schalter('office_pages_medien',m):''}</span><span class="row"><button class="b" data-datei="medium|${m.id}|oeffnen">Öffnen</button><button data-datei="medium|${m.id}|laden">Laden</button>${edit()?`<button data-loeschen="office_pages_medien|${m.id}">Von der Seite nehmen</button>`:''}</span></div>`).join('')}</div>`).join('')||'<p class="leer">Noch keine Dokumente.</p>');
+  $('#dokumente').innerHTML=`<div class="kopfzeile"><h2>Dokumente</h2>${edit()?'<button data-aktion="hoch|dokument">Dokumente hochladen</button>':''}</div>`+(alben.map(a=>`<div class="card dl" style="margin-bottom:14px"><h3>${esc(a)}</h3>${l.filter(m=>(m.album||'Dokumente')===a).map(m=>`<div class="dr">${(m.klein||m.vorschau)?`<img src="${esc(m.klein||m.vorschau)}" alt="" loading="lazy">`:dateityp(m)}<span><b style="font-weight:600">${esc(m.titel)}</b>${nichtVeroeffentlicht(m)}<br><span class="meta">${[datum(m.datum),groesse(m.datei?.groesse)].filter(Boolean).join(' · ')}</span>${edit()?schalter('office_pages_medien',m):''}</span><span class="row"><button class="b" data-datei="medium|${m.id}|oeffnen">Öffnen</button><button data-datei="medium|${m.id}|laden">Laden</button>${edit()?`<button data-loeschen="office_pages_medien|${m.id}">Von der Seite nehmen</button>`:''}</span></div>`).join('')}</div>`).join('')||'<p class="leer">Noch keine Dokumente.</p>');
 };
 
 /* Bilder */
