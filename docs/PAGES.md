@@ -24,7 +24,8 @@ Gari, 17.12.2026: «hazlo como tú propones» zum Konzept «eine Tür» (Konzept
   - was in der Kostenberechnung des Office in Arbeit ist, erscheint erst nach der Freigabe. Ein Knopf «Für Pages freigeben» in der Kostenberechnung folgt.
 - **Modell:** Platz für ein IFC-Modell; der Betrachter folgt mit dem ersten IFC. Bilder aus D5 stehen unter Bilder.
 - **Einspielen durch Claude:** die Funktion `pages-import` arbeitet mit einem einmaligen Schlüssel. In `office_pages_import_schluessel` steht nur sein Hash mit Ablauf, Besitzer und Projekten. Sie gibt nur Adressen zum Hochladen in den Desktop dieser Projekte aus.
-- **Die bisherige Seite** (`pages/alt.html`, Daten im Projekt von Pages, gepflegt in Work → Pages) bleibt für Bernried, bis dessen Inhalt im Office ist. Wer auf `/pages/` kein Projekt mit Seite im Office hat, bekommt den Link dorthin.
+- **Die bisherige Seite** (`pages/alt.html`, Daten im Projekt von Pages) bleibt erreichbar. Der Inhalt von Bernried ist seit 17.12.2026 im Office (Vorabzug 01 mit 9 Plänen, Dokumente, Visualisierungen, Verlauf, Rundgang). Wer auf `/pages/` nur Projekte ohne Seite im Office hat, kommt nach der Anmeldung gleich dorthin.
+- **Zugänge** für Bauherrschaft und Fachplanung legt man weiter in Work → Pages an (Projekt von Pages); die Tür findet das Projekt im Office über `projects.office_project_id`.
 
 Technik:
 - Migrationen `supabase/migrations/20261217131500_office_pages_im_office.sql` und `20261217141500_office_pages_kosten.sql` (jede Tabelle mit RLS über `private.office_*`).

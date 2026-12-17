@@ -28,7 +28,10 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Base de datos: Migrationen `office_pages_im_office` und `office_pages_kosten` — aplicadas en Supabase (Office): sí (Connector).
   - RLS in einer zurückgerollten Transaktion geprüft: Fremde lesen nicht, das Team liest und ändert nicht, die Projektleitung legt an, der Trigger prüft das Projekt.
   - Inhalte des ersten Projekts (LPH 2) im Office: 15 Pläne, 30 Medien, ein Kostenstand, ein Eintrag im Verlauf, 47 Dateien im Desktop (Ordner «Pages»).
+  - Bernried aus der bisherigen Seite übernommen: Vorabzug 01 (13.08.2026) mit 9 Plänen, 3 Dokumente, 3 Visualisierungen, Titelbild, Eintrag im Verlauf, Rundgang aus D5 als Link; 16 Dateien im Desktop (Ordner «Pages»). Der Terminplan LPH 3 des Office ist mit der Seite verbunden; der Bereich «Termine» bleibt für Bauherrschaft und Fachplanung aus, bis Gari ihn einschaltet.
+  - Seite der Machbarkeitsstudie 2612 angelegt, noch ohne Inhalt.
 - Deploy de funciones: `pages-import` und `pages-tuer` Version 1 über den Connector. `pages-tuer` nach dem Merge erneut über den Workflow, weil die Version 1 Kosten, kleine Vorschauen, Links und den Hinweis auf die bisherige Seite noch nicht kennt.
+  - Im Projekt von Pages vorübergehend `pages-export` (Connector): nur signierte Links zum Lesen, nur Pfade von Bernried, einmaliger Schlüssel, Ablauf am selben Tag. Nach dem Herunterladen durch eine geschlossene Fassung ersetzt (antwortet immer 410); entfernen kann man sie im Dashboard. Nicht im Repo, weil sie nur einmal gebraucht wurde.
 - Cómo se probó:
   - `node --test tests/*.test.cjs tests/*.test.mjs`; neu `tests/office-pages.test.mjs` (Regeln der Tür, Pfade des Imports, RLS in den Migrationen, Seite);
   - `tests/browser/office-pages.chromium.mjs`: die Bauherrschaft sieht nur Veröffentlichtes, das Büro arbeitet mit Schaltern und der Ansicht als Bauherrschaft, die Anmeldung richtet sich nach der Adresse, das Telefon rollt nicht quer;
@@ -36,8 +39,8 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
   - Funktionen in Produktion: ohne Anmeldung 401, OPTIONS 204.
 - Quedó pendiente o sin probar:
   - Anmeldung und Bearbeiten in Produktion (mit Gari);
+  - mit dem Merge sehen die Zugänge von Bernried die neue Seite mit dem Inhalt aus dem Office; die bisherige Seite bleibt unter `pages/alt.html`;
   - Zugänge der Bauherrschaft für die neuen Projekte, also die Zuordnung `projects.office_project_id` im Projekt von Pages;
-  - Bernried ins Office übernehmen;
   - IFC-Betrachter;
   - «Für Pages freigeben» in der Kostenberechnung;
   - das Werkzeug Work → Pages auf die neuen Tabellen umstellen;
