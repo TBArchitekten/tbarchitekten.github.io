@@ -161,10 +161,11 @@ test('Seite (Pages): nur Veröffentlichtes, der aktuelle Planstand, Terminplan u
 });
 
 test('Seite und Werkzeug: nur öffentliche Schlüssel, Anmeldung je Person, kurze Links; Einbindung in Work',()=>{
-  // Die Vorschau des Office (früher die ganze Seite) liegt seit 16.12.2026 in pages/vorschau.html; die Seite selbst ist wie Bernried
-  // aufgebaut (pages/index.html, pages/portal.js).
+  // Die Vorschau des Office (früher die ganze Seite) liegt seit 16.12.2026 in pages/vorschau.html; die Seite wie Bernried
+  // (pages/portal.js) bleibt seit 17.12.2026 als pages/alt.html, bis die Inhalte eines Projekts im Office liegen
+  // (die neue Seite pages/index.html prüft tests/office-pages.test.mjs).
   const hub=read('pages/hub.js'),html=read('pages/vorschau.html'),werkzeug=read('projekt-hub.js'),work=read('app/work.js'),shell=read('app/shell.js');
-  const seite=read('pages/index.html'),portal=read('pages/portal.js');
+  const seite=read('pages/alt.html'),portal=read('pages/portal.js');
   assert.match(portal,/const SUPABASE_KEY='sb_publishable_[A-Za-z0-9_]+';/);
   assert.doesNotMatch(portal+seite,/service_role|sb_secret_/);
   assert.match(portal,/storageKey:'tba-hub-auth-v1'/);

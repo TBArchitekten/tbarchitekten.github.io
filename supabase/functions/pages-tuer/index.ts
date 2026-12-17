@@ -1,0 +1,194 @@
+// TBA Office · Pages, die Tür (17.12.2026, Claude; Gari, 17.12.2026: «hazlo como tú propones» zum Konzept «eine Tür»).
+// Die Inhalte von Pages liegen im Office. Diese Funktion ist der einzige Weg für Bauherrschaft und Fachplanung: sie
+// prüft die Anmeldung (Konto des Office fürs Büro, Konto von Pages für Externe), liest mit der Service-Rolle, gibt nur
+// Freigegebenes aus (Regeln in logik.mjs) und signierte Adressen der Dateien. Abrufe von Konten von Pages kommen in den
+// Zugangsnachweis; Abrufe aus dem Büro nicht (keine Kontrolle unter Kolleginnen und Kollegen).
+// verify_jwt = false: Konten von Pages sind keine Konten dieses Projekts; die Funktion prüft jede Anfrage selbst.
+import {createClient} from "npm:@supabase/supabase-js@2.57.0";
+import {PAGES_KEY,PAGES_URL,SICHT_AUS_AUDIENZ,dateiFreigegeben,downloadName,filtern,kleinPfad,termineAus} from "./logik.mjs";
+
+const URSPRUENGE=new Set(["https://tbarchitekten.github.io"]);
+const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const BUCKET="minds-work";
+
+function kopf(req:Request){
+  const o=req.headers.get("origin")||"";
+  return {"Access-Control-Allow-Origin":URSPRUENGE.has(o)?o:"https://tbarchitekten.github.io",
+    "Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info","Access-Control-Allow-Methods":"POST, OPTIONS",
+    "Vary":"Origin","Cache-Control":"no-store","Content-Type":"application/json; charset=utf-8"};
+}
+
+const apiUrl=Deno.env.get("SUPABASE_URL")||"";
+const serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||"";
+const db=createClient(apiUrl,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});
+
+type Konto={art:"office",id:string,wer:string,admin:boolean}|{art:"pages",id:string,wer:string,projekte:Map<string,string>};
+
+async function kontoAus(token:string):Promise<Konto|null>{
+  if(!token)return null;
+  const {data}=await db.auth.getUser(token);
+  if(data?.user){
+    const {data:m}=await db.from("office_members").select("email,display_name,role,is_active").eq("user_id",data.user.id).maybeSingle();
+    if(!m?.is_active)return null;
+    return {art:"office",id:data.user.id,wer:m.display_name||m.email||"Büro",admin:m.role==="admin"};
+  }
+  const h={apikey:PAGES_KEY,Authorization:`Bearer ${token}`};
+  const r=await fetch(`${PAGES_URL}/auth/v1/user`,{headers:h});
+  if(!r.ok)return null;
+  const u=await r.json().catch(()=>null);
+  if(!u?.id||!UUID.test(u.id))return null;
+  const q=new URL(`${PAGES_URL}/rest/v1/project_members`);
+  q.searchParams.set("select","audience,projects(office_project_id,status)");
+  q.searchParams.set("user_id",`eq.${u.id}`);
+  q.searchParams.set("entfernt_am","is.null");
+  const mr=await fetch(q,{headers:h});
+  if(!mr.ok)return null;
+  const projekte=new Map<string,string>();
+  for(const z of await mr.json().catch(()=>[])){
+    const p=z?.projects;
+    if(!p?.office_project_id||p.status==="archiviert")continue;
+    projekte.set(p.office_project_id,SICHT_AUS_AUDIENZ[z.audience as keyof typeof SICHT_AUS_AUDIENZ]||"bauherr");
+  }
+  return {art:"pages",id:u.id,wer:String(u.email||"Pages"),projekte};
+}
+
+async function sichtFuer(k:Konto,pid:string){
+  const {data:p}=await db.from("office_projects").select("id,number,name,status,projektleiter_id").eq("id",pid).maybeSingle();
+  if(!p||p.status!=="aktiv")return null;
+  const projekt={id:p.id,nummer:p.number,name:p.name};
+  if(k.art==="office"){
+    if(k.admin||p.projektleiter_id===k.id)return {sicht:"buero",bearbeiten:true,projekt};
+    const {data:m}=await db.from("office_project_members").select("user_id").eq("project_id",pid).eq("user_id",k.id).maybeSingle();
+    return m?{sicht:"buero",bearbeiten:false,projekt}:null;
+  }
+  const s=k.projekte.get(pid);
+  return s?{sicht:s,bearbeiten:false,projekt}:null;
+}
+
+async function signiere(pfade:string[]){
+  const liste=[...new Set(pfade.filter(Boolean))];
+  const out=new Map<string,string>();
+  if(!liste.length)return out;
+  const {data}=await db.storage.from(BUCKET).createSignedUrls(liste,3600);
+  for(const x of data||[])if(x.signedUrl&&x.path)out.set(x.path,x.signedUrl);
+  return out;
+}
+
+async function protokoll(k:Konto,pid:string,objekt_art:string,objekt_id:string|null,aktion:string){
+  if(k.art!=="pages")return;
+  await db.from("office_pages_zugriffe").insert({project_id:pid,konto:"pages",wer:k.wer.slice(0,200),objekt_art,objekt_id,aktion});
+}
+
+async function projekte(k:Konto){
+  let ids:string[]=[];
+  if(k.art==="pages")ids=[...k.projekte.keys()];
+  else{
+    const {data:alle}=await db.from("office_pages_seiten").select("project_id");
+    for(const z of alle||[])if(await sichtFuer(k,z.project_id))ids.push(z.project_id);
+  }
+  if(!ids.length)return {liste:[],ohneSeite:0};
+  const {data:seiten}=await db.from("office_pages_seiten").select("project_id,titel,ort,phase").in("project_id",ids);
+  const {data:pr}=await db.from("office_projects").select("id,number,name,status").in("id",ids);
+  const proj=new Map((pr||[]).filter(p=>p.status==="aktiv").map(p=>[p.id,p]));
+  const liste=(seiten||[]).filter(s=>proj.has(s.project_id)).map(s=>({id:s.project_id,nummer:proj.get(s.project_id).number,
+    name:proj.get(s.project_id).name,titel:s.titel,ort:s.ort,phase:s.phase})).sort((a,b)=>String(a.titel).localeCompare(String(b.titel),"de"));
+  return {liste,ohneSeite:Math.max(0,ids.length-liste.length)};
+}
+
+async function seite(k:Konto,pid:string){
+  const zugang=await sichtFuer(k,pid);
+  if(!zugang)return {status:403,body:{error:"no_access"}};
+  const {sicht,bearbeiten,projekt}=zugang;
+  const sel=(t:string)=>db.from(t).select("*").eq("project_id",pid);
+  const [se,st,pl,ix,md,vl,ko]=await Promise.all([db.from("office_pages_seiten").select("*").eq("project_id",pid).maybeSingle(),
+    sel("office_pages_staende"),sel("office_pages_plaene"),sel("office_pages_plan_indizes"),sel("office_pages_medien"),sel("office_pages_verlauf"),
+    sel("office_pages_kosten")]);
+  if(se.error||st.error||pl.error||ix.error||md.error||vl.error||ko.error)return {status:500,body:{error:"read_failed"}};
+  const s=se.data;
+  if(!s)return {status:404,body:{error:"no_page",projekt,sicht,bearbeiten}};
+  const f=filtern({sicht,seite:s,staende:st.data||[],plaene:pl.data||[],indizes:ix.data||[],medien:md.data||[],verlauf:vl.data||[],kosten:ko.data||[]});
+  const dateiIds=new Set<string>([s.titelbild_datei_id,...f.plaene.flatMap(p=>p.indizes.map((i:{datei_id:string})=>i.datei_id)),
+    ...f.medien.map((m:{datei_id:string})=>m.datei_id),...f.kosten.map((m:{datei_id:string})=>m.datei_id)].filter(Boolean));
+  const {data:dateien}=dateiIds.size?await db.from("minds_work_files").select("id,name,mime_type,size_bytes,storage_path").in("id",[...dateiIds]):{data:[]};
+  const datei=new Map((dateien||[]).map(d=>[d.id,d]));
+  const pfade:string[]=[];
+  const tb=datei.get(s.titelbild_datei_id);if(tb)pfade.push(tb.storage_path);
+  const mitKlein=(v:string|null)=>{if(v){pfade.push(v);const k=kleinPfad(v);if(k)pfade.push(k)}};
+  for(const p of f.plaene)for(const i of p.indizes)mitKlein(i.vorschau_pfad);
+  for(const k of f.kosten)mitKlein(k.vorschau_pfad);
+  for(const m of f.medien){mitKlein(m.vorschau_pfad);const d=datei.get(m.datei_id);if(d&&(m.art==="bild"&&!m.vorschau_pfad||m.art==="video"))pfade.push(d.storage_path)}
+  const url=await signiere(pfade);
+  const klein=(v:string|null)=>{const k=kleinPfad(v);return k?url.get(k)||null:null};
+  const buero=sicht==="buero";
+  const info=(id:string)=>{const d=datei.get(id);return d?{name:d.name,typ:d.mime_type,groesse:d.size_bytes}:null};
+  const schalter=(e:Record<string,unknown>)=>buero?{veroeffentlicht:e.veroeffentlicht,fuer_bauherr:e.fuer_bauherr,fuer_fachplanung:e.fuer_fachplanung,sortierung:e.sortierung}:{};
+  let termine=null;
+  if(s.terminplan_id&&(buero||s.bereiche?.termine!==false)){
+    const {data:tp}=await db.from("office_terminplan_instances").select("state,project_id").eq("id",s.terminplan_id).maybeSingle();
+    if(tp&&tp.project_id===pid)termine=termineAus(tp.state,sicht);
+  }
+  await protokoll(k,pid,"seite",null,"besuch");
+  return {status:200,body:{sicht,bearbeiten,projekt,
+    seite:{titel:s.titel,ort:s.ort,phase:s.phase,bereiche:s.bereiche,kontakt:s.kontakt,links:s.links||[],titelbild:tb?url.get(tb.storage_path)||null:null,
+      ...(buero?{titelbild_datei_id:s.titelbild_datei_id,hub_slug:s.hub_slug,terminplan_id:s.terminplan_id}:{})},
+    staende:f.staende.map((x:Record<string,unknown>)=>({id:x.id,titel:x.titel,art:x.art,datum:x.datum,phase:x.phase,notiz:x.notiz,...schalter(x)})),
+    plaene:f.plaene.map((p:Record<string,any>)=>({id:p.id,nummer:p.nummer,titel:p.titel,gruppe:p.gruppe,massstab:p.massstab,...(buero?{sortierung:p.sortierung}:{}),
+      indizes:p.indizes.map((i:Record<string,any>)=>({id:i.id,stand_id:i.stand_id,index_bez:i.index_bez,aenderung:i.aenderung,
+        vorschau:i.vorschau_pfad?url.get(i.vorschau_pfad)||null:null,klein:klein(i.vorschau_pfad),datei:info(i.datei_id)}))})),
+    medien:f.medien.map((m:Record<string,any>)=>{const d=datei.get(m.datei_id);return {id:m.id,art:m.art,album:m.album,titel:m.titel,
+      beschreibung:m.beschreibung,datum:m.datum,stand_id:m.stand_id,datei:info(m.datei_id),
+      vorschau:m.vorschau_pfad?url.get(m.vorschau_pfad)||null:null,klein:klein(m.vorschau_pfad),
+      url:d&&(m.art==="video"||m.art==="bild"&&!m.vorschau_pfad)?url.get(d.storage_path)||null:null,...schalter(m)}}),
+    verlauf:f.verlauf.map((v:Record<string,any>)=>({id:v.id,datum:v.datum,art:v.art,titel:v.titel,text:v.text,stand_id:v.stand_id,medien:v.medien,
+      ...(buero?{veroeffentlicht:v.veroeffentlicht,fuer_bauherr:v.fuer_bauherr,fuer_fachplanung:v.fuer_fachplanung}:{})})),
+    kosten:f.kosten.map((x:Record<string,any>)=>({id:x.id,titel:x.titel,stufe:x.stufe,datum:x.datum,summen:x.summen,gesamt_netto:x.gesamt_netto,
+      gesamt_brutto:x.gesamt_brutto,notiz:x.notiz,freigegeben_am:x.freigegeben_am,datei:x.datei_id?info(x.datei_id):null,
+      vorschau:x.vorschau_pfad?url.get(x.vorschau_pfad)||null:null,klein:klein(x.vorschau_pfad),...schalter(x)})),
+    termine}};
+}
+
+async function dateiUrl(k:Konto,pid:string,art:string,id:string,zweck:string){
+  const zugang=await sichtFuer(k,pid);
+  if(!zugang)return {status:403,body:{error:"no_access"}};
+  const tabelle=art==="plan"?"office_pages_plan_indizes":art==="medium"?"office_pages_medien":art==="kosten"?"office_pages_kosten":"";
+  if(!tabelle)return {status:400,body:{error:"invalid_kind"}};
+  const [{data:e},{data:se},{data:st}]=await Promise.all([db.from(tabelle).select("*").eq("id",id).eq("project_id",pid).maybeSingle(),
+    db.from("office_pages_seiten").select("bereiche").eq("project_id",pid).maybeSingle(),
+    db.from("office_pages_staende").select("id,veroeffentlicht,fuer_bauherr,fuer_fachplanung").eq("project_id",pid)]);
+  if(!dateiFreigegeben({sicht:zugang.sicht,seite:se,art,eintrag:e,staende:st||[]}))return {status:404,body:{error:"not_found"}};
+  if(!e?.datei_id)return {status:404,body:{error:"not_found"}};
+  const {data:d}=await db.from("minds_work_files").select("name,storage_path").eq("id",e.datei_id).maybeSingle();
+  if(!d)return {status:404,body:{error:"not_found"}};
+  const laden=zweck==="laden";
+  const {data:s,error}=await db.storage.from(BUCKET).createSignedUrl(d.storage_path,600,laden?{download:downloadName(d.name)}:undefined);
+  if(error||!s?.signedUrl)return {status:502,body:{error:"sign_failed"}};
+  await protokoll(k,pid,art==="kosten"?"medium":art,id,laden?"laden":"oeffnen");
+  return {status:200,body:{url:s.signedUrl,name:d.name}};
+}
+
+Deno.serve(async req=>{
+  const h=kopf(req);
+  if(req.method==="OPTIONS")return new Response(null,{status:204,headers:h});
+  if(req.method!=="POST")return new Response(JSON.stringify({error:"method_not_allowed"}),{status:405,headers:h});
+  const token=(req.headers.get("authorization")||"").replace(/^Bearer\s+/i,"").trim();
+  const k=await kontoAus(token).catch(()=>null);
+  if(!k)return new Response(JSON.stringify({error:"not_signed_in"}),{status:401,headers:h});
+  let body:Record<string,unknown>={};
+  try{body=await req.json()}catch{return new Response(JSON.stringify({error:"invalid_json"}),{status:400,headers:h})}
+  const aktion=String(body.aktion||"");
+  const pid=String(body.projekt||"");
+  try{
+    if(aktion==="projekte"){const p=await projekte(k);return new Response(JSON.stringify({konto:k.art,wer:k.wer,projekte:p.liste,ohne_seite:p.ohneSeite}),{status:200,headers:h})}
+    if(!UUID.test(pid))return new Response(JSON.stringify({error:"invalid_project"}),{status:400,headers:h});
+    if(aktion==="seite"){const r=await seite(k,pid);return new Response(JSON.stringify(r.body),{status:r.status,headers:h})}
+    if(aktion==="datei"){
+      const id=String(body.id||"");
+      if(!UUID.test(id))return new Response(JSON.stringify({error:"invalid_id"}),{status:400,headers:h});
+      const r=await dateiUrl(k,pid,String(body.art||""),id,String(body.zweck||"oeffnen"));
+      return new Response(JSON.stringify(r.body),{status:r.status,headers:h});
+    }
+    return new Response(JSON.stringify({error:"unknown_action"}),{status:400,headers:h});
+  }catch(_e){
+    return new Response(JSON.stringify({error:"failed"}),{status:500,headers:h});
+  }
+});

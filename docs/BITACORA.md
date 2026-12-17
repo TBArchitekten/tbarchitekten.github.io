@@ -17,6 +17,57 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-17 · Pages im Office: eine Tür, Planstände mit Fassungen, freigegebene Kosten · Claude
+- Qué cambió y por qué: Gari entschied am 17.12.2026 das Konzept «eine Tür» («hazlo como tú propones»): Umfang LPH 2 bis 5; VA für Vorabzüge, Buchstaben nach der Freigabe; Vorabzüge für die Bauherrschaft nur, wenn das Büro sie auswählt; Fachplanung ab LPH 3; Bilder aus D5 unter Bilder, ein IFC-Modell für das Modell. Um 13:17 auch die Kosten, in Pages aber nur, was freigegeben ist. Dafür:
+  - neue Tabellen im Office für Seite, Planstände, Pläne mit Fassungen, Medien, Verlauf, Kostenstände und Zugangsnachweis (`office_pages_*`);
+  - die neue Seite `/pages/`: das Büro bearbeitet mit dem Konto des Office, Bauherrschaft und Fachplanung lesen über die Funktion `pages-tuer`;
+  - die Funktion `pages-import`, mit der Claude Unterlagen mit einem einmaligen Schlüssel in den Desktop einspielt;
+  - die bisherige Seite bleibt als `pages/alt.html` für Bernried; wer nur Projekte dort hat, kommt nach der Anmeldung gleich dorthin (gleiche Anmeldung);
+  - «Seite bearbeiten» verbindet einen Terminplan des Office; Bauherrschaft und Fachplanung sehen daraus nur ihre Vorgänge und die Meilensteine (auch in der «Ansicht» des Büros).
+- Archivos: `supabase/migrations/20261217131500_office_pages_im_office.sql`, `supabase/migrations/20261217141500_office_pages_kosten.sql`, `supabase/functions/pages-tuer/` (`index.ts`, `logik.mjs`), `supabase/functions/pages-import/` (`index.ts`, `core.mjs`), `supabase/config.toml`, `pages/index.html`, `pages/pages.js`, `pages/pages.css`, `pages/alt.html`, `tests/office-pages.test.mjs`, `tests/browser/office-pages.chromium.mjs`, `tests/browser/fixtures/fake-supabase-pages.js`, `tests/office-projekt-hub.test.mjs`, `tests/browser/office-projekt-hub.chromium.mjs`, `.github/workflows/verify-romy-browser.yml`, `docs/PAGES.md`, `docs/ESTADO.md`.
+- Base de datos: Migrationen `office_pages_im_office` und `office_pages_kosten` — aplicadas en Supabase (Office): sí (Connector).
+  - RLS in einer zurückgerollten Transaktion geprüft: Fremde lesen nicht, das Team liest und ändert nicht, die Projektleitung legt an, der Trigger prüft das Projekt.
+  - Inhalte des ersten Projekts (LPH 2) im Office: 15 Pläne, 30 Medien, ein Kostenstand, ein Eintrag im Verlauf, 47 Dateien im Desktop (Ordner «Pages»).
+  - Bernried aus der bisherigen Seite übernommen: Vorabzug 01 (13.08.2026) mit 9 Plänen, 3 Dokumente, 3 Visualisierungen, Titelbild, Eintrag im Verlauf, Rundgang aus D5 als Link; 16 Dateien im Desktop (Ordner «Pages»). Der Terminplan LPH 3 des Office ist mit der Seite verbunden; der Bereich «Termine» bleibt für Bauherrschaft und Fachplanung aus, bis Gari ihn einschaltet.
+  - Seite der Machbarkeitsstudie 2612 angelegt, noch ohne Inhalt.
+- Deploy de funciones: `pages-import` und `pages-tuer` Version 1 über den Connector. `pages-tuer` nach dem Merge erneut über den Workflow, weil die Version 1 Kosten, kleine Vorschauen, Links und den Hinweis auf die bisherige Seite noch nicht kennt.
+  - Im Projekt von Pages vorübergehend `pages-export` (Connector): nur signierte Links zum Lesen, nur Pfade von Bernried, einmaliger Schlüssel, Ablauf am selben Tag. Nach dem Herunterladen durch eine geschlossene Fassung ersetzt (antwortet immer 410); entfernen kann man sie im Dashboard. Nicht im Repo, weil sie nur einmal gebraucht wurde.
+- Cómo se probó:
+  - `node --test tests/*.test.cjs tests/*.test.mjs`; neu `tests/office-pages.test.mjs` (Regeln der Tür, Pfade des Imports, RLS in den Migrationen, Seite);
+  - `tests/browser/office-pages.chromium.mjs`: die Bauherrschaft sieht nur Veröffentlichtes, das Büro arbeitet mit Schaltern und der Ansicht als Bauherrschaft, die Anmeldung richtet sich nach der Adresse, das Telefon rollt nicht quer;
+  - die Tests der bisherigen Seite zeigen auf `pages/alt.html`;
+  - Funktionen in Produktion: ohne Anmeldung 401, OPTIONS 204.
+- Quedó pendiente o sin probar:
+  - Anmeldung und Bearbeiten in Produktion (mit Gari);
+  - mit dem Merge sehen die Zugänge von Bernried die neue Seite mit dem Inhalt aus dem Office; die bisherige Seite bleibt unter `pages/alt.html`;
+  - Zugänge der Bauherrschaft für die neuen Projekte, also die Zuordnung `projects.office_project_id` im Projekt von Pages;
+  - IFC-Betrachter;
+  - «Für Pages freigeben» in der Kostenberechnung;
+  - das Werkzeug Work → Pages auf die neuen Tabellen umstellen;
+  - ein Speicherobjekt aus dem ersten Einspielen ohne Eintrag (ältere Fassung einer Präsentation) — löschen nur mit Garis OK.
+- Riesgos o decisiones que necesitan a Gari: keine neuen; Zugänge legt er an.
+- PR: #342
+
+### 2026-12-16 · Terminplan-Assistent: vorgezogene Vorgänge ziehen den Projektbeginn mit · Claude
+- Qué cambió y por qué: Edgar Martínez bat den Assistenten im Terminplan, die LPH 5 im September beginnen zu lassen. Die Vorgänge wurden richtig vorgezogen, der Projektbeginn blieb aber am alten Datum; Ansicht und Druck zeigen den Plan erst ab dem Projektbeginn, die vorgezogenen Vorgänge fielen deshalb aus dem Bild. Jetzt zieht der Projektbeginn mit, wenn ein Vorgang davor zu liegen kommt (wie das Projektende schon bisher nach hinten mitging); später beginnen verschiebt ihn nicht. Vorschau und Bestätigung nennen die Änderung («Projektbeginn 02.11.2026 → 01.09.2026»). Gari: «te doy el ok».
+- Archivos: `terminplan-schritte.js` und die gleiche Kopie `supabase/functions/_shared/terminplan-schritte.js`, `terminplan.html` (Skript-Version), `tests/terminplan-schritte.test.mjs`, `docs/ESTADO.md`.
+- Base de datos: ninguna.
+- Deploy de funciones: `office-terminplan-ai` (enthält die Kopie für die Rechnung der KI) über den Workflow «Deploy Supabase Edge Functions»; gespeichert wird ohnehin, was der Editor im Browser rechnet.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (857), neu: Vorgänge vor den Projektbeginn ziehen ihn mit, Bericht und Kurzfassung nennen es, später beginnen ändert ihn nicht.
+- Quedó pendiente o sin probar: —
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: #341
+
+### 2026-12-16 · Pages: mehrere Zugänge je Gruppe, Rolle «Büro» aktiv, Zugang für Edgar Martínez · Claude
+- Qué cambió y por qué: Gari (11:56) konnte sich in Pages nicht anmelden: mit dem Büro-Zugang von Bernried stimmte das Passwort nicht (Anmeldeprotokoll: `invalid_credentials`), mit seinem eigenen Konto ging die Anmeldung, aber kein Projekt war freigegeben. Die Datenbank von Pages hatte noch die Regel der ersten Seite von Bernried «ein Konto je Gruppe und Projekt» (`UNIQUE (project_id, audience)`), darum ging kein zweiter Büro-Zugang. Mit Garis OK («Sí, hazlo ahora») ist die Regel weg; der Primärschlüssel (project_id, user_id) bleibt. Danach hat sein Konto bei Bernried die Rolle Büro (`editor`). Die Funktion `hub-office` ist jetzt mit der Rolle «Büro» bereitgestellt (Stand aus PR #339): ein Zugang «Büro (bearbeitet die Seite)» aus dem Office bearbeitet direkt auf der Seite.
+- Archivos: `hub/supabase/migrations/20261216105736_hub_zugaenge_je_person.sql`, `docs/PAGES.md`, `docs/ESTADO.md`.
+- Base de datos: Migration `hub_zugaenge_je_person` — aplicada en Supabase (Projekt von Pages): sí (Connector). Dazu eine Zeile in `project_members` (Bernried, Konto von Edgar Martínez, `editor`/`tba`), geprüft in einer zurückgerollten Transaktion mit seiner Rolle: sieht Bernried (13 Dokumente, Planstand, Verlauf), darf bearbeiten und hochladen.
+- Deploy de funciones: `hub-office` Version 4 (Connector, `verify_jwt` aus wie bisher); OPTIONS 204, ohne Anmeldung 401 wie vorgesehen.
+- Cómo se probó: siehe oben; die Seite selbst wie in PR #339.
+- Quedó pendiente o sin probar: Hochladen durch Gari in Produktion; persönliche Zugänge für die Bauherrschaft von Bernried (jetzt möglich, aus dem Office); danach die Gruppenzugänge und die alte Seite `/Bernried/` ablösen.
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: #340
+
 ### 2026-12-16 · Pages wie die erste Seite von Bernried: direkt auf der Seite hochladen · Claude
 - Qué cambió y por qué: Gari (16.12., 10:33): Pages soll so funktionieren wie die Seite, die es für Bernried gab: deren Aufbau ist ihm am praktischsten, und dort lud er die Dokumente direkt auf der Seite hoch, ohne sie vorher in den Desktop des Office zu legen. Der Code der alten Seite (Repository `TBArchitekten/bernried`, öffentlich, nur gelesen) ist jetzt die Seite `/pages/`, für alle Projekte:
   - **Aufbau wie Bernried:** Titelbild, Pläne (Planstand wählbar, Vorschaubilder), 3D Modell, Terminplan, Timeline, Dokumente, Images, Kontakt.
@@ -26,10 +77,10 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
   - **Office, Work → Pages:** neue Rolle «Büro (bearbeitet die Seite)» beim Anlegen eines Zugangs; Hinweis, dass Pläne und Dokumente direkt auf der Seite hochgeladen werden.
 - Archivos: `pages/index.html`, `pages/portal.js`, `pages/portal.css` (neu, aus der Seite von Bernried), `pages/vorschau.html` (bisherige `pages/index.html`), `projekt-hub.js`, `hub/supabase/functions/hub-office/index.ts` und `logik.mjs` (Rolle `buero` → `editor`/`tba`), `tests/office-projekt-hub.test.mjs`, `tests/browser/office-projekt-hub.chromium.mjs` (Seite neu, Büro bearbeitet, zwei Projekte), `docs/PAGES.md`, `docs/ESTADO.md`.
 - Base de datos: ninguna Migration. Gefunden: `project_members` hat noch `UNIQUE (project_id, audience)` aus der ersten Seite (ein Konto je Gruppe); damit geht je Projekt nur **ein** Zugang je Rolle, auch über das Office. Entfernen braucht Garis OK (DROP).
-- Deploy de funciones: `hub-office` mit der Rolle «Büro» (über den Supabase-Connector, `verify_jwt` aus wie bisher) — siehe unten, ob erfolgt.
+- Deploy de funciones: `hub-office` mit der Rolle «Büro»: bereitgestellt am selben Tag mit dem Eintrag darüber.
 - Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs`; Chromium `tests/browser/office-projekt-hub.chromium.mjs` (Anmeldung, eigenes Passwort, Ansichten, nur Veröffentlichtes, Text statt HTML, kein unsicherer Link, Büro mit Bearbeiten, Wechsel zwischen zwei Projekten, Vorschau).
 - Quedó pendiente o sin probar: echtes Hochladen in Produktion (mit Garis Anmeldung); persönlicher Büro-Zugang für Gari bei Bernried (geht erst ohne die Regel «ein Zugang je Gruppe»; bis dahin der Büro-Zugang von Bernried); die alte Seite `/Bernried/` bleibt, wie sie ist.
-- Riesgos o decisiones que necesitan a Gari: OK für `alter table project_members drop constraint project_members_project_id_audience_key` im Projekt von Pages.
+- Riesgos o decisiones que necesitan a Gari: OK für `alter table project_members drop constraint project_members_project_id_audience_key` im Projekt von Pages (erteilt, siehe Eintrag darüber).
 - PR: #339
 
 ### 2026-12-15 · Kostenassistent: ein Preis behält beim Übernehmen seinen Wert · Claude (Codeprüfung)

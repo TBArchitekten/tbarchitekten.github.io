@@ -1,6 +1,41 @@
 # Pages (früher Projekt-Hub)
 
-**16.12.2026 (Gari: «quiero que hagamos como lo habíamos hecho en el proyecto de Bernried»):** die Seite `/pages/` ist jetzt die Seite von Bernried für alle Projekte (`pages/index.html`, `pages/portal.js`, `pages/portal.css`): Titelbild, Pläne mit Planständen, 3D Modell, Terminplan, Timeline, Dokumente, Images, Kontakt. Zugänge der Rolle «Büro» (`editor`, im Office anzulegen als «Büro (bearbeitet die Seite)») laden direkt auf der Seite hoch und bearbeiten. Anmeldung je Person; mehrere Projekte unten rechts wählbar, `?projekt=<Kurzname>` öffnet eines direkt. Die Vorschau des Office liegt in `pages/vorschau.html` (die frühere Seite). Offen: `UNIQUE (project_id, audience)` an `project_members` erlaubt je Projekt nur einen Zugang je Rolle; entfernen nur mit Garis OK.
+## Seit 17.12.2026: Pages im Office («eine Tür»)
+
+Gari, 17.12.2026: «hazlo como tú propones» zum Konzept «eine Tür» (Konzept im Projekt Window, `claude/tba-office-pages-konzept.md`). Umfang zunächst LPH 2 bis 5.
+
+- **Daten nur einmal, im Office.** Seite, Planstände, Pläne mit ihren Fassungen, Bilder, Filme, Dokumente, Verlauf und freigegebene Kostenstände stehen in Tabellen des Office (`office_pages_*`). Die Dateien liegen im Desktop des Projekts (Ordner «Pages»). Nach Pages wird nichts kopiert.
+- **Das Büro** meldet sich auf `/pages/` mit dem Konto des Office an; die Seite erkennt es an der Adresse des Büros. Es bearbeitet direkt auf der Seite:
+  - «Bearbeiten» zeigt die Schalter (veröffentlicht, Bauherrschaft, Fachplanung) und die Knöpfe zum Hochladen;
+  - ändern darf die Projektleitung (oder Admin), das Team liest;
+  - «Ansicht: Bauherrschaft / Fachplanung» zeigt die Seite so, wie die anderen sie sehen.
+- **Bauherrschaft und Fachplanung** behalten ihre Konten im Projekt von Pages; dort stehen nur noch Anmeldung und Zugänge. Sie lesen ausschließlich über die Funktion `pages-tuer` des Office:
+  - sie prüft die Anmeldung und liest den Zugang in Pages (`project_members` → `projects.office_project_id`);
+  - sie gibt nur Veröffentlichtes für die jeweilige Gruppe in den eingeschalteten Bereichen aus;
+  - Dateien kommen als signierter Link, zehn Minuten gültig.
+- **Nachweis:** wann Konten von Pages Pläne und Unterlagen öffnen oder laden, steht in `office_pages_zugriffe` (lesen darf die Projektleitung). Konten des Office werden nicht protokolliert.
+- **Planstände:** Art Präsentation, Vorabzug (Index VA01, VA02 …) oder Freigabe (Index a, b, c …).
+  - Die Liste zeigt je Plan die neueste Fassung bis zum gewählten Stand («unverändert seit …»).
+  - «Mit früherer Fassung vergleichen» legt zwei Fassungen übereinander.
+  - Vorabzüge sieht die Bauherrschaft nur, wenn das Büro sie freigibt; die Fachplanung ab LPH 3 (Schalter je Stand).
+- **Kosten** (Gari, 17.12.2026: «sí ponemos los costos … solo hasta que se apruebe»):
+  - nur freigegebene Stände (Summen nach Kostengruppen und PDF);
+  - der Bereich «Kosten» erscheint nur, wenn er eingeschaltet ist; für die Fachplanung ist er aus;
+  - was in der Kostenberechnung des Office in Arbeit ist, erscheint erst nach der Freigabe. Ein Knopf «Für Pages freigeben» in der Kostenberechnung folgt.
+- **Modell:** Platz für ein IFC-Modell; der Betrachter folgt mit dem ersten IFC. Bilder aus D5 stehen unter Bilder.
+- **Einspielen durch Claude:** die Funktion `pages-import` arbeitet mit einem einmaligen Schlüssel. In `office_pages_import_schluessel` steht nur sein Hash mit Ablauf, Besitzer und Projekten. Sie gibt nur Adressen zum Hochladen in den Desktop dieser Projekte aus.
+- **Die bisherige Seite** (`pages/alt.html`, Daten im Projekt von Pages) bleibt erreichbar. Der Inhalt von Bernried ist seit 17.12.2026 im Office (Vorabzug 01 mit 9 Plänen, Dokumente, Visualisierungen, Verlauf, Rundgang). Wer auf `/pages/` nur Projekte ohne Seite im Office hat, kommt nach der Anmeldung gleich dorthin.
+- **Zugänge** für Bauherrschaft und Fachplanung legt man weiter in Work → Pages an (Projekt von Pages); die Tür findet das Projekt im Office über `projects.office_project_id`.
+
+Technik:
+- Migrationen `supabase/migrations/20261217131500_office_pages_im_office.sql` und `20261217141500_office_pages_kosten.sql` (jede Tabelle mit RLS über `private.office_*`).
+- Funktionen `supabase/functions/pages-tuer/` (Regeln in `logik.mjs`) und `supabase/functions/pages-import/` (Regeln in `core.mjs`); beide mit `verify_jwt = false`, weil sie selbst prüfen.
+- Seite: `pages/index.html`, `pages/pages.js`, `pages/pages.css`.
+- Tests: `tests/office-pages.test.mjs`, `tests/browser/office-pages.chromium.mjs`.
+
+## Bis 16.12.2026: Pages als eigenes Projekt (heute `pages/alt.html`)
+
+**16.12.2026 (Gari: «quiero que hagamos como lo habíamos hecho en el proyecto de Bernried»):** die Seite `/pages/` war ab da die Seite von Bernried für alle Projekte (seit 17.12.2026 `pages/alt.html` mit `pages/portal.js`, `pages/portal.css`): Titelbild, Pläne mit Planständen, 3D Modell, Terminplan, Timeline, Dokumente, Images, Kontakt. Zugänge der Rolle «Büro» (`editor`, im Office anzulegen als «Büro (bearbeitet die Seite)») laden direkt auf der Seite hoch und bearbeiten. Anmeldung je Person; mehrere Projekte unten rechts wählbar, `?projekt=<Kurzname>` öffnet eines direkt. Die Vorschau des Office liegt in `pages/vorschau.html` (die frühere Seite). Die Regel «ein Konto je Gruppe» (`UNIQUE (project_id, audience)`) ist mit Garis OK entfernt (Migration `hub_zugaenge_je_person`): beliebig viele Zugänge je Rolle und Projekt.
 
 Stand: 08.12.2026 (Phase 1). Auftrag: Gari, 07.12.2026: «Tienes mi OK hazlo como propones» zum Vorschlag, den «Bernried Project Hub» zum gemeinsamen Hub aller Projekte zu machen, mit Bernried als erstem Projekt. Name «Pages» und Adresse `/pages/`: Gari, 08.12.2026. Im Code heißen Funktion und Dateien weiter `hub` (`hub-office`, `projekt-hub.*`, `pages/hub.js`).
 
@@ -53,7 +88,7 @@ Erst danach schreibt sie mit der Service-Rolle des Hub. Es gibt kein geteiltes G
 
 ## Was das Werkzeug kann (Phase 1)
 
-- **Seite anlegen:** Kurzname aus Nummer und Name, zum Beispiel `2608-schwarz-hoehenweg`. Der Kontakt des Büros wird wie im ersten Projekt übernommen.
+- **Seite anlegen:** Kurzname aus Nummer und Name, zum Beispiel `2401-bernried`. Der Kontakt des Büros wird wie im ersten Projekt übernommen.
 - **Was die Bauherrschaft sieht:** Pläne, Dokumente, Termine, Projektverlauf; jeder Bereich ist ein Schalter.
 - **Zugänge:**
   - Name, E-Mail und Rolle (Bauherrschaft oder Fachplanung).
@@ -108,7 +143,7 @@ Passwort vergessen: die Projektleitung setzt im Werkzeug ein neues Startpasswort
 - Pages, Funktion: `hub/supabase/functions/hub-office/` (`index.ts`, Regeln in `logik.mjs`, auch `sichtbareDokumente` für die Vorschau).
   - Bereitgestellt über den Supabase-Connector; `verify_jwt` ist aus, weil die Funktion die Anmeldung beim Office selbst prüft.
 - Office: `projekt-hub.html`, `projekt-hub.js`, `projekt-hub-kern.js`, `projekt-hub.css`; in Work der Reiter «Pages» (`app/work.js`, `app/shell.js`).
-- Seite: `pages/index.html`, `pages/hub.js`, `pages/hub-kern.js`, `pages/hub.css` (Adresse `/pages/`, Garis Wunsch vom 08.12.).
+- Seite: bis 16.12.2026 `pages/index.html` mit `pages/hub.js`, `pages/hub-kern.js`, `pages/hub.css`; danach `pages/portal.js` (heute `pages/alt.html`).
 - Tests: `tests/office-projekt-hub.test.mjs` und `tests/browser/office-projekt-hub.chromium.mjs`.
 
 ## Phase 2 (noch nicht gebaut)

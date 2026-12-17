@@ -151,3 +151,15 @@ entrypoint = "./functions/isabella-work-ingest-runner/index.ts"
 [functions.window-akte-pflege]
 verify_jwt = false
 entrypoint = "./functions/window-akte-pflege/index.ts"
+
+# Pages, die Tür (17.12.2026): einziger Weg für Bauherrschaft und Fachplanung zu den Inhalten im Office. Prüft jede Anfrage
+# selbst (Konto des Office fürs Büro, Konto von Pages für Externe) und gibt nur Freigegebenes aus.
+[functions.pages-tuer]
+verify_jwt = false
+entrypoint = "./functions/pages-tuer/index.ts"
+
+# Pages: Dateien einspielen (17.12.2026). Nur mit einmaligem Schlüssel (Hash mit Ablauf in office_pages_import_schluessel);
+# gibt nur Adressen zum Hochladen in den Desktop der freigegebenen Projekte aus.
+[functions.pages-import]
+verify_jwt = false
+entrypoint = "./functions/pages-import/index.ts"

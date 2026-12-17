@@ -1,0 +1,153 @@
+// Chromium · Pages im Office (17.12.2026, Gari: «hazlo como tú propones», «Adelante con pages»). Die neue Seite liest alles
+// über die Tür (pages-tuer). Hier eine nachgebaute Tür mit den echten Regeln aus logik.mjs: die Bauherrschaft sieht nur
+// Veröffentlichtes, das Büro alles mit Schaltern, Bearbeiten und der Ansicht «als Bauherrschaft». Kein Netz, keine Produktion.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {filtern,termineAus} from '../../supabase/functions/pages-tuer/logik.mjs';
+
+const root=fileURLToPath(new URL('../../',import.meta.url));
+const fake=fs.readFileSync(new URL('./fixtures/fake-supabase-pages.js',import.meta.url),'utf8');
+const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.json':'application/json'};
+const server=http.createServer((req,res)=>{
+  let p=decodeURIComponent(req.url.split('?')[0]);if(p.endsWith('/'))p+='index.html';
+  const file=path.join(root,p);
+  if(!file.startsWith(root)){res.writeHead(403);res.end();return}
+  fs.readFile(file,(e,b)=>{if(e){res.writeHead(404);res.end();return}
+    res.writeHead(200,{'content-type':types[path.extname(file)]||'application/octet-stream'});res.end(b)});
+}).listen(0);
+const browser=await chromium.launch({headless:true});
+test.after(async()=>{await browser.close();server.close()});
+const adresse=p=>`http://localhost:${server.address().port}/${p}`;
+const PID='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',S1='11111111-1111-4111-8111-111111111111',S2='22222222-2222-4222-8222-222222222222';
+const bild=n=>`https://files.example.org/${n}.svg`;
+const pub={veroeffentlicht:true,fuer_bauherr:true,fuer_fachplanung:true};
+const PLAN={project:{name:'Testhaus',phase:'LPH 3',start:'2026-09-01',end:'2027-06-30'},groups:[{id:'g1',name:'Planung'},{id:'g2',name:'Intern'}],tasks:[
+  {id:1,name:'Entscheidung Fassade',start:'2027-01-10',end:'2027-01-20',category:'ag',group:'g1'},
+  {id:2,name:'Interne Prüfung',start:'2027-01-05',end:'2027-01-25',category:'qa',group:'g2',note:'nur intern'},
+  {id:3,name:'Abgabe Entwurf',start:'2027-03-01',end:'2027-03-01',type:'milestone',category:'arch',group:'g1'}]};
+const ROH={
+  seite:{titel:'Haus am See',ort:'Seestraße 1, Musterstadt',phase:'LPH 2 · Vorentwurf',titelbild:bild('titel'),
+    bereiche:{plaene:true,termine:true,verlauf:true,dokumente:true,bilder:true,kontakt:true,kosten:true},links:[{titel:'360°-Rundgang',url:'https://example.org/rundgang'}],
+    kontakt:{buero:{name:'Musterbüro Architekten',adresse:'Musterstraße 1, 00000 Musterstadt',telefon:'+49 000 000000'},personen:[{rolle:'Projektleitung',name:'Pat Muster',mail:'pl@example.org'}]}},
+  staende:[{id:S1,titel:'Vorentwurf · Abgabe',art:'praesentation',datum:'2026-10-27',...pub},
+           {id:S2,titel:'Entwurf · Vorabzug 01',art:'vorabzug',datum:'2026-12-15',veroeffentlicht:false,fuer_bauherr:false,fuer_fachplanung:true}],
+  plaene:[{id:'p1',titel:'Grundriss EG',gruppe:'grundrisse',massstab:'1:100',sortierung:10},{id:'p2',titel:'Ansicht Süd',gruppe:'ansichten',massstab:'1:100',sortierung:20}],
+  indizes:[{id:'i1',plan_id:'p1',stand_id:S1,index_bez:'',vorschau:bild('gr1'),klein:bild('gr1k'),datei:{name:'Grundriss EG.pdf',groesse:400000}},
+           {id:'i2',plan_id:'p1',stand_id:S2,index_bez:'VA01',vorschau:bild('gr2'),klein:bild('gr2k'),datei:{name:'Grundriss EG VA01.pdf',groesse:420000}},
+           {id:'i3',plan_id:'p2',stand_id:S1,index_bez:'',vorschau:bild('an1'),klein:bild('an1k'),datei:{name:'Ansicht Süd.pdf',groesse:300000}}],
+  medien:[{id:'m1',art:'bild',album:'Visualisierungen außen',titel:'Perspektive außen 1',vorschau:bild('v1'),klein:bild('v1k'),stand_id:S1,sortierung:1,...pub},
+          {id:'m2',art:'bild',album:'Moodboards',titel:'Moodboard Licht',vorschau:bild('v2'),klein:bild('v2k'),stand_id:S1,sortierung:2,...pub},
+          {id:'m3',art:'bild',album:'Visualisierungen außen',titel:'Unveröffentlichte Studie',vorschau:bild('v3'),klein:bild('v3k'),sortierung:3,veroeffentlicht:false,fuer_bauherr:true,fuer_fachplanung:true},
+          {id:'m4',art:'video',album:'Film',titel:'Film zum Vorentwurf',vorschau:bild('f'),klein:bild('fk'),url:'https://files.example.org/film.mp4',sortierung:0,...pub},
+          {id:'m5',art:'dokument',album:'Präsentationen',titel:'Vorentwurf · Präsentation',vorschau:bild('d'),klein:bild('dk'),datum:'2026-10-27',datei:{name:'Praesentation.pdf',groesse:17000000},sortierung:0,...pub},
+          {id:'m6',art:'dokument',album:'Präsentationen',titel:'Raumprogramm',datum:'2026-10-27',datei:{name:'Raumprogramm.xlsx',groesse:10000},sortierung:1,...pub}],
+  verlauf:[{id:'h1',datum:'2026-10-27',art:'planstand',titel:'Vorentwurf übergeben',stand_id:S1,...pub},{id:'h2',datum:'2026-12-01',art:'sonstiges',titel:'Interne Notiz zum Ablauf',veroeffentlicht:false,fuer_bauherr:true,fuer_fachplanung:true}],
+  kosten:[{id:'k1',titel:'Kostenschätzung · Vorentwurf',stufe:'kostenschaetzung',datum:'2026-10-27',freigegeben_am:'2026-12-17T10:00:00Z',
+    summen:[{kg:'300',titel:'Bauwerk – Baukonstruktionen',netto:1000000,brutto:1190000},{kg:'400',titel:'Bauwerk – Technische Anlagen',netto:200000,brutto:238000}],
+    gesamt_netto:1200000,gesamt_brutto:1428000,datei:{name:'Kosten.pdf',groesse:100000},veroeffentlicht:true,fuer_bauherr:true,fuer_fachplanung:false}]
+};
+function antwort(token,body){
+  if(body.aktion==='projekte'&&token==='pages-alt-token')return {konto:'pages',wer:'Test',projekte:[],ohne_seite:1};
+  if(body.aktion==='projekte')return {konto:token.startsWith('office')?'office':'pages',wer:'Test',projekte:[{id:PID,titel:'Haus am See',phase:'LPH 2'}],ohne_seite:0};
+  if(body.aktion==='datei')return {url:'https://files.example.org/datei.pdf',name:'datei.pdf'};
+  const sicht=token.startsWith('office')?'buero':'bauherr';
+  const f=filtern({sicht,seite:ROH.seite,staende:ROH.staende,plaene:ROH.plaene,indizes:ROH.indizes,medien:ROH.medien,verlauf:ROH.verlauf,kosten:ROH.kosten});
+  return {sicht,bearbeiten:sicht==='buero',projekt:{id:PID,nummer:'0000',name:'Testhaus'},seite:ROH.seite,termine:termineAus(PLAN,sicht),...f};
+}
+async function zu(page,v){await page.click(`a[href="#${v}"]`);await page.waitForSelector(`#v-${v}:not(.hidden)`)}
+async function seite(sitzung,breite=1280){
+  const page=await browser.newPage({viewport:{width:breite,height:900}});
+  const fehler=[];page.on('pageerror',e=>fehler.push(e.message));
+  await page.addInitScript(s=>{window.__officeSitzung=s.office||null;window.__pagesSitzung=s.pages||null},sitzung);
+  await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase/,r=>r.fulfill({contentType:'text/javascript',body:fake}));
+  const aufrufe=[];
+  await page.route(/functions\/v1\/pages-tuer/,async r=>{const body=JSON.parse(r.request().postData()||'{}');const token=(r.request().headers().authorization||'').replace('Bearer ','');
+    aufrufe.push({body,token});await r.fulfill({status:200,contentType:'application/json',body:JSON.stringify(antwort(token,body))})});
+  await page.route(/files\.example\.org/,r=>r.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200"><rect width="300" height="200" fill="#ccc"/></svg>'}));
+  return {page,fehler,aufrufe};
+}
+
+test('Pages: die Bauherrschaft sieht nur Veröffentlichtes, mit Planstand, Film, Kosten und Kontakt',async()=>{
+  const {page,fehler,aufrufe}=await seite({pages:{access_token:'pages-token',user:{id:'u1',email:'ana@example.org',user_metadata:{}}}});
+  await page.goto(adresse('pages/'));
+  await page.waitForSelector('#app:not(.hidden)');
+  assert.equal(await page.textContent('#heroTitel'),'Haus am See');
+  const karten=await page.textContent('#startKarten');
+  assert.match(karten,/Aktueller Planstand/);assert.match(karten,/Vorentwurf · Abgabe/);assert.match(karten,/Film zum Vorentwurf/);assert.match(karten,/1\.428\.000\s€/);
+  assert.equal(await page.isVisible('#bearbBtn'),false,'kein Bearbeiten für die Bauherrschaft');
+  const tabs=await page.textContent('#tabs');for(const t of ['Pläne','Kosten','Verlauf','Dokumente','Bilder','Kontakt'])assert.match(tabs,new RegExp(t));
+  assert.doesNotMatch(tabs,/Modell/);
+  await zu(page,'termine');
+  const t=await page.textContent('#termine');assert.match(t,/Entscheidung Fassade/);assert.match(t,/Abgabe Entwurf/);assert.doesNotMatch(t,/Interne Prüfung/);
+  await zu(page,'plaene');
+  assert.equal(await page.locator('#standWahl option').count(),1,'der unveröffentlichte Vorabzug fehlt');
+  assert.equal(await page.locator('.pitem').count(),2);
+  assert.doesNotMatch(await page.textContent('#planDetail'),/VA01/);
+  await zu(page,'bilder');
+  assert.doesNotMatch(await page.textContent('#bilder'),/Unveröffentlichte Studie/);
+  assert.match(await page.textContent('#bilder'),/360°-Rundgang/);
+  await zu(page,'verlauf');assert.doesNotMatch(await page.textContent('#verlauf'),/Interne Notiz/);
+  await zu(page,'dokumente');assert.equal(await page.textContent('#dokumente .dtyp'),'XLSX','ohne Vorschau die Dateiart');
+  assert.equal(await page.locator('#dokumente img[src=""]').count(),0);
+  await zu(page,'kosten');
+  const k=await page.textContent('#kosten');assert.match(k,/Kostenschätzung/);assert.match(k,/1\.190\.000\s€/);assert.match(k,/Gesamt/);
+  await zu(page,'kontakt');assert.match(await page.textContent('#kontakt'),/Pat Muster/);
+  assert.ok(aufrufe.every(a=>a.token==='pages-token'));
+  assert.deepEqual(fehler,[]);
+  await page.close();
+});
+
+test('Pages: das Büro sieht alles, bearbeitet mit Schaltern und sieht die Seite als Bauherrschaft',async()=>{
+  const {page,fehler}=await seite({office:{access_token:'office-token',user:{id:'u-office',email:'pl@bernhardarchitekten.com',user_metadata:{}}}});
+  await page.goto(adresse('pages/#plaene'));
+  await page.waitForSelector('#v-plaene:not(.hidden)');
+  assert.equal(await page.locator('#standWahl option').count(),2,'das Büro sieht auch den Vorabzug');
+  assert.equal(await page.isVisible('#bearbBtn'),true);
+  await page.click('#bearbBtn');
+  await page.waitForSelector('#standInfo .schalter');
+  await page.selectOption('#standWahl',S2);
+  assert.match(await page.textContent('#planDetail'),/VA01/);
+  await page.click('#standInfo input[data-s$="|veroeffentlicht"]');
+  await page.waitForFunction(()=>window.__schreiben.length>0);
+  const w=await page.evaluate(()=>window.__schreiben[0]);
+  assert.equal(w.tabelle,'office_pages_staende');assert.deepEqual(w.werte,{veroeffentlicht:true});
+  await zu(page,'bilder');assert.match(await page.textContent('#bilder'),/Unveröffentlichte Studie/);
+  await zu(page,'termine');assert.match(await page.textContent('#termine'),/Interne Prüfung/,'das Büro sieht den ganzen Terminplan');
+  await page.selectOption('#alsWahl','bauherr');
+  assert.doesNotMatch(await page.textContent('#termine'),/Interne Prüfung/,'als Bauherrschaft nur deren Vorgänge');
+  assert.match(await page.textContent('#termine'),/Entscheidung Fassade/);
+  await zu(page,'bilder');
+  assert.equal(await page.isVisible('#bearbBtn'),false);
+  assert.doesNotMatch(await page.textContent('#bilder'),/Unveröffentlichte Studie/);
+  assert.deepEqual(fehler,[]);
+  await page.close();
+});
+
+test('Pages: Anmeldung führt Büro-Adressen zum Office und alle anderen zu Pages; Telefon ohne Querrollen',async()=>{
+  const {page,fehler}=await seite({},390);
+  await page.goto(adresse('pages/'));
+  await page.waitForSelector('#anmeldung:not(.hidden)');
+  await page.fill('#anmMail','ana@example.org');await page.fill('#anmPasswort','geheim-passwort');await page.click('#anmFormular button.b');
+  await page.waitForSelector('#app:not(.hidden)');
+  assert.deepEqual(await page.evaluate(()=>window.__anmeldungMit),['pages:ana@example.org']);
+  for(const v of ['start','plaene','bilder','kosten']){await page.evaluate(h=>location.hash=h,v);await page.waitForSelector(`#v-${v}:not(.hidden)`);
+    const [sw,iw]=await page.evaluate(()=>[document.documentElement.scrollWidth,innerWidth]);assert.ok(sw<=iw,`${v}: ${sw} > ${iw}`)}
+  await page.click('#abmelden');await page.waitForSelector('#anmeldung:not(.hidden)');
+  await page.fill('#anmMail','pl@bernhardarchitekten.com');await page.fill('#anmPasswort','geheim-passwort');await page.click('#anmFormular button.b');
+  await page.waitForSelector('#app:not(.hidden)');
+  assert.deepEqual(await page.evaluate(()=>window.__anmeldungMit),['pages:ana@example.org','office:pl@bernhardarchitekten.com']);
+  assert.deepEqual(fehler,[]);
+  await page.close();
+});
+
+test('Pages: wessen Projekt noch auf der bisherigen Seite liegt, kommt gleich dorthin (gleiche Anmeldung)',async()=>{
+  const {page}=await seite({pages:{access_token:'pages-alt-token',user:{id:'u2',email:'bert@example.org',user_metadata:{}}}});
+  await page.goto(adresse('pages/?projekt=testhaus'));
+  await page.waitForURL(/\/pages\/alt\.html\?projekt=testhaus$/);
+  await page.close();
+});
