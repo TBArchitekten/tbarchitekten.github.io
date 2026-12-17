@@ -32,7 +32,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
   - Bildschirmfotos mit den echten Bildern und Plänen des ersten Projekts (Bauherrschaft, Büro, reduziert, Telefon).
 - Quedó pendiente o sin probar: Prüfung in Produktion mit Gari; die Zwischenpräsentation von 2608 als früherer Planstand (Gari schickt sie).
 - Riesgos o decisiones que necesitan a Gari: keine.
-- PR: (folgt)
+- PR: #343
 
 ### 2026-12-17 · Pages im Office: eine Tür, Planstände mit Fassungen, freigegebene Kosten · Claude
 - Qué cambió y por qué: Gari entschied am 17.12.2026 das Konzept «eine Tür» («hazlo como tú propones»): Umfang LPH 2 bis 5; VA für Vorabzüge, Buchstaben nach der Freigabe; Vorabzüge für die Bauherrschaft nur, wenn das Büro sie auswählt; Fachplanung ab LPH 3; Bilder aus D5 unter Bilder, ein IFC-Modell für das Modell. Um 13:17 auch die Kosten, in Pages aber nur, was freigegeben ist. Dafür:
