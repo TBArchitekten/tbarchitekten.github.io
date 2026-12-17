@@ -30,7 +30,7 @@ label.f{display:block;font-size:var(--m-size-meta);color:var(--m-ink-soft);margi
 /* Seitenleiste wie im Office (Breite, Abstände, Symbole im Strich des Office) */
 #app{display:grid;grid-template-columns:224px minmax(0,1fr);min-height:100vh}
 body.leiste-zu #app{grid-template-columns:64px minmax(0,1fr)}
-.leiste{position:sticky;top:0;height:100vh;overflow-y:auto;display:flex;flex-direction:column;gap:2px;background:var(--m-surface);border-right:1px solid var(--m-hairline);padding:14px 10px 16px;z-index:20}
+.leiste{position:sticky;top:0;height:100vh;overflow-y:auto;display:flex;flex-direction:column;gap:2px;background:var(--m-surface);border-right:1px solid var(--m-hairline);padding:calc(14px + env(safe-area-inset-top,0px)) 10px 16px;z-index:20}
 .leiste-klapp{align-self:flex-end;display:grid;place-items:center;width:30px;height:29px;min-height:0;padding:0;margin:0 0 10px;border:0;border-radius:8px;background:transparent;color:var(--m-ink-faint)}
 .leiste-klapp:hover{background:var(--m-fill);color:var(--m-ink)}.leiste-klapp svg{width:18px;height:18px}
 .projekt{position:relative;margin:0 0 12px}
@@ -66,7 +66,7 @@ body.leiste-zu .nav-item{justify-content:center;padding:8px 0}
 /* Telefon: eine Zeile oben (Kürzel, Bereiche zum Wischen, «⋯»); Ansicht, Bearbeiten und Abmelden unter «⋯». */
 @media (max-width:949px){
   #app,body.leiste-zu #app{display:block}
-  .leiste,body.leiste-zu .leiste{position:sticky;top:0;height:auto;overflow:visible;flex-direction:row;align-items:center;gap:4px;padding:6px 6px 6px 8px;border-right:0;border-bottom:1px solid var(--m-hairline);z-index:40}
+  .leiste,body.leiste-zu .leiste{position:sticky;top:0;height:auto;overflow:visible;flex-direction:row;align-items:center;gap:4px;padding:calc(6px + env(safe-area-inset-top,0px)) 6px 6px 8px;border-right:0;border-bottom:1px solid var(--m-hairline);z-index:40}
   .leiste-klapp{display:none}
   .projekt{flex:none;margin:0}
   .projekt-knopf,body.leiste-zu .projekt-knopf{width:auto;min-height:40px;padding:0 4px;border:0;background:transparent}
@@ -84,6 +84,8 @@ body.leiste-zu .nav-item{justify-content:center;padding:8px 0}
   .mehr{display:grid;place-items:center;flex:none;width:40px;height:40px;min-height:0;padding:0;border:0;border-radius:10px;background:transparent;color:var(--m-ink-soft)}
   .mehr svg{width:20px;height:20px}.mehr[aria-expanded=true]{background:var(--m-fill)}
   .projekt-menue{width:min(300px,calc(100vw - 16px))}
+  /* Start am Telefon: oben nur Kürzel und «⋯», das Menü steht als Liste unter dem Bild */
+  body.auf-start .leiste .nav{visibility:hidden}
 }
 
 /* Inhalte: die ganze Breite, wie im Office */
@@ -107,6 +109,16 @@ body.leiste-zu .nav-item{justify-content:center;padding:8px 0}
 .punkte{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:8px;padding:6px 10px;border-radius:var(--m-radius-pill);background:color-mix(in srgb,var(--m-ink) 30%,transparent)}
 .punkte button{width:9px;height:9px;min-height:0;padding:0;border:0;border-radius:50%;background:color-mix(in srgb,var(--m-paper) 55%,transparent)}
 .punkte button[aria-current=true]{background:var(--m-paper)}
+.start-info{display:none}
+@media (max-width:949px){
+  .start-info{display:block;padding:18px 16px 32px}
+  .start-info h1{font-size:26px;letter-spacing:-.015em}
+  .start-info>.meta{margin-top:4px}
+  .start-menue{display:flex;flex-direction:column;margin-top:18px;border-top:1px solid var(--m-hairline)}
+  .start-menue a{display:flex;align-items:center;gap:12px;min-height:54px;padding:0 4px;border-bottom:1px solid var(--m-hairline);color:var(--m-ink);text-decoration:none;font-size:17px;font-weight:500}
+  .start-menue .nav-icon{color:var(--m-ink-soft)}.start-menue .nav-icon svg{width:20px;height:20px}
+  .start-menue .pfeil{margin-left:auto;color:var(--m-ink-faint);font-size:22px;line-height:1}
+}
 .buehne.leer{aspect-ratio:auto;display:grid;place-items:center;min-height:60vh;background:var(--m-fill);text-align:center;padding:24px}
 .buehne.leer b{display:block;font-size:clamp(26px,4vw,40px);letter-spacing:-.01em}
 @media (max-width:949px){.buehne.leer{min-height:40vh}}
@@ -185,6 +197,11 @@ body.leiste-zu .nav-item{justify-content:center;padding:8px 0}
 .album{margin:22px 0 10px}
 .kg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px}
 
+/* Zugänge */
+.zg-felder{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:0 14px}
+.ktab.zg td{vertical-align:middle}.ktab.zg .row button{min-height:34px;padding:0 12px;font-size:14px}
+.zg-text{white-space:pre-wrap;background:var(--m-fill);border-radius:var(--m-radius-control);padding:12px;font-size:14px;margin:10px 0}
+
 /* Startbilder wählen */
 .sb-raster{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px;max-height:60vh;overflow-y:auto;padding:2px}
 .sb-bild{position:relative;display:flex;flex-direction:column;gap:4px;padding:4px;min-height:0;border-radius:10px;text-align:left}
@@ -222,3 +239,30 @@ dialog.gross .leiste-film button{background:color-mix(in srgb,var(--m-paper) 14%
 .drop:focus-within{outline:2px solid var(--m-focus);outline-offset:2px}.drop input{position:absolute;width:1px;height:1px;opacity:0}.drop b{color:var(--m-blue)}
 .fortschritt{font-size:14px;color:var(--m-ink-soft);margin-top:8px}
 .leer{color:var(--m-ink-soft);padding:24px}
+
+/* Im Office (Work → Pages, ?im=office): die Bereiche als Reiterzeile oben wie in Work, keine zweite Seitenleiste;
+   Projektwahl und Abmelden übernimmt das Office. Breit: Ansicht, Bearbeiten und «Eigenes Fenster» rechts in der Zeile;
+   schmal unter «⋯». */
+body.eingebettet #app{display:block}
+body.eingebettet .leiste{position:sticky;top:0;height:auto;overflow:visible;flex-direction:row;align-items:center;gap:4px;padding:6px 8px;border-right:0;border-bottom:1px solid var(--m-hairline);z-index:40}
+body.eingebettet :is(.leiste-klapp,.projekt,.leiste-fuss,.unten-projekt){display:none!important}
+body.eingebettet .nav{flex:1;flex-direction:row;overflow-x:auto;scrollbar-width:none;gap:2px}
+body.eingebettet .nav::-webkit-scrollbar{display:none}
+body.eingebettet .nav .nav-item{flex:none;width:auto;padding:6px 10px}
+body.eingebettet .nav .nav-icon{display:none}
+body.eingebettet.leiste-zu .nav-label{display:inline}
+body.eingebettet .pl-liste{top:62px;max-height:calc(100vh - 74px)}
+body.eingebettet .pl-buehne{height:calc(100vh - 200px)}
+body.eingebettet.auf-start .leiste .nav{visibility:visible}
+@media (min-width:950px){
+  body.eingebettet .leiste-unten{display:flex;position:static;flex-direction:row;align-items:center;gap:4px;margin:0;padding:0;border:0;background:transparent;box-shadow:none;width:auto}
+  body.eingebettet .leiste-unten .nav-item{width:auto;padding:6px 10px}
+  body.eingebettet .ansicht-wahl{padding:0}
+  body.eingebettet .ansicht-wahl select{min-height:34px}
+  body.eingebettet .mehr{display:none}
+  body.eingebettet .start-info{display:none}
+}
+@media (max-width:949px){
+  body.eingebettet .mehr{display:grid}
+  body.eingebettet.auf-start .leiste .nav{visibility:hidden}
+}

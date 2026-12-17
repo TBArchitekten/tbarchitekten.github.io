@@ -197,7 +197,7 @@ test('Seite und Werkzeug: nur öffentliche Schlüssel, Anmeldung je Person, kurz
   assert.match(werkzeug,/const HUB_FUNKTION='https:\/\/mmrteayudgywutghpdev\.supabase\.co\/functions\/v1\/hub-office';/);
   assert.match(werkzeug,/headers:\{'Content-Type':'application\/json',Authorization:'Bearer '\+token\}/);
   assert.match(werkzeug,/await sb\.from\('office_projektdokument_zeilen'\)\.insert\(\{dokument_id:dok\.id,daten:K\.ausgabeZeile\(/);
-  assert.match(work,/ hub:\{page:'\.\.\/projekt-hub\.html',name:'Pages',single:true,/);
+  assert.match(work,/ hub:\{page:'\.\.\/pages\/',name:'Pages',single:true,\n  src:pid=>'\.\.\/pages\/\?projekt='\+encodeURIComponent\(pid\)\+'&im=office'\},/,'der Reiter zeigt die Seite selbst');
   assert.match(shell,/<button data-work-view="hub" hidden>Pages<\/button>/);
   assert.match(read('app/office-werkzeug.js'),/'projekt-hub\.html'\]\);/);
   // Daten aus der Datenbank nur über esc ins HTML.

@@ -32,6 +32,8 @@ Aufbau der Seite (Gari, 17.12.2026, 14:59: «El Menú de Office es mucho mejor �
 - Start: nur die Startbilder, ganz und in ihrer Proportion; mehrere wechseln sich ab. Das Büro wählt sie in «Startbilder wählen» (Spalte `startbilder`); Bauherrschaft und Fachplanung sehen nur, was für sie veröffentlicht ist.
 - Pläne wie die Mustermappe: schmale Liste, der Plan groß, ‹ › und Pfeiltasten, Fassungen, «Vergleichen», Vollbild mit Zoom und Verschieben. Bilder öffnen im selben Vollbild.
 - Die Inhalte nutzen die ganze Breite; Tabellen und Texte bleiben lesbar begrenzt.
+- Im Office: der Reiter Work → Pages zeigt die Seite selbst (`pages/?projekt=…&im=office`, Gari 17.12.2026: «sin salir de office»), mit den Bereichen als Reiterzeile; dort auch «Zugänge» (über `hub-office`) und «Seite anlegen» für Projekte ohne Seite.
+- Am Telefon zeigt der Start unter dem Bild den Namen des Projekts und das Menü als Liste.
 
 Technik:
 - Migrationen `supabase/migrations/20261217131500_office_pages_im_office.sql`, `20261217141500_office_pages_kosten.sql` und `20261217150000_office_pages_startbilder.sql` (jede Tabelle mit RLS über `private.office_*`).
