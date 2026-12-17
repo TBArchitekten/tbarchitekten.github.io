@@ -176,6 +176,12 @@ test('Pages: Anmeldung führt Büro-Adressen zum Office und alle anderen zu Page
   await page.waitForSelector('#app:not(.hidden)');
   assert.deepEqual(await page.evaluate(()=>window.__anmeldungMit),['pages:ana@example.org']);
   const oben=await page.$eval('#leiste',e=>e.getBoundingClientRect().height);assert.ok(oben<=60,`eine Zeile oben (${oben} px)`);
+  // Start am Telefon: unter dem ganzen Bild der Name und das Menü als Liste; oben nur Kürzel und «⋯»
+  assert.equal(await sichtbar(page,'#startInfo h1'),true);assert.equal(await page.textContent('#startInfo h1'),'Haus am See');
+  assert.deepEqual(await page.$$eval('#startInfo .start-menue a',a=>a.map(x=>x.textContent.replace('›','').trim())),['Pläne','Termine','Kosten','Verlauf','Dokumente','Bilder','Kontakt']);
+  assert.equal(await page.$eval('#tabs',e=>getComputedStyle(e).visibility),'hidden');
+  await page.click('#startInfo .start-menue a[href="#plaene"]');await page.waitForSelector('#v-plaene:not(.hidden)');
+  assert.equal(await page.$eval('#tabs',e=>getComputedStyle(e).visibility),'visible');
   for(const v of ['start','plaene','bilder','kosten']){await page.evaluate(h=>location.hash=h,v);await page.waitForSelector(`#v-${v}:not(.hidden)`);
     const [sw,iw]=await page.evaluate(()=>[document.documentElement.scrollWidth,innerWidth]);assert.ok(sw<=iw,`${v}: ${sw} > ${iw}`)}
   assert.equal(await sichtbar(page,'#abmelden'),false,'Abmelden steckt unter «⋯»');
@@ -193,5 +199,42 @@ test('Pages: wessen Projekt noch auf der bisherigen Seite liegt, kommt gleich do
   const {page}=await seite({pages:{access_token:'pages-alt-token',user:{id:'u2',email:'bert@example.org',user_metadata:{}}}});
   await page.goto(adresse('pages/?projekt=testhaus'));
   await page.waitForURL(/\/pages\/alt\.html\?projekt=testhaus$/);
+  await page.close();
+});
+
+test('Pages im Office (Work → Pages): Reiterzeile statt zweiter Leiste, kein Abmelden, Zugänge über hub-office, Seite anlegen',async()=>{
+  const {page,fehler}=await seite({office:{access_token:'office-token',user:{id:'u-office',email:'pl@bernhardarchitekten.com',user_metadata:{}}}});
+  const hubAufrufe=[];
+  await page.route(/functions\/v1\/hub-office/,async r=>{const b=JSON.parse(r.request().postData()||'{}');hubAufrufe.push(b);
+    const antworten={status:{hub:{slug:'0000-testhaus'},darf_verwalten:true,seite:'https://tbarchitekten.github.io/pages/',
+      zugaenge:[{user_id:'z1',name:'Ana Muster',email:'ana@example.org',rolle:'bauherr',angemeldet_am:'2026-12-01T10:00:00Z'}]},
+      zugang_anlegen:{name:'Bert Muster',email:'bert@example.org',startpasswort:'Start-Abcd-1234',seite:'https://tbarchitekten.github.io/pages/'}};
+    await r.fulfill({contentType:'application/json',body:JSON.stringify(antworten[b.action]||{})})});
+  await page.goto(adresse(`pages/?projekt=${PID}&im=office`));
+  await page.waitForSelector('#app:not(.hidden)');
+  assert.equal(await page.evaluate(()=>document.body.classList.contains('eingebettet')),true);
+  assert.equal(await sichtbar(page,'#projekt'),false,'das Projekt wählt das Office');
+  assert.equal(await sichtbar(page,'#abmelden'),false,'abmelden im Office');
+  assert.equal(await page.getAttribute('#neuFenster','href'),`./?projekt=${PID}`);
+  assert.ok(await page.$eval('#leiste',e=>e.getBoundingClientRect().height)<70,'eine Reiterzeile oben');
+  assert.ok(await page.$eval('#haupt',e=>e.getBoundingClientRect().left)<4,'keine zweite Seitenleiste');
+  await zu(page,'zugaenge');
+  await page.waitForSelector('#zugaenge table');
+  assert.match(await page.textContent('#zugaenge'),/Ana Muster/);assert.match(await page.textContent('#zugaenge'),/zuletzt angemeldet am 01\.12\.2026/);
+  await page.fill('#zgForm [name=name]','Bert Muster');await page.fill('#zgForm [name=email]','bert@example.org');
+  await page.click('#zgForm button[type=submit]');
+  await page.waitForSelector('#zgText');
+  assert.match(await page.textContent('#zgText'),/Startpasswort: Start-Abcd-1234/);
+  const anlegen=hubAufrufe.find(b=>b.action==='zugang_anlegen');
+  assert.deepEqual({projekt:anlegen.projekt,name:anlegen.name,email:anlegen.email,rolle:anlegen.rolle},{projekt:PID,name:'Bert Muster',email:'bert@example.org',rolle:'bauherr'});
+  // ein Projekt des Office ohne Seite: die Projektleitung legt sie an
+  const ANDERES='cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+  await page.goto(adresse(`pages/?projekt=${ANDERES}&im=office`));
+  await page.waitForSelector('#seiteAnlegen');
+  await page.click('#seiteAnlegen');
+  await page.waitForFunction(()=>window.__schreiben.some(w=>w.tabelle==='office_pages_seiten'&&w.aktion==='insert'));
+  const neu=await page.evaluate(()=>window.__schreiben.find(w=>w.tabelle==='office_pages_seiten'&&w.aktion==='insert').werte);
+  assert.equal(neu.project_id,ANDERES);
+  assert.deepEqual(fehler,[]);
   await page.close();
 });

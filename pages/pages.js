@@ -17,7 +17,7 @@ const groesse=b=>!b?'':b>1048576?(b/1048576).toLocaleString('de-DE',{maximumFrac
 const heute=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`};
 const norm=s=>String(s||'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 
-const VIEWS=[['start','Start'],['plaene','Pläne'],['modell','Modell'],['termine','Termine'],['kosten','Kosten'],['verlauf','Verlauf'],['dokumente','Dokumente'],['bilder','Bilder'],['kontakt','Kontakt']];
+const VIEWS=[['start','Start'],['plaene','Pläne'],['modell','Modell'],['termine','Termine'],['kosten','Kosten'],['verlauf','Verlauf'],['dokumente','Dokumente'],['bilder','Bilder'],['kontakt','Kontakt'],['zugaenge','Zugänge']];
 const GRUPPEN={lage:'Lage',grundrisse:'Grundrisse',ansichten:'Ansichten',schnitte:'Schnitte',details:'Details',nachweise:'Nachweise',konzept:'Konzept',sonstige:'Weitere'};
 const STAND_ART={praesentation:'Präsentation',vorabzug:'Vorabzug',freigabe:'Freigabe'};
 const STUFE={kostenrahmen:'Kostenrahmen',kostenschaetzung:'Kostenschätzung',kostenberechnung:'Kostenberechnung',kostenanschlag:'Kostenanschlag',kostenfeststellung:'Kostenfeststellung'};
@@ -35,7 +35,8 @@ const ICON={
   verlauf:svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
   dokumente:svg('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>'),
   bilder:svg('<path d="M18 22H4a2 2 0 0 1-2-2V6"/><path d="m22 13-1.3-1.3a2.4 2.4 0 0 0-3.4 0L11 18"/><circle cx="12" cy="8" r="2"/><rect width="16" height="16" x="6" y="2" rx="2"/>'),
-  kontakt:svg('<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="11" r="2.5"/><path d="M5.5 17a3.5 3.5 0 0 1 7 0"/><path d="M15 9h3"/><path d="M15 13h3"/>')
+  kontakt:svg('<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="11" r="2.5"/><path d="M5.5 17a3.5 3.5 0 0 1 7 0"/><path d="M15 9h3"/><path d="M15 13h3"/>'),
+  zugaenge:svg('<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>')
 };
 // Kürzel wie in der Seitenleiste des Office: Anfangsbuchstaben der ersten zwei großgeschriebenen Wörter.
 function kuerzel(name){
@@ -46,6 +47,11 @@ function kuerzel(name){
 }
 
 let konto=null,projekte=[],ohneSeite=0,projektId=null,P=null,ROH=null,bearb=false,ansichtAls='buero';
+// Im Office (Gari, 17.12.2026: «Pensé que podía entrar directo desde office … sin salir de office»): Work → Pages zeigt
+// diese Seite im Reiter (?im=office). Das Office wählt das Projekt, angemeldet ist man mit dem Office, und die Bereiche
+// stehen als Reiterzeile oben wie in Work; «Eigenes Fenster» öffnet die Seite für sich.
+const EINGEBETTET=new URLSearchParams(location.search).get('im')==='office';
+if(EINGEBETTET)document.body.classList.add('eingebettet');
 const Z={stand:null,plan:null,gruppe:'alle',vgl:false,album:'alle'};
 
 /* ---------- Meldung, Dialoge ---------- */
@@ -113,11 +119,25 @@ async function start(){
   projekte=r.projekte||[];ohneSeite=r.ohne_seite||0;
   // Projekte, deren Seite noch auf der bisherigen Seite liegt (Bernried bis zur Übernahme): gleich dorthin, gleiche Anmeldung.
   if(!projekte.length&&ohneSeite&&konto.art==='pages'){location.replace('alt.html'+location.search+location.hash);return}
-  if(!projekte.length){$('#laden').innerHTML=ohneSeite?'Ihre Projektseite ist noch auf der bisherigen Seite: <a class="lnk" href="alt.html">zur bisherigen Seite</a>.':'Für Ihren Zugang ist noch keine Projektseite freigegeben.';return}
   const q=new URLSearchParams(location.search).get('projekt');let zuletzt=null;try{zuletzt=localStorage.getItem('tba-pages-projekt')}catch{}
+  if(konto.art==='office'&&EINGEBETTET&&/^[0-9a-f-]{36}$/i.test(q||'')&&!projekte.some(p=>p.id===q))return ohneSeiteImOffice(q);
+  if(!projekte.length){$('#laden').innerHTML=ohneSeite?'Ihre Projektseite ist noch auf der bisherigen Seite: <a class="lnk" href="alt.html">zur bisherigen Seite</a>.':'Für Ihren Zugang ist noch keine Projektseite freigegeben.';return}
   projektId=(projekte.find(p=>p.id===q)||projekte.find(p=>p.id===zuletzt)||projekte[0]).id;
   projektMenue();
   await laden();
+}
+// Ein Projekt im Office ohne Seite: die Projektleitung legt sie mit einem Klick an (Titel = Projektname, Kontakt des
+// Büros wie bei den anderen Seiten); alles Weitere geschieht dann auf der Seite.
+async function ohneSeiteImOffice(pid){
+  let name='';try{const {data}=await office.from('office_projects').select('number,name').eq('id',pid).maybeSingle();name=data?.name||''}catch{}
+  $('#laden').innerHTML=`<div class="card lesbar"><h2>Noch keine Seite in Pages</h2><p class="meta" style="margin-top:6px">${esc(name?name+': ':'')}Die Seite für Bauherrschaft und Fachplanung entsteht hier aus dem Office: Pläne, Bilder, Dokumente, Verlauf und Kontakt; Zugänge danach unter «Zugänge».</p><div class="row" style="margin-top:14px"><button type="button" class="b" id="seiteAnlegen">Seite anlegen</button></div><p class="fehler" id="seiteFehler"></p></div>`;
+  $('#seiteAnlegen').onclick=async()=>{
+    $('#seiteAnlegen').disabled=true;
+    const vorlage=projekte[0]?await office.from('office_pages_seiten').select('kontakt').eq('project_id',projekte[0].id).maybeSingle().then(r=>r.data?.kontakt||{},()=>({})):{};
+    const {error}=await office.from('office_pages_seiten').insert({project_id:pid,titel:name||'Projekt',kontakt:vorlage?.buero?{buero:vorlage.buero,personen:[]}:{}});
+    if(error){$('#seiteAnlegen').disabled=false;$('#seiteFehler').textContent='Die Seite legt die Projektleitung an.';return}
+    location.reload();
+  };
 }
 // Mehrere Projekte nur, wenn die Person mehrere Zugänge hat; dann wählt man sie wie im Office oben in der Leiste.
 const mehrereProjekte=()=>projekte.length+(ohneSeite?1:0)>1;
@@ -180,6 +200,7 @@ function hat(v){
     case 'dokumente':return medien(['dokument']).length>0||edit();
     case 'bilder':return medien(['bild','video']).length>0||(P.seite.links||[]).length>0||edit();
     case 'kontakt':return !!(P.seite.kontakt?.buero||(P.seite.kontakt?.personen||[]).length);
+    case 'zugaenge':return konto?.art==='office'&&ansichtAls==='buero';
   }
   return false;
 }
@@ -191,6 +212,9 @@ function zeigen(){
   $('#untenProjekt').innerHTML=`<b>${esc(s.titel)}</b>${esc(zeile)}`;
   document.title=s.titel+' · Pages';
   $('#bearbBtn').classList.toggle('hidden',!(P.bearbeiten&&konto?.art==='office'&&ansichtAls==='buero'));$('#bearbBtn').setAttribute('aria-pressed',String(bearb));
+  $('#neuFenster').classList.toggle('hidden',!EINGEBETTET);$('#neuFenster').href='./?projekt='+encodeURIComponent(projektId);
+  $('#abmelden').classList.toggle('hidden',EINGEBETTET);
+  document.body.classList.toggle('auf-start',cur==='start');
   $('#tabs').innerHTML=VIEWS.filter(v=>hat(v[0])).map(v=>`<a class="nav-item" href="#${v[0]}" title="${v[1]}" ${v[0]===cur?'aria-current="page"':''}><span class="nav-icon">${ICON[v[0]]||''}</span><span class="nav-label">${v[1]}</span></a>`).join('');
   VIEWS.forEach(v=>$('#v-'+v[0]).classList.toggle('hidden',v[0]!==cur));
   if(cur!=='start')stoppeWechsel();
@@ -212,6 +236,10 @@ R.start=()=>{
   const liste=(s.startbilder||[]).filter(x=>x.bild);
   if(!liste.length&&s.titelbild)liste.push({id:'titelbild',titel:s.titel,bild:s.titelbild});
   $('#startWerkzeug').classList.toggle('hidden',!edit());
+  // Am Telefon (Gari, 17.12.2026: «el Landing no se ve bien para el cel»): unter dem ganzen Bild der Name des Projekts und
+  // das Menü als Liste; am großen Bildschirm bleibt es beim Bild allein (die Liste blendet das CSS dort aus).
+  $('#startInfo').innerHTML=`<h1>${esc(s.titel)}</h1>${[s.phase,s.ort].filter(Boolean).length?`<p class="meta">${esc([s.phase,s.ort].filter(Boolean).join(' · '))}</p>`:''}
+    <nav class="start-menue" aria-label="Bereiche">${VIEWS.filter(v=>v[0]!=='start'&&hat(v[0])).map(v=>`<a href="#${v[0]}"><span class="nav-icon">${ICON[v[0]]||''}</span><span>${v[1]}</span><span class="pfeil" aria-hidden="true">›</span></a>`).join('')}</nav>`;
   if(!liste.length){b.className='buehne leer';b.removeAttribute('style');
     b.innerHTML=`<div><b>${esc(s.titel)}</b>${edit()?'<p class="meta" style="margin-top:10px">Noch kein Startbild. Mit «Startbilder wählen» ein oder mehrere Bilder aus «Bilder» wählen.</p>':''}</div>`;return}
   b.className='buehne';
@@ -361,6 +389,50 @@ function zeigeBild(id){
   const l=medien(['bild']).filter(m=>Z.album==='alle'||(m.album||'Bilder')===Z.album),i=l.findIndex(m=>m.id===id);if(i<0)return;
   vollbild(l.map(m=>({titel:m.titel,meta:m.album||'',bild:m.vorschau||m.url||m.klein||'',knoepfe:[['Original laden',()=>datei('medium',m.id,'laden')]]})),i);
 }
+
+/* ---------- Zugänge (für das Büro) ---------- */
+// Konten für Bauherrschaft und Fachplanung liegen im Projekt von Pages; angelegt werden sie über dessen Funktion
+// hub-office, die die Anmeldung des Office prüft und Verwalten nur der Projektleitung oder einem Admin erlaubt (wie im
+// bisherigen Werkzeug projekt-hub.html, Texte aus projekt-hub-kern.js).
+const HUB='https://mmrteayudgywutghpdev.supabase.co/functions/v1/hub-office',HK=window.TBA_PROJEKT_HUB;
+let ZG={projekt:null,stand:null,ergebnis:null,fehler:''};
+async function hub(action,body={}){
+  let r;
+  try{r=await fetch(HUB,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+await token()},body:JSON.stringify({action,projekt:projektId,...body})})}
+  catch{throw new Error('Pages ist gerade nicht erreichbar.')}
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.message||'Pages ist gerade nicht erreichbar.');return j;
+}
+R.zugaenge=async()=>{
+  const box=$('#zugaenge');
+  if(ZG.projekt!==projektId){ZG={projekt:projektId,stand:null,ergebnis:null,fehler:''};box.innerHTML='<p class="meta">Zugänge werden geladen …</p>';
+    try{ZG.stand=await hub('status')}catch(e){ZG.fehler=e.message}}
+  const st=ZG.stand,darf=!!st?.darf_verwalten,rolle=z=>HK?.ROLLE?.[z.rolle]||z.rolle||'';
+  let h=`<div class="kopfzeile"><div><h2>Zugänge</h2><p class="meta">Bauherrschaft und Fachplanung melden sich mit eigenem Zugang an und sehen nur dieses Projekt; das Büro kommt mit dem Konto des Office hinein.</p></div></div>`;
+  if(ZG.fehler)h+=`<div class="card"><p class="fehler">${esc(ZG.fehler)}</p></div>`;
+  else if(!st?.hub)h+=`<div class="card"><p>Für dieses Projekt gibt es noch keine Zugänge.</p>${darf?'<div class="row" style="margin-top:12px"><button type="button" class="b" data-zg="einrichten">Zugänge einrichten</button></div>':'<p class="meta">Das richtet die Projektleitung ein.</p>'}</div>`;
+  else{
+    const liste=(st.zugaenge||[]).filter(z=>!z.entfernt_am);
+    h+=`<div class="card">${liste.length?`<div class="scroll"><table class="ktab zg"><thead><tr><th>Person</th><th>Rolle</th>${darf?'<th>Stand</th><th></th>':''}</tr></thead><tbody>${liste.map(z=>`<tr><td><b>${esc(z.name||'')}</b>${z.email?`<br><span class="meta">${esc(z.email)}</span>`:''}</td><td>${esc(rolle(z))}</td>${darf?`<td class="meta">${esc(HK?.zugangStand?HK.zugangStand(z):'')}</td><td class="row" style="justify-content:flex-end">${z.email?`<button type="button" data-zg="passwort" data-id="${esc(z.user_id)}">Neues Startpasswort</button>`:''}<button type="button" data-zg="entfernen" data-id="${esc(z.user_id)}" data-name="${esc(z.name||'')}">Entfernen</button></td>`:''}</tr>`).join('')}</tbody></table></div>`:'<p class="meta">Noch kein Zugang.</p>'}</div>`;
+    if(darf)h+=`<form class="card" id="zgForm" style="margin-top:14px"><h3>Zugang anlegen</h3><div class="zg-felder"><label class="f">Name<input type="text" name="name" maxlength="120" required autocomplete="off"></label><label class="f">E-Mail<input type="email" name="email" maxlength="254" required autocomplete="off"></label><label class="f">Rolle<select class="feld" name="rolle"><option value="bauherr">Bauherrschaft</option><option value="fachplaner">Fachplanung</option></select></label></div><div class="row" style="margin-top:14px"><button type="submit" class="b">Zugang anlegen</button></div><p class="meta" style="margin-top:8px">Pages erzeugt ein Startpasswort; beim ersten Anmelden legt die Person ein eigenes fest. Es geht keine E-Mail hinaus: Link und Startpasswort geben Sie selbst weiter.</p></form>`;
+    if(ZG.ergebnis&&HK?.zugangText){const e=ZG.ergebnis;h+=`<div class="card" style="margin-top:14px" role="status"><b>Zugang für ${esc(e.name||e.email||'')}${e.startpasswort?' · Startpasswort nur jetzt sichtbar':''}</b>${e.startpasswort?'':'<p class="meta">Diese Person hat schon einen Zugang und meldet sich mit ihrem Passwort an.</p>'}<pre class="zg-text" id="zgText">${esc(HK.zugangText({projekt:P.seite.titel,name:e.name,email:e.email,startpasswort:e.startpasswort,seite:e.seite||st.seite}))}</pre><div class="row"><button type="button" class="b" data-zg="kopieren">Text kopieren</button><button type="button" data-zg="ausblenden">Ausblenden</button></div></div>`}
+  }
+  box.innerHTML=h;
+  const f=$('#zgForm');if(f)f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector('button[type=submit]');b.disabled=true;
+    try{ZG.ergebnis=await hub('zugang_anlegen',{name:f.name.value.trim(),email:f.email.value.trim(),rolle:f.rolle.value});ZG.stand=await hub('status');R.zugaenge()}
+    catch(err){b.disabled=false;meldung(err.message||'Das hat nicht geklappt.')}};
+};
+$('#zugaenge').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-zg]');if(!b)return;const a=b.dataset.zg;
+  try{
+    if(a==='einrichten'){b.disabled=true;await hub('anlegen');ZG.stand=await hub('status');R.zugaenge();meldung('Zugänge eingerichtet. Jetzt den ersten Zugang anlegen.')}
+    else if(a==='passwort'){if(!confirm('Ein neues Startpasswort setzen? Das bisherige Passwort gilt dann nicht mehr.'))return;
+      const r=await hub('passwort_neu',{user_id:b.dataset.id}),z=(ZG.stand.zugaenge||[]).find(x=>x.user_id===b.dataset.id);ZG.ergebnis={...r,name:z?.name||''};ZG.stand=await hub('status');R.zugaenge()}
+    else if(a==='entfernen'){if(!confirm('Den Zugang von '+(b.dataset.name||'dieser Person')+' entfernen? Die Person sieht die Seite danach nicht mehr.'))return;
+      await hub('zugang_entfernen',{user_id:b.dataset.id});ZG.stand=await hub('status');R.zugaenge();meldung('Zugang entfernt.')}
+    else if(a==='kopieren'){try{await navigator.clipboard.writeText($('#zgText')?.textContent||'');meldung('Kopiert. Bitte persönlich weitergeben.')}catch{meldung('Kopieren ging nicht; bitte den Text markieren.')}}
+    else if(a==='ausblenden'){ZG.ergebnis=null;R.zugaenge()}
+  }catch(err){b.disabled=false;meldung(err.message||'Das hat nicht geklappt.')}
+});
 
 /* ---------- Vollbild mit Zoom (Pläne und Bilder) ---------- */
 // Rad oder zwei Finger zoomen um den Punkt unter dem Zeiger, Ziehen verschiebt, Doppelklick wechselt zwischen eingepasst

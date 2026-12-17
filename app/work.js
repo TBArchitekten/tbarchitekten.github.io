@@ -1012,10 +1012,12 @@ const WORK_TOOLS={
   none:'Für dieses Projekt gibt es noch keinen Kostenvergleich.',create:'Kostenvergleich anlegen',add:'Neuer Kostenvergleich'},
  controlling:{page:'../controlling.html',name:'Controlling',single:true,
   src:pid=>'../controlling.html?projekt='+encodeURIComponent(pid)},
- // Projekt-Hub (08.12.2026, Gari: «hazlo como propones»): die Seite des Projekts für die Bauherrschaft, gepflegt aus dem
- // Office (projekt-hub.html); verwalten darf die Projektleitung oder ein Admin, das Team sieht den Stand.
- hub:{page:'../projekt-hub.html',name:'Pages',single:true,
-  src:pid=>'../projekt-hub.html?projekt='+encodeURIComponent(pid)},
+ // Pages (Gari, 17.12.2026: «Pensé que podía entrar directo desde office … sin salir de office»): der Reiter zeigt die
+ // Seite des Projekts selbst (pages/?im=office), mit der Anmeldung des Office: Ansicht, Bearbeiten und Zugänge dort.
+ // Ändern darf die Projektleitung oder ein Admin, das Team sieht die Seite. Das frühere Werkzeug projekt-hub.html
+ // (Inhalte im Projekt von Pages) bleibt nur noch für Bernried-alt erreichbar.
+ hub:{page:'../pages/',name:'Pages',single:true,
+  src:pid=>'../pages/?projekt='+encodeURIComponent(pid)+'&im=office'},
  // Listen (Gari, 27.11.2026: «listen»): Klärungsliste, Entscheidungsliste, Vorlagen und Abläufe des Projekts, eine Seite
  // je Projekt wie das Controlling; das Muster bleibt unter Werkzeuge. Ein Ablauf aus dem Panorama öffnet hier mit seinem
  // Dialog (listenAblauf, einmal).

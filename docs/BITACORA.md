@@ -17,6 +17,24 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-17 · Pages im Reiter des Office, Zugänge auf der Seite, Start am Telefon · Claude
+- Qué cambió y por qué: Gari (17.12.2026, 18:47) öffnete Pages am Telefon aus dem Office und sah im Reiter Work → Pages noch das bisherige Werkzeug; «Pensé que podía entrar directo desde office … sin salir de office». Und: «el Landing no se ve bien para el cel». Dafür:
+  - der Reiter Work → Pages zeigt jetzt die Seite selbst (`pages/?projekt=…&im=office`), mit der Anmeldung des Office: die Bereiche als Reiterzeile oben wie in Work (keine zweite Seitenleiste), Ansicht, Bearbeiten und «Eigenes Fenster»; kein Abmelden (das macht das Office);
+  - «Zugänge» als Bereich der Seite fürs Büro: anlegen, neues Startpasswort, entfernen, Text zum Weitergeben, über die Funktion `hub-office` wie im bisherigen Werkzeug (`projekt-hub-kern.js`);
+  - ein Projekt im Office ohne Seite: «Seite anlegen» (Projektleitung; die Datenbank prüft es);
+  - Start am Telefon: unter dem ganzen Bild der Name des Projekts und das Menü als Liste; oben nur Kürzel und «⋯». Am großen Bildschirm bleibt es beim Bild allein;
+  - in der iPhone-App des Office rückt die Leiste unter die Statusleiste (`viewport-fit=cover`, `env(safe-area-inset-top)`).
+- Archivos: `pages/index.html`, `pages/pages.js`, `pages/pages.css`, `app/work.js`, `app/index.html` (`work.js?v=office89`), `tests/office-pages.test.mjs`, `tests/browser/office-pages.chromium.mjs`, `tests/browser/fixtures/fake-supabase-pages.js`, `tests/office-projekt-hub.test.mjs` und die Tests mit der Fassung von `work.js`, `docs/PAGES.md`, `docs/ESTADO.md`.
+- Base de datos: sin cambios.
+- Deploy de funciones: ninguno.
+- Cómo se probó:
+  - `node --test tests/*.test.cjs tests/*.test.mjs` (866);
+  - `tests/browser/office-pages.chromium.mjs`: im Office Reiterzeile ohne zweite Leiste und ohne Abmelden, Zugänge laden und anlegen (mit nachgebauter `hub-office`), «Seite anlegen»; Start am Telefon mit Name und Menüliste;
+  - die App des Office lädt im Reiter `../pages/?projekt=…&im=office`; Bildschirmfotos am Telefon und im Reiter.
+- Quedó pendiente o sin probar: der Reiter in der iPhone-App des Office (prüft Gari); das bisherige Werkzeug `projekt-hub.html` bleibt erreichbar, wird aber nicht mehr verlinkt.
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: #344
+
 ### 2026-12-17 · Pages: Menü wie im Office, Start nur mit Bildern, Pläne wie die Mustermappe · Claude
 - Qué cambió y por qué: Gari (17.12.2026, 14:59) zur neuen Seite: die Kopfzeile ist verlorener Platz; das Startbild soll man wählen können, ganz und in seiner Proportion; der Start nur mit dem Bild (oder mehreren im Wechsel) und dem Menü; zu viel Platz an den Seiten, die Planliste zu groß, der Plan soll so groß zu sehen sein wie in der Mustermappe; «El Menú de Office es mucho mejor … se supone que es un mismo sistema». Dafür:
   - Seitenleiste wie im Office (auf Symbole reduzierbar, wird gemerkt), keine Kopfzeile; am Telefon eine Zeile oben, Ansicht, Bearbeiten und Abmelden unter «⋯»;

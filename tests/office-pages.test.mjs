@@ -121,7 +121,13 @@ test('Migration der Startbilder: nur eine Spalte ergänzt, höchstens zwölf; di
 test('Seite: Gestaltung aus den Tokens, nur öffentliche Schlüssel, Anmeldung nach Adresse, Kosten nur freigegeben',()=>{
   const html=read('pages/index.html'),js=read('pages/pages.js'),css=read('pages/pages.css'),tuer=read('supabase/functions/pages-tuer/index.ts');
   assert.match(html,/<link rel="stylesheet" href="\.\.\/shared\/minds-design-tokens\.css\?v=\d+">\n  <link rel="stylesheet" href="pages\.css\?v=\d+">/);
-  assert.match(html,/<script src="\.\.\/office-config\.js\?v=1"><\/script>\n<script src="pages\.js\?v=\d+"><\/script>/);
+  assert.match(html,/<script src="\.\.\/office-config\.js\?v=1"><\/script>\n<script src="\.\.\/projekt-hub-kern\.js\?v=office3"><\/script>\n<script src="pages\.js\?v=\d+"><\/script>/);
+  assert.match(html,/viewport-fit=cover/,'iPhone-App: die Leiste rückt unter die Statusleiste (env(safe-area-inset-top))');
+  assert.match(css,/padding:calc\(6px \+ env\(safe-area-inset-top,0px\)\)/);
+  // Im Office: Reiter «Pages» zeigt diese Seite; Zugänge über hub-office mit der Anmeldung des Office
+  assert.match(js,/const EINGEBETTET=new URLSearchParams\(location\.search\)\.get\('im'\)==='office';/);
+  assert.match(js,/const HUB='https:\/\/mmrteayudgywutghpdev\.supabase\.co\/functions\/v1\/hub-office'/);
+  assert.match(js,/case 'zugaenge':return konto\?\.art==='office'&&ansichtAls==='buero';/);
   assert.match(html,/if\(q\.get\('vorschau'\)\)location\.replace\('vorschau\.html'/);
   assert.match(html,/<meta name="robots" content="noindex">/);
   assert.doesNotMatch(html+js+css,/service_role|sb_secret_/);
