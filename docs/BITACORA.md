@@ -42,7 +42,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
   - das Werkzeug Work → Pages auf die neuen Tabellen umstellen;
   - ein Speicherobjekt aus dem ersten Einspielen ohne Eintrag (ältere Fassung einer Präsentation) — löschen nur mit Garis OK.
 - Riesgos o decisiones que necesitan a Gari: keine neuen; Zugänge legt er an.
-- PR: (folgt)
+- PR: #342
 
 ### 2026-12-16 · Terminplan-Assistent: vorgezogene Vorgänge ziehen den Projektbeginn mit · Claude
 - Qué cambió y por qué: Edgar Martínez bat den Assistenten im Terminplan, die LPH 5 im September beginnen zu lassen. Die Vorgänge wurden richtig vorgezogen, der Projektbeginn blieb aber am alten Datum; Ansicht und Druck zeigen den Plan erst ab dem Projektbeginn, die vorgezogenen Vorgänge fielen deshalb aus dem Bild. Jetzt zieht der Projektbeginn mit, wenn ein Vorgang davor zu liegen kommt (wie das Projektende schon bisher nach hinten mitging); später beginnen verschiebt ihn nicht. Vorschau und Bestätigung nennen die Änderung («Projektbeginn 02.11.2026 → 01.09.2026»). Gari: «te doy el ok».
