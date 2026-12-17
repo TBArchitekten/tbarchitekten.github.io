@@ -1,6 +1,8 @@
 // Chromium · Pages im Office (17.12.2026, Gari: «hazlo como tú propones», «Adelante con pages»). Die neue Seite liest alles
 // über die Tür (pages-tuer). Hier eine nachgebaute Tür mit den echten Regeln aus logik.mjs: die Bauherrschaft sieht nur
-// Veröffentlichtes, das Büro alles mit Schaltern, Bearbeiten und der Ansicht «als Bauherrschaft». Kein Netz, keine Produktion.
+// Veröffentlichtes, das Büro alles mit Schaltern, Bearbeiten und der Ansicht «als Bauherrschaft». Seit dem zweiten Umbau
+// (17.12.2026, 14:59): Menü wie im Office links, keine Kopfzeile, Start nur mit den Startbildern, Pläne wie die
+// Mustermappe mit Vollbild. Kein Netz, keine Produktion.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
@@ -8,7 +10,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {filtern,termineAus} from '../../supabase/functions/pages-tuer/logik.mjs';
+import {filtern,termineAus,startbilderAus} from '../../supabase/functions/pages-tuer/logik.mjs';
 
 const root=fileURLToPath(new URL('../../',import.meta.url));
 const fake=fs.readFileSync(new URL('./fixtures/fake-supabase-pages.js',import.meta.url),'utf8');
@@ -31,7 +33,7 @@ const PLAN={project:{name:'Testhaus',phase:'LPH 3',start:'2026-09-01',end:'2027-
   {id:2,name:'Interne Prüfung',start:'2027-01-05',end:'2027-01-25',category:'qa',group:'g2',note:'nur intern'},
   {id:3,name:'Abgabe Entwurf',start:'2027-03-01',end:'2027-03-01',type:'milestone',category:'arch',group:'g1'}]};
 const ROH={
-  seite:{titel:'Haus am See',ort:'Seestraße 1, Musterstadt',phase:'LPH 2 · Vorentwurf',titelbild:bild('titel'),
+  seite:{titel:'Haus am See',ort:'Seestraße 1, Musterstadt',phase:'LPH 2 · Vorentwurf',titelbild:bild('titel'),startbilder:['m1','m3'],
     bereiche:{plaene:true,termine:true,verlauf:true,dokumente:true,bilder:true,kontakt:true,kosten:true},links:[{titel:'360°-Rundgang',url:'https://example.org/rundgang'}],
     kontakt:{buero:{name:'Musterbüro Architekten',adresse:'Musterstraße 1, 00000 Musterstadt',telefon:'+49 000 000000'},personen:[{rolle:'Projektleitung',name:'Pat Muster',mail:'pl@example.org'}]}},
   staende:[{id:S1,titel:'Vorentwurf · Abgabe',art:'praesentation',datum:'2026-10-27',...pub},
@@ -57,9 +59,12 @@ function antwort(token,body){
   if(body.aktion==='datei')return {url:'https://files.example.org/datei.pdf',name:'datei.pdf'};
   const sicht=token.startsWith('office')?'buero':'bauherr';
   const f=filtern({sicht,seite:ROH.seite,staende:ROH.staende,plaene:ROH.plaene,indizes:ROH.indizes,medien:ROH.medien,verlauf:ROH.verlauf,kosten:ROH.kosten});
-  return {sicht,bearbeiten:sicht==='buero',projekt:{id:PID,nummer:'0000',name:'Testhaus'},seite:ROH.seite,termine:termineAus(PLAN,sicht),...f};
+  // wie die Tür: Startbilder nur, soweit die Person sie sehen darf; das Büro bekommt die Schalter dazu
+  const sb=startbilderAus({sicht,seite:ROH.seite,medien:ROH.medien,staende:ROH.staende}).map(m=>({id:m.id,titel:m.titel,bild:m.vorschau,
+    ...(sicht==='buero'?{stand_id:m.stand_id,veroeffentlicht:m.veroeffentlicht,fuer_bauherr:m.fuer_bauherr,fuer_fachplanung:m.fuer_fachplanung}:{})}));
+  return {sicht,bearbeiten:sicht==='buero',projekt:{id:PID,nummer:'0000',name:'Testhaus'},seite:{...ROH.seite,startbilder:sb},termine:termineAus(PLAN,sicht),...f};
 }
-async function zu(page,v){await page.click(`a[href="#${v}"]`);await page.waitForSelector(`#v-${v}:not(.hidden)`)}
+async function zu(page,v){await page.click(`#tabs a[href="#${v}"]`);await page.waitForSelector(`#v-${v}:not(.hidden)`)}
 async function seite(sitzung,breite=1280){
   const page=await browser.newPage({viewport:{width:breite,height:900}});
   const fehler=[];page.on('pageerror',e=>fehler.push(e.message));
@@ -71,26 +76,44 @@ async function seite(sitzung,breite=1280){
   await page.route(/files\.example\.org/,r=>r.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200"><rect width="300" height="200" fill="#ccc"/></svg>'}));
   return {page,fehler,aufrufe};
 }
+const sichtbar=(page,sel)=>page.$eval(sel,e=>!!(e.offsetWidth||e.offsetHeight||e.getClientRects().length)).catch(()=>false);
 
-test('Pages: die Bauherrschaft sieht nur Veröffentlichtes, mit Planstand, Film, Kosten und Kontakt',async()=>{
+test('Pages: die Bauherrschaft sieht nur ihr Projekt und nur Veröffentlichtes; Start nur mit dem Bild, ohne Kopfzeile',async()=>{
   const {page,fehler,aufrufe}=await seite({pages:{access_token:'pages-token',user:{id:'u1',email:'ana@example.org',user_metadata:{}}}});
   await page.goto(adresse('pages/'));
   await page.waitForSelector('#app:not(.hidden)');
-  assert.equal(await page.textContent('#heroTitel'),'Haus am See');
-  const karten=await page.textContent('#startKarten');
-  assert.match(karten,/Aktueller Planstand/);assert.match(karten,/Vorentwurf · Abgabe/);assert.match(karten,/Film zum Vorentwurf/);assert.match(karten,/1\.428\.000\s€/);
-  assert.equal(await page.isVisible('#bearbBtn'),false,'kein Bearbeiten für die Bauherrschaft');
-  const tabs=await page.textContent('#tabs');for(const t of ['Pläne','Kosten','Verlauf','Dokumente','Bilder','Kontakt'])assert.match(tabs,new RegExp(t));
+  // Menü wie im Office: Seitenleiste mit dem Projekt, keine Kopfzeile, keine Projektliste bei einem Projekt
+  assert.equal(await page.$('header'),null,'keine Kopfzeile');
+  assert.equal(await page.textContent('#projektName'),'Haus am See');
+  assert.equal(await sichtbar(page,'#projektPfeil'),false,'ein Projekt: keine Wahl');
+  assert.equal(await sichtbar(page,'#alsBox'),false);assert.equal(await sichtbar(page,'#bearbBtn'),false);
+  // Start: nur das veröffentlichte Startbild, ganz (eigene Proportion), keine Karten
+  assert.equal(await page.locator('#buehne img.folie').count(),1,'das unveröffentlichte Startbild fehlt');
+  assert.equal(await page.locator('#v-start .card').count(),0,'keine Karten auf dem Start');
+  assert.equal(await page.$eval('#buehne img.folie',i=>getComputedStyle(i).objectFit),'contain');
+  await page.waitForFunction(()=>document.querySelector('#buehne').style.aspectRatio==='300 / 200');
+  const tabs=await page.textContent('#tabs');for(const t of ['Start','Pläne','Termine','Kosten','Verlauf','Dokumente','Bilder','Kontakt'])assert.match(tabs,new RegExp(t));
   assert.doesNotMatch(tabs,/Modell/);
-  await zu(page,'termine');
-  const t=await page.textContent('#termine');assert.match(t,/Entscheidung Fassade/);assert.match(t,/Abgabe Entwurf/);assert.doesNotMatch(t,/Interne Prüfung/);
+  // Pläne wie die Mustermappe: schmale Liste, der Plan groß, ‹ › und Vollbild mit Pfeiltasten
   await zu(page,'plaene');
   assert.equal(await page.locator('#standWahl option').count(),1,'der unveröffentlichte Vorabzug fehlt');
-  assert.equal(await page.locator('.pitem').count(),2);
+  assert.equal(await page.locator('.pl-eintrag').count(),2);
   assert.doesNotMatch(await page.textContent('#planDetail'),/VA01/);
+  assert.match(await page.textContent('.pl-titel'),/Grundriss EG/);
+  await page.click('[data-planschritt="1"]');assert.match(await page.textContent('.pl-titel'),/Ansicht Süd/);
+  await page.keyboard.press('ArrowLeft');assert.match(await page.textContent('.pl-titel'),/Grundriss EG/);
+  await page.click('.pl-buehne img');await page.waitForSelector('#vollbild[open]');
+  assert.equal(await page.textContent('#vbTitel'),'Grundriss EG');assert.equal(await page.textContent('#vbZaehler'),'1 von 2');
+  await page.keyboard.press('ArrowRight');assert.equal(await page.textContent('#vbTitel'),'Ansicht Süd');
+  await page.click('#vbGroesser');assert.match(await page.$eval('#vbBild',i=>i.style.transform),/scale\(/);
+  await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.querySelector('#vollbild').open);
+  await zu(page,'termine');
+  const t=await page.textContent('#termine');assert.match(t,/Entscheidung Fassade/);assert.match(t,/Abgabe Entwurf/);assert.doesNotMatch(t,/Interne Prüfung/);
   await zu(page,'bilder');
   assert.doesNotMatch(await page.textContent('#bilder'),/Unveröffentlichte Studie/);
   assert.match(await page.textContent('#bilder'),/360°-Rundgang/);
+  await page.click('[data-bild="m1"]');await page.waitForSelector('#vollbild[open]');assert.equal(await page.textContent('#vbTitel'),'Perspektive außen 1');
+  await page.keyboard.press('Escape');
   await zu(page,'verlauf');assert.doesNotMatch(await page.textContent('#verlauf'),/Interne Notiz/);
   await zu(page,'dokumente');assert.equal(await page.textContent('#dokumente .dtyp'),'XLSX','ohne Vorschau die Dateiart');
   assert.equal(await page.locator('#dokumente img[src=""]').count(),0);
@@ -102,41 +125,62 @@ test('Pages: die Bauherrschaft sieht nur Veröffentlichtes, mit Planstand, Film,
   await page.close();
 });
 
-test('Pages: das Büro sieht alles, bearbeitet mit Schaltern und sieht die Seite als Bauherrschaft',async()=>{
+test('Pages: das Büro wählt Startbilder, bearbeitet mit Schaltern und sieht die Seite als Bauherrschaft',async()=>{
   const {page,fehler}=await seite({office:{access_token:'office-token',user:{id:'u-office',email:'pl@bernhardarchitekten.com',user_metadata:{}}}});
-  await page.goto(adresse('pages/#plaene'));
-  await page.waitForSelector('#v-plaene:not(.hidden)');
+  await page.goto(adresse('pages/'));
+  await page.waitForSelector('#app:not(.hidden)');
+  assert.equal(await sichtbar(page,'#alsBox'),true);assert.equal(await sichtbar(page,'#bearbBtn'),true);
+  // zwei Startbilder wechseln sich ab; ein Punkt wählt das Bild
+  assert.equal(await page.locator('#buehne .punkte button').count(),2);
+  await page.click('#buehne .punkte button:nth-child(2)');
+  assert.equal(await page.$eval('#buehne img.folie:nth-child(2)',i=>i.classList.contains('an')),true);
+  await page.click('#bearbBtn');await page.waitForSelector('#startWerkzeug:not(.hidden)');
+  await page.click('[data-aktion="startbilder"]');await page.waitForSelector('#sbRaster .sb-bild');
+  assert.equal(await page.locator('#sbRaster .sb-bild').count(),3,'alle Bilder, keine Filme');
+  assert.equal(await page.textContent('#sbRaster [data-sb="m3"] .sb-nr'),'2');
+  await page.click('#sbRaster [data-sb="m2"]');assert.equal(await page.textContent('#sbRaster [data-sb="m2"] .sb-nr'),'3');
+  await page.click('#dlgKnoepfe button.b');
+  await page.waitForFunction(()=>window.__schreiben.some(w=>w.tabelle==='office_pages_seiten'));
+  assert.deepEqual((await page.evaluate(()=>window.__schreiben.find(w=>w.tabelle==='office_pages_seiten'))).werte,{startbilder:['m1','m3','m2']});
+  // Pläne: der Vorabzug mit Schaltern
+  await zu(page,'plaene');
   assert.equal(await page.locator('#standWahl option').count(),2,'das Büro sieht auch den Vorabzug');
-  assert.equal(await page.isVisible('#bearbBtn'),true);
-  await page.click('#bearbBtn');
-  await page.waitForSelector('#standInfo .schalter');
   await page.selectOption('#standWahl',S2);
   assert.match(await page.textContent('#planDetail'),/VA01/);
   await page.click('#standInfo input[data-s$="|veroeffentlicht"]');
-  await page.waitForFunction(()=>window.__schreiben.length>0);
-  const w=await page.evaluate(()=>window.__schreiben[0]);
-  assert.equal(w.tabelle,'office_pages_staende');assert.deepEqual(w.werte,{veroeffentlicht:true});
+  await page.waitForFunction(()=>window.__schreiben.some(w=>w.tabelle==='office_pages_staende'));
+  assert.deepEqual((await page.evaluate(()=>window.__schreiben.find(w=>w.tabelle==='office_pages_staende'))).werte,{veroeffentlicht:true});
   await zu(page,'bilder');assert.match(await page.textContent('#bilder'),/Unveröffentlichte Studie/);
   await zu(page,'termine');assert.match(await page.textContent('#termine'),/Interne Prüfung/,'das Büro sieht den ganzen Terminplan');
   await page.selectOption('#alsWahl','bauherr');
+  assert.equal(await sichtbar(page,'#bearbBtn'),false);
   assert.doesNotMatch(await page.textContent('#termine'),/Interne Prüfung/,'als Bauherrschaft nur deren Vorgänge');
   assert.match(await page.textContent('#termine'),/Entscheidung Fassade/);
-  await zu(page,'bilder');
-  assert.equal(await page.isVisible('#bearbBtn'),false);
-  assert.doesNotMatch(await page.textContent('#bilder'),/Unveröffentlichte Studie/);
+  await zu(page,'bilder');assert.doesNotMatch(await page.textContent('#bilder'),/Unveröffentlichte Studie/);
+  await zu(page,'start');assert.equal(await page.locator('#buehne img.folie').count(),1,'als Bauherrschaft nur das veröffentlichte Startbild');
+  // Leiste auf Symbole reduzieren wie im Office; bleibt nach dem Neuladen so
+  await page.click('#leisteKlapp');
+  assert.equal(await page.evaluate(()=>document.body.classList.contains('leiste-zu')),true);
+  assert.equal(await sichtbar(page,'#tabs .nav-label'),false);
+  await page.reload();await page.waitForSelector('#app:not(.hidden)');
+  assert.equal(await page.evaluate(()=>document.body.classList.contains('leiste-zu')),true);
   assert.deepEqual(fehler,[]);
   await page.close();
 });
 
-test('Pages: Anmeldung führt Büro-Adressen zum Office und alle anderen zu Pages; Telefon ohne Querrollen',async()=>{
+test('Pages: Anmeldung führt Büro-Adressen zum Office und alle anderen zu Pages; Telefon mit einer Zeile oben und «⋯»',async()=>{
   const {page,fehler}=await seite({},390);
   await page.goto(adresse('pages/'));
   await page.waitForSelector('#anmeldung:not(.hidden)');
   await page.fill('#anmMail','ana@example.org');await page.fill('#anmPasswort','geheim-passwort');await page.click('#anmFormular button.b');
   await page.waitForSelector('#app:not(.hidden)');
   assert.deepEqual(await page.evaluate(()=>window.__anmeldungMit),['pages:ana@example.org']);
+  const oben=await page.$eval('#leiste',e=>e.getBoundingClientRect().height);assert.ok(oben<=60,`eine Zeile oben (${oben} px)`);
   for(const v of ['start','plaene','bilder','kosten']){await page.evaluate(h=>location.hash=h,v);await page.waitForSelector(`#v-${v}:not(.hidden)`);
     const [sw,iw]=await page.evaluate(()=>[document.documentElement.scrollWidth,innerWidth]);assert.ok(sw<=iw,`${v}: ${sw} > ${iw}`)}
+  assert.equal(await sichtbar(page,'#abmelden'),false,'Abmelden steckt unter «⋯»');
+  await page.click('#mehrKnopf');assert.equal(await sichtbar(page,'#abmelden'),true);
+  assert.match(await page.textContent('#untenProjekt'),/Haus am See/);
   await page.click('#abmelden');await page.waitForSelector('#anmeldung:not(.hidden)');
   await page.fill('#anmMail','pl@bernhardarchitekten.com');await page.fill('#anmPasswort','geheim-passwort');await page.click('#anmFormular button.b');
   await page.waitForSelector('#app:not(.hidden)');

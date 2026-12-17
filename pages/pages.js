@@ -24,6 +24,27 @@ const STUFE={kostenrahmen:'Kostenrahmen',kostenschaetzung:'Kostenschätzung',kos
 const VART={planstand:'Planstand',termin:'Termin',entscheidung:'Entscheidung',besuch:'Besuch',meilenstein:'Meilenstein',sonstiges:'Projekt'};
 const BEREICHE=[['plaene','Pläne'],['termine','Termine'],['kosten','Kosten'],['verlauf','Verlauf'],['dokumente','Dokumente'],['bilder','Bilder'],['modell','Modell'],['kontakt','Kontakt']];
 
+// Symbole im Strich des Office (app/shell.js, app/work-lens.js), damit Pages und Office ein System bleiben.
+const svg=p=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'+p+'</svg>';
+const ICON={
+  start:svg('<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>'),
+  plaene:svg('<path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20z"/><path d="M9 4v13.5M15 6.5V20"/>'),
+  modell:svg('<path d="m12 2 9 5v10l-9 5-9-5V7z"/><path d="m3 7 9 5 9-5M12 12v10"/>'),
+  termine:svg('<path d="M3 3v18h18"/><path d="M7 8h6M10 12h7M8 16h5"/>'),
+  kosten:svg('<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8"/><path d="M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01"/>'),
+  verlauf:svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+  dokumente:svg('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>'),
+  bilder:svg('<path d="M18 22H4a2 2 0 0 1-2-2V6"/><path d="m22 13-1.3-1.3a2.4 2.4 0 0 0-3.4 0L11 18"/><circle cx="12" cy="8" r="2"/><rect width="16" height="16" x="6" y="2" rx="2"/>'),
+  kontakt:svg('<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="11" r="2.5"/><path d="M5.5 17a3.5 3.5 0 0 1 7 0"/><path d="M15 9h3"/><path d="M15 13h3"/>')
+};
+// Kürzel wie in der Seitenleiste des Office: Anfangsbuchstaben der ersten zwei großgeschriebenen Wörter.
+function kuerzel(name){
+  const woerter=String(name||'').split(/[\s·\-–]+/).filter(w=>/\p{L}/u.test(w));
+  const gross=woerter.filter(w=>/^\p{Lu}/u.test(w)),wahl=gross.length>1?gross:woerter;
+  const k=wahl.length>1?wahl[0].match(/\p{L}/u)[0]+wahl[1].match(/\p{L}/u)[0]:(wahl[0]||'').replace(/[^\p{L}\p{N}]/gu,'').slice(0,2);
+  return k.toLocaleUpperCase('de-DE')||'·';
+}
+
 let konto=null,projekte=[],ohneSeite=0,projektId=null,P=null,ROH=null,bearb=false,ansichtAls='buero';
 const Z={stand:null,plan:null,gruppe:'alle',vgl:false,album:'alle'};
 
@@ -95,11 +116,22 @@ async function start(){
   if(!projekte.length){$('#laden').innerHTML=ohneSeite?'Ihre Projektseite ist noch auf der bisherigen Seite: <a class="lnk" href="alt.html">zur bisherigen Seite</a>.':'Für Ihren Zugang ist noch keine Projektseite freigegeben.';return}
   const q=new URLSearchParams(location.search).get('projekt');let zuletzt=null;try{zuletzt=localStorage.getItem('tba-pages-projekt')}catch{}
   projektId=(projekte.find(p=>p.id===q)||projekte.find(p=>p.id===zuletzt)||projekte[0]).id;
-  const w=$('#projektWahl');w.innerHTML=projekte.map(p=>`<option value="${p.id}">${esc(p.titel)}</option>`).join('')+(ohneSeite?'<option value="alt">Weitere Projekte (bisherige Seite)</option>':'');
-  w.value=projektId;w.classList.toggle('hidden',projekte.length+(ohneSeite?1:0)<2);
+  projektMenue();
   await laden();
 }
-$('#projektWahl').addEventListener('change',async e=>{if(e.target.value==='alt'){location.href='alt.html';return}projektId=e.target.value;Object.assign(Z,{stand:null,plan:null,gruppe:'alle',vgl:false,album:'alle'});await laden();location.hash='start'});
+// Mehrere Projekte nur, wenn die Person mehrere Zugänge hat; dann wählt man sie wie im Office oben in der Leiste.
+const mehrereProjekte=()=>projekte.length+(ohneSeite?1:0)>1;
+function projektMenue(){
+  const m=mehrereProjekte();$('#projektKnopf').classList.toggle('wahl',m);$('#projektPfeil').classList.toggle('hidden',!m);
+  $('#projektMenue').innerHTML=projekte.map(p=>`<button type="button" data-projekt="${esc(p.id)}" aria-current="${p.id===projektId}"><span class="projekt-chip" aria-hidden="true">${esc(kuerzel(p.titel))}</span><span>${esc(p.titel)}${p.phase?`<br><span class="meta">${esc(p.phase)}</span>`:''}</span></button>`).join('')+(ohneSeite?'<a href="alt.html">Weitere Projekte (bisherige Seite)</a>':'');
+}
+function menueZu(){$('#projektMenue').classList.add('hidden');$('#projektKnopf').setAttribute('aria-expanded','false');$('#leiste').classList.remove('mehr-offen');$('#mehrKnopf').setAttribute('aria-expanded','false')}
+$('#projektKnopf').addEventListener('click',e=>{e.stopPropagation();if(!mehrereProjekte())return;const zu=$('#projektMenue').classList.toggle('hidden');$('#projektKnopf').setAttribute('aria-expanded',String(!zu))});
+$('#mehrKnopf').addEventListener('click',e=>{e.stopPropagation();const auf=$('#leiste').classList.toggle('mehr-offen');$('#mehrKnopf').setAttribute('aria-expanded',String(auf))});
+$('#leisteKlapp').addEventListener('click',()=>{const zu=document.body.classList.toggle('leiste-zu');try{localStorage.setItem('tba-pages-leiste',zu?'zu':'offen')}catch{}});
+try{if(localStorage.getItem('tba-pages-leiste')==='zu')document.body.classList.add('leiste-zu')}catch{}
+document.addEventListener('click',e=>{if(!e.target.closest('#projekt,#leisteUnten,#mehrKnopf'))menueZu()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')menueZu()});
 async function laden(){
   try{P=await tuer('seite',{projekt:projektId})}catch(e){$('#laden').classList.remove('hidden');$('#laden').textContent='Die Projektseite konnte nicht geladen werden.';return}
   try{localStorage.setItem('tba-pages-projekt',projektId)}catch{}
@@ -120,7 +152,8 @@ function alsSicht(roh,sicht){
     plaene:roh.plaene.map(p=>({...p,indizes:p.indizes.filter(i=>ids.has(i.stand_id))})).filter(p=>p.indizes.length),
     medien:roh.medien.filter(m=>frei(m)&&an(bereichVon(m))&&(!m.stand_id||ids.has(m.stand_id))),
     verlauf:an('verlauf')?roh.verlauf.filter(frei):[],kosten:an('kosten')?roh.kosten.filter(frei):[],
-    termine:an('termine')?termineFuer(roh.termine,sicht):null,seite:{...roh.seite,kontakt:an('kontakt')?roh.seite.kontakt:{}}};
+    termine:an('termine')?termineFuer(roh.termine,sicht):null,
+    seite:{...roh.seite,kontakt:an('kontakt')?roh.seite.kontakt:{},startbilder:(roh.seite.startbilder||[]).filter(b=>frei(b)&&(!b.stand_id||ids.has(b.stand_id)))}};
 }
 // Wie termineAus in der Tür: Bauherrschaft Vorgänge «ag» und «bau», Fachplanung dazu «fach» und «arch»; Meilensteine immer.
 const KATEGORIEN={bauherr:['ag','bau'],fachplanung:['fach','arch','ag','bau']};
@@ -128,7 +161,7 @@ function termineFuer(t,sicht){
   if(!t)return null;const v=(t.vorgaenge||[]).filter(x=>x.typ==='meilenstein'||(KATEGORIEN[sicht]||[]).includes(x.kategorie));
   return {...t,vorgaenge:v,gruppen:(t.gruppen||[]).filter(g=>v.some(x=>x.gruppe===g.id))};
 }
-function anwenden(){P=alsSicht(ROH,ansichtAls);$('#alsWahl').classList.toggle('hidden',ROH?.sicht!=='buero');$('#alsWahl').value=ansichtAls}
+function anwenden(){P=alsSicht(ROH,ansichtAls);$('#alsBox').classList.toggle('hidden',ROH?.sicht!=='buero');$('#alsWahl').value=ansichtAls}
 $('#alsWahl').addEventListener('change',e=>{ansichtAls=e.target.value;if(ansichtAls!=='buero')bearb=false;anwenden();zeigen()});
 
 /* ---------- Ansichten ---------- */
@@ -153,42 +186,48 @@ function hat(v){
 function aktuell(){const h=location.hash.slice(1);return VIEWS.some(v=>v[0]===h)&&hat(h)?h:'start'}
 function zeigen(){
   if(!P)return;const cur=aktuell();
-  $('#kopfTitel').textContent=P.seite.titel;$('#kopfZeile').textContent=[P.seite.phase,P.seite.ort].filter(Boolean).join(' · ');
-  document.title=P.seite.titel+' · Pages';
+  const s=P.seite,zeile=[s.phase,s.ort].filter(Boolean).join(' · ');
+  $('#projektName').textContent=s.titel;$('#projektZeile').textContent=zeile;$('#projektChip').textContent=kuerzel(s.titel);$('#projektKnopf').title=s.titel;
+  $('#untenProjekt').innerHTML=`<b>${esc(s.titel)}</b>${esc(zeile)}`;
+  document.title=s.titel+' · Pages';
   $('#bearbBtn').classList.toggle('hidden',!(P.bearbeiten&&konto?.art==='office'&&ansichtAls==='buero'));$('#bearbBtn').setAttribute('aria-pressed',String(bearb));
-  $('#tabs').innerHTML=VIEWS.filter(v=>hat(v[0])).map(v=>`<a href="#${v[0]}" ${v[0]===cur?'aria-current="page"':''}>${v[1]}</a>`).join('');
+  $('#tabs').innerHTML=VIEWS.filter(v=>hat(v[0])).map(v=>`<a class="nav-item" href="#${v[0]}" title="${v[1]}" ${v[0]===cur?'aria-current="page"':''}><span class="nav-icon">${ICON[v[0]]||''}</span><span class="nav-label">${v[1]}</span></a>`).join('');
   VIEWS.forEach(v=>$('#v-'+v[0]).classList.toggle('hidden',v[0]!==cur));
+  if(cur!=='start')stoppeWechsel();
   R[cur]?.();
 }
-addEventListener('hashchange',()=>{zeigen();scrollTo(0,0)});
+addEventListener('hashchange',()=>{menueZu();zeigen();scrollTo(0,0)});
 $('#bearbBtn').addEventListener('click',()=>{bearb=!bearb;zeigen()});
 
 const R={};
 const schalter=(tab,e)=>edit()?`<div class="schalter"><label><input type="checkbox" data-s="${tab}|${e.id}|veroeffentlicht" ${e.veroeffentlicht?'checked':''}> veröffentlicht</label><label><input type="checkbox" data-s="${tab}|${e.id}|fuer_bauherr" ${e.fuer_bauherr?'checked':''}> Bauherrschaft</label><label><input type="checkbox" data-s="${tab}|${e.id}|fuer_fachplanung" ${e.fuer_fachplanung?'checked':''}> Fachplanung</label></div>`:'';
 const nichtVeroeffentlicht=e=>edit()&&e.veroeffentlicht===false?' <span class="chip at">nicht veröffentlicht</span>':'';
 
+// Start (Gari, 17.12.2026): nur das Bild – ganz, in seiner Proportion, über die ganze Breite – oder mehrere im Wechsel.
+let wechsel=null;
+const stoppeWechsel=()=>{clearInterval(wechsel);wechsel=null};
 R.start=()=>{
-  const s=P.seite;
-  $('#heroBild').src=s.titelbild||'';$('#heroBild').classList.toggle('hidden',!s.titelbild);
-  $('#heroTitel').textContent=s.titel;$('#heroOrt').textContent=s.ort||'';$('#heroPhase').textContent=s.phase||P.projekt.name;$('#heroPhase').classList.toggle('hidden',!(s.phase||P.projekt.name));
-  $('#titelbildBtn').classList.toggle('hidden',!edit());
-  const k=[];
-  const st=P.staende[0];
-  if(st){const n=P.plaene.filter(p=>p.indizes.some(i=>i.stand_id===st.id)).length;
-    k.push(`<div class="card"><h2>Aktueller Planstand</h2><p style="margin-top:6px"><b>${esc(st.titel)}</b></p><p class="meta">${esc(STAND_ART[st.art]||'')}${st.datum?' · '+datum(st.datum):''} · ${n} ${n===1?'Plan':'Pläne'}</p><p style="margin-top:10px"><a class="lnk" href="#plaene">Pläne ansehen →</a></p></div>`)}
-  const film=medien(['video'])[0],vis=medien(['bild'])[0];
-  if(film)k.push(`<div class="card"><h2>${esc(film.titel)}</h2><button class="teaser" style="margin-top:10px" data-video="${film.id}" aria-label="Film abspielen"><img src="${esc(film.klein||film.vorschau||'')}" alt=""><span class="play"><span></span></span></button></div>`);
-  else if(vis)k.push(`<div class="card"><h2>Bilder</h2><a class="teaser" style="margin-top:10px" href="#bilder"><img src="${esc(vis.klein||vis.vorschau||vis.url||'')}" alt=""></a></div>`);
-  const ko=P.kosten[0];
-  if(ko)k.push(`<div class="card"><h2>${esc(STUFE[ko.stufe]||'Kosten')}</h2><p style="margin-top:6px;font-size:26px;font-weight:700">${euro(ko.gesamt_brutto??ko.gesamt_netto)}</p><p class="meta">${ko.gesamt_brutto!=null?'brutto':'netto'}${ko.datum?' · Stand '+datum(ko.datum):''}${ko.freigegeben_am?' · freigegeben '+datum(ko.freigegeben_am):''}</p><p style="margin-top:10px"><a class="lnk" href="#kosten">Zu den Kosten →</a></p></div>`);
-  if(P.verlauf.length)k.push(`<div class="card"><h2>Neu</h2>${P.verlauf.slice(0,3).map(v=>{const d=v.datum?new Date(v.datum+'T12:00:00'):null;return `<div class="li"><span class="dt"><b>${d?String(d.getDate()).padStart(2,'0'):''}</b>${d?d.toLocaleDateString('de-DE',{month:'short'}):''}</span><span><b style="font-weight:600">${esc(v.titel)}</b><br><span class="meta">${esc(VART[v.art]||'')}</span></span></div>`}).join('')}<p style="margin-top:6px"><a class="lnk" href="#verlauf">Ganzer Verlauf →</a></p></div>`);
-  const t=(P.termine?.vorgaenge||[]).filter(v=>v.end>=heute()).slice(0,3);
-  if(t.length)k.push(`<div class="card"><h2>Als Nächstes</h2>${t.map(v=>{const d=new Date(v.start+'T12:00:00');return `<div class="li"><span class="dt"><b>${String(d.getDate()).padStart(2,'0')}</b>${d.toLocaleDateString('de-DE',{month:'short'})}</span><span><b style="font-weight:600">${esc(v.name)}</b><br><span class="meta">${datum(v.start)}${v.end!==v.start?' bis '+datum(v.end):''}</span></span></div>`}).join('')}</div>`);
-  const pl=(s.kontakt?.personen||[])[0];
-  if(pl)k.push(`<div class="card"><h2>Ihr Kontakt</h2><p style="margin-top:6px"><b>${esc(pl.name)}</b></p><p class="meta">${esc(pl.rolle||'')}</p>${pl.mail?`<p style="margin-top:6px"><a class="lnk" href="mailto:${esc(pl.mail)}">${esc(pl.mail)}</a></p>`:''}</div>`);
-  if(edit())k.push(`<div class="card bearbeiten"><h2>Seite</h2><p class="meta" style="margin-top:4px">Titel, Ort, Phase und welche Bereiche die Bauherrschaft sieht.</p><div class="row" style="margin-top:10px"><button data-aktion="seite">Seite bearbeiten</button></div></div>`);
-  $('#startKarten').innerHTML=k.join('')||'<p class="leer">Noch nichts veröffentlicht.</p>';
+  stoppeWechsel();
+  const s=P.seite,b=$('#buehne');
+  const liste=(s.startbilder||[]).filter(x=>x.bild);
+  if(!liste.length&&s.titelbild)liste.push({id:'titelbild',titel:s.titel,bild:s.titelbild});
+  $('#startWerkzeug').classList.toggle('hidden',!edit());
+  if(!liste.length){b.className='buehne leer';b.removeAttribute('style');
+    b.innerHTML=`<div><b>${esc(s.titel)}</b>${edit()?'<p class="meta" style="margin-top:10px">Noch kein Startbild. Mit «Startbilder wählen» ein oder mehrere Bilder aus «Bilder» wählen.</p>':''}</div>`;return}
+  b.className='buehne';
+  b.innerHTML=liste.map((x,i)=>`<img class="folie${i===0?' an':''}" src="${esc(x.bild)}" alt="${i===0?esc(s.titel):''}">`).join('')+
+    (liste.length>1?`<div class="punkte">${liste.map((x,i)=>`<button type="button" data-folie="${i}" aria-label="Bild ${i+1} von ${liste.length}" aria-current="${i===0}"></button>`).join('')}</div>`:'');
+  // Die Bühne nimmt die Proportion des ersten Bildes an; so bleibt es ganz, ohne Ränder und ohne Beschnitt.
+  const erstes=b.querySelector('img');const mass=()=>{if(erstes.naturalWidth)b.style.aspectRatio=`${erstes.naturalWidth} / ${erstes.naturalHeight}`};
+  if(erstes.complete)mass();else erstes.addEventListener('load',mass,{once:true});
+  if(liste.length>1&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+    wechsel=setInterval(()=>{if(!document.hidden&&!b.matches(':hover'))folie(1)},6500);
 };
+function folie(schritt,ziel){
+  const fs=[...$$('#buehne img.folie')];if(fs.length<2)return;
+  const jetzt=fs.findIndex(x=>x.classList.contains('an')),n=ziel??((jetzt+schritt+fs.length)%fs.length);
+  fs.forEach((x,i)=>x.classList.toggle('an',i===n));$$('#buehne .punkte button').forEach((x,i)=>x.setAttribute('aria-current',String(i===n)));
+}
 
 /* Pläne */
 function standVon(id){return P.staende.find(s=>s.id===id)}
@@ -199,52 +238,67 @@ function fassung(plan,stand){
   for(const i of plan.indizes){const s=standVon(i.stand_id);if(!s)continue;if(standZeit(s)<=bis&&(!beste||standZeit(s)>=standZeit(standVon(beste.stand_id))))beste=i}
   return beste;
 }
+let planSicht=[];
 R.plaene=()=>{
   if(!Z.stand||!standVon(Z.stand))Z.stand=P.staende[0]?.id||null;
   const stand=standVon(Z.stand);
   $('#standWahl').innerHTML=P.staende.map(s=>`<option value="${s.id}">${esc(s.titel)} · ${esc(STAND_ART[s.art]||'')}${s.datum?' · '+datum(s.datum):''}</option>`).join('')||'<option>Noch kein Planstand</option>';
   if(stand)$('#standWahl').value=stand.id;
-  $('#standInfo').innerHTML=(stand?.notiz?`<p class="meta" style="margin-bottom:10px">${esc(stand.notiz)}</p>`:'')+(stand&&edit()?`<div class="bearbeiten" style="margin:0 0 12px"><div class="row" style="justify-content:space-between"><b>${esc(stand.titel)}</b>${nichtVeroeffentlicht(stand)}</div>${schalter('office_pages_staende',stand)}<div class="row" style="margin-top:8px"><button data-aktion="plaene-hoch">Pläne in diesen Stand hochladen</button><button data-aktion="stand-neu">Neuer Planstand</button><button data-loeschen="office_pages_staende|${stand.id}">Planstand löschen</button></div></div>`:'')+(!stand&&edit()?`<div class="bearbeiten" style="margin:0 0 12px"><button class="b" data-aktion="stand-neu">Ersten Planstand anlegen</button></div>`:'');
+  $('#standInfo').innerHTML=(stand?.notiz?`<p class="meta" style="margin:-4px 0 10px">${esc(stand.notiz)}</p>`:'')+(stand&&edit()?`<div class="bearbeiten stand-leiste"><b>${esc(stand.titel)}</b>${nichtVeroeffentlicht(stand)}${schalter('office_pages_staende',stand)}<span class="row"><button data-aktion="plaene-hoch">Pläne hochladen</button><button data-aktion="stand-neu">Neuer Planstand</button><button data-loeschen="office_pages_staende|${stand.id}">Planstand löschen</button></span></div>`:'')+(!stand&&edit()?`<div class="bearbeiten"><button class="b" data-aktion="stand-neu">Ersten Planstand anlegen</button></div>`:'');
   const q=norm($('#planSuche').value);
   const zeilen=P.plaene.map(p=>({p,f:stand?fassung(p,stand):null})).filter(x=>x.f&&(!q||norm((x.p.nummer||'')+' '+x.p.titel).includes(q)));
   const gr=Object.keys(GRUPPEN).filter(g=>zeilen.some(x=>x.p.gruppe===g));
   if(Z.gruppe!=='alle'&&!gr.includes(Z.gruppe))Z.gruppe='alle';
-  $('#planFilter').innerHTML=gr.length>1?[['alle','Alle'],...gr.map(g=>[g,GRUPPEN[g]])].map(([g,t])=>`<button data-gruppe="${g}" aria-pressed="${g===Z.gruppe}">${t}</button>`).join(''):'';
-  const sicht=zeilen.filter(x=>Z.gruppe==='alle'||x.p.gruppe===Z.gruppe);
-  if(!sicht.some(x=>x.p.id===Z.plan))Z.plan=sicht[0]?.p.id||null;
+  $('#gruppeWahl').innerHTML=[['alle',`Alle Pläne (${zeilen.length})`],...gr.map(g=>[g,`${GRUPPEN[g]} (${zeilen.filter(x=>x.p.gruppe===g).length})`])].map(([g,t])=>`<option value="${g}">${esc(t)}</option>`).join('');
+  $('#gruppeWahl').value=Z.gruppe;$('#gruppeWahl').classList.toggle('hidden',gr.length<2);
+  planSicht=zeilen.filter(x=>Z.gruppe==='alle'||x.p.gruppe===Z.gruppe);
+  if(!planSicht.some(x=>x.p.id===Z.plan))Z.plan=planSicht[0]?.p.id||null;
   let html='',letzte='';
-  for(const {p,f} of sicht){
-    if(p.gruppe!==letzte&&Z.gruppe==='alle'&&gr.length>1){html+=`<p class="pgruppe">${GRUPPEN[p.gruppe]||''}</p>`;letzte=p.gruppe}
+  for(const {p,f} of planSicht){
+    if(p.gruppe!==letzte&&Z.gruppe==='alle'&&gr.length>1){html+=`<p class="pl-gruppe">${GRUPPEN[p.gruppe]||''}</p>`;letzte=p.gruppe}
     const alt=f.stand_id!==Z.stand;
-    html+=`<button class="pitem" data-plan="${p.id}" aria-current="${p.id===Z.plan}"><img src="${esc(f.klein||f.vorschau||'')}" alt="" loading="lazy"><span><span class="ti">${esc(p.titel)}</span><span class="meta">${[p.nummer,p.massstab,f.index_bez?'Index '+f.index_bez:''].filter(Boolean).map(esc).join(' · ')}${alt?' · unverändert seit '+datum(standVon(f.stand_id)?.datum):''}</span></span></button>`;
+    html+=`<button class="pl-eintrag" type="button" data-plan="${p.id}" aria-current="${p.id===Z.plan}"><img src="${esc(f.klein||f.vorschau||'')}" alt="" loading="lazy"><span class="ti">${esc(p.titel)}</span><span class="meta">${[p.massstab,f.index_bez?'Index '+f.index_bez:''].filter(Boolean).map(esc).join(' · ')}${alt?(p.massstab||f.index_bez?' · ':'')+'unverändert seit '+datum(standVon(f.stand_id)?.datum):''}</span></button>`;
   }
-  $('#planListe').innerHTML=html||'<p class="leer">Keine Pläne in diesem Planstand.</p>';
-  planDetail(sicht.find(x=>x.p.id===Z.plan));
+  $('#planListe').innerHTML=html||'<p class="meta" style="padding:8px">Keine Pläne in diesem Planstand.</p>';
+  planDetail();
 };
-function planDetail(x){
-  const box=$('#planDetail');
-  if(!x){box.innerHTML='<p class="meta">Plan wählen.</p>';return}
-  const {p,f}=x;const st=standVon(f.stand_id);
-  const mitBild=p.indizes.filter(i=>i.vorschau);
-  const vergleichbar=mitBild.length>1;
-  let bild=`<div class="pv"><img src="${esc(f.vorschau||f.klein||'')}" alt="${esc(p.titel)}" data-zoom="${f.id}"></div>`;
+function planDetail(){
+  const box=$('#planDetail'),i=planSicht.findIndex(x=>x.p.id===Z.plan),x=planSicht[i];
+  if(!x){box.innerHTML='';return}
+  const {p,f}=x,st=standVon(f.stand_id);
+  const mitBild=p.indizes.filter(j=>j.vorschau),vergleichbar=mitBild.length>1;
+  const angaben=[p.nummer,p.massstab,f.index_bez?'Index '+f.index_bez:'',[STAND_ART[st?.art]||'',st?.datum?datum(st.datum):''].filter(Boolean).join(' vom ')].filter(Boolean);
+  let buehne=`<div class="pl-buehne"><img src="${esc(f.vorschau||f.klein||'')}" alt="${esc(p.titel)}" data-vollbild title="Vollbild mit Zoom"></div>`,regler='';
   if(Z.vgl&&vergleichbar){
-    const neu=f.vorschau?f:mitBild[mitBild.length-1],alt=[...mitBild].reverse().find(i=>i.id!==neu.id&&standZeit(standVon(i.stand_id))<=standZeit(standVon(neu.stand_id)))||mitBild[0];
-    bild=`<div class="pv vgl"><img src="${esc(alt.vorschau)}" alt="Ältere Fassung"><img id="vglOben" src="${esc(neu.vorschau)}" alt="Neuere Fassung" style="mix-blend-mode:difference;opacity:1"></div>
-    <div class="row"><label class="meta row" style="gap:8px">Überblenden <input type="range" id="vglRegler" min="0" max="100" value="100"></label><label class="meta row" style="gap:6px"><input type="checkbox" id="vglDiff" checked> Unterschiede hervorheben</label></div>
-    <p class="meta" style="margin-top:6px">${esc(alt.index_bez||standVon(alt.stand_id)?.titel||'')} (${datum(standVon(alt.stand_id)?.datum)}) gegen ${esc(neu.index_bez||standVon(neu.stand_id)?.titel||'')} (${datum(standVon(neu.stand_id)?.datum)}). Mit «Unterschiede hervorheben» bleibt nur hell, was sich geändert hat.</p>`;
+    const neu=f.vorschau?f:mitBild[mitBild.length-1],alt=[...mitBild].reverse().find(j=>j.id!==neu.id&&standZeit(standVon(j.stand_id))<=standZeit(standVon(neu.stand_id)))||mitBild[0];
+    buehne=`<div class="pl-buehne"><div class="vgl"><img src="${esc(alt.vorschau)}" alt="Ältere Fassung"><img id="vglOben" src="${esc(neu.vorschau)}" alt="Neuere Fassung" style="mix-blend-mode:difference;opacity:1"></div></div>`;
+    regler=`<div class="row" style="margin-top:10px"><label class="meta row" style="gap:8px">Überblenden <input type="range" id="vglRegler" min="0" max="100" value="100"></label><label class="meta row" style="gap:6px"><input type="checkbox" id="vglDiff" checked> Unterschiede hervorheben</label><span class="meta">${esc(alt.index_bez||standVon(alt.stand_id)?.titel||'')} (${datum(standVon(alt.stand_id)?.datum)}) gegen ${esc(neu.index_bez||standVon(neu.stand_id)?.titel||'')} (${datum(standVon(neu.stand_id)?.datum)}); hell bleibt, was sich geändert hat.</span></div>`;
   }
-  box.innerHTML=`<div class="row" style="justify-content:space-between;align-items:flex-start"><div><p class="meta">${[p.nummer,p.massstab].filter(Boolean).map(esc).join(' · ')||esc(GRUPPEN[p.gruppe]||'')}</p><h2>${esc(p.titel)}</h2></div><span class="chip ${st?.art==='freigabe'?'ok':st?.art==='vorabzug'?'at':'bl'}">${esc([f.index_bez?'Index '+f.index_bez:'',STAND_ART[st?.art]||''].filter(Boolean).join(' · '))}</span></div>
-  ${vergleichbar?`<div class="row" style="margin-top:10px"><button data-vgl aria-pressed="${Z.vgl}">${Z.vgl?'Vergleich beenden':'Mit früherer Fassung vergleichen'}</button></div>`:''}
-  ${bild}
-  <div class="row"><button class="b" data-datei="plan|${f.id}|oeffnen">PDF öffnen</button><button data-datei="plan|${f.id}|laden">PDF laden</button><span class="meta">${esc(groesse(f.datei?.groesse))}</span></div>
-  <h3 style="margin-top:16px">Fassungen</h3><ol class="hist">${[...p.indizes].reverse().map(i=>{const s=standVon(i.stand_id);return `<li><span class="chip ${i.id===f.id?'bl':''}">${esc(i.index_bez||'–')}</span><span><b style="font-weight:600">${esc(s?.titel||'')}</b>${i.aenderung?`<br>${esc(i.aenderung)}`:''}<br><span class="meta">${esc(STAND_ART[s?.art]||'')}${s?.datum?' · '+datum(s.datum):''}</span>${edit()?` <button class="lnk" data-loeschen="office_pages_plan_indizes|${i.id}">Fassung löschen</button>`:''}</span></li>`}).join('')}</ol>`;
+  const fassungen=p.indizes.length>1||edit()?`<div class="pl-fassungen"><span class="meta">Fassungen:</span>${[...p.indizes].reverse().map(j=>{const s=standVon(j.stand_id);return `<button type="button" data-fassung-stand="${j.stand_id}" aria-pressed="${j.id===f.id}" title="${esc(s?.titel||'')}">${esc([j.index_bez||STAND_ART[s?.art]||'',s?.datum?datum(s.datum):''].filter(Boolean).join(' · '))}</button>${edit()?`<button type="button" class="lnk" data-loeschen="office_pages_plan_indizes|${j.id}">löschen</button>`:''}`}).join('')}</div>`:'';
+  box.innerHTML=`<div class="pl-leiste"><span class="pl-schritt"><button type="button" data-planschritt="-1" aria-label="Vorheriger Plan" ${i<=0?'disabled':''}>‹</button><span class="meta">${i+1} / ${planSicht.length}</span><button type="button" data-planschritt="1" aria-label="Nächster Plan" ${i>=planSicht.length-1?'disabled':''}>›</button></span>
+    <div class="pl-titel"><b>${esc(p.titel)}</b><span class="meta">${angaben.map(esc).join(' · ')}</span></div>
+    <span class="row">${vergleichbar?`<button type="button" data-vgl aria-pressed="${Z.vgl}">${Z.vgl?'Vergleich beenden':'Vergleichen'}</button>`:''}<button type="button" data-vollbild>Vollbild</button><button type="button" class="b" data-datei="plan|${f.id}|oeffnen">PDF öffnen</button><button type="button" data-datei="plan|${f.id}|laden">PDF laden</button></span></div>
+  ${buehne}${regler}${fassungen}`;
   const r=$('#vglRegler'),d=$('#vglDiff');
   if(r)r.oninput=()=>{$('#vglOben').style.opacity=r.value/100};
   if(d)d.onchange=()=>{$('#vglOben').style.mixBlendMode=d.checked?'difference':'normal'};
 }
+function planSchritt(n){const i=planSicht.findIndex(x=>x.p.id===Z.plan),j=i+n;if(j<0||j>=planSicht.length)return;Z.plan=planSicht[j].p.id;Z.vgl=false;R.plaene();
+  $('#planListe [aria-current=true]')?.scrollIntoView({block:'nearest',inline:'nearest'})}
+// Vollbild der Pläne: alle Pläne der Liste, ‹ › blättert, PDF öffnen und laden wie in der Ansicht.
+function planVollbild(){
+  const i=Math.max(0,planSicht.findIndex(x=>x.p.id===Z.plan));
+  vollbild(planSicht.map(({p,f})=>({titel:p.titel,meta:[p.nummer,p.massstab,f.index_bez?'Index '+f.index_bez:''].filter(Boolean).join(' · '),bild:f.vorschau||f.klein||'',
+    knoepfe:[['PDF öffnen',()=>datei('plan',f.id,'oeffnen'),true],['PDF laden',()=>datei('plan',f.id,'laden')]],plan:p.id})),i);
+}
 $('#standWahl').addEventListener('change',e=>{Z.stand=e.target.value;Z.vgl=false;R.plaene()});
+$('#gruppeWahl').addEventListener('change',e=>{Z.gruppe=e.target.value;Z.plan=null;R.plaene()});
 $('#planSuche').addEventListener('input',()=>R.plaene());
+// Pfeiltasten blättern in den Plänen, solange kein Feld und kein Fenster offen ist.
+document.addEventListener('keydown',e=>{
+  if(aktuell()!=='plaene'||$('#vollbild').open||$('#dlg').open||e.target.closest('input,select,textarea'))return;
+  if(e.key==='ArrowRight'){e.preventDefault();planSchritt(1)}else if(e.key==='ArrowLeft'){e.preventDefault();planSchritt(-1)}
+});
 
 /* Termine */
 R.termine=()=>{
@@ -296,16 +350,62 @@ R.bilder=()=>{
   if(alben.length>1)html+=`<div class="chips">${[['alle','Alle'],...alben.map(a=>[a,a])].map(([k,t])=>`<button data-album="${esc(k)}" aria-pressed="${k===Z.album}">${esc(t)}</button>`).join('')}</div>`;
   for(const a of alben.filter(a=>Z.album==='alle'||a===Z.album)){
     const it=l.filter(m=>(m.album||'Bilder')===a);
-    html+=`<h3 class="album">${esc(a)}</h3><div class="bg">${it.map(m=>`<div><button class="bild" ${m.art==='video'?`data-video="${m.id}"`:`data-bild="${m.id}"`} aria-label="${esc(m.titel)}"><img src="${esc(m.klein||m.vorschau||m.url||'')}" alt="" loading="lazy">${m.art==='video'?'<span class="play"><span></span></span>':''}<span class="t">${esc(m.titel)}</span></button>${nichtVeroeffentlicht(m)}${edit()?`<div class="bearbeiten">${schalter('office_pages_medien',m)}<div class="row" style="margin-top:6px">${m.art==='bild'?`<button data-titelbild="${m.id}">Als Titelbild</button>`:''}<button data-loeschen="office_pages_medien|${m.id}">Von der Seite nehmen</button></div></div>`:''}</div>`).join('')}</div>`;
+    html+=`<h3 class="album">${esc(a)}</h3><div class="bg">${it.map(m=>`<div><button class="bild" type="button" ${m.art==='video'?`data-video="${m.id}"`:`data-bild="${m.id}"`} aria-label="${esc(m.titel)}"><img src="${esc(m.klein||m.vorschau||m.url||'')}" alt="" loading="lazy">${edit()&&istStartbild(m.id)?'<span class="chip bl start-marke">Startbild</span>':''}${m.art==='video'?'<span class="play"><span></span></span>':''}<span class="t">${esc(m.titel)}</span></button>${nichtVeroeffentlicht(m)}${edit()?`<div class="bearbeiten">${schalter('office_pages_medien',m)}<div class="row" style="margin-top:6px">${m.art==='bild'?`<button data-startbild="${m.id}" aria-pressed="${istStartbild(m.id)}">${istStartbild(m.id)?'Startbild ✓':'Als Startbild'}</button>`:''}<button data-loeschen="office_pages_medien|${m.id}">Von der Seite nehmen</button></div></div>`:''}</div>`).join('')}</div>`;
   }
   if(links.length)html+=`<h3 class="album">Rundgänge und Links</h3><div class="kg">${links.map(x=>`<a class="card lnk" style="display:block" href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.titel||x.url)} →</a>`).join('')}</div>`;
   if(!l.length&&!links.length)html+='<p class="leer">Noch keine Bilder.</p>';
   $('#bilder').innerHTML=html;
 };
+const istStartbild=id=>(ROH?.seite?.startbilder||[]).some(b=>b.id===id);
 function zeigeBild(id){
-  const l=medien(['bild']).filter(m=>Z.album==='alle'||(m.album||'Bilder')===Z.album);let i=l.findIndex(m=>m.id===id);if(i<0)return;
-  const male=()=>{const m=l[i];$('#grossInhalt').innerHTML=`<img src="${esc(m.vorschau||m.url||m.klein||'')}" alt="${esc(m.titel)}">`;$('#grossTitel').textContent=`${m.titel} (${i+1}/${l.length})`};
-  gross('',``,[['‹',()=>{i=(i-1+l.length)%l.length;male()}],['›',()=>{i=(i+1)%l.length;male()}],['Original laden',()=>datei('medium',l[i].id,'laden')]]);male();
+  const l=medien(['bild']).filter(m=>Z.album==='alle'||(m.album||'Bilder')===Z.album),i=l.findIndex(m=>m.id===id);if(i<0)return;
+  vollbild(l.map(m=>({titel:m.titel,meta:m.album||'',bild:m.vorschau||m.url||m.klein||'',knoepfe:[['Original laden',()=>datei('medium',m.id,'laden')]]})),i);
+}
+
+/* ---------- Vollbild mit Zoom (Pläne und Bilder) ---------- */
+// Rad oder zwei Finger zoomen um den Punkt unter dem Zeiger, Ziehen verschiebt, Doppelklick wechselt zwischen eingepasst
+// und vergrößert; ‹ › und die Pfeiltasten blättern, Esc schließt.
+const VB={liste:[],i:0,s:1,x:0,y:0,fit:1,zeiger:new Map(),abstand:0};
+function vollbild(liste,i){VB.liste=liste;VB.i=i;const d=$('#vollbild');if(!d.open)d.showModal();vbZeigen()}
+function vbZeigen(){
+  const e=VB.liste[VB.i];if(!e)return;
+  $('#vbTitel').textContent=e.titel||'';$('#vbMeta').textContent=e.meta||'';
+  $('#vbZaehler').textContent=VB.liste.length>1?`${VB.i+1} von ${VB.liste.length}`:'';
+  $('#vbZurueck').disabled=VB.i<=0;$('#vbWeiter').disabled=VB.i>=VB.liste.length-1;
+  $('#vbZurueck').classList.toggle('hidden',VB.liste.length<2);$('#vbWeiter').classList.toggle('hidden',VB.liste.length<2);
+  const a=$('#vbAktionen');a.innerHTML='';for(const [t,fn,primaer] of e.knoepfe||[]){const b=document.createElement('button');b.type='button';b.textContent=t;if(primaer)b.className='b';b.onclick=fn;a.append(b)}
+  const img=$('#vbBild');img.style.visibility='hidden';img.onload=()=>{img.style.width=img.naturalWidth+'px';img.style.height=img.naturalHeight+'px';vbEinpassen();img.style.visibility=''};
+  img.alt=e.titel||'';img.src=e.bild;if(img.complete&&img.naturalWidth)img.onload();
+}
+function vbEinpassen(){
+  const f=$('#vbFlaeche').getBoundingClientRect(),img=$('#vbBild'),w=img.naturalWidth,h=img.naturalHeight;if(!w||!f.width)return;
+  VB.fit=Math.min(f.width/w,f.height/h)*.97;VB.s=VB.fit;VB.x=(f.width-w*VB.s)/2;VB.y=(f.height-h*VB.s)/2;vbSetzen();
+}
+function vbSetzen(){$('#vbBild').style.transform=`translate(${VB.x}px,${VB.y}px) scale(${VB.s})`}
+function vbZoom(faktor,cx,cy){
+  const f=$('#vbFlaeche').getBoundingClientRect();if(cx==null){cx=f.width/2;cy=f.height/2}
+  const s=Math.min(Math.max(VB.s*faktor,VB.fit*.5),Math.max(VB.fit*12,2));
+  VB.x=cx-(cx-VB.x)*(s/VB.s);VB.y=cy-(cy-VB.y)*(s/VB.s);VB.s=s;vbSetzen();
+}
+function vbBlaettern(n){const j=VB.i+n;if(j<0||j>=VB.liste.length)return;VB.i=j;vbZeigen();
+  const p=VB.liste[j].plan;if(p&&aktuell()==='plaene'){Z.plan=p;Z.vgl=false;R.plaene()}}
+{
+  const fl=$('#vbFlaeche'),pos=e=>{const r=fl.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]};
+  fl.addEventListener('wheel',e=>{e.preventDefault();const [x,y]=pos(e);vbZoom(Math.exp(-e.deltaY*.0015),x,y)},{passive:false});
+  fl.addEventListener('pointerdown',e=>{fl.setPointerCapture(e.pointerId);VB.zeiger.set(e.pointerId,pos(e));fl.classList.add('zieht');
+    if(VB.zeiger.size===2){const [a,b]=[...VB.zeiger.values()];VB.abstand=Math.hypot(a[0]-b[0],a[1]-b[1])}});
+  fl.addEventListener('pointermove',e=>{if(!VB.zeiger.has(e.pointerId))return;const alt=VB.zeiger.get(e.pointerId),neu=pos(e);VB.zeiger.set(e.pointerId,neu);
+    if(VB.zeiger.size===1){VB.x+=neu[0]-alt[0];VB.y+=neu[1]-alt[1];vbSetzen()}
+    else if(VB.zeiger.size===2){const [a,b]=[...VB.zeiger.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(VB.abstand)vbZoom(d/VB.abstand,(a[0]+b[0])/2,(a[1]+b[1])/2);VB.abstand=d}});
+  const los=e=>{VB.zeiger.delete(e.pointerId);if(!VB.zeiger.size)fl.classList.remove('zieht');VB.abstand=0};
+  fl.addEventListener('pointerup',los);fl.addEventListener('pointercancel',los);
+  fl.addEventListener('dblclick',e=>{const [x,y]=pos(e);if(VB.s>VB.fit*1.05)vbEinpassen();else vbZoom(2.5,x,y)});
+  $('#vbZu').onclick=()=>$('#vollbild').close();$('#vbZurueck').onclick=()=>vbBlaettern(-1);$('#vbWeiter').onclick=()=>vbBlaettern(1);
+  $('#vbGroesser').onclick=()=>vbZoom(1.5);$('#vbKleiner').onclick=()=>vbZoom(1/1.5);$('#vbEinpassen').onclick=vbEinpassen;
+  $('#vollbild').addEventListener('keydown',e=>{if(e.key==='ArrowRight')vbBlaettern(1);else if(e.key==='ArrowLeft')vbBlaettern(-1);
+    else if(e.key==='+'||e.key==='=')vbZoom(1.5);else if(e.key==='-')vbZoom(1/1.5);else if(e.key==='0')vbEinpassen()});
+  $('#vollbild').addEventListener('close',()=>{$('#vbBild').removeAttribute('src');VB.zeiger.clear()});
+  addEventListener('resize',()=>{if($('#vollbild').open)vbEinpassen()});
 }
 function zeigeFilm(id){
   const m=medien(['video']).find(x=>x.id===id);if(!m)return;
@@ -405,10 +505,17 @@ const AKTION={
     dlg('Seite bearbeiten',`<label class="f" for="fTitel">Titel</label><input type="text" id="fTitel" value="${esc(s.titel)}"><label class="f" for="fOrt">Ort</label><input type="text" id="fOrt" value="${esc(s.ort||'')}"><label class="f" for="fPhase">Phase</label><input type="text" id="fPhase" value="${esc(s.phase||'')}"><label class="f" for="fTp">Terminplan</label><select id="fTp"><option value="">Kein Terminplan</option>${tps.map(t=>`<option value="${esc(t.id)}" ${t.id===s.terminplan_id?'selected':''}>${esc(t.phase||'Terminplan')} · Stand ${datum(t.updated_at)}</option>`).join('')}</select><p class="meta">Bauherrschaft und Fachplanung sehen daraus nur ihre Vorgänge und die Meilensteine, ohne Notizen und Verantwortliche.</p><p class="f">Bereiche für Bauherrschaft und Fachplanung</p><div class="schalter">${BEREICHE.map(([k,t])=>`<label><input type="checkbox" data-bereich="${k}" ${k==='kosten'?(b.kosten===true?'checked':''):(b[k]!==false?'checked':'')}> ${t}</label>`).join('')}</div>`,
     [['Abbrechen'],['Speichern',true,async()=>{const bereiche={};$$('[data-bereich]').forEach(x=>bereiche[x.dataset.bereich]=x.checked);
       const {error}=await office.from('office_pages_seiten').update({titel:$('#fTitel').value.trim()||s.titel,ort:$('#fOrt').value.trim()||null,phase:$('#fPhase').value.trim()||null,terminplan_id:$('#fTp').value||null,bereiche}).eq('project_id',projektId);if(error)throw error;await laden();meldung('Gespeichert.')}]])},
-  'titelbild':()=>dlg('Titelbild ändern',dateiFeld('image/*',false)+'<p class="meta">Das Bild kommt in den Desktop des Projekts (Ordner Pages).</p><p class="fortschritt"></p>',
-    [['Abbrechen'],['Übernehmen',true,async d=>{const f=$('#fDateien').files[0];if(!f){schritt(d,'Bitte ein Bild wählen.');return false}schritt(d,'Wird hochgeladen …');
-      const b=await createImageBitmap(f);const g=await skaliert(b,2560,.86);const id=await ablegen(f,null,g,f.name.replace(/\.[^.]+$/,'')+'.jpg');
-      const {error}=await office.from('office_pages_seiten').update({titelbild_datei_id:id}).eq('project_id',projektId);if(error)throw error;await laden();meldung('Titelbild übernommen.')}]]),
+  // Startbilder (Gari, 17.12.2026): Bilder aus «Bilder» wählen; mehrere wechseln sich in der gewählten Reihenfolge ab.
+  'startbilder':()=>{
+    const alle=(ROH?.medien||[]).filter(m=>m.art==='bild');
+    if(!alle.length){dlg('Startbilder wählen','<p>Es gibt noch keine Bilder. Bitte zuerst unter «Bilder» hochladen.</p>',[['Schließen']]);return}
+    const wahl=(ROH.seite.startbilder||[]).map(b=>b.id).filter(id=>alle.some(m=>m.id===id));
+    const male=()=>{$('#sbRaster').innerHTML=alle.map(m=>{const n=wahl.indexOf(m.id);return `<button type="button" class="sb-bild" data-sb="${m.id}" aria-pressed="${n>=0}"><img src="${esc(m.klein||m.vorschau||m.url||'')}" alt="" loading="lazy"><span class="sb-nr">${n>=0?n+1:''}</span><span class="t">${esc(m.titel)}</span>${m.veroeffentlicht===false||m.fuer_bauherr===false?'<span class="chip at">nicht für die Bauherrschaft</span>':''}</button>`}).join('')};
+    dlg('Startbilder wählen',`<p class="meta">Die Seite zeigt beim Start nur diese Bilder, ganz und in ihrer Proportion. Mehrere wechseln sich in der gewählten Reihenfolge ab (Zahl im Bild).</p><div class="sb-raster" id="sbRaster"></div><p class="fortschritt"></p>`,
+      [['Abbrechen'],['Übernehmen',true,async()=>{const {error}=await office.from('office_pages_seiten').update({startbilder:wahl}).eq('project_id',projektId);if(error)throw error;await laden();meldung(wahl.length>1?'Startbilder übernommen; sie wechseln sich ab.':wahl.length?'Startbild übernommen.':'Keine Startbilder mehr.')}]]);
+    male();
+    $('#sbRaster').onclick=e=>{const b=e.target.closest('[data-sb]');if(!b)return;const n=wahl.indexOf(b.dataset.sb);if(n>=0)wahl.splice(n,1);else if(wahl.length<12)wahl.push(b.dataset.sb);male()};
+  },
   'stand-neu':()=>dlg('Neuer Planstand',`<label class="f" for="fTitel">Titel</label><input type="text" id="fTitel" placeholder="z. B. Entwurf · Abgabe"><label class="f" for="fArt">Art</label><select class="feld" id="fArt"><option value="praesentation">Präsentation (ohne Index)</option><option value="vorabzug">Vorabzug (VA01, VA02 …)</option><option value="freigabe">Freigabe (Index a, b …)</option></select><label class="f" for="fDatum">Datum</label><input type="date" id="fDatum" value="${heute()}"><label class="f" for="fPhase">Phase</label><input type="text" id="fPhase" value="${esc(P.seite.phase||'')}"><label class="f" for="fNotiz">Notiz (sichtbar)</label><input type="text" id="fNotiz">${sichtFelder(true,true,false)}`,
     [['Abbrechen'],['Anlegen',true,async()=>{const t=$('#fTitel').value.trim();if(!t)return false;
       const r=await office.from('office_pages_staende').insert({project_id:projektId,titel:t,art:$('#fArt').value,datum:$('#fDatum').value||null,phase:$('#fPhase').value.trim()||null,notiz:$('#fNotiz').value.trim()||null,...sichtWerte()}).select('id').single();if(r.error)throw r.error;Z.stand=r.data.id;await laden();location.hash='plaene';meldung('Planstand angelegt. Jetzt die Pläne hochladen.')}]]),
@@ -445,20 +552,23 @@ async function loeschen(tab,id){
 }
 
 document.addEventListener('click',e=>{
-  const t=e.target.closest('button,a,img[data-zoom]');if(!t)return;const d=t.dataset;
-  if(d.plan){Z.plan=d.plan;Z.vgl=false;R.plaene();if(innerWidth<900)$('#planDetail').scrollIntoView({behavior:'smooth'})}
-  else if(d.gruppe){Z.gruppe=d.gruppe;R.plaene()}
+  const t=e.target.closest('button,a,img[data-vollbild]');if(!t||t.closest('#vollbild,#sbRaster'))return;const d=t.dataset;
+  if(d.plan){Z.plan=d.plan;Z.vgl=false;R.plaene()}
+  else if(d.planschritt)planSchritt(+d.planschritt);
+  else if('vollbild' in d)planVollbild();
+  else if(d.fassungStand){Z.stand=d.fassungStand;Z.vgl=false;R.plaene()}
   else if('vgl' in d){Z.vgl=!Z.vgl;R.plaene()}
-  else if(d.zoom){const p=P.plaene.find(x=>x.indizes.some(i=>i.id===d.zoom)),f=p?.indizes.find(i=>i.id===d.zoom);if(f)gross(p.titel,`<img src="${esc(f.vorschau)}" alt="${esc(p.titel)}">`,[['PDF öffnen',()=>datei('plan',f.id,'oeffnen')]])}
+  else if(d.folie){folie(0,+d.folie);stoppeWechsel()}
+  else if(d.projekt){menueZu();if(d.projekt!==projektId){projektId=d.projekt;Object.assign(Z,{stand:null,plan:null,gruppe:'alle',vgl:false,album:'alle'});projektMenue();laden().then(()=>{location.hash='start'})}}
   else if(d.datei){const [art,id,zweck]=d.datei.split('|');datei(art,id,zweck)}
   else if(d.album){Z.album=d.album;R.bilder()}
   else if(d.bild)zeigeBild(d.bild);
   else if(d.video)zeigeFilm(d.video);
   else if(d.standlink){Z.stand=d.standlink}
   else if(d.aktion){const [a,arg]=d.aktion.split('|');AKTION[a]?.(arg)}
-  else if(t.id==='titelbildBtn')AKTION.titelbild();
   else if(d.loeschen){const [tab,id]=d.loeschen.split('|');loeschen(tab,id)}
-  else if(d.titelbild){(async()=>{const m=P.medien.find(x=>x.id===d.titelbild);try{const {data,error}=await office.from('office_pages_medien').select('datei_id').eq('id',m.id).single();if(error)throw error;const r=await office.from('office_pages_seiten').update({titelbild_datei_id:data.datei_id}).eq('project_id',projektId);if(r.error)throw r.error;await laden();meldung('Titelbild übernommen.')}catch{meldung('Das hat nicht geklappt.')}})()}
+  else if(d.startbild){(async()=>{const ids=(ROH.seite.startbilder||[]).map(b=>b.id),n=ids.indexOf(d.startbild);if(n>=0)ids.splice(n,1);else ids.push(d.startbild);
+    try{const {error}=await office.from('office_pages_seiten').update({startbilder:ids.slice(0,12)}).eq('project_id',projektId);if(error)throw error;await laden();meldung(n>=0?'Nicht mehr Startbild.':'Als Startbild übernommen.')}catch{meldung('Das hat nicht geklappt.')}})()}
 });
 document.addEventListener('change',async e=>{
   const s=e.target.dataset?.s;if(!s)return;const [tab,id,feld]=s.split('|');
