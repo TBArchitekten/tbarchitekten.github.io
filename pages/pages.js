@@ -90,13 +90,16 @@ async function start(){
   let r;
   try{r=await tuer('projekte')}catch(e){if(e.status===401){try{await konto.client.auth.signOut({scope:'local'})}catch{}return zeigeAnmeldung()}$('#laden').textContent='Pages ist gerade nicht erreichbar. Bitte später neu laden.';return}
   projekte=r.projekte||[];ohneSeite=r.ohne_seite||0;
+  // Projekte, deren Seite noch auf der bisherigen Seite liegt (Bernried bis zur Übernahme): gleich dorthin, gleiche Anmeldung.
+  if(!projekte.length&&ohneSeite&&konto.art==='pages'){location.replace('alt.html'+location.search+location.hash);return}
   if(!projekte.length){$('#laden').innerHTML=ohneSeite?'Ihre Projektseite ist noch auf der bisherigen Seite: <a class="lnk" href="alt.html">zur bisherigen Seite</a>.':'Für Ihren Zugang ist noch keine Projektseite freigegeben.';return}
   const q=new URLSearchParams(location.search).get('projekt');let zuletzt=null;try{zuletzt=localStorage.getItem('tba-pages-projekt')}catch{}
   projektId=(projekte.find(p=>p.id===q)||projekte.find(p=>p.id===zuletzt)||projekte[0]).id;
-  const w=$('#projektWahl');w.innerHTML=projekte.map(p=>`<option value="${p.id}">${esc(p.titel)}</option>`).join('');w.value=projektId;w.classList.toggle('hidden',projekte.length<2);
+  const w=$('#projektWahl');w.innerHTML=projekte.map(p=>`<option value="${p.id}">${esc(p.titel)}</option>`).join('')+(ohneSeite?'<option value="alt">Weitere Projekte (bisherige Seite)</option>':'');
+  w.value=projektId;w.classList.toggle('hidden',projekte.length+(ohneSeite?1:0)<2);
   await laden();
 }
-$('#projektWahl').addEventListener('change',async e=>{projektId=e.target.value;Object.assign(Z,{stand:null,plan:null,gruppe:'alle',vgl:false,album:'alle'});await laden();location.hash='start'});
+$('#projektWahl').addEventListener('change',async e=>{if(e.target.value==='alt'){location.href='alt.html';return}projektId=e.target.value;Object.assign(Z,{stand:null,plan:null,gruppe:'alle',vgl:false,album:'alle'});await laden();location.hash='start'});
 async function laden(){
   try{P=await tuer('seite',{projekt:projektId})}catch(e){$('#laden').classList.remove('hidden');$('#laden').textContent='Die Projektseite konnte nicht geladen werden.';return}
   try{localStorage.setItem('tba-pages-projekt',projektId)}catch{}
@@ -117,7 +120,13 @@ function alsSicht(roh,sicht){
     plaene:roh.plaene.map(p=>({...p,indizes:p.indizes.filter(i=>ids.has(i.stand_id))})).filter(p=>p.indizes.length),
     medien:roh.medien.filter(m=>frei(m)&&an(bereichVon(m))&&(!m.stand_id||ids.has(m.stand_id))),
     verlauf:an('verlauf')?roh.verlauf.filter(frei):[],kosten:an('kosten')?roh.kosten.filter(frei):[],
-    termine:an('termine')?roh.termine:null,seite:{...roh.seite,kontakt:an('kontakt')?roh.seite.kontakt:{}}};
+    termine:an('termine')?termineFuer(roh.termine,sicht):null,seite:{...roh.seite,kontakt:an('kontakt')?roh.seite.kontakt:{}}};
+}
+// Wie termineAus in der Tür: Bauherrschaft Vorgänge «ag» und «bau», Fachplanung dazu «fach» und «arch»; Meilensteine immer.
+const KATEGORIEN={bauherr:['ag','bau'],fachplanung:['fach','arch','ag','bau']};
+function termineFuer(t,sicht){
+  if(!t)return null;const v=(t.vorgaenge||[]).filter(x=>x.typ==='meilenstein'||(KATEGORIEN[sicht]||[]).includes(x.kategorie));
+  return {...t,vorgaenge:v,gruppen:(t.gruppen||[]).filter(g=>v.some(x=>x.gruppe===g.id))};
 }
 function anwenden(){P=alsSicht(ROH,ansichtAls);$('#alsWahl').classList.toggle('hidden',ROH?.sicht!=='buero');$('#alsWahl').value=ansichtAls}
 $('#alsWahl').addEventListener('change',e=>{ansichtAls=e.target.value;if(ansichtAls!=='buero')bearb=false;anwenden();zeigen()});
@@ -388,9 +397,12 @@ function naechsterIndex(plan,art){
 }
 
 const AKTION={
-  'seite':()=>{const s=P.seite,b=s.bereiche||{};dlg('Seite bearbeiten',`<label class="f" for="fTitel">Titel</label><input type="text" id="fTitel" value="${esc(s.titel)}"><label class="f" for="fOrt">Ort</label><input type="text" id="fOrt" value="${esc(s.ort||'')}"><label class="f" for="fPhase">Phase</label><input type="text" id="fPhase" value="${esc(s.phase||'')}"><p class="f">Bereiche für Bauherrschaft und Fachplanung</p><div class="schalter">${BEREICHE.map(([k,t])=>`<label><input type="checkbox" data-bereich="${k}" ${k==='kosten'?(b.kosten===true?'checked':''):(b[k]!==false?'checked':'')}> ${t}</label>`).join('')}</div>`,
+  'seite':async()=>{const s=P.seite,b=s.bereiche||{};
+    // Terminpläne des Projekts aus dem Office; Bauherrschaft und Fachplanung sehen daraus nur ihre Vorgänge und die Meilensteine.
+    let tps=[];try{const r=await office.from('office_terminplan_instances').select('id,phase,updated_at').eq('project_id',projektId).eq('is_archived',false).order('updated_at',{ascending:false});tps=r.data||[]}catch{}
+    dlg('Seite bearbeiten',`<label class="f" for="fTitel">Titel</label><input type="text" id="fTitel" value="${esc(s.titel)}"><label class="f" for="fOrt">Ort</label><input type="text" id="fOrt" value="${esc(s.ort||'')}"><label class="f" for="fPhase">Phase</label><input type="text" id="fPhase" value="${esc(s.phase||'')}"><label class="f" for="fTp">Terminplan</label><select id="fTp"><option value="">Kein Terminplan</option>${tps.map(t=>`<option value="${esc(t.id)}" ${t.id===s.terminplan_id?'selected':''}>${esc(t.phase||'Terminplan')} · Stand ${datum(t.updated_at)}</option>`).join('')}</select><p class="meta">Bauherrschaft und Fachplanung sehen daraus nur ihre Vorgänge und die Meilensteine, ohne Notizen und Verantwortliche.</p><p class="f">Bereiche für Bauherrschaft und Fachplanung</p><div class="schalter">${BEREICHE.map(([k,t])=>`<label><input type="checkbox" data-bereich="${k}" ${k==='kosten'?(b.kosten===true?'checked':''):(b[k]!==false?'checked':'')}> ${t}</label>`).join('')}</div>`,
     [['Abbrechen'],['Speichern',true,async()=>{const bereiche={};$$('[data-bereich]').forEach(x=>bereiche[x.dataset.bereich]=x.checked);
-      const {error}=await office.from('office_pages_seiten').update({titel:$('#fTitel').value.trim()||s.titel,ort:$('#fOrt').value.trim()||null,phase:$('#fPhase').value.trim()||null,bereiche}).eq('project_id',projektId);if(error)throw error;await laden();meldung('Gespeichert.')}]])},
+      const {error}=await office.from('office_pages_seiten').update({titel:$('#fTitel').value.trim()||s.titel,ort:$('#fOrt').value.trim()||null,phase:$('#fPhase').value.trim()||null,terminplan_id:$('#fTp').value||null,bereiche}).eq('project_id',projektId);if(error)throw error;await laden();meldung('Gespeichert.')}]])},
   'titelbild':()=>dlg('Titelbild ändern',dateiFeld('image/*',false)+'<p class="meta">Das Bild kommt in den Desktop des Projekts (Ordner Pages).</p><p class="fortschritt"></p>',
     [['Abbrechen'],['Übernehmen',true,async d=>{const f=$('#fDateien').files[0];if(!f){schritt(d,'Bitte ein Bild wählen.');return false}schritt(d,'Wird hochgeladen …');
       const b=await createImageBitmap(f);const g=await skaliert(b,2560,.86);const id=await ablegen(f,null,g,f.name.replace(/\.[^.]+$/,'')+'.jpg');

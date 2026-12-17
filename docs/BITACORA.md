@@ -22,7 +22,8 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
   - neue Tabellen im Office für Seite, Planstände, Pläne mit Fassungen, Medien, Verlauf, Kostenstände und Zugangsnachweis (`office_pages_*`);
   - die neue Seite `/pages/`: das Büro bearbeitet mit dem Konto des Office, Bauherrschaft und Fachplanung lesen über die Funktion `pages-tuer`;
   - die Funktion `pages-import`, mit der Claude Unterlagen mit einem einmaligen Schlüssel in den Desktop einspielt;
-  - die bisherige Seite bleibt als `pages/alt.html` für Bernried.
+  - die bisherige Seite bleibt als `pages/alt.html` für Bernried; wer nur Projekte dort hat, kommt nach der Anmeldung gleich dorthin (gleiche Anmeldung);
+  - «Seite bearbeiten» verbindet einen Terminplan des Office; Bauherrschaft und Fachplanung sehen daraus nur ihre Vorgänge und die Meilensteine (auch in der «Ansicht» des Büros).
 - Archivos: `supabase/migrations/20261217131500_office_pages_im_office.sql`, `supabase/migrations/20261217141500_office_pages_kosten.sql`, `supabase/functions/pages-tuer/` (`index.ts`, `logik.mjs`), `supabase/functions/pages-import/` (`index.ts`, `core.mjs`), `supabase/config.toml`, `pages/index.html`, `pages/pages.js`, `pages/pages.css`, `pages/alt.html`, `tests/office-pages.test.mjs`, `tests/browser/office-pages.chromium.mjs`, `tests/browser/fixtures/fake-supabase-pages.js`, `tests/office-projekt-hub.test.mjs`, `tests/browser/office-projekt-hub.chromium.mjs`, `.github/workflows/verify-romy-browser.yml`, `docs/PAGES.md`, `docs/ESTADO.md`.
 - Base de datos: Migrationen `office_pages_im_office` und `office_pages_kosten` — aplicadas en Supabase (Office): sí (Connector).
   - RLS in einer zurückgerollten Transaktion geprüft: Fremde lesen nicht, das Team liest und ändert nicht, die Projektleitung legt an, der Trigger prüft das Projekt.
