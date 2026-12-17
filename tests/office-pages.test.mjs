@@ -121,7 +121,13 @@ test('Migration der Startbilder: nur eine Spalte ergänzt, höchstens zwölf; di
 test('Seite: Gestaltung aus den Tokens, nur öffentliche Schlüssel, Anmeldung nach Adresse, Kosten nur freigegeben',()=>{
   const html=read('pages/index.html'),js=read('pages/pages.js'),css=read('pages/pages.css'),tuer=read('supabase/functions/pages-tuer/index.ts');
   assert.match(html,/<link rel="stylesheet" href="\.\.\/shared\/minds-design-tokens\.css\?v=\d+">\n  <link rel="stylesheet" href="pages\.css\?v=\d+">/);
-  assert.match(html,/<script src="\.\.\/office-config\.js\?v=1"><\/script>\n<script src="\.\.\/projekt-hub-kern\.js\?v=office3"><\/script>\n<script src="pages\.js\?v=\d+"><\/script>/);
+  assert.match(html,/<script src="\.\.\/office-config\.js\?v=1"><\/script>\n<script src="\.\.\/shared\/supabase-client\.js\?v=office4"><\/script>\n<script src="\.\.\/projekt-hub-kern\.js\?v=office3"><\/script>\n<script src="pages\.js\?v=\d+"><\/script>/);
+  // Büro mit dem Client des Office: in der iPhone-App die Sitzung der App über die Brücke, nie von Pages abgemeldet
+  assert.match(js,/const office=window\.MINDS_SUPABASE\|\|window\.supabase\.createClient\(CFG\.url,CFG\.key,\{auth:auth\(CFG\.storageKey\)\}\);\nconst BRUECKE=!!window\.WINDOW_NATIVE\?\.available;/);
+  assert.match(js,/\$\('#abmelden'\)\.addEventListener\('click',async\(\)=>\{if\(BRUECKE&&konto\?\.art==='office'\)return;/);
+  assert.match(js,/if\(e\.status===401&&BRUECKE&&konto\.art==='office'\)\{await office\.auth\.refreshSession\(\)/);
+  assert.match(js,/\$\('#abmelden'\)\.classList\.toggle\('hidden',EINGEBETTET\|\|\(BRUECKE&&konto\?\.art==='office'\)\);/);
+  assert.match(js,/\$\('#neuFenster'\)\.classList\.toggle\('hidden',!EINGEBETTET\|\|BRUECKE\);/);
   assert.match(html,/viewport-fit=cover/,'iPhone-App: die Leiste rückt unter die Statusleiste (env(safe-area-inset-top))');
   assert.match(css,/padding:calc\(6px \+ env\(safe-area-inset-top,0px\)\)/);
   // Im Office: Reiter «Pages» zeigt diese Seite; Zugänge über hub-office mit der Anmeldung des Office
