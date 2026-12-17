@@ -128,6 +128,9 @@ test('Seite: Gestaltung aus den Tokens, nur öffentliche Schlüssel, Anmeldung n
   assert.match(js,/const EINGEBETTET=new URLSearchParams\(location\.search\)\.get\('im'\)==='office';/);
   assert.match(js,/const HUB='https:\/\/mmrteayudgywutghpdev\.supabase\.co\/functions\/v1\/hub-office'/);
   assert.match(js,/case 'zugaenge':return konto\?\.art==='office'&&ansichtAls==='buero';/);
+  // Kontakt: die Geschäftsführung gehört zum Büro (buero.leitung) und kommt mit «Seite anlegen» auf jede neue Seite
+  assert.match(js,/\$\{b\?\.leitung\?\.name\?person\(\{rolle:'Geschäftsführung',\.\.\.b\.leitung\}\):''\}\$\{\(k\.personen\|\|\[\]\)\.map\(person\)\.join\(''\)\}/);
+  assert.match(js,/kontakt:vorlage\?\.buero\?\{buero:vorlage\.buero,personen:\[\]\}:\{\}/);
   assert.match(html,/if\(q\.get\('vorschau'\)\)location\.replace\('vorschau\.html'/);
   assert.match(html,/<meta name="robots" content="noindex">/);
   assert.doesNotMatch(html+js+css,/service_role|sb_secret_/);

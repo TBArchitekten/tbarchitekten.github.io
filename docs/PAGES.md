@@ -25,7 +25,7 @@ Gari, 17.12.2026: «hazlo como tú propones» zum Konzept «eine Tür» (Konzept
 - **Modell:** Platz für ein IFC-Modell; der Betrachter folgt mit dem ersten IFC. Bilder aus D5 stehen unter Bilder.
 - **Einspielen durch Claude:** die Funktion `pages-import` arbeitet mit einem einmaligen Schlüssel. In `office_pages_import_schluessel` steht nur sein Hash mit Ablauf, Besitzer und Projekten. Sie gibt nur Adressen zum Hochladen in den Desktop dieser Projekte aus.
 - **Die bisherige Seite** (`pages/alt.html`, Daten im Projekt von Pages) bleibt erreichbar. Der Inhalt von Bernried ist seit 17.12.2026 im Office (Vorabzug 01 mit 9 Plänen, Dokumente, Visualisierungen, Verlauf, Rundgang). Wer auf `/pages/` nur Projekte ohne Seite im Office hat, kommt nach der Anmeldung gleich dorthin.
-- **Zugänge** für Bauherrschaft und Fachplanung legt man weiter in Work → Pages an (Projekt von Pages); die Tür findet das Projekt im Office über `projects.office_project_id`.
+- **Zugänge** für Bauherrschaft und Fachplanung legt das Büro auf der Seite unter «Zugänge» an (Konten im Projekt von Pages, über `hub-office`); die Tür findet das Projekt im Office über `projects.office_project_id`.
 
 Aufbau der Seite (Gari, 17.12.2026, 14:59: «El Menú de Office es mucho mejor … se supone que es un mismo sistema»):
 - Menü wie im Office: Seitenleiste links (Projekt, Bereiche; unten Ansicht, Bearbeiten, Abmelden), auf Symbole reduzierbar; keine Kopfzeile. Am Telefon eine Zeile oben, der Rest unter «⋯».
@@ -34,6 +34,7 @@ Aufbau der Seite (Gari, 17.12.2026, 14:59: «El Menú de Office es mucho mejor �
 - Die Inhalte nutzen die ganze Breite; Tabellen und Texte bleiben lesbar begrenzt.
 - Im Office: der Reiter Work → Pages zeigt die Seite selbst (`pages/?projekt=…&im=office`, Gari 17.12.2026: «sin salir de office»), mit den Bereichen als Reiterzeile; dort auch «Zugänge» (über `hub-office`) und «Seite anlegen» für Projekte ohne Seite.
 - Am Telefon zeigt der Start unter dem Bild den Namen des Projekts und das Menü als Liste.
+- Kontakt: das Büro, die Geschäftsführung (`kontakt.buero.leitung`, Gari 17.12.2026; kommt mit «Seite anlegen» auf jede neue Seite) und die Personen des Projekts.
 
 Technik:
 - Migrationen `supabase/migrations/20261217131500_office_pages_im_office.sql`, `20261217141500_office_pages_kosten.sql` und `20261217150000_office_pages_startbilder.sql` (jede Tabelle mit RLS über `private.office_*`).
