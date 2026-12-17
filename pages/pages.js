@@ -7,7 +7,11 @@ const CFG=window.TBA_OFFICE_CONFIG;
 const PAGES_URL='https://mmrteayudgywutghpdev.supabase.co',PAGES_KEY='sb_publishable_P4lOIuijwNF7oleGDoeAuQ_7OLJOaGV';
 const TUER=CFG.url+'/functions/v1/pages-tuer';
 const auth=k=>({storageKey:k,persistSession:true,autoRefreshToken:true,detectSessionInUrl:false});
-const office=window.supabase.createClient(CFG.url,CFG.key,{auth:auth(CFG.storageKey)});
+// Das Büro nimmt den Client des Office (shared/supabase-client.js; Gari, 17.12.2026: «ya estoy dentro de Office»): im
+// Browser dieselbe Sitzung wie im Office, in der iPhone-App die Sitzung der App über ihre Brücke. Die App bleibt dort
+// einzige Besitzerin: Pages meldet sie nie ab (BRUECKE).
+const office=window.MINDS_SUPABASE||window.supabase.createClient(CFG.url,CFG.key,{auth:auth(CFG.storageKey)});
+const BRUECKE=!!window.WINDOW_NATIVE?.available;
 const pages=window.supabase.createClient(PAGES_URL,PAGES_KEY,{auth:auth('tba-hub-auth-v1')});
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -107,7 +111,7 @@ $('#pwFormular').addEventListener('submit',async e=>{
   if(error){$('#pwFehler').textContent='Das Passwort konnte nicht gespeichert werden.';return}
   $('#pw1').value=$('#pw2').value='';start();
 });
-$('#abmelden').addEventListener('click',async()=>{try{await konto?.client.auth.signOut({scope:'local'})}catch{}konto=null;P=null;zeigeAnmeldung()});
+$('#abmelden').addEventListener('click',async()=>{if(BRUECKE&&konto?.art==='office')return;try{await konto?.client.auth.signOut({scope:'local'})}catch{}konto=null;P=null;zeigeAnmeldung()});
 
 async function start(){
   $('#anmeldung').classList.add('hidden');$('#laden').classList.remove('hidden');
@@ -115,7 +119,13 @@ async function start(){
   if(!konto)return zeigeAnmeldung();
   if(konto.art==='pages'&&konto.session.user?.user_metadata?.must_change_password)return zeigeAnmeldung(true);
   let r;
-  try{r=await tuer('projekte')}catch(e){if(e.status===401){try{await konto.client.auth.signOut({scope:'local'})}catch{}return zeigeAnmeldung()}$('#laden').textContent='Pages ist gerade nicht erreichbar. Bitte später neu laden.';return}
+  try{r=await tuer('projekte')}catch(e){
+    // in der iPhone-App gehört die Sitzung der App: nicht abmelden, einmal frisch von der App holen
+    if(e.status===401&&BRUECKE&&konto.art==='office'){await office.auth.refreshSession().catch(()=>{});r=await tuer('projekte').catch(()=>null);
+      if(!r){$('#laden').textContent='Die Anmeldung der App ist abgelaufen. Bitte die App neu öffnen.';return}}
+    else if(e.status===401){try{await konto.client.auth.signOut({scope:'local'})}catch{}return zeigeAnmeldung()}
+    else{$('#laden').textContent='Pages ist gerade nicht erreichbar. Bitte später neu laden.';return}
+  }
   projekte=r.projekte||[];ohneSeite=r.ohne_seite||0;
   // Projekte, deren Seite noch auf der bisherigen Seite liegt (Bernried bis zur Übernahme): gleich dorthin, gleiche Anmeldung.
   if(!projekte.length&&ohneSeite&&konto.art==='pages'){location.replace('alt.html'+location.search+location.hash);return}
@@ -212,8 +222,8 @@ function zeigen(){
   $('#untenProjekt').innerHTML=`<b>${esc(s.titel)}</b>${esc(zeile)}`;
   document.title=s.titel+' · Pages';
   $('#bearbBtn').classList.toggle('hidden',!(P.bearbeiten&&konto?.art==='office'&&ansichtAls==='buero'));$('#bearbBtn').setAttribute('aria-pressed',String(bearb));
-  $('#neuFenster').classList.toggle('hidden',!EINGEBETTET);$('#neuFenster').href='./?projekt='+encodeURIComponent(projektId);
-  $('#abmelden').classList.toggle('hidden',EINGEBETTET);
+  $('#neuFenster').classList.toggle('hidden',!EINGEBETTET||BRUECKE);$('#neuFenster').href='./?projekt='+encodeURIComponent(projektId);
+  $('#abmelden').classList.toggle('hidden',EINGEBETTET||(BRUECKE&&konto?.art==='office'));
   document.body.classList.toggle('auf-start',cur==='start');
   $('#tabs').innerHTML=VIEWS.filter(v=>hat(v[0])).map(v=>`<a class="nav-item" href="#${v[0]}" title="${v[1]}" ${v[0]===cur?'aria-current="page"':''}><span class="nav-icon">${ICON[v[0]]||''}</span><span class="nav-label">${v[1]}</span></a>`).join('');
   VIEWS.forEach(v=>$('#v-'+v[0]).classList.toggle('hidden',v[0]!==cur));

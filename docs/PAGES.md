@@ -32,7 +32,7 @@ Aufbau der Seite (Gari, 17.12.2026, 14:59: «El Menú de Office es mucho mejor �
 - Start: nur die Startbilder, ganz und in ihrer Proportion; mehrere wechseln sich ab. Das Büro wählt sie in «Startbilder wählen» (Spalte `startbilder`); Bauherrschaft und Fachplanung sehen nur, was für sie veröffentlicht ist.
 - Pläne wie die Mustermappe: schmale Liste, der Plan groß, ‹ › und Pfeiltasten, Fassungen, «Vergleichen», Vollbild mit Zoom und Verschieben. Bilder öffnen im selben Vollbild.
 - Die Inhalte nutzen die ganze Breite; Tabellen und Texte bleiben lesbar begrenzt.
-- Im Office: der Reiter Work → Pages zeigt die Seite selbst (`pages/?projekt=…&im=office`, Gari 17.12.2026: «sin salir de office»), mit den Bereichen als Reiterzeile; dort auch «Zugänge» (über `hub-office`) und «Seite anlegen» für Projekte ohne Seite.
+- Im Office: der Reiter Work → Pages zeigt die Seite selbst (`pages/?projekt=…&im=office`, Gari 17.12.2026: «sin salir de office»), mit den Bereichen als Reiterzeile; dort auch «Zugänge» (über `hub-office`) und «Seite anlegen» für Projekte ohne Seite. Das Büro nimmt den Client des Office (`shared/supabase-client.js`): im Browser dieselbe Sitzung, in der iPhone-App die Sitzung der App über ihre Brücke (keine zweite Anmeldung; Pages meldet die App nie ab, ohne «Abmelden» und «Eigenes Fenster»).
 - Am Telefon zeigt der Start unter dem Bild den Namen des Projekts und das Menü als Liste.
 - Kontakt: das Büro, die Geschäftsführung (`kontakt.buero.leitung`, Gari 17.12.2026; kommt mit «Seite anlegen» auf jede neue Seite) und die Personen des Projekts.
 

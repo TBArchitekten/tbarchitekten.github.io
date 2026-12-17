@@ -17,6 +17,16 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-17 · Pages in der iPhone-App ohne zweite Anmeldung · Claude
+- Qué cambió y por qué: Gari (17.12.2026, 21:44, iPhone-App, Work → Pages): «me pide que haga Login de nuevo en Pages, es eso necesario? Digo ya estoy dentro de Office». In der App gehört die Sitzung des Office der App (Schlüsselbund); die Seiten in Work leihen sie über die Brücke (`shared/supabase-client.js`), Pages hatte aber einen eigenen Client mit dem Speicher des Browsers und fand dort keine Sitzung. Jetzt nimmt Pages den Client des Office (`window.MINDS_SUPABASE`): im Browser dieselbe Sitzung wie bisher, in der App die der App. In der App meldet Pages nie ab (bei 401 holt es die Sitzung einmal neu von der App) und zeigt weder «Abmelden» noch «Eigenes Fenster» (führte nur aus der App hinaus).
+- Archivos: `pages/index.html` (lädt `../shared/supabase-client.js?v=office4`, `pages.js?v=9`), `pages/pages.js`, `tests/office-pages.test.mjs`, `tests/browser/office-pages.chromium.mjs`, `tests/browser/fixtures/fake-supabase-pages.js` (jeder `createClient` ein eigener Client, wie supabase-js), `docs/PAGES.md`, `docs/ESTADO.md` (dazu: «Werkzeug Work → Pages umstellen» aus «Offen» gestrichen, erledigt mit #344).
+- Base de datos: keine.
+- Deploy de funciones: ninguno.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (866); `tests/browser/office-pages.chromium.mjs` (6) mit neuem Test: Rahmen in einer Seite mit `WINDOW_NATIVE` wie die App, erste Antwort der Tür 401: keine Anmeldung, die Tür bekommt den Token der App, kein Eintrag im Speicher, kein `session.signOut`. Mit dem alten Code schlägt dieser Test fehl (geprüft). `tests/browser/office-projekt-hub.chromium.mjs` (4).
+- Quedó pendiente o sin probar: in der echten iPhone-App prüft es Gari.
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: #346
+
 ### 2026-12-17 · Pages: Karte der Geschäftsführung im Kontakt jeder Seite · Claude
 - Qué cambió y por qué: Gari (17.12.2026, 19:25): «en Kontakt de todos los Pages encuentro adecuado también el correo de Titus con su tarjeta de jefe». Der Kontakt zeigt jetzt nach der Karte des Büros eine Karte der Geschäftsführung (Name, Adresse; Rolle wie im Office «Geschäftsführung»), danach die Personen des Projekts. Sie gehört zum Büro (`kontakt.buero.leitung`) und kommt deshalb mit «Seite anlegen» auf jede neue Seite.
 - Archivos: `pages/pages.js`, `pages/index.html` (`pages.js?v=8`), `tests/office-pages.test.mjs`, `tests/browser/office-pages.chromium.mjs`, `docs/PAGES.md`, `docs/ESTADO.md`.

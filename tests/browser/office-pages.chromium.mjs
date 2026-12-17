@@ -242,3 +242,31 @@ test('Pages im Office (Work → Pages): Reiterzeile statt zweiter Leiste, kein A
   assert.deepEqual(fehler,[]);
   await page.close();
 });
+
+// Gari, 17.12.2026 (iPhone-App): «me pide que haga Login de nuevo en Pages … ya estoy dentro de Office». In der App gehört
+// die Sitzung des Office der App; die Seiten in Work leihen sie über die Brücke des Hauptrahmens (WINDOW_NATIVE).
+test('Pages im Reiter der iPhone-App: Sitzung der App über die Brücke, keine zweite Anmeldung, nie abgemeldet',async()=>{
+  const {page,fehler,aufrufe}=await seite({});
+  await page.route(/\/__app\.html$/,r=>r.fulfill({contentType:'text/html',body:`<!doctype html><meta charset="utf-8"><script>
+    window.__rufe=[];
+    window.WINDOW_NATIVE={available:true,version:1,call:async type=>{window.__rufe.push(type);
+      return type==='session.get'?{v:1,ok:true,session:{access_token:'office-app-token',expires_at:Math.floor(Date.now()/1000)+3600,user:{id:'u-office',email:'pl@bernhardarchitekten.com'}}}:{v:1,ok:true}}};
+    </script><iframe src="/pages/?projekt=${PID}&im=office" style="width:1200px;height:800px;border:0"></iframe>`}));
+  // die erste Antwort der Tür: abgelaufen; Pages holt die Sitzung einmal neu von der App, statt abzumelden
+  let einmal=true;
+  await page.route(/functions\/v1\/pages-tuer/,r=>{if(einmal){einmal=false;return r.fulfill({status:401,contentType:'application/json',body:'{"error":"abgelaufen"}'})}return r.fallback()});
+  await page.goto(adresse('__app.html'));
+  let rahmen=null;
+  for(let i=0;i<50&&!rahmen;i++){rahmen=page.frames().find(f=>f.url().includes('/pages/'))||null;if(!rahmen)await page.waitForTimeout(100)}
+  await rahmen.waitForSelector('#app:not(.hidden)');
+  assert.equal(await rahmen.evaluate(()=>document.getElementById('anmeldung').classList.contains('hidden')),true,'keine Anmeldung von Pages');
+  assert.ok(aufrufe.length>0&&aufrufe.every(a=>a.token==='office-app-token'),'die Tür bekommt die Sitzung der App');
+  assert.equal(await rahmen.evaluate(()=>localStorage.getItem('tba-office-auth-v2')),null,'keine eigene Sitzung im Speicher');
+  const rufe=await page.evaluate(()=>window.__rufe);
+  assert.ok(rufe.filter(t=>t==='session.get').length>=2,'nach 401 einmal frisch von der App');
+  assert.ok(!rufe.includes('session.signOut'),'Pages meldet die App nie ab');
+  assert.equal(await rahmen.evaluate(()=>getComputedStyle(document.getElementById('abmelden')).display),'none');
+  assert.equal(await rahmen.evaluate(()=>getComputedStyle(document.getElementById('neuFenster')).display),'none','«Eigenes Fenster» führt in der App nur aus ihr hinaus');
+  assert.deepEqual(fehler,[]);
+  await page.close();
+});

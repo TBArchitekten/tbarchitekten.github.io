@@ -26,6 +26,6 @@
       storage:{from:()=>({upload:async()=>({data:{},error:null}),remove:async()=>({data:{},error:null})})}
     };
   }
-  const office=client('office'),pages=client('pages');
-  window.supabase={createClient:url=>url.includes('mmrteayudgywutghpdev')?pages:office};
+  // wie supabase-js: jeder createClient ist ein eigener Client; die Sitzung kommt aus dem «Speicher» (window.__officeSitzung)
+  window.supabase={createClient:url=>client(url.includes('mmrteayudgywutghpdev')?'pages':'office')};
 })();
