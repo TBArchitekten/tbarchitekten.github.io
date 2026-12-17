@@ -10,267 +10,77 @@
     // Die Vorschau des Office (?vorschau=<Projekt>) hat ihre eigene Seite.
     (function(){var q=new URLSearchParams(location.search);if(q.get('vorschau'))location.replace('vorschau.html'+location.search+location.hash)})();
   </script>
-  <link rel="stylesheet" href="portal.css?v=1">
+  <link rel="stylesheet" href="../shared/minds-design-tokens.css?v=5">
+  <link rel="stylesheet" href="pages.css?v=2">
 </head>
 <body>
-  <section class="auth-gate" id="authGate">
-    <div class="auth-card">
-      <div class="auth-brand">Titus Bernhard <strong>Architekten</strong></div>
-
-      <div id="loginBox">
-        <h1>Pages</h1>
-        <p>Pläne, Termine und Unterlagen Ihres Projekts. Bitte melden Sie sich mit Ihrem Zugang an.</p>
-        <form id="loginForm">
-          <label for="loginEmail">E-Mail</label>
-          <input id="loginEmail" type="email" autocomplete="username" required>
-          <label for="loginPassword">Passwort</label>
-          <input id="loginPassword" type="password" autocomplete="current-password" required>
-          <div class="auth-actions auth-actions-end">
-            <button class="primary" type="submit">Anmelden</button>
-          </div>
-        </form>
-        <div class="auth-message" id="authMessage" aria-live="polite"></div>
-        <p class="auth-hint">Passwort vergessen? Bitte melden Sie sich bei Ihrer Projektleitung bei Titus Bernhard Architekten; Sie erhalten ein neues Startpasswort.</p>
-      </div>
-
-      <div class="hidden" id="passwordBox">
-        <h1>Eigenes Passwort festlegen</h1>
-        <p>Sie haben sich mit dem Startpasswort angemeldet. Bitte legen Sie jetzt Ihr eigenes Passwort fest (mindestens zehn Zeichen).</p>
-        <form id="passwordForm">
-          <label for="newPassword">Neues Passwort</label>
-          <input id="newPassword" type="password" autocomplete="new-password" minlength="10" required>
-          <label for="newPassword2">Noch einmal</label>
-          <input id="newPassword2" type="password" autocomplete="new-password" minlength="10" required>
-          <div class="auth-actions auth-actions-end">
-            <button class="primary" type="submit">Speichern</button>
-          </div>
-        </form>
-        <div class="auth-message" id="passwordMessage" aria-live="polite"></div>
-      </div>
-    </div>
-  </section>
-
-  <div class="app-shell hidden" id="appShell">
-    <header class="site-header">
-      <div class="brand">Titus Bernhard <strong>Architekten</strong></div>
-      <button class="project-name" id="projectName" title="Startseite"></button>
-      <nav class="site-nav" aria-label="Projekt-Navigation">
-        <button data-view="plaene">Pläne</button>
-        <button data-view="modell">3D Modell</button>
-        <button data-view="terminplan">Terminplan</button>
-        <button data-view="timeline">Timeline</button>
-        <button data-view="dokumente">Dokumente</button>
-        <button data-view="images">Images</button>
-        <button data-view="kontakt">Kontakt</button>
-      </nav>
-    </header>
-
-    <div class="user-menu">
-      <select class="project-select hidden" id="projectSelect" aria-label="Projekt"></select>
-      <span class="role-badge" id="roleBadge"></span>
-      <span id="roleMode"></span>
-      <button id="logout" type="button">Abmelden</button>
-    </div>
-
-    <main>
-      <section class="view active" id="view-landing">
-        <div class="editor-only admin-bar">
-          <input id="projectNameInput" type="text" maxlength="240" aria-label="Projektname">
-          <button id="saveProjectName" type="button">Projektname speichern</button>
-          <label>Landing-Bild <input id="landingFile" type="file" accept="image/*"></label>
-        </div>
-        <div class="landing-view"><img id="landingImage" alt=""></div>
-      </section>
-
-      <section class="view" id="view-plaene">
-        <div class="content">
-          <div class="section-head">
-            <div>
-              <h1>Pläne</h1>
-              <div class="doc-meta">Grundrisse · Schnitte · Ansichten · Nachweise</div>
-            </div>
-          </div>
-          <div class="stand-bar">
-            <label class="stand-select-wrap">Stand
-              <select class="stand-select" id="standSelect-plaene"></select>
-            </label>
-            <div class="stand-note" id="standNote-plaene"></div>
-            <div class="editor-only section-actions plan-actions">
-              <button id="addStand-plaene" type="button">+ Stand</button>
-              <button id="editStand-plaene" type="button">Stand bearbeiten</button>
-              <label class="file-action">+ Pläne hochladen
-                <input id="planFiles" type="file" accept=".pdf,application/pdf" multiple>
-              </label>
-            </div>
-          </div>
-          <div class="doc-grid" id="grid-plaene"></div>
-        </div>
-      </section>
-
-      <section class="view" id="view-modell">
-        <div class="editor-only admin-bar">
-          <input id="modelUrlInput" type="url" placeholder="D5-Link" aria-label="D5-Link">
-          <button id="saveModelUrl" type="button">3D-Link speichern</button>
-        </div>
-        <div class="model-view"><iframe class="model-frame" id="modelFrame" title="3D Modell" allow="fullscreen" allowfullscreen></iframe></div>
-      </section>
-
-      <section class="view" id="view-terminplan">
-        <div class="editor-only admin-bar">
-          <label>Terminplan ersetzen <input id="scheduleFile" type="file" accept=".pdf,application/pdf"></label>
-        </div>
-        <div class="content schedule-termine hidden" id="scheduleTermine"></div>
-        <div class="schedule-view">
-          <div class="empty hidden" id="scheduleEmpty">Noch kein Terminplan hinterlegt.</div>
-          <iframe class="schedule-frame" id="scheduleFrame" title="Planungsterminplan LPH 3"></iframe>
-        </div>
-      </section>
-
-      <section class="view" id="view-timeline">
-        <div class="content">
-          <div class="section-head">
-            <div>
-              <h1>Timeline</h1>
-              <div class="doc-meta">Entwurfsplanung · nachvollziehbarer Projektverlauf</div>
-            </div>
-            <div class="editor-only section-actions">
-              <button id="addTimeline" type="button">+ Ereignis</button>
-            </div>
-          </div>
-          <div class="timeline" id="timelineList"></div>
-        </div>
-      </section>
-
-      <section class="view" id="view-dokumente">
-        <div class="content">
-          <div class="section-head">
-            <div>
-              <h1>Dokumente</h1>
-              <div class="doc-meta">Präsentationen · Protokolle · weitere Projektunterlagen</div>
-            </div>
-            <div class="editor-only section-actions">
-              <button id="addGeneralDocument" type="button">+ Dokument</button>
-            </div>
-          </div>
-          <div class="document-list" id="generalDocuments"></div>
-        </div>
-      </section>
-
-      <section class="view" id="view-images">
-        <div class="content">
-          <div class="section-head">
-            <h1>Images</h1>
-            <div class="editor-only section-actions">
-              <label>+ Image <input id="imageFile" type="file" accept="image/*"></label>
-            </div>
-          </div>
-          <div class="images-grid" id="imagesGrid"></div>
-        </div>
-      </section>
-
-      <section class="view" id="view-kontakt">
-        <div class="content">
-          <div class="section-head">
-            <h1 class="contact-title">KONTAKT</h1>
-            <div class="editor-only section-actions">
-              <button id="editContact" type="button">Bearbeiten</button>
-              <button id="saveContact" type="button">Speichern</button>
-            </div>
-          </div>
-          <div class="contact-wrap"><div id="contactData"></div></div>
-        </div>
-      </section>
-    </main>
+<!-- Pages (17.12.2026): die Inhalte liegen im Office; das Büro meldet sich mit dem Konto des Office an, Bauherrschaft
+     und Fachplanung mit ihrem Zugang zu Pages. Alles kommt über die Funktion pages-tuer. -->
+<section class="anm hidden" id="anmeldung">
+  <div class="card">
+    <div class="marke">Titus Bernhard Architekten</div>
+    <h1>Pages</h1>
+    <p class="meta">Pläne, Bilder, Termine und Unterlagen Ihres Projekts.</p>
+    <form id="anmFormular" novalidate>
+      <label class="f" for="anmMail">E-Mail</label>
+      <input id="anmMail" type="email" autocomplete="username" required>
+      <label class="f" for="anmPasswort">Passwort</label>
+      <input id="anmPasswort" type="password" autocomplete="current-password" required>
+      <button class="b" type="submit">Anmelden</button>
+      <p class="fehler" id="anmFehler" role="alert"></p>
+    </form>
+    <form id="pwFormular" class="hidden" novalidate>
+      <p>Bitte legen Sie beim ersten Anmelden Ihr eigenes Passwort fest (mindestens 10 Zeichen).</p>
+      <label class="f" for="pw1">Neues Passwort</label>
+      <input id="pw1" type="password" autocomplete="new-password" required>
+      <label class="f" for="pw2">Neues Passwort wiederholen</label>
+      <input id="pw2" type="password" autocomplete="new-password" required>
+      <button class="b" type="submit">Passwort speichern</button>
+      <p class="fehler" id="pwFehler" role="alert"></p>
+    </form>
+    <p class="meta hinweis">Für den Nachweis vermerkt Pages, wann Pläne und Unterlagen geöffnet oder geladen werden.</p>
   </div>
+</section>
 
-  <dialog class="dialog" id="standDialog">
-    <form id="standForm">
-      <div class="dialog-head"><h2 id="standDialogTitle">Stand</h2><button id="closeStandDialog" type="button" aria-label="Schließen">×</button></div>
-      <input id="standId" type="hidden">
-      <input id="standCategory" type="hidden" value="plaene">
-      <div class="form-row">
-        <label>Bezeichnung<input id="standLabel" required maxlength="160" placeholder="z. B. Stand 01"></label>
-        <label>Datum<input id="standDate" type="date"></label>
-      </div>
-      <label>Hinweis<textarea id="standNote" rows="3" maxlength="2000" placeholder="Optionaler Hinweis zu diesem Stand"></textarea></label>
-      <label class="check-row"><input id="standCurrent" type="checkbox"> Als aktuellen Stand markieren</label>
-      <div class="dialog-message" id="standError"></div>
-      <div class="dialog-actions"><button class="primary" type="submit">Speichern</button></div>
-    </form>
-  </dialog>
-
-  <dialog class="dialog" id="documentDialog">
-    <form id="documentForm">
-      <div class="dialog-head"><h2 id="docDialogTitle">Dokument</h2><button id="closeDocumentDialog" type="button" aria-label="Schließen">×</button></div>
-      <input id="docId" type="hidden">
-      <input id="docCategory" type="hidden" value="plaene">
-      <label>Stand<select id="docStand"></select></label>
-      <label>Titel<input id="docTitle" maxlength="240"></label>
-      <label>Meta / Planbezeichnung<input id="docMeta" maxlength="2000" placeholder="z. B. M 1:100 · Arbeitsstand"></label>
-      <div class="form-row">
-        <label>PDF<input id="docPdf" type="file" accept=".pdf,application/pdf"></label>
-        <label>Vorschau (optional)<input id="docThumb" type="file" accept="image/*"></label>
-      </div>
-      <div class="dialog-message" id="docError"></div>
-      <div class="dialog-actions"><button class="primary" type="submit">Speichern</button></div>
-    </form>
-  </dialog>
-
-  <dialog class="dialog" id="generalDocumentDialog">
-    <form id="generalDocumentForm">
-      <div class="dialog-head"><h2>Dokumente hochladen</h2><button id="closeGeneralDocumentDialog" type="button" aria-label="Schließen">×</button></div>
-      <div class="form-row">
-        <label>Datum<input id="generalDocumentDate" type="date"></label>
-        <label>Art<select id="generalDocumentKind">
-          <option value="praesentation">Präsentation</option>
-          <option value="protokoll">Protokoll</option>
-          <option value="sonstiges">Sonstiges</option>
-        </select></label>
-      </div>
-      <label>Dateien<input id="generalDocumentFiles" type="file" multiple required></label>
-      <div class="dialog-message" id="generalDocumentError"></div>
-      <div class="dialog-actions"><button class="primary" type="submit">Hochladen</button></div>
-    </form>
-  </dialog>
-
-  <dialog class="dialog" id="timelineDialog">
-    <form id="timelineForm">
-      <div class="dialog-head"><h2 id="timelineDialogTitle">Timeline-Ereignis</h2><button id="closeTimelineDialog" type="button" aria-label="Schließen">×</button></div>
-      <input id="timelineId" type="hidden">
-      <div class="form-row">
-        <label>Datum<input id="timelineDate" type="date" required></label>
-        <label>Kategorie<select id="timelineCategory">
-          <option value="planstand">Planstand</option>
-          <option value="versand">Versand</option>
-          <option value="besprechung">Besprechung</option>
-          <option value="eingang">Eingang</option>
-          <option value="entscheidung">Entscheidung</option>
-          <option value="other">Sonstiges</option>
-        </select></label>
-      </div>
-      <label>Titel<input id="timelineTitle" required maxlength="240"></label>
-      <label>Beschreibung<textarea id="timelineDescription" rows="5" maxlength="12000"></textarea></label>
-      <label>Bereits vorhandene Pläne / Dokumente</label>
-      <div class="check-list" id="timelineDocuments"></div>
-      <label>Weitere Dateien<input id="timelineFilesInput" type="file" multiple></label>
-      <div class="dialog-message" id="timelineError"></div>
-      <div class="dialog-actions"><button class="primary" type="submit">Speichern</button></div>
-    </form>
-  </dialog>
-
-  <div class="modal" id="viewerModal">
-    <div class="modal-head">
-      <div class="modal-title" id="viewerTitle"></div>
-      <button id="viewerNewWindow" type="button">In neuem Fenster öffnen</button>
-      <button id="viewerClose" type="button">Schließen</button>
+<div id="app" class="hidden">
+  <header class="top">
+    <div class="wrap">
+      <div class="marke2"><span class="logo">TBA</span><div><b id="kopfTitel">Pages</b><small id="kopfZeile"></small></div></div>
+      <select id="projektWahl" class="hidden" aria-label="Projekt wählen"></select>
+      <select id="alsWahl" class="hidden" aria-label="Ansehen als"><option value="buero">Ansicht: Büro</option><option value="bauherr">Ansicht: Bauherrschaft</option><option value="fachplanung">Ansicht: Fachplanung</option></select>
+      <button id="bearbBtn" class="bearb hidden" aria-pressed="false">Bearbeiten</button>
+      <button id="abmelden">Abmelden</button>
     </div>
-    <div class="modal-body" id="viewerBody"></div>
-  </div>
+    <nav class="wrap tabs" id="tabs" aria-label="Bereiche"></nav>
+  </header>
+  <main>
+    <section id="v-start" class="hidden">
+      <div class="hero"><img id="heroBild" alt=""><div class="txt"><span class="chip bl" id="heroPhase"></span><h1 id="heroTitel"></h1><p class="meta" id="heroOrt"></p></div><button class="edit hidden" id="titelbildBtn">Titelbild ändern</button></div>
+      <div class="ansicht"><div class="grid3" id="startKarten"></div></div>
+    </section>
+    <section id="v-plaene" class="hidden ansicht">
+      <div class="ptool"><select id="standWahl" aria-label="Planstand"></select><input type="search" id="planSuche" placeholder="Plan suchen" aria-label="Plan suchen"></div>
+      <div id="standInfo"></div>
+      <div class="chips" id="planFilter"></div>
+      <div class="plg"><div class="plist" id="planListe"></div><div class="card" id="planDetail"></div></div>
+    </section>
+    <section id="v-modell" class="hidden ansicht"><div id="modell"></div></section>
+    <section id="v-termine" class="hidden ansicht"><div id="termine"></div></section>
+    <section id="v-kosten" class="hidden ansicht"><div id="kosten"></div></section>
+    <section id="v-verlauf" class="hidden ansicht"><div id="verlauf"></div></section>
+    <section id="v-dokumente" class="hidden ansicht"><div id="dokumente"></div></section>
+    <section id="v-bilder" class="hidden ansicht"><div id="bilder"></div></section>
+    <section id="v-kontakt" class="hidden ansicht"><div id="kontakt"></div></section>
+  </main>
+</div>
+<p class="leer wrap hidden" id="laden">Pages wird geladen …</p>
 
-  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+<dialog id="dlg"><form method="dialog"><h2 id="dlgTitel"></h2><div id="dlgInhalt" style="margin-top:10px"></div><menu id="dlgKnoepfe"></menu></form></dialog>
+<dialog id="gross" class="gross"><form method="dialog"><div id="grossInhalt"></div><div class="leiste"><span id="grossTitel"></span><span class="row" id="grossKnoepfe"></span></div></form></dialog>
+<div id="meldung" role="status" aria-live="polite"></div>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js"></script>
-  <script src="hub-kern.js?v=3"></script>
-  <script src="portal.js?v=1"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js"></script>
+<script src="../office-config.js?v=1"></script>
+<script src="pages.js?v=2"></script>
 </body>
 </html>
