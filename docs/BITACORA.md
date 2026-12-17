@@ -33,7 +33,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
   - die App des Office lädt im Reiter `../pages/?projekt=…&im=office`; Bildschirmfotos am Telefon und im Reiter.
 - Quedó pendiente o sin probar: der Reiter in der iPhone-App des Office (prüft Gari); das bisherige Werkzeug `projekt-hub.html` bleibt erreichbar, wird aber nicht mehr verlinkt.
 - Riesgos o decisiones que necesitan a Gari: keine.
-- PR: (folgt)
+- PR: #344
 
 ### 2026-12-17 · Pages: Menü wie im Office, Start nur mit Bildern, Pläne wie die Mustermappe · Claude
 - Qué cambió y por qué: Gari (17.12.2026, 14:59) zur neuen Seite: die Kopfzeile ist verlorener Platz; das Startbild soll man wählen können, ganz und in seiner Proportion; der Start nur mit dem Bild (oder mehreren im Wechsel) und dem Menü; zu viel Platz an den Seiten, die Planliste zu groß, der Plan soll so groß zu sehen sein wie in der Mustermappe; «El Menú de Office es mucho mejor … se supone que es un mismo sistema». Dafür:
