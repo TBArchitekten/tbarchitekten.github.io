@@ -27,8 +27,14 @@ Gari, 17.12.2026: «hazlo como tú propones» zum Konzept «eine Tür» (Konzept
 - **Die bisherige Seite** (`pages/alt.html`, Daten im Projekt von Pages) bleibt erreichbar. Der Inhalt von Bernried ist seit 17.12.2026 im Office (Vorabzug 01 mit 9 Plänen, Dokumente, Visualisierungen, Verlauf, Rundgang). Wer auf `/pages/` nur Projekte ohne Seite im Office hat, kommt nach der Anmeldung gleich dorthin.
 - **Zugänge** für Bauherrschaft und Fachplanung legt man weiter in Work → Pages an (Projekt von Pages); die Tür findet das Projekt im Office über `projects.office_project_id`.
 
+Aufbau der Seite (Gari, 17.12.2026, 14:59: «El Menú de Office es mucho mejor … se supone que es un mismo sistema»):
+- Menü wie im Office: Seitenleiste links (Projekt, Bereiche; unten Ansicht, Bearbeiten, Abmelden), auf Symbole reduzierbar; keine Kopfzeile. Am Telefon eine Zeile oben, der Rest unter «⋯».
+- Start: nur die Startbilder, ganz und in ihrer Proportion; mehrere wechseln sich ab. Das Büro wählt sie in «Startbilder wählen» (Spalte `startbilder`); Bauherrschaft und Fachplanung sehen nur, was für sie veröffentlicht ist.
+- Pläne wie die Mustermappe: schmale Liste, der Plan groß, ‹ › und Pfeiltasten, Fassungen, «Vergleichen», Vollbild mit Zoom und Verschieben. Bilder öffnen im selben Vollbild.
+- Die Inhalte nutzen die ganze Breite; Tabellen und Texte bleiben lesbar begrenzt.
+
 Technik:
-- Migrationen `supabase/migrations/20261217131500_office_pages_im_office.sql` und `20261217141500_office_pages_kosten.sql` (jede Tabelle mit RLS über `private.office_*`).
+- Migrationen `supabase/migrations/20261217131500_office_pages_im_office.sql`, `20261217141500_office_pages_kosten.sql` und `20261217150000_office_pages_startbilder.sql` (jede Tabelle mit RLS über `private.office_*`).
 - Funktionen `supabase/functions/pages-tuer/` (Regeln in `logik.mjs`) und `supabase/functions/pages-import/` (Regeln in `core.mjs`); beide mit `verify_jwt = false`, weil sie selbst prüfen.
 - Seite: `pages/index.html`, `pages/pages.js`, `pages/pages.css`.
 - Tests: `tests/office-pages.test.mjs`, `tests/browser/office-pages.chromium.mjs`.

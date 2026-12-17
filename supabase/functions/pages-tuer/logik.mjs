@@ -41,6 +41,24 @@ export function filtern({sicht,seite,staende=[],plaene=[],indizes=[],medien=[],v
   return {staende:st.sort((a,b)=>zeit(b.datum)-zeit(a.datum)||(a.sortierung||0)-(b.sortierung||0)),plaene:pl,medien:md,verlauf:vl,kosten:ko};
 }
 
+// Startbilder (Gari, 17.12.2026: «da la opción de escoger cuál de las imágenes va en el landing page … que vayan rotando»):
+// die gewählten Bilder in ihrer Reihenfolge, höchstens zwölf. Bauherrschaft und Fachplanung sehen nur, was für sie
+// veröffentlicht ist und nicht an einem unveröffentlichten Planstand hängt; der Bereich «Bilder» spielt keine Rolle,
+// weil der Start immer zu sehen ist.
+export function startbilderAus({sicht,seite,medien=[],staende=[]}){
+  const ids=Array.isArray(seite?.startbilder)?seite.startbilder:[];
+  const nachId=new Map(medien.map(m=>[m.id,m])),stand=new Map(staende.map(x=>[x.id,x]));
+  const aus=[],gesehen=new Set();
+  for(const id of ids){
+    const m=nachId.get(id);
+    if(!m||m.art!=="bild"||gesehen.has(id))continue;
+    if(sicht!=="buero"&&(!sichtbar(sicht,m)||(m.stand_id&&!sichtbar(sicht,stand.get(m.stand_id)))))continue;
+    gesehen.add(id);aus.push(m);
+    if(aus.length>=12)break;
+  }
+  return aus;
+}
+
 // Aus einem Terminplan nur, was die Person braucht; Notizen, Verantwortliche und Fortschritt bleiben im Office.
 const KATEGORIEN={bauherr:["ag","bau"],fachplanung:["fach","arch","ag","bau"],buero_lesen:["ag","bau","fach","arch"]};
 export function termineAus(state,sicht){

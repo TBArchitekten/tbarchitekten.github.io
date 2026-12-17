@@ -5,7 +5,7 @@
 // Zugangsnachweis; Abrufe aus dem Büro nicht (keine Kontrolle unter Kolleginnen und Kollegen).
 // verify_jwt = false: Konten von Pages sind keine Konten dieses Projekts; die Funktion prüft jede Anfrage selbst.
 import {createClient} from "npm:@supabase/supabase-js@2.57.0";
-import {PAGES_KEY,PAGES_URL,SICHT_AUS_AUDIENZ,dateiFreigegeben,downloadName,filtern,kleinPfad,termineAus} from "./logik.mjs";
+import {PAGES_KEY,PAGES_URL,SICHT_AUS_AUDIENZ,dateiFreigegeben,downloadName,filtern,startbilderAus,kleinPfad,termineAus} from "./logik.mjs";
 
 const URSPRUENGE=new Set(["https://tbarchitekten.github.io"]);
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -107,8 +107,10 @@ async function seite(k:Konto,pid:string){
   const s=se.data;
   if(!s)return {status:404,body:{error:"no_page",projekt,sicht,bearbeiten}};
   const f=filtern({sicht,seite:s,staende:st.data||[],plaene:pl.data||[],indizes:ix.data||[],medien:md.data||[],verlauf:vl.data||[],kosten:ko.data||[]});
+  const sb=startbilderAus({sicht,seite:s,medien:md.data||[],staende:st.data||[]});
   const dateiIds=new Set<string>([s.titelbild_datei_id,...f.plaene.flatMap(p=>p.indizes.map((i:{datei_id:string})=>i.datei_id)),
-    ...f.medien.map((m:{datei_id:string})=>m.datei_id),...f.kosten.map((m:{datei_id:string})=>m.datei_id)].filter(Boolean));
+    ...f.medien.map((m:{datei_id:string})=>m.datei_id),...f.kosten.map((m:{datei_id:string})=>m.datei_id),
+    ...sb.map((m:{datei_id:string})=>m.datei_id)].filter(Boolean));
   const {data:dateien}=dateiIds.size?await db.from("minds_work_files").select("id,name,mime_type,size_bytes,storage_path").in("id",[...dateiIds]):{data:[]};
   const datei=new Map((dateien||[]).map(d=>[d.id,d]));
   const pfade:string[]=[];
@@ -117,6 +119,9 @@ async function seite(k:Konto,pid:string){
   for(const p of f.plaene)for(const i of p.indizes)mitKlein(i.vorschau_pfad);
   for(const k of f.kosten)mitKlein(k.vorschau_pfad);
   for(const m of f.medien){mitKlein(m.vorschau_pfad);const d=datei.get(m.datei_id);if(d&&(m.art==="bild"&&!m.vorschau_pfad||m.art==="video"))pfade.push(d.storage_path)}
+  // Startbilder in voller Größe der Vorschau (2560 px), sonst die Datei selbst.
+  const startPfad=(m:Record<string,any>)=>m.vorschau_pfad||datei.get(m.datei_id)?.storage_path||null;
+  for(const m of sb){const p=startPfad(m);if(p)pfade.push(p)}
   const url=await signiere(pfade);
   const klein=(v:string|null)=>{const k=kleinPfad(v);return k?url.get(k)||null:null};
   const buero=sicht==="buero";
@@ -130,6 +135,8 @@ async function seite(k:Konto,pid:string){
   await protokoll(k,pid,"seite",null,"besuch");
   return {status:200,body:{sicht,bearbeiten,projekt,
     seite:{titel:s.titel,ort:s.ort,phase:s.phase,bereiche:s.bereiche,kontakt:s.kontakt,links:s.links||[],titelbild:tb?url.get(tb.storage_path)||null:null,
+      startbilder:sb.map((m:Record<string,any>)=>{const p=startPfad(m);return {id:m.id,titel:m.titel,bild:p?url.get(p)||null:null,
+        ...(buero?{stand_id:m.stand_id,veroeffentlicht:m.veroeffentlicht,fuer_bauherr:m.fuer_bauherr,fuer_fachplanung:m.fuer_fachplanung}:{})}}),
       ...(buero?{titelbild_datei_id:s.titelbild_datei_id,hub_slug:s.hub_slug,terminplan_id:s.terminplan_id}:{})},
     staende:f.staende.map((x:Record<string,unknown>)=>({id:x.id,titel:x.titel,art:x.art,datum:x.datum,phase:x.phase,notiz:x.notiz,...schalter(x)})),
     plaene:f.plaene.map((p:Record<string,any>)=>({id:p.id,nummer:p.nummer,titel:p.titel,gruppe:p.gruppe,massstab:p.massstab,...(buero?{sortierung:p.sortierung}:{}),

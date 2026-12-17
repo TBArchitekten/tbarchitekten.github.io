@@ -17,6 +17,23 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-17 · Pages: Menü wie im Office, Start nur mit Bildern, Pläne wie die Mustermappe · Claude
+- Qué cambió y por qué: Gari (17.12.2026, 14:59) zur neuen Seite: die Kopfzeile ist verlorener Platz; das Startbild soll man wählen können, ganz und in seiner Proportion; der Start nur mit dem Bild (oder mehreren im Wechsel) und dem Menü; zu viel Platz an den Seiten, die Planliste zu groß, der Plan soll so groß zu sehen sein wie in der Mustermappe; «El Menú de Office es mucho mejor … se supone que es un mismo sistema». Dafür:
+  - Seitenleiste wie im Office (auf Symbole reduzierbar, wird gemerkt), keine Kopfzeile; am Telefon eine Zeile oben, Ansicht, Bearbeiten und Abmelden unter «⋯»;
+  - die Inhalte über die ganze Breite (Tabellen und Texte bleiben lesbar begrenzt);
+  - Start nur mit den Startbildern: ganz und in ihrer Proportion, mehrere wechseln sich ab (Punkte zum Wählen, ohne Bewegung, wenn das System weniger Bewegung wünscht). Das Büro wählt sie in «Startbilder wählen» oder unter «Bilder» mit «Als Startbild»;
+  - Pläne wie die Mustermappe: schmale Liste links, der Plan groß, ‹ › und Pfeiltasten, Fassungen als Knöpfe, Vollbild mit Zoom (Rad, zwei Finger, Doppelklick) und Verschieben; Bilder im selben Vollbild.
+- Archivos: `pages/index.html`, `pages/pages.js`, `pages/pages.css`, `supabase/migrations/20261217150000_office_pages_startbilder.sql`, `supabase/functions/pages-tuer/` (`index.ts`, `logik.mjs`), `tests/office-pages.test.mjs`, `tests/browser/office-pages.chromium.mjs`, `docs/PAGES.md`, `docs/ESTADO.md`.
+- Base de datos: Migration `office_pages_startbilder` (nur die Spalte `startbilder uuid[]` ergänzt, höchstens zwölf) — aplicada en Supabase (Office): sí (Connector). Vorbelegt: 2608 mit den vier Außenperspektiven im Wechsel; 2401 mit dem bisherigen Titelbild, das dafür als «Außenansicht» unter Bilder steht.
+- Deploy de funciones: `pages-tuer` nach dem Merge über den Workflow (gibt die Startbilder aus; Bauherrschaft und Fachplanung nur, was für sie veröffentlicht ist).
+- Cómo se probó:
+  - `node --test tests/*.test.cjs tests/*.test.mjs` (866), neu: Regeln der Startbilder, Migration;
+  - `tests/browser/office-pages.chromium.mjs`: keine Kopfzeile, ein Projekt ohne Wahl, Start nur mit dem veröffentlichten Bild in seiner Proportion, Pläne mit ‹ ›, Pfeiltasten und Vollbild, Startbilder wählen, Leiste reduziert und gemerkt, Telefon mit einer Zeile und «⋯»;
+  - Bildschirmfotos mit den echten Bildern und Plänen des ersten Projekts (Bauherrschaft, Büro, reduziert, Telefon).
+- Quedó pendiente o sin probar: Prüfung in Produktion mit Gari; die Zwischenpräsentation von 2608 als früherer Planstand (Gari schickt sie).
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: (folgt)
+
 ### 2026-12-17 · Pages im Office: eine Tür, Planstände mit Fassungen, freigegebene Kosten · Claude
 - Qué cambió y por qué: Gari entschied am 17.12.2026 das Konzept «eine Tür» («hazlo como tú propones»): Umfang LPH 2 bis 5; VA für Vorabzüge, Buchstaben nach der Freigabe; Vorabzüge für die Bauherrschaft nur, wenn das Büro sie auswählt; Fachplanung ab LPH 3; Bilder aus D5 unter Bilder, ein IFC-Modell für das Modell. Um 13:17 auch die Kosten, in Pages aber nur, was freigegeben ist. Dafür:
   - neue Tabellen im Office für Seite, Planstände, Pläne mit Fassungen, Medien, Verlauf, Kostenstände und Zugangsnachweis (`office_pages_*`);

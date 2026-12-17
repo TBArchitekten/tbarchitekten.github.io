@@ -11,7 +11,7 @@
     (function(){var q=new URLSearchParams(location.search);if(q.get('vorschau'))location.replace('vorschau.html'+location.search+location.hash)})();
   </script>
   <link rel="stylesheet" href="../shared/minds-design-tokens.css?v=5">
-  <link rel="stylesheet" href="pages.css?v=3">
+  <link rel="stylesheet" href="pages.css?v=4">
 </head>
 <body>
 <!-- Pages (17.12.2026): die Inhalte liegen im Office; das Büro meldet sich mit dem Konto des Office an, Bauherrschaft
@@ -43,44 +43,63 @@
 </section>
 
 <div id="app" class="hidden">
-  <header class="top">
-    <div class="wrap">
-      <div class="marke2"><span class="logo">TBA</span><div><b id="kopfTitel">Pages</b><small id="kopfZeile"></small></div></div>
-      <select id="projektWahl" class="hidden" aria-label="Projekt wählen"></select>
-      <select id="alsWahl" class="hidden" aria-label="Ansehen als"><option value="buero">Ansicht: Büro</option><option value="bauherr">Ansicht: Bauherrschaft</option><option value="fachplanung">Ansicht: Fachplanung</option></select>
-      <button id="bearbBtn" class="bearb hidden" aria-pressed="false">Bearbeiten</button>
-      <button id="abmelden">Abmelden</button>
+  <!-- Menü wie im Office (Gari, 17.12.2026: «El Menú de Office es mucho mejor … se supone que es un mismo sistema»):
+       Seitenleiste links, auf Symbole reduzierbar; am Telefon eine Zeile oben, der Rest unter «⋯». Keine Kopfzeile. -->
+  <aside class="leiste" id="leiste" aria-label="Navigation">
+    <button class="leiste-klapp" id="leisteKlapp" type="button" aria-label="Leiste ein- oder ausklappen" title="Leiste ein- oder ausklappen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m15 18-6-6 6-6"/></svg></button>
+    <div class="projekt" id="projekt">
+      <button class="projekt-knopf" id="projektKnopf" type="button" aria-expanded="false" aria-haspopup="true">
+        <span class="projekt-chip" id="projektChip" aria-hidden="true"></span>
+        <span class="projekt-text"><b id="projektName">Pages</b><small id="projektZeile"></small></span>
+        <span class="projekt-pfeil hidden" id="projektPfeil" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="m6 9 6 6 6-6"/></svg></span>
+      </button>
+      <div class="projekt-menue hidden" id="projektMenue"></div>
     </div>
-    <nav class="wrap tabs" id="tabs" aria-label="Bereiche"></nav>
-  </header>
-  <main>
+    <nav class="nav" id="tabs" aria-label="Bereiche"></nav>
+    <div class="leiste-unten" id="leisteUnten">
+      <p class="unten-projekt" id="untenProjekt"></p>
+      <label class="ansicht-wahl hidden" id="alsBox"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span><select id="alsWahl" aria-label="Ansehen als"><option value="buero">Ansicht: Büro</option><option value="bauherr">Ansicht: Bauherrschaft</option><option value="fachplanung">Ansicht: Fachplanung</option></select></label>
+      <button id="bearbBtn" class="nav-item hidden" type="button" aria-pressed="false" title="Bearbeiten"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></span><span class="nav-label">Bearbeiten</span></button>
+      <button id="abmelden" class="nav-item" type="button" title="Abmelden"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg></span><span class="nav-label">Abmelden</span></button>
+      <p class="leiste-fuss">Titus Bernhard Architekten</p>
+    </div>
+    <button class="mehr" id="mehrKnopf" type="button" aria-label="Mehr" aria-expanded="false"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
+  </aside>
+  <main id="haupt">
+    <!-- Start: nur das Bild oder die Bilder im Wechsel (Gari, 17.12.2026), ganz und in ihrer Proportion. -->
     <section id="v-start" class="hidden">
-      <div class="hero"><img id="heroBild" alt=""><div class="txt"><span class="chip bl" id="heroPhase"></span><h1 id="heroTitel"></h1><p class="meta" id="heroOrt"></p></div><button class="edit hidden" id="titelbildBtn">Titelbild ändern</button></div>
-      <div class="ansicht"><div class="grid3" id="startKarten"></div></div>
+      <div class="start-werkzeug hidden" id="startWerkzeug"><button type="button" data-aktion="startbilder">Startbilder wählen</button><button type="button" data-aktion="seite">Seite bearbeiten</button></div>
+      <div class="buehne" id="buehne"></div>
     </section>
+    <!-- Pläne wie die Mustermappe des Office: schmale Liste, der Plan groß, Vollbild mit Zoom. -->
     <section id="v-plaene" class="hidden ansicht">
-      <div class="ptool"><select id="standWahl" aria-label="Planstand"></select><input type="search" id="planSuche" placeholder="Plan suchen" aria-label="Plan suchen"></div>
+      <div class="kopf"><h1>Pläne</h1><select id="standWahl" aria-label="Planstand"></select><select id="gruppeWahl" aria-label="Gruppe"></select><input type="search" id="planSuche" placeholder="Plan suchen" aria-label="Plan suchen"></div>
       <div id="standInfo"></div>
-      <div class="chips" id="planFilter"></div>
-      <div class="plg"><div class="plist" id="planListe"></div><div class="card" id="planDetail"></div></div>
+      <div class="pl-rumpf"><nav class="pl-liste" id="planListe" aria-label="Pläne"></nav><div class="pl-ansicht" id="planDetail"></div></div>
     </section>
     <section id="v-modell" class="hidden ansicht"><div id="modell"></div></section>
     <section id="v-termine" class="hidden ansicht"><div id="termine"></div></section>
-    <section id="v-kosten" class="hidden ansicht"><div id="kosten"></div></section>
-    <section id="v-verlauf" class="hidden ansicht"><div id="verlauf"></div></section>
+    <section id="v-kosten" class="hidden ansicht"><div id="kosten" class="lesbar"></div></section>
+    <section id="v-verlauf" class="hidden ansicht"><div id="verlauf" class="lesbar"></div></section>
     <section id="v-dokumente" class="hidden ansicht"><div id="dokumente"></div></section>
     <section id="v-bilder" class="hidden ansicht"><div id="bilder"></div></section>
-    <section id="v-kontakt" class="hidden ansicht"><div id="kontakt"></div></section>
+    <section id="v-kontakt" class="hidden ansicht"><div id="kontakt" class="lesbar"></div></section>
   </main>
 </div>
-<p class="leer wrap hidden" id="laden">Pages wird geladen …</p>
+<p class="leer hidden" id="laden">Pages wird geladen …</p>
 
 <dialog id="dlg"><form method="dialog"><h2 id="dlgTitel"></h2><div id="dlgInhalt" style="margin-top:10px"></div><menu id="dlgKnoepfe"></menu></form></dialog>
-<dialog id="gross" class="gross"><form method="dialog"><div id="grossInhalt"></div><div class="leiste"><span id="grossTitel"></span><span class="row" id="grossKnoepfe"></span></div></form></dialog>
+<!-- Vollbild für Pläne und Bilder: Zoom mit Rad, Fingern oder Knöpfen, verschieben durch Ziehen, ‹ › zum nächsten. -->
+<dialog id="vollbild" class="vollbild" aria-labelledby="vbTitel">
+  <div class="vb-kopf"><div class="vb-titel"><b id="vbTitel"></b><span class="vb-meta" id="vbMeta"></span></div><span class="row" id="vbAktionen"></span><button type="button" class="vb-zu" id="vbZu" aria-label="Schließen">×</button></div>
+  <div class="vb-flaeche" id="vbFlaeche"><img id="vbBild" alt="" draggable="false"></div>
+  <div class="vb-fuss"><button type="button" id="vbZurueck" aria-label="Vorheriges">‹</button><span id="vbZaehler"></span><button type="button" id="vbWeiter" aria-label="Nächstes">›</button><span class="vb-zoom"><button type="button" id="vbKleiner" aria-label="Verkleinern">−</button><button type="button" id="vbEinpassen">Einpassen</button><button type="button" id="vbGroesser" aria-label="Vergrößern">+</button></span></div>
+</dialog>
+<dialog id="gross" class="gross"><form method="dialog"><div id="grossInhalt"></div><div class="leiste-film"><span id="grossTitel"></span><span class="row" id="grossKnoepfe"></span></div></form></dialog>
 <div id="meldung" role="status" aria-live="polite"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js"></script>
 <script src="../office-config.js?v=1"></script>
-<script src="pages.js?v=5"></script>
+<script src="pages.js?v=6"></script>
 </body>
 </html>

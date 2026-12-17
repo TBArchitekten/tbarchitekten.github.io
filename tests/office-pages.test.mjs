@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {sichtbar,bereichAn,filtern,termineAus,dateiFreigegeben,kleinPfad,downloadName} from '../supabase/functions/pages-tuer/logik.mjs';
+import {sichtbar,bereichAn,filtern,termineAus,dateiFreigegeben,kleinPfad,downloadName,startbilderAus} from '../supabase/functions/pages-tuer/logik.mjs';
 import {pfadErlaubt,pruefePfade,schluesselForm,sha256Hex} from '../supabase/functions/pages-import/core.mjs';
 
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
@@ -64,6 +64,19 @@ test('Tür: Dateien nur für Freigegebenes; Terminplan ohne Notizen und Verantwo
   assert.equal(downloadName('ordner/Plan: EG?.pdf'),'Plan_ EG_.pdf');
 });
 
+test('Tür: Startbilder in der gewählten Reihenfolge; Bauherrschaft und Fachplanung nur, was für sie veröffentlicht ist',()=>{
+  const staende=[{id:'s1',...pub},{id:'s2',...pub,veroeffentlicht:false}];
+  const medien=[{id:'a',art:'bild',...pub},{id:'b',art:'bild',...pub,veroeffentlicht:false},{id:'c',art:'video',...pub},
+    {id:'d',art:'bild',...pub,stand_id:'s2'},{id:'e',art:'bild',...pub,fuer_bauherr:false},{id:'f',art:'bild',...pub}];
+  const seite={startbilder:['f','b','a','c','d','e','x','a'],bereiche:{bilder:false}};
+  assert.deepEqual(startbilderAus({sicht:'bauherr',seite,medien,staende}).map(m=>m.id),['f','a'],'auch wenn «Bilder» aus ist; keine Filme, nichts doppelt');
+  assert.deepEqual(startbilderAus({sicht:'fachplanung',seite,medien,staende}).map(m=>m.id),['f','a','e']);
+  assert.deepEqual(startbilderAus({sicht:'buero',seite,medien,staende}).map(m=>m.id),['f','b','a','d','e']);
+  assert.deepEqual(startbilderAus({sicht:'bauherr',seite:{},medien,staende}),[]);
+  const viele={startbilder:Array.from({length:20},(_,i)=>'n'+i)};
+  assert.equal(startbilderAus({sicht:'buero',seite:viele,medien:viele.startbilder.map(id=>({id,art:'bild',...pub}))}).length,12);
+});
+
 test('Import: einmaliger Schlüssel, nur Pfade im Desktop der freigegebenen Projekte',async()=>{
   const B='aaaaaaaa-0000-4000-8000-000000000001',P1='aaaaaaaa-0000-4000-8000-000000000002',O='aaaaaaaa-0000-4000-8000-000000000003';
   const k={besitzer:B,projekte:[P1]};
@@ -94,6 +107,15 @@ test('Migrationen: jede Tabelle von Pages mit RLS; ändern nur die Projektleitun
   assert.match(k,/"kosten":false/);
   const c=read('supabase/config.toml');
   assert.match(c,/\[functions\.pages-tuer\]\nverify_jwt = false/);assert.match(c,/\[functions\.pages-import\]\nverify_jwt = false/);
+});
+
+test('Migration der Startbilder: nur eine Spalte ergänzt, höchstens zwölf; die Tür gibt sie aus',()=>{
+  const m=read('supabase/migrations/20261217150000_office_pages_startbilder.sql');
+  assert.match(m,/add column if not exists startbilder uuid\[\] not null default '\{\}'::uuid\[\]/);
+  assert.match(m,/check \(cardinality\(startbilder\) <= 12\)/);
+  assert.doesNotMatch(m.replace(/--.*$/gm,''),/\b(drop|delete|truncate|update|insert)\b/i);
+  const tuer=read('supabase/functions/pages-tuer/index.ts');
+  assert.match(tuer,/const sb=startbilderAus\(\{sicht,seite:s,medien:md\.data\|\|\[\],staende:st\.data\|\|\[\]\}\);/);
 });
 
 test('Seite: Gestaltung aus den Tokens, nur öffentliche Schlüssel, Anmeldung nach Adresse, Kosten nur freigegeben',()=>{
