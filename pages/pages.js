@@ -247,7 +247,9 @@ R.start=()=>{
   // Am Telefon (Gari, 17.12.2026: «el Landing no se ve bien para el cel»): unter dem ganzen Bild der Name des Projekts und
   // das Menü als Liste; am großen Bildschirm bleibt es beim Bild allein (die Liste blendet das CSS dort aus).
   // Mit mehreren Projekten (eine Bauherrschaft mit zwei Seiten, 18.12.2026) stehen die anderen darunter, zum Wechseln.
-  const andere=projekte.filter(p=>p.id!==projektId);
+  // Nur für Zugänge von Pages: das Büro sieht alle Seiten, das gehört weder in die «Ansicht» als Bauherrschaft noch in den
+  // Reiter des Office (Gari, 18.12.2026: «con vista tipo Bauherren … me aparece también … Bernried, ¿por qué?»).
+  const andere=konto?.art==='pages'?projekte.filter(p=>p.id!==projektId):[];
   $('#startInfo').innerHTML=`<h1>${esc(s.titel)}</h1>${[s.ort,s.phase].filter(Boolean).length?`<p class="meta">${esc([s.ort,s.phase].filter(Boolean).join(' · '))}</p>`:''}
     <nav class="start-menue" aria-label="Bereiche">${VIEWS.filter(v=>v[0]!=='start'&&hat(v[0])).map(v=>`<a href="#${v[0]}"><span class="nav-icon">${ICON[v[0]]||''}</span><span>${v[1]}</span><span class="pfeil" aria-hidden="true">›</span></a>`).join('')}</nav>
     ${andere.length?`<p class="start-weitere">Weitere Projekte</p><div class="start-menue">${andere.map(p=>`<button type="button" data-projekt="${esc(p.id)}"><span class="projekt-chip" aria-hidden="true">${esc(kuerzel(p.titel))}</span><span class="start-projekt"><b>${esc(p.titel)}</b><span class="meta">${esc([p.ort,p.phase].filter(Boolean).join(' · '))}</span></span><span class="pfeil" aria-hidden="true">›</span></button>`).join('')}</div>`:''}`;

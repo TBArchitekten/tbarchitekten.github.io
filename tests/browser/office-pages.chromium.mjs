@@ -56,6 +56,8 @@ const ROH={
 };
 function antwort(token,body){
   if(body.aktion==='projekte'&&token==='pages-alt-token')return {konto:'pages',wer:'Test',projekte:[],ohne_seite:1};
+  if(body.aktion==='projekte'&&token.endsWith('-zwei'))return {konto:token.startsWith('office')?'office':'pages',wer:'Test',ohne_seite:0,
+    projekte:[{id:PID,titel:'Haus am See',ort:'Seeweg 1, Musterstadt',phase:'LPH 2'},{id:'aaaaaaaa-0000-4000-8000-0000000000b2',titel:'Haus am Hang',ort:'Hangweg 2, Musterstadt',phase:'Machbarkeitsstudie'}]};
   if(body.aktion==='projekte')return {konto:token.startsWith('office')?'office':'pages',wer:'Test',projekte:[{id:PID,titel:'Haus am See',phase:'LPH 2'}],ohne_seite:0};
   if(body.aktion==='datei')return {url:'https://files.example.org/datei.pdf',name:'datei.pdf'};
   const sicht=token.startsWith('office')?'buero':'bauherr';
@@ -278,4 +280,23 @@ test('Pages im Reiter der iPhone-App: Sitzung der App über die Brücke, keine z
   assert.equal(await rahmen.evaluate(()=>getComputedStyle(document.getElementById('neuFenster')).display),'none','«Eigenes Fenster» führt in der App nur aus ihr hinaus');
   assert.deepEqual(fehler,[]);
   await page.close();
+});
+
+// Gari, 18.12.2026: «con vista tipo Bauherren … me aparece también la posibilidad de ver el proyecto de Bernried, ¿por qué?»
+// Die weiteren Projekte unter dem Menü sind für Zugänge von Pages mit mehreren Projekten; das Büro sieht alle Seiten, das
+// gehört weder in die Ansicht als Bauherrschaft noch in den Reiter des Office.
+test('Pages am Telefon: «Weitere Projekte» nur für Zugänge von Pages, nicht für das Büro in der Ansicht als Bauherrschaft',async()=>{
+  let {page,fehler}=await seite({pages:{access_token:'pages-token-zwei',user:{id:'u-b',email:'bauherr@example.org',user_metadata:{}}}},390);
+  await page.goto(adresse('pages/'));await page.waitForSelector('#app:not(.hidden)');
+  assert.equal(await page.locator('#startInfo .start-weitere').count(),1);
+  assert.match(await page.textContent('#startInfo'),/Haus am Hang/);assert.match(await page.textContent('#startInfo'),/Hangweg 2, Musterstadt/);
+  assert.deepEqual(fehler,[]);await page.close();
+  for(const adr of ['pages/?projekt='+PID,'pages/?projekt='+PID+'&im=office']){
+    ({page,fehler}=await seite({office:{access_token:'office-token-zwei',user:{id:'u-office',email:'pl@bernhardarchitekten.com',user_metadata:{}}}},390));
+    await page.goto(adresse(adr));await page.waitForSelector('#app:not(.hidden)');
+    await page.click('#mehrKnopf');await page.selectOption('#alsWahl','bauherr');await page.waitForTimeout(150);
+    assert.equal(await page.locator('#startInfo .start-weitere').count(),0,adr+': das Büro sieht keine Liste anderer Projekte');
+    assert.doesNotMatch(await page.textContent('#startInfo'),/Haus am Hang/);
+    assert.deepEqual(fehler,[]);await page.close();
+  }
 });

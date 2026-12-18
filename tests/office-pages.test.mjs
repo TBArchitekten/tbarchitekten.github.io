@@ -136,6 +136,7 @@ test('Seite: Gestaltung aus den Tokens, nur öffentliche Schlüssel, Anmeldung n
   // Zwei Projekte (eine Bauherrschaft mit zwei Seiten): im Menü der Ort, damit gleiche Titel unterscheidbar sind
   assert.match(js,/p\.ort\|\|p\.phase\?`<br><span class="meta">\$\{esc\(\[p\.ort,p\.phase\]\.filter\(Boolean\)\.join\(' · '\)\)\}<\/span>`/);
   assert.match(js,/<p class="start-weitere">Weitere Projekte<\/p><div class="start-menue">\$\{andere\.map\(p=>`<button type="button" data-projekt=/,'am Telefon: die anderen Projekte unter dem Menü');
+  assert.match(js,/const andere=konto\?\.art==='pages'\?projekte\.filter\(p=>p\.id!==projektId\):\[\];/,'nur für Zugänge von Pages, nicht für das Büro (Ansicht, Reiter im Office)');
   assert.match(js,/zeile=\[s\.ort,s\.phase\]/,'unter dem Namen zuerst der Ort');
   // Home-Bildschirm des iPhone: Symbol, Name und Manifest
   assert.match(html,/<meta name="apple-mobile-web-app-title" content="TBA Pages">/);

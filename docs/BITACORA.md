@@ -17,6 +17,15 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-18 · Pages: «Weitere Projekte» nur für Zugänge von Pages · Claude
+- Qué cambió y por qué: Gari (18.12.2026, 18:17, iPhone, Reiter Pages im Office, Ansicht Bauherrschaft): «si le doy scroll hasta abajo me aparece también la posibilidad de ver el proyecto de Bernried, ¿por qué?». Die Liste «Weitere Projekte» unter dem Menü (seit #347) nahm die Projekte des angemeldeten Kontos; das Büro sieht alle Seiten, also auch Bernried, auch in der Ansicht als Bauherrschaft und im Reiter des Office. Jetzt nur für Zugänge von Pages; eine Bauherrschaft sah nie fremde Projekte (die Tür liefert ihr nur ihre eigenen).
+- Archivos: `pages/pages.js` (`?v=11`), `pages/index.html`, `tests/office-pages.test.mjs`, `tests/browser/office-pages.chromium.mjs` (neuer Test, mit dem alten Code rot), `docs/PAGES.md`.
+- Base de datos: keine. Deploy de funciones: ninguno.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs`; `tests/browser/office-pages.chromium.mjs` (7): Bauherrschaft mit zwei Projekten sieht das andere; das Büro am Telefon, als Bauherrschaft angesehen, allein und im Reiter des Office, sieht keine Liste.
+- Quedó pendiente o sin probar: nichts.
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: #348
+
 ### 2026-12-18 · Pages: Menü oben wie eine Website, Home-Bildschirm des iPhone · Claude
 - Qué cambió y por qué: Gari (18.12.2026, 16:32): «para pages me gusta más que el menú esté arriba, como en el de Bernried, se me hace más como website cuando está arriba. y en el lado izquierdo como está en office se me hace más como ambiente de trabajo». Statt der Seitenleiste eine schmale Kopfleiste (58 px): Büro, Projekt, Bereiche mit Unterstrich, rechts Abmelden; das Büro mit Ansicht und Bearbeiten, ohne den eigenen Namen. Telefon und Reiter im Office blieben Zeilen oben (im Office blau unterstrichen wie Work). Zwei Projekte einer Bauherrschaft: im Projektmenü Ort und Phase, am Telefon die weiteren Projekte unter dem Menü; unter dem Namen zuerst der Ort. Home-Bildschirm: Manifest, Symbol und Name «TBA Pages».
 - Archivos: `pages/index.html`, `pages/pages.css` (`?v=6`), `pages/pages.js` (`?v=10`), neu `pages/manifest.webmanifest`, `pages/apple-touch-icon.png`, `pages/icon-192.png`, `pages/icon-512.png`; Tests; `docs/PAGES.md`, `docs/ESTADO.md`.
