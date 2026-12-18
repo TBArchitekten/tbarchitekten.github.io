@@ -129,6 +129,20 @@ test('Seite: Gestaltung aus den Tokens, nur öffentliche Schlüssel, Anmeldung n
   assert.match(js,/\$\('#abmelden'\)\.classList\.toggle\('hidden',EINGEBETTET\|\|\(BRUECKE&&konto\?\.art==='office'\)\);/);
   assert.match(js,/\$\('#neuFenster'\)\.classList\.toggle\('hidden',!EINGEBETTET\|\|BRUECKE\);/);
   assert.match(html,/viewport-fit=cover/,'iPhone-App: die Leiste rückt unter die Statusleiste (env(safe-area-inset-top))');
+  // Menü oben wie eine Website (Gari, 18.12.2026); keine Seitenleiste mehr, nichts zum Einklappen
+  assert.match(html,/<header class="leiste" id="leiste">\n    <a class="marke-kopf" href="#start">Titus Bernhard <b>Architekten<\/b><\/a>/);
+  assert.doesNotMatch(html+js+css,/leiste-zu|leisteKlapp|tba-pages-leiste|<aside/);
+  assert.match(css,/\.nav \.nav-item\[aria-current=page\]\{color:var\(--m-ink\);box-shadow:inset 0 -2px 0 var\(--m-ink\)\}/);
+  // Zwei Projekte (eine Bauherrschaft mit zwei Seiten): im Menü der Ort, damit gleiche Titel unterscheidbar sind
+  assert.match(js,/p\.ort\|\|p\.phase\?`<br><span class="meta">\$\{esc\(\[p\.ort,p\.phase\]\.filter\(Boolean\)\.join\(' · '\)\)\}<\/span>`/);
+  assert.match(js,/<p class="start-weitere">Weitere Projekte<\/p><div class="start-menue">\$\{andere\.map\(p=>`<button type="button" data-projekt=/,'am Telefon: die anderen Projekte unter dem Menü');
+  assert.match(js,/zeile=\[s\.ort,s\.phase\]/,'unter dem Namen zuerst der Ort');
+  // Home-Bildschirm des iPhone: Symbol, Name und Manifest
+  assert.match(html,/<meta name="apple-mobile-web-app-title" content="TBA Pages">/);
+  assert.match(html,/<link rel="apple-touch-icon" href="apple-touch-icon\.png">/);
+  assert.match(html,/<link rel="manifest" href="manifest\.webmanifest\?v=\d+">/);
+  const mf=JSON.parse(read('pages/manifest.webmanifest'));
+  assert.equal(mf.start_url,'/pages/');assert.equal(mf.display,'standalone');assert.equal(mf.short_name,'TBA Pages');
   assert.match(css,/padding:calc\(6px \+ env\(safe-area-inset-top,0px\)\)/);
   // Im Office: Reiter «Pages» zeigt diese Seite; Zugänge über hub-office mit der Anmeldung des Office
   assert.match(js,/const EINGEBETTET=new URLSearchParams\(location\.search\)\.get\('im'\)==='office';/);
