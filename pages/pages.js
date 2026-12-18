@@ -153,13 +153,11 @@ async function ohneSeiteImOffice(pid){
 const mehrereProjekte=()=>projekte.length+(ohneSeite?1:0)>1;
 function projektMenue(){
   const m=mehrereProjekte();$('#projektKnopf').classList.toggle('wahl',m);$('#projektPfeil').classList.toggle('hidden',!m);
-  $('#projektMenue').innerHTML=projekte.map(p=>`<button type="button" data-projekt="${esc(p.id)}" aria-current="${p.id===projektId}"><span class="projekt-chip" aria-hidden="true">${esc(kuerzel(p.titel))}</span><span>${esc(p.titel)}${p.phase?`<br><span class="meta">${esc(p.phase)}</span>`:''}</span></button>`).join('')+(ohneSeite?'<a href="alt.html">Weitere Projekte (bisherige Seite)</a>':'');
+  $('#projektMenue').innerHTML=projekte.map(p=>`<button type="button" data-projekt="${esc(p.id)}" aria-current="${p.id===projektId}"><span class="projekt-chip" aria-hidden="true">${esc(kuerzel(p.titel))}</span><span>${esc(p.titel)}${p.ort||p.phase?`<br><span class="meta">${esc([p.ort,p.phase].filter(Boolean).join(' · '))}</span>`:''}</span></button>`).join('')+(ohneSeite?'<a href="alt.html">Weitere Projekte (bisherige Seite)</a>':'');
 }
 function menueZu(){$('#projektMenue').classList.add('hidden');$('#projektKnopf').setAttribute('aria-expanded','false');$('#leiste').classList.remove('mehr-offen');$('#mehrKnopf').setAttribute('aria-expanded','false')}
 $('#projektKnopf').addEventListener('click',e=>{e.stopPropagation();if(!mehrereProjekte())return;const zu=$('#projektMenue').classList.toggle('hidden');$('#projektKnopf').setAttribute('aria-expanded',String(!zu))});
 $('#mehrKnopf').addEventListener('click',e=>{e.stopPropagation();const auf=$('#leiste').classList.toggle('mehr-offen');$('#mehrKnopf').setAttribute('aria-expanded',String(auf))});
-$('#leisteKlapp').addEventListener('click',()=>{const zu=document.body.classList.toggle('leiste-zu');try{localStorage.setItem('tba-pages-leiste',zu?'zu':'offen')}catch{}});
-try{if(localStorage.getItem('tba-pages-leiste')==='zu')document.body.classList.add('leiste-zu')}catch{}
 document.addEventListener('click',e=>{if(!e.target.closest('#projekt,#leisteUnten,#mehrKnopf'))menueZu()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')menueZu()});
 async function laden(){
@@ -217,14 +215,14 @@ function hat(v){
 function aktuell(){const h=location.hash.slice(1);return VIEWS.some(v=>v[0]===h)&&hat(h)?h:'start'}
 function zeigen(){
   if(!P)return;const cur=aktuell();
-  const s=P.seite,zeile=[s.phase,s.ort].filter(Boolean).join(' · ');
+  const s=P.seite,zeile=[s.ort,s.phase].filter(Boolean).join(' · ');
   $('#projektName').textContent=s.titel;$('#projektZeile').textContent=zeile;$('#projektChip').textContent=kuerzel(s.titel);$('#projektKnopf').title=s.titel;
   $('#untenProjekt').innerHTML=`<b>${esc(s.titel)}</b>${esc(zeile)}`;
   document.title=s.titel+' · Pages';
   $('#bearbBtn').classList.toggle('hidden',!(P.bearbeiten&&konto?.art==='office'&&ansichtAls==='buero'));$('#bearbBtn').setAttribute('aria-pressed',String(bearb));
   $('#neuFenster').classList.toggle('hidden',!EINGEBETTET||BRUECKE);$('#neuFenster').href='./?projekt='+encodeURIComponent(projektId);
   $('#abmelden').classList.toggle('hidden',EINGEBETTET||(BRUECKE&&konto?.art==='office'));
-  document.body.classList.toggle('auf-start',cur==='start');
+  document.body.classList.toggle('auf-start',cur==='start');document.body.classList.toggle('buero-konto',konto?.art==='office');
   $('#tabs').innerHTML=VIEWS.filter(v=>hat(v[0])).map(v=>`<a class="nav-item" href="#${v[0]}" title="${v[1]}" ${v[0]===cur?'aria-current="page"':''}><span class="nav-icon">${ICON[v[0]]||''}</span><span class="nav-label">${v[1]}</span></a>`).join('');
   VIEWS.forEach(v=>$('#v-'+v[0]).classList.toggle('hidden',v[0]!==cur));
   if(cur!=='start')stoppeWechsel();
@@ -248,8 +246,11 @@ R.start=()=>{
   $('#startWerkzeug').classList.toggle('hidden',!edit());
   // Am Telefon (Gari, 17.12.2026: «el Landing no se ve bien para el cel»): unter dem ganzen Bild der Name des Projekts und
   // das Menü als Liste; am großen Bildschirm bleibt es beim Bild allein (die Liste blendet das CSS dort aus).
-  $('#startInfo').innerHTML=`<h1>${esc(s.titel)}</h1>${[s.phase,s.ort].filter(Boolean).length?`<p class="meta">${esc([s.phase,s.ort].filter(Boolean).join(' · '))}</p>`:''}
-    <nav class="start-menue" aria-label="Bereiche">${VIEWS.filter(v=>v[0]!=='start'&&hat(v[0])).map(v=>`<a href="#${v[0]}"><span class="nav-icon">${ICON[v[0]]||''}</span><span>${v[1]}</span><span class="pfeil" aria-hidden="true">›</span></a>`).join('')}</nav>`;
+  // Mit mehreren Projekten (eine Bauherrschaft mit zwei Seiten, 18.12.2026) stehen die anderen darunter, zum Wechseln.
+  const andere=projekte.filter(p=>p.id!==projektId);
+  $('#startInfo').innerHTML=`<h1>${esc(s.titel)}</h1>${[s.ort,s.phase].filter(Boolean).length?`<p class="meta">${esc([s.ort,s.phase].filter(Boolean).join(' · '))}</p>`:''}
+    <nav class="start-menue" aria-label="Bereiche">${VIEWS.filter(v=>v[0]!=='start'&&hat(v[0])).map(v=>`<a href="#${v[0]}"><span class="nav-icon">${ICON[v[0]]||''}</span><span>${v[1]}</span><span class="pfeil" aria-hidden="true">›</span></a>`).join('')}</nav>
+    ${andere.length?`<p class="start-weitere">Weitere Projekte</p><div class="start-menue">${andere.map(p=>`<button type="button" data-projekt="${esc(p.id)}"><span class="projekt-chip" aria-hidden="true">${esc(kuerzel(p.titel))}</span><span class="start-projekt"><b>${esc(p.titel)}</b><span class="meta">${esc([p.ort,p.phase].filter(Boolean).join(' · '))}</span></span><span class="pfeil" aria-hidden="true">›</span></button>`).join('')}</div>`:''}`;
   if(!liste.length){b.className='buehne leer';b.removeAttribute('style');
     b.innerHTML=`<div><b>${esc(s.titel)}</b>${edit()?'<p class="meta" style="margin-top:10px">Noch kein Startbild. Mit «Startbilder wählen» ein oder mehrere Bilder aus «Bilder» wählen.</p>':''}</div>`;return}
   b.className='buehne';

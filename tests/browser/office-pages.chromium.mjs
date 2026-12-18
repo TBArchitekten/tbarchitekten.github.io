@@ -1,8 +1,8 @@
 // Chromium · Pages im Office (17.12.2026, Gari: «hazlo como tú propones», «Adelante con pages»). Die neue Seite liest alles
 // über die Tür (pages-tuer). Hier eine nachgebaute Tür mit den echten Regeln aus logik.mjs: die Bauherrschaft sieht nur
 // Veröffentlichtes, das Büro alles mit Schaltern, Bearbeiten und der Ansicht «als Bauherrschaft». Seit dem zweiten Umbau
-// (17.12.2026, 14:59): Menü wie im Office links, keine Kopfzeile, Start nur mit den Startbildern, Pläne wie die
-// Mustermappe mit Vollbild. Kein Netz, keine Produktion.
+// (17.12.2026, 14:59): Start nur mit den Startbildern, Pläne wie die Mustermappe mit Vollbild. Seit dem 18.12.2026 das Menü
+// oben wie eine Website (schmale Kopfleiste). Kein Netz, keine Produktion.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
@@ -79,12 +79,18 @@ async function seite(sitzung,breite=1280){
 }
 const sichtbar=(page,sel)=>page.$eval(sel,e=>!!(e.offsetWidth||e.offsetHeight||e.getClientRects().length)).catch(()=>false);
 
-test('Pages: die Bauherrschaft sieht nur ihr Projekt und nur Veröffentlichtes; Start nur mit dem Bild, ohne Kopfzeile',async()=>{
+test('Pages: die Bauherrschaft sieht nur ihr Projekt und nur Veröffentlichtes; Start nur mit dem Bild und dem Menü oben',async()=>{
   const {page,fehler,aufrufe}=await seite({pages:{access_token:'pages-token',user:{id:'u1',email:'ana@example.org',user_metadata:{}}}});
   await page.goto(adresse('pages/'));
   await page.waitForSelector('#app:not(.hidden)');
-  // Menü wie im Office: Seitenleiste mit dem Projekt, keine Kopfzeile, keine Projektliste bei einem Projekt
-  assert.equal(await page.$('header'),null,'keine Kopfzeile');
+  // Menü oben wie eine Website (Gari, 18.12.2026): eine schmale Kopfleiste über die ganze Breite, Büro, Projekt und
+  // Bereiche in einer Zeile; keine Seitenleiste, keine Projektliste bei einem Projekt
+  const kopf=await page.$eval('header#leiste',e=>{const r=e.getBoundingClientRect();return {top:r.top,h:r.height,w:r.width}});
+  assert.equal(kopf.top,0);assert.ok(kopf.h<=64,`schmale Kopfleiste (${kopf.h} px)`);assert.equal(kopf.w,1280);
+  assert.match(await page.textContent('header#leiste .marke-kopf'),/Titus Bernhard Architekten/);
+  const reihe=await page.$$eval('#tabs .nav-item',e=>e.map(x=>Math.round(x.getBoundingClientRect().top)));
+  assert.ok(reihe.length>3&&reihe.every(y=>y===reihe[0]),'die Bereiche stehen in einer Zeile');
+  assert.ok(await page.$eval('#haupt',e=>e.getBoundingClientRect().left)<1,'keine Seitenleiste');
   assert.equal(await page.textContent('#projektName'),'Haus am See');
   assert.equal(await sichtbar(page,'#projektPfeil'),false,'ein Projekt: keine Wahl');
   assert.equal(await sichtbar(page,'#alsBox'),false);assert.equal(await sichtbar(page,'#bearbBtn'),false);
@@ -124,6 +130,8 @@ test('Pages: die Bauherrschaft sieht nur ihr Projekt und nur Veröffentlichtes; 
   // die Karte der Geschäftsführung steht nach dem Büro und vor der Projektleitung, mit ihrer Adresse
   assert.deepEqual(await page.$$eval('#kontakt .card > .meta:first-child',e=>e.map(x=>x.textContent)),['Architektur','Geschäftsführung','Projektleitung']);
   assert.equal(await page.getAttribute('#kontakt .card:nth-child(2) a','href'),'mailto:gf@example.org');
+  // der Name des Büros oben links führt zum Start, wie auf einer Website
+  await page.click('header#leiste .marke-kopf');await page.waitForSelector('#v-start:not(.hidden)');
   assert.ok(aufrufe.every(a=>a.token==='pages-token'));
   assert.deepEqual(fehler,[]);
   await page.close();
@@ -162,12 +170,13 @@ test('Pages: das Büro wählt Startbilder, bearbeitet mit Schaltern und sieht di
   assert.match(await page.textContent('#termine'),/Entscheidung Fassade/);
   await zu(page,'bilder');assert.doesNotMatch(await page.textContent('#bilder'),/Unveröffentlichte Studie/);
   await zu(page,'start');assert.equal(await page.locator('#buehne img.folie').count(),1,'als Bauherrschaft nur das veröffentlichte Startbild');
-  // Leiste auf Symbole reduzieren wie im Office; bleibt nach dem Neuladen so
-  await page.click('#leisteKlapp');
-  assert.equal(await page.evaluate(()=>document.body.classList.contains('leiste-zu')),true);
-  assert.equal(await sichtbar(page,'#tabs .nav-label'),false);
-  await page.reload();await page.waitForSelector('#app:not(.hidden)');
-  assert.equal(await page.evaluate(()=>document.body.classList.contains('leiste-zu')),true);
+  // das Büro: Ansicht und Bearbeiten in der Kopfleiste rechts, ohne den eigenen Namen; nichts überlappt die Bereiche
+  await page.selectOption('#alsWahl','buero');await zu(page,'kontakt');
+  assert.equal(await sichtbar(page,'#bearbBtn'),true);assert.equal(await sichtbar(page,'header#leiste .marke-kopf'),false);
+  const knopf=await page.$eval('#bearbBtn',e=>e.getBoundingClientRect().top),zeile=await page.$eval('#tabs .nav-item',e=>e.getBoundingClientRect().top);
+  assert.ok(Math.abs(knopf-zeile)<6,'Bearbeiten steht in der Kopfleiste');
+  const pr=await page.$eval('#projekt',e=>e.getBoundingClientRect().right),nav=await page.$eval('#tabs',e=>e.getBoundingClientRect().left);
+  assert.ok(pr<=nav+1,'das Projekt überlappt die Bereiche nicht');
   assert.deepEqual(fehler,[]);
   await page.close();
 });

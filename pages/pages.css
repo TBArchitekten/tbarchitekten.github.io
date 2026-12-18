@@ -1,6 +1,6 @@
 /* TBA Office · Pages (17.12.2026): eine Seite je Projekt, Inhalte aus dem Office. Farben, Schrift und Formen nur aus
-   ../shared/minds-design-tokens.css (Blau = klickbar). Aufbau wie im Office (Gari, 17.12.2026): Seitenleiste links,
-   keine Kopfzeile, die Inhalte nutzen die ganze Breite. */
+   ../shared/minds-design-tokens.css (Blau = klickbar). Menü oben wie eine Website (Gari, 18.12.2026), schmale Kopfleiste,
+   die Inhalte nutzen die ganze Breite. */
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--m-canvas);color:var(--m-ink);font:var(--m-size-body)/var(--m-leading-body) var(--m-type-system);overflow-x:clip}
 h1,h2,h3{margin:0;line-height:1.15;letter-spacing:-.01em}h2{font-size:var(--m-size-section)}h3{font-size:15px}p{margin:0}
@@ -27,63 +27,71 @@ label.f{display:block;font-size:var(--m-size-meta);color:var(--m-ink-soft);margi
 .anm form .b{width:100%;margin-top:18px}.anm .hinweis{margin-top:14px}
 .fehler{color:var(--m-error);font-size:14px;margin-top:10px;min-height:1.2em}
 
-/* Seitenleiste wie im Office (Breite, Abstände, Symbole im Strich des Office) */
-#app{display:grid;grid-template-columns:224px minmax(0,1fr);min-height:100vh}
-body.leiste-zu #app{grid-template-columns:64px minmax(0,1fr)}
-.leiste{position:sticky;top:0;height:100vh;overflow-y:auto;display:flex;flex-direction:column;gap:2px;background:var(--m-surface);border-right:1px solid var(--m-hairline);padding:calc(14px + env(safe-area-inset-top,0px)) 10px 16px;z-index:20}
-.leiste-klapp{align-self:flex-end;display:grid;place-items:center;width:30px;height:29px;min-height:0;padding:0;margin:0 0 10px;border:0;border-radius:8px;background:transparent;color:var(--m-ink-faint)}
-.leiste-klapp:hover{background:var(--m-fill);color:var(--m-ink)}.leiste-klapp svg{width:18px;height:18px}
-.projekt{position:relative;margin:0 0 12px}
-.projekt-knopf{display:flex;align-items:center;gap:9px;width:100%;min-height:46px;padding:6px 8px;border:1px solid var(--m-hairline);border-radius:var(--m-radius-control);background:var(--m-paper);text-align:left;cursor:default}
-.projekt-knopf.wahl{cursor:pointer}.projekt-knopf.wahl:hover{border-color:var(--m-border)}
-.projekt-chip{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:7px;background:var(--m-blue-soft);color:var(--m-blue);font-size:11px;font-weight:700;letter-spacing:.02em}
+/* Menü oben wie eine Website (Gari, 18.12.2026: «me gusta más que el menú esté arriba, como en el de Bernried … más como
+   website»): schmale Kopfleiste mit Büro, Projekt und Bereichen, der aktive Bereich unterstrichen. Am Telefon eine Zeile
+   (Kürzel, Bereiche zum Wischen, «⋯»); im Office die Reiterzeile (unten). */
+#app{display:block;min-height:100vh}
+.leiste{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:6px 16px;min-height:58px;padding:calc(6px + env(safe-area-inset-top,0px)) 28px 6px;background:var(--m-paper);border-bottom:1px solid var(--m-hairline)}
+.marke-kopf{flex:none;font-size:15px;color:var(--m-ink);text-decoration:none;white-space:nowrap}
+.marke-kopf b{font-weight:650}
+.projekt{position:relative;flex:none;margin:0;padding-left:16px;border-left:1px solid var(--m-hairline)}
+.projekt-knopf{display:flex;align-items:center;gap:9px;width:auto;max-width:280px;min-height:42px;padding:4px 8px;border:0;border-radius:var(--m-radius-control);background:transparent;text-align:left;cursor:default}
+.projekt-knopf.wahl{cursor:pointer}.projekt-knopf.wahl:hover{background:var(--m-fill)}
+.projekt-chip{flex:none;display:none;place-items:center;width:28px;height:28px;border-radius:7px;background:var(--m-blue-soft);color:var(--m-blue);font-size:11px;font-weight:700;letter-spacing:.02em}
 .projekt-text{flex:1;display:flex;flex-direction:column;gap:1px}
-.projekt-text b{font-size:13px;font-weight:650;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.projekt-text small{font-size:11px;line-height:1.3;color:var(--m-ink-faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.projekt-text b{font-size:14px;font-weight:650;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.projekt-text small{font-size:11.5px;line-height:1.3;color:var(--m-ink-faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .projekt-pfeil{flex:none;display:grid;color:var(--m-ink-faint)}.projekt-pfeil svg{width:14px;height:14px}
-.projekt-menue{position:absolute;left:0;top:calc(100% + 4px);z-index:40;width:max(100%,240px);display:flex;flex-direction:column;gap:2px;padding:6px;background:var(--m-paper);border:1px solid var(--m-border);border-radius:var(--m-radius-control);box-shadow:var(--m-shadow-float)}
+.projekt-menue{position:absolute;left:8px;top:calc(100% + 6px);z-index:40;width:max(100%,320px);display:flex;flex-direction:column;gap:2px;padding:6px;background:var(--m-paper);border:1px solid var(--m-border);border-radius:var(--m-radius-control);box-shadow:var(--m-shadow-float)}
 .projekt-menue button,.projekt-menue a{display:flex;align-items:center;gap:9px;min-height:38px;padding:6px 8px;border:0;border-radius:8px;background:transparent;text-align:left;text-decoration:none;color:var(--m-ink);font-size:13px}
 .projekt-menue button:hover,.projekt-menue a:hover{background:var(--m-fill)}
 .projekt-menue [aria-current=true]{color:var(--m-blue);font-weight:600}
-.nav{display:flex;flex-direction:column;gap:1px}
-.nav-item{display:flex;align-items:center;gap:10px;width:100%;min-height:36px;padding:6px 10px;border:0;border-radius:8px;background:transparent;color:var(--m-ink-soft);font-size:13.5px;font-weight:500;line-height:1.2;text-decoration:none;text-align:left;cursor:pointer}
-.nav-item:hover{background:var(--m-fill);color:var(--m-ink)}
-.nav-item[aria-current=page],#bearbBtn[aria-pressed=true]{background:var(--m-blue-soft);color:var(--m-blue);font-weight:600}
-.nav-icon{flex:none;display:grid;place-items:center;width:20px;height:20px}.nav-icon svg{width:17px;height:17px}
+.projekt-menue .projekt-chip{display:grid}
+.nav{flex:1;display:flex;justify-content:flex-end;gap:2px;overflow-x:auto;scrollbar-width:none}
+.nav::-webkit-scrollbar{display:none}
+.nav-item{display:flex;align-items:center;gap:10px;flex:none;min-height:40px;padding:0 10px;border:0;border-radius:0;background:transparent;color:var(--m-ink-soft);font-size:14px;font-weight:500;line-height:1.2;text-decoration:none;text-align:left;white-space:nowrap;cursor:pointer}
+.nav-item:hover{color:var(--m-ink)}
+.nav .nav-item[aria-current=page]{color:var(--m-ink);box-shadow:inset 0 -2px 0 var(--m-ink)}
+#bearbBtn[aria-pressed=true]{color:var(--m-blue);box-shadow:inset 0 -2px 0 var(--m-blue);font-weight:600}
+.nav-icon{flex:none;display:none;place-items:center;width:20px;height:20px}.nav-icon svg{width:17px;height:17px}
 .nav-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.leiste-unten{margin-top:auto;padding-top:12px;display:flex;flex-direction:column;gap:2px;border-top:1px solid var(--m-hairline)}
-.unten-projekt{display:none}
-.ansicht-wahl{display:flex;align-items:center;gap:6px;padding:2px 4px 6px 6px;color:var(--m-ink-soft)}
-.ansicht-wahl select{flex:1;min-height:34px;font-size:13px;padding:0 8px}
-.leiste-fuss{font-size:9.5px;line-height:1.4;color:var(--m-ink-faint);padding:12px 10px 0}
+.leiste-unten{flex:none;display:flex;align-items:center;gap:2px;padding-left:12px;border-left:1px solid var(--m-hairline)}
+.leiste-unten .nav-item{font-size:13.5px}
+.unten-projekt,.leiste-fuss{display:none}
+.ansicht-wahl{display:flex;align-items:center;gap:6px;padding:0 4px;color:var(--m-ink-soft)}
+.ansicht-wahl .nav-icon{display:grid}
+.ansicht-wahl select{min-height:34px;font-size:13px;padding:0 8px}
 .mehr{display:none}
-/* Auf Symbole reduziert (wie im Office): Projektkürzel und Symbole bleiben, die Namen stehen im Hinweis. */
-body.leiste-zu .leiste{padding:14px 8px}
-body.leiste-zu .leiste-klapp{align-self:center;transform:rotate(180deg)}
-body.leiste-zu :is(.projekt-text,.projekt-pfeil,.nav-label,.leiste-fuss,.ansicht-wahl){display:none}
-body.leiste-zu .projekt-knopf{justify-content:center;padding:6px 0;border-color:transparent;background:transparent}
-body.leiste-zu .nav-item{justify-content:center;padding:8px 0}
+@media (min-width:950px) and (max-width:1279px){.marke-kopf{display:none}.projekt{padding-left:0;border-left:0}}
+/* Das Büro braucht den eigenen Namen nicht und hat mehr Bereiche und Werkzeuge: kompakter, «Abmelden» nur als Symbol. */
+@media (min-width:950px){
+  body.buero-konto .marke-kopf{display:none}
+  body.buero-konto .projekt{padding-left:0;border-left:0}
+  body.buero-konto .nav .nav-item{padding:0 8px;font-size:13.5px}
+  body.buero-konto #abmelden .nav-label{display:none}
+  body.buero-konto #abmelden .nav-icon{display:grid}
+}
 /* Telefon: eine Zeile oben (Kürzel, Bereiche zum Wischen, «⋯»); Ansicht, Bearbeiten und Abmelden unter «⋯». */
 @media (max-width:949px){
-  #app,body.leiste-zu #app{display:block}
-  .leiste,body.leiste-zu .leiste{position:sticky;top:0;height:auto;overflow:visible;flex-direction:row;align-items:center;gap:4px;padding:calc(6px + env(safe-area-inset-top,0px)) 6px 6px 8px;border-right:0;border-bottom:1px solid var(--m-hairline);z-index:40}
-  .leiste-klapp{display:none}
-  .projekt{flex:none;margin:0}
-  .projekt-knopf,body.leiste-zu .projekt-knopf{width:auto;min-height:40px;padding:0 4px;border:0;background:transparent}
+  .leiste{gap:4px;min-height:0;padding:calc(6px + env(safe-area-inset-top,0px)) 6px 6px 8px}
+  .marke-kopf{display:none}
+  .projekt{flex:none;padding-left:0;border-left:0}
+  .projekt-knopf{min-height:40px;padding:0 4px}
+  .projekt-chip{display:grid}
   :is(.projekt-text,.projekt-pfeil){display:none!important}
-  .nav{flex:1;flex-direction:row;overflow-x:auto;scrollbar-width:none;gap:2px}
-  .nav::-webkit-scrollbar{display:none}
-  .nav .nav-item,body.leiste-zu .nav .nav-item{flex:none;width:auto;padding:6px 10px}
-  .nav .nav-icon{display:none}
-  body.leiste-zu .nav-label{display:inline}
-  .leiste-unten{display:none;position:absolute;right:6px;top:calc(100% + 4px);width:min(290px,calc(100vw - 12px));margin:0;padding:8px;background:var(--m-paper);border:1px solid var(--m-border);border-radius:var(--m-radius-card);box-shadow:var(--m-shadow-float)}
+  .nav{justify-content:flex-start}
+  .leiste-unten{display:none;position:absolute;right:6px;top:calc(100% + 4px);flex-direction:column;align-items:stretch;width:min(290px,calc(100vw - 12px));margin:0;padding:8px;background:var(--m-paper);border:1px solid var(--m-border);border-radius:var(--m-radius-card);box-shadow:var(--m-shadow-float)}
   .leiste.mehr-offen .leiste-unten{display:flex}
-  body.leiste-zu :is(.leiste-unten .nav-label,.ansicht-wahl){display:flex}
+  .leiste-unten .nav-item{min-height:40px;padding:6px 10px;border-radius:8px}
+  .leiste-unten .nav-item:hover{background:var(--m-fill)}
+  .leiste-unten .nav-icon{display:grid}
+  #bearbBtn[aria-pressed=true]{background:var(--m-blue-soft);box-shadow:none}
+  .ansicht-wahl{padding:2px 4px 6px 6px}.ansicht-wahl select{flex:1}
   .unten-projekt{display:block;padding:4px 10px 8px;font-size:13px}.unten-projekt b{display:block;font-size:14px}
-  .leiste-fuss{padding-top:8px}
+  .leiste-fuss{display:block;font-size:9.5px;line-height:1.4;color:var(--m-ink-faint);padding:8px 10px 0}
   .mehr{display:grid;place-items:center;flex:none;width:40px;height:40px;min-height:0;padding:0;border:0;border-radius:10px;background:transparent;color:var(--m-ink-soft)}
   .mehr svg{width:20px;height:20px}.mehr[aria-expanded=true]{background:var(--m-fill)}
-  .projekt-menue{width:min(300px,calc(100vw - 16px))}
+  .projekt-menue{left:0;width:min(320px,calc(100vw - 16px))}
   /* Start am Telefon: oben nur Kürzel und «⋯», das Menü steht als Liste unter dem Bild */
   body.auf-start .leiste .nav{visibility:hidden}
 }
@@ -103,7 +111,7 @@ body.leiste-zu .nav-item{justify-content:center;padding:8px 0}
 
 /* Start: nur das Bild, ganz und in seiner Proportion; mehrere Bilder wechseln sich ab */
 .start-werkzeug{display:flex;gap:8px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px dashed var(--m-blue-line);background:var(--m-blue-wash)}
-.buehne{position:relative;width:100%;aspect-ratio:16/9;max-height:100vh;overflow:hidden;background:var(--m-canvas)}
+.buehne{position:relative;width:100%;aspect-ratio:16/9;max-height:calc(100vh - 59px);overflow:hidden;background:var(--m-canvas)}
 .buehne img.folie{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity 1.2s var(--m-ease)}
 .buehne img.folie.an{opacity:1}
 .punkte{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:8px;padding:6px 10px;border-radius:var(--m-radius-pill);background:color-mix(in srgb,var(--m-ink) 30%,transparent)}
@@ -118,6 +126,10 @@ body.leiste-zu .nav-item{justify-content:center;padding:8px 0}
   .start-menue a{display:flex;align-items:center;gap:12px;min-height:54px;padding:0 4px;border-bottom:1px solid var(--m-hairline);color:var(--m-ink);text-decoration:none;font-size:17px;font-weight:500}
   .start-menue .nav-icon{color:var(--m-ink-soft)}.start-menue .nav-icon svg{width:20px;height:20px}
   .start-menue .pfeil{margin-left:auto;color:var(--m-ink-faint);font-size:22px;line-height:1}
+  .start-weitere{margin:26px 0 0;font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--m-ink-faint)}
+  .start-weitere+.start-menue{margin-top:8px}
+  .start-menue button{display:flex;align-items:center;gap:12px;width:100%;min-height:62px;padding:8px 4px;border:0;border-bottom:1px solid var(--m-hairline);border-radius:0;background:transparent;text-align:left;color:var(--m-ink)}
+  .start-projekt{display:flex;flex-direction:column;gap:2px}.start-projekt b{font-size:17px;font-weight:600}
 }
 .buehne.leer{aspect-ratio:auto;display:grid;place-items:center;min-height:60vh;background:var(--m-fill);text-align:center;padding:24px}
 .buehne.leer b{display:block;font-size:clamp(26px,4vw,40px);letter-spacing:-.01em}
@@ -125,7 +137,7 @@ body.leiste-zu .nav-item{justify-content:center;padding:8px 0}
 
 /* Pläne: wie die Mustermappe – schmale Liste, der Plan groß */
 .pl-rumpf{display:grid;grid-template-columns:200px minmax(0,1fr);gap:18px;align-items:start}
-.pl-liste{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-y:auto;display:flex;flex-direction:column;gap:4px;padding:0 4px 8px 0}
+.pl-liste{position:sticky;top:72px;max-height:calc(100vh - 84px);overflow-y:auto;display:flex;flex-direction:column;gap:4px;padding:0 4px 8px 0}
 .pl-gruppe{flex:none;font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--m-ink-faint);margin:12px 6px 2px}
 .pl-gruppe:first-child{margin-top:0}
 .pl-eintrag{flex:none;display:flex;flex-direction:column;gap:3px;width:100%;min-height:0;padding:6px;border:1px solid transparent;border-radius:10px;background:transparent;text-align:left}
@@ -140,10 +152,10 @@ body.leiste-zu .nav-item{justify-content:center;padding:8px 0}
 .pl-titel{display:flex;flex-direction:column;margin-right:auto}
 .pl-titel b{font-size:16px;line-height:1.25}
 .pl-leiste .row button{min-height:36px;padding:0 12px}
-.pl-buehne{display:flex;justify-content:center;align-items:center;height:calc(100vh - 150px);min-height:360px;padding:12px;background:var(--m-fill);border:1px solid var(--m-border-soft);border-radius:var(--m-radius-card)}
+.pl-buehne{display:flex;justify-content:center;align-items:center;height:calc(100vh - 210px);min-height:360px;padding:12px;background:var(--m-fill);border:1px solid var(--m-border-soft);border-radius:var(--m-radius-card)}
 .pl-buehne img{display:block;max-width:100%;max-height:100%;object-fit:contain;background:var(--m-paper);box-shadow:var(--m-shadow-float);cursor:zoom-in}
 .pl-buehne .vgl{position:relative;line-height:0;max-width:100%;max-height:100%}
-.pl-buehne .vgl img{max-height:calc(100vh - 176px)}
+.pl-buehne .vgl img{max-height:calc(100vh - 236px)}
 .pl-buehne .vgl img+img{position:absolute;inset:0;width:100%;height:100%;box-shadow:none}
 .pl-fassungen{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px}
 .pl-fassungen button{min-height:30px;padding:0 10px;border-radius:var(--m-radius-pill);font-size:13px}
@@ -240,29 +252,14 @@ dialog.gross .leiste-film button{background:color-mix(in srgb,var(--m-paper) 14%
 .fortschritt{font-size:14px;color:var(--m-ink-soft);margin-top:8px}
 .leer{color:var(--m-ink-soft);padding:24px}
 
-/* Im Office (Work → Pages, ?im=office): die Bereiche als Reiterzeile oben wie in Work, keine zweite Seitenleiste;
-   Projektwahl und Abmelden übernimmt das Office. Breit: Ansicht, Bearbeiten und «Eigenes Fenster» rechts in der Zeile;
-   schmal unter «⋯». */
-body.eingebettet #app{display:block}
-body.eingebettet .leiste{position:sticky;top:0;height:auto;overflow:visible;flex-direction:row;align-items:center;gap:4px;padding:6px 8px;border-right:0;border-bottom:1px solid var(--m-hairline);z-index:40}
-body.eingebettet :is(.leiste-klapp,.projekt,.leiste-fuss,.unten-projekt){display:none!important}
-body.eingebettet .nav{flex:1;flex-direction:row;overflow-x:auto;scrollbar-width:none;gap:2px}
-body.eingebettet .nav::-webkit-scrollbar{display:none}
-body.eingebettet .nav .nav-item{flex:none;width:auto;padding:6px 10px}
-body.eingebettet .nav .nav-icon{display:none}
-body.eingebettet.leiste-zu .nav-label{display:inline}
+/* Im Office (Work → Pages, ?im=office): die Bereiche als Reiterzeile wie in Work (blau unterstrichen), ohne Büro und
+   Projekt (das übernimmt das Office). Breit: Ansicht, Bearbeiten und «Eigenes Fenster» rechts in der Zeile; schmal unter «⋯». */
+body.eingebettet .leiste{min-height:0;padding:6px 8px}
+body.eingebettet :is(.marke-kopf,.projekt,.leiste-fuss,.unten-projekt){display:none!important}
+body.eingebettet .nav{justify-content:flex-start}
+body.eingebettet .nav .nav-item[aria-current=page]{color:var(--m-blue);box-shadow:inset 0 -2px 0 var(--m-blue);font-weight:600}
 body.eingebettet .pl-liste{top:62px;max-height:calc(100vh - 74px)}
 body.eingebettet .pl-buehne{height:calc(100vh - 200px)}
 body.eingebettet.auf-start .leiste .nav{visibility:visible}
-@media (min-width:950px){
-  body.eingebettet .leiste-unten{display:flex;position:static;flex-direction:row;align-items:center;gap:4px;margin:0;padding:0;border:0;background:transparent;box-shadow:none;width:auto}
-  body.eingebettet .leiste-unten .nav-item{width:auto;padding:6px 10px}
-  body.eingebettet .ansicht-wahl{padding:0}
-  body.eingebettet .ansicht-wahl select{min-height:34px}
-  body.eingebettet .mehr{display:none}
-  body.eingebettet .start-info{display:none}
-}
-@media (max-width:949px){
-  body.eingebettet .mehr{display:grid}
-  body.eingebettet.auf-start .leiste .nav{visibility:hidden}
-}
+@media (min-width:950px){body.eingebettet .start-info{display:none}}
+@media (max-width:949px){body.eingebettet.auf-start .leiste .nav{visibility:hidden}}

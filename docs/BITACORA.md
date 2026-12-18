@@ -17,6 +17,16 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-18 · Pages: Menü oben wie eine Website, Home-Bildschirm des iPhone · Claude
+- Qué cambió y por qué: Gari (18.12.2026, 16:32): «para pages me gusta más que el menú esté arriba, como en el de Bernried, se me hace más como website cuando está arriba. y en el lado izquierdo como está en office se me hace más como ambiente de trabajo». Statt der Seitenleiste eine schmale Kopfleiste (58 px): Büro, Projekt, Bereiche mit Unterstrich, rechts Abmelden; das Büro mit Ansicht und Bearbeiten, ohne den eigenen Namen. Telefon und Reiter im Office blieben Zeilen oben (im Office blau unterstrichen wie Work). Zwei Projekte einer Bauherrschaft: im Projektmenü Ort und Phase, am Telefon die weiteren Projekte unter dem Menü; unter dem Namen zuerst der Ort. Home-Bildschirm: Manifest, Symbol und Name «TBA Pages».
+- Archivos: `pages/index.html`, `pages/pages.css` (`?v=6`), `pages/pages.js` (`?v=10`), neu `pages/manifest.webmanifest`, `pages/apple-touch-icon.png`, `pages/icon-192.png`, `pages/icon-512.png`; Tests; `docs/PAGES.md`, `docs/ESTADO.md`.
+- Base de datos: keine Migration. Daten (über `pages-import`, Schlüssel danach geschlossen): die Machbarkeitsstudie eines Projekts vom 18.12.2026 als Planstand nur für die Bauherrschaft (18 Pläne, 14 Bilder, die Studie unter Dokumente, Verlauf, Startbilder); dazu im Desktop des Projekts der Ordner «Pages» mit Pläne, Bilder, Dokumente.
+- Deploy de funciones: ninguno.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (866); `tests/browser/office-pages.chromium.mjs` (6: Kopfleiste oben über die ganze Breite und in einer Zeile, keine Seitenleiste, Büro ohne Überlappung bei 1280 px, der Name des Büros führt zum Start); `tests/browser/office-projekt-hub.chromium.mjs` (4); Bildschirmfotos mit den echten Daten beider Seiten in der Sicht der Bauherrschaft (1440 und 390 px).
+- Quedó pendiente o sin probar: der Home-Bildschirm auf einem echten iPhone.
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: #347
+
 ### 2026-12-17 · Pages in der iPhone-App ohne zweite Anmeldung · Claude
 - Qué cambió y por qué: Gari (17.12.2026, 21:44, iPhone-App, Work → Pages): «me pide que haga Login de nuevo en Pages, es eso necesario? Digo ya estoy dentro de Office». In der App gehört die Sitzung des Office der App (Schlüsselbund); die Seiten in Work leihen sie über die Brücke (`shared/supabase-client.js`), Pages hatte aber einen eigenen Client mit dem Speicher des Browsers und fand dort keine Sitzung. Jetzt nimmt Pages den Client des Office (`window.MINDS_SUPABASE`): im Browser dieselbe Sitzung wie bisher, in der App die der App. In der App meldet Pages nie ab (bei 401 holt es die Sitzung einmal neu von der App) und zeigt weder «Abmelden» noch «Eigenes Fenster» (führte nur aus der App hinaus).
 - Archivos: `pages/index.html` (lädt `../shared/supabase-client.js?v=office4`, `pages.js?v=9`), `pages/pages.js`, `tests/office-pages.test.mjs`, `tests/browser/office-pages.chromium.mjs`, `tests/browser/fixtures/fake-supabase-pages.js` (jeder `createClient` ein eigener Client, wie supabase-js), `docs/PAGES.md`, `docs/ESTADO.md` (dazu: «Werkzeug Work → Pages umstellen» aus «Offen» gestrichen, erledigt mit #344).
