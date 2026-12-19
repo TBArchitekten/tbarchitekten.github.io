@@ -1,5 +1,6 @@
 // Chromium: Leistungsverzeichnis (19.12.2026): Muster-LVs ansehen, Langtext, ohne Preise, GAEB X83 herunterladen und
-// wieder lesen, ein Angebot (X84) öffnen mit rechnerischer Prüfung. Attrappe von Supabase (nur die Sitzung), kein Netz.
+// wieder lesen, ein Angebot (X84) öffnen mit rechnerischer Prüfung; Preisspiegel je Position mit den Muster-Angeboten,
+// Excel, eigenes Angebot dazu, fremdes abgelehnt. Attrappe von Supabase (nur die Sitzung), kein Netz.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
@@ -11,7 +12,7 @@ import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
 
 const require=createRequire(import.meta.url);
-const L=require('../../lv-kern.js');
+const L=require('../../lv-kern.js'),I=require('../../kosten-import.js');
 const root=fileURLToPath(new URL('../../',import.meta.url));
 const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.json':'application/json'};
 const server=http.createServer((req,res)=>{
@@ -75,6 +76,68 @@ test('LV: Muster öffnen, Langtext, ohne Preise, X83 herunterladen und lesen, An
     assert.match(await page.locator('.lv-karten').innerText(),/Position 02\.0010: Gesamtbetrag im Angebot 25\.380,00 €, gerechnet 25\.280,00 €/);
     assert.equal(await page.locator('tr.lv-pos').count(),22);
     assert.match(await page.locator('tr.lv-pos').first().innerText(),/im Angebot ohne Text/);
+    assert.deepEqual(await page.evaluate(()=>window.__abfragen),[],'keine Abfrage der Datenbank');
+    assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+});
+
+test('Preisspiegel: Muster-Angebote, Rang und Prüfhinweise, Gesamtbeträge, Excel, eigenes Angebot dazu, fremdes abgelehnt',async()=>{
+  const ctx=await browser.newContext({viewport:{width:1440,height:900},acceptDownloads:true});
+  const page=await ctx.newPage();const fehler=[];page.on('pageerror',e=>fehler.push(e.message));
+  await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase/,r=>r.fulfill({contentType:'text/javascript',body:attrappe}));
+  await page.route(/supabase\.co|fonts\.(googleapis|gstatic)/,r=>r.abort());
+  const bieterKoepfe=async()=>(await page.locator('.ps-tab thead th.ps-b').allInnerTexts()).map(t=>t.replace(/\s+/g,' ').trim());
+  try{
+    const port=server.address().port;
+    await page.goto(`http://localhost:${port}/lv.html?muster=05`);
+    await page.locator('h1',{hasText:'Fenster und Außentüren'}).waitFor();
+    await page.locator('[data-act="preisspiegel"]').click();
+    await page.locator('.ps-leer').waitFor();
+    assert.match(page.url(),/lv\.html\?muster=05&preisspiegel$/);
+    await page.locator('[data-act="musterangebote"]').click();
+    await page.locator('.ps-tab').waitFor();
+    assert.match(await page.locator('.ps-meldung').innerText(),/^4 Muster-Angebote geladen\./);
+    // Spalten nach Rang: C ist am günstigsten (mit Mischkalkulation), D ist unvollständig.
+    assert.deepEqual(await bieterKoepfe(),['Muster-Bieter C Rang 1','Muster-Bieter A Rang 2','Muster-Bieter B Rang 3','Muster-Bieter D unvollständig']);
+    const karte=await page.locator('.ps-bieter').innerText();
+    for(const h of [/Hinweis auf Mischkalkulation/,/13,2 % unter dem nächsten Angebot/,/1 Rechenfehler \(es gilt der Einheitspreis\)/,/Nachlass laut Datei 2 %/,/unvollständig: 1 Position ohne Preis/])
+      assert.match(karte,h);
+    assert.equal(await page.locator('td.ps-auff').count(),9);
+    const zeile=page.locator('tr.lv-pos',{hasText:'Fenster Holz-Aluminium, zweiflügelig'});
+    assert.match(await zeile.locator('td.ps-auff').getAttribute('title'),/Rechenfehler: Gesamtbetrag im Angebot 30\.008,00 €, gerechnet 32\.736,00 €/);
+    assert.match(await page.locator('.ps-tab tfoot').innerText(),/236\.488,00 €\s+200\.444,60 €\s+231\.022,40 €\s+247\.148,40 €\s+260\.584,00 €/);
+    assert.match(await page.locator('.ps-karte',{hasText:'Prüfhinweise je Position'}).innerText(),/05\.0030 Vorwandmontage mit Montagezarge · Muster-Bieter D: Menge im Angebot 200 m/);
+    // Gesamtbeträge statt Einheitspreise: ohne Median.
+    await page.locator('[data-act="pssicht"]').click();
+    assert.equal(await page.locator('.ps-tab thead th',{hasText:'Median'}).count(),0);
+    assert.match(await page.locator('tr.lv-pos',{hasText:'Stundenlohn Helfer'}).innerText(),/\(832,00 €\)/);
+    // Excel: das Blatt rechnet mit Formeln, die Werte stehen schon drin.
+    const [dl]=await Promise.all([page.waitForEvent('download'),page.locator('[data-act="psexcel"]').click()]);
+    assert.match(dl.suggestedFilename(),/^Preisspiegel_VE05_Fenster_und_Aussentueren_\d{4}-\d{2}-\d{2}\.xlsx$/);
+    const b=fs.readFileSync(await dl.path());
+    const zeilen=(await I.leseXlsxBlaetter(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)))[0].zeilen;
+    assert.deepEqual(zeilen.find(r=>/^Geprüfte Summe/.test(r[1])).filter(Boolean).slice(1),['236488','200444.6','231022.4','247148.4','260584']);
+    // Ein Angebot entfernen, ein eigenes dazu öffnen, ein fremdes (anderes LV) wird abgelehnt.
+    await page.locator('[data-entfernen="3"]').click();
+    assert.match(await page.locator('.ps-meldung').innerText(),/Angebot «Muster-Bieter D» entfernt/);
+    const muster=JSON.parse(fs.readFileSync(path.join(root,'app/data/lv-muster-v0.1.json'),'utf8')).lvs[0];
+    const ordner=fs.mkdtempSync(path.join(os.tmpdir(),'ps-'));
+    const eigenes=path.join(ordner,'Angebot_Test.X84');
+    fs.writeFileSync(eigenes,L.gaebSchreiben(muster,{phase:'X84',datum:'2027-08-27',bieter:{name:'Test-Bieter',strasse:'Weg 1',plz:'00000',ort:'Musterstadt'}}));
+    const fremd=path.join(ordner,'VE16.X84');
+    fs.copyFileSync(path.join(root,'app/data/lv-muster-angebote/VE16_Muster-Bieter-E.x84'),fremd);
+    await page.locator('#lvAngebote').setInputFiles([eigenes,fremd]);
+    await page.locator('.ps-tab thead th.ps-b',{hasText:'Test-Bieter'}).waitFor();
+    assert.match(await page.locator('.ps-meldung').innerText(),/^1 Angebot übernommen\. Nicht übernommen: VE16\.X84: Das Angebot passt nicht zu diesem LV: 9 von 22 Positionen gefunden\./);
+    assert.deepEqual(await bieterKoepfe(),['Muster-Bieter C Rang 1','Muster-Bieter A Rang 2','Test-Bieter Rang 3','Muster-Bieter B Rang 4']);
+    await page.locator('[data-act="zumlv"]').click();
+    assert.match(await page.locator('[data-act="preisspiegel"]').innerText(),/^Preisspiegel \(4\)$/);
+    assert.match(page.url(),/lv\.html\?muster=05$/);
+    // Direkt mit den Muster-Angeboten: VE 16, F mehr als 10 % unter dem nächsten.
+    await page.goto(`http://localhost:${port}/lv.html?muster=16&preisspiegel=muster`);
+    await page.locator('.ps-tab').waitFor();
+    assert.deepEqual(await bieterKoepfe(),['Muster-Bieter F Rang 1','Muster-Bieter E Rang 2','Muster-Bieter G Rang 3']);
+    assert.match(await page.locator('.ps-bieter').innerText(),/15,9 % unter dem nächsten Angebot: Angemessenheit der Preise prüfen \(VOB\/A § 16d Abs\. 1\)/);
     assert.deepEqual(await page.evaluate(()=>window.__abfragen),[],'keine Abfrage der Datenbank');
     assert.deepEqual(fehler,[]);
   }finally{await ctx.close()}

@@ -1,0 +1,50 @@
+{
+ "id": "tba-lv-muster-angebote",
+ "version": "0.1",
+ "stand": "2026-12-19",
+ "hinweis": "Erfundene Angebote zu den Muster-LVs, mit Absicht mit Fehlern und Auffälligkeiten für den Preisspiegel. Bieter, Adressen und Preise sind erfunden.",
+ "angebote": [
+  {
+   "ve": "05",
+   "datei": "VE05_Muster-Bieter-A.x84",
+   "bieter": "Muster-Bieter A",
+   "datum": "2027-08-30"
+  },
+  {
+   "ve": "05",
+   "datei": "VE05_Muster-Bieter-B.x84",
+   "bieter": "Muster-Bieter B",
+   "datum": "2027-08-30"
+  },
+  {
+   "ve": "05",
+   "datei": "VE05_Muster-Bieter-C.x84",
+   "bieter": "Muster-Bieter C",
+   "datum": "2027-08-30"
+  },
+  {
+   "ve": "05",
+   "datei": "VE05_Muster-Bieter-D.x84",
+   "bieter": "Muster-Bieter D",
+   "datum": "2027-08-30"
+  },
+  {
+   "ve": "16",
+   "datei": "VE16_Muster-Bieter-E.x84",
+   "bieter": "Muster-Bieter E",
+   "datum": "2028-04-25"
+  },
+  {
+   "ve": "16",
+   "datei": "VE16_Muster-Bieter-F.x84",
+   "bieter": "Muster-Bieter F",
+   "datum": "2028-04-25"
+  },
+  {
+   "ve": "16",
+   "datei": "VE16_Muster-Bieter-G.x84",
+   "bieter": "Muster-Bieter G",
+   "datum": "2028-04-25"
+  }
+ ]
+}
