@@ -17,6 +17,21 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-19 · Anleitung Vergabe LPH 6 und 7; Angebotsfrist in der Vergabe, Dateiname der GAEB-Datei · Claude
+- Qué cambió y por qué: Gari, 19.12.2026 (10:05): «Has un Anleitung, así como ya lo hiciste para el LPH5 sobre lo es el LPH del que se habla y sobre la herramienta como usarla … mientras haces el Anleitung has pruebas con las herramientas de Office para que veas si funcionan o no».
+  - Neue Anleitung `vergabe-hilfe.html`, im Stil der Anleitung Terminplan: Schnellstart (zwölf Schritte einer Vergabeeinheit); Teil I die 14 Grundleistungen der LPH 6 (a–f) und 7 (a–h) nach HOAI Anlage 10.1 mit dem Ort im Office, die VOB/A als Vorbild (§ 10, § 16c, § 16d, Aufgreifschwelle), wer was entscheidet; Teil II Vergabeterminplan; III Leistungsverzeichnis; IV Preisspiegel; V Vergabe abschließen; VI im Projekt; VII Muster-Planner, Fragen, Begriffe und Quellen. Zwei Abbildungen.
+  - Verlinkt: «Anleitung» auf der Startseite des LV, «?» in LV, Preisspiegel und Vergabe zum passenden Teil; im Werkzeugrahmen der App erlaubt; in den Fußzeilen der Anleitungen Terminplan und Kostenberechnung.
+  - Beim Schreiben jeden Schritt im Werkzeug geprüft (Chromium, lokal und auf der veröffentlichten Seite mit synthetischem Supabase, ohne Produktion). Gefunden und behoben: die Termine der Vergabe wiesen eine Angebotsfrist unter 10 Kalendertagen nicht aus (der Vergabeterminplan schon), jetzt mit Hinweis wie dort; der Name der GAEB-Dateien X81 und X83 zerlegte Umlaute («Fenster-und-Au-entu-ren»), jetzt umgeschrieben wie bei Preisspiegel und Auftrag («Fenster-und-Aussentueren»).
+  - Nicht gemacht: die Anleitung in die Liste des Assistenten aufnehmen (`OFFICE_ANLEITUNGEN` in `supabase/functions/_shared/office-tools.mjs`). Die Datei gehört zum Motor aus Window (Test «Pinned Window engine is byte-identical …») und ändert sich zuerst in Window. Ein Test prüft schon, dass der Leser des Assistenten die Seite versteht.
+- Archivos: `vergabe-hilfe.html` (neu); `lv.js` (`?v=7`), `lv.html`; `vergabe-dokumente.js` (`?v=2`); `app/office-werkzeug.js` (`?v=5` in `app/index.html`); `terminplan-hilfe.html`, `kostenberechnung-hilfe.html` (Fußzeile); Tests `office-anleitung-seiten`, `office-vergabe-dokumente`, `office-lv`, `office-werkzeug`, `office-projekt-hub`, `browser/office-lv.chromium.mjs`; `docs/ESTADO.md`, `docs/LV-WERKZEUG.md`.
+- Base de datos: ninguna. Deploy de funciones: ninguno.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (alle grün); Chromium `office-lv` und `office-lv-projekt` grün; die Seite ohne tote Sprungmarken und doppelte Ids, auf dem iPhone ohne Querscrollen, Abbildungen durchgesehen; der Schnellstart (Schritte 2 bis 12) auf der veröffentlichten Seite mit synthetischem Supabase durchgegangen: wie beschrieben.
+- Quedó pendiente o sin probar: der Assistent liest die Anleitung erst nach der Änderung in Window.
+- Riesgos o decisiones que necesitan a Gari: in Window `OFFICE_ANLEITUNGEN` um die Anleitung Vergabe ergänzen.
+- PR: #359
+
+---
+
 ### 2026-12-19 · LVs der Fachplanung und Schnittstellen der LVs eines Projekts · Claude
 - Qué cambió y por qué: Letzter offener Punkt LPH 6–7 (Gari, 19.12.2026: «haz todos los pendientes que faltan del LPH6-7»), HOAI LPH 6 c (Schnittstellen zu den Leistungsbeschreibungen der fachlich Beteiligten):
   - eine Vergabe hat eine Herkunft: Büro oder Fachplanung mit Disziplin (Pflicht) und Büro; beim Anlegen wählbar, im Bearbeiten änderbar, im Kopf des LV sichtbar;

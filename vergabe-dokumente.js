@@ -29,7 +29,7 @@
   'use strict';
   if(!L||!P)throw Error('lv-kern.js und preisspiegel-kern.js fehlen.');
   const BUERO=Object.freeze({name:'Titus Bernhard Architekten BDA',ort:'Augsburg'});
-  const RESERVE_KT=7,FRAGEN_KT=7,BINDEFRIST_REGEL_KT=30;
+  const RESERVE_KT=7,FRAGEN_KT=7,BINDEFRIST_REGEL_KT=30,ANGEBOTSFRIST_MIN_KT=10;
   const NEBENANGEBOTE=Object.freeze({mitHaupt:'zugelassen, nur zusammen mit einem Hauptangebot',nein:'nicht zugelassen'});
   const DOKUMENTE=Object.freeze({
     aufforderung:{titel:'Aufforderung zur Angebotsabgabe',datei:'Aufforderung_Angebotsabgabe',code:'L6.VGU.1 · L7.VER.1'},
@@ -70,6 +70,10 @@
       ['ausfuehrungVon','Ausführung von'],['ausfuehrungBis','Ausführung bis']];
     const da=reihe.filter(([k])=>istDatum(t[k]));
     for(let i=1;i<da.length;i++)if(t[da[i][0]]<t[da[i-1][0]])h.push(da[i][1]+' ('+deDatum(t[da[i][0]])+') liegt vor '+da[i-1][1]+' ('+deDatum(t[da[i-1][0]])+').');
+    // Angebotsfrist: auch bei Dringlichkeit nicht unter zehn Kalendertagen (VOB/A § 10 Abs. 1 als Vorbild), wie im
+    // Vergabeterminplan (vergabe.js).
+    const af=kt(t.versand,t.angebotsfrist);
+    if(af!==null&&af>=0&&af<ANGEBOTSFRIST_MIN_KT)h.push('Angebotsfrist '+af+(af===1?' Kalendertag':' Kalendertage')+' nach dem Versand; mindestens 10 (VOB/A § 10 Abs. 1 als Vorbild).');
     const n=kt(t.angebotsfrist,t.bindefrist);
     if(n!==null&&n>BINDEFRIST_REGEL_KT)h.push('Bindefrist '+n+' Kalendertage nach der Angebotsfrist; mehr als 30 nur in begründeten Fällen (VOB/A § 10 Abs. 4 als Vorbild).');
     if(istDatum(t.auftrag)&&istDatum(t.bindefrist)&&t.auftrag>t.bindefrist)h.push('Der Auftrag ist nach dem Ende der Bindefrist geplant.');

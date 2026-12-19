@@ -61,7 +61,7 @@ test('LV: Muster öffnen, Langtext, ohne Preise, X83 herunterladen und lesen, An
     assert.equal(await page.locator('th.c-ep').isVisible(),true);
     // GAEB X83 herunterladen und mit dem Kern wieder lesen.
     const [dl]=await Promise.all([page.waitForEvent('download'),page.locator('[data-act="x83"]').click()]);
-    assert.match(dl.suggestedFilename(),/^Muster_VE05_Fenster-und-Au.*\.X83$/);
+    assert.equal(dl.suggestedFilename(),'Muster_VE05_Fenster-und-Aussentueren.X83');
     const x83=fs.readFileSync(await dl.path(),'utf8');
     const g=L.gaebLesen(x83);
     assert.equal(g.phase,'X83');assert.equal([...L.allePositionen(g.lv)].length,22);

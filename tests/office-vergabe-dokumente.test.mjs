@@ -38,6 +38,10 @@ test('Termine: Fragefrist eine Woche vor der Angebotsfrist, Bindefrist 7 Kalende
   f.termine.vorschlag='2027-08-20';
   assert.match(D.pruefe(f)[0],/Vergabevorschlag \(20\.08\.2027\) liegt vor Angebotsfrist \(30\.08\.2027\)/);
   assert.deepEqual(D.termine(null).angebotsfrist,'');
+  // Angebotsfrist unter zehn Kalendertagen nach dem Versand (wie der Vergabeterminplan).
+  const g=fall('05');g.termine.versand='2027-08-23';g.termine.fragenBis='2027-08-26';
+  assert.deepEqual(D.pruefe(g),['Angebotsfrist 7 Kalendertage nach dem Versand; mindestens 10 (VOB/A § 10 Abs. 1 als Vorbild).']);
+  g.termine.versand='2027-08-20';assert.deepEqual(D.pruefe(g),[]);
 });
 
 test('Was fehlt: Vorschlag, vollständiges Angebot, Begründung bei Rang 2 oder Prüfhinweisen, Angaben',()=>{

@@ -79,6 +79,8 @@ function zeige(neu){
   zeichne();
 }
 const zurueck=()=>IM_REITER?'':'<a class="kb-back" href="./app/#section=tools">‹ Werkzeuge</a>';
+// Anleitung Vergabe LPH 6 und 7, je Ansicht beim passenden Teil.
+const hilfe=teil=>'<a class="kb-hilfe" href="./vergabe-hilfe.html#'+teil+'" target="_blank" rel="noopener noreferrer" title="Anleitung" aria-label="Anleitung">?</a>';
 const meldungHtml=()=>meldung?'<p class="ps-meldung'+(meldung.att?' att':'')+'" role="status">'+esc(meldung.text)+'</p>':'';
 
 // ---------- Übersicht ----------
@@ -96,7 +98,8 @@ async function liste(){
     '<p class="kb-intro">Muster-LVs der Muster-Villa mit Langtexten und Richtpreisen, Kostenkontrolle, Export als GAEB-Datei und Druck. '+
     'Jede GAEB-Datei lässt sich öffnen, auch Angebote der Bieter (X84); zu jedem LV der Preisspiegel je Position und die Vergabe mit den Bürovorlagen.</p></div>'+
     '<div class="kb-actions">'+(listeDaten?.anlegbar?.length?'<button type="button" class="btn btn-primary" data-act="neu">Vergabe anlegen</button>':'')+
-    '<button type="button" class="btn" data-act="datei">GAEB-Datei öffnen …</button></div></header>'+meldungHtml()+projektListe()+
+    '<button type="button" class="btn" data-act="datei">GAEB-Datei öffnen …</button>'+
+    '<a class="btn btn-quiet" href="./vergabe-hilfe.html" target="_blank" rel="noopener noreferrer">Anleitung</a></div></header>'+meldungHtml()+projektListe()+
     '<h2 class="lib">Muster-LVs · v'+esc(muster.version)+'</h2><div class="liste">'+karten+'</div>'+
     '<p class="meta" style="margin-top:14px">'+esc(muster.hinweis||'')+'</p>'+uebersicht()+'</div>';
 }
@@ -502,7 +505,8 @@ function zeichne(){
     istAngebot?'':'<button type="button" class="btn" data-act="preisspiegel">Preisspiegel'+(aktuell.angebote?.length?' ('+aktuell.angebote.length+')':'')+'</button>',
     istAngebot?'':'<button type="button" class="btn" data-act="vergabe">Vergabe</button>',
     '<button type="button" class="btn" data-act="preise" aria-pressed="'+ohnePreise+'">'+(ohnePreise?'Mit Preisen zeigen':'Ohne Preise zeigen')+'</button>',
-    '<button type="button" class="btn" data-act="drucken">Drucken</button>'
+    '<button type="button" class="btn" data-act="drucken">Drucken</button>',
+    hilfe('lv')
   ].join('');
   const karten=[];
   if(quelle==='datei'&&(info.warnungen?.length||info.rechnerisch?.length))
@@ -630,7 +634,8 @@ function zeichnePreisspiegel(){
     n?'<button type="button" class="btn" data-act="pssicht" aria-pressed="'+(psSicht==='gp')+'">'+(psSicht==='gp'?'Einheitspreise zeigen':'Gesamtbeträge zeigen')+'</button>':'',
     n?'<button type="button" class="btn" data-act="psexcel">Excel</button>':'',
     n?'<button type="button" class="btn" data-act="drucken">Drucken</button>':'',
-    '<button type="button" class="btn" data-act="vergabe">Vergabe</button>'
+    '<button type="button" class="btn" data-act="vergabe">Vergabe</button>',
+    hilfe('preisspiegel')
   ].join('');
   const intro=n?n+(n===1?' Angebot':' Angebote')+' · '+(psSicht==='gp'?'Gesamtbeträge':'Einheitspreise')+' netto, gerechnet mit den Mengen des LV · Stand '+deDatum(heute())
     :'Angebote der Bieter als GAEB-Datei (X84) öffnen, auch mehrere auf einmal'+(quelle==='muster'?', oder die Muster-Angebote laden':'')+'.';
@@ -812,7 +817,7 @@ function zeichneVergabe(){
       (quelle==='projekt'?' <span class="meta lv-save" id="lvSave">'+esc(speicherText)+'</span>':'')+'</p></div>'+
     '<div class="kb-actions"><button type="button" class="btn" data-act="zumlv">Zum LV</button><button type="button" class="btn" data-act="preisspiegel">Preisspiegel'+(ps.bieter.length?' ('+ps.bieter.length+')':'')+'</button>'+
     (quelle==='muster'&&!ps.bieter.length?'<button type="button" class="btn" data-act="musterangebote">Muster-Angebote laden</button>':'')+
-    (quelle==='projekt'&&kannBearbeiten&&termineAusPlan?'<button type="button" class="btn" data-act="terminplan">Termine aus dem Vergabeterminplan</button>':'')+'</div></header>'+konfliktHtml()+meldungHtml()+
+    (quelle==='projekt'&&kannBearbeiten&&termineAusPlan?'<button type="button" class="btn" data-act="terminplan">Termine aus dem Vergabeterminplan</button>':'')+hilfe('vergabe')+'</div></header>'+konfliktHtml()+meldungHtml()+
     '<div class="vg-raster"><section class="card ps-karte"><h2>Angaben</h2>'+formular+
       (hinweise.length?'<ul class="lv-liste" style="margin-top:10px">'+hinweise.map(h=>'<li class="att">'+esc(h)+'</li>').join('')+'</ul>':'')+'</section>'+
     '<div><section class="card ps-karte"><h2>Bürovorlagen</h2><p class="meta" style="margin:0 0 10px">Word, aus den Angaben, dem LV und dem Preisspiegel; ein Dokument entsteht nur vollständig.</p>'+
@@ -961,7 +966,10 @@ function herunterladen(phase){
   const lv=aktuell?.lv;if(!lv)return;
   try{
     const xml=L.gaebSchreiben(lv,{phase,datum:heute()});
-    const name=(lv.projekt?.nummer||'LV')+'_VE'+(lv.ve||'')+'_'+String(lv.titel||'LV').normalize('NFKD').replace(/[^\w]+/g,'-').replace(/^-|-$/g,'')+'.'+phase;
+    // Umlaute umschreiben wie bei Preisspiegel und Auftrag («Außentüren» → «Aussentueren»), sonst bleiben nur Bruchstücke.
+    const teil=t=>String(t||'').replace(/[ÄÖÜäöüß]/g,c=>({Ä:'Ae',Ö:'Oe',Ü:'Ue',ä:'ae',ö:'oe',ü:'ue',ß:'ss'}[c])).normalize('NFKD').replace(/[\u0300-\u036f]/g,'')
+      .replace(/[^\w]+/g,'-').replace(/^-|-$/g,'');
+    const name=(teil(lv.projekt?.nummer)||'LV')+'_VE'+teil(lv.ve)+'_'+(teil(lv.titel)||'LV')+'.'+phase;
     laden(new Blob([xml],{type:'application/xml'}),name);
   }catch(e){alert(e.message||'Export nicht möglich.')}
 }
