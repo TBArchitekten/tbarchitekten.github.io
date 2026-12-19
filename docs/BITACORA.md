@@ -26,7 +26,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (alle grün; die Muster-LVs untereinander ohne Treffer, ein LV der Fachplanung mit einer doppelten Fensterbank und dem Antrieb der Hebe-Schiebe-Tür, 21 bzw. 22 Vergabeeinheiten ohne LV); Chromium `office-lv-projekt` (7 Abläufe) und `office-lv` grün; Bildschirmfotos Desktop und iPhone ohne Querscrollen.
 - Quedó pendiente o sin probar: die Prüfung vergleicht Wörter, nicht Inhalte; mit echten LVs der Fachplanung noch nicht benutzt.
 - Riesgos o decisiones que necesitan a Gari: keine neuen.
-- PR: (siehe Merge)
+- PR: #358
 
 ---
 
