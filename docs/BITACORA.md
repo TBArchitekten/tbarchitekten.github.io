@@ -28,6 +28,8 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Riesgos o decisiones que necesitan a Gari: keine.
 - PR: #355
 
+---
+
 ### 2026-12-19 · Vergabe LPH 6 und 7: Bürovorlagen nach Durchsicht · Claude
 - Qué cambió y por qué: Gari, 19.12.2026 (10:05): «Hazlo como propones … abre el enlace, elige un oferente y baja el Vergabevorschlag y el Auftragsschreiben». Die veröffentlichte Seite mit den Muster-Angeboten geöffnet (Dateien gleich wie `main`), Vorschlag an Muster-Bieter A (Rang 2, mit Begründung) und an C (Rang 1), alle Word-Vorlagen heruntergeladen, als PDF angesehen. Gefunden und behoben:
   - Ausführungszeit fehlte: jetzt aus dem Bauzeitenplan der Vergabe (Vorgänge der Gewerke), in Aufforderung und Auftragsschreiben (als Vertragsfristen); zwei Felder in den Angaben; in den Muster-Daten `ausfuehrungVon`, `ausfuehrungBis` je Einheit.
