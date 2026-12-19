@@ -24,7 +24,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (alle grün); Werkzeuge-Ansicht in Chromium mit der Supabase-Attrappe, Desktop und iPhone: die Karte so hoch wie ihre Nachbarn, kein Querscrollen, keine Fehler.
 - Quedó pendiente o sin probar: nada.
 - Riesgos o decisiones que necesitan a Gari: ninguno.
-- PR: (siehe Merge)
+- PR: #360
 
 ---
 
