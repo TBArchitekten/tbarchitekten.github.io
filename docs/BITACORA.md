@@ -29,7 +29,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (alle grün); `tests/office-preisspiegel.test.mjs` (7): Ordnungszahl, jeder Prüfhinweis, drei Nachkommastellen, Annahme und Ablehnung, Median, gleicher Rang, Abstand, Mischkalkulation, Nachlass, Muster-Angebote wie aus dem Skript, Excel-Blatt zurückgelesen; Browser (Chromium): Muster-Angebote laden, Spalten nach Rang, Hinweise, Gesamtbeträge, Excel, eigenes Angebot dazu, fremdes abgelehnt, direkter Link. Das Excel-Blatt in LibreOffice nachgerechnet: 40 Formeln, keine Fehler, gleiche Summen. Bildschirmfotos (breit, Handy, Druck) angesehen.
 - Quedó pendiente o sin probar: Angebote echter Bieter aus anderen Programmen (nur eigene X84 und eine fremd formatierte Testdatei); Übernahme der geprüften Summen in den Kostenvergleich; Vergabevorschlag (Baustein 5). Chromium ohne Fenster nennt einen Download mit Umlauten im Namen «download»; der Preisspiegel schreibt Umlaute deshalb um. Ob der Excel-Export des Kostenvergleichs (Umlaute im Namen) in Chrome betroffen ist, ist nicht geprüft.
 - Riesgos o decisiones que necesitan a Gari: Grenzen (30 % zum Median, 10 % Abstand) sind Annahmen für Prüfhinweise; ob das Büro andere will.
-- PR: (siehe Merge)
+- PR: #352
 
 ---
 
