@@ -29,7 +29,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (alle grün); Browser `tests/browser/office-lv.chromium.mjs`; Dokumente in LibreOffice zu PDF und angesehen.
 - Quedó pendiente o sin probar: wie im Eintrag davor.
 - Riesgos o decisiones que necesitan a Gari: keine neuen.
-- PR: (siehe Merge)
+- PR: #354
 
 ---
 
