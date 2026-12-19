@@ -708,7 +708,9 @@ function exportExcel(){
   if(!X?.xlsx){ui.meldung='Der Export ist gerade nicht verfügbar.';render();return}
   const blatt=K.preisspiegel(rechnung,{sicht:ui.sicht,projekt:[projekt?.number,projekt?.name].filter(Boolean).join(' · ')});
   const bytes=X.xlsx(blatt);
-  const name=('Kostenvergleich_'+(projekt?.number||'')+'_'+(st.titel||'')+'_'+heuteIso()).replace(/[^\wäöüÄÖÜß.-]+/g,'_')+'.xlsx';
+  // Umlaute umschreiben (19.12.2026): Chromium ohne Fenster nennt einen Download mit Umlauten im Namen «download».
+  const name=('Kostenvergleich_'+(projekt?.number||'')+'_'+(st.titel||'')+'_'+heuteIso())
+    .replace(/[ÄÖÜäöüß]/g,c=>({Ä:'Ae',Ö:'Oe',Ü:'Ue',ä:'ae',ö:'oe',ü:'ue',ß:'ss'}[c])).replace(/[^\w.-]+/g,'_')+'.xlsx';
   laden(new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),name);
 }
 
