@@ -17,6 +17,17 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-19 · Werkzeugkarte «Leistungsverzeichnis» nennt die Vergaben der Projekte · Claude
+- Qué cambió y por qué: Beim Durchgehen der Anleitung Vergabe (PR #359) gefunden: die Karte «Leistungsverzeichnis» unter Werkzeuge beschrieb noch nur Muster-LVs und GAEB (Stand PR #351). Seit PR #356 liegen dort die Vergaben der Projekte, und die Anleitung führt über «Werkzeuge → Leistungsverzeichnis» dorthin. Neuer Text: «Vergaben der Projekte (LPH 6 und 7): LV aufstellen und bearbeiten, Angebote (X84) im Preisspiegel prüfen, Vergabe mit Vorschlag und Auftrag abschließen. Dazu Muster-LVs mit Richtpreisen und jede GAEB-Datei öffnen.»
+- Archivos: `app/shell.js` (`?v=office84` in `app/index.html`); die zehn Tests, die die Version von `shell.js` prüfen; `docs/ESTADO.md` (Ort des Werkzeugs).
+- Base de datos: ninguna. Deploy de funciones: ninguno.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (alle grün); Werkzeuge-Ansicht in Chromium mit der Supabase-Attrappe, Desktop und iPhone: die Karte so hoch wie ihre Nachbarn, kein Querscrollen, keine Fehler.
+- Quedó pendiente o sin probar: nada.
+- Riesgos o decisiones que necesitan a Gari: ninguno.
+- PR: #360
+
+---
+
 ### 2026-12-19 · Anleitung Vergabe LPH 6 und 7; Angebotsfrist in der Vergabe, Dateiname der GAEB-Datei · Claude
 - Qué cambió y por qué: Gari, 19.12.2026 (10:05): «Has un Anleitung, así como ya lo hiciste para el LPH5 sobre lo es el LPH del que se habla y sobre la herramienta como usarla … mientras haces el Anleitung has pruebas con las herramientas de Office para que veas si funcionan o no».
   - Neue Anleitung `vergabe-hilfe.html`, im Stil der Anleitung Terminplan: Schnellstart (zwölf Schritte einer Vergabeeinheit); Teil I die 14 Grundleistungen der LPH 6 (a–f) und 7 (a–h) nach HOAI Anlage 10.1 mit dem Ort im Office, die VOB/A als Vorbild (§ 10, § 16c, § 16d, Aufgreifschwelle), wer was entscheidet; Teil II Vergabeterminplan; III Leistungsverzeichnis; IV Preisspiegel; V Vergabe abschließen; VI im Projekt; VII Muster-Planner, Fragen, Begriffe und Quellen. Zwei Abbildungen.

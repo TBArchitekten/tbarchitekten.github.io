@@ -144,10 +144,10 @@ document.body.innerHTML = `
           <span><strong>Kostenberechnung</strong><small>Nach DIN 276 bis zur 3. Ebene: Mengen aus Archicad, Kennwerte mit Herkunft, Vergleich mit der Kostenschätzung und Bericht für die Kostenbesprechung.</small></span>
           <span class="office-tools-arrow" aria-hidden="true">›</span>
         </button>
-        <!-- Leistungsverzeichnis (19.12.2026): Muster-LVs, GAEB lesen und schreiben, Druck; Vergabe LPH 6 und 7. -->
+        <!-- Leistungsverzeichnis (19.12.2026): Vergaben der Projekte LPH 6 und 7, Muster-LVs, GAEB lesen und schreiben, Druck. -->
         <button type="button" class="office-tools-card" id="officeToolsLV" aria-label="Leistungsverzeichnis öffnen">
           <span class="office-tools-symbol" aria-hidden="true">${NAV_ICONS.kosten}</span>
-          <span><strong>Leistungsverzeichnis</strong><small>Muster-LVs mit Langtexten und Richtpreisen, Kostenkontrolle je Kostengruppe, Export als GAEB-Datei (X83, X81) und Druck; jede GAEB-Datei öffnen, auch Angebote (X84).</small></span>
+          <span><strong>Leistungsverzeichnis</strong><small>Vergaben der Projekte (LPH 6 und 7): LV aufstellen und bearbeiten, Angebote (X84) im Preisspiegel prüfen, Vergabe mit Vorschlag und Auftrag abschließen. Dazu Muster-LVs mit Richtpreisen und jede GAEB-Datei öffnen.</small></span>
           <span class="office-tools-arrow" aria-hidden="true">›</span>
         </button>
         <button type="button" class="office-tools-card" id="officeToolsKostenvergleich" aria-label="Kostenvergleich öffnen">
