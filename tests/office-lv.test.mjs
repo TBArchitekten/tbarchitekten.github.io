@@ -75,7 +75,9 @@ test('GAEB X83: Namensraum 3.3, Reihenfolge der Elemente, keine Preise, Texte ma
   }
   const ids=[...x.matchAll(/ ID="([^"]+)"/g)].map(m=>m[1]);assert.equal(new Set(ids).size,ids.length);
   assert.match(L.gaebSchreiben(beispiel(),{phase:'X81',datum:'2026-12-19'}),/DA81\/3\.3[\s\S]*<DP>81<\/DP>/);
-  assert.throws(()=>L.gaebSchreiben(beispiel(),{phase:'X86',datum:'2026-12-19'}),/X81, X83 oder X84/);
+  // Seit dem 19.12.2026 auch X86 (Auftrag); X85 (Nebenangebot) schreibt das Office nicht.
+  assert.throws(()=>L.gaebSchreiben(beispiel(),{phase:'X85',datum:'2026-12-19'}),/X81, X83, X84 oder X86/);
+  assert.throws(()=>L.gaebSchreiben(beispiel(),{phase:'X86',datum:'2026-12-19'}),/braucht es Auftraggeber und Auftragnehmer/);
   assert.throws(()=>L.gaebSchreiben(beispiel(),{phase:'X83'}),/Datum/);
   const kaputt=beispiel();kaputt.bereiche[0].positionen[0].einheit='';
   assert.throws(()=>L.gaebSchreiben(kaputt,{phase:'X83',datum:'2026-12-19'}),/Fehler/);
@@ -145,9 +147,9 @@ test('Muster-LVs der Muster-Villa: aus dem Skript, ohne Fehler, bepreist, mit Ko
 test('Werkzeug: eigene Seite mit Tokens zuerst, Karte unter Werkzeuge, im Werkzeugrahmen erlaubt',()=>{
   const html=read('lv.html'),js=read('lv.js'),shell=read('app/shell.js'),op=read('app/office-projects.js'),wz=read('app/office-werkzeug.js');
   assert.ok(html.indexOf('shared/minds-design-tokens.css')<html.indexOf('kostenberechnung.css'));
-  assert.match(html,/<script src="\.\/lv-kern\.js\?v=2"><\/script>\n<script src="\.\/preisspiegel-kern\.js\?v=1"><\/script>\n<script src="\.\/projektdokumente-export\.js\?v=office5"><\/script>\n<script src="\.\/lv\.js\?v=2"><\/script>/);
+  assert.match(html,/<script src="\.\/lv-kern\.js\?v=3"><\/script>\n<script src="\.\/preisspiegel-kern\.js\?v=1"><\/script>\n<script src="\.\/vergabe-dokumente\.js\?v=1"><\/script>\n<script src="\.\/projektdokumente-export\.js\?v=office6"><\/script>\n<script src="\.\/lv\.js\?v=3"><\/script>/);
   assert.match(js,/const IM_REITER=window\.self!==window\.top&&window\.name!=='tba-werkzeug';/);
-  assert.match(js,/const MUSTER_URL='\.\/app\/data\/lv-muster-v0\.1\.json\?v=1',ANGEBOTE_ORDNER='\.\/app\/data\/lv-muster-angebote\/',ANGEBOTE_V='\?v=1';/);
+  assert.match(js,/const MUSTER_URL='\.\/app\/data\/lv-muster-v0\.1\.json\?v=2',ANGEBOTE_ORDNER='\.\/app\/data\/lv-muster-angebote\/',ANGEBOTE_V='\?v=1';/);
   assert.match(shell,/id="officeToolsLV" aria-label="Leistungsverzeichnis öffnen"/);
   assert.match(op,/getElementById\('officeToolsLV'\)\?\.addEventListener\('click',\(\)=>werkzeugOeffnen\('\.\.\/lv\.html'\)\);/);
   assert.match(wz,/'projekt-hub\.html','lv\.html'\]\)/);

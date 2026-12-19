@@ -1,6 +1,6 @@
 # Leistungsverzeichnis (LV) · Werkzeug und GAEB
 
-Stand: 19.12.2026 · v0.2 (Preisspiegel je Position). Seite `lv.html` (Werkzeuge → «Leistungsverzeichnis»), Logik in `lv-kern.js` und `preisspiegel-kern.js`, Muster aus `scripts/lv-muster/muster.mjs` nach `app/data/lv-muster-v0.1.json` und `scripts/lv-muster/angebote.mjs` nach `app/data/lv-muster-angebote/` (nie von Hand).
+Stand: 19.12.2026 · v0.3 (Preisspiegel je Position, Vergabe abschließen). Seite `lv.html` (Werkzeuge → «Leistungsverzeichnis»), Logik in `lv-kern.js`, `preisspiegel-kern.js` und `vergabe-dokumente.js`, Muster aus `scripts/lv-muster/muster.mjs` nach `app/data/lv-muster-v0.1.json` und `scripts/lv-muster/angebote.mjs` nach `app/data/lv-muster-angebote/` (nie von Hand).
 
 ## Was v0.1 kann
 
@@ -53,6 +53,26 @@ Erfundene Bieter zu den Muster-LVs; Datum ist die Angebotsabgabe im Muster-Verga
 | 05 | Muster-Bieter D | eine geänderte Menge, eine Position ohne Preis (unvollständig) |
 | 16 | Muster-Bieter E, F, G | vollständig; F liegt 15,9 % unter dem nächsten Angebot |
 
+## Vergabe abschließen (HOAI LPH 6 f, 7 b bis h)
+
+- Im LV oder im Preisspiegel «Vergabe». Direkt: `lv.html?muster=05&vergabe`, mit `=muster` gleich mit den Muster-Angeboten.
+- **Angaben:** Bauvorhaben, Bauherrschaft mit Anschrift, Verfahren, Nebenangebote, Termine und der Vorschlag mit Begründung. Beim Muster aus `projektangaben` und `vergabeplan` der Muster-Daten (Termine aus dem Muster-Vergabeterminplan); sonst einzutragen. Nichts wird gespeichert; die Angaben bleiben, solange das Fenster offen ist.
+- **Termine:** Fragen bis eine Woche vor der Angebotsfrist (mindestens drei Tage nach dem Versand). Bindefrist sieben Kalendertage nach dem geplanten Auftrag, nach dem Vorbild der VOB/A § 10 so kurz wie möglich. Hinweise: Reihenfolge der Termine, Bindefrist über 30 Kalendertage (§ 10 Abs. 4), Auftrag nach dem Ende der Bindefrist.
+- **Bürovorlagen als Word** (A4, Arial, wie die Projektdokumente):
+  - Aufforderung zur Abgabe eines Angebots: Fristen, Abgabe in Textform, Fragen für alle Bieter gleich, Bindefrist, Nebenangebote, Hinweise zum Angebot, Anlagen, Verteiler;
+  - Bietergespräch je Bieter: Leitfaden aus den Prüfhinweisen des Preisspiegels (je Auffälligkeit eine Frage) und drei feste Punkte (Fabrikate, Termine, Nachunternehmer), Spalte für die Antworten, Ergebnis zum Ankreuzen, Unterschriften;
+  - Vergabevorschlag an die Bauherrschaft: Angebote mit Rang, netto und brutto, Ergebnisse der Prüfung, Kosten je KG (Kostenberechnung, bepreistes LV, Vorschlag), Vorschlag mit Begründung, Entscheidung zum Ankreuzen;
+  - Vergabevermerk: Ablauf mit Terminen, Angebote, Prüfung und Wertung, Ergebnis, Kosten;
+  - Auftragsschreiben der Bauherrschaft an den Auftragnehmer: Auftragssumme netto, USt und brutto, Einheitspreisvertrag, Vertragsbestandteile in Rangfolge, Bestätigung;
+  - Absagen an die übrigen Bieter, ein Schreiben je Seite.
+- Ein Dokument entsteht nur vollständig, ohne Platzhalter; sonst nennt die Seite, was fehlt. Eine Begründung braucht der Vorschlag, wenn er nicht Rang 1 ist oder Prüfhinweise hat; ein unvollständiges Angebot kann nicht vorgeschlagen werden. Im Vorschlag und im Vermerk stehen die Prüfhinweise als Ergebnis («gewertet mit dem Einheitspreis»), nicht als Aufgabe.
+- **Auftrag und Kostenstand:** je KG Kostenberechnung (Kostenvorgaben des LV), bepreistes LV und Auftrag mit Abweichung; das Auftrags-LV als GAEB X86 (Texte und Preise des Vorschlags, Auftraggeber und Auftragnehmer mit Anschrift, Datum des Auftrags, Summen); die Auftragspreise als Excel mit Herkunft («Angebot … vom …») für Kostenberechnung und Datenpool. Im Projekt übernimmt der Kostenvergleich die Auftragssumme in die Kostenberechnung; damit stehen die Preise im Datenpool.
+- Die Vorlagen sind Entwürfe des Büros: vor dem ersten Einsatz einmal durchsehen, besonders das Auftragsschreiben (Vertragsbedingungen, Sicherheiten, Zahlung).
+
+## Vergabeübersicht
+
+Auf der Startseite des Werkzeugs: alle 24 Vergabeeinheiten der Muster-Villa mit Versand, Angebotsfrist, Vorschlag und Auftrag aus dem Muster-Vergabeterminplan; wo ein Muster-LV besteht, Kostenvorgabe, bepreistes LV und die Links zu Preisspiegel und Vergabe. Im Projekt kommen Budget, Angebot und Auftrag je Einheit aus Kostenberechnung und Kostenvergleich (Pilot).
+
 ## Rechnen
 
 - Beträge in Cent als BigInt.
@@ -73,7 +93,8 @@ Erfundene Bieter zu den Muster-LVs; Datum ist die Angebotsabgabe im Muster-Verga
   - `CTR` mit Adresse;
   - je Position `Qty`, `UP`, `IT` ohne Texte;
   - `Totals` je Titel und im `BoQInfo`.
-- Beim Lesen auch die Summen des Angebots (`BoQInfo/Totals`): Gesamtbetrag, Nachlass mit dem Betrag danach, netto, brutto.
+- Beim Lesen auch die Summen des Angebots (`BoQInfo/Totals`): Gesamtbetrag, Nachlass mit dem Betrag danach, netto, brutto; das Datum der Datei (`GAEBInfo/Date`); bei X86 Auftraggeber und Datum des Auftrags.
+- X86 (Auftragserteilung): wie X81 mit Einheitspreis und Gesamtbetrag je Position (`UP`, `IT` zwischen Einheit und Texten), `OWN` und `CTR` mit Anschrift, `ContrDate` und Summen je Titel und LV.
 - Noch nicht: Wahl- und Alternativpositionen, Zuschlagspositionen, Preisanteile (UPComp), Textergänzungen der Bieter, Lose. Beim Lesen werden Zuschlagspositionen gemeldet und nicht übernommen.
 - Der eigene XML-Leser lehnt Dateien mit DOCTYPE ab; ältere Kodierungen (ISO-8859-1) liest die Seite nach der XML-Deklaration.
 
@@ -90,6 +111,6 @@ Erfundene Bieter zu den Muster-LVs; Datum ist die Angebotsabgabe im Muster-Verga
 ## Was folgt
 
 - LVs je Projekt speichern und bearbeiten (Tabellen mit RLS wie die Kostenberechnung).
-- Die geprüften Summen aus dem Preisspiegel in den Kostenvergleich des Projekts übernehmen; der Vergabevorschlag aus dem Preisspiegel.
+- Die geprüften Summen aus dem Preisspiegel in den Kostenvergleich des Projekts übernehmen; Vorschlag und Entscheidung in die Entscheidungsliste und in Pages; die Angaben der Vergabe je Projekt speichern.
 - Weitere Muster-LVs.
 - Gegenprüfung der GAEB-Dateien mit einem zweiten Programm.
