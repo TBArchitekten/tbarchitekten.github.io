@@ -30,7 +30,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (alle grün); `tests/office-vergabe-dokumente.test.mjs` (5): Termine und Hinweise, was je Dokument fehlt, Kostenstand, X86 (Schema-Reihenfolge, Rundweg), Inhalt aller sechs Word-Dokumente ohne Platzhalter, Auftragspreise zurückgelesen; Browser (Chromium): Vergabeübersicht, Angaben aus dem Muster, Vorschlag erst mit Begründung, geänderte Angabe gilt sofort, Word, X86 und Excel herunterladen, Angaben bleiben beim Wechsel der Ansicht. Word-Dateien in LibreOffice zu PDF gewandelt und angesehen; Bildschirmfotos.
 - Quedó pendiente o sin probar: X86 nicht mit einem zweiten Programm geprüft; die Vorlagen sind Entwürfe (vor dem ersten Einsatz im Büro durchsehen, besonders das Auftragsschreiben); Angaben je Projekt speichern, Entscheidungsliste und Pages, Übernahme in den Kostenvergleich: mit dem Pilot.
 - Riesgos o decisiones que necesitan a Gari: Texte der Vorlagen (Aufforderung, Auftragsschreiben, Absage) und die Regel für die Bindefrist (Auftrag + 7 KT) sind Vorschläge.
-- PR: (siehe Merge)
+- PR: #353
 
 ---
 
