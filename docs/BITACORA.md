@@ -33,7 +33,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (alle grün); Chromium `office-lv-projekt` (5 Abläufe: anlegen aus dem Muster, vier Angebote gespeichert und nach dem Neuladen da, Termine aus dem Vergabeterminplan gleich dem Muster, Vergabevorschlag als Word; bearbeiten mit Menge, EP über 1.000 €, Kurztext und sofortigem Klick auf «+ Position», ungültige Menge, Stand festhalten und zurückholen, Konflikt; leer beginnen bis GAEB X83; nur lesen ohne Schreibzugriff; iPhone ohne Querscrollen) und `office-lv` (3 Abläufe) grün; Bildschirmfotos des Editors (Desktop, iPhone) und der Vergabe im Projekt durchgesehen.
 - Quedó pendiente o sin probar: die SQL-Abnahme läuft in CI; mit echten Konten im Office noch nicht benutzt. Positionen verschieben und Untertitel anlegen fehlen. Eine Ansicht «Vergabe» in Work braucht eine Erweiterung der erlaubten Abschnitte (Constraint), die erst mit Garis OK kommt.
 - Riesgos o decisiones que necesitan a Gari: Work-Reiter «Vergabe» (Constraint von `office_project_abschnitte` ersetzen) und ein eigener Bereich «vergabe» im Verlauf: beides nur mit OK.
-- PR: (siehe Merge)
+- PR: #356
 
 ---
 
