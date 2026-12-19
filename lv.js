@@ -18,12 +18,13 @@
      Muster-LV oder aus einer GAEB-Datei; das LV bearbeiten (Positionen, Titel, Vorbemerkungen, Kostenvorgaben), Stände
      festhalten und zurückholen; Termine aus dem Vergabeterminplan (LPH 6) des Projekts. Aus der Vergabe in den
      Kostenvergleich des Projekts (je Titel eine Teilleistung, geprüfte Beträge netto) und der Vorschlag als vorbereitete
-     Entscheidung in die Entscheidungsliste (vergabe-bruecken.js).
+     Entscheidung in die Entscheidungsliste (vergabe-bruecken.js). LVs der Fachplanung (Herkunft) und die Schnittstellen der
+     LVs eines Projekts (lv-schnittstellen.js, HOAI LPH 6 c).
    Rechnen und GAEB: lv-kern.js. Muster und geöffnete Dateien werden nicht gespeichert, Vergaben im Projekt schon. */
 (()=>{
 'use strict';
 const L=window.TBA_LV,P=window.TBA_PREISSPIEGEL,D=window.TBA_VERGABE_DOKUMENTE,X=window.TBA_PROJEKTDOKUMENTE_EXPORT,OFFICE=window.TBA_OFFICE_CONFIG;
-const V=window.TBA_VERGABE_STAND,VG=window.TBA_VERGABE,B=window.TBA_VERGABE_BRUECKEN,K=window.TBA_KOSTENVERGLEICH;
+const V=window.TBA_VERGABE_STAND,VG=window.TBA_VERGABE,B=window.TBA_VERGABE_BRUECKEN,K=window.TBA_KOSTENVERGLEICH,S=window.TBA_LV_SCHNITTSTELLEN;
 const sb=window.MINDS_SUPABASE||(window.supabase&&OFFICE?window.supabase.createClient(OFFICE.url,OFFICE.key,
   {auth:{storageKey:OFFICE.storageKey,persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}}):null);
 const IM_REITER=window.self!==window.top&&window.name!=='tba-werkzeug';
@@ -140,12 +141,52 @@ function projektListe(){
   for(const v of d.vergaben){if(!gruppen.has(v.project_id))gruppen.set(v.project_id,[]);gruppen.get(v.project_id).push(v)}
   const teile=[...gruppen.entries()].sort((a,b)=>String(proj.get(a[0])?.number||'').localeCompare(String(proj.get(b[0])?.number||''),'de')).map(([pid,liste])=>{
     const p=proj.get(pid);
-    return '<h2 class="lib">'+esc([p?.number,p?.name].filter(Boolean).join(' · ')||'Projekt')+'</h2><div class="liste">'+
+    return '<div class="lv-projekt-kopf"><h2 class="lib">'+esc([p?.number,p?.name].filter(Boolean).join(' · ')||'Projekt')+'</h2>'+
+      (S?'<button type="button" class="btn" data-schnittstellen="'+esc(pid)+'">Schnittstellen prüfen</button>':'')+'</div>'+schnittstellenKarte(pid)+'<div class="liste">'+
       liste.sort((a,b)=>String(a.ve).localeCompare(String(b.ve),'de',{numeric:true})).map(v=>'<article class="card"><span class="nr">Vergabe'+(v.ve?' · VE '+esc(v.ve):'')+'</span><h2>'+esc(v.titel)+'</h2>'+
         '<p class="meta">Zuletzt geändert: '+esc(deDatum(String(v.updated_at||'').slice(0,10)))+'</p>'+
         '<div class="acts"><a class="btn btn-primary" href="./lv.html?id='+encodeURIComponent(v.id)+'">Öffnen</a></div></article>').join('')+'</div>';
   }).join('');
   return teile?'<p class="kicker" style="margin:6px 0 0">Vergaben der Projekte</p>'+teile:(d.anlegbar.length?'<p class="meta">Noch keine Vergabe in einem Projekt. «Vergabe anlegen» übernimmt ein Muster-LV, eine GAEB-Datei oder beginnt leer.</p>':'');
+}
+// Schnittstellen der LVs eines Projekts (HOAI LPH 6 c): doppelte oder gemeinsame Positionen zwischen den LVs des Büros und
+// der Fachplanung, Vergabeeinheiten des Vergabeterminplans ohne LV. Nur lesen; das Ergebnis hält das Büro in der
+// Schnittstellenliste fest.
+let schnittstellen=null;
+async function schnittstellenLaden(pid){
+  schnittstellen={pid,laden:true};zeichneListeNeu();
+  try{
+    const [vg,tp]=await Promise.all([
+      sb.from('office_vergaben').select('id,titel,ve,state').eq('project_id',pid).eq('is_archived',false).limit(100),
+      sb.from('office_terminplan_instances').select('id,phase,state,updated_at').eq('project_id',pid).eq('phase','LPH6').eq('is_archived',false).order('updated_at',{ascending:false}).limit(1)]);
+    if(vg.error)throw vg.error;
+    const vergaben=(vg.data||[]).map(r=>({id:r.id,titel:r.titel,ve:r.ve,lv:V.normalisiere(r.state).lv}));
+    const plan=!tp.error&&tp.data?.[0]&&VG?VG.uebersicht(tp.data[0].state):null;
+    schnittstellen={pid,ergebnis:S.pruefe(vergaben,{plan}),mitPlan:!!plan};
+  }catch(e){console.error('Schnittstellen',e);schnittstellen={pid,fehler:e?.message||'Nicht erreichbar.'}}
+  zeichneListeNeu();
+}
+function schnittstellenKarte(pid){
+  const x=schnittstellen;if(!x||x.pid!==pid)return '';
+  if(x.laden)return '<section class="card ps-karte lv-schnitt"><p class="meta">Schnittstellen werden geprüft …</p></section>';
+  if(x.fehler)return '<section class="card ps-karte lv-schnitt"><p class="meta att">Die Schnittstellen ließen sich nicht prüfen: '+esc(x.fehler)+'</p></section>';
+  const e=x.ergebnis,seite=t=>'VE '+esc(t.ve||'–')+' '+esc(t.oz)+' «'+esc(t.text)+'»'+(t.einheit?' ('+esc(t.einheit)+')':'')+' · '+esc(t.herkunft);
+  const paar=t=>'<li>'+seite(t.a)+' ↔ '+seite(t.b)+'</li>';
+  const fp=e.lvs.filter(l=>l.herkunft!=='Büro').length;
+  const teile=['<h2>Schnittstellen der LVs</h2><p class="meta">'+e.lvs.length+(e.lvs.length===1?' LV':' LVs')+(fp?' (davon '+fp+' der Fachplanung)':'')+' · '+
+    e.doppelt.length+' möglicherweise doppelt · '+e.schnittstellen.length+(e.schnittstellen.length===1?' gemeinsames Bauteil':' gemeinsame Bauteile')+
+    (x.mitPlan?' · '+e.ohneLv.length+(e.ohneLv.length===1?' Vergabeeinheit':' Vergabeeinheiten')+' ohne LV':'')+'</p>'];
+  if(e.doppelt.length)teile.push('<h3 class="lv-unterkopf">Möglicherweise doppelt ausgeschrieben</h3><ul class="lv-liste">'+e.doppelt.map(paar).join('')+'</ul>');
+  if(e.schnittstellen.length)teile.push('<h3 class="lv-unterkopf">Gemeinsame Bauteile: wer liefert was?</h3><ul class="lv-liste">'+e.schnittstellen.map(paar).join('')+'</ul>');
+  if(e.weitere)teile.push('<p class="meta">und '+e.weitere+' weitere Treffer.</p>');
+  if(x.mitPlan&&e.ohneLv.length)teile.push('<h3 class="lv-unterkopf">Vergabeeinheiten des Vergabeterminplans ohne LV, nach Versand</h3><p class="lv-ohne-lv">'+
+    e.ohneLv.map(v=>'VE '+esc(v.ve)+' '+esc(v.titel)+(v.versand?' (Versand '+esc(deDatum(v.versand))+')':'')).join(' · ')+'</p>');
+  if(x.mitPlan&&e.ohnePlan.length)teile.push('<p class="meta att">Nicht im Vergabeterminplan: '+e.ohnePlan.map(v=>esc((v.ve?'VE '+v.ve+' ':'')+v.titel)).join(', ')+'.</p>');
+  if(!x.mitPlan)teile.push('<p class="meta">Das Projekt hat keinen Vergabeterminplan (Terminplan, LPH 6); ohne ihn fehlt der Abgleich der Vergabeeinheiten.</p>');
+  if(!e.doppelt.length&&!e.schnittstellen.length)teile.push('<p class="meta">Keine gleichen oder ähnlichen Positionen zwischen den LVs (allgemeine wie Baustelleneinrichtung oder Stundenlohn zählen nicht).</p>');
+  teile.push('<p class="meta" style="margin-top:8px">Hinweise, keine Wertung: gleiche Wörter im Kurztext, nicht der Inhalt. Was zu klären ist, in die '+
+    '<a href="./projektdokumente.html?projekt='+encodeURIComponent(pid)+'&amp;liste=schnittstellen">Schnittstellenliste</a> des Projekts.</p>');
+  return '<section class="card ps-karte lv-schnitt">'+teile.join('')+'</section>';
 }
 // Anlegen: Projekt, Vergabeeinheit, Titel und Grundlage des LV (leer, Muster-LV, GAEB-Datei).
 function dialogNeu({projekt='',grundlage=''}={}){
@@ -160,11 +201,16 @@ function dialogNeu({projekt='',grundlage=''}={}){
     '<label class="feld">Leistungsverzeichnis<select name="grundlage"><option value="leer">leer beginnen</option>'+mus+
       '<option value="datei"'+(grundlage==='datei'?' selected':'')+'>aus einer GAEB-Datei (X81, X83, X86)</option></select></label>'+
     '<label class="feld" data-feld-datei hidden>GAEB-Datei<input type="file" name="datei" accept=".x81,.x82,.x83,.x86,.X81,.X82,.X83,.X86,.xml"></label>'+
+    '<label class="feld">Aufgestellt von<select name="herkunft"><option value="buero">Büro</option><option value="fachplanung">Fachplanung</option></select></label>'+
+    '<div data-feld-fp hidden><label class="feld">Disziplin der Fachplanung<input name="disziplin" maxlength="60" placeholder="z. B. HLS, Elektro, Tragwerk"></label>'+
+    '<label class="feld">Büro der Fachplanung (optional)<input name="fpbuero" maxlength="120"></label></div>'+
     '<p class="meta">Je Vergabeeinheit eine Vergabe. Das LV lässt sich danach bearbeiten; Angebote kommen im Preisspiegel dazu.</p>'+
     '<p class="meta att" id="lvNeuFehler" hidden></p>'+
     '<div class="dlg-actions"><button type="button" class="btn" data-dlg="abbrechen">Abbrechen</button><button type="submit" class="btn btn-primary">Anlegen</button></div></form>';
   const f=dialog.querySelector('form'),fehler=f.querySelector('#lvNeuFehler'),dateiFeld=f.querySelector('[data-feld-datei]');
-  const zeigeDatei=()=>{dateiFeld.hidden=f.elements.grundlage.value!=='datei'};zeigeDatei();
+  const fpFeld=f.querySelector('[data-feld-fp]');
+  const zeigeDatei=()=>{dateiFeld.hidden=f.elements.grundlage.value!=='datei';fpFeld.hidden=f.elements.herkunft.value!=='fachplanung'};zeigeDatei();
+  f.elements.herkunft.onchange=zeigeDatei;
   f.elements.grundlage.onchange=()=>{zeigeDatei();const m=muster.lvs.find(x=>'muster:'+x.ve===f.elements.grundlage.value);
     if(m){if(!f.elements.ve.value)f.elements.ve.value=m.ve;if(!f.elements.titel.value)f.elements.titel.value=m.titel}};
   f.querySelector('[data-dlg="abbrechen"]').onclick=()=>dialog.close();
@@ -187,6 +233,10 @@ function dialogNeu({projekt='',grundlage=''}={}){
         lv=gl.lv;
       }else lv=L.leer({titel,ve});
       lv.titel=titel;lv.ve=ve;lv.projekt={name:p?.name||'',nummer:p?.number||''};
+      if(f.elements.herkunft.value==='fachplanung'){
+        const disziplin=f.elements.disziplin.value.trim();if(!disziplin)throw Error('Bitte die Disziplin der Fachplanung angeben.');
+        lv.herkunft={art:'fachplanung',disziplin,buero:f.elements.fpbuero.value.trim()};
+      }else delete lv.herkunft;
       if(!lv.stand)lv.stand=heute();
       const state=V.leer({lv});
       const {data,error}=await sb.from('office_vergaben').insert({project_id:pid,titel,ve,owner_id:nutzer.id,state}).select('id').single();
@@ -325,6 +375,9 @@ function kopfBearbeiten(lv){
     '<label class="vg-feld"><span>Stand</span><input type="date" data-lv-kopf="stand" value="'+esc(lv.stand)+'"></label>'+
     '<label class="vg-feld"><span>Gewerke (Kürzel, durch Komma)</span><input data-lv-kopf="gewerke" maxlength="80" value="'+esc((lv.gewerke||[]).join(', '))+'"></label>'+
     '<label class="vg-feld"><span>Umsatzsteuer %</span><input data-lv-kopf="ustProzent" inputmode="decimal" maxlength="5" value="'+esc(String(lv.ustProzent||'19').replace('.',','))+'"></label>'+
+    '<label class="vg-feld"><span>Aufgestellt von</span><select data-lv-herkunft="art"><option value="buero">Büro</option><option value="fachplanung"'+(lv.herkunft?.art==='fachplanung'?' selected':'')+'>Fachplanung</option></select></label>'+
+    (lv.herkunft?.art==='fachplanung'?'<label class="vg-feld"><span>Disziplin</span><input data-lv-herkunft="disziplin" maxlength="60" value="'+esc(lv.herkunft.disziplin||'')+'"></label>'+
+      '<label class="vg-feld breit"><span>Büro der Fachplanung</span><input data-lv-herkunft="buero" maxlength="120" value="'+esc(lv.herkunft.buero||'')+'"></label>':'')+
     '<label class="vg-feld breit"><span>Vorbemerkungen</span><textarea data-lv-kopf="vorbemerkungen" rows="4">'+esc(lv.vorbemerkungen||'')+'</textarea></label>'+
     '</fieldset></div><h3 class="lv-unterkopf">Kostenvorgaben aus der Kostenberechnung (netto)</h3><table class="lv-mini lv-vorgaben"><tbody>'+
     vorgaben.map(([kg,b])=>'<tr><td>KG <input data-lv-kg-alt="'+esc(kg)+'" class="lv-in lv-in-kg" maxlength="3" value="'+esc(kg)+'"></td>'+
@@ -373,6 +426,10 @@ function lvEingabe(el){
     if(k==='gewerke')lv.gewerke=String(v).split(/[,;\s]+/).map(x=>x.trim().toUpperCase()).filter(Boolean).slice(0,12);
     else if(k==='ustProzent'){const d=L.dezimal(v);ok=d!==undefined&&d!==null&&/^\d{1,2}(\.\d{1,2})?$/.test(d);if(ok)lv.ustProzent=d}
     else lv[k]=String(v);
+  }else if(el.dataset.lvHerkunft){
+    const k=el.dataset.lvHerkunft,v=String(el.value);
+    if(k==='art'){if(v==='fachplanung')lv.herkunft={art:'fachplanung',disziplin:lv.herkunft?.disziplin||'',buero:lv.herkunft?.buero||''};else delete lv.herkunft;planeNeuZeichnen()}
+    else if(lv.herkunft)lv.herkunft[k]=v.slice(0,k==='buero'?120:60);
   }else if(el.dataset.lvTitel){const b=V.finde(lv,el.dataset.lvTitel);if(b)b.titel=String(el.value).slice(0,160)}
   else if(el.dataset.lvPos){
     const f=V.findePosition(lv,el.dataset.lvPos);if(!f)return;
@@ -394,7 +451,7 @@ function lvEingabe(el){
 // Neu zeichnen, ohne dass das Feld, in dem jemand gerade schreibt, den Fokus verliert. Wer beim Verlassen eines Feldes
 // schon auf einen Knopf drückt, soll den Klick nicht verlieren: solange der Zeiger unten ist, wartet das Neuzeichnen.
 let neuZeichnen=0,zeigerUnten=false,renderSpaeter=false;
-const feldSchluessel=el=>['lvPos','k','lvTitel','lvKopf','lvVorgabe','lvKgAlt'].map(k=>el.dataset[k]||'').join('|')+'|'+(el.name||'');
+const feldSchluessel=el=>['lvPos','k','lvTitel','lvKopf','lvVorgabe','lvKgAlt','lvHerkunft'].map(k=>el.dataset[k]||'').join('|')+'|'+(el.name||'');
 function zeichneMitFokus(){
   renderSpaeter=false;
   const a=document.activeElement,key=a&&a!==root&&root.contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)?feldSchluessel(a):null;
@@ -431,7 +488,8 @@ function zeichne(){
   const kk=lv.kostenvorgaben?L.kostenkontrolle(lv,lv.kostenvorgaben):[];
   const kopf=quelle==='muster'?'Muster · VE '+lv.ve:quelle==='projekt'?projektKopf():'Datei · '+(info.phase||'GAEB')+(info.version?' · DA XML '+info.version:'');
   const meta=quelle==='datei'?[info.dateiname,info.projekt?.name,info.bieter?.name?'Bieter: '+info.bieter.name:''].filter(Boolean).join(' · ')
-    :[lv.stand?'Stand '+deDatum(lv.stand):'',(lv.gewerke||[]).length?'Gewerk '+lv.gewerke.join(', '):'',lv.stlb?.length?'STLB-Bau LB '+lv.stlb.join(', '):''].filter(Boolean).join(' · ');
+    :[lv.herkunft?.art==='fachplanung'?'Fachplanung'+(lv.herkunft.disziplin?' '+lv.herkunft.disziplin:'')+(lv.herkunft.buero?' ('+lv.herkunft.buero+')':''):'',
+      lv.stand?'Stand '+deDatum(lv.stand):'',(lv.gewerke||[]).length?'Gewerk '+lv.gewerke.join(', '):'',lv.stlb?.length?'STLB-Bau LB '+lv.stlb.join(', '):''].filter(Boolean).join(' · ');
   const editor=quelle==='projekt'&&bearbeiten&&kannBearbeiten;
   const aktionen=[
     '<button type="button" class="btn" data-act="liste">Alle LVs</button>',
@@ -935,7 +993,8 @@ async function oeffneDatei(f){
 }
 
 root.addEventListener('click',ev=>{
-  const b=ev.target.closest('[data-act],[data-lang],[data-muster],[data-entfernen],[data-dok],[data-gespraech],[data-lv],[data-lv-pos-neu],[data-lv-pos-weg],[data-lv-titel-weg],[data-lv-vorgabe-weg],[data-zurueck]');if(!b)return;
+  const b=ev.target.closest('[data-act],[data-lang],[data-muster],[data-entfernen],[data-dok],[data-gespraech],[data-lv],[data-lv-pos-neu],[data-lv-pos-weg],[data-lv-titel-weg],[data-lv-vorgabe-weg],[data-zurueck],[data-schnittstellen]');if(!b)return;
+  if(b.dataset.schnittstellen){if(S)void schnittstellenLaden(b.dataset.schnittstellen);return}
   if(imProjekt()&&bearbeiten&&kannBearbeiten&&lvAktion(b))return;
   if(b.dataset.zurueck){if(kannBearbeiten)standZurueck(b.dataset.zurueck);return}
   if(b.dataset.dok){wordLaden(b.dataset.dok);return}
@@ -973,11 +1032,11 @@ angeboteFeld.addEventListener('change',()=>void angeboteOeffnen(angeboteFeld.fil
 // Vergabe: Eingaben merken; die Wahl des Vorschlags zeichnet neu (Kostenstand, Begründung).
 root.addEventListener('input',ev=>{
   if(ev.target.closest?.('#vgForm')){leseFormular();geaendert();return}
-  if(imProjekt()&&bearbeiten&&kannBearbeiten&&ev.target.matches?.('[data-lv-kopf],[data-lv-titel],[data-lv-pos],[data-lv-vorgabe],[data-lv-kg-alt]'))lvEingabe(ev.target);
+  if(imProjekt()&&bearbeiten&&kannBearbeiten&&ev.target.matches?.('[data-lv-kopf],[data-lv-titel],[data-lv-pos],[data-lv-vorgabe],[data-lv-kg-alt],[data-lv-herkunft]'))lvEingabe(ev.target);
 });
 root.addEventListener('change',ev=>{
   if(ev.target.name==='vorschlag'&&ev.target.closest('#vgForm')){leseFormular();geaendert();zeichne();return}
-  if(imProjekt()&&bearbeiten&&kannBearbeiten&&ev.target.matches?.('[data-lv-kopf],[data-lv-titel],[data-lv-pos],[data-lv-vorgabe],[data-lv-kg-alt]')){lvEingabe(ev.target);planeNeuZeichnen()}
+  if(imProjekt()&&bearbeiten&&kannBearbeiten&&ev.target.matches?.('[data-lv-kopf],[data-lv-titel],[data-lv-pos],[data-lv-vorgabe],[data-lv-kg-alt],[data-lv-herkunft]')){lvEingabe(ev.target);planeNeuZeichnen()}
 });
 void start();
 })();

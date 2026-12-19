@@ -88,6 +88,12 @@
 .lv-vorgaben td{padding:4px 8px 4px 0}
 .lv-vorgaben .lv-in-betrag{width:140px;text-align:right}
 .lv-edit-kopf{margin:0 0 16px}
+/* Übersicht: je Projekt die Schnittstellen der LVs (v0.6) */
+.lv-projekt-kopf{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.lv-projekt-kopf .btn{margin:18px 0 8px}
+.lv-schnitt{margin:0 0 14px}
+.lv-schnitt h2{font-size:16px;margin:0 0 6px}
+.lv-ohne-lv{font-size:13px;line-height:1.6;margin:0;color:var(--m-ink-soft)}
 @media print{
   .ps-scroll{overflow:visible}
   .ps-tab td.ps-auff{background:none}

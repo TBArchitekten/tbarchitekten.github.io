@@ -3,7 +3,8 @@
 // Termine aus dem Vergabeterminplan des Projekts, Vorschlag, Vergabevorschlag als Word → LV bearbeiten (Menge, Kurztext,
 // neue Position, ohne verlorenen Klick) → Stand festhalten und zurückholen → Konflikt beim Speichern. Dazu: leer beginnen
 // bis zur GAEB-Datei X83, nur lesen für das übrige Office, das iPhone ohne Querscrollen; aus der Vergabe in den
-// Kostenvergleich und in die Entscheidungsliste, geprüft auf deren eigenen Seiten.
+// Kostenvergleich und in die Entscheidungsliste, geprüft auf deren eigenen Seiten; ein LV der Fachplanung und die
+// Schnittstellen der LVs eines Projekts.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
@@ -448,6 +449,55 @@ test('Im Projekt: in den Kostenvergleich und in die Entscheidungsliste; beide Se
     await page.locator('td',{hasText:'Wer erhält den Auftrag für «Fenster und Außentüren» (VE 05)?'}).first().waitFor();
     const liste=(await page.locator('body').innerText()).replace(/[\u00a0\u202f]/g,' ');
     for(const t of ['E-01','Vergabe VE 05 Fenster und Außentüren','A: Auftrag an Muster-Bieter C (Rang 1)','B: Auftrag an Muster-Bieter A (Rang 2)'])assert.ok(liste.includes(t),'Liste: '+t);
+    assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+});
+
+test('Fachplanung und Schnittstellen: LV der Fachplanung anlegen, die LVs eines Projekts prüfen',async()=>{
+  // Im Projekt: das LV Fenster (Büro, Muster) und ein LV der Fachplanung Elektro mit einer Fensterbank und dem Antrieb der HST.
+  const elektro=L.leer({titel:'Elektro und Medientechnik',ve:'10'});
+  elektro.herkunft={art:'fachplanung',disziplin:'Elektro',buero:'Muster-Ingenieure'};
+  elektro.bereiche=[{id:'e2',oz:'',titel:'Fenster und Türen',positionen:[
+    {id:'e21',oz:'',kurztext:'Fensterbank außen, Aluminium',menge:'48',einheit:'m',art:'normal'},
+    {id:'e22',oz:'',kurztext:'Elektrischer Antrieb Hebe-Schiebe-Tür',menge:'4',einheit:'St',art:'normal'}]}];
+  const st=V.leer({lv:MUSTER.lvs.find(x=>x.ve==='05')}),st2=V.leer({lv:L.nummerieren(elektro)});
+  const {ctx,page,fehler}=await oeffne({vorgaben:{__vgVergabe:st,__vgWeitere:[st2],__vgTerminplan:VERGABETERMINPLAN}});
+  try{
+    await page.locator('h1',{hasText:'Leistungsverzeichnisse'}).waitFor();
+    await page.locator('[data-schnittstellen="22222222-2222-4222-8222-222222222222"]').click();
+    const karte=page.locator('.lv-schnitt');
+    await karte.locator('h2',{hasText:'Schnittstellen der LVs'}).waitFor();
+    const text=await karte.innerText();
+    assert.match(text,/2 LVs \(davon 1 der Fachplanung\) · 1 möglicherweise doppelt · 1 gemeinsames Bauteil · 22 Vergabeeinheiten ohne LV/);
+    assert.match(text,/Möglicherweise doppelt ausgeschrieben\s+VE 05 05\.0040 «Fensterbank außen, Aluminium» \(m\) · Büro ↔ VE 10 01\.0010 «Fensterbank außen, Aluminium» \(m\) · Fachplanung Elektro/);
+    assert.match(text,/Gemeinsame Bauteile: wer liefert was\?\s+VE 05 03\.0020 «Hebe-Schiebe-Tür, ein Schiebe- und ein Festflügel» \(St\) · Büro ↔ VE 10 01\.0020 «Elektrischer Antrieb Hebe-Schiebe-Tür» \(St\) · Fachplanung Elektro/);
+    assert.match(text,/VE 01 Abbruch und Rückbau \(Versand \d{2}\.\d{2}\.\d{4}\)/);
+    assert.equal(await karte.locator('a',{hasText:'Schnittstellenliste'}).getAttribute('href'),'./projektdokumente.html?projekt=22222222-2222-4222-8222-222222222222&liste=schnittstellen');
+    // Nur gelesen, nichts geschrieben.
+    assert.deepEqual((await page.evaluate(()=>window.__fake.anfragen)).filter(a=>!a.endsWith(':select')),[]);
+    // Ein LV der Fachplanung anlegen: ohne Disziplin nicht; mit Disziplin steht die Herkunft im Kopf.
+    await page.locator('[data-act="neu"]').click();
+    const dlg=page.locator('#lvDialog');
+    await dlg.locator('input[name="ve"]').fill('09');
+    await dlg.locator('input[name="titel"]').fill('Heizung, Lüftung, Sanitär');
+    assert.equal(await dlg.locator('[data-feld-fp]').isHidden(),true);
+    await dlg.locator('select[name="herkunft"]').selectOption('fachplanung');
+    assert.equal(await dlg.locator('[data-feld-fp]').isVisible(),true);
+    await dlg.locator('button[type="submit"]').click();
+    await dlg.locator('#lvNeuFehler',{hasText:'Bitte die Disziplin der Fachplanung angeben.'}).waitFor();
+    await dlg.locator('input[name="disziplin"]').fill('HLS');
+    await dlg.locator('input[name="fpbuero"]').fill('Muster-TGA');
+    await Promise.all([page.waitForURL(/lv\.html\?id=/),dlg.locator('button[type="submit"]').click()]);
+    await page.locator('table.lv-tab-edit').waitFor();
+    assert.match(await page.locator('.kb-intro').first().innerText(),/^Fachplanung HLS \(Muster-TGA\)/);
+    assert.equal(await page.locator('[data-lv-herkunft="art"]').inputValue(),'fachplanung');
+    assert.equal(await page.locator('[data-lv-herkunft="disziplin"]').inputValue(),'HLS');
+    const v3=(await db(page)).office_vergaben.find(x=>x.ve==='09');
+    assert.deepEqual(v3.state.lv.herkunft,{art:'fachplanung',disziplin:'HLS',buero:'Muster-TGA'});
+    // Im Bearbeiten umstellen auf «Büro»: die Felder der Fachplanung verschwinden, gespeichert ohne Herkunft.
+    await page.locator('[data-lv-herkunft="art"]').selectOption('buero');
+    await page.waitForFunction(()=>!document.querySelector('[data-lv-herkunft="disziplin"]'));
+    await page.waitForFunction(()=>{const x=window.__fake.db.office_vergaben.find(v=>v.ve==='09');return x&&!x.state.lv.herkunft&&x.server_revision>1});
     assert.deepEqual(fehler,[]);
   }finally{await ctx.close()}
 });

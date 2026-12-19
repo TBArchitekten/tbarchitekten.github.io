@@ -59,6 +59,8 @@
       vorbemerkungen:s(x.vorbemerkungen,GRENZE.langtext),
       ...(Array.isArray(x.stlb)&&x.stlb.length?{stlb:x.stlb.map(t=>s(t,12)).filter(Boolean).slice(0,12)}:{}),
       ...(x.projekt&&typeof x.projekt==='object'?{projekt:{name:s(x.projekt.name,160),nummer:s(x.projekt.nummer,40)}}:{}),
+      // Wer das LV aufgestellt hat: das Büro (ohne Angabe) oder eine Fachplanung mit Disziplin und Büro.
+      ...(x.herkunft&&typeof x.herkunft==='object'&&x.herkunft.art==='fachplanung'?{herkunft:{art:'fachplanung',disziplin:s(x.herkunft.disziplin,60),buero:s(x.herkunft.buero,120)}}:{}),
       kostenvorgaben:vorgaben,
       bereiche:(Array.isArray(x.bereiche)?x.bereiche:[]).slice(0,L.GRENZEN.bereiche).map(b=>bereich(b,ids,1))};
   }

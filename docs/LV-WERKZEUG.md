@@ -1,6 +1,6 @@
 # Leistungsverzeichnis (LV) · Werkzeug und GAEB
 
-Stand: 19.12.2026 · v0.5 (Vergaben im Projekt: gespeichert, LV bearbeiten, Stände; in den Kostenvergleich und in die Entscheidungsliste). Seite `lv.html` (Werkzeuge → «Leistungsverzeichnis»), Logik in `lv-kern.js`, `preisspiegel-kern.js`, `vergabe-dokumente.js`, `vergabe-stand.js` und `vergabe-bruecken.js`, Muster aus `scripts/lv-muster/muster.mjs` nach `app/data/lv-muster-v0.1.json` und `scripts/lv-muster/angebote.mjs` nach `app/data/lv-muster-angebote/` (nie von Hand).
+Stand: 19.12.2026 · v0.6 (Vergaben im Projekt: gespeichert, LV bearbeiten, Stände; in den Kostenvergleich und in die Entscheidungsliste; LVs der Fachplanung und Schnittstellen). Seite `lv.html` (Werkzeuge → «Leistungsverzeichnis»), Logik in `lv-kern.js`, `preisspiegel-kern.js`, `vergabe-dokumente.js`, `vergabe-stand.js`, `vergabe-bruecken.js` und `lv-schnittstellen.js`, Muster aus `scripts/lv-muster/muster.mjs` nach `app/data/lv-muster-v0.1.json` und `scripts/lv-muster/angebote.mjs` nach `app/data/lv-muster-angebote/` (nie von Hand).
 
 ## Was v0.1 kann
 
@@ -101,6 +101,13 @@ Auf der Startseite des Werkzeugs: alle 24 Vergabeeinheiten der Muster-Villa mit 
   - verknüpft mit der Kostenberechnung wird im Kostenvergleich selbst; von dort geht der Auftrag je Teilleistung in die Kostenberechnung (Herkunft «Angebot»).
   - Ein zweites Übernehmen fragt zuerst, hält den Stand des Kostenvergleichs fest und behält, was das Büro dort ergänzt hat: Verknüpfungen, Notizen, Gruppen, Übernahmen, eigene Bieter und Zeilen. Was nicht mehr im Preisspiegel oder LV steht, bleibt stehen und wird genannt.
 - **In die Entscheidungsliste:** der Vorschlag als Zeile «vorbereitet», wie «+ Entscheidung» in der Liste: Thema, Herkunft «Vergabe VE …», Frage an die Bauherrschaft, je vollständigem Angebot eine Option mit der geprüften Summe (die Liste rechnet die Mehrkosten), Empfehlung und Begründung des Büros, «Entscheidung bis» aus den Terminen. Nur wenn der Vergabevorschlag vollständig ist (dieselbe Prüfung wie für das Word). Fehlt die Liste, entsteht sie leer; steht dieselbe Frage schon da, nichts Neues. Vorlegen und entscheiden bleiben in der Liste; die Vergabe zeigt danach Status und Entscheidung.
+- **LVs der Fachplanung** (v0.6): beim Anlegen «Aufgestellt von: Fachplanung» mit Disziplin (Pflicht) und Büro, meist mit der GAEB-Datei der Fachplanung (X81, X83); im Kopf des LV steht «Fachplanung HLS (Büro)», im Bearbeiten lässt es sich ändern.
+- **Schnittstellen prüfen** (v0.6, HOAI LPH 6 c; `lv-schnittstellen.js`): auf der Startseite je Projekt. Verglichen werden die Kurztexte aller LVs des Projekts, Büro und Fachplanung:
+  - «möglicherweise doppelt»: gleicher oder fast gleicher Kurztext in zwei LVs;
+  - «gemeinsame Bauteile: wer liefert was?»: dasselbe Bauteil in zwei LVs, etwa die Hebe-Schiebe-Tür im LV Fenster und ihr Antrieb im LV Elektro;
+  - allgemeine Positionen, die jedes LV hat (Baustelleneinrichtung, Stundenlohn, Bemusterung, Aufmaß, Reinigung …), zählen nicht;
+  - mit dem Vergabeterminplan des Projekts: Vergabeeinheiten ohne LV, nach dem Versand laut Plan, und LVs ohne Einheit im Plan.
+  - Hinweise aus gleichen Wörtern, keine Wertung; was zu klären ist, kommt in die Schnittstellenliste des Projekts (Link). Nur lesen, nichts wird gespeichert.
 - **Noch nicht:** Positionen verschieben; Untertitel anlegen (ein GAEB-LV mit Untertiteln lässt sich bearbeiten); eine eigene Ansicht «Vergabe» in Work.
 
 ## Rechnen
@@ -141,7 +148,6 @@ Auf der Startseite des Werkzeugs: alle 24 Vergabeeinheiten der Muster-Villa mit 
 ## Was folgt
 
 - Entscheidungen in Pages (Pages hat dafür noch keine Ansicht).
-- LVs der Fachplanung übernehmen (GAEB X81 oder X83) und die Schnittstellen der LVs eines Projekts prüfen.
 - Eine Ansicht «Vergabe» in Work.
 - Weitere Muster-LVs.
 - GAEB: die Profile der Phasen sind geprüft (`tests/office-gaeb-schema.test.mjs`); der Import in das AVA-Programm des Büros steht aus.
