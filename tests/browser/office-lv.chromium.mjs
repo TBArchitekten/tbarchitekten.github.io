@@ -1,6 +1,7 @@
 // Chromium: Leistungsverzeichnis (19.12.2026): Muster-LVs ansehen, Langtext, ohne Preise, GAEB X83 herunterladen und
 // wieder lesen, ein Angebot (X84) öffnen mit rechnerischer Prüfung; Preisspiegel je Position mit den Muster-Angeboten,
-// Excel, eigenes Angebot dazu, fremdes abgelehnt. Attrappe von Supabase (nur die Sitzung), kein Netz.
+// Excel, eigenes Angebot dazu, fremdes abgelehnt. Attrappe von Supabase (nur die Sitzung, kein Mitglied), kein Netz.
+// Vergaben im Projekt (gespeichert, bearbeiten): tests/browser/office-lv-projekt.chromium.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
@@ -76,7 +77,8 @@ test('LV: Muster öffnen, Langtext, ohne Preise, X83 herunterladen und lesen, An
     assert.match(await page.locator('.lv-karten').innerText(),/Position 02\.0010: Gesamtbetrag im Angebot 25\.380,00 €, gerechnet 25\.280,00 €/);
     assert.equal(await page.locator('tr.lv-pos').count(),22);
     assert.match(await page.locator('tr.lv-pos').first().innerText(),/im Angebot ohne Text/);
-    assert.deepEqual(await page.evaluate(()=>window.__abfragen),[],'keine Abfrage der Datenbank');
+    // Seit v0.4 fragt die Seite, ob jemand Mitglied ist (Vergaben im Projekt); ohne Mitgliedschaft sonst nichts.
+    assert.deepEqual(await page.evaluate(()=>window.__abfragen),['office_members'],'nur die Mitgliedschaft, sonst keine Abfrage der Datenbank');
     assert.deepEqual(fehler,[]);
   }finally{await ctx.close()}
 });
@@ -138,7 +140,8 @@ test('Preisspiegel: Muster-Angebote, Rang und Prüfhinweise, Gesamtbeträge, Exc
     await page.locator('.ps-tab').waitFor();
     assert.deepEqual(await bieterKoepfe(),['Muster-Bieter F Rang 1','Muster-Bieter E Rang 2','Muster-Bieter G Rang 3']);
     assert.match(await page.locator('.ps-bieter').innerText(),/15,9 % unter dem nächsten Angebot: Angemessenheit der Preise prüfen \(VOB\/A § 16d Abs\. 1\)/);
-    assert.deepEqual(await page.evaluate(()=>window.__abfragen),[],'keine Abfrage der Datenbank');
+    // Seit v0.4 fragt die Seite, ob jemand Mitglied ist (Vergaben im Projekt); ohne Mitgliedschaft sonst nichts.
+    assert.deepEqual(await page.evaluate(()=>window.__abfragen),['office_members'],'nur die Mitgliedschaft, sonst keine Abfrage der Datenbank');
     assert.deepEqual(fehler,[]);
   }finally{await ctx.close()}
 });
@@ -201,7 +204,8 @@ test('Vergabe: Vergabeübersicht, Angaben aus dem Muster, Word-Vorlagen erst vol
     await page.locator('#vgForm').waitFor();
     assert.equal(await page.inputValue('input[name="t_auftrag"]'),'2027-09-17');
     assert.equal(await page.inputValue('select[name="vorschlag"]'),'VE05_Muster-Bieter-A.x84');
-    assert.deepEqual(await page.evaluate(()=>window.__abfragen),[],'keine Abfrage der Datenbank');
+    // Seit v0.4 fragt die Seite, ob jemand Mitglied ist (Vergaben im Projekt); ohne Mitgliedschaft sonst nichts.
+    assert.deepEqual(await page.evaluate(()=>window.__abfragen),['office_members'],'nur die Mitgliedschaft, sonst keine Abfrage der Datenbank');
     assert.deepEqual(fehler,[]);
   }finally{await ctx.close()}
 });

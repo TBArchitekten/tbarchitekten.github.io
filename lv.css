@@ -19,7 +19,7 @@
 .lv-kurz[aria-expanded="true"]{font-weight:600}
 .lv-art{margin-left:8px;font-size:11.5px;padding:3px 7px}
 .lv-abw{color:var(--m-attention)}
-.lv-karten{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;margin:0 0 16px}
+.lv-karten{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:14px;margin:0 0 16px}
 .lv-karten .card{padding:18px 20px}
 .lv-karten h2{font-size:16px;margin:0 0 8px}
 .lv-mini{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
@@ -67,6 +67,27 @@
 .vg-zeile{margin:4px 0 6px}
 .vg-uebersicht td:nth-child(2){min-width:220px}
 .vg-uebersicht td:nth-child(6){min-width:0}
+/* Vergaben im Projekt: LV bearbeiten (v0.4) */
+.lv-save{margin-left:6px}
+.lv-in{font:inherit;font-size:14px;color:var(--m-ink);background:var(--m-field);border:1px solid var(--m-border);border-radius:var(--m-radius-control);padding:6px 8px;min-height:34px;box-sizing:border-box;width:100%}
+.lv-in:focus-visible{outline:2px solid var(--m-focus);outline-offset:1px}
+.lv-in-zahl{text-align:right;font-variant-numeric:tabular-nums}
+.lv-in-eh{width:84px}
+.lv-in-kg{width:58px;display:inline-block}
+.lv-in-klein{width:auto;min-height:30px;padding:3px 6px;font-size:12.5px}
+.lv-in-titel{font-weight:700}
+.lv-in-lang{min-height:110px;line-height:1.5;resize:vertical}
+.lv-in-fehler{border-color:var(--m-error);background:var(--m-error-soft)}
+.lv-edit-zeile{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px;font-size:12.5px;color:var(--m-ink-soft)}
+.lv-kg{display:inline-flex;align-items:center;gap:4px}
+.lv-tab .c-akt{width:1%;white-space:nowrap;text-align:right}
+.lv-tab-edit td{padding:6px 8px}
+.lv-tab-edit .c-menge,.lv-tab-edit .c-ep{width:110px}
+.lv-tab-edit .c-eh{width:92px}
+.lv-unterkopf{font-size:14px;margin:14px 0 6px}
+.lv-vorgaben td{padding:4px 8px 4px 0}
+.lv-vorgaben .lv-in-betrag{width:140px;text-align:right}
+.lv-edit-kopf{margin:0 0 16px}
 @media print{
   .ps-scroll{overflow:visible}
   .ps-tab td.ps-auff{background:none}

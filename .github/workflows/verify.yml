@@ -24,6 +24,7 @@ on:
       - 'tests/sql/office-gewerke-*.sql'
       - 'tests/sql/office-admin-*.sql'
       - 'tests/sql/office-kostenvergleich-*.sql'
+      - 'tests/sql/office-vergaben-*.sql'
       - 'tests/sql/office-entscheidung*.sql'
       - 'tests/office-kostenberechnung.test.mjs'
       - 'tests/office-romy-*.test.mjs'
@@ -290,6 +291,11 @@ jobs:
           container=$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -1)
           docker exec -i "$container" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d postgres \
             < tests/sql/office-kostenvergleich-acceptance.sql
+      - name: Verify the Vergaben (team writes, office reads, events in «kosten» only for positions, offers and proposal, versions)
+        run: |
+          container=$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -1)
+          docker exec -i "$container" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d postgres \
+            < tests/sql/office-vergaben-acceptance.sql
       - name: Verify Frist notices (team reads, nobody writes directly, «Passt so» by the team, one notice per project to members with a device)
         run: |
           container=$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -1)
