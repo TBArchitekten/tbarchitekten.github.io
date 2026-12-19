@@ -28,7 +28,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (alle grün); Chromium `office-lv` und `office-lv-projekt` grün; die Seite ohne tote Sprungmarken und doppelte Ids, auf dem iPhone ohne Querscrollen, Abbildungen durchgesehen; der Schnellstart (Schritte 2 bis 12) auf der veröffentlichten Seite mit synthetischem Supabase durchgegangen: wie beschrieben.
 - Quedó pendiente o sin probar: der Assistent liest die Anleitung erst nach der Änderung in Window.
 - Riesgos o decisiones que necesitan a Gari: in Window `OFFICE_ANLEITUNGEN` um die Anleitung Vergabe ergänzen.
-- PR: (siehe Merge)
+- PR: #359
 
 ---
 
