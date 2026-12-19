@@ -35,7 +35,7 @@ test('Werkzeug-Assistenten: Stufen nach der Zeit, Name aus «Mein Assistent», s
 });
 
 test('Werkzeug-Assistenten: jede Seite lädt die Stufen nach dem Fenster und vor dem Assistenten',()=>{
-  for(const [seite,assistent] of [['kostenberechnung.html','kosten-assistent.js?v=office6'],['kostenvergleich.html','kostenvergleich-assistent.js?v=office3'],
+  for(const [seite,assistent] of [['kostenberechnung.html','kosten-assistent.js?v=office7'],['kostenvergleich.html','kostenvergleich-assistent.js?v=office3'],
     ['projektdokumente.html','listen-assistent.js?v=office2'],['terminplan.html',null]]){
     const html=read(seite),fenster=html.indexOf('assistant-window.js?v=1'),warten=html.indexOf('<script src="./assistant-warten.js?v=1"></script>');
     assert.ok(fenster>0&&warten>fenster,seite);

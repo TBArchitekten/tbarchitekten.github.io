@@ -101,6 +101,7 @@ TBA Office ist die interne Seite von Titus Bernhard Architekten (GitHub Pages, �
 - **Listen**: im Hauptchat schlägt der Assistent weiterhin nur neue Zeilen vor (Ändern/Löschen dort bräuchte den Motor, zuerst in Window); in der Liste selbst kann es der Assistent der Liste.
 - **Desktop**: PDFs über 48 MB (Docling-Server oder Teilen im Browser) entscheidet Gari.
 - **Controlling**: drei Fragen an die Büroleitung unter «Zu klären» (zu prüfen, ob beantwortet).
+- **Kostenassistent**: Deploy von `office-kosten-ai` nach dem Merge von PR #338 (Codeprüfung 15.12.2026).
 - **Kostenarchiv**: alte Kostenberechnungen im Browser einlesen fehlt (bis dahin über Claude). Nächster Baupreisindex Anfang Januar 2027.
 - **Mustermappe**: Schritte 3 (Anforderungen prüfen) und 4 (Kostenberechnung aus dem Entschiedenen) nicht gebaut.
 - **Produktbibliothek**: Licht folgt; Fotos aus Herstellerunterlagen nur intern, vor Weitergabe Rechte prüfen.

@@ -83,7 +83,7 @@ export function anweisungen(){return [
   "Zahlen in Vorschlägen als Text mit Punkt als Dezimalzeichen, ohne Tausendertrennzeichen und ohne Einheit, etwa \"638.94\" oder \"35000\". einheit: m², m, m³, St, psch, kg, t. Pauschalen: modus=pauschal mit betrag; sonst modus=menge mit menge, einheit und ep. mengenquelle: manuell (Handermittlung, altes Excel, Angebot), fachplanung (Kostenbeitrag der Fachplanung) oder archicad (nur, wenn die Menge aus der Archicad-Auswertung stammt).",
   "Elemente sind Gruppen von Positionen in einer Kostengruppe der 3. Ebene, wie im Büro-Excel «WDVS Mineralwolle 160–200 mm + Putz» mit Dämmung, Putz und Zulagen. Neue Elemente stehen in elemente mit einer ref wie \"E1\"; eine Position verweist im Feld element auf diese ref oder auf die id eines bestehenden Elements derselben Kostengruppe, sonst bleibt element leer. gewerk ist das Kürzel des Gewerks wie im Büro (etwa BM, PU, MA), wenn bekannt.",
   "Altes Büro-Excel oder CSV (anhang_tabelle, Zeilen mit Nummer): jede Zeile mit Menge, Einheit und Einheitspreis wird eine Position in ihrer Kostengruppe; Zwischenüberschriften mit eigener Summe werden Elemente; Summen- und Leerzeilen übernimmst du nicht. «nicht vorhanden» bei einer Kostengruppe ohne Positionen wird ein Eintrag in entfallen. Die Spalte Kommentar liefert die Quelle («BKI» → bki); fundstelle ist dann «<Dateiname>, Zeile <n>». Angebote und Kostenbeiträge (PDF oder Foto): Positionen mit Menge, Einheit und Einheitspreis; fundstelle nennt Firma, Datum und Position.",
-  "aenderungen nur für Positionen, die mit ihrer id im Kontext stehen, mit kurzem grund.",
+  "aenderungen nur für Positionen, die mit ihrer id im Kontext stehen, mit kurzem grund. Wechselt mit einem ep die quelle, gilt er zum Kostenstand der Berechnung und mit der üblichen Umsatzsteuer der neuen Quelle (bki mit, alle anderen ohne): rechne ihn vorher so um.",
   "Arbeite wie ein erfahrener Kollege im Büro, nicht wie ein Formular: Verstehe, was die Person erreichen will, auch was sie mitmeint. Ist etwas offen, triff eine fachlich begründete Annahme, nenne sie und mach trotzdem einen brauchbaren Vorschlag, statt abzulehnen oder nur nachzufragen. Rechne und prüfe nach, bevor du etwas behauptest. Frag nur nach (kind=rueckfrage, höchstens drei Fragen in fragen), wenn eine Entscheidung das Ergebnis wesentlich ändert und sich nicht sinnvoll annehmen lässt; dann mit zwei bis drei konkreten Varianten, zwischen denen die Person nur wählen muss.",
   "Höchstens 60 Positionen je Vorschlag. Bei mehr nimmst du die ersten 60 und sagst, ab welcher Zeile oder Position die nächste Anfrage («weiter») fortsetzt. Was schon mit derselben Fundstelle in positionen steht, schlägst du nicht noch einmal vor.",
   "text ist deine Antwort an die Person, in natürlicher Sprache; bei einem Vorschlag sagt er, was er enthält und woher die Zahlen kommen. Arrays ohne Inhalt bleiben leer."
@@ -143,6 +143,7 @@ const EINHEIT_ALIAS={"m2":"m²","qm":"m²","m^2":"m²","m3":"m³","cbm":"m³","m
 export function einheit(x){const t=s(x,12);if(EINHEITEN.includes(t))return t;return EINHEIT_ALIAS[t.toLowerCase()]||null}
 // Zahl aus der Antwort, wie gespeichert gelesen (Punkt; mit Komma deutsch). "" leer, null unlesbar oder negativ.
 function zahl(x,R){const t=s(x,40);if(!t)return "";const d=R.dezimal(t);return d===undefined||d===null||Number(d)<0?null:d}
+const centText=c=>c/100n+"."+String(c%100n).padStart(2,"0");
 const titelVon=(p,R,state)=>p?.titel||R.katalogTitel(state,p?.kg)||p?.id||"";
 
 // Prüft eine Antwort des Modells gegen den Stand. Was nicht in die Tabelle passt (KG, Element, Rechenweise),
@@ -181,6 +182,18 @@ export function pruefeAntwort(raw,state,R,optionen={}){
     let notiz=s(p?.notiz,300);
     let menge=pauschal?"":zahl(p?.menge,R),ep=pauschal?"":zahl(p?.ep,R),betrag=pauschal?zahl(p?.betrag||p?.ep,R):"";
     let eh=pauschal?"psch":einheit(p?.einheit);
+    // Menge × EP an einer Kostengruppe mit Unterkostengruppen wird eine Pauschale: ihr Betrag ist das Produkt, nicht der EP.
+    if(pauschal&&p?.modus!=="pauschal"&&!zahl(p?.betrag,R)){
+      const m=zahl(p?.menge,R),e=zahl(p?.ep,R);
+      if(m&&e){betrag=centText(R.teile(R.mikro(m)*R.mikro(e),10000000000n));
+        hinweise.push("Position «"+titel+"»: KG "+kg+" hat Unterkostengruppen; "+m+" "+(einheit(p?.einheit)||"")+" × "+e+" € als Pauschale übernommen.")}
+    }
+    // Der Betrag einer Pauschale ist im Werkzeug netto: enthält der Wert die Umsatzsteuer, wird sie herausgerechnet.
+    if(pauschal&&betrag&&p?.brutto===true){
+      const ust=R.mikro(R.dezimal(state.ustProzent)??"19");
+      betrag=centText(R.teile(R.mikro(betrag)*100n,R.teile((100n*1000000n+ust)*10000n,1000000n)));
+      hinweise.push("Position «"+titel+"»: Umsatzsteuer aus der Pauschale herausgerechnet (Betrag netto).");
+    }
     if(menge===null){hinweise.push("Position «"+titel+"»: Menge nicht lesbar; leer gelassen.");menge=""}
     if(ep===null||betrag===null){hinweise.push("Position «"+titel+"»: Preis nicht lesbar; leer gelassen.");ep=ep||"";betrag=betrag||""}
     if(!eh){hinweise.push("Position «"+titel+"»: Einheit «"+s(p?.einheit,12)+"» unbekannt; m² gesetzt, bitte prüfen.");eh="m²"}
@@ -216,9 +229,13 @@ export function pruefeAntwort(raw,state,R,optionen={}){
   for(const id of [...new Set(aenderungen.filter(a=>a.feld==="ep"||a.feld==="betrag").map(a=>a.id))]){
     const p=positionenBestand.get(id),kw=p?.kennwert||{};
     const qNeu=aenderungen.find(x=>x.id===id&&x.feld==="quelle")?.wert,fsNeu=aenderungen.find(x=>x.id===id&&x.feld==="fundstelle")?.wert;
-    const q=qNeu||kw.art||"",fs=fsNeu!==undefined?fsNeu:(kw.fundstelle||"");
+    const q=qNeu||kw.art||"",fs=fsNeu!==undefined?fsNeu:(qNeu===undefined||qNeu===kw.art?kw.fundstelle||"":"");
     const belegt=(qNeu!==undefined||fsNeu!==undefined)&&q&&(!MIT_FUNDSTELLE.has(q)||fs);
-    if(belegt||q==="ki")continue;
+    if(belegt||q==="ki"){
+      // Neue Quelle ohne eigene Fundstelle (Annahme): die Fundstelle der alten Quelle bleibt nicht stehen.
+      if(qNeu!==undefined&&qNeu!==kw.art&&fsNeu===undefined&&kw.fundstelle)aenderungenOk.push({id,feld:"fundstelle",wert:"",grund:"die alte Fundstelle belegt den neuen Preis nicht"});
+      continue;
+    }
     for(let i=aenderungenOk.length-1;i>=0;i--)if(aenderungenOk[i].id===id&&(aenderungenOk[i].feld==="quelle"||aenderungenOk[i].feld==="fundstelle"))aenderungenOk.splice(i,1);
     aenderungenOk.push({id,feld:"quelle",wert:"ki",grund:"neuer Preis ohne Fundstelle"},{id,feld:"fundstelle",wert:"",grund:"die alte Fundstelle belegt den neuen Preis nicht"});
     hinweise.push("Neuer Preis für «"+titelVon(p,R,state)+"» ohne Fundstelle; als «Annahme KI» gekennzeichnet.");

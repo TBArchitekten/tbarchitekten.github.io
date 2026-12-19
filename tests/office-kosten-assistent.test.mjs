@@ -98,7 +98,7 @@ test('Prüfung der Antwort: jeder Preis mit Herkunft (ohne Fundstelle «Annahme 
     pos({titel:'Hersteller',ep:'42.9',quelle:'internet',fundstelle:'https://hersteller.example/wdvs, abgerufen 22.11.2026',brutto:true}),
     pos({titel:'Internet ohne Adresse',ep:'40',quelle:'internet',fundstelle:''}),
     pos({kg:'999',titel:'Fremd'}),
-    pos({kg:'330',titel:'Kostenbeitrag',modus:'menge',ep:'35000',quelle:'fachplanung',fundstelle:'Beitrag TGA, S. 2'}), // KG mit Unter-KG: pauschal
+    pos({kg:'330',titel:'Kostenbeitrag',modus:'menge',menge:'',ep:'35000',quelle:'fachplanung',fundstelle:'Beitrag TGA, S. 2'}), // KG mit Unter-KG: pauschal
     pos({titel:'Element einer anderen KG',element:'e:alt',kg:'331'}),
     pos({titel:'Einheit Woche',einheit:'Woche'}),
     pos({titel:'Negativ',menge:'-5'}),
@@ -298,4 +298,37 @@ test('Seite: Fenster wie beim Terminplan, Details gehen vor, übernehmen nur üb
   assert.match(client,/const VERSION='office-kosten-ai-v2';/);
   for(const [name,txt] of [['kosten-assistent.js',client],['core.mjs',read('supabase/functions/office-kosten-ai/core.mjs')],['index.ts',edge]])
     assert.ok(!/\b(para|que|como|desde|proyecto|archivo|tarea|también|costos|cálculo|guardar)\b/i.test(txt),'spanische Wörter in '+name);
+});
+
+// ---------- Codeprüfung 15.12.2026: ein Preis behält beim Übernehmen seinen Wert ----------
+test('Menge × EP an einer KG mit Unterkostengruppen wird eine Pauschale in Höhe des Produkts',()=>{
+  const r=pruefeAntwort(antwort({positionen:[pos({kg:'330',titel:'Außenwände',menge:'380',ep:'638.94'})]}),stand(),R);
+  assert.deepEqual([r.vorschlag.positionen[0].modus,r.vorschlag.positionen[0].betrag],['pauschal','242797.20']);
+  assert.ok(r.hinweise.some(h=>h.includes('380 m² × 638.94 € als Pauschale übernommen')));
+});
+test('Eine Pauschale mit Umsatzsteuer kommt netto in die Kostenberechnung',()=>{
+  const netto=(x,ust='19')=>pruefeAntwort(antwort({positionen:[pos({kg:'394',titel:'Gerüst',modus:'pauschal',menge:'',ep:'',...x})]}),stand({ustProzent:ust}),R);
+  const r=netto({betrag:'11900',quelle:'bki',brutto:true});
+  assert.equal(r.vorschlag.positionen[0].betrag,'10000.00');
+  assert.ok(r.hinweise.some(h=>h.includes('Umsatzsteuer aus der Pauschale herausgerechnet')));
+  assert.equal(netto({betrag:'10700',brutto:true},'7').vorschlag.positionen[0].betrag,'10000.00');
+  assert.equal(netto({betrag:'11900',brutto:false}).vorschlag.positionen[0].betrag,'11900');
+});
+test('Neuer Einheitspreis aus einer anderen Quelle: weder alte Fundstelle noch alter Kostenstand und alte Umsatzsteuer',()=>{
+  const alt=()=>stand({indizes:[{quartal:'2021-Q2',wert:'100'},{quartal:'2026-Q4',wert:'150'}],
+    positionen:[{id:'p:alt',kg:'335',titel:'WDVS',modus:'menge',menge:'100',einheit:'m²',mengenquelle:{art:'manuell'},
+      kennwert:{art:'bki',wert:'119',fundstelle:'BKI 2021, S. 120',kostenstand:'2021-Q2',brutto:true}}]});
+  const c=(feld,wert)=>({id:'p:alt',feld,wert,grund:''});
+  const st=alt(),r=pruefeAntwort(antwort({aenderungen:[c('ep','200'),c('quelle','angebot'),c('fundstelle','Angebot Muster, Pos. 1')]}),st,R);
+  A.wendeAn(st,r.vorschlag,R,{neueId:p=>p+'1',heute:''});
+  assert.deepEqual(st.positionen[0].kennwert,{art:'angebot',wert:'200',fundstelle:'Angebot Muster, Pos. 1'});
+  assert.equal(R.berechne(st).gesamt.bekanntCent,2000000n);
+  // Dieselbe Quelle: der Preisstand bleibt.
+  const gleich=alt(),g=pruefeAntwort(antwort({aenderungen:[c('ep','129'),c('quelle','bki'),c('fundstelle','BKI 2021, S. 121')]}),gleich,R);
+  A.wendeAn(gleich,g.vorschlag,R,{neueId:p=>p+'1',heute:''});
+  assert.equal(gleich.positionen[0].kennwert.kostenstand,'2021-Q2');
+  // Neue Quelle ohne Fundstelle: die alte Fundstelle darf sie nicht belegen.
+  const werte=a=>Object.fromEntries(pruefeAntwort(antwort({aenderungen:a}),alt(),R).vorschlag.aenderungen.map(x=>[x.feld,x.wert]));
+  assert.deepEqual(werte([c('ep','200'),c('quelle','angebot')]),{ep:'200',quelle:'ki',fundstelle:''});
+  assert.deepEqual(werte([c('ep','200'),c('quelle','annahme')]),{ep:'200',quelle:'annahme',fundstelle:''});
 });
