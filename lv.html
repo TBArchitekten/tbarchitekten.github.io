@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="./shared/minds-design-tokens.css?v=5">
 <!-- Dieselbe Sprache wie die Kostenberechnung: ihre Grundregeln, dazu die Tabelle des LV. -->
 <link rel="stylesheet" href="./kostenberechnung.css?v=office15">
-<link rel="stylesheet" href="./lv.css?v=1">
+<link rel="stylesheet" href="./lv.css?v=2">
 <!-- In Work als Reiter (Rahmen): kein Rücksprung-Link, Work hat die Reiter. -->
 <script>if(window.self!==window.top&&window.name!=='tba-werkzeug')document.documentElement.classList.add('im-reiter')</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js"></script>
@@ -20,7 +20,11 @@
 <body>
 <main id="lv" class="kb lv"><div class="kb-wrap"><p class="meta">Leistungsverzeichnis wird geladen …</p></div></main>
 <input type="file" id="lvDatei" class="lv-datei" accept=".x81,.x82,.x83,.x84,.x85,.x86,.X81,.X82,.X83,.X84,.X85,.X86,.xml,application/xml,text/xml">
-<script src="./lv-kern.js?v=1"></script>
-<script src="./lv.js?v=1"></script>
+<!-- Angebote für den Preisspiegel, mehrere auf einmal. -->
+<input type="file" id="lvAngebote" class="lv-datei" multiple accept=".x84,.X84,.xml,application/xml,text/xml">
+<script src="./lv-kern.js?v=2"></script>
+<script src="./preisspiegel-kern.js?v=1"></script>
+<script src="./projektdokumente-export.js?v=office5"></script>
+<script src="./lv.js?v=2"></script>
 </body>
 </html>

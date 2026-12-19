@@ -10,8 +10,8 @@
  *  - kostenkontrolle: das bepreiste LV je Kostengruppe gegen die Vorgaben der Kostenberechnung.
  *  - GAEB DA XML 3.3 (Namensraum …/DA8x/3.3): schreiben als X81 (Leistungsbeschreibung), X83 (Angebotsaufforderung,
  *    ohne Preise) und X84 (Angebot; für Prüfungen und Beispiele) und lesen (X81 bis X86): Titel, Positionen, Mengen,
- *    Einheitspreise, Gesamtbeträge, Summen und Bieter. Eigener kleiner XML-Leser, damit Browser und Tests gleich lesen;
- *    eine DOCTYPE-Deklaration wird abgelehnt.
+ *    Einheitspreise, Gesamtbeträge, Summen (auch ein Nachlass im Angebot) und Bieter. Eigener kleiner XML-Leser, damit
+ *    Browser und Tests gleich lesen; eine DOCTYPE-Deklaration wird abgelehnt.
  * Rein und deterministisch, ohne Netz und ohne DOM.
  */
 (function(root,factory){
@@ -376,8 +376,12 @@
     const lv={schema:SCHEMA,titel:inhalt(kind(info,'LblBoQ')).trim()||inhalt(kind(info,'Name')).trim()||'Leistungsverzeichnis',
       ve:'',gewerke:[],stand:inhalt(kind(info,'Date')).trim(),waehrung:inhalt(pfad(award,'AwardInfo','Cur')).trim()||inhalt(kind(prj,'Cur')).trim()||'EUR',
       ustProzent:'19',gliederung:{stufen:stufenL.length?stufenL:[2],position:posL||4},vorbemerkungen:'',bereiche};
+    // Summen des Angebots (BoQInfo/Totals): Gesamtbetrag, ein Nachlass (Prozent oder Betrag) mit dem Betrag danach, netto, brutto.
+    const tot=pfad(info,'Totals');
+    const summen=tot?{total:zahl(kind(tot,'Total')),nachlassProzent:zahl(kind(tot,'DiscountPcnt')),nachlassBetrag:zahl(kind(tot,'DiscountAmt')),
+      nachNachlass:zahl(kind(tot,'TotAfterDisc')),netto:zahl(kind(tot,'TotalNet')),brutto:zahl(kind(tot,'TotalGross'))}:null;
     return {phase:/^8\d$/.test(dp)?'X'+dp:'',version,projekt:{name:inhalt(kind(prj,'NamePrj')).trim(),nummer:inhalt(kind(prj,'LblPrj')).trim()},
-      bieter,summe:zahl(pfad(info,'Totals','Total')),lv,warnungen};
+      bieter,summe:zahl(pfad(info,'Totals','Total')),summen,lv,warnungen};
   }
 
   return Object.freeze({SCHEMA,ARTEN,EINHEITEN,GRENZEN,dezimal,skaliert,text,euro,leer,nummerieren,pruefen,rechne,kostenkontrolle,

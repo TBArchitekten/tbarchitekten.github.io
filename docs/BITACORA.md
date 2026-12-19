@@ -17,6 +17,22 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-19 · Vergabe LPH 6 und 7: Preisspiegel je Position v0.2 · Claude
+- Qué cambió y por qué: Vierter Baustein nach Garis Auftrag vom 19.12.2026 («Empieza a construir todo lo que propones para el LPH6 y LPH7 … solo Muster Tools»). Im Werkzeug «Leistungsverzeichnis» der Preisspiegel je Position (HOAI LPH 7 b und c), statt im Kostenvergleich: dieser vergleicht Teilleistungen je Projekt in der Datenbank, der Preisspiegel braucht die Positionen des LV, und LVs werden noch nicht je Projekt gespeichert.
+  - Bis acht Angebote (X84) zum geöffneten LV, mehrere auf einmal; Zuordnung über die Ordnungszahl. Abgelehnt: Datei ohne Preise, weniger als die Hälfte der Positionen getroffen, Mengen bei mehr als der Hälfte anders (anderes LV).
+  - Rechnerische Prüfung mit den Mengen des LV nach dem Vorbild der VOB/A § 16c Abs. 2; Prüfhinweise je Position und Bieter (fehlt, ohne Preis, Null- und Minuspreis, Menge geändert, Rechenfehler über 1 Cent, ab drei Preisen ±30 % zum Median), Rang nur vollständiger Angebote, Mischkalkulation, Nachlass laut Datei, Abstand zum Nächsten ab 10 % (VOB/A § 16d Abs. 1).
+  - Ansicht mit Einheitspreisen oder Gesamtbeträgen, Excel mit Formeln, Druck. Muster-Angebote für VE 05 (vier Bieter, mit Absicht mit Fehlern) und VE 16 (drei Bieter).
+  - `lv-kern.js` liest dazu die Summen des Angebots (Nachlass, netto, brutto). `projektdokumente-export.js` kann Beträge im Format 1.234,56 (`{betrag}`, auch als Formel); bisherige Exporte unverändert.
+  - Nebenbei: Der Druck des LV zeigte keinen Titel (`kostenberechnung.css` blendet den Kopf im Druck aus); jetzt mit Titel und Stand.
+- Archivos: `preisspiegel-kern.js`, `scripts/lv-muster/angebote.mjs`, `app/data/lv-muster-angebote/` (7 Angebote und `index.json`), `tests/office-preisspiegel.test.mjs` (alle neu); `lv.js`, `lv.html`, `lv.css`, `lv-kern.js` (`?v=2`), `projektdokumente-export.js` (`?v=office5` in `projektdokumente.html`, `kostenvergleich.html`), `docs/LV-WERKZEUG.md`; `tests/browser/office-lv.chromium.mjs` (zweiter Test); Versionen in `tests/office-lv.test.mjs`, `tests/office-kostenvergleich.test.mjs`, `tests/office-listen-excel.test.mjs`.
+- Base de datos: keine. Deploy de funciones: ninguno.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (alle grün); `tests/office-preisspiegel.test.mjs` (7): Ordnungszahl, jeder Prüfhinweis, drei Nachkommastellen, Annahme und Ablehnung, Median, gleicher Rang, Abstand, Mischkalkulation, Nachlass, Muster-Angebote wie aus dem Skript, Excel-Blatt zurückgelesen; Browser (Chromium): Muster-Angebote laden, Spalten nach Rang, Hinweise, Gesamtbeträge, Excel, eigenes Angebot dazu, fremdes abgelehnt, direkter Link. Das Excel-Blatt in LibreOffice nachgerechnet: 40 Formeln, keine Fehler, gleiche Summen. Bildschirmfotos (breit, Handy, Druck) angesehen.
+- Quedó pendiente o sin probar: Angebote echter Bieter aus anderen Programmen (nur eigene X84 und eine fremd formatierte Testdatei); Übernahme der geprüften Summen in den Kostenvergleich; Vergabevorschlag (Baustein 5). Chromium ohne Fenster nennt einen Download mit Umlauten im Namen «download»; der Preisspiegel schreibt Umlaute deshalb um. Ob der Excel-Export des Kostenvergleichs (Umlaute im Namen) in Chrome betroffen ist, ist nicht geprüft.
+- Riesgos o decisiones que necesitan a Gari: Grenzen (30 % zum Median, 10 % Abstand) sind Annahmen für Prüfhinweise; ob das Büro andere will.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-19 · Vergabe LPH 6 und 7: Leistungsverzeichnis mit GAEB v0.1 · Claude
 - Qué cambió y por qué: Dritter Baustein nach Garis Auftrag vom 19.12.2026 («Empieza a construir todo lo que propones para el LPH6 y LPH7 … solo Muster Tools»). Neues Werkzeug «Leistungsverzeichnis»:
   - Muster-LVs der Muster-Villa (VE 05 Fenster und Außentüren mit 22 Positionen, VE 16 Innentüren mit 9) mit eigenen, herstellerneutralen Langtexten, erfundenen Richtpreisen und Kostenvorgaben.
