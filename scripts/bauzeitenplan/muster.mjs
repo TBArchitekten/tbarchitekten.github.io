@@ -235,7 +235,8 @@ export const MUSTER={...ROH,project:{...ROH.project,end:gerechnet.project.end,ca
   tasks:ROH.tasks.map(t=>{const g=gerechnet.tasks.find(x=>x.id===t.id);return {...t,start:g.start,end:g.end}})};
 
 // Aufruf von Hand: node scripts/bauzeitenplan/muster.mjs <ziel.sql> schreibt die Migration des Musters.
-if(process.argv[1]&&import.meta.url.endsWith(process.argv[1].split('/').pop())&&process.argv[2]){
+// Nur wenn genau diese Datei aufgerufen wird (nicht beim Import aus einem anderen Skript gleichen Namens).
+if(process.argv[1]&&process.argv[2]&&import.meta.url===(await import('node:url')).pathToFileURL((await import('node:path')).resolve(process.argv[1])).href){
   const fs=await import('node:fs');
   // Eine Zeile je Gruppe und Vorgang: Änderungen am Muster bleiben im Diff lesbar.
   if(Object.keys(MUSTER).join()!=='project,groups,tasks')throw new Error('Muster: unerwartete Schlüssel');

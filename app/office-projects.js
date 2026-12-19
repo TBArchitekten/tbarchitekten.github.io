@@ -193,8 +193,11 @@ function bzModule(){
   return bzLaden;
 }
 const istBauzeit=t=>t?.phase==='LPH8'||t?.state?.project?.planArt==='bauzeitenplan';
-// Der Plan der Phase LPH 8 heißt im Office «Bauzeitenplan».
-function phasenText(phase){return phase==='LPH8'?'Bauzeitenplan':String(phase||'')}
+// Der Plan der Phase LPH 8 heißt im Office «Bauzeitenplan», der der Phasen 6 und 7 «Vergabeterminplan» (19.12.2026).
+function phasenText(phase){return phase==='LPH8'?'Bauzeitenplan':phase==='LPH6'?'Vergabeterminplan':String(phase||'')}
+// Vergabeterminplan v0.1 (19.12.2026, Gari: «solo Muster Tools»): vorerst nur als Muster; für ein Projekt entsteht er
+// mit dem Pilot aus dem Bauzeitenplan des Projekts (vergabe.js, terminieren), nicht aus dem allgemeinen Dialog.
+const istVergabeMuster=t=>t?.phase==='LPH6'||t?.state?.project?.planArt==='vergabeterminplan';
 async function bzGrundlagen(project){
   await bzModule();
   const B=window.TBA_BAUZEIT,G=window.TBA_GEWERKE;
@@ -220,7 +223,7 @@ async function bzGrundlagen(project){
 function newPlan(project,onCreated=null){
   const core=window.TBA_OFFICE_CORE;
   if(!core||!userId||project.status!=='aktiv'){status('Terminplan-Muster nicht verfügbar.');return}
-  const available=templates.filter(x=>x.phase&&x.state);
+  const available=templates.filter(x=>x.phase&&x.state&&!istVergabeMuster(x));
   if(!available.length){status('Kein aktives Terminplan-Muster vorhanden.');return}
   const options=available.map(x=>'<option value="'+esc(x.id)+'">'+esc((istBauzeit(x)?'Bauzeitenplan':x.phase)+' · '+(x.title||x.version))+'</option>').join('');
   window.ISABELLA_APP?.openModal?.('Neuer Terminplan',

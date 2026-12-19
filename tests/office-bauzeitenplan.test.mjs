@@ -217,7 +217,8 @@ test('Entwurf: nicht in den Fristen, nicht in Pages, nicht im Abgleich; frist:fa
   assert.deepEqual(fw.fristenAus(plaene[1].state,'2027-04-01',400).map(f=>f.id),['m101']);
   assert.match(read('supabase/functions/office-mcp/office-tools.mjs'),/if\(plan\?\.state\?\.project\?\.entwurf===true\)continue;/);
   assert.match(read('app/work.js'),/kind==='terminplan'&&r\.phase==='LPH8'\?'Bauzeitenplan'\+\(r\.state\?\.project\?\.entwurf\?' · Entwurf':''\)/);
-  assert.match(read('app/office-projects.js'),/function phasenText\(phase\)\{return phase==='LPH8'\?'Bauzeitenplan':String\(phase\|\|''\)\}/);
+  // Seit dem Vergabeterminplan (19.12.2026) heißt LPH 6 «Vergabeterminplan»; LPH 8 bleibt «Bauzeitenplan».
+  assert.match(read('app/office-projects.js'),/function phasenText\(phase\)\{return phase==='LPH8'\?'Bauzeitenplan':phase==='LPH6'\?'Vergabeterminplan':String\(phase\|\|''\)\}/);
 });
 
 test('Anlegen im Office: Baubeginn, Zuschnitt aus der Kostenberechnung, Meilenstein als Anker, Entwurf',()=>{
