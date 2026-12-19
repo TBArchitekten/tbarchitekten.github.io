@@ -17,6 +17,19 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-19 · GAEB: zweite Prüfung nach den Phasen-Profilen; Dateiname des Kostenvergleichs · Claude
+- Qué cambió y por qué: Aus den offenen Punkten LPH 6–7 (Gari, 19.12.2026: «haz todos los pendientes que faltan del LPH6-7»):
+  - Zweite Prüfung der GAEB-Dateien, unabhängig von den Rundweg-Tests: `tests/office-gaeb-schema.test.mjs` prüft je Austauschphase (X81, X83, X84, X86) erlaubte Elemente, ihre Reihenfolge, Pflichtelemente, Adressen der Parteien, Texte der Positionen und eindeutige Ids. Die Profile sind aus der freien Bibliothek pyGAEB 1.21.0 (MIT) übertragen, aus ihrem Quelltext gelesen, nicht ausgeführt (die Installation hatte eine automatische Prüfung verhindert). Alle Dateien des Office bestehen; ein Test zeigt, dass die Prüfung Fehler findet.
+  - Kostenvergleich: der Name der Excel-Datei schreibt Umlaute um (ae, oe, ue, ss), wie der Preisspiegel; Chromium ohne Fenster nennt einen Download mit Umlauten sonst «download».
+- Archivos: `tests/office-gaeb-schema.test.mjs` (neu); `kostenvergleich.js` (`?v=office6` in `kostenvergleich.html`, Version in `tests/office-kostenvergleich.test.mjs`).
+- Base de datos: keine. Deploy de funciones: ninguno.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (alle grün).
+- Quedó pendiente o sin probar: eine Prüfung gegen die amtlichen XSD des GAEB (nicht im Arbeitsbereich).
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-19 · Vergabe LPH 6 und 7: Vergabe abschließen v0.3 (Bürovorlagen, Auftrag, Vergabeübersicht) · Claude
 - Qué cambió y por qué: Fünfter und letzter Baustein nach Garis Auftrag vom 19.12.2026 («Empieza a construir todo lo que propones para el LPH6 y LPH7 … solo Muster Tools»). Im Werkzeug «Leistungsverzeichnis» die Ansicht «Vergabe»:
   - Angaben der Vergabe (Bauherrschaft, Verfahren, Nebenangebote, Termine, Vorschlag, Begründung), beim Muster aus den Muster-Daten und dem Muster-Vergabeterminplan; Hinweise zu den Terminen (Reihenfolge, Bindefrist über 30 KT nach VOB/A § 10 Abs. 4 als Vorbild).
