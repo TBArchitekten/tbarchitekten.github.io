@@ -30,6 +30,8 @@
    "auftrag": "2027-05-21",
    "bedarf": "2027-05-31",
    "bindefristKT": 9,
+   "ausfuehrungVon": "2027-06-07",
+   "ausfuehrungBis": "2027-07-05",
    "entscheidungen": []
   },
   {
@@ -50,6 +52,8 @@
    "auftrag": "2027-05-05",
    "bedarf": "2027-05-21",
    "bindefristKT": 21,
+   "ausfuehrungVon": "2027-07-06",
+   "ausfuehrungBis": "2028-03-13",
    "entscheidungen": []
   },
   {
@@ -68,6 +72,8 @@
    "auftrag": "2027-08-13",
    "bedarf": "2027-08-20",
    "bindefristKT": 14,
+   "ausfuehrungVon": "2027-10-04",
+   "ausfuehrungBis": "2027-10-12",
    "entscheidungen": []
   },
   {
@@ -87,6 +93,8 @@
    "auftrag": "2027-11-29",
    "bedarf": "2027-12-06",
    "bindefristKT": 14,
+   "ausfuehrungVon": "2027-12-13",
+   "ausfuehrungBis": "2028-01-17",
    "entscheidungen": []
   },
   {
@@ -105,6 +113,8 @@
    "auftrag": "2027-09-16",
    "bedarf": "2027-09-30",
    "bindefristKT": 17,
+   "ausfuehrungVon": "2027-12-13",
+   "ausfuehrungBis": "2028-01-13",
    "entscheidungen": [
     {
      "name": "Entscheidung Bauherrschaft: Fenster (Profil, Farbe, Glas, Sonnenschutz)",
@@ -128,6 +138,8 @@
    "auftrag": "2028-01-07",
    "bedarf": "2028-01-14",
    "bindefristKT": 28,
+   "ausfuehrungVon": "2028-02-28",
+   "ausfuehrungBis": "2028-03-07",
    "entscheidungen": []
   },
   {
@@ -146,6 +158,8 @@
    "auftrag": "2027-10-26",
    "bedarf": "2027-11-10",
    "bindefristKT": 19,
+   "ausfuehrungVon": "2028-01-20",
+   "ausfuehrungBis": "2028-02-25",
    "entscheidungen": [
     {
      "name": "Entscheidung Bauherrschaft: Fassadenbekleidung (Material, Farbe, Musterfläche)",
@@ -169,6 +183,8 @@
    "auftrag": "2027-12-23",
    "bedarf": "2028-01-13",
    "bindefristKT": 14,
+   "ausfuehrungVon": "2028-01-20",
+   "ausfuehrungBis": "2028-03-30",
    "entscheidungen": [
     {
      "name": "Entscheidung Bauherrschaft: Putz (Struktur, Farbe, Musterfläche)",
@@ -192,6 +208,8 @@
    "auftrag": "2027-12-10",
    "bedarf": "2028-01-07",
    "bindefristKT": 17,
+   "ausfuehrungVon": "2028-01-14",
+   "ausfuehrungBis": "2028-08-31",
    "entscheidungen": [
     {
      "name": "Entscheidung Bauherrschaft: Sanitärobjekte, Armaturen und Heizflächen (vor der Rohinstallation)",
@@ -216,6 +234,8 @@
    "auftrag": "2027-12-10",
    "bedarf": "2028-01-07",
    "bindefristKT": 17,
+   "ausfuehrungVon": "2028-01-14",
+   "ausfuehrungBis": "2028-08-24",
    "entscheidungen": [
     {
      "name": "Entscheidung Bauherrschaft: Schalterprogramm, Leuchten und Gebäudetechnik (vor der Rohinstallation)",
@@ -239,6 +259,8 @@
    "auftrag": "2027-09-15",
    "bedarf": "2027-09-22",
    "bindefristKT": 14,
+   "ausfuehrungVon": "2028-01-14",
+   "ausfuehrungBis": "2028-02-03",
    "entscheidungen": [
     {
      "name": "Entscheidung Bauherrschaft: Aufzug (Kabine, Türen, Ausstattung)",
@@ -264,6 +286,8 @@
    "auftrag": "2027-12-10",
    "bedarf": "2028-01-07",
    "bindefristKT": 17,
+   "ausfuehrungVon": "2028-01-14",
+   "ausfuehrungBis": "2028-08-16",
    "entscheidungen": []
   },
   {
@@ -282,6 +306,8 @@
    "auftrag": "2028-03-29",
    "bedarf": "2028-04-05",
    "bindefristKT": 14,
+   "ausfuehrungVon": "2028-06-08",
+   "ausfuehrungBis": "2028-07-17",
    "entscheidungen": [
     {
      "name": "Entscheidung Bauherrschaft: Naturstein (Material, Oberfläche, Formate)",
@@ -305,6 +331,8 @@
    "auftrag": "2028-05-23",
    "bedarf": "2028-05-31",
    "bindefristKT": 14,
+   "ausfuehrungVon": "2028-06-08",
+   "ausfuehrungBis": "2028-07-07",
    "entscheidungen": [
     {
      "name": "Entscheidung Bauherrschaft: Fliesen (Bemusterung)",
@@ -328,6 +356,8 @@
    "auftrag": "2028-05-05",
    "bedarf": "2028-05-12",
    "bindefristKT": 15,
+   "ausfuehrungVon": "2028-06-14",
+   "ausfuehrungBis": "2028-07-04",
    "entscheidungen": [
     {
      "name": "Entscheidung Bauherrschaft: Parkett (Holzart, Format, Oberfläche)",
@@ -351,6 +381,8 @@
    "auftrag": "2028-05-10",
    "bedarf": "2028-05-17",
    "bindefristKT": 15,
+   "ausfuehrungVon": "2028-07-18",
+   "ausfuehrungBis": "2028-08-01",
    "entscheidungen": [
     {
      "name": "Entscheidung Bauherrschaft: Innentüren (Modell, Oberfläche, Beschläge)",
@@ -374,6 +406,8 @@
    "auftrag": "2028-04-19",
    "bedarf": "2028-05-04",
    "bindefristKT": 21,
+   "ausfuehrungVon": "2028-07-05",
+   "ausfuehrungBis": "2028-08-02",
    "entscheidungen": [
     {
      "name": "Entscheidung Bauherrschaft: Küche und Einbaumöbel (Planung, Fronten, Geräte)",
@@ -397,6 +431,8 @@
    "auftrag": "2028-05-24",
    "bedarf": "2028-06-01",
    "bindefristKT": 14,
+   "ausfuehrungVon": "2028-07-18",
+   "ausfuehrungBis": "2028-08-01",
    "entscheidungen": [
     {
      "name": "Entscheidung Bauherrschaft: Treppen und Geländer (Gestaltung)",
@@ -420,6 +456,8 @@
    "auftrag": "2028-06-09",
    "bedarf": "2028-06-19",
    "bindefristKT": 9,
+   "ausfuehrungVon": "2028-07-18",
+   "ausfuehrungBis": "2028-07-26",
    "entscheidungen": []
   },
   {
@@ -438,6 +476,8 @@
    "auftrag": "2028-02-29",
    "bedarf": "2028-03-07",
    "bindefristKT": 8,
+   "ausfuehrungVon": "2028-05-08",
+   "ausfuehrungBis": "2028-05-12",
    "entscheidungen": [
     {
      "name": "Entscheidung Bauherrschaft: Kamin (Modell, Verkleidung)",
@@ -461,6 +501,8 @@
    "auftrag": "2028-02-15",
    "bedarf": "2028-02-22",
    "bindefristKT": 14,
+   "ausfuehrungVon": "2028-04-21",
+   "ausfuehrungBis": "2028-07-27",
    "entscheidungen": [
     {
      "name": "Entscheidung Bauherrschaft: Sauna und Wellness (Ausstattung, Holz)",
@@ -484,6 +526,8 @@
    "auftrag": "2028-06-28",
    "bedarf": "2028-07-05",
    "bindefristKT": 8,
+   "ausfuehrungVon": "2028-08-02",
+   "ausfuehrungBis": "2028-08-03",
    "entscheidungen": []
   },
   {
@@ -502,6 +546,8 @@
    "auftrag": "2028-08-04",
    "bedarf": "2028-08-11",
    "bindefristKT": 8,
+   "ausfuehrungVon": "2028-08-25",
+   "ausfuehrungBis": "2028-08-29",
    "entscheidungen": []
   },
   {
@@ -520,6 +566,8 @@
    "auftrag": "2028-02-22",
    "bedarf": "2028-03-07",
    "bindefristKT": 19,
+   "ausfuehrungVon": "2028-03-14",
+   "ausfuehrungBis": "2028-06-14",
    "entscheidungen": [
     {
      "name": "Entscheidung Bauherrschaft: Außenanlagen (Beläge, Pflanzen, Beleuchtung)",

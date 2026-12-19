@@ -28,7 +28,7 @@ test('Termine: Fragefrist eine Woche vor der Angebotsfrist, Bindefrist 7 Kalende
   const plan=MUSTER.vergabeplan.find(x=>x.ve==='05');
   assert.equal(MUSTER.vergabeplan.length,24);
   assert.deepEqual(D.termine(plan),{versand:'2027-08-09',angebotsfrist:'2027-08-30',uhrzeit:'12:00',fragenBis:'2027-08-23',bindefrist:'2027-09-23',
-    vorschlag:'2027-09-09',entscheidung:'2027-09-16',auftrag:'2027-09-16'});
+    vorschlag:'2027-09-09',entscheidung:'2027-09-16',auftrag:'2027-09-16',ausfuehrungVon:'2027-12-13',ausfuehrungBis:'2028-01-13'});
   assert.deepEqual(D.pruefe(fall('05')),[]);
   // Kurze Angebotsfrist: die Fragefrist liegt mindestens 3 Tage nach dem Versand.
   assert.equal(D.termine({...plan,versand:'2027-08-25'}).fragenBis,'2027-08-28');
@@ -92,7 +92,8 @@ test('Bürovorlagen: Aufforderung, Bietergespräch, Vergabevorschlag, Vergabever
   const f=fall('05');
   const auf=await wordText(D.dokument('aufforderung',f));
   for(const t of ['Aufforderung zur Abgabe eines Angebots','30.08.2027, 12:00 Uhr','bis 23.08.2027 in Textform; die Antworten erhalten alle Bieter gleich',
-    'bis 23.09.2027','zugelassen, nur zusammen mit einem Hauptangebot','geplant am 16.09.2027','Leistungsverzeichnis VE 05 Fenster und Außentüren als GAEB-Datei (X83) und als PDF',
+    'bis 23.09.2027','zugelassen, nur zusammen mit einem Hauptangebot','geplant am 16.09.2027','13.12.2027 bis 13.01.2028, nach dem Bauzeitenplan des Projekts',
+    'Anlagen: Leistungsverzeichnis VE 05 Fenster und Außentüren als GAEB-Datei (X83) und als PDF',
     'Verteiler: Muster-Bieter A, Muster-Bieter B, Muster-Bieter C, Muster-Bieter D'])assert.ok(auf.text.includes(t),t);
   const c=f.ps.bieter.findIndex(b=>b.name==='Muster-Bieter C');
   const ges=D.dokument('bietergespraech',f,{bieter:c});
@@ -106,7 +107,7 @@ test('Bürovorlagen: Aufforderung, Bietergespräch, Vergabevorschlag, Vergabever
   const vs=await wordText(D.dokument('vorschlag',mit));
   for(const t of ['Vergabevorschlag','4 eingegangen, Angebotsfrist 30.08.2027','Entscheidung erbeten bis','16.09.2027',
     'Wir schlagen vor, den Auftrag an Muster-Bieter A, Musterstadt, zu erteilen: Auftragssumme 231.022,40 € netto, 274.916,66 € brutto.',
-    mit.begruendung,'Muster-Bieter B: 1 Rechenfehler, gewertet mit dem Einheitspreis; Summe laut Angebot 244.420,40 €; Nachlass 2 % angeboten, nicht eingerechnet.',
+    mit.begruendung,'Muster-Bieter B: 1 Rechenfehler, gewertet mit dem Einheitspreis; Summe laut Angebot 244.420,40 €; Nachlass 2 % angeboten, nicht eingerechnet (nach Nachlass 242.205,43 €, Rang unverändert).',
     'Muster-Bieter D, Musterstadt (unvollständig)','227.661,40 €','Einverstanden: Auftrag an Muster-Bieter A.'])assert.ok(vs.text.includes(t),t);
   const vm=await wordText(D.dokument('vermerk',mit));
   for(const t of ['Vergabevermerk','Freigabe der Vergabeunterlagen durch die Bauherrschaft','06.08.2027','Versand an 4 Bieter','09.08.2027','Ende der Bindefrist','23.09.2027',
@@ -114,7 +115,10 @@ test('Bürovorlagen: Aufforderung, Bietergespräch, Vergabevorschlag, Vergabever
   const au=await wordText(D.dokument('auftrag',mit));
   for(const t of ['Bauherrschaft Muster-Villa · Beispielweg 2 · 00000 Musterstadt','Muster-Bieter A\nBeispielweg 1\n00000 Musterstadt','Musterstadt, 16.09.2027',
     'Auftrag: VE 05 Fenster und Außentüren','auf Grundlage Ihres Angebots vom 30.08.2027',
-    '231.022,40 € netto zuzüglich 19 % Umsatzsteuer (43.894,26 €), 274.916,66 € brutto','die VOB/B in der bei Vertragsschluss geltenden Fassung'])assert.ok(au.text.includes(t),t);
+    '231.022,40 € netto zuzüglich 19 % Umsatzsteuer (43.894,26 €), 274.916,66 € brutto','die VOB/B in der bei Vertragsschluss geltenden Fassung',
+    'Beginn der Ausführung am 13.12.2027, Fertigstellung bis 13.01.2028 (Vertragsfristen)','Auftraggeber: Bauherrschaft Muster-Villa'])assert.ok(au.text.includes(t),t);
+  assert.equal(D.dokument('auftrag',mit).fusszeile,'Vorbereitet von Titus Bernhard Architekten BDA · Auftragsschreiben · VE 05');
+  assert.equal(D.dokument('vorschlag',mit).fusszeile,'Titus Bernhard Architekten BDA · Vergabevorschlag · VE 05');
   const ab=await wordText(D.dokument('absagen',mit));
   assert.equal((ab.xml.match(/<w:br w:type="page"\/>/g)||[]).length,2,'drei Schreiben');
   for(const n of ['Muster-Bieter B','Muster-Bieter C','Muster-Bieter D'])assert.ok(ab.text.includes(n),n);
@@ -122,6 +126,22 @@ test('Bürovorlagen: Aufforderung, Bietergespräch, Vergabevorschlag, Vergabever
   // Keine Platzhalter in den Dokumenten an Bauherrschaft und Bieter.
   for(const [n,d] of [['Aufforderung',auf],['Vorschlag',vs],['Vermerk',vm],['Auftrag',au],['Absagen',ab]])
     assert.doesNotMatch(d.text,/\[|\]|TODO|xx\.xx|undefined|null|NaN/,n);
+});
+
+test('Nachlass: Summe danach und Rang; ändert er die Reihenfolge, braucht der Vorschlag eine Begründung',()=>{
+  const lv=L.leer({titel:'Klein',ve:'98'});
+  lv.bereiche=[{id:'b1',oz:'',titel:'T',positionen:[{id:'p1',oz:'',kurztext:'A',menge:'10',einheit:'St',ep:'100',art:'normal',kg:'300'}]}];
+  const klein=L.nummerieren(lv);
+  const an=(n,ep,nachlass=null)=>({phase:'X84',bieter:{name:n},summe:null,summen:nachlass,lv:{bereiche:[{oz:'01',positionen:[{oz:'0010',menge:'10',ep}],bereiche:[]}]},warnungen:[]});
+  // A 1.000 €, B 1.020 € mit 3 % Nachlass = 989,40 €: mit dem Nachlass wäre B vorn.
+  const ps=P.preisspiegel(klein,[an('A','100'),an('B','102',{total:'1020',nachlassProzent:'3',nachlassBetrag:null,nachNachlass:'989.4',netto:null,brutto:null})]);
+  const nw=D.nachlassWertung(ps);
+  assert.equal(nw.nachCent.get(1),98940n);assert.equal(nw.rang.get(1),1);assert.equal(nw.rang.get(0),2);assert.equal(nw.aendert,true);
+  assert.equal(D.braucheBegruendung(ps,0),true,'A ist Rang 1, aber der Nachlass von B ändert die Reihenfolge');
+  assert.match(D.feststellungen(ps.bieter[1],{ps,j:1}).join(),/Nachlass 3 % angeboten, nicht eingerechnet \(nach Nachlass 989,40 €, damit Rang 1\)/);
+  // Ein Betrag als Nachlass.
+  const ps2=P.preisspiegel(klein,[an('A','100'),an('B','102',{total:'1020',nachlassProzent:null,nachlassBetrag:'10',nachNachlass:'1010',netto:null,brutto:null})]);
+  assert.equal(D.nachlassWertung(ps2).nachCent.get(1),101000n);assert.equal(D.nachlassWertung(ps2).aendert,false);
 });
 
 test('Auftragspreise: Excel mit Herkunft und Formeln, Summe wie der Auftrag',async()=>{
