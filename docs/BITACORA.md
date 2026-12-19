@@ -17,6 +17,20 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-19 · Aus der Vergabe in den Kostenvergleich und in die Entscheidungsliste · Claude
+- Qué cambió y por qué: Aus den offenen Punkten LPH 6–7 (Gari, 19.12.2026: «haz todos los pendientes que faltan del LPH6-7»). In der Vergabe im Projekt die Karte «Im Projekt»:
+  - «In den Kostenvergleich übernehmen»: legt einen Kostenvergleich im Projekt an (je Titel des LV eine Teilleistung, Bedarf unter «Weitere Leistungen», je Bieter die geprüften Beträge netto, Nachlass und Datum laut Angebot). Fehlt einem Bieter ein Preis, bleibt der Betrag leer («nachfragen» mit Teilsumme und OZ), damit der Kostenvergleich ein unvollständiges Angebot nicht wertet. «Aktualisieren» fragt, hält den Stand des Kostenvergleichs fest und behält, was das Büro dort ergänzt hat;
+  - «Vorschlag in die Entscheidungsliste»: eine Zeile «vorbereitet» wie «+ Entscheidung» in der Liste (Frage an die Bauherrschaft, je vollständigem Angebot eine Option mit Betrag, Empfehlung, Begründung, «Entscheidung bis»); nur mit vollständigem Vergabevorschlag; keine doppelte Frage; nie eine Entscheidung. Die Vergabe zeigt danach Nummer, Status und Entscheidung.
+  - Zuerst als Vorschlag der Liste gebaut; die Liste zeigt solche Vorschläge als «Die KI hat … gemacht». Da hier eine Person handelt, wurde es eine Zeile wie von Hand.
+- Archivos: `vergabe-bruecken.js` (neu); `lv.js` (`?v=5`), `lv.html` (`kostenvergleich-kern.js`, `vergabe-bruecken.js`, `vergabe-stand.js?v=2`); `vergabe-stand.js` (Verweis auf die Zeile der Liste); `tests/office-vergabe-bruecken.test.mjs` (neu), `tests/office-vergabe-stand.test.mjs`, `tests/office-lv.test.mjs`, `tests/browser/office-lv-projekt.chromium.mjs` (sechster Ablauf), `tests/browser/fixtures/fake-supabase-vergaben.js`; `docs/LV-WERKZEUG.md`.
+- Base de datos: ninguna (bestehende Tabellen `office_kostenvergleiche`, `office_kostenvergleich_versions`, `office_projektdokumente`, `office_projektdokument_zeilen` mit ihren Rechten). Deploy de funciones: ninguno.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (alle grün; der Kostenvergleich rechnet je vollständigem Bieter dieselben Summen und Ränge wie der Preisspiegel; die Zeile besteht die Prüfung der Liste und deren Mehrkosten stimmen); Chromium `office-lv-projekt` (6 Abläufe, auch: übernehmen, aktualisieren mit Stand, Zeile in der Liste, keine doppelte, entschieden in der Liste sichtbar; danach dieselben Daten auf den Seiten Kostenvergleich und Entscheidungsliste) und `office-lv` grün.
+- Quedó pendiente o sin probar: mit echten Konten im Office. Entscheidungen in Pages: Pages hat dafür noch keine Ansicht.
+- Riesgos o decisiones que necesitan a Gari: keine neuen.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-19 · Vergaben im Projekt: LV, Angebote und Angaben gespeichert, LV bearbeiten, Stände · Claude
 - Qué cambió y por qué: Aus den offenen Punkten LPH 6–7 (Gari, 19.12.2026: «haz todos los pendientes que faltan del LPH6-7»): Bisher speicherte das LV-Werkzeug nichts. Jetzt gibt es je Projekt und Vergabeeinheit eine Vergabe:
   - anlegen auf der Startseite («Vergabe anlegen») oder aus einem Muster-LV («In ein Projekt übernehmen»), mit einem leeren LV, einem Muster-LV oder einer GAEB-Datei (X81, X83, X86);

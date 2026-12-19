@@ -1,6 +1,6 @@
 # Leistungsverzeichnis (LV) · Werkzeug und GAEB
 
-Stand: 19.12.2026 · v0.4 (Vergaben im Projekt: gespeichert, LV bearbeiten, Stände). Seite `lv.html` (Werkzeuge → «Leistungsverzeichnis»), Logik in `lv-kern.js`, `preisspiegel-kern.js`, `vergabe-dokumente.js` und `vergabe-stand.js`, Muster aus `scripts/lv-muster/muster.mjs` nach `app/data/lv-muster-v0.1.json` und `scripts/lv-muster/angebote.mjs` nach `app/data/lv-muster-angebote/` (nie von Hand).
+Stand: 19.12.2026 · v0.5 (Vergaben im Projekt: gespeichert, LV bearbeiten, Stände; in den Kostenvergleich und in die Entscheidungsliste). Seite `lv.html` (Werkzeuge → «Leistungsverzeichnis»), Logik in `lv-kern.js`, `preisspiegel-kern.js`, `vergabe-dokumente.js`, `vergabe-stand.js` und `vergabe-bruecken.js`, Muster aus `scripts/lv-muster/muster.mjs` nach `app/data/lv-muster-v0.1.json` und `scripts/lv-muster/angebote.mjs` nach `app/data/lv-muster-angebote/` (nie von Hand).
 
 ## Was v0.1 kann
 
@@ -73,7 +73,7 @@ Erfundene Bieter zu den Muster-LVs; Datum ist die Angebotsabgabe im Muster-Verga
 
 Auf der Startseite des Werkzeugs: alle 24 Vergabeeinheiten der Muster-Villa mit Versand, Angebotsfrist, Vorschlag und Auftrag aus dem Muster-Vergabeterminplan; wo ein Muster-LV besteht, Kostenvorgabe, bepreistes LV und die Links zu Preisspiegel und Vergabe. Im Projekt kommen Budget, Angebot und Auftrag je Einheit aus Kostenberechnung und Kostenvergleich (Pilot).
 
-## Vergaben im Projekt (v0.4)
+## Vergaben im Projekt (v0.4 und v0.5)
 
 - **Anlegen:** auf der Startseite «Vergabe anlegen» (Projektleitung und Projektteam laufender Projekte) oder im Muster-LV «In ein Projekt übernehmen». Je Vergabeeinheit eine Vergabe: Projekt, Nummer der VE, Titel und die Grundlage des LV, nämlich leer, ein Muster-LV oder eine GAEB-Datei (X81, X83, X86; ein Angebot X84 kommt in den Preisspiegel). Die Startseite zeigt die Vergaben je Projekt.
 - **Gespeichert** (Tabelle `office_vergaben`, Schema `tba.office.vergabe.v1`, `vergabe-stand.js`):
@@ -94,6 +94,13 @@ Auf der Startseite des Werkzeugs: alle 24 Vergabeeinheiten der Muster-Villa mit 
 - **Stände:** «Stand festhalten» mit Bezeichnung (Tabelle `office_vergabe_versions`). Ein Stand lässt sich zurückholen; vorher hält das Office den jetzigen fest.
 - **Termine aus dem Vergabeterminplan:** hat das Projekt einen Vergabeterminplan (Terminplan, LPH 6) mit dieser VE, übernimmt «Termine aus dem Vergabeterminplan» Versand, Angebotsfrist, Vorschlag, Entscheidung und Auftrag. Fragen bis und Bindefrist rechnet das Office wie oben; Ausführung von und bis kommen aus dem Bauzeitenplan und sind einzutragen.
 - **Verlauf des Projekts** (Bereich Kosten): angelegt; geändert, wenn sich die Zahl der Positionen, die Zahl der Angebote oder der Vorschlag ändern, nicht bei jedem Text.
+- **In den Kostenvergleich** (Karte «Im Projekt» in der Vergabe; `vergabe-bruecken.js`):
+  - je Titel des LV eine Teilleistung, Bedarfspositionen getrennt unter «Weitere Leistungen»; je Bieter die geprüften Beträge netto wie im Preisspiegel; Nachlass in Prozent laut Angebot, Datum des Angebots;
+  - fehlt einem Bieter in einem Titel ein Preis, bleibt der Betrag leer («nachfragen», mit Teilsumme und OZ), so ist das Angebot auch dort unvollständig; Prüfhinweise des Preisspiegels stehen kurz im Umfang der Zelle;
+  - fehlen einem Bieter nur Preise von Bedarfspositionen, wertet der Kostenvergleich ihn (er zählt nur die vergleichbaren Leistungen), der Preisspiegel nicht; das sagt die Meldung;
+  - verknüpft mit der Kostenberechnung wird im Kostenvergleich selbst; von dort geht der Auftrag je Teilleistung in die Kostenberechnung (Herkunft «Angebot»).
+  - Ein zweites Übernehmen fragt zuerst, hält den Stand des Kostenvergleichs fest und behält, was das Büro dort ergänzt hat: Verknüpfungen, Notizen, Gruppen, Übernahmen, eigene Bieter und Zeilen. Was nicht mehr im Preisspiegel oder LV steht, bleibt stehen und wird genannt.
+- **In die Entscheidungsliste:** der Vorschlag als Zeile «vorbereitet», wie «+ Entscheidung» in der Liste: Thema, Herkunft «Vergabe VE …», Frage an die Bauherrschaft, je vollständigem Angebot eine Option mit der geprüften Summe (die Liste rechnet die Mehrkosten), Empfehlung und Begründung des Büros, «Entscheidung bis» aus den Terminen. Nur wenn der Vergabevorschlag vollständig ist (dieselbe Prüfung wie für das Word). Fehlt die Liste, entsteht sie leer; steht dieselbe Frage schon da, nichts Neues. Vorlegen und entscheiden bleiben in der Liste; die Vergabe zeigt danach Status und Entscheidung.
 - **Noch nicht:** Positionen verschieben; Untertitel anlegen (ein GAEB-LV mit Untertiteln lässt sich bearbeiten); eine eigene Ansicht «Vergabe» in Work.
 
 ## Rechnen
@@ -133,7 +140,7 @@ Auf der Startseite des Werkzeugs: alle 24 Vergabeeinheiten der Muster-Villa mit 
 
 ## Was folgt
 
-- Die geprüften Summen aus dem Preisspiegel in den Kostenvergleich des Projekts übernehmen; den Vorschlag in die Entscheidungsliste.
+- Entscheidungen in Pages (Pages hat dafür noch keine Ansicht).
 - LVs der Fachplanung übernehmen (GAEB X81 oder X83) und die Schnittstellen der LVs eines Projekts prüfen.
 - Eine Ansicht «Vergabe» in Work.
 - Weitere Muster-LVs.

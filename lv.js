@@ -16,12 +16,14 @@
    - Vergaben im Projekt (v0.4, 19.12.2026, Gari: «haz todos los pendientes que faltan del LPH6-7»): je Vergabeeinheit
      LV, Angebote und Angaben der Vergabe gespeichert (office_vergaben, vergabe-stand.js), angelegt leer, aus einem
      Muster-LV oder aus einer GAEB-Datei; das LV bearbeiten (Positionen, Titel, Vorbemerkungen, Kostenvorgaben), Stände
-     festhalten und zurückholen; Termine aus dem Vergabeterminplan (LPH 6) des Projekts.
+     festhalten und zurückholen; Termine aus dem Vergabeterminplan (LPH 6) des Projekts. Aus der Vergabe in den
+     Kostenvergleich des Projekts (je Titel eine Teilleistung, geprüfte Beträge netto) und der Vorschlag als vorbereitete
+     Entscheidung in die Entscheidungsliste (vergabe-bruecken.js).
    Rechnen und GAEB: lv-kern.js. Muster und geöffnete Dateien werden nicht gespeichert, Vergaben im Projekt schon. */
 (()=>{
 'use strict';
 const L=window.TBA_LV,P=window.TBA_PREISSPIEGEL,D=window.TBA_VERGABE_DOKUMENTE,X=window.TBA_PROJEKTDOKUMENTE_EXPORT,OFFICE=window.TBA_OFFICE_CONFIG;
-const V=window.TBA_VERGABE_STAND,VG=window.TBA_VERGABE;
+const V=window.TBA_VERGABE_STAND,VG=window.TBA_VERGABE,B=window.TBA_VERGABE_BRUECKEN,K=window.TBA_KOSTENVERGLEICH;
 const sb=window.MINDS_SUPABASE||(window.supabase&&OFFICE?window.supabase.createClient(OFFICE.url,OFFICE.key,
   {auth:{storageKey:OFFICE.storageKey,persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}}):null);
 const IM_REITER=window.self!==window.top&&window.name!=='tba-werkzeug';
@@ -46,7 +48,7 @@ const imProjekt=()=>aktuell?.quelle==='projekt';
 const offen=new Set();
 
 async function start(){
-  if(!L||!P||!D||!V){root.innerHTML='<div class="kb-wrap"><p class="meta">Das Modul des LV fehlt.</p></div>';return}
+  if(!L||!P||!D||!V||!B){root.innerHTML='<div class="kb-wrap"><p class="meta">Das Modul des LV fehlt.</p></div>';return}
   try{
     const s=sb?(await sb.auth.getSession()).data?.session:null;
     if(!s){root.innerHTML='<div class="kb-wrap"><p class="meta">Bitte zuerst im <a href="./">Office anmelden</a>.</p></div>';return}
@@ -212,7 +214,7 @@ async function ladeVergabe(id){
   speicherText=kannBearbeiten?'gespeichert · Revision '+serverRevision:'nur lesen';
   // Ein neues, leeres LV beginnt gleich mit dem Bearbeiten.
   bearbeiten=kannBearbeiten&&![...L.allePositionen(aktuell.lv)].length;
-  offen.clear();staende=null;termineAusPlan=null;terminplanVe=null;
+  offen.clear();staende=null;termineAusPlan=null;terminplanVe=null;projektInfo=null;
   const ziel=PARAMS.has('vergabe')?'vergabe':PARAMS.has('preisspiegel')?'preisspiegel':'lv';
   ansicht=ziel;zeichne();
 }
@@ -761,9 +763,135 @@ function zeichneVergabe(){
       '<div class="vg-knoepfe">'+dok('vorschlag','Vergabevorschlag')+dok('vermerk','Vergabevermerk')+dok('auftrag','Auftragsschreiben')+dok('absagen','Absagen')+'</div></section>'+
     '<section class="card ps-karte"><h2>Auftrag und Kostenstand</h2>'+kosten+
       '<div class="vg-knoepfe" style="margin-top:10px"><button type="button" class="btn" data-act="x86">Auftrags-LV (GAEB X86)</button><button type="button" class="btn" data-act="auftragspreise">Auftragspreise (Excel)</button></div>'+
-      '<p class="meta" style="margin-top:8px">Im Projekt übernimmt der Kostenvergleich die Auftragssumme in die Kostenberechnung (Herkunft «Angebot»); damit stehen die Preise im Datenpool.</p></section></div></div>'+
+      '<p class="meta" style="margin-top:8px">'+(quelle==='projekt'?'Im Kostenvergleich lässt sich der Auftrag je Teilleistung in die Kostenberechnung übernehmen (Herkunft «Angebot»); damit stehen die Preise im Datenpool.'
+        :'In einer Vergabe im Projekt gehen die geprüften Beträge in den Kostenvergleich und der Vorschlag in die Entscheidungsliste.')+'</p></section>'+
+      (quelle==='projekt'?projektKarte(ps,j):'')+'</div></div>'+
     '<p class="meta" style="margin-top:12px">Die Vorlagen bereiten vor; prüfen, entscheiden und unterschreiben bleiben bei Büro und Bauherrschaft. '+
     (quelle==='projekt'?(kannBearbeiten?'Die Angaben speichert das Office von selbst.':'Nur lesen: fortschreiben darf das Projektteam.'):'Nichts wird gespeichert.')+'</p></div>';
+}
+
+// ---------- Aus der Vergabe ins Projekt: Kostenvergleich und Entscheidungsliste ----------
+let projektInfo=null;
+const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const angeboteFuerBruecke=()=>aktuell.angebote.map(a=>({datei:a.datei,gaeb:a.gaeb}));
+const listeUrl=()=>'./projektdokumente.html?projekt='+encodeURIComponent(aktuell.doc.project_id)+'&liste=entscheidungsliste';
+async function ladeProjektInfo(){
+  const v=aktuell.vergabe||{},info={kv:null,ent:null};
+  try{
+    if(v.kostenvergleich){
+      const {data}=await sb.from('office_kostenvergleiche').select('id,titel,updated_at,is_archived').eq('id',v.kostenvergleich).maybeSingle();
+      info.kv=data||'fehlt';
+    }
+    if(v.entscheidung?.zeile){
+      const {data:z}=await sb.from('office_projektdokument_zeilen').select('id,nr,daten').eq('id',v.entscheidung.zeile).maybeSingle();
+      info.ent=z?{nr:z.nr,status:String(z.daten?.status||'vorbereitet'),entscheidung:String(z.daten?.entscheidung||'').slice(0,300)}:'fehlt';
+    }
+  }catch(e){console.warn('Vergabe im Projekt',e)}
+  projektInfo=info;
+  if(imProjekt()&&ansicht==='vergabe')planeNeuZeichnen();
+}
+function projektKarte(ps,j){
+  if(projektInfo===null){projektInfo=false;void ladeProjektInfo()}
+  const info=projektInfo||{},v=aktuell.vergabe||{};
+  const kv=info.kv&&info.kv!=='fehlt'?info.kv:null;
+  const kvZeile=kv?'<p class="meta">Kostenvergleich: <a href="./kostenvergleich.html?id='+encodeURIComponent(kv.id)+'">'+esc(kv.titel)+'</a>'+
+      (kv.updated_at?' · zuletzt geändert '+esc(deDatum(String(kv.updated_at).slice(0,10))):'')+'</p>'
+    :info.kv==='fehlt'?'<p class="meta att">Der verknüpfte Kostenvergleich ist nicht mehr da; «In den Kostenvergleich übernehmen» legt einen neuen an.</p>'
+    :'<p class="meta">Noch kein Kostenvergleich aus dieser Vergabe.</p>';
+  const e=info.ent&&info.ent!=='fehlt'?info.ent:null;
+  const nr=e?.nr||v.entscheidung?.nr?'E-'+String(e?.nr||v.entscheidung.nr).padStart(2,'0'):'';
+  const entZeile=v.entscheidung?.zeile&&info.ent!=='fehlt'?'<p class="meta">Entscheidungsliste: '+esc(nr||'Zeile')+(e?' · '+esc(e.status)+(e.entscheidung?' · Entscheidung: '+esc(e.entscheidung):''):'')+
+      ' · <a href="'+esc(listeUrl())+'">Liste öffnen</a></p>'
+    :info.ent==='fehlt'?'<p class="meta att">Die Zeile in der Entscheidungsliste ist nicht mehr da; «Vorschlag in die Entscheidungsliste» legt sie neu an.</p>'
+    :'<p class="meta">Der Vorschlag kommt als vorbereitete Entscheidung in die Entscheidungsliste; vorgelegt und entschieden wird dort mit der Bauherrschaft.</p>';
+  const knoepfe=kannBearbeiten?'<div class="vg-knoepfe"><button type="button" class="btn" data-act="kv"'+(ps.bieter.length?'':' disabled')+'>'+(kv?'Kostenvergleich aktualisieren':'In den Kostenvergleich übernehmen')+'</button>'+
+    '<button type="button" class="btn" data-act="entscheidung"'+(j===null?' disabled':'')+'>Vorschlag in die Entscheidungsliste</button></div>':'';
+  return '<section class="card ps-karte vg-projekt"><h2>Im Projekt</h2>'+kvZeile+entZeile+knoepfe+'</section>';
+}
+// Kostenvergleich anlegen oder aktualisieren; vor dem Aktualisieren hält das Office dessen Stand fest.
+function dialogKv(){
+  leseFormular();
+  if(!aktuell.angebote.length){meldung={text:'Noch keine Angebote im Preisspiegel.',att:true};zeichne();return}
+  const vorhanden=!!aktuell.vergabe?.kostenvergleich&&projektInfo?.kv!=='fehlt';
+  if(!vorhanden){void kvUebernehmen();return}
+  dialog.innerHTML='<form class="dlg" method="dialog"><h2>Kostenvergleich aktualisieren?</h2><p>Die Beträge der Bieter aus dem Preisspiegel ersetzen die bisherigen aus dieser Vergabe. '+
+    'Verknüpfungen mit der Kostenberechnung, Notizen, Übernahmen und eigene Bieter oder Zeilen bleiben. Vorher hält das Office den jetzigen Stand des Kostenvergleichs fest.</p>'+
+    '<p class="meta att" id="lvKvFehler" hidden></p><div class="dlg-actions"><button type="button" class="btn" data-dlg="abbrechen">Abbrechen</button><button type="submit" class="btn btn-primary">Aktualisieren</button></div></form>';
+  const f=dialog.querySelector('form');
+  f.querySelector('[data-dlg="abbrechen"]').onclick=()=>dialog.close();
+  f.onsubmit=async ev=>{ev.preventDefault();const k=f.querySelector('[type="submit"]');k.disabled=true;
+    const ok=await kvUebernehmen(f.querySelector('#lvKvFehler'));if(ok)dialog.close();else k.disabled=false};
+  dialog.showModal();
+}
+async function kvUebernehmen(fehlerFeld=null){
+  const fehler=t=>{if(fehlerFeld){fehlerFeld.hidden=false;fehlerFeld.textContent=t}else{meldung={text:t,att:true};zeichne()}return false};
+  if(laeuft||konflikt)return fehler('Erst speichern oder neu laden.');
+  try{
+    const v=aktuell.vergabe,ve=aktuell.lv.ve?'VE '+aktuell.lv.ve:'';
+    let row=null;
+    if(v.kostenvergleich){
+      const {data,error}=await sb.from('office_kostenvergleiche').select('id,titel,state,server_revision,is_archived').eq('id',v.kostenvergleich).maybeSingle();
+      if(error)throw error;
+      row=data&&!data.is_archived?data:null;
+    }
+    const r=B.kostenvergleich({lv:aktuell.lv,ps:preisspiegelJetzt(),angebote:angeboteFuerBruecke(),vergabe:v,vorhanden:row?.state||null,heute:heute()});
+    if(row){
+      const {error:ve1}=await sb.from('office_kostenvergleich_versions').insert({vergleich_id:row.id,label:('Vor der Übernahme aus der Vergabe '+ve+' · '+deDatum(heute())).replace(/\s+/g,' ').slice(0,160),
+        state:row.state,server_revision:row.server_revision,created_by:nutzer.id});
+      if(ve1)throw Error('Der Stand des Kostenvergleichs ließ sich nicht festhalten'+(ve1.message?': '+ve1.message:'.'));
+      const {data,error}=await sb.from('office_kostenvergleiche').update({state:r.state}).eq('id',row.id).eq('server_revision',row.server_revision).select('id,titel,updated_at');
+      if(error)throw error;
+      if(!data||data.length!==1)return fehler('Der Kostenvergleich wurde gerade an anderer Stelle geändert; bitte noch einmal übernehmen.');
+      projektInfo={...(projektInfo||{}),kv:data[0]};
+    }else{
+      const {data,error}=await sb.from('office_kostenvergleiche').insert({project_id:aktuell.doc.project_id,titel:r.state.titel,owner_id:nutzer.id,state:r.state}).select('id,titel,updated_at').single();
+      if(error||!data?.id)throw Error('Der Kostenvergleich ließ sich nicht anlegen'+(error?.message?': '+error.message:'.'));
+      v.kostenvergleich=data.id;projektInfo={...(projektInfo||{}),kv:data};
+      geaendert();await speichernJetzt();
+    }
+    const n=r.bieter.filter(Boolean).length,z=r.state.zeilen.filter(x=>/^lv/.test(x.id)).length;
+    meldung={text:'Kostenvergleich «'+r.state.titel+'» '+(row?'aktualisiert':'angelegt')+': '+n+(n===1?' Bieter, ':' Bieter, ')+z+(z===1?' Teilleistung':' Teilleistungen')+
+      ' mit den geprüften Beträgen netto.'+(r.hinweise.length?' '+r.hinweise.join(' '):''),att:r.hinweise.length>0};
+    zeichne();return true;
+  }catch(e){console.error('Kostenvergleich',e);return fehler(e?.message||'Der Kostenvergleich ließ sich nicht übernehmen.')}
+}
+// Der Vorschlag der Vergabe als Zeile «vorbereitet» in die Entscheidungsliste, wie «+ Entscheidung» dort (nie als
+// Entscheidung: vorlegen und entscheiden bleiben in der Liste). Fehlt die Liste, entsteht sie leer, wie «Leer anlegen»;
+// steht dieselbe Frage schon da (als Zeile oder als offener Vorschlag), nichts Neues.
+async function entscheidungVorschlagen(){
+  leseFormular();
+  try{
+    const fall=vergabeFall(),f=D.fehlt('vorschlag',fall);
+    if(f.length)throw Error('Für den Vorschlag fehlt: '+f.join(', ')+'.');
+    const e=B.entscheidung({lv:aktuell.lv,ps:fall.ps,angebote:angeboteFuerBruecke(),vergabe:aktuell.vergabe,vergabeId:aktuell.doc.id,heute:heute(),
+      begruendungNoetig:D.braucheBegruendung(fall.ps,fall.vorschlag)});
+    const pid=aktuell.doc.project_id;
+    let {data:dok,error}=await sb.from('office_projektdokumente').select('id').eq('project_id',pid).eq('art','entscheidungsliste').maybeSingle();
+    if(error)throw error;
+    if(!dok){
+      const neu=await sb.from('office_projektdokumente').insert({project_id:pid,art:'entscheidungsliste',owner_id:nutzer.id,meta:{}}).select('id').single();
+      dok=neu.data;
+      if(!dok){const nochmal=await sb.from('office_projektdokumente').select('id').eq('project_id',pid).eq('art','entscheidungsliste').maybeSingle();dok=nochmal.data}
+      if(!dok)throw Error('Die Entscheidungsliste des Projekts ließ sich nicht anlegen'+(neu.error?.message?': '+neu.error.message:'.'));
+    }
+    const [zeilen,offene]=await Promise.all([
+      sb.from('office_projektdokument_zeilen').select('id,nr,daten').eq('dokument_id',dok.id).limit(1000),
+      sb.from('office_projektdokument_vorschlaege').select('id,daten,status,art').eq('dokument_id',dok.id).eq('status','offen').limit(500)]);
+    if(zeilen.error||offene.error)throw zeilen.error||offene.error;
+    const da=(zeilen.data||[]).find(z=>B.gleicheFrage(z.daten?.frage,e.daten.frage));
+    if(da)throw Error('Diese Frage steht schon in der Entscheidungsliste (E-'+String(da.nr).padStart(2,'0')+').');
+    const offen=(offene.data||[]).find(x=>x.art==='neu'&&B.gleicheFrage(x.daten?.frage,e.daten.frage));
+    if(offen)throw Error('Ein Vorschlag mit dieser Frage ist in der Entscheidungsliste noch offen: dort übernehmen oder verwerfen.');
+    const {data:z,error:fz}=await sb.from('office_projektdokument_zeilen').insert({dokument_id:dok.id,daten:{...e.daten,fundstelle:e.fundstelle},created_by:nutzer.id})
+      .select('id,nr').single();
+    if(fz||!z?.id)throw Error('Die Zeile ließ sich nicht anlegen'+(fz?.message?': '+fz.message:'.'));
+    aktuell.vergabe.entscheidung={zeile:z.id,dokument:dok.id,...(Number(z.nr)>0?{nr:Number(z.nr)}:{})};
+    projektInfo={...(projektInfo||{}),ent:{nr:z.nr,status:'vorbereitet',entscheidung:''}};
+    geaendert();await speichernJetzt();
+    meldung={text:'In der Entscheidungsliste: E-'+String(z.nr).padStart(2,'0')+' «'+e.daten.thema+'», vorbereitet, '+e.daten.optionen.length+(e.daten.optionen.length===1?' Option':' Optionen')+
+      ', Empfehlung '+e.daten.empfehlung+'. Vorlegen und entscheiden in der Liste mit der Bauherrschaft.'};
+  }catch(e){meldung={text:e?.message||'Der Vorschlag ließ sich nicht anlegen.',att:true}}
+  zeichne();
 }
 
 // ---------- Export und Datei ----------
@@ -829,6 +957,8 @@ root.addEventListener('click',ev=>{
   if(act==='preisspiegel'||act==='zumlv'||act==='vergabe'){if(ansicht==='vergabe')leseFormular();zeige(act==='zumlv'?'lv':act);return}
   if(act==='x86'||act==='auftragspreise'){auftragLaden(act);return}
   if(act==='terminplan'){uebernimmTerminplan();return}
+  if(act==='kv'){if(kannBearbeiten)dialogKv();return}
+  if(act==='entscheidung'){if(kannBearbeiten)void entscheidungVorschlagen();return}
   if(act==='angebote'){angeboteFeld.click();return}
   if(act==='musterangebote'){if(ansicht==='vergabe')leseFormular();void ladeMusterAngebote();return}
   if(act==='pssicht'){psSicht=psSicht==='gp'?'ep':'gp';zeichne();return}

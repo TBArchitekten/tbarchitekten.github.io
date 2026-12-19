@@ -2,7 +2,8 @@
 // Ablauf wie im Büro: Vergabe aus einem Muster-LV anlegen → Angebote öffnen (gespeichert, nach dem Neuladen noch da) →
 // Termine aus dem Vergabeterminplan des Projekts, Vorschlag, Vergabevorschlag als Word → LV bearbeiten (Menge, Kurztext,
 // neue Position, ohne verlorenen Klick) → Stand festhalten und zurückholen → Konflikt beim Speichern. Dazu: leer beginnen
-// bis zur GAEB-Datei X83, nur lesen für das übrige Office, das iPhone ohne Querscrollen.
+// bis zur GAEB-Datei X83, nur lesen für das übrige Office, das iPhone ohne Querscrollen; aus der Vergabe in den
+// Kostenvergleich und in die Entscheidungsliste, geprüft auf deren eigenen Seiten.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
@@ -333,6 +334,8 @@ test('Nur lesen: das übrige Office sieht die Vergabe, ändert nichts und bekomm
     assert.equal(await page.inputValue('select[name="vorschlag"]'),'VE05_Muster-Bieter-A.x84');
     await page.waitForTimeout(300);
     assert.equal(await page.locator('[data-act="terminplan"]').count(),0);
+    assert.match(await page.locator('.vg-projekt').innerText(),/Noch kein Kostenvergleich aus dieser Vergabe/);
+    assert.equal(await page.locator('.vg-projekt [data-act]').count(),0,'nur lesen: weder Kostenvergleich noch Entscheidungsliste');
     const vs=await laden(page,'[data-dok="vorschlag"]');
     const text=await wort(vs.bytes);
     assert.match(text,/Muster-Bieter A/);
@@ -365,6 +368,86 @@ test('iPhone: das LV im Projekt bearbeiten ohne Querscrollen der Seite',async()=
       assert.ok(b.seite<=b.fenster,ansicht+': Seite '+b.seite+' px breit');
       await page.locator('[data-act="zumlv"]').first().click();
     }
+    assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+});
+
+test('Im Projekt: in den Kostenvergleich und in die Entscheidungsliste; beide Seiten zeigen es',async()=>{
+  const lv=MUSTER.lvs.find(x=>x.ve==='05');
+  const angebote=ANGEBOTE05.map(f=>({datei:path.basename(f),gaeb:L.gaebLesen(fs.readFileSync(f,'utf8')),warnungen:[]}));
+  const st=V.ausAnsicht({lv:{...lv,projekt:{name:'Testhaus',nummer:'T-01'}},angebote,
+    vergabe:{angaben:{bauvorhaben:'T-01 · Testhaus',bauherrschaft:{name:'Bauherrschaft Testhaus',strasse:'Testweg 1',plz:'00000',ort:'Teststadt'},
+      verfahren:'Angebotsanfrage bei ausgewählten Firmen',nebenangebote:'mitHaupt'},
+      termine:{versand:PLAN05.versand,angebotsfrist:PLAN05.angebotsabgabe,uhrzeit:'12:00',fragenBis:'',bindefrist:'2027-09-23',vorschlag:PLAN05.vorschlag,
+        entscheidung:PLAN05.vergabeentscheidung,auftrag:PLAN05.auftrag,ausfuehrungVon:PLAN05.ausfuehrungVon,ausfuehrungBis:PLAN05.ausfuehrungBis},
+      vorschlagDatei:'VE05_Muster-Bieter-C.x84',begruendung:'Preise im Bietergespräch aufgeklärt.'},vorschlagName:'Muster-Bieter C'});
+  const {ctx,page,fehler}=await oeffne({vorgaben:{__vgVergabe:st},ziel:'lv.html?id=77777777-7777-4777-8777-777777777777&vergabe'});
+  const karte=page.locator('.vg-projekt');
+  try{
+    await karte.locator('p',{hasText:'Noch kein Kostenvergleich aus dieser Vergabe.'}).waitFor();
+    // Anlegen: vier Bieter netto, sieben Teilleistungen; der Hinweis zu D (unvollständig nur bei Bedarf).
+    await page.locator('[data-act="kv"]').click();
+    await page.locator('.ps-meldung',{hasText:'Kostenvergleich «VE 05 · Fenster und Außentüren» angelegt: 4 Bieter, 7 Teilleistungen mit den geprüften Beträgen netto.'}).waitFor();
+    assert.match(await page.locator('.ps-meldung').innerText(),/«Muster-Bieter D» ist im Preisspiegel unvollständig/);
+    let d=await db(page);
+    assert.equal(d.office_kostenvergleiche.length,1);
+    const kv=d.office_kostenvergleiche[0];
+    assert.equal(kv.project_id,'22222222-2222-4222-8222-222222222222');
+    assert.equal(kv.titel,'VE 05 · Fenster und Außentüren');
+    assert.deepEqual(kv.state.bieter.map(b=>[b.name,b.brutto]),[['Muster-Bieter A',false],['Muster-Bieter B',false],['Muster-Bieter C',false],['Muster-Bieter D',false]]);
+    assert.equal(kv.state.zeilen.length,7);
+    await page.locator('#lvSave',{hasText:'gespeichert · Revision'}).waitFor();
+    assert.equal((await vergabe(page)).state.vergabe.kostenvergleich,kv.id);
+    assert.equal(await karte.locator('a[href^="./kostenvergleich.html"]').getAttribute('href'),'./kostenvergleich.html?id='+kv.id);
+    // Aktualisieren: erst fragen, dann den Stand des Kostenvergleichs festhalten.
+    await page.locator('[data-act="kv"]').click();
+    await page.locator('#lvDialog h2',{hasText:'Kostenvergleich aktualisieren?'}).waitFor();
+    await page.locator('#lvDialog button[type="submit"]').click();
+    await page.locator('.ps-meldung',{hasText:'Kostenvergleich «VE 05 · Fenster und Außentüren» aktualisiert'}).waitFor();
+    d=await db(page);
+    assert.equal(d.office_kostenvergleiche.length,1);
+    assert.equal(d.office_kostenvergleiche[0].server_revision,2);
+    assert.equal(d.office_kostenvergleich_versions.length,1);
+    assert.match(d.office_kostenvergleich_versions[0].label,/^Vor der Übernahme aus der Vergabe VE 05 · \d{2}\.\d{2}\.\d{4}$/);
+    assert.equal(d.office_kostenvergleich_versions[0].server_revision,1);
+    // Entscheidungsliste: die Liste entsteht, eine Zeile «vorbereitet» mit drei Optionen; ein zweites Mal nichts Neues.
+    await page.locator('[data-act="entscheidung"]').click();
+    await page.locator('.ps-meldung',{hasText:/^In der Entscheidungsliste: E-01 «Vergabe VE 05 Fenster und Außentüren», vorbereitet, 3 Optionen, Empfehlung A\./}).waitFor();
+    d=await db(page);
+    assert.equal(d.office_projektdokumente.length,1);
+    assert.equal(d.office_projektdokumente[0].art,'entscheidungsliste');
+    assert.equal(d.office_projektdokument_zeilen.length,1);
+    const z=d.office_projektdokument_zeilen[0];
+    assert.equal(z.daten.status,'vorbereitet');assert.equal(z.daten.herkunft,'Vergabe VE 05');assert.equal(z.daten.empfehlung,'A');
+    assert.deepEqual(z.daten.optionen.map(o=>o.betrag),['200.444,60','231.022,40','247.148,40']);
+    assert.equal(z.daten.bis,PLAN05.vergabeentscheidung);
+    assert.equal((d.office_projektdokument_vorschlaege||[]).length,0,'eine Zeile wie von Hand, kein Vorschlag der KI');
+    await page.locator('#lvSave',{hasText:'gespeichert · Revision'}).waitFor();
+    assert.deepEqual((await vergabe(page)).state.vergabe.entscheidung,{zeile:z.id,dokument:d.office_projektdokumente[0].id,nr:1});
+    assert.match(await karte.innerText(),/Entscheidungsliste: E-01 · vorbereitet · Liste öffnen/);
+    assert.equal(await karte.locator('a',{hasText:'Liste öffnen'}).getAttribute('href'),'./projektdokumente.html?projekt=22222222-2222-4222-8222-222222222222&liste=entscheidungsliste');
+    await page.locator('[data-act="entscheidung"]').click();
+    await page.locator('.ps-meldung',{hasText:'Diese Frage steht schon in der Entscheidungsliste (E-01).'}).waitFor();
+    assert.equal((await db(page)).office_projektdokument_zeilen.length,1);
+    // Entschieden in der Liste: die Vergabe zeigt es nach dem Neuladen.
+    await page.evaluate(()=>{const r=window.__fake.db.office_projektdokument_zeilen[0];r.daten={...r.daten,status:'entschieden',entscheidung:'A: Auftrag an Muster-Bieter C'};window.__fake.sichern()});
+    await page.reload();
+    await karte.locator('p',{hasText:'E-01 · entschieden · Entscheidung: A: Auftrag an Muster-Bieter C'}).waitFor();
+    // Der Kostenvergleich auf seiner eigenen Seite: dieselben Bieter und Summen (brutto: 200.444,60 € × 1,19).
+    await page.goto(adresse('kostenvergleich.html?id='+kv.id));
+    // Die Projektleitung darf ihn bearbeiten: der Titel steht im Eingabefeld.
+    await page.locator('.kv-titel-eingabe').waitFor();
+    assert.equal(await page.locator('.kv-titel-eingabe').inputValue(),'VE 05 · Fenster und Außentüren');
+    await page.locator('td',{hasText:'01 Allgemeine Leistungen'}).first().waitFor();
+    // Geschützte Leerzeichen der Beträge wie normale lesen.
+    const kvText=(await page.locator('body').innerText()).replace(/[\u00a0\u202f]/g,' ');
+    for(const t of ['Muster-Bieter C','238.529,07 €','274.916,66 €','01 Allgemeine Leistungen','KG 334, 391 · aus dem LV der Vergabe VE 05'])assert.ok(kvText.includes(t),'Kostenvergleich: '+t);
+    // Die Entscheidungsliste auf ihrer Seite: die Zeile mit Frage, Optionen und Empfehlung.
+    await page.goto(adresse('projektdokumente.html?projekt=22222222-2222-4222-8222-222222222222&liste=entscheidungsliste'));
+    await page.locator('h1',{hasText:'Entscheidungsliste'}).waitFor();
+    await page.locator('td',{hasText:'Wer erhält den Auftrag für «Fenster und Außentüren» (VE 05)?'}).first().waitFor();
+    const liste=(await page.locator('body').innerText()).replace(/[\u00a0\u202f]/g,' ');
+    for(const t of ['E-01','Vergabe VE 05 Fenster und Außentüren','A: Auftrag an Muster-Bieter C (Rang 1)','B: Auftrag an Muster-Bieter A (Rang 2)'])assert.ok(liste.includes(t),'Liste: '+t);
     assert.deepEqual(fehler,[]);
   }finally{await ctx.close()}
 });

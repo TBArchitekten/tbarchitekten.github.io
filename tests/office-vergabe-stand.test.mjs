@@ -78,7 +78,7 @@ test('normalisiere: fremde Felder fallen weg, Längen und Anzahl sind begrenzt',
   const an=angebote05();
   const viele=Array.from({length:12},(_,i)=>({...an[i%4],datei:'Angebot '+i+'.X84'}));
   const n=V.normalisiere({schema:'x',lv,angebote:[...viele,viele[0]],vergabe:{angaben:{bauvorhaben:'B'.repeat(900)},termine:{versand:'gestern',auftrag:'2027-12-01',uhrzeit:'25 Uhr'},
-    plan:{versand:'2027-01-01',x:{y:1},z:'z'.repeat(300)},kostenvergleich:'kein-uuid',entscheidung:{zeile:'7b0c7c0e-1111-4111-8111-111111111111',nr:'3'},fremd:true}});
+    plan:{versand:'2027-01-01',x:{y:1},z:'z'.repeat(300)},kostenvergleich:'kein-uuid',entscheidung:{dokument:'7B0C7C0E-1111-4111-8111-111111111111',zeile:'7b0c7c0e-2222-4222-8222-222222222222',nr:'3',fremd:1},fremd:true}});
   assert.equal(n.schema,'tba.office.vergabe.v1');
   assert.equal(n.lv.geheim,undefined);
   assert.equal(n.lv.bereiche[0].fremd,undefined);
@@ -102,7 +102,9 @@ test('normalisiere: fremde Felder fallen weg, Längen und Anzahl sind begrenzt',
   assert.deepEqual(Object.keys(v.termine).sort(),[...V.TERMINE,'uhrzeit'].sort());
   assert.deepEqual(v.plan,{versand:'2027-01-01'});
   assert.equal(v.kostenvergleich,undefined);
-  assert.deepEqual(v.entscheidung,{zeile:'7b0c7c0e-1111-4111-8111-111111111111',nr:3});
+  assert.deepEqual(v.entscheidung,{zeile:'7b0c7c0e-2222-4222-8222-222222222222',dokument:'7b0c7c0e-1111-4111-8111-111111111111',nr:3});
+  assert.equal(V.vergabeNormal({entscheidung:{dokument:'7b0c7c0e-1111-4111-8111-111111111111'}}).entscheidung,undefined,'ohne Zeile nichts');
+  assert.equal(V.vergabeNormal({kostenvergleich:'7B0C7C0E-1111-4111-8111-111111111111'}).kostenvergleich,'7b0c7c0e-1111-4111-8111-111111111111');
   // Kaputtes bleibt lesbar.
   for(const x of [null,undefined,'text',42,[],{lv:'x',angebote:'y',vergabe:7}]){
     const k=V.normalisiere(x);
