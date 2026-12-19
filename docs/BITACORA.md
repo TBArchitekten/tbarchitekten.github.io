@@ -17,6 +17,22 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-19 · Vergabe LPH 6 und 7: Bürovorlagen nach Durchsicht · Claude
+- Qué cambió y por qué: Gari, 19.12.2026 (10:05): «Hazlo como propones … abre el enlace, elige un oferente y baja el Vergabevorschlag y el Auftragsschreiben». Die veröffentlichte Seite mit den Muster-Angeboten geöffnet (Dateien gleich wie `main`), Vorschlag an Muster-Bieter A (Rang 2, mit Begründung) und an C (Rang 1), alle Word-Vorlagen heruntergeladen, als PDF angesehen. Gefunden und behoben:
+  - Ausführungszeit fehlte: jetzt aus dem Bauzeitenplan der Vergabe (Vorgänge der Gewerke), in Aufforderung und Auftragsschreiben (als Vertragsfristen); zwei Felder in den Angaben; in den Muster-Daten `ausfuehrungVon`, `ausfuehrungBis` je Einheit.
+  - Nachlass: Vorschlag und Vermerk nennen die Summe nach Nachlass und ob sich der Rang ändert; ändert ein Nachlass die Reihenfolge, braucht der Vorschlag eine Begründung.
+  - Kostentabelle: Spalten und Umbrüche lesbar; «unvollständig» nicht mehr in der schmalen Rang-Spalte des Vermerks.
+  - Fußzeile kürzer (Seitenzahl in einer Zeile); Auftragsschreiben mit «Vorbereitet von …» und «Auftraggeber: …» statt «Bauherrschaft: Bauherrschaft …».
+  - Aufforderung auf einer Seite (vorher eine Zeile auf Seite 2).
+- Archivos: `vergabe-dokumente.js`, `lv.js` (zwei Termine), `scripts/lv-muster/muster.mjs`, `app/data/lv-muster-v0.1.json` (`?v=3`), `docs/LV-WERKZEUG.md`, `tests/office-vergabe-dokumente.test.mjs` (Nachlass, Ausführung, Fußzeile), `tests/office-lv.test.mjs` (Version).
+- Base de datos: keine. Deploy de funciones: ninguno.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (alle grün); Browser `tests/browser/office-lv.chromium.mjs`; Dokumente in LibreOffice zu PDF und angesehen.
+- Quedó pendiente o sin probar: wie im Eintrag davor.
+- Riesgos o decisiones que necesitan a Gari: keine neuen.
+- PR: #354
+
+---
+
 ### 2026-12-19 · Vergabe LPH 6 und 7: Vergabe abschließen v0.3 (Bürovorlagen, Auftrag, Vergabeübersicht) · Claude
 - Qué cambió y por qué: Fünfter und letzter Baustein nach Garis Auftrag vom 19.12.2026 («Empieza a construir todo lo que propones para el LPH6 y LPH7 … solo Muster Tools»). Im Werkzeug «Leistungsverzeichnis» die Ansicht «Vergabe»:
   - Angaben der Vergabe (Bauherrschaft, Verfahren, Nebenangebote, Termine, Vorschlag, Begründung), beim Muster aus den Muster-Daten und dem Muster-Vergabeterminplan; Hinweise zu den Terminen (Reihenfolge, Bindefrist über 30 KT nach VOB/A § 10 Abs. 4 als Vorbild).
