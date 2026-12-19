@@ -55,8 +55,15 @@
       merke(table,op);
       const zeilen=db[table]||(db[table]=[]);
       if(op==='insert'){
-        const neu=(Array.isArray(daten)?daten:[daten]).map(p=>({id:crypto.randomUUID(),created_at:jetzt(),updated_at:jetzt(),
-          ...(table==='office_vergaben'?{server_revision:1,is_archived:false}:{}),...kopie(p)}));
+        // Vorgaben der Tabellen wie in der Datenbank; die Nummer einer Zeile der Liste vergibt dort ein Trigger.
+        const vorgabe={office_vergaben:{server_revision:1,is_archived:false},office_kostenvergleiche:{server_revision:1,is_archived:false},
+          office_projektdokumente:{server_revision:1,meta:{}},office_projektdokument_zeilen:{server_revision:1,created_by:UID},
+          office_projektdokument_vorschlaege:{status:'offen',created_by:UID,zeile_id:null,fundstelle:'',begruendung:'',quelle:''}}[table]||{};
+        const neu=(Array.isArray(daten)?daten:[daten]).map(p=>({id:crypto.randomUUID(),created_at:jetzt(),updated_at:jetzt(),...vorgabe,...kopie(p)}));
+        if(table==='office_projektdokument_zeilen')for(const r of neu)if(!r.nr)
+          r.nr=Math.max(0,...zeilen.filter(z=>z.dokument_id===r.dokument_id).map(z=>Number(z.nr)||0))+1;
+        if(table==='office_projektdokumente'&&neu.some(r=>zeilen.some(z=>z.project_id===r.project_id&&z.art===r.art)))
+          return {data:null,error:{code:'23505',message:'duplicate key value violates unique constraint'}};
         if(neu.some(r=>!darf(table,r)))return {data:null,error:{code:'42501',message:'new row violates row-level security policy'}};
         zeilen.push(...neu);sichern();
         return {data:einzeln?kopie(neu[0]):kopie(neu),error:null};

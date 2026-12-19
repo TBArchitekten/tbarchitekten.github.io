@@ -93,9 +93,11 @@
       termine:Object.fromEntries([...TERMINE.map(k=>[k,datum(t[k])]),['uhrzeit',/^\d{1,2}:\d{2}$/.test(String(t.uhrzeit||''))?String(t.uhrzeit):'12:00']]),
       vorschlagDatei:s(x.vorschlagDatei,GRENZE.datei),vorschlagName:s(x.vorschlagName,160),begruendung:s(x.begruendung,GRENZE.begruendung)};
     if(x.plan&&typeof x.plan==='object')out.plan=Object.fromEntries(Object.entries(x.plan).filter(([,w])=>typeof w==='string'&&w.length<=200));
-    if(/^[0-9a-f-]{36}$/i.test(String(x.kostenvergleich||'')))out.kostenvergleich=String(x.kostenvergleich);
-    if(x.entscheidung&&typeof x.entscheidung==='object'&&/^[0-9a-f-]{36}$/i.test(String(x.entscheidung.zeile||'')))
-      out.entscheidung={zeile:String(x.entscheidung.zeile),nr:Number.isFinite(Number(x.entscheidung.nr))?Number(x.entscheidung.nr):null};
+    if(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(x.kostenvergleich||'')))out.kostenvergleich=String(x.kostenvergleich).toLowerCase();
+    // Die Zeile in der Entscheidungsliste des Projekts (vergabe-bruecken.js): Zeile, Liste und Nummer.
+    const e=x.entscheidung&&typeof x.entscheidung==='object'?x.entscheidung:{},UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    const ent=Object.fromEntries(['zeile','dokument'].filter(k=>UUID.test(String(e[k]||''))).map(k=>[k,String(e[k]).toLowerCase()]));
+    if(ent.zeile){if(Number.isInteger(Number(e.nr))&&Number(e.nr)>0)ent.nr=Number(e.nr);out.entscheidung=ent}
     return out;
   }
   function leer({lv=null}={}){return {schema:SCHEMA,lv:lvNormal(lv),angebote:[],vergabe:null}}
