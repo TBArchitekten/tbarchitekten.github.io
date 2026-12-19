@@ -27,7 +27,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (alle grün; der Kostenvergleich rechnet je vollständigem Bieter dieselben Summen und Ränge wie der Preisspiegel; die Zeile besteht die Prüfung der Liste und deren Mehrkosten stimmen); Chromium `office-lv-projekt` (6 Abläufe, auch: übernehmen, aktualisieren mit Stand, Zeile in der Liste, keine doppelte, entschieden in der Liste sichtbar; danach dieselben Daten auf den Seiten Kostenvergleich und Entscheidungsliste) und `office-lv` grün.
 - Quedó pendiente o sin probar: mit echten Konten im Office. Entscheidungen in Pages: Pages hat dafür noch keine Ansicht.
 - Riesgos o decisiones que necesitan a Gari: keine neuen.
-- PR: (siehe Merge)
+- PR: #357
 
 ---
 
