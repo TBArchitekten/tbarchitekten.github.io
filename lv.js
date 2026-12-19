@@ -19,7 +19,7 @@
      festhalten und zurückholen; Termine aus dem Vergabeterminplan (LPH 6) des Projekts. Aus der Vergabe in den
      Kostenvergleich des Projekts (je Titel eine Teilleistung, geprüfte Beträge netto) und der Vorschlag als vorbereitete
      Entscheidung in die Entscheidungsliste (vergabe-bruecken.js). LVs der Fachplanung (Herkunft) und die Schnittstellen der
-     LVs eines Projekts (lv-schnittstellen.js, HOAI LPH 6 d).
+     LVs eines Projekts (lv-schnittstellen.js, HOAI LPH 6 c).
    Rechnen und GAEB: lv-kern.js. Muster und geöffnete Dateien werden nicht gespeichert, Vergaben im Projekt schon. */
 (()=>{
 'use strict';
@@ -149,7 +149,7 @@ function projektListe(){
   }).join('');
   return teile?'<p class="kicker" style="margin:6px 0 0">Vergaben der Projekte</p>'+teile:(d.anlegbar.length?'<p class="meta">Noch keine Vergabe in einem Projekt. «Vergabe anlegen» übernimmt ein Muster-LV, eine GAEB-Datei oder beginnt leer.</p>':'');
 }
-// Schnittstellen der LVs eines Projekts (HOAI LPH 6 d): doppelte oder gemeinsame Positionen zwischen den LVs des Büros und
+// Schnittstellen der LVs eines Projekts (HOAI LPH 6 c): doppelte oder gemeinsame Positionen zwischen den LVs des Büros und
 // der Fachplanung, Vergabeeinheiten des Vergabeterminplans ohne LV. Nur lesen; das Ergebnis hält das Büro in der
 // Schnittstellenliste fest.
 let schnittstellen=null;

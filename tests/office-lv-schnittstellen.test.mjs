@@ -1,4 +1,4 @@
-// Schnittstellen der LVs eines Projekts (19.12.2026, lv-schnittstellen.js; HOAI LPH 6 d): gleiche Positionen in zwei LVs
+// Schnittstellen der LVs eines Projekts (19.12.2026, lv-schnittstellen.js; HOAI LPH 6 c): gleiche Positionen in zwei LVs
 // («doppelt?»), gemeinsame Bauteile («wer liefert was?»), allgemeine Positionen zählen nicht, Vergabeeinheiten des
 // Vergabeterminplans ohne LV; LVs der Fachplanung mit ihrer Herkunft. Ohne Netz; erfundene Texte.
 import test from 'node:test';

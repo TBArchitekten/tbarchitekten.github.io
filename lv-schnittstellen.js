@@ -1,6 +1,6 @@
 /*
  * TBA Office · Schnittstellen der LVs eines Projekts (19.12.2026, Claude; Gari: «haz todos los pendientes que faltan del
- * LPH6-7»). HOAI Anlage 10.1, LPH 6 d: «Abstimmen und Koordinieren der Schnittstellen zu den Leistungsbeschreibungen der
+ * LPH6-7»). HOAI Anlage 10.1, LPH 6 c: «Abstimmen und Koordinieren der Schnittstellen zu den Leistungsbeschreibungen der
  * an der Planung fachlich Beteiligten». Rein und ohne DOM; braucht lv-kern.js.
  *  - pruefe(vergaben, {plan}): vergaben = [{id, titel, ve, lv}], die LVs des Büros und der Fachplanung (lv.herkunft).
  *    Gleiche oder ähnliche Positionen in verschiedenen LVs: «doppelt?» (fast gleicher Kurztext) oder «Schnittstelle?»

@@ -18,7 +18,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 ---
 
 ### 2026-12-19 · LVs der Fachplanung und Schnittstellen der LVs eines Projekts · Claude
-- Qué cambió y por qué: Letzter offener Punkt LPH 6–7 (Gari, 19.12.2026: «haz todos los pendientes que faltan del LPH6-7»), HOAI LPH 6 d (Schnittstellen zu den Leistungsbeschreibungen der fachlich Beteiligten):
+- Qué cambió y por qué: Letzter offener Punkt LPH 6–7 (Gari, 19.12.2026: «haz todos los pendientes que faltan del LPH6-7»), HOAI LPH 6 c (Schnittstellen zu den Leistungsbeschreibungen der fachlich Beteiligten):
   - eine Vergabe hat eine Herkunft: Büro oder Fachplanung mit Disziplin (Pflicht) und Büro; beim Anlegen wählbar, im Bearbeiten änderbar, im Kopf des LV sichtbar;
   - «Schnittstellen prüfen» je Projekt auf der Startseite: gleiche oder fast gleiche Kurztexte in zwei LVs («möglicherweise doppelt»), gemeinsame Bauteile («wer liefert was?»), ohne allgemeine Positionen; mit dem Vergabeterminplan die Vergabeeinheiten ohne LV (nach Versand) und LVs ohne Einheit im Plan; Link zur Schnittstellenliste. Nur lesen.
 - Archivos: `lv-schnittstellen.js` (neu); `lv.js` (`?v=6`), `lv.html` (`lv-schnittstellen.js`, `vergabe-stand.js?v=3`, `lv.css?v=5`), `lv.css`; `vergabe-stand.js` (Herkunft des LV); `tests/office-lv-schnittstellen.test.mjs` (neu), `tests/office-lv.test.mjs`, `tests/browser/office-lv-projekt.chromium.mjs` (siebter Ablauf), `tests/browser/fixtures/fake-supabase-vergaben.js` (mehrere Vergaben); `docs/LV-WERKZEUG.md`.
