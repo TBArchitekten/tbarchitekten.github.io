@@ -44,7 +44,13 @@ function restoreBoard(body){
   });
   board.scrollLeft=m.left;board.scrollTop=m.top;body.scrollTop=m.page;
 }
-function isMusterPlanner(){return OFFICE&&new URLSearchParams(String(location.hash||'').replace(/^#/,'')).get('muster')==='LPH3'}
+// Muster-Planner (06.12.2026; LPH 6 und 7 seit 19.12.2026): #section=work&muster=LPH3 oder &muster=LPH6, nur Ansicht.
+const MUSTER_PLANNER={
+  LPH3:{titel:'Muster-Planner · LPH 3',kurz:'Muster LPH 3',key:'__muster_lph3__',daten:'./data/muster-planner-lph3-v0.3.json?v=lph3-037',art:'Abgabe'},
+  LPH6:{titel:'Muster-Planner · LPH 6 und 7',kurz:'Muster LPH 6 und 7',key:'__muster_lph67__',daten:'./data/muster-planner-lph67-v0.1.json?v=lph67-01',art:'Schritt'}
+};
+function musterPhase(){if(!OFFICE)return null;const m=new URLSearchParams(String(location.hash||'').replace(/^#/,'')).get('muster');return Object.hasOwn(MUSTER_PLANNER,m||'')?m:null}
+function isMusterPlanner(){return !!musterPhase()}
 // Each member names the assistant (Gari, 28.11.2026); «KI-Assistent» until they do (assistant-i18n.js). A member's
 // own threads use that name; what the whole project team reads (Akte-Pflege, Lesart) says «KI».
 const KI=t=>{try{if(typeof window.MINDS_ASSISTANT_TEXT==='function')return String(window.MINDS_ASSISTANT_TEXT(t))}catch{}
@@ -98,7 +104,7 @@ function bindStatic(){
   body?.addEventListener('drop',e=>{if(view!=='desktop')return;e.preventDefault();body.classList.remove('is-dragging');const fs=[...(e.dataTransfer?.files||[])];if(fs.length)void uploadFiles(fs)});
 }
 function paintChrome(){
-  $('#workProjectTitle').textContent=isMusterPlanner()?'Muster-Planner · LPH 3':projectKey===OFFICE_ROOT?'Büro':project?.name||projectKey;
+  $('#workProjectTitle').textContent=isMusterPlanner()?MUSTER_PLANNER[musterPhase()].titel:projectKey===OFFICE_ROOT?'Büro':project?.name||projectKey;
   $$('[data-work-project]').forEach(b=>b.classList.toggle('active',b.dataset.workProject===projectKey));
   $$('[data-work-view]').forEach(b=>b.classList.toggle('active',b.dataset.workView===view));
   paintSurface();
@@ -137,7 +143,8 @@ async function render(){
       return;
     }
     if(isMusterPlanner()){
-      project={id:null,client_key:'__muster_lph3__',name:'Muster-Planner · LPH 3'};
+      const M=MUSTER_PLANNER[musterPhase()];
+      project={id:null,client_key:M.key,name:M.titel};
       $$('[data-work-view]').forEach(b=>{if(isToolView(b.dataset.workView))b.hidden=true});
       zeigeAbschnitte();
       paintChrome();
@@ -1499,11 +1506,12 @@ async function syncFromTerminplan(){
 async function renderPlanner(preview=false){
   rememberBoard($('#workBody'));
   if(preview){
-    const result=await fetch('./data/muster-planner-lph3-v0.3.json?v=lph3-037',{cache:'no-store'});
-    if(!result.ok)throw new Error('Das Muster LPH 3 konnte nicht geladen werden.');
+    const phase=musterPhase()||'LPH3',M=MUSTER_PLANNER[phase];
+    const result=await fetch(M.daten,{cache:'no-store'});
+    if(!result.ok)throw new Error('Das '+M.kurz+' konnte nicht geladen werden.');
     const source=await result.json();
-    if(source.phase!=='LPH3'||source.draft!==true||!Array.isArray(source.buckets)||
-       source.buckets.some(b=>b.kind!=='Abgabe'||!b.gate))throw new Error('Das Muster ist nicht freigegeben oder fehlerhaft.');
+    if(source.phase!==phase||source.draft!==true||!Array.isArray(source.buckets)||
+       source.buckets.some(b=>b.kind!==M.art||!b.gate))throw new Error('Das Muster ist nicht freigegeben oder fehlerhaft.');
     buckets=source.buckets.map((b,i)=>({id:b.id,name:b.title,description:b.plannerDescription||b.summary,terminplan_ref:b.gate,
       sort_order:i*10,archived:false}));
     tasks=source.buckets.flatMap(b=>b.tasks.map((t,i)=>({
@@ -1527,9 +1535,9 @@ async function renderPlanner(preview=false){
   // Buckets side by side by default (scroll sideways on the phone); the list is opt-in.
   const mobileList=localStorage.getItem(WORK_MOBILE_LAYOUT_KEY)==='list';
   // Eine Leiste (B2, 27.11.2026): Titel, Filter und Knöpfe in einer Zeile; wird es zu eng, bricht sie um.
-  body.innerHTML=`<div class="work-planner-toolbar"><div><strong>Board</strong><span>${preview?'Muster · nur Ansicht · ':''}${tasks.filter(t=>!t.completed_at).length} ${preview?'Vorlagen-Aufgaben':'offen'} · ${buckets.length} Buckets</span></div>${preview?'':plannerFilterBar(plannerFilter())}<span class="work-planner-actions"><button type="button" class="work-mobile-layout" data-work-layout-toggle aria-pressed="${mobileList}" aria-label="Listenansicht auf dem iPhone">Listenansicht</button>${preview?'<a href="#section=tools" class="work-muster-return">‹ Werkzeuge</a><a href="../planner-lph3-hilfe.html" class="work-muster-return" title="Jede Karte und jeder Prüfpunkt erklärt">Anleitung</a><a href="../planner-lph3-hilfe.html#alle-codes" class="work-muster-return" title="Alle Codes (L3.…) mit Bedeutung und Karte">Codes</a>':(tasks.some(t=>window.TBAPlannerTerminplanSync?.linkOf(t))?'<button type="button" data-work-terminplan-sync title="Termine der verknüpften Aufgaben aus dem Projekt-Terminplan übernehmen">Termine aus Terminplan</button>':'')+'<button type="button" data-work-team>Team · '+team.length+'</button><button data-work-add-bucket>＋ Bucket</button><button type="button" data-work-show-bucket-archive title="Archivierte Buckets und erledigte Aufgaben ansehen">Archiv</button>'}</span></div>
+  body.innerHTML=`<div class="work-planner-toolbar"><div><strong>Board</strong><span>${preview?'Muster · nur Ansicht · ':''}${tasks.filter(t=>!t.completed_at).length} ${preview?'Vorlagen-Aufgaben':'offen'} · ${buckets.length} Buckets</span></div>${preview?'':plannerFilterBar(plannerFilter())}<span class="work-planner-actions"><button type="button" class="work-mobile-layout" data-work-layout-toggle aria-pressed="${mobileList}" aria-label="Listenansicht auf dem iPhone">Listenansicht</button>${preview?'<a href="#section=tools" class="work-muster-return">‹ Werkzeuge</a>'+(musterPhase()==='LPH6'?'':'<a href="../planner-lph3-hilfe.html" class="work-muster-return" title="Jede Karte und jeder Prüfpunkt erklärt">Anleitung</a><a href="../planner-lph3-hilfe.html#alle-codes" class="work-muster-return" title="Alle Codes (L3.…) mit Bedeutung und Karte">Codes</a>'):(tasks.some(t=>window.TBAPlannerTerminplanSync?.linkOf(t))?'<button type="button" data-work-terminplan-sync title="Termine der verknüpften Aufgaben aus dem Projekt-Terminplan übernehmen">Termine aus Terminplan</button>':'')+'<button type="button" data-work-team>Team · '+team.length+'</button><button data-work-add-bucket>＋ Bucket</button><button type="button" data-work-show-bucket-archive title="Archivierte Buckets und erledigte Aufgaben ansehen">Archiv</button>'}</span></div>
     <div class="work-board ${mobileList?'mobile-stack':''}" data-work-board-project="${esc(String(preview?'muster':boardKey()||''))}">${columns.map(b=>{const all=tasks.filter(t=>b.virtual?!t.work_bucket_id:t.work_bucket_id===b.id),open=all.filter(t=>!t.completed_at),done=all.filter(t=>t.completed_at),info=!!(b.description||b.terminplan_ref);return `<section class="work-bucket" data-work-bucket-drop="${b.virtual?'':b.id}">
-      ${b.terminplan_ref?`<div class="work-bucket-pretitle">Abgabe / Planungspaket${preview?' · '+esc(b.id):''}</div>`:''}
+      ${b.terminplan_ref?`<div class="work-bucket-pretitle">${musterPhase()==='LPH6'?'Schritt der Vergabe':'Abgabe / Planungspaket'}${preview?' · '+esc(b.id):''}</div>`:''}
       <header class="work-bucket-header">${b.virtual
         ?`<strong>${esc(b.name)}</strong>`
         :`<span class="work-bucket-grab" draggable="${!preview}" data-work-bucket-handle="${b.id}" ${preview?'title="Muster · nur Ansicht"':info?`aria-describedby="work-bucket-info-${esc(b.id)}"`:'title="Bucket ziehen, um die Reihenfolge zu ändern"'}>${preview?'':'<span class="work-bucket-grip" aria-hidden="true">⠿</span>'}<strong>${esc(b.name)}</strong><span class="work-bucket-count" aria-label="${open.length} offene Aufgaben">${preview?open.length+' / '+all.length:open.length}</span></span>
@@ -1556,7 +1564,7 @@ async function renderPlanner(preview=false){
       card.addEventListener('click',()=>{
         const task=tasks.find(t=>t.id===card.dataset.workTask);
         if(task)window.MINDS_TASK_DETAIL?.preview?.({
-          task,buckets,projectName:'Muster LPH 3'
+          task,buckets,projectName:MUSTER_PLANNER[musterPhase()||'LPH3'].kurz
         });
       });
       card.addEventListener('keydown',e=>{
