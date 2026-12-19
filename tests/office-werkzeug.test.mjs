@@ -42,9 +42,9 @@ test('Jede Werkzeugseite im Wurzelverzeichnis steht in der Liste; Anmeldung, App
 
 test('Seiten im Rahmen «tba-werkzeug» zeigen sich wie allein; als Reiter von Work bleiben sie Reiter',()=>{
   const marke="<script>if(window.self!==window.top&&window.name!=='tba-werkzeug')document.documentElement.classList.add('im-reiter')</script>";
-  for(const p of ['terminplan.html','kostenberechnung.html','kostenvergleich.html','controlling.html','produktbibliothek.html','herstellerkatalog.html','projektdokumente.html'])
+  for(const p of ['terminplan.html','kostenberechnung.html','kostenvergleich.html','controlling.html','produktbibliothek.html','herstellerkatalog.html','projektdokumente.html','lv.html'])
     assert.ok(read(p).includes(marke),p);
-  for(const p of ['controlling.js','kostenberechnung.js','kostenvergleich.js','produktbibliothek.js','herstellerkatalog.js','projektdokumente.js'])
+  for(const p of ['controlling.js','kostenberechnung.js','kostenvergleich.js','produktbibliothek.js','herstellerkatalog.js','projektdokumente.js','lv.js'])
     assert.match(read(p),/const IM_REITER=window\.self!==window\.top&&window\.name!=='tba-werkzeug';/,p);
   assert.match(read('terminplan.html'),/const IN_WORK=window\.self!==window\.top&&window\.name!=='tba-werkzeug';/);
   // Keine Seite fragt mehr nur «im Rahmen?»: sonst hielte sie sich im Werkzeugrahmen für einen Reiter.
@@ -70,8 +70,8 @@ test('Einbindung: Bereich «werkzeug» mit Rahmen, Seitenleiste markiert «Tools
   assert.match(app,/const WINDOW_SECTIONS=\[[^\]]*'plans','werkzeug',/);
   assert.match(app,/\['projects','plans','werkzeug'\]\.includes\(name\)&&x\.dataset\.nav==='tools'/);
   assert.match(app,/if\(name==='werkzeug'\)whenLoaded\(\(\)=>\{if\(state\.screen==='werkzeug'\)window\.TBA_OFFICE_WERKZEUG\?\.zeigen\?\.\(\)\}\);/);
-  assert.ok(index.indexOf('./office-projects.js?v=office74')<index.indexOf('./office-werkzeug.js?v=3'));
-  for(const v of ['./shell.js?v=office82','./app.js?v=office91','./office.css?v=office55'])assert.ok(index.includes(v),v);
+  assert.ok(index.indexOf('./office-projects.js?v=office75')<index.indexOf('./office-werkzeug.js?v=4'));
+  for(const v of ['./shell.js?v=office83','./app.js?v=office91','./office.css?v=office55'])assert.ok(index.includes(v),v);
 });
 
 test('Werkzeugkarten und der neue Terminplan öffnen über das Modul; ohne Modul wie bisher',()=>{
@@ -86,7 +86,7 @@ test('Werkzeugkarten und der neue Terminplan öffnen über das Modul; ohne Modul
   assert.match(p,/function werkzeugOeffnen\(href\)\{\n  const werkzeug=window\.TBA_OFFICE_WERKZEUG;\n  if\(werkzeug\)void werkzeug\.oeffnen\(href\);else window\.location\.href=href;\n\}/);
   for(const [id,seite] of [['officeToolsStart','projektdokumente.html'],['officeToolsKosten','kostenberechnung.html'],['officeToolsKostenvergleich','kostenvergleich.html'],
     ['officeToolsControlling','controlling.html'],['officeToolsProdukte','produktbibliothek.html'],['officeToolsHersteller','herstellerkatalog.html'],
-    ['officeToolsMappe','projektdokumente.html?werkzeug=mustermappe']])
+    ['officeToolsMappe','projektdokumente.html?werkzeug=mustermappe'],['officeToolsLV','lv.html']])
     assert.ok(p.includes(`getElementById('${id}')?.addEventListener('click',()=>werkzeugOeffnen('../${seite}'));`),id);
   assert.match(p,/window\.ISABELLA_APP\?\.closeModal\?\.\(\);werkzeugOeffnen\('\.\.\/terminplan\.html\?id='\+encodeURIComponent\(data\.id\)\);/);
 });

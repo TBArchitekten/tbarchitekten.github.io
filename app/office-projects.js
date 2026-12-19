@@ -529,6 +529,8 @@ document.getElementById('officeToolsKosten')?.addEventListener('click',()=>werkz
 // Kostenvergleich (Gari, 30.11.2026): eigene Seite (kostenvergleich.html im Wurzelverzeichnis): Angebote je Teilleistung
 // mit der Kostenberechnung live, Vergabevorschlag und Preisspiegel. Im Projekt steht er als Reiter in Work.
 document.getElementById('officeToolsKostenvergleich')?.addEventListener('click',()=>werkzeugOeffnen('../kostenvergleich.html'));
+// Leistungsverzeichnis (19.12.2026): eigene Seite (lv.html), Muster-LVs und GAEB.
+document.getElementById('officeToolsLV')?.addEventListener('click',()=>werkzeugOeffnen('../lv.html'));
 // Controlling (Gari, 25.11.2026): eigene Seite (controlling.html im Wurzelverzeichnis): Honorar, Stunden, Zahlungen
 // und Prognose je Projekt; Sätze und Gehälter nur für Admins. Im Projekt steht es als Reiter in Work.
 document.getElementById('officeToolsControlling')?.addEventListener('click',()=>werkzeugOeffnen('../controlling.html'));
