@@ -76,6 +76,10 @@ jobs:
         env:
           CI: 'true'
         run: node --test tests/browser/office-bauzeitenplan.chromium.mjs
+      - name: Exercise the Muster-Vergabeterminplan (view only, award overview, hints, nothing written) with a synthetic Supabase
+        env:
+          CI: 'true'
+        run: node --test tests/browser/office-vergabeterminplan.chromium.mjs
       - name: Exercise the Terminplan AI as a planner (steps recomputed by the editor's network plan, consequences shown, version backup, saved as AI change) with a synthetic Supabase and model
         env:
           CI: 'true'
