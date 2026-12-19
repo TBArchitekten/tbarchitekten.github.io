@@ -9,16 +9,20 @@
    - Preisspiegel je Position (v0.2, 19.12.2026): Angebote (X84) zum geöffneten LV laden, mehrere auf einmal, oder die
      Muster-Angebote (app/data/lv-muster-angebote aus scripts/lv-muster/angebote.mjs); Einheitspreise oder Gesamtbeträge
      nebeneinander, Prüfhinweise je Position und Bieter, Rang, Excel und Druck. Rechnen: preisspiegel-kern.js.
+   - Vergabe abschließen (v0.3, 19.12.2026): Angaben der Vergabe (beim Muster aus dem Muster-Vergabeterminplan), Bürovorlagen
+     als Word (Aufforderung zur Angebotsabgabe, Bietergespräch je Bieter, Vergabevorschlag, Vergabevermerk,
+     Auftragsschreiben, Absagen), Kostenstand je KG, Auftrags-LV als GAEB X86 und die Auftragspreise als Excel
+     (vergabe-dokumente.js). Auf der Startseite die Vergabeübersicht der Muster-Villa.
    Rechnen und GAEB: lv-kern.js. Nichts wird gespeichert; geöffnete Dateien bleiben in diesem Browserfenster. */
 (()=>{
 'use strict';
-const L=window.TBA_LV,P=window.TBA_PREISSPIEGEL,X=window.TBA_PROJEKTDOKUMENTE_EXPORT,OFFICE=window.TBA_OFFICE_CONFIG;
+const L=window.TBA_LV,P=window.TBA_PREISSPIEGEL,D=window.TBA_VERGABE_DOKUMENTE,X=window.TBA_PROJEKTDOKUMENTE_EXPORT,OFFICE=window.TBA_OFFICE_CONFIG;
 const sb=window.MINDS_SUPABASE||(window.supabase&&OFFICE?window.supabase.createClient(OFFICE.url,OFFICE.key,
   {auth:{storageKey:OFFICE.storageKey,persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}}):null);
 const IM_REITER=window.self!==window.top&&window.name!=='tba-werkzeug';
 const root=document.getElementById('lv'),datei=document.getElementById('lvDatei'),angeboteFeld=document.getElementById('lvAngebote');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const MUSTER_URL='./app/data/lv-muster-v0.1.json?v=1',ANGEBOTE_ORDNER='./app/data/lv-muster-angebote/',ANGEBOTE_V='?v=1';
+const MUSTER_URL='./app/data/lv-muster-v0.1.json?v=2',ANGEBOTE_ORDNER='./app/data/lv-muster-angebote/',ANGEBOTE_V='?v=1';
 const heute=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'});
 const deDatum=s=>/^\d{4}-\d{2}-\d{2}$/.test(String(s||''))?s.slice(8,10)+'.'+s.slice(5,7)+'.'+s.slice(0,4):'';
 const zahlDe=(t,stellen)=>{const v=L.dezimal(t);if(v===null||v===undefined)return '';
@@ -29,7 +33,7 @@ let muster=null,musterAngebote=null,aktuell=null,ohnePreise=false,ansicht='lv',p
 const offen=new Set();
 
 async function start(){
-  if(!L||!P){root.innerHTML='<div class="kb-wrap"><p class="meta">Das Modul des LV fehlt.</p></div>';return}
+  if(!L||!P||!D){root.innerHTML='<div class="kb-wrap"><p class="meta">Das Modul des LV fehlt.</p></div>';return}
   try{
     const s=sb?(await sb.auth.getSession()).data?.session:null;
     if(!s){root.innerHTML='<div class="kb-wrap"><p class="meta">Bitte zuerst im <a href="./">Office anmelden</a>.</p></div>';return}
@@ -42,8 +46,15 @@ async function start(){
   const lv=ve&&muster.lvs.find(x=>x.ve===ve);
   if(!lv){liste();return}
   zeigeMuster(lv);
-  // lv.html?muster=05&preisspiegel öffnet den Preisspiegel, …&preisspiegel=muster dazu die Muster-Angebote.
-  if(q.has('preisspiegel')){ansicht='preisspiegel';zeichne();if(q.get('preisspiegel')==='muster')await ladeMusterAngebote()}
+  // lv.html?muster=05&preisspiegel öffnet den Preisspiegel, …&vergabe die Vergabe; «=muster» lädt dazu die Muster-Angebote.
+  const ziel=q.has('vergabe')?'vergabe':q.has('preisspiegel')?'preisspiegel':'';
+  if(ziel){ansicht=ziel;zeichne();if(q.get(ziel)==='muster')await ladeMusterAngebote()}
+}
+// Ansicht wechseln; beim Muster steht die Ansicht in der Adresse.
+function zeige(neu){
+  ansicht=neu;meldung=null;
+  if(aktuell?.quelle==='muster')history.replaceState(null,'','./lv.html?muster='+encodeURIComponent(aktuell.lv.ve)+(neu==='lv'?'':'&'+neu));
+  zeichne();
 }
 const zurueck=()=>IM_REITER?'':'<a class="kb-back" href="./app/#section=tools">‹ Werkzeuge</a>';
 const meldungHtml=()=>meldung?'<p class="ps-meldung'+(meldung.att?' att':'')+'" role="status">'+esc(meldung.text)+'</p>':'';
@@ -60,16 +71,33 @@ function liste(){
   root.innerHTML='<div class="kb-wrap">'+zurueck()+
     '<header class="kb-head"><div class="kb-head-text"><p class="kicker">Office · Vergabe LPH 6 und 7</p><h1>Leistungsverzeichnisse</h1>'+
     '<p class="kb-intro">Muster-LVs der Muster-Villa mit Langtexten und Richtpreisen, Kostenkontrolle, Export als GAEB-Datei und Druck. '+
-    'Jede GAEB-Datei lässt sich öffnen, auch Angebote der Bieter (X84); zu jedem LV der Preisspiegel je Position.</p></div>'+
+    'Jede GAEB-Datei lässt sich öffnen, auch Angebote der Bieter (X84); zu jedem LV der Preisspiegel je Position und die Vergabe mit den Bürovorlagen.</p></div>'+
     '<div class="kb-actions"><button type="button" class="btn" data-act="datei">GAEB-Datei öffnen …</button></div></header>'+
     '<h2 class="lib">Muster-LVs · v'+esc(muster.version)+'</h2><div class="liste">'+karten+'</div>'+
-    '<p class="meta" style="margin-top:14px">'+esc(muster.hinweis||'')+'</p></div>';
+    '<p class="meta" style="margin-top:14px">'+esc(muster.hinweis||'')+'</p>'+uebersicht()+'</div>';
+}
+// Vergabeübersicht der Muster-Villa: alle Vergabeeinheiten mit den Terminen des Muster-Vergabeterminplans; wo ein Muster-LV
+// besteht, Kostenvorgabe und bepreistes LV.
+function uebersicht(){
+  const plan=muster.vergabeplan||[];if(!plan.length)return '';
+  const summe=v=>Object.values(v||{}).reduce((s,x)=>s+(L.skaliert(L.dezimal(x),2)||0n),0n);
+  const zeilen=plan.map(e=>{
+    const lv=muster.lvs.find(x=>x.ve===e.ve),r=lv?L.rechne(lv):null;
+    return '<tr><td>'+esc(e.ve)+'</td><td>'+(lv?'<a href="./lv.html?muster='+encodeURIComponent(e.ve)+'">'+esc(e.titel)+'</a>':esc(e.titel))+'</td>'+
+      '<td>'+esc(deDatum(e.versand))+'</td><td>'+esc(deDatum(e.angebotsabgabe))+'</td><td>'+esc(deDatum(e.vorschlag))+'</td><td>'+esc(deDatum(e.auftrag))+'</td>'+
+      '<td class="z">'+esc(lv?L.euro(summe(lv.kostenvorgaben)):'–')+'</td><td class="z">'+esc(r?L.euro(r.nettoCent):'–')+'</td>'+
+      '<td>'+(lv?'<a href="./lv.html?muster='+encodeURIComponent(e.ve)+'&amp;preisspiegel=muster">Preisspiegel</a> · <a href="./lv.html?muster='+encodeURIComponent(e.ve)+'&amp;vergabe=muster">Vergabe</a>':'<span class="meta">kein Muster-LV</span>')+'</td></tr>';
+  }).join('');
+  return '<h2 class="lib" style="margin-top:28px">Vergabeübersicht · Muster-Villa</h2><section class="card ps-karte"><div class="ps-scroll"><table class="lv-mini ps-mini vg-uebersicht"><thead><tr>'+
+    '<th>VE</th><th>Leistung</th><th>Versand</th><th>Angebote bis</th><th>Vorschlag</th><th>Auftrag</th><th class="z">Kostenvorgabe</th><th class="z">Bepreistes LV</th><th>Muster</th></tr></thead><tbody>'+
+    zeilen+'</tbody></table></div><p class="meta" style="margin-top:8px">Termine aus dem Muster-Vergabeterminplan (Terminplan, LPH 6); '+plan.length+' Vergabeeinheiten.</p></section>';
 }
 
 // ---------- Ein LV ----------
 function zeigeMuster(lv){aktuell={lv,quelle:'muster',angebote:[]};ansicht='lv';meldung=null;offen.clear();zeichne()}
 function zeichne(){
   if(ansicht==='preisspiegel'){zeichnePreisspiegel();return}
+  if(ansicht==='vergabe'){zeichneVergabe();return}
   const {lv,quelle,info}=aktuell,istAngebot=quelle==='datei'&&info?.phase==='X84';
   const r=L.rechne(lv),probleme=istAngebot?[]:L.pruefen(lv);
   const kk=lv.kostenvorgaben?L.kostenkontrolle(lv,lv.kostenvorgaben):[];
@@ -83,6 +111,7 @@ function zeichne(){
     quelle==='muster'?'<button type="button" class="btn btn-primary" data-act="x83">GAEB X83 (Angebotsaufforderung)</button>':'',
     quelle==='muster'?'<button type="button" class="btn" data-act="x81">GAEB X81</button>':'',
     istAngebot?'':'<button type="button" class="btn" data-act="preisspiegel">Preisspiegel'+(aktuell.angebote?.length?' ('+aktuell.angebote.length+')':'')+'</button>',
+    istAngebot?'':'<button type="button" class="btn" data-act="vergabe">Vergabe</button>',
     '<button type="button" class="btn" data-act="preise" aria-pressed="'+ohnePreise+'">'+(ohnePreise?'Mit Preisen zeigen':'Ohne Preise zeigen')+'</button>',
     '<button type="button" class="btn" data-act="drucken">Drucken</button>'
   ].join('');
@@ -204,7 +233,8 @@ function zeichnePreisspiegel(){
     quelle==='muster'?'<button type="button" class="btn" data-act="musterangebote">Muster-Angebote laden</button>':'',
     n?'<button type="button" class="btn" data-act="pssicht" aria-pressed="'+(psSicht==='gp')+'">'+(psSicht==='gp'?'Einheitspreise zeigen':'Gesamtbeträge zeigen')+'</button>':'',
     n?'<button type="button" class="btn" data-act="psexcel">Excel</button>':'',
-    n?'<button type="button" class="btn" data-act="drucken">Drucken</button>':''
+    n?'<button type="button" class="btn" data-act="drucken">Drucken</button>':'',
+    '<button type="button" class="btn" data-act="vergabe">Vergabe</button>'
   ].join('');
   const intro=n?n+(n===1?' Angebot':' Angebote')+' · '+(psSicht==='gp'?'Gesamtbeträge':'Einheitspreise')+' netto, gerechnet mit den Mengen des LV · Stand '+deDatum(heute())
     :'Angebote der Bieter als GAEB-Datei (X84) öffnen, auch mehrere auf einmal'+(quelle==='muster'?', oder die Muster-Angebote laden':'')+'.';
@@ -270,6 +300,98 @@ function psTabelle(ps){
   return '<div class="ps-scroll"><table class="lv-tab ps-tab"><thead>'+kopf+'</thead><tbody>'+zeilen+'</tbody>'+fuss+'</table></div>';
 }
 
+// ---------- Vergabe abschließen ----------
+function vergabeStart(){
+  if(aktuell.vergabe)return aktuell.vergabe;
+  const plan=aktuell.quelle==='muster'?(muster.vergabeplan||[]).find(e=>e.ve===aktuell.lv.ve)||null:null;
+  const pa=aktuell.quelle==='muster'?muster.projektangaben||{}:{};
+  aktuell.vergabe={plan,angaben:{bauvorhaben:pa.bauvorhaben||aktuell.info?.projekt?.name||'',bauherrschaft:{...(pa.bauherrschaft||{name:'',strasse:'',plz:'',ort:''})},
+    verfahren:pa.verfahren||'',nebenangebote:'mitHaupt'},termine:D.termine(plan),vorschlagDatei:'',begruendung:''};
+  return aktuell.vergabe;
+}
+const TERMINE=[['versand','Versand'],['angebotsfrist','Angebotsfrist'],['uhrzeit','Uhrzeit'],['fragenBis','Fragen bis'],['bindefrist','Bindefrist bis'],
+  ['vorschlag','Vergabevorschlag'],['entscheidung','Entscheidung bis'],['auftrag','Auftrag am']];
+function leseFormular(){
+  const f=root.querySelector('#vgForm');if(!f||!aktuell?.vergabe)return;
+  const v=aktuell.vergabe,d=new FormData(f),w=k=>String(d.get(k)??'').trim();
+  v.angaben={bauvorhaben:w('bauvorhaben'),bauherrschaft:{name:w('bh_name'),strasse:w('bh_strasse'),plz:w('bh_plz'),ort:w('bh_ort')},verfahren:w('verfahren'),nebenangebote:w('nebenangebote')||'mitHaupt'};
+  for(const [k] of TERMINE)v.termine[k]=w('t_'+k);
+  v.vorschlagDatei=w('vorschlag');v.begruendung=String(d.get('begruendung')??'');
+}
+function vergabeFall(){
+  const v=aktuell.vergabe,j=aktuell.angebote.findIndex(a=>a.datei===v.vorschlagDatei);
+  return {projekt:aktuell.lv.projekt||aktuell.info?.projekt||{},angaben:v.angaben,termine:v.termine,plan:v.plan,lv:aktuell.lv,
+    ps:preisspiegelJetzt(),angebote:aktuell.angebote.map(a=>a.gaeb),vorschlag:j<0?null:j,begruendung:v.begruendung};
+}
+function wordLaden(dok,bieter=null){
+  leseFormular();
+  try{
+    if(!X?.docx)throw Error('Der Export ist gerade nicht verfügbar.');
+    const d=D.dokument(dok,vergabeFall(),{bieter});
+    laden(new Blob([X.docx(d)],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}),d.datei);
+    meldung={text:'«'+d.titel+'» erstellt ('+d.datei+').'};
+  }catch(e){meldung={text:e.message||'Nicht erstellt.',att:true}}
+  zeichne();
+}
+function auftragLaden(art){
+  leseFormular();
+  try{
+    const fall=vergabeFall(),f=D.fehlt('auftrag',fall);
+    if(f.length)throw Error('Für den Auftrag fehlt: '+f.join(', ')+'.');
+    const b=fall.ps.bieter[fall.vorschlag],name=(t=>t.replace(/[ÄÖÜäöüß]/g,c=>({Ä:'Ae',Ö:'Oe',Ü:'Ue',ä:'ae',ö:'oe',ü:'ue',ß:'ss'}[c])).replace(/[^\w.-]+/g,'_'));
+    if(art==='x86'){
+      const xml=L.gaebSchreiben(D.auftragsLv(fall.lv,fall.ps,fall.vorschlag),{phase:'X86',datum:heute(),auftragsdatum:fall.termine.auftrag,projekt:fall.projekt,
+        bieter:{...(fall.angebote[fall.vorschlag]?.bieter||{}),name:b.name},auftraggeber:fall.angaben.bauherrschaft});
+      laden(new Blob([xml],{type:'application/xml'}),name('Auftrag_'+(fall.lv.ve?'VE'+fall.lv.ve+'_':'')+b.name)+'.X86');
+      meldung={text:'Auftrags-LV (GAEB X86) für '+b.name+' erstellt.'};
+    }else{
+      laden(new Blob([X.xlsx(D.auftragspreise(fall,{stand:deDatum(heute())}))],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),
+        name('Auftragspreise_'+(fall.lv.ve?'VE'+fall.lv.ve+'_':'')+b.name)+'.xlsx');
+      meldung={text:'Auftragspreise für '+b.name+' erstellt.'};
+    }
+  }catch(e){meldung={text:e.message||'Nicht erstellt.',att:true}}
+  zeichne();
+}
+function zeichneVergabe(){
+  const {lv,quelle,info}=aktuell,v=vergabeStart(),ps=preisspiegelJetzt(),fall=vergabeFall(),j=fall.vorschlag;
+  root.classList.remove('ohne-preise');
+  const feld=(name,label,wert,{typ='text',breit=false}={})=>'<label class="vg-feld'+(breit?' breit':'')+'"><span>'+esc(label)+'</span><input type="'+typ+'" name="'+name+'" value="'+esc(wert||'')+'"></label>';
+  const a=v.angaben,t=v.termine,bh=a.bauherrschaft||{};
+  const wahl=ps.bieter.map((b,i)=>({b,i})).filter(x=>x.b.vollstaendig).sort((x,y)=>x.b.rang-y.b.rang)
+    .map(({b,i})=>'<option value="'+esc(aktuell.angebote[i].datei)+'"'+(aktuell.angebote[i].datei===v.vorschlagDatei?' selected':'')+'>Rang '+b.rang+' · '+esc(b.name)+' · '+esc(L.euro(b.geprueftCent))+'</option>').join('');
+  const formular='<form id="vgForm" class="vg-form" autocomplete="off">'+
+    '<fieldset><legend>Projekt</legend>'+feld('bauvorhaben','Bauvorhaben',a.bauvorhaben,{breit:true})+feld('bh_name','Bauherrschaft',bh.name)+feld('bh_strasse','Straße',bh.strasse)+
+      feld('bh_plz','PLZ',bh.plz)+feld('bh_ort','Ort',bh.ort)+feld('verfahren','Verfahren',a.verfahren,{breit:true})+
+      '<label class="vg-feld breit"><span>Nebenangebote</span><select name="nebenangebote">'+Object.entries(D.NEBENANGEBOTE).map(([k,x])=>'<option value="'+k+'"'+(a.nebenangebote===k?' selected':'')+'>'+esc(x)+'</option>').join('')+'</select></label></fieldset>'+
+    '<fieldset><legend>Termine'+(v.plan?' (aus dem Muster-Vergabeterminplan)':'')+'</legend>'+TERMINE.map(([k,n])=>feld('t_'+k,n,t[k],{typ:k==='uhrzeit'?'text':'date'})).join('')+'</fieldset>'+
+    '<fieldset><legend>Vorschlag</legend><label class="vg-feld breit"><span>Auftrag an</span><select name="vorschlag"><option value="">– bitte wählen –</option>'+wahl+'</select></label>'+
+      '<label class="vg-feld breit"><span>Begründung'+(j!==null&&D.braucheBegruendung(ps,j)?' (nötig: nicht Rang 1 oder mit Prüfhinweisen)':'')+'</span><textarea name="begruendung" rows="3">'+esc(v.begruendung)+'</textarea></label></fieldset></form>';
+  const hinweise=D.pruefe(fall);
+  const dok=(k,label)=>'<button type="button" class="btn" data-dok="'+k+'">'+esc(label)+'</button>';
+  const gespraeche=ps.bieter.map((b,i)=>'<button type="button" class="btn" data-gespraech="'+i+'">'+esc(b.name)+'</button>').join('');
+  const kk=j===null?null:D.kostenstand(lv,ps,j);
+  const kosten=kk?'<table class="lv-mini"><thead><tr><th>KG</th><th class="z">Kostenberechnung</th><th class="z">Bepreistes LV</th><th class="z">Auftrag</th><th class="z">Abweichung</th></tr></thead><tbody>'+
+    kk.zeilen.map(z=>'<tr><td>'+esc(z.kg)+'</td><td class="z">'+esc(z.vorgabeCent===null?'–':L.euro(z.vorgabeCent))+'</td><td class="z">'+esc(L.euro(z.lvCent))+'</td><td class="z">'+esc(L.euro(z.auftragCent))+'</td>'+
+      '<td class="z'+(z.prozent!==null&&Math.abs(z.prozent)>=10?' lv-abw':'')+'">'+esc(z.abweichungCent===null?'–':L.euro(z.abweichungCent)+(z.prozent!==null?' ('+P.prozentText(z.prozent)+')':''))+'</td></tr>').join('')+'</tbody></table>'
+    :'<p class="meta">Nach der Wahl des Vorschlags: Kostenberechnung, bepreistes LV und Auftrag je Kostengruppe.</p>';
+  const kopf='Vergabe · '+(quelle==='muster'?'Muster · VE '+lv.ve:'Datei'+(info?.dateiname?' · '+info.dateiname:''));
+  root.innerHTML='<div class="kb-wrap">'+zurueck()+
+    '<header class="kb-head"><div class="kb-head-text"><p class="kicker">'+esc(kopf)+'</p><h1>'+esc(lv.titel||'Leistungsverzeichnis')+'</h1>'+
+    '<p class="kb-intro">Bürovorlagen der LPH 6 und 7 als Word, Auftrag und Kostenstand. '+(ps.bieter.length?ps.bieter.length+(ps.bieter.length===1?' Angebot':' Angebote')+' im Preisspiegel.':'Noch keine Angebote im Preisspiegel.')+'</p></div>'+
+    '<div class="kb-actions"><button type="button" class="btn" data-act="zumlv">Zum LV</button><button type="button" class="btn" data-act="preisspiegel">Preisspiegel'+(ps.bieter.length?' ('+ps.bieter.length+')':'')+'</button>'+
+    (quelle==='muster'&&!ps.bieter.length?'<button type="button" class="btn" data-act="musterangebote">Muster-Angebote laden</button>':'')+'</div></header>'+meldungHtml()+
+    '<div class="vg-raster"><section class="card ps-karte"><h2>Angaben</h2>'+formular+
+      (hinweise.length?'<ul class="lv-liste" style="margin-top:10px">'+hinweise.map(h=>'<li class="att">'+esc(h)+'</li>').join('')+'</ul>':'')+'</section>'+
+    '<div><section class="card ps-karte"><h2>Bürovorlagen</h2><p class="meta" style="margin:0 0 10px">Word, aus den Angaben, dem LV und dem Preisspiegel; ein Dokument entsteht nur vollständig.</p>'+
+      '<div class="vg-knoepfe">'+dok('aufforderung','Aufforderung zur Angebotsabgabe')+'</div>'+
+      (ps.bieter.length?'<p class="meta vg-zeile">Bietergespräch, Leitfaden aus den Prüfhinweisen:</p><div class="vg-knoepfe">'+gespraeche+'</div>':'')+
+      '<div class="vg-knoepfe">'+dok('vorschlag','Vergabevorschlag')+dok('vermerk','Vergabevermerk')+dok('auftrag','Auftragsschreiben')+dok('absagen','Absagen')+'</div></section>'+
+    '<section class="card ps-karte"><h2>Auftrag und Kostenstand</h2>'+kosten+
+      '<div class="vg-knoepfe" style="margin-top:10px"><button type="button" class="btn" data-act="x86">Auftrags-LV (GAEB X86)</button><button type="button" class="btn" data-act="auftragspreise">Auftragspreise (Excel)</button></div>'+
+      '<p class="meta" style="margin-top:8px">Im Projekt übernimmt der Kostenvergleich die Auftragssumme in die Kostenberechnung (Herkunft «Angebot»); damit stehen die Preise im Datenpool.</p></section></div></div>'+
+    '<p class="meta" style="margin-top:12px">Die Vorlagen bereiten vor; prüfen, entscheiden und unterschreiben bleiben bei Büro und Bauherrschaft. Nichts wird gespeichert.</p></div>';
+}
+
 // ---------- Export und Datei ----------
 function laden(blob,name){
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;
@@ -311,7 +433,9 @@ async function oeffneDatei(f){
 }
 
 root.addEventListener('click',ev=>{
-  const b=ev.target.closest('[data-act],[data-lang],[data-muster],[data-entfernen]');if(!b)return;
+  const b=ev.target.closest('[data-act],[data-lang],[data-muster],[data-entfernen],[data-dok],[data-gespraech]');if(!b)return;
+  if(b.dataset.dok){wordLaden(b.dataset.dok);return}
+  if(b.dataset.gespraech!==undefined){wordLaden('bietergespraech',Number(b.dataset.gespraech));return}
   if(b.dataset.entfernen!==undefined){
     const j=Number(b.dataset.entfernen),a=aktuell?.angebote?.[j];
     if(a){aktuell.angebote.splice(j,1);ordne();meldung={text:'Angebot «'+sichtbarerName(a)+'» entfernt.'};zeichne()}
@@ -321,13 +445,10 @@ root.addEventListener('click',ev=>{
   if(b.dataset.lang){const id=b.dataset.lang;if(offen.has(id))offen.delete(id);else offen.add(id);zeichne();return}
   const act=b.dataset.act;
   if(act==='liste'){history.replaceState(null,'','./lv.html');liste();return}
-  if(act==='preisspiegel'||act==='zumlv'){
-    ansicht=act==='preisspiegel'?'preisspiegel':'lv';meldung=null;
-    if(aktuell?.quelle==='muster')history.replaceState(null,'','./lv.html?muster='+encodeURIComponent(aktuell.lv.ve)+(ansicht==='preisspiegel'?'&preisspiegel':''));
-    zeichne();return;
-  }
+  if(act==='preisspiegel'||act==='zumlv'||act==='vergabe'){if(ansicht==='vergabe')leseFormular();zeige(act==='zumlv'?'lv':act);return}
+  if(act==='x86'||act==='auftragspreise'){auftragLaden(act);return}
   if(act==='angebote'){angeboteFeld.click();return}
-  if(act==='musterangebote'){void ladeMusterAngebote();return}
+  if(act==='musterangebote'){if(ansicht==='vergabe')leseFormular();void ladeMusterAngebote();return}
   if(act==='pssicht'){psSicht=psSicht==='gp'?'ep':'gp';zeichne();return}
   if(act==='psexcel'){exportPreisspiegel();return}
   if(act==='datei'){datei.click();return}
@@ -337,5 +458,8 @@ root.addEventListener('click',ev=>{
 });
 datei.addEventListener('change',()=>void oeffneDatei(datei.files?.[0]));
 angeboteFeld.addEventListener('change',()=>void angeboteOeffnen(angeboteFeld.files));
+// Vergabe: Eingaben merken; die Wahl des Vorschlags zeichnet neu (Kostenstand, Begründung).
+root.addEventListener('input',ev=>{if(ev.target.closest?.('#vgForm'))leseFormular()});
+root.addEventListener('change',ev=>{if(ev.target.name==='vorschlag'&&ev.target.closest('#vgForm')){leseFormular();zeichne()}});
 void start();
 })();

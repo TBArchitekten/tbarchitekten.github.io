@@ -9,7 +9,8 @@
  *    kaufmännisch auf Cent gerundet; Bedarfspositionen zählen nicht zur Summe.
  *  - kostenkontrolle: das bepreiste LV je Kostengruppe gegen die Vorgaben der Kostenberechnung.
  *  - GAEB DA XML 3.3 (Namensraum …/DA8x/3.3): schreiben als X81 (Leistungsbeschreibung), X83 (Angebotsaufforderung,
- *    ohne Preise) und X84 (Angebot; für Prüfungen und Beispiele) und lesen (X81 bis X86): Titel, Positionen, Mengen,
+ *    ohne Preise), X84 (Angebot; für Prüfungen und Beispiele) und X86 (Auftragserteilung: LV mit Texten und den Preisen
+ *    des Auftrags, Auftraggeber und Auftragnehmer) und lesen (X81 bis X86): Titel, Positionen, Mengen,
  *    Einheitspreise, Gesamtbeträge, Summen (auch ein Nachlass im Angebot) und Bieter. Eigener kleiner XML-Leser, damit
  *    Browser und Tests gleich lesen; eine DOCTYPE-Deklaration wird abgelehnt.
  * Rein und deterministisch, ohne Netz und ohne DOM.
@@ -188,21 +189,25 @@
   }
 
   // ---------- GAEB DA XML 3.3 schreiben ----------
-  const PHASEN=Object.freeze({X81:'81',X83:'83',X84:'84'});
+  const PHASEN=Object.freeze({X81:'81',X83:'83',X84:'84',X86:'86'});
+  const adresse=a=>'<Address><Name1>'+esc(a?.name||'')+'</Name1><Street>'+esc(a?.strasse||'')+'</Street><PCode>'+esc(a?.plz||'')+'</PCode><City>'+esc(a?.ort||'')+'</City></Address>';
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&apos;'}[c]));
   const absaetze=t=>String(t??'').split(/\r?\n/).map(z=>z.trim()).filter(Boolean);
   const mlText=(tag,t,einzug)=>{
     const ps=absaetze(t);
     return einzug+'<'+tag+'>'+(ps.length?ps.map(p=>'<p><span>'+esc(p)+'</span></p>').join(''):'')+'</'+tag+'>';
   };
-  function gaebSchreiben(state,{phase='X83',datum='',projekt=null,bieter=null,programm='TBA Office'}={}){
-    const dp=PHASEN[phase];if(!dp)throw Error('Phase '+phase+' wird nicht geschrieben (X81, X83 oder X84).');
+  // X86 (Auftragserteilung, 19.12.2026): das LV mit Texten und den Preisen des Auftrags, Auftraggeber (OWN) und
+  // Auftragnehmer (CTR) mit Adresse, Summen je Titel und LV, Datum des Auftrags (ContrDate).
+  function gaebSchreiben(state,{phase='X83',datum='',projekt=null,bieter=null,auftraggeber=null,auftragsdatum='',programm='TBA Office'}={}){
+    const dp=PHASEN[phase];if(!dp)throw Error('Phase '+phase+' wird nicht geschrieben (X81, X83, X84 oder X86).');
     const probleme=pruefen(state).filter(p=>p.schwere==='fehler');
     if(probleme.length)throw Error('Das LV hat Fehler: '+probleme.slice(0,3).map(p=>p.text).join(' '));
     if(!/^\d{4}-\d{2}-\d{2}$/.test(datum))throw Error('Datum fehlt.');
-    const mitPreis=phase==='X84',r=mitPreis?rechne(state):null;
-    if(mitPreis&&r.ohnePreis)throw Error('Für ein Angebot (X84) braucht jede Position einen Einheitspreis.');
-    const x84=phase==='X84';
+    const x84=phase==='X84',x86=phase==='X86',mitPreis=x84||x86,r=mitPreis?rechne(state):null;
+    if(mitPreis&&r.ohnePreis)throw Error('Für '+(x84?'ein Angebot (X84)':'einen Auftrag (X86)')+' braucht jede Position einen Einheitspreis.');
+    if(x86&&!(bieter?.name&&auftraggeber?.name))throw Error('Für einen Auftrag (X86) braucht es Auftraggeber und Auftragnehmer.');
+    if(auftragsdatum&&!/^\d{4}-\d{2}-\d{2}$/.test(auftragsdatum))throw Error('Datum des Auftrags ungültig.');
     const z=[];let ids=0;const id=p=>p+'_'+(++ids);
     z.push('<?xml version="1.0" encoding="UTF-8"?>');
     z.push('<GAEB xmlns="http://www.gaeb.de/GAEB_DA_XML/DA'+dp+'/3.3">');
@@ -214,19 +219,17 @@
       '<Cur>'+esc(state.waehrung||'EUR')+'</Cur><CurLbl>Euro</CurLbl></PrjInfo>');
     z.push(' <Award>');
     z.push('  <DP>'+dp+'</DP>');
-    z.push('  <AwardInfo><Cur>'+esc(state.waehrung||'EUR')+'</Cur><CurLbl>Euro</CurLbl></AwardInfo>');
-    if(x84){
-      const b=bieter||{};
-      z.push('  <CTR><Address><Name1>'+esc(b.name||'Bieter')+'</Name1><Street>'+esc(b.strasse||'')+'</Street><PCode>'+esc(b.plz||'')+
-        '</PCode><City>'+esc(b.ort||'')+'</City></Address></CTR>');
-    }
+    z.push('  <AwardInfo><Cur>'+esc(state.waehrung||'EUR')+'</Cur><CurLbl>Euro</CurLbl>'+(x86&&auftragsdatum?'<ContrDate>'+auftragsdatum+'</ContrDate>':'')+'</AwardInfo>');
+    if(x86)z.push('  <OWN>'+adresse(auftraggeber)+'</OWN>');
+    if(x84||x86)z.push('  <CTR>'+adresse({...(bieter||{}),name:bieter?.name||'Bieter'})+'</CTR>');
     z.push('  <BoQ ID="'+id('BoQ')+'">');
     const s=stufen(state),ps=positionsStellen(state);
     const name=String(state.ve?'VE '+state.ve:state.titel||'LV').slice(0,20);
     const bkdn=s.map(l=>'<BoQBkdn><Type>BoQLevel</Type><Length>'+l+'</Length><Num>Yes</Num></BoQBkdn>').join('')+
       '<BoQBkdn><Type>Item</Type><Length>'+ps+'</Length><Num>Yes</Num></BoQBkdn>';
     if(x84)z.push('   <BoQInfo><Name>'+esc(name)+'</Name>'+bkdn+'<Totals><Total>'+text(r.nettoCent)+'</Total></Totals></BoQInfo>');
-    else z.push('   <BoQInfo><Name>'+esc(name)+'</Name><LblBoQ>'+esc(state.titel||name)+'</LblBoQ><Date>'+datum+'</Date><OutlCompl>AllTxt</OutlCompl>'+bkdn+'</BoQInfo>');
+    else z.push('   <BoQInfo><Name>'+esc(name)+'</Name><LblBoQ>'+esc(state.titel||name)+'</LblBoQ><Date>'+datum+'</Date><OutlCompl>AllTxt</OutlCompl>'+bkdn+
+      (x86?'<Totals><Total>'+text(r.nettoCent)+'</Total></Totals>':'')+'</BoQInfo>');
     const posten=(b,e)=>{
       const out=[];
       for(const q of b.positionen||[]){
@@ -236,11 +239,12 @@
         if(!x84&&q.art==='pauschal')teile_.push('<LumpSumItem>Yes</LumpSumItem>');
         teile_.push('<Qty>'+m+'</Qty>');
         if(!x84)teile_.push('<QU>'+esc(q.einheit)+'</QU>');
-        if(x84){
+        if(mitPreis){
           const x=r.positionen.get(q.id);
           teile_.push('<UP>'+text(centAus(dezimal(q.ep)))+'</UP>');
           teile_.push('<IT>'+text(x.gpCent)+'</IT>');
-        }else{
+        }
+        if(!x84){
           const lang=absaetze(q.langtext);
           teile_.push('<Description>'+(lang.length?'<CompleteText><DetailTxt>'+mlText('Text',q.langtext,'')+'</DetailTxt>'+
             '<OutlineText><OutlTxt>'+mlText('TextOutlTxt',q.kurztext,'')+'</OutlTxt></OutlineText></CompleteText>':
@@ -257,7 +261,7 @@
         if(!x84)out.push(mlText('LblTx',b.titel,e+'  '));
         if((b.bereiche||[]).length)out.push(...koerper(b.bereiche,e+'  '));
         else out.push(e+'  <BoQBody>',e+'   <Itemlist>',...posten(b,e+'    '),e+'   </Itemlist>',e+'  </BoQBody>');
-        if(x84)out.push(e+'  <Totals><Total>'+text(r.bereiche.get(b.id)||0n)+'</Total></Totals>');
+        if(mitPreis)out.push(e+'  <Totals><Total>'+text(r.bereiche.get(b.id)||0n)+'</Total></Totals>');
         out.push(e+' </BoQCtgy>');
       }
       out.push(e+'</BoQBody>');
@@ -369,9 +373,9 @@
     const bereiche=kinder(kind(boq,'BoQBody'),'BoQCtgy').map(bereich);
     const lose=kinder(kind(boq,'BoQBody'),'Itemlist');
     if(lose.length)warnungen.push('Positionen ohne Titel auf oberster Ebene nicht übernommen.');
-    const adr=pfad(award,'CTR','Address');
-    const bieter=adr?{name:inhalt(kind(adr,'Name1')).trim(),strasse:inhalt(kind(adr,'Street')).trim(),
+    const anschrift=adr=>adr?{name:inhalt(kind(adr,'Name1')).trim(),strasse:inhalt(kind(adr,'Street')).trim(),
       plz:inhalt(kind(adr,'PCode')).trim(),ort:inhalt(kind(adr,'City')).trim()}:null;
+    const bieter=anschrift(pfad(award,'CTR','Address')),auftraggeber=anschrift(pfad(award,'OWN','Address'));
     const prj=kind(g,'PrjInfo');
     const lv={schema:SCHEMA,titel:inhalt(kind(info,'LblBoQ')).trim()||inhalt(kind(info,'Name')).trim()||'Leistungsverzeichnis',
       ve:'',gewerke:[],stand:inhalt(kind(info,'Date')).trim(),waehrung:inhalt(pfad(award,'AwardInfo','Cur')).trim()||inhalt(kind(prj,'Cur')).trim()||'EUR',
@@ -380,8 +384,8 @@
     const tot=pfad(info,'Totals');
     const summen=tot?{total:zahl(kind(tot,'Total')),nachlassProzent:zahl(kind(tot,'DiscountPcnt')),nachlassBetrag:zahl(kind(tot,'DiscountAmt')),
       nachNachlass:zahl(kind(tot,'TotAfterDisc')),netto:zahl(kind(tot,'TotalNet')),brutto:zahl(kind(tot,'TotalGross'))}:null;
-    return {phase:/^8\d$/.test(dp)?'X'+dp:'',version,projekt:{name:inhalt(kind(prj,'NamePrj')).trim(),nummer:inhalt(kind(prj,'LblPrj')).trim()},
-      bieter,summe:zahl(pfad(info,'Totals','Total')),summen,lv,warnungen};
+    return {phase:/^8\d$/.test(dp)?'X'+dp:'',version,datum:inhalt(pfad(g,'GAEBInfo','Date')).trim(),projekt:{name:inhalt(kind(prj,'NamePrj')).trim(),nummer:inhalt(kind(prj,'LblPrj')).trim()},
+      bieter,auftraggeber,auftragsdatum:inhalt(pfad(award,'AwardInfo','ContrDate')).trim(),summe:zahl(pfad(info,'Totals','Total')),summen,lv,warnungen};
   }
 
   return Object.freeze({SCHEMA,ARTEN,EINHEITEN,GRENZEN,dezimal,skaliert,text,euro,leer,nummerieren,pruefen,rechne,kostenkontrolle,

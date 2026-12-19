@@ -181,8 +181,10 @@ test('Excel: Blatt mit Formeln für Gesamtbeträge und Summen, Beträge mit zwei
 test('Seite: Preisspiegel im LV-Werkzeug, Angebote mehrfach öffnen, Muster-Angebote, Skripte in der Reihenfolge',()=>{
   const html=read('lv.html'),js=read('lv.js');
   assert.match(html,/<input type="file" id="lvAngebote" class="lv-datei" multiple accept="\.x84,/);
-  for(const act of ['preisspiegel','zumlv','angebote','musterangebote','pssicht','psexcel'])assert.ok(js.includes("act==='"+act+"'")||js.includes("act==='preisspiegel'||act==='zumlv'"),act);
-  assert.match(js,/q\.get\('preisspiegel'\)==='muster'/);
+  for(const act of ['preisspiegel','zumlv','angebote','musterangebote','pssicht','psexcel'])assert.ok(js.includes("act==='"+act+"'"),act);
+  // Seit Baustein 5: …&preisspiegel=muster und …&vergabe=muster laden die Muster-Angebote.
+  assert.match(js,/const ziel=q\.has\('vergabe'\)\?'vergabe':q\.has\('preisspiegel'\)\?'preisspiegel':'';/);
+  assert.match(js,/if\(q\.get\(ziel\)==='muster'\)await ladeMusterAngebote\(\)/);
   assert.match(js,/'gilt der Einheitspreis \(nach dem Vorbild der VOB\/A § 16c Abs\. 2\)\. /);
-  assert.match(read('projektdokumente.html'),/projektdokumente-export\.js\?v=office5/);
+  assert.match(read('projektdokumente.html'),/projektdokumente-export\.js\?v=office6/);
 });

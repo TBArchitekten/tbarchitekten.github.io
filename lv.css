@@ -52,6 +52,21 @@
 .ps-meldung.att{color:var(--m-attention)}
 .ps-leer p{margin:0;line-height:1.55}
 .ps-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* Vergabe abschließen (v0.3) */
+.vg-raster{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:980px){.vg-raster{grid-template-columns:1fr}}
+.vg-form{display:grid;gap:14px}
+.vg-form fieldset{border:0;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
+.vg-form legend{font-size:12px;font-weight:600;color:var(--m-ink-soft);padding:0;margin:0 0 6px}
+.vg-feld{display:grid;gap:4px;font-size:12.5px;color:var(--m-ink-soft)}
+.vg-feld.breit{grid-column:1/-1}
+.vg-feld input,.vg-feld select,.vg-feld textarea{font:inherit;font-size:14px;color:var(--m-ink);background:var(--m-field);border:1px solid var(--m-border);border-radius:var(--m-radius-control);padding:8px 10px;min-height:38px;box-sizing:border-box;width:100%}
+.vg-feld textarea{resize:vertical;line-height:1.45}
+.vg-feld input:focus-visible,.vg-feld select:focus-visible,.vg-feld textarea:focus-visible{outline:2px solid var(--m-focus);outline-offset:1px}
+.vg-knoepfe{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.vg-zeile{margin:4px 0 6px}
+.vg-uebersicht td:nth-child(2){min-width:220px}
+.vg-uebersicht td:nth-child(6){min-width:0}
 @media print{
   .ps-scroll{overflow:visible}
   .ps-tab td.ps-auff{background:none}

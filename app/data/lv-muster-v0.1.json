@@ -3,6 +3,531 @@
  "version": "0.1",
  "stand": "2026-12-19",
  "hinweis": "Eigene, herstellerneutrale Texte des Büros für die Muster-Villa (750 m² BGF). Mengen und Einheitspreise sind erfundene Richtwerte des Musters, kein Angebot.",
+ "projektangaben": {
+  "bauvorhaben": "Neubau einer Villa (Muster), rund 750 m² BGF",
+  "bauherrschaft": {
+   "name": "Bauherrschaft Muster-Villa",
+   "strasse": "Beispielweg 2",
+   "plz": "00000",
+   "ort": "Musterstadt"
+  },
+  "verfahren": "Angebotsanfrage bei ausgewählten Firmen (privater Auftraggeber)"
+ },
+ "vergabeplan": [
+  {
+   "ve": "01",
+   "titel": "Abbruch und Rückbau",
+   "gewerke": [
+    "AR"
+   ],
+   "lvBeginn": "2027-04-13",
+   "freigabe": "2027-04-26",
+   "versand": "2027-04-27",
+   "angebotsabgabe": "2027-05-12",
+   "pruefungBis": "2027-05-18",
+   "vorschlag": "2027-05-18",
+   "vergabeentscheidung": "2027-05-21",
+   "auftrag": "2027-05-21",
+   "bedarf": "2027-05-31",
+   "bindefristKT": 9,
+   "entscheidungen": []
+  },
+  {
+   "ve": "02",
+   "titel": "Erd-, Rohbau- und Abdichtungsarbeiten",
+   "gewerke": [
+    "BM",
+    "ER",
+    "AB"
+   ],
+   "lvBeginn": "2027-02-01",
+   "freigabe": "2027-03-12",
+   "versand": "2027-03-15",
+   "angebotsabgabe": "2027-04-14",
+   "pruefungBis": "2027-04-28",
+   "vorschlag": "2027-04-28",
+   "vergabeentscheidung": "2027-05-05",
+   "auftrag": "2027-05-05",
+   "bedarf": "2027-05-21",
+   "bindefristKT": 21,
+   "entscheidungen": []
+  },
+  {
+   "ve": "03",
+   "titel": "Stahlbau",
+   "gewerke": [
+    "SB"
+   ],
+   "lvBeginn": "2027-06-15",
+   "freigabe": "2027-07-08",
+   "versand": "2027-07-09",
+   "angebotsabgabe": "2027-07-30",
+   "pruefungBis": "2027-08-06",
+   "vorschlag": "2027-08-06",
+   "vergabeentscheidung": "2027-08-13",
+   "auftrag": "2027-08-13",
+   "bedarf": "2027-08-20",
+   "bindefristKT": 14,
+   "entscheidungen": []
+  },
+  {
+   "ve": "04",
+   "titel": "Dachabdichtung und Spenglerarbeiten",
+   "gewerke": [
+    "DAB",
+    "SP"
+   ],
+   "lvBeginn": "2027-09-28",
+   "freigabe": "2027-10-21",
+   "versand": "2027-10-22",
+   "angebotsabgabe": "2027-11-15",
+   "pruefungBis": "2027-11-22",
+   "vorschlag": "2027-11-22",
+   "vergabeentscheidung": "2027-11-29",
+   "auftrag": "2027-11-29",
+   "bedarf": "2027-12-06",
+   "bindefristKT": 14,
+   "entscheidungen": []
+  },
+  {
+   "ve": "05",
+   "titel": "Fenster und Außentüren",
+   "gewerke": [
+    "FE"
+   ],
+   "lvBeginn": "2027-07-05",
+   "freigabe": "2027-08-06",
+   "versand": "2027-08-09",
+   "angebotsabgabe": "2027-08-30",
+   "pruefungBis": "2027-09-09",
+   "vorschlag": "2027-09-09",
+   "vergabeentscheidung": "2027-09-16",
+   "auftrag": "2027-09-16",
+   "bedarf": "2027-09-30",
+   "bindefristKT": 17,
+   "entscheidungen": [
+    {
+     "name": "Entscheidung Bauherrschaft: Fenster (Profil, Farbe, Glas, Sonnenschutz)",
+     "datum": "2027-07-23"
+    }
+   ]
+  },
+  {
+   "ve": "06",
+   "titel": "Sonnenschutz",
+   "gewerke": [
+    "SS"
+   ],
+   "lvBeginn": "2027-10-25",
+   "freigabe": "2027-11-18",
+   "versand": "2027-11-19",
+   "angebotsabgabe": "2027-12-10",
+   "pruefungBis": "2027-12-17",
+   "vorschlag": "2027-12-17",
+   "vergabeentscheidung": "2028-01-07",
+   "auftrag": "2028-01-07",
+   "bedarf": "2028-01-14",
+   "bindefristKT": 28,
+   "entscheidungen": []
+  },
+  {
+   "ve": "07",
+   "titel": "Fassadenbekleidung",
+   "gewerke": [
+    "FA"
+   ],
+   "lvBeginn": "2027-08-12",
+   "freigabe": "2027-09-15",
+   "versand": "2027-09-16",
+   "angebotsabgabe": "2027-10-07",
+   "pruefungBis": "2027-10-19",
+   "vorschlag": "2027-10-19",
+   "vergabeentscheidung": "2027-10-26",
+   "auftrag": "2027-10-26",
+   "bedarf": "2027-11-10",
+   "bindefristKT": 19,
+   "entscheidungen": [
+    {
+     "name": "Entscheidung Bauherrschaft: Fassadenbekleidung (Material, Farbe, Musterfläche)",
+     "datum": "2027-09-01"
+    }
+   ]
+  },
+  {
+   "ve": "08",
+   "titel": "Putz und Stuck",
+   "gewerke": [
+    "PU"
+   ],
+   "lvBeginn": "2027-10-22",
+   "freigabe": "2027-11-17",
+   "versand": "2027-11-18",
+   "angebotsabgabe": "2027-12-09",
+   "pruefungBis": "2027-12-16",
+   "vorschlag": "2027-12-16",
+   "vergabeentscheidung": "2027-12-23",
+   "auftrag": "2027-12-23",
+   "bedarf": "2028-01-13",
+   "bindefristKT": 14,
+   "entscheidungen": [
+    {
+     "name": "Entscheidung Bauherrschaft: Putz (Struktur, Farbe, Musterfläche)",
+     "datum": "2027-11-05"
+    }
+   ]
+  },
+  {
+   "ve": "09",
+   "titel": "Heizung, Lüftung, Sanitär",
+   "gewerke": [
+    "HLS"
+   ],
+   "lvBeginn": "2027-09-22",
+   "freigabe": "2027-10-29",
+   "versand": "2027-11-02",
+   "angebotsabgabe": "2027-11-23",
+   "pruefungBis": "2027-12-03",
+   "vorschlag": "2027-12-03",
+   "vergabeentscheidung": "2027-12-10",
+   "auftrag": "2027-12-10",
+   "bedarf": "2028-01-07",
+   "bindefristKT": 17,
+   "entscheidungen": [
+    {
+     "name": "Entscheidung Bauherrschaft: Sanitärobjekte, Armaturen und Heizflächen (vor der Rohinstallation)",
+     "datum": "2027-10-15"
+    }
+   ]
+  },
+  {
+   "ve": "10",
+   "titel": "Elektro und Medientechnik",
+   "gewerke": [
+    "ELT",
+    "MM"
+   ],
+   "lvBeginn": "2027-09-22",
+   "freigabe": "2027-10-29",
+   "versand": "2027-11-02",
+   "angebotsabgabe": "2027-11-23",
+   "pruefungBis": "2027-12-03",
+   "vorschlag": "2027-12-03",
+   "vergabeentscheidung": "2027-12-10",
+   "auftrag": "2027-12-10",
+   "bedarf": "2028-01-07",
+   "bindefristKT": 17,
+   "entscheidungen": [
+    {
+     "name": "Entscheidung Bauherrschaft: Schalterprogramm, Leuchten und Gebäudetechnik (vor der Rohinstallation)",
+     "datum": "2027-10-15"
+    }
+   ]
+  },
+  {
+   "ve": "11",
+   "titel": "Aufzug",
+   "gewerke": [
+    "AZ"
+   ],
+   "lvBeginn": "2027-07-16",
+   "freigabe": "2027-08-10",
+   "versand": "2027-08-11",
+   "angebotsabgabe": "2027-09-01",
+   "pruefungBis": "2027-09-08",
+   "vorschlag": "2027-09-08",
+   "vergabeentscheidung": "2027-09-15",
+   "auftrag": "2027-09-15",
+   "bedarf": "2027-09-22",
+   "bindefristKT": 14,
+   "entscheidungen": [
+    {
+     "name": "Entscheidung Bauherrschaft: Aufzug (Kabine, Türen, Ausstattung)",
+     "datum": "2027-07-29"
+    }
+   ]
+  },
+  {
+   "ve": "12",
+   "titel": "Trockenbau, Estrich und Maler",
+   "gewerke": [
+    "TB",
+    "ES",
+    "MA"
+   ],
+   "lvBeginn": "2027-09-27",
+   "freigabe": "2027-10-29",
+   "versand": "2027-11-02",
+   "angebotsabgabe": "2027-11-23",
+   "pruefungBis": "2027-12-03",
+   "vorschlag": "2027-12-03",
+   "vergabeentscheidung": "2027-12-10",
+   "auftrag": "2027-12-10",
+   "bedarf": "2028-01-07",
+   "bindefristKT": 17,
+   "entscheidungen": []
+  },
+  {
+   "ve": "13",
+   "titel": "Naturstein",
+   "gewerke": [
+    "NS"
+   ],
+   "lvBeginn": "2028-01-28",
+   "freigabe": "2028-02-22",
+   "versand": "2028-02-23",
+   "angebotsabgabe": "2028-03-15",
+   "pruefungBis": "2028-03-22",
+   "vorschlag": "2028-03-22",
+   "vergabeentscheidung": "2028-03-29",
+   "auftrag": "2028-03-29",
+   "bedarf": "2028-04-05",
+   "bindefristKT": 14,
+   "entscheidungen": [
+    {
+     "name": "Entscheidung Bauherrschaft: Naturstein (Material, Oberfläche, Formate)",
+     "datum": "2028-02-10"
+    }
+   ]
+  },
+  {
+   "ve": "14",
+   "titel": "Fliesen und Platten",
+   "gewerke": [
+    "FL"
+   ],
+   "lvBeginn": "2028-03-20",
+   "freigabe": "2028-04-12",
+   "versand": "2028-04-13",
+   "angebotsabgabe": "2028-05-09",
+   "pruefungBis": "2028-05-16",
+   "vorschlag": "2028-05-16",
+   "vergabeentscheidung": "2028-05-23",
+   "auftrag": "2028-05-23",
+   "bedarf": "2028-05-31",
+   "bindefristKT": 14,
+   "entscheidungen": [
+    {
+     "name": "Entscheidung Bauherrschaft: Fliesen (Bemusterung)",
+     "datum": "2028-03-31"
+    }
+   ]
+  },
+  {
+   "ve": "15",
+   "titel": "Parkett und Bodenbeläge",
+   "gewerke": [
+    "BO"
+   ],
+   "lvBeginn": "2028-03-02",
+   "freigabe": "2028-03-27",
+   "versand": "2028-03-28",
+   "angebotsabgabe": "2028-04-20",
+   "pruefungBis": "2028-04-27",
+   "vorschlag": "2028-04-27",
+   "vergabeentscheidung": "2028-05-05",
+   "auftrag": "2028-05-05",
+   "bedarf": "2028-05-12",
+   "bindefristKT": 15,
+   "entscheidungen": [
+    {
+     "name": "Entscheidung Bauherrschaft: Parkett (Holzart, Format, Oberfläche)",
+     "datum": "2028-03-15"
+    }
+   ]
+  },
+  {
+   "ve": "16",
+   "titel": "Innentüren",
+   "gewerke": [
+    "IT"
+   ],
+   "lvBeginn": "2028-03-07",
+   "freigabe": "2028-03-30",
+   "versand": "2028-03-31",
+   "angebotsabgabe": "2028-04-25",
+   "pruefungBis": "2028-05-03",
+   "vorschlag": "2028-05-03",
+   "vergabeentscheidung": "2028-05-10",
+   "auftrag": "2028-05-10",
+   "bedarf": "2028-05-17",
+   "bindefristKT": 15,
+   "entscheidungen": [
+    {
+     "name": "Entscheidung Bauherrschaft: Innentüren (Modell, Oberfläche, Beschläge)",
+     "datum": "2028-03-20"
+    }
+   ]
+  },
+  {
+   "ve": "17",
+   "titel": "Schreiner: Küche und Einbaumöbel",
+   "gewerke": [
+    "BT"
+   ],
+   "lvBeginn": "2028-02-02",
+   "freigabe": "2028-03-07",
+   "versand": "2028-03-08",
+   "angebotsabgabe": "2028-03-29",
+   "pruefungBis": "2028-04-10",
+   "vorschlag": "2028-04-10",
+   "vergabeentscheidung": "2028-04-19",
+   "auftrag": "2028-04-19",
+   "bedarf": "2028-05-04",
+   "bindefristKT": 21,
+   "entscheidungen": [
+    {
+     "name": "Entscheidung Bauherrschaft: Küche und Einbaumöbel (Planung, Fronten, Geräte)",
+     "datum": "2028-02-22"
+    }
+   ]
+  },
+  {
+   "ve": "18",
+   "titel": "Metallbau: Treppen und Geländer",
+   "gewerke": [
+    "SL"
+   ],
+   "lvBeginn": "2028-03-21",
+   "freigabe": "2028-04-13",
+   "versand": "2028-04-18",
+   "angebotsabgabe": "2028-05-10",
+   "pruefungBis": "2028-05-17",
+   "vorschlag": "2028-05-17",
+   "vergabeentscheidung": "2028-05-24",
+   "auftrag": "2028-05-24",
+   "bedarf": "2028-06-01",
+   "bindefristKT": 14,
+   "entscheidungen": [
+    {
+     "name": "Entscheidung Bauherrschaft: Treppen und Geländer (Gestaltung)",
+     "datum": "2028-04-03"
+    }
+   ]
+  },
+  {
+   "ve": "19",
+   "titel": "Glas",
+   "gewerke": [
+    "GL"
+   ],
+   "lvBeginn": "2028-05-02",
+   "freigabe": "2028-05-15",
+   "versand": "2028-05-16",
+   "angebotsabgabe": "2028-05-31",
+   "pruefungBis": "2028-06-06",
+   "vorschlag": "2028-06-06",
+   "vergabeentscheidung": "2028-06-09",
+   "auftrag": "2028-06-09",
+   "bedarf": "2028-06-19",
+   "bindefristKT": 9,
+   "entscheidungen": []
+  },
+  {
+   "ve": "20",
+   "titel": "Kamin",
+   "gewerke": [
+    "KA"
+   ],
+   "lvBeginn": "2028-01-24",
+   "freigabe": "2028-02-04",
+   "versand": "2028-02-07",
+   "angebotsabgabe": "2028-02-21",
+   "pruefungBis": "2028-02-24",
+   "vorschlag": "2028-02-24",
+   "vergabeentscheidung": "2028-02-29",
+   "auftrag": "2028-02-29",
+   "bedarf": "2028-03-07",
+   "bindefristKT": 8,
+   "entscheidungen": [
+    {
+     "name": "Entscheidung Bauherrschaft: Kamin (Modell, Verkleidung)",
+     "datum": "2028-01-28"
+    }
+   ]
+  },
+  {
+   "ve": "21",
+   "titel": "Sauna, Wellness und Pool",
+   "gewerke": [
+    "WE"
+   ],
+   "lvBeginn": "2027-12-02",
+   "freigabe": "2028-01-10",
+   "versand": "2028-01-11",
+   "angebotsabgabe": "2028-02-01",
+   "pruefungBis": "2028-02-08",
+   "vorschlag": "2028-02-08",
+   "vergabeentscheidung": "2028-02-15",
+   "auftrag": "2028-02-15",
+   "bedarf": "2028-02-22",
+   "bindefristKT": 14,
+   "entscheidungen": [
+    {
+     "name": "Entscheidung Bauherrschaft: Sauna und Wellness (Ausstattung, Holz)",
+     "datum": "2027-12-15"
+    }
+   ]
+  },
+  {
+   "ve": "22",
+   "titel": "Schließanlage",
+   "gewerke": [
+    "SA"
+   ],
+   "lvBeginn": "2028-05-18",
+   "freigabe": "2028-06-01",
+   "versand": "2028-06-02",
+   "angebotsabgabe": "2028-06-20",
+   "pruefungBis": "2028-06-23",
+   "vorschlag": "2028-06-23",
+   "vergabeentscheidung": "2028-06-28",
+   "auftrag": "2028-06-28",
+   "bedarf": "2028-07-05",
+   "bindefristKT": 8,
+   "entscheidungen": []
+  },
+  {
+   "ve": "23",
+   "titel": "Baureinigung",
+   "gewerke": [
+    "RE"
+   ],
+   "lvBeginn": "2028-06-29",
+   "freigabe": "2028-07-12",
+   "versand": "2028-07-13",
+   "angebotsabgabe": "2028-07-27",
+   "pruefungBis": "2028-08-01",
+   "vorschlag": "2028-08-01",
+   "vergabeentscheidung": "2028-08-04",
+   "auftrag": "2028-08-04",
+   "bedarf": "2028-08-11",
+   "bindefristKT": 8,
+   "entscheidungen": []
+  },
+  {
+   "ve": "24",
+   "titel": "Außenanlagen",
+   "gewerke": [
+    "AA"
+   ],
+   "lvBeginn": "2027-11-25",
+   "freigabe": "2028-01-12",
+   "versand": "2028-01-13",
+   "angebotsabgabe": "2028-02-03",
+   "pruefungBis": "2028-02-15",
+   "vorschlag": "2028-02-15",
+   "vergabeentscheidung": "2028-02-22",
+   "auftrag": "2028-02-22",
+   "bedarf": "2028-03-07",
+   "bindefristKT": 19,
+   "entscheidungen": [
+    {
+     "name": "Entscheidung Bauherrschaft: Außenanlagen (Beläge, Pflanzen, Beleuchtung)",
+     "datum": "2027-12-15"
+    }
+   ]
+  }
+ ],
  "lvs": [
   {
    "schema": "tba.office.lv.v1",

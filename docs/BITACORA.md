@@ -17,6 +17,23 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-19 · Vergabe LPH 6 und 7: Vergabe abschließen v0.3 (Bürovorlagen, Auftrag, Vergabeübersicht) · Claude
+- Qué cambió y por qué: Fünfter und letzter Baustein nach Garis Auftrag vom 19.12.2026 («Empieza a construir todo lo que propones para el LPH6 y LPH7 … solo Muster Tools»). Im Werkzeug «Leistungsverzeichnis» die Ansicht «Vergabe»:
+  - Angaben der Vergabe (Bauherrschaft, Verfahren, Nebenangebote, Termine, Vorschlag, Begründung), beim Muster aus den Muster-Daten und dem Muster-Vergabeterminplan; Hinweise zu den Terminen (Reihenfolge, Bindefrist über 30 KT nach VOB/A § 10 Abs. 4 als Vorbild).
+  - Bürovorlagen als Word: Aufforderung zur Angebotsabgabe, Bietergespräch je Bieter (Leitfaden aus den Prüfhinweisen), Vergabevorschlag, Vergabevermerk, Auftragsschreiben, Absagen. Ein Dokument entsteht nur vollständig; der Vorschlag braucht eine Begründung, wenn er nicht Rang 1 ist oder Prüfhinweise hat.
+  - Kostenstand je KG (Kostenberechnung, bepreistes LV, Auftrag), Auftrags-LV als GAEB X86, Auftragspreise als Excel mit Herkunft (Rückfluss in Kostenberechnung und Datenpool über den Kostenvergleich im Projekt).
+  - Startseite: Vergabeübersicht der Muster-Villa (24 Vergabeeinheiten mit Terminen, für VE 05 und 16 Kostenvorgabe und bepreistes LV).
+  - `lv-kern.js`: GAEB X86 schreiben (OWN, CTR, ContrDate, Preise mit Texten, Summen) und lesen (Auftraggeber, Datum des Auftrags, Datum der Datei). `projektdokumente-export.js`: Block «umbruch» (Seitenumbruch) für mehrere Schreiben in einer Datei.
+  - Muster-Daten (`scripts/lv-muster/muster.mjs` → `app/data/lv-muster-v0.1.json`): dazu `projektangaben` (erfundene Bauherrschaft) und `vergabeplan` (Termine je Vergabeeinheit aus dem Muster-Vergabeterminplan).
+- Archivos: `vergabe-dokumente.js`, `tests/office-vergabe-dokumente.test.mjs` (neu); `lv.js`, `lv.css`, `lv.html`, `lv-kern.js` (`?v=3`), `projektdokumente-export.js` (`?v=office6` in `projektdokumente.html`, `kostenvergleich.html`), `scripts/lv-muster/muster.mjs`, `app/data/lv-muster-v0.1.json` (`?v=2`), `docs/LV-WERKZEUG.md`; `tests/browser/office-lv.chromium.mjs` (dritter Test); Versionen in `tests/office-lv.test.mjs`, `tests/office-preisspiegel.test.mjs`, `tests/office-kostenvergleich.test.mjs`, `tests/office-listen-excel.test.mjs`.
+- Base de datos: keine. Deploy de funciones: ninguno.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (alle grün); `tests/office-vergabe-dokumente.test.mjs` (5): Termine und Hinweise, was je Dokument fehlt, Kostenstand, X86 (Schema-Reihenfolge, Rundweg), Inhalt aller sechs Word-Dokumente ohne Platzhalter, Auftragspreise zurückgelesen; Browser (Chromium): Vergabeübersicht, Angaben aus dem Muster, Vorschlag erst mit Begründung, geänderte Angabe gilt sofort, Word, X86 und Excel herunterladen, Angaben bleiben beim Wechsel der Ansicht. Word-Dateien in LibreOffice zu PDF gewandelt und angesehen; Bildschirmfotos.
+- Quedó pendiente o sin probar: X86 nicht mit einem zweiten Programm geprüft; die Vorlagen sind Entwürfe (vor dem ersten Einsatz im Büro durchsehen, besonders das Auftragsschreiben); Angaben je Projekt speichern, Entscheidungsliste und Pages, Übernahme in den Kostenvergleich: mit dem Pilot.
+- Riesgos o decisiones que necesitan a Gari: Texte der Vorlagen (Aufforderung, Auftragsschreiben, Absage) und die Regel für die Bindefrist (Auftrag + 7 KT) sind Vorschläge.
+- PR: #353
+
+---
+
 ### 2026-12-19 · Vergabe LPH 6 und 7: Preisspiegel je Position v0.2 · Claude
 - Qué cambió y por qué: Vierter Baustein nach Garis Auftrag vom 19.12.2026 («Empieza a construir todo lo que propones para el LPH6 y LPH7 … solo Muster Tools»). Im Werkzeug «Leistungsverzeichnis» der Preisspiegel je Position (HOAI LPH 7 b und c), statt im Kostenvergleich: dieser vergleicht Teilleistungen je Projekt in der Datenbank, der Preisspiegel braucht die Positionen des LV, und LVs werden noch nicht je Projekt gespeichert.
   - Bis acht Angebote (X84) zum geöffneten LV, mehrere auf einmal; Zuordnung über die Ordnungszahl. Abgelehnt: Datei ohne Preise, weniger als die Hälfte der Positionen getroffen, Mengen bei mehr als der Hälfte anders (anderes LV).

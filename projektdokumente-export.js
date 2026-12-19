@@ -227,6 +227,8 @@ function docx({titel,bloecke,fusszeile=''},jetzt=new Date()){
     if(b.typ==='tabelle')return tabelle({kopf:b.kopf,zeilen:b.zeilen,breiten:b.breiten,rechts:b.rechts||[]});
     if(b.typ==='auswahl')return b.zeilen.map(t=>absatz('☐  '+t)).join('');
     if(b.typ==='unterschrift')return unterschrift(b.links,b.rechts);
+    // Seitenumbruch (19.12.2026, für mehrere Schreiben in einer Datei, etwa die Absagen).
+    if(b.typ==='umbruch')return '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
     return absatz(b.text);
   }).join('');
   const feld=c=>'<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> '+c+' </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>1</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r>';

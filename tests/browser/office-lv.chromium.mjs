@@ -142,3 +142,66 @@ test('Preisspiegel: Muster-Angebote, Rang und Prüfhinweise, Gesamtbeträge, Exc
     assert.deepEqual(fehler,[]);
   }finally{await ctx.close()}
 });
+
+test('Vergabe: Vergabeübersicht, Angaben aus dem Muster, Word-Vorlagen erst vollständig, Auftrags-LV X86 und Auftragspreise',async()=>{
+  const ctx=await browser.newContext({viewport:{width:1440,height:900},acceptDownloads:true});
+  const page=await ctx.newPage();const fehler=[];page.on('pageerror',e=>fehler.push(e.message));
+  await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase/,r=>r.fulfill({contentType:'text/javascript',body:attrappe}));
+  await page.route(/supabase\.co|fonts\.(googleapis|gstatic)/,r=>r.abort());
+  const laden=async sel=>{const [dl]=await Promise.all([page.waitForEvent('download'),page.locator(sel).click()]);return {name:dl.suggestedFilename(),bytes:fs.readFileSync(await dl.path())}};
+  const wort=async b=>{const zip=await I.zipDateien(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength));return (await zip.text('word/document.xml')).replace(/<\/w:p>/g,'\n').replace(/<[^>]+>/g,'')};
+  try{
+    const port=server.address().port;
+    // Startseite: Vergabeübersicht mit allen Vergabeeinheiten des Muster-Vergabeterminplans.
+    await page.goto(`http://localhost:${port}/lv.html`);
+    await page.locator('.vg-uebersicht').waitFor();
+    assert.equal(await page.locator('.vg-uebersicht tbody tr').count(),24);
+    assert.match(await page.locator('.vg-uebersicht tbody tr',{hasText:'Fenster und Außentüren'}).innerText(),/05\s+Fenster und Außentüren\s+09\.08\.2027\s+30\.08\.2027\s+09\.09\.2027\s+16\.09\.2027\s+264\.000,00 €\s+236\.488,00 €/);
+    await page.locator('.vg-uebersicht a',{hasText:'Vergabe'}).first().click();
+    await page.locator('#vgForm').waitFor();
+    assert.match(page.url(),/lv\.html\?muster=05&vergabe=muster$/);
+    await page.locator('select[name="vorschlag"] option',{hasText:'Muster-Bieter A'}).waitFor({state:'attached'});
+    assert.equal(await page.inputValue('input[name="bh_name"]'),'Bauherrschaft Muster-Villa');
+    assert.equal(await page.inputValue('input[name="t_angebotsfrist"]'),'2027-08-30');
+    assert.equal(await page.inputValue('input[name="t_bindefrist"]'),'2027-09-23');
+    // Aufforderung: vollständig aus dem Muster.
+    const auf=await laden('[data-dok="aufforderung"]');
+    assert.equal(auf.name,'Aufforderung_Angebotsabgabe_VE05.docx');
+    assert.match(await wort(auf.bytes),/30\.08\.2027, 12:00 Uhr/);
+    // Ohne Vorschlag kein Vergabevorschlag; mit A (Rang 2) erst mit Begründung.
+    await page.locator('[data-dok="vorschlag"]').click();
+    assert.match(await page.locator('.ps-meldung').innerText(),/Für «Vergabevorschlag» fehlt: Vorschlag\./);
+    await page.selectOption('select[name="vorschlag"]','VE05_Muster-Bieter-A.x84');
+    await page.locator('.vg-raster table',{hasText:'227.661,40 €'}).waitFor();
+    await page.locator('[data-dok="vorschlag"]').click();
+    assert.match(await page.locator('.ps-meldung').innerText(),/fehlt: Begründung\./);
+    await page.fill('textarea[name="begruendung"]','Nach dem Bietergespräch: Muster-Bieter A ist das wirtschaftlichste Angebot ohne Auffälligkeiten.');
+    const vs=await laden('[data-dok="vorschlag"]');
+    assert.equal(vs.name,'Vergabevorschlag_VE05.docx');
+    const vsText=await wort(vs.bytes);
+    assert.match(vsText,/Wir schlagen vor, den Auftrag an Muster-Bieter A, Musterstadt, zu erteilen/);
+    assert.match(vsText,/Nach dem Bietergespräch: Muster-Bieter A ist das wirtschaftlichste Angebot/);
+    // Eine geänderte Angabe gilt sofort (ohne neu zu zeichnen).
+    await page.fill('input[name="t_auftrag"]','2027-09-17');
+    const au=await laden('[data-dok="auftrag"]');
+    assert.match(await wort(au.bytes),/Musterstadt, 17\.09\.2027/);
+    const ges=await laden('[data-gespraech="2"]');
+    assert.match(ges.name,/^Bietergespraech_VE05_Muster-Bieter_[A-D]\.docx$/);
+    // Auftrags-LV als GAEB X86 und die Auftragspreise.
+    const x86=await laden('[data-act="x86"]');
+    assert.equal(x86.name,'Auftrag_VE05_Muster-Bieter_A.X86');
+    const g=L.gaebLesen(x86.bytes.toString('utf8'));
+    assert.equal(g.phase,'X86');assert.equal(g.summe,'231022.4');assert.equal(g.auftragsdatum,'2027-09-17');assert.equal(g.auftraggeber.name,'Bauherrschaft Muster-Villa');
+    const ap=await laden('[data-act="auftragspreise"]');
+    assert.equal(ap.name,'Auftragspreise_VE05_Muster-Bieter_A.xlsx');
+    // Zurück und wieder in die Vergabe: die Angaben bleiben.
+    await page.locator('[data-act="preisspiegel"]').click();
+    await page.locator('.ps-tab').waitFor();
+    await page.locator('[data-act="vergabe"]').click();
+    await page.locator('#vgForm').waitFor();
+    assert.equal(await page.inputValue('input[name="t_auftrag"]'),'2027-09-17');
+    assert.equal(await page.inputValue('select[name="vorschlag"]'),'VE05_Muster-Bieter-A.x84');
+    assert.deepEqual(await page.evaluate(()=>window.__abfragen),[],'keine Abfrage der Datenbank');
+    assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+});

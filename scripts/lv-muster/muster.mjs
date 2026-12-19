@@ -8,8 +8,9 @@
 // Ausführungsplanung und dem Datenpool. Kostenvorgaben: die Kostengruppen des Musters, ebenfalls erfunden.
 
 import {createRequire} from 'node:module';
+import {MUSTER as VERGABE} from '../vergabe/muster.mjs';
 const require=createRequire(import.meta.url);
-const L=require('../../lv-kern.js');
+const L=require('../../lv-kern.js'),V=require('../../vergabe.js');
 
 const pos=(kurztext,menge,einheit,ep,{lang=[],art='normal',kg='334'}={})=>({kurztext,langtext:lang.join('\n'),menge,einheit,ep,art,kg,
   herkunft:{art:'richtwert',text:'Richtwert des Musters (erfunden)'}});
@@ -112,8 +113,21 @@ function bauen(def,{stand='2026-12-19'}={}){
   return fertig;
 }
 
+// Angaben für die Bürovorlagen der Vergabe (19.12.2026): erfundene Bauherrschaft und Adresse des Musters.
+const PROJEKTANGABEN={bauvorhaben:'Neubau einer Villa (Muster), rund 750 m² BGF',
+  bauherrschaft:{name:'Bauherrschaft Muster-Villa',strasse:'Beispielweg 2',plz:'00000',ort:'Musterstadt'},
+  verfahren:'Angebotsanfrage bei ausgewählten Firmen (privater Auftraggeber)'};
+// Termine je Vergabeeinheit aus dem Muster-Vergabeterminplan (scripts/vergabe/muster.mjs), für die Vergabeübersicht und
+// die Bürovorlagen.
+const schritt=(ve,k)=>VERGABE.tasks.find(t=>t.id==='ve'+ve+'_'+k)||{};
+const VERGABEPLAN=V.uebersicht(VERGABE).map(u=>({ve:u.ve,titel:u.titel,gewerke:u.gewerke,lvBeginn:u.lvBeginn,
+  freigabe:schritt(u.ve,'fr').end||'',versand:u.versand,angebotsabgabe:u.angebotsabgabe,pruefungBis:schritt(u.ve,'pw').end||'',
+  vorschlag:u.vorschlag,vergabeentscheidung:schritt(u.ve,'en').end||'',auftrag:u.auftrag,bedarf:u.bedarf,bindefristKT:u.bindefristKT,
+  entscheidungen:(u.entscheidungen||[]).map(e=>({name:e.name,datum:e.datum}))}));
+
 export const MUSTER={id:'tba-lv-muster',version:'0.1',stand:'2026-12-19',
   hinweis:'Eigene, herstellerneutrale Texte des Büros für die Muster-Villa (750 m² BGF). Mengen und Einheitspreise sind erfundene Richtwerte des Musters, kein Angebot.',
+  projektangaben:PROJEKTANGABEN,vergabeplan:VERGABEPLAN,
   lvs:[bauen(VE05),bauen(VE16)]};
 
 // Aufruf von Hand: node scripts/lv-muster/muster.mjs <ziel.json>.
