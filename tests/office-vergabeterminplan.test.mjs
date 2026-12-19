@@ -46,7 +46,8 @@ test('Muster: eindeutig, vollständig verknüpft, gültig; 24 Vergabeeinheiten m
     const au=k.find(t=>t.schritt==='auftrag');
     assert.ok(au.deadline&&au.bedarf?.datum===au.deadline&&Number.isInteger(au.earliestOffsetAT),au.id);
     assert.deepEqual(new Set(k.map(t=>t.group)),new Set(['g'+ve.nr]));
-    for(const t of k)assert.deepEqual(t.fuer,ve.gewerke);
+    for(const t of k)assert.equal(t.gewerk,ve.gewerke[0]);
+    assert.deepEqual(au.fuer,ve.gewerke);
   }
   // Fachplanung schreibt Heizung, Lüftung, Sanitär und Elektro aus; das Büro koordiniert.
   for(const nr of ['09','10']){

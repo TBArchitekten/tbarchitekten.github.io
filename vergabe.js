@@ -86,40 +86,41 @@
     const b=ve.bedarf||{};
     if(!(b.vergabe||[]).length&&!(b.beginn||[]).length)throw Error('Vergabeeinheit '+ve.nr+' ohne Bedarf aus dem Bauzeitenplan.');
     const p='ve'+ve.nr+'_',fach=ve.lv==='fach',fp=fach?'Fachplanung '+(ve.fachplanung||''):'';
-    const basis={group:'g'+ve.nr,ve:ve.nr,gewerk:ve.gewerke[0],fuer:[...ve.gewerke],alap:true};
+    // gewerk: Hauptgewerk (Kürzel im Gantt); alle Gewerke der VE (fuer) stehen am Auftrag.
+    const basis={group:'g'+ve.nr,ve:ve.nr,gewerk:ve.gewerke[0],alap:true};
     const out=[];
     if(ve.entscheidung)out.push({...basis,id:p+'e',type:'milestone',schritt:'entscheidung',name:'Entscheidung Bauherrschaft: '+ve.entscheidung,
       category:'ag',owner:'Bauherrschaft',dependencies:[]});
     out.push({...basis,id:p+'lv',type:'task',schritt:'lv',
-      name:ve.lvName||(fach?'Leistungsverzeichnis erstellen (Fachplanung)':'Leistungsverzeichnis erstellen: Leistungsbeschreibung, Mengen aus der Ausführungsplanung'),
+      name:ve.lvName||(fach?'LV erstellen (Fachplanung)':'LV erstellen: Leistungsbeschreibung, Mengen'),
       category:fach?'fach':'arch',owner:fach?fp:'ARC',durationAT:u.lv,dependencies:[]});
     let vor=p+'lv';
     if(fach){
-      out.push({...basis,id:p+'lk',type:'task',schritt:'koordination',name:'LV der Fachplanung prüfen, Schnittstellen und Vorbemerkungen abstimmen',
+      out.push({...basis,id:p+'lk',type:'task',schritt:'koordination',name:'LV der Fachplanung prüfen, Schnittstellen abstimmen',
         category:'arch',owner:'ARC',durationAT:KOORDINATION_AT,dependencies:[ea(vor)]});
       vor=p+'lk';
     }
-    out.push({...basis,id:p+'kk',type:'task',schritt:'kosten',name:'LV bepreisen, Kostenkontrolle gegen die Kostenberechnung, Vergabeunterlagen zusammenstellen',
+    out.push({...basis,id:p+'kk',type:'task',schritt:'kosten',name:'LV bepreisen, Kostenkontrolle, Vergabeunterlagen',
       category:'cost',owner:fach?fp+' + ARC':'ARC',durationAT:u.kosten,dependencies:[ea(vor),...(ve.entscheidung?[ea(p+'e')]:[])]});
-    out.push({...basis,id:p+'fr',type:'task',schritt:'freigabe',name:'Freigabe der Vergabeunterlagen und der Bieterliste durch die Bauherrschaft',
+    out.push({...basis,id:p+'fr',type:'task',schritt:'freigabe',name:'Freigabe Vergabeunterlagen und Bieterliste',
       category:'ag',owner:'Bauherrschaft',durationAT:u.freigabe,regelAT:u.freigabe,dependencies:[ea(p+'kk')]});
-    out.push({...basis,id:p+'vs',type:'milestone',schritt:'versand',name:'Versand der Vergabeunterlagen: '+ve.titel,
+    out.push({...basis,id:p+'vs',type:'milestone',schritt:'versand',name:'Versand: '+ve.titel,
       category:'arch',owner:fach?'ARC + '+fp:'ARC',dependencies:[ea(p+'fr')]});
     out.push({...basis,id:p+'af',type:'task',schritt:'angebotsfrist',name:'Angebotsfrist',category:'bau',owner:'Bieter',
       durationAT:u.angebot,regelAT:u.angebot,dependencies:[ea(p+'vs')]});
-    out.push({...basis,id:p+'ab',type:'milestone',schritt:'angebotsabgabe',name:'Angebotsabgabe und Öffnung: '+ve.titel,
+    out.push({...basis,id:p+'ab',type:'milestone',schritt:'angebotsabgabe',name:'Angebotsabgabe: '+ve.titel,
       category:'arch',owner:'ARC',frist:false,dependencies:[ms(p+'af')]});
-    out.push({...basis,id:p+'pw',type:'task',schritt:'wertung',name:'Angebote prüfen und werten: Preisspiegel je Position, Aufklärung, Bietergespräche',
+    out.push({...basis,id:p+'pw',type:'task',schritt:'wertung',name:'Angebote prüfen und werten, Preisspiegel, Bietergespräche',
       category:'cost',owner:fach?fp+' + ARC':'ARC',durationAT:u.wertung,dependencies:[ea(p+'ab')]});
-    out.push({...basis,id:p+'vv',type:'milestone',schritt:'vorschlag',name:'Vergabevorschlag mit Preisspiegel und Kostenvergleich: '+ve.titel,
+    out.push({...basis,id:p+'vv',type:'milestone',schritt:'vorschlag',name:'Vergabevorschlag: '+ve.titel,
       category:'arch',owner:'ARC',dependencies:[ms(p+'pw')]});
-    out.push({...basis,id:p+'en',type:'task',schritt:'vergabeentscheidung',name:'Vergabeentscheidung der Bauherrschaft',
+    out.push({...basis,id:p+'en',type:'task',schritt:'vergabeentscheidung',name:'Vergabeentscheidung',
       category:'ag',owner:'Bauherrschaft',durationAT:u.entscheidung,regelAT:u.entscheidung,dependencies:[ea(p+'vv')]});
-    out.push({...basis,alap:false,id:p+'au',type:'milestone',schritt:'auftrag',name:'Auftrag erteilt: '+ve.titel,
-      category:'ag',owner:'Bauherrschaft + ARC',bedarf:{...clone(b),puffer:u.puffer},dependencies:[ms(p+'en')]});
+    out.push({...basis,alap:false,id:p+'au',type:'milestone',schritt:'auftrag',name:'Auftrag: '+ve.titel,
+      category:'ag',owner:'Bauherrschaft + ARC',fuer:[...ve.gewerke],bedarf:{...clone(b),puffer:u.puffer},dependencies:[ms(p+'en')]});
     return out;
   }
-  const VORGABE={owner:'',note:'',status:'Nicht begonnen',progress:0,critical:false,optional:false};
+  const VORGABE={owner:'',note:'',status:'Nicht begonnen',progress:0};
   // bezug: Meilensteine aus dem Bauzeitenplan zur Orientierung (Feld bezug = Vorgang dort), in der Gruppe 99.
   function netz({grundlagen=[],einheiten=[],bezug=[],projekt={}}={}){
     const nummern=new Set();
@@ -222,7 +223,7 @@
       const vs=eins('versand'),ab=eins('angebotsabgabe'),vv=eins('vorschlag'),au=eins('auftrag'),af=eins('angebotsfrist'),lv=eins('lv');
       const irgendein=au||vs||lv||af;
       const bedarfDatum=au?.deadline||au?.bedarf?.datum||null;
-      return {ve,titel:gruppen.get(irgendein?.group)?.name||'',gewerke:irgendein?.fuer||[],
+      return {ve,titel:gruppen.get(irgendein?.group)?.name||'',gewerke:au?.fuer||(irgendein?.gewerk?[irgendein.gewerk]:[]),
         lvBeginn:lv?.start||null,versand:vs?.start||null,angebotsabgabe:ab?.start||null,
         angebotsfristKT:vs&&ab?kalendertage(vs.start,ab.start):null,angebotsfristAT:af?Number(af.durationAT)||0:null,
         vorschlag:vv?.start||null,auftrag:au?.start||null,bindefristKT:ab&&au?kalendertage(ab.start,au.start):null,

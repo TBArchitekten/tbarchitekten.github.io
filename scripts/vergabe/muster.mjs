@@ -63,7 +63,7 @@ export const BEZUG=[
 export const EINHEITEN=[
   {nr:'01',titel:'Abbruch und Rückbau',gewerke:['AR'],umfang:'S',bedarf:{vergabe:['v_AR']}},
   {nr:'02',titel:'Erd-, Rohbau- und Abdichtungsarbeiten',gewerke:['BM','ER','AB'],umfang:'XL',zugeklappt:false,bedarf:{vergabe:['v_BM']},
-    lvName:'Leistungsverzeichnis erstellen: Leistungsbeschreibung, Mengen aus der Ausführungs- und der Tragwerksplanung'},
+    lvName:'LV erstellen: Leistungsbeschreibung, Mengen (mit Tragwerksplanung)'},
   {nr:'03',titel:'Stahlbau',gewerke:['SB'],umfang:'M',bedarf:{vergabe:['v_SB']}},
   {nr:'04',titel:'Dachabdichtung und Spenglerarbeiten',gewerke:['DAB','SP'],umfang:'M',bedarf:{vergabe:['v_DAB','v_DA']}},
   {nr:'05',titel:'Fenster und Außentüren',gewerke:['FE'],umfang:'L',entscheidung:entscheidung('FE'),bedarf:{vergabe:['v_FE']}},
@@ -76,7 +76,7 @@ export const EINHEITEN=[
     bedarf:{vergabe:['v_ELT']}},
   {nr:'11',titel:'Aufzug',gewerke:['AZ'],umfang:'M',entscheidung:entscheidung('AZ'),bedarf:{vergabe:['v_AZ']}},
   {nr:'12',titel:'Trockenbau, Estrich und Maler',gewerke:['TB','ES','MA'],umfang:'L',bedarf:{vergabe:['v_AUS']},
-    lvName:'Leistungsverzeichnisse erstellen: Trockenbau, Estrich, Maler'},
+    lvName:'LVs erstellen: Trockenbau, Estrich, Maler'},
   {nr:'13',titel:'Naturstein',gewerke:['NS'],umfang:'M',entscheidung:entscheidung('NS'),bedarf:{vergabe:['v_NS']}},
   {nr:'14',titel:'Fliesen und Platten',gewerke:['FL'],umfang:'M',entscheidung:entscheidung('FL'),bedarf:{vergabe:['v_FL']}},
   {nr:'15',titel:'Parkett und Bodenbeläge',gewerke:['BO'],umfang:'M',entscheidung:entscheidung('BO'),bedarf:{vergabe:['v_BO']}},

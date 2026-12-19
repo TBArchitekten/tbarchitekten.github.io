@@ -69,8 +69,8 @@ test('Muster-Vergabeterminplan: nur Ansicht, Leiste mit Vergabeübersicht und Hi
     assert.equal(await page.locator('.row.group').count(),26);
     assert.ok(await page.locator('.row.task',{hasText:'Bauzeitenplan: Gebäude dicht'}).count()===1);
     assert.ok(await page.locator('.row.task',{hasText:'Vergabeterminplan aufstellen'}).count()===1);
-    assert.ok(await page.locator('.row.task',{hasText:'Auftrag erteilt: Erd-, Rohbau- und Abdichtungsarbeiten'}).count()===1);
-    assert.equal(await page.locator('.row.task',{hasText:'Auftrag erteilt: Fenster und Außentüren'}).count(),0);
+    assert.ok(await page.locator('.row.task',{hasText:'Auftrag: Erd-, Rohbau- und Abdichtungsarbeiten'}).count()===1);
+    assert.equal(await page.locator('.row.task',{hasText:'Auftrag: Fenster und Außentüren'}).count(),0);
     await foto(page,'vergabeterminplan-muster');
     // Vergabeübersicht: eine Zeile je Vergabeeinheit; «Zeigen» öffnet sie im Gantt.
     await leiste.locator('[data-vg="uebersicht"]').click();
@@ -79,7 +79,7 @@ test('Muster-Vergabeterminplan: nur Ansicht, Leiste mit Vergabeübersicht und Hi
     assert.match(await leiste.locator('.vg-tabelle tbody tr').nth(4).textContent(),/05Fenster und Außentüren09\.08\.2730\.08\.2721 KT/);
     await foto(page,'vergabeterminplan-uebersicht');
     await leiste.locator('.vg-tabelle tbody tr').nth(4).locator('[data-vg="zeigen"]').click();
-    await page.locator('.row.selected',{hasText:'Versand der Vergabeunterlagen: Fenster und Außentüren'}).waitFor();
+    await page.locator('.row.selected',{hasText:'Versand: Fenster und Außentüren'}).waitFor();
     // Hinweise: August bei Fenster und Aufzug.
     await leiste.locator('[data-vg="hinweise"]').click();
     await leiste.locator('.bz-liste li').first().waitFor();
