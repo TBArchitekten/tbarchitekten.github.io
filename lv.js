@@ -22,7 +22,7 @@ const sb=window.MINDS_SUPABASE||(window.supabase&&OFFICE?window.supabase.createC
 const IM_REITER=window.self!==window.top&&window.name!=='tba-werkzeug';
 const root=document.getElementById('lv'),datei=document.getElementById('lvDatei'),angeboteFeld=document.getElementById('lvAngebote');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const MUSTER_URL='./app/data/lv-muster-v0.1.json?v=2',ANGEBOTE_ORDNER='./app/data/lv-muster-angebote/',ANGEBOTE_V='?v=1';
+const MUSTER_URL='./app/data/lv-muster-v0.1.json?v=3',ANGEBOTE_ORDNER='./app/data/lv-muster-angebote/',ANGEBOTE_V='?v=1';
 const heute=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'});
 const deDatum=s=>/^\d{4}-\d{2}-\d{2}$/.test(String(s||''))?s.slice(8,10)+'.'+s.slice(5,7)+'.'+s.slice(0,4):'';
 const zahlDe=(t,stellen)=>{const v=L.dezimal(t);if(v===null||v===undefined)return '';
@@ -310,7 +310,7 @@ function vergabeStart(){
   return aktuell.vergabe;
 }
 const TERMINE=[['versand','Versand'],['angebotsfrist','Angebotsfrist'],['uhrzeit','Uhrzeit'],['fragenBis','Fragen bis'],['bindefrist','Bindefrist bis'],
-  ['vorschlag','Vergabevorschlag'],['entscheidung','Entscheidung bis'],['auftrag','Auftrag am']];
+  ['vorschlag','Vergabevorschlag'],['entscheidung','Entscheidung bis'],['auftrag','Auftrag am'],['ausfuehrungVon','Ausführung von'],['ausfuehrungBis','Ausführung bis']];
 function leseFormular(){
   const f=root.querySelector('#vgForm');if(!f||!aktuell?.vergabe)return;
   const v=aktuell.vergabe,d=new FormData(f),w=k=>String(d.get(k)??'').trim();

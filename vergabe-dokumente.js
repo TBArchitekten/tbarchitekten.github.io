@@ -55,23 +55,42 @@
 
   // ---------- Termine ----------
   function termine(plan){
-    if(!plan)return {versand:'',angebotsfrist:'',uhrzeit:'12:00',fragenBis:'',bindefrist:'',vorschlag:'',entscheidung:'',auftrag:''};
+    if(!plan)return {versand:'',angebotsfrist:'',uhrzeit:'12:00',fragenBis:'',bindefrist:'',vorschlag:'',entscheidung:'',auftrag:'',ausfuehrungVon:'',ausfuehrungBis:''};
     const frist=plan.angebotsabgabe||'';
     const fragen=istDatum(frist)?(()=>{const f=plusKT(frist,-FRAGEN_KT),min=istDatum(plan.versand)?plusKT(plan.versand,3):'';return min&&f<min?min:f})():'';
     const binde=istDatum(plan.auftrag)?plusKT(plan.auftrag,RESERVE_KT):'';
     return {versand:plan.versand||'',angebotsfrist:frist,uhrzeit:'12:00',fragenBis:fragen,bindefrist:binde,
-      vorschlag:plan.vorschlag||'',entscheidung:plan.vergabeentscheidung||'',auftrag:plan.auftrag||''};
+      vorschlag:plan.vorschlag||'',entscheidung:plan.vergabeentscheidung||'',auftrag:plan.auftrag||'',
+      ausfuehrungVon:plan.ausfuehrungVon||'',ausfuehrungBis:plan.ausfuehrungBis||''};
   }
   // Hinweise zu den Terminen eines Falls (keine Fehler: das Büro entscheidet).
   function pruefe(fall){
     const t=fall?.termine||{},h=[];
-    const reihe=[['versand','Versand'],['fragenBis','Fragen bis'],['angebotsfrist','Angebotsfrist'],['vorschlag','Vergabevorschlag'],['entscheidung','Entscheidung'],['auftrag','Auftrag']];
+    const reihe=[['versand','Versand'],['fragenBis','Fragen bis'],['angebotsfrist','Angebotsfrist'],['vorschlag','Vergabevorschlag'],['entscheidung','Entscheidung'],['auftrag','Auftrag'],
+      ['ausfuehrungVon','Ausführung von'],['ausfuehrungBis','Ausführung bis']];
     const da=reihe.filter(([k])=>istDatum(t[k]));
     for(let i=1;i<da.length;i++)if(t[da[i][0]]<t[da[i-1][0]])h.push(da[i][1]+' ('+deDatum(t[da[i][0]])+') liegt vor '+da[i-1][1]+' ('+deDatum(t[da[i-1][0]])+').');
     const n=kt(t.angebotsfrist,t.bindefrist);
     if(n!==null&&n>BINDEFRIST_REGEL_KT)h.push('Bindefrist '+n+' Kalendertage nach der Angebotsfrist; mehr als 30 nur in begründeten Fällen (VOB/A § 10 Abs. 4 als Vorbild).');
     if(istDatum(t.auftrag)&&istDatum(t.bindefrist)&&t.auftrag>t.bindefrist)h.push('Der Auftrag ist nach dem Ende der Bindefrist geplant.');
     return h;
+  }
+
+  // ---------- Nachlass ----------
+  // Summen nach dem Nachlass laut Angebot (Prozent oder Betrag) und der Rang damit, nur vollständige Angebote; aendert:
+  // die Reihenfolge wäre mit den Nachlässen eine andere.
+  function nachlassWertung(ps){
+    const nach=new Map();
+    (ps?.bieter||[]).forEach((b,j)=>{
+      if(!b.vollstaendig)return;
+      let c=b.geprueftCent;
+      if(b.nachlass?.prozent!==null&&b.nachlass?.prozent!==undefined)c-=runde(c*(L.skaliert(L.dezimal(b.nachlass.prozent),2)||0n),10000n);
+      else if(b.nachlass?.betragCent!==null&&b.nachlass?.betragCent!==undefined)c-=b.nachlass.betragCent;
+      nach.set(j,c);
+    });
+    const folge=[...nach.entries()].sort((a,b)=>a[1]<b[1]?-1:a[1]>b[1]?1:a[0]-b[0]),rang=new Map();
+    folge.forEach(([j,c],k)=>rang.set(j,k>0&&folge[k-1][1]===c?rang.get(folge[k-1][0]):k+1));
+    return {nachCent:nach,rang,aendert:[...rang.entries()].some(([j,r])=>r!==ps.bieter[j].rang)};
   }
 
   // ---------- Kosten und Auftrag ----------
@@ -123,14 +142,17 @@
     if(dok==='absagen'){datum('auftrag','Auftrag am');if(ps?.bieter?.length<2)f.push('weitere Angebote')}
     return f;
   }
-  // Eine Begründung braucht es, wenn der Vorschlag nicht Rang 1 ist oder Prüfhinweise hat.
+  // Eine Begründung braucht es, wenn der Vorschlag nicht Rang 1 ist, Prüfhinweise hat oder ein Nachlass die Reihenfolge ändern würde.
   function braucheBegruendung(ps,j){
     const b=ps?.bieter?.[j];if(!b)return false;
-    return b.rang!==1||P.bieterHinweise(b).length>0||ps.zeilen.some(z=>z.typ==='position'&&z.werte[j].flags.length);
+    return b.rang!==1||P.bieterHinweise(b).length>0||ps.zeilen.some(z=>z.typ==='position'&&z.werte[j].flags.length)||nachlassWertung(ps).aendert;
   }
   const pruefeFall=(dok,fall)=>{const f=fehlt(dok,fall);if(f.length)throw Error('Für «'+DOKUMENTE[dok].titel+'» fehlt: '+f.join(', ')+'.')};
 
   // ---------- Bausteine ----------
+  // Ausführungszeit aus den Terminen (Bauzeitenplan), sonst der Verweis auf ihn.
+  const ausfuehrungText=t=>istDatum(t?.ausfuehrungVon)&&istDatum(t?.ausfuehrungBis)
+    ?deDatum(t.ausfuehrungVon)+' bis '+deDatum(t.ausfuehrungBis)+', nach dem Bauzeitenplan des Projekts':'nach dem Bauzeitenplan des Projekts';
   const kopfzeile=fall=>({typ:'klein',text:BUERO.name+' · '+BUERO.ort+(fall.projekt?.nummer?' · Projekt '+fall.projekt.nummer:'')});
   const grunddaten=(fall,mehr=[])=>({typ:'felder',zeilen:[['Bauvorhaben',fall.angaben.bauvorhaben],['Bauherrschaft',adresse(fall.angaben.bauherrschaft).replace(/\n/g,', ')],
     ['Leistung',ve(fall.lv)+((fall.lv.gewerke||[]).length?' (Gewerk '+fall.lv.gewerke.join(', ')+')':'')],...mehr]});
@@ -144,13 +166,15 @@
         ...(mitBrutto?[euro(brutto(b.geprueftCent,fall.lv))]:[]),b.abweichungLv===null?'–':P.prozentText(b.abweichungLv)])};
   }
   // Feststellungen der Prüfung je Bieter, als Ergebnis formuliert (für Vorschlag und Vermerk; keine offenen Punkte).
-  function feststellungen(b){
+  function feststellungen(b,{ps=null,j=null}={}){
     const h=[],n=(x,eins,mehr)=>x+' '+(x===1?eins:mehr);
+    const nw=ps&&b.nachlass&&b.vollstaendig?nachlassWertung(ps):null;
     if(!b.vollstaendig)h.push('unvollständig ('+[b.fehlen?n(b.fehlen,'Position fehlt','Positionen fehlen'):'',b.ohnePreis?n(b.ohnePreis,'Position ohne Preis','Positionen ohne Preis'):''].filter(Boolean).join(', ')+'), ohne Rang');
     if(b.rechenfehler)h.push(n(b.rechenfehler,'Rechenfehler','Rechenfehler')+', gewertet mit dem Einheitspreis');
     if(b.summeAbweichend)h.push('Summe laut Angebot '+euro(b.angebotCent));
     if(b.mengen)h.push(n(b.mengen,'Menge im Angebot geändert','Mengen im Angebot geändert')+', gewertet mit den Mengen des LV');
-    if(b.nachlass)h.push('Nachlass '+(b.nachlass.prozent!==null?String(b.nachlass.prozent).replace('.',',')+' %':euro(b.nachlass.betragCent))+' angeboten, nicht eingerechnet');
+    if(b.nachlass)h.push('Nachlass '+(b.nachlass.prozent!==null?String(b.nachlass.prozent).replace('.',',')+' %':euro(b.nachlass.betragCent))+' angeboten, nicht eingerechnet'+
+      (nw&&nw.nachCent.has(j)?' (nach Nachlass '+euro(nw.nachCent.get(j))+(nw.rang.get(j)===b.rang?', Rang unverändert':', damit Rang '+nw.rang.get(j))+')':''));
     if(b.nullpreise)h.push(n(b.nullpreise,'Nullpreis','Nullpreise'));
     if(b.minuspreise)h.push(n(b.minuspreise,'negativer Einheitspreis','negative Einheitspreise'));
     if(b.mischkalkulation)h.push('Hinweis auf Mischkalkulation: '+n(b.ueber,'Position','Positionen')+' mehr als '+P.GRENZE+' % über, '+n(b.unter,'Position','Positionen')+' mehr als '+P.GRENZE+' % unter dem Median');
@@ -158,14 +182,14 @@
     if(b.fremd.length)h.push(n(b.fremd.length,'Position','Positionen')+' im Angebot, die das LV nicht kennt');
     return h;
   }
-  const hinweisAbsaetze=fall=>reihenfolge(fall.ps).map(({b})=>{const h=feststellungen(b);return {typ:'absatz',text:b.name+': '+(h.length?h.join('; ')+'.':'ohne Auffälligkeiten.')}});
+  const hinweisAbsaetze=fall=>reihenfolge(fall.ps).map(({b,j})=>{const h=feststellungen(b,{ps:fall.ps,j});return {typ:'absatz',text:b.name+': '+(h.length?h.join('; ')+'.':'ohne Auffälligkeiten.')}});
   function kostenTabelle(fall){
     const k=kostenstand(fall.lv,fall.ps,fall.vorschlag);
     const z=k.zeilen.map(x=>['KG '+x.kg,x.vorgabeCent===null?'–':euro(x.vorgabeCent),euro(x.lvCent),x.auftragCent===null?'–':euro(x.auftragCent),
-      x.abweichungCent===null?'–':euro(x.abweichungCent)+(x.prozent!==null?' ('+P.prozentText(x.prozent)+')':'')]);
+      x.abweichungCent===null?'–':euro(x.abweichungCent)+(x.prozent!==null?'\n('+P.prozentText(x.prozent)+')':'')]);
     if(k.zeilen.length>1)z.push(['Summe',k.summe.vorgabeCent===null?'–':euro(k.summe.vorgabeCent),euro(k.summe.lvCent),k.summe.auftragCent===null?'–':euro(k.summe.auftragCent),
       k.summe.auftragCent!==null&&k.summe.vorgabeCent!==null?euro(k.summe.auftragCent-k.summe.vorgabeCent):'–']);
-    return {typ:'tabelle',kopf:['KG','Kostenberechnung','Bepreistes LV','Vorschlag','Abweichung zur Kostenberechnung'],breiten:[12,21,21,21,25],rechts:[1,2,3,4],zeilen:z};
+    return {typ:'tabelle',kopf:['KG','Kosten-\nberechnung','Bepreistes LV','Vorschlag','Abweichung zur\nKostenberechnung'],breiten:[12,21,20,20,27],rechts:[1,2,3,4],zeilen:z};
   }
 
   // ---------- Dokumente ----------
@@ -179,17 +203,17 @@
         ['Abgabe','in Textform per E-Mail an die Projektleitung von '+BUERO.name+', Leistungsverzeichnis als GAEB-Datei (X84) und als PDF'],
         ['Fragen','bis '+deDatum(t.fragenBis)+' in Textform; die Antworten erhalten alle Bieter gleich'],
         ['Bindefrist','bis '+deDatum(t.bindefrist)],['Nebenangebote',neben],
-        ...(istDatum(t.auftrag)?[['Auftrag','geplant am '+deDatum(t.auftrag)+'; Ausführung nach dem Bauzeitenplan des Projekts']]:[])]),
+        ...(istDatum(t.auftrag)?[['Auftrag','geplant am '+deDatum(t.auftrag)]]:[]),
+        ['Ausführung',ausfuehrungText(t)]]),
       {typ:'absatz',text:'Sehr geehrte Damen und Herren,\nim Auftrag der Bauherrschaft bitten wir Sie um ein Angebot für die Leistungen des beiliegenden Leistungsverzeichnisses.'},
       {typ:'h2',text:'Zum Angebot'},
-      {typ:'absatz',text:'Bitte bieten Sie jede Position mit Einheitspreis und Gesamtbetrag in Euro an, netto, mit zwei Nachkommastellen. Die Mengen des Leistungsverzeichnisses bitte nicht ändern; gerechnet wird mit ihnen, und bei Abweichungen gilt der Einheitspreis.'},
-      {typ:'absatz',text:'Bedarfspositionen sind im Leistungsverzeichnis gekennzeichnet. Bitte bieten Sie auch sie mit Einheitspreis an; sie zählen nicht zur Angebotssumme.'},
-      {typ:'absatz',text:'Fabrikate und Typen bitte dort angeben, wo das Leistungsverzeichnis es verlangt; Nachweise nach den Vorbemerkungen. Preisnachlässe ohne Bedingungen bitte im Angebotsschreiben nennen.'},
-      {typ:'absatz',text:'Grundlage des Vertrags sind die Vergabeunterlagen und die VOB/B in der bei Vertragsschluss geltenden Fassung.'},
-      {typ:'h2',text:'Anlagen'},
-      {typ:'absatz',text:'Leistungsverzeichnis '+ve(fall.lv)+' als GAEB-Datei (X83) und als PDF, mit Vorbemerkungen\nPläne nach Planliste\nVertragsbedingungen'},
-      {typ:'absatz',text:'Mit freundlichen Grüßen\n'+BUERO.name+'\nim Auftrag der Bauherrschaft'},
-      ...(bieter.length?[{typ:'klein',text:'Verteiler: '+bieter.join(', ')}]:[])];
+      {typ:'absatz',text:'Bitte jede Position mit Einheitspreis und Gesamtbetrag anbieten, in Euro, netto, mit zwei Nachkommastellen. Die Mengen des Leistungsverzeichnisses bitte nicht ändern: gerechnet wird mit ihnen, und bei Abweichungen gilt der Einheitspreis. '+
+        'Bedarfspositionen sind gekennzeichnet; bitte auch sie mit Einheitspreis anbieten, sie zählen nicht zur Angebotssumme.'},
+      {typ:'absatz',text:'Fabrikate und Typen bitte dort angeben, wo das Leistungsverzeichnis es verlangt; Nachweise nach den Vorbemerkungen. Preisnachlässe ohne Bedingungen bitte im Angebotsschreiben nennen. '+
+        'Grundlage des Vertrags sind die Vergabeunterlagen und die VOB/B in der bei Vertragsschluss geltenden Fassung.'},
+      {typ:'absatz',text:'Anlagen: Leistungsverzeichnis '+ve(fall.lv)+' als GAEB-Datei (X83) und als PDF, mit Vorbemerkungen; Pläne nach Planliste; Vertragsbedingungen.'},
+      ...(bieter.length?[{typ:'klein',text:'Verteiler: '+bieter.join(', ')}]:[]),
+      {typ:'absatz',text:'Mit freundlichen Grüßen\n'+BUERO.name+'\nim Auftrag der Bauherrschaft'}];
   }
 
   // Fragen aus den Prüfhinweisen eines Bieters, dazu feste Punkte.
@@ -243,7 +267,7 @@
       {typ:'h2',text:'Prüfung'},
       {typ:'absatz',text:'Alle Angebote wurden rechnerisch geprüft; bei Abweichungen gilt der Einheitspreis. Der Preisspiegel je Position vergleicht die Einheitspreise mit dem bepreisten Leistungsverzeichnis des Büros und untereinander.'},
       ...hinweisAbsaetze(fall),
-      {typ:'h2',text:'Kosten'},kostenTabelle(fall),
+      {typ:'h2',text:'Kosten je Kostengruppe, netto'},kostenTabelle(fall),
       {typ:'h2',text:'Vorschlag'},
       {typ:'absatz',text:'Wir schlagen vor, den Auftrag an '+b.name+(b.ort?', '+b.ort+',':'')+' zu erteilen: Auftragssumme '+euro(b.geprueftCent)+' netto, '+
         euro(brutto(b.geprueftCent,fall.lv))+' brutto.'+(b.nachlass?' Der Nachlass laut Angebot ist nicht eingerechnet; er wird vor dem Auftrag bestätigt.':'')},
@@ -269,7 +293,7 @@
       {typ:'klein',text:'Termine aus dem Vergabeterminplan des Projekts und den Angaben der Vergabe.'},
       {typ:'h2',text:'Angebote'},
       {typ:'tabelle',kopf:['Bieter','Angebot vom','Summe laut Angebot','Geprüfte Summe','Rang'],breiten:[34,16,18,18,14],rechts:[2,3],
-        zeilen:reihenfolge(fall.ps).map(({b:x,j:i})=>[x.name,angebotVom(fall,i)||'–',x.angebotCent===null?'–':euro(x.angebotCent),euro(x.geprueftCent),x.rang?String(x.rang):'unvollständig'])},
+        zeilen:reihenfolge(fall.ps).map(({b:x,j:i})=>[x.name+(x.vollstaendig?'':' (unvollständig)'),angebotVom(fall,i)||'–',x.angebotCent===null?'–':euro(x.angebotCent),euro(x.geprueftCent),x.rang?String(x.rang):'–'])},
       {typ:'h2',text:'Prüfung und Wertung'},
       {typ:'absatz',text:'Rechnerische Prüfung mit den Mengen des Leistungsverzeichnisses; bei Abweichungen gilt der Einheitspreis. Preisspiegel je Position mit dem bepreisten Leistungsverzeichnis als Bezug; auffällig sind ab drei Preisen Einheitspreise mehr als '+P.GRENZE+' % über oder unter dem Median.'},
       ...hinweisAbsaetze(fall),
@@ -291,14 +315,15 @@
       {typ:'felder',zeilen:[['Bauvorhaben',a.bauvorhaben],['Leistung',ve(fall.lv)],
         ['Auftragssumme',euro(netto)+' netto zuzüglich '+ustText(fall.lv)+' % Umsatzsteuer ('+euro(br-netto)+'), '+euro(br)+' brutto'],
         ['Vertragsart','Einheitspreisvertrag: abgerechnet wird nach Aufmaß mit den Einheitspreisen des Angebots'],
-        ['Ausführung','nach dem Bauzeitenplan des Projekts; Werk- und Montageplanung ab Auftrag'],
+        ['Ausführungsfristen',istDatum(t.ausfuehrungVon)&&istDatum(t.ausfuehrungBis)?'Beginn der Ausführung am '+deDatum(t.ausfuehrungVon)+', Fertigstellung bis '+deDatum(t.ausfuehrungBis)+
+          ' (Vertragsfristen); Werk- und Montageplanung ab Auftrag; Einzelfristen nach dem Bauzeitenplan des Projekts':'nach dem Bauzeitenplan des Projekts; Werk- und Montageplanung ab Auftrag'],
         ['Objektüberwachung',BUERO.name]]},
       {typ:'h2',text:'Vertragsbestandteile, in dieser Rangfolge'},
       {typ:'absatz',text:'1. dieses Auftragsschreiben\n2. das Leistungsverzeichnis in der Auftragsfassung (GAEB X86) mit Vorbemerkungen\n3. Ihr Angebot'+(angebotVom(fall,j)?' vom '+angebotVom(fall,j):'')+
         '\n4. die Vertragsbedingungen der Vergabeunterlagen\n5. die VOB/B in der bei Vertragsschluss geltenden Fassung'},
       {typ:'absatz',text:'Bitte bestätigen Sie den Auftrag innerhalb von 7 Kalendertagen in Textform.'},
       {typ:'absatz',text:'Mit freundlichen Grüßen'},
-      {typ:'unterschrift',links:'Bauherrschaft: '+bh.name,rechts:'Auftrag bestätigt: '+b.name+', Ort, Datum'}];
+      {typ:'unterschrift',links:'Auftraggeber: '+bh.name,rechts:'Auftrag bestätigt: '+b.name+', Ort, Datum'}];
   }
 
   function absagen(fall){
@@ -345,9 +370,11 @@
     const bloecke=dok==='bietergespraech'?bietergespraech(fall,bieter):BAUER[dok](fall);
     const zusatz=dok==='bietergespraech'?'_'+fall.ps.bieter[bieter].name:'';
     const datei=(d.datei+'_'+(fall.lv.ve?'VE'+fall.lv.ve:'LV')+zusatz).replace(/[ÄÖÜäöüß]/g,c=>({Ä:'Ae',Ö:'Oe',Ü:'Ue',ä:'ae',ö:'oe',ü:'ue',ß:'ss'}[c])).replace(/[^\w.-]+/g,'_')+'.docx';
-    return {titel:d.titel+' · '+ve(fall.lv),bloecke,fusszeile:BUERO.name+' · '+d.titel+' · '+ve(fall.lv),datei};
+    // Fußzeile kurz, damit «Seite x von y» in die Zeile passt; das Auftragsschreiben ist ein Schreiben der Bauherrschaft.
+    const kurzVe=fall.lv.ve?'VE '+fall.lv.ve:'LV';
+    return {titel:d.titel+' · '+ve(fall.lv),bloecke,fusszeile:(dok==='auftrag'?'Vorbereitet von ':'')+BUERO.name+' · '+d.titel+' · '+kurzVe,datei};
   }
 
-  return Object.freeze({BUERO,DOKUMENTE,NEBENANGEBOTE,RESERVE_KT,FRAGEN_KT,termine,pruefe,kostenstand,auftragsLv,fehlt,braucheBegruendung,feststellungen,
+  return Object.freeze({BUERO,DOKUMENTE,NEBENANGEBOTE,RESERVE_KT,FRAGEN_KT,termine,pruefe,nachlassWertung,kostenstand,auftragsLv,fehlt,braucheBegruendung,feststellungen,
     gespraechsPunkte,aufforderung,bietergespraech,vorschlag,vermerk,auftrag,absagen,auftragspreise,dokument,deDatum,plusKT});
 });
