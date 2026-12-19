@@ -26,7 +26,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (alle grün).
 - Quedó pendiente o sin probar: eine Prüfung gegen die amtlichen XSD des GAEB (nicht im Arbeitsbereich).
 - Riesgos o decisiones que necesitan a Gari: keine.
-- PR: (siehe Merge)
+- PR: #355
 
 ---
 
