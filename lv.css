@@ -1,0 +1,40 @@
+/* TBA Office · Leistungsverzeichnis (19.12.2026). Grundregeln aus kostenberechnung.css (Karten, Knöpfe, Kopf);
+   hier nur die Tabelle des LV, die Karten der Prüfung und der Druck. Farben nur aus shared/minds-design-tokens.css. */
+.lv-tab{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.lv-tab th{font-size:12px;font-weight:600;color:var(--m-ink-soft);text-align:left;padding:10px 12px;border-bottom:1px solid var(--m-border);background:var(--m-surface);position:sticky;top:0;z-index:1}
+.lv-tab td{padding:8px 12px;border-top:1px solid var(--m-border-soft);vertical-align:top}
+.lv-tab .c-oz{white-space:nowrap;width:92px}
+.lv-tab .c-menge,.lv-tab .c-ep,.lv-tab .c-gp{text-align:right;white-space:nowrap;width:120px}
+.lv-tab .c-eh{white-space:nowrap;width:58px}
+.lv-tab tr.lv-titel td{background:var(--m-surface);font-weight:700;border-top:1px solid var(--m-border)}
+.lv-tab tr.lv-titel.lv-unter td{font-weight:650}
+.lv-tab tr.lv-pos td.c-text{min-width:280px}
+.lv-tab tr.lv-pos.lv-bedarf td.c-gp{color:var(--m-ink-soft)}
+.lv-tab tr.lv-lang td{border-top:0;padding-top:0;color:var(--m-ink-soft);white-space:pre-line;font-size:13px;line-height:1.55}
+.lv-tab tfoot td{font-weight:700;border-top:1px solid var(--m-border)}
+.lv-tab tfoot tr.lv-fuss-leise td{font-weight:500;color:var(--m-ink-soft);border-top:0}
+.lv-kurz{all:unset;cursor:pointer;display:inline}
+.lv-kurz:hover{text-decoration:underline}
+.lv-kurz:focus-visible{outline:2px solid var(--m-focus);outline-offset:2px;border-radius:4px}
+.lv-kurz[aria-expanded="true"]{font-weight:600}
+.lv-art{margin-left:8px;font-size:11.5px;padding:3px 7px}
+.lv-abw{color:var(--m-attention)}
+.lv-karten{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;margin:0 0 16px}
+.lv-karten .card{padding:18px 20px}
+.lv-karten h2{font-size:16px;margin:0 0 8px}
+.lv-mini{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.lv-mini td,.lv-mini th{padding:5px 0;border-top:1px solid var(--m-border-soft);text-align:left}
+.lv-mini th{font-weight:600;color:var(--m-ink-soft);border-top:0}
+.lv-mini .z{text-align:right;white-space:nowrap}
+.lv-liste{margin:0;padding:0;list-style:none;display:grid;gap:6px;font-size:13px}
+.lv-liste li.att{color:var(--m-attention)}
+.lv-vorbem{white-space:pre-line;font-size:13px;color:var(--m-ink-soft);line-height:1.55;margin:0}
+.lv-datei{display:none}
+.ohne-preise .c-ep,.ohne-preise .c-gp,.ohne-preise .lv-nur-preis{display:none}
+@media print{
+  .kb{padding:0}
+  .kb-back,.kb-actions,.lv-no-print{display:none!important}
+  .lv-tab th{position:static}
+  .card{border:0}
+  .lv-tab tr{break-inside:avoid}
+}

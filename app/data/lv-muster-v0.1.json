@@ -1,0 +1,615 @@
+{
+ "id": "tba-lv-muster",
+ "version": "0.1",
+ "stand": "2026-12-19",
+ "hinweis": "Eigene, herstellerneutrale Texte des Büros für die Muster-Villa (750 m² BGF). Mengen und Einheitspreise sind erfundene Richtwerte des Musters, kein Angebot.",
+ "lvs": [
+  {
+   "schema": "tba.office.lv.v1",
+   "titel": "Fenster und Außentüren",
+   "ve": "05",
+   "gewerke": [
+    "FE"
+   ],
+   "stand": "2026-12-19",
+   "waehrung": "EUR",
+   "ustProzent": "19",
+   "gliederung": {
+    "stufen": [
+     2
+    ],
+    "position": 4
+   },
+   "vorbemerkungen": "Grundlage ist die Ausführungsplanung mit dem in den Vergabeunterlagen genannten Planstand; Maße am Bau nehmen.\nAlle Elemente nach der Bemusterung mit der Bauherrschaft: Holzart, Oberflächen, Farbtöne, Beschläge und Griffe.\nWärmeschutz: Nachweis des Wärmedurchgangskoeffizienten je Element (Uw) mit dem Angebot; Werte der Positionen sind Höchstwerte.\nMontage nach den anerkannten Regeln der Technik, innen luftdicht, außen schlagregendicht und diffusionsoffen; Montageplanung vor der Fertigung zur Freigabe.\nSchnittstellen: Sonnenschutz (eigene Vergabeeinheit) mit Führungsschienen und Revisionsöffnungen abstimmen; Putz und Spengler schließen an die Anschlussbänder an.\nZur Abnahme: Pflege- und Wartungsanleitung, Wartungsplan, Nachweise der Verglasung und der Montage.",
+   "bereiche": [
+    {
+     "id": "b1",
+     "titel": "Allgemeine Leistungen",
+     "vorbemerkung": "",
+     "positionen": [
+      {
+       "id": "p2",
+       "oz": "0010",
+       "kurztext": "Baustelleneinrichtung",
+       "langtext": "Einrichten, Vorhalten und Räumen der Baustelle für die Leistungen dieses LV, einschließlich Lagerung der Elemente und Abfuhr der Verpackung.",
+       "menge": "1",
+       "einheit": "psch",
+       "ep": "3500",
+       "art": "pauschal",
+       "kg": "391",
+       "herkunft": {
+        "art": "richtwert",
+        "text": "Richtwert des Musters (erfunden)"
+       }
+      },
+      {
+       "id": "p3",
+       "oz": "0020",
+       "kurztext": "Aufmaß am Bau, Werk- und Montageplanung",
+       "langtext": "Aufmaß aller Öffnungen am Bau, Werkplanung der Elemente und Montageplanung der Anschlüsse in Grundriss und Schnitt, zur Freigabe vor der Fertigung.",
+       "menge": "1",
+       "einheit": "psch",
+       "ep": "4800",
+       "art": "pauschal",
+       "kg": "334",
+       "herkunft": {
+        "art": "richtwert",
+        "text": "Richtwert des Musters (erfunden)"
+       }
+      },
+      {
+       "id": "p4",
+       "oz": "0030",
+       "kurztext": "Bemusterung",
+       "langtext": "Musterecke Rahmen und Flügel mit Oberfläche innen und außen, Beschlag und Griff; Vorstellung im Bemusterungstermin.",
+       "menge": "1",
+       "einheit": "psch",
+       "ep": "1200",
+       "art": "pauschal",
+       "kg": "334",
+       "herkunft": {
+        "art": "richtwert",
+        "text": "Richtwert des Musters (erfunden)"
+       }
+      },
+      {
+       "id": "p5",
+       "oz": "0040",
+       "kurztext": "Schutz bis zur Abnahme und Endreinigung",
+       "langtext": "Schutz der eingebauten Elemente bis zur Abnahme, Entfernen der Schutzfolien, Reinigung von Rahmen und Glas.",
+       "menge": "1",
+       "einheit": "psch",
+       "ep": "1900",
+       "art": "pauschal",
+       "kg": "334",
+       "herkunft": {
+        "art": "richtwert",
+        "text": "Richtwert des Musters (erfunden)"
+       }
+      }
+     ],
+     "oz": "01"
+    },
+    {
+     "id": "b6",
+     "titel": "Fenster",
+     "vorbemerkung": "",
+     "positionen": [
+      {
+       "id": "p7",
+       "oz": "0010",
+       "kurztext": "Fenster Holz-Aluminium, einflügelig, Dreh-Kipp",
+       "langtext": "Fenster aus Holz mit äußerer Aluminium-Deckschale, einflügelig, Dreh-Kipp.\nHolz nach Bemusterung, innen lackiert nach Farbkonzept; Aluminium außen pulverbeschichtet, Farbton nach Bemusterung.\nVerglasung: Dreifach-Wärmedämmglas, Ug höchstens 0,6 W/(m²K), warme Kante; Uw des Elements höchstens 0,85 W/(m²K).\nBeschlag verdeckt liegend, Fehlbedienungssperre; Griff nach Bemusterung.\nGröße etwa 1,01 × 1,51 m, genaue Maße nach Aufmaß am Bau.",
+       "menge": "16",
+       "einheit": "St",
+       "ep": "1580",
+       "art": "normal",
+       "kg": "334",
+       "herkunft": {
+        "art": "richtwert",
+        "text": "Richtwert des Musters (erfunden)"
+       }
+      },
+      {
+       "id": "p8",
+       "oz": "0020",
+       "kurztext": "Fenster Holz-Aluminium, zweiflügelig mit Stulp",
+       "langtext": "Wie Position 02.0010, zweiflügelig mit Stulp, ein Flügel Dreh-Kipp, ein Flügel Dreh.\nGröße etwa 1,76 × 1,51 m.",
+       "menge": "12",
+       "einheit": "St",
+       "ep": "2650",
+       "art": "normal",
+       "kg": "334",
+       "herkunft": {
+        "art": "richtwert",
+        "text": "Richtwert des Musters (erfunden)"
+       }
+      },
+      {
+       "id": "p9",
+       "oz": "0030",
+       "kurztext": "Festverglasung bodentief",
+       "langtext": "Festverglasung in Holz-Aluminium-Rahmen, bodentief, Anschluss an die Bodenplatte nach Detail.\nVerglasung innen Verbundsicherheitsglas (absturzsichernd nach Statik), Ug höchstens 0,6 W/(m²K).\nGröße etwa 2,51 × 2,76 m.",
+       "menge": "8",
+       "einheit": "St",
+       "ep": "4900",
+       "art": "normal",
+       "kg": "334",
+       "herkunft": {
+        "art": "richtwert",
+        "text": "Richtwert des Musters (erfunden)"
+       }
+      },
+      {
+       "id": "p10",
+       "oz": "0040",
+       "kurztext": "Fenster Bad, einflügelig, Kipp, Ornamentglas",
+       "langtext": "Wie Position 02.0010, Öffnungsart Kipp, Verglasung mit satiniertem Glas innen.\nGröße etwa 0,88 × 1,01 m.",
+       "menge": "5",
+       "einheit": "St",
+       "ep": "1090",
+       "art": "normal",
+       "kg": "334",
+       "herkunft": {
+        "art": "richtwert",
+        "text": "Richtwert des Musters (erfunden)"
+       }
+      }
+     ],
+     "oz": "02"
+    },
+    {
+     "id": "b11",
+     "titel": "Fenstertüren und Hebe-Schiebe-Türen",
+     "vorbemerkung": "",
+     "positionen": [
+      {
+       "id": "p12",
+       "oz": "0010",
+       "kurztext": "Fenstertür einflügelig, Dreh-Kipp",
+       "langtext": "Wie Position 02.0010 als Fenstertür, mit Bodenschwelle nach Detail.\nGröße etwa 1,01 × 2,51 m.",
+       "menge": "6",
+       "einheit": "St",
+       "ep": "2350",
+       "art": "normal",
+       "kg": "334",
+       "herkunft": {
+        "art": "richtwert",
+        "text": "Richtwert des Musters (erfunden)"
+       }
+      },
+      {
+       "id": "p13",
+       "oz": "0020",
+       "kurztext": "Hebe-Schiebe-Tür, ein Schiebe- und ein Festflügel",
+       "langtext": "Hebe-Schiebe-Tür in Holz-Aluminium, ein Schiebeflügel und ein Festflügel, Schwelle mit thermischer Trennung.\nVerglasung Dreifach-Wärmedämmglas, innen Verbundsicherheitsglas; Uw höchstens 0,9 W/(m²K).\nGröße etwa 4,51 × 2,76 m; Gewicht der Flügel in der Montageplanung angeben.",
+       "menge": "4",
+       "einheit": "St",
+       "ep": "16500",
+       "art": "normal",
+       "kg": "334",
+       "herkunft": {
+        "art": "richtwert",
+        "text": "Richtwert des Musters (erfunden)"
+       }
+      },
+      {
+       "id": "p14",
+       "oz": "0030",
+       "kurztext": "Zulage barrierearme Schwelle",
+       "langtext": "Zulage zu den Positionen 03.0010 und 03.0020 für eine Schwelle mit höchstens 20 mm Höhe, mit Entwässerung nach Detail.",
+       "menge": "10",
+       "einheit": "St",
+       "ep": "420",
+       "art": "normal",
+       "kg": "334",
+       "herkunft": {
+        "art": "richtwert",
+        "text": "Richtwert des Musters (erfunden)"
+       }
+      }
+     ],
+     "oz": "03"
+    },
+    {
+     "id": "b15",
+     "titel": "Außentüren",
+     "vorbemerkung": "",
+     "positionen": [
+      {
+       "id": "p16",
+       "oz": "0010",
+       "kurztext": "Haustür mit Seitenteil",
+       "langtext": "Haustür in Holz-Aluminium mit verglastem Seitenteil, Türblatt flächenbündig nach Bemusterung.\nMehrfachverriegelung, Sicherheitsbeschlag Widerstandsklasse RC 2, Vorbereitung für das Zutrittssystem der Elektroplanung.\nGröße etwa 2,01 × 2,51 m.",
+       "menge": "1",
+       "einheit": "St",
+       "ep": "12500",
+       "art": "normal",
+       "kg": "334",
+       "herkunft": {
+        "art": "richtwert",
+        "text": "Richtwert des Musters (erfunden)"
+       }
+      },
+      {
+       "id": "p17",
+       "oz": "0020",
+       "kurztext": "Nebeneingangstür Technikraum",
+       "langtext": "Außentür aus Aluminium mit thermischer Trennung, Türblatt geschlossen, Drückergarnitur und Profilzylinder nach Schließplan.\nGröße etwa 1,01 × 2,13 m.",
+       "menge": "1",
+       "einheit": "St",
+       "ep": "3200",
+       "art": "normal",
+       "kg": "334",
+       "herkunft": {
+        "art": "richtwert",
+        "text": "Richtwert des Musters (erfunden)"
+       }
+      }
+     ],
+     "oz": "04"
+    },
+    {
+     "id": "b18",
+     "titel": "Anschlüsse und Fensterbänke",
+     "vorbemerkung": "",
+     "positionen": [
+      {
+       "id": "p19",
+       "oz": "0010",
+       "kurztext": "Anschluss innen, luftdicht",
+       "langtext": "Luftdichter Anschluss der Elemente an den Baukörper mit Fugenband, raumseitig, umlaufend.",
+       "menge": "300",
+       "einheit": "m",
+       "ep": "14.5",
+       "art": "normal",
+       "kg": "334",
+       "herkunft": {
+        "art": "richtwert",
+        "text": "Richtwert des Musters (erfunden)"
+       }
+      },
+      {
+       "id": "p20",
+       "oz": "0020",
+       "kurztext": "Anschluss außen, schlagregendicht",
+       "langtext": "Schlagregendichter, diffusionsoffener Anschluss außen, umlaufend; Übergabe an Putz und Spengler.",
+       "menge": "300",
+       "einheit": "m",
+       "ep": "12.8",
+       "art": "normal",
+       "kg": "334",
+       "herkunft": {
+        "art": "richtwert",
+        "text": "Richtwert des Musters (erfunden)"
+       }
+      },
+      {
+       "id": "p21",
+       "oz": "0030",
+       "kurztext": "Vorwandmontage mit Montagezarge",
+       "langtext": "Montage der Elemente in der Dämmebene auf Montagezarge oder -winkeln nach Montageplanung, einschließlich Befestigung und Lastabtrag.",
+       "menge": "220",
+       "einheit": "m",
+       "ep": "48",
+       "art": "normal",
+       "kg": "334",
+       "herkunft": {
+        "art": "richtwert",
+        "text": "Richtwert des Musters (erfunden)"
+       }
+      },
+      {
+       "id": "p22",
+       "oz": "0040",
+       "kurztext": "Fensterbank außen, Aluminium",
+       "langtext": "Fensterbank aus Aluminium, pulverbeschichtet, Ausladung bis 280 mm, mit Endstücken und Gefälle, Anschluss an die Fensterbankanschlussprofile.",
+       "menge": "48",
+       "einheit": "m",
+       "ep": "96",
+       "art": "normal",
+       "kg": "334",
+       "herkunft": {
+        "art": "richtwert",
+        "text": "Richtwert des Musters (erfunden)"
+       }
+      }
+     ],
+     "oz": "05"
+    },
+    {
+     "id": "b23",
+     "titel": "Bedarfs- und Zulagepositionen",
+     "vorbemerkung": "",
+     "positionen": [
+      {
+       "id": "p24",
+       "oz": "0010",
+       "kurztext": "Zulage Sicherheitsbeschlag RC 2, Fenster im Erdgeschoss",
+       "langtext": "Zulage zu den Fenstern im Erdgeschoss für Beschlag und Verglasung der Widerstandsklasse RC 2; nur auf Anordnung.",
+       "menge": "12",
+       "einheit": "St",
+       "ep": "240",
+       "art": "bedarf",
+       "kg": "334",
+       "herkunft": {
+        "art": "richtwert",
+        "text": "Richtwert des Musters (erfunden)"
+       }
+      },
+      {
+       "id": "p25",
+       "oz": "0020",
+       "kurztext": "Zulage Schallschutzverglasung",
+       "langtext": "Zulage für Verglasung mit erhöhtem Schallschutz; nur auf Anordnung.",
+       "menge": "20",
+       "einheit": "m²",
+       "ep": "68",
+       "art": "bedarf",
+       "kg": "334",
+       "herkunft": {
+        "art": "richtwert",
+        "text": "Richtwert des Musters (erfunden)"
+       }
+      },
+      {
+       "id": "p26",
+       "oz": "0030",
+       "kurztext": "Insektenschutz-Drehrahmen",
+       "langtext": "Insektenschutz als Drehrahmen, Rahmen pulverbeschichtet im Farbton der Fenster; nur auf Anordnung.",
+       "menge": "10",
+       "einheit": "St",
+       "ep": "180",
+       "art": "bedarf",
+       "kg": "334",
+       "herkunft": {
+        "art": "richtwert",
+        "text": "Richtwert des Musters (erfunden)"
+       }
+      }
+     ],
+     "oz": "06"
+    },
+    {
+     "id": "b27",
+     "titel": "Stundenlohnarbeiten",
+     "vorbemerkung": "",
+     "positionen": [
+      {
+       "id": "p28",
+       "oz": "0010",
+       "kurztext": "Stundenlohn Facharbeiter",
+       "langtext": "Stundenlohnarbeiten nur nach vorheriger Anordnung durch die Bauleitung; Stundenzettel täglich zur Bestätigung.",
+       "menge": "16",
+       "einheit": "h",
+       "ep": "68",
+       "art": "bedarf",
+       "kg": "334",
+       "herkunft": {
+        "art": "richtwert",
+        "text": "Richtwert des Musters (erfunden)"
+       }
+      },
+      {
+       "id": "p29",
+       "oz": "0020",
+       "kurztext": "Stundenlohn Helfer",
+       "langtext": "Wie Position 07.0010.",
+       "menge": "16",
+       "einheit": "h",
+       "ep": "52",
+       "art": "bedarf",
+       "kg": "334",
+       "herkunft": {
+        "art": "richtwert",
+        "text": "Richtwert des Musters (erfunden)"
+       }
+      }
+     ],
+     "oz": "07"
+    }
+   ],
+   "stlb": [
+    "026"
+   ],
+   "projekt": {
+    "name": "Muster-Villa",
+    "nummer": "Muster"
+   },
+   "kostenvorgaben": {
+    "334": "260000",
+    "391": "4000"
+   }
+  },
+  {
+   "schema": "tba.office.lv.v1",
+   "titel": "Innentüren",
+   "ve": "16",
+   "gewerke": [
+    "IT"
+   ],
+   "stand": "2026-12-19",
+   "waehrung": "EUR",
+   "ustProzent": "19",
+   "gliederung": {
+    "stufen": [
+     2
+    ],
+    "position": 4
+   },
+   "vorbemerkungen": "Grundlage ist die Ausführungsplanung (Türliste) mit dem in den Vergabeunterlagen genannten Planstand; Maße am Bau nehmen.\nModell, Oberfläche, Zargen und Beschläge nach der Bemusterung mit der Bauherrschaft.\nZargen erst nach dem Spachteln des Trockenbaus und vor dem Malerschluss; Türblätter nach der Schlussbeschichtung.\nSchließung nach dem Schließplan der Vergabeeinheit Schließanlage; Türen für Profilzylinder vorbereitet.",
+   "bereiche": [
+    {
+     "id": "b1",
+     "titel": "Allgemeine Leistungen",
+     "vorbemerkung": "",
+     "positionen": [
+      {
+       "id": "p2",
+       "oz": "0010",
+       "kurztext": "Baustelleneinrichtung",
+       "langtext": "Einrichten, Vorhalten und Räumen der Baustelle für die Leistungen dieses LV.",
+       "menge": "1",
+       "einheit": "psch",
+       "ep": "1500",
+       "art": "pauschal",
+       "kg": "391",
+       "herkunft": {
+        "art": "richtwert",
+        "text": "Richtwert des Musters (erfunden)"
+       }
+      },
+      {
+       "id": "p3",
+       "oz": "0020",
+       "kurztext": "Aufmaß am Bau und Werkplanung",
+       "langtext": "Aufmaß aller Öffnungen am Bau und Werkplanung nach Türliste, zur Freigabe vor der Fertigung.",
+       "menge": "1",
+       "einheit": "psch",
+       "ep": "1600",
+       "art": "pauschal",
+       "kg": "344",
+       "herkunft": {
+        "art": "richtwert",
+        "text": "Richtwert des Musters (erfunden)"
+       }
+      }
+     ],
+     "oz": "01"
+    },
+    {
+     "id": "b4",
+     "titel": "Innentüren",
+     "vorbemerkung": "",
+     "positionen": [
+      {
+       "id": "p5",
+       "oz": "0010",
+       "kurztext": "Innentür flächenbündig, Holz lackiert",
+       "langtext": "Innentür mit flächenbündigem Türblatt, Röhrenspan, Oberfläche lackiert nach Farbkonzept, Blockzarge, verdeckt liegende Bänder, Magnetschloss.\nGröße etwa 0,885 × 2,135 m (Rohbaumaß).",
+       "menge": "24",
+       "einheit": "St",
+       "ep": "1180",
+       "art": "normal",
+       "kg": "344",
+       "herkunft": {
+        "art": "richtwert",
+        "text": "Richtwert des Musters (erfunden)"
+       }
+      },
+      {
+       "id": "p6",
+       "oz": "0020",
+       "kurztext": "Innentür raumhoch",
+       "langtext": "Wie Position 02.0010, raumhoch ohne Sturz, Zarge bis zur Decke.\nGröße etwa 0,885 × 2,60 m.",
+       "menge": "8",
+       "einheit": "St",
+       "ep": "1640",
+       "art": "normal",
+       "kg": "344",
+       "herkunft": {
+        "art": "richtwert",
+        "text": "Richtwert des Musters (erfunden)"
+       }
+      },
+      {
+       "id": "p7",
+       "oz": "0030",
+       "kurztext": "Schiebetür in der Wand laufend",
+       "langtext": "Schiebetür in Wandtasche (Einbaukasten durch den Trockenbau), Türblatt wie Position 02.0010, Soft-Close.",
+       "menge": "3",
+       "einheit": "St",
+       "ep": "2350",
+       "art": "normal",
+       "kg": "344",
+       "herkunft": {
+        "art": "richtwert",
+        "text": "Richtwert des Musters (erfunden)"
+       }
+      },
+      {
+       "id": "p8",
+       "oz": "0040",
+       "kurztext": "Ganzglastür Wellness",
+       "langtext": "Ganzglastür aus Einscheibensicherheitsglas, satiniert, Beschläge Edelstahl gebürstet, für feuchte Räume geeignet.",
+       "menge": "2",
+       "einheit": "St",
+       "ep": "1950",
+       "art": "normal",
+       "kg": "344",
+       "herkunft": {
+        "art": "richtwert",
+        "text": "Richtwert des Musters (erfunden)"
+       }
+      }
+     ],
+     "oz": "02"
+    },
+    {
+     "id": "b9",
+     "titel": "Zulagen und Bedarfspositionen",
+     "vorbemerkung": "",
+     "positionen": [
+      {
+       "id": "p10",
+       "oz": "0010",
+       "kurztext": "Zulage Schallschutz Schlafräume",
+       "langtext": "Zulage für Schallschutztüren der Schlafräume mit absenkbarer Bodendichtung.",
+       "menge": "6",
+       "einheit": "St",
+       "ep": "260",
+       "art": "normal",
+       "kg": "344",
+       "herkunft": {
+        "art": "richtwert",
+        "text": "Richtwert des Musters (erfunden)"
+       }
+      },
+      {
+       "id": "p11",
+       "oz": "0020",
+       "kurztext": "Zulage Rauchschutz Technikraum",
+       "langtext": "Zulage für eine Rauchschutztür zum Technikraum mit Obentürschließer; nur auf Anordnung.",
+       "menge": "1",
+       "einheit": "St",
+       "ep": "780",
+       "art": "bedarf",
+       "kg": "344",
+       "herkunft": {
+        "art": "richtwert",
+        "text": "Richtwert des Musters (erfunden)"
+       }
+      },
+      {
+       "id": "p12",
+       "oz": "0030",
+       "kurztext": "Stundenlohn Facharbeiter",
+       "langtext": "Stundenlohnarbeiten nur nach vorheriger Anordnung durch die Bauleitung.",
+       "menge": "8",
+       "einheit": "h",
+       "ep": "62",
+       "art": "bedarf",
+       "kg": "344",
+       "herkunft": {
+        "art": "richtwert",
+        "text": "Richtwert des Musters (erfunden)"
+       }
+      }
+     ],
+     "oz": "03"
+    }
+   ],
+   "stlb": [
+    "027"
+   ],
+   "projekt": {
+    "name": "Muster-Villa",
+    "nummer": "Muster"
+   },
+   "kostenvorgaben": {
+    "344": "60000",
+    "391": "1500"
+   }
+  }
+ ]
+}
