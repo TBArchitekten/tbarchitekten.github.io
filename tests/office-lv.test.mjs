@@ -149,7 +149,7 @@ test('Werkzeug: eigene Seite mit Tokens zuerst, Karte unter Werkzeuge, im Werkze
   assert.ok(html.indexOf('shared/minds-design-tokens.css')<html.indexOf('kostenberechnung.css'));
   assert.match(html,/<script src="\.\/lv-kern\.js\?v=3"><\/script>\n<script src="\.\/preisspiegel-kern\.js\?v=1"><\/script>\n<script src="\.\/vergabe-dokumente\.js\?v=1"><\/script>\n<script src="\.\/projektdokumente-export\.js\?v=office6"><\/script>\n<script src="\.\/lv\.js\?v=3"><\/script>/);
   assert.match(js,/const IM_REITER=window\.self!==window\.top&&window\.name!=='tba-werkzeug';/);
-  assert.match(js,/const MUSTER_URL='\.\/app\/data\/lv-muster-v0\.1\.json\?v=2',ANGEBOTE_ORDNER='\.\/app\/data\/lv-muster-angebote\/',ANGEBOTE_V='\?v=1';/);
+  assert.match(js,/const MUSTER_URL='\.\/app\/data\/lv-muster-v0\.1\.json\?v=3',ANGEBOTE_ORDNER='\.\/app\/data\/lv-muster-angebote\/',ANGEBOTE_V='\?v=1';/);
   assert.match(shell,/id="officeToolsLV" aria-label="Leistungsverzeichnis öffnen"/);
   assert.match(op,/getElementById\('officeToolsLV'\)\?\.addEventListener\('click',\(\)=>werkzeugOeffnen\('\.\.\/lv\.html'\)\);/);
   assert.match(wz,/'projekt-hub\.html','lv\.html'\]\)/);

@@ -8,7 +8,7 @@
 // Ausführungsplanung und dem Datenpool. Kostenvorgaben: die Kostengruppen des Musters, ebenfalls erfunden.
 
 import {createRequire} from 'node:module';
-import {MUSTER as VERGABE} from '../vergabe/muster.mjs';
+import {MUSTER as VERGABE,BAUZEITENPLAN} from '../vergabe/muster.mjs';
 const require=createRequire(import.meta.url);
 const L=require('../../lv-kern.js'),V=require('../../vergabe.js');
 
@@ -120,9 +120,16 @@ const PROJEKTANGABEN={bauvorhaben:'Neubau einer Villa (Muster), rund 750 m² BGF
 // Termine je Vergabeeinheit aus dem Muster-Vergabeterminplan (scripts/vergabe/muster.mjs), für die Vergabeübersicht und
 // die Bürovorlagen.
 const schritt=(ve,k)=>VERGABE.tasks.find(t=>t.id==='ve'+ve+'_'+k)||{};
+// Ausführung je Vergabeeinheit: die Vorgänge ihrer Gewerke im Bauzeitenplan, aus dem der Vergabeterminplan gerechnet ist
+// (Ids mit t, ohne Entscheidung, Vergabe und Lieferung).
+const ausfuehrung=gewerke=>{
+  const t=BAUZEITENPLAN.tasks.filter(x=>(gewerke||[]).includes(x.gewerk)&&/^t\d/.test(x.id)&&x.start&&x.end);
+  return t.length?{von:t.map(x=>x.start).sort()[0],bis:t.map(x=>x.end).sort().at(-1)}:{von:'',bis:''};
+};
 const VERGABEPLAN=V.uebersicht(VERGABE).map(u=>({ve:u.ve,titel:u.titel,gewerke:u.gewerke,lvBeginn:u.lvBeginn,
   freigabe:schritt(u.ve,'fr').end||'',versand:u.versand,angebotsabgabe:u.angebotsabgabe,pruefungBis:schritt(u.ve,'pw').end||'',
   vorschlag:u.vorschlag,vergabeentscheidung:schritt(u.ve,'en').end||'',auftrag:u.auftrag,bedarf:u.bedarf,bindefristKT:u.bindefristKT,
+  ausfuehrungVon:ausfuehrung(u.gewerke).von,ausfuehrungBis:ausfuehrung(u.gewerke).bis,
   entscheidungen:(u.entscheidungen||[]).map(e=>({name:e.name,datum:e.datum}))}));
 
 export const MUSTER={id:'tba-lv-muster',version:'0.1',stand:'2026-12-19',
