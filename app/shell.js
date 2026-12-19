@@ -133,6 +133,12 @@ document.body.innerHTML = `
           <span><strong>Muster-Planner</strong><small>Die Musteraufgaben der LPH 3 je Abgabe, mit Prüfpunkten, Codes und der Anleitung zu jeder Karte. Entwurf v0.3.6 · 7 Abgabe-Buckets · 52 TBA-Aufgaben · schreibgeschützte Vorlage.</small></span>
           <span class="office-tools-arrow" aria-hidden="true">›</span>
         </button>
+        <!-- Muster-Planner LPH 6 und 7 (19.12.2026): die Aufgaben der Vergabe je Schritt, passend zum Muster-Vergabeterminplan. -->
+        <button type="button" class="office-tools-card" id="officeToolsMusterPlannerVergabe" aria-label="Muster-Planner LPH 6 und 7 öffnen">
+          <span class="office-tools-symbol" aria-hidden="true">${NAV_ICONS.planner}</span>
+          <span><strong>Muster-Planner LPH 6 und 7</strong><small>Die Aufgaben der Vergabe je Schritt, mit Prüfpunkten, für jede Vergabeeinheit des Vergabeterminplans. Entwurf v0.1 · 6 Schritte · 24 Aufgaben · schreibgeschützte Vorlage.</small></span>
+          <span class="office-tools-arrow" aria-hidden="true">›</span>
+        </button>
         <button type="button" class="office-tools-card" id="officeToolsKosten" aria-label="Kostenberechnung öffnen">
           <span class="office-tools-symbol" aria-hidden="true">${NAV_ICONS.kosten}</span>
           <span><strong>Kostenberechnung</strong><small>Nach DIN 276 bis zur 3. Ebene: Mengen aus Archicad, Kennwerte mit Herkunft, Vergleich mit der Kostenschätzung und Bericht für die Kostenbesprechung.</small></span>

@@ -109,6 +109,31 @@ test('Desktop Muster uses the real work-bucket + work-task-card + canonical task
  }finally{await page.close()}
 });
 
+// Muster-Planner LPH 6 und 7 (19.12.2026): dieselbe Ansicht mit der Aufgabenbibliothek der Vergabe.
+test('Muster LPH 6 und 7: sechs Schritte, 24 Karten, Prüfpunkte und Einordnung, nur Ansicht',async()=>{
+ const page=await browser.newPage({viewport:{width:1440,height:900}});
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ try{
+   await page.goto(url().replace('muster=LPH3','muster=LPH6'));
+   await page.locator('[data-work-task="L7.PRS.1"]').waitFor({state:'attached'});
+   assert.equal(await page.locator('.work-bucket').count(),6);
+   assert.equal(await page.locator('.work-task-card').count(),24);
+   assert.match(await page.locator('#workProjectTitle').innerText(),/Muster-Planner.*LPH 6 und 7/);
+   assert.match(await page.locator('.work-bucket').nth(4).innerText(),/Prüfen und werten/);
+   assert.equal(await page.locator('[data-work-add-bucket],[data-work-add-task]').count(),0);
+   await page.locator('[data-work-task="L7.PRS.1"]').click();
+   assert.equal(await page.locator('.minds-task-detail.is-muster-readonly').count(),1);
+   assert.match(await page.locator('#taskDetailTitle').inputValue(),/Preisspiegel je Position/);
+   assert.match(await page.locator('#taskDetailProfessionalContext').inputValue(),/HOAI Anlage 10\.1, LPH 7 c/);
+   assert.match(await page.locator('#taskDetailPSP').inputValue(),/je VE: Prüfen und werten/);
+   assert.equal(await page.locator('.minds-task-check-row').count(),4);
+   assert.equal(await page.locator('#taskDetailComplete').isDisabled(),true);
+   assert.equal(await page.locator('.minds-task-office-codes').count(),0,'keine Codes der LPH 3');
+   assert.deepEqual(await page.evaluate(()=>window.__dbWrites),[]);
+   assert.deepEqual(errors,[]);
+ }finally{await page.close()}
+});
+
 test('Mobile Muster retains original Planner list switch and read-only detail',async()=>{
  const page=await browser.newPage({viewport:{width:390,height:760}});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));

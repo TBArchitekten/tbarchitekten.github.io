@@ -45,6 +45,7 @@ TBA Office ist die interne Seite von Titus Bernhard Architekten (GitHub Pages, �
 **Muster-Planner und Aufgabenbibliothek LPH 3**
 - **Aufgabenbibliothek LPH 3 v0.3.6** (Entwurf, 7 Abgabe-Buckets, 52 Karten, 365 Prüfpunkte; Codes `L3.<Objekt>.<Zustand>`; Daten `app/data/muster-planner-lph3-v0.3.json`, erzeugt aus `scripts/lph3-bibliothek/`, nie von Hand). Beschreibung `docs/LPH3-AUFGABENBIBLIOTHEK-v0.3.md`.
 - Muster-Planner als eigenes Werkzeug (nur Ansicht) unter Werkzeuge.
+- **Aufgabenbibliothek LPH 6 und 7 v0.1** (seit 19.12.2026, Entwurf): 6 Schritte der Vergabe als Buckets, 24 Karten, 110 Prüfpunkte, Codes `L6.`/`L7.<Objekt>.<Nr>`; jede der 14 Grundleistungen und jeder Vorgang des Büros im Muster-Vergabeterminplan hat eine Karte. Daten `app/data/muster-planner-lph67-v0.1.json` aus `scripts/lph67-bibliothek/bibliothek.mjs` (nie von Hand), Hinweise `docs/LPH67-AUFGABENBIBLIOTHEK.md`. Werkzeug «Muster-Planner LPH 6 und 7» (`muster-planner-lph67.html` → Work, `muster=LPH6`), nur Ansicht.
 - **Anleitung zum Planner LPH 3** `planner-lph3-hilfe.html` (gebaut mit `scripts/muster-lph3/build_anleitung.mjs`), mit Tabelle «Alle Codes» (`#alle-codes`); `shared/codes-lph3.js` erklärt und verlinkt jeden Code in Karten und Listen.
 - Musterabgleich: neue Fassungen eines Prüfpunkts schlägt die Nacht der Projektleitung laufender Projekte vor (`docs/OFFICE-MUSTERABGLEICH.md`).
 
