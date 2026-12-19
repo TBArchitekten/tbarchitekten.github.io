@@ -1,6 +1,6 @@
 # Leistungsverzeichnis (LV) · Werkzeug und GAEB
 
-Stand: 19.12.2026 · v0.3 (Preisspiegel je Position, Vergabe abschließen). Seite `lv.html` (Werkzeuge → «Leistungsverzeichnis»), Logik in `lv-kern.js`, `preisspiegel-kern.js` und `vergabe-dokumente.js`, Muster aus `scripts/lv-muster/muster.mjs` nach `app/data/lv-muster-v0.1.json` und `scripts/lv-muster/angebote.mjs` nach `app/data/lv-muster-angebote/` (nie von Hand).
+Stand: 19.12.2026 · v0.4 (Vergaben im Projekt: gespeichert, LV bearbeiten, Stände). Seite `lv.html` (Werkzeuge → «Leistungsverzeichnis»), Logik in `lv-kern.js`, `preisspiegel-kern.js`, `vergabe-dokumente.js` und `vergabe-stand.js`, Muster aus `scripts/lv-muster/muster.mjs` nach `app/data/lv-muster-v0.1.json` und `scripts/lv-muster/angebote.mjs` nach `app/data/lv-muster-angebote/` (nie von Hand).
 
 ## Was v0.1 kann
 
@@ -16,7 +16,7 @@ Stand: 19.12.2026 · v0.3 (Preisspiegel je Position, Vergabe abschließen). Seit
 - **Jede GAEB-DA-XML-Datei öffnen** (X81 bis X86, auch 3.2), etwa Angebote der Bieter (X84). Gezeigt werden:
   - Bieter, Einheitspreise und Gesamtbeträge;
   - die rechnerische Prüfung: Gesamtbetrag im Angebot gegen Menge × Einheitspreis, Summe im Angebot gegen gerechnet.
-- Nichts wird gespeichert; eine geöffnete Datei bleibt im Browserfenster.
+- Muster und geöffnete Dateien werden nicht gespeichert; eine geöffnete Datei bleibt im Browserfenster. Gespeichert werden die Vergaben im Projekt (unten).
 
 ## Preisspiegel je Position (HOAI LPH 7 b und c)
 
@@ -56,7 +56,7 @@ Erfundene Bieter zu den Muster-LVs; Datum ist die Angebotsabgabe im Muster-Verga
 ## Vergabe abschließen (HOAI LPH 6 f, 7 b bis h)
 
 - Im LV oder im Preisspiegel «Vergabe». Direkt: `lv.html?muster=05&vergabe`, mit `=muster` gleich mit den Muster-Angeboten.
-- **Angaben:** Bauvorhaben, Bauherrschaft mit Anschrift, Verfahren, Nebenangebote, Termine und der Vorschlag mit Begründung. Beim Muster aus `projektangaben` und `vergabeplan` der Muster-Daten (Termine aus dem Muster-Vergabeterminplan); sonst einzutragen. Nichts wird gespeichert; die Angaben bleiben, solange das Fenster offen ist.
+- **Angaben:** Bauvorhaben, Bauherrschaft mit Anschrift, Verfahren, Nebenangebote, Termine und der Vorschlag mit Begründung. Beim Muster aus `projektangaben` und `vergabeplan` der Muster-Daten (Termine aus dem Muster-Vergabeterminplan); sonst einzutragen. Beim Muster und bei einer geöffneten Datei bleiben die Angaben, solange das Fenster offen ist; in einer Vergabe im Projekt speichert das Office sie.
 - **Termine:** Fragen bis eine Woche vor der Angebotsfrist (mindestens drei Tage nach dem Versand). Bindefrist sieben Kalendertage nach dem geplanten Auftrag, nach dem Vorbild der VOB/A § 10 so kurz wie möglich. Ausführung von und bis: die Vorgänge der Gewerke der Einheit im Bauzeitenplan, aus dem der Vergabeterminplan gerechnet ist (beim Muster `ausfuehrungVon`, `ausfuehrungBis` im `vergabeplan`); sie stehen in der Aufforderung und im Auftragsschreiben als Vertragsfristen. Hinweise: Reihenfolge der Termine, Bindefrist über 30 Kalendertage (§ 10 Abs. 4), Auftrag nach dem Ende der Bindefrist.
 - **Bürovorlagen als Word** (A4, Arial, wie die Projektdokumente):
   - Aufforderung zur Abgabe eines Angebots: Fristen, Abgabe in Textform, Fragen für alle Bieter gleich, Bindefrist, Nebenangebote, Hinweise zum Angebot, Anlagen, Verteiler;
@@ -72,6 +72,29 @@ Erfundene Bieter zu den Muster-LVs; Datum ist die Angebotsabgabe im Muster-Verga
 ## Vergabeübersicht
 
 Auf der Startseite des Werkzeugs: alle 24 Vergabeeinheiten der Muster-Villa mit Versand, Angebotsfrist, Vorschlag und Auftrag aus dem Muster-Vergabeterminplan; wo ein Muster-LV besteht, Kostenvorgabe, bepreistes LV und die Links zu Preisspiegel und Vergabe. Im Projekt kommen Budget, Angebot und Auftrag je Einheit aus Kostenberechnung und Kostenvergleich (Pilot).
+
+## Vergaben im Projekt (v0.4)
+
+- **Anlegen:** auf der Startseite «Vergabe anlegen» (Projektleitung und Projektteam laufender Projekte) oder im Muster-LV «In ein Projekt übernehmen». Je Vergabeeinheit eine Vergabe: Projekt, Nummer der VE, Titel und die Grundlage des LV, nämlich leer, ein Muster-LV oder eine GAEB-Datei (X81, X83, X86; ein Angebot X84 kommt in den Preisspiegel). Die Startseite zeigt die Vergaben je Projekt.
+- **Gespeichert** (Tabelle `office_vergaben`, Schema `tba.office.vergabe.v1`, `vergabe-stand.js`):
+  - das LV;
+  - die Angebote: je Datei das gelesene Angebot mit Bieter, Datum, Summen, Mengen und Preisen je OZ, ohne Texte;
+  - die Angaben der Vergabe: Termine, Vorschlag, Begründung.
+- **Speichern:** kurz nach jeder Änderung, auf die bekannte Revision. Hat inzwischen jemand anderes gespeichert, wird nichts überschrieben («Neu laden»). Höchstens 4,5 MB und acht Angebote je Vergabe.
+- **Rechte** wie im Kostenvergleich:
+  - lesen das ganze Office;
+  - anlegen Projektleitung und Projektteam;
+  - fortschreiben Ersteller, Projektleitung und Projektteam.
+  - Wer nur liest, sieht LV, Preisspiegel und Angaben und bekommt die Bürovorlagen aus dem gespeicherten Stand.
+- **LV bearbeiten** («Bearbeiten»; ein leeres LV beginnt gleich damit):
+  - Kopf: Titel, VE, Stand, Gewerke, Umsatzsteuer, Vorbemerkungen und die Kostenvorgaben je KG;
+  - je Titel «+ Position»; je Position Kurztext, Art (normal, Bedarf, Pauschal), KG, Menge, Einheit, Einheitspreis und Langtext.
+  - Zahlen in deutscher Schreibweise («12,5»), in den Feldern ohne Tausenderpunkt. Ein ungültiger Wert ist markiert und wird nicht gespeichert.
+  - Neue Positionen bekommen die nächste freie OZ (Zehnerschritte nach der höchsten). «Neu nummerieren» gibt es nur, solange keine Angebote vorliegen; so passen die Angebote weiter zu den OZ.
+- **Stände:** «Stand festhalten» mit Bezeichnung (Tabelle `office_vergabe_versions`). Ein Stand lässt sich zurückholen; vorher hält das Office den jetzigen fest.
+- **Termine aus dem Vergabeterminplan:** hat das Projekt einen Vergabeterminplan (Terminplan, LPH 6) mit dieser VE, übernimmt «Termine aus dem Vergabeterminplan» Versand, Angebotsfrist, Vorschlag, Entscheidung und Auftrag. Fragen bis und Bindefrist rechnet das Office wie oben; Ausführung von und bis kommen aus dem Bauzeitenplan und sind einzutragen.
+- **Verlauf des Projekts** (Bereich Kosten): angelegt; geändert, wenn sich die Zahl der Positionen, die Zahl der Angebote oder der Vorschlag ändern, nicht bei jedem Text.
+- **Noch nicht:** Positionen verschieben; Untertitel anlegen (ein GAEB-LV mit Untertiteln lässt sich bearbeiten); eine eigene Ansicht «Vergabe» in Work.
 
 ## Rechnen
 
@@ -110,7 +133,8 @@ Auf der Startseite des Werkzeugs: alle 24 Vergabeeinheiten der Muster-Villa mit 
 
 ## Was folgt
 
-- LVs je Projekt speichern und bearbeiten (Tabellen mit RLS wie die Kostenberechnung).
-- Die geprüften Summen aus dem Preisspiegel in den Kostenvergleich des Projekts übernehmen; Vorschlag und Entscheidung in die Entscheidungsliste und in Pages; die Angaben der Vergabe je Projekt speichern.
+- Die geprüften Summen aus dem Preisspiegel in den Kostenvergleich des Projekts übernehmen; den Vorschlag in die Entscheidungsliste.
+- LVs der Fachplanung übernehmen (GAEB X81 oder X83) und die Schnittstellen der LVs eines Projekts prüfen.
+- Eine Ansicht «Vergabe» in Work.
 - Weitere Muster-LVs.
-- Gegenprüfung der GAEB-Dateien mit einem zweiten Programm.
+- GAEB: die Profile der Phasen sind geprüft (`tests/office-gaeb-schema.test.mjs`); der Import in das AVA-Programm des Büros steht aus.

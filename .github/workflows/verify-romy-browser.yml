@@ -84,6 +84,10 @@ jobs:
         env:
           CI: 'true'
         run: node --test tests/browser/office-lv.chromium.mjs
+      - name: Exercise the Vergaben in a project (create from a Muster-LV, bids saved, dates from the project's Vergabeterminplan, LV editing without lost clicks, versions, conflict, read-only, iPhone) with a synthetic Supabase
+        env:
+          CI: 'true'
+        run: node --test tests/browser/office-lv-projekt.chromium.mjs
       - name: Exercise the Terminplan AI as a planner (steps recomputed by the editor's network plan, consequences shown, version backup, saved as AI change) with a synthetic Supabase and model
         env:
           CI: 'true'

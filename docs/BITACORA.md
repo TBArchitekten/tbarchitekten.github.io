@@ -17,6 +17,26 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-19 · Vergaben im Projekt: LV, Angebote und Angaben gespeichert, LV bearbeiten, Stände · Claude
+- Qué cambió y por qué: Aus den offenen Punkten LPH 6–7 (Gari, 19.12.2026: «haz todos los pendientes que faltan del LPH6-7»): Bisher speicherte das LV-Werkzeug nichts. Jetzt gibt es je Projekt und Vergabeeinheit eine Vergabe:
+  - anlegen auf der Startseite («Vergabe anlegen») oder aus einem Muster-LV («In ein Projekt übernehmen»), mit einem leeren LV, einem Muster-LV oder einer GAEB-Datei (X81, X83, X86);
+  - gespeichert: LV, Angebote (das gelesene X84, ohne Texte) und Angaben der Vergabe; nach kurzer Pause auf die bekannte Revision, bei einem Konflikt nichts überschreiben («Neu laden»), wie im Kostenvergleich;
+  - LV bearbeiten: Kopf, Kostenvorgaben, Titel, Positionen (Kurztext, Art, KG, Menge, Einheit, EP, Langtext); neue Positionen mit der nächsten freien OZ, «Neu nummerieren» nur ohne Angebote; Zahlen in den Feldern ohne Tausenderpunkt (sonst läse das Office «1.234» als 1,234); ein Klick direkt nach dem Verlassen eines Feldes geht nicht verloren (Neuzeichnen wartet, solange der Zeiger unten ist, wie in der Kostenberechnung);
+  - Stände festhalten und zurückholen;
+  - Termine aus dem Vergabeterminplan (Terminplan LPH 6) des Projekts, über VE und Schritt der Vorgänge;
+  - nur lesen für das übrige Office: Felder gesperrt, Bürovorlagen aus dem gespeicherten Stand;
+  - Verlauf des Projekts im Bereich «kosten»: angelegt; geändert nur bei Zahl der Positionen, Zahl der Angebote oder Vorschlag, mit Werten in der Form der Kostenberechnung (lesbar: «…: Angebote»: Menge 0 → 4).
+  - Dazu: die Tabelle der Kostenkontrolle scrollt auf dem iPhone in ihrer Karte (die Seite war 6 px zu breit, auch beim Muster).
+- Archivos: `vergabe-stand.js` (neu); `lv.js` (v0.4), `lv.html` (Dialog, `vergabe-stand.js`, `vergabe.js`; `lv.js?v=4`, `lv.css?v=4`), `lv.css`; `supabase/migrations/20261219103000_office_vergaben.sql` (neu); `tests/sql/office-vergaben-acceptance.sql` (neu) und Schritt in `.github/workflows/verify.yml`; `tests/office-vergabe-stand.test.mjs`, `tests/office-vergaben-migration.test.mjs`, `tests/browser/office-lv-projekt.chromium.mjs` mit `tests/browser/fixtures/fake-supabase-vergaben.js` (neu) und Schritt in `.github/workflows/verify-romy-browser.yml`; `tests/office-lv.test.mjs` und `tests/browser/office-lv.chromium.mjs` (Versionen; die Seite fragt jetzt die Mitgliedschaft ab); `docs/LV-WERKZEUG.md`.
+- Base de datos: migración `20261219103000_office_vergaben.sql` (nur neue Tabellen `office_vergaben`, `office_vergabe_versions`, Funktionen und Trigger; nichts Bestehendes geändert) — aplicada en Supabase: sí, 19.12.2026 über den Supabase-Connector, nach grüner CI (auch «Isolated Supabase migrations and RLS acceptance») und Ankündigung an Gari. Danach geprüft: RLS an, 4 und 2 Policies, Grants (authenticated wie geplant, anon keine), 4 Trigger; Advisors ohne Hinweis zu den neuen Tabellen; die Abnahme `tests/sql/office-vergaben-acceptance.sql` in Produktion in einem Block, der absichtlich abbricht (alles zurückgerollt, nichts geblieben): alle Werte wie erwartet.
+- Deploy de funciones: ninguno.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (alle grün); Chromium `office-lv-projekt` (5 Abläufe: anlegen aus dem Muster, vier Angebote gespeichert und nach dem Neuladen da, Termine aus dem Vergabeterminplan gleich dem Muster, Vergabevorschlag als Word; bearbeiten mit Menge, EP über 1.000 €, Kurztext und sofortigem Klick auf «+ Position», ungültige Menge, Stand festhalten und zurückholen, Konflikt; leer beginnen bis GAEB X83; nur lesen ohne Schreibzugriff; iPhone ohne Querscrollen) und `office-lv` (3 Abläufe) grün; Bildschirmfotos des Editors (Desktop, iPhone) und der Vergabe im Projekt durchgesehen.
+- Quedó pendiente o sin probar: mit echten Konten im Office noch nicht benutzt. Positionen verschieben und Untertitel anlegen fehlen. Eine Ansicht «Vergabe» in Work braucht eine Erweiterung der erlaubten Abschnitte (Constraint), die erst mit Garis OK kommt.
+- Riesgos o decisiones que necesitan a Gari: Work-Reiter «Vergabe» (Constraint von `office_project_abschnitte` ersetzen) und ein eigener Bereich «vergabe» im Verlauf: beides nur mit OK.
+- PR: #356
+
+---
+
 ### 2026-12-19 · GAEB: zweite Prüfung nach den Phasen-Profilen; Dateiname des Kostenvergleichs · Claude
 - Qué cambió y por qué: Aus den offenen Punkten LPH 6–7 (Gari, 19.12.2026: «haz todos los pendientes que faltan del LPH6-7»):
   - Zweite Prüfung der GAEB-Dateien, unabhängig von den Rundweg-Tests: `tests/office-gaeb-schema.test.mjs` prüft je Austauschphase (X81, X83, X84, X86) erlaubte Elemente, ihre Reihenfolge, Pflichtelemente, Adressen der Parteien, Texte der Positionen und eindeutige Ids. Die Profile sind aus der freien Bibliothek pyGAEB 1.21.0 (MIT) übertragen, aus ihrem Quelltext gelesen, nicht ausgeführt (die Installation hatte eine automatische Prüfung verhindert). Alle Dateien des Office bestehen; ein Test zeigt, dass die Prüfung Fehler findet.
