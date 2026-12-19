@@ -2,6 +2,8 @@
 
 Stand: 19.12.2026 · v0.6 (Vergaben im Projekt: gespeichert, LV bearbeiten, Stände; in den Kostenvergleich und in die Entscheidungsliste; LVs der Fachplanung und Schnittstellen). Seite `lv.html` (Werkzeuge → «Leistungsverzeichnis»), Logik in `lv-kern.js`, `preisspiegel-kern.js`, `vergabe-dokumente.js`, `vergabe-stand.js`, `vergabe-bruecken.js` und `lv-schnittstellen.js`, Muster aus `scripts/lv-muster/muster.mjs` nach `app/data/lv-muster-v0.1.json` und `scripts/lv-muster/angebote.mjs` nach `app/data/lv-muster-angebote/` (nie von Hand).
 
+Anleitung für das Büro: `vergabe-hilfe.html` (Vergabe LPH 6 und 7: HOAI, Vergabeterminplan, LV, Preisspiegel, Vergabe, Kostenvergleich, Entscheidungsliste, Schnittstellen).
+
 ## Was v0.1 kann
 
 - **Muster-LVs ansehen**: Titel und Positionen mit OZ, Kurztext, Langtext (aufklappen), Menge, Einheit, Einheitspreis und Gesamtbetrag. Bedarfspositionen sind markiert und zählen nicht zur Summe; Pauschalpositionen sind markiert. Dazu Summe netto, Umsatzsteuer und brutto.
@@ -57,7 +59,7 @@ Erfundene Bieter zu den Muster-LVs; Datum ist die Angebotsabgabe im Muster-Verga
 
 - Im LV oder im Preisspiegel «Vergabe». Direkt: `lv.html?muster=05&vergabe`, mit `=muster` gleich mit den Muster-Angeboten.
 - **Angaben:** Bauvorhaben, Bauherrschaft mit Anschrift, Verfahren, Nebenangebote, Termine und der Vorschlag mit Begründung. Beim Muster aus `projektangaben` und `vergabeplan` der Muster-Daten (Termine aus dem Muster-Vergabeterminplan); sonst einzutragen. Beim Muster und bei einer geöffneten Datei bleiben die Angaben, solange das Fenster offen ist; in einer Vergabe im Projekt speichert das Office sie.
-- **Termine:** Fragen bis eine Woche vor der Angebotsfrist (mindestens drei Tage nach dem Versand). Bindefrist sieben Kalendertage nach dem geplanten Auftrag, nach dem Vorbild der VOB/A § 10 so kurz wie möglich. Ausführung von und bis: die Vorgänge der Gewerke der Einheit im Bauzeitenplan, aus dem der Vergabeterminplan gerechnet ist (beim Muster `ausfuehrungVon`, `ausfuehrungBis` im `vergabeplan`); sie stehen in der Aufforderung und im Auftragsschreiben als Vertragsfristen. Hinweise: Reihenfolge der Termine, Bindefrist über 30 Kalendertage (§ 10 Abs. 4), Auftrag nach dem Ende der Bindefrist.
+- **Termine:** Fragen bis eine Woche vor der Angebotsfrist (mindestens drei Tage nach dem Versand). Bindefrist sieben Kalendertage nach dem geplanten Auftrag, nach dem Vorbild der VOB/A § 10 so kurz wie möglich. Ausführung von und bis: die Vorgänge der Gewerke der Einheit im Bauzeitenplan, aus dem der Vergabeterminplan gerechnet ist (beim Muster `ausfuehrungVon`, `ausfuehrungBis` im `vergabeplan`); sie stehen in der Aufforderung und im Auftragsschreiben als Vertragsfristen. Hinweise: Reihenfolge der Termine, Angebotsfrist unter 10 Kalendertagen nach dem Versand (§ 10 Abs. 1), Bindefrist über 30 Kalendertage (§ 10 Abs. 4), Auftrag nach dem Ende der Bindefrist.
 - **Bürovorlagen als Word** (A4, Arial, wie die Projektdokumente):
   - Aufforderung zur Abgabe eines Angebots: Fristen, Abgabe in Textform, Fragen für alle Bieter gleich, Bindefrist, Nebenangebote, Hinweise zum Angebot, Anlagen, Verteiler;
   - Bietergespräch je Bieter: Leitfaden aus den Prüfhinweisen des Preisspiegels (je Auffälligkeit eine Frage) und drei feste Punkte (Fabrikate, Termine, Nachunternehmer), Spalte für die Antworten, Ergebnis zum Ankreuzen, Unterschriften;
