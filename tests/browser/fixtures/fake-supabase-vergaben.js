@@ -2,7 +2,7 @@
 // Daten. Updates wie PostgREST mit dem Revisions-Trigger: Filter auf server_revision, danach +1. Die Daten überleben
 // Seitenwechsel im selben Tab (sessionStorage). Vor dem Laden kann ein Test setzen:
 //  - window.__vgRolle: 'leitung' (leitet das Projekt, Vorgabe) oder 'fremd' (Mitglied, nicht im Projektteam);
-//  - window.__vgVergabe: eine Vergabe (state), angelegt von jemand anderem;
+//  - window.__vgVergabe: eine Vergabe (state), angelegt von jemand anderem; window.__vgWeitere: weitere (Liste von states);
 //  - window.__vgTerminplan: der Stand eines Vergabeterminplans (Terminplan LPH 6) des Projekts.
 (function(){
   const UID='11111111-1111-4111-8111-111111111111',PID='22222222-2222-4222-8222-222222222222',ANDERE='99999999-9999-4999-8999-999999999999';
@@ -16,7 +16,9 @@
     office_projects:[{id:PID,number:'T-01',name:'Testhaus',status:'aktiv',projektleiter_id:rolle==='fremd'?ANDERE:UID}],
     office_project_members:[],
     office_vergaben:window.__vgVergabe?[{id:'77777777-7777-4777-8777-777777777777',project_id:PID,titel:window.__vgVergabe.lv?.titel||'Vorgabe',
-      ve:window.__vgVergabe.lv?.ve||'',owner_id:ANDERE,state:window.__vgVergabe,server_revision:1,is_archived:false,created_at:jetzt(),updated_at:jetzt()}]:[],
+      ve:window.__vgVergabe.lv?.ve||'',owner_id:ANDERE,state:window.__vgVergabe,server_revision:1,is_archived:false,created_at:jetzt(),updated_at:jetzt()}]
+      .concat((window.__vgWeitere||[]).map((st,i)=>({id:'77777777-7777-4777-8777-77777777770'+(i+1),project_id:PID,titel:st.lv?.titel||'Weitere',ve:st.lv?.ve||'',
+        owner_id:ANDERE,state:st,server_revision:1,is_archived:false,created_at:jetzt(),updated_at:jetzt()}))):[],
     office_vergabe_versions:[],
     office_terminplan_instances:window.__vgTerminplan?[{id:'88888888-8888-4888-8888-888888888888',project_id:PID,phase:'LPH6',state:window.__vgTerminplan,
       is_archived:false,updated_at:jetzt()}]:[]
