@@ -216,7 +216,8 @@ test('Entwurf: nicht in den Fristen, nicht in Pages, nicht im Abgleich; frist:fa
   assert.equal(fw.fristenAus(plaene[0].state,'2027-04-01').length,0);
   assert.deepEqual(fw.fristenAus(plaene[1].state,'2027-04-01',400).map(f=>f.id),['m101']);
   assert.match(read('supabase/functions/office-mcp/office-tools.mjs'),/if\(plan\?\.state\?\.project\?\.entwurf===true\)continue;/);
-  assert.match(read('app/work.js'),/kind==='terminplan'&&r\.phase==='LPH8'\?'Bauzeitenplan'\+\(r\.state\?\.project\?\.entwurf\?' · Entwurf':''\)/);
+  // Seit 20.12.2026 heißt auch der Vergabeterminplan (LPH6) in Work so, mit «Entwurf» solange er nicht freigegeben ist.
+  assert.match(read('app/work.js'),/kind==='terminplan'&&\(r\.phase==='LPH8'\|\|r\.phase==='LPH6'\)\?\(r\.phase==='LPH8'\?'Bauzeitenplan':'Vergabeterminplan'\)\+\(r\.state\?\.project\?\.entwurf\?' · Entwurf':''\)/);
   // Seit dem Vergabeterminplan (19.12.2026) heißt LPH 6 «Vergabeterminplan»; LPH 8 bleibt «Bauzeitenplan».
   assert.match(read('app/office-projects.js'),/function phasenText\(phase\)\{return phase==='LPH8'\?'Bauzeitenplan':phase==='LPH6'\?'Vergabeterminplan':String\(phase\|\|''\)\}/);
 });
@@ -224,11 +225,11 @@ test('Entwurf: nicht in den Fristen, nicht in Pages, nicht im Abgleich; frist:fa
 test('Anlegen im Office: Baubeginn, Zuschnitt aus der Kostenberechnung, Meilenstein als Anker, Entwurf',()=>{
   const js=read('app/office-projects.js');
   assert.match(js,/const BZ_SKRIPTE=\['\.\.\/kosten-rechnen\.js\?v=office6','\.\.\/gewerke\.js\?v=1','\.\.\/bauzeit\.js\?v=3'\];/);
-  assert.match(js,/document\.getElementById\('officePlanStartLabel'\)\.textContent=bau\?'Baubeginn':'Projektstart';/);
+  assert.match(js,/document\.getElementById\('officePlanStartLabel'\)\.textContent=bau\?'Baubeginn':vergabe\?'Beginn \(aus dem Bauzeitenplan gerechnet\)':'Projektstart';/);
   assert.match(read('bauzeit.js'),/planArt:'bauzeitenplan',entwurf:true,/);
   assert.match(js,/B\.erzeugen\(\{muster:template\.state,/);
   assert.match(js,/if\(a\)state\.project\.anker=a\.anker/);
-  assert.match(js,/source:bau&&state\.project\.ausKostenberechnung\?'kostenberechnung':'template'/);
+  assert.match(js,/source:vergabe\?'bauzeitenplan':bau&&state\.project\.ausKostenberechnung\?'kostenberechnung':'template'/);
   assert.match(js,/form\.elements\.extraDays\.value=window\.TBA_BAUZEIT\.weihnachtspause\(y-1,y\+2\);/);
   // Baubeginn nach Meilenstein: 40 AT nach dem Meilenstein, dann beginnt der Bauzeitenplan mit ihm (Vergabe Erd- und Rohbau).
   assert.match(js,/name="ankerAT" min="0" max="260" step="1" value="40"/);

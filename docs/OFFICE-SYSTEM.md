@@ -84,7 +84,7 @@ Privat bleiben: eigene Aufgaben, der eigene Kalender, die Threads und das Gespr�
 **Vergabeterminplan (LPH 6 und 7)**
 - Plant je Vergabeeinheit Entscheidung, LV, Kostenkontrolle, Versand, Angebotsfrist, Wertung, Vergabe und Auftrag, so spät wie möglich vor dem Bedarf laut Bauzeitenplan.
 - Die Vergaben im Leistungsverzeichnis übernehmen von dort ihre Termine.
-- Bisher ein Muster mit Pilot: der Dialog «Neuer Terminplan» bietet ihn noch nicht an.
+- Im Projekt entsteht er mit «Neuer Terminplan» aus dem Bauzeitenplan des Projekts, als Entwurf; «Freigeben» nimmt seine Meilensteine in die Fristen des Teams auf.
 
 ## Listen, Projektstart und Phasenwechsel
 
@@ -308,7 +308,7 @@ Er schreibt von sich aus nur in den eigenen Kontaktzeiten.
 - Listen und Entscheidungsliste.
 - Meilensteine der Terminpläne (45 Tage) von selbst.
 - Auf Nachfrage oder bevor er etwas vorschlägt, den Inhalt der Werkzeuge eines Projekts, so wie die Person sie sieht:
-  - Terminplan: alle Vorgänge mit PSP, Dauer, Status, Verantwortlichen und Vorgängern;
+  - Terminplan: alle Vorgänge mit PSP, Dauer, Status, Verantwortlichen und Vorgängern; ein Vergabeterminplan im Entwurf ist als Entwurf erkennbar;
   - Kostenberechnung: Summe, Kostengruppen, was fehlt, die Positionen einer Kostengruppe;
   - Kostenvergleich: Bieter, Summen, Rang;
   - Vergabe: LV mit Kostenkontrolle, Angebote, Termine, Vorschlag;
@@ -401,7 +401,6 @@ Zeiten in Winterzeit.
 
 ## Was das Office noch nicht kann
 
-- **Vergabeterminplan:** noch ein Muster mit Pilot; der Dialog «Neuer Terminplan» bietet ihn nicht an.
 - **LV:** die Kostenvorgaben kommen noch nicht aus der Kostenberechnung.
 - **Mustermappe:** Entschiedenes geht noch nicht zurück in die Kostenberechnung.
 - **Pages:** Kosten aus der Kostenberechnung, Entscheidungen und Fragen, Verlauf aus dem Office, Bauablauf und Modellansicht fehlen.
