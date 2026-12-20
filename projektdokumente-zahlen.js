@@ -221,7 +221,77 @@ function aufloesen(wahl,{karte,instanz,R}){
   return raus;
 }
 
+// ---------- Aus der Entscheidung in die Kostenberechnung (Schritt 4, 20.12.2026) ----------
+// Die gewählte Variante einer entschiedenen Zeile bringt ihren Kennwert in die Position der Kostenberechnung, mit der
+// sie verknüpft ist (kobe_ref, aus der Menge) oder die das Büro wählt; die Entscheidung ist die Fundstelle. Geschrieben
+// wird erst nach Bestätigung und nachdem die Kostenberechnung ihren Stand festgehalten hat (im Browser).
+const deDatum=iso=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s(iso));return m?m[3]+'.'+m[2]+'.'+m[1]:''};
+function gewaehlt(d){
+  const id=/^\s*([A-H])\s*[:·.)]/.exec(s(d?.entscheidung))?.[1]||'';
+  return id?(Array.isArray(d?.optionen)?d.optionen:[]).find(o=>o&&s(o.id)===id)||null:null;
+}
+// «1.234,56 €/m²» → {wert:'1234.56', einheit:'m²'}
+function kennwertZahl(text,R){
+  const m=/(-?\d[\d.\s]*(?:,\d+)?)\s*€(?:\s*\/\s*(m²|m³|m|St|kg|t|psch|h))?/.exec(s(text));
+  if(!m)return null;
+  // «2.000 €» ist zweitausend (Tausenderpunkt ohne Komma), wie im Dokument an den Auftraggeber.
+  let roh=m[1].replace(/\s/g,'');if(/^-?\d{1,3}(\.\d{3})+$/.test(roh))roh=roh.replace(/\./g,'');
+  const wert=R.dezimal(roh);
+  return wert===null||wert===undefined?null:{wert,einheit:m[2]||''};
+}
+// Herkunft des Kennwerts für die Kostenberechnung, aus der Fundstelle der Variante (projektdokumente-zahlen.js).
+function kennwertArt(o){
+  const q=s(o?.kennwert_quelle);
+  if(/^Datenpool:/.test(q)||/^Kostenberechnung/.test(q))return 'eigen';
+  if(/^Produktbibliothek:/.test(q)){
+    if(/Listenpreis Material/.test(q))return 'internet';
+    if(/Angebot (eingebaut|Material)/.test(q))return 'angebot';
+    if(/Abrechnung|Ansatz Kostenberechnung/.test(q))return 'eigen';
+  }
+  return 'annahme';
+}
+const materialpreis=o=>/Listenpreis Material|Angebot Material/.test(s(o?.kennwert_quelle));
+function entscheidungInKobe({zeile,nummer='',instanz,positionId='',R}){
+  const d=zeile?.daten||{},o=gewaehlt(d);
+  if(d.status!=='entschieden')return {grund:'Noch nicht entschieden.'};
+  if(!o)return {grund:'Keine Variante gewählt: die Entscheidung beginnt nicht mit «A:», «B:» …'};
+  const kw=kennwertZahl(o.kennwert,R);
+  if(!kw)return {variante:o.id,grund:'Variante '+o.id+' hat keinen Kennwert.'};
+  const st=instanz?.state;
+  if(!st||st.schema!==R.SCHEMA)return {variante:o.id,grund:'Das Projekt hat keine Kostenberechnung.'};
+  const [refKobe,refPos]=s(o.kobe_ref).split(':');
+  const pid=s(positionId)||(refKobe===s(instanz.id)?s(refPos):'');
+  if(!pid)return {variante:o.id,ohnePosition:true,grund:'Variante '+o.id+' ist mit keiner Position der Kostenberechnung verknüpft: bitte eine wählen.'};
+  const p=(Array.isArray(st.positionen)?st.positionen:[]).find(x=>s(x?.id)===pid);
+  if(!p)return {variante:o.id,ohnePosition:true,grund:'Die verknüpfte Position steht nicht mehr in der Kostenberechnung: bitte eine wählen.'};
+  if(p.status==='entfaellt')return {variante:o.id,positionId:pid,grund:'Die Position entfällt in der Kostenberechnung.'};
+  if(p.modus==='betrag')return {variante:o.id,positionId:pid,grund:'Die Position ist ein Betrag (Pauschale): bitte in der Kostenberechnung von Hand.'};
+  if(kw.einheit&&s(p.einheit)&&kw.einheit!==s(p.einheit))return {variante:o.id,positionId:pid,grund:'Die Einheit passt nicht: Kennwert je '+kw.einheit+', Position in '+s(p.einheit)+'.'};
+  const nr=s(nummer).trim();
+  const fundstelle=kurz(['Entscheidungsliste'+(nr?' '+nr:'')+', Variante '+o.id+(deDatum(d.entschieden_am)?' (entschieden am '+deDatum(d.entschieden_am)+(s(d.entscheider).trim()?', '+s(d.entscheider).trim():'')+')':'')+
+    ': '+(s(o.produkt).trim()||s(o.text).trim()),s(o.kennwert_quelle).trim()].filter(Boolean).join(' · '),240);
+  const neu={art:kennwertArt(o),wert:kw.wert,fundstelle,...(s(st.kostenstand)?{kostenstand:s(st.kostenstand)}:{})};
+  let vorher=null,nachher=null;
+  try{vorher=R.position(p,st)}catch{}
+  try{nachher=R.position({...p,kennwert:neu},st)}catch{}
+  const altWert=R.dezimal(s(p.kennwert?.wert));
+  return {variante:o.id,positionId:pid,kg:s(p.kg),titel:s(p.titel).trim()||R.katalogTitel(st,p.kg)||'Position',menge:s(p.menge),einheit:s(p.einheit),
+    alt:{art:s(p.kennwert?.art),wert:altWert===undefined?'':s(altWert),fundstelle:s(p.kennwert?.fundstelle),kennwertCent:vorher?.kennwertCent??null,betragCent:vorher?.betragCent??null},
+    neu,kennwertCent:nachher?.kennwertCent??null,betragCent:nachher?.betragCent??null,material:materialpreis(o),
+    gleich:s(p.kennwert?.art)===neu.art&&altWert===neu.wert};
+}
+// Den Kennwert in den Stand der Kostenberechnung schreiben (Kopie); die Notiz der Position sagt, woher er kommt.
+function inKobe(state,{positionId,neu,notiz=''}){
+  const st=JSON.parse(JSON.stringify(state||{}));
+  const p=(Array.isArray(st.positionen)?st.positionen:[]).find(x=>s(x?.id)===s(positionId));
+  if(!p)throw Error('Die Position steht nicht mehr in der Kostenberechnung.');
+  p.kennwert={art:s(neu?.art),wert:s(neu?.wert),fundstelle:s(neu?.fundstelle).slice(0,240),...(s(neu?.kostenstand)?{kostenstand:s(neu.kostenstand)}:{})};
+  if(s(notiz).trim())p.notiz=(s(notiz).trim()+(s(p.notiz).trim()?' '+s(p.notiz).trim():'')).slice(0,1000);
+  return st;
+}
+
 return Object.freeze({PREISART,EINGEBAUT,DATENBLATT,GRENZE,ZAHLEN_FELDER,KUERZEL,euro,euroJe,mengeText,quartalVon,monatText,ziel,indexWert,
   fortschreiben,datenblatt,verwendungIm,produktText,naechsterCode,produktSuche,preiseVon,kennwertAusPreis,poolGruppen,kennwertAusPool,
-  positionen,mengeAusPosition,kennwertAusPosition,setze,einheitPasst,kandidaten,aufloesen});
+  positionen,mengeAusPosition,kennwertAusPosition,setze,einheitPasst,kandidaten,aufloesen,
+  gewaehlt,kennwertZahl,kennwertArt,materialpreis,entscheidungInKobe,inKobe});
 });

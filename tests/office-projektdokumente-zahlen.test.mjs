@@ -158,3 +158,55 @@ test('Vorschläge ändern an den Varianten nur, was sie nennen; das Dokument nen
   assert.equal(tabelle.varianten,'z1');assert.deepEqual(tabelle.ids,['A','B','C']);
   assert.match(K.fundstellenText(alt[0]),/Kostenberechnung 9901 Beispielhaus/,'die Fundstelle bleibt im Büro');
 });
+
+// Schritt 4 der Mustermappe (20.12.2026): das Entschiedene geht in die Kostenberechnung.
+test('Entschiedenes in die Kostenberechnung: gewählte Variante, Kennwert, Herkunft, Fundstelle, Prüfungen',()=>{
+  const kb={id:'k1',state:{schema:R.SCHEMA,ustProzent:'19',kostenstand:'2026-Q4',indizes:[],regionalfaktor:{wert:''},zuschlag:{wert:''},
+    katalog:[{kg:'352',titel:'Belag (Test)'}],elemente:[],gruppen:{},
+    positionen:[{id:'p1',kg:'352',titel:'Parkett Flure',modus:'menge',menge:'120',einheit:'m²',mengenquelle:{art:'manuell'},kennwert:{art:'annahme',wert:'70'},notiz:'alt'},
+      {id:'p2',kg:'352',titel:'Pauschale Sockelleisten',modus:'betrag',betrag:'2000',kennwert:{art:'annahme'}},
+      {id:'p3',kg:'352',titel:'Entfällt',modus:'menge',menge:'1',einheit:'m²',status:'entfaellt',kennwert:{art:'annahme',wert:'1'}},
+      {id:'p4',kg:'352',titel:'Leisten',modus:'menge',menge:'80',einheit:'m',mengenquelle:{art:'manuell'},kennwert:{art:'annahme',wert:'12'}}]}};
+  const variante={id:'B',text:'Eiche',produkt:'Eiche Landhausdiele · Muster-Parkett',kennwert:'1.089,50 €/m²',
+    kennwert_quelle:'Produktbibliothek: Eiche Landhausdiele, Angebot eingebaut 1.089,50 €/m², Stand 11/2026',kobe_ref:'k1:p1'};
+  const zeile=(o=variante,extra={})=>({nr:3,daten:{status:'entschieden',entscheidung:'B: Eiche Landhausdiele',entschieden_am:'2026-12-12',entscheider:'Bauherrschaft',
+    optionen:[{id:'A',text:'Linoleum',kennwert:'45 €/m²'},o],...extra}});
+  assert.equal(Z.gewaehlt(zeile().daten).id,'B');
+  assert.equal(Z.gewaehlt({entscheidung:'vertagt',optionen:[{id:'A'}]}),null);
+  assert.deepEqual(Z.kennwertZahl('1.089,50 €/m²',R),{wert:'1089.5',einheit:'m²'});
+  assert.deepEqual(Z.kennwertZahl('2.000 €',R),{wert:'2000',einheit:''});
+  assert.equal(Z.kennwertZahl('auf Anfrage',R),null);
+  assert.deepEqual(['Produktbibliothek: X, Listenpreis Material 30,00 €/m²','Produktbibliothek: X, Angebot Material 30,00 €/m²','Produktbibliothek: X, Abrechnung 30,00 €/m²',
+    'Datenpool: 30,00 €/m² in 3 Kostenberechnungen','Kostenberechnung 2401, KG 352, Parkett','von Hand'].map(q=>Z.kennwertArt({kennwert_quelle:q})),
+    ['internet','angebot','eigen','eigen','eigen','annahme']);
+  const r=Z.entscheidungInKobe({zeile:zeile(),nummer:'E-03',instanz:kb,R});
+  assert.equal(r.grund,undefined);
+  assert.equal(r.positionId,'p1');
+  assert.deepEqual(r.neu,{art:'angebot',wert:'1089.5',kostenstand:'2026-Q4',
+    fundstelle:'Entscheidungsliste E-03, Variante B (entschieden am 12.12.2026, Bauherrschaft): Eiche Landhausdiele · Muster-Parkett · Produktbibliothek: Eiche Landhausdiele, Angebot eingebaut 1.089,50 €/m², Stand 11/2026'});
+  assert.equal(r.alt.kennwertCent,7000n);assert.equal(r.alt.betragCent,840000n);
+  assert.equal(r.kennwertCent,108950n);assert.equal(r.betragCent,13074000n,'120 m² × 1.089,50 €');
+  assert.equal(r.material,false);assert.equal(r.gleich,false);
+  // Prüfungen
+  assert.match(Z.entscheidungInKobe({zeile:{nr:3,daten:{status:'vorgelegt'}},instanz:kb,R}).grund,/Noch nicht entschieden/);
+  assert.match(Z.entscheidungInKobe({zeile:zeile({...variante,kennwert:''}),instanz:kb,R}).grund,/hat keinen Kennwert/);
+  assert.equal(Z.entscheidungInKobe({zeile:zeile({...variante,kobe_ref:''}),instanz:kb,R}).ohnePosition,true,'ohne Verknüpfung: Position wählen');
+  assert.equal(Z.entscheidungInKobe({zeile:zeile({...variante,kobe_ref:'anderes:p1'}),instanz:kb,R}).ohnePosition,true,'Verknüpfung mit einer anderen Kostenberechnung');
+  assert.equal(Z.entscheidungInKobe({zeile:zeile({...variante,kobe_ref:''}),instanz:kb,positionId:'p1',R}).positionId,'p1','gewählte Position');
+  assert.match(Z.entscheidungInKobe({zeile:zeile(),instanz:kb,positionId:'p2',R}).grund,/Pauschale/);
+  assert.match(Z.entscheidungInKobe({zeile:zeile(),instanz:kb,positionId:'p3',R}).grund,/entfällt/);
+  assert.match(Z.entscheidungInKobe({zeile:zeile(),instanz:kb,positionId:'p4',R}).grund,/Einheit passt nicht/);
+  assert.match(Z.entscheidungInKobe({zeile:zeile(),instanz:kb,positionId:'p9',R}).grund,/nicht mehr in der Kostenberechnung/);
+  assert.match(Z.entscheidungInKobe({zeile:zeile(),instanz:{id:'k1',state:{}},R}).grund,/keine Kostenberechnung/);
+  assert.equal(Z.entscheidungInKobe({zeile:zeile({...variante,kennwert_quelle:'Produktbibliothek: X, Listenpreis Material 30,00 €/m²'}),instanz:kb,R}).material,true);
+  // Schreiben: nur die Position, mit Herkunft und Notiz; der Rest bleibt.
+  const st=Z.inKobe(kb.state,{positionId:'p1',neu:r.neu,notiz:'Kennwert aus E-03 (Variante B).'});
+  const p1=st.positionen.find(p=>p.id==='p1');
+  assert.deepEqual(p1.kennwert,r.neu);
+  assert.equal(p1.notiz,'Kennwert aus E-03 (Variante B). alt');
+  assert.deepEqual(st.positionen.filter(p=>p.id!=='p1'),kb.state.positionen.filter(p=>p.id!=='p1'));
+  assert.equal(kb.state.positionen[0].kennwert.wert,'70','der alte Stand bleibt unverändert');
+  assert.equal(R.berechne(st).gesamt.bekanntCent>R.berechne(kb.state).gesamt.bekanntCent,true);
+  assert.equal(Z.entscheidungInKobe({zeile:zeile(),nummer:'E-03',instanz:{id:'k1',state:st},R}).gleich,true,'danach steht es schon so da');
+  assert.throws(()=>Z.inKobe(kb.state,{positionId:'p9',neu:r.neu}),/nicht mehr in der Kostenberechnung/);
+});

@@ -1336,6 +1336,8 @@ function detailPanel(art){
       (d.status==='entschieden'?'<p>'+esc(d.entscheidung)+' · '+esc(d.entscheider)+' · am '+esc(K.datumLang(d.entschieden_am))+'</p>'+feldEingabe(art,z,'bestaetigt_am',{hinweis:K.ohneBestaetigung(d)?'Die Bestätigung in Textform fehlt noch.':''}):'<p class="meta">Noch nicht entschieden.</p>')+
       '<button type="button" class="btn" data-act="entscheiden" data-z="'+z.id+'">'+(d.status==='entschieden'?'Entscheidung ändern':'Entscheidung eintragen')+'</button>'+
       (d.status==='entschieden'&&K.optionen(d).some(o=>o.produkt_id)?'<button type="button" class="btn" data-act="freigeben" data-z="'+z.id+'">In der Produktbibliothek freigeben</button>':'')+
+      (kobeMoeglich(z)&&darf(projekt)?'<button type="button" class="btn" data-act="in-kobe" data-z="'+z.id+'">In die Kostenberechnung übernehmen</button>':'')+
+      (kobeUebernommen(z)?'<p class="meta">In der Kostenberechnung seit '+esc(K.datumLang(d.kobe_uebernahme.am))+' (Variante '+esc(d.kobe_uebernahme.variante)+', '+esc(d.kobe_uebernahme.kennwert)+').</p>':'')+
       '<p class="meta">«entschieden» setzt nur, wer im Projektteam ist, mit Datum und Entscheider; die KI trägt nie eine Entscheidung ein.</p></div>';
   }
   const verknuepft=[];
@@ -2301,6 +2303,8 @@ function pwAktion(act,el){
 // Stand der Bibliothek, der beim «Übernehmen» galt; ein neuerer steht als Hinweis daneben. Entschieden wird im
 // Bemusterungstermin (Gari, 24.11.2026), eingetragen in der Entscheidungsliste; die Seiten tragen keine Unterschrift.
 const M=window.TBA_MUSTERMAPPE;
+// Anforderungen der Position gegen die Kennwerte der Varianten (Schritt 3, 20.12.2026); nur im Büro sichtbar.
+const AF=window.TBA_ANFORDERUNGEN||null;
 const PRODUKT_VOLL='id,name,hersteller,serie,familie,kategorie,beschreibung,merkmale,fehlend,status,updated_at';
 // pdf.js in der «legacy»-Fassung: läuft auch in etwas älteren Browsern (Safari, iPad) und im Chromium des CI.
 const PDFJS='https://cdn.jsdelivr.net/npm/pdfjs-dist@6.2.108/legacy/build/';
@@ -2665,6 +2669,20 @@ document.addEventListener('keydown',e=>{
 },true);
 document.addEventListener('scroll',e=>{if(!e.target.closest?.('.mm-plus-menue')&&root.querySelector('.mm-plus-menue:not([hidden])'))menue('plus',false)},true);
 // Was nur das Büro sieht: neuer Stand in der Bibliothek, Datenblatt, was im Datenblatt fehlt.
+// Kennwerte, wie die Mappe sie zeigt: angepasst oder aus der Produktbibliothek.
+const kennwerteDerVariante=o=>M.geaendert(o).kennwerte&&Array.isArray(o.muster_merkmale)?o.muster_merkmale:(Array.isArray(o.muster_produkt?.merkmale)?o.muster_produkt.merkmale:[]);
+function anforderungenHtml(z,varianten){
+  const text=String(z?.daten?.muster?.anforderungen||'').trim();
+  if(!AF||!text||!varianten.length)return '';
+  const m=AF.matrix(text,varianten.map(o=>({id:o.id,merkmale:kennwerteDerVariante(o)})));
+  if(!m.zeilen.length)return '';
+  const zelle=(r,o)=>{const e=r.je[o.id],t=AF.STATUS[e.status]+(e.merkmal?' · '+(e.merkmal.feld?e.merkmal.feld+': ':'')+e.merkmal.wert:'')+(e.hinweis?' · '+e.hinweis:'')+
+    (M.geaendert(o).kennwerte?' · Kennwerte in dieser Mappe angepasst':'');
+    return '<td class="mm-anf-'+e.status+'" title="'+esc(t)+'"><span aria-hidden="true">'+AF.ZEICHEN[e.status]+'</span><span class="mm-anf-sr">'+esc(t)+'</span></td>'};
+  return '<div class="mm-anf"><p><strong>Anforderungen</strong> <span class="meta">nach den Kennwerten der Varianten, ohne Gewähr: ✓ erfüllt · ✗ nicht erfüllt · ? von Hand prüfen · – keine Angabe</span></p>'+
+    '<table class="mm-anf-tab"><thead><tr><th scope="col">Anforderung</th>'+varianten.map(o=>'<th scope="col">'+esc(o.id)+'</th>').join('')+'</tr></thead><tbody>'+
+    m.zeilen.map(r=>'<tr><th scope="row">'+esc(r.anforderung)+'</th>'+varianten.map(o=>zelle(r,o)).join('')+'</tr>').join('')+'</tbody></table></div>';
+}
 function mappeHinweise(v,seite){
   const z=seite&&['vergleich','material'].includes(seite.typ)?zeilen.entscheidungsliste.find(x=>x.id===seite.punkt):null;
   if(!z)return '';
@@ -2686,7 +2704,8 @@ function mappeHinweise(v,seite){
     if(g.length)li.push('<li class="mm-geaendert-zeile"><span><strong>'+esc(o.id)+': in dieser Mappe geändert.</strong> Die Produktbibliothek bleibt, wie sie ist.</span><span class="mm-knoepfe">'+
       g.map(x=>'<button type="button" class="btn" data-act="mm-zuruecksetzen" data-z="'+z.id+'" data-o="'+esc(o.id)+'" data-feld="'+x.feld+'">'+esc(x.name)+' zurücksetzen</button>').join('')+'</span></li>');
   }
-  return li.length?'<div class="mm-intern"><strong>Nur im Büro sichtbar</strong><ul>'+li.join('')+'</ul></div>':'';
+  const anf=anforderungenHtml(z,aufSeite);
+  return li.length||anf?'<div class="mm-intern"><strong>Nur im Büro sichtbar</strong>'+(li.length?'<ul>'+li.join('')+'</ul>':'')+anf+'</div>':'';
 }
 // Nach dem Tippen: nur die Hinweise unter der Seite neu, das Feld mit dem Fokus bleibt.
 function mappeHinweiseNeu(){
@@ -3479,6 +3498,7 @@ function mappeKlickInnen(act,el,v){
   else if(act==='mm-pdf')void sicher(()=>mappeDrucken(v));
   else if(act==='mm-praes')void sicher(async()=>{await alleSpeichern();praesOeffnen(v);void mappeLaden(v).then(()=>praesZeichnen()).catch(()=>{})});
   else if(act==='mm-alle-freigeben')void sicher(()=>alleFreigeben(v));
+  else if(act==='mm-in-kobe'){const l=mappePunkte(v).filter(z=>kobeMoeglich(z)&&!kobeUebernommen(z));if(l.length)kobeDialog(l)}
   else if(act==='mm-position-neu')positionDialog(v);
   else if(act==='mm-position-weg'){if(window.confirm('Die Position aus der Mappe nehmen? In der Entscheidungsliste bleibt sie.'))positionWeg(v,el.dataset.z)}
   else if(act==='mm-hoch'||act==='mm-runter'){seitenSetzen(v,M.seiteVerschieben(M.seitenVon(v.daten),mm.seite,act==='mm-hoch'?-1:1));render()}
@@ -3715,14 +3735,16 @@ function terminKarte(v){
   const q=quellen.daten;
   const frei=z=>{const o=K.optionen(z.daten).find(x=>x.id===gewaehlteVariante(z.daten));const ver=q&&o?.produkt_id?Z.verwendungIm(o.produkt_id,projekt.id,q.verwendungen):null;return ver?.status==='freigegeben'};
   const offen=ent.filter(z=>gewaehlteVariante(z.daten)&&!frei(z));
+  const inKobe=ent.filter(z=>kobeMoeglich(z)&&!kobeUebernommen(z));
   return '<section class="card"><h2>Entscheidungen der Bemusterung</h2><ul class="pd-punkte">'+[...ent,...vert].map(z=>{
       const m=z.daten.muster||{};
       return '<li><span class="pd-nr">'+esc(m.code||K.nummer('entscheidungsliste',z.nr))+'</span> '+esc(z.daten.status==='entschieden'?z.daten.entscheidung:'vertagt'+(z.daten.annahme?': '+z.daten.annahme:''))+
         (z.daten.status==='entschieden'?' <span class="meta">('+esc(K.datumLang(z.daten.entschieden_am))+', '+esc(z.daten.entscheider)+')</span>':'')+
-        (frei(z)?' <span class="chip chip-ok">freigegeben</span>':'')+'</li>';
+        (frei(z)?' <span class="chip chip-ok">freigegeben</span>':'')+(kobeUebernommen(z)?' <span class="chip chip-ok">in der Kostenberechnung</span>':'')+'</li>';
     }).join('')+'</ul>'+
     (offen.length?'<button type="button" class="btn btn-primary" data-act="mm-alle-freigeben">In der Produktbibliothek freigeben ('+offen.length+')</button>':'')+
-    '<p class="meta">Freigeben setzt das gewählte Produkt im Projekt auf «freigegeben» und die übrigen Kandidaten auf «verworfen».</p></section>';
+    (inKobe.length&&darf(projekt)?' <button type="button" class="btn" data-act="mm-in-kobe">In die Kostenberechnung übernehmen ('+inKobe.length+')</button>':'')+
+    '<p class="meta">Freigeben setzt das gewählte Produkt im Projekt auf «freigegeben» und die übrigen Kandidaten auf «verworfen». In die Kostenberechnung geht der Kennwert der gewählten Variante, mit der Entscheidung als Fundstelle.</p></section>';
 }
 async function alleFreigeben(v){
   await ladeQuellen();
@@ -3732,6 +3754,122 @@ async function alleFreigeben(v){
   if(!window.confirm(liste.length+(liste.length===1?' Position':' Positionen')+' in der Produktbibliothek freigeben? Die übrigen Kandidaten stehen danach im Projekt als «verworfen».'))return;
   for(const z of liste)await freigeben(z,gewaehlteVariante(z.daten),true);
   meldung('In der Produktbibliothek freigegeben: '+liste.length+(liste.length===1?' Position.':' Positionen.'));render();
+}
+
+// ---------- Entschiedenes in die Kostenberechnung (Schritt 4, 20.12.2026) ----------
+// Die gewählte Variante bringt ihren Kennwert in die verknüpfte Position (Fundstelle: die Entscheidung). Nur angehakte
+// Zeilen; vorher hält die Kostenberechnung ihren Stand fest; geschrieben wird nur auf den gelesenen Stand (Revision).
+const kobeEuro=(c,einheit='')=>c===null||c===undefined?'–':Z.euroJe(c,einheit);
+function kobeUebernommen(z){
+  const u=z?.daten?.kobe_uebernahme,o=Z?.gewaehlt(z?.daten);
+  return !!(u&&o&&u.variante===o.id&&String(u.kennwert||'')===String(o.kennwert||''));
+}
+function kobeMoeglich(z){const o=Z?.gewaehlt(z?.daten);return z?.daten?.status==='entschieden'&&!!o&&!!String(o.kennwert||'').trim()}
+function kobeFaelle(liste,wahl){
+  const q=quellen.daten,inst=kobeDesProjekts();
+  return liste.map(z=>{
+    const nr=K.nummer('entscheidungsliste',z.nr),o=Z.gewaehlt(z.daten);
+    const [ki,kp]=String(o?.kobe_ref||'').split(':');
+    const ref=ki?(q.instanzen||[]).find(i=>i.id===ki&&i.project_id===projekt.id&&!i.is_archived):null;
+    const instanz=ref||inst;
+    const vorschlag=instanz&&(instanz.state?.positionen||[]).some(p=>p?.id===kp)?kp:'';
+    const positionId=wahl.pos[z.id]??vorschlag;
+    const r=instanz?Z.entscheidungInKobe({zeile:z,nummer:nr,instanz,positionId,R}):{grund:'Das Projekt hat keine Kostenberechnung.'};
+    return {z,nr,o,instanz,positionId,r,schon:kobeUebernommen(z)};
+  });
+}
+function kobeDialog(liste){
+  if(!darf(projekt)){meldung('In die Kostenberechnung übernimmt das Projektteam.','warn');return}
+  void ladeQuellen().then(()=>{
+    if(!quellen.daten){meldung(quellen.fehler||'Die Kostenberechnung ist gerade nicht erreichbar.','warn');return}
+    if(!kobeDesProjekts()){meldung('Das Projekt hat noch keine Kostenberechnung.','warn');return}
+    const wahl={pos:{},an:{},art:{},fund:{}};
+    const zeichne=()=>{
+      const faelle=kobeFaelle(liste,wahl);
+      const zeile=f=>{
+        const m=f.z.daten.muster||{},kopf='<strong>'+esc(f.nr)+'</strong>'+(m.code?' · '+esc(m.code):'')+' '+esc(m.bezeichnung||f.z.daten.thema||'')+
+          (f.o?' · Variante '+esc(f.o.id)+': '+esc(K.kurz(f.o.produkt||f.o.text,60)):'');
+        const posWahl=f.instanz&&(f.r.ohnePosition||wahl.pos[f.z.id]!==undefined)?'<label class="pd-feld"><span>Position der Kostenberechnung</span><select class="pd-in" data-kobe-pos="'+esc(f.z.id)+'"><option value="">bitte wählen</option>'+
+          Z.positionen(f.instanz,R,P,[f.o?.text,f.o?.produkt,m.bezeichnung].filter(Boolean).join(' '),{grenze:15}).concat(Z.positionen(f.instanz,R,P,'',{grenze:200}))
+            .filter((x,i,a)=>a.findIndex(y=>y.id===x.id)===i).slice(0,60)
+            .map(x=>'<option value="'+esc(x.id)+'"'+(x.id===f.positionId?' selected':'')+'>KG '+esc(x.kg)+' · '+esc(K.kurz(x.titel,60))+' · '+esc(Z.mengeText(x.menge,x.einheit,R))+'</option>').join('')+'</select></label>':'';
+        if(f.r.grund)return '<li class="pd-kobe-aus"><p>'+kopf+'</p><p class="meta">'+esc(f.r.grund)+'</p>'+posWahl+'</li>';
+        const an=wahl.an[f.z.id]??(!f.r.gleich&&!f.r.material&&!f.schon);
+        const art=wahl.art[f.z.id]||f.r.neu.art,fund=wahl.fund[f.z.id]??f.r.neu.fundstelle;
+        return '<li><label class="pd-wahl-zeile"><input type="checkbox" data-kobe-an="'+esc(f.z.id)+'"'+(an?' checked':'')+'> <span>'+kopf+'</span></label>'+
+          '<p>KG '+esc(f.r.kg)+' · '+esc(f.r.titel)+' · '+esc(Z.mengeText(f.r.menge,f.r.einheit,R))+'</p>'+
+          '<p>Kennwert '+esc(kobeEuro(f.r.alt.kennwertCent,f.r.einheit))+(f.r.alt.art?' ('+esc(R.ARTEN[f.r.alt.art]?.kurz||f.r.alt.art)+')':'')+' → <strong>'+esc(kobeEuro(f.r.kennwertCent,f.r.einheit))+'</strong>'+
+            ' · Betrag '+esc(kobeEuro(f.r.alt.betragCent))+' → <strong>'+esc(kobeEuro(f.r.betragCent))+'</strong> netto</p>'+
+          (f.r.gleich?'<p class="meta">Steht schon so in der Kostenberechnung.</p>':'')+
+          (f.schon?'<p class="meta">Schon übernommen am '+esc(K.datumLang(f.z.daten.kobe_uebernahme.am))+'.</p>':'')+
+          (f.r.material?'<p class="pd-kobe-warn">Materialpreis: Verlegen, Kleber und Zubehör fehlen. Bitte in der Kostenberechnung ergänzen oder einen eingebauten Preis wählen.</p>':'')+
+          posWahl+
+          '<details><summary>Herkunft und Fundstelle</summary><label class="pd-feld"><span>Herkunft</span><select class="pd-in" data-kobe-art="'+esc(f.z.id)+'">'+
+            Object.entries(R.ARTEN).filter(([k])=>k!=='ki').map(([k,a])=>'<option value="'+k+'"'+(k===art?' selected':'')+'>'+esc(a.label)+'</option>').join('')+'</select></label>'+
+            '<label class="pd-feld"><span>Fundstelle</span><textarea class="pd-in" rows="3" maxlength="240" data-kobe-fund="'+esc(f.z.id)+'">'+esc(fund)+'</textarea></label></details></li>';
+      };
+      const n=faelle.filter(f=>!f.r.grund&&(wahl.an[f.z.id]??(!f.r.gleich&&!f.r.material&&!f.schon))).length;
+      const kb=kobeDesProjekts();
+      dialog.innerHTML='<form class="pd-dlg pd-kobe"><h2>In die Kostenberechnung übernehmen</h2>'+
+        '<p class="meta">Kostenberechnung '+esc([kb.project_number,kb.state?.kostenstand?R.quartalText(kb.state.kostenstand):''].filter(Boolean).join(' · '))+
+        '. Der Kennwert der gewählten Variante ersetzt den der Position; die Entscheidung wird ihre Fundstelle. Vorher hält die Kostenberechnung ihren Stand fest.</p>'+
+        '<ul class="pd-kobe-liste">'+faelle.map(zeile).join('')+'</ul><p class="pd-dlg-fehler" data-dlg-fehler></p>'+
+        '<div class="pd-dlg-aktionen"><button type="button" class="btn" data-dlg="abbrechen">Abbrechen</button><button type="submit" class="btn btn-primary"'+(n?'':' disabled')+'>Übernehmen'+(n?' ('+n+')':'')+'</button></div></form>';
+      const form=dialog.querySelector('form'),fehler=dialog.querySelector('[data-dlg-fehler]');
+      form.querySelector('[data-dlg="abbrechen"]').onclick=()=>dialog.close();
+      form.onchange=e=>{
+        const el=e.target;
+        if(el.dataset.kobePos!==undefined){wahl.pos[el.dataset.kobePos]=el.value;delete wahl.an[el.dataset.kobePos];zeichne();return}
+        if(el.dataset.kobeAn!==undefined){wahl.an[el.dataset.kobeAn]=el.checked;zeichne();return}
+        if(el.dataset.kobeArt!==undefined)wahl.art[el.dataset.kobeArt]=el.value;
+      };
+      form.oninput=e=>{const el=e.target;if(el.dataset.kobeFund!==undefined)wahl.fund[el.dataset.kobeFund]=el.value};
+      form.onsubmit=async e=>{
+        e.preventDefault();const knopf=form.querySelector('[type="submit"]');knopf.disabled=true;fehler.textContent='';
+        const gewaehlt=kobeFaelle(liste,wahl).filter(f=>!f.r.grund&&(wahl.an[f.z.id]??(!f.r.gleich&&!f.r.material&&!f.schon)));
+        try{
+          const n=await kobeSchreiben(gewaehlt.map(f=>({...f,art:wahl.art[f.z.id]||f.r.neu.art,fundstelle:String(wahl.fund[f.z.id]??f.r.neu.fundstelle).trim()})));
+          dialog.close();meldung('In die Kostenberechnung übernommen: '+n+(n===1?' Kennwert.':' Kennwerte.')+' Der Stand davor ist dort festgehalten.');render();
+        }catch(err){fehler.textContent=err?.message||'Das hat nicht geklappt.';knopf.disabled=false}
+      };
+    };
+    zeichne();
+    if(!dialog.open)dialog.showModal();
+  });
+}
+async function kobeSchreiben(faelle){
+  if(!faelle.length)return 0;
+  for(const f of faelle)if(R.ARTEN[f.art]?.fundstelle&&!f.fundstelle)throw new Error(f.nr+': Diese Herkunft braucht eine Fundstelle.');
+  await alleSpeichern();
+  const nachKobe=new Map();
+  for(const f of faelle){const id=f.instanz.id;if(!nachKobe.has(id))nachKobe.set(id,[]);nachKobe.get(id).push(f)}
+  let n=0;
+  for(const [id,liste] of nachKobe){
+    const {data:aktuell,error}=await sb.from('office_kosten_instances').select('id,state,server_revision').eq('id',id).maybeSingle();
+    if(error||!aktuell)throw new Error('Die Kostenberechnung ist nicht lesbar.');
+    let st=aktuell.state;const notizen=[];
+    for(const f of liste){
+      // Gegen den eben gelesenen Stand noch einmal prüfen: geschrieben wird nur, was dort noch passt.
+      const r=Z.entscheidungInKobe({zeile:f.z,nummer:f.nr,instanz:{id,state:st},positionId:f.r.positionId,R});
+      if(r.grund)throw new Error(f.nr+': '+r.grund);
+      const vorher=r.alt.wert?Z.euroJe(r.alt.kennwertCent??0n,r.einheit)+(r.alt.art?' ('+(R.ARTEN[r.alt.art]?.kurz||r.alt.art)+')':''):'ohne Kennwert';
+      st=Z.inKobe(st,{positionId:r.positionId,neu:{...r.neu,art:f.art,fundstelle:f.fundstelle.slice(0,240)},
+        notiz:'Kennwert aus '+f.nr+' (Variante '+r.variante+', übernommen am '+K.datumLang(heute())+'); vorher '+vorher+'.'});
+      notizen.push(f.nr);
+    }
+    const {error:ve}=await sb.from('office_kosten_versions').insert({instance_id:aktuell.id,label:('Vor Übernahme aus der Entscheidungsliste ('+notizen.join(', ')+') · '+K.datumLang(heute())).slice(0,160),
+      state:aktuell.state,server_revision:aktuell.server_revision,created_by:nutzer.id});
+    if(ve)throw new Error('Die Kostenberechnung kann hier nicht geändert werden (fortschreiben darf das Projektteam).');
+    const {data:neu,error:ue}=await sb.from('office_kosten_instances').update({state:st}).eq('id',aktuell.id).eq('server_revision',aktuell.server_revision).select('server_revision');
+    if(ue||!neu?.length)throw new Error('Die Kostenberechnung wurde gerade geändert. Bitte noch einmal übernehmen.');
+    const inst=(quellen.daten?.instanzen||[]).find(i=>i.id===id);if(inst)inst.state=st;
+    for(const f of liste){
+      setze('entscheidungsliste',f.z,'kobe_uebernahme',{am:heute(),kobe:id,position:f.r.positionId,variante:f.r.variante,kennwert:String(f.o.kennwert||''),art:f.art});
+      n++;
+    }
+  }
+  await alleSpeichern();
+  return n;
 }
 
 // ---------- Die KI ----------
@@ -4010,6 +4148,7 @@ root.addEventListener('click',e=>{
   else if(act==='zahlen'){const z=zeileVon(el.dataset.z);if(z){uebernimmOffeneFelder();zahlenDialog(z,Number(el.dataset.i))}}
   else if(act==='romy-zahlen'){const z=zeileVon(el.dataset.z);if(z){el.disabled=true;el.textContent='Die KI sucht …';void sicher(async()=>{uebernimmOffeneFelder();await romyZahlen(z);render()})}}
   else if(act==='freigeben'){const z=zeileVon(el.dataset.z);if(z)freigabeDialog(z)}
+  else if(act==='in-kobe'){const z=zeileVon(el.dataset.z);if(z)kobeDialog([z])}
   else if(act==='loeschen')void sicher(()=>loeschen(zeileVon(el.dataset.z)));
   else if(act==='word'){const v=vorlageZeile();if(v)void sicher(()=>word(v))}
   else if(act==='drucken')void sicher(async()=>{await alleSpeichern();renderVorlage();window.print()});

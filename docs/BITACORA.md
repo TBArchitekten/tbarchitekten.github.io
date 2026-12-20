@@ -17,6 +17,21 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-20 · Mustermappe: Anforderungen prüfen und Entschiedenes in die Kostenberechnung (Lücke 5) · Claude
+- Qué cambió y por qué: Edgar (20.12.2026, 21:39): alle Pendientes der Systemkarte erledigen. Lücke 5 der Systemkarte: «Entschiedenes zurück in die KB · Mustermappe, Schritte 3 und 4 heute von Hand».
+  - Schritt 3: `anforderungen-kern.js` prüft die Anforderungen einer Position gegen die Kennwerte jeder Variante nach festen Regeln (Rutschhemmung, Barfußbereich, Brandverhalten mit s/d und «fl», DIN 4102 nur gegen DIN 4102, Nutzungsklasse, AC, PEI, Zahlen mit Einheit und Operatoren, Formate, Eignung für Fußbodenheizung, sonst ob die Kennwerte etwas dazu sagen): ja, nein, von Hand prüfen, keine Angabe. In der Mappe unter «Nur im Büro sichtbar» als Tabelle; nicht auf der Seite für den Auftraggeber.
+  - Schritt 4: «In die Kostenberechnung übernehmen» (Karte «Entscheidungen der Bemusterung» und Zeile der Entscheidungsliste): der Kennwert der gewählten Variante geht in die über `kobe_ref` verknüpfte Position oder eine gewählte; Dialog mit Kennwert und Betrag vorher/nachher, Herkunft (aus der Fundstelle der Variante abgeleitet, änderbar) und Fundstelle (die Entscheidung); Materialpreise markiert und nicht vorgewählt; Prüfungen (Pauschale, entfällt, Einheit, Position fehlt). Vorher eine Fassung «Vor Übernahme aus der Entscheidungsliste (E-xx)», geschrieben nur auf den gelesenen Stand (Revision); die Zeile merkt sich `kobe_uebernahme`.
+  - Lesewerkzeug des Assistenten berichtigt: die Positionen einer Mappe stehen in der Entscheidungsliste, nicht in den Entscheidungsvorlagen; bisher las er die Mappen ohne Positionen. Jetzt mit Nummer E-xx, Anforderungen, Kennwerten und dem Abgleich je Variante und ob es schon in der Kostenberechnung steht (Version `werkzeug-lesen-2`).
+- Archivos: `anforderungen-kern.js` (neu; Kopie `supabase/functions/office-werkzeug-lesen/anforderungen-kern.js`), `projektdokumente-zahlen.js` (`?v=office4`), `projektdokumente.js` (`?v=office34`), `projektdokumente.css` (`?v=office24`), `projektdokumente.html`, `supabase/functions/_office/werkzeug-lesen.mjs`, `supabase/functions/office-werkzeug-lesen/index.ts`, `docs/MUSTERMAPPE.md`, `docs/OFFICE-SYSTEM.md`, `docs/ESTADO.md`, Tests (`office-anforderungen` neu, `office-projektdokumente-zahlen`, `office-werkzeug-lesen`, Chromium `office-mustermappe`, Fixtures des erfundenen Office; Versionen nachgezogen).
+- Base de datos: ninguna (nur Felder in `daten` der Zeile und im Stand der Kostenberechnung).
+- Deploy de funciones: `office-werkzeug-lesen` über `deploy-functions.yml` nach dem Merge.
+- Cómo se probó: 6 Tests des Prüfkerns mit erfundenen Datenblättern (Klassen, Zahlen, Formate, Eignungen, Matrix); Einheitstest der Übernahme (Kennwert, Herkunft, Fundstelle, alle Prüfungen, nur die eine Position ändert sich, alter Stand bleibt); Chromium: Anforderungen in der Tabelle, Position wählen, Vorher/Nachher, Fassung «Vor Übernahme», Kennwert, Notiz und `kobe_uebernahme` gespeichert, danach kein zweites Angebot; Lesewerkzeug mit Positionen aus der Entscheidungsliste (auch im erfundenen Office im CI).
+- Quedó pendiente o sin probar: mit echten Datenblättern eines Projekts; Mengen gehen nicht zurück (sie kommen ja aus der Kostenberechnung).
+- Riesgos o decisiones que necesitan a Gari: keine; die Prüfung ist eine Arbeitshilfe, maßgebend bleiben Datenblatt und Norm.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-20 · Sechs Anleitungen: Listen und Projektstart, Mustermappe, Produktbibliothek, Herstellerkatalog, Controlling, Phasenwechsel (Lücke 8) · Claude
 - Qué cambió y por qué: Gari (20.12.2026, 21:39): «6 herramientas no tienen ninguna Anleitung … resuelve». Je Werkzeug eine Anleitung aus dem Code (Kopfkommentare, Formulare, Knöpfe, Rechte in der Datenbank), für das Team geschrieben: wozu, Ansichten, Schritte, wer was sieht und darf, Zusammenhang mit den anderen Werkzeugen, was der Assistent davon liest. In `anleitungen.json` eingetragen; der Assistent findet sie über `office_anleitung`.
 - Archivos: `docs/LISTEN-PROJEKTSTART.md`, `docs/MUSTERMAPPE.md`, `docs/PRODUKTBIBLIOTHEK.md`, `docs/HERSTELLERKATALOG.md`, `docs/CONTROLLING.md`, `docs/PHASENWECHSEL.md`, `anleitungen.json`, `tests/office-anleitung-seiten.test.mjs`, `docs/ESTADO.md`.
