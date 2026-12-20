@@ -28,7 +28,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: Spalten und RLS vorher gegen das Schema in Produktion geprüft (nur lesen). Einheitstests mit erfundener Datenbank und den echten Rechenkernen (9); im Motor 5 neue Tests, alle 1409 Tests von Window grün. Neu im CI: das erfundene Office auf der lokalen, frisch migrierten Supabase, gelesen über REST mit echten Sitzungen (Projektleitung, Team, Mitglied ohne Team, kein Mitglied): dasselbe Modul wie die Funktion. Typprüfung mit Deno.
 - Quedó pendiente o sin probar: der Weg Motor → Funktion in Produktion mit einer echten Sitzung (zeigt sich, wenn jemand den Assistenten nach einem Werkzeug fragt; Protokoll der Funktion prüfen).
 - Riesgos o decisiones que necesitan a Gari: keine; das Controlling liest der Assistent nur, wenn die Person es im Office selbst sieht (Projektleitung, Team, volle Rechte).
-- PR: (siehe Merge)
+- PR: #369
 
 ---
 
