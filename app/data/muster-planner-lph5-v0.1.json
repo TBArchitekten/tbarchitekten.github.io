@@ -5,7 +5,7 @@
  "phase": "LPH5",
  "updated": "2026-12-20",
  "status": "Entwurf zur gemeinsamen Prüfung · nicht freigegeben",
- "reference": "Muster-Terminplan LPH 5 v0.3 · HOAI Anlage 10 LPH 5 · Aufgabenbibliothek LPH 3 v0.3.6",
+ "reference": "Muster-Terminplan LPH 5 v0.4 · HOAI Anlage 10 LPH 5 · Aufgabenbibliothek LPH 3 v0.3.6",
  "warning": "Jeder Bucket ist eine Abgabe des Muster-Terminplans LPH 5. Nur TBA-eigene Arbeit; Leistungen der Fachplaner und Prüfzeiten des Auftraggebers sind Wartezeit. Keine Stundenwerte. Termine des Musters sind keine Vertragsfristen. Prüfpunkte sind Arbeitshilfen des Büros, keine Rechtsberatung.",
  "coding": {
   "pattern": "L5.<Objekt>.<Zustand>",
@@ -360,9 +360,9 @@
    "detail": "alle externen Vorgänge enden rechtzeitig"
   },
   {
-   "check": "Alle 45 Vorgänge des Muster-Terminplans sind einer Aufgabe zugeordnet (ausgeführt, Wartezeit oder Anker)",
+   "check": "Alle 46 Vorgänge des Muster-Terminplans sind einer Aufgabe zugeordnet (ausgeführt, Wartezeit oder Anker)",
    "result": "OK",
-   "detail": "45 Vorgänge zugeordnet"
+   "detail": "46 Vorgänge zugeordnet"
   },
   {
    "check": "Vorgänge Dritter sind nie als Büroarbeit verknüpft (nur Wartezeit oder Anker)",
@@ -401,8 +401,8 @@
   },
   {
    "check": "Aufgaben ohne eigenen Vorgang im Muster-Terminplan (Lücke – Vorschlag: Vorgang ergänzen)",
-   "result": "Hinweis",
-   "detail": "L5.A5.AUS"
+   "result": "OK",
+   "detail": "keine"
   },
   {
    "check": "Ergebnisstände, die weder Lieferumfang noch Voraussetzung sind (reine Arbeitsstände oder Abschlüsse)",
@@ -2346,23 +2346,31 @@
    "id": "A5",
    "code": "L5.A5",
    "title": "Planlauf 02 und Prüfung durch den Auftraggeber",
-   "gate": "PSP 05.07 (M06) / 06.01 / 06.02",
+   "gate": "PSP 05.07 (M06) / 06.01 (M06A) / 06.02 / 06.03",
    "kind": "Abgabe",
    "recipient": "Auftraggeber",
-   "summary": "Abgestimmte Fachbeiträge integrieren, Schlitze, Durchbrüche und Leitdetails abschließend abgleichen; der koordinierte Stand geht mit M06 zur Prüfung an den Auftraggeber, seine Hinweise und Entscheidungen werden protokolliert.",
-   "plannerDescription": "Abgestimmte Fachbeiträge integrieren, Schlitze, Durchbrüche und Leitdetails abschließend abgleichen; der koordinierte Stand geht mit M06 zur Prüfung an den Auftraggeber, seine Hinweise und Entscheidungen werden protokolliert.",
+   "summary": "Abgestimmte Fachbeiträge integrieren, Schlitze, Durchbrüche und Leitdetails abschließend abgleichen; der koordinierte Stand geht mit M06A zur Prüfung an den Auftraggeber, seine Hinweise und Entscheidungen werden protokolliert.",
+   "plannerDescription": "Abgestimmte Fachbeiträge integrieren, Schlitze, Durchbrüche und Leitdetails abschließend abgleichen; der koordinierte Stand geht mit M06A zur Prüfung an den Auftraggeber, seine Hinweise und Entscheidungen werden protokolliert.",
    "scheduleReferences": [
+    {
+     "taskId": "m55",
+     "psp": "06.01",
+     "role": "Ausgabe",
+     "name": "M06A · Prüfstand an den Auftraggeber übergeben",
+     "type": "milestone",
+     "date": "2027-04-21"
+    },
     {
      "taskId": "m50",
      "psp": "05.07",
-     "role": "Ausgabe",
+     "role": "Weiterer Meilenstein",
      "name": "M06 · Abgestimmte Pflicht-Fachbeiträge vollständig",
      "type": "milestone",
      "date": "2027-04-21"
     },
     {
      "taskId": "t060",
-     "psp": "06.01",
+     "psp": "06.02",
      "role": "Weiterer Vorgang",
      "name": "Bauherrenprüfung · koordinierter Ausführungsstand",
      "type": "task",
@@ -2371,7 +2379,7 @@
     },
     {
      "taskId": "t061",
-     "psp": "06.02",
+     "psp": "06.03",
      "role": "Abschluss",
      "name": "Offene Planungs-/Qualitätsentscheidungen protokollieren",
      "type": "task",
@@ -2597,13 +2605,14 @@
       "F"
      ],
      "psp": [
-      "05.07"
+      "05.07",
+      "06.01"
      ],
      "scope": "Regelfall",
      "owner": "Projektleitung",
      "review": "Büroleitung",
      "participants": "–",
-     "basis": "H: HOAI Anlage 10 LPH 5 a) und d). I: Ausgaberoutine; die Prüfung durch den Auftraggeber sieht der Muster-Terminplan in 06.01 vor.",
+     "basis": "H: HOAI Anlage 10 LPH 5 a) und d). I: Ausgaberoutine; die Ausgabe ist M06A (06.01), die Prüfung durch den Auftraggeber sieht der Muster-Terminplan in 06.02 vor.",
      "effortHours": null,
      "sourceType": "TBA-eigene Prüfung und Ausgabe",
      "step": "Ausgeben",
@@ -2626,15 +2635,16 @@
      "condition": null,
      "doneWhen": "Paket beim Auftraggeber; Prüffrist vereinbart.",
      "schedule": {
-      "executes": [],
-      "waitsFor": [],
-      "anchor": {
-       "taskId": "m50",
-       "edge": "end"
-      },
-      "templateStart": null,
+      "executes": [
+       "m55"
+      ],
+      "waitsFor": [
+       "m50"
+      ],
+      "anchor": null,
+      "templateStart": "2027-04-21",
       "templateEnd": "2027-04-21",
-      "noOwnActivity": true
+      "noOwnActivity": false
      }
     },
     {
@@ -2666,8 +2676,8 @@
       null
      ],
      "psp": [
-      "06.01",
-      "06.02"
+      "06.02",
+      "06.03"
      ],
      "scope": "Regelfall",
      "owner": "Projektleitung",
@@ -2708,7 +2718,7 @@
    "id": "A6",
    "code": "L5.A6",
    "title": "Ausgabe der Ausführungsplanung",
-   "gate": "PSP 06.04 / 06.05 / 06.06 (M07)",
+   "gate": "PSP 06.05 / 06.06 / 06.07 (M07)",
    "kind": "Abgabe",
    "recipient": "Auftraggeber, Fachplaner, Vergabe",
    "summary": "Pläne im Endstand, textliche Ausführungsangaben, Vollständigkeits- und Schnittstellenprüfung, Planliste final; Ausgabe der koordinierten Ausführungsplanung mit M07 und Phasenabschluss.",
@@ -2716,7 +2726,7 @@
    "scheduleReferences": [
     {
      "taskId": "m60",
-     "psp": "06.06",
+     "psp": "06.07",
      "role": "Ausgabe",
      "name": "M07 · Koordinierte Ausführungsplanung zur Ausgabe bereit",
      "type": "milestone",
@@ -2724,7 +2734,7 @@
     },
     {
      "taskId": "t063",
-     "psp": "06.04",
+     "psp": "06.05",
      "role": "Interne Prüfung",
      "name": "Interne Vollständigkeits- und Schnittstellenprüfung",
      "type": "task",
@@ -2733,7 +2743,7 @@
     },
     {
      "taskId": "t064",
-     "psp": "06.05",
+     "psp": "06.06",
      "role": "Weiterer Vorgang",
      "name": "Planliste, Planindizes und Ausgabestatus final prüfen",
      "type": "task",
@@ -2775,7 +2785,7 @@
       "PLAN"
      ],
      "psp": [
-      "06.03"
+      "06.04"
      ],
      "scope": "Regelfall",
      "owner": "Mitarbeiter/in Architektur",
@@ -2831,7 +2841,7 @@
       "PLAN"
      ],
      "psp": [
-      "06.03"
+      "06.04"
      ],
      "scope": "Regelfall",
      "owner": "Mitarbeiter/in Architektur",
@@ -2887,7 +2897,7 @@
       "PLAN"
      ],
      "psp": [
-      "06.03"
+      "06.04"
      ],
      "scope": "Regelfall",
      "owner": "Mitarbeiter/in Architektur",
@@ -2952,7 +2962,7 @@
       null
      ],
      "psp": [
-      "06.03"
+      "06.04"
      ],
      "scope": "Regelfall",
      "owner": "Mitarbeiter/in Architektur",
@@ -3019,7 +3029,7 @@
       "PRF"
      ],
      "psp": [
-      "06.04"
+      "06.05"
      ],
      "scope": "Regelfall",
      "owner": "Projektleitung",
@@ -3081,7 +3091,7 @@
       null
      ],
      "psp": [
-      "06.05"
+      "06.06"
      ],
      "scope": "Regelfall",
      "owner": "Mitarbeiter/in Architektur",
@@ -3141,7 +3151,7 @@
       "F"
      ],
      "psp": [
-      "06.06"
+      "06.07"
      ],
      "scope": "Regelfall",
      "owner": "Projektleitung",
@@ -3202,7 +3212,7 @@
       null
      ],
      "psp": [
-      "06.06"
+      "06.07"
      ],
      "scope": "Regelfall (bürointern)",
      "owner": "Projektleitung",
@@ -3250,7 +3260,7 @@
      "taskId": "m71",
      "psp": "07.02",
      "role": "Ausgabe",
-     "name": "M08 · Fortschriebenen Ausführungsstand an Unternehmen übergeben",
+     "name": "M08 · Fortgeschriebenen Ausführungsstand an Unternehmen übergeben",
      "type": "milestone",
      "date": "2027-06-07"
     },

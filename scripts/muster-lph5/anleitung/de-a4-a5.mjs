@@ -127,15 +127,15 @@ export default {
   }
 },
 'L5.A5.AUS':{
-  zweck:'Wenn die Pflichtbeiträge vollständig sind (M06) und der Arbeitsstand 02 prüffähig ist (M05), prüft der Auftraggeber den koordinierten Stand (Muster-Terminplan 06.01). Wir geben ihm ein Paket, das er prüfen kann – mit Frist und mit den Entscheidungen, die noch offen sind. Im Muster-Terminplan hat diese Ausgabe keinen eigenen Vorgang; die Karte ist mit M06 fällig. Vorschlag für die nächste Fassung des Musters: einen Meilenstein «Prüfstand an den Auftraggeber» ergänzen.',
+  zweck:'Wenn die Pflichtbeiträge vollständig sind (M06) und der Arbeitsstand 02 prüffähig ist (M05), geht der koordinierte Stand an den Auftraggeber: Meilenstein M06A (Muster-Terminplan 06.01); er prüft in 06.02. Wir geben ihm ein Paket, das er prüfen kann – mit Frist und mit den Entscheidungen, die noch offen sind.',
   pp:{
     '01':'Das Prüfpaket: Pläne, Details, Listen und die offenen Entscheidungen mit Termin. Der Auftraggeber prüft nicht jedes Maß; er prüft, ob das Haus so wird, wie er es will.',
     '02':'Was hat sich seit der Entwurfsplanung geändert, und warum? Mit der Kostenwirkung. Eine kurze Übersicht spart lange Besprechungen.',
-    '03':'Prüffrist und Form der Rückmeldung (etwa: Anmerkungen im PDF, gesammelt bis zu einem Datum) stehen im Anschreiben. Das Muster rechnet mit fünf Arbeitstagen (06.01) – eine interne Regelfrist, keine Vorgabe der HOAI oder des Vertrags.'
+    '03':'Prüffrist und Form der Rückmeldung (etwa: Anmerkungen im PDF, gesammelt bis zu einem Datum) stehen im Anschreiben. Das Muster rechnet mit fünf Arbeitstagen (06.02) – eine interne Regelfrist, keine Vorgabe der HOAI oder des Vertrags.'
   }
 },
 'L5.A5.ABS':{
-  zweck:'Nach der Prüfung (Muster-Terminplan 06.01) halten wir fest, was der Auftraggeber anmerkt und entscheidet (06.02). Daraus entsteht der Endstand der Ausführungsplanung.',
+  zweck:'Nach der Prüfung (Muster-Terminplan 06.02) halten wir fest, was der Auftraggeber anmerkt und entscheidet (06.03). Daraus entsteht der Endstand der Ausführungsplanung.',
   pp:{
     '01':'Jeder Hinweis einzeln, nummeriert, mit Bewertung und Person. Ein Hinweis, der nur im Protokoll steht, wird leicht übersehen.',
     '02':'Nicht jeder Hinweis ist eine Korrektur. Was über den freigegebenen Entwurf hinausgeht, ist eine Planungsänderung – mit Mehraufwand, Kosten und Terminfolge, die wir benennen, bevor wir sie umsetzen.',

@@ -18,8 +18,12 @@ test('Daten des Muster-Planners gleich dem Skript (nie von Hand); alle Prüfunge
   assert.equal(daten.phase,'LPH5');assert.equal(daten.draft,true);assert.match(daten.version,/^0\.1/);
   assert.ok(daten.validation.length>=16);
   for(const v of daten.validation)assert.notEqual(v.result,'FEHLER',v.check+': '+v.detail);
-  // Einziger Hinweis: die Ausgabe des Prüfstands an den Auftraggeber hat im Muster-Terminplan keinen eigenen Vorgang.
-  assert.deepEqual(daten.validation.filter(v=>v.result==='Hinweis').map(v=>v.detail),['L5.A5.AUS']);
+  // Seit dem Muster-Terminplan v0.4 (20.12.2026) hat jede Karte ihren Vorgang: kein Hinweis mehr. Die Ausgabe des
+  // Prüfstands an den Auftraggeber führt den Meilenstein M06A aus und wartet auf M06.
+  assert.deepEqual(daten.validation.filter(v=>v.result==='Hinweis').map(v=>v.detail),[]);
+  const aus=karten.find(t=>t.id==='L5.A5.AUS');
+  assert.deepEqual([aus.schedule.executes,aus.schedule.waitsFor,aus.schedule.anchor,aus.schedule.noOwnActivity],[['m55'],['m50'],null,false]);
+  assert.match(vorlage.state.tasks.find(t=>t.id==='m55').name,/^M06A · Prüfstand an den Auftraggeber übergeben$/);
   assert.equal(daten.buckets.length,7);assert.equal(karten.length,45);
   assert.equal(karten.reduce((n,t)=>n+t.checks.length,0),242);
   // So nimmt die Ansicht in Work das Muster an (renderPlanner: Phase, Entwurf, Art und Gate jedes Buckets).

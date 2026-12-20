@@ -17,6 +17,28 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-20 · Muster-Terminplan LPH 5 v0.4: Meilenstein M06A «Prüfstand an den Auftraggeber übergeben» · Claude
+- Qué cambió y por qué: Gari (20.12.2026) gab das OK für den Vorschlag «Muster-Terminplan v0.4: la entrega del estado coordinado al Auftraggeber no tiene Vorgang propio … Propongo un Meilenstein «Prüfstand an den Auftraggeber» en PSP 06, en el mismo cambio que la errata de M08».
+  - Neu `m55` «M06A · Prüfstand an den Auftraggeber übergeben» als erste Zeile der PSP 06 (06.01), nach M05 und M06 (EA, 0 AT). Die Bauherrenprüfung (jetzt 06.02) hängt an M06A statt an M05 und M06 (EA, 1 AT). Alle Termine bleiben gleich; die übrigen Vorgänge der PSP 06 rücken um eine Nummer (06.02 bis 06.07).
+  - M08 heißt richtig «Fortgeschriebenen Ausführungsstand an Unternehmen übergeben».
+  - Aufgabenbibliothek LPH 5: L5.A5.AUS führt M06A aus und wartet auf M06 (bisher ohne eigenen Vorgang, fällig mit M06). Ausgabe der Abgabe A5 ist M06A; M06 steht als weiterer Meilenstein dabei. Alle 46 Vorgänge haben eine Karte, kein Hinweis mehr.
+  - Anleitungen nachgezogen: Planner LPH 5 (Planlauf 02 und Prüfung, Termine, Meilenstein M06A, Stand), Anleitung Terminplan (Zahlen 46/41, 30 von 41 kritisch, Abbildung 6 mit M06A, Meilensteintabelle, 06.02 für die Prüffrist), Hinweise zum Muster und zur Bibliothek.
+  - Projekte behalten den Plan, mit dem sie angelegt wurden; neue LPH-5-Pläne entstehen aus v0.4.
+- Archivos:
+  - Migration `supabase/migrations/20261220200000_office_lph5_template_v04.sql` (nur hinzufügen, wie v0.3: neue Fassung, die anderen LPH-5-Fassungen werden nur inaktiv), `supabase/seed/terminplan-templates.json`;
+  - `scripts/lph5-bibliothek/bibliothek.mjs` → `app/data/muster-planner-lph5-v0.1.json`;
+  - `scripts/muster-lph5/anleitung/de.mjs`, `de-a4-a5.mjs` → `planner-lph5-hilfe.html` (`shared/codes-lph5.js` unverändert);
+  - `terminplan-hilfe.html`, `docs/LPH5-MUSTER-TERMINPLAN-HINWEISE.md`, `docs/LPH5-AUFGABENBIBLIOTHEK.md`, `docs/ESTADO.md`;
+  - Tests bewusst angepasst (ein Vorgang und eine Verknüpfung mehr; ein Termin mehr ändert sich mit einer Pause): `office-lph5-v02` (v0.3 bleibt historisch, v0.4 gegen v0.3 nur M06A und M08), `office-musterplanner-lph5`, `terminplan-anleitung` (Meilenstein mit Buchstaben), `terminplan-schritte`, `office-terminplan-planer`, `terminplan-link-view`, `terminplan-uebersicht`, `browser/office-terminplan-planer`.
+- Base de datos: migración `20261220200000_office_lph5_template_v04` — aplicada en Supabase: (siehe unten).
+- Deploy de funciones: ninguno.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` grün; Chromium `office-terminplan-planer` und `office-musterplanner` lokal grün; die Bibliothek besteht alle Prüfungen (46 Vorgänge zugeordnet, keine Lücke).
+- Quedó pendiente o sin probar: Wer später Karten der Bibliothek mit einem Klick in ein Projekt legt (fehlt noch), muss bei Plänen aus v0.3 ohne M06A auf M06 ausweichen.
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-20 · LPH 3: «Energienachweis» statt «GEG-Nachweis» (L3.FPB.1-04) · Claude
 - Qué cambió y por qué: Gari (20.12.2026) gab das OK für den Vorschlag «Texto de LPH 3: el Prüfpunkt L3.FPB.1-04 dice «GEG-Nachweis». Propongo «Energienachweis»». Die Bezeichnung hängt so nicht am Namen des Gesetzes.
   - Prüfpunkt L3.FPB.1-04 und sein Beispiel in der Anleitung zur Karte («Den Energienachweis bieten Bauphysik und HLS beide an …»).
@@ -31,7 +53,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
   - `app/work.js` (Daten `?v=lph3-038`), `app/index.html` (`work.js?v=office92`);
   - Tests mit der Fassung von `work.js` und dem Schlüssel der Daten, bewusst angepasst.
 - Base de datos: ninguna.
-- Deploy de funciones: `office-muster-mcp` (die Kopie der Bibliothek für Dot) über `deploy-functions.yml` nach dem Merge.
+- Deploy de funciones: `office-muster-mcp` (die Kopie der Bibliothek für Dot) über `deploy-functions.yml` nach dem Merge (Lauf 50666480204 grün).
 - Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` grün; der Neubau der Bibliothek ändert nur L3.FPB.1-04 und das Datum (Diff geprüft).
 - Quedó pendiente o sin probar: In den Bürovorlagen des Projektstarts steht «GEG» an sechs Stellen (Fragenliste HLS-01, HLS-13, BPH Energie; Fachplanerbedarf Bauphysik; Schnittstellen «Wärmeschutz und Energiekonzept (GEG)», «Nachweisstrategie GEG»). Nicht geändert: Vorschlag an Gari, dort dieselbe neutrale Bezeichnung.
 - Riesgos o decisiones que necesitan a Gari: die Bürovorlagen (siehe oben).
@@ -58,7 +80,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
   - Tests: `tests/office-anleitung-seiten.test.mjs` (neu: jede `*-hilfe.html` und jedes Doc steht in der Liste oder ist eine Ausnahme mit Grund; Liste besteht die Prüfung des Motors; Fragen an die neuen Anleitungen); Kommentare in `tests/planner-lph5-anleitung.test.mjs`.
   - `docs/ESTADO.md`.
 - Base de datos: ninguna.
-- Deploy de funciones: `isabella-chat` über `deploy-functions.yml` nach dem Merge (siehe unten).
+- Deploy de funciones: `isabella-chat` über `deploy-functions.yml` nach dem Merge (Lauf 50665152995 grün, ohne Anmeldung 401). Live geprüft mit dem Code von main gegen die Seite: die Liste kommt aus dem Office (24 Anleitungen, keine unerreichbar); «Wie hängen Kostenberechnung und Mustermappe zusammen?» (seite system) → «Bemusterung»; «Mischkalkulation im Preisspiegel» → Anleitung Vergabe; `L5.GRL.1-02` → Prüfpunkt und Karte der LPH 5.
 - Cómo se probó: Window `node --test tests/*.test.mjs` 1403 (1401 grün, 2 übersprungen), CI grün; Office `node --test tests/*.test.cjs tests/*.test.mjs` 937 grün. Mit allen echten Anleitungen (1366 Abschnitte):
   - «Wie hängen Kostenberechnung und Mustermappe zusammen?» → «So arbeitet das Office › Bemusterung»;
   - «Wie kommt der Bauzeitenplan zustande?» → Anleitung Terminplan und Systemanleitung;

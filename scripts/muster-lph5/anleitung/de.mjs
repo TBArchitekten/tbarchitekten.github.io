@@ -65,7 +65,7 @@ export default {
     <div class="schritt"><span class="nr">1</span><div><h4>Arbeitsstand 01 an die Fachplaner (M02)</h4><p>Unsere Werkpläne, Leitdetails und die Detailliste als Grundlage ihrer Ausführungsplanung (Abgabe A2).</p></div></div>
     <div class="schritt"><span class="nr">2</span><div><h4>Planlauf 01 (M04)</h4><p>Die Fachplaner liefern ihren Arbeitsstand 01 mit Schlitzen und Durchbrüchen (M03). Wir prüfen, legen übereinander, erfassen und lösen die Kollisionen (Abgabe A3).</p></div></div>
     <div class="schritt"><span class="nr">3</span><div><h4>Arbeitsstand 02 (M05)</h4><p>Die Ergebnisse des Planlaufs 01 und die Detailpakete sind eingearbeitet; Grundlage der abgestimmten Fachbeiträge (Abgabe A4).</p></div></div>
-    <div class="schritt"><span class="nr">4</span><div><h4>Planlauf 02 und Prüfung durch den Auftraggeber (M06)</h4><p>Die abgestimmten Fachbeiträge werden integriert; der koordinierte Stand geht zur Prüfung an den Auftraggeber (Abgabe A5).</p></div></div>
+    <div class="schritt"><span class="nr">4</span><div><h4>Planlauf 02 und Prüfung durch den Auftraggeber (M06, M06A)</h4><p>Die abgestimmten Fachbeiträge werden integriert; der koordinierte Stand geht mit M06A zur Prüfung an den Auftraggeber (Abgabe A5).</p></div></div>
     <div class="schritt"><span class="nr">5</span><div><h4>Ausgabe zur Ausführung (M07)</h4><p>Endstand mit den Hinweisen des Auftraggebers, letzte interne Prüfung, Ausgabe als Grundlage der Leistungsverzeichnisse (Abgabe A6).</p></div></div>
     <div class="schritt"><span class="nr">6</span><div><h4>Fortschreibung (M08, M09)</h4><p>Nach der Vergabe auf die beauftragten Firmen anpassen, Montagepläne prüfen, Rückläufe der Baustelle einarbeiten (Abgabe A7, bedingt).</p></div></div>
   </div>
@@ -120,8 +120,8 @@ export default {
   </tbody></table></div>
   <h3 id="termine">Termine aus dem Terminplan</h3>
   <p>Jede Karte ist über die Vorgänge des Terminplans verknüpft, nicht über PSP-Nummer oder Titel. Es gibt drei Arten: <strong>führt aus</strong> – die Karte ist die Arbeit für diesen Vorgang, sie beginnt mit dem frühesten und ist mit dem spätesten fällig; <strong>fällig mit</strong> – die Karte hat keinen eigenen Vorgang, muss aber zu einem Meilenstein oder Vorgang fertig sein; <strong>wartet auf</strong> – ein Vorgang Dritter, etwa die Beiträge der Fachplaner oder die Prüfung durch den Auftraggeber, muss vorher enden. Ist eine Karte im Projekt mit den Vorgängen des Projektterminplans verknüpft, übernimmt «Termine aus Terminplan» im Planner die Daten.</p>
-  <p>Eine Karte hat im Muster keinen eigenen Vorgang: Die Ausgabe des Prüfstands an den Auftraggeber (L5.A5.AUS) ist mit M06 fällig. Für die nächste Fassung des Muster-Terminplans ist ein eigener Meilenstein vorgeschlagen.</p>
-  <h3 id="meilensteine">Die Meilensteine M00 bis M09</h3>
+  <p>Seit dem Muster-Terminplan v0.4 hat jede Karte ihren Vorgang: Die Ausgabe des Prüfstands an den Auftraggeber (L5.A5.AUS) führt den Meilenstein M06A aus (06.01).</p>
+  <h3 id="meilensteine">Die Meilensteine M00 bis M09 und M06A</h3>
   <p>Die Daten sind die des Muster-Terminplans v{{TERMINPLAN}} (ein Beispielprojekt ab 04.01.2027).</p>
   {{MEILENSTEINE}}
   <h3 id="erledigt">Wann ist eine Karte erledigt?</h3>
@@ -177,7 +177,8 @@ export default {
     M03:'Die Fachbeiträge Arbeitsstand 01 liegen vor; danach werden die Kollisionen gelöst (L5.KOL.2).',
     M04:'Kollisionen gelöst, Schnittstellen geklärt.',
     M05:'Ab hier die Grundlage der abgestimmten Fachbeiträge.',
-    M06:'Die abgestimmten Pflichtbeiträge liegen vor; danach prüft der Auftraggeber (06.01).',
+    M06:'Die abgestimmten Pflichtbeiträge liegen vor; danach geht der koordinierte Stand an den Auftraggeber (M06A).',
+    M06A:'Der koordinierte Stand geht zur Prüfung an den Auftraggeber (L5.A5.AUS); er prüft in 06.02.',
     M07:'Grundlage der Leistungsverzeichnisse.',
     M08:'Bedingt: nach der Vergabe.',
     M09:'Bedingt: Rückläufe aus der Ausführung.'
@@ -219,7 +220,7 @@ export default {
   <ul class="a-liste">
     <li><strong>Erste Fassung:</strong> sieben Abgaben nach dem Muster-Terminplan LPH 5 v{{TERMINPLAN}}, {{KARTEN}} Karten, {{PRUEFPUNKTE}} Prüfpunkte. Jede Grundleistung a) bis f) der HOAI Anlage 10 ist mindestens einer Karte zugeordnet; alle Vorgänge des Muster-Terminplans sind einer Karte zugeordnet – als Arbeit des Büros, Wartezeit oder Fälligkeit.</li>
     <li><strong>Geprüft beim Bauen der Bibliothek:</strong> Codes eindeutig, keine Karte führt einen Vorgang Dritter aus, kein Ergebnis wird früher gebraucht, als es laut Muster-Terminplan fertig ist, keine Zirkelbezüge.</li>
-    <li><strong>Vorschlag zum Muster-Terminplan:</strong> Die Ausgabe des Prüfstands an den Auftraggeber (L5.A5.AUS) hat keinen eigenen Vorgang; vorgeschlagen ist ein Meilenstein in PSP 06.</li>
+    <li><strong>Muster-Terminplan v0.4 (20.12.2026):</strong> neuer Meilenstein M06A «Prüfstand an den Auftraggeber übergeben» als 06.01; L5.A5.AUS führt ihn aus, die übrigen Vorgänge der PSP 06 rücken um eine Nummer (06.02 bis 06.07). M08 heißt jetzt richtig «Fortgeschriebenen Ausführungsstand an Unternehmen übergeben».</li>
     <li><strong>Noch nicht ausgearbeitet:</strong> Leistungsbeschreibung mit Leistungsprogramm (P-LPR) und Bauen im Bestand (P-BES).</li>
     <li><strong>Energierecht:</strong> Das Gebäudeenergiegesetz heißt seit Juli 2026 Gebäudemodernisierungsgesetz; die Karten nennen es so.</li>
   </ul>

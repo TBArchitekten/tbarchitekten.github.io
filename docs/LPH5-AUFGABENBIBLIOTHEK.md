@@ -27,7 +27,7 @@ Der zweite Befehl baut die Anleitung `planner-lph5-hilfe.html` und `shared/codes
 | A2 | Arbeitsstand 01 an die Fachplaner | M02 | L5.GRU.1 · L5.SCH.1 · L5.ANS.1 · L5.LDT.1 Leitdetails · L5.KAP.1 Detailliste · L5.A2.PRF · L5.A2.AUS · L5.A2.ABS |
 | A3 | Planlauf 01 · Fachbeiträge koordinieren | M04 | L5.SDP.1 Schlitze und Durchbrüche · L5.KOL.1 Kollisionen erfassen · L5.SST.1 Schnittstellen · L5.KOL.2 Kollisionen lösen · L5.A3.AUS |
 | A4 | Arbeitsstand 02 und Detailpakete | M05 | L5.GRU.2 · L5.SCH.2 · L5.ANS.2 · L5.FEN.1 Fenster · L5.HUE.1 Hülle · L5.INA.1 Innenausbau · L5.TUE.1 Innentüren · L5.LDT.2 · L5.A4.PRF · L5.A4.AUS |
-| A5 | Planlauf 02 und Prüfung durch den Auftraggeber | M06 | L5.KOL.3 · L5.SDP.2 · L5.LDT.3 · L5.A5.AUS · L5.A5.ABS |
+| A5 | Planlauf 02 und Prüfung durch den Auftraggeber | M06A | L5.KOL.3 · L5.SDP.2 · L5.LDT.3 · L5.A5.AUS · L5.A5.ABS |
 | A6 | Ausgabe der Ausführungsplanung | M07 | L5.GRU.3 · L5.SCH.3 · L5.ANS.3 · L5.TXT.1 Texte · L5.A6.PRF · L5.PLI.2 · L5.A6.AUS · L5.PAB.1 Phasenabschluss |
 | A7 | Fortschreibung während Vergabe und Ausführung (bedingt) | M08 | L5.FOR.1 · L5.A7.AUS · L5.MWP.1 Montagepläne · L5.FOR.2 · L5.A7.ABS |
 
@@ -45,11 +45,11 @@ Der zweite Befehl baut die Anleitung `planner-lph5-hilfe.html` und `shared/codes
 - Codes formgerecht und eindeutig; jede Karte nennt nur Vorgänge des Muster-Terminplans.
 - Jeder Ergebnisstand ist im Register, wird von genau einer Karte erzeugt, jede Voraussetzung ist aufgelöst, keine Zirkelbezüge.
 - Zeitliche Konsistenz: kein Ergebnis wird früher gebraucht, als es laut Muster-Terminplan fertig ist; Wartezeiten enden vor der Fälligkeit.
-- Alle 45 Vorgänge des Muster-Terminplans sind einer Karte zugeordnet; Vorgänge Dritter (Fachplaner, Auftraggeber, Projektteam) nie als Büroarbeit.
+- Alle 46 Vorgänge des Muster-Terminplans (v0.4) sind einer Karte zugeordnet; Vorgänge Dritter (Fachplaner, Auftraggeber, Projektteam) nie als Büroarbeit.
 - Jede Abgabe hat genau eine Ausgabe-Karte; Prüf- und Abschluss-Karten genau dort, wo der Terminplan eine interne Prüfung oder einen Abschluss vorsieht.
 - Jede Grundleistung a) bis f) der HOAI Anlage 10 LPH 5 hat mindestens eine Karte; 3 bis 10 Prüfpunkte je Karte; kein Prüfpunkt doppelt; Bausteine bekannt.
 - Verweise auf Karten der LPH 5 und der LPH 3 führen auf Codes, die es gibt.
-- Hinweis: L5.A5.AUS (Prüfstand an den Auftraggeber) hat im Muster-Terminplan keinen eigenen Vorgang und ist mit M06 fällig. Vorschlag für die nächste Fassung des Musters: ein Meilenstein «Prüfstand an den Auftraggeber» in PSP 06.
+- Seit dem Muster-Terminplan v0.4 (20.12.2026) hat jede Karte ihren Vorgang: L5.A5.AUS (Prüfstand an den Auftraggeber) führt den Meilenstein M06A (06.01) aus und wartet auf M06.
 
 ## Fachliche Grundlagen (geprüft am 20.12.2026)
 
