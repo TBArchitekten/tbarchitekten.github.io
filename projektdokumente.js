@@ -229,7 +229,7 @@ async function ladeTermine(){
   const {data,error}=await sb.from('office_terminplan_instances').select('phase,state,updated_at').eq('project_id',projekt.id)
     .eq('is_archived',false).order('updated_at',{ascending:false}).limit(10);
   if(error){console.warn('Terminplan',error);return}
-  terminplaeneListe=(data||[]).map(p=>({phase:p.phase,updated_at:p.updated_at,is_archived:false}));
+  terminplaeneListe=(data||[]).map(p=>({phase:p.phase,updated_at:p.updated_at,is_archived:false,entwurf:p.state?.project?.entwurf===true}));
   const liste={};
   const plaene=[...(data||[])].sort((a,b)=>Number(b.phase==='LPH3')-Number(a.phase==='LPH3'));
   for(const p of plaene)for(const t of Array.isArray(p.state?.tasks)?p.state.tasks:[]){
@@ -2189,14 +2189,15 @@ async function ladePhasenwechsel(){
   const lauf=pw.laedt=(async()=>{
     const pid=projekt.id;
     const [tp,ko,pa,au,be]=await Promise.all([
-      sb.from('office_terminplan_instances').select('id,phase,is_archived,updated_at').eq('project_id',pid),
+      sb.from('office_terminplan_instances').select('id,phase,is_archived,updated_at,state').eq('project_id',pid),
       sb.from('office_kosten_instances').select('id,phase,state,server_revision,updated_at').eq('project_id',pid).eq('is_archived',false),
       sb.from('office_controlling_pakete').select('bezeichnung,leistung,status').eq('project_id',pid).order('created_at'),
       sb.from('isabella_tasks').select('id,title,completed_at,archived_at,metadata,created_at').eq('project_id',pid).limit(2000),
       sb.from('office_wissen_beitraege').select('titel,created_at').eq('project_id',pid).order('created_at',{ascending:false}).limit(500)]);
     const kosten=(ko.data||[]).map(k=>{let summe='';try{if(R)summe=R.euro(R.berechne(k.state).gesamt.bekanntCent)}catch{}return {id:k.id,phase:k.phase,summe}});
     const ve=kosten.length?await sb.from('office_kosten_versions').select('instance_id,label,created_at').in('instance_id',kosten.map(k=>k.id)).order('created_at',{ascending:false}).limit(300):{data:[]};
-    return {terminplaene:tp.data||[],kosten,versionen:ve.data||[],pakete:pa.error?null:(pa.data||[]),
+    const terminplaene=(tp.data||[]).map(p=>({id:p.id,phase:p.phase,is_archived:p.is_archived,updated_at:p.updated_at,entwurf:p.state?.project?.entwurf===true}));
+    return {terminplaene,kosten,versionen:ve.data||[],pakete:pa.error?null:(pa.data||[]),
       aufgaben:(au.data||[]).filter(a=>!a.archived_at),beitraege:be.error?[]:(be.data||[])};
   })();
   try{const d=await lauf;if(pw.laedt===lauf)pw.daten=d}

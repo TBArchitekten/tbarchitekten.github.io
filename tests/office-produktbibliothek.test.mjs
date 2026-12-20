@@ -184,7 +184,7 @@ test('Seite und Werkzeugkarte: eigene Seite, gleicher Client wie die Kostenberec
   assert.match(shell,/NAV_ICONS\.produkte='<svg /);
   assert.match(projekte,/getElementById\('officeToolsProdukte'\)\?\.addEventListener\('click',\(\)=>werkzeugOeffnen\('\.\.\/produktbibliothek\.html'\)\);/);
   assert.match(index,/\.\/shell\.js\?v=office86/);
-  assert.match(index,/\.\/office-projects\.js\?v=office76/);
+  assert.match(index,/\.\/office-projects\.js\?v=office77/);
   // Client: Bucket, Leser-Version, nur geprüfte Antworten, nur eigener Pfad.
   assert.match(ui,/BUCKET='office-produkte',FUNKTION='office-produkt-ai',LESER_VERSION='office-produkt-ai-v1'/);
   assert.equal(VERSION,'office-produkt-ai-v1');

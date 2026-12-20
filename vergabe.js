@@ -309,6 +309,26 @@
     return out;
   }
 
-  return Object.freeze({UMFANG,SCHRITTE,MIN_ANGEBOTSFRIST_KT,BINDEFRIST_KT,LV_PARALLEL,kette,netz,terminieren,uebersicht,pruefen,
+  // ---------- Für ein Projekt (20.12.2026, Lücke 3 der Systemkarte; Edgar: «hay que hacerlos todos») ----------
+  // Aus dem Muster (seine Vorgänge sind das Netz mit Schritt, VE und Bedarf) und dem Bauzeitenplan des Projekts. Ohne die
+  // Kalendertage und die Bezugsgröße der Muster-Villa; arbeitsfrei sind die bayerischen Feiertage und «frei». Der Plan
+  // entsteht als Entwurf: erst nach «Freigeben» stehen seine Meilensteine in den Fristen des Teams (wie der Bauzeitenplan).
+  // bauzeitenplan: {id, updated_at, state} oder der Stand selbst.
+  function fuerProjekt({muster,bauzeitenplan,core,frei=[],projekt,version='0.1',heute=''}={}){
+    if(!Array.isArray(muster?.tasks)||!muster.tasks.some(t=>t?.schritt==='auftrag'))throw Error('Das Muster des Vergabeterminplans fehlt.');
+    const bz=bauzeitenplan?.state||bauzeitenplan;
+    const netz=clone(muster);
+    const p=netz.project||{};
+    delete p.referenzBGF;delete p.baubeginn;delete p.freigegeben;
+    netz.project={...p,start:'',end:'',standDate:'',standLabel:'',calendar:{...(p.calendar||{}),nonWorkingDates:[]}};
+    const r=terminieren(netz,{bauzeitenplan:bz,core,frei,projekt,version,heute});
+    r.state.project.entwurf=true;
+    r.state.project.standLabel='Entwurf';
+    if(bauzeitenplan?.id)r.state.project.ausBauzeitenplan={id:String(bauzeitenplan.id),stand:String(bauzeitenplan.updated_at||heute||'').slice(0,10),
+      zeit:String(bauzeitenplan.updated_at||'')};
+    return r;
+  }
+
+  return Object.freeze({UMFANG,SCHRITTE,MIN_ANGEBOTSFRIST_KT,BINDEFRIST_KT,LV_PARALLEL,kette,netz,terminieren,fuerProjekt,uebersicht,pruefen,
     kalendertage,arbeitstag,arbeitstageZwischen,istVergabe:d=>d?.project?.planArt==='vergabeterminplan'||d?.project?.phase==='LPH6'});
 });

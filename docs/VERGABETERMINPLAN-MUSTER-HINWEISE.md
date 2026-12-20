@@ -117,11 +117,16 @@ Stand: 19.12.2026 · v0.1, Entwurf. Erzeugt aus `scripts/vergabe/muster.mjs`, ni
 - **Private Bauherren** sind an die VOB/A nicht gebunden. Die Werte dienen als Richtwerte guter Praxis. Die Bindefrist ist die Frist, die die Aufforderung zur Angebotsabgabe setzt.
 - Vertragsgrundlagen (etwa die Vereinbarung der VOB/B mit einer Privatperson) gehören in die Bürovorlagen der LPH 6 und 7. Sie sind im Einzelfall rechtlich zu prüfen.
 
+## Im Projekt (seit 20.12.2026)
+
+- **Anlegen:** «Neuer Terminplan» → Muster «Vergabeterminplan LPH 6 und 7». `vergabe.js` (`fuerProjekt`) rechnet den Plan aus dem Bauzeitenplan des Projekts, genau wie das Muster aus dem Bauzeitenplan der Muster-Villa: ohne die Kalendertage und die Bezugsgröße der Villa, mit den bayerischen Feiertagen und der Weihnachtspause. Ohne Bauzeitenplan lässt er sich nicht anlegen.
+- **Herkunft:** Der Plan merkt sich den Stand des Bauzeitenplans (`project.ausBauzeitenplan`). Die Leiste meldet, wenn der Bauzeitenplan danach geändert wurde; neu gerechnet wird nicht von selbst, damit nichts überschrieben wird, was im Plan von Hand angepasst ist.
+- **Fristen der Instanzen:** Der Plan beginnt als Entwurf und steht dann in keiner Frist. Nach «Freigeben» sind die Entscheidungen der Bauherrschaft, Versand, Vergabevorschlag und Auftrag Fristen des Teams, wie im Muster; die Angebotsabgabe nicht (`frist:false`).
+
 ## Was v0.1 noch nicht kann
 
-- **Anlegen für ein Projekt:** kommt mit dem Pilot. `vergabe.js` (`terminieren`) rechnet den Plan dann aus dem Bauzeitenplan des Projekts; der allgemeine Dialog bietet das Muster bis dahin nicht an.
-- **Fristen der Instanzen:** Versand, Vorschlag, Auftrag und Entscheidungen sind Meilensteine und damit Fristen. Wie viele davon in den Fristen des Teams stehen, wird beim Pilot entschieden.
 - **Kapazitätsausgleich:** Die LV-Spitze wird gemeldet, nicht ausgeglichen.
+- **Neu rechnen:** Ändert sich der Bauzeitenplan, rechnet das Office den Vergabeterminplan nicht neu; die Leiste weist darauf hin.
 
 ## Quellen
 

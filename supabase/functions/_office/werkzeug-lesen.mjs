@@ -58,10 +58,14 @@ export function terminplanVorgaenge(instanz, { suche = '', von = '', bis = '', n
       notiz: s(t.note, 300),
       vorgaenger: deps.slice(0, 6).filter(d => d?.pred).map(d => s(d.pred, 20) + ' ' + (s(d.rel, 3) || 'EA') + (Number(d.lagDays) ? ' ' + AT(Number(d.lagDays)) : '')) });
   });
-  return kompakt({ phase: s(instanz?.phase, 12), plan: s(p.name, 160), beginn: tag(p.start), ende: tag(p.end),
+  // Ein Vergabeterminplan im Entwurf (20.12.2026) ist noch nicht freigegeben: seine Meilensteine sind keine Fristen.
+  const entwurf = p.entwurf === true;
+  return kompakt({ phase: s(instanz?.phase, 12), plan: s(p.name, 160), art: p.planArt === 'vergabeterminplan' ? 'Vergabeterminplan' : '',
+    entwurf: entwurf || null, beginn: tag(p.start), ende: tag(p.end),
     stand: kompakt({ datum: tag(p.standDate), name: s(p.standLabel, 80) }), geaendert_am: tag(instanz?.updated_at),
     vorgaenge_gesamt: alle.length, offen: alle.filter(offen).length, treffer: treffer.length, vorgaenge: zeige,
-    hinweis: treffer.length > zeige.length ? 'Mehr Vorgänge passen: mit suche, von/bis oder nur_offen enger suchen.' : '' });
+    hinweis: [entwurf ? 'Entwurf: noch nicht freigegeben; die Termine sind noch keine Fristen.' : '',
+      treffer.length > zeige.length ? 'Mehr Vorgänge passen: mit suche, von/bis oder nur_offen enger suchen.' : ''].filter(Boolean).join(' ') });
 }
 
 // ---------- Kostenberechnung: Summen je Kostengruppe, was fehlt, Positionen nur für eine Kostengruppe ----------
