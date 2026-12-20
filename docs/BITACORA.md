@@ -32,7 +32,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` grün (938); Chromium lokal grün: `office-lv-projekt` (8: schreibt jetzt auch den Abschnitt; neu «Als Reiter in Work», schlägt mit der alten Seite fehl), `office-lv`, `office-vergabeterminplan`, `office-work-seitenleiste`, `office-planner-karten`, `office-kostenvergleich`, `office-wissen`. Die Prüfung in der Datenbank (`tests/sql/office-vergaben-acceptance.sql`: Ereignisse im Bereich «vergabe», das Team nimmt den Reiter auf) läuft in der CI auf einer leeren Datenbank.
 - Quedó pendiente o sin probar: Der Reiter mit echten Vergaben im Office (nach dem Deploy ansehen). Der Assistent liest weiter nur die Änderungen der Vergaben, nicht LV und Angebote selbst (Vorschlag an Gari: der Assistent liest die Werkzeuge).
 - Riesgos o decisiones que necesitan a Gari: keine.
-- PR: (siehe Merge)
+- PR: #366
 
 ---
 
