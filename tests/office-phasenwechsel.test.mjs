@@ -13,7 +13,10 @@ test('Phasen, Namen und die Phase, in der das Projekt steht',()=>{
   assert.equal(PW.kurz('LPH3'),'LPH 3');
   assert.equal(PW.phaseName('LPH4'),'LPH 4 Genehmigungsplanung');
   assert.equal(PW.naechste('LPH3'),'LPH4');assert.equal(PW.naechste('LPH9'),'');
-  assert.equal(PW.codeVorsatz('LPH3'),'L3.');
+  assert.equal(PW.codeVorsatz('LPH3'),'L3.');assert.equal(PW.codeVorsatz('LPH5'),'L5.');
+  // Aufgabenbibliotheken (20.12.2026): LPH 3, LPH 5 und das gemeinsame Muster LPH 6 und 7 (in Work «LPH6»).
+  assert.deepEqual(PW.MIT_BIBLIOTHEK,['LPH3','LPH5','LPH6','LPH7']);
+  assert.deepEqual(['LPH3','LPH4','LPH5','LPH6','LPH7','LPH8'].map(PW.musterVon),['LPH3','','LPH5','LPH6','LPH6','']);
   assert.equal(PW.aktuellePhase([{phase:'LPH2',updated_at:'2026-10-01'},{phase:'LPH3',updated_at:'2026-11-20'},{phase:'LPH5',updated_at:'2026-12-01',is_archived:true},{phase:'Muster',updated_at:'2027-01-01'}]),'LPH3');
   assert.equal(PW.aktuellePhase([]),'');
   assert.equal(PW.herkunft('LPH3','LPH4'),'Phasenwechsel LPH 3 → LPH 4');
@@ -40,6 +43,12 @@ test('Stand der sieben Schritte aus den Werkzeugen',()=>{
   assert.equal(l[1].text,'Keine offenen Klärungen, Entscheidungen oder Fragen.');
   assert.equal(l[2].text,'Im Office gibt es für dieses Projekt noch keine Kostenberechnung.');
   assert.match(l[5].text,/Aufgabenbibliothek/);
+  // Der Text zur Bibliothek der nächsten Phase: Abgaben in LPH 3 und 5, Schritte der Vergabe in LPH 6 und 7, sonst keine.
+  const text=nach=>PW.schritte({...leer,von:'X',nach}).find(x=>x.key==='aufgaben');
+  assert.equal(text('LPH4').text,'Für die LPH 4 gibt es noch keine Aufgabenbibliothek; die Abgaben des Terminplans geben die Buckets vor.');
+  assert.equal(text('LPH5').text,'Die Aufgabenbibliothek der LPH 5 gibt Karten, Prüfpunkte und Abgaben vor.');assert.equal(text('LPH5').bibliothek,true);
+  assert.equal(text('LPH6').text,'Die Aufgabenbibliothek der LPH 6 und 7 gibt Karten und Prüfpunkte je Schritt der Vergabe vor.');
+  assert.equal(text('LPH7').text,text('LPH6').text);assert.equal(text('LPH8').bibliothek,false);
   const ctx={...leer,
     entscheidungsliste:[zeile(1,{...f,status:'entschieden',entschieden_am:'2026-11-25',entscheider:'AG',entscheidung:'A: Freigabe ohne Auflagen',bestaetigt_am:'2026-11-26'}),
       zeile(2,{...b,status:'vorgelegt'}),zeile(3,{thema:'Fenster',status:'vorgelegt'}),zeile(4,{thema:'Dach',status:'entschieden'})],
@@ -90,12 +99,15 @@ test('Beiträge fürs Projektwissen und Aufgaben für den Planner',()=>{
 
 test('Seite und Panorama: Ablauf eingebunden, Werkzeuge öffnen als Reiter',()=>{
   const html=read('projektdokumente.html'),js=read('projektdokumente.js'),work=read('app/work.js');
-  assert.ok(html.indexOf('phasenwechsel-kern.js?v=office1')>0&&html.indexOf('phasenwechsel-kern.js?v=')<html.indexOf('projektdokumente.js?v='));
+  assert.ok(html.indexOf('phasenwechsel-kern.js?v=office2')>0&&html.indexOf('phasenwechsel-kern.js?v=')<html.indexOf('projektdokumente.js?v='));
   assert.match(js,/else if\(ui\.ansicht==='phasenwechsel'\)renderPhasenwechsel\(\);/);
   assert.match(js,/if\(p\.get\('ablauf'\)==='phasenwechsel'&&PW\)\{history\.replaceState\(null,'',url\(\{projekt:pid\}\)\);phasenwechselDialog\(\)\}/);
   assert.match(js,/window\.parent\.postMessage\(\{tbaOfficeTool:'oeffnen',kind:el\.dataset\.kind,id:el\.dataset\.id\|\|null\},location\.origin\)/);
   assert.match(work,/data-work-tool-ablauf="phasenwechsel"/);
+  // «Bibliothek der LPH x ansehen» öffnet den Muster-Planner der Phase (LPH 7 im Muster LPH 6 und 7).
+  assert.match(js,/muster='\+esc\(PW\.musterVon\(pw\.nach\)\|\|pw\.nach\)\+'"'/);
+  for(const m of PW.MIT_BIBLIOTHEK.map(PW.musterVon))assert.match(work,new RegExp('\\n  '+m+':\\{titel:'),m+' in MUSTER_PLANNER');
   assert.match(work,/function onToolOeffnen\(e\)\{\n if\(e\.origin!==location\.origin\|\|e\.data\?\.tbaOfficeTool!=='oeffnen'\|\|!isToolView\(e\.data\.kind\)\)return;/);
   assert.match(work,/if\(!\$\$\('#workToolHost \[data-work-tool-pane\] iframe'\)\.some\(f=>f\.contentWindow===e\.source\)\)return;/);
-  assert.match(read('app/index.html'),/\.\/work\.js\?v=office90/);
+  assert.match(read('app/index.html'),/\.\/work\.js\?v=office91/);
 });

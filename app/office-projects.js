@@ -517,6 +517,8 @@ document.getElementById('officeToolsPlans')?.addEventListener('click',openPlans)
 // Volle Seitennavigation über muster-planner.html: in der iPhone-App fängt die Tab-Leiste einen reinen #-Wechsel ab und
 // öffnet Work mit dem zuletzt gewählten Projekt statt des Musters.
 document.getElementById('officeToolsMusterPlanner')?.addEventListener('click',()=>{window.location.href='../muster-planner.html'});
+// Muster-Planner LPH 5 (20.12.2026): dieselbe Ansicht mit der Aufgabenbibliothek der Ausführungsplanung.
+document.getElementById('officeToolsMusterPlannerLPH5')?.addEventListener('click',()=>{window.location.href='../muster-planner-lph5.html'});
 // Muster-Planner LPH 6 und 7 (19.12.2026): dieselbe Ansicht mit der Aufgabenbibliothek der Vergabe.
 document.getElementById('officeToolsMusterPlannerVergabe')?.addEventListener('click',()=>{window.location.href='../muster-planner-lph67.html'});
 // Projektstart: eigene Seite (projektdokumente.html im Wurzelverzeichnis, seit 24.11.2026). Die Bürovorlagen LPH 3

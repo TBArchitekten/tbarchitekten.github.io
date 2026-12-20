@@ -130,7 +130,13 @@ document.body.innerHTML = `
         <!-- Muster-Planner (Gari, 06.12.2026): eigenes Werkzeug, nicht mehr eine Karte in der Bibliothek der Terminpläne. -->
         <button type="button" class="office-tools-card" id="officeToolsMusterPlanner" aria-label="Muster-Planner öffnen">
           <span class="office-tools-symbol" aria-hidden="true">${NAV_ICONS.planner}</span>
-          <span><strong>Muster-Planner</strong><small>Die Musteraufgaben der LPH 3 je Abgabe, mit Prüfpunkten, Codes und der Anleitung zu jeder Karte. Entwurf v0.3.6 · 7 Abgabe-Buckets · 52 TBA-Aufgaben · schreibgeschützte Vorlage.</small></span>
+          <span><strong>Muster-Planner LPH 3</strong><small>Die Musteraufgaben der LPH 3 je Abgabe, mit Prüfpunkten, Codes und der Anleitung zu jeder Karte. Entwurf v0.3.6 · 7 Abgabe-Buckets · 52 TBA-Aufgaben · schreibgeschützte Vorlage.</small></span>
+          <span class="office-tools-arrow" aria-hidden="true">›</span>
+        </button>
+        <!-- Muster-Planner LPH 5 (20.12.2026): die Aufgaben der Ausführungsplanung je Abgabe des Muster-Terminplans LPH 5. -->
+        <button type="button" class="office-tools-card" id="officeToolsMusterPlannerLPH5" aria-label="Muster-Planner LPH 5 öffnen">
+          <span class="office-tools-symbol" aria-hidden="true">${NAV_ICONS.planner}</span>
+          <span><strong>Muster-Planner LPH 5</strong><small>Die Musteraufgaben der Ausführungsplanung je Abgabe, mit Planläufen, Prüfpunkten, Codes und der Anleitung zu jeder Karte. Entwurf v0.1 · 7 Abgabe-Buckets · 45 TBA-Aufgaben · schreibgeschützte Vorlage.</small></span>
           <span class="office-tools-arrow" aria-hidden="true">›</span>
         </button>
         <!-- Muster-Planner LPH 6 und 7 (19.12.2026): die Aufgaben der Vergabe je Schritt, passend zum Muster-Vergabeterminplan. -->

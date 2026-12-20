@@ -39,6 +39,7 @@ window.ISABELLA_APP={getState:()=>({}),openModal:(title,html)=>{
 </script>
 <script src="./task-team.js"></script>
 <script src="../shared/codes-lph3.js"></script>
+<script src="../shared/codes-lph5.js"></script>
 <script src="./task-detail.js"></script>
 <script src="./work.js"></script></body></html>`;
 // Second harness: EVERY stylesheet of the real page in its real order and the real shell frame.
@@ -129,6 +130,45 @@ test('Muster LPH 6 und 7: sechs Schritte, 24 Karten, Prüfpunkte und Einordnung,
    assert.equal(await page.locator('.minds-task-check-row').count(),4);
    assert.equal(await page.locator('#taskDetailComplete').isDisabled(),true);
    assert.equal(await page.locator('.minds-task-office-codes').count(),0,'keine Codes der LPH 3');
+   assert.deepEqual(await page.evaluate(()=>window.__dbWrites),[]);
+   assert.deepEqual(errors,[]);
+ }finally{await page.close()}
+});
+
+// Muster-Planner LPH 5 (20.12.2026): sieben Abgaben, 45 Karten, Anleitung zu jeder Karte, Codes der LPH 5 und der LPH 3.
+test('Muster LPH 5: sieben Abgaben, 45 Karten, Anleitung und Codes, nur Ansicht',async()=>{
+ const page=await browser.newPage({viewport:{width:1440,height:900}});
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ try{
+   await page.goto(url().replace('muster=LPH3','muster=LPH5'));
+   await page.locator('[data-work-task="L5.GRL.1"]').waitFor({state:'attached'});
+   assert.equal(await page.locator('.work-bucket').count(),7);
+   assert.equal(await page.locator('.work-task-card').count(),45);
+   assert.match(await page.locator('#workProjectTitle').innerText(),/Muster-Planner.*LPH 5/);
+   assert.match(await page.locator('.work-bucket').nth(2).innerText(),/Planlauf 01/);
+   assert.match(await page.locator('.work-bucket').nth(2).innerText(),/Abgabe \/ Planungspaket/i);
+   assert.equal(await page.locator('a.work-muster-return[href="../planner-lph5-hilfe.html"]').count(),1);
+   assert.equal(await page.locator('a.work-muster-return[href="../planner-lph5-hilfe.html#alle-codes"]').count(),1);
+   assert.equal(await page.locator('a.work-muster-return[href^="../planner-lph3-hilfe.html"]').count(),0);
+   assert.equal(await page.locator('[data-work-add-bucket],[data-work-add-task]').count(),0);
+   await page.locator('[data-work-task="L5.GRL.1"]').click();
+   assert.equal(await page.locator('.minds-task-detail.is-muster-readonly').count(),1);
+   assert.match(await page.locator('#taskDetailTitle').inputValue(),/Grundlagen der Ausführungsplanung/);
+   assert.match(await page.locator('#taskDetailProfessionalContext').inputValue(),/HOAI Anlage 10 LPH 5 a\)/);
+   assert.equal(await page.locator('#taskDetailPSP').inputValue(),'00.01, 00.02');
+   assert.equal(await page.locator('.minds-task-check-row').count(),9);
+   assert.equal(await page.locator('.minds-task-office-help[href="../planner-lph5-hilfe.html#L5.GRL.1"]').count(),1);
+   assert.equal(await page.locator('.minds-task-office-help[href^="../planner-lph3-hilfe.html#L"]').count(),0);
+   // Codes der LPH 3 in der Karte führen in die Anleitung LPH 3; «Alle Codes» in die Anleitung LPH 5.
+   const l3=await page.locator('.minds-task-office-codes li a').allInnerTexts();
+   assert.deepEqual(l3,['L3.A7','L3.QUA.2','L3.BTK.3']);
+   assert.equal(await page.locator('.minds-task-office-codes li a',{hasText:'L3.QUA.2'}).getAttribute('href'),'../planner-lph3-hilfe.html#code-QUA');
+   assert.equal(await page.locator('.minds-task-office-codes > a[href="../planner-lph5-hilfe.html#alle-codes"]').count(),1);
+   await page.locator('#testClose').click();
+   await page.locator('[data-work-task="L5.SCH.1"]').click();
+   assert.deepEqual(await page.locator('.minds-task-office-codes li a').allInnerTexts(),['L5.LDT.1','L5.KAP.1']);
+   assert.equal(await page.locator('.minds-task-office-codes li a',{hasText:'L5.KAP.1'}).getAttribute('href'),'../planner-lph5-hilfe.html#L5.KAP.1');
+   assert.match(await page.locator('.minds-task-office-codes li').first().innerText(),/Karte «Leitdetails und Bauteilaufbauten · Arbeitsstand 01»/);
    assert.deepEqual(await page.evaluate(()=>window.__dbWrites),[]);
    assert.deepEqual(errors,[]);
  }finally{await page.close()}
