@@ -4,13 +4,13 @@
 //   node scripts/lph5-bibliothek/bibliothek.mjs [ziel.json]
 // Hinweise: docs/LPH5-AUFGABENBIBLIOTHEK.md. Die Anleitung zu jeder Karte baut scripts/muster-lph5/build_anleitung.mjs.
 //
-// Wie die Bibliothek LPH 3: Jeder Bucket ist eine Abgabe des Muster-Terminplans LPH 5 (v0.3), jede Karte eine Arbeit des
+// Wie die Bibliothek LPH 3: Jeder Bucket ist eine Abgabe des Muster-Terminplans LPH 5 (v0.4), jede Karte eine Arbeit des
 // Büros mit prüfbarem Ergebnis und Prüfpunkten. Karten sind über die Vorgangs-ID des Terminplans verknüpft (führt aus,
 // wartet auf, fällig mit), nie über PSP oder Titel. Leistungen der Fachplaner und Prüfzeiten des Auftraggebers sind
 // Wartezeit. Keine Stundenwerte; Termine des Musters sind keine Vertragsfristen. Prüfpunkte sind Arbeitshilfen des Büros,
 // keine Rechtsberatung; zitiert werden Normen und Vorschriften nur mit ihrem Namen, nie mit ihrem Text.
 
-export const VERSION='0.1-draft',STAND='2026-12-20',TERMINPLAN='0.3';
+export const VERSION='0.1-draft',STAND='2026-12-20',TERMINPLAN='0.4';
 
 // Ergebnisregister: Code (3 Buchstaben), Name, Stände, Werkzeug im Office.
 export const ERGEBNISSE=[
@@ -72,9 +72,9 @@ export const ABGABEN=[
   {id:'A4',title:'Arbeitsstand 02 und Detailpakete',empfaenger:'Fachplaner',ausgabe:'m40',pruefung:'t044',weitere:[],abschluss:null,
     liefer:['GRU.2','SCH.2','ANS.2','FEN.1','HUE.1','INA.1','TUE.1','LDT.2'],abschlussErg:[],
     summary:'Ausführungspläne Stand 02, Detailpakete Hülle und Innenausbau, Fenster- und Türlisten, Abgleich der Leitdetails mit der Fachplanung; interne Prüfung und Ausgabe mit M05.'},
-  {id:'A5',title:'Planlauf 02 und Prüfung durch den Auftraggeber',empfaenger:'Auftraggeber',ausgabe:'m50',pruefung:null,weitere:['t060'],abschluss:'t061',
+  {id:'A5',title:'Planlauf 02 und Prüfung durch den Auftraggeber',empfaenger:'Auftraggeber',ausgabe:'m55',pruefung:null,weitere:['m50','t060'],abschluss:'t061',
     liefer:['KOL.3','SDP.2','LDT.3'],abschlussErg:[],
-    summary:'Abgestimmte Fachbeiträge integrieren, Schlitze, Durchbrüche und Leitdetails abschließend abgleichen; der koordinierte Stand geht mit M06 zur Prüfung an den Auftraggeber, seine Hinweise und Entscheidungen werden protokolliert.'},
+    summary:'Abgestimmte Fachbeiträge integrieren, Schlitze, Durchbrüche und Leitdetails abschließend abgleichen; der koordinierte Stand geht mit M06A zur Prüfung an den Auftraggeber, seine Hinweise und Entscheidungen werden protokolliert.'},
   {id:'A6',title:'Ausgabe der Ausführungsplanung',empfaenger:'Auftraggeber, Fachplaner, Vergabe',ausgabe:'m60',pruefung:'t063',weitere:['t064'],abschluss:null,
     liefer:['GRU.3','SCH.3','ANS.3','TXT.1','PLI.2'],abschlussErg:['PAB.1'],
     summary:'Pläne im Endstand, textliche Ausführungsangaben, Vollständigkeits- und Schnittstellenprüfung, Planliste final; Ausgabe der koordinierten Ausführungsplanung mit M07 und Phasenabschluss.'},
@@ -426,9 +426,9 @@ export const KARTEN=[
       'Details, die die Firmen in ihrer Werkplanung ausarbeiten, benannt, mit den Vorgaben der Architektur',
       [PLAN,'PLAN']]}),
   k('L5.A5.AUS','A5','AUS','Koordinierten Ausführungsstand dem Auftraggeber zur Prüfung geben',{owner:PL,review:BL,
-    anker:['m50','end'],luecke:true,braucht:['KOL.3','SDP.2','LDT.3','A4.AUS'],hoai:['a','d'],
+    vorgang:['m55'],wartet:['m50'],braucht:['KOL.3','SDP.2','LDT.3','A4.AUS'],hoai:['a','d'],
     result:'Prüfpaket beim Auftraggeber, mit Prüffrist und den offenen Entscheidungen',
-    basis:'H: HOAI Anlage 10 LPH 5 a) und d). I: Ausgaberoutine; die Prüfung durch den Auftraggeber sieht der Muster-Terminplan in 06.01 vor.',
+    basis:'H: HOAI Anlage 10 LPH 5 a) und d). I: Ausgaberoutine; die Ausgabe ist M06A (06.01), die Prüfung durch den Auftraggeber sieht der Muster-Terminplan in 06.02 vor.',
     fertig:'Paket beim Auftraggeber; Prüffrist vereinbart.',
     checks:['Prüfpaket: Pläne, Details, Listen und die offenen Entscheidungen mit Termin',
       'Änderungen seit der Entwurfsplanung erläutert: was, warum, Kostenwirkung',

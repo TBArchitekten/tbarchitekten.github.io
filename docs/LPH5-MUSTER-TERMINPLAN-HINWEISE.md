@@ -1,6 +1,6 @@
 # Muster-Terminplan LPH 5 · Planungshinweise
 
-Stand 15.11.2026 · gehört zum Muster-Terminplan LPH 5 (Vorlage `supabase/seed/terminplan-templates.json`).
+Stand 20.12.2026 · gehört zum Muster-Terminplan LPH 5 v0.4 (Vorlage `supabase/seed/terminplan-templates.json`).
 
 **Ein Terminplan enthält keine Notizen** (Entscheidung Gari, 15.11.2026). Bis v0.2 standen die folgenden Hinweise als Notizen in der Vorlage; seit v0.3 nur noch hier. Wer die Vorlage für ein Projekt anpasst, prüft sie.
 
@@ -29,14 +29,17 @@ Stand 15.11.2026 · gehört zum Muster-Terminplan LPH 5 (Vorlage `supabase/seed/
 | 05.04 | `t053` | BRS · Abgestimmten Fachbeitrag fertigstellen (sofern erforderlich) | Optional; bei Erfordernis als zusätzlicher Abschlussvorgänger aufnehmen. |
 | 05.05 | `t054` | Planlauf 02 · Schlusskoordination aller Fachplanungsbeiträge | Parallel mit den letzten Fachbeiträgen, Abschluss erst nach den benötigten Planständen. |
 | 05.07 | `m50` | M06 · Abgestimmte Pflicht-Fachbeiträge vollständig | TWP/HLS/ELT als Beispielumfang; weitere Pflichtdisziplinen bei Bedarf ergänzen. |
-| 06.01 | `t060` | Bauherrenprüfung · koordinierter Ausführungsstand | 5 AT sind eine interne Regelfrist, keine HOAI- oder Vertragsvorgabe; nur bei prüffähigen Unterlagen und Abstimmung. |
-| 06.06 | `m60` | M07 · Koordinierte Ausführungsplanung zur Ausgabe bereit | Erste koordinierte Ausgabe, nicht zwingend das Ende aller LPH-5-Fortschreibungen oder eine rechtliche Abnahme. |
+| 06.01 | `m55` | M06A · Prüfstand an den Auftraggeber übergeben | Seit v0.4: die Ausgabe des koordinierten Stands zur Prüfung (L5.A5.AUS); wartet auf M05 und M06. |
+| 06.02 | `t060` | Bauherrenprüfung · koordinierter Ausführungsstand | 5 AT sind eine interne Regelfrist, keine HOAI- oder Vertragsvorgabe; nur bei prüffähigen Unterlagen und Abstimmung. |
+| 06.07 | `m60` | M07 · Koordinierte Ausführungsplanung zur Ausgabe bereit | Erste koordinierte Ausgabe, nicht zwingend das Ende aller LPH-5-Fortschreibungen oder eine rechtliche Abnahme. |
 | 07.01 | `t070` | Ausführungsplanung an Ausschreibungsergebnisse anpassen (falls erforderlich) | Optionaler Orientierungsblock; nur nach tatsächlich vorliegenden Ausschreibungsergebnissen und geklärtem Leistungsumfang. |
-| 07.02 | `m71` | M08 · Fortschriebenen Ausführungsstand an Unternehmen übergeben | Nur sofern diese Übergabe als gesondertes Ereignis erforderlich ist. |
+| 07.02 | `m71` | M08 · Fortgeschriebenen Ausführungsstand an Unternehmen übergeben | Nur sofern diese Übergabe als gesondertes Ereignis erforderlich ist. |
 | 07.03 | `t072` | Erforderliche Montage-/Werkstattpläne fachlich prüfen | Optional; Umfang nach jeweiligem HOAI-Leistungsbild und Vertrag. Werkstattzeichnungen erstellen ist nicht gleich prüfen. |
 | 07.04 | `t073` | Relevante Rückläufe aus Ausführung koordinieren und einarbeiten | Optionaler einmaliger Platzhalter. Reale, wiederkehrende Planläufe aus Ausführung müssen separat erfasst werden. |
 | 07.05 | `m70` | M09 · Optionaler Folgeplanlauf dokumentiert | Dieser Musterevent ist keine pauschale LPH-5-Schlussfreigabe. |
 
-PSP nach Vorlage v0.3. Termine, Dauern und Abhängigkeiten sind Orientierungswerte für ein Beispielprojekt, keine Vertragsfristen.
+PSP nach Vorlage v0.4 (mit M06A als 06.01 rücken die übrigen Vorgänge der PSP 06 um eine Nummer). Termine, Dauern und Abhängigkeiten sind Orientierungswerte für ein Beispielprojekt, keine Vertragsfristen.
 
 **Berichtigung 30.11.2026:** Beim Hinweis zu 02.05 (`t024`) ist «M03/M05» als «M03» zu lesen (M05 ist der Architekturstand 02). Der zweite BRS-Beitrag, 05.04 (`t053`), wird bei verpflichtender Leistung Vorgänger von M06. Der Text der Tabelle bleibt wörtlich wie in der Vorlage v0.2.
+
+**v0.4 (20.12.2026, Gari: «hazlo como propones»):** neuer Meilenstein M06A «Prüfstand an den Auftraggeber übergeben» (`m55`, 06.01) nach M05 und M06; die Bauherrenprüfung (06.02) folgt ihm. Die Termine bleiben gleich. M08 heißt richtig «Fortgeschriebenen …». Projekte behalten den Plan, mit dem sie angelegt wurden.

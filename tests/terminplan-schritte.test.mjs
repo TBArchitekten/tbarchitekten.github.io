@@ -25,7 +25,7 @@ const by=st=>new Map(st.tasks.map(t=>[t.id,t]));
 
 test('Ausgangslage: der Plan ist gültig und endet mit M07 am 30.03.2027',()=>{
   const st=testhaus();
-  assert.equal(st.tasks.length,40);
+  assert.equal(st.tasks.length,41); // seit Muster v0.4 mit M06A (20.12.2026)
   assert.equal(P.analyze(st).valid,true);
   assert.equal(by(st).get('m60').end,'2027-03-30');
   assert.equal(st.project.releaseMilestoneId,'m60');
@@ -37,7 +37,7 @@ test('Weihnachtspause 23.12.–10.01.: nur drei Arbeitstage kommen dazu, alles d
   assert.equal(r.ok,true,JSON.stringify(r.fehler));
   assert.deepEqual(r.bericht.kalender.hinzu,['2026-12-23','2027-01-07','2027-01-08']);
   assert.deepEqual(r.bericht.freigabe,{id:'m60',name:by(st).get('m60').name,vorher:'2027-03-30',nachher:'2027-04-02'});
-  assert.equal(r.bericht.geaendert.length,29);
+  assert.equal(r.bericht.geaendert.length,30);
   const t=by(r.state);
   assert.deepEqual([t.get('t021').start,t.get('t021').end],['2026-12-17','2027-01-25'],'TWP ruht in der Pause, 15 AT bleiben');
   assert.equal(t.get('t021').durationAT,15);
@@ -46,7 +46,7 @@ test('Weihnachtspause 23.12.–10.01.: nur drei Arbeitstage kommen dazu, alles d
   assert.ok(r.state.project.calendar.nonWorkingDates.includes('2027-01-08'));
   assert.equal(r.state.project.end,'2027-04-02');
   assert.equal(st.project.end,'2027-03-30','die Vorlage bleibt unverändert');
-  assert.match(S.kurzfassung(r.bericht),/^Vorschau: 29 Termine ändern sich · 3 arbeitsfreie Tage neu \(23\.12\.2026, 07\.01\.2027, 08\.01\.2027\) · Freigabe-Meilenstein 30\.03\.2027 → 02\.04\.2027 · keine Termingrenze neu überschritten\. Gespeichert wird erst mit «Übernehmen»\.$/);
+  assert.match(S.kurzfassung(r.bericht),/^Vorschau: 30 Termine ändern sich · 3 arbeitsfreie Tage neu \(23\.12\.2026, 07\.01\.2027, 08\.01\.2027\) · Freigabe-Meilenstein 30\.03\.2027 → 02\.04\.2027 · keine Termingrenze neu überschritten\. Gespeichert wird erst mit «Übernehmen»\.$/);
 });
 
 test('… und die Fertigstellung bleibt am 30.03.: Finalisieren 7 statt 10 AT, die Prüfungen 2 statt 5 AT nach dessen Start',()=>{
@@ -55,7 +55,7 @@ test('… und die Fertigstellung bleibt am 30.03.: Finalisieren 7 statt 10 AT, d
     leer({typ:'beziehung',vorgaenge:['t063','t064'],vorgaenger:'t062',art:'AA',abstand_at:2})]);
   assert.equal(r.ok,true,JSON.stringify(r.fehler));
   assert.equal(r.bericht.freigabe.nachher,'2027-03-30');
-  assert.equal(r.bericht.geaendert.length,26);
+  assert.equal(r.bericht.geaendert.length,27);
   const t=by(r.state);
   for(const [id,a,e] of [['m20','2027-01-26','2027-01-26'],['m30','2027-02-05','2027-02-05'],['m50','2027-03-03','2027-03-03'],
     ['t060','2027-03-04','2027-03-10'],['t062','2027-03-18','2027-03-30'],['t063','2027-03-22','2027-03-30']])
@@ -154,7 +154,7 @@ test('Vorschlag und Freigabe: nur auf demselben Stand, dasselbe Ergebnis',()=>{
   const st=testhaus();
   const p=S.preview({state:st,schritte:[PAUSE],revision:3,requestId:'r1',text:'Ich trage die Pause ein.'});
   assert.equal(p.kind,'proposal');
-  assert.match(p.text,/^Ich trage die Pause ein\.\n\nVorschau: 29 Termine/);
+  assert.match(p.text,/^Ich trage die Pause ein\.\n\nVorschau: 30 Termine/);
   assert.deepEqual([p.proposal.kind,p.proposal.status,p.proposal.base_revision,p.proposal.requires_confirmation],['schritte','proposed',3,true]);
   const ok=S.review(p.proposal,st,3);
   assert.equal(ok.ok,true);

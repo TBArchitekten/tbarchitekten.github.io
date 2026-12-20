@@ -1873,8 +1873,8 @@
   {
     "phase": "LPH5",
     "title": "Muster-Terminplan LPH 5",
-    "description": "Erweiterter Muster-Terminplan LPH 5 mit 8 PSP-Gruppen, 45 Vorgängen/Meilensteinen, paralleler Fachplanung, Planläufen, Schlitz-/Durchbruchskoordination und optionaler baubegleitender Fortschreibung. Richtdauern sind an den Projektumfang anzupassen.",
-    "version": "0.3",
+    "description": "Erweiterter Muster-Terminplan LPH 5 mit 8 PSP-Gruppen, 46 Vorgängen/Meilensteinen, paralleler Fachplanung, Planläufen, Schlitz-/Durchbruchskoordination und optionaler baubegleitender Fortschreibung. Richtdauern sind an den Projektumfang anzupassen.",
+    "version": "0.4",
     "status": "Office Standard",
     "is_active": true,
     "state": {
@@ -1884,7 +1884,7 @@
         "start": "2027-01-04",
         "end": "2027-06-14",
         "standDate": "2027-01-04",
-        "standLabel": "Muster v0.3",
+        "standLabel": "Muster v0.4",
         "scheduleModel": "network-v1",
         "criticalPathState": "not_calculated",
         "releaseMilestoneId": "m60",
@@ -3058,6 +3058,37 @@
           "earliestOffsetAT": 0
         },
         {
+          "id": "m55",
+          "group": "g06",
+          "type": "milestone",
+          "name": "M06A · Prüfstand an den Auftraggeber übergeben",
+          "owner": "Projektleitung",
+          "category": "arch",
+          "optional": false,
+          "note": "",
+          "durationAT": 0,
+          "start": "2027-04-21",
+          "end": "2027-04-21",
+          "status": "Nicht begonnen",
+          "progress": 0,
+          "critical": false,
+          "dependencies": [
+            {
+              "pred": "m40",
+              "rel": "EA",
+              "lagDays": 0
+            },
+            {
+              "pred": "m50",
+              "rel": "EA",
+              "lagDays": 0
+            }
+          ],
+          "pred": "m40",
+          "rel": "EA",
+          "earliestOffsetAT": 0
+        },
+        {
           "id": "t060",
           "group": "g06",
           "type": "task",
@@ -3074,17 +3105,12 @@
           "critical": false,
           "dependencies": [
             {
-              "pred": "m40",
-              "rel": "EA",
-              "lagDays": 1
-            },
-            {
-              "pred": "m50",
+              "pred": "m55",
               "rel": "EA",
               "lagDays": 1
             }
           ],
-          "pred": "m40",
+          "pred": "m55",
           "rel": "EA",
           "earliestOffsetAT": 0
         },
@@ -3279,7 +3305,7 @@
           "id": "m71",
           "group": "g07",
           "type": "milestone",
-          "name": "M08 · Fortschriebenen Ausführungsstand an Unternehmen übergeben",
+          "name": "M08 · Fortgeschriebenen Ausführungsstand an Unternehmen übergeben",
           "owner": "Projektleitung",
           "category": "arch",
           "optional": true,

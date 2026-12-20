@@ -101,8 +101,8 @@ test('Weihnachtspause und M07 halten: Vorschlag mit Folgen, Übernehmen sichert 
     await sende(page,'Kannst du bitte die zweiwöchige Weihnachtspause vom 23.12.2026 bis 10.01.2027 berücksichtigen? Die Fertigstellung LPH 5 zum 30. März 2027 soll bleiben.');
     await page.waitForFunction(()=>!document.querySelector('#dialogueProposal').hidden);
     const verlauf=await page.textContent('#dialogueStream');
-    assert.match(verlauf,/Ich trage die Weihnachtspause ein\. Damit M07 am 30\.03\.2027 bleibt, hat das Finalisieren 7 statt 10 AT\.\s*Annahmen: Kürzung bei eigener Leistung \(ARC\)\s*Vorschau: 26 Termine ändern sich · 3 arbeitsfreie Tage neu \(23\.12\.2026, 07\.01\.2027, 08\.01\.2027\) · Freigabe-Meilenstein bleibt am 30\.03\.2027 · keine Termingrenze neu überschritten\./);
-    assert.match(await page.textContent('#dialogueProposalText'),/^Vorschlag: 26 Termine ändern sich · 3 arbeitsfreie Tage neu/);
+    assert.match(verlauf,/Ich trage die Weihnachtspause ein\. Damit M07 am 30\.03\.2027 bleibt, hat das Finalisieren 7 statt 10 AT\.\s*Annahmen: Kürzung bei eigener Leistung \(ARC\)\s*Vorschau: 27 Termine ändern sich · 3 arbeitsfreie Tage neu \(23\.12\.2026, 07\.01\.2027, 08\.01\.2027\) · Freigabe-Meilenstein bleibt am 30\.03\.2027 · keine Termingrenze neu überschritten\./);
+    assert.match(await page.textContent('#dialogueProposalText'),/^Vorschlag: 27 Termine ändern sich · 3 arbeitsfreie Tage neu/);
     if(process.env.TERMINPLAN_FOTOS)await page.screenshot({path:path.join(process.env.TERMINPLAN_FOTOS,'planer-vorschlag.png')});
     const anfrage=(await page.evaluate(()=>window.__anfragen)).find(a=>a.action==='auto');
     assert.deepEqual([anfrage.expected_revision,anfrage.plan_id],[3,'tp-t']);
