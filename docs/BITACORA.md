@@ -43,7 +43,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
   - `L5.GRL.1-02` → Prüfpunkt und Karte; `L6.VTP.1-03` → Anleitung Vergabe.
 - Quedó pendiente o sin probar: der erste echte Chat mit einer Frage über mehrere Werkzeuge. Der Assistent liest die Werkzeuge selbst (Kosten, Vergabe, Produkte, Mustermappe, Pages, Controlling) weiterhin nicht; das wäre der nächste Schritt im Motor.
 - Riesgos o decisiones que necesitan a Gari: keine. Eine neue Anleitung muss in `anleitungen.json` stehen; der Test verlangt es.
-- PR: (siehe Merge)
+- PR: #363
 
 ---
 
