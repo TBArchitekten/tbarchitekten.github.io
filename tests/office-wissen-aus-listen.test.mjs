@@ -54,7 +54,7 @@ test('Oberfläche: aus der Liste mit Entscheider und Link zur Zeile; Work öffne
   assert.match(work,/else if\(listenZiel&&\/\^\[a-z\]\{3,30\}\$\/\.test\(listenZiel\.liste\)\)\{p\.liste=listenZiel\.liste;if\(\/\^\[0-9a-f-\]\{36\}\$\/i\.test\(listenZiel\.zeile\|\|''\)\)p\.zeile=listenZiel\.zeile\}/);
   assert.match(pd,/const ziel=zid&&\(zeilen\[liste\]\|\|\[\]\)\.find\(z=>z\.id===zid\);/);
   assert.match(pd,/scrollIntoView\(\{block:'center'\}\)/);
-  assert.match(index,/<script src="\.\/office-wissen\.js\?v=office8"><\/script>/);
+  assert.match(index,/<script src="\.\/office-wissen\.js\?v=office9"><\/script>/);
   assert.match(index,/<script src="\.\/work\.js\?v=office93"><\/script>/);
   assert.match(read('projektdokumente.html'),/projektdokumente\.js\?v=office32/);
 });
