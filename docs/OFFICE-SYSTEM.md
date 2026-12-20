@@ -401,7 +401,6 @@ Zeiten in Winterzeit.
 
 ## Was das Office noch nicht kann
 
-- **Der Assistent liest die Werkzeuge nicht:** Kosten, Kostenvergleich, Vergabe, Produkte, Mustermappe, Pages, Controlling und die Vorgänge der Terminpläne.
 - **Vergabeterminplan:** noch ein Muster mit Pilot; der Dialog «Neuer Terminplan» bietet ihn nicht an.
 - **LV:** die Kostenvorgaben kommen noch nicht aus der Kostenberechnung.
 - **Mustermappe:** Entschiedenes geht noch nicht zurück in die Kostenberechnung.
