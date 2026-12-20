@@ -35,7 +35,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` grün; der Neubau der Bibliothek ändert nur L3.FPB.1-04 und das Datum (Diff geprüft).
 - Quedó pendiente o sin probar: In den Bürovorlagen des Projektstarts steht «GEG» an sechs Stellen (Fragenliste HLS-01, HLS-13, BPH Energie; Fachplanerbedarf Bauphysik; Schnittstellen «Wärmeschutz und Energiekonzept (GEG)», «Nachweisstrategie GEG»). Nicht geändert: Vorschlag an Gari, dort dieselbe neutrale Bezeichnung.
 - Riesgos o decisiones que necesitan a Gari: die Bürovorlagen (siehe oben).
-- PR: (siehe Merge)
+- PR: #364
 
 ---
 
