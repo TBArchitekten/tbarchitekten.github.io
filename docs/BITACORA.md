@@ -17,6 +17,24 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-20 · Vergabe-Vorlagen gegen VOB/A, VOB/B, BGB und VHB geprüft; Wertung mit Nachlass; Schwellen festgelegt · Claude
+- Qué cambió y por qué: Gari (20.12.2026): «los textos de las Vorlagen me gustaría que tú investigaras y tú decidas si así están correctos o no, busca en fuentes oficiales también» und «pon los umbrales como tú los propones». Geprüft gegen VOB/A 2019 Abschnitt 1 (§§ 10, 12a, 13, 15, 16a, 16c, 16d, 18, 19, 20; nichtamtliche Fassung des Informationsportals Bundesbau), VOB/B 2016 (§ 1, § 5), BGB § 150, HOAI Anlage 10 (LPH 7 d, h) und die Formblätter 211, 212, 321, 331, 332 und 338 des VHB Bund (Lesefassung 2023). Behoben:
+  - Aufforderung: nannte als «Verteiler» alle Bieter, die Namen sind aber geheim zu halten (§ 12a Abs. 3). Jetzt ohne Namen; dazu «Angebot an die Bauherrschaft», Zuschlagskriterium Preis (§ 16d Abs. 1 Nr. 4 und 5), fehlende Preise werden grundsätzlich nicht nachgefordert (§ 16a Abs. 2), Mengen und Texte nicht ändern, es gilt der Einheitspreis (§ 13 Abs. 1 Nr. 5, § 16c Abs. 2), Nachlässe ohne Bedingungen nur in Prozent in der X84 (§ 13 Abs. 4, § 16d Abs. 4, VHB 212 Nr. 3.7), Skonti nie, keine AGB des Bieters, VOB/C, vertrauliche Prüfung nach der Frist.
+  - Wertung: der Nachlass laut Angebot war «nicht eingerechnet». Jetzt `wertung(ps)`: Wertungssumme = geprüfte Summe abzüglich eines Nachlasses in Prozent aus der X84, Rang danach (wie der Kostenvergleich schon rechnet). Ein Nachlass als Betrag wird nicht gewertet, gehört aber zum Auftrag (`auftragssumme`).
+  - Auftragsschreiben: nannte den Nachlass nicht; die Rangfolge stellte das Angebot über die Vertragsbedingungen und ließ die VOB/C aus (VOB/B § 1 Abs. 1 und 2). Jetzt Nachlass und vorläufige Auftragssumme, Rangfolge nach § 1 Abs. 2 mit VOB/C, keine AGB des Auftragnehmers, Einzelfristen des Bauzeitenplans keine Vertragsfristen (§ 5 Abs. 1), nach der Bindefrist oder mit geänderten Mengen die Bitte, die Annahme zu erklären (VOB/A § 18 Abs. 2, BGB § 150), sonst Empfangsbestätigung (wie VHB 338). Es braucht «Ausführung von» und «Ausführung bis».
+  - Bietergespräch: vertraulich, Aufklärung statt Verhandlung (§ 15); bei fehlenden Preisen der Hinweis auf § 16a Abs. 2.
+  - Vergabevorschlag und Vergabevermerk: Rang nach der Wertung, Wertungssumme, Zuschlagskriterium; im Vermerk das Ergebnis je Bieter mit Grund (§ 20 Abs. 1 Nr. 4, 5, 7); Kosten je KG mit Nachlass und Summe danach.
+  - Entscheidungsliste: Optionen nach dem Rang der Wertung, Betrag = Summe des Auftrags. Im LV «Auftrag an» nach der Wertung, Kostenkarte mit Nachlass.
+  - Schwellen 30 % zum Median und 10 % zum Nächsten in Anleitung und Doku als vom Büro festgelegt.
+- Archivos: `vergabe-dokumente.js` (`?v=3`), `vergabe-bruecken.js` (`?v=2`, braucht jetzt `vergabe-dokumente.js`), `lv.js` (`?v=8`, Werkzeug v0.7), `lv.html`, `vergabe-hilfe.html` (VOB/A als Vorbild, 4.2, 4.3, 5.2, 5.3, Fragen, Begriffe, Quellen), `docs/LV-WERKZEUG.md`, `docs/ESTADO.md`; Tests `tests/office-vergabe-dokumente.test.mjs`, `tests/office-vergabe-bruecken.test.mjs`, `tests/office-lv.test.mjs`, `tests/browser/office-lv-projekt.chromium.mjs`.
+- Base de datos: ninguna. Deploy de funciones: ninguno.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (alle grün); Chromium `office-lv` und `office-lv-projekt` (alle grün); die sieben Word-Dokumente der Muster-Vergabe in PDF umgewandelt und angesehen (Spaltenköpfe, Umbrüche); eine Vergabe mit Nachlass im Browser durchgespielt (Auswahl nach der Wertung, Kostenkarte, Auftragsschreiben mit Nachlass, Aufforderung ohne Namen).
+- Quedó pendiente o sin probar: die Word-Dateien in Microsoft Word; echte Angebote, auch ob die Programme der Bieter den Nachlass in die X84 schreiben (sonst steht er nur im Angebotsschreiben: nicht gewertet, aber Teil des Angebots).
+- Riesgos o decisiones que necesitan a Gari: keine; die Vorlagen bleiben Entwürfe des Büros, keine Rechtsberatung (Hinweis in der Anleitung).
+- PR: #361
+
+---
+
 ### 2026-12-19 · Werkzeugkarte «Leistungsverzeichnis» nennt die Vergaben der Projekte · Claude
 - Qué cambió y por qué: Beim Durchgehen der Anleitung Vergabe (PR #359) gefunden: die Karte «Leistungsverzeichnis» unter Werkzeuge beschrieb noch nur Muster-LVs und GAEB (Stand PR #351). Seit PR #356 liegen dort die Vergaben der Projekte, und die Anleitung führt über «Werkzeuge → Leistungsverzeichnis» dorthin. Neuer Text: «Vergaben der Projekte (LPH 6 und 7): LV aufstellen und bearbeiten, Angebote (X84) im Preisspiegel prüfen, Vergabe mit Vorschlag und Auftrag abschließen. Dazu Muster-LVs mit Richtpreisen und jede GAEB-Datei öffnen.»
 - Archivos: `app/shell.js` (`?v=office84` in `app/index.html`); die zehn Tests, die die Version von `shell.js` prüfen; `docs/ESTADO.md` (Ort des Werkzeugs).

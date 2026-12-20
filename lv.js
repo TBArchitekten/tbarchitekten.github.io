@@ -20,6 +20,9 @@
      Kostenvergleich des Projekts (je Titel eine Teilleistung, geprüfte Beträge netto) und der Vorschlag als vorbereitete
      Entscheidung in die Entscheidungsliste (vergabe-bruecken.js). LVs der Fachplanung (Herkunft) und die Schnittstellen der
      LVs eines Projekts (lv-schnittstellen.js, HOAI LPH 6 c).
+   - Wertung (v0.7, 20.12.2026, Gari: «investiga … y decide si así están correctos»): «Auftrag an» nach dem Rang der
+     Wertung (geprüfte Summe abzüglich eines Nachlasses in Prozent laut GAEB-Datei, vergabe-dokumente.js wertung), in der
+     Karte «Auftrag und Kostenstand» Nachlass und Summe danach.
    Rechnen und GAEB: lv-kern.js. Muster und geöffnete Dateien werden nicht gespeichert, Vergaben im Projekt schon. */
 (()=>{
 'use strict';
@@ -793,22 +796,32 @@ function zeichneVergabe(){
   const ro=nurLesen?' readonly':'',aus=nurLesen?' disabled':'';
   const feld=(name,label,wert,{typ='text',breit=false}={})=>'<label class="vg-feld'+(breit?' breit':'')+'"><span>'+esc(label)+'</span><input type="'+typ+'" name="'+name+'" value="'+esc(wert||'')+'"'+ro+'></label>';
   const a=v.angaben,t=v.termine,bh=a.bauherrschaft||{};
-  const wahl=ps.bieter.map((b,i)=>({b,i})).filter(x=>x.b.vollstaendig).sort((x,y)=>x.b.rang-y.b.rang)
-    .map(({b,i})=>'<option value="'+esc(aktuell.angebote[i].datei)+'"'+(aktuell.angebote[i].datei===v.vorschlagDatei?' selected':'')+'>Rang '+b.rang+' · '+esc(b.name)+' · '+esc(L.euro(b.geprueftCent))+'</option>').join('');
+  // Rang und Summe nach der Wertung: geprüfte Summe abzüglich eines Nachlasses in Prozent laut GAEB-Datei (vergabe-dokumente.js).
+  const wt=D.wertung(ps);
+  const wahl=ps.bieter.map((b,i)=>({b,i,w:wt.je.get(i),r:wt.rang.get(i)})).filter(x=>x.w).sort((x,y)=>x.r-y.r||x.i-y.i)
+    .map(({b,i,w,r})=>'<option value="'+esc(aktuell.angebote[i].datei)+'"'+(aktuell.angebote[i].datei===v.vorschlagDatei?' selected':'')+'>Rang '+r+' · '+esc(b.name)+' · '+esc(L.euro(w.wertungCent))+
+      (w.nachlassCent>0n?' nach '+esc(String(w.prozent).replace('.',','))+' % Nachlass':'')+'</option>').join('');
   const formular='<form id="vgForm" class="vg-form" autocomplete="off">'+
     '<fieldset><legend>Projekt</legend>'+feld('bauvorhaben','Bauvorhaben',a.bauvorhaben,{breit:true})+feld('bh_name','Bauherrschaft',bh.name)+feld('bh_strasse','Straße',bh.strasse)+
       feld('bh_plz','PLZ',bh.plz)+feld('bh_ort','Ort',bh.ort)+feld('verfahren','Verfahren',a.verfahren,{breit:true})+
       '<label class="vg-feld breit"><span>Nebenangebote</span><select name="nebenangebote"'+aus+'>'+Object.entries(D.NEBENANGEBOTE).map(([k,x])=>'<option value="'+k+'"'+(a.nebenangebote===k?' selected':'')+'>'+esc(x)+'</option>').join('')+'</select></label></fieldset>'+
     '<fieldset><legend>Termine'+(v.plan?(quelle==='projekt'?' (aus dem Vergabeterminplan des Projekts)':' (aus dem Muster-Vergabeterminplan)'):'')+'</legend>'+TERMINE.map(([k,n])=>feld('t_'+k,n,t[k],{typ:k==='uhrzeit'?'text':'date'})).join('')+'</fieldset>'+
     '<fieldset><legend>Vorschlag</legend><label class="vg-feld breit"><span>Auftrag an</span><select name="vorschlag"'+aus+'><option value="">– bitte wählen –</option>'+wahl+'</select></label>'+
-      '<label class="vg-feld breit"><span>Begründung'+(j!==null&&D.braucheBegruendung(ps,j)?' (nötig: nicht Rang 1 oder mit Prüfhinweisen)':'')+'</span><textarea name="begruendung" rows="3"'+ro+'>'+esc(v.begruendung)+'</textarea></label></fieldset></form>';
+      '<label class="vg-feld breit"><span>Begründung'+(j!==null&&D.braucheBegruendung(ps,j)?' (nötig: nicht Rang 1 nach der Wertung oder mit Prüfhinweisen)':'')+'</span><textarea name="begruendung" rows="3"'+ro+'>'+esc(v.begruendung)+'</textarea></label></fieldset></form>';
   const hinweise=D.pruefe(fall);
   const dok=(k,label)=>'<button type="button" class="btn" data-dok="'+k+'">'+esc(label)+'</button>';
   const gespraeche=ps.bieter.map((b,i)=>'<button type="button" class="btn" data-gespraech="'+i+'">'+esc(b.name)+'</button>').join('');
   const kk=j===null?null:D.kostenstand(lv,ps,j);
   const kosten=kk?'<table class="lv-mini"><thead><tr><th>KG</th><th class="z">Kostenberechnung</th><th class="z">Bepreistes LV</th><th class="z">Auftrag</th><th class="z">Abweichung</th></tr></thead><tbody>'+
     kk.zeilen.map(z=>'<tr><td>'+esc(z.kg)+'</td><td class="z">'+esc(z.vorgabeCent===null?'–':L.euro(z.vorgabeCent))+'</td><td class="z">'+esc(L.euro(z.lvCent))+'</td><td class="z">'+esc(L.euro(z.auftragCent))+'</td>'+
-      '<td class="z'+(z.prozent!==null&&Math.abs(z.prozent)>=10?' lv-abw':'')+'">'+esc(z.abweichungCent===null?'–':L.euro(z.abweichungCent)+(z.prozent!==null?' ('+P.prozentText(z.prozent)+')':''))+'</td></tr>').join('')+'</tbody></table>'
+      '<td class="z'+(z.prozent!==null&&Math.abs(z.prozent)>=10?' lv-abw':'')+'">'+esc(z.abweichungCent===null?'–':L.euro(z.abweichungCent)+(z.prozent!==null?' ('+P.prozentText(z.prozent)+')':''))+'</td></tr>').join('')+
+    // Nachlass laut Angebot: gilt für das ganze Angebot, darunter die Summe danach (wie im Vergabevorschlag).
+    (()=>{const s=D.auftragssumme(ps,j);if(s.abzugCent<=0n||kk.summe.auftragCent===null)return '';const nach=kk.summe.auftragCent-s.abzugCent;
+      const summe=kk.zeilen.length>1?'<tr><td>Summe</td><td class="z">'+esc(kk.summe.vorgabeCent===null?'–':L.euro(kk.summe.vorgabeCent))+'</td><td class="z">'+esc(L.euro(kk.summe.lvCent))+'</td><td class="z">'+esc(L.euro(kk.summe.auftragCent))+'</td>'+
+        '<td class="z">'+esc(kk.summe.vorgabeCent===null?'–':L.euro(kk.summe.auftragCent-kk.summe.vorgabeCent))+'</td></tr>':'';
+      return summe+'<tr><td>Nachlass</td><td class="z">–</td><td class="z">–</td><td class="z">'+esc(L.euro(-s.abzugCent))+'</td><td class="z">–</td></tr>'+
+        '<tr><td>nach Nachlass</td><td class="z">'+esc(kk.summe.vorgabeCent===null?'–':L.euro(kk.summe.vorgabeCent))+'</td><td class="z">'+esc(L.euro(kk.summe.lvCent))+'</td><td class="z">'+esc(L.euro(nach))+'</td>'+
+        '<td class="z">'+esc(kk.summe.vorgabeCent===null?'–':L.euro(nach-kk.summe.vorgabeCent))+'</td></tr>'})()+'</tbody></table>'
     :'<p class="meta">Nach der Wahl des Vorschlags: Kostenberechnung, bepreistes LV und Auftrag je Kostengruppe.</p>';
   const kopf=quelle==='projekt'?projektKopf():'Vergabe · '+(quelle==='muster'?'Muster · VE '+lv.ve:'Datei'+(info?.dateiname?' · '+info.dateiname:''));
   root.innerHTML='<div class="kb-wrap">'+zurueck()+

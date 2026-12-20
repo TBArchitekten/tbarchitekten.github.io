@@ -11,18 +11,21 @@
  *    Zeilen.
  *  - entscheidung({lv, ps, angebote, vergabe, vergabeId, heute}): die Zeile für die Entscheidungsliste (Status
  *    «vorbereitet», nie eine Entscheidung; vorlegen und entscheiden bleiben in der Liste): Frage an die Bauherrschaft, je
- *    vollständigem Angebot eine Option mit der geprüften Summe, Empfehlung und Begründung des Büros, bis wann.
+ *    vollständigem Angebot eine Option, nach dem Rang der Wertung (vergabe-dokumente.js wertung: geprüfte Summe abzüglich
+ *    eines Nachlasses in Prozent laut GAEB-Datei) und mit der Summe des Auftrags, Empfehlung und Begründung des Büros,
+ *    bis wann.
  */
 (function(root,factory){
   'use strict';
   const L=root?.TBA_LV||(typeof require==='function'?require('./lv-kern.js'):null);
   const K=root?.TBA_KOSTENVERGLEICH||(typeof require==='function'?require('./kostenvergleich-kern.js'):null);
-  const api=factory(L,K);
+  const D=root?.TBA_VERGABE_DOKUMENTE||(typeof require==='function'?require('./vergabe-dokumente.js'):null);
+  const api=factory(L,K,D);
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   if(root)root.TBA_VERGABE_BRUECKEN=api;
-})(typeof globalThis!=='undefined'?globalThis:null,function(L,K){
+})(typeof globalThis!=='undefined'?globalThis:null,function(L,K,D){
   'use strict';
-  if(!L||!K)throw Error('lv-kern.js oder kostenvergleich-kern.js fehlt.');
+  if(!L||!K||!D)throw Error('lv-kern.js, kostenvergleich-kern.js oder vergabe-dokumente.js fehlt.');
   const ISO=/^\d{4}-\d{2}-\d{2}$/;
   const deDatum=s=>ISO.test(String(s||''))?s.slice(8,10)+'.'+s.slice(5,7)+'.'+s.slice(0,4):'';
   const ohneEuro=c=>L.euro(c).replace(/\s*€$/,'');
@@ -143,17 +146,20 @@
     if(j<0)throw Error('Zuerst den Vorschlag wählen (Auftrag an).');
     const vb=ps.bieter[j];
     if(!vb?.vollstaendig)throw Error('Ein unvollständiges Angebot kann nicht vorgeschlagen werden.');
-    const voll=ps.bieter.map((b,i)=>({b,i})).filter(x=>x.b.vollstaendig).sort((x,y)=>x.b.rang-y.b.rang||x.i-y.i).slice(0,BUCHSTABEN.length);
+    const w=D.wertung(ps);
+    const voll=ps.bieter.map((b,i)=>({b,i,r:w.rang.get(i)})).filter(x=>w.je.has(x.i)).sort((x,y)=>x.r-y.r||x.i-y.i).slice(0,BUCHSTABEN.length);
     const ust=Number(L.dezimal(lv.ustProzent||'19')||19);
     const brutto=c=>c+(c*BigInt(Math.round(ust*100))+5000n)/10000n;
     const leistung=text(lv.titel,160)||'Leistung';
     const ve=veText(lv);
-    const optionen=voll.map(({b,i},k)=>{
-      const g=angebote[i]?.gaeb||{};
-      return {id:BUCHSTABEN[k],text:text('Auftrag an '+b.name+' (Rang '+b.rang+')',300),betrag:ohneEuro(b.geprueftCent),
+    // Betrag der Option: die Summe des Auftrags (geprüfte Summe abzüglich des Nachlasses laut Angebot, auch eines
+    // Betrags, der nicht gewertet wird); der Rang kommt aus der Wertung.
+    const optionen=voll.map(({b,i,r},k)=>{
+      const g=angebote[i]?.gaeb||{},s=D.auftragssumme(ps,i);
+      const abzug=s.prozent!==null?'abzüglich '+String(s.prozent).replace('.',',')+' % Nachlass':s.betragCent!==null?'abzüglich des Nachlasses von '+L.euro(s.betragCent)+' laut Angebot (als Betrag nicht gewertet)':'';
+      return {id:BUCHSTABEN[k],text:text('Auftrag an '+b.name+' (Rang '+r+')',300),betrag:ohneEuro(s.nettoCent),
         quelle:text('Angebot'+(deDatum(g.datum)?' vom '+deDatum(g.datum):'')+', geprüft mit den Mengen des LV (Preisspiegel)',300),
-        kosten:text('Geprüfte Summe '+L.euro(b.geprueftCent)+' netto, '+L.euro(brutto(b.geprueftCent))+' brutto'+
-          (b.nachlass?.prozent?'; Nachlass laut Angebot '+String(b.nachlass.prozent).replace('.',',')+' %':b.nachlass?.betragCent?'; Nachlass laut Angebot '+L.euro(b.nachlass.betragCent):''),300)};
+        kosten:text('Geprüfte Summe '+L.euro(s.geprueftCent)+' netto'+(abzug?', '+abzug+': '+L.euro(s.nettoCent)+' netto':'')+', '+L.euro(brutto(s.nettoCent))+' brutto',300)};
     });
     const empf=optionen[voll.findIndex(x=>x.i===j)]?.id||'';
     const t=vergabe?.termine||{};
@@ -165,7 +171,7 @@
       frage:text('Wer erhält den Auftrag für «'+leistung+'»'+(ve?' ('+ve+')':'')+'?',600),
       anlass:text('Angebote geprüft und gewertet (Preisspiegel'+(deDatum(heute)?' vom '+deDatum(heute):'')+'); Vergabevorschlag des Büros.',600),
       optionen,empfehlung:empf,
-      begruendung:text(vergabe?.begruendung||(!begruendungNoetig&&vb.rang===1?'Wirtschaftlichstes Angebot (Rang 1) nach der Prüfung und Wertung.':''),2000),
+      begruendung:text(vergabe?.begruendung||(!begruendungNoetig&&w.rang.get(j)===1?'Wirtschaftlichstes Angebot (Rang 1) nach der Prüfung und Wertung; Zuschlagskriterium Preis.':''),2000),
       festliegt:text('Auftragnehmer und Auftragssumme'+(ve?' der '+ve:'')+(ISO.test(t.ausfuehrungVon||'')&&ISO.test(t.ausfuehrungBis||'')?
         '; Ausführung vom '+deDatum(t.ausfuehrungVon)+' bis '+deDatum(t.ausfuehrungBis):''),600),
       kostenbezug:text('Angebotsstand'+(deDatum(heute)?' '+deDatum(heute):'')+(kgs.length?', KG '+kgs.join(', '):''),300),
