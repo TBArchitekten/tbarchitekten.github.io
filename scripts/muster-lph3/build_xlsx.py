@@ -25,6 +25,8 @@ Q = json.load(open(REPO / "scripts/muster-lph3/quellen.json", encoding="utf-8"))
 BIB = json.load(open(REPO / "app/data/muster-planner-lph3-v0.3.json", encoding="utf-8"))
 PARAM = {p["code"]: p for p in BIB["parameters"]}
 STAND = "20.11.2026"
+# Koordination: Stand der letzten inhaltlichen Änderung (20.12.2026: «Energienachweis» statt «GEG», Gari).
+STAND_KOORDINATION = "20.12.2026"
 
 # ───────── Gestaltung
 ARIAL = "Arial"
@@ -303,7 +305,7 @@ def koordination():
          "Wenn ein Aufzug vorgesehen oder nach Art. 37 BayBO erforderlich ist.",
          "Oft bei HLS oder ELT mitbeauftragt – Zuständigkeit ausdrücklich festlegen."),
         ("Bauphysik", "BPH", "HOAI Anlage 1 Nr. 1.2 (Wärmeschutz und Energiebilanzierung, Bauakustik, Raumakustik)",
-         "GEG-Nachweis bei jedem Neubau; Schallschutz bei Wohnen, Mischnutzung und Außenlärm; Raumakustik bei Versammlungs- und Büroräumen.",
+         "Energienachweis bei jedem Neubau; Schallschutz bei Wohnen, Mischnutzung und Außenlärm; Raumakustik bei Versammlungs- und Büroräumen.",
          "LPH 1–7 (ab LPH 2 als Mitwirkung); LPH 3 a)–d): Rechenmodelle und Kennwerte fortschreiben, Bauteile bemessen (Bauteilkatalog, L3.BTK.1), Erläuterungsbericht. Besondere Leistung: Simulationen."),
         ("Brandschutz", "BRS", "Kein Leistungsbild der HOAI; Umfang vertraglich (z. B. nach AHO-Heft 17); Nachweis Art. 62b BayBO",
          '="Sonderbau, GK 5, Mittel- oder Großgarage: Nachweis wird geprüft oder bescheinigt. Sonst kann die Objektplanung den Nachweis als Bauvorlageberechtigte erstellen. Dieses Projekt: "&Projekt!$C$27',
@@ -385,7 +387,7 @@ def koordination():
         ("Technikflächen ELT und IT: Hausanschluss, Verteilung, IT", dict(kg="440–450", chk=True, c=dict(AG="F", ARCH="K", TWP="M", ELT="G", BRS="F"), was="Raumbedarf, Lage, Zugang, Lasten", fmt="Raumbedarfsliste, Skizze", l1="M03", l2="M07", fuer="Grundrisse, Flächenaufstellung, Kosten", grund="HOAI Anl. 15 LPH 3 c)", bem="")),
         ("Durchführungen und Lastangaben der Technik (Grundsatz)", dict(kg="340, 350; 400", chk=True, c=dict(ARCH="K", TWP="G", HLS="F", ELT="F"), was="Wesentliche Durchführungen und Lasten – ohne Schlitz- und Durchbruchsplanung", fmt="Liste und Skizze", l1="M03", l2="M07", fuer="Tragwerksbemessung, Kostenberechnung", grund="HOAI Anl. 15 LPH 3 d); L3.KLA.1-06, L3.KLA.2-04", bem="Schlitz- und Durchbruchsplanung folgt in der LPH 5.")),
         ("Brandschutz: Brandabschnitte, Rettungswege, Bauteilanforderungen", dict(kg="330–360; 450", chk=True, c=dict(BEH="F", ARCH="K", TWP="M", HLS="M", ELT="M", BPH="M", BRS="G"), was="Brandschutzkonzept (Entwurf): Einstufung, Brandabschnitte, Rettungswege, Anforderungen an Bauteile und Anlagen", fmt="Bericht und Pläne PDF", l1="M03", l2="M07", fuer="Grundrisse, Bauteilkatalog, Genehmigungsfähigkeit (L3.GEN.1)", grund="BayBO Art. 62b; L3.KLA.1-05", bem="Ohne Brandschutzplanung ist die Objektplanung Ersteller (G).")),
-        ("Wärmeschutz und Energiekonzept (GEG)", dict(kg="330, 360; 420, 430", chk=True, c=dict(AG="F", ARCH="K", HLS="M", BPH="G"), was="Rechenmodell, Kennwerte, Nachweisstrategie GEG, sommerlicher Wärmeschutz", fmt="Bauteilkatalog, Kurzbericht", l1="M03", l2="M07", fuer="Bauteilkatalog, Fenster und Sonnenschutz, Objektbeschreibung", grund="HOAI Anl. 1 Nr. 1.2.2 LPH 3 a), c); L3.BTK.1", bem="Den energetischen Zielstandard legt der Auftraggeber fest.")),
+        ("Wärmeschutz und Energiekonzept", dict(kg="330, 360; 420, 430", chk=True, c=dict(AG="F", ARCH="K", HLS="M", BPH="G"), was="Rechenmodell, Kennwerte, Nachweisstrategie Energienachweis, sommerlicher Wärmeschutz", fmt="Bauteilkatalog, Kurzbericht", l1="M03", l2="M07", fuer="Bauteilkatalog, Fenster und Sonnenschutz, Objektbeschreibung", grund="HOAI Anl. 1 Nr. 1.2.2 LPH 3 a), c); L3.BTK.1", bem="Den energetischen Zielstandard legt der Auftraggeber fest.")),
         ("Schallschutz und Raumakustik", dict(kg="340, 350", chk=True, c=dict(AG="F", ARCH="K", TWP="M", HLS="M", BPH="G"), was="Anforderungsniveau, Bauteilnachweise, raumakustische Maßnahmen", fmt="Bauteilkatalog, Kurzbericht", l1="M03", l2="M07", fuer="Wand- und Deckenaufbauten, Kosten", grund="HOAI Anl. 1 Nr. 1.2; L3.KLA.1-04", bem="Das Schallschutzniveau entscheidet der Auftraggeber (Blatt Entscheidungen).")),
         ("Fassade und Gebäudehülle", dict(kg="330, 360", chk=True, c=dict(ARCH="G/K", TWP="M", ELT="M", BPH="F", BRS="F"), was="Prinzipschnitt, Aufbauten, Öffnungen, Sonnenschutz, kritische Anschlüsse im Prinzip", fmt="Plan PDF 1:20", l1="M03", l2="M07", fuer="Ansichten, Bauteilkatalog, Bemusterung (L3.FAS.1)", grund="HOAI Anl. 10 LPH 3 a); L3.BTK.1-05", bem="")),
         ("Dach und Dachaufbauten", dict(kg="360; 440", chk=True, c=dict(ARCH="G/K", TWP="M", HLS="F", ELT="F", BPH="F", BRS="F"), was="Dachaufbau, Lage und Größe der Dachaufbauten, Photovoltaik, Dachentwässerung", fmt="Dachaufsicht PDF", l1="M03", l2="M07", fuer="Schnitte, Ansichten, Genehmigungsfähigkeit", grund="L3.KLA.1-03", bem="")),
@@ -481,7 +483,7 @@ def koordination():
         ("TWP", F, "Nutzlasten", "Nutzungen und Nutzlasten je Bereich, einschließlich Sonderlasten (Archiv, Technik, Dachbegrünung, Photovoltaik)", "Lastannahmen", "HOAI Anl. 14 LPH 3 a)", "M01"),
         ("TWP", F, "Aufbauten", "Regelaufbauten mit Aufbauhöhen und Flächenlasten (Aufbauvorgaben)", "Lastannahmen, Bemessung", "L3.BTK.1", "M01"),
         ("TWP", F, "Lasten der Technik", "Schwere Lasten und große Öffnungen der Technik (Zentralen, Speicher, Rückkühler, Aufzug) – über die Architektur von HLS und ELT", "Bemessung, Öffnungen", "HOAI Anl. 15 LPH 3 d)", "M03"),
-        ("HLS", A, "Konzept", "Welches Versorgungskonzept setzen Sie an (Wärmeerzeugung, Energieträger, Lüftung), und welche Alternativen haben Sie geprüft?", "Objektbeschreibung, Technikflächen, GEG-Nachweis", "HOAI Anl. 15 LPH 3 a), b)", "M03"),
+        ("HLS", A, "Konzept", "Welches Versorgungskonzept setzen Sie an (Wärmeerzeugung, Energieträger, Lüftung), und welche Alternativen haben Sie geprüft?", "Objektbeschreibung, Technikflächen, Energienachweis", "HOAI Anl. 15 LPH 3 a), b)", "M03"),
         ("HLS", A, "Technikflächen", "Welche Technikflächen brauchen Sie (Lage, Größe, lichte Höhe, Einbringöffnung, Zugang)?", "Grundrisse, Flächenaufstellung", "HOAI Anl. 15 LPH 3 c)", "M03"),
         ("HLS", A, "Schächte", "Wo und in welcher Größe sind Schächte und Haupttrassen anzunehmen?", "Grundrisse, Tragwerk, Brandschutz", "HOAI Anl. 15 LPH 3 c); BayBO Art. 38", "M03"),
         ("HLS", A, "Aufbauhöhen", "Welche Aufbauhöhen brauchen Sie in Decken und Böden (abgehängte Decken, Fußbodenheizung, Installationsebenen)?", "Geschosshöhen, Schnitte, Bauteilkatalog", "L3.KLA.1-03", "M03"),
@@ -493,7 +495,7 @@ def koordination():
         ("HLS", A, "Brandschutz", "Welche Anlagen sind brandschutzrelevant (Rauchabzug, Brandschutzklappen, Abschottungen), und sind sie mit dem Brandschutz abgestimmt?", "Brandschutzkonzept, Kosten", "BayBO Art. 38; L3.KLA.1-05", "M03"),
         ("HLS", A, "Kosten", "Liefern Sie die Kostenberechnung der KG 410 bis 430 bis zur 3. Ebene, und mit welchem Preisstand?", "Kostenberechnung", "HOAI Anl. 15 LPH 3 f)", "M07"),
         ("HLS", F, "Raumprogramm", "Raumprogramm mit Nutzung, Belegung und Betriebszeiten; Anforderungen an das Raumklima", "Auslegung der Anlagen", "HOAI Anl. 15 LPH 3 a)", "M01"),
-        ("HLS", F, "Zielstandard", "Energetischer Zielstandard und Förderanforderungen des Auftraggebers, soweit festgelegt", "Anlagenkonzept, GEG", "L3.PSV.1", "M01"),
+        ("HLS", F, "Zielstandard", "Energetischer Zielstandard und Förderanforderungen des Auftraggebers, soweit festgelegt", "Anlagenkonzept, Energienachweis", "L3.PSV.1", "M01"),
         ("HLS", F, "Ausstattung", "Sanitärausstattung je Raum, Küchen, Sonderanforderungen", "Auslegung, Kosten", "L3.QUA.1", "M01"),
         ("ELT", A, "Technikflächen", "Welche Technikflächen brauchen Sie (Hausanschluss, Niederspannungsverteilung, IT-Verteiler, ggf. Trafo oder Netzersatz)?", "Grundrisse, Flächenaufstellung", "HOAI Anl. 15 LPH 3 c)", "M03"),
         ("ELT", A, "Trassen", "Wo verlaufen Steig- und Haupttrassen, und welchen Platz brauchen sie?", "Grundrisse, Schächte", "HOAI Anl. 15 LPH 3 c)", "M03"),
@@ -507,7 +509,7 @@ def koordination():
         ("ELT", A, "Kosten", "Liefern Sie die Kostenberechnung der KG 440 bis 480 bis zur 3. Ebene, und mit welchem Preisstand?", "Kostenberechnung", "HOAI Anl. 15 LPH 3 f)", "M07"),
         ("ELT", F, "Ausstattung", "Nutzungen und Ausstattungsanforderungen je Raum (Arbeitsplätze, Medien, Sonderanforderungen)", "Auslegung", "HOAI Anl. 15 LPH 3 a)", "M01"),
         ("ELT", F, "Gestaltung", "Gestalterische Vorgaben zu Beleuchtung, Schaltern und Auslässen", "Planung der Auslässe", "L3.LIC.1, L3.QUA.1", "M03"),
-        ("BPH", A, "Energie", "Welcher energetische Standard und welches Nachweisverfahren nach GEG sind anzusetzen, und welche Kennwerte (z. B. U-Werte) folgen für die Bauteile?", "Bauteilkatalog, Fenster, Objektbeschreibung", "HOAI Anl. 1 Nr. 1.2.2 LPH 3 a)", "M03"),
+        ("BPH", A, "Energie", "Welcher energetische Standard und welches Nachweisverfahren sind für den Energienachweis anzusetzen, und welche Kennwerte (z. B. U-Werte) folgen für die Bauteile?", "Bauteilkatalog, Fenster, Objektbeschreibung", "HOAI Anl. 1 Nr. 1.2.2 LPH 3 a)", "M03"),
         ("BPH", A, "Bauteilkatalog", "Welche Aufbauten schlagen Sie auf Grundlage unserer Aufbauvorgaben vor, mit Dicken und Aufbauhöhen?", "Grundrisse und Schnitte Stand 02 (L3.BTK.2)", "HOAI Anl. 1 Nr. 1.2.2 LPH 3 c); L3.BTK.1", "M03"),
         ("BPH", A, "Schallschutz", "Welche Schallschutzanforderungen legen Sie zugrunde (DIN 4109 oder ein vereinbartes höheres Niveau), und was folgt daraus für Wände, Decken, Türen und Fenster?", "Bauteilkatalog, Entscheidungsvorlage", "HOAI Anl. 1 Nr. 1.2 (Bauakustik)", "M03"),
         ("BPH", A, "Außenlärm", "Ist Schutz gegen Außenlärm nachzuweisen, und welche Fenster- und Lüftungsqualitäten folgen daraus?", "Fenster, Lüftungskonzept, Kosten", "HOAI Anl. 1 Nr. 1.2 (Bauakustik)", "M03"),
@@ -712,7 +714,7 @@ def koordination():
     # ───────── Anleitung
     ws = anl
     title(ws, "Koordination LPH 3 · Bürovorlage",
-          f"Muster für jedes Projekt · Stand {STAND} · gehört zur Aufgabenbibliothek LPH 3 v0.3.4 (Entwurf) und zum Muster-Terminplan LPH 3 v1.6", 4)
+          f"Muster für jedes Projekt · Stand {STAND_KOORDINATION} · gehört zur Aufgabenbibliothek LPH 3 v0.3.6 (Entwurf) und zum Muster-Terminplan LPH 3 v1.7", 4)
     ws.column_dimensions["A"].width = 3; ws.column_dimensions["B"].width = 26; ws.column_dimensions["C"].width = 70; ws.column_dimensions["D"].width = 62
     put(ws, "B4", "So arbeitet die Mappe", font=F_SEC, border=False)
     put(ws, "B5", "Blatt", font=F_HEAD, fill=FILL_HEAD); put(ws, "C5", "Was hier entsteht · Aufgabe im Planner", font=F_HEAD, fill=FILL_HEAD); put(ws, "D5", "Wann", font=F_HEAD, fill=FILL_HEAD)

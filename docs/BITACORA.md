@@ -17,6 +17,21 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-20 · Bürovorlagen: «Energienachweis» statt «GEG»; Edgar in den Texten fürs Team · Claude
+- Qué cambió y por qué: Gari (20.12.2026, 21:39) gab das OK für den Vorschlag, in den Bürovorlagen des Projektstarts dieselbe neutrale Bezeichnung wie in der LPH 3 zu nehmen («haz los ajustes que propones»), und bat, ihn in allem, was das Büro liest, Edgar zu nennen («en la oficina me conocen por Edgar»).
+  - Bürovorlagen LPH 3 (`LPH3_3_Koordination.xlsx` und daraus `projektdokumente-vorlagen.js`), sechs Stellen: Fragenliste HLS-01 («Energienachweis» statt «GEG-Nachweis»), HLS-13 («Anlagenkonzept, Energienachweis»), BPH-01 («… welches Nachweisverfahren sind für den Energienachweis anzusetzen …»); Fachplanerbedarf Bauphysik («Energienachweis bei jedem Neubau»); Schnittstelle «Wärmeschutz und Energiekonzept» mit «Nachweisstrategie Energienachweis». Stand der Mappe 20.12.2026, mit den richtigen Fassungen (Aufgabenbibliothek LPH 3 v0.3.6, Muster-Terminplan LPH 3 v1.7; bisher stand dort v0.3.4 und v1.6).
+  - Listen, die ein Projekt schon aus der Vorlage angelegt hat, gehören dem Projekt und bleiben, wie sie sind.
+  - «So arbeitet das Office» (die Anleitung, die der Assistent liest) und die Aufgabenbibliothek LPH 3 (Grundlagen zweier Karten, Bucket-Hinweis, gestrichener Prüfpunkt, Herkunft) nennen Edgar statt Gari; die Anleitung LPH 3 neu gebaut. Prüfpunkte ändern sich nicht, der Musterabgleich hat also nichts vorzuschlagen.
+- Archivos: `scripts/muster-lph3/build_xlsx.py` → `muster/lph3/LPH3_3_Koordination.xlsx` (Formelwerte mit LibreOffice berechnet) → `scripts/projektdokumente-vorlagen.py` → `projektdokumente-vorlagen.js` (Kopie in `supabase/functions/office-muster-mcp/`), `projektdokumente.html` (`projektdokumente-vorlagen.js?v=office3`); `scripts/lph3-bibliothek/lib.py`, `build.py` → `app/data/muster-planner-lph3-v0.3.json` (Kopie für Dot) → `planner-lph3-hilfe.html`; `docs/OFFICE-SYSTEM.md`, `docs/ESTADO.md`.
+- Base de datos: ninguna.
+- Deploy de funciones: `office-muster-mcp` (Bürovorlagen und Bibliothek für Dot) über `deploy-functions.yml` nach dem Merge.
+- Cómo se probó: Vorher geprüft, dass die Erzeuger die eingecheckten Dateien genau wiedergeben (Zellen der Mappen, `projektdokumente-vorlagen.js` byte-gleich). Danach unterscheiden sich in der Koordination genau sieben Zellen (die sechs Stellen und die Stand-Zeile), die Planliste gar nicht (nicht neu eingecheckt), die Bibliothek LPH 3 genau in fünf Texten. `node --test tests/*.test.cjs tests/*.test.mjs` grün.
+- Quedó pendiente o sin probar: —
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-20 · Work: Reiter «Vergabe» und eigener Bereich «Vergabe» im Verlauf · Claude
 - Qué cambió y por qué: Gari (20.12.2026) gab das OK für den Vorschlag «Pestaña «Vergabe» en Work» mit einem eigenen Bereich «Vergabe» im Verlauf des Projekts. Bisher fand das Team die Vergaben nur über das Leistungsverzeichnis, und ihre Änderungen standen im Verlauf unter «Kosten».
   - Work hat den Reiter «Vergabe» (über «+», wie der Kostenvergleich): die Vergaben des Projekts mit VE und Titel; öffnen im Werkzeugrahmen (`lv.html?id=…`), «Neue Vergabe» öffnet den Dialog des LV für das Projekt (`lv.html?neu=<Projekt>`).

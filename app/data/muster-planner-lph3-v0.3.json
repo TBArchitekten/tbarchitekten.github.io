@@ -5,7 +5,7 @@
  "phase": "LPH3",
  "updated": "2026-12-20",
  "status": "Entwurf zur gemeinsamen Prüfung · nicht freigegeben",
- "reference": "Muster-Terminplan LPH 3 v1.7 / Claude v0.1 / ChatGPT v0.1 / Muster-Planner v0.2.1 / Entscheidungen Gari 13. bis 30.11.2026",
+ "reference": "Muster-Terminplan LPH 3 v1.7 / Claude v0.1 / ChatGPT v0.1 / Muster-Planner v0.2.1 / Entscheidungen Edgar 13. bis 30.11.2026",
  "warning": "Jeder Bucket ist eine Abgabe des Muster-Terminplans. Nur TBA-eigene Arbeit; Leistungen der Fachplaner und Prüfzeiten des Auftraggebers sind Wartezeit. Keine Stundenwerte. Termine des Musters sind keine Vertragsfristen.",
  "coding": {
   "pattern": "L3.<Objekt>.<Zustand>",
@@ -486,7 +486,7 @@
    "L3-024": "entfällt als Karte – die Entscheidungsliste wird in jeder Abschluss-Karte fortgeschrieben"
   },
   "pruefpunkte": {
-   "L3.BTK.1-06": "Gestrichen in v0.3.6 (Gari, 30.11.2026): Kostengruppen ordnet die Mengenermittlung über die Klassifizierung im Modell zu (L3.MEN.1-02, -03), nicht der Bauteilkatalog; hier wäre es doppelte Arbeit."
+   "L3.BTK.1-06": "Gestrichen in v0.3.6 (Edgar, 30.11.2026): Kostengruppen ordnet die Mengenermittlung über die Klassifizierung im Modell zu (L3.MEN.1-02, -03), nicht der Bauteilkatalog; hier wäre es doppelte Arbeit."
   }
  },
  "validation": [
@@ -3218,7 +3218,7 @@
    "closingResults": [
     "QUA.2"
    ],
-   "note": "Seit Muster-Terminplan v1.3 mit eigenem Vorgang „Bemusterungsunterlagen vorbereiten“ (t058) und Meilenstein „Bemusterungsunterlagen an Auftraggeber übergeben“ (t059); die Abstimmung (t030) und M06 (t031) bilden den Abschluss. Seit v0.3.5 (Gari, 24.11.2026) gehören Recherche, Variantenvergleich und Muster zum Themenpaket, das sie braucht: L3.MAT.1 und L3.MUS.1 entfallen, ihre Codes werden nicht neu vergeben.",
+   "note": "Seit Muster-Terminplan v1.3 mit eigenem Vorgang „Bemusterungsunterlagen vorbereiten“ (t058) und Meilenstein „Bemusterungsunterlagen an Auftraggeber übergeben“ (t059); die Abstimmung (t030) und M06 (t031) bilden den Abschluss. Seit v0.3.5 (Edgar, 24.11.2026) gehören Recherche, Variantenvergleich und Muster zum Themenpaket, das sie braucht: L3.MAT.1 und L3.MUS.1 entfallen, ihre Codes werden nicht neu vergeben.",
    "tasks": [
     {
      "id": "L3.QUA.1",
@@ -3267,7 +3267,7 @@
      "owner": "Mitarbeiter/in Architektur (erfahren)",
      "review": "Projektleitung",
      "participants": "Büroleitung (gestalterisch)",
-     "basis": "H: abgeleitet aus HOAI Anlage 10 LPH 3 a) und e); § 2 Abs. 11 (kostenrelevante Erläuterungen). V: Umfang der Bemusterung. I: Qualitäts- und Ausstattungsliste; Paketaufteilung (Gari, 24.11.2026).",
+     "basis": "H: abgeleitet aus HOAI Anlage 10 LPH 3 a) und e); § 2 Abs. 11 (kostenrelevante Erläuterungen). V: Umfang der Bemusterung. I: Qualitäts- und Ausstattungsliste; Paketaufteilung (Edgar, 24.11.2026).",
      "effortHours": null,
      "effortDrivers": "Ausbaustandard; Zahl der Raumgruppen, Entscheidungsfelder und Pakete",
      "sourceType": "TBA-eigene Arbeit",
@@ -3871,7 +3871,7 @@
      "owner": "Mitarbeiter/in Architektur – eine Person für das ganze Paket",
      "review": "Projektleitung",
      "participants": "nach Thema; Hersteller (Muster)",
-     "basis": "I: Neu in v0.3.5 (Gari, 24.11.2026: eine Person je Paket; Felder ohne eigenes Thema brauchen ebenfalls ein Paket). Je weiterem Paket eine Karte. V: nur bei entsprechendem Auftrag; Muster nur, wenn vereinbart.",
+     "basis": "I: Neu in v0.3.5 (Edgar, 24.11.2026: eine Person je Paket; Felder ohne eigenes Thema brauchen ebenfalls ein Paket). Je weiterem Paket eine Karte. V: nur bei entsprechendem Auftrag; Muster nur, wenn vereinbart.",
      "effortHours": null,
      "effortDrivers": "Zahl der Entscheidungsfelder; Zahl der Muster und Lieferzeiten",
      "sourceType": "TBA-eigene Arbeit",

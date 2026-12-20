@@ -87,7 +87,7 @@ ABG = [
       ausgabe="t059", abschluss="t031", pruefung=None, weitere=["t030"],
       summary="Qualitäten festlegen und auf Themenpakete verteilen; jedes Paket bearbeitet eine Person vollständig (Pläne, Varianten, Muster, Entscheidungsvorlage); Unterlagen zusammenstellen und übergeben; Abschluss mit durchgeführter Bemusterung und konsolidierter Qualitätsliste als Kostenbasis.",
       liefer=["QUA.1", "MAP.1", "BAD.1", "TRE.1", "FAS.1", "LIC.1", "BOD.1", "WEI.1"], abschluss_erg=["QUA.2"],
-      hinweis="Seit Muster-Terminplan v1.3 mit eigenem Vorgang „Bemusterungsunterlagen vorbereiten“ (t058) und Meilenstein „Bemusterungsunterlagen an Auftraggeber übergeben“ (t059); die Abstimmung (t030) und M06 (t031) bilden den Abschluss. Seit v0.3.5 (Gari, 24.11.2026) gehören Recherche, Variantenvergleich und Muster zum Themenpaket, das sie braucht: L3.MAT.1 und L3.MUS.1 entfallen, ihre Codes werden nicht neu vergeben."),
+      hinweis="Seit Muster-Terminplan v1.3 mit eigenem Vorgang „Bemusterungsunterlagen vorbereiten“ (t058) und Meilenstein „Bemusterungsunterlagen an Auftraggeber übergeben“ (t059); die Abstimmung (t030) und M06 (t031) bilden den Abschluss. Seit v0.3.5 (Edgar, 24.11.2026) gehören Recherche, Variantenvergleich und Muster zum Themenpaket, das sie braucht: L3.MAT.1 und L3.MUS.1 entfallen, ihre Codes werden nicht neu vergeben."),
  dict(id="A6", title="Kostenberechnung & Kostenentscheidung", empfaenger="Auftraggeber",
       ausgabe="t039", abschluss="t056", pruefung=None, weitere=[],
       summary="Endbeiträge der Fachplaner prüfen, Mengen ermitteln, Kostenberechnung aufstellen und vorlegen; Abschluss mit dokumentierter Kostenentscheidung.",
@@ -185,7 +185,7 @@ T("BTK.1", "A1", "E", "Aufbauvorgaben für die Bauphysik festlegen",
   "Zahl unterschiedlicher Bauteile; Bauweise; energetischer Standard; Bestand",
   "H: HOAI Anlage 10 LPH 3 a), b); Anlage 1 Nr. 1.2.2 Bauphysik (LPH 2 Besondere Leistung „Erstellen eines fachübergreifenden Bauteilkatalogs“, LPH 3 c) „Bemessen der Bauteile des Gebäudes“). I: Form der Aufbauvorgaben; Bauteilwissen steht in den Planungshilfen.",
   ["L3-ENT-02"], ["L3-ENT-05"], [], anker=("t012", "end"),
-  entfallen={6: "Gestrichen in v0.3.6 (Gari, 30.11.2026): Kostengruppen ordnet die Mengenermittlung über die Klassifizierung im Modell zu (L3.MEN.1-02, -03), nicht der Bauteilkatalog; hier wäre es doppelte Arbeit."})
+  entfallen={6: "Gestrichen in v0.3.6 (Edgar, 30.11.2026): Kostengruppen ordnet die Mengenermittlung über die Klassifizierung im Modell zu (L3.MEN.1-02, -03), nicht der Bauteilkatalog; hier wäre es doppelte Arbeit."})
 
 T("PGF.1", "A1", "E", "Planungsgrundlagen für die Fachplaner zusammenstellen",
   "Planungsgrundlagen-Paket: Teilstand der Pläne (PDF und Austauschdatei), Grundlagen der LPH 2 und Fragenliste je Disziplin",
@@ -587,7 +587,7 @@ T("QUA.1", "A5", "E", "Qualitäten- und Materialkonzept erarbeiten, Themenpakete
    "Bemusterungstermine mit dem Auftraggeber vorläufig vereinbart (Lieferzeiten der Muster beachten)"],
   "Liste von der Projektleitung freigegeben; die Themenpakete sind mit je einer verantwortlichen Person und gemeinsamen Regeln festgelegt.",
   "Ausbaustandard; Zahl der Raumgruppen, Entscheidungsfelder und Pakete",
-  "H: abgeleitet aus HOAI Anlage 10 LPH 3 a) und e); § 2 Abs. 11 (kostenrelevante Erläuterungen). V: Umfang der Bemusterung. I: Qualitäts- und Ausstattungsliste; Paketaufteilung (Gari, 24.11.2026).",
+  "H: abgeleitet aus HOAI Anlage 10 LPH 3 a) und e); § 2 Abs. 11 (kostenrelevante Erläuterungen). V: Umfang der Bemusterung. I: Qualitäts- und Ausstattungsliste; Paketaufteilung (Edgar, 24.11.2026).",
   ["L3-QUA-01"], ["L3-BEM-01", "L3-BEM-02"], ["L3-029"])
 
 T("MAP.1", "A5", "E", "Material- und Ausstattungsübersichtspläne erstellen",
@@ -689,7 +689,7 @@ T("WEI.1", "A5", "E", "Themenpaket weitere Entscheidungsfelder",
    VORLAGE],
   PAKET_FERTIG,
   "Zahl der Entscheidungsfelder; Zahl der Muster und Lieferzeiten",
-  "I: Neu in v0.3.5 (Gari, 24.11.2026: eine Person je Paket; Felder ohne eigenes Thema brauchen ebenfalls ein Paket). Je weiterem Paket eine Karte. V: nur bei entsprechendem Auftrag; Muster nur, wenn vereinbart.",
+  "I: Neu in v0.3.5 (Edgar, 24.11.2026: eine Person je Paket; Felder ohne eigenes Thema brauchen ebenfalls ein Paket). Je weiterem Paket eine Karte. V: nur bei entsprechendem Auftrag; Muster nur, wenn vereinbart.",
   [], BEM_PAKET, [], neu="Neu in v0.3.5 – Vorschlag")
 
 T("A5.AUS", "A5", "AUS", "Bemusterungsunterlagen zusammenstellen, prüfen und dem Auftraggeber übergeben",
