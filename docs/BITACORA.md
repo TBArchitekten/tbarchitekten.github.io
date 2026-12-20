@@ -25,7 +25,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: Prüfung des Motors für jede Anleitung (Abschnitte, Länge je Treffer höchstens 1800 Zeichen); neuer Test mit acht Fragen aus dem Büro, die die Suche des Motors zur richtigen Anleitung führen muss; kein «Gari» in den Texten fürs Team. Jede Aussage gegen den Code geprüft (Status, Arten, Knöpfe, Sichtbarkeit).
 - Quedó pendiente o sin probar: —
 - Riesgos o decisiones que necesitan a Gari: keine.
-- PR: (siehe Merge)
+- PR: #370
 
 ---
 
