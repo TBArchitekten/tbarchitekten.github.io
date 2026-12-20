@@ -8,6 +8,9 @@
  *  - Hinweise (vergabe.js, pruefen): Angebotsfrist, Bindefrist, Bedarf, Feiertage, LV-Spitzen, Überfälliges; je Zeile
  *    «Zeigen» (öffnet die Vergabeeinheit im Gantt).
  * Nur lesend: geändert wird im Gantt. Im Muster ohne «überfällig» (die Termine sind die der Muster-Villa).
+ * Im Projekt (20.12.2026, Lücke 3): der Plan entsteht als Entwurf aus dem Bauzeitenplan des Projekts; «Freigeben» nimmt
+ * seine Meilensteine in die Fristen des Teams auf (wie beim Bauzeitenplan). Die Leiste nennt, aus welchem Stand des
+ * Bauzeitenplans er gerechnet ist, und meldet, wenn der Bauzeitenplan seitdem geändert wurde.
  */
 (function(root){
   'use strict';
@@ -15,7 +18,7 @@
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c]));
   const de=s=>/^\d{4}-\d{2}-\d{2}$/.test(String(s||''))?s.slice(8,10)+'.'+s.slice(5,7)+'.'+s.slice(0,4):'—';
   const kurz=s=>/^\d{4}-\d{2}-\d{2}$/.test(String(s||''))?s.slice(8,10)+'.'+s.slice(5,7)+'.'+s.slice(2,4):'—';
-  let bridge=null,host=null,offen='';
+  let bridge=null,host=null,offen='',bzStand=null,bzGeprueft='';
   const istVergabe=d=>!!V&&V.istVergabe(d);
   function mount(b){
     bridge=b;host=document.getElementById('vgLeiste');
@@ -44,8 +47,18 @@
     let liste=[],zeilen=[];
     try{liste=V.pruefen(d,{heute:bridge.istMuster?.()?'':bridge.heute()})}catch{}
     try{zeilen=V.uebersicht(d)}catch{}
-    const warn=liste.filter(h=>h.schwere==='warnung').length,p=d.project||{};
+    const warn=liste.filter(h=>h.schwere==='warnung').length,p=d.project||{},darf=!!bridge.canEdit?.()&&!bridge.istMuster?.();
     const teile=['<strong class="bz-titel">Vergabeterminplan</strong>'];
+    if(p.entwurf)teile.push('<span class="bz-chip bz-entwurf">Entwurf</span><span class="bz-text">Noch nicht in den Fristen des Teams.</span>'+
+      (darf?'<button type="button" class="btn" data-vg="freigeben">Freigeben</button>':''));
+    else if(p.freigegeben?.am)teile.push('<span class="bz-text">Freigegeben am '+esc(de(p.freigegeben.am))+'</span>');
+    const quelle=p.ausBauzeitenplan;
+    if(quelle?.id){
+      if(bzGeprueft!==quelle.id){bzGeprueft=quelle.id;void pruefeBauzeitenplan(quelle.id)}
+      const geaendert=!!(bzStand&&bzStand.id===quelle.id&&bzStand.zeit&&quelle.zeit&&Date.parse(bzStand.zeit)>Date.parse(quelle.zeit));
+      teile.push('<span class="bz-text'+(geaendert||bzStand?.fehlt?' bz-att':'')+'">Aus dem Bauzeitenplan'+(quelle.stand?' vom '+esc(de(quelle.stand)):'')+
+        (bzStand?.fehlt?' · der Bauzeitenplan ist nicht mehr da':geaendert?' · seitdem geändert ('+esc(de(bzStand.stand))+'): Bedarf und Aufträge prüfen':'')+'</span>');
+    }
     if(p.baubeginn)teile.push('<span class="bz-text">Baubeginn laut Bauzeitenplan '+esc(de(p.baubeginn))+'</span>');
     teile.push('<span class="bz-text">'+zeilen.length+(zeilen.length===1?' Vergabeeinheit':' Vergabeeinheiten')+'</span>');
     teile.push('<button type="button" class="btn" data-vg="uebersicht" aria-expanded="'+(offen==='uebersicht')+'">Vergabeübersicht</button>');
@@ -60,7 +73,23 @@
     const b=ev.target.closest('[data-vg]');if(!b)return;
     const act=b.dataset.vg;
     if(act==='uebersicht'||act==='hinweise'){offen=offen===act?'':act;refresh();return}
-    if(act==='zeigen')bridge.focus(b.dataset.id);
+    if(act==='zeigen'){bridge.focus(b.dataset.id);return}
+    if(act==='freigeben'&&bridge.canEdit?.()&&!bridge.istMuster?.()&&typeof bridge.write==='function'){
+      if(!root.confirm?.('Vergabeterminplan freigeben? Danach stehen seine Meilensteine (Entscheidungen der Bauherrschaft, Versand, Vergabevorschlag und Auftrag) in den Fristen des Teams.'))return;
+      const d=JSON.parse(JSON.stringify(bridge.read())),heute=bridge.heute();
+      d.project.entwurf=false;d.project.freigegeben={am:heute};d.project.standLabel='Freigegeben';d.project.standDate=heute;
+      bridge.write(d);bridge.toast?.('Vergabeterminplan freigegeben.');
+    }
+  }
+  // Wann der Bauzeitenplan, aus dem der Plan gerechnet ist, zuletzt geändert wurde (nur lesen, mit der Sitzung der Person).
+  async function pruefeBauzeitenplan(id){
+    if(!bridge?.sb)return;
+    try{
+      const {data,error}=await bridge.sb.from('office_terminplan_instances').select('id,updated_at,is_archived').eq('id',id).maybeSingle();
+      if(error)return;
+      bzStand=!data||data.is_archived?{id,fehlt:true}:{id,stand:String(data.updated_at||'').slice(0,10),zeit:String(data.updated_at||'')};
+      refresh();
+    }catch{}
   }
   root.TBATerminplanVergabe=Object.freeze({mount,refresh,istVergabe});
 })(typeof globalThis!=='undefined'?globalThis:window);

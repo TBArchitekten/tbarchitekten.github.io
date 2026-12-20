@@ -845,8 +845,8 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
 <script src="./gewerke.js?v=1"></script>
 <script src="./bauzeit.js?v=3"></script>
 <script src="./terminplan-bauzeit.js?v=2"></script>
-<script src="./vergabe.js?v=1"></script>
-<script src="./terminplan-vergabe.js?v=1"></script>
+<script src="./vergabe.js?v=2"></script>
+<script src="./terminplan-vergabe.js?v=2"></script>
 <script src="./terminplan-dialogue.js?v=office38"></script>
 <script src="./terminplan-rebuild.js?v=office40"></script>
 <script src="./assistant-window.js?v=1"></script>
@@ -983,8 +983,10 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
     planId:()=>PLAN_ID,focus:id=>selectAuditTask(id),heute:()=>localIsoToday(),toast:m=>toast(m)
   });
 
-  // Vergabeterminplan (terminplan-vergabe.js, 19.12.2026): Leiste mit Vergabeübersicht und Hinweisen, nur lesend.
-  window.TBATerminplanVergabe?.mount({read:()=>data,focus:id=>selectAuditTask(id),heute:()=>localIsoToday(),istMuster:()=>!!TEMPLATE_ID});
+  // Vergabeterminplan (terminplan-vergabe.js, 19.12.2026): Leiste mit Vergabeübersicht und Hinweisen; im Projekt seit
+  // 20.12.2026 auch Entwurf/Freigabe und der Stand des Bauzeitenplans, aus dem er gerechnet ist.
+  window.TBATerminplanVergabe?.mount({sb,read:()=>data,write:next=>{data=next;render()},canEdit:()=>canEdit&&!saveConflict,
+    focus:id=>selectAuditTask(id),heute:()=>localIsoToday(),istMuster:()=>!!TEMPLATE_ID,toast:m=>toast(m)});
 
   function loadData(){return clone(initialData)}
 
