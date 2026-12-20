@@ -207,7 +207,7 @@ Aus der Lesefassung lesen:
 - der Assistent (Suche im Volltext, mit Fundstelle);
 - Claude über den Connector;
 - jede Nacht um 3:30 die **Akte-Pflege**: sie schlägt aus neuen Dokumenten Fristen, Entscheidungen und Aufgaben vor, mit wörtlichem Zitat. Die Vorschläge stehen unter «Braucht Sie» und im Panorama, bis jemand sie bestätigt;
-- Di und Fr um 22:31 «Desktop ins Wissen» (Claude): ein Beitrag ins Projektwissen. Ist das Datum des Inhalts unklar, wird es gefragt, nicht geraten.
+- jede Nacht die **Wissenspflege** des Office: aus jedem neuen oder geänderten Dokument ein Beitrag ins Projektwissen, für jedes Projekt und mit dem Stand des Inhalts. Ist das Datum unklar, steht «Stand unklar» bei den offenen Fragen; geraten wird nicht. Dokumente, deren Name oder Ordner «privat», «persönlich» oder «vertraulich» sagt, liest sie nicht.
 
 ## Projektwissen
 
@@ -223,16 +223,25 @@ Es gilt der Leitfaden «Was darf ins TBA Office?». Nie hinein gehören:
 
 ### Wege ins Projektwissen
 
-1. **Claude im Chat** («pásalo al Office»): Beitrag, dann sofort die Seiten.
-2. **Assistent im Office**: Karte «Ins Projektwissen», man bestätigt.
-3. **Team**: «Notiz teilen» und «Hinweis geben» zu einer Seite.
-4. **Listen**: «Besprechung nachbereiten» sofort; Änderungen Di und Fr um 22:41 («Listen ins Wissen», Claude).
-5. **Desktop**: neue Dokumente Di und Fr um 22:31 («Desktop ins Wissen», Claude), mit dem Stand des Inhalts.
+1. **Desktop**: jedes neue oder geänderte Dokument, jede Nacht (Wissenspflege), mit dem Stand des Inhalts.
+2. **Listen**: was sich ändert, jede Nacht (Wissenspflege); «Besprechung nachbereiten» sofort.
+3. **Assistent im Office**, auch in Threads: Karte «Ins Projektwissen», man bestätigt. Threads sind privat: daraus kommt nichts ohne diese Bestätigung ins Wissen.
+4. **Team**: «Notiz teilen» und «Hinweis geben» zu einer Seite.
+5. **Claude im Chat** («pásalo al Office»): Beitrag, dann sofort die Seiten.
 6. **Phasenwechsel**: offene Punkte und Abschluss der Phase.
 7. **Entscheidungsliste**: «entschieden» wird von selbst Beschluss.
-8. **Claude**: Beschluss der Projektleitung zur eigenen Planung, als Vorschlag; die Projektleitung bestätigt.
+8. **Wissenspflege und Claude**: Beschluss der Projektleitung zur eigenen Planung, als Vorschlag; die Projektleitung bestätigt.
 
-Beiträge sind der Eingang. Claude arbeitet sie in die Seiten ein, im Chat sofort, sonst Di und Fr um 22:54 («Projektwissen pflegen»; freitags alle Seiten).
+Beiträge sind der Eingang. Die Wissenspflege des Office arbeitet sie jede Nacht in die Seiten ein, in jedem aktiven Projekt; mit Claude im Chat geht es sofort.
+
+### Wie die Wissenspflege arbeitet
+
+- Jede Nacht von 23 bis 6 Uhr, ohne das Konto einer Person. Ihre Seiten und Beiträge zeigen «Wissenspflege». Wo eine Person stehen muss (eine neue Seite, ein Vorschlag in der Entscheidungsliste), steht die Projektleitung, sonst jemand aus dem Team.
+- Sie schreibt jede betroffene Seite als heutigen Stand: was weiter gilt, bleibt; Überholtes wird ersetzt; jede Aussage nennt ihre Herkunft. Eine ältere Quelle überschreibt nie eine neuere.
+- Entscheidungen der Bauherrschaft schlägt sie in der Entscheidungsliste vor, nie doppelt. Entscheidungen der Projektleitung zur eigenen Planung bleiben Vorschlag, bis die Projektleitung bestätigt.
+- In der Nacht auf Samstag sieht sie alle Seiten durch: offene Entscheidungen, vergangene Termine ohne Ergebnis, Widersprüche, doppelte Seiten.
+- Sicherungen: Eine Seite wird nie viel kürzer als vorher. Hat jemand die Seite inzwischen geändert, liest sie sie neu. Jede frühere Fassung bleibt im Verlauf. IBAN, Kartennummern und Passwörter fallen vor dem Speichern weg.
+- Grenzen je Nacht: 12 Dokumente je Projekt und 400.000 Tokens für alle Projekte; der Rest kommt in der nächsten Nacht.
 
 ### Wer das Projektwissen liest
 
@@ -244,7 +253,7 @@ Beiträge sind der Eingang. Claude arbeitet sie in die Seiten ein, im Chat sofor
 
 Was die Bauherrschaft noch entscheiden muss, geht als Vorschlag in die Entscheidungsliste.
 
-**Grenze:** Seiten schreibt nur Claude, mit Edgars Konto. In Projekten, in deren Team Edgar nicht ist, bleiben Beiträge offen, bis jemand sie einarbeitet.
+Ohne Projektleitung und Team entsteht in einem Projekt keine neue Seite.
 
 ## Pages
 
@@ -345,6 +354,7 @@ Zeiten in Winterzeit.
 
 **Im Office:**
 - **Lesefassung**, alle 5 Minuten: neue Dateien des Desktops.
+- **Wissenspflege**, jede Nacht 23 bis 6 Uhr: Desktop und Listen ins Wissen, Beiträge in die Seiten, Vorschläge in die Entscheidungsliste; samstags früh die Durchsicht aller Seiten.
 - **Akte-Pflege**, täglich 3:30: Vorschläge aus neuen Dokumenten.
 - **Musterabgleich**, täglich 3:23: neue Fassungen von Prüfpunkten der Bibliothek LPH 3, als Vorschlag an die Projektleitung.
 - **Fristen prüfen**, werktags 6:47.
@@ -353,7 +363,6 @@ Zeiten in Winterzeit.
 - **Aufräumen**, täglich 4:17 bis 4:29: Fehlerprotokoll nach 30 Tagen, Projekt-Ereignisse nach 180 Tagen.
 
 **Mit Claude** (geplante Aufgaben, Edgars Konto):
-- Di und Fr: Desktop ins Wissen 22:31, Listen ins Wissen 22:41, Projektwissen pflegen 22:54.
 - Montags 7:21: Projektübersicht der Woche an Edgar.
 - Baupreisindex am 12. Januar, April, Juli und Oktober.
 - Für den Betrieb:
@@ -386,7 +395,6 @@ Zeiten in Winterzeit.
 - **LV:** die Kostenvorgaben kommen noch nicht aus der Kostenberechnung.
 - **Mustermappe:** Entschiedenes geht noch nicht zurück in die Kostenberechnung.
 - **Pages:** Kosten aus der Kostenberechnung, Entscheidungen und Fragen, Verlauf aus dem Office, Bauablauf und Modellansicht fehlen.
-- **Projektwissen:** die Pflege der Seiten erreicht nur Projekte mit Edgar im Team.
 - **Anleitungen fehlen** für: Listen und Projektstart, Mustermappe, Produktbibliothek, Herstellerkatalog, Controlling, Phasenwechsel. Hier steht das Wichtigste über sie.
 - **Bibliotheken:** Dot und der Musterabgleich kennen nur die Bibliothek LPH 3. Aufgaben aus einer Bibliothek mit einem Klick anlegen fehlt. Das alte Kostenarchiv wird noch nicht im Browser eingelesen.
 - **Muster:** für LPH 1, 2, 4 und 9 gibt es noch keine.

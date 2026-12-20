@@ -1,7 +1,8 @@
 // TBA Office · Projektwissen (Gari, 26.11.2026): der gemeinsame Wissenspool eines Projekts, im Reiter «Wissen» von Work.
-// Die Seiten schreibt und pflegt die KI (mit Claude: «Ins Office übernehmen»); das Team liest und sucht, sieht die
-// Herkunft jeder Seite und ihre früheren Fassungen, gibt Hinweise oder Notizen (die KI arbeitet sie beim nächsten Mal
-// ein), und die Projektleitung bestätigt Entscheidungen. Geschrieben wird nur über die Funktionen der Datenbank
+// Die Seiten schreibt und pflegt die KI: seit 20.12.2026 jede Nacht die Wissenspflege des Office für jedes Projekt (aus
+// Desktop, Listen und geteilten Beiträgen), dazu Claude mit «Ins Office übernehmen»; das Team liest und sucht, sieht die
+// Herkunft jeder Seite und ihre früheren Fassungen, gibt Hinweise oder Notizen (die Wissenspflege arbeitet sie in der
+// Nacht ein), und die Projektleitung bestätigt Entscheidungen. Geschrieben wird nur über die Funktionen der Datenbank
 // (office_wissen_*); dieses Modul ändert keine Zeile direkt.
 (function(root){
 'use strict';
@@ -112,6 +113,11 @@ async function laden(ctx){
     imTeam:team?.error?null:!!team?.data};
 }
 const name=id=>daten?.namen.get(id)||'';
+// Die Wissenspflege des Office (20.12.2026) schreibt ohne Person: ihre Beiträge und Einträge zeigen «Wissenspflege».
+const PFLEGE='Wissenspflege';
+const vonBeitrag=b=>b.user_id?name(b.user_id):(/\(Wissenspflege\)$/.test(String(b.quelle||''))?PFLEGE:'');
+const vonProtokoll=x=>x.user_id?name(x.user_id):PFLEGE;
+const vonSeite=s=>s.metadata?.aktualisiert_von?name(s.metadata.aktualisiert_von):(s.metadata?.pflege?PFLEGE:'');
 
 function navigation(){
   const offen=daten.entscheidungen.filter(e=>e.status==='proposed').length,wartend=daten.beitraege.filter(b=>!b.eingearbeitet_am).length;
@@ -141,21 +147,22 @@ function zuletzt(heute=new Date()){
 }
 function leer(){
   return '<div class="wissen-leer"><h3>Noch kein Projektwissen</h3>'+
-    '<p>So entsteht es: In einem Chat mit Claude sagen Sie «Ins Office übernehmen». Claude teilt, was im Chat erarbeitet wurde, '+
-    'und schreibt daraus Seiten, die hier für das ganze Projektteam stehen. Niemand muss etwas ordnen.</p>'+
-    '<p>Notizen und Hinweise aus dem Team arbeitet die KI beim nächsten Mal ein.</p></div>';
+    '<p>So entsteht es: Jede Nacht liest das Office die neuen Dokumente im Desktop und die Änderungen in den Listen und schreibt '+
+    'daraus Seiten, die hier für das ganze Projektteam stehen. Dazu kommt, was jemand teilt: «Ins Projektwissen» beim Assistenten, '+
+    '«Notiz teilen» hier oder «Ins Office übernehmen» in einem Chat mit Claude. Niemand muss etwas ordnen.</p>'+
+    '<p>Notizen und Hinweise aus dem Team arbeitet die Wissenspflege in der Nacht ein.</p></div>';
 }
 
 function neu(){
   const wartend=daten.beitraege.filter(b=>!b.eingearbeitet_am);
   const zeile=x=>'<li><span class="wissen-zeit">'+esc(zeit(x.created_at))+'</span><span>'+esc(PROTOKOLL[x.art]||x.art)+': '+
     (/^seite_(neu|geaendert)$/.test(x.art)&&x.ref_id?'<button type="button" class="wissen-verweis" data-wissen-id="'+esc(x.ref_id)+'">'+esc(x.titel)+'</button>':'<strong>'+esc(x.titel)+'</strong>')+
-    (name(x.user_id)?' <small>· '+esc(name(x.user_id))+'</small>':'')+'</span></li>';
+    (vonProtokoll(x)?' <small>· '+esc(vonProtokoll(x))+'</small>':'')+'</span></li>';
   return '<h3>Neu im Projektwissen</h3>'+
     (wartend.length?'<section class="wissen-teil wissen-wartet"><h4>Wartet auf Einarbeitung <span>'+wartend.length+'</span></h4><ul class="wissen-zeilen">'+
       wartend.map(b=>'<li><span class="wissen-zeit">'+esc(zeit(b.created_at))+'</span><span><button type="button" class="wissen-verweis" data-wissen-beitrag="'+esc(b.id)+'">'+esc(b.titel)+'</button> <small>· '+
-        esc(ART[b.art]||b.art)+(name(b.user_id)?' · '+esc(name(b.user_id)):'')+'</small></span></li>').join('')+
-      '</ul><p class="wissen-fuss">Die KI arbeitet sie ein, wenn das nächste Mal mit Claude am Projekt gearbeitet wird.</p></section>':'')+
+        esc(ART[b.art]||b.art)+(vonBeitrag(b)?' · '+esc(vonBeitrag(b)):'')+'</small></span></li>').join('')+
+      '</ul><p class="wissen-fuss">Die Wissenspflege des Office arbeitet sie in der Nacht in die Seiten ein.</p></section>':'')+
     '<section class="wissen-teil"><h4>Verlauf</h4>'+
     (daten.protokoll.length?'<ul class="wissen-zeilen">'+daten.protokoll.map(zeile).join('')+'</ul>':'<p class="wissen-leer-klein">Noch keine Änderungen.</p>')+'</section>';
 }
@@ -224,7 +231,7 @@ function seiteHtml(s,versionen){
   const ziel=s.status==='superseded'&&s.metadata?.zusammengefuehrt_in?daten.seiten.find(x=>norm(x.title)===norm(s.metadata.zusammengefuehrt_in)):null;
   return (ziel?'<p class="wissen-hinweis-zeile">Diese Seite ist in <button type="button" class="wissen-verweis" data-wissen-id="'+esc(ziel.id)+'">'+esc(ziel.title)+'</button> aufgegangen.</p>':'')+
     '<header class="wissen-blatt-kopf"><h3>'+esc(s.title)+'</h3><p class="wissen-meta">Stand '+esc(zeit(s.updated_at))+
-      (name(s.metadata?.aktualisiert_von)?' · '+esc(name(s.metadata.aktualisiert_von)):'')+
+      (vonSeite(s)?' · '+esc(vonSeite(s)):'')+
       (versionen.length?' · '+versionen.length+(versionen.length===1?' frühere Fassung':' frühere Fassungen'):'')+'</p></header>'+
     '<div class="wissen-text">'+renderMarkdown(s.body)+'</div>';
 }
@@ -239,11 +246,11 @@ function kontextHtml(s,versionen,hierher){
       (e.status==='confirmed'?'<small>'+esc([datum(e.occurred_at||e.confirmed_at),name(e.metadata?.entschieden_von)].filter(Boolean).join(' · '))+'</small>':'')+'</li>').join('')+'</ul></section>':'')+
     (hinweise.length?'<section class="wissen-teil wissen-wartet"><h4>Offene Hinweise <span>'+hinweise.length+'</span></h4><ul class="wissen-zeilen">'+
       hinweise.map(b=>'<li><span class="wissen-zeit">'+esc(datum(b.created_at))+'</span><span><button type="button" class="wissen-verweis" data-wissen-beitrag="'+esc(b.id)+'">'+esc(b.titel)+'</button>'+
-        (name(b.user_id)?' <small>· '+esc(name(b.user_id))+'</small>':'')+'</span></li>').join('')+
-      '</ul><p class="wissen-fuss">Werden beim nächsten Einarbeiten übernommen.</p></section>':'')+
+        (vonBeitrag(b)?' <small>· '+esc(vonBeitrag(b))+'</small>':'')+'</span></li>').join('')+
+      '</ul><p class="wissen-fuss">Werden in der Nacht eingearbeitet.</p></section>':'')+
     (quellen.length?'<section class="wissen-teil"><h4>Herkunft</h4><ul class="wissen-zeilen">'+quellen.map(b=>'<li><span class="wissen-zeit">'+esc(datum(b.created_at))+'</span><span>'+
       '<button type="button" class="wissen-verweis" data-wissen-beitrag="'+esc(b.id)+'">'+esc(b.titel)+'</button> <small>· '+esc(ART[b.art]||b.art)+
-      (name(b.user_id)?' · '+esc(name(b.user_id)):'')+'</small></span></li>').join('')+'</ul></section>':'')+
+      (vonBeitrag(b)?' · '+esc(vonBeitrag(b)):'')+'</small></span></li>').join('')+'</ul></section>':'')+
     (hierher.length?'<section class="wissen-teil"><h4>Verweise hierher</h4><p>'+hierher.map(x=>'<button type="button" class="wissen-verweis" data-wissen-id="'+esc(x.id)+'">'+esc(x.title)+'</button>').join(' ')+'</p></section>':'')+
     (versionen.length?'<details class="wissen-teil wissen-verlauf"><summary>Frühere Fassungen ('+versionen.length+')</summary><ul class="wissen-zeilen">'+
       versionen.map(v=>'<li><span class="wissen-zeit">'+esc(zeit(v.stand))+'</span><span>'+(v.grund?esc(v.grund):'Fassung')+(name(v.von)?' <small>· '+esc(name(v.von))+'</small>':'')+
@@ -328,7 +335,7 @@ async function beitragZeigen(ctx,id){
   const r=await ctx.sb.from('office_wissen_beitraege').select('id,titel,inhalt,art,quelle,seite,eingearbeitet_in,created_at,user_id').eq('id',id).maybeSingle();
   if(r.error||!r.data){ctx.setStatus?.('Der Beitrag konnte nicht geladen werden.');return}
   const b=r.data;
-  modal(ctx,b.titel,'<p class="wissen-meta">'+[ART[b.art]||b.art,zeit(b.created_at),name(b.user_id),b.quelle?'Herkunft: '+b.quelle:''].filter(Boolean).map(esc).join(' · ')+'</p>'+
+  modal(ctx,b.titel,'<p class="wissen-meta">'+[ART[b.art]||b.art,zeit(b.created_at),vonBeitrag(b),b.quelle?'Herkunft: '+b.quelle:''].filter(Boolean).map(esc).join(' · ')+'</p>'+
     '<p class="wissen-meta">'+(b.eingearbeitet_in?.length?'Eingearbeitet in: '+b.eingearbeitet_in.map(esc).join(', '):'Noch nicht eingearbeitet.')+'</p>'+
     '<div class="wissen-text">'+renderMarkdown(b.inhalt)+'</div>');
 }
@@ -347,7 +354,7 @@ async function teilen(ctx,form){
   const knopf=form.querySelector('[type="submit"]');if(knopf)knopf.disabled=true;
   const {error}=await beitragTeilen(ctx.sb,{projekt:ctx.project.id,titel,inhalt,art,seite});
   if(error){if(knopf)knopf.disabled=false;ctx.setStatus?.('Das konnte nicht gespeichert werden.');return}
-  ctx.setStatus?.(art==='korrektur'?'Danke, Ihr Hinweis ist gespeichert. Die KI arbeitet ihn beim nächsten Mal ein.':'Danke, Ihre Notiz ist gespeichert. Die KI arbeitet sie beim nächsten Mal ein.');
+  ctx.setStatus?.(art==='korrektur'?'Danke, Ihr Hinweis ist gespeichert. Die Wissenspflege arbeitet ihn in der Nacht ein.':'Danke, Ihre Notiz ist gespeichert. Die Wissenspflege arbeitet sie in der Nacht ein.');
   await render(ctx,{behalten:true});
 }
 
@@ -451,8 +458,9 @@ async function render(ctx,{behalten=false}={}){
       '<button type="button" data-wissen-notiz>Notiz teilen</button>'+
       '<details class="wissen-hilfe"><summary aria-label="So entsteht das Projektwissen" title="So entsteht das Projektwissen">?</summary><div class="wissen-hilfe-text">'+
         '<p>Was im Projekt erarbeitet wird, für das ganze Team. Die Seiten schreibt die KI aus dem, was geteilt wird; Sie lesen, suchen und geben Hinweise.</p>'+
-        '<p>So entsteht es: In einem Chat mit Claude sagen Sie «Ins Office übernehmen». Claude teilt, was im Chat erarbeitet wurde, und schreibt daraus Seiten, '+
-        'die hier für das ganze Projektteam stehen. Niemand muss etwas ordnen.</p><p>Notizen und Hinweise aus dem Team arbeitet die KI beim nächsten Mal ein.</p>'+
+        '<p>So entsteht es: Jede Nacht liest das Office die neuen Dokumente im Desktop und die Änderungen in den Listen und schreibt daraus Seiten, '+
+        'die hier für das ganze Projektteam stehen. Dazu kommt, was jemand teilt: «Ins Projektwissen» beim Assistenten, «Notiz teilen» hier oder '+
+        '«Ins Office übernehmen» in einem Chat mit Claude. Niemand muss etwas ordnen.</p><p>Notizen und Hinweise aus dem Team arbeitet die Wissenspflege in der Nacht ein.</p>'+
         '<p>«Fristen prüfen»: An Werktagen morgens vergleicht die KI die Fristen der nächsten drei Wochen mit dem Projektwissen. '+
         'Sagt eine Seite etwas anderes als der Terminplan, steht es dort mit dem Zitat, und das Projektteam bekommt eine Mitteilung.</p></div></details></div>'+
     '<div class="wissen-notiz-ort"></div>'+
@@ -506,7 +514,7 @@ function panoramaHtml(w,heute=new Date()){
   return '<section class="cockpit-panel" aria-labelledby="cockpitWissen"><div class="cockpit-head"><h2 id="cockpitWissen">Neu im Projektwissen</h2>'+
     '<button type="button" class="cockpit-link" data-work-wissen="">Öffnen</button></div>'+
     (w.seiten||zeilen.length?'<p class="cockpit-empty">'+w.seiten+(w.seiten===1?' Seite':' Seiten')+'</p>'+zeilen.join(''):
-      '<p class="cockpit-empty">Noch kein Projektwissen. In einem Chat mit Claude «Ins Office übernehmen» sagen.</p>')+'</section>';
+      '<p class="cockpit-empty">Noch kein Projektwissen. Es entsteht nachts aus dem Desktop und den Listen und aus dem, was jemand teilt.</p>')+'</section>';
 }
 function vormerken(projektId,ziel){
   const ansicht=['seite','neu','entscheidungen','pruefen'].includes(ziel?.ansicht)?ziel.ansicht:null;

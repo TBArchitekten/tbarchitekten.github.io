@@ -52,3 +52,5 @@ jobs:
         run: deno check supabase/functions/office-mcp/index.ts
       - name: Type-check the read-only Muster connector (Produktbibliothek, Herstellerkatalog, Muster-Terminpläne)
         run: deno check supabase/functions/office-muster-mcp/index.ts
+      - name: Type-check the nightly Wissenspflege of the Office
+        run: deno check supabase/functions/office-wissen-pflege/index.ts
