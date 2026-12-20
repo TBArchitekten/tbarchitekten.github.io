@@ -30,7 +30,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
   - `scripts/muster-lph5/anleitung/de.mjs`, `de-a4-a5.mjs` → `planner-lph5-hilfe.html` (`shared/codes-lph5.js` unverändert);
   - `terminplan-hilfe.html`, `docs/LPH5-MUSTER-TERMINPLAN-HINWEISE.md`, `docs/LPH5-AUFGABENBIBLIOTHEK.md`, `docs/ESTADO.md`;
   - Tests bewusst angepasst (ein Vorgang und eine Verknüpfung mehr; ein Termin mehr ändert sich mit einer Pause): `office-lph5-v02` (v0.3 bleibt historisch, v0.4 gegen v0.3 nur M06A und M08), `office-musterplanner-lph5`, `terminplan-anleitung` (Meilenstein mit Buchstaben), `terminplan-schritte`, `office-terminplan-planer`, `terminplan-link-view`, `terminplan-uebersicht`, `browser/office-terminplan-planer`.
-- Base de datos: migración `20261220200000_office_lph5_template_v04` — aplicada en Supabase: (siehe unten).
+- Base de datos: migración `20261220200000_office_lph5_template_v04` — aplicada en Supabase: sí (20.12.2026, nach grüner CI über den Supabase-Connector). Geprüft: v0.4 aktiv mit 46 Vorgängen, Inhalt gleich der Vorlage im Repo (`supabase/seed/terminplan-templates.json`); 0.1 bis 0.3 inaktiv. Bestehende Terminpläne der Projekte bleiben, wie sie sind.
 - Deploy de funciones: ninguno.
 - Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` grün; Chromium `office-terminplan-planer` und `office-musterplanner` lokal grün; die Bibliothek besteht alle Prüfungen (46 Vorgänge zugeordnet, keine Lücke).
 - Quedó pendiente o sin probar: Wer später Karten der Bibliothek mit einem Klick in ein Projekt legt (fehlt noch), muss bei Plänen aus v0.3 ohne M06A auf M06 ausweichen.
