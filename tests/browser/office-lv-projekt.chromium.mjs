@@ -597,3 +597,22 @@ test('Kostenvorgaben ohne Kostenberechnung im Projekt: eine Meldung, nichts geä
     assert.deepEqual(fehler,[]);
   }finally{await ctx.close()}
 });
+
+test('Termine aus dem Entwurf des Vergabeterminplans: so beschriftet, in der Vergabe vermerkt',async()=>{
+  const entwurf={...VERGABETERMINPLAN,project:{...VERGABETERMINPLAN.project,entwurf:true,standLabel:'Entwurf'}};
+  const st=V.leer({lv:MUSTER.lvs.find(x=>x.ve==='05')});
+  const {ctx,page,fehler}=await oeffne({vorgaben:{__vgVergabe:st,__vgTerminplan:entwurf},ziel:'lv.html'});
+  try{
+    await page.locator('a[href^="./lv.html?id="]').first().click();
+    await page.locator('h1',{hasText:'Fenster und Außentüren'}).waitFor();
+    await page.locator('[data-act="vergabe"]').click();
+    await page.locator('#vgForm').waitFor();
+    await page.locator('[data-act="terminplan"]',{hasText:'Termine aus dem Vergabeterminplan (Entwurf)'}).click();
+    await page.locator('.ps-meldung',{hasText:'Termine aus dem Entwurf des Vergabeterminplans übernommen (VE 05)'}).waitFor();
+    assert.match(await page.locator('#vgForm legend').nth(1).innerText(),/aus dem Entwurf des Vergabeterminplans/);
+    assert.equal(await page.inputValue('input[name="t_versand"]'),PLAN05.versand);
+    await page.locator('#lvSave',{hasText:/gespeichert · Revision 2/}).waitFor({timeout:8000});
+    assert.equal((await vergabe(page)).state.vergabe.plan.stand,'Entwurf');
+    assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+});

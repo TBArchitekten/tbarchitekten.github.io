@@ -797,7 +797,7 @@ async function sucheTerminplan(){
       const schritt=k=>(inst.state.tasks||[]).find(t=>t?.ve===u.ve&&t.schritt===k)||{};
       termineAusPlan={ve:u.ve,titel:u.titel,gewerke:u.gewerke,freigabe:schritt('freigabe').end||'',versand:u.versand||'',angebotsabgabe:u.angebotsabgabe||'',
         pruefungBis:schritt('wertung').end||'',vorschlag:u.vorschlag||'',vergabeentscheidung:schritt('vergabeentscheidung').end||'',auftrag:u.auftrag||'',
-        bedarf:u.bedarf||'',bindefristKT:u.bindefristKT,entscheidungen:u.entscheidungen||[]};
+        bedarf:u.bedarf||'',bindefristKT:u.bindefristKT,entscheidungen:u.entscheidungen||[],entwurf:inst.state?.project?.entwurf===true};
       break;
     }
   }catch(e){console.warn('Vergabeterminplan',e)}
@@ -808,8 +808,10 @@ function uebernimmTerminplan(){
   leseFormular();
   const v=aktuell.vergabe,neu=D.termine(termineAusPlan);
   v.plan=Object.fromEntries(Object.entries(termineAusPlan).filter(([,w])=>typeof w==='string'));
+  // Aus dem Entwurf (20.12.2026): die Termine sind geplant, aber noch nicht freigegeben; das zeigt die Überschrift.
+  if(termineAusPlan.entwurf)v.plan.stand='Entwurf';
   for(const [k,w] of Object.entries(neu))if(w&&k!=='uhrzeit')v.termine[k]=w;
-  geaendert();meldung={text:'Termine aus dem Vergabeterminplan übernommen (VE '+termineAusPlan.ve+'). Ausführung von und bis bitte aus dem Bauzeitenplan eintragen.'};zeichne();
+  geaendert();meldung={text:'Termine aus dem '+(termineAusPlan.entwurf?'Entwurf des Vergabeterminplans':'Vergabeterminplan')+' übernommen (VE '+termineAusPlan.ve+'). Ausführung von und bis bitte aus dem Bauzeitenplan eintragen.'};zeichne();
 }
 const TERMINE=[['versand','Versand'],['angebotsfrist','Angebotsfrist'],['uhrzeit','Uhrzeit'],['fragenBis','Fragen bis'],['bindefrist','Bindefrist bis'],
   ['vorschlag','Vergabevorschlag'],['entscheidung','Entscheidung bis'],['auftrag','Auftrag am'],['ausfuehrungVon','Ausführung von'],['ausfuehrungBis','Ausführung bis']];
@@ -871,7 +873,7 @@ function zeichneVergabe(){
     '<fieldset><legend>Projekt</legend>'+feld('bauvorhaben','Bauvorhaben',a.bauvorhaben,{breit:true})+feld('bh_name','Bauherrschaft',bh.name)+feld('bh_strasse','Straße',bh.strasse)+
       feld('bh_plz','PLZ',bh.plz)+feld('bh_ort','Ort',bh.ort)+feld('verfahren','Verfahren',a.verfahren,{breit:true})+
       '<label class="vg-feld breit"><span>Nebenangebote</span><select name="nebenangebote"'+aus+'>'+Object.entries(D.NEBENANGEBOTE).map(([k,x])=>'<option value="'+k+'"'+(a.nebenangebote===k?' selected':'')+'>'+esc(x)+'</option>').join('')+'</select></label></fieldset>'+
-    '<fieldset><legend>Termine'+(v.plan?(quelle==='projekt'?' (aus dem Vergabeterminplan des Projekts)':' (aus dem Muster-Vergabeterminplan)'):'')+'</legend>'+TERMINE.map(([k,n])=>feld('t_'+k,n,t[k],{typ:k==='uhrzeit'?'text':'date'})).join('')+'</fieldset>'+
+    '<fieldset><legend>Termine'+(v.plan?(quelle==='projekt'?(v.plan.stand==='Entwurf'?' (aus dem Entwurf des Vergabeterminplans)':' (aus dem Vergabeterminplan des Projekts)'):' (aus dem Muster-Vergabeterminplan)'):'')+'</legend>'+TERMINE.map(([k,n])=>feld('t_'+k,n,t[k],{typ:k==='uhrzeit'?'text':'date'})).join('')+'</fieldset>'+
     '<fieldset><legend>Vorschlag</legend><label class="vg-feld breit"><span>Auftrag an</span><select name="vorschlag"'+aus+'><option value="">– bitte wählen –</option>'+wahl+'</select></label>'+
       '<label class="vg-feld breit"><span>Begründung'+(j!==null&&D.braucheBegruendung(ps,j)?' (nötig: nicht Rang 1 nach der Wertung oder mit Prüfhinweisen)':'')+'</span><textarea name="begruendung" rows="3"'+ro+'>'+esc(v.begruendung)+'</textarea></label></fieldset></form>';
   const hinweise=D.pruefe(fall);
@@ -896,7 +898,7 @@ function zeichneVergabe(){
       (quelle==='projekt'?' <span class="meta lv-save" id="lvSave">'+esc(speicherText)+'</span>':'')+'</p></div>'+
     '<div class="kb-actions"><button type="button" class="btn" data-act="zumlv">Zum LV</button><button type="button" class="btn" data-act="preisspiegel">Preisspiegel'+(ps.bieter.length?' ('+ps.bieter.length+')':'')+'</button>'+
     (quelle==='muster'&&!ps.bieter.length?'<button type="button" class="btn" data-act="musterangebote">Muster-Angebote laden</button>':'')+
-    (quelle==='projekt'&&kannBearbeiten&&termineAusPlan?'<button type="button" class="btn" data-act="terminplan">Termine aus dem Vergabeterminplan</button>':'')+hilfe('vergabe')+'</div></header>'+konfliktHtml()+meldungHtml()+
+    (quelle==='projekt'&&kannBearbeiten&&termineAusPlan?'<button type="button" class="btn" data-act="terminplan">Termine aus dem Vergabeterminplan'+(termineAusPlan.entwurf?' (Entwurf)':'')+'</button>':'')+hilfe('vergabe')+'</div></header>'+konfliktHtml()+meldungHtml()+
     '<div class="vg-raster"><section class="card ps-karte"><h2>Angaben</h2>'+formular+
       (hinweise.length?'<ul class="lv-liste" style="margin-top:10px">'+hinweise.map(h=>'<li class="att">'+esc(h)+'</li>').join('')+'</ul>':'')+'</section>'+
     '<div><section class="card ps-karte"><h2>Bürovorlagen</h2><p class="meta" style="margin:0 0 10px">Word, aus den Angaben, dem LV und dem Preisspiegel; ein Dokument entsteht nur vollständig.</p>'+
