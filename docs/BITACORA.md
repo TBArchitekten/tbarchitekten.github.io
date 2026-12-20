@@ -31,7 +31,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (alle grün); Chromium `office-lv` und `office-lv-projekt` (alle grün); die sieben Word-Dokumente der Muster-Vergabe in PDF umgewandelt und angesehen (Spaltenköpfe, Umbrüche); eine Vergabe mit Nachlass im Browser durchgespielt (Auswahl nach der Wertung, Kostenkarte, Auftragsschreiben mit Nachlass, Aufforderung ohne Namen).
 - Quedó pendiente o sin probar: die Word-Dateien in Microsoft Word; echte Angebote, auch ob die Programme der Bieter den Nachlass in die X84 schreiben (sonst steht er nur im Angebotsschreiben: nicht gewertet, aber Teil des Angebots).
 - Riesgos o decisiones que necesitan a Gari: keine; die Vorlagen bleiben Entwürfe des Büros, keine Rechtsberatung (Hinweis in der Anleitung).
-- PR: (siehe Merge)
+- PR: #361
 
 ---
 
