@@ -32,7 +32,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` grün (958): ein ganzer Lauf mit Dokument, Liste, Plan, Seite und Vorschlag; zweiter Lauf ohne Arbeit; schon Geteiltes, Privates, Vertrauliches ohne Modellaufruf; Anweisungen im Dokument; Grenzen (Lauf besetzt, Tokens, Zeit); Fehlversuche; zu kurze Seite; Konflikt mit einer Änderung von Hand; Projekt ohne Leitung und Team; Wochennacht; Probe ohne Schreiben. Die Datenbank prüft `tests/sql/office-wissen-pflege-acceptance.sql` in der CI.
 - Quedó pendiente o sin probar: der erste echte Lauf (nach dem Deploy: Probe, dann ein Projekt einzeln). Danach die drei geplanten Aufgaben von Claude pausieren (Desktop ins Wissen, Listen ins Wissen, Projektwissen pflegen), damit nichts doppelt läuft.
 - Riesgos o decisiones que necesitan a Gari: Kosten: bei der ersten Nacht rund 0,5 Millionen Tokens für die alten Dokumente, verteilt auf mehrere Nächte (Grenze 400.000 in 24 Stunden).
-- PR: (siehe Merge)
+- PR: #368
 
 ---
 
