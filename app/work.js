@@ -1220,7 +1220,7 @@ async function openToolTab(kind,id=null){
 }
 function toolChip(kind,r,rows,pick){
  // Der Plan der Phase LPH 8 heißt «Bauzeitenplan», im Entwurf mit Hinweis (08.12.2026).
- const phase=kind==='terminplan'&&r.phase==='LPH8'?'Bauzeitenplan'+(r.state?.project?.entwurf?' · Entwurf':''):String(r.phase||'').replace(/^LPH\s*/,'LPH ')||WORK_TOOLS[kind].name;
+ const phase=kind==='terminplan'&&(r.phase==='LPH8'||r.phase==='LPH6')?(r.phase==='LPH8'?'Bauzeitenplan':'Vergabeterminplan')+(r.state?.project?.entwurf?' · Entwurf':''):String(r.phase||'').replace(/^LPH\s*/,'LPH ')||WORK_TOOLS[kind].name;
  const twin=rows.filter(x=>x.phase===r.phase).length>1;
  const stand=String(r.updated_at||'').slice(0,10).split('-').reverse().join('.');
  return '<button type="button" role="tab" data-work-tool-pick="'+esc(r.id)+'" aria-selected="'+(r.id===pick)+'">'+esc(phase)+

@@ -94,6 +94,10 @@ test('Texte, Abschnitte und Eingaben',()=>{
   const t=C.termineAusPlaenen([{phase:'LPH3',state:{tasks:[{name:'Vorabzug TWP',type:'milestone',start:'2026-12-04'},{name:'ohne Datum'},
     {name:'Entwurf',type:'task',start:'2026-11-01',end:'2026-12-20T00:00:00Z'}]}}]);
   assert.deepEqual(t,[{plan:'LPH3',vorgang:'Vorabzug TWP',art:'Meilenstein',start:'2026-12-04',ende:''},{plan:'LPH3',vorgang:'Entwurf',art:'Vorgang',start:'2026-11-01',ende:'2026-12-20'}]);
+  // Ein Plan im Entwurf (Bauzeitenplan, Vergabeterminplan) liefert keine Fristen (20.12.2026).
+  assert.deepEqual(C.termineAusPlaenen([{phase:'LPH6',state:{project:{entwurf:true},tasks:[{name:'Auftrag',type:'milestone',start:'2027-05-03'}]}},
+    {phase:'LPH6',state:{project:{entwurf:false},tasks:[{name:'Auftrag',type:'milestone',start:'2027-05-10'}]}}]),
+    [{plan:'LPH6',vorgang:'Auftrag',art:'Meilenstein',start:'2027-05-10',ende:''}]);
   for(const a of ['vorschlaege','frage_fachplaner','fristen_terminplan','bestaetigung','frage','text']){
     const x=C.anweisungen(a,'klaerungsliste');
     assert.match(x,/Eine Entscheidung des Auftraggebers trägst du nie ein/);

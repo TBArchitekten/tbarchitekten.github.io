@@ -90,3 +90,71 @@ test('Muster-Vergabeterminplan: nur Ansicht, Leiste mit Vergabeübersicht und Hi
     assert.deepEqual(fehler,[]);
   }finally{await ctx.close()}
 });
+
+// Lücke 3 der Systemkarte (20.12.2026): der Vergabeterminplan für ein Projekt, aus dessen Bauzeitenplan, als Entwurf.
+const {BAUZEITENPLAN:BZ_VILLA}=await import('../../scripts/vergabe/muster.mjs');
+async function neuerPlan(instanzen){
+  const P='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  const ctx=await browser.newContext({viewport:{width:1440,height:900}});
+  const page=await ctx.newPage();const fehler=[];page.on('pageerror',e=>fehler.push(e.message));
+  await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase/,r=>r.fulfill({contentType:'text/javascript',
+    body:fs.readFileSync(new URL('./fixtures/fake-supabase.js',import.meta.url),'utf8')}));
+  await page.route(/supabase\.co|fonts\.(googleapis|gstatic)/,r=>r.abort());
+  await page.addInitScript(({P,MUSTER,instanzen})=>{
+    window.__fakeLive=['office_terminplan_instances'];
+    window.__fakeRows={office_projects:[{id:P,number:'T-06',name:'Testvilla',status:'aktiv',projektleiter_id:null}],
+      isabella_projects:[{id:P,client_key:P,name:'Testvilla',number:'T-06',archived:false}],
+      office_project_members:[{project_id:P,user_id:'11111111-1111-4111-8111-111111111111'}],
+      office_terminplan_templates:[{id:'vt-1',phase:'LPH6',version:'0.1',title:'Muster-Vergabeterminplan LPH 6 und 7',is_active:true,state:MUSTER}],
+      office_terminplan_instances:instanzen,office_gewerke:[],office_kosten_instances:[],office_kostenvergleiche:[]};
+  },{P,MUSTER,instanzen});
+  await page.goto(`http://localhost:${server.address().port}/app/#section=tools`);
+  await page.waitForFunction(()=>!!window.TBA_OFFICE_PROJECTS?.openNewPlan);
+  await page.evaluate(P=>window.TBA_OFFICE_PROJECTS.openNewPlan(P,{onCreated:id=>{window.__neu=id}}),P);
+  const form=page.locator('#officeCreatePlanForm');
+  await form.waitFor();
+  await form.locator('select[name="template"]').selectOption('vt-1');
+  return {ctx,page,form,fehler};
+}
+
+test('Anlegen im Projekt: aus dem Bauzeitenplan gerechnet, als Entwurf, mit Herkunft; dieselben Termine wie das Muster beim selben Bauzeitenplan',async()=>{
+  const bz={id:'bz-1',project_id:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',phase:'LPH8',is_archived:false,updated_at:'2026-12-18T09:30:00Z',state:BZ_VILLA};
+  const {ctx,page,form,fehler}=await neuerPlan([bz]);
+  try{
+    await page.waitForFunction(()=>/Vergabeeinheiten aus dem Bauzeitenplan/.test(document.querySelector('#officeCreatePlanPreview')?.textContent||''));
+    assert.equal(await page.locator('#officePlanStartLabel').textContent(),'Beginn (aus dem Bauzeitenplan gerechnet)');
+    assert.equal(await form.locator('input[name="start"]').isDisabled(),true);
+    assert.equal(await page.locator('#officePlanBzWahl').isHidden(),true,'ein Bauzeitenplan: keine Wahl');
+    assert.match(await form.locator('[name="extraDays"]').inputValue(),/24\.12\.2026–06\.01\.2027/);
+    const vorschau=await page.locator('#officeCreatePlanPreview').textContent();
+    assert.match(vorschau,/^24 Vergabeeinheiten aus dem Bauzeitenplan \(Baubeginn 07\.06\.2027\) · Beginn 07\.01\.2027 · erster Versand \d\d\.\d\d\.2027 · letzter Auftrag \d\d\.\d\d\.2028/);
+    assert.match(vorschau,/Entsteht als Entwurf; alle Termine bleiben bearbeitbar\.$/);
+    assert.match(await page.locator('#officeCreatePlanHinweis').textContent(),/erst nach «Freigeben» im Terminplan stehen die Entscheidungen der Bauherrschaft, Versand, Vergabevorschlag und Auftrag in den Fristen des Teams/);
+    await form.locator('button[type="submit"]').click();
+    await page.waitForFunction(()=>!!window.__neu);
+    const neu=await page.evaluate(()=>window.__writes.find(w=>w.table==='office_terminplan_instances'&&w.op==='insert').value);
+    assert.equal(neu.phase,'LPH6');assert.equal(neu.source,'bauzeitenplan');assert.equal(neu.template_id,'vt-1');assert.equal(neu.project_number,'T-06');
+    const pr=neu.state.project;
+    assert.deepEqual([pr.entwurf,pr.planArt,pr.standLabel,pr.baubeginn,pr.name],[true,'vergabeterminplan','Entwurf','2027-06-07','T-06 Testvilla · Vergabeterminplan']);
+    assert.deepEqual(pr.ausBauzeitenplan,{id:'bz-1',stand:'2026-12-18',zeit:'2026-12-18T09:30:00Z'});
+    assert.equal(pr.referenzBGF,undefined,'keine Bezugsgröße der Muster-Villa');
+    const muster=new Map(MUSTER.tasks.map(t=>[t.id,t]));
+    assert.equal(neu.state.tasks.length,MUSTER.tasks.length);
+    for(const t of neu.state.tasks)assert.deepEqual([t.start,t.end],[muster.get(t.id).start,muster.get(t.id).end],t.id);
+    assert.ok(await page.evaluate(()=>window.__writes.some(w=>w.table==='office_project_abschnitte'&&w.op==='insert'&&w.value.abschnitt==='terminplan')));
+    assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+});
+
+test('Anlegen im Projekt ohne Bauzeitenplan: erklärt, was fehlt, und legt nichts an',async()=>{
+  const lph5={id:'tp-5',project_id:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',phase:'LPH5',is_archived:false,updated_at:'2026-12-01T08:00:00Z',
+    state:{project:{phase:'LPH5'},groups:[],tasks:[{id:'m07',type:'milestone',name:'M07',start:'2027-03-30',end:'2027-03-30'}]}};
+  const {ctx,page,form,fehler}=await neuerPlan([lph5]);
+  try{
+    await page.waitForFunction(()=>/Bitte zuerst einen Bauzeitenplan anlegen/.test(document.querySelector('#officeCreatePlanPreview')?.textContent||''));
+    assert.equal(await form.locator('button[type="submit"]').isDisabled(),true);
+    // Zurück zu einem anderen Muster gibt den Knopf wieder frei (hier gibt es nur dieses: der Knopf bleibt gesperrt).
+    assert.equal(await page.evaluate(()=>window.__writes.filter(w=>w.table==='office_terminplan_instances').length),0);
+    assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+});

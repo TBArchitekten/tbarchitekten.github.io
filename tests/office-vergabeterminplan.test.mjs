@@ -186,18 +186,19 @@ test('Kette und Netz: Eingaben werden geprüft',()=>{
   assert.equal(V.arbeitstageZwischen('2027-12-28','2027-12-23',frei),-2);
 });
 
-test('Leiste im Terminplan: Vergabeübersicht und Hinweise, nur lesend; Muster in der Bibliothek, nicht im Dialog',()=>{
+test('Leiste im Terminplan: Vergabeübersicht und Hinweise; Muster auch im Dialog (seit 20.12.2026, aus dem Bauzeitenplan)',()=>{
   const tp=read('terminplan.html');
-  const i=tp.indexOf('./terminplan-bauzeit.js?v=2'),j=tp.indexOf('./vergabe.js?v=1'),k=tp.indexOf('./terminplan-vergabe.js?v=1');
+  const i=tp.indexOf('./terminplan-bauzeit.js?v=2'),j=tp.indexOf('./vergabe.js?v=2'),k=tp.indexOf('./terminplan-vergabe.js?v=2');
   assert.ok(i>0&&j>i&&k>j,'Skripte in dieser Reihenfolge');
   assert.match(tp,/<div class="bz-leiste" id="vgLeiste" hidden><\/div>/);
-  assert.match(tp,/TBATerminplanVergabe\?\.mount\(\{read:\(\)=>data,focus:id=>selectAuditTask\(id\),heute:\(\)=>localIsoToday\(\),istMuster:\(\)=>!!TEMPLATE_ID\}\)/);
+  assert.match(tp,/TBATerminplanVergabe\?\.mount\(\{sb,read:\(\)=>data,write:next=>\{data=next;render\(\)\},canEdit:\(\)=>canEdit&&!saveConflict,\n\s+focus:id=>selectAuditTask\(id\),heute:\(\)=>localIsoToday\(\),istMuster:\(\)=>!!TEMPLATE_ID,toast:m=>toast\(m\)\}\)/);
   assert.match(tp,/window\.TBATerminplanVergabe\?\.refresh\(\);/);
   assert.match(tp,/vergabe\?'Vergabeterminplan'/);
   assert.match(tp,/Vorbereitung der Vergabe \(LPH 6\) · Mitwirkung bei der Vergabe \(LPH 7\)/);
   const op=read('app/office-projects.js');
   assert.match(op,/phase==='LPH6'\?'Vergabeterminplan'/);
-  assert.match(op,/templates\.filter\(x=>x\.phase&&x\.state&&!istVergabeMuster\(x\)\)/);
+  assert.match(op,/const available=templates\.filter\(x=>x\.phase&&x\.state\);/);
+  assert.match(op,/const VG_SKRIPT='\.\.\/vergabe\.js\?v=2';/);
   // Die Leiste in einem nachgebauten DOM.
   const host={hidden:true,innerHTML:'',addEventListener(_,f){this.klick=f}};
   globalThis.document={getElementById:id=>id==='vgLeiste'?host:null};
@@ -230,4 +231,60 @@ test('Hinweise zum Muster: Quellen und Annahmen dokumentiert',()=>{
   const doc=read('docs/VERGABETERMINPLAN-MUSTER-HINWEISE.md');
   for(const s of ['HOAI','Anlage 10.1','VOB/A','§ 10','zehn Kalendertagen','30 Kalendertage','750 m²','Weihnachtspause','scripts/vergabe/muster.mjs'])
     assert.ok(doc.includes(s),s);
+});
+
+// Lücke 3 der Systemkarte (20.12.2026): der Vergabeterminplan für ein Projekt.
+test('Für ein Projekt: aus dem Muster wie aus dem Netz gerechnet, ohne Kalender und Bezugsgröße der Muster-Villa, als Entwurf mit Herkunft',()=>{
+  const frei=C.parseNonWorkingDates(B.weihnachtspause(2027,2030)).dates;
+  const bz=B.erzeugen({muster:BZP,merkmale:B.standardMerkmale(BZP),baubeginn:'2028-03-06',frei,core:C,projekt:{number:'T-2',name:'Testvilla'},heute:'2027-01-04'}).state;
+  const netz=V.netz({grundlagen:GRUNDLAGEN,einheiten:EINHEITEN,bezug:BEZUG});
+  const ausNetz=V.terminieren(netz,{bauzeitenplan:bz,core:C,frei,projekt:{number:'T-2',name:'Testvilla'},heute:'2027-01-04'});
+  const r=V.fuerProjekt({muster:MUSTER,bauzeitenplan:{id:'bz-9',updated_at:'2027-01-03T10:00:00Z',state:bz},core:C,frei,projekt:{number:'T-2',name:'Testvilla'},heute:'2027-01-04'});
+  assert.deepEqual(r.state.tasks.map(t=>[t.id,t.start,t.end]),ausNetz.state.tasks.map(t=>[t.id,t.start,t.end]));
+  assert.deepEqual(r.state.project.calendar,ausNetz.state.project.calendar);
+  assert.deepEqual(r.bericht,ausNetz.bericht);
+  const p=r.state.project;
+  assert.deepEqual([p.entwurf,p.standLabel,p.planArt,p.baubeginn,p.referenzBGF],[true,'Entwurf','vergabeterminplan','2028-03-06',undefined]);
+  assert.deepEqual(p.ausBauzeitenplan,{id:'bz-9',stand:'2027-01-03',zeit:'2027-01-03T10:00:00Z'});
+  assert.equal(E.analyze(r.state).errors,0);
+  assert.equal(MUSTER.project.referenzBGF,750,'das Muster selbst bleibt unverändert');
+  // Ein Bauzeitenplan als Stand ohne Hülle geht auch; dann ohne Herkunft.
+  assert.equal(V.fuerProjekt({muster:MUSTER,bauzeitenplan:bz,core:C,frei,projekt:{number:'T-2',name:'Testvilla'}}).state.project.ausBauzeitenplan,undefined);
+  assert.throws(()=>V.fuerProjekt({muster:{tasks:[]},bauzeitenplan:bz,core:C}),/Muster des Vergabeterminplans fehlt/);
+  assert.throws(()=>V.fuerProjekt({muster:MUSTER,bauzeitenplan:{state:{tasks:[]}},core:C}),/ohne Vorgänge/);
+});
+
+test('Leiste im Projekt: Entwurf freigeben (dann in den Fristen), Herkunft und «seitdem geändert» aus dem Bauzeitenplan; im Muster nie',async()=>{
+  const host={hidden:true,innerHTML:'',addEventListener(_,f){this.klick=f}};
+  globalThis.document={getElementById:id=>id==='vgLeiste'?host:null};
+  globalThis.TBA_VERGABE=V;
+  require('../terminplan-vergabe.js');
+  const L=globalThis.TBATerminplanVergabe;
+  const plan=clone(MUSTER);
+  plan.project={...plan.project,entwurf:true,standLabel:'Entwurf',ausBauzeitenplan:{id:'bz-1',stand:'2026-12-18',zeit:'2026-12-18T09:30:00Z'}};
+  let geschrieben=null,toast='',bzZeit='2026-12-19T07:00:00Z';
+  const sb={from:t=>{assert.equal(t,'office_terminplan_instances');const q={select:()=>q,eq:(k,v)=>{assert.deepEqual([k,v],['id','bz-1']);return q},
+    maybeSingle:async()=>({data:bzZeit?{id:'bz-1',updated_at:bzZeit,is_archived:false}:null,error:null})};return q}};
+  globalThis.confirm=()=>true;
+  L.mount({sb,read:()=>plan,write:d=>{geschrieben=d},canEdit:()=>true,focus(){},heute:()=>'2026-12-21',istMuster:()=>false,toast:m=>{toast=m}});
+  L.refresh();
+  assert.match(host.innerHTML,/<span class="bz-chip bz-entwurf">Entwurf<\/span><span class="bz-text">Noch nicht in den Fristen des Teams\.<\/span><button type="button" class="btn" data-vg="freigeben">Freigeben<\/button>/);
+  assert.match(host.innerHTML,/Aus dem Bauzeitenplan vom 18\.12\.2026<\/span>/);
+  await new Promise(r=>setTimeout(r,0));
+  assert.match(host.innerHTML,/<span class="bz-text bz-att">Aus dem Bauzeitenplan vom 18\.12\.2026 · seitdem geändert \(19\.12\.2026\): Bedarf und Aufträge prüfen<\/span>/);
+  host.klick({target:{closest:()=>({dataset:{vg:'freigeben'}})}});
+  assert.deepEqual([geschrieben.project.entwurf,geschrieben.project.freigegeben,geschrieben.project.standLabel,geschrieben.project.standDate],[false,{am:'2026-12-21'},'Freigegeben','2026-12-21']);
+  assert.equal(toast,'Vergabeterminplan freigegeben.');
+  assert.equal(plan.project.entwurf,true,'geschrieben wird eine Kopie');
+  // Ohne Recht zum Bearbeiten und im Muster: kein Knopf, kein Schreiben.
+  geschrieben=null;
+  L.mount({sb,read:()=>plan,write:d=>{geschrieben=d},canEdit:()=>false,focus(){},heute:()=>'2026-12-21',istMuster:()=>false});
+  L.refresh();assert.doesNotMatch(host.innerHTML,/data-vg="freigeben"/);
+  host.klick({target:{closest:()=>({dataset:{vg:'freigeben'}})}});assert.equal(geschrieben,null);
+  L.mount({sb,read:()=>plan,write:d=>{geschrieben=d},canEdit:()=>true,focus(){},heute:()=>'2026-12-21',istMuster:()=>true});
+  L.refresh();assert.doesNotMatch(host.innerHTML,/data-vg="freigeben"/);
+  const fertig=clone(plan);fertig.project.entwurf=false;fertig.project.freigegeben={am:'2026-12-21'};
+  L.mount({sb,read:()=>fertig,write(){},canEdit:()=>true,focus(){},heute:()=>'2026-12-21',istMuster:()=>false});
+  L.refresh();assert.match(host.innerHTML,/<span class="bz-text">Freigegeben am 21\.12\.2026<\/span>/);
+  delete globalThis.document;delete globalThis.confirm;
 });

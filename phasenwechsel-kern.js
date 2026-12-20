@@ -34,8 +34,9 @@ const musterVon=c=>MIT_BIBLIOTHEK.includes(c)?(c==='LPH7'?'LPH6':c):'';
 const bibliothekText=c=>['LPH6','LPH7'].includes(c)?'Die Aufgabenbibliothek der LPH 6 und 7 gibt Karten und Prüfpunkte je Schritt der Vergabe vor.':
   'Die Aufgabenbibliothek der '+kurz(c)+' gibt Karten, Prüfpunkte und Abgaben vor.';
 // Die Phase, in der das Projekt steht: die des zuletzt geänderten Terminplans.
+// Ein Entwurf (Vergabeterminplan vor der Freigabe) zeigt nicht, in welcher Phase das Projekt steht.
 function aktuellePhase(plaene){
-  const l=(plaene||[]).filter(p=>!p?.is_archived&&gueltig(s(p?.phase))).sort((a,b)=>s(b.updated_at).localeCompare(s(a.updated_at)));
+  const l=(plaene||[]).filter(p=>!p?.is_archived&&!p?.entwurf&&gueltig(s(p?.phase))).sort((a,b)=>s(b.updated_at).localeCompare(s(a.updated_at)));
   return l[0]?.phase||'';
 }
 const herkunft=(von,nach)=>'Phasenwechsel '+kurz(von)+' → '+kurz(nach);
@@ -86,7 +87,7 @@ const plural=(n,e,m)=>n+' '+(n===1?e:m);
 
 // Stand jedes Schritts aus den Daten des Projekts. ctx: {von,nach,heute,entscheidungsliste,klaerungen,fragen,
 // kosten:[{id,phase,summe}],versionen:[{instance_id,label,created_at}],pakete:[{bezeichnung,status}]|null,
-// terminplaene:[{phase,is_archived}],aufgaben:[{title,completed_at,metadata}],beitraege:[{titel,created_at}]}
+// terminplaene:[{phase,is_archived,entwurf}],aufgaben:[{title,completed_at,metadata}],beitraege:[{titel,created_at}]}
 function schritte(ctx){
   const {von,nach}=ctx,el=ctx.entscheidungsliste||[],aufg=ctx.aufgaben||[],beitr=ctx.beitraege||[];
   const out=[];
@@ -119,8 +120,12 @@ function schritte(ctx){
         (fertig?'Erledigt (Aufgabe im Planner).':a.length?'Als Aufgabe im Planner, noch offen.':'Leistungsstand der '+kurz(von)+' abschließen, das Paket der '+kurz(nach)+' anlegen.')});
   }
   {
-    const t=(ctx.terminplaene||[]).filter(p=>p.phase===nach&&!p.is_archived);
-    out.push({key:'terminplan',status:t.length?'erledigt':'offen',text:t.length?'Terminplan der '+kurz(nach)+' ist angelegt.':'Noch kein Terminplan der '+kurz(nach)+'.'});
+    // Der Vergabeterminplan (Phase LPH6) gilt für LPH 6 und 7; als Entwurf (20.12.2026) ist er angelegt, aber noch freizugeben.
+    const t=(ctx.terminplaene||[]).filter(p=>!p.is_archived&&(p.phase===nach||(nach==='LPH7'&&p.phase==='LPH6')));
+    const frei=t.filter(p=>!p.entwurf),vergabe=(frei[0]||t[0])?.phase==='LPH6';
+    out.push({key:'terminplan',status:frei.length?'erledigt':'offen',
+      text:frei.length?(vergabe?'Der Vergabeterminplan (LPH 6 und 7) ist angelegt.':'Terminplan der '+kurz(nach)+' ist angelegt.')
+        :t.length?'Der Vergabeterminplan ist ein Entwurf: im Terminplan prüfen und freigeben.':'Noch kein Terminplan der '+kurz(nach)+'.'});
   }
   {
     const vor=codeVorsatz(nach),mit=aufg.filter(a=>s(a?.metadata?.office_planner?.task_code).startsWith(vor));

@@ -84,7 +84,7 @@ Privat bleiben: eigene Aufgaben, der eigene Kalender, die Threads und das Gespr�
 **Vergabeterminplan (LPH 6 und 7)**
 - Plant je Vergabeeinheit Entscheidung, LV, Kostenkontrolle, Versand, Angebotsfrist, Wertung, Vergabe und Auftrag, so spät wie möglich vor dem Bedarf laut Bauzeitenplan.
 - Die Vergaben im Leistungsverzeichnis übernehmen von dort ihre Termine.
-- Bisher ein Muster mit Pilot: der Dialog «Neuer Terminplan» bietet ihn noch nicht an.
+- Im Projekt entsteht er mit «Neuer Terminplan» aus dem Bauzeitenplan des Projekts, als Entwurf; «Freigeben» nimmt seine Meilensteine in die Fristen des Teams auf.
 
 ## Listen, Projektstart und Phasenwechsel
 
@@ -308,7 +308,7 @@ Er schreibt von sich aus nur in den eigenen Kontaktzeiten.
 - Listen und Entscheidungsliste.
 - Meilensteine der Terminpläne (45 Tage) von selbst.
 - Auf Nachfrage oder bevor er etwas vorschlägt, den Inhalt der Werkzeuge eines Projekts, so wie die Person sie sieht:
-  - Terminplan: alle Vorgänge mit PSP, Dauer, Status, Verantwortlichen und Vorgängern;
+  - Terminplan: alle Vorgänge mit PSP, Dauer, Status, Verantwortlichen und Vorgängern; ein Vergabeterminplan im Entwurf ist als Entwurf erkennbar;
   - Kostenberechnung: Summe, Kostengruppen, was fehlt, die Positionen einer Kostengruppe;
   - Kostenvergleich: Bieter, Summen, Rang;
   - Vergabe: LV mit Kostenkontrolle, Angebote, Termine, Vorschlag;
@@ -401,10 +401,8 @@ Zeiten in Winterzeit.
 
 ## Was das Office noch nicht kann
 
-- **Vergabeterminplan:** noch ein Muster mit Pilot; der Dialog «Neuer Terminplan» bietet ihn nicht an.
 - **Mustermappe:** Entschiedenes geht noch nicht zurück in die Kostenberechnung.
 - **Pages:** Kosten aus der Kostenberechnung, Entscheidungen und Fragen, Verlauf aus dem Office, Bauablauf und Modellansicht fehlen.
-- **Anleitungen fehlen** für: Listen und Projektstart, Mustermappe, Produktbibliothek, Herstellerkatalog, Controlling, Phasenwechsel. Hier steht das Wichtigste über sie.
 - **Bibliotheken:** Dot und der Musterabgleich kennen nur die Bibliothek LPH 3. Aufgaben aus einer Bibliothek mit einem Klick anlegen fehlt. Das alte Kostenarchiv wird noch nicht im Browser eingelesen.
 - **Muster:** für LPH 1, 2, 4 und 9 gibt es noch keine.
 
@@ -421,6 +419,7 @@ Die Liste liegt im Office (`anleitungen.json`); der Assistent liest sie alle. In
   - Muster-Terminpläne LPH 3 (terminplan-lph3) und LPH 5 (terminplan-lph5);
   - Muster-Vergabeterminplan (vergabeterminplan), Muster-Bauzeitenplan (bauzeitenplan);
   - Assistent im Terminplan (terminplan-assistent).
-- Kosten und Vergabe: Kostenberechnung (kostenberechnung), Vergabe LPH 6 und 7 (vergabe), Leistungsverzeichnis (lv).
-- Projektraum: Pages (pages), Projektwissen (projektwissen), Nachrichten (nachrichten), Aufgaben in der Woche (aufgaben-woche), Musterabgleich (musterabgleich).
+- Kosten und Vergabe: Kostenberechnung (kostenberechnung), Vergabe LPH 6 und 7 (vergabe), Leistungsverzeichnis (lv), Controlling (controlling).
+- Projektraum: Pages (pages), Projektwissen (projektwissen), Nachrichten (nachrichten), Aufgaben in der Woche (aufgaben-woche), Musterabgleich (musterabgleich), Listen und Projektstart (listen), Phasenwechsel (phasenwechsel).
+- Bemusterung: Mustermappe (mustermappe), Produktbibliothek (produktbibliothek), Herstellerkatalog (herstellerkatalog).
 - Connectors und Assistent: Claude-Connector (claude-connector), Muster-Connector (muster-connector), Avatar (avatar).

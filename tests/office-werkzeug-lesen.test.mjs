@@ -85,6 +85,15 @@ test('Terminplan: alle Vorgänge mit PSP, Verantwortlichen und Vorgängern; Such
   const viele = W.terminplanVorgaenge({ phase: 'LPH5', state: { tasks: Array.from({ length: 30 }, (_, i) => ({ id: 't' + i, name: 'V' + i })) } }, { grenze: 20 });
   assert.equal(viele.vorgaenge.length, 20);
   assert.match(viele.hinweis, /enger suchen/);
+  // Vergabeterminplan im Entwurf (20.12.2026): der Assistent sieht, dass seine Termine noch keine Fristen sind.
+  const entwurf = W.terminplanVorgaenge({ phase: 'LPH6', state: { project: { name: 'Vergabeterminplan', planArt: 'vergabeterminplan', entwurf: true, standLabel: 'Entwurf' },
+    tasks: [{ id: 'm1', name: 'Auftrag', type: 'milestone', start: '2027-05-03', end: '2027-05-03' }] } });
+  assert.equal(entwurf.art, 'Vergabeterminplan');
+  assert.equal(entwurf.entwurf, true);
+  assert.match(entwurf.hinweis, /noch keine Fristen/);
+  const frei = W.terminplanVorgaenge({ phase: 'LPH6', state: { project: { planArt: 'vergabeterminplan', entwurf: false, standLabel: 'Freigegeben' }, tasks: [] } });
+  assert.equal(frei.entwurf, undefined);
+  assert.equal(frei.hinweis, undefined);
 });
 
 const kbStand = (extra = {}) => ({ schema: R.SCHEMA, ustProzent: '19', kostenstand: '2026-Q4', indizes: [], regionalfaktor: { wert: '' }, zuschlag: { wert: '' },

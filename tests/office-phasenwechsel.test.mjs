@@ -80,6 +80,20 @@ test('Stand der sieben Schritte aus den Werkzeugen',()=>{
   assert.equal(PW.schritte(ctx)[0].status,'teilweise');
 });
 
+test('Vergabeterminplan: gilt für LPH 6 und 7, ein Entwurf ist noch freizugeben und zeigt keine Phase',()=>{
+  const leer={heute:'2026-12-20',entscheidungsliste:[],klaerungen:[],fragen:[],kosten:[],versionen:[],pakete:null,aufgaben:[],beitraege:[]};
+  const tp=(nach,terminplaene)=>{const x=PW.schritte({...leer,von:PW.PHASEN[PW.PHASEN.findIndex(p=>p[0]===nach)-1][0],nach,terminplaene}).find(y=>y.key==='terminplan');
+    return {key:x.key,status:x.status,text:x.text}};
+  assert.deepEqual(tp('LPH6',[{phase:'LPH6',entwurf:true}]),{key:'terminplan',status:'offen',text:'Der Vergabeterminplan ist ein Entwurf: im Terminplan prüfen und freigeben.'});
+  assert.deepEqual(tp('LPH6',[{phase:'LPH6'}]),{key:'terminplan',status:'erledigt',text:'Der Vergabeterminplan (LPH 6 und 7) ist angelegt.'});
+  assert.deepEqual(tp('LPH7',[{phase:'LPH6'}]),{key:'terminplan',status:'erledigt',text:'Der Vergabeterminplan (LPH 6 und 7) ist angelegt.'});
+  assert.equal(tp('LPH7',[{phase:'LPH6',is_archived:true}]).status,'offen');
+  assert.deepEqual(tp('LPH5',[{phase:'LPH5'}]),{key:'terminplan',status:'erledigt',text:'Terminplan der LPH 5 ist angelegt.'});
+  assert.equal(tp('LPH8',[{phase:'LPH6'}]).text,'Noch kein Terminplan der LPH 8.');
+  assert.equal(PW.aktuellePhase([{phase:'LPH5',updated_at:'2026-12-01'},{phase:'LPH6',updated_at:'2026-12-20',entwurf:true}]),'LPH5');
+  assert.equal(PW.aktuellePhase([{phase:'LPH5',updated_at:'2026-12-01'},{phase:'LPH6',updated_at:'2026-12-20'}]),'LPH6');
+});
+
 test('Beiträge fürs Projektwissen und Aufgaben für den Planner',()=>{
   const [f,b]=PW.entscheidungen('LPH3','LPH4');
   const ctx={von:'LPH3',nach:'LPH4',heute:'2026-11-29',entscheidungsliste:[zeile(1,f),zeile(2,b),zeile(3,{thema:'Fenster',bis:'2026-12-10',status:'vorgelegt'})],
@@ -99,7 +113,7 @@ test('Beiträge fürs Projektwissen und Aufgaben für den Planner',()=>{
 
 test('Seite und Panorama: Ablauf eingebunden, Werkzeuge öffnen als Reiter',()=>{
   const html=read('projektdokumente.html'),js=read('projektdokumente.js'),work=read('app/work.js');
-  assert.ok(html.indexOf('phasenwechsel-kern.js?v=office2')>0&&html.indexOf('phasenwechsel-kern.js?v=')<html.indexOf('projektdokumente.js?v='));
+  assert.ok(html.indexOf('phasenwechsel-kern.js?v=office3')>0&&html.indexOf('phasenwechsel-kern.js?v=')<html.indexOf('projektdokumente.js?v='));
   assert.match(js,/else if\(ui\.ansicht==='phasenwechsel'\)renderPhasenwechsel\(\);/);
   assert.match(js,/if\(p\.get\('ablauf'\)==='phasenwechsel'&&PW\)\{history\.replaceState\(null,'',url\(\{projekt:pid\}\)\);phasenwechselDialog\(\)\}/);
   assert.match(js,/window\.parent\.postMessage\(\{tbaOfficeTool:'oeffnen',kind:el\.dataset\.kind,id:el\.dataset\.id\|\|null\},location\.origin\)/);
@@ -109,5 +123,5 @@ test('Seite und Panorama: Ablauf eingebunden, Werkzeuge öffnen als Reiter',()=>
   for(const m of PW.MIT_BIBLIOTHEK.map(PW.musterVon))assert.match(work,new RegExp('\\n  '+m+':\\{titel:'),m+' in MUSTER_PLANNER');
   assert.match(work,/function onToolOeffnen\(e\)\{\n if\(e\.origin!==location\.origin\|\|e\.data\?\.tbaOfficeTool!=='oeffnen'\|\|!isToolView\(e\.data\.kind\)\)return;/);
   assert.match(work,/if\(!\$\$\('#workToolHost \[data-work-tool-pane\] iframe'\)\.some\(f=>f\.contentWindow===e\.source\)\)return;/);
-  assert.match(read('app/index.html'),/\.\/work\.js\?v=office93/);
+  assert.match(read('app/index.html'),/\.\/work\.js\?v=office94/);
 });
