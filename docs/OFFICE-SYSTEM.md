@@ -195,7 +195,7 @@ Der **Desktop** hält Ordner und Dateien des Projekts. Hinein kommen Dateien:
 - beim Hochladen im Office und auf dem iPhone;
 - aus den Nachrichten (Ordner «Aus dem Chat»);
 - vom Assistenten, wenn man bestätigt;
-- aus Outlook auf dem iPhone über die Window-App (nur Gari);
+- aus Outlook auf dem iPhone über die Window-App (nur Edgar);
 - aus Pages (Ordner «Pages» mit Unterordnern).
 
 Alle 5 Minuten liest das Office neue Dateien und legt eine **Lesefassung** an:
@@ -244,7 +244,7 @@ Beiträge sind der Eingang. Claude arbeitet sie in die Seiten ein, im Chat sofor
 
 Was die Bauherrschaft noch entscheiden muss, geht als Vorschlag in die Entscheidungsliste.
 
-**Grenze:** Seiten schreibt nur Claude, mit Garis Konto. In Projekten, in deren Team Gari nicht ist, bleiben Beiträge offen, bis jemand sie einarbeitet.
+**Grenze:** Seiten schreibt nur Claude, mit Edgars Konto. In Projekten, in deren Team Edgar nicht ist, bleiben Beiträge offen, bis jemand sie einarbeitet.
 
 ## Pages
 
@@ -330,7 +330,7 @@ Kostenberechnung, Kostenvergleich, Vergaben und LVs, Produktbibliothek und Herst
 - teilt Beiträge und schreibt Seiten im Projektwissen;
 - schlägt Beschlüsse und Zeilen der Entscheidungsliste vor.
 - Kosten, Vergaben, Produkte, Mustermappe, Pages und Controlling liest er nicht.
-- Dazu laufen geplante Aufgaben mit Garis Konto (siehe «Was ohne Zutun läuft»).
+- Dazu laufen geplante Aufgaben mit Edgars Konto (siehe «Was ohne Zutun läuft»).
 
 **Dot** (Assistent in ChatGPT, Muster-Connector):
 - liest nur, was das Büro als Muster führt: Produktbibliothek, Herstellerkatalog ohne Kontakte, Muster-Terminpläne, Muster-Kostenberechnung ohne Beträge, Aufgabenbibliothek LPH 3, Vorlagen des Projektstarts;
@@ -352,9 +352,9 @@ Zeiten in Winterzeit.
 - **Mitteilungen**, jede Minute.
 - **Aufräumen**, täglich 4:17 bis 4:29: Fehlerprotokoll nach 30 Tagen, Projekt-Ereignisse nach 180 Tagen.
 
-**Mit Claude** (geplante Aufgaben, Garis Konto):
+**Mit Claude** (geplante Aufgaben, Edgars Konto):
 - Di und Fr: Desktop ins Wissen 22:31, Listen ins Wissen 22:41, Projektwissen pflegen 22:54.
-- Montags 7:21: Projektübersicht der Woche an Gari.
+- Montags 7:21: Projektübersicht der Woche an Edgar.
 - Baupreisindex am 12. Januar, April, Juli und Oktober.
 - Für den Betrieb:
   - Office-Prüfung Mo, Mi, Fr 6:23;
@@ -386,7 +386,7 @@ Zeiten in Winterzeit.
 - **LV:** die Kostenvorgaben kommen noch nicht aus der Kostenberechnung.
 - **Mustermappe:** Entschiedenes geht noch nicht zurück in die Kostenberechnung.
 - **Pages:** Kosten aus der Kostenberechnung, Entscheidungen und Fragen, Verlauf aus dem Office, Bauablauf und Modellansicht fehlen.
-- **Projektwissen:** die Pflege der Seiten erreicht nur Projekte mit Gari im Team.
+- **Projektwissen:** die Pflege der Seiten erreicht nur Projekte mit Edgar im Team.
 - **Anleitungen fehlen** für: Listen und Projektstart, Mustermappe, Produktbibliothek, Herstellerkatalog, Controlling, Phasenwechsel. Hier steht das Wichtigste über sie.
 - **Bibliotheken:** Dot und der Musterabgleich kennen nur die Bibliothek LPH 3. Aufgaben aus einer Bibliothek mit einem Klick anlegen fehlt. Das alte Kostenarchiv wird noch nicht im Browser eingelesen.
 - **Muster:** für LPH 1, 2, 4 und 9 gibt es noch keine.
