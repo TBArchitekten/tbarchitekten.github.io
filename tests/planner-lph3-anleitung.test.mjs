@@ -43,7 +43,9 @@ test('Gestaltung wie die anderen Anleitungen: Tokens und anleitung.css, Farben n
 test('Verknüpft: Muster-Planner, Karte im Projekt, Anleitung zum Terminplan und zurück',()=>{
   // Seit 07.12.2026 ein eigenes Werkzeug; die Anleitung steht in der Leiste des Musters und an jeder Karte.
   assert.match(read('app/shell.js'),/id="officeToolsMusterPlanner" aria-label="Muster-Planner öffnen"/);
-  assert.match(read('app/work.js'),/<a href="\.\.\/planner-lph3-hilfe\.html" class="work-muster-return"/);
+  // Seit dem Muster LPH 5 (20.12.2026) steht die Anleitung je Phase in MUSTER_PLANNER (hilfe); die Leiste baut musterHilfe().
+  assert.match(read('app/work.js'),/LPH3:\{[^}]*hilfe:'planner-lph3-hilfe\.html',codes:'L3'\}/);
+  assert.match(read('app/work.js'),/'<a href="\.\.\/'\+M\.hilfe\+'" class="work-muster-return" title="Jede Karte und jeder Prüfpunkt erklärt">Anleitung<\/a>'/);
   assert.match(read('app/task-detail.js'),/href="\.\.\/planner-lph3-hilfe\.html#'\+E\(officeInfo\.task_code\)\+'"/);
   assert.match(read('terminplan-hilfe.html'),/href="\.\/planner-lph3-hilfe\.html"/);
   assert.match(seite,/href="\.\/terminplan-hilfe\.html"/);
@@ -105,7 +107,7 @@ test('Jeder Code in Karten und Listen hat eine Bedeutung und führt an eine Stel
 
 test('Karten und Listen laden die Codes und zeigen sie mit Bedeutung',()=>{
   const index=read('app/index.html'),detail=read('app/task-detail.js'),pd=read('projektdokumente.js'),pdh=read('projektdokumente.html');
-  assert.ok(index.indexOf('../shared/codes-lph3.js?v=1')>0&&index.indexOf('../shared/codes-lph3.js?v=1')<index.indexOf('./task-detail.js?v=office7'),'vor der Karte geladen');
+  assert.ok(index.indexOf('../shared/codes-lph3.js?v=1')>0&&index.indexOf('../shared/codes-lph3.js?v=1')<index.indexOf('./task-detail.js?v=office8'),'vor der Karte geladen');
   assert.ok(pdh.indexOf('./shared/codes-lph3.js?v=1')>0&&pdh.indexOf('./shared/codes-lph3.js?v=1')<pdh.indexOf('./projektdokumente.js?v='),'vor den Listen geladen');
   assert.match(detail,/codeVerweise\(t,officeInfo,checklist\)\+/);
   assert.match(detail,/<strong>Codes in dieser Karte<\/strong>/);
@@ -113,6 +115,6 @@ test('Karten und Listen laden die Codes und zeigen sie mit Bedeutung',()=>{
   for(const s of ["codesLink(code)","codesLink(doc.code)","codesLink('L3.ENV.1')","codesLink('L3.MAP.1')","codesLink(b.text)","codesLink(projektName()+' · '+doc.untertitel)"])
     assert.ok(pd.includes(s),s);
   assert.match(pd,/const codesLink=t=>window\.TBA_LPH3_CODES\?window\.TBA_LPH3_CODES\.verlinke\(esc\(t\),'\.\/'\):esc\(t\);/);
-  // Im Muster-Planner neben «Anleitung» der Sprung zur Tabelle.
-  assert.match(read('app/work.js'),/<a href="\.\.\/planner-lph3-hilfe\.html#alle-codes" class="work-muster-return" title="[^"]+">Codes<\/a>/);
+  // Im Muster-Planner neben «Anleitung» der Sprung zur Tabelle (musterHilfe, für jede Phase mit Anleitung).
+  assert.match(read('app/work.js'),/'<a href="\.\.\/'\+M\.hilfe\+'#alle-codes" class="work-muster-return" title="Alle Codes \('\+M\.codes\+'\.…\) mit Bedeutung und Karte">Codes<\/a>'/);
 });

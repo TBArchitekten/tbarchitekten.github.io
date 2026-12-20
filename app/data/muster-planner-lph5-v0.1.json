@@ -1,0 +1,3570 @@
+{
+ "id": "tba-lph5-aufgabenbibliothek",
+ "version": "0.1-draft",
+ "draft": true,
+ "phase": "LPH5",
+ "updated": "2026-12-20",
+ "status": "Entwurf zur gemeinsamen Prüfung · nicht freigegeben",
+ "reference": "Muster-Terminplan LPH 5 v0.3 · HOAI Anlage 10 LPH 5 · Aufgabenbibliothek LPH 3 v0.3.6",
+ "warning": "Jeder Bucket ist eine Abgabe des Muster-Terminplans LPH 5. Nur TBA-eigene Arbeit; Leistungen der Fachplaner und Prüfzeiten des Auftraggebers sind Wartezeit. Keine Stundenwerte. Termine des Musters sind keine Vertragsfristen. Prüfpunkte sind Arbeitshilfen des Büros, keine Rechtsberatung.",
+ "coding": {
+  "pattern": "L5.<Objekt>.<Zustand>",
+  "checkpoint": "<Aufgabe>-NN",
+  "object": "Arbeitsergebnis (3 Buchstaben) oder Abgabe (A1 … A7)",
+  "state": "Stand des Ergebnisses (1, 2, 3) oder Schritt der Abgabe (PRF, AUS, ABS)",
+  "rule": "Eine Aufgabe trägt den Code des Ergebnisstands, den sie erzeugt. Codes werden nie neu vergeben – auch die Nummer eines gestrichenen Prüfpunkts bleibt frei."
+ },
+ "steps": {
+  "E": "Erarbeiten",
+  "PRF": "Prüfen",
+  "AUS": "Ausgeben",
+  "ABS": "Abschließen"
+ },
+ "blocks": {
+  "PLAN": "Planroutine: Plankopf, Index, Datum und Planliste",
+  "PRF": "Prüfroutine: Prüfung dokumentiert, Korrekturen eingearbeitet und bestätigt",
+  "AUS": "Ausgaberoutine: Freigabe, Versand mit Frist, Versandnachweis",
+  "F": "Terminplan fortschreiben (HOAI Anlage 10 LPH 5 d) – in jeder Ausgabe",
+  "KOO": "Koordinationsroutine: jede Klärung mit Nummer, Zuständigem und Termin in der Klärungsliste",
+  "ABS": "Abschlussroutine: Rückmeldung erfassen, bewerten, zuweisen, Entscheidungsliste"
+ },
+ "results": [
+  {
+   "code": "GRL",
+   "name": "Grundlagenvermerk LPH 5",
+   "states": {
+    "1": "Planstand, Auflagen, Nachweise und offene Punkte"
+   },
+   "toolHook": "Projektwissen, Entscheidungsliste",
+   "producedBy": {
+    "1": "L5.GRL.1"
+   }
+  },
+  {
+   "code": "FPL",
+   "name": "Leistungen und Liefertermine der Fachplaner",
+   "states": {
+    "1": "für die LPH 5 bestätigt"
+   },
+   "toolHook": "Schnittstellen, Fachplanerbedarf",
+   "producedBy": {
+    "1": "L5.FPL.1"
+   }
+  },
+  {
+   "code": "PLI",
+   "name": "Planliste und Planlaufplan LPH 5",
+   "states": {
+    "1": "angelegt mit Planläufen und Prüfregeln",
+    "2": "Endstand mit Index und Ausgabestatus"
+   },
+   "toolHook": "Planliste, Ausgaben, Verteiler",
+   "producedBy": {
+    "1": "L5.PLI.1",
+    "2": "L5.PLI.2"
+   }
+  },
+  {
+   "code": "GRU",
+   "name": "Grundrisse 1:50",
+   "states": {
+    "1": "Arbeitsstand 01",
+    "2": "Arbeitsstand 02",
+    "3": "Endstand zur Ausführung"
+   },
+   "toolHook": "–",
+   "producedBy": {
+    "1": "L5.GRU.1",
+    "2": "L5.GRU.2",
+    "3": "L5.GRU.3"
+   }
+  },
+  {
+   "code": "SCH",
+   "name": "Schnitte 1:50",
+   "states": {
+    "1": "Arbeitsstand 01",
+    "2": "Arbeitsstand 02",
+    "3": "Endstand zur Ausführung"
+   },
+   "toolHook": "–",
+   "producedBy": {
+    "1": "L5.SCH.1",
+    "2": "L5.SCH.2",
+    "3": "L5.SCH.3"
+   }
+  },
+  {
+   "code": "ANS",
+   "name": "Ansichten 1:50",
+   "states": {
+    "1": "Arbeitsstand 01",
+    "2": "Arbeitsstand 02",
+    "3": "Endstand zur Ausführung"
+   },
+   "toolHook": "–",
+   "producedBy": {
+    "1": "L5.ANS.1",
+    "2": "L5.ANS.2",
+    "3": "L5.ANS.3"
+   }
+  },
+  {
+   "code": "LDT",
+   "name": "Leitdetails und Bauteilaufbauten",
+   "states": {
+    "1": "Arbeitsstand 01",
+    "2": "mit der Fachplanung abgeglichen",
+    "3": "Endstand, von den Fachplanern bestätigt"
+   },
+   "toolHook": "–",
+   "producedBy": {
+    "1": "L5.LDT.1",
+    "2": "L5.LDT.2",
+    "3": "L5.LDT.3"
+   }
+  },
+  {
+   "code": "KAP",
+   "name": "Detailliste (Konstruktions- und Anschlusspunkte)",
+   "states": {
+    "1": "erfasst und priorisiert"
+   },
+   "toolHook": "–",
+   "producedBy": {
+    "1": "L5.KAP.1"
+   }
+  },
+  {
+   "code": "SDP",
+   "name": "Schlitz-, Durchbruchs- und Öffnungsplanung",
+   "states": {
+    "1": "koordiniert (Planlauf 01)",
+    "2": "abschließend abgeglichen"
+   },
+   "toolHook": "Klärungsliste",
+   "producedBy": {
+    "1": "L5.SDP.1",
+    "2": "L5.SDP.2"
+   }
+  },
+  {
+   "code": "KOL",
+   "name": "Klärungsliste der Planläufe",
+   "states": {
+    "1": "Planlauf 01 erfasst",
+    "2": "Planlauf 01 gelöst",
+    "3": "Planlauf 02 integriert"
+   },
+   "toolHook": "Klärungsliste, Eingang",
+   "producedBy": {
+    "1": "L5.KOL.1",
+    "2": "L5.KOL.2",
+    "3": "L5.KOL.3"
+   }
+  },
+  {
+   "code": "SST",
+   "name": "Schnittstellenliste und offene Entscheidungen",
+   "states": {
+    "1": "nach dem Planlauf 01 fortgeschrieben"
+   },
+   "toolHook": "Schnittstellen, Entscheidungsliste",
+   "producedBy": {
+    "1": "L5.SST.1"
+   }
+  },
+  {
+   "code": "FEN",
+   "name": "Fenster- und Außentürliste",
+   "states": {
+    "1": "mit Anforderungen je Element"
+   },
+   "toolHook": "–",
+   "producedBy": {
+    "1": "L5.FEN.1"
+   }
+  },
+  {
+   "code": "HUE",
+   "name": "Detailpaket Hülle, Fugen und Abdichtungen",
+   "states": {
+    "1": "Details 1:10 bis 1:1"
+   },
+   "toolHook": "–",
+   "producedBy": {
+    "1": "L5.HUE.1"
+   }
+  },
+  {
+   "code": "INA",
+   "name": "Detailpaket Innenausbau und technische Schnittstellen",
+   "states": {
+    "1": "Ausbaupläne und Details"
+   },
+   "toolHook": "Mustermappe",
+   "producedBy": {
+    "1": "L5.INA.1"
+   }
+  },
+  {
+   "code": "TUE",
+   "name": "Innentürliste",
+   "states": {
+    "1": "mit Anforderungen je Tür"
+   },
+   "toolHook": "–",
+   "producedBy": {
+    "1": "L5.TUE.1"
+   }
+  },
+  {
+   "code": "TXT",
+   "name": "Textliche Ausführungsangaben",
+   "states": {
+    "1": "Bauteil- und Materialbeschreibung je Gewerk"
+   },
+   "toolHook": "Produktbibliothek, Leistungsverzeichnis",
+   "producedBy": {
+    "1": "L5.TXT.1"
+   }
+  },
+  {
+   "code": "PAB",
+   "name": "Phasenabschluss LPH 5",
+   "states": {
+    "1": "Übergang in die Vergabe, Rückmeldung zur Bibliothek"
+   },
+   "toolHook": "Phasenwechsel, Projektwissen",
+   "producedBy": {
+    "1": "L5.PAB.1"
+   }
+  },
+  {
+   "code": "FOR",
+   "name": "Fortgeschriebene Ausführungsplanung",
+   "states": {
+    "1": "an die Ergebnisse der Vergabe angepasst",
+    "2": "Rückläufe aus der Ausführung eingearbeitet"
+   },
+   "toolHook": "–",
+   "producedBy": {
+    "1": "L5.FOR.1",
+    "2": "L5.FOR.2"
+   }
+  },
+  {
+   "code": "MWP",
+   "name": "Prüfvermerke zu Montageplänen",
+   "states": {
+    "1": "jeder vorgelegte Plan geprüft und vermerkt"
+   },
+   "toolHook": "–",
+   "producedBy": {
+    "1": "L5.MWP.1"
+   }
+  }
+ ],
+ "parameters": [
+  {
+   "code": "P-DIS",
+   "name": "Beteiligte Disziplinen",
+   "values": "TWP, HLS, ELT, BPH, BRS, …",
+   "effect": "Steuert die disziplinbezogenen Prüfpunkte in FPL, SDP, KOL und LDT. Ohne Fachplaner entfallen die Planläufe und die Schlitz- und Durchbruchsplanung."
+  },
+  {
+   "code": "P-BRS",
+   "name": "Brandschutzplanung in der LPH 5",
+   "values": "ja / nein",
+   "effect": "Bei „ja“ warten L5.KOL.1 und L5.KOL.3 auch auf die Beiträge des Brandschutzes (Vorgänge 02.05 und 05.04); bei „nein“ entfallen diese Wartezeiten."
+  },
+  {
+   "code": "P-FOR",
+   "name": "Fortschreibung während Vergabe und Ausführung (Grundleistung e)",
+   "values": "ja / nein",
+   "effect": "Grundleistung der LPH 5, im Muster-Terminplan optional. Bei „ja“ gibt es die Karten L5.FOR.1, L5.A7.AUS, L5.FOR.2 und L5.A7.ABS; bei „nein“ (vertraglich ausgeschlossen oder nicht erforderlich) entfallen sie. L5.MWP.1 gilt, sobald Firmen Montagepläne vorlegen."
+  },
+  {
+   "code": "P-AGT",
+   "name": "Art des Auftraggebers",
+   "values": "privat / öffentlich",
+   "effect": "Bei öffentlichem Auftraggeber produktneutral beschreiben (L5.TXT.1-05)."
+  },
+  {
+   "code": "P-RBU",
+   "name": "Raumbuch in detaillierter Form beauftragt",
+   "values": "ja / nein",
+   "effect": "Besondere Leistung der LPH 5; nur bei „ja“ gilt L5.TXT.1-06."
+  },
+  {
+   "code": "P-LPR",
+   "name": "Leistungsbeschreibung mit Leistungsprogramm",
+   "values": "ja / nein",
+   "effect": "Bei „ja“ wird die detaillierte Objektbeschreibung ganz oder teilweise Grundleistung, entsprechende Grundleistungen entfallen (HOAI Anlage 10, Fußnote zur LPH 5) – nicht ausgearbeitet."
+  },
+  {
+   "code": "P-BES",
+   "name": "Neubau oder Bestand",
+   "values": "Neubau / Bestand",
+   "effect": "Bestand erfordert zusätzliche Grundlagen (Bestandsaufnahme, Schadstoffe, Bauteilöffnungen) – nicht ausgearbeitet."
+  },
+  {
+   "code": "P-GRO",
+   "name": "Projektgröße",
+   "values": "klein / mittel / groß",
+   "effect": "Planarten je Person teilen oder bündeln; bei kleinen Projekten Grundrisse, Schnitte und Ansichten in einer Hand."
+  }
+ ],
+ "retired": {
+  "pruefpunkte": {}
+ },
+ "validation": [
+  {
+   "check": "Codes eindeutig und formgerecht (L5.<Objekt>.<Zustand>)",
+   "result": "OK",
+   "detail": "45 Codes"
+  },
+  {
+   "check": "Jede Karte nennt nur Vorgänge des Muster-Terminplans",
+   "result": "OK",
+   "detail": "alle bekannt"
+  },
+  {
+   "check": "Jeder erzeugte Ergebnisstand ist im Ergebnisregister definiert",
+   "result": "OK",
+   "detail": "32 Ergebnisstände, 13 Abgabe-Zustände"
+  },
+  {
+   "check": "Jeder Ergebnisstand wird von genau einer Aufgabe erzeugt",
+   "result": "OK",
+   "detail": "kein Stand doppelt, keiner ohne Aufgabe"
+  },
+  {
+   "check": "Jede Voraussetzung verweist auf einen erzeugten Ergebnisstand",
+   "result": "OK",
+   "detail": "113 Verweise aufgelöst"
+  },
+  {
+   "check": "Abhängigkeiten ohne Zirkelbezug",
+   "result": "OK",
+   "detail": "Graph ist zyklenfrei"
+  },
+  {
+   "check": "Zeitliche Konsistenz: kein Ergebnis wird früher gebraucht, als es laut Muster-Terminplan fertig ist",
+   "result": "OK",
+   "detail": "alle Voraussetzungen liegen terminlich vor dem Verbraucher"
+  },
+  {
+   "check": "Wartezeiten enden vor der Fälligkeit der wartenden Aufgabe",
+   "result": "OK",
+   "detail": "alle externen Vorgänge enden rechtzeitig"
+  },
+  {
+   "check": "Alle 45 Vorgänge des Muster-Terminplans sind einer Aufgabe zugeordnet (ausgeführt, Wartezeit oder Anker)",
+   "result": "OK",
+   "detail": "45 Vorgänge zugeordnet"
+  },
+  {
+   "check": "Vorgänge Dritter sind nie als Büroarbeit verknüpft (nur Wartezeit oder Anker)",
+   "result": "OK",
+   "detail": "Fachplaner, Auftraggeber und Projektteam nur als Wartezeit oder Anker"
+  },
+  {
+   "check": "Jede Abgabe hat genau eine Ausgabe-Karte; Prüf- und Abschluss-Karten genau dort, wo der Terminplan sie vorsieht; der Lieferumfang entsteht im eigenen Bucket",
+   "result": "OK",
+   "detail": "7 Abgaben"
+  },
+  {
+   "check": "HOAI Anlage 10 LPH 5: jede Grundleistung a) bis f) ist mindestens einer Aufgabe zugeordnet, andere kommen nicht vor",
+   "result": "OK",
+   "detail": "a) 25, b) 17, c) 21, d) 8, e) 3, f) 1"
+  },
+  {
+   "check": "Checklisten: Länge nach Bedarf, höchstens 10 Punkte",
+   "result": "OK",
+   "detail": "242 Prüfpunkte, je Karte 3 bis 9"
+  },
+  {
+   "check": "Kein Prüfpunkt doppelt (Bausteine ausgenommen)",
+   "result": "OK",
+   "detail": ""
+  },
+  {
+   "check": "Bausteine bekannt",
+   "result": "OK",
+   "detail": "PLAN, PRF, AUS, F, KOO, ABS"
+  },
+  {
+   "check": "Verweise auf Karten (L5 und L3) führen auf Karten, die es gibt",
+   "result": "OK",
+   "detail": "alle Verweise gefunden"
+  },
+  {
+   "check": "Aufgaben ohne eigenen Vorgang im Muster-Terminplan (Lücke – Vorschlag: Vorgang ergänzen)",
+   "result": "Hinweis",
+   "detail": "L5.A5.AUS"
+  },
+  {
+   "check": "Ergebnisstände, die weder Lieferumfang noch Voraussetzung sind (reine Arbeitsstände oder Abschlüsse)",
+   "result": "OK",
+   "detail": "keine"
+  }
+ ],
+ "buckets": [
+  {
+   "id": "A1",
+   "code": "L5.A1",
+   "title": "Grundlagen und Planläufe LPH 5",
+   "gate": "PSP 00.01 (M00) / 00.05 (M01)",
+   "kind": "Abgabe",
+   "recipient": "Fachplaner und Auftraggeber",
+   "summary": "Projektstart der Ausführungsplanung: Planstand, Genehmigung und Auflagen prüfen, Leistungen und Liefertermine der Fachplaner bestätigen, Planliste und Planläufe festlegen; Ausgabe des Bearbeitungsrahmens mit M01.",
+   "plannerDescription": "Projektstart der Ausführungsplanung: Planstand, Genehmigung und Auflagen prüfen, Leistungen und Liefertermine der Fachplaner bestätigen, Planliste und Planläufe festlegen; Ausgabe des Bearbeitungsrahmens mit M01.",
+   "scheduleReferences": [
+    {
+     "taskId": "m01",
+     "psp": "00.05",
+     "role": "Ausgabe",
+     "name": "M01 · Planungsgrundlagen und Planläufe für LPH 5 geklärt",
+     "type": "milestone",
+     "date": "2027-01-14"
+    },
+    {
+     "taskId": "m00",
+     "psp": "00.01",
+     "role": "Weiterer Meilenstein",
+     "name": "M00 · LPH 5 Projektstart / abgestimmter Bearbeitungsrahmen",
+     "type": "milestone",
+     "date": "2027-01-04"
+    }
+   ],
+   "deliverables": [
+    "GRL.1",
+    "FPL.1",
+    "PLI.1"
+   ],
+   "closingResults": [],
+   "tasks": [
+    {
+     "id": "L5.GRL.1",
+     "title": "Grundlagen der Ausführungsplanung prüfen: Entwurf, Genehmigung, Auflagen",
+     "result": "Grundlagenvermerk LPH 5: maßgeblicher Planstand, Auflagen der Genehmigung, Nachweise, offene Punkte und Projektparameter",
+     "checks": [
+      "Maßgeblicher Planstand festgelegt: Endstand der Entwurfsplanung (L3.A7) und genehmigte Bauvorlagen mit Datum und Index",
+      "Baugenehmigung oder Genehmigungsfreistellung liegt vor; jede Nebenbestimmung (Auflagen, Bedingungen) mit Zuständigkeit und Termin in einer Liste",
+      "Abweichungen zwischen Genehmigungsplanung und Entwurfsstand erkannt; genehmigungsrelevante Änderungen geklärt (Änderungsantrag, Abweichung)",
+      "Nachweise mit Ersteller und Termin vor Baubeginn festgehalten: Standsicherheit, Brand- und Schallschutz (BayBO Art. 62) sowie der Energienachweis; Prüfpflichten geklärt",
+      "Grundlagen für die Ausführung aktuell: Vermessung und Höhenbezug, Baugrundgutachten mit Bemessungswasserstand, Leitungsauskünfte",
+      "Entscheidungen und Qualitäten der LPH 3 übernommen (Entscheidungsliste, Qualitätsliste L3.QUA.2, Bauteilkatalog L3.BTK.3); offene Punkte im Planner der LPH 5",
+      "Leistungsumfang LPH 5 laut Vertrag: Grundleistungen a) bis f), vereinbarte Besondere Leistungen und Ausschlüsse; Projektparameter festgelegt",
+      "Kostenstand der Kostenberechnung und Budget als Bezug für die Entscheidungen der LPH 5 festgehalten",
+      "Projektstart LPH 5 (M00) mit dem Auftraggeber: Ziele, Termine, Entscheidungswege und Prüffristen protokolliert"
+     ],
+     "checkCodes": [
+      "L5.GRL.1-01",
+      "L5.GRL.1-02",
+      "L5.GRL.1-03",
+      "L5.GRL.1-04",
+      "L5.GRL.1-05",
+      "L5.GRL.1-06",
+      "L5.GRL.1-07",
+      "L5.GRL.1-08",
+      "L5.GRL.1-09"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "psp": [
+      "00.01",
+      "00.02"
+     ],
+     "scope": "Regelfall",
+     "owner": "Projektleitung",
+     "review": "Büroleitung",
+     "participants": "Mitarbeiter/in Architektur",
+     "basis": "H: HOAI Anlage 10 LPH 5 a) (auf der Grundlage der Entwurfs- und Genehmigungsplanung). R: Baugenehmigung mit Nebenbestimmungen; bautechnische Nachweise (BayBO Art. 62, 68). V: Leistungsumfang LPH 5 laut Vertrag. I: Prüfpunkte (Bürostandard).",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Arbeit",
+     "step": "Erarbeiten",
+     "labels": [],
+     "produces": [
+      "GRL.1"
+     ],
+     "requires": [],
+     "hoai": [
+      "a"
+     ],
+     "condition": null,
+     "doneWhen": "Vermerk liegt vor; jede Auflage und jeder offene Punkt hat eine Zuständigkeit und einen Termin.",
+     "schedule": {
+      "executes": [
+       "m00",
+       "t001"
+      ],
+      "waitsFor": [],
+      "anchor": null,
+      "templateStart": "2027-01-04",
+      "templateEnd": "2027-01-12",
+      "noOwnActivity": false
+     }
+    },
+    {
+     "id": "L5.FPL.1",
+     "title": "Leistungen und Liefertermine der Fachplaner für die LPH 5 bestätigen",
+     "result": "Bestätigte Leistungen, Liefertermine und Austauschregeln aller beteiligten Fachplaner",
+     "checks": [
+      "Beauftragung jeder benötigten Disziplin für die LPH 5 bestätigt; fehlende Beauftragung dem Auftraggeber mit ihren Folgen mitgeteilt",
+      "Leistungsumfang je Fachplaner gegen die LPH 5 abgeglichen: Schal- und Bewehrungspläne, Schlitz- und Durchbruchspläne, Prüfen von Montageplänen; Lücken und Doppelungen benannt",
+      "Liefertermine für den Arbeitsstand 01 der Fachbeiträge (M03) und den abgestimmten Beitrag (M06) im Terminplan bestätigt",
+      "Austausch bestätigt: Dateiformat, Nullpunkt, Höhenbezug, Modell- oder Layerstruktur",
+      "Jour fixe, Ansprechpartner, Rückfragewege und Prüffristen der Planläufe vereinbart",
+      "Schnittstellen- und Liefermatrix der LPH 3 übernommen und für die Ausführungsplanung erweitert: wer zeichnet welches Detail in welchem Maßstab",
+      "Bauphysik: Nachweise und Detailbeiträge (Wärmebrücken, Luftdichtheit, Schall- und Feuchteschutz) mit Termin abgestimmt"
+     ],
+     "checkCodes": [
+      "L5.FPL.1-01",
+      "L5.FPL.1-02",
+      "L5.FPL.1-03",
+      "L5.FPL.1-04",
+      "L5.FPL.1-05",
+      "L5.FPL.1-06",
+      "L5.FPL.1-07"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "psp": [
+      "00.03"
+     ],
+     "scope": "Regelfall",
+     "owner": "Projektleitung",
+     "review": "–",
+     "participants": "Fachplaner",
+     "basis": "H: HOAI Anlage 10 LPH 5 c) (Koordination und Integration der Leistungen der fachlich Beteiligten) und d) (Terminplan). R: Verantwortung des Entwurfsverfassers für das Ineinandergreifen der Fachplanungen (BayBO Art. 51 Abs. 2). V: Verträge der Fachplaner. I: Prüfpunkte.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Arbeit",
+     "step": "Erarbeiten",
+     "labels": [],
+     "produces": [
+      "FPL.1"
+     ],
+     "requires": [],
+     "hoai": [
+      "c",
+      "d"
+     ],
+     "condition": null,
+     "doneWhen": "Jede Disziplin hat Leistungsumfang und Liefertermine in Textform bestätigt.",
+     "schedule": {
+      "executes": [
+       "t002"
+      ],
+      "waitsFor": [],
+      "anchor": null,
+      "templateStart": "2027-01-05",
+      "templateEnd": "2027-01-12",
+      "noOwnActivity": false
+     }
+    },
+    {
+     "id": "L5.PLI.1",
+     "title": "Planliste, Planläufe und Prüfregeln der LPH 5 festlegen",
+     "result": "Planliste LPH 5 mit Planlaufplan, Prüfregeln, Verteiler und Ablage",
+     "checks": [
+      "Planliste LPH 5 angelegt: alle Ausführungs-, Detail- und Ausbaupläne sowie die Listen, auch die noch nicht begonnenen",
+      "Plannummern, Maßstäbe und Indexregel nach Bürostandard; Planstatus festgelegt (Vorabzug, zur Abstimmung, zur Ausführung)",
+      "Planläufe mit Inhalt, Empfängern und Termin: Arbeitsstand 01 (M02), Planlauf 01 (M04), Arbeitsstand 02 (M05), Planlauf 02 (M06), Ausgabe (M07)",
+      "Prüfregeln: interne Prüfung vor jedem Planlauf im Vier-Augen-Prinzip, Freigabe durch die Projektleitung; Status «zur Ausführung» erst mit der Ausgabe M07",
+      "Verteiler und Format je Empfänger: Fachplaner PDF und Austauschdatei, Auftraggeber PDF, später Firmen nur gültige Pläne",
+      "Ablage für Eingang, Ausgang, Fachbeiträge und Protokolle der LPH 5 im Desktop des Projekts angelegt",
+      "Plankopf und Layouts im CAD für die LPH 5 eingerichtet: Planstatus, Maßstab, Verweis auf die Detailliste"
+     ],
+     "checkCodes": [
+      "L5.PLI.1-01",
+      "L5.PLI.1-02",
+      "L5.PLI.1-03",
+      "L5.PLI.1-04",
+      "L5.PLI.1-05",
+      "L5.PLI.1-06",
+      "L5.PLI.1-07"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "psp": [
+      "00.04"
+     ],
+     "scope": "Regelfall",
+     "owner": "Mitarbeiter/in Architektur",
+     "review": "Projektleitung",
+     "participants": "–",
+     "basis": "H: HOAI Anlage 10 LPH 5 a) und c). I: Bürostandard für Planliste, Plannummern und Index; Office: Planliste, Ausgaben und Verteiler in den Listen des Projekts.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Arbeit",
+     "step": "Erarbeiten",
+     "labels": [],
+     "produces": [
+      "PLI.1"
+     ],
+     "requires": [
+      "GRL.1",
+      "FPL.1"
+     ],
+     "hoai": [
+      "a",
+      "c"
+     ],
+     "condition": null,
+     "doneWhen": "Planliste und Planlaufplan liegen im Projekt; das Team arbeitet danach.",
+     "schedule": {
+      "executes": [
+       "t003"
+      ],
+      "waitsFor": [],
+      "anchor": null,
+      "templateStart": "2027-01-08",
+      "templateEnd": "2027-01-14",
+      "noOwnActivity": false
+     }
+    },
+    {
+     "id": "L5.A1.AUS",
+     "title": "Bearbeitungsrahmen an Fachplaner und Auftraggeber ausgeben (M01)",
+     "result": "Bearbeitungsrahmen LPH 5 bei allen Beteiligten: Planliste, Planlaufplan, Liefertermine, Auflagenliste",
+     "checks": [
+      "Rahmen vollständig: Planliste, Planlaufplan, Liefertermine, Schnittstellenmatrix, Auflagenliste und offene Punkte",
+      "Terminplan LPH 5 mit den bestätigten Lieferterminen fortgeschrieben und beigefügt",
+      "Offene Entscheidungen des Auftraggebers mit spätestem Termin in der Entscheidungsliste",
+      "An Fachplaner und Auftraggeber versandt; Versand dokumentiert (Datum, Verteiler); Liste «Ausgaben» nachgeführt",
+      "M01 im Terminplan als erledigt gemeldet"
+     ],
+     "checkCodes": [
+      "L5.A1.AUS-01",
+      "L5.A1.AUS-02",
+      "L5.A1.AUS-03",
+      "L5.A1.AUS-04",
+      "L5.A1.AUS-05"
+     ],
+     "checkBlocks": [
+      null,
+      "F",
+      null,
+      "AUS",
+      null
+     ],
+     "psp": [
+      "00.05"
+     ],
+     "scope": "Regelfall",
+     "owner": "Projektleitung",
+     "review": "Büroleitung",
+     "participants": "–",
+     "basis": "H: HOAI Anlage 10 LPH 5 c) und d). I: Ausgaberoutine des Büros.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Prüfung und Ausgabe",
+     "step": "Ausgeben",
+     "labels": [
+      "Abgabe"
+     ],
+     "produces": [
+      "A1.AUS"
+     ],
+     "requires": [
+      "GRL.1",
+      "FPL.1",
+      "PLI.1"
+     ],
+     "hoai": [
+      "c",
+      "d"
+     ],
+     "condition": null,
+     "doneWhen": "Alle Beteiligten haben den Rahmen; M01 ist im Terminplan erledigt.",
+     "schedule": {
+      "executes": [
+       "m01"
+      ],
+      "waitsFor": [],
+      "anchor": null,
+      "templateStart": "2027-01-14",
+      "templateEnd": "2027-01-14",
+      "noOwnActivity": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "A2",
+   "code": "L5.A2",
+   "title": "Arbeitsstand 01 an die Fachplaner",
+   "gate": "PSP 01.04 / 01.05 (M02) / 02.01",
+   "kind": "Abgabe",
+   "recipient": "Fachplaner",
+   "summary": "Ausführungspläne 1:50, Leitdetails, Bauteilaufbauten und Detailliste im Arbeitsstand 01; interne Prüfung, Ausgabe an die Fachplaner mit M02 und Klärung ihrer Rückfragen.",
+   "plannerDescription": "Ausführungspläne 1:50, Leitdetails, Bauteilaufbauten und Detailliste im Arbeitsstand 01; interne Prüfung, Ausgabe an die Fachplaner mit M02 und Klärung ihrer Rückfragen.",
+   "scheduleReferences": [
+    {
+     "taskId": "m10",
+     "psp": "01.05",
+     "role": "Ausgabe",
+     "name": "M02 · Arbeitsstand 01 an Fachplaner übergeben",
+     "type": "milestone",
+     "date": "2027-02-11"
+    },
+    {
+     "taskId": "t013",
+     "psp": "01.04",
+     "role": "Interne Prüfung",
+     "name": "Interne Planprüfung · Arbeitsstand 01",
+     "type": "task",
+     "dateStart": "2027-02-05",
+     "dateEnd": "2027-02-11"
+    },
+    {
+     "taskId": "t020",
+     "psp": "02.01",
+     "role": "Abschluss",
+     "name": "Fachplaner prüfen Architekturgrundlagen und klären Rückfragen",
+     "type": "task",
+     "dateStart": "2027-02-12",
+     "dateEnd": "2027-02-18"
+    }
+   ],
+   "deliverables": [
+    "GRU.1",
+    "SCH.1",
+    "ANS.1",
+    "LDT.1",
+    "KAP.1"
+   ],
+   "closingResults": [],
+   "tasks": [
+    {
+     "id": "L5.GRU.1",
+     "title": "Grundrisse 1:50 · Arbeitsstand 01",
+     "result": "Grundrisse aller Geschosse als Ausführungspläne im Maßstab 1:50, Arbeitsstand 01",
+     "checks": [
+      "Alle Geschosse im Maßstab 1:50 auf Grundlage des genehmigten Entwurfs; Auflagen der Genehmigung eingearbeitet",
+      "Vollständige Bemaßung: Achsen, Außen- und Innenmaßketten, Rohbaumaße der Öffnungen, Brüstungs- und Sturzhöhen",
+      "Höhenkoten von Rohbau und Fertigfußboden je Raum; Bezug ±0,00 in Meter über Normalhöhennull",
+      "Wandarten nach Material und Dicke gekennzeichnet (tragend, nichttragend, Vorwand); Bauteilaufbauten mit Code nach L5.LDT.1",
+      "Raumstempel mit Nummer, Bezeichnung, Fläche, Bodenbelag und lichter Höhe",
+      "Fenster und Türen mit Positionsnummer, Rohbaumaß und Öffnungsrichtung",
+      "Schächte, Vorwände und Technikflächen nach den Angaben der Fachplanung vorgehalten; Sanitärgegenstände lagerichtig",
+      "Treppen mit Steigungsverhältnis, Lauflinie und Durchgangshöhe; Umwehrungen und Absturzsicherungen dargestellt",
+      "Plankopf, Index und Datum aktuell; Planliste nachgeführt"
+     ],
+     "checkCodes": [
+      "L5.GRU.1-01",
+      "L5.GRU.1-02",
+      "L5.GRU.1-03",
+      "L5.GRU.1-04",
+      "L5.GRU.1-05",
+      "L5.GRU.1-06",
+      "L5.GRU.1-07",
+      "L5.GRU.1-08",
+      "L5.GRU.1-09"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      "PLAN"
+     ],
+     "psp": [
+      "01.01"
+     ],
+     "scope": "Regelfall",
+     "owner": "Mitarbeiter/in Architektur",
+     "review": "Projektleitung",
+     "participants": "–",
+     "basis": "H: HOAI Anlage 10 LPH 5 a) und b) (bei Gebäuden 1:50 bis 1:1). I: Prüfpunkte (Berufspraxis, Bürostandard).",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Arbeit",
+     "step": "Erarbeiten",
+     "labels": [],
+     "produces": [
+      "GRU.1"
+     ],
+     "requires": [
+      "GRL.1",
+      "PLI.1",
+      "LDT.1"
+     ],
+     "hoai": [
+      "a",
+      "b"
+     ],
+     "condition": null,
+     "doneWhen": "Grundrisssatz vollständig und in sich widerspruchsfrei; Übergabe an die Prüfung in L5.A2.PRF.",
+     "schedule": {
+      "executes": [
+       "t010"
+      ],
+      "waitsFor": [],
+      "anchor": null,
+      "templateStart": "2027-01-15",
+      "templateEnd": "2027-02-11",
+      "noOwnActivity": false
+     }
+    },
+    {
+     "id": "L5.SCH.1",
+     "title": "Schnitte 1:50 · Arbeitsstand 01",
+     "result": "Schnitte durch alle maßgeblichen Bereiche im Maßstab 1:50, Arbeitsstand 01",
+     "checks": [
+      "Schnittführung durch die maßgeblichen Bereiche: Treppen, Höhenversprünge, Dachränder, erdberührte Bauteile",
+      "Höhenkoten von Rohbau und Fertig, Geschoss- und lichte Raumhöhen",
+      "Bauteilaufbauten von Bodenplatte, Decken, Dach und Wänden mit Schichtdicken nach L5.LDT.1",
+      "Gründung nach Baugrundgutachten und Tragwerksannahme; Dämmung unter der Bodenplatte und Frostschutz dargestellt",
+      "Gelände bestehend und geplant, mit den Anschlüssen an Zugänge, Terrassen und Lichtschächte",
+      "Detailverweise an allen Anschlusspunkten, Nummern nach der Detailliste L5.KAP.1",
+      "Plankopf, Index und Datum aktuell; Planliste nachgeführt"
+     ],
+     "checkCodes": [
+      "L5.SCH.1-01",
+      "L5.SCH.1-02",
+      "L5.SCH.1-03",
+      "L5.SCH.1-04",
+      "L5.SCH.1-05",
+      "L5.SCH.1-06",
+      "L5.SCH.1-07"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      "PLAN"
+     ],
+     "psp": [
+      "01.01"
+     ],
+     "scope": "Regelfall",
+     "owner": "Mitarbeiter/in Architektur",
+     "review": "Projektleitung",
+     "participants": "–",
+     "basis": "H: HOAI Anlage 10 LPH 5 a) und b). I: Prüfpunkte (Berufspraxis, Bürostandard).",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Arbeit",
+     "step": "Erarbeiten",
+     "labels": [],
+     "produces": [
+      "SCH.1"
+     ],
+     "requires": [
+      "GRL.1",
+      "PLI.1",
+      "LDT.1",
+      "KAP.1"
+     ],
+     "hoai": [
+      "a",
+      "b"
+     ],
+     "condition": null,
+     "doneWhen": "Schnitte vollständig und mit den Grundrissen widerspruchsfrei; Übergabe an die Prüfung in L5.A2.PRF.",
+     "schedule": {
+      "executes": [
+       "t010"
+      ],
+      "waitsFor": [],
+      "anchor": null,
+      "templateStart": "2027-01-15",
+      "templateEnd": "2027-02-11",
+      "noOwnActivity": false
+     }
+    },
+    {
+     "id": "L5.ANS.1",
+     "title": "Ansichten 1:50 · Arbeitsstand 01",
+     "result": "Alle Ansichten im Maßstab 1:50, Arbeitsstand 01",
+     "checks": [
+      "Alle Ansichten mit Gelände bestehend und geplant sowie Höhenkoten von First, Traufe oder Attika",
+      "Fassadenmaterialien mit Code; Fugenbild, Plattenraster und Teilungen bemaßt",
+      "Fenster- und Türteilungen mit Öffnungsart; Sonnenschutz in der Lage dargestellt",
+      "Dachentwässerung mit Rinnen, Fallrohren und Notüberläufen; Spenglerarbeiten und Durchdringungen",
+      "Übereinstimmung mit den genehmigten Ansichten geprüft: Höhen, Öffnungen, Materialien",
+      "Plankopf, Index und Datum aktuell; Planliste nachgeführt"
+     ],
+     "checkCodes": [
+      "L5.ANS.1-01",
+      "L5.ANS.1-02",
+      "L5.ANS.1-03",
+      "L5.ANS.1-04",
+      "L5.ANS.1-05",
+      "L5.ANS.1-06"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      "PLAN"
+     ],
+     "psp": [
+      "01.01"
+     ],
+     "scope": "Regelfall",
+     "owner": "Mitarbeiter/in Architektur",
+     "review": "Projektleitung",
+     "participants": "–",
+     "basis": "H: HOAI Anlage 10 LPH 5 a) und b). I: Prüfpunkte (Berufspraxis, Bürostandard).",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Arbeit",
+     "step": "Erarbeiten",
+     "labels": [],
+     "produces": [
+      "ANS.1"
+     ],
+     "requires": [
+      "GRL.1",
+      "PLI.1"
+     ],
+     "hoai": [
+      "a",
+      "b"
+     ],
+     "condition": null,
+     "doneWhen": "Ansichten vollständig und mit Grundrissen und Schnitten widerspruchsfrei; Übergabe an die Prüfung in L5.A2.PRF.",
+     "schedule": {
+      "executes": [
+       "t010"
+      ],
+      "waitsFor": [],
+      "anchor": null,
+      "templateStart": "2027-01-15",
+      "templateEnd": "2027-02-11",
+      "noOwnActivity": false
+     }
+    },
+    {
+     "id": "L5.LDT.1",
+     "title": "Leitdetails und Bauteilaufbauten · Arbeitsstand 01",
+     "result": "Regelaufbauten aller Bauteile und Leitdetails der prägenden Anschlüsse, Arbeitsstand 01",
+     "checks": [
+      "Regelaufbauten je Bauteil mit Schichten, Dicken und Materialien: Bodenplatte, erdberührte Wand, Außenwand, Decke, Dach, Innenwände",
+      "Aufbauten mit der Bauphysik abgestimmt: Wärmeschutz nach dem Energienachweis, Schall-, Feuchte- und Brandschutz",
+      "Leitdetails 1:20 bis 1:5 für die prägenden Anschlüsse: Sockel, Fenster, Dachrand oder Traufe, Terrasse, Übergang innen–außen",
+      "Erdberührte Bauteile: Abdichtung nach Wassereinwirkungsklasse (DIN 18533) und Bemessungswasserstand des Baugrundgutachtens, oder WU-Konzept mit der Tragwerksplanung",
+      "Dämm-, Abdichtungs- und Luftdichtheitsebene in jedem Detail durchgehend und gekennzeichnet; Wärmebrücken benannt",
+      "Statische Annahmen (Auflager, Konsolen, Dämmung unter Lasten) als Annahme gekennzeichnet und an die Tragwerksplanung gegeben",
+      "Toleranzen und Bauablauf berücksichtigt: wer baut zuerst, wer schließt an",
+      "Plankopf, Index und Datum aktuell; Planliste nachgeführt"
+     ],
+     "checkCodes": [
+      "L5.LDT.1-01",
+      "L5.LDT.1-02",
+      "L5.LDT.1-03",
+      "L5.LDT.1-04",
+      "L5.LDT.1-05",
+      "L5.LDT.1-06",
+      "L5.LDT.1-07",
+      "L5.LDT.1-08"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      "PLAN"
+     ],
+     "psp": [
+      "01.02"
+     ],
+     "scope": "Regelfall",
+     "owner": "Mitarbeiter/in Architektur",
+     "review": "Projektleitung",
+     "participants": "–",
+     "basis": "H: HOAI Anlage 10 LPH 5 a) und b). E: Abdichtungsnormen DIN 18531 bis 18535, Wärmeschutz und Wärmebrücken (Gebäudemodernisierungsgesetz, DIN 4108), Schallschutz (DIN 4109). I: Prüfpunkte.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Arbeit",
+     "step": "Erarbeiten",
+     "labels": [],
+     "produces": [
+      "LDT.1"
+     ],
+     "requires": [
+      "GRL.1",
+      "FPL.1",
+      "PLI.1"
+     ],
+     "hoai": [
+      "a",
+      "b"
+     ],
+     "condition": null,
+     "doneWhen": "Aufbauten und Leitdetails liegen vor und sind mit der Bauphysik vorabgestimmt.",
+     "schedule": {
+      "executes": [
+       "t011"
+      ],
+      "waitsFor": [],
+      "anchor": null,
+      "templateStart": "2027-01-22",
+      "templateEnd": "2027-02-11",
+      "noOwnActivity": false
+     }
+    },
+    {
+     "id": "L5.KAP.1",
+     "title": "Konstruktions- und Anschlusspunkte erfassen und priorisieren (Detailliste)",
+     "result": "Detailliste: alle Anschlusspunkte nummeriert, mit Priorität, Zuständigkeit und Termin",
+     "checks": [
+      "Alle Anschlusspunkte aus Grundrissen und Schnitten erfasst und nummeriert",
+      "Priorität je Punkt nach Risiko (Wasser, Wärme, Tragwerk, Schall, Brand) und nach dem Bedarf der Vergabe",
+      "Zuständigkeit je Punkt: Leitdetail der Architektur, Detail der Fachplanung oder Werkplanung der Firma",
+      "Wiederkehrende Punkte als Regeldetail zusammengefasst, Sonderpunkte einzeln",
+      "Termin je Detail nach dem Bedarf der Vergabe: welches Leistungsverzeichnis braucht das Detail bis wann",
+      "Detailliste in Planliste und Planlaufplan übernommen"
+     ],
+     "checkCodes": [
+      "L5.KAP.1-01",
+      "L5.KAP.1-02",
+      "L5.KAP.1-03",
+      "L5.KAP.1-04",
+      "L5.KAP.1-05",
+      "L5.KAP.1-06"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "psp": [
+      "01.03"
+     ],
+     "scope": "Regelfall",
+     "owner": "Mitarbeiter/in Architektur",
+     "review": "Projektleitung",
+     "participants": "–",
+     "basis": "H: HOAI Anlage 10 LPH 5 b) (Detail- und Konstruktionszeichnungen im erforderlichen Umfang und Detaillierungsgrad). I: Bürostandard.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Arbeit",
+     "step": "Erarbeiten",
+     "labels": [],
+     "produces": [
+      "KAP.1"
+     ],
+     "requires": [
+      "GRL.1",
+      "PLI.1"
+     ],
+     "hoai": [
+      "a",
+      "b"
+     ],
+     "condition": null,
+     "doneWhen": "Jeder Anschlusspunkt hat eine Nummer, eine Priorität und eine verantwortliche Stelle.",
+     "schedule": {
+      "executes": [
+       "t012"
+      ],
+      "waitsFor": [],
+      "anchor": null,
+      "templateStart": "2027-01-27",
+      "templateEnd": "2027-02-09",
+      "noOwnActivity": false
+     }
+    },
+    {
+     "id": "L5.A2.PRF",
+     "title": "Arbeitsstand 01 intern prüfen",
+     "result": "Geprüfter Arbeitsstand 01 mit erledigten Korrekturen",
+     "checks": [
+      "Vollständig gegen die Planliste: alle Pläne und Listen des Arbeitsstands 01",
+      "Pläne untereinander widerspruchsfrei: Grundrisse, Schnitte, Ansichten und Leitdetails",
+      "Übereinstimmung mit Genehmigung und Auflagen; Abweichungen markiert und geklärt",
+      "Maße stichprobenweise nachgerechnet: Maßketten, Gesamtmaße, Höhen",
+      "Fragen an die Fachplaner in der Fragenliste gesammelt",
+      "Prüfung dokumentiert (Datum, prüfende Person, Ergebnis); Korrekturen eingearbeitet und bestätigt"
+     ],
+     "checkCodes": [
+      "L5.A2.PRF-01",
+      "L5.A2.PRF-02",
+      "L5.A2.PRF-03",
+      "L5.A2.PRF-04",
+      "L5.A2.PRF-05",
+      "L5.A2.PRF-06"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      "PRF"
+     ],
+     "psp": [
+      "01.04"
+     ],
+     "scope": "Regelfall",
+     "owner": "Projektleitung",
+     "review": "Büroleitung",
+     "participants": "–",
+     "basis": "H: HOAI Anlage 10 LPH 5 a). I: Vier-Augen-Prinzip des Büros.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Prüfung und Freigabe",
+     "step": "Prüfen",
+     "labels": [],
+     "produces": [
+      "A2.PRF"
+     ],
+     "requires": [
+      "GRU.1",
+      "SCH.1",
+      "ANS.1",
+      "LDT.1",
+      "KAP.1"
+     ],
+     "hoai": [
+      "a",
+      "b"
+     ],
+     "condition": null,
+     "doneWhen": "Korrekturen eingearbeitet und von der prüfenden Person bestätigt.",
+     "schedule": {
+      "executes": [
+       "t013"
+      ],
+      "waitsFor": [],
+      "anchor": null,
+      "templateStart": "2027-02-05",
+      "templateEnd": "2027-02-11",
+      "noOwnActivity": false
+     }
+    },
+    {
+     "id": "L5.A2.AUS",
+     "title": "Arbeitsstand 01 an die Fachplaner ausgeben (M02)",
+     "result": "Arbeitsstand 01 bei allen Fachplanern, mit Lieferauftrag für ihre Beiträge",
+     "checks": [
+      "Paket vollständig: Pläne als PDF und Austauschdatei, Leitdetails, Detailliste, Fragenliste",
+      "Lieferumfang und Termin der Fachbeiträge Arbeitsstand 01 (M03) im Anschreiben genannt",
+      "Gestalterische Freigabe durch die Büroleitung dokumentiert",
+      "Versand an alle Fachplaner dokumentiert (Datum, Verteiler, Index); Liste «Ausgaben» nachgeführt",
+      "Terminplan fortgeschrieben und beigefügt"
+     ],
+     "checkCodes": [
+      "L5.A2.AUS-01",
+      "L5.A2.AUS-02",
+      "L5.A2.AUS-03",
+      "L5.A2.AUS-04",
+      "L5.A2.AUS-05"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      "AUS",
+      "AUS",
+      "F"
+     ],
+     "psp": [
+      "01.05"
+     ],
+     "scope": "Regelfall",
+     "owner": "Projektleitung",
+     "review": "Büroleitung",
+     "participants": "–",
+     "basis": "H: HOAI Anlage 10 LPH 5 c) (Bereitstellen der Arbeitsergebnisse als Grundlage für die anderen fachlich Beteiligten) und d). I: Ausgaberoutine.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Prüfung und Ausgabe",
+     "step": "Ausgeben",
+     "labels": [
+      "Abgabe"
+     ],
+     "produces": [
+      "A2.AUS"
+     ],
+     "requires": [
+      "A2.PRF"
+     ],
+     "hoai": [
+      "c",
+      "d"
+     ],
+     "condition": null,
+     "doneWhen": "Versand an alle Fachplaner dokumentiert.",
+     "schedule": {
+      "executes": [
+       "m10"
+      ],
+      "waitsFor": [],
+      "anchor": null,
+      "templateStart": "2027-02-11",
+      "templateEnd": "2027-02-11",
+      "noOwnActivity": false
+     }
+    },
+    {
+     "id": "L5.A2.ABS",
+     "title": "Rückfragen der Fachplaner zum Arbeitsstand 01 klären",
+     "result": "Beantwortete Rückfragen der Fachplaner; offene Punkte mit Termin",
+     "checks": [
+      "Rückfragen aller Fachplaner in der Fragenliste erfasst, je Disziplin nummeriert",
+      "Antworten in Textform; Planänderungen mit Index",
+      "Fragen mit Entscheidungsbedarf des Auftraggebers in die Entscheidungsliste übernommen",
+      "Offene Punkte einer Person und dem Planlauf 01 zugewiesen"
+     ],
+     "checkCodes": [
+      "L5.A2.ABS-01",
+      "L5.A2.ABS-02",
+      "L5.A2.ABS-03",
+      "L5.A2.ABS-04"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      null,
+      "ABS"
+     ],
+     "psp": [
+      "02.01"
+     ],
+     "scope": "Regelfall",
+     "owner": "Mitarbeiter/in Architektur",
+     "review": "Projektleitung",
+     "participants": "–",
+     "basis": "H: HOAI Anlage 10 LPH 5 c). I: Abschlussroutine.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Nachbereitung und Abschluss",
+     "step": "Abschließen",
+     "labels": [],
+     "produces": [
+      "A2.ABS"
+     ],
+     "requires": [
+      "A2.AUS"
+     ],
+     "hoai": [
+      "c"
+     ],
+     "condition": null,
+     "doneWhen": "Jede Rückfrage ist beantwortet oder hat einen Termin.",
+     "schedule": {
+      "executes": [],
+      "waitsFor": [],
+      "anchor": {
+       "taskId": "t020",
+       "edge": "end"
+      },
+      "templateStart": null,
+      "templateEnd": "2027-02-18",
+      "noOwnActivity": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "A3",
+   "code": "L5.A3",
+   "title": "Planlauf 01 · Fachbeiträge koordinieren",
+   "gate": "PSP 02.07 (M03) / 03.04 (M04)",
+   "kind": "Abgabe",
+   "recipient": "Fachplaner",
+   "summary": "Fachbeiträge Arbeitsstand 01 prüfen, Schlitze und Durchbrüche koordinieren, Kollisionen erfassen und lösen, Schnittstellen fortschreiben; Ergebnis an die Fachplaner mit M04.",
+   "plannerDescription": "Fachbeiträge Arbeitsstand 01 prüfen, Schlitze und Durchbrüche koordinieren, Kollisionen erfassen und lösen, Schnittstellen fortschreiben; Ergebnis an die Fachplaner mit M04.",
+   "scheduleReferences": [
+    {
+     "taskId": "m30",
+     "psp": "03.04",
+     "role": "Ausgabe",
+     "name": "M04 · Planlauf 01 abgeschlossen und Schnittstellen geklärt",
+     "type": "milestone",
+     "date": "2027-03-24"
+    },
+    {
+     "taskId": "m20",
+     "psp": "02.07",
+     "role": "Weiterer Meilenstein",
+     "name": "M03 · Erforderliche Fachbeiträge Arbeitsstand 01 vorliegend",
+     "type": "milestone",
+     "date": "2027-03-12"
+    }
+   ],
+   "deliverables": [
+    "SDP.1",
+    "KOL.1",
+    "SST.1",
+    "KOL.2"
+   ],
+   "closingResults": [],
+   "tasks": [
+    {
+     "id": "L5.SDP.1",
+     "title": "Schlitz-, Durchbruchs- und Öffnungsplanung koordinieren",
+     "result": "Abgestimmte Lage und Größe aller Schlitze, Durchbrüche und Aussparungen, übernommen in die Pläne",
+     "checks": [
+      "Angaben der Technischen Ausrüstung zu Schlitzen, Durchbrüchen und Aussparungen eingegangen: Lage, Größe, Höhe, Zweck",
+      "Mit Grundrissen, Schnitten und Schächten der Architektur abgeglichen; Lage in die Pläne übernommen",
+      "Durchbrüche in tragenden Bauteilen von der Tragwerksplanung geprüft und in den Schalplänen",
+      "Schlitze in Mauerwerk nur in den Grenzen der Mauerwerksnorm oder mit statischem Nachweis",
+      "Durchführungen durch Bauteile mit Brandschutzanforderung mit Abschottung gekennzeichnet",
+      "Widersprüche als Punkte mit Zuständigem und Termin in die Klärungsliste"
+     ],
+     "checkCodes": [
+      "L5.SDP.1-01",
+      "L5.SDP.1-02",
+      "L5.SDP.1-03",
+      "L5.SDP.1-04",
+      "L5.SDP.1-05",
+      "L5.SDP.1-06"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      "KOO"
+     ],
+     "psp": [
+      "02.02",
+      "02.03",
+      "02.04",
+      "02.06"
+     ],
+     "scope": "Regelfall",
+     "owner": "Mitarbeiter/in Architektur",
+     "review": "Projektleitung",
+     "participants": "Fachplaner (HLS, ELT, TWP)",
+     "basis": "H: HOAI Anlage 10 LPH 5 c); die Schlitz- und Durchbruchspläne erstellt die Technische Ausrüstung (HOAI Anlage 15 LPH 5 c), die Schalpläne die Tragwerksplanung (Anlage 14 LPH 5 b). E: Mauerwerksnorm (Schlitze), Leitungsanlagen-Richtlinie (Abschottungen). I: Prüfpunkte.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Arbeit",
+     "step": "Erarbeiten",
+     "labels": [],
+     "produces": [
+      "SDP.1"
+     ],
+     "requires": [
+      "A2.AUS"
+     ],
+     "hoai": [
+      "c"
+     ],
+     "condition": null,
+     "doneWhen": "Alle Durchbrüche sind abgestimmt und in den Plänen; Widersprüche stehen in der Klärungsliste.",
+     "schedule": {
+      "executes": [
+       "t025"
+      ],
+      "waitsFor": [
+       "t021",
+       "t022",
+       "t023"
+      ],
+      "anchor": null,
+      "templateStart": "2027-03-01",
+      "templateEnd": "2027-03-12",
+      "noOwnActivity": false
+     }
+    },
+    {
+     "id": "L5.KOL.1",
+     "title": "Planlauf 01: Fachbeiträge prüfen und Kollisionen erfassen",
+     "result": "Klärungsliste Planlauf 01 mit allen Kollisionen und Widersprüchen; Koordinationsprotokoll",
+     "checks": [
+      "Eingang jedes Fachbeitrags Arbeitsstand 01 festgehalten und gegen den Lieferumfang geprüft (Liste «Eingang»)",
+      "Pläne oder Modelle von Tragwerk, Technischer Ausrüstung und Architektur überlagert",
+      "Jede Kollision mit Nummer, Ort, Beteiligten, Lösungsvorschlag, Zuständigem und Termin in der Klärungsliste",
+      "Koordinationsbesprechung mit allen Fachplanern; Protokoll verteilt",
+      "Folgen für Kosten, Termine und Gestaltung bewertet; Entscheidungsbedarf des Auftraggebers erkannt",
+      "Lösungen, die die Genehmigung berühren, markiert"
+     ],
+     "checkCodes": [
+      "L5.KOL.1-01",
+      "L5.KOL.1-02",
+      "L5.KOL.1-03",
+      "L5.KOL.1-04",
+      "L5.KOL.1-05",
+      "L5.KOL.1-06"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      "KOO",
+      null,
+      null,
+      null
+     ],
+     "psp": [
+      "02.02",
+      "02.03",
+      "02.04",
+      "02.05",
+      "03.01"
+     ],
+     "scope": "Regelfall",
+     "owner": "Projektleitung",
+     "review": "–",
+     "participants": "Mitarbeiter/in Architektur, Fachplaner",
+     "basis": "H: HOAI Anlage 10 LPH 5 c) (Koordination und Integration der Leistungen der fachlich Beteiligten). I: Prüfpunkte.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Arbeit",
+     "step": "Erarbeiten",
+     "labels": [],
+     "produces": [
+      "KOL.1"
+     ],
+     "requires": [
+      "A2.AUS",
+      "A2.ABS"
+     ],
+     "hoai": [
+      "c"
+     ],
+     "condition": null,
+     "doneWhen": "Jede Kollision ist erfasst und einer Lösung mit Termin zugeordnet; das Protokoll ist verteilt.",
+     "schedule": {
+      "executes": [
+       "t030"
+      ],
+      "waitsFor": [
+       "t021",
+       "t022",
+       "t023",
+       "t024"
+      ],
+      "anchor": null,
+      "templateStart": "2027-02-26",
+      "templateEnd": "2027-03-11",
+      "noOwnActivity": false
+     }
+    },
+    {
+     "id": "L5.SST.1",
+     "title": "Schnittstellenliste und offene Entscheidungen fortschreiben",
+     "result": "Fortgeschriebene Schnittstellenliste und Entscheidungsliste nach dem Planlauf 01",
+     "checks": [
+      "Schnittstellen je Gewerk fortgeschrieben: wer plant, wer liefert, wer montiert, wer schließt an",
+      "Für jeden Punkt der Detailliste die Zuständigkeit bestätigt: Architektur, Fachplanung oder Firma",
+      "Offene Entscheidungen des Auftraggebers mit spätestem Termin und der Folge eines Verzugs in der Entscheidungsliste",
+      "Schnittstellen den künftigen Vergabeeinheiten zugeordnet",
+      "Listen an Projektteam und Fachplaner verteilt"
+     ],
+     "checkCodes": [
+      "L5.SST.1-01",
+      "L5.SST.1-02",
+      "L5.SST.1-03",
+      "L5.SST.1-04",
+      "L5.SST.1-05"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "psp": [
+      "03.02"
+     ],
+     "scope": "Regelfall",
+     "owner": "Projektleitung",
+     "review": "–",
+     "participants": "–",
+     "basis": "H: HOAI Anlage 10 LPH 5 c). I: Office: Schnittstellen- und Liefermatrix, Entscheidungsliste.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Arbeit",
+     "step": "Erarbeiten",
+     "labels": [],
+     "produces": [
+      "SST.1"
+     ],
+     "requires": [
+      "FPL.1",
+      "KAP.1",
+      "A2.ABS"
+     ],
+     "hoai": [
+      "c"
+     ],
+     "condition": null,
+     "doneWhen": "Beide Listen fortgeschrieben und an das Team verteilt.",
+     "schedule": {
+      "executes": [
+       "t031"
+      ],
+      "waitsFor": [],
+      "anchor": null,
+      "templateStart": "2027-03-04",
+      "templateEnd": "2027-03-10",
+      "noOwnActivity": false
+     }
+    },
+    {
+     "id": "L5.KOL.2",
+     "title": "Planlauf 01: Kollisionen lösen und Durchbrüche festlegen",
+     "result": "Gelöste Kollisionen und abgestimmte Durchbrüche als Grundlage für den Arbeitsstand 02",
+     "checks": [
+      "Jede Kollision der Klärungsliste mit Lösung, Status und Datum",
+      "Lösungen in die Pläne der Architektur übernommen oder an die Fachplaner zurückgegeben",
+      "Geänderte Durchbrüche von der Tragwerksplanung bestätigt",
+      "Kostenwirksame Lösungen dem Auftraggeber zur Entscheidung vorgelegt (Entscheidungsliste)",
+      "Restpunkte mit Termin dem Planlauf 02 zugewiesen"
+     ],
+     "checkCodes": [
+      "L5.KOL.2-01",
+      "L5.KOL.2-02",
+      "L5.KOL.2-03",
+      "L5.KOL.2-04",
+      "L5.KOL.2-05"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "psp": [
+      "02.07",
+      "03.03"
+     ],
+     "scope": "Regelfall",
+     "owner": "Mitarbeiter/in Architektur",
+     "review": "Projektleitung",
+     "participants": "Fachplaner",
+     "basis": "H: HOAI Anlage 10 LPH 5 c). I: Prüfpunkte.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Arbeit",
+     "step": "Erarbeiten",
+     "labels": [],
+     "produces": [
+      "KOL.2"
+     ],
+     "requires": [
+      "KOL.1",
+      "SDP.1",
+      "SST.1"
+     ],
+     "hoai": [
+      "c"
+     ],
+     "condition": null,
+     "doneWhen": "Jede Kollision ist gelöst oder hat einen Termin im Planlauf 02.",
+     "schedule": {
+      "executes": [
+       "t032"
+      ],
+      "waitsFor": [
+       "m20"
+      ],
+      "anchor": null,
+      "templateStart": "2027-03-11",
+      "templateEnd": "2027-03-24",
+      "noOwnActivity": false
+     }
+    },
+    {
+     "id": "L5.A3.AUS",
+     "title": "Ergebnis des Planlaufs 01 an die Fachplaner ausgeben (M04)",
+     "result": "Ergebnis des Planlaufs 01 bei allen Fachplanern, mit dem Auftrag für ihre abgestimmten Beiträge",
+     "checks": [
+      "Protokoll, Klärungsliste und Schnittstellenliste mit Status je Punkt",
+      "Grundlage der abgestimmten Fachbeiträge benannt (Planstand, Index), mit Liefertermin M06",
+      "Versand an alle Fachplaner dokumentiert (Datum, Verteiler, Index); Liste «Ausgaben» nachgeführt",
+      "Terminplan fortgeschrieben und beigefügt"
+     ],
+     "checkCodes": [
+      "L5.A3.AUS-01",
+      "L5.A3.AUS-02",
+      "L5.A3.AUS-03",
+      "L5.A3.AUS-04"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      "AUS",
+      "F"
+     ],
+     "psp": [
+      "03.04"
+     ],
+     "scope": "Regelfall",
+     "owner": "Projektleitung",
+     "review": "–",
+     "participants": "–",
+     "basis": "H: HOAI Anlage 10 LPH 5 c) und d). I: Ausgaberoutine.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Prüfung und Ausgabe",
+     "step": "Ausgeben",
+     "labels": [
+      "Abgabe"
+     ],
+     "produces": [
+      "A3.AUS"
+     ],
+     "requires": [
+      "KOL.2"
+     ],
+     "hoai": [
+      "c",
+      "d"
+     ],
+     "condition": null,
+     "doneWhen": "Versand an alle Fachplaner dokumentiert; M04 im Terminplan erledigt.",
+     "schedule": {
+      "executes": [
+       "m30"
+      ],
+      "waitsFor": [],
+      "anchor": null,
+      "templateStart": "2027-03-24",
+      "templateEnd": "2027-03-24",
+      "noOwnActivity": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "A4",
+   "code": "L5.A4",
+   "title": "Arbeitsstand 02 und Detailpakete",
+   "gate": "PSP 04.05 / 04.06 (M05)",
+   "kind": "Abgabe",
+   "recipient": "Fachplaner",
+   "summary": "Ausführungspläne Stand 02, Detailpakete Hülle und Innenausbau, Fenster- und Türlisten, Abgleich der Leitdetails mit der Fachplanung; interne Prüfung und Ausgabe mit M05.",
+   "plannerDescription": "Ausführungspläne Stand 02, Detailpakete Hülle und Innenausbau, Fenster- und Türlisten, Abgleich der Leitdetails mit der Fachplanung; interne Prüfung und Ausgabe mit M05.",
+   "scheduleReferences": [
+    {
+     "taskId": "m40",
+     "psp": "04.06",
+     "role": "Ausgabe",
+     "name": "M05 · Integrierter Architekturarbeitsstand 02 prüffähig",
+     "type": "milestone",
+     "date": "2027-03-30"
+    },
+    {
+     "taskId": "t044",
+     "psp": "04.05",
+     "role": "Interne Prüfung",
+     "name": "Interne Prüfung Architektur Arbeitsstand 02",
+     "type": "task",
+     "dateStart": "2027-03-22",
+     "dateEnd": "2027-03-30"
+    }
+   ],
+   "deliverables": [
+    "GRU.2",
+    "SCH.2",
+    "ANS.2",
+    "FEN.1",
+    "HUE.1",
+    "INA.1",
+    "TUE.1",
+    "LDT.2"
+   ],
+   "closingResults": [],
+   "tasks": [
+    {
+     "id": "L5.GRU.2",
+     "title": "Grundrisse 1:50 · Arbeitsstand 02",
+     "result": "Grundrisse mit den Ergebnissen des Planlaufs 01 und den Angaben zum Ausbau, Arbeitsstand 02",
+     "checks": [
+      "Ergebnisse des Planlaufs 01 eingearbeitet (Klärungsliste L5.KOL.2)",
+      "Schächte, Vorwände, Schlitze und Durchbrüche nach dem abgestimmten Stand",
+      "Ausbau angegeben: Bodenbeläge, Wandbekleidungen, abgehängte Decken, mit Verweis auf die Ausbaupläne",
+      "Einbauten und Ausstattung lagerichtig: Küche, Schränke, Sanitärgegenstände",
+      "Barrierefreiheit, wo gefordert oder vereinbart: Bewegungsflächen, Türbreiten, Schwellen",
+      "Änderungen gegenüber Arbeitsstand 01 markiert; Index und Planliste aktuell"
+     ],
+     "checkCodes": [
+      "L5.GRU.2-01",
+      "L5.GRU.2-02",
+      "L5.GRU.2-03",
+      "L5.GRU.2-04",
+      "L5.GRU.2-05",
+      "L5.GRU.2-06"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      "PLAN"
+     ],
+     "psp": [
+      "04.01"
+     ],
+     "scope": "Regelfall",
+     "owner": "Mitarbeiter/in Architektur",
+     "review": "Projektleitung",
+     "participants": "–",
+     "basis": "H: HOAI Anlage 10 LPH 5 a) bis c) (Integration der Leistungen der Fachplanung). I: Prüfpunkte.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Arbeit",
+     "step": "Erarbeiten",
+     "labels": [],
+     "produces": [
+      "GRU.2"
+     ],
+     "requires": [
+      "GRU.1",
+      "KOL.2"
+     ],
+     "hoai": [
+      "a",
+      "b",
+      "c"
+     ],
+     "condition": null,
+     "doneWhen": "Grundrisse Stand 02 vollständig; Änderungen gegenüber Arbeitsstand 01 markiert.",
+     "schedule": {
+      "executes": [
+       "t040"
+      ],
+      "waitsFor": [],
+      "anchor": null,
+      "templateStart": "2027-03-05",
+      "templateEnd": "2027-03-25",
+      "noOwnActivity": false
+     }
+    },
+    {
+     "id": "L5.SCH.2",
+     "title": "Schnitte 1:50 · Arbeitsstand 02",
+     "result": "Schnitte mit Tragwerk, Aufbauten und Trassen der Technik, Arbeitsstand 02",
+     "checks": [
+      "Tragwerk nach den Positions- und Schalplänen der Tragwerksplanung",
+      "Aufbauten nach den Leitdetails (L5.LDT.1) und den Ergebnissen des Planlaufs 01",
+      "Trassen der Technischen Ausrüstung und abgehängte Decken mit Höhen",
+      "Treppen mit Steigungen, Podesten, Geländer- und Durchgangshöhen",
+      "Änderungen gegenüber Arbeitsstand 01 markiert; Index und Planliste aktuell"
+     ],
+     "checkCodes": [
+      "L5.SCH.2-01",
+      "L5.SCH.2-02",
+      "L5.SCH.2-03",
+      "L5.SCH.2-04",
+      "L5.SCH.2-05"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      null,
+      null,
+      "PLAN"
+     ],
+     "psp": [
+      "04.01"
+     ],
+     "scope": "Regelfall",
+     "owner": "Mitarbeiter/in Architektur",
+     "review": "Projektleitung",
+     "participants": "–",
+     "basis": "H: HOAI Anlage 10 LPH 5 a) bis c). I: Prüfpunkte.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Arbeit",
+     "step": "Erarbeiten",
+     "labels": [],
+     "produces": [
+      "SCH.2"
+     ],
+     "requires": [
+      "SCH.1",
+      "LDT.1",
+      "KOL.2"
+     ],
+     "hoai": [
+      "a",
+      "b",
+      "c"
+     ],
+     "condition": null,
+     "doneWhen": "Schnitte Stand 02 vollständig; Änderungen markiert.",
+     "schedule": {
+      "executes": [
+       "t040"
+      ],
+      "waitsFor": [],
+      "anchor": null,
+      "templateStart": "2027-03-05",
+      "templateEnd": "2027-03-25",
+      "noOwnActivity": false
+     }
+    },
+    {
+     "id": "L5.ANS.2",
+     "title": "Ansichten 1:50 · Arbeitsstand 02",
+     "result": "Ansichten mit Fassadenteilung, Durchdringungen und Sonnenschutz, Arbeitsstand 02",
+     "checks": [
+      "Fassadenteilung nach der Fenster- und Außentürliste (L5.FEN.1)",
+      "Durchdringungen der Technischen Ausrüstung in Fassade und Dach: Lüftung, Abgas, Entwässerung",
+      "Sonnenschutz, Absturzsicherungen und Geländer in der Ansicht",
+      "Änderungen gegenüber Arbeitsstand 01 markiert; Index und Planliste aktuell"
+     ],
+     "checkCodes": [
+      "L5.ANS.2-01",
+      "L5.ANS.2-02",
+      "L5.ANS.2-03",
+      "L5.ANS.2-04"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      null,
+      "PLAN"
+     ],
+     "psp": [
+      "04.01"
+     ],
+     "scope": "Regelfall",
+     "owner": "Mitarbeiter/in Architektur",
+     "review": "Projektleitung",
+     "participants": "–",
+     "basis": "H: HOAI Anlage 10 LPH 5 a) und b). I: Prüfpunkte.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Arbeit",
+     "step": "Erarbeiten",
+     "labels": [],
+     "produces": [
+      "ANS.2"
+     ],
+     "requires": [
+      "ANS.1",
+      "FEN.1",
+      "KOL.2"
+     ],
+     "hoai": [
+      "a",
+      "b"
+     ],
+     "condition": null,
+     "doneWhen": "Ansichten Stand 02 vollständig; Änderungen markiert.",
+     "schedule": {
+      "executes": [
+       "t040"
+      ],
+      "waitsFor": [],
+      "anchor": null,
+      "templateStart": "2027-03-05",
+      "templateEnd": "2027-03-25",
+      "noOwnActivity": false
+     }
+    },
+    {
+     "id": "L5.FEN.1",
+     "title": "Fenster- und Außentürliste",
+     "result": "Liste aller Fenster und Außentüren mit Maßen und Anforderungen je Element",
+     "checks": [
+      "Jede Position mit Nummer aus den Grundrissen, Rohbaumaß, Öffnungsart, Material und Profil",
+      "Anforderungen je Element: Wärmeschutz, Schallschutz, Einbruchhemmung, Absturzsicherung, Barrierefreiheit",
+      "Verglasung: Sicherheitsglas, wo Anprall oder Absturz droht; Sonnenschutzglas nach dem Nachweis zum sommerlichen Wärmeschutz",
+      "Sonnenschutz ausführungsreif (aus L3.FAS.1): Art, Kasten, Führung und Antrieb, mit der Elektroplanung abgestimmt",
+      "Einbau nach Leitdetail: Lage in der Wand, Anschlussfugen, innen dichter als außen",
+      "Offene Bemusterung (Farben, Beschläge) mit Termin in der Entscheidungsliste"
+     ],
+     "checkCodes": [
+      "L5.FEN.1-01",
+      "L5.FEN.1-02",
+      "L5.FEN.1-03",
+      "L5.FEN.1-04",
+      "L5.FEN.1-05",
+      "L5.FEN.1-06"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "psp": [
+      "04.02"
+     ],
+     "scope": "Regelfall",
+     "owner": "Mitarbeiter/in Architektur",
+     "review": "Projektleitung",
+     "participants": "–",
+     "basis": "H: HOAI Anlage 10 LPH 5 a) (textliche Einzelangaben). E: DIN 18008 (Glas), DIN EN 1627 (Einbruchhemmung), RAL-Leitfaden zur Montage von Fenstern und Haustüren. I: Prüfpunkte.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Arbeit",
+     "step": "Erarbeiten",
+     "labels": [],
+     "produces": [
+      "FEN.1"
+     ],
+     "requires": [
+      "GRU.1",
+      "ANS.1",
+      "LDT.1"
+     ],
+     "hoai": [
+      "a"
+     ],
+     "condition": null,
+     "doneWhen": "Jede Position der Pläne steht in der Liste, mit allen Anforderungen.",
+     "schedule": {
+      "executes": [
+       "t041"
+      ],
+      "waitsFor": [],
+      "anchor": null,
+      "templateStart": "2027-03-05",
+      "templateEnd": "2027-03-25",
+      "noOwnActivity": false
+     }
+    },
+    {
+     "id": "L5.HUE.1",
+     "title": "Detailpaket Hülle, Fugen und Abdichtungen",
+     "result": "Ausführungsreife Details der Gebäudehülle im Maßstab 1:10 bis 1:1",
+     "checks": [
+      "Alle Punkte der Hülle aus der Detailliste gezeichnet, im Maßstab 1:10 bis 1:1 nach Bedarf",
+      "Erdberührte Bauteile: Abdichtung oder WU-Konzept, Sockel, Lichtschächte und Perimeterdämmung",
+      "Dach: Abdichtung, Gefälle, Entwässerung mit Notüberlauf, Aufkantungen und Anschlusshöhen",
+      "Fenster und Türen in der Hülle: Dämmung, innere Luftdichtheit, äußere Schlagregendichtheit, Schwellen",
+      "Fugen: Bewegungs-, Gebäudetrenn- und Anschlussfugen mit Breite und Material",
+      "Wärmebrücken der Details mit der Bauphysik abgestimmt",
+      "Spenglerarbeiten, Absturzsicherungen und Befestigungen in der Hülle festgelegt",
+      "Plankopf, Index und Datum aktuell; Planliste nachgeführt"
+     ],
+     "checkCodes": [
+      "L5.HUE.1-01",
+      "L5.HUE.1-02",
+      "L5.HUE.1-03",
+      "L5.HUE.1-04",
+      "L5.HUE.1-05",
+      "L5.HUE.1-06",
+      "L5.HUE.1-07",
+      "L5.HUE.1-08"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      "PLAN"
+     ],
+     "psp": [
+      "04.02"
+     ],
+     "scope": "Regelfall",
+     "owner": "Mitarbeiter/in Architektur",
+     "review": "Projektleitung",
+     "participants": "–",
+     "basis": "H: HOAI Anlage 10 LPH 5 b). E: DIN 18531 und Flachdachrichtlinie (Dächer), DIN 18533 (erdberührte Bauteile), WU-Richtlinie des DAfStb, DIN 4108 Beiblatt 2 (Wärmebrücken). I: Prüfpunkte.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Arbeit",
+     "step": "Erarbeiten",
+     "labels": [],
+     "produces": [
+      "HUE.1"
+     ],
+     "requires": [
+      "LDT.1",
+      "KAP.1",
+      "KOL.1"
+     ],
+     "hoai": [
+      "a",
+      "b"
+     ],
+     "condition": null,
+     "doneWhen": "Jeder Punkt der Hülle aus der Detailliste ist gezeichnet oder einer Fachplanung oder Firma zugeordnet.",
+     "schedule": {
+      "executes": [
+       "t041"
+      ],
+      "waitsFor": [],
+      "anchor": null,
+      "templateStart": "2027-03-05",
+      "templateEnd": "2027-03-25",
+      "noOwnActivity": false
+     }
+    },
+    {
+     "id": "L5.INA.1",
+     "title": "Detailpaket Innenausbau und technische Schnittstellen",
+     "result": "Ausbaupläne und Details des Innenausbaus mit den Schnittstellen zur Technischen Ausrüstung",
+     "checks": [
+      "Deckenspiegel mit Leuchten, Revisionsöffnungen, Auslässen und Rauchwarnmeldern (Leuchtenplanung aus L3.LIC.1)",
+      "Verlegepläne für Böden und Fliesen aus dem Belagsplan (L3.BOD.1): Verlegerichtung, Fugen, Übergänge, Schwellen",
+      "Wandabwicklungen der Bäder (aus L3.BAD.1) mit Fliesenraster, Armaturen, Nischen und Einbauten",
+      "Bodenaufbauten mit Estrichart und -dicke, Fußbodenheizung, Trittschalldämmung und Höhen an den Türen",
+      "Abdichtung der Nassräume nach Wassereinwirkungsklasse (DIN 18534); bodengleiche Duschen mit Gefälle",
+      "Treppen und Geländer ausführungsreif (aus L3.TRE.1): Steigung, Auftritt, Belag, Handlauf, Befestigung",
+      "Einbauten (Schreiner, Küche) mit den Anschlüssen der Technischen Ausrüstung",
+      "Plankopf, Index und Datum aktuell; Planliste nachgeführt"
+     ],
+     "checkCodes": [
+      "L5.INA.1-01",
+      "L5.INA.1-02",
+      "L5.INA.1-03",
+      "L5.INA.1-04",
+      "L5.INA.1-05",
+      "L5.INA.1-06",
+      "L5.INA.1-07",
+      "L5.INA.1-08"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      "PLAN"
+     ],
+     "psp": [
+      "04.03"
+     ],
+     "scope": "Regelfall",
+     "owner": "Mitarbeiter/in Architektur",
+     "review": "Projektleitung",
+     "participants": "–",
+     "basis": "H: HOAI Anlage 10 LPH 5 a) bis c). E: DIN 18534 (Abdichtung von Innenräumen), DIN 18560 (Estriche), DIN 18065 (Gebäudetreppen). I: Prüfpunkte.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Arbeit",
+     "step": "Erarbeiten",
+     "labels": [],
+     "produces": [
+      "INA.1"
+     ],
+     "requires": [
+      "GRU.1",
+      "KAP.1",
+      "KOL.1"
+     ],
+     "hoai": [
+      "a",
+      "b",
+      "c"
+     ],
+     "condition": null,
+     "doneWhen": "Der Ausbau ist so dargestellt, dass jedes Gewerk ein Leistungsverzeichnis daraus bekommt.",
+     "schedule": {
+      "executes": [
+       "t042"
+      ],
+      "waitsFor": [],
+      "anchor": null,
+      "templateStart": "2027-03-05",
+      "templateEnd": "2027-03-18",
+      "noOwnActivity": false
+     }
+    },
+    {
+     "id": "L5.TUE.1",
+     "title": "Innentürliste",
+     "result": "Liste aller Innentüren mit Maßen und Anforderungen je Tür",
+     "checks": [
+      "Jede Tür mit Nummer aus den Grundrissen, lichtem Durchgang, Rohbaumaß und Öffnungsrichtung",
+      "Anforderungen je Tür: Brand- und Rauchschutz, Schallschutz, Barrierefreiheit, Einbruchhemmung",
+      "Zarge, Türblatt, Oberfläche, Beschläge und Schließung festgelegt",
+      "Bodenanschluss: Schwelle oder Unterschnitt nach dem Lüftungskonzept",
+      "Elektrische Ausstattung mit der Elektroplanung abgestimmt: Öffner, Kontakte, Zutritt"
+     ],
+     "checkCodes": [
+      "L5.TUE.1-01",
+      "L5.TUE.1-02",
+      "L5.TUE.1-03",
+      "L5.TUE.1-04",
+      "L5.TUE.1-05"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "psp": [
+      "04.03"
+     ],
+     "scope": "Regelfall",
+     "owner": "Mitarbeiter/in Architektur",
+     "review": "Projektleitung",
+     "participants": "–",
+     "basis": "H: HOAI Anlage 10 LPH 5 a). E: Lüftungskonzept nach DIN 1946-6; Brand- und Rauchschutz nach dem Brandschutznachweis. I: Prüfpunkte.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Arbeit",
+     "step": "Erarbeiten",
+     "labels": [],
+     "produces": [
+      "TUE.1"
+     ],
+     "requires": [
+      "GRU.1",
+      "KAP.1"
+     ],
+     "hoai": [
+      "a"
+     ],
+     "condition": null,
+     "doneWhen": "Jede Tür der Grundrisse steht in der Liste.",
+     "schedule": {
+      "executes": [
+       "t042"
+      ],
+      "waitsFor": [],
+      "anchor": null,
+      "templateStart": "2027-03-05",
+      "templateEnd": "2027-03-18",
+      "noOwnActivity": false
+     }
+    },
+    {
+     "id": "L5.LDT.2",
+     "title": "Leitdetails mit der Fachplanung abgleichen",
+     "result": "Leitdetails, mit Tragwerk, Technischer Ausrüstung und Bauphysik abgeglichen",
+     "checks": [
+      "Mit der Tragwerksplanung abgeglichen: Auflager, Bewehrungsführung, Konsolen, thermische Trennung",
+      "Mit der Technischen Ausrüstung abgeglichen: Durchführungen, Lüftung, Leerrohre, Einbauleuchten",
+      "Von der Bauphysik bestätigt: Wärmebrücken, Luftdichtheit, Schall- und Feuchteschutz",
+      "Brandschutz an Durchdringungen und Fugen festgelegt",
+      "Widersprüche zwischen Details und Fachplänen in der Klärungsliste und gelöst"
+     ],
+     "checkCodes": [
+      "L5.LDT.2-01",
+      "L5.LDT.2-02",
+      "L5.LDT.2-03",
+      "L5.LDT.2-04",
+      "L5.LDT.2-05"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      null,
+      null,
+      "KOO"
+     ],
+     "psp": [
+      "04.04"
+     ],
+     "scope": "Regelfall",
+     "owner": "Mitarbeiter/in Architektur",
+     "review": "Projektleitung",
+     "participants": "Fachplaner",
+     "basis": "H: HOAI Anlage 10 LPH 5 b) und c). I: Prüfpunkte.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Arbeit",
+     "step": "Erarbeiten",
+     "labels": [],
+     "produces": [
+      "LDT.2"
+     ],
+     "requires": [
+      "LDT.1",
+      "HUE.1",
+      "INA.1",
+      "KOL.2"
+     ],
+     "hoai": [
+      "b",
+      "c"
+     ],
+     "condition": null,
+     "doneWhen": "Jedes Leitdetail ist mit den betroffenen Fachplanern abgeglichen.",
+     "schedule": {
+      "executes": [
+       "t043"
+      ],
+      "waitsFor": [],
+      "anchor": null,
+      "templateStart": "2027-03-15",
+      "templateEnd": "2027-03-30",
+      "noOwnActivity": false
+     }
+    },
+    {
+     "id": "L5.A4.PRF",
+     "title": "Arbeitsstand 02 intern prüfen",
+     "result": "Geprüfter Arbeitsstand 02 mit erledigten Korrekturen",
+     "checks": [
+      "Vollständig gegen Planliste und Detailliste",
+      "Pläne, Details und Listen widerspruchsfrei: Positionsnummern, Maße, Aufbauten",
+      "Ergebnisse des Planlaufs 01 nachweislich eingearbeitet",
+      "Übereinstimmung mit der Genehmigung; Änderungen, die eine Genehmigung brauchen, geklärt",
+      "Ausführbarkeit und Bauablauf plausibel: Toleranzen, Montagefolge, Zugänglichkeit",
+      "Prüfung dokumentiert (Datum, prüfende Person, Ergebnis); Korrekturen eingearbeitet und bestätigt"
+     ],
+     "checkCodes": [
+      "L5.A4.PRF-01",
+      "L5.A4.PRF-02",
+      "L5.A4.PRF-03",
+      "L5.A4.PRF-04",
+      "L5.A4.PRF-05",
+      "L5.A4.PRF-06"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      "PRF"
+     ],
+     "psp": [
+      "04.05"
+     ],
+     "scope": "Regelfall",
+     "owner": "Projektleitung",
+     "review": "Büroleitung",
+     "participants": "–",
+     "basis": "H: HOAI Anlage 10 LPH 5 a). I: Vier-Augen-Prinzip des Büros.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Prüfung und Freigabe",
+     "step": "Prüfen",
+     "labels": [],
+     "produces": [
+      "A4.PRF"
+     ],
+     "requires": [
+      "GRU.2",
+      "SCH.2",
+      "ANS.2",
+      "FEN.1",
+      "HUE.1",
+      "INA.1",
+      "TUE.1",
+      "LDT.2"
+     ],
+     "hoai": [
+      "a",
+      "b"
+     ],
+     "condition": null,
+     "doneWhen": "Korrekturen eingearbeitet und von der prüfenden Person bestätigt.",
+     "schedule": {
+      "executes": [
+       "t044"
+      ],
+      "waitsFor": [],
+      "anchor": null,
+      "templateStart": "2027-03-22",
+      "templateEnd": "2027-03-30",
+      "noOwnActivity": false
+     }
+    },
+    {
+     "id": "L5.A4.AUS",
+     "title": "Arbeitsstand 02 ausgeben (M05)",
+     "result": "Arbeitsstand 02 bei allen Fachplanern als Grundlage ihrer abgestimmten Beiträge",
+     "checks": [
+      "Paket vollständig: Pläne, Details, Fenster- und Türlisten, Detailliste, Schnittstellenliste",
+      "Im Anschreiben: Grundlage der abgestimmten Fachbeiträge bis M06",
+      "Gestalterische Freigabe durch die Büroleitung dokumentiert",
+      "Versand dokumentiert (Datum, Verteiler, Index); Liste «Ausgaben» nachgeführt",
+      "Terminplan fortgeschrieben und beigefügt"
+     ],
+     "checkCodes": [
+      "L5.A4.AUS-01",
+      "L5.A4.AUS-02",
+      "L5.A4.AUS-03",
+      "L5.A4.AUS-04",
+      "L5.A4.AUS-05"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      "AUS",
+      "AUS",
+      "F"
+     ],
+     "psp": [
+      "04.06"
+     ],
+     "scope": "Regelfall",
+     "owner": "Projektleitung",
+     "review": "Büroleitung",
+     "participants": "–",
+     "basis": "H: HOAI Anlage 10 LPH 5 c) und d). I: Ausgaberoutine.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Prüfung und Ausgabe",
+     "step": "Ausgeben",
+     "labels": [
+      "Abgabe"
+     ],
+     "produces": [
+      "A4.AUS"
+     ],
+     "requires": [
+      "A4.PRF"
+     ],
+     "hoai": [
+      "c",
+      "d"
+     ],
+     "condition": null,
+     "doneWhen": "Versand dokumentiert; M05 im Terminplan erledigt.",
+     "schedule": {
+      "executes": [
+       "m40"
+      ],
+      "waitsFor": [],
+      "anchor": null,
+      "templateStart": "2027-03-30",
+      "templateEnd": "2027-03-30",
+      "noOwnActivity": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "A5",
+   "code": "L5.A5",
+   "title": "Planlauf 02 und Prüfung durch den Auftraggeber",
+   "gate": "PSP 05.07 (M06) / 06.01 / 06.02",
+   "kind": "Abgabe",
+   "recipient": "Auftraggeber",
+   "summary": "Abgestimmte Fachbeiträge integrieren, Schlitze, Durchbrüche und Leitdetails abschließend abgleichen; der koordinierte Stand geht mit M06 zur Prüfung an den Auftraggeber, seine Hinweise und Entscheidungen werden protokolliert.",
+   "plannerDescription": "Abgestimmte Fachbeiträge integrieren, Schlitze, Durchbrüche und Leitdetails abschließend abgleichen; der koordinierte Stand geht mit M06 zur Prüfung an den Auftraggeber, seine Hinweise und Entscheidungen werden protokolliert.",
+   "scheduleReferences": [
+    {
+     "taskId": "m50",
+     "psp": "05.07",
+     "role": "Ausgabe",
+     "name": "M06 · Abgestimmte Pflicht-Fachbeiträge vollständig",
+     "type": "milestone",
+     "date": "2027-04-21"
+    },
+    {
+     "taskId": "t060",
+     "psp": "06.01",
+     "role": "Weiterer Vorgang",
+     "name": "Bauherrenprüfung · koordinierter Ausführungsstand",
+     "type": "task",
+     "dateStart": "2027-04-22",
+     "dateEnd": "2027-04-28"
+    },
+    {
+     "taskId": "t061",
+     "psp": "06.02",
+     "role": "Abschluss",
+     "name": "Offene Planungs-/Qualitätsentscheidungen protokollieren",
+     "type": "task",
+     "dateStart": "2027-04-29",
+     "dateEnd": "2027-05-05"
+    }
+   ],
+   "deliverables": [
+    "KOL.3",
+    "SDP.2",
+    "LDT.3"
+   ],
+   "closingResults": [],
+   "tasks": [
+    {
+     "id": "L5.KOL.3",
+     "title": "Planlauf 02: abgestimmte Fachbeiträge prüfen und integrieren",
+     "result": "Integrierter Planstand mit den abgestimmten Fachbeiträgen; Klärungsliste Planlauf 02",
+     "checks": [
+      "Eingang jedes abgestimmten Fachbeitrags festgehalten und gegen den Lieferumfang geprüft",
+      "Schal- und Bewehrungspläne gegen die Ausführungspläne der Architektur geprüft: Maße, Öffnungen, Höhen",
+      "Ausführungspläne der Technischen Ausrüstung gegen Schächte, Decken und Wände geprüft",
+      "Punkte aus dem Planlauf 01 erledigt; neue Kollisionen erfasst",
+      "Koordinationsbesprechung mit Protokoll; jeder offene Punkt mit Zuständigem und Termin vor der Ausgabe"
+     ],
+     "checkCodes": [
+      "L5.KOL.3-01",
+      "L5.KOL.3-02",
+      "L5.KOL.3-03",
+      "L5.KOL.3-04",
+      "L5.KOL.3-05"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      null,
+      null,
+      "KOO"
+     ],
+     "psp": [
+      "05.01",
+      "05.02",
+      "05.03",
+      "05.04",
+      "05.05"
+     ],
+     "scope": "Regelfall",
+     "owner": "Projektleitung",
+     "review": "–",
+     "participants": "Mitarbeiter/in Architektur, Fachplaner",
+     "basis": "H: HOAI Anlage 10 LPH 5 c). E: HOAI Anlage 14 LPH 5 b) (Schalpläne in Ergänzung der Ausführungspläne des Objektplaners). I: Prüfpunkte.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Arbeit",
+     "step": "Erarbeiten",
+     "labels": [],
+     "produces": [
+      "KOL.3"
+     ],
+     "requires": [
+      "KOL.2",
+      "A3.AUS",
+      "A4.AUS"
+     ],
+     "hoai": [
+      "c"
+     ],
+     "condition": null,
+     "doneWhen": "Alle Pflichtbeiträge sind integriert; jeder Restpunkt hat einen Termin vor der Ausgabe.",
+     "schedule": {
+      "executes": [
+       "t054"
+      ],
+      "waitsFor": [
+       "t050",
+       "t051",
+       "t052",
+       "t053"
+      ],
+      "anchor": null,
+      "templateStart": "2027-04-08",
+      "templateEnd": "2027-04-21",
+      "noOwnActivity": false
+     }
+    },
+    {
+     "id": "L5.SDP.2",
+     "title": "Schlitze und Durchbrüche abschließend abgleichen",
+     "result": "Endstand der Schlitz-, Durchbruchs- und Öffnungsplanung, mit Architektur und Tragwerk abgeglichen",
+     "checks": [
+      "Schlitz- und Durchbruchspläne im Endstand mit den Ausführungs- und Schalplänen abgeglichen",
+      "Nachträgliche Kernbohrungen nur mit Freigabe der Tragwerksplanung vorgesehen",
+      "Abschottungen und Abdichtungen an jeder Durchdringung festgelegt",
+      "Punkte der Schnittstellenliste zu Durchbrüchen geschlossen oder mit Termin in der Ausführung"
+     ],
+     "checkCodes": [
+      "L5.SDP.2-01",
+      "L5.SDP.2-02",
+      "L5.SDP.2-03",
+      "L5.SDP.2-04"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      null,
+      null
+     ],
+     "psp": [
+      "05.06"
+     ],
+     "scope": "Regelfall",
+     "owner": "Mitarbeiter/in Architektur",
+     "review": "Projektleitung",
+     "participants": "Fachplaner (HLS, ELT, TWP)",
+     "basis": "H: HOAI Anlage 10 LPH 5 c). I: Prüfpunkte.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Arbeit",
+     "step": "Erarbeiten",
+     "labels": [],
+     "produces": [
+      "SDP.2"
+     ],
+     "requires": [
+      "SDP.1",
+      "KOL.3"
+     ],
+     "hoai": [
+      "c"
+     ],
+     "condition": null,
+     "doneWhen": "Keine offene Durchbruchsfrage mehr ohne Termin.",
+     "schedule": {
+      "executes": [
+       "t055"
+      ],
+      "waitsFor": [],
+      "anchor": null,
+      "templateStart": "2027-04-15",
+      "templateEnd": "2027-04-21",
+      "noOwnActivity": false
+     }
+    },
+    {
+     "id": "L5.LDT.3",
+     "title": "Leitdetails abschließend abgleichen",
+     "result": "Leitdetails im Endstand, von den Fachplanern bestätigt",
+     "checks": [
+      "Bestätigung der Fachplaner zu jedem Leitdetail dokumentiert",
+      "Jedes Detail den künftigen Vergabeeinheiten zugeordnet",
+      "Details, die die Firmen in ihrer Werkplanung ausarbeiten, benannt, mit den Vorgaben der Architektur",
+      "Plankopf, Index und Datum aktuell; Planliste nachgeführt"
+     ],
+     "checkCodes": [
+      "L5.LDT.3-01",
+      "L5.LDT.3-02",
+      "L5.LDT.3-03",
+      "L5.LDT.3-04"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      null,
+      "PLAN"
+     ],
+     "psp": [
+      "05.06"
+     ],
+     "scope": "Regelfall",
+     "owner": "Mitarbeiter/in Architektur",
+     "review": "Projektleitung",
+     "participants": "Fachplaner",
+     "basis": "H: HOAI Anlage 10 LPH 5 b) und c). I: Prüfpunkte.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Arbeit",
+     "step": "Erarbeiten",
+     "labels": [],
+     "produces": [
+      "LDT.3"
+     ],
+     "requires": [
+      "LDT.2",
+      "KOL.3"
+     ],
+     "hoai": [
+      "b",
+      "c"
+     ],
+     "condition": null,
+     "doneWhen": "Jedes Leitdetail ist bestätigt und einer künftigen Vergabeeinheit zugeordnet.",
+     "schedule": {
+      "executes": [
+       "t055"
+      ],
+      "waitsFor": [],
+      "anchor": null,
+      "templateStart": "2027-04-15",
+      "templateEnd": "2027-04-21",
+      "noOwnActivity": false
+     }
+    },
+    {
+     "id": "L5.A5.AUS",
+     "title": "Koordinierten Ausführungsstand dem Auftraggeber zur Prüfung geben",
+     "result": "Prüfpaket beim Auftraggeber, mit Prüffrist und den offenen Entscheidungen",
+     "checks": [
+      "Prüfpaket: Pläne, Details, Listen und die offenen Entscheidungen mit Termin",
+      "Änderungen seit der Entwurfsplanung erläutert: was, warum, Kostenwirkung",
+      "Prüffrist und Form der Rückmeldung vereinbart und im Anschreiben genannt",
+      "Versand dokumentiert (Datum, Verteiler, Index); Liste «Ausgaben» nachgeführt",
+      "Terminplan fortgeschrieben und beigefügt"
+     ],
+     "checkCodes": [
+      "L5.A5.AUS-01",
+      "L5.A5.AUS-02",
+      "L5.A5.AUS-03",
+      "L5.A5.AUS-04",
+      "L5.A5.AUS-05"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      "AUS",
+      "AUS",
+      "F"
+     ],
+     "psp": [
+      "05.07"
+     ],
+     "scope": "Regelfall",
+     "owner": "Projektleitung",
+     "review": "Büroleitung",
+     "participants": "–",
+     "basis": "H: HOAI Anlage 10 LPH 5 a) und d). I: Ausgaberoutine; die Prüfung durch den Auftraggeber sieht der Muster-Terminplan in 06.01 vor.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Prüfung und Ausgabe",
+     "step": "Ausgeben",
+     "labels": [
+      "Abgabe"
+     ],
+     "produces": [
+      "A5.AUS"
+     ],
+     "requires": [
+      "KOL.3",
+      "SDP.2",
+      "LDT.3",
+      "A4.AUS"
+     ],
+     "hoai": [
+      "a",
+      "d"
+     ],
+     "condition": null,
+     "doneWhen": "Paket beim Auftraggeber; Prüffrist vereinbart.",
+     "schedule": {
+      "executes": [],
+      "waitsFor": [],
+      "anchor": {
+       "taskId": "m50",
+       "edge": "end"
+      },
+      "templateStart": null,
+      "templateEnd": "2027-04-21",
+      "noOwnActivity": true
+     }
+    },
+    {
+     "id": "L5.A5.ABS",
+     "title": "Prüfhinweise des Auftraggebers erfassen und Entscheidungen protokollieren",
+     "result": "Erfasste Prüfhinweise und protokollierte Entscheidungen des Auftraggebers",
+     "checks": [
+      "Jeder Prüfhinweis einzeln erfasst, bewertet und einer Person zugewiesen",
+      "Je Hinweis entschieden: Korrektur, Planungsänderung mit Mehraufwand oder Entscheidungspunkt",
+      "Entscheidungen des Auftraggebers mit Datum in der Entscheidungsliste",
+      "Offene Qualitätsentscheidungen (etwa Fliesen, Armaturen, Beläge) in der Mustermappe vorbereitet, mit spätestem Termin für die Vergabe",
+      "Kostenwirkung der Entscheidungen festgehalten",
+      "Protokoll dem Auftraggeber zur Bestätigung in Textform zugesandt"
+     ],
+     "checkCodes": [
+      "L5.A5.ABS-01",
+      "L5.A5.ABS-02",
+      "L5.A5.ABS-03",
+      "L5.A5.ABS-04",
+      "L5.A5.ABS-05",
+      "L5.A5.ABS-06"
+     ],
+     "checkBlocks": [
+      "ABS",
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "psp": [
+      "06.01",
+      "06.02"
+     ],
+     "scope": "Regelfall",
+     "owner": "Projektleitung",
+     "review": "–",
+     "participants": "Mitarbeiter/in Architektur",
+     "basis": "H: HOAI Anlage 10 LPH 5 a). I: Abschlussroutine; Office: Entscheidungsliste und Mustermappe.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Nachbereitung und Abschluss",
+     "step": "Abschließen",
+     "labels": [],
+     "produces": [
+      "A5.ABS"
+     ],
+     "requires": [
+      "A5.AUS"
+     ],
+     "hoai": [
+      "a"
+     ],
+     "condition": null,
+     "doneWhen": "Jeder Hinweis ist bewertet und zugewiesen; die Entscheidungen stehen in der Entscheidungsliste.",
+     "schedule": {
+      "executes": [
+       "t061"
+      ],
+      "waitsFor": [
+       "t060"
+      ],
+      "anchor": null,
+      "templateStart": "2027-04-29",
+      "templateEnd": "2027-05-05",
+      "noOwnActivity": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "A6",
+   "code": "L5.A6",
+   "title": "Ausgabe der Ausführungsplanung",
+   "gate": "PSP 06.04 / 06.05 / 06.06 (M07)",
+   "kind": "Abgabe",
+   "recipient": "Auftraggeber, Fachplaner, Vergabe",
+   "summary": "Pläne im Endstand, textliche Ausführungsangaben, Vollständigkeits- und Schnittstellenprüfung, Planliste final; Ausgabe der koordinierten Ausführungsplanung mit M07 und Phasenabschluss.",
+   "plannerDescription": "Pläne im Endstand, textliche Ausführungsangaben, Vollständigkeits- und Schnittstellenprüfung, Planliste final; Ausgabe der koordinierten Ausführungsplanung mit M07 und Phasenabschluss.",
+   "scheduleReferences": [
+    {
+     "taskId": "m60",
+     "psp": "06.06",
+     "role": "Ausgabe",
+     "name": "M07 · Koordinierte Ausführungsplanung zur Ausgabe bereit",
+     "type": "milestone",
+     "date": "2027-05-21"
+    },
+    {
+     "taskId": "t063",
+     "psp": "06.04",
+     "role": "Interne Prüfung",
+     "name": "Interne Vollständigkeits- und Schnittstellenprüfung",
+     "type": "task",
+     "dateStart": "2027-05-14",
+     "dateEnd": "2027-05-21"
+    },
+    {
+     "taskId": "t064",
+     "psp": "06.05",
+     "role": "Weiterer Vorgang",
+     "name": "Planliste, Planindizes und Ausgabestatus final prüfen",
+     "type": "task",
+     "dateStart": "2027-05-14",
+     "dateEnd": "2027-05-21"
+    }
+   ],
+   "deliverables": [
+    "GRU.3",
+    "SCH.3",
+    "ANS.3",
+    "TXT.1",
+    "PLI.2"
+   ],
+   "closingResults": [
+    "PAB.1"
+   ],
+   "tasks": [
+    {
+     "id": "L5.GRU.3",
+     "title": "Grundrisse 1:50 · Endstand zur Ausführung",
+     "result": "Grundrisse im Endstand der Ausführungsplanung",
+     "checks": [
+      "Prüfhinweise des Auftraggebers und Ergebnisse des Planlaufs 02 eingearbeitet",
+      "Raumstempel und Bodenbeläge mit den Entscheidungen des Auftraggebers abgeglichen",
+      "Planstatus «zur Ausführung» vorbereitet; gesetzt erst mit der Ausgabe M07",
+      "Änderungen gegenüber Arbeitsstand 02 markiert; Index und Planliste aktuell"
+     ],
+     "checkCodes": [
+      "L5.GRU.3-01",
+      "L5.GRU.3-02",
+      "L5.GRU.3-03",
+      "L5.GRU.3-04"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      null,
+      "PLAN"
+     ],
+     "psp": [
+      "06.03"
+     ],
+     "scope": "Regelfall",
+     "owner": "Mitarbeiter/in Architektur",
+     "review": "Projektleitung",
+     "participants": "–",
+     "basis": "H: HOAI Anlage 10 LPH 5 a) und b) (bis zur ausführungsreifen Lösung). I: Prüfpunkte.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Arbeit",
+     "step": "Erarbeiten",
+     "labels": [],
+     "produces": [
+      "GRU.3"
+     ],
+     "requires": [
+      "GRU.2",
+      "KOL.3",
+      "A5.ABS"
+     ],
+     "hoai": [
+      "a",
+      "b"
+     ],
+     "condition": null,
+     "doneWhen": "Grundrisse im Endstand; Übergabe an die Prüfung in L5.A6.PRF.",
+     "schedule": {
+      "executes": [
+       "t062"
+      ],
+      "waitsFor": [],
+      "anchor": null,
+      "templateStart": "2027-05-07",
+      "templateEnd": "2027-05-21",
+      "noOwnActivity": false
+     }
+    },
+    {
+     "id": "L5.SCH.3",
+     "title": "Schnitte 1:50 · Endstand zur Ausführung",
+     "result": "Schnitte im Endstand der Ausführungsplanung",
+     "checks": [
+      "Prüfhinweise und Ergebnisse des Planlaufs 02 in den Schnitten nachgeführt",
+      "Höhen und Aufbauten mit den Endständen der Fachplanung abgeglichen",
+      "Änderungen gegenüber Arbeitsstand 02 markiert; Index und Planliste aktuell"
+     ],
+     "checkCodes": [
+      "L5.SCH.3-01",
+      "L5.SCH.3-02",
+      "L5.SCH.3-03"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      "PLAN"
+     ],
+     "psp": [
+      "06.03"
+     ],
+     "scope": "Regelfall",
+     "owner": "Mitarbeiter/in Architektur",
+     "review": "Projektleitung",
+     "participants": "–",
+     "basis": "H: HOAI Anlage 10 LPH 5 a) und b). I: Prüfpunkte.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Arbeit",
+     "step": "Erarbeiten",
+     "labels": [],
+     "produces": [
+      "SCH.3"
+     ],
+     "requires": [
+      "SCH.2",
+      "KOL.3",
+      "A5.ABS"
+     ],
+     "hoai": [
+      "a",
+      "b"
+     ],
+     "condition": null,
+     "doneWhen": "Schnitte im Endstand; Übergabe an die Prüfung in L5.A6.PRF.",
+     "schedule": {
+      "executes": [
+       "t062"
+      ],
+      "waitsFor": [],
+      "anchor": null,
+      "templateStart": "2027-05-07",
+      "templateEnd": "2027-05-21",
+      "noOwnActivity": false
+     }
+    },
+    {
+     "id": "L5.ANS.3",
+     "title": "Ansichten 1:50 · Endstand zur Ausführung",
+     "result": "Ansichten im Endstand der Ausführungsplanung",
+     "checks": [
+      "Materialien und Farben nach den Entscheidungen des Auftraggebers",
+      "Fassadenteilung mit den Endständen von Fenstern, Sonnenschutz und Spenglerarbeiten abgeglichen",
+      "Änderungen gegenüber Arbeitsstand 02 markiert; Index und Planliste aktuell"
+     ],
+     "checkCodes": [
+      "L5.ANS.3-01",
+      "L5.ANS.3-02",
+      "L5.ANS.3-03"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      "PLAN"
+     ],
+     "psp": [
+      "06.03"
+     ],
+     "scope": "Regelfall",
+     "owner": "Mitarbeiter/in Architektur",
+     "review": "Projektleitung",
+     "participants": "–",
+     "basis": "H: HOAI Anlage 10 LPH 5 a) und b). I: Prüfpunkte.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Arbeit",
+     "step": "Erarbeiten",
+     "labels": [],
+     "produces": [
+      "ANS.3"
+     ],
+     "requires": [
+      "ANS.2",
+      "KOL.3",
+      "A5.ABS"
+     ],
+     "hoai": [
+      "a",
+      "b"
+     ],
+     "condition": null,
+     "doneWhen": "Ansichten im Endstand; Übergabe an die Prüfung in L5.A6.PRF.",
+     "schedule": {
+      "executes": [
+       "t062"
+      ],
+      "waitsFor": [],
+      "anchor": null,
+      "templateStart": "2027-05-07",
+      "templateEnd": "2027-05-21",
+      "noOwnActivity": false
+     }
+    },
+    {
+     "id": "L5.TXT.1",
+     "title": "Textliche Ausführungsangaben zusammenstellen",
+     "result": "Bauteil- und Materialbeschreibung je Gewerk als Grundlage der Leistungsbeschreibungen",
+     "checks": [
+      "Je Gewerk Qualitäten, Materialien, Oberflächen und Toleranzen beschrieben",
+      "Entschiedene Produkte mit Code aus Entscheidungsliste und Produktbibliothek; Offenes als Leitfabrikat mit Kriterien",
+      "Anforderungen je Bauteil aus Genehmigung, Energienachweis, Schall- und Brandschutz übernommen",
+      "Angaben den künftigen Vergabeeinheiten zugeordnet",
+      "Bei öffentlichem Auftraggeber produktneutral beschrieben",
+      "Raumbuch fortgeschrieben, nur wenn als Besondere Leistung beauftragt"
+     ],
+     "checkCodes": [
+      "L5.TXT.1-01",
+      "L5.TXT.1-02",
+      "L5.TXT.1-03",
+      "L5.TXT.1-04",
+      "L5.TXT.1-05",
+      "L5.TXT.1-06"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "psp": [
+      "06.03"
+     ],
+     "scope": "Regelfall",
+     "owner": "Mitarbeiter/in Architektur",
+     "review": "Projektleitung",
+     "participants": "–",
+     "basis": "H: HOAI Anlage 10 LPH 5 a) (zeichnerisch und textlich); Grundlage für LPH 6 b). V: Raumbuch nur als Besondere Leistung. I: Prüfpunkte.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Arbeit",
+     "step": "Erarbeiten",
+     "labels": [],
+     "produces": [
+      "TXT.1"
+     ],
+     "requires": [
+      "FEN.1",
+      "TUE.1",
+      "HUE.1",
+      "INA.1",
+      "LDT.3",
+      "A5.ABS"
+     ],
+     "hoai": [
+      "a"
+     ],
+     "condition": null,
+     "doneWhen": "Jedes Gewerk hat seine textlichen Angaben; die Leistungsverzeichnisse können beginnen.",
+     "schedule": {
+      "executes": [
+       "t062"
+      ],
+      "waitsFor": [],
+      "anchor": null,
+      "templateStart": "2027-05-07",
+      "templateEnd": "2027-05-21",
+      "noOwnActivity": false
+     }
+    },
+    {
+     "id": "L5.A6.PRF",
+     "title": "Vollständigkeit und Schnittstellen intern prüfen",
+     "result": "Geprüfte, vollständige und widerspruchsfreie Ausführungsplanung",
+     "checks": [
+      "Vollständig gegen Planliste, Detailliste und Elementlisten",
+      "Pläne, Fachpläne und Texte widerspruchsfrei",
+      "Ausführungsreif: jede Leistung so dargestellt, dass ein Leistungsverzeichnis aufgestellt werden kann",
+      "Übereinstimmung mit Genehmigung und Auflagen bestätigt",
+      "Offene Punkte mit Zuständigkeit für die LPH 6 bis 8 gesammelt",
+      "Prüfung dokumentiert (Datum, prüfende Person, Ergebnis); Korrekturen eingearbeitet und bestätigt"
+     ],
+     "checkCodes": [
+      "L5.A6.PRF-01",
+      "L5.A6.PRF-02",
+      "L5.A6.PRF-03",
+      "L5.A6.PRF-04",
+      "L5.A6.PRF-05",
+      "L5.A6.PRF-06"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      "PRF"
+     ],
+     "psp": [
+      "06.04"
+     ],
+     "scope": "Regelfall",
+     "owner": "Projektleitung",
+     "review": "Büroleitung",
+     "participants": "–",
+     "basis": "H: HOAI Anlage 10 LPH 5 a) (bis zur ausführungsreifen Lösung) und c). I: Vier-Augen-Prinzip des Büros.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Prüfung und Freigabe",
+     "step": "Prüfen",
+     "labels": [],
+     "produces": [
+      "A6.PRF"
+     ],
+     "requires": [
+      "GRU.3",
+      "SCH.3",
+      "ANS.3",
+      "TXT.1",
+      "SDP.2",
+      "LDT.3"
+     ],
+     "hoai": [
+      "a",
+      "c"
+     ],
+     "condition": null,
+     "doneWhen": "Prüfung dokumentiert; Korrekturen eingearbeitet und bestätigt.",
+     "schedule": {
+      "executes": [
+       "t063"
+      ],
+      "waitsFor": [],
+      "anchor": null,
+      "templateStart": "2027-05-14",
+      "templateEnd": "2027-05-21",
+      "noOwnActivity": false
+     }
+    },
+    {
+     "id": "L5.PLI.2",
+     "title": "Planliste, Planindizes und Ausgabestatus final prüfen",
+     "result": "Planliste im Endstand mit Index, Datum und Status jedes Plans",
+     "checks": [
+      "Jeder Plan mit aktuellem Index, Datum und Status",
+      "Status «zur Ausführung» nur für geprüfte Pläne",
+      "Verteiler und Format je Empfänger für die Ausgabe festgelegt",
+      "Ältere Stände als ungültig gekennzeichnet und archiviert"
+     ],
+     "checkCodes": [
+      "L5.PLI.2-01",
+      "L5.PLI.2-02",
+      "L5.PLI.2-03",
+      "L5.PLI.2-04"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      null,
+      null
+     ],
+     "psp": [
+      "06.05"
+     ],
+     "scope": "Regelfall",
+     "owner": "Mitarbeiter/in Architektur",
+     "review": "Projektleitung",
+     "participants": "–",
+     "basis": "H: HOAI Anlage 10 LPH 5 a). I: Bürostandard für Planliste und Index.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Arbeit",
+     "step": "Erarbeiten",
+     "labels": [],
+     "produces": [
+      "PLI.2"
+     ],
+     "requires": [
+      "PLI.1",
+      "A6.PRF"
+     ],
+     "hoai": [
+      "a"
+     ],
+     "condition": null,
+     "doneWhen": "Die Planliste zeigt für jeden Plan den gültigen Stand.",
+     "schedule": {
+      "executes": [
+       "t064"
+      ],
+      "waitsFor": [],
+      "anchor": null,
+      "templateStart": "2027-05-14",
+      "templateEnd": "2027-05-21",
+      "noOwnActivity": false
+     }
+    },
+    {
+     "id": "L5.A6.AUS",
+     "title": "Koordinierte Ausführungsplanung ausgeben (M07)",
+     "result": "Ausführungsplanung bei Auftraggeber und Fachplanern; Planstand für die Vergabe festgehalten",
+     "checks": [
+      "Ausgabe an Auftraggeber und Fachplaner mit der Planliste",
+      "Planstand für die Leistungsverzeichnisse festgehalten (Index je Plan); für den Auftraggeber als Planstand in Pages",
+      "Gestalterische und fachliche Freigabe durch die Büroleitung dokumentiert",
+      "Versand dokumentiert (Datum, Verteiler, Index); Liste «Ausgaben» nachgeführt",
+      "Terminplan fortgeschrieben, mit Ausblick auf Vergabe und Ausführung"
+     ],
+     "checkCodes": [
+      "L5.A6.AUS-01",
+      "L5.A6.AUS-02",
+      "L5.A6.AUS-03",
+      "L5.A6.AUS-04",
+      "L5.A6.AUS-05"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      "AUS",
+      "AUS",
+      "F"
+     ],
+     "psp": [
+      "06.06"
+     ],
+     "scope": "Regelfall",
+     "owner": "Projektleitung",
+     "review": "Büroleitung",
+     "participants": "–",
+     "basis": "H: HOAI Anlage 10 LPH 5 a), c) und d). I: Ausgaberoutine.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Prüfung und Ausgabe",
+     "step": "Ausgeben",
+     "labels": [
+      "Abgabe"
+     ],
+     "produces": [
+      "A6.AUS"
+     ],
+     "requires": [
+      "PLI.2",
+      "A6.PRF"
+     ],
+     "hoai": [
+      "a",
+      "c",
+      "d"
+     ],
+     "condition": null,
+     "doneWhen": "Ausgabe dokumentiert; M07 im Terminplan erledigt.",
+     "schedule": {
+      "executes": [
+       "m60"
+      ],
+      "waitsFor": [],
+      "anchor": null,
+      "templateStart": "2027-05-21",
+      "templateEnd": "2027-05-21",
+      "noOwnActivity": false
+     }
+    },
+    {
+     "id": "L5.PAB.1",
+     "title": "Phasenabschluss LPH 5: Übergang in die Vergabe",
+     "result": "Offene Punkte übergeben, Phasenwechsel im Office, Rückmeldung zur Bibliothek",
+     "checks": [
+      "Offene Punkte mit Zuständigkeit an Vergabe, Objektüberwachung und Fachplaner übergeben",
+      "Phasenwechsel im Office durchgeführt: Freigabe, offene Punkte, Kosten, Honorar, nächste Phase",
+      "Projektwissen aktualisiert: Beschlüsse und Entscheidungen der LPH 5",
+      "Angepasste oder gestrichene Prüfpunkte als Vorschlag an die Bibliothekspflege"
+     ],
+     "checkCodes": [
+      "L5.PAB.1-01",
+      "L5.PAB.1-02",
+      "L5.PAB.1-03",
+      "L5.PAB.1-04"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      null,
+      null
+     ],
+     "psp": [
+      "06.06"
+     ],
+     "scope": "Regelfall (bürointern)",
+     "owner": "Projektleitung",
+     "review": "–",
+     "participants": "–",
+     "basis": "I: Bürostandard; Office: Phasenwechsel und Projektwissen.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Arbeit",
+     "step": "Erarbeiten",
+     "labels": [],
+     "produces": [
+      "PAB.1"
+     ],
+     "requires": [
+      "A6.AUS"
+     ],
+     "hoai": [],
+     "condition": null,
+     "doneWhen": "LPH 5 im Office abgeschlossen; Vorschläge zur Bibliothek liegen vor.",
+     "schedule": {
+      "executes": [],
+      "waitsFor": [],
+      "anchor": {
+       "taskId": "m60",
+       "edge": "end"
+      },
+      "templateStart": null,
+      "templateEnd": "2027-05-21",
+      "noOwnActivity": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "A7",
+   "code": "L5.A7",
+   "title": "Fortschreibung während Vergabe und Ausführung",
+   "gate": "PSP 07.02 (M08) / 07.03 / 07.05 (M09)",
+   "kind": "Abgabe",
+   "recipient": "Firmen",
+   "summary": "Bedingt: Ausführungsplanung an die Ergebnisse der Vergabe anpassen und den Firmen übergeben (M08), Montagepläne prüfen, Rückläufe aus der Ausführung einarbeiten; Folgeplanlauf dokumentieren (M09).",
+   "plannerDescription": "Bedingt: Ausführungsplanung an die Ergebnisse der Vergabe anpassen und den Firmen übergeben (M08), Montagepläne prüfen, Rückläufe aus der Ausführung einarbeiten; Folgeplanlauf dokumentieren (M09).",
+   "scheduleReferences": [
+    {
+     "taskId": "m71",
+     "psp": "07.02",
+     "role": "Ausgabe",
+     "name": "M08 · Fortschriebenen Ausführungsstand an Unternehmen übergeben",
+     "type": "milestone",
+     "date": "2027-06-07"
+    },
+    {
+     "taskId": "t072",
+     "psp": "07.03",
+     "role": "Weiterer Vorgang",
+     "name": "Erforderliche Montage-/Werkstattpläne fachlich prüfen",
+     "type": "task",
+     "dateStart": "2027-05-24",
+     "dateEnd": "2027-06-07"
+    },
+    {
+     "taskId": "m70",
+     "psp": "07.05",
+     "role": "Abschluss",
+     "name": "M09 · Optionaler Folgeplanlauf dokumentiert",
+     "type": "milestone",
+     "date": "2027-06-14"
+    }
+   ],
+   "deliverables": [
+    "FOR.1",
+    "MWP.1",
+    "FOR.2"
+   ],
+   "closingResults": [],
+   "tasks": [
+    {
+     "id": "L5.FOR.1",
+     "title": "Ausführungsplanung an die Ergebnisse der Vergabe anpassen",
+     "result": "Ausführungsplanung auf die beauftragten Fabrikate und Systeme fortgeschrieben",
+     "checks": [
+      "Ergebnisse der Vergabe erfasst: Auftrag, angebotene Fabrikate, zugelassene Nebenangebote",
+      "Pläne und Details auf die beauftragten Fabrikate und Systeme angepasst",
+      "Änderungen mit Index und Begründung; Kostenwirkung festgehalten",
+      "Fachplaner über die Änderungen informiert"
+     ],
+     "checkCodes": [
+      "L5.FOR.1-01",
+      "L5.FOR.1-02",
+      "L5.FOR.1-03",
+      "L5.FOR.1-04"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      null,
+      null
+     ],
+     "psp": [
+      "07.01"
+     ],
+     "scope": "Bedingt: bei Fortschreibung während Vergabe und Ausführung",
+     "owner": "Mitarbeiter/in Architektur",
+     "review": "Projektleitung",
+     "participants": "Fachplaner",
+     "basis": "H: HOAI Anlage 10 LPH 5 e) (Fortschreiben der Ausführungsplanung auf Grund der gewerkeorientierten Bearbeitung während der Objektausführung). I: Prüfpunkte.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Arbeit",
+     "step": "Erarbeiten",
+     "labels": [],
+     "produces": [
+      "FOR.1"
+     ],
+     "requires": [
+      "A6.AUS"
+     ],
+     "hoai": [
+      "e"
+     ],
+     "condition": "P-FOR = ja",
+     "doneWhen": "Die Pläne stehen auf dem Stand der Aufträge; Änderungen tragen einen Index.",
+     "schedule": {
+      "executes": [
+       "t070"
+      ],
+      "waitsFor": [],
+      "anchor": null,
+      "templateStart": "2027-05-24",
+      "templateEnd": "2027-06-07",
+      "noOwnActivity": false
+     }
+    },
+    {
+     "id": "L5.A7.AUS",
+     "title": "Fortgeschriebenen Ausführungsstand an die Firmen übergeben (M08)",
+     "result": "Jede Firma hat die für sie gültigen Pläne",
+     "checks": [
+      "Jede Firma erhält nur die für ihr Gewerk gültigen Pläne mit Index",
+      "Übergabe dokumentiert (Datum, Empfänger, Index); Liste «Ausgaben» nachgeführt",
+      "Ungültige Stände bei den Firmen zurückgezogen"
+     ],
+     "checkCodes": [
+      "L5.A7.AUS-01",
+      "L5.A7.AUS-02",
+      "L5.A7.AUS-03"
+     ],
+     "checkBlocks": [
+      null,
+      "AUS",
+      null
+     ],
+     "psp": [
+      "07.02"
+     ],
+     "scope": "Bedingt: bei Fortschreibung während Vergabe und Ausführung",
+     "owner": "Projektleitung",
+     "review": "–",
+     "participants": "–",
+     "basis": "H: HOAI Anlage 10 LPH 5 c) und e). I: Ausgaberoutine.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Prüfung und Ausgabe",
+     "step": "Ausgeben",
+     "labels": [
+      "Abgabe"
+     ],
+     "produces": [
+      "A7.AUS"
+     ],
+     "requires": [
+      "FOR.1"
+     ],
+     "hoai": [
+      "c",
+      "e"
+     ],
+     "condition": "P-FOR = ja",
+     "doneWhen": "Übergabe an jede Firma dokumentiert.",
+     "schedule": {
+      "executes": [
+       "m71"
+      ],
+      "waitsFor": [],
+      "anchor": null,
+      "templateStart": "2027-06-07",
+      "templateEnd": "2027-06-07",
+      "noOwnActivity": false
+     }
+    },
+    {
+     "id": "L5.MWP.1",
+     "title": "Montagepläne der Firmen prüfen",
+     "result": "Prüfvermerk zu jedem vorgelegten Montageplan",
+     "checks": [
+      "Nur Montagepläne der vom Büro geplanten Baukonstruktionen und baukonstruktiven Einbauten; die der Technischen Ausrüstung prüft deren Fachplanung",
+      "Geprüft auf Übereinstimmung mit der Ausführungsplanung: Maße, Anschlüsse, Materialien, Oberflächen",
+      "Prüfvermerk je Plan mit Datum: freigegeben, freigegeben mit Anmerkungen oder nicht freigegeben",
+      "Im Anschreiben festgehalten: die Prüfung ersetzt nicht die Verantwortung der Firma für ihre Planung",
+      "Prüffrist nach Vertrag und Terminplan eingehalten"
+     ],
+     "checkCodes": [
+      "L5.MWP.1-01",
+      "L5.MWP.1-02",
+      "L5.MWP.1-03",
+      "L5.MWP.1-04",
+      "L5.MWP.1-05"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "psp": [
+      "07.03"
+     ],
+     "scope": "Bedingt: sobald Firmen Montagepläne vorlegen",
+     "owner": "Mitarbeiter/in Architektur",
+     "review": "Projektleitung",
+     "participants": "–",
+     "basis": "H: HOAI Anlage 10 LPH 5 f) (Überprüfen erforderlicher Montagepläne der vom Objektplaner geplanten Baukonstruktionen und baukonstruktiven Einbauten). Pläne Dritter für Anlagen, die nicht in den anrechenbaren Kosten erfasst sind, zu prüfen und anzuerkennen, ist eine Besondere Leistung. I: Prüfpunkte.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Arbeit",
+     "step": "Erarbeiten",
+     "labels": [],
+     "produces": [
+      "MWP.1"
+     ],
+     "requires": [
+      "A6.AUS"
+     ],
+     "hoai": [
+      "f"
+     ],
+     "condition": null,
+     "doneWhen": "Jeder vorgelegte Plan hat einen Prüfvermerk mit Datum.",
+     "schedule": {
+      "executes": [
+       "t072"
+      ],
+      "waitsFor": [],
+      "anchor": null,
+      "templateStart": "2027-05-24",
+      "templateEnd": "2027-06-07",
+      "noOwnActivity": false
+     }
+    },
+    {
+     "id": "L5.FOR.2",
+     "title": "Rückläufe aus der Ausführung einarbeiten",
+     "result": "Ausführungsplanung mit den Rückläufen aus der Baustelle fortgeschrieben",
+     "checks": [
+      "Rückfragen und Änderungen aus der Ausführung gesammelt: Objektüberwachung, Firmen",
+      "Pläne fortgeschrieben, mit Index an die Betroffenen verteilt",
+      "Fachplaner bei Änderungen ihres Bereichs einbezogen",
+      "Änderungen mit Kosten- oder Terminwirkung dem Auftraggeber mitgeteilt"
+     ],
+     "checkCodes": [
+      "L5.FOR.2-01",
+      "L5.FOR.2-02",
+      "L5.FOR.2-03",
+      "L5.FOR.2-04"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      null,
+      null
+     ],
+     "psp": [
+      "07.04"
+     ],
+     "scope": "Bedingt: bei Fortschreibung während Vergabe und Ausführung",
+     "owner": "Mitarbeiter/in Architektur",
+     "review": "Projektleitung",
+     "participants": "Fachplaner",
+     "basis": "H: HOAI Anlage 10 LPH 5 e). I: Prüfpunkte.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Arbeit",
+     "step": "Erarbeiten",
+     "labels": [],
+     "produces": [
+      "FOR.2"
+     ],
+     "requires": [
+      "FOR.1",
+      "MWP.1"
+     ],
+     "hoai": [
+      "e"
+     ],
+     "condition": "P-FOR = ja",
+     "doneWhen": "Jeder Rücklauf ist eingearbeitet oder beantwortet.",
+     "schedule": {
+      "executes": [
+       "t073"
+      ],
+      "waitsFor": [],
+      "anchor": null,
+      "templateStart": "2027-06-08",
+      "templateEnd": "2027-06-14",
+      "noOwnActivity": false
+     }
+    },
+    {
+     "id": "L5.A7.ABS",
+     "title": "Folgeplanlauf dokumentieren (M09)",
+     "result": "Dokumentierter Folgeplanlauf; offene Punkte bei der Objektüberwachung",
+     "checks": [
+      "Alle Ausgaben an die Firmen in der Planliste",
+      "Rückmeldungen der Firmen erfasst und zugewiesen; Entscheidungsliste aktualisiert",
+      "Offene Punkte an die Objektüberwachung (LPH 8) übergeben",
+      "Terminplan fortgeschrieben"
+     ],
+     "checkCodes": [
+      "L5.A7.ABS-01",
+      "L5.A7.ABS-02",
+      "L5.A7.ABS-03",
+      "L5.A7.ABS-04"
+     ],
+     "checkBlocks": [
+      null,
+      "ABS",
+      null,
+      "F"
+     ],
+     "psp": [
+      "07.05"
+     ],
+     "scope": "Bedingt: bei Fortschreibung während Vergabe und Ausführung",
+     "owner": "Projektleitung",
+     "review": "–",
+     "participants": "–",
+     "basis": "H: HOAI Anlage 10 LPH 5 d). I: Abschlussroutine.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Nachbereitung und Abschluss",
+     "step": "Abschließen",
+     "labels": [],
+     "produces": [
+      "A7.ABS"
+     ],
+     "requires": [
+      "A7.AUS",
+      "FOR.2"
+     ],
+     "hoai": [
+      "d"
+     ],
+     "condition": "P-FOR = ja",
+     "doneWhen": "Planlauf dokumentiert; M09 im Terminplan erledigt.",
+     "schedule": {
+      "executes": [
+       "m70"
+      ],
+      "waitsFor": [],
+      "anchor": null,
+      "templateStart": "2027-06-14",
+      "templateEnd": "2027-06-14",
+      "noOwnActivity": false
+     }
+    }
+   ]
+  }
+ ]
+}

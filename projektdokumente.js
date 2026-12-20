@@ -2230,7 +2230,8 @@ function pwSchritt(x){
     if(!fertig)knopf=werkzeugKnopf('terminplan',IM_REITER?'Terminplan anlegen':'Im Panorama: Neuer Terminplan');
   }else if(x.key==='aufgaben'){
     if(x.status==='offen')knopf='<button type="button" class="btn" data-act="pw-aufgabe" data-schritt="aufgaben">Als Aufgabe im Planner</button>';
-    if(x.bibliothek&&!fertig)mehr='<p class="meta"><a href="./app/#section=work&amp;muster='+esc(pw.nach)+'"'+(IM_REITER?' target="_top"':'')+'>Bibliothek der '+esc(PW.kurz(pw.nach))+' ansehen</a></p>';
+    // Der Muster-Planner der Phase (LPH 7 im gemeinsamen Muster LPH 6 und 7, 20.12.2026).
+    if(x.bibliothek&&!fertig)mehr='<p class="meta"><a href="./app/#section=work&amp;muster='+esc(PW.musterVon(pw.nach)||pw.nach)+'"'+(IM_REITER?' target="_top"':'')+'>Bibliothek der '+esc(PW.kurz(pw.nach))+' ansehen</a></p>';
   }else if(x.key==='abschluss'){
     if(!fertig)knopf='<button type="button" class="btn btn-primary" data-act="pw-abschluss">Ins Projektwissen</button>';
   }

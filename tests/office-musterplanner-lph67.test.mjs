@@ -60,7 +60,9 @@ test('Ansicht im Planner von Work: eigene Seite, Werkzeugkarte, Phase LPH6, ohne
   assert.match(html,/location\.replace\('\.\/app\/#section=work&muster=LPH6'\)/);
   assert.match(work,/LPH6:\{titel:'Muster-Planner · LPH 6 und 7',kurz:'Muster LPH 6 und 7',key:'__muster_lph67__',daten:'\.\/data\/muster-planner-lph67-v0\.1\.json\?v=lph67-01',art:'Schritt'\}/);
   assert.match(work,/source\.phase!==phase\|\|source\.draft!==true/);
-  assert.match(work,/musterPhase\(\)==='LPH6'\?'':'<a href="\.\.\/planner-lph3-hilfe\.html"/);
+  // Ohne Anleitung der LPH 3 (seit 20.12.2026: der Eintrag LPH6 hat keine «hilfe», musterHilfe() gibt dann nichts aus).
+  assert.match(work,/function musterHilfe\(phase\)\{\n  const M=MUSTER_PLANNER\[phase\|\|'LPH3'\];if\(!M\?\.hilfe\)return '';/);
+  assert.match(work,/\(musterHilfe\(musterPhase\(\)\)\)/);
   assert.match(work,/musterPhase\(\)==='LPH6'\?'Schritt der Vergabe':'Abgabe \/ Planungspaket'/);
   assert.match(shell,/id="officeToolsMusterPlannerVergabe" aria-label="Muster-Planner LPH 6 und 7 öffnen"/);
   assert.match(op,/getElementById\('officeToolsMusterPlannerVergabe'\)\?\.addEventListener\('click',\(\)=>\{window\.location\.href='\.\.\/muster-planner-lph67\.html'\}\)/);
