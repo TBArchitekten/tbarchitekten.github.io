@@ -17,6 +17,28 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-20 · LPH 3: «Energienachweis» statt «GEG-Nachweis» (L3.FPB.1-04) · Claude
+- Qué cambió y por qué: Gari (20.12.2026) gab das OK für den Vorschlag «Texto de LPH 3: el Prüfpunkt L3.FPB.1-04 dice «GEG-Nachweis». Propongo «Energienachweis»». Die Bezeichnung hängt so nicht am Namen des Gesetzes.
+  - Prüfpunkt L3.FPB.1-04 und sein Beispiel in der Anleitung zur Karte («Den Energienachweis bieten Bauphysik und HLS beide an …»).
+  - In der Anleitung unter «Änderungen» als Korrektur vom 20.12.2026 vermerkt. Die Fassung bleibt 0.3.6 (Entwurf), das Datum der Bibliothek ist jetzt 20.12.2026.
+  - Beim Neubauen gefunden und behoben: `scripts/lph3-bibliothek/lib.py` kannte die Hinweise von Dot vom 05.12.2026 zu L3.FPB.1-02 (Brandschutz ohne eigenes Leistungsbild, AHO Nr. 17) und L3.FPB.1-03 (Standsicherheitsnachweis bei GK 4 und 5, Typenprüfung) nicht. Sie waren nur im JSON geändert, ein Neubau hätte sie zurückgenommen. Jetzt stehen sie auch in der Quelle; der Neubau ändert nur L3.FPB.1-04 und das Datum.
+  - Der Musterabgleich schlägt der Projektleitung laufender Projekte mit dieser Karte die neue Fassung nachts vor; übernommen wird nur nach Bestätigung.
+- Archivos:
+  - `scripts/lph3-bibliothek/lib.py`, `scripts/lph3-bibliothek/build.py` (Datum);
+  - `app/data/muster-planner-lph3-v0.3.json` (neu gebaut);
+  - `scripts/muster-lph3/anleitung/de-a1-a2.mjs`, `scripts/muster-lph3/anleitung/de.mjs`, `planner-lph3-hilfe.html` (neu gebaut; `shared/codes-lph3.js` unverändert);
+  - `supabase/functions/office-muster-mcp/muster-planner-lph3.json` (Kopie);
+  - `app/work.js` (Daten `?v=lph3-038`), `app/index.html` (`work.js?v=office92`);
+  - Tests mit der Fassung von `work.js` und dem Schlüssel der Daten, bewusst angepasst.
+- Base de datos: ninguna.
+- Deploy de funciones: `office-muster-mcp` (die Kopie der Bibliothek für Dot) über `deploy-functions.yml` nach dem Merge.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` grün; der Neubau der Bibliothek ändert nur L3.FPB.1-04 und das Datum (Diff geprüft).
+- Quedó pendiente o sin probar: In den Bürovorlagen des Projektstarts steht «GEG» an sechs Stellen (Fragenliste HLS-01, HLS-13, BPH Energie; Fachplanerbedarf Bauphysik; Schnittstellen «Wärmeschutz und Energiekonzept (GEG)», «Nachweisstrategie GEG»). Nicht geändert: Vorschlag an Gari, dort dieselbe neutrale Bezeichnung.
+- Riesgos o decisiones que necesitan a Gari: die Bürovorlagen (siehe oben).
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-20 · Der Assistent liest alle Anleitungen, dazu «So arbeitet das Office» · Claude
 - Qué cambió y por qué: Gari (20.12.2026): «Agnes debería (¡) poder leer todos los Anleitungen que hay … debe de saber mejor que nadie cómo funciona todo el sistema de Office … si queremos que Agnes pueda ser proactiva y dar propuestas coherentes debe de saber cómo funciona la herramienta y los LPhs y los Terminpläne y los Kostenberechnung y todo lo que está dentro de Office». Bisher las der Assistent 9 Anleitungen; Vergabe, Planner LPH 5, Pages, LV, die Muster-Hinweise LPH 5, 6 und 7 und 8, die Bibliotheken LPH 5 und 6–7 und die Connectoren fehlten. Jetzt:
   - Liste im Office: `anleitungen.json` mit 24 Anleitungen. Der Motor (Window #383, #384) liest sie, prüft jeden Eintrag und behält sie 10 Minuten; ohne Liste gilt seine eigene, gleiche Liste.

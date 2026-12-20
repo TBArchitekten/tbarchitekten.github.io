@@ -47,7 +47,7 @@ function restoreBoard(body){
 // Muster-Planner (06.12.2026; LPH 6 und 7 seit 19.12.2026, LPH 5 seit 20.12.2026): #section=work&muster=LPH3, &muster=LPH5
 // oder &muster=LPH6, nur Ansicht. hilfe: die Anleitung mit jeder Karte und jedem Prüfpunkt (die LPH 6 und 7 hat keine).
 const MUSTER_PLANNER={
-  LPH3:{titel:'Muster-Planner · LPH 3',kurz:'Muster LPH 3',key:'__muster_lph3__',daten:'./data/muster-planner-lph3-v0.3.json?v=lph3-037',art:'Abgabe',hilfe:'planner-lph3-hilfe.html',codes:'L3'},
+  LPH3:{titel:'Muster-Planner · LPH 3',kurz:'Muster LPH 3',key:'__muster_lph3__',daten:'./data/muster-planner-lph3-v0.3.json?v=lph3-038',art:'Abgabe',hilfe:'planner-lph3-hilfe.html',codes:'L3'},
   LPH5:{titel:'Muster-Planner · LPH 5',kurz:'Muster LPH 5',key:'__muster_lph5__',daten:'./data/muster-planner-lph5-v0.1.json?v=lph5-01',art:'Abgabe',hilfe:'planner-lph5-hilfe.html',codes:'L5'},
   LPH6:{titel:'Muster-Planner · LPH 6 und 7',kurz:'Muster LPH 6 und 7',key:'__muster_lph67__',daten:'./data/muster-planner-lph67-v0.1.json?v=lph67-01',art:'Schritt'}
 };
