@@ -17,6 +17,36 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-20 · Der Assistent liest alle Anleitungen, dazu «So arbeitet das Office» · Claude
+- Qué cambió y por qué: Gari (20.12.2026): «Agnes debería (¡) poder leer todos los Anleitungen que hay … debe de saber mejor que nadie cómo funciona todo el sistema de Office … si queremos que Agnes pueda ser proactiva y dar propuestas coherentes debe de saber cómo funciona la herramienta y los LPhs y los Terminpläne y los Kostenberechnung y todo lo que está dentro de Office». Bisher las der Assistent 9 Anleitungen; Vergabe, Planner LPH 5, Pages, LV, die Muster-Hinweise LPH 5, 6 und 7 und 8, die Bibliotheken LPH 5 und 6–7 und die Connectoren fehlten. Jetzt:
+  - Liste im Office: `anleitungen.json` mit 24 Anleitungen. Der Motor (Window #383, #384) liest sie, prüft jeden Eintrag und behält sie 10 Minuten; ohne Liste gilt seine eigene, gleiche Liste.
+  - Neue Anleitung «So arbeitet das Office» (`docs/OFFICE-SYSTEM.md`), aus der Prüfung am Code für die Systemkarte:
+    - Rollen und Reiter;
+    - wie Termine, Listen, Entscheidungen, Kosten, Vergabe und Bemusterung zusammenhängen;
+    - Desktop mit Lesefassung, Projektwissen (acht Wege hinein, wer es liest), Pages (woraus die Seite besteht);
+    - was der Assistent liest, vorschlägt und noch nicht liest; Claude und Dot;
+    - was ohne Zutun läuft, mit Zeiten; wo das Team es sieht; was das Office noch nicht kann.
+    - Jeder Abschnitt passt in einen Treffer (höchstens 1800 Zeichen).
+  - Regel des Motors: vor einem Vorschlag über mehrere Werkzeuge «So arbeitet das Office» lesen. Mit deutschen Wörtern suchen: eine Frage auf Spanisch fand sonst die spanischen Notizen der Connectoren.
+  - Codes aller Bibliotheken zählen genau, auch die einer Abgabe (`L5.A5.AUS-02`, `L6.VTP.1-03`).
+  - Beim Prüfen gefunden: `docs/ESTADO.md` nannte falsche Zeiten der geplanten Aufgaben (werktags statt Di und Fr; Office-Prüfung täglich statt Mo, Mi, Fr; Codeprüfung Mo–Fr statt Di und Fr; Radar Mo/Do statt Mo; «Desktop ins Wissen» fehlte). Korrigiert nach der Liste der geplanten Aufgaben.
+- Archivos:
+  - Aus Window über `scripts/sync-window.mjs` gegen den lokalen Klon von `e6c3b32` (jede Datei gegen ihren Git-SHA geprüft; `docs/sync-window-engine-manifest.json`): `supabase/functions/_shared/office-tools.mjs`.
+  - Neu: `anleitungen.json`, `docs/OFFICE-SYSTEM.md`.
+  - Tests: `tests/office-anleitung-seiten.test.mjs` (neu: jede `*-hilfe.html` und jedes Doc steht in der Liste oder ist eine Ausnahme mit Grund; Liste besteht die Prüfung des Motors; Fragen an die neuen Anleitungen); Kommentare in `tests/planner-lph5-anleitung.test.mjs`.
+  - `docs/ESTADO.md`.
+- Base de datos: ninguna.
+- Deploy de funciones: `isabella-chat` über `deploy-functions.yml` nach dem Merge (siehe unten).
+- Cómo se probó: Window `node --test tests/*.test.mjs` 1403 (1401 grün, 2 übersprungen), CI grün; Office `node --test tests/*.test.cjs tests/*.test.mjs` 937 grün. Mit allen echten Anleitungen (1366 Abschnitte):
+  - «Wie hängen Kostenberechnung und Mustermappe zusammen?» → «So arbeitet das Office › Bemusterung»;
+  - «Wie kommt der Bauzeitenplan zustande?» → Anleitung Terminplan und Systemanleitung;
+  - `L5.GRL.1-02` → Prüfpunkt und Karte; `L6.VTP.1-03` → Anleitung Vergabe.
+- Quedó pendiente o sin probar: der erste echte Chat mit einer Frage über mehrere Werkzeuge. Der Assistent liest die Werkzeuge selbst (Kosten, Vergabe, Produkte, Mustermappe, Pages, Controlling) weiterhin nicht; das wäre der nächste Schritt im Motor.
+- Riesgos o decisiones que necesitan a Gari: keine. Eine neue Anleitung muss in `anleitungen.json` stehen; der Test verlangt es.
+- PR: #363
+
+---
+
 ### 2026-12-20 · Muster-Planner LPH 5 mit Anleitung zu jeder Karte · Claude
 - Qué cambió y por qué: Gari (20.12.2026): «El siguiente paso será hacer un Muster Planner para el LPH5, así como lo hicimos para el LPH3, también con Anleitung de cada Aufgabe … No cometas errores. No pares hasta lograrlo.»
   - Aufgabenbibliothek LPH 5 v0.1 (`scripts/lph5-bibliothek/bibliothek.mjs` → `app/data/muster-planner-lph5-v0.1.json`): 7 Abgaben nach dem Muster-Terminplan LPH 5 v0.3 (Grundlagen, Arbeitsstand 01, Planlauf 01, Arbeitsstand 02 mit Detailpaketen, Planlauf 02 mit Prüfung durch den Auftraggeber, Ausgabe, Fortschreibung bedingt), 45 Karten, 242 Prüfpunkte, 19 Ergebnisse, 8 Parameter, 6 Bausteine. Das Skript prüft Codes, Vorgänge, Ergebnisse, Zirkel, Zeitfolge gegen die Daten des Musters, alle 45 Vorgänge, keine Vorgänge Dritter als Büroarbeit, Anatomie jeder Abgabe, HOAI a) bis f), Verweise auf L5 und L3.

@@ -104,8 +104,8 @@ test('Karten im Projekt laden die Codes der LPH 5 und verlinken jede Bibliothek 
   assert.match(detail,/'<li><a href="\.\.\/'\+b\.seite\+'#'\+E\(b\.C\.anker\(c\)\)\+'" target="_blank" rel="noopener">'/);
 });
 
-// Der Assistent liest die Anleitungen mit anleitungAbschnitte und anleitungSuchen (Motor aus Window). In seine Liste
-// (OFFICE_ANLEITUNGEN) kommt sie zuerst in Window; bis dahin prüft dieser Test sie mit demselben Leser.
+// Der Assistent liest die Anleitungen mit anleitungAbschnitte und anleitungSuchen (Motor aus Window); die Anleitung LPH 5
+// steht seit 20.12.2026 in seiner Liste (anleitungen.json). Dieser Test prüft sie mit demselben Leser.
 test('Die Anleitung LPH 5 beantwortet Fragen zu einem Prüfpunkt und zu den Planläufen',()=>{
   const s={id:'planner-lph5',titel:'Anleitung Planner LPH 5 (Karten, Prüfpunkte, Codes)',pfad:'planner-lph5-hilfe.html'};
   const teile=anleitungAbschnitte(seite,s);

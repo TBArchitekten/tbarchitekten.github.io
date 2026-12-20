@@ -1,0 +1,127 @@
+{
+  "version": 1,
+  "stand": "2026-12-20",
+  "hinweis": "Die Anleitungen des Office, die der Assistent liest (office_anleitung, Motor aus Window). Neue Anleitung: hier eintragen. tests/office-anleitung-seiten.test.mjs prüft, dass jede Anleitung des Repos hier steht und lesbar ist.",
+  "anleitungen": [
+    {
+      "id": "system",
+      "titel": "So arbeitet das Office (Werkzeuge und wie sie zusammenhängen)",
+      "pfad": "docs/OFFICE-SYSTEM.md"
+    },
+    {
+      "id": "planner-lph3",
+      "titel": "Anleitung Planner LPH 3 (Karten, Prüfpunkte, Codes)",
+      "pfad": "planner-lph3-hilfe.html"
+    },
+    {
+      "id": "aufgabenbibliothek",
+      "titel": "Aufgabenbibliothek LPH 3",
+      "pfad": "docs/LPH3-AUFGABENBIBLIOTHEK-v0.3.md"
+    },
+    {
+      "id": "terminplan",
+      "titel": "Anleitung Terminplan",
+      "pfad": "terminplan-hilfe.html"
+    },
+    {
+      "id": "kostenberechnung",
+      "titel": "Anleitung Kostenberechnung",
+      "pfad": "kostenberechnung-hilfe.html"
+    },
+    {
+      "id": "nachrichten",
+      "titel": "Nachrichten",
+      "pfad": "docs/NACHRICHTEN.md"
+    },
+    {
+      "id": "projektwissen",
+      "titel": "Projektwissen",
+      "pfad": "docs/PROJEKTWISSEN.md"
+    },
+    {
+      "id": "aufgaben-woche",
+      "titel": "Aufgaben in der Woche",
+      "pfad": "docs/OFFICE-AUFGABEN-WOCHE.md"
+    },
+    {
+      "id": "musterabgleich",
+      "titel": "Musterabgleich",
+      "pfad": "docs/OFFICE-MUSTERABGLEICH.md"
+    },
+    {
+      "id": "terminplan-lph3",
+      "titel": "Muster-Terminplan LPH 3",
+      "pfad": "docs/LPH3-MUSTER-TERMINPLAN-HINWEISE.md"
+    },
+    {
+      "id": "planner-lph5",
+      "titel": "Anleitung Planner LPH 5 (Karten, Prüfpunkte, Codes)",
+      "pfad": "planner-lph5-hilfe.html"
+    },
+    {
+      "id": "aufgabenbibliothek-lph5",
+      "titel": "Aufgabenbibliothek LPH 5",
+      "pfad": "docs/LPH5-AUFGABENBIBLIOTHEK.md"
+    },
+    {
+      "id": "terminplan-lph5",
+      "titel": "Muster-Terminplan LPH 5",
+      "pfad": "docs/LPH5-MUSTER-TERMINPLAN-HINWEISE.md"
+    },
+    {
+      "id": "vergabe",
+      "titel": "Anleitung Vergabe LPH 6 und 7",
+      "pfad": "vergabe-hilfe.html"
+    },
+    {
+      "id": "aufgabenbibliothek-lph67",
+      "titel": "Aufgabenbibliothek LPH 6 und 7",
+      "pfad": "docs/LPH67-AUFGABENBIBLIOTHEK.md"
+    },
+    {
+      "id": "vergabeterminplan",
+      "titel": "Muster-Vergabeterminplan LPH 6 und 7",
+      "pfad": "docs/VERGABETERMINPLAN-MUSTER-HINWEISE.md"
+    },
+    {
+      "id": "bauzeitenplan",
+      "titel": "Muster-Bauzeitenplan LPH 8",
+      "pfad": "docs/BAUZEITENPLAN-MUSTER-HINWEISE.md"
+    },
+    {
+      "id": "lv",
+      "titel": "Leistungsverzeichnis (LV-Werkzeug und GAEB)",
+      "pfad": "docs/LV-WERKZEUG.md"
+    },
+    {
+      "id": "pages",
+      "titel": "Pages (Seite für Bauherrschaft und Fachplanung)",
+      "pfad": "docs/PAGES.md"
+    },
+    {
+      "id": "bemusterung-lph3",
+      "titel": "Muster-Planner LPH 3: Bemusterung und Kostenberechnung",
+      "pfad": "docs/LPH3-MUSTERPLANNER-BEMUSTERUNG-v01.md"
+    },
+    {
+      "id": "terminplan-assistent",
+      "titel": "Assistent im Terminplan",
+      "pfad": "docs/TERMINPLAN-ASSISTENT-v0.8.md"
+    },
+    {
+      "id": "claude-connector",
+      "titel": "Claude-Connector «TBA_Office»",
+      "pfad": "docs/OFFICE-CONNECTOR.md"
+    },
+    {
+      "id": "muster-connector",
+      "titel": "Muster-Connector (Assistent außerhalb des Office)",
+      "pfad": "docs/OFFICE-MUSTER-CONNECTOR.md"
+    },
+    {
+      "id": "avatar",
+      "titel": "Avatar des Assistenten",
+      "pfad": "docs/OFFICE-AVATAR.md"
+    }
+  ]
+}
