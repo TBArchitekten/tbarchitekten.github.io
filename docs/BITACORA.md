@@ -25,7 +25,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: Einheitstests mit dem echten Rechenkern (genaueste Kostengruppe, Gewerke, ohne Wert, leeres LV, keine Änderung am LV; Herkunft bleibt beim Speichern, Unlesbares fällt weg). Chromium: Dialog mit zwei Kostengruppen (nur Gewerk FE, 1 Position ohne Wert; ganze Kostengruppe ohne FE), nur eine übernommen, gespeichert mit Herkunft, Zeile unter den Vorgaben; ohne Kostenberechnung eine Meldung und nichts gespeichert. Alle LV-Tests in Chromium (13) grün.
 - Quedó pendiente o sin probar: mit einer echten Kostenberechnung und einem echten LV eines Projekts noch nicht benutzt.
 - Riesgos o decisiones que necesitan a Gari: keine.
-- PR: (siehe Merge)
+- PR: #372
 
 ---
 
