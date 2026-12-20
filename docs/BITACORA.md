@@ -25,7 +25,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: Aus dem gespeicherten Muster gerechnet ergibt beim Bauzeitenplan der Muster-Villa genau die Termine des Musters und bei einem anderen Bauzeitenplan genau die Termine aus dem Netz (Vorgang für Vorgang, auch der Kalender). Chromium: Anlegen im Projekt (Vorschau, Entwurf, Herkunft, Abschnitt «Terminplan», alle Termine gleich dem Muster) und ohne Bauzeitenplan (Knopf gesperrt, nichts geschrieben); Leiste: Freigeben schreibt eine Kopie mit Datum, ohne Recht oder im Muster kein Knopf, «seitdem geändert» mit dem Stand aus der Datenbank. Alle 960 Tests grün; Chromium Bauzeitenplan, Terminplan-Reiter, App-Start grün.
 - Quedó pendiente o sin probar: mit einem echten Bauzeitenplan eines Projekts noch nicht angelegt; neu rechnen nach Änderungen am Bauzeitenplan (heute nur der Hinweis).
 - Riesgos o decisiones que necesitan a Gari: welche Meilensteine nach der Freigabe Fristen sind (heute: Entscheidungen, Versand, Vorschlag, Auftrag).
-- PR: (siehe Merge)
+- PR: #371
 
 ---
 
