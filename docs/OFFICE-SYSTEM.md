@@ -404,7 +404,6 @@ Zeiten in Winterzeit.
 - **LV:** die Kostenvorgaben kommen noch nicht aus der Kostenberechnung.
 - **Mustermappe:** Entschiedenes geht noch nicht zurück in die Kostenberechnung.
 - **Pages:** Kosten aus der Kostenberechnung, Entscheidungen und Fragen, Verlauf aus dem Office, Bauablauf und Modellansicht fehlen.
-- **Anleitungen fehlen** für: Listen und Projektstart, Mustermappe, Produktbibliothek, Herstellerkatalog, Controlling, Phasenwechsel. Hier steht das Wichtigste über sie.
 - **Bibliotheken:** Dot und der Musterabgleich kennen nur die Bibliothek LPH 3. Aufgaben aus einer Bibliothek mit einem Klick anlegen fehlt. Das alte Kostenarchiv wird noch nicht im Browser eingelesen.
 - **Muster:** für LPH 1, 2, 4 und 9 gibt es noch keine.
 
@@ -421,6 +420,7 @@ Die Liste liegt im Office (`anleitungen.json`); der Assistent liest sie alle. In
   - Muster-Terminpläne LPH 3 (terminplan-lph3) und LPH 5 (terminplan-lph5);
   - Muster-Vergabeterminplan (vergabeterminplan), Muster-Bauzeitenplan (bauzeitenplan);
   - Assistent im Terminplan (terminplan-assistent).
-- Kosten und Vergabe: Kostenberechnung (kostenberechnung), Vergabe LPH 6 und 7 (vergabe), Leistungsverzeichnis (lv).
-- Projektraum: Pages (pages), Projektwissen (projektwissen), Nachrichten (nachrichten), Aufgaben in der Woche (aufgaben-woche), Musterabgleich (musterabgleich).
+- Kosten und Vergabe: Kostenberechnung (kostenberechnung), Vergabe LPH 6 und 7 (vergabe), Leistungsverzeichnis (lv), Controlling (controlling).
+- Projektraum: Pages (pages), Projektwissen (projektwissen), Nachrichten (nachrichten), Aufgaben in der Woche (aufgaben-woche), Musterabgleich (musterabgleich), Listen und Projektstart (listen), Phasenwechsel (phasenwechsel).
+- Bemusterung: Mustermappe (mustermappe), Produktbibliothek (produktbibliothek), Herstellerkatalog (herstellerkatalog).
 - Connectors und Assistent: Claude-Connector (claude-connector), Muster-Connector (muster-connector), Avatar (avatar).

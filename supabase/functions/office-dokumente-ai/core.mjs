@@ -366,6 +366,8 @@ export function kurzZeilen(art,zeilen){
 export function termineAusPlaenen(plaene){
   const out=[];
   for(const p of Array.isArray(plaene)?plaene:[]){
+    // Ein Plan im Entwurf (Bauzeitenplan, Vergabeterminplan) hat noch keine Fristen (20.12.2026).
+    if(p?.state?.project?.entwurf===true)continue;
     for(const t of Array.isArray(p?.state?.tasks)?p.state.tasks:[]){
       const start=datum(String(t?.start||"").slice(0,10)),ende=datum(String(t?.end||"").slice(0,10));
       if(!start&&!ende)continue;

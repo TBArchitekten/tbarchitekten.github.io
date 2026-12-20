@@ -216,7 +216,8 @@ test('Entwurf: nicht in den Fristen, nicht in Pages, nicht im Abgleich; frist:fa
   assert.equal(fw.fristenAus(plaene[0].state,'2027-04-01').length,0);
   assert.deepEqual(fw.fristenAus(plaene[1].state,'2027-04-01',400).map(f=>f.id),['m101']);
   assert.match(read('supabase/functions/office-mcp/office-tools.mjs'),/if\(plan\?\.state\?\.project\?\.entwurf===true\)continue;/);
-  assert.match(read('app/work.js'),/kind==='terminplan'&&r\.phase==='LPH8'\?'Bauzeitenplan'\+\(r\.state\?\.project\?\.entwurf\?' · Entwurf':''\)/);
+  // Seit 20.12.2026 heißt auch der Vergabeterminplan (LPH6) in Work so, mit «Entwurf» solange er nicht freigegeben ist.
+  assert.match(read('app/work.js'),/kind==='terminplan'&&\(r\.phase==='LPH8'\|\|r\.phase==='LPH6'\)\?\(r\.phase==='LPH8'\?'Bauzeitenplan':'Vergabeterminplan'\)\+\(r\.state\?\.project\?\.entwurf\?' · Entwurf':''\)/);
   // Seit dem Vergabeterminplan (19.12.2026) heißt LPH 6 «Vergabeterminplan»; LPH 8 bleibt «Bauzeitenplan».
   assert.match(read('app/office-projects.js'),/function phasenText\(phase\)\{return phase==='LPH8'\?'Bauzeitenplan':phase==='LPH6'\?'Vergabeterminplan':String\(phase\|\|''\)\}/);
 });

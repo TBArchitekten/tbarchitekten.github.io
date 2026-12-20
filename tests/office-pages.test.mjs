@@ -163,3 +163,11 @@ test('Seite: Gestaltung aus den Tokens, nur öffentliche Schlüssel, Anmeldung n
   assert.match(tuer,/if\(k\.art!=="pages"\)return;/,'Zugangsnachweis nur für Konten von Pages, nicht für Kolleginnen und Kollegen');
   assert.match(tuer,/const URSPRUENGE=new Set\(\["https:\/\/tbarchitekten\.github\.io"\]\);/);
 });
+
+test('Terminplan im Entwurf: in Pages nicht wählbar, die Tür zeigt ihn nur dem Büro',()=>{
+  const seite=read('pages/pages.js'),tuer=read('supabase/functions/pages-tuer/index.ts');
+  assert.match(seite,/select\('id,phase,updated_at,plan:state->project'\)/,'nur der Kopf des Plans, nicht der ganze Stand');
+  assert.match(seite,/ew&&t\.id!==s\.terminplan_id\?' disabled':''/);
+  assert.match(seite,/Entwurf, erst nach der Freigabe/);
+  assert.match(tuer,/if\(tp&&tp\.project_id===pid&&\(buero\|\|tp\.state\?\.project\?\.entwurf!==true\)\)termine=termineAus\(tp\.state,sicht\);/);
+});

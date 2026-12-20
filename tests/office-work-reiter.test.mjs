@@ -49,7 +49,7 @@ test('Reiter: Terminplan und Kostenberechnung sind Ansichten von Work, mit eigen
   assert.match(projects,/if\(typeof onCreated==='function'\)\{window\.ISABELLA_APP\?\.closeModal\?\.\(\);onCreated\(data\.id\);return\}/);
   // Nur eine Kostenberechnung «anlegen» im Rahmen; abgebrochen meldet die Seite selbst.
   assert.match(work,/e\.origin!==location\.origin\|\|e\.data\?\.tbaOfficeTool!=='abgebrochen'/);
-  for(const v of ['work.js?v=office93','shell.js?v=office86','office-projects.js?v=office77','work-polish.css?v=9','work-buckets.css?v=4'])
+  for(const v of ['work.js?v=office94','shell.js?v=office86','office-projects.js?v=office77','work-polish.css?v=9','work-buckets.css?v=4'])
     assert.ok(index.includes(v),'Version fehlt: '+v);
 });
 
@@ -227,4 +227,9 @@ test('Reiter «Vergabe»: Vergaben je Vergabeeinheit im Rahmen, über «+» wäh
   assert.match(sql,/revoke all on function private\.office_ereignis_vergabe\(\) from public, anon, authenticated;/);
   const ohneBedingungen=sql.replace(/--.*$/gm,'').replace(/alter table public\.office_(project_abschnitte|projekt_ereignisse) drop constraint office_(project_abschnitte_abschnitt|projekt_ereignisse_bereich)_check;/g,'');
   assert.doesNotMatch(ohneBedingungen,/\b(drop|truncate|delete\s+from|update\s+public)\b/i,'sonst nichts Destruktives');
+});
+
+test('Work: Vergabe- und Bauzeitenplan heißen so, ein Entwurf ist als Entwurf erkennbar',()=>{
+  const work=readFileSync(new URL('../app/work.js',import.meta.url),'utf8');
+  assert.match(work,/\(r\.phase==='LPH8'\|\|r\.phase==='LPH6'\)\?\(r\.phase==='LPH8'\?'Bauzeitenplan':'Vergabeterminplan'\)\+\(r\.state\?\.project\?\.entwurf\?' · Entwurf':''\)/);
 });

@@ -130,7 +130,8 @@ async function seite(k:Konto,pid:string){
   let termine=null;
   if(s.terminplan_id&&(buero||s.bereiche?.termine!==false)){
     const {data:tp}=await db.from("office_terminplan_instances").select("state,project_id").eq("id",s.terminplan_id).maybeSingle();
-    if(tp&&tp.project_id===pid)termine=termineAus(tp.state,sicht);
+    // Ein Plan im Entwurf ist noch nicht freigegeben: nur das Büro sieht ihn (20.12.2026).
+    if(tp&&tp.project_id===pid&&(buero||tp.state?.project?.entwurf!==true))termine=termineAus(tp.state,sicht);
   }
   await protokoll(k,pid,"seite",null,"besuch");
   return {status:200,body:{sicht,bearbeiten,projekt,
