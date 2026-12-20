@@ -17,6 +17,18 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-20 · Sechs Anleitungen: Listen und Projektstart, Mustermappe, Produktbibliothek, Herstellerkatalog, Controlling, Phasenwechsel (Lücke 8) · Claude
+- Qué cambió y por qué: Gari (20.12.2026, 21:39): «6 herramientas no tienen ninguna Anleitung … resuelve». Je Werkzeug eine Anleitung aus dem Code (Kopfkommentare, Formulare, Knöpfe, Rechte in der Datenbank), für das Team geschrieben: wozu, Ansichten, Schritte, wer was sieht und darf, Zusammenhang mit den anderen Werkzeugen, was der Assistent davon liest. In `anleitungen.json` eingetragen; der Assistent findet sie über `office_anleitung`.
+- Archivos: `docs/LISTEN-PROJEKTSTART.md`, `docs/MUSTERMAPPE.md`, `docs/PRODUKTBIBLIOTHEK.md`, `docs/HERSTELLERKATALOG.md`, `docs/CONTROLLING.md`, `docs/PHASENWECHSEL.md`, `anleitungen.json`, `tests/office-anleitung-seiten.test.mjs`, `docs/ESTADO.md`.
+- Base de datos: ninguna.
+- Deploy de funciones: ninguno (der Motor liest die Liste von der Seite).
+- Cómo se probó: Prüfung des Motors für jede Anleitung (Abschnitte, Länge je Treffer höchstens 1800 Zeichen); neuer Test mit acht Fragen aus dem Büro, die die Suche des Motors zur richtigen Anleitung führen muss; kein «Gari» in den Texten fürs Team. Jede Aussage gegen den Code geprüft (Status, Arten, Knöpfe, Sichtbarkeit).
+- Quedó pendiente o sin probar: —
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: #370
+
+---
+
 ### 2026-12-20 · Der Assistent liest die Werkzeuge eines Projekts (Lücke 2) · Claude
 - Qué cambió y por qué: Gari (20.12.2026, 21:39) gab das OK für Lücke 2 der Systemkarte («que Agnes lea las herramientas»), in der vorgeschlagenen Reihenfolge (Vorgänge der Terminpläne und Kostenberechnung; Vergabe und Kostenvergleich; Produkte und Mustermappe; Pages; Controlling zuletzt und nur mit Zugang). Bisher kannte der Assistent von den Terminplänen nur die Meilensteine und von den übrigen Werkzeugen nur, dass sich etwas geändert hat; für stimmige Vorschläge muss er ihren Inhalt kennen.
   - Motor (Window #386, `gari01234/minds@1f3a7ea7`, hierher synchronisiert): neues Lesewerkzeug `read_project_werkzeug` (nur Profil `office`, ohne Karte, Ergebnis als Daten von Kolleginnen und Kollegen); Regeln: vor Vorschlägen lesen, filtern statt alles lesen, Controlling nie mit Sätzen, Gehältern oder Stunden; in den Threads bietet er die Karte «Ins Projektwissen» von sich aus an (Threads bleiben privat). Statuszeile «🧰 … liest im Werkzeug des Projekts» (`app/ai.js`, `?v=romy9`).

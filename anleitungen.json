@@ -122,6 +122,36 @@
       "id": "avatar",
       "titel": "Avatar des Assistenten",
       "pfad": "docs/OFFICE-AVATAR.md"
+    },
+    {
+      "id": "listen",
+      "titel": "Listen und Projektstart (Klärungsliste, Entscheidungsliste, Vorlagen, Planliste …)",
+      "pfad": "docs/LISTEN-PROJEKTSTART.md"
+    },
+    {
+      "id": "mustermappe",
+      "titel": "Mustermappe (Bemusterung je Themenpaket)",
+      "pfad": "docs/MUSTERMAPPE.md"
+    },
+    {
+      "id": "produktbibliothek",
+      "titel": "Produktbibliothek (Materialien, Preise, Auswahl je Projekt)",
+      "pfad": "docs/PRODUKTBIBLIOTHEK.md"
+    },
+    {
+      "id": "herstellerkatalog",
+      "titel": "Herstellerkatalog (Firmen und Kontakte in Projekten)",
+      "pfad": "docs/HERSTELLERKATALOG.md"
+    },
+    {
+      "id": "controlling",
+      "titel": "Controlling (Honorar, Leistungsstand, Zahlungen)",
+      "pfad": "docs/CONTROLLING.md"
+    },
+    {
+      "id": "phasenwechsel",
+      "titel": "Phasenwechsel (eine Leistungsphase abschließen)",
+      "pfad": "docs/PHASENWECHSEL.md"
     }
   ]
 }

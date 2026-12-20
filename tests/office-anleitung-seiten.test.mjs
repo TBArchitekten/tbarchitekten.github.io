@@ -88,3 +88,26 @@ test('die neuen Anleitungen antworten: wie das Office zusammenhängt, was der As
   for(const t of anleitungAbschnitte(read('docs/OFFICE-SYSTEM.md'),liste0()))assert.ok(t.text.length<=1800,'Abschnitt «'+t.titel+'» passt in einen Treffer');
 });
 const liste0=()=>anleitungenAusListe(LISTE)[0];
+
+// Lücke 8 der Systemkarte (20.12.2026, Edgar: «6 herramientas no tienen ninguna Anleitung»): Listen und Projektstart,
+// Mustermappe, Produktbibliothek, Herstellerkatalog, Controlling und Phasenwechsel haben je eine Anleitung, die der
+// Assistent findet, wenn jemand fragt, wie man damit arbeitet.
+test('die sechs neuen Anleitungen: der Assistent findet sie mit den Fragen aus dem Büro',()=>{
+  const alle=anleitungenAusListe(LISTE).flatMap(s=>anleitungAbschnitte(read(s.pfad),s));
+  const quelle=(frage,n=3)=>anleitungSuchen(alle,frage,{max:n}).map(x=>x.link.replace(/^https:\/\/tbarchitekten\.github\.io\//,'').replace(/#.*$/,''));
+  for(const [frage,pfad] of [
+    ['Wie lege ich die Klärungsliste aus der Bürovorlage an?','docs/LISTEN-PROJEKTSTART.md'],
+    ['Wer darf in der Entscheidungsliste «entschieden» setzen?','docs/LISTEN-PROJEKTSTART.md'],
+    ['Wie füge ich in der Mustermappe eine Position hinzu?','docs/MUSTERMAPPE.md'],
+    ['Wie nehme ich ein Datenblatt in die Produktbibliothek auf?','docs/PRODUKTBIBLIOTHEK.md'],
+    ['Wie trage ich im Herstellerkatalog einen Kontakt ein?','docs/HERSTELLERKATALOG.md'],
+    ['Wer sieht im Controlling die Gehälter?','docs/CONTROLLING.md'],
+    ['Wie erfasse ich eine Zahlung im Controlling?','docs/CONTROLLING.md'],
+    ['Welche Schritte hat der Phasenwechsel?','docs/PHASENWECHSEL.md']
+  ])assert.ok(quelle(frage).includes(pfad),frage+' → '+quelle(frage).join(', '));
+  for(const p of ['docs/LISTEN-PROJEKTSTART.md','docs/MUSTERMAPPE.md','docs/PRODUKTBIBLIOTHEK.md','docs/HERSTELLERKATALOG.md','docs/CONTROLLING.md','docs/PHASENWECHSEL.md']){
+    const t=read(p);
+    assert.doesNotMatch(t,/\bGari\b/,p+': im Büro heißt er Edgar');
+    for(const a of anleitungAbschnitte(t,{id:'x',titel:'x',pfad:p}))assert.ok(a.text.length<=1800,p+' · «'+a.titel+'» passt in einen Treffer');
+  }
+});
