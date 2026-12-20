@@ -13,6 +13,11 @@ entrypoint = "./functions/office-terminplan-ai/index.ts"
 verify_jwt = true
 entrypoint = "./functions/office-kosten-ai/index.ts"
 
+# Was der Assistent aus den Werkzeugen eines Projekts liest (20.12.2026): mit der Sitzung der Person, nur lesen.
+[functions.office-werkzeug-lesen]
+verify_jwt = true
+entrypoint = "./functions/office-werkzeug-lesen/index.ts"
+
 [functions.office-kostenvergleich-ai]
 verify_jwt = true
 entrypoint = "./functions/office-kostenvergleich-ai/index.ts"
