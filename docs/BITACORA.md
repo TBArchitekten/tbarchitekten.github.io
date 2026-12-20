@@ -29,7 +29,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (alle grün); Chromium `office-musterplanner` (7 grün, neu: Muster LPH 5 mit 7 Buckets, 45 Karten, Anleitung und Codes, keine Schreibzugriffe); Board, Karte und Anleitung (Desktop und iPhone) in Chromium angesehen: keine Fehler, alle Sprungmarken vorhanden, Links in die Anleitung LPH 3 gültig; der Leser des Assistenten findet Prüfpunkte der LPH 5.
 - Quedó pendiente o sin probar: Karten aus der Bibliothek mit einem Klick anlegen (auch LPH 3); Musterabgleich und Muster-Connector für die LPH 5 (Connector braucht ein Deploy der Funktion); `OFFICE_ANLEITUNGEN` in Window um die Anleitung LPH 5 ergänzen; im Muster-Terminplan LPH 5 ein Vorgang für den Prüfstand an den Auftraggeber (Hinweis der Bibliothek) und der Tippfehler «Fortschriebenen» im Namen von M08.
 - Riesgos o decisiones que necesitan a Gari: die Bibliothek ist ein Entwurf zur gemeinsamen Prüfung; Prüfpunkte sind Arbeitshilfen, keine Rechtsberatung. Die Bibliothek LPH 3 nennt noch «GEG-Nachweis» (seit Juli 2026 Gebäudemodernisierungsgesetz): nicht geändert, zu entscheiden.
-- PR: (siehe Merge)
+- PR: #362
 
 ---
 
