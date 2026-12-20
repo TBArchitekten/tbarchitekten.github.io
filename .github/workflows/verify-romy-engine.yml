@@ -54,3 +54,5 @@ jobs:
         run: deno check supabase/functions/office-muster-mcp/index.ts
       - name: Type-check the nightly Wissenspflege of the Office
         run: deno check supabase/functions/office-wissen-pflege/index.ts
+      - name: Type-check the Office function that reads a project's tools for the assistant
+        run: deno check supabase/functions/office-werkzeug-lesen/index.ts

@@ -1,0 +1,335 @@
+// TBA Office · Was der Assistent aus den Werkzeugen eines Projekts liest (20.12.2026, Claude; Edgar: «Agnes debería poder
+// leer … cómo funciona la herramienta y los LPhs y los Terminpläne y los Kostenberechnung y todo lo que está dentro de
+// Office … si queremos que Agnes pueda ser proactiva y dar propuestas coherentes»; OK zur Lücke 2 der Systemkarte).
+// Bisher kannte der Assistent von Terminplänen nur die Meilensteine und von Kosten, Vergaben, Produkten, Mustermappe und
+// Pages nur, dass sich etwas geändert hat. Hier liest er ihren Inhalt, mit der Sitzung der Person: die Datenbank (RLS)
+// entscheidet, was sie sieht, genau wie im Werkzeug selbst; wer keinen Zugang zum Controlling hat, bekommt nichts davon.
+// Nur lesen. Nie Gehälter, Kalkulationssätze oder Stunden einzelner Personen (Leitfaden «Was darf ins TBA Office?»; im
+// Office wird niemand einzeln gemessen). Was zurückkommt, ist knapp: Summen, Stände, Listen mit Grenzen und dem Hinweis,
+// wie man enger sucht. Gerechnet wird mit den Kernen der Werkzeuge (Kostenberechnung, Kostenvergleich, LV), nie nachgebaut.
+import { fold, pickByName } from "../_shared/office-tools.mjs";
+
+export const VERSION = 'werkzeug-lesen-1';
+export const WERKZEUGE = Object.freeze(['terminplan', 'kostenberechnung', 'kostenvergleich', 'vergabe', 'produkte', 'hersteller',
+  'mustermappe', 'pages', 'controlling']);
+export const GRENZEN = Object.freeze({ vorgaenge: 120, positionen: 120, produkte: 80, hersteller: 60, punkte: 60, vergaben: 30,
+  zeilen: 60, zahlungen: 40, zeichen: 60000 });
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const s = (t, n) => String(t ?? '').replace(/\s+/gu, ' ').trim().slice(0, n);
+const tag = x => /^\d{4}-\d{2}-\d{2}/.test(String(x || '')) ? String(x).slice(0, 10) : '';
+const woerter = q => fold(q).split(' ').filter(w => w.length > 1).slice(0, 8);
+const trifft = (text, ws) => { const t = ' ' + fold(text) + ' '; return !ws.length || ws.every(w => t.includes(w)); };
+const geld = cent => cent === null || cent === undefined ? null : (Number(cent) / 100).toFixed(2);
+const zahlText = x => x === null || x === undefined || x === '' ? '' : String(x).slice(0, 20);
+function kompakt(o) {
+  const r = {};
+  for (const [k, v] of Object.entries(o)) {
+    if (v === '' || v === null || v === undefined || (Array.isArray(v) && !v.length)) continue;
+    if (v && typeof v === 'object' && !Array.isArray(v) && !Object.keys(v).length) continue;
+    r[k] = v;
+  }
+  return r;
+}
+function muss(res, was) {
+  if (res?.error) throw new Error('lesen_' + was);
+  return res?.data;
+}
+
+// ---------- Terminplan: alle Vorgänge, nicht nur die Meilensteine ----------
+const ERLEDIGT = /^(abgeschlossen|erledigt|fertig)$/iu;
+const AT = n => (n > 0 ? '+' : '') + n + ' AT';
+export function terminplanVorgaenge(instanz, { suche = '', von = '', bis = '', nur_offen = false, grenze = GRENZEN.vorgaenge } = {}) {
+  const st = instanz?.state || {}, p = st.project || {};
+  const gruppen = new Map((Array.isArray(st.groups) ? st.groups : []).map(g => [g.id, g]));
+  const alle = Array.isArray(st.tasks) ? st.tasks : [];
+  const ws = woerter(suche);
+  const imFenster = t => (!von || String(t.end || t.start || '') >= von) && (!bis || String(t.start || '') <= bis);
+  const offen = t => !ERLEDIGT.test(String(t.status || '')) && Number(t.progress || 0) < 100;
+  const treffer = alle.filter(t => imFenster(t) && (!nur_offen || offen(t))
+    && trifft([t.id, t.name, t.owner, t.gewerk, gruppen.get(t.group)?.name, gruppen.get(t.group)?.wbs, t.note].join(' '), ws));
+  const zeige = treffer.slice(0, grenze).map(t => {
+    const g = gruppen.get(t.group);
+    const deps = Array.isArray(t.dependencies) && t.dependencies.length ? t.dependencies : t.pred ? [{ pred: t.pred, rel: t.rel, lagDays: t.lagDays }] : [];
+    return kompakt({ id: s(t.id, 20), psp: s(g?.wbs, 12), gruppe: s(g?.name, 120), name: s(t.name, 200),
+      art: t.type === 'milestone' ? 'Meilenstein' : 'Vorgang', start: tag(t.start), ende: tag(t.end),
+      dauer_at: t.type !== 'milestone' && Number.isFinite(Number(t.durationAT)) ? Number(t.durationAT) : null,
+      status: s(t.status, 40), fortschritt: Number(t.progress) || null, verantwortlich: s(t.owner, 80), gewerk: s(t.gewerk, 20),
+      bauherrschaft: t.bauherr === true ? true : null, optional: t.optional === true ? true : null, kritisch: t.critical === true ? true : null,
+      notiz: s(t.note, 300),
+      vorgaenger: deps.slice(0, 6).filter(d => d?.pred).map(d => s(d.pred, 20) + ' ' + (s(d.rel, 3) || 'EA') + (Number(d.lagDays) ? ' ' + AT(Number(d.lagDays)) : '')) });
+  });
+  // Ein Vergabeterminplan im Entwurf (20.12.2026) ist noch nicht freigegeben: seine Meilensteine sind keine Fristen.
+  const entwurf = p.entwurf === true;
+  return kompakt({ phase: s(instanz?.phase, 12), plan: s(p.name, 160), art: p.planArt === 'vergabeterminplan' ? 'Vergabeterminplan' : '',
+    entwurf: entwurf || null, beginn: tag(p.start), ende: tag(p.end),
+    stand: kompakt({ datum: tag(p.standDate), name: s(p.standLabel, 80) }), geaendert_am: tag(instanz?.updated_at),
+    vorgaenge_gesamt: alle.length, offen: alle.filter(offen).length, treffer: treffer.length, vorgaenge: zeige,
+    hinweis: [entwurf ? 'Entwurf: noch nicht freigegeben; die Termine sind noch keine Fristen.' : '',
+      treffer.length > zeige.length ? 'Mehr Vorgänge passen: mit suche, von/bis oder nur_offen enger suchen.' : ''].filter(Boolean).join(' ') });
+}
+
+// ---------- Kostenberechnung: Summen je Kostengruppe, was fehlt, Positionen nur für eine Kostengruppe ----------
+export function kostenUeberblick(instanz, { R, kostenKontext, kg = '', projekt = '' } = {}) {
+  const st = instanz?.state || {};
+  const bereich = String(kg || '').replace(/\D/gu, '').slice(0, 3);
+  const stamm = bereich.replace(/0+$/u, '');
+  const k = kostenKontext(st, R, { projekt, auswahl: bereich ? { kg: bereich } : {} });
+  const ebene = x => String(x).replace(/0+$/u, '').length;
+  const katalog = (k.katalog || []).filter(x => bereich ? String(x.kg).startsWith(stamm) : ebene(x.kg) <= 2);
+  const alle = bereich ? (k.positionen || []).filter(p => String(p.kg || '').startsWith(stamm)) : [];
+  const positionen = alle.slice(0, GRENZEN.positionen);
+  return kompakt({ phase: s(instanz?.phase, 12), geaendert_am: tag(instanz?.updated_at), norm: k.norm, kostenstand: k.kostenstand,
+    summe: k.summe, grundlagen: k.grundlagen, vergleich_kostenschaetzung: k.vergleich, was_fehlt: (k.was_fehlt || []).slice(0, 25),
+    kostengruppen: katalog, positionen,
+    hinweis: !bereich ? 'Positionen gibt es mit kg (z. B. 300 oder 334) für diesen Bereich.'
+      : alle.length > positionen.length || k.weitere_positionen ? 'Nicht alle Positionen gezeigt: mit einer genaueren Kostengruppe (z. B. 334) lesen.' : '' });
+}
+
+// ---------- Vergabe: je Vergabeeinheit LV, Kostenkontrolle, Angebote, Termine, Vorschlag ----------
+const angebotsWert = a => { const x = a?.gaeb?.summen || {}; for (const k of ['nachNachlass', 'netto', 'total']) if (x[k] !== null && x[k] !== undefined && x[k] !== '') return Number(x[k]);
+  const v = a?.gaeb?.summe; return v === null || v === undefined || v === '' ? null : Number(v); };
+export function vergabeUeberblick(v, L) {
+  const st = v?.state || {}, lv = st.lv || {}, vg = st.vergabe || {};
+  const r = L.rechne(lv);
+  const kontrolle = L.kostenkontrolle(lv, lv.kostenvorgaben && typeof lv.kostenvorgaben === 'object' ? lv.kostenvorgaben : {})
+    .filter(x => x.vorgabeCent !== null || x.lvCent > 0n).slice(0, 25)
+    .map(x => kompakt({ kg: x.kg, lv_netto: geld(x.lvCent), vorgabe_netto: geld(x.vorgabeCent), abweichung_netto: geld(x.abweichungCent), abweichung_prozent: x.prozent }));
+  const zaehle = bs => (Array.isArray(bs) ? bs : []).reduce((n, b) => n + (Array.isArray(b?.positionen) ? b.positionen.length : 0) + zaehle(b?.bereiche), 0);
+  const werte = (Array.isArray(st.angebote) ? st.angebote : []).map(a => ({ a, w: angebotsWert(a) }));
+  const reihe = werte.filter(x => Number.isFinite(x.w)).sort((x, y) => x.w - y.w);
+  const angebote = werte.map(({ a, w }) => {
+    const g = a?.gaeb || {}, su = g.summen || {};
+    return kompakt({ bieter: s(g.bieter?.name, 120), ort: s(g.bieter?.ort, 80), datum: tag(g.datum), summe: zahlText(g.summe),
+      netto: zahlText(su.netto), nachlass_prozent: zahlText(su.nachlassProzent), nach_nachlass: zahlText(su.nachNachlass), brutto: zahlText(su.brutto),
+      rang: Number.isFinite(w) ? reihe.findIndex(x => x.a === a) + 1 : null,
+      hinweise: (Array.isArray(a?.warnungen) ? a.warnungen : []).slice(0, 3).map(t => s(t, 160)) });
+  });
+  return kompakt({ ve: s(v?.ve || lv.ve, 20), titel: s(v?.titel || lv.titel, 160), geaendert_am: tag(v?.updated_at),
+    aufgestellt_von: lv.herkunft?.art === 'fachplanung' ? 'Fachplanung ' + s(lv.herkunft.disziplin, 60) + (lv.herkunft.buero ? ' (' + s(lv.herkunft.buero, 120) + ')' : '') : 'Büro',
+    lv: kompakt({ stand: tag(lv.stand), positionen: zaehle(lv.bereiche), ohne_preis: r.ohnePreis || null,
+      summe_netto: r.nettoCent > 0n ? geld(r.nettoCent) : null, bedarfspositionen_netto: r.bedarfCent > 0n ? geld(r.bedarfCent) : null,
+      kostenkontrolle: kontrolle }),
+    angebote, rangfolge: reihe.length ? 'nach Angebotssumme (nach Nachlass, sonst netto), aus den Angebotsdateien' : '',
+    termine: kompakt(Object.fromEntries(Object.entries(vg.termine || {}).filter(([k, w]) => k !== 'uhrzeit' && tag(w)).map(([k, w]) => [k, tag(w)]))),
+    verfahren: s(vg.angaben?.verfahren, 200),
+    vorschlag: kompakt({ bieter: s(vg.vorschlagName, 160), begruendung: s(vg.begruendung, 800) }),
+    kostenvergleich_verbunden: UUID.test(String(vg.kostenvergleich || '')) ? true : null,
+    entscheidungsliste: Number(vg.entscheidung?.nr) > 0 ? 'E-' + String(vg.entscheidung.nr).padStart(2, '0') : '' });
+}
+
+// ---------- Mustermappe: Mappen, Positionen, Varianten und was entschieden ist ----------
+export function mustermappenUeberblick(zeilen = []) {
+  const byId = new Map(zeilen.map(z => [z.id, z]));
+  const variante = o => kompakt({ id: s(o.id, 4), name: s(o.muster_name || o.muster_produkt?.name || o.text, 160), hersteller: s(o.muster_produkt?.hersteller, 80),
+    serie: s(o.muster_produkt?.serie, 80), kennwert: s(o.kennwert, 60) });
+  const punkt = z => {
+    const d = z?.daten || {}, m = d.muster || {};
+    return kompakt({ vorlage: String(Number(z?.nr) || 0).padStart(2, '0'), code: s(m.code, 20), bezeichnung: s(m.bezeichnung || d.thema, 160),
+      zonen: s(m.zonen, 160), kosten: s(m.kosten, 80), status: s(d.status, 40), frage: s(d.frage, 300), empfehlung: s(d.empfehlung, 300),
+      entscheidung: s(d.entscheidung, 300), entschieden_am: tag(d.entschieden_am), entscheider: s(d.entscheider, 80),
+      varianten: (Array.isArray(d.optionen) ? d.optionen : []).filter(o => o && typeof o === 'object' && (s(o.text, 9) || s(o.produkt_id, 9))).slice(0, 8).map(variante) });
+  };
+  const mappen = zeilen.filter(z => z?.daten?.form === 'mustermappe').map(z => {
+    const d = z.daten || {};
+    const punkte = (Array.isArray(d.punkte) ? d.punkte : []).map(id => byId.get(id)).filter(Boolean).slice(0, GRENZEN.punkte).map(punkt);
+    return kompakt({ titel: s(d.titel, 160), themenpaket: s(d.themenpaket, 80), status: s(d.status, 40), termin: tag(d.besprechung_am),
+      vorgelegt_am: tag(d.vorgelegt_am), punkte, offen: punkte.filter(p => !p.entscheidung).length || null });
+  });
+  return { mappen };
+}
+
+// ---------- Lesen ----------
+const label = p => [p?.number, p?.name].filter(Boolean).join(' · ');
+async function projekt(sb, ref) {
+  if (!s(ref, 120)) return { fehler: 'project_required' };
+  const alle = muss(await sb.from('office_projects').select('id,number,name').eq('status', 'aktiv').limit(300), 'projekte') || [];
+  const m = pickByName(ref, alle, x => [x.name, x.number, [x.number, x.name].filter(Boolean).join(' ')]);
+  if (m.status === 'ok') return { p: m.item };
+  return { fehler: m.status === 'ambiguous' ? 'project_ambiguous' : 'project_not_found',
+    kandidaten: [...new Set([...(m.items || []), ...alle])].slice(0, 12).map(label) };
+}
+
+/**
+ * @param {any} sb Client mit der Sitzung der Person (RLS).
+ * @param {any} a {werkzeug, project, phase?, suche?, von?, bis?, nur_offen?, kg?, ve?}
+ * @param {{R?:any, K?:any, L?:any, kostenKontext?:Function, vergleichKontext?:Function}} deps Rechenkerne der Werkzeuge.
+ */
+export async function werkzeugLesen(sb, a = {}, deps = {}) {
+  const werkzeug = String(a?.werkzeug || '').toLowerCase().trim();
+  if (!WERKZEUGE.includes(werkzeug)) return { status: 'werkzeug_unbekannt', werkzeuge: WERKZEUGE };
+  const pr = await projekt(sb, a?.project);
+  if (pr.fehler) return { status: pr.fehler, kandidaten: pr.kandidaten, guidance: 'Ask which project is meant; do not guess.' };
+  const P = pr.p, kopf = { status: 'ok', werkzeug, projekt: label(P) };
+  const ws = woerter(a?.suche);
+
+  if (werkzeug === 'terminplan') {
+    const rows = muss(await sb.from('office_terminplan_instances').select('id,phase,state,updated_at').eq('project_id', P.id).eq('is_archived', false)
+      .order('phase', { ascending: true }).limit(12), 'terminplan') || [];
+    const phase = fold(a?.phase).replace(/\s/gu, '').replace(/^(lph|lp|phase)/u, '');
+    const plaene = rows.filter(r => !phase || fold(r.phase).replace(/\s/gu, '').replace(/^(lph|lp|phase)/u, '') === phase);
+    if (!plaene.length) return { ...kopf, status: rows.length ? 'phase_nicht_gefunden' : 'kein_terminplan', phasen: rows.map(r => r.phase) };
+    return { ...kopf, plaene: plaene.map(r => terminplanVorgaenge(r, { suche: a?.suche, von: tag(a?.von), bis: tag(a?.bis), nur_offen: a?.nur_offen === true,
+      grenze: Math.max(20, Math.floor(GRENZEN.vorgaenge / plaene.length)) })) };
+  }
+
+  if (werkzeug === 'kostenberechnung') {
+    if (!deps.R || typeof deps.kostenKontext !== 'function') return { ...kopf, status: 'nicht_verfuegbar' };
+    const rows = muss(await sb.from('office_kosten_instances').select('id,phase,state,updated_at').eq('project_id', P.id).eq('is_archived', false)
+      .order('updated_at', { ascending: false }).limit(4), 'kosten') || [];
+    if (!rows.length) return { ...kopf, status: 'keine_kostenberechnung', guidance: 'The project has no Kostenberechnung yet (or the member cannot read it). Never guess costs.' };
+    const kg = String(a?.kg || '').replace(/\D/gu, '').slice(0, 3);
+    return { ...kopf, kostenberechnungen: rows.map(r => {
+      try { return kostenUeberblick(r, { ...deps, kg, projekt: label(P) }); }
+      catch (e) { return { phase: s(r.phase, 12), fehler: /too_large/u.test(String(e?.message)) ? 'Zu viele Positionen zum Lesen; bitte im Werkzeug ansehen.' : 'nicht lesbar' }; }
+    }) };
+  }
+
+  if (werkzeug === 'kostenvergleich') {
+    if (!deps.R || !deps.K || typeof deps.vergleichKontext !== 'function') return { ...kopf, status: 'nicht_verfuegbar' };
+    const rows = muss(await sb.from('office_kostenvergleiche').select('id,titel,state,updated_at').eq('project_id', P.id).eq('is_archived', false)
+      .order('updated_at', { ascending: false }).limit(20), 'kostenvergleich') || [];
+    if (!rows.length) return { ...kopf, status: 'kein_kostenvergleich' };
+    const passend = rows.filter(r => trifft(r.titel, ws));
+    const liste = rows.map(r => ({ titel: s(r.titel, 160), geaendert_am: tag(r.updated_at) }));
+    if (!passend.length) return { ...kopf, status: 'nicht_gefunden', vergleiche: liste };
+    if (passend.length > 1 && !ws.length) return { ...kopf, vergleiche: liste, hinweis: 'Mehrere Kostenvergleiche: mit suche (Titel) einen wählen.' };
+    // Die Kostenberechnung des Projekts wie im Assistenten des Kostenvergleichs: die im Vergleich gemerkte, sonst die zuletzt geänderte.
+    const kobeRows = muss(await sb.from('office_kosten_instances').select('id,state,updated_at').eq('project_id', P.id).eq('is_archived', false)
+      .order('updated_at', { ascending: false }).limit(4), 'kosten') || [];
+    return { ...kopf, vergleiche: liste, inhalt: passend.slice(0, 3).map(r => {
+      try {
+        const gemerkt = UUID.test(String(r.state?.kostenberechnung || '')) ? kobeRows.find(k => k.id === r.state.kostenberechnung) : null;
+        const kobe = (gemerkt || kobeRows[0])?.state || null;
+        const rechnung = deps.K.rechne(r.state, { R: deps.R, kobe });
+        const c = deps.vergleichKontext({ stand: r.state, rechnung, kobe, R: deps.R, projekt: label(P) });
+        return kompakt({ titel: s(r.titel, 160), vergleich: c.vergleich, bieter: c.bieter, summen: c.summen, zeilen: (c.zeilen || []).slice(0, GRENZEN.zeilen), vergabe: c.vergabe });
+      } catch { return { titel: s(r.titel, 160), fehler: 'nicht lesbar' }; }
+    }) };
+  }
+
+  if (werkzeug === 'vergabe') {
+    if (!deps.L) return { ...kopf, status: 'nicht_verfuegbar' };
+    const rows = muss(await sb.from('office_vergaben').select('id,titel,ve,state,updated_at').eq('project_id', P.id).eq('is_archived', false)
+      .order('ve', { ascending: true }).limit(GRENZEN.vergaben), 'vergaben') || [];
+    if (!rows.length) return { ...kopf, status: 'keine_vergabe' };
+    const ve = s(a?.ve, 20).replace(/^ve\s*/iu, '');
+    const passend = rows.filter(r => (!ve || String(r.ve) === ve || String(Number(r.ve)) === String(Number(ve))) && trifft(r.titel + ' ' + r.ve, ws));
+    if (!passend.length) return { ...kopf, status: 'nicht_gefunden', vergaben: rows.map(r => 'VE ' + r.ve + ' · ' + r.titel) };
+    return { ...kopf, vergaben: passend.map(r => { try { return vergabeUeberblick(r, deps.L); } catch { return { ve: s(r.ve, 20), titel: s(r.titel, 160), fehler: 'nicht lesbar' }; } }) };
+  }
+
+  if (werkzeug === 'produkte') {
+    const v = muss(await sb.from('office_produkt_verwendungen').select('id,produkt_id,code,status,raeume,menge,einheit,notiz,updated_at')
+      .eq('projekt_id', P.id).neq('status', 'verworfen').limit(300), 'verwendungen') || [];
+    if (!v.length) return { ...kopf, status: 'keine_produkte', guidance: 'No product of the Produktbibliothek is assigned to this project yet.' };
+    const ids = [...new Set(v.map(x => x.produkt_id))];
+    const [pr2, preise] = await Promise.all([
+      sb.from('office_produkte').select('id,name,hersteller,serie,kategorie,typ,status,farbe').in('id', ids).limit(400),
+      sb.from('office_produkt_preise').select('produkt_id,projekt_id,art,betrag,einheit,stand,kg,quelle').in('produkt_id', ids).order('stand', { ascending: false }).limit(800)
+    ]);
+    const produkte = new Map((muss(pr2, 'produkte') || []).map(p => [p.id, p]));
+    const preisJe = new Map();
+    for (const q of muss(preise, 'preise') || []) { if (!preisJe.has(q.produkt_id)) preisJe.set(q.produkt_id, []); preisJe.get(q.produkt_id).push(q); }
+    const liste = v.map(x => {
+      const p = produkte.get(x.produkt_id) || {};
+      const qs = (preisJe.get(x.produkt_id) || []).slice().sort((a2, b2) => (b2.projekt_id === P.id) - (a2.projekt_id === P.id));
+      return kompakt({ code: s(x.code, 20), produkt: s(p.name, 160), hersteller: s(p.hersteller, 120), serie: s(p.serie, 80), kategorie: s(p.kategorie, 80),
+        status: s(x.status, 30), raeume: s(x.raeume, 200), menge: zahlText(x.menge), einheit: s(x.einheit, 10), farbe: s(p.farbe, 60), notiz: s(x.notiz, 200),
+        preise: qs.slice(0, 3).map(q => kompakt({ art: s(q.art, 20), betrag: zahlText(q.betrag), einheit: s(q.einheit, 10), stand: tag(q.stand), kg: s(q.kg, 3),
+          fuer: q.projekt_id === P.id ? 'dieses Projekt' : q.projekt_id ? 'anderes Projekt' : 'allgemein' })) });
+    }).filter(x => trifft(Object.values(x).map(y => typeof y === 'string' ? y : '').join(' '), ws));
+    return { ...kopf, produkte_gesamt: v.length, produkte: liste.slice(0, GRENZEN.produkte),
+      ...(liste.length > GRENZEN.produkte ? { hinweis: 'Mehr Produkte: mit suche enger suchen.' } : {}) };
+  }
+
+  if (werkzeug === 'hersteller') {
+    const k = muss(await sb.from('office_hersteller_kontakte').select('hersteller_id,art,datum,notiz,created_at').eq('projekt_id', P.id)
+      .order('datum', { ascending: false }).limit(200), 'kontakte') || [];
+    if (!k.length) return { ...kopf, status: 'keine_hersteller', guidance: 'No manufacturer contact is recorded for this project.' };
+    const ids = [...new Set(k.map(x => x.hersteller_id))];
+    const h = new Map((muss(await sb.from('office_hersteller').select('id,firma,typ,produkte,website,ansprechpartner,telefon,email').in('id', ids).limit(200), 'hersteller') || []).map(x => [x.id, x]));
+    const liste = ids.map(id => {
+      const x = h.get(id) || {}, kontakte = k.filter(c => c.hersteller_id === id);
+      return kompakt({ firma: s(x.firma, 160), typ: s(x.typ, 60), produkte: s(x.produkte, 300), website: s(x.website, 200),
+        ansprechpartner: s(x.ansprechpartner, 160), telefon: s(x.telefon, 60), email: s(x.email, 160),
+        kontakte: kontakte.slice(0, 5).map(c => kompakt({ art: s(c.art, 40), datum: tag(c.datum || c.created_at), notiz: s(c.notiz, 300) })) });
+    }).filter(x => trifft([x.firma, x.typ, x.produkte, ...(x.kontakte || []).map(c => c.art + ' ' + (c.notiz || ''))].join(' '), ws));
+    return { ...kopf, hersteller: liste.slice(0, GRENZEN.hersteller) };
+  }
+
+  if (werkzeug === 'mustermappe') {
+    const dok = muss(await sb.from('office_projektdokumente').select('id').eq('project_id', P.id).eq('art', 'entscheidungsvorlagen').limit(1).maybeSingle(), 'dokument');
+    if (!dok) return { ...kopf, status: 'keine_mustermappe' };
+    const zeilen = muss(await sb.from('office_projektdokument_zeilen').select('id,nr,daten').eq('dokument_id', dok.id).order('nr', { ascending: true }).limit(400), 'zeilen') || [];
+    const u = mustermappenUeberblick(zeilen);
+    if (!u.mappen.length) return { ...kopf, status: 'keine_mustermappe' };
+    const mappen = u.mappen.filter(m => trifft(m.titel + ' ' + (m.themenpaket || ''), ws));
+    return mappen.length ? { ...kopf, mappen } : { ...kopf, status: 'nicht_gefunden', mappen: u.mappen.map(m => m.titel) };
+  }
+
+  if (werkzeug === 'pages') {
+    const seite = muss(await sb.from('office_pages_seiten').select('titel,ort,phase,bereiche,terminplan_id,updated_at').eq('project_id', P.id).maybeSingle(), 'pages');
+    if (!seite) return { ...kopf, status: 'keine_pages', guidance: 'This project has no Pages yet, or the member is not in the project team.' };
+    const [staende, kosten, verlauf, medien, plaene] = await Promise.all([
+      sb.from('office_pages_staende').select('titel,art,datum,phase,fuer_bauherr,fuer_fachplanung,veroeffentlicht').eq('project_id', P.id).order('datum', { ascending: false }).limit(30),
+      sb.from('office_pages_kosten').select('titel,stufe,datum,gesamt_netto,gesamt_brutto,fuer_bauherr,fuer_fachplanung,veroeffentlicht').eq('project_id', P.id).order('datum', { ascending: false }).limit(20),
+      sb.from('office_pages_verlauf').select('datum,art,titel,fuer_bauherr,fuer_fachplanung,veroeffentlicht').eq('project_id', P.id).order('datum', { ascending: false }).limit(15),
+      sb.from('office_pages_medien').select('veroeffentlicht').eq('project_id', P.id).limit(2000),
+      sb.from('office_pages_plaene').select('id').eq('project_id', P.id).limit(2000)
+    ]);
+    const b = seite.bereiche && typeof seite.bereiche === 'object' ? seite.bereiche : {};
+    const an = k => k === 'kosten' ? b.kosten === true : b[k] !== false;
+    const wer = x => !x.veroeffentlicht ? 'unveröffentlicht' : [x.fuer_bauherr ? 'Bauherrschaft' : '', x.fuer_fachplanung ? 'Fachplanung' : ''].filter(Boolean).join(', ') || 'niemand';
+    const m = muss(medien, 'medien') || [];
+    return { ...kopf, seite: kompakt({ titel: s(seite.titel, 160), ort: s(seite.ort, 120), phase: s(seite.phase, 40), geaendert_am: tag(seite.updated_at),
+      bereiche: Object.fromEntries(['plaene', 'termine', 'kosten', 'verlauf', 'dokumente', 'bilder', 'modell', 'kontakt'].map(k => [k, an(k)])),
+      terminplan_verbunden: !!seite.terminplan_id }),
+      planstaende: (muss(staende, 'staende') || []).map(x => kompakt({ titel: s(x.titel, 120), art: s(x.art, 40), datum: tag(x.datum), phase: s(x.phase, 40), sichtbar_fuer: wer(x) })),
+      plaene: (muss(plaene, 'plaene') || []).length,
+      kosten: (muss(kosten, 'kosten') || []).map(x => kompakt({ titel: s(x.titel, 120), stufe: s(x.stufe, 40), datum: tag(x.datum), netto: zahlText(x.gesamt_netto),
+        brutto: zahlText(x.gesamt_brutto), sichtbar_fuer: wer(x) })),
+      verlauf: (muss(verlauf, 'verlauf') || []).map(x => kompakt({ datum: tag(x.datum), art: s(x.art, 40), titel: s(x.titel, 160), sichtbar_fuer: wer(x) })),
+      medien: { gesamt: m.length, veroeffentlicht: m.filter(x => x.veroeffentlicht).length } };
+  }
+
+  // Controlling: nur, wer Zugang hat (RLS). Nie Kalkulationssätze, Gehälter oder Stunden einzelner Personen.
+  const pakete = muss(await sb.from('office_controlling_pakete').select('id,bezeichnung,leistung,honorar_netto,nebenkosten_prozent,status,vorlaeufig,notiz')
+    .eq('project_id', P.id).limit(60), 'controlling') || [];
+  if (!pakete.length) return { ...kopf, status: 'kein_controlling', guidance: 'Either the project has no Controlling yet, or the member has no Controlling access. Never guess fees.' };
+  const ids = pakete.map(p => p.id);
+  const [staende, zahlungen] = await Promise.all([
+    sb.from('office_controlling_staende').select('paket_id,stichtag,leistungsstand').in('paket_id', ids).order('stichtag', { ascending: false }).limit(400),
+    sb.from('office_controlling_zahlungen').select('paket_id,datum,bezeichnung,netto,status,vorlaeufig').in('paket_id', ids).order('datum', { ascending: false }).limit(200)
+  ]);
+  const st = muss(staende, 'staende') || [], za = muss(zahlungen, 'zahlungen') || [];
+  return { ...kopf, pakete: pakete.map(p => {
+    const letzter = st.find(x => x.paket_id === p.id);
+    return kompakt({ bezeichnung: s(p.bezeichnung, 160), leistung: s(p.leistung, 300), honorar_netto: zahlText(p.honorar_netto),
+      nebenkosten_prozent: zahlText(p.nebenkosten_prozent), status: s(p.status, 40), vorlaeufig: p.vorlaeufig === true ? true : null, notiz: s(p.notiz, 300),
+      leistungsstand: letzter ? kompakt({ stichtag: tag(letzter.stichtag), prozent: zahlText(letzter.leistungsstand) }) : null,
+      zahlungen: za.filter(z => z.paket_id === p.id).slice(0, GRENZEN.zahlungen).map(z => kompakt({ datum: tag(z.datum), bezeichnung: s(z.bezeichnung, 120),
+        netto: zahlText(z.netto), status: s(z.status, 30), vorlaeufig: z.vorlaeufig === true ? true : null })) });
+  }), hinweis: 'Ohne Kalkulationssätze, Gehälter und Stunden einzelner Personen.' };
+}
+
+// Die Antwort hat eine Obergrenze: die längste Liste wird halbiert, bis es passt, und das wird gesagt.
+export function begrenzen(ergebnis, n = GRENZEN.zeichen) {
+  if (JSON.stringify(ergebnis).length <= n) return ergebnis;
+  const kopie = JSON.parse(JSON.stringify(ergebnis));
+  const laengste = (o, best = null) => {
+    if (Array.isArray(o)) {
+      const l = JSON.stringify(o).length;
+      if (o.length > 1 && (!best || l > best.l)) best = { a: o, l };
+      for (const x of o) best = laengste(x, best);
+    } else if (o && typeof o === 'object') for (const v of Object.values(o)) best = laengste(v, best);
+    return best;
+  };
+  for (let i = 0; i < 40 && JSON.stringify(kopie).length > n; i++) {
+    const b = laengste(kopie);
+    if (!b) break;
+    b.a.length = Math.ceil(b.a.length / 2);
+  }
+  if (JSON.stringify(kopie).length > n) return { status: ergebnis?.status || 'ok', werkzeug: ergebnis?.werkzeug, projekt: ergebnis?.projekt, gekuerzt: true,
+    hinweis: 'Zu viel auf einmal: enger suchen (suche, phase, von/bis, kg, ve).' };
+  return { ...kopie, gekuerzt: true, hinweis_kuerzung: 'Gekürzt, weil es zu viel auf einmal war: enger suchen (suche, phase, von/bis, kg, ve).' };
+}
