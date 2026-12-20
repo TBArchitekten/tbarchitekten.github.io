@@ -142,9 +142,10 @@ test('Entscheidungsliste: eine Zeile «vorbereitet», je vollständigem Angebot 
   assert.deepEqual(d.herkunft_ref,{art:'vergabe',vergabe_id:'7b0c7c0e-1111-4111-8111-111111111111',ve:'05'});
   assert.equal(d.thema,'Vergabe VE 05 Fenster und Außentüren');
   assert.equal(d.frage,'Wer erhält den Auftrag für «Fenster und Außentüren» (VE 05)?');
+  // Rang nach der Wertung, Betrag = Summe des Auftrags: B mit 2 % Nachlass laut GAEB-Datei (20.12.2026).
   assert.deepEqual(d.optionen.map(o=>[o.id,o.text,o.betrag]),[['A','Auftrag an Muster-Bieter C (Rang 1)','200.444,60'],
-    ['B','Auftrag an Muster-Bieter A (Rang 2)','231.022,40'],['C','Auftrag an Muster-Bieter B (Rang 3)','247.148,40']],'D ist unvollständig: keine Option');
-  assert.match(d.optionen[2].kosten,/Nachlass laut Angebot 2 %/);
+    ['B','Auftrag an Muster-Bieter A (Rang 2)','231.022,40'],['C','Auftrag an Muster-Bieter B (Rang 3)','242.205,43']],'D ist unvollständig: keine Option');
+  assert.equal(d.optionen[2].kosten,'Geprüfte Summe 247.148,40 € netto, abzüglich 2 % Nachlass: 242.205,43 € netto, 288.224,46 € brutto');
   assert.match(d.optionen[0].kosten,/^Geprüfte Summe 200\.444,60 € netto, 238\.529,07 € brutto$/);
   assert.equal(d.empfehlung,'A');
   assert.equal(d.begruendung,'Preise im Bietergespräch aufgeklärt.');
@@ -158,7 +159,7 @@ test('Entscheidungsliste: eine Zeile «vorbereitet», je vollständigem Angebot 
   assert.equal(PD.pruefe('entscheidungsliste',zeile)||'',''); 
   // In der Liste: die Beträge der Optionen werden gelesen, Mehrkosten gegenüber der Empfehlung stimmen.
   assert.deepEqual(d.optionen.map(o=>PD.betragVon(o).cent),[ps.bieter[jC].geprueftCent,ps.bieter[jA].geprueftCent,
-    ps.bieter[an.findIndex(a=>/Bieter-B/.test(a.datei))].geprueftCent]);
+    D.auftragssumme(ps,an.findIndex(a=>/Bieter-B/.test(a.datei))).nettoCent]);
   const m=PD.mehrkosten(d);
   assert.equal(m.find(x=>x.id==='B').netto,ps.bieter[jA].geprueftCent-ps.bieter[jC].geprueftCent);
   // Vorschlag A (Rang 2): Empfehlung B; Begründung nötig.

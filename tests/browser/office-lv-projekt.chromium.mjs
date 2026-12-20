@@ -420,7 +420,8 @@ test('Im Projekt: in den Kostenvergleich und in die Entscheidungsliste; beide Se
     assert.equal(d.office_projektdokument_zeilen.length,1);
     const z=d.office_projektdokument_zeilen[0];
     assert.equal(z.daten.status,'vorbereitet');assert.equal(z.daten.herkunft,'Vergabe VE 05');assert.equal(z.daten.empfehlung,'A');
-    assert.deepEqual(z.daten.optionen.map(o=>o.betrag),['200.444,60','231.022,40','247.148,40']);
+    // Betrag je Option: Summe des Auftrags; B mit 2 % Nachlass laut GAEB-Datei (Wertung seit 20.12.2026).
+    assert.deepEqual(z.daten.optionen.map(o=>o.betrag),['200.444,60','231.022,40','242.205,43']);
     assert.equal(z.daten.bis,PLAN05.vergabeentscheidung);
     assert.equal((d.office_projektdokument_vorschlaege||[]).length,0,'eine Zeile wie von Hand, kein Vorschlag der KI');
     await page.locator('#lvSave',{hasText:'gespeichert · Revision'}).waitFor();
