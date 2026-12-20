@@ -35,7 +35,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` grün; Chromium `office-terminplan-planer` und `office-musterplanner` lokal grün; die Bibliothek besteht alle Prüfungen (46 Vorgänge zugeordnet, keine Lücke).
 - Quedó pendiente o sin probar: Wer später Karten der Bibliothek mit einem Klick in ein Projekt legt (fehlt noch), muss bei Plänen aus v0.3 ohne M06A auf M06 ausweichen.
 - Riesgos o decisiones que necesitan a Gari: keine.
-- PR: (siehe Merge)
+- PR: #365
 
 ---
 
