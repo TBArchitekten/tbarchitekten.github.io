@@ -28,7 +28,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: 6 Tests des Prüfkerns mit erfundenen Datenblättern (Klassen, Zahlen, Formate, Eignungen, Matrix); Einheitstest der Übernahme (Kennwert, Herkunft, Fundstelle, alle Prüfungen, nur die eine Position ändert sich, alter Stand bleibt); Chromium: Anforderungen in der Tabelle, Position wählen, Vorher/Nachher, Fassung «Vor Übernahme», Kennwert, Notiz und `kobe_uebernahme` gespeichert, danach kein zweites Angebot; Lesewerkzeug mit Positionen aus der Entscheidungsliste (auch im erfundenen Office im CI).
 - Quedó pendiente o sin probar: mit echten Datenblättern eines Projekts; Mengen gehen nicht zurück (sie kommen ja aus der Kostenberechnung).
 - Riesgos o decisiones que necesitan a Gari: keine; die Prüfung ist eine Arbeitshilfe, maßgebend bleiben Datenblatt und Norm.
-- PR: (siehe Merge)
+- PR: #373
 
 ---
 
