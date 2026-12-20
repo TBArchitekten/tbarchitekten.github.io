@@ -1,0 +1,43 @@
+// TBA Office · Der Assistent liest die Werkzeuge eines Projekts (20.12.2026, Claude; Lücke 2 der Systemkarte, OK von
+// Edgar). Der Motor (Werkzeug read_project_werkzeug) ruft diese Funktion mit der Sitzung der Person auf; gelesen wird
+// mit derselben Sitzung (RLS): was die Person im Office nicht sieht, sieht auch der Assistent nicht. Nur lesen. Die
+// Kostenberechnung, der Kostenvergleich und das LV rechnen mit denselben Kernen wie die Werkzeuge (Kopien, per Test gleich).
+import {createClient} from "npm:@supabase/supabase-js@2.57.0";
+import "../office-kosten-ai/kosten-rechnen.js";
+import "../office-kostenvergleich-ai/kostenvergleich-kern.js";
+import "./lv-kern.js";
+import {toContext as kostenKontext} from "../office-kosten-ai/core.mjs";
+import {toContext as vergleichKontext} from "../office-kostenvergleich-ai/core.mjs";
+import {VERSION, begrenzen, werkzeugLesen} from "../_office/werkzeug-lesen.mjs";
+
+const headers = {"Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store"};
+const antwort = (status: number, body: unknown) => new Response(JSON.stringify(body), {status, headers});
+
+Deno.serve(async req => {
+  if (req.method !== "POST") return antwort(405, {error: "method_not_allowed"});
+  if (Number(req.headers.get("content-length") || "0") > 20000) return antwort(413, {error: "request_too_large"});
+  const authHeader = req.headers.get("authorization") || "";
+  const token = /^Bearer\s+(\S+)$/i.exec(authHeader)?.[1];
+  if (!token) return antwort(401, {error: "authentication_required"});
+  const url = Deno.env.get("SUPABASE_URL") || "";
+  const key = Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY") || "";
+  if (!url || !key) return antwort(503, {error: "office_auth_unavailable"});
+  // Alles mit der Sitzung der Person: RLS entscheidet, was sie lesen darf.
+  const sb = createClient(url, key, {global: {headers: {Authorization: authHeader}}, auth: {persistSession: false, autoRefreshToken: false}});
+  const {data: auth, error: authError} = await sb.auth.getUser(token);
+  if (authError || !auth?.user) return antwort(401, {error: "invalid_session"});
+  const {data: mitglied} = await sb.from("office_members").select("is_active").eq("user_id", auth.user.id).maybeSingle();
+  if (!mitglied?.is_active) return antwort(403, {error: "office_member_required"});
+  // deno-lint-ignore no-explicit-any
+  let body: any;
+  try { body = await req.json(); } catch { return antwort(400, {error: "invalid_json"}); }
+  // deno-lint-ignore no-explicit-any
+  const g = globalThis as any;
+  try {
+    const ergebnis = await werkzeugLesen(sb, body || {}, {R: g.TBA_KOSTEN_RECHNEN, K: g.TBA_KOSTENVERGLEICH, L: g.TBA_LV, kostenKontext, vergleichKontext});
+    return antwort(200, {version: VERSION, ...begrenzen(ergebnis)});
+  } catch (e) {
+    console.error("werkzeug_lesen_fehler", String((e as Error)?.message || e).slice(0, 120));
+    return antwort(500, {error: "werkzeug_unavailable"});
+  }
+});

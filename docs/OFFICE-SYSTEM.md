@@ -300,19 +300,26 @@ Jede Person hat ihren eigenen Assistenten, mit eigenem Namen und Avatar, im Offi
 
 Er schreibt von sich aus nur in den eigenen Kontaktzeiten.
 
-### Was er liest
+### Was der Assistent liest
 
 - Desktop mit Lesefassung (Volltext, Pläne, IFC).
 - Planner.
 - Projektwissen und die Vorschläge der Akte.
 - Listen und Entscheidungsliste.
-- Meilensteine der Terminpläne (45 Tage).
+- Meilensteine der Terminpläne (45 Tage) von selbst.
+- Auf Nachfrage oder bevor er etwas vorschlägt, den Inhalt der Werkzeuge eines Projekts, so wie die Person sie sieht:
+  - Terminplan: alle Vorgänge mit PSP, Dauer, Status, Verantwortlichen und Vorgängern;
+  - Kostenberechnung: Summe, Kostengruppen, was fehlt, die Positionen einer Kostengruppe;
+  - Kostenvergleich: Bieter, Summen, Rang;
+  - Vergabe: LV mit Kostenkontrolle, Angebote, Termine, Vorschlag;
+  - Produkte und Hersteller des Projekts, Mustermappe, Pages;
+  - Controlling nur mit Zugang: Honorar, Leistungsstand, Zahlungen.
 - Die Änderungen in Planner, Terminplan, Listen, Desktop, Kostenberechnung, Kostenvergleich, Vergabe und Produkten (Projekt-Ereignisse, 180 Tage).
 - Die Hinweise von «Fristen prüfen».
 - Eigener Kalender und eigene Aufgaben.
 - Alle Anleitungen des Office.
 
-### Was er vorschlägt
+### Was der Assistent vorschlägt
 
 Alles, was er im Projekt ändern würde, zeigt er als Karte. Erst die Bestätigung schreibt:
 - Planner-Aufgabe;
@@ -327,9 +334,13 @@ Alles, was er im Projekt ändern würde, zeigt er als Karte. Erst die Bestätigu
 
 Eigene Aufgaben und Termine legt er auf ausdrücklichen Wunsch direkt an, mit Rückgängig.
 
-### Was er noch nicht liest
+### Was der Assistent nicht liest
 
-Kostenberechnung, Kostenvergleich, Vergaben und LVs, Produktbibliothek und Herstellerkatalog, Mustermappe, Pages, Controlling, die einzelnen Vorgänge der Terminpläne. Von Änderungen dort erfährt er nur aus den Projekt-Ereignissen. Fragt jemand nach Zahlen aus diesen Werkzeugen, sagt er, dass er sie nicht sieht, und zeigt, wo sie stehen.
+- Kalkulationssätze, Gehälter und Stunden einzelner Personen, nie.
+- Werkzeuge, die die Person selbst nicht sieht (die Datenbank entscheidet wie im Werkzeug).
+- Datenblätter der Produktbibliothek, alte Kostenberechnungen im Kostenarchiv und die Zugriffe auf Pages.
+
+Fragt jemand danach, sagt er, dass er es nicht sieht, und zeigt, wo es steht.
 
 ## Claude und Dot
 
@@ -390,7 +401,6 @@ Zeiten in Winterzeit.
 
 ## Was das Office noch nicht kann
 
-- **Der Assistent liest die Werkzeuge nicht:** Kosten, Kostenvergleich, Vergabe, Produkte, Mustermappe, Pages, Controlling und die Vorgänge der Terminpläne.
 - **Vergabeterminplan:** noch ein Muster mit Pilot; der Dialog «Neuer Terminplan» bietet ihn nicht an.
 - **LV:** die Kostenvorgaben kommen noch nicht aus der Kostenberechnung.
 - **Mustermappe:** Entschiedenes geht noch nicht zurück in die Kostenberechnung.
