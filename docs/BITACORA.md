@@ -28,7 +28,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: Vorher geprüft, dass die Erzeuger die eingecheckten Dateien genau wiedergeben (Zellen der Mappen, `projektdokumente-vorlagen.js` byte-gleich). Danach unterscheiden sich in der Koordination genau sieben Zellen (die sechs Stellen und die Stand-Zeile), die Planliste gar nicht (nicht neu eingecheckt), die Bibliothek LPH 3 genau in fünf Texten. `node --test tests/*.test.cjs tests/*.test.mjs` grün.
 - Quedó pendiente o sin probar: —
 - Riesgos o decisiones que necesitan a Gari: keine.
-- PR: (siehe Merge)
+- PR: #367
 
 ---
 
