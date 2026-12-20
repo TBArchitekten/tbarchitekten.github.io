@@ -14,6 +14,12 @@
  *    vollständigem Angebot eine Option, nach dem Rang der Wertung (vergabe-dokumente.js wertung: geprüfte Summe abzüglich
  *    eines Nachlasses in Prozent laut GAEB-Datei) und mit der Summe des Auftrags, Empfehlung und Begründung des Büros,
  *    bis wann.
+ *  - kostenvorgaben({lv, kb, R}) (20.12.2026, Lücke 4 der Systemkarte): je Kostengruppe des LV der Wert der
+ *    Kostenberechnung netto als Vorschlag für die Kostenvorgabe. Jede Position der Kostenberechnung zählt bei der
+ *    genauesten Kostengruppe des LV, unter die sie fällt (330 und 334 im LV: eine Position in 334 zählt nur bei 334).
+ *    Hat das LV Gewerke und tragen Positionen dieser Kostengruppe eines davon, zählen nur sie (eine Vergabeeinheit umfasst
+ *    selten die ganze Kostengruppe). Positionen ohne Wert werden genannt, nie als 0 € verschwiegen. Ändert nichts: was
+ *    übernommen wird, bestätigt die Person.
  */
 (function(root,factory){
   'use strict';
@@ -184,5 +190,39 @@
   }
   const gleicheFrage=(a,b)=>schluessel(a)!==''&&schluessel(a)===schluessel(b);
 
-  return Object.freeze({teilleistungen,kostenvergleich,entscheidung,gleicheFrage});
+  // ---------- Kostenvorgaben aus der Kostenberechnung ----------
+  const KG=/^[1-8]\d\d$/;
+  const stamm=kg=>String(kg).replace(/0+$/,'');
+  function kostenvorgaben({lv,kb,R}={}){
+    if(!R?.berechne)throw Error('kosten-rechnen.js fehlt.');
+    if(!kb||!Array.isArray(kb.positionen))throw Error('Die Kostenberechnung ist nicht lesbar.');
+    const kgs=new Set();
+    for(const {position:p} of L.allePositionen(lv||{bereiche:[]}))if(KG.test(String(p?.kg||'')))kgs.add(String(p.kg));
+    for(const k of Object.keys(lv?.kostenvorgaben||{}))if(KG.test(k))kgs.add(k);
+    if(!kgs.size)return {zeilen:[],gewerke:[],hinweis:'Die Positionen des LV haben noch keine Kostengruppe. Erst im LV die Kostengruppen eintragen.'};
+    const calc=R.berechne(kb),ergebnis=new Map((calc.positionen||[]).map(r=>[r.id,r]));
+    const kurz=x=>typeof R.gewerkKurz==='function'?R.gewerkKurz(x):String(x??'').trim().toUpperCase();
+    const gewerke=new Set((Array.isArray(lv?.gewerke)?lv.gewerke:[]).map(kurz).filter(Boolean));
+    // Die genaueste Kostengruppe des LV zuerst.
+    const reihe=[...kgs].sort((a,b)=>stamm(b).length-stamm(a).length||a.localeCompare(b));
+    const je=new Map([...kgs].map(k=>[k,[]]));
+    for(const p of kb.positionen){
+      const k=String(p?.kg||'');if(!k||ergebnis.get(p.id)?.ausgeschlossen)continue;
+      const ziel=reihe.find(x=>k.startsWith(stamm(x)));
+      if(ziel)je.get(ziel).push(p);
+    }
+    const titel=kg=>text((kb.katalog||[]).find(k=>String(k?.kg)===kg)?.titel,90);
+    const zeilen=[...kgs].sort().map(kg=>{
+      const alle=je.get(kg),imGewerk=gewerke.size?alle.filter(p=>gewerke.has(kurz(p.gewerk))):[];
+      const basis=imGewerk.length?imGewerk:alle;
+      let cent=0n,ohneWert=0;
+      for(const p of basis){const b=ergebnis.get(p.id)?.betragCent;if(b===null||b===undefined)ohneWert++;else cent+=BigInt(b)}
+      const alt=lv?.kostenvorgaben?.[kg];
+      return {kg,titel:titel(kg),positionen:basis.length,ohneWert,cent,neu:cent>0n?L.dezimal(L.text(cent,2)):null,
+        alt:alt===undefined||alt===null?null:String(alt),gewerke:[...new Set(imGewerk.map(p=>kurz(p.gewerk)))].sort()};
+    });
+    return {zeilen,gewerke:[...gewerke].sort(),hinweis:''};
+  }
+
+  return Object.freeze({teilleistungen,kostenvergleich,entscheidung,gleicheFrage,kostenvorgaben});
 });

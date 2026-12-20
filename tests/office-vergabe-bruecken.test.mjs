@@ -172,3 +172,45 @@ test('Entscheidungsliste: eine Zeile «vorbereitet», je vollständigem Angebot 
   assert.equal(B.gleicheFrage(d.frage,'  wer erhält den  Auftrag für «Fenster und Außentüren» (VE 05)? '),true);
   assert.equal(B.gleicheFrage('',''),false);
 });
+
+// Lücke 4 der Systemkarte (20.12.2026): die Kostenvorgaben des LV aus der Kostenberechnung des Projekts.
+const kbStand=positionen=>({schema:R.SCHEMA,ustProzent:'19',kostenstand:'2026-Q4',indizes:[],regionalfaktor:{wert:''},zuschlag:{wert:''},
+  katalog:[{kg:'330',titel:'Außenwände'},{kg:'334',titel:'Außenfenster und -türen'},{kg:'335',titel:'Außenwandbekleidungen außen'},{kg:'391',titel:'Baustelleneinrichtung'}],
+  positionen,elemente:[],gruppen:{}});
+const pos=(id,kg,gewerk,menge,ep)=>({id,kg,gewerk,titel:id,modus:'menge',menge,einheit:'St',mengenquelle:{art:'manuell'},kennwert:{art:'angebot',wert:ep}});
+
+test('Kostenvorgaben aus der Kostenberechnung: genaueste Kostengruppe, nur die Gewerke des LV, Positionen ohne Wert genannt',()=>{
+  const kb=kbStand([pos('f1','334','FE','10','1000'),pos('f2','334','FE','2',''),pos('r1','334','SO','10','300'),pos('p1','335','PU','100','50'),
+    pos('e1','391','FE','1','2500')]);
+  const lv=lv05();
+  const r=B.kostenvorgaben({lv,kb,R});
+  assert.deepEqual(r.gewerke,['FE']);
+  assert.equal(r.hinweis,'');
+  assert.deepEqual(r.zeilen.map(z=>[z.kg,z.titel,z.positionen,z.ohneWert,String(z.cent),z.neu,z.alt,z.gewerke]),[
+    ['334','Außenfenster und -türen',2,1,'1000000','10000','260000',['FE']],
+    ['391','Baustelleneinrichtung',1,0,'250000','2500','4000',['FE']]]);
+  // Ohne Gewerke im LV: die ganze Kostengruppe; mit 330 und 334 zählt eine Position in 334 nur dort.
+  const breit={...lv05(),gewerke:[],kostenvorgaben:{'330':'1'}};
+  const z=new Map(B.kostenvorgaben({lv:breit,kb,R}).zeilen.map(x=>[x.kg,x]));
+  assert.equal(String(z.get('334').cent),'1300000');
+  assert.equal(String(z.get('330').cent),'500000','nur 335 (Putz) fällt unter 330, nicht 334');
+  assert.equal(z.get('330').alt,'1');
+  // Eine Kostengruppe ohne Wert in der Kostenberechnung: kein Vorschlag, nie 0 €.
+  const leer=B.kostenvorgaben({lv:{gewerke:[],kostenvorgaben:{},bereiche:[{id:'b',positionen:[{id:'x',kg:'338',menge:'1',einheit:'St',art:'normal'}],bereiche:[]}]},kb,R});
+  assert.deepEqual(leer.zeilen.map(x=>[x.kg,x.positionen,x.neu]),[['338',0,null]]);
+  // Ohne Kostengruppen im LV: ein Hinweis statt Zeilen.
+  assert.match(B.kostenvorgaben({lv:{bereiche:[]},kb,R}).hinweis,/noch keine Kostengruppe/);
+  assert.throws(()=>B.kostenvorgaben({lv,kb}),/kosten-rechnen/);
+  assert.throws(()=>B.kostenvorgaben({lv,kb:{},R}),/nicht lesbar/);
+  // Ändert nichts am LV.
+  assert.deepEqual(lv.kostenvorgaben,lv05().kostenvorgaben);
+});
+
+test('Herkunft der Kostenvorgaben bleibt im gespeicherten LV; Unlesbares fällt weg',()=>{
+  const V=require('../vergabe-stand.js');
+  const q={kosten:'AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA',phase:'LPH3',stand:'2026-12-01',am:'2026-12-21',gewerke:['FE'],fremd:'x'};
+  const st=V.normalisiere({lv:{...lv05(),kostenvorgabenQuelle:q}});
+  assert.deepEqual(st.lv.kostenvorgabenQuelle,{kosten:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',phase:'LPH3',stand:'2026-12-01',am:'2026-12-21',gewerke:['FE']});
+  assert.equal(V.normalisiere({lv:{...lv05(),kostenvorgabenQuelle:{kosten:'kein-uuid'}}}).lv.kostenvorgabenQuelle,undefined);
+  assert.equal(V.normalisiere({lv:lv05()}).lv.kostenvorgabenQuelle,undefined);
+});

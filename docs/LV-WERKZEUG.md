@@ -93,6 +93,7 @@ Auf der Startseite des Werkzeugs: alle 24 Vergabeeinheiten der Muster-Villa mit 
   - Wer nur liest, sieht LV, Preisspiegel und Angaben und bekommt die Bürovorlagen aus dem gespeicherten Stand.
 - **LV bearbeiten** («Bearbeiten»; ein leeres LV beginnt gleich damit):
   - Kopf: Titel, VE, Stand, Gewerke, Umsatzsteuer, Vorbemerkungen und die Kostenvorgaben je KG;
+  - «Aus der Kostenberechnung …» (seit 20.12.2026): je Kostengruppe des LV der Wert der Kostenberechnung des Projekts netto; hat das LV Gewerke, zählen nur Positionen dieser Gewerke (sonst die ganze Kostengruppe, das steht dabei). Jede Position zählt bei der genauesten Kostengruppe des LV; Positionen ohne Wert werden genannt. Man sieht alt und neu, wählt die Zeilen und übernimmt; die Herkunft («Aus der Kostenberechnung LPH 3 vom …, übernommen am …») steht unter den Vorgaben (`vergabe-bruecken.js`, kostenvorgaben);
   - je Titel «+ Position»; je Position Kurztext, Art (normal, Bedarf, Pauschal), KG, Menge, Einheit, Einheitspreis und Langtext.
   - Zahlen in deutscher Schreibweise («12,5»), in den Feldern ohne Tausenderpunkt. Ein ungültiger Wert ist markiert und wird nicht gespeichert.
   - Neue Positionen bekommen die nächste freie OZ (Zehnerschritte nach der höchsten). «Neu nummerieren» gibt es nur, solange keine Angebote vorliegen; so passen die Angebote weiter zu den OZ.

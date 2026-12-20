@@ -169,7 +169,7 @@ In Pages stehen Kostenstände bisher als PDF mit Summen, von Hand freigegeben.
   - als Bürovorlagen in Word: Aufforderung, Bietergespräch, Vergabevorschlag, Vergabevermerk, Auftragsschreiben, Absagen.
 - Änderungen an Vergaben stehen im Verlauf des Projekts im eigenen Bereich «Vergabe»; der Assistent liest sie dort.
 
-**Noch von Hand:** Die Kostenvorgaben des LVs je Kostengruppe werden eingetragen, nicht aus der Kostenberechnung geholt.
+**Kostenvorgaben:** «Aus der Kostenberechnung …» im LV holt je Kostengruppe den Wert der Kostenberechnung des Projekts (mit den Gewerken des LV nur deren Positionen); man wählt und übernimmt, die Herkunft steht dabei.
 
 ## Bemusterung: Mustermappe, Produkte, Hersteller
 
@@ -402,7 +402,6 @@ Zeiten in Winterzeit.
 ## Was das Office noch nicht kann
 
 - **Vergabeterminplan:** noch ein Muster mit Pilot; der Dialog «Neuer Terminplan» bietet ihn nicht an.
-- **LV:** die Kostenvorgaben kommen noch nicht aus der Kostenberechnung.
 - **Mustermappe:** Entschiedenes geht noch nicht zurück in die Kostenberechnung.
 - **Pages:** Kosten aus der Kostenberechnung, Entscheidungen und Fragen, Verlauf aus dem Office, Bauablauf und Modellansicht fehlen.
 - **Anleitungen fehlen** für: Listen und Projektstart, Mustermappe, Produktbibliothek, Herstellerkatalog, Controlling, Phasenwechsel. Hier steht das Wichtigste über sie.

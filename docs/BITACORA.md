@@ -17,6 +17,18 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-20 · LV: Kostenvorgaben aus der Kostenberechnung (Lücke 4) · Claude
+- Qué cambió y por qué: Gari (20.12.2026, 21:39): die Pendientes der Systemkarte alle erledigen. Lücke 4: die Kostenvorgaben des LV je Kostengruppe wurden von Hand eingetragen. Neu im LV-Kopf «Aus der Kostenberechnung …»: je Kostengruppe des LV (aus den Positionen und den schon eingetragenen Vorgaben) der Wert der Kostenberechnung des Projekts netto. Jede Position der Kostenberechnung zählt bei der genauesten Kostengruppe des LV (330 und 334 im LV: eine Position in 334 nur bei 334); hat das LV Gewerke und tragen Positionen der Kostengruppe eines davon, zählen nur sie (eine Vergabeeinheit umfasst selten die ganze Kostengruppe), sonst die ganze Kostengruppe, und das steht dabei. Positionen ohne Wert werden gezählt und genannt, nie als 0 € verschwiegen; eine Kostengruppe ohne Wert bekommt keinen Vorschlag. Dialog mit bisher und neu, Wahl je Zeile, bei mehreren Kostenberechnungen die Wahl; übernommen wird erst mit «Übernehmen», die Herkunft (Kostenberechnung, Phase, Stand, übernommen am, Gewerke) bleibt am LV und steht unter den Vorgaben.
+- Archivos: `vergabe-bruecken.js` (kostenvorgaben), `vergabe-stand.js` (kostenvorgabenQuelle), `lv.js`, `lv.html` (`kosten-rechnen.js?v=office6`, `vergabe-stand.js?v=4`, `vergabe-bruecken.js?v=3`, `lv.js?v=11`), `docs/LV-WERKZEUG.md`, `vergabe-hilfe.html`, `docs/OFFICE-SYSTEM.md`, `docs/ESTADO.md`, Tests (`tests/office-vergabe-bruecken.test.mjs` 2 neu, `tests/browser/office-lv-projekt.chromium.mjs` 2 neu, `tests/browser/fixtures/fake-supabase-vergaben.js` mit Kostenberechnung, `tests/office-lv.test.mjs` Reihenfolge der Skripte).
+- Base de datos: ninguna (die Kostenberechnung lesen alle Mitglieder schon heute).
+- Deploy de funciones: ninguno.
+- Cómo se probó: Einheitstests mit dem echten Rechenkern (genaueste Kostengruppe, Gewerke, ohne Wert, leeres LV, keine Änderung am LV; Herkunft bleibt beim Speichern, Unlesbares fällt weg). Chromium: Dialog mit zwei Kostengruppen (nur Gewerk FE, 1 Position ohne Wert; ganze Kostengruppe ohne FE), nur eine übernommen, gespeichert mit Herkunft, Zeile unter den Vorgaben; ohne Kostenberechnung eine Meldung und nichts gespeichert. Alle LV-Tests in Chromium (13) grün.
+- Quedó pendiente o sin probar: mit einer echten Kostenberechnung und einem echten LV eines Projekts noch nicht benutzt.
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-20 · Der Assistent liest die Werkzeuge eines Projekts (Lücke 2) · Claude
 - Qué cambió y por qué: Gari (20.12.2026, 21:39) gab das OK für Lücke 2 der Systemkarte («que Agnes lea las herramientas»), in der vorgeschlagenen Reihenfolge (Vorgänge der Terminpläne und Kostenberechnung; Vergabe und Kostenvergleich; Produkte und Mustermappe; Pages; Controlling zuletzt und nur mit Zugang). Bisher kannte der Assistent von den Terminplänen nur die Meilensteine und von den übrigen Werkzeugen nur, dass sich etwas geändert hat; für stimmige Vorschläge muss er ihren Inhalt kennen.
   - Motor (Window #386, `gari01234/minds@1f3a7ea7`, hierher synchronisiert): neues Lesewerkzeug `read_project_werkzeug` (nur Profil `office`, ohne Karte, Ergebnis als Daten von Kolleginnen und Kollegen); Regeln: vor Vorschlägen lesen, filtern statt alles lesen, Controlling nie mit Sätzen, Gehältern oder Stunden; in den Threads bietet er die Karte «Ins Projektwissen» von sich aus an (Threads bleiben privat). Statuszeile «🧰 … liest im Werkzeug des Projekts» (`app/ai.js`, `?v=romy9`).
