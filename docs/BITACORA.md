@@ -17,6 +17,18 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-20 · Sechs Anleitungen: Listen und Projektstart, Mustermappe, Produktbibliothek, Herstellerkatalog, Controlling, Phasenwechsel (Lücke 8) · Claude
+- Qué cambió y por qué: Gari (20.12.2026, 21:39): «6 herramientas no tienen ninguna Anleitung … resuelve». Je Werkzeug eine Anleitung aus dem Code (Kopfkommentare, Formulare, Knöpfe, Rechte in der Datenbank), für das Team geschrieben: wozu, Ansichten, Schritte, wer was sieht und darf, Zusammenhang mit den anderen Werkzeugen, was der Assistent davon liest. In `anleitungen.json` eingetragen; der Assistent findet sie über `office_anleitung`.
+- Archivos: `docs/LISTEN-PROJEKTSTART.md`, `docs/MUSTERMAPPE.md`, `docs/PRODUKTBIBLIOTHEK.md`, `docs/HERSTELLERKATALOG.md`, `docs/CONTROLLING.md`, `docs/PHASENWECHSEL.md`, `anleitungen.json`, `tests/office-anleitung-seiten.test.mjs`, `docs/ESTADO.md`.
+- Base de datos: ninguna.
+- Deploy de funciones: ninguno (der Motor liest die Liste von der Seite).
+- Cómo se probó: Prüfung des Motors für jede Anleitung (Abschnitte, Länge je Treffer höchstens 1800 Zeichen); neuer Test mit acht Fragen aus dem Büro, die die Suche des Motors zur richtigen Anleitung führen muss; kein «Gari» in den Texten fürs Team. Jede Aussage gegen den Code geprüft (Status, Arten, Knöpfe, Sichtbarkeit).
+- Quedó pendiente o sin probar: —
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-20 · Bürovorlagen: «Energienachweis» statt «GEG»; Edgar in den Texten fürs Team · Claude
 - Qué cambió y por qué: Gari (20.12.2026, 21:39) gab das OK für den Vorschlag, in den Bürovorlagen des Projektstarts dieselbe neutrale Bezeichnung wie in der LPH 3 zu nehmen («haz los ajustes que propones»), und bat, ihn in allem, was das Büro liest, Edgar zu nennen («en la oficina me conocen por Edgar»).
   - Bürovorlagen LPH 3 (`LPH3_3_Koordination.xlsx` und daraus `projektdokumente-vorlagen.js`), sechs Stellen: Fragenliste HLS-01 («Energienachweis» statt «GEG-Nachweis»), HLS-13 («Anlagenkonzept, Energienachweis»), BPH-01 («… welches Nachweisverfahren sind für den Energienachweis anzusetzen …»); Fachplanerbedarf Bauphysik («Energienachweis bei jedem Neubau»); Schnittstelle «Wärmeschutz und Energiekonzept» mit «Nachweisstrategie Energienachweis». Stand der Mappe 20.12.2026, mit den richtigen Fassungen (Aufgabenbibliothek LPH 3 v0.3.6, Muster-Terminplan LPH 3 v1.7; bisher stand dort v0.3.4 und v1.6).
