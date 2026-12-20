@@ -75,7 +75,9 @@ test('die neuen Anleitungen antworten: wie das Office zusammenhängt, was der As
   const alle=anleitungenAusListe(LISTE).flatMap(s=>anleitungAbschnitte(read(s.pfad),s));
   const such=(q,n=3)=>anleitungSuchen(alle,q,{max:n});
   assert.ok(such('Wie kommt etwas ins Projektwissen?').some(x=>x.titel==='Wege ins Projektwissen'));
-  assert.ok(such('Was liest der Assistent nicht?').some(x=>x.titel==='Was er noch nicht liest'));
+  assert.ok(such('Was liest der Assistent nicht?').some(x=>x.titel==='Was der Assistent nicht liest'));
+  // Seit dem 20.12.2026 liest er die Werkzeuge eines Projekts (read_project_werkzeug).
+  assert.ok(such('Liest der Assistent die Vorgänge des Terminplans und die Kostenberechnung?').some(x=>x.titel==='Was der Assistent liest'));
   assert.ok(such('Was läuft im Office ohne Zutun, nachts?').some(x=>x.titel==='Was ohne Zutun läuft'));
   assert.ok(such('Was kann das Office noch nicht?').some(x=>x.titel==='Was das Office noch nicht kann'));
   const l5=such('Hilf mir mit L5.GRL.1-02',2);
