@@ -89,7 +89,7 @@ test('Prüfungen der Bibliothek erkennen Fehler',()=>{
 test('Ansicht im Planner von Work: eigene Seite, Werkzeugkarte, Anleitung und Codes, Terminplan und Phasenwechsel',()=>{
   const html=read('muster-planner-lph5.html'),work=read('app/work.js'),shell=read('app/shell.js'),op=read('app/office-projects.js');
   assert.match(html,/location\.replace\('\.\/app\/#section=work&muster=LPH5'\)/);
-  assert.match(work,/LPH5:\{titel:'Muster-Planner · LPH 5',kurz:'Muster LPH 5',key:'__muster_lph5__',daten:'\.\/data\/muster-planner-lph5-v0\.1\.json\?v=lph5-01',art:'Abgabe',hilfe:'planner-lph5-hilfe\.html',codes:'L5'\}/);
+  assert.match(work,/LPH5:\{titel:'Muster-Planner · LPH 5',kurz:'Muster LPH 5',key:'__muster_lph5__',daten:'\.\/data\/muster-planner-lph5-v0\.1\.json\?v=lph5-02',art:'Abgabe',hilfe:'planner-lph5-hilfe\.html',codes:'L5'\}/);
   assert.match(shell,/id="officeToolsMusterPlannerLPH5" aria-label="Muster-Planner LPH 5 öffnen"/);
   assert.match(shell,/Entwurf v0\.1 · 7 Abgabe-Buckets · 45 TBA-Aufgaben · schreibgeschützte Vorlage/);
   assert.match(op,/getElementById\('officeToolsMusterPlannerLPH5'\)\?\.addEventListener\('click',\(\)=>\{window\.location\.href='\.\.\/muster-planner-lph5\.html'\}\)/);

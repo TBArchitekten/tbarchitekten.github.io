@@ -28,7 +28,7 @@ declare
   stand constant jsonb := '{"schema":"tba.office.vergabe.v1","lv":{"titel":"Fenster","ve":"05","bereiche":[{"id":"b1","oz":"01","titel":"Fenster",'
     || '"positionen":[{"id":"p1","oz":"0010","kurztext":"Fenster","menge":"2","einheit":"St","ep":"100"}],"bereiche":[]}]},"angebote":[],"vergabe":{}}';
   erwartet constant text :=
-       'anlegen_A=1; anlegen_B=nein; lesen_B=1; aendern_B=0; aendern_A=1|2; projekt_fest=ja; neu=person|Vergabe VE 05 Fenster; '
+       'anlegen_A=1; reiter_A=1; anlegen_B=nein; lesen_B=1; aendern_B=0; aendern_A=1|2; projekt_fest=ja; neu=person|Vergabe VE 05 Fenster; '
     || 'text_ereignisse=0; angebote=Vergabe VE 05 Fenster: Angebote|0|1; positionen=1|2; vorschlag=-|Bieter Eins; '
     || 'stand_A=1; stand_B=nein; staende_B=1; loeschen_B=0; loeschen_A=1; ';
 begin
@@ -38,6 +38,10 @@ begin
   insert into public.office_vergaben(id,project_id,titel,ve,owner_id,state) values (vg,p,'VE 05 Fenster','05',a::uuid,stand);
   select count(*) into n from public.office_vergaben where id = vg;
   r := r || 'anlegen_A=' || n || '; ';
+  -- Den Reiter «Vergabe» in Work nimmt A auf (Abschnitt seit 20.12.2026 erlaubt).
+  insert into public.office_project_abschnitte(project_id,abschnitt,created_by) values (p,'vergabe',a::uuid);
+  select count(*) into n from public.office_project_abschnitte where project_id = p and abschnitt = 'vergabe';
+  r := r || 'reiter_A=' || n || '; ';
   execute 'reset role';
   -- B ist nicht im Team: anlegen nicht, lesen ja, ändern nicht.
   perform set_config('request.jwt.claims', format(sub, b), true);
@@ -63,24 +67,24 @@ begin
     r := r || 'projekt_fest=nein; ';
   exception when others then r := r || 'projekt_fest=ja; ';
   end;
-  select quelle||'|'||titel into t from public.office_projekt_ereignisse where project_id=p and bereich='kosten' and art='neu';
+  select quelle||'|'||titel into t from public.office_projekt_ereignisse where project_id=p and bereich='vergabe' and art='neu';
   r := r || 'neu=' || coalesce(t,'-') || '; ';
-  select count(*) into n from public.office_projekt_ereignisse where project_id=p and bereich='kosten' and art='geaendert';
+  select count(*) into n from public.office_projekt_ereignisse where project_id=p and bereich='vergabe' and art='geaendert';
   r := r || 'text_ereignisse=' || n || '; ';
   -- Ein Angebot dazu: Ereignis mit Zahl der Angebote 0 → 1.
   update public.office_vergaben set state = jsonb_set(state, '{angebote}', '[{"datei":"A.x84","gaeb":{"phase":"X84"}}]') where id = vg;
   select (details->'angebote'->>'name')||'|'||(details->'angebote'->'alt'->>'menge')||'|'||(details->'angebote'->'neu'->>'menge') into t
-    from public.office_projekt_ereignisse where project_id=p and bereich='kosten' and art='geaendert' order by id desc limit 1;
+    from public.office_projekt_ereignisse where project_id=p and bereich='vergabe' and art='geaendert' order by id desc limit 1;
   r := r || 'angebote=' || coalesce(t,'-') || '; ';
   -- Eine Position mehr (im selben Ereignis, binnen zehn Minuten zusammengefasst) und der Vorschlag.
   update public.office_vergaben set state = jsonb_set(state, '{lv,bereiche,0,positionen}',
     (state #> '{lv,bereiche,0,positionen}') || '[{"id":"p2","oz":"0020","kurztext":"Tür","menge":"1","einheit":"St","ep":"50"}]'::jsonb) where id = vg;
   update public.office_vergaben set state = jsonb_set(state, '{vergabe}', '{"vorschlagDatei":"A.x84","vorschlagName":"Bieter Eins"}') where id = vg;
   select (details->'positionen'->'alt'->>'menge')||'|'||(details->'positionen'->'neu'->>'menge') into t
-    from public.office_projekt_ereignisse where project_id=p and bereich='kosten' and art='geaendert' order by id desc limit 1;
+    from public.office_projekt_ereignisse where project_id=p and bereich='vergabe' and art='geaendert' order by id desc limit 1;
   r := r || 'positionen=' || coalesce(t,'-') || '; ';
   select coalesce(details->'vorschlag'->'alt'->>'status','-')||'|'||(details->'vorschlag'->'neu'->>'status') into t
-    from public.office_projekt_ereignisse where project_id=p and bereich='kosten' and art='geaendert' order by id desc limit 1;
+    from public.office_projekt_ereignisse where project_id=p and bereich='vergabe' and art='geaendert' order by id desc limit 1;
   r := r || 'vorschlag=' || coalesce(t,'-') || '; ';
   -- Stände: A hält fest.
   select server_revision into rev from public.office_vergaben where id = vg;

@@ -17,6 +17,25 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-20 · Work: Reiter «Vergabe» und eigener Bereich «Vergabe» im Verlauf · Claude
+- Qué cambió y por qué: Gari (20.12.2026) gab das OK für den Vorschlag «Pestaña «Vergabe» en Work» mit einem eigenen Bereich «Vergabe» im Verlauf des Projekts. Bisher fand das Team die Vergaben nur über das Leistungsverzeichnis, und ihre Änderungen standen im Verlauf unter «Kosten».
+  - Work hat den Reiter «Vergabe» (über «+», wie der Kostenvergleich): die Vergaben des Projekts mit VE und Titel; öffnen im Werkzeugrahmen (`lv.html?id=…`), «Neue Vergabe» öffnet den Dialog des LV für das Projekt (`lv.html?neu=<Projekt>`).
+  - Wer eine Vergabe im Projekt anlegt, nimmt den Abschnitt «Vergabe» auf (wie beim Kostenvergleich). Projekte, die schon Vergaben haben, bekommen den Reiter mit der Migration.
+  - Aus Work zeigt «Neue Vergabe» im Rahmen nur den Dialog, ohne die Liste aller Projekte dahinter; Abbrechen oder Escape bringt Work zurück zum Reiter (wie beim Kostenvergleich).
+  - Die Vergaben schreiben ihre Änderungen im Verlauf jetzt im Bereich «vergabe» statt «kosten». Ältere Einträge bleiben unter «kosten» und laufen nach 180 Tagen aus.
+  - Der Assistent kennt den Bereich: Motor aus Window #385 (67f09f35) abgeglichen; `read_project_changes` mit dem Bereich «vergabe», Texte der Änderungen wie bei den Kosten.
+  - «So arbeitet das Office» (`docs/OFFICE-SYSTEM.md`, die Anleitung des Assistenten) und `docs/ESTADO.md` beschreiben Reiter und Bereich; der Hinweis, dass der Reiter fehlt, ist weg.
+  - Nachtrag zu #365: die Daten der Bibliothek LPH 5 in Work mit neuem Versionsstand (`?v=lph5-02`); Work lädt sie ohnehin ohne Cache, es ist nur die Ordnung.
+- Archivos: `app/work.js`, `app/shell.js`, `app/index.html` (`shell.js?v=office86`, `work.js?v=office93`), `lv.js`, `lv.html` (`lv.js?v=10`), `supabase/migrations/20261220210000_office_vergabe_reiter_und_verlauf.sql`, `supabase/functions/_shared/office-tools.mjs`, `docs/sync-window-engine-manifest.json`, `docs/OFFICE-SYSTEM.md`, `docs/ESTADO.md`; Tests: `tests/office-work-reiter.test.mjs`, `tests/office-vergaben-migration.test.mjs`, `tests/sql/office-vergaben-acceptance.sql`, `tests/browser/office-lv-projekt.chromium.mjs`, `tests/browser/office-planner-karten.chromium.mjs` und die Versionsstände von `shell.js`/`work.js`/`lv.js` in den übrigen Tests.
+- Base de datos: migración `20261220210000_office_vergabe_reiter_und_verlauf` — aplicada en Supabase: no (siehe Merge). Ersetzt `office_project_abschnitte_abschnitt_check` und `office_projekt_ereignisse_bereich_check` durch dieselben Bedingungen mit «vergabe» (OK von Gari für genau diesen Schritt), `private.office_ereignis_vergabe()` schreibt im Bereich «vergabe», Projekte mit nicht archivierten Vergaben bekommen den Abschnitt (`on conflict do nothing`). Es wird nichts gelöscht.
+- Deploy de funciones: `isabella-chat`, `isabella-presence` (Motor mit dem Bereich «vergabe») über `deploy-functions.yml` nach dem Merge.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` grün (938); Chromium lokal grün: `office-lv-projekt` (8: schreibt jetzt auch den Abschnitt; neu «Als Reiter in Work», schlägt mit der alten Seite fehl), `office-lv`, `office-vergabeterminplan`, `office-work-seitenleiste`, `office-planner-karten`, `office-kostenvergleich`, `office-wissen`. Die Prüfung in der Datenbank (`tests/sql/office-vergaben-acceptance.sql`: Ereignisse im Bereich «vergabe», das Team nimmt den Reiter auf) läuft in der CI auf einer leeren Datenbank.
+- Quedó pendiente o sin probar: Der Reiter mit echten Vergaben im Office (nach dem Deploy ansehen). Der Assistent liest weiter nur die Änderungen der Vergaben, nicht LV und Angebote selbst (Vorschlag an Gari: der Assistent liest die Werkzeuge).
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-20 · Muster-Terminplan LPH 5 v0.4: Meilenstein M06A «Prüfstand an den Auftraggeber übergeben» · Claude
 - Qué cambió y por qué: Gari (20.12.2026) gab das OK für den Vorschlag «Muster-Terminplan v0.4: la entrega del estado coordinado al Auftraggeber no tiene Vorgang propio … Propongo un Meilenstein «Prüfstand an den Auftraggeber» en PSP 06, en el mismo cambio que la errata de M08».
   - Neu `m55` «M06A · Prüfstand an den Auftraggeber übergeben» als erste Zeile der PSP 06 (06.01), nach M05 und M06 (EA, 0 AT). Die Bauherrenprüfung (jetzt 06.02) hängt an M06A statt an M05 und M06 (EA, 1 AT). Alle Termine bleiben gleich; die übrigen Vorgänge der PSP 06 rücken um eine Nummer (06.02 bis 06.07).

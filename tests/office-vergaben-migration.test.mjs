@@ -45,8 +45,11 @@ test('die Abnahme in SQL läuft in CI nach dem Kostenvergleich', ()=>{
   assert.doesNotMatch(sql,/@(?!example\.invalid)[a-z0-9-]+\.[a-z]/i,'nur erfundene Adressen');
 });
 
+// Seit dem 20.12.2026 schreiben die Vergaben im eigenen Bereich «vergabe» (Migration office_vergabe_reiter_und_verlauf);
+// ältere Ereignisse stehen unter «kosten». Beide liest der Verlauf gleich.
 test('der Verlauf zeigt die Ereignisse einer Vergabe lesbar', ()=>{
-  const e=(details,art='geaendert')=>formatEreignis({bereich:'kosten',art,titel:'Vergabe Fenster und Außentüren',details,quelle:'person',wer:'u1',anzahl:1,
+ for(const bereich of ['vergabe','kosten']){
+  const e=(details,art='geaendert')=>formatEreignis({bereich,art,titel:'Vergabe Fenster und Außentüren',details,quelle:'person',wer:'u1',anzahl:1,
     updated_at:'2027-08-31T08:00:00Z'},{projects:{},people:{u1:'Test Person'},me:'u2'});
   const angebote={angebote:{name:'Vergabe Fenster und Außentüren: Angebote',alt:{menge:0},neu:{menge:4}}};
   const vorschlag={vorschlag:{name:'Vergabe Fenster und Außentüren: Vorschlag',alt:null,neu:{status:'Muster-Bieter C'}}};
@@ -59,4 +62,6 @@ test('der Verlauf zeigt die Ereignisse einer Vergabe lesbar', ()=>{
   assert.match(text(e(positionen)),/«Vergabe Fenster und Außentüren: Positionen»: Menge 22 → 23/);
   assert.match(text(e({...angebote,...vorschlag})),/Angebote»: Menge 0 → 4; «Vergabe Fenster und Außentüren: Vorschlag» neu/);
   assert.match(text(e({},'neu')),/Vergabe Fenster und Außentüren/);
+  assert.match(text(e(angebote)),bereich==='vergabe'?/ · Vergabe · Test Person: /:/ · Kostenberechnung · Test Person: /);
+ }
 });

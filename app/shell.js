@@ -251,6 +251,7 @@ document.body.innerHTML = `
           <button data-work-view="terminplan" hidden>Terminplan</button>
           <button data-work-view="kosten" hidden>Kostenberechnung</button>
           <button data-work-view="kostenvergleich" hidden>Kostenvergleich</button>
+          <button data-work-view="vergabe" hidden>Vergabe</button>
           <button data-work-view="controlling" hidden>Controlling</button>
           <button data-work-view="hub" hidden>Pages</button>
           <button data-work-view="mustermappe" hidden>Mustermappe</button>

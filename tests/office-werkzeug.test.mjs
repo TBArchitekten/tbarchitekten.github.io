@@ -72,7 +72,7 @@ test('Einbindung: Bereich «werkzeug» mit Rahmen, Seitenleiste markiert «Tools
   assert.match(app,/\['projects','plans','werkzeug'\]\.includes\(name\)&&x\.dataset\.nav==='tools'/);
   assert.match(app,/if\(name==='werkzeug'\)whenLoaded\(\(\)=>\{if\(state\.screen==='werkzeug'\)window\.TBA_OFFICE_WERKZEUG\?\.zeigen\?\.\(\)\}\);/);
   assert.ok(index.indexOf('./office-projects.js?v=office76')<index.indexOf('./office-werkzeug.js?v=6'));
-  for(const v of ['./shell.js?v=office85','./app.js?v=office91','./office.css?v=office55'])assert.ok(index.includes(v),v);
+  for(const v of ['./shell.js?v=office86','./app.js?v=office91','./office.css?v=office55'])assert.ok(index.includes(v),v);
 });
 
 test('Werkzeugkarten und der neue Terminplan öffnen über das Modul; ohne Modul wie bisher',()=>{

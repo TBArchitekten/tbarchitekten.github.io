@@ -32,7 +32,7 @@ Privat bleiben: eigene Aufgaben, der eigene Kalender, die Threads und das Gespr�
 - Panorama, Wissen, Desktop, Planner;
 - Listen, Controlling, Pages, Threads.
 
-**Über «+»** nimmt ein Projekt die Werkzeuge auf, die es braucht: Terminplan, Kostenberechnung, Kostenvergleich, Mustermappe, Produkte, Hersteller. Die Wahl gilt für das ganze Team. Ausblenden löscht nichts; «+» holt den Reiter zurück.
+**Über «+»** nimmt ein Projekt die Werkzeuge auf, die es braucht: Terminplan, Kostenberechnung, Kostenvergleich, Vergabe, Mustermappe, Produkte, Hersteller. Die Wahl gilt für das ganze Team. Ausblenden löscht nichts; «+» holt den Reiter zurück.
 
 **Unter «Werkzeuge»** steht, was für alle Projekte gilt:
 - die Muster: Terminpläne, Muster-Planner, Muster-Kostenberechnung, Bürovorlagen des Projektstarts;
@@ -160,18 +160,16 @@ In Pages stehen Kostenstände bisher als PDF mit Summen, von Hand freigegeben.
 - Kostenkontrolle je Kostengruppe, Prüfung.
 - Export GAEB DA XML (X83, X81), Druck mit oder ohne Preise.
 
-**Vergaben im Projekt**
+**Vergaben im Projekt** (Reiter «Vergabe» in Work: über «+» oder von selbst mit der ersten Vergabe; je Vergabeeinheit eine Vergabe, «Neue Vergabe» legt sie leer, aus einem Muster-LV oder aus einer GAEB-Datei an)
 - Je Vergabeeinheit sind LV, Angebote und Angaben gespeichert. Die Termine kommen aus dem Vergabeterminplan.
 - Preisspiegel je Position: bis acht Angebote (X84), Prüfhinweise, Rang, Mischkalkulation, Nachlass.
 - Von dort geht es weiter:
   - in den Kostenvergleich (je Titel eine Teilleistung);
   - als Zeile in die Entscheidungsliste;
   - als Bürovorlagen in Word: Aufforderung, Bietergespräch, Vergabevorschlag, Vergabevermerk, Auftragsschreiben, Absagen.
-- Änderungen an Vergaben stehen im Verlauf des Projekts im Bereich Kosten.
+- Änderungen an Vergaben stehen im Verlauf des Projekts im eigenen Bereich «Vergabe»; der Assistent liest sie dort.
 
-**Noch von Hand:**
-- Die Kostenvorgaben des LVs je Kostengruppe werden eingetragen, nicht aus der Kostenberechnung geholt.
-- Ein eigener Reiter «Vergabe» in Work fehlt noch.
+**Noch von Hand:** Die Kostenvorgaben des LVs je Kostengruppe werden eingetragen, nicht aus der Kostenberechnung geholt.
 
 ## Bemusterung: Mustermappe, Produkte, Hersteller
 
@@ -384,7 +382,7 @@ Zeiten in Winterzeit.
 ## Was das Office noch nicht kann
 
 - **Der Assistent liest die Werkzeuge nicht:** Kosten, Kostenvergleich, Vergabe, Produkte, Mustermappe, Pages, Controlling und die Vorgänge der Terminpläne.
-- **Vergabe im Projekt:** ein Reiter «Vergabe» in Work fehlt. Der Vergabeterminplan ist noch ein Muster mit Pilot.
+- **Vergabeterminplan:** noch ein Muster mit Pilot; der Dialog «Neuer Terminplan» bietet ihn nicht an.
 - **LV:** die Kostenvorgaben kommen noch nicht aus der Kostenberechnung.
 - **Mustermappe:** Entschiedenes geht noch nicht zurück in die Kostenberechnung.
 - **Pages:** Kosten aus der Kostenberechnung, Entscheidungen und Fragen, Verlauf aus dem Office, Bauablauf und Modellansicht fehlen.

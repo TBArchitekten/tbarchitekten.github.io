@@ -147,9 +147,10 @@ test('Vergabe im Projekt: anlegen aus dem Muster, Angebote gespeichert, Termine 
     assert.equal(await page.inputValue('select[name="vorschlag"]'),'VE05_Muster-Bieter-C.x84');
     assert.match(await page.inputValue('textarea[name="begruendung"]'),/Preise aufgeklärt/);
     assert.equal(await page.inputValue('input[name="t_angebotsfrist"]'),PLAN05.angebotsabgabe);
-    // Was die Seite schrieb: nur die Vergabe (keine anderen Tabellen).
+    // Was die Seite schrieb: die Vergabe und (seit 20.12.2026) den Abschnitt «Vergabe» des Projekts in Work, sonst nichts.
     const schreibt=[...new Set((await page.evaluate(()=>window.__fake.anfragen)).filter(a=>!a.endsWith(':select')))];
-    assert.deepEqual(schreibt.sort(),['office_vergaben:insert','office_vergaben:update']);
+    assert.deepEqual(schreibt.sort(),['office_project_abschnitte:insert','office_vergaben:insert','office_vergaben:update']);
+    assert.deepEqual((await db(page)).office_project_abschnitte.map(r=>[r.project_id,r.abschnitt]),[['22222222-2222-4222-8222-222222222222','vergabe']]);
     assert.deepEqual(fehler,[]);
   }finally{await ctx.close()}
 });
@@ -499,6 +500,48 @@ test('Fachplanung und Schnittstellen: LV der Fachplanung anlegen, die LVs eines 
     await page.locator('[data-lv-herkunft="art"]').selectOption('buero');
     await page.waitForFunction(()=>!document.querySelector('[data-lv-herkunft="disziplin"]'));
     await page.waitForFunction(()=>{const x=window.__fake.db.office_vergaben.find(v=>v.ve==='09');return x&&!x.state.lv.herkunft&&x.server_revision>1});
+    assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+});
+
+// Als Reiter in Work (20.12.2026): «Neue Vergabe» öffnet im Rahmen nur den Dialog (keine Liste aller Projekte dahinter).
+// Abbrechen und Escape melden Work den Abbruch; Anlegen öffnet die neue Vergabe im Rahmen und nimmt den Abschnitt auf.
+const rahmenSeite=`<!doctype html><html lang="de"><body style="margin:0"><script>
+window.__nachrichten=[];addEventListener('message',e=>{if(e.origin===location.origin)window.__nachrichten.push(e.data)});
+</script><iframe id="f" style="width:1300px;height:900px;border:0" src="/lv.html?neu=22222222-2222-4222-8222-222222222222"></iframe></body></html>`;
+test('Als Reiter in Work: «Neue Vergabe» nur mit dem Dialog, Abbrechen gemeldet, Anlegen nimmt den Reiter auf',async()=>{
+  const ctx=await browser.newContext({viewport:{width:1320,height:940},deviceScaleFactor:1});
+  const page=await ctx.newPage();const fehler=[];page.on('pageerror',e=>fehler.push(e.message));
+  await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase/,r=>r.fulfill({contentType:'text/javascript',body:fake}));
+  await page.route(/supabase\.co|fonts\.(googleapis|gstatic)/,r=>r.abort());
+  await page.route(/\/__rahmen__\.html$/,r=>r.fulfill({contentType:'text/html',body:rahmenSeite}));
+  try{
+    await page.goto(adresse('__rahmen__.html'));
+    const f=page.frameLocator('#f');
+    const rahmen=()=>page.frames().find(x=>/lv\.html/.test(x.url()));
+    const neu=async()=>{await rahmen().evaluate(()=>location.assign('/lv.html?neu=22222222-2222-4222-8222-222222222222'));await f.locator('#lvDialog[open] form').waitFor()};
+    await f.locator('#lvDialog[open] form').waitFor();
+    assert.equal(await f.locator('#lvDialog select[name="projekt"]').inputValue(),'22222222-2222-4222-8222-222222222222');
+    assert.equal(await f.locator('h1',{hasText:'Leistungsverzeichnisse'}).count(),0,'hinter dem Dialog keine Liste aller Projekte');
+    assert.equal(await rahmen().evaluate(()=>document.documentElement.classList.contains('im-reiter')),true);
+    await f.locator('#lvDialog [data-dlg="abbrechen"]').click();
+    await page.waitForFunction(()=>window.__nachrichten.length===1);
+    assert.deepEqual(await page.evaluate(()=>window.__nachrichten),[{tbaOfficeTool:'abgebrochen'}]);
+    // Escape ist auch ein Abbruch.
+    await neu();
+    await f.locator('#lvDialog input[name="titel"]').press('Escape');
+    await page.waitForFunction(()=>window.__nachrichten.length===2);
+    // Anlegen: die neue Vergabe steht im Rahmen, kein Abbruch, der Abschnitt «Vergabe» des Projekts ist aufgenommen.
+    await neu();
+    await f.locator('#lvDialog input[name="ve"]').fill('03');
+    await f.locator('#lvDialog input[name="titel"]').fill('Rohbau');
+    await f.locator('#lvDialog button[type="submit"]').click();
+    await f.locator('table.lv-tab-edit').waitFor();
+    assert.match(rahmen().url(),/lv\.html\?id=/);
+    assert.equal((await page.evaluate(()=>window.__nachrichten)).length,2,'Anlegen ist kein Abbruch');
+    const d=await rahmen().evaluate(()=>JSON.parse(JSON.stringify(window.__fake.db)));
+    assert.deepEqual(d.office_vergaben.map(v=>[v.ve,v.titel]),[['03','Rohbau']]);
+    assert.deepEqual(d.office_project_abschnitte.map(r=>[r.project_id,r.abschnitt]),[['22222222-2222-4222-8222-222222222222','vergabe']]);
     assert.deepEqual(fehler,[]);
   }finally{await ctx.close()}
 });

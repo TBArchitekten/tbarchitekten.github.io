@@ -48,7 +48,7 @@ function restoreBoard(body){
 // oder &muster=LPH6, nur Ansicht. hilfe: die Anleitung mit jeder Karte und jedem Prüfpunkt (die LPH 6 und 7 hat keine).
 const MUSTER_PLANNER={
   LPH3:{titel:'Muster-Planner · LPH 3',kurz:'Muster LPH 3',key:'__muster_lph3__',daten:'./data/muster-planner-lph3-v0.3.json?v=lph3-038',art:'Abgabe',hilfe:'planner-lph3-hilfe.html',codes:'L3'},
-  LPH5:{titel:'Muster-Planner · LPH 5',kurz:'Muster LPH 5',key:'__muster_lph5__',daten:'./data/muster-planner-lph5-v0.1.json?v=lph5-01',art:'Abgabe',hilfe:'planner-lph5-hilfe.html',codes:'L5'},
+  LPH5:{titel:'Muster-Planner · LPH 5',kurz:'Muster LPH 5',key:'__muster_lph5__',daten:'./data/muster-planner-lph5-v0.1.json?v=lph5-02',art:'Abgabe',hilfe:'planner-lph5-hilfe.html',codes:'L5'},
   LPH6:{titel:'Muster-Planner · LPH 6 und 7',kurz:'Muster LPH 6 und 7',key:'__muster_lph67__',daten:'./data/muster-planner-lph67-v0.1.json?v=lph67-01',art:'Schritt'}
 };
 function musterPhase(){if(!OFFICE)return null;const m=new URLSearchParams(String(location.hash||'').replace(/^#/,'')).get('muster');return Object.hasOwn(MUSTER_PLANNER,m||'')?m:null}
@@ -1025,6 +1025,11 @@ const WORK_TOOLS={
  // Kostenvergleich (Gari, 30.11.2026): je Vergabeeinheit einer (etwa Holzbau, Fenster), gewählt über ihren Titel.
  kostenvergleich:{table:'office_kostenvergleiche',page:'../kostenvergleich.html',name:'Kostenvergleich',load:loadKostenvergleiche,
   none:'Für dieses Projekt gibt es noch keinen Kostenvergleich.',create:'Kostenvergleich anlegen',add:'Neuer Kostenvergleich'},
+ // Vergabe (Gari, 20.12.2026: «hazlo como propones»): je Vergabeeinheit eine Vergabe mit LV, Angeboten, Preisspiegel und
+ // Abschluss (lv.html, im Rahmen wie der Kostenvergleich), gewählt über ihren Titel; «Neue Vergabe» legt sie leer, aus
+ // einem Muster-LV oder aus einer GAEB-Datei an.
+ vergabe:{table:'office_vergaben',page:'../lv.html',name:'Vergabe',load:loadVergaben,
+  none:'Für dieses Projekt gibt es noch keine Vergabe.',create:'Vergabe anlegen',add:'Neue Vergabe'},
  controlling:{page:'../controlling.html',name:'Controlling',single:true,
   src:pid=>'../controlling.html?projekt='+encodeURIComponent(pid)},
  // Pages (Gari, 17.12.2026: «Pensé que podía entrar directo desde office … sin salir de office»): der Reiter zeigt die
@@ -1067,6 +1072,13 @@ async function loadKostenvergleiche(pid){
  if(error)return {data:null,error};
  return {data:(data||[]).map(r=>({id:r.id,phase:r.titel||'Kostenvergleich',updated_at:r.updated_at,server_revision:r.server_revision})),error:null};
 }
+// Die Vergaben eines Projekts, mit der Vergabeeinheit vor dem Titel (VE 05 · Fenster).
+async function loadVergaben(pid){
+ const {data,error}=await sb.from('office_vergaben').select('id,titel,ve,updated_at,server_revision')
+  .eq('project_id',pid).eq('is_archived',false).order('updated_at',{ascending:false});
+ if(error)return {data:null,error};
+ return {data:(data||[]).map(r=>({id:r.id,phase:(r.ve?'VE '+r.ve+' · ':'')+(r.titel||'Vergabe'),updated_at:r.updated_at,server_revision:r.server_revision})),error:null};
+}
 let listenAblauf=null,listenZiel=null;
 const WORK_TOOL_PICK_KEY='tba-office-work-tool-v1';
 // Abschnitte je Projekt (Gari, 25.11.2026): Terminplan, Kostenberechnung, Mustermappe, Produkte und Hersteller braucht
@@ -1078,6 +1090,7 @@ const OPTIONALE_ABSCHNITTE=[
  ['terminplan','Terminplan','Termine und Phasen des Projekts als Gantt.'],
  ['kosten','Kostenberechnung','Kosten nach DIN 276 mit Mengen und Kennwerten.'],
  ['kostenvergleich','Kostenvergleich','Angebote der Bieter je Teilleistung, mit der Kostenberechnung live.'],
+ ['vergabe','Vergabe','LV, Angebote und Preisspiegel je Vergabeeinheit, bis zum Auftrag.'],
  ['mustermappe','Mustermappe','Bemusterung je Themenpaket, für den Bemusterungstermin.'],
  ['produkte','Produkte','Was aus der Produktbibliothek für das Projekt ausgewählt ist.'],
  ['hersteller','Hersteller','Firmen mit Kontakt im Projekt.']
@@ -1262,8 +1275,8 @@ async function createToolInstance(pane){
  if(!pane||!project?.id)return;
  const kind=pane.dataset.workToolPane,pid=pane.dataset.workToolProject;
  if(kind==='kosten'){showToolFrame(pane,kind,pid,true);return}
- // Ein weiterer Kostenvergleich: was im offenen noch aussteht, wird vorher gespeichert.
- if(kind==='kostenvergleich'){const frame=pane.querySelector('iframe');if(frame)await flushToolFrame(frame);showToolFrame(pane,kind,pid,true);return}
+ // Ein weiterer Kostenvergleich oder eine weitere Vergabe: was im offenen noch aussteht, wird vorher gespeichert.
+ if(kind==='kostenvergleich'||kind==='vergabe'){const frame=pane.querySelector('iframe');if(frame)await flushToolFrame(frame);showToolFrame(pane,kind,pid,true);return}
  // Eine weitere Mappe: was in der offenen noch aussteht, wird vorher gespeichert; Abbrechen führt zu ihr zurück.
  if(kind==='mustermappe'){const frame=pane.querySelector('iframe');if(frame)await flushToolFrame(frame);showToolFrame(pane,kind,pid,true);return}
  if(!window.TBA_OFFICE_PROJECTS?.openNewPlan){setStatus('Terminplan anlegen ist gerade nicht verfügbar.');return}
