@@ -11,7 +11,7 @@ const shell=read('app/shell.js'),work=read('app/work.js'),index=read('app/index.
 
 test('Reiter: Terminplan und Kostenberechnung sind Ansichten von Work, mit eigenem Platz für die Werkzeugseite',()=>{
   // Seit dem 27.11.2026 steht «Listen» (Klärungs- und Entscheidungsliste, Vorlagen, Abläufe) neben dem Planner.
-  assert.match(shell,/<button data-work-view="planner">Planner<\/button>\s*<button data-work-view="listen" hidden>Listen<\/button>\s*<button data-work-view="terminplan" hidden>Terminplan<\/button>\s*<button data-work-view="kosten" hidden>Kostenberechnung<\/button>\s*<button data-work-view="kostenvergleich" hidden>Kostenvergleich<\/button>\s*<button data-work-view="controlling" hidden>Controlling<\/button>\s*<button data-work-view="hub" hidden>Pages<\/button>\s*<button data-work-view="mustermappe" hidden>Mustermappe<\/button>\s*<button data-work-view="produkte" hidden>Produkte<\/button>\s*<button data-work-view="hersteller" hidden>Hersteller<\/button>/);
+  assert.match(shell,/<button data-work-view="planner">Planner<\/button>\s*<button data-work-view="listen" hidden>Listen<\/button>\s*<button data-work-view="terminplan" hidden>Terminplan<\/button>\s*<button data-work-view="kosten" hidden>Kostenberechnung<\/button>\s*<button data-work-view="kostenvergleich" hidden>Kostenvergleich<\/button>\s*<button data-work-view="vergabe" hidden>Vergabe<\/button>\s*<button data-work-view="controlling" hidden>Controlling<\/button>\s*<button data-work-view="hub" hidden>Pages<\/button>\s*<button data-work-view="mustermappe" hidden>Mustermappe<\/button>\s*<button data-work-view="produkte" hidden>Produkte<\/button>\s*<button data-work-view="hersteller" hidden>Hersteller<\/button>/);
   assert.match(shell,/<div id="workBody" class="work-body">[^\n]*<\/div>\s*<div id="workToolHost" class="work-tool-host" hidden><\/div>/);
   assert.doesNotMatch(shell+work,/data-work-tool="|openProjectTool|work-tool-menu/,'kein Menü mehr, das Work verlässt');
   assert.match(work,/:isToolView\(view\)\?renderTool\(view\)/);
@@ -49,7 +49,7 @@ test('Reiter: Terminplan und Kostenberechnung sind Ansichten von Work, mit eigen
   assert.match(projects,/if\(typeof onCreated==='function'\)\{window\.ISABELLA_APP\?\.closeModal\?\.\(\);onCreated\(data\.id\);return\}/);
   // Nur eine Kostenberechnung «anlegen» im Rahmen; abgebrochen meldet die Seite selbst.
   assert.match(work,/e\.origin!==location\.origin\|\|e\.data\?\.tbaOfficeTool!=='abgebrochen'/);
-  for(const v of ['work.js?v=office92','shell.js?v=office85','office-projects.js?v=office76','work-polish.css?v=9','work-buckets.css?v=4'])
+  for(const v of ['work.js?v=office93','shell.js?v=office86','office-projects.js?v=office76','work-polish.css?v=9','work-buckets.css?v=4'])
     assert.ok(index.includes(v),'Version fehlt: '+v);
 });
 
@@ -163,8 +163,8 @@ test('Projekte: Nummer und Name bearbeiten, nur Admin oder Projektleitung (wie d
 test('Abschnitte je Projekt: «+» am Ende der Reiter, für das ganze Team, Ausblenden löscht nichts (Gari, 25.11.2026)',()=>{
   // Der Knopf steht als letztes in der Reiterzeile, nach Threads; ohne Projekt verborgen.
   assert.match(shell,/<button data-work-view="threads">Threads<\/button>\s*<button type="button" class="work-tab-plus" data-work-abschnitte aria-label="Abschnitt hinzufügen" title="Abschnitt hinzufügen" aria-haspopup="dialog" aria-expanded="false" hidden><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M8 3v10M3 8h10"\/><\/svg><\/button>\s*<\/div>/);
-  // Wählbar sind genau diese sechs (Kostenvergleich seit dem 30.11.2026); Panorama, Desktop, Planner, Controlling und Threads bleiben immer.
-  assert.match(work,/const OPTIONALE_ABSCHNITTE=\[\n \['terminplan','Terminplan',[^\n]*\n \['kosten','Kostenberechnung',[^\n]*\n \['kostenvergleich','Kostenvergleich',[^\n]*\n \['mustermappe','Mustermappe',[^\n]*\n \['produkte','Produkte',[^\n]*\n \['hersteller','Hersteller',[^\n]*\n\];/);
+  // Wählbar sind genau diese sieben (Kostenvergleich seit dem 30.11.2026, Vergabe seit dem 20.12.2026); Panorama, Desktop, Planner, Controlling und Threads bleiben immer.
+  assert.match(work,/const OPTIONALE_ABSCHNITTE=\[\n \['terminplan','Terminplan',[^\n]*\n \['kosten','Kostenberechnung',[^\n]*\n \['kostenvergleich','Kostenvergleich',[^\n]*\n \['vergabe','Vergabe',[^\n]*\n \['mustermappe','Mustermappe',[^\n]*\n \['produkte','Produkte',[^\n]*\n \['hersteller','Hersteller',[^\n]*\n\];/);
   assert.doesNotMatch(work.slice(work.indexOf('const OPTIONALE_ABSCHNITTE'),work.indexOf('const OPTIONAL=')),/'controlling'/);
   // Ohne Tabelle oder bei einem Fehler steht alles da wie bisher.
   assert.match(work,/let an=new Set\(OPTIONAL\);\n try\{const \{data,error\}=await sb\.from\('office_project_abschnitte'\)\.select\('abschnitt'\)\.eq\('project_id',pid\);\n  if\(!error\)an=new Set/);
@@ -193,4 +193,38 @@ test('Abschnitte je Projekt: «+» am Ende der Reiter, für das ganze Team, Ausb
   for(const [a,t] of [['terminplan','office_terminplan_instances'],['kosten','office_kosten_instances'],['mustermappe','office_projektdokument_zeilen'],['produkte','office_produkt_verwendungen'],['hersteller','office_hersteller_kontakte']])
     assert.match(sql,new RegExp("select p\\.id, '"+a+"', null from public\\.office_projects p\\n where exists \\(select 1 from public\\."+(a==='mustermappe'?'office_projektdokumente':t)),a);
   assert.doesNotMatch(sql.replace(/--.*$/gm,''),/\b(drop|truncate|delete\s+from|update\s+public)\b/i,'nichts Destruktives');
+});
+
+// Reiter «Vergabe» (20.12.2026, Gari: «hazlo como propones»): die Vergaben des Projekts in lv.html, wie der Kostenvergleich
+// je Vergabeeinheit gewählt; dazu ein eigener Bereich «vergabe» im Verlauf. Die Migration ersetzt dafür genau zwei CHECK-
+// Bedingungen (OK von Gari für diesen Schritt) und den Trigger der Vergaben; sie löscht nichts.
+test('Reiter «Vergabe»: Vergaben je Vergabeeinheit im Rahmen, über «+» wählbar; eigener Bereich im Verlauf',()=>{
+  assert.match(work,/ vergabe:\{table:'office_vergaben',page:'\.\.\/lv\.html',name:'Vergabe',load:loadVergaben,\n  none:'Für dieses Projekt gibt es noch keine Vergabe\.',create:'Vergabe anlegen',add:'Neue Vergabe'\},/);
+  assert.match(work,/async function loadVergaben\(pid\)\{\n const \{data,error\}=await sb\.from\('office_vergaben'\)\.select\('id,titel,ve,updated_at,server_revision'\)\n  \.eq\('project_id',pid\)\.eq\('is_archived',false\)\.order\('updated_at',\{ascending:false\}\);/);
+  assert.match(work,/phase:\(r\.ve\?'VE '\+r\.ve\+' · ':''\)\+\(r\.titel\|\|'Vergabe'\)/);
+  assert.match(work,/if\(kind==='kostenvergleich'\|\|kind==='vergabe'\)\{const frame=pane\.querySelector\('iframe'\);if\(frame\)await flushToolFrame\(frame\);showToolFrame\(pane,kind,pid,true\);return\}/);
+  // lv.html kennt den Rahmen: ?id= öffnet eine Vergabe, ?neu= legt eine im Projekt an, das Speichern meldet sich bei Work.
+  const lv=read('lv.js');
+  assert.match(lv,/const IM_REITER=window\.self!==window\.top&&window\.name!=='tba-werkzeug';/);
+  assert.match(lv,/if\(NEU\)\{history\.replaceState\(null,'',location\.pathname\);dialogNeu\(\{projekt:NEU\}\)\}/);
+  assert.match(lv,/location\.replace\('\.\/lv\.html\?id='\+encodeURIComponent\(data\.id\)\)/);
+  assert.match(lv,/window\.TBA_OFFICE_TOOL=Object\.freeze\(\{kind:'vergabe',/);
+  // Wer im Projekt eine Vergabe anlegt, nimmt den Abschnitt auf (wie beim Kostenvergleich).
+  assert.match(lv,/try\{await sb\.from\('office_project_abschnitte'\)\.insert\(\{project_id:pid,abschnitt:'vergabe',created_by:nutzer\.id\}\)\}catch\{\}\n      angelegt=true;dialog\.close\(\);\n      location\.replace\('\.\/lv\.html\?id='/);
+  // Aus Work: nur der Dialog, und wer ihn ohne Anlegen schließt, meldet Work den Abbruch (wie der Kostenvergleich).
+  assert.match(lv,/if\(!lv&&NEU&&IM_REITER\)\{await ladeMitglied\(\);await ladeListe\(\);/);
+  assert.match(lv,/if\(IM_REITER\)dialog\.addEventListener\('close',\(\)=>\{if\(!angelegt\)abgebrochen\(\)\},\{once:true\}\);/);
+  assert.match(lv,/function abgebrochen\(\)\{try\{window\.parent\.postMessage\(\{tbaOfficeTool:'abgebrochen'\},location\.origin\)\}catch\{\}\}/);
+  assert.match(read('lv.html'),/<script src="\.\/lv\.js\?v=10"><\/script>/);
+  const sql=read('supabase/migrations/20261220210000_office_vergabe_reiter_und_verlauf.sql');
+  assert.match(sql,/alter table public\.office_project_abschnitte drop constraint office_project_abschnitte_abschnitt_check;\nalter table public\.office_project_abschnitte add constraint office_project_abschnitte_abschnitt_check\n  check \(abschnitt = any \(array\['terminplan','kosten','mustermappe','produkte','hersteller','kostenvergleich','vergabe'\]::text\[\]\)\);/);
+  assert.match(sql,/alter table public\.office_projekt_ereignisse drop constraint office_projekt_ereignisse_bereich_check;\nalter table public\.office_projekt_ereignisse add constraint office_projekt_ereignisse_bereich_check\n  check \(bereich = any \(array\['planner','terminplan','liste','desktop','kosten','produkte','vergabe'\]::text\[\]\)\);/);
+  // Projekte mit Vergaben bekommen den Reiter gleich (nur hinzufügen, nichts überschreiben).
+  assert.match(sql,/insert into public\.office_project_abschnitte \(project_id, abschnitt, created_by\)\nselect p\.id, 'vergabe', null from public\.office_projects p\n where exists \(select 1 from public\.office_vergaben v where v\.project_id = p\.id and not v\.is_archived\)\non conflict do nothing;/);
+  assert.match(sql,/perform private\.office_ereignis\(new\.project_id, 'vergabe', 'neu', v_titel, '\{\}'::jsonb, 'person', new\.id::text\);/);
+  assert.match(sql,/perform private\.office_ereignis\(new\.project_id, 'vergabe', 'geaendert', v_titel, d, 'person', new\.id::text\);/);
+  assert.doesNotMatch(sql,/'kosten', '(neu|geaendert)'/);
+  assert.match(sql,/revoke all on function private\.office_ereignis_vergabe\(\) from public, anon, authenticated;/);
+  const ohneBedingungen=sql.replace(/--.*$/gm,'').replace(/alter table public\.office_(project_abschnitte|projekt_ereignisse) drop constraint office_(project_abschnitte_abschnitt|projekt_ereignisse_bereich)_check;/g,'');
+  assert.doesNotMatch(ohneBedingungen,/\b(drop|truncate|delete\s+from|update\s+public)\b/i,'sonst nichts Destruktives');
 });

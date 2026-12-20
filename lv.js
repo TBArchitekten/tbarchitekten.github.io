@@ -66,6 +66,10 @@ async function start(){
   const lv=ve&&muster.lvs.find(x=>x.ve===ve);
   try{
     if(ID){await ladeMitglied();await ladeVergabe(ID);return}
+    // Aus Work («Neue Vergabe» im Reiter, seit 20.12.2026): nur der Dialog, ohne die Liste aller Projekte dahinter (wie
+    // beim Kostenvergleich).
+    if(!lv&&NEU&&IM_REITER){await ladeMitglied();await ladeListe();history.replaceState(null,'',location.pathname);
+      root.innerHTML='<div class="kb-wrap"><p class="meta">Neue Vergabe …</p></div>';dialogNeu({projekt:NEU});return}
     if(!lv){await ladeMitglied();await liste();if(NEU){history.replaceState(null,'',location.pathname);dialogNeu({projekt:NEU})}return}
   }catch(e){console.error('LV',e);root.innerHTML='<div class="kb-wrap">'+zurueck()+'<div class="kb-banner warn">'+esc(e?.message||'Nicht erreichbar.')+'</div></div>';return}
   try{await ladeMitglied();await ladeListe()}catch(e){console.warn('Vergaben',e);listeDaten=null}
@@ -197,7 +201,7 @@ function schnittstellenKarte(pid){
 // Anlegen: Projekt, Vergabeeinheit, Titel und Grundlage des LV (leer, Muster-LV, GAEB-Datei).
 function dialogNeu({projekt='',grundlage=''}={}){
   const d=listeDaten;
-  if(!d?.anlegbar?.length){meldung={text:'Anlegen kann die Projektleitung oder das Projektteam eines laufenden Projekts.',att:true};zeichneListeNeu();return}
+  if(!d?.anlegbar?.length){if(IM_REITER)abgebrochen();meldung={text:'Anlegen kann die Projektleitung oder das Projektteam eines laufenden Projekts.',att:true};zeichneListeNeu();return}
   const mus=(muster?.lvs||[]).map(lv=>'<option value="muster:'+esc(lv.ve)+'"'+(grundlage==='muster:'+lv.ve?' selected':'')+'>Muster-LV · VE '+esc(lv.ve)+' '+esc(lv.titel)+'</option>').join('');
   const vorlage=grundlage.startsWith('muster:')?(muster.lvs.find(x=>'muster:'+x.ve===grundlage)||null):null;
   dialog.innerHTML='<form class="dlg" method="dialog"><h2>Vergabe anlegen</h2>'+
@@ -217,6 +221,9 @@ function dialogNeu({projekt='',grundlage=''}={}){
   const fpFeld=f.querySelector('[data-feld-fp]');
   const zeigeDatei=()=>{dateiFeld.hidden=f.elements.grundlage.value!=='datei';fpFeld.hidden=f.elements.herkunft.value!=='fachplanung'};zeigeDatei();
   f.elements.herkunft.onchange=zeigeDatei;
+  // Im Reiter von Work: wer den Dialog ohne Anlegen schließt (Abbrechen oder Escape), bringt Work zurück zum Reiter.
+  let angelegt=false;
+  if(IM_REITER)dialog.addEventListener('close',()=>{if(!angelegt)abgebrochen()},{once:true});
   f.elements.grundlage.onchange=()=>{zeigeDatei();const m=muster.lvs.find(x=>'muster:'+x.ve===f.elements.grundlage.value);
     if(m){if(!f.elements.ve.value)f.elements.ve.value=m.ve;if(!f.elements.titel.value)f.elements.titel.value=m.titel}};
   f.querySelector('[data-dlg="abbrechen"]').onclick=()=>dialog.close();
@@ -247,12 +254,17 @@ function dialogNeu({projekt='',grundlage=''}={}){
       const state=V.leer({lv});
       const {data,error}=await sb.from('office_vergaben').insert({project_id:pid,titel,ve,owner_id:nutzer.id,state}).select('id').single();
       if(error||!data?.id)throw Error('Nicht angelegt'+(error?.message?': '+error.message:'.'));
-      dialog.close();
+      // Der Abschnitt «Vergabe» in Work (seit 20.12.2026), damit das Team die Vergaben dort findet (gibt es ihn schon, ist
+      // nichts zu tun).
+      try{await sb.from('office_project_abschnitte').insert({project_id:pid,abschnitt:'vergabe',created_by:nutzer.id})}catch{}
+      angelegt=true;dialog.close();
       location.replace('./lv.html?id='+encodeURIComponent(data.id));
     }catch(e){fehler.hidden=false;fehler.textContent=e.message||'Nicht angelegt.';knopf.disabled=false}
   };
   dialog.showModal();setTimeout(()=>f.elements.titel.focus(),0);
 }
+// Anlegen abgebrochen (aus Work): der Reiter zeigt wieder die Vergaben des Projekts.
+function abgebrochen(){try{window.parent.postMessage({tbaOfficeTool:'abgebrochen'},location.origin)}catch{}}
 function zeichneListeNeu(){if(!aktuell)void liste();else zeichne()}
 async function ladeVergabe(id){
   if(!mitglied)throw Error('Kein Zugriff auf die Vergaben des Office.');
