@@ -28,6 +28,13 @@
   let zaehler=0;
   const neueId=(p='p')=>p+Date.now().toString(36)+(++zaehler).toString(36)+Math.random().toString(36).slice(2,6);
 
+  // Woher die Kostenvorgaben kommen (20.12.2026, Lücke 4): Kostenberechnung, ihr Stand, wann übernommen, welche Gewerke.
+  const vorgabenQuelle=q=>{
+    if(!q||typeof q!=='object'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(q.kosten||'')))return null;
+    return {kosten:String(q.kosten).toLowerCase(),phase:/^LPH[1-9]$/.test(String(q.phase||''))?String(q.phase):'',stand:datum(q.stand),am:datum(q.am),
+      gewerke:(Array.isArray(q.gewerke)?q.gewerke:[]).map(g=>s(g,8).trim()).filter(Boolean).slice(0,12)};
+  };
+
   // ---------- LV ----------
   function position(p,ids){
     let id=ID.test(String(p?.id||''))&&!ids.has(p.id)?p.id:neueId('p');ids.add(id);
@@ -62,6 +69,7 @@
       // Wer das LV aufgestellt hat: das Büro (ohne Angabe) oder eine Fachplanung mit Disziplin und Büro.
       ...(x.herkunft&&typeof x.herkunft==='object'&&x.herkunft.art==='fachplanung'?{herkunft:{art:'fachplanung',disziplin:s(x.herkunft.disziplin,60),buero:s(x.herkunft.buero,120)}}:{}),
       kostenvorgaben:vorgaben,
+      ...(vorgabenQuelle(x.kostenvorgabenQuelle)?{kostenvorgabenQuelle:vorgabenQuelle(x.kostenvorgabenQuelle)}:{}),
       bereiche:(Array.isArray(x.bereiche)?x.bereiche:[]).slice(0,L.GRENZEN.bereiche).map(b=>bereich(b,ids,1))};
   }
 
