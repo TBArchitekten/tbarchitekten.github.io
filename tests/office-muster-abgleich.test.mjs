@@ -53,6 +53,20 @@ test('Bibliothek: gültig nur als LPH 3 mit Aufgaben; jeder Code einmal und pass
   assert.equal(ma.bibliothekGueltig(MINI), true);
   for (const kaputt of [null, {}, {phase: 'LPH2', buckets: MINI.buckets}, {phase: 'LPH3', buckets: []}, {phase: 'LPH3', buckets: [{tasks: []}]}])
     assert.equal(ma.bibliothekGueltig(kaputt), false);
+  // Seit 21.12.2026 auch LPH 5 und LPH 6 und 7; mit Phase nur genau diese.
+  for (const [datei, phase] of [['app/data/muster-planner-lph5-v0.1.json', 'LPH5'], ['app/data/muster-planner-lph67-v0.1.json', 'LPH6']]) {
+    const b = JSON.parse(read(datei));
+    assert.equal(ma.bibliothekGueltig(b), true, datei);
+    assert.equal(ma.bibliothekGueltig(b, phase), true);
+    assert.equal(ma.bibliothekGueltig(b, 'LPH3'), false, 'eine falsche Datei unter der Adresse wird nicht genommen');
+    assert.equal(ma.bibliothekPunkte(b).quelle, ma.QUELLEN[phase]);
+    const g = new Set();
+    for (const k of b.buckets) for (const x of k.tasks) {
+      assert.equal((x.checkCodes || []).length, (x.checks || []).length, x.id);
+      for (const c of x.checkCodes || []) { assert.ok(!g.has(c), 'doppelter Code ' + c); g.add(c); }
+    }
+  }
+  assert.deepEqual(ma.QUELLEN, {LPH3: 'lph3-aufgabenbibliothek', LPH5: 'lph5-aufgabenbibliothek', LPH6: 'lph67-aufgabenbibliothek'});
   // Der Abgleich ordnet über den Code zu: doppelte Codes oder Codes ohne Text dürfen in der Bibliothek nicht vorkommen.
   const gesehen = new Set();
   for (const b of BIB.buckets) for (const t of b.tasks) {
@@ -118,14 +132,21 @@ test('Funktion: eigenes Geheimnis vor allen Daten, Bibliothek wie ausgeliefert o
   assert.match(conf, /\[functions\.office-muster-abgleich\]\nverify_jwt = false\nentrypoint = "\.\/functions\/office-muster-abgleich\/index\.ts"/);
   assert.match(f, /key", "office_muster_abgleich"/);
   assert.ok(f.indexOf('geheimnisPasst(') < f.indexOf('office_projects'), 'erst das Geheimnis, dann die Daten');
-  assert.match(f, /const BIBLIOTHEK_URL = "https:\/\/tbarchitekten\.github\.io\/app\/data\/muster-planner-lph3-v0\.3\.json";/);
-  assert.match(f, /if \(!quelle\) return antwort\(503, \{error: "library_unavailable"\}\);/, 'ohne Bibliothek kein Lauf, keine ältere Fassung');
+  // Seit 21.12.2026 die drei Bibliotheken des Planners (dieselben Dateien wie in app/work.js).
+  const work = read('app/work.js');
+  for (const [phase, datei] of [['LPH3', 'muster-planner-lph3-v0.3.json'], ['LPH5', 'muster-planner-lph5-v0.1.json'], ['LPH6', 'muster-planner-lph67-v0.1.json']]) {
+    assert.match(f, new RegExp(phase + ': "https://tbarchitekten\\.github\\.io/app/data/' + datei.replace(/\./g, '\\.') + '"'), phase);
+    assert.ok(work.includes("daten:'./data/" + datei), datei + ' ist die Datei des Planners');
+  }
+  assert.match(f, /if \(!bibs\.some\(Boolean\)\) return antwort\(503, \{error: "library_unavailable"\}\);/, 'ohne Bibliothek kein Lauf, keine ältere Fassung');
+  assert.match(f, /return bibliothekGueltig\(bib, phase\) \? bib : null;/, 'jede Datei muss ihre Phase haben');
   assert.doesNotMatch(f, /import bibliothek/, 'keine mitgelieferte (womöglich ältere) Fassung');
   assert.ok(!/\.(update|insert|upsert|delete)\(/.test(f), 'schreibt nie direkt');
   assert.match(f, /sb\.rpc\("office_muster_abgleich_schreiben"/);
   const schreiben = f.indexOf('sb.rpc("office_muster_abgleich_schreiben"');
   assert.ok(f.indexOf('if (probe)') > 0 && f.indexOf('if (probe)') < schreiben, 'die Probe schreibt nichts');
-  assert.match(f, /p_befunde: vorschlaege\.map/, 'nur neue Fassungen desselben Punkts');
+  assert.match(f, /p_befunde: alleVorschlaege\.map/, 'nur neue Fassungen desselben Punkts');
+  assert.equal((f.match(/sb\.rpc\(/g) || []).length, 1, 'ein Aufruf für alle Bibliotheken: je Projekt eine Nachricht');
   assert.doesNotMatch(f.slice(f.indexOf('if (probe)'), schreiben), /\balt\b|neu:/, 'die Probe meldet keine Texte');
 });
 
@@ -182,4 +203,31 @@ test('Chat: Vorschlag mit vorher und nachher, Auswahl, Übernehmen und Ablehnen 
   const css = read('app/office-assistant.css');
   const muster = css.slice(css.indexOf('/* Musterabgleich'));
   assert.doesNotMatch(muster, /#[0-9a-f]{3,8}\b|rgba?\(/i, 'nur Farben aus den Tokens');
+});
+
+test('LPH 5 und LPH 6 und 7: jede Karte nur gegen ihre eigene Bibliothek; Datenbank nimmt die drei Herkünfte an', () => {
+  const mini5 = {...MINI, phase: 'LPH5', buckets: [{id: 'B1', tasks: [{id: 'L5.TST.1', title: 'Prüfkarte 5', checkCodes: ['L5.TST.1-01'],
+    checks: ['Ausführungsplanung mit der Fachplanung abgestimmt und Schnittstellen der Gewerke geklärt, Details freigegeben']}]}]};
+  const bib5 = ma.bibliothekPunkte(mini5);
+  const k5 = {id: '1b6f8a2e-1c3d-4e5f-8a9b-0c1d2e3f4a5b', project_id: 'p1', title: 'Prüfkarte 5',
+    checklist: [{id: 'L5.TST.1-01', text: 'Ausführungsplanung mit der Fachplanung abgestimmt und Schnittstellen der Gewerke geklärt', done: true}],
+    metadata: {source: 'lph5-aufgabenbibliothek', office_planner: {task_code: 'L5.TST.1', template_version: '0.1-draft'}}};
+  const u = ma.unterschiedeFuerKarte(k5, bib5);
+  assert.equal(u.length, 1);assert.equal(u[0].gleich, true);assert.equal(u[0].abgehakt, true);
+  assert.deepEqual(ma.unterschiedeFuerKarte({...k5, metadata: {...k5.metadata, source: 'lph3-aufgabenbibliothek'}}, bib5), [], 'eine Karte der LPH 3 nie gegen die LPH 5');
+  assert.deepEqual(ma.unterschiedeFuerKarte(k5, ma.bibliothekPunkte(MINI)), [], 'und umgekehrt');
+  const sql = read('supabase/migrations/20261221030000_office_muster_abgleich_bibliotheken.sql');
+  assert.match(sql, /and t\.metadata->>'source' in \('lph3-aufgabenbibliothek', 'lph5-aufgabenbibliothek', 'lph67-aufgabenbibliothek'\)/);
+  assert.match(sql, /'Die Aufgabenbibliotheken ' \|\| v_bib \|\| ' haben neue Fassungen\. In '/);
+  assert.match(sql, /'Die Aufgabenbibliothek ' \|\| coalesce\(v_bib, 'des Büros'\) \|\| ' hat neue Fassungen\. In '/);
+  assert.match(sql, /grant execute on function public\.office_muster_abgleich_schreiben\(jsonb, uuid\[\], text\) to service_role;/);
+  const ohneKommentare = sql.replace(/--.*$/gm, '');
+  assert.doesNotMatch(ohneKommentare, /\b(drop|truncate|alter table|create table|create policy)\b/i, 'nur die Funktion, nichts Destruktives');
+  assert.equal((ohneKommentare.match(/create or replace function/g) || []).length, 1);
+  // Bis auf die beiden Änderungen derselbe Text wie die Fassung vom 05.12.2026.
+  const alt = read('supabase/migrations/20261205090000_office_muster_abgleich.sql');
+  const fnAlt = alt.slice(alt.indexOf('create or replace function public.office_muster_abgleich_schreiben'));
+  const fnNeu = sql.slice(sql.indexOf('create or replace function public.office_muster_abgleich_schreiben'));
+  const ohne = s => s.split('\n').filter(z => !/source' (=|in)|Aufgabenbibliothek|v_bib|v_bibs|Welche Bibliotheken|select distinct case|from public\.office_muster_abgleich a where a\.id = any\(v_ids\)\) x;|else 'Die Aufgabenbibliothek|when 'L7'/.test(z)).join('\n');
+  assert.equal(ohne(fnNeu), ohne(fnAlt.slice(0, fnAlt.indexOf('to service_role;') + 'to service_role;'.length)) + '\n');
 });

@@ -8,6 +8,7 @@ import {createMusterTools,ToolError,SPALTEN,DOKUMENT_ARTEN,OEFFENTLICHE_SEITEN,i
 import {createRequire} from 'node:module';
 const require=createRequire(import.meta.url);
 const BIBLIOTHEK=require('../supabase/functions/office-muster-mcp/muster-planner-lph3.json');
+const LPH5=require('../supabase/functions/office-muster-mcp/muster-planner-lph5.json'),LPH67=require('../supabase/functions/office-muster-mcp/muster-planner-lph67.json');
 const PROJEKTSTART={listen:require('../supabase/functions/office-muster-mcp/projektdokumente-vorlagen.js'),texte:require('../supabase/functions/office-muster-mcp/projektdokumente-texte.js')};
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 
@@ -118,7 +119,7 @@ function fakeSb(log=[]){
 }
 const RPC_FEHLER={wert:null};
 const extractText=async()=>({text:'A'.repeat(25000)+'ENDE Geheimhaus, Länge 2490 mm'});
-const werkzeuge=(log=[])=>createMusterTools({sb:fakeSb(log),extractText,bibliothek:BIBLIOTHEK,projektstart:PROJEKTSTART});
+const werkzeuge=(log=[])=>createMusterTools({sb:fakeSb(log),extractText,bibliothek:BIBLIOTHEK,bibliotheken:{LPH5,LPH6:LPH67},projektstart:PROJEKTSTART});
 const ERLAUBT=new Set(['office_produkte','office_produkt_preise','office_produkt_dokumente','office_hersteller','office_terminplan_templates','office_kosten_templates','office_projects','office_muster_vorschlaege']);
 function sauber(wert,wo){
   const s=JSON.stringify(wert);
@@ -321,6 +322,33 @@ test('Aufgabenbibliothek LPH 3: dieselbe Datei wie im Planner; Abgaben, Aufgaben
   await assert.rejects(t.taskLibrary({abgabe:'L9.ZZ'}),ToolError);
   for(const r of [u,a,b])assert.doesNotMatch(JSON.stringify(r),/effort|Stunden"/,'keine Stundenwerte');
   await assert.rejects(createMusterTools({sb:fakeSb()}).taskLibrary({}),ToolError,'ohne Datei eine klare Meldung');
+});
+
+// Lücke 9 der Systemkarte (21.12.2026): auch die Bibliotheken LPH 5 und LPH 6 und 7, dieselben Dateien wie im Planner.
+test('Aufgabenbibliotheken LPH 5 und LPH 6 und 7: dieselben Dateien wie im Planner; Phase oder Code wählt die Bibliothek',async()=>{
+  for(const [kopie,phase] of [['muster-planner-lph5.json','LPH5'],['muster-planner-lph67.json','LPH6']]){
+    const datei=read('app/work.js').match(new RegExp(phase+":\\{[^}]*daten:'\\./data/(muster-planner-lph[0-9]+-v[0-9.]+\\.json)"))[1];
+    assert.equal(read('supabase/functions/office-muster-mcp/'+kopie),read('app/data/'+datei),'die Kopie '+kopie+' weicht von der Bibliothek des Planners ab');
+  }
+  const t=werkzeuge();
+  const u5=await t.taskLibrary({phase:'LPH 5'});
+  assert.equal(u5.phase,'LPH5');assert.equal(u5.titel,'Aufgabenbibliothek LPH 5 (Muster-Planner)');
+  assert.equal(u5.abgaben.length,LPH5.buckets.length);
+  assert.deepEqual(u5.weitere_bibliotheken.map(x=>x.phase),['LPH3','LPH6']);
+  const code5=LPH5.buckets[0].tasks[0].id;
+  const a5=await t.taskLibrary({aufgabe:code5.toLowerCase()});
+  assert.equal(a5.phase,'LPH5','der Code wählt die Bibliothek');assert.equal(a5.aufgabe.id,code5);
+  assert.equal(a5.aufgabe.anleitung,'https://tbarchitekten.github.io/planner-lph5-hilfe.html');
+  for(const p of ['LPH6','LPH 6 und 7','7','lph7']){const u=await t.taskLibrary({phase:p});assert.equal(u.phase,'LPH6',p);assert.equal(u.abgaben.length,LPH67.buckets.length)}
+  const code7=LPH67.buckets.flatMap(b=>b.tasks).map(x=>x.id).find(id=>/^L7\./.test(id));
+  if(code7)assert.equal((await t.taskLibrary({aufgabe:code7})).phase,'LPH6','L7-Codes gehören zur LPH 6 und 7');
+  assert.equal((await t.taskLibrary({phase:'LPH6',abgabe:LPH67.buckets[0].code||LPH67.buckets[0].id})).abgabe.aufgaben.length,LPH67.buckets[0].tasks.length);
+  assert.ok((await t.taskLibrary({phase:'LPH5',query:'Ausführungsplanung'})).gefunden>0);
+  await assert.rejects(t.taskLibrary({phase:'LPH 4'}),/LPH 3, LPH 5 und LPH 6 und 7/);
+  assert.equal((await t.taskLibrary({})).phase,'LPH3','ohne Phase wie bisher die LPH 3');
+  const o=await t.overview();
+  assert.deepEqual(o.weitere_aufgabenbibliotheken.map(x=>[x.phase,x.abgaben]),[['LPH5',LPH5.buckets.length],['LPH6',LPH67.buckets.length]]);
+  for(const r of [u5,a5])assert.doesNotMatch(JSON.stringify(r),/effort|Stunden"/,'keine Stundenwerte');
 });
 
 test('Bürovorlagen des Projektstarts: dieselben Dateien wie im Werkzeug; Listen, Texte, vorbelegte Punkte ohne Tagesdatum',async()=>{

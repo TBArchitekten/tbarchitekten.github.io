@@ -1,0 +1,1133 @@
+{
+ "id": "tba-lph67-aufgabenbibliothek",
+ "version": "0.1-draft",
+ "draft": true,
+ "phase": "LPH6",
+ "updated": "2026-12-19",
+ "status": "Entwurf zur gemeinsamen Prüfung · nicht freigegeben",
+ "reference": "Muster-Vergabeterminplan LPH 6 und 7 v0.1 · HOAI Anlage 10.1 · Konzept «TBA Office für LPH 6 und 7»",
+ "warning": "Jeder Bucket ist ein Schritt der Vergabe; die Karten gelten je Vergabeeinheit des Vergabeterminplans, die Grundlagen einmal je Projekt. Prüfpunkte sind Arbeitshilfen des Büros, keine Rechtsberatung; Hinweise auf die VOB/A gelten verbindlich nur für öffentliche Auftraggeber. Keine Stundenwerte.",
+ "coding": {
+  "pattern": "L6.<Objekt>.<Nr> (Vorbereitung der Vergabe) und L7.<Objekt>.<Nr> (Mitwirkung bei der Vergabe)",
+  "checkpoint": "<Aufgabe>-NN",
+  "rule": "Codes werden nie neu vergeben; auch die Nummer eines gestrichenen Prüfpunkts bleibt frei."
+ },
+ "validation": [
+  {
+   "check": "Codes formgerecht (L6 oder L7, Objekt, Nummer)",
+   "result": "OK",
+   "detail": "24 Karten"
+  },
+  {
+   "check": "Codes eindeutig",
+   "result": "OK",
+   "detail": "24 Codes"
+  },
+  {
+   "check": "Jede Karte hat Ergebnis, Einordnung, Geltung und Prüfpunkte",
+   "result": "OK",
+   "detail": ""
+  },
+  {
+   "check": "Jede Karte nennt bekannte Vorgänge des Vergabeterminplans",
+   "result": "OK",
+   "detail": "alle bekannt"
+  },
+  {
+   "check": "Jeder Vorgang des Büros im Vergabeterminplan hat eine Karte (außer der Entscheidung der Bauherrschaft)",
+   "result": "OK",
+   "detail": "alle"
+  },
+  {
+   "check": "Jede Grundleistung der LPH 6 und 7 hat eine Karte",
+   "result": "OK",
+   "detail": "14 von 14"
+  },
+  {
+   "check": "Nur Grundleistungen der LPH 6 und 7",
+   "result": "OK",
+   "detail": ""
+  },
+  {
+   "check": "Kein Prüfpunkt doppelt",
+   "result": "OK",
+   "detail": ""
+  }
+ ],
+ "buckets": [
+  {
+   "id": "S1",
+   "code": "L67.S1",
+   "title": "Grundlagen der Vergabe",
+   "gate": "Vergabeterminplan 00 · bis zur Freigabe der Vergabestrategie",
+   "kind": "Schritt",
+   "summary": "Einmal je Projekt: Vergabeterminplan aus dem Bauzeitenplan, Vergabeeinheiten, Vergabeart und Bieterkreis, Vertragsbedingungen und Vorbemerkungen; Abschluss mit der Freigabe der Bauherrschaft.",
+   "plannerDescription": "Einmal je Projekt: Vergabeterminplan aus dem Bauzeitenplan, Vergabeeinheiten, Vergabeart und Bieterkreis, Vertragsbedingungen und Vorbemerkungen; Abschluss mit der Freigabe der Bauherrschaft.",
+   "tasks": [
+    {
+     "id": "L6.VTP.1",
+     "title": "Vergabeterminplan aufstellen",
+     "result": "Vergabeterminplan aus dem Bauzeitenplan, mit der Bauherrschaft abgestimmt",
+     "checks": [
+      "Bauzeitenplan des Projekts liegt vor; Baubeginn und Bedarf je Gewerk übernommen",
+      "Vergabeeinheiten festgelegt und jedem Bedarf zugeordnet; keine Leistung ohne Vergabeeinheit",
+      "Entscheidungen der Bauherrschaft (Bemusterung) vor dem Bepreisen des jeweiligen LV eingeplant",
+      "Angebotsfrist je Einheit mindestens zehn Kalendertage; Weihnachten und August berücksichtigt",
+      "Auftrag innerhalb der Bindefrist eingeplant; Bindefrist je Einheit als Kalendertag festgelegt",
+      "Puffer zwischen Auftrag und Bedarf; Einheiten mit langer Lieferzeit (Fenster, Aufzug, Schreiner) früh",
+      "Termine der Leistungsverzeichnisse der Fachplanung mit ihr abgestimmt",
+      "Spitzen in der LV-Erstellung mit der Kapazität des Büros abgeglichen",
+      "Plan mit der Bauherrschaft abgestimmt; Fortschreibung bei Änderungen des Bauzeitenplans vereinbart"
+     ],
+     "schritte": [
+      "terminplan"
+     ],
+     "hoai": [
+      "6 a"
+     ],
+     "basis": "HOAI Anlage 10.1, LPH 6 a. Office: Vergabeterminplan (vergabe.js) aus dem Bauzeitenplan des Projekts; Prüfungen und Vergabeübersicht in der Leiste.",
+     "scope": "einmal je Projekt, fortschreiben bei jeder Änderung des Bauzeitenplans",
+     "owner": "Projektleitung",
+     "review": "Bauherrschaft",
+     "doneWhen": "Plan steht im Office und ist mit der Bauherrschaft abgestimmt.",
+     "labels": [
+      "LPH 6 a"
+     ],
+     "checkCodes": [
+      "L6.VTP.1-01",
+      "L6.VTP.1-02",
+      "L6.VTP.1-03",
+      "L6.VTP.1-04",
+      "L6.VTP.1-05",
+      "L6.VTP.1-06",
+      "L6.VTP.1-07",
+      "L6.VTP.1-08",
+      "L6.VTP.1-09"
+     ],
+     "psp": [
+      "00.01"
+     ],
+     "schedule": {
+      "schritte": [
+       "terminplan"
+      ],
+      "jeVergabeeinheit": false
+     }
+    },
+    {
+     "id": "L6.STR.1",
+     "title": "Vergabestrategie vorschlagen",
+     "result": "Vorschlag zu Vergabeeinheiten, Vergabeart und Bieterkreis, von der Bauherrschaft freigegeben",
+     "checks": [
+      "Vergabeeinheiten: Einzelvergabe nach Gewerken oder Pakete; Schnittstellen zwischen den Einheiten benannt",
+      "Vergabeart je Einheit; bei Fördermitteln oder öffentlichem Auftraggeber das Vergaberecht geklärt",
+      "Bieterkreis je Einheit mit mindestens drei geeigneten Firmen; Vorschläge der Bauherrschaft aufgenommen",
+      "Eignung der Bieter: Referenzen, Kapazität im geplanten Zeitraum, Nachweise und Versicherung",
+      "Nebenangebote zugelassen oder ausgeschlossen; Leitfabrikate mit «oder gleichwertig» und Kriterien",
+      "Form der Angebote: GAEB-Datei (X84) und unterschriebenes Angebotsschreiben; Weg der Abgabe",
+      "Termine je Einheit aus dem Vergabeterminplan übernommen",
+      "Freigabe der Bauherrschaft in Textform eingeholt"
+     ],
+     "schritte": [
+      "strategie",
+      "abstimmung",
+      "strategie_freigabe"
+     ],
+     "hoai": [
+      "6 a",
+      "6 f"
+     ],
+     "basis": "HOAI Anlage 10.1, LPH 6. Private Bauherren sind frei in der Vergabeart; mit Fördermitteln oder als öffentlicher Auftraggeber gilt das Vergaberecht (VOB/A).",
+     "scope": "einmal je Projekt",
+     "owner": "Projektleitung",
+     "review": "Bauherrschaft",
+     "doneWhen": "Freigabe der Bauherrschaft in Textform liegt vor.",
+     "labels": [
+      "LPH 6 a",
+      "LPH 6 f"
+     ],
+     "checkCodes": [
+      "L6.STR.1-01",
+      "L6.STR.1-02",
+      "L6.STR.1-03",
+      "L6.STR.1-04",
+      "L6.STR.1-05",
+      "L6.STR.1-06",
+      "L6.STR.1-07",
+      "L6.STR.1-08"
+     ],
+     "psp": [
+      "00.02",
+      "00.04",
+      "00.05"
+     ],
+     "schedule": {
+      "schritte": [
+       "strategie",
+       "abstimmung",
+       "strategie_freigabe"
+      ],
+      "jeVergabeeinheit": false
+     }
+    },
+    {
+     "id": "L6.VTB.1",
+     "title": "Vertragsbedingungen und Vorbemerkungen aufstellen",
+     "result": "Vertragsbedingungen und Allgemeine Vorbemerkungen für alle Leistungsverzeichnisse, mit der Bauherrschaft abgestimmt",
+     "checks": [
+      "Vertragsgrundlagen und ihre Reihenfolge festgelegt; Vereinbarungen mit einer Privatperson rechtlich prüfen lassen",
+      "Ausführungsfristen und Zwischentermine aus dem Bauzeitenplan; Vertragsstrafe nur nach rechtlicher Prüfung",
+      "Sicherheiten für Vertragserfüllung und Mängelansprüche: Höhe, Form, Rückgabe",
+      "Abrechnung: Aufmaß nach den ATV der VOB/C, Pauschalen, Stundenlohnarbeiten nur nach Anordnung",
+      "Baustelleneinrichtung, Gerüst, Baustrom und Bauwasser, Entsorgung, Reinigung: wer stellt, wer zahlt",
+      "Zahlungsplan, Abschlagsrechnungen, Schlussrechnung und Skonto",
+      "Versicherungen der Firmen; Nachunternehmer nur mit Zustimmung",
+      "Allgemeine Vorbemerkungen einheitlich für alle Leistungsverzeichnisse: Planstand, Bemusterung, Muster, Dokumentation"
+     ],
+     "schritte": [
+      "vertrag",
+      "abstimmung"
+     ],
+     "hoai": [
+      "6 f"
+     ],
+     "basis": "HOAI Anlage 10.1, LPH 6 f (Vergabeunterlagen). Vertragsgrundlagen mit einer Privatperson (etwa die Vereinbarung der VOB/B) im Einzelfall rechtlich prüfen lassen.",
+     "scope": "einmal je Projekt",
+     "owner": "Projektleitung",
+     "review": "Bauherrschaft",
+     "doneWhen": "Ein Satz Vertragsbedingungen und Vorbemerkungen gilt für alle Einheiten.",
+     "labels": [
+      "LPH 6 f"
+     ],
+     "checkCodes": [
+      "L6.VTB.1-01",
+      "L6.VTB.1-02",
+      "L6.VTB.1-03",
+      "L6.VTB.1-04",
+      "L6.VTB.1-05",
+      "L6.VTB.1-06",
+      "L6.VTB.1-07",
+      "L6.VTB.1-08"
+     ],
+     "psp": [
+      "00.03",
+      "00.04"
+     ],
+     "schedule": {
+      "schritte": [
+       "vertrag",
+       "abstimmung"
+      ],
+      "jeVergabeeinheit": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "S2",
+   "code": "L67.S2",
+   "title": "Leistungsverzeichnis",
+   "gate": "Vergabeterminplan je VE · Leistungsverzeichnis erstellen",
+   "kind": "Schritt",
+   "summary": "Je Vergabeeinheit: Mengen aus der Ausführungsplanung, eindeutige Leistungsbeschreibung, Schnittstellen zu den anderen Einheiten; bei Heizung, Lüftung, Sanitär und Elektro das LV der Fachplanung prüfen.",
+   "plannerDescription": "Je Vergabeeinheit: Mengen aus der Ausführungsplanung, eindeutige Leistungsbeschreibung, Schnittstellen zu den anderen Einheiten; bei Heizung, Lüftung, Sanitär und Elektro das LV der Fachplanung prüfen.",
+   "tasks": [
+    {
+     "id": "L6.MEN.1",
+     "title": "Mengen ermitteln",
+     "result": "Nachvollziehbare Mengen je Position aus dem Planstand der Ausführungsplanung",
+     "checks": [
+      "Planstand der Ausführungsplanung je Einheit festgehalten (Planliste, Index)",
+      "Mengen aus Modell oder Plan nachvollziehbar ermittelt (Auswertung, Aufmaßskizze)",
+      "Abrechnungsregeln der ATV (VOB/C) beachtet: Übermessungen, Abzüge, Einheiten",
+      "Beiträge der Fachplanung übernommen (etwa Bewehrung aus der Tragwerksplanung)",
+      "Mengen gegen die Kostenberechnung plausibilisiert; große Abweichungen begründet",
+      "Unsichere Mengen gekennzeichnet"
+     ],
+     "schritte": [
+      "lv"
+     ],
+     "hoai": [
+      "6 b"
+     ],
+     "basis": "HOAI Anlage 10.1, LPH 6 b: Mengen auf der Grundlage der Ausführungsplanung, mit den Beiträgen der Fachplanung. Office: Mengen aus Archicad wie in der Kostenberechnung.",
+     "scope": "je Vergabeeinheit",
+     "owner": "Mitarbeiter/in Architektur",
+     "review": "Projektleitung",
+     "doneWhen": "Jede Position hat eine Menge mit Herkunft.",
+     "labels": [
+      "LPH 6 b"
+     ],
+     "checkCodes": [
+      "L6.MEN.1-01",
+      "L6.MEN.1-02",
+      "L6.MEN.1-03",
+      "L6.MEN.1-04",
+      "L6.MEN.1-05",
+      "L6.MEN.1-06"
+     ],
+     "psp": [
+      "je VE: Leistungsverzeichnis"
+     ],
+     "schedule": {
+      "schritte": [
+       "lv"
+      ],
+      "jeVergabeeinheit": true
+     }
+    },
+    {
+     "id": "L6.LVB.1",
+     "title": "Leistung beschreiben",
+     "result": "Leistungsverzeichnis mit eindeutiger, vollständiger Leistungsbeschreibung",
+     "checks": [
+      "Leistung eindeutig und vollständig beschrieben, so dass alle Bieter gleich kalkulieren können",
+      "Gliederung nach Titeln und Ordnungszahlen; Einheit und Menge je Position",
+      "Entscheidungen der Bauherrschaft eingearbeitet; sonst Leitfabrikat «oder gleichwertig» mit Kriterien",
+      "Nebenleistungen und Besondere Leistungen nach den ATV unterschieden; Besondere Leistungen als eigene Positionen",
+      "Bedarfs- und Wahlpositionen sparsam und gekennzeichnet",
+      "Technische Vorbemerkungen je Gewerk; Normen benannt, nicht abgeschrieben",
+      "Keine Position, die zu Mischkalkulation einlädt (etwa unklare Pauschalen)",
+      "Einheiten, Summenstruktur und Texte im Vier-Augen-Prinzip geprüft"
+     ],
+     "schritte": [
+      "lv"
+     ],
+     "hoai": [
+      "6 b"
+     ],
+     "basis": "HOAI Anlage 10.1, LPH 6 b. Leitlinie: Die Leistung so beschreiben, dass alle Bieter sie gleich verstehen und ohne umfangreiche Vorarbeiten kalkulieren können (vgl. VOB/A § 7). Office: LV-Editor (folgt).",
+     "scope": "je Vergabeeinheit",
+     "owner": "Mitarbeiter/in Architektur",
+     "review": "Projektleitung",
+     "doneWhen": "LV im Vier-Augen-Prinzip geprüft.",
+     "labels": [
+      "LPH 6 b"
+     ],
+     "checkCodes": [
+      "L6.LVB.1-01",
+      "L6.LVB.1-02",
+      "L6.LVB.1-03",
+      "L6.LVB.1-04",
+      "L6.LVB.1-05",
+      "L6.LVB.1-06",
+      "L6.LVB.1-07",
+      "L6.LVB.1-08"
+     ],
+     "psp": [
+      "je VE: Leistungsverzeichnis"
+     ],
+     "schedule": {
+      "schritte": [
+       "lv"
+      ],
+      "jeVergabeeinheit": true
+     }
+    },
+    {
+     "id": "L6.SST.1",
+     "title": "Schnittstellen abstimmen",
+     "result": "Schnittstellenliste je Einheit; jede Leistung genau einmal ausgeschrieben",
+     "checks": [
+      "Schnittstellenliste je Einheit: wer liefert, wer montiert, wer schließt an",
+      "Angrenzende Einheiten abgeglichen (etwa Fenster, Sonnenschutz, Putz und Spengler)",
+      "Leistungen für mehrere Gewerke nur einmal ausgeschrieben (Gerüst, Baustrom, Entsorgung, Reinigung)",
+      "Durchbrüche, Schlitze und Aussparungen eindeutig zugeordnet",
+      "Termine und Vorleistungen aus dem Bauzeitenplan in den Vorbemerkungen"
+     ],
+     "schritte": [
+      "lv",
+      "koordination"
+     ],
+     "hoai": [
+      "6 c"
+     ],
+     "basis": "HOAI Anlage 10.1, LPH 6 c: Abstimmen und Koordinieren der Schnittstellen zu den Leistungsbeschreibungen der Fachplanung.",
+     "scope": "je Vergabeeinheit",
+     "owner": "Mitarbeiter/in Architektur",
+     "review": "Projektleitung",
+     "doneWhen": "Keine Leistung fehlt, keine ist doppelt.",
+     "labels": [
+      "LPH 6 c"
+     ],
+     "checkCodes": [
+      "L6.SST.1-01",
+      "L6.SST.1-02",
+      "L6.SST.1-03",
+      "L6.SST.1-04",
+      "L6.SST.1-05"
+     ],
+     "psp": [
+      "je VE: Leistungsverzeichnis",
+      "je VE: LV der Fachplanung prüfen"
+     ],
+     "schedule": {
+      "schritte": [
+       "lv",
+       "koordination"
+      ],
+      "jeVergabeeinheit": true
+     }
+    },
+    {
+     "id": "L6.FPL.1",
+     "title": "LV der Fachplanung prüfen",
+     "result": "Geprüftes LV der Fachplanung mit den Vorbemerkungen und Vertragsbedingungen des Büros",
+     "checks": [
+      "LV der Fachplanung termingerecht eingegangen (Vergabeterminplan)",
+      "Vorbemerkungen und Vertragsbedingungen des Büros übernommen",
+      "Schnittstellen zu Rohbau, Trockenbau, Estrich und den anderen Fachplanungen geprüft",
+      "Entscheidungen der Bauherrschaft enthalten (Sanitärobjekte, Schalterprogramm, Leuchten)",
+      "Kostenkontrolle der Fachplanung liegt vor (bepreistes LV gegen Kostenberechnung)",
+      "Format für den Preisspiegel: GAEB-Datei und PDF"
+     ],
+     "schritte": [
+      "koordination"
+     ],
+     "hoai": [
+      "6 c",
+      "7 a"
+     ],
+     "basis": "HOAI Anlage 10.1, LPH 6 c und LPH 7 a: Koordinieren der Vergaben der Fachplaner.",
+     "scope": "nur Einheiten mit LV der Fachplanung (im Muster Heizung, Lüftung, Sanitär und Elektro)",
+     "owner": "Projektleitung",
+     "review": "Projektleitung",
+     "doneWhen": "Rückmeldung an die Fachplanung, LV versandbereit.",
+     "labels": [
+      "LPH 6 c",
+      "LPH 7 a"
+     ],
+     "checkCodes": [
+      "L6.FPL.1-01",
+      "L6.FPL.1-02",
+      "L6.FPL.1-03",
+      "L6.FPL.1-04",
+      "L6.FPL.1-05",
+      "L6.FPL.1-06"
+     ],
+     "psp": [
+      "je VE: LV der Fachplanung prüfen"
+     ],
+     "schedule": {
+      "schritte": [
+       "koordination"
+      ],
+      "jeVergabeeinheit": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "S3",
+   "code": "L67.S3",
+   "title": "Kostenkontrolle und Vergabeunterlagen",
+   "gate": "Vergabeterminplan je VE · LV bepreisen, Kostenkontrolle, Vergabeunterlagen; Freigabe",
+   "kind": "Schritt",
+   "summary": "Je Vergabeeinheit: LV bepreisen, mit der Kostenberechnung vergleichen, Vergabeunterlagen zusammenstellen; Abschluss mit der Freigabe der Bauherrschaft vor dem Versand.",
+   "plannerDescription": "Je Vergabeeinheit: LV bepreisen, mit der Kostenberechnung vergleichen, Vergabeunterlagen zusammenstellen; Abschluss mit der Freigabe der Bauherrschaft vor dem Versand.",
+   "tasks": [
+    {
+     "id": "L6.BEP.1",
+     "title": "LV bepreisen",
+     "result": "Vom Büro bepreistes LV als Bezug für Kostenkontrolle und Preisspiegel",
+     "checks": [
+      "Einheitspreise mit Herkunft: Kostenvergleiche früherer Projekte, Datenpool, Baupreisindex mit Stand",
+      "Positionen ohne belastbaren Preis gekennzeichnet; keine Nullpreise",
+      "Summe je Titel und Einheit, netto und brutto",
+      "Bepreistes LV gespeichert; es geht nicht an die Bieter"
+     ],
+     "schritte": [
+      "kosten"
+     ],
+     "hoai": [
+      "6 d"
+     ],
+     "basis": "HOAI Anlage 10.1, LPH 6 d: Ermitteln der Kosten auf der Grundlage vom Planer bepreister Leistungsverzeichnisse. Office: Preise aus dem Datenpool und den Kostenvergleichen früherer Projekte.",
+     "scope": "je Vergabeeinheit",
+     "owner": "Mitarbeiter/in Architektur",
+     "review": "Projektleitung",
+     "doneWhen": "Jede Position hat einen Preis mit Herkunft.",
+     "labels": [
+      "LPH 6 d"
+     ],
+     "checkCodes": [
+      "L6.BEP.1-01",
+      "L6.BEP.1-02",
+      "L6.BEP.1-03",
+      "L6.BEP.1-04"
+     ],
+     "psp": [
+      "je VE: LV bepreisen, Kostenkontrolle, Vergabeunterlagen"
+     ],
+     "schedule": {
+      "schritte": [
+       "kosten"
+      ],
+      "jeVergabeeinheit": true
+     }
+    },
+    {
+     "id": "L6.KKO.1",
+     "title": "Kostenkontrolle",
+     "result": "Vergleich bepreistes LV mit der Kostenberechnung je Kostengruppe, Abweichungen begründet",
+     "checks": [
+      "Bepreistes LV mit der Kostenberechnung je Kostengruppe verglichen",
+      "Abweichungen begründet (Menge, Standard, Markt)",
+      "Mehrkosten vor dem Versand der Bauherrschaft mitgeteilt; Einsparvorschläge mit ihren Folgen",
+      "Kostenstand des Projekts fortgeschrieben"
+     ],
+     "schritte": [
+      "kosten"
+     ],
+     "hoai": [
+      "6 e"
+     ],
+     "basis": "HOAI Anlage 10.1, LPH 6 e: Kostenkontrolle durch Vergleich der vom Planer bepreisten Leistungsverzeichnisse mit der Kostenberechnung. Office: Kostenberechnung des Projekts.",
+     "scope": "je Vergabeeinheit",
+     "owner": "Projektleitung",
+     "review": "Projektleitung",
+     "doneWhen": "Bauherrschaft kennt den Kostenstand vor dem Versand.",
+     "labels": [
+      "LPH 6 e"
+     ],
+     "checkCodes": [
+      "L6.KKO.1-01",
+      "L6.KKO.1-02",
+      "L6.KKO.1-03",
+      "L6.KKO.1-04"
+     ],
+     "psp": [
+      "je VE: LV bepreisen, Kostenkontrolle, Vergabeunterlagen"
+     ],
+     "schedule": {
+      "schritte": [
+       "kosten"
+      ],
+      "jeVergabeeinheit": true
+     }
+    },
+    {
+     "id": "L6.VGU.1",
+     "title": "Vergabeunterlagen zusammenstellen",
+     "result": "Vollständige, widerspruchsfreie Vergabeunterlagen je Einheit",
+     "checks": [
+      "Aufforderung zur Angebotsabgabe: Termin und Form der Abgabe, Bindefrist als Kalendertag, Ansprechpartner",
+      "Bewerbungsbedingungen: Nebenangebote, Fragen nur in Textform, Festpreise",
+      "LV als GAEB-Datei (X83) und PDF; Pläne und Details mit Planstand; Ergebnisse der Bemusterung",
+      "Vertragsbedingungen, Vorbemerkungen und Formblätter (Angebotsschreiben, Nachunternehmer, Erklärungen) beigefügt",
+      "Bieterliste mit Kontakten; Weg des Versands festgelegt",
+      "Unterlagen vollständig und widerspruchsfrei (Vier-Augen-Prinzip)"
+     ],
+     "schritte": [
+      "kosten"
+     ],
+     "hoai": [
+      "6 f"
+     ],
+     "basis": "HOAI Anlage 10.1, LPH 6 f: Zusammenstellen der Vergabeunterlagen für alle Leistungsbereiche. Office: Bürovorlagen der LPH 6 und 7 (folgen).",
+     "scope": "je Vergabeeinheit",
+     "owner": "Mitarbeiter/in Architektur",
+     "review": "Projektleitung",
+     "doneWhen": "Unterlagen im Vier-Augen-Prinzip geprüft, Bieterliste vollständig.",
+     "labels": [
+      "LPH 6 f"
+     ],
+     "checkCodes": [
+      "L6.VGU.1-01",
+      "L6.VGU.1-02",
+      "L6.VGU.1-03",
+      "L6.VGU.1-04",
+      "L6.VGU.1-05",
+      "L6.VGU.1-06"
+     ],
+     "psp": [
+      "je VE: LV bepreisen, Kostenkontrolle, Vergabeunterlagen"
+     ],
+     "schedule": {
+      "schritte": [
+       "kosten"
+      ],
+      "jeVergabeeinheit": true
+     }
+    },
+    {
+     "id": "L6.FRG.1",
+     "title": "Freigabe durch die Bauherrschaft einholen",
+     "result": "Freigabe der Vergabeunterlagen, der Bieterliste und des Kostenstands in Textform",
+     "checks": [
+      "Bauherrschaft hat Vergabeunterlagen, Bieterliste und Kostenstand mit einer Frist zur Freigabe erhalten",
+      "Anmerkungen eingearbeitet; Freigabe in Textform dokumentiert",
+      "Versandtermin laut Vergabeterminplan gehalten"
+     ],
+     "schritte": [
+      "freigabe"
+     ],
+     "hoai": [],
+     "basis": "Keine eigene Grundleistung; Voraussetzung für den Versand. Die Bauherrschaft entscheidet über Bieterkreis und Kosten.",
+     "scope": "je Vergabeeinheit",
+     "owner": "Projektleitung",
+     "review": "Bauherrschaft",
+     "doneWhen": "Freigabe dokumentiert, Versand kann erfolgen.",
+     "labels": [],
+     "checkCodes": [
+      "L6.FRG.1-01",
+      "L6.FRG.1-02",
+      "L6.FRG.1-03"
+     ],
+     "psp": [
+      "je VE: Freigabe"
+     ],
+     "schedule": {
+      "schritte": [
+       "freigabe"
+      ],
+      "jeVergabeeinheit": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "S4",
+   "code": "L67.S4",
+   "title": "Angebotsphase",
+   "gate": "Vergabeterminplan je VE · Versand, Angebotsfrist, Angebotsabgabe",
+   "kind": "Schritt",
+   "summary": "Je Vergabeeinheit: Unterlagen an alle Bieter gleichzeitig, Fragen für alle beantwortet, Angebote mit Eingang dokumentiert und zu zweit geöffnet.",
+   "plannerDescription": "Je Vergabeeinheit: Unterlagen an alle Bieter gleichzeitig, Fragen für alle beantwortet, Angebote mit Eingang dokumentiert und zu zweit geöffnet.",
+   "tasks": [
+    {
+     "id": "L7.VER.1",
+     "title": "Vergabeunterlagen versenden",
+     "result": "Versand an alle Bieter am selben Tag, dokumentiert",
+     "checks": [
+      "Alle Bieter am selben Tag mit denselben Unterlagen; Versand dokumentiert (Datum, Empfänger)",
+      "Eingang und Teilnahme der Bieter bestätigt; Absagen früh nachbesetzt",
+      "Angebotsfrist mindestens zehn Kalendertage; über Feiertage und im August länger"
+     ],
+     "schritte": [
+      "versand"
+     ],
+     "hoai": [
+      "7 b"
+     ],
+     "basis": "HOAI Anlage 10.1, LPH 7 b: Einholen von Angeboten. VOB/A § 10: Angebotsfrist auch bei Dringlichkeit nicht unter zehn Kalendertagen (für private Bauherren ein Richtwert).",
+     "scope": "je Vergabeeinheit",
+     "owner": "Mitarbeiter/in Architektur",
+     "review": "Projektleitung",
+     "doneWhen": "Alle Bieter haben die Unterlagen; Teilnahme bestätigt.",
+     "labels": [
+      "LPH 7 b"
+     ],
+     "checkCodes": [
+      "L7.VER.1-01",
+      "L7.VER.1-02",
+      "L7.VER.1-03"
+     ],
+     "psp": [
+      "je VE: Versand"
+     ],
+     "schedule": {
+      "schritte": [
+       "versand"
+      ],
+      "jeVergabeeinheit": true
+     }
+    },
+    {
+     "id": "L7.FRA.1",
+     "title": "Bieterfragen beantworten",
+     "result": "Gleiche Information für alle Bieter, dokumentiert",
+     "checks": [
+      "Fragen nur in Textform; Antworten an alle Bieter gleichzeitig, ohne den Fragesteller zu nennen",
+      "Änderungen der Unterlagen allen Bietern mitgeteilt; bei wesentlichen Änderungen die Frist verlängert",
+      "Fragen und Antworten für die Dokumentation gesammelt"
+     ],
+     "schritte": [
+      "angebotsfrist"
+     ],
+     "hoai": [
+      "7 b"
+     ],
+     "basis": "HOAI Anlage 10.1, LPH 7 b. Gleichbehandlung der Bieter: Antworten und Änderungen gehen an alle.",
+     "scope": "je Vergabeeinheit",
+     "owner": "Mitarbeiter/in Architektur",
+     "review": "Projektleitung",
+     "doneWhen": "Alle Fragen vor dem Ende der Angebotsfrist beantwortet.",
+     "labels": [
+      "LPH 7 b"
+     ],
+     "checkCodes": [
+      "L7.FRA.1-01",
+      "L7.FRA.1-02",
+      "L7.FRA.1-03"
+     ],
+     "psp": [
+      "je VE: Angebotsfrist"
+     ],
+     "schedule": {
+      "schritte": [
+       "angebotsfrist"
+      ],
+      "jeVergabeeinheit": true
+     }
+    },
+    {
+     "id": "L7.ERF.1",
+     "title": "Angebote annehmen und öffnen",
+     "result": "Niederschrift der Öffnung mit Bietern und Angebotssummen",
+     "checks": [
+      "Eingang jedes Angebots mit Datum und Uhrzeit; verspätete Angebote gekennzeichnet",
+      "Öffnung zu zweit; Niederschrift mit Bietern und Angebotssummen",
+      "Angebote unverändert abgelegt; Arbeitskopie für die Prüfung"
+     ],
+     "schritte": [
+      "angebotsabgabe"
+     ],
+     "hoai": [
+      "7 b"
+     ],
+     "basis": "HOAI Anlage 10.1, LPH 7 b. Bei privaten Bauherren kein förmlicher Eröffnungstermin vorgeschrieben; die Öffnung zu zweit schützt das Büro.",
+     "scope": "je Vergabeeinheit",
+     "owner": "Mitarbeiter/in Architektur",
+     "review": "Projektleitung",
+     "doneWhen": "Alle Angebote mit Eingang erfasst, Original abgelegt.",
+     "labels": [
+      "LPH 7 b"
+     ],
+     "checkCodes": [
+      "L7.ERF.1-01",
+      "L7.ERF.1-02",
+      "L7.ERF.1-03"
+     ],
+     "psp": [
+      "je VE: Angebotsabgabe"
+     ],
+     "schedule": {
+      "schritte": [
+       "angebotsabgabe"
+      ],
+      "jeVergabeeinheit": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "S5",
+   "code": "L67.S5",
+   "title": "Prüfen und werten",
+   "gate": "Vergabeterminplan je VE · Angebote prüfen und werten, Preisspiegel, Bietergespräche",
+   "kind": "Schritt",
+   "summary": "Je Vergabeeinheit: formal und rechnerisch prüfen, Preisspiegel je Position mit dem bepreisten LV, technisch und wirtschaftlich werten, Bietergespräche führen.",
+   "plannerDescription": "Je Vergabeeinheit: formal und rechnerisch prüfen, Preisspiegel je Position mit dem bepreisten LV, technisch und wirtschaftlich werten, Bietergespräche führen.",
+   "tasks": [
+    {
+     "id": "L7.FOP.1",
+     "title": "Angebote formal prüfen",
+     "result": "Liste der vollständigen Angebote mit offenen Punkten je Bieter",
+     "checks": [
+      "Angebotsschreiben unterschrieben, alle Preise eingetragen, geforderte Erklärungen und Nachweise vorhanden",
+      "Änderungen oder Vorbehalte an den Vergabeunterlagen erkannt und geklärt",
+      "Nebenangebote getrennt erfasst"
+     ],
+     "schritte": [
+      "wertung"
+     ],
+     "hoai": [
+      "7 c"
+     ],
+     "basis": "HOAI Anlage 10.1, LPH 7 c: Prüfen und Werten der Angebote.",
+     "scope": "je Vergabeeinheit",
+     "owner": "Mitarbeiter/in Architektur",
+     "review": "Projektleitung",
+     "doneWhen": "Je Angebot steht fest, ob es gewertet wird.",
+     "labels": [
+      "LPH 7 c"
+     ],
+     "checkCodes": [
+      "L7.FOP.1-01",
+      "L7.FOP.1-02",
+      "L7.FOP.1-03"
+     ],
+     "psp": [
+      "je VE: Prüfen und werten"
+     ],
+     "schedule": {
+      "schritte": [
+       "wertung"
+      ],
+      "jeVergabeeinheit": true
+     }
+    },
+    {
+     "id": "L7.REP.1",
+     "title": "Angebote rechnerisch prüfen",
+     "result": "Geprüfte Angebotssumme je Bieter",
+     "checks": [
+      "Je Position Menge mal Einheitspreis gleich Gesamtbetrag nachgerechnet",
+      "Summen je Titel und Gesamtsumme, Nachlässe und Skonto geprüft",
+      "Abweichungen zur Angebotssumme dokumentiert (geprüfte Angebotssumme)"
+     ],
+     "schritte": [
+      "wertung"
+     ],
+     "hoai": [
+      "7 c"
+     ],
+     "basis": "HOAI Anlage 10.1, LPH 7 c. Bei Widerspruch zwischen Einheitspreis und Gesamtbetrag gilt der Einheitspreis (vgl. VOB/A § 16c).",
+     "scope": "je Vergabeeinheit",
+     "owner": "Mitarbeiter/in Architektur",
+     "review": "Projektleitung",
+     "doneWhen": "Jede Abweichung zur Angebotssumme ist dokumentiert.",
+     "labels": [
+      "LPH 7 c"
+     ],
+     "checkCodes": [
+      "L7.REP.1-01",
+      "L7.REP.1-02",
+      "L7.REP.1-03"
+     ],
+     "psp": [
+      "je VE: Prüfen und werten"
+     ],
+     "schedule": {
+      "schritte": [
+       "wertung"
+      ],
+      "jeVergabeeinheit": true
+     }
+    },
+    {
+     "id": "L7.PRS.1",
+     "title": "Preisspiegel je Position aufstellen",
+     "result": "Preisspiegel nach Einzelpositionen mit dem bepreisten LV als Bezug und markierten Auffälligkeiten",
+     "checks": [
+      "Alle Bieter je Position nebeneinander, mit dem bepreisten LV als Bezug",
+      "Auffällige Preise markiert: weit vom Median, Null- oder Minuspreise",
+      "Mischkalkulation geprüft: hohe Preise bei Positionen mit Mengenmehrung, niedrige bei Mengenminderung",
+      "Rangfolge nach geprüfter Angebotssumme; Nebenangebote getrennt gewertet"
+     ],
+     "schritte": [
+      "wertung"
+     ],
+     "hoai": [
+      "7 c"
+     ],
+     "basis": "HOAI Anlage 10.1, LPH 7 c: Aufstellen eines Preisspiegels nach Einzelpositionen oder Teilleistungen. Ein mischkalkuliertes Angebot nicht zu erkennen, kann das Büro haften lassen (etwa OLG Nürnberg, 1 U 970/07). Office: Kostenvergleich, Preisspiegel je Position (folgt).",
+     "scope": "je Vergabeeinheit",
+     "owner": "Mitarbeiter/in Architektur",
+     "review": "Projektleitung",
+     "doneWhen": "Rangfolge der Bieter steht, Auffälligkeiten sind geklärt.",
+     "labels": [
+      "LPH 7 c"
+     ],
+     "checkCodes": [
+      "L7.PRS.1-01",
+      "L7.PRS.1-02",
+      "L7.PRS.1-03",
+      "L7.PRS.1-04"
+     ],
+     "psp": [
+      "je VE: Prüfen und werten"
+     ],
+     "schedule": {
+      "schritte": [
+       "wertung"
+      ],
+      "jeVergabeeinheit": true
+     }
+    },
+    {
+     "id": "L7.WER.1",
+     "title": "Technisch und wirtschaftlich werten",
+     "result": "Wertung je Bieter: Fabrikate, Angemessenheit der Preise, Eignung, Termine",
+     "checks": [
+      "Angebotene Fabrikate gegen Leitfabrikat und Kriterien geprüft; Gleichwertigkeit nachgewiesen",
+      "Angemessenheit der Preise; ungewöhnlich niedrige Angebote aufgeklärt",
+      "Eignung bestätigt: Kapazität im Bauzeitraum, Referenzen",
+      "Termine der Bieter mit dem Bauzeitenplan abgeglichen"
+     ],
+     "schritte": [
+      "wertung"
+     ],
+     "hoai": [
+      "7 c"
+     ],
+     "basis": "HOAI Anlage 10.1, LPH 7 c: Prüfen und Werten der Angebote einschließlich der Angemessenheit der Preise.",
+     "scope": "je Vergabeeinheit",
+     "owner": "Projektleitung",
+     "review": "Projektleitung",
+     "doneWhen": "Wertung schriftlich, Grundlage des Vorschlags.",
+     "labels": [
+      "LPH 7 c"
+     ],
+     "checkCodes": [
+      "L7.WER.1-01",
+      "L7.WER.1-02",
+      "L7.WER.1-03",
+      "L7.WER.1-04"
+     ],
+     "psp": [
+      "je VE: Prüfen und werten"
+     ],
+     "schedule": {
+      "schritte": [
+       "wertung"
+      ],
+      "jeVergabeeinheit": true
+     }
+    },
+    {
+     "id": "L7.BGE.1",
+     "title": "Bietergespräche führen",
+     "result": "Protokoll je Bietergespräch, vom Bieter bestätigt",
+     "checks": [
+      "Gespräche mit den Bietern in der engeren Wahl; gleiche Fragen an alle",
+      "Inhalt, Fabrikate, Termine und Preise aufgeklärt; verhandelt nur in Abstimmung mit der Bauherrschaft",
+      "Ergebnis protokolliert und vom Bieter bestätigt",
+      "Geänderte Angebote im Preisspiegel nachgeführt"
+     ],
+     "schritte": [
+      "wertung"
+     ],
+     "hoai": [
+      "7 d"
+     ],
+     "basis": "HOAI Anlage 10.1, LPH 7 d: Führen von Bietergesprächen. Private Bauherren dürfen verhandeln; öffentliche Auftraggeber nach VOB/A nur aufklären, nicht über Preise verhandeln.",
+     "scope": "je Vergabeeinheit",
+     "owner": "Projektleitung",
+     "review": "Projektleitung",
+     "doneWhen": "Ergebnisse im Preisspiegel nachgeführt.",
+     "labels": [
+      "LPH 7 d"
+     ],
+     "checkCodes": [
+      "L7.BGE.1-01",
+      "L7.BGE.1-02",
+      "L7.BGE.1-03",
+      "L7.BGE.1-04"
+     ],
+     "psp": [
+      "je VE: Prüfen und werten"
+     ],
+     "schedule": {
+      "schritte": [
+       "wertung"
+      ],
+      "jeVergabeeinheit": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "S6",
+   "code": "L67.S6",
+   "title": "Vergabevorschlag und Auftrag",
+   "gate": "Vergabeterminplan je VE · Vergabevorschlag, Vergabeentscheidung, Auftrag",
+   "kind": "Schritt",
+   "summary": "Je Vergabeeinheit: Vorschlag mit Preisspiegel und Kostenvergleich, Dokumentation des Verfahrens, Vertragsunterlagen, Auftrag und Absagen; die Auftragssumme geht in den Kostenstand.",
+   "plannerDescription": "Je Vergabeeinheit: Vorschlag mit Preisspiegel und Kostenvergleich, Dokumentation des Verfahrens, Vertragsunterlagen, Auftrag und Absagen; die Auftragssumme geht in den Kostenstand.",
+   "tasks": [
+    {
+     "id": "L7.VVS.1",
+     "title": "Vergabevorschlag erstellen",
+     "result": "Vergabevorschlag mit Begründung, Preisspiegel und Vergleich mit bepreistem LV und Kostenberechnung",
+     "checks": [
+      "Empfehlung mit Begründung: Preis, Qualität, Termine, Eignung",
+      "Preisspiegel und geprüfte Angebotssummen beigefügt",
+      "Vergleich mit dem bepreisten LV und der Kostenberechnung; Mehr- oder Minderkosten benannt",
+      "Offene Punkte und Risiken für die Entscheidung der Bauherrschaft"
+     ],
+     "schritte": [
+      "vorschlag"
+     ],
+     "hoai": [
+      "7 e",
+      "7 g"
+     ],
+     "basis": "HOAI Anlage 10.1, LPH 7 e (Vergabevorschläge) und 7 g (Vergleich der Ausschreibungsergebnisse mit den bepreisten Leistungsverzeichnissen oder der Kostenberechnung).",
+     "scope": "je Vergabeeinheit",
+     "owner": "Projektleitung",
+     "review": "Bauherrschaft",
+     "doneWhen": "Vorschlag bei der Bauherrschaft, mit Frist zur Entscheidung.",
+     "labels": [
+      "LPH 7 e",
+      "LPH 7 g"
+     ],
+     "checkCodes": [
+      "L7.VVS.1-01",
+      "L7.VVS.1-02",
+      "L7.VVS.1-03",
+      "L7.VVS.1-04"
+     ],
+     "psp": [
+      "je VE: Vergabevorschlag"
+     ],
+     "schedule": {
+      "schritte": [
+       "vorschlag"
+      ],
+      "jeVergabeeinheit": true
+     }
+    },
+    {
+     "id": "L7.DOK.1",
+     "title": "Vergabeverfahren dokumentieren",
+     "result": "Vergabevermerk je Einheit",
+     "checks": [
+      "Vergabevermerk: Bieter, Fristen, Fragen, Öffnung, Prüfung, Wertung, Gespräche, Vorschlag",
+      "Unterlagen im Projekt abgelegt (Desktop, Projektwissen)"
+     ],
+     "schritte": [
+      "vorschlag"
+     ],
+     "hoai": [
+      "7 e"
+     ],
+     "basis": "HOAI Anlage 10.1, LPH 7 e: Dokumentation des Vergabeverfahrens.",
+     "scope": "je Vergabeeinheit",
+     "owner": "Mitarbeiter/in Architektur",
+     "review": "Projektleitung",
+     "doneWhen": "Vermerk und Unterlagen im Projekt abgelegt.",
+     "labels": [
+      "LPH 7 e"
+     ],
+     "checkCodes": [
+      "L7.DOK.1-01",
+      "L7.DOK.1-02"
+     ],
+     "psp": [
+      "je VE: Vergabevorschlag"
+     ],
+     "schedule": {
+      "schritte": [
+       "vorschlag"
+      ],
+      "jeVergabeeinheit": true
+     }
+    },
+    {
+     "id": "L7.VTU.1",
+     "title": "Vertragsunterlagen zusammenstellen",
+     "result": "Vertragsunterlagen für den Auftrag: Auftragsschreiben oder Bauvertrag, LV in der Auftragsfassung",
+     "checks": [
+      "Auftragsschreiben oder Bauvertrag mit Auftragssumme, Vertragsgrundlagen und ihrer Reihenfolge",
+      "LV in der Auftragsfassung (GAEB X86) mit den Ergebnissen der Bietergespräche",
+      "Ausführungsfristen aus dem Bauzeitenplan, Sicherheiten und Zahlungsplan"
+     ],
+     "schritte": [
+      "vergabeentscheidung",
+      "auftrag"
+     ],
+     "hoai": [
+      "7 f"
+     ],
+     "basis": "HOAI Anlage 10.1, LPH 7 f: Zusammenstellen der Vertragsunterlagen für alle Leistungsbereiche.",
+     "scope": "je Vergabeeinheit",
+     "owner": "Mitarbeiter/in Architektur",
+     "review": "Projektleitung",
+     "doneWhen": "Unterlagen vollständig, Bauherrschaft kann unterschreiben.",
+     "labels": [
+      "LPH 7 f"
+     ],
+     "checkCodes": [
+      "L7.VTU.1-01",
+      "L7.VTU.1-02",
+      "L7.VTU.1-03"
+     ],
+     "psp": [
+      "je VE: Vergabeentscheidung",
+      "je VE: Auftrag"
+     ],
+     "schedule": {
+      "schritte": [
+       "vergabeentscheidung",
+       "auftrag"
+      ],
+      "jeVergabeeinheit": true
+     }
+    },
+    {
+     "id": "L7.AUF.1",
+     "title": "Bei der Auftragserteilung mitwirken",
+     "result": "Auftrag erteilt und bestätigt, Absagen versandt",
+     "checks": [
+      "Vergabeentscheidung der Bauherrschaft in Textform",
+      "Auftrag von der Bauherrschaft unterschrieben und an die Firma; Auftragsbestätigung eingegangen",
+      "Absagen an die übrigen Bieter",
+      "Auftrag im Vergabeterminplan erledigt; Firma in den Kontakten des Projekts"
+     ],
+     "schritte": [
+      "vergabeentscheidung",
+      "auftrag"
+     ],
+     "hoai": [
+      "7 h"
+     ],
+     "basis": "HOAI Anlage 10.1, LPH 7 h: Mitwirken bei der Auftragserteilung. Den Auftrag erteilt die Bauherrschaft.",
+     "scope": "je Vergabeeinheit",
+     "owner": "Projektleitung",
+     "review": "Bauherrschaft",
+     "doneWhen": "Auftrag im Vergabeterminplan erledigt.",
+     "labels": [
+      "LPH 7 h"
+     ],
+     "checkCodes": [
+      "L7.AUF.1-01",
+      "L7.AUF.1-02",
+      "L7.AUF.1-03",
+      "L7.AUF.1-04"
+     ],
+     "psp": [
+      "je VE: Vergabeentscheidung",
+      "je VE: Auftrag"
+     ],
+     "schedule": {
+      "schritte": [
+       "vergabeentscheidung",
+       "auftrag"
+      ],
+      "jeVergabeeinheit": true
+     }
+    },
+    {
+     "id": "L7.KAN.1",
+     "title": "Kostenstand fortschreiben",
+     "result": "Auftragssumme im Kostenstand des Projekts, Abweichung kommentiert",
+     "checks": [
+      "Auftragssumme je Kostengruppe in den Kostenstand übernommen",
+      "Abweichung zur Kostenberechnung kommentiert; Bauherrschaft informiert",
+      "Einheitspreise für spätere Projekte in den Datenpool des Büros übernommen"
+     ],
+     "schritte": [
+      "auftrag"
+     ],
+     "hoai": [
+      "7 g"
+     ],
+     "basis": "HOAI Anlage 10.1, LPH 7 g. Office: Kostenberechnung des Projekts und Datenpool des Büros.",
+     "scope": "je Vergabeeinheit",
+     "owner": "Projektleitung",
+     "review": "Projektleitung",
+     "doneWhen": "Bauherrschaft kennt den neuen Kostenstand.",
+     "labels": [
+      "LPH 7 g"
+     ],
+     "checkCodes": [
+      "L7.KAN.1-01",
+      "L7.KAN.1-02",
+      "L7.KAN.1-03"
+     ],
+     "psp": [
+      "je VE: Auftrag"
+     ],
+     "schedule": {
+      "schritte": [
+       "auftrag"
+      ],
+      "jeVergabeeinheit": true
+     }
+    }
+   ]
+  }
+ ]
+}

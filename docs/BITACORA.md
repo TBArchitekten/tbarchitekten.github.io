@@ -17,6 +17,22 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-21 · Bibliotheken LPH 5 und LPH 6 und 7 für Dot und den Musterabgleich (Lücke 9) · Claude
+- Qué cambió y por qué: Edgar (20.12.2026, 21:39): alle Pendientes der Systemkarte erledigen. Lücke 9: «Dot und Musterabgleich auch für LPH 5 und 6–7».
+  - Dot (Muster-Connector `office-muster-mcp`): `task_library` liest jetzt auch die Aufgabenbibliotheken LPH 5 und LPH 6 und 7 (Argument `phase`; der Code einer Aufgabe wählt die Bibliothek, L7 gehört zur LPH 6 und 7; ohne Phase wie bisher die LPH 3). Kopien der Dateien des Planners, per Test gleich; `overview` nennt sie.
+  - Musterabgleich (`office-muster-abgleich`, `_office/muster-abgleich.mjs`): lädt die drei Bibliotheken, wie der Planner sie ausliefert; jede Karte nur gegen ihre eigene Bibliothek (`metadata.source` `lph3-`, `lph5-`, `lph67-aufgabenbibliothek`); eine nicht ladbare Bibliothek fällt weg, ihre Karten bleiben unberührt; ein Aufruf der Datenbank für alle, damit je Projekt eine Nachricht kommt.
+  - Datenbank: `office_muster_abgleich_schreiben` nimmt die drei Herkünfte an; die Nachricht nennt die Bibliothek(en) am Code der Karte statt immer «LPH 3». Sonst derselbe Text (ein Test vergleicht ihn Zeile für Zeile mit der Fassung vom 05.12.2026).
+  - Heute gibt es in den Projekten nur Karten der LPH 3 (51, aus einer Übernahme vom 14.11.2026); für LPH 5 und LPH 6 und 7 wirkt der Abgleich, sobald Karten aus diesen Bibliotheken entstehen.
+- Archivos: `supabase/functions/office-muster-mcp/{office-muster.mjs,index.ts,muster-planner-lph5.json,muster-planner-lph67.json}`, `supabase/functions/office-muster-abgleich/index.ts`, `supabase/functions/_office/muster-abgleich.mjs`, `supabase/migrations/20261221030000_office_muster_abgleich_bibliotheken.sql`, `docs/OFFICE-SYSTEM.md`, `docs/ESTADO.md`, `docs/OFFICE-MUSTER-CONNECTOR.md`, `docs/OFFICE-MUSTERABGLEICH.md`, Tests (`office-muster-mcp`, `office-muster-abgleich`).
+- Base de datos: migración `20261221030000_office_muster_abgleich_bibliotheken` (nur `create or replace function`, nichts gelöscht) — aplicada en Supabase: no (nach grünem CI, angekündigt).
+- Deploy de funciones: `office-muster-mcp` und `office-muster-abgleich` über `deploy-functions.yml` nach dem Merge (erst nach der Migration).
+- Cómo se probó: Einheitstests: Kopien gleich den Dateien des Planners; Phase, Code und Übersicht; jede Karte nur gegen ihre Bibliothek; Codes je Bibliothek eindeutig; Migration bis auf die zwei Änderungen gleich der alten Funktion; nichts Destruktives. Deno-Prüfung beider Funktionen. Im CI die Migrationen auf einer leeren Datenbank.
+- Quedó pendiente o sin probar: Karten aus den Bibliotheken mit einem Klick im Projekt anlegen; dann der erste echte Lauf mit LPH 5.
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: #374
+
+---
+
 ### 2026-12-20 · Mustermappe: Anforderungen prüfen und Entschiedenes in die Kostenberechnung (Lücke 5) · Claude
 - Qué cambió y por qué: Edgar (20.12.2026, 21:39): alle Pendientes der Systemkarte erledigen. Lücke 5 der Systemkarte: «Entschiedenes zurück in die KB · Mustermappe, Schritte 3 und 4 heute von Hand».
   - Schritt 3: `anforderungen-kern.js` prüft die Anforderungen einer Position gegen die Kennwerte jeder Variante nach festen Regeln (Rutschhemmung, Barfußbereich, Brandverhalten mit s/d und «fl», DIN 4102 nur gegen DIN 4102, Nutzungsklasse, AC, PEI, Zahlen mit Einheit und Operatoren, Formate, Eignung für Fußbodenheizung, sonst ob die Kennwerte etwas dazu sagen): ja, nein, von Hand prüfen, keine Angabe. In der Mappe unter «Nur im Büro sichtbar» als Tabelle; nicht auf der Seite für den Auftraggeber.

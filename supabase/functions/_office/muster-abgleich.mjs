@@ -1,8 +1,8 @@
 // TBA Office · Musterabgleich (05.12.2026, Claude, auf Wunsch von Gari: «habrá que ver si hay una forma de que con nueva
 // info esto se actualice solo … ¿no sería esto algo que podría/debería de encargarse Samantha?»; «Sí construye este aviso
 // de puntos desactualizados»).
-// Reine Logik, ohne Netz und Datenbank. Die Karten im Planner eines Projekts, die aus der Aufgabenbibliothek LPH 3
-// angelegt wurden (metadata.source = 'lph3-aufgabenbibliothek'), tragen ihre Prüfpunkte mit dem Code der Bibliothek
+// Reine Logik, ohne Netz und Datenbank. Die Karten im Planner eines Projekts, die aus einer Aufgabenbibliothek (LPH 3,
+// seit 21.12.2026 auch LPH 5 und LPH 6 und 7) angelegt wurden (metadata.source = 'lph3-aufgabenbibliothek' usw.), tragen ihre Prüfpunkte mit dem Code der Bibliothek
 // (z. B. L3.FPB.1-02). Ändert sich der Text eines Prüfpunkts in der Bibliothek, steht in den laufenden Projekten noch der
 // alte. Diese Datei findet diese Stellen: gleicher Code, anderer Text.
 // Vorgeschlagen wird nur eine neue Fassung desselben Punkts. Bis v0.3.5 hat die Bibliothek Codes auch an andere Punkte
@@ -49,9 +49,13 @@ export function neuereFassung(a, b) {
   return false;
 }
 
-// Die Bibliothek, wie das Office sie gerade ausliefert, muss eine Bibliothek LPH 3 mit Aufgaben sein.
-export function bibliothekGueltig(bib) {
-  return bib?.phase === "LPH3" && Array.isArray(bib?.buckets) && bib.buckets.length > 0
+// Seit 21.12.2026 (Lücke 9 der Systemkarte) auch die Bibliotheken LPH 5 und LPH 6 und 7: je Bibliothek die Herkunft, die
+// ihre Karten in metadata.source tragen.
+export const QUELLEN = Object.freeze({ LPH3: "lph3-aufgabenbibliothek", LPH5: "lph5-aufgabenbibliothek", LPH6: "lph67-aufgabenbibliothek" });
+
+// Die Bibliothek, wie das Office sie gerade ausliefert, muss eine Bibliothek LPH 3, LPH 5 oder LPH 6 und 7 mit Aufgaben sein.
+export function bibliothekGueltig(bib, phase = "") {
+  return Boolean(QUELLEN[bib?.phase]) && (!phase || bib.phase === phase) && Array.isArray(bib?.buckets) && bib.buckets.length > 0
     && bib.buckets.every(b => Array.isArray(b?.tasks)) && bib.buckets.some(b => b.tasks.length > 0);
 }
 
@@ -67,7 +71,7 @@ export function bibliothekPunkte(bib) {
     }
   }
   const stand = [bib?.version, bib?.updated].filter(Boolean).join(" · ") || "unbekannt";
-  return {karten, stand: stand.slice(0, 80), fassung: String(bib?.version || "")};
+  return {karten, stand: stand.slice(0, 80), fassung: String(bib?.version || ""), quelle: QUELLEN[bib?.phase] || QUELLEN.LPH3};
 }
 
 // Was an einer Karte anders ist als in der Bibliothek: Prüfpunkte mit dem Code der Bibliothek und anderem Text, jeweils
@@ -75,7 +79,7 @@ export function bibliothekPunkte(bib) {
 // Text bleibt genau so, wie er in der Karte steht (das Übernehmen prüft ihn noch einmal wörtlich). Eine Karte aus einer
 // neueren Fassung als der ausgelieferten (die Seite lädt gerade neu) bleibt unberührt.
 export function unterschiedeFuerKarte(karte, bib) {
-  if (karte?.metadata?.source !== "lph3-aufgabenbibliothek") return [];
+  if (karte?.metadata?.source !== (bib?.quelle || QUELLEN.LPH3)) return [];
   if (neuereFassung(karte?.metadata?.office_planner?.template_version, bib?.fassung)) return [];
   const code = String(karte?.metadata?.office_planner?.task_code || "");
   const vorlage = bib?.karten?.get(code);
