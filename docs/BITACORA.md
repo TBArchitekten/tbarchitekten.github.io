@@ -30,7 +30,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (993 bestanden); `tests/browser/office-pages.chromium.mjs` (11, mit dem Ablauf von Dot: Preis geändert → frühere Wahl, B wieder wählbar; offene Seite nach einer Änderung → nichts gespeichert; Kontrollfall ohne Änderung); im Office die Wahl in der Entscheidungsliste (Chromium, mit geänderter Variante); SQL-Abnahme im CI (falsche Fassung und Angaben werden abgewiesen); `deno check` für `pages-tuer` (10 bekannte Meldungen wie vorher), `office-werkzeug-lesen` und `office-dokumente-ai` (0).
 - Quedó pendiente o sin probar: eine Wahl ohne Fassung (vor dieser Änderung) gilt als frühere Rückmeldung; die Bauherrschaft wählt dann einmal neu.
 - Riesgos o decisiones que necesitan a Gari: ninguna.
-- PR: (siehe Merge)
+- PR: #377
 
 ---
 
