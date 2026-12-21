@@ -24,6 +24,7 @@ const norm=s=>String(s||'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u0
 const VIEWS=[['start','Start'],['plaene','Pläne'],['modell','Modell'],['termine','Termine'],['kosten','Kosten'],['verlauf','Verlauf'],['dokumente','Dokumente'],['bilder','Bilder'],['kontakt','Kontakt'],['zugaenge','Zugänge']];
 const GRUPPEN={lage:'Lage',grundrisse:'Grundrisse',ansichten:'Ansichten',schnitte:'Schnitte',details:'Details',nachweise:'Nachweise',konzept:'Konzept',sonstige:'Weitere'};
 const STAND_ART={praesentation:'Präsentation',vorabzug:'Vorabzug',freigabe:'Freigabe'};
+const KR=window.TBA_KOSTEN_RECHNEN||null;
 const STUFE={kostenrahmen:'Kostenrahmen',kostenschaetzung:'Kostenschätzung',kostenberechnung:'Kostenberechnung',kostenanschlag:'Kostenanschlag',kostenfeststellung:'Kostenfeststellung'};
 const VART={planstand:'Planstand',termin:'Termin',entscheidung:'Entscheidung',besuch:'Besuch',meilenstein:'Meilenstein',sonstiges:'Projekt'};
 const BEREICHE=[['plaene','Pläne'],['termine','Termine'],['kosten','Kosten'],['verlauf','Verlauf'],['dokumente','Dokumente'],['bilder','Bilder'],['modell','Modell'],['kontakt','Kontakt']];
@@ -285,7 +286,7 @@ R.plaene=()=>{
   const stand=standVon(Z.stand);
   $('#standWahl').innerHTML=P.staende.map(s=>`<option value="${s.id}">${esc(s.titel)} · ${esc(STAND_ART[s.art]||'')}${s.datum?' · '+datum(s.datum):''}</option>`).join('')||'<option>Noch kein Planstand</option>';
   if(stand)$('#standWahl').value=stand.id;
-  $('#standInfo').innerHTML=(stand?.notiz?`<p class="meta" style="margin:-4px 0 10px">${esc(stand.notiz)}</p>`:'')+(stand&&edit()?`<div class="bearbeiten stand-leiste"><b>${esc(stand.titel)}</b>${nichtVeroeffentlicht(stand)}${schalter('office_pages_staende',stand)}<span class="row"><button data-aktion="plaene-hoch">Pläne hochladen</button><button data-aktion="stand-neu">Neuer Planstand</button><button data-loeschen="office_pages_staende|${stand.id}">Planstand löschen</button></span></div>`:'')+(!stand&&edit()?`<div class="bearbeiten"><button class="b" data-aktion="stand-neu">Ersten Planstand anlegen</button></div>`:'');
+  $('#standInfo').innerHTML=(stand?.notiz?`<p class="meta" style="margin:-4px 0 10px">${esc(stand.notiz)}</p>`:'')+(stand&&edit()?`<div class="bearbeiten stand-leiste"><b>${esc(stand.titel)}</b>${nichtVeroeffentlicht(stand)}${schalter('office_pages_staende',stand)}<span class="row"><button data-aktion="plaene-hoch">Pläne hochladen</button><button data-aktion="stand-ausgabe">In die Liste «Ausgaben»</button><button data-aktion="stand-neu">Neuer Planstand</button><button data-loeschen="office_pages_staende|${stand.id}">Planstand löschen</button></span></div>`:'')+(!stand&&edit()?`<div class="bearbeiten"><button class="b" data-aktion="stand-neu">Ersten Planstand anlegen</button></div>`:'');
   const q=norm($('#planSuche').value);
   const zeilen=P.plaene.map(p=>({p,f:stand?fassung(p,stand):null})).filter(x=>x.f&&(!q||norm((x.p.nummer||'')+' '+x.p.titel).includes(q)));
   const gr=Object.keys(GRUPPEN).filter(g=>zeilen.some(x=>x.p.gruppe===g));
@@ -361,9 +362,9 @@ R.termine=()=>{
 /* Kosten */
 R.kosten=()=>{
   const l=P.kosten;
-  $('#kosten').innerHTML=`<div class="kopfzeile"><div><h2>Kosten</h2><p class="meta">Freigegebene Kostenstände nach DIN 276. Was im Office noch in Arbeit ist, erscheint hier erst nach der Freigabe.</p></div>${edit()?'<button data-aktion="kosten-hoch">Kostenstand hinzufügen</button>':''}</div>`+
+  $('#kosten').innerHTML=`<div class="kopfzeile"><div><h2>Kosten</h2><p class="meta">Freigegebene Kostenstände nach DIN 276. Was im Office noch in Arbeit ist, erscheint hier erst nach der Freigabe.</p></div>${edit()?'<span class="row"><button data-aktion="kosten-kb">Aus der Kostenberechnung</button><button data-aktion="kosten-hoch">Kostenstand als PDF</button></span>':''}</div>`+
   (l.length?l.map(k=>`<div class="card" style="margin-bottom:16px"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><span class="chip bl">${esc(STUFE[k.stufe]||'')}</span><h2 style="margin-top:6px">${esc(k.titel)}</h2><p class="meta">${k.datum?'Stand '+datum(k.datum):''}${k.freigegeben_am?' · freigegeben am '+datum(k.freigegeben_am):''}</p></div>${nichtVeroeffentlicht(k)}</div>
-   ${(k.summen||[]).length?`<div class="scroll"><table class="ktab"><thead><tr><th>KG</th><th>Kostengruppe</th><th class="z n">netto</th><th class="z">brutto</th></tr></thead><tbody>${k.summen.map(z=>`<tr><td>${esc(z.kg)}</td><td>${esc(z.titel)}</td><td class="z n">${euro(z.netto)}</td><td class="z">${euro(z.brutto)}</td></tr>`).join('')}<tr class="summe"><td></td><td>Gesamt</td><td class="z n">${euro(k.gesamt_netto)}</td><td class="z">${euro(k.gesamt_brutto)}</td></tr></tbody></table></div><p class="meta ktab-hinweis">Netto-Werte im PDF.</p>`:(k.gesamt_brutto??k.gesamt_netto)!=null?`<p style="margin-top:10px;font-size:22px;font-weight:700">${euro(k.gesamt_brutto??k.gesamt_netto)} <span class="meta">${k.gesamt_brutto!=null?'brutto':'netto'}</span></p>`:''}
+   ${(k.summen||[]).length?`<div class="scroll"><table class="ktab"><thead><tr><th>KG</th><th>Kostengruppe</th><th class="z n">netto</th><th class="z">brutto</th></tr></thead><tbody>${k.summen.map(z=>`<tr><td>${esc(z.kg)}</td><td>${esc(z.titel)}</td><td class="z n">${euro(z.netto)}</td><td class="z">${euro(z.brutto)}</td></tr>`).join('')}<tr class="summe"><td></td><td>Gesamt</td><td class="z n">${euro(k.gesamt_netto)}</td><td class="z">${euro(k.gesamt_brutto)}</td></tr></tbody></table></div>${k.datei?'<p class="meta ktab-hinweis">Netto-Werte im PDF.</p>':''}`:(k.gesamt_brutto??k.gesamt_netto)!=null?`<p style="margin-top:10px;font-size:22px;font-weight:700">${euro(k.gesamt_brutto??k.gesamt_netto)} <span class="meta">${k.gesamt_brutto!=null?'brutto':'netto'}</span></p>`:''}
    ${k.notiz?`<p class="meta" style="margin-top:10px">${esc(k.notiz)}</p>`:''}
    ${k.datei?`<div class="row" style="margin-top:12px"><button class="b" data-datei="kosten|${k.id}|oeffnen">PDF öffnen</button><button data-datei="kosten|${k.id}|laden">PDF laden</button></div>`:''}
    ${edit()?`<div class="bearbeiten">${schalter('office_pages_kosten',k)}<div class="row" style="margin-top:8px"><button data-loeschen="office_pages_kosten|${k.id}">Von der Seite nehmen</button></div></div>`:''}</div>`).join(''):'<p class="leer">Noch kein Kostenstand freigegeben.</p>');
@@ -628,6 +629,90 @@ const AKTION={
       await laden();meldung('Hochgeladen.')}]])},
   'verlauf-neu':()=>dlg('Eintrag im Verlauf',`<label class="f" for="fDatum">Datum</label><input type="date" id="fDatum" value="${heute()}"><label class="f" for="fArt">Art</label><select class="feld" id="fArt">${Object.entries(VART).map(([k,t])=>`<option value="${k}">${t}</option>`).join('')}</select><label class="f" for="fTitel">Titel</label><input type="text" id="fTitel"><label class="f" for="fText">Text</label><textarea id="fText" rows="3"></textarea>${sichtFelder()}`,
     [['Abbrechen'],['Speichern',true,async()=>{const t=$('#fTitel').value.trim();if(!t)return false;const r=await office.from('office_pages_verlauf').insert({project_id:projektId,datum:$('#fDatum').value||heute(),art:$('#fArt').value,titel:t,text:$('#fText').value.trim()||null,...sichtWerte()});if(r.error)throw r.error;await laden();meldung('Eintrag gespeichert.')}]]),
+  // Lücke 6 (21.12.2026): ein Stand der Kostenberechnung des Office, eingefroren mit Summen je Kostengruppe der 1. Ebene;
+  // «jetzt festhalten» legt dort zuerst eine Fassung an. Pages zeigt nie den Arbeitsstand.
+  'kosten-kb':async()=>{
+    if(!KR){meldung('Der Rechenkern der Kostenberechnung ist nicht geladen.');return}
+    const {data:kbs,error}=await office.from('office_kosten_instances').select('id,phase,updated_at,state,server_revision').eq('project_id',projektId).eq('is_archived',false).order('updated_at',{ascending:false});
+    if(error){meldung('Die Kostenberechnungen sind gerade nicht erreichbar.');return}
+    if(!(kbs||[]).length){meldung('Das Projekt hat noch keine Kostenberechnung im Office.');return}
+    let fassungen=[],gewaehlt=null;
+    const d=dlg('Kostenstand aus der Kostenberechnung',`<p class="meta">Der gewählte Stand kommt eingefroren auf die Seite: Summen je Kostengruppe der 1. Ebene, netto und brutto. Spätere Arbeit in der Kostenberechnung ändert ihn nicht.</p>
+      <label class="f" for="fKb">Kostenberechnung</label><select class="feld" id="fKb">${kbs.map(k=>`<option value="${esc(k.id)}">${esc(k.phase||'Kostenberechnung')} · zuletzt geändert ${datum(k.updated_at)}</option>`).join('')}</select>
+      <label class="f" for="fStandKb">Stand</label><select class="feld" id="fStandKb"></select>
+      <p class="meta" id="fVorschau" aria-live="polite"></p>
+      <label class="f" for="fTitel">Titel</label><input type="text" id="fTitel">
+      <label class="f" for="fStufe">Stufe</label><select class="feld" id="fStufe">${Object.entries(STUFE).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select>
+      <label class="f" for="fNotiz">Notiz (sichtbar)</label><input type="text" id="fNotiz">${sichtFelder(true,false,false)}<p class="fortschritt"></p>`,
+      [['Abbrechen'],['Auf die Seite',true,async d=>{
+        const kb=kbs.find(k=>k.id===$('#fKb').value),wahl=$('#fStandKb').value,titel=$('#fTitel').value.trim();
+        if(!kb||!titel){schritt(d,'Bitte Kostenberechnung und Titel angeben.');return false}
+        let versionId=wahl,state=null,stand=heute();
+        if(wahl==='jetzt'){
+          schritt(d,'Der Stand wird in der Kostenberechnung festgehalten …');
+          const {data:frisch,error:fe}=await office.from('office_kosten_instances').select('id,state,server_revision').eq('id',kb.id).maybeSingle();
+          if(fe||!frisch)throw new Error('Die Kostenberechnung ist nicht lesbar.');
+          const v=await office.from('office_kosten_versions').insert({instance_id:kb.id,label:('Freigabe für Pages · '+titel).slice(0,160),state:frisch.state,server_revision:frisch.server_revision,created_by:uid()}).select('id').single();
+          if(v.error)throw new Error('Der Stand konnte nicht festgehalten werden (fortschreiben darf das Projektteam).');
+          versionId=v.data.id;state=frisch.state;
+        }else{
+          const {data:fv,error:ve}=await office.from('office_kosten_versions').select('id,state,created_at').eq('id',wahl).maybeSingle();
+          if(ve||!fv)throw new Error('Dieser Stand ist nicht lesbar.');
+          state=fv.state;stand=String(fv.created_at||'').slice(0,10)||heute();
+        }
+        const s=HK.kostenSummen(state,KR);
+        const r=await office.from('office_pages_kosten').insert({project_id:projektId,titel,stufe:$('#fStufe').value,datum:stand,kosten_version_id:versionId,
+          summen:s.summen,gesamt_netto:s.gesamtNetto,gesamt_brutto:s.gesamtBrutto,notiz:$('#fNotiz').value.trim()||null,
+          freigegeben_am:new Date().toISOString(),freigegeben_von:uid(),...sichtWerte()});
+        if(r.error)throw r.error;
+        await laden();meldung('Kostenstand aus der Kostenberechnung auf der Seite.')}]]);
+    const vorschau=()=>{
+      const kb=kbs.find(k=>k.id===$('#fKb').value),wahl=$('#fStandKb').value;
+      const st=wahl==='jetzt'?kb?.state:gewaehlt?.state;
+      if(!st){$('#fVorschau').textContent='';return}
+      try{const s=HK.kostenSummen(st,KR);
+        $('#fVorschau').textContent='Gesamt '+euro(s.gesamtNetto)+' netto · '+euro(s.gesamtBrutto)+' brutto · '+s.summen.length+' Kostengruppen'+
+          (s.offen?' · offene Positionen: '+s.offen+' (zählen nicht mit)':'')+(s.ohneAnsatz?' · ohne Ansatz: '+s.ohneAnsatz+' Kostengruppen':'');
+        if(s.offen&&!$('#fNotiz').value)$('#fNotiz').value='Ohne '+s.offen+(s.offen===1?' noch offene Position.':' noch offene Positionen.');
+      }catch{$('#fVorschau').textContent='Dieser Stand lässt sich nicht rechnen.'}
+    };
+    const fassungenLaden=async()=>{
+      const kb=kbs.find(k=>k.id===$('#fKb').value);if(!kb)return;
+      $('#fStufe').value=HK.stufeDerPhase(kb.phase);$('#fTitel').value=STUFE[HK.stufeDerPhase(kb.phase)]+' · '+datum(heute());
+      const {data}=await office.from('office_kosten_versions').select('id,label,created_at').eq('instance_id',kb.id).order('created_at',{ascending:false}).limit(30);
+      fassungen=data||[];gewaehlt=null;
+      $('#fStandKb').innerHTML='<option value="jetzt">Jetzt festhalten (heutiger Stand)</option>'+fassungen.map(f=>`<option value="${esc(f.id)}">${esc(f.label)} · ${datum(f.created_at)}</option>`).join('');
+      vorschau();
+    };
+    $('#fKb').onchange=()=>void fassungenLaden();
+    $('#fStandKb').onchange=async()=>{
+      const wahl=$('#fStandKb').value;gewaehlt=null;
+      if(wahl!=='jetzt'){const f=fassungen.find(x=>x.id===wahl);if(f)$('#fTitel').value=String(f.label||'').slice(0,200);
+        const {data}=await office.from('office_kosten_versions').select('id,state,created_at').eq('id',wahl).maybeSingle();gewaehlt=data||null}
+      vorschau();
+    };
+    void fassungenLaden();
+    return d;
+  },
+  // Lücke 6 (21.12.2026): der Planstand als Ausgabe in der Liste «Ausgaben» des Projekts (wie früher im Projekt-Hub).
+  'stand-ausgabe':async()=>{
+    const st=standVon(Z.stand);if(!st)return;
+    const titel=P.plaene.flatMap(p=>(p.indizes||[]).filter(i=>i.stand_id===st.id).map(i=>p.titel+(i.index_bez?' ('+i.index_bez+')':'')));
+    if(!titel.length){meldung('In diesem Planstand sind noch keine Pläne.');return}
+    const empfaenger=[st.fuer_bauherr&&'Bauherrschaft',st.fuer_fachplanung&&'Fachplanung'].filter(Boolean).join(' und ')||'Bauherrschaft';
+    let {data:dok}=await office.from('office_projektdokumente').select('id').eq('project_id',projektId).eq('art','ausgaben').maybeSingle();
+    if(!dok){
+      const neu=await office.from('office_projektdokumente').insert({project_id:projektId,art:'ausgaben',owner_id:uid(),meta:{}}).select('id').single();
+      dok=neu.data||(await office.from('office_projektdokumente').select('id').eq('project_id',projektId).eq('art','ausgaben').maybeSingle()).data;
+    }
+    if(!dok){meldung('Die Liste «Ausgaben» ist nicht erreichbar.');return}
+    const zeile=HK.ausgabeZeile({label:st.titel,datum:st.datum,titel,empfaenger});
+    const {data:da}=await office.from('office_projektdokument_zeilen').select('id,daten').eq('dokument_id',dok.id).limit(2000);
+    if((da||[]).some(z=>z?.daten?.nachweis===zeile.nachweis&&String(z?.daten?.datum||'')===zeile.datum)){meldung('Dieser Planstand steht schon in der Liste «Ausgaben».');return}
+    const {error}=await office.from('office_projektdokument_zeilen').insert({dokument_id:dok.id,daten:zeile});
+    if(error)throw error;
+    meldung('In der Liste «Ausgaben» vermerkt: '+st.titel+', '+titel.length+(titel.length===1?' Plan.':' Pläne.'));
+  },
   'kosten-hoch':()=>dlg('Kostenstand hinzufügen',`<p class="meta">Ein freigegebener Stand als PDF. Er bleibt so, wie er jetzt ist, auch wenn im Office weitergearbeitet wird.</p>${dateiFeld('application/pdf,.pdf',false)}<label class="f" for="fTitel">Titel</label><input type="text" id="fTitel" placeholder="z. B. Kostenberechnung · Entwurf"><label class="f" for="fStufe">Stufe</label><select class="feld" id="fStufe">${Object.entries(STUFE).map(([k,t])=>`<option value="${k}">${t}</option>`).join('')}</select><label class="f" for="fDatum">Stand vom</label><input type="date" id="fDatum" value="${heute()}"><label class="f" for="fBrutto">Gesamt brutto (€)</label><input type="text" id="fBrutto" inputmode="decimal">${sichtFelder(true,false,true)}<p class="fortschritt"></p>`,
     [['Abbrechen'],['Hinzufügen',true,async d=>{const f=$('#fDateien').files[0],t=$('#fTitel').value.trim();if(!f||!t){schritt(d,'Bitte PDF und Titel angeben.');return false}schritt(d,'Wird hochgeladen …');
       const v=await vorschauAblegen(await pdfVorschau(f).catch(()=>[null,null]),f.name);const id=await ablegen(f,'Dokumente');

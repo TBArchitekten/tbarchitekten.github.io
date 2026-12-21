@@ -121,7 +121,7 @@ test('Migration der Startbilder: nur eine Spalte ergänzt, höchstens zwölf; di
 test('Seite: Gestaltung aus den Tokens, nur öffentliche Schlüssel, Anmeldung nach Adresse, Kosten nur freigegeben',()=>{
   const html=read('pages/index.html'),js=read('pages/pages.js'),css=read('pages/pages.css'),tuer=read('supabase/functions/pages-tuer/index.ts');
   assert.match(html,/<link rel="stylesheet" href="\.\.\/shared\/minds-design-tokens\.css\?v=\d+">\n  <link rel="stylesheet" href="pages\.css\?v=\d+">/);
-  assert.match(html,/<script src="\.\.\/office-config\.js\?v=1"><\/script>\n<script src="\.\.\/shared\/supabase-client\.js\?v=office4"><\/script>\n<script src="\.\.\/projekt-hub-kern\.js\?v=office3"><\/script>\n<script src="pages\.js\?v=\d+"><\/script>/);
+  assert.match(html,/<script src="\.\.\/office-config\.js\?v=1"><\/script>\n<script src="\.\.\/shared\/supabase-client\.js\?v=office4"><\/script>\n<script src="\.\.\/kosten-rechnen\.js\?v=office6"><\/script>\n<script src="\.\.\/projekt-hub-kern\.js\?v=office4"><\/script>\n<script src="pages\.js\?v=\d+"><\/script>/);
   // Büro mit dem Client des Office: in der iPhone-App die Sitzung der App über die Brücke, nie von Pages abgemeldet
   assert.match(js,/const office=window\.MINDS_SUPABASE\|\|window\.supabase\.createClient\(CFG\.url,CFG\.key,\{auth:auth\(CFG\.storageKey\)\}\);\nconst BRUECKE=!!window\.WINDOW_NATIVE\?\.available;/);
   assert.match(js,/\$\('#abmelden'\)\.addEventListener\('click',async\(\)=>\{if\(BRUECKE&&konto\?\.art==='office'\)return;/);
@@ -170,4 +170,45 @@ test('Terminplan im Entwurf: in Pages nicht wählbar, die Tür zeigt ihn nur dem
   assert.match(seite,/ew&&t\.id!==s\.terminplan_id\?' disabled':''/);
   assert.match(seite,/Entwurf, erst nach der Freigabe/);
   assert.match(tuer,/if\(tp&&tp\.project_id===pid&&\(buero\|\|tp\.state\?\.project\?\.entwurf!==true\)\)termine=termineAus\(tp\.state,sicht\);/);
+});
+
+// Lücke 6 der Systemkarte (21.12.2026): Kosten direkt aus der Kostenberechnung, Planstände in die Liste «Ausgaben».
+test('Kosten aus der Kostenberechnung: Summen je Kostengruppe der 1. Ebene, brutto mit der USt der KB, Offenes gezählt',async()=>{
+  const {createRequire}=await import('node:module');const require=createRequire(import.meta.url);
+  const HK=require('../projekt-hub-kern.js'),KR=require('../kosten-rechnen.js');
+  const pos=(id,kg,menge,wert)=>({id,kg,titel:id,modus:'menge',menge,einheit:'m²',mengenquelle:{art:'manuell'},kennwert:{art:'annahme',wert}});
+  const st={schema:KR.SCHEMA,ustProzent:'19',kostenstand:'2026-Q4',indizes:[],regionalfaktor:{wert:''},zuschlag:{wert:''},elemente:[],gruppen:{},
+    katalog:[{kg:'300',titel:'Bauwerk (Test)'},{kg:'330',titel:'Wände (Test)'},{kg:'400',titel:'Technik (Test)'},{kg:'410',titel:'Wasser (Test)'},{kg:'500',titel:'Außen (Test)'}],
+    positionen:[pos('a','330','100','250'),pos('b','410','10','1200'),pos('c','410','','10')]};
+  const s=HK.kostenSummen(st,KR);
+  assert.deepEqual(s.summen,[{kg:'300',titel:'Bauwerk (Test)',netto:25000,brutto:29750},{kg:'400',titel:'Technik (Test)',netto:12000,brutto:14280}],'ohne leere Kostengruppen');
+  assert.equal(s.gesamtNetto,37000);assert.equal(s.gesamtBrutto,44030);
+  assert.equal(s.offen,1,'die Position ohne Menge zählt nicht mit, wird aber gezählt');assert.equal(s.ohneAnsatz,1,'KG 500 ohne Ansatz');assert.equal(s.vollstaendig,false);
+  assert.equal(HK.kostenSummen({...st,ustProzent:'7'},KR).gesamtBrutto,39590);
+  assert.deepEqual(['LPH2','LPH 3','lph5','LPH6','LPH7','LPH8',''].map(HK.stufeDerPhase),['kostenschaetzung','kostenberechnung','kostenberechnung','kostenanschlag','kostenanschlag','kostenfeststellung','kostenberechnung']);
+  // Wie die Datenbank: höchstens 40 Summen, Stufen aus der Liste der Tabelle.
+  const sql=read('supabase/migrations/20261217141500_office_pages_kosten.sql');
+  for(const stufe of Object.values(HK.STUFE_DER_PHASE))assert.match(sql,new RegExp("'"+stufe+"'"));
+  // Die Seite: «jetzt festhalten» legt erst eine Fassung in der Kostenberechnung an; der Eintrag trägt sie, die Summen und die Freigabe.
+  const seite=read('pages/pages.js');
+  assert.match(seite,/office\.from\('office_kosten_versions'\)\.insert\(\{instance_id:kb\.id,label:\('Freigabe für Pages · '\+titel\)\.slice\(0,160\),state:frisch\.state,server_revision:frisch\.server_revision,created_by:uid\(\)\}\)/);
+  assert.match(seite,/office\.from\('office_pages_kosten'\)\.insert\(\{project_id:projektId,titel,stufe:\$\('#fStufe'\)\.value,datum:stand,kosten_version_id:versionId,\n\s+summen:s\.summen,gesamt_netto:s\.gesamtNetto,gesamt_brutto:s\.gesamtBrutto/);
+  assert.match(seite,/freigegeben_am:new Date\(\)\.toISOString\(\),freigegeben_von:uid\(\),\.\.\.sichtWerte\(\)\}\)/);
+  assert.match(seite,/sichtFelder\(true,false,false\)/,'für die Fachplanung aus, nicht gleich veröffentlicht');
+});
+
+test('Planstand in die Liste «Ausgaben»: Empfänger aus der Sichtbarkeit, kein zweites Mal',()=>{
+  const HK=globalThis.TBA_PROJEKT_HUB||null;
+  return import('node:module').then(({createRequire})=>{
+    const K=createRequire(import.meta.url)('../projekt-hub-kern.js');
+    assert.deepEqual(K.ausgabeZeile({label:'Entwurf · Abgabe',datum:'2026-12-18',titel:['Grundriss EG (a)','Schnitt A-A (a)'],empfaenger:'Bauherrschaft und Fachplanung'}),
+      {datum:'2026-12-18',anlass:'Pages: Entwurf · Abgabe',meilenstein:'',empfaenger:'Bauherrschaft und Fachplanung (Pages)',formate:'PDF',
+        inhalt:'Grundriss EG (a) · Schnitt A-A (a)',versandweg:'Pages',nachweis:'Pages · Entwurf · Abgabe'});
+    assert.equal(K.ausgabeZeile({label:'X',datum:'kein Datum',titel:[]}).empfaenger,'Bauherrschaft (Pages)','wie bisher im Projekt-Hub');
+    assert.equal(K.ausgabeZeile({label:'X',datum:'kein Datum',titel:[]}).datum,'');
+    const seite=read('pages/pages.js');
+    assert.match(seite,/<button data-aktion="stand-ausgabe">In die Liste «Ausgaben»<\/button>/);
+    assert.match(seite,/z\?\.daten\?\.nachweis===zeile\.nachweis&&String\(z\?\.daten\?\.datum\|\|''\)===zeile\.datum/,'nicht doppelt');
+    assert.ok(!HK||HK);
+  });
 });

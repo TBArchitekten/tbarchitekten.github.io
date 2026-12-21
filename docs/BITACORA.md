@@ -17,6 +17,20 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-21 · Pages: Kostenstand aus der Kostenberechnung, Planstand in die Liste «Ausgaben» (Lücke 6, Teil 1) · Claude
+- Qué cambió y por qué: Edgar (20.12.2026, 21:39): alle Pendientes der Systemkarte erledigen. Lücke 6 nennt «Kosten direkt aus der KB» und «Planstände in die Liste «Ausgaben»».
+  - «Aus der Kostenberechnung» (Pages, Bearbeiten, Kosten): Kostenberechnung und Stand wählen oder «Jetzt festhalten» (legt in der Kostenberechnung die Fassung «Freigabe für Pages · …» an, aus dem frisch gelesenen Stand). Eingefroren: Summen je Kostengruppe der 1. Ebene, netto und brutto mit der Umsatzsteuer der Kostenberechnung (`projekt-hub-kern.js` `kostenSummen`), `kosten_version_id`, Freigabe mit Datum und Person; Stufe aus der Phase. Offene Positionen zählen nicht mit und stehen im Dialog und als Vorschlag in der Notiz. Wie Gari am 17.12. wollte: Pages zeigt nie den Arbeitsstand.
+  - «In die Liste «Ausgaben»» beim Planstand: wie früher im Projekt-Hub, jetzt in der neuen Seite; Pläne mit Index, Empfänger nach der Sichtbarkeit (Bauherrschaft, Fachplanung); nicht zweimal; fehlt die Liste, entsteht sie.
+- Archivos: `pages/pages.js` (`?v=13`), `pages/index.html` (lädt `kosten-rechnen.js`), `projekt-hub-kern.js` (`?v=office4`, auch `projekt-hub.html`), `docs/PAGES.md`, `docs/OFFICE-SYSTEM.md`, `docs/ESTADO.md`, Tests (`office-pages`, Chromium `office-pages`, die Attrappe liest jetzt auch Zeilen).
+- Base de datos: ninguna (Tabellen und Rechte von Pages und Kostenberechnung bestehen).
+- Deploy de funciones: ninguno.
+- Cómo se probó: Einheitstests (Summen, Brutto mit anderer Umsatzsteuer, Offenes, Stufen wie in der Tabelle, Zeile der Ausgaben); Chromium: Vorschau, Stand wählen, «Jetzt festhalten» mit Fassung zuerst, Eintrag mit Fassung und Summen, für die Fachplanung aus, Ausgaben-Zeile mit Plänen und Empfängern, kein zweites Mal.
+- Quedó pendiente o sin probar: mit einer echten Kostenberechnung; Lücke 6 Rest: Entscheidungen und Fragen an die Bauherrschaft, Verlauf aus dem Office, Bauablauf, Modellansicht.
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-20 · LV: Kostenvorgaben aus der Kostenberechnung (Lücke 4) · Claude
 - Qué cambió y por qué: Gari (20.12.2026, 21:39): die Pendientes der Systemkarte alle erledigen. Lücke 4: die Kostenvorgaben des LV je Kostengruppe wurden von Hand eingetragen. Neu im LV-Kopf «Aus der Kostenberechnung …»: je Kostengruppe des LV (aus den Positionen und den schon eingetragenen Vorgaben) der Wert der Kostenberechnung des Projekts netto. Jede Position der Kostenberechnung zählt bei der genauesten Kostengruppe des LV (330 und 334 im LV: eine Position in 334 nur bei 334); hat das LV Gewerke und tragen Positionen der Kostengruppe eines davon, zählen nur sie (eine Vergabeeinheit umfasst selten die ganze Kostengruppe), sonst die ganze Kostengruppe, und das steht dabei. Positionen ohne Wert werden gezählt und genannt, nie als 0 € verschwiegen; eine Kostengruppe ohne Wert bekommt keinen Vorschlag. Dialog mit bisher und neu, Wahl je Zeile, bei mehreren Kostenberechnungen die Wahl; übernommen wird erst mit «Übernehmen», die Herkunft (Kostenberechnung, Phase, Stand, übernommen am, Gewerke) bleibt am LV und steht unter den Vorgaben. Dazu: kommen die Termine aus einem Vergabeterminplan im Entwurf, sagen Knopf, Meldung und Überschrift das, und die Vergabe vermerkt es (`plan.stand`).
 - Archivos: `vergabe-bruecken.js` (kostenvorgaben), `vergabe-stand.js` (kostenvorgabenQuelle), `lv.js`, `lv.html` (`kosten-rechnen.js?v=office6`, `vergabe-stand.js?v=4`, `vergabe-bruecken.js?v=3`, `lv.js?v=11`), `docs/LV-WERKZEUG.md`, `vergabe-hilfe.html`, `docs/OFFICE-SYSTEM.md`, `docs/ESTADO.md`, Tests (`tests/office-vergabe-bruecken.test.mjs` 2 neu, `tests/browser/office-lv-projekt.chromium.mjs` 2 neu, `tests/browser/fixtures/fake-supabase-vergaben.js` mit Kostenberechnung, `tests/office-lv.test.mjs` Reihenfolge der Skripte).

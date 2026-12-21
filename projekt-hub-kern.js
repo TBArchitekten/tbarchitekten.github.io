@@ -44,11 +44,28 @@ function zugangText({projekt,name,email,startpasswort,seite}){
     ...(startpasswort?['','Beim ersten Anmelden legen Sie ein eigenes Passwort fest.']:[]),'','Viele Grüße'].join('\n');
 }
 // Eine Zeile für die Liste «Ausgaben»: die Planliste liest Datum und Anlass von dort.
-function ausgabeZeile({label,datum,titel}){
+function ausgabeZeile({label,datum,titel,empfaenger='Bauherrschaft'}){
   const liste=(Array.isArray(titel)?titel:[]).map(t=>String(t||'').trim()).filter(Boolean);
   return {datum:gueltig(datum)?datum:'',anlass:'Pages: '+String(label||'Planstand').trim(),meilenstein:'',
-    empfaenger:'Bauherrschaft (Pages)',formate:'PDF',inhalt:liste.join(' · ').slice(0,4000),versandweg:'Pages',
+    empfaenger:(String(empfaenger||'').trim()||'Bauherrschaft')+' (Pages)',formate:'PDF',inhalt:liste.join(' · ').slice(0,4000),versandweg:'Pages',
     nachweis:'Pages · '+String(label||'Planstand').trim()};
+}
+// Kosten aus der Kostenberechnung für Pages (Lücke 6, 21.12.2026): Summen je Kostengruppe der 1. Ebene aus einem
+// festgehaltenen Stand, netto mit dem Rechenkern (R) und brutto mit der Umsatzsteuer der Kostenberechnung. Was noch offen ist,
+// zählt nicht mit und wird gezählt.
+const STUFE_DER_PHASE={LPH1:'kostenrahmen',LPH2:'kostenschaetzung',LPH3:'kostenberechnung',LPH4:'kostenberechnung',LPH5:'kostenberechnung',
+  LPH6:'kostenanschlag',LPH7:'kostenanschlag',LPH8:'kostenfeststellung',LPH9:'kostenfeststellung'};
+function stufeDerPhase(phase){return STUFE_DER_PHASE[String(phase||'').toUpperCase().replace(/\s+/g,'')]||'kostenberechnung'}
+function kostenSummen(state,R){
+  const b=R.berechne(state);
+  const ust=Number(String(state?.ustProzent??'19').replace(',','.'));
+  const faktor=Number.isFinite(ust)&&ust>=0?1+ust/100:1.19;
+  const zahl=c=>Number(c)/100,brutto=c=>Math.round(Number(c)*faktor)/100;
+  const summen=(Array.isArray(state?.katalog)?state.katalog:[]).filter(k=>/^[1-8]00$/.test(String(k?.kg)))
+    .map(k=>({k,n:b.knoten.get(String(k.kg))})).filter(x=>x.n&&x.n.bekanntCent!==0n)
+    .map(({k,n})=>({kg:String(k.kg),titel:String(k.titel||'').slice(0,200),netto:zahl(n.bekanntCent),brutto:brutto(n.bekanntCent)}));
+  return {summen,gesamtNetto:zahl(b.gesamt.bekanntCent),gesamtBrutto:brutto(b.gesamt.bekanntCent),offen:Number(b.gesamt.offenePositionen)||0,
+    ohneAnsatz:Number(b.gesamt.ohneAnsatz)||0,vollstaendig:b.gesamt.vollstaendig===true};
 }
 const ROLLE={bauherr:'Bauherrschaft',fachplaner:'Fachplanung',buero:'Büro'};
 function zugangStand(z){
@@ -57,5 +74,6 @@ function zugangStand(z){
   if(z.passwort_offen)return z.angemeldet_am?'noch kein eigenes Passwort':'noch nicht angemeldet';
   return z.angemeldet_am?'zuletzt angemeldet am '+datumLang(z.angemeldet_am):'eigenes Passwort gesetzt';
 }
-return Object.freeze({BEREICHE,ROLLE,gueltig,datumLang,heute,standardBezeichnung,meilensteine,pdfs,groesse,zugangText,ausgabeZeile,zugangStand});
+return Object.freeze({BEREICHE,ROLLE,gueltig,datumLang,heute,standardBezeichnung,meilensteine,pdfs,groesse,zugangText,ausgabeZeile,zugangStand,
+  STUFE_DER_PHASE,stufeDerPhase,kostenSummen});
 });
