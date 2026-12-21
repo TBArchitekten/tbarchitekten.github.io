@@ -24,12 +24,23 @@ Je Themenpaket eine Mappe A3 quer für den Bemusterungstermin mit dem Auftraggeb
 
 Eine Seite zeigt einen neuen Stand der Produktbibliothek erst nach «Übernehmen». Aus dem Projekt heraus ändert sich die Bibliothek nie. Im Dokument an den Auftraggeber steht je Zahl nur der Beleg, nie die Fundstelle mit anderen Projekten.
 
+## Anforderungen prüfen
+
+Im Reiter «Position» stehen unter «Anforderungen» die Vorgaben, je Zeile oder mit «·» getrennt, etwa «R10 · Aufbau ≤ 15 mm · Brandverhalten Cfl-s1 · für Fußbodenheizung geeignet». Unter einer Vergleichs- oder Materialseite zeigt «Nur im Büro sichtbar» je Anforderung und Variante: ✓ erfüllt, ✗ nicht erfüllt, ? von Hand prüfen, – keine Angabe. Geprüft wird nach festen Regeln, ohne KI, nur mit den Kennwerten der Variante (aus dem Datenblatt, in der Mappe gegebenenfalls angepasst):
+
+- Klassen: Rutschhemmung R 9 bis R 13, Barfußbereich A bis C, Brandverhalten (mit Rauch s und Abtropfen d; DIN 4102 nur gegen DIN 4102), Nutzungsklasse, AC, PEI;
+- Zahlen mit Einheit (≤, ≥, max., mind., bis, ab), auch Formate wie 60 × 60 cm;
+- Eignungen wie Fußbodenheizung; sonst: steht etwas dazu in den Kennwerten.
+
+Die Prüfung ist eine Arbeitshilfe, keine Zusicherung; maßgebend sind Datenblatt und Norm. Die Seite für den Auftraggeber zeigt sie nicht.
+
 ## Vorlegen und entscheiden
 
 - «PDF erstellen» erzeugt die Mappe so, wie sie beim Bearbeiten aussieht.
 - «Vorlegen und Stand festhalten» hält den vorgelegten Stand mit Datum fest.
 - Die Entscheidung des Auftraggebers wird in der Entscheidungsliste eingetragen (mit Datum, Entscheider und Entscheidung). Danach gibt «In der Produktbibliothek freigeben» das gewählte Produkt im Projekt frei.
+- «In die Kostenberechnung übernehmen» (in den Eigenschaften der Mappe nach dem Termin, oder an der Zeile der Entscheidungsliste) bringt den Kennwert der gewählten Variante in die Position der Kostenberechnung, mit der die Menge verknüpft ist; sonst wählt man die Position. Der Dialog zeigt Kennwert und Betrag vorher und nachher, Herkunft und Fundstelle (die Entscheidung). Ein Materialpreis ist markiert und nicht vorgewählt. Vorher hält die Kostenberechnung ihren Stand fest.
 
 ## Mit dem Assistenten
 
-Der Assistent liest die Mappen eines Projekts mit ihren Positionen, Varianten und dem, was entschieden oder noch offen ist. Er schlägt Entscheidungen nur als Zeile der Entscheidungsliste vor; entscheiden tut der Auftraggeber, eintragen das Projektteam.
+Der Assistent liest die Mappen eines Projekts mit ihren Positionen, Varianten, Kennwerten und dem, was entschieden oder noch offen ist, und je Variante, wie sie die Anforderungen erfüllt. Er schlägt Entscheidungen nur als Zeile der Entscheidungsliste vor; entscheiden tut der Auftraggeber, eintragen das Projektteam.

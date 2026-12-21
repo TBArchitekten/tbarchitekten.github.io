@@ -404,6 +404,26 @@ td .pd-r{position:absolute;top:4px;right:4px;margin:0}
 .mm-buehne>.mm-blatt{flex:none;width:var(--mm-breite,100%);margin:auto}
 .mm-intern{background:var(--m-paper);border:1px solid var(--m-border);border-radius:var(--m-radius-card);padding:12px 14px;font-size:14px;display:grid;gap:8px}
 .mm-intern ul{margin:0;padding-left:18px;display:grid;gap:4px}
+/* Anforderungen × Varianten (Schritt 3, 20.12.2026) */
+.mm-anf{display:grid;gap:6px;min-width:0}
+.mm-anf p{margin:0}
+.mm-anf-tab{border-collapse:collapse;width:100%;max-width:640px;font-size:13px;display:block;overflow-x:auto}
+.mm-anf-tab th,.mm-anf-tab td{border-bottom:1px solid var(--m-hairline);padding:4px 8px;text-align:left}
+.mm-anf-tab thead th{color:var(--m-ink-soft);font-weight:600}
+.mm-anf-tab tbody th{font-weight:400;color:var(--m-ink)}
+.mm-anf-tab td{text-align:center;font-weight:700;min-width:36px}
+.mm-anf-ja{color:var(--m-success);background:var(--m-success-soft)}
+.mm-anf-nein{color:var(--m-error);background:var(--m-error-soft)}
+.mm-anf-pruefen{color:var(--m-attention);background:var(--m-attention-soft)}
+.mm-anf-fehlt{color:var(--m-ink-faint)}
+/* In die Kostenberechnung (Schritt 4, 20.12.2026) */
+.pd-kobe{max-width:720px}
+.pd-kobe-liste{list-style:none;margin:0;padding:0;display:grid;gap:10px;max-height:60vh;overflow:auto}
+.pd-kobe-liste>li{border:1px solid var(--m-border);border-radius:var(--m-radius-card);padding:10px 12px;display:grid;gap:4px}
+.pd-kobe-liste p{margin:0}
+.pd-kobe-aus{background:var(--m-fill)}
+.pd-kobe-warn{color:var(--m-attention);background:var(--m-attention-soft);padding:4px 8px;border-radius:6px}
+.mm-anf-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .mm-uebersatz-liste{border-color:var(--m-error);color:var(--m-error)}
 .mm-ue{display:grid;gap:6px}
 .mm-ue+.mm-ue{padding-top:8px;border-top:1px solid var(--m-border-soft)}

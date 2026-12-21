@@ -9,7 +9,7 @@
 // wie man enger sucht. Gerechnet wird mit den Kernen der Werkzeuge (Kostenberechnung, Kostenvergleich, LV), nie nachgebaut.
 import { fold, pickByName } from "../_shared/office-tools.mjs";
 
-export const VERSION = 'werkzeug-lesen-1';
+export const VERSION = 'werkzeug-lesen-2';
 export const WERKZEUGE = Object.freeze(['terminplan', 'kostenberechnung', 'kostenvergleich', 'vergabe', 'produkte', 'hersteller',
   'mustermappe', 'pages', 'controlling']);
 export const GRENZEN = Object.freeze({ vorgaenge: 120, positionen: 120, produkte: 80, hersteller: 60, punkte: 60, vergaben: 30,
@@ -118,16 +118,25 @@ export function vergabeUeberblick(v, L) {
 }
 
 // ---------- Mustermappe: Mappen, Positionen, Varianten und was entschieden ist ----------
-export function mustermappenUeberblick(zeilen = []) {
-  const byId = new Map(zeilen.map(z => [z.id, z]));
-  const variante = o => kompakt({ id: s(o.id, 4), name: s(o.muster_name || o.muster_produkt?.name || o.text, 160), hersteller: s(o.muster_produkt?.hersteller, 80),
-    serie: s(o.muster_produkt?.serie, 80), kennwert: s(o.kennwert, 60) });
+// Die Mappe ist eine Zeile der Entscheidungsvorlagen; ihre Positionen sind Zeilen der Entscheidungsliste (E-01 …).
+// Je Variante dazu, wie sie die Anforderungen der Position nach ihren Kennwerten erfüllt (feste Regeln, AF).
+export function mustermappenUeberblick(zeilen = [], listenZeilen = [], { AF = null } = {}) {
+  const byId = new Map([...zeilen, ...listenZeilen].map(z => [z.id, z]));
+  const kennwerte = o => Array.isArray(o?.muster_merkmale) ? o.muster_merkmale : (Array.isArray(o?.muster_produkt?.merkmale) ? o.muster_produkt.merkmale : []);
+  const variante = (o, m) => kompakt({ id: s(o.id, 4), name: s(o.muster_name || o.muster_produkt?.name || o.text, 160), hersteller: s(o.muster_produkt?.hersteller, 80),
+    serie: s(o.muster_produkt?.serie, 80), kennwert: s(o.kennwert, 60),
+    kennwerte: kennwerte(o).slice(0, 12).map(x => [s(x.feld, 40), s(x.wert, 80)].filter(Boolean).join(': ')),
+    anforderungen: m && AF ? s(AF.kurzText(m, s(o.id)), 300) : '' });
   const punkt = z => {
     const d = z?.daten || {}, m = d.muster || {};
-    return kompakt({ vorlage: String(Number(z?.nr) || 0).padStart(2, '0'), code: s(m.code, 20), bezeichnung: s(m.bezeichnung || d.thema, 160),
-      zonen: s(m.zonen, 160), kosten: s(m.kosten, 80), status: s(d.status, 40), frage: s(d.frage, 300), empfehlung: s(d.empfehlung, 300),
+    const optionen = (Array.isArray(d.optionen) ? d.optionen : []).filter(o => o && typeof o === 'object' && (s(o.text, 9) || s(o.produkt_id, 9))).slice(0, 8);
+    const pruefung = AF && s(m.anforderungen, 600).trim() ? AF.matrix(s(m.anforderungen, 600), optionen.map(o => ({ id: s(o.id, 4), merkmale: kennwerte(o) }))) : null;
+    const ue = d.kobe_uebernahme && typeof d.kobe_uebernahme === 'object' ? d.kobe_uebernahme : null;
+    return kompakt({ nr: 'E-' + String(Number(z?.nr) || 0).padStart(2, '0'), code: s(m.code, 20), bezeichnung: s(m.bezeichnung || d.thema, 160),
+      zonen: s(m.zonen, 160), anforderungen: s(m.anforderungen, 300), kosten: s(m.kosten, 80), status: s(d.status, 40), frage: s(d.frage, 300), empfehlung: s(d.empfehlung, 300),
       entscheidung: s(d.entscheidung, 300), entschieden_am: tag(d.entschieden_am), entscheider: s(d.entscheider, 80),
-      varianten: (Array.isArray(d.optionen) ? d.optionen : []).filter(o => o && typeof o === 'object' && (s(o.text, 9) || s(o.produkt_id, 9))).slice(0, 8).map(variante) });
+      in_kostenberechnung: ue ? kompakt({ am: tag(ue.am), variante: s(ue.variante, 4), kennwert: s(ue.kennwert, 60) }) : null,
+      varianten: optionen.map(o => variante(o, pruefung)) });
   };
   const mappen = zeilen.filter(z => z?.daten?.form === 'mustermappe').map(z => {
     const d = z.daten || {};
@@ -152,7 +161,7 @@ async function projekt(sb, ref) {
 /**
  * @param {any} sb Client mit der Sitzung der Person (RLS).
  * @param {any} a {werkzeug, project, phase?, suche?, von?, bis?, nur_offen?, kg?, ve?}
- * @param {{R?:any, K?:any, L?:any, kostenKontext?:Function, vergleichKontext?:Function}} deps Rechenkerne der Werkzeuge.
+ * @param {{R?:any, K?:any, L?:any, AF?:any, kostenKontext?:Function, vergleichKontext?:Function}} deps Rechenkerne der Werkzeuge.
  */
 export async function werkzeugLesen(sb, a = {}, deps = {}) {
   const werkzeug = String(a?.werkzeug || '').toLowerCase().trim();
@@ -261,7 +270,10 @@ export async function werkzeugLesen(sb, a = {}, deps = {}) {
     const dok = muss(await sb.from('office_projektdokumente').select('id').eq('project_id', P.id).eq('art', 'entscheidungsvorlagen').limit(1).maybeSingle(), 'dokument');
     if (!dok) return { ...kopf, status: 'keine_mustermappe' };
     const zeilen = muss(await sb.from('office_projektdokument_zeilen').select('id,nr,daten').eq('dokument_id', dok.id).order('nr', { ascending: true }).limit(400), 'zeilen') || [];
-    const u = mustermappenUeberblick(zeilen);
+    // Die Positionen stehen in der Entscheidungsliste des Projekts.
+    const liste = muss(await sb.from('office_projektdokumente').select('id').eq('project_id', P.id).eq('art', 'entscheidungsliste').limit(1).maybeSingle(), 'dokument');
+    const listenZeilen = liste ? muss(await sb.from('office_projektdokument_zeilen').select('id,nr,daten').eq('dokument_id', liste.id).order('nr', { ascending: true }).limit(400), 'zeilen') || [] : [];
+    const u = mustermappenUeberblick(zeilen, listenZeilen, { AF: deps.AF || null });
     if (!u.mappen.length) return { ...kopf, status: 'keine_mustermappe' };
     const mappen = u.mappen.filter(m => trifft(m.titel + ' ' + (m.themenpaket || ''), ws));
     return mappen.length ? { ...kopf, mappen } : { ...kopf, status: 'nicht_gefunden', mappen: u.mappen.map(m => m.titel) };
