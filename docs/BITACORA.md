@@ -29,7 +29,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: Einheitstests: Kopien gleich den Dateien des Planners; Phase, Code und Übersicht; jede Karte nur gegen ihre Bibliothek; Codes je Bibliothek eindeutig; Migration bis auf die zwei Änderungen gleich der alten Funktion; nichts Destruktives. Deno-Prüfung beider Funktionen. Im CI die Migrationen auf einer leeren Datenbank.
 - Quedó pendiente o sin probar: Karten aus den Bibliotheken mit einem Klick im Projekt anlegen; dann der erste echte Lauf mit LPH 5.
 - Riesgos o decisiones que necesitan a Gari: keine.
-- PR: (siehe Merge)
+- PR: #374
 
 ---
 
