@@ -420,6 +420,8 @@ function ausgabeTermin(d,phase=phaseDerAusgaben()){
   return {datum:'',quelle:'',name:''};
 }
 const ausgabeDatum=(d,phase)=>ausgabeTermin(d,phase).datum;
+// Ausgegeben ist eine Ausgabe nur mit eingetragenem Datum bis heute.
+const istAusgegeben=(d,heute=heuteIso())=>{const t=s(d?.datum);return gueltigIso(t)&&t<=heute};
 // Ein Meilenstein, mit dem Pläne das Büro verlassen: «an» jemanden und «übergeben», «versandt», «vorlegen» …, nicht intern.
 const AUSGABE_WORT=/(übergeben|versandt|versendet|vorlegen|vorgelegt|übermittelt|ausgegeben|bereitstellen|bereitgestellt)/i;
 const AN_WEN=/(^|\s)an\s+(den\s+|die\s+|das\s+)?(bauherr|auftraggeber|ag\b|fachplan|twp|hls|elt|prüf|behörde|firmen|unternehm|gemeinde|bauamt|genehmigung)/i;
@@ -700,7 +702,7 @@ const FILTER={
   planliste:[['alle','Alle'],['in Bearbeitung','In Bearbeitung'],['Teilstand (vorläufig)','Teilstand'],['Arbeitsstand 01','Arbeitsstand 01'],['Stand 02','Stand 02'],
     ['Endstand LPH 3','Endstand'],['nie_ausgegeben','Noch nie ausgegeben'],['weg','Ersetzt oder entfällt']],
   dokumente:[['alle','Alle'],['ohne_stand','Ohne Stand'],['mit_stand','Mit Stand']],
-  ausgaben:[['alle','Alle'],['geplant','Geplant'],['ausgegeben','Ausgegeben']],
+  ausgaben:[['alle','Alle'],['geplant','Geplant'],['ueberfaellig','Überfällig'],['ausgegeben','Ausgegeben']],
   verteiler:[['alle','Alle']],
   austausch:[['alle','Alle'],['offen','Noch nicht vereinbart'],['vereinbart','Vereinbart']],
   ablage:[['alle','Alle'],['ins_office','Ins Office'],['nicht_ins_office','Nicht ins Office']]
@@ -765,14 +767,16 @@ const REGELN={
     text:z=>[plural(z.gesamt,'Ergebnis','Ergebnisse'),z.mitStand+' mit Stand',(z.gesamt-z.mitStand)+' noch ohne'],
     passt:(d,f)=>({ohne_stand:!s(d.stand).trim(),mit_stand:!!s(d.stand).trim()})[f]
   },
-  // Eine Ausgabe mit Datum bis heute ist ausgegeben; ohne Datum oder mit späterem Datum geplant. Ohne eingetragenes Datum gilt
-  // das des Terminplans (ausgabeTermin).
+  // Eine Ausgabe mit eingetragenem Datum bis heute ist ausgegeben. Ohne eingetragenes Datum ist das des Terminplans
+  // (ausgabeTermin) geplant; ist es vorbei, ist die Ausgabe überfällig, bis das wirkliche Datum eingetragen ist: ein
+  // Versandnachweis entsteht nie aus dem Terminplan (wie im Eingang der Fachplanungsbeiträge).
   ausgaben:{
     erledigt:()=>false,
-    faellig:()=>'',
-    zaehle:(n,heute)=>({ausgegeben:n(x=>{const t=ausgabeDatum(x);return !!t&&t<=heute})}),
-    text:z=>[plural(z.gesamt,'Ausgabe','Ausgaben'),z.ausgegeben+' ausgegeben',(z.gesamt-z.ausgegeben)+' geplant'],
-    passt:(d,f,heute)=>{const t=ausgabeDatum(d),aus=!!t&&t<=heute;return ({ausgegeben:aus,geplant:!aus})[f]}
+    faellig:d=>gueltigIso(s(d.datum))?'':ausgabeDatum(d),
+    zaehle:(n,heute)=>({ausgegeben:n(x=>istAusgegeben(x,heute))}),
+    text:z=>[plural(z.gesamt,'Ausgabe','Ausgaben'),z.ausgegeben+' ausgegeben',z.ueberfaellig?z.ueberfaellig+' überfällig':'',
+      (z.gesamt-z.ausgegeben-z.ueberfaellig)+' geplant'],
+    passt:(d,f,heute)=>{const aus=istAusgegeben(d,heute);return ({ausgegeben:aus,geplant:!aus&&!ueberfaellig('ausgaben',d,heute)})[f]}
   },
   verteiler:{
     erledigt:()=>false,
@@ -1051,7 +1055,7 @@ function vorlageBloecke(inhalt){
 return Object.freeze({DISZIPLINEN,RUNDEN,STATUS_KLAERUNG,STATUS_ENTSCHEIDUNG,JA_NEIN,NUR_VON_HAND,SPALTEN,DOKUMENTE,ARTEN,FELDER,OPTION_FELDER,FILTER,
   ZUSTAENDIGKEIT,LEGENDE,JA_NEIN_PRUEFEN,BEAUFTRAGT,STATUS_FACHPLANER,STATUS_SCHNITTSTELLE,STATUS_FRAGE,WER_FRAGT,BESTAETIGUNG,MEILENSTEINE,MATRIX,
   WEITERE,MIT_DISZIPLIN,PLANARTEN,STATUS_PLAN,FORMATE,UEBERGABE,AUSGABEN_PLANLISTE,AUSGABEN_VERTEILER,setzePlanschluessel,planschluessel,
-  ABGABEN,setzeTerminplan,terminplanAufgaben,findeAufgabe,ausgabeTermin,ausgabeDatum,istAusgabeName,ausgabenAusTerminplan,
+  ABGABEN,setzeTerminplan,terminplanAufgaben,findeAufgabe,ausgabeTermin,ausgabeDatum,istAusgegeben,istAusgabeName,ausgabenAusTerminplan,
   plannummer,plannummerAus,ausgegeben,setzeTermine,termine,istMeilenstein,meilensteinName,terminVon,leseTermin,terminFehlt,terminText,naechsterCode,
   zustaendigkeit,eingangStand,betrifft,faelligAm,
   kurz,gueltigIso,heuteIso,leseDatum,datumKurz,datumLang,excelTag,leseZahl,euro,leereZeile,optionen,naechsteOptionId,erledigt,ueberfaellig,

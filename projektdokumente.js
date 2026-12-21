@@ -98,7 +98,7 @@ const HINWEIS={
   eingang:'Erwartet werden die Beiträge zu den Meilensteinen des Terminplans (M03 und M07); «Stand» ergibt sich aus Eingang, Vollständigkeit und Rückmeldung.',
   planliste:'Die Plannummer entsteht aus dem Kürzel des Projekts (ohne eigenes Kürzel die Projektnummer), der Leistungsphase, Planart, Geschoss und laufender Nummer; eine eigene Nummer in der Zeile gilt vor. Die Spalten «Ausgabe» zeigen die Ausgaben mit dem Datum aus dem Terminplan, bis das Datum der wirklichen Ausgabe eingetragen ist. Ein Index wird vergeben, sobald ein Plan das Büro verlässt. Nicht benötigte Pläne auf «entfällt» setzen.',
   dokumente:'«aktueller Stand» wählt einen der Zustände laut Bibliothek oder einen eigenen Text.',
-  ausgaben:'Eine Ausgabe wird nachträglich nicht verändert. Ohne eingetragenes Datum gilt das des Terminplans (grau); verschiebt sich der Termin, wandert es mit. Datum und Anlass erscheinen über den Spalten «Ausgabe» der Planliste und des Verteilers.',
+  ausgaben:'Eine Ausgabe wird nachträglich nicht verändert. Ohne eingetragenes Datum gilt das des Terminplans (grau); verschiebt sich der Termin, wandert es mit. Ist es vorbei, ist die Ausgabe überfällig, bis das Datum der wirklichen Ausgabe eingetragen ist. Datum und Anlass erscheinen über den Spalten «Ausgabe» der Planliste und des Verteilers.',
   verteiler:'Die Spalten sind die Ausgaben 1 bis 8 der Liste «Ausgaben».',
   austausch:'Im Kick-off festlegen (Fragenliste ALLE-05); «vereinbart am», sobald es gilt.',
   ablage:'«ins Office»: was im Schreibtisch des Projekts liegt, kann die KI lesen. Vertragliches und Honorar gehören nicht hinein.'};
@@ -752,8 +752,9 @@ const ausgabeNr=n=>zeilen.ausgaben.find(z=>Number(z.nr)===Number(n))||null;
 // Ohne eingetragenes Datum das des Terminplans (geplant); ein eingetragenes Datum ist das der wirklichen Ausgabe.
 function ausgabeKopf(sp){
   const a=ausgabeNr(sp.ausgabe)?.daten,t=a?K.ausgabeTermin(a):null;
-  const wann=a?(t.datum?K.datumKurz(t.datum)+(t.quelle==='terminplan'&&t.datum>K.heuteIso()?' geplant':''):'geplant'):'';
-  const titel=a?(a.anlass||'')+(t.quelle==='terminplan'?' · Datum aus dem Terminplan: '+t.name:''):'Noch keine Ausgabe '+sp.ausgabe+' in der Liste «Ausgaben»';
+  const offen=!!a&&t.quelle==='terminplan'&&!!t.datum&&t.datum<K.heuteIso();
+  const wann=a?(t.datum?K.datumKurz(t.datum)+(t.quelle==='terminplan'?(offen?' offen':' geplant'):''):'geplant'):'';
+  const titel=a?(a.anlass||'')+(t.quelle==='terminplan'?' · Datum aus dem Terminplan: '+t.name+(offen?' · noch nicht als ausgegeben eingetragen':''):''):'Noch keine Ausgabe '+sp.ausgabe+' in der Liste «Ausgaben»';
   return '<span title="'+esc(titel)+'">'+esc(ui.alleSpalten?sp.kopf:'Ausgabe '+sp.ausgabe)+
     (wann?'<span class="pd-unter">'+esc(wann)+'</span>':'')+'</span>';
 }
@@ -792,8 +793,9 @@ function zellInhalt(art,z,sp){
   if(sp.typ==='plannummer'){const eigen=String(d.plannummer||'').trim();return eigen?'<span class="pd-nr">'+esc(eigen)+'</span>':'<span class="pd-planr" title="aus dem Planschlüssel">'+esc(K.plannummerAus(d))+'</span>'}
   if(sp.typ==='ausgabe'){const v=String(d[k]||'').trim();return !v?'':v==='–'?'<span class="pd-mute">–</span>':esc(v)}
   if(art==='ausgaben'&&k==='datum'&&!K.gueltigIso(d.datum)){
-    const t=K.ausgabeTermin(d);
-    return t.datum?'<span class="pd-mute" title="'+esc('Datum aus dem Terminplan: '+t.name+'. Das Datum der wirklichen Ausgabe hier eintragen.')+'">'+esc(K.datumKurz(t.datum))+'</span>':'';
+    const t=K.ausgabeTermin(d),ueber=K.ueberfaellig(art,d);
+    return t.datum?'<span class="pd-mute" title="'+esc('Datum aus dem Terminplan: '+t.name+'. '+(ueber?'Schon ausgegeben? ':'')+'Das Datum der wirklichen Ausgabe hier eintragen.')+'">'+esc(K.datumKurz(t.datum))+'</span>'+
+      (ueber?' <span class="chip chip-err">überfällig</span>':''):'';
   }
   if(art==='ausgaben'&&k==='inhalt'&&!String(d.inhalt||'').trim()){const p=planeInAusgabe(z.nr);return p?'<span class="pd-mute" title="aus der Planliste">'+esc(p)+'</span>':''}
   if(art==='schnittstellen'&&k==='eindeutig'){const t=K.zustaendigkeit(d);return !t?'':t==='–'?'<span class="pd-mute">–</span>':'<span class="chip '+standKlasse(t)+'">'+esc(t)+'</span>'}

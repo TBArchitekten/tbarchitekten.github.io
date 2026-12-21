@@ -68,10 +68,19 @@ test('Datum einer Ausgabe: eingetragen, sonst aus dem Terminplan (Vorgang, Code 
   K.setzePlanschluessel({});
 });
 
-test('eine Ausgabe ist ausgegeben, sobald ihr Datum laut Terminplan vorbei ist; der Export zeigt das Datum',()=>{
+test('ausgegeben nur mit eingetragenem Datum; ein vorbeigegangenes Datum aus dem Terminplan ist überfällig; der Export zeigt das Datum',()=>{
   K.setzeTerminplan(LPH3);K.setzePlanschluessel({lph:'3'});
   const z=V.ausgaben.map((d,i)=>({id:'a'+i,nr:i+1,daten:{...d}}));
-  assert.equal(K.zusammenfassung('ausgaben',K.zaehle('ausgaben',z,'2026-12-21')),'8 Ausgaben · 3 ausgegeben · 5 geplant');
+  const heute='2026-12-21',text=()=>K.zusammenfassung('ausgaben',K.zaehle('ausgaben',z,heute));
+  assert.equal(text(),'8 Ausgaben · 0 ausgegeben · 3 überfällig · 5 geplant','ein Versandnachweis entsteht nie aus dem Terminplan');
+  assert.deepEqual(['ueberfaellig','geplant','ausgegeben'].map(f=>K.passt('ausgaben',z[1].daten,f,heute)),[true,false,false]);
+  assert.deepEqual(['ueberfaellig','geplant','ausgegeben'].map(f=>K.passt('ausgaben',z[0].daten,f,heute)),[false,true,false]);
+  z[1].daten.datum='2026-08-14';
+  assert.equal(text(),'8 Ausgaben · 1 ausgegeben · 2 überfällig · 5 geplant');
+  assert.deepEqual(['ueberfaellig','geplant','ausgegeben'].map(f=>K.passt('ausgaben',z[1].daten,f,heute)),[false,false,true]);
+  assert.ok(K.istAusgegeben(z[1].daten,heute)&&!K.istAusgegeben({datum:'2027-01-08'},heute),'ein eingetragenes späteres Datum ist geplant');
+  assert.equal(K.faelligAm('ausgaben',z[2].daten),'2026-10-02');
+  z[1].daten.datum='';
   const plaene=V.planliste.slice(0,2).map((d,i)=>({id:'p'+i,nr:i+1,daten:{...d,a2:'A'}}));
   const bl=X.listenBlatt(K,'planliste',plaene,{heute:'2026-12-21',ausgaben:z});
   assert.deepEqual(bl.ueberKopf[4].slice(1,3).map(x=>x[1]),[{datum:K.excelTag('2027-07-23')},{datum:K.excelTag('2026-08-13')}]);
