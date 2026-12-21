@@ -146,7 +146,7 @@ async function seite(k:Konto,pid:string){
     if(ids.length){
       const [zl,wl]=await Promise.all([
         db.from("office_projektdokument_zeilen").select("id,dokument_id,nr,daten").in("dokument_id",ids).eq("daten->>status","vorgelegt"),
-        db.from("office_pages_wahlen").select("zeile_id,variante,variante_text,wer,am").eq("project_id",pid).order("am",{ascending:false}).limit(500)]);
+        db.from("office_pages_wahlen").select("zeile_id,variante,variante_text,wer,am,fassung").eq("project_id",pid).order("am",{ascending:false}).limit(500)]);
       if(!zl.error)entscheidungen=entscheidungenAus({sicht,seite:s,dokumente:doks||[],zeilen:zl.data||[],wahlen:wl.error?[]:wl.data||[]});
     }
   }
@@ -174,19 +174,20 @@ async function seite(k:Konto,pid:string){
 
 // Die Bauherrschaft meldet ihre Wahl zu einer vorgelegten Entscheidung. Nur Konten von Pages mit der Sicht
 // «Bauherrschaft»; die Entscheidungsliste selbst bleibt unverändert («entschieden» trägt die Projektleitung ein).
-// Dieselbe Variante noch einmal ist keine neue Wahl.
-async function waehlen(k:Konto,pid:string,zeileId:string,variante:string){
+// Die Wahl gilt der Fassung der Variante, die die Seite gezeigt hat; hat das Büro sie seitdem geändert, wird nichts
+// gespeichert (409 «fassung_geaendert»). Dieselbe Variante in derselben Fassung noch einmal ist keine neue Wahl.
+async function waehlen(k:Konto,pid:string,zeileId:string,variante:string,fassung:string){
   const zugang=await sichtFuer(k,pid);
   if(!zugang)return {status:403,body:{error:"no_access"}};
   if(k.art!=="pages")return {status:403,body:{error:"not_allowed"}};
   const [{data:se},{data:z}]=await Promise.all([db.from("office_pages_seiten").select("bereiche").eq("project_id",pid).maybeSingle(),
     db.from("office_projektdokument_zeilen").select("id,dokument_id,daten").eq("id",zeileId).maybeSingle()]);
   const {data:d}=z?await db.from("office_projektdokumente").select("id,project_id,art").eq("id",z.dokument_id).maybeSingle():{data:null};
-  const fehler=wahlPruefen({sicht:zugang.sicht,seite:se,dokument:d,zeile:z,projekt:pid,variante});
+  const fehler=wahlPruefen({sicht:zugang.sicht,seite:se,dokument:d,zeile:z,projekt:pid,variante,fassung});
   if(fehler)return {status:fehler==="not_allowed"?403:fehler==="not_found"?404:409,body:{error:fehler}};
   const eintrag=wahlEintrag({zeile:z,variante,wer:k.namen.get(pid)||k.wer});
-  const {data:letzte}=await db.from("office_pages_wahlen").select("variante").eq("zeile_id",zeileId).order("am",{ascending:false}).limit(1).maybeSingle();
-  if(letzte?.variante!==eintrag.variante){
+  const {data:letzte}=await db.from("office_pages_wahlen").select("variante,fassung").eq("zeile_id",zeileId).order("am",{ascending:false}).limit(1).maybeSingle();
+  if(letzte?.variante!==eintrag.variante||letzte?.fassung!==eintrag.fassung){
     const {error}=await db.from("office_pages_wahlen").insert({project_id:pid,zeile_id:zeileId,...eintrag});
     if(error)return {status:500,body:{error:"write_failed"}};
   }
@@ -234,9 +235,9 @@ Deno.serve(async req=>{
       return new Response(JSON.stringify(r.body),{status:r.status,headers:h});
     }
     if(aktion==="waehlen"){
-      const id=String(body.zeile||""),v=String(body.variante||"").trim();
-      if(!UUID.test(id)||!v||v.length>20)return new Response(JSON.stringify({error:"invalid_input"}),{status:400,headers:h});
-      const r=await waehlen(k,pid,id,v);
+      const id=String(body.zeile||""),v=String(body.variante||"").trim(),f=String(body.fassung||"");
+      if(!UUID.test(id)||!v||v.length>20||!/^[0-9a-f]{16}$/.test(f))return new Response(JSON.stringify({error:"invalid_input"}),{status:400,headers:h});
+      const r=await waehlen(k,pid,id,v,f);
       return new Response(JSON.stringify(r.body),{status:r.status,headers:h});
     }
     return new Response(JSON.stringify({error:"unknown_action"}),{status:400,headers:h});

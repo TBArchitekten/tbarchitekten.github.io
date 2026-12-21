@@ -390,20 +390,25 @@ function betragHtml(o){
 const FOLGEN=[['kosten','Kosten'],['termine','Termine'],['qualitaet','Qualität'],['genehmigung','Genehmigung']];
 function entscheidungKarte(e,kunde,vorschau){
   const mk=new Map(PK?PK.mehrkosten(e).map(m=>[m.id,m]):[]);
-  const emp=e.optionen.some(o=>o.id===e.empfehlung)?e.empfehlung:'',w=e.wahl;
+  // Eine Wahl gilt nur für die Fassung, die vorgelegt war (Befund von Dot, 21.12.2026): hat das Büro die gewählte Variante
+  // seitdem geändert, ist sie eine frühere Rückmeldung, und die Variante ist wieder wählbar.
+  const emp=e.optionen.some(o=>o.id===e.empfehlung)?e.empfehlung:'',w=e.wahl,aktuell=!!w?.aktuell;
   const varianten=e.optionen.map(o=>{
-    const m=mk.get(o.id),gewaehlt=w?.variante===o.id;
+    const m=mk.get(o.id),gewaehlt=aktuell&&w.variante===o.id;
     const folgen=FOLGEN.filter(([k])=>o[k]).map(([k,t])=>`<li><span class="meta">${t}</span> ${esc(o[k])}</li>`).join('');
     return `<div class="ev-variante${gewaehlt?' gewaehlt':''}"><div class="row"><b>Variante ${esc(o.id)}</b>${o.id===emp?'<span class="chip bl">Empfehlung des Büros</span>':''}${gewaehlt?`<span class="chip ok">${kunde?'Ihre Wahl':'gewählt'}</span>`:''}</div>`+
       (o.text?`<p>${esc(o.text)}</p>`:'')+(o.produkt?`<p class="meta">Produkt: ${esc(o.produkt)}</p>`:'')+betragHtml(o)+
       (m?`<p class="meta">${m.netto>=0n?'Mehrkosten':'Minderkosten'} gegenüber Variante ${esc(m.gegenueber)}: ${esc(mitZeichen(m.netto))} netto · ${esc(mitZeichen(m.brutto))} brutto</p>`:'')+
       (folgen?`<ul class="ev-folgen">${folgen}</ul>`:'')+(o.beleg?`<p class="meta ev-beleg">Beleg: ${esc(o.beleg)}</p>`:'')+
-      (kunde?`<button type="button"${gewaehlt?'':' class="b"'} data-wahl="${esc(e.id)}|${esc(o.id)}"${vorschau||gewaehlt?' disabled':''}>${gewaehlt?'Gewählt':'Variante '+esc(o.id)+' wählen'}</button>`:'')+'</div>';
+      (kunde?`<button type="button"${gewaehlt?'':' class="b"'} data-wahl="${esc(e.id)}|${esc(o.id)}|${esc(o.fassung||'')}"${vorschau||gewaehlt?' disabled':''}>${gewaehlt?'Gewählt':'Variante '+esc(o.id)+' wählen'}</button>`:'')+'</div>';
   }).join('');
   return `<article class="card ev"><div class="row"><span class="chip">${esc(e.nr)}</span>${e.bis?`<span class="chip ${e.bis<heute()?'at':'dc'}">Entscheidung bis ${esc(datum(e.bis))}</span>`:''}</div>`+
     `<h3>${esc(e.thema||e.frage)}</h3>${e.thema&&e.frage?`<p class="ev-frage">${esc(e.frage)}</p>`:''}<div class="ev-varianten">${varianten}</div>`+
     (emp||e.begruendung?`<div class="ev-empfehlung"><b>Empfehlung des Büros${emp?': Variante '+esc(emp):''}</b>${e.begruendung?`<p>${esc(e.begruendung)}</p>`:''}</div>`:'')+
-    (w?`<p class="ev-wahl">${kunde?'Ihre Wahl':'Bauherr wählt'} ${esc(w.variante)} am ${esc(datum(w.am))}${w.wer?' · '+esc(w.wer):''}</p>`:'')+'</article>';
+    (w&&aktuell?`<p class="ev-wahl">${kunde?'Ihre Wahl':'Bauherr wählt'} ${esc(w.variante)} am ${esc(datum(w.am))}${w.wer?' · '+esc(w.wer):''}</p>`:'')+
+    (w&&!aktuell?`<p class="ev-wahl alt">${kunde
+      ?`Ihre frühere Wahl: Variante ${esc(w.variante)} am ${esc(datum(w.am))}${w.text?' ('+esc(w.text)+')':''}. Diese Variante hat das Büro seitdem geändert. Bitte sehen Sie sie sich noch einmal an und wählen Sie erneut.`
+      :`Frühere Wahl der Bauherrschaft: ${esc(w.variante)} am ${esc(datum(w.am))}${w.wer?' · '+esc(w.wer):''}. Die Variante wurde danach geändert; die Wahl gilt nicht mehr, bis die Bauherrschaft neu wählt.`}</p>`:'')+'</article>';
 }
 R.entscheidungen=()=>{
   const l=P.entscheidungen||[],b=P.seite.bereiche||{},kunde=P.sicht==='bauherr',vorschau=kunde&&konto?.art==='office';
@@ -413,10 +418,20 @@ R.entscheidungen=()=>{
   $('#entscheidungen').innerHTML=kopf+(vorschau&&l.length?'<p class="meta">Vorschau: wählen kann nur die Bauherrschaft mit ihrem Zugang.</p>':'')+
     (l.length?l.map(e=>entscheidungKarte(e,kunde,vorschau)).join(''):`<p class="leer">${kunde?'Zurzeit liegt keine Entscheidung vor.':'Keine Entscheidung mit Status «vorgelegt».'}</p>`);
 };
-function waehle(zid,vid){
+// Die Seite schickt die Fassung mit, die sie zeigt. Hat das Büro die Variante inzwischen geändert (auch während die Seite
+// offen war), speichert die Tür nichts; die Seite lädt neu und bittet, die Variante noch einmal anzusehen.
+function waehle(zid,vid,fassung){
   const e=(P.entscheidungen||[]).find(x=>x.id===zid),o=e?.optionen.find(x=>x.id===vid);if(!e||!o)return;
   dlg('Variante '+vid+' wählen?',`<p><b>${esc(e.thema||e.frage)}</b></p><p>Variante ${esc(vid)}${o.text?': '+esc(o.text):''}</p><p class="meta">Ihre Wahl geht an das Büro. Verbindlich wird die Entscheidung, wenn die Projektleitung sie einträgt und Ihnen bestätigt. Bis dahin können Sie Ihre Wahl ändern.</p><p class="fortschritt"></p>`,
-    [['Abbrechen'],['Variante '+vid+' wählen',true,async()=>{await tuer('waehlen',{projekt:projektId,zeile:zid,variante:vid});await laden();meldung('Danke. Ihre Wahl ist beim Büro.')}]]);
+    [['Abbrechen'],['Variante '+vid+' wählen',true,async()=>{
+      try{await tuer('waehlen',{projekt:projektId,zeile:zid,variante:vid,fassung:fassung||''})}
+      catch(err){
+        if(err.message!=='fassung_geaendert'&&err.message!=='not_open'&&err.message!=='invalid_option')throw err;
+        await laden();
+        meldung(err.message==='not_open'?'Diese Entscheidung liegt nicht mehr zur Wahl vor.':'Diese Variante hat das Büro inzwischen geändert. Bitte sehen Sie sie sich noch einmal an.');
+        return;
+      }
+      await laden();meldung('Danke. Ihre Wahl ist beim Büro.')}]]);
 }
 
 /* Kosten */
@@ -827,7 +842,7 @@ document.addEventListener('click',e=>{
   else if(d.bild)zeigeBild(d.bild);
   else if(d.video)zeigeFilm(d.video);
   else if(d.standlink){Z.stand=d.standlink}
-  else if(d.wahl){const [z,v]=d.wahl.split('|');waehle(z,v)}
+  else if(d.wahl){const [z,v,f]=d.wahl.split('|');waehle(z,v,f)}
   else if(d.aktion){const [a,arg]=d.aktion.split('|');AKTION[a]?.(arg)}
   else if(d.loeschen){const [tab,id]=d.loeschen.split('|');loeschen(tab,id)}
   else if(d.startbild){(async()=>{const ids=(ROH.seite.startbilder||[]).map(b=>b.id),n=ids.indexOf(d.startbild);if(n>=0)ids.splice(n,1);else ids.push(d.startbild);

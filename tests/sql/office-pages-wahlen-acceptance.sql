@@ -32,7 +32,7 @@ do $test$
 declare
   r text := ''; n int; t text; v text; r_ueber text;
   erwartet constant text := 'wahl1=ok; ereignisse=1; neu=A; wahl2=ok; ereignisse=1; alt=-; neu=B; ueber=Pages; klaerung=verweigert; '
-    || 'fremdes_projekt=verweigert; leer=verweigert; liste_unveraendert=ja; '
+    || 'fremdes_projekt=verweigert; leer=verweigert; fassung_falsch=verweigert; daten_falsch=verweigert; liste_unveraendert=ja; '
     || 'B_sieht=2; B_insert=verweigert; B_update=verweigert; B_delete=verweigert; A_sieht=2; C_sieht=0; anon=verweigert; ';
   p constant uuid := 'e0000000-0000-4000-8000-0000000033f1';
   z1 constant uuid := '70000000-0000-4000-8000-0000000033e1';
@@ -47,7 +47,9 @@ begin
   select e.details -> 'bauherr_wahl' ->> 'neu' into v from public.office_projekt_ereignisse e
    where e.project_id = p and e.ref_id = z1::text and e.details ? 'bauherr_wahl' order by e.id desc limit 1;
   r := r || 'neu=' || coalesce(v, '-') || '; ';
-  insert into public.office_pages_wahlen(project_id,zeile_id,variante,variante_text,wer) values (p,z1,'B','Terrazzo','Frau Test');
+  -- Seit dem Befund von Dot (21.12.2026) mit der Fassung der Variante und ihren Angaben beim Wählen.
+  insert into public.office_pages_wahlen(project_id,zeile_id,variante,variante_text,wer,fassung,variante_daten)
+    values (p,z1,'B','Terrazzo','Frau Test','0123456789abcdef','{"text":"Terrazzo","kennwert":"320 €/m²"}');
   r := r || 'wahl2=ok; ';
   select count(*) into n from public.office_projekt_ereignisse where project_id = p and bereich = 'liste' and ref_id = z1::text and details ? 'bauherr_wahl';
   r := r || 'ereignisse=' || n || '; ';
@@ -69,6 +71,17 @@ begin
     insert into public.office_pages_wahlen(project_id,zeile_id,variante,wer) values (p,z1,'  ','Frau Test');
     r := r || 'leer=ERLAUBT(FEHLER); ';
   exception when others then r := r || 'leer=verweigert; ';
+  end;
+  -- Die Fassung ist immer ein Fingerabdruck aus 16 Hex-Zeichen, die Angaben sind ein Objekt.
+  begin
+    insert into public.office_pages_wahlen(project_id,zeile_id,variante,wer,fassung) values (p,z1,'A','Frau Test','ABC');
+    r := r || 'fassung_falsch=ERLAUBT(FEHLER); ';
+  exception when others then r := r || 'fassung_falsch=verweigert; ';
+  end;
+  begin
+    insert into public.office_pages_wahlen(project_id,zeile_id,variante,wer,variante_daten) values (p,z1,'A','Frau Test','["Parkett"]');
+    r := r || 'daten_falsch=ERLAUBT(FEHLER); ';
+  exception when others then r := r || 'daten_falsch=verweigert; ';
   end;
   -- Die Entscheidungsliste bleibt, wie sie war: keine neue Revision, Status «vorgelegt», keine Wahl in ihren Daten.
   select case when z.server_revision = 1 and z.daten ->> 'status' = 'vorgelegt' and not (z.daten ? 'bauherr_wahl') then 'ja' else 'nein' end

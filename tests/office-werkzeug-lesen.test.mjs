@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {createRequire} from 'node:module';
 import * as W from '../supabase/functions/_office/werkzeug-lesen.mjs';
+import { fassungVon } from '../supabase/functions/_office/entscheidung-fassung.mjs';
 import {toContext as kostenKontext} from '../supabase/functions/office-kosten-ai/core.mjs';
 import {toContext as vergleichKontext} from '../supabase/functions/office-kostenvergleich-ai/core.mjs';
 
@@ -206,7 +207,8 @@ test('Produkte, Hersteller, Mustermappe und Pages: was im Projekt verwendet, ang
     office_pages_staende: [{ project_id: P, titel: 'Vorentwurf', art: 'praesentation', datum: '2026-09-22', fuer_bauherr: true, fuer_fachplanung: false, veroeffentlicht: true }],
     office_pages_kosten: [], office_pages_verlauf: [], office_pages_medien: [{ project_id: P, veroeffentlicht: true }, { project_id: P, veroeffentlicht: false }], office_pages_plaene: [{ project_id: P, id: 'pl1' }],
     // Wahl der Bauherrschaft in Pages (21.12.2026): die neueste je Entscheidung; sie ist nur eine Rückmeldung.
-    office_pages_wahlen: [{ project_id: P, zeile_id: 'e2', variante: 'A', am: '2026-12-21T08:00:00Z', wer: 'Frau Muster' },
+    // Seit dem Befund von Dot (21.12.2026) mit der Fassung der gewählten Variante: unverändert, also «für die aktuelle Fassung».
+    office_pages_wahlen: [{ project_id: P, zeile_id: 'e2', variante: 'A', am: '2026-12-21T08:00:00Z', wer: 'Frau Muster', fassung: fassungVon({ id: 'A', text: 'Feinsteinzeug' }) },
       { project_id: P, zeile_id: 'e2', variante: 'B', am: '2026-12-20T08:00:00Z', wer: 'Frau Muster' }] };
   const sb = fakeSb(db);
   const pr = await W.werkzeugLesen(sb, { werkzeug: 'produkte', project: 'T-01' }, deps);
@@ -232,7 +234,7 @@ test('Produkte, Hersteller, Mustermappe und Pages: was im Projekt verwendet, ang
   assert.deepEqual(pg.planstaende, [{ titel: 'Vorentwurf', art: 'praesentation', datum: '2026-09-22', sichtbar_fuer: 'Bauherrschaft' }]);
   assert.deepEqual(pg.medien, { gesamt: 2, veroeffentlicht: 1 });
   assert.equal(pg.seite.bereiche.entscheidungen, false, 'Entscheidungen nur, wenn eingeschaltet');
-  assert.deepEqual(pg.wahlen_der_bauherrschaft, [{ entscheidung: 'E-05', thema: 'Boden Bäder', gewaehlt: 'A', am: '2026-12-21', status_in_der_liste: 'offen' }]);
+  assert.deepEqual(pg.wahlen_der_bauherrschaft, [{ entscheidung: 'E-05', thema: 'Boden Bäder', gewaehlt: 'A', am: '2026-12-21', status_in_der_liste: 'offen', fuer_aktuelle_fassung: true }]);
   assert.doesNotMatch(JSON.stringify(pg), /Frau Muster/, 'ohne Namen der Bauherrschaft');
 });
 

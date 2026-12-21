@@ -281,4 +281,5 @@ body.eingebettet.auf-start .leiste .nav{visibility:visible}
 .ev-betrag{font-variant-numeric:tabular-nums}.ev-folgen{list-style:none;padding:0;margin:0;display:grid;gap:2px;font-size:15px}
 .ev-beleg{font-size:13px}.ev-empfehlung{background:var(--m-blue-wash);border-radius:var(--m-radius-control);padding:10px 12px;margin-top:4px}
 .ev-empfehlung p{margin-top:4px}.ev-wahl{margin-top:10px;font-weight:600;color:var(--m-success)}
+.ev-wahl.alt{font-weight:400;color:var(--m-attention);background:var(--m-attention-soft);border-radius:var(--m-radius-control);padding:8px 12px}
 

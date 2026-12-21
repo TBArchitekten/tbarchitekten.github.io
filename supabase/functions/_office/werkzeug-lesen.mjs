@@ -8,6 +8,7 @@
 // Office wird niemand einzeln gemessen). Was zurückkommt, ist knapp: Summen, Stände, Listen mit Grenzen und dem Hinweis,
 // wie man enger sucht. Gerechnet wird mit den Kernen der Werkzeuge (Kostenberechnung, Kostenvergleich, LV), nie nachgebaut.
 import { fold, pickByName } from "../_shared/office-tools.mjs";
+import { fassungVon } from "./entscheidung-fassung.mjs";
 
 export const VERSION = 'werkzeug-lesen-2';
 export const WERKZEUGE = Object.freeze(['terminplan', 'kostenberechnung', 'kostenvergleich', 'vergabe', 'produkte', 'hersteller',
@@ -289,7 +290,7 @@ export async function werkzeugLesen(sb, a = {}, deps = {}) {
       sb.from('office_pages_medien').select('veroeffentlicht').eq('project_id', P.id).limit(2000),
       sb.from('office_pages_plaene').select('id').eq('project_id', P.id).limit(2000),
       // Wahl der Bauherrschaft zu vorgelegten Entscheidungen (21.12.2026); fehlt die Tabelle, bleibt die Liste leer.
-      sb.from('office_pages_wahlen').select('zeile_id,variante,am').eq('project_id', P.id).order('am', { ascending: false }).limit(60)
+      sb.from('office_pages_wahlen').select('zeile_id,variante,am,fassung').eq('project_id', P.id).order('am', { ascending: false }).limit(60)
     ]);
     const b = seite.bereiche && typeof seite.bereiche === 'object' ? seite.bereiche : {};
     const an = k => k === 'kosten' || k === 'entscheidungen' ? b[k] === true : b[k] !== false;
@@ -307,9 +308,14 @@ export async function werkzeugLesen(sb, a = {}, deps = {}) {
         brutto: zahlText(x.gesamt_brutto), sichtbar_fuer: wer(x) })),
       verlauf: (muss(verlauf, 'verlauf') || []).map(x => kompakt({ datum: tag(x.datum), art: s(x.art, 40), titel: s(x.titel, 160), sichtbar_fuer: wer(x) })),
       medien: { gesamt: m.length, veroeffentlicht: m.filter(x => x.veroeffentlicht).length },
-      // Nur Rückmeldung der Bauherrschaft: entschieden ist erst, was in der Entscheidungsliste «entschieden» steht.
-      wahlen_der_bauherrschaft: zeilen.map(z => { const w = neueste.get(z.id); return kompakt({ entscheidung: 'E-' + String(z.nr).padStart(2, '0'),
-        thema: s(z.daten?.thema || z.daten?.frage, 120), gewaehlt: s(w?.variante, 20), am: tag(w?.am), status_in_der_liste: s(z.daten?.status, 20) }); }) };
+      // Nur Rückmeldung der Bauherrschaft: entschieden ist erst, was in der Entscheidungsliste «entschieden» steht. Eine Wahl
+      // gilt nur für die Fassung der Variante, die vorgelegt war (21.12.2026): hat das Büro sie danach geändert, ist sie
+      // eine frühere Rückmeldung (fuer_aktuelle_fassung: false).
+      wahlen_der_bauherrschaft: zeilen.map(z => { const w = neueste.get(z.id);
+        const o = (Array.isArray(z.daten?.optionen) ? z.daten.optionen : []).find(x => x && String(x.id ?? '').trim().slice(0, 20) === String(w?.variante ?? '').trim().slice(0, 20));
+        return kompakt({ entscheidung: 'E-' + String(z.nr).padStart(2, '0'),
+        thema: s(z.daten?.thema || z.daten?.frage, 120), gewaehlt: s(w?.variante, 20), am: tag(w?.am), status_in_der_liste: s(z.daten?.status, 20),
+        fuer_aktuelle_fassung: !!o && /^[0-9a-f]{16}$/.test(String(w?.fassung || '')) && fassungVon(o) === w.fassung }); }) };
   }
 
   // Controlling: nur, wer Zugang hat (RLS). Nie Kalkulationssätze, Gehälter oder Stunden einzelner Personen.

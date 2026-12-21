@@ -808,20 +808,22 @@ test('Entscheidungsliste: Wahl der Bauherrschaft aus Pages als Hinweis, im Dialo
     d.office_projektdokument_zeilen.push({id,dokument_id:dok.id,nr,server_revision:1,quelle:'hand',created_by:window.__fake.UID,
       created_at:new Date().toISOString(),updated_at:new Date().toISOString(),
       daten:{thema:'Treppe (Test)',frage:'Holz oder Stahl?',status:'vorgelegt',optionen:[{id:'A',text:'Holz'},{id:'B',text:'Stahl'}]}});
-    d.office_pages_wahlen=[{project_id:dok.project_id,zeile_id:id,variante:'B',variante_text:'Stahl',wer:'Ana Muster',am:'2026-11-24T10:00:00Z'},
-      {project_id:dok.project_id,zeile_id:id,variante:'A',variante_text:'Holz',wer:'Ana Muster',am:'2026-11-23T10:00:00Z'}];
+    // Jede Wahl trägt die Fassung der gewählten Variante (Befund von Dot, 21.12.2026), wie die Tür sie rechnet.
+    const F=window.TBA_PROJEKTDOKUMENTE.fassungVon;
+    d.office_pages_wahlen=[{project_id:dok.project_id,zeile_id:id,variante:'B',variante_text:'Stahl',wer:'Ana Muster',am:'2026-11-24T10:00:00Z',fassung:F({id:'B',text:'Stahl'})},
+      {project_id:dok.project_id,zeile_id:id,variante:'A',variante_text:'Holz',wer:'Ana Muster',am:'2026-11-23T10:00:00Z',fassung:F({id:'A',text:'Holz'})}];
     window.__fake.sichern();
   },id);
   await page.reload();
   const zeile=page.locator(`tr.pd-zeile[data-zeile="${id}"]`);
   await zeile.waitFor();
-  assert.equal(await zeile.locator('.pd-wahl').innerText(),'Bauherr wählt B am 24.11.2026','die neueste Wahl');
-  assert.match(await zeile.locator('.pd-wahl').getAttribute('title'),/In Pages gemeldet von Ana Muster: Stahl/);
+  assert.equal(await zeile.locator('.pd-bauherrwahl').innerText(),'Bauherr wählt B am 24.11.2026','die neueste Wahl');
+  assert.match(await zeile.locator('.pd-bauherrwahl').getAttribute('title'),/In Pages gemeldet von Ana Muster: Stahl/);
   const vorher=await page.evaluate(id=>JSON.stringify(window.__fake.db.office_projektdokument_zeilen.find(z=>z.id===id).daten),id);
   await zeile.locator('td[data-k="status"]').click();
   await page.locator('[data-edit][data-k="status"]').selectOption('entschieden');
   await page.locator('dialog[open] h2',{hasText:'Entscheidung eintragen'}).waitFor();
-  assert.match(await page.locator('dialog[open] .pd-wahl-text').innerText(),/Bauherr wählt B am 24\.11\.2026 · Stahl · Ana Muster/);
+  assert.match(await page.locator('dialog[open] .pd-bauherrwahl-text').innerText(),/Bauherr wählt B am 24\.11\.2026 · Stahl · Ana Muster/);
   assert.equal(await page.locator('dialog textarea[name="entscheidung"]').inputValue(),'B: Stahl');
   assert.equal(await page.locator('dialog input[name="wer"]').inputValue(),'Bauherrschaft (Wahl in Pages, Ana Muster)');
   // Abbrechen: nichts gespeichert, die Zeile bleibt «vorgelegt».
@@ -829,6 +831,23 @@ test('Entscheidungsliste: Wahl der Bauherrschaft aus Pages als Hinweis, im Dialo
   await page.locator('dialog[open]').waitFor({state:'detached'}).catch(()=>{});
   assert.equal(await page.evaluate(id=>JSON.stringify(window.__fake.db.office_projektdokument_zeilen.find(z=>z.id===id).daten),id),vorher);
   assert.ok(!(await page.evaluate(()=>window.__fake.aufrufe.some(a=>a.table==='office_pages_wahlen'&&a.op!=='select'))),'das Office schreibt keine Wahl');
+  // Befund von Dot (21.12.2026): ändert das Büro danach Produkt oder Preis der gewählten Variante, ist die Wahl nur noch eine
+  // frühere Rückmeldung; «Entscheidung eintragen» schlägt sie nicht mehr vor.
+  await page.evaluate(id=>{const z=window.__fake.db.office_projektdokument_zeilen.find(x=>x.id===id);
+    z.daten={...z.daten,optionen:[{id:'A',text:'Holz'},{id:'B',text:'Stahl verzinkt'}]};window.__fake.sichern()},id);
+  await page.reload();
+  await zeile.waitFor();
+  assert.equal(await zeile.locator('.pd-bauherrwahl.alt').innerText(),'Frühere Wahl: B am 24.11.2026');
+  assert.match(await zeile.locator('.pd-bauherrwahl.alt').getAttribute('title'),/Die Variante wurde danach geändert; die Wahl gilt nicht mehr/);
+  assert.equal(await zeile.locator('.pd-bauherrwahl:not(.alt)').count(),0,'kein «Bauherr wählt» für eine geänderte Variante');
+  await zeile.locator('td[data-k="status"]').click();
+  await page.locator('[data-edit][data-k="status"]').selectOption('entschieden');
+  await page.locator('dialog[open] h2',{hasText:'Entscheidung eintragen'}).waitFor();
+  assert.match(await page.locator('dialog[open] .pd-bauherrwahl-text.alt').innerText(),/Frühere Wahl: B am 24\.11\.2026 · Stahl/);
+  assert.equal(await page.locator('dialog textarea[name="entscheidung"]').inputValue(),'','eine frühere Wahl wird nicht vorgeschlagen');
+  await page.locator('dialog [data-dlg="abbrechen"]').click();
+  await page.locator('dialog[open]').waitFor({state:'detached'}).catch(()=>{});
+  // Die Projektwahl oben behält ihr Aussehen (die Marke heißt nicht mehr «pd-wahl»).
   assert.deepEqual(fehler,[]);
   await ctx.close();
 });

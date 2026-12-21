@@ -10,7 +10,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {filtern,termineAus,startbilderAus,entscheidungenAus,wahlPruefen,wahlEintrag} from '../../supabase/functions/pages-tuer/logik.mjs';
+import {filtern,termineAus,startbilderAus,entscheidungenAus,wahlPruefen,wahlEintrag,fassungVon} from '../../supabase/functions/pages-tuer/logik.mjs';
 
 const root=fileURLToPath(new URL('../../',import.meta.url));
 const fake=fs.readFileSync(new URL('./fixtures/fake-supabase-pages.js',import.meta.url),'utf8');
@@ -68,8 +68,9 @@ function antwort(token,body){
   const mitEntscheidungen=token.includes('-entsch');
   if(body.aktion==='waehlen'){
     const zeile=EZEILEN.find(z=>z.id===body.zeile);
-    const fehler=wahlPruefen({sicht:token.startsWith('office')?'buero':'bauherr',seite:{bereiche:{entscheidungen:mitEntscheidungen}},dokument:EDOKS[0],zeile,projekt:body.projekt,variante:body.variante});
-    if(fehler)return {error:fehler};
+    const fehler=wahlPruefen({sicht:token.startsWith('office')?'buero':'bauherr',seite:{bereiche:{entscheidungen:mitEntscheidungen}},dokument:EDOKS[0],zeile,projekt:body.projekt,
+      variante:body.variante,fassung:body.fassung});
+    if(fehler)return {error:fehler,status:fehler==='not_allowed'?403:fehler==='not_found'?404:409};
     EWAHLEN=[{zeile_id:zeile.id,...wahlEintrag({zeile,variante:body.variante,wer:'Ana Muster'}),am:'2026-12-21T09:00:00Z'},...EWAHLEN];
     return {ok:true,variante:body.variante};
   }
@@ -95,7 +96,8 @@ async function seite(sitzung,breite=1280){
   await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase/,r=>r.fulfill({contentType:'text/javascript',body:fake}));
   const aufrufe=[];
   await page.route(/functions\/v1\/pages-tuer/,async r=>{const body=JSON.parse(r.request().postData()||'{}');const token=(r.request().headers().authorization||'').replace('Bearer ','');
-    aufrufe.push({body,token});await r.fulfill({status:200,contentType:'application/json',body:JSON.stringify(antwort(token,body))})});
+    aufrufe.push({body,token});const a=antwort(token,body);const status=a.status||200;delete a.status;
+    await r.fulfill({status,contentType:'application/json',body:JSON.stringify(a)})});
   await page.route(/files\.example\.org/,r=>r.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200"><rect width="300" height="200" fill="#ccc"/></svg>'}));
   return {page,fehler,aufrufe};
 }
@@ -436,16 +438,20 @@ test('Pages: Entscheidungen nur mit Schalter; die Bauherrschaft wählt mit Rück
       assert.ok(text.includes(t),'fehlt: '+t+' in '+text);
     for(const t of ['Fremdprojekt','Zeile 12','Notiz nur','Treppe'])assert.ok(!text.includes(t),'darf nicht stehen: '+t);
     assert.match(text,/Ihre Wahl geht an das Büro/);
-    await page.click('[data-wahl="z1|A"]');
+    await page.click('[data-wahl^="z1|A|"]');
     await page.waitForSelector('#dlg[open]');
     assert.match(await page.textContent('#dlg'),/Verbindlich wird die Entscheidung, wenn die Projektleitung sie einträgt/);
     await page.click('#dlgKnoepfe button.b');
     await page.waitForFunction(()=>/Ihre Wahl A am 21\.12\.2026/.test(document.querySelector('#entscheidungen')?.textContent||''));
     const w=aufrufe.find(a=>a.body.aktion==='waehlen');
-    assert.deepEqual(w.body,{aktion:'waehlen',projekt:PID,zeile:'z1',variante:'A'});
-    assert.equal(await page.$eval('[data-wahl="z1|A"]',b=>b.disabled),true,'die gewählte Variante ist markiert');
-    assert.equal(await page.$eval('[data-wahl="z1|B"]',b=>b.disabled),false,'die Wahl lässt sich ändern');
+    assert.deepEqual(w.body,{aktion:'waehlen',projekt:PID,zeile:'z1',variante:'A',fassung:fassungVon(EZEILEN[0].daten.optionen[0])},'die Seite schickt die Fassung, die sie zeigt');
+    assert.equal(await page.$eval('[data-wahl^="z1|A|"]',b=>b.disabled),true,'die gewählte Variante ist markiert');
+    assert.equal(await page.$eval('[data-wahl^="z1|B|"]',b=>b.disabled),false,'die Wahl lässt sich ändern');
     assert.match(await page.textContent('#meldung'),/Ihre Wahl ist beim Büro/);
+    // Kontrollfall (Befund von Dot): ohne Änderung bleibt die Wahl erhalten, auch nach dem Neuladen.
+    await page.reload();await page.waitForSelector('#app:not(.hidden)');await zu(page,'entscheidungen');
+    assert.match(await page.textContent('#entscheidungen'),/Ihre Wahl A am 21\.12\.2026/);
+    assert.equal(await page.$eval('[data-wahl^="z1|A|"]',b=>b.disabled),true);
     assert.deepEqual(fehler,[]);await page.close();
   }
   {
@@ -460,9 +466,50 @@ test('Pages: Entscheidungen nur mit Schalter; die Bauherrschaft wählt mit Rück
     await page.selectOption('#alsWahl','bauherr');
     await page.waitForSelector('#v-entscheidungen:not(.hidden)');
     assert.match(await page.textContent('#entscheidungen'),/Vorschau: wählen kann nur die Bauherrschaft/);
-    assert.equal(await page.$eval('[data-wahl="z1|B"]',b=>b.disabled),true);
+    assert.equal(await page.$eval('[data-wahl^="z1|B|"]',b=>b.disabled),true);
     assert.ok(!aufrufe.some(a=>a.body.aktion==='waehlen'));
     assert.deepEqual(fehler,[]);await page.close();
   }
+});
+
+// Befund von Dot (21.12.2026): «Die Wahl an den vorgelegten Stand binden, nicht nur an den Buchstaben. Ändert sich Produkt
+// oder Preis, bisherige Rückmeldung als historisch anzeigen und B erneut wählbar machen. Auch bei einer vor der Änderung
+// geöffneten Seite keine Wahl für den neuen Stand speichern. Kontrollfall: Ohne Änderung bleibt die Wahl erhalten.»
+test('Pages: ändert das Büro die gewählte Variante, ist die Wahl eine frühere; eine alte Seite speichert nichts',async()=>{
+  const vorher=structuredClone(EZEILEN);
+  try{
+    EWAHLEN=[{zeile_id:'z1',...wahlEintrag({zeile:EZEILEN[0],variante:'B',wer:'Ana Muster'}),am:'2026-12-20T09:00:00Z'}];
+    // Das Büro ersetzt Variante B: Terrazzo zu 1.000 € wird Terrazzo zu 1.500 € (nur der Preis ändert sich).
+    EZEILEN[0].daten.optionen[1]={...EZEILEN[0].daten.optionen[1],kennwert:'480 €/m²'};
+    const {page,fehler,aufrufe}=await seite({pages:{access_token:'pages-entsch-token',user:{id:'u1',email:'ana@example.org',user_metadata:{}}}});
+    await page.goto(adresse('pages/'));await page.waitForSelector('#app:not(.hidden)');
+    await zu(page,'entscheidungen');
+    const text=await page.textContent('#entscheidungen');
+    assert.match(text,/Ihre frühere Wahl: Variante B am 20\.12\.2026 \(Terrazzo\)\. Diese Variante hat das Büro seitdem geändert\./);
+    assert.doesNotMatch(text,/Ihre Wahl B am/);
+    assert.equal(await page.locator('#entscheidungen .ev-variante.gewaehlt').count(),0,'nichts als «Ihre Wahl» markiert');
+    assert.equal(await page.$eval('[data-wahl^="z1|B|"]',b=>b.disabled),false,'B ist wieder wählbar');
+    // Die Seite ist offen; das Büro ändert B noch einmal (anderes Produkt). Die Seite schickt die Fassung, die sie zeigt.
+    EZEILEN[0].daten.optionen[1]={...EZEILEN[0].daten.optionen[1],text:'Terrazzo hell',kennwert:'500 €/m²'};
+    await page.click('[data-wahl^="z1|B|"]');await page.waitForSelector('#dlg[open]');await page.click('#dlgKnoepfe button.b');
+    await page.waitForFunction(()=>/Diese Variante hat das Büro inzwischen geändert/.test(document.querySelector('#meldung')?.textContent||''));
+    assert.equal(EWAHLEN.length,1,'für den neuen Stand ist nichts gespeichert');
+    assert.equal(aufrufe.filter(a=>a.body.aktion==='waehlen').length,1);
+    // Nach dem Neuladen zeigt die Seite die neue Fassung; jetzt gilt die Wahl.
+    await page.waitForFunction(()=>/Terrazzo hell/.test(document.querySelector('#entscheidungen')?.textContent||''));
+    await page.click('[data-wahl^="z1|B|"]');await page.waitForSelector('#dlg[open]');await page.click('#dlgKnoepfe button.b');
+    await page.waitForFunction(()=>/Ihre Wahl B am 21\.12\.2026/.test(document.querySelector('#entscheidungen')?.textContent||''));
+    assert.equal(EWAHLEN.length,2);assert.equal(EWAHLEN[0].fassung,fassungVon(EZEILEN[0].daten.optionen[1]));
+    assert.deepEqual(EWAHLEN[0].variante_daten,{text:'Terrazzo hell',kennwert:'500 €/m²',menge:'100 m²',termine:'+3 Wochen Trocknung'});
+    assert.deepEqual(fehler,[]);await page.close();
+    // Das Büro sieht die frühere Rückmeldung als solche.
+    EWAHLEN=EWAHLEN.slice(1);
+    const o=await seite({office:{access_token:'office-entsch-token',user:{id:'u-office',email:'pl@bernhardarchitekten.com',user_metadata:{}}}});
+    await o.page.goto(adresse('pages/'));await o.page.waitForSelector('#app:not(.hidden)');
+    await zu(o.page,'entscheidungen');
+    assert.match(await o.page.textContent('#entscheidungen'),/Frühere Wahl der Bauherrschaft: B am 20\.12\.2026 · Ana Muster\. Die Variante wurde danach geändert/);
+    assert.doesNotMatch(await o.page.textContent('#entscheidungen'),/Bauherr wählt B/);
+    assert.deepEqual(o.fehler,[]);await o.page.close();
+  }finally{EZEILEN.splice(0,EZEILEN.length,...vorher);EWAHLEN=[]}
 });
 
