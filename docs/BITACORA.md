@@ -29,7 +29,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (1001; neu: Abgaben gleich den Bibliotheken, Vorgang über ID, Nummer, Code und Wörter, Datum aus Vorgang, Code und PSP, Zählen und Excel mit dem Datum des Terminplans, neue Ausgaben LPH 3 und LPH 5, Meilensteine einer Ausgabe); Browser `office-projektdokumente` (16; neu: die erste Planliste legt die Ausgaben aus dem Terminplan an, Kürzel = Projektnummer, Kopf «Ausgabe 1 04.12. geplant»), `office-pages` (12), `office-kostenvergleich` (6), `office-projektstart-texte` (4); `deno check` von `office-dokumente-ai`. Mit den Meilensteinen eines echten Plans LPH 3 (ältere IDs) und eines LPH 5 nachgerechnet: alle sieben Abgaben der LPH 3 gefunden, in der LPH 5 fünf von sieben (M06A und M08 fehlen dort im Plan).
 - Quedó pendiente o sin probar: in einem Projekt mit Liste aus der Vorlage bleibt deren Reihenfolge (Nummern sind unveränderlich), auch wenn die Termine anders liegen; neu anlegen nur mit Edgars OK, weil dafür Zeilen gelöscht werden. Der Assistent der Listen liest das Datum aus dem Terminplan noch nicht (er sieht das Feld `termin`).
 - Riesgos o decisiones que necesitan a Gari: siehe oben (Reihenfolge der Ausgaben in einem Projekt).
-- PR: (siehe Merge)
+- PR: #384
 
 ---
 
