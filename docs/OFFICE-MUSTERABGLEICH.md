@@ -6,7 +6,7 @@ desactualizados»).
 
 ## Wozu
 
-Die Karten im Planner eines Projekts, die aus der Aufgabenbibliothek LPH 3 kommen, behalten ihre Prüfpunkte so, wie sie
+Die Karten im Planner eines Projekts, die aus einer Aufgabenbibliothek kommen (LPH 3; seit 21.12.2026 auch LPH 5 und LPH 6 und 7, je Karte gegen ihre eigene Bibliothek, `metadata.source` `lph3-`, `lph5-`, `lph67-aufgabenbibliothek`), behalten ihre Prüfpunkte so, wie sie
 beim Anlegen lauteten. Wird ein Prüfpunkt in der Bibliothek verbessert (z. B. L3.FPB.1-02 nach den Hinweisen von Dot zum
 Brandschutzkonzept), steht in den laufenden Projekten noch der alte Text. Der Musterabgleich findet diese Stellen und legt
 sie der Projektleitung als Vorschlag vor. Geändert wird nur mit ihrer Bestätigung; die Häkchen bleiben.
