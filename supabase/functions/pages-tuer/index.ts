@@ -5,7 +5,8 @@
 // Zugangsnachweis; Abrufe aus dem Büro nicht (keine Kontrolle unter Kolleginnen und Kollegen).
 // verify_jwt = false: Konten von Pages sind keine Konten dieses Projekts; die Funktion prüft jede Anfrage selbst.
 import {createClient} from "npm:@supabase/supabase-js@2.57.0";
-import {PAGES_KEY,PAGES_URL,SICHT_AUS_AUDIENZ,dateiFreigegeben,downloadName,filtern,startbilderAus,kleinPfad,termineAus} from "./logik.mjs";
+import {ENTSCHEIDUNG_SICHTEN,PAGES_KEY,PAGES_URL,SICHT_AUS_AUDIENZ,bereichAn,dateiFreigegeben,downloadName,entscheidungenAus,filtern,startbilderAus,
+  kleinPfad,termineAus,wahlEintrag,wahlPruefen} from "./logik.mjs";
 
 const URSPRUENGE=new Set(["https://tbarchitekten.github.io"]);
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -22,7 +23,8 @@ const apiUrl=Deno.env.get("SUPABASE_URL")||"";
 const serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||"";
 const db=createClient(apiUrl,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});
 
-type Konto={art:"office",id:string,wer:string,admin:boolean}|{art:"pages",id:string,wer:string,projekte:Map<string,string>};
+// Konten von Pages: je Projekt die Sicht und der Name aus dem Zugang (für «Bauherr wählt B am …»).
+type Konto={art:"office",id:string,wer:string,admin:boolean}|{art:"pages",id:string,wer:string,projekte:Map<string,string>,namen:Map<string,string>};
 
 async function kontoAus(token:string):Promise<Konto|null>{
   if(!token)return null;
@@ -38,18 +40,20 @@ async function kontoAus(token:string):Promise<Konto|null>{
   const u=await r.json().catch(()=>null);
   if(!u?.id||!UUID.test(u.id))return null;
   const q=new URL(`${PAGES_URL}/rest/v1/project_members`);
-  q.searchParams.set("select","audience,projects(office_project_id,status)");
+  q.searchParams.set("select","audience,name,display_name,projects(office_project_id,status)");
   q.searchParams.set("user_id",`eq.${u.id}`);
   q.searchParams.set("entfernt_am","is.null");
   const mr=await fetch(q,{headers:h});
   if(!mr.ok)return null;
-  const projekte=new Map<string,string>();
+  const projekte=new Map<string,string>(),namen=new Map<string,string>();
   for(const z of await mr.json().catch(()=>[])){
     const p=z?.projects;
     if(!p?.office_project_id||p.status==="archiviert")continue;
     projekte.set(p.office_project_id,SICHT_AUS_AUDIENZ[z.audience as keyof typeof SICHT_AUS_AUDIENZ]||"bauherr");
+    const n=String(z?.name||z?.display_name||"").trim();
+    if(n)namen.set(p.office_project_id,n.slice(0,200));
   }
-  return {art:"pages",id:u.id,wer:String(u.email||"Pages"),projekte};
+  return {art:"pages",id:u.id,wer:String(u.email||"Pages"),projekte,namen};
 }
 
 async function sichtFuer(k:Konto,pid:string){
@@ -133,8 +137,21 @@ async function seite(k:Konto,pid:string){
     // Ein Plan im Entwurf ist noch nicht freigegeben: nur das Büro sieht ihn (20.12.2026).
     if(tp&&tp.project_id===pid&&(buero||tp.state?.project?.entwurf!==true))termine=termineAus(tp.state,sicht);
   }
+  // Entscheidungen (21.12.2026): nur «vorgelegte» aus der Entscheidungsliste, für Büro und Bauherrschaft, mit der
+  // neuesten Wahl. Ein Lesefehler nimmt nur diesen Bereich, nie die Seite.
+  let entscheidungen:unknown[]=[];
+  if(ENTSCHEIDUNG_SICHTEN.has(sicht)&&bereichAn(s,"entscheidungen",sicht)){
+    const {data:doks}=await db.from("office_projektdokumente").select("id,project_id,art").eq("project_id",pid).eq("art","entscheidungsliste");
+    const ids=(doks||[]).map((d:{id:string})=>d.id);
+    if(ids.length){
+      const [zl,wl]=await Promise.all([
+        db.from("office_projektdokument_zeilen").select("id,dokument_id,nr,daten").in("dokument_id",ids).eq("daten->>status","vorgelegt"),
+        db.from("office_pages_wahlen").select("zeile_id,variante,variante_text,wer,am").eq("project_id",pid).order("am",{ascending:false}).limit(500)]);
+      if(!zl.error)entscheidungen=entscheidungenAus({sicht,seite:s,dokumente:doks||[],zeilen:zl.data||[],wahlen:wl.error?[]:wl.data||[]});
+    }
+  }
   await protokoll(k,pid,"seite",null,"besuch");
-  return {status:200,body:{sicht,bearbeiten,projekt,
+  return {status:200,body:{sicht,bearbeiten,projekt,entscheidungen,
     seite:{titel:s.titel,ort:s.ort,phase:s.phase,bereiche:s.bereiche,kontakt:s.kontakt,links:s.links||[],titelbild:tb?url.get(tb.storage_path)||null:null,
       startbilder:sb.map((m:Record<string,any>)=>{const p=startPfad(m);return {id:m.id,titel:m.titel,bild:p?url.get(p)||null:null,
         ...(buero?{stand_id:m.stand_id,veroeffentlicht:m.veroeffentlicht,fuer_bauherr:m.fuer_bauherr,fuer_fachplanung:m.fuer_fachplanung}:{})}}),
@@ -153,6 +170,27 @@ async function seite(k:Konto,pid:string){
       gesamt_brutto:x.gesamt_brutto,notiz:x.notiz,freigegeben_am:x.freigegeben_am,datei:x.datei_id?info(x.datei_id):null,
       vorschau:x.vorschau_pfad?url.get(x.vorschau_pfad)||null:null,klein:klein(x.vorschau_pfad),...schalter(x)})),
     termine}};
+}
+
+// Die Bauherrschaft meldet ihre Wahl zu einer vorgelegten Entscheidung. Nur Konten von Pages mit der Sicht
+// «Bauherrschaft»; die Entscheidungsliste selbst bleibt unverändert («entschieden» trägt die Projektleitung ein).
+// Dieselbe Variante noch einmal ist keine neue Wahl.
+async function waehlen(k:Konto,pid:string,zeileId:string,variante:string){
+  const zugang=await sichtFuer(k,pid);
+  if(!zugang)return {status:403,body:{error:"no_access"}};
+  if(k.art!=="pages")return {status:403,body:{error:"not_allowed"}};
+  const [{data:se},{data:z}]=await Promise.all([db.from("office_pages_seiten").select("bereiche").eq("project_id",pid).maybeSingle(),
+    db.from("office_projektdokument_zeilen").select("id,dokument_id,daten").eq("id",zeileId).maybeSingle()]);
+  const {data:d}=z?await db.from("office_projektdokumente").select("id,project_id,art").eq("id",z.dokument_id).maybeSingle():{data:null};
+  const fehler=wahlPruefen({sicht:zugang.sicht,seite:se,dokument:d,zeile:z,projekt:pid,variante});
+  if(fehler)return {status:fehler==="not_allowed"?403:fehler==="not_found"?404:409,body:{error:fehler}};
+  const eintrag=wahlEintrag({zeile:z,variante,wer:k.namen.get(pid)||k.wer});
+  const {data:letzte}=await db.from("office_pages_wahlen").select("variante").eq("zeile_id",zeileId).order("am",{ascending:false}).limit(1).maybeSingle();
+  if(letzte?.variante!==eintrag.variante){
+    const {error}=await db.from("office_pages_wahlen").insert({project_id:pid,zeile_id:zeileId,...eintrag});
+    if(error)return {status:500,body:{error:"write_failed"}};
+  }
+  return {status:200,body:{ok:true,variante:eintrag.variante}};
 }
 
 async function dateiUrl(k:Konto,pid:string,art:string,id:string,zweck:string){
@@ -193,6 +231,12 @@ Deno.serve(async req=>{
       const id=String(body.id||"");
       if(!UUID.test(id))return new Response(JSON.stringify({error:"invalid_id"}),{status:400,headers:h});
       const r=await dateiUrl(k,pid,String(body.art||""),id,String(body.zweck||"oeffnen"));
+      return new Response(JSON.stringify(r.body),{status:r.status,headers:h});
+    }
+    if(aktion==="waehlen"){
+      const id=String(body.zeile||""),v=String(body.variante||"").trim();
+      if(!UUID.test(id)||!v||v.length>20)return new Response(JSON.stringify({error:"invalid_input"}),{status:400,headers:h});
+      const r=await waehlen(k,pid,id,v);
       return new Response(JSON.stringify(r.body),{status:r.status,headers:h});
     }
     return new Response(JSON.stringify({error:"unknown_action"}),{status:400,headers:h});

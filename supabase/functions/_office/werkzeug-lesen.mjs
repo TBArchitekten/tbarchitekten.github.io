@@ -282,26 +282,34 @@ export async function werkzeugLesen(sb, a = {}, deps = {}) {
   if (werkzeug === 'pages') {
     const seite = muss(await sb.from('office_pages_seiten').select('titel,ort,phase,bereiche,terminplan_id,updated_at').eq('project_id', P.id).maybeSingle(), 'pages');
     if (!seite) return { ...kopf, status: 'keine_pages', guidance: 'This project has no Pages yet, or the member is not in the project team.' };
-    const [staende, kosten, verlauf, medien, plaene] = await Promise.all([
+    const [staende, kosten, verlauf, medien, plaene, wahlen] = await Promise.all([
       sb.from('office_pages_staende').select('titel,art,datum,phase,fuer_bauherr,fuer_fachplanung,veroeffentlicht').eq('project_id', P.id).order('datum', { ascending: false }).limit(30),
       sb.from('office_pages_kosten').select('titel,stufe,datum,gesamt_netto,gesamt_brutto,fuer_bauherr,fuer_fachplanung,veroeffentlicht').eq('project_id', P.id).order('datum', { ascending: false }).limit(20),
       sb.from('office_pages_verlauf').select('datum,art,titel,fuer_bauherr,fuer_fachplanung,veroeffentlicht').eq('project_id', P.id).order('datum', { ascending: false }).limit(15),
       sb.from('office_pages_medien').select('veroeffentlicht').eq('project_id', P.id).limit(2000),
-      sb.from('office_pages_plaene').select('id').eq('project_id', P.id).limit(2000)
+      sb.from('office_pages_plaene').select('id').eq('project_id', P.id).limit(2000),
+      // Wahl der Bauherrschaft zu vorgelegten Entscheidungen (21.12.2026); fehlt die Tabelle, bleibt die Liste leer.
+      sb.from('office_pages_wahlen').select('zeile_id,variante,am').eq('project_id', P.id).order('am', { ascending: false }).limit(60)
     ]);
     const b = seite.bereiche && typeof seite.bereiche === 'object' ? seite.bereiche : {};
-    const an = k => k === 'kosten' ? b.kosten === true : b[k] !== false;
+    const an = k => k === 'kosten' || k === 'entscheidungen' ? b[k] === true : b[k] !== false;
     const wer = x => !x.veroeffentlicht ? 'unveröffentlicht' : [x.fuer_bauherr ? 'Bauherrschaft' : '', x.fuer_fachplanung ? 'Fachplanung' : ''].filter(Boolean).join(', ') || 'niemand';
     const m = muss(medien, 'medien') || [];
+    const neueste = new Map();
+    for (const w of (wahlen && !wahlen.error ? wahlen.data : null) || []) if (!neueste.has(w.zeile_id)) neueste.set(w.zeile_id, w);
+    const zeilen = neueste.size ? ((await sb.from('office_projektdokument_zeilen').select('id,nr,daten').in('id', [...neueste.keys()])).data || []) : [];
     return { ...kopf, seite: kompakt({ titel: s(seite.titel, 160), ort: s(seite.ort, 120), phase: s(seite.phase, 40), geaendert_am: tag(seite.updated_at),
-      bereiche: Object.fromEntries(['plaene', 'termine', 'kosten', 'verlauf', 'dokumente', 'bilder', 'modell', 'kontakt'].map(k => [k, an(k)])),
+      bereiche: Object.fromEntries(['plaene', 'termine', 'entscheidungen', 'kosten', 'verlauf', 'dokumente', 'bilder', 'modell', 'kontakt'].map(k => [k, an(k)])),
       terminplan_verbunden: !!seite.terminplan_id }),
       planstaende: (muss(staende, 'staende') || []).map(x => kompakt({ titel: s(x.titel, 120), art: s(x.art, 40), datum: tag(x.datum), phase: s(x.phase, 40), sichtbar_fuer: wer(x) })),
       plaene: (muss(plaene, 'plaene') || []).length,
       kosten: (muss(kosten, 'kosten') || []).map(x => kompakt({ titel: s(x.titel, 120), stufe: s(x.stufe, 40), datum: tag(x.datum), netto: zahlText(x.gesamt_netto),
         brutto: zahlText(x.gesamt_brutto), sichtbar_fuer: wer(x) })),
       verlauf: (muss(verlauf, 'verlauf') || []).map(x => kompakt({ datum: tag(x.datum), art: s(x.art, 40), titel: s(x.titel, 160), sichtbar_fuer: wer(x) })),
-      medien: { gesamt: m.length, veroeffentlicht: m.filter(x => x.veroeffentlicht).length } };
+      medien: { gesamt: m.length, veroeffentlicht: m.filter(x => x.veroeffentlicht).length },
+      // Nur Rückmeldung der Bauherrschaft: entschieden ist erst, was in der Entscheidungsliste «entschieden» steht.
+      wahlen_der_bauherrschaft: zeilen.map(z => { const w = neueste.get(z.id); return kompakt({ entscheidung: 'E-' + String(z.nr).padStart(2, '0'),
+        thema: s(z.daten?.thema || z.daten?.frage, 120), gewaehlt: s(w?.variante, 20), am: tag(w?.am), status_in_der_liste: s(z.daten?.status, 20) }); }) };
   }
 
   // Controlling: nur, wer Zugang hat (RLS). Nie Kalkulationssätze, Gehälter oder Stunden einzelner Personen.

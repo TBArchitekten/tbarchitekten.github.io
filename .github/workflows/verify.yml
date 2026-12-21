@@ -26,6 +26,7 @@ on:
       - 'tests/sql/office-kostenvergleich-*.sql'
       - 'tests/sql/office-vergaben-*.sql'
       - 'tests/sql/office-entscheidung*.sql'
+      - 'tests/sql/office-pages-*.sql'
       - 'tests/sql/office-werkzeug-lesen-*.sql'
       - 'tests/local/office-werkzeug-lesen.local.mjs'
       - 'supabase/functions/_office/werkzeug-lesen.mjs'
@@ -234,6 +235,11 @@ jobs:
           container=$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -1)
           docker exec -i "$container" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d postgres \
             < tests/sql/office-entscheidung-vorschlagen-acceptance.sql
+      - name: Verify the client's choice in Pages (only rows of a decision list of the same project, team and project lead read, no account writes, one project event, the list itself unchanged)
+        run: |
+          container=$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -1)
+          docker exec -i "$container" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d postgres \
+            < tests/sql/office-pages-wahlen-acceptance.sql
       - name: Verify notifications in the browser and each person's hours (push-service addresses only, keys unreadable, moves with the browser, requests wait for the hours)
         run: |
           container=$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -1)

@@ -2,11 +2,14 @@
 // Das Büro (Konto des Office, Projektteam oder Projektleitung) sieht alles mit den Schaltern; Bauherrschaft und
 // Fachplanung (Konten von Pages) sehen nur, was veröffentlicht und für sie freigegeben ist, in den eingeschalteten
 // Bereichen. Kosten nur als freigegebener Stand und nur, wenn der Bereich «kosten» ausdrücklich eingeschaltet ist.
+// Entscheidungen (21.12.2026) nur für die Bauherrschaft, nur «vorgelegte» und nur, wenn «entscheidungen» eingeschaltet ist.
 
 export const PAGES_URL="https://mmrteayudgywutghpdev.supabase.co";
 export const PAGES_KEY="sb_publishable_P4lOIuijwNF7oleGDoeAuQ_7OLJOaGV";
 export const SICHT_AUS_AUDIENZ={bauherren:"bauherr",fachplaner:"fachplanung",tba:"buero_lesen"};
-export const BEREICHE=["plaene","modell","termine","kosten","verlauf","dokumente","bilder","kontakt"];
+export const BEREICHE=["plaene","modell","termine","entscheidungen","kosten","verlauf","dokumente","bilder","kontakt"];
+// Ausdrücklich einzuschalten: Kosten (Gari, 17.12.2026) und Entscheidungen (Gari, 21.12.2026: «el interruptor viene apagado»).
+export const NUR_EINGESCHALTET=new Set(["kosten","entscheidungen"]);
 
 export function sichtbar(sicht,e){
   if(sicht==="buero")return true;
@@ -18,8 +21,8 @@ export function sichtbar(sicht,e){
 }
 export function bereichAn(seite,bereich,sicht){
   if(sicht==="buero")return true;
-  // Kosten nur, wenn ausdrücklich eingeschaltet (Gari, 17.12.2026); alles andere, solange es nicht ausgeschaltet ist.
-  if(bereich==="kosten")return seite?.bereiche?.kosten===true;
+  // Kosten und Entscheidungen nur, wenn ausdrücklich eingeschaltet; alles andere, solange es nicht ausgeschaltet ist.
+  if(NUR_EINGESCHALTET.has(bereich))return seite?.bereiche?.[bereich]===true;
   return seite?.bereiche?.[bereich]!==false;
 }
 // Kleines Vorschaubild neben dem großen: gleicher Pfad mit «_k» vor der Endung.
@@ -97,4 +100,55 @@ export function dateiFreigegeben({sicht,seite,art,eintrag,staende}){
 export function downloadName(name,fallback="Datei"){
   const n=String(name||"").split("/").pop().replace(/[\\/:*?"<>|\u0000-\u001f]+/g,"_").trim();
   return n||fallback;
+}
+
+// Entscheidungen (Gari, 21.12.2026, 06:04: «la Bauherrschaft ve solo las decisiones «vorgelegt», con la pregunta, las
+// variantes con sus Belege, la recomendación y el plazo; el interruptor viene apagado; el cliente puede marcar lo que
+// prefiere («Bauherr wählt B am …»), pero «entschieden» siempre lo pone la Projektleitung»). Aus der Entscheidungsliste
+// nur Zeilen mit Status «vorgelegt»; je Variante Beschreibung, Produkt, Kennwert, Menge, Betrag, Folgen und Beleg. Nie
+// Fundstellen (sie nennen andere Projekte und Zeilen), Verweise auf Kostenberechnung oder Produkte, Herkunft, Annahmen,
+// Entscheidung oder interne Felder. Die Fachplanung sieht keine Entscheidungen.
+export const ENTSCHEIDUNG_SICHTEN=new Set(["buero","bauherr","buero_lesen"]);
+const txt=v=>v===null||v===undefined?"":String(v);
+const kurz=(v,n)=>txt(v).trim().slice(0,n);
+const isoTag=v=>/^\d{4}-\d{2}-\d{2}$/.test(txt(v))?txt(v):"";
+// Beleg der Zahlen einer Variante, wie belegText in projektdokumente-kern.js (der Test prüft, dass beide gleich sind).
+export function belegText(o){
+  return [txt(o?.kennwert_beleg).trim()&&"Kennwert: "+txt(o.kennwert_beleg).trim(),txt(o?.menge_beleg).trim()&&"Menge: "+txt(o.menge_beleg).trim(),
+    txt(o?.quelle).trim()].filter(Boolean).join("; ");
+}
+export const nummerText=nr=>"E-"+String(Number(nr)||0).padStart(2,"0");
+const variantenVon=d=>(Array.isArray(d?.optionen)?d.optionen:[]).filter(o=>o&&typeof o==="object"&&kurz(o.id,20)&&(kurz(o.text,1)||kurz(o.produkt,1)));
+/** @param {{sicht:string,seite:any,dokumente?:any[],zeilen?:any[],wahlen?:any[]}} a */
+export function entscheidungenAus({sicht,seite,dokumente=[],zeilen=[],wahlen=[]}){
+  if(!ENTSCHEIDUNG_SICHTEN.has(sicht)||!bereichAn(seite,"entscheidungen",sicht))return [];
+  const listen=new Set(dokumente.filter(d=>d&&d.art==="entscheidungsliste").map(d=>d.id));
+  const letzte=new Map();
+  for(const w of [...wahlen].filter(Boolean).sort((a,b)=>zeit(b.am)-zeit(a.am)))if(!letzte.has(w.zeile_id))letzte.set(w.zeile_id,w);
+  return zeilen.filter(z=>z&&listen.has(z.dokument_id)&&z.daten?.status==="vorgelegt").map(z=>{
+    const d=z.daten||{},w=letzte.get(z.id);
+    return {id:z.id,nr:nummerText(z.nr),thema:kurz(d.thema,200),frage:kurz(d.frage,1500),
+      optionen:variantenVon(d).map(o=>({id:kurz(o.id,20),text:kurz(o.text,800),produkt:kurz(o.produkt,200),kennwert:kurz(o.kennwert,60),
+        menge:kurz(o.menge,60),betrag:kurz(o.betrag,60),kosten:kurz(o.kosten,400),termine:kurz(o.termine,400),qualitaet:kurz(o.qualitaet,400),
+        genehmigung:kurz(o.genehmigung,400),beleg:belegText(o).slice(0,500)})),
+      empfehlung:kurz(d.empfehlung,200),begruendung:kurz(d.begruendung,1500),bis:isoTag(d.bis),vorgelegt_am:isoTag(d.vorgelegt_am),
+      wahl:w?{variante:kurz(w.variante,20),text:kurz(w.variante_text,500),wer:kurz(w.wer,200),am:w.am||null}:null};
+  }).sort((a,b)=>(a.bis||"9999").localeCompare(b.bis||"9999")||a.nr.localeCompare(b.nr));
+}
+// Darf diese Person diese Variante wählen? null = ja, sonst der Grund (für die Aktion «waehlen»).
+/** @param {{sicht:string,seite:any,dokument:any,zeile:any,projekt:string,variante:string}} a */
+export function wahlPruefen({sicht,seite,dokument,zeile,projekt,variante}){
+  if(sicht!=="bauherr")return "not_allowed";
+  if(!bereichAn(seite,"entscheidungen",sicht))return "not_found";
+  if(!zeile||!dokument||dokument.id!==zeile.dokument_id||dokument.project_id!==projekt||dokument.art!=="entscheidungsliste")return "not_found";
+  if(zeile.daten?.status!=="vorgelegt")return "not_open";
+  const v=kurz(variante,21);
+  return v&&v.length<=20&&variantenVon(zeile.daten).some(o=>kurz(o.id,20)===v)?null:"invalid_option";
+}
+// Was von einer Wahl gespeichert wird: die Variante, ihr Text in diesem Moment und wer gewählt hat.
+/** @param {{zeile:any,variante:string,wer:string}} a */
+export function wahlEintrag({zeile,variante,wer}){
+  const v=kurz(variante,20),o=variantenVon(zeile?.daten).find(x=>kurz(x.id,20)===v);
+  const text=[kurz(o?.text,500),kurz(o?.produkt,200)].filter(Boolean).join(" · ").slice(0,500);
+  return {variante:v,variante_text:text||null,wer:kurz(wer,200)||"Bauherrschaft"};
 }

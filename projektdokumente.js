@@ -111,6 +111,9 @@ const speicher={laeuft:0,fehler:''};
 const VORSCHLAG='id,dokument_id,zeile_id,art,daten,fundstelle,begruendung,quelle,created_by,created_at';
 const romy={bereit:false};
 let vorschlaege=[];
+// Wahl der Bauherrschaft in Pages (21.12.2026): je Zeile der Entscheidungsliste die neueste («Bauherr wählt B am …»).
+// Nur eine Rückmeldung; «entschieden» trägt die Projektleitung ein.
+let wahlen=new Map();
 const offene=art=>vorschlaege.filter(v=>artVon(v.dokument_id)===art);
 function leer(){return Object.fromEntries(ARTEN.map(a=>[a,[]]))}
 const heute=()=>K.heuteIso();
@@ -245,11 +248,14 @@ async function ladeZeilen(){
   const ids=Object.values(dokumente).map(d=>d.id);
   geladenUm=Date.now();
   if(!ids.length){vorschlaege=[];return}
-  const [{data,error},vs]=await Promise.all([
+  const [{data,error},vs,wa]=await Promise.all([
     sb.from('office_projektdokument_zeilen').select(ZEILE).in('dokument_id',ids).order('nr'),
-    sb.from('office_projektdokument_vorschlaege').select(VORSCHLAG).in('dokument_id',ids).eq('status','offen').order('created_at')]);
+    sb.from('office_projektdokument_vorschlaege').select(VORSCHLAG).in('dokument_id',ids).eq('status','offen').order('created_at'),
+    dokumente.entscheidungsliste?sb.from('office_pages_wahlen').select('zeile_id,variante,variante_text,wer,am').eq('project_id',projekt.id).order('am',{ascending:false}).limit(500):Promise.resolve({data:[]})]);
   if(error)throw error;
   vorschlaege=vs.error?[]:(vs.data||[]);
+  wahlen=new Map();
+  for(const w of (wa?.error?[]:wa?.data)||[])if(!wahlen.has(w.zeile_id))wahlen.set(w.zeile_id,w);
   const neu=leer();
   for(const r of data||[]){
     const art=artVon(r.dokument_id);if(!art)continue;
@@ -802,7 +808,16 @@ function zellInhalt(art,z,sp){
 function zelle(art,z,sp,vorschlag=false){
   const romy=Array.isArray(z.daten._romy)&&z.daten._romy.includes(sp.key);
   if(ui.edit&&ui.edit.z===z.id&&ui.edit.k===sp.key)return '<td class="pd-c pd-c-edit pd-t-'+sp.typ+'">'+editor(art,z,sp)+'</td>';
-  return '<td class="pd-c pd-t-'+sp.typ+(romy?' pd-romy':'')+(vorschlag?' pd-vs-zelle':'')+'" data-z="'+z.id+'" data-k="'+sp.key+'">'+zellInhalt(art,z,sp)+(romy?'<span class="pd-r" title="von der KI vorgeschlagen und übernommen">KI</span>':'')+'</td>';
+  const wahl=art==='entscheidungsliste'&&sp.key==='status'&&z.daten.status!=='entschieden'?wahlHinweis(z,true):'';
+  return '<td class="pd-c pd-t-'+sp.typ+(romy?' pd-romy':'')+(vorschlag?' pd-vs-zelle':'')+'" data-z="'+z.id+'" data-k="'+sp.key+'">'+zellInhalt(art,z,sp)+(romy?'<span class="pd-r" title="von der KI vorgeschlagen und übernommen">KI</span>':'')+wahl+'</td>';
+}
+// «Bauherr wählt B am …»: kurz als Marke in der Zeile, lang im Detail und beim Eintragen der Entscheidung.
+function wahlHinweis(z,kurz){
+  const w=wahlen.get(z.id);if(!w)return '';
+  const t='Bauherr wählt '+w.variante+' am '+K.datumLang(String(w.am||'').slice(0,10));
+  if(kurz)return '<span class="pd-wahl" title="'+esc('In Pages gemeldet'+(w.wer?' von '+w.wer:'')+(w.variante_text?': '+w.variante_text:''))+'">'+esc(t)+'</span>';
+  return '<p class="pd-wahl-text">'+esc(t)+(w.variante_text?' · '+esc(K.kurz(w.variante_text,120)):'')+(w.wer?' · '+esc(w.wer):'')+
+    ' <span class="meta">(in Pages gemeldet; entschieden ist es erst mit «Entscheidung eintragen»)</span></p>';
 }
 function editor(art,z,sp){
   const v=z.daten[sp.key];
@@ -1332,7 +1347,7 @@ function detailPanel(art){
       feldEingabe(art,z,'kostenbezug',{label:'Kostenstand · Kostengruppe',hinweis:'z. B. Kostenstand 4. Quartal 2026, KG 352'})+
       feldEingabe(art,z,'festliegt')+feldEingabe(art,z,'wenn_spaeter',{lang:true})+feldEingabe(art,z,'bis')+feldEingabe(art,z,'annahme')+
       feldEingabe(art,z,'status')+feldEingabe(art,z,'vorgelegt_am')+
-      '<div class="pd-entscheidung"><p class="pd-feld-titel">Entscheidung des Auftraggebers</p>'+
+      '<div class="pd-entscheidung"><p class="pd-feld-titel">Entscheidung des Auftraggebers</p>'+wahlHinweis(z,false)+
       (d.status==='entschieden'?'<p>'+esc(d.entscheidung)+' · '+esc(d.entscheider)+' · am '+esc(K.datumLang(d.entschieden_am))+'</p>'+feldEingabe(art,z,'bestaetigt_am',{hinweis:K.ohneBestaetigung(d)?'Die Bestätigung in Textform fehlt noch.':''}):'<p class="meta">Noch nicht entschieden.</p>')+
       '<button type="button" class="btn" data-act="entscheiden" data-z="'+z.id+'">'+(d.status==='entschieden'?'Entscheidung ändern':'Entscheidung eintragen')+'</button>'+
       (d.status==='entschieden'&&K.optionen(d).some(o=>o.produkt_id)?'<button type="button" class="btn" data-act="freigeben" data-z="'+z.id+'">In der Produktbibliothek freigeben</button>':'')+
@@ -1399,11 +1414,14 @@ function oeffneDetail(z){ui.detail=z.id;ui.verlauf=null;ui.edit=null;render()}
 // ---------- Entscheidung eintragen ----------
 function entscheidungDialog(z){
   const d=z.daten,opts=K.optionen(d).filter(o=>String(o.text||'').trim());
+  // Hat die Bauherrschaft in Pages gewählt, steht ihre Wahl schon im Feld; die Projektleitung prüft und speichert.
+  const w=wahlen.get(z.id),wo=w&&!String(d.entscheidung||'').trim()?opts.find(o=>o.id===w.variante):null;
   dialog.innerHTML='<form method="dialog" class="pd-dlg"><h2>Entscheidung eintragen · '+esc(K.nummer('entscheidungsliste',z.nr))+'</h2><p class="meta">'+esc(d.frage||d.thema||'')+'</p>'+
     (opts.length?'<div class="pd-wahl-optionen">'+opts.map(o=>'<button type="button" class="chip" data-wahl="'+esc(o.id+': '+o.text)+'">'+esc(o.id+': '+K.kurz(o.text,50))+'</button>').join('')+'</div>':'')+
-    '<label class="pd-feld"><span>Entscheidung</span><textarea class="pd-in" name="entscheidung" rows="2" required>'+esc(d.entscheidung)+'</textarea></label>'+
+    (w?wahlHinweis(z,false):'')+
+    '<label class="pd-feld"><span>Entscheidung</span><textarea class="pd-in" name="entscheidung" rows="2" required>'+esc(wo?wo.id+': '+wo.text:d.entscheidung)+'</textarea></label>'+
     '<div class="pd-zwei"><label class="pd-feld"><span>entschieden am</span><input class="pd-in" name="am" value="'+esc(K.datumLang(d.entschieden_am||heute()))+'" required></label>'+
-    '<label class="pd-feld"><span>Entscheider</span><input class="pd-in" name="wer" value="'+esc(d.entscheider)+'" placeholder="z. B. Auftraggeber, in der Besprechung M05" required></label></div>'+
+    '<label class="pd-feld"><span>Entscheider</span><input class="pd-in" name="wer" value="'+esc(wo&&!String(d.entscheider||'').trim()?'Bauherrschaft (Wahl in Pages'+(w.wer?', '+w.wer:'')+')':d.entscheider)+'" placeholder="z. B. Auftraggeber, in der Besprechung M05" required></label></div>'+
     '<label class="pd-feld"><span>in Textform bestätigt am (falls schon)</span><input class="pd-in" name="bestaetigt" value="'+esc(K.datumLang(d.bestaetigt_am))+'" placeholder="TT.MM.JJJJ"></label>'+
     '<p class="pd-dlg-fehler" data-dlg-fehler></p><div class="pd-dlg-aktionen"><button type="button" class="btn" data-dlg="abbrechen">Abbrechen</button><button type="submit" class="btn btn-primary">Als entschieden speichern</button></div></form>';
   const form=dialog.querySelector('form');

@@ -789,3 +789,46 @@ test('Entscheidungsliste: Filter nach Thema',async()=>{
   assert.deepEqual(fehler,[]);
   await ctx.close();
 });
+
+// Entscheidungen in Pages (Gari, 21.12.2026, 06:04): die Wahl der Bauherrschaft erscheint als «Bauherr wählt B am …»;
+// sie ändert die Zeile nicht, und «Entscheidung eintragen» schlägt sie vor, gespeichert wird erst von Hand.
+test('Entscheidungsliste: Wahl der Bauherrschaft aus Pages als Hinweis, im Dialog vorgeschlagen, entschieden erst von Hand',async()=>{
+  const {ctx,page,fehler}=await oeffne();
+  await page.setViewportSize({width:1440,height:1000});
+  await page.goto(adresse('projektdokumente.html?projekt=22222222-2222-4222-8222-222222222222&liste=entscheidungsliste'));
+  await page.locator('h1',{hasText:'Entscheidungsliste'}).waitFor();
+  const id='99999999-9999-4999-8999-999999999991';
+  await page.evaluate(id=>{
+    const d=window.__fake.db,P='22222222-2222-4222-8222-222222222222';
+    // Läuft der Test allein, gibt es die Liste noch nicht: dann wie «Leer anlegen».
+    let dok=d.office_projektdokumente.find(x=>x.art==='entscheidungsliste'&&x.project_id===P);
+    if(!dok){dok={id:crypto.randomUUID(),project_id:P,art:'entscheidungsliste',owner_id:window.__fake.UID,meta:{},server_revision:1,
+      created_at:new Date().toISOString(),updated_at:new Date().toISOString()};d.office_projektdokumente.push(dok)}
+    const nr=d.office_projektdokument_zeilen.filter(z=>z.dokument_id===dok.id).reduce((m,z)=>Math.max(m,z.nr),0)+1;
+    d.office_projektdokument_zeilen.push({id,dokument_id:dok.id,nr,server_revision:1,quelle:'hand',created_by:window.__fake.UID,
+      created_at:new Date().toISOString(),updated_at:new Date().toISOString(),
+      daten:{thema:'Treppe (Test)',frage:'Holz oder Stahl?',status:'vorgelegt',optionen:[{id:'A',text:'Holz'},{id:'B',text:'Stahl'}]}});
+    d.office_pages_wahlen=[{project_id:dok.project_id,zeile_id:id,variante:'B',variante_text:'Stahl',wer:'Ana Muster',am:'2026-11-24T10:00:00Z'},
+      {project_id:dok.project_id,zeile_id:id,variante:'A',variante_text:'Holz',wer:'Ana Muster',am:'2026-11-23T10:00:00Z'}];
+    window.__fake.sichern();
+  },id);
+  await page.reload();
+  const zeile=page.locator(`tr.pd-zeile[data-zeile="${id}"]`);
+  await zeile.waitFor();
+  assert.equal(await zeile.locator('.pd-wahl').innerText(),'Bauherr wählt B am 24.11.2026','die neueste Wahl');
+  assert.match(await zeile.locator('.pd-wahl').getAttribute('title'),/In Pages gemeldet von Ana Muster: Stahl/);
+  const vorher=await page.evaluate(id=>JSON.stringify(window.__fake.db.office_projektdokument_zeilen.find(z=>z.id===id).daten),id);
+  await zeile.locator('td[data-k="status"]').click();
+  await page.locator('[data-edit][data-k="status"]').selectOption('entschieden');
+  await page.locator('dialog[open] h2',{hasText:'Entscheidung eintragen'}).waitFor();
+  assert.match(await page.locator('dialog[open] .pd-wahl-text').innerText(),/Bauherr wählt B am 24\.11\.2026 · Stahl · Ana Muster/);
+  assert.equal(await page.locator('dialog textarea[name="entscheidung"]').inputValue(),'B: Stahl');
+  assert.equal(await page.locator('dialog input[name="wer"]').inputValue(),'Bauherrschaft (Wahl in Pages, Ana Muster)');
+  // Abbrechen: nichts gespeichert, die Zeile bleibt «vorgelegt».
+  await page.locator('dialog [data-dlg="abbrechen"]').click();
+  await page.locator('dialog[open]').waitFor({state:'detached'}).catch(()=>{});
+  assert.equal(await page.evaluate(id=>JSON.stringify(window.__fake.db.office_projektdokument_zeilen.find(z=>z.id===id).daten),id),vorher);
+  assert.ok(!(await page.evaluate(()=>window.__fake.aufrufe.some(a=>a.table==='office_pages_wahlen'&&a.op!=='select'))),'das Office schreibt keine Wahl');
+  assert.deepEqual(fehler,[]);
+  await ctx.close();
+});

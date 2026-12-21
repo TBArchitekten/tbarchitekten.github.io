@@ -259,7 +259,7 @@ Ohne Projektleitung und Team entsteht in einem Projekt keine neue Seite.
 ## Pages
 
 Pages ist die Seite eines Projekts für Bauherrschaft und Fachplanung. Ansichten:
-- Start, Pläne, Modell, Termine, Kosten;
+- Start, Pläne, Modell, Termine, Entscheidungen, Kosten;
 - Verlauf, Dokumente, Bilder, Kontakt;
 - für das Büro: Zugänge.
 
@@ -268,6 +268,7 @@ Woraus sie besteht:
 - **Planstände** aus dem Desktop (Ordner «Pages»): Präsentation, Vorabzug (VA), Freigabe (a, b, c), mit Fassungen je Plan und Vergleich.
 - **Dokumente, Bilder und Videos** (in Alben) und ein Modell aus dem Desktop.
 - **Kostenstände** als PDF mit Summen, von Hand freigegeben.
+- **Entscheidungen** «vorgelegt» aus der Entscheidungsliste, nur für die Bauherrschaft und nur eingeschaltet. Ihre Wahl steht in der Liste als «Bauherr wählt B am …»; «entschieden» setzt die Projektleitung.
 - **Von Hand:** Verlauf, Kontakt (Büro, Personen), Links (z. B. ein 360°-Rundgang), Titel- und Startbilder.
 - **Claude** kann eine Seite über einen Import mit einmaligem Schlüssel füllen.
 
@@ -402,7 +403,7 @@ Zeiten in Winterzeit.
 
 ## Was das Office noch nicht kann
 
-- **Pages:** Entscheidungen und Fragen an die Bauherrschaft, Bauablauf und Modellansicht fehlen.
+- **Pages:** Fragen der Bauherrschaft an das Büro, Bauablauf und Modellansicht fehlen.
 - **Bibliotheken:** Aufgaben aus einer Bibliothek mit einem Klick anlegen fehlt (Karten der LPH 5 und LPH 6 und 7 gibt es in den Projekten deshalb noch nicht). Das alte Kostenarchiv wird noch nicht im Browser eingelesen.
 - **Muster:** für LPH 1, 2, 4 und 9 gibt es noch keine.
 

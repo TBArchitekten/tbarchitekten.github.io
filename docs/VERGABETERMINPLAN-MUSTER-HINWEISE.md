@@ -121,7 +121,7 @@ Stand: 19.12.2026 · v0.1, Entwurf. Erzeugt aus `scripts/vergabe/muster.mjs`, ni
 
 - **Anlegen:** «Neuer Terminplan» → Muster «Vergabeterminplan LPH 6 und 7». `vergabe.js` (`fuerProjekt`) rechnet den Plan aus dem Bauzeitenplan des Projekts, genau wie das Muster aus dem Bauzeitenplan der Muster-Villa: ohne die Kalendertage und die Bezugsgröße der Villa, mit den bayerischen Feiertagen und der Weihnachtspause. Ohne Bauzeitenplan lässt er sich nicht anlegen.
 - **Herkunft:** Der Plan merkt sich den Stand des Bauzeitenplans (`project.ausBauzeitenplan`). Die Leiste meldet, wenn der Bauzeitenplan danach geändert wurde; neu gerechnet wird nicht von selbst, damit nichts überschrieben wird, was im Plan von Hand angepasst ist.
-- **Fristen der Instanzen:** Der Plan beginnt als Entwurf und steht dann in keiner Frist. Nach «Freigeben» sind die Entscheidungen der Bauherrschaft, Versand, Vergabevorschlag und Auftrag Fristen des Teams, wie im Muster; die Angebotsabgabe nicht (`frist:false`).
+- **Fristen der Instanzen:** Der Plan beginnt als Entwurf und steht dann in keiner Frist. Nach «Freigeben» sind die Entscheidungen der Bauherrschaft, Versand, Vergabevorschlag und Auftrag Fristen des Teams, wie im Muster; die Angebotsabgabe nicht (`frist:false`). So bestätigt von Edgar Martínez am 21.12.2026.
 
 ## Was v0.1 noch nicht kann
 

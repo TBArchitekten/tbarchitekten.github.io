@@ -10,7 +10,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {filtern,termineAus,startbilderAus} from '../../supabase/functions/pages-tuer/logik.mjs';
+import {filtern,termineAus,startbilderAus,entscheidungenAus,wahlPruefen,wahlEintrag} from '../../supabase/functions/pages-tuer/logik.mjs';
 
 const root=fileURLToPath(new URL('../../',import.meta.url));
 const fake=fs.readFileSync(new URL('./fixtures/fake-supabase-pages.js',import.meta.url),'utf8');
@@ -54,7 +54,25 @@ const ROH={
     summen:[{kg:'300',titel:'Bauwerk – Baukonstruktionen',netto:1000000,brutto:1190000},{kg:'400',titel:'Bauwerk – Technische Anlagen',netto:200000,brutto:238000}],
     gesamt_netto:1200000,gesamt_brutto:1428000,datei:{name:'Kosten.pdf',groesse:100000},veroeffentlicht:true,fuer_bauherr:true,fuer_fachplanung:false}]
 };
+// Entscheidungen (21.12.2026): eine vorgelegte und eine vorbereitete Entscheidung; die Tür gibt nur die vorgelegte aus.
+// Konten mit «-entsch» im Token haben den Bereich «Entscheidungen» eingeschaltet.
+const EDOKS=[{id:'d1',project_id:PID,art:'entscheidungsliste'}];
+const EZEILEN=[{id:'z1',dokument_id:'d1',nr:1,daten:{status:'vorgelegt',thema:'Bodenbelag Wohnen',frage:'Welcher Belag im Wohnbereich?',bis:'2027-01-15',
+    empfehlung:'B',begruendung:'Robuster bei Fußbodenheizung',anlass:'Notiz nur fürs Büro',
+    optionen:[{id:'A',text:'Parkett Eiche',kennwert:'180 €/m²',kennwert_quelle:'Kostenberechnung Fremdprojekt, Zeile 12',kennwert_beleg:'BKI 2024',menge:'100 m²',
+        menge_quelle:'Kostenberechnung, Zeile 4',menge_beleg:'Kostenberechnung'},
+      {id:'B',text:'Terrazzo',kennwert:'320 €/m²',menge:'100 m²',quelle:'Angebot vom 01.12.2026',termine:'+3 Wochen Trocknung'}]}},
+  {id:'z2',dokument_id:'d1',nr:2,daten:{status:'vorbereitet',thema:'Treppe',optionen:[{id:'A',text:'Holz'}]}}];
+let EWAHLEN=[];
 function antwort(token,body){
+  const mitEntscheidungen=token.includes('-entsch');
+  if(body.aktion==='waehlen'){
+    const zeile=EZEILEN.find(z=>z.id===body.zeile);
+    const fehler=wahlPruefen({sicht:token.startsWith('office')?'buero':'bauherr',seite:{bereiche:{entscheidungen:mitEntscheidungen}},dokument:EDOKS[0],zeile,projekt:body.projekt,variante:body.variante});
+    if(fehler)return {error:fehler};
+    EWAHLEN=[{zeile_id:zeile.id,...wahlEintrag({zeile,variante:body.variante,wer:'Ana Muster'}),am:'2026-12-21T09:00:00Z'},...EWAHLEN];
+    return {ok:true,variante:body.variante};
+  }
   if(body.aktion==='projekte'&&token==='pages-alt-token')return {konto:'pages',wer:'Test',projekte:[],ohne_seite:1};
   if(body.aktion==='projekte'&&token.endsWith('-zwei'))return {konto:token.startsWith('office')?'office':'pages',wer:'Test',ohne_seite:0,
     projekte:[{id:PID,titel:'Haus am See',ort:'Seeweg 1, Musterstadt',phase:'LPH 2'},{id:'aaaaaaaa-0000-4000-8000-0000000000b2',titel:'Haus am Hang',ort:'Hangweg 2, Musterstadt',phase:'Machbarkeitsstudie'}]};
@@ -65,7 +83,9 @@ function antwort(token,body){
   // wie die Tür: Startbilder nur, soweit die Person sie sehen darf; das Büro bekommt die Schalter dazu
   const sb=startbilderAus({sicht,seite:ROH.seite,medien:ROH.medien,staende:ROH.staende}).map(m=>({id:m.id,titel:m.titel,bild:m.vorschau,
     ...(sicht==='buero'?{stand_id:m.stand_id,veroeffentlicht:m.veroeffentlicht,fuer_bauherr:m.fuer_bauherr,fuer_fachplanung:m.fuer_fachplanung}:{})}));
-  return {sicht,bearbeiten:sicht==='buero',projekt:{id:PID,nummer:'0000',name:'Testhaus'},seite:{...ROH.seite,startbilder:sb},termine:termineAus(PLAN,sicht),...f};
+  const seite={...ROH.seite,startbilder:sb,bereiche:{...ROH.seite.bereiche,...(mitEntscheidungen?{entscheidungen:true}:{})}};
+  const entscheidungen=entscheidungenAus({sicht,seite,dokumente:EDOKS,zeilen:EZEILEN,wahlen:EWAHLEN});
+  return {sicht,bearbeiten:sicht==='buero',projekt:{id:PID,nummer:'0000',name:'Testhaus'},seite,termine:termineAus(PLAN,sicht),entscheidungen,...f};
 }
 async function zu(page,v){await page.click(`#tabs a[href="#${v}"]`);await page.waitForSelector(`#v-${v}:not(.hidden)`)}
 async function seite(sitzung,breite=1280){
@@ -393,3 +413,56 @@ test('Pages im Büro: Vorschläge aus dem Office für den Verlauf (Entscheidunge
   assert.deepEqual(fehler,[]);
   await page.close();
 });
+
+// Entscheidungen in Pages (Gari, 21.12.2026, 06:04): die Bauherrschaft sieht nur Vorgelegtes mit Frage, Varianten und
+// Belegen, Empfehlung und Frist, und meldet ihre Wahl; das Büro sieht «Bauherr wählt A am …», wählt aber nicht selbst.
+test('Pages: Entscheidungen nur mit Schalter; die Bauherrschaft wählt mit Rückfrage, das Büro sieht die Wahl',async()=>{
+  EWAHLEN=[];
+  {
+    // ohne Schalter: kein Bereich für die Bauherrschaft
+    const {page,fehler}=await seite({pages:{access_token:'pages-token',user:{id:'u1',email:'ana@example.org',user_metadata:{}}}});
+    await page.goto(adresse('pages/'));await page.waitForSelector('#app:not(.hidden)');
+    assert.doesNotMatch(await page.textContent('#tabs'),/Entscheidungen/);
+    assert.deepEqual(fehler,[]);await page.close();
+  }
+  {
+    const {page,fehler,aufrufe}=await seite({pages:{access_token:'pages-entsch-token',user:{id:'u1',email:'ana@example.org',user_metadata:{}}}});
+    await page.goto(adresse('pages/'));await page.waitForSelector('#app:not(.hidden)');
+    await zu(page,'entscheidungen');
+    const text=await page.textContent('#entscheidungen');
+    for(const t of ['E-01','Bodenbelag Wohnen','Welcher Belag im Wohnbereich?','Entscheidung bis 15.01.2027','Variante A','Parkett Eiche','Variante B','Terrazzo',
+      'Empfehlung des Büros: Variante B','Robuster bei Fußbodenheizung','180 €/m² × 100 m² = 18.000,00 € netto','21.420,00 € brutto',
+      'Beleg: Kennwert: BKI 2024; Menge: Kostenberechnung','Beleg: Angebot vom 01.12.2026','+3 Wochen Trocknung','Minderkosten gegenüber Variante B: −14.000,00 € netto · −16.660,00 € brutto'])
+      assert.ok(text.includes(t),'fehlt: '+t+' in '+text);
+    for(const t of ['Fremdprojekt','Zeile 12','Notiz nur','Treppe'])assert.ok(!text.includes(t),'darf nicht stehen: '+t);
+    assert.match(text,/Ihre Wahl geht an das Büro/);
+    await page.click('[data-wahl="z1|A"]');
+    await page.waitForSelector('#dlg[open]');
+    assert.match(await page.textContent('#dlg'),/Verbindlich wird die Entscheidung, wenn die Projektleitung sie einträgt/);
+    await page.click('#dlgKnoepfe button.b');
+    await page.waitForFunction(()=>/Ihre Wahl A am 21\.12\.2026/.test(document.querySelector('#entscheidungen')?.textContent||''));
+    const w=aufrufe.find(a=>a.body.aktion==='waehlen');
+    assert.deepEqual(w.body,{aktion:'waehlen',projekt:PID,zeile:'z1',variante:'A'});
+    assert.equal(await page.$eval('[data-wahl="z1|A"]',b=>b.disabled),true,'die gewählte Variante ist markiert');
+    assert.equal(await page.$eval('[data-wahl="z1|B"]',b=>b.disabled),false,'die Wahl lässt sich ändern');
+    assert.match(await page.textContent('#meldung'),/Ihre Wahl ist beim Büro/);
+    assert.deepEqual(fehler,[]);await page.close();
+  }
+  {
+    const {page,fehler,aufrufe}=await seite({office:{access_token:'office-entsch-token',user:{id:'u-office',email:'pl@bernhardarchitekten.com',user_metadata:{}}}});
+    await page.goto(adresse('pages/'));await page.waitForSelector('#app:not(.hidden)');
+    await zu(page,'entscheidungen');
+    const text=await page.textContent('#entscheidungen');
+    assert.match(text,/Bauherr wählt A am 21\.12\.2026 · Ana Muster/);
+    assert.match(text,/Entschieden wird nur in der Entscheidungsliste/);
+    assert.equal(await page.locator('#entscheidungen [data-wahl]').count(),0,'das Büro wählt nicht in Pages');
+    // als Bauherrschaft: dieselben Karten, Knöpfe nur zur Ansicht
+    await page.selectOption('#alsWahl','bauherr');
+    await page.waitForSelector('#v-entscheidungen:not(.hidden)');
+    assert.match(await page.textContent('#entscheidungen'),/Vorschau: wählen kann nur die Bauherrschaft/);
+    assert.equal(await page.$eval('[data-wahl="z1|B"]',b=>b.disabled),true);
+    assert.ok(!aufrufe.some(a=>a.body.aktion==='waehlen'));
+    assert.deepEqual(fehler,[]);await page.close();
+  }
+});
+

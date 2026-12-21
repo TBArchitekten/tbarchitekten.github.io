@@ -21,13 +21,17 @@ const groesse=b=>!b?'':b>1048576?(b/1048576).toLocaleString('de-DE',{maximumFrac
 const heute=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`};
 const norm=s=>String(s||'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 
-const VIEWS=[['start','Start'],['plaene','Pläne'],['modell','Modell'],['termine','Termine'],['kosten','Kosten'],['verlauf','Verlauf'],['dokumente','Dokumente'],['bilder','Bilder'],['kontakt','Kontakt'],['zugaenge','Zugänge']];
+const VIEWS=[['start','Start'],['plaene','Pläne'],['modell','Modell'],['termine','Termine'],['entscheidungen','Entscheidungen'],['kosten','Kosten'],['verlauf','Verlauf'],['dokumente','Dokumente'],['bilder','Bilder'],['kontakt','Kontakt'],['zugaenge','Zugänge']];
 const GRUPPEN={lage:'Lage',grundrisse:'Grundrisse',ansichten:'Ansichten',schnitte:'Schnitte',details:'Details',nachweise:'Nachweise',konzept:'Konzept',sonstige:'Weitere'};
 const STAND_ART={praesentation:'Präsentation',vorabzug:'Vorabzug',freigabe:'Freigabe'};
 const KR=window.TBA_KOSTEN_RECHNEN||null;
+// Kern der Projektdokumente (Betrag und Mehrkosten einer Variante wie in der Entscheidungsvorlage).
+const PK=window.TBA_PROJEKTDOKUMENTE||null;
+// Kosten und Entscheidungen erscheinen nur, wenn sie ausdrücklich eingeschaltet sind (wie in der Tür, logik.mjs).
+const NUR_EIN=['kosten','entscheidungen'];
 const STUFE={kostenrahmen:'Kostenrahmen',kostenschaetzung:'Kostenschätzung',kostenberechnung:'Kostenberechnung',kostenanschlag:'Kostenanschlag',kostenfeststellung:'Kostenfeststellung'};
 const VART={planstand:'Planstand',termin:'Termin',entscheidung:'Entscheidung',besuch:'Besuch',meilenstein:'Meilenstein',sonstiges:'Projekt'};
-const BEREICHE=[['plaene','Pläne'],['termine','Termine'],['kosten','Kosten'],['verlauf','Verlauf'],['dokumente','Dokumente'],['bilder','Bilder'],['modell','Modell'],['kontakt','Kontakt']];
+const BEREICHE=[['plaene','Pläne'],['termine','Termine'],['entscheidungen','Entscheidungen'],['kosten','Kosten'],['verlauf','Verlauf'],['dokumente','Dokumente'],['bilder','Bilder'],['modell','Modell'],['kontakt','Kontakt']];
 
 // Symbole im Strich des Office (app/shell.js, app/work-lens.js), damit Pages und Office ein System bleiben.
 const svg=p=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'+p+'</svg>';
@@ -36,6 +40,7 @@ const ICON={
   plaene:svg('<path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20z"/><path d="M9 4v13.5M15 6.5V20"/>'),
   modell:svg('<path d="m12 2 9 5v10l-9 5-9-5V7z"/><path d="m3 7 9 5 9-5M12 12v10"/>'),
   termine:svg('<path d="M3 3v18h18"/><path d="M7 8h6M10 12h7M8 16h5"/>'),
+  entscheidungen:svg('<path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>'),
   kosten:svg('<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8"/><path d="M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01"/>'),
   verlauf:svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
   dokumente:svg('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>'),
@@ -173,7 +178,7 @@ async function laden(){
 // Gleiche Regeln wie die Tür (supabase/functions/pages-tuer/logik.mjs), hier nur zum Ansehen; ausgeliefert wird nach den Regeln der Tür.
 function alsSicht(roh,sicht){
   if(sicht==='buero')return roh;
-  const b=roh.seite.bereiche||{},an=k=>k==='kosten'?b.kosten===true:b[k]!==false;
+  const b=roh.seite.bereiche||{},an=k=>NUR_EIN.includes(k)?b[k]===true:b[k]!==false;
   const frei=e=>e&&e.veroeffentlicht&&(sicht==='bauherr'?e.fuer_bauherr:e.fuer_fachplanung);
   const st=an('plaene')?roh.staende.filter(frei):[],ids=new Set(st.map(x=>x.id));
   const bereichVon=m=>m.art==='dokument'?'dokumente':m.art==='modell'?'modell':'bilder';
@@ -181,6 +186,8 @@ function alsSicht(roh,sicht){
     plaene:roh.plaene.map(p=>({...p,indizes:p.indizes.filter(i=>ids.has(i.stand_id))})).filter(p=>p.indizes.length),
     medien:roh.medien.filter(m=>frei(m)&&an(bereichVon(m))&&(!m.stand_id||ids.has(m.stand_id))),
     verlauf:an('verlauf')?roh.verlauf.filter(frei):[],kosten:an('kosten')?roh.kosten.filter(frei):[],
+    // Entscheidungen nur für die Bauherrschaft (die Fachplanung sieht keine), wie die Tür.
+    entscheidungen:sicht==='bauherr'&&an('entscheidungen')?(roh.entscheidungen||[]):[],
     termine:an('termine')?termineFuer(roh.termine,sicht):null,
     seite:{...roh.seite,kontakt:an('kontakt')?roh.seite.kontakt:{},startbilder:(roh.seite.startbilder||[]).filter(b=>frei(b)&&(!b.stand_id||ids.has(b.stand_id)))}};
 }
@@ -204,6 +211,7 @@ function hat(v){
     case 'plaene':return P.plaene.length>0||edit();
     case 'modell':return medien(['modell']).length>0;
     case 'termine':return !!P.termine?.vorgaenge?.length;
+    case 'entscheidungen':return (P.entscheidungen||[]).length>0||edit()&&b.entscheidungen===true;
     case 'kosten':return P.kosten.length>0||edit()&&b.kosten===true;
     case 'verlauf':return P.verlauf.length>0||edit();
     case 'dokumente':return medien(['dokument']).length>0||edit();
@@ -226,9 +234,18 @@ function zeigen(){
   document.body.classList.toggle('auf-start',cur==='start');document.body.classList.toggle('buero-konto',konto?.art==='office');
   $('#tabs').innerHTML=VIEWS.filter(v=>hat(v[0])).map(v=>`<a class="nav-item" href="#${v[0]}" title="${v[1]}" ${v[0]===cur?'aria-current="page"':''}><span class="nav-icon">${ICON[v[0]]||''}</span><span class="nav-label">${v[1]}</span></a>`).join('');
   VIEWS.forEach(v=>$('#v-'+v[0]).classList.toggle('hidden',v[0]!==cur));
+  navPasst();
   if(cur!=='start')stoppeWechsel();
   R[cur]?.();
 }
+// Reicht der Platz in der Kopfleiste nicht (das Büro hat mehr Bereiche und Werkzeuge), zeigt sie nur die Symbole; der Name
+// steht im Titel jedes Bereichs. Am Telefon wischt man durch die Bereiche wie bisher.
+function navPasst(){
+  const n=$('#tabs');if(!n)return;n.classList.remove('kompakt');
+  if(matchMedia('(max-width:949px)').matches)return;
+  if(n.scrollWidth>n.clientWidth+1)n.classList.add('kompakt');
+}
+addEventListener('resize',()=>{clearTimeout(navPasst.t);navPasst.t=setTimeout(navPasst,120)});
 addEventListener('hashchange',()=>{menueZu();zeigen();scrollTo(0,0)});
 $('#bearbBtn').addEventListener('click',()=>{bearb=!bearb;zeigen()});
 
@@ -358,6 +375,49 @@ R.termine=()=>{
   }
   $('#termine').innerHTML=`<div class="kopfzeile"><div><h2>Termine</h2><p class="meta">Aus dem Terminplan des Office${t.phase?' · '+esc(t.phase):''}</p></div></div><div class="card scroll"><div class="gantt">${s}</div></div>`;
 };
+
+/* Entscheidungen (Gari, 21.12.2026, 06:04): nur vom Büro vorgelegte, mit Frage, Varianten und Belegen, Empfehlung und
+   Frist. Die Bauherrschaft meldet ihre Wahl («Bauherr wählt B am …»); «entschieden» trägt nur die Projektleitung in der
+   Entscheidungsliste ein. Beträge wie in der Entscheidungsvorlage: Kennwert × Menge oder Betrag, netto und brutto (19 %). */
+const UST=19n;
+const brutto=c=>(c*(100n+UST)+(c<0n?-50n:50n))/100n;
+const mitZeichen=c=>(c>0n?'+':'')+PK.euro(c);
+function betragHtml(o){
+  if(!PK)return '';
+  const b=PK.betragVon(o);if(b.cent===null)return '';
+  return `<p class="ev-betrag">${b.berechnet?esc(o.kennwert)+' × '+esc(o.menge)+' = ':''}<b>${esc(PK.euro(b.cent))}</b> netto · ${esc(PK.euro(brutto(b.cent)))} brutto</p>`;
+}
+const FOLGEN=[['kosten','Kosten'],['termine','Termine'],['qualitaet','Qualität'],['genehmigung','Genehmigung']];
+function entscheidungKarte(e,kunde,vorschau){
+  const mk=new Map(PK?PK.mehrkosten(e).map(m=>[m.id,m]):[]);
+  const emp=e.optionen.some(o=>o.id===e.empfehlung)?e.empfehlung:'',w=e.wahl;
+  const varianten=e.optionen.map(o=>{
+    const m=mk.get(o.id),gewaehlt=w?.variante===o.id;
+    const folgen=FOLGEN.filter(([k])=>o[k]).map(([k,t])=>`<li><span class="meta">${t}</span> ${esc(o[k])}</li>`).join('');
+    return `<div class="ev-variante${gewaehlt?' gewaehlt':''}"><div class="row"><b>Variante ${esc(o.id)}</b>${o.id===emp?'<span class="chip bl">Empfehlung des Büros</span>':''}${gewaehlt?`<span class="chip ok">${kunde?'Ihre Wahl':'gewählt'}</span>`:''}</div>`+
+      (o.text?`<p>${esc(o.text)}</p>`:'')+(o.produkt?`<p class="meta">Produkt: ${esc(o.produkt)}</p>`:'')+betragHtml(o)+
+      (m?`<p class="meta">${m.netto>=0n?'Mehrkosten':'Minderkosten'} gegenüber Variante ${esc(m.gegenueber)}: ${esc(mitZeichen(m.netto))} netto · ${esc(mitZeichen(m.brutto))} brutto</p>`:'')+
+      (folgen?`<ul class="ev-folgen">${folgen}</ul>`:'')+(o.beleg?`<p class="meta ev-beleg">Beleg: ${esc(o.beleg)}</p>`:'')+
+      (kunde?`<button type="button"${gewaehlt?'':' class="b"'} data-wahl="${esc(e.id)}|${esc(o.id)}"${vorschau||gewaehlt?' disabled':''}>${gewaehlt?'Gewählt':'Variante '+esc(o.id)+' wählen'}</button>`:'')+'</div>';
+  }).join('');
+  return `<article class="card ev"><div class="row"><span class="chip">${esc(e.nr)}</span>${e.bis?`<span class="chip ${e.bis<heute()?'at':'dc'}">Entscheidung bis ${esc(datum(e.bis))}</span>`:''}</div>`+
+    `<h3>${esc(e.thema||e.frage)}</h3>${e.thema&&e.frage?`<p class="ev-frage">${esc(e.frage)}</p>`:''}<div class="ev-varianten">${varianten}</div>`+
+    (emp||e.begruendung?`<div class="ev-empfehlung"><b>Empfehlung des Büros${emp?': Variante '+esc(emp):''}</b>${e.begruendung?`<p>${esc(e.begruendung)}</p>`:''}</div>`:'')+
+    (w?`<p class="ev-wahl">${kunde?'Ihre Wahl':'Bauherr wählt'} ${esc(w.variante)} am ${esc(datum(w.am))}${w.wer?' · '+esc(w.wer):''}</p>`:'')+'</article>';
+}
+R.entscheidungen=()=>{
+  const l=P.entscheidungen||[],b=P.seite.bereiche||{},kunde=P.sicht==='bauherr',vorschau=kunde&&konto?.art==='office';
+  const kopf=`<div class="kopfzeile"><div><h2>Entscheidungen</h2><p class="meta">${kunde
+    ?'Diese Entscheidungen legt Ihnen das Büro vor. Ihre Wahl geht an das Büro; verbindlich wird sie, wenn die Projektleitung die Entscheidung einträgt und Ihnen bestätigt.'
+    :'Was die Bauherrschaft hier sieht: die Entscheidungen der Entscheidungsliste mit Status «vorgelegt», mit Belegen, ohne Fundstellen. Entschieden wird nur in der Entscheidungsliste.'+(b.entscheidungen===true?'':' Für die Bauherrschaft ist der Bereich noch ausgeschaltet (Seite bearbeiten → Entscheidungen).')}</p></div></div>`;
+  $('#entscheidungen').innerHTML=kopf+(vorschau&&l.length?'<p class="meta">Vorschau: wählen kann nur die Bauherrschaft mit ihrem Zugang.</p>':'')+
+    (l.length?l.map(e=>entscheidungKarte(e,kunde,vorschau)).join(''):`<p class="leer">${kunde?'Zurzeit liegt keine Entscheidung vor.':'Keine Entscheidung mit Status «vorgelegt».'}</p>`);
+};
+function waehle(zid,vid){
+  const e=(P.entscheidungen||[]).find(x=>x.id===zid),o=e?.optionen.find(x=>x.id===vid);if(!e||!o)return;
+  dlg('Variante '+vid+' wählen?',`<p><b>${esc(e.thema||e.frage)}</b></p><p>Variante ${esc(vid)}${o.text?': '+esc(o.text):''}</p><p class="meta">Ihre Wahl geht an das Büro. Verbindlich wird die Entscheidung, wenn die Projektleitung sie einträgt und Ihnen bestätigt. Bis dahin können Sie Ihre Wahl ändern.</p><p class="fortschritt"></p>`,
+    [['Abbrechen'],['Variante '+vid+' wählen',true,async()=>{await tuer('waehlen',{projekt:projektId,zeile:zid,variante:vid});await laden();meldung('Danke. Ihre Wahl ist beim Büro.')}]]);
+}
 
 /* Kosten */
 R.kosten=()=>{
@@ -591,7 +651,7 @@ const AKTION={
   'seite':async()=>{const s=P.seite,b=s.bereiche||{};
     // Terminpläne des Projekts aus dem Office; Bauherrschaft und Fachplanung sehen daraus nur ihre Vorgänge und die Meilensteine.
     let tps=[];try{const r=await office.from('office_terminplan_instances').select('id,phase,updated_at,plan:state->project').eq('project_id',projektId).eq('is_archived',false).order('updated_at',{ascending:false});tps=r.data||[]}catch{}
-    dlg('Seite bearbeiten',`<label class="f" for="fTitel">Titel</label><input type="text" id="fTitel" value="${esc(s.titel)}"><label class="f" for="fOrt">Ort</label><input type="text" id="fOrt" value="${esc(s.ort||'')}"><label class="f" for="fPhase">Phase</label><input type="text" id="fPhase" value="${esc(s.phase||'')}"><label class="f" for="fTp">Terminplan</label><select id="fTp"><option value="">Kein Terminplan</option>${tps.map(t=>{const ew=t.plan?.entwurf===true;return `<option value="${esc(t.id)}" ${t.id===s.terminplan_id?'selected':''}${ew&&t.id!==s.terminplan_id?' disabled':''}>${esc(t.phase==='LPH6'?'Vergabeterminplan':t.phase==='LPH8'?'Bauzeitenplan':t.phase||'Terminplan')} · Stand ${datum(t.updated_at)}${ew?' · Entwurf, erst nach der Freigabe':''}</option>`}).join('')}</select><p class="meta">Bauherrschaft und Fachplanung sehen daraus nur ihre Vorgänge und die Meilensteine, ohne Notizen und Verantwortliche.</p><p class="f">Bereiche für Bauherrschaft und Fachplanung</p><div class="schalter">${BEREICHE.map(([k,t])=>`<label><input type="checkbox" data-bereich="${k}" ${k==='kosten'?(b.kosten===true?'checked':''):(b[k]!==false?'checked':'')}> ${t}</label>`).join('')}</div>`,
+    dlg('Seite bearbeiten',`<label class="f" for="fTitel">Titel</label><input type="text" id="fTitel" value="${esc(s.titel)}"><label class="f" for="fOrt">Ort</label><input type="text" id="fOrt" value="${esc(s.ort||'')}"><label class="f" for="fPhase">Phase</label><input type="text" id="fPhase" value="${esc(s.phase||'')}"><label class="f" for="fTp">Terminplan</label><select id="fTp"><option value="">Kein Terminplan</option>${tps.map(t=>{const ew=t.plan?.entwurf===true;return `<option value="${esc(t.id)}" ${t.id===s.terminplan_id?'selected':''}${ew&&t.id!==s.terminplan_id?' disabled':''}>${esc(t.phase==='LPH6'?'Vergabeterminplan':t.phase==='LPH8'?'Bauzeitenplan':t.phase||'Terminplan')} · Stand ${datum(t.updated_at)}${ew?' · Entwurf, erst nach der Freigabe':''}</option>`}).join('')}</select><p class="meta">Bauherrschaft und Fachplanung sehen daraus nur ihre Vorgänge und die Meilensteine, ohne Notizen und Verantwortliche.</p><p class="f">Bereiche für Bauherrschaft und Fachplanung</p><div class="schalter">${BEREICHE.map(([k,t])=>`<label><input type="checkbox" data-bereich="${k}" ${NUR_EIN.includes(k)?(b[k]===true?'checked':''):(b[k]!==false?'checked':'')}> ${t}</label>`).join('')}</div><p class="meta">Kosten und Entscheidungen erscheinen erst, wenn sie hier eingeschaltet sind. Entscheidungen sieht nur die Bauherrschaft, und nur die mit Status «vorgelegt».</p>`,
     [['Abbrechen'],['Speichern',true,async()=>{const bereiche={};$$('[data-bereich]').forEach(x=>bereiche[x.dataset.bereich]=x.checked);
       const {error}=await office.from('office_pages_seiten').update({titel:$('#fTitel').value.trim()||s.titel,ort:$('#fOrt').value.trim()||null,phase:$('#fPhase').value.trim()||null,terminplan_id:$('#fTp').value||null,bereiche}).eq('project_id',projektId);if(error)throw error;await laden();meldung('Gespeichert.')}]])},
   // Startbilder (Gari, 17.12.2026): Bilder aus «Bilder» wählen; mehrere wechseln sich in der gewählten Reihenfolge ab.
@@ -767,6 +827,7 @@ document.addEventListener('click',e=>{
   else if(d.bild)zeigeBild(d.bild);
   else if(d.video)zeigeFilm(d.video);
   else if(d.standlink){Z.stand=d.standlink}
+  else if(d.wahl){const [z,v]=d.wahl.split('|');waehle(z,v)}
   else if(d.aktion){const [a,arg]=d.aktion.split('|');AKTION[a]?.(arg)}
   else if(d.loeschen){const [tab,id]=d.loeschen.split('|');loeschen(tab,id)}
   else if(d.startbild){(async()=>{const ids=(ROH.seite.startbilder||[]).map(b=>b.id),n=ids.indexOf(d.startbild);if(n>=0)ids.splice(n,1);else ids.push(d.startbild);
