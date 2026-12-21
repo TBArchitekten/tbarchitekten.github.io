@@ -14,6 +14,7 @@ const require = createRequire(import.meta.url);
 const R = require('../supabase/functions/office-kosten-ai/kosten-rechnen.js');
 const K = require('../supabase/functions/office-kostenvergleich-ai/kostenvergleich-kern.js');
 const L = require('../supabase/functions/office-werkzeug-lesen/lv-kern.js');
+const AF = require('../supabase/functions/office-werkzeug-lesen/anforderungen-kern.js');
 const read = p => fs.readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 const P = '11111111-1111-4111-8111-111111111111';
 
@@ -39,7 +40,7 @@ function fakeSb(db) {
 }
 const PROJEKTE = [{ id: P, number: 'T-01', name: 'Testhaus', status: 'aktiv' }, { id: '22222222-2222-4222-8222-222222222222', number: 'T-02', name: 'Testhaus Nord', status: 'aktiv' },
   { id: '33333333-3333-4333-8333-333333333333', number: 'T-03', name: 'Villa Nord', status: 'aktiv' }, { id: '44444444-4444-4444-8444-444444444444', number: 'T-04', name: 'Altbau', status: 'archiviert' }];
-const deps = { R, K, L, kostenKontext, vergleichKontext };
+const deps = { R, K, L, AF, kostenKontext, vergleichKontext };
 
 test('Werkzeug und Projekt wie im Motor: unbekannt oder unklar wird nie geraten, nur aktive Projekte', async () => {
   const sb = fakeSb({ office_projects: PROJEKTE });
@@ -192,11 +193,14 @@ test('Produkte, Hersteller, Mustermappe und Pages: was im Projekt verwendet, ang
       { produkt_id: 'x1', projekt_id: null, art: 'richtpreis', betrag: '75', einheit: 'm²', stand: '2026-12-01' }],
     office_hersteller_kontakte: [{ hersteller_id: 'h1', projekt_id: P, art: 'Muster angefragt', datum: '2026-11-18', notiz: 'Muster bis KW 48' }],
     office_hersteller: [{ id: 'h1', firma: 'Muster-Parkett GmbH', typ: 'Hersteller', website: 'https://example.invalid' }],
-    office_projektdokumente: [{ id: 'd1', project_id: P, art: 'entscheidungsvorlagen' }],
+    // Wie im Office (20.12.2026 berichtigt): die Mappe ist eine Entscheidungsvorlage, ihre Positionen sind Zeilen der Entscheidungsliste.
+    office_projektdokumente: [{ id: 'd1', project_id: P, art: 'entscheidungsvorlagen' }, { id: 'd2', project_id: P, art: 'entscheidungsliste' }],
     office_projektdokument_zeilen: [
-      { id: 'e1', dokument_id: 'd1', nr: 1, daten: { thema: 'Boden Flure', status: 'entschieden', entscheidung: 'A · Eiche', entschieden_am: '2026-12-02', muster: { code: 'BO-01' },
-        optionen: [{ id: 'A', text: 'Eiche', kennwert: '89 €/m²' }, { id: 'B', text: 'Linoleum' }] } },
-      { id: 'e2', dokument_id: 'd1', nr: 2, daten: { thema: 'Boden Bäder', status: 'offen', frage: 'Welche Fliese?', optionen: [{ id: 'A', text: 'Feinsteinzeug' }] } },
+      { id: 'e1', dokument_id: 'd2', nr: 4, daten: { thema: 'Boden Flure', status: 'entschieden', entscheidung: 'A: Eiche', entschieden_am: '2026-12-02', muster: { code: 'BO-01', anforderungen: 'R10 · Aufbau ≤ 15 mm' },
+        kobe_uebernahme: { am: '2026-12-20', variante: 'A', kennwert: '89 €/m²' },
+        optionen: [{ id: 'A', text: 'Eiche', kennwert: '89 €/m²', muster_produkt: { name: 'Eiche Landhausdiele', merkmale: [{ feld: 'Rutschhemmung', wert: 'R9' }, { feld: 'Stärke', wert: '14 mm' }] } },
+          { id: 'B', text: 'Linoleum', muster_merkmale: [{ feld: 'Rutschhemmung', wert: 'R10' }, { feld: 'Stärke', wert: '2,5 mm' }] }] } },
+      { id: 'e2', dokument_id: 'd2', nr: 5, daten: { thema: 'Boden Bäder', status: 'offen', frage: 'Welche Fliese?', optionen: [{ id: 'A', text: 'Feinsteinzeug' }] } },
       { id: 'm1', dokument_id: 'd1', nr: 3, daten: { form: 'mustermappe', titel: 'Mustermappe Bodenbeläge', themenpaket: 'Bodenbeläge', status: 'vorgelegt', punkte: ['e1', 'e2'] } }],
     office_pages_seiten: [{ project_id: P, titel: 'Haus Test', bereiche: { kosten: false, modell: false }, terminplan_id: 'i1', updated_at: '2026-12-17' }],
     office_pages_staende: [{ project_id: P, titel: 'Vorentwurf', art: 'praesentation', datum: '2026-09-22', fuer_bauherr: true, fuer_fachplanung: false, veroeffentlicht: true }],
@@ -212,8 +216,12 @@ test('Produkte, Hersteller, Mustermappe und Pages: was im Projekt verwendet, ang
   const mm = await W.werkzeugLesen(sb, { werkzeug: 'mustermappe', project: 'T-01' }, deps);
   assert.equal(mm.mappen[0].titel, 'Mustermappe Bodenbeläge');
   assert.equal(mm.mappen[0].offen, 1);
-  assert.deepEqual(mm.mappen[0].punkte.map(p => [p.vorlage, p.status, p.entscheidung || '']), [['01', 'entschieden', 'A · Eiche'], ['02', 'offen', '']], 'Nummer wie in den Entscheidungsvorlagen');
-  assert.deepEqual(mm.mappen[0].punkte[0].varianten, [{ id: 'A', name: 'Eiche', kennwert: '89 €/m²' }, { id: 'B', name: 'Linoleum' }]);
+  assert.deepEqual(mm.mappen[0].punkte.map(p => [p.nr, p.status, p.entscheidung || '']), [['E-04', 'entschieden', 'A: Eiche'], ['E-05', 'offen', '']], 'Nummer wie in der Entscheidungsliste');
+  assert.deepEqual(mm.mappen[0].punkte[0].varianten, [
+    { id: 'A', name: 'Eiche Landhausdiele', kennwert: '89 €/m²', kennwerte: ['Rutschhemmung: R9', 'Stärke: 14 mm'], anforderungen: '1 von 2 erfüllt; nicht: R10' },
+    { id: 'B', name: 'Linoleum', kennwerte: ['Rutschhemmung: R10', 'Stärke: 2,5 mm'], anforderungen: '2 von 2 erfüllt' }], 'Kennwerte der Mappe, sonst der Bibliothek');
+  assert.equal(mm.mappen[0].punkte[0].anforderungen, 'R10 · Aufbau ≤ 15 mm');
+  assert.deepEqual(mm.mappen[0].punkte[0].in_kostenberechnung, { am: '2026-12-20', variante: 'A', kennwert: '89 €/m²' });
   const pg = await W.werkzeugLesen(sb, { werkzeug: 'pages', project: 'T-01' }, deps);
   assert.equal(pg.seite.bereiche.kosten, false, 'Kosten nur, wenn eingeschaltet');
   assert.equal(pg.seite.bereiche.plaene, true);

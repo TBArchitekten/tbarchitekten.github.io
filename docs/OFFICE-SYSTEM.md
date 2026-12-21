@@ -148,7 +148,7 @@ Im Projektwissen selbst stehen nur Beschlüsse der Projektleitung zur eigenen Pl
 
 **Wohin die Kosten gehen**
 - In den Bauzeitenplan (Gewerke, BGF).
-- In die Mustermappe (Mengen, Kennwerte).
+- In die Mustermappe (Mengen, Kennwerte); zurück kommt der Kennwert der entschiedenen Variante.
 - In den Phasenwechsel (Kostenstand).
 
 In Pages stehen freigegebene Kostenstände: als PDF mit Summen oder, seit 21.12.2026, direkt aus der Kostenberechnung (ein festgehaltener Stand mit Summen je Kostengruppe der 1. Ebene). Planstände kommen auf Knopfdruck in die Liste «Ausgaben»; Entscheidungen und Planstände schlägt das Office für den Verlauf vor.
@@ -177,7 +177,8 @@ In Pages stehen freigegebene Kostenstände: als PDF mit Summen oder, seit 21.12.
 - Je Themenpaket Seiten A3 quer, zum Präsentieren im Bemusterungstermin.
 - Jede Position hat Varianten aus der Produktbibliothek und wird eine Entscheidung in der Entscheidungsliste.
 - Mengen und Kennwerte kommen aus der Kostenberechnung.
-- Was entschieden ist, geht noch nicht von selbst zurück in die Kostenberechnung: die Schritte 3 (Anforderungen prüfen) und 4 (Kostenberechnung aus dem Entschiedenen) sind nicht gebaut.
+- Anforderungen prüfen: nur im Büro sichtbar, je Anforderung und Variante erfüllt, nicht erfüllt, von Hand prüfen oder keine Angabe; feste Regeln mit den Kennwerten, ohne KI.
+- Nach der Entscheidung: «In die Kostenberechnung übernehmen» bringt den Kennwert der gewählten Variante in die verknüpfte Position, mit der Entscheidung als Fundstelle; vorher hält die Kostenberechnung ihren Stand fest.
 
 **Produktbibliothek**
 - Produkte mit Datenblättern, Preisen mit Herkunft und Kennwerten aus dem Datenpool.
@@ -312,7 +313,7 @@ Er schreibt von sich aus nur in den eigenen Kontaktzeiten.
   - Kostenberechnung: Summe, Kostengruppen, was fehlt, die Positionen einer Kostengruppe;
   - Kostenvergleich: Bieter, Summen, Rang;
   - Vergabe: LV mit Kostenkontrolle, Angebote, Termine, Vorschlag;
-  - Produkte und Hersteller des Projekts, Mustermappe, Pages;
+  - Produkte und Hersteller des Projekts; Mustermappe mit Kennwerten und dem Abgleich der Anforderungen je Variante; Pages;
   - Controlling nur mit Zugang: Honorar, Leistungsstand, Zahlungen.
 - Die Änderungen in Planner, Terminplan, Listen, Desktop, Kostenberechnung, Kostenvergleich, Vergabe und Produkten (Projekt-Ereignisse, 180 Tage).
 - Die Hinweise von «Fristen prüfen».
@@ -401,7 +402,6 @@ Zeiten in Winterzeit.
 
 ## Was das Office noch nicht kann
 
-- **Mustermappe:** Entschiedenes geht noch nicht zurück in die Kostenberechnung.
 - **Pages:** Entscheidungen und Fragen an die Bauherrschaft, Bauablauf und Modellansicht fehlen.
 - **Bibliotheken:** Dot und der Musterabgleich kennen nur die Bibliothek LPH 3. Aufgaben aus einer Bibliothek mit einem Klick anlegen fehlt. Das alte Kostenarchiv wird noch nicht im Browser eingelesen.
 - **Muster:** für LPH 1, 2, 4 und 9 gibt es noch keine.

@@ -69,14 +69,15 @@ insert into public.office_produkt_preise(produkt_id,art,betrag,einheit,stand,pro
 insert into public.office_hersteller_kontakte(hersteller_id,projekt_id,person_id,art,datum,notiz) values
  ('f1000000-0000-4000-8000-0000000000e1','e1000000-0000-4000-8000-0000000000e1','a1000000-0000-4000-8000-0000000000a1','muster','2026-11-18','Muster bis KW 48');
 
--- Mustermappe: eine Mappe mit zwei Positionen, eine entschieden.
+-- Mustermappe: eine Mappe (Entscheidungsvorlage) mit zwei Positionen (Zeilen der Entscheidungsliste), eine entschieden.
 insert into public.office_projektdokumente(id,project_id,art,owner_id) values
- ('f1000000-0000-4000-8000-0000000000f1','e1000000-0000-4000-8000-0000000000e1','entscheidungsvorlagen','a1000000-0000-4000-8000-0000000000a1');
+ ('f1000000-0000-4000-8000-0000000000f1','e1000000-0000-4000-8000-0000000000e1','entscheidungsvorlagen','a1000000-0000-4000-8000-0000000000a1'),
+ ('f1000000-0000-4000-8000-0000000000f5','e1000000-0000-4000-8000-0000000000e1','entscheidungsliste','a1000000-0000-4000-8000-0000000000a1');
 insert into public.office_projektdokument_zeilen(id,dokument_id,nr,daten,created_by) values
- ('f1000000-0000-4000-8000-0000000000f2','f1000000-0000-4000-8000-0000000000f1',1,
-  '{"thema":"Boden Flure","status":"entschieden","entscheidung":"A · Eiche","entschieden_am":"2026-12-02","muster":{"code":"BO-01"},"optionen":[{"id":"A","text":"Eiche","kennwert":"89 €/m²"},{"id":"B","text":"Linoleum"}]}',
+ ('f1000000-0000-4000-8000-0000000000f2','f1000000-0000-4000-8000-0000000000f5',1,
+  '{"thema":"Boden Flure","status":"entschieden","entscheidung":"A: Eiche","entschieden_am":"2026-12-02","entscheider":"Bauherrschaft","muster":{"code":"BO-01","anforderungen":"R10 · Aufbau ≤ 15 mm"},"optionen":[{"id":"A","text":"Eiche","kennwert":"89 €/m²","muster_produkt":{"name":"Eiche Landhausdiele","merkmale":[{"feld":"Rutschhemmung","wert":"R10"},{"feld":"Stärke","wert":"14 mm"}]}},{"id":"B","text":"Linoleum"}]}',
   'a1000000-0000-4000-8000-0000000000a1'),
- ('f1000000-0000-4000-8000-0000000000f3','f1000000-0000-4000-8000-0000000000f1',2,
+ ('f1000000-0000-4000-8000-0000000000f3','f1000000-0000-4000-8000-0000000000f5',2,
   '{"thema":"Boden Bäder","status":"offen","frage":"Welche Fliese?","optionen":[{"id":"A","text":"Feinsteinzeug"}]}','a1000000-0000-4000-8000-0000000000a1'),
  ('f1000000-0000-4000-8000-0000000000f4','f1000000-0000-4000-8000-0000000000f1',3,
   '{"form":"mustermappe","titel":"Mustermappe Bodenbeläge","themenpaket":"Bodenbeläge","status":"vorgelegt","punkte":["f1000000-0000-4000-8000-0000000000f2","f1000000-0000-4000-8000-0000000000f3"]}',

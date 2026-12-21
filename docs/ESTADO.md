@@ -66,7 +66,7 @@ TBA Office ist die interne Seite von Titus Bernhard Architekten (GitHub Pages, �
 **Produkte und Hersteller**
 - Produktbibliothek (`produktbibliothek.html`): Produkte mit Datenblättern, Preisen mit Herkunft, Verwendung im Projekt (Code), Kennwerte aus eigenen Projekten; «Unterlagen hochladen» (bis 12 Dateien, `office-produkt-ai`), erst «übernehmen» speichert.
 - Herstellerkatalog (`herstellerkatalog.html`): Firmen, Kontakte in Projekten, verknüpft mit den Produkten.
-- Mustermappe (`projektdokumente.html?werkzeug=mustermappe`, `mustermappe-kern.js`): je Themenpaket A3 quer auf dem TBA-Raster, Präsentieren im Bemusterungstermin, Freigabe in die Bibliothek.
+- Mustermappe (`projektdokumente.html?werkzeug=mustermappe`, `mustermappe-kern.js`): je Themenpaket A3 quer auf dem TBA-Raster, Präsentieren im Bemusterungstermin, Freigabe in die Bibliothek. Seit 20.12.2026 auch die Schritte 3 und 4: Anforderungen der Position gegen die Kennwerte der Varianten (nur im Büro, feste Regeln, `anforderungen-kern.js`) und «In die Kostenberechnung übernehmen» (Kennwert der gewählten Variante in die verknüpfte oder gewählte Position, Fundstelle die Entscheidung, Stand vorher festgehalten; `projektdokumente-zahlen.js` `entscheidungInKobe`/`inKobe`).
 
 **Assistent** (je Person, Motor aus Window, Profil `office`)
 - Chat mit Avatar in 3D (Einstellungen in «Mein Assistent»: Name, Aussehen, Arbeitsweise, Kontaktzeiten, gemerkte Seiten; `docs/OFFICE-AVATAR.md`). Sprachgespräch im Chat (`app/live/voice-chat.js`).
