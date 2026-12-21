@@ -456,6 +456,17 @@ function optionenAenderung(alt,neu){
 function belegText(o){
   return [s(o?.kennwert_beleg).trim()&&'Kennwert: '+s(o.kennwert_beleg).trim(),s(o?.menge_beleg).trim()&&'Menge: '+s(o.menge_beleg).trim(),s(o?.quelle).trim()].filter(Boolean).join('; ');
 }
+// Fassung einer Variante (21.12.2026): was die Bauherrschaft in Pages sieht und wählt (Beschreibung, Produkt, Kennwert,
+// Menge, Betrag, Folgen), ohne Belege und Quellen. Gleiche Rechnung wie fassungVon in
+// supabase/functions/_office/entscheidung-fassung.mjs (Tür und Leser); ein Test prüft, dass beide gleich rechnen. Eine
+// Wahl in Pages gilt nur, solange die gewählte Variante diese Fassung hat.
+const FASSUNG_FELDER=['text','produkt','produkt_id','kennwert','menge','betrag','kosten','termine','qualitaet','genehmigung'];
+function fassungVon(o){
+  const bytes=new TextEncoder().encode(JSON.stringify(FASSUNG_FELDER.map(k=>(o?.[k]===null||o?.[k]===undefined?'':String(o[k])).replace(/\s+/g,' ').trim())));
+  let h=0xcbf29ce484222325n;
+  for(const b of bytes){h^=BigInt(b);h=(h*0x100000001b3n)&0xffffffffffffffffn}
+  return h.toString(16).padStart(16,'0');
+}
 function fundstellenText(o){
   return [s(o?.kennwert_quelle).trim()&&'Kennwert: '+s(o.kennwert_quelle).trim(),s(o?.menge_quelle).trim()&&'Menge: '+s(o.menge_quelle).trim(),s(o?.quelle).trim()].filter(Boolean).join(' · ');
 }
@@ -942,5 +953,5 @@ return Object.freeze({DISZIPLINEN,RUNDEN,STATUS_KLAERUNG,STATUS_ENTSCHEIDUNG,JA_
   istEntscheidungspunkt,ohneBestaetigung,optionenText,folgenText,empfehlungText,nummer,zellText,feldName,zaehle,zusammenfassung,passt,filtere,themen,
   zaehleFilter,wartendeEntscheidungspunkte,entscheidungAusKlaerung,aufgabeAusKlaerung,zusammenfuehren,geaenderteFelder,vorschlagErlaubt,
   ohneEntscheidung,pruefe,wortDiff,aenderungText,betragVon,mehrkosten,vorlageInhalt,vorlageBloecke,optionenZusammen,optionenAenderung,
-  belegText,fundstellenText});
+  belegText,fundstellenText,fassungVon});
 });

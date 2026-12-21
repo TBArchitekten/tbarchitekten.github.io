@@ -4,6 +4,8 @@
 // Bereichen. Kosten nur als freigegebener Stand und nur, wenn der Bereich «kosten» ausdrücklich eingeschaltet ist.
 // Entscheidungen (21.12.2026) nur für die Bauherrschaft, nur «vorgelegte» und nur, wenn «entscheidungen» eingeschaltet ist.
 
+import {fassungVon,variantenDaten,FASSUNG_MUSTER} from "../_office/entscheidung-fassung.mjs";
+export {fassungVon};
 export const PAGES_URL="https://mmrteayudgywutghpdev.supabase.co";
 export const PAGES_KEY="sb_publishable_P4lOIuijwNF7oleGDoeAuQ_7OLJOaGV";
 export const SICHT_AUS_AUDIENZ={bauherren:"bauherr",fachplaner:"fachplanung",tba:"buero_lesen"};
@@ -130,25 +132,39 @@ export function entscheidungenAus({sicht,seite,dokumente=[],zeilen=[],wahlen=[]}
     return {id:z.id,nr:nummerText(z.nr),thema:kurz(d.thema,200),frage:kurz(d.frage,1500),
       optionen:variantenVon(d).map(o=>({id:kurz(o.id,20),text:kurz(o.text,800),produkt:kurz(o.produkt,200),kennwert:kurz(o.kennwert,60),
         menge:kurz(o.menge,60),betrag:kurz(o.betrag,60),kosten:kurz(o.kosten,400),termine:kurz(o.termine,400),qualitaet:kurz(o.qualitaet,400),
-        genehmigung:kurz(o.genehmigung,400),beleg:belegText(o).slice(0,500)})),
+        genehmigung:kurz(o.genehmigung,400),beleg:belegText(o).slice(0,500),fassung:fassungVon(o)})),
       empfehlung:kurz(d.empfehlung,200),begruendung:kurz(d.begruendung,1500),bis:isoTag(d.bis),vorgelegt_am:isoTag(d.vorgelegt_am),
-      wahl:w?{variante:kurz(w.variante,20),text:kurz(w.variante_text,500),wer:kurz(w.wer,200),am:w.am||null}:null};
+      wahl:w?{variante:kurz(w.variante,20),text:kurz(w.variante_text,500),wer:kurz(w.wer,200),am:w.am||null,aktuell:wahlAktuell(d,w)}:null};
   }).sort((a,b)=>(a.bis||"9999").localeCompare(b.bis||"9999")||a.nr.localeCompare(b.nr));
 }
-// Darf diese Person diese Variante wählen? null = ja, sonst der Grund (für die Aktion «waehlen»).
-/** @param {{sicht:string,seite:any,dokument:any,zeile:any,projekt:string,variante:string}} a */
-export function wahlPruefen({sicht,seite,dokument,zeile,projekt,variante}){
+// Gilt eine Wahl noch? Nur, wenn die gewählte Variante noch genau so vorliegt wie beim Wählen (gleiche Fassung).
+// Ändert das Büro Produkt, Preis, Beschreibung oder Folgen, ist die Wahl eine frühere Rückmeldung; ohne Änderung bleibt
+// sie erhalten. Wahlen ohne Fassung gelten nie als aktuell.
+/** @param {any} daten @param {any} w */
+export function wahlAktuell(daten,w){
+  const f=txt(w?.fassung);if(!FASSUNG_MUSTER.test(f))return false;
+  const o=variantenVon(daten).find(x=>kurz(x.id,20)===kurz(w?.variante,20));
+  return !!o&&fassungVon(o)===f;
+}
+// Darf diese Person diese Variante wählen? null = ja, sonst der Grund (für die Aktion «waehlen»). Die Seite schickt die
+// Fassung mit, die sie gezeigt hat: hat das Büro die Variante seitdem geändert, wird nichts gespeichert
+// («fassung_geaendert»), auch nicht bei einer Seite, die vor der Änderung geöffnet wurde.
+/** @param {{sicht:string,seite:any,dokument:any,zeile:any,projekt:string,variante:string,fassung?:string}} a */
+export function wahlPruefen({sicht,seite,dokument,zeile,projekt,variante,fassung}){
   if(sicht!=="bauherr")return "not_allowed";
   if(!bereichAn(seite,"entscheidungen",sicht))return "not_found";
   if(!zeile||!dokument||dokument.id!==zeile.dokument_id||dokument.project_id!==projekt||dokument.art!=="entscheidungsliste")return "not_found";
   if(zeile.daten?.status!=="vorgelegt")return "not_open";
   const v=kurz(variante,21);
-  return v&&v.length<=20&&variantenVon(zeile.daten).some(o=>kurz(o.id,20)===v)?null:"invalid_option";
+  const o=v&&v.length<=20?variantenVon(zeile.daten).find(x=>kurz(x.id,20)===v):null;
+  if(!o)return "invalid_option";
+  return fassungVon(o)===txt(fassung)?null:"fassung_geaendert";
 }
-// Was von einer Wahl gespeichert wird: die Variante, ihr Text in diesem Moment und wer gewählt hat.
+// Was von einer Wahl gespeichert wird: die Variante, ihr Text und ihre Fassung in diesem Moment, was genau vorgelegt war
+// (Nachweis), und wer gewählt hat.
 /** @param {{zeile:any,variante:string,wer:string}} a */
 export function wahlEintrag({zeile,variante,wer}){
   const v=kurz(variante,20),o=variantenVon(zeile?.daten).find(x=>kurz(x.id,20)===v);
   const text=[kurz(o?.text,500),kurz(o?.produkt,200)].filter(Boolean).join(" · ").slice(0,500);
-  return {variante:v,variante_text:text||null,wer:kurz(wer,200)||"Bauherrschaft"};
+  return {variante:v,variante_text:text||null,wer:kurz(wer,200)||"Bauherrschaft",fassung:o?fassungVon(o):null,variante_daten:o?variantenDaten(o):null};
 }

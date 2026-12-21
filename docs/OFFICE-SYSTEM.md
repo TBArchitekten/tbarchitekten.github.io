@@ -268,7 +268,7 @@ Woraus sie besteht:
 - **Planstände** aus dem Desktop (Ordner «Pages»): Präsentation, Vorabzug (VA), Freigabe (a, b, c), mit Fassungen je Plan und Vergleich.
 - **Dokumente, Bilder und Videos** (in Alben) und ein Modell aus dem Desktop.
 - **Kostenstände** als PDF mit Summen, von Hand freigegeben.
-- **Entscheidungen** «vorgelegt» aus der Entscheidungsliste, nur für die Bauherrschaft und nur eingeschaltet. Ihre Wahl steht in der Liste als «Bauherr wählt B am …»; «entschieden» setzt die Projektleitung.
+- **Entscheidungen** «vorgelegt» aus der Entscheidungsliste, nur für die Bauherrschaft und nur eingeschaltet. Ihre Wahl steht in der Liste als «Bauherr wählt B am …»; «entschieden» setzt die Projektleitung. Sie gilt nur für die vorgelegte Fassung der Variante.
 - **Von Hand:** Verlauf, Kontakt (Büro, Personen), Links (z. B. ein 360°-Rundgang), Titel- und Startbilder.
 - **Claude** kann eine Seite über einen Import mit einmaligem Schlüssel füllen.
 

@@ -6,7 +6,8 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {sichtbar,bereichAn,filtern,termineAus,dateiFreigegeben,kleinPfad,downloadName,startbilderAus,entscheidungenAus,wahlPruefen,wahlEintrag,belegText,
-  BEREICHE,NUR_EINGESCHALTET} from '../supabase/functions/pages-tuer/logik.mjs';
+  BEREICHE,NUR_EINGESCHALTET,fassungVon,wahlAktuell} from '../supabase/functions/pages-tuer/logik.mjs';
+import * as FASSUNG from '../supabase/functions/_office/entscheidung-fassung.mjs';
 import {pfadErlaubt,pruefePfade,schluesselForm,sha256Hex} from '../supabase/functions/pages-import/core.mjs';
 
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
@@ -123,7 +124,7 @@ test('Migration der Startbilder: nur eine Spalte ergänzt, höchstens zwölf; di
 test('Seite: Gestaltung aus den Tokens, nur öffentliche Schlüssel, Anmeldung nach Adresse, Kosten nur freigegeben',()=>{
   const html=read('pages/index.html'),js=read('pages/pages.js'),css=read('pages/pages.css'),tuer=read('supabase/functions/pages-tuer/index.ts');
   assert.match(html,/<link rel="stylesheet" href="\.\.\/shared\/minds-design-tokens\.css\?v=\d+">\n  <link rel="stylesheet" href="pages\.css\?v=\d+">/);
-  assert.match(html,/<script src="\.\.\/office-config\.js\?v=1"><\/script>\n<script src="\.\.\/shared\/supabase-client\.js\?v=office4"><\/script>\n<script src="\.\.\/kosten-rechnen\.js\?v=office6"><\/script>\n<script src="\.\.\/projekt-hub-kern\.js\?v=office4"><\/script>\n<script src="\.\.\/projektdokumente-kern\.js\?v=office7"><\/script>\n<script src="pages\.js\?v=\d+"><\/script>/);
+  assert.match(html,/<script src="\.\.\/office-config\.js\?v=1"><\/script>\n<script src="\.\.\/shared\/supabase-client\.js\?v=office4"><\/script>\n<script src="\.\.\/kosten-rechnen\.js\?v=office6"><\/script>\n<script src="\.\.\/projekt-hub-kern\.js\?v=office4"><\/script>\n<script src="\.\.\/projektdokumente-kern\.js\?v=office8"><\/script>\n<script src="pages\.js\?v=\d+"><\/script>/);
   // Büro mit dem Client des Office: in der iPhone-App die Sitzung der App über die Brücke, nie von Pages abgemeldet
   assert.match(js,/const office=window\.MINDS_SUPABASE\|\|window\.supabase\.createClient\(CFG\.url,CFG\.key,\{auth:auth\(CFG\.storageKey\)\}\);\nconst BRUECKE=!!window\.WINDOW_NATIVE\?\.available;/);
   assert.match(js,/\$\('#abmelden'\)\.addEventListener\('click',async\(\)=>\{if\(BRUECKE&&konto\?\.art==='office'\)return;/);
@@ -227,8 +228,10 @@ const EZ=(id,nr,status,extra={})=>({id,dokument_id:'d1',nr,daten:{status,thema:'
     {id:'B',text:'Terrazzo',kennwert:'320 €/m²',menge:'100 m²',quelle:'Angebot vom 01.12.',termine:'+3 Wochen'},{id:'C',text:'  '}],...extra}});
 const EZEILEN=[EZ('z1',1,'vorgelegt'),EZ('z2',2,'vorbereitet'),EZ('z3',3,'entschieden',{entscheidung:'B: Terrazzo',entscheider:'Bauherrschaft',entschieden_am:'2026-12-01'}),
   {...EZ('z4',4,'vorgelegt'),dokument_id:'d2'}];
-const EWAHLEN=[{zeile_id:'z1',variante:'A',variante_text:'Parkett',wer:'Frau Muster',am:'2026-12-20T10:00:00Z'},
-  {zeile_id:'z1',variante:'B',variante_text:'Terrazzo',wer:'Herr Muster',am:'2026-12-21T09:00:00Z'}];
+// Fassungen der Varianten A und B, so wie sie vorgelegt sind (Befund von Dot, 21.12.2026: die Wahl gilt der Fassung).
+const FA=fassungVon(EZ('z1',1,'vorgelegt').daten.optionen[0]),FB=fassungVon(EZ('z1',1,'vorgelegt').daten.optionen[1]);
+const EWAHLEN=[{zeile_id:'z1',variante:'A',variante_text:'Parkett',wer:'Frau Muster',am:'2026-12-20T10:00:00Z',fassung:FA},
+  {zeile_id:'z1',variante:'B',variante_text:'Terrazzo',wer:'Herr Muster',am:'2026-12-21T09:00:00Z',fassung:FB}];
 
 test('Entscheidungen: Schalter aus, bis man ihn einschaltet; nur «vorgelegt», nur Bauherrschaft und Büro; nie Fundstellen oder Internes',()=>{
   assert.ok(BEREICHE.includes('entscheidungen')&&NUR_EINGESCHALTET.has('entscheidungen')&&NUR_EINGESCHALTET.has('kosten'));
@@ -245,7 +248,9 @@ test('Entscheidungen: Schalter aus, bis man ihn einschaltet; nur «vorgelegt», 
   assert.deepEqual(e.optionen.map(o=>o.id),['A','B'],'eine Variante ohne Text fällt weg');
   assert.equal(e.optionen[0].beleg,'Kennwert: BKI 2024; Menge: Kostenberechnung');
   assert.equal(e.optionen[1].beleg,'Angebot vom 01.12.');assert.equal(e.optionen[1].termine,'+3 Wochen');
-  assert.deepEqual(e.wahl,{variante:'B',text:'Terrazzo',wer:'Herr Muster',am:'2026-12-21T09:00:00Z'},'die neueste Wahl gilt');
+  assert.deepEqual(e.wahl,{variante:'B',text:'Terrazzo',wer:'Herr Muster',am:'2026-12-21T09:00:00Z',aktuell:true},'die neueste Wahl gilt (Kontrollfall: nichts geändert)');
+  for(const o of e.optionen)assert.match(o.fassung,/^[0-9a-f]{16}$/,'jede Variante trägt ihre Fassung');
+  assert.equal(e.optionen[1].fassung,FB);
   const json=JSON.stringify(l);
   for(const x of ['kennwert_quelle','menge_quelle','Fremdprojekt','Zeile','kobe_ref','pos-1','produkt_id','prod-1','herkunft','Klärungsliste','anlass',
     'Notiz nur','annahme','fundstelle','Protokoll','_romy','entscheider','entschieden'])assert.ok(!json.includes(x),'nicht ausgeben: '+x);
@@ -255,7 +260,7 @@ test('Entscheidungen: Schalter aus, bis man ihn einschaltet; nur «vorgelegt», 
 
 test('Entscheidungen: wählen darf nur die Bauherrschaft, nur eine Variante einer vorgelegten Entscheidung dieses Projekts',()=>{
   const zeile=EZ('z1',1,'vorgelegt'),dok=DOKS[0],an={bereiche:{entscheidungen:true}};
-  const ok={sicht:'bauherr',seite:an,dokument:dok,zeile,projekt:'p1',variante:'B'};
+  const ok={sicht:'bauherr',seite:an,dokument:dok,zeile,projekt:'p1',variante:'B',fassung:FB};
   assert.equal(wahlPruefen(ok),null);
   assert.equal(wahlPruefen({...ok,sicht:'fachplanung'}),'not_allowed');
   assert.equal(wahlPruefen({...ok,sicht:'buero'}),'not_allowed','das Büro trägt im Office ein, nicht in Pages');
@@ -269,8 +274,57 @@ test('Entscheidungen: wählen darf nur die Bauherrschaft, nur eine Variante eine
   assert.equal(wahlPruefen({...ok,variante:'C'}),'invalid_option','Variante ohne Text');
   assert.equal(wahlPruefen({...ok,variante:'Z'}),'invalid_option');
   assert.equal(wahlPruefen({...ok,variante:'A'.repeat(21)}),'invalid_option');
-  assert.deepEqual(wahlEintrag({zeile,variante:'A',wer:'  Frau Muster '}),{variante:'A',variante_text:'Parkett · Eiche geölt',wer:'Frau Muster'});
-  assert.deepEqual(wahlEintrag({zeile,variante:'B',wer:''}),{variante:'B',variante_text:'Terrazzo',wer:'Bauherrschaft'});
+  assert.deepEqual(wahlEintrag({zeile,variante:'A',wer:'  Frau Muster '}),{variante:'A',variante_text:'Parkett · Eiche geölt',wer:'Frau Muster',fassung:FA,
+    variante_daten:{text:'Parkett',produkt:'Eiche geölt',kennwert:'180 €/m²',menge:'100 m²',kosten:'Basis'}},'Nachweis ohne Belege, Quellen und Verweise');
+  assert.deepEqual(wahlEintrag({zeile,variante:'B',wer:''}),{variante:'B',variante_text:'Terrazzo',wer:'Bauherrschaft',fassung:FB,
+    variante_daten:{text:'Terrazzo',kennwert:'320 €/m²',menge:'100 m²',termine:'+3 Wochen'}});
+});
+
+// Befund von Dot (21.12.2026): «Die Wahl an den vorgelegten Stand binden, nicht nur an den Buchstaben. Ändert sich Produkt
+// oder Preis, bisherige Rückmeldung als historisch anzeigen und B erneut wählbar machen. Auch bei einer vor der Änderung
+// geöffneten Seite keine Wahl für den neuen Stand speichern. Kontrollfall: Ohne Änderung bleibt die Wahl erhalten.»
+test('Entscheidungen: die Wahl gilt der vorgelegten Fassung, nicht nur dem Buchstaben',()=>{
+  const dok=DOKS[0],an={bereiche:{entscheidungen:true}};
+  const mitB=b=>{const z=EZ('z1',1,'vorgelegt');z.daten.optionen[1]={...z.daten.optionen[1],...b};return z};
+  const ok={sicht:'bauherr',seite:an,dokument:dok,projekt:'p1',variante:'B'};
+  // Kontrollfall: nichts geändert → die Wahl gilt, und dieselbe Fassung lässt sich wählen.
+  assert.equal(wahlAktuell(mitB({}).daten,EWAHLEN[1]),true);
+  assert.equal(wahlPruefen({...ok,zeile:mitB({}),fassung:FB}),null);
+  // Was nur Belege und Leerraum betrifft, ändert nicht, was gewählt wurde.
+  for(const b of [{quelle:'Angebot vom 05.12.'},{kennwert_beleg:'BKI 2025'},{kennwert_quelle:'andere Zeile'},{text:'  Terrazzo '},{menge:'100  m²'}]){
+    assert.equal(wahlAktuell(mitB(b).daten,EWAHLEN[1]),true,JSON.stringify(b));
+    assert.equal(wahlPruefen({...ok,zeile:mitB(b),fassung:FB}),null,JSON.stringify(b));
+  }
+  // Produkt, Preis, Beschreibung oder Folgen geändert → frühere Wahl; eine vorher geöffnete Seite speichert nichts.
+  for(const b of [{text:'Terrazzo, geschliffen'},{produkt:'Terrazzo hell'},{produkt_id:'prod-9'},{kennwert:'350 €/m²'},{menge:'120 m²'},{betrag:'40.000 €'},
+    {kosten:'teurer'},{termine:'+4 Wochen'},{qualitaet:'fugenlos'},{genehmigung:'keine'}]){
+    const z=mitB(b);
+    assert.equal(wahlAktuell(z.daten,EWAHLEN[1]),false,JSON.stringify(b));
+    assert.equal(wahlPruefen({...ok,zeile:z,fassung:FB}),'fassung_geaendert','alte Seite: '+JSON.stringify(b));
+    const neu=fassungVon(z.daten.optionen[1]);assert.notEqual(neu,FB);
+    assert.equal(wahlPruefen({...ok,zeile:z,fassung:neu}),null,'die neue Fassung ist wieder wählbar');
+    const l=entscheidungenAus({sicht:'bauherr',seite:an,dokumente:DOKS,zeilen:[z],wahlen:EWAHLEN});
+    assert.equal(l[0].wahl.aktuell,false,'als frühere Rückmeldung');assert.equal(l[0].wahl.variante,'B');assert.equal(l[0].optionen[1].fassung,neu);
+  }
+  // Ohne Fassung (oder unlesbar) gilt eine Wahl nie; eine gelöschte Variante auch nicht.
+  assert.equal(wahlAktuell(mitB({}).daten,{...EWAHLEN[1],fassung:null}),false);
+  assert.equal(wahlAktuell(mitB({}).daten,{...EWAHLEN[1],fassung:'XYZ'}),false);
+  assert.equal(wahlAktuell(mitB({}).daten,{...EWAHLEN[1],variante:'D'}),false);
+  assert.equal(wahlPruefen({...ok,zeile:mitB({})}),'fassung_geaendert','ohne Fassung keine Wahl');
+  assert.equal(wahlPruefen({...ok,zeile:mitB({}),fassung:FA}),'fassung_geaendert','die Fassung einer anderen Variante passt nicht');
+});
+
+test('Entscheidungen: Tür, Leser und Office rechnen die Fassung gleich',()=>{
+  const PK=createRequire(import.meta.url)('../projektdokumente-kern.js');
+  const proben=[{},{id:'A'},{text:'Parkett'},{text:'Ä ß € 😀',produkt:'Eiche'},{text:' a  b ',kennwert:'180 €/m²',menge:'100 m²'},{betrag:'32.000,00 €',kosten:'+',termine:'x'},
+    {qualitaet:'q',genehmigung:'g',produkt_id:'p'},{text:null,produkt:undefined,menge:0},{text:'x'.repeat(5000)}];
+  for(const o of proben){
+    assert.equal(PK.fassungVon(o),FASSUNG.fassungVon(o),JSON.stringify(o).slice(0,80));
+    assert.equal(fassungVon(o),FASSUNG.fassungVon(o));
+    assert.match(FASSUNG.fassungVon(o),FASSUNG.FASSUNG_MUSTER);
+  }
+  assert.notEqual(FASSUNG.fassungVon({text:'a'}),FASSUNG.fassungVon({produkt:'a'}),'das Feld zählt, nicht nur der Text');
+  assert.equal(FASSUNG.fassungVon({text:'a',quelle:'1',kennwert_beleg:'2'}),FASSUNG.fassungVon({text:'a'}),'Belege zählen nicht');
 });
 
 test('Entscheidungen: Beleg wie in der Entscheidungsvorlage (Kern der Projektdokumente)',()=>{
@@ -291,7 +345,15 @@ test('Entscheidungen: eigene Tabelle der Wahlen mit RLS, schreiben nur die Tür,
   assert.match(m,/exception when others then\n    raise warning 'office_ereignis_pages_wahl: %', sqlerrm;/,'ein Fehler beim Ereignis hält die Wahl nie auf');
   const tuer=read('supabase/functions/pages-tuer/index.ts');
   assert.match(tuer,/if\(k\.art!=="pages"\)return \{status:403,body:\{error:"not_allowed"\}\};/,'nur Konten von Pages wählen');
-  assert.match(tuer,/const fehler=wahlPruefen\(\{sicht:zugang\.sicht,seite:se,dokument:d,zeile:z,projekt:pid,variante\}\);/);
+  assert.match(tuer,/const fehler=wahlPruefen\(\{sicht:zugang\.sicht,seite:se,dokument:d,zeile:z,projekt:pid,variante,fassung\}\);/);
+  assert.match(tuer,/!\/\^\[0-9a-f\]\{16\}\$\/\.test\(f\)\)return new Response\(JSON\.stringify\(\{error:"invalid_input"\}\)/,'die Seite muss die Fassung schicken');
+  assert.match(tuer,/if\(letzte\?\.variante!==eintrag\.variante\|\|letzte\?\.fassung!==eintrag\.fassung\)\{/,'dieselbe Variante in neuer Fassung ist eine neue Wahl');
+  assert.match(tuer,/select\("zeile_id,variante,variante_text,wer,am,fassung"\)/);
+  // Die zweite Migration fügt nur hinzu.
+  const m2=read('supabase/migrations/20261221100000_office_pages_wahlen_fassung.sql'),ohne2=m2.replace(/--.*$/gm,'');
+  assert.match(m2,/add column fassung text check \(fassung is null or fassung ~ '\^\[0-9a-f\]\{16\}\$'\),/);
+  assert.match(m2,/add column variante_daten jsonb check \(variante_daten is null or jsonb_typeof\(variante_daten\) = 'object'\);/);
+  assert.doesNotMatch(ohne2,/\b(drop|truncate|delete|update|grant|revoke|policy)\b/i,'nur zwei neue Spalten, keine Rechte geändert');
   assert.match(tuer,/db\.from\("office_pages_wahlen"\)\.insert\(\{project_id:pid,zeile_id:zeileId,\.\.\.eintrag\}\)/);
   assert.doesNotMatch(tuer,/from\("office_projektdokument(e|_zeilen)"\)[^;]*\.(update|insert|upsert|delete)\(/,'die Tür ändert die Entscheidungsliste nie');
   assert.match(tuer,/\.eq\("daten->>status","vorgelegt"\)/);
@@ -303,12 +365,19 @@ test('Entscheidungen: Seite mit eigenem Bereich, Wahl mit Rückfrage; im Office 
   assert.match(js,/\['termine','Termine'\],\['entscheidungen','Entscheidungen'\],\['kosten','Kosten'\]/);
   assert.match(js,/const NUR_EIN=\['kosten','entscheidungen'\];/);
   assert.match(js,/entscheidungen:sicht==='bauherr'&&an\('entscheidungen'\)\?\(roh\.entscheidungen\|\|\[\]\):\[\],/,'Vorschau wie die Tür: nur die Bauherrschaft');
-  assert.match(js,/await tuer\('waehlen',\{projekt:projektId,zeile:zid,variante:vid\}\)/);
+  assert.match(js,/await tuer\('waehlen',\{projekt:projektId,zeile:zid,variante:vid,fassung:fassung\|\|''\}\)/);
+  assert.match(js,/data-wahl="\$\{esc\(e\.id\)\}\|\$\{esc\(o\.id\)\}\|\$\{esc\(o\.fassung\|\|''\)\}"/,'die Seite schickt die Fassung mit, die sie zeigt');
+  assert.match(js,/gewaehlt=aktuell&&w\.variante===o\.id/,'«Ihre Wahl» nur für die vorgelegte Fassung');
+  assert.match(js,/Ihre frühere Wahl: Variante/);assert.match(js,/Diese Variante hat das Büro inzwischen geändert\. Bitte sehen Sie sie sich noch einmal an\./);
   assert.match(js,/Ihre Wahl geht an das Büro\. Verbindlich wird die Entscheidung, wenn die Projektleitung sie einträgt/);
   assert.match(js,/'Bauherr wählt'/);
   assert.match(html,/<section id="v-entscheidungen" class="hidden ansicht"><div id="entscheidungen" class="lesbar"><\/div><\/section>/);
-  assert.match(pd,/sb\.from\('office_pages_wahlen'\)\.select\('zeile_id,variante,variante_text,wer,am'\)/);
-  assert.match(pd,/const t='Bauherr wählt '\+w\.variante\+' am '\+K\.datumLang/);
+  assert.match(pd,/sb\.from\('office_pages_wahlen'\)\.select\('zeile_id,variante,variante_text,wer,am,fassung'\)/);
+  assert.match(pd,/const t='Bauherr wählt '\+w\.variante\+' am '\+am;/);
+  assert.match(pd,/return !!o&&\/\^\[0-9a-f\]\{16\}\$\/\.test\(f\)&&K\.fassungVon\(o\)===f;/);
+  assert.match(pd,/const t='Frühere Wahl: '\+w\.variante\+' am '\+am;/);
+  assert.match(pd,/wo=w&&wahlGilt\(z,w\)&&!String\(d\.entscheidung\|\|''\)\.trim\(\)/,'eine frühere Wahl wird nicht vorgeschlagen');
+  assert.doesNotMatch(read('projektdokumente.css'),/^\.pd-wahl\{display:inline-block/m,'die Klasse der Projektwahl bleibt unberührt');
   assert.match(pd,/'Bauherrschaft \(Wahl in Pages'/,'der Dialog schlägt die Wahl vor; speichern muss die Projektleitung');
 });
 

@@ -251,7 +251,7 @@ async function ladeZeilen(){
   const [{data,error},vs,wa]=await Promise.all([
     sb.from('office_projektdokument_zeilen').select(ZEILE).in('dokument_id',ids).order('nr'),
     sb.from('office_projektdokument_vorschlaege').select(VORSCHLAG).in('dokument_id',ids).eq('status','offen').order('created_at'),
-    dokumente.entscheidungsliste?sb.from('office_pages_wahlen').select('zeile_id,variante,variante_text,wer,am').eq('project_id',projekt.id).order('am',{ascending:false}).limit(500):Promise.resolve({data:[]})]);
+    dokumente.entscheidungsliste?sb.from('office_pages_wahlen').select('zeile_id,variante,variante_text,wer,am,fassung').eq('project_id',projekt.id).order('am',{ascending:false}).limit(500):Promise.resolve({data:[]})]);
   if(error)throw error;
   vorschlaege=vs.error?[]:(vs.data||[]);
   wahlen=new Map();
@@ -812,11 +812,25 @@ function zelle(art,z,sp,vorschlag=false){
   return '<td class="pd-c pd-t-'+sp.typ+(romy?' pd-romy':'')+(vorschlag?' pd-vs-zelle':'')+'" data-z="'+z.id+'" data-k="'+sp.key+'">'+zellInhalt(art,z,sp)+(romy?'<span class="pd-r" title="von der KI vorgeschlagen und übernommen">KI</span>':'')+wahl+'</td>';
 }
 // «Bauherr wählt B am …»: kurz als Marke in der Zeile, lang im Detail und beim Eintragen der Entscheidung.
+// Gilt die Wahl der Bauherrschaft noch? Nur, solange die gewählte Variante dieselbe Fassung hat wie beim Wählen
+// (Befund von Dot, 21.12.2026: Produkt oder Preis geändert → frühere Rückmeldung, nicht mehr «Bauherr wählt»).
+function wahlGilt(z,w){
+  const v=String(w?.variante??'').trim().slice(0,20),f=String(w?.fassung||'');
+  const o=(Array.isArray(z.daten?.optionen)?z.daten.optionen:[]).find(x=>x&&String(x.id??'').trim().slice(0,20)===v);
+  return !!o&&/^[0-9a-f]{16}$/.test(f)&&K.fassungVon(o)===f;
+}
 function wahlHinweis(z,kurz){
   const w=wahlen.get(z.id);if(!w)return '';
-  const t='Bauherr wählt '+w.variante+' am '+K.datumLang(String(w.am||'').slice(0,10));
-  if(kurz)return '<span class="pd-wahl" title="'+esc('In Pages gemeldet'+(w.wer?' von '+w.wer:'')+(w.variante_text?': '+w.variante_text:''))+'">'+esc(t)+'</span>';
-  return '<p class="pd-wahl-text">'+esc(t)+(w.variante_text?' · '+esc(K.kurz(w.variante_text,120)):'')+(w.wer?' · '+esc(w.wer):'')+
+  const am=K.datumLang(String(w.am||'').slice(0,10));
+  if(!wahlGilt(z,w)){
+    const t='Frühere Wahl: '+w.variante+' am '+am;
+    const erkl='Die Bauherrschaft hatte in Pages '+w.variante+' gewählt'+(w.wer?' ('+w.wer+')':'')+'. Die Variante wurde danach geändert; die Wahl gilt nicht mehr, bis sie neu wählt.';
+    if(kurz)return '<span class="pd-bauherrwahl alt" title="'+esc(erkl)+'">'+esc(t)+'</span>';
+    return '<p class="pd-bauherrwahl-text alt">'+esc(t)+(w.variante_text?' · '+esc(K.kurz(w.variante_text,120)):'')+' <span class="meta">('+esc(erkl)+')</span></p>';
+  }
+  const t='Bauherr wählt '+w.variante+' am '+am;
+  if(kurz)return '<span class="pd-bauherrwahl" title="'+esc('In Pages gemeldet'+(w.wer?' von '+w.wer:'')+(w.variante_text?': '+w.variante_text:''))+'">'+esc(t)+'</span>';
+  return '<p class="pd-bauherrwahl-text">'+esc(t)+(w.variante_text?' · '+esc(K.kurz(w.variante_text,120)):'')+(w.wer?' · '+esc(w.wer):'')+
     ' <span class="meta">(in Pages gemeldet; entschieden ist es erst mit «Entscheidung eintragen»)</span></p>';
 }
 function editor(art,z,sp){
@@ -1415,7 +1429,7 @@ function oeffneDetail(z){ui.detail=z.id;ui.verlauf=null;ui.edit=null;render()}
 function entscheidungDialog(z){
   const d=z.daten,opts=K.optionen(d).filter(o=>String(o.text||'').trim());
   // Hat die Bauherrschaft in Pages gewählt, steht ihre Wahl schon im Feld; die Projektleitung prüft und speichert.
-  const w=wahlen.get(z.id),wo=w&&!String(d.entscheidung||'').trim()?opts.find(o=>o.id===w.variante):null;
+  const w=wahlen.get(z.id),wo=w&&wahlGilt(z,w)&&!String(d.entscheidung||'').trim()?opts.find(o=>o.id===w.variante):null;
   dialog.innerHTML='<form method="dialog" class="pd-dlg"><h2>Entscheidung eintragen · '+esc(K.nummer('entscheidungsliste',z.nr))+'</h2><p class="meta">'+esc(d.frage||d.thema||'')+'</p>'+
     (opts.length?'<div class="pd-wahl-optionen">'+opts.map(o=>'<button type="button" class="chip" data-wahl="'+esc(o.id+': '+o.text)+'">'+esc(o.id+': '+K.kurz(o.text,50))+'</button>').join('')+'</div>':'')+
     (w?wahlHinweis(z,false):'')+
