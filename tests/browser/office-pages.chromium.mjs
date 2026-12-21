@@ -243,6 +243,28 @@ test('Pages: die Bauherrschaft sieht nur ihr Projekt und nur Veröffentlichtes; 
   await page.close();
 });
 
+test('Pages: spielt der Browser den Film nicht von selbst ab, läuft der Start nach 6 Sekunden weiter',async()=>{
+  // Safari «Nie automatisch abspielen», iPad im Stromsparmodus: play() wird abgelehnt. Vorher stand der Lauf dann bis zur
+  // Länge des Films und einer Minute auf dem Standbild. Der Schritt zum nächsten Stück ist ein scrollTo der Bahn (die
+  // kleinen Testbilder passen nebeneinander, die Bahn kann hier nicht wirklich rollen).
+  const {page,fehler}=await seite({pages:{access_token:'pages-token',user:{id:'u1',email:'ana@example.org',user_metadata:{}}}});
+  await page.addInitScript(()=>{
+    window.__plays=0;HTMLMediaElement.prototype.play=function(){window.__plays++;return Promise.reject(new DOMException('blockiert','NotAllowedError'))};
+    window.__schritte=[];const st=Element.prototype.scrollTo;
+    Element.prototype.scrollTo=function(...a){if(this.classList?.contains('wand-bahn'))window.__schritte.push(performance.now());return st.apply(this,a)};
+  });
+  await page.goto(adresse('pages/'));await page.waitForSelector('#app:not(.hidden)');
+  const t0=await page.evaluate(()=>performance.now());
+  assert.deepEqual(await page.$$eval('#startWand .wand-stueck',l=>l.map(x=>x.className.replace('wand-stueck ','').replace(' laeuft',''))),['art-video','art-bild']);
+  await page.waitForFunction(()=>window.__plays>0);
+  await page.waitForFunction(()=>window.__schritte.length>0,null,{timeout:9000});
+  const t1=await page.evaluate(()=>window.__schritte[0]);
+  assert.ok(t1-t0>4500&&t1-t0<8500,`nach rund 6 s zum nächsten Stück (${Math.round(t1-t0)} ms)`);
+  assert.equal(await page.locator('#startWand .laeuft').count(),0,'der Film gilt nicht als laufend');
+  assert.deepEqual(fehler,[]);
+  await page.close();
+});
+
 test('Pages: das Büro wählt Startbilder, bearbeitet mit Schaltern und sieht die Seite als Bauherrschaft',async()=>{
   const {page,fehler}=await seite({office:{access_token:'office-token',user:{id:'u-office',email:'pl@bernhardarchitekten.com',user_metadata:{}}}});
   await page.goto(adresse('pages/'));
