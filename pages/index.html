@@ -20,7 +20,7 @@
   <link rel="preload" href="fonts/barlow-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/barlow-700.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../shared/minds-design-tokens.css?v=5">
-  <link rel="stylesheet" href="pages.css?v=11">
+  <link rel="stylesheet" href="pages.css?v=12">
 </head>
 <body>
 <!-- Pages (17.12.2026): die Inhalte liegen im Office; das Büro meldet sich mit dem Konto des Office an, Bauherrschaft
@@ -102,7 +102,7 @@
     <section id="v-entscheidungen" class="hidden ansicht"><div id="entscheidungen" class="lesbar"></div></section>
     <section id="v-kosten" class="hidden ansicht"><div id="kosten" class="lesbar"></div></section>
     <section id="v-verlauf" class="hidden ansicht"><div id="verlauf" class="lesbar"></div></section>
-    <section id="v-dokumente" class="hidden ansicht"><div id="dokumente"></div></section>
+    <section id="v-dokumente" class="hidden ansicht"><div id="dokumente" class="lesbar"></div></section>
     <section id="v-bilder" class="hidden ansicht"><div id="bilder"></div></section>
     <section id="v-kontakt" class="hidden ansicht"><div id="kontakt" class="lesbar"></div></section>
     <section id="v-zugaenge" class="hidden ansicht"><div id="zugaenge" class="lesbar"></div></section>
@@ -118,6 +118,13 @@
   <div class="vb-fuss"><button type="button" id="vbZurueck" aria-label="Vorheriges">‹</button><span id="vbZaehler"></span><button type="button" id="vbWeiter" aria-label="Nächstes">›</button><span class="vb-zoom"><button type="button" id="vbKleiner" aria-label="Verkleinern">−</button><button type="button" id="vbEinpassen">Einpassen</button><button type="button" id="vbGroesser" aria-label="Vergrößern">+</button></span></div>
 </dialog>
 <dialog id="gross" class="gross"><form method="dialog"><div id="grossInhalt"></div><div class="leiste-film"><span id="grossTitel"></span><span class="row" id="grossKnoepfe"></span></div></form></dialog>
+<!-- PDF in der Seite (Gari, 21.12.2026: «no quiero que se abra en una nueva pestaña, sino en la misma página»): die Seiten
+     untereinander, Zoom mit − und +, «Laden» für die Datei. -->
+<dialog id="pdfAnsicht" class="vollbild pdf" aria-labelledby="pdfTitel">
+  <div class="vb-kopf"><div class="vb-titel"><b id="pdfTitel"></b><span class="vb-meta" id="pdfMeta"></span></div><span class="row"><button type="button" id="pdfLaden">Laden</button></span><button type="button" class="vb-zu" id="pdfZu" aria-label="Schließen">×</button></div>
+  <div class="pdf-seiten" id="pdfSeiten" tabindex="0" aria-label="Seiten des Dokuments"></div>
+  <div class="vb-fuss"><span id="pdfZaehler" aria-live="polite"></span><span class="vb-zoom"><button type="button" id="pdfKleiner" aria-label="Verkleinern">−</button><button type="button" id="pdfEinpassen">Einpassen</button><button type="button" id="pdfGroesser" aria-label="Vergrößern">+</button></span></div>
+</dialog>
 <div id="meldung" role="status" aria-live="polite"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js"></script>
@@ -126,6 +133,6 @@
 <script src="../kosten-rechnen.js?v=office6"></script>
 <script src="../projekt-hub-kern.js?v=office4"></script>
 <script src="../projektdokumente-kern.js?v=office8"></script>
-<script src="pages.js?v=17"></script>
+<script src="pages.js?v=18"></script>
 </body>
 </html>

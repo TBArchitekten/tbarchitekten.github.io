@@ -244,6 +244,7 @@ function zeigen(){
   document.body.classList.toggle('auf-start',cur==='start');document.body.classList.toggle('buero-konto',konto?.art==='office');
   $('#tabs').innerHTML=VIEWS.filter(v=>hat(v[0])).map(v=>`<a class="nav-item" href="#${v[0]}" title="${v[1]}" ${v[0]===cur?'aria-current="page"':''}><span class="nav-icon">${ICON[v[0]]||''}</span><span class="nav-label">${v[1]}</span></a>`).join('');
   VIEWS.forEach(v=>$('#v-'+v[0]).classList.toggle('hidden',v[0]!==cur));
+  if(cur!=='start'){LAUF?.stop();LAUF=null}
   navPasst();
   R[cur]?.();
 }
@@ -280,8 +281,8 @@ function wand(l,id){
   if(!l.length)return '';
   return `<div class="wand" id="${id}"><div class="wand-bahn" tabindex="0" role="region" aria-label="Seitwärts blättern mit Mausrad, Ziehen oder Pfeiltasten">${l.map((e,i)=>{
     const nr='['+String(i+1).padStart(2,'0')+']';
-    return `<figure class="wand-stueck art-${e.art}" data-titel="${esc(nr+' '+e.titel+(e.unter?' · '+e.unter:''))}"><button type="button" class="wand-bild" ${e.attr} aria-label="${esc(e.titel)}"><img${e.folie?' class="folie"':''} src="${esc(e.bild)}" alt="" loading="${i<5?'eager':'lazy'}" draggable="false">${e.art==='video'?'<span class="play"><span></span></span>':''}</button><figcaption><span class="nr">${nr}</span> ${esc(e.titel)}${e.unter?` <span class="meta">· ${esc(e.unter)}</span>`:''}</figcaption></figure>`}).join('')}</div>
-    <div class="wand-fuss" aria-hidden="true"><span class="wand-titel"></span><span class="wand-fortschritt"><span class="wand-balken"></span></span><span class="wand-zaehler"></span></div></div>`;
+    return `<figure class="wand-stueck art-${e.art}" data-titel="${esc(nr+' '+e.titel+(e.unter?' · '+e.unter:''))}"><button type="button" class="wand-bild" ${e.attr} aria-label="${esc(e.titel)}">${e.art==='video'&&e.film?`<video class="folie" muted playsinline preload="${i===0?'auto':'metadata'}" poster="${esc(e.bild)}" src="${esc(e.film)}" aria-hidden="true"></video>`:`<img${e.folie?' class="folie"':''} src="${esc(e.bild)}" alt="" loading="${i<5?'eager':'lazy'}" draggable="false">`}${e.art==='video'?'<span class="play"><span></span></span>':''}</button><figcaption><span class="nr">${nr}</span> ${esc(e.titel)}${e.unter?` <span class="meta">· ${esc(e.unter)}</span>`:''}</figcaption></figure>`}).join('')}</div>
+    <div class="wand-fuss"><span class="wand-titel" aria-hidden="true"></span><span class="wand-fortschritt" aria-hidden="true"><span class="wand-balken"></span></span><span class="wand-zaehler" aria-hidden="true"></span></div></div>`;
 }
 function wandBinden(w){
   const bahn=w?.querySelector('.wand-bahn');if(!bahn)return;
@@ -309,21 +310,88 @@ function wandBinden(w){
   // Wie in der Vorlage: jedes Stück erscheint, sobald es geladen ist.
   bahn.querySelectorAll('img').forEach(i=>{if(i.complete&&i.naturalWidth)i.classList.add('da');else i.addEventListener('load',()=>{i.classList.add('da');melden()},{once:true});
     i.addEventListener('error',()=>i.classList.add('da'),{once:true})});
+  bahn.querySelectorAll('video').forEach(v=>{const da=()=>{v.classList.add('da');melden()};if(v.readyState>=2)da();else{v.addEventListener('loadeddata',da,{once:true});v.addEventListener('error',da,{once:true})}});
   melden();
 }
 
-// Start (Gari, 21.12.2026, nach der Vorlage «Vernissage»: «solo las imágenes en limpio»): nur die Wand, zuerst die
-// Startbilder (im Bearbeiten gewählt), dann die Filme, dann die Pläne des aktuellen Planstands. Was die Person sehen darf,
-// entscheidet wie bisher die Tür; hier wird nur angeordnet.
+/* Der Start läuft von selbst (Gari, 21.12.2026: «que cada cierta cantidad de segundos se vayan cambiando … lo puede dejar
+   correr»; «que no le tenga que picar al botón de play, sino que esté corriendo por default el film»): der Film läuft stumm bis
+   zum Ende, danach jedes Bild 6 Sekunden, am Ende wieder von vorn. Ziehen, Rad, Tasten oder ein Klick halten an; nach
+   12 Sekunden ohne Bedienung läuft es weiter. «Pause» hält an, bis man «Abspielen» drückt. Bei «Bewegung reduzieren», im
+   Datensparmodus und im Bearbeiten läuft nichts von selbst. Am Telefon stehen die Stücke untereinander: dort läuft nur der
+   Film, stumm und in Schleife, solange er zu sehen ist. Mit Ton: Klick auf den Film. */
+const LAUF_BILD=6000,LAUF_RUHE=12000;
+let LAUF=null;
+function startLauf(w){
+  LAUF?.stop();LAUF=null;
+  const bahn=w?.querySelector('.wand-bahn');if(!bahn)return;
+  const stuecke=[...bahn.querySelectorAll('.wand-stueck')],filme=[...bahn.querySelectorAll('video')];
+  const still=matchMedia('(prefers-reduced-motion: reduce)').matches||navigator.connection?.saveData===true||edit();
+  const quer=wandQuer(),glatt=still?'auto':'smooth';
+  let idx=0,timer=0,ruheTimer=0,angehalten=false,ruht=false,aus=false;
+  const offen=()=>!!document.querySelector('dialog[open]');
+  const zuSehen=()=>w.isConnected&&!$('#v-start').classList.contains('hidden')&&!document.hidden;
+  const laeuft=()=>!aus&&quer&&!still&&!angehalten&&!ruht&&zuSehen()&&!offen()&&stuecke.length>0;
+  const spiel=v=>{v.muted=true;const p=v.play();if(p?.catch)p.catch(()=>{})};
+  const anzeigen=v=>v.closest('.wand-stueck')?.classList.toggle('laeuft',!v.paused);
+  filme.forEach(v=>{v.addEventListener('playing',()=>anzeigen(v));v.addEventListener('pause',()=>anzeigen(v));
+    v.addEventListener('ended',()=>{if(laeuft()&&stuecke[idx]?.contains(v))weiter()})});
+  // Am Telefon und bei nur einem Stück: der Film in Schleife, solange er zu sehen ist.
+  const schleife=!quer||stuecke.length===1;
+  filme.forEach(v=>{v.loop=schleife});
+  const io=new IntersectionObserver(es=>{for(const e of es){const v=e.target;
+    if(!e.isIntersecting){v.pause();continue}
+    if(still)continue;
+    if(schleife&&zuSehen()&&!offen())spiel(v)}},{threshold:.5});
+  filme.forEach(v=>io.observe(v));
+  const sichtbar=()=>{const r=bahn.getBoundingClientRect();let best=0,bd=Infinity;
+    stuecke.forEach((x,i)=>{const b=x.getBoundingClientRect();const d=Math.abs(b.left-r.left);if(d<bd){bd=d;best=i}});return best};
+  const geheZu=i=>{idx=i;const max=bahn.scrollWidth-bahn.clientWidth;
+    bahn.scrollTo({left:Math.max(0,Math.min(stuecke[i].offsetLeft-stuecke[0].offsetLeft,max)),behavior:glatt})};
+  function takt(){
+    clearTimeout(timer);if(!laeuft()||schleife)return;
+    const v=stuecke[idx]?.querySelector('video');
+    filme.forEach(f=>{if(f!==v&&!f.paused)f.pause()});
+    if(v){if(v.ended||v.currentTime>0&&v.paused)v.currentTime=0;spiel(v);
+      // Sicherung, falls «ended» ausbleibt (Netz): höchstens Länge des Films und eine Minute.
+      const d=Number.isFinite(v.duration)&&v.duration>0?v.duration:120;timer=setTimeout(weiter,(d+60)*1000)}
+    else timer=setTimeout(weiter,LAUF_BILD);
+  }
+  function weiter(){if(!laeuft())return;geheZu((idx+1)%stuecke.length);takt()}
+  const bedient=()=>{if(aus||!quer||still)return;ruht=true;clearTimeout(timer);clearTimeout(ruheTimer);
+    ruheTimer=setTimeout(()=>{ruht=false;idx=sichtbar();takt()},LAUF_RUHE)};
+  const evt=['pointerdown','wheel','keydown','touchstart'];
+  evt.forEach(t=>bahn.addEventListener(t,bedient,{passive:true}));
+  const sichtWechsel=()=>{if(document.hidden){clearTimeout(timer);filme.forEach(v=>v.pause())}else takt()};
+  document.addEventListener('visibilitychange',sichtWechsel);
+  const dialogZu=()=>{if(!aus)setTimeout(takt,300)};
+  document.querySelectorAll('dialog').forEach(d=>d.addEventListener('close',dialogZu));
+  // Knopf «Pause» / «Abspielen» (nur am großen Bildschirm, wo es läuft)
+  let knopf=null;
+  if(quer&&!still&&stuecke.length>1){
+    knopf=document.createElement('button');knopf.type='button';knopf.className='wand-lauf';knopf.setAttribute('aria-pressed','false');knopf.textContent='Pause';
+    knopf.addEventListener('click',()=>{angehalten=!angehalten;knopf.textContent=angehalten?'Abspielen':'Pause';knopf.setAttribute('aria-pressed',String(angehalten));
+      if(angehalten){clearTimeout(timer);clearTimeout(ruheTimer);ruht=false;filme.forEach(v=>v.pause())}else{idx=sichtbar();takt()}});
+    w.querySelector('.wand-fuss')?.append(knopf);
+  }
+  LAUF={stop(){aus=true;clearTimeout(timer);clearTimeout(ruheTimer);io.disconnect();filme.forEach(v=>v.pause());
+    evt.forEach(t=>bahn.removeEventListener(t,bedient));document.removeEventListener('visibilitychange',sichtWechsel);
+    document.querySelectorAll('dialog').forEach(d=>d.removeEventListener('close',dialogZu));knopf?.remove()},
+    weiter:()=>takt()};
+  takt();
+}
+
+// Start (Gari, 21.12.2026, nach der Vorlage «Vernissage»: «solo las imágenes en limpio»): nur die Wand. Zuerst der Film,
+// der von selbst und stumm läuft, dann die Startbilder (im Bearbeiten gewählt). Keine Pläne (Gari, 21.12.2026: «en el
+// Landing solo quiero Visualisierungen (y el vídeo) pero no quiero Grundrisse ni planos de ningún tipo»). Was die Person
+// sehen darf, entscheidet wie bisher die Tür; hier wird nur angeordnet.
 let START=[];
 function startStuecke(){
   const s=P.seite,l=[];
+  if(hat('bilder'))for(const m of medien(['video']))if(m.vorschau||m.klein)l.push({art:'video',id:m.id,bild:m.vorschau||m.klein,film:m.url||'',titel:m.titel,unter:'Film'});
   const sb=(s.startbilder||[]).filter(x=>x.bild);
-  if(!sb.length&&s.titelbild)sb.push({id:'titelbild',titel:s.titel,bild:s.titelbild});
+  if(!sb.length&&!l.length&&s.titelbild)sb.push({id:'titelbild',titel:s.titel,bild:s.titelbild});
   for(const b of sb)l.push({art:'bild',id:b.id,bild:b.bild,titel:b.titel||s.titel,unter:'',folie:true});
-  if(hat('bilder'))for(const m of medien(['video']))if(m.vorschau||m.klein)l.push({art:'video',id:m.id,bild:m.vorschau||m.klein,titel:m.titel,unter:'Film'});
-  const st=P.staende[0];
-  if(st&&hat('plaene'))for(const p of P.plaene){const f=fassung(p,st);if(f&&(f.vorschau||f.klein))l.push({art:'plan',id:p.id,fid:f.id,bild:f.vorschau||f.klein,titel:p.titel,unter:[p.massstab,f.index_bez?'Index '+f.index_bez:''].filter(Boolean).join(' · ')})}
   return l.slice(0,30).map((e,i)=>({...e,attr:`data-stueck="${i}"`}));
 }
 R.start=()=>{
@@ -341,16 +409,14 @@ R.start=()=>{
     ${andere.length?`<p class="start-weitere">Weitere Projekte</p><div class="start-menue">${andere.map(p=>`<button type="button" data-projekt="${esc(p.id)}"><span class="projekt-chip" aria-hidden="true">${esc(kuerzel(p.titel))}</span><span class="start-projekt"><b>${esc(p.titel)}</b><span class="meta">${esc([p.ort,p.phase].filter(Boolean).join(' · '))}</span></span><span class="pfeil" aria-hidden="true">›</span></button>`).join('')}</div>`:''}`;
   START=startStuecke();
   if(!START.length){b.className='buehne leer';
-    b.innerHTML=`<div><b>${esc(s.titel)}</b>${edit()?'<p class="meta" style="margin-top:12px">Noch kein Startbild. Mit «Startbilder wählen» ein oder mehrere Bilder aus «Bilder» wählen; die Pläne des aktuellen Planstands kommen von selbst dazu.</p>':''}</div>`;return}
-  b.className='buehne';b.innerHTML=wand(START,'startWand');wandBinden($('#startWand'));
+    b.innerHTML=`<div><b>${esc(s.titel)}</b>${edit()?'<p class="meta" style="margin-top:12px">Noch kein Startbild. Mit «Startbilder wählen» die Visualisierungen aus «Bilder» wählen; ein Film steht von selbst am Anfang.</p>':''}</div>`;return}
+  b.className='buehne';b.innerHTML=wand(START,'startWand');wandBinden($('#startWand'));startLauf($('#startWand'));
 };
 function startStueck(i){
   const e=START[i];if(!e)return;
-  if(e.art==='video')return zeigeFilm(e.id);
+  if(e.art==='video'){const v=$('#startWand')?.querySelector(`[data-stueck="${i}"] video`);const ab=v?.currentTime||0;v?.pause();return zeigeFilm(e.id,ab)}
   const l=START.filter(x=>x.art!=='video');
-  vollbild(l.map(x=>x.art==='plan'
-    ?{titel:x.titel,meta:x.unter,bild:x.bild,knoepfe:[['PDF öffnen',()=>datei('plan',x.fid,'oeffnen'),true],['PDF laden',()=>datei('plan',x.fid,'laden')]]}
-    :{titel:x.titel,meta:'',bild:x.bild,knoepfe:x.id!=='titelbild'?[['Original laden',()=>datei('medium',x.id,'laden')]]:[]}),Math.max(0,l.indexOf(e)));
+  vollbild(l.map(x=>({titel:x.titel,meta:'',bild:x.bild,knoepfe:x.id!=='titelbild'?[['Original laden',()=>datei('medium',x.id,'laden')]]:[]})),Math.max(0,l.indexOf(e)));
 }
 
 /* Pläne */
@@ -575,8 +641,15 @@ R.kosten=()=>{
 };
 
 /* Verlauf */
+// Zum Planstand auch die Präsentation oder Studie desselben Stands (Gari, 21.12.2026: «no me llevó a la presentación de ese
+// día»); sie öffnet in der Seite.
+function standDokumente(sid){
+  const art=a=>a==='Präsentationen'?'Präsentation':a==='Studien'?'Studie':'Dokument';
+  return medien(['dokument']).filter(m=>m.stand_id===sid&&dateiInfo('medium',m.id).pdf).map(m=>
+    `<button type="button" class="lnk" data-datei="medium|${esc(m.id)}|oeffnen" title="${esc(m.titel)}">${art(m.album)} ansehen →</button>`).join('');
+}
 R.verlauf=()=>{
-  $('#verlauf').innerHTML=kopf('verlauf','Verlauf','',edit()?'<button data-aktion="verlauf-office">Vorschläge aus dem Office</button><button data-aktion="verlauf-neu">Eintrag hinzufügen</button>':'')+`<div class="card"><ul class="tl">${P.verlauf.map(v=>`<li><span class="meta">${datum(v.datum)}</span><span><span class="chip">${esc(VART[v.art]||'')}</span>${nichtVeroeffentlicht(v)}<b style="display:block;margin-top:4px">${esc(v.titel)}</b>${v.text?`<span class="meta">${esc(v.text)}</span>`:''}${v.stand_id&&standVon(v.stand_id)?`<br><a class="lnk" href="#plaene" data-standlink="${v.stand_id}">Zum Planstand →</a>`:''}${edit()?schalter('office_pages_verlauf',v)+`<button class="lnk" data-loeschen="office_pages_verlauf|${v.id}">Eintrag löschen</button>`:''}</span></li>`).join('')||'<li><span></span><span class="meta">Noch keine Einträge.</span></li>'}</ul></div>`;
+  $('#verlauf').innerHTML=kopf('verlauf','Verlauf','',edit()?'<button data-aktion="verlauf-office">Vorschläge aus dem Office</button><button data-aktion="verlauf-neu">Eintrag hinzufügen</button>':'')+`<div class="card"><ul class="tl">${P.verlauf.map(v=>`<li><span class="meta">${datum(v.datum)}</span><span><span class="chip">${esc(VART[v.art]||'')}</span>${nichtVeroeffentlicht(v)}<b style="display:block;margin-top:4px">${esc(v.titel)}</b>${v.text?`<span class="meta">${esc(v.text)}</span>`:''}${v.stand_id&&standVon(v.stand_id)?`<br><a class="lnk" href="#plaene" data-standlink="${v.stand_id}">Zum Planstand →</a>${standDokumente(v.stand_id)}`:''}${edit()?schalter('office_pages_verlauf',v)+`<button class="lnk" data-loeschen="office_pages_verlauf|${v.id}">Eintrag löschen</button>`:''}</span></li>`).join('')||'<li><span></span><span class="meta">Noch keine Einträge.</span></li>'}</ul></div>`;
 };
 
 /* Dokumente */
@@ -592,9 +665,10 @@ R.bilder=()=>{
   const alle=medien(['bild','video']);const alben=[...new Set(alle.map(m=>m.album||'Bilder'))];
   if(Z.album!=='alle'&&!alben.includes(Z.album))Z.album='alle';
   const links=P.seite.links||[],l=alle.filter(m=>Z.album==='alle'||(m.album||'Bilder')===Z.album);
-  // Galerie wie die Vorlage «Vernissage» (Gari, 21.12.2026), Index als Raster; im Bearbeiten immer das Raster mit den Schaltern.
+  // Galerie wie die Vorlage «Vernissage» (Gari, 21.12.2026), Übersicht als Raster; im Bearbeiten immer das Raster mit den
+  // Schaltern. «Übersicht» statt «Index» (Gari, 21.12.2026: «index me suena a los planos»); «Alle» ist schon der erste Filter.
   const sicht=edit()?'index':Z.bilderSicht;
-  const rechts=(alle.length&&!edit()?`<div class="umschalter" role="group" aria-label="Darstellung der Bilder"><button type="button" data-bildsicht="galerie" aria-pressed="${sicht==='galerie'}">Galerie</button><button type="button" data-bildsicht="index" aria-pressed="${sicht==='index'}">Index</button></div>`:'')+
+  const rechts=(alle.length&&!edit()?`<div class="umschalter" role="group" aria-label="Darstellung der Bilder"><button type="button" data-bildsicht="galerie" aria-pressed="${sicht==='galerie'}">Galerie</button><button type="button" data-bildsicht="index" aria-pressed="${sicht==='index'}">Übersicht</button></div>`:'')+
     (edit()?'<button data-aktion="hoch|bild">Bilder hochladen</button><button data-aktion="hoch|video">Film hochladen</button>':'');
   // Eine Zeile: Alben links, Darstellung rechts (kein Titel, der steht oben im Menü).
   const chips=alben.length>1?`<div class="chips">${[['alle','Alle',alle.length],...alben.map(a=>[a,a,alle.filter(m=>(m.album||'Bilder')===a).length])].map(([k,t,n])=>`<button data-album="${esc(k)}" aria-pressed="${k===Z.album}">${esc(t)}<span class="anz">${n}</span></button>`).join('')}</div>`:'';
@@ -607,7 +681,7 @@ R.bilder=()=>{
   }
   if(links.length)html+=`<h3 class="album">Rundgänge und Links</h3><div class="kg">${links.map(x=>`<a class="card lnk" style="display:block" href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.titel||x.url)} →</a>`).join('')}</div>`;
   if(!alle.length&&!links.length)html+='<p class="leer">Noch keine Bilder.</p>';
-  $('#bilder').innerHTML=html;
+  $('#bilder').innerHTML=html;$('#v-bilder').classList.toggle('galerie',sicht==='galerie'&&!!alle.length);
   if(sicht==='galerie')wandBinden($('#bilderWand'));
 };
 const istStartbild=id=>(ROH?.seite?.startbilder||[]).some(b=>b.id===id);
@@ -708,9 +782,11 @@ function vbBlaettern(n){const j=VB.i+n;if(j<0||j>=VB.liste.length)return;VB.i=j;
   $('#vollbild').addEventListener('close',()=>{$('#vbBild').removeAttribute('src');VB.zeiger.clear()});
   addEventListener('resize',()=>{if($('#vollbild').open)vbEinpassen()});
 }
-function zeigeFilm(id){
+function zeigeFilm(id,ab=0){
   const m=medien(['video']).find(x=>x.id===id);if(!m)return;
-  gross(m.titel,`<video controls autoplay playsinline preload="metadata" ${m.vorschau?`poster="${esc(m.vorschau)}"`:''} src="${esc(m.url||'')}"></video>`,[['Film laden',()=>datei('medium',m.id,'laden')]]);
+  // Mit Ton weiter an der Stelle, an der der Film auf dem Start stumm lief.
+  const src=(m.url||'')+(ab>1&&m.url?`#t=${ab.toFixed(1)}`:'');
+  gross(m.titel,`<video controls autoplay playsinline preload="metadata" ${m.vorschau?`poster="${esc(m.vorschau)}"`:''} src="${esc(src)}"></video>`,[['Film laden',()=>datei('medium',m.id,'laden')]]);
 }
 
 /* Kontakt und Modell */
@@ -733,11 +809,93 @@ R.modell=()=>{
 };
 
 /* ---------- Dateien öffnen und laden ---------- */
-async function datei(art,id,zweck){
-  const fenster=zweck==='oeffnen'?window.open('about:blank','_blank'):null;
-  try{const r=await tuer('datei',{projekt:projektId,art,id,zweck});if(fenster)fenster.location.href=r.url;else location.href=r.url}
-  catch(e){if(fenster)fenster.close();meldung('Die Datei konnte nicht geöffnet werden.')}
+// «Öffnen» zeigt PDFs in der Seite selbst (Gari, 21.12.2026: «no quiero que se abra en una nueva pestaña, sino en la misma
+// página donde estoy»). Andere Dateien (Tabellen, Texte) kann der Browser nicht zeigen: die werden geladen.
+function dateiInfo(art,id){
+  if(art==='plan'){for(const p of P?.plaene||[]){const f=(p.indizes||[]).find(i=>i.id===id);if(f)return {titel:p.titel+(f.index_bez?' · Index '+f.index_bez:''),pdf:true}}return {titel:'Plan',pdf:true}}
+  if(art==='kosten'){const k=(P?.kosten||[]).find(x=>x.id===id);return {titel:k?.titel||'Kosten',pdf:true}}
+  const m=(P?.medien||[]).find(x=>x.id===id),n=String(m?.datei?.name||'').toLowerCase();
+  return {titel:m?.titel||'Dokument',pdf:m?.datei?.typ==='application/pdf'||n.endsWith('.pdf')};
 }
+async function datei(art,id,zweck){
+  if(zweck==='oeffnen'){const i=dateiInfo(art,id);if(i.pdf)return pdfAnsehen(art,id,i.titel);zweck='laden'}
+  try{const r=await tuer('datei',{projekt:projektId,art,id,zweck});location.href=r.url}
+  catch(e){meldung('Die Datei konnte nicht geladen werden.')}
+}
+
+/* PDF in der Seite: PDF.js (wie beim Hochladen) zeichnet nur die Seiten nahe am Bildschirm; die übrigen geben ihren Speicher
+   wieder frei. «Einpassen»: eine Seite im Querformat (Präsentation, Studie) ganz auf dem Bildschirm, eine im Hochformat so
+   breit, dass man liest (höchstens 1000 px); dann mal Zoom. Die Adresse der Tür gilt 10 Minuten; PDF.js lädt die Datei in
+   dieser Zeit ganz. Jedes Öffnen steht wie bisher im Nachweis der Zugriffe. */
+const PDFV={doc:null,art:'',id:'',zoom:1,format:1.414,gen:0,io:null,seiten:[],tasks:new Map(),warten:0};
+const pdfBox=()=>$('#pdfSeiten');
+function pdfBreite(){
+  const b=pdfBox(),w=b.clientWidth-(innerWidth<950?12:32),h=b.clientHeight-32;
+  const br=PDFV.format>1?Math.min(w,h*PDFV.format):Math.min(w,1000);
+  return Math.max(200,Math.min(br,2400))*PDFV.zoom;
+}
+function pdfGroessen(){const br=pdfBreite();for(const el of PDFV.seiten)el.style.width=br+'px'}
+function pdfLeeren(el){PDFV.tasks.get(el)?.cancel();PDFV.tasks.delete(el);const c=el.querySelector('canvas');if(c){c.width=0;c.height=0}delete el.dataset.breite}
+async function pdfZeichnen(el){
+  const doc=PDFV.doc,gen=PDFV.gen;if(!doc)return;
+  const breite=Math.round(el.getBoundingClientRect().width);if(!breite||el.dataset.breite===String(breite))return;
+  el.dataset.breite=String(breite);PDFV.tasks.get(el)?.cancel();
+  try{
+    const page=await doc.getPage(+el.dataset.s);if(gen!==PDFV.gen)return;
+    const v1=page.getViewport({scale:1});el.style.aspectRatio=`${v1.width} / ${v1.height}`;
+    // scharf auf dem Bildschirm, aber höchstens 16 Millionen Bildpunkte je Seite (Speicher am Telefon)
+    let scale=breite/v1.width*Math.min(devicePixelRatio||1,2);const px=v1.width*v1.height*scale*scale;if(px>16e6)scale*=Math.sqrt(16e6/px);
+    const vp=page.getViewport({scale}),c=el.querySelector('canvas');
+    const t=page.render({canvasContext:(c.width=Math.floor(vp.width),c.height=Math.floor(vp.height),c.getContext('2d')),viewport:vp});
+    PDFV.tasks.set(el,t);await t.promise;PDFV.tasks.delete(el);
+  }catch(e){if(e?.name!=='RenderingCancelledException')delete el.dataset.breite}
+}
+function pdfZaehler(){
+  const b=pdfBox(),r=b.getBoundingClientRect(),mitte=r.top+r.height/2;let n=1;
+  for(const el of PDFV.seiten){const q=el.getBoundingClientRect();if(q.top<=mitte)n=+el.dataset.s;else break}
+  if(PDFV.doc)$('#pdfZaehler').textContent=`Seite ${n} von ${PDFV.doc.numPages}`;
+  return n;
+}
+function pdfNeuZeichnen(){
+  const n=pdfZaehler(),el=PDFV.seiten[n-1],b=pdfBox(),vor=el?(el.getBoundingClientRect().top-b.getBoundingClientRect().top)/Math.max(1,el.getBoundingClientRect().height):0;
+  const quer=(b.scrollLeft+b.clientWidth/2)/Math.max(1,b.scrollWidth);
+  pdfGroessen();
+  // die Seite, die man gerade liest, bleibt an ihrer Stelle, auch quer: der Zoom geht von der Mitte aus
+  if(el)b.scrollTop+=el.getBoundingClientRect().top-b.getBoundingClientRect().top-vor*el.getBoundingClientRect().height;
+  b.scrollLeft=Math.max(0,quer*b.scrollWidth-b.clientWidth/2);
+  clearTimeout(PDFV.warten);PDFV.warten=setTimeout(()=>{const r=b.getBoundingClientRect();
+    for(const s of PDFV.seiten){const q=s.getBoundingClientRect();if(q.bottom>r.top-r.height&&q.top<r.bottom+r.height)pdfZeichnen(s)}},120);
+}
+function pdfZu(){
+  PDFV.gen++;PDFV.io?.disconnect();PDFV.io=null;PDFV.tasks.forEach(t=>t.cancel());PDFV.tasks.clear();
+  try{PDFV.doc?.destroy()}catch{}PDFV.doc=null;PDFV.seiten=[];pdfBox().innerHTML='';
+}
+async function pdfAnsehen(art,id,titel){
+  const d=$('#pdfAnsicht');pdfZu();const gen=++PDFV.gen;Object.assign(PDFV,{art,id,zoom:1});
+  $('#pdfTitel').textContent=titel||'Dokument';$('#pdfMeta').textContent='wird geladen …';$('#pdfZaehler').textContent='';
+  if(!d.open)d.showModal();
+  try{
+    const [r,lib]=await Promise.all([tuer('datei',{projekt:projektId,art,id,zweck:'oeffnen'}),pdfJs()]);if(gen!==PDFV.gen)return;
+    const doc=await lib.getDocument({url:r.url,isEvalSupported:false}).promise;
+    if(gen!==PDFV.gen){doc.destroy();return}
+    PDFV.doc=doc;const v1=(await doc.getPage(1)).getViewport({scale:1});if(gen!==PDFV.gen)return;
+    PDFV.format=v1.width/v1.height;const b=pdfBox();
+    b.innerHTML=Array.from({length:doc.numPages},(_,i)=>`<div class="pdf-seite" data-s="${i+1}" style="aspect-ratio:${v1.width} / ${v1.height}"><canvas></canvas></div>`).join('');
+    PDFV.seiten=[...b.querySelectorAll('.pdf-seite')];pdfGroessen();
+    $('#pdfMeta').textContent=`${doc.numPages} ${doc.numPages===1?'Seite':'Seiten'}`;
+    PDFV.io=new IntersectionObserver(es=>{for(const e of es){if(e.isIntersecting)pdfZeichnen(e.target);else pdfLeeren(e.target)}},{root:b,rootMargin:'120% 0px'});
+    PDFV.seiten.forEach(s=>PDFV.io.observe(s));pdfZaehler();b.scrollTop=0;b.focus({preventScroll:true});
+  }catch(e){if(gen===PDFV.gen)$('#pdfMeta').textContent='Das Dokument konnte nicht angezeigt werden. Mit «Laden» kommt die Datei.'}
+}
+$('#pdfZu').addEventListener('click',()=>$('#pdfAnsicht').close());
+$('#pdfAnsicht').addEventListener('close',pdfZu);
+$('#pdfLaden').addEventListener('click',()=>{if(PDFV.art)datei(PDFV.art,PDFV.id,'laden')});
+pdfBox().addEventListener('scroll',()=>pdfZaehler(),{passive:true});
+const pdfZoom=f=>{if(!PDFV.doc)return;PDFV.zoom=f===0?1:Math.min(4,Math.max(.5,PDFV.zoom*f));pdfNeuZeichnen()};
+$('#pdfKleiner').addEventListener('click',()=>pdfZoom(1/1.25));$('#pdfGroesser').addEventListener('click',()=>pdfZoom(1.25));$('#pdfEinpassen').addEventListener('click',()=>pdfZoom(0));
+$('#pdfAnsicht').addEventListener('keydown',e=>{if(e.target.closest('input,select,textarea'))return;
+  if(e.key==='+'||e.key==='='){e.preventDefault();pdfZoom(1.25)}else if(e.key==='-'){e.preventDefault();pdfZoom(1/1.25)}else if(e.key==='0'){e.preventDefault();pdfZoom(0)}});
+addEventListener('resize',()=>{if($('#pdfAnsicht').open)pdfNeuZeichnen()});
 
 /* ---------- Bearbeiten (nur Büro mit Konto des Office) ---------- */
 let pdfjsP=null;
@@ -993,7 +1151,7 @@ document.addEventListener('click',e=>{
   else if(d.album){Z.album=d.album;R.bilder()}
   else if(d.bild)zeigeBild(d.bild);
   else if(d.video)zeigeFilm(d.video);
-  else if(d.standlink){Z.stand=d.standlink}
+  else if(d.standlink){e.preventDefault();Object.assign(Z,{stand:d.standlink,plan:null,gruppe:'alle',vgl:false});if(location.hash==='#plaene')R.plaene();else location.hash='plaene';scrollTo(0,0)}
   else if(d.wahl){const [z,v,f]=d.wahl.split('|');waehle(z,v,f)}
   else if(d.aktion){const [a,arg]=d.aktion.split('|');AKTION[a]?.(arg)}
   else if(d.loeschen){const [tab,id]=d.loeschen.split('|');loeschen(tab,id)}
