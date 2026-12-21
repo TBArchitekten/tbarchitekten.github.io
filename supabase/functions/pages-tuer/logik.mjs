@@ -5,6 +5,8 @@
 // Entscheidungen (21.12.2026) nur für die Bauherrschaft, nur «vorgelegte» und nur, wenn «entscheidungen» eingeschaltet ist.
 
 import {fassungVon,variantenDaten,FASSUNG_MUSTER} from "../_office/entscheidung-fassung.mjs";
+// Netzplan des Office (kritischer Weg), dieselbe Datei wie im Terminplan; setzt globalThis.TBATerminplanPlanning.
+import "../_shared/terminplan-planning.js";
 export {fassungVon};
 export const PAGES_URL="https://mmrteayudgywutghpdev.supabase.co";
 export const PAGES_KEY="sb_publishable_P4lOIuijwNF7oleGDoeAuQ_7OLJOaGV";
@@ -92,10 +94,17 @@ export function terminplanAus(state,sicht){
   const ids=new Set(tasks.map(t=>String(t.id)));
   const abh=t=>(Array.isArray(t.dependencies)?t.dependencies:[]).filter(d=>d&&ids.has(String(d.pred)))
     .map(d=>({pred:d.pred,rel:["EA","AA","EE","AE"].includes(d.rel)?d.rel:"EA",lagDays:Number.isFinite(Number(d.lagDays))?Number(d.lagDays):0}));
+  // Kritischer Weg wie im Office: auf dem ganzen Plan gerechnet, mit allem, was die Sicht nicht sieht (Fristen, Vorgänge
+  // anderer Beteiligter). Auf dem Ausschnitt gerechnet wäre er ein anderer (21.12.2026). Puffer gehen nicht hinaus.
+  let netz=null;try{netz=globalThis.TBATerminplanPlanning?.analyze(state)||null}catch{netz=null}
+  const kritisch=id=>!!(netz?.valid&&netz.byId?.[id]?.critical);
   const aus=tasks.map(t=>({id:t.id,name:String(t.name||""),start:t.start,end:t.end,type:t.type==="milestone"?"milestone":"task",
-    category:String(t.category||""),group:t.group??"",dependencies:abh(t),...(t.critical?{critical:true}:{}),...(t.gewerk?{gewerk:String(t.gewerk)}:{})}));
+    category:String(t.category||""),group:t.group??"",dependencies:abh(t),...(t.critical?{critical:true}:{}),...(t.gewerk?{gewerk:String(t.gewerk)}:{}),
+    ...(kritisch(t.id)?{netzKritisch:true}:{})}));
   const gruppen=new Set(aus.map(t=>t.group));
-  const groups=(state.groups||[]).filter(g=>g&&gruppen.has(g.id)).map(g=>({id:g.id,wbs:String(g.wbs??""),name:String(g.name||""),collapsed:false}));
+  // Die Art der Gruppe färbt ihren Sammelbalken wie im Office.
+  const groups=(state.groups||[]).filter(g=>g&&gruppen.has(g.id)).map(g=>({id:g.id,wbs:String(g.wbs??""),name:String(g.name||""),
+    ...(g.category?{category:String(g.category)}:{}),collapsed:false}));
   const p=state.project,project={};
   for(const k of PROJEKT_FELDER)if(p[k]!==undefined&&p[k]!==null)project[k]=typeof p[k]==="string"?p[k]:String(p[k]);
   const frei=p.calendar?.nonWorkingDates;

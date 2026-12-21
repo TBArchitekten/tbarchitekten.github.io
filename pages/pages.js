@@ -250,9 +250,12 @@ function zeigen(){
 // Reicht der Platz in der Kopfleiste nicht (das Büro hat mehr Bereiche und Werkzeuge), zeigt sie nur die Symbole; der Name
 // steht im Titel jedes Bereichs. Am Telefon wischt man durch die Bereiche wie bisher.
 function navPasst(){
-  const n=$('#tabs');if(!n)return;n.classList.remove('kompakt');
+  const n=$('#tabs');if(!n)return;const l=n.closest('.leiste');n.classList.remove('kompakt');l?.classList.remove('eng');
   if(matchMedia('(max-width:949px)').matches)return;
   if(n.scrollWidth>n.clientWidth+1)n.classList.add('kompakt');
+  // Reichen auch die Symbole nicht (Büro bei rund 1000 px: Bilder, Kontakt und Zugänge lagen unerreichbar hinter dem Rand),
+  // wird das Projekt links schmaler; Ort und Phase stehen im Menü der Projekte (21.12.2026).
+  if(n.scrollWidth>n.clientWidth+1)l?.classList.add('eng');
 }
 addEventListener('resize',()=>{clearTimeout(navPasst.t);navPasst.t=setTimeout(navPasst,120)});
 addEventListener('hashchange',()=>{menueZu();zeigen();scrollTo(0,0)});
@@ -373,7 +376,9 @@ R.plaene=()=>{
   // Gruppen als Pillen mit Anzahl (statt einer Auswahlliste)
   $('#gruppeWahl').innerHTML=[['alle','Alle Pläne',zeilen.length],...gr.map(g=>[g,GRUPPEN[g],zeilen.filter(x=>x.p.gruppe===g).length])].map(([g,t,n])=>`<button type="button" data-gruppe="${g}" aria-pressed="${g===Z.gruppe}">${esc(t)}<span class="anz">${n}</span></button>`).join('');
   $('#gruppeWahl').classList.toggle('hidden',gr.length<2);
-  planSicht=zeilen.filter(x=>Z.gruppe==='alle'||x.p.gruppe===Z.gruppe);
+  // Gruppen hintereinander wie in der Übersicht, sonst stand «Lage» in der Liste zweimal (21.12.2026, mit echten Plänen).
+  const gi=g=>{const i=gr.indexOf(g);return i<0?gr.length:i};
+  planSicht=zeilen.filter(x=>Z.gruppe==='alle'||x.p.gruppe===Z.gruppe).map((x,i)=>({x,i})).sort((a,b)=>gi(a.x.p.gruppe)-gi(b.x.p.gruppe)||a.i-b.i).map(o=>o.x);
   if(!planSicht.some(x=>x.p.id===Z.plan))Z.plan=planSicht[0]?.p.id||null;
   const s=Z.plaeneSicht;
   $$('[data-plansicht]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.plansicht===s)));
@@ -397,14 +402,16 @@ function planUebersicht(gr,gruppiert){
 // die Vorschau mit der Indexfolge des Plans. Ein Klick wählt, ein Doppelklick (am Telefon ein Klick) öffnet einzeln.
 function planTabelle(gruppiert){
   if(!planSicht.length){$('#planTabelle').innerHTML='<p class="leer">Keine Pläne in diesem Planstand.</p>';return}
+  // Spalten ohne Inhalt fallen weg: eine Präsentation hat weder Plannummern noch Index (21.12.2026, mit echten Plänen).
+  const mitNr=planSicht.some(x=>x.p.nummer),mitIdx=planSicht.some(x=>x.f.index_bez),spalten=6+mitNr+mitIdx;
   let rows='',letzte=null;
   for(const {p,f} of planSicht){
-    if(gruppiert&&p.gruppe!==letzte){rows+=`<tr class="gr"><td colspan="8">${esc(GRUPPEN[p.gruppe]||'')}</td></tr>`;letzte=p.gruppe}
+    if(gruppiert&&p.gruppe!==letzte){rows+=`<tr class="gr"><td colspan="${spalten}">${esc(GRUPPEN[p.gruppe]||'')}</td></tr>`;letzte=p.gruppe}
     const st=standVon(f.stand_id),alt=f.stand_id!==Z.stand;
-    rows+=`<tr data-plan-wahl="${p.id}" aria-selected="${p.id===Z.plan}" tabindex="0"><td class="nr">${esc(p.nummer||'–')}</td><td class="ti">${esc(p.titel)}</td><td class="mst z">${esc(p.massstab||'')}</td><td class="z"><span class="idx${f.index_bez?'':' leer'}">${esc(f.index_bez||'–')}</span></td><td class="stand">${esc(STAND_ART[st?.art]||'')}${alt?'<br><span class="meta">unverändert</span>':''}</td><td class="z">${st?.datum?datum(st.datum):''}</td><td class="fs z">${p.indizes.length}</td><td class="akt"><button type="button" data-datei="plan|${f.id}|oeffnen">PDF</button></td></tr>`;
+    rows+=`<tr data-plan-wahl="${p.id}" aria-selected="${p.id===Z.plan}" tabindex="0">${mitNr?`<td class="nr">${esc(p.nummer||'–')}</td>`:''}<td class="ti">${esc(p.titel)}</td><td class="mst z">${esc(p.massstab||'')}</td>${mitIdx?`<td class="z"><span class="idx${f.index_bez?'':' leer'}">${esc(f.index_bez||'–')}</span></td>`:''}<td class="stand">${esc(STAND_ART[st?.art]||'')}${alt?'<br><span class="meta">unverändert</span>':''}</td><td class="z">${st?.datum?datum(st.datum):''}</td><td class="fs z">${p.indizes.length}</td><td class="akt"><button type="button" data-datei="plan|${f.id}|oeffnen">PDF</button></td></tr>`;
   }
   const x=planSicht.find(x=>x.p.id===Z.plan)||planSicht[0];
-  $('#planTabelle').innerHTML=`<div class="scroll"><table class="pl-tab"><thead><tr><th>Nr.</th><th>Plan</th><th class="mst">Maßstab</th><th>Index</th><th class="stand">Stand</th><th>Datum</th><th class="fs">Fassungen</th><th></th></tr></thead><tbody>${rows}</tbody></table></div><div class="pl-vorschau" id="planVorschau">${x?vorschauHtml(x):''}</div>`;
+  $('#planTabelle').innerHTML=`<div class="scroll"><table class="pl-tab"><thead><tr>${mitNr?'<th>Nr.</th>':''}<th>Plan</th><th class="mst">Maßstab</th>${mitIdx?'<th>Index</th>':''}<th class="stand">Stand</th><th>Datum</th><th class="fs">Fassungen</th><th></th></tr></thead><tbody>${rows}</tbody></table></div><div class="pl-vorschau" id="planVorschau">${x?vorschauHtml(x):''}</div>`;
 }
 function vorschauHtml({p,f}){
   const folge=[...p.indizes].sort((a,b)=>standZeit(standVon(b.stand_id))-standZeit(standVon(a.stand_id)));

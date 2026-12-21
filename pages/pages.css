@@ -80,10 +80,12 @@ label.f{display:block;font-size:var(--pg-klein);color:var(--m-ink-soft);margin:1
 .projekt-knopf.wahl{cursor:pointer}.projekt-knopf.wahl:hover:not(:disabled){border:0;color:var(--m-ink)}
 .projekt-chip{flex:none;display:none;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--m-ink);color:var(--m-paper);font-size:11px;font-weight:700;letter-spacing:.04em}
 .projekt-text{flex:1;display:flex;align-items:baseline;gap:0;color:var(--m-ink-soft);overflow:hidden;white-space:nowrap}
-.projekt-text b{font-weight:400;overflow:hidden;text-overflow:ellipsis}
+/* Der Name des Projekts bleibt ganz; Ort und Phase werden gekürzt. */
+.projekt-text b{flex:0 0 auto;max-width:100%;font-weight:400;overflow:hidden;text-overflow:ellipsis}
 .projekt-text small{font-size:16px;overflow:hidden;text-overflow:ellipsis}
 .projekt-text small:not(:empty)::before{content:"\00a0·\00a0"}
 .projekt-pfeil{flex:none;display:grid;color:var(--m-ink-faint)}.projekt-pfeil svg{width:14px;height:14px}
+.leiste.eng .projekt-knopf{max-width:min(240px,24vw)}
 .projekt-menue{position:absolute;left:0;top:calc(100% + 10px);z-index:40;width:max(100%,340px);display:flex;flex-direction:column;gap:2px;padding:6px;background:var(--m-paper);color:var(--m-ink);border:1px solid var(--m-border);border-radius:2px;box-shadow:var(--m-shadow-float)}
 .projekt-menue button,.projekt-menue a{display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 10px;border:0;border-radius:2px;background:transparent;text-align:left;text-decoration:none;color:var(--m-ink);font-size:15px}
 .projekt-menue button:hover,.projekt-menue a:hover{background:var(--m-surface)}
