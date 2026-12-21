@@ -17,6 +17,24 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-21 · Pages: Gestaltung «E» wie die Website des Büros, Start als Galerie, Planliste, Telefon im Kontakt · Claude
+- Qué cambió y por qué: Edgar Martínez, 21.12.2026, zu den Entwürfen «Pages · Redesign»: «toma la dirección E, como el de la oficina, pero solo en diseño, en la forma sistemática en la que funciona nos quedamos con como está ya todo conectado con Office. Agrega también el Planliste de la opción de tipo Planfred, se me hace práctica. En la parte de Kontakt agrega mi número de teléfono y el de Titus, no solo los emails.» Dazu die Vorlage «Vernissage» (Framer) für Start und Bilder («puede ser hasta un Landingpage muy cool mezclando imágenes y planos e inclusive video») und nach den ersten Bildern: «solo las imágenes en limpio», «con el título de arriba basta. Hazlo todo más minimalista», «la tipografía sí oriéntate en la página oficial de la oficina».
+  - Gestaltung: Barlow 400 und 700 im Repo (`pages/fonts/`, SIL OFL 1.1, keine Schrift von Google), Text 16 px, Titel 20,8 px in Versalien wie auf bernhardarchitekten.com; Kopfleiste «Titus Bernhard Architekten», Projekt grau daneben, Bereiche als Textlinks; kein zweiter Titel unter dem Menü, stattdessen eine Werkzeugzeile; Darstellung und Filter als Textlinks.
+  - Start: Galerie an einer Wand (Startbilder, Filme, Pläne des aktuellen Planstands), seitwärts mit Mausrad, Ziehen oder Pfeiltasten, nummeriert; ein Klick öffnet das Vollbild (Pläne mit PDF) oder den Film. Am Telefon das erste Bild, Name, Menüliste, dann die übrigen Stücke. Die Startbilder wechseln sich nicht mehr ab, sie stehen am Anfang der Wand.
+  - Pläne: «Übersicht» (je Gruppe), «Liste» wie Planfred (Vorschau mit Indexfolge) und «Einzeln» wie die Mustermappe, knapp über dem Plan; die Darstellung bleibt je Browser gemerkt.
+  - Bilder: «Galerie» (dieselbe Wand) oder «Index» (Raster je Album).
+  - Kontakt: E-Mail und Telefon zum Antippen. Die Telefonnummern von Geschäftsführung und Projektleitung stehen in den Kontaktdaten der drei Seiten im Office (nicht im Repo).
+  - Beim Prüfen gefunden und behoben: wurde ein zweites Vollbild geöffnet, setzte der Browser den Fokus auf Knöpfe des vorigen Bildes, die gleich ersetzt wurden; danach wirkten die Pfeiltasten nicht mehr.
+- Archivos: `pages/index.html`, `pages/pages.css`, `pages/pages.js`, `pages/fonts/` (neu: `barlow-400.woff2`, `barlow-700.woff2`, `OFL.txt`), `tests/office-pages.test.mjs`, `tests/browser/office-pages.chromium.mjs`, `docs/PAGES.md`, `docs/OFFICE-SYSTEM.md`, `docs/ESTADO.md`.
+- Base de datos: ninguna migración. Daten: `office_pages_seiten.kontakt` der drei Seiten um die Telefonnummern ergänzt (21.12.2026, über den Connector, auf Wunsch von Edgar; nur ein Feld hinzugefügt).
+- Deploy de funciones: ninguno.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (993 bestanden); `tests/browser/office-pages.chromium.mjs` (11: Galerie auf dem Start mit Startbild, Film und Plänen, die drei Darstellungen der Pläne, Bilder als Galerie und Index, Kontakt mit `tel:`); `tests/browser/office-projekt-hub.chromium.mjs` (4); lokale Ansicht mit erfundenen Daten am großen Bildschirm und am Telefon.
+- Quedó pendiente o sin probar: Termine wie der Terminplan im Office (nächster Schritt); echte Bilder großer Projekte in der Galerie (Ladezeit) erst in Produktion.
+- Riesgos o decisiones que necesitan a Gari: die Startbilder wechseln sich nicht mehr ab (sie stehen am Anfang der Galerie); so mit der Vorlage «Vernissage» gewünscht.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-21 · Pages: die Wahl gilt der vorgelegten Fassung der Variante (Befund von Dot) · Claude
 - Qué cambió y por qué: Befund von Dot (21.12.2026), über Edgar Martínez: die Bauherrschaft wählte B (Eiche, 1.000 €); nachdem das Büro B durch Terrazzo zu 1.500 € ersetzt hatte, zeigte Pages die neue B weiter als «Ihre Wahl», auch wenn sich nur der Preis änderte. Auftrag: «Die Wahl an den vorgelegten Stand binden, nicht nur an den Buchstaben. Ändert sich Produkt oder Preis, bisherige Rückmeldung als historisch anzeigen und B erneut wählbar machen. Auch bei einer vor der Änderung geöffneten Seite keine Wahl für den neuen Stand speichern. Kontrollfall: Ohne Änderung bleibt die Wahl erhalten.»
   - Fassung einer Variante: Fingerabdruck (FNV-1a, 64 Bit, 16 Hex-Zeichen) aus Beschreibung, Produkt, Produkt im Office, Kennwert, Menge, Betrag, Kosten, Termine, Qualität und Genehmigung; Leerraum, Belege und Quellen zählen nicht. Einmal in `supabase/functions/_office/entscheidung-fassung.mjs` (Tür, Agnes), gleich in `projektdokumente-kern.js` (Office); ein Test prüft, dass beide gleich rechnen.

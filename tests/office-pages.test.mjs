@@ -135,7 +135,11 @@ test('Seite: Gestaltung aus den Tokens, nur öffentliche Schlüssel, Anmeldung n
   // Menü oben wie eine Website (Gari, 18.12.2026); keine Seitenleiste mehr, nichts zum Einklappen
   assert.match(html,/<header class="leiste" id="leiste">\n    <a class="marke-kopf" href="#start">Titus Bernhard <b>Architekten<\/b><\/a>/);
   assert.doesNotMatch(html+js+css,/leiste-zu|leisteKlapp|tba-pages-leiste|<aside/);
-  assert.match(css,/\.nav \.nav-item\[aria-current=page\]\{color:var\(--m-ink\);box-shadow:inset 0 -2px 0 var\(--m-ink\)\}/);
+  // Gestaltung E (Gari, 21.12.2026: wie die Website des Büros): der aktive Bereich mit einer feinen Linie unterstrichen
+  assert.match(css,/\.nav \.nav-item\[aria-current=page\]\{color:var\(--m-ink\);box-shadow:inset 0 -1px 0 var\(--m-ink\)\}/);
+  assert.match(css,/@font-face\{font-family:"Barlow";font-style:normal;font-weight:400;font-display:swap;src:url\(fonts\/barlow-400\.woff2\)/,'Schrift des Büros, im Repo (keine Schrift von Google)');
+  assert.doesNotMatch(html+css,/fonts\.googleapis|fonts\.gstatic/);
+  assert.match(read('pages/fonts/OFL.txt'),/SIL Open Font License/);
   // Zwei Projekte (eine Bauherrschaft mit zwei Seiten): im Menü der Ort, damit gleiche Titel unterscheidbar sind
   assert.match(js,/p\.ort\|\|p\.phase\?`<br><span class="meta">\$\{esc\(\[p\.ort,p\.phase\]\.filter\(Boolean\)\.join\(' · '\)\)\}<\/span>`/);
   assert.match(js,/<p class="start-weitere">Weitere Projekte<\/p><div class="start-menue">\$\{andere\.map\(p=>`<button type="button" data-projekt=/,'am Telefon: die anderen Projekte unter dem Menü');

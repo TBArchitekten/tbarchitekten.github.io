@@ -279,13 +279,12 @@ Zugriff:
 - Dateien gehen nur über Links, die 10 Minuten gelten.
 - Jeder Zugriff wird festgehalten.
 
+Gestaltung wie die Website des Büros (21.12.2026): Start als Galerie, Pläne als Übersicht, Liste oder einzeln.
+
 **Noch nicht:**
-- Kosten direkt aus der Kostenberechnung;
-- Entscheidungen und Fragen an die Bauherrschaft;
-- Verlauf aus dem Office;
+- Fragen der Bauherrschaft;
 - Bauablauf-Ansicht;
-- Modellansicht (IFC);
-- Planstände in die Liste «Ausgaben».
+- Modellansicht (IFC).
 
 ## Nachrichten
 

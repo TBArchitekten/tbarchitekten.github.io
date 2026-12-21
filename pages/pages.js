@@ -62,7 +62,11 @@ let konto=null,projekte=[],ohneSeite=0,projektId=null,P=null,ROH=null,bearb=fals
 // stehen als Reiterzeile oben wie in Work; «Eigenes Fenster» öffnet die Seite für sich.
 const EINGEBETTET=new URLSearchParams(location.search).get('im')==='office';
 if(EINGEBETTET)document.body.classList.add('eingebettet');
-const Z={stand:null,plan:null,gruppe:'alle',vgl:false,album:'alle'};
+// Darstellung der Pläne (Übersicht, Liste wie Planfred, Einzeln) und der Bilder (Galerie, Index), gemerkt je Browser.
+const gemerkt=(k,erlaubt,std)=>{try{const v=localStorage.getItem(k);return erlaubt.includes(v)?v:std}catch{return std}};
+const merken=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
+const Z={stand:null,plan:null,gruppe:'alle',vgl:false,album:'alle',
+  plaeneSicht:gemerkt('tba-pages-plansicht',['uebersicht','liste','einzeln'],'uebersicht'),bilderSicht:gemerkt('tba-pages-bildsicht',['galerie','index'],'galerie')};
 
 /* ---------- Meldung, Dialoge ---------- */
 function meldung(t){const e=$('#meldung');e.textContent=t;e.classList.add('an');clearTimeout(meldung.t);meldung.t=setTimeout(()=>e.classList.remove('an'),4200)}
@@ -235,7 +239,6 @@ function zeigen(){
   $('#tabs').innerHTML=VIEWS.filter(v=>hat(v[0])).map(v=>`<a class="nav-item" href="#${v[0]}" title="${v[1]}" ${v[0]===cur?'aria-current="page"':''}><span class="nav-icon">${ICON[v[0]]||''}</span><span class="nav-label">${v[1]}</span></a>`).join('');
   VIEWS.forEach(v=>$('#v-'+v[0]).classList.toggle('hidden',v[0]!==cur));
   navPasst();
-  if(cur!=='start')stoppeWechsel();
   R[cur]?.();
 }
 // Reicht der Platz in der Kopfleiste nicht (das Büro hat mehr Bereiche und Werkzeuge), zeigt sie nur die Symbole; der Name
@@ -253,39 +256,92 @@ const R={};
 const schalter=(tab,e)=>edit()?`<div class="schalter"><label><input type="checkbox" data-s="${tab}|${e.id}|veroeffentlicht" ${e.veroeffentlicht?'checked':''}> veröffentlicht</label><label><input type="checkbox" data-s="${tab}|${e.id}|fuer_bauherr" ${e.fuer_bauherr?'checked':''}> Bauherrschaft</label><label><input type="checkbox" data-s="${tab}|${e.id}|fuer_fachplanung" ${e.fuer_fachplanung?'checked':''}> Fachplanung</label></div>`:'';
 const nichtVeroeffentlicht=e=>edit()&&e.veroeffentlicht===false?' <span class="chip at">nicht veröffentlicht</span>':'';
 
-// Start (Gari, 17.12.2026): nur das Bild – ganz, in seiner Proportion, über die ganze Breite – oder mehrere im Wechsel.
-let wechsel=null;
-const stoppeWechsel=()=>{clearInterval(wechsel);wechsel=null};
+// Kopf eines Bereichs (Gari, 21.12.2026: «no quiero espacio desperdiciado … con el título de arriba basta. Hazlo todo más
+// minimalista»): der Name steht nur oben im Menü; hier höchstens eine Zeile mit Hinweis und Werkzeugen. Die Überschrift bleibt
+// für Vorleseprogramme. «hinweis» und «rechts» kommen schon als HTML.
+function kopf(v,titel,hinweis='',rechts=''){
+  return `<h1 class="nur-vorlesen">${esc(titel)}</h1>`+(hinweis||rechts?`<div class="werkzeuge">${hinweis?`<p class="hinweis">${hinweis}</p>`:''}${rechts?`<div class="sk-rechts">${rechts}</div>`:''}</div>`:'');
+}
+
+/* Bildwand wie die Vorlage «Vernissage» (Gari, 21.12.2026: «puede ser hasta un Landingpage muy cool mezclando imágenes y
+   planos e inclusive video»): Bilder, Filme und Pläne nebeneinander an einer Wand, ohne Verzerrung, nummeriert [01], seitwärts
+   mit Mausrad, Ziehen oder Pfeiltasten; unten der Titel des Stücks und der Fortschritt. Am Telefon untereinander. */
+const wandQuer=()=>matchMedia('(min-width:950px)').matches;
+function wand(l,id){
+  if(!l.length)return '';
+  return `<div class="wand" id="${id}"><div class="wand-bahn" tabindex="0" role="region" aria-label="Seitwärts blättern mit Mausrad, Ziehen oder Pfeiltasten">${l.map((e,i)=>{
+    const nr='['+String(i+1).padStart(2,'0')+']';
+    return `<figure class="wand-stueck art-${e.art}" data-titel="${esc(nr+' '+e.titel+(e.unter?' · '+e.unter:''))}"><button type="button" class="wand-bild" ${e.attr} aria-label="${esc(e.titel)}"><img${e.folie?' class="folie"':''} src="${esc(e.bild)}" alt="" loading="${i<5?'eager':'lazy'}" draggable="false">${e.art==='video'?'<span class="play"><span></span></span>':''}</button><figcaption><span class="nr">${nr}</span> ${esc(e.titel)}${e.unter?` <span class="meta">· ${esc(e.unter)}</span>`:''}</figcaption></figure>`}).join('')}</div>
+    <div class="wand-fuss" aria-hidden="true"><span class="wand-titel"></span><span class="wand-fortschritt"><span class="wand-balken"></span></span><span class="wand-zaehler"></span></div></div>`;
+}
+function wandBinden(w){
+  const bahn=w?.querySelector('.wand-bahn');if(!bahn)return;
+  const stuecke=[...bahn.querySelectorAll('.wand-stueck')],titel=w.querySelector('.wand-titel'),zaehler=w.querySelector('.wand-zaehler'),balken=w.querySelector('.wand-balken');
+  const melden=()=>{
+    const r=bahn.getBoundingClientRect();let best=0,bd=Infinity;
+    stuecke.forEach((x,i)=>{const b=x.getBoundingClientRect();if(b.right<r.left+40)return;const d=Math.abs(b.left-r.left);if(d<bd){bd=d;best=i}});
+    if(titel)titel.textContent=stuecke[best]?.dataset.titel||'';
+    if(zaehler)zaehler.textContent=String(best+1).padStart(2,'0')+' / '+String(stuecke.length).padStart(2,'0');
+    const max=bahn.scrollWidth-bahn.clientWidth;if(balken)balken.style.transform=`scaleX(${max>0?Math.max(.04,bahn.scrollLeft/max).toFixed(3):1})`;
+  };
+  let raf=0;bahn.addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;melden()})},{passive:true});
+  // Mausrad senkrecht → seitwärts, solange die Wand noch weiter kann; dann scrollt die Seite.
+  bahn.addEventListener('wheel',e=>{if(!wandQuer()||Math.abs(e.deltaY)<=Math.abs(e.deltaX))return;const max=bahn.scrollWidth-bahn.clientWidth,v=bahn.scrollLeft;
+    if((e.deltaY>0&&v>=max-1)||(e.deltaY<0&&v<=0))return;e.preventDefault();bahn.scrollLeft+=e.deltaY},{passive:false});
+  // Ziehen mit der Maus; ein Klick ohne Ziehen öffnet das Stück.
+  let zug=null,gezogen=false;
+  bahn.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.button!==0||!wandQuer())return;zug={x:e.clientX,s:bahn.scrollLeft,id:e.pointerId};gezogen=false});
+  bahn.addEventListener('pointermove',e=>{if(!zug||e.pointerId!==zug.id)return;const dx=e.clientX-zug.x;
+    if(!gezogen&&Math.abs(dx)>5){gezogen=true;bahn.setPointerCapture(e.pointerId);bahn.classList.add('zieht')}if(gezogen)bahn.scrollLeft=zug.s-dx});
+  const los=()=>{zug=null;bahn.classList.remove('zieht')};bahn.addEventListener('pointerup',los);bahn.addEventListener('pointercancel',los);
+  bahn.addEventListener('click',e=>{if(gezogen){gezogen=false;e.stopPropagation();e.preventDefault()}},true);
+  bahn.addEventListener('keydown',e=>{if(!wandQuer()||(e.key!=='ArrowRight'&&e.key!=='ArrowLeft'))return;e.preventDefault();e.stopPropagation();
+    bahn.scrollBy({left:(e.key==='ArrowRight'?1:-1)*bahn.clientWidth*.6,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})});
+  // Wie in der Vorlage: jedes Stück erscheint, sobald es geladen ist.
+  bahn.querySelectorAll('img').forEach(i=>{if(i.complete&&i.naturalWidth)i.classList.add('da');else i.addEventListener('load',()=>{i.classList.add('da');melden()},{once:true});
+    i.addEventListener('error',()=>i.classList.add('da'),{once:true})});
+  melden();
+}
+
+// Start (Gari, 21.12.2026, nach der Vorlage «Vernissage»: «solo las imágenes en limpio»): nur die Wand, zuerst die
+// Startbilder (im Bearbeiten gewählt), dann die Filme, dann die Pläne des aktuellen Planstands. Was die Person sehen darf,
+// entscheidet wie bisher die Tür; hier wird nur angeordnet.
+let START=[];
+function startStuecke(){
+  const s=P.seite,l=[];
+  const sb=(s.startbilder||[]).filter(x=>x.bild);
+  if(!sb.length&&s.titelbild)sb.push({id:'titelbild',titel:s.titel,bild:s.titelbild});
+  for(const b of sb)l.push({art:'bild',id:b.id,bild:b.bild,titel:b.titel||s.titel,unter:'',folie:true});
+  if(hat('bilder'))for(const m of medien(['video']))if(m.vorschau||m.klein)l.push({art:'video',id:m.id,bild:m.vorschau||m.klein,titel:m.titel,unter:'Film'});
+  const st=P.staende[0];
+  if(st&&hat('plaene'))for(const p of P.plaene){const f=fassung(p,st);if(f&&(f.vorschau||f.klein))l.push({art:'plan',id:p.id,fid:f.id,bild:f.vorschau||f.klein,titel:p.titel,unter:[p.massstab,f.index_bez?'Index '+f.index_bez:''].filter(Boolean).join(' · ')})}
+  return l.slice(0,30).map((e,i)=>({...e,attr:`data-stueck="${i}"`}));
+}
 R.start=()=>{
-  stoppeWechsel();
   const s=P.seite,b=$('#buehne');
-  const liste=(s.startbilder||[]).filter(x=>x.bild);
-  if(!liste.length&&s.titelbild)liste.push({id:'titelbild',titel:s.titel,bild:s.titelbild});
   $('#startWerkzeug').classList.toggle('hidden',!edit());
-  // Am Telefon (Gari, 17.12.2026: «el Landing no se ve bien para el cel»): unter dem ganzen Bild der Name des Projekts und
-  // das Menü als Liste; am großen Bildschirm bleibt es beim Bild allein (die Liste blendet das CSS dort aus).
+  // Am Telefon (Gari, 17.12.2026: «el Landing no se ve bien para el cel»): unter dem ersten Bild der Name des Projekts und
+  // das Menü als Liste; danach die übrigen Stücke untereinander. Am großen Bildschirm nur die Wand.
   // Mit mehreren Projekten (eine Bauherrschaft mit zwei Seiten, 18.12.2026) stehen die anderen darunter, zum Wechseln.
   // Nur für Zugänge von Pages: das Büro sieht alle Seiten, das gehört weder in die «Ansicht» als Bauherrschaft noch in den
   // Reiter des Office (Gari, 18.12.2026: «con vista tipo Bauherren … me aparece también … Bernried, ¿por qué?»).
   const andere=konto?.art==='pages'?projekte.filter(p=>p.id!==projektId):[];
-  $('#startInfo').innerHTML=`<h1>${esc(s.titel)}</h1>${[s.ort,s.phase].filter(Boolean).length?`<p class="meta">${esc([s.ort,s.phase].filter(Boolean).join(' · '))}</p>`:''}
+  const zeile=[s.ort,s.phase].filter(Boolean).join(' · ');
+  $('#startInfo').innerHTML=`<h1>${esc(s.titel)}</h1>${zeile?`<p class="meta">${esc(zeile)}</p>`:''}
     <nav class="start-menue" aria-label="Bereiche">${VIEWS.filter(v=>v[0]!=='start'&&hat(v[0])).map(v=>`<a href="#${v[0]}"><span class="nav-icon">${ICON[v[0]]||''}</span><span>${v[1]}</span><span class="pfeil" aria-hidden="true">›</span></a>`).join('')}</nav>
     ${andere.length?`<p class="start-weitere">Weitere Projekte</p><div class="start-menue">${andere.map(p=>`<button type="button" data-projekt="${esc(p.id)}"><span class="projekt-chip" aria-hidden="true">${esc(kuerzel(p.titel))}</span><span class="start-projekt"><b>${esc(p.titel)}</b><span class="meta">${esc([p.ort,p.phase].filter(Boolean).join(' · '))}</span></span><span class="pfeil" aria-hidden="true">›</span></button>`).join('')}</div>`:''}`;
-  if(!liste.length){b.className='buehne leer';b.removeAttribute('style');
-    b.innerHTML=`<div><b>${esc(s.titel)}</b>${edit()?'<p class="meta" style="margin-top:10px">Noch kein Startbild. Mit «Startbilder wählen» ein oder mehrere Bilder aus «Bilder» wählen.</p>':''}</div>`;return}
-  b.className='buehne';
-  b.innerHTML=liste.map((x,i)=>`<img class="folie${i===0?' an':''}" src="${esc(x.bild)}" alt="${i===0?esc(s.titel):''}">`).join('')+
-    (liste.length>1?`<div class="punkte">${liste.map((x,i)=>`<button type="button" data-folie="${i}" aria-label="Bild ${i+1} von ${liste.length}" aria-current="${i===0}"></button>`).join('')}</div>`:'');
-  // Die Bühne nimmt die Proportion des ersten Bildes an; so bleibt es ganz, ohne Ränder und ohne Beschnitt.
-  const erstes=b.querySelector('img');const mass=()=>{if(erstes.naturalWidth)b.style.aspectRatio=`${erstes.naturalWidth} / ${erstes.naturalHeight}`};
-  if(erstes.complete)mass();else erstes.addEventListener('load',mass,{once:true});
-  if(liste.length>1&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
-    wechsel=setInterval(()=>{if(!document.hidden&&!b.matches(':hover'))folie(1)},6500);
+  START=startStuecke();
+  if(!START.length){b.className='buehne leer';
+    b.innerHTML=`<div><b>${esc(s.titel)}</b>${edit()?'<p class="meta" style="margin-top:12px">Noch kein Startbild. Mit «Startbilder wählen» ein oder mehrere Bilder aus «Bilder» wählen; die Pläne des aktuellen Planstands kommen von selbst dazu.</p>':''}</div>`;return}
+  b.className='buehne';b.innerHTML=wand(START,'startWand');wandBinden($('#startWand'));
 };
-function folie(schritt,ziel){
-  const fs=[...$$('#buehne img.folie')];if(fs.length<2)return;
-  const jetzt=fs.findIndex(x=>x.classList.contains('an')),n=ziel??((jetzt+schritt+fs.length)%fs.length);
-  fs.forEach((x,i)=>x.classList.toggle('an',i===n));$$('#buehne .punkte button').forEach((x,i)=>x.setAttribute('aria-current',String(i===n)));
+function startStueck(i){
+  const e=START[i];if(!e)return;
+  if(e.art==='video')return zeigeFilm(e.id);
+  const l=START.filter(x=>x.art!=='video');
+  vollbild(l.map(x=>x.art==='plan'
+    ?{titel:x.titel,meta:x.unter,bild:x.bild,knoepfe:[['PDF öffnen',()=>datei('plan',x.fid,'oeffnen'),true],['PDF laden',()=>datei('plan',x.fid,'laden')]]}
+    :{titel:x.titel,meta:'',bild:x.bild,knoepfe:x.id!=='titelbild'?[['Original laden',()=>datei('medium',x.id,'laden')]]:[]}),Math.max(0,l.indexOf(e)));
 }
 
 /* Pläne */
@@ -303,24 +359,70 @@ R.plaene=()=>{
   const stand=standVon(Z.stand);
   $('#standWahl').innerHTML=P.staende.map(s=>`<option value="${s.id}">${esc(s.titel)} · ${esc(STAND_ART[s.art]||'')}${s.datum?' · '+datum(s.datum):''}</option>`).join('')||'<option>Noch kein Planstand</option>';
   if(stand)$('#standWahl').value=stand.id;
-  $('#standInfo').innerHTML=(stand?.notiz?`<p class="meta" style="margin:-4px 0 10px">${esc(stand.notiz)}</p>`:'')+(stand&&edit()?`<div class="bearbeiten stand-leiste"><b>${esc(stand.titel)}</b>${nichtVeroeffentlicht(stand)}${schalter('office_pages_staende',stand)}<span class="row"><button data-aktion="plaene-hoch">Pläne hochladen</button><button data-aktion="stand-ausgabe">In die Liste «Ausgaben»</button><button data-aktion="stand-neu">Neuer Planstand</button><button data-loeschen="office_pages_staende|${stand.id}">Planstand löschen</button></span></div>`:'')+(!stand&&edit()?`<div class="bearbeiten"><button class="b" data-aktion="stand-neu">Ersten Planstand anlegen</button></div>`:'');
+  $('#standInfo').innerHTML=(stand?.notiz?`<p class="meta">${esc(stand.notiz)}</p>`:'')+(stand&&edit()?`<div class="bearbeiten stand-leiste"><b>${esc(stand.titel)}</b>${nichtVeroeffentlicht(stand)}${schalter('office_pages_staende',stand)}<span class="row"><button data-aktion="plaene-hoch">Pläne hochladen</button><button data-aktion="stand-ausgabe">In die Liste «Ausgaben»</button><button data-aktion="stand-neu">Neuer Planstand</button><button data-loeschen="office_pages_staende|${stand.id}">Planstand löschen</button></span></div>`:'')+(!stand&&edit()?`<div class="bearbeiten"><button class="b" data-aktion="stand-neu">Ersten Planstand anlegen</button></div>`:'');
   const q=norm($('#planSuche').value);
   const zeilen=P.plaene.map(p=>({p,f:stand?fassung(p,stand):null})).filter(x=>x.f&&(!q||norm((x.p.nummer||'')+' '+x.p.titel).includes(q)));
   const gr=Object.keys(GRUPPEN).filter(g=>zeilen.some(x=>x.p.gruppe===g));
   if(Z.gruppe!=='alle'&&!gr.includes(Z.gruppe))Z.gruppe='alle';
-  $('#gruppeWahl').innerHTML=[['alle',`Alle Pläne (${zeilen.length})`],...gr.map(g=>[g,`${GRUPPEN[g]} (${zeilen.filter(x=>x.p.gruppe===g).length})`])].map(([g,t])=>`<option value="${g}">${esc(t)}</option>`).join('');
-  $('#gruppeWahl').value=Z.gruppe;$('#gruppeWahl').classList.toggle('hidden',gr.length<2);
+  // Gruppen als Pillen mit Anzahl (statt einer Auswahlliste)
+  $('#gruppeWahl').innerHTML=[['alle','Alle Pläne',zeilen.length],...gr.map(g=>[g,GRUPPEN[g],zeilen.filter(x=>x.p.gruppe===g).length])].map(([g,t,n])=>`<button type="button" data-gruppe="${g}" aria-pressed="${g===Z.gruppe}">${esc(t)}<span class="anz">${n}</span></button>`).join('');
+  $('#gruppeWahl').classList.toggle('hidden',gr.length<2);
   planSicht=zeilen.filter(x=>Z.gruppe==='alle'||x.p.gruppe===Z.gruppe);
   if(!planSicht.some(x=>x.p.id===Z.plan))Z.plan=planSicht[0]?.p.id||null;
+  const s=Z.plaeneSicht;
+  $$('[data-plansicht]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.plansicht===s)));
+  $('#v-plaene').classList.toggle('einzeln',s==='einzeln');
+  $('#planUebersicht').classList.toggle('hidden',s!=='uebersicht');$('#planTabelle').classList.toggle('hidden',s!=='liste');$('#planEinzeln').classList.toggle('hidden',s!=='einzeln');
+  const gruppiert=Z.gruppe==='alle'&&gr.length>1;
+  if(s==='uebersicht')planUebersicht(gr,gruppiert);else if(s==='liste')planTabelle(gruppiert);else{planListe(gr);planDetail()}
+};
+const planMeta=(p,f)=>{const alt=f.stand_id!==Z.stand;return [p.massstab,f.index_bez?'Index '+f.index_bez:'',alt?'unverändert seit '+datum(standVon(f.stand_id)?.datum):''].filter(Boolean)};
+// Übersicht (Gari, 21.12.2026: wie früher in Bernried alle Pläne untereinander, nicht nur ein Plan wie in einer Präsentation):
+// je Gruppe ein Raster, jeder Plan auf hellem Grund; ein Klick öffnet ihn einzeln.
+function planUebersicht(gr,gruppiert){
+  const karte=({p,f})=>`<button type="button" class="pl-karte" data-plan-oeffnen="${p.id}"><span class="pl-matte"><img src="${esc(f.vorschau||f.klein||'')}" alt="" loading="lazy"></span><span class="pl-unter">${p.nummer?`<span class="nr">${esc(p.nummer)}</span>`:''}<b>${esc(p.titel)}</b><span class="meta">${planMeta(p,f).map(esc).join(' · ')}</span></span></button>`;
+  let h='';
+  if(!planSicht.length)h='<p class="leer">Keine Pläne in diesem Planstand.</p>';
+  else if(gruppiert)for(const g of gr){const l=planSicht.filter(x=>x.p.gruppe===g);h+=`<section class="abschnitt"><h2>${esc(GRUPPEN[g])}<span class="anz">${l.length}</span></h2><div class="pl-raster">${l.map(karte).join('')}</div></section>`}
+  else h=`<div class="pl-raster">${planSicht.map(karte).join('')}</div>`;
+  $('#planUebersicht').innerHTML=h;
+}
+// Liste wie Planfred (Gari, 21.12.2026: «se me hace práctica»): Nummer, Plan, Maßstab, Index, Stand, Datum, Fassungen; rechts
+// die Vorschau mit der Indexfolge des Plans. Ein Klick wählt, ein Doppelklick (am Telefon ein Klick) öffnet einzeln.
+function planTabelle(gruppiert){
+  if(!planSicht.length){$('#planTabelle').innerHTML='<p class="leer">Keine Pläne in diesem Planstand.</p>';return}
+  let rows='',letzte=null;
+  for(const {p,f} of planSicht){
+    if(gruppiert&&p.gruppe!==letzte){rows+=`<tr class="gr"><td colspan="8">${esc(GRUPPEN[p.gruppe]||'')}</td></tr>`;letzte=p.gruppe}
+    const st=standVon(f.stand_id),alt=f.stand_id!==Z.stand;
+    rows+=`<tr data-plan-wahl="${p.id}" aria-selected="${p.id===Z.plan}" tabindex="0"><td class="nr">${esc(p.nummer||'–')}</td><td class="ti">${esc(p.titel)}</td><td class="mst z">${esc(p.massstab||'')}</td><td class="z"><span class="idx${f.index_bez?'':' leer'}">${esc(f.index_bez||'–')}</span></td><td class="stand">${esc(STAND_ART[st?.art]||'')}${alt?'<br><span class="meta">unverändert</span>':''}</td><td class="z">${st?.datum?datum(st.datum):''}</td><td class="fs z">${p.indizes.length}</td><td class="akt"><button type="button" data-datei="plan|${f.id}|oeffnen">PDF</button></td></tr>`;
+  }
+  const x=planSicht.find(x=>x.p.id===Z.plan)||planSicht[0];
+  $('#planTabelle').innerHTML=`<div class="scroll"><table class="pl-tab"><thead><tr><th>Nr.</th><th>Plan</th><th class="mst">Maßstab</th><th>Index</th><th class="stand">Stand</th><th>Datum</th><th class="fs">Fassungen</th><th></th></tr></thead><tbody>${rows}</tbody></table></div><div class="pl-vorschau" id="planVorschau">${x?vorschauHtml(x):''}</div>`;
+}
+function vorschauHtml({p,f}){
+  const folge=[...p.indizes].sort((a,b)=>standZeit(standVon(b.stand_id))-standZeit(standVon(a.stand_id)));
+  return `<button type="button" class="pl-karte" data-plan-oeffnen="${p.id}" title="Einzeln ansehen"><span class="pl-matte"><img src="${esc(f.vorschau||f.klein||'')}" alt="${esc(p.titel)}"></span></button>
+    <div><span class="zeile-klein">${esc(p.nummer||GRUPPEN[p.gruppe]||'')}</span><h3>${esc(p.titel)}</h3><p class="meta">${planMeta(p,f).map(esc).join(' · ')}</p></div>
+    <ol class="pl-folge" aria-label="Indexfolge">${folge.map(j=>{const s=standVon(j.stand_id);return `<li aria-current="${j.id===f.id}"><span class="idx">${esc(j.index_bez||'–')}</span><span>${esc([STAND_ART[s?.art],s?.titel].filter(Boolean).join(' · '))}</span><span class="meta">${s?.datum?datum(s.datum):''}</span></li>`}).join('')}</ol>
+    <div class="row"><button type="button" class="b" data-datei="plan|${f.id}|oeffnen">PDF öffnen</button><button type="button" data-datei="plan|${f.id}|laden">PDF laden</button><button type="button" data-plan-oeffnen="${p.id}">Einzeln ansehen</button></div>`;
+}
+function planWaehlen(id){
+  Z.plan=id;Z.vgl=false;
+  if(!matchMedia('(min-width:1100px)').matches){planOeffnen(id);return}
+  $$('#planTabelle tr[data-plan-wahl]').forEach(r=>r.setAttribute('aria-selected',String(r.dataset.planWahl===id)));
+  const x=planSicht.find(x=>x.p.id===id),v=$('#planVorschau');if(v&&x)v.innerHTML=vorschauHtml(x);
+}
+function planOeffnen(id){Z.plan=id;Z.vgl=false;Z.plaeneSicht='einzeln';merken('tba-pages-plansicht','einzeln');R.plaene();$('#v-plaene').scrollIntoView({block:'start'})}
+// Einzeln: wie die Mustermappe, schmale Leiste der Pläne, der Plan groß.
+function planListe(gr){
   let html='',letzte='';
   for(const {p,f} of planSicht){
     if(p.gruppe!==letzte&&Z.gruppe==='alle'&&gr.length>1){html+=`<p class="pl-gruppe">${GRUPPEN[p.gruppe]||''}</p>`;letzte=p.gruppe}
-    const alt=f.stand_id!==Z.stand;
-    html+=`<button class="pl-eintrag" type="button" data-plan="${p.id}" aria-current="${p.id===Z.plan}"><img src="${esc(f.klein||f.vorschau||'')}" alt="" loading="lazy"><span class="ti">${esc(p.titel)}</span><span class="meta">${[p.massstab,f.index_bez?'Index '+f.index_bez:''].filter(Boolean).map(esc).join(' · ')}${alt?(p.massstab||f.index_bez?' · ':'')+'unverändert seit '+datum(standVon(f.stand_id)?.datum):''}</span></button>`;
+    html+=`<button class="pl-eintrag" type="button" data-plan="${p.id}" aria-current="${p.id===Z.plan}"><img src="${esc(f.klein||f.vorschau||'')}" alt="" loading="lazy"><span class="ti">${esc(p.titel)}</span><span class="meta">${planMeta(p,f).map(esc).join(' · ')}</span></button>`;
   }
   $('#planListe').innerHTML=html||'<p class="meta" style="padding:8px">Keine Pläne in diesem Planstand.</p>';
-  planDetail();
-};
+}
 function planDetail(){
   const box=$('#planDetail'),i=planSicht.findIndex(x=>x.p.id===Z.plan),x=planSicht[i];
   if(!x){box.innerHTML='';return}
@@ -344,6 +446,7 @@ function planDetail(){
 }
 function planSchritt(n){const i=planSicht.findIndex(x=>x.p.id===Z.plan),j=i+n;if(j<0||j>=planSicht.length)return;Z.plan=planSicht[j].p.id;Z.vgl=false;R.plaene();
   $('#planListe [aria-current=true]')?.scrollIntoView({block:'nearest',inline:'nearest'})}
+document.addEventListener('dblclick',e=>{const r=e.target.closest('#planTabelle [data-plan-wahl]');if(r)planOeffnen(r.dataset.planWahl)});
 // Vollbild der Pläne: alle Pläne der Liste, ‹ › blättert, PDF öffnen und laden wie in der Ansicht.
 function planVollbild(){
   const i=Math.max(0,planSicht.findIndex(x=>x.p.id===Z.plan));
@@ -351,17 +454,20 @@ function planVollbild(){
     knoepfe:[['PDF öffnen',()=>datei('plan',f.id,'oeffnen'),true],['PDF laden',()=>datei('plan',f.id,'laden')]],plan:p.id})),i);
 }
 $('#standWahl').addEventListener('change',e=>{Z.stand=e.target.value;Z.vgl=false;R.plaene()});
-$('#gruppeWahl').addEventListener('change',e=>{Z.gruppe=e.target.value;Z.plan=null;R.plaene()});
 $('#planSuche').addEventListener('input',()=>R.plaene());
 // Pfeiltasten blättern in den Plänen, solange kein Feld und kein Fenster offen ist.
 document.addEventListener('keydown',e=>{
   if(aktuell()!=='plaene'||$('#vollbild').open||$('#dlg').open||e.target.closest('input,select,textarea'))return;
-  if(e.key==='ArrowRight'){e.preventDefault();planSchritt(1)}else if(e.key==='ArrowLeft'){e.preventDefault();planSchritt(-1)}
+  if(Z.plaeneSicht==='einzeln'){if(e.key==='ArrowRight'){e.preventDefault();planSchritt(1)}else if(e.key==='ArrowLeft'){e.preventDefault();planSchritt(-1)}}
+  else if(Z.plaeneSicht==='liste'&&(e.key==='ArrowDown'||e.key==='ArrowUp')){
+    const i=planSicht.findIndex(x=>x.p.id===Z.plan),j=Math.min(planSicht.length-1,Math.max(0,i+(e.key==='ArrowDown'?1:-1)));
+    if(planSicht[j]&&j!==i){e.preventDefault();planWaehlen(planSicht[j].p.id);$(`#planTabelle tr[data-plan-wahl="${planSicht[j].p.id}"]`)?.focus()}}
+  else if(Z.plaeneSicht==='liste'&&e.key==='Enter'&&e.target.closest('[data-plan-wahl]')){e.preventDefault();planOeffnen(e.target.closest('[data-plan-wahl]').dataset.planWahl)}
 });
 
 /* Termine */
 R.termine=()=>{
-  const t=P.termine;if(!t){$('#termine').innerHTML='<p class="leer">Noch kein Terminplan freigegeben.</p>';return}
+  const t=P.termine;if(!t){$('#termine').innerHTML=kopf('termine','Termine')+'<p class="leer">Noch kein Terminplan freigegeben.</p>';return}
   const v=t.vorgaenge;const a=Date.parse((t.start||v[0].start)+'T00:00:00'),e=Date.parse((t.ende||v[v.length-1].end)+'T00:00:00')+864e5;
   const pos=d=>Math.max(0,Math.min(100,(Date.parse(d+'T00:00:00')-a)/(e-a)*100));
   const h=pos(heute()),hl=h>0&&h<100?`<span class="heute" style="left:${h}%" title="Heute"></span>`:'';
@@ -373,7 +479,7 @@ R.termine=()=>{
     if(g.name)s+=`<div class="grow gr"><span class="lb">${esc(g.name)}</span><span></span></div>`;
     s+=zeilen.map(x=>`<div class="grow"><span class="lb">${esc(x.name)}<br><span class="meta">${datum(x.start)}${x.end!==x.start?' – '+datum(x.end):''}</span></span><div class="track">${hl}${x.typ==='meilenstein'?`<span class="dia" style="left:${pos(x.start)}%"></span>`:`<span class="bar ${x.kategorie==='bau'?'bau':x.kategorie==='ag'?'ag':''}" style="left:${pos(x.start)}%;width:${Math.max(.6,pos(x.end)-pos(x.start)+.2)}%"></span>`}</div></div>`).join('');
   }
-  $('#termine').innerHTML=`<div class="kopfzeile"><div><h2>Termine</h2><p class="meta">Aus dem Terminplan des Office${t.phase?' · '+esc(t.phase):''}</p></div></div><div class="card scroll"><div class="gantt">${s}</div></div>`;
+  $('#termine').innerHTML=kopf('termine','Termine')+`<div class="card scroll"><div class="gantt">${s}</div></div>`;
 };
 
 /* Entscheidungen (Gari, 21.12.2026, 06:04): nur vom Büro vorgelegte, mit Frage, Varianten und Belegen, Empfehlung und
@@ -412,10 +518,10 @@ function entscheidungKarte(e,kunde,vorschau){
 }
 R.entscheidungen=()=>{
   const l=P.entscheidungen||[],b=P.seite.bereiche||{},kunde=P.sicht==='bauherr',vorschau=kunde&&konto?.art==='office';
-  const kopf=`<div class="kopfzeile"><div><h2>Entscheidungen</h2><p class="meta">${kunde
+  const oben=kopf('entscheidungen','Entscheidungen',esc(kunde
     ?'Diese Entscheidungen legt Ihnen das Büro vor. Ihre Wahl geht an das Büro; verbindlich wird sie, wenn die Projektleitung die Entscheidung einträgt und Ihnen bestätigt.'
-    :'Was die Bauherrschaft hier sieht: die Entscheidungen der Entscheidungsliste mit Status «vorgelegt», mit Belegen, ohne Fundstellen. Entschieden wird nur in der Entscheidungsliste.'+(b.entscheidungen===true?'':' Für die Bauherrschaft ist der Bereich noch ausgeschaltet (Seite bearbeiten → Entscheidungen).')}</p></div></div>`;
-  $('#entscheidungen').innerHTML=kopf+(vorschau&&l.length?'<p class="meta">Vorschau: wählen kann nur die Bauherrschaft mit ihrem Zugang.</p>':'')+
+    :'Was die Bauherrschaft hier sieht: die Entscheidungen der Entscheidungsliste mit Status «vorgelegt», mit Belegen, ohne Fundstellen. Entschieden wird nur in der Entscheidungsliste.'+(b.entscheidungen===true?'':' Für die Bauherrschaft ist der Bereich noch ausgeschaltet (Seite bearbeiten → Entscheidungen).')));
+  $('#entscheidungen').innerHTML=oben+(vorschau&&l.length?'<p class="meta">Vorschau: wählen kann nur die Bauherrschaft mit ihrem Zugang.</p>':'')+
     (l.length?l.map(e=>entscheidungKarte(e,kunde,vorschau)).join(''):`<p class="leer">${kunde?'Zurzeit liegt keine Entscheidung vor.':'Keine Entscheidung mit Status «vorgelegt».'}</p>`);
 };
 // Die Seite schickt die Fassung mit, die sie zeigt. Hat das Büro die Variante inzwischen geändert (auch während die Seite
@@ -437,9 +543,9 @@ function waehle(zid,vid,fassung){
 /* Kosten */
 R.kosten=()=>{
   const l=P.kosten;
-  $('#kosten').innerHTML=`<div class="kopfzeile"><div><h2>Kosten</h2><p class="meta">Freigegebene Kostenstände nach DIN 276. Was im Office noch in Arbeit ist, erscheint hier erst nach der Freigabe.</p></div>${edit()?'<span class="row"><button data-aktion="kosten-kb">Aus der Kostenberechnung</button><button data-aktion="kosten-hoch">Kostenstand als PDF</button></span>':''}</div>`+
+  $('#kosten').innerHTML=kopf('kosten','Kosten','Freigegebene Kostenstände nach DIN 276. Was im Office noch in Arbeit ist, erscheint hier erst nach der Freigabe.',edit()?'<button data-aktion="kosten-kb">Aus der Kostenberechnung</button><button data-aktion="kosten-hoch">Kostenstand als PDF</button>':'')+
   (l.length?l.map(k=>`<div class="card" style="margin-bottom:16px"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><span class="chip bl">${esc(STUFE[k.stufe]||'')}</span><h2 style="margin-top:6px">${esc(k.titel)}</h2><p class="meta">${k.datum?'Stand '+datum(k.datum):''}${k.freigegeben_am?' · freigegeben am '+datum(k.freigegeben_am):''}</p></div>${nichtVeroeffentlicht(k)}</div>
-   ${(k.summen||[]).length?`<div class="scroll"><table class="ktab"><thead><tr><th>KG</th><th>Kostengruppe</th><th class="z n">netto</th><th class="z">brutto</th></tr></thead><tbody>${k.summen.map(z=>`<tr><td>${esc(z.kg)}</td><td>${esc(z.titel)}</td><td class="z n">${euro(z.netto)}</td><td class="z">${euro(z.brutto)}</td></tr>`).join('')}<tr class="summe"><td></td><td>Gesamt</td><td class="z n">${euro(k.gesamt_netto)}</td><td class="z">${euro(k.gesamt_brutto)}</td></tr></tbody></table></div>${k.datei?'<p class="meta ktab-hinweis">Netto-Werte im PDF.</p>':''}`:(k.gesamt_brutto??k.gesamt_netto)!=null?`<p style="margin-top:10px;font-size:22px;font-weight:700">${euro(k.gesamt_brutto??k.gesamt_netto)} <span class="meta">${k.gesamt_brutto!=null?'brutto':'netto'}</span></p>`:''}
+   ${(k.summen||[]).length?`<div class="scroll"><table class="ktab"><thead><tr><th>KG</th><th>Kostengruppe</th><th class="z n">netto</th><th class="z">brutto</th></tr></thead><tbody>${k.summen.map(z=>`<tr><td>${esc(z.kg)}</td><td>${esc(z.titel)}</td><td class="z n">${euro(z.netto)}</td><td class="z">${euro(z.brutto)}</td></tr>`).join('')}<tr class="summe"><td></td><td>Gesamt</td><td class="z n">${euro(k.gesamt_netto)}</td><td class="z">${euro(k.gesamt_brutto)}</td></tr></tbody></table></div>${k.datei?'<p class="meta ktab-hinweis">Netto-Werte im PDF.</p>':''}`:(k.gesamt_brutto??k.gesamt_netto)!=null?`<p class="k-gesamt">${euro(k.gesamt_brutto??k.gesamt_netto)} <span class="meta">${k.gesamt_brutto!=null?'brutto':'netto'}</span></p>`:''}
    ${k.notiz?`<p class="meta" style="margin-top:10px">${esc(k.notiz)}</p>`:''}
    ${k.datei?`<div class="row" style="margin-top:12px"><button class="b" data-datei="kosten|${k.id}|oeffnen">PDF öffnen</button><button data-datei="kosten|${k.id}|laden">PDF laden</button></div>`:''}
    ${edit()?`<div class="bearbeiten">${schalter('office_pages_kosten',k)}<div class="row" style="margin-top:8px"><button data-loeschen="office_pages_kosten|${k.id}">Von der Seite nehmen</button></div></div>`:''}</div>`).join(''):'<p class="leer">Noch kein Kostenstand freigegeben.</p>');
@@ -447,7 +553,7 @@ R.kosten=()=>{
 
 /* Verlauf */
 R.verlauf=()=>{
-  $('#verlauf').innerHTML=`<div class="kopfzeile"><h2>Verlauf</h2>${edit()?'<span class="row"><button data-aktion="verlauf-office">Vorschläge aus dem Office</button><button data-aktion="verlauf-neu">Eintrag hinzufügen</button></span>':''}</div><div class="card"><ul class="tl">${P.verlauf.map(v=>`<li><span class="meta">${datum(v.datum)}</span><span><span class="chip">${esc(VART[v.art]||'')}</span>${nichtVeroeffentlicht(v)}<b style="display:block;margin-top:4px">${esc(v.titel)}</b>${v.text?`<span class="meta">${esc(v.text)}</span>`:''}${v.stand_id&&standVon(v.stand_id)?`<br><a class="lnk" href="#plaene" data-standlink="${v.stand_id}">Zum Planstand →</a>`:''}${edit()?schalter('office_pages_verlauf',v)+`<button class="lnk" data-loeschen="office_pages_verlauf|${v.id}">Eintrag löschen</button>`:''}</span></li>`).join('')||'<li><span></span><span class="meta">Noch keine Einträge.</span></li>'}</ul></div>`;
+  $('#verlauf').innerHTML=kopf('verlauf','Verlauf','',edit()?'<button data-aktion="verlauf-office">Vorschläge aus dem Office</button><button data-aktion="verlauf-neu">Eintrag hinzufügen</button>':'')+`<div class="card"><ul class="tl">${P.verlauf.map(v=>`<li><span class="meta">${datum(v.datum)}</span><span><span class="chip">${esc(VART[v.art]||'')}</span>${nichtVeroeffentlicht(v)}<b style="display:block;margin-top:4px">${esc(v.titel)}</b>${v.text?`<span class="meta">${esc(v.text)}</span>`:''}${v.stand_id&&standVon(v.stand_id)?`<br><a class="lnk" href="#plaene" data-standlink="${v.stand_id}">Zum Planstand →</a>`:''}${edit()?schalter('office_pages_verlauf',v)+`<button class="lnk" data-loeschen="office_pages_verlauf|${v.id}">Eintrag löschen</button>`:''}</span></li>`).join('')||'<li><span></span><span class="meta">Noch keine Einträge.</span></li>'}</ul></div>`;
 };
 
 /* Dokumente */
@@ -455,23 +561,31 @@ R.verlauf=()=>{
 const dateityp=m=>{const e=String(m.datei?.name||'').split('.').pop();return `<span class="dtyp" aria-hidden="true">${esc(e&&e.length<=5?e.toUpperCase():'DATEI')}</span>`};
 R.dokumente=()=>{
   const l=medien(['dokument']);const alben=[...new Set(l.map(m=>m.album||'Dokumente'))];
-  $('#dokumente').innerHTML=`<div class="kopfzeile"><h2>Dokumente</h2>${edit()?'<button data-aktion="hoch|dokument">Dokumente hochladen</button>':''}</div>`+(alben.map(a=>`<div class="card dl" style="margin-bottom:14px"><h3>${esc(a)}</h3>${l.filter(m=>(m.album||'Dokumente')===a).map(m=>`<div class="dr">${(m.klein||m.vorschau)?`<img src="${esc(m.klein||m.vorschau)}" alt="" loading="lazy">`:dateityp(m)}<span><b style="font-weight:600">${esc(m.titel)}</b>${nichtVeroeffentlicht(m)}<br><span class="meta">${[datum(m.datum),groesse(m.datei?.groesse)].filter(Boolean).join(' · ')}</span>${edit()?schalter('office_pages_medien',m):''}</span><span class="row"><button class="b" data-datei="medium|${m.id}|oeffnen">Öffnen</button><button data-datei="medium|${m.id}|laden">Laden</button>${edit()?`<button data-loeschen="office_pages_medien|${m.id}">Von der Seite nehmen</button>`:''}</span></div>`).join('')}</div>`).join('')||'<p class="leer">Noch keine Dokumente.</p>');
+  $('#dokumente').innerHTML=kopf('dokumente','Dokumente','',edit()?'<button data-aktion="hoch|dokument">Dokumente hochladen</button>':'')+(alben.map(a=>`<div class="card dl" style="margin-bottom:14px"><h3>${esc(a)}</h3>${l.filter(m=>(m.album||'Dokumente')===a).map(m=>`<div class="dr">${(m.klein||m.vorschau)?`<img src="${esc(m.klein||m.vorschau)}" alt="" loading="lazy">`:dateityp(m)}<span><b style="font-weight:600">${esc(m.titel)}</b>${nichtVeroeffentlicht(m)}<br><span class="meta">${[datum(m.datum),groesse(m.datei?.groesse)].filter(Boolean).join(' · ')}</span>${edit()?schalter('office_pages_medien',m):''}</span><span class="row"><button class="b" data-datei="medium|${m.id}|oeffnen">Öffnen</button><button data-datei="medium|${m.id}|laden">Laden</button>${edit()?`<button data-loeschen="office_pages_medien|${m.id}">Von der Seite nehmen</button>`:''}</span></div>`).join('')}</div>`).join('')||'<p class="leer">Noch keine Dokumente.</p>');
 };
 
 /* Bilder */
 R.bilder=()=>{
-  const l=medien(['bild','video']);const alben=[...new Set(l.map(m=>m.album||'Bilder'))];
+  const alle=medien(['bild','video']);const alben=[...new Set(alle.map(m=>m.album||'Bilder'))];
   if(Z.album!=='alle'&&!alben.includes(Z.album))Z.album='alle';
-  const links=P.seite.links||[];
-  let html=`<div class="kopfzeile"><h2>Bilder</h2>${edit()?'<span class="row"><button data-aktion="hoch|bild">Bilder hochladen</button><button data-aktion="hoch|video">Film hochladen</button></span>':''}</div>`;
-  if(alben.length>1)html+=`<div class="chips">${[['alle','Alle'],...alben.map(a=>[a,a])].map(([k,t])=>`<button data-album="${esc(k)}" aria-pressed="${k===Z.album}">${esc(t)}</button>`).join('')}</div>`;
-  for(const a of alben.filter(a=>Z.album==='alle'||a===Z.album)){
-    const it=l.filter(m=>(m.album||'Bilder')===a);
-    html+=`<h3 class="album">${esc(a)}</h3><div class="bg">${it.map(m=>`<div><button class="bild" type="button" ${m.art==='video'?`data-video="${m.id}"`:`data-bild="${m.id}"`} aria-label="${esc(m.titel)}"><img src="${esc(m.klein||m.vorschau||m.url||'')}" alt="" loading="lazy">${edit()&&istStartbild(m.id)?'<span class="chip bl start-marke">Startbild</span>':''}${m.art==='video'?'<span class="play"><span></span></span>':''}<span class="t">${esc(m.titel)}</span></button>${nichtVeroeffentlicht(m)}${edit()?`<div class="bearbeiten">${schalter('office_pages_medien',m)}<div class="row" style="margin-top:6px">${m.art==='bild'?`<button data-startbild="${m.id}" aria-pressed="${istStartbild(m.id)}">${istStartbild(m.id)?'Startbild ✓':'Als Startbild'}</button>`:''}<button data-loeschen="office_pages_medien|${m.id}">Von der Seite nehmen</button></div></div>`:''}</div>`).join('')}</div>`;
+  const links=P.seite.links||[],l=alle.filter(m=>Z.album==='alle'||(m.album||'Bilder')===Z.album);
+  // Galerie wie die Vorlage «Vernissage» (Gari, 21.12.2026), Index als Raster; im Bearbeiten immer das Raster mit den Schaltern.
+  const sicht=edit()?'index':Z.bilderSicht;
+  const rechts=(alle.length&&!edit()?`<div class="umschalter" role="group" aria-label="Darstellung der Bilder"><button type="button" data-bildsicht="galerie" aria-pressed="${sicht==='galerie'}">Galerie</button><button type="button" data-bildsicht="index" aria-pressed="${sicht==='index'}">Index</button></div>`:'')+
+    (edit()?'<button data-aktion="hoch|bild">Bilder hochladen</button><button data-aktion="hoch|video">Film hochladen</button>':'');
+  // Eine Zeile: Alben links, Darstellung rechts (kein Titel, der steht oben im Menü).
+  const chips=alben.length>1?`<div class="chips">${[['alle','Alle',alle.length],...alben.map(a=>[a,a,alle.filter(m=>(m.album||'Bilder')===a).length])].map(([k,t,n])=>`<button data-album="${esc(k)}" aria-pressed="${k===Z.album}">${esc(t)}<span class="anz">${n}</span></button>`).join('')}</div>`:'';
+  let html=`<h1 class="nur-vorlesen">Bilder</h1>`+(chips||rechts?`<div class="werkzeuge">${chips}${rechts?`<div class="sk-rechts">${rechts}</div>`:''}</div>`:'');
+  if(sicht==='galerie')html+=wand(l.map(m=>({art:m.art==='video'?'video':'bild',attr:m.art==='video'?`data-video="${esc(m.id)}"`:`data-bild="${esc(m.id)}"`,
+    bild:m.vorschau||m.klein||m.url||'',titel:m.titel,unter:m.art==='video'?'Film':(Z.album==='alle'&&alben.length>1?m.album||'':'')})),'bilderWand');
+  else for(const a of alben.filter(a=>Z.album==='alle'||a===Z.album)){
+    const it=alle.filter(m=>(m.album||'Bilder')===a);
+    html+=`<h3 class="album">${esc(a)}<span class="anz">${it.length}</span></h3><div class="bg">${it.map(m=>`<div><button class="bild" type="button" ${m.art==='video'?`data-video="${m.id}"`:`data-bild="${m.id}"`} aria-label="${esc(m.titel)}"><img src="${esc(m.klein||m.vorschau||m.url||'')}" alt="" loading="lazy">${edit()&&istStartbild(m.id)?'<span class="chip bl start-marke">Startbild</span>':''}${m.art==='video'?'<span class="play"><span></span></span>':''}<span class="t">${esc(m.titel)}</span></button>${nichtVeroeffentlicht(m)}${edit()?`<div class="bearbeiten">${schalter('office_pages_medien',m)}<div class="row" style="margin-top:6px">${m.art==='bild'?`<button data-startbild="${m.id}" aria-pressed="${istStartbild(m.id)}">${istStartbild(m.id)?'Startbild ✓':'Als Startbild'}</button>`:''}<button data-loeschen="office_pages_medien|${m.id}">Von der Seite nehmen</button></div></div>`:''}</div>`).join('')}</div>`;
   }
   if(links.length)html+=`<h3 class="album">Rundgänge und Links</h3><div class="kg">${links.map(x=>`<a class="card lnk" style="display:block" href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.titel||x.url)} →</a>`).join('')}</div>`;
-  if(!l.length&&!links.length)html+='<p class="leer">Noch keine Bilder.</p>';
+  if(!alle.length&&!links.length)html+='<p class="leer">Noch keine Bilder.</p>';
   $('#bilder').innerHTML=html;
+  if(sicht==='galerie')wandBinden($('#bilderWand'));
 };
 const istStartbild=id=>(ROH?.seite?.startbilder||[]).some(b=>b.id===id);
 function zeigeBild(id){
@@ -496,7 +610,7 @@ R.zugaenge=async()=>{
   if(ZG.projekt!==projektId){ZG={projekt:projektId,stand:null,ergebnis:null,fehler:''};box.innerHTML='<p class="meta">Zugänge werden geladen …</p>';
     try{ZG.stand=await hub('status')}catch(e){ZG.fehler=e.message}}
   const st=ZG.stand,darf=!!st?.darf_verwalten,rolle=z=>HK?.ROLLE?.[z.rolle]||z.rolle||'';
-  let h=`<div class="kopfzeile"><div><h2>Zugänge</h2><p class="meta">Bauherrschaft und Fachplanung melden sich mit eigenem Zugang an und sehen nur dieses Projekt; das Büro kommt mit dem Konto des Office hinein.</p></div></div>`;
+  let h=kopf('zugaenge','Zugänge','Bauherrschaft und Fachplanung melden sich mit eigenem Zugang an und sehen nur dieses Projekt; das Büro kommt mit dem Konto des Office hinein.');
   if(ZG.fehler)h+=`<div class="card"><p class="fehler">${esc(ZG.fehler)}</p></div>`;
   else if(!st?.hub)h+=`<div class="card"><p>Für dieses Projekt gibt es noch keine Zugänge.</p>${darf?'<div class="row" style="margin-top:12px"><button type="button" class="b" data-zg="einrichten">Zugänge einrichten</button></div>':'<p class="meta">Das richtet die Projektleitung ein.</p>'}</div>`;
   else{
@@ -527,14 +641,17 @@ $('#zugaenge').addEventListener('click',async e=>{
 // Rad oder zwei Finger zoomen um den Punkt unter dem Zeiger, Ziehen verschiebt, Doppelklick wechselt zwischen eingepasst
 // und vergrößert; ‹ › und die Pfeiltasten blättern, Esc schließt.
 const VB={liste:[],i:0,s:1,x:0,y:0,fit:1,zeiger:new Map(),abstand:0};
-function vollbild(liste,i){VB.liste=liste;VB.i=i;const d=$('#vollbild');if(!d.open)d.showModal();vbZeigen()}
+// Erst den Inhalt, dann öffnen: sonst setzt der Browser den Fokus auf Knöpfe des vorigen Bildes, die gleich ersetzt werden,
+// und die Pfeiltasten kommen nicht mehr an (gefunden am 21.12.2026, nach dem Vollbild aus der Galerie des Starts).
+function vollbild(liste,i){VB.liste=liste;VB.i=i;const d=$('#vollbild');vbZeigen();if(!d.open)d.showModal()}
 function vbZeigen(){
   const e=VB.liste[VB.i];if(!e)return;
   $('#vbTitel').textContent=e.titel||'';$('#vbMeta').textContent=e.meta||'';
   $('#vbZaehler').textContent=VB.liste.length>1?`${VB.i+1} von ${VB.liste.length}`:'';
   $('#vbZurueck').disabled=VB.i<=0;$('#vbWeiter').disabled=VB.i>=VB.liste.length-1;
   $('#vbZurueck').classList.toggle('hidden',VB.liste.length<2);$('#vbWeiter').classList.toggle('hidden',VB.liste.length<2);
-  const a=$('#vbAktionen');a.innerHTML='';for(const [t,fn,primaer] of e.knoepfe||[]){const b=document.createElement('button');b.type='button';b.textContent=t;if(primaer)b.className='b';b.onclick=fn;a.append(b)}
+  const a=$('#vbAktionen'),hatteFokus=a.contains(document.activeElement);a.innerHTML='';for(const [t,fn,primaer] of e.knoepfe||[]){const b=document.createElement('button');b.type='button';b.textContent=t;if(primaer)b.className='b';b.onclick=fn;a.append(b)}
+  if(hatteFokus||($('#vollbild').open&&!$('#vollbild').contains(document.activeElement)))$('#vbZu').focus();
   const img=$('#vbBild');img.style.visibility='hidden';img.onload=()=>{img.style.width=img.naturalWidth+'px';img.style.height=img.naturalHeight+'px';vbEinpassen();img.style.visibility=''};
   img.alt=e.titel||'';img.src=e.bild;if(img.complete&&img.naturalWidth)img.onload();
 }
@@ -578,12 +695,18 @@ function zeigeFilm(id){
 // dann die Personen des Projekts.
 R.kontakt=()=>{
   const k=P.seite.kontakt||{},b=k.buero;
-  const person=x=>`<div class="card"><span class="meta">${esc(x.rolle||'')}</span><h2 style="margin-top:4px">${esc(x.name||'')}</h2>${x.mail?`<p style="margin-top:6px"><a class="lnk" href="mailto:${esc(x.mail)}">${esc(x.mail)}</a></p>`:''}${x.telefon?`<p class="meta">${esc(x.telefon)}</p>`:''}</div>`;
-  $('#kontakt').innerHTML=`<h2>Kontakt</h2><div class="kg" style="margin-top:12px">${b?`<div class="card"><span class="meta">Architektur</span><h2 style="margin-top:4px">${esc(b.name||'')}</h2>${b.adresse?`<p class="meta" style="margin-top:4px">${esc(b.adresse)}</p>`:''}${b.telefon?`<p style="margin-top:6px"><a class="lnk" href="tel:${esc(String(b.telefon).replace(/[^+0-9]/g,''))}">${esc(b.telefon)}</a></p>`:''}</div>`:''}${b?.leitung?.name?person({rolle:'Geschäftsführung',...b.leitung}):''}${(k.personen||[]).map(person).join('')}</div>`;
+  // Mail und Telefon zum Antippen (Gari, 21.12.2026: «agrega mi número de teléfono y el de Titus, no solo los emails»).
+  const tel=t=>String(t||'').replace(/[^+0-9]/g,'');
+  const wege=x=>{const w=[];
+    if(x.mail)w.push(`<a class="k-weg" href="mailto:${esc(x.mail)}"><span class="k-art">E-Mail</span><span>${esc(x.mail)}</span></a>`);
+    if(x.telefon)w.push(`<a class="k-weg" href="tel:${esc(tel(x.telefon))}"><span class="k-art">Telefon</span><span>${esc(x.telefon)}</span></a>`);
+    return w.length?`<div class="k-wege">${w.join('')}</div>`:''};
+  const person=x=>`<div class="card"><span class="meta">${esc(x.rolle||'')}</span><h2>${esc(x.name||'')}</h2>${wege(x)}</div>`;
+  $('#kontakt').innerHTML=kopf('kontakt','Kontakt')+`<div class="kg">${b?`<div class="card"><span class="meta">Architektur</span><h2>${esc(b.name||'')}</h2>${b.adresse?`<p class="meta">${esc(b.adresse)}</p>`:''}${wege({mail:b.mail,telefon:b.telefon})}</div>`:''}${b?.leitung?.name?person({rolle:'Geschäftsführung',...b.leitung}):''}${(k.personen||[]).map(person).join('')}</div>`;
 };
 R.modell=()=>{
   const l=medien(['modell']);
-  $('#modell').innerHTML=`<h2>Modell</h2><p class="meta" style="margin:6px 0 12px">Das Modell (IFC) aus Archicad. Die Ansicht im Browser kommt als Nächstes.</p>${l.map(m=>`<div class="card" style="margin-bottom:12px"><b>${esc(m.titel)}</b><p class="meta">${[datum(m.datum),groesse(m.datei?.groesse)].filter(Boolean).join(' · ')}</p><div class="row" style="margin-top:8px"><button data-datei="medium|${m.id}|laden">IFC laden</button></div></div>`).join('')}`;
+  $('#modell').innerHTML=kopf('modell','Modell','Das Modell (IFC) aus Archicad. Die Ansicht im Browser kommt als Nächstes.')+`${l.map(m=>`<div class="card" style="margin-bottom:12px"><b>${esc(m.titel)}</b><p class="meta">${[datum(m.datum),groesse(m.datei?.groesse)].filter(Boolean).join(' · ')}</p><div class="row" style="margin-top:8px"><button data-datei="medium|${m.id}|laden">IFC laden</button></div></div>`).join('')}`;
 };
 
 /* ---------- Dateien öffnen und laden ---------- */
@@ -669,14 +792,15 @@ const AKTION={
     dlg('Seite bearbeiten',`<label class="f" for="fTitel">Titel</label><input type="text" id="fTitel" value="${esc(s.titel)}"><label class="f" for="fOrt">Ort</label><input type="text" id="fOrt" value="${esc(s.ort||'')}"><label class="f" for="fPhase">Phase</label><input type="text" id="fPhase" value="${esc(s.phase||'')}"><label class="f" for="fTp">Terminplan</label><select id="fTp"><option value="">Kein Terminplan</option>${tps.map(t=>{const ew=t.plan?.entwurf===true;return `<option value="${esc(t.id)}" ${t.id===s.terminplan_id?'selected':''}${ew&&t.id!==s.terminplan_id?' disabled':''}>${esc(t.phase==='LPH6'?'Vergabeterminplan':t.phase==='LPH8'?'Bauzeitenplan':t.phase||'Terminplan')} · Stand ${datum(t.updated_at)}${ew?' · Entwurf, erst nach der Freigabe':''}</option>`}).join('')}</select><p class="meta">Bauherrschaft und Fachplanung sehen daraus nur ihre Vorgänge und die Meilensteine, ohne Notizen und Verantwortliche.</p><p class="f">Bereiche für Bauherrschaft und Fachplanung</p><div class="schalter">${BEREICHE.map(([k,t])=>`<label><input type="checkbox" data-bereich="${k}" ${NUR_EIN.includes(k)?(b[k]===true?'checked':''):(b[k]!==false?'checked':'')}> ${t}</label>`).join('')}</div><p class="meta">Kosten und Entscheidungen erscheinen erst, wenn sie hier eingeschaltet sind. Entscheidungen sieht nur die Bauherrschaft, und nur die mit Status «vorgelegt».</p>`,
     [['Abbrechen'],['Speichern',true,async()=>{const bereiche={};$$('[data-bereich]').forEach(x=>bereiche[x.dataset.bereich]=x.checked);
       const {error}=await office.from('office_pages_seiten').update({titel:$('#fTitel').value.trim()||s.titel,ort:$('#fOrt').value.trim()||null,phase:$('#fPhase').value.trim()||null,terminplan_id:$('#fTp').value||null,bereiche}).eq('project_id',projektId);if(error)throw error;await laden();meldung('Gespeichert.')}]])},
-  // Startbilder (Gari, 17.12.2026): Bilder aus «Bilder» wählen; mehrere wechseln sich in der gewählten Reihenfolge ab.
+  // Startbilder (Gari, 17.12.2026): Bilder aus «Bilder» wählen. Seit dem 21.12.2026 (Galerie wie «Vernissage») stehen sie in
+  // der gewählten Reihenfolge am Anfang der Wand auf dem Start; danach folgen Filme und die Pläne des aktuellen Planstands.
   'startbilder':()=>{
     const alle=(ROH?.medien||[]).filter(m=>m.art==='bild');
     if(!alle.length){dlg('Startbilder wählen','<p>Es gibt noch keine Bilder. Bitte zuerst unter «Bilder» hochladen.</p>',[['Schließen']]);return}
     const wahl=(ROH.seite.startbilder||[]).map(b=>b.id).filter(id=>alle.some(m=>m.id===id));
     const male=()=>{$('#sbRaster').innerHTML=alle.map(m=>{const n=wahl.indexOf(m.id);return `<button type="button" class="sb-bild" data-sb="${m.id}" aria-pressed="${n>=0}"><img src="${esc(m.klein||m.vorschau||m.url||'')}" alt="" loading="lazy"><span class="sb-nr">${n>=0?n+1:''}</span><span class="t">${esc(m.titel)}</span>${m.veroeffentlicht===false||m.fuer_bauherr===false?'<span class="chip at">nicht für die Bauherrschaft</span>':''}</button>`}).join('')};
-    dlg('Startbilder wählen',`<p class="meta">Die Seite zeigt beim Start nur diese Bilder, ganz und in ihrer Proportion. Mehrere wechseln sich in der gewählten Reihenfolge ab (Zahl im Bild).</p><div class="sb-raster" id="sbRaster"></div><p class="fortschritt"></p>`,
-      [['Abbrechen'],['Übernehmen',true,async()=>{const {error}=await office.from('office_pages_seiten').update({startbilder:wahl}).eq('project_id',projektId);if(error)throw error;await laden();meldung(wahl.length>1?'Startbilder übernommen; sie wechseln sich ab.':wahl.length?'Startbild übernommen.':'Keine Startbilder mehr.')}]]);
+    dlg('Startbilder wählen',`<p class="meta">Diese Bilder stehen am Anfang der Galerie auf dem Start, ganz und in ihrer Proportion, in der gewählten Reihenfolge (Zahl im Bild). Danach folgen die Filme und die Pläne des aktuellen Planstands.</p><div class="sb-raster" id="sbRaster"></div><p class="fortschritt"></p>`,
+      [['Abbrechen'],['Übernehmen',true,async()=>{const {error}=await office.from('office_pages_seiten').update({startbilder:wahl}).eq('project_id',projektId);if(error)throw error;await laden();meldung(wahl.length>1?'Startbilder übernommen.':wahl.length?'Startbild übernommen.':'Keine Startbilder mehr.')}]]);
     male();
     $('#sbRaster').onclick=e=>{const b=e.target.closest('[data-sb]');if(!b)return;const n=wahl.indexOf(b.dataset.sb);if(n>=0)wahl.splice(n,1);else if(wahl.length<12)wahl.push(b.dataset.sb);male()};
   },
@@ -829,13 +953,18 @@ async function loeschen(tab,id){
 }
 
 document.addEventListener('click',e=>{
-  const t=e.target.closest('button,a,img[data-vollbild]');if(!t||t.closest('#vollbild,#sbRaster'))return;const d=t.dataset;
+  const t=e.target.closest('button,a,img[data-vollbild],[data-plan-wahl]');if(!t||t.closest('#vollbild,#sbRaster'))return;const d=t.dataset;
   if(d.plan){Z.plan=d.plan;Z.vgl=false;R.plaene()}
+  else if(d.plansicht){Z.plaeneSicht=d.plansicht;merken('tba-pages-plansicht',d.plansicht);Z.vgl=false;R.plaene()}
+  else if(d.planOeffnen)planOeffnen(d.planOeffnen);
+  else if(d.planWahl)planWaehlen(d.planWahl);
+  else if(d.gruppe){Z.gruppe=d.gruppe;Z.plan=null;R.plaene()}
+  else if(d.bildsicht){Z.bilderSicht=d.bildsicht;merken('tba-pages-bildsicht',d.bildsicht);R.bilder()}
+  else if(d.stueck)startStueck(+d.stueck);
   else if(d.planschritt)planSchritt(+d.planschritt);
   else if('vollbild' in d)planVollbild();
   else if(d.fassungStand){Z.stand=d.fassungStand;Z.vgl=false;R.plaene()}
   else if('vgl' in d){Z.vgl=!Z.vgl;R.plaene()}
-  else if(d.folie){folie(0,+d.folie);stoppeWechsel()}
   else if(d.projekt){menueZu();if(d.projekt!==projektId){projektId=d.projekt;Object.assign(Z,{stand:null,plan:null,gruppe:'alle',vgl:false,album:'alle'});projektMenue();laden().then(()=>{location.hash='start'})}}
   else if(d.datei){const [art,id,zweck]=d.datei.split('|');datei(art,id,zweck)}
   else if(d.album){Z.album=d.album;R.bilder()}
