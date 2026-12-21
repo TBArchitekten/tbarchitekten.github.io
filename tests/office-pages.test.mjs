@@ -393,7 +393,7 @@ test('Termine: derselbe Terminplan wie im Office, gefiltert für die Sicht, ohne
   const {terminplanAus}=await import('../supabase/functions/pages-tuer/logik.mjs');
   const STATE={project:{name:'T',projectName:'Testhaus',projectNumber:'0000',phase:'LPH3',start:'2027-01-04',end:'2027-06-30',standDate:'2027-01-04',
       standLabel:'v1',entwurf:false,ausKostenberechnung:{id:'kb1'},anker:{planId:'x'},calendar:{nonWorkingDates:['2027-04-05','kein Datum']},geheim:'nein'},
-    groups:[{id:'g1',wbs:'1',name:'Planung',collapsed:true},{id:'g2',wbs:'2',name:'Intern'}],
+    groups:[{id:'g1',wbs:'1',name:'Planung',category:'arch',collapsed:true},{id:'g2',wbs:'2',name:'Intern'}],
     tasks:[{id:1,name:'Entscheidung Fassade',start:'2027-01-10',end:'2027-01-20',category:'ag',group:'g1',owner:'Frau Muster',note:'nur intern',progress:40,
         dependencies:[{pred:2,rel:'EA',lagDays:0},{pred:3,rel:'AA',lagDays:2}]},
       {id:2,name:'Interne Prüfung',start:'2027-01-05',end:'2027-01-08',category:'qa',group:'g2',owner:'Herr Muster'},
@@ -402,7 +402,8 @@ test('Termine: derselbe Terminplan wie im Office, gefiltert für die Sicht, ohne
   const b=terminplanAus(STATE,'bauherr');
   assert.deepEqual(b.tasks.map(t=>t.name),['Entscheidung Fassade','Abgabe Entwurf'],'nur ag/bau und Meilensteine, nur mit Datum');
   assert.deepEqual(b.tasks[0].dependencies,[{pred:3,rel:'AA',lagDays:2}],'Abhängigkeiten nur zwischen sichtbaren Vorgängen');
-  assert.deepEqual(b.groups,[{id:'g1',wbs:'1',name:'Planung',collapsed:false}]);
+  assert.deepEqual(b.groups,[{id:'g1',wbs:'1',name:'Planung',category:'arch',collapsed:false}],'nur Gruppen mit sichtbaren Vorgängen; ihre Art färbt den Sammelbalken wie im Office');
+  assert.deepEqual(terminplanAus(STATE,'buero').groups[1],{id:'g2',wbs:'2',name:'Intern',collapsed:false},'ohne Art keine Art');
   assert.deepEqual(b.project,{name:'T',projectName:'Testhaus',projectNumber:'0000',phase:'LPH3',start:'2027-01-04',end:'2027-06-30',standDate:'2027-01-04',
     standLabel:'v1',calendar:{nonWorkingDates:['2027-04-05']}},'nur Kopfdaten, keine Verweise auf andere Pläne oder die Kostenberechnung');
   const json=JSON.stringify(terminplanAus(STATE,'buero'));
@@ -420,4 +421,19 @@ test('Termine: derselbe Terminplan wie im Office, gefiltert für die Sicht, ohne
   assert.match(js,/src="\.\.\/terminplan\.html\?pages=1"/);
   assert.match(tuer,/terminplan=terminplanAus\(tp\.state,sicht\);/);
   assert.match(tuer,/termine,terminplan\}\};/);
+  // Kritischer Weg wie im Office, auf dem ganzen Plan gerechnet: «Entscheidung» ist kritisch, weil die interne Prüfung danach
+  // (für die Bauherrschaft unsichtbar) bis zur Abgabe reicht; auf dem Ausschnitt hätte sie 5 AT Puffer.
+  const NETZ={project:{name:'T',start:'2027-01-04',end:'2027-01-15'},groups:[{id:'g1',wbs:'1',name:'Planung',category:'ag'}],
+    tasks:[{id:'b',name:'Entscheidung',start:'2027-01-04',end:'2027-01-08',category:'ag',group:'g1'},
+      {id:'x',name:'Interne Prüfung',start:'2027-01-08',end:'2027-01-15',category:'qa',group:'g1',dependencies:[{pred:'b',rel:'EA',lagDays:0}]},
+      {id:'c',name:'Freigabe',start:'2027-01-04',end:'2027-01-05',category:'ag',group:'g1'},
+      {id:'m',name:'Abgabe',start:'2027-01-15',end:'2027-01-15',type:'milestone',category:'arch',group:'g1',
+        dependencies:[{pred:'x',rel:'EA',lagDays:0},{pred:'c',rel:'EA',lagDays:0}]}]};
+  const nb=terminplanAus(NETZ,'bauherr');
+  assert.deepEqual(nb.tasks.map(t=>t.id+':'+!!t.netzKritisch),['b:true','c:false','m:true'],'kritischer Weg wie im Office');
+  assert.equal(globalThis.TBATerminplanPlanning.analyze({project:NETZ.project,groups:nb.groups,tasks:nb.tasks}).byId.b.critical,false,
+    'auf dem Ausschnitt wäre er ein anderer');
+  assert.ok(!/Puffer|Float/i.test(JSON.stringify(nb)),'keine Puffer');
+  assert.match(tp,/if\(!IN_PAGES\)window\.OfficePlanFeatures\?\.mount\(\{/,'in Pages kein Netzplan auf dem Ausschnitt');
+  assert.match(tp,/if\(IN_PAGES\)pagesNetzMarken\(\);/);
 });

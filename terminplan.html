@@ -982,7 +982,9 @@ html.tp-pages #tpInsights{display:none!important}
   let serverRevision=null;
   let saveConflict=false;
   let permitUnload=false;
-  window.OfficePlanFeatures?.mount({
+  // In Pages (nur lesen) rechnet der Terminplan keinen Netzplan: auf dem Ausschnitt einer Sicht wäre der kritische Weg ein
+  // anderer als im Office; die Tür liefert ihn, auf dem ganzen Plan gerechnet (pagesNetzMarken).
+  if(!IN_PAGES)window.OfficePlanFeatures?.mount({
     read:()=>data,write:next=>{data=next;render()},canEdit:()=>canEdit&&!saveConflict,
     selected:()=>selectedId,focus:id=>selectAuditTask(id),
     rows:()=>rows,dates:()=>visibleDates,cell:()=>cellWidth
@@ -1380,6 +1382,7 @@ html.tp-pages #tpInsights{display:none!important}
     renderAssistant();
     saveData();
     window.OfficePlanFeatures?.refresh();
+    if(IN_PAGES)pagesNetzMarken();
     window.TBATerminplanBauzeit?.refresh();
     window.TBATerminplanVergabe?.refresh();
     {const lb=document.getElementById('legendBau');if(lb)lb.hidden=!(data.tasks||[]).some(t=>t.category==='bau')}
@@ -1582,6 +1585,12 @@ html.tp-pages #tpInsights{display:none!important}
   const ART_TEXT={arch:'Architektur',fach:'Fachplanung',ag:'Auftraggeber / Freigabe',cost:'Kosten / Abschluss',qa:'Koordination / QS',bau:'Ausführung'};
   // Kritisch heißt hier, was die Netzprüfung rechnet (Klasse tp-computed-critical, Puffer aus data-tp-netz); das Häkchen im
   // Vorgangsdialog ist eine manuelle Risikomarkierung und heißt im Kärtchen auch so (30.11.2026).
+  // Kritischer Weg in Pages: so, wie die Tür ihn auf dem ganzen Plan gerechnet hat (netzKritisch), ohne Puffer.
+  function pagesNetzMarken(){
+    const krit=new Set((data.tasks||[]).filter(t=>t.netzKritisch).map(t=>String(t.id)));
+    for(const el of document.querySelectorAll('#timelineBody .bar[data-id],#timelineBody .milestone[data-id]'))
+      el.classList.toggle('tp-computed-critical',!el.classList.contains('summary')&&krit.has(el.dataset.id));
+  }
   function tipHtml(id,summary,el){
     const t=summary?null:data.tasks.find(x=>x.id===id);
     const r=summary?{...rows.find(x=>x.id===id),...(computeGroupRange(id)||{})}:t;

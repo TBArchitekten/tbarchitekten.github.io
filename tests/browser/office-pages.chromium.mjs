@@ -30,10 +30,12 @@ const adresse=p=>`http://localhost:${server.address().port}/${p}`;
 const PID='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',S1='11111111-1111-4111-8111-111111111111',S2='22222222-2222-4222-8222-222222222222';
 const bild=n=>`https://files.example.org/${n}.svg`;
 const pub={veroeffentlicht:true,fuer_bauherr:true,fuer_fachplanung:true};
-const PLAN={project:{name:'Testhaus',phase:'LPH 3',start:'2026-09-01',end:'2027-06-30'},groups:[{id:'g1',name:'Planung'},{id:'g2',name:'Intern'}],tasks:[
-  {id:1,name:'Entscheidung Fassade',start:'2027-01-10',end:'2027-01-20',category:'ag',group:'g1'},
-  {id:2,name:'Interne Prüfung',start:'2027-01-05',end:'2027-01-25',category:'qa',group:'g2',note:'nur intern'},
-  {id:3,name:'Abgabe Entwurf',start:'2027-03-01',end:'2027-03-01',type:'milestone',category:'arch',group:'g1'}]};
+// «Entscheidung Fassade» liegt auf dem kritischen Weg, weil die interne Prüfung danach bis zur Abgabe reicht; auf dem
+// Ausschnitt der Bauherrschaft (ohne die Prüfung) hätte sie Puffer.
+const PLAN={project:{name:'Testhaus',phase:'LPH 3',start:'2026-09-01',end:'2027-02-26'},groups:[{id:'g1',name:'Planung'},{id:'g2',name:'Intern'}],tasks:[
+  {id:1,name:'Entscheidung Fassade',start:'2027-01-11',end:'2027-01-15',category:'ag',group:'g1'},
+  {id:2,name:'Interne Prüfung',start:'2027-01-15',end:'2027-02-26',category:'qa',group:'g2',note:'nur intern',dependencies:[{pred:1,rel:'EA',lagDays:0}]},
+  {id:3,name:'Abgabe Entwurf',start:'2027-02-26',end:'2027-02-26',type:'milestone',category:'arch',group:'g1',dependencies:[{pred:2,rel:'EA',lagDays:0}]}]};
 const ROH={
   seite:{titel:'Haus am See',ort:'Seestraße 1, Musterstadt',phase:'LPH 2 · Vorentwurf',titelbild:bild('titel'),startbilder:['m1','m3'],
     bereiche:{plaene:true,termine:true,verlauf:true,dokumente:true,bilder:true,kontakt:true,kosten:true},links:[{titel:'360°-Rundgang',url:'https://example.org/rundgang'}],
@@ -180,6 +182,9 @@ test('Pages: die Bauherrschaft sieht nur ihr Projekt und nur Veröffentlichtes; 
   assert.equal(await rahmen.locator('html.tp-pages').count(),1);
   for(const sel of ['#addTaskBtn','#exportJsonBtn','#printBtn','#assistantPanel','#lesenBtn'])assert.equal(await rahmen.locator(sel).isVisible(),false,sel);
   assert.equal(await rahmen.locator('#todayBtn').isVisible(),true,'Heute und Zoom bleiben');
+  assert.deepEqual(await rahmen.locator('#timelineBody .tp-computed-critical').evaluateAll(l=>l.map(e=>e.dataset.id).sort()),['1','3'],
+    'kritischer Weg wie im Office, auf dem ganzen Plan gerechnet');
+  assert.equal(await rahmen.locator('#timelineBody [data-tp-netz]').count(),0,'keine Puffer');
   await zu(page,'bilder');
   assert.doesNotMatch(await page.textContent('#bilder'),/Unveröffentlichte Studie/);
   assert.match(await page.textContent('#bilder'),/360°-Rundgang/);
