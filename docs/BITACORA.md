@@ -17,15 +17,16 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
-### 2026-12-21 · Pages: Kostenstand aus der Kostenberechnung, Planstand in die Liste «Ausgaben» (Lücke 6, Teil 1) · Claude
+### 2026-12-21 · Pages: Kostenstand aus der Kostenberechnung, Planstand in die Liste «Ausgaben», Verlauf aus dem Office (Lücke 6, Teil 1) · Claude
 - Qué cambió y por qué: Edgar (20.12.2026, 21:39): alle Pendientes der Systemkarte erledigen. Lücke 6 nennt «Kosten direkt aus der KB» und «Planstände in die Liste «Ausgaben»».
   - «Aus der Kostenberechnung» (Pages, Bearbeiten, Kosten): Kostenberechnung und Stand wählen oder «Jetzt festhalten» (legt in der Kostenberechnung die Fassung «Freigabe für Pages · …» an, aus dem frisch gelesenen Stand). Eingefroren: Summen je Kostengruppe der 1. Ebene, netto und brutto mit der Umsatzsteuer der Kostenberechnung (`projekt-hub-kern.js` `kostenSummen`), `kosten_version_id`, Freigabe mit Datum und Person; Stufe aus der Phase. Offene Positionen zählen nicht mit und stehen im Dialog und als Vorschlag in der Notiz. Wie Gari am 17.12. wollte: Pages zeigt nie den Arbeitsstand.
   - «In die Liste «Ausgaben»» beim Planstand: wie früher im Projekt-Hub, jetzt in der neuen Seite; Pläne mit Index, Empfänger nach der Sichtbarkeit (Bauherrschaft, Fachplanung); nicht zweimal; fehlt die Liste, entsteht sie.
-- Archivos: `pages/pages.js` (`?v=13`), `pages/index.html` (lädt `kosten-rechnen.js`), `projekt-hub-kern.js` (`?v=office4`, auch `projekt-hub.html`), `docs/PAGES.md`, `docs/OFFICE-SYSTEM.md`, `docs/ESTADO.md`, Tests (`office-pages`, Chromium `office-pages`, die Attrappe liest jetzt auch Zeilen).
+  - «Vorschläge aus dem Office» im Verlauf: Entscheidungen der Entscheidungsliste (entschieden, mit Datum) und Planstände ohne Eintrag; nur Angehaktes kommt hinein, nicht veröffentlicht und für die Fachplanung aus, bis man es einschaltet.
+- Archivos: `pages/pages.js` (`?v=13`), `pages/pages.css` (`?v=7`), `pages/index.html` (lädt `kosten-rechnen.js`), `projekt-hub-kern.js` (`?v=office4`, auch `projekt-hub.html`), `docs/PAGES.md`, `docs/OFFICE-SYSTEM.md`, `docs/ESTADO.md`, Tests (`office-pages`, Chromium `office-pages`, die Attrappe liest jetzt auch Zeilen).
 - Base de datos: ninguna (Tabellen und Rechte von Pages und Kostenberechnung bestehen).
 - Deploy de funciones: ninguno.
-- Cómo se probó: Einheitstests (Summen, Brutto mit anderer Umsatzsteuer, Offenes, Stufen wie in der Tabelle, Zeile der Ausgaben); Chromium: Vorschau, Stand wählen, «Jetzt festhalten» mit Fassung zuerst, Eintrag mit Fassung und Summen, für die Fachplanung aus, Ausgaben-Zeile mit Plänen und Empfängern, kein zweites Mal.
-- Quedó pendiente o sin probar: mit einer echten Kostenberechnung; Lücke 6 Rest: Entscheidungen und Fragen an die Bauherrschaft, Verlauf aus dem Office, Bauablauf, Modellansicht.
+- Cómo se probó: Einheitstests (Summen, Brutto mit anderer Umsatzsteuer, Offenes, Stufen wie in der Tabelle, Zeile der Ausgaben); Chromium: Vorschau, Stand wählen, «Jetzt festhalten» mit Fassung zuerst, Eintrag mit Fassung und Summen, für die Fachplanung aus, Ausgaben-Zeile mit Plänen und Empfängern, kein zweites Mal; Verlauf: nur Neues vorgeschlagen, nur Angehaktes geschrieben, nicht veröffentlicht.
+- Quedó pendiente o sin probar: mit einer echten Kostenberechnung; Lücke 6 Rest: Entscheidungen und Fragen an die Bauherrschaft, Bauablauf, Modellansicht.
 - Riesgos o decisiones que necesitan a Gari: keine.
 - PR: #375
 

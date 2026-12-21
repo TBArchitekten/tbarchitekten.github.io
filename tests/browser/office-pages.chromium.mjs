@@ -367,3 +367,29 @@ test('Pages im Büro: Kostenstand aus der Kostenberechnung (jetzt festhalten ode
   assert.deepEqual(fehler,[]);
   await page.close();
 });
+
+test('Pages im Büro: Vorschläge aus dem Office für den Verlauf (Entscheidungen, Planstände), nur Angehaktes, nicht veröffentlicht',async()=>{
+  const daten={office_projektdokumente:[{id:'d2',project_id:PID,art:'entscheidungsliste'}],
+    office_projektdokument_zeilen:[{id:'e1',dokument_id:'d2',nr:3,daten:{status:'entschieden',thema:'Fassade',entscheidung:'B: Holzfassade Lärche',entschieden_am:'2026-12-05',entscheider:'Bauherrschaft'}},
+      {id:'e2',dokument_id:'d2',nr:4,daten:{status:'vorgelegt',thema:'Dach'}}]};
+  const {page,fehler}=await seite({office:{access_token:'office-token',user:{id:'u-office',email:'pl@bernhardarchitekten.com',user_metadata:{}}},daten});
+  await page.goto(adresse('pages/'));
+  await page.waitForSelector('#app:not(.hidden)');
+  await page.evaluate(()=>{window.__schreiben.length=0;sessionStorage.removeItem('__schreiben')});
+  await page.click('#bearbBtn');
+  await zu(page,'verlauf');
+  await page.click('[data-aktion="verlauf-office"]');
+  await page.waitForSelector('#dlg [data-vz]');
+  const zeilen=await page.$$eval('#dlg .vz',l=>l.map(x=>x.textContent.replace(/\s+/g,' ').trim()));
+  assert.deepEqual(zeilen,['Planstand 15.12.2026 · Entwurf · Vorabzug 01','Entscheidung 05.12.2026 · Entschieden: Fassade Holzfassade Lärche'],
+    'der Planstand mit Eintrag fehlt, das Vorgelegte auch');
+  await page.click('#dlgKnoepfe button.b');
+  await page.waitForFunction(()=>/mindestens einen/.test(document.querySelector('#dlg .fortschritt')?.textContent||''));
+  await page.check('#dlg [data-vz="1"]');
+  await page.click('#dlgKnoepfe button.b');
+  await page.waitForFunction(()=>window.__schreiben.some(w=>w.tabelle==='office_pages_verlauf'));
+  const w=(await page.evaluate(()=>window.__schreiben)).find(x=>x.tabelle==='office_pages_verlauf').werte;
+  assert.deepEqual(w,[{project_id:PID,datum:'2026-12-05',art:'entscheidung',titel:'Entschieden: Fassade',text:'Holzfassade Lärche',veroeffentlicht:false,fuer_bauherr:true,fuer_fachplanung:false}]);
+  assert.deepEqual(fehler,[]);
+  await page.close();
+});

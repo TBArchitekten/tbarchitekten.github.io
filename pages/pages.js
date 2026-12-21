@@ -372,7 +372,7 @@ R.kosten=()=>{
 
 /* Verlauf */
 R.verlauf=()=>{
-  $('#verlauf').innerHTML=`<div class="kopfzeile"><h2>Verlauf</h2>${edit()?'<button data-aktion="verlauf-neu">Eintrag hinzufügen</button>':''}</div><div class="card"><ul class="tl">${P.verlauf.map(v=>`<li><span class="meta">${datum(v.datum)}</span><span><span class="chip">${esc(VART[v.art]||'')}</span>${nichtVeroeffentlicht(v)}<b style="display:block;margin-top:4px">${esc(v.titel)}</b>${v.text?`<span class="meta">${esc(v.text)}</span>`:''}${v.stand_id&&standVon(v.stand_id)?`<br><a class="lnk" href="#plaene" data-standlink="${v.stand_id}">Zum Planstand →</a>`:''}${edit()?schalter('office_pages_verlauf',v)+`<button class="lnk" data-loeschen="office_pages_verlauf|${v.id}">Eintrag löschen</button>`:''}</span></li>`).join('')||'<li><span></span><span class="meta">Noch keine Einträge.</span></li>'}</ul></div>`;
+  $('#verlauf').innerHTML=`<div class="kopfzeile"><h2>Verlauf</h2>${edit()?'<span class="row"><button data-aktion="verlauf-office">Vorschläge aus dem Office</button><button data-aktion="verlauf-neu">Eintrag hinzufügen</button></span>':''}</div><div class="card"><ul class="tl">${P.verlauf.map(v=>`<li><span class="meta">${datum(v.datum)}</span><span><span class="chip">${esc(VART[v.art]||'')}</span>${nichtVeroeffentlicht(v)}<b style="display:block;margin-top:4px">${esc(v.titel)}</b>${v.text?`<span class="meta">${esc(v.text)}</span>`:''}${v.stand_id&&standVon(v.stand_id)?`<br><a class="lnk" href="#plaene" data-standlink="${v.stand_id}">Zum Planstand →</a>`:''}${edit()?schalter('office_pages_verlauf',v)+`<button class="lnk" data-loeschen="office_pages_verlauf|${v.id}">Eintrag löschen</button>`:''}</span></li>`).join('')||'<li><span></span><span class="meta">Noch keine Einträge.</span></li>'}</ul></div>`;
 };
 
 /* Dokumente */
@@ -627,6 +627,35 @@ const AKTION={
         const r=await office.from('office_pages_medien').insert({project_id:projektId,art,album,titel:f.name.replace(/\.[^.]+$/,'').replace(/[_]+/g,' '),datei_id:id,vorschau_pfad:v,datum:heute(),...sw});if(r.error)throw r.error;
       }
       await laden();meldung('Hochgeladen.')}]])},
+  // Lücke 6 (21.12.2026): Verlauf aus dem Office. Entscheidungen der Entscheidungsliste und Planstände dieser Seite, die
+  // noch nicht im Verlauf stehen, als Vorschläge; nur Angehaktes kommt hinein, nicht veröffentlicht, bis man es einschaltet.
+  'verlauf-office':async()=>{
+    const schon=new Set(P.verlauf.map(v=>[v.art,String(v.titel||'').trim(),String(v.datum||'').slice(0,10)].join('|')));
+    const vorschlaege=[];
+    let {data:dok}=await office.from('office_projektdokumente').select('id').eq('project_id',projektId).eq('art','entscheidungsliste').maybeSingle();
+    if(dok){
+      const {data:z}=await office.from('office_projektdokument_zeilen').select('id,nr,daten').eq('dokument_id',dok.id).limit(1000);
+      for(const r of z||[]){const d=r.daten||{};
+        if(d.status!=='entschieden'||!d.entschieden_am)continue;
+        vorschlaege.push({art:'entscheidung',titel:('Entschieden: '+String(d.thema||'E-'+String(r.nr).padStart(2,'0')).trim()).slice(0,200),
+          text:String(d.entscheidung||'').trim().replace(/^[A-H]\s*[:·.)]\s*/,'').slice(0,2000)||null,datum:String(d.entschieden_am).slice(0,10)});
+      }
+    }
+    const mitStand=new Set(P.verlauf.map(v=>v.stand_id).filter(Boolean));
+    for(const s of P.staende)if(s.datum&&!mitStand.has(s.id))vorschlaege.push({art:'planstand',titel:String(s.titel).slice(0,200),text:null,datum:String(s.datum).slice(0,10),stand_id:s.id});
+    const neu=vorschlaege.filter(v=>!schon.has([v.art,v.titel,v.datum].join('|'))).sort((a,b)=>b.datum.localeCompare(a.datum)).slice(0,40);
+    if(!neu.length){meldung('Aus dem Office gibt es nichts Neues für den Verlauf.');return}
+    dlg('Vorschläge aus dem Office',`<p class="meta">Entscheidungen aus der Entscheidungsliste und Planstände, die noch nicht im Verlauf stehen. Angehakte kommen in den Verlauf; veröffentlicht erst, wenn man es einschaltet.</p>
+      <div class="vorschlaege">${neu.map((v,i)=>`<label class="vz"><input type="checkbox" data-vz="${i}"> <span><span class="chip">${esc(VART[v.art])}</span> ${datum(v.datum)} · <b>${esc(v.titel)}</b>${v.text?` <span class="meta">${esc(v.text)}</span>`:''}</span></label>`).join('')}</div>
+      ${sichtFelder(true,false,false)}<p class="fortschritt"></p>`,
+      [['Abbrechen'],['In den Verlauf',true,async d=>{
+        const wahl=[...document.querySelectorAll('#dlg [data-vz]:checked')].map(x=>neu[Number(x.dataset.vz)]).filter(Boolean);
+        if(!wahl.length){schritt(d,'Bitte mindestens einen Vorschlag anhaken.');return false}
+        const sw=sichtWerte();
+        const r=await office.from('office_pages_verlauf').insert(wahl.map(v=>({project_id:projektId,datum:v.datum,art:v.art,titel:v.titel,text:v.text,...(v.stand_id?{stand_id:v.stand_id}:{}),...sw})));
+        if(r.error)throw r.error;
+        await laden();meldung(wahl.length===1?'Ein Eintrag im Verlauf.':wahl.length+' Einträge im Verlauf.')}]]);
+  },
   'verlauf-neu':()=>dlg('Eintrag im Verlauf',`<label class="f" for="fDatum">Datum</label><input type="date" id="fDatum" value="${heute()}"><label class="f" for="fArt">Art</label><select class="feld" id="fArt">${Object.entries(VART).map(([k,t])=>`<option value="${k}">${t}</option>`).join('')}</select><label class="f" for="fTitel">Titel</label><input type="text" id="fTitel"><label class="f" for="fText">Text</label><textarea id="fText" rows="3"></textarea>${sichtFelder()}`,
     [['Abbrechen'],['Speichern',true,async()=>{const t=$('#fTitel').value.trim();if(!t)return false;const r=await office.from('office_pages_verlauf').insert({project_id:projektId,datum:$('#fDatum').value||heute(),art:$('#fArt').value,titel:t,text:$('#fText').value.trim()||null,...sichtWerte()});if(r.error)throw r.error;await laden();meldung('Eintrag gespeichert.')}]]),
   // Lücke 6 (21.12.2026): ein Stand der Kostenberechnung des Office, eingefroren mit Summen je Kostengruppe der 1. Ebene;

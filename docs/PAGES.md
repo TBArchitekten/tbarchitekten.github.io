@@ -165,5 +165,5 @@ Passwort vergessen: die Projektleitung setzt im Werkzeug ein neues Startpasswort
   - Die Bauherrschaft wählt; die Wahl kommt in die Entscheidungsliste als «Bauherr wählt B am …».
   - Die Projektleitung bestätigt «entschieden».
 - **Fragen:** Fragen der Bauherrschaft gehen in «Braucht Sie» oder in die Klärungsliste.
-- **Projektverlauf:** auch aus dem Office (Entscheidungen, Termine).
+- **Projektverlauf:** aus dem Office seit 21.12.2026 als Vorschläge im Bearbeiten («Vorschläge aus dem Office»: Entscheidungen der Entscheidungsliste und Planstände, die noch nicht im Verlauf stehen; nur Angehaktes, nicht veröffentlicht). Termine folgen.
 - **Die alte Seite `/Bernried/`:** auf `/pages/` umleiten, sobald ihr Repository in der Sitzung ist; danach die Gruppenzugänge entfernen.
