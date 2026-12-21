@@ -59,7 +59,7 @@ test('der Vorgang einer Abgabe im Terminplan: gleiche ID, gleiche Nummer, gleich
 
 test('Datum einer Ausgabe: eingetragen, sonst aus dem Terminplan (Vorgang, Code oder PSP-Nummer)',()=>{
   K.setzeTerminplan(LPH3.concat(LPH5));K.setzeTermine({});K.setzePlanschluessel({lph:'3'});
-  assert.deepEqual(K.ausgabeTermin({datum:'2026-08-14',meilenstein:'01.03'}),{datum:'2026-08-14',quelle:'datum',name:''},'das eingetragene gilt');
+  assert.deepEqual(K.ausgabeTermin({datum:'2026-08-14',meilenstein:'01.03'}),{datum:'2026-08-14',quelle:'datum',name:'',abgeschlossen:false},'das eingetragene gilt');
   assert.equal(K.ausgabeTermin({termin:'x9'}).datum,'2027-09-30');
   // die Zeilen der Bürovorlage: «M01 · 01.07», «01.03», «01.08», «04.04», «M04 · 03.04», «L3.KLA.2-05», «M08 · 06.03», «M10 · 09.02»
   assert.deepEqual(V.ausgaben.map(z=>K.ausgabeDatum(z)),['2027-07-23','2026-08-13','2026-10-02','2026-12-07','2027-09-08','','2027-10-27','2027-11-04']);
@@ -81,6 +81,12 @@ test('ausgegeben nur mit eingetragenem Datum; ein vorbeigegangenes Datum aus dem
   assert.ok(K.istAusgegeben(z[1].daten,heute)&&!K.istAusgegeben({datum:'2027-01-08'},heute),'ein eingetragenes späteres Datum ist geplant');
   assert.equal(K.faelligAm('ausgaben',z[2].daten),'2026-10-02');
   z[1].daten.datum='';
+  // Im Terminplan abgeschlossen (Status oder Ist-Ende, von einer Person eingetragen): ausgegeben, mit dem Ist-Ende.
+  K.setzeTerminplan(LPH3.map(a=>a.id==='x7'?{...a,abgeschlossen:true}:a.id==='t-source-0008'?{...a,ist:'2026-08-12'}:a));
+  assert.equal(text(),'8 Ausgaben · 2 ausgegeben · 1 überfällig · 5 geplant');
+  assert.deepEqual(K.ausgabeTermin(z[1].daten),{datum:'2026-08-12',quelle:'terminplan',name:'Planpaket · Arbeitsstand 01 an Bauherren versandt',abgeschlossen:true});
+  assert.equal(K.faelligAm('ausgaben',z[3].daten),'','abgeschlossen ist nicht fällig');
+  K.setzeTerminplan(LPH3);
   const plaene=V.planliste.slice(0,2).map((d,i)=>({id:'p'+i,nr:i+1,daten:{...d,a2:'A'}}));
   const bl=X.listenBlatt(K,'planliste',plaene,{heute:'2026-12-21',ausgaben:z});
   assert.deepEqual(bl.ueberKopf[4].slice(1,3).map(x=>x[1]),[{datum:K.excelTag('2027-07-23')},{datum:K.excelTag('2026-08-13')}]);

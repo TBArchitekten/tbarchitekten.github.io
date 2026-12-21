@@ -98,7 +98,7 @@ const HINWEIS={
   eingang:'Erwartet werden die Beiträge zu den Meilensteinen des Terminplans (M03 und M07); «Stand» ergibt sich aus Eingang, Vollständigkeit und Rückmeldung.',
   planliste:'Die Plannummer entsteht aus dem Kürzel des Projekts (ohne eigenes Kürzel die Projektnummer), der Leistungsphase, Planart, Geschoss und laufender Nummer; eine eigene Nummer in der Zeile gilt vor. Die Spalten «Ausgabe» zeigen die Ausgaben mit dem Datum aus dem Terminplan, bis das Datum der wirklichen Ausgabe eingetragen ist. Ein Index wird vergeben, sobald ein Plan das Büro verlässt. Nicht benötigte Pläne auf «entfällt» setzen.',
   dokumente:'«aktueller Stand» wählt einen der Zustände laut Bibliothek oder einen eigenen Text.',
-  ausgaben:'Eine Ausgabe wird nachträglich nicht verändert. Ohne eingetragenes Datum gilt das des Terminplans (grau); verschiebt sich der Termin, wandert es mit. Ist es vorbei, ist die Ausgabe überfällig, bis das Datum der wirklichen Ausgabe eingetragen ist. Datum und Anlass erscheinen über den Spalten «Ausgabe» der Planliste und des Verteilers.',
+  ausgaben:'Eine Ausgabe wird nachträglich nicht verändert. Ohne eingetragenes Datum gilt das des Terminplans (grau); verschiebt sich der Termin, wandert es mit. Ist es vorbei, ist die Ausgabe überfällig, bis das Datum der wirklichen Ausgabe eingetragen oder der Vorgang im Terminplan abgeschlossen ist. Datum und Anlass erscheinen über den Spalten «Ausgabe» der Planliste und des Verteilers.',
   verteiler:'Die Spalten sind die Ausgaben 1 bis 8 der Liste «Ausgaben».',
   austausch:'Im Kick-off festlegen (Fragenliste ALLE-05); «vereinbart am», sobald es gilt.',
   ablage:'«ins Office»: was im Schreibtisch des Projekts liegt, kann die KI lesen. Vertragliches und Honorar gehören nicht hinein.'};
@@ -240,7 +240,8 @@ async function ladeTermine(){
     const m=/^(M\d{2}[A-Z]?)(?![A-Za-z0-9])/.exec(String(t.name||'').trim()),tag=String(t.start||'').slice(0,10);
     if(m&&K.gueltigIso(tag)&&!(m[1] in liste))liste[m[1]]=tag;
     // jeder Meilenstein mit seiner ID: die Ausgaben folgen ihm (Gari, 21.12.2026)
-    if(t.id&&K.gueltigIso(tag))meilensteine.push({id:String(t.id),name:String(t.name||''),datum:tag,phase:String(p.phase||'')});
+    if(t.id&&K.gueltigIso(tag))meilensteine.push({id:String(t.id),name:String(t.name||''),datum:tag,phase:String(p.phase||''),
+      ist:String(t.actualEnd||'').slice(0,10),abgeschlossen:t.status==='Abgeschlossen'});
   }
   K.setzeTermine(liste);K.setzeTerminplan(meilensteine);termineDa=Object.keys(liste).length>0;
 }
@@ -752,9 +753,9 @@ const ausgabeNr=n=>zeilen.ausgaben.find(z=>Number(z.nr)===Number(n))||null;
 // Ohne eingetragenes Datum das des Terminplans (geplant); ein eingetragenes Datum ist das der wirklichen Ausgabe.
 function ausgabeKopf(sp){
   const a=ausgabeNr(sp.ausgabe)?.daten,t=a?K.ausgabeTermin(a):null;
-  const offen=!!a&&t.quelle==='terminplan'&&!!t.datum&&t.datum<K.heuteIso();
-  const wann=a?(t.datum?K.datumKurz(t.datum)+(t.quelle==='terminplan'?(offen?' offen':' geplant'):''):'geplant'):'';
-  const titel=a?(a.anlass||'')+(t.quelle==='terminplan'?' · Datum aus dem Terminplan: '+t.name+(offen?' · noch nicht als ausgegeben eingetragen':''):''):'Noch keine Ausgabe '+sp.ausgabe+' in der Liste «Ausgaben»';
+  const plan=!!a&&t.quelle==='terminplan'&&!t.abgeschlossen,offen=plan&&!!t.datum&&t.datum<K.heuteIso();
+  const wann=a?(t.datum?K.datumKurz(t.datum)+(plan?(offen?' offen':' geplant'):''):'geplant'):'';
+  const titel=a?(a.anlass||'')+(t.quelle==='terminplan'?(t.abgeschlossen?' · im Terminplan abgeschlossen: ':' · Datum aus dem Terminplan: ')+t.name+(offen?' · noch nicht als ausgegeben eingetragen':''):''):'Noch keine Ausgabe '+sp.ausgabe+' in der Liste «Ausgaben»';
   return '<span title="'+esc(titel)+'">'+esc(ui.alleSpalten?sp.kopf:'Ausgabe '+sp.ausgabe)+
     (wann?'<span class="pd-unter">'+esc(wann)+'</span>':'')+'</span>';
 }
@@ -794,7 +795,8 @@ function zellInhalt(art,z,sp){
   if(sp.typ==='ausgabe'){const v=String(d[k]||'').trim();return !v?'':v==='–'?'<span class="pd-mute">–</span>':esc(v)}
   if(art==='ausgaben'&&k==='datum'&&!K.gueltigIso(d.datum)){
     const t=K.ausgabeTermin(d),ueber=K.ueberfaellig(art,d);
-    return t.datum?'<span class="pd-mute" title="'+esc('Datum aus dem Terminplan: '+t.name+'. '+(ueber?'Schon ausgegeben? ':'')+'Das Datum der wirklichen Ausgabe hier eintragen.')+'">'+esc(K.datumKurz(t.datum))+'</span>'+
+    const woher=t.abgeschlossen?'Im Terminplan abgeschlossen: '+t.name+'. Ein anderes Datum hier eintragen.':'Datum aus dem Terminplan: '+t.name+'. '+(ueber?'Schon ausgegeben? ':'')+'Das Datum der wirklichen Ausgabe hier eintragen.';
+    return t.datum?'<span class="pd-mute" title="'+esc(woher)+'">'+esc(K.datumKurz(t.datum))+'</span>'+
       (ueber?' <span class="chip chip-err">überfällig</span>':''):'';
   }
   if(art==='ausgaben'&&k==='inhalt'&&!String(d.inhalt||'').trim()){const p=planeInAusgabe(z.nr);return p?'<span class="pd-mute" title="aus der Planliste">'+esc(p)+'</span>':''}

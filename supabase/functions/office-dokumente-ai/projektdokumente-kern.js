@@ -369,7 +369,8 @@ const ABGABEN=Object.freeze({
 let AUFGABEN=[];
 function setzeTerminplan(liste){
   AUFGABEN=(Array.isArray(liste)?liste:[]).filter(a=>a&&s(a.id).trim()&&gueltigIso(s(a.datum)))
-    .map(a=>({id:s(a.id).trim(),name:s(a.name).trim(),datum:s(a.datum),phase:s(a.phase).trim()}));
+    .map(a=>({id:s(a.id).trim(),name:s(a.name).trim(),datum:s(a.datum),phase:s(a.phase).trim(),
+      ist:gueltigIso(s(a.ist))?s(a.ist):'',abgeschlossen:a.abgeschlossen===true}));
 }
 function terminplanAufgaben(){return AUFGABEN.map(a=>({...a}))}
 const codeVon=name=>/^(M\d{2}[A-Z]?)(?![A-Za-z0-9])/.exec(s(name).trim())?.[1]||'';
@@ -408,20 +409,22 @@ function aufgabeZuMeilenstein(m,phase){
   return null;
 }
 // Datum einer Ausgabe: das eingetragene (dann ist es das wirkliche), sonst das des verknüpften Vorgangs im Terminplan, sonst
-// das zu «Meilenstein · PSP». quelle: «datum» oder «terminplan»; name: der Vorgang im Terminplan.
+// das zu «Meilenstein · PSP». quelle: «datum» oder «terminplan»; name: der Vorgang im Terminplan; abgeschlossen: der Vorgang
+// ist im Terminplan abgeschlossen (Status oder Ist-Ende, eingetragen von einer Person), dann gilt sein Ist-Ende.
 function ausgabeTermin(d,phase=phaseDerAusgaben()){
-  if(gueltigIso(s(d?.datum)))return {datum:d.datum,quelle:'datum',name:''};
+  if(gueltigIso(s(d?.datum)))return {datum:d.datum,quelle:'datum',name:'',abgeschlossen:false};
+  const vom=a=>({datum:a.ist||a.datum,quelle:'terminplan',name:a.name,abgeschlossen:a.abgeschlossen||!!a.ist});
   const tid=s(d?.termin).trim();
-  if(tid){const a=AUFGABEN.find(x=>x.id===tid);if(a)return {datum:a.datum,quelle:'terminplan',name:a.name}}
+  if(tid){const a=AUFGABEN.find(x=>x.id===tid);if(a)return vom(a)}
   const a=aufgabeZuMeilenstein(d?.meilenstein,phase);
-  if(a)return {datum:a.datum,quelle:'terminplan',name:a.name};
+  if(a)return vom(a);
   const c=codeVon(d?.meilenstein),t=c&&TERMINE.get(c);
-  if(t)return {datum:t,quelle:'terminplan',name:c+' · '+meilensteinName(c)};
-  return {datum:'',quelle:'',name:''};
+  if(t)return {datum:t,quelle:'terminplan',name:c+' · '+meilensteinName(c),abgeschlossen:false};
+  return {datum:'',quelle:'',name:'',abgeschlossen:false};
 }
 const ausgabeDatum=(d,phase)=>ausgabeTermin(d,phase).datum;
-// Ausgegeben ist eine Ausgabe nur mit eingetragenem Datum bis heute.
-const istAusgegeben=(d,heute=heuteIso())=>{const t=s(d?.datum);return gueltigIso(t)&&t<=heute};
+// Ausgegeben ist eine Ausgabe mit eingetragenem Datum bis heute oder wenn ihr Vorgang im Terminplan abgeschlossen ist.
+const istAusgegeben=(d,heute=heuteIso())=>{const t=s(d?.datum);return gueltigIso(t)?t<=heute:ausgabeTermin(d).abgeschlossen};
 // Ein Meilenstein, mit dem Pläne das Büro verlassen: «an» jemanden und «übergeben», «versandt», «vorlegen» …, nicht intern.
 const AUSGABE_WORT=/(übergeben|versandt|versendet|vorlegen|vorgelegt|übermittelt|ausgegeben|bereitstellen|bereitgestellt)/i;
 const AN_WEN=/(^|\s)an\s+(den\s+|die\s+|das\s+)?(bauherr|auftraggeber|ag\b|fachplan|twp|hls|elt|prüf|behörde|firmen|unternehm|gemeinde|bauamt|genehmigung)/i;
@@ -767,12 +770,12 @@ const REGELN={
     text:z=>[plural(z.gesamt,'Ergebnis','Ergebnisse'),z.mitStand+' mit Stand',(z.gesamt-z.mitStand)+' noch ohne'],
     passt:(d,f)=>({ohne_stand:!s(d.stand).trim(),mit_stand:!!s(d.stand).trim()})[f]
   },
-  // Eine Ausgabe mit eingetragenem Datum bis heute ist ausgegeben. Ohne eingetragenes Datum ist das des Terminplans
-  // (ausgabeTermin) geplant; ist es vorbei, ist die Ausgabe überfällig, bis das wirkliche Datum eingetragen ist: ein
-  // Versandnachweis entsteht nie aus dem Terminplan (wie im Eingang der Fachplanungsbeiträge).
+  // Eine Ausgabe mit eingetragenem Datum bis heute ist ausgegeben, ebenso eine, deren Vorgang im Terminplan abgeschlossen ist.
+  // Sonst ist das Datum des Terminplans (ausgabeTermin) geplant; ist es vorbei, ist die Ausgabe überfällig, bis eine Person
+  // sie bestätigt: ein Versandnachweis entsteht nie aus einem geplanten Termin (wie im Eingang der Fachplanungsbeiträge).
   ausgaben:{
     erledigt:()=>false,
-    faellig:d=>gueltigIso(s(d.datum))?'':ausgabeDatum(d),
+    faellig:d=>{if(gueltigIso(s(d.datum)))return '';const t=ausgabeTermin(d);return t.abgeschlossen?'':t.datum},
     zaehle:(n,heute)=>({ausgegeben:n(x=>istAusgegeben(x,heute))}),
     text:z=>[plural(z.gesamt,'Ausgabe','Ausgaben'),z.ausgegeben+' ausgegeben',z.ueberfaellig?z.ueberfaellig+' überfällig':'',
       (z.gesamt-z.ausgegeben-z.ueberfaellig)+' geplant'],
