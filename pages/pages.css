@@ -159,7 +159,7 @@ label.f{display:block;font-size:var(--pg-klein);color:var(--m-ink-soft);margin:1
 .album{margin-top:40px}
 .abschnitt>h2 .anz,.album .anz{margin-left:8px;font-size:16px;color:var(--m-ink-faint);text-transform:none;letter-spacing:0}
 
-/* Start: nur die Wand (Vorlage «Vernissage»); am Telefon erstes Bild, Name, Menü als Liste, dann die übrigen Stücke. */
+/* Start: nur die Wand (Vorlage «Vernissage»); am Telefon die Wand als Bildstrecke, darunter Name und Menü als Liste. */
 .start-werkzeug{display:flex;gap:8px;flex-wrap:wrap;padding:12px var(--pg-rand);background:var(--m-blue-wash)}
 @media (min-width:950px){
   .start{padding:clamp(12px,2.5vh,28px) 0 clamp(16px,2.5vh,28px)}
@@ -172,11 +172,19 @@ label.f{display:block;font-size:var(--pg-klein);color:var(--m-ink-soft);margin:1
 .buehne.leer b{display:block;font-size:var(--pg-titel);font-weight:400;text-transform:uppercase}
 @media (max-width:949px){
   .start{display:flex;flex-direction:column}
-  .start .buehne,.start .wand,.start .wand-bahn{display:contents}
-  .start .wand-fuss{display:none}
-  .start .wand-stueck{order:3;padding:0 16px;margin-top:24px}
-  .start .wand-stueck:first-child{order:1;padding:0;margin-top:0}
-  .start .wand-stueck:first-child figcaption{padding:0 16px}
+  .start .buehne{order:1}
+  /* Bildstrecke (Gari, 21.12.2026: «no está tan chic así»): alle Stücke nebeneinander, je eines über die ganze Breite, mit dem
+     Finger zu wischen; sie läuft von selbst wie am großen Bildschirm. Ein Rahmen 3:2 für alle, damit nichts springt: Querformate
+     füllen ihn (am Rand knapp beschnitten), Hochformate stehen eingepasst darin. */
+  .start .wand{gap:12px}
+  .start .wand-bahn{flex-direction:row;align-items:flex-start;height:auto;gap:0;padding:0;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;cursor:auto}
+  .start .wand-stueck{flex:0 0 100%;width:100%;gap:10px;scroll-snap-align:start;scroll-snap-stop:always}
+  .start .wand-bild{display:block;width:100%;aspect-ratio:3/2;overflow:hidden}
+  .start .wand-bild :is(img,video){width:100%;height:100%;max-width:none;max-height:none;min-width:0;min-height:0;object-fit:cover}
+  .start .wand-bild img.hoch{object-fit:contain}
+  .start .wand-stueck figcaption{padding:0 16px;white-space:nowrap}
+  .start .wand-fuss{display:flex;justify-content:space-between;padding:0 16px}
+  .start .wand-fortschritt{flex:1 1 auto}
   .start-info{order:2;display:block;padding:20px 16px 8px}
   .start-info h1{text-transform:uppercase}
   .start-info>.meta{margin-top:2px;font-size:15px}

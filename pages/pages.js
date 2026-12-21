@@ -276,7 +276,8 @@ function kopf(v,titel,hinweis='',rechts=''){
 /* Bildwand wie die Vorlage «Vernissage» (Gari, 21.12.2026: «puede ser hasta un Landingpage muy cool mezclando imágenes y
    planos e inclusive video»): Bilder, Filme und Pläne nebeneinander an einer Wand, ohne Verzerrung, nummeriert [01], seitwärts
    mit Mausrad, Ziehen oder Pfeiltasten; unten der Titel des Stücks und der Fortschritt. Am Telefon untereinander. */
-const wandQuer=()=>matchMedia('(min-width:950px)').matches;
+// Läuft diese Wand seitwärts? Am großen Bildschirm jede; am Telefon nur der Start (Bildstrecke), die Bilder stehen untereinander.
+const bahnQuer=bahn=>!!bahn&&getComputedStyle(bahn).flexDirection!=='column';
 function wand(l,id){
   if(!l.length)return '';
   return `<div class="wand" id="${id}"><div class="wand-bahn" tabindex="0" role="region" aria-label="Seitwärts blättern mit Mausrad, Ziehen oder Pfeiltasten">${l.map((e,i)=>{
@@ -296,19 +297,20 @@ function wandBinden(w){
   };
   let raf=0;bahn.addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;melden()})},{passive:true});
   // Mausrad senkrecht → seitwärts, solange die Wand noch weiter kann; dann scrollt die Seite.
-  bahn.addEventListener('wheel',e=>{if(!wandQuer()||Math.abs(e.deltaY)<=Math.abs(e.deltaX))return;const max=bahn.scrollWidth-bahn.clientWidth,v=bahn.scrollLeft;
+  bahn.addEventListener('wheel',e=>{if(!bahnQuer(bahn)||Math.abs(e.deltaY)<=Math.abs(e.deltaX))return;const max=bahn.scrollWidth-bahn.clientWidth,v=bahn.scrollLeft;
     if((e.deltaY>0&&v>=max-1)||(e.deltaY<0&&v<=0))return;e.preventDefault();bahn.scrollLeft+=e.deltaY},{passive:false});
   // Ziehen mit der Maus; ein Klick ohne Ziehen öffnet das Stück.
   let zug=null,gezogen=false;
-  bahn.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.button!==0||!wandQuer())return;zug={x:e.clientX,s:bahn.scrollLeft,id:e.pointerId};gezogen=false});
+  bahn.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.button!==0||!bahnQuer(bahn))return;zug={x:e.clientX,s:bahn.scrollLeft,id:e.pointerId};gezogen=false});
   bahn.addEventListener('pointermove',e=>{if(!zug||e.pointerId!==zug.id)return;const dx=e.clientX-zug.x;
     if(!gezogen&&Math.abs(dx)>5){gezogen=true;bahn.setPointerCapture(e.pointerId);bahn.classList.add('zieht')}if(gezogen)bahn.scrollLeft=zug.s-dx});
   const los=()=>{zug=null;bahn.classList.remove('zieht')};bahn.addEventListener('pointerup',los);bahn.addEventListener('pointercancel',los);
   bahn.addEventListener('click',e=>{if(gezogen){gezogen=false;e.stopPropagation();e.preventDefault()}},true);
-  bahn.addEventListener('keydown',e=>{if(!wandQuer()||(e.key!=='ArrowRight'&&e.key!=='ArrowLeft'))return;e.preventDefault();e.stopPropagation();
+  bahn.addEventListener('keydown',e=>{if(!bahnQuer(bahn)||(e.key!=='ArrowRight'&&e.key!=='ArrowLeft'))return;e.preventDefault();e.stopPropagation();
     bahn.scrollBy({left:(e.key==='ArrowRight'?1:-1)*bahn.clientWidth*.6,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})});
   // Wie in der Vorlage: jedes Stück erscheint, sobald es geladen ist.
-  bahn.querySelectorAll('img').forEach(i=>{if(i.complete&&i.naturalWidth)i.classList.add('da');else i.addEventListener('load',()=>{i.classList.add('da');melden()},{once:true});
+  const format=i=>i.classList.toggle('hoch',i.naturalHeight>i.naturalWidth);
+  bahn.querySelectorAll('img').forEach(i=>{if(i.complete&&i.naturalWidth){i.classList.add('da');format(i)}else i.addEventListener('load',()=>{i.classList.add('da');format(i);melden()},{once:true});
     i.addEventListener('error',()=>i.classList.add('da'),{once:true})});
   bahn.querySelectorAll('video').forEach(v=>{const da=()=>{v.classList.add('da');melden()};if(v.readyState>=2)da();else{v.addEventListener('loadeddata',da,{once:true});v.addEventListener('error',da,{once:true})}});
   melden();
@@ -327,11 +329,11 @@ function startLauf(w){
   const bahn=w?.querySelector('.wand-bahn');if(!bahn)return;
   const stuecke=[...bahn.querySelectorAll('.wand-stueck')],filme=[...bahn.querySelectorAll('video')];
   const still=matchMedia('(prefers-reduced-motion: reduce)').matches||navigator.connection?.saveData===true||edit();
-  const quer=wandQuer(),glatt=still?'auto':'smooth';
-  let idx=0,timer=0,ruheTimer=0,angehalten=false,ruht=false,aus=false;
+  const quer=bahnQuer(bahn),glatt=still?'auto':'smooth';
+  let idx=0,timer=0,ruheTimer=0,angehalten=false,ruht=false,aus=false,imBild=true;
   const offen=()=>!!document.querySelector('dialog[open]');
   const zuSehen=()=>w.isConnected&&!$('#v-start').classList.contains('hidden')&&!document.hidden;
-  const laeuft=()=>!aus&&quer&&!still&&!angehalten&&!ruht&&zuSehen()&&!offen()&&stuecke.length>0;
+  const laeuft=()=>!aus&&quer&&!still&&!angehalten&&!ruht&&imBild&&zuSehen()&&!offen()&&stuecke.length>0;
   // blockiert: der Browser spielt nicht von selbst ab (Safari «Nie automatisch abspielen», iPad im Stromsparmodus)
   const spiel=(v,blockiert)=>{v.muted=true;const p=v.play();if(p?.catch)p.catch(()=>blockiert?.())};
   const anzeigen=v=>v.closest('.wand-stueck')?.classList.toggle('laeuft',!v.paused);
@@ -346,6 +348,11 @@ function startLauf(w){
     if(still)continue;
     if(schleife&&zuSehen()&&!offen())spiel(v)}},{threshold:.5});
   filme.forEach(v=>io.observe(v));
+  // Am Telefon kann man die Strecke nach oben aus dem Bild scrollen (zum Menü): dann ruht der Lauf und geht weiter, sobald
+  // sie wieder zu sehen ist.
+  const imBildIo=new IntersectionObserver(es=>{const e=es[es.length-1];const vorher=imBild;imBild=e.isIntersecting;
+    if(!imBild){clearTimeout(timer);filme.forEach(v=>v.pause())}else if(!vorher){idx=sichtbar();takt()}},{threshold:.35});
+  imBildIo.observe(bahn);
   const sichtbar=()=>{const r=bahn.getBoundingClientRect();let best=0,bd=Infinity;
     stuecke.forEach((x,i)=>{const b=x.getBoundingClientRect();const d=Math.abs(b.left-r.left);if(d<bd){bd=d;best=i}});return best};
   const geheZu=i=>{idx=i;const max=bahn.scrollWidth-bahn.clientWidth;
@@ -378,7 +385,7 @@ function startLauf(w){
       if(angehalten){clearTimeout(timer);clearTimeout(ruheTimer);ruht=false;filme.forEach(v=>v.pause())}else{idx=sichtbar();takt()}});
     w.querySelector('.wand-fuss')?.append(knopf);
   }
-  LAUF={stop(){aus=true;clearTimeout(timer);clearTimeout(ruheTimer);io.disconnect();filme.forEach(v=>v.pause());
+  LAUF={stop(){aus=true;clearTimeout(timer);clearTimeout(ruheTimer);io.disconnect();imBildIo.disconnect();filme.forEach(v=>v.pause());
     evt.forEach(t=>bahn.removeEventListener(t,bedient));document.removeEventListener('visibilitychange',sichtWechsel);
     document.querySelectorAll('dialog').forEach(d=>d.removeEventListener('close',dialogZu));knopf?.remove()},
     weiter:()=>takt()};
@@ -401,8 +408,9 @@ function startStuecke(){
 R.start=()=>{
   const s=P.seite,b=$('#buehne');
   $('#startWerkzeug').classList.toggle('hidden',!edit());
-  // Am Telefon (Gari, 17.12.2026: «el Landing no se ve bien para el cel»): unter dem ersten Bild der Name des Projekts und
-  // das Menü als Liste; danach die übrigen Stücke untereinander. Am großen Bildschirm nur die Wand.
+  // Am Telefon (Gari, 17.12.2026: «el Landing no se ve bien para el cel»; 21.12.2026: «solo aparece una imagen arriba y
+  // después la lista del menú y abajo de esa lista las demás imágenes, no está tan chic así»): oben eine Bildstrecke mit allen
+  // Stücken, die wie am großen Bildschirm von selbst läuft, darunter der Name des Projekts und das Menü als Liste.
   // Mit mehreren Projekten (eine Bauherrschaft mit zwei Seiten, 18.12.2026) stehen die anderen darunter, zum Wechseln.
   // Nur für Zugänge von Pages: das Büro sieht alle Seiten, das gehört weder in die «Ansicht» als Bauherrschaft noch in den
   // Reiter des Office (Gari, 18.12.2026: «con vista tipo Bauherren … me aparece también … Bernried, ¿por qué?»).

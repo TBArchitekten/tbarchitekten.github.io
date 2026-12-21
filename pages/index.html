@@ -11,8 +11,11 @@
   <meta name="apple-mobile-web-app-title" content="TBA Pages">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <link rel="manifest" href="manifest.webmanifest?v=1">
-  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <!-- Symbol des Büros (Gari, 21.12.2026): der orange Kreis mit «TBA», ohne Grund; auf dem iPhone füllt er das Feld. -->
+  <link rel="icon" href="icon-32.png?v=2" sizes="32x32" type="image/png">
+  <link rel="icon" href="icon-192.png?v=2" sizes="192x192" type="image/png">
+  <link rel="manifest" href="manifest.webmanifest?v=2">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
   <script>
     // Die Vorschau des Office (?vorschau=<Projekt>) hat ihre eigene Seite.
     (function(){var q=new URLSearchParams(location.search);if(q.get('vorschau'))location.replace('vorschau.html'+location.search+location.hash)})();
@@ -20,7 +23,7 @@
   <link rel="preload" href="fonts/barlow-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/barlow-700.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../shared/minds-design-tokens.css?v=5">
-  <link rel="stylesheet" href="pages.css?v=12">
+  <link rel="stylesheet" href="pages.css?v=13">
 </head>
 <body>
 <!-- Pages (17.12.2026): die Inhalte liegen im Office; das Büro meldet sich mit dem Konto des Office an, Bauherrschaft
@@ -133,6 +136,6 @@
 <script src="../kosten-rechnen.js?v=office6"></script>
 <script src="../projekt-hub-kern.js?v=office4"></script>
 <script src="../projektdokumente-kern.js?v=office8"></script>
-<script src="pages.js?v=19"></script>
+<script src="pages.js?v=20"></script>
 </body>
 </html>

@@ -316,7 +316,17 @@ test('Pages: Anmeldung führt Büro-Adressen zum Office und alle anderen zu Page
   await page.waitForSelector('#app:not(.hidden)');
   assert.deepEqual(await page.evaluate(()=>window.__anmeldungMit),['pages:ana@example.org']);
   const oben=await page.$eval('#leiste',e=>e.getBoundingClientRect().height);assert.ok(oben<=60,`eine Zeile oben (${oben} px)`);
-  // Start am Telefon: unter dem ganzen Bild der Name und das Menü als Liste; oben nur Kürzel und «⋯»
+  // Start am Telefon (Gari, 21.12.2026: «no está tan chic así»): oben eine Bildstrecke mit allen Stücken nebeneinander, je
+  // eines über die ganze Breite, die von selbst läuft; darunter Name und Menü als Liste, keine Bilder mehr unter dem Menü.
+  // Oben nur Kürzel und «⋯».
+  const strecke=await page.evaluate(()=>{const b=document.querySelector('#startWand .wand-bahn'),i=document.querySelector('#startInfo');
+    const st=[...b.querySelectorAll('.wand-stueck')].map(x=>x.getBoundingClientRect());
+    return {richtung:getComputedStyle(b).flexDirection,oben:st.map(r=>Math.round(r.top)),links:st.map(r=>Math.round(r.left)),breite:st.map(r=>Math.round(r.width)),
+      unten:Math.max(...st.map(r=>r.bottom)),info:i.getBoundingClientRect().top,zaehler:document.querySelector('#startWand .wand-zaehler').textContent,
+      knopf:document.querySelector('#startWand .wand-lauf')?.textContent||''}});
+  assert.equal(strecke.richtung,'row');assert.deepEqual(strecke.breite,[390,390]);assert.deepEqual(strecke.links,[0,390]);
+  assert.ok(strecke.oben.every(y=>y===strecke.oben[0]),'nebeneinander');assert.ok(strecke.unten<=strecke.info,'alle Stücke über dem Namen');
+  assert.equal(strecke.zaehler,'01 / 02');assert.equal(strecke.knopf,'Pause');
   assert.equal(await sichtbar(page,'#startInfo h1'),true);assert.equal(await page.textContent('#startInfo h1'),'Haus am See');
   assert.deepEqual(await page.$$eval('#startInfo .start-menue a',a=>a.map(x=>x.textContent.replace('›','').trim())),['Pläne','Termine','Kosten','Verlauf','Dokumente','Bilder','Kontakt']);
   assert.equal(await page.$eval('#tabs',e=>getComputedStyle(e).visibility),'hidden');
