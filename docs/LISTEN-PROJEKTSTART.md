@@ -18,8 +18,14 @@ Die Bürovorlagen LPH 3 sind im Office Dokumente des Projekts: Listen und Texte,
 
 Edgar: das Kürzel nicht von Hand, die Daten der Ausgaben aus den Abgaben des Terminplans.
 - **Kürzel:** ohne eigenen Eintrag die Projektnummer (z. B. «2401»), die **Leistungsphase** die des aktuellen Terminplans der Planung (LPH 1 bis 5). Ein eigenes Kürzel in der Planliste gilt vor, eine eigene Plannummer in der Zeile auch.
-- **Datum einer Ausgabe:** das eingetragene ist das der wirklichen Ausgabe. Ohne Eintrag gilt das des Terminplans, grau: über den verknüpften Vorgang (`termin`), den Meilenstein («M01») oder die PSP-Nummer der Abgabe («01.03»), die die Aufgabenbibliothek der Phase ihrem Vorgang im Muster-Terminplan zuordnet. Verschiebt sich der Termin, wandert das Datum mit. Ausgegeben ist eine Ausgabe nur mit eingetragenem Datum: ist das Datum aus dem Terminplan vorbei, steht sie als «überfällig» (Filter «Überfällig», über den Spalten der Planliste «offen»), bis das wirkliche Datum eingetragen ist; ein Versandnachweis entsteht nie aus dem Terminplan (wie im Eingang). Die Spalten «Ausgabe n» der Planliste und das Excel zeigen dieses Datum.
-- **Erste Planliste:** mit ihr entsteht die Liste «Ausgaben» aus dem Terminplan, wenn es sie noch nicht gibt. In der LPH 3 die Zeilen der Bürovorlage (Anlass, Empfänger, Formate), sonst die sieben Abgaben der Aufgabenbibliothek (LPH 5), dazu die Meilensteine derselben Phase, mit denen Pläne das Büro verlassen («an … übergeben, versandt, vorlegen», nicht intern); nach Datum, ohne Termin am Ende. Ohne passenden Terminplan bleibt es bei der Bürovorlage.
+- **Datum einer Ausgabe:** das eingetragene ist das der wirklichen Ausgabe. Ohne Eintrag gilt das des Terminplans, grau: über den verknüpften Vorgang, den Meilenstein («M01») oder die PSP-Nummer der Abgabe («01.03»), die die Aufgabenbibliothek der Phase ihrem Vorgang zuordnet. Verschiebt sich der Termin, wandert das Datum mit.
+- **Ausgegeben** ist eine Ausgabe nur mit eingetragenem Datum. Ist das Datum aus dem Terminplan vorbei, steht sie als «überfällig» (Filter «Überfällig», über den Spalten der Planliste «offen»), bis das wirkliche eingetragen ist: ein Versandnachweis entsteht nie aus dem Terminplan, wie im Eingang.
+- Die Spalten «Ausgabe n» der Planliste und das Excel zeigen dieses Datum.
+
+## Ausgaben aus dem Terminplan anlegen
+
+- Mit der **ersten Planliste** entsteht die Liste «Ausgaben» aus dem Terminplan, wenn es sie noch nicht gibt; «Ausgaben anlegen» geht denselben Weg.
+- In der LPH 3 die Zeilen der Bürovorlage (Anlass, Empfänger, Formate), sonst die sieben Abgaben der Aufgabenbibliothek (LPH 5); dazu die Meilensteine derselben Phase, mit denen Pläne das Büro verlassen («an … übergeben, versandt, vorlegen», nicht intern). Nach Datum, ohne Termin am Ende. Ohne passenden Terminplan bleibt es bei der Bürovorlage.
 - Den Vorgang im Terminplan findet das Office über die gleiche ID, die gleiche Nummer («t008» und «t-source-0008»), den gleichen Code oder eindeutig gleiche Wörter (Auftraggeber = Bauherren); sonst bleibt eine Ausgabe ohne Datum.
 - Nummern der Ausgaben ändern sich nie (die Datenbank lässt es nicht zu); eine Liste aus der Vorlage behält deren Reihenfolge.
 - Texte: **Projektstartvermerk** (mit dem Protokoll des Projektauftakts M00) und **Kick-off Fachplanung** (M02).
