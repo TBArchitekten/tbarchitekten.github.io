@@ -344,6 +344,109 @@ function terminVon(v){
   if(gueltigIso(t))return t;
   return CODE.test(t)?TERMINE.get(t)||'':'';
 }
+// ---------- Ausgaben aus dem Terminplan (Gari, 21.12.2026: die Planliste mit den Abgaben des Terminplans verknüpfen) ----------
+// Die Abgaben der Aufgabenbibliotheken (Muster-Planner LPH 3 v0.3 und LPH 5 v0.1, Rolle «Ausgabe» der Terminbezüge): mit
+// welchem Vorgang des Muster-Terminplans eine Abgabe das Büro verlässt. Ein Test vergleicht die Tabelle mit den Bibliotheken.
+const ABGABEN=Object.freeze({
+  LPH3:[
+    {code:'A1',titel:'Planungsgrundlagen für Fachplaner',an:'Fachplaner',psp:'01.07',task:'t012',name:'M01 · Vorläufige Planungsgrundlagen an die Fachplaner übermittelt (beauftragte und angefragte)'},
+    {code:'A2',titel:'Planpaket Arbeitsstand 01',an:'Auftraggeber',psp:'01.03',task:'t008',name:'Planpaket · Arbeitsstand 01 an Auftraggeber versandt'},
+    {code:'A3',titel:'Koordination & Entscheidungsvorlage',an:'Auftraggeber',psp:'03.04',task:'t026',name:'M04 · Entscheidungspunkte an Auftraggeber bereitstellen'},
+    {code:'A4',titel:'Integrierter Planstand 02',an:'Auftraggeber',psp:'01.08',task:'t013',name:'Planpaket · Vorabzug 02 an Auftraggeber vorlegen'},
+    {code:'A5',titel:'Bemusterung & Qualitätsentscheidungen',an:'Auftraggeber',psp:'04.04',task:'t059',name:'Bemusterungsunterlagen an Auftraggeber übergeben'},
+    {code:'A6',titel:'Kostenberechnung & Kostenentscheidung',an:'Auftraggeber',psp:'06.03',task:'t039',name:'M08 · Kostenbesprechung · Kostenberechnung mit Kostenschätzung vergleichen'},
+    {code:'A7',titel:'Interne Abgabe & Schlussübergabe LPH 3',an:'intern, dann Auftraggeber',psp:'09.02',task:'t050',name:'M10 · Abschlussbesprechung · Ergebnisse LPH 3 übergeben und erläutern'}],
+  LPH5:[
+    {code:'A1',titel:'Grundlagen und Planläufe LPH 5',an:'Fachplaner und Auftraggeber',psp:'00.05',task:'m01',name:'M01 · Planungsgrundlagen und Planläufe für LPH 5 geklärt'},
+    {code:'A2',titel:'Arbeitsstand 01 an die Fachplaner',an:'Fachplaner',psp:'01.05',task:'m10',name:'M02 · Arbeitsstand 01 an Fachplaner übergeben'},
+    {code:'A3',titel:'Planlauf 01 · Fachbeiträge koordinieren',an:'Fachplaner',psp:'03.04',task:'m30',name:'M04 · Planlauf 01 abgeschlossen und Schnittstellen geklärt'},
+    {code:'A4',titel:'Arbeitsstand 02 und Detailpakete',an:'Fachplaner',psp:'04.06',task:'m40',name:'M05 · Integrierter Architekturarbeitsstand 02 prüffähig'},
+    {code:'A5',titel:'Planlauf 02 und Prüfung durch den Auftraggeber',an:'Auftraggeber',psp:'06.01',task:'m55',name:'M06A · Prüfstand an den Auftraggeber übergeben'},
+    {code:'A6',titel:'Ausgabe der Ausführungsplanung',an:'Auftraggeber, Fachplaner, Vergabe',psp:'06.07',task:'m60',name:'M07 · Koordinierte Ausführungsplanung zur Ausgabe bereit'},
+    {code:'A7',titel:'Fortschreibung während Vergabe und Ausführung',an:'Firmen',psp:'07.02',task:'m71',name:'M08 · Fortgeschriebenen Ausführungsstand an Unternehmen übergeben'}]
+});
+// Die Meilensteine der Terminpläne des Projekts ({id,name,datum,phase}); die Seite setzt sie, nur gelesen.
+let AUFGABEN=[];
+function setzeTerminplan(liste){
+  AUFGABEN=(Array.isArray(liste)?liste:[]).filter(a=>a&&s(a.id).trim()&&gueltigIso(s(a.datum)))
+    .map(a=>({id:s(a.id).trim(),name:s(a.name).trim(),datum:s(a.datum),phase:s(a.phase).trim()}));
+}
+function terminplanAufgaben(){return AUFGABEN.map(a=>({...a}))}
+const codeVon=name=>/^(M\d{2}[A-Z]?)(?![A-Za-z0-9])/.exec(s(name).trim())?.[1]||'';
+// Vergleich über Wörter: ohne Füllwörter, Auftraggeber = Bauherr(en), Fachplaner = Fachplanung.
+const FUELLWORT=new Set(['an','die','der','das','den','dem','des','und','mit','zum','zur','für','von','vom','im','in','am','ab','bei','nach','auf','aus','bis','oder','ein','eine','einer','sowie','zu']);
+const GLEICHWORT={auftraggeber:'ag',auftraggebers:'ag',auftraggebern:'ag',bauherr:'ag',bauherren:'ag',bauherrn:'ag',bauherrschaft:'ag',
+  fachplaner:'fp',fachplanern:'fp',fachplanung:'fp',fachplanungen:'fp'};
+function woerter(t){
+  return new Set(s(t).toLowerCase().split(/[^a-z0-9äöüß]+/).filter(w=>w&&(/^\d+$/.test(w)||w.length>2)&&!FUELLWORT.has(w)).map(w=>GLEICHWORT[w]||w));
+}
+const gemeinsam=(a,b)=>{let n=0;for(const w of a)if(b.has(w))n++;return n};
+// «t008» im Muster, «t-source-0008» in Plänen, die aus einer älteren Fassung des Musters entstanden sind.
+const nummerDerAufgabe=id=>{const m=/^t(?:-source-)?0*(\d+)$/.exec(s(id).trim());return m?Number(m[1]):null};
+// Den Vorgang eines Abgabe-Bezugs im Terminplan des Projekts finden: gleiche ID, gleiche Nummer mit ähnlichem Namen, gleicher
+// Code (M01, M06A) oder eindeutig die meisten gleichen Wörter (mindestens zwei und die Hälfte). Sonst keiner.
+function findeAufgabe(ref,phase=''){
+  const eigene=AUFGABEN.filter(a=>!phase||a.phase===phase),liste=eigene.length?eigene:AUFGABEN;
+  if(!ref||!liste.length)return null;
+  const id=liste.find(a=>a.id===s(ref.task));if(id)return id;
+  const w=woerter(ref.name),n=nummerDerAufgabe(ref.task);
+  if(n!==null){const a=liste.find(x=>nummerDerAufgabe(x.id)===n&&gemeinsam(w,woerter(x.name))>=1);if(a)return a}
+  const c=codeVon(ref.name);
+  if(c){const a=liste.filter(x=>codeVon(x.name)===c);if(a.length===1)return a[0];if(a.length)return null}
+  const b=liste.map(x=>({x,n:gemeinsam(w,woerter(x.name))})).filter(y=>y.n>=2&&y.n>=w.size/2).sort((p,q)=>q.n-p.n);
+  return b.length&&(b.length===1||b[0].n>b[1].n)?b[0].x:null;
+}
+// Phase der Ausgaben: die der Planliste (Planschlüssel), z. B. «LPH3».
+const phaseDerAusgaben=()=>'LPH'+(s(PLANSCHLUESSEL.lph).trim()||'3');
+// Der Vorgang zu «Meilenstein · PSP» einer Ausgabe («M01 · 01.07», «01.03»): der Meilenstein mit diesem Code in der Phase,
+// sonst die Abgabe der Bibliothek mit dieser PSP-Nummer und ihr Vorgang im Terminplan des Projekts.
+function aufgabeZuMeilenstein(m,phase){
+  const t=s(m).trim(),c=codeVon(t);
+  if(c){const a=AUFGABEN.filter(x=>(!phase||x.phase===phase)&&codeVon(x.name)===c);if(a.length===1)return a[0]}
+  const psp=/(?:^|·\s*)(\d{2}\.\d{2})(?![\d.])/.exec(t)?.[1];
+  if(psp){const ref=(ABGABEN[phase]||[]).find(r=>r.psp===psp);if(ref)return findeAufgabe(ref,phase)}
+  return null;
+}
+// Datum einer Ausgabe: das eingetragene (dann ist es das wirkliche), sonst das des verknüpften Vorgangs im Terminplan, sonst
+// das zu «Meilenstein · PSP». quelle: «datum» oder «terminplan»; name: der Vorgang im Terminplan.
+function ausgabeTermin(d,phase=phaseDerAusgaben()){
+  if(gueltigIso(s(d?.datum)))return {datum:d.datum,quelle:'datum',name:''};
+  const tid=s(d?.termin).trim();
+  if(tid){const a=AUFGABEN.find(x=>x.id===tid);if(a)return {datum:a.datum,quelle:'terminplan',name:a.name}}
+  const a=aufgabeZuMeilenstein(d?.meilenstein,phase);
+  if(a)return {datum:a.datum,quelle:'terminplan',name:a.name};
+  const c=codeVon(d?.meilenstein),t=c&&TERMINE.get(c);
+  if(t)return {datum:t,quelle:'terminplan',name:c+' · '+meilensteinName(c)};
+  return {datum:'',quelle:'',name:''};
+}
+const ausgabeDatum=(d,phase)=>ausgabeTermin(d,phase).datum;
+// Ein Meilenstein, mit dem Pläne das Büro verlassen: «an» jemanden und «übergeben», «versandt», «vorlegen» …, nicht intern.
+const AUSGABE_WORT=/(übergeben|versandt|versendet|vorlegen|vorgelegt|übermittelt|ausgegeben|bereitstellen|bereitgestellt)/i;
+const AN_WEN=/(^|\s)an\s+(den\s+|die\s+|das\s+)?(bauherr|auftraggeber|ag\b|fachplan|twp|hls|elt|prüf|behörde|firmen|unternehm|gemeinde|bauamt|genehmigung)/i;
+const istAusgabeName=n=>AUSGABE_WORT.test(s(n))&&AN_WEN.test(s(n))&&!/intern/i.test(s(n));
+const ohneCode=n=>s(n).replace(/^M\d{2}[A-Z]?\s*·\s*/,'');
+// Die Ausgaben einer neuen Liste aus dem Terminplan (für die erste Planliste). Mit Vorlage (die Bürovorlage der LPH 3) deren
+// Zeilen, jede mit ihrem Vorgang; ohne die Abgaben der Bibliothek der Phase. Dazu weitere Meilensteine derselben Phase, mit
+// denen Pläne das Büro verlassen. Nach Datum, ohne Datum am Ende. Das Datum bleibt leer: es folgt dem Terminplan, bis die
+// Ausgabe wirklich stattfindet.
+function ausgabenAusTerminplan(phase=phaseDerAusgaben(),vorlage=[]){
+  const benutzt=new Set(),reihen=[];
+  if(Array.isArray(vorlage)&&vorlage.length)vorlage.forEach((v,i)=>{
+    const a=aufgabeZuMeilenstein(v.meilenstein,phase);if(a)benutzt.add(a.id);
+    reihen.push({o:i,datum:a?.datum||'',d:{...v,datum:'',termin:a?.id||''}});
+  });
+  else (ABGABEN[phase]||[]).forEach((r,i)=>{
+    const a=findeAufgabe(r,phase);if(a)benutzt.add(a.id);
+    // Anlass: wie der Vorgang im Terminplan des Projekts heißt (so kennt ihn das Team), sonst der Titel der Abgabe
+    const c=codeVon(a?.name||r.name);
+    reihen.push({o:i,datum:a?.datum||'',d:{datum:'',anlass:a?ohneCode(a.name):r.titel,meilenstein:(c?c+' · ':'')+r.psp,termin:a?.id||'',empfaenger:r.an,formate:'',inhalt:'',nachweis:''}});
+  });
+  AUFGABEN.filter(a=>a.phase===phase&&!benutzt.has(a.id)&&istAusgabeName(a.name)).forEach((a,i)=>{
+    const an=/(?:^|\s)an\s+(?:den\s+|die\s+|das\s+)?([^·,()]+?)\s+(übergeben|versandt|versendet|vorlegen|vorgelegt|übermittelt|ausgegeben|bereitstellen|bereitgestellt)/i.exec(a.name)?.[1]||'';
+    reihen.push({o:1000+i,datum:a.datum,d:{datum:'',anlass:ohneCode(a.name),meilenstein:codeVon(a.name),termin:a.id,empfaenger:an.trim(),formate:'',inhalt:'',nachweis:''}});
+  });
+  return reihen.sort((x,y)=>(x.datum?0:1)-(y.datum?0:1)||x.datum.localeCompare(y.datum)||x.o-y.o).map(r=>r.d);
+}
 // Eingabe: «M03», «m3», «M00a», ein Eintrag der Vorschlagsliste («M03 · Zieltermin …») oder ein Datum. null heißt ungültig.
 function leseTermin(text,heute=heuteIso()){
   const t=s(text).trim();
@@ -387,7 +490,7 @@ const FELDER={klaerungsliste:['runde','erfasst_am','disziplinen','ort','plan','s
   eingang:['disziplin','buero','umfang01','erwartet01','eingang01','index01','vollstaendig','fehlt','umfang_end','erwartet_end','eingang_end','index_end','rueckmeldung','vorbehalt'],
   planliste:['plannummer','planart','geschoss','lfd','titel','massstab','format','zustaendig','status','index','indexdatum','aenderung','bemerkung',...Array.from({length:AUSGABEN_PLANLISTE},(_,i)=>'a'+(i+1))],
   dokumente:['code','ergebnis','zustaende','erzeugt','format','zustaendig','stand','index','ablageort','bemerkung'],
-  ausgaben:['datum','anlass','meilenstein','empfaenger','formate','inhalt','versandweg','nachweis','bemerkung'],
+  ausgaben:['datum','anlass','meilenstein','termin','empfaenger','formate','inhalt','versandweg','nachweis','bemerkung'],
   verteiler:['empfaenger','buero',...Array.from({length:AUSGABEN_VERTEILER},(_,i)=>'a'+(i+1))],
   austausch:['fachplanung','dateiformat','version','nullpunkt','hoehe','struktur','einheiten','weg','vereinbart_am','bemerkung'],
   ablage:['ordner','inhalt','regel','office','bemerkung']};
@@ -662,13 +765,14 @@ const REGELN={
     text:z=>[plural(z.gesamt,'Ergebnis','Ergebnisse'),z.mitStand+' mit Stand',(z.gesamt-z.mitStand)+' noch ohne'],
     passt:(d,f)=>({ohne_stand:!s(d.stand).trim(),mit_stand:!!s(d.stand).trim()})[f]
   },
-  // Eine Ausgabe mit Datum bis heute ist ausgegeben; ohne Datum oder mit späterem Datum geplant.
+  // Eine Ausgabe mit Datum bis heute ist ausgegeben; ohne Datum oder mit späterem Datum geplant. Ohne eingetragenes Datum gilt
+  // das des Terminplans (ausgabeTermin).
   ausgaben:{
     erledigt:()=>false,
     faellig:()=>'',
-    zaehle:(n,heute)=>({ausgegeben:n(x=>gueltigIso(x.datum)&&x.datum<=heute)}),
+    zaehle:(n,heute)=>({ausgegeben:n(x=>{const t=ausgabeDatum(x);return !!t&&t<=heute})}),
     text:z=>[plural(z.gesamt,'Ausgabe','Ausgaben'),z.ausgegeben+' ausgegeben',(z.gesamt-z.ausgegeben)+' geplant'],
-    passt:(d,f,heute)=>{const aus=gueltigIso(d.datum)&&d.datum<=heute;return ({ausgegeben:aus,geplant:!aus})[f]}
+    passt:(d,f,heute)=>{const t=ausgabeDatum(d),aus=!!t&&t<=heute;return ({ausgegeben:aus,geplant:!aus})[f]}
   },
   verteiler:{
     erledigt:()=>false,
@@ -947,6 +1051,7 @@ function vorlageBloecke(inhalt){
 return Object.freeze({DISZIPLINEN,RUNDEN,STATUS_KLAERUNG,STATUS_ENTSCHEIDUNG,JA_NEIN,NUR_VON_HAND,SPALTEN,DOKUMENTE,ARTEN,FELDER,OPTION_FELDER,FILTER,
   ZUSTAENDIGKEIT,LEGENDE,JA_NEIN_PRUEFEN,BEAUFTRAGT,STATUS_FACHPLANER,STATUS_SCHNITTSTELLE,STATUS_FRAGE,WER_FRAGT,BESTAETIGUNG,MEILENSTEINE,MATRIX,
   WEITERE,MIT_DISZIPLIN,PLANARTEN,STATUS_PLAN,FORMATE,UEBERGABE,AUSGABEN_PLANLISTE,AUSGABEN_VERTEILER,setzePlanschluessel,planschluessel,
+  ABGABEN,setzeTerminplan,terminplanAufgaben,findeAufgabe,ausgabeTermin,ausgabeDatum,istAusgabeName,ausgabenAusTerminplan,
   plannummer,plannummerAus,ausgegeben,setzeTermine,termine,istMeilenstein,meilensteinName,terminVon,leseTermin,terminFehlt,terminText,naechsterCode,
   zustaendigkeit,eingangStand,betrifft,faelligAm,
   kurz,gueltigIso,heuteIso,leseDatum,datumKurz,datumLang,excelTag,leseZahl,euro,leereZeile,optionen,naechsteOptionId,erledigt,ueberfaellig,

@@ -96,9 +96,9 @@ const HINWEIS={
   schnittstellen:K.LEGENDE.map(([k,t])=>k+' '+t).join(' · '),
   fragenliste:'Fragen ohne Bezug zum Projekt auf «entfällt» setzen, nicht löschen. Zum Versand an eine Fachplanung nach Disziplin filtern: die Liste zeigt dann ihre Fragen und die an alle.',
   eingang:'Erwartet werden die Beiträge zu den Meilensteinen des Terminplans (M03 und M07); «Stand» ergibt sich aus Eingang, Vollständigkeit und Rückmeldung.',
-  planliste:'Die Plannummer entsteht aus dem Kürzel des Projekts, der Leistungsphase, Planart, Geschoss und laufender Nummer; eine eigene Nummer in der Zeile gilt vor. Ein Index wird vergeben, sobald ein Plan das Büro verlässt. Nicht benötigte Pläne auf «entfällt» setzen.',
+  planliste:'Die Plannummer entsteht aus dem Kürzel des Projekts (ohne eigenes Kürzel die Projektnummer), der Leistungsphase, Planart, Geschoss und laufender Nummer; eine eigene Nummer in der Zeile gilt vor. Die Spalten «Ausgabe» zeigen die Ausgaben mit dem Datum aus dem Terminplan, bis das Datum der wirklichen Ausgabe eingetragen ist. Ein Index wird vergeben, sobald ein Plan das Büro verlässt. Nicht benötigte Pläne auf «entfällt» setzen.',
   dokumente:'«aktueller Stand» wählt einen der Zustände laut Bibliothek oder einen eigenen Text.',
-  ausgaben:'Eine Ausgabe wird nachträglich nicht verändert. Datum und Anlass erscheinen über den Spalten «Ausgabe» der Planliste und des Verteilers.',
+  ausgaben:'Eine Ausgabe wird nachträglich nicht verändert. Ohne eingetragenes Datum gilt das des Terminplans (grau); verschiebt sich der Termin, wandert es mit. Datum und Anlass erscheinen über den Spalten «Ausgabe» der Planliste und des Verteilers.',
   verteiler:'Die Spalten sind die Ausgaben 1 bis 8 der Liste «Ausgaben».',
   austausch:'Im Kick-off festlegen (Fragenliste ALLE-05); «vereinbart am», sobald es gilt.',
   ablage:'«ins Office»: was im Schreibtisch des Projekts liegt, kann die KI lesen. Vertragliches und Honorar gehören nicht hinein.'};
@@ -222,7 +222,7 @@ async function ladeProjekt(){
   const {data:docs,error}=await sb.from('office_projektdokumente').select(DOK).eq('project_id',projekt.id);
   if(error)throw error;
   for(const d of docs||[])dokumente[d.art]=d;
-  await Promise.all([ladeZeilen(),ladeTermine()]);
+  await Promise.all([ladeZeilen(),ladeTermine()]);planschluesselSetzen();
   try{localStorage.setItem(LETZTES,projekt.id)}catch{}
 }
 // Daten der Meilensteine (M00 … M11) aus dem Terminplan des Projekts: der Plan der LPH 3 zuerst, sonst der zuletzt
@@ -233,18 +233,32 @@ async function ladeTermine(){
     .eq('is_archived',false).order('updated_at',{ascending:false}).limit(10);
   if(error){console.warn('Terminplan',error);return}
   terminplaeneListe=(data||[]).map(p=>({phase:p.phase,updated_at:p.updated_at,is_archived:false,entwurf:p.state?.project?.entwurf===true}));
-  const liste={};
+  const liste={},meilensteine=[];
   const plaene=[...(data||[])].sort((a,b)=>Number(b.phase==='LPH3')-Number(a.phase==='LPH3'));
   for(const p of plaene)for(const t of Array.isArray(p.state?.tasks)?p.state.tasks:[]){
     if(t?.type!=='milestone')continue;
     const m=/^(M\d{2}[A-Z]?)(?![A-Za-z0-9])/.exec(String(t.name||'').trim()),tag=String(t.start||'').slice(0,10);
     if(m&&K.gueltigIso(tag)&&!(m[1] in liste))liste[m[1]]=tag;
+    // jeder Meilenstein mit seiner ID: die Ausgaben folgen ihm (Gari, 21.12.2026)
+    if(t.id&&K.gueltigIso(tag))meilensteine.push({id:String(t.id),name:String(t.name||''),datum:tag,phase:String(p.phase||'')});
   }
-  K.setzeTermine(liste);termineDa=Object.keys(liste).length>0;
+  K.setzeTermine(liste);K.setzeTerminplan(meilensteine);termineDa=Object.keys(liste).length>0;
+}
+// Kürzel und Leistungsphase der Plannummer (Gari, 21.12.2026: das Kürzel automatisch aus der Projektnummer, nicht von Hand):
+// ohne eigenen Eintrag die Projektnummer und die Phase des
+// aktuellen Terminplans der Planung (LPH 1 bis 5, ohne Entwürfe); ein eigener Eintrag in der Planliste gilt vor.
+function planungsphase(){
+  const p=terminplaeneListe.filter(x=>!x.is_archived&&!x.entwurf&&/^LPH[1-5]$/.test(String(x.phase||'')))
+    .sort((a,b)=>String(b.updated_at||'').localeCompare(String(a.updated_at||'')))[0];
+  return p?String(p.phase).slice(3):'';
+}
+function planschluesselSetzen(){
+  const m=dokumente.planliste?.meta||{};
+  K.setzePlanschluessel({...m,kuerzel:String(m.kuerzel||'').trim()||String(projekt?.number||'').trim(),lph:String(m.lph||'').trim()||planungsphase()||'3'});
 }
 function lokal(r){return {...r,daten:kopie(r.daten),basis:kopie(r.daten),rev:r.server_revision}}
 async function ladeZeilen(){
-  K.setzePlanschluessel(dokumente.planliste?.meta||{});
+  planschluesselSetzen();
   const ids=Object.values(dokumente).map(d=>d.id);
   geladenUm=Date.now();
   if(!ids.length){vorschlaege=[];return}
@@ -280,7 +294,7 @@ async function auffrischen(){
   try{
     const {data:docs}=await sb.from('office_projektdokumente').select(DOK).eq('project_id',projekt.id);
     for(const d of docs||[])dokumente[d.art]=d;
-    await Promise.all([ladeZeilen(),ladeTermine()]);
+    await Promise.all([ladeZeilen(),ladeTermine()]);planschluesselSetzen();
     // Nicht mitten im Ziehen oder Zuschneiden einer Mustermappe neu zeichnen.
     if(!ui.edit&&!mm.zug&&!mm.zuschnitt)render();
   }catch(e){console.warn('Auffrischen',e)}
@@ -357,21 +371,47 @@ async function sichereDokument(art){
 }
 // Eine weitere Liste anlegen: mit den Zeilen der Bürovorlage (in einem Schritt, die Datenbank nummeriert in dieser
 // Reihenfolge) oder leer. Hat die Liste inzwischen Zeilen (jemand anderes war schneller), bleibt es bei denen.
+// Die Ausgaben kommen aus dem Terminplan, wenn er die Abgaben der Phase hat (ausgabenVomTerminplan); mit der ersten Planliste
+// entstehen sie gleich mit (Gari, 21.12.2026: in der ersten Planliste die Daten automatisch aus dem Terminplan).
 async function anlegen(art,{vorlage=false}={}){
   const dok=await sichereDokument(art);
+  let zusatz='';
   if(vorlage){
     const {data:da,error:e1}=await sb.from('office_projektdokument_zeilen').select('id').eq('dokument_id',dok.id).limit(1);
     if(e1)throw e1;
     if(da&&da.length){await ladeZeilen();meldung('Die Liste hat inzwischen schon Zeilen; die Vorlage wurde nicht noch einmal eingefügt.','warn');render();return}
-    const reihen=(V[art]||[]).map(d=>({dokument_id:dok.id,daten:kopie(d)}));
+    const tp=art==='ausgaben'?ausgabenVomTerminplan():[];
+    const reihen=(tp.length?tp:(V[art]||[])).map(d=>({dokument_id:dok.id,daten:kopie(d)}));
     if(reihen.length){
       const {data,error}=await sb.from('office_projektdokument_zeilen').insert(reihen).select(ZEILE);
       if(error)throw error;
       zeilen[art]=(data||[]).map(lokal).sort((a,b)=>a.nr-b.nr);
     }
-    meldung(K.DOKUMENTE[art].kurz+' mit '+reihen.length+' '+(reihen.length===1?K.DOKUMENTE[art].zeile:K.DOKUMENTE[art].zeilen)+' der Bürovorlage angelegt.');
+    if(art==='planliste')zusatz=await ausgabenMitanlegen();
+    // «mit 18 Plänen», «mit 9 Empfängern»: Dativ Plural (-n, außer nach -n und -s)
+    const wort=reihen.length===1?K.DOKUMENTE[art].zeile:K.DOKUMENTE[art].zeilen.replace(/([^ns])$/,'$1n');
+    meldung(K.DOKUMENTE[art].kurz+' mit '+reihen.length+' '+wort+(tp.length?' aus dem Terminplan':' der Bürovorlage')+' angelegt.'+zusatz);
+  }else if(art==='planliste'){
+    zusatz=await ausgabenMitanlegen();
+    if(zusatz)meldung('Planliste angelegt.'+zusatz);
   }
   render();
+}
+// Die Ausgaben aus dem Terminplan, wenn er mindestens eine Abgabe der Phase der Planliste hat; sonst keine.
+// In der LPH 3 die Zeilen der Bürovorlage (Anlass, Empfänger, Formate) mit ihrem Termin, sonst die Abgaben der Bibliothek.
+function ausgabenVomTerminplan(){const lph=K.planschluessel().lph,r=K.ausgabenAusTerminplan('LPH'+lph,lph==='3'?(V.ausgaben||[]):[]);return r.some(z=>z.termin)?r:[]}
+// Mit der ersten Planliste: die Liste «Ausgaben» aus dem Terminplan, wenn es sie noch nicht gibt oder sie leer ist.
+async function ausgabenMitanlegen(){
+  const tp=ausgabenVomTerminplan();
+  if(!tp.length||zeilen.ausgaben.length)return '';
+  const dok=await sichereDokument('ausgaben');
+  const {data:da,error:e1}=await sb.from('office_projektdokument_zeilen').select('id').eq('dokument_id',dok.id).limit(1);
+  if(e1||(da&&da.length))return '';
+  const {data,error}=await sb.from('office_projektdokument_zeilen').insert(tp.map(d=>({dokument_id:dok.id,daten:kopie(d)}))).select(ZEILE);
+  if(error)return ' Die Ausgaben aus dem Terminplan ließen sich nicht anlegen; in der Liste «Ausgaben» noch einmal versuchen.';
+  zeilen.ausgaben=(data||[]).map(lokal).sort((a,b)=>a.nr-b.nr);
+  const mit=tp.filter(z=>z.termin).length;
+  return ' Dazu die Liste «Ausgaben» mit '+tp.length+(tp.length===1?' Ausgabe':' Ausgaben')+' aus dem Terminplan'+(mit<tp.length?' ('+mit+' mit Termin)':'')+'; ihr Datum folgt dem Terminplan.';
 }
 async function neueZeile(art,daten,{vorschlagId=null}={}){
   const dok=await sichereDokument(art);
@@ -386,7 +426,7 @@ async function setzeMeta(art,patch){
   for(let i=0;i<2;i++){
     const {data,error}=await sb.from('office_projektdokumente').update({meta:{...(d.meta||{}),...patch}}).eq('id',d.id).eq('server_revision',d.server_revision).select(DOK);
     if(error)throw error;
-    if(data&&data.length){dokumente[art]=data[0];if(art==='planliste')K.setzePlanschluessel(data[0].meta||{});return}
+    if(data&&data.length){dokumente[art]=data[0];if(art==='planliste')planschluesselSetzen();return}
     const {data:neu}=await sb.from('office_projektdokumente').select(DOK).eq('id',d.id).maybeSingle();
     if(neu)Object.assign(d,neu);
   }
@@ -702,15 +742,19 @@ function spaltenRoh(art){
 }
 // Vorgabe für «Index eintragen in»: die zuletzt ausgegebene Ausgabe (mit dem spätesten Datum), sonst die erste.
 function letzteAusgabe(){
-  const mit=zeilen.ausgaben.filter(z=>K.gueltigIso(z.daten.datum)&&z.nr<=K.AUSGABEN_PLANLISTE).sort((a,b)=>b.daten.datum.localeCompare(a.daten.datum)||b.nr-a.nr);
-  return mit[0]?.nr||1;
+  const heute=K.heuteIso();
+  const mit=zeilen.ausgaben.map(z=>({z,t:K.ausgabeDatum(z.daten)})).filter(x=>x.t&&x.t<=heute&&x.z.nr<=K.AUSGABEN_PLANLISTE)
+    .sort((a,b)=>b.t.localeCompare(a.t)||b.z.nr-a.z.nr);
+  return mit[0]?.z.nr||1;
 }
 // Die Ausgabe Nr n der Liste «Ausgaben» (Kopf der Spalten «Ausgabe n» in Planliste und Verteiler).
 const ausgabeNr=n=>zeilen.ausgaben.find(z=>Number(z.nr)===Number(n))||null;
+// Ohne eingetragenes Datum das des Terminplans (geplant); ein eingetragenes Datum ist das der wirklichen Ausgabe.
 function ausgabeKopf(sp){
-  const a=ausgabeNr(sp.ausgabe)?.daten;
-  const wann=a?(K.gueltigIso(a.datum)?K.datumKurz(a.datum):'geplant'):'';
-  return '<span title="'+esc(a?.anlass||'Noch keine Ausgabe '+sp.ausgabe+' in der Liste «Ausgaben»')+'">'+esc(ui.alleSpalten?sp.kopf:'Ausgabe '+sp.ausgabe)+
+  const a=ausgabeNr(sp.ausgabe)?.daten,t=a?K.ausgabeTermin(a):null;
+  const wann=a?(t.datum?K.datumKurz(t.datum)+(t.quelle==='terminplan'&&t.datum>K.heuteIso()?' geplant':''):'geplant'):'';
+  const titel=a?(a.anlass||'')+(t.quelle==='terminplan'?' · Datum aus dem Terminplan: '+t.name:''):'Noch keine Ausgabe '+sp.ausgabe+' in der Liste «Ausgaben»';
+  return '<span title="'+esc(titel)+'">'+esc(ui.alleSpalten?sp.kopf:'Ausgabe '+sp.ausgabe)+
     (wann?'<span class="pd-unter">'+esc(wann)+'</span>':'')+'</span>';
 }
 // In einer Ausgabe ohne eigenen Eintrag: die Pläne mit dem Index, der laut Planliste in diese Ausgabe ging.
@@ -748,8 +792,8 @@ function zellInhalt(art,z,sp){
   if(sp.typ==='plannummer'){const eigen=String(d.plannummer||'').trim();return eigen?'<span class="pd-nr">'+esc(eigen)+'</span>':'<span class="pd-planr" title="aus dem Planschlüssel">'+esc(K.plannummerAus(d))+'</span>'}
   if(sp.typ==='ausgabe'){const v=String(d[k]||'').trim();return !v?'':v==='–'?'<span class="pd-mute">–</span>':esc(v)}
   if(art==='ausgaben'&&k==='datum'&&!K.gueltigIso(d.datum)){
-    const c=/^(M\d{2}[A-Z]?)(?![A-Za-z0-9])/.exec(String(d.meilenstein||'').trim())?.[1],t=c&&K.terminVon(c);
-    return t?'<span class="pd-mute" title="geplant laut Terminplan">'+esc(c+' · '+K.datumKurz(t))+'</span>':'';
+    const t=K.ausgabeTermin(d);
+    return t.datum?'<span class="pd-mute" title="'+esc('Datum aus dem Terminplan: '+t.name+'. Das Datum der wirklichen Ausgabe hier eintragen.')+'">'+esc(K.datumKurz(t.datum))+'</span>':'';
   }
   if(art==='ausgaben'&&k==='inhalt'&&!String(d.inhalt||'').trim()){const p=planeInAusgabe(z.nr);return p?'<span class="pd-mute" title="aus der Planliste">'+esc(p)+'</span>':''}
   if(art==='schnittstellen'&&k==='eindeutig'){const t=K.zustaendigkeit(d);return !t?'':t==='–'?'<span class="pd-mute">–</span>':'<span class="chip '+standKlasse(t)+'">'+esc(t)+'</span>'}
@@ -872,10 +916,15 @@ function themaWahl(alle){
 }
 // Leere weitere Liste: anlegen mit den Zeilen der Bürovorlage oder leer beginnen.
 function anlegenPanel(art){
-  const n=(V[art]||[]).length,doc=K.DOKUMENTE[art];
+  const doc=K.DOKUMENTE[art],tp=art==='ausgaben'?ausgabenVomTerminplan():[],n=tp.length||(V[art]||[]).length;
+  const woher=tp.length?'aus dem Terminplan':'der Bürovorlage';
+  const mit=tp.filter(z=>z.termin).length;
+  const text=tp.length?(K.planschluessel().lph==='3'?'Die Ausgaben der Bürovorlage':'Die Abgaben der Aufgabenbibliothek (LPH '+K.planschluessel().lph+')')+
+      ' und die Meilensteine des Terminplans, mit denen Pläne das Büro verlassen: '+mit+' von '+tp.length+' mit Termin. Ihr Datum folgt dem Terminplan, bis das Datum der wirklichen Ausgabe eingetragen ist.'
+    :'Die Bürovorlage hat '+n+' '+(n===1?doc.zeile:doc.zeilen)+' vorbereitet: '+(VORLAGE_TEXT[art]||'')+'.';
   return '<section class="card pd-anlegen"><h2>'+(dokumente[art]?esc(doc.kurz)+' ist noch leer':esc(doc.kurz)+' anlegen')+'</h2>'+
-    (n?'<p>Die Bürovorlage hat '+n+' '+esc(n===1?doc.zeile:doc.zeilen)+' vorbereitet: '+esc(VORLAGE_TEXT[art]||'')+'. Danach gehört die Liste dem Projekt: ändern, ergänzen, auf «entfällt» setzen.</p>':'')+
-    '<div class="pd-karte-aktionen">'+(n?'<button type="button" class="btn btn-primary" data-act="anlegen-vorlage">Mit '+(n===1?'der':'den')+' '+n+' '+esc(n===1?doc.zeile:doc.zeilen)+' der Bürovorlage '+(dokumente[art]?'füllen':'anlegen')+'</button>':'')+
+    (n?'<p>'+esc(text)+' Danach gehört die Liste dem Projekt: ändern, ergänzen, auf «entfällt» setzen.</p>':'')+
+    '<div class="pd-karte-aktionen">'+(n?'<button type="button" class="btn btn-primary" data-act="anlegen-vorlage">Mit '+(n===1?'der':'den')+' '+n+' '+esc(n===1?doc.zeile:doc.zeilen)+' '+woher+' '+(dokumente[art]?'füllen':'anlegen')+'</button>':'')+
     (dokumente[art]?'':'<button type="button" class="btn" data-act="anlegen-leer">Leer anlegen</button>')+'</div></section>';
 }
 // Schnittstellen: nach Gruppen (Reihenfolge des ersten Auftretens), Zeilen ohne Gruppe am Ende unter «Weitere».
@@ -908,7 +957,7 @@ function renderListe(){
     (K.MIT_DISZIPLIN.includes(art)?disziplinWahl(art):'')+
     (art==='entscheidungsliste'?themaWahl(alle):'')+
     (art==='klaerungsliste'?'<label class="pd-sel"><span>Runde</span><select data-act="runde">'+K.RUNDEN.map(r=>'<option'+(r===runde?' selected':'')+'>'+r+'</option>').join('')+'</select></label>':'')+
-    (art==='planliste'?'<label class="pd-sel" title="Projektkürzel für die Plannummer, z. B. drei Buchstaben wie im Büro üblich"><span>Kürzel</span><input class="pd-in pd-kuerzel" data-act="kuerzel" value="'+esc(K.planschluessel().kuerzel)+'" placeholder="z. B. ABC" maxlength="12" autocomplete="off"></label>':'')+
+    (art==='planliste'?'<label class="pd-sel" title="Kürzel der Plannummer: ohne eigenen Eintrag die Projektnummer"><span>Kürzel</span><input class="pd-in pd-kuerzel" data-act="kuerzel" value="'+esc(K.planschluessel().kuerzel)+'" placeholder="'+esc(projekt?.number||'z. B. ABC')+'" maxlength="12" autocomplete="off"></label>':'')+
     '<input type="search" class="pd-suche" id="pd-suche" data-act="suche" placeholder="Suchen" value="'+esc(ui.suche)+'" aria-label="In der Liste suchen"></div>';
   let banner=romyBanner(art);
   if(HINWEIS[art])banner+='<p class="pd-listenhinweis'+(art==='schnittstellen'?' pd-legende':'')+'">'+esc(HINWEIS[art])+'</p>';
