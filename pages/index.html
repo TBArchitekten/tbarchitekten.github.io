@@ -17,8 +17,10 @@
     // Die Vorschau des Office (?vorschau=<Projekt>) hat ihre eigene Seite.
     (function(){var q=new URLSearchParams(location.search);if(q.get('vorschau'))location.replace('vorschau.html'+location.search+location.hash)})();
   </script>
+  <link rel="preload" href="fonts/barlow-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/barlow-700.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../shared/minds-design-tokens.css?v=5">
-  <link rel="stylesheet" href="pages.css?v=9">
+  <link rel="stylesheet" href="pages.css?v=10">
 </head>
 <body>
 <!-- Pages (17.12.2026): die Inhalte liegen im Office; das Büro meldet sich mit dem Konto des Office an, Bauherrschaft
@@ -75,18 +77,25 @@
     <button class="mehr" id="mehrKnopf" type="button" aria-label="Mehr" aria-expanded="false"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
   </header>
   <main id="haupt">
-    <!-- Start: nur das Bild oder die Bilder im Wechsel (Gari, 17.12.2026), ganz und in ihrer Proportion. -->
+    <!-- Start als Galerie wie die Vorlage «Vernissage» (Gari, 21.12.2026: «solo las imágenes en limpio»): die Wand mit
+         Startbildern, Filmen und den Plänen des aktuellen Planstands, seitwärts. Am Telefon: das erste Bild, Name und das
+         Menü als Liste (17.12.2026), danach die übrigen Stücke untereinander. -->
     <section id="v-start" class="hidden">
       <div class="start-werkzeug hidden" id="startWerkzeug"><button type="button" data-aktion="startbilder">Startbilder wählen</button><button type="button" data-aktion="seite">Seite bearbeiten</button></div>
-      <div class="buehne" id="buehne"></div>
-      <!-- Am Telefon unter dem Bild: Name des Projekts und das Menü als Liste (17.12.2026). -->
-      <div class="start-info" id="startInfo"></div>
+      <div class="start" id="startFlaeche">
+        <div class="start-info" id="startInfo"></div>
+        <div class="buehne" id="buehne"></div>
+      </div>
     </section>
-    <!-- Pläne wie die Mustermappe des Office: schmale Liste, der Plan groß, Vollbild mit Zoom. -->
+    <!-- Pläne in drei Darstellungen (Gari, 21.12.2026): Übersicht (alle Pläne untereinander, wie früher in Bernried), Liste
+         wie Planfred, Einzeln wie die Mustermappe (schmale Leiste, der Plan groß, Vollbild mit Zoom). -->
     <section id="v-plaene" class="hidden ansicht">
-      <div class="kopf"><h1>Pläne</h1><select id="standWahl" aria-label="Planstand"></select><select id="gruppeWahl" aria-label="Gruppe"></select><input type="search" id="planSuche" placeholder="Plan suchen" aria-label="Plan suchen"></div>
+      <h1 class="nur-vorlesen">Pläne</h1>
+      <div class="werkzeuge"><div class="umschalter" role="group" aria-label="Darstellung der Pläne"><button type="button" data-plansicht="uebersicht" aria-pressed="true">Übersicht</button><button type="button" data-plansicht="liste" aria-pressed="false">Liste</button><button type="button" data-plansicht="einzeln" aria-pressed="false">Einzeln</button></div><div class="chips hidden" id="gruppeWahl" role="group" aria-label="Gruppe"></div><div class="sk-rechts"><select id="standWahl" aria-label="Planstand"></select><input type="search" id="planSuche" placeholder="Plan suchen" aria-label="Plan suchen"></div></div>
       <div id="standInfo"></div>
-      <div class="pl-rumpf"><nav class="pl-liste" id="planListe" aria-label="Pläne"></nav><div class="pl-ansicht" id="planDetail"></div></div>
+      <div class="pl-uebersicht" id="planUebersicht"></div>
+      <div class="pl-tabelle hidden" id="planTabelle"></div>
+      <div class="pl-rumpf hidden" id="planEinzeln"><nav class="pl-liste" id="planListe" aria-label="Pläne"></nav><div class="pl-ansicht" id="planDetail"></div></div>
     </section>
     <section id="v-modell" class="hidden ansicht"><div id="modell"></div></section>
     <section id="v-termine" class="hidden ansicht"><div id="termine"></div></section>
@@ -117,6 +126,6 @@
 <script src="../kosten-rechnen.js?v=office6"></script>
 <script src="../projekt-hub-kern.js?v=office4"></script>
 <script src="../projektdokumente-kern.js?v=office8"></script>
-<script src="pages.js?v=15"></script>
+<script src="pages.js?v=16"></script>
 </body>
 </html>

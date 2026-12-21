@@ -555,6 +555,15 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
   .row.audit-affected{box-shadow:inset 3px 0 #bb9252;background:#fff8ec}
   .bar.audit-affected,.milestone.audit-affected{outline:2px solid #bb9252;outline-offset:2px}
   @media (max-width:900px){.assistant-columns{grid-template-columns:1fr}.assistant-body{max-height:44vh}}
+/* In Pages (21.12.2026; ?pages=1): derselbe Terminplan für Bauherrschaft und Fachplanung, nur lesen, ohne die Werkzeuge
+   des Büros (Anlegen, Export, Druck, Farben, Assistent, Leisten von Bauzeiten- und Vergabeterminplan). */
+html.tp-pages .office-plan-head,html.tp-pages :is(#addTaskBtn,#addMilestoneBtn,#addGroupBtn,#lesenBtn,#exportCsvBtn,#exportJsonBtn,#importJsonBtn,
+  #printBtn,#saveNowBtn,#tpHelp,#bzLeiste,#vgLeiste,#assistantPanel,#conflictBanner,#splitter,.tp-feature-actions),
+html.tp-pages label.connection-mode:has(#printConnectionMode),html.tp-pages .toolbar .sep,html.tp-pages .color-picker{display:none!important}
+html.tp-pages .app{height:100vh}
+html.tp-pages #tpInsights{display:none!important}
+/* Ein verborgener Eintrag der Legende bleibt verborgen (die Regel «.legend span{display:flex}» überdeckte «hidden»). */
+.legend span[hidden]{display:none}
 </style>
 <!-- In Work als Reiter (Rahmen): kein Rücksprung-Link, Work hat die Reiter. -->
 <script>if(window.self!==window.top&&window.name!=='tba-werkzeug')document.documentElement.classList.add('im-reiter')</script>
@@ -861,6 +870,8 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
   const params=new URLSearchParams(location.search);
   const PLAN_ID=params.get('id');
   const TEMPLATE_ID=params.get('template');
+  // In Pages (?pages=1, Rahmen auf derselben Seite): nur lesen, Stand kommt von Pages (siehe unten).
+  const IN_PAGES=params.get('pages')==='1'&&window.parent!==window;
   const sb=window.MINDS_SUPABASE||supabase.createClient(OFFICE.url,OFFICE.key,{auth:{storageKey:OFFICE.storageKey,persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
   // Inside the Window app the app signs in (its own screen); the browser goes to the office start page.
   const inApp=!!window.WINDOW_NATIVE?.available;
@@ -1250,6 +1261,7 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
   }
 
   function saveUIState(){
+    if(IN_PAGES)return; // Pages ändert nie die Ansicht des Terminplans im Office
     localStorage.setItem(UI_KEY, JSON.stringify(uiState));
   }
 
@@ -3322,7 +3334,25 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
     saveUIState();
   };
 
-  loadRemoteData().catch(error=>{console.error(error);document.body.innerHTML='<div class="empty">Terminplan konnte nicht geladen werden.</div>'});
+  // Pages (Gari, 21.12.2026: «es más difícil hacer que aparezca algo diferente a reproducir el mismo que ya tenemos en
+  // Office»): derselbe Terminplan in Pages, nur lesen. Den Stand schickt Pages (gleicher Ursprung), schon von der Tür
+  // gefiltert: nur die Vorgänge, die die Person sehen darf, ohne Verantwortliche und Notizen. Hier keine Anmeldung, kein
+  // Laden aus der Datenbank, kein Speichern.
+  let pagesGezeigt=false;
+  if(IN_PAGES){
+    document.documentElement.classList.add('tp-pages');
+    canEdit=false;remoteReady=false;lesen=true;uiState.leftWidth=tabelleBreite(360);
+    window.addEventListener('message',e=>{
+      if(e.origin!==location.origin||e.source!==window.parent||e.data?.typ!=='tba-pages-terminplan')return;
+      const st=e.data.state;if(!st||!st.project||!Array.isArray(st.tasks)||!Array.isArray(st.groups))return;
+      const erstesMal=!pagesGezeigt;pagesGezeigt=true;
+      data=clone(st);currentPlan=null;applyReadOnlyMode();applyUIState();lesenAnwenden();setPlanChrome({});render();
+      // Beim ersten Zeigen bei «heute» (oder am nächsten Rand des Projektzeitraums), wie der Knopf «Heute», ohne Meldung.
+      if(erstesMal)requestAnimationFrame(()=>{const h=localIsoToday(),z=h<data.project.start?data.project.start:h>data.project.end?data.project.end:h;
+        timelineWrap.scrollLeft=Math.max(0,nearestVisibleIndex(z)*cellWidth-timelineWrap.clientWidth/3)});
+    });
+    window.parent.postMessage({typ:'tba-pages-terminplan-bereit'},location.origin);
+  }else loadRemoteData().catch(error=>{console.error(error);document.body.innerHTML='<div class="empty">Terminplan konnte nicht geladen werden.</div>'});
 })();
 </script>
 <script src="./shared/werkzeugleiste.js?v=2"></script>
