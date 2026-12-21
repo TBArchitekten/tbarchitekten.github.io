@@ -192,7 +192,7 @@ function alsSicht(roh,sicht){
     verlauf:an('verlauf')?roh.verlauf.filter(frei):[],kosten:an('kosten')?roh.kosten.filter(frei):[],
     // Entscheidungen nur für die Bauherrschaft (die Fachplanung sieht keine), wie die Tür.
     entscheidungen:sicht==='bauherr'&&an('entscheidungen')?(roh.entscheidungen||[]):[],
-    termine:an('termine')?termineFuer(roh.termine,sicht):null,
+    termine:an('termine')?termineFuer(roh.termine,sicht):null,terminplan:an('termine')?terminplanFuer(roh.terminplan,sicht):null,
     seite:{...roh.seite,kontakt:an('kontakt')?roh.seite.kontakt:{},startbilder:(roh.seite.startbilder||[]).filter(b=>frei(b)&&(!b.stand_id||ids.has(b.stand_id)))}};
 }
 // Wie termineAus in der Tür: Bauherrschaft Vorgänge «ag» und «bau», Fachplanung dazu «fach» und «arch»; Meilensteine immer.
@@ -200,6 +200,12 @@ const KATEGORIEN={bauherr:['ag','bau'],fachplanung:['fach','arch','ag','bau']};
 function termineFuer(t,sicht){
   if(!t)return null;const v=(t.vorgaenge||[]).filter(x=>x.typ==='meilenstein'||(KATEGORIEN[sicht]||[]).includes(x.kategorie));
   return {...t,vorgaenge:v,gruppen:(t.gruppen||[]).filter(g=>v.some(x=>x.gruppe===g.id))};
+}
+// Derselbe Plan im Format des Office (terminplanAus in der Tür), für die Ansicht als Bauherrschaft oder Fachplanung gefiltert.
+function terminplanFuer(t,sicht){
+  if(!t)return null;const erlaubt=KATEGORIEN[sicht]||[];
+  const tasks=(t.tasks||[]).filter(x=>x.type==='milestone'||erlaubt.includes(x.category)),ids=new Set(tasks.map(x=>String(x.id)));
+  return {...t,tasks:tasks.map(x=>({...x,dependencies:(x.dependencies||[]).filter(d=>ids.has(String(d.pred)))})),groups:(t.groups||[]).filter(g=>tasks.some(x=>x.group===g.id))};
 }
 function anwenden(){P=alsSicht(ROH,ansichtAls);$('#alsBox').classList.toggle('hidden',ROH?.sicht!=='buero');$('#alsWahl').value=ansichtAls}
 $('#alsWahl').addEventListener('change',e=>{ansichtAls=e.target.value;if(ansichtAls!=='buero')bearb=false;anwenden();zeigen()});
@@ -214,7 +220,7 @@ function hat(v){
     case 'start':return true;
     case 'plaene':return P.plaene.length>0||edit();
     case 'modell':return medien(['modell']).length>0;
-    case 'termine':return !!P.termine?.vorgaenge?.length;
+    case 'termine':return !!(P.terminplan?.tasks?.length||P.termine?.vorgaenge?.length);
     case 'entscheidungen':return (P.entscheidungen||[]).length>0||edit()&&b.entscheidungen===true;
     case 'kosten':return P.kosten.length>0||edit()&&b.kosten===true;
     case 'verlauf':return P.verlauf.length>0||edit();
@@ -466,7 +472,17 @@ document.addEventListener('keydown',e=>{
 });
 
 /* Termine */
+// Termine wie im Office (Gari, 21.12.2026: «es más difícil hacer que aparezca algo diferente a reproducir el mismo que ya
+// tenemos en Office»): Pages zeigt terminplan.html selbst, nur lesen. Den Stand bekommt der Rahmen von hier (gleicher
+// Ursprung, nur an diesen Rahmen), schon von der Tür für die Person gefiltert.
+function tpSenden(){const f=$('#tpRahmen');if(f?.contentWindow&&P?.terminplan)f.contentWindow.postMessage({typ:'tba-pages-terminplan',state:P.terminplan},location.origin)}
+addEventListener('message',e=>{if(e.origin!==location.origin||e.data?.typ!=='tba-pages-terminplan-bereit')return;const f=$('#tpRahmen');if(f&&e.source===f.contentWindow)tpSenden()});
 R.termine=()=>{
+  if(P.terminplan){
+    if($('#tpRahmen'))tpSenden();
+    else $('#termine').innerHTML=kopf('termine','Termine')+'<iframe class="tp-rahmen" id="tpRahmen" name="tba-werkzeug" title="Terminplan" src="../terminplan.html?pages=1"></iframe>';
+    return;
+  }
   const t=P.termine;if(!t){$('#termine').innerHTML=kopf('termine','Termine')+'<p class="leer">Noch kein Terminplan freigegeben.</p>';return}
   const v=t.vorgaenge;const a=Date.parse((t.start||v[0].start)+'T00:00:00'),e=Date.parse((t.ende||v[v.length-1].end)+'T00:00:00')+864e5;
   const pos=d=>Math.max(0,Math.min(100,(Date.parse(d+'T00:00:00')-a)/(e-a)*100));

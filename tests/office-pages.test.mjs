@@ -176,7 +176,7 @@ test('Terminplan im Entwurf: in Pages nicht wählbar, die Tür zeigt ihn nur dem
   assert.match(seite,/select\('id,phase,updated_at,plan:state->project'\)/,'nur der Kopf des Plans, nicht der ganze Stand');
   assert.match(seite,/ew&&t\.id!==s\.terminplan_id\?' disabled':''/);
   assert.match(seite,/Entwurf, erst nach der Freigabe/);
-  assert.match(tuer,/if\(tp&&tp\.project_id===pid&&\(buero\|\|tp\.state\?\.project\?\.entwurf!==true\)\)termine=termineAus\(tp\.state,sicht\);/);
+  assert.match(tuer,/if\(tp&&tp\.project_id===pid&&\(buero\|\|tp\.state\?\.project\?\.entwurf!==true\)\)\{\n      termine=termineAus\(tp\.state,sicht\);/);
 });
 
 // Lücke 6 der Systemkarte (21.12.2026): Kosten direkt aus der Kostenberechnung, Planstände in die Liste «Ausgaben».
@@ -385,3 +385,39 @@ test('Entscheidungen: Seite mit eigenem Bereich, Wahl mit Rückfrage; im Office 
   assert.match(pd,/'Bauherrschaft \(Wahl in Pages'/,'der Dialog schlägt die Wahl vor; speichern muss die Projektleitung');
 });
 
+
+// Termine wie im Office (Gari, 21.12.2026: «es más difícil hacer que aparezca algo diferente a reproducir el mismo que ya
+// tenemos en Office»): die Tür liefert den Plan im Format des Office, nur mit dem, was die Sicht sehen darf; Pages zeigt
+// terminplan.html selbst, nur lesen, und schickt den Stand nur an diesen Rahmen.
+test('Termine: derselbe Terminplan wie im Office, gefiltert für die Sicht, ohne Verantwortliche und Notizen',async()=>{
+  const {terminplanAus}=await import('../supabase/functions/pages-tuer/logik.mjs');
+  const STATE={project:{name:'T',projectName:'Testhaus',projectNumber:'0000',phase:'LPH3',start:'2027-01-04',end:'2027-06-30',standDate:'2027-01-04',
+      standLabel:'v1',entwurf:false,ausKostenberechnung:{id:'kb1'},anker:{planId:'x'},calendar:{nonWorkingDates:['2027-04-05','kein Datum']},geheim:'nein'},
+    groups:[{id:'g1',wbs:'1',name:'Planung',collapsed:true},{id:'g2',wbs:'2',name:'Intern'}],
+    tasks:[{id:1,name:'Entscheidung Fassade',start:'2027-01-10',end:'2027-01-20',category:'ag',group:'g1',owner:'Frau Muster',note:'nur intern',progress:40,
+        dependencies:[{pred:2,rel:'EA',lagDays:0},{pred:3,rel:'AA',lagDays:2}]},
+      {id:2,name:'Interne Prüfung',start:'2027-01-05',end:'2027-01-08',category:'qa',group:'g2',owner:'Herr Muster'},
+      {id:3,name:'Abgabe Entwurf',start:'2027-03-01',end:'2027-03-01',type:'milestone',category:'arch',group:'g1',critical:true},
+      {id:4,name:'Ohne Datum',category:'ag',group:'g1'}]};
+  const b=terminplanAus(STATE,'bauherr');
+  assert.deepEqual(b.tasks.map(t=>t.name),['Entscheidung Fassade','Abgabe Entwurf'],'nur ag/bau und Meilensteine, nur mit Datum');
+  assert.deepEqual(b.tasks[0].dependencies,[{pred:3,rel:'AA',lagDays:2}],'Abhängigkeiten nur zwischen sichtbaren Vorgängen');
+  assert.deepEqual(b.groups,[{id:'g1',wbs:'1',name:'Planung',collapsed:false}]);
+  assert.deepEqual(b.project,{name:'T',projectName:'Testhaus',projectNumber:'0000',phase:'LPH3',start:'2027-01-04',end:'2027-06-30',standDate:'2027-01-04',
+    standLabel:'v1',calendar:{nonWorkingDates:['2027-04-05']}},'nur Kopfdaten, keine Verweise auf andere Pläne oder die Kostenberechnung');
+  const json=JSON.stringify(terminplanAus(STATE,'buero'));
+  for(const x of ['owner','Frau Muster','Herr Muster','note','nur intern','progress','ausKostenberechnung','anker','geheim','entwurf'])assert.ok(!json.includes(x),'nie: '+x);
+  assert.match(json,/Interne Prüfung/,'das Büro sieht alle Vorgänge');
+  assert.equal(terminplanAus(STATE,'fachplanung').tasks.length,2);assert.equal(terminplanAus(null,'bauherr'),null);
+  const tp=read('terminplan.html'),js=read('pages/pages.js'),tuer=read('supabase/functions/pages-tuer/index.ts');
+  assert.match(tp,/const IN_PAGES=params\.get\('pages'\)==='1'&&window\.parent!==window;/);
+  assert.match(tp,/if\(e\.origin!==location\.origin\|\|e\.source!==window\.parent\|\|e\.data\?\.typ!=='tba-pages-terminplan'\)return;/,'nur der Rahmen darüber, gleicher Ursprung');
+  assert.match(tp,/canEdit=false;remoteReady=false;lesen=true;/,'nur lesen, nie speichern');
+  assert.match(tp,/\}else loadRemoteData\(\)\.catch\(/,'in Pages nichts aus der Datenbank');
+  assert.match(tp,/function saveUIState\(\)\{\n    if\(IN_PAGES\)return;/,'Pages ändert nie die Ansicht im Office');
+  assert.match(js,/f\.contentWindow\.postMessage\(\{typ:'tba-pages-terminplan',state:P\.terminplan\},location\.origin\)/);
+  assert.match(js,/if\(f&&e\.source===f\.contentWindow\)tpSenden\(\)/);
+  assert.match(js,/src="\.\.\/terminplan\.html\?pages=1"/);
+  assert.match(tuer,/terminplan=terminplanAus\(tp\.state,sicht\);/);
+  assert.match(tuer,/termine,terminplan\}\};/);
+});

@@ -12,7 +12,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {filtern,termineAus,startbilderAus,entscheidungenAus,wahlPruefen,wahlEintrag,fassungVon} from '../../supabase/functions/pages-tuer/logik.mjs';
+import {filtern,termineAus,terminplanAus,startbilderAus,entscheidungenAus,wahlPruefen,wahlEintrag,fassungVon} from '../../supabase/functions/pages-tuer/logik.mjs';
 
 const root=fileURLToPath(new URL('../../',import.meta.url));
 const fake=fs.readFileSync(new URL('./fixtures/fake-supabase-pages.js',import.meta.url),'utf8');
@@ -88,7 +88,7 @@ function antwort(token,body){
     ...(sicht==='buero'?{stand_id:m.stand_id,veroeffentlicht:m.veroeffentlicht,fuer_bauherr:m.fuer_bauherr,fuer_fachplanung:m.fuer_fachplanung}:{})}));
   const seite={...ROH.seite,startbilder:sb,bereiche:{...ROH.seite.bereiche,...(mitEntscheidungen?{entscheidungen:true}:{})}};
   const entscheidungen=entscheidungenAus({sicht,seite,dokumente:EDOKS,zeilen:EZEILEN,wahlen:EWAHLEN});
-  return {sicht,bearbeiten:sicht==='buero',projekt:{id:PID,nummer:'0000',name:'Testhaus'},seite,termine:termineAus(PLAN,sicht),entscheidungen,...f};
+  return {sicht,bearbeiten:sicht==='buero',projekt:{id:PID,nummer:'0000',name:'Testhaus'},seite,termine:termineAus(PLAN,sicht),terminplan:terminplanAus(PLAN,sicht),entscheidungen,...f};
 }
 async function zu(page,v){await page.click(`#tabs a[href="#${v}"]`);await page.waitForSelector(`#v-${v}:not(.hidden)`)}
 async function seite(sitzung,breite=1280){
@@ -104,6 +104,11 @@ async function seite(sitzung,breite=1280){
   return {page,fehler,aufrufe};
 }
 const sichtbar=(page,sel)=>page.$eval(sel,e=>!!(e.offsetWidth||e.offsetHeight||e.getClientRects().length)).catch(()=>false);
+// Termine zeigt den Terminplan des Office selbst (terminplan.html?pages=1) im Rahmen: dessen Tabelle lesen.
+async function terminplanText(page){
+  const f=page.frameLocator('#tpRahmen');await f.locator('#leftScroll .row.task').first().waitFor({timeout:15000});
+  return f.locator('#leftScroll').textContent();
+}
 
 test('Pages: die Bauherrschaft sieht nur ihr Projekt und nur Veröffentlichtes; Start als Galerie, Menü oben',async()=>{
   const {page,fehler,aufrufe}=await seite({pages:{access_token:'pages-token',user:{id:'u1',email:'ana@example.org',user_metadata:{}}}});
@@ -167,8 +172,14 @@ test('Pages: die Bauherrschaft sieht nur ihr Projekt und nur Veröffentlichtes; 
   await page.keyboard.press('ArrowRight');assert.equal(await page.textContent('#vbTitel'),'Ansicht Süd');
   await page.click('#vbGroesser');assert.match(await page.$eval('#vbBild',i=>i.style.transform),/scale\(/);
   await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.querySelector('#vollbild').open);
+  // Termine wie im Office (Gari, 21.12.2026): derselbe Terminplan, nur lesen, nur die Vorgänge der Bauherrschaft
   await zu(page,'termine');
-  const t=await page.textContent('#termine');assert.match(t,/Entscheidung Fassade/);assert.match(t,/Abgabe Entwurf/);assert.doesNotMatch(t,/Interne Prüfung/);
+  assert.match(await page.getAttribute('#tpRahmen','src'),/terminplan\.html\?pages=1$/);
+  const t=await terminplanText(page);assert.match(t,/Entscheidung Fassade/);assert.match(t,/Abgabe Entwurf/);assert.doesNotMatch(t,/Interne Prüfung/);
+  const rahmen=page.frameLocator('#tpRahmen');
+  assert.equal(await rahmen.locator('html.tp-pages').count(),1);
+  for(const sel of ['#addTaskBtn','#exportJsonBtn','#printBtn','#assistantPanel','#lesenBtn'])assert.equal(await rahmen.locator(sel).isVisible(),false,sel);
+  assert.equal(await rahmen.locator('#todayBtn').isVisible(),true,'Heute und Zoom bleiben');
   await zu(page,'bilder');
   assert.doesNotMatch(await page.textContent('#bilder'),/Unveröffentlichte Studie/);
   assert.match(await page.textContent('#bilder'),/360°-Rundgang/);
@@ -223,11 +234,12 @@ test('Pages: das Büro wählt Startbilder, bearbeitet mit Schaltern und sieht di
   await page.waitForFunction(()=>window.__schreiben.some(w=>w.tabelle==='office_pages_staende'));
   assert.deepEqual((await page.evaluate(()=>window.__schreiben.find(w=>w.tabelle==='office_pages_staende'))).werte,{veroeffentlicht:true});
   await zu(page,'bilder');assert.match(await page.textContent('#bilder'),/Unveröffentlichte Studie/);
-  await zu(page,'termine');assert.match(await page.textContent('#termine'),/Interne Prüfung/,'das Büro sieht den ganzen Terminplan');
+  await zu(page,'termine');assert.match(await terminplanText(page),/Interne Prüfung/,'das Büro sieht den ganzen Terminplan');
   await page.selectOption('#alsWahl','bauherr');
   assert.equal(await sichtbar(page,'#bearbBtn'),false);
-  assert.doesNotMatch(await page.textContent('#termine'),/Interne Prüfung/,'als Bauherrschaft nur deren Vorgänge');
-  assert.match(await page.textContent('#termine'),/Entscheidung Fassade/);
+  await page.frameLocator('#tpRahmen').locator('#leftScroll').filter({hasNotText:'Interne Prüfung'}).waitFor({timeout:15000});
+  assert.doesNotMatch(await terminplanText(page),/Interne Prüfung/,'als Bauherrschaft nur deren Vorgänge');
+  assert.match(await terminplanText(page),/Entscheidung Fassade/);
   await zu(page,'bilder');assert.doesNotMatch(await page.textContent('#bilder'),/Unveröffentlichte Studie/);
   await zu(page,'start');assert.equal(await page.locator('#buehne img.folie').count(),1,'als Bauherrschaft nur das veröffentlichte Startbild');
   // das Büro: Ansicht und Bearbeiten in der Kopfleiste rechts, ohne den eigenen Namen; nichts überlappt die Bereiche

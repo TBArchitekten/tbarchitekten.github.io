@@ -6,7 +6,7 @@
 // verify_jwt = false: Konten von Pages sind keine Konten dieses Projekts; die Funktion prüft jede Anfrage selbst.
 import {createClient} from "npm:@supabase/supabase-js@2.57.0";
 import {ENTSCHEIDUNG_SICHTEN,PAGES_KEY,PAGES_URL,SICHT_AUS_AUDIENZ,bereichAn,dateiFreigegeben,downloadName,entscheidungenAus,filtern,startbilderAus,
-  kleinPfad,termineAus,wahlEintrag,wahlPruefen} from "./logik.mjs";
+  kleinPfad,terminplanAus,termineAus,wahlEintrag,wahlPruefen} from "./logik.mjs";
 
 const URSPRUENGE=new Set(["https://tbarchitekten.github.io"]);
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -131,11 +131,15 @@ async function seite(k:Konto,pid:string){
   const buero=sicht==="buero";
   const info=(id:string)=>{const d=datei.get(id);return d?{name:d.name,typ:d.mime_type,groesse:d.size_bytes}:null};
   const schalter=(e:Record<string,unknown>)=>buero?{veroeffentlicht:e.veroeffentlicht,fuer_bauherr:e.fuer_bauherr,fuer_fachplanung:e.fuer_fachplanung,sortierung:e.sortierung}:{};
-  let termine=null;
+  let termine=null,terminplan=null;
   if(s.terminplan_id&&(buero||s.bereiche?.termine!==false)){
     const {data:tp}=await db.from("office_terminplan_instances").select("state,project_id").eq("id",s.terminplan_id).maybeSingle();
     // Ein Plan im Entwurf ist noch nicht freigegeben: nur das Büro sieht ihn (20.12.2026).
-    if(tp&&tp.project_id===pid&&(buero||tp.state?.project?.entwurf!==true))termine=termineAus(tp.state,sicht);
+    if(tp&&tp.project_id===pid&&(buero||tp.state?.project?.entwurf!==true)){
+      termine=termineAus(tp.state,sicht);
+      // Derselbe Plan wie im Office, gefiltert für die Sicht (Pages zeigt terminplan.html selbst, nur lesen; 21.12.2026).
+      terminplan=terminplanAus(tp.state,sicht);
+    }
   }
   // Entscheidungen (21.12.2026): nur «vorgelegte» aus der Entscheidungsliste, für Büro und Bauherrschaft, mit der
   // neuesten Wahl. Ein Lesefehler nimmt nur diesen Bereich, nie die Seite.
@@ -169,7 +173,7 @@ async function seite(k:Konto,pid:string){
     kosten:f.kosten.map((x:Record<string,any>)=>({id:x.id,titel:x.titel,stufe:x.stufe,datum:x.datum,summen:x.summen,gesamt_netto:x.gesamt_netto,
       gesamt_brutto:x.gesamt_brutto,notiz:x.notiz,freigegeben_am:x.freigegeben_am,datei:x.datei_id?info(x.datei_id):null,
       vorschau:x.vorschau_pfad?url.get(x.vorschau_pfad)||null:null,klein:klein(x.vorschau_pfad),...schalter(x)})),
-    termine}};
+    termine,terminplan}};
 }
 
 // Die Bauherrschaft meldet ihre Wahl zu einer vorgelegten Entscheidung. Nur Konten von Pages mit der Sicht

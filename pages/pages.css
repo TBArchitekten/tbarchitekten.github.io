@@ -302,7 +302,9 @@ label.f{display:block;font-size:var(--pg-klein);color:var(--m-ink-soft);margin:1
 #standInfo>.meta{margin:-12px 0 20px}
 .stand-leiste{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;padding:10px 14px}.stand-leiste .row{margin-left:auto}.stand-leiste .row button{min-height:32px;padding:0 12px}
 
-/* Termine */
+/* Termine: der Terminplan des Office selbst, nur lesen (terminplan.html?pages=1), über die ganze Breite */
+#v-termine.ansicht{max-width:none;padding-bottom:16px}
+.tp-rahmen{display:block;width:100%;height:calc(100vh - var(--pg-kopf) - 40px);min-height:480px;border:0;background:var(--m-paper)}
 .gantt{min-width:760px}
 .grow{display:grid;grid-template-columns:260px 1fr;align-items:center;min-height:38px;border-top:1px solid var(--m-border-soft)}
 .grow .lb{font-size:15px;padding-right:12px}.grow.gr .lb{padding-top:10px;font-size:13px;letter-spacing:.06em;text-transform:uppercase}

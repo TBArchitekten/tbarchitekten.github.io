@@ -79,6 +79,30 @@ export function termineAus(state,sicht){
   return {name:String(p.name||p.projectName||""),phase:String(p.phase||""),start:p.start||"",ende:p.end||"",gruppen,vorgaenge};
 }
 
+// Der Terminplan wie im Office (Gari, 21.12.2026: «es más difícil hacer que aparezca algo diferente a reproducir el mismo que
+// ya tenemos en Office»): Pages zeigt terminplan.html selbst, nur lesen. Dafür der Stand im Format des Office, aber nur mit
+// dem, was die Sicht sehen darf (Vorgänge wie termineAus, Meilensteine immer), nie Verantwortliche, Notizen, Fortschritt,
+// Verweise auf andere Pläne oder die Kostenberechnung. Abhängigkeiten nur zwischen sichtbaren Vorgängen.
+const PROJEKT_FELDER=["name","projectName","projectNumber","phase","planArt","start","end","standDate","standLabel"];
+const datumOk=d=>typeof d==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(d);
+export function terminplanAus(state,sicht){
+  if(!state||!Array.isArray(state.tasks)||!state.project)return null;
+  const erlaubt=sicht==="buero"?null:new Set(KATEGORIEN[sicht]||[]);
+  const tasks=state.tasks.filter(t=>t&&datumOk(t.start)&&datumOk(t.end)&&(t.type==="milestone"||!erlaubt||erlaubt.has(t.category)));
+  const ids=new Set(tasks.map(t=>String(t.id)));
+  const abh=t=>(Array.isArray(t.dependencies)?t.dependencies:[]).filter(d=>d&&ids.has(String(d.pred)))
+    .map(d=>({pred:d.pred,rel:["EA","AA","EE","AE"].includes(d.rel)?d.rel:"EA",lagDays:Number.isFinite(Number(d.lagDays))?Number(d.lagDays):0}));
+  const aus=tasks.map(t=>({id:t.id,name:String(t.name||""),start:t.start,end:t.end,type:t.type==="milestone"?"milestone":"task",
+    category:String(t.category||""),group:t.group??"",dependencies:abh(t),...(t.critical?{critical:true}:{}),...(t.gewerk?{gewerk:String(t.gewerk)}:{})}));
+  const gruppen=new Set(aus.map(t=>t.group));
+  const groups=(state.groups||[]).filter(g=>g&&gruppen.has(g.id)).map(g=>({id:g.id,wbs:String(g.wbs??""),name:String(g.name||""),collapsed:false}));
+  const p=state.project,project={};
+  for(const k of PROJEKT_FELDER)if(p[k]!==undefined&&p[k]!==null)project[k]=typeof p[k]==="string"?p[k]:String(p[k]);
+  const frei=p.calendar?.nonWorkingDates;
+  if(Array.isArray(frei))project.calendar={nonWorkingDates:frei.filter(datumOk)};
+  return {project,groups,tasks:aus};
+}
+
 // Darf diese Datei für diese Sicht ausgeliefert werden? (für die Aktion «datei»)
 export function dateiFreigegeben({sicht,seite,art,eintrag,staende}){
   if(!eintrag)return false;
