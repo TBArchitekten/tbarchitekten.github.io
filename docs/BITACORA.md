@@ -31,7 +31,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (994 bestanden); `tests/browser/office-pages.chromium.mjs` (11; neu: Start ohne Pläne, Film zuerst und stumm, «Pause»/«Abspielen»; «Übersicht»; die Präsentation aus dem Verlauf und «Öffnen» in Dokumente öffnen den Betrachter in der Seite, kein neues Fenster, Zugriff über die Tür; PDF.js kommt im Test nicht aus dem Netz); `tests/browser/office-projekt-hub.chromium.mjs` (4). Lokal angesehen mit erfundenen Daten, einem kurzen Ausschnitt eines Films und acht Seiten einer Studie, in 1440, 1920 und 2560 px und am Telefon: Film läuft von selbst, Bilder in der Höhe des Fensters, Pläne breit, Betrachter (ganze Seite, Zoom, Telefon).
 - Quedó pendiente o sin probar: in Produktion mit Konto ansehen (Film von selbst in Safari und am iPhone, Betrachter mit den großen PDFs).
 - Riesgos o decisiones que necesitan a Gari: die Startbilder des dritten Projekts (Außenansicht und Innenräume) sind gesetzt, änderbar mit «Startbilder wählen»; Takt von 6 s.
-- PR: (siehe Merge)
+- PR: #380
 
 ---
 
