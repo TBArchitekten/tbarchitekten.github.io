@@ -17,6 +17,21 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-21 · Pages: Kostenstand aus der Kostenberechnung, Planstand in die Liste «Ausgaben», Verlauf aus dem Office (Lücke 6, Teil 1) · Claude
+- Qué cambió y por qué: Edgar (20.12.2026, 21:39): alle Pendientes der Systemkarte erledigen. Lücke 6 nennt «Kosten direkt aus der KB» und «Planstände in die Liste «Ausgaben»».
+  - «Aus der Kostenberechnung» (Pages, Bearbeiten, Kosten): Kostenberechnung und Stand wählen oder «Jetzt festhalten» (legt in der Kostenberechnung die Fassung «Freigabe für Pages · …» an, aus dem frisch gelesenen Stand). Eingefroren: Summen je Kostengruppe der 1. Ebene, netto und brutto mit der Umsatzsteuer der Kostenberechnung (`projekt-hub-kern.js` `kostenSummen`), `kosten_version_id`, Freigabe mit Datum und Person; Stufe aus der Phase. Offene Positionen zählen nicht mit und stehen im Dialog und als Vorschlag in der Notiz. Wie Gari am 17.12. wollte: Pages zeigt nie den Arbeitsstand.
+  - «In die Liste «Ausgaben»» beim Planstand: wie früher im Projekt-Hub, jetzt in der neuen Seite; Pläne mit Index, Empfänger nach der Sichtbarkeit (Bauherrschaft, Fachplanung); nicht zweimal; fehlt die Liste, entsteht sie.
+  - «Vorschläge aus dem Office» im Verlauf: Entscheidungen der Entscheidungsliste (entschieden, mit Datum) und Planstände ohne Eintrag; nur Angehaktes kommt hinein, nicht veröffentlicht und für die Fachplanung aus, bis man es einschaltet.
+- Archivos: `pages/pages.js` (`?v=13`), `pages/pages.css` (`?v=7`), `pages/index.html` (lädt `kosten-rechnen.js`), `projekt-hub-kern.js` (`?v=office4`, auch `projekt-hub.html`), `docs/PAGES.md`, `docs/OFFICE-SYSTEM.md`, `docs/ESTADO.md`, Tests (`office-pages`, Chromium `office-pages`, die Attrappe liest jetzt auch Zeilen).
+- Base de datos: ninguna (Tabellen und Rechte von Pages und Kostenberechnung bestehen).
+- Deploy de funciones: ninguno.
+- Cómo se probó: Einheitstests (Summen, Brutto mit anderer Umsatzsteuer, Offenes, Stufen wie in der Tabelle, Zeile der Ausgaben); Chromium: Vorschau, Stand wählen, «Jetzt festhalten» mit Fassung zuerst, Eintrag mit Fassung und Summen, für die Fachplanung aus, Ausgaben-Zeile mit Plänen und Empfängern, kein zweites Mal; Verlauf: nur Neues vorgeschlagen, nur Angehaktes geschrieben, nicht veröffentlicht.
+- Quedó pendiente o sin probar: mit einer echten Kostenberechnung; Lücke 6 Rest: Entscheidungen und Fragen an die Bauherrschaft, Bauablauf, Modellansicht.
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: #375
+
+---
+
 ### 2026-12-21 · Bibliotheken LPH 5 und LPH 6 und 7 für Dot und den Musterabgleich (Lücke 9) · Claude
 - Qué cambió y por qué: Edgar (20.12.2026, 21:39): alle Pendientes der Systemkarte erledigen. Lücke 9: «Dot und Musterabgleich auch für LPH 5 und 6–7».
   - Dot (Muster-Connector `office-muster-mcp`): `task_library` liest jetzt auch die Aufgabenbibliotheken LPH 5 und LPH 6 und 7 (Argument `phase`; der Code einer Aufgabe wählt die Bibliothek, L7 gehört zur LPH 6 und 7; ohne Phase wie bisher die LPH 3). Kopien der Dateien des Planners, per Test gleich; `overview` nennt sie.
@@ -24,8 +39,8 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
   - Datenbank: `office_muster_abgleich_schreiben` nimmt die drei Herkünfte an; die Nachricht nennt die Bibliothek(en) am Code der Karte statt immer «LPH 3». Sonst derselbe Text (ein Test vergleicht ihn Zeile für Zeile mit der Fassung vom 05.12.2026).
   - Heute gibt es in den Projekten nur Karten der LPH 3 (51, aus einer Übernahme vom 14.11.2026); für LPH 5 und LPH 6 und 7 wirkt der Abgleich, sobald Karten aus diesen Bibliotheken entstehen.
 - Archivos: `supabase/functions/office-muster-mcp/{office-muster.mjs,index.ts,muster-planner-lph5.json,muster-planner-lph67.json}`, `supabase/functions/office-muster-abgleich/index.ts`, `supabase/functions/_office/muster-abgleich.mjs`, `supabase/migrations/20261221030000_office_muster_abgleich_bibliotheken.sql`, `docs/OFFICE-SYSTEM.md`, `docs/ESTADO.md`, `docs/OFFICE-MUSTER-CONNECTOR.md`, `docs/OFFICE-MUSTERABGLEICH.md`, Tests (`office-muster-mcp`, `office-muster-abgleich`).
-- Base de datos: migración `20261221030000_office_muster_abgleich_bibliotheken` (nur `create or replace function`, nichts gelöscht) — aplicada en Supabase: no (nach grünem CI, angekündigt).
-- Deploy de funciones: `office-muster-mcp` und `office-muster-abgleich` über `deploy-functions.yml` nach dem Merge (erst nach der Migration).
+- Base de datos: migración `20261221030000_office_muster_abgleich_bibliotheken` (nur `create or replace function`, nichts gelöscht) — aplicada en Supabase: sí (21.12.2026 nach grünem CI und Ankündigung im Chat, über den Connector; geprüft: neue Fassung mit den drei Herkünften und der Nachricht, Rechte unverändert).
+- Deploy de funciones: `office-muster-mcp` und `office-muster-abgleich` über `deploy-functions.yml` nach dem Merge und der Migration (21.12.2026).
 - Cómo se probó: Einheitstests: Kopien gleich den Dateien des Planners; Phase, Code und Übersicht; jede Karte nur gegen ihre Bibliothek; Codes je Bibliothek eindeutig; Migration bis auf die zwei Änderungen gleich der alten Funktion; nichts Destruktives. Deno-Prüfung beider Funktionen. Im CI die Migrationen auf einer leeren Datenbank.
 - Quedó pendiente o sin probar: Karten aus den Bibliotheken mit einem Klick im Projekt anlegen; dann der erste echte Lauf mit LPH 5.
 - Riesgos o decisiones que necesitan a Gari: keine.

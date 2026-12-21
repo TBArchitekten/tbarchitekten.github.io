@@ -263,3 +263,6 @@ body.eingebettet .pl-buehne{height:calc(100vh - 200px)}
 body.eingebettet.auf-start .leiste .nav{visibility:visible}
 @media (min-width:950px){body.eingebettet .start-info{display:none}}
 @media (max-width:949px){body.eingebettet.auf-start .leiste .nav{visibility:hidden}}
+/* Vorschläge aus dem Office für den Verlauf (21.12.2026) */
+.vorschlaege{display:grid;gap:8px;max-height:50vh;overflow:auto;margin:10px 0}
+.vz{display:flex;gap:8px;align-items:flex-start;font-size:14px}.vz input{margin-top:3px}

@@ -21,7 +21,8 @@ Gari, 17.12.2026: «hazlo como tú propones» zum Konzept «eine Tür» (Konzept
 - **Kosten** (Gari, 17.12.2026: «sí ponemos los costos … solo hasta que se apruebe»):
   - nur freigegebene Stände (Summen nach Kostengruppen und PDF);
   - der Bereich «Kosten» erscheint nur, wenn er eingeschaltet ist; für die Fachplanung ist er aus;
-  - was in der Kostenberechnung des Office in Arbeit ist, erscheint erst nach der Freigabe. Ein Knopf «Für Pages freigeben» in der Kostenberechnung folgt.
+  - was in der Kostenberechnung des Office in Arbeit ist, erscheint erst nach der Freigabe;
+  - seit 21.12.2026 «Aus der Kostenberechnung» (im Bearbeiten unter «Kosten»): eine Kostenberechnung des Projekts und ein Stand wählen, oder «Jetzt festhalten» (legt dort zuerst die Fassung «Freigabe für Pages · …» an). Der Eintrag trägt die Fassung (`kosten_version_id`) und die Summen je Kostengruppe der 1. Ebene, netto und brutto mit der Umsatzsteuer der Kostenberechnung; offene Positionen zählen nicht mit und stehen im Dialog (und als Vorschlag in der Notiz). Ein PDF ist dann nicht nötig.
 - **Modell:** Platz für ein IFC-Modell; der Betrachter folgt mit dem ersten IFC. Bilder aus D5 stehen unter Bilder.
 - **Einspielen durch Claude:** die Funktion `pages-import` arbeitet mit einem einmaligen Schlüssel. In `office_pages_import_schluessel` steht nur sein Hash mit Ablauf, Besitzer und Projekten. Sie gibt nur Adressen zum Hochladen in den Desktop dieser Projekte aus.
 - **Die bisherige Seite** (`pages/alt.html`, Daten im Projekt von Pages) bleibt erreichbar. Der Inhalt von Bernried ist seit 17.12.2026 im Office (Vorabzug 01 mit 9 Plänen, Dokumente, Visualisierungen, Verlauf, Rundgang). Wer auf `/pages/` nur Projekte ohne Seite im Office hat, kommt nach der Anmeldung gleich dorthin.
@@ -111,6 +112,7 @@ Erst danach schreibt sie mit der Service-Rolle des Hub. Es gibt kein geteiltes G
   - PDF aus dem Desktop des Projekts wählen; die Funktion liest sie mit der Anmeldung der Person aus dem Office, höchstens 60 MB je Datei.
   - Der neue Planstand ersetzt den bisherigen in Pages; der alte bleibt im Verlauf.
   - Danach steht die Ausgabe in der Liste «Ausgaben» des Projekts: Anlass «Pages: …», Empfänger Bauherrschaft. Die Planliste liest Datum und Anlass von dort; den Index je Plan trägt man in der Planliste ein.
+  - In der neuen Seite (seit 21.12.2026): beim Planstand «In die Liste «Ausgaben»». Die Zeile nennt die Pläne mit Index und als Empfänger, für wen der Planstand sichtbar ist (Bauherrschaft, Fachplanung); derselbe Planstand kommt nicht zweimal hinein; fehlt die Liste, entsteht sie.
 - **Termine für den Bauherrn:**
   - Meilensteine aus den Terminplänen des Projekts anhaken und veröffentlichen.
   - Nach einer Änderung im Terminplan erneut veröffentlichen; das Datum kommt aus dem Terminplan.
@@ -163,5 +165,5 @@ Passwort vergessen: die Projektleitung setzt im Werkzeug ein neues Startpasswort
   - Die Bauherrschaft wählt; die Wahl kommt in die Entscheidungsliste als «Bauherr wählt B am …».
   - Die Projektleitung bestätigt «entschieden».
 - **Fragen:** Fragen der Bauherrschaft gehen in «Braucht Sie» oder in die Klärungsliste.
-- **Projektverlauf:** auch aus dem Office (Entscheidungen, Termine).
+- **Projektverlauf:** aus dem Office seit 21.12.2026 als Vorschläge im Bearbeiten («Vorschläge aus dem Office»: Entscheidungen der Entscheidungsliste und Planstände, die noch nicht im Verlauf stehen; nur Angehaktes, nicht veröffentlicht). Termine folgen.
 - **Die alte Seite `/Bernried/`:** auf `/pages/` umleiten, sobald ihr Repository in der Sitzung ist; danach die Gruppenzugänge entfernen.

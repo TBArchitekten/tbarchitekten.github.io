@@ -151,7 +151,7 @@ Im Projektwissen selbst stehen nur Beschlüsse der Projektleitung zur eigenen Pl
 - In die Mustermappe (Mengen, Kennwerte); zurück kommt der Kennwert der entschiedenen Variante.
 - In den Phasenwechsel (Kostenstand).
 
-In Pages stehen Kostenstände bisher als PDF mit Summen, von Hand freigegeben.
+In Pages stehen freigegebene Kostenstände: als PDF mit Summen oder, seit 21.12.2026, direkt aus der Kostenberechnung (ein festgehaltener Stand mit Summen je Kostengruppe der 1. Ebene). Planstände kommen auf Knopfdruck in die Liste «Ausgaben»; Entscheidungen und Planstände schlägt das Office für den Verlauf vor.
 
 ## Vergabe und Leistungsverzeichnis
 
@@ -402,7 +402,7 @@ Zeiten in Winterzeit.
 
 ## Was das Office noch nicht kann
 
-- **Pages:** Kosten aus der Kostenberechnung, Entscheidungen und Fragen, Verlauf aus dem Office, Bauablauf und Modellansicht fehlen.
+- **Pages:** Entscheidungen und Fragen an die Bauherrschaft, Bauablauf und Modellansicht fehlen.
 - **Bibliotheken:** Aufgaben aus einer Bibliothek mit einem Klick anlegen fehlt (Karten der LPH 5 und LPH 6 und 7 gibt es in den Projekten deshalb noch nicht). Das alte Kostenarchiv wird noch nicht im Browser eingelesen.
 - **Muster:** für LPH 1, 2, 4 und 9 gibt es noch keine.
 

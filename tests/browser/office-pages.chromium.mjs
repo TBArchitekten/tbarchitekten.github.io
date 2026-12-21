@@ -71,7 +71,7 @@ async function zu(page,v){await page.click(`#tabs a[href="#${v}"]`);await page.w
 async function seite(sitzung,breite=1280){
   const page=await browser.newPage({viewport:{width:breite,height:900}});
   const fehler=[];page.on('pageerror',e=>fehler.push(e.message));
-  await page.addInitScript(s=>{window.__officeSitzung=s.office||null;window.__pagesSitzung=s.pages||null},sitzung);
+  await page.addInitScript(s=>{window.__officeSitzung=s.office||null;window.__pagesSitzung=s.pages||null;if(s.daten)window.__daten=s.daten},sitzung);
   await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase/,r=>r.fulfill({contentType:'text/javascript',body:fake}));
   const aufrufe=[];
   await page.route(/functions\/v1\/pages-tuer/,async r=>{const body=JSON.parse(r.request().postData()||'{}');const token=(r.request().headers().authorization||'').replace('Bearer ','');
@@ -299,4 +299,97 @@ test('Pages am Telefon: «Weitere Projekte» nur für Zugänge von Pages, nicht 
     assert.doesNotMatch(await page.textContent('#startInfo'),/Haus am Hang/);
     assert.deepEqual(fehler,[]);await page.close();
   }
+});
+
+// Lücke 6 der Systemkarte (21.12.2026): Kostenstand aus der Kostenberechnung des Office und Planstand in die Liste «Ausgaben».
+test('Pages im Büro: Kostenstand aus der Kostenberechnung (jetzt festhalten oder ein Stand) und Planstand in die Liste «Ausgaben»',async()=>{
+  const KB='tba.office.kostenberechnung.v1',pos=(id,kg,menge,wert)=>({id,kg,titel:id,modus:'menge',menge,einheit:'m²',mengenquelle:{art:'manuell'},kennwert:{art:'annahme',wert}});
+  const st=(wert)=>({schema:KB,ustProzent:'19',kostenstand:'2026-Q4',indizes:[],regionalfaktor:{wert:''},zuschlag:{wert:''},elemente:[],gruppen:{},
+    katalog:[{kg:'300',titel:'Bauwerk (Test)'},{kg:'330',titel:'Wände (Test)'},{kg:'400',titel:'Technik (Test)'},{kg:'410',titel:'Wasser (Test)'}],
+    positionen:[pos('a','330','100',wert),pos('b','410','10','1200')]});
+  const daten={office_kosten_instances:[{id:'kb1',project_id:PID,phase:'LPH3',is_archived:false,updated_at:'2026-12-20T10:00:00Z',server_revision:5,state:st('250')}],
+    office_kosten_versions:[{id:'v1',instance_id:'kb1',label:'Kostenbesprechung',created_at:'2026-12-10T09:00:00Z',state:st('200')}],
+    office_projektdokumente:[],office_projektdokument_zeilen:[]};
+  const {page,fehler}=await seite({office:{access_token:'office-token',user:{id:'u-office',email:'pl@bernhardarchitekten.com',user_metadata:{}}},daten});
+  await page.goto(adresse('pages/'));
+  await page.waitForSelector('#app:not(.hidden)');
+  await page.evaluate(()=>{window.__schreiben.length=0;sessionStorage.removeItem('__schreiben')});
+  await page.click('#bearbBtn');
+  await zu(page,'kosten');
+  await page.click('[data-aktion="kosten-kb"]');
+  await page.waitForFunction(()=>/Gesamt/.test(document.querySelector('#fVorschau')?.textContent||''));
+  assert.match(await page.textContent('#fVorschau'),/Gesamt 37\.000\s€ netto · 44\.030\s€ brutto · 2 Kostengruppen/);
+  assert.deepEqual(await page.$$eval('#fStandKb option',o=>o.map(x=>x.value)),['jetzt','v1']);
+  assert.equal(await page.inputValue('#fStufe'),'kostenberechnung');
+  assert.match(await page.inputValue('#fTitel'),/^Kostenberechnung · \d\d\.\d\d\.\d{4}$/);
+  assert.equal(await page.isChecked('#fFp'),false,'für die Fachplanung aus');
+  // ein festgehaltener Stand
+  await page.selectOption('#fStandKb','v1');
+  await page.waitForFunction(()=>/32\.000/.test(document.querySelector('#fVorschau')?.textContent||''));
+  assert.equal(await page.inputValue('#fTitel'),'Kostenbesprechung');
+  await page.click('#dlgKnoepfe button.b');
+  await page.waitForFunction(()=>window.__schreiben.some(w=>w.tabelle==='office_pages_kosten'));
+  let k=(await page.evaluate(()=>window.__schreiben)).find(w=>w.tabelle==='office_pages_kosten').werte;
+  assert.deepEqual({titel:k.titel,stufe:k.stufe,datum:k.datum,v:k.kosten_version_id,n:k.gesamt_netto,b:k.gesamt_brutto,s:k.summen.map(z=>[z.kg,z.netto])},
+    {titel:'Kostenbesprechung',stufe:'kostenberechnung',datum:'2026-12-10',v:'v1',n:32000,b:38080,s:[['300',20000],['400',12000]]});
+  assert.equal(k.fuer_fachplanung,false);assert.equal(k.veroeffentlicht,false);assert.ok(k.freigegeben_am&&k.freigegeben_von==='u-office');
+  assert.equal((await page.evaluate(()=>window.__schreiben)).some(w=>w.tabelle==='office_kosten_versions'),false,'ein vorhandener Stand wird nicht noch einmal festgehalten');
+  // jetzt festhalten: erst die Fassung in der Kostenberechnung, dann der Eintrag mit ihr
+  await page.click('[data-aktion="kosten-kb"]');
+  await page.waitForFunction(()=>/37\.000/.test(document.querySelector('#fVorschau')?.textContent||''));
+  await page.fill('#fTitel','Kostenberechnung · Entwurf');
+  await page.click('#dlgKnoepfe button.b');
+  await page.waitForFunction(()=>window.__schreiben.filter(w=>w.tabelle==='office_pages_kosten').length===2);
+  const w=await page.evaluate(()=>window.__schreiben);
+  const ver=w.find(x=>x.tabelle==='office_kosten_versions');
+  assert.equal(ver.werte.label,'Freigabe für Pages · Kostenberechnung · Entwurf');assert.equal(ver.werte.server_revision,5);assert.equal(ver.werte.instance_id,'kb1');
+  k=w.filter(x=>x.tabelle==='office_pages_kosten')[1].werte;
+  assert.equal(k.kosten_version_id,'neu-'+(w.indexOf(ver)+1),'der Eintrag trägt die neue Fassung');
+  assert.equal(k.gesamt_netto,37000);
+  // Planstand «Vorentwurf · Abgabe» in die Liste «Ausgaben»: die Liste entsteht, die Zeile nennt Pläne und Empfänger
+  await zu(page,'plaene');
+  await page.selectOption('#standWahl',S1);
+  await page.click('[data-aktion="stand-ausgabe"]');
+  await page.waitForFunction(()=>window.__schreiben.some(w=>w.tabelle==='office_projektdokument_zeilen'));
+  const ws=await page.evaluate(()=>window.__schreiben);
+  assert.deepEqual(ws.find(x=>x.tabelle==='office_projektdokumente').werte,{project_id:PID,art:'ausgaben',owner_id:'u-office',meta:{}});
+  assert.deepEqual(ws.find(x=>x.tabelle==='office_projektdokument_zeilen').werte.daten,{datum:'2026-10-27',anlass:'Pages: Vorentwurf · Abgabe',meilenstein:'',
+    empfaenger:'Bauherrschaft und Fachplanung (Pages)',formate:'PDF',inhalt:'Grundriss EG · Ansicht Süd',versandweg:'Pages',nachweis:'Pages · Vorentwurf · Abgabe'});
+  await page.waitForSelector('#meldung.an');
+  assert.match(await page.textContent('#meldung'),/In der Liste «Ausgaben» vermerkt: Vorentwurf · Abgabe, 2 Pläne\./);
+  // ein zweites Mal nicht
+  await page.evaluate(pid=>{window.__daten.office_projektdokumente=[{id:'d9',project_id:pid,art:'ausgaben'}];
+    window.__daten.office_projektdokument_zeilen=[{id:'z1',dokument_id:'d9',daten:{nachweis:'Pages · Vorentwurf · Abgabe',datum:'2026-10-27'}}]},PID);
+  const vorher=(await page.evaluate(()=>window.__schreiben)).length;
+  await page.click('[data-aktion="stand-ausgabe"]');
+  await page.waitForFunction(()=>/schon in der Liste/.test(document.querySelector('#meldung')?.textContent||''));
+  assert.equal((await page.evaluate(()=>window.__schreiben)).length,vorher);
+  assert.deepEqual(fehler,[]);
+  await page.close();
+});
+
+test('Pages im Büro: Vorschläge aus dem Office für den Verlauf (Entscheidungen, Planstände), nur Angehaktes, nicht veröffentlicht',async()=>{
+  const daten={office_projektdokumente:[{id:'d2',project_id:PID,art:'entscheidungsliste'}],
+    office_projektdokument_zeilen:[{id:'e1',dokument_id:'d2',nr:3,daten:{status:'entschieden',thema:'Fassade',entscheidung:'B: Holzfassade Lärche',entschieden_am:'2026-12-05',entscheider:'Bauherrschaft'}},
+      {id:'e2',dokument_id:'d2',nr:4,daten:{status:'vorgelegt',thema:'Dach'}}]};
+  const {page,fehler}=await seite({office:{access_token:'office-token',user:{id:'u-office',email:'pl@bernhardarchitekten.com',user_metadata:{}}},daten});
+  await page.goto(adresse('pages/'));
+  await page.waitForSelector('#app:not(.hidden)');
+  await page.evaluate(()=>{window.__schreiben.length=0;sessionStorage.removeItem('__schreiben')});
+  await page.click('#bearbBtn');
+  await zu(page,'verlauf');
+  await page.click('[data-aktion="verlauf-office"]');
+  await page.waitForSelector('#dlg [data-vz]');
+  const zeilen=await page.$$eval('#dlg .vz',l=>l.map(x=>x.textContent.replace(/\s+/g,' ').trim()));
+  assert.deepEqual(zeilen,['Planstand 15.12.2026 · Entwurf · Vorabzug 01','Entscheidung 05.12.2026 · Entschieden: Fassade Holzfassade Lärche'],
+    'der Planstand mit Eintrag fehlt, das Vorgelegte auch');
+  await page.click('#dlgKnoepfe button.b');
+  await page.waitForFunction(()=>/mindestens einen/.test(document.querySelector('#dlg .fortschritt')?.textContent||''));
+  await page.check('#dlg [data-vz="1"]');
+  await page.click('#dlgKnoepfe button.b');
+  await page.waitForFunction(()=>window.__schreiben.some(w=>w.tabelle==='office_pages_verlauf'));
+  const w=(await page.evaluate(()=>window.__schreiben)).find(x=>x.tabelle==='office_pages_verlauf').werte;
+  assert.deepEqual(w,[{project_id:PID,datum:'2026-12-05',art:'entscheidung',titel:'Entschieden: Fassade',text:'Holzfassade Lärche',veroeffentlicht:false,fuer_bauherr:true,fuer_fachplanung:false}]);
+  assert.deepEqual(fehler,[]);
+  await page.close();
 });
