@@ -401,7 +401,60 @@ function kopfBearbeiten(lv){
     vorgaben.map(([kg,b])=>'<tr><td>KG <input data-lv-kg-alt="'+esc(kg)+'" class="lv-in lv-in-kg" maxlength="3" value="'+esc(kg)+'"></td>'+
       '<td class="z"><input data-lv-vorgabe="'+esc(kg)+'" class="lv-in lv-in-betrag" inputmode="decimal" value="'+esc(zahlEin(b,2))+'"> €</td>'+
       '<td><button type="button" class="btn ps-weg" data-lv-vorgabe-weg="'+esc(kg)+'">Entfernen</button></td></tr>').join('')+
-    '</tbody></table><button type="button" class="btn" data-lv="vorgabe-neu">Kostengruppe hinzufügen</button></section>';
+    '</tbody></table>'+(lv.kostenvorgabenQuelle?.kosten?'<p class="meta lv-vorgaben-quelle">Aus der Kostenberechnung'+
+      (lv.kostenvorgabenQuelle.phase?' '+esc(lv.kostenvorgabenQuelle.phase.replace('LPH','LPH ')):'')+(lv.kostenvorgabenQuelle.stand?' vom '+esc(deDatum(lv.kostenvorgabenQuelle.stand)):'')+
+      (lv.kostenvorgabenQuelle.am?', übernommen am '+esc(deDatum(lv.kostenvorgabenQuelle.am)):'')+
+      ((lv.kostenvorgabenQuelle.gewerke||[]).length?' (Gewerke '+esc(lv.kostenvorgabenQuelle.gewerke.join(', '))+')':'')+'.</p>':'')+
+    '<button type="button" class="btn" data-lv="vorgabe-neu">Kostengruppe hinzufügen</button>'+
+    '<button type="button" class="btn" data-lv="vorgaben-kb">Aus der Kostenberechnung …</button></section>';
+}
+// Kostenvorgaben aus der Kostenberechnung des Projekts (20.12.2026, Lücke 4 der Systemkarte): je Kostengruppe des LV
+// der Wert der Kostenberechnung netto, bei Gewerken des LV nur deren Positionen (vergabe-bruecken.js, kostenvorgaben).
+// Die Person sieht alt und neu, wählt die Zeilen und übernimmt; die Herkunft bleibt am LV stehen.
+async function vorgabenAusKb(){
+  const R=window.TBA_KOSTEN_RECHNEN,lv=aktuell?.lv,pid=aktuell?.doc?.project_id;
+  if(!R||!B?.kostenvorgaben||!lv||!pid){meldung={text:'Die Kostenberechnung kann hier nicht gelesen werden.',att:true};zeichne();return}
+  const {data,error}=await sb.from('office_kosten_instances').select('id,phase,updated_at,state').eq('project_id',pid).eq('is_archived',false)
+    .order('updated_at',{ascending:false}).limit(5);
+  if(error){meldung={text:'Die Kostenberechnung des Projekts ist gerade nicht erreichbar.',att:true};zeichne();return}
+  const kbs=(data||[]).filter(k=>Array.isArray(k.state?.positionen));
+  if(!kbs.length){meldung={text:'Das Projekt hat noch keine Kostenberechnung im Office.',att:true};zeichne();return}
+  const zeigen=(k)=>{
+    let r;
+    try{r=B.kostenvorgaben({lv,kb:k.state,R})}catch(e){meldung={text:e.message||'Die Kostenberechnung ist nicht lesbar.',att:true};zeichne();return}
+    const wahl=kbs.length>1?'<label class="feld">Kostenberechnung<select name="kb">'+kbs.map(x=>'<option value="'+esc(x.id)+'"'+(x.id===k.id?' selected':'')+'>'+
+      esc(String(x.phase||'').replace('LPH','LPH ')+' · geändert am '+deDatum(String(x.updated_at||'').slice(0,10)))+'</option>').join('')+'</select></label>':'';
+    const basis=z=>z.gewerke.length?'nur Gewerke '+z.gewerke.join(', '):(r.gewerke.length?'ganze Kostengruppe (kein Gewerk '+r.gewerke.join(', ')+' darin)':'ganze Kostengruppe');
+    const zeile=z=>'<tr><td><label class="lv-wahl"><input type="checkbox" name="kg" value="'+esc(z.kg)+'"'+(z.neu?' checked':' disabled')+'> KG '+esc(z.kg)+'</label>'+
+      (z.titel?'<br><span class="meta">'+esc(z.titel)+'</span>':'')+'</td>'+
+      '<td class="z">'+(z.neu?esc(L.euro(z.cent)):'–')+'<br><span class="meta">'+esc(z.positionen?basis(z)+', '+z.positionen+(z.positionen===1?' Position':' Positionen'):'keine Position')+
+      (z.ohneWert?', '+z.ohneWert+' ohne Wert':'')+'</span></td>'+
+      '<td class="z">'+(z.alt===null?'–':esc(zahlDe(z.alt,2))+' €')+'</td></tr>';
+    dialog.innerHTML='<form class="dlg" method="dialog"><h2>Kostenvorgaben aus der Kostenberechnung</h2>'+wahl+
+      (r.hinweis?'<p class="meta att">'+esc(r.hinweis)+'</p>':
+        '<p class="meta">Je Kostengruppe des LV der Wert der Kostenberechnung (netto)'+(r.gewerke.length?'; mit den Gewerken des LV ('+esc(r.gewerke.join(', '))+') nur deren Positionen':'')+
+        '. Positionen ohne Wert zählen nicht mit; sie stehen dabei.</p>'+
+        '<table class="lv-mini lv-vorgaben-kb"><thead><tr><th>Kostengruppe</th><th class="z">Kostenberechnung</th><th class="z">bisher</th></tr></thead><tbody>'+r.zeilen.map(zeile).join('')+'</tbody></table>')+
+      '<div class="dlg-actions"><button type="button" class="btn" data-dlg="abbrechen">Abbrechen</button>'+
+      (r.zeilen.some(z=>z.neu)?'<button type="submit" class="btn btn-primary">Übernehmen</button>':'')+'</div></form>';
+    const f=dialog.querySelector('form');
+    f.querySelector('[data-dlg="abbrechen"]').onclick=()=>dialog.close();
+    f.elements.kb?.addEventListener('change',()=>zeigen(kbs.find(x=>x.id===f.elements.kb.value)||k));
+    f.onsubmit=e=>{
+      e.preventDefault();
+      const gewaehlt=new Set([...f.querySelectorAll('input[name="kg"]:checked')].map(x=>x.value));
+      const neu=r.zeilen.filter(z=>z.neu&&gewaehlt.has(z.kg));
+      if(!neu.length){dialog.close();return}
+      for(const z of neu)aktuell.lv.kostenvorgaben[z.kg]=z.neu;
+      aktuell.lv.kostenvorgabenQuelle={kosten:k.id,phase:String(k.phase||''),stand:String(k.updated_at||'').slice(0,10),am:heute(),
+        gewerke:[...new Set(neu.flatMap(z=>z.gewerke))].sort()};
+      dialog.close();
+      meldung={text:'Kostenvorgaben aus der Kostenberechnung übernommen: '+neu.map(z=>'KG '+z.kg).join(', ')+'.'};
+      geaendert();zeichne();
+    };
+    if(!dialog.open)dialog.showModal();
+  };
+  zeigen(kbs[0]);
 }
 function tabelleBearbeiten(lv,r){
   const zeilen=[],mitAngeboten=(aktuell.angebote||[]).length>0;
@@ -487,6 +540,7 @@ function lvAktion(b){
   const lv=aktuell.lv;
   if(b.dataset.lv==='titel-neu'){V.titelNeu(lv);geaendert();zeichne();return true}
   if(b.dataset.lv==='nummerieren'){if((aktuell.angebote||[]).length)return true;aktuell.lv=L.nummerieren(lv);geaendert();zeichne();return true}
+  if(b.dataset.lv==='vorgaben-kb'){void vorgabenAusKb();return true}
   if(b.dataset.lv==='vorgabe-neu'){const frei=['300','391','330','340','350','360','400'].find(k=>!(k in lv.kostenvorgaben))||'';if(frei){lv.kostenvorgaben[frei]='0';geaendert();zeichne()}return true}
   if(b.dataset.lvPosNeu){try{const p=V.positionNeu(lv,b.dataset.lvPosNeu);geaendert();zeichne();
     root.querySelector('[data-lv-pos="'+CSS.escape(p.id)+'"][data-k="kurztext"]')?.focus()}catch(e){meldung={text:e.message,att:true};zeichne()}return true}
@@ -743,7 +797,7 @@ async function sucheTerminplan(){
       const schritt=k=>(inst.state.tasks||[]).find(t=>t?.ve===u.ve&&t.schritt===k)||{};
       termineAusPlan={ve:u.ve,titel:u.titel,gewerke:u.gewerke,freigabe:schritt('freigabe').end||'',versand:u.versand||'',angebotsabgabe:u.angebotsabgabe||'',
         pruefungBis:schritt('wertung').end||'',vorschlag:u.vorschlag||'',vergabeentscheidung:schritt('vergabeentscheidung').end||'',auftrag:u.auftrag||'',
-        bedarf:u.bedarf||'',bindefristKT:u.bindefristKT,entscheidungen:u.entscheidungen||[]};
+        bedarf:u.bedarf||'',bindefristKT:u.bindefristKT,entscheidungen:u.entscheidungen||[],entwurf:inst.state?.project?.entwurf===true};
       break;
     }
   }catch(e){console.warn('Vergabeterminplan',e)}
@@ -754,8 +808,10 @@ function uebernimmTerminplan(){
   leseFormular();
   const v=aktuell.vergabe,neu=D.termine(termineAusPlan);
   v.plan=Object.fromEntries(Object.entries(termineAusPlan).filter(([,w])=>typeof w==='string'));
+  // Aus dem Entwurf (20.12.2026): die Termine sind geplant, aber noch nicht freigegeben; das zeigt die Überschrift.
+  if(termineAusPlan.entwurf)v.plan.stand='Entwurf';
   for(const [k,w] of Object.entries(neu))if(w&&k!=='uhrzeit')v.termine[k]=w;
-  geaendert();meldung={text:'Termine aus dem Vergabeterminplan übernommen (VE '+termineAusPlan.ve+'). Ausführung von und bis bitte aus dem Bauzeitenplan eintragen.'};zeichne();
+  geaendert();meldung={text:'Termine aus dem '+(termineAusPlan.entwurf?'Entwurf des Vergabeterminplans':'Vergabeterminplan')+' übernommen (VE '+termineAusPlan.ve+'). Ausführung von und bis bitte aus dem Bauzeitenplan eintragen.'};zeichne();
 }
 const TERMINE=[['versand','Versand'],['angebotsfrist','Angebotsfrist'],['uhrzeit','Uhrzeit'],['fragenBis','Fragen bis'],['bindefrist','Bindefrist bis'],
   ['vorschlag','Vergabevorschlag'],['entscheidung','Entscheidung bis'],['auftrag','Auftrag am'],['ausfuehrungVon','Ausführung von'],['ausfuehrungBis','Ausführung bis']];
@@ -817,7 +873,7 @@ function zeichneVergabe(){
     '<fieldset><legend>Projekt</legend>'+feld('bauvorhaben','Bauvorhaben',a.bauvorhaben,{breit:true})+feld('bh_name','Bauherrschaft',bh.name)+feld('bh_strasse','Straße',bh.strasse)+
       feld('bh_plz','PLZ',bh.plz)+feld('bh_ort','Ort',bh.ort)+feld('verfahren','Verfahren',a.verfahren,{breit:true})+
       '<label class="vg-feld breit"><span>Nebenangebote</span><select name="nebenangebote"'+aus+'>'+Object.entries(D.NEBENANGEBOTE).map(([k,x])=>'<option value="'+k+'"'+(a.nebenangebote===k?' selected':'')+'>'+esc(x)+'</option>').join('')+'</select></label></fieldset>'+
-    '<fieldset><legend>Termine'+(v.plan?(quelle==='projekt'?' (aus dem Vergabeterminplan des Projekts)':' (aus dem Muster-Vergabeterminplan)'):'')+'</legend>'+TERMINE.map(([k,n])=>feld('t_'+k,n,t[k],{typ:k==='uhrzeit'?'text':'date'})).join('')+'</fieldset>'+
+    '<fieldset><legend>Termine'+(v.plan?(quelle==='projekt'?(v.plan.stand==='Entwurf'?' (aus dem Entwurf des Vergabeterminplans)':' (aus dem Vergabeterminplan des Projekts)'):' (aus dem Muster-Vergabeterminplan)'):'')+'</legend>'+TERMINE.map(([k,n])=>feld('t_'+k,n,t[k],{typ:k==='uhrzeit'?'text':'date'})).join('')+'</fieldset>'+
     '<fieldset><legend>Vorschlag</legend><label class="vg-feld breit"><span>Auftrag an</span><select name="vorschlag"'+aus+'><option value="">– bitte wählen –</option>'+wahl+'</select></label>'+
       '<label class="vg-feld breit"><span>Begründung'+(j!==null&&D.braucheBegruendung(ps,j)?' (nötig: nicht Rang 1 nach der Wertung oder mit Prüfhinweisen)':'')+'</span><textarea name="begruendung" rows="3"'+ro+'>'+esc(v.begruendung)+'</textarea></label></fieldset></form>';
   const hinweise=D.pruefe(fall);
@@ -842,7 +898,7 @@ function zeichneVergabe(){
       (quelle==='projekt'?' <span class="meta lv-save" id="lvSave">'+esc(speicherText)+'</span>':'')+'</p></div>'+
     '<div class="kb-actions"><button type="button" class="btn" data-act="zumlv">Zum LV</button><button type="button" class="btn" data-act="preisspiegel">Preisspiegel'+(ps.bieter.length?' ('+ps.bieter.length+')':'')+'</button>'+
     (quelle==='muster'&&!ps.bieter.length?'<button type="button" class="btn" data-act="musterangebote">Muster-Angebote laden</button>':'')+
-    (quelle==='projekt'&&kannBearbeiten&&termineAusPlan?'<button type="button" class="btn" data-act="terminplan">Termine aus dem Vergabeterminplan</button>':'')+hilfe('vergabe')+'</div></header>'+konfliktHtml()+meldungHtml()+
+    (quelle==='projekt'&&kannBearbeiten&&termineAusPlan?'<button type="button" class="btn" data-act="terminplan">Termine aus dem Vergabeterminplan'+(termineAusPlan.entwurf?' (Entwurf)':'')+'</button>':'')+hilfe('vergabe')+'</div></header>'+konfliktHtml()+meldungHtml()+
     '<div class="vg-raster"><section class="card ps-karte"><h2>Angaben</h2>'+formular+
       (hinweise.length?'<ul class="lv-liste" style="margin-top:10px">'+hinweise.map(h=>'<li class="att">'+esc(h)+'</li>').join('')+'</ul>':'')+'</section>'+
     '<div><section class="card ps-karte"><h2>Bürovorlagen</h2><p class="meta" style="margin:0 0 10px">Word, aus den Angaben, dem LV und dem Preisspiegel; ein Dokument entsteht nur vollständig.</p>'+

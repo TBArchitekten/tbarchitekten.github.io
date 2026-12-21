@@ -545,3 +545,74 @@ test('Als Reiter in Work: «Neue Vergabe» nur mit dem Dialog, Abbrechen gemelde
     assert.deepEqual(fehler,[]);
   }finally{await ctx.close()}
 });
+
+// Lücke 4 der Systemkarte (20.12.2026): Kostenvorgaben aus der Kostenberechnung des Projekts, mit Wahl und Herkunft.
+test('Kostenvorgaben aus der Kostenberechnung: Vorschlag je Kostengruppe, nur die Gewerke des LV, übernehmen mit Herkunft',async()=>{
+  const R=require('../../kosten-rechnen.js');
+  const pos=(id,kg,gewerk,menge,ep)=>({id,kg,gewerk,titel:id,modus:'menge',menge,einheit:'St',mengenquelle:{art:'manuell'},kennwert:{art:'angebot',wert:ep}});
+  const kb={schema:R.SCHEMA,ustProzent:'19',kostenstand:'2026-Q4',indizes:[],regionalfaktor:{wert:''},zuschlag:{wert:''},
+    katalog:[{kg:'334',titel:'Außenfenster und -türen'},{kg:'391',titel:'Baustelleneinrichtung'}],
+    positionen:[pos('f1','334','FE','20','11000'),pos('f2','334','FE','1',''),pos('r1','334','SO','20','900'),pos('e1','391','RB','1','15000')],elemente:[],gruppen:{}};
+  const st=V.leer({lv:MUSTER.lvs.find(x=>x.ve==='05')});
+  const {ctx,page,fehler}=await oeffne({vorgaben:{__vgVergabe:st,__vgKosten:kb},ziel:'lv.html'});
+  try{
+    await page.locator('a[href^="./lv.html?id="]').first().click();
+    await page.locator('h1',{hasText:'Fenster und Außentüren'}).waitFor();
+    await page.locator('#lvSave',{hasText:'gespeichert · Revision 1'}).waitFor();
+    await page.locator('[data-act="bearbeiten"]').click();
+    await page.locator('[data-lv="vorgaben-kb"]').click();
+    const dlg=page.locator('#lvDialog');
+    await dlg.locator('h2',{hasText:'Kostenvorgaben aus der Kostenberechnung'}).waitFor();
+    assert.match(await dlg.innerText(),/mit den Gewerken des LV \(FE\) nur deren Positionen/);
+    const zeilen=await dlg.locator('table.lv-vorgaben-kb tbody tr').allInnerTexts();
+    assert.equal(zeilen.length,2);
+    assert.match(zeilen[0],/KG 334[\s\S]*220\.000,00 €[\s\S]*nur Gewerke FE, 2 Positionen, 1 ohne Wert[\s\S]*260\.000,00 €/);
+    assert.match(zeilen[1],/KG 391[\s\S]*15\.000,00 €[\s\S]*ganze Kostengruppe \(kein Gewerk FE darin\), 1 Position[\s\S]*4\.000,00 €/);
+    // Nur 334 übernehmen.
+    await dlg.locator('input[name="kg"][value="391"]').uncheck();
+    await dlg.locator('button[type="submit"]').click();
+    await page.locator('.ps-meldung',{hasText:'Kostenvorgaben aus der Kostenberechnung übernommen: KG 334.'}).waitFor();
+    await gespeichert(page,2);
+    const lv=(await vergabe(page)).state.lv;
+    assert.deepEqual(lv.kostenvorgaben,{'334':'220000','391':'4000'});
+    const q=lv.kostenvorgabenQuelle;
+    assert.deepEqual([q.kosten,q.phase,q.stand,q.gewerke],['66666666-6666-4666-8666-666666666666','LPH3','2026-12-01',['FE']]);
+    assert.match(q.am,/^\d{4}-\d{2}-\d{2}$/);
+    assert.match(await page.locator('.lv-vorgaben-quelle').innerText(),/^Aus der Kostenberechnung LPH 3 vom 01\.12\.2026, übernommen am \d\d\.\d\d\.\d{4} \(Gewerke FE\)\.$/);
+    assert.equal(await page.locator('[data-lv-vorgabe="334"]').inputValue(),'220000,00','im Feld ohne Tausenderpunkt');
+    assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+});
+
+test('Kostenvorgaben ohne Kostenberechnung im Projekt: eine Meldung, nichts geändert',async()=>{
+  const st=V.leer({lv:MUSTER.lvs.find(x=>x.ve==='05')});
+  const {ctx,page,fehler}=await oeffne({vorgaben:{__vgVergabe:st},ziel:'lv.html'});
+  try{
+    await page.locator('a[href^="./lv.html?id="]').first().click();
+    await page.locator('#lvSave',{hasText:'gespeichert · Revision 1'}).waitFor();
+    await page.locator('[data-act="bearbeiten"]').click();
+    await page.locator('[data-lv="vorgaben-kb"]').click();
+    await page.locator('.ps-meldung',{hasText:'Das Projekt hat noch keine Kostenberechnung im Office.'}).waitFor();
+    assert.equal((await vergabe(page)).server_revision,1);
+    assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+});
+
+test('Termine aus dem Entwurf des Vergabeterminplans: so beschriftet, in der Vergabe vermerkt',async()=>{
+  const entwurf={...VERGABETERMINPLAN,project:{...VERGABETERMINPLAN.project,entwurf:true,standLabel:'Entwurf'}};
+  const st=V.leer({lv:MUSTER.lvs.find(x=>x.ve==='05')});
+  const {ctx,page,fehler}=await oeffne({vorgaben:{__vgVergabe:st,__vgTerminplan:entwurf},ziel:'lv.html'});
+  try{
+    await page.locator('a[href^="./lv.html?id="]').first().click();
+    await page.locator('h1',{hasText:'Fenster und Außentüren'}).waitFor();
+    await page.locator('[data-act="vergabe"]').click();
+    await page.locator('#vgForm').waitFor();
+    await page.locator('[data-act="terminplan"]',{hasText:'Termine aus dem Vergabeterminplan (Entwurf)'}).click();
+    await page.locator('.ps-meldung',{hasText:'Termine aus dem Entwurf des Vergabeterminplans übernommen (VE 05)'}).waitFor();
+    assert.match(await page.locator('#vgForm legend').nth(1).innerText(),/aus dem Entwurf des Vergabeterminplans/);
+    assert.equal(await page.inputValue('input[name="t_versand"]'),PLAN05.versand);
+    await page.locator('#lvSave',{hasText:/gespeichert · Revision 2/}).waitFor({timeout:8000});
+    assert.equal((await vergabe(page)).state.vergabe.plan.stand,'Entwurf');
+    assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+});

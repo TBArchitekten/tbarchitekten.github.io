@@ -3,7 +3,8 @@
 // Seitenwechsel im selben Tab (sessionStorage). Vor dem Laden kann ein Test setzen:
 //  - window.__vgRolle: 'leitung' (leitet das Projekt, Vorgabe) oder 'fremd' (Mitglied, nicht im Projektteam);
 //  - window.__vgVergabe: eine Vergabe (state), angelegt von jemand anderem; window.__vgWeitere: weitere (Liste von states);
-//  - window.__vgTerminplan: der Stand eines Vergabeterminplans (Terminplan LPH 6) des Projekts.
+//  - window.__vgTerminplan: der Stand eines Vergabeterminplans (Terminplan LPH 6) des Projekts;
+//  - window.__vgKosten: der Stand einer Kostenberechnung (LPH 3) des Projekts (20.12.2026, Kostenvorgaben aus der KB).
 (function(){
   const UID='11111111-1111-4111-8111-111111111111',PID='22222222-2222-4222-8222-222222222222',ANDERE='99999999-9999-4999-8999-999999999999';
   const KEY='tba_vergaben_fake_db_v1';
@@ -20,6 +21,8 @@
       .concat((window.__vgWeitere||[]).map((st,i)=>({id:'77777777-7777-4777-8777-77777777770'+(i+1),project_id:PID,titel:st.lv?.titel||'Weitere',ve:st.lv?.ve||'',
         owner_id:ANDERE,state:st,server_revision:1,is_archived:false,created_at:jetzt(),updated_at:jetzt()}))):[],
     office_vergabe_versions:[],
+    office_kosten_instances:window.__vgKosten?[{id:'66666666-6666-4666-8666-666666666666',project_id:PID,phase:'LPH3',state:window.__vgKosten,
+      is_archived:false,updated_at:'2026-12-01T10:00:00Z'}]:[],
     office_terminplan_instances:window.__vgTerminplan?[{id:'88888888-8888-4888-8888-888888888888',project_id:PID,phase:'LPH6',state:window.__vgTerminplan,
       is_archived:false,updated_at:jetzt()}]:[]
   });
