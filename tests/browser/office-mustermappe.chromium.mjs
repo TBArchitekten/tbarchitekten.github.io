@@ -366,6 +366,61 @@ test('Präsentieren im Termin: Entscheidung je Position, danach in der Produktbi
   assert.deepEqual(fehler,[]);
 });
 
+// Schritte 3 und 4 (20.12.2026): Anforderungen gegen die Kennwerte (nur im Büro) und das Entschiedene in die Kostenberechnung.
+test('Anforderungen prüfen und das Entschiedene in die Kostenberechnung übernehmen',async()=>{
+  const {page,fehler}=await oeffne();
+  await page.reload();
+  await page.locator('h1',{hasText:'Mustermappe Bodenbeläge'}).waitFor();
+  await seiteWaehlen(page,'B2 Holz – Eiche · Vergleich');
+  await teil(page,'Position');
+  const feld=page.locator('textarea[data-mmfeld="anforderungen"]');
+  await feld.fill('R10 · Aufbau ≤ 15 mm · Brandverhalten Cfl-s1');
+  await feld.blur();
+  await gespeichert(page);
+  await teil(page,'Seite');
+  const tab=page.locator('.mm-intern .mm-anf-tab');
+  await tab.waitFor();
+  const reihen=await tab.locator('tbody tr').evaluateAll(rs=>rs.map(r=>[r.querySelector('th').textContent,...[...r.querySelectorAll('td')].map(td=>td.className.replace('mm-anf-',''))]));
+  assert.deepEqual(reihen,[['R10','nein','fehlt'],['Aufbau ≤ 15 mm','nein','fehlt'],['Brandverhalten Cfl-s1','ja','fehlt']],'A: R9 und 16 mm; B ohne Kennwerte');
+  assert.match(await tab.locator('tbody tr').first().locator('td').first().getAttribute('title'),/nicht erfüllt · Rutschhemmung: R9/);
+  assert.equal(await page.locator('.mm-buehne .mm-anf').count(),0,'nicht auf der Seite für den Auftraggeber');
+  // Das Entschiedene (A, Kennwert ohne Verknüpfung) in die Kostenberechnung: Position wählen, bestätigen.
+  await teil(page,'Mappe');
+  const karte=page.locator('.card',{hasText:'Entscheidungen der Bemusterung'});
+  await karte.locator('button',{hasText:'In die Kostenberechnung übernehmen (1)'}).click();
+  const dlg=page.locator('#pdDialog form.pd-kobe');
+  await dlg.waitFor();
+  assert.match(await dlg.innerText(),/mit keiner Position der Kostenberechnung verknüpft/);
+  assert.equal(await dlg.locator('button[type="submit"]').isDisabled(),true);
+  assert.match(await dlg.locator('select[data-kobe-pos] option[value="a"]').textContent(),/Parkett Wohnräume/);
+  await dlg.locator('select[data-kobe-pos]').selectOption('a');
+  await dlg.locator('input[data-kobe-an]:checked').waitFor();
+  const text=await dlg.innerText();
+  assert.match(text,/KG 352 · Parkett Wohnräume · 210 m²/);
+  assert.match(text,/Kennwert 180,00 €\/m² \(Eigenes Projekt\) → 189,69 €\/m²/);
+  assert.match(text,/Betrag 37\.800,00 € → 39\.834,90 € netto/);
+  await dlg.locator('details summary').click();
+  assert.equal(await dlg.locator('select[data-kobe-art]').inputValue(),'eigen');
+  assert.match(await dlg.locator('textarea[data-kobe-fund]').inputValue(),/^Entscheidungsliste E-01, Variante A \(entschieden am 03\.12\.2026, Bauherr\): /);
+  await dlg.locator('button[type="submit"]',{hasText:'Übernehmen (1)'}).click();
+  await page.locator('.pd-meldung',{hasText:'In die Kostenberechnung übernommen: 1 Kennwert.'}).waitFor();
+  await gespeichert(page);
+  const d=await db(page),kb=d.office_kosten_instances.find(i=>i.project_id===d.office_projects[0].id&&!i.is_archived);
+  const a=kb.state.positionen.find(x=>x.id==='a');
+  assert.equal(a.kennwert.art,'eigen');assert.equal(a.kennwert.wert,'189.69');assert.equal(a.kennwert.kostenstand,'2026-Q4');
+  assert.match(a.kennwert.fundstelle,/^Entscheidungsliste E-01, Variante A/);
+  assert.match(a.notiz,/^Kennwert aus E-01 \(Variante A, übernommen am \d\d\.\d\d\.\d{4}\); vorher 180,00 €\/m² \(Eigenes Projekt\)\./);
+  assert.equal(kb.state.positionen.find(x=>x.id==='b').kennwert.wert,'95','die übrigen Positionen bleiben');
+  const v=d.office_kosten_versions.filter(x=>x.instance_id===kb.id);
+  assert.equal(v.length,1);assert.match(v[0].label,/^Vor Übernahme aus der Entscheidungsliste \(E-01\) · /);
+  assert.equal(v[0].state.positionen.find(x=>x.id==='a').kennwert.wert,'180','der Stand davor ist festgehalten');
+  const e=(await zeilen(page,'entscheidungsliste'))[0];
+  assert.deepEqual({...e.daten.kobe_uebernahme,am:''},{am:'',kobe:kb.id,position:'a',variante:'A',kennwert:'189,69 €/m²',art:'eigen'});
+  await karte.locator('.chip-ok',{hasText:'in der Kostenberechnung'}).waitFor();
+  assert.equal(await karte.locator('button',{hasText:'In die Kostenberechnung übernehmen'}).count(),0,'schon übernommen');
+  assert.deepEqual(fehler,[]);
+});
+
 // Als Reiter «Mustermappe» in Work (Gari, 25.11.2026): die Seite läuft in einem Rahmen der App. Ohne Rücksprung in die
 // App und ohne zweite Projektzeile; ?neu=1 öffnet nur den Dialog, Abbrechen meldet die Seite, die neue Mappe öffnet sie
 // über die Adresse; Work liest die Revision der Mappe und lässt vor dem Schließen speichern.
