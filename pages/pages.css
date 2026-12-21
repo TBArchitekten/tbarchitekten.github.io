@@ -30,6 +30,7 @@ button:disabled{cursor:default;opacity:.45}
 :is(button,select,input,textarea,a,video,[tabindex]):focus-visible{outline:2px solid var(--m-focus);outline-offset:2px}
 .b{background:var(--m-blue);border-color:var(--m-blue);color:var(--m-on-blue)}.b:hover:not(:disabled){background:var(--m-blue-hover);border-color:var(--m-blue-hover)}
 .lnk{border:0;background:none;color:var(--m-blue);padding:0 2px;min-height:32px;text-decoration:none}
+.lnk+.lnk{margin-left:14px}
 .lnk:hover{text-decoration:underline;text-underline-offset:3px}
 .hidden{display:none!important}.meta{color:var(--m-ink-soft);font-size:var(--pg-klein)}
 .nur-vorlesen{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
@@ -148,7 +149,9 @@ label.f{display:block;font-size:var(--pg-klein);color:var(--m-ink-soft);margin:1
 
 /* Bereiche: Inhalt mittig mit größter Breite, gleich unter dem Menü */
 #haupt{min-width:0}
-.ansicht{width:100%;max-width:calc(var(--pg-breite) + 2 * var(--pg-rand));margin:0 auto;padding:16px var(--pg-rand) 88px}
+/* Die Bereiche folgen der Breite des Bildschirms und stehen links bündig mit der Kopfleiste (Gari, 21.12.2026: «no sé si estamos
+   desperdiciando mucho espacio a los lados»). Bilder und Pläne füllen die Breite; Text und Listen bleiben lesbar schmal (.lesbar). */
+.ansicht{width:100%;padding:16px var(--pg-rand) 88px}
 @media (max-width:949px){.ansicht{padding:16px 16px 64px}}
 .lesbar{max-width:1120px}
 .abschnitt+.abschnitt{margin-top:48px}
@@ -198,10 +201,14 @@ label.f{display:block;font-size:var(--pg-klein);color:var(--m-ink-soft);margin:1
 .wand-stueck{flex:none;display:flex;flex-direction:column;gap:10px;margin:0}
 .wand-bild{position:relative;display:block;padding:0;border:0;border-radius:0;background:var(--m-surface);line-height:0;cursor:inherit}
 .wand-bild:hover:not(:disabled){border:0}
-.wand-bild img{--f:1;display:block;width:auto;height:auto;max-width:70cqw;max-height:calc((var(--wand-hoehe) - 30px) * var(--f));opacity:0;transition:opacity .7s var(--m-ease)}
-.wand-stueck:nth-child(4n+2) .wand-bild img{--f:.64}.wand-stueck:nth-child(4n+3) .wand-bild img{--f:.84}.wand-stueck:nth-child(4n) .wand-bild img{--f:.72}
-.wand-bild img:not(.da){min-width:calc(var(--wand-hoehe) * .5);min-height:calc(var(--wand-hoehe) * .4)}
-.wand-bild img.da{opacity:1}
+.wand-bild :is(img,video){--f:1;display:block;width:auto;height:auto;max-width:70cqw;max-height:calc((var(--wand-hoehe) - 30px) * var(--f));opacity:0;transition:opacity .7s var(--m-ease)}
+.wand-stueck:nth-child(4n+2) .wand-bild :is(img,video){--f:.64}.wand-stueck:nth-child(4n+3) .wand-bild :is(img,video){--f:.84}.wand-stueck:nth-child(4n) .wand-bild :is(img,video){--f:.72}
+.wand-bild :is(img,video):not(.da){min-width:calc(var(--wand-hoehe) * .5);min-height:calc(var(--wand-hoehe) * .4)}
+.wand-bild :is(img,video).da{opacity:1}
+.wand-bild video{background:var(--m-ink)}
+.wand-stueck .play{transition:opacity var(--m-motion-normal) var(--m-ease)}.wand-stueck.laeuft .play{opacity:0}
+.wand-lauf{min-height:0;padding:0;border:0;border-radius:0;background:none;font-size:13px;letter-spacing:.06em;color:var(--m-ink-soft)}
+.wand-lauf:hover:not(:disabled){border:0;color:var(--m-ink)}
 .wand-stueck.art-plan .wand-bild{padding:var(--plan-rand)}
 .wand-stueck.art-plan .wand-bild img{--f:.7;max-height:calc((var(--wand-hoehe) - 30px) * var(--f) - 2 * var(--plan-rand));max-width:52cqw;background:var(--m-paper)}
 .wand-stueck.art-plan:nth-child(odd) .wand-bild img{--f:.6}
@@ -212,12 +219,15 @@ label.f{display:block;font-size:var(--pg-klein);color:var(--m-ink-soft);margin:1
 .wand-fortschritt{position:relative;flex:0 0 min(24%,220px);height:1px;background:var(--m-border);overflow:hidden}
 .wand-balken{position:absolute;inset:0;background:var(--m-ink);transform-origin:left center;transform:scaleX(.04);transition:transform 120ms linear}
 .wand-zaehler{font-variant-numeric:tabular-nums;letter-spacing:.06em}
-#bilder .wand{--wand-hoehe:min(64vh,640px);margin:0 calc(-1 * var(--pg-rand))}
+/* Bilder als Galerie wie in der Vorlage «Vernissage» (Gari, 21.12.2026: «¿no crees que en la sección de Bilder desperdiciamos
+   mucho espacio?»): die Wand füllt die Höhe des Fensters und läuft über den rechten Rand hinaus. */
+#bilder .wand{--wand-hoehe:max(360px,calc(100svh - var(--pg-kopf) - 150px));margin:0 calc(-1 * var(--pg-rand))}
+#v-bilder.galerie{padding-bottom:20px}
 @media (max-width:949px){
   .wand-bahn{container-type:normal;flex-direction:column;align-items:stretch;height:auto;overflow:visible;padding:0;gap:28px;cursor:auto}
   .wand-stueck{width:100%}
-  .wand-bild img,.wand-stueck.art-plan .wand-bild img{width:100%;height:auto;max-width:100%;max-height:none;min-width:0;min-height:0}
-  .wand-bild img:not(.da){aspect-ratio:3/2}
+  .wand-bild :is(img,video),.wand-stueck.art-plan .wand-bild img{width:100%;height:auto;max-width:100%;max-height:none;min-width:0;min-height:0}
+  .wand-bild :is(img,video):not(.da){aspect-ratio:3/2}
   .wand-stueck figcaption{white-space:normal}
   .wand-fuss{display:none}
   #bilder .wand{margin:0}
@@ -236,7 +246,7 @@ label.f{display:block;font-size:var(--pg-klein);color:var(--m-ink-soft);margin:1
 .pl-unter .meta{font-size:var(--pg-klein)}
 
 /* Pläne · Liste (wie Planfred): Nummer, Plan, Maßstab, Index, Stand, Fassungen; rechts die Vorschau mit Indexfolge */
-.pl-tabelle{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,380px);gap:32px;align-items:start}
+.pl-tabelle{display:grid;grid-template-columns:minmax(0,1100px) minmax(320px,1fr);gap:32px;align-items:start}
 .pl-tab{width:100%;border-collapse:collapse;font-size:15px}
 .pl-tab th{padding:8px 10px;border-bottom:1px solid var(--m-ink);text-align:left;font-size:13px;font-weight:400;letter-spacing:.06em;text-transform:uppercase;color:var(--m-ink-soft);white-space:nowrap}
 .pl-tab td{padding:11px 10px;border-bottom:1px solid var(--m-border-soft);vertical-align:middle}
@@ -252,7 +262,7 @@ label.f{display:block;font-size:var(--pg-klein);color:var(--m-ink-soft);margin:1
 .pl-tab .idx.leer{background:none;color:var(--m-ink-faint)}
 .pl-tab td.akt{text-align:right;white-space:nowrap}.pl-tab td.akt button{min-height:30px;padding:0 10px;font-size:13px}
 .pl-vorschau{position:sticky;top:calc(var(--pg-kopf) + 16px);display:flex;flex-direction:column;gap:14px}
-.pl-vorschau .pl-matte{aspect-ratio:1.2;cursor:zoom-in}
+.pl-vorschau .pl-matte{aspect-ratio:1.414;max-height:calc(100vh - var(--pg-kopf) - 250px);min-height:220px;cursor:zoom-in}
 .pl-vorschau h3{font-size:var(--pg-titel)}
 .pl-folge{list-style:none;margin:0;padding:0;border-top:1px solid var(--m-border)}
 .pl-folge li{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--m-border-soft);font-size:14px}
@@ -287,8 +297,7 @@ label.f{display:block;font-size:var(--pg-klein);color:var(--m-ink-soft);margin:1
 .pl-fassungen{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:14px}
 .pl-fassungen button{min-height:30px;padding:0 10px;font-size:13px}
 .pl-fassungen button[aria-pressed=true]{background:var(--m-ink);border-color:var(--m-ink);color:var(--m-paper)}
-/* Einzeln: ohne Gruppen-Filter (die Leiste gruppiert schon), der Plan nutzt die Höhe (Gari, 21.12.2026: kein Platz verschenken). */
-#v-plaene.einzeln #gruppeWahl{display:none}
+/* Einzeln: auch mit dem Filter nach Gruppen (Gari, 21.12.2026: «en Einzeln, no puedo filtrar por Grundrisse, Schnitte?»). */
 @media (max-width:949px){
   .pl-rumpf{grid-template-columns:1fr;gap:12px}
   .pl-liste{position:static;max-height:none;flex-direction:row;overflow-x:auto;gap:8px;padding:0 0 6px}
@@ -399,6 +408,14 @@ dialog.vollbild[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
 .vb-flaeche{position:relative;overflow:hidden;touch-action:none;cursor:grab}
 .vb-flaeche.zieht{cursor:grabbing}
 .vb-flaeche img{position:absolute;left:0;top:0;max-width:none;transform-origin:0 0;user-select:none;-webkit-user-select:none;background:var(--m-paper)}
+/* PDF in der Seite: die Seiten untereinander auf dunklem Grund, so breit wie das Fenster (höchstens 1400 px) mal Zoom. */
+.pdf-seiten{overflow:auto;display:flex;flex-direction:column;align-items:flex-start;gap:14px;padding:8px 16px 24px;outline:none;overscroll-behavior:contain}
+/* mittig mit margin statt align-items: so bleibt eine vergrößerte Seite auch links erreichbar */
+.pdf-seite{flex:none;max-width:none;margin-inline:auto;background:var(--m-paper)}
+.pdf-seite canvas{display:block;width:100%;height:100%}
+.pdf-seiten .meta{color:color-mix(in srgb,var(--m-paper) 70%,transparent)}
+#pdfZaehler{min-width:120px;font-size:14px;font-variant-numeric:tabular-nums}
+@media (max-width:949px){.pdf-seiten{padding:6px 6px 16px;gap:8px}}
 dialog.gross{max-width:min(1400px,calc(100% - 16px));background:var(--m-ink)}
 dialog.gross form{padding:10px}
 dialog.gross video{display:block;max-width:100%;max-height:calc(100vh - 120px);margin:0 auto;background:var(--m-ink)}
@@ -439,4 +456,4 @@ body.eingebettet.auf-start .leiste .nav{visibility:visible}
 .ev-beleg{font-size:13px}.ev-empfehlung{background:var(--m-surface);border-left:2px solid var(--m-blue);padding:12px 14px;margin-top:4px}
 .ev-empfehlung p{margin-top:4px}.ev-wahl{margin-top:12px;color:var(--m-success)}
 .ev-wahl.alt{color:var(--m-attention);background:var(--m-attention-soft);padding:10px 14px}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.wand-bild img{opacity:1}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.wand-bild :is(img,video){opacity:1}}

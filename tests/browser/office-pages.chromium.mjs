@@ -3,7 +3,8 @@
 // Veröffentlichtes, das Büro alles mit Schaltern, Bearbeiten und der Ansicht «als Bauherrschaft». Seit dem 18.12.2026 das Menü
 // oben wie eine Website (schmale Kopfleiste). Seit der Gestaltung E (Gari, 21.12.2026): Start als Galerie wie die Vorlage
 // «Vernissage» (Startbilder, Filme, Pläne des aktuellen Planstands; nur die Bilder), Pläne als Übersicht, Liste wie Planfred
-// oder einzeln wie die Mustermappe, Bilder als Galerie oder Index, Kontakt mit Telefon; kein zweiter Titel unter dem Menü.
+// oder einzeln wie die Mustermappe, Bilder als Galerie oder Übersicht, Kontakt mit Telefon; kein zweiter Titel unter dem Menü.
+// Start nur mit Film und Visualisierungen, läuft von selbst; PDFs öffnen in der Seite.
 // Kein Netz, keine Produktion.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -53,7 +54,7 @@ const ROH={
           {id:'m2',art:'bild',album:'Moodboards',titel:'Moodboard Licht',vorschau:bild('v2'),klein:bild('v2k'),stand_id:S1,sortierung:2,...pub},
           {id:'m3',art:'bild',album:'Visualisierungen außen',titel:'Unveröffentlichte Studie',vorschau:bild('v3'),klein:bild('v3k'),sortierung:3,veroeffentlicht:false,fuer_bauherr:true,fuer_fachplanung:true},
           {id:'m4',art:'video',album:'Film',titel:'Film zum Vorentwurf',vorschau:bild('f'),klein:bild('fk'),url:'https://files.example.org/film.mp4',sortierung:0,...pub},
-          {id:'m5',art:'dokument',album:'Präsentationen',titel:'Vorentwurf · Präsentation',vorschau:bild('d'),klein:bild('dk'),datum:'2026-10-27',datei:{name:'Praesentation.pdf',groesse:17000000},sortierung:0,...pub},
+          {id:'m5',art:'dokument',album:'Präsentationen',titel:'Vorentwurf · Präsentation',vorschau:bild('d'),klein:bild('dk'),datum:'2026-10-27',stand_id:S1,datei:{name:'Praesentation.pdf',typ:'application/pdf',groesse:17000000},sortierung:0,...pub},
           {id:'m6',art:'dokument',album:'Präsentationen',titel:'Raumprogramm',datum:'2026-10-27',datei:{name:'Raumprogramm.xlsx',groesse:10000},sortierung:1,...pub}],
   verlauf:[{id:'h1',datum:'2026-10-27',art:'planstand',titel:'Vorentwurf übergeben',stand_id:S1,...pub},{id:'h2',datum:'2026-12-01',art:'sonstiges',titel:'Interne Notiz zum Ablauf',veroeffentlicht:false,fuer_bauherr:true,fuer_fachplanung:true}],
   kosten:[{id:'k1',titel:'Kostenschätzung · Vorentwurf',stufe:'kostenschaetzung',datum:'2026-10-27',freigegeben_am:'2026-12-17T10:00:00Z',
@@ -100,6 +101,8 @@ async function seite(sitzung,breite=1280){
   const fehler=[];page.on('pageerror',e=>fehler.push(e.message));
   await page.addInitScript(s=>{window.__officeSitzung=s.office||null;window.__pagesSitzung=s.pages||null;if(s.daten)window.__daten=s.daten},sitzung);
   await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase/,r=>r.fulfill({contentType:'text/javascript',body:fake}));
+  // PDF.js kommt im Test nicht aus dem Netz: der Betrachter zeigt dann seinen Hinweis (die Tests rufen nie nach draußen).
+  await page.route(/cdn\.jsdelivr\.net\/npm\/pdfjs-dist/,r=>r.abort());
   const aufrufe=[];
   await page.route(/functions\/v1\/pages-tuer/,async r=>{const body=JSON.parse(r.request().postData()||'{}');const token=(r.request().headers().authorization||'').replace('Bearer ','');
     aufrufe.push({body,token});const a=antwort(token,body);const status=a.status||200;delete a.status;
@@ -129,19 +132,26 @@ test('Pages: die Bauherrschaft sieht nur ihr Projekt und nur Veröffentlichtes; 
   assert.equal(await page.textContent('#projektName'),'Haus am See');
   assert.equal(await sichtbar(page,'#projektPfeil'),false,'ein Projekt: keine Wahl');
   assert.equal(await sichtbar(page,'#alsBox'),false);assert.equal(await sichtbar(page,'#bearbBtn'),false);
-  // Start als Galerie (Gari, 21.12.2026, Vorlage «Vernissage»): das veröffentlichte Startbild, der Film, die Pläne des
-  // aktuellen Planstands, nummeriert. Keine Karten.
+  // Start als Galerie (Gari, 21.12.2026, Vorlage «Vernissage»): zuerst der Film, stumm und von selbst, dann das
+  // veröffentlichte Startbild; keine Pläne («en el Landing solo quiero Visualisierungen (y el vídeo)»). Keine Karten.
   assert.equal(await page.locator('#buehne img.folie').count(),1,'das unveröffentlichte Startbild fehlt');
   assert.equal(await page.locator('#v-start .card').count(),0,'keine Karten auf dem Start');
-  assert.deepEqual(await page.$$eval('#startWand .wand-stueck',l=>l.map(x=>x.className.replace('wand-stueck ',''))),['art-bild','art-video','art-plan','art-plan','art-plan']);
-  assert.deepEqual(await page.$$eval('#startWand figcaption .nr',l=>l.map(x=>x.textContent)),['[01]','[02]','[03]','[04]','[05]']);
-  assert.match(await page.textContent('#startWand'),/Grundriss EG/);assert.doesNotMatch(await page.textContent('#startWand'),/VA01|Unveröffentlichte Studie/);
+  assert.deepEqual(await page.$$eval('#startWand .wand-stueck',l=>l.map(x=>x.className.replace('wand-stueck ','').replace(' laeuft',''))),['art-video','art-bild']);
+  assert.deepEqual(await page.$$eval('#startWand figcaption .nr',l=>l.map(x=>x.textContent)),['[01]','[02]']);
+  assert.doesNotMatch(await page.textContent('#startWand'),/Grundriss|VA01|Unveröffentlichte Studie/,'keine Pläne auf dem Start');
+  const film=await page.$eval('#startWand video',v=>({muted:v.muted,inline:v.playsInline,src:v.getAttribute('src')}));
+  assert.deepEqual(film,{muted:true,inline:true,src:'https://files.example.org/film.mp4'},'der Film läuft stumm im Rahmen');
+  // läuft von selbst; «Pause» hält an, «Abspielen» läuft weiter
+  assert.equal(await page.textContent('#startWand .wand-lauf'),'Pause');
+  await page.click('#startWand .wand-lauf');assert.equal(await page.textContent('#startWand .wand-lauf'),'Abspielen');
+  assert.equal(await page.$eval('#startWand .wand-lauf',b=>b.getAttribute('aria-pressed')),'true');
+  await page.click('#startWand .wand-lauf');assert.equal(await page.textContent('#startWand .wand-lauf'),'Pause');
   // nur die Bilder (Gari, 21.12.2026: «solo las imágenes en limpio»): kein Kasten daneben, kein Titel unter dem Menü
   assert.equal(await sichtbar(page,'#startInfo'),false);
   assert.equal(await page.locator('#v-start h1:visible,#v-start .fakt').count(),0);
   assert.ok(await page.$eval('#startWand',e=>e.getBoundingClientRect().left)<2,'die Wand beginnt am Rand');
-  await page.click('#startWand .art-plan button');await page.waitForSelector('#vollbild[open]');
-  assert.equal(await page.textContent('#vbTitel'),'Grundriss EG');assert.match(await page.textContent('#vbAktionen'),/PDF öffnen/);
+  await page.click('#startWand .art-bild button');await page.waitForSelector('#vollbild[open]');
+  assert.equal(await page.textContent('#vbTitel'),'Perspektive außen 1');assert.match(await page.textContent('#vbAktionen'),/Original laden/);
   await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.querySelector('#vollbild').open);
   const tabs=await page.textContent('#tabs');for(const t of ['Start','Pläne','Termine','Kosten','Verlauf','Dokumente','Bilder','Kontakt'])assert.match(tabs,new RegExp(t));
   assert.doesNotMatch(tabs,/Modell/);
@@ -200,11 +210,22 @@ test('Pages: die Bauherrschaft sieht nur ihr Projekt und nur Veröffentlichtes; 
   assert.ok(await page.locator('#bilderWand .wand-stueck').count()>=2);
   await page.click('[data-bild="m1"]');await page.waitForSelector('#vollbild[open]');assert.equal(await page.textContent('#vbTitel'),'Perspektive außen 1');
   await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.querySelector('#vollbild').open);
+  assert.equal(await page.textContent('[data-bildsicht="index"]'),'Übersicht','«Index» klang nach Plänen');
   await page.click('[data-bildsicht="index"]');assert.ok(await page.locator('#bilder .bg .bild').count()>=2);
   await page.click('[data-bildsicht="galerie"]');
   await zu(page,'verlauf');assert.doesNotMatch(await page.textContent('#verlauf'),/Interne Notiz/);
+  // zum Planstand auch die Präsentation desselben Stands; sie öffnet in der Seite, kein neues Fenster
+  const fenster=[];page.context().on('page',p=>fenster.push(p));
+  await page.click('#verlauf [data-datei="medium|m5|oeffnen"]');await page.waitForSelector('#pdfAnsicht[open]');
+  assert.equal(await page.textContent('#pdfTitel'),'Vorentwurf · Präsentation');
+  await page.waitForFunction(()=>/konnte nicht angezeigt werden/.test(document.querySelector('#pdfMeta').textContent));
+  assert.ok(aufrufe.some(a=>a.body.aktion==='datei'&&a.body.id==='m5'&&a.body.zweck==='oeffnen'),'Zugriff wie bisher über die Tür');
+  await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.querySelector('#pdfAnsicht').open);
   await zu(page,'dokumente');assert.equal(await page.textContent('#dokumente .dtyp'),'XLSX','ohne Vorschau die Dateiart');
   assert.equal(await page.locator('#dokumente img[src=""]').count(),0);
+  await page.click('#dokumente [data-datei="medium|m5|oeffnen"]');await page.waitForSelector('#pdfAnsicht[open]');
+  await page.click('#pdfZu');await page.waitForFunction(()=>!document.querySelector('#pdfAnsicht').open);
+  assert.equal(fenster.length,0,'«Öffnen» bleibt in der Seite');
   await zu(page,'kosten');
   const k=await page.textContent('#kosten');assert.match(k,/Kostenschätzung/);assert.match(k,/1\.190\.000\s€/);assert.match(k,/Gesamt/);
   await zu(page,'kontakt');assert.match(await page.textContent('#kontakt'),/Pat Muster/);
