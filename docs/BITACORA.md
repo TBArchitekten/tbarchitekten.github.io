@@ -28,7 +28,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (994 bestanden; neu: Farbe der Gruppen, kritischer Weg auf dem ganzen Plan gegen den Ausschnitt, keine Puffer); `tests/browser/office-pages.chromium.mjs` (11; der Testplan hat jetzt einen kritischen Weg über einen internen Vorgang, ohne die Änderung schlägt der Test fehl); `office-terminplan-heute-soll`, `office-terminplan-reiter`, `office-terminplan-planer` (im Office weiter mit Netzplan und Soll-Terminen); `deno check` für `pages-tuer` (10 bekannte Meldungen wie vorher); lokal mit dem echten Plan: als Büro 9 von 9 kritischen Vorgängen wie im Office, als Bauherrschaft 5, alle auch im Office kritisch, keine Puffer.
 - Quedó pendiente o sin probar: die Seiten in Produktion mit einem Konto: Claude kam nicht hinein (die Anmeldung über die Karte schlug fehl); Edgar sieht sie selbst an.
 - Riesgos o decisiones que necesitan a Gari: ob die Bauherrschaft Puffer, Fortschritt oder Soll-Termine sehen soll (heute nicht).
-- PR: (siehe Merge)
+- PR: #379
 
 ---
 
