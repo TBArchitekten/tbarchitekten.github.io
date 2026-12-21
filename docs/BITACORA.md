@@ -32,7 +32,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs`; neu: Regeln der Tür (Schalter, nur vorgelegt, nur Bauherrschaft und Büro, keine Fundstellen und internen Felder, neueste Wahl), Prüfung der Wahl (Sicht, Schalter, Projekt, Dokument, Status, Variante), Beleg wie im Kern, Migration und Tür statisch, Seite und Office statisch, Agnes liest die Wahlen ohne Namen. SQL-Abnahme in der Datenbank des CI (nur Zeilen einer Entscheidungsliste desselben Projekts, lesen Team und Projektleitung, kein Konto schreibt, ein Ereignis, Liste unverändert). Chromium: Bauherrschaft ohne und mit Schalter, Wahl mit Rückfrage, Büro sieht «Bauherr wählt A am …» und wählt nicht; Entscheidungsliste mit Hinweis, vorbelegtem Dialog und ohne Speichern; alle Tests von Pages und der Listen; Kopfleiste bei 1100, 1280, 1366, 1440 und 1920 px gemessen.
 - Quedó pendiente o sin probar: der erste echte Durchgang (eine Entscheidung auf «vorgelegt», Schalter an, Wahl mit einem Zugang der Bauherrschaft); Fragen der Bauherrschaft an das Büro (nicht Teil des Vorschlags); Fotos der Mustermappe zu den Varianten.
 - Riesgos o decisiones que necesitan a Gari: welche Entscheidungen er auf «vorgelegt» setzt und wann er den Schalter einschaltet.
-- PR: (siehe Merge)
+- PR: #376
 
 ---
 
