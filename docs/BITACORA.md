@@ -25,7 +25,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: neuer Browser-Test mit abgelehntem `play()`: der Lauf geht nach rund 6 s zum nächsten Stück, der Film gilt nicht als laufend; ohne die Änderung schlägt der Test fehl (Zeitüberschreitung). `node --test tests/*.test.cjs tests/*.test.mjs` und `tests/browser/office-pages.chromium.mjs`.
 - Quedó pendiente o sin probar: auf einem echten iPad im Stromsparmodus.
 - Riesgos o decisiones que necesitan a Gari: ninguno.
-- PR: (siehe Merge)
+- PR: #382
 
 ---
 
