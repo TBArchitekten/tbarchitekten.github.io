@@ -27,7 +27,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (995; neu: gleiche Symbole in Office und Pages, Größen, durchsichtig oder deckend, `favicon.ico` mit drei Größen, Abzeichen, Versionen in Manifesten und Verweisen); `office-pages.chromium` (12; am Telefon: Strecke seitwärts, je 390 px breit, alle Stücke über dem Namen, «01 / 02», «Pause»), `office-app-boot.chromium` (13), `office-mitteilungen.chromium` (1). Lokal am Telefon (390 px) angesehen: Film läuft in der Strecke, darunter Name und Menü.
 - Quedó pendiente o sin probar: auf einem echten iPhone (Wischen, Film von selbst, Symbol auf dem Home-Bildschirm). Das Symbol der iPhone-App (Window) ist nicht Teil dieses Repos.
 - Riesgos o decisiones que necesitan a Gari: auf dem iPhone weiße Ecken statt keinem Grund (geht bei iOS nicht anders).
-- PR: (siehe Merge)
+- PR: #383
 
 ---
 
