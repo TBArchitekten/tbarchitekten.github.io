@@ -17,6 +17,18 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-21 · Pages: der Start läuft weiter, wenn der Film nicht von selbst spielt · Claude
+- Qué cambió y por qué: Beim Durchsehen von #380 gefunden: lehnt der Browser das Abspielen ab (Safari mit «Nie automatisch abspielen», iPad im Stromsparmodus, auch stumm) oder lädt der Film nicht, wartete der Lauf auf dem Standbild bis zur Länge des Films und einer Minute (ohne bekannte Länge drei Minuten). Jetzt steht der Film dann wie ein Bild 6 Sekunden da, danach das nächste Stück. Am Telefon (Stücke untereinander) ändert sich nichts: dort bleibt das Standbild.
+- Archivos: `pages/pages.js` (`startLauf`: `spiel` mit Rückruf, `alsBild`, `error` des Films), `pages/index.html` (js v19), `tests/browser/office-pages.chromium.mjs`, `docs/PAGES.md`.
+- Base de datos: ninguna.
+- Deploy de funciones: ninguno.
+- Cómo se probó: neuer Browser-Test mit abgelehntem `play()`: der Lauf geht nach rund 6 s zum nächsten Stück, der Film gilt nicht als laufend; ohne die Änderung schlägt der Test fehl (Zeitüberschreitung). `node --test tests/*.test.cjs tests/*.test.mjs` und `tests/browser/office-pages.chromium.mjs`.
+- Quedó pendiente o sin probar: auf einem echten iPad im Stromsparmodus.
+- Riesgos o decisiones que necesitan a Gari: ninguno.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-21 · Pages: Präsentationen und Studie in voller Bildqualität (nur Daten) · Claude
 - Qué cambió y por qué: Edgar Martínez, 21.12.2026: «¿Le has bajado la calidad al documento de pdf que está en la sección de Dokumente? por ejemplo el de Reichenau.» Ja: beim Einspielen am 17./18.12. wurden die großen Bilder der PDFs auf 2000 px (JPEG 80) verkleinert, damit die Dateien unter der Grenze beim Hochladen blieben; vergrößert sah man das. Jetzt drei PDFs neu aus den Originalen: Bilder in ihrer eigenen Auflösung (höchstens 3600 px, JPEG 88), linearisiert. Studie 27 → 45 MB, Präsentation des Vorentwurfs 18 → 30 MB, Zwischenpräsentation 24 → 49 MB (Originale 242, 196 und 120 MB). Im Vergleich bei 200 dpi kaum vom Original zu unterscheiden.
   - Weg: einmaliger Schlüssel für `pages-import` (30 Minuten, nach dem Hochladen geschlossen), drei neue Dateien im selben Ordner «Pages» des Desktops (`minds_work_files`, `metadata.ersetzt` nennt die vorige), `office_pages_medien.datei_id` auf die neuen. Den Speicherort der vorhandenen Datei zu ändern verbietet `office_desktop_file_guard` (gewollt); die vorigen Dateien bleiben, umbenannt in «… (komprimiert).pdf», nichts gelöscht.

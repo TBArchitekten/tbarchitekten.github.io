@@ -332,10 +332,12 @@ function startLauf(w){
   const offen=()=>!!document.querySelector('dialog[open]');
   const zuSehen=()=>w.isConnected&&!$('#v-start').classList.contains('hidden')&&!document.hidden;
   const laeuft=()=>!aus&&quer&&!still&&!angehalten&&!ruht&&zuSehen()&&!offen()&&stuecke.length>0;
-  const spiel=v=>{v.muted=true;const p=v.play();if(p?.catch)p.catch(()=>{})};
+  // blockiert: der Browser spielt nicht von selbst ab (Safari «Nie automatisch abspielen», iPad im Stromsparmodus)
+  const spiel=(v,blockiert)=>{v.muted=true;const p=v.play();if(p?.catch)p.catch(()=>blockiert?.())};
   const anzeigen=v=>v.closest('.wand-stueck')?.classList.toggle('laeuft',!v.paused);
   filme.forEach(v=>{v.addEventListener('playing',()=>anzeigen(v));v.addEventListener('pause',()=>anzeigen(v));
-    v.addEventListener('ended',()=>{if(laeuft()&&stuecke[idx]?.contains(v))weiter()})});
+    v.addEventListener('ended',()=>{if(laeuft()&&stuecke[idx]?.contains(v))weiter()});
+    v.addEventListener('error',()=>{if(laeuft()&&stuecke[idx]?.contains(v))alsBild()})});
   // Am Telefon und bei nur einem Stück: der Film in Schleife, solange er zu sehen ist.
   const schleife=!quer||stuecke.length===1;
   filme.forEach(v=>{v.loop=schleife});
@@ -352,12 +354,14 @@ function startLauf(w){
     clearTimeout(timer);if(!laeuft()||schleife)return;
     const v=stuecke[idx]?.querySelector('video');
     filme.forEach(f=>{if(f!==v&&!f.paused)f.pause()});
-    if(v){if(v.ended||v.currentTime>0&&v.paused)v.currentTime=0;spiel(v);
+    if(v){if(v.ended||v.currentTime>0&&v.paused)v.currentTime=0;spiel(v,alsBild);
       // Sicherung, falls «ended» ausbleibt (Netz): höchstens Länge des Films und eine Minute.
       const d=Number.isFinite(v.duration)&&v.duration>0?v.duration:120;timer=setTimeout(weiter,(d+60)*1000)}
     else timer=setTimeout(weiter,LAUF_BILD);
   }
   function weiter(){if(!laeuft())return;geheZu((idx+1)%stuecke.length);takt()}
+  // Spielt der Film nicht (blockiert oder Fehler), steht er wie ein Bild da: das Standbild, nach 6 Sekunden das nächste Stück.
+  function alsBild(){if(!laeuft())return;clearTimeout(timer);timer=setTimeout(weiter,LAUF_BILD)}
   const bedient=()=>{if(aus||!quer||still)return;ruht=true;clearTimeout(timer);clearTimeout(ruheTimer);
     ruheTimer=setTimeout(()=>{ruht=false;idx=sichtbar();takt()},LAUF_RUHE)};
   const evt=['pointerdown','wheel','keydown','touchstart'];
