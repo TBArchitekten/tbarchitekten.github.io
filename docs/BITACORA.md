@@ -17,6 +17,20 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-21 · Pages: Präsentationen und Studie in voller Bildqualität (nur Daten) · Claude
+- Qué cambió y por qué: Edgar Martínez, 21.12.2026: «¿Le has bajado la calidad al documento de pdf que está en la sección de Dokumente? por ejemplo el de Reichenau.» Ja: beim Einspielen am 17./18.12. wurden die großen Bilder der PDFs auf 2000 px (JPEG 80) verkleinert, damit die Dateien unter der Grenze beim Hochladen blieben; vergrößert sah man das. Jetzt drei PDFs neu aus den Originalen: Bilder in ihrer eigenen Auflösung (höchstens 3600 px, JPEG 88), linearisiert. Studie 27 → 45 MB, Präsentation des Vorentwurfs 18 → 30 MB, Zwischenpräsentation 24 → 49 MB (Originale 242, 196 und 120 MB). Im Vergleich bei 200 dpi kaum vom Original zu unterscheiden.
+  - Weg: einmaliger Schlüssel für `pages-import` (30 Minuten, nach dem Hochladen geschlossen), drei neue Dateien im selben Ordner «Pages» des Desktops (`minds_work_files`, `metadata.ersetzt` nennt die vorige), `office_pages_medien.datei_id` auf die neuen. Den Speicherort der vorhandenen Datei zu ändern verbietet `office_desktop_file_guard` (gewollt); die vorigen Dateien bleiben, umbenannt in «… (komprimiert).pdf», nichts gelöscht.
+  - In Produktion geprüft: die Präsentation (45 Seiten) und die Zwischenpräsentation (53 Seiten) öffnen im Betrachter der Seite, auch aus dem Verlauf; «Zum Planstand» beim Zwischenstand zeigt dessen 7 Pläne.
+- Archivos: `docs/PAGES.md`, `docs/BITACORA.md`.
+- Base de datos: ninguna migración; Daten (drei neue Zeilen in `minds_work_files`, drei umbenannt, drei Verweise in `office_pages_medien`, ein Schlüssel in `office_pages_import_schluessel` angelegt und geschlossen).
+- Deploy de funciones: ninguno.
+- Cómo se probó: Größe der Dateien im Speicher gegen die lokalen geprüft; Seiten 1 der Studie bei 200 dpi verglichen (Original, verkleinert, neu); in Produktion geöffnet.
+- Quedó pendiente o sin probar: wie schnell die 49 MB am Telefon über Mobilfunk kommen. Das Wissen des Projekts liest die neuen Dateien nicht ein (Status «stored»); es hat den Inhalt aus den vorigen.
+- Riesgos o decisiones que necesitan a Gari: ob die verkleinerten Dateien im Ordner «Pages» bleiben sollen (Löschen nur mit seinem OK).
+- PR: #381
+
+---
+
 ### 2026-12-21 · Pages: Start nur Film und Visualisierungen, läuft von selbst; PDFs in der Seite; Pläne und Bilder über die ganze Fläche; Präsentation im Verlauf · Claude
 - Qué cambió y por qué: Edgar Martínez, 21.12.2026, 15:21–15:34, nach der Durchsicht in Produktion («ha mejorado mucho! … Ahora hagamos los siguientes ajustes»):
   - Start («En el Landing solo quiero Visualisierungen (y el vídeo) pero no quiero Grundrisse ni planos de ningún tipo», «que empiece con el vídeo», «que cada cierta cantidad de segundos se vayan cambiando … para que uno lo pueda dejar corriendo», «que esté corriendo por default el film»): die Wand zeigt zuerst den Film, dann die Startbilder; keine Pläne mehr. Der Film läuft stumm im Rahmen bis zum Ende (Browser spielen von selbst nur stumm ab), dann alle 6 s das nächste Bild, am Ende von vorn. Scrollen, Ziehen oder eine Taste halten den Lauf an, nach 12 s Ruhe geht er weiter; «Pause»/«Abspielen» unten rechts. Kein Lauf bei «Bewegung reduzieren» oder «Datensparen», im Bearbeiten, bei offenem Vollbild oder verdeckter Seite. Am Telefon läuft der Film in Schleife, sobald er zu sehen ist. Ein Klick zeigt den Film groß mit Ton, an derselben Stelle.
