@@ -18,7 +18,7 @@
     (function(){var q=new URLSearchParams(location.search);if(q.get('vorschau'))location.replace('vorschau.html'+location.search+location.hash)})();
   </script>
   <link rel="stylesheet" href="../shared/minds-design-tokens.css?v=5">
-  <link rel="stylesheet" href="pages.css?v=7">
+  <link rel="stylesheet" href="pages.css?v=8">
 </head>
 <body>
 <!-- Pages (17.12.2026): die Inhalte liegen im Office; das Büro meldet sich mit dem Konto des Office an, Bauherrschaft
@@ -90,6 +90,7 @@
     </section>
     <section id="v-modell" class="hidden ansicht"><div id="modell"></div></section>
     <section id="v-termine" class="hidden ansicht"><div id="termine"></div></section>
+    <section id="v-entscheidungen" class="hidden ansicht"><div id="entscheidungen" class="lesbar"></div></section>
     <section id="v-kosten" class="hidden ansicht"><div id="kosten" class="lesbar"></div></section>
     <section id="v-verlauf" class="hidden ansicht"><div id="verlauf" class="lesbar"></div></section>
     <section id="v-dokumente" class="hidden ansicht"><div id="dokumente"></div></section>
@@ -115,6 +116,7 @@
 <script src="../shared/supabase-client.js?v=office4"></script>
 <script src="../kosten-rechnen.js?v=office6"></script>
 <script src="../projekt-hub-kern.js?v=office4"></script>
-<script src="pages.js?v=13"></script>
+<script src="../projektdokumente-kern.js?v=office7"></script>
+<script src="pages.js?v=14"></script>
 </body>
 </html>

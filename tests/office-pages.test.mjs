@@ -4,7 +4,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {sichtbar,bereichAn,filtern,termineAus,dateiFreigegeben,kleinPfad,downloadName,startbilderAus} from '../supabase/functions/pages-tuer/logik.mjs';
+import {createRequire} from 'node:module';
+import {sichtbar,bereichAn,filtern,termineAus,dateiFreigegeben,kleinPfad,downloadName,startbilderAus,entscheidungenAus,wahlPruefen,wahlEintrag,belegText,
+  BEREICHE,NUR_EINGESCHALTET} from '../supabase/functions/pages-tuer/logik.mjs';
 import {pfadErlaubt,pruefePfade,schluesselForm,sha256Hex} from '../supabase/functions/pages-import/core.mjs';
 
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
@@ -121,7 +123,7 @@ test('Migration der Startbilder: nur eine Spalte ergänzt, höchstens zwölf; di
 test('Seite: Gestaltung aus den Tokens, nur öffentliche Schlüssel, Anmeldung nach Adresse, Kosten nur freigegeben',()=>{
   const html=read('pages/index.html'),js=read('pages/pages.js'),css=read('pages/pages.css'),tuer=read('supabase/functions/pages-tuer/index.ts');
   assert.match(html,/<link rel="stylesheet" href="\.\.\/shared\/minds-design-tokens\.css\?v=\d+">\n  <link rel="stylesheet" href="pages\.css\?v=\d+">/);
-  assert.match(html,/<script src="\.\.\/office-config\.js\?v=1"><\/script>\n<script src="\.\.\/shared\/supabase-client\.js\?v=office4"><\/script>\n<script src="\.\.\/kosten-rechnen\.js\?v=office6"><\/script>\n<script src="\.\.\/projekt-hub-kern\.js\?v=office4"><\/script>\n<script src="pages\.js\?v=\d+"><\/script>/);
+  assert.match(html,/<script src="\.\.\/office-config\.js\?v=1"><\/script>\n<script src="\.\.\/shared\/supabase-client\.js\?v=office4"><\/script>\n<script src="\.\.\/kosten-rechnen\.js\?v=office6"><\/script>\n<script src="\.\.\/projekt-hub-kern\.js\?v=office4"><\/script>\n<script src="\.\.\/projektdokumente-kern\.js\?v=office7"><\/script>\n<script src="pages\.js\?v=\d+"><\/script>/);
   // Büro mit dem Client des Office: in der iPhone-App die Sitzung der App über die Brücke, nie von Pages abgemeldet
   assert.match(js,/const office=window\.MINDS_SUPABASE\|\|window\.supabase\.createClient\(CFG\.url,CFG\.key,\{auth:auth\(CFG\.storageKey\)\}\);\nconst BRUECKE=!!window\.WINDOW_NATIVE\?\.available;/);
   assert.match(js,/\$\('#abmelden'\)\.addEventListener\('click',async\(\)=>\{if\(BRUECKE&&konto\?\.art==='office'\)return;/);
@@ -212,3 +214,101 @@ test('Planstand in die Liste «Ausgaben»: Empfänger aus der Sichtbarkeit, kein
     assert.ok(!HK||HK);
   });
 });
+
+// Entscheidungen in Pages (Gari, 21.12.2026, 06:04: «la Bauherrschaft ve solo las decisiones «vorgelegt», con la
+// pregunta, las variantes con sus Belege, la recomendación y el plazo; el interruptor viene apagado; el cliente puede
+// marcar lo que prefiere («Bauherr wählt B am …»), pero «entschieden» siempre lo pone la Projektleitung»).
+const DOKS=[{id:'d1',project_id:'p1',art:'entscheidungsliste'},{id:'d2',project_id:'p1',art:'klaerungsliste'}];
+const EZ=(id,nr,status,extra={})=>({id,dokument_id:'d1',nr,daten:{status,thema:'Bodenbelag '+nr,frage:'Welcher Belag im Wohnen?',bis:'2027-01-15',
+  vorgelegt_am:'2026-12-20',empfehlung:'B',begruendung:'Robuster bei Fußbodenheizung',herkunft:'Klärungsliste K-4',anlass:'Notiz nur fürs Büro',
+  annahme:'Bis zur Entscheidung Variante A',fundstelle:'Protokoll 3',_romy:['frage'],
+  optionen:[{id:'A',text:'Parkett',produkt:'Eiche geölt',kennwert:'180 €/m²',kennwert_quelle:'Kostenberechnung Fremdprojekt, Zeile 12',kennwert_beleg:'BKI 2024',
+      menge:'100 m²',menge_quelle:'Kostenberechnung, Zeile 4',menge_beleg:'Kostenberechnung',kobe_ref:'pos-1',produkt_id:'prod-1',kosten:'Basis'},
+    {id:'B',text:'Terrazzo',kennwert:'320 €/m²',menge:'100 m²',quelle:'Angebot vom 01.12.',termine:'+3 Wochen'},{id:'C',text:'  '}],...extra}});
+const EZEILEN=[EZ('z1',1,'vorgelegt'),EZ('z2',2,'vorbereitet'),EZ('z3',3,'entschieden',{entscheidung:'B: Terrazzo',entscheider:'Bauherrschaft',entschieden_am:'2026-12-01'}),
+  {...EZ('z4',4,'vorgelegt'),dokument_id:'d2'}];
+const EWAHLEN=[{zeile_id:'z1',variante:'A',variante_text:'Parkett',wer:'Frau Muster',am:'2026-12-20T10:00:00Z'},
+  {zeile_id:'z1',variante:'B',variante_text:'Terrazzo',wer:'Herr Muster',am:'2026-12-21T09:00:00Z'}];
+
+test('Entscheidungen: Schalter aus, bis man ihn einschaltet; nur «vorgelegt», nur Bauherrschaft und Büro; nie Fundstellen oder Internes',()=>{
+  assert.ok(BEREICHE.includes('entscheidungen')&&NUR_EINGESCHALTET.has('entscheidungen')&&NUR_EINGESCHALTET.has('kosten'));
+  assert.equal(bereichAn({bereiche:{}},'entscheidungen','bauherr'),false,'aus, bis man ihn einschaltet');
+  assert.equal(bereichAn({bereiche:{entscheidungen:true}},'entscheidungen','bauherr'),true);
+  assert.deepEqual(entscheidungenAus({sicht:'bauherr',seite:{bereiche:{}},dokumente:DOKS,zeilen:EZEILEN,wahlen:EWAHLEN}),[]);
+  const an={bereiche:{entscheidungen:true}};
+  assert.deepEqual(entscheidungenAus({sicht:'fachplanung',seite:an,dokumente:DOKS,zeilen:EZEILEN,wahlen:EWAHLEN}),[],'die Fachplanung sieht keine');
+  const l=entscheidungenAus({sicht:'bauherr',seite:an,dokumente:DOKS,zeilen:EZEILEN,wahlen:EWAHLEN});
+  assert.deepEqual(l.map(e=>e.nr),['E-01'],'nur vorgelegt und nur aus der Entscheidungsliste');
+  const e=l[0];
+  assert.equal(e.thema,'Bodenbelag 1');assert.equal(e.frage,'Welcher Belag im Wohnen?');assert.equal(e.bis,'2027-01-15');
+  assert.equal(e.empfehlung,'B');assert.equal(e.begruendung,'Robuster bei Fußbodenheizung');
+  assert.deepEqual(e.optionen.map(o=>o.id),['A','B'],'eine Variante ohne Text fällt weg');
+  assert.equal(e.optionen[0].beleg,'Kennwert: BKI 2024; Menge: Kostenberechnung');
+  assert.equal(e.optionen[1].beleg,'Angebot vom 01.12.');assert.equal(e.optionen[1].termine,'+3 Wochen');
+  assert.deepEqual(e.wahl,{variante:'B',text:'Terrazzo',wer:'Herr Muster',am:'2026-12-21T09:00:00Z'},'die neueste Wahl gilt');
+  const json=JSON.stringify(l);
+  for(const x of ['kennwert_quelle','menge_quelle','Fremdprojekt','Zeile','kobe_ref','pos-1','produkt_id','prod-1','herkunft','Klärungsliste','anlass',
+    'Notiz nur','annahme','fundstelle','Protokoll','_romy','entscheider','entschieden'])assert.ok(!json.includes(x),'nicht ausgeben: '+x);
+  // Das Büro sieht dieselben Karten, auch solange der Bereich für die Bauherrschaft aus ist.
+  assert.deepEqual(entscheidungenAus({sicht:'buero',seite:{bereiche:{}},dokumente:DOKS,zeilen:EZEILEN,wahlen:EWAHLEN}).map(x=>x.id),['z1']);
+});
+
+test('Entscheidungen: wählen darf nur die Bauherrschaft, nur eine Variante einer vorgelegten Entscheidung dieses Projekts',()=>{
+  const zeile=EZ('z1',1,'vorgelegt'),dok=DOKS[0],an={bereiche:{entscheidungen:true}};
+  const ok={sicht:'bauherr',seite:an,dokument:dok,zeile,projekt:'p1',variante:'B'};
+  assert.equal(wahlPruefen(ok),null);
+  assert.equal(wahlPruefen({...ok,sicht:'fachplanung'}),'not_allowed');
+  assert.equal(wahlPruefen({...ok,sicht:'buero'}),'not_allowed','das Büro trägt im Office ein, nicht in Pages');
+  assert.equal(wahlPruefen({...ok,sicht:'buero_lesen'}),'not_allowed');
+  assert.equal(wahlPruefen({...ok,seite:{bereiche:{}}}),'not_found','Bereich aus');
+  assert.equal(wahlPruefen({...ok,projekt:'p2'}),'not_found','Zeile eines anderen Projekts');
+  assert.equal(wahlPruefen({...ok,dokument:{...dok,art:'klaerungsliste'}}),'not_found');
+  assert.equal(wahlPruefen({...ok,dokument:{...dok,id:'d9'}}),'not_found','Dokument passt nicht zur Zeile');
+  assert.equal(wahlPruefen({...ok,zeile:null}),'not_found');
+  for(const st of ['vorbereitet','entschieden','vertagt','entfällt'])assert.equal(wahlPruefen({...ok,zeile:{...zeile,daten:{...zeile.daten,status:st}}}),'not_open',st);
+  assert.equal(wahlPruefen({...ok,variante:'C'}),'invalid_option','Variante ohne Text');
+  assert.equal(wahlPruefen({...ok,variante:'Z'}),'invalid_option');
+  assert.equal(wahlPruefen({...ok,variante:'A'.repeat(21)}),'invalid_option');
+  assert.deepEqual(wahlEintrag({zeile,variante:'A',wer:'  Frau Muster '}),{variante:'A',variante_text:'Parkett · Eiche geölt',wer:'Frau Muster'});
+  assert.deepEqual(wahlEintrag({zeile,variante:'B',wer:''}),{variante:'B',variante_text:'Terrazzo',wer:'Bauherrschaft'});
+});
+
+test('Entscheidungen: Beleg wie in der Entscheidungsvorlage (Kern der Projektdokumente)',()=>{
+  const PK=createRequire(import.meta.url)('../projektdokumente-kern.js');
+  for(const o of [{},{kennwert_beleg:'BKI'},{menge_beleg:'KB'},{quelle:'Angebot'},{kennwert_beleg:' a ',menge_beleg:' b ',quelle:' c ',kennwert_quelle:'X',menge_quelle:'Y'}])
+    assert.equal(belegText(o),PK.belegText(o),JSON.stringify(o));
+});
+
+test('Entscheidungen: eigene Tabelle der Wahlen mit RLS, schreiben nur die Tür, die Entscheidungsliste bleibt unberührt',()=>{
+  const m=read('supabase/migrations/20261221080000_office_pages_wahlen.sql'),ohne=m.replace(/--.*$/gm,'');
+  assert.match(m,/alter table public\.office_pages_wahlen enable row level security;/);
+  assert.match(m,/for select to authenticated\s+using \(\(select private\.office_project_team_has_access\(project_id\)\) or \(select private\.office_leads_project\(project_id\)\)\)/);
+  assert.match(m,/revoke all on public\.office_pages_wahlen from public, anon, authenticated;\ngrant select on public\.office_pages_wahlen to authenticated;/);
+  assert.doesNotMatch(ohne,/for (insert|update|delete|all) to/,'keine Schreibrechte für Konten');
+  assert.doesNotMatch(ohne,/\b(drop|truncate)\b|delete from|alter table public\.office_projektdokument/i,'nichts Zerstörendes, die Listen bleiben unberührt');
+  assert.match(m,/d\.project_id = new\.project_id and d\.art = 'entscheidungsliste'/);
+  assert.match(m,/perform private\.office_ereignis\(new\.project_id, 'liste', 'geaendert'/);
+  assert.match(m,/exception when others then\n    raise warning 'office_ereignis_pages_wahl: %', sqlerrm;/,'ein Fehler beim Ereignis hält die Wahl nie auf');
+  const tuer=read('supabase/functions/pages-tuer/index.ts');
+  assert.match(tuer,/if\(k\.art!=="pages"\)return \{status:403,body:\{error:"not_allowed"\}\};/,'nur Konten von Pages wählen');
+  assert.match(tuer,/const fehler=wahlPruefen\(\{sicht:zugang\.sicht,seite:se,dokument:d,zeile:z,projekt:pid,variante\}\);/);
+  assert.match(tuer,/db\.from\("office_pages_wahlen"\)\.insert\(\{project_id:pid,zeile_id:zeileId,\.\.\.eintrag\}\)/);
+  assert.doesNotMatch(tuer,/from\("office_projektdokument(e|_zeilen)"\)[^;]*\.(update|insert|upsert|delete)\(/,'die Tür ändert die Entscheidungsliste nie');
+  assert.match(tuer,/\.eq\("daten->>status","vorgelegt"\)/);
+  assert.match(tuer,/q\.searchParams\.set\("select","audience,name,display_name,projects\(office_project_id,status\)"\);/);
+});
+
+test('Entscheidungen: Seite mit eigenem Bereich, Wahl mit Rückfrage; im Office «Bauherr wählt B am …» und vorbelegter Dialog',()=>{
+  const js=read('pages/pages.js'),html=read('pages/index.html'),pd=read('projektdokumente.js');
+  assert.match(js,/\['termine','Termine'\],\['entscheidungen','Entscheidungen'\],\['kosten','Kosten'\]/);
+  assert.match(js,/const NUR_EIN=\['kosten','entscheidungen'\];/);
+  assert.match(js,/entscheidungen:sicht==='bauherr'&&an\('entscheidungen'\)\?\(roh\.entscheidungen\|\|\[\]\):\[\],/,'Vorschau wie die Tür: nur die Bauherrschaft');
+  assert.match(js,/await tuer\('waehlen',\{projekt:projektId,zeile:zid,variante:vid\}\)/);
+  assert.match(js,/Ihre Wahl geht an das Büro\. Verbindlich wird die Entscheidung, wenn die Projektleitung sie einträgt/);
+  assert.match(js,/'Bauherr wählt'/);
+  assert.match(html,/<section id="v-entscheidungen" class="hidden ansicht"><div id="entscheidungen" class="lesbar"><\/div><\/section>/);
+  assert.match(pd,/sb\.from\('office_pages_wahlen'\)\.select\('zeile_id,variante,variante_text,wer,am'\)/);
+  assert.match(pd,/const t='Bauherr wählt '\+w\.variante\+' am '\+K\.datumLang/);
+  assert.match(pd,/'Bauherrschaft \(Wahl in Pages'/,'der Dialog schlägt die Wahl vor; speichern muss die Projektleitung');
+});
+

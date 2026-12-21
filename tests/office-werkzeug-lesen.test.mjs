@@ -204,7 +204,10 @@ test('Produkte, Hersteller, Mustermappe und Pages: was im Projekt verwendet, ang
       { id: 'm1', dokument_id: 'd1', nr: 3, daten: { form: 'mustermappe', titel: 'Mustermappe Bodenbeläge', themenpaket: 'Bodenbeläge', status: 'vorgelegt', punkte: ['e1', 'e2'] } }],
     office_pages_seiten: [{ project_id: P, titel: 'Haus Test', bereiche: { kosten: false, modell: false }, terminplan_id: 'i1', updated_at: '2026-12-17' }],
     office_pages_staende: [{ project_id: P, titel: 'Vorentwurf', art: 'praesentation', datum: '2026-09-22', fuer_bauherr: true, fuer_fachplanung: false, veroeffentlicht: true }],
-    office_pages_kosten: [], office_pages_verlauf: [], office_pages_medien: [{ project_id: P, veroeffentlicht: true }, { project_id: P, veroeffentlicht: false }], office_pages_plaene: [{ project_id: P, id: 'pl1' }] };
+    office_pages_kosten: [], office_pages_verlauf: [], office_pages_medien: [{ project_id: P, veroeffentlicht: true }, { project_id: P, veroeffentlicht: false }], office_pages_plaene: [{ project_id: P, id: 'pl1' }],
+    // Wahl der Bauherrschaft in Pages (21.12.2026): die neueste je Entscheidung; sie ist nur eine Rückmeldung.
+    office_pages_wahlen: [{ project_id: P, zeile_id: 'e2', variante: 'A', am: '2026-12-21T08:00:00Z', wer: 'Frau Muster' },
+      { project_id: P, zeile_id: 'e2', variante: 'B', am: '2026-12-20T08:00:00Z', wer: 'Frau Muster' }] };
   const sb = fakeSb(db);
   const pr = await W.werkzeugLesen(sb, { werkzeug: 'produkte', project: 'T-01' }, deps);
   assert.deepEqual(pr.produkte, [{ code: 'BO-01', produkt: 'Eiche Landhausdiele', hersteller: 'Muster-Parkett', kategorie: 'Bodenbelag', status: 'geplant', raeume: 'Flure', menge: '120', einheit: 'm²',
@@ -228,6 +231,9 @@ test('Produkte, Hersteller, Mustermappe und Pages: was im Projekt verwendet, ang
   assert.equal(pg.seite.terminplan_verbunden, true);
   assert.deepEqual(pg.planstaende, [{ titel: 'Vorentwurf', art: 'praesentation', datum: '2026-09-22', sichtbar_fuer: 'Bauherrschaft' }]);
   assert.deepEqual(pg.medien, { gesamt: 2, veroeffentlicht: 1 });
+  assert.equal(pg.seite.bereiche.entscheidungen, false, 'Entscheidungen nur, wenn eingeschaltet');
+  assert.deepEqual(pg.wahlen_der_bauherrschaft, [{ entscheidung: 'E-05', thema: 'Boden Bäder', gewaehlt: 'A', am: '2026-12-21', status_in_der_liste: 'offen' }]);
+  assert.doesNotMatch(JSON.stringify(pg), /Frau Muster/, 'ohne Namen der Bauherrschaft');
 });
 
 test('Controlling: nur mit Zugang (RLS), Honorar, Leistungsstand und Zahlungen; nie Sätze, Gehälter oder Stunden', async () => {

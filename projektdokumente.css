@@ -908,3 +908,7 @@ tr.la-weg-markiert>td:not(.pd-check){text-decoration:line-through;text-decoratio
 .la-chip button:hover{background:var(--m-blue-soft-hover)}
 .la-fuss{font-size:11px;margin:6px 0 0;color:var(--m-ink-soft)}
 @media print{.la-assistent{display:none!important}}
+/* Wahl der Bauherrschaft in Pages (21.12.2026): Marke in der Zeile, Satz im Detail und im Dialog */
+.pd-wahl{display:inline-block;margin-left:6px;padding:0 7px;border-radius:var(--m-radius-pill);background:var(--m-success-soft);color:var(--m-success);font-size:12px;font-weight:600;white-space:nowrap}
+.pd-wahl-text{margin:4px 0 8px;color:var(--m-success);font-weight:600}.pd-wahl-text .meta{font-weight:400}
+

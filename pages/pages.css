@@ -47,7 +47,12 @@ label.f{display:block;font-size:var(--m-size-meta);color:var(--m-ink-soft);margi
 .projekt-menue button:hover,.projekt-menue a:hover{background:var(--m-fill)}
 .projekt-menue [aria-current=true]{color:var(--m-blue);font-weight:600}
 .projekt-menue .projekt-chip{display:grid}
-.nav{flex:1;display:flex;justify-content:flex-end;gap:2px;overflow-x:auto;scrollbar-width:none}
+/* Rechtsbündig, solange Platz ist (Rand links «auto»); reicht er nicht, beginnt die Reihe links und lässt sich wischen.
+   Mit justify-content:flex-end fielen die ersten Bereiche links heraus und waren nicht erreichbar (21.12.2026). */
+.nav{flex:1;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+.nav>.nav-item:first-child{margin-left:auto}
+/* Zu wenig Platz (navPasst in pages.js): nur Symbole, der Name steht im Titel. */
+.nav.kompakt .nav-label{display:none}.nav.kompakt .nav-icon{display:grid}.nav.kompakt .nav-item{padding:0 9px}
 .nav::-webkit-scrollbar{display:none}
 .nav-item{display:flex;align-items:center;gap:10px;flex:none;min-height:40px;padding:0 10px;border:0;border-radius:0;background:transparent;color:var(--m-ink-soft);font-size:14px;font-weight:500;line-height:1.2;text-decoration:none;text-align:left;white-space:nowrap;cursor:pointer}
 .nav-item:hover{color:var(--m-ink)}
@@ -79,7 +84,7 @@ label.f{display:block;font-size:var(--m-size-meta);color:var(--m-ink-soft);margi
   .projekt-knopf{min-height:40px;padding:0 4px}
   .projekt-chip{display:grid}
   :is(.projekt-text,.projekt-pfeil){display:none!important}
-  .nav{justify-content:flex-start}
+  .nav>.nav-item:first-child{margin-left:0}
   .leiste-unten{display:none;position:absolute;right:6px;top:calc(100% + 4px);flex-direction:column;align-items:stretch;width:min(290px,calc(100vw - 12px));margin:0;padding:8px;background:var(--m-paper);border:1px solid var(--m-border);border-radius:var(--m-radius-card);box-shadow:var(--m-shadow-float)}
   .leiste.mehr-offen .leiste-unten{display:flex}
   .leiste-unten .nav-item{min-height:40px;padding:6px 10px;border-radius:8px}
@@ -256,7 +261,7 @@ dialog.gross .leiste-film button{background:color-mix(in srgb,var(--m-paper) 14%
    Projekt (das übernimmt das Office). Breit: Ansicht, Bearbeiten und «Eigenes Fenster» rechts in der Zeile; schmal unter «⋯». */
 body.eingebettet .leiste{min-height:0;padding:6px 8px}
 body.eingebettet :is(.marke-kopf,.projekt,.leiste-fuss,.unten-projekt){display:none!important}
-body.eingebettet .nav{justify-content:flex-start}
+body.eingebettet .nav>.nav-item:first-child{margin-left:0}
 body.eingebettet .nav .nav-item[aria-current=page]{color:var(--m-blue);box-shadow:inset 0 -2px 0 var(--m-blue);font-weight:600}
 body.eingebettet .pl-liste{top:62px;max-height:calc(100vh - 74px)}
 body.eingebettet .pl-buehne{height:calc(100vh - 200px)}
@@ -266,3 +271,14 @@ body.eingebettet.auf-start .leiste .nav{visibility:visible}
 /* Vorschläge aus dem Office für den Verlauf (21.12.2026) */
 .vorschlaege{display:grid;gap:8px;max-height:50vh;overflow:auto;margin:10px 0}
 .vz{display:flex;gap:8px;align-items:flex-start;font-size:14px}.vz input{margin-top:3px}
+
+/* Entscheidungen (21.12.2026): Karten mit Varianten nebeneinander, die Wahl der Bauherrschaft markiert */
+.ev{margin-bottom:16px}.ev h3{font-size:18px;margin:8px 0 4px}.ev-frage{color:var(--m-ink-soft);margin-bottom:10px}
+.ev-varianten{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:12px 0}
+.ev-variante{border:1px solid var(--m-border);border-radius:var(--m-radius-control);padding:12px;display:flex;flex-direction:column;gap:6px}
+.ev-variante.gewaehlt{border-color:var(--m-success);box-shadow:inset 0 0 0 1px var(--m-success)}
+.ev-variante button{margin-top:auto;align-self:flex-start}
+.ev-betrag{font-variant-numeric:tabular-nums}.ev-folgen{list-style:none;padding:0;margin:0;display:grid;gap:2px;font-size:15px}
+.ev-beleg{font-size:13px}.ev-empfehlung{background:var(--m-blue-wash);border-radius:var(--m-radius-control);padding:10px 12px;margin-top:4px}
+.ev-empfehlung p{margin-top:4px}.ev-wahl{margin-top:10px;font-weight:600;color:var(--m-success)}
+

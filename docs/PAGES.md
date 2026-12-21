@@ -23,6 +23,8 @@ Gari, 17.12.2026: «hazlo como tú propones» zum Konzept «eine Tür» (Konzept
   - der Bereich «Kosten» erscheint nur, wenn er eingeschaltet ist; für die Fachplanung ist er aus;
   - was in der Kostenberechnung des Office in Arbeit ist, erscheint erst nach der Freigabe;
   - seit 21.12.2026 «Aus der Kostenberechnung» (im Bearbeiten unter «Kosten»): eine Kostenberechnung des Projekts und ein Stand wählen, oder «Jetzt festhalten» (legt dort zuerst die Fassung «Freigabe für Pages · …» an). Der Eintrag trägt die Fassung (`kosten_version_id`) und die Summen je Kostengruppe der 1. Ebene, netto und brutto mit der Umsatzsteuer der Kostenberechnung; offene Positionen zählen nicht mit und stehen im Dialog (und als Vorschlag in der Notiz). Ein PDF ist dann nicht nötig.
+- **Entscheidungen** (seit 21.12.2026): eigener Abschnitt unten, «Entscheidungen für die Bauherrschaft».
+- **Kopfleiste:** reicht der Platz nicht (das Büro hat mehr Bereiche), zeigt sie nur die Symbole mit dem Namen als Titel; vorher fielen links Bereiche heraus.
 - **Modell:** Platz für ein IFC-Modell; der Betrachter folgt mit dem ersten IFC. Bilder aus D5 stehen unter Bilder.
 - **Einspielen durch Claude:** die Funktion `pages-import` arbeitet mit einem einmaligen Schlüssel. In `office_pages_import_schluessel` steht nur sein Hash mit Ablauf, Besitzer und Projekten. Sie gibt nur Adressen zum Hochladen in den Desktop dieser Projekte aus.
 - **Die bisherige Seite** (`pages/alt.html`, Daten im Projekt von Pages) bleibt erreichbar. Der Inhalt von Bernried ist seit 17.12.2026 im Office (Vorabzug 01 mit 9 Plänen, Dokumente, Visualisierungen, Verlauf, Rundgang). Wer auf `/pages/` nur Projekte ohne Seite im Office hat, kommt nach der Anmeldung gleich dorthin.
@@ -39,10 +41,21 @@ Aufbau der Seite (Gari, 17.12.2026, 14:59: «El Menú de Office es mucho mejor �
 - Kontakt: das Büro, die Geschäftsführung (`kontakt.buero.leitung`, Gari 17.12.2026; kommt mit «Seite anlegen» auf jede neue Seite) und die Personen des Projekts.
 
 Technik:
-- Migrationen `supabase/migrations/20261217131500_office_pages_im_office.sql`, `20261217141500_office_pages_kosten.sql` und `20261217150000_office_pages_startbilder.sql` (jede Tabelle mit RLS über `private.office_*`).
+- Migrationen `supabase/migrations/20261217131500_office_pages_im_office.sql`, `20261217141500_office_pages_kosten.sql`, `20261217150000_office_pages_startbilder.sql` und `20261221080000_office_pages_wahlen.sql` (jede Tabelle mit RLS über `private.office_*`).
 - Funktionen `supabase/functions/pages-tuer/` (Regeln in `logik.mjs`) und `supabase/functions/pages-import/` (Regeln in `core.mjs`); beide mit `verify_jwt = false`, weil sie selbst prüfen.
 - Seite: `pages/index.html`, `pages/pages.js`, `pages/pages.css`.
-- Tests: `tests/office-pages.test.mjs`, `tests/browser/office-pages.chromium.mjs`.
+- Tests: `tests/office-pages.test.mjs`, `tests/browser/office-pages.chromium.mjs`, `tests/sql/office-pages-wahlen-acceptance.sql`; im Office `tests/browser/office-projektdokumente.chromium.mjs` (Wahl in der Entscheidungsliste).
+
+## Entscheidungen für die Bauherrschaft (seit 21.12.2026)
+
+Edgar Martínez, 21.12.2026: so wie vorgeschlagen. Die Bauherrschaft sieht die Entscheidungen, die das Büro ihr vorlegt, und meldet ihre Wahl; entschieden wird im Office.
+
+- der Bereich «Entscheidungen» ist aus, bis die Projektleitung ihn unter «Seite bearbeiten» einschaltet; die Fachplanung sieht ihn nie;
+- die Bauherrschaft sieht nur Entscheidungen der Entscheidungsliste mit Status «vorgelegt»: Thema, Frage, Varianten (Beschreibung, Produkt, Kennwert × Menge oder Betrag, netto und brutto mit 19 %, Mehr- oder Minderkosten gegenüber der Empfehlung, Folgen, Beleg), Empfehlung mit Begründung und «Entscheidung bis»;
+- nie Fundstellen (sie nennen andere Projekte und Zeilen), Verweise auf Kostenberechnung oder Produkte, Herkunft, Anlass, Annahmen oder die Entscheidung selbst;
+- sie meldet ihre Wahl mit einer Rückfrage («Variante B wählen?»); die Tür (`waehlen`) prüft Konto, Schalter, Status und Variante und schreibt in `office_pages_wahlen` (Variante, ihr Text, Name aus dem Zugang, Zeit). Dieselbe Variante noch einmal ist keine neue Wahl; eine andere ersetzt sie;
+- die Entscheidungsliste ändert sich dadurch nicht. Im Office steht in der Zeile «Bauherr wählt B am …», im Detail mit Text und Namen; «Entscheidung eintragen» schlägt die Wahl vor, gespeichert und «entschieden» wird nur von Hand. Jede Wahl ist ein Ereignis des Projekts (Bereich Listen), Agnes liest sie unter Pages;
+- das Büro sieht dieselben Karten (auch bei ausgeschaltetem Bereich), wählt aber nicht in Pages.
 
 ## Bis 16.12.2026: Pages als eigenes Projekt (heute `pages/alt.html`)
 
@@ -160,10 +173,7 @@ Passwort vergessen: die Projektleitung setzt im Werkzeug ein neues Startpasswort
 
 ## Phase 2 (noch nicht gebaut)
 
-- **Entscheidungen:**
-  - Die Entscheidungsvorlage (Varianten, Kosten, Fotos der Mustermappe) in Pages.
-  - Die Bauherrschaft wählt; die Wahl kommt in die Entscheidungsliste als «Bauherr wählt B am …».
-  - Die Projektleitung bestätigt «entschieden».
-- **Fragen:** Fragen der Bauherrschaft gehen in «Braucht Sie» oder in die Klärungsliste.
+- **Entscheidungen:** gebaut am 21.12.2026 (oben). Offen: Fotos der Mustermappe zu den Varianten.
+- **Fragen:** Fragen der Bauherrschaft gehen in «Braucht Sie» oder in die Klärungsliste (noch nicht gebaut, braucht eine Entscheidung).
 - **Projektverlauf:** aus dem Office seit 21.12.2026 als Vorschläge im Bearbeiten («Vorschläge aus dem Office»: Entscheidungen der Entscheidungsliste und Planstände, die noch nicht im Verlauf stehen; nur Angehaktes, nicht veröffentlicht). Termine folgen.
 - **Die alte Seite `/Bernried/`:** auf `/pages/` umleiten, sobald ihr Repository in der Sitzung ist; danach die Gruppenzugänge entfernen.
