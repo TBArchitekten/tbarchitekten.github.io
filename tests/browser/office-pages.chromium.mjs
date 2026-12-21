@@ -43,10 +43,12 @@ const ROH={
       leitung:{rolle:'Geschäftsführung',name:'Kim Muster',mail:'gf@example.org'}},personen:[{rolle:'Projektleitung',name:'Pat Muster',mail:'pl@example.org',telefon:'+49 000 000000-13'}]}},
   staende:[{id:S1,titel:'Vorentwurf · Abgabe',art:'praesentation',datum:'2026-10-27',...pub},
            {id:S2,titel:'Entwurf · Vorabzug 01',art:'vorabzug',datum:'2026-12-15',veroeffentlicht:false,fuer_bauherr:false,fuer_fachplanung:true}],
-  plaene:[{id:'p1',titel:'Grundriss EG',gruppe:'grundrisse',massstab:'1:100',sortierung:10},{id:'p2',titel:'Ansicht Süd',gruppe:'ansichten',massstab:'1:100',sortierung:20}],
+  plaene:[{id:'p1',titel:'Grundriss EG',gruppe:'grundrisse',massstab:'1:100',sortierung:10},{id:'p2',titel:'Ansicht Süd',gruppe:'ansichten',massstab:'1:100',sortierung:20},
+    {id:'p3',titel:'Grundriss OG',gruppe:'grundrisse',massstab:'1:100',sortierung:30}],
   indizes:[{id:'i1',plan_id:'p1',stand_id:S1,index_bez:'',vorschau:bild('gr1'),klein:bild('gr1k'),datei:{name:'Grundriss EG.pdf',groesse:400000}},
            {id:'i2',plan_id:'p1',stand_id:S2,index_bez:'VA01',vorschau:bild('gr2'),klein:bild('gr2k'),datei:{name:'Grundriss EG VA01.pdf',groesse:420000}},
-           {id:'i3',plan_id:'p2',stand_id:S1,index_bez:'',vorschau:bild('an1'),klein:bild('an1k'),datei:{name:'Ansicht Süd.pdf',groesse:300000}}],
+           {id:'i3',plan_id:'p2',stand_id:S1,index_bez:'',vorschau:bild('an1'),klein:bild('an1k'),datei:{name:'Ansicht Süd.pdf',groesse:300000}},
+           {id:'i9',plan_id:'p3',stand_id:S1,index_bez:'',vorschau:bild('gr3'),klein:bild('gr3k'),datei:{name:'Grundriss OG.pdf',groesse:400000}}],
   medien:[{id:'m1',art:'bild',album:'Visualisierungen außen',titel:'Perspektive außen 1',vorschau:bild('v1'),klein:bild('v1k'),stand_id:S1,sortierung:1,...pub},
           {id:'m2',art:'bild',album:'Moodboards',titel:'Moodboard Licht',vorschau:bild('v2'),klein:bild('v2k'),stand_id:S1,sortierung:2,...pub},
           {id:'m3',art:'bild',album:'Visualisierungen außen',titel:'Unveröffentlichte Studie',vorschau:bild('v3'),klein:bild('v3k'),sortierung:3,veroeffentlicht:false,fuer_bauherr:true,fuer_fachplanung:true},
@@ -131,8 +133,8 @@ test('Pages: die Bauherrschaft sieht nur ihr Projekt und nur Veröffentlichtes; 
   // aktuellen Planstands, nummeriert. Keine Karten.
   assert.equal(await page.locator('#buehne img.folie').count(),1,'das unveröffentlichte Startbild fehlt');
   assert.equal(await page.locator('#v-start .card').count(),0,'keine Karten auf dem Start');
-  assert.deepEqual(await page.$$eval('#startWand .wand-stueck',l=>l.map(x=>x.className.replace('wand-stueck ',''))),['art-bild','art-video','art-plan','art-plan']);
-  assert.deepEqual(await page.$$eval('#startWand figcaption .nr',l=>l.map(x=>x.textContent)),['[01]','[02]','[03]','[04]']);
+  assert.deepEqual(await page.$$eval('#startWand .wand-stueck',l=>l.map(x=>x.className.replace('wand-stueck ',''))),['art-bild','art-video','art-plan','art-plan','art-plan']);
+  assert.deepEqual(await page.$$eval('#startWand figcaption .nr',l=>l.map(x=>x.textContent)),['[01]','[02]','[03]','[04]','[05]']);
   assert.match(await page.textContent('#startWand'),/Grundriss EG/);assert.doesNotMatch(await page.textContent('#startWand'),/VA01|Unveröffentlichte Studie/);
   // nur die Bilder (Gari, 21.12.2026: «solo las imágenes en limpio»): kein Kasten daneben, kein Titel unter dem Menü
   assert.equal(await sichtbar(page,'#startInfo'),false);
@@ -147,14 +149,19 @@ test('Pages: die Bauherrschaft sieht nur ihr Projekt und nur Veröffentlichtes; 
   await zu(page,'plaene');
   assert.equal(await page.locator('#standWahl option').count(),1,'der unveröffentlichte Vorabzug fehlt');
   assert.equal(await page.$eval('[data-plansicht="uebersicht"]',b=>b.getAttribute('aria-pressed')),'true');
-  assert.equal(await page.locator('#planUebersicht .pl-karte').count(),2);
+  assert.equal(await page.locator('#planUebersicht .pl-karte').count(),3);
   assert.deepEqual(await page.$$eval('#planUebersicht .abschnitt h2',l=>l.map(x=>x.firstChild.textContent)),['Grundrisse','Ansichten']);
-  assert.deepEqual(await page.$$eval('#gruppeWahl button',l=>l.map(x=>x.textContent)),['Alle Pläne2','Grundrisse1','Ansichten1']);
+  assert.deepEqual(await page.$$eval('#gruppeWahl button',l=>l.map(x=>x.textContent)),['Alle Pläne3','Grundrisse2','Ansichten1']);
   await page.click('#gruppeWahl [data-gruppe="ansichten"]');assert.equal(await page.locator('#planUebersicht .pl-karte').count(),1);
   await page.click('#gruppeWahl [data-gruppe="alle"]');
   // Liste wie Planfred: Nummer, Plan, Maßstab, Index, Stand, Datum, Fassungen; rechts die Vorschau mit der Indexfolge
   await page.click('[data-plansicht="liste"]');
-  assert.equal(await page.locator('#planTabelle tr[data-plan-wahl]').count(),2);
+  assert.equal(await page.locator('#planTabelle tr[data-plan-wahl]').count(),3);
+  // Gruppen hintereinander wie in der Übersicht (der Grundriss OG kommt nach der Ansicht, steht aber bei den Grundrissen);
+  // Spalten ohne Inhalt (Nummer, Index) fallen weg
+  assert.deepEqual(await page.$$eval('#planTabelle tr.gr',l=>l.map(x=>x.textContent)),['Grundrisse','Ansichten']);
+  assert.deepEqual(await page.$$eval('#planTabelle tr[data-plan-wahl]',l=>l.map(x=>x.dataset.planWahl)),['p1','p3','p2']);
+  assert.deepEqual(await page.$$eval('#planTabelle thead th',l=>l.map(x=>x.textContent)),['Plan','Maßstab','Stand','Datum','Fassungen','']);
   assert.equal(await page.textContent('#planVorschau h3'),'Grundriss EG');
   assert.match(await page.textContent('#planVorschau .pl-folge'),/Präsentation · Vorentwurf · Abgabe/);
   assert.doesNotMatch(await page.textContent('#planTabelle'),/VA01/,'der unveröffentlichte Vorabzug fehlt auch in der Indexfolge');
@@ -164,14 +171,14 @@ test('Pages: die Bauherrschaft sieht nur ihr Projekt und nur Veröffentlichtes; 
   // Einzeln wie die Mustermappe: schmale Liste, der Plan groß, ‹ › und Vollbild mit Pfeiltasten
   await page.click('[data-plansicht="uebersicht"]');await page.click('#planUebersicht [data-plan-oeffnen="p1"]');
   assert.equal(await page.evaluate(()=>localStorage.getItem('tba-pages-plansicht')),'einzeln','die Darstellung bleibt gemerkt');
-  assert.equal(await page.locator('.pl-eintrag').count(),2);
+  assert.equal(await page.locator('.pl-eintrag').count(),3);
   assert.doesNotMatch(await page.textContent('#planDetail'),/VA01/);
   assert.match(await page.textContent('.pl-titel'),/Grundriss EG/);
-  await page.click('[data-planschritt="1"]');assert.match(await page.textContent('.pl-titel'),/Ansicht Süd/);
+  await page.click('[data-planschritt="1"]');assert.match(await page.textContent('.pl-titel'),/Grundriss OG/,'in der Reihenfolge der Gruppen');
   await page.keyboard.press('ArrowLeft');assert.match(await page.textContent('.pl-titel'),/Grundriss EG/);
   await page.click('.pl-buehne img');await page.waitForSelector('#vollbild[open]');
-  assert.equal(await page.textContent('#vbTitel'),'Grundriss EG');assert.equal(await page.textContent('#vbZaehler'),'1 von 2');
-  await page.keyboard.press('ArrowRight');assert.equal(await page.textContent('#vbTitel'),'Ansicht Süd');
+  assert.equal(await page.textContent('#vbTitel'),'Grundriss EG');assert.equal(await page.textContent('#vbZaehler'),'1 von 3');
+  await page.keyboard.press('ArrowRight');assert.equal(await page.textContent('#vbTitel'),'Grundriss OG');
   await page.click('#vbGroesser');assert.match(await page.$eval('#vbBild',i=>i.style.transform),/scale\(/);
   await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.querySelector('#vollbild').open);
   // Termine wie im Office (Gari, 21.12.2026): derselbe Terminplan, nur lesen, nur die Vorgänge der Bauherrschaft
@@ -322,8 +329,8 @@ test('Pages im Office (Work → Pages): Reiterzeile statt zweiter Leiste, kein A
   await page.goto(adresse(`pages/?projekt=${ANDERES}&im=office`));
   await page.waitForSelector('#seiteAnlegen');
   await page.click('#seiteAnlegen');
-  await page.waitForFunction(()=>window.__schreiben.some(w=>w.tabelle==='office_pages_seiten'&&w.aktion==='insert'));
-  const neu=await page.evaluate(()=>window.__schreiben.find(w=>w.tabelle==='office_pages_seiten'&&w.aktion==='insert').werte);
+  // Nach dem Anlegen lädt die Seite neu; bis die Testumgebung im neuen Dokument steht, gibt es kein __schreiben.
+  const neu=await (await page.waitForFunction(()=>(window.__schreiben||[]).find(w=>w.tabelle==='office_pages_seiten'&&w.aktion==='insert')?.werte)).jsonValue();
   assert.equal(neu.project_id,ANDERES);
   assert.deepEqual(fehler,[]);
   await page.close();
@@ -429,9 +436,9 @@ test('Pages im Büro: Kostenstand aus der Kostenberechnung (jetzt festhalten ode
   const ws=await page.evaluate(()=>window.__schreiben);
   assert.deepEqual(ws.find(x=>x.tabelle==='office_projektdokumente').werte,{project_id:PID,art:'ausgaben',owner_id:'u-office',meta:{}});
   assert.deepEqual(ws.find(x=>x.tabelle==='office_projektdokument_zeilen').werte.daten,{datum:'2026-10-27',anlass:'Pages: Vorentwurf · Abgabe',meilenstein:'',
-    empfaenger:'Bauherrschaft und Fachplanung (Pages)',formate:'PDF',inhalt:'Grundriss EG · Ansicht Süd',versandweg:'Pages',nachweis:'Pages · Vorentwurf · Abgabe'});
+    empfaenger:'Bauherrschaft und Fachplanung (Pages)',formate:'PDF',inhalt:'Grundriss EG · Ansicht Süd · Grundriss OG',versandweg:'Pages',nachweis:'Pages · Vorentwurf · Abgabe'});
   await page.waitForSelector('#meldung.an');
-  assert.match(await page.textContent('#meldung'),/In der Liste «Ausgaben» vermerkt: Vorentwurf · Abgabe, 2 Pläne\./);
+  assert.match(await page.textContent('#meldung'),/In der Liste «Ausgaben» vermerkt: Vorentwurf · Abgabe, 3 Pläne\./);
   // ein zweites Mal nicht
   await page.evaluate(pid=>{window.__daten.office_projektdokumente=[{id:'d9',project_id:pid,art:'ausgaben'}];
     window.__daten.office_projektdokument_zeilen=[{id:'z1',dokument_id:'d9',daten:{nachweis:'Pages · Vorentwurf · Abgabe',datum:'2026-10-27'}}]},PID);
