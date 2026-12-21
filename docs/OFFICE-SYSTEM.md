@@ -353,7 +353,7 @@ Fragt jemand danach, sagt er, dass er es nicht sieht, und zeigt, wo es steht.
 - Dazu laufen geplante Aufgaben mit Edgars Konto (siehe «Was ohne Zutun läuft»).
 
 **Dot** (Assistent in ChatGPT, Muster-Connector):
-- liest nur, was das Büro als Muster führt: Produktbibliothek, Herstellerkatalog ohne Kontakte, Muster-Terminpläne, Muster-Kostenberechnung ohne Beträge, Aufgabenbibliothek LPH 3, Vorlagen des Projektstarts;
+- liest nur, was das Büro als Muster führt: Produktbibliothek, Herstellerkatalog ohne Kontakte, Muster-Terminpläne, Muster-Kostenberechnung ohne Beträge, Aufgabenbibliotheken LPH 3, LPH 5 und LPH 6 und 7, Vorlagen des Projektstarts;
 - schlägt neue Produkte und Firmen als Vorabzug vor; über einen Vorabzug entscheidet die Person, der er gehört;
 - sieht nie Projekte oder Personen.
 
@@ -367,7 +367,7 @@ Zeiten in Winterzeit.
 - **Lesefassung**, alle 5 Minuten: neue Dateien des Desktops.
 - **Wissenspflege**, jede Nacht 23 bis 6 Uhr: Desktop und Listen ins Wissen, Beiträge in die Seiten, Vorschläge in die Entscheidungsliste; samstags früh die Durchsicht aller Seiten.
 - **Akte-Pflege**, täglich 3:30: Vorschläge aus neuen Dokumenten.
-- **Musterabgleich**, täglich 3:23: neue Fassungen von Prüfpunkten der Bibliothek LPH 3, als Vorschlag an die Projektleitung.
+- **Musterabgleich**, täglich 3:23: neue Fassungen von Prüfpunkten der Bibliotheken LPH 3, LPH 5 und LPH 6 und 7, je Karte gegen ihre eigene Bibliothek, als Vorschlag an die Projektleitung.
 - **Fristen prüfen**, werktags 6:47.
 - **Assistent meldet sich**: alle 15 Minuten wird geprüft, ob es Änderungen, Fristen oder Anfragen gibt; er schreibt nur in den Kontaktzeiten.
 - **Mitteilungen**, jede Minute.
@@ -403,7 +403,7 @@ Zeiten in Winterzeit.
 
 - **Mustermappe:** Entschiedenes geht noch nicht zurück in die Kostenberechnung.
 - **Pages:** Kosten aus der Kostenberechnung, Entscheidungen und Fragen, Verlauf aus dem Office, Bauablauf und Modellansicht fehlen.
-- **Bibliotheken:** Dot und der Musterabgleich kennen nur die Bibliothek LPH 3. Aufgaben aus einer Bibliothek mit einem Klick anlegen fehlt. Das alte Kostenarchiv wird noch nicht im Browser eingelesen.
+- **Bibliotheken:** Aufgaben aus einer Bibliothek mit einem Klick anlegen fehlt (Karten der LPH 5 und LPH 6 und 7 gibt es in den Projekten deshalb noch nicht). Das alte Kostenarchiv wird noch nicht im Browser eingelesen.
 - **Muster:** für LPH 1, 2, 4 und 9 gibt es noch keine.
 
 ## Anleitungen des Office
