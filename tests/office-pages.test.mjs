@@ -147,7 +147,8 @@ test('Seite: Gestaltung aus den Tokens, nur öffentliche Schlüssel, Anmeldung n
   assert.match(js,/zeile=\[s\.ort,s\.phase\]/,'unter dem Namen zuerst der Ort');
   // Home-Bildschirm des iPhone: Symbol, Name und Manifest
   assert.match(html,/<meta name="apple-mobile-web-app-title" content="TBA Pages">/);
-  assert.match(html,/<link rel="apple-touch-icon" href="apple-touch-icon\.png">/);
+  assert.match(html,/<link rel="apple-touch-icon" href="apple-touch-icon\.png\?v=\d+">/);
+  assert.match(html,/<link rel="icon" href="icon-32\.png\?v=\d+" sizes="32x32" type="image\/png">/);
   assert.match(html,/<link rel="manifest" href="manifest\.webmanifest\?v=\d+">/);
   const mf=JSON.parse(read('pages/manifest.webmanifest'));
   assert.equal(mf.start_url,'/pages/');assert.equal(mf.display,'standalone');assert.equal(mf.short_name,'TBA Pages');
