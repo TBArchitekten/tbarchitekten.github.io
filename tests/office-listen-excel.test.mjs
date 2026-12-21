@@ -86,9 +86,9 @@ test('PDF und Stände: Briefkopf, Datum, Bezeichnung, A4 quer, nur Farben aus de
 
 test('Seite lädt die neuen Fassungen',()=>{
   assert.match(html,/projektdokumente\.css\?v=office26/);
-  assert.match(html,/projektdokumente-export\.js\?v=office6/);
-  assert.match(html,/projektdokumente\.js\?v=office36/);
-  assert.match(lies('kostenvergleich.html'),/projektdokumente-export\.js\?v=office6/);
+  assert.match(html,/projektdokumente-export\.js\?v=office7/);
+  assert.match(html,/projektdokumente\.js\?v=office37/);
+  assert.match(lies('kostenvergleich.html'),/projektdokumente-export\.js\?v=office7/);
 });
 
 test('Migration: eine Nummer, die das Dokument schon hatte und deren Zeile gelöscht ist, bleibt, wenn frei; sonst die nächste; der Rest wie in v1',()=>{

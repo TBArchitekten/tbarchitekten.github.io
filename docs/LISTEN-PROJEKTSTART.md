@@ -1,6 +1,6 @@
 # Listen und Projektstart
 
-Stand: 20.12.2026. Im Projekt der Reiter «Listen» in Work; das Muster mit den Bürovorlagen unter Werkzeuge › Projektstart.
+Stand: 21.12.2026. Im Projekt der Reiter «Listen» in Work; das Muster mit den Bürovorlagen unter Werkzeuge › Projektstart.
 
 ## Wozu
 
@@ -13,6 +13,21 @@ Die Bürovorlagen LPH 3 sind im Office Dokumente des Projekts: Listen und Texte,
 - **Entscheidungsvorlagen**: je Entscheidung ein Text mit festen Abschnitten; daraus auch die Positionen der Mustermappe.
 - **Fachplanerbedarf** (mit Beauftragungsempfehlung), **Schnittstellen** (Liefermatrix), **Fragenliste** je Disziplin und **Eingang** der Fachplanungsbeiträge.
 - **Planliste** (Plannummer aus dem Kürzel des Projekts, je Ausgabe der Index), **Dokumente**, **Ausgaben** (Versandnachweis), **Verteiler**, **Austausch** (Formate) und **Ablage** (Ordnerstruktur).
+
+## Planliste und Terminplan (seit 21.12.2026)
+
+Edgar: das Kürzel nicht von Hand, die Daten der Ausgaben aus den Abgaben des Terminplans.
+- **Kürzel:** ohne eigenen Eintrag die Projektnummer (z. B. «2401»), die **Leistungsphase** die des aktuellen Terminplans der Planung (LPH 1 bis 5). Ein eigenes Kürzel in der Planliste gilt vor, eine eigene Plannummer in der Zeile auch.
+- **Datum einer Ausgabe:** das eingetragene ist das der wirklichen Ausgabe. Ohne Eintrag gilt das des Terminplans, grau: über den verknüpften Vorgang, den Meilenstein («M01») oder die PSP-Nummer der Abgabe («01.03»), die die Aufgabenbibliothek der Phase ihrem Vorgang zuordnet. Verschiebt sich der Termin, wandert das Datum mit.
+- **Ausgegeben** ist eine Ausgabe mit eingetragenem Datum oder wenn ihr Vorgang im Terminplan abgeschlossen ist (Status «Abgeschlossen» oder Ist-Ende; dann gilt das Ist-Ende). Ist das geplante Datum vorbei, steht sie als «überfällig» (Filter «Überfällig», über den Spalten der Planliste «offen»), bis eine Person sie bestätigt: ein Versandnachweis entsteht nie aus einem geplanten Termin, wie im Eingang.
+- Die Spalten «Ausgabe n» der Planliste und das Excel zeigen dieses Datum.
+
+## Ausgaben aus dem Terminplan anlegen
+
+- Mit der **ersten Planliste** entsteht die Liste «Ausgaben» aus dem Terminplan, wenn es sie noch nicht gibt; «Ausgaben anlegen» geht denselben Weg.
+- In der LPH 3 die Zeilen der Bürovorlage (Anlass, Empfänger, Formate), sonst die sieben Abgaben der Aufgabenbibliothek (LPH 5); dazu die Meilensteine derselben Phase, mit denen Pläne das Büro verlassen («an … übergeben, versandt, vorlegen», nicht intern). Nach Datum, ohne Termin am Ende. Ohne passenden Terminplan bleibt es bei der Bürovorlage.
+- Den Vorgang im Terminplan findet das Office über die gleiche ID, die gleiche Nummer («t008» und «t-source-0008»), den gleichen Code oder eindeutig gleiche Wörter (Auftraggeber = Bauherren); sonst bleibt eine Ausgabe ohne Datum.
+- Nummern der Ausgaben ändern sich nie (die Datenbank lässt es nicht zu); eine Liste aus der Vorlage behält deren Reihenfolge.
 - Texte: **Projektstartvermerk** (mit dem Protokoll des Projektauftakts M00) und **Kick-off Fachplanung** (M02).
 
 ## Eine Liste anlegen: aus der Bürovorlage oder leer

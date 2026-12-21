@@ -186,5 +186,5 @@ test('Seite: Preisspiegel im LV-Werkzeug, Angebote mehrfach öffnen, Muster-Ange
   assert.match(js,/const ziel=q\.has\('vergabe'\)\?'vergabe':q\.has\('preisspiegel'\)\?'preisspiegel':'';/);
   assert.match(js,/if\(q\.get\(ziel\)==='muster'\)await ladeMusterAngebote\(\)/);
   assert.match(js,/'gilt der Einheitspreis \(nach dem Vorbild der VOB\/A § 16c Abs\. 2\)\. /);
-  assert.match(read('projektdokumente.html'),/projektdokumente-export\.js\?v=office6/);
+  assert.match(read('projektdokumente.html'),/projektdokumente-export\.js\?v=office7/);
 });

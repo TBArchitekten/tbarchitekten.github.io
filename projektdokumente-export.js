@@ -343,7 +343,9 @@ function weitereListe(K,art,zeilen,{projekt,heute,ausgaben=[]}){
     spalten.forEach((c,i)=>{
       if(c.sp.typ!=='ausgabe')return;
       const a=ausgabe(c.sp.ausgabe);if(!a)return;
-      if(art==='planliste'&&K.gueltigIso(a.datum))ueberKopf[4].push([i,{datum:K.excelTag(a.datum)}]);
+      // Datum der Ausgabe: das eingetragene, sonst das des Terminplans (K.ausgabeDatum)
+      const tag=K.ausgabeDatum?K.ausgabeDatum(a):a.datum;
+      if(art==='planliste'&&K.gueltigIso(tag))ueberKopf[4].push([i,{datum:K.excelTag(tag)}]);
       if(String(a.anlass||'').trim())ueberKopf[5].push([i,String(a.anlass).trim()]);
     });
   }

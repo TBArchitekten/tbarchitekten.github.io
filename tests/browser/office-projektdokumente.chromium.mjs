@@ -667,11 +667,22 @@ test('Vorschläge der KI auch im Eingang: Disziplin, Fundstelle und Übernehmen 
 test('Planliste: Kürzel, Index je Ausgabe; Ausgaben und Verteiler mit Datum und Anlass',async()=>{
   const {ctx,page,fehler}=await oeffne();
   const PID='22222222-2222-4222-8222-222222222222';
-  for(const art of ['ausgaben','planliste','verteiler']){
-    await page.goto(adresse('projektdokumente.html?projekt='+PID+'&liste='+art));
-    await page.locator('[data-act="anlegen-vorlage"]').click();
-    await page.locator('tr.pd-zeile').first().waitFor();
-  }
+  // Mit der ersten Planliste entsteht die Liste «Ausgaben» aus dem Terminplan (Gari, 21.12.2026): die Zeilen der Bürovorlage,
+  // jede mit ihrem Termin (im Testplan nur M01), nach Datum. Das Kürzel ist ohne Eintrag die Projektnummer.
+  await page.goto(adresse('projektdokumente.html?projekt='+PID+'&liste=planliste'));
+  await page.locator('[data-act="anlegen-vorlage"]').click();
+  await page.locator('tr.pd-zeile').first().waitFor();
+  assert.match(await page.locator('[data-meldung]').textContent(),/Planliste mit 18 Plänen der Bürovorlage angelegt\. Dazu die Liste «Ausgaben» mit 8 Ausgaben aus dem Terminplan \(1 mit Termin\); ihr Datum folgt dem Terminplan\./);
+  const ausgabenNeu=await zeilenVon(page,'ausgaben');
+  assert.deepEqual(ausgabenNeu.map(z=>z.daten.termin||''),['m01','','','','','','',''],'M01 zuerst, die übrigen ohne Termin in der Reihenfolge der Vorlage');
+  assert.deepEqual(ausgabenNeu.map(z=>z.daten.datum),['','','','','','','',''],'das Datum folgt dem Terminplan');
+  assert.equal(await page.locator('[data-act="kuerzel"]').inputValue(),'T-01');
+  const ersteZeilen=await zeilenVon(page,'planliste');
+  assert.equal(await page.locator('td[data-z="'+ersteZeilen[2].id+'"][data-k="plannummer"]').textContent(),'T-01-3-GR-EG-01');
+  assert.match(await page.locator('th.pd-t-ausgabe').first().textContent(),/^Ausgabe 104\.12\. geplant$/,'Datum aus dem Terminplan, noch nicht ausgegeben');
+  await page.goto(adresse('projektdokumente.html?projekt='+PID+'&liste=verteiler'));
+  await page.locator('[data-act="anlegen-vorlage"]').click();
+  await page.locator('tr.pd-zeile').first().waitFor();
   // Ausgabe 1 geht am 04.12. hinaus.
   await page.goto(adresse('projektdokumente.html?projekt='+PID+'&liste=ausgaben'));
   const aus=(await zeilenVon(page,'ausgaben'))[0];
