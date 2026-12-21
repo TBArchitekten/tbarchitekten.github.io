@@ -31,7 +31,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (993 bestanden); `tests/browser/office-pages.chromium.mjs` (11: Galerie auf dem Start mit Startbild, Film und Plänen, die drei Darstellungen der Pläne, Bilder als Galerie und Index, Kontakt mit `tel:`); `tests/browser/office-projekt-hub.chromium.mjs` (4); lokale Ansicht mit erfundenen Daten am großen Bildschirm und am Telefon.
 - Quedó pendiente o sin probar: Termine wie der Terminplan im Office (nächster Schritt); echte Bilder großer Projekte in der Galerie (Ladezeit) erst in Produktion.
 - Riesgos o decisiones que necesitan a Gari: die Startbilder wechseln sich nicht mehr ab (sie stehen am Anfang der Galerie); so mit der Vorlage «Vernissage» gewünscht.
-- PR: (siehe Merge)
+- PR: #378
 
 ---
 
