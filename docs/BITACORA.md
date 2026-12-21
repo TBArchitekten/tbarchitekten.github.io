@@ -27,7 +27,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: Größe der Dateien im Speicher gegen die lokalen geprüft; Seiten 1 der Studie bei 200 dpi verglichen (Original, verkleinert, neu); in Produktion geöffnet.
 - Quedó pendiente o sin probar: wie schnell die 49 MB am Telefon über Mobilfunk kommen. Das Wissen des Projekts liest die neuen Dateien nicht ein (Status «stored»); es hat den Inhalt aus den vorigen.
 - Riesgos o decisiones que necesitan a Gari: ob die verkleinerten Dateien im Ordner «Pages» bleiben sollen (Löschen nur mit seinem OK).
-- PR: (siehe Merge)
+- PR: #381
 
 ---
 
