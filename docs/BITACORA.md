@@ -27,7 +27,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: Einheitstests (Summen, Brutto mit anderer Umsatzsteuer, Offenes, Stufen wie in der Tabelle, Zeile der Ausgaben); Chromium: Vorschau, Stand wählen, «Jetzt festhalten» mit Fassung zuerst, Eintrag mit Fassung und Summen, für die Fachplanung aus, Ausgaben-Zeile mit Plänen und Empfängern, kein zweites Mal.
 - Quedó pendiente o sin probar: mit einer echten Kostenberechnung; Lücke 6 Rest: Entscheidungen und Fragen an die Bauherrschaft, Verlauf aus dem Office, Bauablauf, Modellansicht.
 - Riesgos o decisiones que necesitan a Gari: keine.
-- PR: (siehe Merge)
+- PR: #375
 
 ---
 
