@@ -58,6 +58,7 @@ function projectCard(project,target){
     else{const archiv=document.createElement('a');archiv.href='../kostenberechnung.html#kostenarchiv';archiv.textContent='Kostenarchiv';actions.append(archiv)}
     const people=document.createElement('button');people.type='button';people.textContent='Mitglieder';people.onclick=()=>manageMembers(project);actions.append(people);
     // Nummer und Name ändern (Gari, 25.11.2026): wie die Datenbank erlaubt, Admin oder Projektleitung des Projekts.
+    if(project.status==='aktiv'){const an=document.createElement('a');an.href='../projektbeginn.html?projekt='+encodeURIComponent(project.id);an.textContent='Angaben';actions.append(an)}
     if(role==='admin'||project.projektleiter_id===userId){
       const edit=document.createElement('button');edit.type='button';edit.textContent='Bearbeiten';edit.onclick=()=>editProject(project);actions.append(edit);
     }
@@ -553,41 +554,9 @@ function manageMembers(project,onSaved=null){
     }catch(error){document.getElementById('officeProjectMembersError').textContent=error.message;b.disabled=false}
   };
 }
-function newProject(){
-  window.ISABELLA_APP?.openModal?.('Neues Projekt',
-    '<form id="officeCreateProjectForm" class="form">'+
-    '<label>Projektnummer<input name="number" required maxlength="20" autocomplete="off"></label>'+
-    '<label>Projektname<input name="name" required maxlength="120" autocomplete="off"></label>'+
-    '<p class="small">Mitglieder · gemeinsam, ohne Projektleitungshierarchie</p>'+
-    membersMarkup([userId])+
-    '<p id="officeCreateProjectError" class="small" role="alert"></p>'+
-    '<button type="submit" class="primary">Projekt anlegen</button></form>');
-  const form=document.getElementById('officeCreateProjectForm');if(!form)return;
-  form.onsubmit=async e=>{
-    e.preventDefault();
-    const number=form.elements.number.value.trim(),name=form.elements.name.value.trim();
-    if(!number||!name)return;
-    const chosen=new Set([userId,...[...form.querySelectorAll('input[name="colleague"]:checked')].map(x=>x.value)]);
-    const button=form.querySelector('[type="submit"]');button.disabled=true;
-    const {data,error}=await sb().from('office_projects').insert({
-      number,name,projektleiter_id:null
-    }).select('id').single();
-    if(error){
-      document.getElementById('officeCreateProjectError').textContent=
-        error.code==='23505'?'Diese Projektnummer ist bereits vergeben.':'Projekt konnte nicht angelegt werden: '+error.message;
-      button.disabled=false;return;
-    }
-    try{await saveTeam(data.id,[],[...chosen]);}
-    catch(teamError){
-      // Project remains canonical, and team can be completed via "Mitglieder" later.
-      status('Projekt angelegt, aber Mitglieder müssen nachgetragen werden: '+teamError.message);
-    }
-    window.ISABELLA_APP?.closeModal?.();
-    history.replaceState(null,'','#section=projects&project='+encodeURIComponent(data.id));
-    await refresh();
-    window.ISABELLA_SYNC_PULL_NOW?.();
-  };
-}
+// Ein neues Projekt beginnt mit den Angaben zum Projekt (22.12.2026): eine Seite mit allen Fragen; daraus entstehen Team,
+// Ordner, Terminplan, Karten und Listen zusammen (projektbeginn.html).
+function newProject(){werkzeugOeffnen('../projektbeginn.html')}
 
 qs('#officeProjectsNew').addEventListener('click',newProject);
 qs('#officeProjectsBack').addEventListener('click',()=>{

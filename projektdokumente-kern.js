@@ -498,8 +498,18 @@ const PLANLISTE_LPH2=Object.freeze([
   {planart:'AN',geschoss:'W',lfd:'1',titel:'Ansicht West',massstab:'1:100',format:'',zustaendig:'',status:'in Bearbeitung',index:'',aenderung:'',bemerkung:''},
   {planart:'TH',geschoss:'VAR',lfd:'1',titel:'Varianten im Vergleich',massstab:'1:200',format:'',zustaendig:'',status:'in Bearbeitung',index:'',aenderung:'',bemerkung:'Zwischenpräsentation'}
 ]);
-// Die Vorlage einer Liste für die Leistungsphase des Projekts: nur die Planliste hat bisher eine eigene.
-function vorlageFuer(art,vorlagen,lph=PLANSCHLUESSEL.lph){return art==='planliste'&&/^[12]$/.test(s(lph).trim())?PLANLISTE_LPH2:(vorlagen?.[art]||[])}
+// Planliste der LPH 5 (22.12.2026): dieselben Pläne im Maßstab 1:50, dazu Details, Deckenspiegel, Belagsplan und die beiden
+// Türlisten der Aufgabenbibliothek LPH 5 (Codes in Klammern).
+const PLANLISTE_LPH5=Object.freeze([
+  ['LP','–','1','Lageplan','1:200'],['GR','UG','1','Grundriss Untergeschoss','1:50','Geschosse je Projekt anpassen'],['GR','EG','1','Grundriss Erdgeschoss','1:50'],
+  ['GR','1OG','1','Grundriss 1. Obergeschoss','1:50'],['GR','DG','1','Grundriss Dachgeschoss','1:50'],['GR','DA','1','Dachaufsicht','1:50'],
+  ['SC','AA','1','Schnitt A-A','1:50'],['SC','BB','1','Schnitt B-B','1:50'],['AN','N','1','Ansicht Nord','1:50'],['AN','O','1','Ansicht Ost','1:50'],['AN','S','1','Ansicht Süd','1:50'],['AN','W','1','Ansicht West','1:50'],
+  ['DT','FAS','1','Fassadenschnitt mit Leitdetails (L5.LDT.1)','1:20'],['DT','HUE','1','Details Hülle, Fugen und Abdichtungen (L5.HUE.1)','1:5'],['DT','INA','1','Details Innenausbau (L5.INA.1)','1:10'],
+  ['DT','TRE','1','Treppen','1:20'],['DT','BAD','1','Bäder mit Wandabwicklungen','1:20'],['TH','DEC','1','Deckenspiegel','1:50'],['TH','BOD','1','Belagsplan','1:50'],
+  ['SO','FEN','1','Fenster- und Außentürliste (L5.FEN.1)',''],['SO','TUE','1','Innentürliste (L5.TUE.1)','']
+].map(([planart,geschoss,lfd,titel,massstab,bemerkung=''])=>({planart,geschoss,lfd,titel,massstab,format:'',zustaendig:'',status:'in Bearbeitung',index:'',aenderung:'',bemerkung})));
+// Die Vorlage einer Liste für die Leistungsphase des Projekts: nur die Planliste hat eigene (LPH 1 und 2, LPH 5).
+function vorlageFuer(art,vorlagen,lph=PLANSCHLUESSEL.lph){const l=s(lph).trim();return art!=='planliste'?(vorlagen?.[art]||[]):/^[12]$/.test(l)?PLANLISTE_LPH2:l==='5'?PLANLISTE_LPH5:(vorlagen?.[art]||[])}
 
 // ---------- Planschlüssel ----------
 // Plannummer wie die Formel der Vorlage: Projektkürzel – Leistungsphase – Planart – Geschoss/Bereich – laufende Nummer
@@ -1089,7 +1099,7 @@ function vorlageBloecke(inhalt){
 return Object.freeze({DISZIPLINEN,RUNDEN,STATUS_KLAERUNG,STATUS_ENTSCHEIDUNG,JA_NEIN,NUR_VON_HAND,SPALTEN,DOKUMENTE,ARTEN,FELDER,OPTION_FELDER,FILTER,
   ZUSTAENDIGKEIT,LEGENDE,JA_NEIN_PRUEFEN,BEAUFTRAGT,STATUS_FACHPLANER,STATUS_SCHNITTSTELLE,STATUS_FRAGE,WER_FRAGT,BESTAETIGUNG,MEILENSTEINE,MATRIX,
   WEITERE,MIT_DISZIPLIN,PLANARTEN,STATUS_PLAN,FORMATE,UEBERGABE,AUSGABEN_PLANLISTE,AUSGABEN_VERTEILER,setzePlanschluessel,planschluessel,
-  ABGABEN,PLANLISTE_LPH2,vorlageFuer,phaseVon,setzeTerminplan,terminplanAufgaben,findeAufgabe,ausgabeTermin,ausgabeDatum,istAusgegeben,istAusgabeName,ausgabenAusTerminplan,
+  ABGABEN,PLANLISTE_LPH2,PLANLISTE_LPH5,vorlageFuer,phaseVon,setzeTerminplan,terminplanAufgaben,findeAufgabe,ausgabeTermin,ausgabeDatum,istAusgegeben,istAusgabeName,ausgabenAusTerminplan,
   plannummer,plannummerAus,ausgegeben,setzeTermine,termine,istMeilenstein,meilensteinName,terminVon,leseTermin,terminFehlt,terminText,naechsterCode,
   zustaendigkeit,eingangStand,betrifft,faelligAm,
   kurz,gueltigIso,heuteIso,leseDatum,datumKurz,datumLang,excelTag,leseZahl,euro,leereZeile,optionen,naechsteOptionId,erledigt,ueberfaellig,

@@ -29,6 +29,11 @@ on:
       - 'tests/sql/office-pages-*.sql'
       - 'tests/sql/office-werkzeug-lesen-*.sql'
       - 'tests/local/office-werkzeug-lesen.local.mjs'
+      - 'tests/local/office-projektbeginn.local.mjs'
+      - 'tests/local/rest-client.mjs'
+      - 'tests/sql/office-projektbeginn-*.sql'
+      - 'projektbeginn-einrichten.js'
+      - 'projektangaben-kern.js'
       - 'supabase/functions/_office/werkzeug-lesen.mjs'
       - 'tests/office-kostenberechnung.test.mjs'
       - 'tests/office-romy-*.test.mjs'
@@ -320,6 +325,11 @@ jobs:
           container=$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -1)
           docker exec -i "$container" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d postgres \
             < tests/sql/office-wissen-pflege-acceptance.sql
+      - name: Verify the project start (answers with history, questions, findings decided by admins, Leitidee, feasibility; project team only)
+        run: |
+          container=$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -1)
+          docker exec -i "$container" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d postgres \
+            < tests/sql/office-projektbeginn-acceptance.sql
       - name: Verify no generated fixtures persist in the ephemeral database
         run: |
           container=$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -1)
@@ -331,3 +341,5 @@ jobs:
           docker exec -i "$container" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d postgres \
             < tests/sql/office-werkzeug-lesen-fixtures.sql
           node tests/local/office-werkzeug-lesen.local.mjs
+      - name: A new project starts complete in the fictitious Office (LPH 1 und 2, LPH 3, LPH 5; real schema, RLS, storage; nothing twice on a second run)
+        run: node tests/local/office-projektbeginn.local.mjs

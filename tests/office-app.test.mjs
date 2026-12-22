@@ -126,7 +126,8 @@ test('Project team: collaborative Office membership without mandatory lead',()=>
   const team=src('office-projects.js');
   assert.match(team,/office_project_members/);
   assert.match(team,/membersMarkup/);
-  assert.match(team,/projektleiter_id:null/);
+  // Seit 22.12.2026 legt der Projektbeginn das Projekt an; die Projektleitung bleibt freiwillig.
+  assert.match(read('projektbeginn-einrichten.js'),/projektleiter_id:leitung\|\|null/);
   assert.doesNotMatch(team,/Nur die Projektleitung oder ein Admin/);
 });
 

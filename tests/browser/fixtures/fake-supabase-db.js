@@ -1,0 +1,53 @@
+// Nachbau von Supabase im Speicher (22.12.2026) für Seiten, die viel schreiben: Filter, Sortierung, eindeutige Schlüssel,
+// Zeitstempel. window.__db0 gibt die Tabellen vor (page.addInitScript); window.__db sind sie danach. Kein Netz, keine Produktion.
+(function(){
+  const UID=window.__uid||'11111111-1111-4111-8111-111111111111';
+  const session={access_token:'fake',token_type:'bearer',expires_at:Math.floor(Date.now()/1000)+3600,expires_in:3600,user:{id:UID,email:'person@fixture.invalid'}};
+  const DB=window.__db=JSON.parse(JSON.stringify(window.__db0||{}));window.__files=[];window.__rpc=[];window.__fehlt=new Set(window.__fehlt0||[]);
+  const EINDEUTIG={office_projects:[['number']],office_project_members:[['project_id','user_id']],office_projekt_angaben:[['project_id','schluessel']],office_projekt_fragen:[['project_id','schluessel']],
+    office_leitideen:[['project_id']],office_project_abschnitte:[['project_id','abschnitt']],isabella_tasks:[['client_key']],minds_work_folders:[['project_id','parent_id','name']],office_projektdokumente:[['project_id','art']],office_muster_erkenntnisse:[['schluessel']]};
+  let n=0,t=Date.parse('2026-12-22T10:00:00Z');const uuid=()=>'00000000-0000-4000-8000-'+String(++n).padStart(12,'0'),jetzt=()=>new Date(t+=1000).toISOString();
+  const kopie=v=>v===undefined?undefined:JSON.parse(JSON.stringify(v));
+  const eq=(a,b)=>a===b||(a??null)===(b??null)||String(a)===String(b)&&a!==null&&a!==undefined;
+  function from(table){
+    const st={op:'select',f:[],single:null,head:false,limit:null,order:[]},b={};
+    const wert=(r,c)=>{const m=/^(\w+)(->>?)(\w+)$/.exec(c);return m?r[m[1]]?.[m[3]]:r[c]};
+    const passt=r=>st.f.every(([k,c,v])=>k==='eq'?eq(wert(r,c),v):k==='neq'?!eq(wert(r,c),v):k==='in'?(v||[]).some(x=>eq(x,wert(r,c))):k==='is'?(wert(r,c)??null)===v:k==='gte'?String(wert(r,c)??'')>=String(v):k==='gt'?String(wert(r,c)??'')>String(v):
+      k==='lte'?wert(r,c)!=null&&String(wert(r,c))<=String(v):k==='lt'?wert(r,c)!=null&&String(wert(r,c))<String(v):k==='like'?String(wert(r,c)??'').startsWith(String(v).replace(/%$/,'')):k==='notis'?(wert(r,c)??null)!==v:true);
+    function run(){
+      if(window.__fehlt.has(table))return {data:null,error:{code:'PGRST205',message:'Could not find the table public.'+table}};
+      const rows=DB[table]||(DB[table]=[]);
+      if(st.op==='insert'||st.op==='upsert'){
+        const neu=[].concat(st.value).map(v=>{const z=jetzt();return {id:uuid(),created_by:UID,created_at:z,updated_at:z,...(table==='office_terminplan_instances'?{server_revision:1,is_archived:false}:{}),...(table==='office_projects'?{status:'aktiv'}:{}),
+          ...(table==='office_projekt_fragen'?{status:'offen',belege:[],text:'',warum:'',bezug:{},gewicht:50,faellig:null}:{}),...(table==='office_projekt_angaben'?{stand:'angegeben',verlauf:[]}:{}),...(table==='isabella_tasks'?{completed_at:null,archived_at:null}:{}),...kopie(v)}});
+        for(const u of EINDEUTIG[table]||[])for(const r of neu){const da=rows.find(x=>u.every(c=>(x[c]??null)===(r[c]??null))&&!u.every(c=>(r[c]??null)===null));
+          if(da){if(st.op==='upsert'){Object.assign(da,r,{id:da.id});r.__da=da;continue}return {data:null,error:{code:'23505',message:'duplicate key value violates unique constraint'}}}}
+        const dazu=neu.filter(r=>!r.__da);rows.push(...dazu);const out=neu.map(r=>r.__da||r);
+        if(table==='office_projects')for(const p of dazu)(DB.isabella_projects=DB.isabella_projects||[]).push({id:p.id,client_key:p.id,name:p.name,number:p.number,archived:false});
+        return {data:kopie(st.single?out[0]:out),error:null};
+      }
+      if(st.op==='update'){const x=rows.filter(passt);for(const r of x){
+          if(table==='office_projekt_angaben'&&JSON.stringify(r.wert)!==JSON.stringify(st.value.wert??r.wert))r.verlauf=[...(r.verlauf||[]),{wert:kopie(r.wert),stand:r.stand,am:r.updated_at}].slice(-20);
+          Object.assign(r,kopie(st.value),{updated_at:jetzt()});if('server_revision' in r)r.server_revision++}
+        return {data:st.single?kopie(x[0]||null):kopie(x),error:null}}
+      if(st.op==='delete'){const weg=rows.filter(passt);DB[table]=rows.filter(r=>!passt(r));return {data:kopie(weg),error:null}}
+      let x=rows.filter(passt);
+      for(const [c,o] of [...st.order].reverse())x=[...x].sort((p,q)=>String(wert(p,c)??'').localeCompare(String(wert(q,c)??''),'de',{numeric:true})*(o?.ascending===false?-1:1));
+      const zahl=x.length;if(st.limit!==null)x=x.slice(0,st.limit);
+      if(st.head)return {data:null,error:null,count:zahl};
+      if(st.single==='genau'&&x.length!==1)return {data:null,error:{code:'PGRST116',message:'not one row'}};
+      return {data:kopie(st.single?x[0]||null:x),error:null,count:zahl};
+    }
+    for(const k of ['insert','update','upsert'])b[k]=v=>{st.op=k;st.value=v;return b};b.delete=()=>{st.op='delete';return b};
+    for(const k of ['eq','neq','in','is','gt','gte','lt','lte','like'])b[k]=(c,v)=>{st.f.push([k,c,v]);return b};
+    b.not=(c,o,v)=>{if(o==='is')st.f.push(['notis',c,v]);return b};
+    b.select=(c,o)=>{if(o?.head)st.head=true;return b};b.order=(c,o)=>{st.order.push([c,o]);return b};b.limit=v=>{st.limit=v;return b};b.range=(a,e)=>{st.limit=e+1;return b};
+    for(const k of ['or','ilike','contains','match','filter','textSearch','overlaps','abortSignal'])b[k]=()=>b;
+    b.single=()=>{st.single='genau';return b};b.maybeSingle=()=>{st.single='einer';return b};b.then=(ja,nein)=>Promise.resolve(run()).then(ja,nein);return b;
+  }
+  const client={auth:{getSession:async()=>({data:{session},error:null}),getUser:async()=>({data:{user:session.user},error:null}),onAuthStateChange:cb=>{setTimeout(()=>cb('INITIAL_SESSION',session),0);return {data:{subscription:{unsubscribe(){}}}}},signOut:async()=>({error:null}),refreshSession:async()=>({data:{session},error:null})},
+    from,rpc:async(name,args)=>{window.__rpc.push([name,kopie(args)]);const f=window.__fakeRpc?.[name];return typeof f==='function'?await f(args):{data:null,error:null}},
+    storage:{from:()=>({upload:async(pfad,file)=>{window.__files.push({pfad,name:file?.name||''});return {data:{path:pfad},error:null}},createSignedUrl:async p=>({data:{signedUrl:'data:text/plain,'+encodeURIComponent(p)},error:null}),createSignedUrls:async l=>({data:l.map(path=>({path,signedUrl:'data:text/plain,x'})),error:null}),remove:async()=>({data:[],error:null}),download:async()=>({data:null,error:null})})},
+    functions:{invoke:async(name,o)=>{window.__rpc.push(['fn:'+name,kopie(o?.body)]);const f=window.__fakeFn?.[name];return typeof f==='function'?await f(o?.body):{data:null,error:null}}},channel:()=>({on(){return this},subscribe(){return this}}),removeChannel(){}};
+  window.supabase={createClient:()=>client};
+})();

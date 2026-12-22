@@ -172,6 +172,11 @@
       "id": "planner-karten",
       "titel": "Planner: Karten aus der Bibliothek (anlegen, schließen, zurück in den Terminplan)",
       "pfad": "docs/PLANNER-KARTEN.md"
+    },
+    {
+      "id": "projektbeginn",
+      "titel": "Projektbeginn: neues Projekt einrichten, Angaben zum Projekt ändern",
+      "pfad": "docs/PROJEKTBEGINN.md"
     }
   ]
 }
