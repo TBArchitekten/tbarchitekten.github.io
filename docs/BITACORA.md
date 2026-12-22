@@ -30,7 +30,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (neu `tests/office-projektbeginn.test.mjs`); Browser `office-projektbeginn` (6 Fälle mit erfundenen Projekten: LPH 1 und 2 mit zugesagtem Tag, fast ohne Angaben, vergebene Nummer, LPH 3, 5 und 8, laufendes Projekt, ein Schritt scheitert, iPhone); im CI «Projekt einrichten» gegen das echte Schema mit echten Sitzungen (`tests/local/office-projektbeginn.local.mjs`), Rechte in `tests/sql/office-projektbeginn-acceptance.sql`.
 - Quedó pendiente o sin probar: das erste echte Projekt; «Braucht Sie» zeigt die offenen Fragen mit der nächsten Änderung.
 - Riesgos o decisiones que necesitan a Gari: ninguno.
-- PR: (siehe Merge)
+- PR: #390
 
 ---
 
