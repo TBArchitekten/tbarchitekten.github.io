@@ -39,6 +39,8 @@ const istAusgabe=t=>istAbgabe(t)&&AUSGABE.test(s(t?.name))&&!/\bintern/i.test(s(
 const ENTSCHEIDET=/entscheid|freigabe|freigegeben|gewählt|bestätigt|festleg|\bbeauftragt\b/i;
 // Gespräche des Terminplans: vorher Tagesordnung und Einladung, danach das Protokoll (Austausch). Dieselbe Regel wie in besprechung-kern.js.
 const GESPRAECH=/besprechung|kick-?off|projektauftakt|planungskoordination \d|^planlauf \d\d · |jour fixe/i,KEIN_GESPRAECH=/vorbereiten|unterlagen|einarbeiten|auswerten|korrektur/i,PRAESENTATION=/^(zwischen|schluss|abschluss)?pr(ä|ae)sentation(?!\p{L})/iu,nurName=n=>s(n).replace(/^M\d{2}[A-Z]?\s*·\s*/,'');
+// Verteilt ist es schon, es fehlt nur das Festhalten (g.verteilt: die Zusammenfassung im Entwurf)
+const steht=g=>s(g?.verteilt).trim()?'Die Ergebnisse stehen schon da. In die Listen kommen sie erst mit «Festhalten».':'';
 const istGespraech=t=>t?.type==='milestone'&&PRAESENTATION.test(nurName(t.name))||GESPRAECH.test(nurName(t?.name))&&!KEIN_GESPRAECH.test(nurName(t?.name));
 const FREMD=/^(auftraggeber|bauherr|bauherren|bauherrschaft|beh(ö|oe)rde|fachplaner|twp|hls|elt|bph|brs|vermess|baugrund|versorger)/i;
 
@@ -73,7 +75,7 @@ function planCheck({p,heute,karten,angaben,leitidee,gespraeche=[]},m,out){
       warum:'Ohne Stand rechnet jeder Hinweis mit dem Plan statt mit dem Projekt.',gewicht:86,bezug:{...link,vorgaenge:vorbei.map(t=>t.id)},antworten:[['stand','Stand nachtragen …']]});
   }else for(const t of vorbei.filter(t=>t.type==='milestone').slice(-2)){
     const n=Math.abs(arbeitstage(t.end,heute,frei)||0);if(n<1)continue;
-    out.push({schluessel:'geschehen:'+p.id+':'+t.id,art:'frage',titel:'«'+ohneCode(t.name)+'»: am '+d(t.start)+' geschehen?',text:istGespraech(t)?'Erzählen Sie kurz, was besprochen wurde; Protokoll, Listen und Aufgaben schreibt das Office.':'Im Terminplan '+ph+' steht noch kein Ist-Termin.',warum:'Was danach kommt, rechnet mit diesem Tag.',gewicht:84,faellig:t.start,
+    out.push({schluessel:'geschehen:'+p.id+':'+t.id,art:'frage',titel:'«'+ohneCode(t.name)+'»: am '+d(t.start)+' geschehen?',text:istGespraech(t)?steht(gespraeche.find(g=>g.vorgang?.vorgang===t.id&&g.status!=='festgehalten'))||'Erzählen Sie kurz, was besprochen wurde; Protokoll, Listen und Aufgaben schreibt das Office.':'Im Terminplan '+ph+' steht noch kein Ist-Termin.',warum:'Was danach kommt, rechnet mit diesem Tag.',gewicht:84,faellig:t.start,
       bezug:{...link,vorgang:t.id,datum:t.start},antworten:[...(istGespraech(t)?[['gespraech','Festhalten, was war']]:[]),['ja','Ja, am '+d(t.start)],['anders','An einem anderen Tag …'],['noch_nicht','Noch nicht']]});
   }
   if(!planung)return;
@@ -139,7 +141,7 @@ function pruefe(daten,m={}){
   for(const p of daten.plaene||[])planCheck({p,heute,karten,angaben,leitidee:daten.leitidee,gespraeche:daten.gespraeche||[]},m,out);
   // Vorbereitet, der Tag ist vorbei, und niemand hat aufgeschrieben, was war (nur Gespräche außerhalb des Terminplans; die anderen fragt «geschehen»).
   for(const g of (daten.gespraeche||[]).filter(g=>!g.vorgang&&g.status!=='festgehalten'&&iso(g.datum)&&g.datum<heute&&g.datum>=plus(heute,-14)).sort((a,b)=>b.datum.localeCompare(a.datum)).slice(0,1))
-    out.push({schluessel:'gespraech:offen:'+g.id,art:'frage',titel:'«'+s(g.titel)+'» vom '+d(g.datum)+': Was ist herausgekommen?',text:'Erzählen Sie es kurz; Protokoll, Listen und Aufgaben schreibt das Office.',warum:'Nach einer Woche weiß es niemand mehr genau.',gewicht:76,faellig:g.datum,bezug:{besprechung:g.id},antworten:[['gespraech','Festhalten']]});
+    out.push({schluessel:'gespraech:offen:'+g.id,art:'frage',titel:'«'+s(g.titel)+'» vom '+d(g.datum)+(steht(g)?' ist noch nicht festgehalten':': Was ist herausgekommen?'),text:steht(g)||'Erzählen Sie es kurz; Protokoll, Listen und Aufgaben schreibt das Office.',warum:steht(g)?'':'Nach einer Woche weiß es niemand mehr genau.',gewicht:76,faellig:g.datum,bezug:{besprechung:g.id},antworten:[['gespraech','Festhalten']]});
   // Entscheidungen der Liste. Was am selben Tag fällig ist (etwa eine ganze Bemusterung), steht in einer Karte.
   const faelligAm=new Map();
   for(const z of daten.listen?.entscheidungsliste||[]){

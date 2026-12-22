@@ -76,7 +76,7 @@ function geplant(){
   return (listen.ausgaben||[]).filter(z=>s(z.daten?.anlass).trim()&&!K.istAusgegeben(z.daten)&&!ausgaben.some(x=>x.zeile_id===z.id&&x.status==='ausgegeben')).map(z=>{const t=K.ausgabeTermin(z.daten),v=vorgangZu(z.daten),e=ausgaben.find(x=>x.zeile_id===z.id&&x.status!=='ausgegeben');return {zeile:z.id,titel:s(z.daten.anlass),an:s(z.daten.empfaenger),datum:t.datum,vorgang:v?.vorgang.id||'',entwurf:e||null}}).concat(neu)
     .sort((x,y)=>(x.datum?0:1)-(y.datum?0:1)||x.datum.localeCompare(y.datum));
 }
-const inTagen=d=>{const n=Math.round((Date.parse(d+'T12:00:00Z')-Date.parse(heute()+'T12:00:00Z'))/864e5);return n===0?'heute':n===1?'morgen':n<0?'vor '+wahr(-n,'Tag','Tagen'):n<14?'in '+n+' Tagen':n<70?'in '+Math.round(n/7)+' Wochen':'in '+Math.round(n/30.4)+' Monaten'};
+const inTagen=d=>{const n=Math.round((Date.parse(d+'T12:00:00Z')-Date.parse(heute()+'T12:00:00Z'))/864e5);return n===0?'heute':n===1?'morgen':n===-1?'gestern':n<0?'vor '+wahr(-n,'Tag','Tagen'):n<14?'in '+n+' Tagen':n<70?'in '+Math.round(n/7)+' Wochen':'in '+Math.round(n/30.4)+' Monaten'};
 const wt=d=>['So','Mo','Di','Mi','Do','Fr','Sa'][new Date(d+'T12:00:00Z').getUTCDay()];
 
 // ---------- Übersicht ----------
@@ -417,7 +417,7 @@ addEventListener('drop',e=>{if(!darf()||![...(e.dataTransfer?.types||[])].includ
 window.TBA_OFFICE_TOOL={pending:()=>dirty||ein.pending()||be.pending(),flush:async()=>{const l=await Promise.all([speichern(),ein.speichern(),be.speichern()]);return l.every(Boolean)}};
 // Der Rahmen für Eingang und Gespräch: Verbindung, Projekt und Bausteine der Seite. Was sich ändert, wird bei jedem Zugriff gelesen.
 const rahmenFuer={sb,root,PROJEKT,PAGES,s,esc,$,tag,wahr,muss,heute,neueId,knopf,melde,teil,frage,einpassen,inTagen,wt,laden,uebersicht,nacheinander,kennungen,kreis,post,karteZu,vorgangVon:x=>{const z=x.zeile_id&&zeile('ausgaben',x.zeile_id);return z?s(vorgangZu(z.daten)?.vorgang.id):''},schliesseAusgabe:()=>{a=null;ein.vergiss();be.vergiss()},
-  kommen:()=>ein.kommen(),zeichnetAuf:x=>ein.zeichnetAuf(x),
+  kommen:()=>ein.kommen(),zeichnetAuf:x=>ein.zeichnetAuf(x),gespraechAus:(id,datei)=>be.zuEingang(id,datei),auswerten:(x,datei)=>be.ausEingang(x,datei),
   get ich(){return ich},get ichName(){return ichName},get meineMail(){return meineMail},get leitet(){return leitet},get projekt(){return projekt},get angaben(){return angaben},get docs(){return docs},get listen(){return listen},get plaene(){return plaene},get ausgaben(){return ausgaben},get pages(){return pages}};
 const ein=window.TBA_EINGANG_SEITE(rahmenFuer),be=window.TBA_BESPRECHUNG_SEITE(rahmenFuer);
 void start();

@@ -17,6 +17,22 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-22 · Austausch: was eine spätere Entscheidung kostet, und Entscheidungen, die per E-Mail kommen · Claude
+- Qué cambió y por qué: zwei Verbindungen, die den drei Teilen des Austauschs noch fehlten.
+  - **Entscheidung und Terminplan.** Hängt eine Entscheidung an einem Meilenstein («bis M05»), steht bei ihr auf der Tagesordnung, wie lange sie warten kann; hat sie keinen Puffer, nennt die Einladung, was daran hängt. Kommt sie danach später als vorgesehen, steht darunter, was daraus folgt: «Lässt sich das nicht aufholen, kommt … am … statt am …», oder dass der Terminplan es auffängt. «Ins Protokoll» übernimmt den Satz, er steht dann auch in der Nachricht; der Puffer bleibt im Büro. Der Terminplan selbst bleibt, wie er freigegeben ist (Edgar Martínez, 22.12.2026: «se trabaja sobre ese terminplan y ya no se mueve»); gerechnet wird mit seinem Netzplan, nur lesend.
+  - **Eingang und Listen.** Entscheidungen kommen oft per E-Mail, Vereinbarungen in fremden Protokollen. An einem eingetragenen Eingang gibt es dafür «Auswerten», an der Nachricht und an einem Protokoll im Anhang (Prüf- und Abnahmeprotokolle nicht). Der Text wird wie ein Gespräch auf die offenen Punkte verteilt, durchgesehen und festgehalten. Nichts wird doppelt abgelegt; zu einer E-Mail entsteht eine Antwort («So halten wir es fest»), kein Protokoll.
+  - «Braucht Sie» unterscheidet jetzt, ob ein Gespräch noch zu erzählen ist oder nur noch festzuhalten.
+- Archivos: `besprechung-kern.js`, `austausch{,-besprechung,-eingang}.js`, `austausch.{html,css}`, `projekt-check-kern.js` mit seiner Kopie, `app/braucht-sie.js`, `supabase/functions/_office/projekt-check.mjs`, Versionsnummern in `app/index.html`, `wochen.html`, `projektbeginn.html`, `leitidee.html`, Tests, `docs/{AUSTAUSCH,ESTADO}.md`.
+- Base de datos: ninguna.
+- Deploy de funciones: `office-projekt-check`, noch nicht; nach dem Merge.
+- Cómo se probó: Puffer und Folgen an den drei Muster-Terminplänen nachgerechnet, auch mit einem unstimmigen Netzplan (dann steht nichts da). Browser: eine vertagte Entscheidung von der Einladung bis in die Nachricht; die E-Mail einer Bauherrschaft und ein Protokoll im Anhang, vom Eingang bis in die Listen; beides auch in Telefonbreite angesehen.
+- Quedó pendiente o sin probar: mit der echten KI und einer echten E-Mail.
+- Riesgos o decisiones que necesitan a Gari: ninguno. Der Text einer E-Mail geht nur dann an OpenAI, wenn jemand «Auswerten» wählt.
+- Nachtrag: #411 ist seit 22:58 in main und veröffentlicht. Die Migration `20261222234500_office_besprechungen` ist angewendet (um 22:58) und in einer zurückgerollten Transaktion mit Leitung, Team und einer fremden Person geprüft; `office-besprechung-ai`, `office-werkzeug-lesen` und `office-projekt-check` sind seit 22:59 im Betrieb. Ein echtes Gespräch hat dort noch niemand festgehalten.
+- PR: #412
+
+---
+
 ### 2026-12-22 · Austausch: Gespräche, von der Tagesordnung bis zum Protokoll · Claude
 - Qué cambió y por qué: Edgar Martínez, 22.12.2026, zu «Entregar, recibir, reunirse»: «ligado como tú propones a todo el sistema de Office». Nach Ausgabe und Eingang der dritte Teil:
   - **Die Tagesordnung steht schon da.** Besprechungen, Präsentationen, Kick-off und Planläufe kommen aus dem Terminplan. Die Punkte sind, was mit genau diesen Leuten offen ist: Entscheidungen, Klärungen, Fragen, fehlende Beiträge, ein überholter Stand, Aufgaben aus dem letzten Gespräch, die nächsten Termine. Die Einladung sagt, zu welchen Punkten eine Entscheidung mitzubringen ist; dazu der Kalendereintrag.
