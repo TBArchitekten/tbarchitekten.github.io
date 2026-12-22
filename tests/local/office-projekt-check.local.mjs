@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import { umgebung, sitzung } from './rest-client.mjs';
-import { checkLauf, hash, musterVorgaenge } from '../../supabase/functions/_office/projekt-check.mjs';
+import { MERKER, checkLauf, hash, musterVorgaenge } from '../../supabase/functions/_office/projekt-check.mjs';
 const require = createRequire(import.meta.url), env = umgebung(), sb = sitzung(env, 'dienst'), A = 'a1000000-0000-4000-8000-0000000000a1', C1 = 'c1000000-0000-4000-8000-0000000000c1', B1 = 'b1000000-0000-4000-8000-0000000000b1';
 const C = require('../../projekt-check-kern.js'), An = require('../../projektangaben-kern.js'), planung = require('../../terminplan-planning.js');
 const muss = r => { assert.equal(r.error, null, JSON.stringify(r.error)); return r.data; };
@@ -42,5 +42,16 @@ await pruefe('Wer nicht im Team ist, liest die Fragen nicht; das Team beantworte
   assert.equal(muss(await sitzung(env, B1).from('office_projekt_fragen').select('id').eq('project_id', projekt.id)).length, 0);
   assert.equal(muss(await sitzung(env, C1).from('office_projekt_fragen').update({ status: 'beantwortet', antwort: 'ja', antwort_quelle: 'person' }).eq('id', f.id).select('id')).length, 1);
   const s = await sitzung(env, A).from('isabella_runtime_secrets').select('value').eq('key', 'office_projekt_check');assert.ok(s.error || !s.data.length);
+});
+await pruefe('Antwortet OpenAI nicht: Merker mit Grund, eine Mitteilung je Admin und Tag, danach alles nachgeholt', async () => {
+  const neu = 'Die Lieferzeit der Fenster beträgt derzeit 14 Wochen.', quelle = { user_id: A, project_id: projekt.id, file_id: datei.id, source_version: 'b'.repeat(64), extractor: 'test' };
+  muss(await sb.from('minds_work_source_segments').insert({ ...quelle, segment_no: 0, segment_kind: 'page_text', locator: { page: 1 }, content: neu }).select('id'));
+  muss(await sb.from('minds_work_source_text_receipts').insert({ ...quelle, coverage: 'complete_text', segment_count: 1, content_chars: neu.length, locator_class: 'pdf_page' }).select('id'));
+  const um = (h, r) => checkLauf({ sb, C, A: An, planung, rufe: r, heute: '2027-02-05', jetzt: new Date(Date.now() + h * 3600000).toISOString() }, { eilig: true, projekt: projekt.id }), aus = async () => { throw new Error('modell_429 insufficient_quota'); };
+  assert.equal((await um(0, aus)).fehler[0]?.fehler, 'modell_429 insufficient_quota');await um(2, aus);
+  const admins = await alle('office_members', { role: 'admin', is_active: true }), m = (await alle('office_push_nachrichten')).filter(x => x.dedupe.startsWith('ki-ausfall:'));
+  assert.ok(admins.length);assert.equal(m.length, admins.length);assert.equal(m[0].ziel, 'today');
+  const merker = async () => (await alle('office_projekt_fragen', { project_id: projekt.id, schluessel: MERKER }))[0];assert.equal((await merker()).bezug.grund, 'modell_429 insufficient_quota');
+  const texte = [];assert.deepEqual((await um(4, async a => { texte.push(a.eingabe); return { funde: [], antworten: [] }; })).fehler, []);assert.ok(texte.some(t => t.includes('14 Wochen')));assert.equal((await merker()).bezug.gescheitert, undefined);
 });
 console.log(zahl + ' geprüft');

@@ -17,6 +17,21 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-22 · Projekt-Check: Merker je Projekt, Pause nach einem Fehler, Mitteilung, wenn die KI nicht antwortet · Claude
+- Qué cambió y por qué: beim ersten Probelauf mit echten Projekten (nur lesend) kamen zwei Dinge heraus. Erstens antwortet OpenAI seit dem 21.12.2026, 23:03 Uhr, auf jede Anfrage des Office mit 429 (die Wissenspflege der Nacht, die Verdichtung des Assistenten und der Probelauf scheiterten daran); niemand hat es gemerkt. Zweitens hätte ein Projekt, zu dem das Modell nichts findet, tagsüber alle zehn Minuten wieder gefragt.
+  - **Merker je Projekt:** `lauf:projekt-check` in `office_projekt_fragen` (Status «erledigt», keine Frage) hält fest, bis wann alles gelesen ist. Geschrieben wird er erst, wenn der ganze Lauf durch ist; scheitert er vorher, liest der nächste das Liegengebliebene.
+  - **Nach einem Fehler** wartet das Projekt knapp eine Stunde. Die festen Regeln laufen auch ohne KI.
+  - **Mitteilung an die Admins**, höchstens eine am Tag und nur tagsüber, wenn OpenAI ablehnt, mit dem Grund (Guthaben oder Monatslimit, Schlüssel).
+- Archivos: `supabase/functions/_office/projekt-check.mjs`, `supabase/functions/office-projekt-check/index.ts`, `docs/BRAUCHT-SIE.md`, `docs/ESTADO.md`, Tests.
+- Base de datos: sin migración nueva. Nachgetragen: die Migrationen `20261222121500` (Muster LPH 1 und 2, geprüft: 34 Vorgänge, Inhalt gleich der Datei), `20261222140000` (sieben Tabellen, RLS aktiv, anon ohne Rechte) und `20261222160000` (Zeitplan) sind am 22.12.2026 angewandt. Der Zeitplan «eilig» steht bis zu diesem Deploy still.
+- Deploy de funciones: `office-projekt-check` nach dem Merge; beim Schreiben noch nicht. Nachgetragen, alle am 22.12.2026: `office-dokumente-ai`, `office-muster-mcp`, `office-muster-abgleich` (#387 bis #390), `office-projekt-check`, `office-abgleich`, `office-push`, `office-werkzeug-lesen` (#391).
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (zwei neue Fälle: ohne Fund erst bei neuem Text wieder; OpenAI antwortet nicht); im CI derselbe Ablauf gegen das echte Schema.
+- Quedó pendiente o sin probar: der erste echte Lauf mit KI, sobald OpenAI wieder antwortet.
+- Riesgos o decisiones que necesitan a Gari: Guthaben oder Monatslimit bei OpenAI prüfen.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-22 · «Braucht Sie»: drei Fragen, die sich auch selbst beantworten; Terminplan festlegen; Erkenntnisse für die Muster · Claude
 - Qué cambió y por qué: Edgar Martínez, 22.12.2026, 11:22: die Fragen gehören in «Braucht Sie» jedes Projekts und sollen sich aus Unterlagen und Wissen selbst beantworten («las secciones tienen que hablar entre ellas»); Hinweise folgen dem Terminplan («la siguiente semana tienes esta entrega …»); Funde wie neun Monate beim Versorger gehen als Hinweis an die Projekte und in einen Abschnitt bei den Mustern, den er einzeln entscheidet; ein Terminplan bleibt nach der Freigabe fest.
   - **«Braucht Sie» im Panorama** (vorher «Für dich»): höchstens drei Karten nach Gewicht, aus festen Regeln ohne KI; Antworten in Sekunden, mit Wirkung: Ist-Termin in den Terminplan, Aufgabe aus «Noch niemand», Freitext ins Projektwissen, «Später», «Nicht nötig», Rückgängig. Überfällige Aufgaben stehen in einer Zeile. Nie eine Aussage über eine Person.

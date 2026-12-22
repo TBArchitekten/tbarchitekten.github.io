@@ -7,7 +7,7 @@
 // in den Projekten, die denselben Vorgang noch vor sich haben. Ohne Netz und ohne Deno testbar: sb, Module und rufe(…) kommen herein.
 import { bereinigen, istPrivat, tagBerlin } from './wissen-pflege.mjs';
 
-export const VERSION = 'projekt-check-1';
+export const VERSION = 'projekt-check-2';
 export const MODELL = 'gpt-6.1-terra';
 export const GRENZEN = Object.freeze({ fragen: 12, jeFrage: 5, passagen: 34, zeichen: 1100, dauern: 24, erkenntnisse: 4 });
 const s = v => v === null || v === undefined ? '' : String(v);
@@ -15,6 +15,13 @@ const norm = t => s(t).toLowerCase().replace(/[„“”»«"'’‚‘]/gu, '')
 const kurz = (t, n) => s(t).replace(/\s+/gu, ' ').trim().slice(0, n);
 const muss = (r, was) => { if (r?.error) throw new Error(was + ': ' + s(r.error.message || r.error).slice(0, 160)); return r?.data; };
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
+
+// Der Merker eines Projekts: bis wann seine Unterlagen gelesen sind und woran ein Lauf scheiterte. Er ist keine Frage; niemand
+// sieht ihn. Ohne ihn fragte ein Projekt, zu dem nichts gefunden wird, das Modell tagsüber alle zehn Minuten wieder.
+export const MERKER = 'lauf:projekt-check', PAUSE_MINUTEN = 55;
+const zeitVon = t => Date.parse(s(t)) || 0;
+const merken = async (sb, projekt, werte) => muss(await sb.from('office_projekt_fragen').upsert({ project_id: projekt, schluessel: MERKER, art: 'hinweis', titel: 'Letzte Prüfung des Office', gewicht: 0, status: 'erledigt', antwort_quelle: 'system', quelle: 'system', created_by: null, ...werte }, { onConflict: 'project_id,schluessel' }), 'merker');
+const KI_FEHLT = /^modell_(401|402|403|429)/;
 
 // Woran man eine Antwort auf eine Angabe erkennt.
 export const SUCHE = Object.freeze({
@@ -132,7 +139,7 @@ export async function projektCheck(p, c) {
   ]).then(l => l.map((r, i) => muss(r, ['plaene', 'karten', 'listen', 'angaben', 'fragen'][i]) || []));
   const ids = dok.map(d => d.id), zeilen = ids.length ? muss(await sb.from('office_projektdokument_zeilen').select('id,nr,dokument_id,daten').in('dokument_id', ids).limit(1500), 'zeilen') || [] : [];
   const listen = Object.fromEntries(dok.map(d => [d.art, zeilen.filter(x => x.dokument_id === d.id)])), angaben = Object.fromEntries(ang.map(a => [a.schluessel, a]));
-  const da = new Map(fr.map(f => [f.schluessel, f]));
+  const da = new Map(fr.map(f => [f.schluessel, f])), merker = da.get(MERKER), gelesen = merker?.bezug?.version === VERSION ? merker.geprueft_am : null;
 
   // 1 · Regeln
   const live = C.pruefe({ heute, plaene, karten, listen, angaben }, { planung: c.planung }).slice(0, 12), lebt = new Set(live.map(x => x.schluessel));
@@ -154,7 +161,7 @@ export async function projektCheck(p, c) {
   const passagen = [], schon = new Map(), fragen = [];
   for (const f of kandidaten.slice(0, GRENZEN.fragen)) {
     const w = f.bezug?.angabe ? SUCHE[f.bezug.angabe] : C.VORAUS.find(v => v.key === f.bezug?.voraus)?.such;if (!w) continue;
-    const l = await stellen(sb, p.id, w, f.geprueft_am || null);if (!l.length) { fragen.push({ f, st: [] }); continue; }
+    const l = await stellen(sb, p.id, w, f.geprueft_am || (f.still ? gelesen : null) || null);if (!l.length) { fragen.push({ f, st: [] }); continue; }
     const st = [];for (const x of l) { if (!schon.has(x.schluessel)) { if (passagen.length >= GRENZEN.passagen) continue; schon.set(x.schluessel, passagen.length); passagen.push({ ...x, text: ausschnitt(x.text, w) }); } st.push(schon.get(x.schluessel)); }
     fragen.push({ f, st });
   }
@@ -187,8 +194,7 @@ export async function projektCheck(p, c) {
   }
 
   // 3 · Dauern, die ein Muster anders annimmt
-  const letzte = fr.filter(f => f.geprueft_am).map(f => f.geprueft_am).sort().at(-1) || null;
-  const zeit = await namen(sb, (await stellen(sb, p.id, ZEIT, letzte, { limit: GRENZEN.dauern })).map(x => ({ ...x, text: ausschnitt(x.text, ZEIT, 700) })));
+  const zeit = await namen(sb, (await stellen(sb, p.id, ZEIT, gelesen, { limit: GRENZEN.dauern })).map(x => ({ ...x, text: ausschnitt(x.text, ZEIT, 700) })));
   if (zeit.length && c.vorlagen?.length) {
     const muster = musterVorgaenge(c.vorlagen);
     const json = await c.rufe({ aufgabe: 'dauern', projekt: p.id, anweisung: ANWEISUNG_DAUERN, schema: SCHEMA_DAUERN,
@@ -196,6 +202,8 @@ export async function projektCheck(p, c) {
     const funde = pruefeDauern(json, muster, zeit);z.dauern = funde.length;if (probe) z.funde = funde.map(f => ({ vorgang: f.m.key + ' ' + f.m.name, muster: f.m.at, genannt: f.at, dauer: f.dauer, quelle: f.p.name }));
     if (!probe) for (const f of funde) await fund(f, p, c);
   }
+  // Erst jetzt gilt alles bis zum Beginn dieses Laufs als gelesen; scheitert er vorher, liest der nächste es wieder.
+  if (!probe) await merken(sb, p.id, { geprueft_am: jetzt, bezug: { version: VERSION } });
   return z;
 }
 // Ein Fund wird eine Erkenntnis für das Muster und ein Hinweis in jedem Projekt, das den Vorgang noch vor sich hat.
@@ -232,21 +240,37 @@ async function dauernAufraeumen(p, plaene, fr, c) {
   return n;
 }
 
-// Lauf über alle aktiven Projekte. eilig: nur Projekte mit neuen Texten seit der letzten Prüfung (tagsüber alle zehn Minuten).
+// Antwortet OpenAI nicht mehr, merkt es sonst niemand (22.12.2026: eine Nacht lang still). Eine Mitteilung am Tag an die Admins.
+async function kiMelden(sb, grund, heute, jetzt) {
+  const admins = muss(await sb.from('office_members').select('user_id').eq('role', 'admin').eq('is_active', true).limit(20), 'admins') || [];
+  const text = /^modell_401|^modell_403/.test(grund) ? 'OpenAI nimmt den Schlüssel des Office nicht an.' : /quota|billing/.test(grund) ? 'Bei OpenAI ist das Guthaben oder das Monatslimit aufgebraucht.' : 'OpenAI lehnt die Anfragen des Office ab; oft ist das Guthaben oder das Monatslimit aufgebraucht.';
+  for (const a of admins) muss(await sb.from('office_push_nachrichten').upsert({ user_id: a.user_id, art: 'hinweis', titel: 'Die KI des Office antwortet nicht', text: text + ' Assistent, Projektwissen und neue Unterlagen warten, bis das geklärt ist (platform.openai.com, Billing und Limits).',
+    ziel: 'today', dedupe: 'ki-ausfall:' + heute + ':' + a.user_id, gueltig_bis: new Date(zeitVon(jetzt) + 10 * 3600000).toISOString() }, { onConflict: 'dedupe', ignoreDuplicates: true }), 'mitteilung');
+}
+
+// Lauf über alle aktiven Projekte. eilig: nur Projekte mit neuen Texten seit der letzten Prüfung (tagsüber alle zehn Minuten),
+// und die, deren letzter Lauf gescheitert ist, frühestens nach einer Stunde.
 export async function checkLauf(c, { projekt = null, eilig = false } = {}) {
-  const { sb } = c, heute = c.heute || tagBerlin(), bericht = { version: VERSION, heute, probe: !!c.probe, projekte: [], fehler: [] };
+  const { sb } = c, heute = c.heute || tagBerlin(), jetzt = c.jetzt || new Date().toISOString(), bericht = { version: VERSION, heute, probe: !!c.probe, projekte: [], fehler: [] };
   const projekte = muss(await sb.from('office_projects').select('id,number,name').eq('status', 'aktiv').order('number', { ascending: true }).limit(200), 'projekte') || [];
   const vorlagen = muss(await sb.from('office_terminplan_templates').select('phase,version,state').eq('is_active', true).limit(40), 'vorlagen') || [];
   for (const p of projekte) {
     if (projekt && p.id !== projekt) continue;
+    let merker = null;
     try {
+      merker = muss(await sb.from('office_projekt_fragen').select('geprueft_am,bezug').eq('project_id', p.id).eq('schluessel', MERKER).limit(1), 'merker')?.[0] || null;
       if (eilig) {
-        const neu = muss(await sb.from('minds_work_source_text_receipts').select('created_at').eq('project_id', p.id).order('created_at', { ascending: false }).limit(1), 'neu')?.[0]?.created_at;
-        const alt = muss(await sb.from('office_projekt_fragen').select('geprueft_am').eq('project_id', p.id).not('geprueft_am', 'is', null).order('geprueft_am', { ascending: false }).limit(1), 'alt')?.[0]?.geprueft_am;
-        if (!neu || alt && alt >= neu) continue;
+        const neu = zeitVon(muss(await sb.from('minds_work_source_text_receipts').select('created_at').eq('project_id', p.id).order('created_at', { ascending: false }).limit(1), 'neu')?.[0]?.created_at), gescheitert = zeitVon(merker?.bezug?.gescheitert);
+        if (gescheitert ? zeitVon(jetzt) - gescheitert < PAUSE_MINUTEN * 60000 : !neu || zeitVon(merker?.geprueft_am) >= neu) continue;
       }
-      bericht.projekte.push(await projektCheck(p, { ...c, heute, projekte, vorlagen }));
-    } catch (e) { bericht.fehler.push({ projekt: p.number, fehler: s(e?.message || e).slice(0, 200) }); }
+      bericht.projekte.push(await projektCheck(p, { ...c, jetzt, heute, projekte, vorlagen }));
+    } catch (e) {
+      const grund = s(e?.message || e).slice(0, 200);bericht.fehler.push({ projekt: p.number, fehler: grund });
+      if (!c.probe) await merken(sb, p.id, { bezug: { ...(merker?.bezug || {}), gescheitert: jetzt, grund } }).catch(() => {});
+    }
   }
+  // Nachts wird gelesen, tagsüber gemeldet.
+  const ki = bericht.fehler.find(f => KI_FEHLT.test(f.fehler));
+  if (ki && eilig && !c.probe) await kiMelden(sb, ki.fehler, heute, jetzt).catch(e => bericht.fehler.push({ projekt: '', fehler: s(e?.message || e).slice(0, 200) }));
   return bericht;
 }

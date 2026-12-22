@@ -123,6 +123,28 @@ test('Server: Probe schreibt nichts; eilig nur bei neuem Text; ohne KI laufen di
   const d=datenbank(grund()),vor=JSON.stringify(d.db);const r=await lauf(d,async()=>null,{c:{probe:true}});assert.equal(JSON.stringify(d.db),vor);assert.ok(r.projekte[0].neu>0);
   assert.equal((await lauf(d,async()=>null,{eilig:true})).projekte.length,0);d.db.minds_work_source_text_receipts.push({project_id:'p1',created_at:'2027-01-20T03:00:00Z'});assert.equal((await lauf(d,async()=>null,{eilig:true})).projekte.length,1);
 });
+test('Server: findet das Modell nichts, fragt es erst bei neuem Text wieder; dann liest es nur das Neue',async()=>{
+  const d=datenbank(grund({office_terminplan_instances:[],minds_work_source_segments:[{id:'s1',project_id:'p1',file_id:'f1',locator:{page:1},content:'Das Bauvorhaben liegt am Hang. Die Lieferzeit der Fenster beträgt zwölf Wochen.',created_at:'2027-01-19T10:00:00Z'}],minds_work_source_text_receipts:[{project_id:'p1',created_at:'2027-01-19T10:00:00Z'}]}));
+  const texte=[],rufe=async a=>{texte.push(a.eingabe);return a.aufgabe==='dauern'?{funde:[]}:{antworten:[]}},um=jetzt=>lauf(d,rufe,{eilig:true,c:{jetzt}});
+  assert.deepEqual((await um('2027-01-20T08:00:00Z')).fehler,[]);assert.ok(texte.length>=1);const n=texte.length;
+  const m=d.db.office_projekt_fragen.filter(f=>f.schluessel===S.MERKER);assert.equal(m.length,1);assert.equal(m[0].status,'erledigt','der Merker ist keine Frage');
+  assert.equal(C.zusammen([],d.db.office_projekt_fragen.filter(f=>f.schluessel===S.MERKER),'2027-01-20').length,0);
+  assert.equal((await um('2027-01-20T08:10:00Z')).projekte.length,0);assert.equal(texte.length,n);
+  d.db.minds_work_source_segments.push({id:'s2',project_id:'p1',file_id:'f2',locator:{page:1},content:'Flurstück 12, Gemarkung Musterstadt. Wartezeit offen.',created_at:'2027-01-20T09:00:00Z'});d.db.minds_work_source_text_receipts.push({project_id:'p1',created_at:'2027-01-20T09:00:00Z'});
+  await um('2027-01-20T09:10:00Z');assert.ok(texte.length>n);for(const t of texte.slice(n)){assert.match(t,/Gemarkung Musterstadt/);assert.ok(!/am Hang\. Die Lieferzeit/.test(t),'schon gelesen')}
+});
+test('Server: antwortet OpenAI nicht, laufen die Regeln, der Rest wartet eine Stunde; Admins erfahren es einmal am Tag; danach wird alles nachgeholt',async()=>{
+  const d=datenbank(grund({office_members:[{user_id:'a1',role:'admin',is_active:true},{user_id:'m1',role:'member',is_active:true},{user_id:'a2',role:'admin',is_active:false}],office_push_nachrichten:[],
+    minds_work_source_segments:[{id:'s1',project_id:'p1',file_id:'f1',locator:{page:1},content:'Das Bauvorhaben liegt am Hang. Die Lieferzeit der Fenster beträgt zwölf Wochen.',created_at:'2027-01-19T10:00:00Z'}],minds_work_source_text_receipts:[{project_id:'p1',created_at:'2027-01-19T10:00:00Z'}]}));
+  let rufe=0;const aus=async()=>{rufe++;throw new Error('modell_429 insufficient_quota')},um=(jetzt,f=aus,o={eilig:true})=>lauf(d,f,{...o,c:{jetzt}});
+  const nacht=await um('2027-01-20T04:10:00Z',aus,{});assert.equal(nacht.fehler[0].fehler,'modell_429 insufficient_quota');assert.equal(d.db.office_push_nachrichten.length,0,'nachts keine Mitteilung');
+  assert.ok(d.db.office_projekt_fragen.some(f=>f.quelle==='system'&&f.status==='offen'),'die Regeln brauchen kein Modell');
+  const n=rufe;assert.equal((await um('2027-01-20T04:40:00Z')).projekte.length,0);assert.equal(rufe,n,'eine Stunde Pause');
+  await um('2027-01-20T05:10:00Z');assert.ok(rufe>n);await um('2027-01-20T06:20:00Z');
+  assert.deepEqual(d.db.office_push_nachrichten.map(x=>x.user_id),['a1']);assert.match(d.db.office_push_nachrichten[0].text,/Guthaben oder das Monatslimit aufgebraucht/);
+  const texte=[];const r=await um('2027-01-20T07:20:00Z',async a=>{texte.push(a.eingabe);return a.aufgabe==='dauern'?{funde:[]}:{antworten:[]}});assert.deepEqual(r.fehler,[]);assert.ok(texte.some(t=>/am Hang/.test(t)),'was liegen blieb, wird gelesen');
+  assert.equal(d.db.office_projekt_fragen.find(f=>f.schluessel===S.MERKER).bezug.gescheitert,undefined);assert.equal((await um('2027-01-20T07:30:00Z')).projekte.length,0);
+});
 test('Suchwörter passen in den Filter der Datenbank; ein Ausschnitt beginnt beim Fund und verliert keine IBAN',()=>{
   for(const l of [...Object.values(S.SUCHE),...C.VORAUS.map(v=>v.such)])for(const w of l)assert.ok(!/[,()%]/.test(w),w);
   for(const q of A.FRAGEN)if(q.key!=='leitidee')assert.ok(S.SUCHE[q.key]?.length,q.key);
