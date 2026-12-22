@@ -223,6 +223,33 @@ test('Projekte: die Projektleitung im Dialog «Mitglieder» wählen',async()=>{
   }finally{await page.close()}
 });
 
+// Wer das Projekt nicht leitet, sieht im selben Dialog, wer dabei ist, und nichts zum Speichern: Die Datenbank wiese es ab. Wer sein
+// Startpasswort noch nicht geändert hat, steht nicht zur Wahl und bleibt trotzdem im Team und in der Projektleitung (22.12.2026).
+for(const leitet of [false,true]){
+  test('Projekte: «Mitglieder» '+(leitet?'behält, wer gerade nicht zur Wahl steht':'zeigt nur, wer dabei ist, wenn man nicht leitet'),async()=>{
+    const page=await browser.newPage({viewport:{width:1600,height:1000}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
+    await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase/,r=>r.fulfill({contentType:'text/javascript',body:fake}));await page.route(/supabase\.co|fonts\.(googleapis|gstatic)/,r=>r.abort());
+    const me='11111111-1111-4111-8111-111111111111',kollegin='22222222-2222-4222-8222-222222222222',spaeter='33333333-3333-4333-8333-333333333333',P='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+    await page.addInitScript(([me,kollegin,spaeter,P,leitet])=>{window.__fakeRows={
+      office_members:[{user_id:me,email:'gari@fixture.invalid',display_name:'Gari Beispiel',role:leitet?'admin':'member',is_active:true,must_change_password:false},{user_id:kollegin,email:'k@fixture.invalid',display_name:'Antonia Beispiel',role:'member',is_active:true,must_change_password:false}],
+      office_projects:[{id:P,number:'101',name:'Beispielhaus',status:'aktiv',projektleiter_id:leitet?spaeter:kollegin}],office_project_members:[me,kollegin,spaeter].map(user_id=>({project_id:P,user_id}))}},[me,kollegin,spaeter,P,leitet]);
+    try{
+      await page.goto(`http://localhost:${server.address().port}/app/`);await page.waitForTimeout(1500);
+      await page.evaluate(()=>{window.ISABELLA_APP.show('projects');history.replaceState(null,'','#section=projects')});await page.evaluate(()=>document.getElementById('officeToolsManage')?.click());
+      const karte=page.locator('#projectsScreen .office-project-card',{hasText:'Beispielhaus'});await karte.waitFor();await karte.locator('button',{hasText:'Mitglieder'}).click();
+      if(!leitet){
+        const t=page.locator('p',{hasText:'Im Team: '});await t.waitFor();assert.match(await t.innerText(),/Gari Beispiel, Antonia Beispiel|Antonia Beispiel, Gari Beispiel/);await page.locator('p',{hasText:/^Projektleitung: Antonia Beispiel$/}).first().waitFor();
+        assert.equal(await page.locator('#officeProjectMembersForm,input[name="colleague"]').count(),0,'nichts zum Ankreuzen');
+      }else{
+        const form=page.locator('#officeProjectMembersForm');await form.waitFor();assert.equal(await form.locator('select[name="leitung"]').inputValue(),spaeter);await form.locator('input[name="colleague"][value="'+kollegin+'"]').uncheck();
+        await form.locator('button[type="submit"]').click();await form.waitFor({state:'hidden'});
+        const w=await page.evaluate(()=>(window.__writes||[]).filter(w=>['office_projects','office_project_members'].includes(w.table)));assert.equal(w.filter(x=>x.table==='office_projects').length,0,'die Projektleitung bleibt');assert.deepEqual(w.map(x=>x.op),['delete'],'nur die abgewählte Person; niemand verschwindet ungefragt aus dem Team');
+      }
+      assert.deepEqual(errors,[]);
+    }finally{await page.close()}
+  });
+}
+
 // Anfragen (29.11.2026): was eine Kollegin über ihren Assistenten von dieser Person will, steht unter «Braucht Sie», mit
 // Absender, Projekt und Text; beantwortet wird direkt auf der Karte, mit der Sitzung der Person. Seit 07.12.2026 (Gari:
 // «Has la C») ist «Braucht Sie» am Desktop ein Panel im Schreibtisch, und Heute führt dorthin; am Telefon bleibt Heute.

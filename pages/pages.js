@@ -149,8 +149,16 @@ async function start(){
 // Ein Projekt im Office ohne Seite: die Projektleitung legt sie mit einem Klick an (Titel = Projektname, Kontakt des
 // Büros wie bei den anderen Seiten); alles Weitere geschieht dann auf der Seite.
 async function ohneSeiteImOffice(pid){
-  let name='';try{const {data}=await office.from('office_projects').select('number,name').eq('id',pid).maybeSingle();name=data?.name||''}catch{}
-  $('#laden').innerHTML=`<div class="card lesbar"><h2>Noch keine Seite in Pages</h2><p class="meta" style="margin-top:6px">${esc(name?name+': ':'')}Die Seite für Bauherrschaft und Fachplanung entsteht hier aus dem Office: Pläne, Bilder, Dokumente, Verlauf und Kontakt; Zugänge danach unter «Zugänge».</p><div class="row" style="margin-top:14px"><button type="button" class="b" id="seiteAnlegen">Seite anlegen</button></div><p class="fehler" id="seiteFehler"></p></div>`;
+  let name='',darf=false,leitung='';
+  // Anlegen darf, wer das Projekt leitet, und die Büroleitung; allen anderen sagt die Seite, wer es ist.
+  try{
+    const ich=konto.session.user.id,{data}=await office.from('office_projects').select('number,name,projektleiter_id').eq('id',pid).maybeSingle();name=data?.name||'';
+    const {data:m}=await office.from('office_members').select('user_id,display_name,role').in('user_id',[ich,data?.projektleiter_id].filter(Boolean));
+    // Ist das Projekt nicht zu lesen, bleibt der Knopf; ob es geht, entscheidet die Datenbank.
+    darf=!data||data.projektleiter_id===ich||(m||[]).find(x=>x.user_id===ich)?.role==='admin';leitung=(m||[]).find(x=>x.user_id===data?.projektleiter_id)?.display_name||'';
+  }catch{darf=true}
+  $('#laden').innerHTML=`<div class="card lesbar"><h2>Noch keine Seite in Pages</h2><p class="meta" style="margin-top:6px">${esc(name?name+': ':'')}Die Seite für Bauherrschaft und Fachplanung entsteht hier aus dem Office: Pläne, Bilder, Dokumente, Verlauf und Kontakt; Zugänge danach unter «Zugänge».</p>${darf?'<div class="row" style="margin-top:14px"><button type="button" class="b" id="seiteAnlegen">Seite anlegen</button></div><p class="fehler" id="seiteFehler"></p>':`<p class="meta" style="margin-top:10px">Die Seite legt die Projektleitung an${leitung?': '+esc(leitung):''}.</p>`}</div>`;
+  if(!darf)return;
   $('#seiteAnlegen').onclick=async()=>{
     $('#seiteAnlegen').disabled=true;
     const vorlage=projekte[0]?await office.from('office_pages_seiten').select('kontakt').eq('project_id',projekte[0].id).maybeSingle().then(r=>r.data?.kontakt||{},()=>({})):{};

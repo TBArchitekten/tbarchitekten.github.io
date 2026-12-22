@@ -98,8 +98,8 @@ function uebersicht(){
 const inhaltText=i=>[i?.plaene?.length&&wahr(i.plaene.length,'Plan','Pläne'),i?.unterlagen?.length&&wahr(i.unterlagen.length,'Unterlage','Unterlagen')].filter(Boolean).join(', ');
 // Wer arbeitet mit welchem Stand? Nur, wer Pläne bekommen hat; Überholtes steht vorn.
 function wer(fertig){
-  const w=A.werHatWas(fertig);if(!w.leute.length)return '';
-  return '<section class="aw-karte"><h2>Wer hat welchen Stand</h2><ul class="aw-liste">'+w.leute.map(l=>{const u=l.plaene.filter(p=>p.ueberholt),z=ein.zeichnetAuf(fertig.flatMap(x=>x.empfaenger||[]).find(q=>q.name===l.name&&q.disziplin)||{});return '<li class="aw-wer"><b>'+esc(l.name)+'</b>'+(z.length?'<p><span class="chip chip-att">zeichnet auf altem Stand</span> '+esc(A.aufzaehlen(z,4))+'</p>':'')+(u.length?'<p><span class="chip chip-att">'+wahr(u.length,'Plan überholt','Pläne überholt')+'</span> '+esc(A.aufzaehlen(u.map(p=>p.titel+' ('+(p.index||'–')+' statt '+p.gueltig+')'),5))+'</p>':'<p>'+wahr(l.plaene.length,'Plan','Pläne')+', alle aktuell</p>')+'</li>'}).join('')+'</ul></section>';
+  const w=A.werHatWas(fertig,kreis());if(!w.leute.length)return '';
+  return '<section class="aw-karte"><h2>Wer hat welchen Stand</h2><ul class="aw-liste">'+w.leute.map(l=>{const u=l.plaene.filter(p=>p.ueberholt),z=ein.zeichnetAuf(l);return '<li class="aw-wer"><b>'+esc(l.name)+'</b>'+(z.length?'<p><span class="chip chip-att">zeichnet auf altem Stand</span> '+esc(A.aufzaehlen(z,4))+'</p>':'')+(u.length?'<p><span class="chip chip-att">'+wahr(u.length,'Plan überholt','Pläne überholt')+'</span> '+esc(A.aufzaehlen(u.map(p=>p.titel+' ('+(p.index||'–')+' statt '+p.gueltig+')'),5))+'</p>':'<p>'+wahr(l.plaene.length,'Plan','Pläne')+', alle aktuell</p>')+'</li>'}).join('')+'</ul></section>';
 }
 
 // ---------- Eine Ausgabe öffnen ----------
@@ -310,18 +310,20 @@ async function ausgeben(){
   await speichern();let x=stand();const datum=a.datum||heute(),namen=A.aufzaehlen(a.empfaenger.map(e=>e.name));
   const ja=await frage('Ausgeben an '+namen+'?','<p>'+esc([x.plaene.length&&wahr(x.plaene.length,'Plan','Pläne')+' mit Planliste',x.unterlagen.length&&wahr(x.unterlagen.length,'Unterlage','Unterlagen')].filter(Boolean).join(' und '))+', Datum '+tag(datum)+'.'+(x.pages.bauherr||x.pages.fachplanung?' In Pages sieht das '+[x.pages.bauherr&&'die Bauherrschaft',x.pages.fachplanung&&'die Fachplanung'].filter(Boolean).join(' und ')+' sofort.':'')+'</p>'+(x.hinweise.length?'<p class="aw-warn">'+wahr(x.hinweise.length,'Hinweis ist','Hinweise sind')+' noch offen.</p>':'')+'<p class="meta">Die Nachricht schicken Sie danach selbst. Was ausgegeben ist, lässt sich nicht mehr ändern.</p>','Ausgeben');if(!ja)return;
   const kn=$('[data-ausgeben]');if(kn){kn.disabled=true;kn.textContent='Wird ausgegeben …'}
+  // Scheitert ein Schritt, ist der Entwurf wieder, wie er war: gelesene Planköpfe und eigene Angaben gehören dazu, die Planliste nicht.
+  const z=a,vorher={inhalt:a.inhalt,nachricht:a.nachricht,datum:a.datum};let pl=null;
   try{
-    const t=text(x);a.nachricht={...t,eigen:!!a.nachricht.eigen};a.datum=datum;const ord=await ordnerDerAusgabe(),pl=await planlisteAblegen(x,datum,ord);
+    const t=text(x);a.nachricht={...t,eigen:!!a.nachricht.eigen};a.datum=datum;const ord=await ordnerDerAusgabe();pl=await planlisteAblegen(x,datum,ord);
     // Der Ordner trägt ab jetzt den Tag der Ausgabe.
     await sb.from('minds_work_folders').update({name:datum+' '+s(a.titel).replace(/[/\\:]+/g,' ').slice(0,80)}).eq('id',ord);
-    x=stand();const w=x.w,punkte=w.karte?A.belege(w.karte,{...x,text:t.text,kreis:x.leute}):[],versand=x.pages.bauherr||x.pages.fachplanung?'Pages, E-Mail':'E-Mail';
+    x=stand();const w=x.w,punkte=w.karte?A.belege(w.karte,{...x,text:t.text,kreis:x.leute,zeilen:listen.planliste||[]}):[],versand=x.pages.bauherr||x.pages.fachplanung?'Pages, E-Mail':'E-Mail';
     const p=A.register({...x,ausgabeNr:0,versandweg:versand,phaseText:PHASE[w.phase]||'',pages:x.pages,termin:w.vorgang&&w.vorgang.status!=='Abgeschlossen'&&w.plan?{plan:w.plan.id,vorgang:w.vorgang.id}:null,punkte},{nummerVon,zeilen:listen.planliste||[]});
     // Festgehalten wird, was gerechnet ist: Nummer, Titel, Index und Vermerk stehen danach in der Ausgabe selbst.
     a.inhalt={plaene:x.plaene.map(({klein,vorher,liest,ohneVergleich,vergleich,kopf,eigen,...q})=>({...q,vorher:vorher?{index:vorher.index,datum:vorher.datum,datei_id:vorher.datei_id}:null})),unterlagen:[...(pl?[pl]:[]),...a.inhalt.unterlagen.filter(u=>!u.planliste)],fehlt:x.fehlt};
     muss(await sb.from('office_ausgaben').update({titel:a.titel,datum,inhalt:a.inhalt,empfaenger:a.empfaenger,nachricht:a.nachricht,optionen:a.optionen}).eq('id',a.id).select('id'));dirty=false;
     muss(await sb.rpc('office_ausgabe_ausgeben',{p_ausgabe:a.id,p}));
     const id=a.id;await laden();await oeffne(id);melde('Ausgegeben. Jetzt die Nachricht schicken.',{bleibt:true});
-  }catch(e){console.error('Ausgeben',e);melde('Nicht ausgegeben: '+(e?.message||e),{schlecht:true,bleibt:true});await laden().catch(()=>{});zeige();const k=$('[data-ausgeben]');if(k){k.disabled=false;k.textContent='Ausgeben'}}
+  }catch(e){console.error('Ausgeben',e);if(pl)await D.entfernen(sb,pl).catch(()=>{});Object.assign(z,vorher);dirty=true;await speichern();await laden().catch(()=>{});zeige();melde('Nicht ausgegeben: '+(e?.message||e),{schlecht:true,bleibt:true});const k=$('[data-ausgeben]');if(k){k.disabled=false;k.textContent='Ausgeben'}}
 }
 // Wird die vorgelegte Ausgabe geändert oder verworfen, steht sie nicht länger unter «Braucht Sie».
 async function frageZu(id){const r=await sb.from('office_projekt_fragen').update({status:'erledigt',antwort_quelle:'system'}).eq('project_id',PROJEKT).eq('schluessel','ausgabe:'+id).eq('status','offen').select('id');if(r.error)console.warn('Frage',r.error)}

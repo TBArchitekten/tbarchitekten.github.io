@@ -31,6 +31,10 @@ on:
       - 'tests/local/office-werkzeug-lesen.local.mjs'
       - 'tests/local/office-projektbeginn.local.mjs'
       - 'tests/local/office-projekt-check.local.mjs'
+      - 'tests/local/office-austausch.local.mjs'
+      - 'ausgabe-kern.js'
+      - 'eingang-kern.js'
+      - 'besprechung-kern.js'
       - 'projekt-check-kern.js'
       - 'supabase/functions/_office/projekt-check.mjs'
       - 'tests/local/rest-client.mjs'
@@ -61,6 +65,10 @@ jobs:
       - uses: supabase/setup-cli@v3
         with:
           version: 3.0.0
+      # Die Migrationen planen die Aufrufe der Edge Functions (pg_cron, pg_net) mit der Adresse des Betriebs. Hier dürfen sie ihn nie
+      # erreichen (22.12.2026: rund dreißig abgewiesene Aufrufe am Tag); die Container brauchen kein Netz nach draußen.
+      - name: Keep the containers offline, scheduled calls must never reach production
+        run: sudo iptables -I DOCKER-USER -o "$(ip route show default | awk '{print $5; exit}')" -j REJECT
       - name: Start offline local Supabase
         run: |
           if ! supabase start -x realtime,studio,imgproxy,logflare,vector,edge-runtime,supavisor,mailpit >/tmp/office-local-start.log 2>&1; then
@@ -346,5 +354,7 @@ jobs:
           node tests/local/office-werkzeug-lesen.local.mjs
       - name: A new project starts complete in the fictitious Office (LPH 1 und 2, LPH 3, LPH 5; real schema, RLS, storage; nothing twice on a second run)
         run: node tests/local/office-projektbeginn.local.mjs
+      - name: The exchange runs in the fictitious Office (issue, receive, meet; real schema and RLS, lead, team member and stranger; a failed issue leaves nothing behind)
+        run: node tests/local/office-austausch.local.mjs
       - name: The project check answers questions, keeps findings for the Muster and hints for other projects (real schema, service role, model as a function)
         run: node tests/local/office-projekt-check.local.mjs

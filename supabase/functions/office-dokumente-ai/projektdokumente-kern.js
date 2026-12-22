@@ -511,6 +511,16 @@ const PLANLISTE_LPH5=Object.freeze([
 // Die Vorlage einer Liste für die Leistungsphase des Projekts: nur die Planliste hat eigene (LPH 1 und 2, LPH 5).
 function vorlageFuer(art,vorlagen,lph=PLANSCHLUESSEL.lph){const l=s(lph).trim();return art!=='planliste'?(vorlagen?.[art]||[]):/^[12]$/.test(l)?PLANLISTE_LPH2:l==='5'?PLANLISTE_LPH5:(vorlagen?.[art]||[])}
 
+/* Was die Angaben zum Projekt schon wissen, steht in der neuen Liste (22.12.2026). fachplaner: {TWP:'beauftragt',BPH:'angefragt',
+   FRA:'nicht'}. Fachplanerbedarf: der Stand je Büro. Eingang und Fragen: nur für Büros, die dabei sind; was alle betrifft, bleibt. Ohne
+   Angaben bleibt die Vorlage, wie sie ist. */
+function mitAngaben(art,reihen,fachplaner){
+  const w=fachplaner&&typeof fachplaner==='object'?{...fachplaner}:{};if(w.BGR&&!w.GEO)w.GEO=w.BGR;const wie=k=>s(w[s(k).trim().toUpperCase()]),dabei=k=>/^(beauftragt|angefragt)$/.test(wie(k));
+  if(art==='fachplanerbedarf')return reihen.map(d=>wie(d.kuerzel)==='beauftragt'?{...d,erforderlich:'ja',beauftragt:'ja',status:'beauftragt'}:wie(d.kuerzel)==='angefragt'?{...d,erforderlich:'ja',beauftragt:'angefragt',status:'angefragt'}:d);
+  if(!['eingang','fragenliste'].includes(art)||!Object.keys(w).some(dabei))return reihen;
+  const buero=/^(TWP|HLS|ELT|BPH|BRS|GEO|VER|FRA|AUF)$/,l=reihen.filter(d=>!buero.test(s(d.disziplin))||dabei(d.disziplin));return l.length?l:reihen;
+}
+
 // ---------- Planschlüssel ----------
 // Plannummer wie die Formel der Vorlage: Projektkürzel – Leistungsphase – Planart – Geschoss/Bereich – laufende Nummer
 // (ohne Geschoss, wenn dort «–» steht). Kürzel, Leistungsphase und Trennzeichen stehen beim Dokument «Planliste» (meta);
@@ -1099,7 +1109,7 @@ function vorlageBloecke(inhalt){
 return Object.freeze({DISZIPLINEN,RUNDEN,STATUS_KLAERUNG,STATUS_ENTSCHEIDUNG,JA_NEIN,NUR_VON_HAND,SPALTEN,DOKUMENTE,ARTEN,FELDER,OPTION_FELDER,FILTER,
   ZUSTAENDIGKEIT,LEGENDE,JA_NEIN_PRUEFEN,BEAUFTRAGT,STATUS_FACHPLANER,STATUS_SCHNITTSTELLE,STATUS_FRAGE,WER_FRAGT,BESTAETIGUNG,MEILENSTEINE,MATRIX,
   WEITERE,MIT_DISZIPLIN,PLANARTEN,STATUS_PLAN,FORMATE,UEBERGABE,AUSGABEN_PLANLISTE,AUSGABEN_VERTEILER,setzePlanschluessel,planschluessel,
-  ABGABEN,PLANLISTE_LPH2,PLANLISTE_LPH5,vorlageFuer,phaseVon,setzeTerminplan,terminplanAufgaben,findeAufgabe,ausgabeTermin,ausgabeDatum,istAusgegeben,istAusgabeName,ausgabenAusTerminplan,
+  ABGABEN,PLANLISTE_LPH2,PLANLISTE_LPH5,vorlageFuer,mitAngaben,phaseVon,setzeTerminplan,terminplanAufgaben,findeAufgabe,ausgabeTermin,ausgabeDatum,istAusgegeben,istAusgabeName,ausgabenAusTerminplan,
   plannummer,plannummerAus,ausgegeben,setzeTermine,termine,istMeilenstein,meilensteinName,terminVon,leseTermin,terminFehlt,terminText,naechsterCode,
   zustaendigkeit,eingangStand,betrifft,faelligAm,
   kurz,gueltigIso,heuteIso,leseDatum,datumKurz,datumLang,excelTag,leseZahl,euro,leereZeile,optionen,naechsteOptionId,erledigt,ueberfaellig,

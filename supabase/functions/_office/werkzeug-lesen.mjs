@@ -64,13 +64,21 @@ export async function projektStand(sb, projekt, { suche = '' } = {}) {
 // Was hinausging (Austausch, 22.12.2026): die letzten Ausgaben mit Empfängern und Index je Plan, was in Vorbereitung ist, und wer noch
 // einen älteren Stand hat, als inzwischen ausgegeben ist. Die Zeile der Planliste hält den Plan zusammen, auch wenn er umbenannt ist.
 const AUSGABE = 'titel,datum,status,empfaenger,inhalt,ausgegeben_am';
+// Erst heißt jemand nach seinem Fach («Tragwerk»), später steht das Büro fest: Gibt es für das Fach nur eines, sind es
+// dieselben Leute (wie in ausgabe-kern.js).
+const FACHNAME = { VER: 'Vermessung', BGR: 'Baugrund', TWP: 'Tragwerk', HLS: 'Haustechnik', ELT: 'Elektro', BPH: 'Bauphysik', BRS: 'Brandschutz', FRA: 'Freianlagen' };
+function nameJetzt(leute) {
+  const nurFach = e => !!e?.disziplin && (e.name === FACHNAME[e.disziplin] || e.name === e.disziplin), m = new Map();
+  for (const e of leute) if (e?.disziplin && !nurFach(e)) m.set(e.disziplin, (m.get(e.disziplin) || new Set()).add(e.name));
+  return e => s(nurFach(e) && m.get(e.disziplin)?.size === 1 ? [...m.get(e.disziplin)][0] : e?.name, 80);
+}
 export function ausgabenStand(rows, { suche = '', grenze = 10 } = {}) {
   const liste = x => Array.isArray(x) ? x : [], ws = woerter(suche), alle = liste(rows), namen = a => liste(a.empfaenger).map(e => s(e?.name, 80)).filter(Boolean);
   const aus = alle.filter(a => a?.status === 'ausgegeben').sort((a, b) => s(b.datum, 10).localeCompare(s(a.datum, 10)) || s(b.ausgegeben_am, 40).localeCompare(s(a.ausgegeben_am, 40)));
-  const gueltig = new Map(), hat = new Map();
+  const gueltig = new Map(), hat = new Map(), heisst = nameJetzt(aus.flatMap(a => liste(a.empfaenger)));
   for (const a of [...aus].reverse()) for (const p of liste(a.inhalt?.plaene)) {
     const k = s(p.zeile || p.nummer || p.titel, 160); gueltig.set(k, s(p.index, 12));
-    for (const n of namen(a)) { if (!hat.has(n)) hat.set(n, new Map()); hat.get(n).set(k, { titel: s(p.titel, 120), index: s(p.index, 12) }); }
+    for (const n of liste(a.empfaenger).map(heisst).filter(Boolean)) { if (!hat.has(n)) hat.set(n, new Map()); hat.get(n).set(k, { titel: s(p.titel, 120), index: s(p.index, 12) }); }
   }
   const plan = p => s([p.nummer, p.titel, p.index && 'Index ' + p.index, p.aenderung && '(' + p.aenderung + ')'].filter(Boolean).join(' '), 260);
   const passt = ws.length ? aus.filter(a => trifft([a.titel, ...namen(a), ...liste(a.inhalt?.plaene).flatMap(p => [p.nummer, p.titel]), ...liste(a.inhalt?.unterlagen).map(u => u.titel || u.name)].join(' '), ws)) : aus;

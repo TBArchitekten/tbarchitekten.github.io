@@ -390,8 +390,10 @@ async function anlegen(art,{vorlage=false}={}){
     const {data:da,error:e1}=await sb.from('office_projektdokument_zeilen').select('id').eq('dokument_id',dok.id).limit(1);
     if(e1)throw e1;
     if(da&&da.length){await ladeZeilen();meldung('Die Liste hat inzwischen schon Zeilen; die Vorlage wurde nicht noch einmal eingefügt.','warn');render();return}
-    const tp=art==='ausgaben'?ausgabenVomTerminplan():[];
-    const reihen=(tp.length?tp:K.vorlageFuer(art,V)).map(d=>({dokument_id:dok.id,daten:kopie(d)}));
+    const tp=art==='ausgaben'?ausgabenVomTerminplan():[],an=['fachplanerbedarf','eingang','fragenliste'].includes(art)?(await sb.from('office_projekt_angaben').select('wert').eq('project_id',projekt.id).eq('schluessel','fachplaner').maybeSingle()).data?.wert:null;
+    const alle=tp.length?tp:K.vorlageFuer(art,V),mit=K.mitAngaben(art,alle,an);
+    if(mit.length<alle.length)zusatz=' Nur die Büros, die laut Angaben zum Projekt dabei sind.';else if(mit!==alle&&mit.some((d,i)=>d!==alle[i]))zusatz=' Was laut Angaben beauftragt oder angefragt ist, steht schon da.';
+    const reihen=mit.map(d=>({dokument_id:dok.id,daten:kopie(d)}));
     if(reihen.length){
       const {data,error}=await sb.from('office_projektdokument_zeilen').insert(reihen).select(ZEILE);
       if(error)throw error;

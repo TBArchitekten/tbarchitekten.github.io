@@ -12,7 +12,8 @@ const tag=i=>ISO.test(s(i).slice(0,10))?i.slice(8,10)+'.'+i.slice(5,7)+'.'+i.sli
 const plus=(i,n)=>{const x=new Date(i+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};
 const wahr=(n,ein,mehr)=>n+' '+(n===1?ein:mehr);
 const zitat=t=>'«'+s(t)+'»';
-function aufzaehlen(l,hoechstens=6){const x=l.slice(0,hoechstens),m=l.length-x.length;if(m>0)x.push(m+' weitere');return x.length<2?x.join(''):x.slice(0,-1).join(', ')+' und '+x.at(-1)}
+// Nie «und 1 weitere»: Den einen nennt sie auch noch.
+function aufzaehlen(l,hoechstens=6){const x=l.slice(0,l.length===hoechstens+1?l.length:hoechstens),m=l.length-x.length;if(m>0)x.push(m+' weitere');return x.length<2?x.join(''):x.slice(0,-1).join(', ')+' und '+x.at(-1)}
 const endung=n=>(/\.([a-z0-9]{1,5})$/i.exec(s(n))||[])[1]?.toLowerCase()||'';
 const AUSTAUSCH=new Set(['dwg','dxf','ifc','pln','pla','rvt','skp','3dm','stp','step']);
 const WEG=new Set(['ersetzt','entfällt']);
@@ -137,16 +138,27 @@ function fristen(tasks=[],datum='',jetzt=''){
 }
 
 /* ---------- Empfänger ---------- */
-const DISZIPLIN={VER:'Vermessung',BGR:'Baugrund',TWP:'Tragwerk',HLS:'Heizung, Lüftung, Sanitär',ELT:'Elektro',BPH:'Bauphysik',BRS:'Brandschutz',FRA:'Freianlagen'};
+const DISZIPLIN={VER:'Vermessung',BGR:'Baugrund',TWP:'Tragwerk',HLS:'Haustechnik',ELT:'Elektro',BPH:'Bauphysik',BRS:'Brandschutz',FRA:'Freianlagen'};
 // Wen das Office kennt: den Auftraggeber aus den Angaben, die Fachplaner aus dem Fachplanerbedarf oder den Angaben, frühere Empfänger.
+// Erst steht nur das Fach fest («Tragwerk»), später das Büro: Es sind dieselben Leute, solange das Fach nur eines hat.
+const nurFach=e=>!!e?.disziplin&&(e.name===DISZIPLIN[e.disziplin]||e.name===e.disziplin);
+function nameJetzt(leute){const m=new Map();for(const e of leute)if(e?.disziplin&&!nurFach(e))m.set(e.disziplin,(m.get(e.disziplin)||new Set()).add(e.name));return e=>nurFach(e)&&m.get(e.disziplin)?.size===1?[...m.get(e.disziplin)][0]:e.name}
 function kreis({angaben={},bedarf=[],verteiler=[],ausgaben=[]}={}){
   const aus=[],da=n=>aus.some(e=>e.name.toLowerCase()===s(n).trim().toLowerCase()),neu=e=>{if(s(e.name).trim()&&!da(e.name))aus.push({buero:'',disziplin:'',...e,name:s(e.name).trim()})};
   const a=angaben.auftraggeber?.wert,w=angaben.entscheidung?.wert;
   neu({name:s(a?.name).trim()||(s(w?.wer).trim()&&!/auftraggeber/i.test(w.wer)?w.wer:'Auftraggeber'),rolle:'auftraggeber'});
-  for(const z of bedarf){const d=z.daten||z,k=s(d.kuerzel).trim().toUpperCase();if(!/^(ja|angefragt)$/.test(s(d.beauftragt)))continue;neu({name:s(d.buero).trim()||s(d.disziplin).trim()||DISZIPLIN[k]||k,rolle:'fachplaner',disziplin:k,buero:s(d.buero).trim(),beauftragt:d.beauftragt==='ja'})}
+  for(const z of bedarf){const d=z.daten||z,k=s(d.kuerzel).trim().toUpperCase();if(!/^(ja|angefragt)$/.test(s(d.beauftragt)))continue;neu({name:s(d.buero).trim()||DISZIPLIN[k]||s(d.disziplin).trim()||k,rolle:'fachplaner',disziplin:k,buero:s(d.buero).trim(),beauftragt:d.beauftragt==='ja'})}
   for(const [k,v] of Object.entries(angaben.fachplaner?.wert||{}))if(/^(beauftragt|angefragt)$/.test(v)&&!aus.some(e=>e.disziplin===k))neu({name:DISZIPLIN[k]||k,rolle:'fachplaner',disziplin:k,beauftragt:v==='beauftragt'});
-  for(const z of verteiler){const d=z.daten||z;neu({name:d.empfaenger,rolle:/auftraggeber|bauherr/i.test(s(d.empfaenger)+s(d.buero))?'auftraggeber':/behörde|bauamt|gemeinde/i.test(s(d.empfaenger)+s(d.buero))?'behoerde':'fachplaner',buero:s(d.buero)})}
-  for(const x of ausgaben)for(const e of x.empfaenger||[])neu(e);
+  // Der Verteiler ergänzt Namen und Büros. Seine Zeilen aus der Bürovorlage («Tragwerksplanung (TWP)», «Auftraggeber», «Intern (Ablage)»)
+  // sind Rollen, keine Leute: Wer schon da ist, steht nicht zweimal da, und ohne Büro kommt niemand dazu.
+  for(const z of verteiler){
+    const d=z.daten||z,e=s(d.empfaenger).trim(),b=s(d.buero).trim(),k=(/\(([A-ZÄÖÜ]{3})\)\s*$/.exec(e)||/^([A-ZÄÖÜ]{3})$/.exec(e)||[])[1]||Object.keys(DISZIPLIN).find(q=>DISZIPLIN[q].toLowerCase()===e.toLowerCase())||'',vorlage=!!k||/^(auftraggeber\S*|bauherr\S*|behörde\S*|intern)(\s*\(.*\))?$/i.test(e);if(!e||/^intern\b/i.test(e))continue;
+    if(k){const x=aus.find(q=>q.disziplin===k);if(x){if(b&&!x.buero){x.buero=b;if(x.name===(DISZIPLIN[k]||k))x.name=b}}else if(b)neu({name:b,rolle:'fachplaner',disziplin:k,buero:b});continue}
+    if(vorlage&&!b)continue;const rolle=/auftraggeber|bauherr/i.test(e+' '+b)?'auftraggeber':/behörde|bauamt|gemeinde/i.test(e+' '+b)?'behoerde':'fachplaner';
+    if(vorlage){const ag=rolle==='auftraggeber'&&aus.find(q=>q.rolle==='auftraggeber');if(ag){if(ag.name==='Auftraggeber')ag.name=b;else neu({name:b,rolle});continue}neu({name:b,rolle});continue}
+    neu({name:e,rolle,buero:b});
+  }
+  for(const x of ausgaben)for(const e of x.empfaenger||[])if(!(nurFach(e)&&aus.some(q=>q.disziplin===e.disziplin)))neu(e);
   return aus;
 }
 // Wen die Ausgabe laut Liste erreichen soll («alle Fachplaner», «Auftraggeber»)
@@ -186,7 +198,8 @@ function nachricht(a){
   if(erst.length)z.push(...(mit.length||ohne.length?[]:['']),'Erstmals dabei: '+aufzaehlen(erst.map(mitIndex),12)+'.');
   const gilt=a.gueltig||[];if(gilt.length)z.push(...(mit.length||ohne.length||erst.length?[]:['']),'Weiter gültig: '+aufzaehlen(gilt.map(mitIndex),12)+'.');
   const fehlt=(a.fehlt||[]).map(f=>s(f.titel||f.daten?.titel)).filter(Boolean);
-  if(fehlt.length)z.push('','Noch nicht dabei: '+aufzaehlen(fehlt,10)+'. '+(fehlt.length===1?'Dieser Plan folgt.':'Diese Pläne folgen.'));
+  // Fehlt mehr als eine Handvoll, sagt die Planliste, welche: Dort steht bei jedem «folgt».
+  if(fehlt.length)z.push('',fehlt.length>5?'Es folgen noch '+fehlt.length+' Pläne.':'Noch nicht dabei: '+aufzaehlen(fehlt)+'. '+(fehlt.length===1?'Dieser Plan folgt.':'Diese Pläne folgen.'));
   const en=(a.entscheidungen||[]).slice(0,5);
   if(en.length&&!fp){z.push('','Dazu brauchen wir Ihre Entscheidung:');for(const e of en)z.push('– '+s(e.thema)+(e.bis?' bis '+tag(e.bis):''))}
   const f=a.fristen||{},b=[];
@@ -207,14 +220,14 @@ function nachricht(a){
    → [{karte,id,done,beleg}]. done nur, wenn der ganze Satz belegt ist; sonst steht der Beleg dabei, der Haken bleibt beim Menschen. */
 function belege(karte,a){
   const out=[],pl=a.plaene||[],fehlt=a.fehlt||[],text=s(a.text),wer=aufzaehlen((a.empfaenger||[]).map(e=>s(e.name)),6),am=tag(a.datum),b=(p,done,beleg)=>out.push({karte:karte.id,id:p.id,done,beleg:beleg.slice(0,400)});
-  const mitIx=pl.filter(p=>p.index).length,leer=!pl.length;
+  const mitIx=pl.filter(p=>p.index).length,leer=!pl.length,dran=(a.zeilen||[]).filter(z=>s(z.daten?.titel).trim()&&!WEG.has(z.daten.status)).length,im=pl.filter(p=>p.zeile).length;
   for(const p of karte.checklist||[]){
     const t=s(p.text);
     if(/versand|versandt|übergabe dokumentiert|übergeben; verteiler/i.test(t)&&/dokumentiert/i.test(t)){
       const rest=t.replace(/versand an alle fachplaner/i,'Versand').split(/[;:]/).slice(1).join(';'),mehr=/bestätigt|vereinbart/i.test(rest),alleFp=/alle fachplaner/i.test(t),kennt=(a.kreis||[]).filter(e=>e.rolle==='fachplaner'&&e.beauftragt!==false),fehlen=alleFp?kennt.filter(e=>!(a.empfaenger||[]).some(x=>x.name===e.name)):[];
       b(p,!mehr&&!fehlen.length&&(leer||mitIx===pl.length),'Ausgegeben am '+am+' an '+(wer||'niemanden')+(leer?'':', '+wahr(pl.length,'Plan','Pläne')+' mit Index')+'; in «Ausgaben»'+(leer?'':' und in der Planliste')+' eingetragen.'+(fehlen.length?' Nicht dabei: '+aufzaehlen(fehlen.map(e=>e.name))+'.':''));
     }else if(/lieferumfang gegen die planliste|paket vollständig|planmappe vollständig/i.test(t)&&!leer)
-      b(p,false,fehlt.length?wahr(pl.length,'Plan','Pläne')+' im Paket; aus der Planliste fehlen '+aufzaehlen(fehlt.map(f=>s(f.titel||f.daten?.titel)),5)+'.':'Alle '+pl.length+' Pläne der Planliste sind im Paket'+((a.unterlagen||[]).length?', dazu '+aufzaehlen(a.unterlagen.map(u=>s(u.titel||u.name)),4):'')+'.');
+      b(p,false,fehlt.length?wahr(pl.length,'Plan','Pläne')+' im Paket; aus der Planliste fehlen '+aufzaehlen(fehlt.map(f=>s(f.titel||f.daten?.titel)),5)+'.':(im<dran?wahr(pl.length,'Plan','Pläne')+' im Paket, in der Planliste stehen '+dran:'Alle '+pl.length+' Pläne der Planliste sind im Paket')+((a.unterlagen||[]).length?', dazu '+aufzaehlen(a.unterlagen.map(u=>s(u.titel||u.name)),4):'')+'.');
     else if(/index auf allen/i.test(t)&&!leer){const vor=pl.filter(x=>x.kopf?.vorlaeufig).length,ix=pl.filter(x=>x.kopf?.woher?.index==='plankopf').length;b(p,ix===pl.length&&vor===pl.length,'Im Plankopf gelesen: Index auf '+ix+' von '+pl.length+' Plänen, Kennzeichnung als Vorabzug oder Arbeitsstand auf '+vor+'.')}
     else if(/nicht die freigabe/i.test(t)){if(/keine freigabe/i.test(text))b(p,true,'Steht in der Nachricht vom '+am+'.')}
     else if(/pages/i.test(t)&&/freigegeben|planstand/i.test(t)){if(a.pages?.bauherr)b(p,/unterlagen in pages/i.test(t),'In Pages seit dem '+am+' für die Bauherrschaft.')}
@@ -267,14 +280,14 @@ function planlisteBlatt({plaene=[],zeilen=[],nummerVon=()=>'',titel='',datum='',
 
 /* ---------- Wer hat welchen Stand? ---------- */
 // → {leute:[{name,rolle,plaene:[{nummer,titel,index,datum,gueltig,ueberholt}],ueberholt}], gueltig:Map}. Aus dem, was wirklich ausgegeben ist.
-function werHatWas(ausgaben=[]){
-  const aus=[...ausgaben].filter(a=>a.status==='ausgegeben').sort((a,b)=>s(a.datum).localeCompare(s(b.datum))||s(a.ausgegeben_am).localeCompare(s(b.ausgegeben_am))),gueltig=new Map(),leute=new Map();
+function werHatWas(ausgaben=[],kreis=[]){
+  const aus=[...ausgaben].filter(a=>a.status==='ausgegeben').sort((a,b)=>s(a.datum).localeCompare(s(b.datum))||s(a.ausgegeben_am).localeCompare(s(b.ausgegeben_am))),gueltig=new Map(),leute=new Map(),heisst=nameJetzt([...aus.flatMap(a=>a.empfaenger||[]),...kreis]);
   const key=p=>{const g=PN().lesen(p.nummer);return g.nummer?[g.planart.replace('SN','SC'),/^x+$/i.test(g.geschoss)?'':g.geschoss.toUpperCase(),+g.lfd,/varian/i.test(PN().titelSchluessel(p.titel))?PN().titelSchluessel(p.titel):''].join('|'):PN().titelSchluessel(p.titel)};
   for(const a of aus)for(const p of a.inhalt?.plaene||[]){
     const k=key(p);gueltig.set(k,{nummer:s(p.nummer),titel:s(p.titel),index:s(p.index),datum:s(a.datum)});
-    for(const e of a.empfaenger||[]){if(!leute.has(e.name))leute.set(e.name,{name:e.name,rolle:e.rolle||'',hat:new Map()});leute.get(e.name).hat.set(k,{nummer:s(p.nummer),titel:s(p.titel),index:s(p.index),datum:s(a.datum)})}
+    for(const e of a.empfaenger||[]){const n=heisst(e);if(!leute.has(n))leute.set(n,{name:n,rolle:e.rolle||'',disziplin:e.disziplin||'',hat:new Map()});leute.get(n).hat.set(k,{nummer:s(p.nummer),titel:s(p.titel),index:s(p.index),datum:s(a.datum)})}
   }
-  return {gueltig,leute:[...leute.values()].map(l=>{const p=[...l.hat].map(([k,x])=>{const g=gueltig.get(k);return {...x,gueltig:g.index,ueberholt:g.index!==x.index||g.datum>x.datum&&g.index!==x.index}}).sort((a,b)=>a.nummer.localeCompare(b.nummer,'de',{numeric:true}));return {name:l.name,rolle:l.rolle,plaene:p,ueberholt:p.filter(x=>x.ueberholt).length}}).sort((a,b)=>b.ueberholt-a.ueberholt||a.name.localeCompare(b.name,'de'))};
+  return {gueltig,leute:[...leute.values()].map(l=>{const p=[...l.hat].map(([k,x])=>{const g=gueltig.get(k);return {...x,gueltig:g.index,ueberholt:g.index!==x.index||g.datum>x.datum&&g.index!==x.index}}).sort((a,b)=>a.nummer.localeCompare(b.nummer,'de',{numeric:true}));return {name:l.name,rolle:l.rolle,disziplin:l.disziplin,plaene:p,ueberholt:p.filter(x=>x.ueberholt).length}}).sort((a,b)=>b.ueberholt-a.ueberholt||a.name.localeCompare(b.name,'de'))};
 }
 const api={artDerDatei,letzteStaende,vorherZu,zuordnen,umfang,fehlende,weiterGueltig,unterlagenOffen,passtZu,pruefe,fristen,kreis,gemeint,kurzTitel,nachricht,belege,register,planlisteBlatt,werHatWas,formateVon,artAus,aufzaehlen,tag,endung,DISZIPLIN};
 root.TBA_AUSGABE=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;

@@ -377,8 +377,13 @@ test('Pages im Office (Work → Pages): Reiterzeile statt zweiter Leiste, kein A
   assert.match(await page.textContent('#zgText'),/Startpasswort: Start-Abcd-1234/);
   const anlegen=hubAufrufe.find(b=>b.action==='zugang_anlegen');
   assert.deepEqual({projekt:anlegen.projekt,name:anlegen.name,email:anlegen.email,rolle:anlegen.rolle},{projekt:PID,name:'Bert Muster',email:'bert@example.org',rolle:'bauherr'});
-  // ein Projekt des Office ohne Seite: die Projektleitung legt sie an
-  const ANDERES='cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+  // ein Projekt des Office ohne Seite: die Projektleitung legt sie an; allen anderen sagt die Seite, wer das ist
+  const ANDERES='cccccccc-cccc-4ccc-8ccc-cccccccccccc',leute=(leitung,rolle='member')=>[{office_projects:[{id:ANDERES,number:'2799',name:'Anderes Haus',projektleiter_id:leitung}],office_members:[{user_id:'u-office',display_name:'Erika Beispiel',role:rolle},{user_id:'u-leitung',display_name:'Jan Leitung',role:'member'}]}][0];
+  for(const [daten,knopf] of [[leute('u-leitung'),false],[leute('u-leitung','admin'),true],[leute('u-office'),true]]){
+    const z=await seite({office:{access_token:'office-token',user:{id:'u-office',email:'pl@bernhardarchitekten.com',user_metadata:{}}},daten});await z.page.route(/functions\/v1\/hub-office/,r=>r.fulfill({contentType:'application/json',body:'{}'}));
+    await z.page.goto(adresse(`pages/?projekt=${ANDERES}&im=office`));await z.page.waitForSelector('#laden .card');assert.equal(await z.page.locator('#seiteAnlegen').count(),knopf?1:0);
+    if(!knopf)assert.match(await z.page.textContent('#laden'),/Die Seite legt die Projektleitung an: Jan Leitung\./);assert.deepEqual(z.fehler,[]);await z.page.close();
+  }
   await page.goto(adresse(`pages/?projekt=${ANDERES}&im=office`));
   await page.waitForSelector('#seiteAnlegen');
   await page.click('#seiteAnlegen');
