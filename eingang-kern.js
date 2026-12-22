@@ -29,6 +29,8 @@ const ZITAT=/^\s*(?:-{2,}\s*(?:ursprüngliche|original|weitergeleitete).*|_{10,}
 const nurOben=t=>{const x=s(t),m=ZITAT.exec(x);return (m?x.slice(0,m.index):x).trim()};
 const MONAT=['januar','februar','märz','april','mai','juni','juli','august','september','oktober','november','dezember'];
 function datumLang(t){const k=PK().datumAus(t);if(k)return k;const m=/(\d{1,2})\.?\s+([A-Za-zä]{3,9})\.?\s+(\d{4})/.exec(s(t)),n=m?MONAT.findIndex(x=>x.startsWith(m[2].toLowerCase().slice(0,3))):-1;return n<0?'':m[3]+'-'+String(n+1).padStart(2,'0')+'-'+m[1].padStart(2,'0')}
+// Große Pläne kommen oft nur als Link. Welcher Dienst es ist, wenn einer in der Nachricht steht.
+const DIENSTE=/https?:\/\/(?:[\w-]+\.)*(wetransfer\.com|we\.tl|dropbox\.com|1drv\.ms|onedrive\.live\.com|sharepoint\.com|drive\.google\.com|transfernow\.net|swisstransfer\.com|magentacloud\.de|hidrive\.strato\.com|box\.com|filemail\.com|planfred\.com|thinkproject\.com)\b/i,linkIn=t=>(DIENSTE.exec(nurOben(t))||[])[1]?.toLowerCase()||'';
 // Weitergeleitet («WG:»): wer unten als «Von:» steht, hat es geschickt.
 function darunter(text){
   const z=s(text).split('\n'),i=z.findIndex(x=>/^\s*(Von|From):\s*\S/i.test(x));if(i<0)return null;const feld=r=>{for(const x of z.slice(i,i+8)){const m=r.exec(x);if(m)return m[1].trim()}return ''},von=feld(/^\s*(?:Von|From):\s*(.+)$/i),email=(/[^\s<>\[\]();:,"]+@[^\s<>\[\]();:,"]+/.exec(von)||[''])[0].replace(/^mailto:/i,'').toLowerCase();
@@ -111,8 +113,9 @@ function kandidaten(p,unsere=[]){if(p.planart!=='GR'&&!(p.planart===''&&p.gescho
 /* fund: {zeile,titel,stand,auf,fassungen} aus plan-lage.js; sonst gilt, was sein Plankopf sagt. → {stand:'aktuell'|'ueberholt'|'', …} */
 function grundlageVon(p,unsere=[]){
   const u=unsere.find(x=>p.lage3?.schluessel?x.titel===p.lage3.schluessel:kandidaten(p,unsere)[0]===x),neu=u?.fassungen[0];if(!u)return {stand:''};const l=p.lage3||{};
-  const fertig=(i,woher)=>{const f=u.fassungen[i];return !f?{stand:''}:{stand:i===0?'aktuell':'ueberholt',woher,titel:u.titel,auf:{index:f.index,datum:f.datum},gueltig:{index:neu.index,datum:neu.datum},neu:u.fassungen.slice(0,i).map(x=>x.notiz).filter(Boolean).join('; ')}};
-  if(l.stand==='aktuell'||l.stand==='ueberholt')return fertig(l.auf,'zeichnung');
+  // Seit dem Lesen kann ein neuer Stand hinausgegangen sein: Die Fassung wird an ihrer Datei wiedergefunden, nicht an ihrer Stelle.
+  const fertig=(i,woher)=>{const f=u.fassungen[i];return !f?{stand:''}:{stand:i===0?'aktuell':'ueberholt',woher,nr:i,titel:u.titel,auf:{index:f.index,datum:f.datum},gueltig:{index:neu.index,datum:neu.datum},neu:u.fassungen.slice(0,i).map(x=>x.notiz).filter(Boolean).join('; ')}};
+  if(l.stand==='aktuell'||l.stand==='ueberholt')return fertig(l.datei?u.fassungen.findIndex(f=>f.datei_id===l.datei):l.auf,'zeichnung');
   if(l.stand==='gleich')return {...fertig(0,'zeichnung')};
   const g=p.grundlage;if(!g)return {stand:'',titel:u.titel};const i=u.fassungen.findIndex(f=>g.index?PK().indexRang(f.index)===PK().indexRang(g.index):f.datum===g.datum);return i<0?{stand:'',titel:u.titel}:fertig(i,'angabe');
 }
@@ -217,6 +220,6 @@ function register(a){
   const v=a.vorgang;return {datum:a.datum,liste:Object.keys(d).length?(a.zeile?{zeile:a.zeile.id,daten:d}:{neu:true,daten:{disziplin:a.disziplin,buero:'',umfang01:'',erwartet01:'M03',umfang_end:'',erwartet_end:'M07',...d}}):null,
     termin:fach&&v&&v.vorgang.status!=='Abgeschlossen'&&!(a.fehlt||[]).length?{plan:v.plan.id,vorgang:v.vorgang.id}:null,fragen:(a.beantwortet||[]).map(f=>({zeile:f.id,daten:{antwort:s(f.antwort).slice(0,3000),beantwortet_von:s(a.von?.buero||a.von?.name||NAME[a.disziplin]).slice(0,120),beantwortet_am:a.datum,status:'beantwortet'}})),aufgabe:a.aufgabe||null,punkte:a.punkte||[]};
 }
-const api={NAME,FACH,STAND,code,istPlan,disziplinAus,nurOben,darunter,datumLang,absender,geschossAus,planartAus,indexAusDatei,stamm,titelAusDatei,grundlageAus,aenderungen,fremdPlan,frueherePlaene,vorherZu,zuordnen,unserePlaene,kandidaten,grundlageVon,standAus,listeFuer,vorgangZu,erwartet,teile,umfangStand,pruefe,fragenZu,titel,antwort,nachfrage,braucht,indexText,belege,register,gross};
+const api={NAME,FACH,STAND,code,istPlan,disziplinAus,nurOben,linkIn,darunter,datumLang,absender,geschossAus,planartAus,indexAusDatei,stamm,titelAusDatei,grundlageAus,aenderungen,fremdPlan,frueherePlaene,vorherZu,zuordnen,unserePlaene,kandidaten,grundlageVon,standAus,listeFuer,vorgangZu,erwartet,teile,umfangStand,pruefe,fragenZu,titel,antwort,nachfrage,braucht,indexText,belege,register,gross};
 root.TBA_EINGANG=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

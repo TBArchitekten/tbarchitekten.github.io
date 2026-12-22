@@ -19,7 +19,7 @@ test('Post: Eine .eml mit Umlauten in Kopf, Text und Dateinamen, mit HTML und mi
 });
 test('Post: ZIP mit Ordnern, alter Schreibweise der Umlaute und Beiwerk des Rechners; ein kaputtes ZIP hält die anderen nicht auf',async()=>{
   const z=F.zip([{name:'Pläne/Lüftung EG_b.pdf',daten:pdf('eins')},{name:Buffer.from([0x53,0x63,0x68,0x81,0x74,0x7a,0x2e,0x70,0x64,0x66]),daten:pdf('zwei'),utf8:false},{name:'__MACOSX/._x',daten:pdf('weg')},{name:'Pläne/',daten:Buffer.alloc(0)}]),kaputt=bytes(Buffer.concat([Buffer.from([0x50,0x4b,3,4]),Buffer.alloc(40)]));
-  const r=await P.auspacken([{name:'Stand.zip',bytes:bytes(z)},{name:'alt.zip',bytes:kaputt},{name:'Liste.xlsx',bytes:bytes(z)}]);assert.deepEqual(r.dateien.map(d=>[d.ordner||'',d.name]),[['Pläne','Lüftung EG_b.pdf'],['','Schütz.pdf'],['','Liste.xlsx']],'eine Excel-Datei bleibt, was sie ist');assert.equal(r.fehler.length,1);assert.match(r.fehler[0].grund,/ZIP/);
+  const r=await P.auspacken([{name:'Stand.zip',bytes:bytes(z)},{name:'alt.zip',bytes:kaputt},{name:'Liste.xlsx',bytes:bytes(z)}]);assert.deepEqual(r.dateien.map(d=>[d.ordner||'',d.name]),[['Pläne','Lüftung EG_b.pdf'],['','Schütz.pdf'],['','Liste.xlsx']],'eine Excel-Datei bleibt, was sie ist');assert.equal(r.fehler.length,1);assert.match(r.fehler[0].grund,/ZIP/);assert.match((await P.auspacken([{name:'winmail.dat',bytes:bytes(pdf('x'))}])).fehler[0].grund,/Format von Outlook/);
 });
 
 // ---------- Von wem ----------
@@ -34,6 +34,7 @@ test('Absender: Büro im Namen, frühere Post, Wörter; Weitergeleitetes nennt d
 });
 test('Antwortverkehr: Nur, was diesmal geschrieben ist',()=>{
   assert.equal(E.nurOben('Danke, passt.\n\n-----Ursprüngliche Nachricht-----\nVon: x'),'Danke, passt.');assert.equal(E.nurOben('Ja.\n\nAm 02.02.2027 um 08:15 schrieb Erika <e@buero.de>:\n> alt'),'Ja.');assert.equal(E.nurOben('Von: hier aus gesehen gut.'),'');assert.equal(E.nurOben('Alles neu.'),'Alles neu.');
+  assert.deepEqual([E.linkIn('Hier die Pläne: https://we.tl/t-abc\nGruß'),E.linkIn('siehe https://firma.sharepoint.com/x'),E.linkIn('www.lang-soehne.de'),E.linkIn('')],['we.tl','sharepoint.com','','']);
 });
 
 // ---------- Der fremde Plan ----------
@@ -72,6 +73,7 @@ const STAENDE=[{zeile:'z1',nummer:'2701-3-GR-EG-01',titel:'Grundriss EG',index:'
 test('Grundlage: Die Zeichnung entscheidet, sonst die Angabe im Plan; der gültige Stand und was darin neu ist, stehen dabei',()=>{
   assert.deepEqual(UNSERE.map(u=>[u.titel,u.planart,u.geschoss,u.fassungen.length]),[['Grundriss EG','GR','EG',2],['Grundriss OG','GR','OG',1],['Schnitt A-A','SC','AA',1]]);const p={planart:'GR',geschoss:'EG'};assert.deepEqual(E.kandidaten(p,UNSERE).map(u=>u.titel),['Grundriss EG']);assert.deepEqual(E.kandidaten({planart:'GR',geschoss:''},UNSERE).length,2);assert.deepEqual(E.kandidaten({planart:'SO',geschoss:'EG'},UNSERE),[]);
   const g=E.grundlageVon({...p,lage3:{schluessel:'Grundriss EG',stand:'ueberholt',auf:1}},UNSERE);assert.deepEqual([g.stand,g.woher,g.auf.index,g.gueltig.index,g.neu],['ueberholt','zeichnung','VA01','VA02','Wand zur Küche verschoben']);
+  assert.equal(E.grundlageVon({...p,lage3:{schluessel:'Grundriss EG',stand:'aktuell',auf:0,datei:'u1'}},UNSERE).stand,'ueberholt','seitdem ist ein neuer Stand hinausgegangen');
   assert.deepEqual([E.grundlageVon({...p,grundlage:{index:'VA01',datum:''}},UNSERE).woher,E.grundlageVon({...p,grundlage:{index:'',datum:'2027-01-28'}},UNSERE).stand,E.grundlageVon({...p,lage3:{stand:'unklar'}},UNSERE).stand],['angabe','aktuell','']);
 });
 const HLS=[{id:'1',name:'l_b.pdf',titel:'Lüftung EG',nummer:'H1',index:'b',lage:'gleich',mitText:true,planart:'GR',geschoss:'EG',vorher:{eingegangen:'2027-01-20',index:'b'},vergleich:{anders:true},lage3:{schluessel:'Grundriss EG',stand:'ueberholt',auf:1}},{id:'2',name:'s.pdf',titel:'Strangschema',nummer:'H2',index:'a',lage:'neu',mitText:true,planart:'SO',geschoss:''}];

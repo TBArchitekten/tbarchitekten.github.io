@@ -110,7 +110,8 @@ async function auspacken(l,{tiefe=0,aus={mails:[],dateien:[],fehler:[]}}={}){
     const a=d.mail?'mail':art(d.name,d.bytes);
     try{
       if(a==='zip'&&tiefe<4){await auspacken((await zip(d.bytes)).map(x=>{const t=x.name.split('/');return {name:t.pop(),bytes:x.bytes,ordner:[d.ordner,...t].filter(Boolean).join('/')}}),{tiefe:tiefe+1,aus});continue}
-      if(a&&a!=='zip'&&tiefe<4){const m=d.mail||(a==='msg'?msg(d.bytes):eml(d.bytes)),{anhaenge,...rest}=m;aus.mails.push(rest);await auspacken(anhaenge.filter(x=>!(x.inline&&/^image\//.test(x.typ||'')||x.inline&&/\.(png|jpe?g|gif|bmp)$/i.test(x.name))).filter(x=>!/^(winmail\.dat|smime\.p7s|signature\.asc)$/i.test(x.name)),{tiefe:tiefe+1,aus});continue}
+      if(/^winmail\.dat$/i.test(d.name)){aus.fehler.push({name:d.name,grund:'Darin stecken Anhänge im Format von Outlook. Bitte die E-Mail in Outlook öffnen und von dort hierher ziehen.'});continue}
+      if(a&&a!=='zip'&&tiefe<4){const m=d.mail||(a==='msg'?msg(d.bytes):eml(d.bytes)),{anhaenge,...rest}=m;aus.mails.push(rest);await auspacken(anhaenge.filter(x=>!(x.inline&&/^image\//.test(x.typ||'')||x.inline&&/\.(png|jpe?g|gif|bmp)$/i.test(x.name))).filter(x=>!/^(smime\.p7s|signature\.asc)$/i.test(x.name)),{tiefe:tiefe+1,aus});continue}
       aus.dateien.push({name:s(d.name).replace(/[\u0000-\u001f]+/g,' ').trim()||'Datei',bytes:d.bytes,...(d.ordner?{ordner:d.ordner}:{})});
     }catch(e){aus.fehler.push({name:d.name,grund:s(e?.message)||'lässt sich nicht öffnen'})}
   }
