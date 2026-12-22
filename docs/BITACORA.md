@@ -33,7 +33,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Quedó pendiente o sin probar: die echte KI beim Verteilen eines Gesprächs, eine echte E-Mail eines Fachplaners, das Diktat und das Teilen am echten iPhone, die Dienste der Länder.
 - Riesgos o decisiones que necesitan a Gari: ninguno.
 - Nachtrag: #413 ist seit dem 23.12., 00:01 in main. Die Migration `20261222235500_office_ausgabe_eindeutig` ist seit 00:01 angewendet und in einer zurückgerollten Transaktion geprüft (ausgegeben, Dateien fest, für das Team abgelehnt, für Fremde unsichtbar); `office-dokumente-ai` und `office-werkzeug-lesen` sind seit 00:02 im Betrieb.
-- PR: (siehe Merge)
+- PR: #414
 
 ---
 
