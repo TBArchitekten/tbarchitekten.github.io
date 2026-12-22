@@ -17,6 +17,25 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-22 · Machbarkeit: der Übergang ins Projekt, LPH 1 und 2 · Claude
+- Qué cambió y por qué: Edgar Martínez, 22.12.2026, 15:09: Auch für die LPH 1 und 2 soll das Office mehr können als das Werkzeug, das er als Maßstab nannte, und zwar angesehen, nicht angenommen. Dessen Seiten zu den Leistungsphasen sind gelesen: Es bereitet 12 der 14 Grundleistungen vor, kennt aber weder Aufgabe und Budget noch die Listen und Aufgaben des Projekts. Hier setzt der neue Reiter **Projekt** der Machbarkeit an:
+  - **Was gewünscht ist und was geht:** Fläche, Wohnungen und Kostenvorgabe aus den Angaben gegen den Entwurf, Gleiches mit Gleichem (Umfang, netto oder brutto).
+  - **Für das Gespräch mit der Gemeinde:** Fragen, die aus der Studie folgen; ein Klick legt sie in die Klärungsliste, nie doppelt.
+  - **Fachplaner** mit Begründung; ein Klick füllt die Liste Fachplanerbedarf, nur wo noch nichts steht.
+  - **Die vierzehn Grundleistungen**, je da, vorbereitet oder offen, mit dem, was dem Büro bleibt.
+  - **Karten der LPH 1 und 2** im Planner: Was die Studie belegt, entsteht abgehakt, mit dem Satz dazu; gibt es die Karten schon, hakt das Office nur neu Belegtes ab. Karten schließen nie von selbst.
+  - **Gebäudeklasse** beim Baurecht und im Bericht.
+- Archivos: `machbarkeit-projekt.js` (neu), `machbarkeit.{js,css,html}`, `machbarkeit-blatt.js`, `app/planner-bibliothek.js`, `app/planner-bibliothek-dialog.js`, `app/task-detail.{js,css}`, `app/index.html`, `projektbeginn.html`, Tests, `docs/MACHBARKEIT.md`, `docs/PLANNER-KARTEN.md`, `docs/ESTADO.md`.
+- Base de datos: nichts. `beleg` ist ein neues Feld in den Prüfpunkten der Karten (JSON).
+- Deploy de funciones: ninguno.
+- Cómo se probó: Unit-Tests, darunter: jeder belegte Prüfpunkt steht in der Bibliothek, jede Zeile passt zu den Feldern ihrer Liste; Browser: alle drei Klicks, ein zweiter Lauf, die Karte mit ihrem Beleg, Breite eines iPhone; der Kern zusätzlich an einer echten Studie, außerhalb des Repos.
+- Quedó pendiente o sin probar: im Betrieb, an einem echten Projekt. Welche Angaben einen Prüfpunkt belegen, sollte jemand aus dem Büro einmal durchsehen.
+- Riesgos o decisiones que necesitan a Gari: ninguno.
+- Nachtrag: #404 ist seit 17:57 in main; `office-machbarkeit-ai` v5 und `office-werkzeug-lesen` v6 sind seitdem im Betrieb. Der neue Lauf mit echten Unterlagen steht noch aus.
+- PR: #405
+
+---
+
 ### 2026-12-22 · Machbarkeit: viele Vorschriften übersichtlich, Stellplätze gerechnet, erstes Ergebnis früher · Claude
 - Qué cambió y por qué: Ein Lauf im Betrieb mit allen Unterlagen eines Projekts (Bebauungsplan und örtliche Bauvorschriften, 67 und 18 Seiten) brachte in 99 Sekunden 150 Festsetzungen, keine davon zweifelhaft. Dabei fiel auf:
   - **Zu lang:** 64 Zeilen unter «Dach und Gestaltung». Lange Themen stehen jetzt nach Gegenstand geordnet da (Gaupen, Balkone, Einfriedungen …), zugeklappt; vorn steht, womit das Office rechnet. Der Bericht nimmt aus jeder Gruppe das Wichtigste und sagt, dass es eine Auswahl ist.

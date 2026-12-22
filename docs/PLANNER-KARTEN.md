@@ -35,5 +35,5 @@ Umgekehrt holt «Termine aus Terminplan» verschobene Termine in die Karten, wie
 
 - `app/planner-bibliothek.js`: Zuordnung, Zeilen, Rückweg (ohne Oberfläche, getestet mit den echten Mustern). `app/planner-bibliothek-dialog.js`: Dialog und Schreiben. `app/planner-terminplan-sync.js`: Termine.
 - Jede Karte trägt `client_key` «lph5-bibliothek:<Projekt>:<Code>» (einmalig) und in `metadata.office_planner` Code, Version der Bibliothek und die Verbindung (`terminplan`).
-- Prüfpunkte: `checklist[{id,text,done,nicht_gemacht}]`.
+- Prüfpunkte: `checklist[{id,text,done,nicht_gemacht,beleg}]`. `beleg` ist der Satz, mit dem ein Werkzeug des Office den Punkt belegt (seit 22.12.2026 die Machbarkeit für die LPH 1 und 2); er steht in der Karte unter dem Punkt.
 - LPH 6 und 7 fehlen noch: ihre Karten entstehen je Vergabeeinheit.
