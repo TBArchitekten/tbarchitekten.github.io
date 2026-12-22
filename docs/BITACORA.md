@@ -30,7 +30,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (1013); Browser `office-planner-bibliothek` (3, erfundenes Projekt, die echten Muster), `office-planner-board`, `office-planner-karten`, `office-planner-terminplan-sync`, `office-musterplanner`. Nur lesend gegen die Terminpläne von drei Projekten gerechnet: 45 Karten LPH 5 → 31 sicher, 11 zu prüfen, 3 ohne; 39, 0, 6; 52 Karten LPH 3 → 48, 2, 2.
 - Quedó pendiente o sin probar: LPH 1 und 2 (Bibliothek in Arbeit); LPH 6 und 7 (Karten je Vergabeeinheit); der erste Klick in einem echten Projekt.
 - Riesgos o decisiones que necesitan a Gari: ninguno.
-- PR: (siehe Merge)
+- PR: #388
 
 ---
 
