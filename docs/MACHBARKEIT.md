@@ -1,46 +1,92 @@
 # Machbarkeit
 
-Seit 22.12.2026. Was passt auf dieses Grundstück? Vom Lageplan bis zu den A3-Blättern für den Auftraggeber, alles im Office. Öffnen: im Projekt über «+» den Reiter **Machbarkeit** aufnehmen, oder Werkzeuge → **Machbarkeit** und das Projekt wählen. Ein Projekt kann mehrere Studien haben.
+Was passt auf dieses Grundstück, was kostet es, wann ist es fertig? Adresse eingeben, Bebauungsplan dazulegen, falls es einen gibt, **Los**. Nach ein bis zwei Minuten steht alles da. Danach korrigieren Sie nur, was Sie besser wissen.
 
-## 1 Grundstück
+Öffnen: im Projekt über «+» den Reiter **Machbarkeit** aufnehmen, oder Werkzeuge → **Machbarkeit** und das Projekt wählen. Ein Projekt kann mehrere Studien haben.
 
-- **Unterlage:** Lageplan oder Bebauungsplan (PDF oder Bild) vom Desktop des Projekts wählen oder hochladen. Danach **Maßstab setzen**: zwei Punkte anklicken, deren Entfernung bekannt ist, möglichst weit auseinander.
-- **Oder DXF einlesen:** Geschlossene Linienzüge kommen als Flächen, nach ihrer Ebene erkannt (Grundstück, Baugrenze, Straße, Nachbar, Zone). Die Koordinaten bleiben für die Ausgabe erhalten.
-- **Flächen:** Grundstück, Baufenster, Zone mit eigener Höhe, Straße, Wasser, Grün, Nachbarhaus, Weg, Höhenpunkt. Rechtecke lassen sich danach auf den Zentimeter eintragen; die erste Ecke bleibt stehen.
-- **Kein Bebauungsplan?** «Baufenster aus dem Grundstück» rückt drei Meter ein.
-- **Gefälle:** Höhenpunkte setzen. Für die Abstandsflächen zählt das Gelände in der Mitte des Hauses.
-- **Norden:** den Nordpfeil im Plan nachziehen.
+## Beginnen
 
-Leere Fläche ziehen verschiebt den Plan, Mausrad oder zwei Finger vergrößern, Umschalttaste zeichnet rechtwinklig, Alt schaltet das Fangen ab, ⌘Z nimmt zurück.
+- **Adresse oder Flurstück:** «Musterstraße 12, Augsburg» oder «Gemarkung Musterdorf, Flst. 512/3». Steht der Ort in den Angaben zum Projekt, ist er schon eingetragen.
+- **Unterlagen, alles auf einmal:** Bebauungsplan, Satzung, Bauvorschriften, Bauvoranfrage, als PDF oder Bild, auch gescannt. Was schon auf dem Desktop des Projekts liegt, ist angehakt. Neues legt das Office dort ab.
+- **Ohne Unterlagen** rechnet das Office nach der Umgebung (§ 34 BauGB): so hoch, so tief und so dicht wie die Nachbarn.
 
-## 2 Festsetzungen
+Welches Flurstück gemeint ist, fragt das Office nur, wenn es die Hausnummer nicht sicher findet. Dann im Modell anklicken.
 
-**Lesen lassen:** Das Office liest Bebauungsplan, Textteil und örtliche Bauvorschriften und nennt jede Festsetzung mit Ziffer, Seite und wörtlichem Zitat. Was es nicht belegen kann, lässt es weg. Aus gescannten Plänen liest es das Bild; dann steht dabei, dass man hinsehen soll. «Stelle ansehen» öffnet die Seite.
+## Was von selbst entsteht
 
-**Gerechnet wird nur, was mit «Stimmt» bestätigt ist.** Höhen, Wohnungszahl und Zonen gehören zu einem Baufenster; die Zuordnung lässt sich ändern. Eigene Zeilen gehen immer, etwa bei einer Umgebung nach § 34.
+1. **Kataster:** Flurstück, Nachbarn, Straßen.
+2. **Nachbarhäuser und Gelände** in 3D, aus amtlichen Daten.
+3. **Bebauungsplan auf dem Kataster:** Das Office findet die Planzeichnung in der Unterlage, liest Maßstab und Baugrenzen und legt sie über die Häuser passend auf das Kataster.
+4. **Festsetzungen** mit Ziffer, Seite und Zitat.
+5. **Varianten:** Zehntausende geprüft, bis zu fünf Vorschläge.
+6. **Umgebung:** Hochwasser, Starkregen, Lärm, Schutzgebiete, Boden, Gelände, Nachbarschaft.
 
-Höhen stehen in m ü. NN. Sind sie «über Straße» festgesetzt, gehört die Bezugshöhe zu «Lage und Recht».
+Fehlt etwas oder antwortet ein Dienst nicht, kommt trotzdem ein Ergebnis. Was dafür angenommen ist, steht als Annahme da.
 
-## 3 Varianten
+## Im Modell ändern
 
-**Was zählt hier?** Fläche, Blick, Licht zwischen den Häusern, Sonne, Freiraum, Kompaktheit, jeweils von «egal» bis «sehr wichtig». Für den Blick zeigt man im Plan, wohin das Haus schauen soll.
+- **Haus ziehen** verschiebt es. An den blauen Griffen lassen sich Wände und Höhe ziehen.
+- **Rechts unter «Entwurf»** stehen Maße, Höhen, Geschosse, Dach, Wohnungen als Zahl. «Bestmöglich setzen» sucht die beste Lage für diese Größe, «So hoch wie möglich» die höchste zulässige Traufe.
+- **Flurstück anklicken** nimmt es dazu oder heraus. Danach sucht das Office neu.
+- Baurecht, Kosten und Termine rechnen bei jeder Änderung mit. Was nicht mehr passt, steht sofort da, mit dem Maß, um das es nicht passt.
+- **Rückgängig** nimmt den letzten Schritt zurück.
 
-**Varianten suchen** prüft einige Zehntausend: Länge, Breite, Lage im Baufenster, Dachneigung, Firstrichtung, auf Wunsch Vorbauten; die Traufe so hoch, wie Baurecht und Abstandsflächen es zulassen. Übrig bleiben bis zu fünf: je die beste mit mindestens 100, 95, 90, 85 und 80 % der größten Fläche. Unter jeder steht, was der Schritt kostet und was er bringt.
+Oben umschalten: **Modell**, **Plan**, **Schnitt**. Im Modell dazu Luftbild, erlaubter Raum, Abstandsflächen und Sonne zu jeder Stunde. Im Plan lassen sich Flächen zeichnen und auf den Zentimeter eintragen; auch eine DXF lässt sich einlesen.
 
-**Behalten und ändern:** Wer an einem Vorschlag etwas ändert oder ein Haus im Plan zieht, arbeitet an einer eigenen Variante weiter. Rechts steht sofort, welche Regel nicht mehr passt und um wie viel; «So hoch wie möglich» setzt die Traufe neu. Eine Fläche über einer niedrigeren Zone steht als Befreiung da.
+## Baurecht
 
-**Sonne und Schatten** zeigen den 21. März, den 21. Juni und den 21. Dezember zu jeder Stunde.
+**Was gelesen ist, zählt sofort.** Nichts muss einzeln bestätigt werden. Oben unter **Bitte ansehen** steht nur, was sich widerspricht, nicht ins Gelände passt oder sich keinem Baufenster zuordnen lässt. Höhen und Wohnungen liest das Office zweimal; ergeben beide Lesungen dasselbe, fragt es nicht.
 
-## 4 Blatt
+Darunter alle Festsetzungen nach Themen, jede als **erlaubt**, **Pflicht**, **Grenze** oder **nicht erlaubt**. Bei Grenzen steht der Wert des Entwurfs daneben. «Stelle ansehen» öffnet die Seite der Unterlage.
 
-A3 quer: Baurecht, Varianten im Vergleich, Empfehlung, Zeit und Kosten. Der Satz zur Empfehlung entsteht aus den Zahlen und lässt sich überschreiben; die Leitidee steht auf Wunsch dabei. Die Zeit kommt aus den Terminplänen des Büros, die Kosten aus Kennwerten eigener Projekte (KG 300 und 400 je m² BGF, netto).
+Ist etwas falsch, tippen Sie die Zeile an und ändern den Wert; «Entfernen» nimmt sie heraus, «Zurückholen» holt sie wieder. Alles rechnet neu. Eine Fläche über einer niedrigeren Zone steht als Befreiung da.
 
-**Mitnehmen:** PDF über «Drucken» (A3, ohne Ränder), DXF mit Ebenen und 3D-Flächen, IFC4 mit Geschossen und Volumen für Archicad. «In die Angaben übernehmen» trägt Fläche und Wohnungen im Projekt ein, als angenommen.
+## Varianten
+
+**Was zählt hier:** Fläche, Blick, Licht zwischen den Häusern, Sonne, Freiraum, Kompaktheit, jeweils von «egal» bis «sehr wichtig». Danach «Neu suchen».
+
+Geprüft werden Länge, Breite, Lage im Baufenster, Dachneigung, Firstrichtung, auf Wunsch Vorbauten; die Traufe so hoch, wie Baurecht und Abstandsflächen es zulassen. Übrig bleiben bis zu fünf: je die beste mit mindestens 100, 95, 90, 85 und 80 % der größten Fläche. Unter jeder steht, was der Schritt kostet und was er bringt.
+
+Wer an einem Vorschlag etwas ändert, arbeitet an einer eigenen Variante weiter. Der Vorschlag bleibt, wie er war.
+
+## Kosten und Zeit
+
+- **Kosten** nach DIN 276, KG 200 bis 700, brutto und als Spanne. Grundlage sind die eigenen Kostenberechnungen des Büros, mit dem amtlichen Baupreisindex auf heute gebracht. Ein eigener Kennwert, die Ausstattung, Tiefgarage und Grundstück lassen sich eintragen.
+- **Honorar** nach HOAI 2021, Zone, Satz und Leistungsphasen wählbar.
+- **Flächen** nach DIN 277 aus den Maßen des Entwurfs.
+- **Zeit:** Planung nach den Terminplänen des Büros, danach Vergabe und Bau. Mehr Fläche braucht mehr Bauzeit, eine Befreiung vier Wochen mehr. Beginn und Dauer lassen sich ändern.
+
+Es ist ein Rahmen für das erste Gespräch, keine Kostenschätzung.
+
+## Umgebung
+
+Jeder Punkt sagt in einem Satz, was er für den Entwurf heißt, und nennt seine Quelle: ruhig, zu wissen oder zu beachten. Mit «Im Modell zeigen» liegt die Karte über dem Grundstück.
+
+Starkregen, Gelände, Nachbarschaft und Sonne rechnet das Office selbst aus Gelände und Häusern. Was sich nicht abfragen ließ, steht als nicht abgefragt da, nie als unauffällig.
+
+## Bericht und Mitnehmen
+
+**Bericht:** A3 quer, für den Auftraggeber: Ergebnis mit Modell, Baurecht mit Lageplan, Varianten im Vergleich, Empfehlung mit Schnitt, Kosten und Termine, Umgebung. Der Satz zur Empfehlung entsteht aus den Zahlen und lässt sich überschreiben. Offene Punkte stehen nicht darin. Namen anderer Projekte auch nicht. PDF über «Drucken oder als PDF», A3, ohne Ränder.
+
+**DXF** und **IFC für Archicad:** Geschosse und Volumen, Grundstück und Umgebung, in amtlichen Koordinaten.
+
+«Fläche in die Angaben zum Projekt» trägt Fläche und Wohnungen im Projekt ein, als angenommen. Der Assistent kennt die jüngste Studie.
+
+## Woher die Daten kommen
+
+- **Baden-Württemberg:** Flurstücke, Häuser und Straßen aus dem Liegenschaftskataster (LGL).
+- **Bayern:** Flurstücke gibt es nur als Karte. Das Office liest die Grenze aus der amtlichen Parzellarkarte ab, auf etwa zehn Zentimeter.
+- **Ganz Deutschland:** Häuser in 3D und Gelände von Bund und Ländern (basemap.de).
+- **Andere Länder:** Das Flurstück wird im Plan gezeichnet, die Karte liegt darunter.
+- Hochwasser, Schutzgebiete und Lärm von den Landesämtern in Baden-Württemberg und Bayern, Boden von der BGR und dem LfU, Schienenlärm vom Eisenbahn-Bundesamt, Denkmal vom BLfD.
+
+Alles offene, amtliche Daten, ohne Kosten; nur Adressen außerhalb Baden-Württembergs findet das Office über OpenStreetMap. An die Dienste geht die Adresse oder der Umriss des Grundstücks, sonst nichts aus dem Projekt. Die Daten ersetzen keinen amtlichen Lageplan.
 
 ## Wie gerechnet wird
 
 - **BGF:** Außenmaß je Ebene, im Dach dort, wo 2,30 m lichte Höhe stehen. GRZ und GFZ gelten je Grundstück; mehrere Flurstücke zählen nur mit Baulast zusammen.
 - **Abstandsflächen:** Baden-Württemberg nach § 5 LBO (Fassung 16.03.2026): 0,4 der Wandhöhe, mindestens 2,50 m, Giebel zu einem Viertel, Dächer über 45° zu einem Viertel. Bayern nach Art. 6 BayBO (geltend ab 01.05.2026): 0,4 H, mindestens 3 m, Dächer bis 70° zu einem Drittel, auch am Giebel. Andere Länder nach der Musterbauordnung, zur Prüfung.
+- **§ 34:** Höhe wie die höheren Nachbarn, GRZ wie die dichteren Flurstücke, Tiefe wie hier hinter der Straße gebaut ist.
 - **Verbauung:** Winkel vom Fenster im EG zur Oberkante der Wand gegenüber.
 - **Sonne:** Sonnenstand ab 7° Höhe, mindestens 10° zur Wand, mit Nachbarhäusern.
 
@@ -48,4 +94,4 @@ An einer eigenen Studie des Büros abgeglichen: Die Flächen von fünf Varianten
 
 ## Technik
 
-`machbarkeit-kern.js` (Geometrie, Recht, Suche, ohne DOM), `machbarkeit-bild.js` (Lageplan, Ansicht, Punktbild, DXF, IFC), `machbarkeit-zeichnen.js`, `machbarkeit-blatt.js`, `machbarkeit.js`; Funktion `office-machbarkeit-ai` (liest, schreibt nichts); Tabelle `office_machbarkeiten` mit Revision. Der Assistent kennt die jüngste Studie beim Terminplan.
+`machbarkeit-kern.js` (Geometrie, Recht, Suche, ohne DOM), `machbarkeit-ort.js` (Adresse, Kataster, Häuser, Gelände), `machbarkeit-unterlage.js` und `machbarkeit-erkennen.js` (Seiten, Baugrenzen, Einpassen), `machbarkeit-umgebung.js`, `machbarkeit-kosten.js`, `machbarkeit-3d.js` (three.js), `machbarkeit-bild.js` (Plan, Schnitt, DXF, IFC), `machbarkeit-zeichnen.js`, `machbarkeit-blatt.js` (Zeit, Bericht), `machbarkeit.js` (Seite). Funktion `office-machbarkeit-ai`: liest, schreibt nichts. Tabelle `office_machbarkeiten` mit Revision.
