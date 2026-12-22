@@ -36,9 +36,9 @@ function hausImPlan(h,o={}){
   let dach='';if(h.dach.form!=='flach'){const a=lang?[-halb+ein,0]:[0,-halb+ein],b=lang?[halb-ein,0]:[0,halb-ein];dach+=l(a,b);if(ein)for(const [r,s] of [[a,-1],[b,1]])for(const q of [-1,1])dach+=l(r,lang?[s*halb,q*sp]:[q*sp,s*halb])}
   return '<g class="mb-haus'+(o.gewaehlt?' gewaehlt':'')+'" data-haus="'+esc(h.id)+'">'+(an?'<path d="'+pfad(an)+'" class="mb-anbau"/>':'')+'<path d="'+pfad(e)+'" class="mb-koerper"/>'+(o.zone||[]).map(p=>'<path d="'+pfad(p)+'" class="mb-ueber"/>').join('')+dach+'</g>';
 }
-/* o: {flaechen,haeuser,feld,regeln,abstand,schatten:[poly],auswahl,bild:{href,breite,hoehe,x,y,dreh},kataster:[{p,nr}],beschriftet,klein} */
+/* o: {flaechen,haeuser,feld,regeln,abstand,schatten:[poly],auswahl,bild:{href,breite,hoehe,x,y,dreh},kataster:[{p,nr}],karte:{href,x,y (oben links),b},beschriftet,klein} */
 function plan(o){
-  const fl=o.flaechen||[],reihe=['gewaesser','gruen','strasse','weg','grundstueck','nachbar','baufenster','zone','hoehe'],sort=[...fl].sort((a,b)=>reihe.indexOf(a.art)-reihe.indexOf(b.art)),t=o.schrift||1.6;let s='';
+  const fl=o.flaechen||[],reihe=['gewaesser','gruen','strasse','weg','grundstueck','nachbar','baufenster','zone','hoehe'],sort=[...fl].sort((a,b)=>reihe.indexOf(a.art)-reihe.indexOf(b.art)),t=o.schrift||1.6;let s=o.karte?.href?'<image href="'+esc(o.karte.href)+'" x="'+f(o.karte.x)+'" y="'+f(-o.karte.y)+'" width="'+f(o.karte.b)+'" height="'+f(o.karte.b)+'" class="mb-karte0" preserveAspectRatio="none"/>':'';
   if(o.bild?.href)s+='<image href="'+esc(o.bild.href)+'" x="0" y="0" width="'+f(o.bild.breite)+'" height="'+f(o.bild.hoehe)+'" transform="translate('+f(o.bild.x)+' '+f(-o.bild.y)+') rotate('+f(-(o.bild.dreh||0))+')" class="mb-unterlage" preserveAspectRatio="none"/>';
   const vor=sort.filter(q=>!['baufenster','zone','hoehe'].includes(q.art)),nach=sort.filter(q=>['zone','baufenster'].includes(q.art)).sort((a,b)=>a.art===b.art?0:a.art==='zone'?-1:1);
   const eine=q=>'<path d="'+pfad(q.p)+'" class="mb-f mb-'+q.art+(q.aus?' aus':'')+(o.auswahl===q.id?' gewaehlt':'')+'" data-flaeche="'+esc(q.id)+'"/>';

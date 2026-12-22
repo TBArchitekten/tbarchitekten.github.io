@@ -27,7 +27,7 @@ async function einrichten(el,o){
   function bild1(){
     const b=el.clientWidth,h=el.clientHeight;if(b<20||h<20)return;const pr=Math.min(2,devicePixelRatio||1);if(leinwand.width!==Math.round(b*pr)||leinwand.height!==Math.round(h*pr)){R.setPixelRatio(pr);R.setSize(b,h,false)}
     kam.aspect=b/h;stelleKamera();R.render(szene,kam);kompass.firstChild.firstChild.style.transform='rotate('+(zustand.nord-blick.dreh-180).toFixed(1)+'deg)';const v=new T.Vector3(),belegt=[];
-    for(const e of etiketten){v.set(...e.p).project(kam);const x=(v.x+1)/2*b,y=(1-v.y)/2*h,weg=v.z>1||x<0||y<0||x>b||y>h;if(!weg&&!e.fest&&belegt.some(q=>Math.abs(q[0]-x)<e.b&&Math.abs(q[1]-y)<20)){e.el.hidden=true;continue}e.el.hidden=weg;if(!weg){belegt.push([x,y]);e.el.style.transform='translate('+x.toFixed(1)+'px,'+y.toFixed(1)+'px) translate(-50%,-50%)'}}
+    for(const e of etiketten){v.set(...e.p).project(kam);const x=(v.x+1)/2*b,y=(1-v.y)/2*h,weg=v.z>1||x<0||y<0||x>b||y>h;if(!weg&&!e.fest&&belegt.some(q=>Math.abs(q[0]-x)<e.b&&Math.abs(q[1]-y)<20)){e.el.hidden=true;continue}e.el.hidden=weg;if(!weg){let Y=y;if(e.fest)while(belegt.some(q=>q[2]&&Math.abs(q[0]-x)<e.b+26&&Math.abs(q[1]-Y)<29))Y-=30;belegt.push([x,Y,e.fest]);e.el.style.transform='translate('+x.toFixed(1)+'px,'+Y.toFixed(1)+'px) translate(-50%,-50%)'}}
   }
   const beob=new ResizeObserver(male);beob.observe(el);
 

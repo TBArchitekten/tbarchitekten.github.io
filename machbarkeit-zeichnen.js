@@ -34,7 +34,7 @@ function einrichten(el,ctx){
   function zeigePlan(){
     if(!sicht)einpassen();const h=(svg.clientHeight||520)/(svg.clientWidth||800);svg.setAttribute('viewBox',[sicht.x,sicht.y,sicht.b,sicht.b*h].map(f).join(' '));svg.classList.add('mb-plan');
     const s=st(),r=ctx.regeln(),rahmen={x:sicht.x,y:sicht.y,b:sicht.b,h:sicht.b*h};
-    gp.innerHTML=B.plan({kataster:ctx.kataster?.(),flaechen:s.flaechen,haeuser:ctx.haeuser(),feld:ctx.feld(),regeln:r,abstand:ctx.abstand(),bild:bildAngabe(),auswahl:ctx.auswahl(),schatten:schattenJetzt(),schrift:13*px(),hoehen:true,rahmen})+B.massstab(rahmen,true)+B.nordpfeil(rahmen,r.nord);zeigeOben();
+    gp.innerHTML=B.plan({kataster:ctx.kataster?.(),karte:ctx.karte?.(),flaechen:s.flaechen,haeuser:ctx.haeuser(),feld:ctx.feld(),regeln:r,abstand:ctx.abstand(),bild:bildAngabe(),auswahl:ctx.auswahl(),schatten:schattenJetzt(),schrift:13*px(),hoehen:true,rahmen})+B.massstab(rahmen,true)+B.nordpfeil(rahmen,r.nord);zeigeOben();
     const w=WERKZEUG[werk];$('.mb-hinweis').textContent=ctx.zeichnen()||werk!=='auswahl'?(['rechteck','vieleck','antippen'].includes(werk)?B.FLAECHE[art]+': ':'')+w[1]:'';buehne.dataset.werk=werk;
   }
   function zeigeOben(){

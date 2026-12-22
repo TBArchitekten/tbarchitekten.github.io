@@ -72,7 +72,7 @@ async function sucheBW(q){
 const LANDKURZ={'Baden-Württemberg':'BW','Bayern':'BY'};
 async function sucheOSM(text){
   const l=await hole(OSM+'?format=jsonv2&addressdetails=1&countrycodes=de&limit=5&q='+encodeURIComponent(text));
-  return l.map(x=>{const a=x.address||{},o=a.city||a.town||a.village||a.municipality||a.hamlet||'';return {art:'adresse',osm:true,land:LANDKURZ[a.state]||'andere',text:[[a.road,a.house_number].filter(Boolean).join(' '),[a.postcode,o].filter(Boolean).join(' ')].filter(Boolean).join(', ')||x.display_name.split(',').slice(0,3).join(','),ort:o,punkt:utm(Number(x.lat),Number(x.lon))}}).filter((x,i,l)=>l.findIndex(y=>y.text===x.text)===i);
+  return l.map(x=>{const a=x.address||{},o=a.city||a.town||a.village||a.municipality||a.hamlet||'';return {art:'adresse',osm:true,genau:!!a.house_number,land:LANDKURZ[a.state]||'andere',text:[[a.road,a.house_number].filter(Boolean).join(' '),[a.postcode,o].filter(Boolean).join(' ')].filter(Boolean).join(', ')||x.display_name.split(',').slice(0,3).join(','),ort:o,punkt:utm(Number(x.lat),Number(x.lon))}}).filter((x,i,l)=>l.findIndex(y=>y.text===x.text)===i);
 }
 async function suche(text){
   const q=zerlege(text);if(!q)return [];if(q.art==='punkt'){const l=landVon(q.lat,q.lon);return [{art:'punkt',land:l,text:q.lat.toFixed(5)+', '+q.lon.toFixed(5),ort:'',punkt:utm(q.lat,q.lon)}]}
@@ -159,6 +159,17 @@ async function gelaende(punkt,radius,s=2.5){
 function glaette(z,nx,ny){const o=new Float32Array(z.length);for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){let s=0,g=0;for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const x=i+a,y=j+b;if(x<0||y<0||x>=nx||y>=ny)continue;const v=z[y*nx+x];if(!Number.isFinite(v))continue;const w=(a?1:2)*(b?1:2);s+=v*w;g+=w}o[j*nx+i]=g?s/g:NaN}return o}
 function hoeheIm(r,x,y){if(!r)return null;const u=Math.max(0,Math.min(r.nx-1.001,(x-r.x0)/r.s)),v=Math.max(0,Math.min(r.ny-1.001,(y-r.y0)/r.s)),i=Math.floor(u),j=Math.floor(v),a=u-i,b=v-j,z=(p,q)=>r.z[q*r.nx+p];return (z(i,j)*(1-a)+z(i+1,j)*a)*(1-b)+(z(i,j+1)*(1-a)+z(i+1,j+1)*a)*b}
 
-const api={utm,geo,vonErde,zerlege,suche,sucheBW,sucheOSM,landVon,ring,kappe,nutzungArt,katasterBW,liesKachel,umrissAus,mitHoehen,gebaeude3d,gelaende,glaette,hoeheIm,karte,KARTEN,QUELLE,hole};
+/* Die farbige Parzellarkarte in den ruhigen Tönen des Modells: Bauland als Grund, Straßen hell, Grün und Wasser blass, Linien und Schrift grau.
+   Gibt eine Leinwand zurück; weiss(p) sagt, wie viel eines Vielecks auf der Karte weiß ist, also Straße. */
+function ruhig(bild){
+  const c=document.createElement('canvas');c.width=bild.width||bild.naturalWidth;c.height=bild.height||bild.naturalHeight;const g=c.getContext('2d',{willReadFrequently:true});g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(bild,0,0);const d=g.getImageData(0,0,c.width,c.height),q=d.data,art=new Uint8Array(c.width*c.height);
+  for(let i=0,j=0;i<q.length;i+=4,j++){
+    const r=q[i],e=q[i+1],b=q[i+2],hi=Math.max(r,e,b),lo=Math.min(r,e,b),s=hi-lo;let f;
+    if(hi<150&&s<60)f=[176,179,184];else if(s<14)f=lo>240?(art[j]=1,[251,251,251]):[lo*.35+150,lo*.35+152,lo*.35+155];else if(e===hi&&e-b>10&&e-r>4)f=[224,230,219];else if(b===hi&&b-r>14)f=[207,221,232];else f=[236,237,237];
+    q[i]=f[0];q[i+1]=f[1];q[i+2]=f[2];q[i+3]=255}
+  g.putImageData(d,0,0);c.weiss=(p,kasten)=>{const [x0,y0,x1]=kasten,m=c.width/(x1-x0),xs=p.map(a=>a[0]),ys=p.map(a=>a[1]),X0=Math.min(...xs),X1=Math.max(...xs),Y0=Math.min(...ys),Y1=Math.max(...ys);let n=0,w=0;for(let i=1;i<14;i++)for(let k=1;k<14;k++){const a=[X0+(X1-X0)*i/14,Y0+(Y1-Y0)*k/14];let ein=false;for(let u=0,v=p.length-1;u<p.length;v=u++)if((p[u][1]>a[1])!==(p[v][1]>a[1])&&a[0]<(p[v][0]-p[u][0])*(a[1]-p[u][1])/(p[v][1]-p[u][1])+p[u][0])ein=!ein;if(!ein)continue;const px=Math.round((a[0]-x0)*m),py=Math.round(c.height-(a[1]-y0)*m);if(px<0||py<0||px>=c.width||py>=c.height)continue;n++;w+=art[py*c.width+px]}return n?w/n:0};
+  return c;
+}
+const api={ruhig,utm,geo,vonErde,zerlege,suche,sucheBW,sucheOSM,landVon,ring,kappe,nutzungArt,katasterBW,liesKachel,umrissAus,mitHoehen,gebaeude3d,gelaende,glaette,hoeheIm,karte,KARTEN,QUELLE,hole};
 root.TBA_MB_ORT=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

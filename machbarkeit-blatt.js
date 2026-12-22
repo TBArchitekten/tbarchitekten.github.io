@@ -47,7 +47,7 @@ const kurzQuelle=q=>s(q?.name).replace(/\.(pdf|jpe?g|png)$/i,'').slice(0,60);
 function blaetter(o){
   const seiten=[],bf=new Map((o.feld.baufenster||[]).map(b=>[b.id,b.name])),alleBf=new Set((o.state.flaechen||[]).filter(x=>x.art==='baufenster').map(x=>x.id)),fl=o.state.flaechen||[],plan=fl.filter(x=>x.art!=='hoehe'),an=(o.an||[]).filter(x=>x.key!=='bgf').slice(0,3),gf=o.feld.grundstuecke.reduce((a,g)=>a+K.flaeche(g),0),L=K.LAND[o.regeln.land]||K.LAND.andere;
   // Was für ein Baufenster gilt, auf dem hier nicht gebaut wird, steht nicht im Bericht.
-  const f=(o.state.festsetzungen||[]).filter(x=>x.stand!=='verworfen'&&x.gilt!=='?'&&!(alleBf.has(x.gilt)&&!bf.has(x.gilt))),quellen=[...new Set(f.map(x=>kurzQuelle(x.quelle)).filter(Boolean))],bild={flaechen:plan,feld:o.feld,regeln:o.regeln},lage={...bild,beschriftet:true,kataster:o.kataster||null},rand=o.kataster?.length?15:5;
+  const f=(o.state.festsetzungen||[]).filter(x=>x.stand!=='verworfen'&&x.gilt!=='?'&&!(alleBf.has(x.gilt)&&!bf.has(x.gilt))),quellen=[...new Set(f.map(x=>kurzQuelle(x.quelle)).filter(Boolean))],bild={flaechen:plan,feld:o.feld,regeln:o.regeln},lage={...bild,beschriftet:true,kataster:o.kataster||null,karte:o.planKarte||null},rand=o.kataster?.length||o.planKarte?15:5;
   const lageplan=x=>{const q={...lage,...x},r=B.rahmen({flaechen:plan.filter(y=>y.art==='grundstueck'||bf.has(y.id)),haeuser:q.haeuser},rand);return B.lageplan(q,r)};
   // Maße in die Tabelle, je Baufenster in einer Zeile; was verboten oder verlangt ist, zu den Auflagen.
   const istMass=x=>MASS.includes(x.art)&&(x.art!=='nutzung'||K.wirkungVon(x)!=='verboten'&&!!K.nutzungAus(x.wert)),zeilen=[];
