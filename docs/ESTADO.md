@@ -1,6 +1,6 @@
 # TBA Office · Stand des Systems
 
-**Stand 21.12.2026 · Claude:** Kurzfassung des aktuellen Stands. Das Detail je Datum steht in `docs/ESTADO-HISTORIAL.md` (bis 07.12.2026, wird nicht mehr fortgeschrieben), was in jedem Schritt geschah in `docs/BITACORA.md`.
+**Stand 22.12.2026 · Claude:** Kurzfassung des aktuellen Stands. Das Detail je Datum steht in `docs/ESTADO-HISTORIAL.md` (bis 07.12.2026, wird nicht mehr fortgeschrieben), was in jedem Schritt geschah in `docs/BITACORA.md`.
 
 TBA Office ist die interne Seite von Titus Bernhard Architekten (GitHub Pages, öffentliches Repo) mit Supabase «TBA Office» (Frankfurt) als Backend. Die Oberfläche ist deutsch. Heute, Kalender, Work und der Chat sind eine Kopie der App Window (`gari01234/minds`, getrennte Daten); der Motor des Assistenten kommt byte-gleich aus Window (`scripts/sync-window.mjs`, Manifeste in `docs/`).
 
@@ -61,7 +61,7 @@ TBA Office ist die interne Seite von Titus Bernhard Architekten (GitHub Pages, �
   - **Vergabe abschließen** (v0.3): Bürovorlagen als Word (Aufforderung, Bietergespräch je Bieter, Vergabevorschlag, Vergabevermerk, Auftragsschreiben, Absagen), nur vollständig; Kostenstand je KG, Auftrags-LV GAEB X86, Auftragspreise (Excel). Vergabeübersicht der Muster-Villa auf der Startseite. Kern `vergabe-dokumente.js`. Seit v0.7 (20.12.2026) gegen VOB/A, VOB/B, BGB § 150 und VHB-Formblätter geprüft: Wertung mit Nachlass in Prozent laut X84 (Zuschlagskriterium Preis), Aufforderung ohne Namen anderer Bieter, Vertragsbestandteile nach VOB/B § 1 Abs. 2 mit VOB/C, verspäteter Zuschlag; Schwellen 30 % zum Median und 10 % zum Nächsten von Gari festgelegt.
   - **Preisspiegel je Position** (v0.2): bis acht Angebote (X84) zum LV, Prüfhinweise je Position (fehlt, Null-/Minuspreis, Menge, Rechenfehler, ±30 % zum Median), Rang, Mischkalkulation, Nachlass laut Datei, Abstand zum Nächsten; Excel mit Formeln. Kern `preisspiegel-kern.js`; Muster-Angebote `app/data/lv-muster-angebote/` aus `scripts/lv-muster/angebote.mjs`.
 - Kostenvergleich (`kostenvergleich.html`): Angebote je Vergabeeinheit neben der Kostenberechnung, Preisspiegel, Übernahme in die Kostenberechnung; Assistent `office-kostenvergleich-ai`.
-- Controlling (`controlling.html`): Honorar je Paket gegen Stunden, Zahlungen, Lage. Voller Zugang (Sätze, Gehälter, Stunden je Person) nur über `office_controlling_zugang`; das Team sieht den Gewinn nur als Stufe.
+- Controlling (`controlling.html`): Honorar je Paket gegen Stunden, Zahlungen, Lage. Zahlungen wie die Rechnung des Büros, seit 22.12.2026 mit «Sonstiges» vor oder nach der MwSt (zählt nicht zum Honorar). Voller Zugang (Sätze, Gehälter, Stunden je Person) nur über `office_controlling_zugang`; das Team sieht den Gewinn nur als Stufe.
 
 **Produkte und Hersteller**
 - Produktbibliothek (`produktbibliothek.html`): Produkte mit Datenblättern, Preisen mit Herkunft, Verwendung im Projekt (Code), Kennwerte aus eigenen Projekten; «Unterlagen hochladen» (bis 12 Dateien, `office-produkt-ai`), erst «übernehmen» speichert.

@@ -1,6 +1,6 @@
 # Controlling
 
-Stand: 20.12.2026. Werkzeuge › Controlling und im Projekt der Reiter «Controlling» in Work.
+Stand: 22.12.2026. Werkzeuge › Controlling und im Projekt der Reiter «Controlling» in Work.
 
 ## Wozu
 
@@ -33,6 +33,7 @@ Das Controlling zeigt je Projekt, wie das Honorar zur Arbeit steht: was laut Ver
 1. «Neues Honorarpaket»: Projekt, Bezeichnung (z. B. «LPH 1–4»), Leistung, Honorar netto, Nebenkosten, Kalkulationssatz, Status.
 2. «Neuer Stand»: Stichtag, Leistungsstand in Prozent (geschätzt) und die Stunden bis zum Stichtag, je Person oder für das Team ohne Aufteilung.
 3. «Zahlung erfassen»: Datum, Bezeichnung (z. B. die Rechnungsnummer) und, was zur Hand ist: Abschlag (Honorar netto), Netto oder Brutto. Der Rest rechnet sich mit wie auf der Rechnung: Abschlag zuzüglich Nebenkosten = Netto, zuzüglich MwSt = Brutto, jeder Schritt auf Cent. Status: gestellt oder bezahlt.
+   - **Sonstiges** (freiwillig, mit Text und Betrag): «Sonstiges vor der MwSt» steht nach den Nebenkosten und trägt die 19 % mit, zum Beispiel Fahrten. «Sonstiges nach der MwSt» steht vor der Gesamtsumme, ohne MwSt, zum Beispiel Auslagen. Ein Abzug steht mit Minus. Sonstiges zählt nicht zum Honorar.
 4. Was noch nicht bestätigt ist, bleibt als «vorläufig» markiert.
 
 ## Sätze und Gehälter

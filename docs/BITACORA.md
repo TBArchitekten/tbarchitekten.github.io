@@ -17,6 +17,21 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-22 · Controlling: «Sonstiges» auf der Rechnung, vor oder nach der MwSt · Claude
+- Qué cambió y por qué: Wunsch der Buchhaltung über Edgar Martínez, 22.12.2026, 11:22: «bitte zwei Optionen "Sonstiges": 1. nach den NK & vor MwSt 2. nach MwSt & vor Gesamtsumme». Anlass: Rechnungen, auf denen Fahrten eigens stehen. Bisher ließ sich so eine Rechnung nur mit falschem Abschlag eintragen (die Fahrten zählten zum Honorar).
+  - «Zahlung erfassen»: zwei leise Knöpfe an ihrer Stelle der Rechnung, «+ Sonstiges vor der MwSt» (mit 19 %) und «+ Sonstiges nach der MwSt» (ohne MwSt). Ein Klick öffnet Text und Betrag; vor der MwSt erscheint die Zwischensumme. Abschlag, Netto, Brutto rechnen sich wie bisher aus jedem Eingang, auf den Cent. Ein Abzug steht mit Minus.
+  - Tabelle, Summe und PDF: eigene Spalte nur, wenn eine Rechnung des Pakets sie braucht; der Text steht unter der Bezeichnung. Kopf, Zeilen und Summe kommen aus einer Liste (`SPALTEN`).
+  - Sonstiges zählt nicht zum Honorar: «Bezahlt», «Erarbeitet, nicht bezahlt», Ergebnis und Gewinn ändern sich nicht. Unter «Zahlungen» und bei «Zum Gehalt» steht die Summe dabei, damit die Zahlen zu den Rechnungen passen.
+- Archivos: `controlling-kern.js` (`rechnung`, neu `rechnungVon`, `kennzahlen`), `controlling.js`, `controlling.css`, `controlling.html` (css office9, kern office8, js office11), `docs/CONTROLLING.md`, `docs/ESTADO.md`, `tests/office-controlling.test.mjs`, `tests/browser/office-controlling.chromium.mjs`, `tests/browser/fixtures/fake-supabase-controlling.js`.
+- Base de datos: migración `20261222104500_office_controlling_sonstiges.sql` (vier Spalten an `office_controlling_zahlungen` mit Vorgabe 0, zwei Prüfungen; Rechte unverändert) — aplicada en Supabase: beim Schreiben dieses Eintrags noch nicht; sie kommt nach grünem CI und vor dem Merge, die Anwendung steht im nächsten Eintrag.
+- Deploy de funciones: ninguno. Der Assistent liest weiter Netto (Abschlag und Nebenkosten); Sonstiges liest er noch nicht.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs`; Browser `office-controlling` lokal (9; neu: beide Zeilen öffnen, rechnen aus Abschlag und Gesamtsumme, speichern, Spalten, Summe, wieder entfernen, am Telefon ohne Querscrollen). Eine echte Rechnung des Büros mit Fahrten nachgerechnet: MwSt und Gesamtsumme auf den Cent gleich.
+- Quedó pendiente o sin probar: die Buchhaltung trägt es an einer echten Zahlung ein.
+- Riesgos o decisiones que necesitan a Gari: Sonstiges zählt nicht in Ergebnis und Gewinn (deckt Auslagen); falls die Buchhaltung es dort haben will, sagen.
+- PR: #386
+
+---
+
 ### 2026-12-21 · Listen: Kürzel aus der Projektnummer, Ausgaben mit dem Datum aus dem Terminplan · Claude
 - Qué cambió y por qué: Edgar Martínez, 21.12.2026, 19:48: das Kürzel der Planliste nicht von Hand, sondern aus der Projektnummer; in der ersten Planliste die Daten der Ausgaben automatisch aus den Abgaben des Terminplans, die Planliste mit dem Terminplan verknüpft.
   - Kürzel und Leistungsphase der Plannummer: ohne eigenen Eintrag die Projektnummer (`office_projects.number`) und die Phase des aktuellen Terminplans der Planung (LPH 1 bis 5, ohne Entwürfe); ein eigenes Kürzel oder eine eigene Plannummer in der Zeile gilt vor.

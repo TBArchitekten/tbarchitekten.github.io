@@ -126,7 +126,7 @@
         const neu=(Array.isArray(daten)?daten:[daten]).map(p=>{
           const r={id:crypto.randomUUID(),created_by:UID,created_at:jetzt(),...kopie(p)};
           if(table!=='office_controlling_stunden')r.updated_at=jetzt();
-          if(table==='office_controlling_zahlungen'){r.status=r.status||'bezahlt';r.mwst=r.mwst??0;r.vorlaeufig=!!r.vorlaeufig}
+          if(table==='office_controlling_zahlungen'){r.status=r.status||'bezahlt';r.mwst=r.mwst??0;r.vorlaeufig=!!r.vorlaeufig;r.sonstiges_vor_mwst=r.sonstiges_vor_mwst??0;r.sonstiges_nach_mwst=r.sonstiges_nach_mwst??0}
           if(table==='office_controlling_pakete'){r.nebenkosten_prozent=r.nebenkosten_prozent??5;r.kalkulationssatz=r.kalkulationssatz??85;r.status=r.status||'beauftragt';r.vorlaeufig=!!r.vorlaeufig}
           return r;
         });

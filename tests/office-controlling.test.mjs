@@ -85,9 +85,9 @@ test('Übersicht nach Projektnummer (Gari, 25.11.2026): aufsteigend; im Projekt 
 
 test('Seite: Tokens zuerst, Kern vor der Seite, Marke im Rahmen, Anmeldung wie die anderen Werkzeuge',()=>{
   const html=read('controlling.html'),js=read('controlling.js');
-  assert.match(html,/<link rel="stylesheet" href="\.\/shared\/minds-design-tokens\.css\?v=5">\n<link rel="stylesheet" href="\.\/produktbibliothek\.css\?v=office8">\n<link rel="stylesheet" href="\.\/controlling\.css\?v=office8">/);
+  assert.match(html,/<link rel="stylesheet" href="\.\/shared\/minds-design-tokens\.css\?v=5">\n<link rel="stylesheet" href="\.\/produktbibliothek\.css\?v=office8">\n<link rel="stylesheet" href="\.\/controlling\.css\?v=office9">/);
   assert.match(html,/supabase-js@2\.57\.0\/dist\/umd\/supabase\.min\.js/);
-  assert.ok(html.indexOf('controlling-kern.js?v=office7')<html.indexOf('controlling.js?v=office10'));
+  assert.ok(html.indexOf('controlling-kern.js?v=office8')<html.indexOf('controlling.js?v=office11'));
   assert.ok(html.includes("<script>if(window.self!==window.top&&window.name!=='tba-werkzeug')document.documentElement.classList.add('im-reiter')</script>"));
   assert.match(js,/const IM_REITER=window\.self!==window\.top&&window\.name!=='tba-werkzeug';/);
   assert.match(js,/if\(IM_REITER\)\{fehler\('Bitte in TBA Office neu anmelden\.'\);return\}/);
@@ -178,11 +178,12 @@ test('Keine Namen aus Projekten und Team, keine spanischen Wörter',()=>{
 });
 
 test('Rechnung wie die des Büros: Abschlag zzgl. Nebenkosten = Netto, zzgl. MwSt = Brutto, aus jedem Eingang auf den Cent',()=>{
-  const r={abschlag:18388.36,nebenkosten:919.42,netto:19307.78,mwst:3668.48,brutto:22976.26};
+  const ohne=n=>({sonstigesVor:0,zwischensumme:n,sonstigesNach:0});
+  const r={abschlag:18388.36,nebenkosten:919.42,netto:19307.78,mwst:3668.48,brutto:22976.26,...ohne(19307.78)};
   assert.deepEqual(K.rechnung({abschlag:18388.36},5),r);
   assert.deepEqual(K.rechnung({netto:19307.78},5),r);
   assert.deepEqual(K.rechnung({brutto:22976.26},5),r);
-  assert.deepEqual(K.rechnung({brutto:25000},5),{abschlag:20008,nebenkosten:1000.4,netto:21008.4,mwst:3991.6,brutto:25000});
+  assert.deepEqual(K.rechnung({brutto:25000},5),{abschlag:20008,nebenkosten:1000.4,netto:21008.4,mwst:3991.6,brutto:25000,...ohne(21008.4)});
   assert.equal(K.rechnung({},5),null);
   assert.equal(K.r2(1.005),1.01,'kaufmännisch gerundet');
   // Vom Netto zurück zum Abschlag trifft den Cent, solange die Nebenkosten aus dem Abschlag gerundet sind.
@@ -191,14 +192,42 @@ test('Rechnung wie die des Büros: Abschlag zzgl. Nebenkosten = Netto, zzgl. MwS
   const k=K.kennzahlen({honorar_netto:90365.63,nebenkosten_prozent:5,kalkulationssatz:85,status:'beauftragt'},[],
     [{netto:19307.78,mwst:3668.48,status:'bezahlt'},{netto:19307.78,mwst:3668.48,status:'bezahlt'}]);
   assert.equal(k.bezahlt,36776.72);
+  assert.deepEqual([k.sonstigesVor,k.sonstigesNach],[0,0]);
+});
+
+test('Sonstiges auf der Rechnung: vor der MwSt mit 19 %, nach der MwSt ohne; der Abschlag bleibt (22.12.2026)',()=>{
+  // Pauschale 6.000 € + 5 % = 6.300 €; Fahrten 480 € vor der MwSt: 6.780 € + 1.288,20 € = 8.068,20 €.
+  const vor={abschlag:6000,nebenkosten:300,netto:6300,sonstigesVor:480,zwischensumme:6780,mwst:1288.2,sonstigesNach:0,brutto:8068.2};
+  assert.deepEqual(K.rechnung({abschlag:6000,sonstigesVor:480},5),vor);
+  assert.deepEqual(K.rechnung({netto:6300,sonstigesVor:480},5),vor);
+  assert.deepEqual(K.rechnung({brutto:8068.2,sonstigesVor:480},5),vor,'aus der Gesamtsumme dieselbe Rechnung');
+  // Auslagen 120,50 € nach der MwSt: ohne MwSt, nur in der Gesamtsumme.
+  const beide={...vor,sonstigesNach:120.5,brutto:8188.7};
+  assert.deepEqual(K.rechnung({abschlag:6000,sonstigesVor:480,sonstigesNach:120.5},5),beide);
+  assert.deepEqual(K.rechnung({brutto:8188.7,sonstigesVor:480,sonstigesNach:120.5},5),beide);
+  // Ein Abzug steht mit Minus.
+  assert.equal(K.rechnung({abschlag:6000,sonstigesNach:-68},5).brutto,7429);
+  // Gespeichert: die MwSt wie eingetragen, die Gesamtsumme mit beiden Beträgen.
+  const z={netto:'6300.00',mwst:'1288.20',sonstiges_vor_mwst:'480.00',sonstiges_nach_mwst:'120.50',status:'bezahlt'};
+  assert.deepEqual(K.rechnungVon(z,5),beide);
+  assert.equal(K.rechnungVon({netto:1000,mwst:0},5).brutto,1000,'ältere Zahlungen ohne die neuen Spalten');
+  // Bezahlt zählt nur den Abschlag: Sonstiges ändert weder bezahlt noch offen.
+  const paket={honorar_netto:20000,nebenkosten_prozent:5,kalkulationssatz:85,status:'beauftragt'},stand=[{stichtag:'2026-12-01',stunden:10,wert_kalkulation:850,leistungsstand:50}];
+  const k=K.kennzahlen(paket,stand,[z]);
+  assert.deepEqual([k.bezahlt,k.offen,k.sonstigesVor,k.sonstigesNach],[6000,4000,480,120.5]);
+  // Alle Schritte auf den Cent, für viele Beträge.
+  for(let c=101;c<400000;c+=1237){const r=K.rechnung({abschlag:c/100,sonstigesVor:c/700,sonstigesNach:c/900},5);
+    assert.equal(r.brutto,K.r2(r.zwischensumme+r.mwst+r.sonstigesNach));assert.equal(r.zwischensumme,K.r2(r.netto+r.sonstigesVor))}
 });
 
 test('Zahlungen: Spalten in der Reihenfolge der Rechnung, die MwSt folgt dem Netto (Gari und die Buchhaltung, 25.11.2026)',()=>{
   const js=read('controlling.js');
-  const kopf=js.slice(js.indexOf('function zahlungenTabelle'),js.indexOf('const body=',js.indexOf('function zahlungenTabelle')));
-  const reihe=['Abschlag (AZ)','Nebenkosten</th>','>Netto<','>MwSt<','>Brutto<'].map(t=>kopf.indexOf(t));
-  assert.ok(reihe.every(i=>i>0)&&reihe.every((i,n)=>!n||i>reihe[n-1]),'Abschlag, Nebenkosten, Netto, MwSt, Brutto: '+reihe);
-  assert.match(js,/for\(const f of \['abschlag','netto','brutto'\]\)form\[f\]\.addEventListener\('input',\(\)=>\{\n    const w=K\.leseZahl\(form\[f\]\.value\);setze\(w==null\?null:K\.rechnung\(\{\[f\]:w\},nk\),f\);/);
+  // Eine Liste der Spalten für Tabelle und PDF; Sonstiges steht an seiner Stelle der Rechnung (22.12.2026).
+  const spalten=js.slice(js.indexOf('const SPALTEN={'),js.indexOf('function zahlungsRechnung'));
+  const reihe=['abschlag:','nebenkosten:','netto:','sonstigesVor:','mwst:','sonstigesNach:','brutto:'].map(t=>spalten.indexOf(t));
+  assert.ok(reihe.every(i=>i>0)&&reihe.every((i,n)=>!n||i>reihe[n-1]),'Abschlag, Nebenkosten, Netto, Sonstiges, MwSt, Sonstiges, Brutto: '+reihe);
+  assert.equal((js.match(/spalten\.map\(/g)||[]).length,6,'Kopf, Zeilen und Summe aus derselben Liste, in der Tabelle und im PDF');
+  assert.match(js,/for\(const f of \['abschlag','netto','brutto'\]\)form\[f\]\.addEventListener\('input',\(\)=>\{\n    const w=K\.leseZahl\(form\[f\]\.value\);setze\(w==null\?null:K\.rechnung\(\{\[f\]:w,\.\.\.extra\(\)\},nk\),f\);/);
   // So wird gerechnet: im Projektblatt und in der Übersicht.
   assert.equal((js.match(/data-rechenweg aria-haspopup="dialog"/g)||[]).length,2);
   assert.match(js,/addEventListener\('click',\(\)=>rechenweg\(p\)\)/);
@@ -418,4 +447,16 @@ test('Migration Gewinn-Stufen: nur Stufe und vorläufig, gelesen über das Proje
   assert.match(sql,/revoke all on function public\.office_controlling_gewinn_stufen\(uuid\) from public, anon;\ngrant execute on function public\.office_controlling_gewinn_stufen\(uuid\) to authenticated;/);
   assert.match(read('controlling.js'),/if\(!voll&&projektIds\.length\)\{\n    const gs=await Promise\.all\(projektIds\.map\(id=>sb\.rpc\('office_controlling_gewinn_stufen',\{p_project:id\}\)\)\);/,'die Seite fragt die Stufe nur ohne vollen Zugang ab');
   assert.match(read('tests/sql/office-controlling-acceptance.sql'),/B_stufe_ohne_gehalt=null; B_stufen=1; B_stufe=plus\/false; B_knapp=knapp\/true; B_minus=minus; C_stufen=0; anon_stufen=verweigert; /);
+});
+
+test('Migration Sonstiges: vier neue Spalten mit Vorgabe, Gesamtsumme nie negativ; nichts entfernt (22.12.2026)',()=>{
+  const datei=readdirSync(new URL('../supabase/migrations/',import.meta.url)).filter(f=>/^\d{14}_office_controlling_sonstiges\.sql$/.test(f));
+  assert.equal(datei.length,1);
+  const sql=read('supabase/migrations/'+datei[0]),ohne=sql.replace(/--.*$/gm,'');
+  assert.doesNotMatch(ohne,/\b(drop|truncate|delete\s+from)\b/i,'nichts Destruktives');
+  for(const f of ['vor','nach']){
+    assert.match(ohne,new RegExp('add column sonstiges_'+f+'_mwst numeric\\(12,2\\) not null default 0'));
+    assert.match(ohne,new RegExp('add column sonstiges_'+f+'_mwst_text text'));
+  }
+  assert.match(ohne,/netto \+ sonstiges_vor_mwst \+ mwst \+ sonstiges_nach_mwst >= 0/);
 });
