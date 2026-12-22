@@ -36,9 +36,9 @@ function wasser(r){
 const raster=p=>{const xs=p.map(q=>q[0]),ys=p.map(q=>q[1]),out=[];for(let x=Math.min(...xs);x<=Math.max(...xs);x+=1.5)for(let y=Math.min(...ys);y<=Math.max(...ys);y+=1.5)if(K.innen([x,y],p))out.push([x,y]);return out.length?out:[K.mitte(p)]};
 /* Die Nachbarschaft in Zahlen, für den Vergleich und für § 34: Häuser im Umkreis mit Traufe und First über ihrem Gelände. */
 function nachbarschaft(gebaeude,mitte,boden,umkreis=70){
-  const l=(gebaeude||[]).map(g=>{const p=g.p||[],c=p.length>2?K.mitte(p):null;if(!c)return null;const w=Math.hypot(c[0]-mitte[0],c[1]-mitte[1]),b=boden(c[0],c[1]);return {w,flaeche:K.flaeche(p),traufe:g.traufe-b,first:g.first-b,kurz:g.kurz}}).filter(x=>x&&x.w>3&&x.w<umkreis&&x.flaeche>45&&x.first>3.5);
+  const l=(gebaeude||[]).map(g=>{const p=g.p||[],c=p.length>2?K.mitte(p):null;if(!c)return null;const w=Math.hypot(c[0]-mitte[0],c[1]-mitte[1]),b=boden(c[0],c[1]);return {w,p,lang:K.alsRechteck(p).l,flaeche:K.flaeche(p),traufe:g.traufe-b,first:g.first-b,kurz:g.kurz}}).filter(x=>x&&x.w>3&&x.w<umkreis&&x.flaeche>45&&x.first>3.5);
   const q=(f,t)=>{const x=l.map(f).sort((a,b)=>a-b);return x.length?x[Math.min(x.length-1,Math.floor(t*(x.length-1)+.5))]:null};
-  return {n:l.length,first:{mitte:q(x=>x.first,.5),hoch:q(x=>x.first,.9),max:q(x=>x.first,1)},traufe:{mitte:q(x=>x.traufe,.5),hoch:q(x=>x.traufe,.9)},grund:{mitte:q(x=>x.flaeche,.5),hoch:q(x=>x.flaeche,.9)},haeuser:l};
+  return {n:l.length,first:{mitte:q(x=>x.first,.5),hoch:q(x=>x.first,.9),max:q(x=>x.first,1)},traufe:{mitte:q(x=>x.traufe,.5),hoch:q(x=>x.traufe,.9)},grund:{mitte:q(x=>x.flaeche,.5),hoch:q(x=>x.flaeche,.9)},lang:q(x=>x.lang,.85),haeuser:l};
 }
 
 // ---------- Alles zusammen ----------

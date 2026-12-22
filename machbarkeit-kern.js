@@ -317,7 +317,7 @@ function auswahl(liste,n){
    fortschritt(0…1) und halt() für lange Läufe. Gibt die Zahlen des Vorgehens, die Linie der besten Kombinationen und die Vorschläge. */
 function* sucheSchritte(feld,r,vorgaben,{fenster,wichtig={bgf:2},jeHaus=130}={}){
   const bfs=(feld.baufenster||[]).filter(b=>!fenster||fenster.includes(b.id)),listen=[];let geprueft=0,einzeln=0;
-  for(const bf of bfs){const v={...vorgaben,first:vorgaben.first||undefined,...(vorgaben.je?.[bf.id]||{})},g=haeuserSchritte(bf,feld,r,v);let q=g.next();while(!q.done){yield {teil:'haeuser',anteil:(listen.length+q.value)/bfs.length*.35};q=g.next()}const e=q.value;geprueft+=e.geprueft;einzeln+=e.haeuser.length;listen.push(auswahl(e.haeuser.map(h=>({h,k:kennzahlen([h],feld,r,{genau:false})})),bfs.length>2?Math.min(jeHaus,34):jeHaus).map(x=>x.h));yield {teil:'haeuser',anteil:listen.length/bfs.length*.35}}
+  for(const bf of bfs){const v={...vorgaben,first:vorgaben.first||undefined,...(vorgaben.je?.[bf.id]||{})},g=haeuserSchritte(bf,feld,r,v);let q=g.next();while(!q.done){yield {teil:'haeuser',anteil:(listen.length+q.value)/bfs.length*.35};q=g.next()}const e=q.value;geprueft+=e.geprueft;einzeln+=e.haeuser.length;listen.push(auswahl(e.haeuser.map(h=>({h,k:kennzahlen([h],feld,r,{genau:false})})),bfs.length>2?Math.min(jeHaus,Math.max(5,Math.floor(40000**(1/bfs.length)))):jeHaus).map(x=>x.h));yield {teil:'haeuser',anteil:listen.length/bfs.length*.35}}
   if(!listen.length||listen.some(l=>!l.length))return {geprueft,zulaessig:0,linie:[],alle:[],vorschlaege:[]};
   const kombis=listen.reduce((a,l)=>a.flatMap(x=>l.map(h=>[...x,h])),[[]]),alle=[];let n=0;
   for(const c of kombis){n++;const hs=c.length>1?einpassen(c,r):c;if(hs){const k=kennzahlen(hs,feld,r,{genau:false});if(haltGrz(hs,feld,r))alle.push({haeuser:hs,k})}if(n%400===0)yield {teil:'paare',anteil:.35+.5*n/kombis.length}}
@@ -457,6 +457,12 @@ function groesstesRechteck(p,rand=3,{tief=0,vorn=null}={}){
   if(tief>0&&vorn){const l=Math.hypot(b[1][0]-b[0][0],b[1][1]-b[0][1]),t=Math.hypot(b[3][0]-b[0][0],b[3][1]-b[0][1]),mitteVon=i=>{const a=b[i],c=b[(i+1)%4],m=[(a[0]+c[0])/2,(a[1]+c[1])/2];return vorn.length>2?amRand(m,vorn):Math.hypot(m[0]-vorn[0],m[1]-vorn[1])},i=[0,1,2,3].sort((x,y)=>mitteVon(x)-mitteVon(y))[0],hin=i%2?l:t;if(hin>tief){const a=b[i],c=b[(i+1)%4],d=b[(i+2)%4],e=b[(i+3)%4],k=tief/hin;b=[a,c,[c[0]+(d[0]-c[0])*k,c[1]+(d[1]-c[1])*k],[a[0]+(e[0]-a[0])*k,a[1]+(e[1]-a[1])*k]]}}
   return b.map(c=>[Math.round(c[0]*100)/100,Math.round(c[1]*100)/100]);
 }
+/* Ein großes Baufenster in mehrere: jedes so lang wie die längeren Häuser ringsum und eine Haustiefe tief, dazwischen Platz für zwei
+   Abstandsflächen. So entstehen Häuser, wie sie hier stehen, und kein Riegel über das ganze Grundstück. */
+function teileFenster(p,{lang=24,tief=15,luecke=7}={}){
+  const q=alsRechteck(p);if(!q||q.voll<.98)return [p];const zahl=(l,m)=>{let n=Math.max(1,Math.round((l+luecke)/(m+luecke)));if((l-(n-1)*luecke)/n>m*1.5)n++;while(n>1&&(l-(n-1)*luecke)/n<9)n--;return n},nl=zahl(q.l,Math.max(14,lang)),nb=q.b>2*10+luecke?zahl(q.b,tief):1,l=(q.l-(nl-1)*luecke)/nl,b=(q.b-(nb-1)*luecke)/nb,c=Math.cos(q.dreh*RAD),s0=Math.sin(q.dreh*RAD),out=[];
+  if(nl*nb<2)return [p];for(let j=0;j<nb;j++)for(let i=0;i<nl;i++){const u=-q.l/2+l/2+i*(l+luecke),v=-q.b/2+b/2+j*(b+luecke);out.push(rechteck({x:q.x+u*c-v*s0,y:q.y+u*s0+v*c,l,b,dreh:q.dreh}).map(a=>a.map(w=>Math.round(w*100)/100)))}return out;
+}
 /* Was für die Suche noch fehlt, in Sätzen; leer heißt: es kann losgehen. */
 function fehlt(state,{feld,regeln,offen}=feldAus(state)){
   const out=[];if(!feld.grundstuecke.length)out.push('Das Grundstück ist noch nicht gezeichnet.');if(!feld.baufenster.length)out.push('Es gibt noch kein Baufenster.');
@@ -473,6 +479,6 @@ function vorgabenAus(state,feld,regeln){
   for(const b of feld.baufenster){const c=mitte(b.p),hoch=gelaendeAn(feld.gelaende,c[0],c[1]);je[b.id]={eg:z(v.eg)??Math.round((hoch+.15)*100)/100,befreiung:z(v.befreiung?.[b.id])||0}}
   return {hoehe:z(v.hoehe)||3,gg:!!v.gg,gelaende:0,schritt:z(v.schritt)||1,tief:z(v.tief)||0,first:v.first==='l'||v.first==='b'?[v.first]:null,anbau:v.anbau&&regeln.anbau?regeln.anbau:null,je};
 }
-const api={groesstesRechteck,zweifel,fremd,THEMEN,WIRKUNG,wirkungVon,rasterAn,LEER,normal,fehlt,bereit,vorgabenAus,gelaendeAus,gelaendeAn,einruecken,flaeche,mitte,innen,liegtIn,schneide,teile,gemeinsam,dreiecke,ueberlapp,drehe,rechteck,alsRechteck,wandAus,abstand,amRand,linksherum,LAND,faktor,spanne,steigung,first,istGiebel,ecken,anbauEcken,unten,ebenen,bgf,grundflaeche,rauminhalt,huelle,wandhoehe,tiefe,abstandsflaechen,ueberdeckung,aufGrundstueck,grundVon,ausnutzung,sonne,TAGE,richtung,azimut,richtungsName,koerper,hoeheAn,frei,sonnenstunden,pruefe,wohnungen,wohnflaeche,fensterNach,verbauung,kennzahlen,KRITERIEN,hoechsteTraufe,haeuserIn,einpassen,suche,sucheSchritte,vorschlaege,werten,schritt,warumNicht,laengs,ARTEN,ART,RECHNET,regelnAus,feldAus,befreiungen,DACH,nutzungAus,dachAus,zahlVon:z,rund};
+const api={groesstesRechteck,teileFenster,zweifel,fremd,THEMEN,WIRKUNG,wirkungVon,rasterAn,LEER,normal,fehlt,bereit,vorgabenAus,gelaendeAus,gelaendeAn,einruecken,flaeche,mitte,innen,liegtIn,schneide,teile,gemeinsam,dreiecke,ueberlapp,drehe,rechteck,alsRechteck,wandAus,abstand,amRand,linksherum,LAND,faktor,spanne,steigung,first,istGiebel,ecken,anbauEcken,unten,ebenen,bgf,grundflaeche,rauminhalt,huelle,wandhoehe,tiefe,abstandsflaechen,ueberdeckung,aufGrundstueck,grundVon,ausnutzung,sonne,TAGE,richtung,azimut,richtungsName,koerper,hoeheAn,frei,sonnenstunden,pruefe,wohnungen,wohnflaeche,fensterNach,verbauung,kennzahlen,KRITERIEN,hoechsteTraufe,haeuserIn,einpassen,suche,sucheSchritte,vorschlaege,werten,schritt,warumNicht,laengs,ARTEN,ART,RECHNET,regelnAus,feldAus,befreiungen,DACH,nutzungAus,dachAus,zahlVon:z,rund};
 root.TBA_MACHBARKEIT=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
