@@ -46,7 +46,7 @@ const VORAUS=[
 ];
 const ANTWORT_VORAUS=[['geklaert','Geklärt'],['nicht_noetig','Nicht nötig'],['niemand','Noch niemand']];
 
-function planCheck({p,heute,karten,angaben},m,out){
+function planCheck({p,heute,karten,angaben,leitidee},m,out){
   const st=p.state||{},alle=Array.isArray(st.tasks)?st.tasks:[],pr=st.project||{};
   if(!alle.length||pr.entwurf===true)return;
   const frei=new Set(pr.calendar?.nonWorkingDates||[]),ph=phase(p.phase),link={terminplan:p.id};
@@ -80,6 +80,15 @@ function planCheck({p,heute,karten,angaben},m,out){
       warum:offen.length?'Bleibt es beim Standard, oder braucht dieses Projekt etwas anderes?':'Der Tag steht im Terminplan '+ph+'.',gewicht:n<=5?92:78,faellig:naechste.start,
       bezug:{...link,vorgang:naechste.id,karten:offen.map(k=>k.id)},antworten:meine.length?[['standard','Bleibt beim Standard'],['anders','Etwas ist anders …']]:[]});
   }
+  // Die Leitidee: vor einer Abgabe einmal hinsehen. Das Office urteilt nicht; es fragt, solange für diese Abgabe niemand geantwortet hat.
+  const satz=satzVon(leitidee);
+  if(leitidee&&naechste&&satz&&arbeitstage(heute,naechste.start,frei)<=5&&!(leitidee.pruefungen||[]).some(x=>x.bezug?.vorgang===naechste.id&&(!x.bezug.terminplan||x.bezug.terminplan===p.id)))
+    out.push({schluessel:'leitidee:'+p.id+':'+naechste.id+':'+naechste.start,art:'frage',titel:'Ist die Leitidee noch da?',text:'«'+satz+'»',warum:'Einmal hinsehen, bevor «'+ohneCode(naechste.name)+'» das Büro verlässt.',gewicht:81,faellig:naechste.start,bezug:{...link,vorgang:naechste.id},antworten:[['leitidee','Ansehen und antworten']]});
+  // Ohne Leitidee fragt es einmal: wenn der Entwurfsansatz stehen sollte, spätestens in der Entwurfsplanung.
+  if(leitidee&&!satz&&['LPH2','LPH3'].includes(p.phase)&&!out.some(x=>x.schluessel==='leitidee:fehlt')&&alle.some(t=>iso(t.end)&&t.end>=heute)){
+    const ansatz=alle.find(t=>/leitidee/i.test(s(t.name)));
+    if(p.phase==='LPH3'||ansatz&&iso(ansatz.start)&&ansatz.start<=heute)out.push({schluessel:'leitidee:fehlt',art:'frage',titel:'Welche Idee trägt dieses Haus?',text:'Ein Satz genügt, dazu, was dem Projekt als Vorbild dient: ein Foto, eine Skizze, ein Gedanke.',warum:'Der Satz steht später neben jeder Entscheidung und vor jedem Sparen.',gewicht:57,bezug:{},antworten:[['leitidee','Notizbuch öffnen']]});
+  }
   // 3 · Eine Entscheidung, die der Terminplan verlangt: mit dem, was sie warten kann.
   for(const t of kommend.filter(t=>t!==naechste&&ENTSCHEIDET.test(t.name)).slice(0,2)){
     const f=puffer(t.id);
@@ -105,14 +114,14 @@ function planCheck({p,heute,karten,angaben},m,out){
 }
 
 /* daten: {heute,plaene:[{id,phase,state,created_at,updated_at}],karten:[isabella_tasks],listen:{entscheidungsliste:[{id,nr,daten}],eingang:[…]},
-   angaben:{key:{wert,…}},kosten:{summe,basis}|null}; m: {planung} (terminplan-planning.js, für den Puffer). → [{schluessel,art,titel,text,warum,gewicht,faellig,bezug,antworten}] */
+   angaben:{key:{wert,…}},kosten:{id,summe,basis,umfang}|null,leitidee:{satz,saetze,pruefungen:[{bezug}]}|null}; m: {planung} (terminplan-planning.js, für den Puffer). → [{schluessel,art,titel,text,warum,gewicht,faellig,bezug,antworten}] */
 function pruefe(daten,m={}){
   const heute=iso(daten?.heute),out=[],angaben=daten?.angaben||{};if(!heute)return out;
   // «M03» in einer Liste meint den Meilenstein im Terminplan (LPH 3 zuerst), sonst steht dort ein Datum.
   const codes=new Map();for(const p of [...(daten.plaene||[])].sort((a,b)=>Number(b.phase==='LPH3')-Number(a.phase==='LPH3')))for(const t of p.state?.tasks||[]){const c=/^(M\d{2}[A-Z]?)(?![A-Za-z0-9])/.exec(s(t.name));if(c&&t.type==='milestone'&&iso(t.start)&&!codes.has(c[1]))codes.set(c[1],iso(t.start))}
   const terminVon=v=>iso(v)||codes.get(s(v).trim().toUpperCase())||'';
   const karten=(daten.karten||[]).filter(k=>!k.archived_at);
-  for(const p of daten.plaene||[])planCheck({p,heute,karten,angaben},m,out);
+  for(const p of daten.plaene||[])planCheck({p,heute,karten,angaben,leitidee:daten.leitidee},m,out);
   // Entscheidungen der Liste
   for(const z of daten.listen?.entscheidungsliste||[]){
     const x=z.daten||{},f=terminVon(x.bis);
@@ -133,11 +142,12 @@ function pruefe(daten,m={}){
   // Kosten gegen Vorgabe, nur bei gleicher Basis
   const v=angaben.kostenvorgabe?.wert,k=daten.kosten;
   if(Number(v?.betrag)>0&&v.basis&&Number(k?.summe)>0){
-    const soll=v.basis===k.basis?v.betrag:k.basis==='netto'?v.betrag/1.19:v.betrag*1.19,mehr=k.summe/soll-1;
-    if(mehr>.03)out.push({schluessel:'kosten:'+Math.round(mehr*100),art:'abweichung',titel:'Die Kosten liegen '+Math.round(mehr*100)+' % über der Vorgabe',text:'Vorgabe '+euro(v.betrag)+' '+v.basis+', Kostenberechnung '+euro(k.summe)+' '+k.basis+'.',warum:'Je früher der Auftraggeber es weiß, desto mehr lässt sich noch entscheiden.',gewicht:88,faellig:null,bezug:{kosten:k.id||''},antworten:[['gesagt','Der Auftraggeber weiß es']]});
+    const ist=v.basis===k.basis?k.summe:v.basis==='brutto'?k.summe*1.19:k.summe/1.19,mehr=ist/v.betrag-1;
+    if(mehr>.03)out.push({schluessel:'kosten:'+(k.id||'')+':'+Math.round(mehr*20)*5,art:'abweichung',titel:'Die Kosten liegen '+Math.round(mehr*100)+' % über der Vorgabe',text:'Vorgabe '+euro(v.betrag)+' '+v.basis+(k.umfang?' ('+k.umfang+')':'')+', nach der Kostenberechnung '+euro(ist)+' '+v.basis+'.',warum:'Je früher der Auftraggeber es weiß, desto mehr lässt sich noch entscheiden.'+(satzVon(daten.leitidee)?' Vor dem Sparen: «'+satzVon(daten.leitidee)+'»':''),gewicht:88,faellig:null,bezug:{kosten:k.id||''},antworten:[['kosten','Kostenberechnung öffnen'],['gesagt','Der Auftraggeber weiß es']]});
   }
   return ordnen(out);
 }
+const satzVon=l=>l?s(l.satz).trim()||s(l.saetze?.[0]?.text).trim():'';
 const euro=n=>Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,'.')+' €';
 const ordnen=l=>[...l].sort((a,b)=>b.gewicht-a.gewicht||s(a.faellig||'9').localeCompare(s(b.faellig||'9'))||a.schluessel.localeCompare(b.schluessel));
 
@@ -151,7 +161,8 @@ function voraus({plaene=[],angaben={},heute}){
 
 /* Zusammenführen: live gerechnete Hinweise mit den gespeicherten Zeilen (office_projekt_fragen). Was jemand beantwortet,
    aufgeschoben oder als nicht nötig abgelegt hat, erscheint nicht wieder; gespeicherte Fragen ohne Regel (Angaben, KI) bleiben. */
-const REGEL=/^(stand|geschehen|abgabe|entscheidet|beginn|mitteilen|zusage|wartet|entscheidung|eingang|kosten):/;
+// Was im Browser live gerechnet wird; der Vergleich der Kosten (kosten:) entsteht nur auf dem Server und wird gespeichert.
+const REGEL=/^(stand|geschehen|abgabe|leitidee|entscheidet|beginn|mitteilen|zusage|wartet|entscheidung|eingang):/,REGEL_SERVER=/^kosten:/;
 function zusammen(live,gespeichert,heute){
   const da=new Map(gespeichert.map(f=>[f.schluessel,f])),out=[];
   for(const x of live){
@@ -167,6 +178,6 @@ function zusammen(live,gespeichert,heute){
 // Vom Office beantwortet: die letzten, damit jemand widersprechen kann.
 const beantwortet=(gespeichert,heute,tage=14)=>gespeichert.filter(f=>f.status==='beantwortet'&&['dokument','wissen'].includes(f.antwort_quelle)&&iso(f.beantwortet_am)&&kt(iso(f.beantwortet_am),heute)<=tage&&!f.bezug?.bestaetigt).sort((a,b)=>s(b.beantwortet_am).localeCompare(s(a.beantwortet_am)));
 
-const api={VORAUS,ANTWORT_VORAUS,REGEL,pruefe,voraus,zusammen,beantwortet,ordnen,arbeitstage,ohneCode,phase,ABGABE,fertig};
+const api={VORAUS,ANTWORT_VORAUS,REGEL,REGEL_SERVER,pruefe,voraus,zusammen,beantwortet,ordnen,arbeitstage,ohneCode,phase,ABGABE,fertig};
 root.TBA_PROJEKT_CHECK=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

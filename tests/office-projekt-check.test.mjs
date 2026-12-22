@@ -44,6 +44,14 @@ test('Listen: Entscheidungen mit Frist, Beiträge der Fachplaner je Termin eine 
   const e=r.filter(x=>x.schluessel.startsWith('entscheidung:'));assert.equal(e.length,1);assert.match(e[0].titel,/Fassade: seit \d+ Tagen offen/);
   const g=r.filter(x=>x.schluessel.startsWith('eingang:'));assert.equal(g.length,1);assert.match(g[0].text,/Tragwerk und HLS stehen/);
 });
+test('Leitidee: in den fünf Arbeitstagen vor einer Abgabe einmal fragen, nie urteilen; ohne Leitidee einmal nach ihr',()=>{
+  const p=plan('LPH2'),ziel=p.state.tasks.find(t=>t.id==='m06').start,vor=n=>{const d=new Date(ziel+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-n);return d.toISOString().slice(0,10)},l={satz:'Zur Straße verschlossen, zum See ganz offen.',saetze:[{id:'s1',text:'Kein Zimmer liegt ohne Blick auf den See.'}],pruefungen:[]};
+  const frage=(heute,leitidee)=>C.pruefe({heute,plaene:[p],karten:[],listen:{},angaben:{},leitidee},{planung}).filter(x=>x.schluessel.startsWith('leitidee:'));
+  assert.equal(frage(vor(14),l).length,0,'zu früh');const f=frage(vor(2),l);assert.equal(f.length,1);assert.equal(f[0].text,'«Zur Straße verschlossen, zum See ganz offen.»');assert.equal(f[0].bezug.vorgang,'m06');assert.ok(!/schlecht|verloren|falsch|fehl/i.test(JSON.stringify(f)));
+  assert.equal(frage(vor(2),{...l,pruefungen:[{bezug:{terminplan:p.id,vorgang:'m06'}}]}).length,0,'für diese Abgabe schon beantwortet');assert.equal(frage(vor(2),{...l,pruefungen:[{bezug:{terminplan:p.id,vorgang:'m03'}}]}).length,1);
+  assert.equal(frage(vor(2),{satz:'',saetze:[],pruefungen:[]})[0].schluessel,'leitidee:fehlt');assert.equal(frage(p.state.project.start,{satz:'',saetze:[],pruefungen:[]}).length,0,'am ersten Tag noch nicht');assert.equal(frage(vor(2),undefined).length,0,'nicht geladen: nichts sagen');
+  assert.ok(C.REGEL.test('leitidee:fehlt'));
+});
 test('Früh zu klären: nach Phase und Projekt; beauftragte Fachplaner beantworten sie',()=>{
   const v=(phase,angaben={})=>C.voraus({plaene:[plan(phase)],angaben,heute:'2027-01-20'}).map(x=>x.bezug.voraus);
   assert.ok(v('LPH2').includes('vermessung')&&!v('LPH2').includes('netzanschluss'));assert.ok(v('LPH5').includes('netzanschluss'));assert.ok(!v('LPH2',{fachplaner:{wert:{VER:'beauftragt'}}}).includes('vermessung'));
@@ -67,7 +75,7 @@ test('Festlegen: Fassung mit Basisplan; eine Terminänderung ist gesperrt, Stand
 // ---------- Server ----------
 function datenbank(db){const window={__db0:db},c=vm.createContext({window,setTimeout,Date,JSON,Set,Math,String,Object,Promise,console});vm.runInContext(read('tests/browser/fixtures/fake-supabase-db.js'),c);return {sb:window.supabase.createClient(),db:window.__db}}
 const P1={id:'p1',number:'2701',name:'Haus am Hang',status:'aktiv'},P2={id:'p2',number:'2702',name:'Hof am See',status:'aktiv'};
-const grund=(o={})=>({office_projects:[P1,P2],office_terminplan_templates:vorlagen.map(t=>({...t,is_active:true})),office_terminplan_instances:[{...plan('LPH2'),project_id:'p1'}],isabella_tasks:[],office_projektdokumente:[],office_projektdokument_zeilen:[],office_projekt_angaben:[],office_projekt_fragen:[],office_abgleich_hinweise:[],
+const grund=(o={})=>({office_projects:[P1,P2],office_terminplan_templates:vorlagen.map(t=>({...t,is_active:true})),office_terminplan_instances:[{...plan('LPH2'),project_id:'p1'}],isabella_tasks:[],office_projektdokumente:[],office_projektdokument_zeilen:[],office_projekt_angaben:[],office_projekt_fragen:[],office_abgleich_hinweise:[],office_leitideen:[],office_leitidee_pruefungen:[],
   office_muster_erkenntnisse:[],office_wissen_beitraege:[],minds_work_source_segments:[],minds_work_files:[{id:'f1',name:'Vertrag.pdf'},{id:'f2',name:'Angebot Elektro.pdf'}],minds_work_source_text_receipts:[],...o});
 const lauf=(d,rufe,o={})=>S.checkLauf({sb:d.sb,C,A,planung,rufe,heute:'2027-01-20',jetzt:'2027-01-20T04:10:00Z',...o.c},o);
 
@@ -144,6 +152,21 @@ test('Server: antwortet OpenAI nicht, laufen die Regeln, der Rest wartet eine St
   assert.deepEqual(d.db.office_push_nachrichten.map(x=>x.user_id),['a1']);assert.match(d.db.office_push_nachrichten[0].text,/Guthaben oder das Monatslimit aufgebraucht/);
   const texte=[];const r=await um('2027-01-20T07:20:00Z',async a=>{texte.push(a.eingabe);return a.aufgabe==='dauern'?{funde:[]}:{antworten:[]}});assert.deepEqual(r.fehler,[]);assert.ok(texte.some(t=>/am Hang/.test(t)),'was liegen blieb, wird gelesen');
   assert.equal(d.db.office_projekt_fragen.find(f=>f.schluessel===S.MERKER).bezug.gescheitert,undefined);assert.equal((await um('2027-01-20T07:30:00Z')).projekte.length,0);
+});
+test('Server: viele Fragen gehen in Teilen ans Modell, die Stellen je Teil neu gezählt; scheitert es dreimal gleich, wartet es auf neuen Text',async()=>{
+  const satz=w=>'Zu '+w+' steht hier etwas.',woerter=['Bauherr','Flurstück','BGF','Budget','Bebauungsplan','Statiker','Vermessung','Baugrund','Grundbuch','Förderung'];
+  const d=datenbank(grund({minds_work_source_segments:woerter.map((w,i)=>({id:'s'+i,project_id:'p1',file_id:'f1',locator:{page:i+1},content:satz(w),created_at:'2027-01-19T10:0'+i+':00Z'})),minds_work_source_text_receipts:[{project_id:'p1',created_at:'2027-01-19T10:00:00Z'}]}));
+  const eingaben=[];await lauf(d,async a=>{if(a.aufgabe==='antworten')eingaben.push(a.eingabe);return a.aufgabe==='dauern'?{funde:[]}:{antworten:[]}});
+  assert.ok(eingaben.length>=2);for(const e of eingaben){const fragen=e.match(/^\d+\. .*mögliche Stellen: (.*)$/gm),n=(e.match(/<stelle nr=/g)||[]).length;assert.ok(fragen.length<=S.GRENZEN.jeAufruf);for(const f of fragen)for(const x of f.split('mögliche Stellen: ')[1].split(', '))assert.ok(Number(x)>=1&&Number(x)<=n,f)}
+  const k=datenbank(grund({minds_work_source_segments:[{id:'s1',project_id:'p1',file_id:'f1',locator:{page:1},content:satz('Bauherr'),created_at:'2027-01-19T10:00:00Z'}],minds_work_source_text_receipts:[{project_id:'p1',created_at:'2027-01-19T10:00:00Z'}]}));let rufe=0;
+  const kaputt=async()=>{rufe++;throw new Error('modell_unvollstaendig max_output_tokens')},um=h=>lauf(k,kaputt,{eilig:true,c:{jetzt:'2027-01-20T'+String(h).padStart(2,'0')+':00:00Z'}});
+  for(const h of [6,7,8,9,10,11])await um(h);assert.equal(rufe,3,'nicht den ganzen Tag');k.db.minds_work_source_text_receipts.push({project_id:'p1',created_at:'2027-01-20T11:30:00Z'});await um(12);assert.equal(rufe,4);
+});
+test('Server: beim ersten Mal zählt auch, was schon lange im Wissen steht, an jeder Stelle eines langen Beitrags',async()=>{
+  const lang='Lieferzeit der Fenster 12 Wochen. '+'x '.repeat(900)+'Der Netzbetreiber nennt neun Monate Wartezeit für den Anschluss.';
+  assert.equal(S.ausschnitte(lang,['wochen','monate','lieferzeit','wartezeit']).length,2);assert.match(S.ausschnitte(lang,['wochen','monate','wartezeit'])[1],/neun Monate Wartezeit/);assert.deepEqual(S.ausschnitte('nichts',['wochen']),[]);
+  const d=datenbank(grund({office_wissen_beitraege:[...Array.from({length:6},(_,i)=>({id:'w'+i,project_id:'p1',titel:'Neues '+i,inhalt:'Sechs Wochen.',created_at:'2027-01-1'+i+'T10:00:00Z'})),{id:'alt',project_id:'p1',titel:'Angebot',inhalt:lang,created_at:'2026-11-01T10:00:00Z'}]}));
+  const texte=[];await lauf(d,async a=>{if(a.aufgabe==='dauern')texte.push(a.eingabe);return a.aufgabe==='dauern'?{funde:[]}:{antworten:[]}});assert.ok(texte.join('').includes('neun Monate Wartezeit'),'der alte Beitrag ist dabei');
 });
 test('Suchwörter passen in den Filter der Datenbank; ein Ausschnitt beginnt beim Fund und verliert keine IBAN',()=>{
   for(const l of [...Object.values(S.SUCHE),...C.VORAUS.map(v=>v.such)])for(const w of l)assert.ok(!/[,()%]/.test(w),w);

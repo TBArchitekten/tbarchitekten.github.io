@@ -8,6 +8,7 @@ import {createClient} from "npm:@supabase/supabase-js@2.57.0";
 import "./projekt-check-kern.js";
 import "./projektangaben-kern.js";
 import "./terminplan-planning.js";
+import "../office-kosten-ai/kosten-rechnen.js";   // derselbe Rechenkern wie im Werkzeug
 import {MODELL, VERSION, checkLauf} from "../_office/projekt-check.mjs";
 import {verbrauchSchreiben} from "../_office/ki-verbrauch.mjs";
 
@@ -38,20 +39,22 @@ Deno.serve(async req => {
     if (!schluessel) return null;   // ohne KI laufen die Regeln trotzdem
     const r = await fetch("https://api.openai.com/v1/responses", {
       method: "POST", signal: AbortSignal.timeout(90000), headers: {"Authorization": "Bearer " + schluessel, "Content-Type": "application/json"},
-      body: JSON.stringify({model: modell, store: false, max_output_tokens: 6000, reasoning: {effort: "low"}, instructions: a.anweisung,
+      body: JSON.stringify({model: modell, store: false, max_output_tokens: 8000, reasoning: {effort: "low"}, instructions: a.anweisung,
         input: [{role: "user", content: [{type: "input_text", text: a.eingabe}]}], text: {format: {type: "json_schema", name: "office_check_" + a.aufgabe + "_v1", strict: true, schema: a.schema}}})
     });
     // Der Grund entscheidet, was zu tun ist: Guthaben, Schlüssel oder zu viele Anfragen (nie der Text der Anfrage).
     if (!r.ok) { const f = await r.json().catch(() => null); throw new Error(("modell_" + r.status + " " + String(f?.error?.code || f?.error?.type || "")).trim().slice(0, 80)); }
     const payload = await r.json();
     await verbrauchSchreiben(sb, {funktion: "projekt_check", modell, payload, projectId: a.projekt, details: {aufgabe: String(a.aufgabe)}});
+    // Eine abgeschnittene Antwort ist keine: sonst gälte als gelesen, was niemand beantwortet hat.
+    if (payload?.status === "incomplete") throw new Error(("modell_unvollstaendig " + String(payload?.incomplete_details?.reason || "")).trim().slice(0, 80));
     // deno-lint-ignore no-explicit-any
     const t = (payload?.output || []).flatMap((o: any) => o?.content || []).filter((x: any) => x?.type === "output_text").map((x: any) => x.text).join("");
-    try { return JSON.parse(t); } catch { return null; }
+    try { return JSON.parse(t); } catch { throw new Error("modell_unlesbar"); }
   };
   // deno-lint-ignore no-explicit-any
   const g = globalThis as any;
-  const lauf = () => checkLauf({sb, C: g.TBA_PROJEKT_CHECK, A: g.TBA_PROJEKTANGABEN, planung: g.TBATerminplanPlanning, rufe, probe: body?.probe === true},
+  const lauf = () => checkLauf({sb, C: g.TBA_PROJEKT_CHECK, A: g.TBA_PROJEKTANGABEN, R: g.TBA_KOSTEN_RECHNEN, planung: g.TBATerminplanPlanning, rufe, probe: body?.probe === true},
     {projekt: typeof body?.projekt === "string" ? body.projekt : null, eilig: body?.eilig === true});
   if (body?.probe === true || body?.warten === true) {
     try { return antwort(200, await lauf()); } catch (e) { console.error("projekt_check_fehler", String((e as Error)?.message || e).slice(0, 200)); return antwort(500, {error: "projekt_check_failed"}); }

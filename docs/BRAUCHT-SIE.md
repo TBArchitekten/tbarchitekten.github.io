@@ -4,8 +4,8 @@ Seit 22.12.2026. Work → Projekt → **Panorama**, ganz oben. Das Office vergle
 
 ## Woher die Fragen kommen
 
-- **Aus dem Terminplan:** Die nächste Abgabe in den nächsten zehn Arbeitstagen, mit dem, was dafür noch offen ist und was im Büro Standard ist. Eine Entscheidung mit ihrem Puffer («kann 3 Arbeitstage warten»). Ein vergangener Termin ohne Ist-Datum. Eine Wartezeit auf andere, die bald endet.
-- **Aus Angaben und Listen:** Was vom Projektbeginn offen blieb. Entscheidungen und Beiträge der Fachplaner, deren Tag vorbei ist. Ein zugesagter Tag, der im Terminplan anders steht. Kosten über der Vorgabe.
+- **Aus dem Terminplan:** Die nächste Abgabe in den nächsten zehn Arbeitstagen, mit dem, was dafür noch offen ist und was im Büro Standard ist. Eine Entscheidung mit ihrem Puffer («kann 3 Arbeitstage warten»). Ein vergangener Termin ohne Ist-Datum. Eine Wartezeit auf andere, die bald endet. In den fünf Arbeitstagen vor einer Abgabe: «Ist die Leitidee noch da?» (`docs/LEITIDEE.md`).
+- **Aus Angaben und Listen:** Was vom Projektbeginn offen blieb. Entscheidungen und Beiträge der Fachplaner, deren Tag vorbei ist. Ein zugesagter Tag, der im Terminplan anders steht. Kosten über der Vorgabe: verglichen wird nachts die jüngste Kostenberechnung im Umfang der Vorgabe (zum Beispiel nur KG 300 und 400), sobald die Vorgabe netto oder brutto nennt und die Berechnung zu mindestens vier Fünfteln geklärt ist.
 - **Früh zu klären:** Vermessung, Baugrund, Leitungen, Netzanschluss, Förderung und Ähnliches, je nach Phase.
 
 Nie steht dort etwas über eine einzelne Person.

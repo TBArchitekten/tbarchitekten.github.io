@@ -1,0 +1,33 @@
+/* TBA Office · Leitidee neben der Arbeit (22.12.2026): Streifen, Prüfblatt und Punkte für leitidee.html, Listen und
+   Kostenberechnung. Farben nur aus shared/minds-design-tokens.css; die Punkte bleiben in Tinte, denn das Office urteilt nicht. */
+.li-melde{font-size:13px;color:var(--m-ink-soft)}.li-melde.schlecht{color:var(--m-error)}
+.li-melde button{border:0;background:none;padding:0;font:inherit;color:var(--m-link);cursor:pointer}.li-melde button:hover{text-decoration:underline}
+.li-aktionen{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.li-schub{flex:1 1 0}
+.li-punkte{display:inline-flex;gap:5px;align-items:center}
+.li-punkt{display:inline-block;width:11px;height:11px;border-radius:50%;border:1.5px solid var(--m-ink);flex:none}
+.li-punkt.ja{background:var(--m-ink)}.li-punkt.schwaecher{background:linear-gradient(90deg,var(--m-ink) 50%,transparent 50%)}
+/* «Ist sie noch da?» */
+.li-pruefen{background:var(--m-paper);border:1px solid var(--m-border);border-radius:17px;padding:20px 22px;display:grid;gap:16px}
+.li-pruefen h2{margin:0;font-size:17px;letter-spacing:-.012em;font-weight:650}
+.li-pruefen-kopf{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:space-between}
+.li-anlass{display:flex;gap:10px;align-items:center;font-size:13.5px;color:var(--m-ink-soft);min-width:0}
+.li-anlass select{min-height:40px;max-width:min(360px,64vw);padding:0 10px;border:1px solid var(--m-field);border-radius:10px;background:var(--m-paper);font-size:14px;color:var(--m-ink)}
+.li-pruefen ol{list-style:none;margin:0;padding:0;display:grid}
+.li-pruefen li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 18px;align-items:center;padding:12px 0;border-top:1px solid var(--m-border-soft)}
+.li-pruefen li p{margin:0;display:flex;gap:12px;font-size:15.5px;line-height:1.45}.li-pruefen li p b{flex:none;min-width:12px;font-weight:620;color:var(--m-ink-soft);font-variant-numeric:tabular-nums}
+.li-pruefen small{display:block;font-size:13px;color:var(--m-ink-soft)}
+.li-wahl{display:flex;gap:6px}
+.li-wahl button{min-height:40px;padding:0 14px;border:1px solid var(--m-field);border-radius:999px;background:var(--m-paper);font-size:14px;cursor:pointer;white-space:nowrap}
+.li-wahl button:hover{background:var(--m-blue-soft)}.li-wahl button[aria-checked=true]{background:var(--m-blue-soft);border-color:var(--m-blue);color:var(--m-information);font-weight:600}
+.li-notiz{grid-column:1/-1;min-height:42px;padding:0 12px;border:1px solid var(--m-field);border-radius:10px;background:var(--m-paper);font-size:15px;min-width:0}
+
+/* Streifen in anderen Werkzeugen */
+.li-platz{margin:12px 0 14px}.li-platz[hidden]{display:none}
+.li-streifen{background:var(--m-paper);border:1px solid var(--m-border);border-radius:14px}
+.li-streifen>summary{display:flex;gap:12px;align-items:baseline;padding:11px 16px;cursor:pointer;font-size:14px;line-height:1.45;list-style:none}
+.li-streifen>summary::-webkit-details-marker{display:none}.li-streifen>summary span{flex:none;color:var(--m-ink-soft);font-size:13px}.li-streifen>summary b{font-weight:580;min-width:0}
+.li-streifen>summary::after{content:"";flex:none;width:7px;height:7px;margin:0 2px 0 auto;align-self:center;border:solid var(--m-ink-soft);border-width:0 1.6px 1.6px 0;transform:rotate(45deg) translate(-2px,-2px)}.li-streifen[open]>summary::after{transform:rotate(225deg) translate(-2px,-2px)}
+.li-streifen-innen{padding:0 16px 14px;display:grid;gap:12px}.li-streifen ol{margin:0;padding:0 0 0 20px;display:grid;gap:5px;font-size:14px;line-height:1.5}.li-streifen ol li .li-punkte{margin-left:10px;vertical-align:-1px}
+.li-streifen .li-pruefen{border:0;padding:0;border-radius:0}.li-streifen .li-pruefen ol{padding:0;gap:0}.li-streifen .li-pruefen h2{font-size:15px}
+@media (max-width:760px){.li-pruefen li{grid-template-columns:minmax(0,1fr)}}
+@media print{.li-platz,.li-pruefen{display:none!important}}

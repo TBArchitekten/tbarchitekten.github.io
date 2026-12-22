@@ -435,7 +435,9 @@ function cockpitHeader(m){
     .filter(x=>x.day>=m.today&&x.title).sort((a,b)=>a.day.localeCompare(b.day));
   const next=milestones[0];
   const n=next?cockpitDayDiff(m.today,next.day):0;
-  return '<header class="cockpit-header"><div><span class="cockpit-eyebrow">Projekt</span><h1>'+esc(project.name)+'</h1>'+(phase?'<p>'+esc(phase)+'</p>':'')+'</div>'+
+  // Im Office steht die Leitidee unter dem Namen (22.12.2026): das Erste, was man vom Projekt liest.
+  const idee=OFFICE?String(m.brauchtSie?.leitidee?.satz||'').trim():'';
+  return '<header class="cockpit-header"><div><span class="cockpit-eyebrow">Projekt</span><h1>'+esc(project.name)+'</h1>'+(phase?'<p>'+esc(phase)+'</p>':'')+(idee?'<button type="button" class="cockpit-leitidee" data-work-go="leitidee" title="Leitidee und Notizbuch öffnen">'+esc(idee)+'</button>':'')+'</div>'+
     (next?'<div class="cockpit-milestone"><div class="cockpit-countdown"><b>'+esc(String(n))+'</b><span>'+(n===1?'Tag':'Tage')+'</span></div><div><span class="cockpit-eyebrow">'+esc(next.label)+'</span><strong>'+esc(next.title)+'</strong><small>'+esc(cockpitWeekday(next.day)+' '+akteDate(next.day))+'</small></div></div>':'')+'</header>';
 }
 function officeTerminplaene(m){
@@ -621,7 +623,7 @@ async function renderOverview(){
   $$('[data-cockpit-more]').forEach(button=>button.onclick=()=>{paraTiExpanded=!paraTiExpanded;void renderOverview()});
   fuerDichBinden(body,{eintraege:m.pending,projektVon:()=>projectId,meldung:setStatus,nachher:renderOverview});
   if(m.brauchtSie)void getSession().then(session=>window.TBA_BRAUCHT_SIE.binden(body.querySelector('#brauchtSie'),{sb,ich:session?.user?.id||null,projekt:{id:projectId,name:project?.name||''},heute:today,m:m.brauchtSie,plaene:m.plans,
-    meldung:brauchtMeldung,nachher:renderOverview,oeffnePlan:id=>openToolTab('terminplan',id),oeffneListe:(art,zeile)=>openListe?.(projectId,art,zeile)}));
+    meldung:brauchtMeldung,nachher:renderOverview,oeffnePlan:id=>openToolTab('terminplan',id),oeffneListe:(art,zeile)=>openListe?.(projectId,art,zeile),oeffneLeitidee,oeffneKosten:id=>openToolTab('kosten',id)}));
   body.querySelector('.bs-ueberfaellig')?.addEventListener('toggle',e=>{paraTiExpanded=e.target.open});
   $$('[data-work-wissen]').forEach(button=>button.onclick=()=>{window.TBA_OFFICE_WISSEN?.vormerken?.(projectId,{ansicht:button.dataset.workWissen,seite:button.dataset.wissenTitel});document.querySelector('[data-work-view="knowledge"]')?.click()});
   $$('[data-cockpit-thread]').forEach(button=>button.onclick=()=>{activeThreadId=button.dataset.cockpitThread;document.querySelector('[data-work-view="threads"]')?.click()});
@@ -1056,6 +1058,10 @@ const WORK_TOOLS={
  // (Inhalte im Projekt von Pages) bleibt nur noch für Bernried-alt erreichbar.
  hub:{page:'../pages/',name:'Pages',single:true,
   src:pid=>'../pages/?projekt='+encodeURIComponent(pid)+'&im=office'},
+ // Leitidee und Notizbuch (Edgar Martínez, 22.12.2026): eine Seite je Projekt, gleich nach dem Panorama. Aus «Braucht Sie»
+ // öffnet sie mit dem Blatt «Ist sie noch da?» (leitideeZiel, einmal).
+ leitidee:{page:'../leitidee.html',name:'Leitidee',single:true,
+  src:pid=>{const p={projekt:pid};if(leitideeZiel){p.pruefen='1';for(const k of ['plan','vorgang'])if(/^[\w-]{1,60}$/.test(leitideeZiel[k]||''))p[k]=leitideeZiel[k];leitideeZiel=null}return '../leitidee.html?'+new URLSearchParams(p)}},
  // Listen (Gari, 27.11.2026: «listen»): Klärungsliste, Entscheidungsliste, Vorlagen und Abläufe des Projekts, eine Seite
  // je Projekt wie das Controlling; das Muster bleibt unter Werkzeuge. Ein Ablauf aus dem Panorama öffnet hier mit seinem
  // Dialog (listenAblauf, einmal).
@@ -1097,7 +1103,7 @@ async function loadVergaben(pid){
  if(error)return {data:null,error};
  return {data:(data||[]).map(r=>({id:r.id,phase:(r.ve?'VE '+r.ve+' · ':'')+(r.titel||'Vergabe'),updated_at:r.updated_at,server_revision:r.server_revision})),error:null};
 }
-let listenAblauf=null,listenZiel=null;
+let listenAblauf=null,listenZiel=null,leitideeZiel=null;
 const WORK_TOOL_PICK_KEY='tba-office-work-tool-v1';
 // Abschnitte je Projekt (Gari, 25.11.2026): Terminplan, Kostenberechnung, Mustermappe, Produkte und Hersteller braucht
 // nicht jedes Projekt (eine Machbarkeitsstudie etwa keinen davon). Das Projekt nimmt sie über «+» am Ende der Reiter
@@ -1228,6 +1234,11 @@ function retireToolPanes(keepProjectId=null){
   pane.dataset.retiring='1';pane.hidden=true;
   void flushToolFrame(pane.querySelector('iframe')).finally(()=>pane.remove());
  });
+}
+// Die Seite der Leitidee bleibt im Reiter, wo man in ihr war; mit einem Ziel öffnet sie neu.
+function oeffneLeitidee(ziel=null){
+ if(ziel){leitideeZiel=ziel;$$('#workToolHost [data-work-tool-pane="leitidee"]').forEach(p=>{if(p.dataset.workToolProject===String(project?.id)){const f=p.querySelector('iframe');void flushToolFrame(f).finally(()=>{f?.remove();if(view==='leitidee')void renderTool('leitidee')})}})}
+ void openToolTab('leitidee');
 }
 async function openToolTab(kind,id=null){
  if(!isToolView(kind)||!project?.id)return;

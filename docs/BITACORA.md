@@ -17,6 +17,23 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-22 · Leitidee: Leitsatz, prüfbare Sätze, Notizbuch mit Skizzen; Kostenvorgabe aus den Angaben · Claude
+- Qué cambió y por qué: Edgar Martínez, 22.12.2026, 11:22: «una propuesta excelente … lo podemos ligar también con teoría, o fotos de referencia … como una libreta de ideas en las que se basa el concepto del proyecto … no deberíamos perderlo de vista».
+  - **Neuer Reiter «Leitidee»** nach dem Panorama: ein Leitsatz, drei bis fünf Sätze, die man im Plan oder im Bild sieht, und ein Notizbuch (Notiz, Bild, Skizze, Referenz, Theorie). Skizzieren mit Stift, Finger oder Maus, auch über einem Bild wie auf Transparentpapier. Einträge lassen sich einem Satz zuordnen und aus anderen Projekten übernehmen. Ein Blatt A4 zum Drucken.
+  - **«Ist sie noch da?»** statt eines Urteils: je Satz Ja, Schwächer oder Nicht mehr. Die Frage kommt in den fünf Arbeitstagen vor einer Abgabe unter «Braucht Sie», steht neben jeder Entscheidung (Vorlage und Details) und in der Kostenberechnung; liegt diese über der Vorgabe, steht sie offen da.
+  - **Der Leitsatz steht unter dem Projektnamen** im Panorama. Der Assistent liest Leitsatz, Sätze, die letzte Prüfung und das Notizbuch. Die Wissenspflege überspringt den Ordner «Leitidee».
+  - **Kostenvorgabe:** dieselbe Zahl steht nur einmal im Projekt. Die Kostenberechnung bietet sie aus den Angaben an (brutto wird umgerechnet); der nächtliche Check vergleicht im selben Umfang (etwa KG 300 und 400) und auf derselben Basis und fragt erst über drei Prozent.
+  - **Projekt-Check nach dem ersten Lauf mit KI (nur lesend, 13:28 Uhr):** er fand Auftraggeber, Ort und Maßnahme in den Unterlagen richtig, mit Fundstelle; in einem Projekt lief die Antwort über ihre Grenze. Seitdem gehen höchstens fünf Fragen je Aufruf ans Modell, eine abgeschnittene Antwort gilt als Fehler (nach drei gleichen wartet das Projekt auf neuen Text), und beim ersten Mal zählt auch, was schon länger im Projektwissen steht.
+- Archivos: `leitidee.html`, `leitidee.js`, `leitidee-kern.js`, `leitidee-streifen.js`, `leitidee-skizze.js`, `leitidee.css`, `leitidee-streifen.css`, `docs/LEITIDEE.md` (alle neu), `projekt-check-kern.js` mit Kopie, `app/work.js`, `app/shell.js`, `app/work-lens.js`, `app/braucht-sie.js`, `app/braucht-sie.css`, `app/office-werkzeug.js`, `projektdokumente.js`, `kostenberechnung.js`, `supabase/functions/_office/projekt-check.mjs`, `_office/werkzeug-lesen.mjs`, `_office/wissen-pflege.mjs`, `supabase/functions/office-projekt-check/index.ts`, `anleitungen.json`, Tests.
+- Base de datos: sin migración nueva; die drei Tabellen (`office_leitideen`, `office_leitidee_eintraege`, `office_leitidee_pruefungen`) stehen seit `20261222140000`. Auf Wunsch von Edgar Martínez eingetragen: Guthaben bei OpenAI 19,98 $ (abgelesen 22.12.2026, 13:26 Uhr); seither antwortet die KI wieder.
+- Deploy de funciones: nach dem Merge `office-projekt-check`, `office-werkzeug-lesen`, `office-wissen-pflege`; beim Schreiben noch nicht. Nachgetragen: `office-projekt-check` aus #392 am 22.12.2026.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (neu `tests/office-leitidee.test.mjs`); Browser `office-leitidee` (9 Fälle mit erfundenen Projekten: leeres Blatt, Prüfen, Notizbuch, Skizze, andere Projekte, iPhone, in Work, neben einer Entscheidung, vor dem Sparen).
+- Quedó pendiente o sin probar: Zeichnen mit einem echten Stift auf dem iPad; der erste schreibende Lauf des Projekt-Checks.
+- Riesgos o decisiones que necesitan a Gari: ninguno.
+- PR: #393
+
+---
+
 ### 2026-12-22 · Projekt-Check: Merker je Projekt, Pause nach einem Fehler, Mitteilung, wenn die KI nicht antwortet · Claude
 - Qué cambió y por qué: beim ersten Probelauf mit echten Projekten (nur lesend) kamen zwei Dinge heraus. Erstens antwortet OpenAI seit dem 21.12.2026, 23:03 Uhr, auf jede Anfrage des Office mit 429 (die Wissenspflege der Nacht, die Verdichtung des Assistenten und der Probelauf scheiterten daran); niemand hat es gemerkt. Zweitens hätte ein Projekt, zu dem das Modell nichts findet, tagsüber alle zehn Minuten wieder gefragt.
   - **Merker je Projekt:** `lauf:projekt-check` in `office_projekt_fragen` (Status «erledigt», keine Frage) hält fest, bis wann alles gelesen ist. Geschrieben wird er erst, wenn der ganze Lauf durch ist; scheitert er vorher, liest der nächste das Liegengebliebene.

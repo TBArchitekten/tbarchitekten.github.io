@@ -307,12 +307,12 @@ test('Oberfläche: Markdown erst escapen, dann wenige sichere Formen',()=>{
 
 test('Oberfläche: Reiter «Wissen» neben Panorama, geladen vor work.js, liest und schreibt nur über die Funktionen',()=>{
   const shell=read('app/shell.js'),work=read('app/work.js'),index=read('app/index.html'),js=read('app/office-wissen.js');
-  assert.match(shell,/<button data-work-view="overview" class="active">Panorama<\/button>\n\s*<button data-work-view="knowledge" hidden>Wissen<\/button>\n\s*<button data-work-view="desktop">Desktop<\/button>/);
+  assert.match(shell,/<button data-work-view="overview" class="active">Panorama<\/button>\n\s*<button data-work-view="leitidee" hidden>Leitidee<\/button>\n\s*<button data-work-view="knowledge" hidden>Wissen<\/button>\n\s*<button data-work-view="desktop">Desktop<\/button>/);
   assert.match(work,/\['overview','planner','knowledge'\]\.includes\(b\.dataset\.workView\)/);
   assert.match(work,/:view==='knowledge'\?\(OFFICE\?renderWissen\(\):renderKnowledge\(\)\)/);
   assert.match(work,/isCurrent:\(\)=>current===workRenderVersion&&view==='knowledge'&&project\?\.id===id/);
   assert.ok(index.indexOf('<script src="./office-wissen.js?v=office9"></script>')>0);
-  assert.ok(index.indexOf('./office-wissen.js?v=office9')<index.indexOf('./work.js?v=office97'),'vor work.js');
+  assert.ok(index.indexOf('./office-wissen.js?v=office9')<index.indexOf('./work.js?v=office98'),'vor work.js');
   assert.match(index,/<link rel="stylesheet" href="\.\/office-wissen\.css\?v=office3">/);
   // Keine direkten Schreibzugriffe; nur die Funktionen für das Team (seit 01.12.2026 auch «Passt so» im Abgleich der Fristen).
   assert.doesNotMatch(js,/\.(insert|update|upsert|delete)\(/);

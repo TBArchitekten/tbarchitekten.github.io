@@ -155,13 +155,13 @@ const text=(page,sel)=>page.locator(sel).first().innerText();
 const titel=page=>page.locator('.wissen-blatt h3').first().innerText();
 const rpcs=page=>page.evaluate(()=>window.__rpc.filter(c=>c.name.startsWith('office_wissen')));
 
-test('Seite: Reiter neben Panorama, Liste ohne alte Seiten, sicheres Markdown, Herkunft, Fassungen, Verweise, Hinweise',async()=>{
+test('Seite: Reiter nach Panorama und Leitidee, Liste ohne alte Seiten, sicheres Markdown, Herkunft, Fassungen, Verweise, Hinweise',async()=>{
   const {page,errors}=await oeffnen('gari');
   try{
     await page.locator('.wissen-blatt .wissen-text').waitFor();
     const reiter=await page.evaluate(()=>{const b=document.querySelector('[data-work-view="knowledge"]');
       return {hidden:b.hidden,active:b.classList.contains('active'),vorher:b.previousElementSibling?.dataset.workView,text:b.textContent}});
-    assert.deepEqual(reiter,{hidden:false,active:true,vorher:'overview',text:'Wissen'});
+    assert.deepEqual(reiter,{hidden:false,active:true,vorher:'leitidee',text:'Wissen'}); // seit 22.12.2026 steht die Leitidee dazwischen
     const liste=await page.locator('.wissen-eintrag strong').allInnerTexts();
     assert.deepEqual(liste,['Bodenbelag Flure','Bäder'],'keine zusammengeführte Seite, kein Steckbrief');
     assert.equal(await page.locator('.wissen-eintrag.is-aktiv').getAttribute('aria-current'),'page');

@@ -184,6 +184,11 @@
       "pfad": "docs/BRAUCHT-SIE.md"
     },
     {
+      "id": "leitidee",
+      "titel": "Leitidee und Notizbuch",
+      "pfad": "docs/LEITIDEE.md"
+    },
+    {
       "id": "terminplan-festlegen",
       "titel": "Terminplan festlegen: Vorschlag, Fassung, neue Fassung",
       "pfad": "docs/TERMINPLAN-FESTLEGEN.md"

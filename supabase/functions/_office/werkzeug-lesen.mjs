@@ -10,7 +10,7 @@
 import { fold, pickByName } from "../_shared/office-tools.mjs";
 import { fassungVon } from "./entscheidung-fassung.mjs";
 
-export const VERSION = 'werkzeug-lesen-3';
+export const VERSION = 'werkzeug-lesen-4';
 export const WERKZEUGE = Object.freeze(['terminplan', 'kostenberechnung', 'kostenvergleich', 'vergabe', 'produkte', 'hersteller',
   'mustermappe', 'pages', 'controlling']);
 export const GRENZEN = Object.freeze({ vorgaenge: 120, positionen: 120, produkte: 80, hersteller: 60, punkte: 60, vergaben: 30,
@@ -40,15 +40,19 @@ function muss(res, was) {
 // Steht beim Terminplan dabei, weil jede Planung davon ausgeht. Fehlt eine Tabelle oder das Recht, fehlt nur dieser Teil.
 export async function projektStand(sb, projekt) {
   const lies = async q => { try { const r = await q; return r?.error ? [] : [].concat(r?.data ?? []); } catch { return []; } };
-  const [an, fr, li] = await Promise.all([
+  const [an, fr, li, pr, nb] = await Promise.all([
     lies(sb.from('office_projekt_angaben').select('schluessel,wert,stand,fundstelle').eq('project_id', projekt).limit(40)),
     lies(sb.from('office_projekt_fragen').select('titel,text,warum,gewicht,faellig').eq('project_id', projekt).eq('status', 'offen').order('gewicht', { ascending: false }).limit(8)),
-    lies(sb.from('office_leitideen').select('satz,saetze').eq('project_id', projekt).limit(1))
+    lies(sb.from('office_leitideen').select('satz,saetze').eq('project_id', projekt).limit(1)),
+    lies(sb.from('office_leitidee_pruefungen').select('anlass,antworten,created_at').eq('project_id', projekt).order('created_at', { ascending: false }).limit(1)),
+    lies(sb.from('office_leitidee_eintraege').select('art,titel,text,quelle').eq('project_id', projekt).eq('archiviert', false).order('created_at', { ascending: false }).limit(12))
   ]);
   return kompakt({
     angaben: Object.fromEntries(an.filter(a => a.stand !== 'offen').map(a => [a.schluessel, kompakt({ ...a.wert, stand: a.stand === 'angenommen' ? 'angenommen' : '', fundstelle: s(a.fundstelle, 160) })])),
     braucht_sie: fr.map(f => kompakt({ frage: s(f.titel, 240), dazu: s([f.text, f.warum].filter(Boolean).join(' '), 400), bis: tag(f.faellig) })),
-    leitidee: li[0] ? kompakt({ satz: s(li[0].satz, 600), saetze: (li[0].saetze || []).map(x => s(x?.text, 300)).filter(Boolean) }) : null
+    leitidee: li[0] ? kompakt({ satz: s(li[0].satz, 600), saetze: (li[0].saetze || []).map(x => s([x?.text, x?.wo && '(zu sehen: ' + x.wo + ')'].filter(Boolean).join(' '), 480)).filter(Boolean),
+      zuletzt_geprueft: pr[0] ? kompakt({ am: tag(pr[0].created_at), anlass: s(pr[0].anlass, 160), antworten: (pr[0].antworten || []).map(a => s([a?.text, { ja: 'ist da', schwaecher: 'ist schwächer geworden', nein: 'ist nicht mehr da' }[a?.ist], a?.notiz].filter(Boolean).join(' · '), 500)) }) : null,
+      notizbuch: nb.map(e => kompakt({ art: s(e.art, 12), titel: s(e.titel, 160), text: s(e.text, 400), quelle: s(e.quelle, 160) })) }) : null
   });
 }
 

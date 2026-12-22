@@ -45,3 +45,6 @@ a.cockpit-link{text-decoration:none}a.cockpit-link:hover{text-decoration:underli
 /* Der Terminplan im Panorama: Name und Stand untereinander, nichts läuft aus der Karte. */
 .cockpit-file[data-work-open-tool]{flex-direction:column;align-items:flex-start;gap:2px;text-decoration:none}
 .cockpit-file[data-work-open-tool] span{font-weight:560;color:var(--m-link);white-space:normal}.cockpit-file[data-work-open-tool] small{white-space:normal}
+/* Die Leitidee unter dem Namen des Projekts (22.12.2026) */
+.cockpit-leitidee{display:block;margin:9px 0 0;padding:0;border:0;background:none;font:inherit;font-size:17px;line-height:1.45;letter-spacing:-.008em;color:var(--m-ink);text-align:left;cursor:pointer;max-width:52ch;text-wrap:pretty}
+.cockpit-leitidee:hover{color:var(--m-link)}
