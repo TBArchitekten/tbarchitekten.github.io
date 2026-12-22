@@ -11,7 +11,7 @@ const muss = r => { assert.equal(r.error, null, JSON.stringify(r.error)); return
 const alle = async (t, f = {}) => { let q = sb.from(t).select('*'); for (const [k, v] of Object.entries(f)) q = q.eq(k, v); return muss(await q.limit(2000)); };
 let zahl = 0;const pruefe = async (name, f) => { try { await f(); zahl++; console.log('ok · ' + name); } catch (e) { console.error('FEHLER · ' + name + '\n' + String(e?.stack || e).slice(0, 1800)); process.exitCode = 1; } };
 const projekt = (await alle('office_projects', { number: '9911' }))[0], anderes = (await alle('office_projects', { number: '9913' }))[0];
-const datei = muss(await sb.from('minds_work_files').insert({ user_id: A, project_id: projekt.id, name: 'Vertrag 9911.pdf', size_bytes: 10, storage_path: 'x/y/' + Date.now() }).select('id'))[0];
+const datei = muss(await sb.from('minds_work_files').insert({ user_id: A, project_id: projekt.id, name: 'Vertrag 9911.pdf', size_bytes: 10, storage_path: A + '/' + crypto.randomUUID() + '.pdf' }).select('id'))[0];
 const text = 'Die Baukosten sollen 1,2 Mio. € brutto nicht überschreiten. Für den Stromanschluss nennt der Netzbetreiber derzeit neun Monate Wartezeit.';
 muss(await sb.from('minds_work_source_segments').insert({ user_id: A, project_id: projekt.id, file_id: datei.id, source_version: 'a'.repeat(64), segment_no: 0, segment_kind: 'page_text', locator: { page: 2 }, content: text, extractor: 'test' }).select('id'));
 muss(await sb.from('minds_work_source_text_receipts').insert({ user_id: A, project_id: projekt.id, file_id: datei.id, source_version: 'a'.repeat(64), extractor: 'test', coverage: 'complete_text', segment_count: 1, content_chars: text.length, locator_class: 'pdf_page' }).select('id'));
