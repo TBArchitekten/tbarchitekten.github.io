@@ -37,7 +37,7 @@ Auf Wunsch («Wissen pflegen») liest Claude alle Seiten, führt Doppeltes zusam
 - Die nächtliche Pflege sucht auf den Seiten nach offenen Entscheidungen der Bauherrschaft, die noch nicht in der Liste stehen, und schlägt sie dort vor.
 - In der Entscheidungsliste filtert **«Thema»** die Zeilen (mit der Zahl je Thema).
 
-**Im Office:** Work → Reiter **Wissen** (gleich neben Panorama).
+**Im Office:** Work → Reiter **Wissen** (nach Panorama und Leitidee).
 
 - Links die Seiten (die zuletzt geänderte oben), dazu «Neu» (was auf die KI wartet und was sich zuletzt geändert hat) und «Entscheidungen».
 - Jede Seite zeigt ihren Stand, ihre Herkunft (die Beiträge, aus denen sie entstand), offene Hinweise, Verweise hierher und die früheren Fassungen.
