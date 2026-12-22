@@ -247,15 +247,24 @@ async function ladeTermine(){
 }
 // Kürzel und Leistungsphase der Plannummer (Gari, 21.12.2026: das Kürzel automatisch aus der Projektnummer, nicht von Hand):
 // ohne eigenen Eintrag die Projektnummer und die Phase des
-// aktuellen Terminplans der Planung (LPH 1 bis 5, ohne Entwürfe); ein eigener Eintrag in der Planliste gilt vor.
+// aktuellen Terminplans der Planung (LPH 1 bis 5, ohne Entwürfe); ein eigener Eintrag in der Planliste gilt vor. Gibt es
+// keins von beidem, bleibt die Phase offen (22.12.2026; vorher stand dort immer die 3).
 function planungsphase(){
   const p=terminplaeneListe.filter(x=>!x.is_archived&&!x.entwurf&&/^LPH[1-5]$/.test(String(x.phase||'')))
     .sort((a,b)=>String(b.updated_at||'').localeCompare(String(a.updated_at||'')))[0];
   return p?String(p.phase).slice(3):'';
 }
+// Leistungsphase der Plannummer (22.12.2026): aus dem Terminplan; ohne ihn wählt sie das Büro, geraten wird nicht.
+const LPH_NAMEN=[['1','1 · Grundlagenermittlung'],['2','2 · Vorplanung'],['3','3 · Entwurfsplanung'],['4','4 · Genehmigungsplanung'],['5','5 · Ausführungsplanung'],['8','8 · Objektüberwachung']];
+function lphWahl(){
+  const eigen=String(dokumente.planliste?.meta?.lph||'').trim(),plan=planungsphase();
+  return '<label class="pd-sel" title="Leistungsphase der Plannummer"><span>LPH</span><select class="pd-lph'+(eigen||plan?'':' fehlt')+'" data-act="lph">'+
+    '<option value="">'+(plan?plan+' · aus dem Terminplan':'bitte wählen')+'</option>'+
+    LPH_NAMEN.map(([k,n])=>'<option value="'+k+'"'+(eigen===k?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select></label>';
+}
 function planschluesselSetzen(){
   const m=dokumente.planliste?.meta||{};
-  K.setzePlanschluessel({...m,kuerzel:String(m.kuerzel||'').trim()||String(projekt?.number||'').trim(),lph:String(m.lph||'').trim()||planungsphase()||'3'});
+  K.setzePlanschluessel({...m,kuerzel:String(m.kuerzel||'').trim()||String(projekt?.number||'').trim(),lph:String(m.lph||'').trim()||planungsphase()});
 }
 function lokal(r){return {...r,daten:kopie(r.daten),basis:kopie(r.daten),rev:r.server_revision}}
 async function ladeZeilen(){
@@ -961,7 +970,7 @@ function renderListe(){
     (K.MIT_DISZIPLIN.includes(art)?disziplinWahl(art):'')+
     (art==='entscheidungsliste'?themaWahl(alle):'')+
     (art==='klaerungsliste'?'<label class="pd-sel"><span>Runde</span><select data-act="runde">'+K.RUNDEN.map(r=>'<option'+(r===runde?' selected':'')+'>'+r+'</option>').join('')+'</select></label>':'')+
-    (art==='planliste'?'<label class="pd-sel" title="Kürzel der Plannummer: ohne eigenen Eintrag die Projektnummer"><span>Kürzel</span><input class="pd-in pd-kuerzel" data-act="kuerzel" value="'+esc(K.planschluessel().kuerzel)+'" placeholder="'+esc(projekt?.number||'z. B. ABC')+'" maxlength="12" autocomplete="off"></label>':'')+
+    (art==='planliste'?'<label class="pd-sel" title="Kürzel der Plannummer: ohne eigenen Eintrag die Projektnummer"><span>Kürzel</span><input class="pd-in pd-kuerzel" data-act="kuerzel" value="'+esc(K.planschluessel().kuerzel)+'" placeholder="'+esc(projekt?.number||'z. B. ABC')+'" maxlength="12" autocomplete="off"></label>'+lphWahl():'')+
     '<input type="search" class="pd-suche" id="pd-suche" data-act="suche" placeholder="Suchen" value="'+esc(ui.suche)+'" aria-label="In der Liste suchen"></div>';
   let banner=romyBanner(art);
   if(HINWEIS[art])banner+='<p class="pd-listenhinweis'+(art==='schnittstellen'?' pd-legende':'')+'">'+esc(HINWEIS[art])+'</p>';
@@ -4271,6 +4280,7 @@ root.addEventListener('change',e=>{
   if(el.matches('[data-act="disziplin"]')){ui.disziplin=el.value;renderListe();return}
   if(el.matches('[data-act="thema"]')){ui.thema=el.value;renderListe();return}
   if(el.matches('[data-act="ausgabe-ziel"]')){ui.ausgabeZiel=Number(el.value)||1;return}
+  if(el.matches('[data-act="lph"]')){const k=el.value;void sicher(async()=>{await sichereDokument('planliste');await setzeMeta('planliste',{lph:k});planschluesselSetzen();renderListe()});return}
   if(el.matches('[data-act="kuerzel"]')){const k=el.value.trim();void sicher(async()=>{await sichereDokument('planliste');await setzeMeta('planliste',{kuerzel:k});renderListe()});return}
   if(el.matches('[data-act="runde"]')){void sicher(async()=>{await sichereDokument('klaerungsliste');await setzeMeta('klaerungsliste',{runde:el.value});renderListe()});return}
   if(el.matches('[data-act="punkt-neu"]')){if(el.value)void sicher(()=>punktNeu(el.value));return}

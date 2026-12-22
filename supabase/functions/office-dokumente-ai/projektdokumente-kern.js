@@ -398,7 +398,8 @@ function findeAufgabe(ref,phase=''){
   return b.length&&(b.length===1||b[0].n>b[1].n)?b[0].x:null;
 }
 // Phase der Ausgaben: die der Planliste (Planschlüssel), z. B. «LPH3».
-const phaseDerAusgaben=()=>'LPH'+(s(PLANSCHLUESSEL.lph).trim()||'3');
+// Ist die Leistungsphase noch offen, gilt jede Phase.
+const phaseDerAusgaben=()=>s(PLANSCHLUESSEL.lph).trim()?'LPH'+s(PLANSCHLUESSEL.lph).trim():'';
 // Der Vorgang zu «Meilenstein · PSP» einer Ausgabe («M01 · 01.07», «01.03»): der Meilenstein mit diesem Code in der Phase,
 // sonst die Abgabe der Bibliothek mit dieser PSP-Nummer und ihr Vorgang im Terminplan des Projekts.
 function aufgabeZuMeilenstein(m,phase){
@@ -474,14 +475,15 @@ function terminText(v,heute=heuteIso(),{lang=false}={}){
 // ---------- Planschlüssel ----------
 // Plannummer wie die Formel der Vorlage: Projektkürzel – Leistungsphase – Planart – Geschoss/Bereich – laufende Nummer
 // (ohne Geschoss, wenn dort «–» steht). Kürzel, Leistungsphase und Trennzeichen stehen beim Dokument «Planliste» (meta);
-// die Seite setzt sie. Eine eigene Plannummer in der Zeile (Bürostandard) gilt vor der gerechneten.
+// die Seite setzt sie. Eine eigene Plannummer in der Zeile (Bürostandard) gilt vor der gerechneten. Die Leistungsphase wird
+// nicht geraten (22.12.2026): sagt die Seite, dass sie offen ist (lph leer), steht «(LPH)» in der Nummer, bis sie gewählt ist.
 let PLANSCHLUESSEL={kuerzel:'',lph:'3',trenn:'-'};
-function setzePlanschluessel(m){PLANSCHLUESSEL={kuerzel:s(m?.kuerzel).trim(),lph:s(m?.lph).trim()||'3',trenn:m?.trenn===undefined||m?.trenn===null||m?.trenn===''?'-':s(m.trenn)}}
+function setzePlanschluessel(m){PLANSCHLUESSEL={kuerzel:s(m?.kuerzel).trim(),lph:m?.lph===undefined||m?.lph===null?'3':s(m.lph).trim(),trenn:m?.trenn===undefined||m?.trenn===null||m?.trenn===''?'-':s(m.trenn)}}
 function planschluessel(){return {...PLANSCHLUESSEL}}
 function plannummerAus(d){
   if(!s(d?.titel).trim())return '';
   const {kuerzel,lph,trenn}=PLANSCHLUESSEL,g=s(d?.geschoss).trim(),n=s(d?.lfd).trim();
-  return (kuerzel||'(Kürzel)')+trenn+lph+trenn+s(d?.planart).trim()+(!g||g==='–'?'':trenn+g)+trenn+(/^\d$/.test(n)?'0'+n:n);
+  return (kuerzel||'(Kürzel)')+trenn+(lph||'(LPH)')+trenn+s(d?.planart).trim()+(!g||g==='–'?'':trenn+g)+trenn+(/^\d$/.test(n)?'0'+n:n);
 }
 function plannummer(d){return s(d?.plannummer).trim()||plannummerAus(d)}
 

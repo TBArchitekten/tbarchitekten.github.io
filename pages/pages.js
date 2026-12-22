@@ -963,19 +963,37 @@ const sichtWerte=()=>({veroeffentlicht:$('#fPub').checked,fuer_bauherr:$('#fBh')
 const dateiFeld=(accept,mehr=true)=>`<label class="drop">Dateien hierher ziehen oder <b>auswählen</b><input type="file" id="fDateien" accept="${accept}" ${mehr?'multiple':''}></label><p class="meta" id="fGewaehlt"></p>`;
 document.addEventListener('change',e=>{if(e.target.id==='fDateien'){const n=e.target.files.length;$('#fGewaehlt').textContent=n?`${n} ${n===1?'Datei':'Dateien'} gewählt`:''}});
 
-function ausDateiname(name){
-  let n=name.replace(/\.pdf$/i,'');let index=null;
-  const va=n.match(/(?:^|[_\s-])(VA\s?\d{1,2})(?=$|[_\s-])/i);if(va){index=va[1].replace(/\s/,'').toUpperCase();n=n.replace(va[0],' ')}
-  const ix=n.match(/(?:^|[_\s-])(?:index|idx)[_\s-]?([a-z])(?=$|[_\s-])/i);if(!index&&ix){index=ix[1].toLowerCase();n=n.replace(ix[0],' ')}
-  const ms=n.match(/1\s?[:-]\s?(\d{1,4})/);const massstab=ms?'1:'+ms[1]:null;if(ms)n=n.replace(ms[0],' ');
-  return {titel:n.replace(/_+/g,' ').replace(/\s+-\s*$/,'').replace(/\s{2,}/g,' ').trim()||name,index,massstab};
+// Pläne hochladen (22.12.2026): Nummer, Titel, Index und Maßstab kommen aus dem Dateinamen (plan-dateiname.js), Titel und
+// Maßstab zuerst aus der Planliste des Office. Vor dem Hochladen steht je Datei, was daraus wird. Der Index gehört in den
+// Plankopf: fehlt er im Namen, bleibt das Feld leer, Pages erfindet keinen.
+const PN=window.TBA_PLANNAME;
+let planZeilen=null;
+async function planlisteDesProjekts(){
+  if(planZeilen?.projekt===projektId)return planZeilen;
+  const aus={projekt:projektId,zeilen:[],kennungen:[]};
+  try{
+    const [{data:pr},{data:dok}]=await Promise.all([office.from('office_projects').select('number').eq('id',projektId).maybeSingle(),
+      office.from('office_projektdokumente').select('id,meta').eq('project_id',projektId).eq('art','planliste').maybeSingle()]);
+    aus.kennungen=[pr?.number,dok?.meta?.kuerzel].filter(Boolean);aus.schluessel={kuerzel:dok?.meta?.kuerzel||pr?.number||'',lph:dok?.meta?.lph||'',trenn:dok?.meta?.trenn};
+    if(dok){const {data:z}=await office.from('office_projektdokument_zeilen').select('id,nr,daten').eq('dokument_id',dok.id).order('nr').limit(1000);aus.zeilen=z||[]}
+  }catch(e){console.warn('Planliste nicht erreichbar',e)}
+  return planZeilen=aus;
 }
-const gruppeAus=t=>{const s=norm(t);return /grundriss/.test(s)?'grundrisse':/ansicht/.test(s)?'ansichten':/schnitt/.test(s)?'schnitte':/lageplan|schwarzplan/.test(s)?'lage':/detail/.test(s)?'details':/nachweis|grz|gfz/.test(s)?'nachweise':'sonstige'};
-function naechsterIndex(plan,art){
-  const ix=(plan?.indizes||[]).map(i=>i.index_bez);
-  if(art==='vorabzug'){const n=Math.max(0,...ix.map(x=>+((/^VA(\d+)$/i.exec(x)||[])[1]||0)));return 'VA'+String(n+1).padStart(2,'0')}
-  if(art==='freigabe'){const l=ix.filter(x=>/^[a-z]$/.test(x)).sort().pop();return l?String.fromCharCode(l.charCodeAt(0)+1):'a'}
-  return '';
+function planAusDatei(name,liste){
+  const g=PN.lesen(name,{kennungen:liste.kennungen});
+  const nr=K_DOK()?.plannummer;if(nr)K_DOK().setzePlanschluessel(liste.schluessel||{});
+  const zeile=nr?PN.zeileZu(g,liste.zeilen,nr):null,d=zeile?.daten||{};
+  const titel=String(d.titel||'').trim()||g.titel||PN.titelAus(g)||name.replace(/\.[^.]+$/,'');
+  // Derselbe Plan: über die Zeile der Planliste, sonst über den Titel (oder den Titel im Dateinamen).
+  const k=[titel,g.titel].filter(Boolean).map(PN.titelSchluessel);
+  const plan=(zeile&&P.plaene.find(p=>p.planliste_zeile_id===zeile.id))||P.plaene.find(p=>k.includes(PN.titelSchluessel(p.titel)))||
+    (g.nummer&&P.plaene.find(p=>p.nummer&&p.nummer===g.nummer))||null;
+  return {nummer:g.nummer,titel:plan?.titel||titel,dateiTitel:g.titel,index:g.index,massstab:String(d.massstab||'').trim()||g.massstab,gruppe:g.gruppe,zeile:zeile?.id||null,plan};
+}
+const K_DOK=()=>window.TBA_PROJEKTDOKUMENTE||null;
+function hochladenTabelle(reihen,art){
+  const mitIndex=art!=='praesentation',ohne=mitIndex?reihen.filter(r=>!r.index).length:0;
+  $('#planTab').innerHTML=!reihen.length?'':`<table class="plantab"><thead><tr><th>Datei</th><th>Nummer</th><th>Titel</th><th>Index</th></tr></thead><tbody>${reihen.map((r,i)=>`<tr><td data-l="Datei"><span class="plantab-datei">${esc(r.datei.name)}</span><span class="meta">${r.plan?'neue Fassung':r.zeile?'aus der Planliste':'neuer Plan'}</span></td><td data-l="Nummer">${esc(r.nummer||r.plan?.nummer||'–')}</td><td data-l="Titel"><input type="text" data-pt="titel" data-i="${i}" value="${esc(r.titel)}" aria-label="Titel von ${esc(r.datei.name)}"></td><td data-l="Index"><input type="text" data-pt="index" data-i="${i}" value="${esc(r.index)}" maxlength="8" aria-label="Index von ${esc(r.datei.name)}"${mitIndex&&!r.index?' class="fehlt" placeholder="fehlt"':''}></td></tr>`).join('')}</tbody></table>${ohne?`<p class="meta plantab-hinweis">${ohne===1?'Bei einem Plan steht':'Bei '+ohne+' Plänen steht'} kein Index im Dateinamen. Er gehört in den Plankopf; hier kann er nachgetragen werden.</p>`:''}`;
 }
 
 const AKTION={
@@ -1000,16 +1018,29 @@ const AKTION={
   'stand-neu':()=>dlg('Neuer Planstand',`<label class="f" for="fTitel">Titel</label><input type="text" id="fTitel" placeholder="z. B. Entwurf · Abgabe"><label class="f" for="fArt">Art</label><select class="feld" id="fArt"><option value="praesentation">Präsentation (ohne Index)</option><option value="vorabzug">Vorabzug (VA01, VA02 …)</option><option value="freigabe">Freigabe (Index a, b …)</option></select><label class="f" for="fDatum">Datum</label><input type="date" id="fDatum" value="${heute()}"><label class="f" for="fPhase">Phase</label><input type="text" id="fPhase" value="${esc(P.seite.phase||'')}"><label class="f" for="fNotiz">Notiz (sichtbar)</label><input type="text" id="fNotiz">${sichtFelder(true,true,false)}`,
     [['Abbrechen'],['Anlegen',true,async()=>{const t=$('#fTitel').value.trim();if(!t)return false;
       const r=await office.from('office_pages_staende').insert({project_id:projektId,titel:t,art:$('#fArt').value,datum:$('#fDatum').value||null,phase:$('#fPhase').value.trim()||null,notiz:$('#fNotiz').value.trim()||null,...sichtWerte()}).select('id').single();if(r.error)throw r.error;Z.stand=r.data.id;await laden();location.hash='plaene';meldung('Planstand angelegt. Jetzt die Pläne hochladen.')}]]),
-  'plaene-hoch':()=>{const st=standVon(Z.stand);if(!st)return;dlg('Pläne hochladen',`<p class="meta">In «${esc(st.titel)}». Je PDF ein Plan; gleiche Titel werden zur neuen Fassung desselben Plans. Index aus dem Dateinamen (VA01, Index b) oder als nächster der Reihe.</p>${dateiFeld('application/pdf')}<p class="fortschritt"></p>`,
-    [['Abbrechen'],['Hochladen',true,async d=>{const fs=[...$('#fDateien').files];if(!fs.length){schritt(d,'Bitte PDFs wählen.');return false}
-      let sort=Math.max(0,...P.plaene.map(p=>p.sortierung||0));let n=0;
-      for(const f of fs){schritt(d,`${++n}/${fs.length}: ${f.name} …`);const info=ausDateiname(f.name);
-        let plan=P.plaene.find(p=>norm(p.titel)===norm(info.titel));
-        if(!plan){const r=await office.from('office_pages_plaene').insert({project_id:projektId,titel:info.titel,gruppe:gruppeAus(info.titel),massstab:info.massstab,sortierung:sort+=10}).select('id').single();if(r.error)throw r.error;plan={id:r.data.id,indizes:[]}}
-        const id=await ablegen(f,'Pläne');const v=await vorschauAblegen(await pdfVorschau(f).catch(()=>[null,null]),f.name);
-        const r=await office.from('office_pages_plan_indizes').insert({project_id:projektId,plan_id:plan.id,stand_id:st.id,index_bez:info.index??naechsterIndex(plan,st.art),datei_id:id,vorschau_pfad:v});if(r.error)throw r.error;
+  'plaene-hoch':()=>{const st=standVon(Z.stand);if(!st)return;let reihen=[];const listeLaden=planlisteDesProjekts();
+    dlg('Pläne hochladen',`<p class="meta">In «${esc(st.titel)}». Je PDF ein Plan, benannt wie im Plankopf (zum Beispiel 2701-2-GR-EG-01_VA01.pdf). Bitte ansehen, was daraus wird, dann hochladen.</p>${dateiFeld('application/pdf,.pdf')}<div id="planTab"></div><p class="fortschritt"></p>`,
+    [['Abbrechen'],['Hochladen',true,async d=>{if(!reihen.length){schritt(d,'Bitte PDFs wählen.');return false}
+      if(reihen.some(r=>!r.titel.trim())){schritt(d,'Bitte jedem Plan einen Titel geben.');return false}
+      let sort=Math.max(0,...P.plaene.map(p=>p.sortierung||0));let n=0;const neu=new Map();
+      for(const r of reihen){schritt(d,`${++n}/${reihen.length}: ${r.datei.name} …`);
+        const k=PN.titelSchluessel(r.titel);
+        // Ein geänderter Titel meint einen anderen Plan; zwei Dateien mit gleichem Titel sind Fassungen eines Plans.
+        let plan=P.plaene.find(p=>PN.titelSchluessel(p.titel)===k)||(r.zeile&&P.plaene.find(p=>p.planliste_zeile_id===r.zeile))||neu.get(k);
+        if(!plan){const x=await office.from('office_pages_plaene').insert({project_id:projektId,nummer:r.nummer||null,titel:r.titel.trim(),gruppe:r.gruppe||PN.gruppeAusTitel(r.titel),massstab:r.massstab||null,planliste_zeile_id:r.zeile,sortierung:sort+=10}).select('id').single();if(x.error)throw x.error;plan={id:x.data.id,indizes:[]};neu.set(k,plan)}
+        else if(r.zeile&&!plan.planliste_zeile_id&&plan.titel){const x=await office.from('office_pages_plaene').update({planliste_zeile_id:r.zeile,...(plan.nummer?{}:{nummer:r.nummer||null})}).eq('id',plan.id);if(x.error)throw x.error}
+        const id=await ablegen(r.datei,'Pläne');const v=await vorschauAblegen(await pdfVorschau(r.datei).catch(()=>[null,null]),r.datei.name);
+        const x=await office.from('office_pages_plan_indizes').insert({project_id:projektId,plan_id:plan.id,stand_id:st.id,index_bez:r.index.trim(),datei_id:id,vorschau_pfad:v});if(x.error)throw x.error;
       }
-      await laden();meldung(`${fs.length} ${fs.length===1?'Plan':'Pläne'} hochgeladen.`)}]])},
+      const m=reihen.length;planZeilen=null;await laden();meldung(`${m} ${m===1?'Plan':'Pläne'} hochgeladen.`)}]]);
+    $('#fDateien').addEventListener('change',async e=>{const fs=[...e.target.files],liste=await listeLaden;
+      reihen=fs.map(f=>({datei:f,...planAusDatei(f.name,liste)}));
+      // Zwei Dateien mit derselben Plannummer (etwa eine Variante): dann unterscheidet der Titel im Dateinamen.
+      for(const r of reihen)if(!r.plan&&r.dateiTitel&&reihen.some(x=>x!==r&&PN.titelSchluessel(x.titel)===PN.titelSchluessel(r.titel)&&x.index===r.index))r.eigen=r.dateiTitel;
+      for(const r of reihen)if(r.eigen){r.titel=r.eigen;r.zeile=null}
+      hochladenTabelle(reihen,st.art)});
+    $('#planTab').addEventListener('input',e=>{const x=e.target.closest('[data-pt]');if(!x)return;reihen[+x.dataset.i][x.dataset.pt]=x.value;if(x.dataset.pt==='index')x.classList.toggle('fehlt',st.art!=='praesentation'&&!x.value.trim())});
+  },
   'hoch':art=>{const alben=[...new Set(medien([art==='video'?'video':art]).map(m=>m.album).filter(Boolean))];
     dlg(art==='dokument'?'Dokumente hochladen':art==='video'?'Film hochladen':'Bilder hochladen',`${dateiFeld(art==='dokument'?'application/pdf,.pdf':art==='video'?'video/mp4,video/webm':'image/jpeg,image/png,image/webp',art!=='video')}<label class="f" for="fAlbum">${art==='dokument'?'Gruppe':'Album'}</label><input type="text" id="fAlbum" list="fAlben" value="${esc(alben[0]||(art==='video'?'Film':art==='dokument'?'Dokumente':'Bilder'))}"><datalist id="fAlben">${alben.map(a=>`<option value="${esc(a)}">`).join('')}</datalist>${sichtFelder()}<p class="meta">Die Dateien kommen in den Desktop des Projekts (Ordner Pages).${art==='video'?' Filme bitte als MP4 bis 50 MB.':''}</p><p class="fortschritt"></p>`,
     [['Abbrechen'],['Hochladen',true,async d=>{const fs=[...$('#fDateien').files];if(!fs.length){schritt(d,'Bitte Dateien wählen.');return false}const sw=sichtWerte(),album=$('#fAlbum').value.trim()||null;let n=0;

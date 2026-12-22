@@ -758,6 +758,8 @@ th.pd-t-berechnet,td.pd-t-berechnet{min-width:120px}
 th.pd-t-ausgabe,td.pd-t-ausgabe{width:84px;min-width:84px;white-space:nowrap}
 th.pd-t-plannummer,td.pd-t-plannummer{min-width:150px;white-space:nowrap}
 .pd-kuerzel{width:96px;min-height:36px}
+.pd-lph{max-width:220px}
+.pd-lph.fehlt{border-color:var(--m-warning,var(--m-border-strong))}
 .pd-gruppe-titel{font-size:13px!important;font-weight:600;color:var(--pd-meta);letter-spacing:.02em;margin:16px 0 8px!important}
 
 /* Listen wie Excel (Gari, 07.12.2026): Rückgängig, Spalten benennen, ausblenden und breiter ziehen. */

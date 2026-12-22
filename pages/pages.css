@@ -434,6 +434,17 @@ dialog.gross .leiste-film button{background:color-mix(in srgb,var(--m-paper) 14%
 .drop{display:block;border:1px dashed var(--m-border-strong);border-radius:2px;padding:20px;text-align:center;color:var(--m-ink-soft);cursor:pointer;margin:12px 0}
 .drop:focus-within{outline:2px solid var(--m-focus);outline-offset:2px}.drop input{position:absolute;width:1px;height:1px;opacity:0}.drop b{color:var(--m-blue)}
 .fortschritt{font-size:14px;color:var(--m-ink-soft);margin-top:8px}
+/* Pläne hochladen: je Datei, was daraus wird (22.12.2026) */
+.plantab{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0 0}
+.plantab th{text-align:left;font-weight:400;color:var(--m-ink-soft);padding:6px 8px 6px 0;border-bottom:1px solid var(--m-border-strong)}
+.plantab td{padding:8px 8px 8px 0;border-bottom:1px solid var(--m-border-soft);vertical-align:middle}
+.plantab-datei{display:block;overflow-wrap:anywhere}
+.plantab td .meta{font-size:13px}
+.plantab input{width:100%;min-width:0;margin:0}.plantab td:last-child{width:84px;padding-right:0}
+.plantab input.fehlt{border-color:var(--m-warning,var(--m-border-strong))}
+.plantab-hinweis{margin-top:10px}
+@media (max-width:640px){.plantab thead{display:none}.plantab tr{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:6px 10px;padding:10px 0;border-bottom:1px solid var(--m-border-soft)}
+  .plantab td{border:0;padding:0}.plantab td:last-child{width:auto}.plantab td[data-l=Datei],.plantab td[data-l=Nummer]{font-size:13px}}
 .leer{color:var(--m-ink-soft);padding:24px 0}
 #laden.leer{padding:24px}
 

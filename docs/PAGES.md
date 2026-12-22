@@ -15,6 +15,7 @@ Gari, 17.12.2026: «hazlo como tú propones» zum Konzept «eine Tür» (Konzept
   - Dateien kommen als signierter Link, zehn Minuten gültig.
 - **Nachweis:** wann Konten von Pages Pläne und Unterlagen öffnen oder laden, steht in `office_pages_zugriffe` (lesen darf die Projektleitung). Konten des Office werden nicht protokolliert.
 - **Planstände:** Art Präsentation, Vorabzug (Index VA01, VA02 …) oder Freigabe (Index a, b, c …).
+- **Pläne hochladen** (seit 22.12.2026): je PDF ein Plan, benannt wie im Plankopf («2701-2-GR-EG-01_VA01.pdf», auch «GR_EG_001-…»; `plan-dateiname.js`). Vor dem Hochladen zeigt eine Tabelle je Datei Nummer, Titel und Index und ob daraus eine neue Fassung oder ein neuer Plan wird; Titel und Index lassen sich dort ändern. Der Titel kommt zuerst aus der Planliste des Office. Ein fehlender Index bleibt leer, Pages schlägt keinen vor.
   - Die Liste zeigt je Plan die neueste Fassung bis zum gewählten Stand («unverändert seit …»).
   - «Mit früherer Fassung vergleichen» legt zwei Fassungen übereinander.
   - Vorabzüge sieht die Bauherrschaft nur, wenn das Büro sie freigibt; die Fachplanung ab LPH 3 (Schalter je Stand).

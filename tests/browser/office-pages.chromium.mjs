@@ -503,6 +503,43 @@ test('Pages im Büro: Kostenstand aus der Kostenberechnung (jetzt festhalten ode
   await page.close();
 });
 
+// Pläne hochladen (22.12.2026): der Dateiname trägt die Plannummer; vor dem Hochladen steht je Datei, was daraus wird.
+test('Pages im Büro: Pläne hochladen zeigt vorher Nummer, Titel und Index; Titel aus der Planliste, kein erfundener Index',async()=>{
+  const daten={office_projects:[{id:PID,number:'2701'}],office_projektdokumente:[{id:'pl',project_id:PID,art:'planliste',meta:{}}],
+    office_projektdokument_zeilen:[{id:'z1',dokument_id:'pl',nr:1,daten:{planart:'GR',geschoss:'EG',lfd:'1',titel:'Grundriss Erdgeschoss',massstab:'1:100'}},
+      {id:'z2',dokument_id:'pl',nr:2,daten:{planart:'SC',geschoss:'AA',lfd:'1',titel:'Schnitt A-A',massstab:'1:100'}}]};
+  const {page,fehler}=await seite({office:{access_token:'office-token',user:{id:'u-office',email:'pl@bernhardarchitekten.com',user_metadata:{}}},daten});
+  await page.goto(adresse('pages/#plaene'));
+  await page.waitForSelector('#app:not(.hidden)');
+  await page.evaluate(()=>{window.__schreiben.length=0;sessionStorage.removeItem('__schreiben')});
+  await page.click('#bearbBtn');
+  await page.selectOption('#standWahl',S2);
+  await page.click('[data-aktion="plaene-hoch"]');
+  const pdf=name=>({name,mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4 test')});
+  await page.setInputFiles('#fDateien',[pdf('2701-2-GR-EG-01_VA02 Grundriss EG.pdf'),pdf('2701-2-SC-AA-01.pdf'),pdf('Ansicht Süd 1-100 VA02.pdf'),pdf('2701-2-TH-LIC-01_VA02 Lichtkonzept.pdf')]);
+  await page.waitForSelector('.plantab');
+  const zeilen=await page.$$eval('.plantab tbody tr',l=>l.map(r=>[r.children[0].querySelector('.meta').textContent,r.children[1].textContent,...[...r.querySelectorAll('input')].map(i=>i.value)]));
+  assert.deepEqual(zeilen,[['neue Fassung','2701-2-GR-EG-01','Grundriss EG','VA02'],['aus der Planliste','2701-2-SC-AA-01','Schnitt A-A',''],
+    ['neue Fassung','–','Ansicht Süd','VA02'],['neuer Plan','2701-2-TH-LIC-01','Lichtkonzept','VA02']]);
+  assert.match(await page.textContent('.plantab-hinweis'),/^Bei einem Plan steht kein Index im Dateinamen\. Er gehört in den Plankopf/);
+  assert.equal(await page.$$eval('.plantab input.fehlt',l=>l.length),1);
+  await page.setViewportSize({width:390,height:800});
+  assert.equal(await page.$eval('#dlg',x=>x.scrollWidth<=x.clientWidth+1),true,'am Telefon ohne Querscrollen');
+  await page.setViewportSize({width:1280,height:900});
+  await page.fill('[data-pt="index"][data-i="1"]','VA02');
+  assert.equal(await page.$$eval('.plantab input.fehlt',l=>l.length),0);
+  await page.click('#dlgKnoepfe .b');
+  await page.waitForFunction(()=>!document.getElementById('dlg').open);
+  const geschrieben=await page.evaluate(()=>window.__schreiben);
+  const indizes=geschrieben.filter(x=>x.tabelle==='office_pages_plan_indizes').map(x=>[x.werte.plan_id.startsWith('neu')?'neu':x.werte.plan_id,x.werte.index_bez]);
+  assert.deepEqual(indizes,[['p1','VA02'],['neu','VA02'],['p2','VA02'],['neu','VA02']]);
+  const neu=geschrieben.filter(x=>x.tabelle==='office_pages_plaene'&&x.aktion==='insert').map(x=>[x.werte.nummer,x.werte.titel,x.werte.gruppe,x.werte.massstab,x.werte.planliste_zeile_id]);
+  assert.deepEqual(neu,[['2701-2-SC-AA-01','Schnitt A-A','schnitte','1:100','z2'],['2701-2-TH-LIC-01','Lichtkonzept','sonstige',null,null]]);
+  assert.deepEqual(geschrieben.filter(x=>x.tabelle==='office_pages_plaene'&&x.aktion==='update').map(x=>x.werte),[{planliste_zeile_id:'z1',nummer:'2701-2-GR-EG-01'}],'der vorhandene Plan kennt jetzt seine Zeile');
+  assert.deepEqual(fehler,[]);
+  await page.close();
+});
+
 test('Pages im Büro: Vorschläge aus dem Office für den Verlauf (Entscheidungen, Planstände), nur Angehaktes, nicht veröffentlicht',async()=>{
   const daten={office_projektdokumente:[{id:'d2',project_id:PID,art:'entscheidungsliste'}],
     office_projektdokument_zeilen:[{id:'e1',dokument_id:'d2',nr:3,daten:{status:'entschieden',thema:'Fassade',entscheidung:'B: Holzfassade Lärche',entschieden_am:'2026-12-05',entscheider:'Bauherrschaft'}},
