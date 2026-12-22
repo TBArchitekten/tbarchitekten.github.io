@@ -3,7 +3,10 @@
    gerechnet wird im Hintergrund (machbarkeit-erkennen.js als Arbeiter), damit die Seite nicht stehen bleibt. */
 (()=>{
 'use strict';
-const PDFJS='https://cdn.jsdelivr.net/npm/pdfjs-dist@6.2.108/legacy/build/',E=window.TBA_MB_ERKENNEN;
+const PDFJS_ORDNER='https://cdn.jsdelivr.net/npm/pdfjs-dist@6.2.108/',PDFJS=PDFJS_ORDNER+'legacy/build/',E=window.TBA_MB_ERKENNEN;
+// Gescannte Seiten legen ihre Schrift als Fax- oder JBIG2-Bild ab; ohne diese Entschlüsseler bleibt das Blatt leer (22.12.2026, gefunden an
+// einem echten Bebauungsplan: Die Seiten kamen weiß beim Lesen an).
+const PDF_DAZU={wasmUrl:PDFJS_ORDNER+'wasm/',cMapUrl:PDFJS_ORDNER+'cmaps/',cMapPacked:true,standardFontDataUrl:PDFJS_ORDNER+'standard_fonts/',iccUrl:PDFJS_ORDNER+'iccs/'};
 let lib=null;
 async function pdfLib(){if(!lib){lib=import(PDFJS+'pdf.min.mjs').then(m=>{m.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.mjs';return m});lib.catch(()=>{lib=null})}return lib}
 const flaeche=(b,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,Math.round(b));c.height=Math.max(1,Math.round(h));return c};
@@ -18,7 +21,7 @@ async function oeffne(blob,istPdf){
     const u=URL.createObjectURL(blob),i=new Image();i.src=u;try{await i.decode()}finally{URL.revokeObjectURL(u)}const w=i.naturalWidth,h=i.naturalHeight,male=(x,y,b,q,lang)=>{const k=Math.min(4,lang/Math.max(b,q)),c=flaeche(b*k,q*k),g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(i,x,y,b,q,0,0,c.width,c.height);return c};
     return {pdf:false,seiten:1,blatt:async()=>null,bild:async(k,lang)=>male(0,0,w,h,Math.min(lang,Math.max(w,h))),ausschnitt:async(k,r,lang)=>male(r.x*w,r.y*h,r.b*w,r.h*h,lang),text:async()=>'',schliesse:()=>{}};
   }
-  const doc=await (await pdfLib()).getDocument({data:new Uint8Array(await blob.arrayBuffer())}).promise,seite=k=>doc.getPage(Math.max(1,Math.min(doc.numPages,k)));
+  const doc=await (await pdfLib()).getDocument({data:new Uint8Array(await blob.arrayBuffer()),...PDF_DAZU}).promise,seite=k=>doc.getPage(Math.max(1,Math.min(doc.numPages,k)));
   const male=async(k,r,lang)=>{const p=await seite(k),v=p.getViewport({scale:1}),s=Math.min(8,lang/Math.max(v.width*r.b,v.height*r.h)),vp=p.getViewport({scale:s,offsetX:-r.x*v.width*s,offsetY:-r.y*v.height*s}),c=flaeche(v.width*r.b*s,v.height*r.h*s),g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);await p.render({canvasContext:g,viewport:vp}).promise;return c};
   return {pdf:true,seiten:doc.numPages,blatt:async k=>{const v=(await seite(k)).getViewport({scale:1});return [v.width,v.height]},bild:(k,lang)=>male(k,{x:0,y:0,b:1,h:1},lang),ausschnitt:male,schliesse:()=>void doc.destroy?.(),
     text:async k=>{const c=await (await seite(k)).getTextContent();let y=null,t='';for(const x of c.items){if(!('str' in x))continue;if(y!==null&&Math.abs(x.transform[5]-y)>2)t+='\n';else if(t&&!t.endsWith(' '))t+=' ';t+=x.str;y=x.transform[5]}return t.replace(/[ \t]+/g,' ').trim()}};
