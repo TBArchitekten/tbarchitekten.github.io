@@ -25,7 +25,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (Fassung und Zahlen der Liste gegen die Bibliotheken); Browser `office-werkzeug`, `office-musterplanner`, `office-lph2-anlegen`.
 - Quedó pendiente o sin probar: die iPhone-App (die Liste gehört dort zum Reiter «Tools», wie die Terminpläne).
 - Riesgos o decisiones que necesitan a Gari: ninguno.
-- PR: (siehe Merge)
+- PR: #397
 
 ---
 
