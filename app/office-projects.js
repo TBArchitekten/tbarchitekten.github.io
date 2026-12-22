@@ -8,6 +8,8 @@ const sb=()=>window.MINDS_SUPABASE;
 let busy=false,projects=[],plans=[],templates=[],members=[],team=[],userId=null,role='member';
 const selectedProject=()=>new URLSearchParams(String(location.hash||'').replace(/^#/,'')).get('project');
 const status=text=>{qs('#officeProjectsStatus').textContent=text||''};
+// Ein Zeitpunkt der Datenbank als Tag im Büro («08.12.2026»).
+const tagDe=z=>{const t=new Date(z||NaN);return Number.isNaN(+t)?'':t.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'Europe/Berlin'})};
 function openProjects(){
   window.ISABELLA_APP?.show?.('projects');
   history.replaceState(null,'','#section=projects');
@@ -17,6 +19,10 @@ function openPlans(){
   window.ISABELLA_APP?.show?.('plans');
   history.replaceState(null,'','#section=plans');
   void refresh();
+}
+function openPlanners(){
+  window.ISABELLA_APP?.show?.('planners');
+  history.replaceState(null,'','#section=planners');
 }
 function openWork(id){
   window.ISABELLA_APP?.show?.('work');
@@ -82,7 +88,7 @@ function projectCard(project,target){
       if(!related.length)box.textContent='Noch kein Terminplan vorhanden.';
       for(const plan of related){
         const a=document.createElement('a');a.href='../terminplan.html?id='+encodeURIComponent(plan.id);
-        a.textContent=phasenText(plan.phase)+' · Stand '+String(plan.updated_at||'').slice(0,10);
+        a.textContent=phasenText(plan.phase)+' · Stand '+tagDe(plan.updated_at);
         box.append(a);
       }
       card.append(box);
@@ -109,7 +115,7 @@ function showPlans(){
     if(funde.length){const f=document.createElement('button');f.type='button';f.textContent=funde.length===1?'1 Erkenntnis':funde.length+' Erkenntnisse';f.onclick=()=>document.getElementById('officeMusterErkenntnisse')?.scrollIntoView({behavior:'smooth',block:'start'});actions.append(f)}
     card.append(number,title,metadata,actions);templateHost.append(card);
   }
-  // Der Muster-Planner LPH 3 ist seit 07.12.2026 ein eigenes Werkzeug (Karte «Muster-Planner» unter Werkzeuge).
+  // Die Muster-Planner sind seit 07.12.2026 ein eigenes Werkzeug (Karte «Muster-Planner» unter Werkzeuge, showPlanners).
   if(!available.length){const empty=document.createElement('p');empty.textContent='Keine aktiven Terminplan-Muster verfügbar.';templateHost.append(empty)}
   for(const plan of plans){
     const project=projects.find(p=>p.id===plan.project_id);
@@ -118,7 +124,7 @@ function showPlans(){
     number.textContent=project?project.number+' · '+phasenText(plan.phase):phasenText(plan.phase);
     const title=document.createElement('h2');title.textContent=project?.name||'Projektterminplan';
     const meta=document.createElement('p');meta.className='office-project-meta';
-    meta.textContent='Projektterminplan · Zuletzt geändert: '+String(plan.updated_at||'').slice(0,10);
+    meta.textContent='Projektterminplan · Zuletzt geändert: '+tagDe(plan.updated_at);
     const actions=document.createElement('div');actions.className='office-project-actions';
     const open=document.createElement('a');open.href='../terminplan.html?id='+encodeURIComponent(plan.id);
     open.textContent='Terminplan öffnen';open.className='office-plan-library-link';
@@ -575,16 +581,32 @@ function werkzeugOeffnen(href){
   if(werkzeug)void werkzeug.oeffnen(href);else window.location.href=href;
 }
 document.getElementById('officeToolsPlans')?.addEventListener('click',openPlans);
-// Muster-Planner (Gari, 06.12.2026): eigenes Werkzeug. Die Musteraufgaben LPH 3 (nur Ansicht) im Planner von Work.
-// Volle Seitennavigation über muster-planner.html: in der iPhone-App fängt die Tab-Leiste einen reinen #-Wechsel ab und
-// öffnet Work mit dem zuletzt gewählten Projekt statt des Musters.
-document.getElementById('officeToolsMusterPlanner')?.addEventListener('click',()=>{window.location.href='../muster-planner.html'});
-// Muster-Planner LPH 1 und 2 (22.12.2026).
-document.getElementById('officeToolsMusterPlannerLPH2')?.addEventListener('click',()=>{window.location.href='../muster-planner-lph2.html'});
-// Muster-Planner LPH 5 (20.12.2026): dieselbe Ansicht mit der Aufgabenbibliothek der Ausführungsplanung.
-document.getElementById('officeToolsMusterPlannerLPH5')?.addEventListener('click',()=>{window.location.href='../muster-planner-lph5.html'});
-// Muster-Planner LPH 6 und 7 (19.12.2026): dieselbe Ansicht mit der Aufgabenbibliothek der Vergabe.
-document.getElementById('officeToolsMusterPlannerVergabe')?.addEventListener('click',()=>{window.location.href='../muster-planner-lph67.html'});
+// Muster-Planner (Gari, 06.12.2026: eigenes Werkzeug; Edgar Martínez, 22.12.2026: eine Karte, dahinter die Muster aller Phasen wie
+// bei den Terminplänen). Die Muster selbst öffnen im Planner von Work, nur Ansicht. Volle Seitennavigation über ihre Seite: in der
+// iPhone-App fängt die Tab-Leiste einen reinen #-Wechsel ab und öffnet Work mit dem zuletzt gewählten Projekt statt des Musters.
+// Fassung und Zahlen stehen auch in den Daten der Bibliothek; ein Test vergleicht sie.
+const MUSTER_PLANER=[
+  {phase:'LPH 1 und 2',seite:'muster-planner-lph2.html',hilfe:'planner-lph2-hilfe.html',fassung:'0.1',zahlen:'4 Abgaben · 31 Karten · 169 Prüfpunkte',text:'Vom Auftrag bis zur freigegebenen Vorplanung: Grundlagen, Zwischenpräsentation, Vorentwurf, Schlusspräsentation.'},
+  {phase:'LPH 3',seite:'muster-planner.html',hilfe:'planner-lph3-hilfe.html',fassung:'0.3.6',zahlen:'7 Abgaben · 52 Karten · 365 Prüfpunkte',text:'Die Entwurfsplanung je Abgabe, vom Planungsgrundlagen-Paket bis zur freigegebenen Entwurfsplanung.'},
+  {phase:'LPH 5',seite:'muster-planner-lph5.html',hilfe:'planner-lph5-hilfe.html',fassung:'0.1',zahlen:'7 Abgaben · 45 Karten · 242 Prüfpunkte',text:'Die Ausführungsplanung je Abgabe, mit den Planläufen.'},
+  {phase:'LPH 6 und 7',seite:'muster-planner-lph67.html',hilfe:'',fassung:'0.1',zahlen:'6 Schritte · 24 Karten · 110 Prüfpunkte',text:'Die Vergabe je Schritt, für jede Vergabeeinheit des Vergabeterminplans.'}
+];
+function showPlanners(){
+  const host=document.getElementById('officePlannersTemplates');if(!host)return;host.replaceChildren();
+  for(const m of MUSTER_PLANER){
+    const card=document.createElement('article');card.className='office-project-card office-plan-library-card';
+    const number=document.createElement('span');number.className='office-project-number';number.textContent=m.phase+' · MUSTER';
+    const title=document.createElement('h2');title.textContent='Muster-Planner '+m.phase;
+    const text=document.createElement('p');text.className='office-project-meta';text.textContent=m.text;
+    const meta=document.createElement('p');meta.className='office-project-meta';meta.textContent='Entwurf v'+m.fassung+' · '+m.zahlen;
+    const actions=document.createElement('div');actions.className='office-project-actions';
+    for(const [seite,name] of [[m.seite,'Muster ansehen'],[m.hilfe,'Anleitung']])if(seite){const a=document.createElement('a');a.href='../'+seite;a.textContent=name;a.className='office-plan-library-link';actions.append(a)}
+    card.append(number,title,text,meta,actions);host.append(card);
+  }
+}
+showPlanners();
+document.getElementById('officeToolsMusterPlanner')?.addEventListener('click',openPlanners);
+document.getElementById('officePlannersBack')?.addEventListener('click',()=>{window.ISABELLA_APP?.show?.('tools');history.replaceState(null,'','#section=tools')});
 // Projektstart: eigene Seite (projektdokumente.html im Wurzelverzeichnis, seit 24.11.2026). Die Bürovorlagen LPH 3
 // als Dokumente des Projekts: Klärungsliste, Entscheidungsliste, Entscheidungsvorlagen. Das Muster mit den fünf
 // Vorlagen zum Herunterladen bleibt projektstart.html («Muster ansehen»).

@@ -16,7 +16,7 @@ Der zweite Befehl baut die Anleitung `planner-lph5-hilfe.html` und `shared/codes
   - Jede Karte ist eine Arbeit des Büros mit prüfbarem Ergebnis und Prüfpunkten.
 - Karten sind über die Vorgangs-ID des Terminplans verknüpft (führt aus, wartet auf, fällig mit), nie über PSP oder Titel.
 - Leistungen der Fachplaner, Prüfzeiten des Auftraggebers und Arbeit der Firmen sind Wartezeit, keine Karte.
-- Ansicht: Werkzeuge → «Muster-Planner LPH 5» (`muster-planner-lph5.html` → Work, `#section=work&muster=LPH5`), schreibgeschützt wie der Muster-Planner LPH 3. In der Leiste: Anleitung und Codes.
+- Ansicht: Werkzeuge → Muster-Planner → «LPH 5» (`muster-planner-lph5.html` → Work, `#section=work&muster=LPH5`), schreibgeschützt wie der Muster-Planner LPH 3. In der Leiste: Anleitung und Codes.
 - In einem Projekt führt der Code einer Karte (Feld «Aufgabe / Kennung», etwa `L5.GRU.1`) zu ihrer Erklärung in der Anleitung.
 
 ## Aufbau

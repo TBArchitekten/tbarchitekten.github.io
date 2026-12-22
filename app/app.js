@@ -516,11 +516,11 @@ function placeGlobalMenu(name){
 // and one shared page. The app chooses the section through the URL fragment
 // (#section=…); a section that belongs to another tab is opened by the app.
 // In the office account the fifth tab is Tools (Projekte and Terminplan-Muster open there too).
-const WINDOW_TAB_FOR=OFFICE?{assistant:'chat',feed:'ahora',calendar:'tiempo',work:'work',tools:'tools',projects:'tools',plans:'tools',werkzeug:'tools'}
+const WINDOW_TAB_FOR=OFFICE?{assistant:'chat',feed:'ahora',calendar:'tiempo',work:'work',tools:'tools',projects:'tools',plans:'tools',planners:'tools',werkzeug:'tools'}
   :{assistant:'chat',feed:'ahora',calendar:'tiempo',work:'work',bandeja:'bandeja',ideas:'bandeja'};
 // Administration (27.11.2026): KI-Nutzung, Systemstatus und Mitglieder sind Seiten der App (office-verwaltung.js).
 // Werkzeug (01.12.2026): eine Werkzeugseite in der App, neben der Seitenleiste (office-werkzeug.js).
-const WINDOW_SECTIONS=['assistant','feed','bandeja','ideas','work','calendar','tools','projects','plans','werkzeug','readings','thoughts','kinutzung','systemstatus','mitglieder','nachrichten'];
+const WINDOW_SECTIONS=['assistant','feed','bandeja','ideas','work','calendar','tools','projects','plans','planners','werkzeug','readings','thoughts','kinutzung','systemstatus','mitglieder','nachrichten'];
 let windowShell=false,windowShellTab='chat',windowShellCaps=[];
 function show(name,options={}){
   if(windowShell){
@@ -583,7 +583,7 @@ function showSection(name,options={}){
   state.screen=name;
   $$('.screen').forEach(x=>x.classList.toggle('active',x.dataset.screen===name));
   document.querySelectorAll('.main-nav-item, .lens-nav-item').forEach(x=>{
-    const active=x.dataset.nav===name||(['projects','plans','werkzeug'].includes(name)&&x.dataset.nav==='tools');
+    const active=x.dataset.nav===name||(['projects','plans','planners','werkzeug'].includes(name)&&x.dataset.nav==='tools');
     x.classList.toggle('active',active);
     if(active)x.setAttribute('aria-current','page');
     else x.removeAttribute('aria-current');

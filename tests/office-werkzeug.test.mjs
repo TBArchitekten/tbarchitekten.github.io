@@ -4,7 +4,7 @@
 // Das Verhalten im Browser prüft tests/browser/office-werkzeug.chromium.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync,readdirSync} from 'node:fs';
+import {existsSync,readFileSync,readdirSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 
 const read=f=>readFileSync(new URL('../'+f,import.meta.url),'utf8');
@@ -68,31 +68,41 @@ test('Einbindung: Bereich «werkzeug» mit Rahmen, Seitenleiste markiert «Tools
   const shell=read('app/shell.js'),app=read('app/app.js'),index=read('app/index.html');
   assert.match(shell,/<section id="werkzeugScreen" class="screen office-werkzeug-screen" data-screen="werkzeug" aria-label="Werkzeug">\s*<iframe id="officeWerkzeugRahmen" class="office-werkzeug-rahmen" name="tba-werkzeug" title="Werkzeug" allow="fullscreen"><\/iframe>\s*<\/section>/);
   assert.match(app,/werkzeug:'tools'\}/);
-  assert.match(app,/const WINDOW_SECTIONS=\[[^\]]*'plans','werkzeug',/);
-  assert.match(app,/\['projects','plans','werkzeug'\]\.includes\(name\)&&x\.dataset\.nav==='tools'/);
+  assert.match(app,/const WINDOW_SECTIONS=\[[^\]]*'plans','planners','werkzeug',/);
+  assert.match(app,/\['projects','plans','planners','werkzeug'\]\.includes\(name\)&&x\.dataset\.nav==='tools'/);
   assert.match(app,/if\(name==='werkzeug'\)whenLoaded\(\(\)=>\{if\(state\.screen==='werkzeug'\)window\.TBA_OFFICE_WERKZEUG\?\.zeigen\?\.\(\)\}\);/);
-  assert.ok(index.indexOf('./office-projects.js?v=office82')<index.indexOf('./office-werkzeug.js?v=11'));
-  for(const v of ['./shell.js?v=office91','./app.js?v=office91','./office.css?v=office56'])assert.ok(index.includes(v),v);
+  assert.ok(index.indexOf('./office-projects.js?v=office83')<index.indexOf('./office-werkzeug.js?v=11'));
+  for(const v of ['./shell.js?v=office92','./app.js?v=office92','./office.css?v=office57'])assert.ok(index.includes(v),v);
 });
 
 test('Werkzeugkarten und der neue Terminplan öffnen über das Modul; ohne Modul wie bisher',()=>{
   const p=read('app/office-projects.js');
-  // Ausnahme (07.12.2026): der Muster-Planner ist Teil der App (Work). Seine Karte lädt die App über muster-planner.html
-  // neu, weil die Tab-Leiste der iPhone-App einen reinen #-Wechsel abfängt.
-  const MUSTER="document.getElementById('officeToolsMusterPlanner')?.addEventListener('click',()=>{window.location.href='../muster-planner.html'});";
-  // Ebenso der Muster-Planner LPH 6 und 7 (19.12.2026) über muster-planner-lph67.html und LPH 5 (20.12.2026) über muster-planner-lph5.html.
-  const MUSTER67="document.getElementById('officeToolsMusterPlannerVergabe')?.addEventListener('click',()=>{window.location.href='../muster-planner-lph67.html'});";
-  const MUSTER5="document.getElementById('officeToolsMusterPlannerLPH5')?.addEventListener('click',()=>{window.location.href='../muster-planner-lph5.html'});";
-  // Und LPH 1 und 2 (22.12.2026) über muster-planner-lph2.html.
-  const MUSTER2="document.getElementById('officeToolsMusterPlannerLPH2')?.addEventListener('click',()=>{window.location.href='../muster-planner-lph2.html'});";
-  assert.ok(p.includes(MUSTER));assert.ok(p.includes(MUSTER67));assert.ok(p.includes(MUSTER5));assert.ok(p.includes(MUSTER2));
-  assert.doesNotMatch(p.replace(MUSTER,'').replace(MUSTER67,'').replace(MUSTER5,'').replace(MUSTER2,''),/window\.location\.(href=|assign\()'\.\.\//,'kein Sprung mehr aus der App');
+  // Die Muster-Planner sind Teil der App (Work): seit dem 22.12.2026 eine Karte, dahinter die Liste mit Links auf ihre Seiten.
+  assert.doesNotMatch(p,/window\.location\.(href=|assign\()'\.\.\//,'kein Sprung mehr aus der App');
   assert.match(p,/function werkzeugOeffnen\(href\)\{\n  const werkzeug=window\.TBA_OFFICE_WERKZEUG;\n  if\(werkzeug\)void werkzeug\.oeffnen\(href\);else window\.location\.href=href;\n\}/);
   for(const [id,seite] of [['officeToolsStart','projektdokumente.html'],['officeToolsKosten','kostenberechnung.html'],['officeToolsKostenvergleich','kostenvergleich.html'],
     ['officeToolsControlling','controlling.html'],['officeToolsProdukte','produktbibliothek.html'],['officeToolsHersteller','herstellerkatalog.html'],
     ['officeToolsMappe','projektdokumente.html?werkzeug=mustermappe'],['officeToolsLV','lv.html']])
     assert.ok(p.includes(`getElementById('${id}')?.addEventListener('click',()=>werkzeugOeffnen('../${seite}'));`),id);
   assert.match(p,/window\.ISABELLA_APP\?\.closeModal\?\.\(\);werkzeugOeffnen\('\.\.\/terminplan\.html\?id='\+encodeURIComponent\(data\.id\)\);/);
+});
+
+test('Muster-Planner: eine Karte unter Werkzeuge, dahinter die vier Muster mit Fassung und Zahlen aus den Bibliotheken',()=>{
+  const p=read('app/office-projects.js'),shell=read('app/shell.js'),work=read('app/work.js');
+  assert.equal((shell.match(/id="officeToolsMusterPlanner/g)||[]).length,1);assert.match(shell,/data-screen="planners" aria-label="Muster-Planner"/);
+  assert.match(p,/getElementById\('officeToolsMusterPlanner'\)\?\.addEventListener\('click',openPlanners\)/);assert.match(work,/<a href="#section=planners" class="work-muster-return">‹ Muster-Planner<\/a>/);
+  const liste=new Function('return '+p.match(/const MUSTER_PLANER=(\[[\s\S]*?\n\]);/)[1])();
+  assert.deepEqual(liste.map(m=>m.phase),['LPH 1 und 2','LPH 3','LPH 5','LPH 6 und 7']);
+  const daten={'LPH 1 und 2':'lph2-v0.1','LPH 3':'lph3-v0.3','LPH 5':'lph5-v0.1','LPH 6 und 7':'lph67-v0.1'};
+  for(const m of liste){
+    const d=JSON.parse(read('app/data/muster-planner-'+daten[m.phase]+'.json')),karten=d.buckets.flatMap(b=>b.tasks||b.cards||[]);
+    assert.equal(m.fassung+'-draft',d.version,m.phase);
+    assert.equal(m.zahlen,d.buckets.length+(m.phase==='LPH 6 und 7'?' Schritte':' Abgaben')+' · '+karten.length+' Karten · '+karten.reduce((n,t)=>n+t.checks.length,0)+' Prüfpunkte',m.phase);
+    assert.ok(existsSync(new URL('../'+m.seite,import.meta.url)),m.seite);if(m.hilfe)assert.ok(existsSync(new URL('../'+m.hilfe,import.meta.url)),m.hilfe);
+    assert.match(work,new RegExp(d.phase==='LPH6'||m.phase==='LPH 6 und 7'?'LPH6:\\{titel':d.phase+':\\{titel'));
+  }
+  // Tage stehen deutsch da, nicht als 2026-12-08.
+  assert.doesNotMatch(p,/textContent=[^\n]*updated_at\|\|''\)\.slice\(0,10\)/);assert.equal((p.match(/tagDe\(plan\.updated_at\)/g)||[]).length,2);
 });
 
 test('Modul: speichert vor dem Wechsel, ersetzt statt neu, fremde Links in einem neuen Tab, Work-Reiter bleiben bei Work',()=>{

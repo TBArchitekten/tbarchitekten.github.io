@@ -10,7 +10,7 @@ Stand: 19.12.2026 · v0.1, Entwurf zur gemeinsamen Prüfung. Erzeugt aus `script
   - Jede Karte nennt die Vorgänge des Plans, an denen sie arbeitet (`schritte`, im Feld «Terminplan PSP» lesbar).
   - Die Grundlagen gelten einmal je Projekt (PSP 00.01 bis 00.05).
   - Die übrigen Karten gelten je Vergabeeinheit.
-- Ansicht: Werkzeuge → «Muster-Planner LPH 6 und 7» (`muster-planner-lph67.html` → Work, `#section=work&muster=LPH6`), schreibgeschützt wie der Muster-Planner LPH 3.
+- Ansicht: Werkzeuge → Muster-Planner → «LPH 6 und 7» (`muster-planner-lph67.html` → Work, `#section=work&muster=LPH6`), schreibgeschützt wie der Muster-Planner LPH 3.
 
 ## Aufbau
 

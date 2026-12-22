@@ -232,8 +232,8 @@ test('Muster is rendered inside EXISTING Office Work Planner (no second custom b
     detail=read('app/task-detail.js'),office=read('app/office-projects.js'),index=read('app/index.html');
   assert.match(html,/location\.replace\('\.\/app\/#section=work&muster=LPH3'\)/);
   assert.doesNotMatch(html,/id="board"/);
-  // Die Werkzeugkarte «Muster-Planner» lädt die Seite neu (iPhone-App: ein reiner #-Wechsel öffnete das letzte Projekt).
-  assert.match(office,/getElementById\('officeToolsMusterPlanner'\)\?\.addEventListener\('click',\(\)=>\{window\.location\.href='\.\.\/muster-planner\.html'\}\)/);
+  // Aus der Liste unter «Muster-Planner» lädt die Seite neu (iPhone-App: ein reiner #-Wechsel öffnete das letzte Projekt).
+  assert.match(office,/phase:'LPH 3',seite:'muster-planner\.html'/);
   assert.doesNotMatch(office,/planner\.href='\.\/#section=work&muster=LPH3'/);
   assert.match(work,/function isMusterPlanner\(\)/);
   assert.match(work,/await waitForWork\(renderPlanner\(true\),'Muster-Planner'\)/);
@@ -244,7 +244,7 @@ test('Muster is rendered inside EXISTING Office Work Planner (no second custom b
   assert.match(detail,/function preview\(\{task,buckets=\[\],projectName='Muster LPH 3'/);
   assert.match(detail,/if\(ctx\.readOnly\)\{/);
   assert.match(detail,/return; \/\/ No autoguardado, Upload, Checklistenänderung, Archiv oder Zeitplanung/);
-  assert.match(index,/work\.js\?v=office99/);
+  assert.match(index,/work\.js\?v=office100/);
   // Seit dem Muster LPH 6 und 7 (19.12.2026) steht die Datei je Phase in MUSTER_PLANNER; geladen wird sie mit fetch(M.daten).
   assert.match(work,/LPH3:\{titel:'Muster-Planner · LPH 3',kurz:'Muster LPH 3',key:'__muster_lph3__',daten:'\.\/data\/muster-planner-lph3-v0\.3\.json\?v=lph3-038'/);
   assert.match(work,/const result=await fetch\(M\.daten,\{cache:'no-store'\}\)/);
@@ -285,8 +285,9 @@ test('Obsolete second Muster board scripts and stylesheet are no longer used',()
 
 // Seit 07.12.2026 ein eigenes Werkzeug: die Karte unter Werkzeuge nennt Fassung und Umfang.
 test('Werkzeugkarte Muster-Planner names the published Muster version and counts (no stale text)',()=>{
-  const office=read('app/shell.js');
+  // Since 22.12.2026 the numbers stand in the list behind the one card (office-projects.js, MUSTER_PLANER).
+  const office=read('app/office-projects.js');
   const version=planner.version.replace(/-draft$/,'');
-  const text='Entwurf v'+version+' · '+planner.buckets.length+' Abgabe-Buckets · '+all.length+' TBA-Aufgaben · schreibgeschützte Vorlage';
-  assert.ok(office.includes(text),'shell.js must say: '+text);
+  const text="fassung:'"+version+"',zahlen:'"+planner.buckets.length+' Abgaben · '+all.length+' Karten · ';
+  assert.ok(office.includes(text),'office-projects.js must say: '+text);
 });
