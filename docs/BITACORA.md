@@ -17,6 +17,23 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-22 · Machbarkeit: vom Lageplan bis zum A3-Blatt, selbst gebaut · Claude
+- Qué cambió y por qué: Edgar Martínez, 22.12.2026, 11:22: ein Werkzeug für die Phasen vor dem Entwurf, «quiero que todo lo hagamos nosotros». Welche Häuser passen auf ein Grundstück, was kostet jeder Quadratmeter an Licht und Blick, und wie sagt man es dem Auftraggeber auf einem Blatt.
+  - **Grundstück:** Lageplan (PDF oder Bild) nachzeichnen, mit Maßstab über zwei Punkte, oder DXF einlesen; Baufenster auf den Zentimeter, Zonen mit eigener Höhe, Gelände aus Höhenpunkten, Nachbarhäuser, Straße.
+  - **Festsetzungen:** die KI liest Bebauungsplan, Textteil und örtliche Bauvorschriften und nennt jede Zeile mit Ziffer, Seite und wörtlichem Zitat; was sie nicht belegt, fällt weg. Gerechnet wird nur, was jemand mit «Stimmt» bestätigt.
+  - **Varianten:** einige Zehntausend geprüft, übrig bleiben bis zu fünf: je die beste mit mindestens 100, 95, 90, 85 und 80 % der größten Fläche, nach dem, was hier zählt (Blick, Licht zwischen den Häusern, Sonne, Freiraum). Jede lässt sich im Plan ändern; daneben steht, welche Regel wie weit nicht passt. Sonne und Schatten zu jeder Stunde.
+  - **Blätter:** A3 quer mit Baurecht, Vergleich, Empfehlung, Zeit (aus den Mustern) und Kosten (aus eigenen Kostenberechnungen); DXF mit Ebenen und IFC4 mit Geschossen.
+  - **Baurecht, nachgelesen am 22.12.2026:** § 5 LBO Baden-Württemberg (Fassung 16.03.2026) und Art. 6 BayBO (ab 01.05.2026).
+- Archivos: `machbarkeit.html`, `machbarkeit.js`, `machbarkeit-kern.js`, `machbarkeit-bild.js`, `machbarkeit-zeichnen.js`, `machbarkeit-blatt.js`, `machbarkeit.css`, `docs/MACHBARKEIT.md`, `supabase/functions/office-machbarkeit-ai/` (alle neu), `supabase/functions/_office/werkzeug-lesen.mjs`, `supabase/config.toml`, `app/work.js`, `app/shell.js`, `app/work-lens.js`, `app/office-projects.js`, `app/office-werkzeug.js`, `office-uebersicht.js`, `anleitungen.json`, Tests.
+- Base de datos: migración `20261222170000_office_machbarkeit_reiter.sql` (nur die Liste der erlaubten Reiter wird um «machbarkeit» länger, keine Zeile ändert sich) — nach dem Merge; beim Schreiben noch nicht angewandt. Die Tabelle `office_machbarkeiten` steht seit `20261222140000`.
+- Deploy de funciones: nach dem Merge `office-machbarkeit-ai` (neu) und `office-werkzeug-lesen`; beim Schreiben noch nicht. Nachgetragen: #394 und #395 sind seit dem 22.12.2026 auf `main`, `office-projekt-check` daraus ist bereitgestellt.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (neu `tests/office-machbarkeit.test.mjs`, 15 Fälle mit erfundenem Grundstück); Browser `office-machbarkeit` (6 Fälle, auch iPhone). Außerhalb des Repos mit einer eigenen Studie des Büros abgeglichen: Flächen von fünf Varianten auf ein Prozent, Verbauung auf ein Grad, Sonne auf rund eine halbe Stunde. IFC und DXF mit fremden Bibliotheken geprüft, ohne Fehler.
+- Quedó pendiente o sin probar: das Lesen eines echten Bebauungsplans; das Öffnen der IFC in Archicad; Zeichnen mit dem Stift auf einem echten iPad. Später: amtliche Umgebung (Flurstücke, 3D-Gebäude), § 34.
+- Riesgos o decisiones que necesitan a Gari: ninguno; es ist eine erste Antwort und ersetzt keine Prüfung des Baurechts.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-22 · «Braucht Sie»: Entscheidungen vom selben Tag in einer Karte · Claude
 - Qué cambió y por qué: der erste schreibende Lauf des Projekt-Checks (22.12.2026, 14:10 Uhr) war inhaltlich richtig: Ort, Auftraggeber und Maßnahme mit Fundstelle, die neun Monate eines Versorgers als Erkenntnis beim Muster, als Frage im eigenen Projekt und als Hinweis in einem zweiten. In einem Projekt standen aber sieben Karten für eine einzige Bemusterung, und die Frage zum Netzanschluss kam doppelt.
   - Entscheidungen, die am selben Tag fällig sind, stehen in einer Karte mit den ersten vier Themen.

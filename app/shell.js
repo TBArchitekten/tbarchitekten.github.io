@@ -133,6 +133,12 @@ document.body.innerHTML = `
           <span><strong>Das Büro nach Wochen</strong><small>Alle Projekte nebeneinander: was in welcher Woche läuft, was das Büro verlässt und welche Entscheidungen der Auftraggeber zuerst fallen müssen.</small></span>
           <span class="office-tools-arrow" aria-hidden="true">›</span>
         </button>
+        <!-- Machbarkeit (Edgar Martínez, 22.12.2026): was auf ein Grundstück passt, selbst gebaut. -->
+        <button type="button" class="office-tools-card" id="officeToolsMachbarkeit" aria-label="Machbarkeit öffnen">
+          <span class="office-tools-symbol" aria-hidden="true">${NAV_ICONS.work}</span>
+          <span><strong>Machbarkeit</strong><small>Was passt auf dieses Grundstück? Lageplan nachzeichnen, Bebauungsplan lesen lassen, unter Tausenden Varianten die besten finden, A3-Blätter, DXF und IFC.</small></span>
+          <span class="office-tools-arrow" aria-hidden="true">›</span>
+        </button>
         <!-- Muster-Planner LPH 1 und 2 (22.12.2026): Grundlagenermittlung und Vorplanung als ein Paket. -->
         <button type="button" class="office-tools-card" id="officeToolsMusterPlannerLPH2" aria-label="Muster-Planner LPH 1 und 2 öffnen">
           <span class="office-tools-symbol" aria-hidden="true">${NAV_ICONS.planner}</span>
@@ -262,6 +268,7 @@ document.body.innerHTML = `
           <button data-work-view="desktop">Desktop</button>
           <button data-work-view="planner">Planner</button>
           <button data-work-view="listen" hidden>Listen</button>
+          <button data-work-view="machbarkeit" hidden>Machbarkeit</button>
           <button data-work-view="terminplan" hidden>Terminplan</button>
           <button data-work-view="kosten" hidden>Kostenberechnung</button>
           <button data-work-view="kostenvergleich" hidden>Kostenvergleich</button>

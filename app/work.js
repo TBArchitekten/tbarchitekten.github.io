@@ -1062,6 +1062,9 @@ const WORK_TOOLS={
  // öffnet sie mit dem Blatt «Ist sie noch da?» (leitideeZiel, einmal).
  leitidee:{page:'../leitidee.html',name:'Leitidee',single:true,
   src:pid=>{const p={projekt:pid};if(leitideeZiel){p.pruefen='1';for(const k of ['plan','vorgang'])if(/^[\w-]{1,60}$/.test(leitideeZiel[k]||''))p[k]=leitideeZiel[k];leitideeZiel=null}return '../leitidee.html?'+new URLSearchParams(p)}},
+ // Machbarkeit (Edgar Martínez, 22.12.2026: «que todo lo hagamos nosotros»): eine Seite je Projekt mit ihren Studien.
+ machbarkeit:{page:'../machbarkeit.html',name:'Machbarkeit',single:true,
+  src:pid=>'../machbarkeit.html?projekt='+encodeURIComponent(pid)},
  // Listen (Gari, 27.11.2026: «listen»): Klärungsliste, Entscheidungsliste, Vorlagen und Abläufe des Projekts, eine Seite
  // je Projekt wie das Controlling; das Muster bleibt unter Werkzeuge. Ein Ablauf aus dem Panorama öffnet hier mit seinem
  // Dialog (listenAblauf, einmal).
@@ -1111,6 +1114,7 @@ const WORK_TOOL_PICK_KEY='tba-office-work-tool-v1';
 // (office_project_abschnitte). Ausblenden löscht nichts: die Daten bleiben, «+» holt den Abschnitt zurück. Immer da:
 // Panorama, Desktop, Planner, Controlling, Threads. Fehlt die Tabelle (oder antwortet sie nicht), steht alles da wie bisher.
 const OPTIONALE_ABSCHNITTE=[
+ ['machbarkeit','Machbarkeit','Was auf das Grundstück passt: Baurecht, Varianten, Blätter.'],
  ['terminplan','Terminplan','Termine und Phasen des Projekts als Gantt.'],
  ['kosten','Kostenberechnung','Kosten nach DIN 276 mit Mengen und Kennwerten.'],
  ['kostenvergleich','Kostenvergleich','Angebote der Bieter je Teilleistung, mit der Kostenberechnung live.'],
