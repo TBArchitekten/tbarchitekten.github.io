@@ -12,7 +12,7 @@ const roh=[];let nr=201;for(const [x,l] of [[-100,24],[-76,26],[-50,24],[56,24],
 roh.push({nr:'214',p:R(-26,-22,38,52)},{nr:'215',p:R(12,-22,44,52)});for(const [x,l] of [[-100,30],[-70,28],[-42,30],[-12,32],[20,28],[48,30],[78,24]])roh.push({nr:String(nr++),p:R(x,37,l,46),h:R(x+7+(nr%4),46+(nr%5),12+(nr%4),9+(nr%3))});
 export const FLST=roh.map(f=>({...f,p:dreh(f.p),h:f.h&&dreh(f.h)})),STRASSE=dreh(R(-112,30,224,7)),HAEUSER=FLST.filter(f=>f.h).map((f,i)=>{const c=K.mitte(f.h),z=boden(...c);return {id:'h'+String(i).padStart(7,'0'),p:f.h,boden:z,traufe:z+5.4+(i%4)*.35,first:z+9.1+(i%5)*.4,nr:i+1}});
 // Baufenster im Dorfraster: das eine 18 × 13, das andere 20 × 13 mit einem niedrigen Streifen.
-export const FENSTER=[dreh(R(-17,6,18,13)),dreh(R(24,6,20,13))],GEBIET=dreh(R(-26,-22,82,52));
+const ROH=[[-17,6,18,13],[24,6,20,13]];export const FENSTER=ROH.map(r=>dreh(R(...r))),GEBIET=dreh(R(-26,-22,82,52));
 const welt=p=>p.map(([x,y])=>[E0+x,N0+y]),zu=p=>[...p,p[0]],feature=(p,properties)=>({type:'Feature',geometry:{type:'Polygon',coordinates:[zu(welt(p))]},properties});
 export function wfs(url){
   const q=url.searchParams,t=q.get('typeNames').replace('nora:',''),f=q.get('cql_filter')||'',l=x=>({type:'FeatureCollection',features:x});
@@ -54,7 +54,8 @@ export function planBild({px=2480,schief=2.5}={}){
   const fuelle=(p,f)=>{const q=um(p),xs=q.map(a=>a[0]),ys=q.map(a=>a[1]);for(let y=Math.max(0,Math.floor(Math.min(...ys)));y<=Math.min(h-1,Math.max(...ys));y++)for(let x=Math.max(0,Math.floor(Math.min(...xs)));x<=Math.min(b-1,Math.max(...xs));x++)if(innen(q,x+.5,y+.5))setze(x,y,f)};
   const linie=(p,breite,f)=>{const q=um(p),r=breite/2;for(let i=0;i<q.length;i++){const a=q[i],c=q[(i+1)%q.length],l=Math.hypot(c[0]-a[0],c[1]-a[1]);for(let t=0;t<=l;t+=.45){const X=a[0]+(c[0]-a[0])*t/l,Y=a[1]+(c[1]-a[1])*t/l;for(let y=Math.floor(Y-r);y<=Y+r;y++)for(let x=Math.floor(X-r);x<=X+r;x++)if((x+.5-X)**2+(y+.5-Y)**2<=r*r)setze(x,y,f)}}};
   fuelle(STRASSE,[255,204,51]);fuelle(GEBIET,[235,138,106]);for(const f of FLST)linie(f.p,1,[30,30,30]);
-  for(const w of FENSTER){const c=K.mitte(w),k=.65/2;linie(w.map(q=>{const l=Math.hypot(q[0]-c[0],q[1]-c[1]);return [q[0]-(q[0]-c[0])/l*k*1.41,q[1]-(q[1]-c[1])/l*k*1.41]}),1.3*mm,[38,104,166])}
+  // Die Baugrenze ist der äußere Rand der blauen Linie, 1,3 mm auf dem Papier.
+  for(const [x,y,l,q] of ROH)linie(dreh(R(x+.325,y+.325,l-.65,q-.65)),1.3*mm,[38,104,166]);
   HAEUSER.forEach((q,i)=>{if(i===3||i===8)return;fuelle(q.p,[194,196,195]);linie(q.p,1,[30,30,30])});return {b,h,d};
 }
 /* Eine PDF aus Seiten: {bild} als ganzseitiger Scan auf A3 quer, {text} als Zeilen auf A4. */
