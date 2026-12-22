@@ -49,6 +49,10 @@ jobs:
         env:
           CI: 'true'
         run: node --test tests/browser/office-vergabeterminplan.chromium.mjs
+      - name: Exercise creating the plan LPH 1 und 2 (promised date, shortest date named, working model) and its guide with a synthetic Supabase
+        env:
+          CI: 'true'
+        run: node --test tests/browser/office-lph2-anlegen.chromium.mjs
       - name: Exercise the Leistungsverzeichnis (Muster-LVs, without prices, GAEB X83 download and re-read, bid X84 with arithmetic check) with a synthetic Supabase
         env:
           CI: 'true'

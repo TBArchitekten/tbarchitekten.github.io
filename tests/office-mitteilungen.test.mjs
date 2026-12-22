@@ -84,7 +84,7 @@ test('das Office lässt sich als App auf den Home-Bildschirm legen', () => {
   const index = read('app/index.html');
   for (const v of ['<link rel="manifest" href="./office.webmanifest?v=2">', '<link rel="apple-touch-icon" href="./apple-touch-icon.png?v=2">',
     '<link rel="icon" href="./icon-32.png?v=3" sizes="32x32" type="image/png">',
-    './office-mitteilungen.css?v=1', './office-mitteilungen.js?v=2', './shell.js?v=office86'])
+    './office-mitteilungen.css?v=1', './office-mitteilungen.js?v=2', './shell.js?v=office87'])
     assert.ok(index.includes(v), v);
   assert.ok(index.indexOf('./office-mitteilungen.js') > index.indexOf('./shell.js'), 'das Menü steht schon, wenn das Modul es bindet');
   assert.match(read('app/shell.js'), /<a class="drawer-link" href="#mitteilungen" data-office-mitteilungen>Mitteilungen<\/a>/);

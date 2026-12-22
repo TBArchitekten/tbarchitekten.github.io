@@ -243,7 +243,7 @@ function newPlan(project,onCreated=null){
   if(!core||!userId||project.status!=='aktiv'){status('Terminplan-Muster nicht verfügbar.');return}
   const available=templates.filter(x=>x.phase&&x.state);
   if(!available.length){status('Kein aktives Terminplan-Muster vorhanden.');return}
-  const options=available.map(x=>'<option value="'+esc(x.id)+'">'+esc((istBauzeit(x)?'Bauzeitenplan':istVergabeMuster(x)?'Vergabeterminplan LPH 6 und 7':x.phase)+' · '+(x.title||x.version))+'</option>').join('');
+  const options=available.map(x=>'<option value="'+esc(x.id)+'">'+esc((istBauzeit(x)?'Bauzeitenplan':istVergabeMuster(x)?'Vergabeterminplan LPH 6 und 7':core.phasenName(x.phase))+' · '+(x.title||x.version))+'</option>').join('');
   window.ISABELLA_APP?.openModal?.('Neuer Terminplan',
     '<form id="officeCreatePlanForm" class="form">'+
     '<p class="small">Projekt: '+esc(project.number)+' · '+esc(project.name)+'</p>'+
@@ -606,9 +606,9 @@ document.getElementById('officeToolsPlans')?.addEventListener('click',openPlans)
 // Volle Seitennavigation über muster-planner.html: in der iPhone-App fängt die Tab-Leiste einen reinen #-Wechsel ab und
 // öffnet Work mit dem zuletzt gewählten Projekt statt des Musters.
 document.getElementById('officeToolsMusterPlanner')?.addEventListener('click',()=>{window.location.href='../muster-planner.html'});
-// Muster-Planner LPH 5 (20.12.2026): dieselbe Ansicht mit der Aufgabenbibliothek der Ausführungsplanung.
 // Muster-Planner LPH 1 und 2 (22.12.2026).
 document.getElementById('officeToolsMusterPlannerLPH2')?.addEventListener('click',()=>{window.location.href='../muster-planner-lph2.html'});
+// Muster-Planner LPH 5 (20.12.2026): dieselbe Ansicht mit der Aufgabenbibliothek der Ausführungsplanung.
 document.getElementById('officeToolsMusterPlannerLPH5')?.addEventListener('click',()=>{window.location.href='../muster-planner-lph5.html'});
 // Muster-Planner LPH 6 und 7 (19.12.2026): dieselbe Ansicht mit der Aufgabenbibliothek der Vergabe.
 document.getElementById('officeToolsMusterPlannerVergabe')?.addEventListener('click',()=>{window.location.href='../muster-planner-lph67.html'});

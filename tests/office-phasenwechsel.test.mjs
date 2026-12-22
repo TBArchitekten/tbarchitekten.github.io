@@ -115,7 +115,7 @@ test('Beiträge fürs Projektwissen und Aufgaben für den Planner',()=>{
 
 test('Seite und Panorama: Ablauf eingebunden, Werkzeuge öffnen als Reiter',()=>{
   const html=read('projektdokumente.html'),js=read('projektdokumente.js'),work=read('app/work.js');
-  assert.ok(html.indexOf('phasenwechsel-kern.js?v=office3')>0&&html.indexOf('phasenwechsel-kern.js?v=')<html.indexOf('projektdokumente.js?v='));
+  assert.ok(html.indexOf('phasenwechsel-kern.js?v=office4')>0&&html.indexOf('phasenwechsel-kern.js?v=')<html.indexOf('projektdokumente.js?v='));
   assert.match(js,/else if\(ui\.ansicht==='phasenwechsel'\)renderPhasenwechsel\(\);/);
   assert.match(js,/if\(p\.get\('ablauf'\)==='phasenwechsel'&&PW\)\{history\.replaceState\(null,'',url\(\{projekt:pid\}\)\);phasenwechselDialog\(\)\}/);
   assert.match(js,/window\.parent\.postMessage\(\{tbaOfficeTool:'oeffnen',kind:el\.dataset\.kind,id:el\.dataset\.id\|\|null\},location\.origin\)/);
@@ -125,5 +125,5 @@ test('Seite und Panorama: Ablauf eingebunden, Werkzeuge öffnen als Reiter',()=>
   for(const m of PW.MIT_BIBLIOTHEK.map(PW.musterVon))assert.match(work,new RegExp('\\n  '+m+':\\{titel:'),m+' in MUSTER_PLANNER');
   assert.match(work,/function onToolOeffnen\(e\)\{\n if\(e\.origin!==location\.origin\|\|e\.data\?\.tbaOfficeTool!=='oeffnen'\|\|!isToolView\(e\.data\.kind\)\)return;/);
   assert.match(work,/if\(!\$\$\('#workToolHost \[data-work-tool-pane\] iframe'\)\.some\(f=>f\.contentWindow===e\.source\)\)return;/);
-  assert.match(read('app/index.html'),/\.\/work\.js\?v=office95/);
+  assert.match(read('app/index.html'),/\.\/work\.js\?v=office96/);
 });
