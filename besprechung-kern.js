@@ -43,7 +43,7 @@ function tagesordnung({mit=[],listen={},datum='',heute='',termin=v=>iso(v),erwar
   const letzteAusgabe=ausgaben.filter(a=>a.status==='ausgegeben'&&iso(a.datum)<=d0&&iso(a.datum)>=plus(d0,-60)&&(!letzte||iso(a.datum)>=letzte)&&(a.empfaenger||[]).some(e=>namen.has(e.name)||ag&&e.rolle==='auftraggeber')).sort((x,y)=>s(y.datum).localeCompare(s(x.datum)))[0];
   if(letzteAusgabe)dazu('r:'+letzteAusgabe.id,'rueckmeldung',92,{titel:'Rückmeldung zu '+zitat(A().kurzTitel(letzteAusgabe.titel))+' vom '+tag(letzteAusgabe.datum),text:''});
   if(ag)for(const z of listen.entscheidungsliste||[]){const d=z.daten||{};if(!/^(vorgelegt|vorbereitet|vertagt|)$/.test(s(d.status))||!s(d.thema||d.frage).trim())continue;const b=termin(d.bis),n=frist(b);
-    dazu('e:'+z.id,'entscheidung',n!==null&&n<=14?90:d.status==='vorgelegt'?84:n!==null&&n<=35?60:42,{titel:s(d.thema).trim()||kurz(d.frage),text:s(d.thema).trim()?kurz(d.frage,300):'',bis:b,optionen:(Array.isArray(d.optionen)?d.optionen:[]).filter(o=>s(o?.text||o?.produkt).trim()).map(o=>({id:s(o.id),text:kurz(o.text||o.produkt,160)})),empfehlung:s(d.empfehlung),nr:z.nr})}
+    dazu('e:'+z.id,'entscheidung',n!==null&&n<=14?90:d.status==='vorgelegt'?84:n!==null&&n<=35?60:42,{titel:s(d.thema).trim()||kurz(d.frage),text:s(d.thema).trim()?kurz(d.frage,300):'',bis:b,optionen:(Array.isArray(d.optionen)?d.optionen:[]).filter(o=>s(o?.text||o?.produkt).trim()).map(o=>({id:s(o.id),text:kurz(o.text||o.produkt,160)})),empfehlung:s(d.empfehlung),...(/^M\d{2}[A-Z]?$/.test(s(d.bis).trim())?{code:s(d.bis).trim()}:{}),nr:z.nr})}
   for(const z of listen.klaerungsliste||[]){const d=z.daten||{};if(!/^(offen|in Klärung|Vorbehalt|Entscheidungspunkt|)$/.test(s(d.status))||!s(d.sachverhalt).trim())continue;const betrifft=[d.verantwortlich,...(Array.isArray(d.disziplinen)?d.disziplinen:[])].map(E().code);
     if(!(betrifft.some(x=>x&&da.has(x))||ag&&(d.ag==='ja'||d.verantwortlich==='AG'||d.status==='Entscheidungspunkt')))continue;const b=iso(d.frist),n=frist(b);dazu('k:'+z.id,'klaerung',n!==null&&n<=14?80:n===null?56:46,{titel:s(d.ort).trim()&&!glatt(d.sachverhalt).startsWith(glatt(d.ort))?kurz(d.ort,60)+': '+kurz(d.sachverhalt,120):kurz(d.sachverhalt,170),text:s(d.loesung).trim()?'Vorschlag: '+kurz(d.loesung,240):'',bis:b,disziplin:E().code(d.verantwortlich),nr:z.nr})}
   for(const x of erwartet){if(!da.has(x.disziplin))continue;const n=frist(x.datum);if(!x.fehlt&&(n===null||n>10))continue;dazu('x:'+x.disziplin+':'+x.stand,'fehlt',76,{titel:(E().NAME[x.disziplin]||x.disziplin)+': '+(x.fehlt?'es fehlt noch '+s(x.fehlt).replace(/\s*·\s*angemahnt.*$/i,''):x.stand==='endstand'?'abgestimmter Beitrag':'Beitrag zum Arbeitsstand 01'),text:x.fehlt||!x.datum?'':'vereinbart zum '+tag(x.datum),bis:x.datum,disziplin:x.disziplin})}
@@ -57,15 +57,39 @@ function tagesordnung({mit=[],listen={},datum='',heute='',termin=v=>iso(v),erwar
   return {punkte:vorn.sort(nach),weitere:l.filter(p=>!vorn.includes(p)).sort(nach)};
 }
 
+/* ---------- Was ein späterer Tag für den Terminplan heißt ----------
+   Nur, wenn die Entscheidung an einem Meilenstein hängt («bis M05»). Gerechnet wird mit dem Netzplan des Terminplans (planung:
+   terminplan-planning.js), nur lesend. Ist er in sich nicht stimmig, steht nichts da. */
+function amMeilenstein(plaene,code){for(const p of plaene)if(p.state?.project?.entwurf!==true)for(const t of p.state?.tasks||[])if(t?.type==='milestone'&&code&&new RegExp('^'+code+'(?![A-Za-z0-9])').test(s(t.name).trim())&&iso(t.end||t.start))return {state:p.state,t};return null}
+function verschoben(m,tage,planung){
+  const r=planung?.simulateFinishDelay?.(m.state,m.t.id,tage);if(!r?.valid)return null;const art=new Map(m.state.tasks.map(t=>[t.id,t.type])),l=r.changedSuccessors.filter(x=>art.get(x.id)==='milestone').map(x=>({name:A().kurzTitel(ohneCode(x.name)),vorher:x.before.end,nachher:x.after.end})).sort((a,b)=>a.vorher.localeCompare(b.vorher));
+  // Was nur vielleicht kommt («Optionaler Folgeplanlauf»), ist nicht das Ende.
+  return {erste:l[0]||null,letzte:l.filter(x=>!/^optional/i.test(x.name)).at(-1)||l.at(-1)||null,ende:r.projectFinishDeltaAT>0};
+}
+// Vorher: wie lange die Entscheidung warten kann, und was als Erstes von ihr abhängt → {puffer,haengtAb}|null
+function spielraum({plaene=[],code='',planung=null}={}){
+  const m=amMeilenstein(plaene,code);if(!m||m.t.status==='Abgeschlossen'||m.t.actualEnd)return null;let n=null;try{const a=planung?.analyze?.(m.state);n=a?.valid?a.byId[m.t.id]?.totalFloatAT??null:null}catch{}
+  return n===null?null:{puffer:Math.max(0,n),haengtAb:n>0?null:verschoben(m,1,planung)?.erste||null};
+}
+// Danach: Die Entscheidung kommt erst am Tag «bis». → ein Satz, '' wenn es nichts zu sagen gibt
+function folge({plaene=[],code='',bis='',planung=null}={}){
+  const m=amMeilenstein(plaene,code),von=m&&iso(m.t.end||m.t.start);if(!m||!iso(bis)||bis<=von)return '';let frei;try{frei=planung.calendarOf(m.state)}catch{return ''}
+  const werktag=i=>{const w=new Date(i+'T12:00:00Z').getUTCDay();return w>0&&w<6&&!frei.has(i)};let n=0,i=von;while(i<bis&&n<131){i=plus(i,1);if(werktag(i))n++}while(!werktag(i)){i=plus(i,1);if(werktag(i))n++}if(!n)return '';
+  const r=verschoben(m,n,planung);if(!r)return '';const satz=x=>'Damit verschiebt sich '+zitat(x.name)+' vom '+tag(x.vorher)+' auf den '+tag(x.nachher);
+  return !r.erste?r.ende?'Das ist zugleich das Ende des Terminplans.':'Der Terminplan fängt das auf.':r.ende?satz(r.letzte)+'.':satz(r.erste)+'; das Ende hält.';
+}
+
 /* ---------- Einladung ---------- */
 const anrede=mit=>{const n=mit.length===1?s(mit[0].ansprechpartner||mit[0].name).trim():'';return /^(Herr|Frau|Familie)\s/.test(n)?'Guten Tag '+n+',':'Guten Tag,'},gaeste=mit=>mit.filter(p=>p.rolle!=='team'),gruss=ich=>['','Mit freundlichen Grüßen',s(ich),'Titus Bernhard Architekten'];
 const wannText=b=>{const o=s(b.ort).trim();return 'Am '+wochentag(b.datum)+', '+tag(b.datum)+(s(b.zeit)?', um '+s(b.zeit).slice(0,5)+' Uhr':'')+(o?' ('+o+')':s(b.zeit)?'':',')};
 /* b: {titel,datum,zeit,ort,mit,punkte,projekt,ich} */
+// Mehrere Entscheidungen, aber nur an einer hängt es: Dann steht ihre Nummer dabei.
+const haengt=(h,l,en)=>h?(en.length===1?' Davon':' Von Punkt '+(l.findIndex(p=>p.id===h.punkt)+1))+' hängt '+zitat(h.name)+' am '+tag(h.vorher)+' ab.':'';
 function einladung(b){
   // Was nur das Büro betrifft (eigene Aufgaben, unsere Termine), steht nicht in der Einladung.
   const g=gaeste(b.mit||[]),l=(b.punkte||[]).filter(p=>!/^(aufgabe|termine)$/.test(p.art)),en=l.filter(p=>p.art==='entscheidung'),z=[anrede(g),'',wannText(b)+' sprechen wir über '+zitat(b.projekt)+'. Das möchten wir mit Ihnen klären:',''];
   l.forEach((p,i)=>z.push((i+1)+'. '+(p.art==='rueckmeldung'?'Ihre ':'')+p.titel+(p.art!=='entscheidung'?'':/\?$/.test(p.text)&&p.text.length<120?': '+p.text:p.optionen?.length>1?': '+p.optionen.map(o=>o.text).join(' / '):'')));
-  if(en.length&&mitAG(g))z.push('','Bitte bringen Sie '+(en.length===1?'zu Punkt '+(l.indexOf(en[0])+1)+' Ihre Entscheidung mit':'zu den Punkten '+auf(en.map(p=>String(l.indexOf(p)+1)),12)+' Ihre Entscheidungen mit')+'. Fehlt Ihnen dafür etwas, sagen Sie uns bitte vorher Bescheid.');
+  if(en.length&&mitAG(g))z.push('','Bitte bringen Sie '+(en.length===1?'zu Punkt '+(l.indexOf(en[0])+1)+' Ihre Entscheidung mit':'zu den Punkten '+auf(en.map(p=>String(l.indexOf(p)+1)),12)+' Ihre Entscheidungen mit')+'.'+haengt(b.haengtAb,l,en)+' Fehlt Ihnen dafür etwas, sagen Sie uns bitte vorher Bescheid.');
   else z.push('','Fehlt etwas? Schreiben Sie uns bitte kurz, dann nehmen wir es dazu.');z.push(...gruss(b.ich));
   return {betreff:[b.projekt,b.titel,wochentag(b.datum).slice(0,2)+' '+tag(b.datum)+(s(b.zeit)?', '+s(b.zeit).slice(0,5)+' Uhr':'')].filter(Boolean).join(' · '),text:z.join('\n')};
 }
@@ -118,13 +142,13 @@ function protokollBlatt(b,PB){
 function nachricht(b){
   const g=gaeste(b.mit||[]),ag=mitAG(g),namen=new Set(g.map(p=>glatt(p.name))),da=codes(g),ihre=n=>s(n.wer).trim()?namen.has(glatt(n.wer))||ag&&/^(ag|bauherr\p{L}*|auftraggeber\p{L}*)$/iu.test(s(n.wer).trim()):!!E().code(n.disziplin)&&(da.has(E().code(n.disziplin))||ag&&E().code(n.disziplin)==='AG');
   const pu=b.punkte||[],neu=b.neu||[],en=pu.filter(p=>p.erg?.status==='entschieden'),of=pu.filter(p=>['offen','vertagt'].includes(p.erg?.status)&&(p.erg.text||p.erg.bis||p.erg.wer)),dran=of.filter(p=>s(p.erg.wer).trim()&&ihre(p.erg)),tun=neu.filter(n=>/^(aufgabe|klaerung|frage)$/.test(n.art)),bis=x=>iso(x)?', bis '+tag(x):'',satzOhne=t=>kurz(t,170).replace(/\.$/,''),dazu=t=>/[?!.]$/.test(t)?t+' ':t+': ';
-  const alsPunkt=p=>(p.erg.text?dazu(p.titel)+satzOhne(p.erg.text):p.titel)+bis(p.erg.bis),alsNeu=n=>n.titel+bis(n.bis),z=[anrede(g),'','vielen Dank für das Gespräch vom '+tag(b.datum)+'. Das Protokoll liegt bei; das Wichtigste daraus:'],block=(k,l)=>{if(l.length)z.push('',k,...l.map(t=>'– '+t))};
+  const alsPunkt=p=>(p.erg.text?dazu(p.titel)+satzOhne(p.erg.text):p.titel)+bis(p.erg.bis),alsNeu=n=>n.titel+bis(n.bis),z=[anrede(g),'',b.optionen?.vorlage?.nachricht?'vielen Dank für Ihre E-Mail vom '+tag(b.datum)+'. So halten wir es fest:':'vielen Dank für das Gespräch vom '+tag(b.datum)+'. Das Protokoll liegt bei; das Wichtigste daraus:'],block=(k,l)=>{if(l.length)z.push('',k,...l.map(t=>'– '+t))};
   block(en.length===1?'Entschieden ist:':'Entschieden sind:',en.map(p=>dazu(p.titel)+(optionText(p).replace(/^[A-H]: /,'')||satzOhne(p.erg.text))));block('Festgelegt:',neu.filter(n=>n.art==='festlegung').map(n=>n.titel));
   const ihrTeil=p=>p.erg.vonIhnen?p.erg.vonIhnen+bis(p.erg.bis):p.art==='entscheidung'?dazu(p.titel)+'Ihre Entscheidung'+(iso(p.erg.bis)?' bis '+tag(p.erg.bis):'')+(p.erg.text?'. '+gross(satzOhne(p.erg.text)):''):alsPunkt(p);
   block('Von Ihnen brauchen wir:',[...dran.map(ihrTeil),...tun.filter(ihre).map(n=>(n.vonIhnen||n.titel)+bis(n.bis))]);block('Wir kümmern uns um:',tun.filter(n=>!ihre(n)).map(alsNeu));
   block('Noch zu entscheiden:',neu.filter(n=>n.art==='entscheidung').map(n=>(n.text?dazu(n.titel)+satzOhne(n.text):n.titel)+bis(n.bis)));block('Offen geblieben:',of.filter(p=>!dran.includes(p)).map(alsPunkt));
   z.push('',iso(b.einwaende)?'Haben wir etwas falsch verstanden, sagen Sie es uns bitte bis zum '+tag(b.einwaende)+'.':'Haben wir etwas falsch verstanden, sagen Sie es uns bitte.',...gruss(b.ich));
-  return {betreff:[b.projekt,s(b.titel)||'Gespräch',tag(b.datum)].filter(Boolean).join(' · '),text:z.join('\n')};
+  const v=b.optionen?.vorlage,alt=s(v?.name).trim();return {betreff:v?.nachricht&&alt?/^(aw|re|antwort):/i.test(alt)?alt:'AW: '+alt:[b.projekt,s(b.titel)||'Gespräch',tag(b.datum)].filter(Boolean).join(' · '),text:z.join('\n')};
 }
 
 /* ---------- Ein Protokoll, das jemand anderes geschrieben hat ---------- */
@@ -136,6 +160,8 @@ function zeilenAus(texte=[]){
 // Text aus dem XML eines Word-Dokuments: je Absatz eine Zeile, je Tabellenzeile eine Zeile; Gestrichenes und Feldbefehle nicht
 const ZEICHEN={amp:'&',lt:'<',gt:'>',quot:'"',apos:"'"},wordText=x=>s(x).replace(/<w:(del|instrText|moveFrom)[ >][\s\S]*?<\/w:\1>/g,'').replace(/<w:tr[ >][\s\S]*?<\/w:tr>/g,r=>r.replace(/<\/w:p>/g,' ').replace(/<\/w:tc>(?=[\s\S]*<w:tc[ >])/g,' | ')+'\n').replace(/<\/w:p>|<w:br[^>]*>/g,'\n').replace(/<w:tab\/>/g,' ').replace(/<[^>]+>/g,'').replace(/&(?:#(\d+)|#x([0-9a-f]+)|(\w+));/gi,(m,d,h,n)=>d?String.fromCodePoint(+d):h?String.fromCodePoint(parseInt(h,16)):ZEICHEN[n]??m).split('\n').map(z=>z.replace(/[ \t\u00a0]+/g,' ').trim()).filter(Boolean).join('\n');
 // Was das Schriftstück selbst sagt: ob es ein Protokoll ist, von welchem Tag, wer dabei war. Nichts davon wird geraten.
+// Sieht aus wie das Protokoll eines Gesprächs, nicht wie das einer Messung, Prüfung oder Abnahme
+const istProtokoll=n=>/niederschrift|aktennotiz|(?:gespr(?:ä|ae)chs|besprechungs|telefon)notiz|(?<!pr(?:ü|ue)f|mess|bohr|druck|sp(?:ü|ue)l|ramm|sondier|abnahme|(?:ü|ue)bergabe|inbetriebnahme|einbau|beton(?:ier)?)protokoll/i.test(s(n))&&/\.(pdf|docx)$/i.test(s(n).trim());
 function schriftstueck(name,text,{heute='',kreis=[]}={}){
   const k=s(text).slice(0,2500),g=' '+glatt(k)+' ',p=n=>String(n).padStart(2,'0'),m=[...k.matchAll(/(?<!\d)(\d{1,2})\.\s?(\d{1,2})\.\s?(20\d{2})(?!\d)/g)].map(x=>x[3]+'-'+p(x[2])+'-'+p(x[1])).filter(x=>+x.slice(5,7)>=1&&+x.slice(5,7)<=12&&+x.slice(8)>=1&&+x.slice(8)<=31);
   return {protokoll:/protokoll|niederschrift|aktennotiz|gesprächsnotiz/i.test(s(name)+' '+k.slice(0,700)),datum:m.find(x=>!heute||x<=heute)||'',mit:kreis.filter(e=>glatt(e.name).length>3&&e.name!=='Auftraggeber'&&g.includes(' '+glatt(e.name)+' ')),titel:kurz(s(name).replace(/\.[a-z0-9]{2,5}$/i,'').replace(/[_]+/g,' '),120)};
@@ -164,6 +190,6 @@ function register(b,{team=[],zeilen=new Map(),karten=[]}={}){
 }
 const entscheidet=r=>(r.entscheidungen||[]).some(x=>x.daten?.status==='entschieden');
 function titelFuer(mit=[],datum='',heute=''){const g=gaeste(mit);return (datum&&datum>heute?'Besprechung':'Gespräch')+(g.length?' mit '+auf(g.map(p=>p.name.replace(/^Auftraggeber$/,'dem Auftraggeber')),3):'')}
-const api={istGespraech,geplant,titelAus,artAus,runde,tagesordnung,REIHE,NAME,STATUS,NEU,wahl,einladung,kalender,uebernehme,ergebnisText,optionText,hat,unfertig,kapitel,protokollBlatt,nachricht,register,entscheidet,titelFuer,zeilenAus,wordText,schriftstueck,gaeste,mitAG,codes,kurz,wochentag,punktSatz};
+const api={istGespraech,geplant,titelAus,artAus,runde,tagesordnung,REIHE,NAME,STATUS,NEU,wahl,einladung,kalender,uebernehme,ergebnisText,optionText,hat,unfertig,kapitel,protokollBlatt,nachricht,register,entscheidet,titelFuer,spielraum,folge,zeilenAus,wordText,istProtokoll,schriftstueck,gaeste,mitAG,codes,kurz,wochentag,punktSatz};
 root.TBA_BESPRECHUNG=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

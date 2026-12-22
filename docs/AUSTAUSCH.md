@@ -23,6 +23,7 @@ Fachplaner legen unseren Grundriss unter ihre Leitungen. Das Office findet ihn d
 - **Eintragen kann das ganze Team.** Das Office schreibt in einem Zug: Liste «Eingang», beantwortete Fragen, die Prüfpunkte der Karte und, wenn nichts fehlt, den Vorgang im Terminplan. Wer prüfen soll, bekommt eine Aufgabe mit Termin.
 - Die **Antwort** ist fertig: was ankam, was fehlt, welcher Stand gilt, welche Frage offen ist. Jeder Satz lässt sich ändern; verschickt wird sie im eigenen Programm.
 - Die Dateien liegen danach im Desktop unter «06 Fachplanung», je Disziplin und Lieferung ein Ordner. Den Text der E-Mail hebt das Office mit auf; «Text nicht aufheben» lässt ihn weg.
+- Steht in der Nachricht eine **Entscheidung** oder hängt ein **Protokoll** daran: danach **«Auswerten»**. Das Office verteilt den Text wie ein Gespräch auf die offenen Punkte, Sie sehen ihn durch und halten ihn fest. Die Antwort sagt dann, was wir verstanden haben. Zum Auswerten geht der Text an die KI, sonst nicht.
 - Was eingetragen ist, bleibt. War es falsch, nimmt es die Projektleitung heraus.
 
 ## Was noch kommen soll
@@ -35,6 +36,8 @@ Fachplaner legen unseren Grundriss unter ihre Leitungen. Das Office findet ihn d
 2. Unter **«Mit»** wählen, wer dabei ist; die Punkte folgen. Was nicht hineingehört, mit × heraus; was fehlt, unter «weitere offene Punkte» oder als eigener Punkt dazu.
 3. Die **Einladung** ist geschrieben. Sie sagt auch, zu welchen Punkten eine Entscheidung mitzubringen ist. Steht die Uhrzeit fest, gibt es den Kalendereintrag dazu.
 
+Hängt eine Entscheidung an einem Meilenstein («bis M05»), steht bei ihr, wie lange sie warten kann. Hat sie keinen Puffer, nennt die Einladung, was daran hängt.
+
 Steht das Gespräch nicht im Terminplan: oben **«Gespräch festhalten»**, den Tag wählen.
 
 ## Festhalten, was war
@@ -42,7 +45,7 @@ Steht das Gespräch nicht im Terminplan: oben **«Gespräch festhalten»**, den 
 Nach der Besprechung, auf der Baustelle oder gleich nach einem Anruf, auch am Telefon:
 
 1. **Erzählen,** getippt oder diktiert, in der eigenen Sprache. Das Office verteilt es auf die Punkte, schreibt Deutsch und nennt, was neu ist: Aufgaben, Klärungen, Fragen, Entscheidungen. Hat jemand anderes das Protokoll geschrieben, seine Datei hineinziehen (PDF, Word oder E-Mail).
-2. **Durchsehen.** Was so nicht in der Mitschrift steht, nennt «Bitte ansehen». «Ändern» öffnet eine Zeile. Was von Hand geändert ist, bleibt, auch wenn neu verteilt wird. Ein Name oder Tag, den niemand genannt hat, bleibt leer.
+2. **Durchsehen.** Was so nicht in der Mitschrift steht, nennt «Bitte ansehen». «Ändern» öffnet eine Zeile. Was von Hand geändert ist, bleibt, auch wenn neu verteilt wird. Ein Name oder Tag, den niemand genannt hat, bleibt leer. Kommt eine Entscheidung später als vorgesehen, steht darunter, was sich im Terminplan verschiebt; «Ins Protokoll» übernimmt den Satz.
 3. **«Festhalten»** schreibt in einem Zug: Entscheidungs-, Klärungs- und Fragenliste, Aufgaben im Planner, den Vorgang im Terminplan. Das Protokoll liegt als PDF im Desktop unter «05 Termine und Protokolle».
 4. Die **Nachricht** ist fertig: was entschieden ist, was wir von ihnen brauchen, was wir übernehmen. Verschickt wird sie im eigenen Programm; am Telefon geht das Protokoll mit «Mit Protokoll teilen» gleich mit.
 

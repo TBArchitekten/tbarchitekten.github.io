@@ -2,7 +2,7 @@
 // Ergebnisse, Protokoll, Nachricht und Einträge; Datenbank, KI-Funktion und Anschlüsse. Alles ist erfunden; nichts ruft die Produktion auf.
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import {createRequire} from 'node:module';
 import * as AI from '../supabase/functions/office-besprechung-ai/core.mjs';
-const require=createRequire(import.meta.url),read=f=>fs.readFileSync(new URL('../'+f,import.meta.url),'utf8'),B=require('../besprechung-kern.js'),C=require('../projekt-check-kern.js'),PB=require('../pdf-blatt.js'),K=require('../projektdokumente-kern.js');
+const require=createRequire(import.meta.url),read=f=>fs.readFileSync(new URL('../'+f,import.meta.url),'utf8'),B=require('../besprechung-kern.js'),C=require('../projekt-check-kern.js'),PB=require('../pdf-blatt.js'),K=require('../projektdokumente-kern.js'),PLANUNG=require('../terminplan-planning.js');
 const VORLAGEN=JSON.parse(read('supabase/seed/terminplan-templates.json')),plan=(ph,id=ph)=>({id,phase:ph,state:structuredClone(VORLAGEN.find(t=>t.phase===ph).state),created_at:'2027-01-01',updated_at:'2027-01-01'});
 const AG={name:'Familie Sommer',rolle:'auftraggeber'},ICH={name:'Erika Beispiel',rolle:'team',person:'u1'},HLS={name:'Lang & Söhne',rolle:'fachplaner',disziplin:'HLS'},z=(id,daten,nr=1)=>({id,nr,daten});
 
@@ -82,6 +82,25 @@ test('Register: Entscheidungen, Klärungen, Fragen und Aufgaben in den Feldern i
   assert.deepEqual(r.aufgaben,[{titel:'Angebot Lärchenschalung einholen',notiz:'Zwei Firmen.\nAus: Entscheidungsbesprechung vom 03.03.2027.',bis:'2027-03-12',wer:'u2'}]);assert.deepEqual([r.erledigt,r.termin,r.punkte.map(p=>[p.karte,p.id,p.done])],[['a1'],{plan:'LPH3',vorgang:'t029'},[['abs','c1',false]]]);assert.equal(B.entscheidet(r),true);
   const f=B.register({...GRUND,mit:[ICH,HLS],punkte:[{id:'f:f1',art:'frage',titel:'Heizlast?',disziplin:'HLS',erg:{status:'geklaert',text:'12 kW'}},{id:'n:1',art:'eigen',titel:'Schallschutz',erg:{status:'offen',text:'prüfen',wer:'Erika',bis:'2027-03-09'}}],neu:[{art:'frage',titel:'Platz für den Speicher?',text:'',wer:'',disziplin:'HLS',bis:''}]},{team});assert.deepEqual(f.fragen[0],{zeile:'f1',daten:{status:'beantwortet',antwort:'12 kW',beantwortet_am:'2027-03-03',beantwortet_von:'Haustechnik'}});assert.deepEqual(f.aufgaben.map(a=>[a.titel,a.wer,a.bis]),[['Schallschutz','u1','2027-03-09']],'der Vorname genügt');assert.equal(B.entscheidet(f),false);assert.equal(f.termin,null);
   for(const [art,l] of [['entscheidungsliste',r.entscheidungen],['klaerungsliste',r.klaerungen],['fragenliste',f.fragen]])for(const q of l)for(const k of Object.keys(q.daten))assert.ok(K.FELDER[art].includes(k),art+': '+k);
+});
+
+// ---------- Was es für den Terminplan heißt ----------
+test('Terminplan: Wie lange eine Entscheidung warten kann, was von ihr abhängt und was ein späterer Tag verschiebt',()=>{
+  const p=[plan('LPH3')],vorher=JSON.stringify(p),r=c=>B.spielraum({plaene:p,code:c,planung:PLANUNG}),f=(code,bis,plaene=p)=>B.folge({plaene,code,bis,planung:PLANUNG});
+  assert.deepEqual([r('M05'),r('M03'),r('M99'),r('')],[{puffer:0,haengtAb:{name:'Abstimmung Entwurfsstand LPH 3',vorher:'2027-03-17',nachher:'2027-03-18'}},{puffer:11,haengtAb:null},null,null]);
+  assert.equal(f('M05','2027-03-12'),'Damit verschiebt sich «Freigabe LPH 3 durch Auftraggeber (vorläufig)» vom 28.05.2027 auf den 08.06.2027.');assert.equal(f('M03','2027-02-26'),'Der Terminplan fängt das auf.');assert.equal(f('M05','2027-03-03'),'','derselbe Tag');assert.equal(f('M05','2027-02-20'),'','früher');assert.equal(f('M11','2027-06-04'),'Das ist zugleich das Ende des Terminplans.');
+  assert.equal(f('M05','2027-03-13'),f('M05','2027-03-15'),'am Samstag heißt am Montag');assert.match(f('M06','2027-04-28',[plan('LPH5')]),/Damit verschiebt sich «Fortgeschriebener Ausführungsstand» vom 07\.06\.2027/,'was nur vielleicht kommt, ist nicht das Ende');
+  const kaputt=plan('LPH3');kaputt.state.tasks[5].dependencies=[{pred:'gibt-es-nicht'}];assert.deepEqual([B.spielraum({plaene:[kaputt],code:'M05',planung:PLANUNG}),f('M05','2027-03-12',[kaputt])],[null,''],'ein unstimmiger Netzplan sagt nichts');assert.equal(JSON.stringify(p),vorher,'nur gelesen');
+  const t=B.tagesordnung({mit:[ICH,AG],listen:LISTEN,datum:'2027-03-03',heute:'2027-02-24',termin}).punkte;assert.deepEqual(t.filter(x=>x.art==='entscheidung').map(x=>x.code),['M05',undefined],'nur, was an einem Meilenstein hängt');
+  const e=(q,punkt)=>B.einladung({...GRUND,punkte:GRUND.punkte.filter(q),haengtAb:{...r('M05').haengtAb,punkt}}).text;assert.match(e(()=>true,'e:e1'),/Ihre Entscheidungen mit\. Von Punkt 1 hängt «Abstimmung Entwurfsstand LPH 3» am 17\.03\.2027 ab\. Fehlt Ihnen/);assert.match(e(p=>p.art!=='entscheidung'||p.id==='e:e1','e:e1'),/Ihre Entscheidung mit\. Davon hängt «Abstimmung/);
+});
+
+// ---------- Aus dem Eingang ----------
+test('Eingang: Was ein Protokoll ist, sagt der Dateiname; eine E-Mail bekommt eine Antwort, kein Protokoll',()=>{
+  for(const n of ['JF_05_Protokoll.pdf','2027-02-22 Besprechungsprotokoll 05.docx','Aktennotiz Ortstermin.pdf','Telefonnotiz.pdf','Bauprotokoll KW 08.pdf'])assert.ok(B.istProtokoll(n),n);for(const n of ['Prüfprotokoll Beton.pdf','Abnahmeprotokoll_Estrich.pdf','Druckprotokoll.pdf','Messprotokoll.pdf','Übergabeprotokoll.pdf','Grundriss EG.pdf','Protokoll.dwg',''])assert.ok(!B.istProtokoll(n),n);
+  const n=B.nachricht({projekt:'Haus am Hang',titel:'E-Mail von Familie Sommer',datum:'2027-02-23',mit:[ICH,AG],ich:'Erika Beispiel',optionen:{vorlage:{nachricht:true}},punkte:[{id:'e:1',art:'entscheidung',titel:'Fassade',optionen:[{id:'A',text:'Holz, Lärche'}],erg:{status:'entschieden',option:'A',text:''}}],neu:[]});
+  assert.match(n.text,/^Guten Tag Familie Sommer,\n\nvielen Dank für Ihre E-Mail vom 23\.02\.2027\. So halten wir es fest:\n\nEntschieden ist:\n– Fassade: Holz, Lärche\n/);assert.doesNotMatch(n.text,/Protokoll/);
+  const betreff=name=>B.nachricht({projekt:'Haus am Hang',titel:'E-Mail',datum:'2027-02-23',mit:[AG],optionen:{vorlage:{nachricht:true,name}},punkte:[],neu:[]}).betreff;assert.deepEqual([betreff('Fassade'),betreff('AW: Fassade'),betreff('')],['AW: Fassade','AW: Fassade','Haus am Hang · E-Mail · 23.02.2027']);
 });
 
 // ---------- Protokolle von anderen ----------
