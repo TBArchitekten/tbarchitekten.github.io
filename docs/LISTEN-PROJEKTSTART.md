@@ -17,10 +17,18 @@ Die Bürovorlagen LPH 3 sind im Office Dokumente des Projekts: Listen und Texte,
 ## Planliste und Terminplan (seit 21.12.2026)
 
 Edgar: das Kürzel nicht von Hand, die Daten der Ausgaben aus den Abgaben des Terminplans.
-- **Kürzel:** ohne eigenen Eintrag die Projektnummer (z. B. «2401»), die **Leistungsphase** die des aktuellen Terminplans der Planung (LPH 1 bis 5). Ein eigenes Kürzel in der Planliste gilt vor, eine eigene Plannummer in der Zeile auch.
+- **Kürzel:** ohne eigenen Eintrag die Projektnummer (z. B. «2701»), die **Leistungsphase** die des aktuellen Terminplans der Planung (LPH 1 bis 5). Gibt es noch keinen Terminplan, steht «(LPH)» in der Nummer, bis die Phase über der Liste gewählt ist; geraten wird nicht. Ein eigenes Kürzel in der Planliste gilt vor, eine eigene Plannummer in der Zeile auch.
 - **Datum einer Ausgabe:** das eingetragene ist das der wirklichen Ausgabe. Ohne Eintrag gilt das des Terminplans, grau: über den verknüpften Vorgang, den Meilenstein («M01») oder die PSP-Nummer der Abgabe («01.03»), die die Aufgabenbibliothek der Phase ihrem Vorgang zuordnet. Verschiebt sich der Termin, wandert das Datum mit.
 - **Ausgegeben** ist eine Ausgabe mit eingetragenem Datum oder wenn ihr Vorgang im Terminplan abgeschlossen ist (Status «Abgeschlossen» oder Ist-Ende; dann gilt das Ist-Ende). Ist das geplante Datum vorbei, steht sie als «überfällig» (Filter «Überfällig», über den Spalten der Planliste «offen»), bis eine Person sie bestätigt: ein Versandnachweis entsteht nie aus einem geplanten Termin, wie im Eingang.
 - Die Spalten «Ausgabe n» der Planliste und das Excel zeigen dieses Datum.
+
+## Zuerst die Planliste, dann der Plankopf (seit 22.12.2026)
+
+1. Die Planliste anlegen: sie gibt jedem Plan seine Nummer, zum Beispiel **2701-2-GR-EG-01** (Projektnummer – Leistungsphase – Planart – Geschoss – laufende Nummer).
+2. Danach in Archicad den Plankopf und die Layoutnamen auf dieselbe Nummer einrichten; das macht man je Projekt einmal.
+3. Beim Export heißt die Datei wie der Plankopf, mit dem Index dahinter: «2701-2-GR-EG-01_VA01.pdf», später «2701-5-GR-EG-01_a.pdf».
+- Pages erkennt daran beim Hochladen den Plan, seine Zeile in der Planliste, den Titel und den Index und zeigt es vorher zum Prüfen. Fehlt der Index, bleibt er leer: er gehört in den Plankopf.
+- Projekte, die vor dem Office begonnen haben, behalten ihre eigene Codierung; Pages liest auch die ältere Schreibweise («GR_EG_001»).
 
 ## Ausgaben aus dem Terminplan anlegen
 

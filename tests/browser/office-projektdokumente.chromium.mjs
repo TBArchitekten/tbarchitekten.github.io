@@ -698,6 +698,14 @@ test('Planliste: Kürzel, Index je Ausgabe; Ausgaben und Verteiler mit Datum und
   await page.waitForFunction(()=>window.__fake.db.office_projektdokumente.find(d=>d.art==='planliste')?.meta?.kuerzel==='TST');
   const plaene=await zeilenVon(page,'planliste');
   assert.equal(await page.locator('td[data-z="'+plaene[2].id+'"][data-k="plannummer"]').textContent(),'TST-3-GR-EG-01');
+  // Die Leistungsphase kommt aus dem Terminplan und lässt sich wählen (22.12.2026); «aus dem Terminplan» nimmt die Wahl zurück.
+  assert.equal(await page.locator('[data-act="lph"] option:checked').textContent(),'3 · aus dem Terminplan');
+  await page.locator('[data-act="lph"]').selectOption('2');
+  await page.waitForFunction(()=>window.__fake.db.office_projektdokumente.find(d=>d.art==='planliste')?.meta?.lph==='2');
+  assert.equal(await page.locator('td[data-z="'+plaene[2].id+'"][data-k="plannummer"]').textContent(),'TST-2-GR-EG-01');
+  await page.locator('[data-act="lph"]').selectOption('');
+  await page.waitForFunction(()=>window.__fake.db.office_projektdokumente.find(d=>d.art==='planliste')?.meta?.lph==='');
+  assert.equal(await page.locator('td[data-z="'+plaene[2].id+'"][data-k="plannummer"]').textContent(),'TST-3-GR-EG-01');
   assert.match(await page.locator('th.pd-t-ausgabe').first().textContent(),/^Ausgabe 104\.12\.$/);
   for(const z of plaene.slice(1,3)){
     await page.locator('td[data-z="'+z.id+'"][data-k="index"]').click();
