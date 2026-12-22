@@ -11,6 +11,7 @@ import path from 'node:path';
 import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
 import * as D from '../fixtures/ort-dienste.mjs';
+import * as A from '../../supabase/functions/office-amtsdaten/core.mjs';
 const root=fileURLToPath(new URL('../../',import.meta.url)),require=createRequire(import.meta.url),K=require('../../machbarkeit-kern.js'),B=require('../../machbarkeit-bild.js');
 const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.json':'application/json'};
 const server=http.createServer((req,res)=>{
@@ -44,18 +45,28 @@ const LESER=`async b=>{(window.__fragen=window.__fragen||[]).push({action:b.acti
   else l.push(z('nutzung','WA',null,'alle','1.1','Allgemeines Wohngebiet (WA)',{wirkung:'pflicht',kurz:'Allgemeines Wohngebiet'}),z('nutzung','Tankstellen und Gartenbaubetriebe',null,'alle','1.1','Tankstellen und Gartenbaubetriebe sind unzulaessig',{wirkung:'verboten',kurz:'Keine Tankstellen, keine Gartenbaubetriebe'}),z('grz','0,4',.4,'alle','1.2','0,4'),z('gfz','0,8',.8,'alle','1.2','0,8'),z('haustyp','nur Einzelhäuser',null,'alle','1.3','nur Einzelhaeuser'),z('wohnungen','höchstens 4',4,'alle','1.3','hoechstens 4 Wohnungen'),z('dachform','Satteldach',null,'alle','2.1','Satteldach'),z('neigung','30 bis 45°',null,'alle','2.1','30 bis 45 Grad'),z('gestaltung','Putz oder Holz',null,'alle','2.2','in Putz oder Holz',{wirkung:'pflicht',kurz:'Fassaden in Putz oder Holz'}),z('gruen','1 Laubbaum je angefangene 500 m²',null,'alle','3.1','ist ein heimischer Laubbaum zu pflanzen',{wirkung:'pflicht',kurz:'Ein heimischer Laubbaum je 500 m²'}));
   return {data:{result:{fenster:b.seiten.some(s=>s.fenster)?[{name:'BF 1',nummer:'1'},{name:'BF 2',nummer:'2'}]:[],festsetzungen:l,ohne_beleg:0}},error:null}}`;
 const PLAN=D.pdf([{bild:D.planBild()},{text:D.TEXTTEIL}]);
-async function seite({db={},fn=LESER,viewport={width:1440,height:1000},adresse='machbarkeit.html?projekt='+P,dienste={}}={}){
+// Ein echter Plan, aber spiegelverkehrt: ein anderer Ort.
+const spiegel=q=>{const d=new Uint8Array(q.d.length);for(let y=0;y<q.h;y++)for(let x=0;x<q.b;x++)for(let k=0;k<3;k++)d[(y*q.b+x)*3+k]=q.d[(y*q.b+q.b-1-x)*3+k];return {...q,d}};
+/* Das Dorf als Land mit eigenem Dienst: Flurstücke, was gilt (plaene), die Dateien dazu (dateien: Adresse → PDF) und was im Netz liegt. */
+function AMT(b,{plaene=null,dateien={},netz=null,weg=false}){
+  if(b.action==='flurstuecke')return weg?{fehler:'service_unavailable'}:{dienst:true,zone:32,quelle:'Kataster: © Probe',flurstuecke:A.flurstueckeAus(A.lies(D.FLST_GML(),'ave:Flurstueck')),nutzung:A.nutzungAus(A.lies(D.NUTZUNG_GML(),'ave:NutzungFlurstueck'))};
+  if(b.action==='plaene')return plaene?{dienst:true,plaene,vollstaendig:false,quelle:'Verzeichnis: Probe',hinweis:'Nicht jede Gemeinde trägt dazu bei.'}:{dienst:true,plaene:[],vollstaendig:false,quelle:'Verzeichnis: Probe',hinweis:'Nicht jede Gemeinde trägt dazu bei.'};
+  if(b.action==='dokument')return dateien[b.url]?{datei:dateien[b.url].toString('base64')}:{fehler:'document_unavailable'};if(b.action==='suche')return netz||{gefunden:[],gemeinde_seite:'',hinweis:''};return {fehler:'invalid_request'};
+}
+async function seite({db={},fn=LESER,viewport={width:1440,height:1000},adresse='machbarkeit.html?projekt='+P,dienste={},amtsdaten={}}={}){
   const ctx=await browser.newContext({viewport,acceptDownloads:true}),page=await ctx.newPage(),fehler=[];page.on('pageerror',e=>fehler.push(e.message));
   await page.clock.setFixedTime(new Date('2026-12-22T09:00:00+01:00'));
   await page.route(/cdn\.jsdelivr\.net/,r=>{const u=new URL(r.request().url()).pathname,js=b=>r.fulfill({contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:b});if(u.includes('@supabase'))return js(fs.readFileSync(new URL('./fixtures/fake-supabase-db.js',import.meta.url),'utf8'));const m=/\/npm\/(three|pdfjs-dist)@[\d.]+\/(.*)$/.exec(u);return m?js(fs.readFileSync(path.join(paket(m[1]),m[2]))):r.abort()});
   await page.route(/supabase\.co|fonts\.(googleapis|gstatic)/,r=>r.abort());const anfragen=await D.haengeAn(page,dienste);
-  await page.addInitScript(({db,fn})=>{window.__db0=db;if(fn)window.__fakeFn={'office-machbarkeit-ai':new Function('body','return ('+fn+')(body)')}},{db:{...grund,...db},fn});
+  // Die Amtsdaten antworten aus Node, mit den Lesern des Servers; eine Unterlage kommt als Blob zurück wie im Betrieb.
+  const amt=[];await page.exposeFunction('__amt',async body=>{amt.push(body);return AMT(body,amtsdaten)});
+  await page.addInitScript(({db,fn})=>{window.__db0=db;window.__fakeFn={'office-amtsdaten':async b=>{const r=await window.__amt(b);if(r.datei){const s=atob(r.datei),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return {data:new Blob([u]),error:null}}return r.fehler?{data:null,error:{message:'x',context:{json:async()=>({error:r.fehler})}}}:{data:{result:r},error:null}},...(fn?{'office-machbarkeit-ai':new Function('body','return ('+fn+')(body)')}:{})}},{db:{...grund,...db},fn});
   await page.goto(`http://localhost:${server.address().port}/${adresse}`);await page.locator('#mb h1').first().waitFor();
-  const t={ctx,page,fehler,anfragen,foto:(n,o={})=>FOTOS?page.screenshot({path:path.join(FOTOS,n+'.png'),...o}):null,db:t=>page.evaluate(t=>window.__db[t]||[],t),gespeichert:()=>page.waitForFunction(()=>!window.TBA_OFFICE_TOOL.pending(),null,{polling:50}),
+  const t={ctx,page,fehler,anfragen,amt,foto:(n,o={})=>FOTOS?page.screenshot({path:path.join(FOTOS,n+'.png'),...o}):null,db:t=>page.evaluate(t=>window.__db[t]||[],t),gespeichert:()=>page.waitForFunction(()=>!window.TBA_OFFICE_TOOL.pending(),null,{polling:50}),
     stand:async()=>{await t.gespeichert();return (await t.db('office_machbarkeiten'))[0].state},reiter:k=>page.click('.mb-reiter [data-reiter="'+k+'"]'),
     // Adresse, Dateien, ein Klick; dann warten, bis das Office fertig ist.
     los:async(adresse,dateien=[])=>{await page.fill('[name=adresse]',adresse);if(dateien.length){const [w]=await Promise.all([page.waitForEvent('filechooser'),page.click('[data-ablage]')]);assert.equal(w.isMultiple(),true);await w.setFiles(dateien)}await page.click('[data-los] .btn-primary')},
-    fertig:()=>page.waitForFunction(()=>{const l=document.querySelector('[data-lauf]');if(l&&/^Fertig/.test(l.innerText.trim()))window.__fertig=l.innerText;return window.__fertig&&document.querySelector('.mb-kacheln')},null,{timeout:120000,polling:100}).then(()=>page.evaluate(()=>window.__fertig))};
+    fertig:()=>page.waitForFunction(()=>{const l=document.querySelector('[data-lauf]');if(l&&/^Fertig/.test(l.innerText.trim()))window.__fertig=l.innerText;return window.__fertig&&document.querySelector('.mb-kacheln')},null,{timeout:120000,polling:100}).catch(async e=>{throw Error(e.message+' · '+await page.evaluate(()=>[document.querySelector('[data-lauf]')?.innerText,document.querySelector('[data-melde]')?.textContent].join(' · ').replace(/\s+/g,' '))+' · '+fehler.join(' | '))}).then(()=>page.evaluate(()=>window.__fertig))};
   return t;
 }
 const BPLAN=[{name:'Bebauungsplan Lindenweg.pdf',mimeType:'application/pdf',buffer:PLAN}],ADRESSE='Lindenweg 7, Tannberg';
@@ -149,6 +160,39 @@ test('Gauben und Balkone: vorschlagen, je Seite ändern, im Modell schieben; das
     // Auf dem Flachdach stehen keine, und das Office sagt es.
     await page.selectOption('[data-k="h.0.form"]','flach');assert.equal(await page.locator('[data-gauben-v]').count(),0);assert.deepEqual(fehler,[]);
   }finally{await t.ctx.close()}
+});
+test('Ohne eigene Unterlage: Das Office fragt das Verzeichnis, lädt den Bebauungsplan in den Desktop und liest ihn; auch in anderen Ländern',async()=>{
+  const url='https://www.tannberg.de/plaene/lindenweg.pdf',p={name:'Am Lindenweg',nummer:'12',art:'Bebauungsplan',gemeinde:'Tannberg',inkraft:'1998-05-04',stand:'inkraft',aenderung:false,dokumente:[{art:'plan',url,beleg:'b'}]},t=await seite({dienste:{weg:/owsproxy/,osm:'Hessen'},amtsdaten:{plaene:[p],dateien:{[url]:PLAN}}}),{page,fehler}=t;
+  try{
+    await t.los(ADRESSE);await t.fertig();const st=await t.stand();assert.equal(st.ort.land,'HE');assert.equal(st.grundlage.land,'HE');assert.deepEqual(st.ort.flst.map(f=>f.nr),['214']);assert.ok(st.flaechen.some(f=>f.art==='strasse'),'die Straße kommt aus der Nutzung');
+    assert.ok(st.einpassung?.treffer>=5,'der Plan liegt auf dem Kataster');assert.ok(st.flaechen.some(f=>f.art==='baufenster'&&f.von==='erkannt'));assert.ok(st.festsetzungen.some(f=>f.art==='gh'&&f.von==='ki'));assert.ok(!st.festsetzungen.some(f=>f.von==='umgebung'));
+    const f=(await t.db('minds_work_files')).at(-1);assert.equal(f.name,'Bebauungsplan Am Lindenweg.pdf');assert.equal(st.planfund.plaene[0].dokumente[0].datei,f.id);assert.deepEqual([...new Set(t.amt.map(b=>b.action))],['flurstuecke','plaene','dokument'],'ohne Suche im Netz');assert.ok(!JSON.stringify(t.amt).includes('Haus am Hang'),'nichts aus dem Projekt geht hinaus');
+    await t.reiter('recht');const x=await page.locator('.mb-tafel').innerText();assert.match(x,/Am Lindenweg\s*Nr\. 12 · in Kraft seit 4\.5\.1998/);assert.match(x,/Plan gelesen/);assert.match(x,/Verzeichnis: Probe/);sauber(await page.locator('.mb-tafel').innerHTML());if(FOTOS)await page.locator('.mb-tafel').screenshot({path:path.join(FOTOS,'mb-plan-gefunden.png')});await t.reiter('grund');assert.match(await page.locator('.mb-tafel').innerText(),/Kataster: © Probe/);assert.equal(await page.inputValue('[data-k="g.land"]'),'HE');assert.deepEqual(fehler,[]);
+  }finally{await t.ctx.close()}
+});
+test('Das Verzeichnis kennt nur den Namen: Das Office sucht bei der Gemeinde und nimmt nur, was auf den Ort passt; sonst sagt es, wen man fragt',async()=>{
+  const gut='https://www.tannberg.de/b12.pdf',fremd='https://www.tannberg.de/anderswo.pdf',p={name:'Am Lindenweg',nummer:'',art:'Bebauungsplan',gemeinde:'Tannberg',inkraft:'',stand:'inkraft',aenderung:false,dokumente:[]},fund=(url,titel)=>({titel,url,art:'plan',rechtskraeftig:null,warum:'Steht auf der Seite der Gemeinde.',datei:'pdf',bytes:1,beleg:'b'}),anderswo=D.pdf([{bild:spiegel(D.planBild())}]);
+  const t=await seite({amtsdaten:{plaene:[p],dateien:{[gut]:PLAN,[fremd]:anderswo},netz:{gefunden:[fund(fremd,'Ein anderer Plan'),fund(gut,'Lindenweg')],gemeinde_seite:'https://www.tannberg.de/bauen',hinweis:''}}}),{page,fehler}=t;
+  try{
+    await t.los(ADRESSE);await t.fertig();const st=await t.stand(),s=t.amt.find(b=>b.action==='suche');assert.deepEqual([s.gemeinde,s.strasse,s.name],['Tannberg','Lindenweg','Am Lindenweg']);assert.ok(st.einpassung?.treffer>=5);const n=(await t.db('minds_work_files')).map(f=>f.name);assert.deepEqual(n,['Bebauungsplan Lindenweg.pdf'],'der fremde Plan kommt nicht in den Desktop');
+    await t.reiter('recht');const x=await page.locator('.mb-tafel').innerText();assert.match(x,/Gelesen: Lindenweg, www\.tannberg\.de/);assert.ok(!x.includes('Ein anderer Plan'),'was nicht hierher gehört, steht nicht mehr da');if(FOTOS)await page.locator('.mb-tafel').screenshot({path:path.join(FOTOS,'mb-plan-netz.png')});assert.deepEqual(fehler,[]);
+  }finally{await t.ctx.close()}
+  const u=await seite({amtsdaten:{plaene:[p],dateien:{[fremd]:anderswo},netz:{gefunden:[fund(fremd,'Ein anderer Plan')],gemeinde_seite:'https://www.tannberg.de/bauen',hinweis:''}}});
+  try{
+    await u.los(ADRESSE);await u.fertig();const st=await u.stand();assert.ok(st.festsetzungen.some(f=>f.von==='umgebung'),'bis dahin nach der Umgebung');await u.reiter('recht');const x=await u.page.locator('.mb-tafel').innerText();assert.match(x,/Ein anderer Plan/);assert.match(x,/passt nicht auf dieses Kataster/);assert.equal((await u.db('minds_work_files')).length,0);assert.match(x,/Gemeinde Tannberg anfragen/);assert.match(await u.page.locator('[data-ergebnis]').innerText(),/vorläufig\s*Der Bebauungsplan «Am Lindenweg» gilt hier und fehlt noch/);assert.ok(!st.festsetzungen.some(f=>/§ 34/.test(f.quelle?.name||'')),'§ 34 gilt dort nicht');const h=decodeURIComponent(await u.page.locator('a[href^="mailto:"]').getAttribute('href'));assert.match(h,/Bebauungsplan «Am Lindenweg»/);assert.match(h,/Flurstück 214/);assert.ok(!/Haus am Hang|2701/.test(h));if(FOTOS){await u.page.locator('.mb-tafel').screenshot({path:path.join(FOTOS,'mb-plan-fehlt.png')});await u.foto('mb-plan-fehlt-seite')}assert.deepEqual(u.fehler,[]);
+  }finally{await u.ctx.close()}
+});
+test('Eigener Plan und Verzeichnis: Was hier auch gilt, steht da und wird mit einem Klick gelesen; ein Plan von anderswo legt sich nicht aufs Kataster',async()=>{
+  const url='https://www.tannberg.de/lindenweg-1.pdf',text=D.pdf([{text:D.TEXTTEIL}]),p=(name,x={})=>({name,nummer:'',art:'Bebauungsplan',gemeinde:'Tannberg',inkraft:'1998-05-04',stand:'inkraft',aenderung:false,dokumente:[],...x}),plaene=[p('Am Lindenweg, 1. Änderung',{inkraft:'2011-02-01',dokumente:[{art:'plan',url,beleg:'b'}]}),p('Am Lindenweg')];
+  const t=await seite({amtsdaten:{plaene,dateien:{[url]:text}}}),{page,fehler}=t;
+  try{
+    await t.los(ADRESSE,[{...BPLAN[0],name:'Bebauungsplan von anderswo.pdf',buffer:D.pdf([{bild:spiegel(D.planBild())}])},...BPLAN]);await t.fertig();let st=await t.stand();assert.equal(st.bild.name,'Bebauungsplan Lindenweg.pdf','der zweite passt');assert.ok(st.einpassung.treffer>=9);assert.deepEqual(t.amt.map(x=>x.action),['plaene'],'nichts geladen, nur gefragt');
+    await t.reiter('grund');assert.match(await page.locator('.mb-tafel').innerText(),/Bebauungsplan von anderswo\.pdf[\s\S]*passt nicht auf dieses Kataster/);await t.reiter('recht');const l=page.locator('.mb-plaene').first();assert.match(await l.innerText(),/1\. Änderung\s*in Kraft seit 1\.2\.2011\s*Noch nicht gelesen/);assert.equal(await l.locator('.mb-fremd').count(),1,'der eigene ist gelesen, auch wenn die Datei anders heißt');
+    await page.locator('[data-lauf]').waitFor({state:'hidden'});await page.evaluate(()=>{window.__fertig='';document.querySelector('[data-lauf]').textContent=''});await page.click('[data-plan-nimm]');await t.fertig();st=await t.stand();assert.ok(st.unterlagen.some(u=>u.name==='Bebauungsplan Am Lindenweg, 1. Änderung.pdf'&&u.gelesen));assert.equal(st.bild.name,'Bebauungsplan Lindenweg.pdf','die Zeichnung bleibt liegen');await t.reiter('recht');assert.match(await page.locator('.mb-plaene').first().innerText(),/1\. Änderung\s*in Kraft seit 1\.2\.2011\s*Plan gelesen/);assert.deepEqual(fehler,[]);
+  }finally{await t.ctx.close()}
+  // Der Dienst des Landes antwortet nicht: Die Karte liegt darunter, und das Office sagt, was zu tun ist.
+  const u=await seite({dienste:{weg:/owsproxy/,osm:'Sachsen'},amtsdaten:{weg:true}});
+  try{await u.los(ADRESSE);await u.page.waitForFunction(()=>/antwortet gerade nicht/.test(document.querySelector('[data-melde]')?.textContent||''),null,{timeout:60000});const st=await u.stand();assert.equal(st.ort.land,'SN');assert.equal(st.flaechen.filter(f=>f.art==='grundstueck').length,0);assert.deepEqual([...new Set(u.amt.map(x=>x.action))],['flurstuecke']);assert.ok(u.amt.length<=2,'höchstens ein zweiter Versuch');assert.equal(u.amt[0].mitte.length,2);assert.ok(u.amt[0].mitte[0]<500000,'Sachsen fragt in Zone 33');assert.deepEqual(u.fehler,[])}finally{await u.ctx.close()}
 });
 test('Bericht: sechs Blätter ohne Lücken und ohne fremde Projekte, DXF und IFC, Fläche in die Angaben',async()=>{
   const t=await seite(),{page,fehler}=t;

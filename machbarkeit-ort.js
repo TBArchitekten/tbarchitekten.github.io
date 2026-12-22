@@ -5,6 +5,7 @@
    · Bayern: ALKIS-Parzellarkarte der Vermessungsverwaltung als Bild, CC BY 4.0. Flurstücke als Vektor gibt Bayern nicht frei; das Office
      liest die Grenze deshalb aus der Karte ab (fünf Zentimeter je Bildpunkt).
    · Ganz Deutschland: Gebäude in 3D (LoD2) und Gelände (DGM5) von Bund und Ländern, basemap.de.
+   · Übrige Länder: ihre offenen Kataster (ALKIS) und die Verzeichnisse der Bebauungspläne über die Funktion office-amtsdaten.
    · Adressen außerhalb Baden-Württembergs: OpenStreetMap (Nominatim), eine Anfrage je Suche.
    Rechnet in ETRS89/UTM 32N, Höhen in DHHN2016. Im Browser window.TBA_MB_ORT, in Node module.exports (Tests, ohne Netz). */
 (function(root){
@@ -19,16 +20,16 @@ const KARTEN=Object.freeze({
 const jahr=()=>new Date().getFullYear(),QUELLE=Object.freeze({
   BW:()=>'Kataster: LGL-BW ('+jahr()+'), dl-de/by-2-0',BY:()=>'Kataster: Bayerische Vermessungsverwaltung – www.geodaten.bayern.de, CC BY 4.0',lod2:()=>'Gebäude und Gelände: © basemap.de / BKG ('+jahr()+'), Datenquellen der Länder',osm:()=>'Adresse: © OpenStreetMap-Mitwirkende'});
 
-// ---------- Koordinaten: geografisch <-> UTM 32N (Krüger-Reihe, auf den Millimeter) ----------
-const a0=6378137,fl=1/298.257222101,n1=fl/(2-fl),n2=n1*n1,n3=n2*n1,A1=a0/(1+n1)*(1+n2/4+n2*n2/64),k0=.9996,L0=9*RAD;
+// ---------- Koordinaten: geografisch <-> UTM, Zone 32 (Vorgabe) oder 33 (Krüger-Reihe, auf den Millimeter) ----------
+const a0=6378137,fl=1/298.257222101,n1=fl/(2-fl),n2=n1*n1,n3=n2*n1,A1=a0/(1+n1)*(1+n2/4+n2*n2/64),k0=.9996;
 const AL=[n1/2-2*n2/3+5*n3/16,13*n2/48-3*n3/5,61*n3/240],BE=[n1/2-2*n2/3+37*n3/96,n2/48+n3/15,17*n3/480],DE=[2*n1-2*n2/3-2*n3,7*n2/3-8*n3/5,56*n3/15];
-function utm(lat,lon){
-  const s=Math.sin(lat*RAD),e=2*Math.sqrt(n1)/(1+n1),t=Math.sinh(Math.atanh(s)-e*Math.atanh(e*s)),l=lon*RAD-L0,x=Math.atan2(t,Math.cos(l)),h=Math.atanh(Math.sin(l)/Math.hypot(1,t));let E=h,N=x;
+function utm(lat,lon,zone=32){
+  const s=Math.sin(lat*RAD),e=2*Math.sqrt(n1)/(1+n1),t=Math.sinh(Math.atanh(s)-e*Math.atanh(e*s)),l=(lon-(zone*6-183))*RAD,x=Math.atan2(t,Math.cos(l)),h=Math.atanh(Math.sin(l)/Math.hypot(1,t));let E=h,N=x;
   AL.forEach((a,i)=>{const j=2*(i+1);E+=a*Math.cos(j*x)*Math.sinh(j*h);N+=a*Math.sin(j*x)*Math.cosh(j*h)});return [500000+k0*A1*E,k0*A1*N];
 }
-function geo(E,N){
+function geo(E,N,zone=32){
   const x=N/(k0*A1),h=(E-500000)/(k0*A1);let x1=x,h1=h;BE.forEach((b,i)=>{const j=2*(i+1);x1-=b*Math.sin(j*x)*Math.cosh(j*h);h1-=b*Math.cos(j*x)*Math.sinh(j*h)});
-  const c=Math.asin(Math.sin(x1)/Math.cosh(h1));let p=c;DE.forEach((d,i)=>{p+=d*Math.sin(2*(i+1)*c)});return [p/RAD,(L0+Math.atan2(Math.sinh(h1),Math.cos(x1)))/RAD];
+  const c=Math.asin(Math.sin(x1)/Math.cosh(h1));let p=c;DE.forEach((d,i)=>{p+=d*Math.sin(2*(i+1)*c)});return [p/RAD,zone*6-183+Math.atan2(Math.sinh(h1),Math.cos(x1))/RAD];
 }
 // Erdmittelpunkt -> geografisch mit Höhe; die Kacheln tragen Höhen über NHN, nicht über dem Ellipsoid.
 const e2=fl*(2-fl);
@@ -69,7 +70,8 @@ async function sucheBW(q){
   }
   return out;
 }
-const LANDKURZ={'Baden-Württemberg':'BW','Bayern':'BY'};
+// Alle sechzehn Länder mit ihrem Kürzel; vier rechnen im Kataster in der östlichen Zone.
+const LANDKURZ=Object.freeze({'Baden-Württemberg':'BW','Bayern':'BY','Berlin':'BE','Brandenburg':'BB','Bremen':'HB','Hamburg':'HH','Hessen':'HE','Mecklenburg-Vorpommern':'MV','Niedersachsen':'NI','Nordrhein-Westfalen':'NW','Rheinland-Pfalz':'RP','Saarland':'SL','Sachsen':'SN','Sachsen-Anhalt':'ST','Schleswig-Holstein':'SH','Thüringen':'TH'}),LAENDER=Object.freeze(Object.fromEntries(Object.entries(LANDKURZ).map(([n,k])=>[k,n]))),ZONE33=new Set(['BE','BB','MV','SN']);
 async function sucheOSM(text){
   const l=await hole(OSM+'?format=jsonv2&addressdetails=1&countrycodes=de&limit=5&q='+encodeURIComponent(text));
   return l.map(x=>{const a=x.address||{},o=a.city||a.town||a.village||a.municipality||a.hamlet||'';return {art:'adresse',osm:true,genau:!!a.house_number,land:LANDKURZ[a.state]||'andere',text:[[a.road,a.house_number].filter(Boolean).join(' '),[a.postcode,o].filter(Boolean).join(' ')].filter(Boolean).join(', ')||x.display_name.split(',').slice(0,3).join(','),ort:o,punkt:utm(Number(x.lat),Number(x.lon))}}).filter((x,i,l)=>l.findIndex(y=>y.text===x.text)===i);
@@ -77,7 +79,7 @@ async function sucheOSM(text){
 async function suche(text){
   const q=zerlege(text);if(!q)return [];if(q.art==='punkt'){const l=landVon(q.lat,q.lon);return [{art:'punkt',land:l,text:q.lat.toFixed(5)+', '+q.lon.toFixed(5),ort:'',punkt:utm(q.lat,q.lon)}]}
   const amt=await sucheBW(q).catch(e=>{console.warn('Kataster BW',e.message);return []});if(amt.length)return amt;
-  if(q.art==='flurstueck')throw Error('Dieses Flurstück steht nicht im offenen Kataster. Bayern gibt Flurstücksnummern nicht frei: Bitte die nächste Adresse eingeben und das Flurstück in der Karte anklicken.');
+  if(q.art==='flurstueck')throw Error('Nach Flurstücksnummern lässt sich nur in Baden-Württemberg suchen. Bitte die nächste Adresse eingeben und das Flurstück im Modell anklicken.');
   return sucheOSM(q.text);
 }
 // Grob, nur für Punkte ohne Adresse: ob das bayerische oder das württembergische Kataster gefragt wird.
@@ -100,6 +102,14 @@ async function katasterBW(punkt,radius){
     gebaeude:g.map(x=>({id:String(x.properties.gml_id||'').slice(-8),art:x.properties.gebaeudefunktion_name||'',p:ring(x.geometry)})).filter(x=>x.p.length>2),
     nutzung:t.flatMap(x=>{const a=nutzungArt(x.properties.objektname);return a?ringe(x.geometry).map(p=>({art:a,name:x.properties.unterart_name||x.properties.objektname,p:kappe(p,b)})).filter(y=>y.p.length>2&&K.flaeche(y.p)>1):[]})
   };
+}
+
+/* Kataster in den übrigen Ländern: über die Funktion office-amtsdaten, weil nicht jeder Dienst einem Browser antwortet. frage(body) stellt die
+   Anfrage und gibt ihr Ergebnis zurück. Vier Länder rechnen in Zone 33; hier kommt alles in Zone 32 an. */
+async function kataster(land,punkt,radius,frage){
+  if(land==='BW')return katasterBW(punkt,radius);if(land==='BY'||!LAENDER[land])return null;const ost=ZONE33.has(land),mitte=ost?utm(...geo(...punkt),33):punkt,um=p=>ost?p.map(q=>utm(...geo(q[0],q[1],33))):p,b=[punkt[0]-radius,punkt[1]-radius,punkt[0]+radius,punkt[1]+radius];
+  const r=await frage({action:'flurstuecke',land,mitte:mitte.map(v=>Math.round(v*1000)/1000),radius});if(!r?.dienst)return null;
+  return {quelle:r.quelle||'',gebaeude:[],flurstuecke:(r.flurstuecke||[]).map(f=>({...f,p:um(f.p)})).filter(f=>f.p.length>2),nutzung:(r.nutzung||[]).flatMap(x=>{const a=nutzungArt(x.name),p=a?kappe(um(x.p),b):[];return p.length>2&&K.flaeche(p)>1?[{art:a,name:x.name,p}]:[]})};
 }
 
 // ---------- Gebäude in 3D (LoD2, basemap.de) ----------
@@ -170,6 +180,6 @@ function ruhig(bild){
   g.putImageData(d,0,0);c.weiss=(p,kasten)=>{const [x0,y0,x1]=kasten,m=c.width/(x1-x0),xs=p.map(a=>a[0]),ys=p.map(a=>a[1]),X0=Math.min(...xs),X1=Math.max(...xs),Y0=Math.min(...ys),Y1=Math.max(...ys);let n=0,w=0;for(let i=1;i<14;i++)for(let k=1;k<14;k++){const a=[X0+(X1-X0)*i/14,Y0+(Y1-Y0)*k/14];let ein=false;for(let u=0,v=p.length-1;u<p.length;v=u++)if((p[u][1]>a[1])!==(p[v][1]>a[1])&&a[0]<(p[v][0]-p[u][0])*(a[1]-p[u][1])/(p[v][1]-p[u][1])+p[u][0])ein=!ein;if(!ein)continue;const px=Math.round((a[0]-x0)*m),py=Math.round(c.height-(a[1]-y0)*m);if(px<0||py<0||px>=c.width||py>=c.height)continue;n++;w+=art[py*c.width+px]}return n?w/n:0};
   return c;
 }
-const api={ruhig,utm,geo,vonErde,zerlege,suche,sucheBW,sucheOSM,landVon,ring,kappe,nutzungArt,katasterBW,liesKachel,umrissAus,mitHoehen,gebaeude3d,gelaende,glaette,hoeheIm,karte,KARTEN,QUELLE,hole};
+const api={ruhig,utm,geo,vonErde,zerlege,suche,sucheBW,sucheOSM,landVon,ring,kappe,nutzungArt,katasterBW,kataster,LAENDER,LANDKURZ,ZONE33,liesKachel,umrissAus,mitHoehen,gebaeude3d,gelaende,glaette,hoeheIm,karte,KARTEN,QUELLE,hole};
 root.TBA_MB_ORT=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

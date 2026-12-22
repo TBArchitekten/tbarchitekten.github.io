@@ -17,6 +17,24 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-22 · Machbarkeit: Flurstücke aller Länder, und das Office sucht den Bebauungsplan selbst · Claude
+- Qué cambió y por qué: Edgar Martínez, 22.12.2026, 18:50 und 19:13: Auch das Übrige kommt dazu, worin andere noch vorn liegen. Nach den Gauben jetzt die beiden letzten Punkte:
+  - **Flurstücke in allen sechzehn Ländern:** Vierzehn fragt die neue Funktion `office-amtsdaten` ab, weil deren Dienste keine Seite im Browser zulassen; Baden-Württemberg und Bayern bleiben, wie sie waren. Straßen kommen aus der Nutzung. Berlin, Brandenburg, Mecklenburg-Vorpommern und Sachsen rechnen in ihrer eigenen Zone und werden umgerechnet.
+  - **Den Bebauungsplan sucht das Office selbst,** wenn keiner dabei liegt: erst im Verzeichnis des Landes (zehn Länder), dann auf den Seiten der Gemeinde. Der Fund kommt in den Desktop des Projekts und wird gelesen wie jede Unterlage.
+  - **Von hier oder von anderswo:** Ein paar Häuser passen immer irgendwo. Das Office legt den Plan deshalb auch gespiegelt auf das Kataster; nur wenn der richtige deutlich besser passt, gilt er. Das prüft jeden Fund aus dem Netz und jeden Plan, den jemand dazulegt. Passt der erste nicht, versucht es den nächsten; bisher blieb es beim ersten.
+  - **Gilt ein Plan und fehlt,** heißt das Ergebnis «vorläufig» und nennt § 34 nicht. Dabei stehen eine fertige E-Mail an die Gemeinde und die Frage für die Klärungsliste. Gilt noch ein zweiter, etwa eine Änderung, steht er als «Noch nicht gelesen» da.
+  - **Was in einem Land niemand beantwortet,** etwa Hochwasser außerhalb von Bayern und Baden-Württemberg, steht jetzt als nicht abgefragt da; vorher fehlte es einfach. Ebenso, dass für vierzehn Länder nur die Musterbauordnung hinterlegt ist.
+- Archivos: `supabase/functions/office-amtsdaten/{core.mjs,index.ts}` (neu), `supabase/config.toml`, `machbarkeit{,-kern,-ort,-erkennen,-unterlage,-umgebung,-projekt}.js`, `machbarkeit.{html,css}`, Tests (`office-amtsdaten.test.mjs` neu), `docs/{MACHBARKEIT,ESTADO}.md`.
+- Base de datos: nichts. Neu im Stand der Studie: `planfund`.
+- Deploy de funciones: `office-amtsdaten` (neu), noch nicht; nach dem Merge.
+- Cómo se probó: Leser an nachgebauten Antworten in der Form jedes Landes, dazu fünf aufgezeichnete Antworten aus einem offenen Projekt, außerhalb des Repos. Die Gegenprobe an einem echten Bebauungsplan und an sechzig erfundenen Dörfern, in keinem hielt sie den Plan für sicher. Browser: Plan aus dem Verzeichnis, Plan aus dem Netz, ein fremder Plan, eine Änderung mit einem Klick, ein Dienst, der nicht antwortet.
+- Quedó pendiente o sin probar: **die Dienste der Länder im Betrieb.** Ihre Adressen stammen aus offenen Projekten und Veröffentlichungen; keine ist von hier aus aufgerufen. Bebauungspläne, die nur als TIFF vorliegen, zeigt das Office an und liest sie noch nicht. Die Bauordnungen der übrigen Länder, Hochwasser und Schutzgebiete dort.
+- Riesgos o decisiones que necesitan a Gari: Jede Suche im Netz kostet einige Cent bei OpenAI; sie läuft nur, wenn das Verzeichnis keine Unterlage hat.
+- Nachtrag: #407 ist seit 19:57 in main.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-22 · Machbarkeit: Gauben und Balkone; Bayerns Giebel richtig · Claude
 - Qué cambió y por qué: Edgar Martínez, 22.12.2026, 18:50: Was dem Werkzeug noch fehlt, kommt dazu, zuerst die Gauben. Jetzt stehen Gauben und Balkone am Haus, und das Office setzt sie selbst:
   - **Gauben** (Flachdach, Schlepp, Giebel) nach dem, was die Bauvorschriften sagen: Neigung, Form, Länge, Stirnhöhe, Abstand zu Giebel und First. Die Suche nimmt sie, wo sie Fläche bringen, und nennt das beste Haus mit und ohne. Nie wird das Dachgeschoss dadurch zum Vollgeschoss, wo das nicht mehr geht.

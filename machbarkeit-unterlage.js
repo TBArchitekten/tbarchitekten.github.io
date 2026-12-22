@@ -59,7 +59,7 @@ let arbeiter=null,nr=0;const wartet=new Map();
 function rechne(was,daten){
   const hier=()=>new Promise((ok,nein)=>setTimeout(()=>{try{ok(was==='fuelle'?E.fuelle(daten.bild,daten.x,daten.y,daten.opt):E.erkenne(daten.bild,daten.opt))}catch(e){nein(e)}},30));
   if(!window.Worker)return hier();
-  try{if(!arbeiter){arbeiter=new Worker('./machbarkeit-erkennen.js?v=1');arbeiter.onmessage=e=>{const w=wartet.get(e.data?.nr);if(!w)return;wartet.delete(e.data.nr);if(e.data.fehler)w.nein(Error(e.data.fehler));else w.ok(e.data.ergebnis)};arbeiter.onerror=()=>{arbeiter=null;const l=[...wartet.values()];wartet.clear();for(const w of l)w.hier().then(w.ok,w.nein)}}
+  try{if(!arbeiter){arbeiter=new Worker('./machbarkeit-erkennen.js?v=2');arbeiter.onmessage=e=>{const w=wartet.get(e.data?.nr);if(!w)return;wartet.delete(e.data.nr);if(e.data.fehler)w.nein(Error(e.data.fehler));else w.ok(e.data.ergebnis)};arbeiter.onerror=()=>{arbeiter=null;const l=[...wartet.values()];wartet.clear();for(const w of l)w.hier().then(w.ok,w.nein)}}
     return new Promise((ok,nein)=>{const n=++nr;wartet.set(n,{ok,nein,hier});arbeiter.postMessage({nr:n,was,...daten})})}catch{return hier()}
 }
 window.TBA_MB_UNTERLAGE={oeffne,planSeite,massstabAus,boegen,jpeg,punkte,rechne};
