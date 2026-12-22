@@ -20,6 +20,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 ### 2026-12-22 · Machbarkeit: viele Vorschriften übersichtlich, Stellplätze gerechnet, erstes Ergebnis früher · Claude
 - Qué cambió y por qué: Ein Lauf im Betrieb mit allen Unterlagen eines Projekts (Bebauungsplan und örtliche Bauvorschriften, 67 und 18 Seiten) brachte in 99 Sekunden 150 Festsetzungen, keine davon zweifelhaft. Dabei fiel auf:
   - **Zu lang:** 64 Zeilen unter «Dach und Gestaltung». Lange Themen stehen jetzt nach Gegenstand geordnet da (Gaupen, Balkone, Einfriedungen …), zugeklappt; vorn steht, womit das Office rechnet. Der Bericht nimmt aus jeder Gruppe das Wichtigste und sagt, dass es eine Auswahl ist.
+  - **Bericht:** Bei vier oder fünf Varianten landete die Auswahl, die daneben stehen soll, auf dem Blatt «Vergleich» und wäre mitgedruckt worden; behoben. Auflagen laufen über drei Spalten, mit Maß; Höhen einheitlich in m ü. NN, die niedrigere Zone beim Namen; Dateinamen lesbar. In der Empfehlung steht das Haus mit seinen Nachbarn da, nicht klein im ganzen Ort. Verbotenes heißt überall «Verbot» («nicht erlaubt: keine Dacheinschnitte» las sich doppelt verneint).
   - **Stellplätze fehlten:** Die Staffel je Wohnungsgröße stand in einer Tabelle mit Fußnote; ihr Wortlaut ließ sich nicht Buchstabe für Buchstabe wiederfinden, und die Zeilen fielen heraus. Der Beleg gilt jetzt, wenn die Wörter in derselben Reihenfolge dastehen, auch über einen Seitenwechsel. Fehlt er, aber die Zahl steht auf der Seite, bleibt die Zeile und das Office fragt nach. Aus der Staffel rechnet es, wie viele Stellplätze ein Entwurf braucht.
   - **Ausnahme statt Grenze:** Bei Vorbauten gewann die letzte Zeile, eine Ausnahme für eingeschossige. Jetzt geht die Grenze vor. «Nur Satteldächer» steht als Pflicht da, nicht als erlaubt.
   - **Warten:** Mit den Höhen aus der Planzeichnung steht schon ein erstes Haus mit Kosten da, während der Textteil noch gelesen wird; die Karten zur Umgebung antworten gleichzeitig. Kleinere Pakete, acht Leser.
@@ -27,7 +28,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Archivos: `machbarkeit.{js,css,html}`, `machbarkeit-{kern,blatt,umgebung}.js`, `supabase/functions/office-machbarkeit-ai/core.mjs`, `supabase/functions/_office/werkzeug-lesen.mjs`, Tests, `docs/MACHBARKEIT.md`, `docs/ESTADO.md`.
 - Base de datos: nichts.
 - Deploy de funciones: `office-machbarkeit-ai` (v5) und `office-werkzeug-lesen` (v6), noch nicht; nach dem Merge. Die Seite kommt auch mit den bisherigen Fassungen zurecht.
-- Cómo se probó: 30 Unit-Tests und 10 Browser-Tests der Machbarkeit; Gruppen und Regeln zusätzlich an den 150 echten Zeilen, außerhalb des Repos.
+- Cómo se probó: 30 Unit-Tests und 10 Browser-Tests der Machbarkeit; Gruppen, Regeln und Blätter zusätzlich an den 150 echten Zeilen, außerhalb des Repos.
 - Quedó pendiente o sin probar: der neue Lauf im Betrieb, danach.
 - Riesgos o decisiones que necesitan a Gari: ninguno.
 - Nachtrag: #402 ist seit 17:23 in main, `office-machbarkeit-ai` v4 seitdem im Betrieb; #403 seit 17:31, im Betrieb angesehen (Vorschläge, Karte, Flurstücke, Luftbild).
