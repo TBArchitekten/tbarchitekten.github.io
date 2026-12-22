@@ -10,7 +10,7 @@
 import { fold, pickByName } from "../_shared/office-tools.mjs";
 import { fassungVon } from "./entscheidung-fassung.mjs";
 
-export const VERSION = 'werkzeug-lesen-5';
+export const VERSION = 'werkzeug-lesen-6';
 export const WERKZEUGE = Object.freeze(['terminplan', 'kostenberechnung', 'kostenvergleich', 'vergabe', 'produkte', 'hersteller',
   'mustermappe', 'pages', 'controlling']);
 export const GRENZEN = Object.freeze({ vorgaenge: 120, positionen: 120, produkte: 80, hersteller: 60, punkte: 60, vergaben: 30,
@@ -38,7 +38,7 @@ function muss(res, was) {
 
 // ---------- Was das Projekt gerade braucht (22.12.2026): Angaben, offene Fragen, Leitidee ----------
 // Steht beim Terminplan dabei, weil jede Planung davon ausgeht. Fehlt eine Tabelle oder das Recht, fehlt nur dieser Teil.
-export async function projektStand(sb, projekt) {
+export async function projektStand(sb, projekt, { suche = '' } = {}) {
   const lies = async q => { try { const r = await q; return r?.error ? [] : [].concat(r?.data ?? []); } catch { return []; } };
   const [an, fr, li, pr, nb, mb] = await Promise.all([
     lies(sb.from('office_projekt_angaben').select('schluessel,wert,stand,fundstelle').eq('project_id', projekt).limit(40)),
@@ -54,16 +54,23 @@ export async function projektStand(sb, projekt) {
     leitidee: li[0] ? kompakt({ satz: s(li[0].satz, 600), saetze: (li[0].saetze || []).map(x => s([x?.text, x?.wo && '(zu sehen: ' + x.wo + ')'].filter(Boolean).join(' '), 480)).filter(Boolean),
       zuletzt_geprueft: pr[0] ? kompakt({ am: tag(pr[0].created_at), anlass: s(pr[0].anlass, 160), antworten: (pr[0].antworten || []).map(a => s([a?.text, { ja: 'ist da', schwaecher: 'ist schwächer geworden', nein: 'ist nicht mehr da' }[a?.ist], a?.notiz].filter(Boolean).join(' · '), 500)) }) : null,
       notizbuch: nb.map(e => kompakt({ art: s(e.art, 12), titel: s(e.titel, 160), text: s(e.text, 400), quelle: s(e.quelle, 160) })) }) : null,
-    machbarkeit: mb[0] ? machbarkeitKurz(mb[0]) : null
+    machbarkeit: mb[0] ? machbarkeitKurz(mb[0], { suche }) : null
   });
 }
 // Die jüngste Machbarkeit: der Ort, was festgesetzt ist (Gelesenes zählt, Entferntes nicht), was in der Umgebung auffällt, und die
-// Varianten mit ihren Zahlen (wie im Werkzeug, gerundet).
-export function machbarkeitKurz(r) {
-  const st = r?.state || {}, name = new Map((Array.isArray(st.flaechen) ? st.flaechen : []).map(f => [f.id, f.name])), rund = n => Number.isFinite(n) ? Math.round(n / 5) * 5 : null, liste = x => Array.isArray(x) ? x : [];
+// Varianten mit ihren Zahlen (wie im Werkzeug, gerundet). Bebauungsplan und örtliche Bauvorschriften haben zusammen schnell 150 Zeilen:
+// Vorn steht, womit gerechnet wird, dann Grenzen und Verbote; mit einem Suchwort kommen die Zeilen, in denen es vorkommt.
+const MASS = ['nutzung', 'grz', 'gfz', 'vollgeschosse', 'th', 'gh', 'wohnungen', 'bauweise', 'haustyp', 'dachform', 'neigung', 'anbau', 'stellplaetze'];
+export function machbarkeitKurz(r, { suche = '', grenze = 30 } = {}) {
+  const st = r?.state || {}, name = new Map((Array.isArray(st.flaechen) ? st.flaechen : []).map(f => [f.id, f.name || (f.art === 'zone' ? 'niedrigere Zone' : '')])), rund = n => Number.isFinite(n) ? Math.round(n / 5) * 5 : null, liste = x => Array.isArray(x) ? x : [];
+  const rang = f => MASS.includes(f.art) ? MASS.indexOf(f.art) + (f.art === 'stellplaetze' && !/(je|pro)\s+wohn/iu.test(s(f.wert, 200)) ? .5 : 0) : 20 + Math.max(0, ['grenze', 'verboten', 'pflicht', 'erlaubt', 'hinweis', ''].indexOf(f.wirkung || '')), alle = liste(st.festsetzungen).filter(f => f && f.stand !== 'verworfen' && f.gilt !== '?').map((f, i) => [f, i]).sort((a, b) => rang(a[0]) - rang(b[0]) || a[1] - b[1]).map(x => x[0]);
+  const zeile = f => s([f.art, f.gilt && f.gilt !== 'alle' ? name.get(f.gilt) : '', { verboten: 'nicht erlaubt:', pflicht: 'Pflicht:', erlaubt: 'erlaubt:' }[f.wirkung] || '', f.wert, f.kurz && !fold(f.wert).includes(fold(f.kurz)) ? '(' + f.kurz + ')' : '', f.quelle?.ziffer && 'Ziffer ' + f.quelle.ziffer].filter(Boolean).join(' '), 260);
+  const ws = woerter(suche), gesucht = ws.length ? alle.filter(f => ws.some(w => fold([f.wert, f.kurz, f.quelle?.zitat].join(' ')).includes(w))) : [];
   const haus = h => kompakt({ name: s(h?.name, 60), masse: [h?.l, h?.b].every(Number.isFinite) ? h.l.toFixed(1) + ' × ' + h.b.toFixed(1) + ' m' : '', dach: s(h?.dach?.form, 12) + (h?.dach?.form === 'flach' ? '' : ' ' + s(h?.dach?.neigung, 6) + '°'), traufe: h?.traufe });
   return kompakt({ titel: s(r.titel, 160), geaendert_am: tag(r.updated_at), ort: s([st.ort?.text, liste(st.ort?.flst).map(x => x?.nr).filter(Boolean).slice(0, 6).join(', ')].filter(Boolean).join(', Flurstück '), 200),
-    festgesetzt: liste(st.festsetzungen).filter(f => f && f.stand !== 'verworfen' && f.gilt !== '?').slice(0, 30).map(f => s([f.art, f.gilt && f.gilt !== 'alle' ? name.get(f.gilt) : '', f.wert, f.quelle?.ziffer && 'Ziffer ' + f.quelle.ziffer].filter(Boolean).join(' '), 200)),
+    festgesetzt: (gesucht.length ? gesucht : alle).slice(0, grenze).map(zeile),
+    weitere_festsetzungen: Math.max(0, alle.length - Math.min(grenze, (gesucht.length ? gesucht : alle).length)) || null,
+    hinweis_festsetzungen: alle.length > grenze ? 'Nicht alle Festsetzungen stehen hier; mit suche (ein Wort, zum Beispiel Gaupen oder Einfriedung) kommen die passenden.' : '',
     zu_pruefen: liste(st.festsetzungen).filter(f => f && f.stand !== 'verworfen' && f.stand !== 'bestaetigt' && (f.gilt === '?' || f.andere)).length || null,
     umgebung: liste(st.umgebung?.punkte).filter(p => p?.stand === 'achtung').slice(0, 8).map(p => s([p.titel, p.satz].filter(Boolean).join(': '), 260)),
     vorschlaege: liste(st.ergebnis?.vorschlaege).slice(0, 5).map((v, i) => kompakt({ nr: i + 1, bgf_m2: rund(v?.k?.bgf), anteil_der_groessten: Number.isFinite(v?.anteil) ? Math.round(v.anteil * 100) + ' %' : '', verbauung_grad: Number.isFinite(v?.k?.verbauung) ? Math.round(v.k.verbauung) : null, haeuser: liste(v?.haeuser).map(haus) })),
@@ -211,8 +218,9 @@ export async function werkzeugLesen(sb, a = {}, deps = {}) {
       .order('phase', { ascending: true }).limit(12), 'terminplan') || [];
     const phase = fold(a?.phase).replace(/\s/gu, '').replace(/^(lph|lp|phase)/u, '');
     const plaene = rows.filter(r => !phase || fold(r.phase).replace(/\s/gu, '').replace(/^(lph|lp|phase)/u, '') === phase);
-    if (!plaene.length) return { ...kopf, status: rows.length ? 'phase_nicht_gefunden' : 'kein_terminplan', phasen: rows.map(r => r.phase) };
-    return { ...kopf, ...(await projektStand(sb, P.id)), plaene: plaene.map(r => terminplanVorgaenge(r, { suche: a?.suche, von: tag(a?.von), bis: tag(a?.bis), nur_offen: a?.nur_offen === true,
+    // Am Anfang eines Projekts gibt es oft noch keinen Terminplan, wohl aber Angaben und eine Machbarkeit.
+    if (!plaene.length) return { ...kopf, status: rows.length ? 'phase_nicht_gefunden' : 'kein_terminplan', phasen: rows.map(r => r.phase), ...(await projektStand(sb, P.id, { suche: a?.suche })) };
+    return { ...kopf, ...(await projektStand(sb, P.id, { suche: a?.suche })), plaene: plaene.map(r => terminplanVorgaenge(r, { suche: a?.suche, von: tag(a?.von), bis: tag(a?.bis), nur_offen: a?.nur_offen === true,
       grenze: Math.max(20, Math.floor(GRENZEN.vorgaenge / plaene.length)) })) };
   }
 

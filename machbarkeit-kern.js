@@ -400,7 +400,7 @@ function fehlendeUnterlagen(state){
 }
 function regelnAus(state){
   // Gelesenes zählt sofort (Edgar Martínez, 22.12.2026: jede Zeile einzeln bestätigen spart keine Zeit); offen heißt: das Office weiß nicht, wofür es gilt.
-  const g=state.grundlage||{},streng=(o,k,n,f)=>{if(o[k]===undefined||f.stand==='bestaetigt'&&!o['_'+k]||!o['_'+k]&&n<o[k])o[k]=n;if(f.stand==='bestaetigt')o['_'+k]=true},r={land:g.land||'BW',nutzung:'',gross:!!g.gross,nord:Number(g.nord)||0,breite:Number(g.breite)||48,blick:g.blick===null||g.blick===undefined||g.blick===''?null:Number(g.blick),licht:Number(g.licht)||2.3,wohnung:Number(g.wohnung)||95,dachform:[],neigung:null,anbau:null},je={},offen=[],nein=[];
+  const g=state.grundlage||{},streng=(o,k,n,f)=>{if(o[k]===undefined||f.stand==='bestaetigt'&&!o['_'+k]||!o['_'+k]&&n<o[k])o[k]=n;if(f.stand==='bestaetigt')o['_'+k]=true},r={land:g.land||'BW',nutzung:'',gross:!!g.gross,nord:Number(g.nord)||0,breite:Number(g.breite)||48,blick:g.blick===null||g.blick===undefined||g.blick===''?null:Number(g.blick),licht:Number(g.licht)||2.3,wohnung:Number(g.wohnung)||95,dachform:[],neigung:null,anbau:null},je={},offen=[],nein=[];let vorbau=-1;
   for(const f of state.festsetzungen||[]){
     if(f.stand==='verworfen')continue;if(f.gilt==='?'){if(RECHNET.includes(f.art))offen.push(f);continue}
     // Höhen über einem Bezugspunkt («6,50 m über Straße») zählen ab dessen Höhe; absolute stehen in m ü. NN.
@@ -410,7 +410,9 @@ function regelnAus(state){
     else if(['th','gh','wohnungen'].includes(f.art)&&n>0)streng(ziel||(je['*']=je['*']||{}),f.art==='wohnungen'?'we':f.art,n,f);
     else if(f.art==='dachform'){if(wirkungVon(f)==='verboten')nein.push(...dachAus(f.wert));else r.dachform=[...new Set([...r.dachform,...dachAus(f.wert)])]}
     else if(f.art==='neigung'){const w=(s(f.wert).match(/\d+(?:[.,]\d+)?/g)||[]).map(z);if(!w.length)continue;const nur=w.length===1,neu={min:nur&&/h(ö|oe)chstens|bis zu|max|≤/i.test(f.wert)?0:w[0],max:nur?/mind|ab\b|≥/i.test(f.wert)?90:w[0]:w[1]};if(!r.neigung||f.stand==='bestaetigt'){r.neigung=neu;continue}const eng={min:Math.max(r.neigung.min,neu.min),max:Math.min(r.neigung.max,neu.max)};if(eng.min<=eng.max)r.neigung=eng}
-    else if(f.art==='anbau'){const t=/(\d+(?:[.,]\d+)?)\s*m\b/.exec(s(f.wert)),a=/(\d+(?:[.,]\d+)?)\s*%/.exec(s(f.wert));r.anbau={tiefe:t?z(t[1]):3,anteil:a?z(a[1])/100:.5}}
+    else if(f.art==='anbau'){
+      // Die Grenze geht der Ausnahme vor: «eingeschossig über die ganze Giebelbreite» gilt nur für diesen einen Fall.
+      const t=/(\d+(?:[.,]\d+)?)\s*m\b/.exec(s(f.wert)),a=/(\d+(?:[.,]\d+)?)\s*%/.exec(s(f.wert)),rang=f.stand==='bestaetigt'?4:(wirkungVon(f)==='erlaubt'?0:2)+(t&&a?1:0);if(wirkungVon(f)==='verboten'||rang<vorbau)continue;vorbau=rang;r.anbau={tiefe:t?z(t[1]):3,anteil:a?z(a[1])/100:.5}}
   }
   // Ein ausdrücklich verbotenes Dach fällt heraus; ist sonst nichts genannt, bleiben die übrigen.
   if(nein.length)r.dachform=(r.dachform.length?r.dachform:['sattel','walm','flach']).filter(d=>!nein.includes(d));
@@ -427,7 +429,7 @@ function zweifel(state){
   const out=new Map(),l=(state.festsetzungen||[]).filter(f=>f.stand!=='verworfen'&&!fremd(state,f)),zahl=f=>z(f.zahl??f.wert),je=new Map(),{feld}=feldAus(state),bez=z(state.grundlage?.bezug)??0;
   for(const f of l){
     if(f.stand==='bestaetigt')continue;if(f.gilt==='?'&&RECHNET.includes(f.art)){out.set(f.id,'Für welches Baufenster gilt das? '+(f.giltText?'Im Plan steht: '+f.giltText+'.':''));continue}
-    if(f.hinweis)out.set(f.id,s(f.hinweis));if(f.andere)out.set(f.id,'Zweimal gelesen, zwei Ergebnisse: '+s(f.wert)+' und '+f.andere+'.');
+    if(f.unbelegt&&(RECHNET.includes(f.art)||f.art==='stellplaetze'))out.set(f.id,'Der Wortlaut steht so nicht auf der Seite; bitte vergleichen.');if(f.hinweis)out.set(f.id,s(f.hinweis));if(f.andere)out.set(f.id,'Zweimal gelesen, zwei Ergebnisse: '+s(f.wert)+' und '+f.andere+'.');
     if(['grz','gfz','vollgeschosse','th','gh','wohnungen'].includes(f.art)&&zaehlt(f)){const n=zahl(f);if(n===null)continue;const k=f.art+'|'+f.gilt;(je.get(k)||je.set(k,[]).get(k)).push(f);
       if(f.art==='grz'&&n>1||f.art==='gfz'&&n>6)out.set(f.id,'Der Wert ist ungewöhnlich hoch.');
       if(['th','gh'].includes(f.art)){const w=n<100&&bez>=100?n+bez:n,b=feld.baufenster.filter(b=>f.gilt==='alle'||b.id===f.gilt||b.zonen.some(q=>q.id===f.gilt));if(n>=100||bez>=100)for(const x of b){const c=mitte(x.p),u=w-gelaendeAn(feld.gelaende,c[0],c[1]);if(gelaendeAn(feld.gelaende,c[0],c[1])>1&&(u<2.2||u>30)){out.set(f.id,'Passt nicht zum Gelände: '+m(u)+' m über dem Boden in '+x.name+'.');break}}else if(n>1&&n<100)out.set(f.id,'Höhe über welchem Punkt? Die Bezugshöhe des Bebauungsplans fehlt.')}
@@ -436,10 +438,47 @@ function zweifel(state){
   for(const l2 of je.values()){const w=[...new Set(l2.map(zahl))];if(w.length>1&&!l2.some(f=>f.stand==='bestaetigt'))for(const f of l2)if(!out.has(f.id))out.set(f.id,'Zwei Angaben: '+w.map(x=>nz(x)).join(' und ')+'. Gerechnet wird mit der strengeren.')}
   return out;
 }
+/* Wie viele Stellplätze die gelesenen Vorschriften je Wohnung verlangen, nach Wohnfläche gestaffelt: [{je,ueber,bis,quelle}]. */
+function stellplatzRegeln(state){
+  const out=[];for(const f of state.festsetzungen||[]){
+    if(f.art!=='stellplaetze'||f.stand==='verworfen'||fremd(state,f)||['verboten','hinweis'].includes(wirkungVon(f)))continue;const t=s(f.wert)+' · '+s(f.kurz)+' · '+s(f.quelle?.zitat);if(!/(je|pro|\/)\s*(wohnung|wohneinheit|we\b)/i.test(t)||/fahrr(a|ä)d|besucher/i.test(s(f.wert)+s(f.kurz)))continue;
+    const n=z(f.zahl)??z((/(\d+(?:[.,]\d+)?)\s*(?:kfz-?\s*)?(?:stellpl\S*\s*)?(?:je|pro|\/)/i.exec(t)||[])[1]);if(!(n>0&&n<=4))continue;const w=s(f.wert)+' '+s(f.kurz)+' '+s(f.quelle?.zitat),spanne2=/(\d+)\s*(?:m²|qm|m2)?\s*(?:bis(?: zu)?|–|-)\s*(\d+)\s*(?:m²|qm|m2)/i.exec(w),q=x=>{const m=x.exec(w);return m?z(m[1]):null};
+    const ueber=q(/(?:über|ab|mehr als|größer als|>)\s*(\d+(?:[.,]\d+)?)\s*(?:m²|qm|m2)/i)??(spanne2?z(spanne2[1]):null),bis=spanne2?z(spanne2[2]):q(/bis\s*(?:zu\s*)?(\d+(?:[.,]\d+)?)\s*(?:m²|qm|m2)/i);if(!out.some(o=>o.je===n&&o.ueber===ueber&&o.bis===bis))out.push({je:n,ueber,bis,quelle:f.quelle||null});
+  }
+  return out.sort((a,b)=>(b.ueber||0)-(a.ueber||0));
+}
+/* Was ein Entwurf danach braucht: je Haus die Wohnungen mal der Zahl für ihre Größe, auf ganze Stellplätze aufgerundet. null: keine Vorschrift gelesen. */
+function stellplaetze(haeuser,r,rst,bfs=[]){
+  if(!rst?.length||!haeuser?.length)return null;let zahl0=0;const teile0=[];for(const h of haeuser){const we=wohnungen(h,r,bfs.find(b=>b.id===h.bf)),gr=wohnflaeche(h,r)/we,x=rst.find(q=>(q.ueber===null||gr>q.ueber)&&(q.bis===null||gr<=q.bis))||(rst.length===1?rst[0]:null);if(!x)return null;zahl0+=Math.ceil(we*x.je-1e-9);teile0.push({name:h.name,we,groesse:gr,je:x.je})}
+  return {zahl:zahl0,teile:teile0,je:[...new Set(teile0.map(t=>t.je))],quelle:rst[0].quelle};
+}
+// Was zuerst zählt: womit gerechnet wird, dann Grenzen und Verbote, zuletzt Hinweise.
+const rangVon=f=>(RECHNET.includes(f.art)&&zaehlt(f)?0:f.art==='stellplaetze'&&/(je|pro|\/)\s*wohnung/i.test(s(f.wert)+s(f.kurz))?1:2)*10+['grenze','verboten','pflicht','erlaubt','hinweis'].indexOf(wirkungVon(f));
 // Auflagen nach Thema, und was sie bewirken: aus dem Wortlaut, wenn die Lesung es nicht sagt.
 const THEMEN=Object.freeze([['Nutzung',['nutzung']],['Größe und Höhe',['grz','gfz','vollgeschosse','th','gh','wohnungen','grundstueck']],['Bauweise',['bauweise','haustyp','abstand','anbau']],['Dach und Gestaltung',['dachform','neigung','firstrichtung','gestaltung']],['Stellplätze und Nebenanlagen',['stellplaetze','tiefgarage','nebenanlagen']],['Grün und Wasser',['gruen','wasser']],['Weiteres',['laerm','rechte','sonstiges']]]);
+/* Wovon eine Auflage handelt. Örtliche Bauvorschriften haben schnell hundert Zeilen; nach Gegenstand geordnet findet man die eine, die man sucht.
+   Es zählt das erste genaue Wort («Traufhöhe des Querhauses»: Querhaus); erst ohne eines davon die weiten: Fassade, Dach, Gelände. */
+const GEGENSTAND=Object.freeze([
+  ['Werbung',/werb(e|ung)|plakat/i],['Einfriedungen und Stützmauern',/einfried|zaun|z(ä|ae)une|hecke|st(ü|ue)tzmauer|sockelmauer|blickdicht/i],['Tiefgarage',/tiefgarage/i],['Garagen und Carports',/garage|carport/i],['Abfall',/abfall|m(ü|ue)ll/i],['Stellplätze',/stellpl(a|ä)tz|zufahrt/i],
+  ['Solaranlagen und Wärmepumpen',/solar(?!deck|zieg)|photovolt|energiemodul|thermiemodul|w(ä|ae)rmepump|generator/i],['Gaupen und Dachfenster',/gau[bp]|dach(fl(ä|ae)chen)?fenster|dach(öffnung|einschnitt)/i],['Balkone und Terrassen',/balkon|loggi|terrasse|br(ü|ue)stung/i],['Querhaus und Vorbauten',/querh|quergiebel|wiederkehr|zwerch|vorbau|erker/i],
+  ['Regenwasser',/niederschlag|regenwasser|versicker|zistern|rigole/i],['Bäume und Pflanzen',/baum(?!at)|b(ä|ae)ume|str(ä|ae)uch|pflanz|begr(ü|ue)n|gr(ü|ue)nfl|wurzel|hausgarten/i],['Boden und Beläge',/versiegel|belag|bel(ä|ae)ge|wasserdurchl|schotter/i],['Außenbeleuchtung',/(?<!selbst)leucht|lichtfarbe|strahl/i],['Nebenanlagen',/nebenanlage|nebengeb|schuppen|gartenlaube/i]
+]),WEIT=Object.freeze([['Fassade',/fassade|wandober|farbe|hellbezug|putz|holz|material/i],['Dach',/d(a|ä)ch|first|trauf|regenrinne|ziegel/i],['Gelände',/gel(ä|ae)nde|aufsch(ü|ue)tt|abgrab/i]]);
+function gegenstand(f){
+  if(f.art==='tiefgarage')return 'Tiefgarage';for(const t of [s(f.kurz),s(f.wert)].filter(Boolean).map(x=>x.split(/[\s,;](?:außer|ausgenommen|mit ausnahme|ausnahme für|sofern|einschließlich)\s/i)[0])){
+    const l=GEGENSTAND.map(([n,r])=>[n,t.search(r)]).filter(x=>x[1]>=0).sort((a,b)=>a[1]-b[1]);if(l.length)return l[0][0];const w=WEIT.find(g=>g[1].test(t));if(w)return w[0]}return 'Allgemein';
+}
+/* Ein langes Thema in Gruppen: vorn, womit das Office rechnet, dann je Gegenstand; Einzelne kommen unter «Allgemein». */
+function gruppen(zeilen){
+  const vorn=zeilen.filter(f=>rangVon(f)<20),je=new Map();for(const f of zeilen)if(!vorn.includes(f)){const g=gegenstand(f);(je.get(g)||je.set(g,[]).get(g)).push(f)}
+  const allein=[...je].filter(([g,l])=>g!=='Allgemein'&&l.length<2);if(je.size>3)for(const [g,l] of allein){je.delete(g);(je.get('Allgemein')||je.set('Allgemein',[]).get('Allgemein')).push(...l)}
+  const l=[...je].map(([name,z2])=>({name,zeilen:z2.sort((a,b)=>rangVon(a)-rangVon(b))})).sort((a,b)=>(a.name==='Allgemein')-(b.name==='Allgemein')||b.zeilen.length-a.zeilen.length);return {vorn,gruppen:l};
+}
+/* Für den Bericht: höchstens n Zeilen eines Themas, aus jeder Gruppe reihum das Wichtigste, damit kein Gegenstand fehlt. */
+function wichtigste(zeilen,n){
+  if(zeilen.length<=n)return zeilen;const g=gruppen(zeilen),out=g.vorn.slice(0,n);for(let i=0;out.length<n&&g.gruppen.some(q=>q.zeilen[i]);i++)for(const q of g.gruppen)if(q.zeilen[i]&&out.length<n)out.push(q.zeilen[i]);return out;
+}
 const WIRKUNG=Object.freeze({verboten:'nicht erlaubt',pflicht:'Pflicht',grenze:'Grenze',erlaubt:'erlaubt',hinweis:'Hinweis'});
-const wirkungVon=f=>WIRKUNG[f.wirkung]&&!(f.wirkung==='hinweis'&&['nutzung','bauweise','haustyp','dachform','firstrichtung'].includes(f.art))?f.wirkung:(t=>/unzul(ä|ae)ssig|nicht (zul(ä|ae)ssig|gestattet|erlaubt)|ausgeschlossen|keine? .*zul|^keine?\b/i.test(t)?'verboten':/h(ö|oe)chstens|maximal|\bmax\b|mindestens|bis zu|≤|≥|nur innerhalb|nur in\b|\d+ ?bis ?\d+/i.test(t)||['grz','gfz','vollgeschosse','th','gh','wohnungen','neigung'].includes(f.art)?'grenze':/muss|m(ü|ue)ssen|verpflicht|(ist|sind) zu\b|herzustellen|zu pflanzen|anzulegen|g(ä|ae)rtnerisch/i.test(t)?'pflicht':/zul(ä|ae)ssig|erlaubt|d(ü|ue)rfen|gestattet/i.test(t)?'erlaubt':['dachform','haustyp','bauweise','nutzung','firstrichtung'].includes(f.art)?'pflicht':'hinweis')(s(f.wert)+' '+s(f.quelle?.zitat));
+const wirkungVon=f=>WIRKUNG[f.wirkung]&&!(f.wirkung==='hinweis'&&['nutzung','bauweise','haustyp','dachform','firstrichtung'].includes(f.art))?f.wirkung==='erlaubt'&&/\bnur\b|ausschlie(ß|ss)lich/i.test(s(f.kurz)||s(f.wert))?'pflicht':f.wirkung:(t=>/unzul(ä|ae)ssig|nicht (zul(ä|ae)ssig|gestattet|erlaubt)|ausgeschlossen|keine? .*zul|^keine?\b/i.test(t)?'verboten':/h(ö|oe)chstens|maximal|\bmax\b|mindestens|bis zu|≤|≥|nur innerhalb|nur in\b|\d+ ?bis ?\d+/i.test(t)||['grz','gfz','vollgeschosse','th','gh','wohnungen','neigung'].includes(f.art)?'grenze':/muss|m(ü|ue)ssen|verpflicht|(ist|sind) zu\b|herzustellen|zu pflanzen|anzulegen|g(ä|ae)rtnerisch/i.test(t)?'pflicht':/zul(ä|ae)ssig|erlaubt|d(ü|ue)rfen|gestattet/i.test(t)?'erlaubt':['dachform','haustyp','bauweise','nutzung','firstrichtung'].includes(f.art)?'pflicht':'hinweis')(s(f.wert)+' '+s(f.quelle?.zitat));
 /* Das Feld für die Rechnung aus den gezeichneten Flächen und dem, was je Baufenster bestätigt ist. */
 function feldAus(state){
   const {regeln,je,offen}=regelnAus(state),fl=state.flaechen||[],alle=je['*']||{},von=a=>fl.filter(f=>f.art===a&&f.p?.length>2);
@@ -505,6 +544,6 @@ function vorgabenAus(state,feld,regeln){
   for(const b of feld.baufenster){const c=mitte(b.p),hoch=gelaendeAn(feld.gelaende,c[0],c[1]);je[b.id]={eg:z(v.eg)??Math.round((hoch+.15)*100)/100,befreiung:z(v.befreiung?.[b.id])||0}}
   return {hoehe:z(v.hoehe)||3,gg:!!v.gg,gelaende:0,schritt:z(v.schritt)||1,tief:z(v.tief)||0,first:v.first==='l'||v.first==='b'?[v.first]:null,anbau:v.anbau&&regeln.anbau?regeln.anbau:null,je};
 }
-const api={unterlageArt,fehlendeZiffern,verweisArt,fehlendeUnterlagen,zaehlt,groesstesRechteck,teileFenster,zweifel,fremd,THEMEN,WIRKUNG,wirkungVon,rasterAn,LEER,normal,fehlt,bereit,vorgabenAus,gelaendeAus,gelaendeAn,einruecken,flaeche,mitte,innen,liegtIn,schneide,teile,gemeinsam,dreiecke,ueberlapp,drehe,rechteck,alsRechteck,wandAus,abstand,amRand,linksherum,LAND,faktor,spanne,steigung,first,istGiebel,ecken,anbauEcken,unten,ebenen,bgf,grundflaeche,rauminhalt,huelle,wandhoehe,tiefe,abstandsflaechen,ueberdeckung,aufGrundstueck,grundVon,ausnutzung,sonne,TAGE,richtung,azimut,richtungsName,koerper,hoeheAn,frei,sonnenstunden,pruefe,wohnungen,wohnflaeche,fensterNach,verbauung,kennzahlen,KRITERIEN,hoechsteTraufe,haeuserIn,einpassen,suche,sucheSchritte,vorschlaege,werten,schritt,warumNicht,laengs,ARTEN,ART,RECHNET,regelnAus,feldAus,befreiungen,DACH,nutzungAus,dachAus,zahlVon:z,rund};
+const api={gegenstand,gruppen,wichtigste,stellplatzRegeln,stellplaetze,rangVon,unterlageArt,fehlendeZiffern,verweisArt,fehlendeUnterlagen,zaehlt,groesstesRechteck,teileFenster,zweifel,fremd,THEMEN,WIRKUNG,wirkungVon,rasterAn,LEER,normal,fehlt,bereit,vorgabenAus,gelaendeAus,gelaendeAn,einruecken,flaeche,mitte,innen,liegtIn,schneide,teile,gemeinsam,dreiecke,ueberlapp,drehe,rechteck,alsRechteck,wandAus,abstand,amRand,linksherum,LAND,faktor,spanne,steigung,first,istGiebel,ecken,anbauEcken,unten,ebenen,bgf,grundflaeche,rauminhalt,huelle,wandhoehe,tiefe,abstandsflaechen,ueberdeckung,aufGrundstueck,grundVon,ausnutzung,sonne,TAGE,richtung,azimut,richtungsName,koerper,hoeheAn,frei,sonnenstunden,pruefe,wohnungen,wohnflaeche,fensterNach,verbauung,kennzahlen,KRITERIEN,hoechsteTraufe,haeuserIn,einpassen,suche,sucheSchritte,vorschlaege,werten,schritt,warumNicht,laengs,ARTEN,ART,RECHNET,regelnAus,feldAus,befreiungen,DACH,nutzungAus,dachAus,zahlVon:z,rund};
 root.TBA_MACHBARKEIT=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

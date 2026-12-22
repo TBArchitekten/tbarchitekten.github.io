@@ -4,7 +4,7 @@
    das Office es selbst: Zitat auf der Seite, Höhen ein zweites Mal ohne die erste Antwort gelesen, Werte gegen das Gelände. Was dabei
    nicht zusammenpasst, zeigt das Werkzeug der Person. */
 export const MODEL = 'gpt-6.1-terra';
-export const VERSION = 'office-machbarkeit-ai-v4';
+export const VERSION = 'office-machbarkeit-ai-v5';
 export const GRENZE = Object.freeze({ seiten: 24, bilder: 8, boegen: 6, zeichenSeite: 9000, zeichen: 90000, bild: 3000000, zeilen: 80, fenster: 24 });
 // Dieselben Arten wie im Werkzeug (machbarkeit-kern.js, ARTEN); ein Test hält sie gleich.
 export const ARTEN = Object.freeze(['nutzung', 'grz', 'gfz', 'vollgeschosse', 'th', 'gh', 'bauweise', 'haustyp', 'wohnungen', 'dachform', 'neigung', 'anbau', 'abstand', 'firstrichtung', 'grundstueck', 'stellplaetze', 'tiefgarage', 'nebenanlagen', 'gruen', 'gestaltung', 'wasser', 'laerm', 'rechte', 'sonstiges']);
@@ -26,7 +26,7 @@ export function anweisungen(fenster, fehlend = []) {
     'Jede Zeile ist genau eine Festsetzung für einen Geltungsbereich. Unterschiedliche Werte je Baufenster oder Teilgebiet sind eigene Zeilen. Nichts erfinden, nichts ableiten, nichts zusammenrechnen; was nur in der Begründung, in Hinweisen, als Empfehlung, in einem Konzept oder in einer Bauvoranfrage steht, gehört nicht dazu.',
     'Vollständig: Zu jeder Nummer, unter der eine eigene Regel steht, gehört mindestens eine Zeile, auch wenn sie das Volumen nicht berührt, etwa Beleuchtung, Beläge oder Artenschutz. ziffern: genau diese Nummern mit ihrer Seite (stelle), keine Überschriften ohne Regel, keine Rechtsgrundlagen, keine Hinweise; ohne Nummern eine leere Liste.',
     'verweise: Unterlagen, auf die diese Seiten als verbindlich verweisen und die nicht unter den Seiten sind, etwa örtliche Bauvorschriften, Stellplatzsatzung, Baumschutzsatzung, Vorhaben- und Erschließungsplan. Keine Gesetze, Verordnungen und Normen, keine Begründung, keine Gutachten; sonst eine leere Liste.',
-    'art: nutzung (Art der baulichen Nutzung), grz, gfz, vollgeschosse (Höchstzahl), th (Traufhöhe), gh (Gebäude- oder Firsthöhe), beide nur mit ihrem Höchstwert (wo gemessen wird und was die Höhe überschreiten darf, ist sonstiges), bauweise, haustyp (Einzelhaus, Doppelhaus, Hausgruppe), wohnungen (Höchstzahl je Wohngebäude), dachform (nur die zulässigen Formen des Hauptdachs), neigung (Dachneigung des Hauptdachs), anbau (Vorbauten, Erker: Tiefe und Anteil an der Wand), abstand (eigene Regeln zu Abstandsflächen), firstrichtung, grundstueck (Mindest- oder Höchstgröße), stellplaetze, tiefgarage, nebenanlagen, gruen, gestaltung, wasser, laerm, rechte, sonstiges. Höhe, Dachform und Neigung von Gauben, Querhäusern, Garagen, Carports und Einfriedungen sind nie th, gh, dachform oder neigung, sondern gestaltung, stellplaetze oder nebenanlagen.',
+    'art: nutzung (Art der baulichen Nutzung), grz, gfz, vollgeschosse (Höchstzahl), th (Traufhöhe), gh (Gebäude- oder Firsthöhe), beide nur mit ihrem Höchstwert (wo gemessen wird und was die Höhe überschreiten darf, ist sonstiges), bauweise, haustyp (Einzelhaus, Doppelhaus, Hausgruppe), wohnungen (Höchstzahl je Wohngebäude), dachform (nur die zulässigen Formen des Hauptdachs), neigung (Dachneigung des Hauptdachs), anbau (Vorbauten, Erker: Tiefe und Anteil an der Wand), abstand (eigene Regeln zu Abstandsflächen), firstrichtung, grundstueck (Mindest- oder Höchstgröße), stellplaetze, tiefgarage, nebenanlagen, gruen, gestaltung, wasser, laerm, rechte, sonstiges. Wie viele Stellplätze je Wohnung gefordert sind, ist je Wohnungsgröße eine eigene Zeile stellplaetze mit dieser Zahl als zahl, zum Beispiel «1,5 je Wohnung über 45 bis 90 m²». Höhe, Dachform und Neigung von Gauben, Querhäusern, Garagen, Carports und Einfriedungen sind nie th, gh, dachform oder neigung, sondern gestaltung, stellplaetze oder nebenanlagen.',
     'wert: kurz und in der Sprache des Plans, mit Einheit, zum Beispiel «0,4», «WA», «414,50 m ü. NN», «Satteldach», «30 bis 50°», «höchstens 3,50 m tief und 60 % der Gebäudelänge». zahl: die eine Zahl, mit der gerechnet wird (GRZ, GFZ, Höhe, Anzahl), sonst null. einheit: «m ü. NN», «m über Gelände», «°», «%» oder leer.',
     'wirkung: erlaubt (ausdrücklich zulässig), pflicht (muss so sein), grenze (ein Höchst- oder Mindestwert), verboten (unzulässig oder ausgeschlossen), hinweis (alles andere). Erlaubt und verboten in einem Satz sind zwei Zeilen. kurz: dieselbe Festsetzung in höchstens zwölf Wörtern, so dass ein Architekt sie ohne den Plan versteht, etwa «Garagen nur innerhalb der Baugrenzen» oder «Keine Ferienwohnungen»; bei reinen Zahlen leer.',
     'gilt_fuer: das Baufenster oder Teilgebiet, wie es im Plan heißt' + (fenster.length ? '; gezeichnet sind: ' + fenster.join(', ') + ' (nimm diese Namen, wenn die Zuordnung eindeutig ist; «Baufenster Nr. 2» ist «BF 2», sobald es so heißt)' : '') + ', sonst «alle».',
@@ -53,16 +53,26 @@ export function teile(seiten, projekt) {
   seiten.forEach((p, i) => { const kopf = '<seite nr="' + (i + 1) + '" quelle="' + p.name.replace(/["<>]/g, '') + ', Seite ' + p.seite + (p.fenster ? '" ausschnitt_um="' + p.fenster.replace(/["<>]/g, '') : '') + '">'; if (p.bild) out.push({ type: 'input_text', text: kopf + ' (Bild folgt)</seite>' }, { type: 'input_image', image_url: p.bild, detail: 'high' }); else out.push({ type: 'input_text', text: kopf + '\n' + p.text + '\n</seite>' }); });
   return out;
 }
-/* Antwort prüfen: bekannte Art, vorhandene Seite, und bei Text das Zitat wörtlich auf dieser Seite. Aus einem Bild lässt sich das nicht
-   prüfen; die Zeile sagt es dann, damit die Person hinsieht. */
+/* Steht das Zitat auf der Seite? Wörtlich, ohne auf Leerzeichen, Trennstriche und Anführungen zu achten; sonst müssen seine Wörter in derselben
+   Reihenfolge dastehen, mit kleinen Lücken: Fußnotenzeichen und Tabellen zerreißen den Text einer PDF. */
+export function steht(text, zitat) {
+  if (zitat.length < 3) return false;if (norm(text).includes(norm(zitat))) return true;
+  const w = t => s(t).toLowerCase().replace(/(\p{L})-\s*\n\s*(\p{L})/gu, '$1$2').match(/\d+(?:[.,]\d+)*|\p{L}+/gu) || [], q = w(zitat), t = w(text);if (q.length < 4) return false;
+  for (let i = 0; i < t.length; i++) { if (t[i] !== q[0] && t[i] !== q[1]) continue;let k = i, n = 0;for (const x of q) { let j = k;while (j < t.length && j < k + 5 && t[j] !== x) j++;if (t[j] === x && j < k + 5) { n++;k = j + 1; } }if (n >= q.length * .85) return true; }
+  return false;
+}
+/* Antwort prüfen: bekannte Art, vorhandene Seite, und bei Text das Zitat auf dieser Seite oder über den Seitenwechsel hinweg. Fehlt der
+   Beleg, stehen aber die Zahlen der Zeile auf der Seite, bleibt sie und sagt es (unbelegt); sonst fällt sie heraus. Aus einem Bild lässt
+   sich das nicht prüfen. */
 export function pruefeAntwort(json, seiten, fenster) {
   const out = [], schon = new Set(), namen = new Map(fenster.map(n => [n.toLowerCase(), n]));let ohne = 0;
   const nummern = (Array.isArray(json?.fenster) ? json.fenster : []).map(x => ({ name: namen.get(kurz(x?.name, 60).toLowerCase()) || '', nummer: kurz(x?.nummer, 6).replace(/^(nr\.?|bf)\s*/i, '') })).filter(x => x.name && x.nummer && seiten.some(p => p.fenster === x.name));
   for (const f of Array.isArray(json?.festsetzungen) ? json.festsetzungen : []) {
     const p = seiten[Number(f?.stelle) - 1], wert = kurz(f?.wert, 300), zitat = kurz(f?.zitat, 240);if (!ARTEN.includes(f?.art) || !p || !wert) continue;
-    const belegt = p.bild ? null : zitat.length >= 3 && norm(p.text).includes(norm(zitat));if (belegt === false) { ohne++; continue; }
+    const danach = seiten.find(q => q.name === p.name && q.seite === p.seite + 1 && q.text), davor = seiten.find(q => q.name === p.name && q.seite === p.seite - 1 && q.text), belegt = p.bild ? null : steht(p.text, zitat) || !!danach && steht(p.text + '\n' + danach.text, zitat) || !!davor && steht(davor.text + '\n' + p.text, zitat);
+    if (belegt === false) { ohne++;const z = wert.match(/\d+(?:[.,]\d+)*/g) || [];if (!z.length || !z.every(x => p.text.includes(x))) continue; }
     const roh = kurz(f.gilt_fuer, 60) || p.fenster || 'alle', zone = /\s*[·,-]?\s*\bZone\b.*$/i.test(roh) && !namen.has(roh.toLowerCase()), gilt = zone ? roh.replace(/\s*[·,-]?\s*\bZone\b.*$/i, '').trim() || p.fenster || 'alle' : roh, ziel = /^alle?$|^gesamt/i.test(gilt) ? 'alle' : namen.get(gilt.toLowerCase()) || gilt, zahl = Number.isFinite(f.zahl) ? f.zahl : null, k = [f.art, ziel.toLowerCase(), zone, zahl ?? wert.toLowerCase()].join('|');if (schon.has(k)) continue;schon.add(k);
-    out.push({ art: f.art, wert, zahl, einheit: kurz(f.einheit, 30), wirkung: WIRKUNGEN.includes(f.wirkung) ? f.wirkung : '', kurz: kurz(f.kurz, 140), gilt: ziel, zone, ziffer: kurz(f.ziffer, 40), quelle: p.name, seite: p.seite, zitat, bild: !!p.bild });
+    out.push({ art: f.art, wert, zahl, einheit: kurz(f.einheit, 30), wirkung: WIRKUNGEN.includes(f.wirkung) ? f.wirkung : '', kurz: kurz(f.kurz, 140), gilt: ziel, zone, ziffer: kurz(f.ziffer, 40), quelle: p.name, seite: p.seite, zitat, bild: !!p.bild, ...(belegt === false ? { unbelegt: true } : {}) });
     if (out.length >= GRENZE.zeilen) break;
   }
   // Womit das Werkzeug prüft, ob etwas fehlt: die Nummern der Seiten und die Unterlagen, auf die sie verweisen.

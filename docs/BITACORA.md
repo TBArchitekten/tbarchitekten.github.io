@@ -17,6 +17,24 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-22 · Machbarkeit: viele Vorschriften übersichtlich, Stellplätze gerechnet, erstes Ergebnis früher · Claude
+- Qué cambió y por qué: Ein Lauf im Betrieb mit allen Unterlagen eines Projekts (Bebauungsplan und örtliche Bauvorschriften, 67 und 18 Seiten) brachte in 99 Sekunden 150 Festsetzungen, keine davon zweifelhaft. Dabei fiel auf:
+  - **Zu lang:** 64 Zeilen unter «Dach und Gestaltung». Lange Themen stehen jetzt nach Gegenstand geordnet da (Gaupen, Balkone, Einfriedungen …), zugeklappt; vorn steht, womit das Office rechnet. Der Bericht nimmt aus jeder Gruppe das Wichtigste und sagt, dass es eine Auswahl ist.
+  - **Stellplätze fehlten:** Die Staffel je Wohnungsgröße stand in einer Tabelle mit Fußnote; ihr Wortlaut ließ sich nicht Buchstabe für Buchstabe wiederfinden, und die Zeilen fielen heraus. Der Beleg gilt jetzt, wenn die Wörter in derselben Reihenfolge dastehen, auch über einen Seitenwechsel. Fehlt er, aber die Zahl steht auf der Seite, bleibt die Zeile und das Office fragt nach. Aus der Staffel rechnet es, wie viele Stellplätze ein Entwurf braucht.
+  - **Ausnahme statt Grenze:** Bei Vorbauten gewann die letzte Zeile, eine Ausnahme für eingeschossige. Jetzt geht die Grenze vor. «Nur Satteldächer» steht als Pflicht da, nicht als erlaubt.
+  - **Warten:** Mit den Höhen aus der Planzeichnung steht schon ein erstes Haus mit Kosten da, während der Textteil noch gelesen wird; die Karten zur Umgebung antworten gleichzeitig. Kleinere Pakete, acht Leser.
+  - **Assistent:** Er bekam die ersten 30 Zeilen, wie sie kamen. Jetzt zuerst, womit gerechnet wird, und mit einem Suchwort die passenden. Er kennt die Studie auch, wenn das Projekt noch keinen Terminplan hat.
+- Archivos: `machbarkeit.{js,css,html}`, `machbarkeit-{kern,blatt,umgebung}.js`, `supabase/functions/office-machbarkeit-ai/core.mjs`, `supabase/functions/_office/werkzeug-lesen.mjs`, Tests, `docs/MACHBARKEIT.md`, `docs/ESTADO.md`.
+- Base de datos: nichts.
+- Deploy de funciones: `office-machbarkeit-ai` (v5) und `office-werkzeug-lesen` (v6), noch nicht; nach dem Merge. Die Seite kommt auch mit den bisherigen Fassungen zurecht.
+- Cómo se probó: 30 Unit-Tests und 10 Browser-Tests der Machbarkeit; Gruppen und Regeln zusätzlich an den 150 echten Zeilen, außerhalb des Repos.
+- Quedó pendiente o sin probar: der neue Lauf im Betrieb, danach.
+- Riesgos o decisiones que necesitan a Gari: ninguno.
+- Nachtrag: #402 ist seit 17:23 in main, `office-machbarkeit-ai` v4 seitdem im Betrieb; #403 seit 17:31, im Betrieb angesehen (Vorschläge, Karte, Flurstücke, Luftbild).
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-22 · Adresse auswählen und auf der Karte sehen · Claude
 - Qué cambió y por qué: Edgar Martínez, 22.12.2026, 17:08: In einem neuen Projekt fehlte bei der Adresse die Stadt; wie auf anderen Seiten soll man eine Adresse auswählen und auf der Karte sehen. Jetzt erscheinen beim Tippen Vorschläge. Nach dem Wählen stehen Postleitzahl, Ort und Bundesland da, und die Karte zeigt das Haus: amtliche Karte, in Bayern auch Flurstücke, dazu das Luftbild, mit Wegen zu Apple Karten und Google Maps. Der Punkt bleibt an der Angabe und führt die Machbarkeit direkt hin.
   - An zwei Stellen: Angaben zum Projekt (neu und später) und Beginn der Machbarkeit. Eine Adresse, die schon dasteht, sucht das Office auf der Karte und schlägt sie vor; übernehmen tut sie die Person.
