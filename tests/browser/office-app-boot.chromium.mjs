@@ -203,6 +203,26 @@ test('Projekte: Nummer und Name bearbeiten',async()=>{
   }finally{await page.close()}
 });
 
+// Mitglieder und Projektleitung in einem Dialog (Edgar Martínez, 22.12.2026); wer leitet, gehört zum Team.
+test('Projekte: die Projektleitung im Dialog «Mitglieder» wählen',async()=>{
+  const {page,errors}=await boot('');
+  try{
+    await page.evaluate(()=>{window.ISABELLA_APP.show('projects');history.replaceState(null,'','#section=projects')});
+    await page.evaluate(()=>document.getElementById('officeToolsManage')?.click());
+    const karte=page.locator('#projectsScreen .office-project-card',{hasText:'Beispielhaus'});
+    await karte.waitFor();assert.match(await karte.locator('.office-project-meta').innerText(),/^Projektleitung: /);
+    await karte.locator('button',{hasText:'Mitglieder'}).click();
+    const form=page.locator('#officeProjectMembersForm');await form.waitFor();
+    for(const x of await form.locator('input[name="colleague"]').all())await x.uncheck();
+    const wahl=form.locator('select[name="leitung"]'),werte=await wahl.locator('option').evaluateAll(l=>l.map(o=>o.value)),jetzt=await wahl.inputValue(),neu=werte.find(w=>w&&w!==jetzt);assert.ok(neu,'jemand zur Wahl');
+    await wahl.selectOption(neu);assert.equal(await form.locator('input[name="colleague"][value="'+neu+'"]').isChecked(),true,'wer leitet, ist im Team');
+    await form.locator('button[type="submit"]').click();
+    await page.waitForFunction(n=>window.__writes.some(w=>w.table==='office_projects'&&w.value?.projektleiter_id===n),neu);
+    assert.ok(await page.evaluate(n=>JSON.stringify(window.__writes.filter(w=>w.table==='office_project_members')).includes(n),neu));
+    assert.deepEqual(errors,[]);
+  }finally{await page.close()}
+});
+
 // Anfragen (29.11.2026): was eine Kollegin über ihren Assistenten von dieser Person will, steht unter «Braucht Sie», mit
 // Absender, Projekt und Text; beantwortet wird direkt auf der Karte, mit der Sitzung der Person. Seit 07.12.2026 (Gari:
 // «Has la C») ist «Braucht Sie» am Desktop ein Panel im Schreibtisch, und Heute führt dorthin; am Telefon bleibt Heute.

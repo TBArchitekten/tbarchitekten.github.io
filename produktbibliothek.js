@@ -971,7 +971,9 @@ async function uebernehmen(form){
 // gespeichert wird erst mit «übernehmen», je Karte mit der Sitzung der Person (RLS wie beim Datenblatt).
 const IMP=window.TBA_PRODUKT_IMPORT;
 const LESER_V2='office-produkt-ai-v2';
-const PDFJS='https://cdn.jsdelivr.net/npm/pdfjs-dist@6.2.108/legacy/build/';
+const PDFJS_ORDNER='https://cdn.jsdelivr.net/npm/pdfjs-dist@6.2.108/',PDFJS=PDFJS_ORDNER+'legacy/build/';
+// Gescannte Seiten legen ihre Schrift als Fax- oder JBIG2-Bild ab; ohne diese Entschlüsseler bleiben sie weiß.
+const PDF_DAZU={wasmUrl:PDFJS_ORDNER+'wasm/',cMapUrl:PDFJS_ORDNER+'cmaps/',cMapPacked:true,standardFontDataUrl:PDFJS_ORDNER+'standard_fonts/',iccUrl:PDFJS_ORDNER+'iccs/'};
 const FOTO_SEITEN_JE_DATEI=6,FOTO_SEITEN_GESAMT=24;
 let pdfjsLaden=null;
 function pdfjs(){
@@ -1062,7 +1064,7 @@ async function rufeLeser(body){
 // Ein PDF für Text und Fotos öffnen; ohne pdf.js liest die KI eine Datei bis 8 MB trotzdem, nur ohne Fotos.
 async function pdfOeffnen(d){
   const lib=await pdfjs();
-  d.pdfTask=lib.getDocument({data:new Uint8Array(await d.file.arrayBuffer())});
+  d.pdfTask=lib.getDocument({data:new Uint8Array(await d.file.arrayBuffer()),...PDF_DAZU});
   d.pdf=await d.pdfTask.promise;
   d.seiten=d.pdf.numPages;
   for(let nr=1;nr<=Math.min(d.pdf.numPages,60);nr++){

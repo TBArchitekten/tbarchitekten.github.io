@@ -56,7 +56,8 @@ function projectCard(project,target){
     const title=document.createElement('h2');title.textContent=project.name;
     const number=document.createElement('span');number.className='office-project-number';number.textContent=project.number;
     const meta=document.createElement('p');meta.className='office-project-meta';
-    meta.textContent='Mitglieder: '+(names.join(' · ')||'Noch keine')+' · '+(project.status==='aktiv'?'Aktiv':'Archiviert')+' · '+related.length+' Terminpläne';
+    const leitung=members.find(m=>m.user_id===project.projektleiter_id)?.display_name||'';
+    meta.textContent=(project.status==='aktiv'||leitung?'Projektleitung: '+(leitung||'noch offen')+' · ':'')+'Mitglieder: '+(names.join(', ')||'noch keine')+' · '+(project.status==='aktiv'?'Aktiv':'Archiviert')+' · '+(related.length===1?'ein Terminplan':related.length+' Terminpläne');
     meta.classList.add('office-project-team-list');
     card.append(number,title,meta);
     const actions=document.createElement('div');actions.className='office-project-actions';
@@ -543,21 +544,32 @@ async function saveTeam(projectId,oldIds,newIds){
   }
   if(errors.length)throw Error('Mitglieder nicht vollständig gespeichert: '+errors.join('; '));
 }
+/* Mitglieder und Projektleitung in einem Dialog (Edgar Martínez, 22.12.2026: die Projektleitung ließ sich nur beim Anlegen wählen).
+   Ändern darf sie, wie in der Datenbank, die Büroleitung oder wer das Projekt leitet; wer leitet, gehört immer zum Team. */
 function manageMembers(project,onSaved=null){
-  const existing=team.filter(x=>x.project_id===project.id).map(x=>x.user_id);
+  const existing=team.filter(x=>x.project_id===project.id).map(x=>x.user_id),leitung=project.projektleiter_id||'',darf=role==='admin'||!!leitung&&leitung===userId;
   window.ISABELLA_APP?.openModal?.('Mitglieder · '+project.name,
     '<form id="officeProjectMembersForm" class="form">'+
+    (darf?'<label>Projektleitung<select name="leitung"><option value="">noch offen</option>'+members.map(m=>'<option value="'+esc(m.user_id)+'"'+(m.user_id===leitung?' selected':'')+'>'+esc(m.display_name)+'</option>').join('')+'</select></label>'
+      :'<p>Projektleitung: '+esc(members.find(m=>m.user_id===leitung)?.display_name||'noch offen')+'</p>')+
     '<p class="small">Mehrere Mitarbeitende können zusammenarbeiten. Dies ist keine Rangliste.</p>'+
     membersMarkup(existing)+
     '<p id="officeProjectMembersError" class="small" role="alert"></p>'+
     '<button type="submit" class="primary">Mitglieder speichern</button></form>');
   const form=document.getElementById('officeProjectMembersForm');
   if(!form)return;
+  const wahl=form.elements.leitung,haken=id=>[...form.querySelectorAll('input[name="colleague"]')].find(x=>x.value===id);
+  if(wahl)wahl.onchange=()=>{const x=haken(wahl.value);if(x)x.checked=true};
   form.onsubmit=async e=>{
     e.preventDefault();const b=form.querySelector('[type="submit"]');b.disabled=true;
     try{
-      const chosen=[...form.querySelectorAll('input[name="colleague"]:checked')].map(x=>x.value);
+      const chosen=[...form.querySelectorAll('input[name="colleague"]:checked')].map(x=>x.value),neu=wahl?wahl.value:leitung;
+      if(neu&&!chosen.includes(neu))chosen.push(neu);
       await saveTeam(project.id,existing,chosen);
+      if(neu!==leitung){
+        const {data,error}=await sb().from('office_projects').update({projektleiter_id:neu||null}).eq('id',project.id).select('id').maybeSingle();
+        if(error||!data?.id)throw Error('Die Projektleitung ist nicht gespeichert'+(error?.message?': '+error.message:': keine Berechtigung.'));
+      }
       window.ISABELLA_APP?.closeModal?.();
       await refresh();
       onSaved?.();

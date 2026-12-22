@@ -17,6 +17,21 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-22 · Projektleitung im Dialog «Mitglieder»; gescannte PDF in Listen und Produktbibliothek · Claude
+- Qué cambió y por qué:
+  - Edgar Martínez, 22.12.2026, 17:03: In einem neuen Projekt ließ sich eine Kollegin nicht als Projektleitung eintragen. Wählen konnte man sie nur beim Anlegen. Jetzt steht sie oben im Dialog «Mitglieder» (Projekte → Projekt); ändern darf sie, wie in der Datenbank, die Büroleitung oder wer das Projekt leitet. Wer leitet, kommt von selbst ins Team. Die Karte des Projekts nennt die Projektleitung.
+  - Gescannte Seiten in PDF blieben beim Übernehmen in die Mustermappe und beim Einlesen in die Produktbibliothek weiß, wenn die Schrift als Fax- oder JBIG2-Bild liegt: pdf.js braucht dafür eigene Entschlüsseler. Gefunden an der Machbarkeit; Pages ist nicht betroffen (ältere Fassung, sie bringt sie mit).
+- Archivos: `app/office-projects.js`, `app/index.html`, `projektdokumente.{js,html}`, `produktbibliothek.{js,html}`, `tests/office-produkt-import.test.mjs`, `tests/browser/office-app-boot.chromium.mjs`, zwei Tests mit der neuen Fassung.
+- Base de datos: keine Migration. In zwei Projekten Projektleitung und Team nach Angabe von Edgar Martínez eingetragen.
+- Deploy de funciones: ninguno.
+- Cómo se probó: Unit-Tests; Browser `office-app-boot` (Projektleitung wählen, kommt ins Team).
+- Quedó pendiente o sin probar: eine echte gescannte PDF in der Mustermappe.
+- Riesgos o decisiones que necesitan a Gari: ninguno.
+- Nachtrag: #400 (Machbarkeit neu) ist seit 16:52 in main; `office-machbarkeit-ai` und `office-werkzeug-lesen` danach am 22.12.2026 bereitgestellt, die Seiten mit main verglichen. Der erste ganze Lauf im Betrieb ging durch.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-22 · Machbarkeit neu: Adresse und Bebauungsplan, den Rest macht das Office · Claude
 - Qué cambió y por qué: Edgar Martínez, 22.12.2026, 15:29: «lo más conveniente sería que yo solo ponga la dirección y si tengo el B-plan que suba ese documento y listo, todo lo demás se hace solo. después yo corrijo.» Das Werkzeug ist dafür neu gebaut, nach einem gründlichen Blick auf das, was andere Werkzeuge dieser Art können.
   - **Ort:** Adresse oder Flurstück gibt Grundstück, Nachbarn, Straßen und Gelände in 3D, aus amtlichen offenen Diensten. In Bayern, wo es Flurstücke nur als Karte gibt, liest das Office die Grenze aus der Karte. Ist das Flurstück nicht sicher, fragt es, statt zu raten.
