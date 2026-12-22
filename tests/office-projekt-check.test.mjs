@@ -118,12 +118,15 @@ test('Server: neun Monate beim Versorger werden Erkenntnis im Muster, Frage und 
   const st=structuredClone(muster('LPH8').state),v=st.tasks.find(t=>t.id===m.id);v.start='2027-06-01';v.end='2027-08-24';v.durationAT=60;
   const d=datenbank(grund({office_terminplan_instances:[{id:'bz2',project_id:'p2',phase:'LPH8',is_archived:false,created_at:'2027-01-01',updated_at:'2027-01-01',state:{...st,project:{...st.project,entwurf:true}}}],
     minds_work_source_segments:[{id:'s9',project_id:'p1',file_id:'f2',locator:{page:1},content:'Hinweis: Für einen neuen Stromanschluss nennt der Netzbetreiber derzeit rund neun Monate Wartezeit.',created_at:'2027-01-19T10:00:00Z'}]}));
-  const vorher=JSON.stringify(d.db.office_terminplan_templates),rufe=async a=>a.aufgabe==='dauern'?{funde:[{vorgang:m.key,stelle:1,zitat:'nennt der Netzbetreiber derzeit rund neun Monate Wartezeit',dauer_text:'neun Monate',arbeitstage:189,satz:'Der Netzbetreiber nennt für einen neuen Stromanschluss rund neun Monate.'}]}:{antworten:[]};
+  const vorher=JSON.stringify(d.db.office_terminplan_templates),rufe=async a=>a.aufgabe==='dauern'?{funde:[{vorgang:m.key,stelle:1,zitat:'nennt der Netzbetreiber derzeit rund neun Monate Wartezeit',nennt:'versorger',dauer_text:'neun Monate',arbeitstage:189,satz:'Der Netzbetreiber nennt für einen neuen Stromanschluss rund neun Monate.'}]}:{antworten:[]};
   const r=await lauf(d,rufe);assert.deepEqual(r.fehler,[]);
   const e=d.db.office_muster_erkenntnisse;assert.equal(e.length,1);assert.match(e[0].befund,/neun Monate/);assert.equal(e[0].status??'offen','offen');assert.equal(JSON.stringify(d.db.office_terminplan_templates),vorher,'das Muster ändert sich nie von selbst');
   const f=d.db.office_projekt_fragen.find(f=>f.schluessel.startsWith('dauer:'));assert.equal(f.project_id,'p2');assert.match(f.text,/In 2701 Haus am Hang: .*neun Monate.*Hier sind 60 Arbeitstage angenommen, ab 01\.06\.2027/);
   const h=d.db.office_abgleich_hinweise;assert.equal(h.length,1);assert.match(h[0].schluessel,/^[0-9a-f]{40}$/);assert.equal(h[0].project_id,'p2');
-  await lauf(d,rufe);assert.equal(d.db.office_muster_erkenntnisse.length,1);assert.equal(d.db.office_abgleich_hinweise.length,1);
+  // Das Projekt, in dem es steht, hat noch keinen Terminplan für den Bau: es fragt trotzdem, und aus der Antwort wird eine Aufgabe.
+  const l=d.db.office_projekt_fragen.find(f=>f.schluessel.startsWith('lang:'));assert.equal(l.project_id,'p1');assert.match(l.text,/neun Monate\. Das Muster rechnet mit \d+ Arbeitstagen\. Im Terminplan dieses Projekts steht dafür noch nichts/);assert.match(l.bezug.aufgabe,/: früh anfragen$/);assert.equal(l.bezug.antworten[0][0],'niemand');
+  await lauf(d,rufe);assert.equal(d.db.office_muster_erkenntnisse.length,1);assert.equal(d.db.office_abgleich_hinweise.length,1);assert.equal(l.status,'offen');
+  d.db.office_terminplan_instances.push({id:'bz1',project_id:'p1',phase:'LPH8',is_archived:false,created_at:'2027-01-01',updated_at:'2027-01-01',state:structuredClone(st)});await lauf(d,rufe);assert.equal(l.status,'erledigt','sobald der Vorgang im Terminplan steht, übernimmt der Hinweis dort');
   // Beantwortet: der Hinweis im Chat endet.
   f.status='beantwortet';d.db.office_abgleich_hinweise[0].status='offen';await lauf(d,rufe);assert.equal(d.db.office_abgleich_hinweise[0].status,'erledigt');
 });
@@ -162,9 +165,26 @@ test('Server: viele Fragen gehen in Teilen ans Modell, die Stellen je Teil neu g
   const kaputt=async()=>{rufe++;throw new Error('modell_unvollstaendig max_output_tokens')},um=h=>lauf(k,kaputt,{eilig:true,c:{jetzt:'2027-01-20T'+String(h).padStart(2,'0')+':00:00Z'}});
   for(const h of [6,7,8,9,10,11])await um(h);assert.equal(rufe,3,'nicht den ganzen Tag');k.db.minds_work_source_text_receipts.push({project_id:'p1',created_at:'2027-01-20T11:30:00Z'});await um(12);assert.equal(rufe,4);
 });
+test('Server: eine Erkenntnis ist nur, was von außen kommt und wirklich abweicht; der eigene Terminplan zählt nicht',()=>{
+  const m=[{key:'LPH3:a',id:'a',phase:'LPH3',name:'Prüfung',at:5},{key:'LPH8:b',id:'b',phase:'LPH8',name:'Anschluss',at:60}],p=[{text:'Die Prüfung dauert zwei Arbeitstage. Der Versorger nennt neun Monate Vorlauf.'}],f=o=>S.pruefeDauern({funde:[{vorgang:'LPH8:b',stelle:1,zitat:'Der Versorger nennt neun Monate Vorlauf',nennt:'versorger',dauer_text:'neun Monate',arbeitstage:189,satz:'x',...o}]},m,p).length;
+  assert.equal(f({}),1);for(const nennt of ['eigener_terminplan','vertrag_oder_angebot','unklar',undefined])assert.equal(f({nennt}),0,String(nennt));
+  assert.equal(f({vorgang:'LPH3:a',zitat:'Die Prüfung dauert zwei Arbeitstage',arbeitstage:2,nennt:'tatsaechlich_gebraucht'}),0,'drei Tage Unterschied sind keine Nachricht');assert.equal(f({arbeitstage:70}),0);assert.equal(f({zitat:'Der Versorger nennt zehn Monate'}),0);
+});
+test('Server: was es nur zum Teil gefunden hat, ergänzt es aus späteren Unterlagen; was eine Person eingetragen hat, bleibt',async()=>{
+  const seg=(id,text,am)=>({id,project_id:'p1',file_id:'f1',locator:{page:1},content:text,created_at:am}),leer=Object.fromEntries(Object.keys(S.SCHEMA_ANTWORTEN.properties.antworten.items.properties.werte.properties).map(k=>[k,['fachplaner','beauftragt'].includes(k)?[]:null]));
+  const d=datenbank(grund({office_terminplan_instances:[],minds_work_source_segments:[seg('s1','Der Neubau braucht einen eigenen Anschluss.','2027-01-18T10:00:00Z')]}));
+  const antwort=(satz,w)=>async a=>{if(a.aufgabe==='dauern')return {funde:[]};const n=Number((a.eingabe.match(/^(\d+)\. .*\[Angabe aufgabe\]/m)||[])[1]),st=[...a.eingabe.matchAll(/<stelle nr="(\d+)"[^>]*>\n([\s\S]*?)\n<\/stelle>/g)].find(x=>x[2].includes(satz));return {antworten:n&&st?[{frage:n,beantwortet:true,antwort:'x',stelle:Number(st[1]),zitat:satz,werte:{...leer,...w}}]:[]}};
+  await lauf(d,antwort('Der Neubau braucht einen eigenen Anschluss',{massnahme:'neubau'}));const an=()=>d.db.office_projekt_angaben.find(a=>a.schluessel==='aufgabe'),q=()=>d.db.office_projekt_fragen.find(f=>f.schluessel==='angabe:aufgabe');assert.deepEqual(an().wert,{massnahme:'neubau'});assert.equal(q().status,'beantwortet');
+  let rufe=0;await lauf(d,async()=>{rufe++;return {antworten:[],funde:[]}},{c:{jetzt:'2027-01-21T06:00:00Z'}});assert.equal(rufe,0,'ohne neuen Text kein Aufruf');
+  d.db.minds_work_source_segments.push(seg('s2','Umbau und Neubau einer Villa mit 620 m² BGF.','2027-01-22T10:00:00Z'));await lauf(d,antwort('Neubau einer Villa mit 620 m² BGF',{massnahme:'umbau',nutzung:'villa',bgf:620}),{c:{jetzt:'2027-01-23T06:00:00Z'}});
+  assert.deepEqual(an().wert,{massnahme:'neubau',nutzung:'villa',bgf:620},'ergänzt, nichts überschrieben');assert.match(q().antwort,/620/);assert.equal(q().belege.length,2);assert.equal(q().status,'beantwortet');
+});
 test('Server: beim ersten Mal zählt auch, was schon lange im Wissen steht, an jeder Stelle eines langen Beitrags',async()=>{
   const lang='Lieferzeit der Fenster 12 Wochen. '+'x '.repeat(900)+'Der Netzbetreiber nennt neun Monate Wartezeit für den Anschluss.';
-  assert.equal(S.ausschnitte(lang,['wochen','monate','lieferzeit','wartezeit']).length,2);assert.match(S.ausschnitte(lang,['wochen','monate','wartezeit'])[1],/neun Monate Wartezeit/);assert.deepEqual(S.ausschnitte('nichts',['wochen']),[]);
+  assert.equal(S.dauerStellen(lang).length,2);assert.match(S.dauerStellen(lang)[1],/neun Monate Wartezeit/);assert.deepEqual(S.dauerStellen('Die nächsten Wochen und 2027 sagen nichts.'),[]);
+  // Hinter vielen Bindefristen steht die eine Stelle, auf die es ankommt.
+  const viele=Array.from({length:14},(_,i)=>'Angebot '+i+': Bindefrist sechs Wochen. '+'y '.repeat(340)).join('')+'Der Versorger bearbeitet Neuanmeldungen derzeit mit rd. neun Monaten Vorlauf.';assert.equal(S.dauerStellen(viele).length,8);assert.match(S.dauerStellen(viele).at(-1),/rd\. neun Monaten Vorlauf/);
+  for(const x of ['12 Wochen','zwei bis drei Monate','einer Woche','4-wöchig'.replace('-wöchig',' Wochen'),'20 Arbeitstagen','sechs–acht Wochen'])assert.equal(S.dauerStellen('Das dauert '+x+'.').length,1,x);
   const d=datenbank(grund({office_wissen_beitraege:[...Array.from({length:6},(_,i)=>({id:'w'+i,project_id:'p1',titel:'Neues '+i,inhalt:'Sechs Wochen.',created_at:'2027-01-1'+i+'T10:00:00Z'})),{id:'alt',project_id:'p1',titel:'Angebot',inhalt:lang,created_at:'2026-11-01T10:00:00Z'}]}));
   const texte=[];await lauf(d,async a=>{if(a.aufgabe==='dauern')texte.push(a.eingabe);return a.aufgabe==='dauern'?{funde:[]}:{antworten:[]}});assert.ok(texte.join('').includes('neun Monate Wartezeit'),'der alte Beitrag ist dabei');
 });

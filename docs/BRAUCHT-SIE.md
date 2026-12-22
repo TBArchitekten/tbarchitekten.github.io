@@ -22,7 +22,7 @@ Liegt die Antwort in einem Dokument auf dem Desktop oder im Projektwissen, träg
 
 ## Hinweise zwischen Projekten
 
-Nennt eine Unterlage eine Dauer, die deutlich von der Annahme des Musters abweicht (zum Beispiel neun Monate für einen Netzanschluss), passiert dreierlei: Projekte, die denselben Vorgang noch vor sich haben, bekommen eine Frage. Der Assistent kennt den Hinweis im Chat. Und beim Muster steht eine **Erkenntnis** (Werkzeuge → Terminplan → «Erkenntnisse aus den Projekten»). Ein Admin entscheidet dort einzeln: «Ins Muster» oder «Bleibt Einzelfall». Muster und Terminpläne ändern sich nie von selbst.
+Nennt eine Unterlage eine Dauer, die deutlich von der Annahme des Musters abweicht (zum Beispiel neun Monate für einen Netzanschluss), passiert dreierlei: Projekte, die denselben Vorgang noch vor sich haben, bekommen eine Frage; das Projekt, in dem es steht, auch dann, wenn sein Terminplan den Vorgang noch gar nicht kennt. Der Assistent kennt den Hinweis im Chat. Und beim Muster steht eine **Erkenntnis** (Werkzeuge → Terminplan → «Erkenntnisse aus den Projekten»). Ein Admin entscheidet dort einzeln: «Ins Muster» oder «Bleibt Einzelfall». Muster und Terminpläne ändern sich nie von selbst. Es zählt nur, was jemand von außen nennt oder was ein Schritt wirklich gebraucht hat, ab fünf Arbeitstagen Unterschied; der eigene Terminplan, Bindefristen und Zahlungsfristen nicht.
 
 ## Mitteilung
 

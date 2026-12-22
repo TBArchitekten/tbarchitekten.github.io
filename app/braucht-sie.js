@@ -70,10 +70,10 @@ function binden(root,ctx){
   }
   // «Noch niemand»: daraus wird eine Aufgabe im Planner, fällig in zwei Wochen.
   async function aufgabe(x){
-    const bis=plus(ctx.heute,14),titel=x.titel.replace(/\?$/,'').replace(/^(Ist|Sind|Gibt es|Soll|Stehen)\s+/,'').replace(/^./,c=>c.toUpperCase())+': klären';
+    const bis=plus(ctx.heute,14),titel=x.bezug?.aufgabe||x.titel.replace(/\?$/,'').replace(/^(Ist|Sind|Gibt es|Soll|Stehen)\s+/,'').replace(/^./,c=>c.toUpperCase())+': klären';
     const r=await sb.from('isabella_tasks').insert({client_key:'frage:'+pid+':'+x.schluessel,project_id:pid,title:titel.slice(0,200),notes:[x.warum].filter(Boolean).join('\n'),due_date:bis,start_date:ctx.heute,work_status:'not_started',priority:'medium',metadata:{source:'projekt-check',frage:x.schluessel}}).select('id');
     if(r.error&&!/23505/.test(String(r.error.code))){ctx.meldung('Die Aufgabe ließ sich nicht anlegen: '+r.error.message);return}
-    await fertig(x,{status:'beantwortet',antwort:'Noch niemand; als Aufgabe angelegt, fällig am '+d(bis)+'.'},'Aufgabe «'+titel+'» angelegt, fällig am '+d(bis)+'.');
+    await fertig(x,{status:'beantwortet',antwort:(x.bezug?.aufgabe?'Als':'Noch niemand; als')+' Aufgabe angelegt, fällig am '+d(bis)+'.'},'Aufgabe «'+titel+'» angelegt, fällig am '+d(bis)+'.');
   }
   root.addEventListener('click',async e=>{
     const b=e.target.closest('button');if(!b)return;
