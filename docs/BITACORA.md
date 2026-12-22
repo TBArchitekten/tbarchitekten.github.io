@@ -30,7 +30,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (neu `tests/office-projekt-check.test.mjs`, 16 Fälle); Browser `office-braucht-sie` (7) und `office-terminplan-festlegen` (2) mit erfundenen Projekten, dazu 16 vorhandene Browser-Dateien; im CI derselbe Lauf gegen das echte Schema (`tests/local/office-projekt-check.local.mjs`). Nur lesend mit Kopien der drei echten Terminpläne gerechnet: je Projekt ein bis drei Fragen, die passen.
 - Quedó pendiente o sin probar: der erste Lauf mit echten Unterlagen (zuerst mit `{probe:true}`); Kosten gegen Vorgabe rechnet erst mit, wenn die Summe der Kostenberechnung dazukommt.
 - Riesgos o decisiones que necesitan a Gari: die laufenden Terminpläne stehen als «Vorschlag», bis jemand sie festlegt.
-- PR: (siehe Merge)
+- PR: #391
 
 ---
 
