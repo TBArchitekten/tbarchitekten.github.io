@@ -27,7 +27,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: Unit-Tests; Browser mit nachgebauten Diensten (Vorschläge, Pfeiltasten, Verknüpfung lösen, Ausfall des Amts); der echte Dienst im Browser an mehreren Adressen.
 - Quedó pendiente o sin probar: auf einem echten iPhone.
 - Riesgos o decisiones que necesitan a Gari: der Suchdienst von OpenStreetMap ist kostenlos und ohne Gewähr; antwortet er nicht, tippt man die Adresse wie bisher.
-- PR: (siehe Merge)
+- PR: #403
 
 ---
 
