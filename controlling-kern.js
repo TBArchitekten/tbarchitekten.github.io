@@ -40,14 +40,24 @@ function honorarAnteil(netto,nkProzent){return r2(zahl(netto)/(1+zahl(nkProzent)
 // Prozent = Netto; zzgl. MwSt = Brutto; jeder Schritt auf Cent gerundet. Ausgang ist, was eingetragen wurde: der Abschlag,
 // das Netto oder das Brutto; der Rest folgt daraus. Vom Netto zurück zum Abschlag trifft ÷ (1 + Nebenkosten) den Cent,
 // solange die Nebenkosten auf den Cent gerundet aus dem Abschlag stammen.
+// Sonstiges (die Buchhaltung über Gari, 22.12.2026), beides freiwillig: sonstigesVor steht nach den Nebenkosten und vor der
+// MwSt (die 19 % gelten auch dafür, etwa Fahrten), sonstigesNach nach der MwSt und vor der Gesamtsumme (ohne MwSt, etwa
+// Auslagen). Netto bleibt Abschlag + Nebenkosten; Zwischensumme = Netto + sonstigesVor; Brutto ist die Gesamtsumme.
 function rechnung(eingabe,nkProzent,mwstProzent=MWST_PROZENT){
   const nk=zahl(nkProzent)/100,m=zahl(mwstProzent)/100,{abschlag,netto,brutto}=eingabe||{};
+  const vor=r2(eingabe?.sonstigesVor),nach=r2(eingabe?.sonstigesNach);
   let a,n,mw;
-  if(abschlag!=null){a=r2(abschlag);n=r2(a+r2(a*nk));mw=r2(n*m)}
-  else if(netto!=null){n=r2(netto);a=honorarAnteil(n,nkProzent);mw=r2(n*m)}
-  else if(brutto!=null){n=r2(zahl(brutto)/(1+m));a=honorarAnteil(n,nkProzent);mw=r2(zahl(brutto)-n)}
+  if(abschlag!=null){a=r2(abschlag);n=r2(a+r2(a*nk));mw=r2(r2(n+vor)*m)}
+  else if(netto!=null){n=r2(netto);a=honorarAnteil(n,nkProzent);mw=r2(r2(n+vor)*m)}
+  else if(brutto!=null){const zs=r2(r2(zahl(brutto)-nach)/(1+m));n=r2(zs-vor);a=honorarAnteil(n,nkProzent);mw=r2(zahl(brutto)-nach-zs)}
   else return null;
-  return {abschlag:a,nebenkosten:r2(n-a),netto:n,mwst:mw,brutto:r2(n+mw)};
+  return {abschlag:a,nebenkosten:r2(n-a),netto:n,sonstigesVor:vor,zwischensumme:r2(n+vor),mwst:mw,sonstigesNach:nach,brutto:r2(n+vor+mw+nach)};
+}
+// Eine gespeicherte Zahlung als Rechnung: die MwSt wie eingetragen, der Rest gerechnet.
+function rechnungVon(z,nkProzent){
+  const r=rechnung({netto:zahl(z?.netto),sonstigesVor:zahl(z?.sonstiges_vor_mwst),sonstigesNach:zahl(z?.sonstiges_nach_mwst)},nkProzent);
+  r.mwst=r2(z?.mwst);r.brutto=r2(r.zwischensumme+r.mwst+r.sonstigesNach);
+  return r;
 }
 
 // bew: Ergebnis von bewertung() (nur mit vollem Zugang); dann kommen Personalkosten und Selbstkosten von dort, sonst die
@@ -66,6 +76,8 @@ function kennzahlen(paket,staende=[],zahlungen=[],bew=null){
   const summe=(status,f)=>r2(mitStatus(status).reduce((s,z)=>s+f(z),0));
   const bezahltNetto=summe('bezahlt',z=>zahl(z.netto)),gestelltNetto=summe('gestellt',z=>zahl(z.netto));
   const bezahlt=summe('bezahlt',z=>honorarAnteil(z.netto,nk)),gestellt=summe('gestellt',z=>honorarAnteil(z.netto,nk));
+  // Sonstiges auf den Rechnungen, bezahlt oder gestellt: deckt Auslagen, zählt weder zum Honorar noch zu «bezahlt».
+  const sonstigesVor=r2((zahlungen||[]).reduce((s,z)=>s+zahl(z.sonstiges_vor_mwst),0)),sonstigesNach=r2((zahlungen||[]).reduce((s,z)=>s+zahl(z.sonstiges_nach_mwst),0));
   const erarbeitet=leistungsstand!=null?r2(honorar*leistungsstand/100):null;
   const prozent=leistungsstand!=null&&leistungsstand>0?leistungsstand:null;
   const b=bew&&bew.staende&&bew.staende.length?bew.staende[bew.staende.length-1]:null;
@@ -75,7 +87,7 @@ function kennzahlen(paket,staende=[],zahlungen=[],bew=null){
     honorar,nebenkosten:r2(honorar*nk/100),nebenkostenProzent:nk,satz,budget:r2(budget),
     stand:letzter?.stichtag||null,stunden:r2(stunden),wert:r2(wert),leistungsstand,geschaetzt,abgeschlossen,
     anteilStunden:budget>0?stunden/budget:null,
-    bezahltNetto,gestelltNetto,bezahlt,gestellt,
+    bezahltNetto,gestelltNetto,bezahlt,gestellt,sonstigesVor,sonstigesNach,
     erarbeitet,
     // Erarbeitet, aber noch nicht bezahlt (gestellt oder noch nicht abgerechnet); negativ: im Voraus bezahlt.
     offen:erarbeitet!=null?r2(erarbeitet-bezahlt):null,
@@ -264,7 +276,7 @@ function gewinnStufe(gewinn,honorar){
   if(gewinn==null||gewinn===''||!Number.isFinite(g)||!(h>0))return null;
   return g>GEWINN_GRENZE*h?'plus':g<-GEWINN_GRENZE*h?'minus':'knapp';
 }
-const api={MWST_PROZENT,STATUS,LAGE_GRENZE,GEWINN_GRENZE,gewinnStufe,leseZahl,ausBrutto,honorarAnteil,rechnung,kennzahlen,ordnung,annahmen,jahresstundenPerson,
+const api={MWST_PROZENT,STATUS,LAGE_GRENZE,GEWINN_GRENZE,gewinnStufe,leseZahl,ausBrutto,honorarAnteil,rechnung,rechnungVon,kennzahlen,ordnung,annahmen,jahresstundenPerson,
   gehaltSatz,selbstkostenSatz,deckungBisGehalt,satzAm,gehaltAm,bewertung,lage,ostern,feiertage,werktage,jahresstundenAusKalender,r2};
 if(typeof module==='object'&&module.exports)module.exports=api;
 else root.TBA_CONTROLLING=api;
