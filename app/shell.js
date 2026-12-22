@@ -127,28 +127,22 @@ document.body.innerHTML = `
           <span><strong>Terminplan</strong><small>Projekt auswählen, ein Muster anlegen (LPH 1 und 2, LPH 3, LPH 5, Vergabe, Bauzeitenplan) und fortschreiben.</small></span>
           <span class="office-tools-arrow" aria-hidden="true">›</span>
         </button>
-        <!-- Muster-Planner LPH 1 und 2 (22.12.2026): Grundlagenermittlung und Vorplanung als ein Paket. -->
-        <button type="button" class="office-tools-card" id="officeToolsMusterPlannerLPH2" aria-label="Muster-Planner LPH 1 und 2 öffnen">
-          <span class="office-tools-symbol" aria-hidden="true">${NAV_ICONS.planner}</span>
-          <span><strong>Muster-Planner LPH 1 und 2</strong><small>Vom Auftrag bis zur freigegebenen Vorplanung: Grundlagen, Zwischenpräsentation, Vorentwurf, Schlusspräsentation, mit Prüfpunkten, Codes und der Anleitung zu jeder Karte. Entwurf v0.1 · 4 Abgabe-Buckets · 31 TBA-Aufgaben · schreibgeschützte Vorlage.</small></span>
+        <!-- Das Büro nach Wochen (Edgar Martínez, 22.12.2026): alle Projekte über die Wochen, aus ihren Terminplänen gezählt. -->
+        <button type="button" class="office-tools-card" id="officeToolsWochen" aria-label="Das Büro nach Wochen öffnen">
+          <span class="office-tools-symbol" aria-hidden="true">${NAV_ICONS.calendar}</span>
+          <span><strong>Das Büro nach Wochen</strong><small>Alle Projekte nebeneinander: was in welcher Woche läuft, was das Büro verlässt und welche Entscheidungen der Auftraggeber zuerst fallen müssen.</small></span>
           <span class="office-tools-arrow" aria-hidden="true">›</span>
         </button>
-        <!-- Muster-Planner (Gari, 06.12.2026): eigenes Werkzeug, nicht mehr eine Karte in der Bibliothek der Terminpläne. -->
+        <!-- Machbarkeit (Edgar Martínez, 22.12.2026): was auf ein Grundstück passt, selbst gebaut. -->
+        <button type="button" class="office-tools-card" id="officeToolsMachbarkeit" aria-label="Machbarkeit öffnen">
+          <span class="office-tools-symbol" aria-hidden="true">${NAV_ICONS.work}</span>
+          <span><strong>Machbarkeit</strong><small>Was passt auf dieses Grundstück? Adresse und Bebauungsplan genügen: Das Office holt Kataster, Nachbarn und Gelände, liest die Festsetzungen und findet unter Tausenden Varianten die besten. Bericht, DXF und IFC.</small></span>
+          <span class="office-tools-arrow" aria-hidden="true">›</span>
+        </button>
+        <!-- Muster-Planner (Gari, 06.12.2026: eigenes Werkzeug; Edgar Martínez, 22.12.2026: eine Karte, dahinter die Muster aller Phasen). -->
         <button type="button" class="office-tools-card" id="officeToolsMusterPlanner" aria-label="Muster-Planner öffnen">
           <span class="office-tools-symbol" aria-hidden="true">${NAV_ICONS.planner}</span>
-          <span><strong>Muster-Planner LPH 3</strong><small>Die Musteraufgaben der LPH 3 je Abgabe, mit Prüfpunkten, Codes und der Anleitung zu jeder Karte. Entwurf v0.3.6 · 7 Abgabe-Buckets · 52 TBA-Aufgaben · schreibgeschützte Vorlage.</small></span>
-          <span class="office-tools-arrow" aria-hidden="true">›</span>
-        </button>
-        <!-- Muster-Planner LPH 5 (20.12.2026): die Aufgaben der Ausführungsplanung je Abgabe des Muster-Terminplans LPH 5. -->
-        <button type="button" class="office-tools-card" id="officeToolsMusterPlannerLPH5" aria-label="Muster-Planner LPH 5 öffnen">
-          <span class="office-tools-symbol" aria-hidden="true">${NAV_ICONS.planner}</span>
-          <span><strong>Muster-Planner LPH 5</strong><small>Die Musteraufgaben der Ausführungsplanung je Abgabe, mit Planläufen, Prüfpunkten, Codes und der Anleitung zu jeder Karte. Entwurf v0.1 · 7 Abgabe-Buckets · 45 TBA-Aufgaben · schreibgeschützte Vorlage.</small></span>
-          <span class="office-tools-arrow" aria-hidden="true">›</span>
-        </button>
-        <!-- Muster-Planner LPH 6 und 7 (19.12.2026): die Aufgaben der Vergabe je Schritt, passend zum Muster-Vergabeterminplan. -->
-        <button type="button" class="office-tools-card" id="officeToolsMusterPlannerVergabe" aria-label="Muster-Planner LPH 6 und 7 öffnen">
-          <span class="office-tools-symbol" aria-hidden="true">${NAV_ICONS.planner}</span>
-          <span><strong>Muster-Planner LPH 6 und 7</strong><small>Die Aufgaben der Vergabe je Schritt, mit Prüfpunkten, für jede Vergabeeinheit des Vergabeterminplans. Entwurf v0.1 · 6 Schritte · 24 Aufgaben · schreibgeschützte Vorlage.</small></span>
+          <span><strong>Muster-Planner</strong><small>Die Aufgaben des Büros je Leistungsphase (LPH 1 und 2, LPH 3, LPH 5, LPH 6 und 7), mit Prüfpunkten, Codes und der Anleitung zu jeder Karte.</small></span>
           <span class="office-tools-arrow" aria-hidden="true">›</span>
         </button>
         <button type="button" class="office-tools-card" id="officeToolsKosten" aria-label="Kostenberechnung öffnen">
@@ -216,6 +210,16 @@ document.body.innerHTML = `
         <div id="officePlansInstances" class="office-projects-list"></div>
       </div>
     </section>
+    <!-- Muster-Planner (22.12.2026): die Vorlagen aller Leistungsphasen, wie bei den Terminplänen (office-projects.js füllt die Liste). -->
+    <section id="plannersScreen" class="screen office-projects-screen" data-screen="planners" aria-label="Muster-Planner">
+      <div class="office-projects-scroll">
+        <button type="button" id="officePlannersBack" class="office-projects-back">‹ Werkzeuge</button>
+        <div class="office-projects-head"><div><p>OFFICE · PLANNER</p><h1>Muster-Planner</h1>
+          <p>Die Aufgaben des Büros als Vorlage. In ein Projekt kommen sie im Planner über «Aus der Bibliothek …».</p></div></div>
+        <h2 class="office-plan-library-heading">Muster · nur Ansicht</h2>
+        <div id="officePlannersTemplates" class="office-projects-list"></div>
+      </div>
+    </section>
     <section id="projectsScreen" class="screen office-projects-screen" data-screen="projects" aria-label="Projekte">
       <div class="office-projects-scroll">
         <button type="button" id="officeProjectsBack" class="office-projects-back">‹ Werkzeuge</button>
@@ -256,6 +260,8 @@ document.body.innerHTML = `
           <button data-work-view="desktop">Desktop</button>
           <button data-work-view="planner">Planner</button>
           <button data-work-view="listen" hidden>Listen</button>
+          <button data-work-view="austausch" hidden>Austausch</button>
+          <button data-work-view="machbarkeit" hidden>Machbarkeit</button>
           <button data-work-view="terminplan" hidden>Terminplan</button>
           <button data-work-view="kosten" hidden>Kostenberechnung</button>
           <button data-work-view="kostenvergleich" hidden>Kostenvergleich</button>

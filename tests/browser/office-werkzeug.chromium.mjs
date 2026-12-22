@@ -129,10 +129,16 @@ test('Die App und die Anmeldung laden nie im Rahmen; Links aus der App öffnen i
     assert.equal(await page.locator('#plansScreen a[href$="muster-planner.html"],#plansScreen a[href$="planner-lph3-hilfe.html"]').count(),0,
       'der Muster-Planner steht nicht mehr unter Terminpläne');
     await page.evaluate(()=>window.ISABELLA_APP.show('tools'));
+    // Seit 22.12.2026: eine Karte, dahinter die Muster aller Phasen; «Muster ansehen» öffnet den Planner von Work.
+    assert.equal(await page.locator('#toolsScreen .office-tools-card',{hasText:'Muster-Planner'}).count(),1);
     await page.click('#officeToolsMusterPlanner');
+    await page.waitForFunction(()=>document.body.dataset.section==='planners'&&location.hash==='#section=planners');
+    assert.deepEqual(await page.locator('#plannersScreen .office-project-number').allTextContents(),['LPH 1 und 2 · MUSTER','LPH 3 · MUSTER','LPH 5 · MUSTER','LPH 6 und 7 · MUSTER']);
+    if(process.env.FOTOS)await page.screenshot({path:process.env.FOTOS+'/muster-planner.png'});
+    await page.click('#plannersScreen a[href$="/muster-planner.html"]');
     await page.waitForFunction(()=>document.body.dataset.section==='work'&&/Muster-Planner/.test(document.getElementById('workProjectTitle')?.textContent||''));
     await page.waitForSelector('a.work-muster-return[href$="planner-lph3-hilfe.html"]');
-    assert.equal(await page.locator('a.work-muster-return',{hasText:'‹ Werkzeuge'}).count(),1);
+    assert.equal(await page.locator('a.work-muster-return',{hasText:'‹ Muster-Planner'}).count(),1);
     await page.click('a.work-muster-return[href$="planner-lph3-hilfe.html"]');
     await warteAufSeite(page,'planner-lph3-hilfe.html');
     assert.equal((await zustand(page)).hash,'#section=werkzeug&seite=planner-lph3-hilfe.html');

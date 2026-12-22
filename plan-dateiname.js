@@ -79,8 +79,10 @@ function zeileZu(gelesen,zeilen,nummerVon){
   const gleich=(a,b)=>s(a).toUpperCase().replace(/[_ .]/g,'-')===s(b).toUpperCase().replace(/[_ .]/g,'-');
   const genau=(zeilen||[]).filter(z=>gleich(nummerVon(z.daten||{}),gelesen.nummer));
   if(genau.length===1)return genau[0];
-  const k=teile(gelesen),nah=(zeilen||[]).filter(z=>teile(z.daten||{})===k);
-  return nah.length===1?nah[0]:null;
+  const k=teile(gelesen),alle=zeilen||[],nah=alle.filter(z=>teile(z.daten||{})===k);if(nah.length)return nah.length===1?nah[0]:null;
+  // Hat das Haus nur ein Obergeschoss, heißt es einmal «OG» und einmal «1OG»; gibt es ein zweites, bleibt «OG» offen.
+  const weich=x=>teile(x).replace(/\|1?([OU]G)1?\|/,'|$1|'),w=weich(gelesen),fast=alle.filter(z=>weich(z.daten||{})===w),art=k.split('|')[0];
+  return fast.length===1&&!alle.some(z=>{const t=teile(z.daten||{}).split('|');return t[0]===art&&/^[2-9][OU]G$/.test(t[1])&&t[1].slice(1)===w.split('|')[1]})?fast[0]:null;
 }
 const api={lesen,titelAus,titelSchluessel,gruppeAusTitel,zeileZu,GRUPPEN};
 root.TBA_PLANNAME=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;

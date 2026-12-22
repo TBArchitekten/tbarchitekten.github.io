@@ -98,7 +98,7 @@ const HINWEIS={
   eingang:'Erwartet werden die Beiträge zu den Meilensteinen des Terminplans (M03 und M07); «Stand» ergibt sich aus Eingang, Vollständigkeit und Rückmeldung.',
   planliste:'Die Plannummer entsteht aus dem Kürzel des Projekts (ohne eigenes Kürzel die Projektnummer), der Leistungsphase, Planart, Geschoss und laufender Nummer; eine eigene Nummer in der Zeile gilt vor. Die Spalten «Ausgabe» zeigen die Ausgaben mit dem Datum aus dem Terminplan, bis das Datum der wirklichen Ausgabe eingetragen ist. Ein Index wird vergeben, sobald ein Plan das Büro verlässt. Nicht benötigte Pläne auf «entfällt» setzen.',
   dokumente:'«aktueller Stand» wählt einen der Zustände laut Bibliothek oder einen eigenen Text.',
-  ausgaben:'Eine Ausgabe wird nachträglich nicht verändert. Ohne eingetragenes Datum gilt das des Terminplans (grau); verschiebt sich der Termin, wandert es mit. Ist es vorbei, ist die Ausgabe überfällig, bis das Datum der wirklichen Ausgabe eingetragen oder der Vorgang im Terminplan abgeschlossen ist. Datum und Anlass erscheinen über den Spalten «Ausgabe» der Planliste und des Verteilers.',
+  ausgaben:'Vorbereitet und ausgegeben wird im Austausch: Er liest die Pläne und trägt Datum, Empfänger, Formate und Index hier ein. Eine Ausgabe wird nachträglich nicht verändert. Ohne eingetragenes Datum gilt das des Terminplans (grau); verschiebt sich der Termin, wandert es mit. Ist es vorbei, ist die Ausgabe überfällig, bis das Datum der wirklichen Ausgabe eingetragen oder der Vorgang im Terminplan abgeschlossen ist. Datum und Anlass erscheinen über den Spalten «Ausgabe» der Planliste und des Verteilers.',
   verteiler:'Die Spalten sind die Ausgaben 1 bis 8 der Liste «Ausgaben».',
   austausch:'Im Kick-off festlegen (Fragenliste ALLE-05); «vereinbart am», sobald es gilt.',
   ablage:'«ins Office»: was im Schreibtisch des Projekts liegt, kann die KI lesen. Vertragliches und Honorar gehören nicht hinein.'};
@@ -390,8 +390,10 @@ async function anlegen(art,{vorlage=false}={}){
     const {data:da,error:e1}=await sb.from('office_projektdokument_zeilen').select('id').eq('dokument_id',dok.id).limit(1);
     if(e1)throw e1;
     if(da&&da.length){await ladeZeilen();meldung('Die Liste hat inzwischen schon Zeilen; die Vorlage wurde nicht noch einmal eingefügt.','warn');render();return}
-    const tp=art==='ausgaben'?ausgabenVomTerminplan():[];
-    const reihen=(tp.length?tp:K.vorlageFuer(art,V)).map(d=>({dokument_id:dok.id,daten:kopie(d)}));
+    const tp=art==='ausgaben'?ausgabenVomTerminplan():[],an=['fachplanerbedarf','eingang','fragenliste'].includes(art)?(await sb.from('office_projekt_angaben').select('wert').eq('project_id',projekt.id).eq('schluessel','fachplaner').maybeSingle()).data?.wert:null;
+    const alle=tp.length?tp:K.vorlageFuer(art,V),mit=K.mitAngaben(art,alle,an);
+    if(mit.length<alle.length)zusatz=' Nur die Büros, die laut Angaben zum Projekt dabei sind.';else if(mit!==alle&&mit.some((d,i)=>d!==alle[i]))zusatz=' Was laut Angaben beauftragt oder angefragt ist, steht schon da.';
+    const reihen=mit.map(d=>({dokument_id:dok.id,daten:kopie(d)}));
     if(reihen.length){
       const {data,error}=await sb.from('office_projektdokument_zeilen').insert(reihen).select(ZEILE);
       if(error)throw error;
@@ -718,9 +720,9 @@ function renderUebersicht(){
     aktionen:projektwahl+'<a class="btn" href="./projektstart.html">Muster ansehen</a>'});
   const html='<div class="pd-wrap'+(IM_REITER?' pd-im-reiter':'')+'">'+kopfHtml+ablaufPanel()+
     (ui.ablauf?'':'<section class="pd-abschnitt"><h2>Abläufe</h2><p class="meta">wiederkehrende Arbeit des Büros, Schritt für Schritt mit den Werkzeugen des Office</p><div class="pd-grid">'+
-      '<article class="card pd-karte"><div class="pd-karte-kopf"><h3>Besprechung nachbereiten</h3></div><p class="meta">Die KI liest das Protokoll und schlägt Klärungen und Entscheidungen vor, '+
-      'jede mit Fundstelle. Danach: Aufgaben im Planner, Fristen gegen den Terminplan, das Ergebnis ins Projektwissen.</p>'+
-      '<div class="pd-karte-aktionen">'+(romy.bereit?'<button type="button" class="btn btn-primary" data-act="ablauf-besprechung">Protokoll lesen …</button>':'<span class="meta">Die KI ist gerade nicht erreichbar.</span>')+'</div></article>'+
+      '<article class="card pd-karte"><div class="pd-karte-kopf"><h3>Besprechung nachbereiten</h3></div><p class="meta">Im Austausch erzählen, was war, oder ein Protokoll hineinlegen: Listen, Aufgaben, Terminplan, Protokoll und '+
+      'Nachricht entstehen daraus. Wer jede Zeile einzeln übernehmen will, lässt die KI nur Vorschläge machen.</p>'+
+      '<div class="pd-karte-aktionen"><button type="button" class="btn btn-primary" data-act="gespraech">Gespräch festhalten</button>'+(romy.bereit?'<button type="button" class="btn btn-quiet" data-act="ablauf-besprechung">Nur Vorschläge …</button>':'')+'</div></article>'+
       (PW?phasenwechselKarte():'')+
       '</div></section>')+
     '<section class="pd-abschnitt"><h2>Listen</h2><p class="meta">bearbeiten wie im Büro-Excel · jede Spalte mit Typ · Ausgabe als Excel oder PDF</p>'+
@@ -971,6 +973,7 @@ function renderListe(){
     '<button type="button" class="btn pd-rueck-knopf" data-act="rueckgaengig" title="Rückgängig (Strg+Z)" aria-label="Rückgängig (Strg+Z)"'+(rueck.zurueck.length&&!rueck.laeuft?'':' disabled')+'>↶</button>'+
     '<button type="button" class="btn pd-rueck-knopf" data-act="wiederholen" title="Wiederholen (Strg+Umschalt+Z)" aria-label="Wiederholen (Strg+Umschalt+Z)"'+(rueck.vor.length&&!rueck.laeuft?'':' disabled')+'>↷</button></span>';
   const aktionen=rueckKnoepfe+'<button type="button" class="btn btn-primary" data-act="neu">+ '+esc(NEU_KNOPF[art]||'Zeile')+'</button>'+
+    (art==='ausgaben'?'<button type="button" class="btn" data-act="austausch">Im Austausch vorbereiten</button>':'')+
     '<button type="button" class="btn" data-act="spalten" aria-pressed="'+ui.alleSpalten+'">'+(ui.alleSpalten?'Kompakt':'Alle Spalten')+'</button>'+
     (alle.length||!weitere?'<button type="button" class="btn" data-act="excel" data-art="'+art+'">'+esc(excelText)+'</button>':'')+
     (alle.length?'<button type="button" class="btn" data-act="pdf-liste">PDF</button>':'')+
@@ -998,7 +1001,8 @@ function renderListe(){
     :art==='planliste'?'<label class="pd-sel"><span>Index eintragen in</span><select data-act="ausgabe-ziel">'+Array.from({length:K.AUSGABEN_PLANLISTE},(_,i)=>{const a=ausgabeNr(i+1)?.daten;
       return '<option value="'+(i+1)+'"'+((ui.ausgabeZiel||letzteAusgabe())===i+1?' selected':'')+'>Ausgabe '+(i+1)+(a?.anlass?' · '+esc(K.kurz(a.anlass,40)):'')+'</option>'}).join('')+'</select></label><button type="button" class="btn" data-act="index-eintragen">Aktuellen Index eintragen</button>':'';
   const leiste=auswahl.length?'<div class="pd-auswahl" role="region" aria-label="Auswahl"><strong>'+auswahl.length+(auswahl.length===1?' Zeile':' Zeilen')+' ausgewählt</strong>'+eigene+
-    (mitRomy?'<span class="pd-auswahl-romy">KI:</span>'+(art==='klaerungsliste'?'<button type="button" class="btn" data-act="romy-fachplaner">Frage an die Fachplaner formulieren</button><button type="button" class="btn" data-act="romy-fristen">Fristen mit dem Terminplan prüfen</button>'
+    // Zu einer Auswahl antwortet die KI in der Klärungs- und der Entscheidungsliste; in den anderen Listen fragt man ihren Assistenten.
+    (mitRomy&&['klaerungsliste','entscheidungsliste'].includes(art)?'<span class="pd-auswahl-romy">KI:</span>'+(art==='klaerungsliste'?'<button type="button" class="btn" data-act="romy-fachplaner">Frage an die Fachplaner formulieren</button><button type="button" class="btn" data-act="romy-fristen">Fristen mit dem Terminplan prüfen</button>'
       :'<button type="button" class="btn" data-act="romy-bestaetigung">Bestätigung als Mail entwerfen</button>')+'<button type="button" class="btn" data-act="romy-frage">Frage stellen …</button>':'')+
     '<button type="button" class="btn btn-danger" data-act="auswahl-loeschen">Löschen</button>'+
     '<button type="button" class="btn btn-quiet" data-act="auswahl-weg">Auswahl aufheben</button></div>':'';
@@ -1454,6 +1458,7 @@ function detailPanel(art){
     const v=d.vorlage_id&&zeilen.entscheidungsvorlagen.find(x=>x.id===d.vorlage_id);
     verknuepft.push(v?'<li>Vorlage <a href="'+esc(url({projekt:projekt.id,vorlage:v.id}))+'" data-nav>'+esc(K.nummer('entscheidungsvorlagen',v.nr))+' öffnen</a></li>':'<li><button type="button" class="pd-link" data-act="vorlage-anlegen" data-z="'+z.id+'">Vorlage anlegen</button></li>');
   }
+  if(art==='ausgaben')verknuepft.push('<li><button type="button" class="pd-link" data-act="austausch" data-z="'+z.id+'">'+(K.istAusgegeben(d)?'Im Austausch ansehen':'Im Austausch vorbereiten')+'</button> <span class="meta">Pläne, Planliste, Nachricht</span></li>');
   if(d.fundstelle)verknuepft.push('<li>Fundstelle: '+esc(d.fundstelle)+'</li>');
   return '<aside class="pd-detail" aria-label="Details"><div class="pd-detail-kopf"><h2>'+esc(K.DOKUMENTE[art].zeile)+' '+esc(K.nummer(art,z.nr,z.daten))+' · Details</h2><button type="button" class="pd-x" data-act="detail-zu" aria-label="Details schließen">×</button></div>'+
     '<div class="pd-detail-inhalt">'+felder+(verknuepft.length?'<h3>Verknüpft</h3><ul class="pd-verknuepft">'+verknuepft.join('')+'</ul>':'')+
@@ -2411,7 +2416,9 @@ const M=window.TBA_MUSTERMAPPE;
 const AF=window.TBA_ANFORDERUNGEN||null;
 const PRODUKT_VOLL='id,name,hersteller,serie,familie,kategorie,beschreibung,merkmale,fehlend,status,updated_at';
 // pdf.js in der «legacy»-Fassung: läuft auch in etwas älteren Browsern (Safari, iPad) und im Chromium des CI.
-const PDFJS='https://cdn.jsdelivr.net/npm/pdfjs-dist@6.2.108/legacy/build/';
+const PDFJS_ORDNER='https://cdn.jsdelivr.net/npm/pdfjs-dist@6.2.108/',PDFJS=PDFJS_ORDNER+'legacy/build/';
+// Gescannte Seiten legen ihre Schrift als Fax- oder JBIG2-Bild ab; ohne diese Entschlüsseler bleiben sie weiß.
+const PDF_DAZU={wasmUrl:PDFJS_ORDNER+'wasm/',cMapUrl:PDFJS_ORDNER+'cmaps/',cMapPacked:true,standardFontDataUrl:PDFJS_ORDNER+'standard_fonts/',iccUrl:PDFJS_ORDNER+'iccs/'};
 const mm={offen:'',seite:null,produkte:new Map(),fotos:new Map(),urls:new Map(),geladen:'',laedt:null,pdfjs:null,ansicht:mmAnsichtLesen()};
 // Arbeitsfläche der Mappe (Gari, 26.11.2026): Zoom «Einpassen» (die ganze Seite im Fenster), «Seitenbreite» oder in
 // Prozent (100 % = A3 in Originalgröße), Raster ein oder aus, Seitenliste und Eigenschaften ein- und ausblenden.
@@ -3005,7 +3012,7 @@ async function pdfAlsBild(datei,nr){
     try{mm.pdfjs=await import(PDFJS+'pdf.min.mjs');mm.pdfjs.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.mjs'}
     catch(e){console.warn('pdf.js',e);throw new Error('Das PDF kann hier gerade nicht gelesen werden. Bitte die Seite als Bild (JPG oder PNG) exportieren.')}
   }
-  const aufgabe=mm.pdfjs.getDocument({data:new Uint8Array(await datei.arrayBuffer())}),doc=await aufgabe.promise;
+  const aufgabe=mm.pdfjs.getDocument({data:new Uint8Array(await datei.arrayBuffer()),...PDF_DAZU}),doc=await aufgabe.promise;
   try{
     const seite=Math.min(Math.max(1,Math.floor(nr)||1),doc.numPages);
     const p=await doc.getPage(seite);
@@ -4229,6 +4236,9 @@ root.addEventListener('click',e=>{
   else if(act==='spalte-menue'){e.stopPropagation();spaltenMenue(el)}
   else if(act==='spalte-ein')void sicher(()=>spalteSetzen(art,el.dataset.k,{aus:null}));
   else if(act==='pdf-liste')pdfDialog(art);
+  // Austausch (22.12.2026): die Ausgabe mit Plänen vorbereiten und ausgeben, im Reiter daneben.
+  else if(act==='gespraech'){if(IM_REITER)window.parent.postMessage({tbaOfficeTool:'oeffnen',kind:'austausch',gespraech:'neu'},location.origin);else location.href='./austausch.html?'+new URLSearchParams({projekt:projekt.id,gespraech:'neu'})}
+  else if(act==='austausch'){if(IM_REITER)window.parent.postMessage({tbaOfficeTool:'oeffnen',kind:'austausch',id:el.dataset.z||null},location.origin);else location.href='./austausch.html?'+new URLSearchParams({projekt:projekt.id,...(el.dataset.z?{zeile:el.dataset.z}:{})})}
   else if(act==='staende-liste')void sicher(()=>staendeDialog(art));
   else if(act==='aufgaben')void sicher(()=>aufgabenAnlegen([...ui.auswahl].map(zeileVon).filter(Boolean)));
   else if(act==='aufgabe')void sicher(()=>aufgabenAnlegen([zeileVon(el.dataset.z)].filter(Boolean)));

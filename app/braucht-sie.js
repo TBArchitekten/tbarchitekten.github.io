@@ -14,19 +14,21 @@ const offen=new Set();   // Projekte, die «Alle ansehen» offen haben
 // Liest, was die Regeln brauchen; Terminpläne und Karten hat das Panorama schon.
 async function laden(sb,projektId,{plaene=[],karten=[],heute}){
   if(!C())return null;
-  const [fr,an,dok,li,lp]=await Promise.all([
+  const [fr,an,dok,li,lp,be,pr]=await Promise.all([
     sb.from('office_projekt_fragen').select('id,schluessel,art,titel,text,warum,gewicht,bezug,faellig,status,antwort,antwort_quelle,belege,spaeter_bis,beantwortet_am,updated_at').eq('project_id',projektId).limit(500),
     sb.from('office_projekt_angaben').select('schluessel,wert,stand,quelle,fundstelle').eq('project_id',projektId),
     sb.from('office_projektdokumente').select('id,art').eq('project_id',projektId).in('art',['entscheidungsliste','eingang']),
     sb.from('office_leitideen').select('satz,saetze').eq('project_id',projektId).maybeSingle(),
-    sb.from('office_leitidee_pruefungen').select('bezug,created_at').eq('project_id',projektId).order('created_at',{ascending:false}).limit(20)
+    sb.from('office_leitidee_pruefungen').select('bezug,created_at').eq('project_id',projektId).order('created_at',{ascending:false}).limit(20),
+    sb.from('office_besprechungen').select('id,titel,datum,vorgang,status,verteilt:optionen->>zusammenfassung').eq('project_id',projektId).neq('status','festgehalten').eq('optionen->>beruehrt','true').limit(60),
+    sb.from('office_projects').select('projektleiter_id').eq('id',projektId).maybeSingle()
   ]);
   if(fr.error)return null;
   const ids=(dok.data||[]).map(x=>x.id),zeilen=ids.length?await sb.from('office_projektdokument_zeilen').select('id,nr,dokument_id,daten').in('dokument_id',ids).limit(1000):{data:[]};
   const listen={};for(const x of dok.data||[])listen[x.art]=(zeilen.data||[]).filter(z=>z.dokument_id===x.id);
   const angaben=Object.fromEntries((an.data||[]).map(a=>[a.schluessel,a])),gespeichert=fr.data||[];
   const leitidee=li.error?null:{...(li.data||{satz:'',saetze:[]}),pruefungen:lp.data||[]};
-  let live=[];try{live=C().pruefe({heute,plaene,karten,listen,angaben,leitidee},{planung:window.TBATerminplanPlanning})}catch(e){console.warn('Projekt-Check',e)}
+  let live=[];try{live=C().pruefe({heute,plaene,karten,listen,angaben,leitidee,gespraeche:be.data||[],leitung:pr.data&&'projektleiter_id' in pr.data?pr.data.projektleiter_id||'':undefined},{planung:window.TBATerminplanPlanning})}catch(e){console.warn('Projekt-Check',e)}
   return {fragen:C().zusammen(live,gespeichert,heute),beantwortet:C().beantwortet(gespeichert,heute),angaben,gespeichert,leitidee};
 }
 function karte(x){
@@ -41,7 +43,7 @@ function markup(m,projektId){
     (m.beantwortet.length?'<div class="bs-selbst"><h3>Vom Office beantwortet</h3>'+m.beantwortet.slice(0,5).map(f=>'<div class="bs-selbst-zeile" data-bs-id="'+esc(f.id)+'"><div><b>'+esc(f.titel)+'</b><span>'+esc(f.antwort||'')+'</span>'+((f.belege||[])[0]?'<small>«'+esc(f.belege[0].zitat||'')+'» · '+esc([f.belege[0].name,f.belege[0].stelle].filter(Boolean).join(', '))+'</small>':'')+'</div><span class="bs-fuss"><button type="button" data-bs-stimmt>Stimmt</button><button type="button" data-bs-stimmt-nicht>Stimmt nicht</button></span></div>').join('')+'</div>':'');
 }
 
-/* ctx: {sb,ich,projekt:{id,name,key},heute,m,plaene,meldung(text),nachher(),oeffnePlan(id),oeffneListe(art,zeile),oeffneLeitidee(ziel),oeffneKosten(id)} */
+/* ctx: {sb,ich,projekt:{id,name,key},heute,m,plaene,meldung(text),nachher(),oeffnePlan(id),oeffneListe(art,zeile),oeffneLeitidee(ziel),oeffneAustausch(ziel),oeffneKosten(id),oeffneTeam()} */
 function binden(root,ctx){
   const {m}=ctx;if(!root||!m)return;const {sb}=ctx,pid=ctx.projekt.id;
   const finde=e=>m.fragen.find(x=>x.schluessel===e.closest('[data-bs]')?.dataset.bs);
@@ -70,10 +72,10 @@ function binden(root,ctx){
   }
   // «Noch niemand»: daraus wird eine Aufgabe im Planner, fällig in zwei Wochen.
   async function aufgabe(x){
-    const bis=plus(ctx.heute,14),titel=x.titel.replace(/\?$/,'').replace(/^(Ist|Sind|Gibt es|Soll|Stehen)\s+/,'').replace(/^./,c=>c.toUpperCase())+': klären';
+    const bis=plus(ctx.heute,14),titel=x.bezug?.aufgabe||x.titel.replace(/\?$/,'').replace(/^(Ist|Sind|Gibt es|Soll|Stehen)\s+/,'').replace(/^./,c=>c.toUpperCase())+': klären';
     const r=await sb.from('isabella_tasks').insert({client_key:'frage:'+pid+':'+x.schluessel,project_id:pid,title:titel.slice(0,200),notes:[x.warum].filter(Boolean).join('\n'),due_date:bis,start_date:ctx.heute,work_status:'not_started',priority:'medium',metadata:{source:'projekt-check',frage:x.schluessel}}).select('id');
     if(r.error&&!/23505/.test(String(r.error.code))){ctx.meldung('Die Aufgabe ließ sich nicht anlegen: '+r.error.message);return}
-    await fertig(x,{status:'beantwortet',antwort:'Noch niemand; als Aufgabe angelegt, fällig am '+d(bis)+'.'},'Aufgabe «'+titel+'» angelegt, fällig am '+d(bis)+'.');
+    await fertig(x,{status:'beantwortet',antwort:(x.bezug?.aufgabe?'Als':'Noch niemand; als')+' Aufgabe angelegt, fällig am '+d(bis)+'.'},'Aufgabe «'+titel+'» angelegt, fällig am '+d(bis)+'.');
   }
   root.addEventListener('click',async e=>{
     const b=e.target.closest('button');if(!b)return;
@@ -95,6 +97,11 @@ function binden(root,ctx){
     if(w==='frei')return frei('Antwort','Was ist der Stand?');
     if(w==='kosten'){ctx.oeffneKosten?.(x.bezug?.kosten||null);return}
     if(w==='oeffnen'){if(x.bezug?.terminplan)ctx.oeffnePlan(x.bezug.terminplan);else if(x.bezug?.liste)ctx.oeffneListe(x.bezug.liste,x.bezug.zeile);return}
+    // Austausch: was kommen soll (die Übersicht), ein Gespräch, die vorbereitete Ausgabe oder die, die der Terminplan als Nächstes verlangt.
+    if(w==='leitung'){ctx.oeffneTeam?.();return}
+    if(w==='austausch'){ctx.oeffneAustausch?.();return}
+    if(w==='gespraech'){ctx.oeffneAustausch?.({gespraech:x.bezug?.besprechung||x.bezug?.vorgang});return}
+    if(w==='ausgabe'){ctx.oeffneAustausch?.(x.bezug?.ausgabe?{ausgabe:x.bezug.ausgabe}:{vorgang:x.bezug?.vorgang});return}
     if(w==='leitidee'){ctx.oeffneLeitidee?.(x.bezug?.vorgang?{plan:x.bezug.terminplan,vorgang:x.bezug.vorgang}:null);return}
     if(w==='stand'){const p=ctx.plaene.find(p=>p.id===x.bezug.terminplan);if(p)window.TBA_PLANNER_BIBLIOTHEK.standNachtragen({plan:p,ids:x.bezug.vorgaenge,status:ctx.meldung,fertig:ctx.nachher});return}
     if(w==='ja')return ist(x,x.bezug.datum);

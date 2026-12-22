@@ -97,8 +97,8 @@ test('Anleitung und Codes: gleich dem Skript; jede Karte und jeder Prüfpunkt mi
   assert.match(C.bedeutung('L1.BAU.1-04'),/^Prüfpunkt 04 der Karte/);assert.equal(C.bedeutung('L5.GRU.1'),'');assert.equal(C.anker('L2.A3'),'A3');
   const index=read('app/index.html'),work=read('app/work.js'),shell=read('app/shell.js');
   assert.ok(index.indexOf('../shared/codes-lph2.js?v=1')>0&&index.indexOf('../shared/codes-lph2.js?v=1')<index.indexOf('./task-detail.js?v='),'vor der Karte');
-  assert.match(work,/LPH2:\{titel:'Muster-Planner · LPH 1 und 2'/);assert.match(shell,/id="officeToolsMusterPlannerLPH2"/);
-  assert.match(shell,new RegExp('4 Abgabe-Buckets · '+karten.length+' TBA-Aufgaben'));
+  assert.match(work,/LPH2:\{titel:'Muster-Planner · LPH 1 und 2'/);assert.match(shell,/id="officeToolsMusterPlanner"/);
+  assert.match(read('app/office-projects.js'),new RegExp("seite:'muster-planner-lph2\\.html'[^\\n]*4 Abgaben · "+karten.length+' Karten'));
   assert.match(read('muster-planner-lph2.html'),/location\.replace\('\.\/app\/#section=work&muster=LPH2'\)/);
 });
 

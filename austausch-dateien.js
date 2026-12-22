@@ -1,0 +1,107 @@
+/* TBA Office · Austausch, die Dateien (22.12.2026, Claude, Auftrag Edgar Martínez): Plan-PDF öffnen, ihren Text mit seiner Stelle
+   auf dem Blatt lesen, Vorschaubilder malen, zwei Fassungen vergleichen, im Desktop des Projekts ablegen und als Paket (ZIP)
+   herausgeben. Gelesen und verglichen wird auf dem eigenen Rechner. Kennt keine Ansicht; die Seite ist austausch.js. */
+(()=>{
+'use strict';
+const PDFJS_ORDNER='https://cdn.jsdelivr.net/npm/pdfjs-dist@6.2.108/',BAU=PDFJS_ORDNER+'legacy/build/',PDF_DAZU={wasmUrl:PDFJS_ORDNER+'wasm/',cMapUrl:PDFJS_ORDNER+'cmaps/',cMapPacked:true,standardFontDataUrl:PDFJS_ORDNER+'standard_fonts/',iccUrl:PDFJS_ORDNER+'iccs/'};
+const BUCKET='minds-work',K=window.TBA_PLANKOPF,V=window.TBA_PLANVERGLEICH,X=window.TBA_PROJEKTDOKUMENTE_EXPORT;
+let lib=null;
+async function pdfLib(){if(!lib){lib=import(BAU+'pdf.min.mjs').then(m=>{m.GlobalWorkerOptions.workerSrc=BAU+'pdf.worker.min.mjs';return m});lib.catch(()=>{lib=null})}return lib}
+const s=v=>v===undefined||v===null?'':String(v),muss=r=>{if(r?.error)throw Error(r.error.message||s(r.error));return r?.data};
+const leinwand=(b,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,Math.round(b));c.height=Math.max(1,Math.round(h));return c};
+const jpeg=(c,q)=>new Promise(r=>c.toBlob(r,'image/jpeg',q));
+function kleiner(c,lang){const f=Math.min(1,lang/Math.max(c.width,c.height)),k=leinwand(c.width*f,c.height*f),g=k.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(c,0,0,k.width,k.height);return k}
+
+/* Ein PDF: seiten, texte(k) mit Lage (Ursprung oben links, in Punkten), bild(k,lang) als Canvas, schliesse(). */
+async function oeffne(blob){
+  const doc=await(await pdfLib()).getDocument({data:new Uint8Array(await blob.arrayBuffer()),...PDF_DAZU}).promise,blatt=async k=>{const p=await doc.getPage(k),v=p.getViewport({scale:1});return {p,v}};
+  return {seiten:doc.numPages,
+    async texte(k=1){const {p,v}=await blatt(k),t=(await p.getTextContent()).items.filter(i=>'str' in i&&i.str.trim()).slice(0,40000).map(i=>{const [x,y]=v.convertToViewportPoint(i.transform[4],i.transform[5]);return {s:i.str.trim(),x,y,w:i.width||0,h:i.height||Math.hypot(i.transform[2],i.transform[3])||0}});return {texte:t,breite:v.width,hoehe:v.height}},
+    async bild(k=1,lang=2000){const {p,v}=await blatt(k),f=Math.min(8,lang/Math.max(v.width,v.height)),vp=p.getViewport({scale:f}),c=leinwand(vp.width,vp.height),g=c.getContext('2d',{willReadFrequently:true});g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
+      // Mit «print» malt pdf.js weiter, auch wenn jemand den Tab wechselt.
+      await p.render({canvasContext:g,viewport:vp,intent:'print',background:'rgb(255,255,255)'}).promise;return c},
+    schliesse(){void doc.destroy?.()}};
+}
+// Plankopf, Räume und Vorschaubilder einer Plandatei; seite: welches Blatt
+async function lies(datei,{kennungen=[],nurText=false,seite=1}={}){
+  const pdf=await oeffne(datei);
+  try{
+    const t=await pdf.texte(seite),kopf=K.lesen({...t,datei:datei.name,kennungen}),raeume=K.raeume(t.texte).slice(0,80);
+    return {kopf,raeume,seiten:pdf.seiten,breite:t.breite,hoehe:t.hoehe,bild:nurText?null:await pdf.bild(seite,2800)};
+  }finally{pdf.schliesse()}
+}
+/* Ein PDF eines anderen Büros, Blatt für Blatt (oft stecken alle Pläne in einer Datei): jeBlatt bekommt {seite,seiten,kopf,texte,raeume,
+   breite,hoehe,bild()} und sagt mit false, dass die übrigen Blätter niemand braucht. */
+async function blaetter(datei,jeBlatt,{kennungen=[],hoechstens=60}={}){
+  const pdf=await oeffne(datei);
+  try{for(let k=1;k<=Math.min(pdf.seiten,hoechstens);k++){const t=await pdf.texte(k);if(await jeBlatt({seite:k,seiten:pdf.seiten,...t,kopf:K.lesen({...t,datei:datei.name,kennungen,fremd:true}),raeume:K.raeume(t.texte).slice(0,80),bild:()=>pdf.bild(k,2800)})===false)break}return pdf.seiten}finally{pdf.schliesse()}
+}
+/* Der Text eines Schriftstücks: PDF, Word, E-Mail (.msg, .eml) oder Text; '' bei einem Scan. Alles auf dem eigenen Rechner. */
+async function text(datei,{hoechstens=60000}={}){
+  const P=window.TBA_POST,B=window.TBA_BESPRECHUNG,n=s(datei.name).toLowerCase(),b=new Uint8Array(await datei.arrayBuffer()),als=x=>new TextDecoder().decode(x);
+  if(/\.pdf$/.test(n)){const pdf=await oeffne(datei),l=[];try{for(let k=1,z=0;k<=pdf.seiten&&z<hoechstens;k++){const t=B.zeilenAus((await pdf.texte(k)).texte);l.push(...t);z+=t.join(' ').length}}finally{pdf.schliesse()}return l.join('\n').slice(0,hoechstens)}
+  if(/\.docx$/.test(n)){const x=(await P.zip(b)).find(q=>q.name==='word/document.xml');if(!x)throw Error('kein Word-Dokument');return B.wordText(als(x.bytes)).slice(0,hoechstens)}
+  const a=P.art(datei.name,b);if(a==='msg'||a==='eml'){const m=a==='msg'?P.msg(b):P.eml(b);return [m.betreff,[m.von?.name||m.von?.email,m.datum&&m.datum.split('-').reverse().join('.')].filter(Boolean).join(', '),'',m.text].join('\n').trim().slice(0,hoechstens)}
+  if(/\.(txt|md)$/.test(n))return als(b).slice(0,hoechstens);throw Error('Format unbekannt');
+}
+// Das Blatt in Graustufen, breite Punkte breit: für plan-lage.js
+function inGrau(bild,breite){const c=leinwand(breite,bild.height*breite/bild.width),g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(bild,0,0,c.width,c.height);return {g:alsGrau(c),w:c.width,h:c.height}}
+async function vorschau(c){return [await jpeg(c,.84),await jpeg(kleiner(c,720),.78)]}
+const alsGrau=c=>V.grau(c.getContext('2d',{willReadFrequently:true}).getImageData(0,0,c.width,c.height).data);
+// Zwei Bilder auf dieselbe Größe bringen; ein anderes Blattformat lässt sich nicht vergleichen.
+function gleichGross(a,b,lang){const n=kleiner(b,lang);if(Math.abs(a.width/a.height-b.width/b.height)>.02)return null;const o=leinwand(n.width,n.height),g=o.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.fillStyle='#fff';g.fillRect(0,0,o.width,o.height);g.drawImage(a,0,0,o.width,o.height);return [o,n]}
+/* alt, neu: {bild (Canvas), raeume, breite}. → {anders,anteil,boxen,raeume,vermerk} ohne Bilder; die Stellen in Anteilen des Blatts. */
+function vergleiche(alt,neu){
+  const p=gleichGross(alt.bild,neu.bild,1600);if(!p)return {anders:true,anteil:1,boxen:[],raeume:V.raumVergleich(alt.raeume,neu.raeume),vermerk:'Blattformat geändert'};
+  const [a,b]=p,w=b.width,h=b.height,r=V.stellen(alsGrau(a),alsGrau(b),w,h),rv=alt.raeume.length&&neu.raeume.length?V.raumVergleich(alt.raeume,neu.raeume):null,f=w/neu.breite,namen=V.orte(r.boxen,neu.raeume.map(x=>({...x,x:x.x*f,y:x.y*f})));
+  const raumAnders=!!rv&&(rv.geaendert.length+rv.neu.length+rv.weg.length+rv.umbenannt.length)>0,anders=r.boxen.length>0||raumAnders;
+  return {anders,anteil:Math.round(r.anteil*1000)/1000,boxen:r.boxen.slice(0,60).map(x=>({x:x.x/w,y:x.y/h,w:x.w/w,h:x.h/h,art:x.art})),raeume:rv,vermerk:anders?V.vermerk({raeume:rv,boxen:r.boxen,namen,anteil:r.anteil}):''};
+}
+// Das Überlagern für die große Ansicht
+function ueberlagert(altBild,neuBild,lang=2600){
+  const p=gleichGross(altBild,neuBild,lang);if(!p)return null;const [a,b]=p,w=b.width,h=b.height,ga=alsGrau(a),gb=alsGrau(b),v=V.versatz(ga,gb,w,h),c=leinwand(w,h);
+  c.getContext('2d').putImageData(new ImageData(V.ueberlagern(ga,gb,w,h,v),w,h),0,0);return c;
+}
+
+// ---------- Desktop des Projekts ----------
+const sicher=n=>s(n||'datei').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9._-]+/g,'-').replace(/^[-.]+|[-.]+$/g,'').slice(0,120)||'datei',zufall=()=>Date.now()+'-'+Math.random().toString(36).slice(2,8);
+async function ordner(sb,projekt,pfad){
+  let eltern=null;
+  for(const name of pfad){
+    let q=sb.from('minds_work_folders').select('id').eq('project_id',projekt).eq('name',name).limit(1);q=eltern?q.eq('parent_id',eltern):q.is('parent_id',null);
+    let id=(muss(await q)||[])[0]?.id;
+    if(!id)id=muss(await sb.from('minds_work_folders').insert({project_id:projekt,parent_id:eltern,name,sort_order:0}).select('id').single()).id;
+    eltern=id;
+  }
+  return eltern;
+}
+async function hatOrdner(sb,projekt,name){return ((muss(await sb.from('minds_work_folders').select('id').eq('project_id',projekt).is('parent_id',null).eq('name',name).limit(1))||[]).length>0)}
+async function ablegen({sb,ich,projekt,ordnerId,blob,name,meta={}}){
+  const typ=blob.type||({pdf:'application/pdf',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})[s(name).split('.').pop().toLowerCase()]||'application/octet-stream',pfad=ich+'/'+projekt+'/'+(ordnerId||'root')+'/'+zufall()+'-'+sicher(name);
+  muss(await sb.storage.from(BUCKET).upload(pfad,blob,{contentType:typ,upsert:false}));
+  const r=await sb.from('minds_work_files').insert({project_id:projekt,folder_id:ordnerId||null,name,mime_type:typ,size_bytes:blob.size,storage_path:pfad,source_kind:typ.startsWith('image/')?'image':/pdf|word|sheet|excel|presentation|text/.test(typ)?'document':'file',metadata:{last_modified:blob.lastModified||null,...meta}}).select('id').single();
+  if(r.error){await sb.storage.from(BUCKET).remove([pfad]).catch(()=>{});throw Error(r.error.message)}
+  return {id:r.data.id,pfad};
+}
+async function vorschauAblegen({sb,ich,projekt,gross,klein,name}){
+  if(!gross)return null;const pfad=ich+'/'+projekt+'/vorschau/'+zufall()+'-'+sicher(s(name).replace(/\.[^.]+$/,''))+'_v.jpg';
+  for(const [p,b] of [[pfad,gross],[pfad.slice(0,-4)+'_k.jpg',klein]])if(b)muss(await sb.storage.from(BUCKET).upload(p,b,{contentType:'image/jpeg',upsert:false}));
+  return pfad;
+}
+// Nimmt eine Datei des Entwurfs wieder heraus: Zeile, Datei und Vorschau.
+async function entfernen(sb,{datei_id,pfad,vorschau_pfad}){
+  if(datei_id)muss(await sb.from('minds_work_files').delete().eq('id',datei_id));
+  const l=[pfad,vorschau_pfad,vorschau_pfad&&vorschau_pfad.slice(0,-4)+'_k.jpg'].filter(Boolean);if(l.length)await sb.storage.from(BUCKET).remove(l).catch(()=>{});
+}
+async function laden(sb,datei_id){const f=muss(await sb.from('minds_work_files').select('id,name,mime_type,size_bytes,storage_path').eq('id',datei_id).maybeSingle());if(!f)throw Error('Die Datei liegt nicht mehr im Desktop.');const {data,error}=await sb.storage.from(BUCKET).download(f.storage_path);if(error||!data)throw Error('«'+f.name+'» lässt sich nicht laden.');return {...f,blob:data}}
+async function adressen(sb,pfade){const l=[...new Set(pfade.filter(Boolean))],m=new Map();if(!l.length)return m;const {data}=await sb.storage.from(BUCKET).createSignedUrls(l,3600);for(const x of data||[])if(x.signedUrl)m.set(x.path,x.signedUrl);return m}
+
+// ---------- Paket ----------
+// dateien: [{name,blob,ordner}] → ZIP als Blob; gleiche Namen bekommen eine Nummer.
+async function paket(dateien){
+  const da=new Set(),l=[];for(const d of dateien){let n=(d.ordner?d.ordner+'/':'')+d.name,i=2;while(da.has(n))n=(d.ordner?d.ordner+'/':'')+d.name.replace(/(\.[^.]+)?$/,m=>' ('+(i++)+')'+m);da.add(n);l.push({name:n,daten:new Uint8Array(await d.blob.arrayBuffer())})}
+  return new Blob([X.zip(l)],{type:'application/zip'});
+}
+function herunter(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
+window.TBA_AUSTAUSCH_DATEIEN={oeffne,lies,blaetter,text,inGrau,leinwand,vorschau,vergleiche,ueberlagert,ordner,hatOrdner,ablegen,vorschauAblegen,entfernen,laden,adressen,paket,herunter,sicher,kleiner};
+})();

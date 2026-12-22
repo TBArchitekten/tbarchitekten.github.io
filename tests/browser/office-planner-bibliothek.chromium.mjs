@@ -129,6 +129,11 @@ test('Schließen mit offenen Prüfpunkten: das Offene steht als «nicht gemacht�
     // In der Karte: der Punkt trägt «nicht gemacht».
     await p.evaluate(id=>window.MINDS_TASK_DETAIL.open({taskId:id,projectId:'p1'}),ziel.karte);
     await p.locator('.minds-task-check-offen').first().waitFor();assert.equal(await p.locator('.minds-task-check-offen').count(),ziel.punkte-1);await z.foto('bibliothek-6');
+    // Belegt ein Werkzeug des Office einen Punkt, steht sein Satz darunter und bleibt beim Abhaken stehen.
+    await p.evaluate(id=>{const t=window.__db.isabella_tasks.find(t=>t.id===id);t.completed_at=null;t.work_status='not_started';t.checklist[1]={id:t.checklist[1].id,text:t.checklist[1].text,done:false,beleg:'Machbarkeit, 22.12.2026: Bebauungsplan, § 30 BauGB.'};return window.MINDS_TASK_DETAIL.open({taskId:id,projectId:'p1'})},ziel.karte);
+    const satz=p.locator('.minds-task-check-beleg');await satz.waitFor();assert.equal(await satz.innerText(),'Machbarkeit, 22.12.2026: Bebauungsplan, § 30 BauGB.');await satz.scrollIntoViewIfNeeded();await z.foto('bibliothek-8');
+    await p.locator('.minds-task-check-row:has(.minds-task-check-beleg) [data-task-check-done]').check();await p.waitForFunction(id=>window.__db.isabella_tasks.find(t=>t.id===id).checklist[1].done===true,ziel.karte);
+    assert.match((await db(p,'isabella_tasks')).find(t=>t.id===ziel.karte).checklist[1].beleg,/^Machbarkeit/);
     assert.deepEqual(z.fehler,[]);
   }finally{await z.page.close()}
 });

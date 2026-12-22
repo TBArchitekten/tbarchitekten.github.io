@@ -1,6 +1,6 @@
 # So arbeitet das Office
 
-Stand 20.12.2026. Diese Anleitung beschreibt das TBA Office als Ganzes:
+Stand 22.12.2026. Diese Anleitung beschreibt das TBA Office als Ganzes:
 - welche Werkzeuge es gibt und wie sie sich Daten weitergeben;
 - was ohne Zutun läuft;
 - was die KI liest und schreibt;
@@ -11,14 +11,15 @@ Wie man ein Werkzeug bedient, steht in seiner eigenen Anleitung (Liste am Ende).
 ## Projekt, Team und Rollen
 
 Alles im Office gehört zu einem Projekt und seinem Team. Das **Projektteam** sieht und bearbeitet alles, was im Projekt liegt:
-- Planner, Terminpläne, Listen;
-- Desktop, Projektwissen;
+- Planner, Terminpläne, Listen, Austausch;
+- Desktop, Projektwissen, Leitidee;
 - Kostenberechnung, Kostenvergleich, Vergaben;
 - Mustermappe, Pages.
 
 Privat bleiben: eigene Aufgaben, der eigene Kalender, die Threads und das Gespräch mit dem eigenen Assistenten.
 
 - **Projektleitung**: zusätzlich
+  - Pläne ausgeben und Entscheidungen festhalten;
   - Pages bearbeiten und die Zugänge verwalten;
   - Beschlüsse im Projektwissen prüfen;
   - neue Fassungen von Prüfpunkten aus dem Musterabgleich übernehmen;
@@ -29,30 +30,52 @@ Privat bleiben: eigene Aufgaben, der eigene Kalender, die Threads und das Gespr�
 ## Work: die Reiter eines Projekts
 
 **Immer da:**
-- Panorama, Wissen, Desktop, Planner;
-- Listen, Controlling, Pages, Threads.
+- Panorama, Leitidee, Wissen, Desktop, Planner;
+- Listen, Austausch, Controlling, Pages, Threads.
 
-**Über «+»** nimmt ein Projekt die Werkzeuge auf, die es braucht: Terminplan, Kostenberechnung, Kostenvergleich, Vergabe, Mustermappe, Produkte, Hersteller. Die Wahl gilt für das ganze Team. Ausblenden löscht nichts; «+» holt den Reiter zurück.
+**Über «+»** nimmt ein Projekt die Werkzeuge auf, die es braucht: Terminplan, Kostenberechnung, Kostenvergleich, Vergabe, Machbarkeit, Mustermappe, Produkte, Hersteller. Die Wahl gilt für das ganze Team. Ausblenden löscht nichts; «+» holt den Reiter zurück.
 
 **Unter «Werkzeuge»** steht, was für alle Projekte gilt:
 - die Muster: Terminpläne, Muster-Planner, Muster-Kostenberechnung, Bürovorlagen des Projektstarts;
 - Produktbibliothek und Herstellerkatalog;
-- Leistungsverzeichnis;
-- Übersicht des Controllings.
+- Leistungsverzeichnis, Machbarkeit;
+- «Das Büro nach Wochen» und die Übersicht des Controllings.
+
+## Projektbeginn, Leitidee und Machbarkeit
+
+**Neues Projekt** (Werkzeuge → Projekte): eine Seite mit allen Fragen. «Projekt einrichten» legt Team, Angaben, Ordner, Terminplan, Karten im Planner, Planliste und die offenen Fragen an. Die Angaben zum Projekt (Auftraggeber, Aufgabe, Kostenvorgabe, Baurecht, Termine) stehen danach im Panorama; andere Werkzeuge rechnen mit ihnen.
+
+**Leitidee**: ein Leitsatz, drei bis fünf Sätze, die man im Plan sieht, und ein Notizbuch mit Bildern, Skizzen, Referenzen. Vor jeder Abgabe, neben jeder Entscheidung und vor dem Sparen fragt das Office: «Ist sie noch da?» Es urteilt nicht.
+
+**Machbarkeit**: Adresse und, wenn vorhanden, Bebauungsplan genügen. Das Office holt Kataster, Nachbarhäuser und Gelände, liest die Festsetzungen und rechnet Varianten mit Kosten, Honorar, Flächen und Terminen. Korrigiert wird danach, im Modell oder in Zahlen. Von dort gehen Fragen an die Gemeinde in die Klärungsliste, Fachplaner in den Fachplanerbedarf und die Karten der LPH 1 und 2 in den Planner. Abstandsflächen sind für Baden-Württemberg und Bayern hinterlegt; sonst gilt die Musterbauordnung, zur Prüfung.
+
+## Austausch: ausgeben, annehmen, besprechen
+
+Ein Ort für alles, was das Büro mit Bauherrschaft und Fachplanern teilt. «Als Nächstes» kommt aus dem Terminplan.
+
+- **Ausgeben:** Pläne hineinziehen. Das Office liest die Planköpfe, vergleicht mit der letzten Fassung, schlägt Änderungsvermerke vor und schreibt die Nachricht. Vorbereiten kann das Team, ausgeben die Projektleitung.
+- **Annehmen:** die E-Mail eines Fachplaners hineinziehen. Das Office erkennt, von wem sie ist, was fehlt und auf welchem unserer Stände gezeichnet ist, und schreibt die Antwort.
+- **Besprechen:** Die Tagesordnung steht schon da, aus dem, was mit diesen Leuten offen ist, samt Einladung. Danach erzählt jemand, was war, getippt, diktiert oder als fremdes Protokoll; Protokoll und Nachricht entstehen daraus. Auch nach einem Anruf, auch am Telefon. Das Office nimmt keine Gespräche auf.
+
+Alle drei schreiben in einem Zug in die Register: Listen, Terminplan, Prüfpunkte, Aufgaben, bei der Ausgabe auch Pages. Danach ist der Vorgang fest. Das Office verschickt keine E-Mail; Text und Dateien liegen bereit.
+
+«Wer hat welchen Stand» zeigt, wer noch mit einem überholten Plan arbeitet.
 
 ## Termine: Terminplan, Planner und Fristen
 
 **Terminplan**
 - Gantt je Projekt und Phase mit Netzplan, kritischem Weg und Basisplan.
 - Er entsteht aus dem Muster der Phase:
+  - Muster-Terminplan LPH 1 und 2;
   - Muster-Terminplan LPH 3;
   - Muster-Terminplan LPH 5;
   - Bauzeitenplan LPH 8.
+- Er beginnt als Vorschlag. Die Projektleitung legt ihn fest; danach ändern sich Termine nur mit einer neuen Fassung und einem Grund.
 - Sein Assistent rechnet Änderungen und Varianten und schreibt nur nach Freigabe.
 
 **Planner**
 - Aufgaben des Teams in Buckets.
-- Karten aus dem Muster-Planner (LPH 3, LPH 5, LPH 6 und 7) tragen
+- «Aus der Bibliothek …» legt die Karten der LPH 1 und 2, 3 oder 5 in einem Schritt an, mit Terminen aus dem Terminplan. Karten aus der Bibliothek tragen
   - Prüfpunkte mit Code (z. B. L3.PSV.1-02, L5.GRL.1-02);
   - und eine Anleitung je Karte.
 - Eine Karte kann Vorgänge des Terminplans ausführen oder an einem Meilenstein hängen. Verschiebt sich der Terminplan, übernimmt der Planner die neuen Termine erst, wenn jemand «Termine aus Terminplan» bestätigt.
@@ -96,8 +119,8 @@ Privat bleiben: eigene Aufgaben, der eigene Kalender, die Threads und das Gespr�
 Was die Listen weitergeben:
 - Aus einer Zeile wird eine Aufgabe im Planner.
 - Eine Klärung geht in die Entscheidungsliste.
-- «Besprechung nachbereiten» teilt das Ergebnis sofort im Projektwissen.
-- Die Änderungen der Listen gehen Di und Fr nachts als Beitrag ins Projektwissen.
+- Was besprochen wurde, schreibt der Austausch hinein («Besprechung nachbereiten»). Wer jede Zeile einzeln übernehmen will, lässt sich in den Listen nur Vorschläge machen.
+- Die Änderungen der Listen gehen jede Nacht als Beitrag ins Projektwissen.
 - Jede Liste hat ihren eigenen Assistenten: er schlägt Zeilen, Änderungen und Löschen vor, man übernimmt sie.
 
 **Phasenwechsel** (Ablauf in den Listen), sieben Schritte:
@@ -115,6 +138,7 @@ Jeder Schritt zeigt den Stand aus seinem Werkzeug.
 
 Was die Bauherrschaft entscheidet, steht an einem Ort: in der **Entscheidungsliste**. Hinein kommt es aus:
 - der Klärungsliste;
+- den Gesprächen im Austausch: was entschieden ist, hält die Projektleitung fest;
 - der Mustermappe (jede Position eine Entscheidung);
 - der Vergabe (Vergabevorschlag als Zeile «vorbereitet»);
 - dem Phasenwechsel;
@@ -225,7 +249,7 @@ Es gilt der Leitfaden «Was darf ins TBA Office?». Nie hinein gehören:
 ### Wege ins Projektwissen
 
 1. **Desktop**: jedes neue oder geänderte Dokument, jede Nacht (Wissenspflege), mit dem Stand des Inhalts.
-2. **Listen**: was sich ändert, jede Nacht (Wissenspflege); «Besprechung nachbereiten» sofort.
+2. **Listen**: was sich ändert, jede Nacht (Wissenspflege). Was in einem Gespräch entschieden ist, steht sofort als Beschluss im Wissen; das Protokoll liest die Wissenspflege in der Nacht.
 3. **Assistent im Office**, auch in Threads: Karte «Ins Projektwissen», man bestätigt. Threads sind privat: daraus kommt nichts ohne diese Bestätigung ins Wissen.
 4. **Team**: «Notiz teilen» und «Hinweis geben» zu einer Seite.
 5. **Claude im Chat** («pásalo al Office»): Beitrag, dann sofort die Seiten.
@@ -309,7 +333,7 @@ Er schreibt von sich aus nur in den eigenen Kontaktzeiten.
 - Listen und Entscheidungsliste.
 - Meilensteine der Terminpläne (45 Tage) von selbst.
 - Auf Nachfrage oder bevor er etwas vorschlägt, den Inhalt der Werkzeuge eines Projekts, so wie die Person sie sieht:
-  - Terminplan: alle Vorgänge mit PSP, Dauer, Status, Verantwortlichen und Vorgängern; ein Vergabeterminplan im Entwurf ist als Entwurf erkennbar;
+  - Terminplan: alle Vorgänge mit PSP, Dauer, Status, Verantwortlichen und Vorgängern; ein Vergabeterminplan im Entwurf ist als Entwurf erkennbar; dazu Angaben zum Projekt, «Braucht Sie», Leitidee, Machbarkeit und was hinausging, ankam und besprochen wurde;
   - Kostenberechnung: Summe, Kostengruppen, was fehlt, die Positionen einer Kostengruppe;
   - Kostenvergleich: Bieter, Summen, Rang;
   - Vergabe: LV mit Kostenkontrolle, Angebote, Termine, Vorschlag;
@@ -368,6 +392,7 @@ Zeiten in Winterzeit.
 - **Lesefassung**, alle 5 Minuten: neue Dateien des Desktops.
 - **Wissenspflege**, jede Nacht 23 bis 6 Uhr: Desktop und Listen ins Wissen, Beiträge in die Seiten, Vorschläge in die Entscheidungsliste; samstags früh die Durchsicht aller Seiten.
 - **Akte-Pflege**, täglich 3:30: Vorschläge aus neuen Dokumenten.
+- **Projekt-Check**, jede Nacht und bei neuen Unterlagen: vergleicht Plan, Listen, Angaben und Kosten nach festen Regeln und beantwortet offene Fragen aus den Dokumenten, nur mit Zitat. Das Ergebnis steht unter «Braucht Sie».
 - **Musterabgleich**, täglich 3:23: neue Fassungen von Prüfpunkten der Bibliotheken LPH 3, LPH 5 und LPH 6 und 7, je Karte gegen ihre eigene Bibliothek, als Vorschlag an die Projektleitung.
 - **Fristen prüfen**, werktags 6:47.
 - **Assistent meldet sich**: alle 15 Minuten wird geprüft, ob es Änderungen, Fristen oder Anfragen gibt; er schreibt nur in den Kontaktzeiten.
@@ -394,6 +419,8 @@ Zeiten in Winterzeit.
   - Threads und Termine;
   - «Neu im Projektwissen».
 - **Braucht Sie**:
+  - im Panorama höchstens drei Fragen und Hinweise je Projekt, die am meisten wiegen;
+  - was der Projektleitung vorliegt: eine Ausgabe, ein Gespräch mit Entscheidungen;
   - Vorschläge für die Entscheidungsliste;
   - Anfragen an mich;
   - Vorschläge der Akte: Fristen, Entscheidungen, Aufgaben, offene Fragen.
@@ -403,20 +430,25 @@ Zeiten in Winterzeit.
 ## Was das Office noch nicht kann
 
 - **Pages:** Fragen der Bauherrschaft an das Büro, Bauablauf und Modellansicht fehlen.
-- **Bibliotheken:** Aufgaben aus einer Bibliothek mit einem Klick anlegen fehlt (Karten der LPH 5 und LPH 6 und 7 gibt es in den Projekten deshalb noch nicht). Das alte Kostenarchiv wird noch nicht im Browser eingelesen.
-- **Muster:** für LPH 1, 2, 4 und 9 gibt es noch keine.
+- **Bibliotheken:** Karten der LPH 6 und 7 lassen sich noch nicht in ein Projekt übernehmen. Das alte Kostenarchiv wird noch nicht im Browser eingelesen.
+- **Austausch:** Er verschickt nichts selbst und hat kein eigenes Postfach. Schnitte und Schemata der Fachplaner vergleicht er nicht mit unseren.
+- **Machbarkeit:** Hochwasser und Schutzgebiete fragt sie nur in Baden-Württemberg und Bayern ab.
+- **Muster:** für LPH 4 und 9 gibt es noch keine.
 
 ## Anleitungen des Office
 
 Die Liste liegt im Office (`anleitungen.json`); der Assistent liest sie alle. In Klammern die Id für `office_anleitung`:
 - So arbeitet das Office (system).
+- Beginn: Projektbeginn (projektbeginn), Leitidee (leitidee), Machbarkeit (machbarkeit), Braucht Sie (braucht-sie), Das Büro nach Wochen (wochen).
+- Austausch (austausch): ausgeben, annehmen, besprechen.
 - Planner und Bibliotheken:
-  - Anleitung Planner LPH 3 (planner-lph3) und LPH 5 (planner-lph5);
-  - Aufgabenbibliotheken LPH 3 (aufgabenbibliothek), LPH 5 (aufgabenbibliothek-lph5), LPH 6 und 7 (aufgabenbibliothek-lph67);
+  - Karten anlegen und schließen (planner-karten);
+  - Anleitung Planner LPH 1 und 2 (planner-lph2), LPH 3 (planner-lph3) und LPH 5 (planner-lph5);
+  - Aufgabenbibliotheken LPH 1 und 2 (aufgabenbibliothek-lph2), LPH 3 (aufgabenbibliothek), LPH 5 (aufgabenbibliothek-lph5), LPH 6 und 7 (aufgabenbibliothek-lph67);
   - Bemusterung im Muster-Planner LPH 3 (bemusterung-lph3).
 - Terminplan:
-  - Anleitung Terminplan (terminplan) mit LPH 3, LPH 5 und Bauzeitenplan;
-  - Muster-Terminpläne LPH 3 (terminplan-lph3) und LPH 5 (terminplan-lph5);
+  - Anleitung Terminplan (terminplan) mit LPH 3, LPH 5 und Bauzeitenplan; festlegen (terminplan-festlegen);
+  - Muster-Terminpläne LPH 1 und 2 (terminplan-lph2), LPH 3 (terminplan-lph3) und LPH 5 (terminplan-lph5);
   - Muster-Vergabeterminplan (vergabeterminplan), Muster-Bauzeitenplan (bauzeitenplan);
   - Assistent im Terminplan (terminplan-assistent).
 - Kosten und Vergabe: Kostenberechnung (kostenberechnung), Vergabe LPH 6 und 7 (vergabe), Leistungsverzeichnis (lv), Controlling (controlling).

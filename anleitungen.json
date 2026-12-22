@@ -179,6 +179,21 @@
       "pfad": "docs/PROJEKTBEGINN.md"
     },
     {
+      "id": "wochen",
+      "titel": "Das Büro nach Wochen",
+      "pfad": "docs/WOCHEN.md"
+    },
+    {
+      "id": "machbarkeit",
+      "titel": "Machbarkeit",
+      "pfad": "docs/MACHBARKEIT.md"
+    },
+    {
+      "id": "austausch",
+      "titel": "Austausch: was hinausgeht und was ankommt, Besprechungen und Anrufe mit Protokoll, Pläne der Fachplaner, wer welchen Stand hat",
+      "pfad": "docs/AUSTAUSCH.md"
+    },
+    {
       "id": "braucht-sie",
       "titel": "Braucht Sie: Fragen, Hinweise und Antworten eines Projekts; Erkenntnisse für die Muster",
       "pfad": "docs/BRAUCHT-SIE.md"

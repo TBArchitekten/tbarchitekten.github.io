@@ -11,7 +11,12 @@ const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sb=window.MINDS_SUPABASE;
 const DEFAULT_BUCKETS=['Projektorganisation','Entwurf','Genehmigung','Ausführungsplanung','Ausschreibung/Vergabe','Baustelle','Dokumentation'];
-let projectKey=localStorage.getItem('minds-work-project')||OFFICE_ROOT,view=localStorage.getItem('minds-work-view')||'overview',folderId=null,project=null,folders=[],files=[],buckets=[],tasks=[],threads=[],activeThreadId=null,bound=false,pendingTaskFiles=[],editingAttachments=[],draggedWorkTaskId=null,draggedWorkBucketId=null;
+// Nennt die Adresse ein Projekt («‹ Zum Projekt» in den Werkzeugen, «Zum Projekt» nach dem Projektbeginn, ein geschickter Link), gilt es
+// vor dem zuletzt geöffneten (22.12.2026: Work überlas es und öffnete das vorige). Wer dann wechselt, nimmt die Adresse mit.
+const ausAdresse=()=>{const q=new URLSearchParams(String(location.hash||'').replace(/^#/,'')),id=q.get('section')==='work'?String(q.get('project')||''):'';return OFFICE&&/^[0-9a-f-]{36}$/i.test(id)?id:''};
+const adresseNach=()=>{const id=ausAdresse();if(id&&id!==projectKey)history.replaceState(null,'','#section=work'+(projectKey===OFFICE_ROOT?'':'&project='+encodeURIComponent(projectKey)))};
+const genannt=ausAdresse(),anderes=!!genannt&&genannt!==localStorage.getItem('minds-work-project');if(anderes)localStorage.setItem('minds-work-project',genannt);
+let projectKey=genannt||localStorage.getItem('minds-work-project')||OFFICE_ROOT,view=!anderes&&localStorage.getItem('minds-work-view')||'overview',folderId=null,project=null,folders=[],files=[],buckets=[],tasks=[],threads=[],activeThreadId=null,bound=false,pendingTaskFiles=[],editingAttachments=[],draggedWorkTaskId=null,draggedWorkBucketId=null;
 const workSignedCache=new Map();
 let team=[],reviewSettings=null,reviewReportLimit=20,workRenderVersion=0;
 /* Purely visual preferences and labels; no task statuses are rewritten. */
@@ -76,7 +81,7 @@ function bindStatic(){
   $('.work-project-switch')?.addEventListener('click',e=>{const b=e.target.closest('[data-work-project]');if(!b)return;
     if(isMusterPlanner())history.replaceState(null,'','#section=work');
     if(b.dataset.workProject!==projectKey){retireToolPanes();abschnitte.clear();schliesseAbschnittMenu()}
-    projectKey=b.dataset.workProject;localStorage.setItem('minds-work-project',projectKey);if(projectKey===OFFICE_ROOT)view='desktop';folderId=null;activeThreadId=null;reviewReportLimit=20;void render()});
+    projectKey=b.dataset.workProject;localStorage.setItem('minds-work-project',projectKey);adresseNach();if(projectKey===OFFICE_ROOT)view='desktop';folderId=null;activeThreadId=null;reviewReportLimit=20;void render()});
   $$('[data-work-view]').forEach(b=>b.onclick=()=>{view=b.dataset.workView;localStorage.setItem('minds-work-view',view);paintChrome();void render()});
   $('[data-work-abschnitte]')?.addEventListener('click',e=>oeffneAbschnittMenu(e.currentTarget));
   const host=$('#workToolHost');
@@ -92,6 +97,9 @@ function bindStatic(){
   const body=$('#workBody');
   body?.addEventListener('click',e=>{
     if(e.target.closest('[data-work-retry]')){void render();return}
+    // «Besprechung nachbereiten» (22.12.2026): ein neues Gespräch im Austausch.
+    const rede=e.target.closest('[data-work-gespraech]');
+    if(rede&&e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey){e.preventDefault();oeffneAustausch({gespraech:rede.dataset.workGespraech});return}
     // Terminplan-Links im Panorama öffnen den Reiter; mit gedrückter Taste bleibt es ein normaler Link.
     const link=e.target.closest('[data-work-open-tool]');
     if(link&&e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey){
@@ -171,7 +179,7 @@ async function render(){
     if(switcher)switcher.innerHTML=(SHOW_BURO?'<button data-work-project="'+OFFICE_ROOT+'">Büro</button>':'')+
       (catalog.data||[]).map(p=>'<button data-work-project="'+esc(p.client_key)+'" title="'+esc((p.number?p.number+' · ':'')+p.name)+'">'+esc(p.name)+'</button>').join('');
     if((projectKey!==OFFICE_ROOT||!SHOW_BURO)&&!(catalog.data||[]).some(p=>p.client_key===projectKey))
-      projectKey=(catalog.data||[])[0]?.client_key||OFFICE_ROOT;
+      {projectKey=(catalog.data||[])[0]?.client_key||OFFICE_ROOT;adresseNach()}
     if(projectKey===OFFICE_ROOT&&!SHOW_BURO){
       project=null;
       const body=$('#workBody'),host=$('#workToolHost');
@@ -450,10 +458,10 @@ function officeTerminplaene(m){
     (rows||'<p class="cockpit-empty">Noch kein Terminplan für dieses Projekt.</p>')+'</section>'+
     // «Neu im Projektwissen» (26.11.2026): nur für das Projektteam; ohne Team oder ohne Antwort keine Karte.
     (window.TBA_OFFICE_WISSEN?.panoramaHtml?.(m.wissen)||'')+
-    // Abläufe (27.11.2026): wiederkehrende Arbeit Schritt für Schritt; der Ablauf läuft im Reiter «Listen».
+    // Abläufe (27.11.2026): wiederkehrende Arbeit Schritt für Schritt; die Besprechung im Austausch, der Phasenwechsel in den Listen.
     '<section class="cockpit-panel" aria-labelledby="cockpitAblaeufe"><div class="cockpit-head"><h2 id="cockpitAblaeufe">Abläufe</h2></div>'+
-      '<a class="cockpit-file cockpit-ablauf" href="../projektdokumente.html?'+esc(new URLSearchParams({projekt:project.id,ablauf:'besprechung'}).toString())+'" data-work-open-tool="listen" data-work-tool-ablauf="besprechung">'+
-      '<span>Besprechung nachbereiten</span><small>Protokoll lesen, Aufgaben, Fristen, Projektwissen</small></a>'+
+      '<a class="cockpit-file cockpit-ablauf" href="../austausch.html?'+esc(new URLSearchParams({projekt:project.id,gespraech:'neu'}).toString())+'" data-work-gespraech="neu">'+
+      '<span>Besprechung nachbereiten</span><small>Erzählen oder ein Protokoll hineinlegen: Listen, Aufgaben und Nachricht entstehen daraus</small></a>'+
       // Phasenwechsel (29.11.2026): eine Leistungsphase abschließen, die nächste vorbereiten.
       '<a class="cockpit-file cockpit-ablauf" href="../projektdokumente.html?'+esc(new URLSearchParams({projekt:project.id,ablauf:'phasenwechsel'}).toString())+'" data-work-open-tool="listen" data-work-tool-ablauf="phasenwechsel">'+
       '<span>Phasenwechsel</span><small>Freigabe, offene Punkte, Kosten, Honorar, nächste Phase</small></a></section></div>';
@@ -623,7 +631,7 @@ async function renderOverview(){
   $$('[data-cockpit-more]').forEach(button=>button.onclick=()=>{paraTiExpanded=!paraTiExpanded;void renderOverview()});
   fuerDichBinden(body,{eintraege:m.pending,projektVon:()=>projectId,meldung:setStatus,nachher:renderOverview});
   if(m.brauchtSie)void getSession().then(session=>window.TBA_BRAUCHT_SIE.binden(body.querySelector('#brauchtSie'),{sb,ich:session?.user?.id||null,projekt:{id:projectId,name:project?.name||''},heute:today,m:m.brauchtSie,plaene:m.plans,
-    meldung:brauchtMeldung,nachher:renderOverview,oeffnePlan:id=>openToolTab('terminplan',id),oeffneListe:(art,zeile)=>openListe?.(projectId,art,zeile),oeffneLeitidee,oeffneKosten:id=>openToolTab('kosten',id)}));
+    meldung:brauchtMeldung,nachher:renderOverview,oeffnePlan:id=>openToolTab('terminplan',id),oeffneListe:(art,zeile)=>openListe?.(projectId,art,zeile),oeffneLeitidee,oeffneAustausch,oeffneKosten:id=>openToolTab('kosten',id),oeffneTeam:()=>void window.TBA_OFFICE_PROJECTS?.openTeam?.(projectId,renderOverview)}));
   body.querySelector('.bs-ueberfaellig')?.addEventListener('toggle',e=>{paraTiExpanded=e.target.open});
   $$('[data-work-wissen]').forEach(button=>button.onclick=()=>{window.TBA_OFFICE_WISSEN?.vormerken?.(projectId,{ansicht:button.dataset.workWissen,seite:button.dataset.wissenTitel});document.querySelector('[data-work-view="knowledge"]')?.click()});
   $$('[data-cockpit-thread]').forEach(button=>button.onclick=()=>{activeThreadId=button.dataset.cockpitThread;document.querySelector('[data-work-view="threads"]')?.click()});
@@ -857,7 +865,8 @@ function duplicateGroups(rows){
 async function loadDuplicateGroups(){
   const session=await getSession();if(!session)return [];
   const {data,error}=await documentScope(sb.from('minds_work_files').select('id,user_id,folder_id,name,size_bytes,metadata,storage_path,created_at')).eq('user_id',session.user.id).order('created_at',{ascending:true}).limit(3000);
-  if(error)throw error;return duplicateGroups(data);
+  // Dateien einer Ausgabe (Austausch) sind keine Duplikate: Was hinausging, bleibt.
+  if(error)throw error;return duplicateGroups((data||[]).filter(f=>!f.metadata?.ausgabe&&!f.metadata?.ausgegeben));
 }
 async function duplicatesPanel(){
   let groups=[];try{groups=await loadDuplicateGroups()}catch{setStatus('Duplikate konnten nicht gesucht werden.');return}
@@ -1062,6 +1071,9 @@ const WORK_TOOLS={
  // öffnet sie mit dem Blatt «Ist sie noch da?» (leitideeZiel, einmal).
  leitidee:{page:'../leitidee.html',name:'Leitidee',single:true,
   src:pid=>{const p={projekt:pid};if(leitideeZiel){p.pruefen='1';for(const k of ['plan','vorgang'])if(/^[\w-]{1,60}$/.test(leitideeZiel[k]||''))p[k]=leitideeZiel[k];leitideeZiel=null}return '../leitidee.html?'+new URLSearchParams(p)}},
+ // Machbarkeit (Edgar Martínez, 22.12.2026: «que todo lo hagamos nosotros»): eine Seite je Projekt mit ihren Studien.
+ machbarkeit:{page:'../machbarkeit.html',name:'Machbarkeit',single:true,
+  src:pid=>'../machbarkeit.html?projekt='+encodeURIComponent(pid)},
  // Listen (Gari, 27.11.2026: «listen»): Klärungsliste, Entscheidungsliste, Vorlagen und Abläufe des Projekts, eine Seite
  // je Projekt wie das Controlling; das Muster bleibt unter Werkzeuge. Ein Ablauf aus dem Panorama öffnet hier mit seinem
  // Dialog (listenAblauf, einmal).
@@ -1069,6 +1081,10 @@ const WORK_TOOLS={
   src:pid=>{const p={projekt:pid};if(listenAblauf){p.ablauf=listenAblauf;listenAblauf=null}
    else if(listenZiel&&/^[a-z]{3,30}$/.test(listenZiel.liste)){p.liste=listenZiel.liste;if(/^[0-9a-f-]{36}$/i.test(listenZiel.zeile||''))p.zeile=listenZiel.zeile}
    listenZiel=null;return '../projektdokumente.html?'+new URLSearchParams(p)}},
+ // Austausch (Edgar Martínez, 22.12.2026: «Entregar, recibir, reunirse»): was das Büro verlässt und was ankommt, eine Seite je Projekt. Aus
+ // «Braucht Sie», den Listen und Pages öffnet sie gleich bei der gemeinten Ausgabe (austauschZiel, einmal).
+ austausch:{page:'../austausch.html',name:'Austausch',single:true,
+  src:pid=>{const p={projekt:pid};for(const k of ['ausgabe','eingang','gespraech','zeile','vorgang'])if(/^[\w-]{1,60}$/.test(austauschZiel?.[k]||''))p[k]=austauschZiel[k];austauschZiel=null;return '../austausch.html?'+new URLSearchParams(p)}},
  mustermappe:{page:'../projektdokumente.html',name:'Mustermappe',idParam:'vorlage',load:loadMustermappen,
   none:'Für dieses Projekt gibt es noch keine Mustermappe.',create:'Mustermappe anlegen',add:'Neue Mustermappe',
   src:(pid,id,neu)=>'../projektdokumente.html?'+new URLSearchParams(neu?{projekt:pid,werkzeug:'mustermappe',neu:'1'}:{projekt:pid,vorlage:id})},
@@ -1103,7 +1119,7 @@ async function loadVergaben(pid){
  if(error)return {data:null,error};
  return {data:(data||[]).map(r=>({id:r.id,phase:(r.ve?'VE '+r.ve+' · ':'')+(r.titel||'Vergabe'),updated_at:r.updated_at,server_revision:r.server_revision})),error:null};
 }
-let listenAblauf=null,listenZiel=null,leitideeZiel=null;
+let listenAblauf=null,listenZiel=null,leitideeZiel=null,austauschZiel=null;
 const WORK_TOOL_PICK_KEY='tba-office-work-tool-v1';
 // Abschnitte je Projekt (Gari, 25.11.2026): Terminplan, Kostenberechnung, Mustermappe, Produkte und Hersteller braucht
 // nicht jedes Projekt (eine Machbarkeitsstudie etwa keinen davon). Das Projekt nimmt sie über «+» am Ende der Reiter
@@ -1111,6 +1127,7 @@ const WORK_TOOL_PICK_KEY='tba-office-work-tool-v1';
 // (office_project_abschnitte). Ausblenden löscht nichts: die Daten bleiben, «+» holt den Abschnitt zurück. Immer da:
 // Panorama, Desktop, Planner, Controlling, Threads. Fehlt die Tabelle (oder antwortet sie nicht), steht alles da wie bisher.
 const OPTIONALE_ABSCHNITTE=[
+ ['machbarkeit','Machbarkeit','Was auf das Grundstück passt: Baurecht, Varianten, Blätter.'],
  ['terminplan','Terminplan','Termine und Phasen des Projekts als Gantt.'],
  ['kosten','Kostenberechnung','Kosten nach DIN 276 mit Mengen und Kennwerten.'],
  ['kostenvergleich','Kostenvergleich','Angebote der Bieter je Teilleistung, mit der Kostenberechnung live.'],
@@ -1235,11 +1252,12 @@ function retireToolPanes(keepProjectId=null){
   void flushToolFrame(pane.querySelector('iframe')).finally(()=>pane.remove());
  });
 }
-// Die Seite der Leitidee bleibt im Reiter, wo man in ihr war; mit einem Ziel öffnet sie neu.
-function oeffneLeitidee(ziel=null){
- if(ziel){leitideeZiel=ziel;$$('#workToolHost [data-work-tool-pane="leitidee"]').forEach(p=>{if(p.dataset.workToolProject===String(project?.id)){const f=p.querySelector('iframe');void flushToolFrame(f).finally(()=>{f?.remove();if(view==='leitidee')void renderTool('leitidee')})}})}
- void openToolTab('leitidee');
+// Leitidee und Austausch bleiben im Reiter, wo man in ihnen war; mit einem Ziel öffnen sie neu.
+function reiterNeu(kind){
+ $$('#workToolHost [data-work-tool-pane="'+kind+'"]').forEach(p=>{if(p.dataset.workToolProject===String(project?.id)){const f=p.querySelector('iframe');void flushToolFrame(f).finally(()=>{f?.remove();if(view===kind)void renderTool(kind)})}});
 }
+function oeffneLeitidee(ziel=null){if(ziel){leitideeZiel=ziel;reiterNeu('leitidee')}void openToolTab('leitidee')}
+function oeffneAustausch(ziel=null){if(ziel){austauschZiel=ziel;reiterNeu('austausch')}void openToolTab('austausch')}
 async function openToolTab(kind,id=null){
  if(!isToolView(kind)||!project?.id)return;
  // Ein Link (Panorama, «Neuer Terminplan») auf einen ausgeblendeten Abschnitt nimmt ihn für das Projekt auf.
@@ -1298,7 +1316,10 @@ function onToolMessage(e){
 function onToolOeffnen(e){
  if(e.origin!==location.origin||e.data?.tbaOfficeTool!=='oeffnen'||!isToolView(e.data.kind))return;
  if(!$$('#workToolHost [data-work-tool-pane] iframe').some(f=>f.contentWindow===e.source))return;
- void openToolTab(e.data.kind,typeof e.data.id==='string'&&/^[0-9a-f-]{36}$/i.test(e.data.id)?e.data.id:null);
+ const id=typeof e.data.id==='string'&&/^[0-9a-f-]{36}$/i.test(e.data.id)?e.data.id:null;
+ // Der Austausch öffnet bei der Ausgabe, die in der Liste «Ausgaben» diese Zeile hat, oder mit einem neuen Gespräch.
+ if(e.data.kind==='austausch'){oeffneAustausch(e.data.gespraech==='neu'?{gespraech:'neu'}:id?{zeile:id}:null);return}
+ void openToolTab(e.data.kind,id);
 }
 async function createToolInstance(pane){
  if(!pane||!project?.id)return;
@@ -1591,7 +1612,7 @@ async function renderPlanner(preview=false){
   // Buckets side by side by default (scroll sideways on the phone); the list is opt-in.
   const mobileList=localStorage.getItem(WORK_MOBILE_LAYOUT_KEY)==='list';
   // Eine Leiste (B2, 27.11.2026): Titel, Filter und Knöpfe in einer Zeile; wird es zu eng, bricht sie um.
-  body.innerHTML=`<div class="work-planner-toolbar"><div><strong>Board</strong><span>${preview?'Muster · nur Ansicht · ':''}${tasks.filter(t=>!t.completed_at).length} ${preview?'Vorlagen-Aufgaben':'offen'} · ${buckets.length} Buckets</span></div>${preview?'':plannerFilterBar(plannerFilter())}<span class="work-planner-actions"><button type="button" class="work-mobile-layout" data-work-layout-toggle aria-pressed="${mobileList}" aria-label="Listenansicht auf dem iPhone">Listenansicht</button>${preview?'<a href="#section=tools" class="work-muster-return">‹ Werkzeuge</a>'+(musterHilfe(musterPhase())):(tasks.some(t=>window.TBAPlannerTerminplanSync?.linkOf(t))?'<button type="button" data-work-terminplan-sync title="Termine der verknüpften Aufgaben aus dem Projekt-Terminplan übernehmen">Termine aus Terminplan</button>':'')+(OFFICE&&window.TBA_PLANNER_BIBLIOTHEK?'<button type="button" data-work-bibliothek title="Karten und Prüfpunkte des Büros für eine Leistungsphase anlegen, mit den Terminen des Terminplans">Aus der Bibliothek …</button>':'')+'<button type="button" data-work-team>Team · '+team.length+'</button><button data-work-add-bucket>＋ Bucket</button><button type="button" data-work-show-bucket-archive title="Archivierte Buckets und erledigte Aufgaben ansehen">Archiv</button>'}</span></div>
+  body.innerHTML=`<div class="work-planner-toolbar"><div><strong>Board</strong><span>${preview?'Muster · nur Ansicht · ':''}${tasks.filter(t=>!t.completed_at).length} ${preview?'Vorlagen-Aufgaben':'offen'} · ${buckets.length} Buckets</span></div>${preview?'':plannerFilterBar(plannerFilter())}<span class="work-planner-actions"><button type="button" class="work-mobile-layout" data-work-layout-toggle aria-pressed="${mobileList}" aria-label="Listenansicht auf dem iPhone">Listenansicht</button>${preview?'<a href="#section=planners" class="work-muster-return">‹ Muster-Planner</a>'+(musterHilfe(musterPhase())):(tasks.some(t=>window.TBAPlannerTerminplanSync?.linkOf(t))?'<button type="button" data-work-terminplan-sync title="Termine der verknüpften Aufgaben aus dem Projekt-Terminplan übernehmen">Termine aus Terminplan</button>':'')+(OFFICE&&window.TBA_PLANNER_BIBLIOTHEK?'<button type="button" data-work-bibliothek title="Karten und Prüfpunkte des Büros für eine Leistungsphase anlegen, mit den Terminen des Terminplans">Aus der Bibliothek …</button>':'')+'<button type="button" data-work-team>Team · '+team.length+'</button><button data-work-add-bucket>＋ Bucket</button><button type="button" data-work-show-bucket-archive title="Archivierte Buckets und erledigte Aufgaben ansehen">Archiv</button>'}</span></div>
     <div class="work-board ${mobileList?'mobile-stack':''}" data-work-board-project="${esc(String(preview?'muster':boardKey()||''))}">${columns.map(b=>{const all=tasks.filter(t=>b.virtual?!t.work_bucket_id:t.work_bucket_id===b.id),open=all.filter(t=>!t.completed_at),done=all.filter(t=>t.completed_at),info=!!(b.description||b.terminplan_ref);return `<section class="work-bucket" data-work-bucket-drop="${b.virtual?'':b.id}">
       ${b.terminplan_ref?`<div class="work-bucket-pretitle">${musterPhase()==='LPH6'?'Schritt der Vergabe':'Abgabe / Planungspaket'}${preview?' · '+esc(b.id):''}</div>`:''}
       <header class="work-bucket-header">${b.virtual
@@ -2361,6 +2382,7 @@ function openListe(key,liste,zeile=''){
  void Promise.all(offen.map(f=>flushToolFrame(f).then(()=>f.remove()))).then(()=>window.MINDS_WORK.open(key,'listen'));
 }
 window.MINDS_WORK={akte:{card:akteCard,toConfirm:akteToConfirm,decide:saveAkteDecision,toTask:saveAkteTask},openListe,
-  fuerDich:{karte:fuerDichKarte,binden:fuerDichBinden},render,open:(key,nextView='overview')=>{if(key){if(key!==projectKey)retireToolPanes();if(isMusterPlanner())history.replaceState(null,'','#section=work');projectKey=key;localStorage.setItem('minds-work-project',key)}view=nextView;localStorage.setItem('minds-work-view',view);folderId=null;activeThreadId=null;if(document.body.dataset.section==='work')void render()},refresh:()=>document.body.dataset.section==='work'?render():null,context:()=>project?{name:project.name,key:project.client_key,active:document.body.dataset.section==='work',view,thread_id:activeThreadId||null}:null};
+  fuerDich:{karte:fuerDichKarte,binden:fuerDichBinden},render,open:(key,nextView='overview')=>{if(key){if(key!==projectKey)retireToolPanes();if(isMusterPlanner())history.replaceState(null,'','#section=work');projectKey=key;localStorage.setItem('minds-work-project',key);adresseNach()}view=nextView;localStorage.setItem('minds-work-view',view);folderId=null;activeThreadId=null;if(document.body.dataset.section==='work')void render()},refresh:()=>document.body.dataset.section==='work'?render():null,context:()=>project?{name:project.name,key:project.client_key,active:document.body.dataset.section==='work',view,thread_id:activeThreadId||null}:null};
+if(typeof window.addEventListener==='function')window.addEventListener('hashchange',()=>{const id=ausAdresse();if(id&&id!==projectKey)window.MINDS_WORK.open(id)});
 if(document.body.dataset.section==='work'&&typeof setTimeout==='function')setTimeout(()=>{if(!bound)void render()},0);
 })();

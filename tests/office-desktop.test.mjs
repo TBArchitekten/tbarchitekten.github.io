@@ -12,8 +12,8 @@ test('Office Desktop has shared office root and per-project tree without activat
   assert.match(work,/documentScope\(sb\.from\('minds_work_files'\)/);
   assert.match(work,/project\?\.id\|\|null/);
   assert.match(shell,/data-work-view="desktop">Desktop/);
-  assert.match(html,/office-desktop-ops\.js\?v=office3/);
-  assert.match(html,/work\.js\?v=office98/);
+  assert.match(html,/office-desktop-ops\.js\?v=office4/);
+  assert.match(html,/work\.js\?v=office104/);
   assert.match(work,/const SHOW_BURO=false;/,'Büro Desktop hidden for now (Gari, 07.11.2026)');
 });
 test('Nested folder operations are real and deletion requires explicit confirmation',()=>{
@@ -61,5 +61,5 @@ test('Desktop des Projektteams (Gari, 25.11.2026): Leiste nennt das Team, Dateie
   assert.match(ops,/if\(!office&&!ownUpload\(item\)\)\{setStatus\('Löschen kann diese Datei nur, wer sie hochgeladen hat\.'\);return\}/);
   assert.match(ops,/if\(isFolder\|\|office\|\|ownUpload\(item\)\)create\('Löschen'/);
   assert.match(work,/rows=gewaehlt\.filter\(f=>String\(f\.storage_path\|\|''\)\.split\('\/'\)\[0\]===uid\)/);
-  assert.match(read('app/index.html'),/office-desktop-ops\.js\?v=office39/);
+  assert.match(read('app/index.html'),/office-desktop-ops\.js\?v=office40/);
 });

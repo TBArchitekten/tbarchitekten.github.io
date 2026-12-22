@@ -25,12 +25,12 @@ test('Sign-in and sign-out go through the app; the browser keeps the start page'
 
 test('Office tabs in the app: Romy, Heute, Kalender, Work, Tools; switch to Persönlich in the menu', ()=>{
   const app=read('app/app.js'),shell=read('app/shell.js');
-  assert.match(app,/const WINDOW_TAB_FOR=OFFICE\?\{assistant:'chat',feed:'ahora',calendar:'tiempo',work:'work',tools:'tools',projects:'tools',plans:'tools',werkzeug:'tools'\}/);
+  assert.match(app,/const WINDOW_TAB_FOR=OFFICE\?\{assistant:'chat',feed:'ahora',calendar:'tiempo',work:'work',tools:'tools',projects:'tools',plans:'tools',planners:'tools',werkzeug:'tools'\}/);
   assert.match(shell,/<button id="officeSwitchAccount" type="button" hidden>Zu Persönlich wechseln<\/button>/);
   assert.match(shell,/includes\('account\.switch'\)/);
   assert.match(shell,/native\.call\('account\.switch',\{to:'personal'\}\)/);
   const index=read('app/index.html');
-  for(const s of ['../shared/supabase-client.js?v=office4','./shell.js?v=office89','./app.js?v=office91','./sync.js?v=office8'])
+  for(const s of ['../shared/supabase-client.js?v=office4','./shell.js?v=office94','./app.js?v=office92','./sync.js?v=office8'])
     assert.ok(index.includes(s),s);
 });
 

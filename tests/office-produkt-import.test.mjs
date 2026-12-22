@@ -3,7 +3,7 @@
 // dass die Seite nichts ohne Prüfung speichert. Erfundene Hersteller und Produkte.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readFileSync,readdirSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import * as core from '../supabase/functions/office-produkt-ai/core.mjs';
 
@@ -189,7 +189,7 @@ test('Seite: Unterlagen hochladen statt eines einzelnen Datenblatts, auch im Pro
   assert.match(ui,/href="\.\/produktbibliothek\.html\?neu=unterlagen">\$\{ICON_HOCH\}Unterlagen hochladen<\/a>/);
   assert.match(ui,/href="\.\/produktbibliothek\.html\?neu=unterlagen&amp;projekt=\$\{esc\(PROJEKT\)\}"/);
   assert.match(ui,/const LESER_V2='office-produkt-ai-v2';/);
-  assert.match(ui,/const PDFJS='https:\/\/cdn\.jsdelivr\.net\/npm\/pdfjs-dist@6\.2\.108\/legacy\/build\/';/);
+  assert.match(ui,/const PDFJS_ORDNER='https:\/\/cdn\.jsdelivr\.net\/npm\/pdfjs-dist@6\.2\.108\/',PDFJS=PDFJS_ORDNER\+'legacy\/build\/';/);
   // Erst «übernehmen» schreibt; vorher liest die Seite nur.
   const vorher=ui.slice(ui.indexOf('// ---------- Unterlagen hochladen'),ui.indexOf('// ---------- Übernehmen ----------'));
   assert.ok(!/\.insert\(|\.update\(|\.upload\(|speichereDokument\(/.test(vorher),'vor «übernehmen» wird nichts gespeichert');
@@ -197,7 +197,7 @@ test('Seite: Unterlagen hochladen statt eines einzelnen Datenblatts, auch im Pro
   assert.match(ui,/dokument_id:m\.seite&&dokId\[m\.datei\]\?dokId\[m\.datei\]:null/);
   assert.match(ui,/const dok=await speichereDokument\(eintrag\.id,datei,'bild',null,false\);/);
   assert.match(ui,/if\(error\.code!=='23505'\|\|versuch\)throw/,'ein belegter Code wird einmal neu vergeben');
-  for(const s of ['./kosten-rechnen.js?v=office6','./kosten-pool.js?v=office4','./produktbibliothek-import.js?v=1','./produktbibliothek.js?v=office14'])
+  for(const s of ['./kosten-rechnen.js?v=office6','./kosten-pool.js?v=office4','./produktbibliothek-import.js?v=1','./produktbibliothek.js?v=office15'])
     assert.ok(html.includes(s),s);
   assert.ok(html.indexOf('produktbibliothek-import.js')<html.indexOf('produktbibliothek.js?v='),'der Kern vor der Seite');
   assert.match(read('produktbibliothek.css'),/\.pb-thumb\[aria-pressed="true"\]\{border:2px solid var\(--m-blue\)/);
@@ -228,4 +228,8 @@ test('Öffentliches Repository: neue Dateien ohne Projekte, Personen, echte Mark
     assert.ok(!verboten.test(t),f+' nennt ein Projekt, eine Person oder eine echte Marke: '+(t.match(verboten)||[])[0]);
     assert.ok(!spanisch.test(t),'spanische Wörter in '+f+': '+(t.match(spanisch)||[])[0]);
   }
+});
+test('Gescannte PDF: wo pdf.js ab Fassung 5 eine Datei öffnet, gehen die Entschlüsseler mit, sonst bleiben Fax- und JBIG2-Seiten weiß',()=>{
+  const seiten=readdirSync(new URL('../',import.meta.url)).filter(f=>f.endsWith('.js')).filter(f=>/pdfjs-dist@([5-9]|\d\d)\./.test(read(f)));assert.ok(seiten.includes('projektdokumente.js')&&seiten.includes('produktbibliothek.js'));
+  for(const f of seiten){const s=read(f),auf=s.match(/\.getDocument\(.*/g)||[];assert.ok(auf.length,f);for(const z of auf)assert.match(z,/\.\.\.PDF_DAZU\}/,f);assert.match(s,/PDF_DAZU=\{wasmUrl:PDFJS_ORDNER\+'wasm\/'/,f)}
 });

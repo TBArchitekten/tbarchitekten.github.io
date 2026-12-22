@@ -177,14 +177,14 @@ test('Seite und Werkzeugkarte: eigene Seite, gleicher Client wie die Kostenberec
   assert.match(seite,/supabase-js@2\.57\.0\/dist\/umd\/supabase\.min\.js/);
   assert.match(seite,/<script src="\.\/office-config\.js\?v=1"><\/script>/);
   assert.match(seite,/<script src="\.\/shared\/supabase-client\.js\?v=office4"><\/script>/);
-  assert.match(seite,/<script src="\.\/produktbibliothek\.js\?v=office14"><\/script>/);
+  assert.match(seite,/<script src="\.\/produktbibliothek\.js\?v=office15"><\/script>/);
   assert.match(seite,/<meta name="robots" content="noindex">/);
   assert.match(shell,/id="officeToolsProdukte" aria-label="Produktbibliothek öffnen"/);
   assert.match(shell,/<strong>Produktbibliothek<\/strong><small>Materialien einmal erfassen, in jedem Projekt verwenden/);
   assert.match(shell,/NAV_ICONS\.produkte='<svg /);
   assert.match(projekte,/getElementById\('officeToolsProdukte'\)\?\.addEventListener\('click',\(\)=>werkzeugOeffnen\('\.\.\/produktbibliothek\.html'\)\);/);
-  assert.match(index,/\.\/shell\.js\?v=office89/);
-  assert.match(index,/\.\/office-projects\.js\?v=office80/);
+  assert.match(index,/\.\/shell\.js\?v=office94/);
+  assert.match(index,/\.\/office-projects\.js\?v=office85/);
   // Client: Bucket, Leser-Version, nur geprüfte Antworten, nur eigener Pfad.
   assert.match(ui,/BUCKET='office-produkte',FUNKTION='office-produkt-ai',LESER_VERSION='office-produkt-ai-v1'/);
   assert.equal(VERSION,'office-produkt-ai-v1');

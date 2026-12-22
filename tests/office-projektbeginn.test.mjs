@@ -57,6 +57,14 @@ test('Ferien: die Weihnachtspausen, die der Plan berührt',()=>{
   assert.equal(E.ferienFuer('2027-02-01'),'24.12.2027–06.01.2028, 24.12.2028–06.01.2029');assert.match(E.ferienFuer('2027-01-04'),/^24\.12\.2026–06\.01\.2027/);
   assert.equal(E.ersterArbeitstag('2027-01-01',core,core.parseNonWorkingDates(E.ferienFuer('2027-01-01')).dates),'2027-01-07');
 });
+test('Neue Listen kennen die Angaben zum Projekt: Bedarf mit Stand, Eingang und Fragen nur für Büros, die dabei sind',()=>{
+  const an={TWP:'beauftragt',HLS:'angefragt',BRS:'nicht',BGR:'beauftragt'},b=K.mitAngaben('fachplanerbedarf',V.fachplanerbedarf,an),zu=k=>b.find(d=>d.kuerzel===k);
+  assert.equal(b.length,V.fachplanerbedarf.length);assert.deepEqual(['TWP','HLS'].map(k=>[zu(k).beauftragt,zu(k).status]),[['ja','beauftragt'],['angefragt','angefragt']]);assert.deepEqual(zu('BRS'),V.fachplanerbedarf.find(d=>d.kuerzel==='BRS'),'wer nicht dabei ist, bleibt wie in der Vorlage');if(zu('GEO'))assert.equal(zu('GEO').beauftragt,'ja','Baugrund heißt in den Angaben BGR, in der Liste GEO');
+  assert.deepEqual(K.mitAngaben('eingang',V.eingang,an).map(d=>d.disziplin),['TWP','HLS']);const fr=K.mitAngaben('fragenliste',V.fragenliste,an);assert.ok(fr.length>20&&fr.length<V.fragenliste.length);assert.ok(fr.some(d=>d.disziplin==='TWP')&&!fr.some(d=>/^(ELT|BPH|BRS|FRA)$/.test(d.disziplin)));
+  // Ohne Angaben, ohne Büros und in jeder anderen Liste bleibt die Vorlage, wie sie ist.
+  for(const x of [undefined,null,{},{TWP:'nicht'}])assert.equal(K.mitAngaben('eingang',V.eingang,x),V.eingang);assert.equal(K.mitAngaben('schnittstellen',V.schnittstellen,an),V.schnittstellen);
+  assert.deepEqual(b.filter((d,i)=>d!==V.fachplanerbedarf[i]).map(d=>d.erforderlich),b.filter((d,i)=>d!==V.fachplanerbedarf[i]).map(()=>'ja'));
+});
 test('Planliste der LPH 5: 1:50, Details und Türlisten; LPH 3 und 4 behalten die Bürovorlage',()=>{
   const l=K.vorlageFuer('planliste',V,'5');assert.equal(l.length,21);assert.ok(l.filter(p=>p.planart==='GR'&&p.geschoss!=='DA').every(p=>p.massstab==='1:50'));assert.ok(l.some(p=>/L5\.FEN\.1/.test(p.titel)));
   assert.equal(K.vorlageFuer('planliste',V,'3'),V.planliste);assert.equal(K.vorlageFuer('ausgaben',V,'5'),V.ausgaben);

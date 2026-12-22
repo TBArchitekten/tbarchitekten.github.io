@@ -203,12 +203,14 @@ function codeVerweise(t,officeInfo,checklist){
 // «nicht gemacht» (22.12.2026): eine Karte darf schließen, obwohl ein Prüfpunkt offen blieb; dann steht das beim Punkt.
 function checkRow(c){
   const offen=!!c.nicht_gemacht&&!c.done;
-  return '<div class="minds-task-check-row'+(offen?' is-nicht-gemacht':'')+'" data-task-check-id="'+E(c.id||uid())+'"'+(offen?' data-task-check-offen':'')+'>'+
+  return '<div class="minds-task-check-row'+(offen?' is-nicht-gemacht':'')+'" data-task-check-id="'+E(c.id||uid())+'"'+(offen?' data-task-check-offen':'')+(c.beleg?' data-task-check-beleg="'+E(c.beleg)+'"':'')+'>'+
     '<button type="button" class="minds-task-check-grip" data-task-check-grip title="Ziehen zum Verschieben" '+
     'aria-label="Schritt verschieben (Alt und Pfeil nach oben oder unten)">'+GRIP+'</button>'+
     '<input type="checkbox" data-task-check-done aria-label="Schritt erledigt" '+(c.done?'checked':'')+'>'+
     '<textarea data-task-check-text rows="1" aria-label="Schritt" placeholder="Schritt hinzufügen …">'+E(c.text||'')+'</textarea>'+
     (offen?'<span class="minds-task-check-offen">nicht gemacht</span>':'')+
+    // Womit das Office den Punkt belegt (22.12.2026): der Satz aus dem Werkzeug, unter dem Punkt.
+    (c.beleg?'<small class="minds-task-check-beleg">'+E(c.beleg)+'</small>':'')+
     '<button type="button" data-task-check-remove title="Schritt entfernen">×</button></div>';
 }
 function fitCheck(node){if(!node)return;node.style.height='auto';node.style.height=node.scrollHeight+'px'}
@@ -365,7 +367,8 @@ function collectChecks(){
   return $$('#taskDetailChecks [data-task-check-id]').map(row=>({
     id:row.dataset.taskCheckId,text:(row.querySelector('[data-task-check-text]')?.value||'').replace(/\s+/g,' ').trim(),
     done:!!row.querySelector('[data-task-check-done]')?.checked,
-    ...(row.hasAttribute('data-task-check-offen')&&!row.querySelector('[data-task-check-done]')?.checked?{nicht_gemacht:true}:{})
+    ...(row.hasAttribute('data-task-check-offen')&&!row.querySelector('[data-task-check-done]')?.checked?{nicht_gemacht:true}:{}),
+    ...(row.dataset.taskCheckBeleg?{beleg:row.dataset.taskCheckBeleg}:{})
   })).filter(c=>c.text);
 }
 function updateChecks(ctx){return update(ctx,{checklist:collectChecks()})}

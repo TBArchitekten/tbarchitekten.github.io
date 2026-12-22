@@ -43,6 +43,7 @@ async function start(){
       sb.from('office_terminplan_templates').select('id,phase,version,state,title').eq('is_active',true).limit(50),
       PROJEKT?sb.from('office_projects').select('id,number,name,status,projektleiter_id').eq('id',PROJEKT).maybeSingle():Promise.resolve({data:null})
     ]);
+    if(!PROJEKT)void ladeBuero();
     if(mi.error)throw mi.error;
     const selbst=(mi.data||[]).find(m=>m.user_id===ich);
     if(!selbst){fehler('Kein Zugriff auf TBA Office.');return}
@@ -50,6 +51,8 @@ async function start(){
     rolle=selbst.role;personen=(mi.data||[]).filter(m=>!m.must_change_password);vorlagen=tv.data||[];
     if(PROJEKT){
       if(!pr.data){fehler('Dieses Projekt gibt es nicht, oder es fehlt der Zugriff.');return}
+      // Wer nicht im Team ist, liest die Antworten nicht: Leere Felder sähen aus, als fehlten sie.
+      if(rolle!=='admin'&&pr.data.projektleiter_id!==ich){const te=await sb.from('office_project_members').select('user_id').eq('project_id',PROJEKT).eq('user_id',ich).limit(1);if(!te.error&&!te.data?.length){fehler('Die Angaben zum Projekt sieht das Projektteam. Die Projektleitung nimmt Sie ins Team auf.');return}}
       projekt={id:PROJEKT,nummer:pr.data.number,name:pr.data.name,leitung:pr.data.projektleiter_id||'',team:new Set(),status:pr.data.status};
       await Promise.all([ladeAngaben(),ladeBestand()]);
     }else{
@@ -64,6 +67,23 @@ async function ladeAngaben(){
   const {data,error}=await sb.from('office_projekt_angaben').select('schluessel,wert,stand,quelle,fundstelle,verlauf,updated_at').eq('project_id',PROJEKT);
   if(error)throw /not find the table|does not exist|PGRST205/i.test(s(error.code)+s(error.message))?Error('Die Angaben zum Projekt sind im Office noch nicht eingerichtet.'):error;
   angaben=Object.fromEntries((data||[]).map(a=>[a.schluessel,a]));
+}
+// Die anderen Projekte des Büros, nur lesend: wohin das neue fällt (22.12.2026). Ohne sie fehlt nur dieser Teil.
+let buero=null;
+async function ladeBuero(){
+  if(!window.TBA_WOCHEN)return;
+  const [p,t]=await Promise.all([sb.from('office_projects').select('id,number,name,status').eq('status','aktiv').order('number').limit(200),sb.from('office_terminplan_instances').select('id,project_id,phase,state').eq('is_archived',false).limit(400)]);
+  if(p.error||t.error)return;buero={projekte:p.data||[],plaene:t.data||[]};ergebnis();
+}
+function bueroTeil(){
+  const W=window.TBA_WOCHEN,C=window.TBA_PROJEKT_CHECK,state=lage?.terminplan?.state;if(!buero||!W||!C||!state||lage.terminplan.vorhanden)return '';
+  const von=state.tasks.reduce((e,t)=>t.start<e?t.start:e,'9'),bis=state.tasks.reduce((e,t)=>t.end>e?t.end:e,''),n=Math.max(8,Math.min(26,Math.ceil((Date.parse(bis)-Date.parse(W.montag(von)))/6048e5)+1)),liste=W.wochen(von,n);
+  const regel={check:C},neu=W.zeile({id:'neu',number:projekt.nummer.trim()||'neu',name:projekt.name.trim()||'Dieses Projekt'},[{id:'neu',phase:lage.phase,state}],liste,regel);
+  const andere=buero.projekte.map(p=>W.zeile(p,buero.plaene.filter(x=>x.project_id===p.id&&x.state?.project?.entwurf!==true),liste,regel)).filter(z=>z.phasen.length&&z.wochen.some(w=>w.buero+w.andere+w.ereignisse.length));
+  if(!andere.length)return teil('Zur gleichen Zeit im Büro','In diesen Wochen läuft kein anderer Terminplan.');
+  const auch=W.gleichzeitig(neu,andere).filter(x=>x.auch.length).slice(0,3);
+  return '<div class="pa-teil pa-buero"><b>Zur gleichen Zeit im Büro</b>'+window.TBA_WOCHEN_BILD.tabelle({zeilen:[neu,...andere],liste,neu:'neu',klein:true})+window.TBA_WOCHEN_BILD.legende(true)+
+    (auch.length?'<ul class="pa-ms">'+auch.map(x=>'<li><time>KW '+liste[x.woche].kw+'</time><span>'+esc(x.was)+'. In derselben Woche: '+esc(x.auch.map(a=>a.name+', '+a.was).join('; '))+'.</span></li>').join('')+'</ul>':'<p>Keine Abgabe fällt in dieselbe Woche wie eine andere.</p>')+'</div>';
 }
 async function ladeBestand(){
   const [tp,ka,li,da,fr]=await Promise.all([
@@ -96,7 +116,7 @@ const INHALT={
     return (ab&&!eigen&&!wert('entscheidung').offen?'<p class="pa-folgt" style="flex:1 1 100%">Es entscheidet '+esc(ab.wert.wer)+'. <button type="button" class="pa-link" data-anders>Jemand anders</button></p>':feld('entscheidung','wer','Wer entscheidet',{platz:'z. B. beide Eheleute, Projektsteuerung'}))+
       feld('entscheidung','rhythmus','Treffen',{platz:'z. B. alle zwei Wochen, dienstags'});
   },
-  ort:()=>feld('ort','adresse','Adresse oder Gemarkung und Flurstück',{platz:'Hauptstraße 1, 86150 Augsburg',klasse:'breit'})+feld('ort','land','Bundesland',{werte:A.LAENDER}),
+  ort:()=>'<div data-adresse>'+feld('ort','adresse','Adresse oder Gemarkung und Flurstück',{platz:'Hauptstraße 1, 86150 Augsburg',klasse:'breit'})+'</div>'+feld('ort','land','Bundesland',{werte:A.LAENDER}),
   aufgabe:()=>wahl('aufgabe','massnahme','Maßnahme',A.MASSNAHME)+wahl('aufgabe','nutzung','Nutzung',A.NUTZUNG)+
     feld('aufgabe','bgf','BGF in m²',{typ:'zahl',klasse:'schmal',platz:'650'})+feld('aufgabe','einheiten','Wohnungen',{typ:'zahl',klasse:'schmal',platz:'1'}),
   phase:()=>wahl('phase','beginn','Beginnt mit',A.PHASEN.map(([k,n])=>[k,n.split(' · ')[0]]))+wahl('phase','beauftragt','Schon beauftragt',A.PHASEN.map(([k,n])=>[k,n.split(' · ')[0]]),{mehr:true}),
@@ -154,7 +174,7 @@ function zeige(){
   for(const t of ['dragenter','dragover'])ab.addEventListener(t,e=>{e.preventDefault();ab.classList.add('ueber')});
   for(const t of ['dragleave','drop'])ab.addEventListener(t,e=>{e.preventDefault();ab.classList.remove('ueber')});
   ab.addEventListener('drop',e=>neueDateien(e.dataTransfer?.files));
-  zeigeDateien();
+  zeigeDateien();adresse();
   const ziel=params.get('frage');if(ziel)setTimeout(()=>{const k=document.getElementById('frage-'+ziel);k?.scrollIntoView({block:'start'});k?.querySelector('input,select,textarea,button')?.focus({preventScroll:true})},60);
 }
 function neueDateien(liste){
@@ -204,7 +224,15 @@ function klick(e){
   if(x.dateien!==undefined){$('[data-dateiwahl]').click();return}
   if(x.dateiWeg!==undefined){dateien.splice(Number(x.dateiWeg),1);zeigeDateien();ergebnis()}
 }
-function felderNeu(key){const h=$('[data-felder="'+key+'"]');if(h)h.innerHTML=INHALT[key]()}
+function felderNeu(key){const h=$('[data-felder="'+key+'"]');if(h)h.innerHTML=INHALT[key]();if(key==='ort')adresse()}
+/* Die Adresse auswählen statt nur tippen (Edgar Martínez, 22.12.2026): Postleitzahl, Ort, Bundesland und der Punkt auf der Karte kommen mit. */
+function adresse(){
+  const AD=window.TBA_ADRESSE,host=$('[data-adresse]');if(!AD||!host||host.classList.contains('ad'))return;const w=wert('ort'),p=Array.isArray(w.punkt)&&w.punkt.length===2&&w.punkt.every(Number.isFinite)?w.punkt:null;
+  const nimm=t=>{setze('ort','adresse',t.text);setze('ort','punkt',[Number(t.lat.toFixed(6)),Number(t.lon.toFixed(6))]);if(t.land){setze('ort','land',t.land);const l=$('[data-f="ort.land"]');if(l)l.value=t.land}host.querySelector('.ad-fund')?.remove();nachher('ort');speichere('ort');spaeter()};
+  const feldA=AD.anbinden(host,{ziel:p&&s(w.adresse).trim()?{text:s(w.adresse).trim(),lat:p[0],lon:p[1],land:s(w.land),bundesland:''}:null,gewaehlt:nimm,geloest:()=>setze('ort','punkt','')});
+  // Eine Adresse, die schon dasteht, aber noch nicht verknüpft ist: Das Office zeigt, was es gefunden hat; übernehmen tut es die Person.
+  if(!p&&s(w.adresse).trim())void feldA.pruefe().then(t=>{if(!t||!host.isConnected||feldA.ziel())return;const e=document.createElement('p');e.className='ad-fund';e.append('Auf der Karte: '+t.text+'. ');const b=document.createElement('button');b.type='button';b.textContent='Übernehmen';b.onclick=()=>feldA.nimm(t);e.append(b);host.append(e)});
+}
 function nachher(key){
   const st=standText(key),c=$('[data-stand="'+key+'"]');if(c){c.textContent=st;c.hidden=!st;c.className='pa-stand '+st}
   const f=$('[data-fuss="'+key+'"]');if(f){const h=fuss(key);if(f.innerHTML!==h&&!f.contains(document.activeElement))f.innerHTML=h}
@@ -261,7 +289,7 @@ function ergebnis(){
   const h=$('[data-ergebnis]');if(!h||laeuft)return;
   if(PROJEKT){h.innerHTML=imProjekt();const b=h.querySelector('[data-ergaenzen]');if(b)b.onclick=()=>void einrichten();return}
   const l=lage,k=l?.karten,li=l?.listen,bereit=projekt.nummer.trim()&&projekt.name.trim()&&!l?.terminplan?.fehler;
-  h.innerHTML='<h2>Was daraus entsteht</h2>'+planTeil(l?.terminplan)+
+  h.innerHTML='<h2>Was daraus entsteht</h2>'+planTeil(l?.terminplan)+bueroTeil()+
     (k?teil('Planner',zahl(k.zahl,'Karte','Karten')+' mit '+k.punkte+' Prüfpunkten'+(k.bedingt?', '+k.bedingt+' weitere bei Bedarf':'')+'.'):'')+
     (li?.planliste.length?teil('Planliste',zahl(li.planliste.length,'Plan','Pläne')+(projekt.nummer.trim()?', zum Beispiel '+esc(li.beispiel):'')+'.'):'')+
     teil('Desktop',zahl(A.ORDNER.length,'Ordner','Ordner')+(dateien.length?', '+zahl(dateien.length,'Datei','Dateien')+' einsortiert':'')+'.')+

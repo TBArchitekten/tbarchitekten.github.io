@@ -66,7 +66,7 @@ test('The Muster uses the canonical Planner renderer and cannot trigger project 
  assert.match(detail,/function preview\(\{task,buckets=\[\]/);
  assert.match(detail,/if\(ctx\.readOnly\)\{/);
  assert.match(detail,/host\?\.querySelectorAll\('input,textarea,select,button'\)/);
- // Die Werkzeugkarte «Muster-Planner» lädt die Seite neu (iPhone-App: ein reiner #-Wechsel öffnete das letzte Projekt).
- assert.match(app,/getElementById\('officeToolsMusterPlanner'\)\?\.addEventListener\('click',\(\)=>\{window\.location\.href='\.\.\/muster-planner\.html'\}\)/);
+ // Aus der Liste unter «Muster-Planner» lädt die Seite neu (iPhone-App: ein reiner #-Wechsel öffnete das letzte Projekt).
+ assert.match(app,/phase:'LPH 3',seite:'muster-planner\.html'/);
  assert.doesNotMatch(app,/planner\.href='\.\/#section=work&muster=LPH3'/);
 });

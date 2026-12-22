@@ -41,6 +41,26 @@ async function panorama(db,heute,viewport={width:1360,height:950}){
 }
 const karten=(plan)=>[['a','A2 · Varianten im Vergleich','2027-02-09',null],['b','A2 · Kostenrahmen','2027-02-10','2027-02-03T10:00:00Z'],['c','A2 · Zwischenpräsentation vorbereiten (M03)','2027-02-10',null]].map(([id,title,due,fertig])=>({id:'k-'+id,client_key:'lph2-bibliothek:'+P+':'+id,project_id:P,title,due_date:due,start_date:null,completed_at:fertig,archived_at:null,work_status:fertig?'completed':'not_started',metadata:{office_planner:{task_code:'L2.X.'+id,terminplan:{instance_id:PLAN,executes:[],anchor:{id:'m03',field:'end'}}}}}));
 
+test('Work öffnet das Projekt aus der Adresse, nicht das zuletzt geöffnete; wer wechselt, nimmt die Adresse mit',async()=>{
+  const Q='cccccccc-cccc-4ccc-8ccc-cccccccccccc',d=db0();d.office_projects.push({id:Q,number:'2702',name:'Haus am Bach',status:'aktiv',projektleiter_id:ICH});d.isabella_projects.push({id:Q,client_key:Q,name:'Haus am Bach',number:'2702',archived:false});d.office_project_members.push({project_id:Q,user_id:ICH});
+  const {ctx,page,fehler}=await panorama(d,'2027-02-05'),titel=n=>page.waitForFunction(n=>document.querySelector('#workProjectTitle')?.textContent===n,n,{timeout:15000}),adresse=()=>page.evaluate(()=>location.hash);
+  try{
+    await titel('Haus am Hang');
+    // Ein Verweis in der App, dann neu geladen: Zuletzt offen war (im Speicher) das andere Projekt, die Adresse gilt.
+    await page.evaluate(q=>{location.hash='#section=work&project='+q},Q);await titel('Haus am Bach');await page.reload();await titel('Haus am Bach');assert.equal(await page.evaluate(()=>localStorage.getItem('minds-work-project')),Q);
+    await page.evaluate(p=>document.querySelector('.work-project-switch [data-work-project="'+p+'"]').click(),P);await titel('Haus am Hang');assert.equal(await adresse(),'#section=work&project='+P);assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+});
+
+test('Ohne Projektleitung fragt das Office, wer leitet; eingetragen im Dialog «Team», ist die Frage weg',async()=>{
+  const d=db0();d.office_projects[0].projektleiter_id=null;const {ctx,page,fehler,foto,db}=await panorama(d,'2027-02-05');
+  try{
+    const k=page.locator('[data-bs="beginn:leitung"]');await k.waitFor();assert.match(await k.innerText(),/Wer leitet das Projekt\?[\s\S]*Eintragen kann es die Büroleitung\./);await foto('leitung');
+    await k.locator('[data-bs-antwort="leitung"]').click();await page.locator('#officeProjectMembersForm').waitFor();await page.selectOption('#officeProjectMembersForm [name=leitung]',ICH);await page.click('#officeProjectMembersForm [type=submit]');
+    await page.waitForFunction(()=>window.__db.office_projects[0].projektleiter_id);await k.waitFor({state:'detached'});assert.equal((await db('office_projects'))[0].projektleiter_id,ICH);assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+});
+
 test('Die Woche vor der Zwischenpräsentation: Termin mit Offenem und Standard, eine Entscheidung mit Puffer, höchstens drei Karten',async()=>{
   const {ctx,page,fehler,foto,db}=await panorama(db0({isabella_tasks:karten(),office_projekt_fragen:[{id:'q1',project_id:P,schluessel:'angabe:baurecht',art:'frage',titel:'Was gilt am Grundstück?',text:'',warum:'Das Baurecht legt fest, was überhaupt möglich ist.',gewicht:78,bezug:{angabe:'baurecht'},status:'offen',belege:[]},
       {id:'q2',project_id:P,schluessel:'voraus:vermessung',art:'frage',titel:'Gibt es einen aktuellen Lage- und Höhenplan?',text:'',warum:'Die Vermessung braucht Wochen.',gewicht:66,bezug:{voraus:'vermessung'},status:'offen',belege:[]}],
@@ -87,6 +107,16 @@ test('Ein Termin ist vorbei: «Ja, am …» trägt den Ist-Termin in den Terminp
   }finally{await ctx.close()}
 });
 
+test('Nach der Präsentation: «Festhalten, was war» öffnet das Gespräch im Reiter Austausch, «Besprechung nachbereiten» ein neues',async()=>{
+  const pl=plan('LPH2',{zieltermin:'2027-03-12'});for(const t of pl.state.tasks)if(t.end<'2027-02-11')Object.assign(t,{status:'Abgeschlossen',progress:100});
+  const {ctx,page,fehler}=await panorama(db0({office_terminplan_instances:[pl]}),'2027-02-15'),adresse=()=>page.waitForFunction(()=>document.querySelector('#workToolHost [data-work-tool-pane="austausch"] iframe')?.getAttribute('src')||false,null,{polling:50}).then(h=>h.jsonValue());
+  try{
+    const k=page.locator('[data-bs$=":m03"]');await k.waitFor();assert.deepEqual(await k.locator('[data-bs-antwort]').allInnerTexts().then(l=>l.slice(0,4)),['Festhalten, was war','Ja, am 11.02.2027','An einem anderen Tag …','Noch nicht']);
+    await k.locator('[data-bs-antwort="gespraech"]').click();assert.match(await adresse(),/austausch\.html\?projekt=[^&]+&gespraech=m03$/);const f=page.frameLocator('#workToolHost [data-work-tool-pane="austausch"] iframe');await f.locator('[data-b-notizen]').waitFor();assert.equal(await f.locator('[data-b-titel]').inputValue(),'Zwischenpräsentation');
+    await page.evaluate(()=>document.querySelector('[data-work-view="overview"]').click());await page.locator('[data-work-gespraech]').click();await page.waitForFunction(()=>/gespraech=neu$/.test(document.querySelector('#workToolHost [data-work-tool-pane="austausch"] iframe')?.getAttribute('src')||''));await f.locator('[data-b-notizen]').waitFor();assert.equal(await f.locator('[data-b-titel]').inputValue(),'Gespräch');
+    assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+});
 test('Ein laufender Terminplan ohne Stand: eine Frage, ein Dialog, alles in einem Zug',async()=>{
   const {ctx,page,fehler,foto,db}=await panorama(db0({office_terminplan_instances:[plan('LPH5')]}),'2027-03-15');
   try{

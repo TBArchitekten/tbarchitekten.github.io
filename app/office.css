@@ -123,12 +123,15 @@
 .office-app[data-section="work"] .work-body .work-plans-inline{margin-top:28px}
 .office-app[data-section="work"] .work-body .work-plans-inline h3{font-size:14px;margin:0 0 13px}
 .office-app .office-plan-library-heading{margin:30px 0 15px;font-size:17px;font-weight:700;letter-spacing:-.015em}
-.office-app .office-plan-library-card{margin:0}
+.office-app .office-plan-library-card{margin:0;display:flex;flex-direction:column}
+.office-app .office-plan-library-card .office-project-meta{margin:10px 0 0}
+.office-app .office-plan-library-card .office-project-actions{margin-top:auto;padding-top:20px}
 .office-app .office-plan-library-link{display:inline-flex;border:1px solid #e1e5ea;border-radius:9px;
  padding:8px 13px;text-decoration:none;color:#3d5872;background:#fff;font-size:13px}
 .office-app .office-plan-library-link:hover{background:#f1f5fa;border-color:#b9c9dd}
 .office-app .office-plan-create{margin:15px 0 0}
-.office-app .office-plan-library-heading+.office-projects-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(285px,1fr));gap:14px;align-items:start}
+.office-app .office-plan-library-heading+.office-projects-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(285px,1fr));gap:14px;align-items:stretch}
+.office-app .office-plan-library-heading+.office-projects-list>.office-plan-create,.office-app .office-plan-library-heading+.office-projects-list>a{align-self:start}
 .office-app .work-task-form .office-task-team-label{display:block;font-size:12px;margin-bottom:6px;color:#5e6570;font-weight:600}
 .office-app .office-task-people{display:flex;gap:5px;flex-wrap:wrap;padding-top:4px}
 .office-app .office-task-person{display:inline-flex;align-items:center;gap:7px;border:1px solid #dce4ef;border-radius:9px;

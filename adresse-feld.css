@@ -1,0 +1,17 @@
+/* TBA Office · Adresse mit Vorschlägen und Karte (22.12.2026). Farben nur aus den Tokens; Blau heißt klickbar. */
+.ad{position:relative;flex:1 1 100%;min-width:0;display:grid;gap:10px}
+.ad-liste{position:absolute;z-index:40;top:calc(var(--ad-oben,70px) + 4px);left:0;right:0;margin:0;padding:5px;list-style:none;background:var(--m-paper);border:1px solid var(--m-border);border-radius:12px;box-shadow:var(--m-shadow-float);max-height:min(340px,50vh);overflow-y:auto}
+.ad-liste[hidden]{display:none}
+.ad-liste li{display:grid;gap:1px;padding:9px 11px;border-radius:8px;cursor:pointer;font-size:15px;line-height:1.35;color:var(--m-ink)}
+.ad-liste li b{font-weight:600;color:var(--m-link)}.ad-liste li span{font-size:13px;color:var(--m-ink-soft)}
+.ad-liste li:hover,.ad-liste li[aria-selected=true]{background:var(--m-blue-soft)}
+.ad-karte{margin:0;border:1px solid var(--m-border);border-radius:14px;overflow:hidden;background:var(--m-paper)}.ad-karte[hidden]{display:none}
+.ad-bild{position:relative;aspect-ratio:1/.44;background:var(--m-fill)}.ad-bild img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.ad-bild.fehlt img{visibility:hidden}.ad-bild.fehlt::after{content:'Die Karte ist gerade nicht erreichbar. Die Adresse gilt trotzdem.';position:absolute;inset:0;display:grid;place-items:center;padding:20px;text-align:center;font-size:14px;color:var(--m-ink-soft)}
+.ad-punkt{position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:var(--m-attention-fill);border:3px solid var(--m-paper);box-shadow:0 1px 6px var(--m-ink-faint);pointer-events:none}.ad-bild.fehlt .ad-punkt{display:none}
+.ad-art,.ad-weite{position:absolute;display:flex;gap:2px;padding:3px;border-radius:11px;background:var(--m-paper);box-shadow:var(--m-shadow-float)}.ad-art{left:10px;top:10px}.ad-weite{right:10px;top:10px;flex-direction:column}
+.ad-art button,.ad-weite button{min-height:34px;padding:0 11px;border:0;border-radius:8px;background:transparent;font:inherit;font-size:13.5px;color:var(--m-ink-soft);cursor:pointer}.ad-weite button{width:36px;padding:0;font-size:18px;color:var(--m-link)}.ad-weite button:disabled{color:var(--m-border-strong);cursor:default}
+.ad-art button:hover{color:var(--m-ink)}.ad-art button[aria-pressed=true]{background:var(--m-blue-soft);color:var(--m-information);font-weight:600}
+.ad-karte figcaption{display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:space-between;align-items:baseline;padding:10px 14px;font-size:14px;line-height:1.45;color:var(--m-ink-soft)}.ad-karte figcaption b{font-weight:600;color:var(--m-ink)}.ad-karte figcaption a{color:var(--m-link);text-decoration:none}.ad-karte figcaption a+a{margin-left:14px}.ad-karte figcaption a:hover{text-decoration:underline}.ad-karte figcaption small{flex:1 1 100%;font-size:11.5px;color:var(--m-ink-faint)}
+.ad-fund{margin:0;font-size:14px;color:var(--m-ink-soft)}.ad-fund button{border:0;background:transparent;padding:4px 0;font:inherit;color:var(--m-link);cursor:pointer}.ad-fund button:hover{text-decoration:underline}
+@media(max-width:600px){.ad-bild{aspect-ratio:1/.62}.ad-art button{min-height:38px}.ad-weite button{min-height:38px;width:40px}}

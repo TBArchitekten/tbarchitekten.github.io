@@ -481,6 +481,7 @@ html.wz-eine-zeile .app>.toolbar{min-height:0;padding:8px 16px;gap:8px}
 html.wz-eine-zeile .app>.toolbar .sep{display:none}
 html.wz-eine-zeile .app>.toolbar .statusbar{padding:0 4px;border:0;gap:12px;flex-wrap:nowrap;background:transparent}
 html.wz-eine-zeile .app>.toolbar .search{width:180px}
+html.wz-eine-zeile .app>.toolbar .wz-lang{display:none}
 /* In der knappen Info zuerst Zeitraum, Vorgänge und die Netzprüfung; der volle Text steht im Tooltip. */
 html.wz-eine-zeile .app>.toolbar .statusbar>span:nth-child(2){order:1}
 html.wz-eine-zeile .app>.toolbar .statusbar>span:nth-child(3){order:2}
@@ -647,7 +648,7 @@ html.tp-pages #tpInsights{display:none!important}
 
   <div class="statusbar">
     <span class="status-stand">Stand: <strong id="standDateLabel"></strong> · <strong id="standVersionLabel"></strong></span>
-    <span>Projektzeitraum: <strong id="rangeLabel"></strong></span>
+    <span title="Projektzeitraum"><span class="wz-lang">Projektzeitraum: </span><strong id="rangeLabel"></strong></span>
     <span>Vorgänge: <strong id="taskCount"></strong></span>
     <span>Meilensteine: <strong id="milestoneCount"></strong></span>
     <span id="pdfLinkSummary">Verknüpfungen: <strong id="linkCount"></strong></span>

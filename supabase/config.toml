@@ -30,6 +30,18 @@ entrypoint = "./functions/office-produkt-ai/index.ts"
 verify_jwt = true
 entrypoint = "./functions/office-dokumente-ai/index.ts"
 
+[functions.office-machbarkeit-ai]
+verify_jwt = true
+entrypoint = "./functions/office-machbarkeit-ai/index.ts"
+
+[functions.office-besprechung-ai]
+verify_jwt = true
+entrypoint = "./functions/office-besprechung-ai/index.ts"
+
+[functions.office-amtsdaten]
+verify_jwt = true
+entrypoint = "./functions/office-amtsdaten/index.ts"
+
 # Claude legt Unterlagen, die Gari ihm gibt, in die Produktbibliothek. Keine Anmeldung eines Mitglieds: die Funktion
 # prüft einen einmaligen, ablaufenden Schlüssel (nur sein SHA-256 steht in office_import_tokens) und antwortet sonst 401.
 [functions.office-ki-kosten]

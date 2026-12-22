@@ -312,7 +312,7 @@ test('Oberfläche: Reiter «Wissen» neben Panorama, geladen vor work.js, liest 
   assert.match(work,/:view==='knowledge'\?\(OFFICE\?renderWissen\(\):renderKnowledge\(\)\)/);
   assert.match(work,/isCurrent:\(\)=>current===workRenderVersion&&view==='knowledge'&&project\?\.id===id/);
   assert.ok(index.indexOf('<script src="./office-wissen.js?v=office9"></script>')>0);
-  assert.ok(index.indexOf('./office-wissen.js?v=office9')<index.indexOf('./work.js?v=office98'),'vor work.js');
+  assert.ok(index.indexOf('./office-wissen.js?v=office9')<index.indexOf('./work.js?v=office104'),'vor work.js');
   assert.match(index,/<link rel="stylesheet" href="\.\/office-wissen\.css\?v=office3">/);
   // Keine direkten Schreibzugriffe; nur die Funktionen für das Team (seit 01.12.2026 auch «Passt so» im Abgleich der Fristen).
   assert.doesNotMatch(js,/\.(insert|update|upsert|delete)\(/);
@@ -347,8 +347,8 @@ test('Panorama: Karte «Neu im Projektwissen» nur fürs Team, kurz, liest nur; 
   const work=read('app/work.js');
   assert.match(work,/wissen\?\.panorama\?wissen\.panorama\(\{sb,project:\{id:projectId\}\}\):none/);
   assert.match(work,/\(window\.TBA_OFFICE_WISSEN\?\.panoramaHtml\?\.\(m\.wissen\)\|\|''\)\+/);
-  // Darunter die Abläufe (27.11.2026): «Besprechung nachbereiten» öffnet den Projektstart mit dem Ablauf.
-  assert.match(work,/<h2 id="cockpitAblaeufe">Abläufe<\/h2>[\s\S]{0,260}new URLSearchParams\(\{projekt:project\.id,ablauf:'besprechung'\}\)/);
+  // Darunter die Abläufe (27.11.2026): «Besprechung nachbereiten» öffnet seit 22.12.2026 ein Gespräch im Austausch.
+  assert.match(work,/<h2 id="cockpitAblaeufe">Abläufe<\/h2>[\s\S]{0,260}new URLSearchParams\(\{projekt:project\.id,gespraech:'neu'\}\)[^\n]*data-work-gespraech="neu"/);assert.match(work,/oeffneAustausch\(\{gespraech:rede\.dataset\.workGespraech\}\)/);assert.match(read('projektdokumente.js'),/act==='gespraech'\)\{if\(IM_REITER\)window\.parent\.postMessage\(\{tbaOfficeTool:'oeffnen',kind:'austausch',gespraech:'neu'\}/);
   assert.match(work,/window\.TBA_OFFICE_WISSEN\?\.vormerken\?\.\(projectId,\{ansicht:button\.dataset\.workWissen,seite:button\.dataset\.wissenTitel\}\);document\.querySelector\('\[data-work-view="knowledge"\]'\)\?\.click\(\)/);
 });
 

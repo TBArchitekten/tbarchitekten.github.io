@@ -1,0 +1,42 @@
+/* TBA Office · Das Büro nach Wochen (22.12.2026). Rahmen und Karten aus produktbibliothek.css, Farben nur aus
+   shared/minds-design-tokens.css. Säulen in Grau, weil sie zählen und nicht warnen; Blau nur für die gewählte Woche. */
+.wo.pb-wrap{max-width:1500px}
+.wo-wahl{display:flex;flex-wrap:wrap;gap:8px 14px}.wo-wahl>span{display:inline-flex;padding:3px;border-radius:999px;background:var(--m-fill)}
+.wo-chip{min-height:36px;padding:0 14px;border:0;border-radius:999px;background:none;font-size:13.5px;color:var(--m-ink-soft);cursor:pointer}.wo-chip:hover{color:var(--m-ink)}
+.wo-chip[aria-pressed=true]{background:var(--m-paper);color:var(--m-information);font-weight:600;box-shadow:0 1px 3px rgba(32,42,57,.12)}
+.wo-karte{padding:6px 0 12px;overflow:hidden}.wo-rahmen{overflow-x:auto;overscroll-behavior-x:contain}
+.wo-tafel{border-collapse:separate;border-spacing:0;width:100%;table-layout:fixed;font-variant-numeric:tabular-nums}
+.wo-tafel th{font-weight:400;text-align:left}.wo-tafel thead th{font-size:12px;color:var(--m-ink-soft);height:26px;padding:0}
+.wo-tafel thead tr.monate th{padding:0 0 0 7px;font-weight:600;color:var(--m-ink);white-space:nowrap;overflow:hidden}.wo-tafel tr.kw th{text-align:center;font-size:11.5px;border-bottom:1px solid var(--m-border)}
+.wo-tafel thead tr:first-child th:first-child,.wo-tafel tbody th{position:sticky;left:0;z-index:2;background:var(--m-paper);width:212px}.wo-tafel thead tr:first-child th:first-child{border-bottom:1px solid var(--m-border)}
+.wo-tafel tbody th{padding:11px 12px 10px 20px;vertical-align:bottom;border-bottom:1px solid var(--m-border-soft)}
+.wo-tafel tbody th b{display:block;font-size:14.5px;font-weight:620;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wo-tafel tbody th span{font-size:12.5px;color:var(--m-ink-soft)}.wo-tafel tbody th small{display:block;font-size:12px;line-height:1.45;color:var(--m-ink-soft)}
+.wo-tafel td{padding:0;border-bottom:1px solid var(--m-border-soft);height:86px;min-width:28px}
+.wo-tafel .neuer-monat{border-left:1px solid var(--m-border-soft)}
+.wo-tafel .frei{background:repeating-linear-gradient(135deg,var(--m-fill) 0 3px,transparent 3px 8px)}
+.wo-tafel .jetzt{background-color:var(--m-fill)}
+.wo-tafel td.gewaehlt,.wo-tafel th.gewaehlt{background-color:var(--m-blue-soft)}.wo-tafel tr.kw th.gewaehlt{color:var(--m-information);font-weight:700}
+.wo-tafel td button{display:grid;grid-template-rows:1fr auto;justify-items:center;width:100%;height:85px;padding:8px 0 0;border:0;background:none;cursor:pointer}.wo-tafel td button:hover{background:var(--m-blue-wash)}
+.wo-rauten{display:flex;flex-direction:column;align-items:center;gap:4px;align-self:end;padding-bottom:6px}
+.wo-raute{display:inline-block;flex:none;width:9px;height:9px;transform:rotate(45deg);background:var(--m-ink);border-radius:1.5px}.wo-raute.entscheidung{background:var(--m-decision)}.wo-raute.stand{background:none;border:1.5px solid var(--m-ink-soft)}
+.wo-saeule{display:flex;flex-direction:column;justify-content:flex-end;width:62%;max-width:20px;min-height:1px}.wo-saeule i{display:block}.wo-saeule .buero{background:var(--m-ink-soft)}.wo-saeule .andere{background:var(--m-border-strong)}.wo-saeule i:first-child{border-radius:3px 3px 0 0}.wo-saeule .andere+.buero{border-top:1.5px solid var(--m-paper)}
+.wo-tafel tr.summe th,.wo-tafel tr.summe td{border-bottom:0}.wo-zahl{align-self:end;font-size:11px;color:var(--m-ink-soft);padding-bottom:3px}
+.wo-legende{display:flex;flex-wrap:wrap;gap:6px 20px;margin:10px 20px 0;font-size:12.5px;color:var(--m-ink-soft)}.wo-legende span{display:inline-flex;gap:8px;align-items:center}
+.wo-muster{width:11px;height:11px;border-radius:3px;flex:none}.wo-muster.buero{background:var(--m-ink-soft)}.wo-muster.andere{background:var(--m-border-strong)}
+.wo-unten{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px;align-items:start}.wo-seite{display:grid;gap:18px;min-width:0}
+.wo-block{padding:20px 22px;display:grid;gap:12px;min-width:0}.wo-block h2{margin:0;font-size:17px;letter-spacing:-.012em;font-weight:650}.wo-block h2 span{font-weight:400;font-size:14px;color:var(--m-ink-soft);letter-spacing:0;margin-left:6px}
+.wo-kopf{display:flex;align-items:center;justify-content:space-between;gap:12px}.wo-pfeil{width:40px;height:40px;border:0;border-radius:10px;background:none;font-size:22px;line-height:1;color:var(--m-link);cursor:pointer}.wo-pfeil:hover{background:var(--m-fill)}.wo-pfeil:disabled{color:var(--m-ink-faint);opacity:.4;cursor:default;background:none}
+.wo-projekt{display:grid;gap:9px;padding-top:14px;border-top:1px solid var(--m-border-soft)}.wo-projekt h3{margin:0;font-size:14.5px;font-weight:620}.wo-projekt h3 span{font-weight:400;color:var(--m-ink-soft);margin-left:4px}
+.wo-projekt h3{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline}.wo-plaene{margin-left:auto!important;display:inline-flex;gap:12px;font-size:12.5px}.wo-gruppe li b{font-weight:400}
+.wo-block ul{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:14px;line-height:1.42}.wo-ereignisse li{display:grid;grid-template-columns:13px minmax(0,1fr);gap:9px;align-items:baseline}.wo-ereignisse .wo-raute{transform:translateY(-1px) rotate(45deg)}.wo-ereignisse small{display:block;font-size:12.5px;color:var(--m-ink-soft)}
+.wo-zwei{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px 26px}.wo-gruppe h4{margin:0 0 6px;font-size:12.5px;font-weight:600;color:var(--m-ink-soft)}.wo-gruppe ul{gap:5px}.wo-gruppe li,.wo-liste li{display:flex;gap:4px 12px;justify-content:space-between;align-items:baseline}.wo-gruppe li span,.wo-liste li span{flex:none;font-size:12.5px;color:var(--m-ink-soft);font-variant-numeric:tabular-nums;max-width:52%;text-align:right}
+.wo-text{justify-self:start;border:0;background:none;padding:4px 0;font-size:13px;color:var(--m-link);cursor:pointer}.wo-text:hover{text-decoration:underline}
+/* Vorschau im Projektbeginn */
+.wo-tafel.klein tbody th{padding:7px 8px 6px 0;width:92px}.wo-tafel.klein thead tr:first-child th:first-child{width:92px}.wo-tafel.klein tbody th b{font-size:12.5px;font-weight:500}.wo-tafel.klein tbody th span{font-size:11px}.wo-tafel.klein tr.neu th b{font-weight:680}
+.wo-tafel.klein td{height:46px;min-width:0}.wo-tafel.klein td button{height:45px;padding:3px 0 0;cursor:default}.wo-tafel.klein td button:hover{background:none}.wo-tafel.klein .wo-saeule{max-width:9px;zoom:.5}.wo-tafel.klein .wo-raute{width:6px;height:6px;border-radius:1px}.wo-tafel.klein .wo-rauten{gap:2px;padding-bottom:3px}.wo-tafel.klein tr.kw th{font-size:9.5px}.wo-tafel.klein thead tr.monate th{font-size:10.5px;padding-left:2px}
+@media (max-width:1000px){.wo-unten{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:760px){
+  .wo-tafel:not(.klein){width:auto}.wo-tafel:not(.klein) tr.kw th,.wo-tafel:not(.klein) td{width:34px;min-width:34px}.wo-tafel:not(.klein) tbody th,.wo-tafel:not(.klein) thead tr:first-child th:first-child{width:124px;min-width:124px;padding-left:14px}.wo-tafel:not(.klein) tbody th small{display:none}
+  .wo-gruppe li,.wo-liste li{flex-direction:column;gap:0}.wo-gruppe li span,.wo-liste li span{max-width:none;text-align:left}
+}
+@media print{@page{size:A3 landscape;margin:12mm}.pb-back,.wo-wahl,.wo-pfeil,.wo-text{display:none!important}.pb{padding:0}.wo-tafel *,.wo-legende *{-webkit-print-color-adjust:exact;print-color-adjust:exact}}

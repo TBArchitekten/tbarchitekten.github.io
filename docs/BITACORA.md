@@ -17,6 +17,363 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-23 · Durchsicht des Tages, zweiter Teil: Work öffnet das richtige Projekt, Vorgelegtes erreicht jemanden · Claude
+- Qué cambió y por qué: weiter mit der Bitte vom 22.12.2026, 23:07, alles noch einmal mit erfundenen Projekten durchzugehen. Diesmal alle Werkzeuge des Tages, jeder Knopf, am Rechner und in Telefonbreite, als Büroleitung, Projektleitung, Team und Fremde. Gefunden und repariert:
+  - **Work überlas das Projekt in der Adresse** und öffnete das zuletzt geöffnete. Wer ein Projekt begann und «Zum Projekt» wählte, landete deshalb womöglich in einem anderen; ebenso bei «‹ Zum Projekt» in den Werkzeugen und bei einem geschickten Link. Jetzt gilt die Adresse, und wer wechselt, nimmt sie mit.
+  - **Ein Projekt ohne Projektleitung** (ein Mitglied hat es begonnen): Vorgelegtes meldete das Office niemandem. Jetzt bekommt es die Büroleitung, die Seite sagt es auch so, und «Braucht Sie» fragt als Erstes, wer das Projekt leitet.
+  - **Eine E-Mail ohne Dateien** («der Beitrag kommt am Freitag») galt als Beitrag, die Antwort dankte für Unterlagen. Jetzt ist sie eine Nachricht: Sie beantwortet Fragen, im Terminplan und in der Liste «Eingang» ändert sich nichts.
+  - **Verweise:** «Planliste» nach dem Projektbeginn und die Listen aus der Machbarkeit öffneten die Übersicht statt der Liste.
+  - **Listen:** Die KI-Knöpfe zu einer Auswahl standen auch dort, wo der Server sie ablehnt. Der Fachplanerbedarf aus der Machbarkeit kennt jetzt, wer laut Angaben beauftragt ist.
+  - **Wer nicht im Team ist,** sah in den Angaben leere Felder und in Pages «Noch keine Seite». Beide sagen jetzt, dass es das Projektteam sieht.
+  - **Kleineres:** zwei Doppelpunkte oder zwei Punkte in einem Satz, ein abgeschnittener Zeitraum über dem Terminplan, derselbe Satz zweimal beim Assistenten, das Datum zwischen Mitternacht und ein Uhr in Kosten und Machbarkeit, ein leerer Entwurf zum selben Termin.
+- Archivos: `app/{work,shell,braucht-sie}.js`, `austausch{,-besprechung,-eingang}.js`, `eingang-kern.js`, `projekt-check-kern.js` mit der Kopie in `office-projekt-check`, `projektbeginn{,-einrichten}.js`, `projektdokumente.js`, `machbarkeit{,-blatt,-projekt}.js`, `kostenberechnung.js`, `kosten-import.js`, `terminplan.html`, `pages/pages.js`, `supabase/functions/_office/{projekt-check,werkzeug-lesen}.mjs`, Versionsnummern in den Seiten, Tests (`tests/office-verweise.test.mjs` neu: jeder Verweis nennt nur, was die Zielseite auch liest), `docs/{ESTADO,AUSTAUSCH,BRAUCHT-SIE,PROJEKTBEGINN}.md`.
+- Base de datos: migración `20261223003500_office_vorgelegt_mitteilen.sql` (ersetzt nur die Funktion hinter den Mitteilungen aus «Braucht Sie») — aplicada en Supabase: noch nicht; nach grüner Prüfung, vor dem Merge.
+- Deploy de funciones: `office-projekt-check` und `office-werkzeug-lesen`, noch nicht; nach dem Merge.
+- Cómo se probó: drei erfundene Projekte (LPH 2, LPH 3, LPH 5) im ganzen Office auf dem eigenen Rechner, mit allen Migrationen, Rechten und Funktionen; nur die KI ist nachgebaut. Dort liefen Ausgabe, Eingang, Gespräch, Machbarkeit mit Übernahme ins Projekt, Leitidee, Pages, Controlling, Mitglieder, Listen, der nächtliche Check und das Lesen des Assistenten.
+- Quedó pendiente o sin probar: die echte KI beim Verteilen eines Gesprächs, eine echte E-Mail eines Fachplaners, das Diktat und das Teilen am echten iPhone, die Dienste der Länder.
+- Riesgos o decisiones que necesitan a Gari: ninguno.
+- Nachtrag: #413 ist seit dem 23.12., 00:01 in main. Die Migration `20261222235500_office_ausgabe_eindeutig` ist seit 00:01 angewendet und in einer zurückgerollten Transaktion geprüft (ausgegeben, Dateien fest, für das Team abgelehnt, für Fremde unsichtbar); `office-dokumente-ai` und `office-werkzeug-lesen` sind seit 00:02 im Betrieb.
+- PR: #414
+
+---
+
+### 2026-12-22 · Austausch: Ausgeben geht jetzt; Reparaturen aus der Durchsicht des Tages · Claude
+- Qué cambió y por qué: Edgar Martínez, 22.12.2026, 23:07: «revisa todo lo que hiciste hoy. Has ejercicios ficticios e intenta detectar errores que haya que reparar.» Dafür laufen erfundene Projekte durch ein ganzes Office auf dem eigenen Rechner: alle Migrationen mit ihren Rechten, die Seiten, die Funktionen; nur die KI ist nachgebaut. Gefunden und repariert:
+  - **«Ausgeben» brach immer ab** (seit 19:22 veröffentlicht, #406): In `office_ausgabe_ausgeben` hieß eine Variable wie eine Spalte. Benutzt hatte es noch niemand, geschrieben wurde nichts. Danach verlor außerdem der Entwurf Titel, Nummer und Index der Pläne; jetzt bleibt er, wie er war.
+  - **Wer dabei ist:** Mit der Liste «Verteiler» aus der Vorlage standen alle doppelt zur Wahl («Tragwerk» und «Tragwerksplanung (TWP)»). «Eingang» und Fragenliste erwarteten Büros, die es im Projekt nicht gibt. Und wer erst als «Tragwerk», später mit dem Namen des Büros geführt wird, zählt jetzt als dieselben Leute, im Reiter und beim Assistenten.
+  - **Nachrichten und Belege:** In LPH 2 hieß der Lageplan der Vermessung «Beiträge zum Arbeitsstand 01»; jetzt heißt er wie im Terminplan. Bei vielen fehlenden Plänen steht nur noch die Zahl. Eine beantwortete Frage ohne Text verweist auf die E-Mail. Der Beleg an der Karte behauptet nicht mehr «alle Pläne», wenn die Planliste mehr führt.
+  - **Planliste:** «OG» und «1OG» sind derselbe Plan, solange es kein zweites Obergeschoss gibt.
+  - **Mitglieder:** Wer das Projekt nicht leitet, sieht, wer dabei ist, statt einer Meldung der Datenbank. Wer sein Startpasswort noch nicht geändert hat, verschwand beim Speichern aus dem Team; das ist vorbei.
+  - **Pages:** «Seite anlegen» steht nur noch da, wo es auch geht; sonst steht dort, wer die Seite anlegt.
+  - **Prüfung im GitHub:** Die Testdatenbank rief über ihre geplanten Aufgaben die echten Funktionen auf (rund dreißig abgewiesene Aufrufe am Tag). Jetzt kommt sie nicht mehr hinaus.
+- Archivos: `ausgabe-kern.js`, `austausch{,-eingang}.js`, `eingang-kern.js`, `plan-dateiname.js`, `projektdokumente{,-kern}.js` mit der Kopie in `office-dokumente-ai`, `app/office-projects.js`, `pages/pages.js`, `supabase/functions/_office/werkzeug-lesen.mjs`, Versionsnummern in den Seiten, `.github/workflows/verify.yml`, Tests (`tests/local/office-austausch.local.mjs` neu), `docs/{AUSTAUSCH,ESTADO}.md`.
+- Base de datos: migración `20261222235500_office_ausgabe_eindeutig.sql` (ersetzt nur `office_ausgabe_ausgeben`, sonst gleicher Text) — aplicada en Supabase: noch nicht; nach grüner Prüfung, vor dem Merge.
+- Deploy de funciones: `office-dokumente-ai` (Kopie des Kerns) und `office-werkzeug-lesen`, noch nicht; nach dem Merge.
+- Cómo se probó: zwei erfundene Projekte (LPH 2 und LPH 3) vom Projektbeginn bis zur zweiten Ausgabe, zum Eingang der Haustechnik und zur festgehaltenen Entscheidungsbesprechung, als Projektleitung, Team, Admin und Fremde. Neu läuft im GitHub vor jeder Änderung der ganze Austausch gegen das echte Schema; mit der alten Funktion schlägt diese Prüfung an.
+- Quedó pendiente o sin probar: weiterhin mit echter KI, echten E-Mails und einem echten Gespräch. Die übrigen Werkzeuge gehen denselben Weg noch durch.
+- Riesgos o decisiones que necesitan a Gari: ninguno.
+- Nachtrag: #412 ist seit 23:17 in main, `office-projekt-check` seit 23:18 im Betrieb.
+- PR: #413
+
+---
+
+### 2026-12-22 · Austausch: was eine spätere Entscheidung kostet, und Entscheidungen, die per E-Mail kommen · Claude
+- Qué cambió y por qué: zwei Verbindungen, die den drei Teilen des Austauschs noch fehlten.
+  - **Entscheidung und Terminplan.** Hängt eine Entscheidung an einem Meilenstein («bis M05»), steht bei ihr auf der Tagesordnung, wie lange sie warten kann; hat sie keinen Puffer, nennt die Einladung, was daran hängt. Kommt sie danach später als vorgesehen, steht darunter, was daraus folgt: «Lässt sich das nicht aufholen, kommt … am … statt am …», oder dass der Terminplan es auffängt. «Ins Protokoll» übernimmt den Satz, er steht dann auch in der Nachricht; der Puffer bleibt im Büro. Der Terminplan selbst bleibt, wie er freigegeben ist (Edgar Martínez, 22.12.2026: «se trabaja sobre ese terminplan y ya no se mueve»); gerechnet wird mit seinem Netzplan, nur lesend.
+  - **Eingang und Listen.** Entscheidungen kommen oft per E-Mail, Vereinbarungen in fremden Protokollen. An einem eingetragenen Eingang gibt es dafür «Auswerten», an der Nachricht und an einem Protokoll im Anhang (Prüf- und Abnahmeprotokolle nicht). Der Text wird wie ein Gespräch auf die offenen Punkte verteilt, durchgesehen und festgehalten. Nichts wird doppelt abgelegt; zu einer E-Mail entsteht eine Antwort («So halten wir es fest»), kein Protokoll.
+  - «Braucht Sie» unterscheidet jetzt, ob ein Gespräch noch zu erzählen ist oder nur noch festzuhalten.
+- Archivos: `besprechung-kern.js`, `austausch{,-besprechung,-eingang}.js`, `austausch.{html,css}`, `projekt-check-kern.js` mit seiner Kopie, `app/braucht-sie.js`, `supabase/functions/_office/projekt-check.mjs`, Versionsnummern in `app/index.html`, `wochen.html`, `projektbeginn.html`, `leitidee.html`, Tests, `docs/{AUSTAUSCH,ESTADO}.md`.
+- Base de datos: ninguna.
+- Deploy de funciones: `office-projekt-check`, noch nicht; nach dem Merge.
+- Cómo se probó: Puffer und Folgen an den drei Muster-Terminplänen nachgerechnet, auch mit einem unstimmigen Netzplan (dann steht nichts da). Browser: eine vertagte Entscheidung von der Einladung bis in die Nachricht; die E-Mail einer Bauherrschaft und ein Protokoll im Anhang, vom Eingang bis in die Listen; beides auch in Telefonbreite angesehen.
+- Quedó pendiente o sin probar: mit der echten KI und einer echten E-Mail.
+- Riesgos o decisiones que necesitan a Gari: ninguno. Der Text einer E-Mail geht nur dann an OpenAI, wenn jemand «Auswerten» wählt.
+- Nachtrag: #411 ist seit 22:58 in main und veröffentlicht. Die Migration `20261222234500_office_besprechungen` ist angewendet (um 22:58) und in einer zurückgerollten Transaktion mit Leitung, Team und einer fremden Person geprüft; `office-besprechung-ai`, `office-werkzeug-lesen` und `office-projekt-check` sind seit 22:59 im Betrieb. Ein echtes Gespräch hat dort noch niemand festgehalten.
+- PR: #412
+
+---
+
+### 2026-12-22 · Austausch: Gespräche, von der Tagesordnung bis zum Protokoll · Claude
+- Qué cambió y por qué: Edgar Martínez, 22.12.2026, zu «Entregar, recibir, reunirse»: «ligado como tú propones a todo el sistema de Office». Nach Ausgabe und Eingang der dritte Teil:
+  - **Die Tagesordnung steht schon da.** Besprechungen, Präsentationen, Kick-off und Planläufe kommen aus dem Terminplan. Die Punkte sind, was mit genau diesen Leuten offen ist: Entscheidungen, Klärungen, Fragen, fehlende Beiträge, ein überholter Stand, Aufgaben aus dem letzten Gespräch, die nächsten Termine. Die Einladung sagt, zu welchen Punkten eine Entscheidung mitzubringen ist; dazu der Kalendereintrag.
+  - **Danach erzählt jemand, was war,** getippt oder diktiert, in seiner Sprache; oder legt ein fremdes Protokoll oder eine E-Mail hinein. Das Office verteilt es auf die Punkte und nennt, was neu ist. Was so nicht in der Mitschrift steht, wird angezeigt; Namen und Tage, die niemand genannt hat, bleiben leer.
+  - **Festhalten in einem Zug:** Entscheidungs-, Klärungs- und Fragenliste, Aufgaben im Planner, Terminplan, Prüfpunkte; das Protokoll als PDF im Desktop, die Nachricht nach Empfänger geordnet. Das kann das Team; ist etwas entschieden, hält es die Projektleitung fest.
+  - **Auch ein Anruf, auch am Telefon:** Person wählen, sehen, was mit ihr offen ist, erzählen, festhalten, mit Protokoll teilen.
+  - **«Braucht Sie»** führt vor dem Gespräch zu Tagesordnung und Einladung und fragt danach, was herauskam. «Besprechung nachbereiten» im Panorama und in den Listen beginnt jetzt hier; die Vorschläge je Zeile bleiben in den Listen als zweiter Weg.
+  - Kein Gespräch wird aufgenommen. Die Mitschrift verschwindet beim Festhalten.
+  - «So arbeitet das Office» war vom 20.12.; der Assistent liest es. Jetzt stehen darin auch Projektbeginn, Leitidee, Machbarkeit, Austausch und Projekt-Check.
+- Archivos: `austausch-besprechung.js`, `besprechung-kern.js`, `supabase/functions/office-besprechung-ai/{core.mjs,index.ts}` (neu), `austausch{,-eingang,-dateien}.js`, `austausch.{html,css}`, `projekt-check-kern.js` mit seiner Kopie, `app/{work,braucht-sie}.js`, `projektdokumente.{js,html}`, `office-uebersicht.js`, `supabase/functions/_office/{werkzeug-lesen,projekt-check}.mjs`, `supabase/config.toml`, Tests (`office-besprechung.test.mjs` und `office-austausch-besprechung.chromium.mjs` neu), `docs/{AUSTAUSCH,OFFICE-SYSTEM,BRAUCHT-SIE,ESTADO}.md`, `anleitungen.json`.
+- Base de datos: migración `20261222234500_office_besprechungen.sql` (nur Neues: Tabelle `office_besprechungen` mit RLS, `office_besprechung_festhalten`; `private.office_ereignis` bekommt eine Bedingung mehr) — aplicada en Supabase: noch nicht; nach grüner Prüfung, vor dem Merge.
+- Deploy de funciones: `office-besprechung-ai` (neu), `office-werkzeug-lesen` (der Assistent liest, was besprochen wurde) und `office-projekt-check`, noch nicht; nach dem Merge.
+- Cómo se probó: die Migration mit allen früheren in einer lokalen Datenbank, mit Leitung, Team und einer fremden Person. Browser: sieben Wege mit erfundenen Listen und nachgebauter KI: vorbereiten, festhalten, Anruf mit Diktat am Telefon, ohne KI, fremdes Protokoll als PDF, E-Mail, zwei Geräte zugleich; dazu der Weg aus «Braucht Sie».
+- Quedó pendiente o sin probar: **mit der echten KI und einem echten Gespräch.** Das Diktat nur mit einem künstlichen Mikrofon; «Mit Protokoll teilen» hängt vom Gerät ab und ist auf keinem iPhone probiert. Protokolle als Scan liest das Office hier nicht.
+- Riesgos o decisiones que necesitan a Gari: ninguno. Zum Verteilen geht die Mitschrift an OpenAI, wie die anderen Texte der Listen.
+- Nachtrag: #410 ist seit 21:59 in main; die Migration `20261222230000_office_eingaenge` ist angewendet, vorher in einer zurückgerollten Transaktion geprüft; `office-werkzeug-lesen` und `office-projekt-check` sind seit 22:00 im Betrieb. Eine echte E-Mail hat dort noch niemand hineingezogen.
+- PR: #411
+
+---
+
+### 2026-12-22 · Austausch: was ankommt · Claude
+- Qué cambió y por qué: Edgar Martínez, 22.12.2026, zu «Entregar, recibir, reunirse»: «como por ejemplo en Planfred (pero 10 veces mejor) y ligado como tú propones a todo el sistema de Office». Nach der Ausgabe jetzt die andere Richtung, ohne eigenes Postfach und ohne IT:
+  - **Die E-Mail aus Outlook auf die Seite ziehen** (.msg, .eml, ZIP, Ordner, einzelne Dateien). Das Office packt sie aus und erkennt an Adresse, Unterschrift, früherer Post und Plankopf, von wem sie ist und zu welchem Stand sie gehört. Mehrere E-Mails verschiedener Büros werden mehrere Eingänge.
+  - **Auf welchem Stand gezeichnet ist:** Fachplaner legen unseren Grundriss unter ihre Leitungen. Das Office findet ihn dort wieder, auch blass, verschoben oder auf anderem Blatt, und sieht an den Wänden, welche unserer Fassungen es ist. Ist es eine alte, steht dabei, was inzwischen neu ist, und die Antwort bittet um den gültigen Stand. In der großen Ansicht liegen beide übereinander.
+  - **Was fehlt:** Der vereinbarte Umfang aus der Liste «Eingang» wird in den Dateien gesucht; was fehlt, ist ein Klick und steht in der Antwort. Offene Fragen an diese Disziplin stehen daneben, mit dem Satz der E-Mail, der davon spricht.
+  - **Eintragen in einem Zug:** Liste «Eingang», Terminplan (nur, wenn nichts fehlt), Fragenliste, Prüfpunkte, eine Aufgabe zum Prüfen. Das kann das ganze Team.
+  - **Nachfragen:** Was laut Liste oder Terminplan kommen soll, steht unter «Als Nächstes»; ist es fällig, liegt die E-Mail bereit, mit dem vereinbarten Tag und dem Grund. «Sind die Beiträge … da?» in «Braucht Sie» führt jetzt dorthin.
+  - **«Wer hat welchen Stand»** zeigt nun auch, wer auf einem überholten Plan zeichnet, obwohl er den gültigen hat.
+- Archivos: `austausch-eingang.js`, `eingang-kern.js`, `post-kern.js`, `plan-lage.js` (neu), `austausch{,-dateien}.js`, `austausch.{html,css}`, `plankopf-kern.js` (Plankopf anderer Büros), `projekt-check-kern.js` mit seiner Kopie, `app/{work,braucht-sie}.js`, `supabase/functions/_office/werkzeug-lesen.mjs`, Tests (`office-austausch-eingang` zweimal neu, `fixtures/post.cjs` neu), `docs/{AUSTAUSCH,ESTADO}.md`.
+- Base de datos: migración `20261222230000_office_eingaenge.sql` (nur Neues: Tabelle `office_eingaenge` mit RLS, `office_eingang_eintragen`; drei Funktionen bekommen je eine Bedingung mehr) — aplicada en Supabase: noch nicht; nach grüner Prüfung, vor dem Merge.
+- Deploy de funciones: `office-werkzeug-lesen` (der Assistent liest Eingänge) und `office-projekt-check`, noch nicht; nach dem Merge.
+- Cómo se probó: Der Leser für Outlook-Nachrichten an 47 öffentlichen Beispielen gegen einen fremden Leser: Zwei öffnet der fremde nicht; bei den übrigen stimmen Absender, Betreff und Anhänge überein, ausgenommen zwei mit altem japanischem Zeichensatz und ein leerer Kalendereintrag. Die Migration mit allen früheren in einer lokalen Datenbank, mit Leitung, Team und einer fremden Person. Das Erkennen des Stands an zwei echten Fassungen eines Grundrisses außerhalb des Repos, mit nachgebauten Fachplänen, auch sehr blassen und solchen voller Leitungen: jedes Mal die richtige Fassung, und nichts, wo kein Grundriss darunter liegt. Browser: fünf Wege mit erfundener Post und erfundenen Plänen.
+- Quedó pendiente o sin probar: **mit echter Post und echten Fachplänen.** Im Office liegt noch keiner. Ob sich eine E-Mail direkt aus Outlook ziehen lässt, hängt von Outlook und Browser ab; über den Schreibtisch geht es immer. Schnitte und Schemata werden nicht auf unsere gelegt. Es folgt die Besprechung.
+- Riesgos o decisiones que necesitan a Gari: ninguno. Den Text der E-Mail sieht das Projektteam; er lässt sich vor dem Eintragen weglassen.
+- Nachtrag: #409 ist seit 20:56 in main.
+- PR: #410
+
+---
+
+### 2026-12-22 · Machbarkeit: gescannte Pläne als TIFF · Claude
+- Qué cambió y por qué: Edgar Martínez, 22.12.2026, 19:13: weiter, bis nichts mehr fehlt. Die Verzeichnisse der Länder nennen zu älteren Bebauungsplänen oft ein TIFF, und kein Browser zeigt eines. Das Office macht daraus eine PDF im Papiermaß des Scans, gleich ob jemand die Datei hinlegt oder ob sie aus dem Verzeichnis kommt. Damit stimmen Maßstab und Einpassung wie bei jedem anderen Plan, und die Datei lässt sich im Desktop ansehen.
+- Archivos: `machbarkeit-tiff.js` (neu), `machbarkeit{,-unterlage}.js`, `machbarkeit.html`, `.github/workflows/verify-romy-browser.yml` (zwei Pakete für den Browsertest), Tests (`office-machbarkeit-tiff.test.mjs` neu), `docs/{MACHBARKEIT,ESTADO}.md`.
+- Base de datos: nichts.
+- Deploy de funciones: ninguno.
+- Cómo se probó: acht Arten gepackter Scans (Fax G3 und G4, LZW, JPEG, ZIP, PackBits, Palette, Graustufen) an einem echten Plan außerhalb des Repos Punkt für Punkt gegen das Original; ein Blatt A1 mit 300 dpi in etwa vier Sekunden. Browser: ein TIFF hingelegt und eines aus dem Verzeichnis, beide liegen danach auf dem Kataster.
+- Quedó pendiente o sin probar: im Betrieb; sehr große Blätter am Telefon.
+- Riesgos o decisiones que necesitan a Gari: ninguno. Das Entpacken übernimmt eine freie Bibliothek (UTIF, MIT), geladen wie die anderen in fester Fassung.
+- Nachtrag: #408 ist seit 20:44 in main, `office-amtsdaten` seitdem im Betrieb; die Dienste der Länder hat dort noch niemand abgefragt.
+- PR: #409
+
+---
+
+### 2026-12-22 · Machbarkeit: Flurstücke aller Länder, und das Office sucht den Bebauungsplan selbst · Claude
+- Qué cambió y por qué: Edgar Martínez, 22.12.2026, 18:50 und 19:13: Auch das Übrige kommt dazu, worin andere noch vorn liegen. Nach den Gauben jetzt die beiden letzten Punkte:
+  - **Flurstücke in allen sechzehn Ländern:** Vierzehn fragt die neue Funktion `office-amtsdaten` ab, weil deren Dienste keine Seite im Browser zulassen; Baden-Württemberg und Bayern bleiben, wie sie waren. Straßen kommen aus der Nutzung. Berlin, Brandenburg, Mecklenburg-Vorpommern und Sachsen rechnen in ihrer eigenen Zone und werden umgerechnet.
+  - **Den Bebauungsplan sucht das Office selbst,** wenn keiner dabei liegt: erst im Verzeichnis des Landes (zehn Länder), dann auf den Seiten der Gemeinde. Der Fund kommt in den Desktop des Projekts und wird gelesen wie jede Unterlage.
+  - **Von hier oder von anderswo:** Ein paar Häuser passen immer irgendwo. Das Office legt den Plan deshalb auch gespiegelt auf das Kataster; nur wenn der richtige deutlich besser passt, gilt er. Das prüft jeden Fund aus dem Netz und jeden Plan, den jemand dazulegt. Passt der erste nicht, versucht es den nächsten; bisher blieb es beim ersten.
+  - **Gilt ein Plan und fehlt,** heißt das Ergebnis «vorläufig» und nennt § 34 nicht. Dabei stehen eine fertige E-Mail an die Gemeinde und die Frage für die Klärungsliste. Gilt noch ein zweiter, etwa eine Änderung, steht er als «Noch nicht gelesen» da.
+  - **Was in einem Land niemand beantwortet,** etwa Hochwasser außerhalb von Bayern und Baden-Württemberg, steht jetzt als nicht abgefragt da; vorher fehlte es einfach. Ebenso, dass für vierzehn Länder nur die Musterbauordnung hinterlegt ist.
+- Archivos: `supabase/functions/office-amtsdaten/{core.mjs,index.ts}` (neu), `supabase/config.toml`, `machbarkeit{,-kern,-ort,-erkennen,-unterlage,-umgebung,-projekt}.js`, `machbarkeit.{html,css}`, Tests (`office-amtsdaten.test.mjs` neu), `docs/{MACHBARKEIT,ESTADO}.md`.
+- Base de datos: nichts. Neu im Stand der Studie: `planfund`.
+- Deploy de funciones: `office-amtsdaten` (neu), noch nicht; nach dem Merge.
+- Cómo se probó: Leser an nachgebauten Antworten in der Form jedes Landes, dazu fünf aufgezeichnete Antworten aus einem offenen Projekt, außerhalb des Repos. Die Gegenprobe an einem echten Bebauungsplan und an sechzig erfundenen Dörfern, in keinem hielt sie den Plan für sicher. Browser: Plan aus dem Verzeichnis, Plan aus dem Netz, ein fremder Plan, eine Änderung mit einem Klick, ein Dienst, der nicht antwortet.
+- Quedó pendiente o sin probar: **die Dienste der Länder im Betrieb.** Ihre Adressen stammen aus offenen Projekten und Veröffentlichungen; keine ist von hier aus aufgerufen. Bebauungspläne, die nur als TIFF vorliegen, zeigt das Office an und liest sie noch nicht. Die Bauordnungen der übrigen Länder, Hochwasser und Schutzgebiete dort.
+- Riesgos o decisiones que necesitan a Gari: Jede Suche im Netz kostet einige Cent bei OpenAI; sie läuft nur, wenn das Verzeichnis keine Unterlage hat.
+- Nachtrag: #407 ist seit 19:57 in main.
+- PR: #408
+
+---
+
+### 2026-12-22 · Machbarkeit: Gauben und Balkone; Bayerns Giebel richtig · Claude
+- Qué cambió y por qué: Edgar Martínez, 22.12.2026, 18:50: Was dem Werkzeug noch fehlt, kommt dazu, zuerst die Gauben. Jetzt stehen Gauben und Balkone am Haus, und das Office setzt sie selbst:
+  - **Gauben** (Flachdach, Schlepp, Giebel) nach dem, was die Bauvorschriften sagen: Neigung, Form, Länge, Stirnhöhe, Abstand zu Giebel und First. Die Suche nimmt sie, wo sie Fläche bringen, und nennt das beste Haus mit und ohne. Nie wird das Dachgeschoss dadurch zum Vollgeschoss, wo das nicht mehr geht.
+  - **Balkone** je Wohnung und Geschoss, zum Blick oder zur Sonne, so tief, wie Vorschrift, Baugrenze und Abstandsflächen es erlauben. Sie zählen zur GRZ, nicht zur GFZ.
+  - **Von Hand:** je Seite eine Zeile mit Zahl und Maßen, im Modell jede einzeln zu schieben. Ändert sich das Haus, rücken sie mit.
+  - **Überall mitgerechnet:** BGF, Vollgeschoss, Rauminhalt, Hülle, Schatten, Blick; in Plan, Ansicht, Schnitt, 3D, Bericht, DXF und IFC (eigene geschlossene Körper).
+  - **Drei Fehler im Baurecht behoben,** beim Nachlesen gefunden: In Bayern zählt der Giebel seit 2021 ganz und seine Abstandsfläche hat die Form des Giebels (bisher ein Drittel, das gilt nur nach Art. 6 Abs. 5a). Dort fehlte die Erleichterung für zwei Wände bis 16 m. Und die Abstandsflächen eines Vorbaus zeigten zum Haus statt nach außen; zu nah an der Grenze fiel das nicht auf. Die Musterbauordnung für andere Länder rechnet jetzt auch flache Dächer zu einem Drittel, wie ihr Wortlaut.
+- Archivos: `machbarkeit{,-kern,-bild,-3d,-blatt}.js`, `machbarkeit.{html,css}`, Tests (`office-machbarkeit-gauben.test.mjs` neu), `docs/{MACHBARKEIT,ESTADO}.md`.
+- Base de datos: nichts. Gespeicherte Studien öffnen wie bisher; Gauben und Balkone sind neue Felder am Haus.
+- Deploy de funciones: ninguno.
+- Cómo se probó: Flächen und Rauminhalt von neun Dächern gegen ein Raster nachgemessen; jede Gaube und jeder Körper im IFC geschlossen; Regeln und Vorschlag an erfundenen Vorschriften, der Kern zusätzlich an einer echten Studie, außerhalb des Repos: Dort bringen Gauben keine Fläche, weil sie erst ab 35° zulässig sind und bei der festgesetzten Firsthöhe das flachere, tiefere Haus gewinnt. Browser: vorschlagen, ändern, im Modell schieben. Das Landesrecht an Art. 6 BayBO, den Vollzugshinweisen von 2021 und § 5 LBO nachgelesen.
+- Quedó pendiente o sin probar: im Betrieb; das IFC in Archicad; Querhäuser und Dacheinschnitte setzt das Office noch nicht.
+- Riesgos o decisiones que necesitan a Gari: Studien in Bayern, die vor diesem Stand gerechnet wurden, einmal neu suchen lassen.
+- Nachtrag: #406 ist seit 19:20 in main; die Migration ist seit 19:19 angewendet, vorher waren auch der Teil mit den Dateien und die Mitteilung in einer zurückgerollten Transaktion geprüft. `office-werkzeug-lesen` v7, `office-projekt-check` und `office-dokumente-ai` sind seit 19:22 im Betrieb.
+- PR: #407
+
+---
+
+### 2026-12-22 · Austausch: was das Büro verlässt · Claude
+- Qué cambió y por qué: Edgar Martínez, 22.12.2026, 11:22, zu «Entregar, recibir, reunirse»: gute Idee; das Hochladen der Pläne vielleicht wie in Planfred, aber zehnmal besser und mit dem ganzen Office verbunden. Der erste der drei Teile, die **Ausgabe**, steht als Reiter **Austausch** in jedem Projekt:
+  - **Hineinziehen genügt.** Alle Pläne auf einmal, dazu DWG, IFC und Unterlagen. Das Office liest jeden Plankopf (Nummer, Index, Titel, Maßstab, Datum), findet die Zeile der Planliste und die vorige Fassung. Gefragt wird nur bei Zweifeln; ein Index wird nie erfunden.
+  - **Was ist neu?** Jeder Plan wird mit seiner vorigen Fassung verglichen, in der Zeichnung und in den Raumflächen. Daraus wird der Änderungsvermerk vorgeschlagen; beide Fassungen lassen sich übereinander ansehen. Der teuerste Fehler, geändert bei gleichem Index, steht vorn.
+  - **Nachricht und Paket:** an Bauherrschaft und Fachplaner verschieden, mit Fristen aus dem Terminplan; die Planliste liegt als Blatt bei, alles zusammen als ZIP. Das Office verschickt keine E-Mail.
+  - **Ein Klick schreibt alles:** «Ausgaben», Planliste, Pages, Terminplan und die Prüfpunkte, die sich belegen lassen. Vorbereiten kann das Team, ausgeben die Projektleitung.
+  - **Danach:** Was ausgegeben ist, bleibt, auch seine Dateien. «Wer hat welchen Stand» nennt überholte Pläne je Empfänger; der Assistent weiß es auch.
+  - **Verbunden:** «Ausgabe vorbereiten» unter «Braucht Sie», in der Liste «Ausgaben» und in Pages («Neuen Stand ausgeben»). Projekte ohne diese Liste bekommen ihre Ausgaben aus dem Terminplan, in jeder Phase. Die Liste «Austausch» heißt jetzt «Austauschformate».
+- Archivos: `austausch.{html,css,js}`, `austausch-dateien.js`, `ausgabe-kern.js`, `plankopf-kern.js`, `plan-vergleich.js`, `pdf-blatt.js` (neu); `app/{work,shell,work-lens,office-werkzeug,braucht-sie,office-desktop-ops}.js`, `app/index.html`, `projekt-check-kern.js`, `projektdokumente{,-kern}.js`, `pages/pages.js`, `supabase/functions/_office/werkzeug-lesen.mjs`, Tests, `docs/AUSTAUSCH.md` (neu), `docs/{PAGES,BRAUCHT-SIE,LISTEN-PROJEKTSTART,ESTADO}.md`, `anleitungen.json`.
+- Base de datos: Migration `20261222200000_office_ausgaben.sql`: Tabelle `office_ausgaben` mit RLS, `office_ausgabe_ausgeben`, Schutz ausgegebener Dateien, je eine Zeile mehr in drei Funktionen (Ereignisse, Mitteilung). **Noch nicht angewendet.** Der Hauptteil ist in einer zurückgerollten Transaktion geprüft (Rechte, alle Register, Nachlieferung, nur ein Ereignis); der Teil mit den Dateien und der Mitteilung noch nicht.
+- Deploy de funciones: `office-werkzeug-lesen` (v7), `office-projekt-check` und `office-dokumente-ai` (gemeinsame Kerne), noch nicht; nach dem Merge.
+- Cómo se probó: 30 Unit-Tests und 5 Browser-Tests mit erfundenen Plänen; die Kerne zusätzlich an neun echten Plänen, außerhalb des Repos.
+- Quedó pendiente o sin probar: Eingang und Besprechung, die beiden anderen Teile. Im Betrieb mit echten Plänen; die erste geplante Ausgabe ist im Januar.
+- Riesgos o decisiones que necesitan a Gari: ninguno.
+- Nachtrag: #405 ist seit 18:21 in main. Der Lauf der Machbarkeit im Betrieb mit `office-machbarkeit-ai` v5 steht weiter aus.
+- PR: #406
+
+---
+
+### 2026-12-22 · Machbarkeit: der Übergang ins Projekt, LPH 1 und 2 · Claude
+- Qué cambió y por qué: Edgar Martínez, 22.12.2026, 15:09: Auch für die LPH 1 und 2 soll das Office mehr können als das Werkzeug, das er als Maßstab nannte, und zwar angesehen, nicht angenommen. Dessen Seiten zu den Leistungsphasen sind gelesen: Es bereitet 12 der 14 Grundleistungen vor, kennt aber weder Aufgabe und Budget noch die Listen und Aufgaben des Projekts. Hier setzt der neue Reiter **Projekt** der Machbarkeit an:
+  - **Was gewünscht ist und was geht:** Fläche, Wohnungen und Kostenvorgabe aus den Angaben gegen den Entwurf, Gleiches mit Gleichem (Umfang, netto oder brutto).
+  - **Für das Gespräch mit der Gemeinde:** Fragen, die aus der Studie folgen; ein Klick legt sie in die Klärungsliste, nie doppelt.
+  - **Fachplaner** mit Begründung; ein Klick füllt die Liste Fachplanerbedarf, nur wo noch nichts steht.
+  - **Die vierzehn Grundleistungen**, je da, vorbereitet oder offen, mit dem, was dem Büro bleibt.
+  - **Karten der LPH 1 und 2** im Planner: Was die Studie belegt, entsteht abgehakt, mit dem Satz dazu; gibt es die Karten schon, hakt das Office nur neu Belegtes ab. Karten schließen nie von selbst.
+  - **Gebäudeklasse** beim Baurecht und im Bericht.
+- Archivos: `machbarkeit-projekt.js` (neu), `machbarkeit.{js,css,html}`, `machbarkeit-blatt.js`, `app/planner-bibliothek.js`, `app/planner-bibliothek-dialog.js`, `app/task-detail.{js,css}`, `app/index.html`, `projektbeginn.html`, Tests, `docs/MACHBARKEIT.md`, `docs/PLANNER-KARTEN.md`, `docs/ESTADO.md`.
+- Base de datos: nichts. `beleg` ist ein neues Feld in den Prüfpunkten der Karten (JSON).
+- Deploy de funciones: ninguno.
+- Cómo se probó: Unit-Tests, darunter: jeder belegte Prüfpunkt steht in der Bibliothek, jede Zeile passt zu den Feldern ihrer Liste; Browser: alle drei Klicks, ein zweiter Lauf, die Karte mit ihrem Beleg, Breite eines iPhone; der Kern zusätzlich an einer echten Studie, außerhalb des Repos.
+- Quedó pendiente o sin probar: im Betrieb, an einem echten Projekt. Welche Angaben einen Prüfpunkt belegen, sollte jemand aus dem Büro einmal durchsehen.
+- Riesgos o decisiones que necesitan a Gari: ninguno.
+- Nachtrag: #404 ist seit 17:57 in main; `office-machbarkeit-ai` v5 und `office-werkzeug-lesen` v6 sind seitdem im Betrieb. Der neue Lauf mit echten Unterlagen steht noch aus.
+- PR: #405
+
+---
+
+### 2026-12-22 · Machbarkeit: viele Vorschriften übersichtlich, Stellplätze gerechnet, erstes Ergebnis früher · Claude
+- Qué cambió y por qué: Ein Lauf im Betrieb mit allen Unterlagen eines Projekts (Bebauungsplan und örtliche Bauvorschriften, 67 und 18 Seiten) brachte in 99 Sekunden 150 Festsetzungen, keine davon zweifelhaft. Dabei fiel auf:
+  - **Zu lang:** 64 Zeilen unter «Dach und Gestaltung». Lange Themen stehen jetzt nach Gegenstand geordnet da (Gaupen, Balkone, Einfriedungen …), zugeklappt; vorn steht, womit das Office rechnet. Der Bericht nimmt aus jeder Gruppe das Wichtigste und sagt, dass es eine Auswahl ist.
+  - **Bericht:** Bei vier oder fünf Varianten landete die Auswahl, die daneben stehen soll, auf dem Blatt «Vergleich» und wäre mitgedruckt worden; behoben. Auflagen laufen über drei Spalten, mit Maß; Höhen einheitlich in m ü. NN, die niedrigere Zone beim Namen; Dateinamen lesbar. In der Empfehlung steht das Haus mit seinen Nachbarn da, nicht klein im ganzen Ort. Verbotenes heißt überall «Verbot» («nicht erlaubt: keine Dacheinschnitte» las sich doppelt verneint).
+  - **Stellplätze fehlten:** Die Staffel je Wohnungsgröße stand in einer Tabelle mit Fußnote; ihr Wortlaut ließ sich nicht Buchstabe für Buchstabe wiederfinden, und die Zeilen fielen heraus. Der Beleg gilt jetzt, wenn die Wörter in derselben Reihenfolge dastehen, auch über einen Seitenwechsel. Fehlt er, aber die Zahl steht auf der Seite, bleibt die Zeile und das Office fragt nach. Aus der Staffel rechnet es, wie viele Stellplätze ein Entwurf braucht.
+  - **Ausnahme statt Grenze:** Bei Vorbauten gewann die letzte Zeile, eine Ausnahme für eingeschossige. Jetzt geht die Grenze vor. «Nur Satteldächer» steht als Pflicht da, nicht als erlaubt.
+  - **Warten:** Mit den Höhen aus der Planzeichnung steht schon ein erstes Haus mit Kosten da, während der Textteil noch gelesen wird; die Karten zur Umgebung antworten gleichzeitig. Kleinere Pakete, acht Leser.
+  - **Assistent:** Er bekam die ersten 30 Zeilen, wie sie kamen. Jetzt zuerst, womit gerechnet wird, und mit einem Suchwort die passenden. Er kennt die Studie auch, wenn das Projekt noch keinen Terminplan hat.
+- Archivos: `machbarkeit.{js,css,html}`, `machbarkeit-{kern,blatt,umgebung}.js`, `supabase/functions/office-machbarkeit-ai/core.mjs`, `supabase/functions/_office/werkzeug-lesen.mjs`, Tests, `docs/MACHBARKEIT.md`, `docs/ESTADO.md`.
+- Base de datos: nichts.
+- Deploy de funciones: `office-machbarkeit-ai` (v5) und `office-werkzeug-lesen` (v6), noch nicht; nach dem Merge. Die Seite kommt auch mit den bisherigen Fassungen zurecht.
+- Cómo se probó: 30 Unit-Tests und 10 Browser-Tests der Machbarkeit; Gruppen, Regeln und Blätter zusätzlich an den 150 echten Zeilen, außerhalb des Repos.
+- Quedó pendiente o sin probar: der neue Lauf im Betrieb, danach.
+- Riesgos o decisiones que necesitan a Gari: ninguno.
+- Nachtrag: #402 ist seit 17:23 in main, `office-machbarkeit-ai` v4 seitdem im Betrieb; #403 seit 17:31, im Betrieb angesehen (Vorschläge, Karte, Flurstücke, Luftbild).
+- PR: #404
+
+---
+
+### 2026-12-22 · Adresse auswählen und auf der Karte sehen · Claude
+- Qué cambió y por qué: Edgar Martínez, 22.12.2026, 17:08: In einem neuen Projekt fehlte bei der Adresse die Stadt; wie auf anderen Seiten soll man eine Adresse auswählen und auf der Karte sehen. Jetzt erscheinen beim Tippen Vorschläge. Nach dem Wählen stehen Postleitzahl, Ort und Bundesland da, und die Karte zeigt das Haus: amtliche Karte, in Bayern auch Flurstücke, dazu das Luftbild, mit Wegen zu Apple Karten und Google Maps. Der Punkt bleibt an der Angabe und führt die Machbarkeit direkt hin.
+  - An zwei Stellen: Angaben zum Projekt (neu und später) und Beginn der Machbarkeit. Eine Adresse, die schon dasteht, sucht das Office auf der Karte und schlägt sie vor; übernehmen tut sie die Person.
+  - Freie Angaben und Flurstücke gehen wie bisher. Kennt die Karte die Hausnummer nicht, bleibt die getippte.
+- Archivos: `adresse-feld.{js,css}` (neu), `projektbeginn.{js,html}`, `machbarkeit.{js,html}`, `tests/office-adresse.test.mjs` (neu), Browser-Tests `office-projektbeginn` und `office-machbarkeit`, `tests/fixtures/ort-dienste.mjs`, `docs/PROJEKTBEGINN.md`, `docs/MACHBARKEIT.md`, `docs/ESTADO.md`.
+- Base de datos: keine Migration (`punkt` steht im vorhandenen Feld der Angabe). Bei einem Projekt die fehlende Stadt eingetragen, wie von Edgar Martínez gesagt; der frühere Wert steht im Verlauf.
+- Deploy de funciones: ninguno.
+- Cómo se probó: Unit-Tests; Browser mit nachgebauten Diensten (Vorschläge, Pfeiltasten, Verknüpfung lösen, Ausfall des Amts); der echte Dienst im Browser an mehreren Adressen.
+- Quedó pendiente o sin probar: auf einem echten iPhone.
+- Riesgos o decisiones que necesitan a Gari: der Suchdienst von OpenStreetMap ist kostenlos und ohne Gewähr; antwortet er nicht, tippt man die Adresse wie bisher.
+- PR: #403
+
+---
+
+### 2026-12-22 · Machbarkeit: liest vollständig, sagt, was fehlt, und schneller · Claude
+- Qué cambió y por qué: Der erste ganze Lauf im Betrieb stimmte mit den bekannten Werten überein, ließ aber eine von rund 25 Nummern des Textteils aus, brauchte zwei Minuten und fand den Baugrund nicht.
+  - **Vollständig:** Der Leser nennt jetzt auch die Nummern der Seite. Hat eine keine Zeile, liest das Office genau diese noch einmal.
+  - **Fehlt noch:** Verweist der Plan auf eine Unterlage, die nicht dabei ist (örtliche Bauvorschriften, Stellplatzsatzung), steht das da; liegt sie schon beim Projekt, reicht ein Klick.
+  - **Mehrere Unterlagen:** Verbindliches zuerst. Übersichten, Konzepte und Bauvoranfragen stehen dabei, werden aber nicht als Festsetzungen gelesen. Passt die beste Planzeichnung nicht auf das Kataster, versucht es die nächste.
+  - **Örtliche Bauvorschriften:** Höhe, Dach und Neigung von Gauben, Querhäusern, Garagen und Carports bestimmen nicht mehr das Haus; ein verbotenes Dach fällt heraus.
+  - **Schneller:** Gescannte Seiten sehen mehrere Arbeiter zugleich an, und das Lesen beginnt, während die übrigen Seiten noch angesehen werden. Es läuft weiter, wenn man den Tab wechselt.
+  - **Baugrund** in Baden-Württemberg vom LGRB: geologische Einheit und Baugrundgefahren (Rutschung, Setzung, Hebung, Karst), je mit dem, was es für den Entwurf heißt.
+  - Eine Unterlage, die man gleich nach dem Lauf nachreichte, wurde abgelegt, aber nicht gelesen. Behoben.
+- Archivos: `machbarkeit.{js,html}`, `machbarkeit-{kern,unterlage,umgebung}.js`, `supabase/functions/office-machbarkeit-ai/{core.mjs,index.ts}`, Tests, `docs/MACHBARKEIT.md`, `docs/ESTADO.md`.
+- Base de datos: nichts.
+- Deploy de funciones: `office-machbarkeit-ai` (v4), noch nicht; nach dem Merge. Die Seite kommt auch mit der bisherigen Fassung zurecht.
+- Cómo se probó: 28 Unit-Tests und 9 Browser-Tests der Machbarkeit; der Dienst des LGRB im Browser an fünf Orten.
+- Quedó pendiente o sin probar: der Lauf im Betrieb mit allen Unterlagen eines Projekts, danach.
+- Riesgos o decisiones que necesitan a Gari: ninguno.
+- Nachtrag: #401 (Projektleitung im Dialog «Mitglieder») ist seit 17:14 in main.
+- PR: #402
+
+---
+
+### 2026-12-22 · Projektleitung im Dialog «Mitglieder»; gescannte PDF in Listen und Produktbibliothek · Claude
+- Qué cambió y por qué:
+  - Edgar Martínez, 22.12.2026, 17:03: In einem neuen Projekt ließ sich eine Kollegin nicht als Projektleitung eintragen. Wählen konnte man sie nur beim Anlegen. Jetzt steht sie oben im Dialog «Mitglieder» (Projekte → Projekt); ändern darf sie, wie in der Datenbank, die Büroleitung oder wer das Projekt leitet. Wer leitet, kommt von selbst ins Team. Die Karte des Projekts nennt die Projektleitung.
+  - Gescannte Seiten in PDF blieben beim Übernehmen in die Mustermappe und beim Einlesen in die Produktbibliothek weiß, wenn die Schrift als Fax- oder JBIG2-Bild liegt: pdf.js braucht dafür eigene Entschlüsseler. Gefunden an der Machbarkeit; Pages ist nicht betroffen (ältere Fassung, sie bringt sie mit).
+- Archivos: `app/office-projects.js`, `app/index.html`, `projektdokumente.{js,html}`, `produktbibliothek.{js,html}`, `tests/office-produkt-import.test.mjs`, `tests/browser/office-app-boot.chromium.mjs`, zwei Tests mit der neuen Fassung.
+- Base de datos: keine Migration. In zwei Projekten Projektleitung und Team nach Angabe von Edgar Martínez eingetragen.
+- Deploy de funciones: ninguno.
+- Cómo se probó: Unit-Tests; Browser `office-app-boot` (Projektleitung wählen, kommt ins Team).
+- Quedó pendiente o sin probar: eine echte gescannte PDF in der Mustermappe.
+- Riesgos o decisiones que necesitan a Gari: ninguno.
+- Nachtrag: #400 (Machbarkeit neu) ist seit 16:52 in main; `office-machbarkeit-ai` und `office-werkzeug-lesen` danach am 22.12.2026 bereitgestellt, die Seiten mit main verglichen. Der erste ganze Lauf im Betrieb ging durch.
+- PR: #401
+
+---
+
+### 2026-12-22 · Machbarkeit neu: Adresse und Bebauungsplan, den Rest macht das Office · Claude
+- Qué cambió y por qué: Edgar Martínez, 22.12.2026, 15:29: «lo más conveniente sería que yo solo ponga la dirección y si tengo el B-plan que suba ese documento y listo, todo lo demás se hace solo. después yo corrijo.» Das Werkzeug ist dafür neu gebaut, nach einem gründlichen Blick auf das, was andere Werkzeuge dieser Art können.
+  - **Ort:** Adresse oder Flurstück gibt Grundstück, Nachbarn, Straßen und Gelände in 3D, aus amtlichen offenen Diensten. In Bayern, wo es Flurstücke nur als Karte gibt, liest das Office die Grenze aus der Karte. Ist das Flurstück nicht sicher, fragt es, statt zu raten.
+  - **Bebauungsplan:** Das Office findet die Planzeichnung unter vielen Seiten, liest Maßstab und Baugrenzen und legt sie über die Häuser passend auf das Kataster. Was gelesen ist, zählt sofort; unter «Bitte ansehen» steht nur, was sich widerspricht. Kein «Stimmt» je Zeile mehr. Ohne Plan nach § 34 BauGB aus den Nachbarn.
+  - **Modell:** Haus ziehen, Wände und Höhe an Griffen, Schnitt mit den Höhen des Plans, Baurecht rechnet mit; Auflagen nach Themen als erlaubt, Pflicht, Grenze oder nicht erlaubt.
+  - **Kosten und Zeit** bei jeder Änderung neu: DIN 276 aus eigenen Kostenberechnungen mit Baupreisindex, Honorar nach HOAI 2021, Flächen nach DIN 277, Termine aus den Mustern des Büros.
+  - **Umgebung:** Hochwasser, Starkregen, Lärm, Schutzgebiete, Denkmal, Boden, Gelände, Nachbarschaft, Sonne, je mit einem Satz für den Entwurf und der Quelle.
+  - **Bericht** auf A3 mit Modell, Lageplan, Varianten, Schnitt, Kosten, Terminen und Umgebung; DXF und IFC in amtlichen Koordinaten.
+- Archivos: `machbarkeit*.js`, `machbarkeit.{html,css}` (neu: `-ort`, `-umgebung`, `-kosten`, `-3d`, `-erkennen`, `-unterlage`), `supabase/functions/office-machbarkeit-ai/{core.mjs,index.ts}`, `supabase/functions/_office/werkzeug-lesen.mjs`, `tests/office-machbarkeit.test.mjs`, `tests/browser/office-machbarkeit.chromium.mjs`, `tests/fixtures/{ort-dienste,plan-bild}.mjs`, `.github/workflows/verify-romy-browser.yml` (three.js), `docs/MACHBARKEIT.md`, `docs/ESTADO.md`.
+- Base de datos: nichts. Alte Studien öffnen weiter; ihr «offen» zählt jetzt als gelesen.
+- Deploy de funciones: `office-machbarkeit-ai` und `office-werkzeug-lesen`, noch nicht; nach dem Merge.
+- Cómo se probó: 25 Unit-Tests und 8 Browser-Tests mit einem erfundenen Ort und nachgebauten Diensten; dazu der Stand des Zweigs an echten Diensten und einem echten gescannten Bebauungsplan, ohne etwas zu speichern.
+- Quedó pendiente o sin probar: ein ganzer Lauf im Betrieb; das IFC in Archicad; der Stift auf dem iPad. Bebauungspläne im Portal der Länder finden (die Datei legt man noch selbst dazu). Flurstücke außerhalb von Bayern und Baden-Württemberg.
+- Riesgos o decisiones que necesitan a Gari: die Dienste der Länder und von OpenStreetMap antworten ohne Gewähr; fällt einer aus, steht «nicht abgefragt» da.
+- Nachtrag: #399 (Lesen v3) ist seit 16:11 in main, `office-machbarkeit-ai` v3 danach am 22.12.2026 bereitgestellt.
+- PR: #400
+
+---
+
+### 2026-12-22 · Machbarkeit: das Lesen sieht mehr und prüft sich selbst · Claude
+- Qué cambió y por qué: Edgar Martínez, 22.12.2026, 15:29: jede gelesene Festsetzung einzeln zu bestätigen spart keine Zeit. Das Werkzeug wird deshalb neu gebaut (folgt in einem eigenen PR); dies ist der Teil auf dem Server, vorab, damit sich das Neue am echten Lesen prüfen lässt.
+  - `office-machbarkeit-ai` v3: ordnet viele gescannte Seiten zuerst nach ihren Köpfen (`seiten`), liest Ausschnitte je Baufenster samt dessen Nummer und eigener Zone, nennt zu jeder Festsetzung die Wirkung (erlaubt, Pflicht, Grenze, nicht erlaubt) und eine Kurzfassung, und liest Höhen und Wohnungen ein zweites Mal, ohne die erste Antwort zu kennen (`zweitlesung`).
+  - Zwei Arten mehr: Firstrichtung und Größe des Grundstücks. Die heutige Seite ruft weiter nur `festsetzungen` und bekommt dieselben Felder wie bisher, dazu die neuen.
+- Archivos: `supabase/functions/office-machbarkeit-ai/{core.mjs,index.ts}`, `machbarkeit-kern.js`, `machbarkeit.html`, `tests/office-machbarkeit.test.mjs`.
+- Base de datos: nichts.
+- Deploy de funciones: `office-machbarkeit-ai`, noch nicht; nach dem Merge.
+- Cómo se probó: Unit-Tests (Ausschnitte, Zonen, Übersichtsbögen, Wirkung, zweite Lesung), `deno check`.
+- Quedó pendiente o sin probar: das neue Lesen an einem echten Bebauungsplan im Betrieb.
+- Riesgos o decisiones que necesitan a Gari: ninguno.
+- Nachtrag: #397 (eine Karte für den Muster-Planner) ist seit 14:59 in main, #398 (Hochladen) seit 15:19; beide sind veröffentlicht, #398 mit der Datei im Betrieb verglichen.
+- PR: #399
+
+---
+
+### 2026-12-22 · Machbarkeit: Hochladen ging nicht · Claude
+- Qué cambió y por qué: Edgar Martínez, 22.12.2026, 15:09: der Bebauungsplan ließ sich nicht hochladen. Fehler im Werkzeug: Es legte Dateien unter einem Pfad ohne das Projekt ab, den der Speicher zu Recht ablehnt. Jetzt derselbe Pfad wie auf dem Desktop des Projekts. Und wie gewünscht mehrere Dateien auf einmal: Als Hintergrund kommt der Lageplan oder Bebauungsplan, die anderen liegen beim Projekt.
+  - Der Test hatte es nicht gemerkt, weil der nachgebaute Speicher jeden Pfad annahm. Er prüft ihn jetzt wie die echte Regel; das gilt für alle Browser-Tests.
+- Archivos: `machbarkeit.js`, `machbarkeit.html`, `tests/browser/fixtures/fake-supabase-db.js`, `tests/browser/office-machbarkeit.chromium.mjs`.
+- Base de datos: nichts.
+- Deploy de funciones: ninguno.
+- Cómo se probó: Browser `office-machbarkeit` (zwei Dateien zugleich, Pfad geprüft), alle Unit-Tests. Der Pfad gegen die Regeln des echten Speichers gelesen.
+- Quedó pendiente o sin probar: der erste echte Upload im Office.
+- Riesgos o decisiones que necesitan a Gari: ninguno.
+- PR: #398
+
+---
+
+### 2026-12-22 · Muster-Planner: eine Karte unter Werkzeuge · Claude
+- Qué cambió y por qué: Edgar Martínez, 22.12.2026, 14:48: vier Karten «Muster-Planner» unter Werkzeuge; besser eine, wie beim Terminplan. Jetzt steht dort eine Karte, dahinter (`#section=planners`) die Muster LPH 1 und 2, LPH 3, LPH 5, LPH 6 und 7, je mit Fassung, Zahlen, «Muster ansehen» und «Anleitung». «‹ Muster-Planner» in der Leiste des Musters führt dorthin zurück. Dazu: Tage in den Projektterminplänen deutsch (08.12.2026 statt 2026-12-08), Karten einer Reihe gleich hoch.
+- Archivos: `app/shell.js`, `app/app.js`, `app/office-projects.js`, `app/work.js`, `app/office.css`, `vergabe-hilfe.html`, `docs/LPH5-AUFGABENBIBLIOTHEK.md`, `docs/LPH67-AUFGABENBIBLIOTHEK.md`, `docs/ESTADO.md`, Tests.
+- Base de datos: nichts. Nachgetragen: `20261222170000_office_machbarkeit_reiter.sql` (#396) ist am 22.12.2026 angewandt.
+- Deploy de funciones: ninguno. Nachgetragen: `office-machbarkeit-ai` und `office-werkzeug-lesen` aus #396 sind am 22.12.2026 bereitgestellt.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (Fassung und Zahlen der Liste gegen die Bibliotheken); Browser `office-werkzeug`, `office-musterplanner`, `office-lph2-anlegen`.
+- Quedó pendiente o sin probar: die iPhone-App (die Liste gehört dort zum Reiter «Tools», wie die Terminpläne).
+- Riesgos o decisiones que necesitan a Gari: ninguno.
+- PR: #397
+
+---
+
+### 2026-12-22 · Machbarkeit: vom Lageplan bis zum A3-Blatt, selbst gebaut · Claude
+- Qué cambió y por qué: Edgar Martínez, 22.12.2026, 11:22: ein Werkzeug für die Phasen vor dem Entwurf, «quiero que todo lo hagamos nosotros». Welche Häuser passen auf ein Grundstück, was kostet jeder Quadratmeter an Licht und Blick, und wie sagt man es dem Auftraggeber auf einem Blatt.
+  - **Grundstück:** Lageplan (PDF oder Bild) nachzeichnen, mit Maßstab über zwei Punkte, oder DXF einlesen; Baufenster auf den Zentimeter, Zonen mit eigener Höhe, Gelände aus Höhenpunkten, Nachbarhäuser, Straße.
+  - **Festsetzungen:** die KI liest Bebauungsplan, Textteil und örtliche Bauvorschriften und nennt jede Zeile mit Ziffer, Seite und wörtlichem Zitat; was sie nicht belegt, fällt weg. Gerechnet wird nur, was jemand mit «Stimmt» bestätigt.
+  - **Varianten:** einige Zehntausend geprüft, übrig bleiben bis zu fünf: je die beste mit mindestens 100, 95, 90, 85 und 80 % der größten Fläche, nach dem, was hier zählt (Blick, Licht zwischen den Häusern, Sonne, Freiraum). Jede lässt sich im Plan ändern; daneben steht, welche Regel wie weit nicht passt. Sonne und Schatten zu jeder Stunde.
+  - **Blätter:** A3 quer mit Baurecht, Vergleich, Empfehlung, Zeit (aus den Mustern) und Kosten (aus eigenen Kostenberechnungen); DXF mit Ebenen und IFC4 mit Geschossen.
+  - **Baurecht, nachgelesen am 22.12.2026:** § 5 LBO Baden-Württemberg (Fassung 16.03.2026) und Art. 6 BayBO (ab 01.05.2026).
+- Archivos: `machbarkeit.html`, `machbarkeit.js`, `machbarkeit-kern.js`, `machbarkeit-bild.js`, `machbarkeit-zeichnen.js`, `machbarkeit-blatt.js`, `machbarkeit.css`, `docs/MACHBARKEIT.md`, `supabase/functions/office-machbarkeit-ai/` (alle neu), `supabase/functions/_office/werkzeug-lesen.mjs`, `supabase/config.toml`, `app/work.js`, `app/shell.js`, `app/work-lens.js`, `app/office-projects.js`, `app/office-werkzeug.js`, `office-uebersicht.js`, `anleitungen.json`, Tests.
+- Base de datos: migración `20261222170000_office_machbarkeit_reiter.sql` (nur die Liste der erlaubten Reiter wird um «machbarkeit» länger, keine Zeile ändert sich) — nach dem Merge; beim Schreiben noch nicht angewandt. Die Tabelle `office_machbarkeiten` steht seit `20261222140000`.
+- Deploy de funciones: nach dem Merge `office-machbarkeit-ai` (neu) und `office-werkzeug-lesen`; beim Schreiben noch nicht. Nachgetragen: #394 und #395 sind seit dem 22.12.2026 auf `main`, `office-projekt-check` daraus ist bereitgestellt.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (neu `tests/office-machbarkeit.test.mjs`, 15 Fälle mit erfundenem Grundstück); Browser `office-machbarkeit` (6 Fälle, auch iPhone). Außerhalb des Repos mit einer eigenen Studie des Büros abgeglichen: Flächen von fünf Varianten auf ein Prozent, Verbauung auf ein Grad, Sonne auf rund eine halbe Stunde. IFC und DXF mit fremden Bibliotheken geprüft, ohne Fehler.
+- Quedó pendiente o sin probar: das Lesen eines echten Bebauungsplans; das Öffnen der IFC in Archicad; Zeichnen mit dem Stift auf einem echten iPad. Später: amtliche Umgebung (Flurstücke, 3D-Gebäude), § 34.
+- Riesgos o decisiones que necesitan a Gari: ninguno; es ist eine erste Antwort und ersetzt keine Prüfung des Baurechts.
+- PR: #396
+
+---
+
+### 2026-12-22 · «Braucht Sie»: Entscheidungen vom selben Tag in einer Karte · Claude
+- Qué cambió y por qué: der erste schreibende Lauf des Projekt-Checks (22.12.2026, 14:10 Uhr) war inhaltlich richtig: Ort, Auftraggeber und Maßnahme mit Fundstelle, die neun Monate eines Versorgers als Erkenntnis beim Muster, als Frage im eigenen Projekt und als Hinweis in einem zweiten. In einem Projekt standen aber sieben Karten für eine einzige Bemusterung, und die Frage zum Netzanschluss kam doppelt.
+  - Entscheidungen, die am selben Tag fällig sind, stehen in einer Karte mit den ersten vier Themen.
+  - Gibt es zu einem Vorgang schon einen genaueren Hinweis, fragt das Office nicht noch einmal allgemein.
+- Archivos: `projekt-check-kern.js` mit Kopie, `app/index.html`, `leitidee.html`, `wochen.html`, `projektbeginn.html`, Tests.
+- Base de datos: nichts. Der Zeitplan `office_projekt_check_eilig_v1` läuft seit dem 22.12.2026, 14:06 Uhr, wieder; die sieben alten Zeilen beendet der nächste Lauf selbst.
+- Deploy de funciones: `office-projekt-check` nach dem Merge; beim Schreiben noch nicht. Nachgetragen: `office-projekt-check` aus #394 am 22.12.2026.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (ein neuer Fall); Browser `office-braucht-sie`.
+- Quedó pendiente o sin probar: nichts.
+- Riesgos o decisiones que necesitan a Gari: ninguno.
+- PR: #395
+
+---
+
+### 2026-12-22 · Das Büro nach Wochen: alle Projekte nebeneinander, auch beim Anlegen eines neuen · Claude
+- Qué cambió y por qué: Edgar Martínez, 22.12.2026, 11:22, zur Sicht des ganzen Büros nach Wochen: «me parece clave». Beim Anlegen zeigt das Office, wohin ein Projekt fällt; jedem Auftraggeber seine Entscheidungen, zuerst die, die nicht warten können. Zwei Projekte in derselben Phase zur selben Zeit sind normal: das Office zeigt es und warnt nicht. Gezählt werden Vorgänge, nie Stunden und nie Personen.
+  - **Neue Seite unter Werkzeuge:** Projekte mal Kalenderwochen, je Woche eine Säule (im Büro, bei anderen), schwarze Rauten für Abgaben, violette für Entscheidungen des Auftraggebers, Betriebsferien schraffiert. Ein Klick auf eine Woche zeigt, was fällig ist, was im Büro läuft und worauf das Projekt wartet. Quartal, Halbjahr oder Jahr; alle Projekte oder die eigenen.
+  - **Entscheidungen der Auftraggeber** je Projekt, nach dem Puffer im Terminplan geordnet; «Als Text kopieren» gibt die Liste ohne den Puffer für eine Nachricht.
+  - **Im Projektbeginn** steht neben der Vorschau, was zur gleichen Zeit läuft und welche Abgaben in dieselbe Woche fallen.
+  - **Projekt-Check nach dem zweiten Probelauf (13:47 Uhr, alle fünf Projekte ohne Fehler, nur lesend):** er nannte «zwei statt drei Arbeitstage» aus dem eigenen Terminplan als Fund, und eine Stelle mit neun Monaten Vorlauf bei einem Versorger übersah er, weil in demselben Beitrag viele andere Fristen vorher stehen. Seitdem sucht er genannte Dauern statt einzelner Wörter und nimmt zuerst, was nach Lieferung, Vorlauf oder Bearbeitung klingt. Es zählt nur, was jemand von außen nennt oder was wirklich gebraucht wurde, ab fünf Arbeitstagen Unterschied. Das Projekt, in dem es steht, fragt auch dann, wenn sein Terminplan den Vorgang noch nicht kennt, und legt daraus auf Wunsch eine Aufgabe an. Angaben, die er nur zum Teil gefunden hat, ergänzt er aus späteren Unterlagen.
+  - **Eine Regel für beide Stellen:** was eine Abgabe ist, sagt `projekt-check-kern.js`. Eine interne Freigabe und was Fachplaner liefern, zählt seitdem nirgends mehr als Abgabe des Büros.
+- Archivos: `supabase/functions/_office/projekt-check.mjs`, `app/braucht-sie.js`, `docs/BRAUCHT-SIE.md`, `wochen.html`, `wochen.js`, `wochen-kern.js`, `wochen-bild.js`, `wochen.css`, `docs/WOCHEN.md` (alle neu), `projektbeginn.html`, `projektbeginn.js`, `projektbeginn.css`, `projekt-check-kern.js` mit Kopie, `app/shell.js`, `app/office-projects.js`, `app/office-werkzeug.js`, `anleitungen.json`, Tests.
+- Base de datos: nichts; die Seite liest nur `office_projects` und `office_terminplan_instances`.
+- Deploy de funciones: `office-projekt-check` nach dem Merge; beim Schreiben noch nicht. Nachgetragen: #393 ist seit dem 22.12.2026, 13:45 Uhr, auf `main`; `office-projekt-check`, `office-werkzeug-lesen` und `office-wissen-pflege` daraus sind bereitgestellt.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (neu `tests/office-wochen.test.mjs`); Browser `office-wochen` (5 Fälle mit erfundenen Projekten, auch iPhone und die Vorschau im Projektbeginn) und `office-projektbeginn` (6). Mit Kopien der echten Terminpläne nur lesend gerechnet: die Zahlen je Woche stimmen, die Betriebsferien erscheinen.
+- Quedó pendiente o sin probar: der Blick mit den echten Projekten im Office.
+- Riesgos o decisiones que necesitan a Gari: ninguno.
+- PR: #394
+
+---
+
 ### 2026-12-22 · Leitidee: Leitsatz, prüfbare Sätze, Notizbuch mit Skizzen; Kostenvorgabe aus den Angaben · Claude
 - Qué cambió y por qué: Edgar Martínez, 22.12.2026, 11:22: «una propuesta excelente … lo podemos ligar también con teoría, o fotos de referencia … como una libreta de ideas en las que se basa el concepto del proyecto … no deberíamos perderlo de vista».
   - **Neuer Reiter «Leitidee»** nach dem Panorama: ein Leitsatz, drei bis fünf Sätze, die man im Plan oder im Bild sieht, und ein Notizbuch (Notiz, Bild, Skizze, Referenz, Theorie). Skizzieren mit Stift, Finger oder Maus, auch über einem Bild wie auf Transparentpapier. Einträge lassen sich einem Satz zuordnen und aus anderen Projekten übernehmen. Ein Blatt A4 zum Drucken.

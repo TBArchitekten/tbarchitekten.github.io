@@ -149,8 +149,19 @@ async function start(){
 // Ein Projekt im Office ohne Seite: die Projektleitung legt sie mit einem Klick an (Titel = Projektname, Kontakt des
 // Büros wie bei den anderen Seiten); alles Weitere geschieht dann auf der Seite.
 async function ohneSeiteImOffice(pid){
-  let name='';try{const {data}=await office.from('office_projects').select('number,name').eq('id',pid).maybeSingle();name=data?.name||''}catch{}
-  $('#laden').innerHTML=`<div class="card lesbar"><h2>Noch keine Seite in Pages</h2><p class="meta" style="margin-top:6px">${esc(name?name+': ':'')}Die Seite für Bauherrschaft und Fachplanung entsteht hier aus dem Office: Pläne, Bilder, Dokumente, Verlauf und Kontakt; Zugänge danach unter «Zugänge».</p><div class="row" style="margin-top:14px"><button type="button" class="b" id="seiteAnlegen">Seite anlegen</button></div><p class="fehler" id="seiteFehler"></p></div>`;
+  let name='',darf=false,leitung='',dabei=true;
+  // Anlegen darf, wer das Projekt leitet, und die Büroleitung; allen anderen sagt die Seite, wer es ist.
+  try{
+    const ich=konto.session.user.id,{data}=await office.from('office_projects').select('number,name,projektleiter_id').eq('id',pid).maybeSingle();name=data?.name||'';
+    const {data:m}=await office.from('office_members').select('user_id,display_name,role').in('user_id',[ich,data?.projektleiter_id].filter(Boolean));
+    // Ist das Projekt nicht zu lesen, bleibt der Knopf; ob es geht, entscheidet die Datenbank.
+    darf=!data||data.projektleiter_id===ich||(m||[]).find(x=>x.user_id===ich)?.role==='admin';leitung=(m||[]).find(x=>x.user_id===data?.projektleiter_id)?.display_name||'';
+    // Wer nicht im Team ist, sieht auch eine Seite nicht, die es gibt.
+    if(!darf){const {data:t,error}=await office.from('office_project_members').select('user_id').eq('project_id',pid).eq('user_id',ich).limit(1);dabei=!!error||!!(t||[]).length}
+  }catch{darf=true}
+  if(!dabei){$('#laden').innerHTML=`<div class="card lesbar"><h2>${esc(name||'Pages')}</h2><p class="meta" style="margin-top:6px">Pages sieht das Projektteam. Die Projektleitung nimmt Sie ins Team auf${leitung?': '+esc(leitung):''}.</p></div>`;return}
+  $('#laden').innerHTML=`<div class="card lesbar"><h2>Noch keine Seite in Pages</h2><p class="meta" style="margin-top:6px">${esc(name?name+': ':'')}Die Seite für Bauherrschaft und Fachplanung entsteht hier aus dem Office: Pläne, Bilder, Dokumente, Verlauf und Kontakt; Zugänge danach unter «Zugänge».</p>${darf?'<div class="row" style="margin-top:14px"><button type="button" class="b" id="seiteAnlegen">Seite anlegen</button></div><p class="fehler" id="seiteFehler"></p>':`<p class="meta" style="margin-top:10px">Die Seite legt die Projektleitung an${leitung?': '+esc(leitung):''}.</p>`}</div>`;
+  if(!darf)return;
   $('#seiteAnlegen').onclick=async()=>{
     $('#seiteAnlegen').disabled=true;
     const vorlage=projekte[0]?await office.from('office_pages_seiten').select('kontakt').eq('project_id',projekte[0].id).maybeSingle().then(r=>r.data?.kontakt||{},()=>({})):{};
@@ -446,7 +457,7 @@ R.plaene=()=>{
   const stand=standVon(Z.stand);
   $('#standWahl').innerHTML=P.staende.map(s=>`<option value="${s.id}">${esc(s.titel)} · ${esc(STAND_ART[s.art]||'')}${s.datum?' · '+datum(s.datum):''}</option>`).join('')||'<option>Noch kein Planstand</option>';
   if(stand)$('#standWahl').value=stand.id;
-  $('#standInfo').innerHTML=(stand?.notiz?`<p class="meta">${esc(stand.notiz)}</p>`:'')+(stand&&edit()?`<div class="bearbeiten stand-leiste"><b>${esc(stand.titel)}</b>${nichtVeroeffentlicht(stand)}${schalter('office_pages_staende',stand)}<span class="row"><button data-aktion="plaene-hoch">Pläne hochladen</button><button data-aktion="stand-ausgabe">In die Liste «Ausgaben»</button><button data-aktion="stand-neu">Neuer Planstand</button><button data-loeschen="office_pages_staende|${stand.id}">Planstand löschen</button></span></div>`:'')+(!stand&&edit()?`<div class="bearbeiten"><button class="b" data-aktion="stand-neu">Ersten Planstand anlegen</button></div>`:'');
+  $('#standInfo').innerHTML=(stand?.notiz?`<p class="meta">${esc(stand.notiz)}</p>`:'')+(stand&&edit()?`<div class="bearbeiten stand-leiste"><b>${esc(stand.titel)}</b>${nichtVeroeffentlicht(stand)}${schalter('office_pages_staende',stand)}<span class="row"><button data-aktion="austausch">Neuen Stand ausgeben</button><button data-aktion="plaene-hoch">Pläne hochladen</button><button data-aktion="stand-ausgabe">In die Liste «Ausgaben»</button><button data-aktion="stand-neu">Planstand ohne Ausgabe</button><button data-loeschen="office_pages_staende|${stand.id}">Planstand löschen</button></span></div>`:'')+(!stand&&edit()?`<div class="bearbeiten"><span class="row"><button class="b" data-aktion="austausch">Ersten Stand ausgeben</button><button data-aktion="stand-neu">Planstand ohne Ausgabe</button></span></div>`:'');
   const q=norm($('#planSuche').value);
   const zeilen=P.plaene.map(p=>({p,f:stand?fassung(p,stand):null})).filter(x=>x.f&&(!q||norm((x.p.nummer||'')+' '+x.p.titel).includes(q)));
   const gr=Object.keys(GRUPPEN).filter(g=>zeilen.some(x=>x.p.gruppe===g));
@@ -1147,8 +1158,15 @@ const AKTION={
     return d;
   },
   // Lücke 6 (21.12.2026): der Planstand als Ausgabe in der Liste «Ausgaben» des Projekts (wie früher im Projekt-Hub).
+  // Austausch (22.12.2026): Ein neuer Planstand geht mit seiner Planliste hinaus; Pages zeigt ihn danach von selbst.
+  austausch:()=>{
+    if(EINGEBETTET&&window.parent!==window)window.parent.postMessage({tbaOfficeTool:'oeffnen',kind:'austausch'},location.origin);
+    else location.href='../austausch.html?projekt='+encodeURIComponent(projektId);
+  },
   'stand-ausgabe':async()=>{
     const st=standVon(Z.stand);if(!st)return;
+    const aus=await office.from('office_ausgaben').select('id').eq('project_id',projektId).eq('nachweis->>stand',st.id).limit(1);
+    if(aus.data?.length){meldung('Dieser Planstand kommt aus dem Austausch und steht schon in der Liste «Ausgaben».');return}
     const titel=P.plaene.flatMap(p=>(p.indizes||[]).filter(i=>i.stand_id===st.id).map(i=>p.titel+(i.index_bez?' ('+i.index_bez+')':'')));
     if(!titel.length){meldung('In diesem Planstand sind noch keine Pläne.');return}
     const empfaenger=[st.fuer_bauherr&&'Bauherrschaft',st.fuer_fachplanung&&'Fachplanung'].filter(Boolean).join(' und ')||'Bauherrschaft';
