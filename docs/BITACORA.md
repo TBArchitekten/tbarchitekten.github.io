@@ -33,7 +33,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Quedó pendiente o sin probar: **mit der echten KI und einem echten Gespräch.** Das Diktat nur mit einem künstlichen Mikrofon; «Mit Protokoll teilen» hängt vom Gerät ab und ist auf keinem iPhone probiert. Protokolle als Scan liest das Office hier nicht.
 - Riesgos o decisiones que necesitan a Gari: ninguno. Zum Verteilen geht die Mitschrift an OpenAI, wie die anderen Texte der Listen.
 - Nachtrag: #410 ist seit 21:59 in main; die Migration `20261222230000_office_eingaenge` ist angewendet, vorher in einer zurückgerollten Transaktion geprüft; `office-werkzeug-lesen` und `office-projekt-check` sind seit 22:00 im Betrieb. Eine echte E-Mail hat dort noch niemand hineingezogen.
-- PR: (siehe Merge)
+- PR: #411
 
 ---
 
