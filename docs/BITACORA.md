@@ -32,7 +32,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Quedó pendiente o sin probar: Eingang und Besprechung, die beiden anderen Teile. Im Betrieb mit echten Plänen; die erste geplante Ausgabe ist im Januar.
 - Riesgos o decisiones que necesitan a Gari: ninguno.
 - Nachtrag: #405 ist seit 18:21 in main. Der Lauf der Machbarkeit im Betrieb mit `office-machbarkeit-ai` v5 steht weiter aus.
-- PR: (siehe Merge)
+- PR: #406
 
 ---
 
