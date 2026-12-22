@@ -33,7 +33,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Quedó pendiente o sin probar: weiterhin mit echter KI, echten E-Mails und einem echten Gespräch. Die übrigen Werkzeuge gehen denselben Weg noch durch.
 - Riesgos o decisiones que necesitan a Gari: ninguno.
 - Nachtrag: #412 ist seit 23:17 in main, `office-projekt-check` seit 23:18 im Betrieb.
-- PR: (siehe Merge)
+- PR: #413
 
 ---
 
