@@ -20,7 +20,7 @@ async function laden(sb,projektId,{plaene=[],karten=[],heute}){
     sb.from('office_projektdokumente').select('id,art').eq('project_id',projektId).in('art',['entscheidungsliste','eingang']),
     sb.from('office_leitideen').select('satz,saetze').eq('project_id',projektId).maybeSingle(),
     sb.from('office_leitidee_pruefungen').select('bezug,created_at').eq('project_id',projektId).order('created_at',{ascending:false}).limit(20),
-    sb.from('office_besprechungen').select('id,titel,datum,vorgang,status').eq('project_id',projektId).neq('status','festgehalten').eq('optionen->>beruehrt','true').limit(60)
+    sb.from('office_besprechungen').select('id,titel,datum,vorgang,status,verteilt:optionen->>zusammenfassung').eq('project_id',projektId).neq('status','festgehalten').eq('optionen->>beruehrt','true').limit(60)
   ]);
   if(fr.error)return null;
   const ids=(dok.data||[]).map(x=>x.id),zeilen=ids.length?await sb.from('office_projektdokument_zeilen').select('id,nr,dokument_id,daten').in('dokument_id',ids).limit(1000):{data:[]};
