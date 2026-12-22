@@ -17,6 +17,26 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-22 · Machbarkeit: liest vollständig, sagt, was fehlt, und schneller · Claude
+- Qué cambió y por qué: Der erste ganze Lauf im Betrieb stimmte mit den bekannten Werten überein, ließ aber eine von rund 25 Nummern des Textteils aus, brauchte zwei Minuten und fand den Baugrund nicht.
+  - **Vollständig:** Der Leser nennt jetzt auch die Nummern der Seite. Hat eine keine Zeile, liest das Office genau diese noch einmal.
+  - **Fehlt noch:** Verweist der Plan auf eine Unterlage, die nicht dabei ist (örtliche Bauvorschriften, Stellplatzsatzung), steht das da; liegt sie schon beim Projekt, reicht ein Klick.
+  - **Mehrere Unterlagen:** Verbindliches zuerst. Übersichten, Konzepte und Bauvoranfragen stehen dabei, werden aber nicht als Festsetzungen gelesen. Passt die beste Planzeichnung nicht auf das Kataster, versucht es die nächste.
+  - **Örtliche Bauvorschriften:** Höhe, Dach und Neigung von Gauben, Querhäusern, Garagen und Carports bestimmen nicht mehr das Haus; ein verbotenes Dach fällt heraus.
+  - **Schneller:** Gescannte Seiten sehen mehrere Arbeiter zugleich an, und das Lesen beginnt, während die übrigen Seiten noch angesehen werden. Es läuft weiter, wenn man den Tab wechselt.
+  - **Baugrund** in Baden-Württemberg vom LGRB: geologische Einheit und Baugrundgefahren (Rutschung, Setzung, Hebung, Karst), je mit dem, was es für den Entwurf heißt.
+  - Eine Unterlage, die man gleich nach dem Lauf nachreichte, wurde abgelegt, aber nicht gelesen. Behoben.
+- Archivos: `machbarkeit.{js,html}`, `machbarkeit-{kern,unterlage,umgebung}.js`, `supabase/functions/office-machbarkeit-ai/{core.mjs,index.ts}`, Tests, `docs/MACHBARKEIT.md`, `docs/ESTADO.md`.
+- Base de datos: nichts.
+- Deploy de funciones: `office-machbarkeit-ai` (v4), noch nicht; nach dem Merge. Die Seite kommt auch mit der bisherigen Fassung zurecht.
+- Cómo se probó: 28 Unit-Tests und 9 Browser-Tests der Machbarkeit; der Dienst des LGRB im Browser an fünf Orten.
+- Quedó pendiente o sin probar: der Lauf im Betrieb mit allen Unterlagen eines Projekts, danach.
+- Riesgos o decisiones que necesitan a Gari: ninguno.
+- Nachtrag: #401 (Projektleitung im Dialog «Mitglieder») ist seit 17:14 in main.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-22 · Projektleitung im Dialog «Mitglieder»; gescannte PDF in Listen und Produktbibliothek · Claude
 - Qué cambió y por qué:
   - Edgar Martínez, 22.12.2026, 17:03: In einem neuen Projekt ließ sich eine Kollegin nicht als Projektleitung eintragen. Wählen konnte man sie nur beim Anlegen. Jetzt steht sie oben im Dialog «Mitglieder» (Projekte → Projekt); ändern darf sie, wie in der Datenbank, die Büroleitung oder wer das Projekt leitet. Wer leitet, kommt von selbst ins Team. Die Karte des Projekts nennt die Projektleitung.
