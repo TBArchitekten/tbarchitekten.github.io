@@ -130,6 +130,26 @@ test('Danach korrigieren: im Modell ziehen, ein Geschoss mehr, was nicht passt s
     st=await t.stand();assert.deepEqual(st.ort.flst.map(f=>f.nr).sort(),['214','215']);assert.ok(st.ergebnis.vorschlaege.every(v=>v.haeuser.length===2));await page.locator('.mb-mehr').waitFor({state:'detached'});await t.foto('mb-zwei');assert.deepEqual(fehler,[]);
   }finally{await t.ctx.close()}
 });
+test('Gauben und Balkone: vorschlagen, je Seite ändern, im Modell schieben; das Office sagt, was sie bringen und warum nicht',async()=>{
+  const t=await seite(),{page,fehler}=t;
+  try{
+    // Das Modell für den Test greifbar machen: Wo liegen die Griffe im Bild?
+    await page.evaluate(()=>{const o=window.TBA_MB_3D;window.TBA_MB_3D={...o,einrichten:async(...a)=>{const m=await o.einrichten(...a);window.__modell=m;return m}}});
+    await t.los(ADRESSE,BPLAN);await t.fertig();const h=async()=>(await t.stand()).varianten[0].haeuser[0],kopf=n=>page.locator('.mb-dran').nth(n).locator('.mb-dran-k');
+    assert.ok((await t.stand()).ergebnis.vorschlaege.every(v=>v.haeuser[0].balkone.length),'die Vorschläge haben Balkone');assert.match(await kopf(1).innerText(),/Balkone\s*\d+ m²/);assert.match(await page.locator('.mb-dran').nth(1).innerText(),/ein Viertel, hier \d+ m²/);
+    // Steileres Dach, dann Gauben: mehr Fläche, und sie passen.
+    await page.fill('[data-k="h.0.neigung"]','42');await page.press('[data-k="h.0.neigung"]','Tab');await page.click('[data-gauben-v]');await page.locator('.mb-seiten.g').waitFor();assert.match(await kopf(0).innerText(),/\+\d+ m² BGF/);let q=await h();assert.ok(q.gauben.length>=2);const seiten=[...new Set(q.gauben.map(g=>g.seite))];assert.equal(seiten.length,2);await page.locator('.mb-dran').first().scrollIntoViewIfNeeded();await t.foto('mb-gauben-tafel');
+    await page.fill('[data-k="h.0.gauben-'+seiten[0]+'-n"]','1');await page.press('[data-k="h.0.gauben-'+seiten[0]+'-n"]','Tab');q=await h();assert.equal(q.gauben.filter(g=>g.seite===seiten[0]).length,1);assert.ok(q.gauben.filter(g=>g.seite===seiten[1]).length>=1);
+    await page.selectOption('[data-k="h.0.gauben-'+seiten[1]+'-art"]','giebel');q=await h();assert.ok(q.gauben.filter(g=>g.seite===seiten[1]).every(g=>g.art==='giebel'));
+    // Am Haus gewählt, hat jede Gaube und jeder Balkon einen Griff; ziehen schiebt nur diesen einen.
+    await page.evaluate(()=>scrollTo(0,0));const schild=await page.locator('.mb-schild.haus').boundingBox();if(!(await page.evaluate(()=>window.__modell.zustand().griffe.length)))await page.mouse.click(schild.x+schild.width/2,schild.y+schild.height+30);await page.waitForFunction(()=>window.__modell.zustand().griffe.some(g=>g.teil==='gaube'));await t.foto('mb-gauben-modell');
+    const griff=await page.evaluate(()=>window.__modell.zustand().griffe.filter(g=>g.teil==='gaube').sort((a,b)=>b.bild[1]-a.bild[1])[0]),b=await page.locator('.mb-3d canvas,.mb-modell canvas').first().boundingBox(),vor=(await h()).gauben;await page.mouse.move(b.x+griff.bild[0],b.y+griff.bild[1]);await page.mouse.down();for(let i=1;i<9;i++)await page.mouse.move(b.x+griff.bild[0]+i*2.5,b.y+griff.bild[1]-i*1.2);await page.mouse.up();
+    const nach=(await h()).gauben;assert.ok(Math.abs(nach[griff.i].x-vor[griff.i].x)>.3,'geschoben: '+vor[griff.i].x+' -> '+nach[griff.i].x);nach.forEach((g,i)=>{if(i!==griff.i)assert.equal(g.x,vor[i].x)});
+    await t.reiter('recht');assert.match(await page.locator('.mb-tafel').innerText(),/Gauben|gauben/);await t.reiter('entwurf');await page.click('[data-gauben-weg]');assert.equal((await h()).gauben.length,0);await page.click('[data-balkon-weg]');assert.equal((await h()).balkone.length,0);
+    // Auf dem Flachdach stehen keine, und das Office sagt es.
+    await page.selectOption('[data-k="h.0.form"]','flach');assert.equal(await page.locator('[data-gauben-v]').count(),0);assert.deepEqual(fehler,[]);
+  }finally{await t.ctx.close()}
+});
 test('Bericht: sechs Blätter ohne Lücken und ohne fremde Projekte, DXF und IFC, Fläche in die Angaben',async()=>{
   const t=await seite(),{page,fehler}=t;
   try{

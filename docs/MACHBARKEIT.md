@@ -26,13 +26,23 @@ Fehlt etwas oder antwortet ein Dienst nicht, kommt trotzdem ein Ergebnis. Was da
 
 ## Im Modell ändern
 
-- **Haus ziehen** verschiebt es. An den blauen Griffen lassen sich Wände und Höhe ziehen.
+- **Haus ziehen** verschiebt es. An den blauen Griffen lassen sich Wände und Höhe ziehen, Gauben und Balkone an ihrer Wand entlang.
 - **Rechts unter «Entwurf»** stehen Maße, Höhen, Geschosse, Dach, Wohnungen als Zahl. «Bestmöglich setzen» sucht die beste Lage für diese Größe, «So hoch wie möglich» die höchste zulässige Traufe.
 - **Flurstück anklicken** nimmt es dazu oder heraus. Danach sucht das Office neu.
 - Baurecht, Kosten und Termine rechnen bei jeder Änderung mit. Was nicht mehr passt, steht sofort da, mit dem Maß, um das es nicht passt.
 - **Rückgängig** nimmt den letzten Schritt zurück.
 
 Oben umschalten: **Modell**, **Plan**, **Schnitt**. Im Modell dazu Luftbild, erlaubter Raum, Abstandsflächen und Sonne zu jeder Stunde. Im Plan lassen sich Flächen zeichnen und auf den Zentimeter eintragen; auch eine DXF lässt sich einlesen.
+
+## Gauben und Balkone
+
+Das Office setzt beides selbst und hält ein, was in den Vorschriften steht: ab welcher Dachneigung, welche Formen, wie lang, wie hoch, wie weit vom Giebel und vom First.
+
+- **Gauben:** Die Suche nimmt sie, wo sie Fläche bringen. Unter «Vorgaben für die Suche» steht, was das beste Haus mit und ohne Gauben hätte. Steht über Gauben nichts in den Unterlagen, rechnet die Suche erst auf Wunsch damit, mit üblichen Maßen.
+- **Balkone:** je Wohnung und Geschoss einer, zuerst zum Blick oder zur Sonne; im Dachgeschoss nur vor dem Giebel und unter der Dachhaut. So tief, wie Vorschrift, Baugrenze und Abstandsflächen es erlauben.
+- **Rechts unter «Entwurf»**, je Seite eine Zeile: Zahl, Form und Maße. «Vorschlagen» setzt neu, «Entfernen» nimmt alle weg. Passt etwas nicht, sagt das Office, warum.
+
+Was sie bewirken, rechnet überall mit: BGF und Vollgeschoss, Abstandsflächen, Rauminhalt und Hülle, Schatten. Balkone zählen zur GRZ, nicht zur GFZ. Treten sie über die Baugrenze, steht das Maß da; bis 1,50 m kann es als geringfügig zugelassen werden (§ 23 Abs. 3 BauNVO). DXF und IFC enthalten jede Gaube und jeden Balkon als eigenen Körper.
 
 ## Baurecht
 
@@ -102,7 +112,7 @@ Alles offene, amtliche Daten, ohne Kosten; nur die Vorschläge zur Adresse und A
 ## Wie gerechnet wird
 
 - **BGF:** Außenmaß je Ebene, im Dach dort, wo 2,30 m lichte Höhe stehen. GRZ und GFZ gelten je Grundstück; mehrere Flurstücke zählen nur mit Baulast zusammen.
-- **Abstandsflächen:** Baden-Württemberg nach § 5 LBO (Fassung 16.03.2026): 0,4 der Wandhöhe, mindestens 2,50 m, Giebel zu einem Viertel, Dächer über 45° zu einem Viertel. Bayern nach Art. 6 BayBO (geltend ab 01.05.2026): 0,4 H, mindestens 3 m, Dächer bis 70° zu einem Drittel, auch am Giebel. Andere Länder nach der Musterbauordnung, zur Prüfung.
+- **Abstandsflächen:** Baden-Württemberg nach § 5 LBO (Fassung 16.03.2026): 0,4 der Wandhöhe, mindestens 2,50 m, Giebel zu einem Viertel, Dächer über 45° zu einem Viertel. Bayern nach Art. 6 BayBO (geltend ab 01.05.2026): 0,4 H, mindestens 3 m, Dächer bis 70° zu einem Drittel; der Giebel zählt ganz, seine Abstandsfläche hat die Form des Giebels. Gauben zählen mit. In Gemeinden über 250.000 Einwohnern, wo kleine Häuser die Umgebung prägen: 1 H, vor zwei Wänden bis 16 m die Hälfte. Balkone bleiben außer Betracht, solange sie schmal genug sind, höchstens 1,50 m vortreten und 2 m vom Nachbarn bleiben. Andere Länder nach der Musterbauordnung, zur Prüfung.
 - **§ 34:** Höhe wie die höheren Nachbarn, GRZ wie die dichteren Flurstücke, Tiefe wie hier hinter der Straße gebaut ist.
 - **Verbauung:** Winkel vom Fenster im EG zur Oberkante der Wand gegenüber.
 - **Sonne:** Sonnenstand ab 7° Höhe, mindestens 10° zur Wand, mit Nachbarhäusern.

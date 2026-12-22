@@ -17,6 +17,24 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-22 · Machbarkeit: Gauben und Balkone; Bayerns Giebel richtig · Claude
+- Qué cambió y por qué: Edgar Martínez, 22.12.2026, 18:50: Was dem Werkzeug noch fehlt, kommt dazu, zuerst die Gauben. Jetzt stehen Gauben und Balkone am Haus, und das Office setzt sie selbst:
+  - **Gauben** (Flachdach, Schlepp, Giebel) nach dem, was die Bauvorschriften sagen: Neigung, Form, Länge, Stirnhöhe, Abstand zu Giebel und First. Die Suche nimmt sie, wo sie Fläche bringen, und nennt das beste Haus mit und ohne. Nie wird das Dachgeschoss dadurch zum Vollgeschoss, wo das nicht mehr geht.
+  - **Balkone** je Wohnung und Geschoss, zum Blick oder zur Sonne, so tief, wie Vorschrift, Baugrenze und Abstandsflächen es erlauben. Sie zählen zur GRZ, nicht zur GFZ.
+  - **Von Hand:** je Seite eine Zeile mit Zahl und Maßen, im Modell jede einzeln zu schieben. Ändert sich das Haus, rücken sie mit.
+  - **Überall mitgerechnet:** BGF, Vollgeschoss, Rauminhalt, Hülle, Schatten, Blick; in Plan, Ansicht, Schnitt, 3D, Bericht, DXF und IFC (eigene geschlossene Körper).
+  - **Drei Fehler im Baurecht behoben,** beim Nachlesen gefunden: In Bayern zählt der Giebel seit 2021 ganz und seine Abstandsfläche hat die Form des Giebels (bisher ein Drittel, das gilt nur nach Art. 6 Abs. 5a). Dort fehlte die Erleichterung für zwei Wände bis 16 m. Und die Abstandsflächen eines Vorbaus zeigten zum Haus statt nach außen; zu nah an der Grenze fiel das nicht auf. Die Musterbauordnung für andere Länder rechnet jetzt auch flache Dächer zu einem Drittel, wie ihr Wortlaut.
+- Archivos: `machbarkeit{,-kern,-bild,-3d,-blatt}.js`, `machbarkeit.{html,css}`, Tests (`office-machbarkeit-gauben.test.mjs` neu), `docs/{MACHBARKEIT,ESTADO}.md`.
+- Base de datos: nichts. Gespeicherte Studien öffnen wie bisher; Gauben und Balkone sind neue Felder am Haus.
+- Deploy de funciones: ninguno.
+- Cómo se probó: Flächen und Rauminhalt von neun Dächern gegen ein Raster nachgemessen; jede Gaube und jeder Körper im IFC geschlossen; Regeln und Vorschlag an erfundenen Vorschriften, der Kern zusätzlich an einer echten Studie, außerhalb des Repos: Dort bringen Gauben keine Fläche, weil sie erst ab 35° zulässig sind und bei der festgesetzten Firsthöhe das flachere, tiefere Haus gewinnt. Browser: vorschlagen, ändern, im Modell schieben. Das Landesrecht an Art. 6 BayBO, den Vollzugshinweisen von 2021 und § 5 LBO nachgelesen.
+- Quedó pendiente o sin probar: im Betrieb; das IFC in Archicad; Querhäuser und Dacheinschnitte setzt das Office noch nicht.
+- Riesgos o decisiones que necesitan a Gari: Studien in Bayern, die vor diesem Stand gerechnet wurden, einmal neu suchen lassen.
+- Nachtrag: #406 ist seit 19:20 in main; die Migration ist seit 19:19 angewendet, vorher waren auch der Teil mit den Dateien und die Mitteilung in einer zurückgerollten Transaktion geprüft. `office-werkzeug-lesen` v7, `office-projekt-check` und `office-dokumente-ai` sind seit 19:22 im Betrieb.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-22 · Austausch: was das Büro verlässt · Claude
 - Qué cambió y por qué: Edgar Martínez, 22.12.2026, 11:22, zu «Entregar, recibir, reunirse»: gute Idee; das Hochladen der Pläne vielleicht wie in Planfred, aber zehnmal besser und mit dem ganzen Office verbunden. Der erste der drei Teile, die **Ausgabe**, steht als Reiter **Austausch** in jedem Projekt:
   - **Hineinziehen genügt.** Alle Pläne auf einmal, dazu DWG, IFC und Unterlagen. Das Office liest jeden Plankopf (Nummer, Index, Titel, Maßstab, Datum), findet die Zeile der Planliste und die vorige Fassung. Gefragt wird nur bei Zweifeln; ein Index wird nie erfunden.
