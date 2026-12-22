@@ -33,7 +33,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Quedó pendiente o sin probar: der Lauf im Betrieb mit allen Unterlagen eines Projekts, danach.
 - Riesgos o decisiones que necesitan a Gari: ninguno.
 - Nachtrag: #401 (Projektleitung im Dialog «Mitglieder») ist seit 17:14 in main.
-- PR: (siehe Merge)
+- PR: #402
 
 ---
 
