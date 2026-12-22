@@ -6,7 +6,7 @@ Was passt auf dieses Grundstück, was kostet es, wann ist es fertig? Adresse ein
 
 ## Beginnen
 
-- **Adresse oder Flurstück:** «Musterstraße 12, Augsburg» oder «Gemarkung Musterdorf, Flst. 512/3». Steht der Ort in den Angaben zum Projekt, ist er schon eingetragen.
+- **Adresse oder Flurstück:** «Musterstraße 12, Augsburg» oder «Gemarkung Musterdorf, Flst. 512/3». Beim Tippen erscheinen Vorschläge; nach dem Wählen zeigt die Karte den Ort. Steht er in den Angaben zum Projekt, ist er schon eingetragen.
 - **Unterlagen, alles auf einmal:** Bebauungsplan, Satzung, Bauvorschriften, Bauvoranfrage, als PDF oder Bild, auch gescannt. Was schon auf dem Desktop des Projekts liegt, ist angehakt. Neues legt das Office dort ab.
 - Übersichten, Konzepte und Bauvoranfragen sind nicht verbindlich: Das Office liest daraus nichts, solange ein Bebauungsplan dabei ist. Unter «Grundlagen» steht zu jeder Unterlage, was sie gebracht hat.
 - **Ohne Unterlagen** rechnet das Office nach der Umgebung (§ 34 BauGB): so hoch, so tief und so dicht wie die Nachbarn.
@@ -83,7 +83,7 @@ Starkregen, Gelände, Nachbarschaft und Sonne rechnet das Office selbst aus Gel�
 - **Andere Länder:** Das Flurstück wird im Plan gezeichnet, die Karte liegt darunter.
 - Hochwasser, Schutzgebiete und Lärm von den Landesämtern in Baden-Württemberg und Bayern, Baugrund vom LGRB (Baden-Württemberg), LfU (Bayern) und der BGR, Schienenlärm vom Eisenbahn-Bundesamt, Denkmal vom BLfD.
 
-Alles offene, amtliche Daten, ohne Kosten; nur Adressen außerhalb Baden-Württembergs findet das Office über OpenStreetMap. An die Dienste geht die Adresse oder der Umriss des Grundstücks, sonst nichts aus dem Projekt. Die Daten ersetzen keinen amtlichen Lageplan.
+Alles offene, amtliche Daten, ohne Kosten; nur die Vorschläge zur Adresse und Adressen außerhalb Baden-Württembergs kommen von OpenStreetMap. An die Dienste geht die Adresse oder der Umriss des Grundstücks, sonst nichts aus dem Projekt. Die Daten ersetzen keinen amtlichen Lageplan.
 
 ## Wie gerechnet wird
 

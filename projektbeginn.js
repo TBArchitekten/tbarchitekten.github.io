@@ -114,7 +114,7 @@ const INHALT={
     return (ab&&!eigen&&!wert('entscheidung').offen?'<p class="pa-folgt" style="flex:1 1 100%">Es entscheidet '+esc(ab.wert.wer)+'. <button type="button" class="pa-link" data-anders>Jemand anders</button></p>':feld('entscheidung','wer','Wer entscheidet',{platz:'z. B. beide Eheleute, Projektsteuerung'}))+
       feld('entscheidung','rhythmus','Treffen',{platz:'z. B. alle zwei Wochen, dienstags'});
   },
-  ort:()=>feld('ort','adresse','Adresse oder Gemarkung und Flurstück',{platz:'Hauptstraße 1, 86150 Augsburg',klasse:'breit'})+feld('ort','land','Bundesland',{werte:A.LAENDER}),
+  ort:()=>'<div data-adresse>'+feld('ort','adresse','Adresse oder Gemarkung und Flurstück',{platz:'Hauptstraße 1, 86150 Augsburg',klasse:'breit'})+'</div>'+feld('ort','land','Bundesland',{werte:A.LAENDER}),
   aufgabe:()=>wahl('aufgabe','massnahme','Maßnahme',A.MASSNAHME)+wahl('aufgabe','nutzung','Nutzung',A.NUTZUNG)+
     feld('aufgabe','bgf','BGF in m²',{typ:'zahl',klasse:'schmal',platz:'650'})+feld('aufgabe','einheiten','Wohnungen',{typ:'zahl',klasse:'schmal',platz:'1'}),
   phase:()=>wahl('phase','beginn','Beginnt mit',A.PHASEN.map(([k,n])=>[k,n.split(' · ')[0]]))+wahl('phase','beauftragt','Schon beauftragt',A.PHASEN.map(([k,n])=>[k,n.split(' · ')[0]]),{mehr:true}),
@@ -172,7 +172,7 @@ function zeige(){
   for(const t of ['dragenter','dragover'])ab.addEventListener(t,e=>{e.preventDefault();ab.classList.add('ueber')});
   for(const t of ['dragleave','drop'])ab.addEventListener(t,e=>{e.preventDefault();ab.classList.remove('ueber')});
   ab.addEventListener('drop',e=>neueDateien(e.dataTransfer?.files));
-  zeigeDateien();
+  zeigeDateien();adresse();
   const ziel=params.get('frage');if(ziel)setTimeout(()=>{const k=document.getElementById('frage-'+ziel);k?.scrollIntoView({block:'start'});k?.querySelector('input,select,textarea,button')?.focus({preventScroll:true})},60);
 }
 function neueDateien(liste){
@@ -222,7 +222,15 @@ function klick(e){
   if(x.dateien!==undefined){$('[data-dateiwahl]').click();return}
   if(x.dateiWeg!==undefined){dateien.splice(Number(x.dateiWeg),1);zeigeDateien();ergebnis()}
 }
-function felderNeu(key){const h=$('[data-felder="'+key+'"]');if(h)h.innerHTML=INHALT[key]()}
+function felderNeu(key){const h=$('[data-felder="'+key+'"]');if(h)h.innerHTML=INHALT[key]();if(key==='ort')adresse()}
+/* Die Adresse auswählen statt nur tippen (Edgar Martínez, 22.12.2026): Postleitzahl, Ort, Bundesland und der Punkt auf der Karte kommen mit. */
+function adresse(){
+  const AD=window.TBA_ADRESSE,host=$('[data-adresse]');if(!AD||!host||host.classList.contains('ad'))return;const w=wert('ort'),p=Array.isArray(w.punkt)&&w.punkt.length===2&&w.punkt.every(Number.isFinite)?w.punkt:null;
+  const nimm=t=>{setze('ort','adresse',t.text);setze('ort','punkt',[Number(t.lat.toFixed(6)),Number(t.lon.toFixed(6))]);if(t.land){setze('ort','land',t.land);const l=$('[data-f="ort.land"]');if(l)l.value=t.land}host.querySelector('.ad-fund')?.remove();nachher('ort');speichere('ort');spaeter()};
+  const feldA=AD.anbinden(host,{ziel:p&&s(w.adresse).trim()?{text:s(w.adresse).trim(),lat:p[0],lon:p[1],land:s(w.land),bundesland:''}:null,gewaehlt:nimm,geloest:()=>setze('ort','punkt','')});
+  // Eine Adresse, die schon dasteht, aber noch nicht verknüpft ist: Das Office zeigt, was es gefunden hat; übernehmen tut es die Person.
+  if(!p&&s(w.adresse).trim())void feldA.pruefe().then(t=>{if(!t||!host.isConnected||feldA.ziel())return;const e=document.createElement('p');e.className='ad-fund';e.append('Auf der Karte: '+t.text+'. ');const b=document.createElement('button');b.type='button';b.textContent='Übernehmen';b.onclick=()=>feldA.nimm(t);e.append(b);host.append(e)});
+}
 function nachher(key){
   const st=standText(key),c=$('[data-stand="'+key+'"]');if(c){c.textContent=st;c.hidden=!st;c.className='pa-stand '+st}
   const f=$('[data-fuss="'+key+'"]');if(f){const h=fuss(key);if(f.innerHTML!==h&&!f.contains(document.activeElement))f.innerHTML=h}
