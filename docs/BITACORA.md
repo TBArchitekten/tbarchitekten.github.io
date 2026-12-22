@@ -17,6 +17,20 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-22 · «Braucht Sie»: Entscheidungen vom selben Tag in einer Karte · Claude
+- Qué cambió y por qué: der erste schreibende Lauf des Projekt-Checks (22.12.2026, 14:10 Uhr) war inhaltlich richtig: Ort, Auftraggeber und Maßnahme mit Fundstelle, die neun Monate eines Versorgers als Erkenntnis beim Muster, als Frage im eigenen Projekt und als Hinweis in einem zweiten. In einem Projekt standen aber sieben Karten für eine einzige Bemusterung, und die Frage zum Netzanschluss kam doppelt.
+  - Entscheidungen, die am selben Tag fällig sind, stehen in einer Karte mit den ersten vier Themen.
+  - Gibt es zu einem Vorgang schon einen genaueren Hinweis, fragt das Office nicht noch einmal allgemein.
+- Archivos: `projekt-check-kern.js` mit Kopie, `app/index.html`, `leitidee.html`, `wochen.html`, `projektbeginn.html`, Tests.
+- Base de datos: nichts. Der Zeitplan `office_projekt_check_eilig_v1` läuft seit dem 22.12.2026, 14:06 Uhr, wieder; die sieben alten Zeilen beendet der nächste Lauf selbst.
+- Deploy de funciones: `office-projekt-check` nach dem Merge; beim Schreiben noch nicht. Nachgetragen: `office-projekt-check` aus #394 am 22.12.2026.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (ein neuer Fall); Browser `office-braucht-sie`.
+- Quedó pendiente o sin probar: nichts.
+- Riesgos o decisiones que necesitan a Gari: ninguno.
+- PR: #395
+
+---
+
 ### 2026-12-22 · Das Büro nach Wochen: alle Projekte nebeneinander, auch beim Anlegen eines neuen · Claude
 - Qué cambió y por qué: Edgar Martínez, 22.12.2026, 11:22, zur Sicht des ganzen Büros nach Wochen: «me parece clave». Beim Anlegen zeigt das Office, wohin ein Projekt fällt; jedem Auftraggeber seine Entscheidungen, zuerst die, die nicht warten können. Zwei Projekte in derselben Phase zur selben Zeit sind normal: das Office zeigt es und warnt nicht. Gezählt werden Vorgänge, nie Stunden und nie Personen.
   - **Neue Seite unter Werkzeuge:** Projekte mal Kalenderwochen, je Woche eine Säule (im Büro, bei anderen), schwarze Rauten für Abgaben, violette für Entscheidungen des Auftraggebers, Betriebsferien schraffiert. Ein Klick auf eine Woche zeigt, was fällig ist, was im Büro läuft und worauf das Projekt wartet. Quartal, Halbjahr oder Jahr; alle Projekte oder die eigenen.

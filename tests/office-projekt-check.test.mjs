@@ -79,6 +79,12 @@ const grund=(o={})=>({office_projects:[P1,P2],office_terminplan_templates:vorlag
   office_muster_erkenntnisse:[],office_wissen_beitraege:[],minds_work_source_segments:[],minds_work_files:[{id:'f1',name:'Vertrag.pdf'},{id:'f2',name:'Angebot Elektro.pdf'}],minds_work_source_text_receipts:[],...o});
 const lauf=(d,rufe,o={})=>S.checkLauf({sb:d.sb,C,A,planung,rufe,heute:'2027-01-20',jetzt:'2027-01-20T04:10:00Z',...o.c},o);
 
+test('Entscheidungen vom selben Tag stehen in einer Karte; ein genauer Hinweis ersetzt die allgemeine Frage',()=>{
+  const z=(id,thema,bis,status='vorbereitet')=>({id,daten:{thema,frage:thema+'?',bis,status}}),r=C.pruefe({heute:'2027-01-20',plaene:[],karten:[],angaben:{},listen:{entscheidungsliste:[z('a','Terrazzo','2027-01-10'),z('b','Eiche','2027-01-10'),z('c','Linoleum','2027-01-10'),z('d','Feinsteinzeug','2027-01-10'),z('e','Estrich','2027-01-10'),z('f','Fassade','2027-01-25'),z('g','Dach','2027-01-10','entschieden')]}}).filter(x=>x.schluessel.startsWith('entscheidung:'));
+  assert.deepEqual(r.map(x=>x.schluessel),['entscheidung:am:2027-01-10','entscheidung:f:2027-01-25']);assert.equal(r[0].titel,'5 Entscheidungen sind seit 10 Tagen offen');assert.equal(r[0].text,'Terrazzo, Eiche, Linoleum, Feinsteinzeug und 1 weitere.');assert.equal(r[1].titel,'Fassade: bis 25.01.2027');
+  const v={id:'v',schluessel:'voraus:netzanschluss',status:'offen',gewicht:68,bezug:{voraus:'netzanschluss'}},l={id:'l',schluessel:'lang:LPH8:v_HA:189',status:'offen',gewicht:84,bezug:{vorgang:'v_HA',antworten:[]}};
+  assert.deepEqual(C.zusammen([],[v],'2027-01-20').map(x=>x.id),['v']);assert.deepEqual(C.zusammen([],[v,l],'2027-01-20').map(x=>x.id),['l']);assert.deepEqual(C.zusammen([],[v,{...l,status:'beantwortet',antwort_quelle:'person'}],'2027-01-20').map(x=>x.id),[]);
+});
 test('Server: die Kopien der Kerne sind gleich; der Zeitplan und die Mitteilung stehen in der Migration',()=>{
   for(const f of ['projekt-check-kern.js','projektangaben-kern.js','terminplan-planning.js'])assert.equal(read('supabase/functions/office-projekt-check/'+f),read(f),f);
   const m=read('supabase/migrations/20261222160000_office_projekt_check_zeitplan.sql').replace(/--.*$/gm,'');assert.ok(!/\b(drop|truncate|delete\s+from)\b/i.test(m));assert.match(m,/office_projekt_check_eilig_v1', '\*\/10 5-18/);assert.match(read('supabase/config.toml'),/\[functions\.office-projekt-check\]\nverify_jwt = false/);
