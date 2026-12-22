@@ -130,9 +130,9 @@ function aendern(e){
  * Schreiben, auch ohne Dialog benutzt (Projektbeginn): Buckets, Karten, Verbindungen. Geht etwas schief, wird das eben
  * Angelegte wieder entfernt, damit kein halbes Board entsteht.
  */
-async function schreiben({projekt,phase,bib,plan,ergebnis,wahl,buckets:alte,verbinden=false,leitung=null}){
+async function schreiben({projekt,phase,bib,plan,ergebnis,wahl,buckets:alte,verbinden=false,leitung=null,belege=new Map()}){
   const psp=plan?S().pspMap(plan.state):null;
-  const z=B().zeilen({phase,bib,plan,projekt:projekt.id,ergebnis,wahl,vorhandeneBuckets:alte.filter(b=>!b.archived),psp});
+  const z=B().zeilen({phase,bib,plan,projekt:projekt.id,ergebnis,wahl,vorhandeneBuckets:alte.filter(b=>!b.archived),psp,belege});
   const neu=z.buckets.filter(b=>b.neu),ids=new Map(z.buckets.filter(b=>!b.neu).map(b=>[b.schluessel,b.id])),angelegt={buckets:[],karten:[]};
   try{
     if(neu.length&&z.karten.length){

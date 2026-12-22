@@ -69,6 +69,18 @@ Jeder Punkt sagt in einem Satz, was er für den Entwurf heißt, und nennt seine 
 
 Starkregen, Gelände, Nachbarschaft und Sonne rechnet das Office selbst aus Gelände und Häusern. Was sich nicht abfragen ließ, steht als nicht abgefragt da, nie als unauffällig.
 
+## Ins Projekt
+
+Der Reiter **Projekt** bringt die Studie in die Leistungsphasen 1 und 2, je mit einem Klick:
+
+- **Was gewünscht ist und was geht:** Fläche, Wohnungen und Kostenvorgabe aus den Angaben zum Projekt gegen den Entwurf. Ein Konflikt steht mit Zahlen da.
+- **Für das Gespräch mit der Gemeinde:** nötige Befreiungen, unklare Festsetzungen, fehlende Unterlagen, Denkmal. «In die Klärungsliste» legt die Fragen dort an.
+- **Fachplaner:** wen dieses Haus braucht und warum, etwa nach Gebäudeklasse, Baugrund, Lärm und Pflanzvorschriften. «In die Liste Fachplanerbedarf» füllt nur, was dort noch leer ist.
+- **Leistungsphasen 1 und 2:** die vierzehn Grundleistungen der HOAI, jede als **da**, **vorbereitet** oder **offen**, mit dem, was vorliegt und was Ihnen bleibt.
+- **Karten im Planner:** «Karten anlegen, Belegtes abgehakt» legt das Paket der LPH 1 und 2 an. Was die Studie belegt, ist abgehakt, mit dem Satz dazu; Karten schließen nie von selbst. Gibt es die Karten schon, hakt das Office dort nur ab, was neu belegt ist.
+
+Die Gebäudeklasse steht auch beim Baurecht: oberster Fußboden über dem Gelände, Zahl und Größe der Wohnungen.
+
 ## Bericht und Mitnehmen
 
 **Bericht:** A3 quer, für den Auftraggeber: Ergebnis mit Modell, Baurecht mit Lageplan, Varianten im Vergleich, Empfehlung mit Schnitt, Kosten und Termine, Umgebung. Der Satz zur Empfehlung entsteht aus den Zahlen und lässt sich überschreiben. Offene Punkte stehen nicht darin. Namen anderer Projekte auch nicht. PDF über «Drucken oder als PDF», A3, ohne Ränder.

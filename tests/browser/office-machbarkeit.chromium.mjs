@@ -147,6 +147,21 @@ test('Bericht: sechs Blätter ohne Lücken und ohne fremde Projekte, DXF und IFC
     assert.ok(JSON.stringify(await t.stand()).length<420000,'die Studie bleibt klein');assert.deepEqual(fehler,[]);
   }finally{await t.ctx.close()}
 });
+test('Ins Projekt: Ziele, Fragen an die Gemeinde, Fachplaner und die vierzehn Grundleistungen; je ein Klick, und ein zweiter Lauf legt nichts doppelt an',async()=>{
+  const t=await seite({db:{office_projekt_angaben:[{project_id:P,schluessel:'kostenvorgabe',wert:{betrag:900000,basis:'brutto',umfang:'200_700'},stand:'angegeben'}],office_projektdokumente:[],office_projektdokument_zeilen:[],isabella_tasks:[],minds_work_buckets:[]}}),{page,fehler}=t;
+  try{
+    await t.los(ADRESSE,BPLAN);await t.fertig();await t.reiter('recht');assert.match(await page.locator('.mb-tafel').innerText(),/Gebäudeklasse 3: oberster Fußboden \d,\d m über dem Gelände, 4 Wohnungen/);
+    await t.reiter('projekt');await page.locator('[data-in="planner"]').waitFor();const x=await page.locator('.mb-tafel').innerText();sauber(x);
+    assert.match(x,/Die Vorgabe von 900\.000 € reicht nicht/);assert.match(x,/Denkmalschutz: Sind das Grundstück oder seine Umgebung geschützt\?/);assert.match(x,/Baugrund/);assert.match(x,/4 da, 10 vorbereitet/i);assert.equal(await page.locator('.mb-lp li').count(),14);await t.foto('mb-projekt',{fullPage:true});
+    await page.click('[data-in="klaerung"]');await page.getByText('Steht im Projekt in der Klärungsliste').waitFor();let z=await t.db('office_projektdokument_zeilen');assert.ok(z.length>=1&&z.every(q=>q.daten.status==='offen'&&/Machbarkeit «/.test(q.daten.fundstelle)));const fragen=z.length;
+    await page.click('[data-in="fachplaner"]');await page.getByText('Steht im Projekt in der Liste Fachplanerbedarf').waitFor();z=(await t.db('office_projektdokument_zeilen')).filter(q=>q.daten.kuerzel);assert.ok(z.length>=11);assert.deepEqual(z.filter(q=>q.daten.erforderlich).map(q=>q.daten.kuerzel).sort(),['BPH','BRS','ELT','FRA','GEO','HLS','TWP','VER']);
+    await page.click('[data-in="planner"]');await page.getByText('Was die Studie belegt, ist im Planner abgehakt').waitFor({timeout:20000});let k=await t.db('isabella_tasks');const c=(code)=>k.flatMap(q=>q.checklist).find(q=>q.id===code);assert.ok(k.length>20);assert.ok((await t.db('minds_work_buckets')).length>=4);
+    assert.equal(c('L1.BAU.1-01').done,true);assert.match(c('L1.BAU.1-01').beleg,/^Machbarkeit, 22\.12\.2026: Bebauungsplan/);assert.deepEqual([c('L1.BAU.1-06').done,/Offen: /.test(c('L1.BAU.1-06').beleg)],[false,true]);assert.ok(!k.some(q=>q.completed_at),'keine Karte schließt von selbst');
+    // Jemand nimmt einen Haken heraus: Das Office bietet ihn wieder an, und setzt nur diesen.
+    await page.evaluate(()=>{const q=window.__db.isabella_tasks.find(w=>w.checklist.some(e=>e.id==='L1.BAU.1-01'));q.checklist.find(e=>e.id==='L1.BAU.1-01').done=false});await t.reiter('recht');await t.reiter('projekt');await page.getByText('Im Planner ist ein Prüfpunkt belegt und noch offen.').waitFor();await page.click('[data-in="planner"]');await page.getByText('Was die Studie belegt, ist im Planner abgehakt').waitFor();k=await t.db('isabella_tasks');assert.equal(c('L1.BAU.1-01').done,true);
+    assert.equal((await t.db('office_projektdokumente')).length,2);assert.equal((await t.db('office_projektdokument_zeilen')).filter(q=>q.daten.sachverhalt).length,fragen);assert.deepEqual(fehler,[]);
+  }finally{await t.ctx.close()}
+});
 test('Adresse wählen statt tippen: Vorschläge, Karte, dann derselbe Lauf; antwortet das Amt nicht, gilt der gewählte Punkt',async()=>{
   const t=await seite({dienste:{photon:true}}),{page,fehler}=t;
   try{
@@ -192,7 +207,7 @@ test('iPhone: der Lauf steht oben, alles in einer Spalte, nichts läuft über; o
   const t=await seite({viewport:{width:390,height:844}}),{page,fehler}=t;
   try{
     await t.los(ADRESSE,BPLAN);await page.locator('[data-lauf] li.laeuft').first().waitFor();const [l,m]=await page.evaluate(()=>['[data-lauf]','.mb-buehne2'].map(q=>document.querySelector(q).getBoundingClientRect().top));assert.ok(l<m,'der Lauf steht über dem Modell');await t.fertig();
-    for(const s of ['entwurf','recht','kosten','zeit','umgebung','grund']){await t.reiter(s);assert.deepEqual(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth?[]:[...document.querySelectorAll('#mb *')].filter(e=>e.getBoundingClientRect().right>innerWidth+1&&!e.closest('svg,.mb-vorschlaege,.mb-werkzeuge')).slice(0,6).map(e=>e.tagName+'.'+e.className+' '+Math.round(e.getBoundingClientRect().right))),[],s);await t.foto('mb-iphone-'+s,{fullPage:true})}
+    for(const s of ['entwurf','recht','kosten','zeit','umgebung','projekt','grund']){await t.reiter(s);assert.deepEqual(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth?[]:[...document.querySelectorAll('#mb *')].filter(e=>e.getBoundingClientRect().right>innerWidth+1&&!e.closest('svg,.mb-vorschlaege,.mb-werkzeuge')).slice(0,6).map(e=>e.tagName+'.'+e.className+' '+Math.round(e.getBoundingClientRect().right))),[],s);await t.foto('mb-iphone-'+s,{fullPage:true})}
     await page.click('[data-bericht]');await page.locator('.mb-blatt').first().waitFor();assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert.deepEqual(fehler,[]);
   }finally{await t.ctx.close()}
   const b=await seite({adresse:'machbarkeit.html'});try{assert.match(await b.page.locator('.mb-projekte').innerText(),/Haus am Hang/)}finally{await b.ctx.close()}

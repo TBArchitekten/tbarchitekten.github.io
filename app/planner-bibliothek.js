@@ -89,7 +89,8 @@
     return {karten,schon,verbinden,zahlen:{verbinden:verbinden.length,karten:karten.length,sicher:zahl('sicher'),pruefen:zahl('pruefen'),ohne:zahl('ohne'),vergangen:karten.filter(k=>k.vergangen).length,punkte:karten.reduce((n,k)=>n+k.punkte,0)}};
   }
   // wahl: Map code → {weg:true} | {vorgang:id|''} | {fertig:true}. Liefert Buckets und Karten für die Datenbank.
-  function zeilen({phase,bib,plan,projekt,ergebnis,wahl=new Map(),vorhandeneBuckets=[],psp=null,jetzt=new Date().toISOString()}){
+  // belege: Map Prüfpunkt → {done, text}: was ein Werkzeug des Office schon nachweist (die Machbarkeit für LPH 1 und 2), mit seinem Satz.
+  function zeilen({phase,bib,plan,projekt,ergebnis,wahl=new Map(),vorhandeneBuckets=[],psp=null,belege=new Map(),jetzt=new Date().toISOString()}){
     const B=BIBLIOTHEKEN[phase]||{schluessel:s(phase).toLowerCase()+'-bibliothek',quelle:s(phase).toLowerCase()+'-aufgabenbibliothek'};
     const start=vorhandeneBuckets.reduce((m,b)=>Math.max(m,Number(b.sort_order)||0),-10)+10;
     const buckets=[],karten=[];let k=0;
@@ -112,7 +113,7 @@
         karten.push({bucket:b.id,code:x.code,zeile:{client_key:B.schluessel+':'+projekt+':'+x.code,project_id:projekt,title:s(t.title).slice(0,300),
           notes:t.doneWhen?'Fertig, wenn: '+t.doneWhen:'',start_date:z.start,due_date:z.faellig,priority:'normal',
           work_status:w.fertig?'completed':'not_started',completed_at:w.fertig?jetzt:null,labels:[],attachments:[],links:[],
-          checklist:(t.checks||[]).map((text,j)=>({id:(t.checkCodes||[])[j]||x.code+'-'+String(j+1).padStart(2,'0'),text,done:false})),
+          checklist:(t.checks||[]).map((text,j)=>{const id=(t.checkCodes||[])[j]||x.code+'-'+String(j+1).padStart(2,'0'),b=belege.get(id);return {id,text,done:!!b?.done,...(b?.text?{beleg:s(b.text).slice(0,400)}:{})}}),
           sort_order:i*10,work_sort_order:i*10,
           metadata:{source:B.quelle,office_planner:{task_code:x.code,template_version:s(bib.version),work_result:t.result||'',applicability:t.scope||'',professional_context:t.basis||'',
             terminplan_psp:nr,...(link?{terminplan:link}:{}),library:{step:t.step||'',produces:t.produces||[],requires:t.requires||[],muster_schedule:t.schedule||null}}}}});
