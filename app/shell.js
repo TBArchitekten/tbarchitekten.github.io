@@ -124,7 +124,13 @@ document.body.innerHTML = `
         <p>Wiederverwendbare Werkzeuge und Office-Muster für die Projektarbeit.</p></div>
         <button type="button" class="office-tools-card" id="officeToolsPlans" aria-label="Terminplan öffnen">
           <span class="office-tools-symbol" aria-hidden="true">${NAV_ICONS.tools}</span>
-          <span><strong>Terminplan</strong><small>Projekt auswählen, LPH 3 oder LPH 5 als Muster instanziieren und fortschreiben.</small></span>
+          <span><strong>Terminplan</strong><small>Projekt auswählen, ein Muster anlegen (LPH 1 und 2, LPH 3, LPH 5, Vergabe, Bauzeitenplan) und fortschreiben.</small></span>
+          <span class="office-tools-arrow" aria-hidden="true">›</span>
+        </button>
+        <!-- Muster-Planner LPH 1 und 2 (22.12.2026): Grundlagenermittlung und Vorplanung als ein Paket. -->
+        <button type="button" class="office-tools-card" id="officeToolsMusterPlannerLPH2" aria-label="Muster-Planner LPH 1 und 2 öffnen">
+          <span class="office-tools-symbol" aria-hidden="true">${NAV_ICONS.planner}</span>
+          <span><strong>Muster-Planner LPH 1 und 2</strong><small>Vom Auftrag bis zur freigegebenen Vorplanung: Grundlagen, Zwischenpräsentation, Vorentwurf, Schlusspräsentation, mit Prüfpunkten, Codes und der Anleitung zu jeder Karte. Entwurf v0.1 · 4 Abgabe-Buckets · 31 TBA-Aufgaben · schreibgeschützte Vorlage.</small></span>
           <span class="office-tools-arrow" aria-hidden="true">›</span>
         </button>
         <!-- Muster-Planner (Gari, 06.12.2026): eigenes Werkzeug, nicht mehr eine Karte in der Bibliothek der Terminpläne. -->

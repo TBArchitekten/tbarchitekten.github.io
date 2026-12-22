@@ -27,11 +27,13 @@ const kurz=c=>gueltig(c)?'LPH '+c.slice(3):s(c);
 const phaseName=c=>{const p=PHASEN.find(x=>x[0]===c);return p?kurz(c)+' '+p[1]:s(c)};
 const naechste=c=>{const i=PHASEN.findIndex(p=>p[0]===c);return i>=0&&i<PHASEN.length-1?PHASEN[i+1][0]:''};
 // Bibliothek der Aufgaben: Vorsatz der Codes je Phase (L3.PSV.1 …). Bibliotheken gibt es für die LPH 3, die LPH 5
-// (20.12.2026) und die LPH 6 und 7 (eine gemeinsame, 19.12.2026; ihr Muster-Planner heißt in Work «LPH6»).
+// (20.12.2026), die LPH 6 und 7 (eine gemeinsame, 19.12.2026; ihr Muster-Planner heißt in Work «LPH6») und die LPH 1 und 2
+// (ein Paket, 22.12.2026; «LPH2»).
 const codeVorsatz=c=>gueltig(c)?'L'+c.slice(3)+'.':'';
-const MIT_BIBLIOTHEK=['LPH3','LPH5','LPH6','LPH7'];
-const musterVon=c=>MIT_BIBLIOTHEK.includes(c)?(c==='LPH7'?'LPH6':c):'';
+const MIT_BIBLIOTHEK=['LPH1','LPH2','LPH3','LPH5','LPH6','LPH7'];
+const musterVon=c=>MIT_BIBLIOTHEK.includes(c)?(c==='LPH7'?'LPH6':c==='LPH1'?'LPH2':c):'';
 const bibliothekText=c=>['LPH6','LPH7'].includes(c)?'Die Aufgabenbibliothek der LPH 6 und 7 gibt Karten und Prüfpunkte je Schritt der Vergabe vor.':
+  ['LPH1','LPH2'].includes(c)?'Die Aufgabenbibliothek der LPH 1 und 2 gibt Karten, Prüfpunkte und Abgaben vor.':
   'Die Aufgabenbibliothek der '+kurz(c)+' gibt Karten, Prüfpunkte und Abgaben vor.';
 // Die Phase, in der das Projekt steht: die des zuletzt geänderten Terminplans.
 // Ein Entwurf (Vergabeterminplan vor der Freigabe) zeigt nicht, in welcher Phase das Projekt steht.

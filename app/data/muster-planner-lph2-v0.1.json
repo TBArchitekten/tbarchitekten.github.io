@@ -1,0 +1,2528 @@
+{
+ "id": "tba-lph2-aufgabenbibliothek",
+ "version": "0.1-draft",
+ "draft": true,
+ "phase": "LPH2",
+ "updated": "2026-12-22",
+ "status": "Entwurf zur gemeinsamen Prüfung · nicht freigegeben",
+ "reference": "Muster-Terminplan LPH 1 und 2 v0.1 · HOAI Anlage 10 LPH 1 und 2 · Leistungsumfang der Verträge des Büros",
+ "warning": "Jeder Bucket ist eine Abgabe des Muster-Terminplans LPH 1 und 2. Nur TBA-eigene Arbeit; was Auftraggeber, Vermesser und Behörde tun, ist Wartezeit. Keine Stundenwerte. Termine des Musters sind keine Vertragsfristen. Prüfpunkte sind Arbeitshilfen des Büros, keine Rechtsberatung.",
+ "coding": {
+  "pattern": "L1.<Objekt>.<Zustand> und L2.<Objekt>.<Zustand>",
+  "checkpoint": "<Aufgabe>-NN",
+  "object": "Arbeitsergebnis (3 Buchstaben) oder Abgabe (A1 … A4)",
+  "state": "Stand des Ergebnisses (1, 2) oder Schritt der Abgabe (PRF, AUS, ABS)",
+  "rule": "Eine Aufgabe trägt den Code des Ergebnisstands, den sie erzeugt. Codes werden nie neu vergeben – auch die Nummer eines gestrichenen Prüfpunkts bleibt frei."
+ },
+ "steps": {
+  "E": "Erarbeiten",
+  "PRF": "Prüfen",
+  "AUS": "Ausgeben",
+  "ABS": "Abschließen"
+ },
+ "blocks": {
+  "PLAN": "Planroutine: Plankopf, Index, Datum und Planliste",
+  "PRF": "Prüfroutine: Prüfung dokumentiert, Korrekturen eingearbeitet und bestätigt",
+  "AUS": "Ausgaberoutine: Freigabe, Versand, Versandnachweis",
+  "F": "Terminplan fortschreiben – in jeder Ausgabe",
+  "ABS": "Abschlussroutine: Rückmeldung erfassen, bewerten, zuweisen, Entscheidungsliste",
+  "RE": "Abschlag nach Vertrag an die Buchhaltung melden"
+ },
+ "results": [
+  {
+   "code": "AUF",
+   "name": "Aufgabenstellung und Raumprogramm",
+   "states": {
+    "1": "vom Auftraggeber bestätigt"
+   },
+   "toolHook": "Projektbeginn, Entscheidungsliste",
+   "producedBy": {
+    "1": "L1.AUF.1"
+   }
+  },
+  {
+   "code": "ORT",
+   "name": "Ortsbesichtigung",
+   "states": {
+    "1": "mit Fotos und Notiz dokumentiert"
+   },
+   "toolHook": "Desktop",
+   "producedBy": {
+    "1": "L1.ORT.1"
+   }
+  },
+  {
+   "code": "GDL",
+   "name": "Grundlagen des Grundstücks",
+   "states": {
+    "1": "beschafft oder mit Liefertermin beauftragt"
+   },
+   "toolHook": "Dokumentenliste, Desktop",
+   "producedBy": {
+    "1": "L1.GDL.1"
+   }
+  },
+  {
+   "code": "BAU",
+   "name": "Baurechtliche Vorgaben",
+   "states": {
+    "1": "geprüft, jede Festsetzung mit Fundstelle"
+   },
+   "toolHook": "Machbarkeit, Klärungsliste",
+   "producedBy": {
+    "1": "L1.BAU.1"
+   }
+  },
+  {
+   "code": "BED",
+   "name": "Leistungs- und Untersuchungsbedarf",
+   "states": {
+    "1": "geklärt, Fachplaner empfohlen"
+   },
+   "toolHook": "Fachplanerbedarf",
+   "producedBy": {
+    "1": "L1.BED.1"
+   }
+  },
+  {
+   "code": "LEI",
+   "name": "Leitidee",
+   "states": {
+    "1": "in einem Satz, mit Skizzen"
+   },
+   "toolHook": "Leitidee",
+   "producedBy": {
+    "1": "L2.LEI.1"
+   }
+  },
+  {
+   "code": "MOD",
+   "name": "3D-Grundmodell",
+   "states": {
+    "1": "Gelände, Nachbarn, Volumen"
+   },
+   "toolHook": "–",
+   "producedBy": {
+    "1": "L2.MOD.1"
+   }
+  },
+  {
+   "code": "VAR",
+   "name": "Varianten",
+   "states": {
+    "1": "nach gleichen Anforderungen untersucht",
+    "2": "bewertet, mit Empfehlung"
+   },
+   "toolHook": "Machbarkeit",
+   "producedBy": {
+    "1": "L2.VAR.1",
+    "2": "L2.VAR.2"
+   }
+  },
+  {
+   "code": "GEN",
+   "name": "Genehmigungsfähigkeit",
+   "states": {
+    "1": "mit Gemeinde und Bauaufsicht vorgeklärt"
+   },
+   "toolHook": "Klärungsliste, Projektwissen",
+   "producedBy": {
+    "1": "L2.GEN.1"
+   }
+  },
+  {
+   "code": "ZWI",
+   "name": "Unterlagen der Zwischenpräsentation",
+   "states": {
+    "1": "fertig"
+   },
+   "toolHook": "Planliste, Pages",
+   "producedBy": {
+    "1": "L2.ZWI.1"
+   }
+  },
+  {
+   "code": "GRU",
+   "name": "Grundrisse 1:100",
+   "states": {
+    "1": "Vorentwurf"
+   },
+   "toolHook": "Planliste",
+   "producedBy": {
+    "1": "L2.GRU.1"
+   }
+  },
+  {
+   "code": "SCH",
+   "name": "Schnitte 1:100",
+   "states": {
+    "1": "Vorentwurf"
+   },
+   "toolHook": "Planliste",
+   "producedBy": {
+    "1": "L2.SCH.1"
+   }
+  },
+  {
+   "code": "ANS",
+   "name": "Ansichten 1:100",
+   "states": {
+    "1": "Vorentwurf"
+   },
+   "toolHook": "Planliste",
+   "producedBy": {
+    "1": "L2.ANS.1"
+   }
+  },
+  {
+   "code": "LAG",
+   "name": "Lageplan 1:200 und 1:500, Freiflächen",
+   "states": {
+    "1": "Vorentwurf"
+   },
+   "toolHook": "Planliste",
+   "producedBy": {
+    "1": "L2.LAG.1"
+   }
+  },
+  {
+   "code": "TEC",
+   "name": "Haustechnische Grundberatung und Tragkonzept",
+   "states": {
+    "1": "mit dem Auftraggeber abgestimmt"
+   },
+   "toolHook": "Entscheidungsliste",
+   "producedBy": {
+    "1": "L2.TEC.1"
+   }
+  },
+  {
+   "code": "FLA",
+   "name": "Flächenbilanz und Baurechtswerte",
+   "states": {
+    "1": "Vorentwurf"
+   },
+   "toolHook": "Kostenberechnung",
+   "producedBy": {
+    "1": "L2.FLA.1"
+   }
+  },
+  {
+   "code": "KSC",
+   "name": "Kostenschätzung nach DIN 276",
+   "states": {
+    "1": "mit dem Budget verglichen"
+   },
+   "toolHook": "Kostenberechnung",
+   "producedBy": {
+    "1": "L2.KSC.1"
+   }
+  },
+  {
+   "code": "OBJ",
+   "name": "Überschlägige Baubeschreibung",
+   "states": {
+    "1": "zum Planstand Vorentwurf"
+   },
+   "toolHook": "Desktop",
+   "producedBy": {
+    "1": "L2.OBJ.1"
+   }
+  },
+  {
+   "code": "TER",
+   "name": "Terminrahmen für Planung und Bau",
+   "states": {
+    "1": "wesentliche Vorgänge"
+   },
+   "toolHook": "Terminplan",
+   "producedBy": {
+    "1": "L2.TER.1"
+   }
+  },
+  {
+   "code": "BIL",
+   "name": "Renderings und Modellbilder",
+   "states": {
+    "1": "zum Planstand Vorentwurf"
+   },
+   "toolHook": "Pages",
+   "producedBy": {
+    "1": "L2.BIL.1"
+   }
+  },
+  {
+   "code": "ARM",
+   "name": "Arbeitsmodell 1:100",
+   "states": {
+    "1": "wenn vereinbart"
+   },
+   "toolHook": "–",
+   "producedBy": {
+    "1": "L2.ARM.1"
+   }
+  },
+  {
+   "code": "PAB",
+   "name": "Phasenabschluss LPH 2",
+   "states": {
+    "1": "Übergang in die Entwurfsplanung"
+   },
+   "toolHook": "Phasenwechsel",
+   "producedBy": {
+    "1": "L2.PAB.1"
+   }
+  }
+ ],
+ "parameters": [
+  {
+   "code": "P-ARM",
+   "name": "Arbeitsmodell vereinbart",
+   "values": "ja / nein",
+   "effect": "Bei „ja“ gibt es L2.ARM.1 und den Vorgang im Terminplan; bei „nein“ entfallen beide."
+  },
+  {
+   "code": "P-BIL",
+   "name": "Zahl der Renderings laut Vertrag",
+   "values": "2 bis 3",
+   "effect": "Steuert den Umfang von L2.BIL.1."
+  },
+  {
+   "code": "P-BPL",
+   "name": "Bebauungsplan vorhanden",
+   "values": "ja / nein (§ 34, § 35)",
+   "effect": "Bei „nein“ ist die Umgebung der Maßstab (L1.BAU.1-04); eine Bauvoranfrage wird wahrscheinlicher."
+  },
+  {
+   "code": "P-AGT",
+   "name": "Art des Auftraggebers",
+   "values": "privat / öffentlich / Bauträger",
+   "effect": "Bei einem privaten Auftraggeber entscheidet er selbst. Öffentliche Auftraggeber brauchen eigene Fristen für Beschlüsse; ihre Vergabe der Fachplanung ist ein Sonderfall und nicht Teil des Musters."
+  },
+  {
+   "code": "P-BES",
+   "name": "Neubau oder Bestand",
+   "values": "Neubau / Bestand",
+   "effect": "Bestand erfordert eine Bestandsaufnahme (Besondere Leistung) – nicht ausgearbeitet."
+  },
+  {
+   "code": "P-FPL",
+   "name": "Fachplaner in der LPH 2 beauftragt",
+   "values": "ja / nein",
+   "effect": "Bei „nein“ berät das Büro zu Haustechnik und Tragwerk im Grundsatz; Nachweise und Bemessung folgen mit den Fachplanern ab der LPH 3."
+  }
+ ],
+ "retired": {
+  "pruefpunkte": {}
+ },
+ "validation": [
+  {
+   "check": "Codes eindeutig und formgerecht (L1.<Objekt>.<Zustand>, L2.<Objekt>.<Zustand>)",
+   "result": "OK",
+   "detail": "31 Codes"
+  },
+  {
+   "check": "Jede Karte nennt nur Vorgänge des Muster-Terminplans",
+   "result": "OK",
+   "detail": "alle bekannt"
+  },
+  {
+   "check": "Jeder erzeugte Ergebnisstand ist im Ergebnisregister definiert",
+   "result": "OK",
+   "detail": "23 Ergebnisstände, 8 Abgabe-Zustände"
+  },
+  {
+   "check": "Jeder Ergebnisstand wird von genau einer Aufgabe erzeugt",
+   "result": "OK",
+   "detail": "kein Stand doppelt, keiner ohne Aufgabe"
+  },
+  {
+   "check": "Jede Voraussetzung verweist auf einen erzeugten Ergebnisstand",
+   "result": "OK",
+   "detail": "53 Verweise aufgelöst"
+  },
+  {
+   "check": "Abhängigkeiten ohne Zirkelbezug",
+   "result": "OK",
+   "detail": "Graph ist zyklenfrei"
+  },
+  {
+   "check": "Zeitliche Konsistenz: kein Ergebnis wird früher gebraucht, als es laut Muster-Terminplan fertig ist",
+   "result": "OK",
+   "detail": "alle Voraussetzungen liegen terminlich vor dem Verbraucher"
+  },
+  {
+   "check": "Wartezeiten enden vor der Fälligkeit der wartenden Aufgabe",
+   "result": "OK",
+   "detail": "alle externen Vorgänge enden rechtzeitig"
+  },
+  {
+   "check": "Alle 34 Vorgänge des Muster-Terminplans sind einer Aufgabe zugeordnet (ausgeführt, Wartezeit oder Anker)",
+   "result": "OK",
+   "detail": "34 Vorgänge zugeordnet"
+  },
+  {
+   "check": "Vorgänge Dritter sind nie als Büroarbeit verknüpft (nur Wartezeit oder Anker)",
+   "result": "OK",
+   "detail": "Fachplaner, Auftraggeber und Projektteam nur als Wartezeit oder Anker"
+  },
+  {
+   "check": "Jede Abgabe hat genau eine Ausgabe-Karte; Prüf- und Abschluss-Karten genau dort, wo der Terminplan sie vorsieht; der Lieferumfang entsteht im eigenen Bucket",
+   "result": "OK",
+   "detail": "4 Abgaben"
+  },
+  {
+   "check": "HOAI Anlage 10: jede Grundleistung der LPH 1 (a bis e) und der LPH 2 (a bis i) ist mindestens einer Aufgabe zugeordnet, andere kommen nicht vor",
+   "result": "OK",
+   "detail": "1a) 1, 1b) 1, 1c) 3, 1d) 2, 1e) 1, 2a) 1, 2b) 5, 2c) 12, 2d) 6, 2e) 2, 2f) 1, 2g) 1, 2h) 1, 2i) 8"
+  },
+  {
+   "check": "Checklisten: Länge nach Bedarf, höchstens 10 Punkte",
+   "result": "OK",
+   "detail": "169 Prüfpunkte, je Karte 4 bis 8"
+  },
+  {
+   "check": "Kein Prüfpunkt doppelt (Bausteine ausgenommen)",
+   "result": "OK",
+   "detail": ""
+  },
+  {
+   "check": "Bausteine bekannt",
+   "result": "OK",
+   "detail": "PLAN, PRF, AUS, F, ABS, RE"
+  },
+  {
+   "check": "Verweise auf Karten führen auf Karten, die es gibt",
+   "result": "OK",
+   "detail": "alle Verweise gefunden"
+  },
+  {
+   "check": "Aufgaben ohne eigenen Vorgang im Muster-Terminplan (Lücke – Vorschlag: Vorgang ergänzen)",
+   "result": "OK",
+   "detail": "keine"
+  },
+  {
+   "check": "Ergebnisstände, die weder Lieferumfang noch Voraussetzung sind (reine Arbeitsstände oder Abschlüsse)",
+   "result": "OK",
+   "detail": "keine"
+  }
+ ],
+ "buckets": [
+  {
+   "id": "A1",
+   "code": "L1.A1",
+   "title": "Grundlagen und Aufgabenstellung (LPH 1)",
+   "gate": "PSP 00.01 (M00) / 00.07 (M01) / 00.08",
+   "kind": "Abgabe",
+   "recipient": "Auftraggeber",
+   "summary": "Grundlagenermittlung: Aufgabe und Raumprogramm, Grundstück, Baurecht, Bedarf an Fachplanern; der Auftraggeber bestätigt die Zusammenfassung mit M01.",
+   "plannerDescription": "Grundlagenermittlung: Aufgabe und Raumprogramm, Grundstück, Baurecht, Bedarf an Fachplanern; der Auftraggeber bestätigt die Zusammenfassung mit M01.",
+   "scheduleReferences": [
+    {
+     "taskId": "m01",
+     "psp": "00.07",
+     "role": "Ausgabe",
+     "name": "M01 · Aufgabenstellung und Grundlagen mit dem Auftraggeber bestätigt",
+     "type": "milestone",
+     "date": "2027-01-15"
+    },
+    {
+     "taskId": "m00",
+     "psp": "00.01",
+     "role": "Weiterer Meilenstein",
+     "name": "M00 · Projektstart: Auftrag bestätigt",
+     "type": "milestone",
+     "date": "2027-01-11"
+    },
+    {
+     "taskId": "t006",
+     "psp": "00.08",
+     "role": "Weiterer Vorgang",
+     "name": "Vermessung: Lage- und Höhenplan",
+     "type": "task",
+     "dateStart": "2027-01-18",
+     "dateEnd": "2027-02-05"
+    }
+   ],
+   "deliverables": [
+    "AUF.1",
+    "ORT.1",
+    "GDL.1",
+    "BAU.1",
+    "BED.1"
+   ],
+   "closingResults": [],
+   "tasks": [
+    {
+     "id": "L1.AUF.1",
+     "title": "Aufgabenstellung und Raumprogramm mit dem Auftraggeber klären",
+     "result": "Vom Auftraggeber bestätigte Aufgabenstellung: Raumprogramm, Ziele, Budget, Termine, Entscheidungsweg",
+     "checks": [
+      "Was dieses Haus können muss, in den Worten des Auftraggebers festgehalten (drei bis fünf Sätze)",
+      "Raumprogramm mit Räumen, Größen und Beziehungen; Stellplätze, Nebenräume und Freiflächen genannt",
+      "Budget mit seiner Abgrenzung: welche Kostengruppen, netto oder brutto, mit oder ohne Grundstück und Honorar",
+      "Wunschtermine und feste Fristen festgehalten: Finanzierung, Kündigung, Förderung",
+      "Wer entscheidet und bis wann: bei einem privaten Auftraggeber er selbst, sonst die Person mit Vertretung",
+      "Vorlieben und Ausschlüsse: Referenzen, Materialien, Energie, Barrierefreiheit, spätere Nutzung",
+      "Leistungsumfang des Vertrags durchgegangen: was in LPH 1 und 2 enthalten ist und was nicht"
+     ],
+     "checkCodes": [
+      "L1.AUF.1-01",
+      "L1.AUF.1-02",
+      "L1.AUF.1-03",
+      "L1.AUF.1-04",
+      "L1.AUF.1-05",
+      "L1.AUF.1-06",
+      "L1.AUF.1-07"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "psp": [
+      "00.01",
+      "00.02"
+     ],
+     "scope": "Regelfall",
+     "owner": "Projektleitung",
+     "review": "Büroleitung",
+     "participants": "–",
+     "basis": "H: HOAI Anlage 10 LPH 1 a) (Klären der Aufgabenstellung auf Grundlage der Vorgaben oder der Bedarfsplanung des Auftraggebers). E: DIN 18205 (Bedarfsplanung im Bauwesen). V: Leistungsumfang laut Vertrag. I: Prüfpunkte (Bürostandard).",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Arbeit",
+     "step": "Erarbeiten",
+     "labels": [],
+     "produces": [
+      "AUF.1"
+     ],
+     "requires": [],
+     "hoai": [
+      "1a"
+     ],
+     "condition": null,
+     "doneWhen": "Raumprogramm, Budget und Ziele sind in Textform bestätigt; Offenes steht mit Termin in der Klärungsliste.",
+     "schedule": {
+      "executes": [
+       "m00",
+       "t001"
+      ],
+      "waitsFor": [],
+      "anchor": null,
+      "templateStart": "2027-01-11",
+      "templateEnd": "2027-01-15",
+      "noOwnActivity": false
+     }
+    },
+    {
+     "id": "L1.ORT.1",
+     "title": "Grundstück besichtigen und dokumentieren",
+     "result": "Fotodokumentation und Notiz zur Ortsbesichtigung",
+     "checks": [
+      "Rundgang mit Fotos; Standpunkt und Blickrichtung im Lageplan notiert",
+      "Topografie, Bewuchs, Bestand, Zufahrt, sichtbare Leitungen und Schächte aufgenommen",
+      "Nachbarbebauung aufgenommen: Höhe, Dachform, Abstand, Fenster zum Grundstück",
+      "Aussicht, Sonne, Wind, Lärm und Einblicke zu einer festgehaltenen Uhrzeit beobachtet",
+      "Fotos und Notiz im Desktop des Projekts abgelegt"
+     ],
+     "checkCodes": [
+      "L1.ORT.1-01",
+      "L1.ORT.1-02",
+      "L1.ORT.1-03",
+      "L1.ORT.1-04",
+      "L1.ORT.1-05"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "psp": [
+      "00.03"
+     ],
+     "scope": "Regelfall",
+     "owner": "Mitarbeiter/in Architektur",
+     "review": "Projektleitung",
+     "participants": "–",
+     "basis": "H: HOAI Anlage 10 LPH 1 b) (Ortsbesichtigung). I: Prüfpunkte.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Arbeit",
+     "step": "Erarbeiten",
+     "labels": [],
+     "produces": [
+      "ORT.1"
+     ],
+     "requires": [],
+     "hoai": [
+      "1b"
+     ],
+     "condition": null,
+     "doneWhen": "Fotos und Notiz liegen im Desktop des Projekts.",
+     "schedule": {
+      "executes": [
+       "t002"
+      ],
+      "waitsFor": [],
+      "anchor": null,
+      "templateStart": "2027-01-13",
+      "templateEnd": "2027-01-13",
+      "noOwnActivity": false
+     }
+    },
+    {
+     "id": "L1.GDL.1",
+     "title": "Grundlagen beschaffen: Kataster, Vermessung, Leitungen, Baugrund",
+     "result": "Alle Grundlagen im Desktop oder beauftragt, jede mit Liefertermin",
+     "checks": [
+      "Amtlicher Lageplan oder Auszug aus dem Liegenschaftskataster; Flurstück und Grundstücksgröße geprüft",
+      "Lage- und Höhenplan beauftragt: Gelände, Bestand, Bäume, Grenzen; Liefertermin steht im Terminplan",
+      "Grundbuch auf Rechte und Lasten geprüft; Baulasten oder Dienstbarkeiten bekannt",
+      "Leitungsauskünfte angefragt; Anschlusspunkte für Wasser, Abwasser, Strom und Wärme bekannt",
+      "Baugrundgutachten vorhanden oder empfohlen; Altlasten, Kampfmittel und Grundwasser angesprochen",
+      "Unterlagen des Auftraggebers übernommen und bewertet: Bestandspläne, frühere Planungen, Gutachten",
+      "Jede Unterlage steht in der Dokumentenliste; Fehlendes mit Zuständigem und Termin"
+     ],
+     "checkCodes": [
+      "L1.GDL.1-01",
+      "L1.GDL.1-02",
+      "L1.GDL.1-03",
+      "L1.GDL.1-04",
+      "L1.GDL.1-05",
+      "L1.GDL.1-06",
+      "L1.GDL.1-07"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "psp": [
+      "00.04"
+     ],
+     "scope": "Regelfall",
+     "owner": "Projektleitung",
+     "review": "–",
+     "participants": "Mitarbeiter/in Architektur, Vermesser",
+     "basis": "H: HOAI Anlage 10 LPH 1 c) (Beraten zum gesamten Leistungs- und Untersuchungsbedarf) und LPH 2 a) (Analysieren der Grundlagen). I: Prüfpunkte.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Arbeit",
+     "step": "Erarbeiten",
+     "labels": [],
+     "produces": [
+      "GDL.1"
+     ],
+     "requires": [],
+     "hoai": [
+      "1c",
+      "2a"
+     ],
+     "condition": null,
+     "doneWhen": "Jede Unterlage liegt vor oder hat einen Zuständigen und einen Termin.",
+     "schedule": {
+      "executes": [
+       "t003"
+      ],
+      "waitsFor": [],
+      "anchor": null,
+      "templateStart": "2027-01-12",
+      "templateEnd": "2027-01-15",
+      "noOwnActivity": false
+     }
+    },
+    {
+     "id": "L1.BAU.1",
+     "title": "Baurecht prüfen: Bebauungsplan oder § 34, Satzungen, Abstandsflächen",
+     "result": "Übersicht der baurechtlichen Vorgaben, jede Festsetzung mit Fundstelle",
+     "checks": [
+      "Planungsrecht bestimmt: Bebauungsplan (§ 30 BauGB), Innenbereich (§ 34) oder Außenbereich (§ 35)",
+      "Festsetzungen mit Fundstelle erfasst: Nutzung, GRZ, GFZ, Geschosse, Höhen mit Bezugspunkt, Baugrenzen, Bauweise",
+      "Örtliche Bauvorschriften erfasst: Dach, Fassade, Einfriedung, Stellplätze, Bepflanzung",
+      "Ohne Bebauungsplan: Höhen, Grundflächen und Bauweise der Umgebung als Maßstab aufgenommen",
+      "Abstandsflächen nach der Landesbauordnung überschlägig gerechnet",
+      "Besondere Lagen geprüft: Denkmal, Naturschutz, Wasserschutz, Überschwemmungsgebiet, Lärm, geschützte Bäume",
+      "Genehmigungsweg eingeschätzt: Freistellung, vereinfachtes Verfahren, Befreiung, Vorbescheid",
+      "Unklare Festsetzungen als Fragen an die Gemeinde in der Klärungsliste"
+     ],
+     "checkCodes": [
+      "L1.BAU.1-01",
+      "L1.BAU.1-02",
+      "L1.BAU.1-03",
+      "L1.BAU.1-04",
+      "L1.BAU.1-05",
+      "L1.BAU.1-06",
+      "L1.BAU.1-07",
+      "L1.BAU.1-08"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "psp": [
+      "00.05"
+     ],
+     "scope": "Regelfall",
+     "owner": "Mitarbeiter/in Architektur",
+     "review": "Projektleitung",
+     "participants": "–",
+     "basis": "R: BauGB § 30 (Bebauungsplan), § 34 (Innenbereich), § 35 (Außenbereich); BauNVO; Landesbauordnung (Abstandsflächen, Stellplätze); Satzungen der Gemeinde. H: HOAI Anlage 10 LPH 1 c) und LPH 2 d). I: Prüfpunkte.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Arbeit",
+     "step": "Erarbeiten",
+     "labels": [],
+     "produces": [
+      "BAU.1"
+     ],
+     "requires": [],
+     "hoai": [
+      "1c",
+      "2d"
+     ],
+     "condition": null,
+     "doneWhen": "Alle Vorgaben sind mit Fundstelle erfasst; Unklares steht als Frage an die Gemeinde in der Klärungsliste.",
+     "schedule": {
+      "executes": [
+       "t004"
+      ],
+      "waitsFor": [],
+      "anchor": null,
+      "templateStart": "2027-01-12",
+      "templateEnd": "2027-01-15",
+      "noOwnActivity": false
+     }
+    },
+    {
+     "id": "L1.BED.1",
+     "title": "Leistungs- und Untersuchungsbedarf klären, Fachplaner empfehlen",
+     "result": "Empfehlung an den Auftraggeber: benötigte Fachplaner und Gutachten mit Zeitpunkt und Grund",
+     "checks": [
+      "Disziplinen bestimmt: Tragwerk, Technische Ausrüstung, Bauphysik, Brandschutz, Freianlagen, Baugrund",
+      "Je Disziplin gesagt, ab wann sie gebraucht wird; spätestens zum Beginn der Entwurfsplanung beauftragt",
+      "Leistungen benannt, die der Auftrag des Büros nicht enthält, etwa Modell, Innenraum, Bestandsaufnahme",
+      "Der Auftraggeber weiß, dass er die Fachplaner beauftragt; Vorschläge für die Anfrage übergeben",
+      "Liste «Fachplanerbedarf» des Projekts ausgefüllt"
+     ],
+     "checkCodes": [
+      "L1.BED.1-01",
+      "L1.BED.1-02",
+      "L1.BED.1-03",
+      "L1.BED.1-04",
+      "L1.BED.1-05"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "psp": [
+      "00.06"
+     ],
+     "scope": "Regelfall",
+     "owner": "Projektleitung",
+     "review": "Büroleitung",
+     "participants": "–",
+     "basis": "H: HOAI Anlage 10 LPH 1 c) (Beraten zum gesamten Leistungs- und Untersuchungsbedarf) und d) (Entscheidungshilfen für die Auswahl anderer an der Planung fachlich Beteiligter). I: Prüfpunkte.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Arbeit",
+     "step": "Erarbeiten",
+     "labels": [],
+     "produces": [
+      "BED.1"
+     ],
+     "requires": [],
+     "hoai": [
+      "1c",
+      "1d"
+     ],
+     "condition": null,
+     "doneWhen": "Der Auftraggeber hat die Empfehlung; der Bedarf steht in der Liste des Projekts.",
+     "schedule": {
+      "executes": [
+       "t005"
+      ],
+      "waitsFor": [],
+      "anchor": null,
+      "templateStart": "2027-01-13",
+      "templateEnd": "2027-01-14",
+      "noOwnActivity": false
+     }
+    },
+    {
+     "id": "L1.A1.AUS",
+     "title": "Grundlagen zusammenfassen und bestätigen lassen (M01)",
+     "result": "Vom Auftraggeber bestätigtes Ergebnis der Grundlagenermittlung",
+     "checks": [
+      "Zusammenfassung auf höchstens zwei Seiten: Aufgabe, Grundstück, Baurecht, Budget, Termine, offene Punkte",
+      "Zielkonflikte benannt, etwa Raumprogramm gegen Budget oder gegen das Baurecht",
+      "Versand dokumentiert (Datum, Verteiler, Index); Liste «Ausgaben» nachgeführt",
+      "Bestätigung des Auftraggebers in Textform; Abweichungen eingearbeitet",
+      "Termine der Zwischen- und der Schlusspräsentation mit dem Auftraggeber vereinbart",
+      "Terminplan fortgeschrieben",
+      "Abschlag nach Vertrag an die Buchhaltung gemeldet"
+     ],
+     "checkCodes": [
+      "L1.A1.AUS-01",
+      "L1.A1.AUS-02",
+      "L1.A1.AUS-03",
+      "L1.A1.AUS-04",
+      "L1.A1.AUS-05",
+      "L1.A1.AUS-06",
+      "L1.A1.AUS-07"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      "AUS",
+      null,
+      null,
+      "F",
+      "RE"
+     ],
+     "psp": [
+      "00.07"
+     ],
+     "scope": "Regelfall",
+     "owner": "Projektleitung",
+     "review": "Büroleitung",
+     "participants": "–",
+     "basis": "H: HOAI Anlage 10 LPH 1 e) (Zusammenfassen, Erläutern und Dokumentieren der Ergebnisse) und LPH 2 b) (Abstimmen der Zielvorstellungen, Hinweisen auf Zielkonflikte). I: Ausgaberoutine.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Prüfung und Ausgabe",
+     "step": "Ausgeben",
+     "labels": [
+      "Abgabe"
+     ],
+     "produces": [
+      "A1.AUS"
+     ],
+     "requires": [
+      "AUF.1",
+      "ORT.1",
+      "GDL.1",
+      "BAU.1",
+      "BED.1"
+     ],
+     "hoai": [
+      "1e",
+      "2b"
+     ],
+     "condition": null,
+     "doneWhen": "Die Bestätigung des Auftraggebers liegt in Textform vor; M01 im Terminplan erledigt.",
+     "schedule": {
+      "executes": [
+       "m01"
+      ],
+      "waitsFor": [],
+      "anchor": null,
+      "templateStart": "2027-01-15",
+      "templateEnd": "2027-01-15",
+      "noOwnActivity": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "A2",
+   "code": "L2.A2",
+   "title": "Konzept und Zwischenpräsentation",
+   "gate": "PSP 01.06 (M02) / 02.02 (M03) / 02.04 (M04)",
+   "kind": "Abgabe",
+   "recipient": "Auftraggeber",
+   "summary": "Leitidee, Grundmodell und zwei bis drei Varianten nach gleichen Anforderungen, bewertet und intern freigegeben; Zwischenpräsentation mit M03, der Auftraggeber wählt die Richtung (M04).",
+   "plannerDescription": "Leitidee, Grundmodell und zwei bis drei Varianten nach gleichen Anforderungen, bewertet und intern freigegeben; Zwischenpräsentation mit M03, der Auftraggeber wählt die Richtung (M04).",
+   "scheduleReferences": [
+    {
+     "taskId": "m03",
+     "psp": "02.02",
+     "role": "Ausgabe",
+     "name": "M03 · Zwischenpräsentation beim Auftraggeber",
+     "type": "milestone",
+     "date": "2027-02-08"
+    },
+    {
+     "taskId": "m02",
+     "psp": "01.06",
+     "role": "Interne Prüfung",
+     "name": "M02 · Konzept für die Zwischenpräsentation intern freigegeben",
+     "type": "milestone",
+     "date": "2027-02-01"
+    },
+    {
+     "taskId": "m04",
+     "psp": "02.04",
+     "role": "Abschluss",
+     "name": "M04 · Richtung vom Auftraggeber gewählt",
+     "type": "milestone",
+     "date": "2027-02-15"
+    }
+   ],
+   "deliverables": [
+    "LEI.1",
+    "MOD.1",
+    "VAR.1",
+    "VAR.2",
+    "GEN.1",
+    "ZWI.1"
+   ],
+   "closingResults": [],
+   "tasks": [
+    {
+     "id": "L2.LEI.1",
+     "title": "Leitidee und Entwurfsansatz entwickeln",
+     "result": "Leitidee in einem Satz, mit drei bis fünf prüfbaren Sätzen und Skizzen",
+     "checks": [
+      "Die Idee steht in einem Satz, den auch der Auftraggeber versteht",
+      "Drei bis fünf Sätze, an denen sich jede spätere Entscheidung prüfen lässt: Ort, Licht, Weg, Raum, Material",
+      "Bezug zur Aufgabe und zum Ort gezeigt, nicht nur zu Referenzen",
+      "Skizzen und Referenzen im Projekt abgelegt, jede mit einem Satz, was sie beiträgt",
+      "Mit der Büroleitung besprochen; Ergebnis notiert"
+     ],
+     "checkCodes": [
+      "L2.LEI.1-01",
+      "L2.LEI.1-02",
+      "L2.LEI.1-03",
+      "L2.LEI.1-04",
+      "L2.LEI.1-05"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "psp": [
+      "01.01"
+     ],
+     "scope": "Regelfall",
+     "owner": "Mitarbeiter/in Architektur",
+     "review": "Büroleitung",
+     "participants": "–",
+     "basis": "H: HOAI Anlage 10 LPH 2 b) (Abstimmen der Zielvorstellungen) und c) (Erarbeiten der Vorplanung). I: Leitidee des Büros.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Arbeit",
+     "step": "Erarbeiten",
+     "labels": [],
+     "produces": [
+      "LEI.1"
+     ],
+     "requires": [
+      "A1.AUS"
+     ],
+     "hoai": [
+      "2b",
+      "2c"
+     ],
+     "condition": null,
+     "doneWhen": "Die Büroleitung trägt die Idee mit; sie steht im Projekt.",
+     "schedule": {
+      "executes": [
+       "t010"
+      ],
+      "waitsFor": [],
+      "anchor": null,
+      "templateStart": "2027-01-18",
+      "templateEnd": "2027-01-22",
+      "noOwnActivity": false
+     }
+    },
+    {
+     "id": "L2.MOD.1",
+     "title": "3D-Grundmodell aufbauen: Gelände, Nachbarn, Volumen",
+     "result": "Grundmodell mit Gelände, Nachbargebäuden und der baurechtlichen Hülle",
+     "checks": [
+      "Gelände aus Höhenmodell oder Vermessung; Bezugshöhe ±0,00 in Meter über Normalhöhennull notiert",
+      "Nachbargebäude mit Traufe, First und Abstand im Modell",
+      "Baugrenzen, zulässige Höhen und Abstandsflächen als Hülle sichtbar",
+      "Standort und Nordrichtung eingestellt; Schatten prüfbar",
+      "Modell- und Layerstruktur nach Bürostandard; Flächen lassen sich auswerten",
+      "Vorläufige Geländedaten gekennzeichnet, bis der Lage- und Höhenplan da ist"
+     ],
+     "checkCodes": [
+      "L2.MOD.1-01",
+      "L2.MOD.1-02",
+      "L2.MOD.1-03",
+      "L2.MOD.1-04",
+      "L2.MOD.1-05",
+      "L2.MOD.1-06"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "psp": [
+      "01.02"
+     ],
+     "scope": "Regelfall",
+     "owner": "Mitarbeiter/in Architektur",
+     "review": "Projektleitung",
+     "participants": "–",
+     "basis": "H: HOAI Anlage 10 LPH 2 c). V: 3D-Grundmodell laut Vertrag. I: Prüfpunkte.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Arbeit",
+     "step": "Erarbeiten",
+     "labels": [],
+     "produces": [
+      "MOD.1"
+     ],
+     "requires": [
+      "GDL.1",
+      "ORT.1",
+      "BAU.1"
+     ],
+     "hoai": [
+      "2c"
+     ],
+     "condition": null,
+     "doneWhen": "Jede Variante lässt sich im Modell stellen und auswerten.",
+     "schedule": {
+      "executes": [
+       "t011"
+      ],
+      "waitsFor": [],
+      "anchor": null,
+      "templateStart": "2027-01-18",
+      "templateEnd": "2027-01-21",
+      "noOwnActivity": false
+     }
+    },
+    {
+     "id": "L2.VAR.1",
+     "title": "Varianten nach gleichen Anforderungen untersuchen",
+     "result": "Zwei bis drei Varianten im gleichen Darstellungsgrad: Lage, Volumen, Grundriss, Schnitt",
+     "checks": [
+      "Zwei bis drei echte Alternativen, die sich in Lage, Volumen oder Grundriss unterscheiden",
+      "Jede Variante erfüllt dasselbe Raumprogramm; Abweichungen stehen dabei",
+      "Je Variante Lageplan, Grundrisse und ein Schnitt im gleichen Maßstab und Darstellungsgrad",
+      "Erschließung, Zufahrt, Stellplätze und Höhenlage je Variante gelöst",
+      "Aussicht, Sonne und Einsicht je Variante im Modell geprüft"
+     ],
+     "checkCodes": [
+      "L2.VAR.1-01",
+      "L2.VAR.1-02",
+      "L2.VAR.1-03",
+      "L2.VAR.1-04",
+      "L2.VAR.1-05"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "psp": [
+      "01.03"
+     ],
+     "scope": "Regelfall",
+     "owner": "Mitarbeiter/in Architektur",
+     "review": "Projektleitung",
+     "participants": "–",
+     "basis": "H: HOAI Anlage 10 LPH 2 c) (Untersuchen, Darstellen und Bewerten von Varianten nach gleichen Anforderungen). I: Prüfpunkte.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Arbeit",
+     "step": "Erarbeiten",
+     "labels": [],
+     "produces": [
+      "VAR.1"
+     ],
+     "requires": [
+      "AUF.1",
+      "BAU.1",
+      "LEI.1",
+      "MOD.1"
+     ],
+     "hoai": [
+      "2c"
+     ],
+     "condition": null,
+     "doneWhen": "Jede Variante erfüllt das Raumprogramm oder nennt, was fehlt.",
+     "schedule": {
+      "executes": [
+       "t012"
+      ],
+      "waitsFor": [],
+      "anchor": null,
+      "templateStart": "2027-01-20",
+      "templateEnd": "2027-01-28",
+      "noOwnActivity": false
+     }
+    },
+    {
+     "id": "L2.VAR.2",
+     "title": "Varianten bewerten",
+     "result": "Vergleichstabelle der Varianten mit Empfehlung des Büros",
+     "checks": [
+      "Baurecht je Variante: GRZ, GFZ, Geschosse, Höhen, Abstandsflächen; nötige Befreiungen benannt",
+      "Flächen je Variante: BGF, BRI, Nutzungsfläche und das Verhältnis von Nutzungsfläche zu BGF",
+      "Kostenrahmen je Variante als Spanne aus Richtwerten, mit Preisstand, gegen das Budget gehalten",
+      "Bewertung nach den Zielen des Auftraggebers und der Leitidee",
+      "Empfehlung des Büros mit Begründung in drei Sätzen"
+     ],
+     "checkCodes": [
+      "L2.VAR.2-01",
+      "L2.VAR.2-02",
+      "L2.VAR.2-03",
+      "L2.VAR.2-04",
+      "L2.VAR.2-05"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "psp": [
+      "01.04"
+     ],
+     "scope": "Regelfall",
+     "owner": "Projektleitung",
+     "review": "Büroleitung",
+     "participants": "Mitarbeiter/in Architektur",
+     "basis": "H: HOAI Anlage 10 LPH 2 c) und d) (Klären und Erläutern der wesentlichen Zusammenhänge, Vorgaben und Bedingungen). I: Prüfpunkte.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Arbeit",
+     "step": "Erarbeiten",
+     "labels": [],
+     "produces": [
+      "VAR.2"
+     ],
+     "requires": [
+      "VAR.1"
+     ],
+     "hoai": [
+      "2c",
+      "2d"
+     ],
+     "condition": null,
+     "doneWhen": "Tabelle und Empfehlung sind so knapp, dass der Auftraggeber sie auf einem Blatt lesen kann.",
+     "schedule": {
+      "executes": [
+       "t013"
+      ],
+      "waitsFor": [],
+      "anchor": null,
+      "templateStart": "2027-01-29",
+      "templateEnd": "2027-02-01",
+      "noOwnActivity": false
+     }
+    },
+    {
+     "id": "L2.GEN.1",
+     "title": "Genehmigungsfähigkeit mit Gemeinde und Bauaufsicht vorklären",
+     "result": "Gesprächsnotiz mit den Auskünften der Gemeinde und der Bauaufsicht",
+     "checks": [
+      "Fragen der Klärungsliste mit Lageplan und Volumen vorgelegt",
+      "Gespräch mit Gemeinde und Bauaufsicht geführt; Notiz mit Datum, Person und Aussage",
+      "Aussicht jeder nötigen Befreiung oder Abweichung eingeschätzt",
+      "Bauvoranfrage empfohlen, wenn eine Frage das Konzept kippen kann",
+      "Ergebnis steht in den Unterlagen der Zwischenpräsentation"
+     ],
+     "checkCodes": [
+      "L2.GEN.1-01",
+      "L2.GEN.1-02",
+      "L2.GEN.1-03",
+      "L2.GEN.1-04",
+      "L2.GEN.1-05"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "psp": [
+      "01.05"
+     ],
+     "scope": "Regelfall",
+     "owner": "Projektleitung",
+     "review": "–",
+     "participants": "Gemeinde, Bauaufsicht",
+     "basis": "H: HOAI Anlage 10 LPH 2 f) (Vorverhandlungen über die Genehmigungsfähigkeit). R: Vorbescheid nach der Landesbauordnung. I: Prüfpunkte.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Arbeit",
+     "step": "Erarbeiten",
+     "labels": [],
+     "produces": [
+      "GEN.1"
+     ],
+     "requires": [
+      "BAU.1"
+     ],
+     "hoai": [
+      "2f"
+     ],
+     "condition": null,
+     "doneWhen": "Zu jeder offenen Frage gibt es eine Auskunft oder die Empfehlung einer Bauvoranfrage.",
+     "schedule": {
+      "executes": [
+       "t014"
+      ],
+      "waitsFor": [],
+      "anchor": null,
+      "templateStart": "2027-01-25",
+      "templateEnd": "2027-02-03",
+      "noOwnActivity": false
+     }
+    },
+    {
+     "id": "L2.A2.PRF",
+     "title": "Konzept intern freigeben (M02)",
+     "result": "Freigegebenes Konzept: gezeigte Varianten und Empfehlung stehen fest",
+     "checks": [
+      "Aufgabenstellung, Baurecht und Budget eingehalten; Abweichungen bewusst und benannt",
+      "Die Leitidee trägt jede Variante, die gezeigt wird",
+      "Festgelegt, welche Varianten gezeigt werden und welche das Büro empfiehlt",
+      "Prüfung dokumentiert (Datum, prüfende Person, Ergebnis); Korrekturen eingearbeitet und bestätigt"
+     ],
+     "checkCodes": [
+      "L2.A2.PRF-01",
+      "L2.A2.PRF-02",
+      "L2.A2.PRF-03",
+      "L2.A2.PRF-04"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      null,
+      "PRF"
+     ],
+     "psp": [
+      "01.06"
+     ],
+     "scope": "Regelfall",
+     "owner": "Projektleitung",
+     "review": "Büroleitung",
+     "participants": "–",
+     "basis": "H: HOAI Anlage 10 LPH 2 b) und c). I: Vier-Augen-Prinzip des Büros.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Prüfung und Freigabe",
+     "step": "Prüfen",
+     "labels": [],
+     "produces": [
+      "A2.PRF"
+     ],
+     "requires": [
+      "LEI.1",
+      "VAR.2"
+     ],
+     "hoai": [
+      "2b",
+      "2c"
+     ],
+     "condition": null,
+     "doneWhen": "Die Büroleitung hat Varianten und Empfehlung freigegeben.",
+     "schedule": {
+      "executes": [
+       "m02"
+      ],
+      "waitsFor": [],
+      "anchor": null,
+      "templateStart": "2027-02-01",
+      "templateEnd": "2027-02-01",
+      "noOwnActivity": false
+     }
+    },
+    {
+     "id": "L2.ZWI.1",
+     "title": "Unterlagen der Zwischenpräsentation ausarbeiten",
+     "result": "Präsentation mit Leitidee, Varianten im Vergleich und der Frage an den Auftraggeber",
+     "checks": [
+      "Leitidee auf dem ersten Blatt, Empfehlung des Büros auf dem letzten",
+      "Jede Variante auf gleichen Blättern: Lageplan, Grundrisse, Schnitt, Modellbild",
+      "Vergleich mit Flächen, Kostenrahmen, Baurecht und Bewertung auf einem Blatt",
+      "Die Entscheidung, die der Auftraggeber treffen soll, steht als Frage da",
+      "Plankopf, Index und Datum aktuell; Planliste nachgeführt"
+     ],
+     "checkCodes": [
+      "L2.ZWI.1-01",
+      "L2.ZWI.1-02",
+      "L2.ZWI.1-03",
+      "L2.ZWI.1-04",
+      "L2.ZWI.1-05"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      null,
+      null,
+      "PLAN"
+     ],
+     "psp": [
+      "02.01"
+     ],
+     "scope": "Regelfall",
+     "owner": "Mitarbeiter/in Architektur",
+     "review": "Projektleitung",
+     "participants": "–",
+     "basis": "H: HOAI Anlage 10 LPH 2 c) und i). I: Prüfpunkte.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Arbeit",
+     "step": "Erarbeiten",
+     "labels": [],
+     "produces": [
+      "ZWI.1"
+     ],
+     "requires": [
+      "A2.PRF",
+      "GEN.1"
+     ],
+     "hoai": [
+      "2c",
+      "2i"
+     ],
+     "condition": null,
+     "doneWhen": "Die Unterlagen führen zu einer Entscheidung und sind für den Termin freigegeben.",
+     "schedule": {
+      "executes": [
+       "t020"
+      ],
+      "waitsFor": [],
+      "anchor": null,
+      "templateStart": "2027-02-02",
+      "templateEnd": "2027-02-05",
+      "noOwnActivity": false
+     }
+    },
+    {
+     "id": "L2.A2.AUS",
+     "title": "Zwischenpräsentation beim Auftraggeber halten (M03)",
+     "result": "Vorgestellte Varianten; Entscheidungsfrist mit dem Auftraggeber vereinbart",
+     "checks": [
+      "Einladung mit Tagesordnung und der Frage, die zu entscheiden ist, vorab verschickt",
+      "Varianten vorgestellt; Fragen und Wünsche im Protokoll",
+      "Frist für die Wahl vereinbart (im Muster fünf Arbeitstage)",
+      "Versand dokumentiert (Datum, Verteiler, Index); Liste «Ausgaben» nachgeführt",
+      "Terminplan fortgeschrieben",
+      "Abschlag nach Vertrag an die Buchhaltung gemeldet"
+     ],
+     "checkCodes": [
+      "L2.A2.AUS-01",
+      "L2.A2.AUS-02",
+      "L2.A2.AUS-03",
+      "L2.A2.AUS-04",
+      "L2.A2.AUS-05",
+      "L2.A2.AUS-06"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      null,
+      "AUS",
+      "F",
+      "RE"
+     ],
+     "psp": [
+      "02.02"
+     ],
+     "scope": "Regelfall",
+     "owner": "Projektleitung",
+     "review": "Büroleitung",
+     "participants": "–",
+     "basis": "H: HOAI Anlage 10 LPH 2 b) und i). V: Zwischenpräsentation laut Vertrag. I: Ausgaberoutine.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Prüfung und Ausgabe",
+     "step": "Ausgeben",
+     "labels": [
+      "Abgabe"
+     ],
+     "produces": [
+      "A2.AUS"
+     ],
+     "requires": [
+      "ZWI.1"
+     ],
+     "hoai": [
+      "2b",
+      "2i"
+     ],
+     "condition": null,
+     "doneWhen": "Protokoll verteilt; M03 im Terminplan erledigt.",
+     "schedule": {
+      "executes": [
+       "m03"
+      ],
+      "waitsFor": [],
+      "anchor": null,
+      "templateStart": "2027-02-08",
+      "templateEnd": "2027-02-08",
+      "noOwnActivity": false
+     }
+    },
+    {
+     "id": "L2.A2.ABS",
+     "title": "Wahl der Richtung festhalten (M04)",
+     "result": "Entscheidung des Auftraggebers mit Datum; Wünsche mit ihren Folgen bewertet",
+     "checks": [
+      "Gewählte Richtung in der Entscheidungsliste, mit Datum und Person",
+      "Änderungswünsche gesammelt und nach Folgen für Fläche, Kosten und Termin bewertet",
+      "Verworfene Varianten mit dem Grund abgelegt",
+      "Offene Punkte einer Person zugewiesen, mit Termin"
+     ],
+     "checkCodes": [
+      "L2.A2.ABS-01",
+      "L2.A2.ABS-02",
+      "L2.A2.ABS-03",
+      "L2.A2.ABS-04"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      null,
+      "ABS"
+     ],
+     "psp": [
+      "02.03",
+      "02.04"
+     ],
+     "scope": "Regelfall",
+     "owner": "Projektleitung",
+     "review": "–",
+     "participants": "–",
+     "basis": "H: HOAI Anlage 10 LPH 2 b). I: Abschlussroutine.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Nachbereitung und Abschluss",
+     "step": "Abschließen",
+     "labels": [],
+     "produces": [
+      "A2.ABS"
+     ],
+     "requires": [
+      "A2.AUS"
+     ],
+     "hoai": [
+      "2b"
+     ],
+     "condition": null,
+     "doneWhen": "Die Wahl steht in der Entscheidungsliste; jeder Wunsch ist bewertet und zugewiesen.",
+     "schedule": {
+      "executes": [],
+      "waitsFor": [
+       "t021"
+      ],
+      "anchor": {
+       "taskId": "m04",
+       "edge": "end"
+      },
+      "templateStart": null,
+      "templateEnd": "2027-02-15",
+      "noOwnActivity": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "A3",
+   "code": "L2.A3",
+   "title": "Vorentwurf 1:100",
+   "gate": "PSP 03.05 (M05)",
+   "kind": "Abgabe",
+   "recipient": "Büro und Fachplaner",
+   "summary": "Die gewählte Richtung in Grundrissen, Schnitten, Ansichten und Lageplan, mit Flächen, Haustechnik und Tragkonzept; mit M05 schließt der Planstand für Kosten, Bilder und Beschreibung.",
+   "plannerDescription": "Die gewählte Richtung in Grundrissen, Schnitten, Ansichten und Lageplan, mit Flächen, Haustechnik und Tragkonzept; mit M05 schließt der Planstand für Kosten, Bilder und Beschreibung.",
+   "scheduleReferences": [
+    {
+     "taskId": "m05",
+     "psp": "03.05",
+     "role": "Ausgabe",
+     "name": "M05 · Planstand Vorentwurf geschlossen",
+     "type": "milestone",
+     "date": "2027-02-23"
+    }
+   ],
+   "deliverables": [
+    "GRU.1",
+    "SCH.1",
+    "ANS.1",
+    "LAG.1",
+    "TEC.1",
+    "FLA.1"
+   ],
+   "closingResults": [],
+   "tasks": [
+    {
+     "id": "L2.GRU.1",
+     "title": "Grundrisse 1:100",
+     "result": "Grundrisse aller Geschosse der gewählten Richtung, Vorentwurf",
+     "checks": [
+      "Alle Geschosse mit Raumnamen, Flächen und Höhenkoten",
+      "Raumprogramm abgeglichen; Abweichungen markiert und begründet",
+      "Tragende Wände und Stützen als Annahme erkennbar; Spannweiten plausibel",
+      "Treppen, Schächte und Technikraum mit realistischen Maßen",
+      "Möblierung geprüft: Bett, Tisch, Küche und Schränke passen",
+      "Außenmaße und die wichtigsten Raummaße eingetragen",
+      "Plankopf, Index und Datum aktuell; Planliste nachgeführt"
+     ],
+     "checkCodes": [
+      "L2.GRU.1-01",
+      "L2.GRU.1-02",
+      "L2.GRU.1-03",
+      "L2.GRU.1-04",
+      "L2.GRU.1-05",
+      "L2.GRU.1-06",
+      "L2.GRU.1-07"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      "PLAN"
+     ],
+     "psp": [
+      "03.01"
+     ],
+     "scope": "Regelfall",
+     "owner": "Mitarbeiter/in Architektur",
+     "review": "Projektleitung",
+     "participants": "–",
+     "basis": "H: HOAI Anlage 10 LPH 2 c) (Zeichnungen im Maßstab nach Art und Größe des Objekts). V: Grundrisse 1:100. I: Prüfpunkte.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Arbeit",
+     "step": "Erarbeiten",
+     "labels": [],
+     "produces": [
+      "GRU.1"
+     ],
+     "requires": [
+      "A2.ABS"
+     ],
+     "hoai": [
+      "2c"
+     ],
+     "condition": null,
+     "doneWhen": "Alle Geschosse sind vollständig und mit Schnitt, Ansicht und Lageplan widerspruchsfrei.",
+     "schedule": {
+      "executes": [
+       "t030"
+      ],
+      "waitsFor": [],
+      "anchor": null,
+      "templateStart": "2027-02-11",
+      "templateEnd": "2027-02-23",
+      "noOwnActivity": false
+     }
+    },
+    {
+     "id": "L2.SCH.1",
+     "title": "Schnitte 1:100",
+     "result": "Schnitte durch die maßgebenden Stellen, Vorentwurf",
+     "checks": [
+      "Schnitte durch Treppe, höchsten Punkt und Hang oder Keller",
+      "Höhenkoten auf Normalhöhennull bezogen; vorhandenes und geplantes Gelände dargestellt",
+      "Geschosshöhen und lichte Höhen mit Deckenaufbau plausibel",
+      "Traufe, First oder Gebäudehöhe gegen die Festsetzung geprüft",
+      "Plankopf, Index und Datum aktuell; Planliste nachgeführt"
+     ],
+     "checkCodes": [
+      "L2.SCH.1-01",
+      "L2.SCH.1-02",
+      "L2.SCH.1-03",
+      "L2.SCH.1-04",
+      "L2.SCH.1-05"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      null,
+      null,
+      "PLAN"
+     ],
+     "psp": [
+      "03.01"
+     ],
+     "scope": "Regelfall",
+     "owner": "Mitarbeiter/in Architektur",
+     "review": "Projektleitung",
+     "participants": "–",
+     "basis": "H: HOAI Anlage 10 LPH 2 c). V: Schnitte 1:100. I: Prüfpunkte.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Arbeit",
+     "step": "Erarbeiten",
+     "labels": [],
+     "produces": [
+      "SCH.1"
+     ],
+     "requires": [
+      "A2.ABS"
+     ],
+     "hoai": [
+      "2c"
+     ],
+     "condition": null,
+     "doneWhen": "Alle Höhen lassen sich gegen die Festsetzungen prüfen.",
+     "schedule": {
+      "executes": [
+       "t030"
+      ],
+      "waitsFor": [],
+      "anchor": null,
+      "templateStart": "2027-02-11",
+      "templateEnd": "2027-02-23",
+      "noOwnActivity": false
+     }
+    },
+    {
+     "id": "L2.ANS.1",
+     "title": "Ansichten 1:100",
+     "result": "Ansichten aller Seiten, Vorentwurf",
+     "checks": [
+      "Alle Seiten mit Öffnungen, Materialien und Geländeverlauf",
+      "Nachbargebäude im Umriss, wo sie den Maßstab zeigen",
+      "Fassaden folgen der Leitidee; Öffnungen stimmen mit Grundriss und Schnitt überein",
+      "Sonnenschutz und Dachaufbauten angedeutet",
+      "Plankopf, Index und Datum aktuell; Planliste nachgeführt"
+     ],
+     "checkCodes": [
+      "L2.ANS.1-01",
+      "L2.ANS.1-02",
+      "L2.ANS.1-03",
+      "L2.ANS.1-04",
+      "L2.ANS.1-05"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      null,
+      null,
+      "PLAN"
+     ],
+     "psp": [
+      "03.01"
+     ],
+     "scope": "Regelfall",
+     "owner": "Mitarbeiter/in Architektur",
+     "review": "Büroleitung",
+     "participants": "–",
+     "basis": "H: HOAI Anlage 10 LPH 2 c). V: Ansichten 1:100. I: Prüfpunkte.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Arbeit",
+     "step": "Erarbeiten",
+     "labels": [],
+     "produces": [
+      "ANS.1"
+     ],
+     "requires": [
+      "A2.ABS"
+     ],
+     "hoai": [
+      "2c"
+     ],
+     "condition": null,
+     "doneWhen": "Alle Seiten stimmen mit Grundriss und Schnitt überein.",
+     "schedule": {
+      "executes": [
+       "t030"
+      ],
+      "waitsFor": [],
+      "anchor": null,
+      "templateStart": "2027-02-11",
+      "templateEnd": "2027-02-23",
+      "noOwnActivity": false
+     }
+    },
+    {
+     "id": "L2.LAG.1",
+     "title": "Lageplan 1:200 und 1:500 mit Grobkonzept der Freiflächen",
+     "result": "Lagepläne mit Grenzabständen, Abstandsflächen und Freiflächen, Vorentwurf",
+     "checks": [
+      "Lageplan auf Grundlage des Lage- und Höhenplans; Baukörper mit Grenzabständen vermaßt",
+      "Baugrenzen und Abstandsflächen dargestellt",
+      "Zufahrt, Zugang, Stellplätze und Nebengebäude gelöst",
+      "Grobkonzept der Freiflächen: Terrassen, Wege, Höhen, Bepflanzung",
+      "Versiegelte Flächen und Versickerung überschlägig geprüft",
+      "Plankopf, Index und Datum aktuell; Planliste nachgeführt"
+     ],
+     "checkCodes": [
+      "L2.LAG.1-01",
+      "L2.LAG.1-02",
+      "L2.LAG.1-03",
+      "L2.LAG.1-04",
+      "L2.LAG.1-05",
+      "L2.LAG.1-06"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      "PLAN"
+     ],
+     "psp": [
+      "00.08",
+      "03.02"
+     ],
+     "scope": "Regelfall",
+     "owner": "Mitarbeiter/in Architektur",
+     "review": "Projektleitung",
+     "participants": "–",
+     "basis": "H: HOAI Anlage 10 LPH 2 c) und d). V: Lageplan 1:200 oder 1:500 und Grobkonzept der Freiflächen. I: Prüfpunkte.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Arbeit",
+     "step": "Erarbeiten",
+     "labels": [],
+     "produces": [
+      "LAG.1"
+     ],
+     "requires": [
+      "GDL.1",
+      "A2.ABS"
+     ],
+     "hoai": [
+      "2c",
+      "2d"
+     ],
+     "condition": null,
+     "doneWhen": "Der Baukörper liegt vermaßt auf der Grundlage der Vermessung.",
+     "schedule": {
+      "executes": [
+       "t031"
+      ],
+      "waitsFor": [
+       "t006"
+      ],
+      "anchor": null,
+      "templateStart": "2027-02-15",
+      "templateEnd": "2027-02-19",
+      "noOwnActivity": false
+     }
+    },
+    {
+     "id": "L2.TEC.1",
+     "title": "Haustechnische Grundberatung und Tragkonzept abstimmen",
+     "result": "Mit dem Auftraggeber besprochenes Konzept für Wärme, Lüftung, Strom und Tragwerk",
+     "checks": [
+      "Wärmeerzeugung, Lüftung, Kühlung und Photovoltaik mit Vor- und Nachteilen vorgestellt",
+      "Platz für Technikraum, Schächte und Außengeräte in den Plänen",
+      "Tragkonzept mit Material, Spannweiten und Auskragungen plausibel",
+      "Energiestandard und Förderung angesprochen; Nachweise folgen in der Entwurfsplanung",
+      "Entscheidungen des Auftraggebers in der Entscheidungsliste"
+     ],
+     "checkCodes": [
+      "L2.TEC.1-01",
+      "L2.TEC.1-02",
+      "L2.TEC.1-03",
+      "L2.TEC.1-04",
+      "L2.TEC.1-05"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "psp": [
+      "03.03"
+     ],
+     "scope": "Regelfall",
+     "owner": "Projektleitung",
+     "review": "–",
+     "participants": "Fachplaner, wenn beauftragt",
+     "basis": "H: HOAI Anlage 10 LPH 2 d) und e) (Bereitstellen der Arbeitsergebnisse, Koordination und Integration der Leistungen der fachlich Beteiligten). V: haustechnische Grundberatung laut Vertrag. I: Prüfpunkte.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Arbeit",
+     "step": "Erarbeiten",
+     "labels": [],
+     "produces": [
+      "TEC.1"
+     ],
+     "requires": [
+      "A2.ABS"
+     ],
+     "hoai": [
+      "2d",
+      "2e"
+     ],
+     "condition": null,
+     "doneWhen": "Die Richtung für Technik und Tragwerk steht; ihr Platz ist in den Plänen.",
+     "schedule": {
+      "executes": [
+       "t032"
+      ],
+      "waitsFor": [],
+      "anchor": null,
+      "templateStart": "2027-02-15",
+      "templateEnd": "2027-02-19",
+      "noOwnActivity": false
+     }
+    },
+    {
+     "id": "L2.FLA.1",
+     "title": "Flächenbilanz und Baurechtswerte nachweisen",
+     "result": "Flächenbilanz mit BGF, BRI, Nutzungs- und Wohnfläche; GRZ und GFZ gegen die zulässigen Werte",
+     "checks": [
+      "BGF und BRI nach DIN 277, je Geschoss und in Summe",
+      "Nutzungsfläche und Wohnfläche getrennt ausgewiesen",
+      "GRZ, GFZ und Vollgeschosse gerechnet und gegen die zulässigen Werte gestellt",
+      "Werte aus dem Modell an einer Stelle von Hand nachgerechnet",
+      "Mit Raumprogramm und Zwischenpräsentation verglichen; Abweichungen begründet"
+     ],
+     "checkCodes": [
+      "L2.FLA.1-01",
+      "L2.FLA.1-02",
+      "L2.FLA.1-03",
+      "L2.FLA.1-04",
+      "L2.FLA.1-05"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "psp": [
+      "03.04"
+     ],
+     "scope": "Regelfall",
+     "owner": "Mitarbeiter/in Architektur",
+     "review": "Projektleitung",
+     "participants": "–",
+     "basis": "H: HOAI Anlage 10 LPH 2 c) und d). E: DIN 277 (Grundflächen und Rauminhalte), Wohnflächenverordnung, BauNVO. V: Flächenbilanz laut Vertrag. I: Prüfpunkte.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Arbeit",
+     "step": "Erarbeiten",
+     "labels": [],
+     "produces": [
+      "FLA.1"
+     ],
+     "requires": [
+      "GRU.1",
+      "SCH.1",
+      "LAG.1"
+     ],
+     "hoai": [
+      "2c",
+      "2d"
+     ],
+     "condition": null,
+     "doneWhen": "Alle Werte stammen aus dem Planstand und sind nachgerechnet.",
+     "schedule": {
+      "executes": [
+       "t033"
+      ],
+      "waitsFor": [],
+      "anchor": null,
+      "templateStart": "2027-02-22",
+      "templateEnd": "2027-02-23",
+      "noOwnActivity": false
+     }
+    },
+    {
+     "id": "L2.A3.AUS",
+     "title": "Planstand für Kosten, Bilder und Beschreibung schließen (M05)",
+     "result": "Geschlossener Planstand als Grundlage für Kostenschätzung, Bilder und Baubeschreibung",
+     "checks": [
+      "Pläne, Flächen und Modell stammen aus demselben Stand; Datum und Index festgehalten",
+      "Auskünfte der Gemeinde und der Bauaufsicht eingearbeitet oder als offener Punkt benannt",
+      "Ab jetzt nur Änderungen, die die Projektleitung freigibt",
+      "Planstand an alle, die damit weiterarbeiten, auch an beauftragte Fachplaner",
+      "Terminplan fortgeschrieben"
+     ],
+     "checkCodes": [
+      "L2.A3.AUS-01",
+      "L2.A3.AUS-02",
+      "L2.A3.AUS-03",
+      "L2.A3.AUS-04",
+      "L2.A3.AUS-05"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      null,
+      null,
+      "F"
+     ],
+     "psp": [
+      "03.05"
+     ],
+     "scope": "Regelfall",
+     "owner": "Projektleitung",
+     "review": "–",
+     "participants": "Mitarbeiter/in Architektur",
+     "basis": "H: HOAI Anlage 10 LPH 2 e). I: Ausgaberoutine.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Prüfung und Ausgabe",
+     "step": "Ausgeben",
+     "labels": [
+      "Abgabe"
+     ],
+     "produces": [
+      "A3.AUS"
+     ],
+     "requires": [
+      "GRU.1",
+      "SCH.1",
+      "ANS.1",
+      "LAG.1",
+      "TEC.1",
+      "FLA.1",
+      "GEN.1"
+     ],
+     "hoai": [
+      "2e"
+     ],
+     "condition": null,
+     "doneWhen": "Pläne, Flächen und Modell haben dasselbe Datum; M05 im Terminplan erledigt.",
+     "schedule": {
+      "executes": [
+       "m05"
+      ],
+      "waitsFor": [],
+      "anchor": null,
+      "templateStart": "2027-02-23",
+      "templateEnd": "2027-02-23",
+      "noOwnActivity": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "A4",
+   "code": "L2.A4",
+   "title": "Schlusspräsentation und Übergabe",
+   "gate": "PSP 05.01 / 05.02 / 05.03 (M06) / 05.04 / 05.06 (M07)",
+   "kind": "Abgabe",
+   "recipient": "Auftraggeber",
+   "summary": "Kostenschätzung, Baubeschreibung, Terminrahmen und Bilder aus einem Planstand; interne Prüfung, Schlusspräsentation und Übergabe mit M06, Freigabe der Vorplanung mit M07.",
+   "plannerDescription": "Kostenschätzung, Baubeschreibung, Terminrahmen und Bilder aus einem Planstand; interne Prüfung, Schlusspräsentation und Übergabe mit M06, Freigabe der Vorplanung mit M07.",
+   "scheduleReferences": [
+    {
+     "taskId": "m06",
+     "psp": "05.03",
+     "role": "Ausgabe",
+     "name": "M06 · Schlusspräsentation und Übergabe der Planunterlagen",
+     "type": "milestone",
+     "date": "2027-03-04"
+    },
+    {
+     "taskId": "t050",
+     "psp": "05.01",
+     "role": "Interne Prüfung",
+     "name": "Vorplanung intern prüfen",
+     "type": "task",
+     "dateStart": "2027-03-01",
+     "dateEnd": "2027-03-02"
+    },
+    {
+     "taskId": "t051",
+     "psp": "05.02",
+     "role": "Weiterer Vorgang",
+     "name": "Planmappe und Präsentation zusammenstellen",
+     "type": "task",
+     "dateStart": "2027-03-02",
+     "dateEnd": "2027-03-03"
+    },
+    {
+     "taskId": "t052",
+     "psp": "05.04",
+     "role": "Weiterer Vorgang",
+     "name": "Auftraggeber prüft Vorplanung und Kostenschätzung",
+     "type": "task",
+     "dateStart": "2027-03-05",
+     "dateEnd": "2027-03-11"
+    },
+    {
+     "taskId": "m07",
+     "psp": "05.06",
+     "role": "Abschluss",
+     "name": "M07 · Vorplanung freigegeben",
+     "type": "milestone",
+     "date": "2027-03-11"
+    }
+   ],
+   "deliverables": [
+    "KSC.1",
+    "OBJ.1",
+    "TER.1",
+    "BIL.1",
+    "ARM.1"
+   ],
+   "closingResults": [
+    "PAB.1"
+   ],
+   "tasks": [
+    {
+     "id": "L2.KSC.1",
+     "title": "Kostenschätzung nach DIN 276 und Vergleich mit dem Budget",
+     "result": "Kostenschätzung nach DIN 276 als Spanne und Wert, mit dem Budget verglichen",
+     "checks": [
+      "Kosten nach DIN 276 mindestens in der 2. Ebene; KG 100 bis 800 angesprochen",
+      "Mengen aus der Flächenbilanz, mit Planstand",
+      "Kennwerte mit Quelle, Region und Preisstand; eigene Projekte des Büros zuerst",
+      "Gegenprobe über Richtwerte je m² Nutzungsfläche und je m³ BRI",
+      "Ergebnis als Spanne und als Wert; netto und brutto getrennt",
+      "Nicht Enthaltenes genannt: Grundstück, Finanzierung, Ausstattung, offene Baunebenkosten",
+      "Mit dem Budget verglichen; bei Überschreitung Vorschläge mit ihrer Wirkung"
+     ],
+     "checkCodes": [
+      "L2.KSC.1-01",
+      "L2.KSC.1-02",
+      "L2.KSC.1-03",
+      "L2.KSC.1-04",
+      "L2.KSC.1-05",
+      "L2.KSC.1-06",
+      "L2.KSC.1-07"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "psp": [
+      "04.01"
+     ],
+     "scope": "Regelfall",
+     "owner": "Kostenplanung / Projektleitung",
+     "review": "Büroleitung",
+     "participants": "–",
+     "basis": "H: HOAI Anlage 10 LPH 2 g) (Kostenschätzung nach DIN 276, Vergleich mit den finanziellen Rahmenbedingungen). E: DIN 276, DIN 277. V: Kostenschätzung und Richtwerte über Nutzungsfläche und BRI. I: Prüfpunkte.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Arbeit",
+     "step": "Erarbeiten",
+     "labels": [],
+     "produces": [
+      "KSC.1"
+     ],
+     "requires": [
+      "FLA.1",
+      "A3.AUS"
+     ],
+     "hoai": [
+      "2g"
+     ],
+     "condition": null,
+     "doneWhen": "Der Auftraggeber kann jede Zahl nachvollziehen; eine Überschreitung hat Vorschläge.",
+     "schedule": {
+      "executes": [
+       "t040"
+      ],
+      "waitsFor": [],
+      "anchor": null,
+      "templateStart": "2027-02-24",
+      "templateEnd": "2027-03-01",
+      "noOwnActivity": false
+     }
+    },
+    {
+     "id": "L2.OBJ.1",
+     "title": "Überschlägige Baubeschreibung",
+     "result": "Baubeschreibung mit Konstruktion, Hülle, Ausbau und Technik in kurzen Absätzen",
+     "checks": [
+      "Konstruktion, Hülle, Dach, Ausbau und Technik in kurzen Absätzen",
+      "Jede Angabe entspricht der Kostenschätzung: gleiche Qualität, gleicher Umfang",
+      "Annahmen als solche gekennzeichnet",
+      "Keine Produkte und Hersteller, außer der Auftraggeber hat sie festgelegt"
+     ],
+     "checkCodes": [
+      "L2.OBJ.1-01",
+      "L2.OBJ.1-02",
+      "L2.OBJ.1-03",
+      "L2.OBJ.1-04"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      null,
+      null
+     ],
+     "psp": [
+      "04.02"
+     ],
+     "scope": "Regelfall",
+     "owner": "Mitarbeiter/in Architektur",
+     "review": "Projektleitung",
+     "participants": "–",
+     "basis": "H: HOAI Anlage 10 LPH 2 d) und i). V: überschlägige Baubeschreibung laut Vertrag. I: Prüfpunkte.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Arbeit",
+     "step": "Erarbeiten",
+     "labels": [],
+     "produces": [
+      "OBJ.1"
+     ],
+     "requires": [
+      "TEC.1",
+      "A3.AUS"
+     ],
+     "hoai": [
+      "2d",
+      "2i"
+     ],
+     "condition": null,
+     "doneWhen": "Beschreibung und Kostenschätzung widersprechen sich nicht.",
+     "schedule": {
+      "executes": [
+       "t041"
+      ],
+      "waitsFor": [],
+      "anchor": null,
+      "templateStart": "2027-02-24",
+      "templateEnd": "2027-02-26",
+      "noOwnActivity": false
+     }
+    },
+    {
+     "id": "L2.TER.1",
+     "title": "Terminrahmen für Planung und Bau",
+     "result": "Terminrahmen vom Entwurf bis zum Einzug mit den wesentlichen Vorgängen",
+     "checks": [
+      "Wesentliche Vorgänge: Entwurf, Genehmigung, Ausführungsplanung, Vergabe, Bau, Einzug",
+      "Dauern aus den Mustern des Büros; Genehmigungsdauer nach der Auskunft der Behörde",
+      "Lange Vorläufe benannt: Stromanschluss, Förderung, Fachplaner, Lieferzeiten",
+      "Entscheidungen des Auftraggebers mit ihren Fristen sichtbar",
+      "Als Rahmen gekennzeichnet, nicht als Vertragstermin"
+     ],
+     "checkCodes": [
+      "L2.TER.1-01",
+      "L2.TER.1-02",
+      "L2.TER.1-03",
+      "L2.TER.1-04",
+      "L2.TER.1-05"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "psp": [
+      "04.03"
+     ],
+     "scope": "Regelfall",
+     "owner": "Projektleitung",
+     "review": "–",
+     "participants": "–",
+     "basis": "H: HOAI Anlage 10 LPH 2 h) (Terminplan mit den wesentlichen Vorgängen des Planungs- und Bauablaufs). I: Muster-Terminpläne des Büros.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Arbeit",
+     "step": "Erarbeiten",
+     "labels": [],
+     "produces": [
+      "TER.1"
+     ],
+     "requires": [
+      "GEN.1",
+      "A3.AUS"
+     ],
+     "hoai": [
+      "2h"
+     ],
+     "condition": null,
+     "doneWhen": "Der Rahmen passt zur Genehmigungsdauer und nennt die Entscheidungen des Auftraggebers.",
+     "schedule": {
+      "executes": [
+       "t042"
+      ],
+      "waitsFor": [],
+      "anchor": null,
+      "templateStart": "2027-02-24",
+      "templateEnd": "2027-02-25",
+      "noOwnActivity": false
+     }
+    },
+    {
+     "id": "L2.BIL.1",
+     "title": "Renderings und Modellbilder",
+     "result": "Zwei bis drei Bilder, die die Leitidee am Ort zeigen",
+     "checks": [
+      "Zahl und Standpunkte vorher als Skizze mit der Büroleitung festgelegt",
+      "Bilder zeigen die Leitidee: Ankommen, Wohnen, Haus am Ort",
+      "Bilder entsprechen dem geschlossenen Planstand",
+      "Material, Licht und Umgebung glaubwürdig; Nachbargebäude nicht weggelassen",
+      "Bilder im Desktop; Auswahl für Pages getroffen"
+     ],
+     "checkCodes": [
+      "L2.BIL.1-01",
+      "L2.BIL.1-02",
+      "L2.BIL.1-03",
+      "L2.BIL.1-04",
+      "L2.BIL.1-05"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "psp": [
+      "04.04"
+     ],
+     "scope": "Regelfall – Zahl nach Vertrag",
+     "owner": "Mitarbeiter/in Architektur",
+     "review": "Büroleitung",
+     "participants": "–",
+     "basis": "H: HOAI Anlage 10 LPH 2 c) und i). V: Zahl der Renderings laut Vertrag. I: Prüfpunkte.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Arbeit",
+     "step": "Erarbeiten",
+     "labels": [],
+     "produces": [
+      "BIL.1"
+     ],
+     "requires": [
+      "LEI.1",
+      "A3.AUS"
+     ],
+     "hoai": [
+      "2c",
+      "2i"
+     ],
+     "condition": null,
+     "doneWhen": "Die Büroleitung hat die Bilder freigegeben.",
+     "schedule": {
+      "executes": [
+       "t043"
+      ],
+      "waitsFor": [],
+      "anchor": null,
+      "templateStart": "2027-02-24",
+      "templateEnd": "2027-03-02",
+      "noOwnActivity": false
+     }
+    },
+    {
+     "id": "L2.ARM.1",
+     "title": "Arbeitsmodell 1:100",
+     "result": "Arbeitsmodell zur Schlusspräsentation",
+     "checks": [
+      "Maßstab, Umfang und Umgebung mit dem Auftraggeber vereinbart",
+      "Planstand M05 als Grundlage; Dateien für Zuschnitt oder Druck geprüft",
+      "Hergestellt oder mit Liefertermin vor der Schlusspräsentation vergeben",
+      "Fotos des Modells im Desktop"
+     ],
+     "checkCodes": [
+      "L2.ARM.1-01",
+      "L2.ARM.1-02",
+      "L2.ARM.1-03",
+      "L2.ARM.1-04"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      null,
+      null
+     ],
+     "psp": [
+      "04.05"
+     ],
+     "scope": "Bedingt: Arbeitsmodell vereinbart",
+     "owner": "Mitarbeiter/in Architektur",
+     "review": "Projektleitung",
+     "participants": "–",
+     "basis": "V: nur, wenn vereinbart. H: besondere Präsentationshilfen sind in der LPH 2 eine Besondere Leistung (HOAI Anlage 10). I: Prüfpunkte.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Arbeit",
+     "step": "Erarbeiten",
+     "labels": [],
+     "produces": [
+      "ARM.1"
+     ],
+     "requires": [
+      "A3.AUS"
+     ],
+     "hoai": [],
+     "condition": "P-ARM = ja",
+     "doneWhen": "Das Modell steht zur Schlusspräsentation bereit und ist fotografiert.",
+     "schedule": {
+      "executes": [
+       "t044"
+      ],
+      "waitsFor": [],
+      "anchor": null,
+      "templateStart": "2027-02-24",
+      "templateEnd": "2027-03-02",
+      "noOwnActivity": false
+     }
+    },
+    {
+     "id": "L2.A4.PRF",
+     "title": "Vorplanung intern prüfen",
+     "result": "Geprüfte Vorplanung mit erledigten Korrekturen",
+     "checks": [
+      "Leistungsumfang des Vertrags Punkt für Punkt vorhanden",
+      "Pläne, Flächen, Kosten, Beschreibung und Bilder widersprechen sich nicht",
+      "Baurecht und Budget eingehalten oder die Abweichung offen dargestellt",
+      "Wünsche aus der Zwischenpräsentation umgesetzt oder beantwortet",
+      "Prüfung dokumentiert (Datum, prüfende Person, Ergebnis); Korrekturen eingearbeitet und bestätigt"
+     ],
+     "checkCodes": [
+      "L2.A4.PRF-01",
+      "L2.A4.PRF-02",
+      "L2.A4.PRF-03",
+      "L2.A4.PRF-04",
+      "L2.A4.PRF-05"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      null,
+      null,
+      "PRF"
+     ],
+     "psp": [
+      "05.01"
+     ],
+     "scope": "Regelfall",
+     "owner": "Projektleitung",
+     "review": "Büroleitung",
+     "participants": "–",
+     "basis": "H: HOAI Anlage 10 LPH 2 i). I: Vier-Augen-Prinzip des Büros.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Prüfung und Freigabe",
+     "step": "Prüfen",
+     "labels": [],
+     "produces": [
+      "A4.PRF"
+     ],
+     "requires": [
+      "KSC.1",
+      "OBJ.1",
+      "TER.1",
+      "BIL.1"
+     ],
+     "hoai": [
+      "2i"
+     ],
+     "condition": null,
+     "doneWhen": "Korrekturen sind eingearbeitet und bestätigt.",
+     "schedule": {
+      "executes": [
+       "t050"
+      ],
+      "waitsFor": [],
+      "anchor": null,
+      "templateStart": "2027-03-01",
+      "templateEnd": "2027-03-02",
+      "noOwnActivity": false
+     }
+    },
+    {
+     "id": "L2.A4.AUS",
+     "title": "Schlusspräsentation halten und Planunterlagen übergeben (M06)",
+     "result": "Übergebene Vorplanung: Planmappe, Kostenschätzung, Baubeschreibung, Terminrahmen, Bilder",
+     "checks": [
+      "Planmappe vollständig: Lagepläne, Grundrisse, Schnitte, Ansichten, Flächen, Kosten, Beschreibung, Termine, Bilder",
+      "Präsentation führt von der Leitidee über die Pläne zu Kosten und Terminen",
+      "Gestalterische Freigabe durch die Büroleitung dokumentiert",
+      "Frist für die Freigabe der Vorplanung vereinbart (im Muster fünf Arbeitstage)",
+      "Unterlagen in Pages freigegeben, wenn der Auftraggeber Pages nutzt",
+      "Versand dokumentiert (Datum, Verteiler, Index); Liste «Ausgaben» nachgeführt",
+      "Terminplan fortgeschrieben",
+      "Abschlag nach Vertrag an die Buchhaltung gemeldet"
+     ],
+     "checkCodes": [
+      "L2.A4.AUS-01",
+      "L2.A4.AUS-02",
+      "L2.A4.AUS-03",
+      "L2.A4.AUS-04",
+      "L2.A4.AUS-05",
+      "L2.A4.AUS-06",
+      "L2.A4.AUS-07",
+      "L2.A4.AUS-08"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      "AUS",
+      null,
+      null,
+      "AUS",
+      "F",
+      "RE"
+     ],
+     "psp": [
+      "05.02",
+      "05.03"
+     ],
+     "scope": "Regelfall",
+     "owner": "Projektleitung",
+     "review": "Büroleitung",
+     "participants": "Mitarbeiter/in Architektur",
+     "basis": "H: HOAI Anlage 10 LPH 2 i) (Zusammenfassen, Erläutern und Dokumentieren der Ergebnisse). V: Schlusspräsentation und Übergabe der Planunterlagen. I: Ausgaberoutine.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Prüfung und Ausgabe",
+     "step": "Ausgeben",
+     "labels": [
+      "Abgabe"
+     ],
+     "produces": [
+      "A4.AUS"
+     ],
+     "requires": [
+      "A4.PRF"
+     ],
+     "hoai": [
+      "2i"
+     ],
+     "condition": null,
+     "doneWhen": "Die Unterlagen sind beim Auftraggeber; M06 im Terminplan erledigt.",
+     "schedule": {
+      "executes": [
+       "t051",
+       "m06"
+      ],
+      "waitsFor": [],
+      "anchor": null,
+      "templateStart": "2027-03-02",
+      "templateEnd": "2027-03-04",
+      "noOwnActivity": false
+     }
+    },
+    {
+     "id": "L2.A4.ABS",
+     "title": "Freigabe der Vorplanung festhalten (M07)",
+     "result": "Freigabe der Vorplanung in Textform; Rückmeldungen als Punkte für die Entwurfsplanung",
+     "checks": [
+      "Freigabe der Vorplanung und der Kostenschätzung in Textform, mit Datum",
+      "Rückmeldungen als Punkte für die Entwurfsplanung gesammelt",
+      "Entscheidungen in der Entscheidungsliste",
+      "Offene Punkte einer Person zugewiesen, mit Termin"
+     ],
+     "checkCodes": [
+      "L2.A4.ABS-01",
+      "L2.A4.ABS-02",
+      "L2.A4.ABS-03",
+      "L2.A4.ABS-04"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      null,
+      "ABS"
+     ],
+     "psp": [
+      "05.04",
+      "05.06"
+     ],
+     "scope": "Regelfall",
+     "owner": "Projektleitung",
+     "review": "–",
+     "participants": "–",
+     "basis": "H: HOAI Anlage 10 LPH 2 i). I: Abschlussroutine.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Nachbereitung und Abschluss",
+     "step": "Abschließen",
+     "labels": [],
+     "produces": [
+      "A4.ABS"
+     ],
+     "requires": [
+      "A4.AUS"
+     ],
+     "hoai": [
+      "2i"
+     ],
+     "condition": null,
+     "doneWhen": "Die Freigabe liegt mit Datum vor.",
+     "schedule": {
+      "executes": [],
+      "waitsFor": [
+       "t052"
+      ],
+      "anchor": {
+       "taskId": "m07",
+       "edge": "end"
+      },
+      "templateStart": null,
+      "templateEnd": "2027-03-11",
+      "noOwnActivity": false
+     }
+    },
+    {
+     "id": "L2.PAB.1",
+     "title": "Übergang in die Entwurfsplanung vorbereiten",
+     "result": "Vorbereiteter Beginn der LPH 3: Angebot, Fachplaner, Planstand und Terminplan",
+     "checks": [
+      "Angebot für die LPH 3 und folgende beim Auftraggeber, wenn sie gesondert beauftragt werden",
+      "Angebote der Fachplaner eingeholt oder ihre Beauftragung mit Datum in Aussicht",
+      "Planstand der Vorplanung eingefroren und abgelegt",
+      "Terminplan der LPH 3 aus dem Muster vorbereitet",
+      "Aufwand mit dem Honorar verglichen; Rückmeldung zu Muster und Karten festgehalten"
+     ],
+     "checkCodes": [
+      "L2.PAB.1-01",
+      "L2.PAB.1-02",
+      "L2.PAB.1-03",
+      "L2.PAB.1-04",
+      "L2.PAB.1-05"
+     ],
+     "checkBlocks": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "psp": [
+      "05.05"
+     ],
+     "scope": "Regelfall",
+     "owner": "Projektleitung",
+     "review": "Büroleitung",
+     "participants": "–",
+     "basis": "V: Leistungsphasen ab der LPH 3, wenn gesondert beauftragt. I: Phasenwechsel des Office.",
+     "effortHours": null,
+     "sourceType": "TBA-eigene Arbeit",
+     "step": "Erarbeiten",
+     "labels": [],
+     "produces": [
+      "PAB.1"
+     ],
+     "requires": [
+      "A4.AUS"
+     ],
+     "hoai": [
+      "1d",
+      "2i"
+     ],
+     "condition": null,
+     "doneWhen": "Die LPH 3 kann am Tag nach der Freigabe beginnen.",
+     "schedule": {
+      "executes": [
+       "t053"
+      ],
+      "waitsFor": [],
+      "anchor": null,
+      "templateStart": "2027-03-09",
+      "templateEnd": "2027-03-11",
+      "noOwnActivity": false
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -243,7 +243,7 @@ function newPlan(project,onCreated=null){
   if(!core||!userId||project.status!=='aktiv'){status('Terminplan-Muster nicht verfügbar.');return}
   const available=templates.filter(x=>x.phase&&x.state);
   if(!available.length){status('Kein aktives Terminplan-Muster vorhanden.');return}
-  const options=available.map(x=>'<option value="'+esc(x.id)+'">'+esc((istBauzeit(x)?'Bauzeitenplan':istVergabeMuster(x)?'Vergabeterminplan LPH 6 und 7':x.phase)+' · '+(x.title||x.version))+'</option>').join('');
+  const options=available.map(x=>'<option value="'+esc(x.id)+'">'+esc((istBauzeit(x)?'Bauzeitenplan':istVergabeMuster(x)?'Vergabeterminplan LPH 6 und 7':core.phasenName(x.phase))+' · '+(x.title||x.version))+'</option>').join('');
   window.ISABELLA_APP?.openModal?.('Neuer Terminplan',
     '<form id="officeCreatePlanForm" class="form">'+
     '<p class="small">Projekt: '+esc(project.number)+' · '+esc(project.name)+'</p>'+
@@ -255,6 +255,9 @@ function newPlan(project,onCreated=null){
     // Betriebsferien gleich beim Anlegen (30.11.2026): sonst liefen Vorgänge über die Weihnachtspause, als würde gearbeitet.
     '<label>Weitere arbeitsfreie Tage (optional)<input name="extraDays" autocomplete="off" placeholder="z. B. 24.12.2026–06.01.2027, 07.05.2027"></label>'+
     '<label id="officePlanCommissioningOption"><input type="checkbox" name="fachplanerAlreadyCommissioned"> Erforderliche Fachplaner sind bereits beauftragt (Beauftragungsphase überspringen)</label>'+
+    // LPH 1 und 2 (22.12.2026): das zugesagte Datum der Schlusspräsentation passt die Dauern an.
+    '<label id="officePlanZielOption" hidden>Schlusspräsentation zugesagt am (optional)<input type="date" name="zieltermin"></label>'+
+    '<label id="officePlanModellOption" hidden><input type="checkbox" name="arbeitsmodell"> Arbeitsmodell 1:100 vereinbart</label>'+
     '<label id="officePlanPostIssueOption"><input type="checkbox" name="includePostIssueLPH5"> Optionale Fortschreibung nach erster LPH-5-Ausgabe mitplanen (nur bei bekanntem Ausführungs-/Vergabeablauf)</label>'+
     '<label id="officePlanKostenOption" hidden><input type="checkbox" name="ausKosten" checked> Aus der Kostenberechnung des Projekts zuschneiden (nur Gewerke, die gebaut werden; Größe aus der BGF; laufende Vergaben aus den Kostenvergleichen)</label>'+
     '<p id="officeCreatePlanPreview" class="small" aria-live="polite"></p>'+
@@ -275,6 +278,9 @@ function newPlan(project,onCreated=null){
       chosen.state.tasks.some(t=>t.planningCondition==='post_issue_optional');
     document.getElementById('officePlanPostIssueOption').hidden=!postIssue;
     if(!postIssue)form.elements.includePostIssueLPH5.checked=false;
+    const lph2=chosen?.phase==='LPH2'&&!!chosen?.state?.project?.zielMeilensteinId;
+    document.getElementById('officePlanZielOption').hidden=!lph2;document.getElementById('officePlanModellOption').hidden=!lph2;
+    if(!lph2){form.elements.zieltermin.value='';form.elements.arbeitsmodell.checked=false}
     const bau=istBauzeit(chosen),vergabe=istVergabeMuster(chosen);
     document.getElementById('officePlanStartLabel').textContent=bau?'Baubeginn':vergabe?'Beginn (aus dem Bauzeitenplan gerechnet)':'Projektstart';
     document.getElementById('officePlanBzWahl').hidden=!vergabe||!(vg?.plaene?.length>1);
@@ -382,8 +388,16 @@ function newPlan(project,onCreated=null){
         version:chosen.version,today:core.todayKey(),
         fachplanerAlreadyCommissioned:form.elements.fachplanerAlreadyCommissioned.checked,
         includePostIssueLPH5:form.elements.includePostIssueLPH5.checked,
+        zieltermin:form.elements.zieltermin.value||null,arbeitsmodell:form.elements.arbeitsmodell.checked,
         extraNonWorkingDates:frei.dates
       });
+      if(chosen.phase==='LPH2'&&draft.project.zielMeilensteinId){
+        const tag=id=>{const t=draft.tasks.find(x=>x.id===id);return t?core.formatDate(t.start):'–'},z=draft.project.zieltermin;
+        preview.textContent=(z&&!z.erreichbar?'Zum '+core.formatDate(z.datum)+' reicht es nicht: Mit den kürzesten Dauern des Büros ist die Schlusspräsentation frühestens am '+core.formatDate(z.fruehestens)+' möglich. ':'')+
+          'Zwischenpräsentation '+tag('m03')+' · Schlusspräsentation '+tag('m06')+(z?.erreichbar&&z.puffer?' (davor '+z.puffer+(z.puffer===1?' Arbeitstag':' Arbeitstage')+' Puffer)':'')+
+          ' · Freigabe der Vorplanung '+tag('m07')+(frei.dates.length?' · '+frei.dates.length+' arbeitsfreie Tage berücksichtigt':'')+'. Alle Termine bleiben bearbeitbar.';
+        return;
+      }
       preview.textContent=(draft.tasks||[]).length+' Vorgänge und Meilensteine · Voraussichtliches Ende: '+
         core.formatDate(draft.project.end)+(frei.dates.length?' · '+frei.dates.length+(frei.dates.length===1?' weiterer arbeitsfreier Tag':' weitere arbeitsfreie Tage'):'')+
         '. Alle Termine bleiben nach dem Anlegen bearbeitbar.';
@@ -423,7 +437,7 @@ function newPlan(project,onCreated=null){
   }
   form.elements.template.addEventListener('change',()=>void vorbereiten());
   for(const n of ['start','extraDays','ankerAT'])form.elements[n].addEventListener('input',updatePlanPreview);
-  for(const n of ['fachplanerAlreadyCommissioned','includePostIssueLPH5','ausKosten','anker','bauzeitenplan'])form.elements[n].addEventListener('change',updatePlanPreview);
+  for(const n of ['fachplanerAlreadyCommissioned','includePostIssueLPH5','ausKosten','anker','bauzeitenplan','zieltermin','arbeitsmodell'])form.elements[n].addEventListener('change',updatePlanPreview);
   void vorbereiten();
   form.addEventListener('submit',async event=>{
     event.preventDefault();
@@ -449,6 +463,7 @@ function newPlan(project,onCreated=null){
         version:template.version,today:core.todayKey(),
         fachplanerAlreadyCommissioned:form.elements.fachplanerAlreadyCommissioned.checked,
         includePostIssueLPH5:form.elements.includePostIssueLPH5.checked,
+        zieltermin:form.elements.zieltermin.value||null,arbeitsmodell:form.elements.arbeitsmodell.checked,
         extraNonWorkingDates:frei.dates
       });
       const {data, error:saveError}=await sb().from('office_terminplan_instances').insert({
@@ -591,6 +606,8 @@ document.getElementById('officeToolsPlans')?.addEventListener('click',openPlans)
 // Volle Seitennavigation über muster-planner.html: in der iPhone-App fängt die Tab-Leiste einen reinen #-Wechsel ab und
 // öffnet Work mit dem zuletzt gewählten Projekt statt des Musters.
 document.getElementById('officeToolsMusterPlanner')?.addEventListener('click',()=>{window.location.href='../muster-planner.html'});
+// Muster-Planner LPH 1 und 2 (22.12.2026).
+document.getElementById('officeToolsMusterPlannerLPH2')?.addEventListener('click',()=>{window.location.href='../muster-planner-lph2.html'});
 // Muster-Planner LPH 5 (20.12.2026): dieselbe Ansicht mit der Aufgabenbibliothek der Ausführungsplanung.
 document.getElementById('officeToolsMusterPlannerLPH5')?.addEventListener('click',()=>{window.location.href='../muster-planner-lph5.html'});
 // Muster-Planner LPH 6 und 7 (19.12.2026): dieselbe Ansicht mit der Aufgabenbibliothek der Vergabe.

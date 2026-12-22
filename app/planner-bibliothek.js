@@ -14,6 +14,7 @@
 })(typeof globalThis!=='undefined'?globalThis:null,function(){
   'use strict';
   const BIBLIOTHEKEN={
+    LPH2:{titel:'LPH 1 und 2 · Vorplanung',daten:'./data/muster-planner-lph2-v0.1.json?v=lph2-01',schluessel:'lph2-bibliothek',quelle:'lph2-aufgabenbibliothek'},
     LPH3:{titel:'LPH 3 · Entwurfsplanung',daten:'./data/muster-planner-lph3-v0.3.json?v=lph3-038',schluessel:'lph3-bibliothek',quelle:'lph3-aufgabenbibliothek'},
     LPH5:{titel:'LPH 5 · Ausführungsplanung',daten:'./data/muster-planner-lph5-v0.1.json?v=lph5-02',schluessel:'lph5-bibliothek',quelle:'lph5-aufgabenbibliothek'}
   };

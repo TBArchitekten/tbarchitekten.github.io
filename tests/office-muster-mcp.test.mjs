@@ -326,7 +326,7 @@ test('Aufgabenbibliothek LPH 3: dieselbe Datei wie im Planner; Abgaben, Aufgaben
 
 // Lücke 9 der Systemkarte (21.12.2026): auch die Bibliotheken LPH 5 und LPH 6 und 7, dieselben Dateien wie im Planner.
 test('Aufgabenbibliotheken LPH 5 und LPH 6 und 7: dieselben Dateien wie im Planner; Phase oder Code wählt die Bibliothek',async()=>{
-  for(const [kopie,phase] of [['muster-planner-lph5.json','LPH5'],['muster-planner-lph67.json','LPH6']]){
+  for(const [kopie,phase] of [['muster-planner-lph2.json','LPH2'],['muster-planner-lph5.json','LPH5'],['muster-planner-lph67.json','LPH6']]){
     const datei=read('app/work.js').match(new RegExp(phase+":\\{[^}]*daten:'\\./data/(muster-planner-lph[0-9]+-v[0-9.]+\\.json)"))[1];
     assert.equal(read('supabase/functions/office-muster-mcp/'+kopie),read('app/data/'+datei),'die Kopie '+kopie+' weicht von der Bibliothek des Planners ab');
   }

@@ -96,7 +96,7 @@ function zeige(){
       '<option value=""'+(jetzt?'':' selected')+'>ohne Termin</option><optgroup label="Alle Vorgänge">'+aufg.filter(t=>!kand.includes(t.id)).map(t=>opt(t.id,t.id===jetzt)).join('')+'</optgroup></select></span>';
   };
   const stand=!st.plan?'<p>Für diese Phase gibt es im Projekt noch keinen Terminplan. Die Karten entstehen ohne Termine; gibt es ihn später, bekommen sie die Termine über denselben Weg.</p>':
-    '<p>'+(plaene.length>1?'<label class="pb-plan">Terminplan <select id="pbPlan">'+plaene.map(p=>'<option value="'+p.id+'"'+(p.id===st.plan.id?' selected':'')+'>'+esc((p.state?.project?.name||p.phase.replace('LPH','LPH '))+' · '+d(String(p.updated_at).slice(0,10)))+'</option>').join('')+'</select></label> ':'')+
+    '<p>'+(plaene.length>1?'<label class="pb-plan">Terminplan <select id="pbPlan">'+plaene.map(p=>'<option value="'+p.id+'"'+(p.id===st.plan.id?' selected':'')+'>'+esc((p.state?.project?.name||(p.phase==='LPH2'?'LPH 1 und 2':p.phase.replace('LPH','LPH ')))+' · '+d(String(p.updated_at).slice(0,10)))+'</option>').join('')+'</select></label> ':'')+
     '<b>'+n(z.sicher,'Karte','Karten')+'</b> mit Termin aus dem Terminplan vom '+d(String(st.plan.updated_at).slice(0,10))+(z.pruefen?' · <b>'+z.pruefen+'</b> bitte prüfen':'')+(z.ohne?' · <b>'+z.ohne+'</b> ohne Termin':'')+'.</p>';
   $('#pbErgebnis').innerHTML=(E.schon.length?'<p class="small">'+n(E.schon.length,'Karte','Karten')+' dieser Bibliothek gibt es im Projekt schon, auch archivierte zählen dazu. Sie bleiben, wie sie sind.</p>':'')+
     (E.karten.length?stand:'<p>Alle Karten dieser Phase gibt es schon.</p>')+
@@ -222,7 +222,7 @@ async function hinweis({body,tasks,projekt,status=()=>{},fertig=async()=>{}}){
 function abschliessen(liste,{status,fertig}){
   const alle=liste.flatMap(x=>x.vorgaenge.map(v=>({...v,plan:x.plan})));
   modal('Vorgänge abschließen','<div class="form pb"><p class="small">Der Terminplan bekommt den Stand «Abgeschlossen» und das Ist-Ende. Geplante Termine ändern sich nicht.</p><ul class="pb-liste">'+alle.map((v,i)=>
-    '<li class="pb-zeile"><label class="pb-haken"><input type="checkbox" data-ab="'+i+'" checked> <span><strong>'+esc(v.name)+'</strong><span class="pb-meta">'+esc(v.plan.phase.replace('LPH','LPH '))+' · '+n(v.karten,'Karte','Karten')+'</span></span></label>'+
+    '<li class="pb-zeile"><label class="pb-haken"><input type="checkbox" data-ab="'+i+'" checked> <span><strong>'+esc(v.name)+'</strong><span class="pb-meta">'+esc(v.plan.phase==='LPH2'?'LPH 1 und 2':v.plan.phase.replace('LPH','LPH '))+' · '+n(v.karten,'Karte','Karten')+'</span></span></label>'+
     '<label class="pb-datum">Ist-Ende <input type="date" data-ab-datum="'+i+'" value="'+esc(v.ist)+'"></label></li>').join('')+'</ul>'+
     '<div class="confirm-actions"><button type="button" class="secondary" id="abNein">Abbrechen</button><button type="button" class="primary" id="abJa">Abschließen</button></div></div>');
   $('#abNein').onclick=zu;

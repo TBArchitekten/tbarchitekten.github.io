@@ -44,9 +44,11 @@ function restoreBoard(body){
   });
   board.scrollLeft=m.left;board.scrollTop=m.top;body.scrollTop=m.page;
 }
-// Muster-Planner (06.12.2026; LPH 6 und 7 seit 19.12.2026, LPH 5 seit 20.12.2026): #section=work&muster=LPH3, &muster=LPH5
+// Muster-Planner (06.12.2026; LPH 6 und 7 seit 19.12.2026, LPH 5 seit 20.12.2026, LPH 1 und 2 seit 22.12.2026):
+// #section=work&muster=LPH2, &muster=LPH3, &muster=LPH5
 // oder &muster=LPH6, nur Ansicht. hilfe: die Anleitung mit jeder Karte und jedem Prüfpunkt (die LPH 6 und 7 hat keine).
 const MUSTER_PLANNER={
+  LPH2:{titel:'Muster-Planner · LPH 1 und 2',kurz:'Muster LPH 1 und 2',key:'__muster_lph2__',daten:'./data/muster-planner-lph2-v0.1.json?v=lph2-01',art:'Abgabe',hilfe:'planner-lph2-hilfe.html',codes:'L1 und L2'},
   LPH3:{titel:'Muster-Planner · LPH 3',kurz:'Muster LPH 3',key:'__muster_lph3__',daten:'./data/muster-planner-lph3-v0.3.json?v=lph3-038',art:'Abgabe',hilfe:'planner-lph3-hilfe.html',codes:'L3'},
   LPH5:{titel:'Muster-Planner · LPH 5',kurz:'Muster LPH 5',key:'__muster_lph5__',daten:'./data/muster-planner-lph5-v0.1.json?v=lph5-02',art:'Abgabe',hilfe:'planner-lph5-hilfe.html',codes:'L5'},
   LPH6:{titel:'Muster-Planner · LPH 6 und 7',kurz:'Muster LPH 6 und 7',key:'__muster_lph67__',daten:'./data/muster-planner-lph67-v0.1.json?v=lph67-01',art:'Schritt'}
@@ -439,7 +441,7 @@ function cockpitHeader(m){
 function officeTerminplaene(m){
   const rows=(m.plans||[]).map(p=>{
     const next=officeNextMilestone(p.state,m.today);
-    const sub=[String(p.phase||'').replace('LPH','LPH '),p.state?.project?.standDate?'Stand '+cockpitShort(p.state.project.standDate):'',next?'Nächster Meilenstein '+cockpitShort(next.start):''].filter(Boolean).join(' · ');
+    const sub=[p.phase==='LPH2'?'LPH 1 und 2':String(p.phase||'').replace('LPH','LPH '),p.state?.project?.standDate?'Stand '+cockpitShort(p.state.project.standDate):'',next?'Nächster Meilenstein '+cockpitShort(next.start):''].filter(Boolean).join(' · ');
     return '<a class="cockpit-file" href="../terminplan.html?id='+encodeURIComponent(p.id)+'" data-work-open-tool="terminplan" data-work-tool-id="'+esc(p.id)+'"><span>'+esc(next?next.name:(p.state?.project?.name||'Terminplan'))+'</span><small>'+esc(sub)+'</small></a>';
   }).join('');
   return '<div class="cockpit-side cockpit-stack"><section class="cockpit-panel" aria-labelledby="cockpitPlans"><div class="cockpit-head"><h2 id="cockpitPlans">Terminpläne</h2><button type="button" class="cockpit-link" data-office-new-plan="'+esc(project.id)+'">+ Terminplan</button></div>'+
@@ -1220,7 +1222,7 @@ async function openToolTab(kind,id=null){
 }
 function toolChip(kind,r,rows,pick){
  // Der Plan der Phase LPH 8 heißt «Bauzeitenplan», im Entwurf mit Hinweis (08.12.2026).
- const phase=kind==='terminplan'&&(r.phase==='LPH8'||r.phase==='LPH6')?(r.phase==='LPH8'?'Bauzeitenplan':'Vergabeterminplan')+(r.state?.project?.entwurf?' · Entwurf':''):String(r.phase||'').replace(/^LPH\s*/,'LPH ')||WORK_TOOLS[kind].name;
+ const phase=kind==='terminplan'&&(r.phase==='LPH8'||r.phase==='LPH6')?(r.phase==='LPH8'?'Bauzeitenplan':'Vergabeterminplan')+(r.state?.project?.entwurf?' · Entwurf':''):kind==='terminplan'&&r.phase==='LPH2'?'LPH 1 und 2':String(r.phase||'').replace(/^LPH\s*/,'LPH ')||WORK_TOOLS[kind].name;
  const twin=rows.filter(x=>x.phase===r.phase).length>1;
  const stand=String(r.updated_at||'').slice(0,10).split('-').reverse().join('.');
  return '<button type="button" role="tab" data-work-tool-pick="'+esc(r.id)+'" aria-selected="'+(r.id===pick)+'">'+esc(phase)+

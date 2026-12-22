@@ -50,11 +50,11 @@ Klärungsliste, Entscheidungsliste und die anderen Listen legt man im Reiter «L
 - Termine als Meilenstein: das Datum kommt aus dem Terminplan des Projekts.
 - Ausgabe als Excel, Word oder über «Drucken» als PDF. In Word und PDF kommt nur, was eingetragen ist.
 
-## Was daraus wird und wer in der Entscheidungsliste entscheidet
+## Wer darf in der Entscheidungsliste «entschieden» setzen, und was daraus wird
 
 - Eine Klärung mit Verantwortlichem und Frist wird eine Aufgabe im Planner.
 - Ein Entscheidungspunkt des Auftraggebers wird eine Entscheidung; eine Entscheidung kommt in eine Vorlage.
-- «entschieden» setzt in der Entscheidungsliste nur das Projektteam, mit Datum, Entscheider und Entscheidung; die KI und der Assistent schlagen nur vor. Was dort entschieden ist, steht im Projektwissen als beschlossen.
+- «entschieden» setzen darf in der Entscheidungsliste nur das Projektteam, mit Datum, Entscheider und Entscheidung; die KI und der Assistent schlagen nur vor. Was dort entschieden ist, steht im Projektwissen als beschlossen.
 - Die Fristen der Listen prüft «Fristen mit dem Terminplan prüfen».
 
 ## Die KI der Liste

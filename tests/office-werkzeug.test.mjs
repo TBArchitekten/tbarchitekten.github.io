@@ -27,7 +27,7 @@ test('Nur eigene Werkzeugseiten öffnen im Rahmen, mit Abfrage und Sprungmarke',
     ['../planner-lph3-hilfe.html#L3.A1.01','planner-lph3-hilfe.html#L3.A1.01'],
     ['../planner-lph5-hilfe.html#L5.A2.PRF-03','planner-lph5-hilfe.html#L5.A2.PRF-03'],
   ])assert.equal(ziel(href),erwartet,href);
-  for(const href of ['../index.html','../','./','../app/','../muster-planner.html','../muster-planner-lph67.html','../muster-planner-lph5.html','../oauth-consent.html','../shared/x.html',
+  for(const href of ['../index.html','../','./','../app/','../muster-planner.html','../muster-planner-lph67.html','../muster-planner-lph5.html','../muster-planner-lph2.html','../oauth-consent.html','../shared/x.html',
     'https://example.org/terminplan.html','//example.org/terminplan.html','///example.org/terminplan.html','javascript:alert(1)',
     'data:text/html,x','../vorlagen/terminplan.html','../TERMINPLAN.html'])
     assert.equal(ziel(href),null,href);
@@ -37,7 +37,7 @@ test('Jede Werkzeugseite im Wurzelverzeichnis steht in der Liste; Anmeldung, App
   const js=read('app/office-werkzeug.js');
   const liste=new Set([...js.match(/const SEITEN=new Set\(\[([^\]]+)\]\)/)[1].matchAll(/'([^']+)'/g)].map(m=>m[1]));
   const seiten=readdirSync(new URL('../',import.meta.url)).filter(f=>f.endsWith('.html'));
-  const keine=new Set(['index.html','muster-planner.html','muster-planner-lph67.html','muster-planner-lph5.html','oauth-consent.html']);
+  const keine=new Set(['index.html','muster-planner.html','muster-planner-lph67.html','muster-planner-lph5.html','muster-planner-lph2.html','oauth-consent.html']);
   assert.deepEqual([...liste].sort(),seiten.filter(f=>!keine.has(f)).sort());
 });
 
@@ -71,8 +71,8 @@ test('Einbindung: Bereich «werkzeug» mit Rahmen, Seitenleiste markiert «Tools
   assert.match(app,/const WINDOW_SECTIONS=\[[^\]]*'plans','werkzeug',/);
   assert.match(app,/\['projects','plans','werkzeug'\]\.includes\(name\)&&x\.dataset\.nav==='tools'/);
   assert.match(app,/if\(name==='werkzeug'\)whenLoaded\(\(\)=>\{if\(state\.screen==='werkzeug'\)window\.TBA_OFFICE_WERKZEUG\?\.zeigen\?\.\(\)\}\);/);
-  assert.ok(index.indexOf('./office-projects.js?v=office77')<index.indexOf('./office-werkzeug.js?v=6'));
-  for(const v of ['./shell.js?v=office86','./app.js?v=office91','./office.css?v=office55'])assert.ok(index.includes(v),v);
+  assert.ok(index.indexOf('./office-projects.js?v=office78')<index.indexOf('./office-werkzeug.js?v=7'));
+  for(const v of ['./shell.js?v=office87','./app.js?v=office91','./office.css?v=office56'])assert.ok(index.includes(v),v);
 });
 
 test('Werkzeugkarten und der neue Terminplan öffnen über das Modul; ohne Modul wie bisher',()=>{
@@ -83,8 +83,10 @@ test('Werkzeugkarten und der neue Terminplan öffnen über das Modul; ohne Modul
   // Ebenso der Muster-Planner LPH 6 und 7 (19.12.2026) über muster-planner-lph67.html und LPH 5 (20.12.2026) über muster-planner-lph5.html.
   const MUSTER67="document.getElementById('officeToolsMusterPlannerVergabe')?.addEventListener('click',()=>{window.location.href='../muster-planner-lph67.html'});";
   const MUSTER5="document.getElementById('officeToolsMusterPlannerLPH5')?.addEventListener('click',()=>{window.location.href='../muster-planner-lph5.html'});";
-  assert.ok(p.includes(MUSTER));assert.ok(p.includes(MUSTER67));assert.ok(p.includes(MUSTER5));
-  assert.doesNotMatch(p.replace(MUSTER,'').replace(MUSTER67,'').replace(MUSTER5,''),/window\.location\.(href=|assign\()'\.\.\//,'kein Sprung mehr aus der App');
+  // Und LPH 1 und 2 (22.12.2026) über muster-planner-lph2.html.
+  const MUSTER2="document.getElementById('officeToolsMusterPlannerLPH2')?.addEventListener('click',()=>{window.location.href='../muster-planner-lph2.html'});";
+  assert.ok(p.includes(MUSTER));assert.ok(p.includes(MUSTER67));assert.ok(p.includes(MUSTER5));assert.ok(p.includes(MUSTER2));
+  assert.doesNotMatch(p.replace(MUSTER,'').replace(MUSTER67,'').replace(MUSTER5,'').replace(MUSTER2,''),/window\.location\.(href=|assign\()'\.\.\//,'kein Sprung mehr aus der App');
   assert.match(p,/function werkzeugOeffnen\(href\)\{\n  const werkzeug=window\.TBA_OFFICE_WERKZEUG;\n  if\(werkzeug\)void werkzeug\.oeffnen\(href\);else window\.location\.href=href;\n\}/);
   for(const [id,seite] of [['officeToolsStart','projektdokumente.html'],['officeToolsKosten','kostenberechnung.html'],['officeToolsKostenvergleich','kostenvergleich.html'],
     ['officeToolsControlling','controlling.html'],['officeToolsProdukte','produktbibliothek.html'],['officeToolsHersteller','herstellerkatalog.html'],

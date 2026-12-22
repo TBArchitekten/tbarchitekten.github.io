@@ -51,10 +51,10 @@ test('Derselbe Punkt in neuer Fassung ja, ein an einen anderen Punkt weitergegeb
 test('Bibliothek: gültig nur als LPH 3 mit Aufgaben; jeder Code einmal und passend zur Aufgabe', () => {
   assert.equal(ma.bibliothekGueltig(BIB), true);
   assert.equal(ma.bibliothekGueltig(MINI), true);
-  for (const kaputt of [null, {}, {phase: 'LPH2', buckets: MINI.buckets}, {phase: 'LPH3', buckets: []}, {phase: 'LPH3', buckets: [{tasks: []}]}])
+  for (const kaputt of [null, {}, {phase: 'LPH4', buckets: MINI.buckets}, {phase: 'LPH3', buckets: []}, {phase: 'LPH3', buckets: [{tasks: []}]}])
     assert.equal(ma.bibliothekGueltig(kaputt), false);
-  // Seit 21.12.2026 auch LPH 5 und LPH 6 und 7; mit Phase nur genau diese.
-  for (const [datei, phase] of [['app/data/muster-planner-lph5-v0.1.json', 'LPH5'], ['app/data/muster-planner-lph67-v0.1.json', 'LPH6']]) {
+  // Seit 21.12.2026 auch LPH 5 und LPH 6 und 7, seit 22.12.2026 LPH 1 und 2; mit Phase nur genau diese.
+  for (const [datei, phase] of [['app/data/muster-planner-lph2-v0.1.json', 'LPH2'], ['app/data/muster-planner-lph5-v0.1.json', 'LPH5'], ['app/data/muster-planner-lph67-v0.1.json', 'LPH6']]) {
     const b = JSON.parse(read(datei));
     assert.equal(ma.bibliothekGueltig(b), true, datei);
     assert.equal(ma.bibliothekGueltig(b, phase), true);
@@ -66,7 +66,7 @@ test('Bibliothek: gültig nur als LPH 3 mit Aufgaben; jeder Code einmal und pass
       for (const c of x.checkCodes || []) { assert.ok(!g.has(c), 'doppelter Code ' + c); g.add(c); }
     }
   }
-  assert.deepEqual(ma.QUELLEN, {LPH3: 'lph3-aufgabenbibliothek', LPH5: 'lph5-aufgabenbibliothek', LPH6: 'lph67-aufgabenbibliothek'});
+  assert.deepEqual(ma.QUELLEN, {LPH2: 'lph2-aufgabenbibliothek', LPH3: 'lph3-aufgabenbibliothek', LPH5: 'lph5-aufgabenbibliothek', LPH6: 'lph67-aufgabenbibliothek'});
   // Der Abgleich ordnet über den Code zu: doppelte Codes oder Codes ohne Text dürfen in der Bibliothek nicht vorkommen.
   const gesehen = new Set();
   for (const b of BIB.buckets) for (const t of b.tasks) {
@@ -134,7 +134,7 @@ test('Funktion: eigenes Geheimnis vor allen Daten, Bibliothek wie ausgeliefert o
   assert.ok(f.indexOf('geheimnisPasst(') < f.indexOf('office_projects'), 'erst das Geheimnis, dann die Daten');
   // Seit 21.12.2026 die drei Bibliotheken des Planners (dieselben Dateien wie in app/work.js).
   const work = read('app/work.js');
-  for (const [phase, datei] of [['LPH3', 'muster-planner-lph3-v0.3.json'], ['LPH5', 'muster-planner-lph5-v0.1.json'], ['LPH6', 'muster-planner-lph67-v0.1.json']]) {
+  for (const [phase, datei] of [['LPH2', 'muster-planner-lph2-v0.1.json'], ['LPH3', 'muster-planner-lph3-v0.3.json'], ['LPH5', 'muster-planner-lph5-v0.1.json'], ['LPH6', 'muster-planner-lph67-v0.1.json']]) {
     assert.match(f, new RegExp(phase + ': "https://tbarchitekten\\.github\\.io/app/data/' + datei.replace(/\./g, '\\.') + '"'), phase);
     assert.ok(work.includes("daten:'./data/" + datei), datei + ' ist die Datei des Planners');
   }

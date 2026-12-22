@@ -14,8 +14,10 @@ test('Phasen, Namen und die Phase, in der das Projekt steht',()=>{
   assert.equal(PW.phaseName('LPH4'),'LPH 4 Genehmigungsplanung');
   assert.equal(PW.naechste('LPH3'),'LPH4');assert.equal(PW.naechste('LPH9'),'');
   assert.equal(PW.codeVorsatz('LPH3'),'L3.');assert.equal(PW.codeVorsatz('LPH5'),'L5.');
-  // Aufgabenbibliotheken (20.12.2026): LPH 3, LPH 5 und das gemeinsame Muster LPH 6 und 7 (in Work «LPH6»).
-  assert.deepEqual(PW.MIT_BIBLIOTHEK,['LPH3','LPH5','LPH6','LPH7']);
+  // Aufgabenbibliotheken (20.12.2026): LPH 3, LPH 5 und das gemeinsame Muster LPH 6 und 7 (in Work «LPH6»); seit
+  // 22.12.2026 LPH 1 und 2 als ein Paket («LPH2»).
+  assert.deepEqual(PW.MIT_BIBLIOTHEK,['LPH1','LPH2','LPH3','LPH5','LPH6','LPH7']);
+  assert.deepEqual(['LPH1','LPH2'].map(PW.musterVon),['LPH2','LPH2']);
   assert.deepEqual(['LPH3','LPH4','LPH5','LPH6','LPH7','LPH8'].map(PW.musterVon),['LPH3','','LPH5','LPH6','LPH6','']);
   assert.equal(PW.aktuellePhase([{phase:'LPH2',updated_at:'2026-10-01'},{phase:'LPH3',updated_at:'2026-11-20'},{phase:'LPH5',updated_at:'2026-12-01',is_archived:true},{phase:'Muster',updated_at:'2027-01-01'}]),'LPH3');
   assert.equal(PW.aktuellePhase([]),'');
@@ -113,7 +115,7 @@ test('Beiträge fürs Projektwissen und Aufgaben für den Planner',()=>{
 
 test('Seite und Panorama: Ablauf eingebunden, Werkzeuge öffnen als Reiter',()=>{
   const html=read('projektdokumente.html'),js=read('projektdokumente.js'),work=read('app/work.js');
-  assert.ok(html.indexOf('phasenwechsel-kern.js?v=office3')>0&&html.indexOf('phasenwechsel-kern.js?v=')<html.indexOf('projektdokumente.js?v='));
+  assert.ok(html.indexOf('phasenwechsel-kern.js?v=office4')>0&&html.indexOf('phasenwechsel-kern.js?v=')<html.indexOf('projektdokumente.js?v='));
   assert.match(js,/else if\(ui\.ansicht==='phasenwechsel'\)renderPhasenwechsel\(\);/);
   assert.match(js,/if\(p\.get\('ablauf'\)==='phasenwechsel'&&PW\)\{history\.replaceState\(null,'',url\(\{projekt:pid\}\)\);phasenwechselDialog\(\)\}/);
   assert.match(js,/window\.parent\.postMessage\(\{tbaOfficeTool:'oeffnen',kind:el\.dataset\.kind,id:el\.dataset\.id\|\|null\},location\.origin\)/);
@@ -123,5 +125,5 @@ test('Seite und Panorama: Ablauf eingebunden, Werkzeuge öffnen als Reiter',()=>
   for(const m of PW.MIT_BIBLIOTHEK.map(PW.musterVon))assert.match(work,new RegExp('\\n  '+m+':\\{titel:'),m+' in MUSTER_PLANNER');
   assert.match(work,/function onToolOeffnen\(e\)\{\n if\(e\.origin!==location\.origin\|\|e\.data\?\.tbaOfficeTool!=='oeffnen'\|\|!isToolView\(e\.data\.kind\)\)return;/);
   assert.match(work,/if\(!\$\$\('#workToolHost \[data-work-tool-pane\] iframe'\)\.some\(f=>f\.contentWindow===e\.source\)\)return;/);
-  assert.match(read('app/index.html'),/\.\/work\.js\?v=office95/);
+  assert.match(read('app/index.html'),/\.\/work\.js\?v=office96/);
 });

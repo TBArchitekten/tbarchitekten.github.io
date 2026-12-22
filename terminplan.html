@@ -1008,7 +1008,7 @@ html.tp-pages #tpInsights{display:none!important}
     const title=[project.projectNumber,project.projectName].filter(Boolean).join(' · ')||meta.title||project.name||'Terminplan';
     const bauzeit=project.planArt==='bauzeitenplan'||(project.phase||meta.phase)==='LPH8';
     const vergabe=project.planArt==='vergabeterminplan'||(project.phase||meta.phase)==='LPH6';
-    const phase=bauzeit?'Bauzeitenplan':vergabe?'Vergabeterminplan':(project.phase||meta.phase||'');
+    const phaseCode=project.phase||meta.phase||'',phase=bauzeit?'Bauzeitenplan':vergabe?'Vergabeterminplan':phaseCode==='LPH2'?'LPH 1 und 2':phaseCode;
     // Als Reiter in Work steht das Projekt schon darüber: hier nur die Phase.
     $('#officePlanLabel').textContent=IN_WORK&&phase?phase:[title,phase].filter(Boolean).join(' · ');
     $('#officeMode').textContent=TEMPLATE_ID?'Muster · nur Ansicht':(canEdit?'Bearbeitung':'nur Ansicht');
@@ -1023,7 +1023,7 @@ html.tp-pages #tpInsights{display:none!important}
       ?'Office Muster · unveränderliche Vorlage'
       :bauzeit?'Vergabe, Bemusterung und Lieferzeiten · Rohbau · Gebäudehülle · Technik · Innenausbau · Außenanlagen · Übergabe'
       :vergabe?'Vorbereitung der Vergabe (LPH 6) · Mitwirkung bei der Vergabe (LPH 7) · Vergabeeinheiten nach dem Bauzeitenplan'
-      :(phase==='LPH5'?'Ausführungsplanung · Koordination Fachplanung · Planläufe · Dokumentation':'Entwurfsplanung · Koordination Fachplanung · Kostenberechnung · Abschluss');
+      :(phaseCode==='LPH2'?'Grundlagenermittlung · Konzept und Varianten · Vorentwurf · Kostenschätzung · Schlusspräsentation':phase==='LPH5'?'Ausführungsplanung · Koordination Fachplanung · Planläufe · Dokumentation':'Entwurfsplanung · Koordination Fachplanung · Kostenberechnung · Abschluss');
   }
 
   function setSaveStatus(message){
@@ -1217,7 +1217,7 @@ html.tp-pages #tpInsights{display:none!important}
       // Projekt und speichert sie mit der nächsten Änderung; ohne Änderung wird nichts geschrieben.
       const p=data?.project;
       if(p&&liveProject?.number&&liveProject?.name&&(p.projectNumber!==liveProject.number||p.projectName!==liveProject.name)){
-        const phaseText=String(p.phase||row.phase||'').replace(/^LPH\s*/,'LPH ');
+        const phaseText=(p.phase||row.phase)==='LPH2'?'LPH 1 und 2':String(p.phase||row.phase||'').replace(/^LPH\s*/,'LPH ');
         data.project={...p,projectNumber:liveProject.number,projectName:liveProject.name,
           name:liveProject.number+' '+liveProject.name+(phaseText?' · '+phaseText:'')};
       }

@@ -99,7 +99,9 @@
     }
     return {dates:[...dates].sort(),invalid};
   }
-  function cloneStateForProject(templateState,{start,number,name,phase,version,today,fachplanerAlreadyCommissioned=false,includePostIssueLPH5=false,extraNonWorkingDates=[]}){
+  // Wie eine Phase im Office heißt: LPH 1 und 2 sind ein Paket unter «LPH2» (22.12.2026), LPH 6 und 7 unter «LPH6».
+  function phasenName(phase){const p=String(phase||'');return p==='LPH2'?'LPH 1 und 2':p==='LPH6'?'LPH 6 und 7':p.replace(/^LPH\s*/,'LPH ')}
+  function cloneStateForProject(templateState,{start,number,name,phase,version,today,fachplanerAlreadyCommissioned=false,includePostIssueLPH5=false,arbeitsmodell=false,zieltermin=null,extraNonWorkingDates=[]}){
     if(!validDateKey(start)||isWeekend(parseDate(start)))throw Error('Bitte gültigen Werktag eingeben.');
     const state=JSON.parse(JSON.stringify(templateState));
     const templateBase=state.project.start;
@@ -109,7 +111,7 @@
     if(blocked.has(start))throw Error('Projektstart liegt auf einem Feiertag oder arbeitsfreien Tag.');
     const at=workdayDatesFrom(start,blocked);
     state.project={...state.project,
-      name:number+' '+name+' · '+phase.replace('LPH','LPH '),
+      name:number+' '+name+' · '+(phase==='LPH2'?phasenName(phase):phase.replace('LPH','LPH ')),
       projectNumber:number,projectName:name,phase,templateVersion:version,start,
       standDate:today,standLabel:'Projektstart',
       calendar:{...(state.project.calendar||{}),region:'DE-BY',nonWorkingDates:[...blocked].sort()}};
@@ -123,9 +125,12 @@
       };
       state.tasks=(state.tasks||[]).filter(t=>
         (!skip||t.planningCondition!=='commissioning_pending')&&
-        (phase!=='LPH5'||includePostIssueLPH5||t.planningCondition!=='post_issue_optional')
+        (phase!=='LPH5'||includePostIssueLPH5||t.planningCondition!=='post_issue_optional')&&
+        (phase!=='LPH2'||arbeitsmodell||t.planningCondition!=='arbeitsmodell')
       );
       const byId=new Map(state.tasks.map(t=>[t.id,t]));
+      // LPH 1 und 2 (22.12.2026): ohne Arbeitsmodell entfällt auch der Bezug darauf.
+      if(phase==='LPH2')for(const t of state.tasks)t.dependencies=(t.dependencies||[]).filter(d=>byId.has(d.pred));
       if(skip){
         const gate=byId.get('t053');
         if(gate){
@@ -134,7 +139,7 @@
           gate.pred='t002';gate.rel='AA';
         }
       }
-      const scheduled=new Map(),visiting=new Set();
+      const scheduled=new Map(),visiting=new Set(),order=[];
       function visit(id){
         if(scheduled.has(id))return scheduled.get(id);
         if(visiting.has(id))throw Error('Zyklische Terminplan-Verknüpfung');
@@ -159,8 +164,22 @@
         scheduled.set(id,dates);visiting.delete(id);order.push(id);
         return dates;
       }
-      const order=[];
-      for(const task of state.tasks)visit(task.id);
+      const rechnen=()=>{scheduled.clear();visiting.clear();order.length=0;for(const task of state.tasks)visit(task.id)};
+      rechnen();
+      // Zugesagtes Datum (LPH 1 und 2, 22.12.2026; «nos prometen el LPH 2 en 6 a 8 semanas»): die Dauern mit Spanne (minAT,
+      // maxAT) passen sich so an, dass der Zielmeilenstein auf dem Datum liegt; unter die Mindestdauer geht keine. Reicht es
+      // nicht, bleibt der kürzeste Plan, und project.zieltermin sagt, wann er frühestens endet.
+      const ziel=byId.get(state.project.zielMeilensteinId);
+      if(ziel&&validDateKey(zieltermin)&&zieltermin>start){
+        let tag=0;while(tag<520&&at(tag+1)<=zieltermin)tag++;
+        const basis=new Map(state.tasks.map(t=>[t.id,t.durationAT]));
+        const stelle=f=>{for(const t of state.tasks)if(Number.isInteger(t.minAT)&&Number.isInteger(t.maxAT)){
+          const std=basis.get(t.id);t.durationAT=Math.round(f<0?std+f*(std-t.minAT):std+f*(t.maxAT-std))}rechnen();return scheduled.get(ziel.id).end};
+        let ende=0,f=20;for(;f>=-20;f--){ende=stelle(f/20);if(ende<=tag)break}
+        const erreichbar=ende<=tag;
+        if(erreichbar){ziel.earliestOffsetAT=tag;rechnen()}
+        state.project.zieltermin={datum:zieltermin,erreichbar,...(erreichbar?{puffer:tag-ende}:{fruehestens:at(ende)})};
+      }
       // «So spät wie möglich» (Bauzeitenplan, 08.12.2026): Entscheidungen der Bauherrschaft, Vergabe und Lieferzeiten
       // (alap) liegen so spät, wie ihre Nachfolger es erlauben, nie früher als vorwärts gerechnet. So steht bei einer
       // Entscheidung der Tag, bis zu dem sie fallen muss. Ohne alap bleibt alles wie bisher.
@@ -321,7 +340,7 @@
   }
 
   return {iso,parseDate,isWeekend,nextWorkday,addWorkdays,workdayOffset,formatDate,esc,todayKey,
-    cloneStateForProject,parseNonWorkingDates,bavarianHolidays,projectHolidayDates,validDateKey,passwordProblem,ROLE_LABELS,canLead,adminErrorText,authErrorText,
+    cloneStateForProject,phasenName,parseNonWorkingDates,bavarianHolidays,projectHolidayDates,validDateKey,passwordProblem,ROLE_LABELS,canLead,adminErrorText,authErrorText,
     initials,nextMilestone,viewFromHash,hashFor,
     WEEKDAYS,MONTHS,addDays,mondayOf,weekDays,monthGrid,isoWeek,weekTitle,monthTitle,shiftAnchor,
     mineForCalendar,tasksOnDay,overdueTasks,dueLabel,canEditTask,canDeleteTask,canEditBucket,nextPosition,checklistProgress,taskErrorText};
