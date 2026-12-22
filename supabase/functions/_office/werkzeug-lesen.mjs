@@ -57,13 +57,15 @@ export async function projektStand(sb, projekt) {
     machbarkeit: mb[0] ? machbarkeitKurz(mb[0]) : null
   });
 }
-// Die jüngste Machbarkeit: was festgesetzt und bestätigt ist, und die Varianten mit ihren Zahlen (wie im Werkzeug, gerundet).
+// Die jüngste Machbarkeit: der Ort, was festgesetzt ist (Gelesenes zählt, Entferntes nicht), was in der Umgebung auffällt, und die
+// Varianten mit ihren Zahlen (wie im Werkzeug, gerundet).
 export function machbarkeitKurz(r) {
   const st = r?.state || {}, name = new Map((Array.isArray(st.flaechen) ? st.flaechen : []).map(f => [f.id, f.name])), rund = n => Number.isFinite(n) ? Math.round(n / 5) * 5 : null, liste = x => Array.isArray(x) ? x : [];
   const haus = h => kompakt({ name: s(h?.name, 60), masse: [h?.l, h?.b].every(Number.isFinite) ? h.l.toFixed(1) + ' × ' + h.b.toFixed(1) + ' m' : '', dach: s(h?.dach?.form, 12) + (h?.dach?.form === 'flach' ? '' : ' ' + s(h?.dach?.neigung, 6) + '°'), traufe: h?.traufe });
-  return kompakt({ titel: s(r.titel, 160), geaendert_am: tag(r.updated_at),
-    festgesetzt: liste(st.festsetzungen).filter(f => f?.stand === 'bestaetigt').slice(0, 20).map(f => s([f.art, f.gilt && f.gilt !== 'alle' ? name.get(f.gilt) : '', f.wert, f.quelle?.ziffer && 'Ziffer ' + f.quelle.ziffer].filter(Boolean).join(' '), 200)),
-    noch_nicht_bestaetigt: liste(st.festsetzungen).filter(f => f?.stand === 'offen').length || null,
+  return kompakt({ titel: s(r.titel, 160), geaendert_am: tag(r.updated_at), ort: s([st.ort?.text, liste(st.ort?.flst).map(x => x?.nr).filter(Boolean).slice(0, 6).join(', ')].filter(Boolean).join(', Flurstück '), 200),
+    festgesetzt: liste(st.festsetzungen).filter(f => f && f.stand !== 'verworfen' && f.gilt !== '?').slice(0, 30).map(f => s([f.art, f.gilt && f.gilt !== 'alle' ? name.get(f.gilt) : '', f.wert, f.quelle?.ziffer && 'Ziffer ' + f.quelle.ziffer].filter(Boolean).join(' '), 200)),
+    zu_pruefen: liste(st.festsetzungen).filter(f => f && f.stand !== 'verworfen' && f.stand !== 'bestaetigt' && (f.gilt === '?' || f.andere)).length || null,
+    umgebung: liste(st.umgebung?.punkte).filter(p => p?.stand === 'achtung').slice(0, 8).map(p => s([p.titel, p.satz].filter(Boolean).join(': '), 260)),
     vorschlaege: liste(st.ergebnis?.vorschlaege).slice(0, 5).map((v, i) => kompakt({ nr: i + 1, bgf_m2: rund(v?.k?.bgf), anteil_der_groessten: Number.isFinite(v?.anteil) ? Math.round(v.anteil * 100) + ' %' : '', verbauung_grad: Number.isFinite(v?.k?.verbauung) ? Math.round(v.k.verbauung) : null, haeuser: liste(v?.haeuser).map(haus) })),
     behalten: liste(st.varianten).slice(0, 8).map(v => kompakt({ name: s(v?.name, 80), haeuser: liste(v?.haeuser).map(haus) })), empfehlung: s(st.blatt?.text, 600) });
 }

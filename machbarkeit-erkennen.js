@@ -185,6 +185,27 @@ function planWert({data,width:w,height:h}){
 }
 // Im Arbeiter des Browsers: dieselbe Rechnung, ohne die Seite anzuhalten.
 if(typeof WorkerGlobalScope!=='undefined'&&root instanceof WorkerGlobalScope)root.onmessage=e=>{const d=e.data||{};try{root.postMessage({nr:d.nr,ergebnis:d.was==='fuelle'?fuelle(d.bild,d.x,d.y,d.opt):erkenne(d.bild,d.opt)})}catch(x){root.postMessage({nr:d.nr,fehler:String(x?.message||x)})}};
-const api={farbe,klassen,teile,umriss,huelle,rechteck,vereinfache,kantenEcken,flaeche,ausgleich,glatt,erkenne,fuelle,planWert,dehne,schliesse,oeffne,KLASSEN:{BLAU,WARM,GELB,GRUEN,GRAU,BAUM}};
+// ---------- Den Plan auf das Kataster legen ----------
+/* Der Bebauungsplan zeigt die Nachbarhäuser, das Kataster auch: Passen Abstände und Größen zusammen, ist klar, wo der Plan liegt. Erst je
+   zwei Häuser als Anker, dann alle Umrisse Punkt für Punkt; was sich seither geändert hat, fällt dabei heraus.
+   plan, kataster: Vielecke in Metern. Gibt {faktor, dreh (Grad), schieb:[x,y], treffer, von, rest (m, mittlere Abweichung)} oder null. */
+function passeEin(plan,kataster,{dreh=null}={}){
+  const F=p=>{let f=0,x=0,y=0;for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length],k=a[0]*b[1]-b[0]*a[1];f+=k;x+=(a[0]+b[0])*k;y+=(a[1]+b[1])*k}return Math.abs(f)<1e-9?null:{p,f:Math.abs(f)/2,c:[x/(3*f),y/(3*f)]}},A=plan.map(F).filter(x=>x&&x.f>25).sort((a,b)=>b.f-a.f).slice(0,14),B=kataster.map(F).filter(x=>x&&x.f>20);if(A.length<3||B.length<3)return null;
+  const passt=(a,b)=>b.f/a.f>.55&&b.f/a.f<1.8,D=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]),W=(a,b)=>Math.atan2(b[1]-a[1],b[0]-a[0]),lege=(t,q)=>{const c=Math.cos(t.w)*t.k,s=Math.sin(t.w)*t.k;return [c*q[0]-s*q[1]+t.x,s*q[0]+c*q[1]+t.y]};
+  let best=null;const werte=t=>{let n=0,r=0;for(const a of A){const c=lege(t,a.c);let d=9;for(const b of B)if(passt(a,b)){const x=D(c,b.c);if(x<d)d=x}if(d<2.2){n++;r+=d}}return {n,r:n?r/n:9}};
+  for(let i=0;i<Math.min(9,A.length);i++)for(let k=i+1;k<Math.min(9,A.length);k++){const d=D(A[i].c,A[k].c);if(d<14)continue;const wa=W(A[i].c,A[k].c);
+    for(const b of B)if(passt(A[i],b))for(const e of B){if(e===b||!passt(A[k],e))continue;const q=D(b.c,e.c);if(Math.abs(q-d)>1.2+.015*d)continue;const w=W(b.c,e.c)-wa;if(dreh!==null){const u=Math.abs(((w-dreh*Math.PI/180)%(2*Math.PI)+3*Math.PI)%(2*Math.PI)-Math.PI);if(u>.12)continue}
+      const t={w,k:1,x:0,y:0},m=[(A[i].c[0]+A[k].c[0])/2,(A[i].c[1]+A[k].c[1])/2],l=lege(t,m);t.x=(b.c[0]+e.c[0])/2-l[0];t.y=(b.c[1]+e.c[1])/2-l[1];const g=werte(t);if(!best||g.n>best.g.n||g.n===best.g.n&&g.r<best.g.r)best={t,g}}}
+  if(!best||best.g.n<3||best.g.n<A.length*.4)return null;
+  // Fein: Punkte auf den Umrissen des Plans zum nächsten Punkt des zugehörigen Hauses, die schlechtesten dreißig Prozent zählen nicht.
+  let t=best.t,rest=9;const nah=(q,p)=>{let d=1e9,n=null;for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length],x=b[0]-a[0],y=b[1]-a[1],l=x*x+y*y||1,u=Math.max(0,Math.min(1,((q[0]-a[0])*x+(q[1]-a[1])*y)/l)),c=[a[0]+u*x,a[1]+u*y],e=D(q,c);if(e<d){d=e;n=c}}return {d,n}};
+  const pkt=A.map(a=>{const o=[];for(let i=0;i<a.p.length;i++){const p=a.p[i],q=a.p[(i+1)%a.p.length],l=D(p,q),n=Math.max(1,Math.round(l/1.5));for(let j=0;j<n;j++)o.push([p[0]+(q[0]-p[0])*(j+.5)/n,p[1]+(q[1]-p[1])*(j+.5)/n])}return o});
+  for(let r=0;r<18;r++){const paare=[];A.forEach((a,i)=>{const c=lege(t,a.c);let z=null,d=2.6;for(const b of B)if(passt(a,b)){const x=D(c,b.c);if(x<d){d=x;z=b}}if(z)for(const q of pkt[i]){const l=lege(t,q),n=nah(l,z.p);paare.push({q,n:n.n,d:n.d})}});if(paare.length<20)return null;paare.sort((a,b)=>a.d-b.d);const g=paare.slice(0,Math.ceil(paare.length*.7));rest=g[Math.floor(g.length/2)].d;
+    const n=g.length,mq=[0,0],mn=[0,0];for(const p of g){mq[0]+=p.q[0]/n;mq[1]+=p.q[1]/n;mn[0]+=p.n[0]/n;mn[1]+=p.n[1]/n}let a=0,b=0,v=0;for(const p of g){const x=p.q[0]-mq[0],y=p.q[1]-mq[1],u=p.n[0]-mn[0],w=p.n[1]-mn[1];a+=x*u+y*w;b+=x*w-y*u;v+=x*x+y*y}const k=Math.max(.97,Math.min(1.03,Math.hypot(a,b)/v)),w=Math.atan2(b,a),c=Math.cos(w)*k,s=Math.sin(w)*k;t={w,k,x:mn[0]-(c*mq[0]-s*mq[1]),y:mn[1]-(s*mq[0]+c*mq[1])}}
+  const g=werte(t);return {faktor:t.k,dreh:t.w*180/Math.PI,schieb:[t.x,t.y],treffer:g.n,von:A.length,rest};
+}
+const lege=(t,q)=>{const w=t.dreh*Math.PI/180,c=Math.cos(w)*t.faktor,s=Math.sin(w)*t.faktor;return [c*q[0]-s*q[1]+t.schieb[0],s*q[0]+c*q[1]+t.schieb[1]]};
+
+const api={passeEin,lege,farbe,klassen,teile,umriss,huelle,rechteck,vereinfache,kantenEcken,flaeche,ausgleich,glatt,erkenne,fuelle,planWert,dehne,schliesse,oeffne,KLASSEN:{BLAU,WARM,GELB,GRUEN,GRAU,BAUM}};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TBA_MB_ERKENNEN=api;
 })(typeof window!=='undefined'?window:globalThis);

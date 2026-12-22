@@ -48,7 +48,9 @@ function gelaendeAus(punkte,ersatz=0){
   const det=xx*yy-xy*xy;let b=0,c=0;if(n>2&&det>1e-3*(xx+yy)*(xx+yy)/100){b=(xz*yy-yz*xy)/det;c=(yz*xx-xz*xy)/det}else if(n>1&&xx+yy>EPS){b=xz/(xx+yy);c=yz/(xx+yy)}
   return {a:mz-b*mx-c*my,b,c,n};
 }
-const gelaendeAn=(g,x,y)=>g.a+g.b*x+g.c*y;
+// Das Gelände: das amtliche Raster, wo es eins gibt (r: {x0,y0,s,nx,ny,h0,z in cm}), sonst die Ebene durch die Höhenpunkte.
+const gelaendeAn=(g,x,y)=>g.r?rasterAn(g.r,x,y):g.a+g.b*x+g.c*y;
+function rasterAn(r,x,y){const u=klemme((x-r.x0)/r.s,0,r.nx-1.001),v=klemme((y-r.y0)/r.s,0,r.ny-1.001),i=Math.floor(u),j=Math.floor(v),a=u-i,b=v-j,z=(p,q)=>r.z[q*r.nx+p];return r.h0+((z(i,j)*(1-a)+z(i+1,j)*a)*(1-b)+(z(i,j+1)*(1-a)+z(i+1,j+1)*a)*b)/100}
 // Eine Fläche nach innen versetzt: das Baufenster, wenn kein Bebauungsplan eines nennt. Nur für einfache, nach außen gewölbte Grundstücke.
 function einruecken(p,d){
   const k=linksherum(p),n=k.length;for(let i=0;i<n;i++){const a=k[i],b=k[(i+1)%n],c=k[(i+2)%n];if((b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0])<-.5)return null}
@@ -326,13 +328,17 @@ function werten(liste,an,wichtig){
   return k=>s0.reduce((a,x)=>a+x.g*(x.mehr?(k[x.key]-x.lo):(x.hi-k[x.key]))/(x.hi-x.lo),0)/sum;
 }
 function paretolinie(liste,an){if(an.length<2)return [...liste].sort((a,b)=>(an[0]?.mehr===false?1:-1)*((a.k[an[0]?.key]||0)-(b.k[an[0]?.key]||0))).slice(0,1);const s1=[...liste].sort((a,b)=>(an[0].mehr?1:-1)*(b.k[an[0].key]-a.k[an[0].key])),out=[];for(const x of s1){if(out.some(y=>besser(y.k,x.k,an)))continue;out.push(x)}return out}
-/* Fünf Vorschläge: die beste mit mindestens 100, 95, 90, 85 und 80 % der größten Fläche, nach dem, was sonst noch zählt. */
+// Sieht man den Unterschied? Zwei Varianten, die sich nur um Zentimeter unterscheiden, sind für die Entscheidung eine.
+const aehnlich=(a,b)=>a.haeuser.every((h0,i)=>{const h=laengs(h0),q=laengs(b.haeuser[i]),n=x=>Math.round((x.traufe-x.eg)/x.hoehe),w=Math.abs(((h.dreh-q.dreh)%180+180)%180);return Math.abs(h.l-q.l)<1.6&&Math.abs(h.b-q.b)<1.6&&(w<10||w>170)&&h.dach.form===q.dach.form&&(h.dach.form==='flach'||h.dach.first===q.dach.first&&Math.abs(h.dach.neigung-q.dach.neigung)<9)&&n(h)===n(q)&&!!h.anbau===!!q.anbau&&Math.hypot(h.x-q.x,h.y-q.y)<2.6});
+/* Fünf Vorschläge: die beste mit mindestens 100, 95, 90, 85 und 80 % der größten Fläche, nach dem, was sonst noch zählt, und jede sichtbar
+   anders als die vorigen. Bleiben so weniger als drei, füllen ähnliche auf. */
 const gleich=(a,b)=>a.haeuser.every((h,i)=>{const q=b.haeuser[i];return Math.abs(h.l-q.l)<.3&&Math.abs(h.b-q.b)<.3&&h.dach.first===q.dach.first&&h.dach.form===q.dach.form&&Math.abs(h.dach.neigung-q.dach.neigung)<.1&&Math.abs(h.x-q.x)+Math.abs(h.y-q.y)<1&&!!h.anbau===!!q.anbau});
 function vorschlaege(liste,an,wichtig,stufen=[1,.95,.9,.85,.8]){
   if(!liste.length)return [];const max=Math.max(...liste.map(x=>x.k.bgf)),rest=an.filter(x=>x.key!=='bgf'),out=[];
   if(!rest.length)return [liste.reduce((a,b)=>b.k.bgf>a.k.bgf?b:a)].map(x=>({...x,anteil:1}));
   const mass=werten(liste,rest,wichtig);
-  for(const st of stufen){const l=liste.filter(x=>x.k.bgf>=max*st-.5&&!out.some(y=>gleich(y,x)));if(!l.length)continue;const b=l.reduce((a,x)=>{const d=mass(x.k)-mass(a.k);return d>1e-9||Math.abs(d)<=1e-9&&x.k.bgf>a.k.bgf?x:a});out.push({...b,anteil:b.k.bgf/max})}
+  const nimm=(st,wie)=>{const l=liste.filter(x=>x.k.bgf>=max*st-.5&&!out.some(y=>wie(y,x)));if(!l.length)return;const b=l.reduce((a,x)=>{const d=mass(x.k)-mass(a.k);return d>1e-9||Math.abs(d)<=1e-9&&x.k.bgf>a.k.bgf?x:a});out.push({...b,anteil:b.k.bgf/max})};
+  for(const st of stufen)nimm(st,aehnlich);for(const st of stufen)if(out.length<3)nimm(st,gleich);
   return out.sort((a,b)=>b.k.bgf-a.k.bgf);
 }
 function suche(feld,r,v,o={}){const g=sucheSchritte(feld,r,v,o);let x=g.next();while(!x.done){o.fortschritt?.(x.value.anteil);x=g.next()}return x.value}
@@ -348,56 +354,97 @@ function laengs(h){if(h.l>=h.b-EPS)return h;return {...h,l:h.b,b:h.l,dreh:h.dreh
 // ---------- Festsetzungen ----------
 const ARTEN=Object.freeze([
   ['nutzung','Art der Nutzung'],['grz','GRZ'],['gfz','GFZ'],['vollgeschosse','Vollgeschosse'],['th','Traufhöhe'],['gh','Gebäudehöhe'],['bauweise','Bauweise'],['haustyp','Hausform'],['wohnungen','Wohnungen je Haus'],['dachform','Dachform'],['neigung','Dachneigung'],['anbau','Vorbauten'],['abstand','Abstandsflächen'],
-  ['stellplaetze','Stellplätze'],['tiefgarage','Tiefgarage'],['nebenanlagen','Nebenanlagen'],['gruen','Grün und Bäume'],['gestaltung','Gestaltung'],['wasser','Regenwasser'],['laerm','Lärm'],['rechte','Geh-, Fahr- und Leitungsrechte'],['sonstiges','Sonstiges']
+  ['firstrichtung','Firstrichtung'],['grundstueck','Größe des Grundstücks'],['stellplaetze','Stellplätze'],['tiefgarage','Tiefgarage'],['nebenanlagen','Nebenanlagen'],['gruen','Grün und Bäume'],['gestaltung','Gestaltung'],['wasser','Regenwasser'],['laerm','Lärm'],['rechte','Geh-, Fahr- und Leitungsrechte'],['sonstiges','Sonstiges']
 ]);
 const ART=new Map(ARTEN),RECHNET=Object.freeze(['nutzung','grz','gfz','vollgeschosse','th','gh','wohnungen','dachform','neigung','anbau']);
 const nutzungAus=t=>(/\b(WA|WR|WB|WS|MI|MD|MDW|MU|MK|GE|GI|SO)\b/.exec(s(t))||[])[1]||(/allgemeines wohngebiet/i.test(t)?'WA':/reines wohngebiet/i.test(t)?'WR':/mischgebiet/i.test(t)?'MI':/urbanes gebiet/i.test(t)?'MU':/kerngebiet/i.test(t)?'MK':/gewerbegebiet/i.test(t)?'GE':'');
 const dachAus=t=>[/sattel/i.test(t)&&'sattel',/walm/i.test(t)&&'walm',/flach/i.test(t)&&'flach'].filter(Boolean);
 /* Aus bestätigten Festsetzungen die Regeln; was für ein Baufenster gilt, steht dort. Offene Zeilen rechnen nie mit. */
 function regelnAus(state){
-  const g=state.grundlage||{},r={land:g.land||'BW',nutzung:'',gross:!!g.gross,nord:Number(g.nord)||0,breite:Number(g.breite)||48,blick:g.blick===null||g.blick===undefined||g.blick===''?null:Number(g.blick),licht:Number(g.licht)||2.3,wohnung:Number(g.wohnung)||95,dachform:[],neigung:null,anbau:null},je={},offen=[];
+  // Gelesenes zählt sofort (Edgar Martínez, 22.12.2026: jede Zeile einzeln bestätigen spart keine Zeit); offen heißt: das Office weiß nicht, wofür es gilt.
+  const g=state.grundlage||{},streng=(o,k,n,f)=>{if(o[k]===undefined||f.stand==='bestaetigt'&&!o['_'+k]||!o['_'+k]&&n<o[k])o[k]=n;if(f.stand==='bestaetigt')o['_'+k]=true},r={land:g.land||'BW',nutzung:'',gross:!!g.gross,nord:Number(g.nord)||0,breite:Number(g.breite)||48,blick:g.blick===null||g.blick===undefined||g.blick===''?null:Number(g.blick),licht:Number(g.licht)||2.3,wohnung:Number(g.wohnung)||95,dachform:[],neigung:null,anbau:null},je={},offen=[];
   for(const f of state.festsetzungen||[]){
-    if(f.stand==='verworfen')continue;if(f.stand!=='bestaetigt'){if(RECHNET.includes(f.art))offen.push(f);continue}
+    if(f.stand==='verworfen')continue;if(f.gilt==='?'){if(RECHNET.includes(f.art))offen.push(f);continue}
     // Höhen über einem Bezugspunkt («6,50 m über Straße») zählen ab dessen Höhe; absolute stehen in m ü. NN.
     let n=z(f.zahl??f.wert);if(n!==null&&['th','gh'].includes(f.art)&&n<100&&(z(g.bezug)??0)>=100)n+=z(g.bezug);const ziel=f.gilt&&f.gilt!=='alle'?(je[f.gilt]=je[f.gilt]||{}):null;
-    if(f.art==='nutzung')r.nutzung=nutzungAus(f.wert)||r.nutzung;else if(['grz','gfz'].includes(f.art)&&n!==null)r[f.art]=n;else if(f.art==='vollgeschosse'&&n!==null)r.vollgeschosse=n;
-    else if(f.art==='th'&&n!==null)(ziel||(je['*']=je['*']||{})).th=n;else if(f.art==='gh'&&n!==null)(ziel||(je['*']=je['*']||{})).gh=n;else if(f.art==='wohnungen'&&n!==null)(ziel||(je['*']=je['*']||{})).we=n;
+    if(f.art==='nutzung')r.nutzung=nutzungAus(f.wert)||r.nutzung;else if(['grz','gfz'].includes(f.art)&&n>0)streng(r,f.art,n,f);else if(f.art==='vollgeschosse'&&n>0)streng(r,'vollgeschosse',n,f);
+    else if(['th','gh','wohnungen'].includes(f.art)&&n>0)streng(ziel||(je['*']=je['*']||{}),f.art==='wohnungen'?'we':f.art,n,f);
     else if(f.art==='dachform')r.dachform=[...new Set([...r.dachform,...dachAus(f.wert)])];
     else if(f.art==='neigung'){const w=(s(f.wert).match(/\d+(?:[.,]\d+)?/g)||[]).map(z);if(w.length)r.neigung={min:w[0],max:w[1]??w[0]}}
     else if(f.art==='anbau'){const t=/(\d+(?:[.,]\d+)?)\s*m\b/.exec(s(f.wert)),a=/(\d+(?:[.,]\d+)?)\s*%/.exec(s(f.wert));r.anbau={tiefe:t?z(t[1]):3,anteil:a?z(a[1])/100:.5}}
   }
   return {regeln:r,je,offen};
 }
+/* Was eine Person ansehen sollte, sonst nichts: wofür ein Wert gilt, zwei verschiedene Angaben, eine Höhe, die zum Gelände nicht passt, eine
+   zweite Lesung mit anderem Ergebnis. Map: Kennung der Zeile -> Satz. */
+// Gilt für ein Baufenster, das in dieser Studie frei bleibt, oder für eine Zone darin.
+function fremd(state,f){
+  if(!f.gilt||['alle','?'].includes(f.gilt))return false;const fl=state.flaechen||[],q=fl.find(x=>x.id===f.gilt);if(!q)return false;if(q.art==='baufenster')return !!q.aus;
+  const b=fl.filter(x=>x.art==='baufenster'&&gemeinsam(q.p,x.p)>1);return b.length>0&&b.every(x=>x.aus);
+}
+function zweifel(state){
+  const out=new Map(),l=(state.festsetzungen||[]).filter(f=>f.stand!=='verworfen'&&!fremd(state,f)),zahl=f=>z(f.zahl??f.wert),je=new Map(),{feld}=feldAus(state),bez=z(state.grundlage?.bezug)??0;
+  for(const f of l){
+    if(f.stand==='bestaetigt')continue;if(f.gilt==='?'&&RECHNET.includes(f.art)){out.set(f.id,'Für welches Baufenster gilt das? '+(f.giltText?'Im Plan steht: '+f.giltText+'.':''));continue}
+    if(f.andere)out.set(f.id,'Zweimal gelesen, zwei Ergebnisse: '+s(f.wert)+' und '+f.andere+'.');
+    if(['grz','gfz','vollgeschosse','th','gh','wohnungen'].includes(f.art)){const n=zahl(f);if(n===null)continue;const k=f.art+'|'+f.gilt;(je.get(k)||je.set(k,[]).get(k)).push(f);
+      if(f.art==='grz'&&n>1||f.art==='gfz'&&n>6)out.set(f.id,'Der Wert ist ungewöhnlich hoch.');
+      if(['th','gh'].includes(f.art)){const w=n<100&&bez>=100?n+bez:n,b=feld.baufenster.filter(b=>f.gilt==='alle'||b.id===f.gilt||b.zonen.some(q=>q.id===f.gilt));if(n>=100||bez>=100)for(const x of b){const c=mitte(x.p),u=w-gelaendeAn(feld.gelaende,c[0],c[1]);if(gelaendeAn(feld.gelaende,c[0],c[1])>1&&(u<2.2||u>30)){out.set(f.id,'Passt nicht zum Gelände: '+m(u)+' m über dem Boden in '+x.name+'.');break}}else if(n>1&&n<100)out.set(f.id,'Höhe über welchem Punkt? Die Bezugshöhe des Bebauungsplans fehlt.')}
+    }
+  }
+  for(const l2 of je.values()){const w=[...new Set(l2.map(zahl))];if(w.length>1&&!l2.some(f=>f.stand==='bestaetigt'))for(const f of l2)if(!out.has(f.id))out.set(f.id,'Zwei Angaben: '+w.map(x=>nz(x)).join(' und ')+'. Gerechnet wird mit der strengeren.')}
+  return out;
+}
+// Auflagen nach Thema, und was sie bewirken: aus dem Wortlaut, wenn die Lesung es nicht sagt.
+const THEMEN=Object.freeze([['Nutzung',['nutzung']],['Größe und Höhe',['grz','gfz','vollgeschosse','th','gh','wohnungen','grundstueck']],['Bauweise',['bauweise','haustyp','abstand','anbau']],['Dach und Gestaltung',['dachform','neigung','firstrichtung','gestaltung']],['Stellplätze und Nebenanlagen',['stellplaetze','tiefgarage','nebenanlagen']],['Grün und Wasser',['gruen','wasser']],['Weiteres',['laerm','rechte','sonstiges']]]);
+const WIRKUNG=Object.freeze({verboten:'nicht erlaubt',pflicht:'Pflicht',grenze:'Grenze',erlaubt:'erlaubt',hinweis:'Hinweis'});
+const wirkungVon=f=>WIRKUNG[f.wirkung]?f.wirkung:(t=>/unzul(ä|ae)ssig|nicht (zul(ä|ae)ssig|gestattet|erlaubt)|ausgeschlossen|keine? .*zul|^keine?\b/i.test(t)?'verboten':/h(ö|oe)chstens|maximal|\bmax\b|mindestens|bis zu|≤|≥|nur innerhalb|nur in\b|\d+ ?bis ?\d+/i.test(t)||['grz','gfz','vollgeschosse','th','gh','wohnungen','neigung'].includes(f.art)?'grenze':/muss|m(ü|ue)ssen|verpflicht|ist zu|sind zu|herzustellen|zu pflanzen|anzulegen|g(ä|ae)rtnerisch/i.test(t)?'pflicht':/zul(ä|ae)ssig|erlaubt|d(ü|ue)rfen|gestattet/i.test(t)?'erlaubt':['dachform','haustyp','bauweise','nutzung','firstrichtung'].includes(f.art)?'pflicht':'hinweis')(s(f.wert)+' '+s(f.quelle?.zitat));
 /* Das Feld für die Rechnung aus den gezeichneten Flächen und dem, was je Baufenster bestätigt ist. */
 function feldAus(state){
   const {regeln,je,offen}=regelnAus(state),fl=state.flaechen||[],alle=je['*']||{},von=a=>fl.filter(f=>f.art===a&&f.p?.length>2);
   // Ein Baufenster, das in dieser Studie frei bleibt (etwa weil es jemand anderem gehört), rechnet nicht mit.
   const baufenster=von('baufenster').filter(f=>!f.aus).map((f,i)=>{const e={...alle,...(je[f.id]||{})};return {id:f.id,name:f.name||'BF '+(i+1),haus:f.haus||'',p:linksherum(f.p),th:e.th??null,gh:e.gh??null,we:e.we??null,zonen:von('zone').filter(q=>gemeinsam(q.p,f.p)>1).map(q=>({id:q.id,p:linksherum(q.p),gh:je[q.id]?.gh??z(q.gh),name:q.name})).filter(q=>q.gh!==null),ohneHoehe:von('zone').filter(q=>gemeinsam(q.p,f.p)>1&&(je[q.id]?.gh??z(q.gh))===null).length}});
   const hp=fl.filter(f=>f.art==='hoehe'&&f.p?.length===1&&z(f.z)!==null).map(f=>({x:f.p[0][0],y:f.p[0][1],z:z(f.z)}));
-  return {feld:{zusammen:!!state.grundlage?.zusammen,gelaende:hp.length?gelaendeAus(hp):gelaendeAus([],Number(state.grundlage?.gelaende)||0),grundstuecke:von('grundstueck').map(f=>linksherum(f.p)),oeffentlich:[...von('strasse'),...von('gewaesser')].map(f=>linksherum(f.p)),nachbarn:von('nachbar').map(f=>({p:linksherum(f.p),h:z(f.h)??(Number(state.grundlage?.gelaende)||0)+8})),baufenster},regeln,offen};
+  return {feld:{zusammen:!!state.grundlage?.zusammen,gelaende:hp.length?gelaendeAus(hp):state.ort?.gelaende?{a:0,b:0,c:0,n:0,r:state.ort.gelaende}:gelaendeAus([],Number(state.grundlage?.gelaende)||0),grundstuecke:von('grundstueck').map(f=>linksherum(f.p)),oeffentlich:[...von('strasse'),...von('gewaesser')].map(f=>linksherum(f.p)),nachbarn:von('nachbar').map(f=>({p:linksherum(f.p),h:z(f.h)??(Number(state.grundlage?.gelaende)||0)+8})),baufenster},regeln,offen};
 }
 // Eine Befreiung steht beim Namen: was abweicht, und um wie viel.
 const befreiungen=p=>p.filter(x=>!x.gut&&['zone','gh','th','neigung','dachform','vollgeschosse','grz','gfz','baufenster','we','anbau'].includes(x.art)).map(x=>(x.wer?x.wer+': ':'')+x.text);
 
 
 // ---------- Der Stand einer Studie ----------
-const LEER=()=>({version:1,grundlage:{land:'BY',gross:false,nord:0,breite:48.4,blick:null,gelaende:0,bezug:null,zusammen:false},bild:null,flaechen:[],festsetzungen:[],vorgaben:{eg:null,hoehe:3,gg:false,tief:15,wohnung:95,anbau:false,schritt:1,befreiung:{}},wichtig:{bgf:2,blick:0,verbauung:2,sonnig:1,frei:0,av:0},ergebnis:null,varianten:[],blatt:{zeigen:[],empfehlung:null,text:'',kosten:null,zeit:true},versatz:[0,0]});
+const LEER=()=>({version:1,grundlage:{land:'BY',gross:false,nord:0,breite:48.4,blick:null,gelaende:0,bezug:null,zusammen:false},bild:null,flaechen:[],festsetzungen:[],vorgaben:{eg:null,hoehe:3,gg:false,tief:15,wohnung:95,anbau:false,schritt:1,befreiung:{}},wichtig:{bgf:2,blick:0,verbauung:2,sonnig:1,frei:0,av:1},ergebnis:null,varianten:[],blatt:{zeigen:[],empfehlung:null,text:'',kosten:null,zeit:true},versatz:[0,0]});
 const obj=o=>o&&typeof o==='object'&&!Array.isArray(o)?o:{};
 /* Was gespeichert ist, in eine vollständige Form gebracht; Unbekanntes bleibt draußen, damit alte und kaputte Stände öffnen. */
 function normal(st){
   const l=LEER(),q=obj(st),pt=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite),id=x=>/^[\w-]{1,40}$/.test(s(x)),g={...l.grundlage,...obj(q.grundlage)};
   const flaechen=(Array.isArray(q.flaechen)?q.flaechen:[]).filter(f=>f&&id(f.id)&&s(f.art)&&Array.isArray(f.p)&&f.p.every(pt)&&(f.art==='hoehe'?f.p.length===1:f.p.length>2)).slice(0,400).map(f=>({...f,name:s(f.name).slice(0,60)}));
-  const festsetzungen=(Array.isArray(q.festsetzungen)?q.festsetzungen:[]).filter(f=>f&&id(f.id)&&ART.has(f.art)).slice(0,400).map(f=>({...f,wert:s(f.wert).slice(0,400),gilt:s(f.gilt)||'alle',stand:['offen','bestaetigt','verworfen'].includes(f.stand)?f.stand:'offen'}));
+  const festsetzungen=(Array.isArray(q.festsetzungen)?q.festsetzungen:[]).filter(f=>f&&id(f.id)&&ART.has(f.art)).slice(0,400).map(f=>({...f,wert:s(f.wert).slice(0,400),gilt:s(f.gilt)||'alle',stand:['gelesen','bestaetigt','verworfen'].includes(f.stand)?f.stand:'gelesen'}));
   const haus=h=>h&&id(h.id)&&[h.x,h.y,h.l,h.b,h.traufe,h.eg].every(Number.isFinite)&&h.l>1&&h.b>1&&DACH[h.dach?.form],varianten=(Array.isArray(q.varianten)?q.varianten:[]).filter(v=>v&&id(v.id)&&Array.isArray(v.haeuser)&&v.haeuser.length&&v.haeuser.every(haus)).slice(0,40).map(v=>({...v,name:s(v.name).slice(0,80)}));
-  return {...l,...q,version:1,grundlage:g,bild:q.bild&&id(q.bild.file_id)&&q.bild.m>0?q.bild:null,flaechen,festsetzungen,varianten,vorgaben:{...l.vorgaben,...obj(q.vorgaben),befreiung:obj(obj(q.vorgaben).befreiung)},wichtig:{...l.wichtig,...obj(q.wichtig)},ergebnis:q.ergebnis&&Array.isArray(q.ergebnis.vorschlaege)?q.ergebnis:null,blatt:{...l.blatt,...obj(q.blatt),zeigen:(Array.isArray(obj(q.blatt).zeigen)?q.blatt.zeigen:[]).filter(id)},versatz:pt(q.versatz)?q.versatz:[0,0]};
+  return {...l,...q,version:1,grundlage:g,bild:q.bild&&id(q.bild.file_id)&&q.bild.m>0?q.bild:null,flaechen,festsetzungen,varianten,vorgaben:{...l.vorgaben,...obj(q.vorgaben),befreiung:obj(obj(q.vorgaben).befreiung)},wichtig:{...l.wichtig,...obj(q.wichtig)},ergebnis:q.ergebnis&&Array.isArray(q.ergebnis.vorschlaege)?q.ergebnis:null,blatt:{...l.blatt,...obj(q.blatt),zeigen:(Array.isArray(obj(q.blatt).zeigen)?q.blatt.zeigen:[]).filter(id)},versatz:pt(q.versatz)?q.versatz:[0,0],ort:ortAus(q.ort)};
+}
+// Der Ort mit seinem Gelände: nur, was sich rechnen lässt.
+function ortAus(o){if(!o||typeof o!=='object'||!Array.isArray(o.punkt)||!o.punkt.every(Number.isFinite))return null;const r=o.gelaende,gut=r&&[r.x0,r.y0,r.s,r.h0].every(Number.isFinite)&&r.s>0&&r.nx>1&&r.ny>1&&Array.isArray(r.z)&&r.z.length===r.nx*r.ny&&r.z.every(Number.isFinite);return {...o,text:s(o.text).slice(0,160),flst:Array.isArray(o.flst)?o.flst.slice(0,40):[],gelaende:gut?r:null}}
+/* Das größte Rechteck in einem Grundstück mit Abstand zu allen Grenzen: das Baufenster, wenn kein Bebauungsplan eines zeigt. Richtungen aus den
+   Grenzen; je Richtung ein Raster, darin das größte freie Rechteck. vorn: die Straße als Vieleck; tiefer als «tief» wird es von dort aus nicht. */
+function groesstesRechteck(p,rand=3,{tief=0,vorn=null}={}){
+  const q=linksherum(p),n=q.length,winkel=[...new Set(q.map((a,i)=>{const b=q[(i+1)%n],l=Math.hypot(b[0]-a[0],b[1]-a[1]);return l>4?Math.round((((Math.atan2(b[1]-a[1],b[0]-a[0])/RAD)%90)+90)%90*2)/2:null}).filter(x=>x!==null))].slice(0,12);let best=null;
+  for(const w of winkel){
+    const e=drehe(q,-w),xs=e.map(c=>c[0]),ys=e.map(c=>c[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),r=Math.max(.5,Math.sqrt((x1-x0)*(y1-y0)/5200)),nx=Math.floor((x1-x0)/r),ny=Math.floor((y1-y0)/r);if(nx<4||ny<4)continue;
+    const frei=[];for(let j=0;j<=ny;j++){const z=new Uint8Array(nx+1);for(let i=0;i<=nx;i++){const c=[x0+i*r,y0+j*r];z[i]=innen(c,e)&&e.every((a,k)=>abstand(c,a,e[(k+1)%n])>=rand-1e-6)?1:0}frei.push(z)}
+    const h=new Int32Array(nx+1);for(let j=0;j<=ny;j++){for(let i=0;i<=nx;i++)h[i]=frei[j][i]?h[i]+1:0;const st=[];for(let i=0;i<=nx+1;i++){const v=i<=nx?h[i]:0;let von=i;while(st.length&&st.at(-1)[1]>=v){const [a,hh]=st.pop();von=a;const l=(i-1-a)*r,b=(hh-1)*r;if(l>=6&&b>=6){let f=l*b;if(f>(best?.f||0)){const X=x0+a*r,Y=y0+(j-hh+1)*r;best={f,p:drehe([[X,Y],[X+l,Y],[X+l,Y+b],[X,Y+b]],w)}}}}st.push([von,v])}}
+  }
+  if(!best)return null;let b=best.p;
+  // Tiefer als «tief» baut niemand: das Rechteck rückt an die Seite, die der Straße am nächsten liegt.
+  if(tief>0&&vorn){const l=Math.hypot(b[1][0]-b[0][0],b[1][1]-b[0][1]),t=Math.hypot(b[3][0]-b[0][0],b[3][1]-b[0][1]),mitteVon=i=>{const a=b[i],c=b[(i+1)%4],m=[(a[0]+c[0])/2,(a[1]+c[1])/2];return vorn.length>2?amRand(m,vorn):Math.hypot(m[0]-vorn[0],m[1]-vorn[1])},i=[0,1,2,3].sort((x,y)=>mitteVon(x)-mitteVon(y))[0],hin=i%2?l:t;if(hin>tief){const a=b[i],c=b[(i+1)%4],d=b[(i+2)%4],e=b[(i+3)%4],k=tief/hin;b=[a,c,[c[0]+(d[0]-c[0])*k,c[1]+(d[1]-c[1])*k],[a[0]+(e[0]-a[0])*k,a[1]+(e[1]-a[1])*k]]}}
+  return b.map(c=>[Math.round(c[0]*100)/100,Math.round(c[1]*100)/100]);
 }
 /* Was für die Suche noch fehlt, in Sätzen; leer heißt: es kann losgehen. */
 function fehlt(state,{feld,regeln,offen}=feldAus(state)){
   const out=[];if(!feld.grundstuecke.length)out.push('Das Grundstück ist noch nicht gezeichnet.');if(!feld.baufenster.length)out.push('Es gibt noch kein Baufenster.');
-  const ohne=feld.baufenster.filter(b=>b.gh===null&&b.th===null);if(feld.baufenster.length&&ohne.length)out.push((ohne.length===feld.baufenster.length?'Die Gebäudehöhe':'Die Gebäudehöhe für '+ohne.map(b=>b.name).join(', '))+' fehlt oder ist nicht bestätigt; bis dahin zählt die Zahl der Geschosse.');
+  const ohne=feld.baufenster.filter(b=>b.gh===null&&b.th===null);if(feld.baufenster.length&&ohne.length)out.push((ohne.length===feld.baufenster.length?'Die Gebäudehöhe':'Die Gebäudehöhe für '+ohne.map(b=>b.name).join(', '))+' fehlt; bis dahin zählt die Zahl der Geschosse.');
   const zone=feld.baufenster.filter(b=>b.ohneHoehe);if(zone.length)out.push('Die Zone in '+zone.map(b=>b.name).join(', ')+' hat noch keine Höhe und zählt darum nicht.');
-  if(!regeln.dachform.length)out.push('Die Dachform ist nicht festgesetzt oder nicht bestätigt: gerechnet wird mit dem Satteldach.');
-  if(offen.length)out.push(offen.length===1?'Eine Festsetzung wartet auf «Stimmt» und zählt noch nicht.':offen.length+' Festsetzungen warten auf «Stimmt» und zählen noch nicht.');
+  if(!regeln.dachform.length)out.push('Die Dachform ist nicht festgesetzt: gerechnet wird mit dem Satteldach.');
+  if(offen.length)out.push(offen.length===1?'Bei einer Festsetzung ist unklar, für welches Baufenster sie gilt.':'Bei '+offen.length+' Festsetzungen ist unklar, für welches Baufenster sie gelten.');
   return out;
 }
 const bereit=f=>f.grundstuecke.length>0&&f.baufenster.length>0;
@@ -407,6 +454,6 @@ function vorgabenAus(state,feld,regeln){
   for(const b of feld.baufenster){const c=mitte(b.p),hoch=gelaendeAn(feld.gelaende,c[0],c[1]);je[b.id]={eg:z(v.eg)??Math.round((hoch+.15)*100)/100,befreiung:z(v.befreiung?.[b.id])||0}}
   return {hoehe:z(v.hoehe)||3,gg:!!v.gg,gelaende:0,schritt:z(v.schritt)||1,tief:z(v.tief)||0,first:v.first==='l'||v.first==='b'?[v.first]:null,anbau:v.anbau&&regeln.anbau?regeln.anbau:null,je};
 }
-const api={LEER,normal,fehlt,bereit,vorgabenAus,gelaendeAus,gelaendeAn,einruecken,flaeche,mitte,innen,liegtIn,schneide,teile,gemeinsam,drehe,rechteck,alsRechteck,wandAus,abstand,amRand,linksherum,LAND,faktor,spanne,steigung,first,istGiebel,ecken,anbauEcken,unten,ebenen,bgf,grundflaeche,rauminhalt,huelle,wandhoehe,tiefe,abstandsflaechen,ueberdeckung,aufGrundstueck,grundVon,ausnutzung,sonne,TAGE,richtung,azimut,richtungsName,koerper,hoeheAn,frei,sonnenstunden,pruefe,wohnungen,wohnflaeche,fensterNach,verbauung,kennzahlen,KRITERIEN,hoechsteTraufe,haeuserIn,einpassen,suche,sucheSchritte,vorschlaege,werten,schritt,laengs,ARTEN,ART,RECHNET,regelnAus,feldAus,befreiungen,DACH,nutzungAus,dachAus,zahlVon:z,rund};
+const api={groesstesRechteck,zweifel,fremd,THEMEN,WIRKUNG,wirkungVon,rasterAn,LEER,normal,fehlt,bereit,vorgabenAus,gelaendeAus,gelaendeAn,einruecken,flaeche,mitte,innen,liegtIn,schneide,teile,gemeinsam,drehe,rechteck,alsRechteck,wandAus,abstand,amRand,linksherum,LAND,faktor,spanne,steigung,first,istGiebel,ecken,anbauEcken,unten,ebenen,bgf,grundflaeche,rauminhalt,huelle,wandhoehe,tiefe,abstandsflaechen,ueberdeckung,aufGrundstueck,grundVon,ausnutzung,sonne,TAGE,richtung,azimut,richtungsName,koerper,hoeheAn,frei,sonnenstunden,pruefe,wohnungen,wohnflaeche,fensterNach,verbauung,kennzahlen,KRITERIEN,hoechsteTraufe,haeuserIn,einpassen,suche,sucheSchritte,vorschlaege,werten,schritt,laengs,ARTEN,ART,RECHNET,regelnAus,feldAus,befreiungen,DACH,nutzungAus,dachAus,zahlVon:z,rund};
 root.TBA_MACHBARKEIT=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
