@@ -48,10 +48,13 @@ await pruefe('Antwortet OpenAI nicht: Merker mit Grund, eine Mitteilung je Admin
   muss(await sb.from('minds_work_source_segments').insert({ ...quelle, segment_no: 0, segment_kind: 'page_text', locator: { page: 1 }, content: neu }).select('id'));
   muss(await sb.from('minds_work_source_text_receipts').insert({ ...quelle, coverage: 'complete_text', segment_count: 1, content_chars: neu.length, locator_class: 'pdf_page' }).select('id'));
   const um = (h, r) => checkLauf({ sb, C, A: An, planung, rufe: r, heute: '2027-02-05', jetzt: new Date(Date.now() + h * 3600000).toISOString() }, { eilig: true, projekt: projekt.id }), aus = async () => { throw new Error('modell_429 insufficient_quota'); };
+  // Der erfundene Bestand hat keine Admins; für diesen Fall ist eine Person es.
+  const rolle = (await alle('office_members', { user_id: B1 }))[0].role;muss(await sb.from('office_members').update({ role: 'admin' }).eq('user_id', B1).select('user_id'));
   assert.equal((await um(0, aus)).fehler[0]?.fehler, 'modell_429 insufficient_quota');await um(2, aus);
   const admins = await alle('office_members', { role: 'admin', is_active: true }), m = (await alle('office_push_nachrichten')).filter(x => x.dedupe.startsWith('ki-ausfall:'));
   assert.ok(admins.length);assert.equal(m.length, admins.length);assert.equal(m[0].ziel, 'today');
   const merker = async () => (await alle('office_projekt_fragen', { project_id: projekt.id, schluessel: MERKER }))[0];assert.equal((await merker()).bezug.grund, 'modell_429 insufficient_quota');
   const texte = [];assert.deepEqual((await um(4, async a => { texte.push(a.eingabe); return { funde: [], antworten: [] }; })).fehler, []);assert.ok(texte.some(t => t.includes('14 Wochen')));assert.equal((await merker()).bezug.gescheitert, undefined);
+  muss(await sb.from('office_members').update({ role: rolle }).eq('user_id', B1).select('user_id'));
 });
 console.log(zahl + ' geprüft');
