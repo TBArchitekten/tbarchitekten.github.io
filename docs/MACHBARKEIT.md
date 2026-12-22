@@ -40,7 +40,7 @@ Oben umschalten: **Modell**, **Plan**, **Schnitt**. Im Modell dazu Luftbild, erl
 
 **Fehlt noch:** Verweist der Plan auf eine Unterlage, die nicht dabei ist, etwa örtliche Bauvorschriften, steht das da. Liegt sie schon beim Projekt, reicht ein Klick.
 
-Darunter alle Festsetzungen nach Themen, jede als **erlaubt**, **Pflicht**, **Grenze** oder **nicht erlaubt**. Lange Themen sind nach Gegenstand geordnet, etwa Gaupen, Balkone, Einfriedungen; ein Klick öffnet die Gruppe. «Stelle ansehen» öffnet die Seite der Unterlage.
+Darunter alle Festsetzungen nach Themen, jede als **erlaubt**, **Pflicht**, **Grenze** oder **Verbot**. Lange Themen sind nach Gegenstand geordnet, etwa Gaupen, Balkone, Einfriedungen; ein Klick öffnet die Gruppe. «Stelle ansehen» öffnet die Seite der Unterlage.
 
 **Stellplätze:** Verlangt der Plan eine Zahl je Wohnung, steht beim Entwurf, wie viele nötig sind: nach der Größe der Wohnungen, je Haus aufgerundet.
 
