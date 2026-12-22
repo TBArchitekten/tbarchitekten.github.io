@@ -17,6 +17,18 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-22 · Muster-Planner: eine Karte unter Werkzeuge · Claude
+- Qué cambió y por qué: Edgar Martínez, 22.12.2026, 14:48: vier Karten «Muster-Planner» unter Werkzeuge; besser eine, wie beim Terminplan. Jetzt steht dort eine Karte, dahinter (`#section=planners`) die Muster LPH 1 und 2, LPH 3, LPH 5, LPH 6 und 7, je mit Fassung, Zahlen, «Muster ansehen» und «Anleitung». «‹ Muster-Planner» in der Leiste des Musters führt dorthin zurück. Dazu: Tage in den Projektterminplänen deutsch (08.12.2026 statt 2026-12-08), Karten einer Reihe gleich hoch.
+- Archivos: `app/shell.js`, `app/app.js`, `app/office-projects.js`, `app/work.js`, `app/office.css`, `vergabe-hilfe.html`, `docs/LPH5-AUFGABENBIBLIOTHEK.md`, `docs/LPH67-AUFGABENBIBLIOTHEK.md`, `docs/ESTADO.md`, Tests.
+- Base de datos: nichts. Nachgetragen: `20261222170000_office_machbarkeit_reiter.sql` (#396) ist am 22.12.2026 angewandt.
+- Deploy de funciones: ninguno. Nachgetragen: `office-machbarkeit-ai` und `office-werkzeug-lesen` aus #396 sind am 22.12.2026 bereitgestellt.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (Fassung und Zahlen der Liste gegen die Bibliotheken); Browser `office-werkzeug`, `office-musterplanner`, `office-lph2-anlegen`.
+- Quedó pendiente o sin probar: die iPhone-App (die Liste gehört dort zum Reiter «Tools», wie die Terminpläne).
+- Riesgos o decisiones que necesitan a Gari: ninguno.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-22 · Machbarkeit: vom Lageplan bis zum A3-Blatt, selbst gebaut · Claude
 - Qué cambió y por qué: Edgar Martínez, 22.12.2026, 11:22: ein Werkzeug für die Phasen vor dem Entwurf, «quiero que todo lo hagamos nosotros». Welche Häuser passen auf ein Grundstück, was kostet jeder Quadratmeter an Licht und Blick, und wie sagt man es dem Auftraggeber auf einem Blatt.
   - **Grundstück:** Lageplan (PDF oder Bild) nachzeichnen, mit Maßstab über zwei Punkte, oder DXF einlesen; Baufenster auf den Zentimeter, Zonen mit eigener Höhe, Gelände aus Höhenpunkten, Nachbarhäuser, Straße.
