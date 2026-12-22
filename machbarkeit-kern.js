@@ -342,7 +342,7 @@ function laengs(h){if(h.l>=h.b-EPS)return h;return {...h,l:h.b,b:h.l,dreh:h.dreh
 
 // ---------- Festsetzungen ----------
 const ARTEN=Object.freeze([
-  ['nutzung','Art der Nutzung'],['grz','GRZ'],['gfz','GFZ'],['vollgeschosse','Vollgeschosse'],['th','Traufhöhe'],['gh','Gebäudehöhe'],['bauweise','Bauweise'],['haustyp','Hausform'],['wohnungen','Wohnungen je Haus'],['dachform','Dachform'],['neigung','Dachneigung'],['anbau','Vorbauten'],['abstand','Abstandsflächen'],
+  ['nutzung','Art der Nutzung'],['grz','GRZ'],['gfz','GFZ'],['vollgeschosse','Vollgeschosse'],['th','Traufhöhe'],['gh','Gebäudehöhe'],['bauweise','Bauweise'],['haustyp','Hausform'],['wohnungen','Wohnungen je Haus'],['dachform','Dachform'],['neigung','Dachneigung'],['anbau','Vorbauten'],['abstand','Abstandsflächen'],['firstrichtung','Firstrichtung'],['grundstueck','Größe des Grundstücks'],
   ['stellplaetze','Stellplätze'],['tiefgarage','Tiefgarage'],['nebenanlagen','Nebenanlagen'],['gruen','Grün und Bäume'],['gestaltung','Gestaltung'],['wasser','Regenwasser'],['laerm','Lärm'],['rechte','Geh-, Fahr- und Leitungsrechte'],['sonstiges','Sonstiges']
 ]);
 const ART=new Map(ARTEN),RECHNET=Object.freeze(['nutzung','grz','gfz','vollgeschosse','th','gh','wohnungen','dachform','neigung','anbau']);

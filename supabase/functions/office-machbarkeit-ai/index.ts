@@ -1,8 +1,8 @@
 // TBA Office · KI der Machbarkeit (22.12.2026, Claude). Wie office-dokumente-ai: Anmeldung und Mitgliedschaft prüfen, die Studie unter
-// RLS mit der Sitzung der Person lesen, dann Seiten eines Bebauungsplans lesen lassen. Schreibt nichts: das Werkzeug zeigt die
-// Zeilen als Vorschlag, und jede wartet auf «Stimmt».
+// RLS mit der Sitzung der Person lesen, dann Seiten eines Bebauungsplans lesen lassen: welche Seite was ist (seiten), was gilt
+// (festsetzungen), und die Höhen ein zweites Mal (zweitlesung). Schreibt nichts; was gilt, entscheidet das Werkzeug der Person.
 import {createClient} from "npm:@supabase/supabase-js@2.57.0";
-import {MODEL,VERSION,SCHEMA,GRENZE,anweisungen,pruefeAntwort,pruefeSeiten,teile,validId} from "./core.mjs";
+import {ANWEISUNG_SEITEN,ANWEISUNG_ZWEIT,MODEL,VERSION,SCHEMA,SCHEMA_SEITEN,SCHEMA_ZWEIT,GRENZE,anweisungen,pruefeAntwort,pruefeBoegen,pruefeSeiten,pruefeSeitenarten,pruefeZweit,teile,teileBoegen,validId} from "./core.mjs";
 import {dienstFuer,verbrauchSchreiben} from "../_office/ki-verbrauch.mjs";
 
 const ORIGIN="https://tbarchitekten.github.io";
@@ -44,7 +44,7 @@ Deno.serve(async req=>{
   let input:any;
   try{const raw=await req.text();if(raw.length>18*1024*1024)return respond(413,{error:"request_too_large"});input=JSON.parse(raw)}catch{return respond(400,{error:"invalid_json"})}
   const action=input?.action;
-  if(!["status","festsetzungen"].includes(action))return respond(400,{error:"invalid_request"});
+  if(!["status","festsetzungen","seiten","zweitlesung"].includes(action))return respond(400,{error:"invalid_request"});
   const {data:member,error:memberError}=await sb.from("office_members").select("role").eq("user_id",auth.user.id).eq("is_active",true).maybeSingle();
   if(memberError||!member)return respond(403,{error:"not_an_office_member"});
   const secret=Deno.env.get("TBA_OFFICE_OPENAI_API_KEY")||"";
@@ -56,7 +56,8 @@ Deno.serve(async req=>{
   if(!studie)return respond(403,{error:"no_access"});
   // deno-lint-ignore no-explicit-any
   let seiten:any[];
-  try{seiten=pruefeSeiten(input.seiten)}catch{return respond(400,{error:"invalid_pages"})}
+  const ordnen=action==="seiten",zweit=action==="zweitlesung";
+  try{seiten=ordnen?pruefeBoegen(input.boegen):pruefeSeiten(input.seiten);if(zweit&&seiten.some(p=>!p.bild||!p.fenster))throw Error("invalid_pages")}catch{return respond(400,{error:"invalid_pages"})}
   const fenster=(Array.isArray(input.fenster)?input.fenster:[]).map((x:unknown)=>String(x??"").trim().slice(0,60)).filter(Boolean).slice(0,GRENZE.fenster);
   const {data:projekt}=await sb.from("office_projects").select("number,name").eq("id",studie.project_id).maybeSingle();
   // Jede Anfrage wird vor dem bezahlten Aufruf gezählt, ohne Person; ein Tageslimit gibt es nicht.
@@ -70,21 +71,21 @@ Deno.serve(async req=>{
     const response=await fetch("https://api.openai.com/v1/responses",{
       method:"POST",signal:controller.signal,headers:{"Authorization":"Bearer "+secret,"Content-Type":"application/json"},
       body:JSON.stringify({
-        model:MODEL,store:false,max_output_tokens:14000,reasoning:{effort:"medium"},instructions:anweisungen(fenster),
-        input:[{role:"user",content:teile(seiten,[projekt?.number,projekt?.name].filter(Boolean).join(" "))}],
-        text:{format:{type:"json_schema",name:"office_machbarkeit_festsetzungen_v1",strict:true,schema:SCHEMA}}
+        model:MODEL,store:false,max_output_tokens:ordnen||zweit?6000:16000,reasoning:{effort:ordnen?"low":"medium"},instructions:ordnen?ANWEISUNG_SEITEN:zweit?ANWEISUNG_ZWEIT:anweisungen(fenster),
+        input:[{role:"user",content:ordnen?teileBoegen(seiten):teile(seiten,[projekt?.number,projekt?.name].filter(Boolean).join(" "))}],
+        text:{format:{type:"json_schema",name:ordnen?"office_machbarkeit_seiten_v1":zweit?"office_machbarkeit_zweitlesung_v1":"office_machbarkeit_festsetzungen_v3",strict:true,schema:ordnen?SCHEMA_SEITEN:zweit?SCHEMA_ZWEIT:SCHEMA}}
       })
     });
     if(!response.ok){console.error("Office feasibility AI provider failed",response.status);return respond(502,{error:response.status===429?"ai_quota_exhausted":"ai_provider_unavailable"})}
     provider=await response.json();
     // Verbrauch je Funktion und Projekt, ohne Person (Übersicht für Administratoren).
-    await verbrauchSchreiben(dienstFuer(createClient),{funktion:"machbarkeit",modell:MODEL,payload:provider,projectId:studie.project_id,details:{seiten:seiten.length,bilder:seiten.filter(p=>p.bild).length}});
+    await verbrauchSchreiben(dienstFuer(createClient),{funktion:"machbarkeit",modell:MODEL,payload:provider,projectId:studie.project_id,details:{schritt:action,seiten:seiten.length,bilder:seiten.filter(p=>p.bild).length}});
   }catch(error){
     console.error("Office feasibility AI request did not complete",String((error as Error)?.name||"request_failed"));
     return respond(504,{error:"ai_timeout_or_network"});
   }finally{clearTimeout(timeout)}
   const ausgabe=outputText(provider);
   if(!ausgabe)return respond(502,{error:"ai_incomplete"});
-  let result;try{result=pruefeAntwort(JSON.parse(ausgabe),seiten,fenster)}catch{return respond(502,{error:"ai_invalid_response"})}
+  let result;try{result=ordnen?pruefeSeitenarten(JSON.parse(ausgabe),seiten):zweit?pruefeZweit(JSON.parse(ausgabe),seiten):pruefeAntwort(JSON.parse(ausgabe),seiten,fenster)}catch{return respond(502,{error:"ai_invalid_response"})}
   return respond(200,{version:VERSION,authority:"none",model:MODEL,result});
 });
