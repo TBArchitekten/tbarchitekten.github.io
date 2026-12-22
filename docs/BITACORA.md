@@ -32,7 +32,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Quedó pendiente o sin probar: im Betrieb, an einem echten Projekt. Welche Angaben einen Prüfpunkt belegen, sollte jemand aus dem Büro einmal durchsehen.
 - Riesgos o decisiones que necesitan a Gari: ninguno.
 - Nachtrag: #404 ist seit 17:57 in main; `office-machbarkeit-ai` v5 und `office-werkzeug-lesen` v6 sind seitdem im Betrieb. Der neue Lauf mit echten Unterlagen steht noch aus.
-- PR: (siehe Merge)
+- PR: #405
 
 ---
 
