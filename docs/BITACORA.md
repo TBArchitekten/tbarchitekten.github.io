@@ -30,7 +30,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (1022; neu `tests/office-lph2-paket.test.mjs`: Vorlage und Migration gleich dem Skript, zugesagtes Datum in fünf Lagen, jede Karte findet ihren Vorgang, Planliste und Ausgaben, Anleitung und Codes). Browser mit erfundenen Projekten: neu `office-lph2-anlegen` (zugesagtes Datum, frühester Tag, Arbeitsmodell, Anleitung am Rechner und iPhone), dazu `office-musterplanner`, `office-planner-bibliothek`, `office-planner-board`, `office-planner-karten`, `office-planner-terminplan-sync`, `office-app-boot`, `office-phasenwechsel`, `office-pages`, `office-projektdokumente`, `office-werkzeug`, `office-bauzeitenplan`, `office-vergabeterminplan`. `deno check` der drei Funktionen.
 - Quedó pendiente o sin probar: das erste echte Projekt mit dem Paket; Bestand ist nicht ausgearbeitet.
 - Riesgos o decisiones que necesitan a Gari: Karten und Prüfpunkte einmal durchsehen (Entwurf).
-- PR: (siehe Merge)
+- PR: #389
 
 ---
 
