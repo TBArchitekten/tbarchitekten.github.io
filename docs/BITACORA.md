@@ -26,7 +26,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Quedó pendiente o sin probar: im Betrieb; sehr große Blätter am Telefon.
 - Riesgos o decisiones que necesitan a Gari: ninguno. Das Entpacken übernimmt eine freie Bibliothek (UTIF, MIT), geladen wie die anderen in fester Fassung.
 - Nachtrag: #408 ist seit 20:44 in main, `office-amtsdaten` seitdem im Betrieb; die Dienste der Länder hat dort noch niemand abgefragt.
-- PR: (siehe Merge)
+- PR: #409
 
 ---
 
