@@ -17,6 +17,23 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-22 · Planner: Karten aus der Bibliothek mit einem Klick; zurück in den Terminplan · Claude
+- Qué cambió y por qué: Edgar Martínez, 22.12.2026, 11:22, zu «Aus der Bibliothek …»: er dachte, das ginge schon («Corrígelo»). Bisher ließen sich die Karten der LPH 3 und LPH 5 nur im Muster ansehen; in ein Projekt kamen sie nur von Hand.
+  - **«Aus der Bibliothek …»** im Planner: Phase wählen, Ergebnis ansehen, anlegen. Buckets, Karten, Prüfpunkte mit Codes und die Verbindung zum Terminplan entstehen zusammen; «Rückgängig» nimmt sie zurück. Vor dem Klick wird nichts geschrieben, vorhandene Karten (auch archivierte) entstehen nicht noch einmal.
+  - Zuordnung: ein Vorgang gilt nur als gefunden, wenn ID und Name zusammenpassen, der Code (M01 …) passt oder ein Name eindeutig ist. In einem gewachsenen Terminplan heißt dieselbe ID oft etwas anderes; das zeigte die Probe mit drei echten Plänen. Zweifelhaftes steht oben mit Vorschlag, eine Person entscheidet. Bedingte Karten sind abgewählt, vergangene lassen sich als erledigt anlegen, die der Projektleitung auf Wunsch gleich zuweisen, Karten von vor dem Terminplan nachträglich verbinden.
+  - **Schließen mit offenen Prüfpunkten:** eine Karte der Bibliothek darf schließen; was nicht abgehakt ist, steht danach als «nicht gemacht» beim Punkt (Board und Karte). Andere Aufgaben ohne Rückfrage wie bisher.
+  - **Rückweg:** sind alle Karten eines Vorgangs erledigt, bietet eine Zeile über dem Board an, ihn im Terminplan abzuschließen (Stand und Ist-Ende; geplante Termine bleiben). Mit Prüfung der Version des Plans.
+  - CI: die Browser-Tests laufen in drei Läufen nebeneinander (`chromium`, `chromium-chat`, `chromium-team`), dieselben Tests.
+- Archivos: `app/planner-bibliothek.js` (neu, ohne Oberfläche), `app/planner-bibliothek-dialog.js` (neu), `app/work.js` (office95), `app/task-detail.js` (office9), `app/task-detail.css` (v8), `app/work-buckets.css` (v5), `app/index.html`, `docs/PLANNER-KARTEN.md` (neu, im Assistenten über `anleitungen.json`), `docs/ESTADO.md`, `.github/workflows/verify-romy-browser.yml`, `tests/office-planner-bibliothek.test.mjs` (neu), `tests/browser/office-planner-bibliothek.chromium.mjs` (neu), Versionen in dreizehn Tests.
+- Base de datos: ninguna (vorhandene Tabellen und Rechte).
+- Deploy de funciones: ninguno.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (1013); Browser `office-planner-bibliothek` (3, erfundenes Projekt, die echten Muster), `office-planner-board`, `office-planner-karten`, `office-planner-terminplan-sync`, `office-musterplanner`. Nur lesend gegen die Terminpläne von drei Projekten gerechnet: 45 Karten LPH 5 → 31 sicher, 11 zu prüfen, 3 ohne; 39, 0, 6; 52 Karten LPH 3 → 48, 2, 2.
+- Quedó pendiente o sin probar: LPH 1 und 2 (Bibliothek in Arbeit); LPH 6 und 7 (Karten je Vergabeeinheit); der erste Klick in einem echten Projekt.
+- Riesgos o decisiones que necesitan a Gari: ninguno.
+- PR: #388
+
+---
+
 ### 2026-12-22 · Ein Planschlüssel für neue Projekte; Pages liest den Dateinamen richtig · Claude
 - Qué cambió y por qué: Edgar Martínez, 22.12.2026, 11:22: neue Projekte tragen den Planschlüssel des Office, die Nummer beginnt immer mit der Projektnummer; zuerst entsteht die Planliste, dann der Plankopf in Archicad; ältere Projekte behalten ihre eigene Codierung. Dabei zwei Fehler behoben:
   - Die Leistungsphase der Plannummer war ohne Terminplan immer die 3. Jetzt kommt sie aus dem Terminplan oder wird über der Planliste gewählt (neues Feld «LPH»); ohne beides steht «(LPH)» in der Nummer. Geraten wird nicht.

@@ -107,7 +107,7 @@ test('Jeder Code in Karten und Listen hat eine Bedeutung und führt an eine Stel
 
 test('Karten und Listen laden die Codes und zeigen sie mit Bedeutung',()=>{
   const index=read('app/index.html'),detail=read('app/task-detail.js'),pd=read('projektdokumente.js'),pdh=read('projektdokumente.html');
-  assert.ok(index.indexOf('../shared/codes-lph3.js?v=1')>0&&index.indexOf('../shared/codes-lph3.js?v=1')<index.indexOf('./task-detail.js?v=office8'),'vor der Karte geladen');
+  assert.ok(index.indexOf('../shared/codes-lph3.js?v=1')>0&&index.indexOf('../shared/codes-lph3.js?v=1')<index.indexOf('./task-detail.js?v=office9'),'vor der Karte geladen');
   assert.ok(pdh.indexOf('./shared/codes-lph3.js?v=1')>0&&pdh.indexOf('./shared/codes-lph3.js?v=1')<pdh.indexOf('./projektdokumente.js?v='),'vor den Listen geladen');
   assert.match(detail,/codeVerweise\(t,officeInfo,checklist\)\+/);
   assert.match(detail,/<strong>Codes in dieser Karte<\/strong>/);

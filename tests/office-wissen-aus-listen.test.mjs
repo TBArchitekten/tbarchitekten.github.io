@@ -55,7 +55,7 @@ test('Oberfläche: aus der Liste mit Entscheider und Link zur Zeile; Work öffne
   assert.match(pd,/const ziel=zid&&\(zeilen\[liste\]\|\|\[\]\)\.find\(z=>z\.id===zid\);/);
   assert.match(pd,/scrollIntoView\(\{block:'center'\}\)/);
   assert.match(index,/<script src="\.\/office-wissen\.js\?v=office9"><\/script>/);
-  assert.match(index,/<script src="\.\/work\.js\?v=office94"><\/script>/);
+  assert.match(index,/<script src="\.\/work\.js\?v=office95"><\/script>/);
   assert.match(read('projektdokumente.html'),/projektdokumente\.js\?v=office38/);
 });
 
