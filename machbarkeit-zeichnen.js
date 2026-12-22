@@ -7,6 +7,8 @@ const WERKZEUG={
   auswahl:['Fassen','Anklicken wählt aus; Ecken und Häuser lassen sich ziehen. Leere Fläche ziehen verschiebt den Plan, Mausrad oder zwei Finger vergrößern.'],
   rechteck:['Rechteck','Zwei Punkte für die eine Seite, der dritte gibt die Tiefe.'],
   vieleck:['Vieleck','Ecke für Ecke anklicken; der erste Punkt oder die Eingabetaste schließt. Rücktaste nimmt den letzten Punkt weg.'],
+  antippen:['Antippen','Eine Fläche anklicken, die im Plan von Linien umschlossen ist: ein Flurstück, die Straße, ein Haus.'],
+  teilen:['Teilen','Zwei Punkte quer durch eine Fläche: dort wird sie geteilt.'],
   hoehe:['Höhe','Den Punkt anklicken, dann die Höhe eintragen.'],
   massstab:['Maßstab','Zwei Punkte anklicken, deren Entfernung bekannt ist, zum Beispiel die Enden der Maßstabsleiste.'],
   norden:['Norden','Den Nordpfeil im Plan nachziehen: erst das Ende, dann die Spitze.'],
@@ -25,7 +27,7 @@ function einrichten(el,ctx){
   const schattenJetzt=()=>{if(!sonne.an)return [];const g=ctx.feld().gelaende,r=ctx.regeln();return B.schatten(ctx.haeuser(),K.sonne(K.TAGE[sonne.tag],sonne.stunde,r.breite),r.nord,(x,y)=>K.gelaendeAn(g,x,y))};
   function zeige(){
     el.querySelectorAll('[data-modus]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.modus===modus)));const zeichnet=modus==='plan'&&ctx.zeichnen();
-    $('.mb-werkzeuge').innerHTML=zeichnet?['auswahl','rechteck','vieleck','hoehe'].map(w=>'<button type="button" data-werk="'+w+'" aria-pressed="'+(werk===w)+'">'+WERKZEUG[w][0]+'</button>').join('')+'<button type="button" data-zurueck'+(ctx.kannZurueck()?'':' disabled')+'>Rückgängig</button>':'';
+    $('.mb-werkzeuge').innerHTML=zeichnet?['auswahl','rechteck','vieleck',...(ctx.antippen&&bild&&st().bild?.geeicht?['antippen']:[]),...(st().flaechen.some(q=>q.p.length>2)?['teilen']:[]),'hoehe'].map(w=>'<button type="button" data-werk="'+w+'" aria-pressed="'+(werk===w)+'">'+WERKZEUG[w][0]+'</button>').join('')+'<button type="button" data-zurueck'+(ctx.kannZurueck()?'':' disabled')+'>Rückgängig</button>':'';
     $('.mb-zoom').hidden=modus!=='plan';svg.style.display=modus==='plan'?'':'none';an.hidden=modus!=='ansicht';
     if(modus==='plan')zeigePlan();else zeigeAnsicht();zeigeSonne();
   }
@@ -33,7 +35,7 @@ function einrichten(el,ctx){
     if(!sicht)einpassen();const h=(svg.clientHeight||520)/(svg.clientWidth||800);svg.setAttribute('viewBox',[sicht.x,sicht.y,sicht.b,sicht.b*h].map(f).join(' '));svg.classList.add('mb-plan');
     const s=st(),r=ctx.regeln(),rahmen={x:sicht.x,y:sicht.y,b:sicht.b,h:sicht.b*h};
     gp.innerHTML=B.plan({flaechen:s.flaechen,haeuser:ctx.haeuser(),feld:ctx.feld(),regeln:r,abstand:ctx.abstand(),bild:bildAngabe(),auswahl:ctx.auswahl(),schatten:schattenJetzt(),schrift:13*px(),hoehen:true,rahmen})+B.massstab(rahmen,true)+B.nordpfeil(rahmen,r.nord);zeigeOben();
-    const w=WERKZEUG[werk];$('.mb-hinweis').textContent=ctx.zeichnen()||werk!=='auswahl'?w[1]:'';buehne.dataset.werk=werk;
+    const w=WERKZEUG[werk];$('.mb-hinweis').textContent=ctx.zeichnen()||werk!=='auswahl'?(['rechteck','vieleck','antippen'].includes(werk)?B.FLAECHE[art]+': ':'')+w[1]:'';buehne.dataset.werk=werk;
   }
   function zeigeOben(){
     const p=px(),s=st(),a=s.flaechen.find(x=>x.id===ctx.auswahl());let t='';
@@ -66,6 +68,8 @@ function einrichten(el,ctx){
   function tippen(p){
     if(werk==='rechteck'){punkte.push(p);if(punkte.length===3){const q=ausDrei(...punkte);punkte=[];if(K.flaeche(q)>.5)ctx.neu({art,p:q});else zeigePlan()}else zeigeOben();return}
     if(werk==='vieleck'){if(punkte.length>2&&Math.hypot(p[0]-punkte[0][0],p[1]-punkte[0][1])<11*px())return schliessen();if(!punkte.length||Math.hypot(p[0]-punkte.at(-1)[0],p[1]-punkte.at(-1)[1])>2*px())punkte.push(p);return zeigeOben()}
+    if(werk==='antippen')return ctx.antippen(p,art);
+    if(werk==='teilen'){punkte.push(p);if(punkte.length<2)return zeigeOben();const [a,b]=punkte;punkte=[];if(Math.hypot(b[0]-a[0],b[1]-a[1])<3*px())return zeigeOben();return ctx.teilen(a,b)}
     if(werk==='hoehe'){punkte=[p];zeigeOben();return eingabe('Höhe an diesem Punkt, m ü. NN','407,33',n=>{const q=punkte[0]||p;punkte=[];ctx.neu({art:'hoehe',p:[q],z:zahlText(n)},{bleibt:true})})}
     if(['massstab','norden','blick'].includes(werk)){punkte.push(p);if(punkte.length<2)return zeigeOben();const [a,b]=punkte,l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l<3*px()){punkte.pop();return}
       if(werk==='massstab')return eingabe('Entfernung zwischen den beiden Punkten in Metern','20',n=>{punkte=[];if(n>0)ctx.massstab(n/l,a);werkzeug('auswahl')});
@@ -87,13 +91,13 @@ function einrichten(el,ctx){
     if(zug?.typ==='schieben'&&finger.size){const dx=e.clientX-zug.x,dy=e.clientY-zug.y;if(!frei&&Math.hypot(dx,dy)<5)return;frei=true;const m=px();sicht={...sicht,x:zug.sicht.x-dx*m,y:zug.sicht.y-dy*m};return zeigePlan()}
     if(zug?.typ==='ecke'){frei=true;fang=fangenOhne(p,e,zug.id);ctx.ecke(zug.id,zug.i,fang||p,zug.vor);zug.vor=false;return zeigePlan()}
     if(zug?.typ==='haus'){frei=true;ctx.hausNach(zug.id,[p[0]-zug.p[0],p[1]-zug.p[1]],zug.vor);zug.p=p;zug.vor=false;return}
-    if(werk!=='auswahl'&&e.pointerType!=='touch'){fang=['norden','blick'].includes(werk)?null:fangen(p,e);maus=fang||gerade(p,e);zeigeOben()}
+    if(werk!=='auswahl'&&e.pointerType!=='touch'){fang=['norden','blick','antippen'].includes(werk)?null:fangen(p,e);maus=fang||gerade(p,e);zeigeOben()}
   });
   const fangenOhne=(p,e,id)=>{const alle=st().flaechen,weg=alle.find(x=>x.id===id);const merk=weg?.p;if(weg)weg.p=[];const q=fangen(p,e);if(weg)weg.p=merk;return q};
   const los=e=>{
     const z=zug;finger.delete(e.pointerId);if(finger.size)return;zug=null;fang=null;
     if(z?.typ==='ecke'||z?.typ==='haus'){if(frei)ctx.losgelassen();else if(z.typ==='haus')ctx.waehle({haus:z.id});return zeigePlan()}
-    if(frei||z?.typ==='zwei'||e.type==='pointercancel')return;const p=meter(e);if(werk==='auswahl')return ctx.waehle(z?.ziel||null);const q=['norden','blick'].includes(werk)?p:fangen(p,e)||gerade(p,e);tippen(q);
+    if(frei||z?.typ==='zwei'||e.type==='pointercancel')return;const p=meter(e);if(werk==='auswahl')return ctx.waehle(z?.ziel||null);const q=['norden','blick','antippen'].includes(werk)?p:fangen(p,e)||gerade(p,e);tippen(q);
   };
   svg.addEventListener('pointerup',los);svg.addEventListener('pointercancel',los);svg.addEventListener('dblclick',()=>{if(werk==='vieleck'){punkte.pop();schliessen()}});
   const zoome=(k,mx=.5,my=.5)=>{const h=(svg.clientHeight||520)/(svg.clientWidth||800),nb=Math.max(5,Math.min(2000,sicht.b*k));sicht={b:nb,x:sicht.x+(sicht.b-nb)*mx,y:sicht.y+(sicht.b-nb)*h*my};zeigePlan()};

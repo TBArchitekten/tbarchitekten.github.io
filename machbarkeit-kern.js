@@ -22,6 +22,11 @@ function kreuzt(a,b,c,d){const o=(p,q,r)=>(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r
 function liegtIn(p,aussen,tol=.05){for(let i=0;i<p.length;i++){const q=p[(i+1)%p.length];if(!innen(p[i],aussen,tol)||!innen([(p[i][0]+q[0])/2,(p[i][1]+q[1])/2],aussen,tol))return false}return !p.some((a,i)=>aussen.some((c,j)=>{const b=p[(i+1)%p.length],d=aussen[(j+1)%aussen.length];return kreuzt(a,b,c,d)&&Math.min(amRand(a,aussen),amRand(b,aussen))>tol}))}
 // Schnitt mit einem konvexen Vieleck (Sutherland–Hodgman).
 function schneide(p,konvex){let aus=p;const k=linksherum(konvex);for(let i=0;i<k.length&&aus.length;i++){const a=k[i],b=k[(i+1)%k.length],seite=q=>(b[0]-a[0])*(q[1]-a[1])-(b[1]-a[1])*(q[0]-a[0]),ein=aus;aus=[];for(let j=0;j<ein.length;j++){const c=ein[j],d=ein[(j+1)%ein.length],u=seite(c),v=seite(d);if(u>=0)aus.push(c);if(u>=0!==v>=0){const t=u/(u-v);aus.push([c[0]+t*(d[0]-c[0]),c[1]+t*(d[1]-c[1])])}}}return aus.length>2?aus:[]}
+// Eine Fläche entlang der Linie a–b in zwei Teile schneiden; null, wenn die Linie sie nicht trifft.
+function teile(p,a,b){
+  const s=q=>(b[0]-a[0])*(q[1]-a[1])-(b[1]-a[1])*(q[0]-a[0]),seite=v=>{const o=[];for(let i=0;i<p.length;i++){const u=p[i],w=p[(i+1)%p.length],su=s(u)*v,sw=s(w)*v;if(su>=0)o.push(u);if(su>0&&sw<0||su<0&&sw>0){const t=su/(su-sw);o.push([u[0]+(w[0]-u[0])*t,u[1]+(w[1]-u[1])*t])}}return o.filter((q,i)=>{const r=o[(i+1)%o.length];return Math.hypot(q[0]-r[0],q[1]-r[1])>.005})};
+  const x=seite(1),y=seite(-1);return x.length>2&&y.length>2&&flaeche(x)>.5&&flaeche(y)>.5?[x,y]:null;
+}
 const gemeinsam=(p,konvex)=>{const q=schneide(p,konvex);return q.length?flaeche(q):0};
 const drehe=(p,w,m=[0,0])=>{const c=Math.cos(w*RAD),si=Math.sin(w*RAD);return p.map(([x,y])=>[m[0]+(x-m[0])*c-(y-m[1])*si,m[1]+(x-m[0])*si+(y-m[1])*c])};
 // Rechteck um einen Mittelpunkt: l entlang der eigenen x-Achse, b quer dazu. Ecken gegen den Uhrzeigersinn, Seite 0 unten (−b), 1 rechts (+l), 2 oben, 3 links.
@@ -366,7 +371,8 @@ function regelnAus(state){
 /* Das Feld für die Rechnung aus den gezeichneten Flächen und dem, was je Baufenster bestätigt ist. */
 function feldAus(state){
   const {regeln,je,offen}=regelnAus(state),fl=state.flaechen||[],alle=je['*']||{},von=a=>fl.filter(f=>f.art===a&&f.p?.length>2);
-  const baufenster=von('baufenster').map((f,i)=>{const e={...alle,...(je[f.id]||{})};return {id:f.id,name:f.name||'BF '+(i+1),haus:f.haus||'',p:linksherum(f.p),th:e.th??null,gh:e.gh??null,we:e.we??null,zonen:von('zone').filter(q=>gemeinsam(q.p,f.p)>1).map(q=>({p:linksherum(q.p),gh:z(q.gh),name:q.name})).filter(q=>q.gh!==null)}});
+  // Ein Baufenster, das in dieser Studie frei bleibt (etwa weil es jemand anderem gehört), rechnet nicht mit.
+  const baufenster=von('baufenster').filter(f=>!f.aus).map((f,i)=>{const e={...alle,...(je[f.id]||{})};return {id:f.id,name:f.name||'BF '+(i+1),haus:f.haus||'',p:linksherum(f.p),th:e.th??null,gh:e.gh??null,we:e.we??null,zonen:von('zone').filter(q=>gemeinsam(q.p,f.p)>1).map(q=>({id:q.id,p:linksherum(q.p),gh:je[q.id]?.gh??z(q.gh),name:q.name})).filter(q=>q.gh!==null),ohneHoehe:von('zone').filter(q=>gemeinsam(q.p,f.p)>1&&(je[q.id]?.gh??z(q.gh))===null).length}});
   const hp=fl.filter(f=>f.art==='hoehe'&&f.p?.length===1&&z(f.z)!==null).map(f=>({x:f.p[0][0],y:f.p[0][1],z:z(f.z)}));
   return {feld:{zusammen:!!state.grundlage?.zusammen,gelaende:hp.length?gelaendeAus(hp):gelaendeAus([],Number(state.grundlage?.gelaende)||0),grundstuecke:von('grundstueck').map(f=>linksherum(f.p)),oeffentlich:[...von('strasse'),...von('gewaesser')].map(f=>linksherum(f.p)),nachbarn:von('nachbar').map(f=>({p:linksherum(f.p),h:z(f.h)??(Number(state.grundlage?.gelaende)||0)+8})),baufenster},regeln,offen};
 }
@@ -389,6 +395,7 @@ function normal(st){
 function fehlt(state,{feld,regeln,offen}=feldAus(state)){
   const out=[];if(!feld.grundstuecke.length)out.push('Das Grundstück ist noch nicht gezeichnet.');if(!feld.baufenster.length)out.push('Es gibt noch kein Baufenster.');
   const ohne=feld.baufenster.filter(b=>b.gh===null&&b.th===null);if(feld.baufenster.length&&ohne.length)out.push((ohne.length===feld.baufenster.length?'Die Gebäudehöhe':'Die Gebäudehöhe für '+ohne.map(b=>b.name).join(', '))+' fehlt oder ist nicht bestätigt; bis dahin zählt die Zahl der Geschosse.');
+  const zone=feld.baufenster.filter(b=>b.ohneHoehe);if(zone.length)out.push('Die Zone in '+zone.map(b=>b.name).join(', ')+' hat noch keine Höhe und zählt darum nicht.');
   if(!regeln.dachform.length)out.push('Die Dachform ist nicht festgesetzt oder nicht bestätigt: gerechnet wird mit dem Satteldach.');
   if(offen.length)out.push(offen.length===1?'Eine Festsetzung wartet auf «Stimmt» und zählt noch nicht.':offen.length+' Festsetzungen warten auf «Stimmt» und zählen noch nicht.');
   return out;
@@ -400,6 +407,6 @@ function vorgabenAus(state,feld,regeln){
   for(const b of feld.baufenster){const c=mitte(b.p),hoch=gelaendeAn(feld.gelaende,c[0],c[1]);je[b.id]={eg:z(v.eg)??Math.round((hoch+.15)*100)/100,befreiung:z(v.befreiung?.[b.id])||0}}
   return {hoehe:z(v.hoehe)||3,gg:!!v.gg,gelaende:0,schritt:z(v.schritt)||1,tief:z(v.tief)||0,first:v.first==='l'||v.first==='b'?[v.first]:null,anbau:v.anbau&&regeln.anbau?regeln.anbau:null,je};
 }
-const api={LEER,normal,fehlt,bereit,vorgabenAus,gelaendeAus,gelaendeAn,einruecken,flaeche,mitte,innen,liegtIn,schneide,gemeinsam,drehe,rechteck,alsRechteck,wandAus,abstand,amRand,linksherum,LAND,faktor,spanne,steigung,first,istGiebel,ecken,anbauEcken,unten,ebenen,bgf,grundflaeche,rauminhalt,huelle,wandhoehe,tiefe,abstandsflaechen,ueberdeckung,aufGrundstueck,grundVon,ausnutzung,sonne,TAGE,richtung,azimut,richtungsName,koerper,hoeheAn,frei,sonnenstunden,pruefe,wohnungen,wohnflaeche,fensterNach,verbauung,kennzahlen,KRITERIEN,hoechsteTraufe,haeuserIn,einpassen,suche,sucheSchritte,vorschlaege,werten,schritt,laengs,ARTEN,ART,RECHNET,regelnAus,feldAus,befreiungen,DACH,nutzungAus,dachAus,zahlVon:z,rund};
+const api={LEER,normal,fehlt,bereit,vorgabenAus,gelaendeAus,gelaendeAn,einruecken,flaeche,mitte,innen,liegtIn,schneide,teile,gemeinsam,drehe,rechteck,alsRechteck,wandAus,abstand,amRand,linksherum,LAND,faktor,spanne,steigung,first,istGiebel,ecken,anbauEcken,unten,ebenen,bgf,grundflaeche,rauminhalt,huelle,wandhoehe,tiefe,abstandsflaechen,ueberdeckung,aufGrundstueck,grundVon,ausnutzung,sonne,TAGE,richtung,azimut,richtungsName,koerper,hoeheAn,frei,sonnenstunden,pruefe,wohnungen,wohnflaeche,fensterNach,verbauung,kennzahlen,KRITERIEN,hoechsteTraufe,haeuserIn,einpassen,suche,sucheSchritte,vorschlaege,werten,schritt,laengs,ARTEN,ART,RECHNET,regelnAus,feldAus,befreiungen,DACH,nutzungAus,dachAus,zahlVon:z,rund};
 root.TBA_MACHBARKEIT=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

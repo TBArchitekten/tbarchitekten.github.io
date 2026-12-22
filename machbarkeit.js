@@ -1,17 +1,18 @@
 /* TBA Office · Machbarkeit (22.12.2026, Claude; Edgar Martínez: «lo que ya hablamos de bauplaner.studio pero obvio con el estilo y
    diseño que ya tenemos en Office … diez veces mejor»). Vier Schritte: Grundstück zeichnen, Festsetzungen lesen lassen und Zeile für
    Zeile bestätigen, Varianten nach dem suchen, was zählt, und die Blätter für den Bauherrn. Links die Zeichnung, rechts der Schritt.
-   Rechnen: machbarkeit-kern.js, Zeichnen: machbarkeit-bild.js und machbarkeit-zeichnen.js, Blätter: machbarkeit-blatt.js.
+   Rechnen: machbarkeit-kern.js, Zeichnen: machbarkeit-bild.js und machbarkeit-zeichnen.js, Unterlagen: machbarkeit-unterlage.js mit
+   machbarkeit-erkennen.js, Blätter: machbarkeit-blatt.js.
    Gespeichert wird in office_machbarkeiten (RLS: Projektteam), mit Revision. */
 (()=>{
 'use strict';
 const K=window.TBA_MACHBARKEIT,B=window.TBA_MB_BILD,BL=window.TBA_MB_BLATT,A=window.TBA_PROJEKTANGABEN,sb=window.MINDS_SUPABASE,root=document.getElementById('mb');
 const params=new URLSearchParams(location.search),UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,PROJEKT=UUID.test(params.get('projekt')||'')?params.get('projekt'):null,IM_REITER=window.self!==window.top&&window.name!=='tba-werkzeug',inApp=!!window.WINDOW_NATIVE?.available;
-const s=v=>v===null||v===undefined?'':String(v),esc=B.esc,$=q=>root.querySelector(q),de=(n,k=0)=>Number(n).toLocaleString('de-DE',{minimumFractionDigits:k,maximumFractionDigits:k}),z=K.zahlVon,BUCKET='minds-work',PDFJS='https://cdn.jsdelivr.net/npm/pdfjs-dist@6.2.108/legacy/build/';
+const s=v=>v===null||v===undefined?'':String(v),esc=B.esc,$=q=>root.querySelector(q),de=(n,k=0)=>Number(n).toLocaleString('de-DE',{minimumFractionDigits:k,maximumFractionDigits:k}),z=K.zahlVon,BUCKET='minds-work',UL=window.TBA_MB_UNTERLAGE;
 const neueId=v=>v+Math.random().toString(36).slice(2,9),heute=()=>new Date().toISOString().slice(0,10),knopf=(t,a,k='btn')=>'<button type="button" class="'+k+'" '+a+'>'+t+'</button>';
 const SCHRITTE=[['grund','Grundstück'],['regeln','Festsetzungen'],['varianten','Varianten'],['blatt','Blatt']],STUFEN=['egal','etwas','wichtig','sehr wichtig'];
 const safeName=n=>s(n||'datei').normalize('NFKD').replace(/[^a-zA-Z0-9._-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,120)||'datei',muss=r=>{if(r?.error)throw Error(r.error.message||s(r.error));return r?.data};
-let ich='',projekt=null,leitsatz='',angaben={},dateien=[],studien=[],studie=null,st=K.LEER(),schritt='grund',auswahl='',aktiv=null,verlauf=[],zeichnen=null,R=null,dirty=false,uhr=0,speichert=null,sucheLaeuft=null,liest=null,pdf=null,muster=[],eigeneKosten=null;
+let ich='',projekt=null,leitsatz='',angaben={},dateien=[],studien=[],studie=null,st=K.LEER(),schritt='grund',auswahl='',aktiv=null,verlauf=[],zeichnen=null,R=null,dirty=false,uhr=0,speichert=null,sucheLaeuft=null,liest=null,erkennt=false,wunsch='',muster=[],eigeneKosten=null;
 
 function fehler(t){root.innerHTML='<div class="pb-wrap">'+zurueckLink()+'<div class="pb-banner warn">'+esc(t)+'</div></div>'}
 const zurueckLink=()=>IM_REITER?'':'<a class="pb-back" href="'+(PROJEKT?'./app/#section=work&project='+PROJEKT:'./app/#section=tools')+'">‹ '+(PROJEKT?'Zum Projekt':'Werkzeuge')+'</a>';
@@ -71,11 +72,12 @@ function rahmen(){
     '<nav class="mb-schritte" aria-label="Schritte"></nav><p class="mb-melde" data-melde role="status"></p><div class="mb-spalten"><div class="mb-links"><section class="mb-karte mb-zeichnung"></section><div class="mb-vleiste" hidden></div><div class="mb-blaetter" hidden></div></div><div class="mb-rechts"></div></div></div>';
   zeichnen=window.TBA_MB_ZEICHNEN.einrichten($('.mb-zeichnung'),{
     stand:()=>st,feld:()=>rechne().feld,regeln:()=>rechne().regeln,haeuser,abstand:()=>schritt!=='grund'&&schritt!=='regeln',auswahl:()=>auswahl,zeichnen:()=>schritt==='grund',kannZurueck:()=>verlauf.length>0,zurueck,
-    beginne:w=>{const a=st.flaechen.find(f=>f.id===auswahl)?.art;zeichnen.werkzeug(w,{art:w==='hoehe'?'hoehe':a&&a!=='hoehe'?a:st.flaechen.some(f=>f.art==='grundstueck')?'baufenster':'grundstueck'})},
-    neu:(f,o)=>neueFlaeche(f,o),ecke:(id,i,p,vor)=>{const f=st.flaechen.find(x=>x.id===id);if(!f)return;if(vor)merke();f.p[i]=[p[0],p[1]];R=null},losgelassen:()=>geaendert(),loesche:id=>loesche(id),
-    massstab:(k,a)=>{merke();if(st.bild){st.bild.m*=k;st.bild.x=a[0]+(st.bild.x-a[0])*k;st.bild.y=a[1]+(st.bild.y-a[1])*k;st.bild.geeicht=true}for(const f of st.flaechen)if(f.von==='gezeichnet')f.p=f.p.map(q=>[a[0]+(q[0]-a[0])*k,a[1]+(q[1]-a[1])*k]);geaendert({neu:false});zeichnen.einpassen();zeige();melde('Maßstab gesetzt.')},
+    // Was gezeichnet wird: die Art, die rechts gewählt ist, sonst die der gewählten Fläche.
+    beginne:w=>{const a=st.flaechen.find(f=>f.id===auswahl)?.art;zeichnen.werkzeug(w,{art:w==='hoehe'?'hoehe':wunsch||(a&&a!=='hoehe'?a:st.flaechen.some(f=>f.art==='grundstueck')?'baufenster':'grundstueck')})},
+    neu:(f,o)=>neueFlaeche(f,o),ecke:(id,i,p,vor)=>{const f=st.flaechen.find(x=>x.id===id);if(!f)return;if(vor)merke();f.p[i]=[p[0],p[1]];if(f.von==='erkannt')f.von='gezeichnet';R=null},antippen,teilen,losgelassen:()=>geaendert(),loesche:id=>loesche(id),
+    massstab:(k,a)=>{merke();if(st.bild){st.bild.n=0;st.bild.m*=k;st.bild.x=a[0]+(st.bild.x-a[0])*k;st.bild.y=a[1]+(st.bild.y-a[1])*k;st.bild.geeicht=true}for(const f of st.flaechen)if(['gezeichnet','erkannt'].includes(f.von))f.p=f.p.map(q=>[a[0]+(q[0]-a[0])*k,a[1]+(q[1]-a[1])*k]);geaendert({neu:false});zeichnen.einpassen();zeige();if(st.bild&&!st.flaechen.length)void erkennePlan('Maßstab gesetzt. ');else melde('Maßstab gesetzt.')},
     norden:w=>{merke();st.grundlage.nord=w;geaendert();melde('Norden gesetzt.')},blick:a=>{st.grundlage.blick=a;if(!st.wichtig.blick)st.wichtig.blick=2;geaendert();melde('Blick nach '+K.richtungsName(a)+' gesetzt.')},
-    waehle:x=>{auswahl=x?.flaeche||x?.haus||'';if(schritt==='grund'||x?.haus)zeige();else zeichnen.zeige()},hausZiehen:()=>schritt==='varianten'&&!!aktiv,
+    waehle:x=>{wunsch='';auswahl=x?.flaeche||x?.haus||'';if(schritt==='grund'||x?.haus)zeige();else zeichnen.zeige()},hausZiehen:()=>schritt==='varianten'&&!!aktiv,
     hausNach:(id,d,vor)=>{const v=zurVariante(vor);const h=v?.haeuser.find(q=>q.id===id);if(!h)return;h.x+=d[0];h.y+=d[1];nachGelaende(h);R=null;zeichnen.zeigePlan();zeigePruefung()}
   });
   zeige();
@@ -100,11 +102,12 @@ const lesbar=f=>/pdf|image\/(png|jpe?g|webp)/i.test(f.mime_type||'')||/\.(pdf|pn
 function tafelGrund(){
   const b=st.bild,f=st.flaechen.find(x=>x.id===auswahl),g=st.grundlage,l=nachName(dateien.filter(lesbar),/lageplan|b-?plan|bebauungsplan|kataster|flurst|schwarzplan/i),zaehl=a=>st.flaechen.filter(x=>x.art===a).length;
   let t='<section class="mb-karte"><h2>Unterlage</h2>';
-  if(b)t+='<p class="mb-datei"><b>'+esc(b.name)+'</b>'+(b.geeicht?'':'<span class="chip chip-att">Maßstab fehlt</span>')+'</p><div class="mb-reihe">'+(b.seiten>1?wahl('bild.seite','Seite',Array.from({length:b.seiten},(_,i)=>[i+1,i+1]),b.seite):'')+haken('bild.an','zeigen',b.an!==false)+'</div><div class="mb-reihe">'+knopf('Maßstab setzen','data-werkzeug="massstab"','btn'+(b.geeicht?'':' btn-primary'))+knopf('Entfernen','data-bild-weg','btn btn-quiet')+'</div>'+(b.geeicht?'':'<p class="meta">Zwei Punkte im Plan anklicken, deren Entfernung bekannt ist, am besten weit auseinander.</p>');
+  if(b)t+='<p class="mb-datei"><b>'+esc(b.name)+'</b>'+(b.geeicht?'':'<span class="chip chip-att">Maßstab fehlt</span>')+'</p><div class="mb-reihe">'+(b.seiten>1?wahl('bild.seite','Seite',Array.from({length:b.seiten},(_,i)=>[i+1,i+1]),b.seite):'')+haken('bild.an','zeigen',b.an!==false)+'</div>'+(b.blatt?'<div class="mb-reihe">'+feld('bild.n','Maßstab laut Plan',b.n?'1:'+b.n:'',{platz:'1:500',mode:'text'})+'</div>':'')+'<div class="mb-reihe">'+(b.geeicht?knopf(erkennt?'Wird erkannt …':'Plan erkennen','data-erkenne'+(erkennt?' disabled':''),'btn'+(st.flaechen.some(x=>x.art==='baufenster')?'':' btn-primary')):'')+knopf(b.blatt?'Maßstab messen':'Maßstab setzen','data-werkzeug="massstab"','btn'+(b.geeicht||b.blatt?'':' btn-primary'))+knopf('Entfernen','data-bild-weg','btn btn-quiet')+'</div>'+(b.geeicht?'<p class="meta">Erkannt werden farbige Baugrenzen, Zonen, das Baugebiet und graue Häuser. Flurstücke und die Straße kommen mit «Antippen» oder «Teilen» dazu.</p>':'<p class="meta">'+(b.blatt?'Die Zahl steht auf dem Plan. Ohne Angabe: zwei Punkte messen, deren Entfernung bekannt ist.':'Zwei Punkte im Plan anklicken, deren Entfernung bekannt ist, am besten weit auseinander.')+'</p>');
   else t+='<p class="meta">Lageplan oder Bebauungsplan als Hintergrund zum Nachzeichnen.</p><div class="mb-reihe">'+(l.length?'<label class="mb-feld"><span>Vom Desktop des Projekts</span><select class="pb-input" data-bild-wahl><option value="">wählen …</option>'+l.slice(0,200).map(x=>'<option value="'+x.id+'">'+esc(x.name)+'</option>').join('')+'</select></label>':'')+'</div><div class="mb-reihe">'+knopf('Datei hochladen …','data-hoch="bild"')+knopf('DXF einlesen …','data-hoch="dxf"')+'</div>';
-  t+='</section><section class="mb-karte"><h2>Flächen</h2>'+(f?tafelFlaeche(f):'')+'<div class="mb-arten">'+Object.entries(B.FLAECHE).map(([a,n])=>'<button type="button" class="pill" data-neu-art="'+a+'">+ '+n+'</button>').join('')+'</div>';
+  t+='</section><section class="mb-karte"><h2>Flächen</h2>'+(f?tafelFlaeche(f):'')+'<div class="mb-arten">'+Object.entries(B.FLAECHE).map(([a,n])=>'<button type="button" class="pill" data-neu-art="'+a+'" aria-pressed="'+(a===wunsch)+'">+ '+n+'</button>').join('')+'</div>';
   if(zaehl('grundstueck')&&!zaehl('baufenster'))t+='<p class="mb-tipp">Kein Bebauungsplan mit Baugrenzen? '+knopf('Baufenster aus dem Grundstück, 3 m Abstand','data-einruecken','btn')+'</p>';
-  t+=st.flaechen.length?'<ul class="mb-liste">'+st.flaechen.map(x=>'<li><button type="button" data-waehle="'+x.id+'"'+(x.id===auswahl?' aria-current="true"':'')+'><i class="mb-farbe '+x.art+'"></i><b>'+esc(x.name||B.FLAECHE[x.art])+'</b><span>'+(x.art==='hoehe'?esc(x.z)+' m':de(K.flaeche(x.p))+' m²')+(x.art==='zone'&&x.gh?' · GH '+esc(x.gh):x.art==='nachbar'&&x.h?' · bis '+esc(x.h):'')+'</span></button></li>').join('')+'</ul>':'';
+  const zeile=x=>'<li><button type="button" data-waehle="'+x.id+'"'+(x.id===auswahl?' aria-current="true"':'')+'><i class="mb-farbe '+x.art+'"></i><b>'+esc(x.name||B.FLAECHE[x.art])+'</b><span>'+(x.art==='hoehe'?esc(x.z)+' m':de(K.flaeche(x.p))+' m²')+(x.art==='zone'&&x.gh?' · GH '+esc(x.gh):x.art==='baufenster'&&x.aus?' · bleibt frei':x.art==='nachbar'&&x.h?' · bis '+esc(x.h):'')+'</span></button></li>',viele=['nachbar','gruen','strasse','weg','hoehe'].filter(a=>zaehl(a)>4);
+  t+=st.flaechen.length?'<ul class="mb-liste">'+st.flaechen.filter(x=>!viele.includes(x.art)).map(zeile).join('')+'</ul>'+viele.map(a=>'<details data-auf="l-'+a+'"'+(f?.art===a?' open':'')+'><summary>'+zaehl(a)+' × '+B.FLAECHE[a]+'</summary><ul class="mb-liste">'+st.flaechen.filter(x=>x.art===a).map(zeile).join('')+'</ul></details>').join(''):'';
   t+='</section><section class="mb-karte"><h2>Lage und Recht</h2><div class="mb-reihe">'+wahl('g.land','Bundesland',[['BY','Bayern'],['BW','Baden-Württemberg'],['andere','anderes']],g.land)+feld('g.nord','Norden im Plan',num(g.nord,1),{einheit:'°',platz:'0'})+'</div><div class="mb-reihe">'+knopf('Nordpfeil nachziehen','data-werkzeug="norden"')+'</div>'+(g.land==='BY'?haken('g.gross','Gemeinde über 250.000 Einwohner, die Umgebung hat kleinere Häuser (1 H statt 0,4 H)',g.gross):'')+(zaehl('grundstueck')>1?haken('g.zusammen','Die Grundstücke sind durch Baulast zusammengefasst',g.zusammen):'')+
     '<div class="mb-reihe">'+feld('g.gelaende','Gelände',num(g.gelaende),{einheit:'m ü. NN',platz:'407,33',hilfe:st.flaechen.some(x=>x.art==='hoehe')?'Es zählen die Höhenpunkte im Plan.':'Bei Gefälle: Höhenpunkte in den Plan setzen.'})+feld('g.bezug','Bezugshöhe des B-Plans',num(g.bezug),{einheit:'m ü. NN',hilfe:'Nur wenn Höhen «über Straße» festgesetzt sind.'})+'</div></section>'+knopf('Weiter zu den Festsetzungen','data-schritt="regeln"','btn btn-primary mb-weiter');
   return t;
@@ -115,24 +118,61 @@ const ausKanten=(a,{l,b,dreh,links})=>{const w=dreh/180*Math.PI,u=[Math.cos(w)*l
 function tafelFlaeche(f){
   const r=kanten(f.p),recht=!!r;
   return '<div class="mb-gewaehlt"><div class="mb-reihe">'+wahl('f.art','Was ist das?',Object.entries(B.FLAECHE).filter(([a])=>(a==='hoehe')===(f.art==='hoehe')),f.art)+(f.art==='hoehe'?feld('f.z','Höhe',f.z,{einheit:'m ü. NN'}):feld('f.name',f.art==='grundstueck'?'Flurstück':'Name',f.name,{mode:'text'}))+'</div>'+
-    (f.art==='baufenster'?'<div class="mb-reihe">'+feld('f.haus','Name des Hauses darauf',f.haus,{mode:'text',platz:'Haus 1'})+'</div>':'')+(f.art==='zone'?'<div class="mb-reihe">'+feld('f.gh','Höchste Gebäudehöhe in der Zone',f.gh,{einheit:'m ü. NN'})+'</div>':'')+(f.art==='nachbar'?'<div class="mb-reihe">'+feld('f.h','Oberkante',f.h,{einheit:'m ü. NN',hilfe:'First oder Traufe; ohne Angabe acht Meter über Gelände.'})+'</div>':'')+
+    (f.art==='baufenster'?'<div class="mb-reihe">'+feld('f.haus','Name des Hauses darauf',f.haus,{mode:'text',platz:'Haus 1'})+'</div>'+haken('f.bebaut','in dieser Studie bebauen',!f.aus):'')+(f.art==='zone'?'<div class="mb-reihe">'+feld('f.gh','Höchste Gebäudehöhe in der Zone',f.gh,{einheit:'m ü. NN'})+'</div>':'')+(f.art==='nachbar'?'<div class="mb-reihe">'+feld('f.h','Oberkante',f.h,{einheit:'m ü. NN',hilfe:'First oder Traufe; ohne Angabe acht Meter über Gelände.'})+'</div>':'')+
     (recht?'<div class="mb-reihe">'+feld('f.l','Länge',num(r.l),{einheit:'m'})+feld('f.b','Breite',num(r.b),{einheit:'m'})+feld('f.dreh','Drehung',num(r.dreh,1),{einheit:'°'})+'</div>':'')+'<div class="mb-reihe">'+(f.p.length>2?'<span class="meta">'+de(K.flaeche(f.p),1)+' m²</span>':'')+knopf('Löschen','data-loesche="'+f.id+'"','btn btn-quiet btn-danger')+'</div></div>';
 }
 function neueFlaeche(f,{bleibt=false}={}){
   merke();const n=st.flaechen.filter(x=>x.art===f.art).length+1,neu={id:neueId('f'),von:'gezeichnet',name:f.art==='baufenster'?'BF '+n:'',...f};if(f.art==='baufenster')neu.haus='Haus '+n;st.flaechen.push(neu);auswahl=neu.id;geaendert({neu:false});if(!bleibt)zeichnen.werkzeug('auswahl');zeige();
 }
 function loesche(id){if(!st.flaechen.some(f=>f.id===id))return;merke();st.flaechen=st.flaechen.filter(f=>f.id!==id);for(const f of st.festsetzungen)if(f.gilt===id)f.gilt='alle';if(auswahl===id)auswahl='';geaendert()}
-async function pdfLib(){if(!pdf){pdf=import(PDFJS+'pdf.min.mjs').then(m=>{m.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.mjs';return m});pdf.catch(()=>{pdf=null})}return pdf}
 const herunter=async f=>{const {data,error}=await sb.storage.from(BUCKET).download(f.storage_path);if(error||!data)throw Error('Die Datei «'+f.name+'» lässt sich nicht laden.');return data},istPdf=f=>/pdf/i.test(f.mime_type||'')||/\.pdf$/i.test(f.name);
-async function seitenBild(p,lang){const v=p.getViewport({scale:1}),vp=p.getViewport({scale:Math.min(6,lang/Math.max(v.width,v.height))}),c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);await p.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;return {c,breite:c.width,hoehe:c.height,punkt:v.width}}
+// Die Unterlage hinter der Zeichnung: offen, solange sie gebraucht wird. zeilen: die Bildpunkte fürs Erkennen, einmal gemalt.
+let blatt=null;
+function schliesseBlatt(){blatt?.doc?.schliesse();blatt=null}
 async function ladeBild(){
-  const b=st.bild;if(!b){zeichnen?.setzeBild(null);return}const f=dateien.find(x=>x.id===b.file_id);if(!f)return melde('Die Unterlage liegt nicht mehr auf dem Desktop des Projekts.',{schlecht:true});
-  try{const d=await herunter(f);let r;if(istPdf(f)){const doc=await (await pdfLib()).getDocument({data:new Uint8Array(await d.arrayBuffer())}).promise;b.seiten=doc.numPages;const q=await seitenBild(await doc.getPage(Math.min(b.seite||1,doc.numPages)),3400);r={href:q.c.toDataURL('image/jpeg',.86),breite:q.breite,hoehe:q.hoehe,punkt:q.punkt};void doc.destroy?.()}
-    else{const u=URL.createObjectURL(d),i=new Image();i.src=u;await i.decode();r={href:u,breite:i.naturalWidth,hoehe:i.naturalHeight}}
+  const b=st.bild;if(!b){schliesseBlatt();zeichnen?.setzeBild(null);return}const f=dateien.find(x=>x.id===b.file_id);if(!f)return melde('Die Unterlage liegt nicht mehr auf dem Desktop des Projekts.',{schlecht:true});
+  try{
+    if(blatt?.id!==f.id){schliesseBlatt();blatt={id:f.id,doc:await UL.oeffne(await herunter(f),istPdf(f))}}const doc=blatt.doc;b.seiten=doc.seiten;b.seite=Math.min(b.seite||1,doc.seiten);blatt.zeilen=null;
+    const c=await doc.bild(b.seite,3400),g=await doc.blatt(b.seite);b.blatt=g?g[0]:0;const r={href:UL.jpeg(c,9e6)||c.toDataURL('image/jpeg',.8),breite:c.width,hoehe:c.height};
     // Das Bild kommt je nach Auflösung verschieden groß an; gemerkt sind Meter je Bildpunkt bei der gespeicherten Breite.
-    if(b.px&&b.px!==r.breite){b.m*=b.px/r.breite}b.px=r.breite;zeichnen.setzeBild(r)}catch(e){console.error(e);melde(e.message||'Die Unterlage lässt sich nicht zeigen.',{schlecht:true})}
+    if(b.px&&b.px!==r.breite)b.m*=b.px/r.breite;b.px=r.breite;b.py=r.hoehe;zeichnen.setzeBild(r)
+  }catch(e){console.error(e);melde(e.message||'Die Unterlage lässt sich nicht zeigen.',{schlecht:true})}
 }
-async function setzeUnterlage(f){merke();st.bild={file_id:f.id,name:f.name,seite:1,seiten:1,m:.05,px:0,x:0,y:0,an:true,geeicht:false};melde('Unterlage wird geladen …',{bleibt:true});await ladeBild();st.bild.m=100/(st.bild.px||2000);geaendert();zeichnen.einpassen();melde('Jetzt den Maßstab setzen: zwei Punkte mit bekannter Entfernung.');zeichnen.werkzeug('massstab')}
+async function setzeUnterlage(f){
+  merke();st.bild={file_id:f.id,name:f.name,seite:1,seiten:1,m:.05,px:0,x:0,y:0,an:true,geeicht:false};melde('Die Unterlage wird geöffnet …',{bleibt:true});
+  try{schliesseBlatt();blatt={id:f.id,doc:await UL.oeffne(await herunter(f),istPdf(f))};
+    if(blatt.doc.seiten>1){const k=await UL.planSeite(blatt.doc,{fortschritt:(i,n)=>melde('Die Planzeichnung wird gesucht: Seite '+i+' von '+n+' …',{bleibt:true})});if(k)st.bild.seite=k}
+  }catch(e){console.error(e);st.bild=null;zeichnen.setzeBild(null);zeige();return melde(e.message||'Die Unterlage lässt sich nicht öffnen.',{schlecht:true})}
+  await ladeBild();if(!st.bild)return;st.bild.m=100/(st.bild.px||2000);const n=st.bild.blatt?UL.massstabAus(await blatt.doc.text(st.bild.seite).catch(()=>'')):0,mehr=st.bild.seiten>1?'Seite '+st.bild.seite+' von '+st.bild.seiten+'. ':'';
+  if(n)return blattMassstab(n,mehr+'Maßstab 1:'+n+' laut Blatt. ');geaendert();zeichnen.einpassen();melde(mehr+(st.bild.blatt?'Jetzt den Maßstab eintragen, wie er auf dem Plan steht.':'Jetzt den Maßstab setzen: zwei Punkte mit bekannter Entfernung.'),{bleibt:true});if(!st.bild.blatt)zeichnen.werkzeug('massstab');
+}
+// Der Maßstab des Blatts gilt für die Papiergröße der Seite; ein Scan ist oft ein halbes Prozent kleiner, das gleicht das Erkennen aus.
+async function blattMassstab(n,vor=''){
+  const b=st.bild;if(!b?.blatt||!(n>=20&&n<=50000))return;merke();const m=.0254/72*b.blatt/b.px*n;if(st.flaechen.length&&b.geeicht){const k=m/b.m;for(const f of st.flaechen)if(['gezeichnet','erkannt'].includes(f.von))f.p=f.p.map(q=>[b.x+(q[0]-b.x)*k,b.y+(q[1]-b.y)*k])}
+  b.m=m;b.n=n;b.geeicht=true;geaendert({neu:false});zeichnen.einpassen();zeige();if(!st.flaechen.length)await erkennePlan(vor);else melde(vor+'Maßstab 1:'+n+' gesetzt.');
+}
+// ---------- Plan erkennen ----------
+async function zeilen(){const b=st.bild;if(!blatt||blatt.id!==b?.file_id)await ladeBild();if(!blatt?.zeilen){const c=await blatt.doc.bild(b.seite,2480);blatt.zeilen={bild:UL.punkte(c),k:b.px/c.width}}const q=blatt.zeilen,m=b.m*q.k;return {...q,m,mm:b.blatt?q.bild.width/(b.blatt/72*25.4):.5/m}}
+const runde3=n=>Math.round(n*1000)/1000;
+async function erkennePlan(vor=''){
+  const b=st.bild;if(!b?.geeicht||erkennt)return;erkennt=true;melde(vor+'Der Plan wird erkannt …',{bleibt:true});zeige();
+  try{
+    const q=await zeilen(),r=await UL.rechne('erkenne',{bild:q.bild,opt:{m:q.m,mm:q.mm}});if(st.bild!==b)return;merke();
+    const alt=st.flaechen.filter(f=>f.von!=='erkannt'),leer=!alt.length;if(leer&&r.faktor!==1){b.m*=r.faktor}const M=q.m*r.faktor,lage=p=>p.map(([x,y])=>[runde3(b.x+x*M),runde3(b.y-y*M)]),neu=(art,p,o={})=>({id:neueId('f'),art,name:'',von:'erkannt',p:lage(p),...o});
+    const bf=r.baufenster.map((f,i)=>neu('baufenster',f.p,{name:'BF '+(i+1),haus:'Haus '+(i+1)})),zo=r.baufenster.flatMap(f=>f.zonen.map(z=>neu('zone',z.p))),mitten=bf.map(f=>K.mitte(f.p)),nah=p=>{const c=K.mitte(p);return !mitten.length||mitten.some(m=>Math.hypot(m[0]-c[0],m[1]-c[1])<70)};
+    const l=alt.some(f=>f.art==='baufenster')?[]:[...bf,...zo];if(r.gebiet&&!alt.some(f=>f.art==='grundstueck'))l.push(neu('grundstueck',r.gebiet,{name:'Baugebiet'}));if(!alt.some(f=>f.art==='strasse'))l.push(...r.strassen.map(p=>neu('strasse',p)));if(!alt.some(f=>f.art==='gruen'))l.push(...r.gruen.map(p=>neu('gruen',p)));if(!alt.some(f=>f.art==='nachbar'))l.push(...r.nachbarn.map(p=>neu('nachbar',p)).filter(f=>nah(f.p)));
+    st.flaechen=[...alt,...l];auswahl='';geaendert({neu:false});zeichnen.einpassen();const n=a=>l.filter(f=>f.art===a).length,w=[n('baufenster')&&n('baufenster')+' Baufenster',n('zone')&&(n('zone')===1?'eine Zone mit eigener Höhe':n('zone')+' Zonen mit eigener Höhe'),n('grundstueck')&&'das Baugebiet',n('nachbar')&&(n('nachbar')===1?'ein Nachbarhaus':n('nachbar')+' Nachbarhäuser')].filter(Boolean);
+    melde(w.length?vor+'Erkannt: '+(w.length>1?w.slice(0,-1).join(', ')+' und '+w.at(-1):w[0])+(leer&&Math.abs(r.faktor-1)>.0009?'; der Scan war '+de(Math.abs(1-1/r.faktor)*100,1)+' % zu '+(r.faktor>1?'klein':'groß')+' und ist ausgeglichen':'')+'. Bitte im Plan ansehen.':vor+'In diesem Plan hat das Office keine farbigen Baugrenzen gefunden. Bitte zeichnen oder mit «Antippen» arbeiten.',{bleibt:true,schlecht:!w.length});
+  }catch(e){console.error('Erkennen',e);melde('Der Plan ließ sich nicht erkennen. Bitte zeichnen.',{schlecht:true})}finally{erkennt=false;zeige()}
+}
+async function antippen(p,art){
+  const b=st.bild;if(!b)return;const q=await zeilen(),f=await UL.rechne('fuelle',{bild:q.bild,x:(p[0]-b.x)/q.m,y:(b.y-p[1])/q.m,opt:{mm:q.mm,weit:75/q.m}}).catch(()=>null);if(!f)return melde('Hier umschließen die Linien keine Fläche. Bitte zeichnen.',{schlecht:true});
+  neueFlaeche({art,p:f.map(([x,y])=>[runde3(b.x+x*q.m),runde3(b.y-y*q.m)])},{bleibt:true});melde(B.FLAECHE[art]+': '+de(K.flaeche(st.flaechen.at(-1).p))+' m².');
+}
+function teilen(a,b){
+  const m=[(a[0]+b[0])/2,(a[1]+b[1])/2],l=st.flaechen.filter(f=>f.p.length>2&&K.teile(f.p,a,b)),f=l.find(x=>x.id===auswahl)||l.find(x=>x.art==='grundstueck'&&K.innen(m,x.p))||l.find(x=>K.innen(m,x.p));if(!f)return melde('Die Linie trifft keine Fläche. Bitte zwei Punkte außen neben der Fläche setzen.',{schlecht:true});
+  merke();const [x,y]=K.teile(f.p,a,b),n={...f,id:neueId('f'),von:'gezeichnet',name:'',p:y};Object.assign(f,{p:x,von:'gezeichnet',name:f.name==='Baugebiet'?'':f.name});st.flaechen.splice(st.flaechen.indexOf(f)+1,0,n);auswahl=n.id;geaendert();melde('Geteilt: '+de(K.flaeche(x))+' und '+de(K.flaeche(y))+' m².');
+}
 async function hochladen(d){
   const pfad=ich+'/'+crypto.randomUUID()+'-'+safeName(d.name),u=await sb.storage.from(BUCKET).upload(pfad,d,{contentType:d.type||'application/octet-stream',upsert:false});if(u.error)throw Error(u.error.message);
   const o=muss(await sb.from('minds_work_folders').select('id,name').eq('project_id',PROJEKT).limit(200))||[],ordner=o.find(x=>/grundst|baurecht/i.test(x.name))?.id||null;
@@ -148,45 +188,64 @@ function liesDxf(text,name){
 }
 
 // ---------- 2 · Festsetzungen ----------
-const nameVon=id=>st.flaechen.find(f=>f.id===id)?.name||'';
+const zonenIn=b=>st.flaechen.filter(q=>q.art==='zone'&&K.gemeinsam(q.p,b.p)>1),nameVon=id=>{const f=st.flaechen.find(f=>f.id===id);return f?.art==='zone'?(st.flaechen.find(b=>b.art==='baufenster'&&K.gemeinsam(f.p,b.p)>1)?.name||'')+' · Zone':f?.name||''};
 function tafelRegeln(){
   const bf=st.flaechen.filter(f=>f.art==='baufenster'),l=nachName(dateien.filter(f=>istPdf(f)||/image\//.test(f.mime_type||'')),/bebauungsplan|b-?plan|festsetz|satzung|bauvorschrift|öbv|oebv|begründung/i),vor=/bebauungsplan|b-?plan|festsetz|satzung|bauvorschrift|öbv|oebv/i,rechnet=st.festsetzungen.filter(f=>K.RECHNET.includes(f.art)&&f.stand!=='verworfen'),rest=st.festsetzungen.filter(f=>!K.RECHNET.includes(f.art)&&f.stand!=='verworfen'),weg=st.festsetzungen.filter(f=>f.stand==='verworfen').length;
   const ordne=x=>[...x].sort((a,b)=>K.ARTEN.findIndex(q=>q[0]===a.art)-K.ARTEN.findIndex(q=>q[0]===b.art)||s(nameVon(a.gilt)).localeCompare(nameVon(b.gilt)));
   let t='<section class="mb-karte"><h2>Unterlagen lesen lassen</h2>'+(liest?'<p class="mb-lauf"><progress max="1" value="'+liest.anteil+'"></progress><span>'+esc(liest.text)+'</span></p>'+knopf('Abbrechen','data-lesen-halt','btn btn-quiet'):'<p class="meta">Das Office liest Bebauungsplan, Textteil und örtliche Bauvorschriften und nennt zu jeder Zeile Ziffer, Seite und Zitat. Gerechnet wird nur, was bestätigt ist.</p>'+(l.length?'<details data-auf="dateien"'+(l.some(f=>vor.test(f.name))?' open':'')+'><summary>Vom Desktop des Projekts</summary><div class="mb-dateien">'+l.slice(0,60).map(f=>'<label class="mb-haken"><input type="checkbox" data-lies="'+f.id+'"'+(vor.test(f.name)&&!st.festsetzungen.some(x=>x.quelle?.datei===f.id)?' checked':'')+'> '+esc(f.name)+'</label>').join('')+'</div></details>':'')+'<div class="mb-reihe">'+knopf('Lesen lassen','data-lesen','btn btn-primary')+knopf('Datei hochladen …','data-hoch="lesen"')+'</div>')+'</section>';
-  const zeile=f=>{const o=f.stand==='offen',q=f.quelle||{};return '<li class="'+f.stand+'" data-f="'+f.id+'"><div class="mb-fz"><b>'+esc(K.ART.get(f.art))+'</b><input class="pb-input" data-fwert value="'+esc(f.wert)+'" aria-label="'+esc(K.ART.get(f.art))+'">'+(bf.length&&['th','gh','wohnungen'].includes(f.art)?'<select class="pb-input" data-fgilt aria-label="gilt für"><option value="alle">alle Baufenster</option>'+bf.map(b=>'<option value="'+b.id+'"'+(b.id===f.gilt?' selected':'')+'>'+esc(b.name)+'</option>').join('')+'</select>':'')+'</div>'+(q.name||q.zitat?'<p class="mb-quelle">'+esc([q.name,q.seite?'Seite '+q.seite:'',q.ziffer?'Ziffer '+q.ziffer:'',f.giltText?'gilt für '+f.giltText:''].filter(Boolean).join(' · '))+(q.zitat?'<q>'+esc(q.zitat)+'</q>':'')+(q.bild?'<em>aus dem Bild gelesen, bitte im Plan ansehen</em>':'')+(q.datei?knopf('Stelle ansehen','data-stelle','btn btn-quiet mb-klein'):'')+'</p>':'')+'<div class="mb-reihe">'+(o?knopf('Stimmt','data-stimmt','btn btn-primary'):'<span class="chip chip-ok">bestätigt</span>')+knopf(o?'Gilt nicht':'Entfernen','data-gilt-nicht','btn btn-quiet')+'</div></li>'};
-  t+='<section class="mb-karte"><h2>Damit wird gerechnet</h2>'+(rechnet.length?'<ul class="mb-fest">'+ordne(rechnet).map(zeile).join('')+'</ul>':'<p class="meta">Noch nichts. Lassen Sie eine Unterlage lesen, oder tragen Sie die Werte selbst ein.</p>')+'<form class="mb-eigen" data-eigen>'+wahl('neu.art','Eigene Zeile',K.ARTEN,'gh')+'<label class="mb-feld"><span>Wert</span><input class="pb-input" name="wert" required placeholder="0,4 · 416,50 · Satteldach · 30 bis 50°"></label>'+(bf.length?wahl('neu.gilt','gilt für',[['alle','alle'],...bf.map(b=>[b.id,b.name])],'alle'):'')+'<button class="btn">Eintragen</button></form></section>';
+  const zeile=f=>{const o=f.stand==='offen',q=f.quelle||{};return '<li class="'+f.stand+'" data-f="'+f.id+'"><div class="mb-fz"><b>'+esc(K.ART.get(f.art))+'</b><input class="pb-input" data-fwert value="'+esc(f.wert)+'" aria-label="'+esc(K.ART.get(f.art))+'">'+(bf.length&&['th','gh','wohnungen'].includes(f.art)?'<select class="pb-input" data-fgilt aria-label="gilt für">'+(f.gilt==='?'?'<option value="?" selected>bitte zuordnen</option>':'')+'<option value="alle">alle Baufenster</option>'+bf.flatMap(b=>[[b.id,b.name],...(f.art==='gh'?zonenIn(b).map((q,i,a)=>[q.id,b.name+' · Zone'+(a.length>1?' '+(i+1):'')]):[])]).map(([w,t])=>'<option value="'+w+'"'+(w===f.gilt?' selected':'')+'>'+esc(t)+'</option>').join('')+'</select>':'')+'</div>'+(q.name||q.zitat?'<p class="mb-quelle">'+esc([q.name,q.seite?'Seite '+q.seite:'',q.ziffer?'Ziffer '+q.ziffer:'',f.giltText?'gilt für '+f.giltText:''].filter(Boolean).join(' · '))+(q.zitat?'<q>'+esc(q.zitat)+'</q>':'')+(q.bild?'<em>aus dem Bild gelesen, bitte im Plan ansehen</em>':'')+(q.datei?knopf('Stelle ansehen','data-stelle','btn btn-quiet mb-klein'):'')+'</p>':'')+'<div class="mb-reihe">'+(o?knopf('Stimmt','data-stimmt','btn btn-primary'):'<span class="chip chip-ok">bestätigt</span>')+knopf(o?'Gilt nicht':'Entfernen','data-gilt-nicht','btn btn-quiet')+'</div></li>'};
+  t+='<section class="mb-karte"><h2>Damit wird gerechnet</h2>'+(rechnet.length?'<ul class="mb-fest">'+ordne(rechnet).map(zeile).join('')+'</ul>':'<p class="meta">Noch nichts. Lassen Sie eine Unterlage lesen, oder tragen Sie die Werte selbst ein.</p>')+'<form class="mb-eigen" data-eigen>'+wahl('neu.art','Eigene Zeile',K.ARTEN,'gh')+'<label class="mb-feld"><span>Wert</span><input class="pb-input" name="wert" required placeholder="0,4 · 416,50 · Satteldach · 30 bis 50°"></label>'+(bf.length?wahl('neu.gilt','gilt für',[['alle','alle'],...bf.flatMap(b=>[[b.id,b.name],...zonenIn(b).map(q=>[q.id,b.name+' · Zone'])])],'alle'):'')+'<button class="btn">Eintragen</button></form></section>';
   if(rest.length)t+='<section class="mb-karte"><details data-auf="rest"><summary><h2>Außerdem festgesetzt</h2> <span class="meta">'+rest.length+'</span></summary><ul class="mb-fest">'+ordne(rest).map(zeile).join('')+'</ul></details></section>';
   if(weg)t+='<p class="meta">'+weg+(weg===1?' Zeile ist':' Zeilen sind')+' als «gilt nicht» abgelegt. '+knopf('Wieder zeigen','data-wieder','btn btn-quiet')+'</p>';
   return t+knopf('Weiter zu den Varianten','data-schritt="varianten"','btn btn-primary mb-weiter');
 }
-/* Text je Seite, wo die PDF welchen hat; gescannte Seiten als Bild. In Paketen an die Funktion, damit auch ein langer Textteil passt. */
+/* Text je Seite, wo die PDF welchen hat; gescannte Seiten als Bild. Sind es viele, ordnet das Office sie zuerst nach ihren Köpfen und liest nur
+   Planzeichnung, Zeichenerklärung, Festsetzungen und Bauvorschriften. Zur Planzeichnung kommt je Baufenster ein Ausschnitt: So steht jeder
+   Wert beim richtigen Haus. Erst der Plan, damit die Nummern der Baufenster stimmen, dann der Text, drei Pakete zugleich. */
+const FEHLER={ai_quota_exhausted:'Bei OpenAI ist das Guthaben aufgebraucht.',ai_timeout_or_network:'Das Lesen hat zu lange gedauert. Bitte mit weniger Unterlagen noch einmal.'};
+async function frage(body){const {data,error}=await sb.functions.invoke('office-machbarkeit-ai',{body:{machbarkeit_id:studie.id,...body}});if(error){let c='';try{c=(await error.context?.json())?.error||''}catch{/* ohne Grund */}throw Error(FEHLER[c]||'Das Office konnte die Unterlage gerade nicht lesen'+(c?' ('+c+')':'')+'.')}return data?.result||{}}
 async function lese(liste){
-  if(liest||!liste.length)return;const lauf=liest={anteil:0,text:'Unterlagen werden geöffnet …',halt:false};zeige();const zeigLauf=()=>{const p=$('.mb-lauf');if(p&&liest===lauf){p.querySelector('progress').value=lauf.anteil;p.querySelector('span').textContent=lauf.text}};
-  let neu=0,schon=0,ohne=0;const bf=st.flaechen.filter(f=>f.art==='baufenster');
+  if(liest||!liste.length)return;const lauf=liest={anteil:0,text:'Unterlagen werden geöffnet …',halt:false};zeige();const zeigLauf=(t,a)=>{lauf.text=t;lauf.anteil=a;const p=$('.mb-lauf');if(p&&liest===lauf){p.querySelector('progress').value=a;p.querySelector('span').textContent=t}},halt=()=>lauf.halt;
+  let neu=0,schon=0,ohne=0;const ungelesen=[],docs=[];
   try{
-    await speichern();const pakete=[];let paket=[],zeichen=0,bilder=0;const schnuere=()=>{if(paket.length)pakete.push(paket);paket=[];zeichen=0;bilder=0};
+    await speichern();const plan=[],text=[];
     for(const [i,f] of liste.entries()){
-      if(lauf.halt)return;lauf.text=f.name+' wird geöffnet …';zeigLauf();const d=await herunter(f);
-      if(istPdf(f)){const doc=await (await pdfLib()).getDocument({data:new Uint8Array(await d.arrayBuffer())}).promise,n=Math.min(80,doc.numPages);
-        for(let k=1;k<=n;k++){if(lauf.halt)return;const p=await doc.getPage(k),c=await p.getTextContent();let y=null,t='';for(const x of c.items){if(!('str' in x))continue;if(y!==null&&Math.abs(x.transform[5]-y)>2)t+='\n';else if(t&&!t.endsWith(' '))t+=' ';t+=x.str;y=x.transform[5]}t=t.replace(/[ \t]+/g,' ').trim();
-          if(t.length>=220){if(zeichen+t.length>60000||paket.length>=20||bilder)schnuere();paket.push({name:f.name,datei:f.id,seite:k,text:t.slice(0,9000)});zeichen+=Math.min(9000,t.length)}
-          else{if(bilder>=4||zeichen)schnuere();const q=await seitenBild(p,2400);let g=.82,u=q.c.toDataURL('image/jpeg',g);while(u.length>2900000&&g>.4){g-=.14;u=q.c.toDataURL('image/jpeg',g)}if(u.length<=2900000){paket.push({name:f.name,datei:f.id,seite:k,bild:u});bilder++}}
-          lauf.anteil=(i+k/n)/liste.length*.3;lauf.text=f.name+', Seite '+k+' von '+n;zeigLauf()}
-        schnuere();void doc.destroy?.()}
-      else{const u=URL.createObjectURL(d),im=new Image();im.src=u;await im.decode();const k=Math.min(1,2400/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=im.naturalWidth*k;c.height=im.naturalHeight*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);if(bilder>=4||zeichen)schnuere();paket.push({name:f.name,datei:f.id,seite:1,bild:c.toDataURL('image/jpeg',.82)});bilder++}
+      zeigLauf(f.name+' wird geöffnet …',i/liste.length*.25);const doc=await UL.oeffne(await herunter(f),istPdf(f));docs.push(doc);const scans=[],n=Math.min(150,doc.seiten);
+      for(let k=1;k<=n;k++){if(lauf.halt)return;const t=await doc.text(k);if(t.length>=220)text.push({f,seite:k,text:t.slice(0,9000)});else scans.push(k)}
+      let wahl=scans.map(k=>({k,art:'festsetzungen'}));
+      if(doc.pdf&&scans.length){
+        const hier=st.bild?.file_id===f.id?st.bild.seite:scans.length>1||n>1?await UL.planSeite(doc,{halt}):1;
+        if(scans.length>8){const bo=await UL.boegen(doc,scans,{halt,fortschritt:(a,b)=>zeigLauf(f.name+': '+a+' von '+b+' Seiten angesehen',(i+a/b)/liste.length*.25)});if(lauf.halt)return;zeigLauf(f.name+': welche der '+scans.length+' Seiten zählen?',(i+.9)/liste.length*.25);
+          const arten=new Map();for(let a=0;a<bo.length;a+=6)for(const x of (await frage({action:'seiten',boegen:bo.slice(a,a+6)})).seiten||[])arten.set(x.nr,x.art);
+          const zaehlt=scans.filter(k=>['planzeichnung','legende','festsetzungen','bauvorschriften'].includes(arten.get(k))||k===hier);if(zaehlt.length){ungelesen.push(scans.length-zaehlt.length);wahl=zaehlt.map(k=>({k,art:arten.get(k)||'planzeichnung'}))}}
+        wahl=wahl.map(x=>x.k===hier&&x.art!=='bauvorschriften'?{...x,art:'planzeichnung'}:x);
+      }else if(scans.length)wahl=[{k:1,art:'planzeichnung'}];
+      for(const {k,art} of wahl)(art==='planzeichnung'?plan:text).push({f,doc,seite:k,art});
     }
-    schnuere();
-    for(const [i,p] of pakete.entries()){
-      if(lauf.halt)return;lauf.anteil=.3+.7*i/pakete.length;lauf.text='Gelesen wird '+p[0].name+', Seite '+p[0].seite+(p.length>1?' bis '+p.at(-1).seite:'')+' …';zeigLauf();
-      const {data,error}=await sb.functions.invoke('office-machbarkeit-ai',{body:{action:'festsetzungen',machbarkeit_id:studie.id,fenster:bf.map(b=>b.name),seiten:p.map(({name,seite,text,bild})=>bild?{name,seite,bild}:{name,seite,text})}});
-      if(error){let c='';try{c=(await error.context?.json())?.error||''}catch{/* ohne Grund */}throw Error(c==='ai_quota_exhausted'?'Bei OpenAI ist das Guthaben aufgebraucht.':c==='ai_timeout_or_network'?'Das Lesen hat zu lange gedauert. Bitte mit weniger Unterlagen noch einmal.':'Das Office konnte die Unterlage gerade nicht lesen'+(c?' ('+c+')':'')+'.')}
-      ohne+=data?.result?.ohne_beleg||0;
-      for(const x of data?.result?.festsetzungen||[]){const b=bf.find(q=>q.name.toLowerCase()===s(x.gilt).toLowerCase()),gilt=b?b.id:'alle';if(st.festsetzungen.some(y=>y.art===x.art&&y.gilt===gilt&&(x.zahl!==null&&y.zahl===x.zahl||s(y.wert).toLowerCase()===s(x.wert).toLowerCase()))){schon++;continue}
-        st.festsetzungen.push({id:neueId('r'),art:x.art,wert:x.wert,zahl:x.zahl,einheit:x.einheit,gilt,giltText:!b&&x.gilt!=='alle'?x.gilt:'',quelle:{datei:p.find(q=>q.name===x.quelle)?.datei||'',name:x.quelle,seite:x.seite,ziffer:x.ziffer,zitat:x.zitat,bild:x.bild},stand:'offen',von:'ki'});neu++}
-      R=null;dirty=true;
-    }
-    liest=null;geaendert();melde(neu?neu+(neu===1?' Festsetzung':' Festsetzungen')+' gefunden. Bitte Zeile für Zeile bestätigen.'+(ohne?' '+ohne+' ohne wörtlichen Beleg hat das Office weggelassen.':''):schon?'Nichts Neues: alles stand schon in der Liste.':'In diesen Unterlagen steht keine Festsetzung, die das Office sicher lesen kann.',{bleibt:true});
-  }catch(e){console.error('Lesen',e);liest=null;zeige();melde(e.message,{schlecht:true})}finally{if(liest===lauf){liest=null;zeige()}}
+    if(lauf.halt)return;
+    // Pakete: der Plan mit seinen Ausschnitten zuerst, dann Text (bis 60.000 Zeichen) und gescannte Seiten (vier Bilder) getrennt.
+    const bf=()=>st.flaechen.filter(f=>f.art==='baufenster'),kopf=x=>({name:x.f.name,seite:x.seite}),bild=async(x,lang)=>UL.jpeg(await x.doc.bild(x.seite,lang));
+    const erste=[];for(const x of plan){const l=[{x,hole:async()=>({...kopf(x),bild:await bild(x,2480)})}],b=st.bild;if(b?.geeicht&&b.file_id===x.f.id&&b.seite===x.seite)for(const w of bf().slice(0,21)){const xs=w.p.map(q=>(q[0]-b.x)/b.m/b.px),ys=w.p.map(q=>(b.y-q[1])/b.m/(b.py||b.px)),rx=2.5/b.m/b.px,ry=2.5/b.m/(b.py||b.px),r={x:Math.max(0,Math.min(...xs)-rx),y:Math.max(0,Math.min(...ys)-ry)};r.b=Math.min(1,Math.max(...xs)+rx)-r.x;r.h=Math.min(1,Math.max(...ys)+ry)-r.y;if(r.b>.005&&r.h>.005)l.push({x,hole:async()=>({...kopf(x),fenster:w.name,bild:UL.jpeg(await x.doc.ausschnitt(x.seite,r,1000),1400000)})})}while(l.length)erste.push(l.splice(0,8))}
+    const dann=[];let pk=[],zeichen=0;for(const x of text.filter(x=>x.text)){if(pk.length&&(zeichen+x.text.length>60000||pk.length>=20)){dann.push(pk);pk=[];zeichen=0}pk.push({x,hole:async()=>({...kopf(x),text:x.text})});zeichen+=x.text.length}if(pk.length)dann.push(pk);const sc=text.filter(x=>!x.text).map(x=>({x,hole:async()=>({...kopf(x),bild:await bild(x,x.art==='legende'?1600:1900)})}));while(sc.length)dann.push(sc.splice(0,4));
+    const alle=erste.length+dann.length;let fertig=0;const titel=p=>p[0].x.f.name+', '+(p.some(q=>plan.includes(q.x))?'Planzeichnung':'Seite '+p[0].x.seite+(p.length>1?' bis '+p.at(-1).x.seite:''));
+    const lies=async p=>{
+      if(lauf.halt)return;zeigLauf('Gelesen wird '+titel(p)+' …',.25+.75*fertig/alle);const seiten=[];for(const q of p){const o=await q.hole();if(o.text||o.bild)seiten.push(o)}if(!seiten.length||lauf.halt)return;
+      const r=await frage({action:'festsetzungen',fenster:bf().map(b=>b.name),seiten});if(lauf.halt)return;ohne+=r.ohne_beleg||0;nummeriere(r.fenster);
+      for(const x of r.festsetzungen||[]){
+        const b=bf().find(q=>q.name.toLowerCase()===s(x.gilt).toLowerCase()),zo=x.zone&&b?st.flaechen.filter(q=>q.art==='zone'&&K.gemeinsam(q.p,b.p)>1):[],gilt=x.zone?zo.length===1?zo[0].id:'?':b?b.id:x.gilt==='alle'||!['th','gh','wohnungen'].includes(x.art)?'alle':'?';
+        if(st.festsetzungen.some(y=>y.art===x.art&&y.gilt===gilt&&(x.zahl!==null&&y.zahl===x.zahl||s(y.wert).toLowerCase()===s(x.wert).toLowerCase()))){schon++;continue}
+        st.festsetzungen.push({id:neueId('r'),art:x.art,wert:x.wert,zahl:x.zahl,einheit:x.einheit,gilt,giltText:gilt==='?'||!b&&x.gilt!=='alle'?x.gilt+(x.zone?', nur ein Teil':''):'',quelle:{datei:p.find(q=>q.x.f.name===x.quelle)?.x.f.id||'',name:x.quelle,seite:x.seite,ziffer:x.ziffer,zitat:x.zitat,bild:x.bild},stand:'offen',von:'ki'});neu++}
+      R=null;dirty=true;fertig++;zeigLauf(lauf.text,.25+.75*fertig/alle);
+    };
+    for(const p of erste)await lies(p);const offen=[...dann];await Promise.all([0,1,2].map(async()=>{while(offen.length&&!lauf.halt)await lies(offen.shift())}));if(lauf.halt)return;
+    liest=null;geaendert();const u=ungelesen.reduce((a,b)=>a+b,0);
+    melde((neu?neu+(neu===1?' Festsetzung':' Festsetzungen')+' gefunden. Bitte Zeile für Zeile bestätigen.':schon?'Nichts Neues: alles stand schon in der Liste.':'In diesen Unterlagen steht keine Festsetzung, die das Office sicher lesen kann.')+(neu&&ohne?' '+ohne+' ohne wörtlichen Beleg hat das Office weggelassen.':'')+(u?' '+u+(u===1?' Seite':' Seiten')+' ohne Festsetzungen (Begründung, Gutachten) hat es übersprungen.':''),{bleibt:true});
+  }catch(e){console.error('Lesen',e);liest=null;if(neu)geaendert();zeige();melde((neu?neu+' Festsetzungen sind gelesen, dann brach es ab: ':'')+e.message,{schlecht:true})}finally{for(const d of docs)d.schliesse();if(liest===lauf){liest=null;zeige()}}
+}
+// Die Baufenster heißen, wie sie im Plan nummeriert sind; das Haus darauf zieht mit, solange es seinen vorgegebenen Namen hat.
+function nummeriere(l){
+  const w=(l||[]).map(x=>({f:st.flaechen.find(q=>q.art==='baufenster'&&q.name.toLowerCase()===s(x.name).toLowerCase()),n:s(x.nummer).trim()})).filter(x=>x.f&&/^[A-Z\d]{1,3}$/i.test(x.n));if(!w.length||new Set(w.map(x=>x.n)).size!==w.length||st.flaechen.some(q=>q.art==='baufenster'&&!w.some(x=>x.f===q)&&w.some(x=>'bf '+x.n.toLowerCase()===q.name.toLowerCase())))return;
+  for(const {f,n} of w){const alt=f.name.replace(/^BF /,'');if(f.haus==='Haus '+alt)f.haus='Haus '+n;f.name='BF '+n}
 }
 
 // Die Seite, auf der es steht, in einem neuen Tab; das Fenster geht vor dem Laden auf, sonst hält es der Browser für Werbung.
@@ -297,8 +356,8 @@ async function inAngaben(){
 function setze(k,w,el){
   const [a,b,c]=k.split('.'),n=z(w);
   if(a==='g'){if(['nord','gelaende','bezug','blick'].includes(b))st.grundlage[b]=n===null?(b==='nord'||b==='gelaende'?0:null):b==='blick'?((n%360)+360)%360:n;else if(b==='land'){st.grundlage.land=w;st.grundlage.breite={BW:48.3,BY:48.4}[w]||51}else st.grundlage[b]=!!el.checked;return geaendert()}
-  if(a==='bild'){if(b==='an'){st.bild.an=el.checked;return geaendert()}st.bild.seite=Number(w)||1;dirty=true;return void ladeBild().then(()=>geaendert())}
-  if(a==='f'){const f=st.flaechen.find(x=>x.id===auswahl);if(!f)return;merke();if(['l','b','dreh'].includes(b)&&n!==null){const r=kanten(f.p);if(r)f.p=ausKanten(f.p[0],{...r,[b]:b==='dreh'?n:Math.max(.5,n)})}else if(b==='art'){f.art=w;if(w==='baufenster'&&!f.name){const m=st.flaechen.filter(x=>x.art==='baufenster').length;f.name='BF '+m;f.haus=f.haus||'Haus '+m}}else if(['name','haus'].includes(b))f[b]=w.trim().slice(0,60);else if(['z','gh','h'].includes(b))f[b]=n===null?'':num(n);return geaendert()}
+  if(a==='bild'){if(b==='an'){st.bild.an=el.checked;return geaendert()}if(b==='n'){const x=z(s(w).replace(/^\s*1\s*[:/]\s*/,''));return x>=20?void blattMassstab(x):melde('Den Maßstab als Zahl eintragen, etwa 500 für 1:500.',{schlecht:true})}st.bild.seite=Number(w)||1;dirty=true;return void ladeBild().then(()=>geaendert())}
+  if(a==='f'){const f=st.flaechen.find(x=>x.id===auswahl);if(!f)return;merke();if(f.von==='erkannt')f.von='gezeichnet';if(['l','b','dreh'].includes(b)&&n!==null){const r=kanten(f.p);if(r)f.p=ausKanten(f.p[0],{...r,[b]:b==='dreh'?n:Math.max(.5,n)})}else if(b==='bebaut')f.aus=!el.checked;else if(b==='art'){f.art=w;if(w==='baufenster'&&!f.name){const m=st.flaechen.filter(x=>x.art==='baufenster').length;f.name='BF '+m;f.haus=f.haus||'Haus '+m}}else if(['name','haus'].includes(b))f[b]=w.trim().slice(0,60);else if(['z','gh','h'].includes(b))f[b]=n===null?'':num(n);return geaendert()}
   if(a==='v'){const v=st.vorgaben;if(b==='gg'||b==='anbau')v[b]=el.checked;else if(b==='first')v.first=w||null;else v[b]=b==='schritt'?Number(w)||1:n===null?(b==='eg'?null:v[b]):n;return geaendert()}
   if(a==='bef'){st.vorgaben.befreiung[b]=Math.max(0,n||0);return geaendert()}
   if(a==='h')return hausWert(Number(b),c,w);
@@ -321,12 +380,13 @@ root.addEventListener('click',async e=>{
   const nr=e.target.closest('.mb-nr');if(nr){aktiv={art:'vorschlag',i:Number(nr.dataset.vorschlag)};auswahl='';return zeige()}
   const b=e.target.closest('button');if(!b||b.closest('.mb-zeichnung'))return;const d=b.dataset;
   if(d.schritt){schritt=d.schritt;auswahl='';if(schritt==='grund'||schritt==='regeln')zeichnen.modus('plan');else if(schritt==='varianten'&&!aktiv&&st.varianten.length)aktiv={art:'variante',id:st.varianten[0].id};zeige();if(matchMedia('(max-width:900px)').matches)root.scrollIntoView({block:'start'});return}
-  if(d.werkzeug)return zeichnen.werkzeug(d.werkzeug);if(d.neuArt)return zeichnen.werkzeug(d.neuArt==='hoehe'?'hoehe':['baufenster','zone','nachbar'].includes(d.neuArt)?'rechteck':'vieleck',{art:d.neuArt});
-  if(d.waehle){auswahl=auswahl===d.waehle?'':d.waehle;zeichnen.werkzeug('auswahl');return zeige()}if(d.loesche)return loesche(d.loesche);
+  if(d.werkzeug)return zeichnen.werkzeug(d.werkzeug);if(d.neuArt){wunsch=d.neuArt==='hoehe'?'':d.neuArt;for(const x of root.querySelectorAll('[data-neu-art]'))x.setAttribute('aria-pressed',String(x===b));return zeichnen.werkzeug(d.neuArt==='hoehe'?'hoehe':['baufenster','zone','nachbar'].includes(d.neuArt)?'rechteck':'vieleck',{art:d.neuArt})}
+  if(d.waehle){wunsch='';auswahl=auswahl===d.waehle?'':d.waehle;zeichnen.werkzeug('auswahl');return zeige()}if(d.loesche)return loesche(d.loesche);
   if(d.bildWeg!==undefined){merke();st.bild=null;zeichnen.setzeBild(null);return geaendert()}if(d.hoch){eingabe.dataset.zweck=d.hoch;eingabe.multiple=d.hoch==='lesen';eingabe.accept=d.hoch==='dxf'?'.dxf':'.pdf,.png,.jpg,.jpeg,.webp';return eingabe.click()}
+  if(d.erkenne!==undefined)return void erkennePlan();
   if(d.einruecken!==undefined){merke();let n=0;for(const g of st.flaechen.filter(x=>x.art==='grundstueck')){const p=K.einruecken(g.p,3);if(p){n++;st.flaechen.push({id:neueId('f'),art:'baufenster',name:'BF '+n,haus:'Haus '+n,von:'gerechnet',p})}}geaendert();return melde(n?'Baufenster mit 3 m Abstand zur Grenze angelegt; die Abstandsflächen prüft das Office danach genau.':'Das Grundstück hat eine einspringende Ecke. Bitte das Baufenster zeichnen.',{schlecht:!n})}
   if(d.lesen!==undefined)return lese([...root.querySelectorAll('[data-lies]:checked')].map(x=>dateien.find(f=>f.id===x.dataset.lies)).filter(Boolean));if(d.lesenHalt!==undefined){if(liest)liest.halt=true;return}
-  const f=b.closest('[data-f]'),r=f&&st.festsetzungen.find(x=>x.id===f.dataset.f);if(r&&d.stelle!==undefined)return stelle(r);if(r&&d.stimmt!==undefined){r.stand='bestaetigt';return geaendert()}if(r&&d.giltNicht!==undefined){if(r.von==='ki')r.stand='verworfen';else st.festsetzungen=st.festsetzungen.filter(x=>x!==r);return geaendert()}if(d.wieder!==undefined){for(const x of st.festsetzungen)if(x.stand==='verworfen')x.stand='offen';return geaendert()}
+  const f=b.closest('[data-f]'),r=f&&st.festsetzungen.find(x=>x.id===f.dataset.f);if(r&&d.stelle!==undefined)return stelle(r);if(r&&d.stimmt!==undefined){if(r.gilt==='?')return melde('Bitte zuerst zuordnen, für welches Baufenster das gilt.',{schlecht:true});r.stand='bestaetigt';return geaendert()}if(r&&d.giltNicht!==undefined){if(r.von==='ki')r.stand='verworfen';else st.festsetzungen=st.festsetzungen.filter(x=>x!==r);return geaendert()}if(d.wieder!==undefined){for(const x of st.festsetzungen)if(x.stand==='verworfen')x.stand='offen';return geaendert()}
   if(d.wichtig){st.wichtig[d.wichtig]=Number(d.n);return geaendert()}if(d.suche!==undefined)return suche();if(d.sucheHalt!==undefined){if(sucheLaeuft)sucheLaeuft.halt=true;return}
   if(d.vorschlag!==undefined){aktiv={art:'vorschlag',i:Number(d.vorschlag)};auswahl='';return zeige()}if(d.behalte!==undefined){behalte(Number(d.behalte));geaendert();return melde('Behalten. Rechts lässt sie sich ändern.')}if(d.variante){aktiv={art:'variante',id:d.variante};auswahl='';return zeige()}
   if(d.doppelt!==undefined){const v=aktive();if(!v)return;merke();const n={...JSON.parse(JSON.stringify(v)),id:neueId('v'),name:(v.name+' B').slice(0,60)};st.varianten.push(n);aktiv={art:'variante',id:n.id};return geaendert()}if(d.vweg!==undefined){merke();st.varianten=st.varianten.filter(x=>x.id!==aktiv.id);aktiv=st.ergebnis?.vorschlaege?.length?{art:'vorschlag',i:0}:null;return geaendert()}

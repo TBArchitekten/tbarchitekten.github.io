@@ -41,7 +41,7 @@ function plan(o){
   const fl=o.flaechen||[],reihe=['gewaesser','gruen','strasse','weg','grundstueck','nachbar','baufenster','zone','hoehe'],sort=[...fl].sort((a,b)=>reihe.indexOf(a.art)-reihe.indexOf(b.art)),t=o.schrift||1.6;let s='';
   if(o.bild?.href)s+='<image href="'+esc(o.bild.href)+'" x="0" y="0" width="'+f(o.bild.breite)+'" height="'+f(o.bild.hoehe)+'" transform="translate('+f(o.bild.x)+' '+f(-o.bild.y)+') rotate('+f(-(o.bild.dreh||0))+')" class="mb-unterlage" preserveAspectRatio="none"/>';
   const vor=sort.filter(q=>!['baufenster','zone','hoehe'].includes(q.art)),nach=sort.filter(q=>['zone','baufenster'].includes(q.art)).sort((a,b)=>a.art===b.art?0:a.art==='zone'?-1:1);
-  const eine=q=>'<path d="'+pfad(q.p)+'" class="mb-f mb-'+q.art+(o.auswahl===q.id?' gewaehlt':'')+'" data-flaeche="'+esc(q.id)+'"/>';
+  const eine=q=>'<path d="'+pfad(q.p)+'" class="mb-f mb-'+q.art+(q.aus?' aus':'')+(o.auswahl===q.id?' gewaehlt':'')+'" data-flaeche="'+esc(q.id)+'"/>';
   s+=vor.map(eine).join('');
   if(o.schatten?.length)s+='<g class="mb-schatten">'+o.schatten.map(p=>'<path d="'+pfad(p)+'"/>').join('')+'</g>';
   s+=nach.map(eine).join('');
@@ -50,8 +50,10 @@ function plan(o){
   s+=hs.map(h=>{const bf=(o.feld?.baufenster||[]).find(b=>b.id===h.bf),zone=(bf?.zonen||[]).filter(z=>K.first(h)>z.gh+.01).map(z=>K.schneide(K.ecken(h),z.p)).filter(p=>p.length>2&&K.flaeche(p)>1);return hausImPlan(h,{zone,gewaehlt:o.auswahl===h.id})}).join('');
   if(o.beschriftet!==false){
     const bauf=fl.filter(q=>q.art==='baufenster').map(q=>q.p),zon=fl.filter(q=>q.art==='zone').map(q=>q.p),koerp=hs.map(h=>K.ecken(h));
-    s+='<g class="mb-text" font-size="'+f(t)+'">'+fl.filter(q=>q.art!=='hoehe'&&(q.name||q.art==='zone'&&q.gh)&&q.p.length>2).map(q=>{const sicht=o.rahmen?K.schneide(q.p,[[o.rahmen.x,-o.rahmen.y-o.rahmen.h],[o.rahmen.x+o.rahmen.b,-o.rahmen.y-o.rahmen.h],[o.rahmen.x+o.rahmen.b,-o.rahmen.y],[o.rahmen.x,-o.rahmen.y]]):q.p;if(sicht.length<3)return '';const c=platz(sicht,q.art==='grundstueck'?bauf:q.art==='baufenster'?[...zon,...koerp]:[]),bf=q.art==='baufenster'?(o.feld?.baufenster||[]).find(b=>b.id===q.id):null,haus=hs.find(h=>h.bf===q.id),y=c[1];if(q.art==='baufenster'&&haus)return '';
-      return '<text x="'+f(c[0])+'" y="'+f(y)+'" class="t-'+q.art+'">'+esc(q.name)+(bf&&!haus&&(bf.th||bf.gh)?[bf.th&&'TH '+z1(bf.th),bf.gh&&'GH '+z1(bf.gh)].filter(Boolean).map(x=>'<tspan x="'+f(c[0])+'" dy="1.25em">'+x+'</tspan>').join(''):q.art==='zone'&&q.gh?'<tspan'+(q.name?' x="'+f(c[0])+'" dy="1.25em"':'')+'>GH '+esc(q.gh)+'</tspan>':'')+'</text>'}).join('')+
+    // Die Höhe einer Zone steht an ihr selbst oder in einer bestätigten Festsetzung.
+    const zh=new Map((o.feld?.baufenster||[]).flatMap(b=>b.zonen||[]).map(z=>[z.id,z1(z.gh)])),ghVon=q=>zh.get(q.id)||q.gh||'';
+    s+='<g class="mb-text" font-size="'+f(t)+'">'+fl.filter(q=>q.art!=='hoehe'&&(q.name||q.art==='zone'&&ghVon(q))&&q.p.length>2).map(q=>{const sicht=o.rahmen?K.schneide(q.p,[[o.rahmen.x,-o.rahmen.y-o.rahmen.h],[o.rahmen.x+o.rahmen.b,-o.rahmen.y-o.rahmen.h],[o.rahmen.x+o.rahmen.b,-o.rahmen.y],[o.rahmen.x,-o.rahmen.y]]):q.p;if(sicht.length<3)return '';const c=platz(sicht,q.art==='grundstueck'?bauf:q.art==='baufenster'?[...zon,...koerp]:[]),bf=q.art==='baufenster'?(o.feld?.baufenster||[]).find(b=>b.id===q.id):null,haus=hs.find(h=>h.bf===q.id),y=c[1];if(q.art==='baufenster'&&haus)return '';
+      return '<text x="'+f(c[0])+'" y="'+f(y)+'" class="t-'+q.art+'">'+esc(q.name)+(bf&&!haus&&(bf.th||bf.gh)?[bf.th&&'TH '+z1(bf.th),bf.gh&&'GH '+z1(bf.gh)].filter(Boolean).map(x=>'<tspan x="'+f(c[0])+'" dy="1.25em">'+x+'</tspan>').join(''):q.art==='zone'&&ghVon(q)?'<tspan'+(q.name?' x="'+f(c[0])+'" dy="1.25em"':'')+'>GH '+esc(ghVon(q))+'</tspan>':'')+'</text>'}).join('')+
       hs.map(h=>'<text x="'+f(h.x)+'" y="'+f(-h.y+t*.35)+'" class="t-haus">'+esc(h.name||'')+'</text>').join('')+'</g>';
   }
   if(o.hoehen)s+=fl.filter(q=>q.art==='hoehe'&&q.p.length===1).map(q=>'<g class="mb-hoehe'+(o.auswahl===q.id?' gewaehlt':'')+'" data-flaeche="'+esc(q.id)+'"><circle cx="'+f(q.p[0][0])+'" cy="'+f(-q.p[0][1])+'" r="'+f(t*.28)+'"/>'+(o.beschriftet===false?'':'<text x="'+f(q.p[0][0]+t*.5)+'" y="'+f(-q.p[0][1]-t*.4)+'" font-size="'+f(t*.8)+'">'+esc(q.z)+'</text>')+'</g>').join('');

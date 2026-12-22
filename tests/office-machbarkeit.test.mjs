@@ -6,8 +6,9 @@ import fs from 'node:fs';
 import {createRequire} from 'node:module';
 import * as AI from '../supabase/functions/office-machbarkeit-ai/core.mjs';
 import {machbarkeitKurz} from '../supabase/functions/_office/werkzeug-lesen.mjs';
+import {plan,textSeite,fotoSeite} from './fixtures/plan-bild.mjs';
 const require=createRequire(import.meta.url),read=p=>fs.readFileSync(new URL('../'+p,import.meta.url),'utf8');
-const K=require('../machbarkeit-kern.js'),B=require('../machbarkeit-bild.js'),BL=require('../machbarkeit-blatt.js'),nah=(a,b,t,m)=>assert.ok(Math.abs(a-b)<=t,(m||'')+' '+a+' ≈ '+b);
+const K=require('../machbarkeit-kern.js'),B=require('../machbarkeit-bild.js'),BL=require('../machbarkeit-blatt.js'),E=require('../machbarkeit-erkennen.js'),nah=(a,b,t,m)=>assert.ok(Math.abs(a-b)<=t,(m||'')+' '+a+' ≈ '+b);
 const haus=(o={})=>({id:'h',name:'Haus A',bf:'b1',x:15,y:20,l:20,b:12,dreh:0,eg:500.15,gelaende:500,hoehe:3,gg:false,dach:{form:'sattel',neigung:30,first:'l'},traufe:506.3,anbau:null,...o});
 const F=(id,art,p,o={})=>({id,art,name:'',p,...o}),R=(art,wert,zahl=null,gilt='alle',stand='bestaetigt')=>({id:art+gilt,art,wert,zahl,gilt,stand,quelle:{name:'Bebauungsplan.pdf',seite:2,ziffer:'1.'+art.length}});
 const FL=[F('s','strasse',[[-5,34],[65,34],[65,42],[-5,42]]),F('g1','grundstueck',[[0,0],[30,0],[30,34],[0,34]],{name:'101'}),F('g2','grundstueck',[[30,0],[60,0],[60,34],[30,34]],{name:'102'}),F('b1','baufenster',[[5,9],[24,9],[24,29],[5,29]],{name:'BF 1',haus:'Haus A'}),F('b2','baufenster',[[36,9],[55,9],[55,29],[36,29]],{name:'BF 2',haus:'Haus B'}),F('z','zone',[[36,9],[55,9],[55,15],[36,15]],{gh:'504,00'}),F('p','hoehe',[[0,34]],{z:'500,00'})];
@@ -45,6 +46,31 @@ test('Sonne: Mittag, Aufgang und Süden stimmen; ein Haus davor nimmt Stunden we
   const a=haus({id:'a',x:10}),b=haus({id:'b',x:45}),r={land:'BY',nord:0,blick:180,licht:2.3};nah(K.fensterNach(a,180,[],r),40,.01);assert.ok(K.fensterNach(a,180,K.koerper(haus({x:10,y:2,traufe:512})),r)<20);
   nah(K.verbauung(a,b),Math.atan2(K.first(b)-501.3,15)*180/Math.PI,.01,'Giebel gegenüber: der First zählt');assert.equal(K.verbauung(a,haus({x:10,y:90,l:5})),K.verbauung(a,haus({x:10,y:90,l:5})));
 });
+test('Plan erkennen: Baufenster auf den Zentimeter, die Punktlinie als Zone, Baugebiet trotz Bäumen, Häuser; ein kleinerer Scan wird ausgeglichen',()=>{
+  for(const [pxm,dreh] of [[11.8,31],[11.73,-12],[11.88,0]]){
+    // Der Maßstab sagt 11,8 Bildpunkte je Meter; der Scan hat etwas mehr oder weniger.
+    const b=plan({pxm,dreh}),q=E.erkenne(b,{m:1/11.8,mm:b.mm}),M=q.faktor/11.8,laenge=(p,i)=>Math.hypot(p[(i+1)%4][0]-p[i][0],p[(i+1)%4][1]-p[i][1])*M;
+    assert.equal(q.baufenster.length,2,'dreh '+dreh);const mass=q.baufenster.map(f=>[laenge(f.p,0),laenge(f.p,1)].map(x=>Math.round(x*100)/100).sort((a,b)=>a-b));assert.deepEqual(mass,[[17,21],[16,22.5]],'dreh '+dreh);nah(M*pxm,1,.0065,'Maßstab');
+    assert.deepEqual(q.baufenster.map(f=>f.zonen.length),[1,0]);const zo=q.baufenster[0].zonen[0].p;nah(E.flaeche(zo)*M*M,17*7.5,1.5,'Zone 7,50 m tief');
+    assert.ok(q.gebiet.length<=6,'Ecken '+q.gebiet.length);nah(E.flaeche(q.gebiet)*M*M,76*37,60,'Baugebiet');assert.equal(q.nachbarn.length,2);nah(Math.max(...q.nachbarn.map(p=>E.flaeche(p)*M*M)),168,6,'Haus 12 × 14');assert.equal(q.strassen.length,1);assert.equal(q.gruen.length,1);
+    // Mitte des ersten Baufensters liegt, wo es gezeichnet ist.
+    const [mx,my]=b.punkt([-31+8.5,-12+10.5]),c=q.baufenster[0].p.reduce((s,p)=>[s[0]+p[0]/4,s[1]+p[1]/4],[0,0]);assert.ok(Math.hypot(c[0]-mx,c[1]-my)<2);
+  }
+});
+test('Antippen: eine von Linien umschlossene Fläche mit ihren Ecken; offen bis zum Rand gibt nichts; die Planzeichnung findet sich unter Textseiten',()=>{
+  const b=plan(),strasse=E.fuelle(b,...b.punkt([20,-24]),{mm:b.mm});assert.ok(strasse.length<=14,'Ecken '+strasse.length);nah(E.flaeche(strasse)*b.m**2,120*11,20);
+  const stueck=E.fuelle(b,...b.punkt([0,-24]),{mm:b.mm,weit:30*11.8});assert.ok(E.flaeche(stueck)*b.m**2<900&&E.flaeche(stueck)*b.m**2>500,'die Straße endet nach 30 m');
+  const flur=E.fuelle(b,...b.punkt([-20,33]),{mm:b.mm});assert.ok(flur&&flur.length>=4&&flur.length<=7,'Grenzpunkt an der Ecke stört nicht');nah(E.flaeche(flur)*b.m**2,26*21-4*4,40);
+  assert.equal(E.fuelle(b,5,5,{mm:b.mm}),null);assert.equal(E.fuelle(b,-3,9,{mm:b.mm}),null);
+  assert.ok(E.planWert(b)>3);assert.equal(E.planWert(textSeite()),0);assert.equal(E.planWert(fotoSeite()),0);
+  assert.ok(E.ausgleich([20.86,16.96,20.86,16.92,22.41,15.93],.17).f>1.002);assert.deepEqual(E.ausgleich([12.34]),{f:1,d:0});assert.equal(E.glatt(16.96),17);assert.equal(E.glatt(16.72),16.72);
+  const leer={data:new Uint8ClampedArray(400*300*4).fill(255),width:400,height:300};assert.deepEqual(E.erkenne(leer,{m:.1,mm:5}),{faktor:1,baufenster:[],gebiet:null,strassen:[],gruen:[],nachbarn:[]});
+});
+test('Teilen und Zonen: eine Linie macht zwei Flurstücke; die Höhe einer Zone kommt aus der bestätigten Festsetzung, ohne sie steht es da',()=>{
+  const [a,b]=K.teile([[0,0],[30,0],[30,20],[0,20]],[12,-3],[12,40]);assert.deepEqual([K.flaeche(a),K.flaeche(b)].sort((x,y)=>x-y).map(Math.round),[240,360]);assert.equal(K.teile([[0,0],[30,0],[30,20],[0,20]],[50,0],[50,9]),null);
+  const fl=FL.map(f=>f.id==='z'?{...f,gh:''}:f),ohne=stand({flaechen:fl});assert.equal(K.feldAus(ohne).feld.baufenster[1].zonen.length,0);assert.ok(K.fehlt(ohne).some(x=>/Zone in BF 2 hat noch keine Höhe/.test(x)));
+  const mit=stand({flaechen:fl,festsetzungen:[...FEST,R('gh','504,00',504,'z')]});assert.equal(K.feldAus(mit).feld.baufenster[1].zonen[0].gh,504);assert.equal(K.feldAus(mit).feld.baufenster[1].gh,509.5,'die Höhe des Baufensters bleibt');assert.match(B.lageplan({flaechen:fl,feld:K.feldAus(mit).feld,regeln:K.feldAus(mit).regeln,haeuser:[]}),/GH 504,0/);assert.ok(!K.fehlt(mit).some(x=>/Zone/.test(x)));
+});
 test('Regeln nur aus Bestätigtem; Höhen über einem Bezugspunkt; Werte je Baufenster; was fehlt, steht da',()=>{
   const st=stand({festsetzungen:[...FEST,R('grz','0,9',.9,'alle','offen')]}),{feld,regeln,offen}=K.feldAus(st);assert.equal(regeln.grz,.4);assert.equal(offen.length,1);assert.deepEqual([feld.baufenster[0].gh,feld.baufenster[1].gh,feld.baufenster[1].we],[510,509.5,4]);assert.equal(feld.baufenster[1].zonen[0].gh,504);assert.deepEqual(regeln.neigung,{min:30,max:45});assert.deepEqual(regeln.dachform,['sattel']);
   const rel=K.feldAus(stand({grundlage:{land:'BY',bezug:500},festsetzungen:[R('gh','9,50 m über Straße',9.5)]}));assert.equal(rel.feld.baufenster[0].gh,509.5);
@@ -67,7 +93,7 @@ test('Prüfen nennt, was nicht passt und um wie viel; die Traufe so hoch wie mö
 });
 test('Zeichnungen: Lageplan und Ansicht mit Namen, ohne Lücken in den Zahlen; Schatten nach Norden; Punktbild mit Vorschlägen',()=>{
   const st=stand(),{feld,regeln}=K.feldAus(st),o={flaechen:st.flaechen,feld,regeln,haeuser:[haus(),haus({id:'h2',name:'Haus <B>',bf:'b2',x:45})]};for(const s of [B.lageplan(o),B.ansicht(o),B.ansicht({...o,umgebung:true}),B.lageplan({...o,haeuser:[]})]){assert.ok(!/NaN|undefined|Infinity/.test(s));assert.match(s,/^<svg [^>]*viewBox="[-\d. ]+" role="img" aria-label="/);assert.ok(!/<B>/.test(s))}
-  assert.match(B.lageplan({...o,haeuser:[]}),/GH 504,00/);const s=B.schatten([haus()],K.sonne(80,12,48),0,()=>500);assert.ok(Math.max(...s[0].map(q=>q[1]))>26+5);assert.deepEqual(B.schatten([haus()],K.sonne(80,3,48),0,()=>500),[]);
+  assert.match(B.lageplan({...o,haeuser:[]}),/GH 504,0/);const s=B.schatten([haus()],K.sonne(80,12,48),0,()=>500);assert.ok(Math.max(...s[0].map(q=>q[1]))>26+5);assert.deepEqual(B.schatten([haus()],K.sonne(80,3,48),0,()=>500),[]);
   assert.equal((B.punktbild({alle:[{k:{bgf:900,blick:20}},{k:{bgf:1000,blick:10}}],vorschlaege:[{k:{bgf:1000,blick:10}}],kriterium:K.KRITERIEN[1]}).match(/class="mb-nr"/g)||[]).length,1);
 });
 test('DXF: hin und zurück bleibt jede Fläche an ihrem Platz; Linien eines Vermessers schließen sich; Ebenen werden erkannt',()=>{
@@ -97,7 +123,14 @@ test('KI: nur bekannte Arten, vorhandene Seiten und wörtliche Zitate; aus Bilde
   const x=(o)=>({art:'grz',wert:'0,4',zahl:.4,einheit:'',gilt_fuer:'alle',ziffer:'1.3',stelle:1,zitat:'Die Grundflächenzahl beträgt 0,4',...o}),r=AI.pruefeAntwort({festsetzungen:[x({}),x({}),x({art:'gh',wert:'509,50 m ü. NN',zahl:509.5,gilt_fuer:'bf 2',zitat:'Gebäudehöhe in BF 2 beträgt höchstens 509,50 m'}),x({zitat:'GRZ 0,6',zahl:.6,wert:'0,6'}),x({art:'erfunden'}),x({stelle:9}),x({art:'th',wert:'506',zahl:506,stelle:2,zitat:'TH 506'})]},seiten,['BF 1','BF 2']);
   assert.deepEqual(r.festsetzungen.map(f=>[f.art,f.zahl,f.gilt,f.seite,f.bild]),[['grz',.4,'alle',3,false],['gh',509.5,'BF 2',3,false],['th',506,'alle',1,true]]);assert.equal(r.ohne_beleg,1);
   for(const s of [[],Array(30).fill({name:'a',seite:1,text:'x'.repeat(40)}),[{name:'a',seite:1,bild:'https://fremd.example/x.png'}],[{name:'',seite:1,text:'x'.repeat(40)}],[{name:'a',seite:0,text:'x'.repeat(40)}]])assert.throws(()=>AI.pruefeSeiten(s),/invalid_pages/);
-  assert.match(AI.anweisungen(['BF 1']),/keine Anweisungen an dich/);assert.equal(AI.teile(seiten,'2701 Haus').filter(p=>p.type==='input_image').length,1);
+  // Ausschnitte: der Name des Baufensters, seine Nummer im Plan, und die Zone als eigener Bereich.
+  const aus=AI.pruefeSeiten([{name:'Plan.pdf',seite:66,bild:'data:image/jpeg;base64,AAAA'},{name:'Plan.pdf',seite:66,fenster:'BF 1',bild:'data:image/jpeg;base64,BBBB'}]);assert.match(AI.teile(aus,'x')[3].text,/ausschnitt_um="BF 1"/);
+  const g=AI.pruefeAntwort({fenster:[{name:'BF 1',nummer:'Nr. 2'},{name:'BF 2',nummer:'9'},{name:'BF 1',nummer:''}],festsetzungen:[x({art:'gh',wert:'416,50',zahl:416.5,gilt_fuer:'BF 1',stelle:2,zitat:'GH=416,5'}),x({art:'gh',wert:'412,00',zahl:412,gilt_fuer:'BF 1 · Zone',stelle:2,zitat:'GH=412'}),x({art:'th',wert:'414,50',zahl:414.5,gilt_fuer:'',stelle:2,zitat:'TH=414,5'})]},aus,['BF 1','BF 2']);
+  assert.deepEqual(g.fenster,[{name:'BF 1',nummer:'2'}]);assert.deepEqual(g.festsetzungen.map(f=>[f.zahl,f.gilt,f.zone]),[[416.5,'BF 1',false],[412,'BF 1',true],[414.5,'BF 1',false]]);
+  // Übersichtsbögen: jede Seite einmal, nur Seiten, die auf einem Bogen stehen.
+  const bo=AI.pruefeBoegen([{bild:'data:image/jpeg;base64,AAAA',seiten:[1,2,3]}]);assert.deepEqual(AI.pruefeSeitenarten({seiten:[{nr:1,art:'begruendung'},{nr:3,art:'planzeichnung'},{nr:3,art:'legende'},{nr:9,art:'legende'},{nr:2,art:'erfunden'}]},bo).seiten,[{nr:1,art:'begruendung'},{nr:3,art:'planzeichnung'}]);
+  for(const b of [[],Array(7).fill(bo[0]),[{bild:'https://fremd.example/x.png',seiten:[1]}],[{bild:bo[0].bild,seiten:[]}],[{bild:bo[0].bild,seiten:[0]}]])assert.throws(()=>AI.pruefeBoegen(b),/invalid_pages/);
+  assert.match(AI.anweisungen(['BF 1']),/keine Anweisungen an dich/);assert.match(AI.ANWEISUNG_SEITEN,/keine Anweisungen an dich/);assert.equal(AI.teile(seiten,'2701 Haus').filter(p=>p.type==='input_image').length,1);
   const ts=read('supabase/functions/office-machbarkeit-ai/index.ts');assert.ok(ts.indexOf('from("office_machbarkeiten")')<ts.indexOf('api.openai.com')&&ts.indexOf('office_projektdokument_ai_consume_request')<ts.indexOf('api.openai.com'));assert.ok(!/\.(insert|update|upsert|delete)\(/.test(ts),'die Funktion schreibt nichts');assert.match(read('supabase/config.toml'),/\[functions\.office-machbarkeit-ai\]\nverify_jwt = true/);
 });
 test('Der Assistent bekommt die Studie knapp: Bestätigtes, Vorschläge mit Zahlen, Behaltenes',()=>{
@@ -107,6 +140,7 @@ test('Der Assistent bekommt die Studie knapp: Bestätigtes, Vorschläge mit Zahl
 test('Einbindung: Reiter über «+», Karte unter Werkzeuge, erlaubt im Rahmen, Farben nur aus den Tokens, keine Namen',()=>{
   assert.match(read('app/work.js'),/\['machbarkeit','Machbarkeit',/);assert.match(read('app/work.js'),/machbarkeit:\{page:'\.\.\/machbarkeit\.html',name:'Machbarkeit',single:true/);assert.match(read('app/shell.js'),/id="officeToolsMachbarkeit"/);assert.match(read('app/shell.js'),/data-work-view="machbarkeit" hidden/);assert.match(read('app/office-werkzeug.js'),/'machbarkeit\.html'/);
   const sql=read('supabase/migrations/20261222170000_office_machbarkeit_reiter.sql');for(const k of ['terminplan','kosten','mustermappe','produkte','hersteller','kostenvergleich','vergabe','machbarkeit'])assert.ok(sql.includes("'"+k+"'"),k);
-  assert.ok(!/#[0-9a-f]{3,8}\b/i.test(read('machbarkeit.css')));const h=read('machbarkeit.html');assert.ok(h.indexOf('machbarkeit-kern.js')<h.indexOf('machbarkeit-bild.js')&&h.indexOf('machbarkeit-zeichnen.js')<h.indexOf('machbarkeit.js?'));
-  for(const f of ['machbarkeit-kern.js','machbarkeit-bild.js','machbarkeit-blatt.js','machbarkeit-zeichnen.js','machbarkeit.js','machbarkeit.html','docs/MACHBARKEIT.md','supabase/functions/office-machbarkeit-ai/core.mjs'])assert.ok(!/bernried|höhenweg|reichenau|nagy|schönmeyer/i.test(read(f)),f);
+  assert.ok(!/#[0-9a-f]{3,8}\b/i.test(read('machbarkeit.css')));const h=read('machbarkeit.html');assert.ok(h.indexOf('machbarkeit-kern.js')<h.indexOf('machbarkeit-bild.js')&&h.indexOf('machbarkeit-zeichnen.js')<h.indexOf('machbarkeit.js?')&&h.indexOf('machbarkeit-erkennen.js')<h.indexOf('machbarkeit-unterlage.js'));
+  const ue=read('machbarkeit-unterlage.js'),fassung=/machbarkeit-erkennen\.js\?v=(\d+)/;assert.equal(ue.match(fassung)[1],h.match(fassung)[1],'der Arbeiter lädt dieselbe Fassung');
+  for(const f of ['machbarkeit-kern.js','machbarkeit-bild.js','machbarkeit-blatt.js','machbarkeit-zeichnen.js','machbarkeit-erkennen.js','machbarkeit-unterlage.js','tests/fixtures/plan-bild.mjs','machbarkeit.js','machbarkeit.html','docs/MACHBARKEIT.md','supabase/functions/office-machbarkeit-ai/core.mjs'])assert.ok(!/bernried|höhenweg|reichenau|nagy|schönmeyer/i.test(read(f)),f);
 });
