@@ -72,7 +72,8 @@ Deno.serve(async req => {
 
       // Erledigt von selbst: Frist verschoben, entfernt oder vorbei, oder der Absatz steht so nicht mehr im Wissen.
       // «Passt so» bleibt als Gedächtnis stehen, damit derselbe Hinweis nicht wiederkommt.
-      for (const h of (offenR.data || []).filter((h: any) => h.status === "offen" && h.instance_id)) {
+      // Hinweise ohne Seite des Wissens kommen aus dem Projekt-Check (22.12.2026) und werden dort erledigt.
+      for (const h of (offenR.data || []).filter((h: any) => h.status === "offen" && h.instance_id && h.seite_id)) {
         const grund = erledigtGrund(h, {plaene, seiten, heute});
         if (!grund || probe) continue;
         const {error} = await sb.from("office_abgleich_hinweise").update({status: "erledigt", erledigt_grund: grund, erledigt_am: new Date().toISOString()})

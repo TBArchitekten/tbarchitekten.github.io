@@ -1,0 +1,172 @@
+/* TBA Office · Projekt-Check (22.12.2026, Claude; Edgar Martínez: «El Office no te pide llenar listas. Te hace tres preguntas,
+   las que más pesan», und die Hinweise folgen dem Terminplan). Vergleicht, was geplant ist, was notiert ist und was geschah,
+   nach festen Regeln, ohne KI, und gibt Fragen, Hinweise und Termine für «Braucht Sie» zurück: je Anlass eine, nach Gewicht
+   geordnet. Nie eine Aussage über eine Person. Ohne DOM und ohne Netz; dieselbe Datei läuft im Browser (window.TBA_PROJEKT_CHECK),
+   nachts in office-projekt-check und in den Tests. */
+(function(root){
+'use strict';
+const s=v=>v===null||v===undefined?'':String(v),ISO=/^\d{4}-\d{2}-\d{2}$/;
+const iso=v=>ISO.test(s(v).slice(0,10))?s(v).slice(0,10):'';
+const d=i=>iso(i)?i.slice(8,10)+'.'+i.slice(5,7)+'.'+i.slice(0,4):'';
+const TAGE=['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
+const wochentag=i=>TAGE[new Date(i+'T12:00:00Z').getUTCDay()];
+const plus=(i,n)=>{const x=new Date(i+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};
+const kt=(a,b)=>Math.round((Date.parse(b+'T12:00:00Z')-Date.parse(a+'T12:00:00Z'))/864e5);
+const zahl=(n,ein,mehr)=>n+' '+(n===1?ein:mehr);
+const aufzaehlen=(l,max=4)=>{const a=l.slice(0,max);return a.length<2?(a[0]||'')+(l.length>max?' und '+(l.length-max)+' weitere':''):l.length>max?a.join(', ')+' und '+(l.length-max)+' weitere':a.slice(0,-1).join(', ')+' und '+a.at(-1)};
+const ohneCode=n=>s(n).replace(/^M\d{2}[A-Z]?\s*·\s*/,'').replace(/^Planpaket\s*·\s*/,'').trim();
+const PHASE={LPH2:'LPH 1 und 2',LPH3:'LPH 3',LPH4:'LPH 4',LPH5:'LPH 5',LPH6:'LPH 6 und 7',LPH8:'Bauzeitenplan'};
+const phase=p=>PHASE[s(p)]||s(p);
+const PLANUNG=new Set(['LPH2','LPH3','LPH4','LPH5']);
+const fertig=t=>t?.status==='Abgeschlossen'||!!iso(t?.actualEnd);
+// Arbeitstage zwischen zwei Tagen, nach dem Kalender des Plans.
+function arbeitstage(von,bis,frei=new Set()){
+  if(!iso(von)||!iso(bis))return null;
+  const dir=von<=bis?1:-1;let n=0,i=von;
+  for(let k=0;k<800&&i!==bis;k++){i=plus(i,dir);const w=new Date(i+'T12:00:00Z').getUTCDay();if(w>0&&w<6&&!frei.has(i))n++}
+  return n*dir;
+}
+const inTagen=n=>n===0?'heute':n===1?'morgen':'in '+n+' Arbeitstagen';
+// Womit etwas das Büro verlässt oder ein Gespräch mit dem Auftraggeber ansteht.
+const ABGABE=/pr(ä|ae)sentation|abgabe|übergeben|übergabe|versandt|versendet|vorlegen|vorgelegt|bereitstellen|bereitgestellt|ausgabe|ausgegeben|entscheidungsbesprechung|kostenbesprechung|abschlussbesprechung|kick-?off|projektauftakt/i;
+const ENTSCHEIDET=/entscheid|freigabe|freigegeben|gewählt|bestätigt|festleg/i;
+const FREMD=/^(auftraggeber|bauherr|bauherren|bauherrschaft|beh(ö|oe)rde|fachplaner|twp|hls|elt|bph|brs|vermess|baugrund|versorger)/i;
+
+/* Was man früh wissen muss: lange Wege, die nicht im Terminplan der Planung stehen. ab: Phasen, in denen die Frage zählt;
+   wenn: nur, falls es zum Projekt passt; such: woran man die Antwort in Unterlagen und Wissen erkennt. */
+const VORAUS=[
+  {key:'vermessung',ab:['LPH2','LPH3'],gewicht:66,titel:'Gibt es einen aktuellen Lage- und Höhenplan?',warum:'Ohne Höhen und Grenzen steht das Haus auf einer Annahme; die Vermessung braucht oft drei bis sechs Wochen.',such:['vermess','lage- und höhenplan','höhenplan','geländeaufnahme'],fach:'VER'},
+  {key:'baugrund',ab:['LPH2','LPH3'],gewicht:62,titel:'Ist der Baugrund untersucht?',warum:'Gründung, Grundwasser und Abdichtung hängen davon ab; ein Gutachten braucht mit Bohrung einige Wochen.',such:['baugrund','bodengutachten','geotechn','grundwasser'],fach:'BGR'},
+  {key:'dienstbarkeiten',ab:['LPH2','LPH3'],gewicht:52,titel:'Sind Grundbuch, Baulasten und Leitungen auf dem Grundstück geprüft?',warum:'Ein Leitungsrecht oder eine Baulast kann das Baufenster verschieben.',such:['grundbuch','baulast','dienstbarkeit','leitungsrecht','spartenauskunft','leitungsauskunft']},
+  {key:'schadstoffe',ab:['LPH2','LPH3'],gewicht:58,wenn:a=>/umbau|erweiterung|sanierung/.test(s(a?.aufgabe?.wert?.massnahme)),titel:'Ist der Bestand auf Schadstoffe untersucht?',warum:'Funde nach dem Entwurf kosten Zeit und Geld; vor dem Rückbau ist die Untersuchung ohnehin nötig.',such:['schadstoff','asbest','pcb','altlast']},
+  {key:'netzanschluss',ab:['LPH3','LPH4','LPH5'],gewicht:68,titel:'Ist der Netzanschluss für Strom angefragt?',warum:'Versorger nennen für einen neuen Anschluss mitunter neun Monate; Wärmepumpe und Ladepunkt brauchen eine Zusage zur Leistung.',such:['netzanschluss','stromanschluss','hausanschluss','anschlussleistung','netzbetreiber','versorger']},
+  {key:'foerderung',ab:['LPH2','LPH3','LPH4'],gewicht:50,titel:'Soll das Projekt gefördert werden?',warum:'Förderanträge müssen in der Regel vor dem Vorhabenbeginn gestellt sein.',such:['förder','kfw','bafa','effizienzhaus']},
+  {key:'brandschutz',ab:['LPH3','LPH4'],gewicht:54,wenn:a=>/mfh|buero|oeffentlich/.test(s(a?.aufgabe?.wert?.nutzung))||Number(a?.aufgabe?.wert?.einheiten)>2,titel:'Ist geklärt, ob ein Brandschutznachweis mit Prüfung nötig ist?',warum:'Die Gebäudeklasse entscheidet über Rettungswege, Bauteile und eine Prüfung durch Dritte.',such:['brandschutz','gebäudeklasse','rettungsweg'],fach:'BRS'},
+  {key:'baumschutz',ab:['LPH2','LPH3'],gewicht:44,titel:'Stehen geschützte Bäume auf dem Grundstück?',warum:'Eine Fällung braucht oft eine Genehmigung und ist nur von Oktober bis Februar möglich.',such:['baumschutz','baumbestand','fällung','rodung']}
+];
+const ANTWORT_VORAUS=[['geklaert','Geklärt'],['nicht_noetig','Nicht nötig'],['niemand','Noch niemand']];
+
+function planCheck({p,heute,karten,angaben},m,out){
+  const st=p.state||{},alle=Array.isArray(st.tasks)?st.tasks:[],pr=st.project||{};
+  if(!alle.length||pr.entwurf===true)return;
+  const frei=new Set(pr.calendar?.nonWorkingDates||[]),ph=phase(p.phase),link={terminplan:p.id};
+  const planung=PLANUNG.has(p.phase),netz=m?.planung?.analyze?m.planung.analyze(st):null;
+  const puffer=id=>netz?.valid?netz.byId[id]?.totalFloatAT??null:null;
+  // Sind alle Karten eines Vorgangs erledigt, ist er es auch: danach fragt das Office nicht.
+  const jeVorgang=new Map();for(const k of karten){const l=k.metadata?.office_planner?.terminplan;if(l?.instance_id===p.id)for(const id of l.executes||[])jeVorgang.set(id,(jeVorgang.get(id)??true)&&!!k.completed_at)}
+  const vorbei=alle.filter(t=>!fertig(t)&&iso(t.end)&&t.end<heute&&!jeVorgang.get(t.id));
+  // 1 · Der Stand fehlt: einmal fragen, nicht je Vorgang.
+  if(vorbei.length>3){
+    const ms=vorbei.filter(t=>t.type==='milestone'),erledigt=alle.filter(fertig).length;
+    out.push({schluessel:'stand:'+p.id,art:'frage',titel:'Terminplan '+ph+': Was ist davon fertig?',
+      text:zahl(vorbei.length,'Vorgang lag','Vorgänge lagen')+' vor heute'+(ms.length?', darunter '+aufzaehlen(ms.slice(-3).map(t=>'«'+ohneCode(t.name)+'»'),3):'')+(erledigt?'':'; abgeschlossen ist noch keiner')+'. Der Stand lässt sich in einem Zug nachtragen.',
+      warum:'Ohne Stand rechnet jeder Hinweis mit dem Plan statt mit dem Projekt.',gewicht:86,bezug:{...link,vorgaenge:vorbei.map(t=>t.id)},antworten:[['stand','Stand nachtragen …']]});
+  }else for(const t of vorbei.filter(t=>t.type==='milestone').slice(-2)){
+    const n=Math.abs(arbeitstage(t.end,heute,frei)||0);if(n<1)continue;
+    out.push({schluessel:'geschehen:'+p.id+':'+t.id,art:'frage',titel:'«'+ohneCode(t.name)+'»: am '+d(t.start)+' geschehen?',text:'Im Terminplan '+ph+' steht noch kein Ist-Termin.',warum:'Was danach kommt, rechnet mit diesem Tag.',gewicht:84,faellig:t.start,
+      bezug:{...link,vorgang:t.id,datum:t.start},antworten:[['ja','Ja, am '+d(t.start)],['anders','An einem anderen Tag …'],['noch_nicht','Noch nicht']]});
+  }
+  if(!planung)return;
+  // 2 · Die nächste Abgabe in den nächsten zehn Arbeitstagen, mit dem, was dafür noch offen ist und was Standard ist.
+  const bis=(()=>{let i=heute,n=0;while(n<10){i=plus(i,1);const w=new Date(i+'T12:00:00Z').getUTCDay();if(w>0&&w<6&&!frei.has(i))n++}return i})();
+  const kommend=alle.filter(t=>t.type==='milestone'&&!fertig(t)&&iso(t.start)&&t.start>=heute&&t.start<=bis).sort((a,b)=>a.start.localeCompare(b.start));
+  const naechste=kommend.find(t=>ABGABE.test(t.name));
+  if(naechste){
+    const n=arbeitstage(heute,naechste.start,frei),vor=alle.filter(t=>t.type==='milestone'&&ABGABE.test(t.name)&&iso(t.start)&&t.start<naechste.start).sort((a,b)=>b.start.localeCompare(a.start))[0];
+    const meine=karten.filter(k=>k.metadata?.office_planner?.terminplan?.instance_id===p.id&&iso(k.due_date)&&k.due_date.slice(0,10)<=naechste.start&&(!vor||k.due_date.slice(0,10)>vor.start));
+    const offen=meine.filter(k=>!k.completed_at),titel=k=>s(k.title).replace(/^[A-Z]\d?\s*·\s*/,'').replace(/\s*\(M\d{2}[A-Z]?\)\s*$/,'');
+    out.push({schluessel:'abgabe:'+p.id+':'+naechste.id+':'+naechste.start,art:'termin',titel:ohneCode(naechste.name)+' '+inTagen(n)+', am '+wochentag(naechste.start)+', '+d(naechste.start),
+      text:(offen.length?'Dafür noch offen: '+aufzaehlen(offen.map(k=>'«'+titel(k)+'»'),4)+'.':meine.length?'Alle '+meine.length+' Karten dafür sind erledigt.':'')+(meine.length?' Zum Standard des Büros gehören '+aufzaehlen(meine.map(titel),5)+'.':''),
+      warum:offen.length?'Bleibt es beim Standard, oder braucht dieses Projekt etwas anderes?':'Der Tag steht im Terminplan '+ph+'.',gewicht:n<=5?92:78,faellig:naechste.start,
+      bezug:{...link,vorgang:naechste.id,karten:offen.map(k=>k.id)},antworten:meine.length?[['standard','Bleibt beim Standard'],['anders','Etwas ist anders …']]:[]});
+  }
+  // 3 · Eine Entscheidung, die der Terminplan verlangt: mit dem, was sie warten kann.
+  for(const t of kommend.filter(t=>t!==naechste&&ENTSCHEIDET.test(t.name)).slice(0,2)){
+    const f=puffer(t.id);
+    out.push({schluessel:'entscheidet:'+p.id+':'+t.id+':'+t.start,art:'termin',titel:ohneCode(t.name)+': bis '+wochentag(t.start)+', '+d(t.start),text:f===null?'':f>0?'Kann '+zahl(f,'Arbeitstag','Arbeitstage')+' warten, ohne dass sich das Ende verschiebt.':'Kein Puffer: Jeder Tag später verschiebt das Ende.',
+      warum:'',gewicht:f!==null&&f<=0?82:64,faellig:t.start,bezug:{...link,vorgang:t.id,puffer:f},antworten:[['gefallen','Ist entschieden …']]});
+  }
+  // 4 · Der Terminplan ist noch ein Vorschlag.
+  const alt=iso(p.created_at||p.updated_at);
+  if(pr.freigabe?.stand!=='festgelegt'&&alle.some(t=>iso(t.end)&&t.end>heute))
+    out.push({schluessel:'beginn:terminplan:'+p.id,art:'frage',titel:pr.freigabe?.stand==='in_arbeit'?'Neue Fassung des Terminplans '+ph+' festlegen':'Terminplan '+ph+' prüfen und festlegen',
+      text:'Er steht als Vorschlag. Ist er mit den Fachplanern abgestimmt, legt ihn die Projektleitung fest; danach bleibt er.',warum:'Alle Karten, Fristen und Hinweise folgen dem Terminplan.',gewicht:alt&&kt(alt,heute)>=0&&kt(alt,heute)<=14?96:58,bezug:link,antworten:[['oeffnen','Terminplan öffnen']]});
+  if(pr.freigabe?.stand==='festgelegt'&&!pr.freigabe.mitgeteilt&&iso(pr.freigabe.am)&&pr.freigabe.am<heute)
+    out.push({schluessel:'mitteilen:'+p.id+':'+pr.freigabe.fassung,art:'frage',titel:'Kennt der Auftraggeber den Terminplan '+ph+(pr.freigabe.fassung>1?', Fassung '+pr.freigabe.fassung:'')+'?',text:'Festgelegt am '+d(pr.freigabe.am)+'.',warum:'Seine Entscheidungen stehen darin mit Datum.',gewicht:pr.freigabe.fassung>1?79:61,bezug:link,antworten:[['mitgeteilt','Ist mitgeteilt'],['oeffnen','Terminplan öffnen']]});
+  // 5 · Was zugesagt ist, steht anders im Plan.
+  const zu=iso(angaben?.termine?.wert?.zugesagt),ziel=alle.find(t=>t.id===pr.zielMeilensteinId);
+  if(p.phase==='LPH2'&&zu&&ziel&&ziel.start>zu)out.push({schluessel:'zusage:'+p.id+':'+zu+':'+ziel.start,art:'abweichung',titel:'Zugesagt ist der '+d(zu)+', im Terminplan steht der '+d(ziel.start),text:'«'+ohneCode(ziel.name)+'» liegt '+zahl(kt(zu,ziel.start),'Kalendertag','Kalendertage')+' später als zugesagt.',
+    warum:'Entweder der Plan wird kürzer, oder der Auftraggeber erfährt es früh.',gewicht:89,faellig:zu,bezug:{...link,vorgang:ziel.id},antworten:[['oeffnen','Terminplan öffnen'],['gesagt','Der Auftraggeber weiß es']]});
+  // 6 · Eine Wartezeit auf andere endet bald: nachfragen, bevor der Tag da ist.
+  for(const t of alle.filter(t=>t.type!=='milestone'&&!fertig(t)&&FREMD.test(s(t.owner))&&iso(t.start)&&t.start<=heute&&t.end>=heute).sort((a,b)=>a.end.localeCompare(b.end)).slice(0,1)){
+    const n=arbeitstage(heute,t.end,frei);if(n>5)continue;
+    out.push({schluessel:'wartet:'+p.id+':'+t.id+':'+t.end,art:'hinweis',titel:'Wartet auf '+s(t.owner)+': «'+ohneCode(t.name)+'» bis '+d(t.end),text:n===0?'Der Tag ist heute.':'Noch '+zahl(n,'Arbeitstag','Arbeitstage')+'.',warum:'Eine kurze Nachfrage jetzt spart eine Woche danach.',gewicht:60,faellig:t.end,bezug:{...link,vorgang:t.id},antworten:[['kommt','Kommt rechtzeitig'],['spaeter_da','Kommt später …']]});
+  }
+}
+
+/* daten: {heute,plaene:[{id,phase,state,created_at,updated_at}],karten:[isabella_tasks],listen:{entscheidungsliste:[{id,nr,daten}],eingang:[…]},
+   angaben:{key:{wert,…}},kosten:{summe,basis}|null}; m: {planung} (terminplan-planning.js, für den Puffer). → [{schluessel,art,titel,text,warum,gewicht,faellig,bezug,antworten}] */
+function pruefe(daten,m={}){
+  const heute=iso(daten?.heute),out=[],angaben=daten?.angaben||{};if(!heute)return out;
+  // «M03» in einer Liste meint den Meilenstein im Terminplan (LPH 3 zuerst), sonst steht dort ein Datum.
+  const codes=new Map();for(const p of [...(daten.plaene||[])].sort((a,b)=>Number(b.phase==='LPH3')-Number(a.phase==='LPH3')))for(const t of p.state?.tasks||[]){const c=/^(M\d{2}[A-Z]?)(?![A-Za-z0-9])/.exec(s(t.name));if(c&&t.type==='milestone'&&iso(t.start)&&!codes.has(c[1]))codes.set(c[1],iso(t.start))}
+  const terminVon=v=>iso(v)||codes.get(s(v).trim().toUpperCase())||'';
+  const karten=(daten.karten||[]).filter(k=>!k.archived_at);
+  for(const p of daten.plaene||[])planCheck({p,heute,karten,angaben},m,out);
+  // Entscheidungen der Liste
+  for(const z of daten.listen?.entscheidungsliste||[]){
+    const x=z.daten||{},f=terminVon(x.bis);
+    if(!f||['entschieden','entfällt'].includes(s(x.status))||f>plus(heute,14))continue;
+    const n=kt(heute,f);
+    out.push({schluessel:'entscheidung:'+z.id+':'+f,art:n<0?'frage':'termin',titel:(s(x.thema)||'Entscheidung')+': '+(n<0?'seit '+zahl(-n,'Tag','Tagen')+' offen':'bis '+d(f)),text:s(x.frage),warum:n<0?'Ist sie gefallen? Dann bitte eintragen.':'',gewicht:n<0?83:n<=5?80:66,faellig:f,
+      bezug:{liste:'entscheidungsliste',zeile:z.id},antworten:[['oeffnen','In der Liste öffnen']]});
+  }
+  // Beiträge der Fachplaner: je Termin eine Frage, nicht je Zeile
+  const erwartet=new Map();
+  for(const z of daten.listen?.eingang||[]){
+    const x=z.daten||{};if(!s(x.disziplin).trim())continue;
+    const f1=terminVon(x.erwartet01);
+    if(f1&&!iso(x.eingang01)&&f1<heute){const l=erwartet.get(f1)||[];l.push(z);erwartet.set(f1,l)}
+  }
+  for(const [f,l] of [...erwartet].slice(-1))out.push({schluessel:'eingang:'+f+':'+l.map(z=>z.id).sort().join(',').slice(0,100),art:'frage',titel:'Sind die Beiträge der Fachplaner zum '+d(f)+' da?',text:aufzaehlen(l.map(z=>s(z.daten.disziplin)),6)+' '+(l.length===1?'steht':'stehen')+' in der Liste «Eingang» noch ohne Datum.',
+    warum:'Ohne ihre Beiträge arbeitet der Entwurf mit Annahmen.',gewicht:70,faellig:f,bezug:{liste:'eingang',zeilen:l.map(z=>z.id)},antworten:[['oeffnen','In der Liste öffnen']]});
+  // Kosten gegen Vorgabe, nur bei gleicher Basis
+  const v=angaben.kostenvorgabe?.wert,k=daten.kosten;
+  if(Number(v?.betrag)>0&&v.basis&&Number(k?.summe)>0){
+    const soll=v.basis===k.basis?v.betrag:k.basis==='netto'?v.betrag/1.19:v.betrag*1.19,mehr=k.summe/soll-1;
+    if(mehr>.03)out.push({schluessel:'kosten:'+Math.round(mehr*100),art:'abweichung',titel:'Die Kosten liegen '+Math.round(mehr*100)+' % über der Vorgabe',text:'Vorgabe '+euro(v.betrag)+' '+v.basis+', Kostenberechnung '+euro(k.summe)+' '+k.basis+'.',warum:'Je früher der Auftraggeber es weiß, desto mehr lässt sich noch entscheiden.',gewicht:88,faellig:null,bezug:{kosten:k.id||''},antworten:[['gesagt','Der Auftraggeber weiß es']]});
+  }
+  return ordnen(out);
+}
+const euro=n=>Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,'.')+' €';
+const ordnen=l=>[...l].sort((a,b)=>b.gewicht-a.gewicht||s(a.faellig||'9').localeCompare(s(b.faellig||'9'))||a.schluessel.localeCompare(b.schluessel));
+
+// Fragen, die in dieser Phase früh zu klären sind. Beantwortet durch die Angabe «Fachplaner», wenn dort jemand beauftragt ist.
+function voraus({plaene=[],angaben={},heute}){
+  const aktiv=new Set(plaene.filter(p=>p.state?.project?.entwurf!==true&&(p.state?.tasks||[]).some(t=>iso(t.end)&&t.end>=s(heute))).map(p=>p.phase));
+  const b=angaben.phase?.wert?.beginn;if(!aktiv.size&&b)aktiv.add(b);
+  return VORAUS.filter(v=>v.ab.some(p=>aktiv.has(p))&&(!v.wenn||v.wenn(angaben))&&!(v.fach&&['beauftragt','nicht'].includes(s(angaben.fachplaner?.wert?.[v.fach]))))
+    .map(v=>({schluessel:'voraus:'+v.key,art:'frage',titel:v.titel,text:'',warum:v.warum,gewicht:v.gewicht,faellig:null,bezug:{voraus:v.key},antworten:ANTWORT_VORAUS}));
+}
+
+/* Zusammenführen: live gerechnete Hinweise mit den gespeicherten Zeilen (office_projekt_fragen). Was jemand beantwortet,
+   aufgeschoben oder als nicht nötig abgelegt hat, erscheint nicht wieder; gespeicherte Fragen ohne Regel (Angaben, KI) bleiben. */
+const REGEL=/^(stand|geschehen|abgabe|entscheidet|beginn|mitteilen|zusage|wartet|entscheidung|eingang|kosten):/;
+function zusammen(live,gespeichert,heute){
+  const da=new Map(gespeichert.map(f=>[f.schluessel,f])),out=[];
+  for(const x of live){
+    const f=da.get(x.schluessel);
+    if(f&&(['beantwortet','nicht_noetig','erledigt'].includes(f.status)&&f.antwort_quelle!=='system'||f.status==='spaeter'&&s(f.spaeter_bis)>heute))continue;
+    out.push({...x,id:f?.id||null,updated_at:f?.updated_at||null});
+  }
+  const lebt=new Set(live.map(x=>x.schluessel));
+  for(const f of gespeichert)if(!lebt.has(f.schluessel)&&!REGEL.test(f.schluessel)&&(f.status==='offen'||f.status==='spaeter'&&s(f.spaeter_bis)<=heute))
+    out.push({...f,antworten:f.bezug?.antworten||(f.schluessel.startsWith('voraus:')?ANTWORT_VORAUS:f.schluessel.startsWith('angabe:')?[['angabe','Eintragen']]:[])});
+  return ordnen(out);
+}
+// Vom Office beantwortet: die letzten, damit jemand widersprechen kann.
+const beantwortet=(gespeichert,heute,tage=14)=>gespeichert.filter(f=>f.status==='beantwortet'&&['dokument','wissen'].includes(f.antwort_quelle)&&iso(f.beantwortet_am)&&kt(iso(f.beantwortet_am),heute)<=tage&&!f.bezug?.bestaetigt).sort((a,b)=>s(b.beantwortet_am).localeCompare(s(a.beantwortet_am)));
+
+const api={VORAUS,ANTWORT_VORAUS,REGEL,pruefe,voraus,zusammen,beantwortet,ordnen,arbeitstage,ohneCode,phase,ABGABE,fertig};
+root.TBA_PROJEKT_CHECK=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
+})(typeof globalThis!=='undefined'?globalThis:this);

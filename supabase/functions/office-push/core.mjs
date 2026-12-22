@@ -150,6 +150,8 @@ export function webZiel(m) {
   const quelle = UUID.test(String(m?.quelle_id || "")) ? String(m.quelle_id) : "";
   if (m?.ziel === "chat" && quelle) return "./#section=nachrichten&chat=" + quelle;
   if (m?.ziel === "wissen" && quelle) return "./#section=work&projekt=" + quelle + "&wissen=pruefen";
+  // «Braucht Sie» eines Projekts (22.12.2026): das Panorama.
+  if (m?.ziel === "work" && quelle) return "./#section=work&projekt=" + quelle + "&braucht=sie";
   if (String(m?.dedupe || "").startsWith("anfrage:")) return "./#section=feed";
   return "./#section=assistant";
 }

@@ -1,0 +1,145 @@
+// Chromium: «Braucht Sie» im Panorama eines Projekts (22.12.2026): drei Fragen nach Gewicht, Antworten in Sekunden, Rückweg in
+// den Terminplan, Aufgabe aus «Noch niemand», vom Office beantwortete Fragen. Erfundene Projekte, Supabase im Speicher
+// nachgebaut, die ganze App. Kein Netz. FOTOS=<Ordner> für Bilder.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import {createRequire} from 'node:module';
+import {fileURLToPath} from 'node:url';
+const require=createRequire(import.meta.url),root=fileURLToPath(new URL('../../',import.meta.url));
+const core=require('../../office-core.js');
+const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.json':'application/json'};
+const server=http.createServer((req,res)=>{
+  let p=decodeURIComponent(req.url.split('?')[0]);if(p.endsWith('/'))p+='index.html';
+  const file=path.join(root,p);
+  if(!file.startsWith(root)){res.writeHead(403);res.end();return}
+  fs.readFile(file,(e,b)=>{if(e){res.writeHead(404);res.end();return}
+    res.writeHead(200,{'content-type':types[path.extname(file)]||'application/octet-stream'});res.end(b)});
+}).listen(0);
+const browser=await chromium.launch({headless:true});
+test.after(async()=>{await browser.close();server.close()});
+const FOTOS=process.env.FOTOS,ICH='11111111-1111-4111-8111-111111111111',P='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',PLAN='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+const vorlagen=JSON.parse(fs.readFileSync(path.join(root,'supabase/seed/terminplan-templates.json'),'utf8')).map((t,i)=>({id:'vorlage-'+i,...t,is_active:true}));
+const plan=(phase,o={})=>{const v=vorlagen.filter(t=>t.phase===phase).at(-1);return {id:PLAN,project_id:P,phase,is_archived:false,server_revision:3,created_at:'2027-01-08T09:00:00Z',updated_at:'2027-01-08T09:00:00Z',state:core.cloneStateForProject(v.state,{start:'2027-01-11',number:'2701',name:'Haus am Hang',phase,version:v.version,today:'2027-01-08',...o})}};
+function db0(extra={}){
+  const pl=plan('LPH2',{zieltermin:'2027-03-12'});
+  return {office_members:[{user_id:ICH,email:'p@fixture.invalid',display_name:'Anna Beispiel',role:'admin',is_active:true,must_change_password:false}],isabella_people:[{id:ICH,name:'Anna Beispiel'}],
+    office_projects:[{id:P,number:'2701',name:'Haus am Hang',status:'aktiv',projektleiter_id:ICH}],isabella_projects:[{id:P,client_key:P,name:'Haus am Hang',number:'2701',archived:false}],office_project_members:[{project_id:P,user_id:ICH}],
+    office_terminplan_templates:vorlagen,office_terminplan_instances:[pl],isabella_tasks:[],minds_work_buckets:[],office_projekt_fragen:[],office_projekt_angaben:[],office_projektdokumente:[],office_projektdokument_zeilen:[],...extra};
+}
+async function panorama(db,heute,viewport={width:1360,height:950}){
+  const ctx=await browser.newContext({viewport,locale:'de-DE',timezoneId:'Europe/Berlin'}),page=await ctx.newPage(),fehler=[];page.on('pageerror',e=>fehler.push(e.message));
+  await page.clock.setFixedTime(new Date(heute+'T09:00:00+01:00'));
+  await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase/,r=>r.fulfill({contentType:'text/javascript',body:fs.readFileSync(new URL('./fixtures/fake-supabase-db.js',import.meta.url),'utf8')}));
+  await page.route(/supabase\.co|fonts\.(googleapis|gstatic)/,r=>r.abort());
+  await page.addInitScript(({db,P})=>{window.__db0=db;localStorage.setItem('minds-work-project',P);localStorage.setItem('minds-work-view','overview')},{db,P});
+  await page.goto(`http://localhost:${server.address().port}/app/#section=work&project=${P}`);await page.locator('#brauchtSie').waitFor({timeout:15000});
+  return {ctx,page,fehler,foto:(n,o={})=>FOTOS?page.screenshot({path:path.join(FOTOS,n+'.png'),...o}):null,db:t=>page.evaluate(t=>window.__db[t]||[],t)};
+}
+const karten=(plan)=>[['a','A2 · Varianten im Vergleich','2027-02-09',null],['b','A2 · Kostenrahmen','2027-02-10','2027-02-03T10:00:00Z'],['c','A2 · Zwischenpräsentation vorbereiten (M03)','2027-02-10',null]].map(([id,title,due,fertig])=>({id:'k-'+id,client_key:'lph2-bibliothek:'+P+':'+id,project_id:P,title,due_date:due,start_date:null,completed_at:fertig,archived_at:null,work_status:fertig?'completed':'not_started',metadata:{office_planner:{task_code:'L2.X.'+id,terminplan:{instance_id:PLAN,executes:[],anchor:{id:'m03',field:'end'}}}}}));
+
+test('Die Woche vor der Zwischenpräsentation: Termin mit Offenem und Standard, eine Entscheidung mit Puffer, höchstens drei Karten',async()=>{
+  const {ctx,page,fehler,foto,db}=await panorama(db0({isabella_tasks:karten(),office_projekt_fragen:[{id:'q1',project_id:P,schluessel:'angabe:baurecht',art:'frage',titel:'Was gilt am Grundstück?',text:'',warum:'Das Baurecht legt fest, was überhaupt möglich ist.',gewicht:78,bezug:{angabe:'baurecht'},status:'offen',belege:[]},
+      {id:'q2',project_id:P,schluessel:'voraus:vermessung',art:'frage',titel:'Gibt es einen aktuellen Lage- und Höhenplan?',text:'',warum:'Die Vermessung braucht Wochen.',gewicht:66,bezug:{voraus:'vermessung'},status:'offen',belege:[]}],
+    office_projekt_angaben:[{project_id:P,schluessel:'kostenvorgabe',wert:{betrag:1200000,basis:'brutto'},stand:'angenommen',quelle:'person'}]}),'2027-02-05');
+  try{
+    const s=page.locator('#brauchtSie');await foto('braucht-1',{fullPage:true});
+    const text=await s.innerText();
+    assert.match(text,/Zwischenpräsentation beim Auftraggeber in 4 Arbeitstagen, am Donnerstag, 11\.02\.2027/);assert.match(text,/Dafür noch offen: «Varianten im Vergleich» und «Zwischenpräsentation vorbereiten»/);assert.match(text,/Zum Standard des Büros gehören Varianten im Vergleich, Zwischenpräsentation vorbereiten und Kostenrahmen/);
+    assert.equal(await s.locator('[data-bs]').count(),3,'drei, nicht alle');assert.match(await s.locator('[data-bs-alle]').innerText(),/\d weitere? ansehen/);
+    // Etwas ist anders: die Antwort steht an der Frage und im Projektwissen.
+    const abgabe=s.locator('[data-bs^="abgabe:"]');await abgabe.locator('[data-bs-antwort="anders"]').click();await abgabe.locator('textarea').fill('Drei Varianten statt zwei, dazu ein Arbeitsmodell.');await foto('braucht-2');await abgabe.locator('button[type="submit"]').click();
+    await page.waitForFunction(()=>window.__db.office_projekt_fragen.some(f=>f.schluessel.startsWith('abgabe:')&&f.status==='beantwortet'));
+    assert.deepEqual(await page.evaluate(()=>window.__rpc.filter(r=>r[0]==='office_wissen_beitrag_teilen').map(r=>r[1].p_inhalt)),['Drei Varianten statt zwei, dazu ein Arbeitsmodell.']);
+    assert.equal(await page.locator('[data-bs^="abgabe:"]').count(),0,'beantwortet kommt sie nicht wieder');
+    // Rückgängig holt sie zurück.
+    await page.click('.bs-rueck');await page.locator('[data-bs^="abgabe:"]').waitFor();
+    // Noch niemand: daraus wird eine Aufgabe.
+    await page.click('[data-bs-alle]');await page.locator('[data-bs="voraus:vermessung"]').waitFor();await page.click('[data-bs="voraus:vermessung"] [data-bs-antwort="niemand"]');
+    await page.waitForFunction(()=>window.__db.isabella_tasks.some(t=>t.client_key.startsWith('frage:')));
+    const a=(await db('isabella_tasks')).find(t=>t.client_key.startsWith('frage:'));assert.match(a.title,/Lage- und Höhenplan.*klären/);assert.equal(a.due_date,'2027-02-19');
+    // Später: in einer Woche wieder.
+    await page.click('[data-bs="angabe:baurecht"] [data-bs-spaeter]');await page.waitForFunction(()=>window.__db.office_projekt_fragen.find(f=>f.schluessel==='angabe:baurecht').status==='spaeter');
+    assert.equal(await page.locator('[data-bs="angabe:baurecht"]').count(),0);
+    assert.match(await page.locator('.bs-angaben').innerText(),/Kostenvorgabe[\s\S]*1\.200\.000 € brutto[\s\S]*angenommen/i);
+    assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+});
+
+test('Ein Termin ist vorbei: «Ja, am …» trägt den Ist-Termin in den Terminplan ein; der Terminplan ist noch ein Vorschlag',async()=>{
+  const pl=plan('LPH2',{zieltermin:'2027-03-12'});for(const t of pl.state.tasks)if(t.end<'2027-02-11'&&t.id!=='m02')Object.assign(t,{status:'Abgeschlossen',progress:100});
+  const {ctx,page,fehler,foto,db}=await panorama(db0({office_terminplan_instances:[pl]}),'2027-02-15');
+  try{
+    const k=page.locator('[data-bs$=":m03"]');await k.waitFor();assert.match(await k.innerText(),/«Zwischenpräsentation beim Auftraggeber»: am 11\.02\.2027 geschehen\?/);await foto('braucht-3');
+    await k.locator('[data-bs-antwort="anders"]').click();await k.locator('input[type="date"]').fill('2027-02-12');await k.locator('button[type="submit"]').click();
+    await page.waitForFunction(()=>window.__db.office_terminplan_instances[0].state.tasks.find(t=>t.id==='m03').status==='Abgeschlossen');
+    const t=(await db('office_terminplan_instances'))[0].state.tasks.find(t=>t.id==='m03');assert.deepEqual([t.actualEnd,t.start],['2027-02-12','2027-02-11'],'der geplante Termin bleibt');
+    // Die Richtung ist eine Entscheidung mit Puffer; wer sie einträgt, schließt sie auch im Terminplan.
+    const e=page.locator('[data-bs*=":m04:"]');assert.match(await e.innerText(),/Richtung vom Auftraggeber gewählt: bis Freitag, 19\.02\.2027[\s\S]*(Kann \d+ Arbeitstage? warten|Kein Puffer)/);
+    await e.locator('[data-bs-antwort="gefallen"]').click();await e.locator('textarea').fill('Variante 2 mit Hof.');await e.locator('button[type="submit"]').click();
+    await page.waitForFunction(()=>window.__db.office_terminplan_instances[0].state.tasks.find(t=>t.id==='m04').actualEnd==='2027-02-15');
+    if(await page.locator('[data-bs-alle]').count())await page.click('[data-bs-alle]');
+    assert.match(await page.locator('#brauchtSie').innerText(),/Terminplan LPH 1 und 2 prüfen und festlegen/);
+    assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+});
+
+test('Ein laufender Terminplan ohne Stand: eine Frage, ein Dialog, alles in einem Zug',async()=>{
+  const {ctx,page,fehler,foto,db}=await panorama(db0({office_terminplan_instances:[plan('LPH5')]}),'2027-03-15');
+  try{
+    const k=page.locator('[data-bs^="stand:"]');await k.waitFor();assert.equal(await page.locator('[data-bs^="geschehen:"]').count(),0,'nicht je Vorgang');
+    await k.locator('[data-bs-antwort="stand"]').click();await page.locator('#stJa').waitFor();await foto('braucht-4');
+    assert.equal(await page.locator('#stJa').isDisabled(),true,'nichts ist vorher angekreuzt');await page.click('#stAlle');await page.locator('[data-st]').last().uncheck();await page.click('#stJa');
+    await page.waitForFunction(()=>window.__db.office_terminplan_instances[0].server_revision>3);
+    const offen=(await db('office_terminplan_instances'))[0].state.tasks.filter(t=>t.end<'2027-03-15'&&t.status!=='Abgeschlossen');assert.equal(offen.length,1);
+    await page.waitForFunction(()=>!document.querySelector('[data-bs^="stand:"]'));assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+});
+
+test('Vom Office beantwortet: mit Zitat und Fundstelle; «Stimmt nicht» öffnet die Frage wieder',async()=>{
+  const f={id:'q9',project_id:P,schluessel:'angabe:kostenvorgabe',art:'frage',titel:'Welche Kostenvorgabe gibt es?',text:'',warum:'',gewicht:85,bezug:{angabe:'kostenvorgabe'},status:'beantwortet',antwort:'1.200.000 € brutto',antwort_quelle:'dokument',beantwortet_am:'2027-01-12T03:00:00Z',belege:[{name:'Vertrag.pdf',stelle:'Seite 2',zitat:'Baukosten von 1,2 Mio. € brutto'}]};
+  const {ctx,page,fehler,foto,db}=await panorama(db0({office_projekt_fragen:[f],office_projekt_angaben:[{project_id:P,schluessel:'kostenvorgabe',wert:{betrag:1200000,basis:'brutto'},stand:'belegt',quelle:'dokument',fundstelle:'Vertrag.pdf, Seite 2'}]}),'2027-01-13');
+  try{
+    const z=page.locator('.bs-selbst-zeile');await z.waitFor();assert.match(await z.innerText(),/1\.200\.000 € brutto[\s\S]*«Baukosten von 1,2 Mio\. € brutto» · Vertrag\.pdf, Seite 2/);await foto('braucht-5');
+    await z.locator('[data-bs-stimmt-nicht]').click();await page.waitForFunction(()=>window.__db.office_projekt_fragen[0].status==='offen');
+    assert.equal((await db('office_projekt_angaben'))[0].stand,'offen');assert.deepEqual((await db('office_projekt_fragen'))[0].bezug.abgelehnt,['1.200.000 € brutto']);
+    assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+});
+
+test('Nichts offen, und ohne die Tabellen: das Panorama steht trotzdem; iPhone ohne Überlauf',async()=>{
+  const pl=plan('LPH2',{zieltermin:'2027-03-12'});pl.state.project.freigabe={stand:'festgelegt',fassung:1,am:'2027-01-12'};
+  const {ctx,page,fehler,foto}=await panorama(db0({office_terminplan_instances:[pl]}),'2027-01-12',{width:390,height:844});
+  try{
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await foto('braucht-iphone');assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+});
+
+test('Schreibtisch: je geleitetem Projekt die Frage, die am meisten wiegt; «Im Projekt ansehen» führt ins Panorama',async()=>{
+  const q=(id,gewicht,o={})=>({id,project_id:P,schluessel:'x:'+id,art:'frage',titel:'Frage '+id,text:'Text '+id,warum:'',gewicht,bezug:{},status:'offen',belege:[],...o});
+  const {ctx,page,fehler,foto,db}=await panorama(db0({office_projekt_fragen:[q('a',80),q('b',90),q('c',60),q('d',95,{project_id:'cccccccc-cccc-4ccc-8ccc-cccccccccccc'})],
+    office_projects:[{id:P,number:'2701',name:'Haus am Hang',status:'aktiv',projektleiter_id:ICH},{id:'cccccccc-cccc-4ccc-8ccc-cccccccccccc',number:'2702',name:'Fremdes Haus',status:'aktiv',projektleiter_id:'22222222-2222-4222-8222-222222222222'}]}),'2027-01-20');
+  try{
+    await page.evaluate(()=>window.MINDS_BANDEJA.load(true));const i=await page.evaluate(()=>window.MINDS_BANDEJA.items().map(x=>[x.art,x.titel]));assert.deepEqual(i,[['projektfrage','Frage b']],'eine je Projekt, nur geleitete');
+    await page.evaluate(()=>window.ISABELLA_APP.show('feed',{inbox:true}));const k=page.locator('[data-ahora-projektfrage]').first();await k.waitFor();await foto('schreibtisch');
+    await k.locator('[data-ahora-projektfrage-spaeter]').click();await page.waitForFunction(()=>window.__db.office_projekt_fragen.find(f=>f.id==='b').status==='spaeter');
+    await page.waitForFunction(()=>/Frage a/.test(document.querySelector('[data-ahora-projektfrage]')?.textContent||''));await page.locator('[data-ahora-projektfrage-oeffnen]').first().click();await page.locator('#brauchtSie').waitFor();
+    assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+});
+
+test('Erkenntnisse bei den Mustern: einzeln entscheiden, notieren; das Muster nennt die Zahl',async()=>{
+  const e=(id,o={})=>({id,schluessel:id,muster:'terminplan',phase:'LPH2',titel:'«Vermessung»: sechs Wochen statt 10 Arbeitstagen',befund:'Das Vermessungsbüro nennt sechs Wochen. «frühestens in sechs Wochen»',vorschlag:'Dauer im Muster prüfen.',project_id:P,quelle:'ki',fundstelle:'Angebot.pdf, Seite 1',status:'offen',created_at:'2027-01-15T04:10:00Z',...o});
+  const {ctx,page,fehler,foto,db}=await panorama(db0({office_muster_erkenntnisse:[e('e1'),e('e2',{titel:'Zweite',phase:'LPH5'}),e('e3',{titel:'Alt',status:'verworfen',entschieden_am:'2027-01-10T10:00:00Z'})]}),'2027-01-20');
+  try{
+    await page.evaluate(()=>document.getElementById('officeToolsPlans').click());const h=page.locator('#officeMusterErkenntnisse');await h.locator('li').first().waitFor();await h.scrollIntoViewIfNeeded();await foto('erkenntnisse');
+    assert.equal(await h.locator('.erk-liste li').count(),2);assert.match(await page.locator('#officePlansTemplates').innerText(),/1 Erkenntnis/);
+    await h.locator('[data-erk="e1"] [data-erk-ja]').click();await page.waitForFunction(()=>window.__db.office_muster_erkenntnisse.find(x=>x.id==='e1').status==='uebernommen');await h.locator('[data-erk="e2"] [data-erk-nein]').click();await page.waitForFunction(()=>window.__db.office_muster_erkenntnisse.find(x=>x.id==='e2').status==='verworfen');
+    assert.match(await h.innerText(),/Nichts offen[\s\S]*3 entschiedene ansehen/);
+    await h.locator('[data-erk-neu]').click();await page.fill('#erkForm [name="titel"]','Prospekte kommen früher');await page.fill('#erkForm [name="befund"]','Der Auftraggeber wollte Bilder schon zur Zwischenpräsentation.');await page.click('#erkForm button[type="submit"]');
+    await page.waitForFunction(()=>window.__db.office_muster_erkenntnisse.some(x=>x.quelle==='person'));assert.match(await h.innerText(),/Prospekte kommen früher/);assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+});

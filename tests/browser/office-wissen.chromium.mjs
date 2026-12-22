@@ -371,14 +371,14 @@ test('Panorama: ohne Team keine Karte; ohne Projektwissen ein Hinweis, wie es en
   }finally{await leer.page.close()}
 });
 
-// Panorama vervollständigt (B2, 27.11.2026): «Für dich» zeigt der Projektleitung die Entscheidungen zur Bestätigung
+// Panorama vervollständigt (B2, 27.11.2026; seit 22.12.2026 «Braucht Sie»): zeigt der Projektleitung die Entscheidungen zur Bestätigung
 // (bestätigt wird über die Funktion des Wissens, nie direkt), dazu Themen, die beschlossenen Entscheidungen und «Neu im
 // Desktop». Ein Teammitglied ohne Projektleitung sieht keine Knöpfe zum Bestätigen.
-test('Panorama: «Für dich» mit Bestätigen für die Projektleitung, Themen, Entscheidungen, Neu im Desktop',async()=>{
+test('Panorama: «Braucht Sie» mit Bestätigen für die Projektleitung, Themen, Entscheidungen, Neu im Desktop',async()=>{
   const {page,errors}=await oeffnen('panorama',undefined,'#cockpitParaTi');
   try{
     const fuer=page.locator('section[aria-labelledby="cockpitParaTi"]');
-    assert.match(await fuer.innerText(),/Für dich[\s\S]*1 zur Bestätigung[\s\S]*Feinsteinzeug 60 × 60 in den Fluren/);
+    assert.match(await fuer.innerText(),/Braucht Sie[\s\S]*1 zur Bestätigung[\s\S]*Feinsteinzeug 60 × 60 in den Fluren/);
     assert.match(await page.locator('section[aria-labelledby="cockpitRegister"]').innerText(),/Keine Teppiche in den Fluren/);
     assert.doesNotMatch(await page.locator('section[aria-labelledby="cockpitRegister"]').innerText(),/Naturstein|Feinsteinzeug/,'nur beschlossene');
     assert.match(await page.locator('section[aria-labelledby="cockpitTopics"]').innerText(),/Noch keine Themen\. Legen Sie eines unter Threads an\./);

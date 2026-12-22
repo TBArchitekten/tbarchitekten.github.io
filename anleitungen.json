@@ -177,6 +177,16 @@
       "id": "projektbeginn",
       "titel": "Projektbeginn: neues Projekt einrichten, Angaben zum Projekt ändern",
       "pfad": "docs/PROJEKTBEGINN.md"
+    },
+    {
+      "id": "braucht-sie",
+      "titel": "Braucht Sie: Fragen, Hinweise und Antworten eines Projekts; Erkenntnisse für die Muster",
+      "pfad": "docs/BRAUCHT-SIE.md"
+    },
+    {
+      "id": "terminplan-festlegen",
+      "titel": "Terminplan festlegen: Vorschlag, Fassung, neue Fassung",
+      "pfad": "docs/TERMINPLAN-FESTLEGEN.md"
     }
   ]
 }
