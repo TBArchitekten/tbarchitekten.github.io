@@ -91,6 +91,8 @@ const satz=t=>t?punktSatz(gross(t)):'';
 // Was der Text über die Variante hinaus sagt; steht alles schon in ihr, nichts
 const mehrAls=(t,o)=>{const da=new Set(glatt(o).split(' '));return glatt(t).split(' ').some(w=>w&&!da.has(w))?s(t).trim():''};
 const ergebnisText=p=>{const g=p.erg;if(!g)return '';const o=optionText(p).replace(/^([A-H]): (.*)$/,'$2 (Variante $1)');return g.status==='entschieden'?'Entschieden: '+[o&&punktSatz(o),satz(mehrAls(g.text,o))].filter(Boolean).join(' '):g.status==='vertagt'?'Vertagt'+(g.bis?' bis '+tag(g.bis):'')+'.'+(g.text?' '+satz(g.text):''):satz(g.text)||(g.status==='geklaert'?'Geklärt.':g.status==='offen'?'Offen.':'')};
+// Entschieden, aber es steht nicht da, was: so nimmt es die Entscheidungsliste nicht an.
+const unfertig=b=>(b.punkte||[]).filter(p=>p.erg?.status==='entschieden'&&!optionText(p)&&!s(p.erg.text).trim());
 const hat=p=>!!p.erg&&(!!ergebnisText(p)||p.erg.status==='entschieden');
 
 /* ---------- Protokoll ---------- */
@@ -162,6 +164,6 @@ function register(b,{team=[],zeilen=new Map(),karten=[]}={}){
 }
 const entscheidet=r=>(r.entscheidungen||[]).some(x=>x.daten?.status==='entschieden');
 function titelFuer(mit=[],datum='',heute=''){const g=gaeste(mit);return (datum&&datum>heute?'Besprechung':'Gespräch')+(g.length?' mit '+auf(g.map(p=>p.name.replace(/^Auftraggeber$/,'dem Auftraggeber')),3):'')}
-const api={istGespraech,geplant,titelAus,artAus,runde,tagesordnung,REIHE,NAME,STATUS,NEU,wahl,einladung,kalender,uebernehme,ergebnisText,optionText,hat,kapitel,protokollBlatt,nachricht,register,entscheidet,titelFuer,zeilenAus,wordText,schriftstueck,gaeste,mitAG,codes,kurz,wochentag,punktSatz};
+const api={istGespraech,geplant,titelAus,artAus,runde,tagesordnung,REIHE,NAME,STATUS,NEU,wahl,einladung,kalender,uebernehme,ergebnisText,optionText,hat,unfertig,kapitel,protokollBlatt,nachricht,register,entscheidet,titelFuer,zeilenAus,wordText,schriftstueck,gaeste,mitAG,codes,kurz,wochentag,punktSatz};
 root.TBA_BESPRECHUNG=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

@@ -63,6 +63,7 @@ test('Verteilen: nur passende Ergebnisse je Punkt; was jemand von Hand eingetrag
 test('Ergebnis in Worten: Entschiedenes nennt die Variante einmal; Vertagtes den Tag',()=>{
   const t=id=>B.ergebnisText(VOLL.punkte.find(p=>p.id===id));assert.deepEqual([t('e:e1'),t('e:e2'),t('a:a1')],['Entschieden: Holz, Lärche (Variante A). Lärche, sägerau.','Vertagt bis 12.03.2027. Erst nach der Beratung.','Lag vor.']);
   const p=VOLL.punkte[0];assert.equal(B.ergebnisText({...p,erg:{...p.erg,text:'Lärche.'}}),'Entschieden: Holz, Lärche (Variante A).','sagt der Text nichts Neues, steht er nicht da');assert.deepEqual([B.wahl({art:'entscheidung'}),B.wahl({art:'frage'}),B.wahl({art:'eigen'})],[['entschieden','vertagt','offen'],['geklaert','offen'],['besprochen','offen']]);
+  assert.deepEqual([{status:'entschieden',option:'',text:' '},{status:'entschieden',option:'B',text:''},{status:'vertagt',option:'',text:''}].map(erg=>B.unfertig({punkte:[{...p,erg}]}).length),[1,0,0],'entschieden ohne zu sagen, was');
 });
 test('Nachricht: nach Empfänger geordnet; was mit einem anderen Büro zu klären ist, bleibt bei uns',()=>{
   const n=B.nachricht({...VOLL,einwaende:'2027-03-17'});assert.equal(n.betreff,'Haus am Hang · Entscheidungsbesprechung · 03.03.2027');
