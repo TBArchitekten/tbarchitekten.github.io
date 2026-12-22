@@ -28,11 +28,13 @@ test('rein: eine entschiedene Entscheidung ist nie löschbar; Zusammenfassung; l
 
 test('Seite: der Assistent statt «KI fragen», in jeder Liste; die Brücke zur Liste',()=>{
   const html=read('projektdokumente.html'),js=read('projektdokumente.js'),as=read('listen-assistent.js');
-  const fenster=html.indexOf('assistant-window.js?v='),assistent=html.indexOf('listen-assistent.js?v=office2'),seite=html.indexOf('projektdokumente.js?v=office44');
+  const fenster=html.indexOf('assistant-window.js?v='),assistent=html.indexOf('listen-assistent.js?v=office2'),seite=html.indexOf('projektdokumente.js?v=office45');
   assert.ok(fenster>0&&fenster<assistent&&assistent<seite,'Fenster, Assistent, dann die Seite');
   assert.match(html,/assistant-surface\.css\?v=office40/);
   assert.doesNotMatch(js,/data-act="romy">KI fragen</,'kein «KI fragen» mehr in der Liste');
   assert.doesNotMatch(js,/function romyDialog\(/,'der alte Dialog ist weg');
+  // Zu einer Auswahl antwortet der Server nur in zwei Listen; nur dort steht der Knopf.
+  assert.match(js,/mitRomy&&\['klaerungsliste','entscheidungsliste'\]\.includes\(art\)/);assert.match(read('supabase/functions/office-dokumente-ai/index.ts'),/LISTEN:\["klaerungsliste","entscheidungsliste"\]\)\.includes\(art\)/);
   assert.match(js,/assistentStarten\(\);/);assert.match(js,/assistent\?\.sync\(\);\n\}/);
   // Vorschläge für das Team (blau in der Liste), mit den gespeicherten Zeilen zurück; Löschen nur auf der Karte.
   assert.match(js,/vorschlaegeSpeichern:\(art,liste,quelle\)=>vorschlaegeSpeichern\(art,liste,quelle,\{alsZeilen:true\}\)/);

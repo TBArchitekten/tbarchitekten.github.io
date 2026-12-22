@@ -12,7 +12,7 @@
 const K=window.TBA_MACHBARKEIT,B=window.TBA_MB_BILD,BL=window.TBA_MB_BLATT,C=window.TBA_MB_KOSTEN,U=window.TBA_MB_UMGEBUNG,O=window.TBA_MB_ORT,E=window.TBA_MB_ERKENNEN,UL=window.TBA_MB_UNTERLAGE,P=window.TBA_MB_PROJEKT,sb=window.MINDS_SUPABASE,root=document.getElementById('mb');
 const params=new URLSearchParams(location.search),UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,PROJEKT=UUID.test(params.get('projekt')||'')?params.get('projekt'):null,IM_REITER=window.self!==window.top&&window.name!=='tba-werkzeug',inApp=!!window.WINDOW_NATIVE?.available;
 const s=v=>v===null||v===undefined?'':String(v),esc=B.esc,$=q=>root.querySelector(q),de=(n,k=0)=>Number(n).toLocaleString('de-DE',{minimumFractionDigits:k,maximumFractionDigits:k}),z=K.zahlVon,BUCKET='minds-work',num=(n,k=2)=>n===null||n===undefined||n===''?'':de(n,k).replace(/\./g,'');
-const neueId=v=>v+Math.random().toString(36).slice(2,9),heute=()=>new Date().toISOString().slice(0,10),knopf=(t,a,k='btn')=>'<button type="button" class="'+k+'" '+a+'>'+t+'</button>',plural=(n,e,m)=>n===1?e:de(n)+' '+m,rund3=n=>Math.round(n*1000)/1000,warte=(ms=0)=>new Promise(r=>setTimeout(r,ms));
+const neueId=v=>v+Math.random().toString(36).slice(2,9),heute=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'}),knopf=(t,a,k='btn')=>'<button type="button" class="'+k+'" '+a+'>'+t+'</button>',plural=(n,e,m)=>n===1?e:de(n)+' '+m,rund3=n=>Math.round(n*1000)/1000,warte=(ms=0)=>new Promise(r=>setTimeout(r,ms));
 const REITER=[['entwurf','Entwurf'],['recht','Baurecht'],['kosten','Kosten'],['zeit','Zeit'],['umgebung','Umgebung'],['projekt','Projekt'],['grund','Grundlagen']],STUFEN=['egal','etwas','wichtig','sehr wichtig'],WEIT=112;
 const safeName=n=>s(n||'datei').normalize('NFKD').replace(/[^a-zA-Z0-9._-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,120)||'datei',muss=r=>{if(r?.error)throw Error(r.error.message||s(r.error));return r?.data};
 let ich='',projekt=null,leitsatz='',angaben={},dateien=[],studien=[],studie=null,st=K.LEER(),reiter='entwurf',auswahl='',aktiv=null,verlauf=[],zeichnen=null,modell=null,modellGeht=true,R=null,dirty=false,uhr=0,speichert=null,sucheLaeuft=null,lauf=null,muster=[],eigene=null,amt=null,sicht='modell',luft=false,ueber='',plan=null,wunsch='',sonne={an:false,tag:80,stunde:14},achseY='',neuDateien=[];
@@ -651,7 +651,7 @@ async function holeImProjekt(){
   const [d,k]=await Promise.all([sb.from('office_projektdokumente').select('id,art').eq('project_id',PROJEKT).in('art',['klaerungsliste','fachplanerbedarf']),sb.from('isabella_tasks').select('id,client_key,checklist,completed_at,updated_at').eq('project_id',PROJEKT).like('client_key','lph2-bibliothek:%').limit(80)]),docs=muss(d)||[];
   return {docs,karten:muss(k)||[],zeilen:docs.length?muss(await sb.from('office_projektdokument_zeilen').select('id,dokument_id,daten,server_revision').in('dokument_id',docs.map(x=>x.id)).limit(1000))||[]:[]};
 }
-const inListe=(i,art)=>{const d=i.docs?.find(x=>x.art===art);return d?i.zeilen.filter(z=>z.dokument_id===d.id):[]},zurListe=(art,name)=>'<a class="mb-link" target="_top" href="./projektdokumente.html?projekt='+PROJEKT+'&art='+art+'">'+name+'</a>';
+const inListe=(i,art)=>{const d=i.docs?.find(x=>x.art===art);return d?i.zeilen.filter(z=>z.dokument_id===d.id):[]},zurListe=(art,name)=>'<a class="mb-link" target="_top" href="./projektdokumente.html?projekt='+PROJEKT+'&liste='+art+'">'+name+'</a>';
 const belegtOffen=(i,a)=>{const voll=new Set(a.belege.filter(b=>b.voll).map(b=>b.code));return (i.karten||[]).filter(t=>!t.completed_at).flatMap(t=>(t.checklist||[]).filter(c=>voll.has(c.id)&&!c.done&&!c.nicht_gemacht))};
 function tafelProjekt(){
   if(!imProjekt){const i=imProjekt={laedt:true};void holeImProjekt().catch(e=>{console.warn('Projekt',e.message);return {fehler:true}}).then(x=>{if(imProjekt===i){imProjekt=x;if(reiter==='projekt')zeige()}})}
@@ -673,7 +673,7 @@ const INS={
   },
   async fachplaner(a){
     const da=inListe(imProjekt,'fachplanerbedarf');let n=0;
-    if(!da.length){await lade(LISTEN);const V=window.TBA_PD_VORLAGEN,D=window.TBA_PROJEKTDOKUMENTE,l=D.vorlageFuer('fachplanerbedarf',V).map(z=>P.bedarfZeile(z,a.fachplaner)||{...z}),d=await dokument('fachplanerbedarf');muss(await sb.from('office_projektdokument_zeilen').insert(l.map(daten=>({dokument_id:d.id,daten}))));n=l.filter(z=>z.erforderlich).length}
+    if(!da.length){await lade(LISTEN);const V=window.TBA_PD_VORLAGEN,D=window.TBA_PROJEKTDOKUMENTE,l=D.mitAngaben('fachplanerbedarf',D.vorlageFuer('fachplanerbedarf',V),angaben.fachplaner?.stand==='offen'?null:angaben.fachplaner?.wert).map(z=>P.bedarfZeile(z,a.fachplaner)||{...z}),d=await dokument('fachplanerbedarf');muss(await sb.from('office_projektdokument_zeilen').insert(l.map(daten=>({dokument_id:d.id,daten}))));n=l.filter(z=>z.erforderlich).length}
     // Nur, was noch leer ist; hat jemand die Zeile inzwischen geändert, bleibt seine.
     else for(const z of da){const neu=P.bedarfZeile(z.daten,a.fachplaner);if(!neu)continue;const r=await sb.from('office_projektdokument_zeilen').update({daten:neu}).eq('id',z.id).eq('server_revision',z.server_revision).select('id');if(muss(r)?.length)n++}
     return plural(n,'Eine Disziplin steht','Disziplinen stehen')+' mit Begründung in der Liste Fachplanerbedarf.';

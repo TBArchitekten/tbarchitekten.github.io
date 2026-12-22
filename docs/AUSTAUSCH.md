@@ -21,6 +21,7 @@ Fachplaner legen unseren Grundriss unter ihre Leitungen. Das Office findet ihn d
 ## Eintragen und antworten
 
 - **Eintragen kann das ganze Team.** Das Office schreibt in einem Zug: Liste «Eingang», beantwortete Fragen, die Prüfpunkte der Karte und, wenn nichts fehlt, den Vorgang im Terminplan. Wer prüfen soll, bekommt eine Aufgabe mit Termin.
+- Eine **E-Mail ohne Dateien** ist eine Nachricht, kein Beitrag: Sie beantwortet Fragen und wird aufgehoben, im Terminplan und in der Liste «Eingang» ändert sich nichts. Ist es doch der Beitrag, unter «Gehört zu» wählen.
 - Die **Antwort** ist fertig: was ankam, was fehlt, welcher Stand gilt, welche Frage offen ist. Jeder Satz lässt sich ändern; verschickt wird sie im eigenen Programm.
 - Die Dateien liegen danach im Desktop unter «06 Fachplanung», je Disziplin und Lieferung ein Ordner. Den Text der E-Mail hebt das Office mit auf; «Text nicht aufheben» lässt ihn weg.
 - Steht in der Nachricht eine **Entscheidung** oder hängt ein **Protokoll** daran: danach **«Auswerten»**. Das Office verteilt den Text wie ein Gespräch auf die offenen Punkte, Sie sehen ihn durch und halten ihn fest. Die Antwort sagt dann, was wir verstanden haben. Zum Auswerten geht der Text an die KI, sonst nicht.

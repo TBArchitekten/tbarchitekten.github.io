@@ -171,7 +171,7 @@ export async function projektCheck(p, c) {
   const da = new Map(fr.map(f => [f.schluessel, f])), merker = da.get(MERKER), gelesen = merker?.bezug?.version === VERSION ? merker.geprueft_am : null;
 
   // 1 · Regeln
-  const leitidee = { ...(li[0] || { satz: '', saetze: [] }), pruefungen: lp }, kosten = await kostenVon(p, angaben, c), live = C.pruefe({ heute, plaene, karten, listen, angaben, leitidee, kosten, gespraeche }, { planung: c.planung }).slice(0, 12), lebt = new Set(live.map(x => x.schluessel));
+  const leitidee = { ...(li[0] || { satz: '', saetze: [] }), pruefungen: lp }, kosten = await kostenVon(p, angaben, c), live = C.pruefe({ heute, plaene, karten, listen, angaben, leitidee, kosten, gespraeche, leitung: 'projektleiter_id' in p ? p.projektleiter_id || '' : undefined }, { planung: c.planung }).slice(0, 12), lebt = new Set(live.map(x => x.schluessel));
   for (const x of live) {
     const f = da.get(x.schluessel), zeile = { art: x.art, titel: kurz(x.titel, 240), text: s(x.text).slice(0, 1600), warum: s(x.warum).slice(0, 800), gewicht: x.gewicht, bezug: { ...(x.bezug || {}), antworten: x.antworten }, faellig: x.faellig || null };
     if (!f) { z.neu++; if (!probe) muss(await sb.from('office_projekt_fragen').upsert({ project_id: p.id, schluessel: x.schluessel, quelle: 'system', created_by: null, ...zeile }, { onConflict: 'project_id,schluessel', ignoreDuplicates: true }), 'frage_neu'); }
@@ -309,7 +309,7 @@ async function kiMelden(sb, grund, heute, jetzt) {
 // und die, deren letzter Lauf gescheitert ist, frühestens nach einer Stunde.
 export async function checkLauf(c, { projekt = null, eilig = false } = {}) {
   const { sb } = c, heute = c.heute || tagBerlin(), jetzt = c.jetzt || new Date().toISOString(), bericht = { version: VERSION, heute, probe: !!c.probe, projekte: [], fehler: [] };
-  const projekte = muss(await sb.from('office_projects').select('id,number,name').eq('status', 'aktiv').order('number', { ascending: true }).limit(200), 'projekte') || [];
+  const projekte = muss(await sb.from('office_projects').select('id,number,name,projektleiter_id').eq('status', 'aktiv').order('number', { ascending: true }).limit(200), 'projekte') || [];
   const vorlagen = muss(await sb.from('office_terminplan_templates').select('phase,version,state').eq('is_active', true).limit(40), 'vorlagen') || [];
   for (const p of projekte) {
     if (projekt && p.id !== projekt) continue;

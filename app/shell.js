@@ -136,7 +136,7 @@ document.body.innerHTML = `
         <!-- Machbarkeit (Edgar Martínez, 22.12.2026): was auf ein Grundstück passt, selbst gebaut. -->
         <button type="button" class="office-tools-card" id="officeToolsMachbarkeit" aria-label="Machbarkeit öffnen">
           <span class="office-tools-symbol" aria-hidden="true">${NAV_ICONS.work}</span>
-          <span><strong>Machbarkeit</strong><small>Was passt auf dieses Grundstück? Lageplan nachzeichnen, Bebauungsplan lesen lassen, unter Tausenden Varianten die besten finden, A3-Blätter, DXF und IFC.</small></span>
+          <span><strong>Machbarkeit</strong><small>Was passt auf dieses Grundstück? Adresse und Bebauungsplan genügen: Das Office holt Kataster, Nachbarn und Gelände, liest die Festsetzungen und findet unter Tausenden Varianten die besten. Bericht, DXF und IFC.</small></span>
           <span class="office-tools-arrow" aria-hidden="true">›</span>
         </button>
         <!-- Muster-Planner (Gari, 06.12.2026: eigenes Werkzeug; Edgar Martínez, 22.12.2026: eine Karte, dahinter die Muster aller Phasen). -->

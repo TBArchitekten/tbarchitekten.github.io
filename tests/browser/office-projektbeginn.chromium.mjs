@@ -25,13 +25,13 @@ const vorlagen=JSON.parse(fs.readFileSync(path.join(root,'supabase/seed/terminpl
 const grund={office_members:[{user_id:ICH,display_name:'Anna Beispiel',role:'admin',is_active:true,must_change_password:false},{user_id:LEITUNG,display_name:'Tom Leitung',role:'projektleiter',is_active:true,must_change_password:false}],
   office_projects:[],isabella_projects:[],isabella_people:[{id:ICH,name:'Anna Beispiel'},{id:LEITUNG,name:'Tom Leitung'}],office_project_members:[],office_terminplan_templates:vorlagen,office_terminplan_instances:[],
   isabella_tasks:[],minds_work_buckets:[],minds_work_folders:[],minds_work_files:[],office_projektdokumente:[],office_projektdokument_zeilen:[],office_projekt_angaben:[],office_projekt_fragen:[],office_leitideen:[],office_project_abschnitte:[]};
-async function seite(db={},{adresse='projektbeginn.html',viewport={width:1280,height:900},fehlt=[]}={}){
+async function seite(db={},{adresse='projektbeginn.html',viewport={width:1280,height:900},fehlt=[],warte='[data-ergebnis]'}={}){
   const ctx=await browser.newContext({viewport}),page=await ctx.newPage(),fehler=[];page.on('pageerror',e=>fehler.push(e.message));
   await page.clock.setFixedTime(new Date('2027-01-08T09:00:00+01:00'));
   await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase/,r=>r.fulfill({contentType:'text/javascript',body:fs.readFileSync(new URL('./fixtures/fake-supabase-db.js',import.meta.url),'utf8')}));
   await page.route(/supabase\.co|fonts\.(googleapis|gstatic)/,r=>r.abort());await D.haengeAn(page,{photon:true});
   await page.addInitScript(({db,fehlt})=>{window.__db0=db;window.__fehlt0=fehlt},{db:{...grund,...db},fehlt});
-  await page.goto(`http://localhost:${server.address().port}/${adresse}`);await page.locator('[data-ergebnis]').waitFor();
+  await page.goto(`http://localhost:${server.address().port}/${adresse}`);await page.locator(warte).first().waitFor();
   return {ctx,page,fehler,foto:(n,o={})=>FOTOS?page.screenshot({path:path.join(FOTOS,n+'.png'),...o}):null,db:t=>page.evaluate(t=>window.__db[t]||[],t)};
 }
 const w=(page,f,k)=>page.click(`[data-w="${f}"][data-k="${k}"]`);
@@ -143,6 +143,12 @@ test('Im laufenden Projekt: Antworten ändern, frühere Werte sehen, Fehlendes e
     assert.equal((await db('office_projects')).length,1);assert.equal((await db('isabella_tasks')).length,45);assert.deepEqual((await db('office_projekt_angaben')).map(a=>a.schluessel).sort(),['baurecht','kostenvorgabe','phase','termine'],'keine Antwort doppelt; der Beginn als Annahme');
     assert.deepEqual(fehler,[]);
   }finally{await ctx.close()}
+});
+
+test('Nicht im Team: Die Seite sagt es, statt leere Felder zu zeigen',async()=>{
+  const db={office_members:[{...grund.office_members[0],role:'member'},grund.office_members[1]],office_projects:[{id:P,number:'2701',name:'Haus am Hang',status:'aktiv',projektleiter_id:LEITUNG}]},adresse='projektbeginn.html?projekt='+P;
+  const a=await seite(db,{adresse,warte:'.pb-banner'});assert.match(await a.page.locator('.pb-banner').innerText(),/^Die Angaben zum Projekt sieht das Projektteam\. Die Projektleitung nimmt Sie ins Team auf\.$/);assert.equal(await a.page.locator('[data-f]').count(),0);assert.deepEqual(a.fehler,[]);await a.ctx.close();
+  const b=await seite({...db,office_project_members:[{project_id:P,user_id:ICH}]},{adresse});assert.ok(await b.page.locator('[data-f]').count()>3,'im Team stehen die Felder da');assert.deepEqual(b.fehler,[]);await b.ctx.close();
 });
 
 test('Ein Schritt scheitert: die übrigen laufen, «Noch einmal» ergänzt nur das Fehlende',async()=>{

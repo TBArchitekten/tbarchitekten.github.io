@@ -11,7 +11,12 @@ const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sb=window.MINDS_SUPABASE;
 const DEFAULT_BUCKETS=['Projektorganisation','Entwurf','Genehmigung','Ausführungsplanung','Ausschreibung/Vergabe','Baustelle','Dokumentation'];
-let projectKey=localStorage.getItem('minds-work-project')||OFFICE_ROOT,view=localStorage.getItem('minds-work-view')||'overview',folderId=null,project=null,folders=[],files=[],buckets=[],tasks=[],threads=[],activeThreadId=null,bound=false,pendingTaskFiles=[],editingAttachments=[],draggedWorkTaskId=null,draggedWorkBucketId=null;
+// Nennt die Adresse ein Projekt («‹ Zum Projekt» in den Werkzeugen, «Zum Projekt» nach dem Projektbeginn, ein geschickter Link), gilt es
+// vor dem zuletzt geöffneten (22.12.2026: Work überlas es und öffnete das vorige). Wer dann wechselt, nimmt die Adresse mit.
+const ausAdresse=()=>{const q=new URLSearchParams(String(location.hash||'').replace(/^#/,'')),id=q.get('section')==='work'?String(q.get('project')||''):'';return OFFICE&&/^[0-9a-f-]{36}$/i.test(id)?id:''};
+const adresseNach=()=>{const id=ausAdresse();if(id&&id!==projectKey)history.replaceState(null,'','#section=work'+(projectKey===OFFICE_ROOT?'':'&project='+encodeURIComponent(projectKey)))};
+const genannt=ausAdresse(),anderes=!!genannt&&genannt!==localStorage.getItem('minds-work-project');if(anderes)localStorage.setItem('minds-work-project',genannt);
+let projectKey=genannt||localStorage.getItem('minds-work-project')||OFFICE_ROOT,view=!anderes&&localStorage.getItem('minds-work-view')||'overview',folderId=null,project=null,folders=[],files=[],buckets=[],tasks=[],threads=[],activeThreadId=null,bound=false,pendingTaskFiles=[],editingAttachments=[],draggedWorkTaskId=null,draggedWorkBucketId=null;
 const workSignedCache=new Map();
 let team=[],reviewSettings=null,reviewReportLimit=20,workRenderVersion=0;
 /* Purely visual preferences and labels; no task statuses are rewritten. */
@@ -76,7 +81,7 @@ function bindStatic(){
   $('.work-project-switch')?.addEventListener('click',e=>{const b=e.target.closest('[data-work-project]');if(!b)return;
     if(isMusterPlanner())history.replaceState(null,'','#section=work');
     if(b.dataset.workProject!==projectKey){retireToolPanes();abschnitte.clear();schliesseAbschnittMenu()}
-    projectKey=b.dataset.workProject;localStorage.setItem('minds-work-project',projectKey);if(projectKey===OFFICE_ROOT)view='desktop';folderId=null;activeThreadId=null;reviewReportLimit=20;void render()});
+    projectKey=b.dataset.workProject;localStorage.setItem('minds-work-project',projectKey);adresseNach();if(projectKey===OFFICE_ROOT)view='desktop';folderId=null;activeThreadId=null;reviewReportLimit=20;void render()});
   $$('[data-work-view]').forEach(b=>b.onclick=()=>{view=b.dataset.workView;localStorage.setItem('minds-work-view',view);paintChrome();void render()});
   $('[data-work-abschnitte]')?.addEventListener('click',e=>oeffneAbschnittMenu(e.currentTarget));
   const host=$('#workToolHost');
@@ -174,7 +179,7 @@ async function render(){
     if(switcher)switcher.innerHTML=(SHOW_BURO?'<button data-work-project="'+OFFICE_ROOT+'">Büro</button>':'')+
       (catalog.data||[]).map(p=>'<button data-work-project="'+esc(p.client_key)+'" title="'+esc((p.number?p.number+' · ':'')+p.name)+'">'+esc(p.name)+'</button>').join('');
     if((projectKey!==OFFICE_ROOT||!SHOW_BURO)&&!(catalog.data||[]).some(p=>p.client_key===projectKey))
-      projectKey=(catalog.data||[])[0]?.client_key||OFFICE_ROOT;
+      {projectKey=(catalog.data||[])[0]?.client_key||OFFICE_ROOT;adresseNach()}
     if(projectKey===OFFICE_ROOT&&!SHOW_BURO){
       project=null;
       const body=$('#workBody'),host=$('#workToolHost');
@@ -626,7 +631,7 @@ async function renderOverview(){
   $$('[data-cockpit-more]').forEach(button=>button.onclick=()=>{paraTiExpanded=!paraTiExpanded;void renderOverview()});
   fuerDichBinden(body,{eintraege:m.pending,projektVon:()=>projectId,meldung:setStatus,nachher:renderOverview});
   if(m.brauchtSie)void getSession().then(session=>window.TBA_BRAUCHT_SIE.binden(body.querySelector('#brauchtSie'),{sb,ich:session?.user?.id||null,projekt:{id:projectId,name:project?.name||''},heute:today,m:m.brauchtSie,plaene:m.plans,
-    meldung:brauchtMeldung,nachher:renderOverview,oeffnePlan:id=>openToolTab('terminplan',id),oeffneListe:(art,zeile)=>openListe?.(projectId,art,zeile),oeffneLeitidee,oeffneAustausch,oeffneKosten:id=>openToolTab('kosten',id)}));
+    meldung:brauchtMeldung,nachher:renderOverview,oeffnePlan:id=>openToolTab('terminplan',id),oeffneListe:(art,zeile)=>openListe?.(projectId,art,zeile),oeffneLeitidee,oeffneAustausch,oeffneKosten:id=>openToolTab('kosten',id),oeffneTeam:()=>void window.TBA_OFFICE_PROJECTS?.openTeam?.(projectId,renderOverview)}));
   body.querySelector('.bs-ueberfaellig')?.addEventListener('toggle',e=>{paraTiExpanded=e.target.open});
   $$('[data-work-wissen]').forEach(button=>button.onclick=()=>{window.TBA_OFFICE_WISSEN?.vormerken?.(projectId,{ansicht:button.dataset.workWissen,seite:button.dataset.wissenTitel});document.querySelector('[data-work-view="knowledge"]')?.click()});
   $$('[data-cockpit-thread]').forEach(button=>button.onclick=()=>{activeThreadId=button.dataset.cockpitThread;document.querySelector('[data-work-view="threads"]')?.click()});
@@ -2377,6 +2382,7 @@ function openListe(key,liste,zeile=''){
  void Promise.all(offen.map(f=>flushToolFrame(f).then(()=>f.remove()))).then(()=>window.MINDS_WORK.open(key,'listen'));
 }
 window.MINDS_WORK={akte:{card:akteCard,toConfirm:akteToConfirm,decide:saveAkteDecision,toTask:saveAkteTask},openListe,
-  fuerDich:{karte:fuerDichKarte,binden:fuerDichBinden},render,open:(key,nextView='overview')=>{if(key){if(key!==projectKey)retireToolPanes();if(isMusterPlanner())history.replaceState(null,'','#section=work');projectKey=key;localStorage.setItem('minds-work-project',key)}view=nextView;localStorage.setItem('minds-work-view',view);folderId=null;activeThreadId=null;if(document.body.dataset.section==='work')void render()},refresh:()=>document.body.dataset.section==='work'?render():null,context:()=>project?{name:project.name,key:project.client_key,active:document.body.dataset.section==='work',view,thread_id:activeThreadId||null}:null};
+  fuerDich:{karte:fuerDichKarte,binden:fuerDichBinden},render,open:(key,nextView='overview')=>{if(key){if(key!==projectKey)retireToolPanes();if(isMusterPlanner())history.replaceState(null,'','#section=work');projectKey=key;localStorage.setItem('minds-work-project',key);adresseNach()}view=nextView;localStorage.setItem('minds-work-view',view);folderId=null;activeThreadId=null;if(document.body.dataset.section==='work')void render()},refresh:()=>document.body.dataset.section==='work'?render():null,context:()=>project?{name:project.name,key:project.client_key,active:document.body.dataset.section==='work',view,thread_id:activeThreadId||null}:null};
+if(typeof window.addEventListener==='function')window.addEventListener('hashchange',()=>{const id=ausAdresse();if(id&&id!==projectKey)window.MINDS_WORK.open(id)});
 if(document.body.dataset.section==='work'&&typeof setTimeout==='function')setTimeout(()=>{if(!bound)void render()},0);
 })();

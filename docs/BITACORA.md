@@ -17,6 +17,26 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-23 · Durchsicht des Tages, zweiter Teil: Work öffnet das richtige Projekt, Vorgelegtes erreicht jemanden · Claude
+- Qué cambió y por qué: weiter mit der Bitte vom 22.12.2026, 23:07, alles noch einmal mit erfundenen Projekten durchzugehen. Diesmal alle Werkzeuge des Tages, jeder Knopf, am Rechner und in Telefonbreite, als Büroleitung, Projektleitung, Team und Fremde. Gefunden und repariert:
+  - **Work überlas das Projekt in der Adresse** und öffnete das zuletzt geöffnete. Wer ein Projekt begann und «Zum Projekt» wählte, landete deshalb womöglich in einem anderen; ebenso bei «‹ Zum Projekt» in den Werkzeugen und bei einem geschickten Link. Jetzt gilt die Adresse, und wer wechselt, nimmt sie mit.
+  - **Ein Projekt ohne Projektleitung** (ein Mitglied hat es begonnen): Vorgelegtes meldete das Office niemandem. Jetzt bekommt es die Büroleitung, die Seite sagt es auch so, und «Braucht Sie» fragt als Erstes, wer das Projekt leitet.
+  - **Eine E-Mail ohne Dateien** («der Beitrag kommt am Freitag») galt als Beitrag, die Antwort dankte für Unterlagen. Jetzt ist sie eine Nachricht: Sie beantwortet Fragen, im Terminplan und in der Liste «Eingang» ändert sich nichts.
+  - **Verweise:** «Planliste» nach dem Projektbeginn und die Listen aus der Machbarkeit öffneten die Übersicht statt der Liste.
+  - **Listen:** Die KI-Knöpfe zu einer Auswahl standen auch dort, wo der Server sie ablehnt. Der Fachplanerbedarf aus der Machbarkeit kennt jetzt, wer laut Angaben beauftragt ist.
+  - **Wer nicht im Team ist,** sah in den Angaben leere Felder und in Pages «Noch keine Seite». Beide sagen jetzt, dass es das Projektteam sieht.
+  - **Kleineres:** zwei Doppelpunkte oder zwei Punkte in einem Satz, ein abgeschnittener Zeitraum über dem Terminplan, derselbe Satz zweimal beim Assistenten, das Datum zwischen Mitternacht und ein Uhr in Kosten und Machbarkeit, ein leerer Entwurf zum selben Termin.
+- Archivos: `app/{work,shell,braucht-sie}.js`, `austausch{,-besprechung,-eingang}.js`, `eingang-kern.js`, `projekt-check-kern.js` mit der Kopie in `office-projekt-check`, `projektbeginn{,-einrichten}.js`, `projektdokumente.js`, `machbarkeit{,-blatt,-projekt}.js`, `kostenberechnung.js`, `kosten-import.js`, `terminplan.html`, `pages/pages.js`, `supabase/functions/_office/{projekt-check,werkzeug-lesen}.mjs`, Versionsnummern in den Seiten, Tests (`tests/office-verweise.test.mjs` neu: jeder Verweis nennt nur, was die Zielseite auch liest), `docs/{ESTADO,AUSTAUSCH,BRAUCHT-SIE,PROJEKTBEGINN}.md`.
+- Base de datos: migración `20261223003500_office_vorgelegt_mitteilen.sql` (ersetzt nur die Funktion hinter den Mitteilungen aus «Braucht Sie») — aplicada en Supabase: noch nicht; nach grüner Prüfung, vor dem Merge.
+- Deploy de funciones: `office-projekt-check` und `office-werkzeug-lesen`, noch nicht; nach dem Merge.
+- Cómo se probó: drei erfundene Projekte (LPH 2, LPH 3, LPH 5) im ganzen Office auf dem eigenen Rechner, mit allen Migrationen, Rechten und Funktionen; nur die KI ist nachgebaut. Dort liefen Ausgabe, Eingang, Gespräch, Machbarkeit mit Übernahme ins Projekt, Leitidee, Pages, Controlling, Mitglieder, Listen, der nächtliche Check und das Lesen des Assistenten.
+- Quedó pendiente o sin probar: die echte KI beim Verteilen eines Gesprächs, eine echte E-Mail eines Fachplaners, das Diktat und das Teilen am echten iPhone, die Dienste der Länder.
+- Riesgos o decisiones que necesitan a Gari: ninguno.
+- Nachtrag: #413 ist seit dem 23.12., 00:01 in main. Die Migration `20261222235500_office_ausgabe_eindeutig` ist seit 00:01 angewendet und in einer zurückgerollten Transaktion geprüft (ausgegeben, Dateien fest, für das Team abgelehnt, für Fremde unsichtbar); `office-dokumente-ai` und `office-werkzeug-lesen` sind seit 00:02 im Betrieb.
+- PR: #414
+
+---
+
 ### 2026-12-22 · Austausch: Ausgeben geht jetzt; Reparaturen aus der Durchsicht des Tages · Claude
 - Qué cambió y por qué: Edgar Martínez, 22.12.2026, 23:07: «revisa todo lo que hiciste hoy. Has ejercicios ficticios e intenta detectar errores que haya que reparar.» Dafür laufen erfundene Projekte durch ein ganzes Office auf dem eigenen Rechner: alle Migrationen mit ihren Rechten, die Seiten, die Funktionen; nur die KI ist nachgebaut. Gefunden und repariert:
   - **«Ausgeben» brach immer ab** (seit 19:22 veröffentlicht, #406): In `office_ausgabe_ausgeben` hieß eine Variable wie eine Spalte. Benutzt hatte es noch niemand, geschrieben wurde nichts. Danach verlor außerdem der Entwurf Titel, Nummer und Index der Pläne; jetzt bleibt er, wie er war.

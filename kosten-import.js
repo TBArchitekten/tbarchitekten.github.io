@@ -240,7 +240,7 @@ function vergleiche(alt,neu){
 function klon(x){return typeof structuredClone==='function'?structuredClone(x):JSON.parse(JSON.stringify(x))}
 function anwenden(state,gruppen,meta={}){
   const st=klon(state);st.positionen=st.positionen||[];
-  const datum=meta.datum||new Date().toISOString().slice(0,10);
+  const datum=meta.datum||new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'});
   const beruehrt=new Set();let neu=0,aktualisiert=0;
   for(const g of gruppen){
     const rezept=g.bauteiltyp?st.rezepte?.[g.bauteiltyp]:null;
