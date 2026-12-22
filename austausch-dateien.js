@@ -22,14 +22,22 @@ async function oeffne(blob){
       await p.render({canvasContext:g,viewport:vp,intent:'print',background:'rgb(255,255,255)'}).promise;return c},
     schliesse(){void doc.destroy?.()}};
 }
-// Plankopf, Räume und Vorschaubilder einer Plandatei
-async function lies(datei,{kennungen=[],nurText=false}={}){
+// Plankopf, Räume und Vorschaubilder einer Plandatei; seite: welches Blatt
+async function lies(datei,{kennungen=[],nurText=false,seite=1}={}){
   const pdf=await oeffne(datei);
   try{
-    const t=await pdf.texte(1),kopf=K.lesen({...t,datei:datei.name,kennungen}),raeume=K.raeume(t.texte).slice(0,80);
-    return {kopf,raeume,seiten:pdf.seiten,breite:t.breite,hoehe:t.hoehe,bild:nurText?null:await pdf.bild(1,2800)};
+    const t=await pdf.texte(seite),kopf=K.lesen({...t,datei:datei.name,kennungen}),raeume=K.raeume(t.texte).slice(0,80);
+    return {kopf,raeume,seiten:pdf.seiten,breite:t.breite,hoehe:t.hoehe,bild:nurText?null:await pdf.bild(seite,2800)};
   }finally{pdf.schliesse()}
 }
+/* Ein PDF eines anderen Büros, Blatt für Blatt (oft stecken alle Pläne in einer Datei): jeBlatt bekommt {seite,seiten,kopf,texte,raeume,
+   breite,hoehe,bild()} und sagt mit false, dass die übrigen Blätter niemand braucht. */
+async function blaetter(datei,jeBlatt,{kennungen=[],hoechstens=60}={}){
+  const pdf=await oeffne(datei);
+  try{for(let k=1;k<=Math.min(pdf.seiten,hoechstens);k++){const t=await pdf.texte(k);if(await jeBlatt({seite:k,seiten:pdf.seiten,...t,kopf:K.lesen({...t,datei:datei.name,kennungen,fremd:true}),raeume:K.raeume(t.texte).slice(0,80),bild:()=>pdf.bild(k,2800)})===false)break}return pdf.seiten}finally{pdf.schliesse()}
+}
+// Das Blatt in Graustufen, breite Punkte breit: für plan-lage.js
+function inGrau(bild,breite){const c=leinwand(breite,bild.height*breite/bild.width),g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(bild,0,0,c.width,c.height);return {g:alsGrau(c),w:c.width,h:c.height}}
 async function vorschau(c){return [await jpeg(c,.84),await jpeg(kleiner(c,720),.78)]}
 const alsGrau=c=>V.grau(c.getContext('2d',{willReadFrequently:true}).getImageData(0,0,c.width,c.height).data);
 // Zwei Bilder auf dieselbe Größe bringen; ein anderes Blattformat lässt sich nicht vergleichen.
@@ -87,5 +95,5 @@ async function paket(dateien){
   return new Blob([X.zip(l)],{type:'application/zip'});
 }
 function herunter(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
-window.TBA_AUSTAUSCH_DATEIEN={oeffne,lies,vorschau,vergleiche,ueberlagert,ordner,hatOrdner,ablegen,vorschauAblegen,entfernen,laden,adressen,paket,herunter,sicher,kleiner};
+window.TBA_AUSTAUSCH_DATEIEN={oeffne,lies,blaetter,inGrau,leinwand,vorschau,vergleiche,ueberlagert,ordner,hatOrdner,ablegen,vorschauAblegen,entfernen,laden,adressen,paket,herunter,sicher,kleiner};
 })();

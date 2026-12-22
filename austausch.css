@@ -47,11 +47,20 @@
 .aw-blick{width:100vw;height:100dvh;max-width:none;max-height:none;border:0;padding:0;background:var(--m-paper);color:var(--m-ink)}.aw-blick[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}.aw-blick header,.aw-blick footer{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:10px 16px}.aw-blick header b{flex:1 1 200px;font-size:15.5px;min-width:0;overflow-wrap:anywhere}.aw-blick footer{font-size:13px;color:var(--m-ink-soft);border-top:1px solid var(--m-border-soft)}.aw-blick footer i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}.aw-blick footer .alt{background:rgb(205,40,40)}.aw-blick footer .neu{background:rgb(0,96,205)}
 .aw-flaeche{position:relative;overflow:hidden;background:var(--m-fill);touch-action:none;cursor:grab}.aw-flaeche:active{cursor:grabbing}.aw-flaeche p{padding:24px;margin:0;color:var(--m-ink-soft)}.aw-flaeche canvas{box-shadow:0 0 0 1px var(--m-border)}
 .aw-stufen{display:flex;gap:2px;padding:3px;background:var(--m-fill);border-radius:12px}.aw-stufen:empty{display:none}.aw-stufen .btn{min-height:36px;border:0;border-radius:9px;background:transparent;color:var(--m-ink-soft);font-size:13.5px}.aw-stufen .btn[aria-pressed="true"]{background:var(--m-paper);color:var(--m-information);font-weight:600;box-shadow:0 1px 2px var(--m-hairline)}
+/* Eingang: was ankommt */
+.aw-wurf.an{padding:30px 20px}.aw-wurf b span{font:inherit;color:inherit;max-width:none}.aw-wurf .ohne-maus{display:none}@media (hover:none){.aw-wurf .ohne-maus{display:inline}.aw-wurf .mit-maus{display:none}}
+.aw-kommt{font-size:13px;color:var(--m-ink-faint);padding-right:4px}.aw-lage.gut{color:var(--m-success)}
+.aw-dazu2{grid-column:2/4;display:flex;flex-wrap:wrap;gap:1px 14px;font-size:13px;line-height:1.45;color:var(--m-ink)}.aw-dazu2 .aw-lage{font-size:13px;white-space:normal}
+.aw-da{list-style:none;margin:0;padding:0;display:grid;gap:5px}.aw-da li{display:flex;flex-wrap:wrap;gap:0 10px;align-items:baseline;font-size:14px}.aw-da li::before{content:"✓";color:var(--m-success);font-weight:600}.aw-da small{font-size:12.5px;color:var(--m-ink-soft);overflow-wrap:anywhere}
+.aw-haken{display:flex;gap:9px;align-items:flex-start;font-size:14px;line-height:1.45}.aw-haken input{width:17px;height:17px;margin:2px 0 0;flex:none}
+.aw-fragen{list-style:none;margin:0;padding:0;display:grid;gap:10px}.aw-fragen li{display:grid;gap:6px}.aw-fragen textarea,.aw-karte .aw-fragen .meta{margin:0 0 0 26px}.aw-fragen textarea{width:calc(100% - 26px);font-size:14px;line-height:1.5;resize:vertical}
+.aw-karte>.meta{margin:0}.aw-karte details summary{cursor:pointer;font-size:14px;line-height:1.5;color:var(--m-ink-soft)}.aw-karte details[open] summary{margin-bottom:10px}
+.aw-nach{width:min(640px,calc(100vw - 32px));max-width:none}.aw-nach .aw-betreff{margin:12px 0 8px}.aw-nach .aw-text{min-height:260px}
 @media (max-width:1040px){.aw-spalten{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:620px){
   .pb .aw-kopf h1{font-size:24px}.aw-karte{padding:14px 15px;border-radius:15px}
   .aw-zeile{grid-template-columns:minmax(0,1fr) auto}.aw-zeile .aw-tag{grid-column:1/-1;display:flex;gap:8px;align-items:baseline}.aw-zeile .aw-tag b{font-size:13.5px}
-  .aw-plan{grid-template-columns:72px minmax(0,1fr) 32px;gap:3px 11px}.aw-plaene.fest .aw-plan{grid-template-columns:72px minmax(0,1fr) auto}.aw-bild{width:72px;height:51px}.aw-plan .aw-weg{grid-column:3}.aw-plaene:not(.fest) .aw-ix{grid-column:2;justify-items:start;display:flex;gap:8px;align-items:baseline}.aw-aend{grid-column:2/4}.aw-plaene:not(.fest) .aw-bild{grid-row:1/span 3}
+  .aw-plan{grid-template-columns:72px minmax(0,1fr) 32px;gap:3px 11px}.aw-plaene.fest .aw-plan{grid-template-columns:72px minmax(0,1fr) auto}.aw-bild{width:72px;height:51px}.aw-plan .aw-weg{grid-column:3}.aw-plaene:not(.fest) .aw-ix{grid-column:2;justify-items:start;display:flex;gap:8px;align-items:baseline}.aw-aend,.aw-dazu2{grid-column:2/4}.aw-plaene:not(.fest) .aw-bild{grid-row:1/span 3}
   .aw-wurf{padding:28px 16px}.aw-wurf.klein{grid-template-columns:minmax(0,1fr)}.aw-person{grid-template-columns:minmax(0,1fr) auto}.aw-person input{grid-column:1/-1}
   .aw-stufen{order:3;width:100%}.aw-stufen .btn{flex:1;padding:0 8px}
 }

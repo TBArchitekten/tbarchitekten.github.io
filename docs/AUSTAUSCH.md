@@ -1,8 +1,35 @@
-# Austausch · was das Büro verlässt
+# Austausch · was hinausgeht und was ankommt
 
-Seit 22.12.2026. Work → Projekt → **Austausch**. Pläne hineinziehen, ansehen, was auffällt, ausgeben. Danach steht in allen Listen, was hinausging, an wen und mit welchem Index.
+Seit 22.12.2026. Work → Projekt → **Austausch**. Pläne hineinziehen, ansehen, was auffällt, ausgeben. Danach steht in allen Listen, was hinausging, an wen und mit welchem Index. Was ankommt, geht denselben Weg: die E-Mail hineinziehen, ansehen, eintragen.
 
-## Vorbereiten
+## Was ankommt
+
+1. **Die E-Mail aus Outlook auf die Seite ziehen,** auch mehrere, oder Pläne, ein ZIP, einen Ordner. Am Telefon auswählen. Geht das Ziehen direkt aus Outlook nicht, die E-Mail erst auf den Schreibtisch ziehen und von dort hierher.
+2. **Von wem und wozu** erkennt das Office an Adresse, Unterschrift und Plankopf. Weiß es das nicht, fragt es. Ein Klick ändert es.
+3. **«Bitte ansehen»** nennt nur Zweifel: geändert bei gleichem Index, älter als das, was schon da ist, dieselbe E-Mail noch einmal, ein Plan auf unserem alten Stand.
+4. **«Vereinbarter Umfang»** kommt aus der Liste «Eingang». Was in den Dateien steht, ist abgehakt. Was fehlt, anklicken; die Antwort bittet darum.
+5. **Offene Fragen** an diese Disziplin stehen daneben. Spricht die E-Mail davon, ist die Antwort vorgeschlagen; ein Haken genügt.
+
+## Auf welchem Stand gezeichnet ist
+
+Fachplaner legen unseren Grundriss unter ihre Leitungen. Das Office findet ihn dort wieder und sieht an den Wänden, welche unserer Fassungen es ist. Liegt noch die alte darunter, steht es da, mit dem, was inzwischen neu ist, und die Antwort bittet um den gültigen Stand.
+
+- Ein Klick auf das Bild legt den Plan **auf unseren**: grau steht in beiden, rot nur bei uns, blau nur beim Fachplaner.
+- Gibt es eine frühere Fassung vom selben Büro, wird auch mit ihr verglichen.
+- Verglichen werden Grundrisse, die im Austausch oder in Pages ausgegeben sind. Ist es nicht eindeutig, sagt das Office nichts. Gerechnet wird auf dem eigenen Rechner, ohne KI.
+
+## Eintragen und antworten
+
+- **Eintragen kann das ganze Team.** Das Office schreibt in einem Zug: Liste «Eingang», beantwortete Fragen, die Prüfpunkte der Karte und, wenn nichts fehlt, den Vorgang im Terminplan. Wer prüfen soll, bekommt eine Aufgabe mit Termin.
+- Die **Antwort** ist fertig: was ankam, was fehlt, welcher Stand gilt, welche Frage offen ist. Jeder Satz lässt sich ändern; verschickt wird sie im eigenen Programm.
+- Die Dateien liegen danach im Desktop unter «06 Fachplanung», je Disziplin und Lieferung ein Ordner. Den Text der E-Mail hebt das Office mit auf; «Text nicht aufheben» lässt ihn weg.
+- Was eingetragen ist, bleibt. War es falsch, nimmt es die Projektleitung heraus.
+
+## Was noch kommen soll
+
+«Als Nächstes» nennt auch die Beiträge, die laut Liste «Eingang» oder Terminplan kommen sollen. Ist einer fällig oder fehlt etwas davon, liegt unter **«Nachfragen»** die E-Mail bereit, mit dem vereinbarten Tag und dem Grund.
+
+## Eine Ausgabe vorbereiten
 
 1. **«Als Nächstes»** zeigt die Ausgaben aus dem Terminplan, die nächste oben. «Vorbereiten» öffnet sie; die Empfänger stehen schon da. «Etwas anderes ausgeben» ist für alles, was nicht im Terminplan steht.
 2. **Alle Dateien auf einmal hineinziehen:** Pläne als PDF, dazu DWG, IFC und Unterlagen. Das Office liest jeden Plankopf: Nummer, Index, Titel, Maßstab, Datum. Austauschdateien legt es zu ihrem Plan. Denselben Plan noch einmal hineinziehen ersetzt ihn.
@@ -35,11 +62,11 @@ Pläne, die laut Aufgabenbibliothek zu dieser Abgabe gehören und fehlen. Was bl
 ## Danach
 
 - Was ausgegeben ist, bleibt. Eine Ausgabe lässt sich nicht ändern, ihre Dateien lassen sich im Desktop nicht löschen. Was dazukommt, ist eine **Nachlieferung**.
-- **«Wer hat welchen Stand»** zeigt, wer noch mit einem überholten Plan arbeitet. Der Assistent weiß es auch.
+- **«Wer hat welchen Stand»** zeigt, wer noch einen überholten Plan hat und wer auf einem überholten zeichnet. Der Assistent weiß es auch.
 - Die Dateien liegen im Desktop unter «03 Pläne / Ausgaben» (ohne den Ordner «03 Pläne» unter «Ausgaben»), je Ausgabe ein Ordner mit ihrem Datum.
 
 ## Technik
 
-- `austausch.html` mit `austausch.js` (Seite) und `austausch-dateien.js` (Dateien). Ohne DOM: `plankopf-kern.js` (lesen), `plan-vergleich.js` (vergleichen), `ausgabe-kern.js` (zuordnen, prüfen, Nachricht, Register), `pdf-blatt.js` (Planliste als Blatt).
-- Daten: `office_ausgaben`. `office_ausgabe_ausgeben` schreibt mit den Rechten der Person, die ausgibt, alles oder nichts.
-- Adresse: `austausch.html?projekt=…`, dazu `ausgabe=`, `zeile=` (Liste «Ausgaben») oder `vorgang=` (Terminplan).
+- `austausch.html` mit `austausch.js` (Seite, Ausgabe), `austausch-eingang.js` (Eingang) und `austausch-dateien.js` (Dateien). Ohne DOM: `plankopf-kern.js` (lesen), `plan-vergleich.js` (vergleichen), `ausgabe-kern.js` (zuordnen, prüfen, Nachricht, Register), `pdf-blatt.js` (Planliste als Blatt); für den Eingang `post-kern.js` (.msg, .eml, ZIP), `eingang-kern.js` (Absender, fremder Plankopf, Umfang, Antwort, Register) und `plan-lage.js` (Plan auf Plan, läuft als Worker).
+- Daten: `office_ausgaben`, `office_eingaenge`. `office_ausgabe_ausgeben` und `office_eingang_eintragen` schreiben mit den Rechten der Person, alles oder nichts.
+- Adresse: `austausch.html?projekt=…`, dazu `ausgabe=`, `eingang=`, `zeile=` (Liste «Ausgaben») oder `vorgang=` (Terminplan).

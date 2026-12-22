@@ -1,0 +1,281 @@
+/* TBA Office · Austausch: was ankommt (22.12.2026, Claude; Edgar Martínez zu «Entregar, recibir, reunirse»: «como por ejemplo en Planfred
+   (pero 10 veces mejor) y ligado como tú propones a todo el sistema de Office»).
+   Die E-Mail auf die Seite ziehen: Das Office packt sie aus, erkennt, von wem sie ist und wozu sie gehört, liest jeden Plankopf,
+   vergleicht mit dem letzten Plan desselben Büros, legt den Plan auf unseren und sieht, auf welchem Stand gezeichnet wurde, sucht den
+   vereinbarten Umfang und schreibt die Antwort. Eintragen kann das ganze Team; danach steht es in allen Registern.
+   Teil von austausch.js, das den Rahmen gibt (c). Rechnen: eingang-kern.js, post-kern.js, plan-lage.js (als Worker). */
+(()=>{
+'use strict';
+const E=window.TBA_EINGANG,A=window.TBA_AUSGABE,K=window.TBA_PROJEKTDOKUMENTE,D=window.TBA_AUSTAUSCH_DATEIEN,P=window.TBA_POST;
+window.TBA_EINGANG_SEITE=c=>{
+const {sb,root,PROJEKT,s,esc,$,tag,wahr,muss,heute,neueId,knopf,melde,teil,frage}=c;
+let liste=[],team=null,e=null,arbeit=0,dirty=false,uhr=0,speichert=null,adr=new Map(),geht='',alleDa=false;
+
+// ---------- Laden ----------
+async function laden(){const r=await sb.from('office_eingaenge').select('*').eq('project_id',PROJEKT).order('datum',{ascending:false}).limit(300);if(r.error)console.warn('Eingänge',r.error);liste=r.data||[]}
+const eingetragen=()=>liste.filter(x=>x.status==='eingegangen').sort((x,y)=>s(y.datum).localeCompare(s(x.datum))||s(y.eingetragen_am).localeCompare(s(x.eingetragen_am)));
+const termin=v=>K.terminVon(v),kreis=()=>A.kreis({angaben:c.angaben,bedarf:c.listen.fachplanerbedarf,verteiler:c.listen.verteiler,ausgaben:c.ausgaben});
+// Unsere ausgegebenen Pläne mit ihren Fassungen und dem, was in jeder neu war
+function unsere(){const m=new Map();for(const a of c.ausgaben)for(const p of a.inhalt?.plaene||[])if(p.datei_id&&s(p.aenderung).trim())m.set(p.datei_id,s(p.aenderung).trim());return E.unserePlaene(A.letzteStaende(c.ausgaben,c.pages.plaene),c.listen.planliste||[],v=>m.get(v.datei_id)||'')}
+
+// ---------- Übersicht ----------
+const wurf=()=>'<label class="aw-wurf an" data-e-wurf><input type="file" multiple data-e-dateien aria-label="Angekommenes auswählen"><b><span class="mit-maus">Was angekommen ist, hierher ziehen</span><span class="ohne-maus">Was angekommen ist, auswählen</span></b><span>die E-Mail aus Outlook, Pläne, ein ZIP oder einen Ordner. Das Office erkennt, von wem es ist, was neu ist und was fehlt.</span></label>';
+const inhaltText=x=>[x.inhalt?.plaene?.length&&wahr(x.inhalt.plaene.length,'Plan','Pläne'),x.inhalt?.unterlagen?.length&&wahr(x.inhalt.unterlagen.length,'Unterlage','Unterlagen')].filter(Boolean).join(', ')||(x.inhalt?.mail?'Nachricht':'');
+const entwuerfe=()=>liste.filter(x=>x.status!=='eingegangen').map(x=>({datum:'',html:'<li class="aw-zeile"><div class="aw-tag"><b>'+tag(x.datum).slice(0,6)+'</b><span>angekommen</span></div><div class="aw-was"><b>'+esc(x.titel)+'</b><span>'+esc([inhaltText(x),'noch nicht eingetragen'].filter(Boolean).join(' · '))+'</span></div>'+knopf('Weiter','data-e-oeffnen="'+x.id+'"')+'</li>'}));
+// Was noch kommen soll; mehrere Büros zum selben Termin sind eine Zeile.
+const kommen=()=>E.erwartet({liste:c.listen.eingang||[],plaene:c.plaene,kreis:kreis(),termin});
+function erwartetes(){
+  const m=new Map();for(const x of kommen()){const k=x.stand+'|'+x.datum+'|'+(x.fehlt||'');m.set(k,[...(m.get(k)||[]),x])}
+  return [...m.entries()].map(([k,l])=>{const x=l[0],spaet=x.datum&&x.datum<heute(),bald=x.datum&&Date.parse(x.datum)-Date.parse(heute())<8*864e5,wer=A.aufzaehlen(l.map(q=>E.NAME[q.disziplin]||q.disziplin));
+    return {datum:x.datum,sofort:!!x.fehlt,html:'<li class="aw-zeile"><div class="aw-tag"><b>'+(x.datum?tag(x.datum).slice(0,6):'offen')+'</b><span'+(spaet?' class="spaet"':'')+'>'+(x.datum?c.wt(x.datum)+' · '+c.inTagen(x.datum):'angemahnt')+'</span></div><div class="aw-was"><b>'+esc(x.fehlt?'Fehlt noch von '+wer:(x.stand==='endstand'?'Abgestimmte Beiträge':'Beiträge zum Arbeitsstand 01'))+'</b><span>'+esc(x.fehlt?x.fehlt:'von '+wer)+'</span></div>'+(spaet||bald||x.fehlt?knopf('Nachfragen','data-e-nachfragen="'+esc(k)+'"'):'<span class="aw-kommt">kommt</span>')+'</li>'}});
+}
+function listeHtml(){
+  const l=eingetragen();if(!l.length)return '';const z=l.map(x=>{const alt=(x.inhalt.plaene||[]).filter(p=>p.grund?.stand==='ueberholt').length,f=(x.inhalt.fehlt||[]).length;return '<li><button type="button" class="aw-zeile" data-e-oeffnen="'+x.id+'"><span class="aw-tag"><b>'+tag(x.datum)+'</b><span></span></span><span class="aw-was"><b>'+esc(x.titel)+'</b><span>'+esc([inhaltText(x),x.von?.buero&&'von '+x.von.buero,f&&'fehlt: '+A.aufzaehlen(x.inhalt.fehlt,3),alt&&wahr(alt,'Plan','Pläne')+' auf altem Stand'].filter(Boolean).join(' · '))+'</span></span><span class="aw-pfeil" aria-hidden="true">›</span></button></li>'});
+  return '<section class="aw-karte"><h2>Eingegangen</h2><ul class="aw-liste">'+(alleDa?z:z.slice(0,6)).join('')+'</ul>'+(z.length>6?knopf(alleDa?'Nur die letzten':(z.length-6)+' weitere','data-e-alle','btn btn-quiet'):'')+'</section>';
+}
+// Womit jemand wirklich arbeitet: der letzte Eingang seiner Disziplin auf einem unserer überholten Stände
+function zeichnetAuf(empfaenger){
+  const d=E.code(empfaenger.disziplin);if(!d)return [];const da=new Set(),out=[];for(const x of eingetragen())if(E.code(x.disziplin)===d)for(const p of x.inhalt.plaene||[]){const k=p.nummer||p.titel;if(da.has(k))continue;da.add(k);if(p.grund?.stand!=='ueberholt')continue;const u=unsere().find(q=>q.titel===p.grund.titel);out.push(p.titel+' auf '+p.grund.titel+' '+(p.grund.auf?.index||tag(p.grund.auf?.datum))+(u?.fassungen[0]?.index&&u.fassungen[0].index!==p.grund.auf?.index?' statt '+u.fassungen[0].index:''))}
+  return out;
+}
+async function nachfragen(k){
+  const l=kommen().filter(x=>x.stand+'|'+x.datum+'|'+(x.fehlt||'')===k),br=E.braucht(c.plaene,heute()),d=document.createElement('dialog');d.className='aw-frage aw-nach';let i=0;
+  const adresse=x=>eingetragen().find(q=>E.code(q.disziplin)===x.disziplin&&q.von?.email)?.von||{},male=()=>{const x=l[i],v=adresse(x),t=E.nachfrage(x,{projekt:c.projekt.name,absender:c.ichName,heute:heute(),braucht:br,name:v.name});d.innerHTML='<h2>Nachfragen</h2>'+(l.length>1?'<div class="aw-pillen">'+l.map((q,n)=>knopf(esc(E.NAME[q.disziplin]||q.disziplin),'data-n="'+n+'" aria-pressed="'+(n===i)+'"','pill')).join('')+'</div>':'')+'<input class="pb-input aw-betreff" value="'+esc(t.betreff)+'" aria-label="Betreff"><textarea class="pb-input aw-text" aria-label="Text">'+esc(t.text)+'</textarea><div class="aw-knoepfe"><button type="button" class="btn" data-zu>Schließen</button><button type="button" class="btn" data-kopie>Text kopieren</button><button type="button" class="btn btn-primary" data-post>E-Mail öffnen</button></div>';
+    const w=()=>({betreff:d.querySelector('.aw-betreff').value,text:d.querySelector('.aw-text').value});d.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{i=+b.dataset.n;male()});d.querySelector('[data-zu]').onclick=()=>d.close();d.querySelector('[data-kopie]').onclick=async b=>{await navigator.clipboard.writeText(w().betreff+'\n\n'+w().text);b.target.textContent='Kopiert'};d.querySelector('[data-post]').onclick=()=>void post({...w(),an:v.email})};
+  document.body.append(d);d.onclose=()=>d.remove();male();d.showModal();
+}
+async function post({betreff,text,an=''}){
+  const lang=encodeURIComponent(text).length>1700;if(lang){try{await navigator.clipboard.writeText(text);melde('Der Text ist kopiert: in der E-Mail einfügen.',{bleibt:true})}catch{melde('Bitte den Text kopieren und in die E-Mail einfügen.',{bleibt:true})}}
+  location.href='mailto:'+encodeURIComponent(an).replace('%40','@')+'?subject='+encodeURIComponent(betreff)+(lang?'':'&body='+encodeURIComponent(text));
+}
+
+// ---------- Öffnen ----------
+function adresse(){const q=new URLSearchParams({projekt:PROJEKT});if(e)q.set('eingang',e.id);try{history.replaceState(null,'','?'+q)}catch{}}
+async function oeffne(id){
+  const r=muss(await sb.from('office_eingaenge').select('*').eq('id',id).maybeSingle());if(!r)return c.uebersicht();const i=liste.findIndex(x=>x.id===id);if(i<0)liste.unshift(r);else liste[i]=r;
+  c.schliesseAusgabe();e={...r,von:{...r.von},inhalt:{plaene:[],unterlagen:[],fehlt:[],...r.inhalt},optionen:{...r.optionen},antwort:{...r.antwort}};adresse();
+  adr=await D.adressen(sb,e.inhalt.plaene.map(p=>p.vorschau_pfad&&p.vorschau_pfad.slice(0,-4)+'_k.jpg')).catch(()=>new Map());if(e.status==='eingegangen')return beleg();
+  if(!team){const m=await sb.from('office_project_members').select('user_id').eq('project_id',PROJEKT),ids=(m.data||[]).map(x=>x.user_id),n=ids.length?await sb.from('office_members').select('user_id,display_name').in('user_id',ids):{data:[]};team=(n.data||[]).map(x=>({id:x.user_id,name:s(x.display_name)})).sort((a,b)=>a.name.localeCompare(b.name,'de'))}
+  zeige();void pruefeAlle();
+}
+async function anlegen(){const r=muss(await sb.from('office_eingaenge').insert({project_id:PROJEKT,titel:'Eingang',datum:heute(),inhalt:{plaene:[],unterlagen:[],fehlt:[]}}).select('*').single());liste.unshift(r);await oeffne(r.id)}
+
+// ---------- Rechnen: alles, was die Seite weiß ----------
+function stand(){
+  const fach=E.FACH.includes(e.disziplin),z=E.listeFuer(c.listen.eingang||[],e.disziplin),d=z?.daten||(fach?{disziplin:e.disziplin}:null),pl=E.zuordnen(e.inhalt.plaene.filter(p=>!p.liest),E.frueherePlaene(liste.filter(x=>x.id!==e.id),e.disziplin)),un=e.inhalt.unterlagen,mail=e.inhalt.mail||null;
+  const st=!fach?'':e.optionen.stand||E.standAus({zeile:d,datum:e.datum,text:[mail?.betreff,...pl.map(p=>p.titel+' '+p.name),...un.map(u=>u.name)].join(' ')},termin);
+  const umfang=E.umfangStand(st==='endstand'?d?.umfang_end:st==='arbeitsstand'?d?.umfang01:'',[...pl,...un]),fehlt=e.inhalt.fehlt||[],alles=!fehlt.length&&(e.inhalt.alles??(umfang.length>0&&umfang.every(u=>u.wo))),U=unsere(),weg=new Set(e.optionen.gesehen||[]);
+  const fragen=E.fragenZu(e.disziplin,c.listen.fragenliste||[],mail?.text),antworten=e.optionen.antworten||{},hinweise=E.pruefe(pl,U).filter(h=>!weg.has(h.art+':'+h.plaene.join(','))),vorgang=E.vorgangZu(c.plaene,e.disziplin,st),pr=e.optionen.pruefen||{};
+  const a={disziplin:e.disziplin,stand:st,von:e.von,mail,datum:e.datum,projekt:c.projekt.name,plaene:pl,unterlagen:un,fehlt,alles,hinweise,unsere:U,offen:fragen.filter(f=>!antworten[f.id]?.ja&&termin(f.bis)&&termin(f.bis)<=heute()),braucht:E.braucht(c.plaene,heute()),pruefen:pr,pages:c.pages.seite&&c.ausgaben.some(x=>x.status==='ausgegeben'&&x.nachweis?.pages==='gezeigt'&&(x.optionen?.fachplanung??(x.empfaenger||[]).some(q=>q.rolle==='fachplaner')))?c.PAGES:'',absender:c.ichName};
+  return {...a,fach,zeile:z,umfang,fragen,antworten,vorgang,neu:E.antwort(a),titel:E.titel(a)};
+}
+
+// ---------- Ansehen und ergänzen ----------
+function rahmen(x){
+  root.innerHTML='<div class="pb-wrap aw-wrap"><button type="button" class="pb-back aw-zurueck" data-uebersicht>‹ Austausch</button><header class="aw-kopf"><div><p class="kicker">Eingang · '+esc(c.projekt.name)+'</p><h1 data-e-titel></h1><p class="aw-unter" data-e-unter></p></div><div class="aw-knoepfe">'+knopf('Verwerfen','data-e-verwerfen','btn btn-quiet')+'</div></header><p class="aw-melde" data-melde role="status" aria-live="polite"></p><div class="aw-spalten"><div class="aw-links"><div data-e-lauf></div><div data-e-hinweise></div><div data-e-plaene></div><div data-e-unterlagen></div><div data-e-antwort></div><div data-e-mail></div><label class="aw-wurf klein" data-e-wurf><input type="file" multiple data-e-dateien aria-label="Weitere Dateien auswählen"><b>Weitere Dateien</b><span>hierher ziehen oder auswählen</span></label></div><div class="aw-rechts"><div data-e-von></div><div data-e-umfang></div><div data-e-fragen></div><div data-e-pruefen></div><div data-e-schluss></div></div></div></div>';void x;
+}
+function zeige(){const x=stand();if(!$('[data-e-titel]'))rahmen(x);male(x)}
+function male(x=stand()){
+  if(!e||!$('[data-e-titel]'))return;const f=document.activeElement?.closest?.('[data-e-text],[data-e-betreff],[data-e-buero],[data-e-antwortfeld],[data-e-mehr]'),frei=q=>!f||!f.closest(q),m=e.inhalt.mail;
+  $('[data-e-titel]').textContent=x.titel;$('[data-e-unter]').textContent=m?['E-Mail'+(e.von.name?' von '+e.von.name:'')+' vom '+tag(m.datum)+(m.zeit?', '+m.zeit:''),m.betreff&&'«'+m.betreff+'»'].filter(Boolean).join(' · '):'angekommen am '+tag(e.datum);
+  teil('[data-e-lauf]',laufHtml());teil('[data-e-hinweise]',hinweiseHtml(x));teil('[data-e-plaene]',plaeneHtml(x));teil('[data-e-unterlagen]',unterlagenHtml(x));teil('[data-e-mail]',mailHtml());if(frei('[data-e-von]'))teil('[data-e-von]',vonHtml(x));if(frei('[data-e-umfang]'))teil('[data-e-umfang]',umfangHtml(x));if(frei('[data-e-fragen]'))teil('[data-e-fragen]',fragenHtml(x));teil('[data-e-pruefen]',pruefenHtml(x));if(frei('[data-e-antwort]'))teil('[data-e-antwort]',antwortHtml(x));teil('[data-e-schluss]',schlussHtml(x));
+}
+function laufHtml(){const n=e.inhalt.plaene.filter(p=>p.liest).length+arbeit;return n?'<div class="aw-lauf"><progress></progress><span>'+(n===1?'Eine Datei wird':n+' Dateien werden')+' gelesen und abgelegt …</span></div>':geht?'<div class="aw-lauf"><progress></progress><span>'+esc(geht)+'</span></div>':''}
+function hinweiseHtml(x){
+  const m=e.inhalt.mail,da=m&&liste.find(q=>q.id!==e.id&&q.inhalt?.mail?.betreff===m.betreff&&q.inhalt.mail.datum===m.datum&&q.inhalt.mail.zeit===m.zeit),nein=e.optionen.nichtGelesen||[];if(!x.hinweise.length&&!da&&!nein.length)return '';
+  return '<section class="aw-karte aw-ansehen"><h2>Bitte ansehen</h2><ul>'+(da?'<li><p>Diese E-Mail liegt schon im Austausch'+(da.status==='eingegangen'?', eingetragen am '+tag(s(da.eingetragen_am).slice(0,10)||da.datum):'')+'.</p><div>'+knopf('Dorthin','data-e-oeffnen="'+da.id+'"','btn aw-klein')+'</div></li>':'')+nein.map(t=>'<li><p>'+esc(t)+'</p></li>').join('')+x.hinweise.map((h,i)=>'<li><p>'+esc(h.text)+'</p><div>'+(h.plaene.length===1&&['grundlage','gleicher_index','zurueck'].includes(h.art)?knopf('Ansehen','data-e-blick="'+h.plaene[0]+'" data-e-art="'+(h.art==='grundlage'?'unser':'alt')+'"','btn aw-klein'):'')+(h.art==='widerspruch'&&h.plaene.length===1?(p=>[p.index,p.widerspruch].map(v=>knopf(esc(v),'data-e-index="'+esc(v)+'" data-e-plan="'+p.id+'"','btn aw-klein')).join(''))(x.plaene.find(p=>p.id===h.plaene[0])):'')+knopf(h.antwort?'Nicht in die Antwort':'Ist in Ordnung','data-e-gesehen="'+i+'"','btn btn-quiet aw-klein')+'</div></li>').join('')+'</ul></section>';
+}
+const LAGE={neu:['neu',''],neuer_index:['neuer Index','blau'],gleich:['unverändert','leise'],zurueck:['älter als der letzte','warn'],neue_fassung:['neue Fassung','blau'],aelter:['ältere Fassung','leise']};
+const grundText=g=>g.stand==='aktuell'?['liegt auf '+g.titel+(g.gueltig.index?' '+g.gueltig.index:'')+', gültig','gut']:g.stand==='ueberholt'?['liegt auf '+g.titel+(g.auf.index?' '+g.auf.index:' vom '+tag(g.auf.datum))+', überholt','warn']:null;
+function planHtml(p,g,{fest=false}={}){
+  const [lt,lk]=p.lage==='gleich'&&p.vergleich?.anders?['geändert, gleicher Index','warn']:LAGE[p.lage]||['',''],b=adr.get(s(p.vorschau_pfad).slice(0,-4)+'_k.jpg')||p.klein||'',gt=grundText(g||{}),neu=[p.notiz,p.vergleich?.anders&&p.vergleich.vermerk].filter(Boolean).join(' · ');
+  return '<li class="aw-plan"><button type="button" class="aw-bild" data-e-blick="'+p.id+'" aria-label="'+esc(p.titel)+' ansehen">'+(b?'<img src="'+esc(b)+'" alt="" loading="lazy">':'')+'</button><div class="aw-plantext"><b>'+esc(p.titel)+'</b><span>'+esc([p.nummer,p.massstab,p.format,p.datum&&tag(p.datum),p.seiten>1&&'Blatt '+p.seite+' von '+p.seiten,(p.austausch||[]).map(d=>A.endung(d.name).toUpperCase()).join(', ')].filter(Boolean).join(' · '))+'</span></div><div class="aw-ix"><b>'+(p.vorher?.index&&p.lage!=='gleich'?'<s>'+esc(p.vorher.index)+'</s> ':'')+esc(p.index||'–')+'</b>'+(lt&&!(p.lage==='neu'&&fest)?'<span class="aw-lage '+lk+'">'+lt+'</span>':'')+'</div>'+(gt||neu?'<div class="aw-dazu2">'+(gt?'<span class="aw-lage '+gt[1]+'">'+esc(gt[0])+'</span>':'')+(neu?'<span>'+esc(neu)+'</span>':'')+'</div>':'')+(fest?'':'<button type="button" class="aw-weg" data-e-heraus="'+p.id+'" aria-label="'+esc(p.titel)+' herausnehmen" title="Herausnehmen">×</button>')+'</li>';
+}
+function plaeneHtml(x){return x.plaene.length?'<section class="aw-karte"><h2>'+wahr(x.plaene.length,'Plan','Pläne')+'</h2><ul class="aw-plaene">'+x.plaene.map(p=>planHtml(p,E.grundlageVon(p,x.unsere))).join('')+'</ul></section>':''}
+const unterlagenHtml=x=>x.unterlagen.length?'<section class="aw-karte"><h2>Unterlagen</h2><ul class="aw-unterlagen">'+x.unterlagen.map(u=>'<li><button type="button" class="aw-link" data-e-datei="'+u.id+'">'+esc(u.titel||u.name)+'</button><small>'+esc([u.seiten>1&&u.seiten+' Seiten',u.ordner].filter(Boolean).join(' · '))+'</small><button type="button" class="aw-weg" data-e-heraus="'+u.id+'" aria-label="'+esc(u.name)+' herausnehmen">×</button></li>').join('')+'</ul></section>':'';
+function mailHtml(){const m=e.inhalt.mail;if(!m?.text)return '';const lang=m.text.length>420;return '<section class="aw-karte"><h2>Nachricht'+knopf('Text nicht aufheben','data-e-ohnetext','btn btn-quiet aw-klein')+'</h2>'+(lang?'<details><summary>'+esc(m.text.replace(/\s+/g,' ').slice(0,180))+' …</summary>':'')+'<p class="aw-mail">'+esc(m.text)+'</p>'+(lang?'</details>':'')+'</section>'}
+function vonHtml(x){
+  const l=[],da=new Set(),dazu=(k,b)=>{if(k&&!da.has(k)){da.add(k);l.push([k,b])}};for(const q of kreis())dazu(q.rolle==='auftraggeber'?'AG':q.rolle==='behoerde'?'BEH':E.code(q.disziplin),q.rolle==='auftraggeber'&&q.name==='Auftraggeber'?'':s(q.buero||(q.rolle==='auftraggeber'?q.name:'')));dazu(e.disziplin,s(e.von.buero));
+  return '<section class="aw-karte"><h2>Von'+(e.disziplin?'':'<small>Das sagt die Post nicht. Wer ist es?</small>')+'</h2><div class="aw-pillen">'+l.map(([k,b])=>knopf(esc(E.NAME[k]||k)+(b?' <small>'+esc(b)+'</small>':''),'data-e-disziplin="'+k+'" aria-pressed="'+(k===e.disziplin)+'"','pill')).join('')+'</div><div class="aw-person"><input class="pb-input" data-e-buero value="'+esc(e.von.buero)+'" placeholder="Büro" maxlength="120" aria-label="Büro"><select class="pb-input" data-e-andere aria-label="Jemand anderes"><option value="">Andere …</option>'+Object.entries(E.NAME).filter(([k])=>!da.has(k)).map(([k,n])=>'<option value="'+k+'">'+esc(n)+'</option>').join('')+'</select></div>'+
+    (x.fach?'<h2>Gehört zu</h2><div class="aw-pillen">'+Object.entries(E.STAND).map(([k,n])=>knopf(n,'data-e-stand="'+k+'" aria-pressed="'+(k===x.stand)+'"','pill')).join('')+'</div>':'')+'</section>';
+}
+function umfangHtml(x){
+  if(!x.fach||!['arbeitsstand','endstand'].includes(x.stand))return '';const fehlt=new Set(x.fehlt),offen=x.umfang.filter(u=>!u.wo).map(u=>u.teil),mehr=x.fehlt.filter(t=>!offen.includes(t)),da=x.umfang.filter(u=>u.wo&&!fehlt.has(u.teil));
+  return '<section class="aw-karte"><h2>Vereinbarter Umfang</h2>'+(da.length?'<ul class="aw-da">'+da.map(u=>'<li><span>'+esc(u.teil)+'</span><small>'+esc(u.wo)+'</small></li>').join('')+'</ul>':'')+(offen.length||mehr.length?'<p class="meta">'+(da.length?'Nicht gefunden':'In den Dateinamen nicht zu finden')+'. Was fehlt, anklicken: Die Antwort bittet darum.</p><div class="aw-pillen">'+[...offen,...mehr].map(t=>knopf(esc(t),'data-e-fehlt="'+esc(t)+'" aria-pressed="'+fehlt.has(t)+'"','pill')).join('')+'</div>':x.umfang.length?'':'<p class="meta">In der Liste «Eingang» steht für diese Disziplin kein Umfang.</p>')+
+    '<form class="aw-person" data-e-mehrform><input class="pb-input" name="t" data-e-mehr placeholder="Es fehlt außerdem …" maxlength="160" aria-label="Es fehlt außerdem"><button class="btn">Dazu</button></form>'+(x.fehlt.length?'':'<label class="aw-haken"><input type="checkbox" data-e-alles'+(x.alles?' checked':'')+'> Es ist alles da</label>')+'</section>';
+}
+function fragenHtml(x){
+  if(!x.fragen.length)return '';return '<section class="aw-karte"><h2>Offene Fragen an '+esc(E.NAME[e.disziplin]||'')+'<small>Was jetzt beantwortet ist, anhaken.</small></h2><ul class="aw-fragen">'+x.fragen.slice(0,40).map(f=>{const w=x.antworten[f.id]||{};return '<li><label class="aw-haken"><input type="checkbox" data-e-frage="'+f.id+'"'+(w.ja?' checked':'')+'> <span>'+esc(f.frage)+'</span></label>'+(w.ja?'<textarea class="pb-input" rows="2" data-e-antwortfeld="'+f.id+'" aria-label="Antwort">'+esc(w.text??f.vorschlag)+'</textarea>':f.vorschlag?'<p class="meta">Dazu schreibt die E-Mail: «'+esc(f.vorschlag.slice(0,220))+'»</p>':'')+'</li>'}).join('')+'</ul></section>';
+}
+function pruefenHtml(){const p=e.optionen.pruefen||{};return '<section class="aw-karte"><h2>Prüfen<small>Wird eine Aufgabe im Planner.</small></h2><div class="aw-person"><select class="pb-input" data-e-wer aria-label="Wer prüft"><option value="">niemand</option>'+(team||[]).map(m=>'<option value="'+m.id+'"'+(m.id===p.wer?' selected':'')+'>'+esc(m.name)+'</option>').join('')+'</select><input type="date" class="pb-input" data-e-bis value="'+esc(p.bis)+'" min="'+heute()+'" aria-label="Prüfen bis"'+(p.wer?'':' disabled')+'></div></section>'}
+const text=x=>e.antwort.eigen?{betreff:s(e.antwort.betreff),text:s(e.antwort.text)}:x.neu;
+function antwortHtml(x){const t=text(x);return '<section class="aw-karte"><h2>Antwort'+(e.antwort.eigen?knopf('Neu schreiben','data-e-neutext','btn btn-quiet aw-klein'):'')+'</h2><input class="pb-input aw-betreff" data-e-betreff value="'+esc(t.betreff)+'" aria-label="Betreff"><textarea class="pb-input aw-text" data-e-text aria-label="Text der Antwort">'+esc(t.text)+'</textarea></section>'}
+function register(x){return [...(x.fach&&x.stand!=='zwischenstand'?['Eingang']:[]),...(x.fach&&x.vorgang&&x.vorgang.vorgang.status!=='Abgeschlossen'&&!x.fehlt.length?['Terminplan']:[]),...(Object.values(x.antworten).some(w=>w.ja)?['Fragenliste']:[]),...(x.pruefen.wer?['Planner']:[])]}
+function schlussHtml(x){
+  const laeuft=e.inhalt.plaene.some(p=>p.liest)||arbeit>0,leer=!x.plaene.length&&!x.unterlagen.length&&!e.inhalt.mail,grund=leer?'Noch nichts angekommen.':laeuft?'Die Dateien werden noch gelesen.':!e.disziplin?'Von wem ist es?':'',r=register(x);
+  return '<section class="aw-karte aw-schluss"><label class="aw-datum">Eingegangen am <input type="date" class="pb-input" data-e-datum value="'+esc(e.datum)+'" max="'+heute()+'"></label>'+knopf('Eintragen','data-e-eintragen'+(grund?' disabled':''),'btn btn-primary')+'<p class="meta">'+(grund||(r.length?'Schreibt in '+A.aufzaehlen(r)+' und legt die Dateien in den Desktop.':'Legt die Dateien in den Desktop und hält den Eingang fest.')+' Die Antwort schicken Sie danach selbst.')+'</p></section>';
+}
+
+// ---------- Speichern ----------
+function zuSpeichern(){const x=stand();return {titel:x.titel.slice(0,200),datum:e.datum,disziplin:e.disziplin,stand:x.stand,von:e.von,inhalt:{...e.inhalt,plaene:e.inhalt.plaene.filter(p=>!p.liest).map(({klein,liest,ecke,...p})=>p)},antwort:e.antwort,optionen:e.optionen}}
+function geaendert({neu=true}={}){dirty=true;clearTimeout(uhr);uhr=setTimeout(()=>void speichern(),700);if(neu)zeige()}
+async function speichern(){
+  clearTimeout(uhr);if(speichert)await speichert;if(!dirty||!e||e.status==='eingegangen')return true;dirty=false;const id=e.id,w=zuSpeichern();
+  speichert=(async()=>{const r=await sb.from('office_eingaenge').update(w).eq('id',id).select('id');if(r.error||!r.data?.length){dirty=true;melde('Nicht gespeichert'+(r.error?': '+r.error.message:'; bitte neu laden.'),{schlecht:true});return false}const i=liste.findIndex(x=>x.id===id);if(i>=0)liste[i]={...liste[i],...w};return true})();const g=await speichert;speichert=null;return g;
+}
+
+// ---------- Dateien ----------
+async function ordner(){if(e.optionen.ordner)return e.optionen.ordner;const oben=await D.hatOrdner(sb,PROJEKT,'06 Fachplanung')?['06 Fachplanung']:['Eingang'];e.optionen.ordner=await D.ordner(sb,PROJEKT,[...oben,e.datum+' Eingang (noch nicht eingetragen)']);dirty=true;return e.optionen.ordner}
+async function nimm(dateien){
+  const l=[...dateien].filter(f=>f.size>0);if(!l.length){if(dateien.length)melde('Das kam leer an. Bitte die E-Mail zuerst auf den Schreibtisch ziehen und von dort hierher.',{schlecht:true});return}
+  const alle=await Promise.all(l.map(async f=>({name:f.name,bytes:new Uint8Array(await f.arrayBuffer())})));
+  // Mehrere E-Mails auf einmal: je Absender ein eigener Eingang.
+  if(!e&&alle.filter(d=>/msg|eml/.test(P.art(d.name,d.bytes))).length>1){
+    const g=new Map();for(const d of alle){let k='';if(/msg|eml/.test(P.art(d.name,d.bytes))){const w=E.absender({mails:(await P.auspacken([d])).mails,kreis:kreis(),frueher:eingetragen(),eigene:c.meineMail});k=w.disziplin||w.von.email||d.name}g.set(k,[...(g.get(k)||[]),d])}
+    if(g.size>1){for(const x of g.values()){await packeAus(x);await speichern();e=null}await c.laden();c.uebersicht();melde(g.size+' Eingänge sind da. Bitte einzeln ansehen und eintragen.',{bleibt:true});return}
+  }
+  await packeAus(alle);
+}
+async function packeAus(roh){
+  if(!e)await anlegen();const z=e;arbeit++;zeige();let r;
+  try{r=await P.auspacken(roh)}finally{arbeit--}
+  if(e!==z)return;const nein=[...r.fehler.map(f=>'«'+f.name+'» ließ sich nicht öffnen: '+f.grund),...r.dateien.filter(d=>d.bytes.length>49e6).map(d=>'«'+d.name+'» ist größer als 49 MB und liegt nicht dabei.')];if(nein.length)z.optionen.nichtGelesen=[...(z.optionen.nichtGelesen||[]),...nein].slice(-12);
+  absender(z,r.mails,r.dateien.map(d=>({name:d.name})));geaendert();
+  const gut=r.dateien.filter(d=>d.bytes.length<=49e6),pdf=gut.filter(d=>A.endung(d.name)==='pdf'),rest=gut.filter(d=>A.endung(d.name)!=='pdf'),ord=gut.length?await ordner():null,datei=(d,typ='')=>new File([d.bytes],d.name,{type:typ});
+  await Promise.all(pdf.map(d=>{const p={id:neueId(),name:d.name,titel:d.name,liest:true};z.inhalt.plaene.push(p);return c.nacheinander(()=>liesPdf(z,p,d,datei(d,'application/pdf'),ord)).catch(x=>{console.error(d.name,x);z.inhalt.plaene=z.inhalt.plaene.filter(q=>q!==p);melde('«'+d.name+'» ließ sich nicht lesen: '+(x?.message||x),{schlecht:true})}).finally(()=>{if(e===z)geaendert()})}).concat([male()]));
+  for(const d of rest){arbeit++;male();try{const f=await D.ablegen({sb,ich:c.ich,projekt:PROJEKT,ordnerId:ord,blob:datei(d),name:d.name,meta:{eingang:z.id}});einordnen(z,{id:neueId(),name:d.name,datei_id:f.id,pfad:f.pfad,groesse:d.bytes.length,...(d.ordner?{ordner:d.ordner}:{})})}catch(x){melde('«'+d.name+'» ließ sich nicht ablegen: '+x.message,{schlecht:true})}finally{arbeit--;if(e===z)geaendert()}}
+  // Sagt die Post nichts, sagen es vielleicht die Planköpfe.
+  if(e===z){if(!z.disziplin)absender(z,[],[...z.inhalt.plaene.map(p=>({name:p.name,ecke:p.ecke})),...z.inhalt.unterlagen.map(u=>({name:u.name}))]);geaendert();void pruefeAlle()}
+}
+function absender(z,mails,dateien){
+  const w=E.absender({mails,dateien,kreis:kreis(),frueher:eingetragen(),eigene:c.meineMail}),m=w.mail;
+  if(m){const t=E.nurOben(m.text).slice(0,20000);if(z.inhalt.mail)z.inhalt.mail={...z.inhalt.mail,text:[z.inhalt.mail.text,t].filter(Boolean).join('\n\n')};else{z.inhalt.mail={betreff:s(m.betreff).slice(0,300),datum:s(m.datum)||heute(),zeit:s(m.zeit),text:t};if(m.datum&&m.datum<=heute())z.datum=m.datum}}
+  if(!z.optionen.vonHand){if(w.von.name||w.von.email||!z.von.email)z.von={...z.von,...Object.fromEntries(Object.entries(w.von).filter(([,v])=>v)),...(w.rolle?{rolle:w.rolle}:{})};if(w.disziplin&&(!z.disziplin||w.sicher))z.disziplin=w.disziplin}
+}
+// Eine Austauschdatei gehört zu dem Plan gleichen Namens, sonst zu den Unterlagen.
+function einordnen(z,x){if(A.artDerDatei(x.name)==='austausch'){const p=z.inhalt.plaene.find(q=>!q.liest&&E.stamm(q.name)===E.stamm(x.name));if(p){p.austausch=[...(p.austausch||[]).filter(d=>A.endung(d.name)!==A.endung(x.name)),x];return}}z.inhalt.unterlagen=[...z.inhalt.unterlagen.filter(u=>u.name!==x.name||u.ordner!==x.ordner),x]}
+async function liesPdf(z,p,d,f,ord){
+  let abgelegt=null,erste=true,seiten=1;const ab=async()=>abgelegt||(abgelegt=await D.ablegen({sb,ich:c.ich,projekt:PROJEKT,ordnerId:ord,blob:f,name:d.name,meta:{eingang:z.id}}));
+  seiten=await D.blaetter(f,async b=>{
+    const g=E.fremdPlan({...b,name:d.name});if(!E.istPlan(b,g))return !erste;const [gross,klein]=await D.vorschau(await b.bild()),dt=await ab(),v=await D.vorschauAblegen({sb,ich:c.ich,projekt:PROJEKT,gross,klein,name:d.name+(b.seiten>1?'-'+b.seite:'')}),neu={id:erste?p.id:neueId(),name:d.name,datei_id:dt.id,pfad:dt.pfad,vorschau_pfad:v,groesse:d.bytes.length,seite:b.seite,seiten:b.seiten,klein:URL.createObjectURL(klein),...(d.ordner?{ordner:d.ordner}:{}),...g};
+    const alt=z.inhalt.plaene.find(q=>q!==p&&!q.liest&&q.name===d.name&&q.seite===b.seite&&q.datei_id!==dt.id);if(alt){z.inhalt.plaene=z.inhalt.plaene.filter(q=>q!==alt);if(!z.inhalt.plaene.some(q=>q.datei_id===alt.datei_id))void D.entfernen(sb,alt).catch(()=>{})}
+    if(erste){Object.keys(p).forEach(k=>delete p[k]);Object.assign(p,neu);erste=false}else z.inhalt.plaene.push(neu);if(e===z)male();return true;
+  },{kennungen:c.kennungen()});
+  if(erste){const dt=await ab();z.inhalt.plaene=z.inhalt.plaene.filter(q=>q!==p);einordnen(z,{id:p.id,name:d.name,datei_id:dt.id,pfad:dt.pfad,groesse:d.bytes.length,seiten,...(d.ordner?{ordner:d.ordner}:{})})}
+}
+
+// ---------- Vergleichen und auf unseren Plan legen: im Hintergrund, einer nach dem anderen ----------
+let werk=null,nr=0;const offen=new Map();
+function rechne(was,daten){
+  if(!werk){werk=new Worker('./plan-lage.js?v=1');werk.onmessage=m=>{const q=offen.get(m.data.nr);offen.delete(m.data.nr);m.data.fehler?q?.[1](Error(m.data.fehler)):q?.[0](m.data.wert)};werk.onerror=x=>{for(const q of offen.values())q[1](Error(x.message||'Das Rechnen ging nicht.'));offen.clear();werk=null}}
+  return new Promise((ok,nein)=>{const n=++nr;offen.set(n,[ok,nein]);werk.postMessage({nr:n,was,...daten})});
+}
+const blattCache=new Map();
+async function blattVon(datei_id,seite=1){
+  const k=datei_id+'#'+seite;if(!blattCache.has(k)){while(blattCache.size>5)blattCache.delete(blattCache.keys().next().value);const w=(async()=>{const f=await D.laden(sb,datei_id),r=await D.lies(f.blob,{seite});return {...r,mm:r.breite/72*25.4,m:+(/1\s?:\s?(\d+)/.exec(s(r.kopf.massstab))||[])[1]||0}})();blattCache.set(k,w);w.catch(()=>blattCache.delete(k))}return blattCache.get(k);
+}
+// So viele Millimeter in Wirklichkeit je Bildpunkt, dass beide Blätter ohne Vergrößern passen und eine Wand noch zu sehen ist
+const jePunkt=l=>Math.max(...l.map(([b,m])=>Math.max(b.mm*m/2700,m*.4))),grau=(b,m,z)=>D.inGrau(b.bild,Math.round(b.mm*m/z));
+const mitText=u=>u.fassungen.slice(0,4).map(f=>f.datei_id).join(',');
+async function legeAuf(p,U){
+  let l=E.kandidaten(p,U);const mit=l.map(mitText).join('|'),nichts={stand:'',mit};if(!l.length)return nichts;const ihr=await blattVon(p.datei_id,p.seite),neu=await Promise.all(l.map(u=>blattVon(u.fassungen[0].datei_id))),m0=neu[0].m||100,eigen=+(/1\s?:\s?(\d+)/.exec(s(p.massstab))||[])[1]||0;
+  for(const m of eigen?[eigen]:[m0,...[50,100,200].filter(x=>x!==m0)]){
+    const z=jePunkt([[ihr,m],...neu.map(b=>[b,b.m||m0])]),bild=grau(ihr,m,z);let r=await rechne('finde',{unsere:neu.map(b=>({fassungen:[grau(b,b.m||m0,z)]})),ihr:bild});if(!r||!p.geschoss&&r.deckung<.7)continue;const u=l[r.plan],fs=u.fassungen.slice(0,4);
+    if(fs.length>1){const alle=[neu[r.plan]];for(const f of fs.slice(1))alle.push(await blattVon(f.datei_id));const q=await rechne('finde',{unsere:[{fassungen:alle.map(b=>grau(b,b.m||m0,z))}],ihr:bild});if(q)r={...q,plan:r.plan}}
+    return {schluessel:u.titel,stand:r.stand==='unklar'?'unklar':r.stand,auf:r.auf,dx:r.dx,dy:r.dy,dreh:r.dreh,z,m,mu:neu[r.plan].m||m0,mit};
+  }
+  return nichts;
+}
+let prueft=false;
+async function pruefeAlle(){
+  if(prueft||!e)return;prueft=true;const z=e,fertig=new Set();
+  try{for(;;){
+    if(e!==z||z.status==='eingegangen')break;const x=stand(),p=x.plaene.find(q=>!fertig.has(q.id)&&(q.vorher?.datei_id&&q.lage!=='zurueck'&&q.vergleich?.mit!==q.vorher.datei_id||E.kandidaten(q,x.unsere).length&&q.lage3?.mit!==E.kandidaten(q,x.unsere).map(mitText).join('|')));if(!p)break;fertig.add(p.id);const roh=z.inhalt.plaene.find(q=>q.id===p.id);
+    try{if(p.vorher?.datei_id&&p.lage!=='zurueck'&&p.vergleich?.mit!==p.vorher.datei_id){geht='«'+p.titel+'» wird mit der letzten Fassung verglichen …';male();const [a,b]=[await blattVon(p.vorher.datei_id,p.vorher.seite),await blattVon(p.datei_id,p.seite)],v=D.vergleiche({bild:a.bild,raeume:a.raeume},{bild:b.bild,raeume:b.raeume,breite:b.breite});roh.vergleich={mit:p.vorher.datei_id,anders:v.anders,anteil:v.anteil,boxen:v.boxen.slice(0,30),vermerk:v.vermerk}}}catch(q){console.warn('Vergleich',p.name,q)}
+    try{if(E.kandidaten(p,x.unsere).length){geht='«'+p.titel+'» wird auf unseren Grundriss gelegt …';male();roh.lage3=await legeAuf(p,x.unsere)}}catch(q){console.warn('Lage',p.name,q)}
+    if(e===z)geaendert({neu:false});male();
+  }}finally{prueft=false;geht='';male()}
+}
+
+// ---------- Große Ansicht: der Plan, auf unserem, zur letzten Fassung ----------
+async function blick(p,erst=''){
+  if(!p)return;const U=unsere(),u=p.lage3?.schluessel?U.find(q=>q.titel===p.lage3.schluessel):null,g=E.grundlageVon(p,U),alt=p.vorher?.datei_id?p.vorher:null,d=document.createElement('dialog');d.className='aw-blick';const l=[['plan','Plan']];if(u&&p.lage3.z)l.push(['unser','Auf unserem '+u.titel+' '+u.fassungen[0].index]);if(g.stand==='ueberholt'&&p.lage3?.z)l.push(['altunser','Auf '+(g.auf.index||tag(g.auf.datum))]);if(alt)l.push(['alt','Zur letzten Fassung'+(alt.index?' '+alt.index:'')]);
+  let art=l.some(q=>q[0]===erst)?erst:u&&p.lage3.z?'unser':alt&&p.lage!=='zurueck'?'alt':'plan';const b={},FUSS={unser:['nur auf unserem gültigen Plan','nur auf seinem Plan'],altunser:['nur auf unserem alten Plan','nur auf seinem Plan'],alt:['nur in der letzten Fassung','nur in der neuen']};
+  d.innerHTML='<header><b>'+esc(p.titel)+'</b><span class="aw-stufen">'+(l.length>1?l.map(([k,t])=>knopf(esc(t),'data-b="'+k+'" aria-pressed="'+(k===art)+'"')).join(''):'')+'</span><button type="button" class="btn" data-zu>Schließen</button></header><div class="aw-flaeche" tabindex="0"><p>wird geladen …</p></div><footer></footer>';document.body.append(d);d.showModal();const fl=d.querySelector('.aw-flaeche'),fu=d.querySelector('footer');d.onclose=()=>d.remove();d.querySelector('[data-zu]').onclick=()=>d.close();
+  const auf=async f=>{const o=p.lage3,a=await blattVon(f.datei_id),i=await blattVon(p.datei_id,p.seite),un=grau(a,o.mu,o.z),rgba=await rechne('ueberlagern',{unser:un,ihr:grau(i,o.m,o.z),lage:o}),q=D.leinwand(un.w,un.h);q.getContext('2d').putImageData(new ImageData(rgba,un.w,un.h),0,0);return q};
+  const mache={plan:async()=>{const q=(await blattVon(p.datei_id,p.seite)).bild,k=D.leinwand(q.width,q.height);k.getContext('2d').drawImage(q,0,0);return k},unser:()=>auf(u.fassungen[0]),altunser:()=>auf(u.fassungen[p.lage3.auf]),alt:async()=>{const v=D.ueberlagert((await blattVon(alt.datei_id,alt.seite)).bild,(await blattVon(p.datei_id,p.seite)).bild);if(!v)throw Error('Das Blatt hat ein anderes Format; übereinander geht es nicht.');return v}};
+  const setze=async()=>{const k=art;fu.innerHTML=FUSS[k]?'<span><i class="alt"></i> '+FUSS[k][0]+'</span><span><i class="neu"></i> '+FUSS[k][1]+'</span>'+(k!=='alt'&&g.neu?'<span>Neu bei uns: '+esc(g.neu)+'</span>':'')+(k==='alt'&&p.notiz?'<span>'+esc(p.notiz)+'</span>':''):'';fu.hidden=!FUSS[k];try{b[k]??=await mache[k]();if(k!==art||!d.isConnected)return;fl.replaceChildren(b[k]);c.einpassen(fl,b[k])}catch(q){fl.innerHTML='<p>'+esc(q?.message||q)+'</p>'}};
+  d.querySelectorAll('[data-b]').forEach(k=>k.onclick=()=>{art=k.dataset.b;d.querySelectorAll('[data-b]').forEach(q=>q.setAttribute('aria-pressed',String(q===k)));void setze()});await setze();
+}
+async function dateiOeffnen(u){const t=window.open('','_blank');const f=muss(await sb.from('minds_work_files').select('storage_path').eq('id',u.datei_id).maybeSingle()),{data}=await sb.storage.from('minds-work').createSignedUrl(f.storage_path,600);if(data?.signedUrl){if(t)t.location=data.signedUrl;else location.href=data.signedUrl}else{t?.close();melde('Die Datei lässt sich nicht öffnen.',{schlecht:true})}}
+
+// ---------- Eintragen ----------
+async function eintragen(kn){
+  await speichern();const x=stand(),t=text(x);kn.disabled=true;kn.textContent='Wird eingetragen …';
+  try{
+    // Die Karten der Koordination, deren Prüfpunkt der Eingang belegt
+    const kr=x.fach&&x.stand!=='zwischenstand'?muss(await sb.from('isabella_tasks').select('id,checklist').eq('project_id',PROJEKT).is('archived_at',null).like('metadata->office_planner->>task_code','%.KLA.%').limit(30))||[]:[];
+    const beantwortet=x.fragen.filter(f=>x.antworten[f.id]?.ja).map(f=>({id:f.id,antwort:x.antworten[f.id].text??f.vorschlag})),pr=x.pruefen,aufgabe=pr.wer?{titel:x.titel.replace(' · ',', ')+' prüfen',notiz:[e.von.buero&&'Von '+e.von.buero+', eingegangen am '+tag(e.datum)+'.',...x.plaene.map(p=>'– '+p.titel+(p.index?' '+p.index:'')),...x.unterlagen.map(u=>'– '+(u.titel||u.name)),...x.hinweise.map(h=>h.text)].filter(Boolean).join('\n').slice(0,3900),bis:pr.bis||null,wer:pr.wer}:null;
+    const punkte=E.belege(kr,x,{liste:c.listen.eingang||[],kreis:kreis()}),p=E.register({...x,beantwortet,aufgabe,punkte});
+    // Festgehalten wird, was gerechnet ist: Lage, letzte Fassung und unser Stand stehen danach im Eingang selbst.
+    e.antwort={...t,eigen:!!e.antwort.eigen};e.inhalt={...e.inhalt,alles:x.alles,plaene:x.plaene.map(({klein,liest,ecke,...q})=>({...q,vorher:q.vorher?{index:q.vorher.index,eingegangen:q.vorher.eingegangen,datei_id:q.vorher.datei_id,seite:q.vorher.seite}:null,grund:(({stand,titel,auf,gueltig,neu})=>stand?{stand,titel,auf,gueltig,neu}:null)(E.grundlageVon(q,x.unsere))}))};
+    muss(await sb.from('office_eingaenge').update(zuSpeichern()).eq('id',e.id).select('id'));dirty=false;
+    if(e.optionen.ordner){const oben=x.fach?await D.ordner(sb,PROJEKT,[...(await D.hatOrdner(sb,PROJEKT,'06 Fachplanung')?['06 Fachplanung']:['Eingang']),E.NAME[e.disziplin]]):await D.hatOrdner(sb,PROJEKT,'09 Schriftverkehr')?await D.ordner(sb,PROJEKT,['09 Schriftverkehr']):null;await sb.from('minds_work_folders').update({name:(e.datum+' '+(x.fach?E.STAND[x.stand]||'Eingang':x.titel)).replace(/[/\\:]+/g,' ').slice(0,90),...(oben?{parent_id:oben}:{})}).eq('id',e.optionen.ordner)}
+    muss(await sb.rpc('office_eingang_eintragen',{p_eingang:e.id,p}));const id=e.id;await c.laden();await oeffne(id);melde('Eingetragen. Jetzt die Antwort schicken.',{bleibt:true});
+  }catch(q){console.error('Eintragen',q);melde('Nicht eingetragen: '+(q?.message||q),{schlecht:true,bleibt:true});await c.laden().catch(()=>{});zeige();const k=$('[data-e-eintragen]');if(k){k.disabled=false;k.textContent='Eintragen'}}
+}
+function beleg(){
+  const pl=e.inhalt.plaene||[],un=e.inhalt.unterlagen||[],n=e.nachweis||{},m=e.inhalt.mail,reg=[n.liste&&'Liste «Eingang»: '+(n.liste==='neu'?'neue Zeile':'Zeile fortgeschrieben'),n.termin==='abgeschlossen'&&'Terminplan: Vorgang abgeschlossen',n.fragen&&'Fragenliste: '+wahr(n.fragen,'Frage','Fragen')+' beantwortet',n.punkte&&'Planner: '+wahr(n.punkte,'Prüfpunkt','Prüfpunkte')+' belegt',n.aufgabe&&'Planner: Aufgabe zum Prüfen'].filter(Boolean);
+  root.innerHTML='<div class="pb-wrap aw-wrap"><button type="button" class="pb-back aw-zurueck" data-uebersicht>‹ Austausch</button><header class="aw-kopf"><div><p class="kicker">Eingang · '+esc(c.projekt.name)+'</p><h1>'+esc(e.titel)+'</h1><p class="aw-unter">'+esc(['Eingegangen am '+tag(e.datum),e.von?.buero||e.von?.name,m?.betreff&&'«'+m.betreff+'»'].filter(Boolean).join(' · '))+'</p></div><div class="aw-knoepfe">'+(c.leitet?knopf('Herausnehmen','data-e-herausnehmen','btn btn-quiet'):'')+'</div></header><p class="aw-melde" data-melde role="status" aria-live="polite"></p><div class="aw-spalten"><div class="aw-links">'+(pl.length?'<section class="aw-karte"><h2>'+wahr(pl.length,'Plan','Pläne')+'</h2><ul class="aw-plaene fest">'+pl.map(p=>planHtml(p,p.grund,{fest:true})).join('')+'</ul></section>':'')+(un.length?'<section class="aw-karte"><h2>Unterlagen</h2><ul class="aw-unterlagen">'+un.map(u=>'<li><button type="button" class="aw-link" data-e-datei="'+u.id+'">'+esc(u.titel||u.name)+'</button></li>').join('')+'</ul></section>':'')+(m?.text?'<section class="aw-karte"><h2>Nachricht</h2><p class="aw-mail">'+esc(m.text)+'</p></section>':'')+'</div><div class="aw-rechts"><section class="aw-karte aw-schluss"><h2>Antworten</h2><div class="aw-knoepfe">'+knopf('E-Mail öffnen','data-e-post','btn btn-primary')+knopf('Text kopieren','data-e-kopieren')+'</div><p class="aw-mail"><b>'+esc(e.antwort?.betreff)+'</b></p><p class="aw-mail">'+esc(e.antwort?.text)+'</p></section>'+(reg.length||(e.inhalt.fehlt||[]).length?'<section class="aw-karte"><h2>Eingetragen</h2><ul class="aw-reg">'+reg.map(t=>'<li>'+esc(t)+'</li>').join('')+((e.inhalt.fehlt||[]).length?'<li>Fehlt noch: '+esc(A.aufzaehlen(e.inhalt.fehlt,8))+'</li>':'')+'</ul></section>':'')+'</div></div></div>';
+}
+const dateienVon=x=>[...new Map([...(x.inhalt.plaene||[]).flatMap(p=>[p,...(p.austausch||[])]),...(x.inhalt.unterlagen||[])].map(q=>[q.datei_id+'|'+(q.vorschau_pfad||''),q])).values()];
+async function loesche(x){for(const q of dateienVon(x))await D.entfernen(sb,q).catch(()=>{});if(x.optionen?.ordner)await sb.from('minds_work_folders').delete().eq('id',x.optionen.ordner)}
+async function verwerfen(){const n=dateienVon(e).length;if(!await frage('Diesen Eingang verwerfen?','<p>'+(n?wahr(new Set(dateienVon(e).map(q=>q.datei_id)).size,'Datei wird','Dateien werden')+' aus dem Desktop genommen. ':'')+'Die E-Mail in Ihrem Postfach bleibt, wo sie ist.</p>','Verwerfen'))return;const z=e;clearTimeout(uhr);dirty=false;muss(await sb.from('office_eingaenge').delete().eq('id',z.id).select('id'));await loesche(z);await c.laden();c.uebersicht();melde('Verworfen.')}
+async function herausnehmen(){if(!await frage('Diesen Eingang herausnehmen?','<p>Nur, wenn er falsch ist, zum Beispiel ein anderes Projekt. Seine Dateien werden gelöscht. Was in Liste, Terminplan und Fragen steht, bleibt und muss dort berichtigt werden.</p>','Herausnehmen'))return;const z=e,r=muss(await sb.from('office_eingaenge').delete().eq('id',z.id).select('id'));if(!r?.length){melde('Das kann nur die Projektleitung.',{schlecht:true});return}await loesche(z);await c.laden();c.uebersicht();melde('Herausgenommen.')}
+
+// ---------- Bedienung ----------
+const plan=id=>e.inhalt.plaene.find(p=>p.id===id);
+root.addEventListener('click',async ev=>{
+  const b=ev.target.closest('button');if(!b)return;const d=b.dataset;
+  try{
+    if(d.eOeffnen){await speichern();await oeffne(d.eOeffnen)}
+    else if('eAlle' in d){alleDa=!alleDa;c.uebersicht()}
+    else if(d.eNachfragen!==undefined)await nachfragen(d.eNachfragen);
+    else if(!e)return;
+    else if('eVerwerfen' in d)await verwerfen();
+    else if('eHerausnehmen' in d)await herausnehmen();
+    else if(d.eBlick)await blick(e.status==='eingegangen'?plan(d.eBlick):stand().plaene.find(p=>p.id===d.eBlick),d.eArt);
+    else if(d.eDatei)await dateiOeffnen(e.inhalt.unterlagen.find(u=>u.id===d.eDatei));
+    else if(d.eIndex){const p=plan(d.ePlan);if(p){p.eigen={...p.eigen,index:d.eIndex};geaendert()}}
+    else if(d.eGesehen){const h=stand().hinweise[+d.eGesehen];if(h){e.optionen.gesehen=[...(e.optionen.gesehen||[]),h.art+':'+h.plaene.join(',')].slice(-60);geaendert()}}
+    else if(d.eHeraus){const p=plan(d.eHeraus),u=e.inhalt.unterlagen.find(x=>x.id===d.eHeraus);if(p){e.inhalt.plaene=e.inhalt.plaene.filter(x=>x!==p);if(!e.inhalt.plaene.some(x=>x.datei_id===p.datei_id))for(const q of [p,...(p.austausch||[])])void D.entfernen(sb,q).catch(()=>{})}if(u){e.inhalt.unterlagen=e.inhalt.unterlagen.filter(x=>x!==u);void D.entfernen(sb,u).catch(()=>{})}geaendert()}
+    else if('eOhnetext' in d){e.inhalt.mail={...e.inhalt.mail,text:''};geaendert()}
+    else if(d.eDisziplin)setzeVon(d.eDisziplin);
+    else if(d.eStand){e.optionen.stand=d.eStand;geaendert()}
+    else if(d.eFehlt){const f=new Set(e.inhalt.fehlt||[]);f.has(d.eFehlt)?f.delete(d.eFehlt):f.add(d.eFehlt);e.inhalt.fehlt=[...f];if(f.size)delete e.inhalt.alles;geaendert()}
+    else if('eNeutext' in d){e.antwort={};document.activeElement?.blur();geaendert()}
+    else if('eEintragen' in d)await eintragen(b);
+    else if('ePost' in d)await post({betreff:s(e.antwort?.betreff),text:s(e.antwort?.text),an:s(e.von?.email)});
+    else if('eKopieren' in d){await navigator.clipboard.writeText(s(e.antwort?.betreff)+'\n\n'+s(e.antwort?.text));melde('Kopiert.')}
+  }catch(q){console.error(q);b.disabled=false;melde(q?.message||'Das hat nicht geklappt.',{schlecht:true})}
+});
+function setzeVon(k){const q=kreis().find(x=>x.rolle==='auftraggeber'?k==='AG':x.rolle==='behoerde'?k==='BEH':E.code(x.disziplin)===k);e.disziplin=k;e.von={...e.von,rolle:q?.rolle||(k==='AG'?'auftraggeber':k==='BEH'?'behoerde':k==='FIR'?'firma':'fachplaner'),buero:s(q?.buero)||(q?.rolle==='auftraggeber'&&q.name!=='Auftraggeber'?q.name:'')||(e.optionen.vonHand?'':s(e.von.buero))};e.optionen={...e.optionen,vonHand:true};delete e.optionen.stand;geaendert();void pruefeAlle()}
+root.addEventListener('input',ev=>{const t=ev.target,d=t.dataset;if(!e||e.status==='eingegangen')return;
+  if('eText' in d||'eBetreff' in d){e.antwort={eigen:true,betreff:$('[data-e-betreff]').value,text:$('[data-e-text]').value};geaendert({neu:false})}
+  else if('eBuero' in d){e.von={...e.von,buero:t.value.trim()};e.optionen.vonHand=true;geaendert({neu:false})}
+  else if(d.eAntwortfeld){const w=e.optionen.antworten||{};e.optionen.antworten={...w,[d.eAntwortfeld]:{ja:true,text:t.value}};geaendert({neu:false})}
+});
+root.addEventListener('change',ev=>{const t=ev.target,d=t.dataset;
+  if('eDateien' in d){void nimm(t.files).catch(q=>melde(q?.message||String(q),{schlecht:true}));t.value='';return}if(!e||e.status==='eingegangen')return;
+  if('eAndere' in d&&t.value)setzeVon(t.value);
+  else if('eBuero' in d)geaendert();
+  else if('eAlles' in d){e.inhalt.alles=t.checked;geaendert()}
+  else if(d.eFrage){const w={...(e.optionen.antworten||{})},f=stand().fragen.find(q=>q.id===d.eFrage);if(t.checked)w[d.eFrage]={ja:true,text:w[d.eFrage]?.text??f?.vorschlag??''};else delete w[d.eFrage];e.optionen.antworten=w;geaendert()}
+  else if('eWer' in d){e.optionen.pruefen=t.value?{...(e.optionen.pruefen||{}),wer:t.value}:{};geaendert()}
+  else if('eBis' in d){e.optionen.pruefen={...(e.optionen.pruefen||{}),bis:t.value};geaendert()}
+  else if('eDatum' in d&&t.value){e.datum=t.value;geaendert()}
+});
+root.addEventListener('submit',ev=>{const f=ev.target.closest('[data-e-mehrform]');if(!f||!e)return;ev.preventDefault();const t=f.t.value.trim();if(!t)return;f.t.blur();e.inhalt.fehlt=[...new Set([...(e.inhalt.fehlt||[]),t])];delete e.inhalt.alles;geaendert()});
+return {laden,oeffne,nimm,wurf,entwuerfe,erwartetes,listeHtml,zeichnetAuf,speichern,offen:()=>!!e,entwurfOffen:()=>!!e&&e.status!=='eingegangen',pending:()=>dirty,gibtEs:id=>liste.some(x=>x.id===id),schliesse:async()=>{await speichern();e=null},vergiss:()=>{e=null},hat:()=>liste.length>0};
+};
+})();

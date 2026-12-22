@@ -17,6 +17,25 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-22 · Austausch: was ankommt · Claude
+- Qué cambió y por qué: Edgar Martínez, 22.12.2026, zu «Entregar, recibir, reunirse»: «como por ejemplo en Planfred (pero 10 veces mejor) y ligado como tú propones a todo el sistema de Office». Nach der Ausgabe jetzt die andere Richtung, ohne eigenes Postfach und ohne IT:
+  - **Die E-Mail aus Outlook auf die Seite ziehen** (.msg, .eml, ZIP, Ordner, einzelne Dateien). Das Office packt sie aus und erkennt an Adresse, Unterschrift, früherer Post und Plankopf, von wem sie ist und zu welchem Stand sie gehört. Mehrere E-Mails verschiedener Büros werden mehrere Eingänge.
+  - **Auf welchem Stand gezeichnet ist:** Fachplaner legen unseren Grundriss unter ihre Leitungen. Das Office findet ihn dort wieder, auch blass, verschoben oder auf anderem Blatt, und sieht an den Wänden, welche unserer Fassungen es ist. Ist es eine alte, steht dabei, was inzwischen neu ist, und die Antwort bittet um den gültigen Stand. In der großen Ansicht liegen beide übereinander.
+  - **Was fehlt:** Der vereinbarte Umfang aus der Liste «Eingang» wird in den Dateien gesucht; was fehlt, ist ein Klick und steht in der Antwort. Offene Fragen an diese Disziplin stehen daneben, mit dem Satz der E-Mail, der davon spricht.
+  - **Eintragen in einem Zug:** Liste «Eingang», Terminplan (nur, wenn nichts fehlt), Fragenliste, Prüfpunkte, eine Aufgabe zum Prüfen. Das kann das ganze Team.
+  - **Nachfragen:** Was laut Liste oder Terminplan kommen soll, steht unter «Als Nächstes»; ist es fällig, liegt die E-Mail bereit, mit dem vereinbarten Tag und dem Grund. «Sind die Beiträge … da?» in «Braucht Sie» führt jetzt dorthin.
+  - **«Wer hat welchen Stand»** zeigt nun auch, wer auf einem überholten Plan zeichnet, obwohl er den gültigen hat.
+- Archivos: `austausch-eingang.js`, `eingang-kern.js`, `post-kern.js`, `plan-lage.js` (neu), `austausch{,-dateien}.js`, `austausch.{html,css}`, `plankopf-kern.js` (Plankopf anderer Büros), `projekt-check-kern.js` mit seiner Kopie, `app/{work,braucht-sie}.js`, `supabase/functions/_office/werkzeug-lesen.mjs`, Tests (`office-austausch-eingang` zweimal neu, `fixtures/post.cjs` neu), `docs/{AUSTAUSCH,ESTADO}.md`.
+- Base de datos: migración `20261222230000_office_eingaenge.sql` (nur Neues: Tabelle `office_eingaenge` mit RLS, `office_eingang_eintragen`; drei Funktionen bekommen je eine Bedingung mehr) — aplicada en Supabase: noch nicht; nach grüner Prüfung, vor dem Merge.
+- Deploy de funciones: `office-werkzeug-lesen` (der Assistent liest Eingänge) und `office-projekt-check`, noch nicht; nach dem Merge.
+- Cómo se probó: Der Leser für Outlook-Nachrichten an 47 öffentlichen Beispielen gegen einen fremden Leser: Zwei öffnet der fremde nicht; bei den übrigen stimmen Absender, Betreff und Anhänge überein, ausgenommen zwei mit altem japanischem Zeichensatz und ein leerer Kalendereintrag. Die Migration mit allen früheren in einer lokalen Datenbank, mit Leitung, Team und einer fremden Person. Das Erkennen des Stands an zwei echten Fassungen eines Grundrisses außerhalb des Repos, mit nachgebauten Fachplänen, auch sehr blassen und solchen voller Leitungen: jedes Mal die richtige Fassung, und nichts, wo kein Grundriss darunter liegt. Browser: fünf Wege mit erfundener Post und erfundenen Plänen.
+- Quedó pendiente o sin probar: **mit echter Post und echten Fachplänen.** Im Office liegt noch keiner. Ob sich eine E-Mail direkt aus Outlook ziehen lässt, hängt von Outlook und Browser ab; über den Schreibtisch geht es immer. Schnitte und Schemata werden nicht auf unsere gelegt. Es folgt die Besprechung.
+- Riesgos o decisiones que necesitan a Gari: ninguno. Den Text der E-Mail sieht das Projektteam; er lässt sich vor dem Eintragen weglassen.
+- Nachtrag: #409 ist seit 20:56 in main.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-22 · Machbarkeit: gescannte Pläne als TIFF · Claude
 - Qué cambió y por qué: Edgar Martínez, 22.12.2026, 19:13: weiter, bis nichts mehr fehlt. Die Verzeichnisse der Länder nennen zu älteren Bebauungsplänen oft ein TIFF, und kein Browser zeigt eines. Das Office macht daraus eine PDF im Papiermaß des Scans, gleich ob jemand die Datei hinlegt oder ob sie aus dem Verzeichnis kommt. Damit stimmen Maßstab und Einpassung wie bei jedem anderen Plan, und die Datei lässt sich im Desktop ansehen.
 - Archivos: `machbarkeit-tiff.js` (neu), `machbarkeit{,-unterlage}.js`, `machbarkeit.html`, `.github/workflows/verify-romy-browser.yml` (zwei Pakete für den Browsertest), Tests (`office-machbarkeit-tiff.test.mjs` neu), `docs/{MACHBARKEIT,ESTADO}.md`.

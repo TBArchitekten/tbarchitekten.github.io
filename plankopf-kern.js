@@ -61,19 +61,25 @@ function wertZu(b,texte,art){
 }
 // Texte einer Zeile, von links nach rechts
 const zeileMit=(t,texte)=>texte.filter(x=>!x.name&&Math.abs(x.y-t.y)<=Math.max(2,t.h*.3)).sort((a,b)=>a.x-b.x);
+/* Plankopf eines anderen Büros: Die Nummer folgt seinem eigenen Schlüssel, die Bezeichnungen heißen etwas anders, und oft steht
+   Bezeichnung und Wert in einem Text («Index: b», «Maßstab 1:50»). Gelesen wird, was dasteht, ohne es unserem Planschlüssel anzupassen. */
+const FREMD=[['nummer',/^(plan|zeichnungs|zeichn\.?|zchng\.?|blatt|dokument(en)?)[-\s.]*(nummer|nr\.?|no\.?|code)$/i],['index',/^(änderungs-?)?index$|^(ä|ae)nd(\.|erung)$/i],['titel',/^(plan-?\s?(inhalt|titel|bezeichnung|name|art)|darstellung|zeichnung|inhalt|bauteil|planart)$/i],['massstab',/^m(aß|ass)?st(ab|\.)?$/i],['datum',/^(plan)?-?datum$|^ausgabe(datum)?$/i]];
+const fremdName=t=>bezeichnung(t)||(FREMD.find(([,r])=>r.test(s(t).trim().replace(/\s*:$/,'')))||[])[0]||'';
+function geteilt(l){return l.flatMap(t=>{if(fremdName(t.s))return [t];const m=/^([A-Za-zÄÖÜäöüß.\- ]{1,22}?)\s*:\s*(\S.*)$/.exec(t.s)||/^(Index|Maßstab|Datum|Plan-?Nr\.?|Rev\.?)\s+(\S.*)$/i.exec(t.s);if(!m||!fremdName(m[1]))return [t];const q=(t.w||0)*(m[1].length/t.s.length);return [{...t,s:m[1],w:q},{...t,s:m[2],x:t.x+q+2,w:Math.max(1,(t.w||0)-q-2)}]})}
+function fremdeNummer(kopf){for(const b of kopf.filter(t=>t.name==='nummer')){const w=wertZu(b,kopf,'nummer');if(!w)continue;let r=w.s,bis=w.x+w.w;for(const t of zeileMit(w,kopf))if(t.x>=bis-1&&t.x-bis<Math.max(6,(w.h||6)*.7)&&t!==w){r+=(t.x-bis>1.5?' ':'')+t.s;bis=t.x+t.w}r=r.trim();if(r.length<=40&&!datumAus(r)&&!/^1\s?:/.test(r))return r}return ''}
 const PLATZHALTER=/(?<![A-Za-z])X{3,}(?![A-Za-z])|\?{3,}|\bTT\.MM\.JJJJ\b|\bXX\.XX\.|\blorem ipsum\b/i;
 const VORLAEUFIG=/vorabzug|vorläufig|arbeitsstand|nicht zur ausführung|entwurf/i;
 
-function lesen({texte=[],breite=0,hoehe=0,datei='',kennungen=[]}={}){
+function lesen({texte=[],breite=0,hoehe=0,datei='',kennungen=[],fremd=false}={}){
   const P=PN(),aus={nummer:'',projekt:'',lph:'',planart:'',geschoss:'',lfd:'',index:'',titel:'',massstab:'',datum:'',format:formatAus(breite,hoehe),status:'',vorlaeufig:false,gruppe:'',platzhalter:[],woher:{},widerspruch:[],mitText:false};
-  const alle=texte.map(t=>({...t,s:s(t.s).trim()})).filter(t=>t.s);
+  const roh=texte.map(t=>({...t,s:s(t.s).trim()})).filter(t=>t.s),alle=fremd?geteilt(roh):roh,benenne=fremd?fremdName:bezeichnung;
   aus.mitText=alle.length>=8;
   // Der Plankopf steht unten rechts; bei schmalen Blättern und Streifen reicht er weiter. Zuerst die Ecke, dann das ganze Blatt.
   const ecke=alle.filter(t=>t.x>breite*.62&&t.y>hoehe*.45),name=P?.lesen(datei,{kennungen})||{};
   let kopf=null;
   for(const bereich of [ecke,alle]){
     if(!bereich.length)continue;
-    const b=bereich.map(t=>({...t,name:bezeichnung(t.s)}));
+    const b=bereich.map(t=>({...t,name:benenne(t.s)}));
     if(b.filter(t=>t.name).length<2&&bereich===ecke&&alle.length>ecke.length)continue;
     kopf=b;break;
   }
@@ -83,6 +89,7 @@ function lesen({texte=[],breite=0,hoehe=0,datei='',kennungen=[]}={}){
     for(const b of kopf.filter(t=>t.name==='nummer')){const w=wertZu(b,kopf,'nummer');if(w){const z=zeileMit(w,kopf).map(t=>t.s);versuche.push(z.join(' '),z.join('-'),z.join('_'),w.s)}}
     for(const t of kopf)if(!t.name&&/\b(LP|GR|SC|SN|AN|DT|TH|SO)[-_ .]/.test(t.s)&&/\d/.test(t.s)){const z=zeileMit(t,kopf).map(x=>x.s);versuche.push(z.join(' '),z.join('-'),t.s)}
     for(const v of versuche){const g=P?.lesen(v,{kennungen});if(g?.nummer){for(const k of ['nummer','projekt','lph','planart','geschoss','lfd','gruppe'])aus[k]=g[k];aus.woher.nummer='plankopf';if(g.index){aus.index=g.index;aus.woher.index='plankopf'}break}}
+    if(fremd&&!aus.nummer){let n=fremdeNummer(kopf);const m=/^(.{3,}?)[-_ .]([a-z])$/.exec(n);if(m){n=m[1];aus.index=m[2];aus.woher.index='plankopf'}if(n){aus.nummer=n;aus.woher.nummer='plankopf'}}
     const hole=(art,fn)=>{for(const b of kopf.filter(t=>t.name===art)){const w=wertZu(b,kopf,art),x=w?fn(w.s):'';if(x)return x}return ''};
     const ix=hole('index',indexAus);if(ix){aus.index=ix;aus.woher.index='plankopf'}
     const ms=hole('massstab',t=>[...t.matchAll(/1\s?:\s?(\d{1,5})/g)].map(m=>'1:'+m[1]).join(' / '));if(ms){aus.massstab=ms;aus.woher.massstab='plankopf'}
