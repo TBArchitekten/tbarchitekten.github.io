@@ -27,7 +27,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (1006); Browser `office-pages` (13; neu: Pläne hochladen zeigt vorher Nummer, Titel und Index, Titel aus der Planliste, kein erfundener Index) und `office-projektdokumente` (16; neu: Leistungsphase wählen).
 - Quedó pendiente o sin probar: die erste echte Planliste eines neuen Projekts und der erste Export aus Archicad mit diesem Plankopf.
 - Riesgos o decisiones que necesitan a Gari: ninguno.
-- PR: (siehe Merge)
+- PR: #387
 
 ---
 
