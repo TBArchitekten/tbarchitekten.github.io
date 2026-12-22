@@ -28,7 +28,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (zwei neue Fälle: ohne Fund erst bei neuem Text wieder; OpenAI antwortet nicht); im CI derselbe Ablauf gegen das echte Schema.
 - Quedó pendiente o sin probar: der erste echte Lauf mit KI, sobald OpenAI wieder antwortet.
 - Riesgos o decisiones que necesitan a Gari: Guthaben oder Monatslimit bei OpenAI prüfen.
-- PR: (siehe Merge)
+- PR: #392
 
 ---
 
