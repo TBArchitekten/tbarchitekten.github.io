@@ -8,6 +8,7 @@ Was passt auf dieses Grundstück, was kostet es, wann ist es fertig? Adresse ein
 
 - **Adresse oder Flurstück:** «Musterstraße 12, Augsburg» oder «Gemarkung Musterdorf, Flst. 512/3». Steht der Ort in den Angaben zum Projekt, ist er schon eingetragen.
 - **Unterlagen, alles auf einmal:** Bebauungsplan, Satzung, Bauvorschriften, Bauvoranfrage, als PDF oder Bild, auch gescannt. Was schon auf dem Desktop des Projekts liegt, ist angehakt. Neues legt das Office dort ab.
+- Übersichten, Konzepte und Bauvoranfragen sind nicht verbindlich: Das Office liest daraus nichts, solange ein Bebauungsplan dabei ist. Unter «Grundlagen» steht zu jeder Unterlage, was sie gebracht hat.
 - **Ohne Unterlagen** rechnet das Office nach der Umgebung (§ 34 BauGB): so hoch, so tief und so dicht wie die Nachbarn.
 
 Welches Flurstück gemeint ist, fragt das Office nur, wenn es die Hausnummer nicht sicher findet. Dann im Modell anklicken.
@@ -35,7 +36,9 @@ Oben umschalten: **Modell**, **Plan**, **Schnitt**. Im Modell dazu Luftbild, erl
 
 ## Baurecht
 
-**Was gelesen ist, zählt sofort.** Nichts muss einzeln bestätigt werden. Oben unter **Bitte ansehen** steht nur, was sich widerspricht, nicht ins Gelände passt oder sich keinem Baufenster zuordnen lässt. Höhen und Wohnungen liest das Office zweimal; ergeben beide Lesungen dasselbe, fragt es nicht.
+**Was gelesen ist, zählt sofort.** Nichts muss einzeln bestätigt werden. Oben unter **Bitte ansehen** steht nur, was sich widerspricht, nicht ins Gelände passt oder sich keinem Baufenster zuordnen lässt. Höhen und Wohnungen liest das Office zweimal; ergeben beide Lesungen dasselbe, fragt es nicht. Im Textteil prüft es, ob jede Nummer eine Zeile hat, und liest nach, was fehlt.
+
+**Fehlt noch:** Verweist der Plan auf eine Unterlage, die nicht dabei ist, etwa örtliche Bauvorschriften, steht das da. Liegt sie schon beim Projekt, reicht ein Klick.
 
 Darunter alle Festsetzungen nach Themen, jede als **erlaubt**, **Pflicht**, **Grenze** oder **nicht erlaubt**. Bei Grenzen steht der Wert des Entwurfs daneben. «Stelle ansehen» öffnet die Seite der Unterlage.
 
@@ -78,7 +81,7 @@ Starkregen, Gelände, Nachbarschaft und Sonne rechnet das Office selbst aus Gel�
 - **Bayern:** Flurstücke gibt es nur als Karte. Das Office liest die Grenze aus der amtlichen Parzellarkarte ab, auf etwa zehn Zentimeter.
 - **Ganz Deutschland:** Häuser in 3D und Gelände von Bund und Ländern (basemap.de).
 - **Andere Länder:** Das Flurstück wird im Plan gezeichnet, die Karte liegt darunter.
-- Hochwasser, Schutzgebiete und Lärm von den Landesämtern in Baden-Württemberg und Bayern, Boden von der BGR und dem LfU, Schienenlärm vom Eisenbahn-Bundesamt, Denkmal vom BLfD.
+- Hochwasser, Schutzgebiete und Lärm von den Landesämtern in Baden-Württemberg und Bayern, Baugrund vom LGRB (Baden-Württemberg), LfU (Bayern) und der BGR, Schienenlärm vom Eisenbahn-Bundesamt, Denkmal vom BLfD.
 
 Alles offene, amtliche Daten, ohne Kosten; nur Adressen außerhalb Baden-Württembergs findet das Office über OpenStreetMap. An die Dienste geht die Adresse oder der Umriss des Grundstücks, sonst nichts aus dem Projekt. Die Daten ersetzen keinen amtlichen Lageplan.
 

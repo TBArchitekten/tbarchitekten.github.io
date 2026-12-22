@@ -86,6 +86,25 @@ test('Adresse und Bebauungsplan, ein Klick: Kataster, Modell, Plan auf dem Katas
     assert.deepEqual(fehler,[]);
   }finally{await t.ctx.close()}
 });
+test('Vollständig: eine Nummer ohne Zeile liest das Office noch einmal; worauf der Plan verweist und was fehlt, steht da; Überblicke liest es nicht',async()=>{
+  // Der Textteil hat eine Nummer mehr, als die erste Lesung Zeilen bringt, und verweist auf örtliche Bauvorschriften.
+  const fn=`async b=>{const text=b.action==='festsetzungen'&&!b.seiten.some(s=>s.bild),q=b.seiten?.[0]?.name,z=(ziffer,kurz)=>({art:'gestaltung',wert:kurz,zahl:null,einheit:'',gilt:'alle',zone:false,ziffer,quelle:q,seite:b.seiten[0].seite,zitat:kurz,bild:false,wirkung:'pflicht',kurz});
+    if(text&&/Bauvorschriften/.test(q)){(window.__fragen=window.__fragen||[]).push({action:b.action,name:q});return {data:{result:{fenster:[],festsetzungen:[z('1.1','Dachziegel rot bis braun')],ziffern:[{ziffer:'1.1',quelle:q,seite:1}],verweise:[],ohne_beleg:0}},error:null}}
+    if(text&&b.fehlend){(window.__fragen=window.__fragen||[]).push({action:b.action,fehlend:b.fehlend});return {data:{result:{fenster:[],festsetzungen:[z('3.2','Nur warmweisse Leuchten'),z('9.9','Nicht gefragt')],ziffern:[],verweise:[],ohne_beleg:0}},error:null}}
+    const r=await (${LESER})(b);if(text)Object.assign(r.data.result,{ziffern:['1.1','1.2','1.3','2.1','2.2','3.1','3.2'].map(ziffer=>({ziffer,quelle:q,seite:2})),verweise:[{unterlage:'Örtliche Bauvorschriften der Gemeinde',quelle:q,seite:2}]});return r}`;
+  const t=await seite({fn}),{page,fehler}=t,ueber=D.pdf([{text:Array(12).fill('Uebersicht der Bebauungsplaene im Gemeindegebiet.')}]),oebv=D.pdf([{text:Array(8).fill('1.1 Zulaessig sind nur Dachziegel in den Farben rot bis braun.')}]);
+  try{
+    await t.los(ADRESSE,[...BPLAN,{name:'Übersicht Bebauungspläne.pdf',mimeType:'application/pdf',buffer:ueber}]);const lauf=await t.fertig();assert.match(lauf,/2 Baufenster, 1:500/);assert.match(lauf,/es fehlen noch: Örtliche Bauvorschriften/);
+    let st=await t.stand();const fr=await page.evaluate(()=>window.__fragen);assert.deepEqual(fr.filter(f=>f.fehlend).map(f=>f.fehlend),[['3.2']],'nur die fehlende Nummer, nur einmal');
+    assert.ok(st.festsetzungen.some(f=>f.kurz==='Nur warmweisse Leuchten'));assert.ok(!st.festsetzungen.some(f=>f.kurz==='Nicht gefragt'));assert.deepEqual(st.unterlagen.map(u=>u.gelesen),[true,false]);
+    await t.reiter('grund');const g=await page.locator('.mb-tafel').innerText();assert.match(g,/Planzeichnung Seite 1, \d+ Festsetzungen/);assert.match(g,/Überblick, nicht verbindlich/);
+    await t.reiter('recht');const karte=page.locator('.mb-karte',{hasText:'Fehlt noch: Örtliche Bauvorschriften'});assert.match(await karte.innerText(),/verweist darauf, Seite 2/);await t.foto('mb-fehlt',{fullPage:true});
+    // Nachgereicht: Das Office liest nur die neue Unterlage dazu, das Übrige bleibt.
+    const vorher=st.festsetzungen.length,[w]=await Promise.all([page.waitForEvent('filechooser'),karte.locator('[data-ablage]').click()]);await w.setFiles([{name:'Örtliche Bauvorschriften Tannberg.pdf',mimeType:'application/pdf',buffer:oebv}]);
+    await page.waitForFunction(()=>/Dachziegel/.test(document.querySelector('.mb-tafel')?.innerText||''),null,{timeout:60000});await page.waitForFunction(()=>document.querySelector('[data-lauf]')?.hidden,null,{timeout:60000});
+    st=await t.stand();assert.equal(st.festsetzungen.length,vorher+1);assert.equal(await page.locator('.mb-karte',{hasText:'Fehlt noch'}).count(),0);assert.equal(st.flaechen.filter(f=>f.art==='baufenster').length,2);assert.ok(st.ergebnis.vorschlaege.length);assert.deepEqual(fehler,[]);
+  }finally{await t.ctx.close()}
+});
 test('Danach korrigieren: im Modell ziehen, ein Geschoss mehr, was nicht passt steht sofort da; Rückgängig, Schnitt, weitere Flurstücke',async()=>{
   const t=await seite(),{page,fehler}=t;
   try{

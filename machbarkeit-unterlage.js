@@ -21,10 +21,14 @@ async function oeffne(blob,istPdf){
     const u=URL.createObjectURL(blob),i=new Image();i.src=u;try{await i.decode()}finally{URL.revokeObjectURL(u)}const w=i.naturalWidth,h=i.naturalHeight,male=(x,y,b,q,lang)=>{const k=Math.min(4,lang/Math.max(b,q)),c=flaeche(b*k,q*k),g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(i,x,y,b,q,0,0,c.width,c.height);return c};
     return {pdf:false,seiten:1,blatt:async()=>null,bild:async(k,lang)=>male(0,0,w,h,Math.min(lang,Math.max(w,h))),ausschnitt:async(k,r,lang)=>male(r.x*w,r.y*h,r.b*w,r.h*h,lang),text:async()=>'',schliesse:()=>{}};
   }
-  const doc=await (await pdfLib()).getDocument({data:new Uint8Array(await blob.arrayBuffer()),...PDF_DAZU}).promise,seite=k=>doc.getPage(Math.max(1,Math.min(doc.numPages,k)));
-  const male=async(k,r,lang)=>{const p=await seite(k),v=p.getViewport({scale:1}),s=Math.min(8,lang/Math.max(v.width*r.b,v.height*r.h)),vp=p.getViewport({scale:s,offsetX:-r.x*v.width*s,offsetY:-r.y*v.height*s}),c=flaeche(v.width*r.b*s,v.height*r.h*s),g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);await p.render({canvasContext:g,viewport:vp}).promise;return c};
-  return {pdf:true,seiten:doc.numPages,blatt:async k=>{const v=(await seite(k)).getViewport({scale:1});return [v.width,v.height]},bild:(k,lang)=>male(k,{x:0,y:0,b:1,h:1},lang),ausschnitt:male,schliesse:()=>void doc.destroy?.(),
-    text:async k=>{const c=await (await seite(k)).getTextContent();let y=null,t='';for(const x of c.items){if(!('str' in x))continue;if(y!==null&&Math.abs(x.transform[5]-y)>2)t+='\n';else if(t&&!t.endsWith(' '))t+=' ';t+=x.str;y=x.transform[5]}return t.replace(/[ \t]+/g,' ').trim()}};
+  const auf=async()=>(await pdfLib()).getDocument({data:new Uint8Array(await blob.arrayBuffer()),...PDF_DAZU}).promise,doc=await auf(),seite=(k,d=doc)=>d.getPage(Math.max(1,Math.min(d.numPages,k)));let mehr=null;
+  // Viele gescannte Seiten ansehen: Jede geöffnete Kopie hat ihren eigenen Arbeiter, so entpacken mehrere zugleich.
+  const kopien=n=>mehr||(mehr=Promise.all(Array.from({length:blob.size>6e7?0:Math.max(0,Math.min(n,(navigator.hardwareConcurrency||2)-1)-1)},()=>auf().catch(()=>null))).then(l=>[doc,...l.filter(Boolean)]));
+  const male=async(k,r,lang,d)=>{const p=await seite(k,d),v=p.getViewport({scale:1}),s=Math.min(8,lang/Math.max(v.width*r.b,v.height*r.h)),vp=p.getViewport({scale:s,offsetX:-r.x*v.width*s,offsetY:-r.y*v.height*s}),c=flaeche(v.width*r.b*s,v.height*r.h*s),g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);await p.render({canvasContext:g,viewport:vp,intent:'print'}).promise;return c};
+  // Mit «print» wartet pdf.js nicht auf das nächste Bild des Fensters: Es malt weiter, wenn jemand den Tab wechselt.
+  return {pdf:true,seiten:doc.numPages,kopien,blatt:async k=>{const v=(await seite(k)).getViewport({scale:1});return [v.width,v.height]},bild:(k,lang)=>male(k,{x:0,y:0,b:1,h:1},lang),ausschnitt:male,schliesse:()=>{void doc.destroy?.();void mehr?.then(l=>l.slice(1).forEach(d=>void d.destroy?.()))},
+    // Höchstens 20.000 Zeichen je Seite: Pläne aus CAD tragen manchmal Millionen davon.
+    text:async k=>{const l=(await seite(k)).streamTextContent().getReader();let y=null,t='';for(;;){const {value,done}=await l.read();if(done)break;for(const x of value.items){if(!('str' in x))continue;if(y!==null&&Math.abs(x.transform[5]-y)>2)t+='\n';else if(t&&!t.endsWith(' '))t+=' ';t+=x.str;y=x.transform[5]}if(t.length>2e4){void l.cancel(new Error('genug')).catch(()=>{});break}}return t.replace(/[ \t]+/g,' ').trim()}};
 }
 
 /* Die Planzeichnung unter vielen Seiten: weißes Blatt mit farbigem Baugebiet und blauen Baugrenzen. Große Blätter zuerst; ist eine Seite
@@ -39,12 +43,14 @@ function massstabAus(t){const l=[...String(t||'').matchAll(/(?:^|[^\d.,])1\s*[:/
 
 /* Übersichtsbögen gescannter Seiten: je Bogen sieben Seitenköpfe untereinander, mit ihrer Nummer. Damit ordnet das Office die Seiten ein, bevor
    es liest. Schmal und einspaltig, weil das Modell große Bilder verkleinert: So bleibt eine Kopfzeile von acht Punkt lesbar. */
-async function boegen(doc,seiten,{fortschritt=()=>{},halt=()=>false}={}){
-  const out=[],B=768,H=246,R=26,N=7;for(let a=0;a<seiten.length;a+=N){
-    const teil=seiten.slice(a,a+N),c=flaeche(B,teil.length*(H+R)),g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.font='600 18px sans-serif';
-    for(const [i,k] of teil.entries()){if(halt())return out;const y=i*(H+R)+R,b=await doc.blatt(k),v=b?b[1]/b[0]:1.414,s=await doc.ausschnitt(k,{x:0,y:0,b:1,h:Math.min(1,H/(B*v))},Math.max(B,H));g.fillStyle='#e8e8e8';g.fillRect(0,y-R,B,R);g.fillStyle='#000';g.fillText('Seite '+k,8,y-7);g.drawImage(s,0,y,B,Math.min(H,B*s.height/s.width));fortschritt(a+i+1,seiten.length)}
-    out.push({bild:jpeg(c),seiten:teil});
-  }
+async function boegen(doc,seiten,{fortschritt=()=>{},halt=()=>false,fertig=()=>{}}={}){
+  const out=[],teile=[],B=768,H=246,R=26,N=7;for(let a=0;a<seiten.length;a+=N)teile.push(seiten.slice(a,a+N));let n=0,naechster=0;
+  // Mehrere Kopien des Dokuments arbeiten zugleich; jeder Bogen geht mit «fertig» sofort weiter, das Einordnen wartet nicht auf die letzten Seiten.
+  await Promise.all((doc.kopien&&teile.length>1?await doc.kopien(4):[undefined]).map(async d=>{while(naechster<teile.length&&!halt()){
+    const teil=teile[naechster++],c=flaeche(B,teil.length*(H+R)),g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.font='600 18px sans-serif';
+    for(const [i,k] of teil.entries()){if(halt())return;const y=i*(H+R)+R,b=await doc.blatt(k),v=b?b[1]/b[0]:1.414,s=await doc.ausschnitt(k,{x:0,y:0,b:1,h:Math.min(1,H/(B*v))},Math.max(B,H),d);g.fillStyle='#e8e8e8';g.fillRect(0,y-R,B,R);g.fillStyle='#000';g.fillText('Seite '+k,8,y-7);g.drawImage(s,0,y,B,Math.min(H,B*s.height/s.width));fortschritt(++n,seiten.length)}
+    const bogen={bild:jpeg(c),seiten:teil};out.push(bogen);fertig(bogen);
+  }}));
   return out;
 }
 

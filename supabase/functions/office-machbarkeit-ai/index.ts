@@ -59,6 +59,7 @@ Deno.serve(async req=>{
   const ordnen=action==="seiten",zweit=action==="zweitlesung";
   try{seiten=ordnen?pruefeBoegen(input.boegen):pruefeSeiten(input.seiten);if(zweit&&seiten.some(p=>!p.bild||!p.fenster))throw Error("invalid_pages")}catch{return respond(400,{error:"invalid_pages"})}
   const fenster=(Array.isArray(input.fenster)?input.fenster:[]).map((x:unknown)=>String(x??"").trim().slice(0,60)).filter(Boolean).slice(0,GRENZE.fenster);
+  const fehlend=(Array.isArray(input.fehlend)?input.fehlend:[]).map((x:unknown)=>String(x??"").trim()).filter((x:string)=>/^\d[\w.() -]{0,19}$/.test(x)).slice(0,40);
   const {data:projekt}=await sb.from("office_projects").select("number,name").eq("id",studie.project_id).maybeSingle();
   // Jede Anfrage wird vor dem bezahlten Aufruf gezählt, ohne Person; ein Tageslimit gibt es nicht.
   const {data:allowed,error:quotaError}=await sb.rpc("office_projektdokument_ai_consume_request");
@@ -71,9 +72,9 @@ Deno.serve(async req=>{
     const response=await fetch("https://api.openai.com/v1/responses",{
       method:"POST",signal:controller.signal,headers:{"Authorization":"Bearer "+secret,"Content-Type":"application/json"},
       body:JSON.stringify({
-        model:MODEL,store:false,max_output_tokens:ordnen||zweit?6000:16000,reasoning:{effort:ordnen||input.textteil===true?"low":"medium"},instructions:ordnen?ANWEISUNG_SEITEN:zweit?ANWEISUNG_ZWEIT:anweisungen(fenster),
+        model:MODEL,store:false,max_output_tokens:ordnen||zweit?6000:16000,reasoning:{effort:ordnen||input.textteil===true?"low":"medium"},instructions:ordnen?ANWEISUNG_SEITEN:zweit?ANWEISUNG_ZWEIT:anweisungen(fenster,fehlend),
         input:[{role:"user",content:ordnen?teileBoegen(seiten):teile(seiten,[projekt?.number,projekt?.name].filter(Boolean).join(" "))}],
-        text:{format:{type:"json_schema",name:ordnen?"office_machbarkeit_seiten_v1":zweit?"office_machbarkeit_zweitlesung_v1":"office_machbarkeit_festsetzungen_v3",strict:true,schema:ordnen?SCHEMA_SEITEN:zweit?SCHEMA_ZWEIT:SCHEMA}}
+        text:{format:{type:"json_schema",name:ordnen?"office_machbarkeit_seiten_v1":zweit?"office_machbarkeit_zweitlesung_v1":"office_machbarkeit_festsetzungen_v4",strict:true,schema:ordnen?SCHEMA_SEITEN:zweit?SCHEMA_ZWEIT:SCHEMA}}
       })
     });
     if(!response.ok){console.error("Office feasibility AI provider failed",response.status);return respond(502,{error:response.status===429?"ai_quota_exhausted":"ai_provider_unavailable"})}
