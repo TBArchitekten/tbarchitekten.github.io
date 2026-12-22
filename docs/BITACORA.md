@@ -30,7 +30,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (neu `tests/office-leitidee.test.mjs`); Browser `office-leitidee` (9 Fälle mit erfundenen Projekten: leeres Blatt, Prüfen, Notizbuch, Skizze, andere Projekte, iPhone, in Work, neben einer Entscheidung, vor dem Sparen).
 - Quedó pendiente o sin probar: Zeichnen mit einem echten Stift auf dem iPad; der erste schreibende Lauf des Projekt-Checks.
 - Riesgos o decisiones que necesitan a Gari: ninguno.
-- PR: (siehe Merge)
+- PR: #393
 
 ---
 
