@@ -9,9 +9,24 @@ Was passt auf dieses Grundstück, was kostet es, wann ist es fertig? Adresse ein
 - **Adresse oder Flurstück:** «Musterstraße 12, Augsburg» oder «Gemarkung Musterdorf, Flst. 512/3». Beim Tippen erscheinen Vorschläge; nach dem Wählen zeigt die Karte den Ort. Steht er in den Angaben zum Projekt, ist er schon eingetragen.
 - **Unterlagen, alles auf einmal:** Bebauungsplan, Satzung, Bauvorschriften, Bauvoranfrage, als PDF oder Bild, auch gescannt. Was schon auf dem Desktop des Projekts liegt, ist angehakt. Neues legt das Office dort ab.
 - Übersichten, Konzepte und Bauvoranfragen sind nicht verbindlich: Das Office liest daraus nichts, solange ein Bebauungsplan dabei ist. Unter «Grundlagen» steht zu jeder Unterlage, was sie gebracht hat.
-- **Ohne Unterlagen** rechnet das Office nach der Umgebung (§ 34 BauGB): so hoch, so tief und so dicht wie die Nachbarn.
+- **Ohne Bebauungsplan** sucht ihn das Office selbst, siehe unten. Gibt es keinen, rechnet es nach der Umgebung (§ 34 BauGB): so hoch, so tief und so dicht wie die Nachbarn.
 
 Welches Flurstück gemeint ist, fragt das Office nur, wenn es die Hausnummer nicht sicher findet. Dann im Modell anklicken.
+
+## Den Bebauungsplan finden
+
+Liegt keiner dabei, sucht das Office:
+
+1. im **Verzeichnis des Landes:** welcher Plan an dieser Stelle gilt, seit wann, und ob seine Unterlagen dort liegen;
+2. sonst auf den **Seiten der Gemeinde**.
+
+Was es findet, legt es in den Desktop des Projekts und liest es wie eine Unterlage, die Sie selbst hingelegt haben. Einen Fund aus dem Netz nimmt es nur, wenn die Nachbarhäuser auf der Zeichnung zu denen im Kataster passen. Ein Plan von anderswo fällt so heraus, auch einer, der versehentlich dazugelegt ist: Dann steht unter «Grundlagen», dass seine Zeichnung nicht hierher passt.
+
+Unter **Baurecht → Bebauungsplan** steht, was hier gilt und was davon gelesen ist. Gilt noch ein zweiter, etwa eine Änderung, steht «Noch nicht gelesen» dabei; «Ablegen und lesen» holt ihn.
+
+Gilt einer und ist nicht zu finden, bleibt das Ergebnis **vorläufig**, gerechnet nach der Umgebung. «Gemeinde anfragen» öffnet eine fertige E-Mail mit Adresse und Flurstück.
+
+Die Verzeichnisse sind verschieden vollständig: Berlin und Hamburg führen alle Pläne, Bayern die der Gemeinden, die mitmachen, Baden-Württemberg Namen und Datum ohne Unterlagen und ohne den Regierungsbezirk Stuttgart. Für Bremen, Hessen, Niedersachsen, das Saarland, Sachsen und Sachsen-Anhalt fragt das Office keines ab; dort sucht es gleich im Netz.
 
 ## Was von selbst entsteht
 
@@ -77,7 +92,7 @@ Es ist ein Rahmen für das erste Gespräch, keine Kostenschätzung.
 
 Jeder Punkt sagt in einem Satz, was er für den Entwurf heißt, und nennt seine Quelle: ruhig, zu wissen oder zu beachten. Mit «Im Modell zeigen» liegt die Karte über dem Grundstück.
 
-Starkregen, Gelände, Nachbarschaft und Sonne rechnet das Office selbst aus Gelände und Häusern. Was sich nicht abfragen ließ, steht als nicht abgefragt da, nie als unauffällig.
+Starkregen, Gelände, Nachbarschaft und Sonne rechnet das Office selbst aus Gelände und Häusern. Was sich nicht abfragen ließ, steht als nicht abgefragt da, nie als unauffällig. Hochwasser und Schutzgebiete fragt es bisher in Bayern und Baden-Württemberg ab, Denkmäler nur in Bayern; sonst steht da, wer Auskunft gibt.
 
 ## Ins Projekt
 
@@ -104,15 +119,16 @@ Die Gebäudeklasse steht auch beim Baurecht: oberster Fußboden über dem Gelän
 - **Baden-Württemberg:** Flurstücke, Häuser und Straßen aus dem Liegenschaftskataster (LGL).
 - **Bayern:** Flurstücke gibt es nur als Karte. Das Office liest die Grenze aus der amtlichen Parzellarkarte ab, auf etwa zehn Zentimeter.
 - **Ganz Deutschland:** Häuser in 3D und Gelände von Bund und Ländern (basemap.de).
-- **Andere Länder:** Das Flurstück wird im Plan gezeichnet, die Karte liegt darunter.
+- **Die übrigen vierzehn Länder:** Flurstücke und Straßen aus dem offenen Kataster des Landes. Antwortet es nicht, lässt sich das Grundstück im Plan zeichnen; die Karte liegt darunter.
+- **Bebauungspläne:** aus den Verzeichnissen von Bayern, Baden-Württemberg, Berlin, Brandenburg, Hamburg, Mecklenburg-Vorpommern, Nordrhein-Westfalen, Rheinland-Pfalz, Schleswig-Holstein und Thüringen.
 - Hochwasser, Schutzgebiete und Lärm von den Landesämtern in Baden-Württemberg und Bayern, Baugrund vom LGRB (Baden-Württemberg), LfU (Bayern) und der BGR, Schienenlärm vom Eisenbahn-Bundesamt, Denkmal vom BLfD.
 
-Alles offene, amtliche Daten, ohne Kosten; nur die Vorschläge zur Adresse und Adressen außerhalb Baden-Württembergs kommen von OpenStreetMap. An die Dienste geht die Adresse oder der Umriss des Grundstücks, sonst nichts aus dem Projekt. Die Daten ersetzen keinen amtlichen Lageplan.
+Alles offene, amtliche Daten, ohne Kosten; nur die Vorschläge zur Adresse und Adressen außerhalb Baden-Württembergs kommen von OpenStreetMap. An die Dienste geht die Adresse oder der Umriss des Grundstücks, an die Suche im Netz Gemeinde, Straße und Name des Plans, sonst nichts aus dem Projekt. Die Daten ersetzen keinen amtlichen Lageplan.
 
 ## Wie gerechnet wird
 
 - **BGF:** Außenmaß je Ebene, im Dach dort, wo 2,30 m lichte Höhe stehen. GRZ und GFZ gelten je Grundstück; mehrere Flurstücke zählen nur mit Baulast zusammen.
-- **Abstandsflächen:** Baden-Württemberg nach § 5 LBO (Fassung 16.03.2026): 0,4 der Wandhöhe, mindestens 2,50 m, Giebel zu einem Viertel, Dächer über 45° zu einem Viertel. Bayern nach Art. 6 BayBO (geltend ab 01.05.2026): 0,4 H, mindestens 3 m, Dächer bis 70° zu einem Drittel; der Giebel zählt ganz, seine Abstandsfläche hat die Form des Giebels. Gauben zählen mit. In Gemeinden über 250.000 Einwohnern, wo kleine Häuser die Umgebung prägen: 1 H, vor zwei Wänden bis 16 m die Hälfte. Balkone bleiben außer Betracht, solange sie schmal genug sind, höchstens 1,50 m vortreten und 2 m vom Nachbarn bleiben. Andere Länder nach der Musterbauordnung, zur Prüfung.
+- **Abstandsflächen:** Baden-Württemberg nach § 5 LBO (Fassung 16.03.2026): 0,4 der Wandhöhe, mindestens 2,50 m, Giebel zu einem Viertel, Dächer über 45° zu einem Viertel. Bayern nach Art. 6 BayBO (geltend ab 01.05.2026): 0,4 H, mindestens 3 m, Dächer bis 70° zu einem Drittel; der Giebel zählt ganz, seine Abstandsfläche hat die Form des Giebels. Gauben zählen mit. In Gemeinden über 250.000 Einwohnern, wo kleine Häuser die Umgebung prägen: 1 H, vor zwei Wänden bis 16 m die Hälfte. Balkone bleiben außer Betracht, solange sie schmal genug sind, höchstens 1,50 m vortreten und 2 m vom Nachbarn bleiben. Andere Länder nach der Musterbauordnung; ihre eigene ist noch nicht hinterlegt, das steht dabei.
 - **§ 34:** Höhe wie die höheren Nachbarn, GRZ wie die dichteren Flurstücke, Tiefe wie hier hinter der Straße gebaut ist.
 - **Verbauung:** Winkel vom Fenster im EG zur Oberkante der Wand gegenüber.
 - **Sonne:** Sonnenstand ab 7° Höhe, mindestens 10° zur Wand, mit Nachbarhäusern.
@@ -121,4 +137,4 @@ An einer eigenen Studie des Büros abgeglichen: Die Flächen von fünf Varianten
 
 ## Technik
 
-`machbarkeit-kern.js` (Geometrie, Recht, Suche, ohne DOM), `machbarkeit-ort.js` (Adresse, Kataster, Häuser, Gelände), `machbarkeit-unterlage.js` und `machbarkeit-erkennen.js` (Seiten, Baugrenzen, Einpassen), `machbarkeit-umgebung.js`, `machbarkeit-kosten.js`, `machbarkeit-3d.js` (three.js), `machbarkeit-bild.js` (Plan, Schnitt, DXF, IFC), `machbarkeit-zeichnen.js`, `machbarkeit-blatt.js` (Zeit, Bericht), `machbarkeit.js` (Seite). Funktion `office-machbarkeit-ai`: liest, schreibt nichts. Tabelle `office_machbarkeiten` mit Revision.
+`machbarkeit-kern.js` (Geometrie, Recht, Suche, ohne DOM), `machbarkeit-ort.js` (Adresse, Kataster, Häuser, Gelände), `machbarkeit-unterlage.js` und `machbarkeit-erkennen.js` (Seiten, Baugrenzen, Einpassen), `machbarkeit-umgebung.js`, `machbarkeit-kosten.js`, `machbarkeit-3d.js` (three.js), `machbarkeit-bild.js` (Plan, Schnitt, DXF, IFC), `machbarkeit-zeichnen.js`, `machbarkeit-blatt.js` (Zeit, Bericht), `machbarkeit.js` (Seite). Funktionen: `office-machbarkeit-ai` liest Unterlagen, `office-amtsdaten` fragt Kataster und Verzeichnisse der Länder, holt gefundene Unterlagen und sucht im Netz; beide schreiben nichts. Tabelle `office_machbarkeiten` mit Revision.

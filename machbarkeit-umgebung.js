@@ -61,6 +61,9 @@ function nachbarschaft(gebaeude,mitte,boden,umkreis=70){
 async function pruefe(o,melde=()=>{}){
   const p=o.umriss,pr=probe(p),BW=o.land==='BW',BY=o.land==='BY',out=new Map(),setze=x=>{out.set(x.key,x);melde(x)},frage=async(key,titel,quelle,f)=>{try{setze({key,titel,quelle,...await f()})}catch(e){console.warn('Umgebung',key,e?.message||e);setze({key,titel,quelle,stand:'fehlt',satz:'Der Dienst hat gerade nicht geantwortet.'})}};
   const fern=[];if(o.nurHier){eigene();return REIHE.map(k=>out.get(k)).filter(Boolean)}
+  // Was in diesem Land kein offener Dienst beantwortet, steht da und zählt nicht als ruhig. nie: Noch einmal fragen hilft nicht.
+  const wer={hochwasser:['Hochwasser','Die Hochwassergefahrenkarte dieses Landes ist noch nicht angebunden. Auskunft gibt die Wasserbehörde oder das Geoportal des Landes.'],schutz:['Schutzgebiete','Die Schutzgebiete dieses Landes sind noch nicht angebunden. Auskunft gibt die untere Naturschutzbehörde.'],denkmal:['Denkmal','Eine offene Denkmalkarte ist für dieses Land nicht angebunden. Auskunft gibt die Gemeinde oder die untere Denkmalschutzbehörde.']};
+  for(const k of [...(BW||BY?[]:['hochwasser','schutz']),...(BY?[]:['denkmal'])])setze({key:k,titel:wer[k][0],quelle:'',stand:'fehlt',nie:true,satz:wer[k][1]});
   if(BW||BY)fern.push(frage('hochwasser','Hochwasser',BW?'Hochwassergefahrenkarten Baden-Württemberg, LUBW':'Hochwassergefahrenflächen und Überschwemmungsgebiete, LfU Bayern',async()=>{
     let hq100,extrem,fest;if(BW){const [a,b,c]=await Promise.all([lubw('wms/UIS_0100000026600003',0,p,'OBJECTID'),lubw('wms/UIS_0100000026600004',0,p,'OBJECTID'),lubw('wms/UIS_0100000003900001',0,p,'OBJECTID').catch(()=>[])]);hq100=a.length;extrem=b.length;fest=c.length}
     else{const je=await Promise.all(['hwgf_hq100','hwgf_hqextrem','festsetzung,sicherung'].map(l=>wms(LFU+'wasser/ueberschwemmungsgebiete',l,pr).then(t=>t.some(x=>esriText(x).length))));[hq100,extrem,fest]=je}

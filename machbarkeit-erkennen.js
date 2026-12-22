@@ -213,8 +213,18 @@ function passeEin(plan,kataster,{dreh=null}={}){
     const n=g.length,mq=[0,0],mn=[0,0];for(const p of g){mq[0]+=p.q[0]/n;mq[1]+=p.q[1]/n;mn[0]+=p.n[0]/n;mn[1]+=p.n[1]/n}let a=0,b=0,v=0;for(const p of g){const x=p.q[0]-mq[0],y=p.q[1]-mq[1],u=p.n[0]-mn[0],w=p.n[1]-mn[1];a+=x*u+y*w;b+=x*w-y*u;v+=x*x+y*y}const k=Math.max(.97,Math.min(1.03,Math.hypot(a,b)/v)),w=Math.atan2(b,a),c=Math.cos(w)*k,s=Math.sin(w)*k;t={w,k,x:mn[0]-(c*mq[0]-s*mq[1]),y:mn[1]-(s*mq[0]+c*mq[1])}}
   const g=werte(t);return {faktor:t.k,dreh:t.w*180/Math.PI,schieb:[t.x,t.y],treffer:g.n,von:A.length,rest};
 }
+/* Liegt der Plan wirklich hier? Irgendwo passen ein paar Häuser immer. Gegenprobe: Derselbe Plan gespiegelt kann nirgends richtig liegen;
+   was er trotzdem trifft, ist Zufall. 2: sicher, auch für einen Fund aus dem Netz. 1: gut genug für einen Plan, den jemand für diesen Ort
+   hingelegt hat. 0: nicht sicher. Ein Plan, der nach Norden liegt, braucht weniger Häuser: Der Zufall dreht ihn irgendwohin. */
+function sicherheit(plan,kataster,t){
+  if(!t)return 0;const g=passeEin(plan.map(p=>p.map(([x,y])=>[-x,y])),kataster),zufall=g?g.treffer:0,nord=Math.abs(((t.dreh+180)%360+360)%360-180)<3,vor=t.treffer-zufall;
+  return t.rest<.5&&(t.treffer>=5&&vor>=2||nord&&t.treffer>=4&&vor>=1)?2:t.rest<1&&(t.treffer>=4&&vor>=1||nord&&t.treffer>=3&&vor>=0)?1:0;
+}
 const lege=(t,q)=>{const w=t.dreh*Math.PI/180,c=Math.cos(w)*t.faktor,s=Math.sin(w)*t.faktor;return [c*q[0]-s*q[1]+t.schieb[0],s*q[0]+c*q[1]+t.schieb[1]]};
 
-const api={passeEin,lege,farbe,klassen,teile,umriss,huelle,rechteck,vereinfache,kantenEcken,flaeche,ausgleich,glatt,erkenne,fuelle,vereine,planWert,dehne,schliesse,oeffne,KLASSEN:{BLAU,WARM,GELB,GRUEN,GRAU,BAUM}};
+// Umgekehrt: von den Metern des Ortes auf den Plan.
+const zurueck=(t,q)=>{const w=t.dreh*Math.PI/180,c=Math.cos(w),s=Math.sin(w),x=q[0]-t.schieb[0],y=q[1]-t.schieb[1];return [(c*x+s*y)/t.faktor,(c*y-s*x)/t.faktor]};
+
+const api={passeEin,sicherheit,lege,zurueck,farbe,klassen,teile,umriss,huelle,rechteck,vereinfache,kantenEcken,flaeche,ausgleich,glatt,erkenne,fuelle,vereine,planWert,dehne,schliesse,oeffne,KLASSEN:{BLAU,WARM,GELB,GRUEN,GRAU,BAUM}};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TBA_MB_ERKENNEN=api;
 })(typeof window!=='undefined'?window:globalThis);
