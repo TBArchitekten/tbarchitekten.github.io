@@ -17,6 +17,21 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-22 · Machbarkeit: das Lesen sieht mehr und prüft sich selbst · Claude
+- Qué cambió y por qué: Edgar Martínez, 22.12.2026, 15:29: jede gelesene Festsetzung einzeln zu bestätigen spart keine Zeit. Das Werkzeug wird deshalb neu gebaut (folgt in einem eigenen PR); dies ist der Teil auf dem Server, vorab, damit sich das Neue am echten Lesen prüfen lässt.
+  - `office-machbarkeit-ai` v3: ordnet viele gescannte Seiten zuerst nach ihren Köpfen (`seiten`), liest Ausschnitte je Baufenster samt dessen Nummer und eigener Zone, nennt zu jeder Festsetzung die Wirkung (erlaubt, Pflicht, Grenze, nicht erlaubt) und eine Kurzfassung, und liest Höhen und Wohnungen ein zweites Mal, ohne die erste Antwort zu kennen (`zweitlesung`).
+  - Zwei Arten mehr: Firstrichtung und Größe des Grundstücks. Die heutige Seite ruft weiter nur `festsetzungen` und bekommt dieselben Felder wie bisher, dazu die neuen.
+- Archivos: `supabase/functions/office-machbarkeit-ai/{core.mjs,index.ts}`, `machbarkeit-kern.js`, `machbarkeit.html`, `tests/office-machbarkeit.test.mjs`.
+- Base de datos: nichts.
+- Deploy de funciones: `office-machbarkeit-ai`, noch nicht; nach dem Merge.
+- Cómo se probó: Unit-Tests (Ausschnitte, Zonen, Übersichtsbögen, Wirkung, zweite Lesung), `deno check`.
+- Quedó pendiente o sin probar: das neue Lesen an einem echten Bebauungsplan im Betrieb.
+- Riesgos o decisiones que necesitan a Gari: ninguno.
+- Nachtrag: #397 (eine Karte für den Muster-Planner) ist seit 14:59 in main, #398 (Hochladen) seit 15:19; beide sind veröffentlicht, #398 mit der Datei im Betrieb verglichen.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-22 · Machbarkeit: Hochladen ging nicht · Claude
 - Qué cambió y por qué: Edgar Martínez, 22.12.2026, 15:09: der Bebauungsplan ließ sich nicht hochladen. Fehler im Werkzeug: Es legte Dateien unter einem Pfad ohne das Projekt ab, den der Speicher zu Recht ablehnt. Jetzt derselbe Pfad wie auf dem Desktop des Projekts. Und wie gewünscht mehrere Dateien auf einmal: Als Hintergrund kommt der Lageplan oder Bebauungsplan, die anderen liegen beim Projekt.
   - Der Test hatte es nicht gemerkt, weil der nachgebaute Speicher jeden Pfad annahm. Er prüft ihn jetzt wie die echte Regel; das gilt für alle Browser-Tests.
