@@ -217,39 +217,48 @@ const FEHLER={ai_quota_exhausted:'Bei OpenAI ist das Guthaben aufgebraucht.',ai_
 async function frage(body){const {data,error}=await sb.functions.invoke('office-machbarkeit-ai',{body:{machbarkeit_id:studie.id,...body}});if(error){let c='';try{c=(await error.context?.json())?.error||''}catch{/* ohne Grund */}throw Error(FEHLER[c]||'Das Office konnte die Unterlage gerade nicht lesen'+(c?' ('+c+')':'')+'.')}return data?.result||{}}
 // Aus dem Bild des Plans in Anteile der Seite, für Ausschnitte um ein Baufenster.
 const inBild=p=>{const b=st.bild,w=-(b.dreh||0)*Math.PI/180,x=p[0]-b.x,y=p[1]-b.y,u=(x*Math.cos(w)-y*Math.sin(w))/b.m/b.px,v=-(x*Math.sin(w)+y*Math.cos(w))/b.m/b.px;return [u,v]};
-/* Text je Seite, wo die PDF welchen hat; gescannte Seiten als Bild. Sind es viele, ordnet das Office sie zuerst nach ihren Köpfen und liest nur
-   Planzeichnung, Zeichenerklärung, Festsetzungen und Bauvorschriften. Zur Planzeichnung kommt je Baufenster ein Ausschnitt, und was dort als
-   Höhe steht, liest es zweimal: Stimmen beide überein, ist es gut; sonst steht die Zeile unter «Bitte ansehen». */
+/* Text je Seite, wo die PDF welchen hat; gescannte Seiten als Bild. Zwei Spuren zugleich: Die Planzeichnung, die beim Auflegen gefunden wurde,
+   liest das Office sofort, je Baufenster mit einem Ausschnitt. Daneben ordnet es viele gescannte Seiten nach ihren Köpfen und liest nur
+   Festsetzungen, Zeichenerklärung und Bauvorschriften. Was im Plan als Höhe steht, liest es zweimal: Stimmen beide überein, ist es gut;
+   sonst steht die Zeile unter «Bitte ansehen». */
 async function lese(liste,docs,halt){
-  if(!liste.length)return;await speichern();const plan0=[],text=[],bf=()=>st.flaechen.filter(f=>f.art==='baufenster'),sag=t=>stufe('regeln','laeuft',t);let neu=0,uebersprungen=0,gescheitert='';
-  for(const f of liste){
-    const doc=docs.get(f.id),scans=[],n=Math.min(150,doc.seiten);sag(f.name);for(let k=1;k<=n;k++){if(halt())return;const t=await doc.text(k).catch(()=>'');if(t.length>=220)text.push({f,seite:k,text:t.slice(0,9000)});else scans.push(k)}
-    let wahl=scans.map(k=>({k,art:'festsetzungen'}));
-    if(doc.pdf&&scans.length){
-      const hier=st.bild?.file_id===f.id?st.bild.seite:0;
-      if(scans.length>8){const bo=await UL.boegen(doc,scans,{halt,fortschritt:(a,b)=>sag(f.name+': '+a+' von '+b+' Seiten angesehen')});if(halt())return;const arten=new Map();for(let a=0;a<bo.length;a+=6)for(const x of (await frage({action:'seiten',boegen:bo.slice(a,a+6)}).catch(e=>{gescheitert=e.message;return {}})).seiten||[])arten.set(x.nr,x.art);
-        const zaehlt=scans.filter(k=>['planzeichnung','legende','festsetzungen','bauvorschriften'].includes(arten.get(k))||k===hier);if(zaehlt.length){uebersprungen+=scans.length-zaehlt.length;wahl=zaehlt.map(k=>({k,art:arten.get(k)||'planzeichnung'}))}}
-      wahl=wahl.map(x=>x.k===hier&&x.art!=='bauvorschriften'?{...x,art:'planzeichnung'}:x);
-    }else if(scans.length)wahl=[{k:1,art:'planzeichnung'}];
-    for(const {k,art} of wahl)(art==='planzeichnung'?plan0:text).push({f,doc,seite:k,art});
-  }
-  if(halt())return;
-  // Pakete: der Plan mit seinen Ausschnitten zuerst, dann Text (bis 60.000 Zeichen) und gescannte Seiten (vier Bilder) getrennt.
-  const kopf=x=>({name:x.f.name,seite:x.seite}),bild=async(x,lang)=>UL.jpeg(await x.doc.bild(x.seite,lang)),schnitte=[];
-  const erste=[];for(const x of plan0){const l=[{x,hole:async()=>({...kopf(x),bild:await bild(x,2480)})}],b=st.bild;if(st.einpassung&&b?.geeicht&&b.file_id===x.f.id&&b.seite===x.seite){const g=await x.doc.blatt(x.seite),v=g?g[1]/g[0]:1;for(const w of bf().slice(0,21)){const q=w.p.map(inBild),xs=q.map(a=>a[0]),ys=q.map(a=>a[1]/v),rx=2.6/b.m/b.px,ry=rx/v,r={x:Math.max(0,Math.min(...xs)-rx),y:Math.max(0,Math.min(...ys)-ry)};r.b=Math.min(1,Math.max(...xs)+rx)-r.x;r.h=Math.min(1,Math.max(...ys)+ry)-r.y;if(r.b>.005&&r.h>.005){const y={x,name:w.name,id:w.id,hole:async()=>({...kopf(x),fenster:w.name,bild:UL.jpeg(await x.doc.ausschnitt(x.seite,r,1000),1400000)})};l.push(y);schnitte.push({...y,r})}}}while(l.length)erste.push(l.splice(0,8))}
-  const dann=[];let pk=[],zeichen=0;for(const x of text.filter(x=>x.text)){if(pk.length&&(zeichen+x.text.length>60000||pk.length>=20)){dann.push(pk);pk=[];zeichen=0}pk.push({x,hole:async()=>({...kopf(x),text:x.text})});zeichen+=x.text.length}if(pk.length)dann.push(pk);const sc=text.filter(x=>!x.text).map(x=>({x,hole:async()=>({...kopf(x),bild:await bild(x,x.art==='legende'?1600:1900)})}));while(sc.length)dann.push(sc.splice(0,4));
-  const alle=erste.length+dann.length;let fertig=0;
-  const lies=async p=>{
-    if(halt())return;const seiten=[];for(const q of p){const o=await q.hole();if(o.text||o.bild)seiten.push(o)}if(!seiten.length||halt())return;
-    const r=await frage({action:'festsetzungen',fenster:bf().map(b=>b.name),seiten}).catch(e=>{gescheitert=e.message;return null});if(!r||halt())return;nummeriere(r.fenster);
-    for(const x of r.festsetzungen||[]){
-      const b=bf().find(q=>q.name.toLowerCase()===s(x.gilt).toLowerCase()),zo=x.zone&&b?st.flaechen.filter(q=>q.art==='zone'&&K.gemeinsam(q.p,b.p)>1):[],allgemein=x.gilt==='alle'||!['th','gh','wohnungen'].includes(x.art),gilt=x.zone?zo.length===1?zo[0].id:'?':b?b.id:allgemein?'alle':'?';
-      if(st.festsetzungen.some(y=>y.art===x.art&&y.gilt===gilt&&(x.zahl!==null&&y.zahl===x.zahl||s(y.wert).toLowerCase()===s(x.wert).toLowerCase())))continue;
-      st.festsetzungen.push({id:neueId('r'),art:x.art,wert:x.wert,zahl:x.zahl,einheit:x.einheit,wirkung:x.wirkung||'',kurz:x.kurz||'',gilt,giltText:gilt==='?'||!b&&x.gilt!=='alle'?x.gilt+(x.zone?', niedrigere Zone':''):'',quelle:{datei:p.find(q=>q.x.f.name===x.quelle)?.x.f.id||'',name:x.quelle,seite:x.seite,ziffer:x.ziffer,zitat:x.zitat,bild:x.bild},stand:'gelesen',von:'ki'});neu++}
-    fertig++;sag(plural(neu,'Eine Festsetzung','Festsetzungen')+(fertig<alle?', gelesen '+fertig+' von '+alle:''));geaendert({neu:false});
+  if(!liste.length)return;await speichern();const bf=()=>st.flaechen.filter(f=>f.art==='baufenster'),namen=()=>new Map(bf().map(b=>[b.name.toLowerCase(),b.id])),kopf=x=>({name:x.f.name,seite:x.seite}),bild=async(x,lang)=>UL.jpeg(await x.doc.bild(x.seite,lang)),schnitte=[],spaeter=[];
+  let neu=0,uebersprungen=0,gescheitert='',sagte=['',''];const sag=(i,t)=>{sagte[i]=t;stufe('regeln','laeuft',sagte.filter(Boolean).join(' · '))};
+  const nimm=(x,p,wer)=>{
+    const b=st.flaechen.find(f=>f.id===wer.get(s(x.gilt).toLowerCase())),zo=x.zone&&b?st.flaechen.filter(q=>q.art==='zone'&&K.gemeinsam(q.p,b.p)>1):[],allgemein=x.gilt==='alle'||!['th','gh','wohnungen'].includes(x.art),gilt=x.zone?zo.length===1?zo[0].id:'?':b?b.id:allgemein?'alle':'?';
+    if(st.festsetzungen.some(y=>y.art===x.art&&y.gilt===gilt&&(x.zahl!==null&&y.zahl===x.zahl||s(y.wert).toLowerCase()===s(x.wert).toLowerCase())))return;
+    st.festsetzungen.push({id:neueId('r'),art:x.art,wert:x.wert,zahl:x.zahl,einheit:x.einheit,wirkung:x.wirkung||'',kurz:x.kurz||'',gilt,giltText:gilt==='?'||!b&&x.gilt!=='alle'?x.gilt+(x.zone?', niedrigere Zone':''):'',quelle:{datei:p.find(q=>q.x.f.name===x.quelle)?.x.f.id||'',name:x.quelle,seite:x.seite,ziffer:x.ziffer,zitat:x.zitat,bild:x.bild},stand:'gelesen',von:'ki'});neu++;
   };
-  sag('Gelesen wird die Planzeichnung');for(const p of erste)await lies(p);const offen=[...dann];await Promise.all([0,1,2].map(async()=>{while(offen.length&&!halt())await lies(offen.shift())}));if(halt())return;
-  ordneZu();if(schnitte.length)await zweiteLesung(schnitte,halt);R=null;const bezug=st.festsetzungen.find(f=>['th','gh'].includes(f.art)&&z(f.zahl)<100);if(bezug&&st.grundlage.bezug===null&&st.ort){const str=st.flaechen.filter(f=>f.art==='strasse').flatMap(f=>f.p),b=bf().find(q=>!q.aus)||bf()[0],c=b&&K.mitte(b.p),q=c&&str.sort((a,b)=>Math.hypot(a[0]-c[0],a[1]-c[1])-Math.hypot(b[0]-c[0],b[1]-c[1]))[0];if(q)st.grundlage.bezug=Math.round(K.gelaendeAn(rechne().feld.gelaende,...q)*100)/100}
+  const hole=async p=>{const seiten=[];for(const q of p){const o=await q.hole();if(o.text||o.bild)seiten.push(o)}if(!seiten.length||halt())return null;return frage({action:'festsetzungen',fenster:bf().map(b=>b.name),seiten}).catch(e=>{gescheitert=e.message;return null})};
+  // Eine Planzeichnung als Pakete: das ganze Blatt, dazu je Baufenster ein Ausschnitt, höchstens acht Bilder je Anfrage.
+  const planPakete=async x=>{
+    const l=[{x,hole:async()=>({...kopf(x),bild:await bild(x,2480)})}],b=st.bild,out=[];if(st.einpassung&&b?.geeicht&&b.file_id===x.f.id&&b.seite===x.seite){const g=await x.doc.blatt(x.seite),v=g?g[1]/g[0]:1;for(const w of bf().slice(0,21)){const q=w.p.map(inBild),xs=q.map(a=>a[0]),ys=q.map(a=>a[1]/v),rx=2.6/b.m/b.px,ry=rx/v,r={x:Math.max(0,Math.min(...xs)-rx),y:Math.max(0,Math.min(...ys)-ry)};r.b=Math.min(1,Math.max(...xs)+rx)-r.x;r.h=Math.min(1,Math.max(...ys)+ry)-r.y;if(r.b>.005&&r.h>.005){const y={x,name:w.name,id:w.id,hole:async()=>({...kopf(x),fenster:w.name,bild:UL.jpeg(await x.doc.ausschnitt(x.seite,r,1000),1400000)})};l.push(y);schnitte.push({...y,r})}}}
+    while(l.length)out.push(l.splice(0,8));return out;
+  };
+  const liesPlan=async x=>{for(const p of await planPakete(x)){if(halt())return;const wer=namen(),r=await hole(p);if(!r||halt())continue;for(const q of r.festsetzungen||[])nimm(q,p,wer);nummeriere(r.fenster);geaendert({neu:false})}};
+  const da=st.bild&&docs.has(st.bild.file_id)?{f:liste.find(f=>f.id===st.bild.file_id),doc:docs.get(st.bild.file_id),seite:st.bild.seite}:null;
+  const plan1=async()=>{if(!da?.f)return;sag(0,'Planzeichnung wird gelesen');await liesPlan(da);sag(0,'Planzeichnung gelesen')};
+  const rest=async()=>{
+    const text=[],weitere=[];
+    for(const f of liste){
+      const doc=docs.get(f.id),scans=[],n=Math.min(150,doc.seiten);for(let k=1;k<=n;k++){if(halt())return;if(da?.f===f&&da.seite===k)continue;const t=await doc.text(k).catch(()=>'');if(t.length>=220)text.push({f,seite:k,text:t.slice(0,9000)});else scans.push(k)}
+      let wahl=scans.map(k=>({k,art:doc.pdf?'festsetzungen':'planzeichnung'}));
+      if(scans.length>8){
+        const bo=await UL.boegen(doc,scans,{halt,fortschritt:(a,b)=>sag(1,a+' von '+b+' Seiten angesehen')});if(halt())return;sag(1,'Seiten werden geordnet');const teile=[],arten=new Map();for(let a=0;a<bo.length;a+=5)teile.push(bo.slice(a,a+5));
+        await Promise.all(teile.map(async t=>{const r=await frage({action:'seiten',boegen:t}).catch(e=>{gescheitert=e.message;return {}});for(const x of r.seiten||[])arten.set(x.nr,x.art)}));if(halt())return;
+        const zaehlt=scans.filter(k=>['planzeichnung','legende','festsetzungen','bauvorschriften'].includes(arten.get(k)));uebersprungen+=arten.size?scans.length-zaehlt.length:0;wahl=arten.size?zaehlt.map(k=>({k,art:arten.get(k)})):[];
+      }
+      for(const {k,art} of wahl)(art==='planzeichnung'?weitere:text).push({f,doc,seite:k,art});
+    }
+    // Pakete: Text bis 60.000 Zeichen, gescannte Seiten zu viert; drei Anfragen zugleich.
+    const pakete=[];let pk=[],zeichen=0;for(const x of text.filter(x=>x.text)){if(pk.length&&(zeichen+x.text.length>60000||pk.length>=20)){pakete.push(pk);pk=[];zeichen=0}pk.push({x,hole:async()=>({...kopf(x),text:x.text})});zeichen+=x.text.length}if(pk.length)pakete.push(pk);const sc=text.filter(x=>!x.text).map(x=>({x,hole:async()=>({...kopf(x),bild:await bild(x,x.art==='legende'?1600:1900)})}));while(sc.length)pakete.push(sc.splice(0,4));
+    const alle=pakete.length+weitere.length;let fertig=0;const schritt=()=>sag(1,alle?'Textteil, '+fertig+' von '+alle:'');schritt();
+    await Promise.all([0,1,2].map(async()=>{while(pakete.length&&!halt()){const p=pakete.shift(),r=await hole(p);for(const x of r?.festsetzungen||[])spaeter.push([x,p]);fertig++;schritt()}}));for(const x of weitere){if(halt())return;await liesPlan(x);fertig++;schritt()}
+  };
+  await Promise.all([plan1(),rest()]);if(halt())return;
+  // Erst jetzt steht fest, wie die Baufenster im Plan heißen; «Baufenster Nr. 2» im Text meint diese Nummer.
+  const wer=namen();for(const [x,p] of spaeter)nimm(x,p,wer);
+  ordneZu();sagte=['',''];if(schnitte.length)await zweiteLesung(schnitte,halt);R=null;const bezug=st.festsetzungen.find(f=>['th','gh'].includes(f.art)&&z(f.zahl)<100);if(bezug&&st.grundlage.bezug===null&&st.ort){const str=st.flaechen.filter(f=>f.art==='strasse').flatMap(f=>f.p),b=bf().find(q=>!q.aus)||bf()[0],c=b&&K.mitte(b.p),q=c&&str.sort((a,b)=>Math.hypot(a[0]-c[0],a[1]-c[1])-Math.hypot(b[0]-c[0],b[1]-c[1]))[0];if(q)st.grundlage.bezug=Math.round(K.gelaendeAn(rechne().feld.gelaende,...q)*100)/100}
   const zw=K.zweifel(st).size;stufe('regeln',neu?'fertig':'fehlt',(neu?plural(neu,'Eine Festsetzung','Festsetzungen')+(zw?', '+plural(zw,'eine bitte ansehen','bitte ansehen'):', alle eindeutig'):gescheitert||'Keine Festsetzungen gefunden')+(uebersprungen?'; '+uebersprungen+' Seiten Begründung und Gutachten übersprungen':''));if(gescheitert&&neu)melde('Ein Teil ließ sich nicht lesen: '+gescheitert,{schlecht:true,bleibt:true});geaendert();
 }
 // Steht im Text «Baufenster 2» und im Plan heißt eines so, gehören sie zusammen; steht «in jedem Baufenster», gilt es für alle.

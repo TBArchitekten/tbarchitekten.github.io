@@ -34,11 +34,12 @@ async function planSeite(doc,{fortschritt=()=>{},halt=()=>false}={}){
 // Der Maßstab, wenn er auf dem Blatt als Text steht («M 1:500», «1 / 1000»); mehrere verschiedene sagen nichts.
 function massstabAus(t){const l=[...String(t||'').matchAll(/(?:^|[^\d.,])1\s*[:/]\s*(100|200|250|500|1000|1500|2000|2500|5000)(?![\d.,]*\d)/g)].map(m=>Number(m[1]));return new Set(l).size===1?l[0]:0}
 
-/* Übersichtsbögen gescannter Seiten: je Bogen zwölf Seitenköpfe mit ihrer Nummer. Damit ordnet das Office die Seiten ein, bevor es liest. */
+/* Übersichtsbögen gescannter Seiten: je Bogen sieben Seitenköpfe untereinander, mit ihrer Nummer. Damit ordnet das Office die Seiten ein, bevor
+   es liest. Schmal und einspaltig, weil das Modell große Bilder verkleinert: So bleibt eine Kopfzeile von acht Punkt lesbar. */
 async function boegen(doc,seiten,{fortschritt=()=>{},halt=()=>false}={}){
-  const out=[],B=760,H=360,R=34;for(let a=0;a<seiten.length;a+=12){
-    const teil=seiten.slice(a,a+12),c=flaeche(2*B+30,Math.ceil(teil.length/2)*(H+R)+10),g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.font='600 22px sans-serif';
-    for(const [i,k] of teil.entries()){if(halt())return out;const x=10+(i%2)*(B+10),y=Math.floor(i/2)*(H+R)+R,b=await doc.blatt(k),v=b?b[1]/b[0]:1.414,s=await doc.ausschnitt(k,{x:0,y:0,b:1,h:Math.min(1,H/(B*v))},Math.max(B,H));g.fillStyle='#000';g.fillText('Seite '+k,x,y-8);g.drawImage(s,x,y,B,Math.min(H,B*s.height/s.width));g.strokeStyle='#888';g.strokeRect(x+.5,y+.5,B-1,H-1);fortschritt(a+i+1,seiten.length)}
+  const out=[],B=768,H=246,R=26,N=7;for(let a=0;a<seiten.length;a+=N){
+    const teil=seiten.slice(a,a+N),c=flaeche(B,teil.length*(H+R)),g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.font='600 18px sans-serif';
+    for(const [i,k] of teil.entries()){if(halt())return out;const y=i*(H+R)+R,b=await doc.blatt(k),v=b?b[1]/b[0]:1.414,s=await doc.ausschnitt(k,{x:0,y:0,b:1,h:Math.min(1,H/(B*v))},Math.max(B,H));g.fillStyle='#e8e8e8';g.fillRect(0,y-R,B,R);g.fillStyle='#000';g.fillText('Seite '+k,8,y-7);g.drawImage(s,0,y,B,Math.min(H,B*s.height/s.width));fortschritt(a+i+1,seiten.length)}
     out.push({bild:jpeg(c),seiten:teil});
   }
   return out;
