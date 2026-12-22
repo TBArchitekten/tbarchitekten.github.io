@@ -45,7 +45,7 @@ Steht das Gespräch nicht im Terminplan: oben **«Gespräch festhalten»**, den 
 Nach der Besprechung, auf der Baustelle oder gleich nach einem Anruf, auch am Telefon:
 
 1. **Erzählen,** getippt oder diktiert, in der eigenen Sprache. Das Office verteilt es auf die Punkte, schreibt Deutsch und nennt, was neu ist: Aufgaben, Klärungen, Fragen, Entscheidungen. Hat jemand anderes das Protokoll geschrieben, seine Datei hineinziehen (PDF, Word oder E-Mail).
-2. **Durchsehen.** Was so nicht in der Mitschrift steht, nennt «Bitte ansehen». «Ändern» öffnet eine Zeile. Was von Hand geändert ist, bleibt, auch wenn neu verteilt wird. Ein Name oder Tag, den niemand genannt hat, bleibt leer. Kommt eine Entscheidung später als vorgesehen, steht darunter, was sich im Terminplan verschiebt; «Ins Protokoll» übernimmt den Satz.
+2. **Durchsehen.** Was so nicht in der Mitschrift steht, nennt «Bitte ansehen». «Ändern» öffnet eine Zeile. Was von Hand geändert ist, bleibt, auch wenn neu verteilt wird. Ein Name oder Tag, den niemand genannt hat, bleibt leer. Kommt eine Entscheidung später als vorgesehen, steht darunter, was daraus folgt, wenn es sich nicht aufholen lässt; «Ins Protokoll» übernimmt den Satz. Der Terminplan bleibt, wie er freigegeben ist.
 3. **«Festhalten»** schreibt in einem Zug: Entscheidungs-, Klärungs- und Fragenliste, Aufgaben im Planner, den Vorgang im Terminplan. Das Protokoll liegt als PDF im Desktop unter «05 Termine und Protokolle».
 4. Die **Nachricht** ist fertig: was entschieden ist, was wir von ihnen brauchen, was wir übernehmen. Verschickt wird sie im eigenen Programm; am Telefon geht das Protokoll mit «Mit Protokoll teilen» gleich mit.
 

@@ -79,7 +79,7 @@ function rechne(){
 }
 // Was der Terminplan zu einer Entscheidung sagt, je Meilenstein und Tag einmal gerechnet
 const gerechnet=new Map(),einmal=(k,f)=>{if(!gerechnet.has(k))gerechnet.set(k,f());return gerechnet.get(k)},raum=p=>p.code?einmal('r'+p.code,()=>B.spielraum({plaene:c.plaene,code:p.code,planung:PLANUNG})):null;
-const folge=p=>p.code&&p.erg?.bis&&/^(offen|vertagt)$/.test(p.erg.status)?einmal('f'+p.code+p.erg.bis,()=>B.folge({plaene:c.plaene,code:p.code,bis:p.erg.bis,planung:PLANUNG})):'';
+const folge=p=>p.code&&p.erg?.bis&&/^(offen|vertagt)$/.test(p.erg.status)?einmal('f'+p.code+p.erg.bis,()=>B.folge({plaene:c.plaene,code:p.code,bis:p.erg.bis,planung:PLANUNG})):null;
 const haengtAb=()=>b.punkte.filter(p=>p.art==='entscheidung'&&raum(p)?.haengtAb).map(p=>({...raum(p).haengtAb,punkt:p.id})).sort((x,y)=>x.vorher.localeCompare(y.vorher))[0]||null;
 const daten=()=>({...b,haengtAb:haengtAb(),angekuendigt:angekuendigt(),projekt:c.projekt.name,ich:c.ichName,team:team.map(t=>t.name),einwaende:b.optionen.einwaende,zusammenfassung:b.optionen.zusammenfassung});
 const namen=()=>[...new Set([...b.mit.map(p=>p.name),...team.map(t=>t.name),...c.kreis().map(k=>k.name)])];
@@ -110,7 +110,7 @@ const werBis=(w,t)=>[s(w).trim(),t&&'bis '+tag(t)].filter(Boolean).join(' · ');
 // Was schon ein Ergebnis hat, liest sich wie im Protokoll; «Ändern» öffnet die Felder dazu.
 const steht=(nr,titel,text,wb,id,spaeter='',folgt=false)=>'<li class="aw-punkt steht"><span class="aw-nr">'+nr+'</span><div class="aw-punkttext"><b>'+esc(titel)+'</b>'+(text?'<span class="dunkel">'+esc(text)+'</span>':'')+(wb?'<span>'+esc(wb)+'</span>':'')+(spaeter?'<span class="aw-lage warn">'+esc(spaeter)+(folgt?' '+knopf('Ins Protokoll','data-b-folge="'+esc(id)+'"','aw-link'):'')+'</span>':'')+'</div>'+knopf('Ändern','data-b-auf="'+esc(id)+'" aria-label="'+esc(titel)+' ändern"','btn btn-quiet aw-klein')+'</li>',zu=(id,was)=>'<div class="aw-zu">'+knopf('Fertig','data-b-auf=""','btn aw-klein')+knopf(was,id,'btn btn-quiet aw-klein')+'</div>';
 // Kommt es später als vorgesehen: der alte Tag und, hängt es an einem Meilenstein, was es für den Terminplan heißt
-function spaeter(p){const g=p.erg,f=folge(p);return p.bis&&g.bis>p.bis&&p.bis>=b.datum&&/^(offen|vertagt)$/.test(g.status)?['Vorgesehen war der '+tag(p.bis)+'.'+(f&&!s(g.text).includes(f)?' '+f:''),!!f&&!s(g.text).includes(f)]:[]}
+function spaeter(p){const g=p.erg,f=folge(p),da=!f||!!f.protokoll&&s(g.text).includes(f.protokoll);return p.bis&&g.bis>p.bis&&p.bis>=b.datum&&/^(offen|vertagt)$/.test(g.status)?['Vorgesehen war der '+tag(p.bis)+'.'+(da?'':' '+f.text),!da&&!!f.protokoll]:[]}
 function punktHtml(p,nr){
   const g=p.erg;if(g&&schonDa()&&auf!==p.id)return steht(nr,p.titel,B.ergebnisText(p),werBis(g.wer,g.status==='entschieden'||g.status==='vertagt'?'':g.bis),p.id,...spaeter(p));
   const info=[!/^(eigen|termine|rueckmeldung)$/.test(p.art)&&B.NAME[p.art],p.text,p.bis&&(p.bis<heute()?'überfällig seit ':'bis ')+tag(p.bis),(r=>r&&!g&&(r.puffer?'kann '+wahr(r.puffer,'Arbeitstag','Arbeitstage')+' warten':'kein Puffer'))(raum(p))].filter(Boolean).join(' · ');
@@ -263,7 +263,7 @@ root.addEventListener('click',async ev=>{
     else if('bWeitere' in d){weitereAuf=!weitereAuf;male()}
     else if('bOhne' in d){ohneAuf=!ohneAuf;male()}
     else if('bAuf' in d){auf=d.bAuf;male()}
-    else if(d.bFolge){const p=punkt(d.bFolge),f=p&&folge(p);if(f){p.erg={...p.erg,text:[s(p.erg.text).trim().replace(/([^.!?])$/,'$1.'),f].filter(Boolean).join(' '),hand:true};delete p.erg.vonIhnen;geaendert()}}
+    else if(d.bFolge){const p=punkt(d.bFolge),f=p&&folge(p)?.protokoll;if(f){p.erg={...p.erg,text:[s(p.erg.text).trim().replace(/([^.!?])$/,'$1.'),f].filter(Boolean).join(' '),hand:true};delete p.erg.vonIhnen;geaendert()}}
     else if(d.bDazu){b.optionen.dazu=[...new Set([...(b.optionen.dazu||[]),d.bDazu])];b.optionen.weg=(b.optionen.weg||[]).filter(x=>x!==d.bDazu);rechne();geaendert()}
     else if(d.bHeraus){const p=punkt(d.bHeraus);if(p){if(p.art!=='eigen')b.optionen.weg=[...new Set([...(b.optionen.weg||[]),p.id])];b.optionen.dazu=(b.optionen.dazu||[]).filter(x=>x!==p.id);b.punkte=b.punkte.filter(x=>x!==p);rechne();geaendert()}}
     else if(d.bErg){const p=punkt(d.bErg);if(p){p.erg=p.erg?.status===d.bStatus?undefined:{text:'',wer:'',bis:'',option:'',...p.erg,status:d.bStatus,hand:true};if(p.erg)auf=p.id;else{delete p.erg;auf=''}geaendert()}}

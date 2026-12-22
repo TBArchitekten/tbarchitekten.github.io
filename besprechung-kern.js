@@ -71,12 +71,15 @@ function spielraum({plaene=[],code='',planung=null}={}){
   const m=amMeilenstein(plaene,code);if(!m||m.t.status==='Abgeschlossen'||m.t.actualEnd)return null;let n=null;try{const a=planung?.analyze?.(m.state);n=a?.valid?a.byId[m.t.id]?.totalFloatAT??null:null}catch{}
   return n===null?null:{puffer:Math.max(0,n),haengtAb:n>0?null:verschoben(m,1,planung)?.erste||null};
 }
-// Danach: Die Entscheidung kommt erst am Tag «bis». → ein Satz, '' wenn es nichts zu sagen gibt
+/* Danach: Die Entscheidung kommt erst am Tag «bis». Der Terminplan bleibt, wie er freigegeben ist (Edgar Martínez, 22.12.2026: «se trabaja
+   sobre ese terminplan y ya no se mueve»); gesagt wird, was daraus folgt, wenn es sich nicht aufholen lässt.
+   → {text,protokoll}|null; protokoll ist leer, wenn es nur das Büro angeht: Puffer nennt das Office niemandem draußen. */
 function folge({plaene=[],code='',bis='',planung=null}={}){
-  const m=amMeilenstein(plaene,code),von=m&&iso(m.t.end||m.t.start);if(!m||!iso(bis)||bis<=von)return '';let frei;try{frei=planung.calendarOf(m.state)}catch{return ''}
-  const werktag=i=>{const w=new Date(i+'T12:00:00Z').getUTCDay();return w>0&&w<6&&!frei.has(i)};let n=0,i=von;while(i<bis&&n<131){i=plus(i,1);if(werktag(i))n++}while(!werktag(i)){i=plus(i,1);if(werktag(i))n++}if(!n)return '';
-  const r=verschoben(m,n,planung);if(!r)return '';const satz=x=>'Damit verschiebt sich '+zitat(x.name)+' vom '+tag(x.vorher)+' auf den '+tag(x.nachher);
-  return !r.erste?r.ende?'Das ist zugleich das Ende des Terminplans.':'Der Terminplan fängt das auf.':r.ende?satz(r.letzte)+'.':satz(r.erste)+'; das Ende hält.';
+  const m=amMeilenstein(plaene,code),von=m&&iso(m.t.end||m.t.start);if(!m||!iso(bis)||bis<=von)return null;let frei;try{frei=planung.calendarOf(m.state)}catch{return null}
+  const werktag=i=>{const w=new Date(i+'T12:00:00Z').getUTCDay();return w>0&&w<6&&!frei.has(i)};let n=0,i=von;while(i<bis&&n<131){i=plus(i,1);if(werktag(i))n++}while(!werktag(i)){i=plus(i,1);if(werktag(i))n++}if(!n)return null;
+  const r=verschoben(m,n,planung);if(!r)return null;const satz=x=>'Lässt sich das nicht aufholen, kommt '+zitat(x.name)+' am '+tag(x.nachher)+' statt am '+tag(x.vorher),beide=t=>({text:t,protokoll:t});
+  if(r.ende)return beide(r.letzte?satz(r.letzte)+'.':'Lässt sich das nicht aufholen, endet der Terminplan am '+tag(i)+' statt am '+tag(von)+'.');
+  return r.erste?{text:satz(r.erste)+'; das Ende hält.',protokoll:satz(r.erste)+'.'}:{text:'Der Terminplan fängt das auf.',protokoll:''};
 }
 
 /* ---------- Einladung ---------- */
