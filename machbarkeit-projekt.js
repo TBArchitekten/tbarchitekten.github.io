@@ -100,7 +100,7 @@ const LEISTUNGEN=Object.freeze([['1a','Aufgabenstellung klären'],['1b','Ortsbes
 function leistungen(d){
   const m=new Map(),l=(key,stand,satz)=>m.set(key,{stand,satz}),A=d.text||(()=>''),auf=['aufgabe','kostenvorgabe','leitidee'].map(k=>d.angaben?.[k]?.stand==='offen'?'':A(k,wert(d,k))).filter(Boolean),g=geltend(d),u=(d.st.umgebung?.punkte||[]).filter(p=>p.stand!=='fehlt').length,z=ziele(d),v=(d.st.varianten?.length||0)>1?d.st.varianten.length:d.st.ergebnis?.vorschlaege?.length||(d.k?1:0),bef=K.befreiungen(d.p||[]).length,fr=(d.fragen||[]).length;
   l('1a',auf.length?'vorbereitet':'offen',auf.length?'In den Angaben: '+auf.join('; ')+'. Das Raumprogramm bestätigt der Auftraggeber.':'In den Angaben zum Projekt steht noch nichts zu Aufgabe, Budget und Leitidee.');
-  l('1b',d.nachbarn?'vorbereitet':'offen',d.nachbarn?wahr(d.nachbarn,'Ein Nachbarhaus','Nachbarhäuser')+', Gelände und Luftbild liegen vor. Die Begehung bleibt.':'Kataster und Gelände fehlen.');
+  const ortDa=d.nachbarn||d.st.ort?.gelaende;l('1b',ortDa?'vorbereitet':'offen',ortDa?(d.nachbarn?wahr(d.nachbarn,'Ein Nachbarhaus','Nachbarhäuser')+', ':'')+'Gelände und Luftbild liegen vor. Die Begehung bleibt.':'Kataster und Gelände fehlen.');
   l('1c',g.length||u?'vorbereitet':'offen',[g.length?wahr(g.length,'eine Festsetzung','Festsetzungen'):'',u?u+' Punkte zur Umgebung':'',d.fachplaner?.length?d.fachplaner.filter(f=>f.noetig==='ja').length+' Fachplaner mit Grund':''].filter(Boolean).join(', ')+'.');
   if(!g.length&&!u)l('1c','offen','Es fehlen Baurecht und Umgebung.');
   l('1d',d.fachplaner?.length?'vorbereitet':'offen',d.fachplaner?.length?'Fachplaner mit Begründung, als Liste fürs Projekt.':'Welche Fachplaner nötig sind, folgt aus Grundstück und Entwurf.');
