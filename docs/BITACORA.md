@@ -25,7 +25,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
   - **Eine Regel für beide Stellen:** was eine Abgabe ist, sagt `projekt-check-kern.js`. Eine interne Freigabe und was Fachplaner liefern, zählt seitdem nirgends mehr als Abgabe des Büros.
 - Archivos: `wochen.html`, `wochen.js`, `wochen-kern.js`, `wochen-bild.js`, `wochen.css`, `docs/WOCHEN.md` (alle neu), `projektbeginn.html`, `projektbeginn.js`, `projektbeginn.css`, `projekt-check-kern.js` mit Kopie, `app/shell.js`, `app/office-projects.js`, `app/office-werkzeug.js`, `anleitungen.json`, Tests.
 - Base de datos: nichts; die Seite liest nur `office_projects` und `office_terminplan_instances`.
-- Deploy de funciones: `office-projekt-check` (Kopie der Regel) nach dem Merge; beim Schreiben noch nicht. Nachgetragen: #393 ist seit dem 22.12.2026, 14:05 Uhr, auf `main`; `office-projekt-check`, `office-werkzeug-lesen` und `office-wissen-pflege` daraus sind angestoßen.
+- Deploy de funciones: `office-projekt-check` (Kopie der Regel) nach dem Merge; beim Schreiben noch nicht. Nachgetragen: #393 ist seit dem 22.12.2026, 13:45 Uhr, auf `main`; `office-projekt-check`, `office-werkzeug-lesen` und `office-wissen-pflege` daraus sind bereitgestellt.
 - Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (neu `tests/office-wochen.test.mjs`); Browser `office-wochen` (5 Fälle mit erfundenen Projekten, auch iPhone und die Vorschau im Projektbeginn) und `office-projektbeginn` (6). Mit Kopien der echten Terminpläne nur lesend gerechnet: die Zahlen je Woche stimmen, die Betriebsferien erscheinen.
 - Quedó pendiente o sin probar: der Blick mit den echten Projekten im Office.
 - Riesgos o decisiones que necesitan a Gari: ninguno.
