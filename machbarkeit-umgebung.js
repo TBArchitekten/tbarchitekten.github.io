@@ -57,9 +57,10 @@ function nachbarschaft(gebaeude,mitte,boden,umkreis=70){
 // ---------- Alles zusammen ----------
 /* o: {land, umriss (Grundstück in UTM), mitte (UTM), gelaende (Raster in UTM), boden(x,y), gebaeude (mit Umriss), haeuser (eigene, im Plan), regeln, feld}
    melde(punkt) nach jedem fertigen Punkt. Gibt die Liste in fester Reihenfolge. */
+/* o.nurHier: nur die eigene Rechnung aus Gelände und Nachbarhäusern, ohne die Dienste noch einmal zu fragen. */
 async function pruefe(o,melde=()=>{}){
   const p=o.umriss,pr=probe(p),BW=o.land==='BW',BY=o.land==='BY',out=new Map(),setze=x=>{out.set(x.key,x);melde(x)},frage=async(key,titel,quelle,f)=>{try{setze({key,titel,quelle,...await f()})}catch(e){console.warn('Umgebung',key,e?.message||e);setze({key,titel,quelle,stand:'fehlt',satz:'Der Dienst hat gerade nicht geantwortet.'})}};
-  const fern=[];
+  const fern=[];if(o.nurHier){eigene();return REIHE.map(k=>out.get(k)).filter(Boolean)}
   if(BW||BY)fern.push(frage('hochwasser','Hochwasser',BW?'Hochwassergefahrenkarten Baden-Württemberg, LUBW':'Hochwassergefahrenflächen und Überschwemmungsgebiete, LfU Bayern',async()=>{
     let hq100,extrem,fest;if(BW){const [a,b,c]=await Promise.all([lubw('wms/UIS_0100000026600003',0,p,'OBJECTID'),lubw('wms/UIS_0100000026600004',0,p,'OBJECTID'),lubw('wms/UIS_0100000003900001',0,p,'OBJECTID').catch(()=>[])]);hq100=a.length;extrem=b.length;fest=c.length}
     else{const je=await Promise.all(['hwgf_hq100','hwgf_hqextrem','festsetzung,sicherung'].map(l=>wms(LFU+'wasser/ueberschwemmungsgebiete',l,pr).then(t=>t.some(x=>esriText(x).length))));[hq100,extrem,fest]=je}
@@ -84,6 +85,9 @@ async function pruefe(o,melde=()=>{}){
     const m=Math.max(str||0,bahn||0),werte=[['Hauptverkehrsstraßen',str?'ab '+str+' dB(A)':'nicht betroffen'],['Schiene',bahn===null?'nicht abgefragt':bahn?'ab '+bahn+' dB(A)':'nicht betroffen']];
     return m>=65?{stand:'achtung',satz:'Laut: '+m+' dB(A) über den Tag gemittelt. Schlafräume zur ruhigen Seite, Schallschutznachweis mit hohem Außenlärmpegel.',werte}:m>=55?{stand:'info',satz:'Hörbar: etwa '+m+' dB(A) über den Tag gemittelt. Schlafräume möglichst zur ruhigen Seite legen.',werte}:{stand:'ruhig',satz:'Keine kartierte Hauptstraße oder Bahnstrecke in Hörweite. Gemeindestraßen sind nicht kartiert.',werte}}));
   // Eigene Rechnung: sofort da.
+  eigene();
+  await Promise.all(fern);return REIHE.map(k=>out.get(k)).filter(Boolean);
+  function eigene(){
   if(o.gelaende){
     const w=wasser(o.gelaende),r=raster(p),hs=(o.haeuser||[]).map(h=>raster(K.ecken(h)).map(q=>[q[0]+(o.versatz?.[0]||0),q[1]+(o.versatz?.[1]||0)])),wo=hs.length?hs.flat():r,tief=Math.max(...wo.map(q=>w.tiefe(...q))),zu=Math.max(...wo.map(q=>w.zulauf(...q))),tg=Math.max(...r.map(q=>w.tiefe(...q)));
     const hoch=r.map(q=>o.boden(...q)),dh=Math.max(...hoch)-Math.min(...hoch),weite=Math.sqrt(K.flaeche(p))||1,steil=dh/weite*100;
@@ -91,7 +95,7 @@ async function pruefe(o,melde=()=>{}){
     setze({key:'hang',titel:'Gelände',quelle:'Geländemodell DGM5, basemap.de',stand:steil>15?'achtung':steil>6?'info':'ruhig',satz:steil>15?'Steiles Grundstück: '+de(dh,1)+' m Höhenunterschied. Geschoss in den Hang, Aushub und Stützwände früh rechnen.':steil>6?'Das Grundstück fällt um '+de(dh,1)+' m. Ein Gartengeschoss zum Tal kann zusätzliche Fläche bringen.':'Fast eben: '+de(dh,1)+' m Höhenunterschied.',werte:[['Höchster Punkt',de(Math.max(...hoch),1)+' m ü. NN'],['Tiefster Punkt',de(Math.min(...hoch),1)+' m ü. NN'],['Mittleres Gefälle',de(steil,0)+' %']]});
   }
   if(o.gebaeude?.length&&o.boden){const n=nachbarschaft(o.gebaeude,o.mitte,o.boden),h=(o.haeuser||[]).map(x=>K.first(x)-o.boden(x.x+(o.versatz?.[0]||0),x.y+(o.versatz?.[1]||0))),m=h.length?Math.max(...h):null;if(n.n>2)setze({key:'nachbarn',titel:'Nachbarschaft',quelle:'Amtliches 3D-Gebäudemodell LoD2',stand:m!==null&&m>n.first.max+.5?'achtung':'ruhig',satz:n.n+' Häuser im Umkreis von 70 m, im Mittel '+de(n.first.mitte,1)+' m hoch, neun von zehn unter '+de(n.first.hoch,1)+' m.'+(m!==null?m>n.first.max+.5?' Der Entwurf wäre mit '+de(m,1)+' m das höchste Haus.':' Der Entwurf ist '+de(m,1)+' m hoch.':''),werte:[['First im Mittel',de(n.first.mitte,1)+' m'],['Traufe im Mittel',de(n.traufe.mitte,1)+' m'],['Grundfläche im Mittel',de(n.grund.mitte)+' m²']],zahlen:n})}
-  await Promise.all(fern);return REIHE.map(k=>out.get(k)).filter(Boolean);
+  }
 }
 const REIHE=['hochwasser','starkregen','hang','boden','laerm','schutz','denkmal','nachbarn'];
 // Das Blatt der Bodenübersichtskarte, in dem ein Punkt liegt: Blattschnitt der TÜK200, 1°20' breit und 48' hoch; Nummern wie im Dienst.

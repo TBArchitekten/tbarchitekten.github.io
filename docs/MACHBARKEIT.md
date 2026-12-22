@@ -1,6 +1,6 @@
 # Machbarkeit
 
-Was passt auf dieses Grundstück, was kostet es, wann ist es fertig? Adresse eingeben, Bebauungsplan dazulegen, falls es einen gibt, **Los**. Nach ein bis zwei Minuten steht alles da. Danach korrigieren Sie nur, was Sie besser wissen.
+Was passt auf dieses Grundstück, was kostet es, wann ist es fertig? Adresse eingeben, Bebauungsplan dazulegen, falls es einen gibt, **Los**. Ein erstes Haus steht da, sobald die Planzeichnung gelesen ist; nach ein bis zwei Minuten ist alles fertig. Danach korrigieren Sie nur, was Sie besser wissen.
 
 Öffnen: im Projekt über «+» den Reiter **Machbarkeit** aufnehmen, oder Werkzeuge → **Machbarkeit** und das Projekt wählen. Ein Projekt kann mehrere Studien haben.
 
@@ -40,7 +40,9 @@ Oben umschalten: **Modell**, **Plan**, **Schnitt**. Im Modell dazu Luftbild, erl
 
 **Fehlt noch:** Verweist der Plan auf eine Unterlage, die nicht dabei ist, etwa örtliche Bauvorschriften, steht das da. Liegt sie schon beim Projekt, reicht ein Klick.
 
-Darunter alle Festsetzungen nach Themen, jede als **erlaubt**, **Pflicht**, **Grenze** oder **nicht erlaubt**. Bei Grenzen steht der Wert des Entwurfs daneben. «Stelle ansehen» öffnet die Seite der Unterlage.
+Darunter alle Festsetzungen nach Themen, jede als **erlaubt**, **Pflicht**, **Grenze** oder **Verbot**. Lange Themen sind nach Gegenstand geordnet, etwa Gaupen, Balkone, Einfriedungen; ein Klick öffnet die Gruppe. «Stelle ansehen» öffnet die Seite der Unterlage.
+
+**Stellplätze:** Verlangt der Plan eine Zahl je Wohnung, steht beim Entwurf, wie viele nötig sind: nach der Größe der Wohnungen, je Haus aufgerundet.
 
 Ist etwas falsch, tippen Sie die Zeile an und ändern den Wert; «Entfernen» nimmt sie heraus, «Zurückholen» holt sie wieder. Alles rechnet neu. Eine Fläche über einer niedrigeren Zone steht als Befreiung da.
 
@@ -73,7 +75,7 @@ Starkregen, Gelände, Nachbarschaft und Sonne rechnet das Office selbst aus Gel�
 
 **DXF** und **IFC für Archicad:** Geschosse und Volumen, Grundstück und Umgebung, in amtlichen Koordinaten.
 
-«Fläche in die Angaben zum Projekt» trägt Fläche und Wohnungen im Projekt ein, als angenommen. Der Assistent kennt die jüngste Studie.
+«Fläche in die Angaben zum Projekt» trägt Fläche und Wohnungen im Projekt ein, als angenommen. Der Assistent kennt die jüngste Studie und findet darin auch einzelne Vorschriften, etwa zu Gaupen.
 
 ## Woher die Daten kommen
 
