@@ -29,7 +29,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Quedó pendiente o sin probar: mit der echten KI und einer echten E-Mail.
 - Riesgos o decisiones que necesitan a Gari: ninguno. Der Text einer E-Mail geht nur dann an OpenAI, wenn jemand «Auswerten» wählt.
 - Nachtrag: #411 ist seit 22:58 in main und veröffentlicht. Die Migration `20261222234500_office_besprechungen` ist angewendet (um 22:58) und in einer zurückgerollten Transaktion mit Leitung, Team und einer fremden Person geprüft; `office-besprechung-ai`, `office-werkzeug-lesen` und `office-projekt-check` sind seit 22:59 im Betrieb. Ein echtes Gespräch hat dort noch niemand festgehalten.
-- PR: (siehe Merge)
+- PR: #412
 
 ---
 
