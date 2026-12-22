@@ -148,8 +148,8 @@ function pruefe(daten,m={}){
     const f1=terminVon(x.erwartet01);
     if(f1&&!iso(x.eingang01)&&f1<heute){const l=erwartet.get(f1)||[];l.push(z);erwartet.set(f1,l)}
   }
-  for(const [f,l] of [...erwartet].slice(-1))out.push({schluessel:'eingang:'+f+':'+l.map(z=>z.id).sort().join(',').slice(0,100),art:'frage',titel:'Sind die Beiträge der Fachplaner zum '+d(f)+' da?',text:aufzaehlen(l.map(z=>s(z.daten.disziplin)),6)+' '+(l.length===1?'steht':'stehen')+' in der Liste «Eingang» noch ohne Datum.',
-    warum:'Ohne ihre Beiträge arbeitet der Entwurf mit Annahmen.',gewicht:70,faellig:f,bezug:{liste:'eingang',zeilen:l.map(z=>z.id)},antworten:[['oeffnen','In der Liste öffnen']]});
+  for(const [f,l] of [...erwartet].slice(-1))out.push({schluessel:'eingang:'+f+':'+l.map(z=>z.id).sort().join(',').slice(0,100),art:'frage',titel:'Sind die Beiträge der Fachplaner zum '+d(f)+' da?',text:aufzaehlen(l.map(z=>s(z.daten.disziplin)),6)+' '+(l.length===1?'steht':'stehen')+' in der Liste «Eingang» noch ohne Datum. Was da ist, im Austausch eintragen; was fehlt, dort nachfragen.',
+    warum:'Ohne ihre Beiträge arbeitet der Entwurf mit Annahmen.',gewicht:70,faellig:f,bezug:{liste:'eingang',zeilen:l.map(z=>z.id)},antworten:[['austausch','Zum Austausch']]});
   // Kosten gegen Vorgabe, nur bei gleicher Basis
   const v=angaben.kostenvorgabe?.wert,k=daten.kosten;
   if(Number(v?.betrag)>0&&v.basis&&Number(k?.summe)>0){

@@ -40,14 +40,15 @@ function muss(res, was) {
 // Steht beim Terminplan dabei, weil jede Planung davon ausgeht. Fehlt eine Tabelle oder das Recht, fehlt nur dieser Teil.
 export async function projektStand(sb, projekt, { suche = '' } = {}) {
   const lies = async q => { try { const r = await q; return r?.error ? [] : [].concat(r?.data ?? []); } catch { return []; } };
-  const [an, fr, li, pr, nb, mb, au] = await Promise.all([
+  const [an, fr, li, pr, nb, mb, au, ei] = await Promise.all([
     lies(sb.from('office_projekt_angaben').select('schluessel,wert,stand,fundstelle').eq('project_id', projekt).limit(40)),
     lies(sb.from('office_projekt_fragen').select('titel,text,warum,gewicht,faellig').eq('project_id', projekt).eq('status', 'offen').order('gewicht', { ascending: false }).limit(8)),
     lies(sb.from('office_leitideen').select('satz,saetze').eq('project_id', projekt).limit(1)),
     lies(sb.from('office_leitidee_pruefungen').select('anlass,antworten,created_at').eq('project_id', projekt).order('created_at', { ascending: false }).limit(1)),
     lies(sb.from('office_leitidee_eintraege').select('art,titel,text,quelle').eq('project_id', projekt).eq('archiviert', false).order('created_at', { ascending: false }).limit(12)),
     lies(sb.from('office_machbarkeiten').select('titel,state,updated_at').eq('project_id', projekt).eq('archiviert', false).order('updated_at', { ascending: false }).limit(1)),
-    lies(sb.from('office_ausgaben').select(AUSGABE).eq('project_id', projekt).order('created_at', { ascending: false }).limit(40))
+    lies(sb.from('office_ausgaben').select(AUSGABE).eq('project_id', projekt).order('created_at', { ascending: false }).limit(40)),
+    lies(sb.from('office_eingaenge').select(EINGANG).eq('project_id', projekt).order('datum', { ascending: false }).limit(40))
   ]);
   return kompakt({
     angaben: Object.fromEntries(an.filter(a => a.stand !== 'offen').map(a => [a.schluessel, kompakt({ ...a.wert, stand: a.stand === 'angenommen' ? 'angenommen' : '', fundstelle: s(a.fundstelle, 160) })])),
@@ -56,7 +57,7 @@ export async function projektStand(sb, projekt, { suche = '' } = {}) {
       zuletzt_geprueft: pr[0] ? kompakt({ am: tag(pr[0].created_at), anlass: s(pr[0].anlass, 160), antworten: (pr[0].antworten || []).map(a => s([a?.text, { ja: 'ist da', schwaecher: 'ist schwächer geworden', nein: 'ist nicht mehr da' }[a?.ist], a?.notiz].filter(Boolean).join(' · '), 500)) }) : null,
       notizbuch: nb.map(e => kompakt({ art: s(e.art, 12), titel: s(e.titel, 160), text: s(e.text, 400), quelle: s(e.quelle, 160) })) }) : null,
     machbarkeit: mb[0] ? machbarkeitKurz(mb[0], { suche }) : null,
-    austausch: au.length ? ausgabenStand(au, { grenze: 3 }) : null
+    austausch: au.length || ei.length ? { ...(au.length ? ausgabenStand(au, { grenze: 3 }) : {}), ...(ei.length ? eingaengeStand(ei, { grenze: 4 }) : {}) } : null
   });
 }
 // Was hinausging (Austausch, 22.12.2026): die letzten Ausgaben mit Empfängern und Index je Plan, was in Vorbereitung ist, und wer noch
@@ -77,6 +78,20 @@ export function ausgabenStand(rows, { suche = '', grenze = 10 } = {}) {
       plaene: i < 2 ? liste(a.inhalt?.plaene).slice(0, 40).map(plan) : [], unterlagen: liste(a.inhalt?.unterlagen).slice(0, 8).map(u => s(u.titel || u.name, 120)) })),
     in_vorbereitung: alle.filter(a => a?.status && a.status !== 'ausgegeben').slice(0, 6).map(a => kompakt({ titel: s(a.titel, 160), stand: a.status === 'vorgelegt' ? 'liegt der Projektleitung vor' : 'Entwurf', plaene_anzahl: liste(a.inhalt?.plaene).length || null })),
     haben_aeltere_plaene: [...hat].map(([name, m]) => ({ name, plaene: [...m].filter(([k, p]) => gueltig.get(k) !== p.index).slice(0, 20).map(([k, p]) => p.titel + ': hat ' + (p.index || 'keinen Index') + ', ausgegeben ist ' + (gueltig.get(k) || 'ohne Index')) })).filter(x => x.plaene.length).slice(0, 12)
+  });
+}
+// Was ankam (Austausch, 22.12.2026): je Eingang von wem, welche Pläne mit Index, was fehlt und auf welchem unserer Stände gezeichnet
+// ist. Die E-Mail selbst nur mit einem Suchwort, das in ihr vorkommt.
+const EINGANG = 'titel,datum,status,disziplin,stand,von,inhalt,eingetragen_am';
+export function eingaengeStand(rows, { suche = '', grenze = 10 } = {}) {
+  const liste = x => Array.isArray(x) ? x : [], ws = woerter(suche), alle = liste(rows), da = alle.filter(e => e?.status === 'eingegangen').sort((a, b) => s(b.datum, 10).localeCompare(s(a.datum, 10)) || s(b.eingetragen_am, 40).localeCompare(s(a.eingetragen_am, 40)));
+  const plan = p => s([p.nummer, p.titel, p.index && 'Index ' + p.index, p.notiz && '(' + p.notiz + ')'].filter(Boolean).join(' '), 260), von = e => s([e.von?.buero, e.von?.name].filter(Boolean).join(', '), 160);
+  const passt = ws.length ? da.filter(e => trifft([e.titel, von(e), e.inhalt?.mail?.betreff, e.inhalt?.mail?.text, ...liste(e.inhalt?.plaene).flatMap(p => [p.nummer, p.titel]), ...liste(e.inhalt?.unterlagen).map(u => u.titel || u.name)].join(' '), ws)) : da;
+  const alt = p => p?.grund?.stand === 'ueberholt' ? s(p.titel, 120) + ': gezeichnet auf ' + s(p.grund.titel, 120) + ' ' + s(p.grund.auf?.index || tag(p.grund.auf?.datum), 12) + ', gültig war ' + s(p.grund.gueltig?.index || tag(p.grund.gueltig?.datum), 12) : '';
+  return kompakt({
+    eingegangen: (passt.length ? passt : da).slice(0, grenze).map((e, i) => kompakt({ am: tag(e.datum), titel: s(e.titel, 160), von: von(e), betreff: s(e.inhalt?.mail?.betreff, 200), plaene_anzahl: liste(e.inhalt?.plaene).length || null, plaene: i < 3 ? liste(e.inhalt?.plaene).slice(0, 40).map(plan) : [],
+      unterlagen: liste(e.inhalt?.unterlagen).slice(0, 8).map(u => s(u.titel || u.name, 120)), fehlt: liste(e.inhalt?.fehlt).map(f => s(f, 160)).slice(0, 12), auf_ueberholtem_stand: liste(e.inhalt?.plaene).map(alt).filter(Boolean).slice(0, 20), nachricht: passt.length && passt.length < da.length ? s(e.inhalt?.mail?.text, 1800) : '' })),
+    noch_nicht_eingetragen: alle.filter(e => e?.status && e.status !== 'eingegangen').slice(0, 6).map(e => kompakt({ titel: s(e.titel, 160), am: tag(e.datum), plaene_anzahl: liste(e.inhalt?.plaene).length || null }))
   });
 }
 // Die jüngste Machbarkeit: der Ort, was festgesetzt ist (Gelesenes zählt, Entferntes nicht), was in der Umgebung auffällt, und die
@@ -346,8 +361,8 @@ export async function werkzeugLesen(sb, a = {}, deps = {}) {
 
   if (werkzeug === 'pages') {
     const seite = muss(await sb.from('office_pages_seiten').select('titel,ort,phase,bereiche,terminplan_id,updated_at').eq('project_id', P.id).maybeSingle(), 'pages');
-    // Was ausgegeben ist, gehört dazu, auch ohne Seite. Fehlt die Tabelle, fehlt nur dieser Teil.
-    const ar = await sb.from('office_ausgaben').select(AUSGABE).eq('project_id', P.id).order('created_at', { ascending: false }).limit(80), austausch = ar && !ar.error && ar.data?.length ? { austausch: ausgabenStand(ar.data, { suche: a?.suche }) } : {};
+    // Was ausgegeben und was angekommen ist, gehört dazu, auch ohne Seite. Fehlt die Tabelle, fehlt nur dieser Teil.
+    const ar = await sb.from('office_ausgaben').select(AUSGABE).eq('project_id', P.id).order('created_at', { ascending: false }).limit(80), er = await sb.from('office_eingaenge').select(EINGANG).eq('project_id', P.id).order('datum', { ascending: false }).limit(80), raus = ar && !ar.error && ar.data?.length ? ausgabenStand(ar.data, { suche: a?.suche }) : null, rein = er && !er.error && er.data?.length ? eingaengeStand(er.data, { suche: a?.suche }) : null, austausch = raus || rein ? { austausch: { ...raus, ...rein } } : {};
     if (!seite) return { ...kopf, status: 'keine_pages', guidance: 'This project has no Pages yet, or the member is not in the project team.', ...austausch };
     const [staende, kosten, verlauf, medien, plaene, wahlen] = await Promise.all([
       sb.from('office_pages_staende').select('titel,art,datum,phase,fuer_bauherr,fuer_fachplanung,veroeffentlicht').eq('project_id', P.id).order('datum', { ascending: false }).limit(30),

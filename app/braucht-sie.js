@@ -95,7 +95,8 @@ function binden(root,ctx){
     if(w==='frei')return frei('Antwort','Was ist der Stand?');
     if(w==='kosten'){ctx.oeffneKosten?.(x.bezug?.kosten||null);return}
     if(w==='oeffnen'){if(x.bezug?.terminplan)ctx.oeffnePlan(x.bezug.terminplan);else if(x.bezug?.liste)ctx.oeffneListe(x.bezug.liste,x.bezug.zeile);return}
-    // Austausch: die vorbereitete Ausgabe oder die, die der Terminplan als Nächstes verlangt.
+    // Austausch: was kommen soll (die Übersicht), die vorbereitete Ausgabe oder die, die der Terminplan als Nächstes verlangt.
+    if(w==='austausch'){ctx.oeffneAustausch?.();return}
     if(w==='ausgabe'){ctx.oeffneAustausch?.(x.bezug?.ausgabe?{ausgabe:x.bezug.ausgabe}:{vorgang:x.bezug?.vorgang});return}
     if(w==='leitidee'){ctx.oeffneLeitidee?.(x.bezug?.vorgang?{plan:x.bezug.terminplan,vorgang:x.bezug.vorgang}:null);return}
     if(w==='stand'){const p=ctx.plaene.find(p=>p.id===x.bezug.terminplan);if(p)window.TBA_PLANNER_BIBLIOTHEK.standNachtragen({plan:p,ids:x.bezug.vorgaenge,status:ctx.meldung,fertig:ctx.nachher});return}

@@ -1073,10 +1073,10 @@ const WORK_TOOLS={
   src:pid=>{const p={projekt:pid};if(listenAblauf){p.ablauf=listenAblauf;listenAblauf=null}
    else if(listenZiel&&/^[a-z]{3,30}$/.test(listenZiel.liste)){p.liste=listenZiel.liste;if(/^[0-9a-f-]{36}$/i.test(listenZiel.zeile||''))p.zeile=listenZiel.zeile}
    listenZiel=null;return '../projektdokumente.html?'+new URLSearchParams(p)}},
- // Austausch (Edgar Martínez, 22.12.2026: «Entregar, recibir, reunirse»): was das Büro verlässt, eine Seite je Projekt. Aus
+ // Austausch (Edgar Martínez, 22.12.2026: «Entregar, recibir, reunirse»): was das Büro verlässt und was ankommt, eine Seite je Projekt. Aus
  // «Braucht Sie», den Listen und Pages öffnet sie gleich bei der gemeinten Ausgabe (austauschZiel, einmal).
  austausch:{page:'../austausch.html',name:'Austausch',single:true,
-  src:pid=>{const p={projekt:pid};for(const k of ['ausgabe','zeile','vorgang'])if(/^[\w-]{1,60}$/.test(austauschZiel?.[k]||''))p[k]=austauschZiel[k];austauschZiel=null;return '../austausch.html?'+new URLSearchParams(p)}},
+  src:pid=>{const p={projekt:pid};for(const k of ['ausgabe','eingang','zeile','vorgang'])if(/^[\w-]{1,60}$/.test(austauschZiel?.[k]||''))p[k]=austauschZiel[k];austauschZiel=null;return '../austausch.html?'+new URLSearchParams(p)}},
  mustermappe:{page:'../projektdokumente.html',name:'Mustermappe',idParam:'vorlage',load:loadMustermappen,
   none:'Für dieses Projekt gibt es noch keine Mustermappe.',create:'Mustermappe anlegen',add:'Neue Mustermappe',
   src:(pid,id,neu)=>'../projektdokumente.html?'+new URLSearchParams(neu?{projekt:pid,werkzeug:'mustermappe',neu:'1'}:{projekt:pid,vorlage:id})},
