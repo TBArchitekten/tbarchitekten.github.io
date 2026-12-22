@@ -36,6 +36,14 @@ async function blaetter(datei,jeBlatt,{kennungen=[],hoechstens=60}={}){
   const pdf=await oeffne(datei);
   try{for(let k=1;k<=Math.min(pdf.seiten,hoechstens);k++){const t=await pdf.texte(k);if(await jeBlatt({seite:k,seiten:pdf.seiten,...t,kopf:K.lesen({...t,datei:datei.name,kennungen,fremd:true}),raeume:K.raeume(t.texte).slice(0,80),bild:()=>pdf.bild(k,2800)})===false)break}return pdf.seiten}finally{pdf.schliesse()}
 }
+/* Der Text eines Schriftstücks: PDF, Word, E-Mail (.msg, .eml) oder Text; '' bei einem Scan. Alles auf dem eigenen Rechner. */
+async function text(datei,{hoechstens=60000}={}){
+  const P=window.TBA_POST,B=window.TBA_BESPRECHUNG,n=s(datei.name).toLowerCase(),b=new Uint8Array(await datei.arrayBuffer()),als=x=>new TextDecoder().decode(x);
+  if(/\.pdf$/.test(n)){const pdf=await oeffne(datei),l=[];try{for(let k=1,z=0;k<=pdf.seiten&&z<hoechstens;k++){const t=B.zeilenAus((await pdf.texte(k)).texte);l.push(...t);z+=t.join(' ').length}}finally{pdf.schliesse()}return l.join('\n').slice(0,hoechstens)}
+  if(/\.docx$/.test(n)){const x=(await P.zip(b)).find(q=>q.name==='word/document.xml');if(!x)throw Error('kein Word-Dokument');return B.wordText(als(x.bytes)).slice(0,hoechstens)}
+  const a=P.art(datei.name,b);if(a==='msg'||a==='eml'){const m=a==='msg'?P.msg(b):P.eml(b);return [m.betreff,[m.von?.name||m.von?.email,m.datum&&m.datum.split('-').reverse().join('.')].filter(Boolean).join(', '),'',m.text].join('\n').trim().slice(0,hoechstens)}
+  if(/\.(txt|md)$/.test(n))return als(b).slice(0,hoechstens);throw Error('Format unbekannt');
+}
 // Das Blatt in Graustufen, breite Punkte breit: für plan-lage.js
 function inGrau(bild,breite){const c=leinwand(breite,bild.height*breite/bild.width),g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(bild,0,0,c.width,c.height);return {g:alsGrau(c),w:c.width,h:c.height}}
 async function vorschau(c){return [await jpeg(c,.84),await jpeg(kleiner(c,720),.78)]}
@@ -95,5 +103,5 @@ async function paket(dateien){
   return new Blob([X.zip(l)],{type:'application/zip'});
 }
 function herunter(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
-window.TBA_AUSTAUSCH_DATEIEN={oeffne,lies,blaetter,inGrau,leinwand,vorschau,vergleiche,ueberlagert,ordner,hatOrdner,ablegen,vorschauAblegen,entfernen,laden,adressen,paket,herunter,sicher,kleiner};
+window.TBA_AUSTAUSCH_DATEIEN={oeffne,lies,blaetter,text,inGrau,leinwand,vorschau,vergleiche,ueberlagert,ordner,hatOrdner,ablegen,vorschauAblegen,entfernen,laden,adressen,paket,herunter,sicher,kleiner};
 })();

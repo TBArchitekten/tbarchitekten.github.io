@@ -34,6 +34,10 @@ entrypoint = "./functions/office-dokumente-ai/index.ts"
 verify_jwt = true
 entrypoint = "./functions/office-machbarkeit-ai/index.ts"
 
+[functions.office-besprechung-ai]
+verify_jwt = true
+entrypoint = "./functions/office-besprechung-ai/index.ts"
+
 [functions.office-amtsdaten]
 verify_jwt = true
 entrypoint = "./functions/office-amtsdaten/index.ts"

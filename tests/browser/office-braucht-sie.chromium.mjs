@@ -87,6 +87,16 @@ test('Ein Termin ist vorbei: «Ja, am …» trägt den Ist-Termin in den Terminp
   }finally{await ctx.close()}
 });
 
+test('Nach der Präsentation: «Festhalten, was war» öffnet das Gespräch im Reiter Austausch, «Besprechung nachbereiten» ein neues',async()=>{
+  const pl=plan('LPH2',{zieltermin:'2027-03-12'});for(const t of pl.state.tasks)if(t.end<'2027-02-11')Object.assign(t,{status:'Abgeschlossen',progress:100});
+  const {ctx,page,fehler}=await panorama(db0({office_terminplan_instances:[pl]}),'2027-02-15'),adresse=()=>page.waitForFunction(()=>document.querySelector('#workToolHost [data-work-tool-pane="austausch"] iframe')?.getAttribute('src')||false,null,{polling:50}).then(h=>h.jsonValue());
+  try{
+    const k=page.locator('[data-bs$=":m03"]');await k.waitFor();assert.deepEqual(await k.locator('[data-bs-antwort]').allInnerTexts().then(l=>l.slice(0,4)),['Festhalten, was war','Ja, am 11.02.2027','An einem anderen Tag …','Noch nicht']);
+    await k.locator('[data-bs-antwort="gespraech"]').click();assert.match(await adresse(),/austausch\.html\?projekt=[^&]+&gespraech=m03$/);const f=page.frameLocator('#workToolHost [data-work-tool-pane="austausch"] iframe');await f.locator('[data-b-notizen]').waitFor();assert.equal(await f.locator('[data-b-titel]').inputValue(),'Zwischenpräsentation');
+    await page.evaluate(()=>document.querySelector('[data-work-view="overview"]').click());await page.locator('[data-work-gespraech]').click();await page.waitForFunction(()=>/gespraech=neu$/.test(document.querySelector('#workToolHost [data-work-tool-pane="austausch"] iframe')?.getAttribute('src')||''));await f.locator('[data-b-notizen]').waitFor();assert.equal(await f.locator('[data-b-titel]').inputValue(),'Gespräch');
+    assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+});
 test('Ein laufender Terminplan ohne Stand: eine Frage, ein Dialog, alles in einem Zug',async()=>{
   const {ctx,page,fehler,foto,db}=await panorama(db0({office_terminplan_instances:[plan('LPH5')]}),'2027-03-15');
   try{

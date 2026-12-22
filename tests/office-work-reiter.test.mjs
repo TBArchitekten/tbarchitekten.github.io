@@ -32,7 +32,7 @@ test('Reiter: Terminplan und Kostenberechnung sind Ansichten von Work, mit eigen
   assert.match(work,/listen:\{page:'\.\.\/projektdokumente\.html',name:'Listen',single:true,/);
   assert.match(work,/if\(listenAblauf\)\{p\.ablauf=listenAblauf;listenAblauf=null\}\n   else if\(listenZiel&&/);
   assert.match(work,/listenZiel=null;return '\.\.\/projektdokumente\.html\?'\+new URLSearchParams\(p\)/);
-  assert.match(work,/data-work-open-tool="listen" data-work-tool-ablauf="besprechung"/);
+  assert.match(work,/data-work-open-tool="listen" data-work-tool-ablauf="phasenwechsel"/);assert.match(work,/austausch\.html\?'\+esc\(new URLSearchParams\(\{projekt:project\.id,gespraech:'neu'\}\)\.toString\(\)\)\+'" data-work-gespraech="neu"/,'die Besprechung beginnt im Austausch');
   assert.doesNotMatch(work,/cockpit-ablauf"[^>]*target="_blank"/);
   assert.match(work,/void Promise\.all\(offen\.map\(f=>flushToolFrame\(f\)\.then\(\(\)=>f\.remove\(\)\)\)\)/);
   const pd=read('projektdokumente.js');
@@ -49,7 +49,7 @@ test('Reiter: Terminplan und Kostenberechnung sind Ansichten von Work, mit eigen
   assert.match(projects,/if\(typeof onCreated==='function'\)\{window\.ISABELLA_APP\?\.closeModal\?\.\(\);onCreated\(data\.id\);return\}/);
   // Nur eine Kostenberechnung «anlegen» im Rahmen; abgebrochen meldet die Seite selbst.
   assert.match(work,/e\.origin!==location\.origin\|\|e\.data\?\.tbaOfficeTool!=='abgebrochen'/);
-  for(const v of ['work.js?v=office102','shell.js?v=office93','office-projects.js?v=office84','work-polish.css?v=9','work-buckets.css?v=5'])
+  for(const v of ['work.js?v=office103','shell.js?v=office93','office-projects.js?v=office84','work-polish.css?v=9','work-buckets.css?v=5'])
     assert.ok(index.includes(v),'Version fehlt: '+v);
 });
 

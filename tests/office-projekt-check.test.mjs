@@ -75,7 +75,7 @@ test('Festlegen: Fassung mit Basisplan; eine Terminänderung ist gesperrt, Stand
 // ---------- Server ----------
 function datenbank(db){const window={__db0:db},c=vm.createContext({window,setTimeout,Date,JSON,Set,Math,String,Object,Promise,console});vm.runInContext(read('tests/browser/fixtures/fake-supabase-db.js'),c);return {sb:window.supabase.createClient(),db:window.__db}}
 const P1={id:'p1',number:'2701',name:'Haus am Hang',status:'aktiv'},P2={id:'p2',number:'2702',name:'Hof am See',status:'aktiv'};
-const grund=(o={})=>({office_projects:[P1,P2],office_terminplan_templates:vorlagen.map(t=>({...t,is_active:true})),office_terminplan_instances:[{...plan('LPH2'),project_id:'p1'}],isabella_tasks:[],office_projektdokumente:[],office_projektdokument_zeilen:[],office_projekt_angaben:[],office_projekt_fragen:[],office_abgleich_hinweise:[],office_leitideen:[],office_leitidee_pruefungen:[],
+const grund=(o={})=>({office_projects:[P1,P2],office_terminplan_templates:vorlagen.map(t=>({...t,is_active:true})),office_terminplan_instances:[{...plan('LPH2'),project_id:'p1'}],isabella_tasks:[],office_projektdokumente:[],office_projektdokument_zeilen:[],office_projekt_angaben:[],office_projekt_fragen:[],office_abgleich_hinweise:[],office_leitideen:[],office_leitidee_pruefungen:[],office_besprechungen:[],
   office_muster_erkenntnisse:[],office_wissen_beitraege:[],minds_work_source_segments:[],minds_work_files:[{id:'f1',name:'Vertrag.pdf'},{id:'f2',name:'Angebot Elektro.pdf'}],minds_work_source_text_receipts:[],...o});
 const lauf=(d,rufe,o={})=>S.checkLauf({sb:d.sb,C,A,planung,rufe,heute:'2027-01-20',jetzt:'2027-01-20T04:10:00Z',...o.c},o);
 

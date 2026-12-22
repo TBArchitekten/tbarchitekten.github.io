@@ -718,9 +718,9 @@ function renderUebersicht(){
     aktionen:projektwahl+'<a class="btn" href="./projektstart.html">Muster ansehen</a>'});
   const html='<div class="pd-wrap'+(IM_REITER?' pd-im-reiter':'')+'">'+kopfHtml+ablaufPanel()+
     (ui.ablauf?'':'<section class="pd-abschnitt"><h2>Abläufe</h2><p class="meta">wiederkehrende Arbeit des Büros, Schritt für Schritt mit den Werkzeugen des Office</p><div class="pd-grid">'+
-      '<article class="card pd-karte"><div class="pd-karte-kopf"><h3>Besprechung nachbereiten</h3></div><p class="meta">Die KI liest das Protokoll und schlägt Klärungen und Entscheidungen vor, '+
-      'jede mit Fundstelle. Danach: Aufgaben im Planner, Fristen gegen den Terminplan, das Ergebnis ins Projektwissen.</p>'+
-      '<div class="pd-karte-aktionen">'+(romy.bereit?'<button type="button" class="btn btn-primary" data-act="ablauf-besprechung">Protokoll lesen …</button>':'<span class="meta">Die KI ist gerade nicht erreichbar.</span>')+'</div></article>'+
+      '<article class="card pd-karte"><div class="pd-karte-kopf"><h3>Besprechung nachbereiten</h3></div><p class="meta">Im Austausch erzählen, was war, oder ein Protokoll hineinlegen: Listen, Aufgaben, Terminplan, Protokoll und '+
+      'Nachricht entstehen daraus. Wer jede Zeile einzeln übernehmen will, lässt die KI nur Vorschläge machen.</p>'+
+      '<div class="pd-karte-aktionen"><button type="button" class="btn btn-primary" data-act="gespraech">Gespräch festhalten</button>'+(romy.bereit?'<button type="button" class="btn btn-quiet" data-act="ablauf-besprechung">Nur Vorschläge …</button>':'')+'</div></article>'+
       (PW?phasenwechselKarte():'')+
       '</div></section>')+
     '<section class="pd-abschnitt"><h2>Listen</h2><p class="meta">bearbeiten wie im Büro-Excel · jede Spalte mit Typ · Ausgabe als Excel oder PDF</p>'+
@@ -4234,6 +4234,7 @@ root.addEventListener('click',e=>{
   else if(act==='spalte-ein')void sicher(()=>spalteSetzen(art,el.dataset.k,{aus:null}));
   else if(act==='pdf-liste')pdfDialog(art);
   // Austausch (22.12.2026): die Ausgabe mit Plänen vorbereiten und ausgeben, im Reiter daneben.
+  else if(act==='gespraech'){if(IM_REITER)window.parent.postMessage({tbaOfficeTool:'oeffnen',kind:'austausch',gespraech:'neu'},location.origin);else location.href='./austausch.html?'+new URLSearchParams({projekt:projekt.id,gespraech:'neu'})}
   else if(act==='austausch'){if(IM_REITER)window.parent.postMessage({tbaOfficeTool:'oeffnen',kind:'austausch',id:el.dataset.z||null},location.origin);else location.href='./austausch.html?'+new URLSearchParams({projekt:projekt.id,...(el.dataset.z?{zeile:el.dataset.z}:{})})}
   else if(act==='staende-liste')void sicher(()=>staendeDialog(art));
   else if(act==='aufgaben')void sicher(()=>aufgabenAnlegen([...ui.auswahl].map(zeileVon).filter(Boolean)));
