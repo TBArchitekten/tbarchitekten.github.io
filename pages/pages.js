@@ -446,7 +446,7 @@ R.plaene=()=>{
   const stand=standVon(Z.stand);
   $('#standWahl').innerHTML=P.staende.map(s=>`<option value="${s.id}">${esc(s.titel)} · ${esc(STAND_ART[s.art]||'')}${s.datum?' · '+datum(s.datum):''}</option>`).join('')||'<option>Noch kein Planstand</option>';
   if(stand)$('#standWahl').value=stand.id;
-  $('#standInfo').innerHTML=(stand?.notiz?`<p class="meta">${esc(stand.notiz)}</p>`:'')+(stand&&edit()?`<div class="bearbeiten stand-leiste"><b>${esc(stand.titel)}</b>${nichtVeroeffentlicht(stand)}${schalter('office_pages_staende',stand)}<span class="row"><button data-aktion="plaene-hoch">Pläne hochladen</button><button data-aktion="stand-ausgabe">In die Liste «Ausgaben»</button><button data-aktion="stand-neu">Neuer Planstand</button><button data-loeschen="office_pages_staende|${stand.id}">Planstand löschen</button></span></div>`:'')+(!stand&&edit()?`<div class="bearbeiten"><button class="b" data-aktion="stand-neu">Ersten Planstand anlegen</button></div>`:'');
+  $('#standInfo').innerHTML=(stand?.notiz?`<p class="meta">${esc(stand.notiz)}</p>`:'')+(stand&&edit()?`<div class="bearbeiten stand-leiste"><b>${esc(stand.titel)}</b>${nichtVeroeffentlicht(stand)}${schalter('office_pages_staende',stand)}<span class="row"><button data-aktion="austausch">Neuen Stand ausgeben</button><button data-aktion="plaene-hoch">Pläne hochladen</button><button data-aktion="stand-ausgabe">In die Liste «Ausgaben»</button><button data-aktion="stand-neu">Planstand ohne Ausgabe</button><button data-loeschen="office_pages_staende|${stand.id}">Planstand löschen</button></span></div>`:'')+(!stand&&edit()?`<div class="bearbeiten"><span class="row"><button class="b" data-aktion="austausch">Ersten Stand ausgeben</button><button data-aktion="stand-neu">Planstand ohne Ausgabe</button></span></div>`:'');
   const q=norm($('#planSuche').value);
   const zeilen=P.plaene.map(p=>({p,f:stand?fassung(p,stand):null})).filter(x=>x.f&&(!q||norm((x.p.nummer||'')+' '+x.p.titel).includes(q)));
   const gr=Object.keys(GRUPPEN).filter(g=>zeilen.some(x=>x.p.gruppe===g));
@@ -1147,8 +1147,15 @@ const AKTION={
     return d;
   },
   // Lücke 6 (21.12.2026): der Planstand als Ausgabe in der Liste «Ausgaben» des Projekts (wie früher im Projekt-Hub).
+  // Austausch (22.12.2026): Ein neuer Planstand geht mit seiner Planliste hinaus; Pages zeigt ihn danach von selbst.
+  austausch:()=>{
+    if(EINGEBETTET&&window.parent!==window)window.parent.postMessage({tbaOfficeTool:'oeffnen',kind:'austausch'},location.origin);
+    else location.href='../austausch.html?projekt='+encodeURIComponent(projektId);
+  },
   'stand-ausgabe':async()=>{
     const st=standVon(Z.stand);if(!st)return;
+    const aus=await office.from('office_ausgaben').select('id').eq('project_id',projektId).eq('nachweis->>stand',st.id).limit(1);
+    if(aus.data?.length){meldung('Dieser Planstand kommt aus dem Austausch und steht schon in der Liste «Ausgaben».');return}
     const titel=P.plaene.flatMap(p=>(p.indizes||[]).filter(i=>i.stand_id===st.id).map(i=>p.titel+(i.index_bez?' ('+i.index_bez+')':'')));
     if(!titel.length){meldung('In diesem Planstand sind noch keine Pläne.');return}
     const empfaenger=[st.fuer_bauherr&&'Bauherrschaft',st.fuer_fachplanung&&'Fachplanung'].filter(Boolean).join(' und ')||'Bauherrschaft';

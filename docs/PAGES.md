@@ -132,10 +132,11 @@ Erst danach schreibt sie mit der Service-Rolle des Hub. Es gibt kein geteiltes G
   - «Neues Startpasswort» setzt ein neues Passwort.
   - «Entfernen» nimmt den Zugang zu diesem Projekt. Die Zeile bleibt als Nachweis. Ohne weiteren Zugang kann sich das Konto nicht mehr anmelden.
 - **Planstand veröffentlichen:**
+  - Üblich ist der **Austausch** («Neuen Stand ausgeben», `docs/AUSTAUSCH.md`); «Planstand ohne Ausgabe» für Präsentationen.
   - PDF aus dem Desktop des Projekts wählen; die Funktion liest sie mit der Anmeldung der Person aus dem Office, höchstens 60 MB je Datei.
   - Der neue Planstand ersetzt den bisherigen in Pages; der alte bleibt im Verlauf.
   - Danach steht die Ausgabe in der Liste «Ausgaben» des Projekts: Anlass «Pages: …», Empfänger Bauherrschaft. Die Planliste liest Datum und Anlass von dort; den Index je Plan trägt man in der Planliste ein.
-  - In der neuen Seite (seit 21.12.2026): beim Planstand «In die Liste «Ausgaben»». Die Zeile nennt die Pläne mit Index und als Empfänger, für wen der Planstand sichtbar ist (Bauherrschaft, Fachplanung); derselbe Planstand kommt nicht zweimal hinein; fehlt die Liste, entsteht sie.
+  - Seit 21.12.2026 beim Planstand «In die Liste «Ausgaben»»: nennt die Pläne mit Index und für wen sie sichtbar sind; derselbe Planstand kommt nicht zweimal hinein.
 - **Termine für den Bauherrn:**
   - Meilensteine aus den Terminplänen des Projekts anhaken und veröffentlichen.
   - Nach einer Änderung im Terminplan erneut veröffentlichen; das Datum kommt aus dem Terminplan.

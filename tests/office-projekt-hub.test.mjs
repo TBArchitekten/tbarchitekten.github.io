@@ -200,7 +200,7 @@ test('Seite und Werkzeug: nur öffentliche Schlüssel, Anmeldung je Person, kurz
   assert.match(work,/ hub:\{page:'\.\.\/pages\/',name:'Pages',single:true,\n  src:pid=>'\.\.\/pages\/\?projekt='\+encodeURIComponent\(pid\)\+'&im=office'\},/,'der Reiter zeigt die Seite selbst');
   assert.match(shell,/<button data-work-view="hub" hidden>Pages<\/button>/);
   // Seit dem Leistungsverzeichnis (19.12.2026) steht lv.html hinter dem Hub in der Liste.
-  assert.match(read('app/office-werkzeug.js'),/'projekt-hub\.html',('lv\.html',)?('vergabe-hilfe\.html',)?('planner-lph5-hilfe\.html')?(,'planner-lph2-hilfe\.html')?(,'projektbeginn\.html')?(,'leitidee\.html')?(,'wochen\.html')?(,'machbarkeit\.html')?\]\);/);
+  assert.match(read('app/office-werkzeug.js'),/'projekt-hub\.html',('lv\.html',)?('vergabe-hilfe\.html',)?('planner-lph5-hilfe\.html')?(,'planner-lph2-hilfe\.html')?(,'projektbeginn\.html')?(,'leitidee\.html')?(,'wochen\.html')?(,'machbarkeit\.html')?(,'austausch\.html')?\]\);/);
   // Daten aus der Datenbank nur über esc ins HTML.
   for(const [name,js] of [['hub.js',hub],['projekt-hub.js',werkzeug]])
     assert.doesNotMatch(js.replace(/esc\((?:[^()]|\([^()]*\))*\)/g,'esc()'),/'\+(?:x|z|m|f|e|d|p|ps|h|aktiv|daten|ergebnis|projekt)\.[a-z_]+\+'/,name);

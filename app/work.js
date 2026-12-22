@@ -623,7 +623,7 @@ async function renderOverview(){
   $$('[data-cockpit-more]').forEach(button=>button.onclick=()=>{paraTiExpanded=!paraTiExpanded;void renderOverview()});
   fuerDichBinden(body,{eintraege:m.pending,projektVon:()=>projectId,meldung:setStatus,nachher:renderOverview});
   if(m.brauchtSie)void getSession().then(session=>window.TBA_BRAUCHT_SIE.binden(body.querySelector('#brauchtSie'),{sb,ich:session?.user?.id||null,projekt:{id:projectId,name:project?.name||''},heute:today,m:m.brauchtSie,plaene:m.plans,
-    meldung:brauchtMeldung,nachher:renderOverview,oeffnePlan:id=>openToolTab('terminplan',id),oeffneListe:(art,zeile)=>openListe?.(projectId,art,zeile),oeffneLeitidee,oeffneKosten:id=>openToolTab('kosten',id)}));
+    meldung:brauchtMeldung,nachher:renderOverview,oeffnePlan:id=>openToolTab('terminplan',id),oeffneListe:(art,zeile)=>openListe?.(projectId,art,zeile),oeffneLeitidee,oeffneAustausch,oeffneKosten:id=>openToolTab('kosten',id)}));
   body.querySelector('.bs-ueberfaellig')?.addEventListener('toggle',e=>{paraTiExpanded=e.target.open});
   $$('[data-work-wissen]').forEach(button=>button.onclick=()=>{window.TBA_OFFICE_WISSEN?.vormerken?.(projectId,{ansicht:button.dataset.workWissen,seite:button.dataset.wissenTitel});document.querySelector('[data-work-view="knowledge"]')?.click()});
   $$('[data-cockpit-thread]').forEach(button=>button.onclick=()=>{activeThreadId=button.dataset.cockpitThread;document.querySelector('[data-work-view="threads"]')?.click()});
@@ -857,7 +857,8 @@ function duplicateGroups(rows){
 async function loadDuplicateGroups(){
   const session=await getSession();if(!session)return [];
   const {data,error}=await documentScope(sb.from('minds_work_files').select('id,user_id,folder_id,name,size_bytes,metadata,storage_path,created_at')).eq('user_id',session.user.id).order('created_at',{ascending:true}).limit(3000);
-  if(error)throw error;return duplicateGroups(data);
+  // Dateien einer Ausgabe (Austausch) sind keine Duplikate: Was hinausging, bleibt.
+  if(error)throw error;return duplicateGroups((data||[]).filter(f=>!f.metadata?.ausgabe&&!f.metadata?.ausgegeben));
 }
 async function duplicatesPanel(){
   let groups=[];try{groups=await loadDuplicateGroups()}catch{setStatus('Duplikate konnten nicht gesucht werden.');return}
@@ -1072,6 +1073,10 @@ const WORK_TOOLS={
   src:pid=>{const p={projekt:pid};if(listenAblauf){p.ablauf=listenAblauf;listenAblauf=null}
    else if(listenZiel&&/^[a-z]{3,30}$/.test(listenZiel.liste)){p.liste=listenZiel.liste;if(/^[0-9a-f-]{36}$/i.test(listenZiel.zeile||''))p.zeile=listenZiel.zeile}
    listenZiel=null;return '../projektdokumente.html?'+new URLSearchParams(p)}},
+ // Austausch (Edgar Martínez, 22.12.2026: «Entregar, recibir, reunirse»): was das Büro verlässt, eine Seite je Projekt. Aus
+ // «Braucht Sie», den Listen und Pages öffnet sie gleich bei der gemeinten Ausgabe (austauschZiel, einmal).
+ austausch:{page:'../austausch.html',name:'Austausch',single:true,
+  src:pid=>{const p={projekt:pid};for(const k of ['ausgabe','zeile','vorgang'])if(/^[\w-]{1,60}$/.test(austauschZiel?.[k]||''))p[k]=austauschZiel[k];austauschZiel=null;return '../austausch.html?'+new URLSearchParams(p)}},
  mustermappe:{page:'../projektdokumente.html',name:'Mustermappe',idParam:'vorlage',load:loadMustermappen,
   none:'Für dieses Projekt gibt es noch keine Mustermappe.',create:'Mustermappe anlegen',add:'Neue Mustermappe',
   src:(pid,id,neu)=>'../projektdokumente.html?'+new URLSearchParams(neu?{projekt:pid,werkzeug:'mustermappe',neu:'1'}:{projekt:pid,vorlage:id})},
@@ -1106,7 +1111,7 @@ async function loadVergaben(pid){
  if(error)return {data:null,error};
  return {data:(data||[]).map(r=>({id:r.id,phase:(r.ve?'VE '+r.ve+' · ':'')+(r.titel||'Vergabe'),updated_at:r.updated_at,server_revision:r.server_revision})),error:null};
 }
-let listenAblauf=null,listenZiel=null,leitideeZiel=null;
+let listenAblauf=null,listenZiel=null,leitideeZiel=null,austauschZiel=null;
 const WORK_TOOL_PICK_KEY='tba-office-work-tool-v1';
 // Abschnitte je Projekt (Gari, 25.11.2026): Terminplan, Kostenberechnung, Mustermappe, Produkte und Hersteller braucht
 // nicht jedes Projekt (eine Machbarkeitsstudie etwa keinen davon). Das Projekt nimmt sie über «+» am Ende der Reiter
@@ -1239,11 +1244,12 @@ function retireToolPanes(keepProjectId=null){
   void flushToolFrame(pane.querySelector('iframe')).finally(()=>pane.remove());
  });
 }
-// Die Seite der Leitidee bleibt im Reiter, wo man in ihr war; mit einem Ziel öffnet sie neu.
-function oeffneLeitidee(ziel=null){
- if(ziel){leitideeZiel=ziel;$$('#workToolHost [data-work-tool-pane="leitidee"]').forEach(p=>{if(p.dataset.workToolProject===String(project?.id)){const f=p.querySelector('iframe');void flushToolFrame(f).finally(()=>{f?.remove();if(view==='leitidee')void renderTool('leitidee')})}})}
- void openToolTab('leitidee');
+// Leitidee und Austausch bleiben im Reiter, wo man in ihnen war; mit einem Ziel öffnen sie neu.
+function reiterNeu(kind){
+ $$('#workToolHost [data-work-tool-pane="'+kind+'"]').forEach(p=>{if(p.dataset.workToolProject===String(project?.id)){const f=p.querySelector('iframe');void flushToolFrame(f).finally(()=>{f?.remove();if(view===kind)void renderTool(kind)})}});
 }
+function oeffneLeitidee(ziel=null){if(ziel){leitideeZiel=ziel;reiterNeu('leitidee')}void openToolTab('leitidee')}
+function oeffneAustausch(ziel=null){if(ziel){austauschZiel=ziel;reiterNeu('austausch')}void openToolTab('austausch')}
 async function openToolTab(kind,id=null){
  if(!isToolView(kind)||!project?.id)return;
  // Ein Link (Panorama, «Neuer Terminplan») auf einen ausgeblendeten Abschnitt nimmt ihn für das Projekt auf.
@@ -1302,7 +1308,10 @@ function onToolMessage(e){
 function onToolOeffnen(e){
  if(e.origin!==location.origin||e.data?.tbaOfficeTool!=='oeffnen'||!isToolView(e.data.kind))return;
  if(!$$('#workToolHost [data-work-tool-pane] iframe').some(f=>f.contentWindow===e.source))return;
- void openToolTab(e.data.kind,typeof e.data.id==='string'&&/^[0-9a-f-]{36}$/i.test(e.data.id)?e.data.id:null);
+ const id=typeof e.data.id==='string'&&/^[0-9a-f-]{36}$/i.test(e.data.id)?e.data.id:null;
+ // Der Austausch öffnet bei der Ausgabe, die in der Liste «Ausgaben» diese Zeile hat.
+ if(e.data.kind==='austausch'){oeffneAustausch(id?{zeile:id}:null);return}
+ void openToolTab(e.data.kind,id);
 }
 async function createToolInstance(pane){
  if(!pane||!project?.id)return;

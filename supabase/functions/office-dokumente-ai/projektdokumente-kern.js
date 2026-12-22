@@ -259,7 +259,7 @@ const DOKUMENTE={
     untertitel:'L3.A1.AUS-04 (Versand dokumentiert: Datum, Verteiler, Index) · je Ausgabe eine Zeile; die Planliste liest Datum und Anlass von hier'},
   verteiler:{titel:'Verteiler',kurz:'Verteiler',code:'L3.PLI.1-05',zeile:'Empfänger',zeilen:'Empfänger',
     untertitel:'L3.PLI.1-05 · wer erhält was in welchem Format · Spalten = Ausgaben aus dem Blatt Ausgaben'},
-  austausch:{titel:'Austauschformate',kurz:'Austausch',code:'L3.PLI.1-06',zeile:'Fachplanung',zeilen:'Fachplanungen',
+  austausch:{titel:'Austauschformate',kurz:'Austauschformate',code:'L3.PLI.1-06',zeile:'Fachplanung',zeilen:'Fachplanungen',
     untertitel:'L3.PLI.1-06 · Dateiformat, Nullpunkt, Layer- bzw. Modellstruktur je Fachplanung · im Kick-off festlegen (Fragenliste ALLE-05)'},
   ablage:{titel:'Ablagestruktur des Projekts',kurz:'Ablage',code:'L3.PLI.1-04',zeile:'Ordner',zeilen:'Ordner',
     untertitel:'L3.PLI.1-04 · Eingang und Ausgang, Fachplaner, Behörden, Protokolle · Vorschlag, bis der Bürostandard ihn ersetzt'}

@@ -17,6 +17,25 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-22 · Austausch: was das Büro verlässt · Claude
+- Qué cambió y por qué: Edgar Martínez, 22.12.2026, 11:22, zu «Entregar, recibir, reunirse»: gute Idee; das Hochladen der Pläne vielleicht wie in Planfred, aber zehnmal besser und mit dem ganzen Office verbunden. Der erste der drei Teile, die **Ausgabe**, steht als Reiter **Austausch** in jedem Projekt:
+  - **Hineinziehen genügt.** Alle Pläne auf einmal, dazu DWG, IFC und Unterlagen. Das Office liest jeden Plankopf (Nummer, Index, Titel, Maßstab, Datum), findet die Zeile der Planliste und die vorige Fassung. Gefragt wird nur bei Zweifeln; ein Index wird nie erfunden.
+  - **Was ist neu?** Jeder Plan wird mit seiner vorigen Fassung verglichen, in der Zeichnung und in den Raumflächen. Daraus wird der Änderungsvermerk vorgeschlagen; beide Fassungen lassen sich übereinander ansehen. Der teuerste Fehler, geändert bei gleichem Index, steht vorn.
+  - **Nachricht und Paket:** an Bauherrschaft und Fachplaner verschieden, mit Fristen aus dem Terminplan; die Planliste liegt als Blatt bei, alles zusammen als ZIP. Das Office verschickt keine E-Mail.
+  - **Ein Klick schreibt alles:** «Ausgaben», Planliste, Pages, Terminplan und die Prüfpunkte, die sich belegen lassen. Vorbereiten kann das Team, ausgeben die Projektleitung.
+  - **Danach:** Was ausgegeben ist, bleibt, auch seine Dateien. «Wer hat welchen Stand» nennt überholte Pläne je Empfänger; der Assistent weiß es auch.
+  - **Verbunden:** «Ausgabe vorbereiten» unter «Braucht Sie», in der Liste «Ausgaben» und in Pages («Neuen Stand ausgeben»). Projekte ohne diese Liste bekommen ihre Ausgaben aus dem Terminplan, in jeder Phase. Die Liste «Austausch» heißt jetzt «Austauschformate».
+- Archivos: `austausch.{html,css,js}`, `austausch-dateien.js`, `ausgabe-kern.js`, `plankopf-kern.js`, `plan-vergleich.js`, `pdf-blatt.js` (neu); `app/{work,shell,work-lens,office-werkzeug,braucht-sie,office-desktop-ops}.js`, `app/index.html`, `projekt-check-kern.js`, `projektdokumente{,-kern}.js`, `pages/pages.js`, `supabase/functions/_office/werkzeug-lesen.mjs`, Tests, `docs/AUSTAUSCH.md` (neu), `docs/{PAGES,BRAUCHT-SIE,LISTEN-PROJEKTSTART,ESTADO}.md`, `anleitungen.json`.
+- Base de datos: Migration `20261222200000_office_ausgaben.sql`: Tabelle `office_ausgaben` mit RLS, `office_ausgabe_ausgeben`, Schutz ausgegebener Dateien, je eine Zeile mehr in drei Funktionen (Ereignisse, Mitteilung). **Noch nicht angewendet.** Der Hauptteil ist in einer zurückgerollten Transaktion geprüft (Rechte, alle Register, Nachlieferung, nur ein Ereignis); der Teil mit den Dateien und der Mitteilung noch nicht.
+- Deploy de funciones: `office-werkzeug-lesen` (v7), `office-projekt-check` und `office-dokumente-ai` (gemeinsame Kerne), noch nicht; nach dem Merge.
+- Cómo se probó: 30 Unit-Tests und 5 Browser-Tests mit erfundenen Plänen; die Kerne zusätzlich an neun echten Plänen, außerhalb des Repos.
+- Quedó pendiente o sin probar: Eingang und Besprechung, die beiden anderen Teile. Im Betrieb mit echten Plänen; die erste geplante Ausgabe ist im Januar.
+- Riesgos o decisiones que necesitan a Gari: ninguno.
+- Nachtrag: #405 ist seit 18:21 in main. Der Lauf der Machbarkeit im Betrieb mit `office-machbarkeit-ai` v5 steht weiter aus.
+- PR: #406
+
+---
+
 ### 2026-12-22 · Machbarkeit: der Übergang ins Projekt, LPH 1 und 2 · Claude
 - Qué cambió y por qué: Edgar Martínez, 22.12.2026, 15:09: Auch für die LPH 1 und 2 soll das Office mehr können als das Werkzeug, das er als Maßstab nannte, und zwar angesehen, nicht angenommen. Dessen Seiten zu den Leistungsphasen sind gelesen: Es bereitet 12 der 14 Grundleistungen vor, kennt aber weder Aufgabe und Budget noch die Listen und Aufgaben des Projekts. Hier setzt der neue Reiter **Projekt** der Machbarkeit an:
   - **Was gewünscht ist und was geht:** Fläche, Wohnungen und Kostenvorgabe aus den Angaben gegen den Entwurf, Gleiches mit Gleichem (Umfang, netto oder brutto).

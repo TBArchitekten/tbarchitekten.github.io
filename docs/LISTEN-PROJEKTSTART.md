@@ -12,7 +12,7 @@ Die Bürovorlagen LPH 3 sind im Office Dokumente des Projekts: Listen und Texte,
 - **Entscheidungsliste**: Entscheidungen des Auftraggebers mit Frage, Varianten, Empfehlung und Entscheidung (Nummern E-01, E-02 …).
 - **Entscheidungsvorlagen**: je Entscheidung ein Text mit festen Abschnitten; daraus auch die Positionen der Mustermappe.
 - **Fachplanerbedarf** (mit Beauftragungsempfehlung), **Schnittstellen** (Liefermatrix), **Fragenliste** je Disziplin und **Eingang** der Fachplanungsbeiträge.
-- **Planliste** (Plannummer aus dem Kürzel des Projekts, je Ausgabe der Index), **Dokumente**, **Ausgaben** (Versandnachweis), **Verteiler**, **Austausch** (Formate) und **Ablage** (Ordnerstruktur).
+- **Planliste** (Plannummer aus dem Kürzel des Projekts, je Ausgabe der Index), **Dokumente**, **Ausgaben** (Versandnachweis; vorbereitet und ausgegeben wird im Austausch, `docs/AUSTAUSCH.md`), **Verteiler**, **Austauschformate** und **Ablage** (Ordnerstruktur).
 
 ## Planliste und Terminplan (seit 21.12.2026)
 

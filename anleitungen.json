@@ -189,6 +189,11 @@
       "pfad": "docs/MACHBARKEIT.md"
     },
     {
+      "id": "austausch",
+      "titel": "Austausch: Pläne und Unterlagen ausgeben, Änderungen, wer welchen Stand hat",
+      "pfad": "docs/AUSTAUSCH.md"
+    },
+    {
       "id": "braucht-sie",
       "titel": "Braucht Sie: Fragen, Hinweise und Antworten eines Projekts; Erkenntnisse für die Muster",
       "pfad": "docs/BRAUCHT-SIE.md"

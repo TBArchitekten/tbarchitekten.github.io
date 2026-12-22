@@ -83,6 +83,7 @@ async function enhance({sb,folders,files,refresh,projectName,office=false,projec
     await refresh();setStatus('Ordner gelöscht.');
   }
   async function removeFile(item){
+    if(item.metadata?.ausgegeben){setStatus('Diese Datei ist ausgegeben und bleibt im Desktop.');return}
     if(!office&&!ownUpload(item)){setStatus('Löschen kann diese Datei nur, wer sie hochgeladen hat.');return}
     if(!window.confirm('Datei „'+label(item)+'“ endgültig löschen?'))return;
     const removed=await sb.storage.from('minds-work').remove([item.storage_path]);

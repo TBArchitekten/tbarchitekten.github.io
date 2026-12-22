@@ -33,6 +33,9 @@ const ABGABE=/pr(ä|ae)sentation|abgabe|übergeben|übergabe|übermittelt|versan
 // Und was Fachplaner oder Firmen liefern, ist keine Abgabe des Büros.
 const BUERO=/(^|[\s+,/(])(ARC|TBA|Projektleitung|Projektteam|Büroleitung|Bauleitung|Kostenplanung|Architekt\w*)(?=$|[\s+,/)])/i;
 const istAbgabe=t=>ABGABE.test(s(t?.name))&&!/\bintern\w*\s+freigegeben/i.test(s(t?.name))&&(!s(t?.owner).trim()||BUERO.test(s(t.owner)));
+// Geht dabei etwas hinaus (Pläne, Unterlagen), lässt es sich im Austausch vorbereiten; ein Gespräch allein nicht.
+const AUSGABE=/pr(ä|ae)sentation|planpaket|übergeben|übergabe|übermittelt|versandt|versendet|vorlegen|vorgelegt|bereitstellen|bereitgestellt|\bausgabe\b|ausgegeben/i;
+const istAusgabe=t=>istAbgabe(t)&&AUSGABE.test(s(t?.name))&&!/\bintern/i.test(s(t?.name));
 const ENTSCHEIDET=/entscheid|freigabe|freigegeben|gewählt|bestätigt|festleg|\bbeauftragt\b/i;
 const FREMD=/^(auftraggeber|bauherr|bauherren|bauherrschaft|beh(ö|oe)rde|fachplaner|twp|hls|elt|bph|brs|vermess|baugrund|versorger)/i;
 
@@ -82,7 +85,7 @@ function planCheck({p,heute,karten,angaben,leitidee},m,out){
     out.push({schluessel:'abgabe:'+p.id+':'+naechste.id+':'+naechste.start,art:'termin',titel:ohneCode(naechste.name)+' '+inTagen(n)+', am '+wochentag(naechste.start)+', '+d(naechste.start),
       text:(offen.length?'Dafür noch offen: '+aufzaehlen(offen.map(k=>'«'+titel(k)+'»'),4)+'.':meine.length?'Alle '+meine.length+' Karten dafür sind erledigt.':'')+(meine.length?' Zum Standard des Büros gehören '+aufzaehlen(meine.map(titel),5)+'.':''),
       warum:offen.length?'Bleibt es beim Standard, oder braucht dieses Projekt etwas anderes?':'Der Tag steht im Terminplan '+ph+'.',gewicht:n<=5?92:78,faellig:naechste.start,
-      bezug:{...link,vorgang:naechste.id,karten:offen.map(k=>k.id)},antworten:meine.length?[['standard','Bleibt beim Standard'],['anders','Etwas ist anders …']]:[]});
+      bezug:{...link,vorgang:naechste.id,karten:offen.map(k=>k.id)},antworten:[...(istAusgabe(naechste)?[['ausgabe','Ausgabe vorbereiten']]:[]),...(meine.length?[['standard','Bleibt beim Standard'],['anders','Etwas ist anders …']]:[])]});
   }
   // Die Leitidee: vor einer Abgabe einmal hinsehen. Das Office urteilt nicht; es fragt, solange für diese Abgabe niemand geantwortet hat.
   const satz=satzVon(leitidee);
@@ -188,6 +191,6 @@ function zusammen(live,gespeichert,heute){
 // Vom Office beantwortet: die letzten, damit jemand widersprechen kann.
 const beantwortet=(gespeichert,heute,tage=14)=>gespeichert.filter(f=>f.status==='beantwortet'&&['dokument','wissen'].includes(f.antwort_quelle)&&iso(f.beantwortet_am)&&kt(iso(f.beantwortet_am),heute)<=tage&&!f.bezug?.bestaetigt).sort((a,b)=>s(b.beantwortet_am).localeCompare(s(a.beantwortet_am)));
 
-const api={VORAUS,ANTWORT_VORAUS,REGEL,REGEL_SERVER,ENTSCHEIDET,pruefe,voraus,zusammen,beantwortet,ordnen,arbeitstage,ohneCode,phase,ABGABE,BUERO,istAbgabe,fertig};
+const api={VORAUS,ANTWORT_VORAUS,REGEL,REGEL_SERVER,ENTSCHEIDET,pruefe,voraus,zusammen,beantwortet,ordnen,arbeitstage,ohneCode,phase,ABGABE,BUERO,istAbgabe,istAusgabe,fertig};
 root.TBA_PROJEKT_CHECK=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
