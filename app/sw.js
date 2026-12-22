@@ -15,7 +15,8 @@ self.addEventListener('push', event => {
   const options = {
     body: String(p.body || 'Neue Mitteilung').slice(0, 600),
     icon: './icon-192.png',
-    badge: './icon-192.png',
+    // Abzeichen (Android, Statusleiste): einfarbig, der Kreis mit den Buchstaben ausgespart
+    badge: './badge-96.png',
     tag,
     renotify: !!tag,
     data: {url: typeof p.url === 'string' ? p.url : './'}

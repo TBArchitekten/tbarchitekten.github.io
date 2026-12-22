@@ -103,3 +103,35 @@
 .work-sync-row{display:grid;gap:2px;padding:8px 2px;border-bottom:1px solid #eceef1;font-size:12px}
 .work-sync-row strong{font-weight:600;color:#25282d}
 .work-sync-row span{color:#69707a}
+
+/* Karten aus der Bibliothek (22.12.2026): Phase, Ergebnis, ein Klick. */
+.pb{width:min(720px,86vw);display:grid;gap:12px}
+.pb p{margin:0;font-size:14px;line-height:1.5;color:var(--m-ink)}
+.pb .small{font-size:13px;color:var(--m-ink-soft)}
+.pb h4{margin:10px 0 0;font-size:14px;font-weight:600;color:var(--m-ink)}
+.pb-phasen{display:flex;flex-wrap:wrap;gap:8px}
+.pb-phasen button{border:1px solid var(--m-border-strong);background:var(--m-paper);color:var(--m-ink);border-radius:10px;padding:9px 13px;font:inherit;font-size:13px;cursor:pointer}
+.pb-phasen button[aria-pressed=true]{border-color:var(--m-blue);background:var(--m-blue-soft);color:var(--m-blue)}
+#pbErgebnis{display:grid;gap:10px}
+.pb .confirm-actions{position:sticky;bottom:-24px;margin:4px 0 -24px;padding:12px 0 24px;background:var(--m-paper);border-top:1px solid var(--m-border-soft);z-index:1}
+.pb-liste{list-style:none;margin:0;padding:0;border-top:1px solid var(--m-border)}
+.pb-zeile{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:8px 0;border-bottom:1px solid var(--m-border)}
+.pb-zeile strong{display:block;font-size:13px;font-weight:600;color:var(--m-ink)}
+.pb-meta{font-size:12px;color:var(--m-ink-soft)}
+.pb-wahl select,.pb-plan select{max-width:300px;width:100%;font:inherit;font-size:13px;min-height:36px;border:1px solid var(--m-border-strong);border-radius:9px;background:var(--m-paper);color:var(--m-ink);padding:0 8px}
+#modal .pb .pb-haken{display:flex;flex-direction:row;align-items:center;gap:10px;font-size:13px;font-weight:400;color:var(--m-ink);cursor:pointer;min-height:32px}
+#modal .pb .pb-haken input{width:18px;height:18px;min-height:0;padding:0;margin:0;flex:none}
+.pb-link{border:0;background:none;padding:0;font:inherit;color:var(--m-link);cursor:pointer}
+.pb details summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--m-ink);padding:4px 0}
+.pb-fehler{color:var(--m-error)!important}
+@media(max-width:640px){.pb{width:auto}.pb-zeile{grid-template-columns:minmax(0,1fr)}.pb-wahl select{max-width:none}}
+.modal:has(.pb){width:min(780px,94vw);max-width:none}
+#modal .pb .pb-punkte .pb-haken{align-items:flex-start;line-height:1.45;min-height:0;padding:2px 0}.pb-punkte .pb-zeile{grid-template-columns:minmax(0,1fr)}
+.pb-zeile .pb-haken strong{display:block}
+.pb-datum{display:flex!important;flex-direction:row!important;align-items:center;gap:8px;font-size:12px;color:var(--m-ink-soft)}
+.pb-datum input{font:inherit;font-size:13px;min-height:34px;border:1px solid var(--m-border-strong);border-radius:9px;padding:0 8px;background:var(--m-paper);color:var(--m-ink);width:auto}
+.work-card-checks .nicht{color:var(--m-ink-soft)}.work-card-checks .nicht em{font-style:normal;font-size:11px}
+/* Rückweg zum Terminplan: eine Zeile über dem Board, kein Fenster. */
+.work-abschluss{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 10px;padding:9px 12px;border-radius:10px;background:var(--m-success-soft);font-size:13px;color:var(--m-ink)}
+.work-abschluss span{flex:1 1 260px}
+.work-abschluss button{border:0;background:none;padding:4px 0;font:inherit;color:var(--m-link);cursor:pointer}

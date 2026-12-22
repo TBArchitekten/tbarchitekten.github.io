@@ -344,6 +344,122 @@ function terminVon(v){
   if(gueltigIso(t))return t;
   return CODE.test(t)?TERMINE.get(t)||'':'';
 }
+// ---------- Ausgaben aus dem Terminplan (Gari, 21.12.2026: die Planliste mit den Abgaben des Terminplans verknüpfen) ----------
+// Die Abgaben der Aufgabenbibliotheken (Muster-Planner LPH 1 und 2 v0.1, LPH 3 v0.3 und LPH 5 v0.1, Rolle «Ausgabe» der Terminbezüge): mit
+// welchem Vorgang des Muster-Terminplans eine Abgabe das Büro verlässt. Ein Test vergleicht die Tabelle mit den Bibliotheken.
+const ABGABEN=Object.freeze({
+  LPH2:[
+    {code:'A1',titel:'Grundlagen und Aufgabenstellung (LPH 1)',an:'Auftraggeber',psp:'00.07',task:'m01',name:'M01 · Aufgabenstellung und Grundlagen mit dem Auftraggeber bestätigt'},
+    {code:'A2',titel:'Konzept und Zwischenpräsentation',an:'Auftraggeber',psp:'02.02',task:'m03',name:'M03 · Zwischenpräsentation beim Auftraggeber'},
+    {code:'A3',titel:'Vorentwurf 1:100',an:'Büro und Fachplaner',psp:'03.05',task:'m05',name:'M05 · Planstand Vorentwurf geschlossen'},
+    {code:'A4',titel:'Schlusspräsentation und Übergabe',an:'Auftraggeber',psp:'05.03',task:'m06',name:'M06 · Schlusspräsentation und Übergabe der Planunterlagen'}],
+  LPH3:[
+    {code:'A1',titel:'Planungsgrundlagen für Fachplaner',an:'Fachplaner',psp:'01.07',task:'t012',name:'M01 · Vorläufige Planungsgrundlagen an die Fachplaner übermittelt (beauftragte und angefragte)'},
+    {code:'A2',titel:'Planpaket Arbeitsstand 01',an:'Auftraggeber',psp:'01.03',task:'t008',name:'Planpaket · Arbeitsstand 01 an Auftraggeber versandt'},
+    {code:'A3',titel:'Koordination & Entscheidungsvorlage',an:'Auftraggeber',psp:'03.04',task:'t026',name:'M04 · Entscheidungspunkte an Auftraggeber bereitstellen'},
+    {code:'A4',titel:'Integrierter Planstand 02',an:'Auftraggeber',psp:'01.08',task:'t013',name:'Planpaket · Vorabzug 02 an Auftraggeber vorlegen'},
+    {code:'A5',titel:'Bemusterung & Qualitätsentscheidungen',an:'Auftraggeber',psp:'04.04',task:'t059',name:'Bemusterungsunterlagen an Auftraggeber übergeben'},
+    {code:'A6',titel:'Kostenberechnung & Kostenentscheidung',an:'Auftraggeber',psp:'06.03',task:'t039',name:'M08 · Kostenbesprechung · Kostenberechnung mit Kostenschätzung vergleichen'},
+    {code:'A7',titel:'Interne Abgabe & Schlussübergabe LPH 3',an:'intern, dann Auftraggeber',psp:'09.02',task:'t050',name:'M10 · Abschlussbesprechung · Ergebnisse LPH 3 übergeben und erläutern'}],
+  LPH5:[
+    {code:'A1',titel:'Grundlagen und Planläufe LPH 5',an:'Fachplaner und Auftraggeber',psp:'00.05',task:'m01',name:'M01 · Planungsgrundlagen und Planläufe für LPH 5 geklärt'},
+    {code:'A2',titel:'Arbeitsstand 01 an die Fachplaner',an:'Fachplaner',psp:'01.05',task:'m10',name:'M02 · Arbeitsstand 01 an Fachplaner übergeben'},
+    {code:'A3',titel:'Planlauf 01 · Fachbeiträge koordinieren',an:'Fachplaner',psp:'03.04',task:'m30',name:'M04 · Planlauf 01 abgeschlossen und Schnittstellen geklärt'},
+    {code:'A4',titel:'Arbeitsstand 02 und Detailpakete',an:'Fachplaner',psp:'04.06',task:'m40',name:'M05 · Integrierter Architekturarbeitsstand 02 prüffähig'},
+    {code:'A5',titel:'Planlauf 02 und Prüfung durch den Auftraggeber',an:'Auftraggeber',psp:'06.01',task:'m55',name:'M06A · Prüfstand an den Auftraggeber übergeben'},
+    {code:'A6',titel:'Ausgabe der Ausführungsplanung',an:'Auftraggeber, Fachplaner, Vergabe',psp:'06.07',task:'m60',name:'M07 · Koordinierte Ausführungsplanung zur Ausgabe bereit'},
+    {code:'A7',titel:'Fortschreibung während Vergabe und Ausführung',an:'Firmen',psp:'07.02',task:'m71',name:'M08 · Fortgeschriebenen Ausführungsstand an Unternehmen übergeben'}]
+});
+// Die Meilensteine der Terminpläne des Projekts ({id,name,datum,phase}); die Seite setzt sie, nur gelesen.
+let AUFGABEN=[];
+function setzeTerminplan(liste){
+  AUFGABEN=(Array.isArray(liste)?liste:[]).filter(a=>a&&s(a.id).trim()&&gueltigIso(s(a.datum)))
+    .map(a=>({id:s(a.id).trim(),name:s(a.name).trim(),datum:s(a.datum),phase:s(a.phase).trim(),
+      ist:gueltigIso(s(a.ist))?s(a.ist):'',abgeschlossen:a.abgeschlossen===true}));
+}
+function terminplanAufgaben(){return AUFGABEN.map(a=>({...a}))}
+const codeVon=name=>/^(M\d{2}[A-Z]?)(?![A-Za-z0-9])/.exec(s(name).trim())?.[1]||'';
+// Vergleich über Wörter: ohne Füllwörter, Auftraggeber = Bauherr(en), Fachplaner = Fachplanung.
+const FUELLWORT=new Set(['an','die','der','das','den','dem','des','und','mit','zum','zur','für','von','vom','im','in','am','ab','bei','nach','auf','aus','bis','oder','ein','eine','einer','sowie','zu']);
+const GLEICHWORT={auftraggeber:'ag',auftraggebers:'ag',auftraggebern:'ag',bauherr:'ag',bauherren:'ag',bauherrn:'ag',bauherrschaft:'ag',
+  fachplaner:'fp',fachplanern:'fp',fachplanung:'fp',fachplanungen:'fp'};
+function woerter(t){
+  return new Set(s(t).toLowerCase().split(/[^a-z0-9äöüß]+/).filter(w=>w&&(/^\d+$/.test(w)||w.length>2)&&!FUELLWORT.has(w)).map(w=>GLEICHWORT[w]||w));
+}
+const gemeinsam=(a,b)=>{let n=0;for(const w of a)if(b.has(w))n++;return n};
+// «t008» im Muster, «t-source-0008» in Plänen, die aus einer älteren Fassung des Musters entstanden sind.
+const nummerDerAufgabe=id=>{const m=/^t(?:-source-)?0*(\d+)$/.exec(s(id).trim());return m?Number(m[1]):null};
+// Den Vorgang eines Abgabe-Bezugs im Terminplan des Projekts finden: gleiche ID, gleiche Nummer mit ähnlichem Namen, gleicher
+// Code (M01, M06A) oder eindeutig die meisten gleichen Wörter (mindestens zwei und die Hälfte). Sonst keiner.
+function findeAufgabe(ref,phase=''){
+  const eigene=AUFGABEN.filter(a=>!phase||a.phase===phase),liste=eigene.length?eigene:AUFGABEN;
+  if(!ref||!liste.length)return null;
+  const id=liste.find(a=>a.id===s(ref.task));if(id)return id;
+  const w=woerter(ref.name),n=nummerDerAufgabe(ref.task);
+  if(n!==null){const a=liste.find(x=>nummerDerAufgabe(x.id)===n&&gemeinsam(w,woerter(x.name))>=1);if(a)return a}
+  const c=codeVon(ref.name);
+  if(c){const a=liste.filter(x=>codeVon(x.name)===c);if(a.length===1)return a[0];if(a.length)return null}
+  const b=liste.map(x=>({x,n:gemeinsam(w,woerter(x.name))})).filter(y=>y.n>=2&&y.n>=w.size/2).sort((p,q)=>q.n-p.n);
+  return b.length&&(b.length===1||b[0].n>b[1].n)?b[0].x:null;
+}
+// Phase der Ausgaben: die der Planliste (Planschlüssel), z. B. «LPH3».
+// Ist die Leistungsphase noch offen, gilt jede Phase.
+// LPH 1 und 2 sind ein Paket unter «LPH2».
+const phaseVon=lph=>{const x=s(lph).trim();return x==='1'?'LPH2':x?'LPH'+x:''};
+const phaseDerAusgaben=()=>phaseVon(PLANSCHLUESSEL.lph);
+// Der Vorgang zu «Meilenstein · PSP» einer Ausgabe («M01 · 01.07», «01.03»): der Meilenstein mit diesem Code in der Phase,
+// sonst die Abgabe der Bibliothek mit dieser PSP-Nummer und ihr Vorgang im Terminplan des Projekts.
+function aufgabeZuMeilenstein(m,phase){
+  const t=s(m).trim(),c=codeVon(t);
+  if(c){const a=AUFGABEN.filter(x=>(!phase||x.phase===phase)&&codeVon(x.name)===c);if(a.length===1)return a[0]}
+  const psp=/(?:^|·\s*)(\d{2}\.\d{2})(?![\d.])/.exec(t)?.[1];
+  if(psp){const ref=(ABGABEN[phase]||[]).find(r=>r.psp===psp);if(ref)return findeAufgabe(ref,phase)}
+  return null;
+}
+// Datum einer Ausgabe: das eingetragene (dann ist es das wirkliche), sonst das des verknüpften Vorgangs im Terminplan, sonst
+// das zu «Meilenstein · PSP». quelle: «datum» oder «terminplan»; name: der Vorgang im Terminplan; abgeschlossen: der Vorgang
+// ist im Terminplan abgeschlossen (Status oder Ist-Ende, eingetragen von einer Person), dann gilt sein Ist-Ende.
+function ausgabeTermin(d,phase=phaseDerAusgaben()){
+  if(gueltigIso(s(d?.datum)))return {datum:d.datum,quelle:'datum',name:'',abgeschlossen:false};
+  const vom=a=>({datum:a.ist||a.datum,quelle:'terminplan',name:a.name,abgeschlossen:a.abgeschlossen||!!a.ist});
+  const tid=s(d?.termin).trim();
+  if(tid){const a=AUFGABEN.find(x=>x.id===tid);if(a)return vom(a)}
+  const a=aufgabeZuMeilenstein(d?.meilenstein,phase);
+  if(a)return vom(a);
+  const c=codeVon(d?.meilenstein),t=c&&TERMINE.get(c);
+  if(t)return {datum:t,quelle:'terminplan',name:c+' · '+meilensteinName(c),abgeschlossen:false};
+  return {datum:'',quelle:'',name:'',abgeschlossen:false};
+}
+const ausgabeDatum=(d,phase)=>ausgabeTermin(d,phase).datum;
+// Ausgegeben ist eine Ausgabe mit eingetragenem Datum bis heute oder wenn ihr Vorgang im Terminplan abgeschlossen ist.
+const istAusgegeben=(d,heute=heuteIso())=>{const t=s(d?.datum);return gueltigIso(t)?t<=heute:ausgabeTermin(d).abgeschlossen};
+// Ein Meilenstein, mit dem Pläne das Büro verlassen: «an» jemanden und «übergeben», «versandt», «vorlegen» …, nicht intern.
+const AUSGABE_WORT=/(übergeben|versandt|versendet|vorlegen|vorgelegt|übermittelt|ausgegeben|bereitstellen|bereitgestellt)/i;
+const AN_WEN=/(^|\s)an\s+(den\s+|die\s+|das\s+)?(bauherr|auftraggeber|ag\b|fachplan|twp|hls|elt|prüf|behörde|firmen|unternehm|gemeinde|bauamt|genehmigung)/i;
+const istAusgabeName=n=>AUSGABE_WORT.test(s(n))&&AN_WEN.test(s(n))&&!/intern/i.test(s(n));
+const ohneCode=n=>s(n).replace(/^M\d{2}[A-Z]?\s*·\s*/,'');
+// Die Ausgaben einer neuen Liste aus dem Terminplan (für die erste Planliste). Mit Vorlage (die Bürovorlage der LPH 3) deren
+// Zeilen, jede mit ihrem Vorgang; ohne die Abgaben der Bibliothek der Phase. Dazu weitere Meilensteine derselben Phase, mit
+// denen Pläne das Büro verlassen. Nach Datum, ohne Datum am Ende. Das Datum bleibt leer: es folgt dem Terminplan, bis die
+// Ausgabe wirklich stattfindet.
+function ausgabenAusTerminplan(phase=phaseDerAusgaben(),vorlage=[]){
+  const benutzt=new Set(),reihen=[];
+  if(Array.isArray(vorlage)&&vorlage.length)vorlage.forEach((v,i)=>{
+    const a=aufgabeZuMeilenstein(v.meilenstein,phase);if(a)benutzt.add(a.id);
+    reihen.push({o:i,datum:a?.datum||'',d:{...v,datum:'',termin:a?.id||''}});
+  });
+  else (ABGABEN[phase]||[]).forEach((r,i)=>{
+    const a=findeAufgabe(r,phase);if(a)benutzt.add(a.id);
+    // Anlass: wie der Vorgang im Terminplan des Projekts heißt (so kennt ihn das Team), sonst der Titel der Abgabe
+    const c=codeVon(a?.name||r.name);
+    reihen.push({o:i,datum:a?.datum||'',d:{datum:'',anlass:a?ohneCode(a.name):r.titel,meilenstein:(c?c+' · ':'')+r.psp,termin:a?.id||'',empfaenger:r.an,formate:'',inhalt:'',nachweis:''}});
+  });
+  AUFGABEN.filter(a=>a.phase===phase&&!benutzt.has(a.id)&&istAusgabeName(a.name)).forEach((a,i)=>{
+    const an=/(?:^|\s)an\s+(?:den\s+|die\s+|das\s+)?([^·,()]+?)\s+(übergeben|versandt|versendet|vorlegen|vorgelegt|übermittelt|ausgegeben|bereitstellen|bereitgestellt)/i.exec(a.name)?.[1]||'';
+    reihen.push({o:1000+i,datum:a.datum,d:{datum:'',anlass:ohneCode(a.name),meilenstein:codeVon(a.name),termin:a.id,empfaenger:an.trim(),formate:'',inhalt:'',nachweis:''}});
+  });
+  return reihen.sort((x,y)=>(x.datum?0:1)-(y.datum?0:1)||x.datum.localeCompare(y.datum)||x.o-y.o).map(r=>r.d);
+}
 // Eingabe: «M03», «m3», «M00a», ein Eintrag der Vorschlagsliste («M03 · Zieltermin …») oder ein Datum. null heißt ungültig.
 function leseTermin(text,heute=heuteIso()){
   const t=s(text).trim();
@@ -363,17 +479,50 @@ function terminText(v,heute=heuteIso(),{lang=false}={}){
   return gueltigIso(t)?zeige(t):t;
 }
 
+// ---------- Planliste der LPH 1 und 2 (22.12.2026) ----------
+// Eigene Vorlage des Office nach dem Leistungsumfang der Verträge: Lagepläne 1:500 und 1:200, alle Geschosse, Schnitte und
+// Ansichten 1:100, die Varianten der Zwischenpräsentation. Ab der LPH 3 gilt die Bürovorlage (projektdokumente-vorlagen.js).
+const PLANLISTE_LPH2=Object.freeze([
+  {planart:'LP',geschoss:'–',lfd:'1',titel:'Lageplan',massstab:'1:500',format:'',zustaendig:'',status:'in Bearbeitung',index:'',aenderung:'',bemerkung:''},
+  {planart:'LP',geschoss:'–',lfd:'2',titel:'Lageplan mit Freiflächen',massstab:'1:200',format:'',zustaendig:'',status:'in Bearbeitung',index:'',aenderung:'',bemerkung:'Grobkonzept der Freiflächen'},
+  {planart:'GR',geschoss:'UG',lfd:'1',titel:'Grundriss Untergeschoss',massstab:'1:100',format:'',zustaendig:'',status:'in Bearbeitung',index:'',aenderung:'',bemerkung:'Geschosse je Projekt anpassen'},
+  {planart:'GR',geschoss:'EG',lfd:'1',titel:'Grundriss Erdgeschoss',massstab:'1:100',format:'',zustaendig:'',status:'in Bearbeitung',index:'',aenderung:'',bemerkung:''},
+  {planart:'GR',geschoss:'1OG',lfd:'1',titel:'Grundriss 1. Obergeschoss',massstab:'1:100',format:'',zustaendig:'',status:'in Bearbeitung',index:'',aenderung:'',bemerkung:''},
+  {planart:'GR',geschoss:'DG',lfd:'1',titel:'Grundriss Dachgeschoss',massstab:'1:100',format:'',zustaendig:'',status:'in Bearbeitung',index:'',aenderung:'',bemerkung:''},
+  {planart:'GR',geschoss:'DA',lfd:'1',titel:'Dachaufsicht',massstab:'1:100',format:'',zustaendig:'',status:'in Bearbeitung',index:'',aenderung:'',bemerkung:''},
+  {planart:'SC',geschoss:'AA',lfd:'1',titel:'Schnitt A-A',massstab:'1:100',format:'',zustaendig:'',status:'in Bearbeitung',index:'',aenderung:'',bemerkung:''},
+  {planart:'SC',geschoss:'BB',lfd:'1',titel:'Schnitt B-B',massstab:'1:100',format:'',zustaendig:'',status:'in Bearbeitung',index:'',aenderung:'',bemerkung:''},
+  {planart:'AN',geschoss:'N',lfd:'1',titel:'Ansicht Nord',massstab:'1:100',format:'',zustaendig:'',status:'in Bearbeitung',index:'',aenderung:'',bemerkung:''},
+  {planart:'AN',geschoss:'O',lfd:'1',titel:'Ansicht Ost',massstab:'1:100',format:'',zustaendig:'',status:'in Bearbeitung',index:'',aenderung:'',bemerkung:''},
+  {planart:'AN',geschoss:'S',lfd:'1',titel:'Ansicht Süd',massstab:'1:100',format:'',zustaendig:'',status:'in Bearbeitung',index:'',aenderung:'',bemerkung:''},
+  {planart:'AN',geschoss:'W',lfd:'1',titel:'Ansicht West',massstab:'1:100',format:'',zustaendig:'',status:'in Bearbeitung',index:'',aenderung:'',bemerkung:''},
+  {planart:'TH',geschoss:'VAR',lfd:'1',titel:'Varianten im Vergleich',massstab:'1:200',format:'',zustaendig:'',status:'in Bearbeitung',index:'',aenderung:'',bemerkung:'Zwischenpräsentation'}
+]);
+// Planliste der LPH 5 (22.12.2026): dieselben Pläne im Maßstab 1:50, dazu Details, Deckenspiegel, Belagsplan und die beiden
+// Türlisten der Aufgabenbibliothek LPH 5 (Codes in Klammern).
+const PLANLISTE_LPH5=Object.freeze([
+  ['LP','–','1','Lageplan','1:200'],['GR','UG','1','Grundriss Untergeschoss','1:50','Geschosse je Projekt anpassen'],['GR','EG','1','Grundriss Erdgeschoss','1:50'],
+  ['GR','1OG','1','Grundriss 1. Obergeschoss','1:50'],['GR','DG','1','Grundriss Dachgeschoss','1:50'],['GR','DA','1','Dachaufsicht','1:50'],
+  ['SC','AA','1','Schnitt A-A','1:50'],['SC','BB','1','Schnitt B-B','1:50'],['AN','N','1','Ansicht Nord','1:50'],['AN','O','1','Ansicht Ost','1:50'],['AN','S','1','Ansicht Süd','1:50'],['AN','W','1','Ansicht West','1:50'],
+  ['DT','FAS','1','Fassadenschnitt mit Leitdetails (L5.LDT.1)','1:20'],['DT','HUE','1','Details Hülle, Fugen und Abdichtungen (L5.HUE.1)','1:5'],['DT','INA','1','Details Innenausbau (L5.INA.1)','1:10'],
+  ['DT','TRE','1','Treppen','1:20'],['DT','BAD','1','Bäder mit Wandabwicklungen','1:20'],['TH','DEC','1','Deckenspiegel','1:50'],['TH','BOD','1','Belagsplan','1:50'],
+  ['SO','FEN','1','Fenster- und Außentürliste (L5.FEN.1)',''],['SO','TUE','1','Innentürliste (L5.TUE.1)','']
+].map(([planart,geschoss,lfd,titel,massstab,bemerkung=''])=>({planart,geschoss,lfd,titel,massstab,format:'',zustaendig:'',status:'in Bearbeitung',index:'',aenderung:'',bemerkung})));
+// Die Vorlage einer Liste für die Leistungsphase des Projekts: nur die Planliste hat eigene (LPH 1 und 2, LPH 5).
+function vorlageFuer(art,vorlagen,lph=PLANSCHLUESSEL.lph){const l=s(lph).trim();return art!=='planliste'?(vorlagen?.[art]||[]):/^[12]$/.test(l)?PLANLISTE_LPH2:l==='5'?PLANLISTE_LPH5:(vorlagen?.[art]||[])}
+
 // ---------- Planschlüssel ----------
 // Plannummer wie die Formel der Vorlage: Projektkürzel – Leistungsphase – Planart – Geschoss/Bereich – laufende Nummer
 // (ohne Geschoss, wenn dort «–» steht). Kürzel, Leistungsphase und Trennzeichen stehen beim Dokument «Planliste» (meta);
-// die Seite setzt sie. Eine eigene Plannummer in der Zeile (Bürostandard) gilt vor der gerechneten.
+// die Seite setzt sie. Eine eigene Plannummer in der Zeile (Bürostandard) gilt vor der gerechneten. Die Leistungsphase wird
+// nicht geraten (22.12.2026): sagt die Seite, dass sie offen ist (lph leer), steht «(LPH)» in der Nummer, bis sie gewählt ist.
 let PLANSCHLUESSEL={kuerzel:'',lph:'3',trenn:'-'};
-function setzePlanschluessel(m){PLANSCHLUESSEL={kuerzel:s(m?.kuerzel).trim(),lph:s(m?.lph).trim()||'3',trenn:m?.trenn===undefined||m?.trenn===null||m?.trenn===''?'-':s(m.trenn)}}
+function setzePlanschluessel(m){PLANSCHLUESSEL={kuerzel:s(m?.kuerzel).trim(),lph:m?.lph===undefined||m?.lph===null?'3':s(m.lph).trim(),trenn:m?.trenn===undefined||m?.trenn===null||m?.trenn===''?'-':s(m.trenn)}}
 function planschluessel(){return {...PLANSCHLUESSEL}}
 function plannummerAus(d){
   if(!s(d?.titel).trim())return '';
   const {kuerzel,lph,trenn}=PLANSCHLUESSEL,g=s(d?.geschoss).trim(),n=s(d?.lfd).trim();
-  return (kuerzel||'(Kürzel)')+trenn+lph+trenn+s(d?.planart).trim()+(!g||g==='–'?'':trenn+g)+trenn+(/^\d$/.test(n)?'0'+n:n);
+  return (kuerzel||'(Kürzel)')+trenn+(lph||'(LPH)')+trenn+s(d?.planart).trim()+(!g||g==='–'?'':trenn+g)+trenn+(/^\d$/.test(n)?'0'+n:n);
 }
 function plannummer(d){return s(d?.plannummer).trim()||plannummerAus(d)}
 
@@ -387,7 +536,7 @@ const FELDER={klaerungsliste:['runde','erfasst_am','disziplinen','ort','plan','s
   eingang:['disziplin','buero','umfang01','erwartet01','eingang01','index01','vollstaendig','fehlt','umfang_end','erwartet_end','eingang_end','index_end','rueckmeldung','vorbehalt'],
   planliste:['plannummer','planart','geschoss','lfd','titel','massstab','format','zustaendig','status','index','indexdatum','aenderung','bemerkung',...Array.from({length:AUSGABEN_PLANLISTE},(_,i)=>'a'+(i+1))],
   dokumente:['code','ergebnis','zustaende','erzeugt','format','zustaendig','stand','index','ablageort','bemerkung'],
-  ausgaben:['datum','anlass','meilenstein','empfaenger','formate','inhalt','versandweg','nachweis','bemerkung'],
+  ausgaben:['datum','anlass','meilenstein','termin','empfaenger','formate','inhalt','versandweg','nachweis','bemerkung'],
   verteiler:['empfaenger','buero',...Array.from({length:AUSGABEN_VERTEILER},(_,i)=>'a'+(i+1))],
   austausch:['fachplanung','dateiformat','version','nullpunkt','hoehe','struktur','einheiten','weg','vereinbart_am','bemerkung'],
   ablage:['ordner','inhalt','regel','office','bemerkung']};
@@ -455,6 +604,17 @@ function optionenAenderung(alt,neu){
 // Beleg der Zahlen für das Dokument; die Fundstellen (mit Projekt und Zeile) bleiben im Büro.
 function belegText(o){
   return [s(o?.kennwert_beleg).trim()&&'Kennwert: '+s(o.kennwert_beleg).trim(),s(o?.menge_beleg).trim()&&'Menge: '+s(o.menge_beleg).trim(),s(o?.quelle).trim()].filter(Boolean).join('; ');
+}
+// Fassung einer Variante (21.12.2026): was die Bauherrschaft in Pages sieht und wählt (Beschreibung, Produkt, Kennwert,
+// Menge, Betrag, Folgen), ohne Belege und Quellen. Gleiche Rechnung wie fassungVon in
+// supabase/functions/_office/entscheidung-fassung.mjs (Tür und Leser); ein Test prüft, dass beide gleich rechnen. Eine
+// Wahl in Pages gilt nur, solange die gewählte Variante diese Fassung hat.
+const FASSUNG_FELDER=['text','produkt','produkt_id','kennwert','menge','betrag','kosten','termine','qualitaet','genehmigung'];
+function fassungVon(o){
+  const bytes=new TextEncoder().encode(JSON.stringify(FASSUNG_FELDER.map(k=>(o?.[k]===null||o?.[k]===undefined?'':String(o[k])).replace(/\s+/g,' ').trim())));
+  let h=0xcbf29ce484222325n;
+  for(const b of bytes){h^=BigInt(b);h=(h*0x100000001b3n)&0xffffffffffffffffn}
+  return h.toString(16).padStart(16,'0');
 }
 function fundstellenText(o){
   return [s(o?.kennwert_quelle).trim()&&'Kennwert: '+s(o.kennwert_quelle).trim(),s(o?.menge_quelle).trim()&&'Menge: '+s(o.menge_quelle).trim(),s(o?.quelle).trim()].filter(Boolean).join(' · ');
@@ -586,7 +746,7 @@ const FILTER={
   planliste:[['alle','Alle'],['in Bearbeitung','In Bearbeitung'],['Teilstand (vorläufig)','Teilstand'],['Arbeitsstand 01','Arbeitsstand 01'],['Stand 02','Stand 02'],
     ['Endstand LPH 3','Endstand'],['nie_ausgegeben','Noch nie ausgegeben'],['weg','Ersetzt oder entfällt']],
   dokumente:[['alle','Alle'],['ohne_stand','Ohne Stand'],['mit_stand','Mit Stand']],
-  ausgaben:[['alle','Alle'],['geplant','Geplant'],['ausgegeben','Ausgegeben']],
+  ausgaben:[['alle','Alle'],['geplant','Geplant'],['ueberfaellig','Überfällig'],['ausgegeben','Ausgegeben']],
   verteiler:[['alle','Alle']],
   austausch:[['alle','Alle'],['offen','Noch nicht vereinbart'],['vereinbart','Vereinbart']],
   ablage:[['alle','Alle'],['ins_office','Ins Office'],['nicht_ins_office','Nicht ins Office']]
@@ -651,13 +811,16 @@ const REGELN={
     text:z=>[plural(z.gesamt,'Ergebnis','Ergebnisse'),z.mitStand+' mit Stand',(z.gesamt-z.mitStand)+' noch ohne'],
     passt:(d,f)=>({ohne_stand:!s(d.stand).trim(),mit_stand:!!s(d.stand).trim()})[f]
   },
-  // Eine Ausgabe mit Datum bis heute ist ausgegeben; ohne Datum oder mit späterem Datum geplant.
+  // Eine Ausgabe mit eingetragenem Datum bis heute ist ausgegeben, ebenso eine, deren Vorgang im Terminplan abgeschlossen ist.
+  // Sonst ist das Datum des Terminplans (ausgabeTermin) geplant; ist es vorbei, ist die Ausgabe überfällig, bis eine Person
+  // sie bestätigt: ein Versandnachweis entsteht nie aus einem geplanten Termin (wie im Eingang der Fachplanungsbeiträge).
   ausgaben:{
     erledigt:()=>false,
-    faellig:()=>'',
-    zaehle:(n,heute)=>({ausgegeben:n(x=>gueltigIso(x.datum)&&x.datum<=heute)}),
-    text:z=>[plural(z.gesamt,'Ausgabe','Ausgaben'),z.ausgegeben+' ausgegeben',(z.gesamt-z.ausgegeben)+' geplant'],
-    passt:(d,f,heute)=>{const aus=gueltigIso(d.datum)&&d.datum<=heute;return ({ausgegeben:aus,geplant:!aus})[f]}
+    faellig:d=>{if(gueltigIso(s(d.datum)))return '';const t=ausgabeTermin(d);return t.abgeschlossen?'':t.datum},
+    zaehle:(n,heute)=>({ausgegeben:n(x=>istAusgegeben(x,heute))}),
+    text:z=>[plural(z.gesamt,'Ausgabe','Ausgaben'),z.ausgegeben+' ausgegeben',z.ueberfaellig?z.ueberfaellig+' überfällig':'',
+      (z.gesamt-z.ausgegeben-z.ueberfaellig)+' geplant'],
+    passt:(d,f,heute)=>{const aus=istAusgegeben(d,heute);return ({ausgegeben:aus,geplant:!aus&&!ueberfaellig('ausgaben',d,heute)})[f]}
   },
   verteiler:{
     erledigt:()=>false,
@@ -936,11 +1099,12 @@ function vorlageBloecke(inhalt){
 return Object.freeze({DISZIPLINEN,RUNDEN,STATUS_KLAERUNG,STATUS_ENTSCHEIDUNG,JA_NEIN,NUR_VON_HAND,SPALTEN,DOKUMENTE,ARTEN,FELDER,OPTION_FELDER,FILTER,
   ZUSTAENDIGKEIT,LEGENDE,JA_NEIN_PRUEFEN,BEAUFTRAGT,STATUS_FACHPLANER,STATUS_SCHNITTSTELLE,STATUS_FRAGE,WER_FRAGT,BESTAETIGUNG,MEILENSTEINE,MATRIX,
   WEITERE,MIT_DISZIPLIN,PLANARTEN,STATUS_PLAN,FORMATE,UEBERGABE,AUSGABEN_PLANLISTE,AUSGABEN_VERTEILER,setzePlanschluessel,planschluessel,
+  ABGABEN,PLANLISTE_LPH2,PLANLISTE_LPH5,vorlageFuer,phaseVon,setzeTerminplan,terminplanAufgaben,findeAufgabe,ausgabeTermin,ausgabeDatum,istAusgegeben,istAusgabeName,ausgabenAusTerminplan,
   plannummer,plannummerAus,ausgegeben,setzeTermine,termine,istMeilenstein,meilensteinName,terminVon,leseTermin,terminFehlt,terminText,naechsterCode,
   zustaendigkeit,eingangStand,betrifft,faelligAm,
   kurz,gueltigIso,heuteIso,leseDatum,datumKurz,datumLang,excelTag,leseZahl,euro,leereZeile,optionen,naechsteOptionId,erledigt,ueberfaellig,
   istEntscheidungspunkt,ohneBestaetigung,optionenText,folgenText,empfehlungText,nummer,zellText,feldName,zaehle,zusammenfassung,passt,filtere,themen,
   zaehleFilter,wartendeEntscheidungspunkte,entscheidungAusKlaerung,aufgabeAusKlaerung,zusammenfuehren,geaenderteFelder,vorschlagErlaubt,
   ohneEntscheidung,pruefe,wortDiff,aenderungText,betragVon,mehrkosten,vorlageInhalt,vorlageBloecke,optionenZusammen,optionenAenderung,
-  belegText,fundstellenText});
+  belegText,fundstellenText,fassungVon});
 });

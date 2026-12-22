@@ -36,7 +36,7 @@ test('Anleitung: Kapitel, Sprungmarken und Abbildungen hängen zusammen',()=>{
   assert.deepEqual([...html.matchAll(/<figcaption>Abbildung (\d+)\./g)].map(m=>Number(m[1])),[1,2,3,4,5,6,7,8,9,10,11,12]);
   assert.equal((html.match(/<figure class="abb/g)||[]).length,12);
   assert.equal((html.match(/<svg /g)||[]).length,12);
-  assert.match(text,/Die Abbildungen sind Schemata mit Beispieldaten: Abbildung 6 zeigt die Vorlage LPH 5 v0\.3/);
+  assert.match(text,/Die Abbildungen sind Schemata mit Beispieldaten: Abbildung 6 zeigt die Vorlage LPH 5 v0\.4/);
   assert.ok(!/<img\b|data:image|<image\b/.test(html),'keine Bilder oder Bildschirmfotos');
   // Öffentliches Repository: keine Projekte des Büros und kein Name eines persönlichen Assistenten; die Beispiele sind erfunden.
   assert.ok(!/Bernried|Schwarz|Samantha|Nagy|Nataliia/.test(html),'Projekt, Person oder Assistent genannt');
@@ -48,14 +48,15 @@ test('Anleitung: Kapitel, Sprungmarken und Abbildungen hängen zusammen',()=>{
 
 test('Anleitung: die Zahlen zum Muster LPH 5 stimmen mit der Vorlage',()=>{
   const st=tpl.state;
-  assert.equal(tpl.version,'0.3');
+  assert.equal(tpl.version,'0.4');
   const plan=C.cloneStateForProject(st,{start:'2026-11-30',number:'T-01',name:'Test',phase:'LPH5',version:tpl.version,today:'2026-11-30'});
-  assert.equal(st.groups.length,8);assert.equal(st.tasks.length,45);assert.equal(plan.tasks.length,40);
+  // v0.4 (20.12.2026): M06A «Prüfstand an den Auftraggeber übergeben» kommt hinzu.
+  assert.equal(st.groups.length,8);assert.equal(st.tasks.length,46);assert.equal(plan.tasks.length,41);
   assert.equal(st.tasks.filter(t=>t.planningCondition==='post_issue_optional').length,5);
-  assert.ok(text.includes('8 PSP-Gruppen (00 bis 07) mit 45 Vorgängen und Meilensteinen. Beim Anlegen entstehen 40'));
+  assert.ok(text.includes('8 PSP-Gruppen (00 bis 07) mit 46 Vorgängen und Meilensteinen. Beim Anlegen entstehen 41'));
   const a=P.analyze(plan);
-  assert.equal(a.valid,true,a.reason);assert.equal(a.criticalCount,29);
-  assert.ok(text.includes('im LPH-5-Muster 29 von 40'));
+  assert.equal(a.valid,true,a.reason);assert.equal(a.criticalCount,30);
+  assert.ok(text.includes('im LPH-5-Muster 30 von 41'));
   // 94 Arbeitstage von M00 bis M07, im Muster wie im Projekt.
   const ms=s=>Object.fromEntries(s.tasks.filter(t=>t.type==='milestone').map(t=>[t.name.slice(0,3),t]));
   const at=(s,von,bis)=>{const frei=new Set(s.project.calendar?.nonWorkingDates||[]);let n=0;
@@ -70,7 +71,7 @@ test('Anleitung: die Zahlen zum Muster LPH 5 stimmen mit der Vorlage',()=>{
     st.tasks.filter(t=>t.group===g.id).forEach((t,i)=>psp.set(t.id,g.wbs+'.'+String(i+1).padStart(2,'0')));
   const m00=ms(st).M00;
   for(const m of st.tasks.filter(t=>t.type==='milestone')){
-    const nr=m.name.slice(0,3),w=(Date.parse(m.start)-Date.parse(m00.start))/864e5/7;
+    const nr=/^(M\d+A?) · /.exec(m.name)[1],w=(Date.parse(m.start)-Date.parse(m00.start))/864e5/7;
     const woche=Math.abs(w-Math.round(w))<1e-9?String(Math.round(w)):w.toFixed(1).replace('.',',');
     const zeile=html.match(new RegExp('<tr><td>(?:<strong>)?'+nr+'(?:</strong>)?</td><td>([0-9.]+)</td>[\\s\\S]*?<td class="num">([0-9,]+)</td></tr>'));
     assert.ok(zeile,'Zeile fehlt: '+nr);

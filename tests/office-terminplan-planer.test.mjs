@@ -81,7 +81,7 @@ test('Lauf wie heute mit dem Chef: Pause rechnen, M07 rutscht, Hebel rechnen, Vo
   assert.deepEqual([erste.model,erste.store,erste.include,erste.tool_choice,erste.parallel_tool_calls],['modell-x',false,['reasoning.encrypted_content'],'auto',false]);
   assert.deepEqual(erste.tools.map(t=>t.name||t.type),['rechnen','antworten','web_search']);
   const eingabe=JSON.parse(erste.input[0].content[0].text);
-  assert.equal(eingabe.plan.vorgaenge.length,40);
+  assert.equal(eingabe.plan.vorgaenge.length,41); // Muster LPH 5 v0.4 mit M06A
   assert.equal(eingabe.plan.projekt.freigabe_meilenstein.datum,'2027-03-30');
   assert.match(eingabe.nachricht,/Weihnachtspause/);
   const zweite=anfragen[1].input;

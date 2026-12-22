@@ -2,14 +2,24 @@
 // (Sitzung aus window.__officeSitzung) und Pages (Sitzung aus window.__pagesSitzung). Schreibvorgänge landen in
 // window.__schreiben, Anmeldungen in window.__anmeldungMit.
 (function(){
-  window.__schreiben=[];window.__anmeldungMit=[];
+  // Schreibvorgänge überleben ein Neuladen derselben Seite (sessionStorage gilt je Reiter).
+  try{window.__schreiben=JSON.parse(sessionStorage.getItem('__schreiben')||'[]')}catch{window.__schreiben=[]}
+  window.__anmeldungMit=[];
   function client(art){
     let session=art==='office'?window.__officeSitzung||null:window.__pagesSitzung||null;
-    const q=(tabelle)=>{const b={};let aktion='select',werte=null;
-      for(const k of ['select','eq','is','in','order','limit','maybeSingle','single'])b[k]=()=>b;
+    // Lesen (seit 21.12.2026): aus window.__daten[tabelle], gefiltert mit eq/is/in; ohne __daten wie bisher nichts.
+    const q=(tabelle)=>{const b={};let aktion='select',werte=null,einzeln=false;const filter=[];
+      for(const k of ['select','order','limit'])b[k]=()=>b;
+      b.eq=(c,v)=>{filter.push(r=>String(r?.[c])===String(v));return b};
+      b.is=(c,v)=>{filter.push(r=>(r?.[c]??null)===v);return b};
+      b.in=(c,v)=>{const s=new Set((v||[]).map(String));filter.push(r=>s.has(String(r?.[c])));return b};
+      b.maybeSingle=()=>{einzeln=true;return b};b.single=b.maybeSingle;
       b.update=v=>{aktion='update';werte=v;return b};b.insert=v=>{aktion='insert';werte=v;return b};b.delete=()=>{aktion='delete';return b};
-      b.then=(ok,bad)=>{if(aktion!=='select')window.__schreiben.push({tabelle,aktion,werte});
-        return Promise.resolve({data:aktion==='select'?null:{id:'neu-'+window.__schreiben.length},error:null}).then(ok,bad)};
+      b.then=(ok,bad)=>{if(aktion!=='select'){window.__schreiben.push({tabelle,aktion,werte});try{sessionStorage.setItem('__schreiben',JSON.stringify(window.__schreiben))}catch{}
+          return Promise.resolve({data:{id:'neu-'+window.__schreiben.length},error:null}).then(ok,bad)}
+        const quelle=window.__daten?.[tabelle];
+        const zeilen=Array.isArray(quelle)?quelle.filter(r=>filter.every(f=>f(r))):null;
+        return Promise.resolve({data:zeilen===null?null:einzeln?(zeilen[0]||null):zeilen,error:null}).then(ok,bad)};
       return b};
     return {
       auth:{
@@ -24,6 +34,6 @@
       storage:{from:()=>({upload:async()=>({data:{},error:null}),remove:async()=>({data:{},error:null})})}
     };
   }
-  const office=client('office'),pages=client('pages');
-  window.supabase={createClient:url=>url.includes('mmrteayudgywutghpdev')?pages:office};
+  // wie supabase-js: jeder createClient ist ein eigener Client; die Sitzung kommt aus dem «Speicher» (window.__officeSitzung)
+  window.supabase={createClient:url=>client(url.includes('mmrteayudgywutghpdev')?'pages':'office')};
 })();

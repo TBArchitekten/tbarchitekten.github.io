@@ -1,121 +1,478 @@
-/* TBA Office · Pages (17.12.2026): eine Seite je Projekt, Inhalte aus dem Office. Farben, Schrift und Formen nur aus
-   ../shared/minds-design-tokens.css (Blau = klickbar). */
+/* TBA Office · Pages, Gestaltung «E» (21.12.2026, Claude). Gari, 21.12.2026: «toma la dirección E, como el de la oficina,
+   pero solo en diseño», «hazlo todo más minimalista», «no quiero espacio desperdiciado … con el título de arriba basta» und
+   «la tipografía sí oriéntate en la página oficial de la oficina».
+   Wie bernhardarchitekten.com: Barlow in 400 und 700, Text 16 px, Titel 20,8 px (1,3 rem) in Versalien, viel Weiß, Bilder
+   ohne Rahmen, Kopfzeile «Titus Bernhard Architekten», Projekt grau daneben, Bereiche als Textlinks. Kein zweiter Titel
+   unter dem Menü. Start und Bilder als Galerie an einer Wand (Vorlage «Vernissage», Framer, Gari 21.12.2026), Pläne auch als
+   Liste wie Planfred. Abstände im 8er-Raster; über einem Titel mehr Luft als darunter (Figma «What is UI design», NN/g).
+   Farben nur aus ../shared/minds-design-tokens.css (Blau = klickbar); Barlow liegt hier (fonts/, SIL OFL 1.1). */
+@font-face{font-family:"Barlow";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/barlow-400.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Barlow";font-style:normal;font-weight:700;font-display:swap;src:url(fonts/barlow-700.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+:root{
+  --pg-type:"Barlow",var(--m-type-system);
+  --pg-rand:clamp(20px,3.6vw,52px);
+  --pg-breite:1400px;
+  --pg-kopf:64px;
+  --pg-titel:20.8px;
+  --pg-klein:14px;
+  --pg-linie:var(--m-hairline);
+}
 *{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:120px}
-body{margin:0;background:var(--m-canvas);color:var(--m-ink);font:var(--m-size-body)/var(--m-leading-body) var(--m-type-system);overflow-x:clip}
-h1,h2,h3{margin:0;line-height:1.15;letter-spacing:-.01em}h2{font-size:var(--m-size-section)}h3{font-size:15px}p{margin:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--m-paper);color:var(--m-ink);font:400 16px/1.5 var(--pg-type);overflow-x:clip;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+h1,h2,h3{margin:0;font-size:var(--pg-titel);line-height:1.35;font-weight:400;letter-spacing:.01em}p{margin:0}
+img{max-width:100%}
+b,strong{font-weight:700}
 button,select,input,textarea{font:inherit;color:inherit}
-button,select{cursor:pointer;min-height:40px;border-radius:var(--m-radius-control);border:1px solid var(--m-border);background:var(--m-paper);padding:0 14px}
-:is(button,select,input,textarea,a,video):focus-visible{outline:2px solid var(--m-blue);outline-offset:2px}
-.b{background:var(--m-blue);border-color:var(--m-blue);color:var(--m-on-blue);font-weight:600}.b:hover{background:var(--m-blue-hover)}
-.lnk{border:0;background:none;color:var(--m-blue);padding:0 2px;min-height:32px;font-weight:600;text-decoration:none}
-.hidden{display:none!important}.meta{color:var(--m-ink-soft);font-size:var(--m-size-meta)}.wrap{max-width:1240px;margin:0 auto;padding:0 var(--m-content-gutter)}
+button,select{cursor:pointer;min-height:38px;border-radius:2px;border:1px solid var(--m-border-strong);background:var(--m-paper);padding:0 16px;font-size:15px;transition:border-color var(--m-motion-fast),background var(--m-motion-fast),color var(--m-motion-fast)}
+button:hover:not(:disabled),select:hover{border-color:var(--m-ink)}
+button:disabled{cursor:default;opacity:.45}
+:is(button,select,input,textarea,a,video,[tabindex]):focus-visible{outline:2px solid var(--m-focus);outline-offset:2px}
+.b{background:var(--m-blue);border-color:var(--m-blue);color:var(--m-on-blue)}.b:hover:not(:disabled){background:var(--m-blue-hover);border-color:var(--m-blue-hover)}
+.lnk{border:0;background:none;color:var(--m-blue);padding:0 2px;min-height:32px;text-decoration:none}
+.lnk+.lnk{margin-left:14px}
+.lnk:hover{text-decoration:underline;text-underline-offset:3px}
+.hidden{display:none!important}.meta{color:var(--m-ink-soft);font-size:var(--pg-klein)}
+.nur-vorlesen{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 .row{display:flex;gap:var(--m-space-2);flex-wrap:wrap;align-items:center}.scroll{overflow-x:auto}
-.card{background:var(--m-paper);border:1px solid var(--m-border);border-radius:var(--m-radius-card);padding:var(--m-space-4) 18px}
-.chip{display:inline-flex;align-items:center;gap:4px;padding:1px 9px;border-radius:var(--m-radius-pill);font-size:13px;font-weight:600;white-space:nowrap;background:var(--m-fill);color:var(--m-ink-soft)}
+.card{background:var(--m-paper);border:1px solid var(--m-border);border-radius:2px;padding:24px}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:1px 8px;border-radius:2px;font-size:13px;white-space:nowrap;background:var(--m-fill);color:var(--m-ink-soft)}
 .ok{background:var(--m-success-soft);color:var(--m-success)}.at{background:var(--m-attention-soft);color:var(--m-attention)}.bl{background:var(--m-blue-soft);color:var(--m-blue)}.dc{background:var(--m-decision-soft);color:var(--m-decision)}
 input[type=checkbox]{width:18px;height:18px;accent-color:var(--m-blue)}
-input[type=text],input[type=email],input[type=password],input[type=date],input[type=search],textarea,select.feld{width:100%;min-height:44px;border:1px solid var(--m-field);border-radius:var(--m-radius-control);background:var(--m-paper);padding:10px 12px;font-size:16px}
-label.f{display:block;font-size:var(--m-size-meta);color:var(--m-ink-soft);margin:12px 0 4px}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+input[type=text],input[type=email],input[type=password],input[type=date],input[type=search],textarea,select.feld{width:100%;min-height:44px;border:1px solid var(--m-field);border-radius:2px;background:var(--m-paper);padding:10px 12px;font-size:16px}
+label.f{display:block;font-size:var(--pg-klein);color:var(--m-ink-soft);margin:14px 0 6px}
+.zeile-klein{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--m-ink-soft)}
+
+/* Werkzeugzeile eines Bereichs (statt eines zweiten Titels): links Hinweis oder Filter, rechts Darstellung und Werkzeuge.
+   Darstellung und Filter als Textlinks wie im Menü, der gewählte unterstrichen. */
+.werkzeuge{display:flex;align-items:center;justify-content:space-between;gap:10px 28px;flex-wrap:wrap;margin:0 0 24px}
+.hinweis{flex:1 1 360px;max-width:80ch;color:var(--m-ink-soft);font-size:15px}
+.sk-rechts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-left:auto}
+.sk-rechts select{max-width:400px}
+.sk-rechts select,.sk-rechts input[type=search]{width:auto;min-height:36px;height:36px;font-size:15px;padding:0 10px;border-radius:2px}
+.sk-rechts input[type=search]{width:190px;border-color:var(--m-border-strong)}
+.umschalter,.chips{display:flex;gap:2px 18px;flex-wrap:wrap;align-items:center}
+.umschalter button,.chips button{min-height:32px;padding:0;border:0;border-radius:0;background:transparent;font-size:16px;color:var(--m-ink-soft)}
+.umschalter button:hover:not(:disabled),.chips button:hover:not(:disabled){color:var(--m-ink)}
+.umschalter button[aria-pressed=true],.chips button[aria-pressed=true]{color:var(--m-ink);box-shadow:inset 0 -1px 0 var(--m-ink)}
+.chips button .anz{margin-left:5px;font-size:13px;color:var(--m-ink-faint)}
+.umschalter+.chips{padding-left:18px;border-left:1px solid var(--m-border)}
+@media (max-width:949px){
+  .werkzeuge{margin-bottom:18px}
+  .sk-rechts{width:100%;margin-left:0}.sk-rechts select{flex:1 1 200px;max-width:none}.sk-rechts input[type=search]{flex:1 1 140px;width:auto}
+  .umschalter+.chips{padding-left:0;border-left:0}
+}
 
 /* Anmeldung */
 .anm{min-height:100vh;display:grid;place-items:center;padding:var(--m-space-5)}
-.anm .card{width:min(420px,100%);padding:28px}
-.anm h1{font-size:28px;margin:6px 0 6px}.anm .marke{font-size:13px;color:var(--m-ink-soft);letter-spacing:.02em}
-.anm form .b{width:100%;margin-top:18px}.anm .hinweis{margin-top:14px}
+.anm .card{width:min(420px,100%);padding:36px 32px;border:0}
+.anm h1{font-size:var(--pg-titel);text-transform:uppercase;margin:28px 0 6px}.anm .marke{font-size:16px;color:var(--m-ink)}
+.anm form .b{width:100%;margin-top:22px;min-height:46px}.anm .hinweis{margin-top:16px;font-size:13px}
 .fehler{color:var(--m-error);font-size:14px;margin-top:10px;min-height:1.2em}
 
-/* Kopf */
-.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--m-paper) 94%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--m-border)}
-.top .wrap{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding-block:10px}
-.logo{display:grid;place-items:center;width:38px;height:38px;border-radius:var(--m-radius-control);background:var(--m-ink);color:var(--m-paper);font-weight:700;font-size:13px;flex:none}
-.marke2{display:flex;gap:10px;align-items:center;flex:1 1 220px}.marke2 b{display:block}.marke2 small{color:var(--m-ink-soft);font-size:13px}
-.top select{max-width:260px}
-.top .bearb[aria-pressed=true]{background:var(--m-blue-soft);border-color:var(--m-blue);color:var(--m-blue);font-weight:600}
-nav.tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding-bottom:8px}
-nav.tabs a{flex:none;padding:8px 12px;border-radius:9px;color:var(--m-ink-soft);text-decoration:none;font-weight:600;font-size:14px}
-nav.tabs a[aria-current=page]{background:var(--m-blue-soft);color:var(--m-blue)}
-/* Telefon: der Kopf rollt mit, damit er nicht ein Viertel des Bildschirms belegt; alle Bereiche bleiben oben sichtbar. */
-@media(max-width:600px){.top{position:static}}
-.ansicht{padding:22px var(--m-content-gutter) 64px;max-width:1240px;margin:0 auto}
-.ansicht>h2:first-child,.kopfzeile{margin-bottom:12px}
-.kopfzeile{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+/* Kopfleiste wie auf der Website des Büros: «Titus Bernhard Architekten», das Projekt grau daneben, rechts die Bereiche als
+   Textlinks; der aktive unterstrichen. Weiß, ohne Linie. */
+#app{display:block;min-height:100vh}
+.leiste{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:6px 24px;min-height:var(--pg-kopf);padding:calc(6px + env(safe-area-inset-top,0px)) var(--pg-rand) 6px;background:var(--m-paper)}
+.marke-kopf{flex:none;font-size:16px;color:var(--m-ink);text-decoration:none;white-space:nowrap}
+.marke-kopf b{font-weight:700}
+.projekt{position:relative;flex:none;margin:0}
+.projekt-knopf{display:flex;align-items:center;gap:8px;width:auto;max-width:420px;min-height:36px;padding:0;border:0;border-radius:2px;background:transparent;text-align:left;cursor:default;font-size:16px}
+.projekt-knopf.wahl{cursor:pointer}.projekt-knopf.wahl:hover:not(:disabled){border:0;color:var(--m-ink)}
+.projekt-chip{flex:none;display:none;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--m-ink);color:var(--m-paper);font-size:11px;font-weight:700;letter-spacing:.04em}
+.projekt-text{flex:1;display:flex;align-items:baseline;gap:0;color:var(--m-ink-soft);overflow:hidden;white-space:nowrap}
+/* Der Name des Projekts bleibt ganz; Ort und Phase werden gekürzt. */
+.projekt-text b{flex:0 0 auto;max-width:100%;font-weight:400;overflow:hidden;text-overflow:ellipsis}
+.projekt-text small{font-size:16px;overflow:hidden;text-overflow:ellipsis}
+.projekt-text small:not(:empty)::before{content:"\00a0·\00a0"}
+.projekt-pfeil{flex:none;display:grid;color:var(--m-ink-faint)}.projekt-pfeil svg{width:14px;height:14px}
+.leiste.eng .projekt-knopf{max-width:min(240px,24vw)}
+.projekt-menue{position:absolute;left:0;top:calc(100% + 10px);z-index:40;width:max(100%,340px);display:flex;flex-direction:column;gap:2px;padding:6px;background:var(--m-paper);color:var(--m-ink);border:1px solid var(--m-border);border-radius:2px;box-shadow:var(--m-shadow-float)}
+.projekt-menue button,.projekt-menue a{display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 10px;border:0;border-radius:2px;background:transparent;text-align:left;text-decoration:none;color:var(--m-ink);font-size:15px}
+.projekt-menue button:hover,.projekt-menue a:hover{background:var(--m-surface)}
+.projekt-menue [aria-current=true]{font-weight:700}
+.projekt-menue .projekt-chip{display:grid}
+/* Rechtsbündig, solange Platz ist (Rand links «auto»); reicht er nicht, beginnt die Reihe links und lässt sich wischen.
+   Mit justify-content:flex-end fielen die ersten Bereiche links heraus und waren nicht erreichbar (21.12.2026). */
+.nav{flex:1;display:flex;gap:2px 20px;overflow-x:auto;scrollbar-width:none}
+.nav>.nav-item:first-child{margin-left:auto}
+/* Zu wenig Platz (navPasst in pages.js): nur Symbole, der Name steht im Titel. */
+.nav.kompakt{gap:2px 10px}.nav.kompakt .nav-label{display:none}.nav.kompakt .nav-icon{display:grid}.nav.kompakt .nav-item{padding:0 4px}
+.nav::-webkit-scrollbar{display:none}
+.nav-item{display:flex;align-items:center;gap:10px;flex:none;min-height:30px;padding:0;border:0;border-radius:0;background:transparent;color:var(--m-ink);font-size:16px;line-height:1.2;text-decoration:none;text-align:left;white-space:nowrap;cursor:pointer}
+.nav-item:hover{color:var(--m-ink-soft)}
+.nav .nav-item[aria-current=page]{color:var(--m-ink);box-shadow:inset 0 -1px 0 var(--m-ink)}
+#bearbBtn[aria-pressed=true]{color:var(--m-blue);box-shadow:inset 0 -1px 0 var(--m-blue)}
+.nav-icon{flex:none;display:none;place-items:center;width:20px;height:20px}.nav-icon svg{width:17px;height:17px}
+.nav-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.leiste-unten{flex:none;display:flex;align-items:center;gap:2px 16px;padding-left:4px}
+.leiste-unten .nav-item{font-size:14px;color:var(--m-ink-soft)}
+.leiste-unten .nav-item:hover{color:var(--m-ink)}
+.unten-projekt,.leiste-fuss{display:none}
+.ansicht-wahl{display:flex;align-items:center;gap:6px;color:var(--m-ink-soft)}
+.ansicht-wahl .nav-icon{display:grid}
+.ansicht-wahl select{min-height:30px;font-size:14px;padding:0 8px}
+.mehr{display:none}
+@media (min-width:950px) and (max-width:1279px){.marke-kopf{display:none}}
+/* Das Büro braucht den eigenen Namen nicht und hat mehr Bereiche und Werkzeuge: kompakter, «Abmelden» nur als Symbol. */
+@media (min-width:950px){
+  body.buero-konto .marke-kopf{display:none}
+  body.buero-konto .nav{gap:2px 16px}
+  body.buero-konto .nav .nav-item{font-size:15px}
+  body.buero-konto #abmelden .nav-label{display:none}
+  body.buero-konto #abmelden .nav-icon{display:grid}
+}
+/* Telefon: eine Zeile oben (Kürzel, Bereiche zum Wischen, «⋯»); Ansicht, Bearbeiten und Abmelden unter «⋯». */
+@media (max-width:949px){
+  .leiste{gap:4px 16px;min-height:0;padding:calc(6px + env(safe-area-inset-top,0px)) 6px 6px 10px;border-bottom:1px solid var(--pg-linie)}
+  .marke-kopf{display:none}
+  .projekt-knopf{min-height:40px}
+  .projekt-chip{display:grid}
+  :is(.projekt-text,.projekt-pfeil){display:none!important}
+  .nav>.nav-item:first-child{margin-left:0}
+  .nav-item{min-height:40px}
+  .leiste-unten{display:none;position:absolute;right:6px;top:calc(100% + 4px);flex-direction:column;align-items:stretch;width:min(300px,calc(100vw - 12px));margin:0;padding:8px;background:var(--m-paper);border:1px solid var(--m-border);border-radius:2px;box-shadow:var(--m-shadow-float)}
+  .leiste.mehr-offen .leiste-unten{display:flex}
+  .leiste-unten .nav-item{min-height:44px;padding:6px 10px;font-size:16px;color:var(--m-ink)}
+  .leiste-unten .nav-item:hover{background:var(--m-surface)}
+  .leiste-unten .nav-icon{display:grid}
+  #bearbBtn[aria-pressed=true]{background:var(--m-blue-soft);box-shadow:none}
+  .ansicht-wahl{padding:2px 4px 6px 6px}.ansicht-wahl select{flex:1}
+  .unten-projekt{display:block;padding:4px 10px 8px;font-size:14px}.unten-projekt b{display:block;font-size:16px}
+  .leiste-fuss{display:block;font-size:10px;line-height:1.4;color:var(--m-ink-faint);padding:8px 10px 0}
+  .mehr{display:grid;place-items:center;flex:none;width:40px;height:40px;min-height:0;padding:0;border:0;border-radius:50%;background:transparent;color:var(--m-ink-soft)}
+  .mehr svg{width:20px;height:20px}.mehr[aria-expanded=true]{background:var(--m-fill)}
+  .projekt-menue{width:min(330px,calc(100vw - 16px))}
+  /* Start am Telefon: oben nur Kürzel und «⋯», das Menü steht als Liste unter dem Bild */
+  body.auf-start .leiste .nav{visibility:hidden}
+}
 
-/* Start */
-.hero{position:relative;height:clamp(280px,48vh,520px);overflow:hidden;border-bottom:1px solid var(--m-border);background:var(--m-fill)}
-.hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.hero .txt{position:absolute;left:max(20px,calc((100% - 1200px)/2));bottom:22px;max-width:min(580px,calc(100% - 40px));background:color-mix(in srgb,var(--m-paper) 94%,transparent);border-radius:16px;padding:16px 20px;box-shadow:var(--m-shadow-float)}
-.hero h1{font-size:clamp(30px,5vw,46px);line-height:1.05;margin:4px 0 8px}
-.hero .edit{position:absolute;right:20px;top:16px;box-shadow:var(--m-shadow-float)}
-.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:var(--m-space-4)}
-.li{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--m-border-soft)}.li:first-child{border-top:0}
-.dt{flex:none;width:50px;text-align:center;border-radius:var(--m-radius-control);background:var(--m-fill);padding:4px 0;font-size:12px;color:var(--m-ink-soft);line-height:1.15}.dt b{display:block;font-size:18px;color:var(--m-ink)}
-.teaser{display:block;position:relative;border-radius:var(--m-radius-card);overflow:hidden;border:1px solid var(--m-border);padding:0;width:100%;min-height:0;background:var(--m-paper)}
-.teaser img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover}
-.play{position:absolute;inset:0;display:grid;place-items:center}.play span{width:64px;height:64px;border-radius:50%;background:color-mix(in srgb,var(--m-paper) 92%,transparent);display:grid;place-items:center;box-shadow:var(--m-shadow-float)}
-.play span::before{content:"";margin-left:5px;border-style:solid;border-width:11px 0 11px 18px;border-color:transparent transparent transparent var(--m-ink)}
+/* Bereiche: Inhalt mittig mit größter Breite, gleich unter dem Menü */
+#haupt{min-width:0}
+/* Die Bereiche folgen der Breite des Bildschirms und stehen links bündig mit der Kopfleiste (Gari, 21.12.2026: «no sé si estamos
+   desperdiciando mucho espacio a los lados»). Bilder und Pläne füllen die Breite; Text und Listen bleiben lesbar schmal (.lesbar). */
+.ansicht{width:100%;padding:16px var(--pg-rand) 88px}
+@media (max-width:949px){.ansicht{padding:16px 16px 64px}}
+.lesbar{max-width:1120px}
+.abschnitt+.abschnitt{margin-top:48px}
+.abschnitt>h2,.album{margin:0 0 16px;font-size:var(--pg-titel);text-transform:uppercase;letter-spacing:.02em}
+.album{margin-top:40px}
+.abschnitt>h2 .anz,.album .anz{margin-left:8px;font-size:16px;color:var(--m-ink-faint);text-transform:none;letter-spacing:0}
 
-/* Pläne */
-.ptool{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}.ptool select,.ptool input{height:44px;min-height:44px}.ptool select{flex:1 1 260px}.ptool input{flex:1 1 200px}
-.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.chips button{min-height:34px;border-radius:var(--m-radius-pill);padding:0 12px;font-size:14px;font-weight:600;color:var(--m-ink-soft)}
-.chips button[aria-pressed=true]{background:var(--m-blue-soft);border-color:var(--m-blue);color:var(--m-blue)}
-.plg{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:var(--m-space-4);align-items:start}@media(max-width:900px){.plg{grid-template-columns:1fr}}
-.plist{display:flex;flex-direction:column;gap:8px}
-.pitem{display:grid;grid-template-columns:92px 1fr;gap:12px;align-items:center;text-align:left;padding:8px;min-height:68px;border-radius:var(--m-radius-card)}
-.pitem[aria-current=true]{border-color:var(--m-blue);box-shadow:0 0 0 1px var(--m-blue)}
-.pitem img{width:92px;height:62px;object-fit:contain;border-radius:6px;border:1px solid var(--m-border-soft);background:var(--m-paper)}
-.pitem .ti{font-weight:600;display:block}
-.pgruppe{font-size:13px;color:var(--m-ink-soft);font-weight:600;margin:10px 2px 0}
-.pv{position:relative;border:1px solid var(--m-border);border-radius:var(--m-radius-control);background:var(--m-paper);margin:12px 0;overflow:hidden}
-.pv img{display:block;width:100%;height:auto;cursor:zoom-in}
-.vgl{position:relative}.vgl img{display:block;width:100%;height:auto}.vgl img+img{position:absolute;inset:0}
-.hist{list-style:none;padding:0;margin:8px 0 12px}.hist li{display:grid;grid-template-columns:64px 1fr;gap:10px;padding:8px 0;border-top:1px solid var(--m-border-soft)}.hist .chip{justify-self:start;align-self:start}
+/* Start: nur die Wand (Vorlage «Vernissage»); am Telefon die Wand als Bildstrecke, darunter Name und Menü als Liste. */
+.start-werkzeug{display:flex;gap:8px;flex-wrap:wrap;padding:12px var(--pg-rand);background:var(--m-blue-wash)}
+@media (min-width:950px){
+  .start{padding:clamp(12px,2.5vh,28px) 0 clamp(16px,2.5vh,28px)}
+  .start .start-info{display:none}
+  .start .wand{--wand-hoehe:max(360px,calc(100svh - var(--pg-kopf) - 96px))}
+  .start .buehne.leer{margin:0 var(--pg-rand)}
+}
+.buehne{min-width:0}
+.buehne.leer{display:grid;place-items:end start;min-height:56vh;background:var(--m-surface);padding:40px}
+.buehne.leer b{display:block;font-size:var(--pg-titel);font-weight:400;text-transform:uppercase}
+@media (max-width:949px){
+  .start{display:flex;flex-direction:column}
+  .start .buehne{order:1}
+  /* Bildstrecke (Gari, 21.12.2026: «no está tan chic así»): alle Stücke nebeneinander, je eines über die ganze Breite, mit dem
+     Finger zu wischen; sie läuft von selbst wie am großen Bildschirm. Ein Rahmen 3:2 für alle, damit nichts springt: Querformate
+     füllen ihn (am Rand knapp beschnitten), Hochformate stehen eingepasst darin. */
+  .start .wand{gap:12px}
+  .start .wand-bahn{flex-direction:row;align-items:flex-start;height:auto;gap:0;padding:0;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;cursor:auto}
+  .start .wand-stueck{flex:0 0 100%;width:100%;gap:10px;scroll-snap-align:start;scroll-snap-stop:always}
+  .start .wand-bild{display:block;width:100%;aspect-ratio:3/2;overflow:hidden}
+  .start .wand-bild :is(img,video){width:100%;height:100%;max-width:none;max-height:none;min-width:0;min-height:0;object-fit:cover}
+  .start .wand-bild img.hoch{object-fit:contain}
+  .start .wand-stueck figcaption{padding:0 16px;white-space:nowrap}
+  .start .wand-fuss{display:flex;justify-content:space-between;padding:0 16px}
+  .start .wand-fortschritt{flex:1 1 auto}
+  .start-info{order:2;display:block;padding:20px 16px 8px}
+  .start-info h1{text-transform:uppercase}
+  .start-info>.meta{margin-top:2px;font-size:15px}
+  .start-menue{display:flex;flex-direction:column;margin-top:20px;border-top:1px solid var(--m-border)}
+  .start-menue a{display:flex;align-items:center;gap:14px;min-height:54px;padding:0 2px;border-bottom:1px solid var(--m-border);color:var(--m-ink);text-decoration:none;font-size:17px}
+  .start-menue .nav-icon{display:grid;color:var(--m-ink-soft)}.start-menue .nav-icon svg{width:19px;height:19px}
+  .start-menue .pfeil{margin-left:auto;color:var(--m-ink-faint);font-size:22px;line-height:1}
+  .start-weitere{margin:28px 0 0;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--m-ink-soft)}
+  .start-weitere+.start-menue{margin-top:8px}
+  .start-menue button{display:flex;align-items:center;gap:12px;width:100%;min-height:62px;padding:8px 2px;border:0;border-bottom:1px solid var(--m-border);border-radius:0;background:transparent;text-align:left;color:var(--m-ink)}
+  .start-projekt{display:flex;flex-direction:column;gap:2px}.start-projekt b{font-size:17px;font-weight:400}
+  .start .buehne.leer{display:grid;order:1;min-height:36vh;padding:24px 16px}
+}
+
+/* Wand: Stücke nebeneinander auf einer Mittellinie, jedes in seinem Format, im Rhythmus größer und kleiner; quer höchstens
+   70 % so breit wie die sichtbare Wand, damit immer mehrere Stücke nebeneinander hängen. Pläne kleiner auf hellem Grund.
+   Bis ein Bild geladen ist, steht eine helle Platte an seinem Platz. Seitwärts mit Mausrad, Ziehen oder Pfeiltasten. */
+.wand{--wand-hoehe:min(58vh,600px);--plan-rand:clamp(12px,1.4vw,22px);display:flex;flex-direction:column;gap:14px;min-width:0}
+.wand-bahn{container-type:inline-size;display:flex;align-items:center;gap:clamp(28px,3vw,56px);height:var(--wand-hoehe);overflow-x:auto;overflow-y:hidden;padding:0 var(--pg-rand) 2px;scrollbar-width:none;cursor:grab;overscroll-behavior-x:contain;outline-offset:-2px}
+.wand-bahn::-webkit-scrollbar{display:none}
+.wand-bahn.zieht{cursor:grabbing;-webkit-user-select:none;user-select:none}
+.wand-stueck{flex:none;display:flex;flex-direction:column;gap:10px;margin:0}
+.wand-bild{position:relative;display:block;padding:0;border:0;border-radius:0;background:var(--m-surface);line-height:0;cursor:inherit}
+.wand-bild:hover:not(:disabled){border:0}
+.wand-bild :is(img,video){--f:1;display:block;width:auto;height:auto;max-width:70cqw;max-height:calc((var(--wand-hoehe) - 30px) * var(--f));opacity:0;transition:opacity .7s var(--m-ease)}
+.wand-stueck:nth-child(4n+2) .wand-bild :is(img,video){--f:.64}.wand-stueck:nth-child(4n+3) .wand-bild :is(img,video){--f:.84}.wand-stueck:nth-child(4n) .wand-bild :is(img,video){--f:.72}
+.wand-bild :is(img,video):not(.da){min-width:calc(var(--wand-hoehe) * .5);min-height:calc(var(--wand-hoehe) * .4)}
+.wand-bild :is(img,video).da{opacity:1}
+.wand-bild video{background:var(--m-ink)}
+.wand-stueck .play{transition:opacity var(--m-motion-normal) var(--m-ease)}.wand-stueck.laeuft .play{opacity:0}
+.wand-lauf{min-height:0;padding:0;border:0;border-radius:0;background:none;font-size:13px;letter-spacing:.06em;color:var(--m-ink-soft)}
+.wand-lauf:hover:not(:disabled){border:0;color:var(--m-ink)}
+.wand-stueck.art-plan .wand-bild{padding:var(--plan-rand)}
+.wand-stueck.art-plan .wand-bild img{--f:.7;max-height:calc((var(--wand-hoehe) - 30px) * var(--f) - 2 * var(--plan-rand));max-width:52cqw;background:var(--m-paper)}
+.wand-stueck.art-plan:nth-child(odd) .wand-bild img{--f:.6}
+.wand-stueck figcaption{width:0;min-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:var(--pg-klein);line-height:1.4;color:var(--m-ink-soft)}
+.wand-stueck figcaption .nr{color:var(--m-ink);font-variant-numeric:tabular-nums;margin-right:4px}
+.wand-fuss{display:flex;align-items:center;justify-content:flex-end;gap:16px;padding:0 var(--pg-rand);font-size:13px;color:var(--m-ink-soft)}
+.wand-titel{display:none}
+.wand-fortschritt{position:relative;flex:0 0 min(24%,220px);height:1px;background:var(--m-border);overflow:hidden}
+.wand-balken{position:absolute;inset:0;background:var(--m-ink);transform-origin:left center;transform:scaleX(.04);transition:transform 120ms linear}
+.wand-zaehler{font-variant-numeric:tabular-nums;letter-spacing:.06em}
+/* Bilder als Galerie wie in der Vorlage «Vernissage» (Gari, 21.12.2026: «¿no crees que en la sección de Bilder desperdiciamos
+   mucho espacio?»): die Wand füllt die Höhe des Fensters und läuft über den rechten Rand hinaus. */
+#bilder .wand{--wand-hoehe:max(360px,calc(100svh - var(--pg-kopf) - 150px));margin:0 calc(-1 * var(--pg-rand))}
+#v-bilder.galerie{padding-bottom:20px}
+@media (max-width:949px){
+  .wand-bahn{container-type:normal;flex-direction:column;align-items:stretch;height:auto;overflow:visible;padding:0;gap:28px;cursor:auto}
+  .wand-stueck{width:100%}
+  .wand-bild :is(img,video),.wand-stueck.art-plan .wand-bild img{width:100%;height:auto;max-width:100%;max-height:none;min-width:0;min-height:0}
+  .wand-bild :is(img,video):not(.da){aspect-ratio:3/2}
+  .wand-stueck figcaption{white-space:normal}
+  .wand-fuss{display:none}
+  #bilder .wand{margin:0}
+}
+
+/* Pläne · Übersicht: alle Pläne des Stands, je Gruppe; der Plan auf hellem Grund wie auf der Website des Büros */
+.pl-uebersicht .pl-raster{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:40px 32px}
+.pl-karte{display:flex;flex-direction:column;gap:10px;width:100%;min-height:0;padding:0;border:0;border-radius:0;background:transparent;text-align:left;font-size:16px}
+.pl-karte:hover:not(:disabled){border:0}
+.pl-matte{display:grid;place-items:center;aspect-ratio:4/3;padding:clamp(14px,2vw,28px);background:var(--m-surface);overflow:hidden}
+.pl-matte img{max-width:100%;max-height:100%;object-fit:contain;background:var(--m-paper);transition:transform var(--m-motion-normal) var(--m-ease)}
+.pl-karte:hover .pl-matte img{transform:scale(1.02)}
+.pl-unter{display:flex;flex-direction:column;gap:0}
+.pl-unter .nr{color:var(--m-ink-soft);font-variant-numeric:tabular-nums}
+.pl-unter b{font-weight:400}
+.pl-unter .meta{font-size:var(--pg-klein)}
+
+/* Pläne · Liste (wie Planfred): Nummer, Plan, Maßstab, Index, Stand, Fassungen; rechts die Vorschau mit Indexfolge */
+.pl-tabelle{display:grid;grid-template-columns:minmax(0,1100px) minmax(320px,1fr);gap:32px;align-items:start}
+.pl-tab{width:100%;border-collapse:collapse;font-size:15px}
+.pl-tab th{padding:8px 10px;border-bottom:1px solid var(--m-ink);text-align:left;font-size:13px;font-weight:400;letter-spacing:.06em;text-transform:uppercase;color:var(--m-ink-soft);white-space:nowrap}
+.pl-tab td{padding:11px 10px;border-bottom:1px solid var(--m-border-soft);vertical-align:middle}
+.pl-tab tbody tr{cursor:pointer;transition:background var(--m-motion-fast)}
+.pl-tab tbody tr:hover{background:var(--m-surface)}
+.pl-tab tbody tr[aria-selected=true]{background:var(--m-blue-wash)}
+.pl-tab tbody tr[aria-selected=true] td:first-child{box-shadow:inset 2px 0 0 var(--m-blue)}
+.pl-tab .gr td{cursor:default;padding:24px 10px 6px;background:var(--m-paper);border-bottom:1px solid var(--m-border);font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--m-ink)}
+.pl-tab .gr:hover{background:var(--m-paper)}
+.pl-tab .nr{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--m-ink-soft)}
+.pl-tab .z{white-space:nowrap;font-variant-numeric:tabular-nums}
+.pl-tab .idx{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 6px;border-radius:12px;background:var(--m-ink);color:var(--m-paper);font-size:13px}
+.pl-tab .idx.leer{background:none;color:var(--m-ink-faint)}
+.pl-tab td.akt{text-align:right;white-space:nowrap}.pl-tab td.akt button{min-height:30px;padding:0 10px;font-size:13px}
+.pl-vorschau{position:sticky;top:calc(var(--pg-kopf) + 16px);display:flex;flex-direction:column;gap:14px}
+.pl-vorschau .pl-matte{aspect-ratio:1.414;max-height:calc(100vh - var(--pg-kopf) - 250px);min-height:220px;cursor:zoom-in}
+.pl-vorschau h3{font-size:var(--pg-titel)}
+.pl-folge{list-style:none;margin:0;padding:0;border-top:1px solid var(--m-border)}
+.pl-folge li{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--m-border-soft);font-size:14px}
+.pl-folge .idx{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--m-fill);font-size:12.5px}
+.pl-folge li[aria-current=true] .idx{background:var(--m-ink);color:var(--m-paper)}
+@media (max-width:1099px){.pl-tabelle{grid-template-columns:1fr}.pl-vorschau{display:none}}
+@media (max-width:700px){.pl-tab .mst,.pl-tab .stand,.pl-tab .fs{display:none}.pl-tab td,.pl-tab th{padding:10px 6px}}
+
+/* Pläne · Einzeln: eine Werkzeugzeile, schmale Leiste der Pläne, der Plan groß */
+.pl-rumpf{display:grid;grid-template-columns:172px minmax(0,1fr);gap:24px;align-items:start}
+.pl-liste{position:sticky;top:calc(var(--pg-kopf) + 8px);max-height:calc(100vh - var(--pg-kopf) - 16px);overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:0 6px 8px 0;scrollbar-width:thin}
+.pl-gruppe{flex:none;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--m-ink-soft);margin:16px 4px 2px}
+.pl-gruppe:first-child{margin-top:0}
+.pl-eintrag{flex:none;display:flex;flex-direction:column;gap:4px;width:100%;min-height:0;padding:6px;border:1px solid transparent;border-radius:2px;background:transparent;text-align:left}
+.pl-eintrag:hover:not(:disabled){background:var(--m-surface);border-color:transparent}
+.pl-eintrag img{width:100%;aspect-ratio:1.414;object-fit:contain;background:var(--m-paper);border:1px solid var(--m-border-soft)}
+.pl-eintrag .ti{font-size:14px;line-height:1.25}
+.pl-eintrag .meta{font-size:12.5px;line-height:1.3}
+.pl-eintrag[aria-current=true]{background:var(--m-surface);border-color:var(--m-ink)}
+.pl-leiste{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;margin-bottom:12px}
+.pl-schritt{display:flex;align-items:center;gap:6px}
+.pl-schritt button{min-height:36px;min-width:36px;padding:0;font-size:18px;line-height:1}
+.pl-schritt .meta{min-width:48px;text-align:center;font-variant-numeric:tabular-nums}
+.pl-titel{display:flex;flex-direction:column;margin-right:auto}
+.pl-titel b{font-size:var(--pg-titel);line-height:1.3;font-weight:400}
+.pl-leiste .row button{min-height:36px;padding:0 14px}
+.pl-buehne{display:flex;justify-content:center;align-items:center;height:calc(100vh - var(--pg-kopf) - 140px);min-height:380px;padding:16px;background:var(--m-surface)}
+.pl-buehne img{display:block;max-width:100%;max-height:100%;object-fit:contain;background:var(--m-paper);cursor:zoom-in}
+.pl-buehne .vgl{position:relative;line-height:0;max-width:100%;max-height:100%}
+.pl-buehne .vgl img{max-height:calc(100vh - var(--pg-kopf) - 172px)}
+.pl-buehne .vgl img+img{position:absolute;inset:0;width:100%;height:100%}
+.pl-fassungen{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.pl-fassungen button{min-height:30px;padding:0 10px;font-size:13px}
+.pl-fassungen button[aria-pressed=true]{background:var(--m-ink);border-color:var(--m-ink);color:var(--m-paper)}
+/* Einzeln: auch mit dem Filter nach Gruppen (Gari, 21.12.2026: «en Einzeln, no puedo filtrar por Grundrisse, Schnitte?»). */
+@media (max-width:949px){
+  .pl-rumpf{grid-template-columns:1fr;gap:12px}
+  .pl-liste{position:static;max-height:none;flex-direction:row;overflow-x:auto;gap:8px;padding:0 0 6px}
+  .pl-gruppe{display:none}
+  .pl-eintrag{flex:none;width:136px}
+  .pl-buehne{height:auto;min-height:0;padding:8px}
+  .pl-buehne img,.pl-buehne .vgl img{width:100%;max-height:none}
+  .pl-uebersicht .pl-raster{gap:28px 16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,160px),1fr))}
+}
 .schalter{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--m-ink-soft)}.schalter label{display:flex;gap:6px;align-items:center}
-.bearbeiten{border:1px dashed var(--m-blue-line);background:var(--m-blue-wash);border-radius:var(--m-radius-control);padding:10px 12px;margin-top:10px}
+.bearbeiten{border:1px dashed var(--m-blue-line);background:var(--m-blue-wash);border-radius:2px;padding:10px 12px;margin-top:10px}
+#standInfo .bearbeiten{margin:0 0 20px}
+#standInfo>.meta{margin:-12px 0 20px}
+.stand-leiste{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;padding:10px 14px}.stand-leiste .row{margin-left:auto}.stand-leiste .row button{min-height:32px;padding:0 12px}
 
-/* Termine */
+/* Termine: der Terminplan des Office selbst, nur lesen (terminplan.html?pages=1), über die ganze Breite */
+#v-termine.ansicht{max-width:none;padding-bottom:16px}
+.tp-rahmen{display:block;width:100%;height:calc(100vh - var(--pg-kopf) - 40px);min-height:480px;border:0;background:var(--m-paper)}
 .gantt{min-width:760px}
-.grow{display:grid;grid-template-columns:220px 1fr;align-items:center;min-height:36px;border-top:1px solid var(--m-border-soft)}
-.grow .lb{font-size:14px;padding-right:10px}.grow.gr .lb{font-weight:600;padding-top:8px}
-.track{position:relative;height:36px}
-.bar{position:absolute;top:10px;height:16px;border-radius:5px;background:color-mix(in srgb,var(--m-blue) 30%,var(--m-paper))}
+.grow{display:grid;grid-template-columns:260px 1fr;align-items:center;min-height:38px;border-top:1px solid var(--m-border-soft)}
+.grow .lb{font-size:15px;padding-right:12px}.grow.gr .lb{padding-top:10px;font-size:13px;letter-spacing:.06em;text-transform:uppercase}
+.track{position:relative;height:38px}
+.bar{position:absolute;top:12px;height:14px;border-radius:2px;background:color-mix(in srgb,var(--m-blue) 30%,var(--m-paper))}
 .bar.bau{background:color-mix(in srgb,var(--m-ink) 24%,var(--m-paper))}.bar.ag{background:var(--m-decision)}
-.dia{position:absolute;top:11px;width:14px;height:14px;transform:translateX(-7px) rotate(45deg);background:var(--m-ink)}
-.heute{position:absolute;top:0;bottom:0;width:2px;background:var(--m-error)}
-.ghead{display:grid;grid-template-columns:220px 1fr;font-size:12px;color:var(--m-ink-soft)}.ghead .jahre{position:relative;height:22px}.ghead .jahre span{position:absolute;top:2px;border-left:1px solid var(--m-border);padding-left:4px}
+.dia{position:absolute;top:12px;width:13px;height:13px;transform:translateX(-6px) rotate(45deg);background:var(--m-ink)}
+.heute{position:absolute;top:0;bottom:0;width:1px;background:var(--m-error)}
+.ghead{display:grid;grid-template-columns:260px 1fr;font-size:12px;color:var(--m-ink-soft)}.ghead .jahre{position:relative;height:24px}.ghead .jahre span{position:absolute;top:2px;border-left:1px solid var(--m-border);padding-left:4px}
 
 /* Kosten */
-.ktab{width:100%;border-collapse:collapse;font-size:15px;margin-top:10px}.ktab td,.ktab th{padding:8px 6px;border-top:1px solid var(--m-border-soft);text-align:left}
-.ktab th{font-size:13px;color:var(--m-ink-soft);font-weight:600;border-top:0}.ktab .z{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-.ktab tr.summe td{border-top:2px solid var(--m-ink);font-weight:700}
+.ktab{width:100%;border-collapse:collapse;font-size:15px;margin-top:12px}.ktab td,.ktab th{padding:10px 8px;border-top:1px solid var(--m-border-soft);text-align:left}
+.ktab th{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--m-ink-soft);font-weight:400;border-top:0}.ktab .z{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ktab tr.summe td{border-top:1px solid var(--m-ink);font-weight:700}
 .ktab-hinweis{display:none}
+.k-gesamt{margin-top:12px;font-size:var(--pg-titel);font-variant-numeric:tabular-nums}
+#kosten .card h2{text-transform:uppercase}
 @media(max-width:600px){.ktab .n{display:none}.ktab-hinweis{display:block}}
 
-/* Verlauf, Dokumente, Bilder, Kontakt */
-.tl{list-style:none;padding:0;margin:0}.tl li{display:grid;grid-template-columns:110px 1fr;gap:14px;padding:14px 0;border-top:1px solid var(--m-border-soft)}.tl li:first-child{border-top:0}
-.dl .dr{display:grid;grid-template-columns:84px 1fr auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--m-border-soft)}
-.dl .dr img{width:84px;height:60px;object-fit:cover;border-radius:6px;border:1px solid var(--m-border-soft)}
-.dl .dtyp{width:84px;height:60px;display:grid;place-items:center;border-radius:6px;border:1px solid var(--m-border-soft);background:var(--m-fill);color:var(--m-ink-soft);font-size:12px;font-weight:700;letter-spacing:.04em}
-@media(max-width:600px){.dl .dr{grid-template-columns:64px 1fr}.dl .dr img,.dl .dtyp{width:64px;height:46px}.dl .dr .row{grid-column:1/-1}}
-.bg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:14px}
-.bild{padding:0;border-radius:var(--m-radius-card);overflow:hidden;text-align:left;position:relative}
-.bild img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover}.bild span.t{display:block;padding:8px 12px;font-size:14px;font-weight:600}
-.album{margin:22px 0 10px}
-.kg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px}
+/* Verlauf: Zeitleiste mit Datum links */
+#verlauf .card{border:0;padding:0}
+.tl{list-style:none;padding:0;margin:0}
+.tl li{display:grid;grid-template-columns:120px 1fr;gap:24px;padding:16px 0;border-top:1px solid var(--m-border)}
+.tl li>.meta:first-child{font-size:16px;color:var(--m-ink);font-variant-numeric:tabular-nums}
+.tl li b{font-weight:400}
+@media(max-width:600px){.tl li{grid-template-columns:1fr;gap:4px}}
 
-/* Dialog, Betrachter, Meldung */
-dialog{border:0;border-radius:var(--m-radius-overlay);padding:0;max-width:min(680px,calc(100% - 24px));width:100%;background:var(--m-paper);color:var(--m-ink);box-shadow:var(--m-shadow-float)}
+/* Dokumente */
+#dokumente .dl{border:0;padding:0}
+.dl h3{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--m-ink-soft);padding:0 0 8px}
+.dl+.dl{margin-top:32px}
+.dl .dr{display:grid;grid-template-columns:72px 1fr auto;gap:16px;align-items:center;padding:12px 0;border-top:1px solid var(--m-border)}
+.dl .dr b{font-weight:400!important}
+.dl .dr img{width:72px;height:52px;object-fit:cover;border:1px solid var(--m-border-soft)}
+.dl .dtyp{width:72px;height:52px;display:grid;place-items:center;background:var(--m-surface);color:var(--m-ink-soft);font-size:12px;letter-spacing:.06em}
+@media(max-width:600px){.dl .dr{grid-template-columns:56px 1fr}.dl .dr img,.dl .dtyp{width:56px;height:42px}.dl .dr .row{grid-column:1/-1}}
+
+/* Bilder · Index: Raster je Album, ohne Rahmen */
+.bg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:32px 24px}
+.bild{position:relative;display:block;width:100%;padding:0;border:0;border-radius:0;overflow:hidden;text-align:left;background:transparent}
+.bild:hover:not(:disabled){border:0}
+.bild img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;transition:opacity var(--m-motion-normal)}
+.bild:hover img{opacity:.9}
+.bild span.t{display:block;padding:10px 0 0;font-size:var(--pg-klein);color:var(--m-ink-soft)}
+.bild .start-marke{position:absolute;left:10px;top:10px}
+.play{position:absolute;inset:0;display:grid;place-items:center}.play span{width:64px;height:64px;border-radius:50%;background:color-mix(in srgb,var(--m-paper) 92%,transparent);display:grid;place-items:center}
+.play span::before{content:"";margin-left:5px;border-style:solid;border-width:10px 0 10px 17px;border-color:transparent transparent transparent var(--m-ink)}
+.bild .play{bottom:auto;aspect-ratio:3/2}
+.kg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:24px}
+
+/* Kontakt: Büro, Geschäftsführung, Projektleitung; Mail und Telefon zum Antippen */
+#kontakt .kg{gap:32px}
+#kontakt .card{display:flex;flex-direction:column;gap:2px;padding:16px 0 0;border:0;border-top:1px solid var(--m-ink);border-radius:0;background:transparent}
+#kontakt .card>.meta:first-child{font-size:13px;letter-spacing:.08em;text-transform:uppercase}
+#kontakt .card h2{margin-top:8px}
+.k-wege{display:flex;flex-direction:column;gap:4px;margin-top:12px}
+.k-weg{display:inline-flex;align-items:baseline;gap:10px;color:var(--m-ink);text-decoration:none;width:fit-content}
+.k-weg .k-art{min-width:60px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--m-ink-soft)}
+.k-weg:hover span:last-child{color:var(--m-blue);text-decoration:underline;text-underline-offset:3px}
+
+/* Zugänge */
+.zg-felder{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:0 16px}
+.ktab.zg td{vertical-align:middle}.ktab.zg .row button{min-height:32px;padding:0 12px;font-size:14px}
+.zg-text{white-space:pre-wrap;background:var(--m-surface);padding:12px;font-size:14px;margin:12px 0}
+
+/* Startbilder wählen */
+.sb-raster{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px;max-height:60vh;overflow-y:auto;padding:2px}
+.sb-bild{position:relative;display:flex;flex-direction:column;gap:4px;padding:4px;min-height:0;border-radius:2px;text-align:left}
+.sb-bild img{width:100%;aspect-ratio:3/2;object-fit:cover}
+.sb-bild .t{font-size:12.5px;line-height:1.25}
+.sb-bild[aria-pressed=true]{border-color:var(--m-blue);box-shadow:0 0 0 2px var(--m-blue)}
+.sb-nr{position:absolute;left:10px;top:10px;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--m-blue);color:var(--m-on-blue);font-size:12px;font-weight:700}
+.sb-nr:empty{display:none}
+
+/* Dialog, Vollbild, Film, Meldung */
+dialog{border:0;border-radius:2px;padding:0;max-width:min(680px,calc(100% - 24px));width:100%;background:var(--m-paper);color:var(--m-ink);box-shadow:var(--m-shadow-float)}
 dialog::backdrop{background:color-mix(in srgb,var(--m-ink) 55%,transparent)}
-dialog form{padding:20px 22px}dialog menu{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;padding:0;margin:18px 0 0}
+dialog form{padding:22px 24px}dialog h2{text-transform:uppercase}dialog menu{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;padding:0;margin:20px 0 0}
+dialog.vollbild{width:100vw;height:100vh;max-width:none;max-height:none;margin:0;border-radius:0;background:var(--m-ink);color:var(--m-paper);box-shadow:none}
+dialog.vollbild[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+.vb-kopf,.vb-fuss{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 18px}
+.vb-titel{display:flex;flex-direction:column;margin-right:auto}
+.vb-titel b{font-size:17px;font-weight:400}.vb-meta{font-size:13px;color:color-mix(in srgb,var(--m-paper) 70%,transparent)}
+.vollbild button{min-height:36px;background:color-mix(in srgb,var(--m-paper) 12%,transparent);border-color:color-mix(in srgb,var(--m-paper) 24%,transparent);color:var(--m-paper)}
+.vollbild button:hover:not(:disabled){border-color:color-mix(in srgb,var(--m-paper) 60%,transparent)}
+.vollbild button.b{background:var(--m-blue);border-color:var(--m-blue)}
+.vb-zu{width:38px;padding:0;font-size:22px;line-height:1}
+.vb-fuss #vbZaehler{min-width:90px;text-align:center;font-size:14px;font-variant-numeric:tabular-nums}
+.vb-zoom{margin-left:auto;display:flex;gap:6px}
+.vb-flaeche{position:relative;overflow:hidden;touch-action:none;cursor:grab}
+.vb-flaeche.zieht{cursor:grabbing}
+.vb-flaeche img{position:absolute;left:0;top:0;max-width:none;transform-origin:0 0;user-select:none;-webkit-user-select:none;background:var(--m-paper)}
+/* PDF in der Seite: die Seiten untereinander auf dunklem Grund, so breit wie das Fenster (höchstens 1400 px) mal Zoom. */
+.pdf-seiten{overflow:auto;display:flex;flex-direction:column;align-items:flex-start;gap:14px;padding:8px 16px 24px;outline:none;overscroll-behavior:contain}
+/* mittig mit margin statt align-items: so bleibt eine vergrößerte Seite auch links erreichbar */
+.pdf-seite{flex:none;max-width:none;margin-inline:auto;background:var(--m-paper)}
+.pdf-seite canvas{display:block;width:100%;height:100%}
+.pdf-seiten .meta{color:color-mix(in srgb,var(--m-paper) 70%,transparent)}
+#pdfZaehler{min-width:120px;font-size:14px;font-variant-numeric:tabular-nums}
+@media (max-width:949px){.pdf-seiten{padding:6px 6px 16px;gap:8px}}
 dialog.gross{max-width:min(1400px,calc(100% - 16px));background:var(--m-ink)}
 dialog.gross form{padding:10px}
-dialog.gross img,dialog.gross video{display:block;max-width:100%;max-height:calc(100vh - 120px);margin:0 auto;border-radius:8px;background:var(--m-ink)}
-dialog.gross .leiste{display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap;padding:8px 4px 0;color:var(--m-paper)}
-dialog.gross .leiste button{background:color-mix(in srgb,var(--m-paper) 14%,transparent);border-color:transparent;color:var(--m-paper)}
-#meldung{position:fixed;left:50%;bottom:20px;transform:translate(-50%,40px);opacity:0;background:var(--m-ink);color:var(--m-paper);padding:12px 16px;border-radius:12px;font-size:14px;max-width:min(560px,calc(100% - 24px));transition:var(--m-motion-normal);z-index:60;pointer-events:none}
+dialog.gross video{display:block;max-width:100%;max-height:calc(100vh - 120px);margin:0 auto;background:var(--m-ink)}
+dialog.gross .leiste-film{display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap;padding:8px 4px 0;color:var(--m-paper)}
+dialog.gross .leiste-film button{background:color-mix(in srgb,var(--m-paper) 14%,transparent);border-color:transparent;color:var(--m-paper)}
+#meldung{position:fixed;left:50%;bottom:24px;transform:translate(-50%,40px);opacity:0;background:var(--m-ink);color:var(--m-paper);padding:12px 16px;border-radius:2px;font-size:14px;max-width:min(560px,calc(100% - 24px));transition:var(--m-motion-normal);z-index:60;pointer-events:none}
 #meldung.an{opacity:1;transform:translate(-50%,0)}
-.drop{display:block;border:2px dashed var(--m-border-strong);border-radius:var(--m-radius-card);padding:18px;text-align:center;color:var(--m-ink-soft);cursor:pointer;margin:10px 0}
-.drop:focus-within{outline:2px solid var(--m-blue);outline-offset:2px}.drop input{position:absolute;width:1px;height:1px;opacity:0}.drop b{color:var(--m-blue)}
+.drop{display:block;border:1px dashed var(--m-border-strong);border-radius:2px;padding:20px;text-align:center;color:var(--m-ink-soft);cursor:pointer;margin:12px 0}
+.drop:focus-within{outline:2px solid var(--m-focus);outline-offset:2px}.drop input{position:absolute;width:1px;height:1px;opacity:0}.drop b{color:var(--m-blue)}
 .fortschritt{font-size:14px;color:var(--m-ink-soft);margin-top:8px}
+/* Pläne hochladen: je Datei, was daraus wird (22.12.2026) */
+.plantab{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0 0}
+.plantab th{text-align:left;font-weight:400;color:var(--m-ink-soft);padding:6px 8px 6px 0;border-bottom:1px solid var(--m-border-strong)}
+.plantab td{padding:8px 8px 8px 0;border-bottom:1px solid var(--m-border-soft);vertical-align:middle}
+.plantab-datei{display:block;overflow-wrap:anywhere}
+.plantab td .meta{font-size:13px}
+.plantab input{width:100%;min-width:0;margin:0}.plantab td:last-child{width:84px;padding-right:0}
+.plantab input.fehlt{border-color:var(--m-warning,var(--m-border-strong))}
+.plantab-hinweis{margin-top:10px}
+@media (max-width:640px){.plantab thead{display:none}.plantab tr{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:6px 10px;padding:10px 0;border-bottom:1px solid var(--m-border-soft)}
+  .plantab td{border:0;padding:0}.plantab td:last-child{width:auto}.plantab td[data-l=Datei],.plantab td[data-l=Nummer]{font-size:13px}}
 .leer{color:var(--m-ink-soft);padding:24px 0}
+#laden.leer{padding:24px}
+
+/* Im Office (Work → Pages, ?im=office): die Bereiche als Reiterzeile wie in Work (blau unterstrichen), ohne Büro und
+   Projekt (das übernimmt das Office). Breit: Ansicht, Bearbeiten und «Eigenes Fenster» rechts in der Zeile; schmal unter «⋯». */
+body.eingebettet{--pg-kopf:52px}
+body.eingebettet .leiste{min-height:0;padding:6px 10px;border-bottom:1px solid var(--pg-linie)}
+body.eingebettet :is(.marke-kopf,.projekt,.leiste-fuss,.unten-projekt){display:none!important}
+body.eingebettet .nav>.nav-item:first-child{margin-left:0}
+body.eingebettet .nav .nav-item[aria-current=page]{color:var(--m-blue);box-shadow:inset 0 -1px 0 var(--m-blue)}
+body.eingebettet .pl-liste{top:62px;max-height:calc(100vh - 74px)}
+body.eingebettet .pl-buehne{height:calc(100vh - 160px)}
+body.eingebettet.auf-start .leiste .nav{visibility:visible}
+@media (max-width:949px){body.eingebettet.auf-start .leiste .nav{visibility:hidden}}
+/* Vorschläge aus dem Office für den Verlauf (21.12.2026) */
+.vorschlaege{display:grid;gap:8px;max-height:50vh;overflow:auto;margin:10px 0}
+.vz{display:flex;gap:8px;align-items:flex-start;font-size:14px}.vz input{margin-top:3px}
+
+/* Entscheidungen (21.12.2026): Karten mit Varianten nebeneinander, die Wahl der Bauherrschaft markiert */
+.ev{margin-bottom:24px;padding:20px 0 0;border:0;border-top:1px solid var(--m-ink);border-radius:0}
+.ev h3{margin:12px 0 2px;text-transform:uppercase;letter-spacing:.02em}.ev-frage{color:var(--m-ink-soft);margin-bottom:8px}
+.ev-varianten{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin:14px 0}
+.ev-variante{border:1px solid var(--m-border);border-radius:2px;padding:16px;display:flex;flex-direction:column;gap:6px;background:var(--m-paper)}
+.ev-variante>.row b{font-weight:700}
+.ev-variante.gewaehlt{border-color:var(--m-success);box-shadow:inset 0 0 0 1px var(--m-success)}
+.ev-variante button{margin-top:auto;align-self:flex-start}
+.ev-betrag{font-variant-numeric:tabular-nums}.ev-folgen{list-style:none;padding:0;margin:0;display:grid;gap:2px;font-size:15px}
+.ev-beleg{font-size:13px}.ev-empfehlung{background:var(--m-surface);border-left:2px solid var(--m-blue);padding:12px 14px;margin-top:4px}
+.ev-empfehlung p{margin-top:4px}.ev-wahl{margin-top:12px;color:var(--m-success)}
+.ev-wahl.alt{color:var(--m-attention);background:var(--m-attention-soft);padding:10px 14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.wand-bild :is(img,video){opacity:1}}

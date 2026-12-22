@@ -96,9 +96,9 @@ const HINWEIS={
   schnittstellen:K.LEGENDE.map(([k,t])=>k+' '+t).join(' · '),
   fragenliste:'Fragen ohne Bezug zum Projekt auf «entfällt» setzen, nicht löschen. Zum Versand an eine Fachplanung nach Disziplin filtern: die Liste zeigt dann ihre Fragen und die an alle.',
   eingang:'Erwartet werden die Beiträge zu den Meilensteinen des Terminplans (M03 und M07); «Stand» ergibt sich aus Eingang, Vollständigkeit und Rückmeldung.',
-  planliste:'Die Plannummer entsteht aus dem Kürzel des Projekts, der Leistungsphase, Planart, Geschoss und laufender Nummer; eine eigene Nummer in der Zeile gilt vor. Ein Index wird vergeben, sobald ein Plan das Büro verlässt. Nicht benötigte Pläne auf «entfällt» setzen.',
+  planliste:'Die Plannummer entsteht aus dem Kürzel des Projekts (ohne eigenes Kürzel die Projektnummer), der Leistungsphase, Planart, Geschoss und laufender Nummer; eine eigene Nummer in der Zeile gilt vor. Die Spalten «Ausgabe» zeigen die Ausgaben mit dem Datum aus dem Terminplan, bis das Datum der wirklichen Ausgabe eingetragen ist. Ein Index wird vergeben, sobald ein Plan das Büro verlässt. Nicht benötigte Pläne auf «entfällt» setzen.',
   dokumente:'«aktueller Stand» wählt einen der Zustände laut Bibliothek oder einen eigenen Text.',
-  ausgaben:'Eine Ausgabe wird nachträglich nicht verändert. Datum und Anlass erscheinen über den Spalten «Ausgabe» der Planliste und des Verteilers.',
+  ausgaben:'Eine Ausgabe wird nachträglich nicht verändert. Ohne eingetragenes Datum gilt das des Terminplans (grau); verschiebt sich der Termin, wandert es mit. Ist es vorbei, ist die Ausgabe überfällig, bis das Datum der wirklichen Ausgabe eingetragen oder der Vorgang im Terminplan abgeschlossen ist. Datum und Anlass erscheinen über den Spalten «Ausgabe» der Planliste und des Verteilers.',
   verteiler:'Die Spalten sind die Ausgaben 1 bis 8 der Liste «Ausgaben».',
   austausch:'Im Kick-off festlegen (Fragenliste ALLE-05); «vereinbart am», sobald es gilt.',
   ablage:'«ins Office»: was im Schreibtisch des Projekts liegt, kann die KI lesen. Vertragliches und Honorar gehören nicht hinein.'};
@@ -111,6 +111,9 @@ const speicher={laeuft:0,fehler:''};
 const VORSCHLAG='id,dokument_id,zeile_id,art,daten,fundstelle,begruendung,quelle,created_by,created_at';
 const romy={bereit:false};
 let vorschlaege=[];
+// Wahl der Bauherrschaft in Pages (21.12.2026): je Zeile der Entscheidungsliste die neueste («Bauherr wählt B am …»).
+// Nur eine Rückmeldung; «entschieden» trägt die Projektleitung ein.
+let wahlen=new Map();
 const offene=art=>vorschlaege.filter(v=>artVon(v.dokument_id)===art);
 function leer(){return Object.fromEntries(ARTEN.map(a=>[a,[]]))}
 const heute=()=>K.heuteIso();
@@ -219,7 +222,7 @@ async function ladeProjekt(){
   const {data:docs,error}=await sb.from('office_projektdokumente').select(DOK).eq('project_id',projekt.id);
   if(error)throw error;
   for(const d of docs||[])dokumente[d.art]=d;
-  await Promise.all([ladeZeilen(),ladeTermine()]);
+  await Promise.all([ladeZeilen(),ladeTermine()]);planschluesselSetzen();
   try{localStorage.setItem(LETZTES,projekt.id)}catch{}
 }
 // Daten der Meilensteine (M00 … M11) aus dem Terminplan des Projekts: der Plan der LPH 3 zuerst, sonst der zuletzt
@@ -229,27 +232,54 @@ async function ladeTermine(){
   const {data,error}=await sb.from('office_terminplan_instances').select('phase,state,updated_at').eq('project_id',projekt.id)
     .eq('is_archived',false).order('updated_at',{ascending:false}).limit(10);
   if(error){console.warn('Terminplan',error);return}
-  terminplaeneListe=(data||[]).map(p=>({phase:p.phase,updated_at:p.updated_at,is_archived:false}));
-  const liste={};
+  terminplaeneListe=(data||[]).map(p=>({phase:p.phase,updated_at:p.updated_at,is_archived:false,entwurf:p.state?.project?.entwurf===true}));
+  const liste={},meilensteine=[];
   const plaene=[...(data||[])].sort((a,b)=>Number(b.phase==='LPH3')-Number(a.phase==='LPH3'));
   for(const p of plaene)for(const t of Array.isArray(p.state?.tasks)?p.state.tasks:[]){
     if(t?.type!=='milestone')continue;
     const m=/^(M\d{2}[A-Z]?)(?![A-Za-z0-9])/.exec(String(t.name||'').trim()),tag=String(t.start||'').slice(0,10);
     if(m&&K.gueltigIso(tag)&&!(m[1] in liste))liste[m[1]]=tag;
+    // jeder Meilenstein mit seiner ID: die Ausgaben folgen ihm (Gari, 21.12.2026)
+    if(t.id&&K.gueltigIso(tag))meilensteine.push({id:String(t.id),name:String(t.name||''),datum:tag,phase:String(p.phase||''),
+      ist:String(t.actualEnd||'').slice(0,10),abgeschlossen:t.status==='Abgeschlossen'});
   }
-  K.setzeTermine(liste);termineDa=Object.keys(liste).length>0;
+  K.setzeTermine(liste);K.setzeTerminplan(meilensteine);termineDa=Object.keys(liste).length>0;
+}
+// Kürzel und Leistungsphase der Plannummer (Gari, 21.12.2026: das Kürzel automatisch aus der Projektnummer, nicht von Hand):
+// ohne eigenen Eintrag die Projektnummer und die Phase des
+// aktuellen Terminplans der Planung (LPH 1 bis 5, ohne Entwürfe); ein eigener Eintrag in der Planliste gilt vor. Gibt es
+// keins von beidem, bleibt die Phase offen (22.12.2026; vorher stand dort immer die 3).
+function planungsphase(){
+  const p=terminplaeneListe.filter(x=>!x.is_archived&&!x.entwurf&&/^LPH[1-5]$/.test(String(x.phase||'')))
+    .sort((a,b)=>String(b.updated_at||'').localeCompare(String(a.updated_at||'')))[0];
+  return p?String(p.phase).slice(3):'';
+}
+// Leistungsphase der Plannummer (22.12.2026): aus dem Terminplan; ohne ihn wählt sie das Büro, geraten wird nicht.
+const LPH_NAMEN=[['1','1 · Grundlagenermittlung'],['2','2 · Vorplanung'],['3','3 · Entwurfsplanung'],['4','4 · Genehmigungsplanung'],['5','5 · Ausführungsplanung'],['8','8 · Objektüberwachung']];
+function lphWahl(){
+  const eigen=String(dokumente.planliste?.meta?.lph||'').trim(),plan=planungsphase();
+  return '<label class="pd-sel" title="Leistungsphase der Plannummer"><span>LPH</span><select class="pd-lph'+(eigen||plan?'':' fehlt')+'" data-act="lph">'+
+    '<option value="">'+(plan?plan+' · aus dem Terminplan':'bitte wählen')+'</option>'+
+    LPH_NAMEN.map(([k,n])=>'<option value="'+k+'"'+(eigen===k?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select></label>';
+}
+function planschluesselSetzen(){
+  const m=dokumente.planliste?.meta||{};
+  K.setzePlanschluessel({...m,kuerzel:String(m.kuerzel||'').trim()||String(projekt?.number||'').trim(),lph:String(m.lph||'').trim()||planungsphase()});
 }
 function lokal(r){return {...r,daten:kopie(r.daten),basis:kopie(r.daten),rev:r.server_revision}}
 async function ladeZeilen(){
-  K.setzePlanschluessel(dokumente.planliste?.meta||{});
+  planschluesselSetzen();
   const ids=Object.values(dokumente).map(d=>d.id);
   geladenUm=Date.now();
   if(!ids.length){vorschlaege=[];return}
-  const [{data,error},vs]=await Promise.all([
+  const [{data,error},vs,wa]=await Promise.all([
     sb.from('office_projektdokument_zeilen').select(ZEILE).in('dokument_id',ids).order('nr'),
-    sb.from('office_projektdokument_vorschlaege').select(VORSCHLAG).in('dokument_id',ids).eq('status','offen').order('created_at')]);
+    sb.from('office_projektdokument_vorschlaege').select(VORSCHLAG).in('dokument_id',ids).eq('status','offen').order('created_at'),
+    dokumente.entscheidungsliste?sb.from('office_pages_wahlen').select('zeile_id,variante,variante_text,wer,am,fassung').eq('project_id',projekt.id).order('am',{ascending:false}).limit(500):Promise.resolve({data:[]})]);
   if(error)throw error;
   vorschlaege=vs.error?[]:(vs.data||[]);
+  wahlen=new Map();
+  for(const w of (wa?.error?[]:wa?.data)||[])if(!wahlen.has(w.zeile_id))wahlen.set(w.zeile_id,w);
   const neu=leer();
   for(const r of data||[]){
     const art=artVon(r.dokument_id);if(!art)continue;
@@ -274,7 +304,7 @@ async function auffrischen(){
   try{
     const {data:docs}=await sb.from('office_projektdokumente').select(DOK).eq('project_id',projekt.id);
     for(const d of docs||[])dokumente[d.art]=d;
-    await Promise.all([ladeZeilen(),ladeTermine()]);
+    await Promise.all([ladeZeilen(),ladeTermine()]);planschluesselSetzen();
     // Nicht mitten im Ziehen oder Zuschneiden einer Mustermappe neu zeichnen.
     if(!ui.edit&&!mm.zug&&!mm.zuschnitt)render();
   }catch(e){console.warn('Auffrischen',e)}
@@ -351,21 +381,47 @@ async function sichereDokument(art){
 }
 // Eine weitere Liste anlegen: mit den Zeilen der Bürovorlage (in einem Schritt, die Datenbank nummeriert in dieser
 // Reihenfolge) oder leer. Hat die Liste inzwischen Zeilen (jemand anderes war schneller), bleibt es bei denen.
+// Die Ausgaben kommen aus dem Terminplan, wenn er die Abgaben der Phase hat (ausgabenVomTerminplan); mit der ersten Planliste
+// entstehen sie gleich mit (Gari, 21.12.2026: in der ersten Planliste die Daten automatisch aus dem Terminplan).
 async function anlegen(art,{vorlage=false}={}){
   const dok=await sichereDokument(art);
+  let zusatz='';
   if(vorlage){
     const {data:da,error:e1}=await sb.from('office_projektdokument_zeilen').select('id').eq('dokument_id',dok.id).limit(1);
     if(e1)throw e1;
     if(da&&da.length){await ladeZeilen();meldung('Die Liste hat inzwischen schon Zeilen; die Vorlage wurde nicht noch einmal eingefügt.','warn');render();return}
-    const reihen=(V[art]||[]).map(d=>({dokument_id:dok.id,daten:kopie(d)}));
+    const tp=art==='ausgaben'?ausgabenVomTerminplan():[];
+    const reihen=(tp.length?tp:K.vorlageFuer(art,V)).map(d=>({dokument_id:dok.id,daten:kopie(d)}));
     if(reihen.length){
       const {data,error}=await sb.from('office_projektdokument_zeilen').insert(reihen).select(ZEILE);
       if(error)throw error;
       zeilen[art]=(data||[]).map(lokal).sort((a,b)=>a.nr-b.nr);
     }
-    meldung(K.DOKUMENTE[art].kurz+' mit '+reihen.length+' '+(reihen.length===1?K.DOKUMENTE[art].zeile:K.DOKUMENTE[art].zeilen)+' der Bürovorlage angelegt.');
+    if(art==='planliste')zusatz=await ausgabenMitanlegen();
+    // «mit 18 Plänen», «mit 9 Empfängern»: Dativ Plural (-n, außer nach -n und -s)
+    const wort=reihen.length===1?K.DOKUMENTE[art].zeile:K.DOKUMENTE[art].zeilen.replace(/([^ns])$/,'$1n');
+    meldung(K.DOKUMENTE[art].kurz+' mit '+reihen.length+' '+wort+(tp.length?' aus dem Terminplan':' der Bürovorlage')+' angelegt.'+zusatz);
+  }else if(art==='planliste'){
+    zusatz=await ausgabenMitanlegen();
+    if(zusatz)meldung('Planliste angelegt.'+zusatz);
   }
   render();
+}
+// Die Ausgaben aus dem Terminplan, wenn er mindestens eine Abgabe der Phase der Planliste hat; sonst keine.
+// In der LPH 3 die Zeilen der Bürovorlage (Anlass, Empfänger, Formate) mit ihrem Termin, sonst die Abgaben der Bibliothek.
+function ausgabenVomTerminplan(){const lph=K.planschluessel().lph,r=K.ausgabenAusTerminplan(K.phaseVon(lph),lph==='3'?(V.ausgaben||[]):[]);return r.some(z=>z.termin)?r:[]}
+// Mit der ersten Planliste: die Liste «Ausgaben» aus dem Terminplan, wenn es sie noch nicht gibt oder sie leer ist.
+async function ausgabenMitanlegen(){
+  const tp=ausgabenVomTerminplan();
+  if(!tp.length||zeilen.ausgaben.length)return '';
+  const dok=await sichereDokument('ausgaben');
+  const {data:da,error:e1}=await sb.from('office_projektdokument_zeilen').select('id').eq('dokument_id',dok.id).limit(1);
+  if(e1||(da&&da.length))return '';
+  const {data,error}=await sb.from('office_projektdokument_zeilen').insert(tp.map(d=>({dokument_id:dok.id,daten:kopie(d)}))).select(ZEILE);
+  if(error)return ' Die Ausgaben aus dem Terminplan ließen sich nicht anlegen; in der Liste «Ausgaben» noch einmal versuchen.';
+  zeilen.ausgaben=(data||[]).map(lokal).sort((a,b)=>a.nr-b.nr);
+  const mit=tp.filter(z=>z.termin).length;
+  return ' Dazu die Liste «Ausgaben» mit '+tp.length+(tp.length===1?' Ausgabe':' Ausgaben')+' aus dem Terminplan'+(mit<tp.length?' ('+mit+' mit Termin)':'')+'; ihr Datum folgt dem Terminplan.';
 }
 async function neueZeile(art,daten,{vorschlagId=null}={}){
   const dok=await sichereDokument(art);
@@ -380,7 +436,7 @@ async function setzeMeta(art,patch){
   for(let i=0;i<2;i++){
     const {data,error}=await sb.from('office_projektdokumente').update({meta:{...(d.meta||{}),...patch}}).eq('id',d.id).eq('server_revision',d.server_revision).select(DOK);
     if(error)throw error;
-    if(data&&data.length){dokumente[art]=data[0];if(art==='planliste')K.setzePlanschluessel(data[0].meta||{});return}
+    if(data&&data.length){dokumente[art]=data[0];if(art==='planliste')planschluesselSetzen();return}
     const {data:neu}=await sb.from('office_projektdokumente').select(DOK).eq('id',d.id).maybeSingle();
     if(neu)Object.assign(d,neu);
   }
@@ -465,9 +521,18 @@ function vorZeichnen(){
   if(a.isContentEditable)return {id:a.id,edit:null,text:a.innerText,pos:textPos(a)};
   return {id:a.id,edit,wert:'value' in a&&a.tagName!=='SELECT'?a.value:null,pos:typeof a.selectionStart==='number'?[a.selectionStart,a.selectionEnd]:null};
 }
+// Die Leitidee neben jeder Entscheidung (22.12.2026; Edgar Martínez): einmal geladen, nach jedem Zeichnen wieder eingesetzt.
+let leitidee=null;
+const leitideePlatz=z=>window.TBA_LEITIDEE&&projekt?.id?'<div data-leitidee="'+esc(K.nummer('entscheidungsliste',z.nr)+(z.daten.thema?' · '+z.daten.thema:''))+'" data-leitidee-zeile="'+esc(z.id)+'"></div>':'';
+function leitideeZeigen(){
+  const T=window.TBA_LEITIDEE,plaetze=[...root.querySelectorAll('[data-leitidee]')];if(!T||!plaetze.length||!projekt?.id)return;
+  if(leitidee?.projekt!==projekt.id)leitidee={projekt:projekt.id,merker:{},laden:T.laden(sb,projekt.id).catch(()=>null)};
+  const l=leitidee;void l.laden.then(stand=>{for(const p of plaetze)if(p.isConnected)void T.streifen(p,{sb,projekt:l.projekt,stand,merker:l.merker,anlass:{text:'Entscheidung '+p.dataset.leitidee,bezug:{zeile:p.dataset.leitideeZeile}}})});
+}
 function zeichne(html,fokus){
   zeichnet=true;
   try{root.innerHTML=html}finally{zeichnet=false}
+  leitideeZeigen();
   const editor=root.querySelector('[data-edit]');
   let n=null,gleicheStelle=false;
   if(editor){n=editor;gleicheStelle=!!fokus?.edit&&fokus.edit.z===editor.dataset.z&&fokus.edit.k===editor.dataset.k}
@@ -696,15 +761,20 @@ function spaltenRoh(art){
 }
 // Vorgabe für «Index eintragen in»: die zuletzt ausgegebene Ausgabe (mit dem spätesten Datum), sonst die erste.
 function letzteAusgabe(){
-  const mit=zeilen.ausgaben.filter(z=>K.gueltigIso(z.daten.datum)&&z.nr<=K.AUSGABEN_PLANLISTE).sort((a,b)=>b.daten.datum.localeCompare(a.daten.datum)||b.nr-a.nr);
-  return mit[0]?.nr||1;
+  const heute=K.heuteIso();
+  const mit=zeilen.ausgaben.map(z=>({z,t:K.ausgabeDatum(z.daten)})).filter(x=>x.t&&x.t<=heute&&x.z.nr<=K.AUSGABEN_PLANLISTE)
+    .sort((a,b)=>b.t.localeCompare(a.t)||b.z.nr-a.z.nr);
+  return mit[0]?.z.nr||1;
 }
 // Die Ausgabe Nr n der Liste «Ausgaben» (Kopf der Spalten «Ausgabe n» in Planliste und Verteiler).
 const ausgabeNr=n=>zeilen.ausgaben.find(z=>Number(z.nr)===Number(n))||null;
+// Ohne eingetragenes Datum das des Terminplans (geplant); ein eingetragenes Datum ist das der wirklichen Ausgabe.
 function ausgabeKopf(sp){
-  const a=ausgabeNr(sp.ausgabe)?.daten;
-  const wann=a?(K.gueltigIso(a.datum)?K.datumKurz(a.datum):'geplant'):'';
-  return '<span title="'+esc(a?.anlass||'Noch keine Ausgabe '+sp.ausgabe+' in der Liste «Ausgaben»')+'">'+esc(ui.alleSpalten?sp.kopf:'Ausgabe '+sp.ausgabe)+
+  const a=ausgabeNr(sp.ausgabe)?.daten,t=a?K.ausgabeTermin(a):null;
+  const plan=!!a&&t.quelle==='terminplan'&&!t.abgeschlossen,offen=plan&&!!t.datum&&t.datum<K.heuteIso();
+  const wann=a?(t.datum?K.datumKurz(t.datum)+(plan?(offen?' offen':' geplant'):''):'geplant'):'';
+  const titel=a?(a.anlass||'')+(t.quelle==='terminplan'?(t.abgeschlossen?' · im Terminplan abgeschlossen: ':' · Datum aus dem Terminplan: ')+t.name+(offen?' · noch nicht als ausgegeben eingetragen':''):''):'Noch keine Ausgabe '+sp.ausgabe+' in der Liste «Ausgaben»';
+  return '<span title="'+esc(titel)+'">'+esc(ui.alleSpalten?sp.kopf:'Ausgabe '+sp.ausgabe)+
     (wann?'<span class="pd-unter">'+esc(wann)+'</span>':'')+'</span>';
 }
 // In einer Ausgabe ohne eigenen Eintrag: die Pläne mit dem Index, der laut Planliste in diese Ausgabe ging.
@@ -742,8 +812,10 @@ function zellInhalt(art,z,sp){
   if(sp.typ==='plannummer'){const eigen=String(d.plannummer||'').trim();return eigen?'<span class="pd-nr">'+esc(eigen)+'</span>':'<span class="pd-planr" title="aus dem Planschlüssel">'+esc(K.plannummerAus(d))+'</span>'}
   if(sp.typ==='ausgabe'){const v=String(d[k]||'').trim();return !v?'':v==='–'?'<span class="pd-mute">–</span>':esc(v)}
   if(art==='ausgaben'&&k==='datum'&&!K.gueltigIso(d.datum)){
-    const c=/^(M\d{2}[A-Z]?)(?![A-Za-z0-9])/.exec(String(d.meilenstein||'').trim())?.[1],t=c&&K.terminVon(c);
-    return t?'<span class="pd-mute" title="geplant laut Terminplan">'+esc(c+' · '+K.datumKurz(t))+'</span>':'';
+    const t=K.ausgabeTermin(d),ueber=K.ueberfaellig(art,d);
+    const woher=t.abgeschlossen?'Im Terminplan abgeschlossen: '+t.name+'. Ein anderes Datum hier eintragen.':'Datum aus dem Terminplan: '+t.name+'. '+(ueber?'Schon ausgegeben? ':'')+'Das Datum der wirklichen Ausgabe hier eintragen.';
+    return t.datum?'<span class="pd-mute" title="'+esc(woher)+'">'+esc(K.datumKurz(t.datum))+'</span>'+
+      (ueber?' <span class="chip chip-err">überfällig</span>':''):'';
   }
   if(art==='ausgaben'&&k==='inhalt'&&!String(d.inhalt||'').trim()){const p=planeInAusgabe(z.nr);return p?'<span class="pd-mute" title="aus der Planliste">'+esc(p)+'</span>':''}
   if(art==='schnittstellen'&&k==='eindeutig'){const t=K.zustaendigkeit(d);return !t?'':t==='–'?'<span class="pd-mute">–</span>':'<span class="chip '+standKlasse(t)+'">'+esc(t)+'</span>'}
@@ -802,7 +874,30 @@ function zellInhalt(art,z,sp){
 function zelle(art,z,sp,vorschlag=false){
   const romy=Array.isArray(z.daten._romy)&&z.daten._romy.includes(sp.key);
   if(ui.edit&&ui.edit.z===z.id&&ui.edit.k===sp.key)return '<td class="pd-c pd-c-edit pd-t-'+sp.typ+'">'+editor(art,z,sp)+'</td>';
-  return '<td class="pd-c pd-t-'+sp.typ+(romy?' pd-romy':'')+(vorschlag?' pd-vs-zelle':'')+'" data-z="'+z.id+'" data-k="'+sp.key+'">'+zellInhalt(art,z,sp)+(romy?'<span class="pd-r" title="von der KI vorgeschlagen und übernommen">KI</span>':'')+'</td>';
+  const wahl=art==='entscheidungsliste'&&sp.key==='status'&&z.daten.status!=='entschieden'?wahlHinweis(z,true):'';
+  return '<td class="pd-c pd-t-'+sp.typ+(romy?' pd-romy':'')+(vorschlag?' pd-vs-zelle':'')+'" data-z="'+z.id+'" data-k="'+sp.key+'">'+zellInhalt(art,z,sp)+(romy?'<span class="pd-r" title="von der KI vorgeschlagen und übernommen">KI</span>':'')+wahl+'</td>';
+}
+// «Bauherr wählt B am …»: kurz als Marke in der Zeile, lang im Detail und beim Eintragen der Entscheidung.
+// Gilt die Wahl der Bauherrschaft noch? Nur, solange die gewählte Variante dieselbe Fassung hat wie beim Wählen
+// (Befund von Dot, 21.12.2026: Produkt oder Preis geändert → frühere Rückmeldung, nicht mehr «Bauherr wählt»).
+function wahlGilt(z,w){
+  const v=String(w?.variante??'').trim().slice(0,20),f=String(w?.fassung||'');
+  const o=(Array.isArray(z.daten?.optionen)?z.daten.optionen:[]).find(x=>x&&String(x.id??'').trim().slice(0,20)===v);
+  return !!o&&/^[0-9a-f]{16}$/.test(f)&&K.fassungVon(o)===f;
+}
+function wahlHinweis(z,kurz){
+  const w=wahlen.get(z.id);if(!w)return '';
+  const am=K.datumLang(String(w.am||'').slice(0,10));
+  if(!wahlGilt(z,w)){
+    const t='Frühere Wahl: '+w.variante+' am '+am;
+    const erkl='Die Bauherrschaft hatte in Pages '+w.variante+' gewählt'+(w.wer?' ('+w.wer+')':'')+'. Die Variante wurde danach geändert; die Wahl gilt nicht mehr, bis sie neu wählt.';
+    if(kurz)return '<span class="pd-bauherrwahl alt" title="'+esc(erkl)+'">'+esc(t)+'</span>';
+    return '<p class="pd-bauherrwahl-text alt">'+esc(t)+(w.variante_text?' · '+esc(K.kurz(w.variante_text,120)):'')+' <span class="meta">('+esc(erkl)+')</span></p>';
+  }
+  const t='Bauherr wählt '+w.variante+' am '+am;
+  if(kurz)return '<span class="pd-bauherrwahl" title="'+esc('In Pages gemeldet'+(w.wer?' von '+w.wer:'')+(w.variante_text?': '+w.variante_text:''))+'">'+esc(t)+'</span>';
+  return '<p class="pd-bauherrwahl-text">'+esc(t)+(w.variante_text?' · '+esc(K.kurz(w.variante_text,120)):'')+(w.wer?' · '+esc(w.wer):'')+
+    ' <span class="meta">(in Pages gemeldet; entschieden ist es erst mit «Entscheidung eintragen»)</span></p>';
 }
 function editor(art,z,sp){
   const v=z.daten[sp.key];
@@ -843,10 +938,15 @@ function themaWahl(alle){
 }
 // Leere weitere Liste: anlegen mit den Zeilen der Bürovorlage oder leer beginnen.
 function anlegenPanel(art){
-  const n=(V[art]||[]).length,doc=K.DOKUMENTE[art];
+  const doc=K.DOKUMENTE[art],tp=art==='ausgaben'?ausgabenVomTerminplan():[],n=tp.length||K.vorlageFuer(art,V).length;
+  const woher=tp.length?'aus dem Terminplan':'der Bürovorlage';
+  const mit=tp.filter(z=>z.termin).length;
+  const text=tp.length?(K.planschluessel().lph==='3'?'Die Ausgaben der Bürovorlage':'Die Abgaben der Aufgabenbibliothek (LPH '+K.planschluessel().lph+')')+
+      ' und die Meilensteine des Terminplans, mit denen Pläne das Büro verlassen: '+mit+' von '+tp.length+' mit Termin. Ihr Datum folgt dem Terminplan, bis das Datum der wirklichen Ausgabe eingetragen ist.'
+    :'Die Bürovorlage hat '+n+' '+(n===1?doc.zeile:doc.zeilen)+' vorbereitet: '+(VORLAGE_TEXT[art]||'')+'.';
   return '<section class="card pd-anlegen"><h2>'+(dokumente[art]?esc(doc.kurz)+' ist noch leer':esc(doc.kurz)+' anlegen')+'</h2>'+
-    (n?'<p>Die Bürovorlage hat '+n+' '+esc(n===1?doc.zeile:doc.zeilen)+' vorbereitet: '+esc(VORLAGE_TEXT[art]||'')+'. Danach gehört die Liste dem Projekt: ändern, ergänzen, auf «entfällt» setzen.</p>':'')+
-    '<div class="pd-karte-aktionen">'+(n?'<button type="button" class="btn btn-primary" data-act="anlegen-vorlage">Mit '+(n===1?'der':'den')+' '+n+' '+esc(n===1?doc.zeile:doc.zeilen)+' der Bürovorlage '+(dokumente[art]?'füllen':'anlegen')+'</button>':'')+
+    (n?'<p>'+esc(text)+' Danach gehört die Liste dem Projekt: ändern, ergänzen, auf «entfällt» setzen.</p>':'')+
+    '<div class="pd-karte-aktionen">'+(n?'<button type="button" class="btn btn-primary" data-act="anlegen-vorlage">Mit '+(n===1?'der':'den')+' '+n+' '+esc(n===1?doc.zeile:doc.zeilen)+' '+woher+' '+(dokumente[art]?'füllen':'anlegen')+'</button>':'')+
     (dokumente[art]?'':'<button type="button" class="btn" data-act="anlegen-leer">Leer anlegen</button>')+'</div></section>';
 }
 // Schnittstellen: nach Gruppen (Reihenfolge des ersten Auftretens), Zeilen ohne Gruppe am Ende unter «Weitere».
@@ -879,7 +979,7 @@ function renderListe(){
     (K.MIT_DISZIPLIN.includes(art)?disziplinWahl(art):'')+
     (art==='entscheidungsliste'?themaWahl(alle):'')+
     (art==='klaerungsliste'?'<label class="pd-sel"><span>Runde</span><select data-act="runde">'+K.RUNDEN.map(r=>'<option'+(r===runde?' selected':'')+'>'+r+'</option>').join('')+'</select></label>':'')+
-    (art==='planliste'?'<label class="pd-sel" title="Projektkürzel für die Plannummer, z. B. drei Buchstaben wie im Büro üblich"><span>Kürzel</span><input class="pd-in pd-kuerzel" data-act="kuerzel" value="'+esc(K.planschluessel().kuerzel)+'" placeholder="z. B. ABC" maxlength="12" autocomplete="off"></label>':'')+
+    (art==='planliste'?'<label class="pd-sel" title="Kürzel der Plannummer: ohne eigenen Eintrag die Projektnummer"><span>Kürzel</span><input class="pd-in pd-kuerzel" data-act="kuerzel" value="'+esc(K.planschluessel().kuerzel)+'" placeholder="'+esc(projekt?.number||'z. B. ABC')+'" maxlength="12" autocomplete="off"></label>'+lphWahl():'')+
     '<input type="search" class="pd-suche" id="pd-suche" data-act="suche" placeholder="Suchen" value="'+esc(ui.suche)+'" aria-label="In der Liste suchen"></div>';
   let banner=romyBanner(art);
   if(HINWEIS[art])banner+='<p class="pd-listenhinweis'+(art==='schnittstellen'?' pd-legende':'')+'">'+esc(HINWEIS[art])+'</p>';
@@ -1325,17 +1425,19 @@ function detailPanel(art){
   }else if(art==='klaerungsliste'){
     felder=['runde','erfasst_am','disziplinen','ort','plan','sachverhalt','loesung','verantwortlich','frist','status','ag','folgen','erledigt_am','protokoll'].map(k=>feldEingabe(art,z,k)).join('');
   }else{
-    felder=feldEingabe(art,z,'thema')+feldEingabe(art,z,'herkunft')+feldEingabe(art,z,'anlass',{lang:true,label:'Anlass · Sachverhalt'})+feldEingabe(art,z,'frage')+
+    felder=leitideePlatz(z)+feldEingabe(art,z,'thema')+feldEingabe(art,z,'herkunft')+feldEingabe(art,z,'anlass',{lang:true,label:'Anlass · Sachverhalt'})+feldEingabe(art,z,'frage')+
       feldEingabe(art,z,'gesichert',{lang:true})+feldEingabe(art,z,'angenommen',{lang:true,label:'Angenommen (zu bestätigen)'})+
       '<div class="pd-feld"><label>Optionen und Folgen je Option</label>'+optionenEditor(z)+'</div>'+
       feldEingabe(art,z,'empfehlung',{typ:'auswahl',werte:K.optionen(d).map(o=>o.id),label:'Empfehlung des Büros: Variante'})+feldEingabe(art,z,'begruendung',{lang:true,label:'Begründung der Empfehlung'})+
       feldEingabe(art,z,'kostenbezug',{label:'Kostenstand · Kostengruppe',hinweis:'z. B. Kostenstand 4. Quartal 2026, KG 352'})+
       feldEingabe(art,z,'festliegt')+feldEingabe(art,z,'wenn_spaeter',{lang:true})+feldEingabe(art,z,'bis')+feldEingabe(art,z,'annahme')+
       feldEingabe(art,z,'status')+feldEingabe(art,z,'vorgelegt_am')+
-      '<div class="pd-entscheidung"><p class="pd-feld-titel">Entscheidung des Auftraggebers</p>'+
+      '<div class="pd-entscheidung"><p class="pd-feld-titel">Entscheidung des Auftraggebers</p>'+wahlHinweis(z,false)+
       (d.status==='entschieden'?'<p>'+esc(d.entscheidung)+' · '+esc(d.entscheider)+' · am '+esc(K.datumLang(d.entschieden_am))+'</p>'+feldEingabe(art,z,'bestaetigt_am',{hinweis:K.ohneBestaetigung(d)?'Die Bestätigung in Textform fehlt noch.':''}):'<p class="meta">Noch nicht entschieden.</p>')+
       '<button type="button" class="btn" data-act="entscheiden" data-z="'+z.id+'">'+(d.status==='entschieden'?'Entscheidung ändern':'Entscheidung eintragen')+'</button>'+
       (d.status==='entschieden'&&K.optionen(d).some(o=>o.produkt_id)?'<button type="button" class="btn" data-act="freigeben" data-z="'+z.id+'">In der Produktbibliothek freigeben</button>':'')+
+      (kobeMoeglich(z)&&darf(projekt)?'<button type="button" class="btn" data-act="in-kobe" data-z="'+z.id+'">In die Kostenberechnung übernehmen</button>':'')+
+      (kobeUebernommen(z)?'<p class="meta">In der Kostenberechnung seit '+esc(K.datumLang(d.kobe_uebernahme.am))+' (Variante '+esc(d.kobe_uebernahme.variante)+', '+esc(d.kobe_uebernahme.kennwert)+').</p>':'')+
       '<p class="meta">«entschieden» setzt nur, wer im Projektteam ist, mit Datum und Entscheider; die KI trägt nie eine Entscheidung ein.</p></div>';
   }
   const verknuepft=[];
@@ -1397,11 +1499,14 @@ function oeffneDetail(z){ui.detail=z.id;ui.verlauf=null;ui.edit=null;render()}
 // ---------- Entscheidung eintragen ----------
 function entscheidungDialog(z){
   const d=z.daten,opts=K.optionen(d).filter(o=>String(o.text||'').trim());
+  // Hat die Bauherrschaft in Pages gewählt, steht ihre Wahl schon im Feld; die Projektleitung prüft und speichert.
+  const w=wahlen.get(z.id),wo=w&&wahlGilt(z,w)&&!String(d.entscheidung||'').trim()?opts.find(o=>o.id===w.variante):null;
   dialog.innerHTML='<form method="dialog" class="pd-dlg"><h2>Entscheidung eintragen · '+esc(K.nummer('entscheidungsliste',z.nr))+'</h2><p class="meta">'+esc(d.frage||d.thema||'')+'</p>'+
     (opts.length?'<div class="pd-wahl-optionen">'+opts.map(o=>'<button type="button" class="chip" data-wahl="'+esc(o.id+': '+o.text)+'">'+esc(o.id+': '+K.kurz(o.text,50))+'</button>').join('')+'</div>':'')+
-    '<label class="pd-feld"><span>Entscheidung</span><textarea class="pd-in" name="entscheidung" rows="2" required>'+esc(d.entscheidung)+'</textarea></label>'+
+    (w?wahlHinweis(z,false):'')+
+    '<label class="pd-feld"><span>Entscheidung</span><textarea class="pd-in" name="entscheidung" rows="2" required>'+esc(wo?wo.id+': '+wo.text:d.entscheidung)+'</textarea></label>'+
     '<div class="pd-zwei"><label class="pd-feld"><span>entschieden am</span><input class="pd-in" name="am" value="'+esc(K.datumLang(d.entschieden_am||heute()))+'" required></label>'+
-    '<label class="pd-feld"><span>Entscheider</span><input class="pd-in" name="wer" value="'+esc(d.entscheider)+'" placeholder="z. B. Auftraggeber, in der Besprechung M05" required></label></div>'+
+    '<label class="pd-feld"><span>Entscheider</span><input class="pd-in" name="wer" value="'+esc(wo&&!String(d.entscheider||'').trim()?'Bauherrschaft (Wahl in Pages'+(w.wer?', '+w.wer:'')+')':d.entscheider)+'" placeholder="z. B. Auftraggeber, in der Besprechung M05" required></label></div>'+
     '<label class="pd-feld"><span>in Textform bestätigt am (falls schon)</span><input class="pd-in" name="bestaetigt" value="'+esc(K.datumLang(d.bestaetigt_am))+'" placeholder="TT.MM.JJJJ"></label>'+
     '<p class="pd-dlg-fehler" data-dlg-fehler></p><div class="pd-dlg-aktionen"><button type="button" class="btn" data-dlg="abbrechen">Abbrechen</button><button type="submit" class="btn btn-primary">Als entschieden speichern</button></div></form>';
   const form=dialog.querySelector('form');
@@ -1833,7 +1938,7 @@ function renderVorlage(){
     :'<p class="meta">Noch kein Stand. Beim Vorlegen wird der Stand festgehalten und bleibt unverändert.</p>';
   const fokus=vorZeichnen();
   const html='<div class="pd-wrap pd-vorlage-wrap'+(ui.detail?' mit-detail':'')+'">'+kopf({zurueck:[url({projekt:projekt.id,liste:'entscheidungsliste'}),'‹ Entscheidungsliste'],
-    kicker:(IM_REITER?'Listen':'Projektstart · '+projektName())+' · Vorlage '+inh.nr,titel:'Entscheidungsvorlage '+inh.nr,meta,aktionen})+
+    kicker:(IM_REITER?'Listen':'Projektstart · '+projektName())+' · Vorlage '+inh.nr,titel:'Entscheidungsvorlage '+inh.nr,meta,aktionen})+(punkte.length&&!ui.detail?leitideePlatz(punkte[0]):'')+
     '<div class="pd-vorlage"><article class="pd-papier" aria-label="Entscheidungsvorlage">'+(punkte.length?bearbeitbar(bl):'<p class="meta">Diese Vorlage hat noch keine Entscheidung. Rechts eine hinzufügen.</p>')+'</article>'+
     '<aside class="pd-seite">'+
     '<section class="card"><h2>Angaben der Vorlage</h2>'+ang('titel','Titel',inh.titel)+ang('auftraggeber','Auftraggeber')+ang('besprechung','Besprechung','M04')+ang('besprechung_am','Datum der Besprechung','TT.MM.JJJJ')+
@@ -2187,14 +2292,15 @@ async function ladePhasenwechsel(){
   const lauf=pw.laedt=(async()=>{
     const pid=projekt.id;
     const [tp,ko,pa,au,be]=await Promise.all([
-      sb.from('office_terminplan_instances').select('id,phase,is_archived,updated_at').eq('project_id',pid),
+      sb.from('office_terminplan_instances').select('id,phase,is_archived,updated_at,state').eq('project_id',pid),
       sb.from('office_kosten_instances').select('id,phase,state,server_revision,updated_at').eq('project_id',pid).eq('is_archived',false),
       sb.from('office_controlling_pakete').select('bezeichnung,leistung,status').eq('project_id',pid).order('created_at'),
       sb.from('isabella_tasks').select('id,title,completed_at,archived_at,metadata,created_at').eq('project_id',pid).limit(2000),
       sb.from('office_wissen_beitraege').select('titel,created_at').eq('project_id',pid).order('created_at',{ascending:false}).limit(500)]);
     const kosten=(ko.data||[]).map(k=>{let summe='';try{if(R)summe=R.euro(R.berechne(k.state).gesamt.bekanntCent)}catch{}return {id:k.id,phase:k.phase,summe}});
     const ve=kosten.length?await sb.from('office_kosten_versions').select('instance_id,label,created_at').in('instance_id',kosten.map(k=>k.id)).order('created_at',{ascending:false}).limit(300):{data:[]};
-    return {terminplaene:tp.data||[],kosten,versionen:ve.data||[],pakete:pa.error?null:(pa.data||[]),
+    const terminplaene=(tp.data||[]).map(p=>({id:p.id,phase:p.phase,is_archived:p.is_archived,updated_at:p.updated_at,entwurf:p.state?.project?.entwurf===true}));
+    return {terminplaene,kosten,versionen:ve.data||[],pakete:pa.error?null:(pa.data||[]),
       aufgaben:(au.data||[]).filter(a=>!a.archived_at),beitraege:be.error?[]:(be.data||[])};
   })();
   try{const d=await lauf;if(pw.laedt===lauf)pw.daten=d}
@@ -2230,7 +2336,8 @@ function pwSchritt(x){
     if(!fertig)knopf=werkzeugKnopf('terminplan',IM_REITER?'Terminplan anlegen':'Im Panorama: Neuer Terminplan');
   }else if(x.key==='aufgaben'){
     if(x.status==='offen')knopf='<button type="button" class="btn" data-act="pw-aufgabe" data-schritt="aufgaben">Als Aufgabe im Planner</button>';
-    if(x.bibliothek&&!fertig)mehr='<p class="meta"><a href="./app/#section=work&amp;muster='+esc(pw.nach)+'"'+(IM_REITER?' target="_top"':'')+'>Bibliothek der '+esc(PW.kurz(pw.nach))+' ansehen</a></p>';
+    // Der Muster-Planner der Phase (LPH 7 im gemeinsamen Muster LPH 6 und 7, 20.12.2026).
+    if(x.bibliothek&&!fertig)mehr='<p class="meta"><a href="./app/#section=work&amp;muster='+esc(PW.musterVon(pw.nach)||pw.nach)+'"'+(IM_REITER?' target="_top"':'')+'>Bibliothek der '+esc(PW.kurz(pw.nach))+' ansehen</a></p>';
   }else if(x.key==='abschluss'){
     if(!fertig)knopf='<button type="button" class="btn btn-primary" data-act="pw-abschluss">Ins Projektwissen</button>';
   }
@@ -2300,6 +2407,8 @@ function pwAktion(act,el){
 // Stand der Bibliothek, der beim «Übernehmen» galt; ein neuerer steht als Hinweis daneben. Entschieden wird im
 // Bemusterungstermin (Gari, 24.11.2026), eingetragen in der Entscheidungsliste; die Seiten tragen keine Unterschrift.
 const M=window.TBA_MUSTERMAPPE;
+// Anforderungen der Position gegen die Kennwerte der Varianten (Schritt 3, 20.12.2026); nur im Büro sichtbar.
+const AF=window.TBA_ANFORDERUNGEN||null;
 const PRODUKT_VOLL='id,name,hersteller,serie,familie,kategorie,beschreibung,merkmale,fehlend,status,updated_at';
 // pdf.js in der «legacy»-Fassung: läuft auch in etwas älteren Browsern (Safari, iPad) und im Chromium des CI.
 const PDFJS='https://cdn.jsdelivr.net/npm/pdfjs-dist@6.2.108/legacy/build/';
@@ -2664,6 +2773,20 @@ document.addEventListener('keydown',e=>{
 },true);
 document.addEventListener('scroll',e=>{if(!e.target.closest?.('.mm-plus-menue')&&root.querySelector('.mm-plus-menue:not([hidden])'))menue('plus',false)},true);
 // Was nur das Büro sieht: neuer Stand in der Bibliothek, Datenblatt, was im Datenblatt fehlt.
+// Kennwerte, wie die Mappe sie zeigt: angepasst oder aus der Produktbibliothek.
+const kennwerteDerVariante=o=>M.geaendert(o).kennwerte&&Array.isArray(o.muster_merkmale)?o.muster_merkmale:(Array.isArray(o.muster_produkt?.merkmale)?o.muster_produkt.merkmale:[]);
+function anforderungenHtml(z,varianten){
+  const text=String(z?.daten?.muster?.anforderungen||'').trim();
+  if(!AF||!text||!varianten.length)return '';
+  const m=AF.matrix(text,varianten.map(o=>({id:o.id,merkmale:kennwerteDerVariante(o)})));
+  if(!m.zeilen.length)return '';
+  const zelle=(r,o)=>{const e=r.je[o.id],t=AF.STATUS[e.status]+(e.merkmal?' · '+(e.merkmal.feld?e.merkmal.feld+': ':'')+e.merkmal.wert:'')+(e.hinweis?' · '+e.hinweis:'')+
+    (M.geaendert(o).kennwerte?' · Kennwerte in dieser Mappe angepasst':'');
+    return '<td class="mm-anf-'+e.status+'" title="'+esc(t)+'"><span aria-hidden="true">'+AF.ZEICHEN[e.status]+'</span><span class="mm-anf-sr">'+esc(t)+'</span></td>'};
+  return '<div class="mm-anf"><p><strong>Anforderungen</strong> <span class="meta">nach den Kennwerten der Varianten, ohne Gewähr: ✓ erfüllt · ✗ nicht erfüllt · ? von Hand prüfen · – keine Angabe</span></p>'+
+    '<table class="mm-anf-tab"><thead><tr><th scope="col">Anforderung</th>'+varianten.map(o=>'<th scope="col">'+esc(o.id)+'</th>').join('')+'</tr></thead><tbody>'+
+    m.zeilen.map(r=>'<tr><th scope="row">'+esc(r.anforderung)+'</th>'+varianten.map(o=>zelle(r,o)).join('')+'</tr>').join('')+'</tbody></table></div>';
+}
 function mappeHinweise(v,seite){
   const z=seite&&['vergleich','material'].includes(seite.typ)?zeilen.entscheidungsliste.find(x=>x.id===seite.punkt):null;
   if(!z)return '';
@@ -2685,7 +2808,8 @@ function mappeHinweise(v,seite){
     if(g.length)li.push('<li class="mm-geaendert-zeile"><span><strong>'+esc(o.id)+': in dieser Mappe geändert.</strong> Die Produktbibliothek bleibt, wie sie ist.</span><span class="mm-knoepfe">'+
       g.map(x=>'<button type="button" class="btn" data-act="mm-zuruecksetzen" data-z="'+z.id+'" data-o="'+esc(o.id)+'" data-feld="'+x.feld+'">'+esc(x.name)+' zurücksetzen</button>').join('')+'</span></li>');
   }
-  return li.length?'<div class="mm-intern"><strong>Nur im Büro sichtbar</strong><ul>'+li.join('')+'</ul></div>':'';
+  const anf=anforderungenHtml(z,aufSeite);
+  return li.length||anf?'<div class="mm-intern"><strong>Nur im Büro sichtbar</strong>'+(li.length?'<ul>'+li.join('')+'</ul>':'')+anf+'</div>':'';
 }
 // Nach dem Tippen: nur die Hinweise unter der Seite neu, das Feld mit dem Fokus bleibt.
 function mappeHinweiseNeu(){
@@ -3478,6 +3602,7 @@ function mappeKlickInnen(act,el,v){
   else if(act==='mm-pdf')void sicher(()=>mappeDrucken(v));
   else if(act==='mm-praes')void sicher(async()=>{await alleSpeichern();praesOeffnen(v);void mappeLaden(v).then(()=>praesZeichnen()).catch(()=>{})});
   else if(act==='mm-alle-freigeben')void sicher(()=>alleFreigeben(v));
+  else if(act==='mm-in-kobe'){const l=mappePunkte(v).filter(z=>kobeMoeglich(z)&&!kobeUebernommen(z));if(l.length)kobeDialog(l)}
   else if(act==='mm-position-neu')positionDialog(v);
   else if(act==='mm-position-weg'){if(window.confirm('Die Position aus der Mappe nehmen? In der Entscheidungsliste bleibt sie.'))positionWeg(v,el.dataset.z)}
   else if(act==='mm-hoch'||act==='mm-runter'){seitenSetzen(v,M.seiteVerschieben(M.seitenVon(v.daten),mm.seite,act==='mm-hoch'?-1:1));render()}
@@ -3714,14 +3839,16 @@ function terminKarte(v){
   const q=quellen.daten;
   const frei=z=>{const o=K.optionen(z.daten).find(x=>x.id===gewaehlteVariante(z.daten));const ver=q&&o?.produkt_id?Z.verwendungIm(o.produkt_id,projekt.id,q.verwendungen):null;return ver?.status==='freigegeben'};
   const offen=ent.filter(z=>gewaehlteVariante(z.daten)&&!frei(z));
+  const inKobe=ent.filter(z=>kobeMoeglich(z)&&!kobeUebernommen(z));
   return '<section class="card"><h2>Entscheidungen der Bemusterung</h2><ul class="pd-punkte">'+[...ent,...vert].map(z=>{
       const m=z.daten.muster||{};
       return '<li><span class="pd-nr">'+esc(m.code||K.nummer('entscheidungsliste',z.nr))+'</span> '+esc(z.daten.status==='entschieden'?z.daten.entscheidung:'vertagt'+(z.daten.annahme?': '+z.daten.annahme:''))+
         (z.daten.status==='entschieden'?' <span class="meta">('+esc(K.datumLang(z.daten.entschieden_am))+', '+esc(z.daten.entscheider)+')</span>':'')+
-        (frei(z)?' <span class="chip chip-ok">freigegeben</span>':'')+'</li>';
+        (frei(z)?' <span class="chip chip-ok">freigegeben</span>':'')+(kobeUebernommen(z)?' <span class="chip chip-ok">in der Kostenberechnung</span>':'')+'</li>';
     }).join('')+'</ul>'+
     (offen.length?'<button type="button" class="btn btn-primary" data-act="mm-alle-freigeben">In der Produktbibliothek freigeben ('+offen.length+')</button>':'')+
-    '<p class="meta">Freigeben setzt das gewählte Produkt im Projekt auf «freigegeben» und die übrigen Kandidaten auf «verworfen».</p></section>';
+    (inKobe.length&&darf(projekt)?' <button type="button" class="btn" data-act="mm-in-kobe">In die Kostenberechnung übernehmen ('+inKobe.length+')</button>':'')+
+    '<p class="meta">Freigeben setzt das gewählte Produkt im Projekt auf «freigegeben» und die übrigen Kandidaten auf «verworfen». In die Kostenberechnung geht der Kennwert der gewählten Variante, mit der Entscheidung als Fundstelle.</p></section>';
 }
 async function alleFreigeben(v){
   await ladeQuellen();
@@ -3731,6 +3858,122 @@ async function alleFreigeben(v){
   if(!window.confirm(liste.length+(liste.length===1?' Position':' Positionen')+' in der Produktbibliothek freigeben? Die übrigen Kandidaten stehen danach im Projekt als «verworfen».'))return;
   for(const z of liste)await freigeben(z,gewaehlteVariante(z.daten),true);
   meldung('In der Produktbibliothek freigegeben: '+liste.length+(liste.length===1?' Position.':' Positionen.'));render();
+}
+
+// ---------- Entschiedenes in die Kostenberechnung (Schritt 4, 20.12.2026) ----------
+// Die gewählte Variante bringt ihren Kennwert in die verknüpfte Position (Fundstelle: die Entscheidung). Nur angehakte
+// Zeilen; vorher hält die Kostenberechnung ihren Stand fest; geschrieben wird nur auf den gelesenen Stand (Revision).
+const kobeEuro=(c,einheit='')=>c===null||c===undefined?'–':Z.euroJe(c,einheit);
+function kobeUebernommen(z){
+  const u=z?.daten?.kobe_uebernahme,o=Z?.gewaehlt(z?.daten);
+  return !!(u&&o&&u.variante===o.id&&String(u.kennwert||'')===String(o.kennwert||''));
+}
+function kobeMoeglich(z){const o=Z?.gewaehlt(z?.daten);return z?.daten?.status==='entschieden'&&!!o&&!!String(o.kennwert||'').trim()}
+function kobeFaelle(liste,wahl){
+  const q=quellen.daten,inst=kobeDesProjekts();
+  return liste.map(z=>{
+    const nr=K.nummer('entscheidungsliste',z.nr),o=Z.gewaehlt(z.daten);
+    const [ki,kp]=String(o?.kobe_ref||'').split(':');
+    const ref=ki?(q.instanzen||[]).find(i=>i.id===ki&&i.project_id===projekt.id&&!i.is_archived):null;
+    const instanz=ref||inst;
+    const vorschlag=instanz&&(instanz.state?.positionen||[]).some(p=>p?.id===kp)?kp:'';
+    const positionId=wahl.pos[z.id]??vorschlag;
+    const r=instanz?Z.entscheidungInKobe({zeile:z,nummer:nr,instanz,positionId,R}):{grund:'Das Projekt hat keine Kostenberechnung.'};
+    return {z,nr,o,instanz,positionId,r,schon:kobeUebernommen(z)};
+  });
+}
+function kobeDialog(liste){
+  if(!darf(projekt)){meldung('In die Kostenberechnung übernimmt das Projektteam.','warn');return}
+  void ladeQuellen().then(()=>{
+    if(!quellen.daten){meldung(quellen.fehler||'Die Kostenberechnung ist gerade nicht erreichbar.','warn');return}
+    if(!kobeDesProjekts()){meldung('Das Projekt hat noch keine Kostenberechnung.','warn');return}
+    const wahl={pos:{},an:{},art:{},fund:{}};
+    const zeichne=()=>{
+      const faelle=kobeFaelle(liste,wahl);
+      const zeile=f=>{
+        const m=f.z.daten.muster||{},kopf='<strong>'+esc(f.nr)+'</strong>'+(m.code?' · '+esc(m.code):'')+' '+esc(m.bezeichnung||f.z.daten.thema||'')+
+          (f.o?' · Variante '+esc(f.o.id)+': '+esc(K.kurz(f.o.produkt||f.o.text,60)):'');
+        const posWahl=f.instanz&&(f.r.ohnePosition||wahl.pos[f.z.id]!==undefined)?'<label class="pd-feld"><span>Position der Kostenberechnung</span><select class="pd-in" data-kobe-pos="'+esc(f.z.id)+'"><option value="">bitte wählen</option>'+
+          Z.positionen(f.instanz,R,P,[f.o?.text,f.o?.produkt,m.bezeichnung].filter(Boolean).join(' '),{grenze:15}).concat(Z.positionen(f.instanz,R,P,'',{grenze:200}))
+            .filter((x,i,a)=>a.findIndex(y=>y.id===x.id)===i).slice(0,60)
+            .map(x=>'<option value="'+esc(x.id)+'"'+(x.id===f.positionId?' selected':'')+'>KG '+esc(x.kg)+' · '+esc(K.kurz(x.titel,60))+' · '+esc(Z.mengeText(x.menge,x.einheit,R))+'</option>').join('')+'</select></label>':'';
+        if(f.r.grund)return '<li class="pd-kobe-aus"><p>'+kopf+'</p><p class="meta">'+esc(f.r.grund)+'</p>'+posWahl+'</li>';
+        const an=wahl.an[f.z.id]??(!f.r.gleich&&!f.r.material&&!f.schon);
+        const art=wahl.art[f.z.id]||f.r.neu.art,fund=wahl.fund[f.z.id]??f.r.neu.fundstelle;
+        return '<li><label class="pd-wahl-zeile"><input type="checkbox" data-kobe-an="'+esc(f.z.id)+'"'+(an?' checked':'')+'> <span>'+kopf+'</span></label>'+
+          '<p>KG '+esc(f.r.kg)+' · '+esc(f.r.titel)+' · '+esc(Z.mengeText(f.r.menge,f.r.einheit,R))+'</p>'+
+          '<p>Kennwert '+esc(kobeEuro(f.r.alt.kennwertCent,f.r.einheit))+(f.r.alt.art?' ('+esc(R.ARTEN[f.r.alt.art]?.kurz||f.r.alt.art)+')':'')+' → <strong>'+esc(kobeEuro(f.r.kennwertCent,f.r.einheit))+'</strong>'+
+            ' · Betrag '+esc(kobeEuro(f.r.alt.betragCent))+' → <strong>'+esc(kobeEuro(f.r.betragCent))+'</strong> netto</p>'+
+          (f.r.gleich?'<p class="meta">Steht schon so in der Kostenberechnung.</p>':'')+
+          (f.schon?'<p class="meta">Schon übernommen am '+esc(K.datumLang(f.z.daten.kobe_uebernahme.am))+'.</p>':'')+
+          (f.r.material?'<p class="pd-kobe-warn">Materialpreis: Verlegen, Kleber und Zubehör fehlen. Bitte in der Kostenberechnung ergänzen oder einen eingebauten Preis wählen.</p>':'')+
+          posWahl+
+          '<details><summary>Herkunft und Fundstelle</summary><label class="pd-feld"><span>Herkunft</span><select class="pd-in" data-kobe-art="'+esc(f.z.id)+'">'+
+            Object.entries(R.ARTEN).filter(([k])=>k!=='ki').map(([k,a])=>'<option value="'+k+'"'+(k===art?' selected':'')+'>'+esc(a.label)+'</option>').join('')+'</select></label>'+
+            '<label class="pd-feld"><span>Fundstelle</span><textarea class="pd-in" rows="3" maxlength="240" data-kobe-fund="'+esc(f.z.id)+'">'+esc(fund)+'</textarea></label></details></li>';
+      };
+      const n=faelle.filter(f=>!f.r.grund&&(wahl.an[f.z.id]??(!f.r.gleich&&!f.r.material&&!f.schon))).length;
+      const kb=kobeDesProjekts();
+      dialog.innerHTML='<form class="pd-dlg pd-kobe"><h2>In die Kostenberechnung übernehmen</h2>'+
+        '<p class="meta">Kostenberechnung '+esc([kb.project_number,kb.state?.kostenstand?R.quartalText(kb.state.kostenstand):''].filter(Boolean).join(' · '))+
+        '. Der Kennwert der gewählten Variante ersetzt den der Position; die Entscheidung wird ihre Fundstelle. Vorher hält die Kostenberechnung ihren Stand fest.</p>'+
+        '<ul class="pd-kobe-liste">'+faelle.map(zeile).join('')+'</ul><p class="pd-dlg-fehler" data-dlg-fehler></p>'+
+        '<div class="pd-dlg-aktionen"><button type="button" class="btn" data-dlg="abbrechen">Abbrechen</button><button type="submit" class="btn btn-primary"'+(n?'':' disabled')+'>Übernehmen'+(n?' ('+n+')':'')+'</button></div></form>';
+      const form=dialog.querySelector('form'),fehler=dialog.querySelector('[data-dlg-fehler]');
+      form.querySelector('[data-dlg="abbrechen"]').onclick=()=>dialog.close();
+      form.onchange=e=>{
+        const el=e.target;
+        if(el.dataset.kobePos!==undefined){wahl.pos[el.dataset.kobePos]=el.value;delete wahl.an[el.dataset.kobePos];zeichne();return}
+        if(el.dataset.kobeAn!==undefined){wahl.an[el.dataset.kobeAn]=el.checked;zeichne();return}
+        if(el.dataset.kobeArt!==undefined)wahl.art[el.dataset.kobeArt]=el.value;
+      };
+      form.oninput=e=>{const el=e.target;if(el.dataset.kobeFund!==undefined)wahl.fund[el.dataset.kobeFund]=el.value};
+      form.onsubmit=async e=>{
+        e.preventDefault();const knopf=form.querySelector('[type="submit"]');knopf.disabled=true;fehler.textContent='';
+        const gewaehlt=kobeFaelle(liste,wahl).filter(f=>!f.r.grund&&(wahl.an[f.z.id]??(!f.r.gleich&&!f.r.material&&!f.schon)));
+        try{
+          const n=await kobeSchreiben(gewaehlt.map(f=>({...f,art:wahl.art[f.z.id]||f.r.neu.art,fundstelle:String(wahl.fund[f.z.id]??f.r.neu.fundstelle).trim()})));
+          dialog.close();meldung('In die Kostenberechnung übernommen: '+n+(n===1?' Kennwert.':' Kennwerte.')+' Der Stand davor ist dort festgehalten.');render();
+        }catch(err){fehler.textContent=err?.message||'Das hat nicht geklappt.';knopf.disabled=false}
+      };
+    };
+    zeichne();
+    if(!dialog.open)dialog.showModal();
+  });
+}
+async function kobeSchreiben(faelle){
+  if(!faelle.length)return 0;
+  for(const f of faelle)if(R.ARTEN[f.art]?.fundstelle&&!f.fundstelle)throw new Error(f.nr+': Diese Herkunft braucht eine Fundstelle.');
+  await alleSpeichern();
+  const nachKobe=new Map();
+  for(const f of faelle){const id=f.instanz.id;if(!nachKobe.has(id))nachKobe.set(id,[]);nachKobe.get(id).push(f)}
+  let n=0;
+  for(const [id,liste] of nachKobe){
+    const {data:aktuell,error}=await sb.from('office_kosten_instances').select('id,state,server_revision').eq('id',id).maybeSingle();
+    if(error||!aktuell)throw new Error('Die Kostenberechnung ist nicht lesbar.');
+    let st=aktuell.state;const notizen=[];
+    for(const f of liste){
+      // Gegen den eben gelesenen Stand noch einmal prüfen: geschrieben wird nur, was dort noch passt.
+      const r=Z.entscheidungInKobe({zeile:f.z,nummer:f.nr,instanz:{id,state:st},positionId:f.r.positionId,R});
+      if(r.grund)throw new Error(f.nr+': '+r.grund);
+      const vorher=r.alt.wert?Z.euroJe(r.alt.kennwertCent??0n,r.einheit)+(r.alt.art?' ('+(R.ARTEN[r.alt.art]?.kurz||r.alt.art)+')':''):'ohne Kennwert';
+      st=Z.inKobe(st,{positionId:r.positionId,neu:{...r.neu,art:f.art,fundstelle:f.fundstelle.slice(0,240)},
+        notiz:'Kennwert aus '+f.nr+' (Variante '+r.variante+', übernommen am '+K.datumLang(heute())+'); vorher '+vorher+'.'});
+      notizen.push(f.nr);
+    }
+    const {error:ve}=await sb.from('office_kosten_versions').insert({instance_id:aktuell.id,label:('Vor Übernahme aus der Entscheidungsliste ('+notizen.join(', ')+') · '+K.datumLang(heute())).slice(0,160),
+      state:aktuell.state,server_revision:aktuell.server_revision,created_by:nutzer.id});
+    if(ve)throw new Error('Die Kostenberechnung kann hier nicht geändert werden (fortschreiben darf das Projektteam).');
+    const {data:neu,error:ue}=await sb.from('office_kosten_instances').update({state:st}).eq('id',aktuell.id).eq('server_revision',aktuell.server_revision).select('server_revision');
+    if(ue||!neu?.length)throw new Error('Die Kostenberechnung wurde gerade geändert. Bitte noch einmal übernehmen.');
+    const inst=(quellen.daten?.instanzen||[]).find(i=>i.id===id);if(inst)inst.state=st;
+    for(const f of liste){
+      setze('entscheidungsliste',f.z,'kobe_uebernahme',{am:heute(),kobe:id,position:f.r.positionId,variante:f.r.variante,kennwert:String(f.o.kennwert||''),art:f.art});
+      n++;
+    }
+  }
+  await alleSpeichern();
+  return n;
 }
 
 // ---------- Die KI ----------
@@ -4009,6 +4252,7 @@ root.addEventListener('click',e=>{
   else if(act==='zahlen'){const z=zeileVon(el.dataset.z);if(z){uebernimmOffeneFelder();zahlenDialog(z,Number(el.dataset.i))}}
   else if(act==='romy-zahlen'){const z=zeileVon(el.dataset.z);if(z){el.disabled=true;el.textContent='Die KI sucht …';void sicher(async()=>{uebernimmOffeneFelder();await romyZahlen(z);render()})}}
   else if(act==='freigeben'){const z=zeileVon(el.dataset.z);if(z)freigabeDialog(z)}
+  else if(act==='in-kobe'){const z=zeileVon(el.dataset.z);if(z)kobeDialog([z])}
   else if(act==='loeschen')void sicher(()=>loeschen(zeileVon(el.dataset.z)));
   else if(act==='word'){const v=vorlageZeile();if(v)void sicher(()=>word(v))}
   else if(act==='drucken')void sicher(async()=>{await alleSpeichern();renderVorlage();window.print()});
@@ -4045,6 +4289,7 @@ root.addEventListener('change',e=>{
   if(el.matches('[data-act="disziplin"]')){ui.disziplin=el.value;renderListe();return}
   if(el.matches('[data-act="thema"]')){ui.thema=el.value;renderListe();return}
   if(el.matches('[data-act="ausgabe-ziel"]')){ui.ausgabeZiel=Number(el.value)||1;return}
+  if(el.matches('[data-act="lph"]')){const k=el.value;void sicher(async()=>{await sichereDokument('planliste');await setzeMeta('planliste',{lph:k});planschluesselSetzen();renderListe()});return}
   if(el.matches('[data-act="kuerzel"]')){const k=el.value.trim();void sicher(async()=>{await sichereDokument('planliste');await setzeMeta('planliste',{kuerzel:k});renderListe()});return}
   if(el.matches('[data-act="runde"]')){void sicher(async()=>{await sichereDokument('klaerungsliste');await setzeMeta('klaerungsliste',{runde:el.value});renderListe()});return}
   if(el.matches('[data-act="punkt-neu"]')){if(el.value)void sicher(()=>punktNeu(el.value));return}

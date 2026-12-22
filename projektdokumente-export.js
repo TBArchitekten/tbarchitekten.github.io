@@ -60,9 +60,9 @@ function kern(titel,jetzt){
 
 // ---------- Excel ----------
 function spalte(i){let t='';for(let n=i+1;n>0;n=Math.floor((n-1)/26))t=String.fromCharCode(65+(n-1)%26)+t;return t}
-const S={standard:0,kopf:1,text:2,datum:3,titel:4,unter:5,formel:6,projekt:7,zahl:8};
+const S={standard:0,kopf:1,text:2,datum:3,titel:4,unter:5,formel:6,projekt:7,zahl:8,betrag:9,betragFormel:10};
 const STYLES=XML+'<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'+
-  '<numFmts count="1"><numFmt numFmtId="164" formatCode="DD.MM.YYYY"/></numFmts>'+
+  '<numFmts count="2"><numFmt numFmtId="164" formatCode="DD.MM.YYYY"/><numFmt numFmtId="165" formatCode="#,##0.00"/></numFmts>'+
   '<fonts count="4"><font><sz val="9"/><name val="Arial"/><family val="2"/></font><font><b/><sz val="9"/><name val="Arial"/><family val="2"/></font>'+
   '<font><b/><sz val="14"/><name val="Arial"/><family val="2"/></font><font><sz val="9"/><color rgb="FF595959"/><name val="Arial"/><family val="2"/></font></fonts>'+
   '<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>'+
@@ -71,7 +71,7 @@ const STYLES=XML+'<styleSheet xmlns="http://schemas.openxmlformats.org/spreadshe
   '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFBFBFBF"/></left>'+
   '<right style="thin"><color rgb="FFBFBFBF"/></right><top style="thin"><color rgb="FFBFBFBF"/></top><bottom style="thin"><color rgb="FFBFBFBF"/></bottom><diagonal/></border></borders>'+
   '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'+
-  '<cellXfs count="9"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'+
+  '<cellXfs count="11"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'+
   '<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>'+
   '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>'+
   '<xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="top"/></xf>'+
@@ -79,7 +79,9 @@ const STYLES=XML+'<styleSheet xmlns="http://schemas.openxmlformats.org/spreadshe
   '<xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/>'+
   '<xf numFmtId="0" fontId="0" fillId="3" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>'+
   '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>'+
-  '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="top"/></xf></cellXfs>'+
+  '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="top"/></xf>'+
+  '<xf numFmtId="165" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="top"/></xf>'+
+  '<xf numFmtId="165" fontId="0" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="top"/></xf></cellXfs>'+
   '<cellStyles count="1"><cellStyle name="Standard" xfId="0" builtinId="0"/></cellStyles>'+
   '<dxfs count="3"><dxf><fill><patternFill patternType="solid"><bgColor rgb="FFF8CBAD"/></patternFill></fill></dxf>'+
   '<dxf><font><color rgb="FFA6A6A6"/></font></dxf><dxf><fill><patternFill patternType="solid"><bgColor rgb="FFE4D7F5"/></patternFill></fill></dxf></dxfs>'+
@@ -90,14 +92,19 @@ function zelle(ref,w,stil){
     if(w.datum===null)return '<c r="'+ref+'" s="'+S.datum+'"/>';
     return '<c r="'+ref+'" s="'+S.datum+'"><v>'+w.datum+'</v></c>';
   }
+  if(typeof w==='object'&&'formel' in w&&w.betrag)
+    return '<c r="'+ref+'" s="'+S.betragFormel+'"><f>'+esc(w.formel)+'</f>'+(w.wert===undefined||w.wert===''||!Number.isFinite(Number(w.wert))?'':'<v>'+Number(w.wert)+'</v>')+'</c>';
   if(typeof w==='object'&&'formel' in w)
     return '<c r="'+ref+'" s="'+(stil??S.formel)+'" t="str"><f>'+esc(w.formel)+'</f><v>'+esc(w.wert??'')+'</v></c>';
+  if(typeof w==='object'&&'betrag' in w)
+    return Number.isFinite(w.betrag)?'<c r="'+ref+'" s="'+S.betrag+'"><v>'+w.betrag+'</v></c>':'<c r="'+ref+'" s="'+S.betrag+'"/>';
   if(typeof w==='number')return '<c r="'+ref+'" s="'+(stil??S.zahl)+'"><v>'+w+'</v></c>';
   return '<c r="'+ref+'" s="'+(stil??S.text)+'" t="inlineStr"><is><t xml:space="preserve">'+esc(w)+'</t></is></c>';
 }
 // blatt: {name, titel, untertitel, projekt, hinweis, koepfe[], breiten[], zeilen[[wert]], fixiert:{spalten,zeilen},
 //         auswahl:[{spalte, werte[]}], bedingt:[{bereich, formel, stil}]}
-// Ein Wert ist Text, Zahl, {datum: Excel-Tag oder null} oder {formel, wert}.
+// Ein Wert ist Text, Zahl, {datum: Excel-Tag oder null}, {formel, wert} oder ein Betrag in Euro: {betrag: Zahl} oder
+// {formel, wert, betrag: true} (Format #.##0,00, rechtsbündig; seit 19.12.2026 für den Preisspiegel je Position).
 // Kopf- und Fußzeile jeder gedruckten Seite (07.12.2026, Gari: «¿llevan el encabezado de Titus Bernhard Architekten?»):
 // links das Büro, rechts Liste und Stand, unten Projekt und Seite. In Excel-Kopfzeilen ist «&» ein Steuerzeichen.
 const hfText=t=>String(t??'').replace(/&/g,'&&');
@@ -220,6 +227,8 @@ function docx({titel,bloecke,fusszeile=''},jetzt=new Date()){
     if(b.typ==='tabelle')return tabelle({kopf:b.kopf,zeilen:b.zeilen,breiten:b.breiten,rechts:b.rechts||[]});
     if(b.typ==='auswahl')return b.zeilen.map(t=>absatz('☐  '+t)).join('');
     if(b.typ==='unterschrift')return unterschrift(b.links,b.rechts);
+    // Seitenumbruch (19.12.2026, für mehrere Schreiben in einer Datei, etwa die Absagen).
+    if(b.typ==='umbruch')return '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
     return absatz(b.text);
   }).join('');
   const feld=c=>'<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> '+c+' </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>1</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r>';
@@ -334,7 +343,9 @@ function weitereListe(K,art,zeilen,{projekt,heute,ausgaben=[]}){
     spalten.forEach((c,i)=>{
       if(c.sp.typ!=='ausgabe')return;
       const a=ausgabe(c.sp.ausgabe);if(!a)return;
-      if(art==='planliste'&&K.gueltigIso(a.datum))ueberKopf[4].push([i,{datum:K.excelTag(a.datum)}]);
+      // Datum der Ausgabe: das eingetragene, sonst das des Terminplans (K.ausgabeDatum)
+      const tag=K.ausgabeDatum?K.ausgabeDatum(a):a.datum;
+      if(art==='planliste'&&K.gueltigIso(tag))ueberKopf[4].push([i,{datum:K.excelTag(tag)}]);
       if(String(a.anlass||'').trim())ueberKopf[5].push([i,String(a.anlass).trim()]);
     });
   }

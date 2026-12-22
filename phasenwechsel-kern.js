@@ -26,12 +26,19 @@ const gueltig=c=>PHASEN.some(p=>p[0]===c);
 const kurz=c=>gueltig(c)?'LPH '+c.slice(3):s(c);
 const phaseName=c=>{const p=PHASEN.find(x=>x[0]===c);return p?kurz(c)+' '+p[1]:s(c)};
 const naechste=c=>{const i=PHASEN.findIndex(p=>p[0]===c);return i>=0&&i<PHASEN.length-1?PHASEN[i+1][0]:''};
-// Bibliothek der Aufgaben: Vorsatz der Codes je Phase (L3.PSV.1 …). Eine Bibliothek gibt es bisher für die LPH 3.
+// Bibliothek der Aufgaben: Vorsatz der Codes je Phase (L3.PSV.1 …). Bibliotheken gibt es für die LPH 3, die LPH 5
+// (20.12.2026), die LPH 6 und 7 (eine gemeinsame, 19.12.2026; ihr Muster-Planner heißt in Work «LPH6») und die LPH 1 und 2
+// (ein Paket, 22.12.2026; «LPH2»).
 const codeVorsatz=c=>gueltig(c)?'L'+c.slice(3)+'.':'';
-const MIT_BIBLIOTHEK=['LPH3'];
+const MIT_BIBLIOTHEK=['LPH1','LPH2','LPH3','LPH5','LPH6','LPH7'];
+const musterVon=c=>MIT_BIBLIOTHEK.includes(c)?(c==='LPH7'?'LPH6':c==='LPH1'?'LPH2':c):'';
+const bibliothekText=c=>['LPH6','LPH7'].includes(c)?'Die Aufgabenbibliothek der LPH 6 und 7 gibt Karten und Prüfpunkte je Schritt der Vergabe vor.':
+  ['LPH1','LPH2'].includes(c)?'Die Aufgabenbibliothek der LPH 1 und 2 gibt Karten, Prüfpunkte und Abgaben vor.':
+  'Die Aufgabenbibliothek der '+kurz(c)+' gibt Karten, Prüfpunkte und Abgaben vor.';
 // Die Phase, in der das Projekt steht: die des zuletzt geänderten Terminplans.
+// Ein Entwurf (Vergabeterminplan vor der Freigabe) zeigt nicht, in welcher Phase das Projekt steht.
 function aktuellePhase(plaene){
-  const l=(plaene||[]).filter(p=>!p?.is_archived&&gueltig(s(p?.phase))).sort((a,b)=>s(b.updated_at).localeCompare(s(a.updated_at)));
+  const l=(plaene||[]).filter(p=>!p?.is_archived&&!p?.entwurf&&gueltig(s(p?.phase))).sort((a,b)=>s(b.updated_at).localeCompare(s(a.updated_at)));
   return l[0]?.phase||'';
 }
 const herkunft=(von,nach)=>'Phasenwechsel '+kurz(von)+' → '+kurz(nach);
@@ -82,7 +89,7 @@ const plural=(n,e,m)=>n+' '+(n===1?e:m);
 
 // Stand jedes Schritts aus den Daten des Projekts. ctx: {von,nach,heute,entscheidungsliste,klaerungen,fragen,
 // kosten:[{id,phase,summe}],versionen:[{instance_id,label,created_at}],pakete:[{bezeichnung,status}]|null,
-// terminplaene:[{phase,is_archived}],aufgaben:[{title,completed_at,metadata}],beitraege:[{titel,created_at}]}
+// terminplaene:[{phase,is_archived,entwurf}],aufgaben:[{title,completed_at,metadata}],beitraege:[{titel,created_at}]}
 function schritte(ctx){
   const {von,nach}=ctx,el=ctx.entscheidungsliste||[],aufg=ctx.aufgaben||[],beitr=ctx.beitraege||[];
   const out=[];
@@ -115,8 +122,12 @@ function schritte(ctx){
         (fertig?'Erledigt (Aufgabe im Planner).':a.length?'Als Aufgabe im Planner, noch offen.':'Leistungsstand der '+kurz(von)+' abschließen, das Paket der '+kurz(nach)+' anlegen.')});
   }
   {
-    const t=(ctx.terminplaene||[]).filter(p=>p.phase===nach&&!p.is_archived);
-    out.push({key:'terminplan',status:t.length?'erledigt':'offen',text:t.length?'Terminplan der '+kurz(nach)+' ist angelegt.':'Noch kein Terminplan der '+kurz(nach)+'.'});
+    // Der Vergabeterminplan (Phase LPH6) gilt für LPH 6 und 7; als Entwurf (20.12.2026) ist er angelegt, aber noch freizugeben.
+    const t=(ctx.terminplaene||[]).filter(p=>!p.is_archived&&(p.phase===nach||(nach==='LPH7'&&p.phase==='LPH6')));
+    const frei=t.filter(p=>!p.entwurf),vergabe=(frei[0]||t[0])?.phase==='LPH6';
+    out.push({key:'terminplan',status:frei.length?'erledigt':'offen',
+      text:frei.length?(vergabe?'Der Vergabeterminplan (LPH 6 und 7) ist angelegt.':'Terminplan der '+kurz(nach)+' ist angelegt.')
+        :t.length?'Der Vergabeterminplan ist ein Entwurf: im Terminplan prüfen und freigeben.':'Noch kein Terminplan der '+kurz(nach)+'.'});
   }
   {
     const vor=codeVorsatz(nach),mit=aufg.filter(a=>s(a?.metadata?.office_planner?.task_code).startsWith(vor));
@@ -124,7 +135,7 @@ function schritte(ctx){
     out.push({key:'aufgaben',status:fertig?'erledigt':a.length?'teilweise':'offen',bibliothek:MIT_BIBLIOTHEK.includes(nach),
       text:mit.length?plural(mit.length,'Aufgabe','Aufgaben')+' der '+kurz(nach)+' im Planner ('+plural(mit.filter(x=>!x.completed_at).length,'offen','offen')+').':
         a.some(x=>x.completed_at)?'Erledigt (Aufgabe im Planner).':a.length?'Als Aufgabe im Planner, noch offen.':
-        MIT_BIBLIOTHEK.includes(nach)?'Die Aufgabenbibliothek der '+kurz(nach)+' gibt Karten, Prüfpunkte und Abgaben vor.':'Für die '+kurz(nach)+' gibt es noch keine Aufgabenbibliothek; die Abgaben des Terminplans geben die Buckets vor.'});
+        MIT_BIBLIOTHEK.includes(nach)?bibliothekText(nach):'Für die '+kurz(nach)+' gibt es noch keine Aufgabenbibliothek; die Abgaben des Terminplans geben die Buckets vor.'});
   }
   {
     const b=beitr.find(x=>s(x.titel)===titelAbschluss(von));
@@ -161,6 +172,6 @@ function aufgabe(schritt,{von,nach,projektId}){
   return {...t,project_id:projektId,work_status:'not_started',metadata:{source:'phasenwechsel',phasenwechsel:{von,nach,schritt}}};
 }
 
-return Object.freeze({PHASEN,SCHRITTE,MIT_BIBLIOTHEK,gueltig,kurz,phaseName,naechste,codeVorsatz,aktuellePhase,herkunft,entscheidungen,laufende,
+return Object.freeze({PHASEN,SCHRITTE,MIT_BIBLIOTHEK,musterVon,gueltig,kurz,phaseName,naechste,codeVorsatz,aktuellePhase,herkunft,entscheidungen,laufende,
   titelOffene,titelAbschluss,labelKosten,offenePunkte,schritte,erledigt,offeneText,abschlussText,aufgabe});
 });

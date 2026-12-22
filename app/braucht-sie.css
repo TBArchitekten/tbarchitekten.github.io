@@ -1,0 +1,50 @@
+/* «Braucht Sie» und «Angaben zum Projekt» im Panorama (22.12.2026). Karten aus minds-calendar-shell.css (.cockpit-card);
+   Farben nur aus shared/minds-design-tokens.css. */
+.bs-karten{grid-template-columns:repeat(auto-fit,minmax(280px,1fr));align-items:start}
+.bs-karte{height:100%}
+.bs-karte .cockpit-kind{color:var(--m-ink-soft)}
+.bs-karte .cockpit-kind.bs-termin{color:var(--m-information)}
+.bs-karte .cockpit-kind.bs-abweichung{color:var(--m-attention)}
+.bs-karte .bs-warum{color:var(--m-ink-faint)}
+.bs-karte .cockpit-actions button{min-height:36px;padding:0 14px;font-size:13px}
+.bs-karte [data-bs-knoepfe][hidden],.bs-karte form[hidden]{display:none}
+.bs-karte form{display:grid;gap:10px}
+.bs-karte form label{display:grid;gap:6px;font-size:12.5px;font-weight:560;color:var(--m-ink-soft)}
+.bs-karte form textarea,.bs-karte form input{width:100%;box-sizing:border-box;padding:9px 11px;border:1px solid var(--m-field);border-radius:10px;background:var(--m-paper);font:inherit;font-size:14px;font-weight:400;color:var(--m-ink)}
+.bs-fuss{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}
+.bs-fuss button,.bs-rueck{border:0;background:none;padding:4px 0;font:inherit;font-size:12.5px;color:var(--m-link);cursor:pointer}
+.bs-fuss button:hover,.bs-rueck:hover{text-decoration:underline}
+.bs-selbst{margin-top:16px;border-top:1px solid var(--m-border-soft);padding-top:12px;display:grid;gap:2px}
+.bs-selbst h3{margin:0 0 4px;font-size:13px;font-weight:620;color:var(--m-ink-soft)}
+.bs-selbst-zeile{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline;justify-content:space-between;padding:7px 0;font-size:14px}
+.bs-selbst-zeile>div{flex:1 1 320px;min-width:0;display:grid;gap:2px}
+.bs-selbst-zeile b{font-weight:600}.bs-selbst-zeile small{color:var(--m-ink-soft);font-size:12.5px;line-height:1.45}
+.bs-ueberfaellig{margin-top:14px;font-size:14px}
+.bs-ueberfaellig summary{cursor:pointer;color:var(--m-link);min-height:32px;display:flex;align-items:center}
+.bs-ueberfaellig ul{list-style:none;margin:4px 0 0;padding:0}
+.bs-ueberfaellig li{display:flex;flex-wrap:wrap;gap:4px 18px;justify-content:space-between;align-items:center;padding:8px 0;border-top:1px solid var(--m-border-soft)}
+.bs-ueberfaellig li>span:first-child{flex:1 1 260px;min-width:0;display:grid;gap:1px}.bs-ueberfaellig b{font-weight:560}.bs-ueberfaellig small{color:var(--m-ink-soft);font-size:12.5px}
+.bs-angaben{margin:0;display:grid;gap:8px;font-size:13.5px;line-height:1.45}
+.bs-angaben div{display:grid;grid-template-columns:104px minmax(0,1fr);gap:10px}
+.bs-angaben dt{color:var(--m-ink-soft)}.bs-angaben dd{margin:0;overflow-wrap:anywhere}
+.bs-angaben em{font-style:normal;font-size:12px;color:var(--m-attention)}
+a.cockpit-link{text-decoration:none}a.cockpit-link:hover{text-decoration:underline}
+/* Erkenntnisse für die Muster (Werkzeuge → Terminplan). */
+.erk-kopf{display:flex;flex-wrap:wrap;gap:10px 20px;justify-content:space-between;align-items:flex-end;margin-top:34px}
+.erk-kopf p{margin:4px 0 0;font-size:14px;line-height:1.5;color:var(--m-ink-soft);max-width:64ch}.erk-kopf .office-plan-library-heading{margin:0}
+.erk-liste{list-style:none;margin:16px 0 0;padding:0;background:var(--m-paper);border:1px solid var(--m-border);border-radius:17px;overflow:hidden}
+.erk-liste li{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;padding:16px 20px;border-top:1px solid var(--m-border-soft)}.erk-liste li:first-child{border-top:0}
+.erk-liste li>div:first-child{flex:1 1 380px;min-width:0;display:grid;gap:4px}
+.erk-art{font-size:12px;color:var(--m-ink-soft)}.erk-liste b{font-size:15px;font-weight:620;line-height:1.4}.erk-liste p{margin:0;font-size:14px;line-height:1.5}.erk-liste small{font-size:12.5px;color:var(--m-ink-soft)}
+.erk-vorschlag{color:var(--m-ink-soft)}.erk-liste.is-alt{opacity:.75}
+.erk-knoepfe{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.erk-knoepfe button,.erk-neu{min-height:36px;padding:0 14px;border:1px solid var(--m-field);border-radius:10px;background:var(--m-paper);font:inherit;font-size:13.5px;color:var(--m-ink);cursor:pointer}
+.erk-knoepfe button:hover,.erk-neu:hover{background:var(--m-blue-soft)}
+.erk-knoepfe .erk-leise,.erk-leise{border:0;background:none;padding:6px 0;color:var(--m-link);font:inherit;font-size:13.5px;cursor:pointer}
+.erk-leer,.erk-stand{font-size:14px;color:var(--m-ink-soft);margin:12px 0 0}.erk-stand:empty{display:none}
+/* Der Terminplan im Panorama: Name und Stand untereinander, nichts läuft aus der Karte. */
+.cockpit-file[data-work-open-tool]{flex-direction:column;align-items:flex-start;gap:2px;text-decoration:none}
+.cockpit-file[data-work-open-tool] span{font-weight:560;color:var(--m-link);white-space:normal}.cockpit-file[data-work-open-tool] small{white-space:normal}
+/* Die Leitidee unter dem Namen des Projekts (22.12.2026) */
+.cockpit-leitidee{display:block;margin:9px 0 0;padding:0;border:0;background:none;font:inherit;font-size:17px;line-height:1.45;letter-spacing:-.008em;color:var(--m-ink);text-align:left;cursor:pointer;max-width:52ch;text-wrap:pretty}
+.cockpit-leitidee:hover{color:var(--m-link)}

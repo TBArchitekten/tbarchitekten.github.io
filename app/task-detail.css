@@ -82,3 +82,11 @@
 .minds-task-detail.is-muster-readonly button:disabled{opacity:.65;cursor:default}
 .minds-task-detail.is-muster-readonly .minds-task-more{display:none}
 @media(max-width:560px){.minds-task-office-refs{grid-template-columns:1fr}}
+
+/* Eine Karte mit offenen Prüfpunkten schließen (22.12.2026) */
+.minds-task-check-offen{flex:none;font-size:11px;line-height:1.4;color:var(--m-ink-soft);padding-top:7px}
+.minds-task-check-row.is-nicht-gemacht textarea{color:var(--m-ink-soft)}
+.minds-task-offen{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;background:var(--m-attention-soft);border-radius:10px;padding:10px 12px;margin:10px 0 4px}
+.minds-task-offen p{flex:1 1 260px;margin:0;font-size:13px;line-height:1.45;color:var(--m-ink)}
+.minds-task-offen button{border:1px solid var(--m-border-strong);background:var(--m-paper);color:var(--m-ink);border-radius:9px;padding:8px 12px;font:inherit;font-size:13px;cursor:pointer}
+.minds-task-offen #taskDetailTrotzdem{border-color:var(--m-blue);background:var(--m-blue);color:var(--m-on-blue)}

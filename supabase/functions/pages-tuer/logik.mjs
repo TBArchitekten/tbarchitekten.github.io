@@ -2,11 +2,18 @@
 // Das Büro (Konto des Office, Projektteam oder Projektleitung) sieht alles mit den Schaltern; Bauherrschaft und
 // Fachplanung (Konten von Pages) sehen nur, was veröffentlicht und für sie freigegeben ist, in den eingeschalteten
 // Bereichen. Kosten nur als freigegebener Stand und nur, wenn der Bereich «kosten» ausdrücklich eingeschaltet ist.
+// Entscheidungen (21.12.2026) nur für die Bauherrschaft, nur «vorgelegte» und nur, wenn «entscheidungen» eingeschaltet ist.
 
+import {fassungVon,variantenDaten,FASSUNG_MUSTER} from "../_office/entscheidung-fassung.mjs";
+// Netzplan des Office (kritischer Weg), dieselbe Datei wie im Terminplan; setzt globalThis.TBATerminplanPlanning.
+import "../_shared/terminplan-planning.js";
+export {fassungVon};
 export const PAGES_URL="https://mmrteayudgywutghpdev.supabase.co";
 export const PAGES_KEY="sb_publishable_P4lOIuijwNF7oleGDoeAuQ_7OLJOaGV";
 export const SICHT_AUS_AUDIENZ={bauherren:"bauherr",fachplaner:"fachplanung",tba:"buero_lesen"};
-export const BEREICHE=["plaene","modell","termine","kosten","verlauf","dokumente","bilder","kontakt"];
+export const BEREICHE=["plaene","modell","termine","entscheidungen","kosten","verlauf","dokumente","bilder","kontakt"];
+// Ausdrücklich einzuschalten: Kosten (Gari, 17.12.2026) und Entscheidungen (Gari, 21.12.2026: «el interruptor viene apagado»).
+export const NUR_EINGESCHALTET=new Set(["kosten","entscheidungen"]);
 
 export function sichtbar(sicht,e){
   if(sicht==="buero")return true;
@@ -18,8 +25,8 @@ export function sichtbar(sicht,e){
 }
 export function bereichAn(seite,bereich,sicht){
   if(sicht==="buero")return true;
-  // Kosten nur, wenn ausdrücklich eingeschaltet (Gari, 17.12.2026); alles andere, solange es nicht ausgeschaltet ist.
-  if(bereich==="kosten")return seite?.bereiche?.kosten===true;
+  // Kosten und Entscheidungen nur, wenn ausdrücklich eingeschaltet; alles andere, solange es nicht ausgeschaltet ist.
+  if(NUR_EINGESCHALTET.has(bereich))return seite?.bereiche?.[bereich]===true;
   return seite?.bereiche?.[bereich]!==false;
 }
 // Kleines Vorschaubild neben dem großen: gleicher Pfad mit «_k» vor der Endung.
@@ -41,6 +48,24 @@ export function filtern({sicht,seite,staende=[],plaene=[],indizes=[],medien=[],v
   return {staende:st.sort((a,b)=>zeit(b.datum)-zeit(a.datum)||(a.sortierung||0)-(b.sortierung||0)),plaene:pl,medien:md,verlauf:vl,kosten:ko};
 }
 
+// Startbilder (Gari, 17.12.2026: «da la opción de escoger cuál de las imágenes va en el landing page … que vayan rotando»):
+// die gewählten Bilder in ihrer Reihenfolge, höchstens zwölf. Bauherrschaft und Fachplanung sehen nur, was für sie
+// veröffentlicht ist und nicht an einem unveröffentlichten Planstand hängt; der Bereich «Bilder» spielt keine Rolle,
+// weil der Start immer zu sehen ist.
+export function startbilderAus({sicht,seite,medien=[],staende=[]}){
+  const ids=Array.isArray(seite?.startbilder)?seite.startbilder:[];
+  const nachId=new Map(medien.map(m=>[m.id,m])),stand=new Map(staende.map(x=>[x.id,x]));
+  const aus=[],gesehen=new Set();
+  for(const id of ids){
+    const m=nachId.get(id);
+    if(!m||m.art!=="bild"||gesehen.has(id))continue;
+    if(sicht!=="buero"&&(!sichtbar(sicht,m)||(m.stand_id&&!sichtbar(sicht,stand.get(m.stand_id)))))continue;
+    gesehen.add(id);aus.push(m);
+    if(aus.length>=12)break;
+  }
+  return aus;
+}
+
 // Aus einem Terminplan nur, was die Person braucht; Notizen, Verantwortliche und Fortschritt bleiben im Office.
 const KATEGORIEN={bauherr:["ag","bau"],fachplanung:["fach","arch","ag","bau"],buero_lesen:["ag","bau","fach","arch"]};
 export function termineAus(state,sicht){
@@ -54,6 +79,37 @@ export function termineAus(state,sicht){
   const gruppen=(state.groups||[]).filter(g=>gruppenIds.has(g.id)).map(g=>({id:g.id,name:String(g.name||"")}));
   const p=state.project||{};
   return {name:String(p.name||p.projectName||""),phase:String(p.phase||""),start:p.start||"",ende:p.end||"",gruppen,vorgaenge};
+}
+
+// Der Terminplan wie im Office (Gari, 21.12.2026: «es más difícil hacer que aparezca algo diferente a reproducir el mismo que
+// ya tenemos en Office»): Pages zeigt terminplan.html selbst, nur lesen. Dafür der Stand im Format des Office, aber nur mit
+// dem, was die Sicht sehen darf (Vorgänge wie termineAus, Meilensteine immer), nie Verantwortliche, Notizen, Fortschritt,
+// Verweise auf andere Pläne oder die Kostenberechnung. Abhängigkeiten nur zwischen sichtbaren Vorgängen.
+const PROJEKT_FELDER=["name","projectName","projectNumber","phase","planArt","start","end","standDate","standLabel"];
+const datumOk=d=>typeof d==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(d);
+export function terminplanAus(state,sicht){
+  if(!state||!Array.isArray(state.tasks)||!state.project)return null;
+  const erlaubt=sicht==="buero"?null:new Set(KATEGORIEN[sicht]||[]);
+  const tasks=state.tasks.filter(t=>t&&datumOk(t.start)&&datumOk(t.end)&&(t.type==="milestone"||!erlaubt||erlaubt.has(t.category)));
+  const ids=new Set(tasks.map(t=>String(t.id)));
+  const abh=t=>(Array.isArray(t.dependencies)?t.dependencies:[]).filter(d=>d&&ids.has(String(d.pred)))
+    .map(d=>({pred:d.pred,rel:["EA","AA","EE","AE"].includes(d.rel)?d.rel:"EA",lagDays:Number.isFinite(Number(d.lagDays))?Number(d.lagDays):0}));
+  // Kritischer Weg wie im Office: auf dem ganzen Plan gerechnet, mit allem, was die Sicht nicht sieht (Fristen, Vorgänge
+  // anderer Beteiligter). Auf dem Ausschnitt gerechnet wäre er ein anderer (21.12.2026). Puffer gehen nicht hinaus.
+  let netz=null;try{netz=globalThis.TBATerminplanPlanning?.analyze(state)||null}catch{netz=null}
+  const kritisch=id=>!!(netz?.valid&&netz.byId?.[id]?.critical);
+  const aus=tasks.map(t=>({id:t.id,name:String(t.name||""),start:t.start,end:t.end,type:t.type==="milestone"?"milestone":"task",
+    category:String(t.category||""),group:t.group??"",dependencies:abh(t),...(t.critical?{critical:true}:{}),...(t.gewerk?{gewerk:String(t.gewerk)}:{}),
+    ...(kritisch(t.id)?{netzKritisch:true}:{})}));
+  const gruppen=new Set(aus.map(t=>t.group));
+  // Die Art der Gruppe färbt ihren Sammelbalken wie im Office.
+  const groups=(state.groups||[]).filter(g=>g&&gruppen.has(g.id)).map(g=>({id:g.id,wbs:String(g.wbs??""),name:String(g.name||""),
+    ...(g.category?{category:String(g.category)}:{}),collapsed:false}));
+  const p=state.project,project={};
+  for(const k of PROJEKT_FELDER)if(p[k]!==undefined&&p[k]!==null)project[k]=typeof p[k]==="string"?p[k]:String(p[k]);
+  const frei=p.calendar?.nonWorkingDates;
+  if(Array.isArray(frei))project.calendar={nonWorkingDates:frei.filter(datumOk)};
+  return {project,groups,tasks:aus};
 }
 
 // Darf diese Datei für diese Sicht ausgeliefert werden? (für die Aktion «datei»)
@@ -79,4 +135,69 @@ export function dateiFreigegeben({sicht,seite,art,eintrag,staende}){
 export function downloadName(name,fallback="Datei"){
   const n=String(name||"").split("/").pop().replace(/[\\/:*?"<>|\u0000-\u001f]+/g,"_").trim();
   return n||fallback;
+}
+
+// Entscheidungen (Gari, 21.12.2026, 06:04: «la Bauherrschaft ve solo las decisiones «vorgelegt», con la pregunta, las
+// variantes con sus Belege, la recomendación y el plazo; el interruptor viene apagado; el cliente puede marcar lo que
+// prefiere («Bauherr wählt B am …»), pero «entschieden» siempre lo pone la Projektleitung»). Aus der Entscheidungsliste
+// nur Zeilen mit Status «vorgelegt»; je Variante Beschreibung, Produkt, Kennwert, Menge, Betrag, Folgen und Beleg. Nie
+// Fundstellen (sie nennen andere Projekte und Zeilen), Verweise auf Kostenberechnung oder Produkte, Herkunft, Annahmen,
+// Entscheidung oder interne Felder. Die Fachplanung sieht keine Entscheidungen.
+export const ENTSCHEIDUNG_SICHTEN=new Set(["buero","bauherr","buero_lesen"]);
+const txt=v=>v===null||v===undefined?"":String(v);
+const kurz=(v,n)=>txt(v).trim().slice(0,n);
+const isoTag=v=>/^\d{4}-\d{2}-\d{2}$/.test(txt(v))?txt(v):"";
+// Beleg der Zahlen einer Variante, wie belegText in projektdokumente-kern.js (der Test prüft, dass beide gleich sind).
+export function belegText(o){
+  return [txt(o?.kennwert_beleg).trim()&&"Kennwert: "+txt(o.kennwert_beleg).trim(),txt(o?.menge_beleg).trim()&&"Menge: "+txt(o.menge_beleg).trim(),
+    txt(o?.quelle).trim()].filter(Boolean).join("; ");
+}
+export const nummerText=nr=>"E-"+String(Number(nr)||0).padStart(2,"0");
+const variantenVon=d=>(Array.isArray(d?.optionen)?d.optionen:[]).filter(o=>o&&typeof o==="object"&&kurz(o.id,20)&&(kurz(o.text,1)||kurz(o.produkt,1)));
+/** @param {{sicht:string,seite:any,dokumente?:any[],zeilen?:any[],wahlen?:any[]}} a */
+export function entscheidungenAus({sicht,seite,dokumente=[],zeilen=[],wahlen=[]}){
+  if(!ENTSCHEIDUNG_SICHTEN.has(sicht)||!bereichAn(seite,"entscheidungen",sicht))return [];
+  const listen=new Set(dokumente.filter(d=>d&&d.art==="entscheidungsliste").map(d=>d.id));
+  const letzte=new Map();
+  for(const w of [...wahlen].filter(Boolean).sort((a,b)=>zeit(b.am)-zeit(a.am)))if(!letzte.has(w.zeile_id))letzte.set(w.zeile_id,w);
+  return zeilen.filter(z=>z&&listen.has(z.dokument_id)&&z.daten?.status==="vorgelegt").map(z=>{
+    const d=z.daten||{},w=letzte.get(z.id);
+    return {id:z.id,nr:nummerText(z.nr),thema:kurz(d.thema,200),frage:kurz(d.frage,1500),
+      optionen:variantenVon(d).map(o=>({id:kurz(o.id,20),text:kurz(o.text,800),produkt:kurz(o.produkt,200),kennwert:kurz(o.kennwert,60),
+        menge:kurz(o.menge,60),betrag:kurz(o.betrag,60),kosten:kurz(o.kosten,400),termine:kurz(o.termine,400),qualitaet:kurz(o.qualitaet,400),
+        genehmigung:kurz(o.genehmigung,400),beleg:belegText(o).slice(0,500),fassung:fassungVon(o)})),
+      empfehlung:kurz(d.empfehlung,200),begruendung:kurz(d.begruendung,1500),bis:isoTag(d.bis),vorgelegt_am:isoTag(d.vorgelegt_am),
+      wahl:w?{variante:kurz(w.variante,20),text:kurz(w.variante_text,500),wer:kurz(w.wer,200),am:w.am||null,aktuell:wahlAktuell(d,w)}:null};
+  }).sort((a,b)=>(a.bis||"9999").localeCompare(b.bis||"9999")||a.nr.localeCompare(b.nr));
+}
+// Gilt eine Wahl noch? Nur, wenn die gewählte Variante noch genau so vorliegt wie beim Wählen (gleiche Fassung).
+// Ändert das Büro Produkt, Preis, Beschreibung oder Folgen, ist die Wahl eine frühere Rückmeldung; ohne Änderung bleibt
+// sie erhalten. Wahlen ohne Fassung gelten nie als aktuell.
+/** @param {any} daten @param {any} w */
+export function wahlAktuell(daten,w){
+  const f=txt(w?.fassung);if(!FASSUNG_MUSTER.test(f))return false;
+  const o=variantenVon(daten).find(x=>kurz(x.id,20)===kurz(w?.variante,20));
+  return !!o&&fassungVon(o)===f;
+}
+// Darf diese Person diese Variante wählen? null = ja, sonst der Grund (für die Aktion «waehlen»). Die Seite schickt die
+// Fassung mit, die sie gezeigt hat: hat das Büro die Variante seitdem geändert, wird nichts gespeichert
+// («fassung_geaendert»), auch nicht bei einer Seite, die vor der Änderung geöffnet wurde.
+/** @param {{sicht:string,seite:any,dokument:any,zeile:any,projekt:string,variante:string,fassung?:string}} a */
+export function wahlPruefen({sicht,seite,dokument,zeile,projekt,variante,fassung}){
+  if(sicht!=="bauherr")return "not_allowed";
+  if(!bereichAn(seite,"entscheidungen",sicht))return "not_found";
+  if(!zeile||!dokument||dokument.id!==zeile.dokument_id||dokument.project_id!==projekt||dokument.art!=="entscheidungsliste")return "not_found";
+  if(zeile.daten?.status!=="vorgelegt")return "not_open";
+  const v=kurz(variante,21);
+  const o=v&&v.length<=20?variantenVon(zeile.daten).find(x=>kurz(x.id,20)===v):null;
+  if(!o)return "invalid_option";
+  return fassungVon(o)===txt(fassung)?null:"fassung_geaendert";
+}
+// Was von einer Wahl gespeichert wird: die Variante, ihr Text und ihre Fassung in diesem Moment, was genau vorgelegt war
+// (Nachweis), und wer gewählt hat.
+/** @param {{zeile:any,variante:string,wer:string}} a */
+export function wahlEintrag({zeile,variante,wer}){
+  const v=kurz(variante,20),o=variantenVon(zeile?.daten).find(x=>kurz(x.id,20)===v);
+  const text=[kurz(o?.text,500),kurz(o?.produkt,200)].filter(Boolean).join(" · ").slice(0,500);
+  return {variante:v,variante_text:text||null,wer:kurz(wer,200)||"Bauherrschaft",fassung:o?fassungVon(o):null,variante_daten:o?variantenDaten(o):null};
 }

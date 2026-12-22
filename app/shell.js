@@ -124,18 +124,42 @@ document.body.innerHTML = `
         <p>Wiederverwendbare Werkzeuge und Office-Muster für die Projektarbeit.</p></div>
         <button type="button" class="office-tools-card" id="officeToolsPlans" aria-label="Terminplan öffnen">
           <span class="office-tools-symbol" aria-hidden="true">${NAV_ICONS.tools}</span>
-          <span><strong>Terminplan</strong><small>Projekt auswählen, LPH 3 oder LPH 5 als Muster instanziieren und fortschreiben.</small></span>
+          <span><strong>Terminplan</strong><small>Projekt auswählen, ein Muster anlegen (LPH 1 und 2, LPH 3, LPH 5, Vergabe, Bauzeitenplan) und fortschreiben.</small></span>
+          <span class="office-tools-arrow" aria-hidden="true">›</span>
+        </button>
+        <!-- Muster-Planner LPH 1 und 2 (22.12.2026): Grundlagenermittlung und Vorplanung als ein Paket. -->
+        <button type="button" class="office-tools-card" id="officeToolsMusterPlannerLPH2" aria-label="Muster-Planner LPH 1 und 2 öffnen">
+          <span class="office-tools-symbol" aria-hidden="true">${NAV_ICONS.planner}</span>
+          <span><strong>Muster-Planner LPH 1 und 2</strong><small>Vom Auftrag bis zur freigegebenen Vorplanung: Grundlagen, Zwischenpräsentation, Vorentwurf, Schlusspräsentation, mit Prüfpunkten, Codes und der Anleitung zu jeder Karte. Entwurf v0.1 · 4 Abgabe-Buckets · 31 TBA-Aufgaben · schreibgeschützte Vorlage.</small></span>
           <span class="office-tools-arrow" aria-hidden="true">›</span>
         </button>
         <!-- Muster-Planner (Gari, 06.12.2026): eigenes Werkzeug, nicht mehr eine Karte in der Bibliothek der Terminpläne. -->
         <button type="button" class="office-tools-card" id="officeToolsMusterPlanner" aria-label="Muster-Planner öffnen">
           <span class="office-tools-symbol" aria-hidden="true">${NAV_ICONS.planner}</span>
-          <span><strong>Muster-Planner</strong><small>Die Musteraufgaben der LPH 3 je Abgabe, mit Prüfpunkten, Codes und der Anleitung zu jeder Karte. Entwurf v0.3.6 · 7 Abgabe-Buckets · 52 TBA-Aufgaben · schreibgeschützte Vorlage.</small></span>
+          <span><strong>Muster-Planner LPH 3</strong><small>Die Musteraufgaben der LPH 3 je Abgabe, mit Prüfpunkten, Codes und der Anleitung zu jeder Karte. Entwurf v0.3.6 · 7 Abgabe-Buckets · 52 TBA-Aufgaben · schreibgeschützte Vorlage.</small></span>
+          <span class="office-tools-arrow" aria-hidden="true">›</span>
+        </button>
+        <!-- Muster-Planner LPH 5 (20.12.2026): die Aufgaben der Ausführungsplanung je Abgabe des Muster-Terminplans LPH 5. -->
+        <button type="button" class="office-tools-card" id="officeToolsMusterPlannerLPH5" aria-label="Muster-Planner LPH 5 öffnen">
+          <span class="office-tools-symbol" aria-hidden="true">${NAV_ICONS.planner}</span>
+          <span><strong>Muster-Planner LPH 5</strong><small>Die Musteraufgaben der Ausführungsplanung je Abgabe, mit Planläufen, Prüfpunkten, Codes und der Anleitung zu jeder Karte. Entwurf v0.1 · 7 Abgabe-Buckets · 45 TBA-Aufgaben · schreibgeschützte Vorlage.</small></span>
+          <span class="office-tools-arrow" aria-hidden="true">›</span>
+        </button>
+        <!-- Muster-Planner LPH 6 und 7 (19.12.2026): die Aufgaben der Vergabe je Schritt, passend zum Muster-Vergabeterminplan. -->
+        <button type="button" class="office-tools-card" id="officeToolsMusterPlannerVergabe" aria-label="Muster-Planner LPH 6 und 7 öffnen">
+          <span class="office-tools-symbol" aria-hidden="true">${NAV_ICONS.planner}</span>
+          <span><strong>Muster-Planner LPH 6 und 7</strong><small>Die Aufgaben der Vergabe je Schritt, mit Prüfpunkten, für jede Vergabeeinheit des Vergabeterminplans. Entwurf v0.1 · 6 Schritte · 24 Aufgaben · schreibgeschützte Vorlage.</small></span>
           <span class="office-tools-arrow" aria-hidden="true">›</span>
         </button>
         <button type="button" class="office-tools-card" id="officeToolsKosten" aria-label="Kostenberechnung öffnen">
           <span class="office-tools-symbol" aria-hidden="true">${NAV_ICONS.kosten}</span>
           <span><strong>Kostenberechnung</strong><small>Nach DIN 276 bis zur 3. Ebene: Mengen aus Archicad, Kennwerte mit Herkunft, Vergleich mit der Kostenschätzung und Bericht für die Kostenbesprechung.</small></span>
+          <span class="office-tools-arrow" aria-hidden="true">›</span>
+        </button>
+        <!-- Leistungsverzeichnis (19.12.2026): Vergaben der Projekte LPH 6 und 7, Muster-LVs, GAEB lesen und schreiben, Druck. -->
+        <button type="button" class="office-tools-card" id="officeToolsLV" aria-label="Leistungsverzeichnis öffnen">
+          <span class="office-tools-symbol" aria-hidden="true">${NAV_ICONS.kosten}</span>
+          <span><strong>Leistungsverzeichnis</strong><small>Vergaben der Projekte (LPH 6 und 7): LV aufstellen und bearbeiten, Angebote (X84) im Preisspiegel prüfen, Vergabe mit Vorschlag und Auftrag abschließen. Dazu Muster-LVs mit Richtpreisen und jede GAEB-Datei öffnen.</small></span>
           <span class="office-tools-arrow" aria-hidden="true">›</span>
         </button>
         <button type="button" class="office-tools-card" id="officeToolsKostenvergleich" aria-label="Kostenvergleich öffnen">
@@ -187,6 +211,7 @@ document.body.innerHTML = `
         <div id="officePlansStatus" class="office-projects-status" role="status" aria-live="polite"></div>
         <h2 class="office-plan-library-heading">Muster · nur Ansicht</h2>
         <div id="officePlansTemplates" class="office-projects-list"></div>
+        <section id="officeMusterErkenntnisse" class="erk" aria-label="Erkenntnisse aus den Projekten" hidden></section>
         <h2 class="office-plan-library-heading">Projektterminpläne</h2>
         <div id="officePlansInstances" class="office-projects-list"></div>
       </div>
@@ -226,6 +251,7 @@ document.body.innerHTML = `
         </div>
         <div class="work-tabs" role="tablist">
           <button data-work-view="overview" class="active">Panorama</button>
+          <button data-work-view="leitidee" hidden>Leitidee</button>
           <button data-work-view="knowledge" hidden>Wissen</button>
           <button data-work-view="desktop">Desktop</button>
           <button data-work-view="planner">Planner</button>
@@ -233,6 +259,7 @@ document.body.innerHTML = `
           <button data-work-view="terminplan" hidden>Terminplan</button>
           <button data-work-view="kosten" hidden>Kostenberechnung</button>
           <button data-work-view="kostenvergleich" hidden>Kostenvergleich</button>
+          <button data-work-view="vergabe" hidden>Vergabe</button>
           <button data-work-view="controlling" hidden>Controlling</button>
           <button data-work-view="hub" hidden>Pages</button>
           <button data-work-view="mustermappe" hidden>Mustermappe</button>

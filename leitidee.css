@@ -1,0 +1,88 @@
+/* TBA Office · Leitidee, Notizbuch und Skizze (22.12.2026). Rahmen, Knöpfe und Felder aus produktbibliothek.css, Prüfblatt und
+   Punkte aus leitidee-streifen.css, Farben nur aus shared/minds-design-tokens.css. Der Leitsatz ist das Größte auf der Seite. */
+.li.pb-wrap{max-width:1180px;gap:34px}
+.li-oben{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;min-height:44px}
+.li-oben-knoepfe{margin-left:auto;display:flex;gap:8px}
+.li-satz{display:block;width:100%;margin:10px 0 0;padding:0;border:0;background:none;resize:none;overflow:hidden;font-size:clamp(25px,3.3vw,38px);line-height:1.24;letter-spacing:-.028em;font-weight:640;color:var(--m-ink)}
+.li-satz::placeholder{color:var(--m-ink-faint);opacity:.6}
+.li-satz:focus,.li-saetze textarea:focus,.li-saetze input:focus{outline:none}
+.li-beispiel{margin:10px 0 0;font-size:15px;color:var(--m-ink-faint)}
+.li-kopf{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;justify-content:space-between}
+.li-kopf h2{margin:0;font-size:17px;letter-spacing:-.012em;font-weight:650}
+
+/* Sätze */
+.li-saetze{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}.li-saetze[hidden]{display:none}
+.li-saetze ol{list-style:none;margin:6px 0 0;padding:0;border-top:1px solid var(--m-border)}
+.li-saetze li{display:grid;grid-template-columns:26px minmax(0,1fr) auto 36px;gap:0 10px;align-items:start;padding:13px 0 11px;border-bottom:1px solid var(--m-border)}
+.li-nr{font-size:14px;font-weight:620;color:var(--m-ink-soft);line-height:25px;font-variant-numeric:tabular-nums}
+.li-saetze li textarea,.li-saetze li input{display:block;width:100%;border:0;background:none;padding:0;resize:none;overflow:hidden}
+.li-saetze li textarea{font-size:17px;line-height:25px;color:var(--m-ink)}
+.li-saetze li input{font-size:13.5px;line-height:22px;color:var(--m-ink-soft)}
+.li-saetze li textarea::placeholder,.li-saetze li input::placeholder{color:var(--m-ink-faint);opacity:.7}
+.li-saetze li:focus-within{border-bottom-color:var(--m-blue)}
+.li-saetze li>span:nth-of-type(2){padding-top:7px}
+.li-weg{border:0;background:none;width:36px;height:36px;margin-top:-5px;border-radius:8px;font-size:20px;line-height:1;color:var(--m-ink-faint);cursor:pointer;opacity:0}
+.li-saetze li:hover .li-weg,.li-saetze li:focus-within .li-weg,.li-weg:focus-visible{opacity:1}.li-weg:hover{background:var(--m-fill);color:var(--m-ink)}
+@media (hover:none){.li-weg{opacity:1}}
+.li-geprueft{font-size:13.5px;color:var(--m-ink-soft)}.li-geprueft summary{cursor:pointer;min-height:32px;padding:6px 0}
+.li-geprueft ul{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:14px}.li-geprueft li{display:grid;gap:5px}.li-geprueft li b{color:var(--m-ink);font-weight:600}
+.li-geprueft li>span{display:block;padding-left:20px;text-indent:-20px;line-height:1.5;overflow-wrap:anywhere}.li-geprueft li .li-punkt{margin-right:9px;vertical-align:-1px}.li-geprueft em{font-style:normal;color:var(--m-ink)}
+
+/* Notizbuch */
+.li-buch{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;border-radius:17px}.li-buch.ueber{outline:2px dashed var(--m-blue);outline-offset:10px}
+.li-buch .li-kopf{align-items:center}.li-neu{display:flex;flex-wrap:wrap;gap:8px}
+.li-filter{display:flex;flex-wrap:wrap;gap:6px 4px;align-items:center}.li-filter-saetze{display:inline-flex;flex-wrap:wrap;gap:4px;margin-left:10px;padding-left:12px;border-left:1px solid var(--m-border)}
+.li-chip{min-height:34px;padding:0 12px;border:0;border-radius:999px;background:none;font-size:13.5px;color:var(--m-ink-soft);cursor:pointer}
+.li-chip:hover{background:var(--m-fill);color:var(--m-ink)}.li-chip[aria-pressed=true]{background:var(--m-blue-soft);color:var(--m-information);font-weight:600}
+.li-andere{margin-left:auto;color:var(--m-link)}.li-andere:hover{color:var(--m-link-hover)}
+.li-wand{columns:4 230px;column-gap:14px}.li-wand.klein{columns:3 190px}
+.li-karte{break-inside:avoid;margin:0 0 14px;background:var(--m-paper);border:1px solid var(--m-border);border-radius:14px;overflow:hidden}
+.li-karte>button{display:block;width:100%;padding:0;border:0;background:none;text-align:left;cursor:pointer;color:inherit;border-radius:14px}
+.li-karte:hover{border-color:var(--m-border-strong);box-shadow:0 2px 10px rgba(32,42,57,.07)}
+.li-bild{display:block;background:var(--m-fill);min-height:60px}.li-bild img{display:block;width:100%;height:auto}
+.li-worte{display:grid;gap:5px;padding:13px 15px 14px;font-size:14.5px;line-height:1.5}
+.li-worte b{font-weight:620;line-height:1.38}.li-worte small{font-size:12.5px;color:var(--m-ink-soft);overflow-wrap:anywhere}
+.li-text{white-space:pre-line;display:-webkit-box;-webkit-line-clamp:12;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.li-karte.notiz .li-text{font-size:15px}.li-karte.theorie b{font-size:17px;line-height:1.36;letter-spacing:-.012em;font-weight:600}.li-karte.theorie .li-text{color:var(--m-ink-soft)}
+.li-zu{display:flex;gap:4px;margin-top:3px}.li-zu i,.li-zuordnen i{font-style:normal;display:inline-grid;place-items:center;min-width:20px;height:20px;border-radius:999px;background:var(--m-fill);color:var(--m-ink-soft);font-size:11.5px;font-weight:620}
+.li-karte footer{padding:0 15px 12px;font-size:12.5px;color:var(--m-ink-soft)}.li-karte.uebernommen{opacity:.5}
+.li-leer{column-span:all;padding:34px 20px;border:1px dashed var(--m-border-strong);border-radius:14px;text-align:center}.li-leer p{margin:0;font-size:15px;color:var(--m-ink-soft)}.li-leer .meta{margin-top:5px;font-size:13.5px}
+
+/* Ein Eintrag */
+.li-dialog{border:0;border-radius:17px;padding:0;width:min(620px,calc(100vw - 24px));max-height:calc(100dvh - 24px);box-shadow:0 18px 50px rgba(0,0,0,.18);color:var(--m-ink)}
+.li-dialog::backdrop{background:rgba(20,22,26,.35)}.li-dialog.mit-bild{width:min(1080px,calc(100vw - 24px))}.li-andere-dialog{width:min(860px,calc(100vw - 24px))}
+.li-dialog.mit-bild form{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(300px,1fr)}
+.li-gross{background:var(--m-fill);display:grid;place-items:center;min-height:240px}.li-gross img{max-width:100%;max-height:calc(100dvh - 24px);display:block}
+.li-dialog .li-kopf{align-items:center;min-height:44px}.li-dialog-innen{padding:14px 22px 20px;display:grid;gap:14px;align-content:start}
+.li-feld{display:grid;gap:5px;font-size:12.5px;font-weight:560;color:var(--m-ink-soft);min-width:0}
+.li-feld .pb-input{width:100%;font-size:15px;font-weight:400}.li-feld textarea{line-height:1.5;resize:vertical}
+.li-zuordnen{display:grid;gap:2px}.li-zuordnen label{display:grid;grid-template-columns:18px 20px minmax(0,1fr);gap:9px;align-items:start;padding:6px 0;font-size:14px;font-weight:400;line-height:1.42;color:var(--m-ink);cursor:pointer}
+.li-zuordnen input{width:18px;height:18px;margin:1px 0 0}
+
+/* Skizze: das ganze Fenster ist das Blatt */
+.sk{border:0;padding:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:var(--m-canvas);color:var(--m-ink)}
+.sk[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+.sk-leiste{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;padding:max(10px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left));background:var(--m-paper);border-bottom:1px solid var(--m-border)}
+.sk-gruppe{display:flex;gap:4px}.sk-ende{margin-left:auto;display:flex;gap:8px}
+.sk-gruppe button{min-height:40px;padding:0 13px;border:0;border-radius:10px;background:none;font-size:14px;cursor:pointer}.sk-gruppe button:hover{background:var(--m-fill)}.sk-gruppe button:disabled{opacity:.4;cursor:default}
+.sk-gruppe button[aria-pressed=true]{background:var(--m-blue-soft);color:var(--m-information);font-weight:600}
+.sk-ton{padding:0 9px!important}.sk-ton i{display:block;width:20px;height:20px;border-radius:50%}.sk-ton[aria-pressed=true] i{box-shadow:0 0 0 2px var(--m-blue-soft),0 0 0 4px var(--m-blue)}
+.sk-blatt{position:relative;margin:14px;background:var(--m-paper);border:1px solid var(--m-border);border-radius:14px;overflow:hidden;touch-action:none}
+.sk-blatt.mit-raster{background-image:linear-gradient(var(--m-border-soft) 1px,transparent 1px),linear-gradient(90deg,var(--m-border-soft) 1px,transparent 1px);background-size:24px 24px}
+.sk-blatt canvas{position:absolute;inset:0;touch-action:none}.sk-ink{cursor:crosshair}
+.sk-melde{margin:0;padding:0 18px 10px;font-size:13px;color:var(--m-error)}.sk-melde:empty{display:none}
+
+@media (max-width:760px){
+  .li.pb-wrap{gap:28px}.li-wand{columns:2 150px;column-gap:10px}.li-karte{margin-bottom:10px}
+  .li-dialog.mit-bild form{grid-template-columns:minmax(0,1fr)}.li-gross img{max-height:46dvh}.li-gross{min-height:0}
+  .li-neu{width:100%;flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px}.li-neu .btn{flex:none}.li-andere{margin-left:0}
+  .li-filter{flex-wrap:nowrap;overflow-x:auto}.li-filter>*,.li-filter-saetze{flex:none;flex-wrap:nowrap}
+  .li-saetze li{grid-template-columns:20px minmax(0,1fr) auto 32px}.sk-blatt{margin:8px}.sk-leiste{gap:6px 10px}
+}
+/* Ein Blatt A4: Leitsatz, Sätze, die Bilder dazu */
+@media print{
+  @page{size:A4 portrait;margin:18mm 16mm}
+  body{background:none}.pb{padding:0;min-height:0}.li.pb-wrap{gap:9mm;max-width:none}
+  .pb-back,.li-oben-knoepfe,.li-melde,.li-beispiel,.li-pruefen,.li-weg,.li-neu,.li-filter,.li-geprueft,.li-saetze .li-aktionen,.li-kopf .meta,.li-leer{display:none!important}
+  .li-satz{font-size:21pt}.li-saetze li textarea{font-size:11.5pt;line-height:1.45}.li-saetze li input{font-size:9.5pt}.li-wand{columns:3;column-gap:5mm}.li-karte{margin-bottom:5mm;border-color:var(--m-border-strong);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}

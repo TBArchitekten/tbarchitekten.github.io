@@ -44,7 +44,23 @@ function restoreBoard(body){
   });
   board.scrollLeft=m.left;board.scrollTop=m.top;body.scrollTop=m.page;
 }
-function isMusterPlanner(){return OFFICE&&new URLSearchParams(String(location.hash||'').replace(/^#/,'')).get('muster')==='LPH3'}
+// Muster-Planner (06.12.2026; LPH 6 und 7 seit 19.12.2026, LPH 5 seit 20.12.2026, LPH 1 und 2 seit 22.12.2026):
+// #section=work&muster=LPH2, &muster=LPH3, &muster=LPH5
+// oder &muster=LPH6, nur Ansicht. hilfe: die Anleitung mit jeder Karte und jedem Prüfpunkt (die LPH 6 und 7 hat keine).
+const MUSTER_PLANNER={
+  LPH2:{titel:'Muster-Planner · LPH 1 und 2',kurz:'Muster LPH 1 und 2',key:'__muster_lph2__',daten:'./data/muster-planner-lph2-v0.1.json?v=lph2-01',art:'Abgabe',hilfe:'planner-lph2-hilfe.html',codes:'L1 und L2'},
+  LPH3:{titel:'Muster-Planner · LPH 3',kurz:'Muster LPH 3',key:'__muster_lph3__',daten:'./data/muster-planner-lph3-v0.3.json?v=lph3-038',art:'Abgabe',hilfe:'planner-lph3-hilfe.html',codes:'L3'},
+  LPH5:{titel:'Muster-Planner · LPH 5',kurz:'Muster LPH 5',key:'__muster_lph5__',daten:'./data/muster-planner-lph5-v0.1.json?v=lph5-02',art:'Abgabe',hilfe:'planner-lph5-hilfe.html',codes:'L5'},
+  LPH6:{titel:'Muster-Planner · LPH 6 und 7',kurz:'Muster LPH 6 und 7',key:'__muster_lph67__',daten:'./data/muster-planner-lph67-v0.1.json?v=lph67-01',art:'Schritt'}
+};
+function musterPhase(){if(!OFFICE)return null;const m=new URLSearchParams(String(location.hash||'').replace(/^#/,'')).get('muster');return Object.hasOwn(MUSTER_PLANNER,m||'')?m:null}
+function isMusterPlanner(){return !!musterPhase()}
+// In der Leiste des Musters: Anleitung und Codes der Phase, wenn es sie gibt.
+function musterHilfe(phase){
+  const M=MUSTER_PLANNER[phase||'LPH3'];if(!M?.hilfe)return '';
+  return '<a href="../'+M.hilfe+'" class="work-muster-return" title="Jede Karte und jeder Prüfpunkt erklärt">Anleitung</a>'+
+    '<a href="../'+M.hilfe+'#alle-codes" class="work-muster-return" title="Alle Codes ('+M.codes+'.…) mit Bedeutung und Karte">Codes</a>';
+}
 // Each member names the assistant (Gari, 28.11.2026); «KI-Assistent» until they do (assistant-i18n.js). A member's
 // own threads use that name; what the whole project team reads (Akte-Pflege, Lesart) says «KI».
 const KI=t=>{try{if(typeof window.MINDS_ASSISTANT_TEXT==='function')return String(window.MINDS_ASSISTANT_TEXT(t))}catch{}
@@ -98,7 +114,7 @@ function bindStatic(){
   body?.addEventListener('drop',e=>{if(view!=='desktop')return;e.preventDefault();body.classList.remove('is-dragging');const fs=[...(e.dataTransfer?.files||[])];if(fs.length)void uploadFiles(fs)});
 }
 function paintChrome(){
-  $('#workProjectTitle').textContent=isMusterPlanner()?'Muster-Planner · LPH 3':projectKey===OFFICE_ROOT?'Büro':project?.name||projectKey;
+  $('#workProjectTitle').textContent=isMusterPlanner()?MUSTER_PLANNER[musterPhase()].titel:projectKey===OFFICE_ROOT?'Büro':project?.name||projectKey;
   $$('[data-work-project]').forEach(b=>b.classList.toggle('active',b.dataset.workProject===projectKey));
   $$('[data-work-view]').forEach(b=>b.classList.toggle('active',b.dataset.workView===view));
   paintSurface();
@@ -137,7 +153,8 @@ async function render(){
       return;
     }
     if(isMusterPlanner()){
-      project={id:null,client_key:'__muster_lph3__',name:'Muster-Planner · LPH 3'};
+      const M=MUSTER_PLANNER[musterPhase()];
+      project={id:null,client_key:M.key,name:M.titel};
       $$('[data-work-view]').forEach(b=>{if(isToolView(b.dataset.workView))b.hidden=true});
       zeigeAbschnitte();
       paintChrome();
@@ -418,16 +435,18 @@ function cockpitHeader(m){
     .filter(x=>x.day>=m.today&&x.title).sort((a,b)=>a.day.localeCompare(b.day));
   const next=milestones[0];
   const n=next?cockpitDayDiff(m.today,next.day):0;
-  return '<header class="cockpit-header"><div><span class="cockpit-eyebrow">Projekt</span><h1>'+esc(project.name)+'</h1>'+(phase?'<p>'+esc(phase)+'</p>':'')+'</div>'+
+  // Im Office steht die Leitidee unter dem Namen (22.12.2026): das Erste, was man vom Projekt liest.
+  const idee=OFFICE?String(m.brauchtSie?.leitidee?.satz||'').trim():'';
+  return '<header class="cockpit-header"><div><span class="cockpit-eyebrow">Projekt</span><h1>'+esc(project.name)+'</h1>'+(phase?'<p>'+esc(phase)+'</p>':'')+(idee?'<button type="button" class="cockpit-leitidee" data-work-go="leitidee" title="Leitidee und Notizbuch öffnen">'+esc(idee)+'</button>':'')+'</div>'+
     (next?'<div class="cockpit-milestone"><div class="cockpit-countdown"><b>'+esc(String(n))+'</b><span>'+(n===1?'Tag':'Tage')+'</span></div><div><span class="cockpit-eyebrow">'+esc(next.label)+'</span><strong>'+esc(next.title)+'</strong><small>'+esc(cockpitWeekday(next.day)+' '+akteDate(next.day))+'</small></div></div>':'')+'</header>';
 }
 function officeTerminplaene(m){
   const rows=(m.plans||[]).map(p=>{
     const next=officeNextMilestone(p.state,m.today);
-    const sub=[String(p.phase||'').replace('LPH','LPH '),p.state?.project?.standDate?'Stand '+cockpitShort(p.state.project.standDate):'',next?'Nächster Meilenstein '+cockpitShort(next.start):''].filter(Boolean).join(' · ');
+    const sub=[p.phase==='LPH2'?'LPH 1 und 2':String(p.phase||'').replace('LPH','LPH '),p.state?.project?.standDate?'Stand '+cockpitShort(p.state.project.standDate):'',next?'Nächster Meilenstein '+cockpitShort(next.start):''].filter(Boolean).join(' · ');
     return '<a class="cockpit-file" href="../terminplan.html?id='+encodeURIComponent(p.id)+'" data-work-open-tool="terminplan" data-work-tool-id="'+esc(p.id)+'"><span>'+esc(next?next.name:(p.state?.project?.name||'Terminplan'))+'</span><small>'+esc(sub)+'</small></a>';
   }).join('');
-  return '<div class="cockpit-side cockpit-stack"><section class="cockpit-panel" aria-labelledby="cockpitPlans"><div class="cockpit-head"><h2 id="cockpitPlans">Terminpläne</h2><button type="button" class="cockpit-link" data-office-new-plan="'+esc(project.id)+'">+ Terminplan</button></div>'+
+  return '<div class="cockpit-side cockpit-stack">'+(m.brauchtSie?window.TBA_BRAUCHT_SIE.angabenPanel(m.brauchtSie,project.id):'')+'<section class="cockpit-panel" aria-labelledby="cockpitPlans"><div class="cockpit-head"><h2 id="cockpitPlans">Terminpläne</h2><button type="button" class="cockpit-link" data-office-new-plan="'+esc(project.id)+'">+ Terminplan</button></div>'+
     (rows||'<p class="cockpit-empty">Noch kein Terminplan für dieses Projekt.</p>')+'</section>'+
     // «Neu im Projektwissen» (26.11.2026): nur für das Projektteam; ohne Team oder ohne Antwort keine Karte.
     (window.TBA_OFFICE_WISSEN?.panoramaHtml?.(m.wissen)||'')+
@@ -466,6 +485,11 @@ function fuerDichKarte(r,{projekt=''}={}){
 }
 // Die Knöpfe dieser Karten, gebunden an ihren Bereich (Panorama oder Heute). eintraege: die gezeigten Vorschläge;
 // projektVon(r): das Projekt eines Vorschlags; meldung(text): die Statuszeile; nachher(): neu zeichnen.
+// Kurze Meldung über dem Panorama, auf Wunsch mit «Rückgängig».
+function brauchtMeldung(text,{rueck=null}={}){
+  setStatus(text);const el=$('#workStatus');if(!el||!rueck)return;
+  const b=document.createElement('button');b.type='button';b.className='bs-rueck';b.textContent='Rückgängig';b.onclick=()=>{b.disabled=true;setStatus('');void rueck()};el.append(' ',b);
+}
 function fuerDichBinden(root,{eintraege,projektVon,meldung,nachher}){
   if(!root)return;
   const alle=s=>[...root.querySelectorAll(s)];
@@ -504,16 +528,18 @@ function fuerDichBinden(root,{eintraege,projektVon,meldung,nachher}){
     await nachher();
   });
 }
-function officeFuerDich(m){
+// «Braucht Sie» (22.12.2026, vorher «Für dich»): zuerst die drei Fragen, die am meisten wiegen (app/braucht-sie.js), dann die
+// Entscheidungen zur Bestätigung; überfällige Aufgaben in einer Zeile, auf Klick ausgeklappt.
+function officeBrauchtSie(m){
   const leitung=!!m.wissen?.leitung,ents=leitung?m.pending.filter(r=>r.memory_type==='decision'):[];
-  const cards=ents.map(r=>fuerDichKarte(r));
-  for(const t of m.overdue)cards.push('<article class="cockpit-card is-overdue"><span class="cockpit-kind">Überfällig · '+esc(cockpitIn(cockpitDayDiff(m.today,t.due_date)))+'</span><p>'+esc(t.title||'Ohne Titel')+'</p>'+(t.assignee?'<small>'+esc(t.assignee)+'</small>':'')+
-    '<div class="cockpit-actions"><button type="button" class="secondary" data-work-edit-task="'+esc(t.id)+'">Aufgabe öffnen</button><button type="button" class="secondary" data-cockpit-done="'+esc(t.id)+'">Erledigt</button></div></article>');
-  const head=[ents.length?ents.length+' zur Bestätigung':'',m.overdue.length?m.overdue.length+' überfällig':''].filter(Boolean).join(' · ');
-  const limit=8,shown=paraTiExpanded?cards:cards.slice(0,limit);
-  return '<section class="cockpit-section" aria-labelledby="cockpitParaTi"><div class="cockpit-head"><h2 id="cockpitParaTi">Für dich</h2><span>'+esc(head||'Nichts offen')+'</span></div>'+
-    (cards.length?'<div class="cockpit-cards">'+shown.join('')+'</div>'+(cards.length>limit?'<button type="button" class="cockpit-more" data-cockpit-more>'+(paraTiExpanded?'Weniger anzeigen':(cards.length-limit)+' weitere anzeigen')+'</button>':'')
-      :'<p class="cockpit-empty">'+(leitung?'Keine Entscheidung wartet auf Bestätigung, keine Aufgabe ist überfällig.':'Keine Aufgabe dieses Projekts ist überfällig.')+'</p>')+'</section>';
+  const cards=ents.map(r=>fuerDichKarte(r)),fragen=window.TBA_BRAUCHT_SIE?.markup(m.brauchtSie,project.id)||'';
+  const zeilen=m.overdue.map(t=>'<li><span><b>'+esc(t.title||'Ohne Titel')+'</b><small>'+esc(['Überfällig '+cockpitIn(cockpitDayDiff(m.today,t.due_date)),t.assignee].filter(Boolean).join(' · '))+'</small></span><span class="bs-fuss"><button type="button" data-work-edit-task="'+esc(t.id)+'">Öffnen</button><button type="button" data-cockpit-done="'+esc(t.id)+'">Erledigt</button></span></li>').join('');
+  const zahlFragen=m.brauchtSie?.fragen.length||0;
+  const head=[zahlFragen?zahlFragen+(zahlFragen===1?' Frage':' Fragen'):'',ents.length?ents.length+' zur Bestätigung':'',m.overdue.length?m.overdue.length+' überfällig':''].filter(Boolean).join(' · ');
+  return '<section class="cockpit-section" id="brauchtSie" aria-labelledby="cockpitParaTi"><div class="cockpit-head"><h2 id="cockpitParaTi">Braucht Sie</h2><span>'+esc(head||'Nichts offen')+'</span></div>'+fragen+
+    (cards.length?'<div class="cockpit-cards">'+cards.join('')+'</div>':'')+
+    (zeilen?'<details class="bs-ueberfaellig"'+(paraTiExpanded?' open':'')+'><summary>'+(m.overdue.length===1?'Eine Aufgabe ist überfällig':m.overdue.length+' Aufgaben sind überfällig')+'</summary><ul>'+zeilen+'</ul></details>':'')+
+    (!fragen&&!cards.length&&!zeilen?'<p class="cockpit-empty">Im Moment braucht das Projekt nichts von Ihnen.</p>':'')+'</section>';
 }
 function officeThemen(m){
   const cards=m.threads.map(t=>{
@@ -537,7 +563,7 @@ function officeDesktop(m){
     (files||'<p class="cockpit-empty">Der Desktop ist leer.</p>')+(m.fileCount?'<p class="cockpit-foot">'+esc(m.fileCount+(m.fileCount===1?' Dokument insgesamt':' Dokumente insgesamt'))+'</p>':'')+'</section></div>';
 }
 function cockpitMarkup(m){
-  if(OFFICE)return '<div class="work-overview work-cockpit" aria-label="Panorama '+esc(project.name)+'">'+cockpitHeader(m)+officeFuerDich(m)+
+  if(OFFICE)return '<div class="work-overview work-cockpit" aria-label="Panorama '+esc(project.name)+'">'+cockpitHeader(m)+officeBrauchtSie(m)+
     '<div class="cockpit-row">'+cockpitTimeline(m)+officeTerminplaene(m)+'</div>'+officeThemen(m)+
     '<div class="cockpit-row is-top">'+officeRegister(m)+officeDesktop(m)+'</div>'+
     (m.partial?'<p class="cockpit-foot">Teilweise geladen: eine Quelle hat nicht geantwortet. Bitte das Panorama gleich noch einmal öffnen.</p>':'')+'</div>';
@@ -554,7 +580,7 @@ async function renderOverview(){
   const none=Promise.resolve({data:[],error:null,count:0});
   const wissen=OFFICE?window.TBA_OFFICE_WISSEN:null;
   const [t,c,f,a,pf,th,ev,pl,wi]=await Promise.allSettled([
-    sb.from('isabella_tasks').select('id,title,due_date,start_date,assignee,work_status').eq('project_id',projectId).is('completed_at',null).is('archived_at',null).order('due_date',{ascending:true,nullsFirst:false}).limit(150),
+    sb.from('isabella_tasks').select(OFFICE?'id,title,due_date,start_date,assignee,work_status,completed_at,archived_at,metadata':'id,title,due_date,start_date,assignee,work_status').eq('project_id',projectId).is('completed_at',null).is('archived_at',null).order('due_date',{ascending:true,nullsFirst:false}).limit(150),
     OFFICE?none:sb.from('minds_work_claims').select('id,claim_type,status').eq('project_id',projectId).in('status',['proposed','disputed']).limit(1000),
     sb.from('minds_work_files').select('id,name,source_kind,created_at,storage_path,metadata',{count:'exact'}).eq('project_id',projectId).order('created_at',{ascending:false}).limit(5),
     // Im Office nur Entscheidungen und Fristen (die Seiten des Wissens liest das Wissen selbst).
@@ -562,7 +588,7 @@ async function renderOverview(){
     OFFICE?none:sb.from('isabella_preferences').select('value').eq('preference_key','akte_pflege').limit(1),
     sb.from('minds_work_threads').select('id,title,summary,metadata,last_activity_at,updated_at,conversation_id').eq('project_id',projectId).eq('status','active').order('updated_at',{ascending:false}).limit(12),
     sb.from('isabella_events').select('id,title,starts_at,all_day').eq('project_id',projectId).gte('starts_at',today).lte('starts_at',horizon).order('starts_at',{ascending:true}).limit(40),
-    OFFICE?sb.from('office_terminplan_instances').select('id,phase,state,updated_at').eq('project_id',projectId).eq('is_archived',false).order('updated_at',{ascending:false}):none,
+    OFFICE?sb.from('office_terminplan_instances').select('id,phase,state,created_at,updated_at').eq('project_id',projectId).eq('is_archived',false).order('updated_at',{ascending:false}):none,
     wissen?.panorama?wissen.panorama({sb,project:{id:projectId}}):none
   ]);
   if(view!=='overview'||project?.id!==projectId)return;
@@ -580,6 +606,12 @@ async function renderOverview(){
     threads:threadQ?.data||[],events:eventQ?.data||[],files:fileQ?.data||[],fileCount:fileQ?fileQ.count??null:null,
     claimsToReview:claims.length,claimDeadlines:claims.filter(x=>x.claim_type==='deadline').length,
     pflege:pflegeQ?.data?.[0]?.value||null,plans:planQ?.data||[],wissen:wissenQ?.data||null,partial:(OFFICE?[taskQ,eventQ,planQ,fileQ,memQ,threadQ]:[taskQ,claimQ,fileQ,memQ,threadQ]).some(x=>!x)};
+  if(OFFICE&&window.TBA_BRAUCHT_SIE){
+    // Für die nächste Abgabe zählen auch die erledigten Karten: der Standard einer Abgabe sind alle.
+    const fertig=await sb.from('isabella_tasks').select('id,title,due_date,completed_at,archived_at,metadata').eq('project_id',projectId).not('completed_at','is',null).is('archived_at',null).limit(400).then(r=>r.data||[],()=>[]);
+    m.brauchtSie=await window.TBA_BRAUCHT_SIE.laden(sb,projectId,{plaene:m.plans,karten:[...tasks,...fertig],heute:today}).catch(()=>null);
+    if(view!=='overview'||project?.id!==projectId)return;
+  }
   body.innerHTML=cockpitMarkup(m);
   $$('[data-work-go]').forEach(button=>button.onclick=()=>document.querySelector('[data-work-view="'+button.dataset.workGo+'"]')?.click());
   $$('[data-office-new-plan]').forEach(button=>button.onclick=()=>void window.TBA_OFFICE_PROJECTS?.openNewPlan?.(button.dataset.officeNewPlan,{onCreated:id=>openToolTab('terminplan',id)}));
@@ -590,6 +622,9 @@ async function renderOverview(){
   $$('[data-cockpit-done]').forEach(button=>button.onclick=()=>{button.disabled=true;void completeTaskFromPanorama(button.dataset.cockpitDone)});
   $$('[data-cockpit-more]').forEach(button=>button.onclick=()=>{paraTiExpanded=!paraTiExpanded;void renderOverview()});
   fuerDichBinden(body,{eintraege:m.pending,projektVon:()=>projectId,meldung:setStatus,nachher:renderOverview});
+  if(m.brauchtSie)void getSession().then(session=>window.TBA_BRAUCHT_SIE.binden(body.querySelector('#brauchtSie'),{sb,ich:session?.user?.id||null,projekt:{id:projectId,name:project?.name||''},heute:today,m:m.brauchtSie,plaene:m.plans,
+    meldung:brauchtMeldung,nachher:renderOverview,oeffnePlan:id=>openToolTab('terminplan',id),oeffneListe:(art,zeile)=>openListe?.(projectId,art,zeile),oeffneLeitidee,oeffneKosten:id=>openToolTab('kosten',id)}));
+  body.querySelector('.bs-ueberfaellig')?.addEventListener('toggle',e=>{paraTiExpanded=e.target.open});
   $$('[data-work-wissen]').forEach(button=>button.onclick=()=>{window.TBA_OFFICE_WISSEN?.vormerken?.(projectId,{ansicht:button.dataset.workWissen,seite:button.dataset.wissenTitel});document.querySelector('[data-work-view="knowledge"]')?.click()});
   $$('[data-cockpit-thread]').forEach(button=>button.onclick=()=>{activeThreadId=button.dataset.cockpitThread;document.querySelector('[data-work-view="threads"]')?.click()});
   $$('[data-cockpit-file]').forEach(button=>button.onclick=async()=>{const file=m.files.find(x=>x.id===button.dataset.cockpitFile);if(!file)return;const r=await sb.storage.from('minds-work').createSignedUrl(file.storage_path,900);if(r.error||!r.data?.signedUrl){setStatus('Die Datei konnte nicht geöffnet werden.');return}window.open(r.data.signedUrl,'_blank','noopener')});
@@ -1010,12 +1045,23 @@ const WORK_TOOLS={
  // Kostenvergleich (Gari, 30.11.2026): je Vergabeeinheit einer (etwa Holzbau, Fenster), gewählt über ihren Titel.
  kostenvergleich:{table:'office_kostenvergleiche',page:'../kostenvergleich.html',name:'Kostenvergleich',load:loadKostenvergleiche,
   none:'Für dieses Projekt gibt es noch keinen Kostenvergleich.',create:'Kostenvergleich anlegen',add:'Neuer Kostenvergleich'},
+ // Vergabe (Gari, 20.12.2026: «hazlo como propones»): je Vergabeeinheit eine Vergabe mit LV, Angeboten, Preisspiegel und
+ // Abschluss (lv.html, im Rahmen wie der Kostenvergleich), gewählt über ihren Titel; «Neue Vergabe» legt sie leer, aus
+ // einem Muster-LV oder aus einer GAEB-Datei an.
+ vergabe:{table:'office_vergaben',page:'../lv.html',name:'Vergabe',load:loadVergaben,
+  none:'Für dieses Projekt gibt es noch keine Vergabe.',create:'Vergabe anlegen',add:'Neue Vergabe'},
  controlling:{page:'../controlling.html',name:'Controlling',single:true,
   src:pid=>'../controlling.html?projekt='+encodeURIComponent(pid)},
- // Projekt-Hub (08.12.2026, Gari: «hazlo como propones»): die Seite des Projekts für die Bauherrschaft, gepflegt aus dem
- // Office (projekt-hub.html); verwalten darf die Projektleitung oder ein Admin, das Team sieht den Stand.
- hub:{page:'../projekt-hub.html',name:'Pages',single:true,
-  src:pid=>'../projekt-hub.html?projekt='+encodeURIComponent(pid)},
+ // Pages (Gari, 17.12.2026: «Pensé que podía entrar directo desde office … sin salir de office»): der Reiter zeigt die
+ // Seite des Projekts selbst (pages/?im=office), mit der Anmeldung des Office: Ansicht, Bearbeiten und Zugänge dort.
+ // Ändern darf die Projektleitung oder ein Admin, das Team sieht die Seite. Das frühere Werkzeug projekt-hub.html
+ // (Inhalte im Projekt von Pages) bleibt nur noch für Bernried-alt erreichbar.
+ hub:{page:'../pages/',name:'Pages',single:true,
+  src:pid=>'../pages/?projekt='+encodeURIComponent(pid)+'&im=office'},
+ // Leitidee und Notizbuch (Edgar Martínez, 22.12.2026): eine Seite je Projekt, gleich nach dem Panorama. Aus «Braucht Sie»
+ // öffnet sie mit dem Blatt «Ist sie noch da?» (leitideeZiel, einmal).
+ leitidee:{page:'../leitidee.html',name:'Leitidee',single:true,
+  src:pid=>{const p={projekt:pid};if(leitideeZiel){p.pruefen='1';for(const k of ['plan','vorgang'])if(/^[\w-]{1,60}$/.test(leitideeZiel[k]||''))p[k]=leitideeZiel[k];leitideeZiel=null}return '../leitidee.html?'+new URLSearchParams(p)}},
  // Listen (Gari, 27.11.2026: «listen»): Klärungsliste, Entscheidungsliste, Vorlagen und Abläufe des Projekts, eine Seite
  // je Projekt wie das Controlling; das Muster bleibt unter Werkzeuge. Ein Ablauf aus dem Panorama öffnet hier mit seinem
  // Dialog (listenAblauf, einmal).
@@ -1050,7 +1096,14 @@ async function loadKostenvergleiche(pid){
  if(error)return {data:null,error};
  return {data:(data||[]).map(r=>({id:r.id,phase:r.titel||'Kostenvergleich',updated_at:r.updated_at,server_revision:r.server_revision})),error:null};
 }
-let listenAblauf=null,listenZiel=null;
+// Die Vergaben eines Projekts, mit der Vergabeeinheit vor dem Titel (VE 05 · Fenster).
+async function loadVergaben(pid){
+ const {data,error}=await sb.from('office_vergaben').select('id,titel,ve,updated_at,server_revision')
+  .eq('project_id',pid).eq('is_archived',false).order('updated_at',{ascending:false});
+ if(error)return {data:null,error};
+ return {data:(data||[]).map(r=>({id:r.id,phase:(r.ve?'VE '+r.ve+' · ':'')+(r.titel||'Vergabe'),updated_at:r.updated_at,server_revision:r.server_revision})),error:null};
+}
+let listenAblauf=null,listenZiel=null,leitideeZiel=null;
 const WORK_TOOL_PICK_KEY='tba-office-work-tool-v1';
 // Abschnitte je Projekt (Gari, 25.11.2026): Terminplan, Kostenberechnung, Mustermappe, Produkte und Hersteller braucht
 // nicht jedes Projekt (eine Machbarkeitsstudie etwa keinen davon). Das Projekt nimmt sie über «+» am Ende der Reiter
@@ -1061,6 +1114,7 @@ const OPTIONALE_ABSCHNITTE=[
  ['terminplan','Terminplan','Termine und Phasen des Projekts als Gantt.'],
  ['kosten','Kostenberechnung','Kosten nach DIN 276 mit Mengen und Kennwerten.'],
  ['kostenvergleich','Kostenvergleich','Angebote der Bieter je Teilleistung, mit der Kostenberechnung live.'],
+ ['vergabe','Vergabe','LV, Angebote und Preisspiegel je Vergabeeinheit, bis zum Auftrag.'],
  ['mustermappe','Mustermappe','Bemusterung je Themenpaket, für den Bemusterungstermin.'],
  ['produkte','Produkte','Was aus der Produktbibliothek für das Projekt ausgewählt ist.'],
  ['hersteller','Hersteller','Firmen mit Kontakt im Projekt.']
@@ -1181,6 +1235,11 @@ function retireToolPanes(keepProjectId=null){
   void flushToolFrame(pane.querySelector('iframe')).finally(()=>pane.remove());
  });
 }
+// Die Seite der Leitidee bleibt im Reiter, wo man in ihr war; mit einem Ziel öffnet sie neu.
+function oeffneLeitidee(ziel=null){
+ if(ziel){leitideeZiel=ziel;$$('#workToolHost [data-work-tool-pane="leitidee"]').forEach(p=>{if(p.dataset.workToolProject===String(project?.id)){const f=p.querySelector('iframe');void flushToolFrame(f).finally(()=>{f?.remove();if(view==='leitidee')void renderTool('leitidee')})}})}
+ void openToolTab('leitidee');
+}
 async function openToolTab(kind,id=null){
  if(!isToolView(kind)||!project?.id)return;
  // Ein Link (Panorama, «Neuer Terminplan») auf einen ausgeblendeten Abschnitt nimmt ihn für das Projekt auf.
@@ -1190,7 +1249,7 @@ async function openToolTab(kind,id=null){
 }
 function toolChip(kind,r,rows,pick){
  // Der Plan der Phase LPH 8 heißt «Bauzeitenplan», im Entwurf mit Hinweis (08.12.2026).
- const phase=kind==='terminplan'&&r.phase==='LPH8'?'Bauzeitenplan'+(r.state?.project?.entwurf?' · Entwurf':''):String(r.phase||'').replace(/^LPH\s*/,'LPH ')||WORK_TOOLS[kind].name;
+ const phase=kind==='terminplan'&&(r.phase==='LPH8'||r.phase==='LPH6')?(r.phase==='LPH8'?'Bauzeitenplan':'Vergabeterminplan')+(r.state?.project?.entwurf?' · Entwurf':''):kind==='terminplan'&&r.phase==='LPH2'?'LPH 1 und 2':String(r.phase||'').replace(/^LPH\s*/,'LPH ')||WORK_TOOLS[kind].name;
  const twin=rows.filter(x=>x.phase===r.phase).length>1;
  const stand=String(r.updated_at||'').slice(0,10).split('-').reverse().join('.');
  return '<button type="button" role="tab" data-work-tool-pick="'+esc(r.id)+'" aria-selected="'+(r.id===pick)+'">'+esc(phase)+
@@ -1245,8 +1304,8 @@ async function createToolInstance(pane){
  if(!pane||!project?.id)return;
  const kind=pane.dataset.workToolPane,pid=pane.dataset.workToolProject;
  if(kind==='kosten'){showToolFrame(pane,kind,pid,true);return}
- // Ein weiterer Kostenvergleich: was im offenen noch aussteht, wird vorher gespeichert.
- if(kind==='kostenvergleich'){const frame=pane.querySelector('iframe');if(frame)await flushToolFrame(frame);showToolFrame(pane,kind,pid,true);return}
+ // Ein weiterer Kostenvergleich oder eine weitere Vergabe: was im offenen noch aussteht, wird vorher gespeichert.
+ if(kind==='kostenvergleich'||kind==='vergabe'){const frame=pane.querySelector('iframe');if(frame)await flushToolFrame(frame);showToolFrame(pane,kind,pid,true);return}
  // Eine weitere Mappe: was in der offenen noch aussteht, wird vorher gespeichert; Abbrechen führt zu ihr zurück.
  if(kind==='mustermappe'){const frame=pane.querySelector('iframe');if(frame)await flushToolFrame(frame);showToolFrame(pane,kind,pid,true);return}
  if(!window.TBA_OFFICE_PROJECTS?.openNewPlan){setStatus('Terminplan anlegen ist gerade nicht verfügbar.');return}
@@ -1440,7 +1499,7 @@ function taskCard(t,preview=false){
   return `<article class="work-task-card ${t.completed_at?'is-done':''}" draggable="${!preview}" data-work-task="${t.id}" data-work-state="${state.key}" tabindex="0">
     <div class="work-task-title-row"><button type="button" class="work-task-toggle ${t.completed_at?'is-checked':''}" ${preview?'disabled title="Muster · nur Ansicht"':''} data-work-toggle="${t.id}" aria-label="${t.completed_at?'Wieder öffnen':'Erledigen'}: ${esc(t.title)}" aria-pressed="${!!t.completed_at}">${t.completed_at?'✓':''}</button><strong>${esc(t.title)}</strong></div>
     ${firstImage?`<img class="work-task-cover" loading="lazy" ${cached?`src="${esc(cached)}" data-loaded="1"`:''} data-work-task-image="${esc(firstImage.path)}" alt="${esc(firstImage.name||t.title)}">`:''}
-    ${checks.length?`<div class="work-card-checks">${checks.slice(0,5).map(x=>`<div class="${x.done?'done':''}"><span class="work-subcheck" aria-hidden="true">${x.done?'✓':''}</span><span>${esc(x.text||'')}</span></div>`).join('')}${checks.length>5?`<div class="work-check-more">+${checks.length-5} weitere</div>`:''}</div>`:''}
+    ${checks.length?`<div class="work-card-checks">${checks.slice(0,5).map(x=>`<div class="${x.done?'done':x.nicht_gemacht?'nicht':''}"><span class="work-subcheck" aria-hidden="true">${x.done?'✓':x.nicht_gemacht?'–':''}</span><span>${esc(x.text||'')}${x.nicht_gemacht&&!x.done?' <em>nicht gemacht</em>':''}</span></div>`).join('')}${checks.length>5?`<div class="work-check-more">+${checks.length-5} weitere</div>`:''}</div>`:''}
     <footer>
       <div class="work-task-chips">
         ${due?`<span class="work-due ${overdue?'is-overdue':''}" title="Fällig am ${esc(t.due_date)}">${workIcon('calendar')}<time datetime="${esc(t.due_date)}">${esc(due)}</time></span>`:''}
@@ -1457,6 +1516,12 @@ function taskCard(t,preview=false){
 async function hydratePlannerImages(root=document){
   const imgs=[...root.querySelectorAll?.('[data-work-task-image],[data-work-edit-image]')||[]].filter(x=>!x.dataset.loaded);
   await Promise.all(imgs.map(async img=>{const path=img.dataset.workTaskImage||img.dataset.workEditImage;if(!path)return;const url=await workSignedUrl(path);if(url&&img.isConnected){img.src=url;img.dataset.loaded='1'}}));
+}
+// Karten aus der Aufgabenbibliothek mit einem Klick (Edgar Martínez, 22.12.2026): Phase wählen, Ergebnis ansehen, anlegen.
+async function ausBibliothek(phase=null){
+  const p=project;
+  await window.TBA_PLANNER_BIBLIOTHEK?.oeffnen?.({projekt:{id:p.id,name:p.name,number:p.number},phase,status:setStatus,
+    fertig:async()=>{if(project?.id===p.id&&!isMusterPlanner())await renderPlanner()}});
 }
 // Planner ↔ Terminplan: dates of linked tasks follow the project Terminplan, only after confirmation.
 async function syncFromTerminplan(){
@@ -1497,11 +1562,12 @@ async function syncFromTerminplan(){
 async function renderPlanner(preview=false){
   rememberBoard($('#workBody'));
   if(preview){
-    const result=await fetch('./data/muster-planner-lph3-v0.3.json?v=lph3-037',{cache:'no-store'});
-    if(!result.ok)throw new Error('Das Muster LPH 3 konnte nicht geladen werden.');
+    const phase=musterPhase()||'LPH3',M=MUSTER_PLANNER[phase];
+    const result=await fetch(M.daten,{cache:'no-store'});
+    if(!result.ok)throw new Error('Das '+M.kurz+' konnte nicht geladen werden.');
     const source=await result.json();
-    if(source.phase!=='LPH3'||source.draft!==true||!Array.isArray(source.buckets)||
-       source.buckets.some(b=>b.kind!=='Abgabe'||!b.gate))throw new Error('Das Muster ist nicht freigegeben oder fehlerhaft.');
+    if(source.phase!==phase||source.draft!==true||!Array.isArray(source.buckets)||
+       source.buckets.some(b=>b.kind!==M.art||!b.gate))throw new Error('Das Muster ist nicht freigegeben oder fehlerhaft.');
     buckets=source.buckets.map((b,i)=>({id:b.id,name:b.title,description:b.plannerDescription||b.summary,terminplan_ref:b.gate,
       sort_order:i*10,archived:false}));
     tasks=source.buckets.flatMap(b=>b.tasks.map((t,i)=>({
@@ -1525,9 +1591,9 @@ async function renderPlanner(preview=false){
   // Buckets side by side by default (scroll sideways on the phone); the list is opt-in.
   const mobileList=localStorage.getItem(WORK_MOBILE_LAYOUT_KEY)==='list';
   // Eine Leiste (B2, 27.11.2026): Titel, Filter und Knöpfe in einer Zeile; wird es zu eng, bricht sie um.
-  body.innerHTML=`<div class="work-planner-toolbar"><div><strong>Board</strong><span>${preview?'Muster · nur Ansicht · ':''}${tasks.filter(t=>!t.completed_at).length} ${preview?'Vorlagen-Aufgaben':'offen'} · ${buckets.length} Buckets</span></div>${preview?'':plannerFilterBar(plannerFilter())}<span class="work-planner-actions"><button type="button" class="work-mobile-layout" data-work-layout-toggle aria-pressed="${mobileList}" aria-label="Listenansicht auf dem iPhone">Listenansicht</button>${preview?'<a href="#section=tools" class="work-muster-return">‹ Werkzeuge</a><a href="../planner-lph3-hilfe.html" class="work-muster-return" title="Jede Karte und jeder Prüfpunkt erklärt">Anleitung</a><a href="../planner-lph3-hilfe.html#alle-codes" class="work-muster-return" title="Alle Codes (L3.…) mit Bedeutung und Karte">Codes</a>':(tasks.some(t=>window.TBAPlannerTerminplanSync?.linkOf(t))?'<button type="button" data-work-terminplan-sync title="Termine der verknüpften Aufgaben aus dem Projekt-Terminplan übernehmen">Termine aus Terminplan</button>':'')+'<button type="button" data-work-team>Team · '+team.length+'</button><button data-work-add-bucket>＋ Bucket</button><button type="button" data-work-show-bucket-archive title="Archivierte Buckets und erledigte Aufgaben ansehen">Archiv</button>'}</span></div>
+  body.innerHTML=`<div class="work-planner-toolbar"><div><strong>Board</strong><span>${preview?'Muster · nur Ansicht · ':''}${tasks.filter(t=>!t.completed_at).length} ${preview?'Vorlagen-Aufgaben':'offen'} · ${buckets.length} Buckets</span></div>${preview?'':plannerFilterBar(plannerFilter())}<span class="work-planner-actions"><button type="button" class="work-mobile-layout" data-work-layout-toggle aria-pressed="${mobileList}" aria-label="Listenansicht auf dem iPhone">Listenansicht</button>${preview?'<a href="#section=tools" class="work-muster-return">‹ Werkzeuge</a>'+(musterHilfe(musterPhase())):(tasks.some(t=>window.TBAPlannerTerminplanSync?.linkOf(t))?'<button type="button" data-work-terminplan-sync title="Termine der verknüpften Aufgaben aus dem Projekt-Terminplan übernehmen">Termine aus Terminplan</button>':'')+(OFFICE&&window.TBA_PLANNER_BIBLIOTHEK?'<button type="button" data-work-bibliothek title="Karten und Prüfpunkte des Büros für eine Leistungsphase anlegen, mit den Terminen des Terminplans">Aus der Bibliothek …</button>':'')+'<button type="button" data-work-team>Team · '+team.length+'</button><button data-work-add-bucket>＋ Bucket</button><button type="button" data-work-show-bucket-archive title="Archivierte Buckets und erledigte Aufgaben ansehen">Archiv</button>'}</span></div>
     <div class="work-board ${mobileList?'mobile-stack':''}" data-work-board-project="${esc(String(preview?'muster':boardKey()||''))}">${columns.map(b=>{const all=tasks.filter(t=>b.virtual?!t.work_bucket_id:t.work_bucket_id===b.id),open=all.filter(t=>!t.completed_at),done=all.filter(t=>t.completed_at),info=!!(b.description||b.terminplan_ref);return `<section class="work-bucket" data-work-bucket-drop="${b.virtual?'':b.id}">
-      ${b.terminplan_ref?`<div class="work-bucket-pretitle">Abgabe / Planungspaket${preview?' · '+esc(b.id):''}</div>`:''}
+      ${b.terminplan_ref?`<div class="work-bucket-pretitle">${musterPhase()==='LPH6'?'Schritt der Vergabe':'Abgabe / Planungspaket'}${preview?' · '+esc(b.id):''}</div>`:''}
       <header class="work-bucket-header">${b.virtual
         ?`<strong>${esc(b.name)}</strong>`
         :`<span class="work-bucket-grab" draggable="${!preview}" data-work-bucket-handle="${b.id}" ${preview?'title="Muster · nur Ansicht"':info?`aria-describedby="work-bucket-info-${esc(b.id)}"`:'title="Bucket ziehen, um die Reihenfolge zu ändern"'}>${preview?'':'<span class="work-bucket-grip" aria-hidden="true">⠿</span>'}<strong>${esc(b.name)}</strong><span class="work-bucket-count" aria-label="${open.length} offene Aufgaben">${preview?open.length+' / '+all.length:open.length}</span></span>
@@ -1554,7 +1620,7 @@ async function renderPlanner(preview=false){
       card.addEventListener('click',()=>{
         const task=tasks.find(t=>t.id===card.dataset.workTask);
         if(task)window.MINDS_TASK_DETAIL?.preview?.({
-          task,buckets,projectName:'Muster LPH 3'
+          task,buckets,projectName:MUSTER_PLANNER[musterPhase()||'LPH3'].kurz
         });
       });
       card.addEventListener('keydown',e=>{
@@ -1572,6 +1638,7 @@ async function renderPlanner(preview=false){
   if(preview)return; // The Muster shares the real Planner renderer, but NEVER its write handlers.
   bindPlannerFilter(body);
   $('[data-work-terminplan-sync]')?.addEventListener('click',()=>void syncFromTerminplan());
+  $('[data-work-bibliothek]')?.addEventListener('click',()=>void ausBibliothek());
   $('[data-work-team]')?.addEventListener('click',()=>void window.MINDS_WORK_TEAM.open(project,()=>renderPlanner()).catch(e=>setStatus('Team: '+(e?.message||e))));
   $('[data-work-add-bucket]')?.addEventListener('click',()=>void addBucket());
   $('[data-work-show-bucket-archive]')?.addEventListener('click',()=>void openArchivedBuckets());
@@ -1663,10 +1730,13 @@ async function renderPlanner(preview=false){
   });
   $$('[data-work-toggle]').forEach(b=>b.onclick=e=>{e.stopPropagation();void toggleTask(b.dataset.workToggle)});
   void hydratePlannerImages(body);
+  if(OFFICE&&project)void window.TBA_PLANNER_BIBLIOTHEK?.hinweis?.({body,tasks,projekt:{id:project.id},status:setStatus,fertig:renderPlanner}).catch?.(()=>{});
 }
 async function toggleTask(id){
   const t=tasks.find(x=>x.id===id);if(!t)return;const done=!t.completed_at;
-  const {error}=await sb.from('isabella_tasks').update({completed_at:done?new Date().toISOString():null,work_status:done?'completed':'not_started',updated_at:new Date().toISOString()}).eq('id',id);
+  // Offene Prüfpunkte einer Bibliothekskarte: vorher zeigen; was offen bleibt, steht danach als «nicht gemacht».
+  const liste=done&&OFFICE?await window.TBA_PLANNER_BIBLIOTHEK?.frageOffene?.(t):undefined;if(liste===null)return;
+  const {error}=await sb.from('isabella_tasks').update({completed_at:done?new Date().toISOString():null,work_status:done?'completed':'not_started',...(liste?{checklist:liste}:{}),updated_at:new Date().toISOString()}).eq('id',id);
   if(!error){await renderPlanner();setTimeout(()=>window.ISABELLA_SYNC_PULL_NOW?.(),0)}
 }
 async function persistWorkTaskOrder(id,bucketId,list){

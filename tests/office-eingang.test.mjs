@@ -25,7 +25,7 @@ test('der Eingang liest dieselbe Quelle wie das Wissen und die Pflege, nur was d
   assert.match(bandeja,/\.in\('memory_type',\['deadline','decision','commitment','open_question'\]\)/);
   // Projektleitung des Projekts oder Admin, wie im Wissen und im Panorama; die Datenbank prüft es noch einmal.
   assert.match(bandeja,/return !!p&&\(admin\|\|p\.projektleiter_id===uid\)/);
-  assert.match(bandeja,/from\('office_projects'\)\.select\('id,number,name,projektleiter_id'\)/);
+  assert.match(bandeja,/from\('office_projects'\)\.select\('id,number,name,projektleiter_id,status'\)/);
   assert.doesNotMatch(bandeja,/innerHTML|bandejaConfirm|paintConfirm/,'der Eingang zeichnet nichts mehr selbst');
 });
 
@@ -38,7 +38,7 @@ test('Heute zeigt den Eingang mit denselben Karten und Regeln wie das Panorama',
   assert.match(ahora,/window\.MINDS_WORK\?\.fuerDich\?\.binden\?\.\(box,\{eintraege:items,projektVon:r=>r\.project_id,/);
   assert.match(work,/fuerDich:\{karte:fuerDichKarte,binden:fuerDichBinden\}/);
   assert.match(work,/fuerDichBinden\(body,\{eintraege:m\.pending,projektVon:\(\)=>projectId,meldung:setStatus,nachher:renderOverview\}\);/);
-  assert.match(work,/const cards=ents\.map\(r=>fuerDichKarte\(r\)\);/);
+  assert.match(work,/const cards=ents\.map\(r=>fuerDichKarte\(r\)\)/);
   // Wer schreibt, verliert seinen Text nicht, wenn im Hintergrund neu gezeichnet wird.
   assert.match(ahora,/if\(!force&&\(box\.querySelector\('\[data-cockpit-rueck-form\]:not\(\[hidden\]\)'\)/);
 });

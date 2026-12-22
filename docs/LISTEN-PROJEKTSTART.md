@@ -1,0 +1,70 @@
+# Listen und Projektstart
+
+Stand: 21.12.2026. Im Projekt der Reiter «Listen» in Work; das Muster mit den Bürovorlagen unter Werkzeuge › Projektstart.
+
+## Wozu
+
+Die Bürovorlagen LPH 3 sind im Office Dokumente des Projekts: Listen und Texte, die das ganze Projektteam gemeinsam bearbeitet, statt Excel-Dateien zu verschicken. Was in den Listen steht, lesen auch der Assistent, die Wissenspflege und «Fristen prüfen».
+
+## Die Listen
+
+- **Klärungsliste** (Koordination): Punkte mit Verantwortlichem, Frist und Status.
+- **Entscheidungsliste**: Entscheidungen des Auftraggebers mit Frage, Varianten, Empfehlung und Entscheidung (Nummern E-01, E-02 …).
+- **Entscheidungsvorlagen**: je Entscheidung ein Text mit festen Abschnitten; daraus auch die Positionen der Mustermappe.
+- **Fachplanerbedarf** (mit Beauftragungsempfehlung), **Schnittstellen** (Liefermatrix), **Fragenliste** je Disziplin und **Eingang** der Fachplanungsbeiträge.
+- **Planliste** (Plannummer aus dem Kürzel des Projekts, je Ausgabe der Index), **Dokumente**, **Ausgaben** (Versandnachweis), **Verteiler**, **Austausch** (Formate) und **Ablage** (Ordnerstruktur).
+
+## Planliste und Terminplan (seit 21.12.2026)
+
+Edgar: das Kürzel nicht von Hand, die Daten der Ausgaben aus den Abgaben des Terminplans.
+- **Kürzel:** ohne eigenen Eintrag die Projektnummer (z. B. «2701»), die **Leistungsphase** die des aktuellen Terminplans der Planung (LPH 1 bis 5). Gibt es noch keinen Terminplan, steht «(LPH)» in der Nummer, bis die Phase über der Liste gewählt ist; geraten wird nicht. Ein eigenes Kürzel in der Planliste gilt vor, eine eigene Plannummer in der Zeile auch.
+- **Datum einer Ausgabe:** das eingetragene ist das der wirklichen Ausgabe. Ohne Eintrag gilt das des Terminplans, grau: über den verknüpften Vorgang, den Meilenstein («M01») oder die PSP-Nummer der Abgabe («01.03»), die die Aufgabenbibliothek der Phase ihrem Vorgang zuordnet. Verschiebt sich der Termin, wandert das Datum mit.
+- **Ausgegeben** ist eine Ausgabe mit eingetragenem Datum oder wenn ihr Vorgang im Terminplan abgeschlossen ist (Status «Abgeschlossen» oder Ist-Ende; dann gilt das Ist-Ende). Ist das geplante Datum vorbei, steht sie als «überfällig» (Filter «Überfällig», über den Spalten der Planliste «offen»), bis eine Person sie bestätigt: ein Versandnachweis entsteht nie aus einem geplanten Termin, wie im Eingang.
+- Die Spalten «Ausgabe n» der Planliste und das Excel zeigen dieses Datum.
+
+## Zuerst die Planliste, dann der Plankopf (seit 22.12.2026)
+
+1. Die Planliste anlegen: sie gibt jedem Plan seine Nummer, zum Beispiel **2701-2-GR-EG-01** (Projektnummer – Leistungsphase – Planart – Geschoss – laufende Nummer).
+2. Danach in Archicad den Plankopf und die Layoutnamen auf dieselbe Nummer einrichten; das macht man je Projekt einmal.
+3. Beim Export heißt die Datei wie der Plankopf, mit dem Index dahinter: «2701-2-GR-EG-01_VA01.pdf», später «2701-5-GR-EG-01_a.pdf».
+- Pages erkennt daran beim Hochladen den Plan, seine Zeile in der Planliste, den Titel und den Index und zeigt es vorher zum Prüfen. Fehlt der Index, bleibt er leer: er gehört in den Plankopf.
+- Projekte, die vor dem Office begonnen haben, behalten ihre eigene Codierung; Pages liest auch die ältere Schreibweise («GR_EG_001»).
+
+## Ausgaben aus dem Terminplan anlegen
+
+- Mit der **ersten Planliste** entsteht die Liste «Ausgaben» aus dem Terminplan, wenn es sie noch nicht gibt; «Ausgaben anlegen» geht denselben Weg.
+- In der LPH 3 die Zeilen der Bürovorlage (Anlass, Empfänger, Formate), sonst die sieben Abgaben der Aufgabenbibliothek (LPH 5); dazu die Meilensteine derselben Phase, mit denen Pläne das Büro verlassen («an … übergeben, versandt, vorlegen», nicht intern). Nach Datum, ohne Termin am Ende. Ohne passenden Terminplan bleibt es bei der Bürovorlage.
+- Den Vorgang im Terminplan findet das Office über die gleiche ID, die gleiche Nummer («t008» und «t-source-0008»), den gleichen Code oder eindeutig gleiche Wörter (Auftraggeber = Bauherren); sonst bleibt eine Ausgabe ohne Datum.
+- Nummern der Ausgaben ändern sich nie (die Datenbank lässt es nicht zu); eine Liste aus der Vorlage behält deren Reihenfolge.
+- Texte: **Projektstartvermerk** (mit dem Protokoll des Projektauftakts M00) und **Kick-off Fachplanung** (M02).
+
+## Eine Liste anlegen: aus der Bürovorlage oder leer
+
+Klärungsliste, Entscheidungsliste und die anderen Listen legt man im Reiter «Listen» an: mit den Zeilen der Bürovorlage oder leer («Leer anlegen»). Danach gehört sie dem Projekt: spätere Änderungen an der Vorlage ändern sie nicht. Texte werden mit den Daten des Projekts angelegt (Projekt, Projektleitung, Termine M00 und M02 aus dem Terminplan, Fachplaner aus dem Fachplanerbedarf).
+
+## Bearbeiten
+
+- In der Zelle schreiben; «Kompakt» oder «Alle Spalten»; Filter je Spalte.
+- «Details» zeigt eine Zeile ganz, mit Verlauf (wer hat wann was geändert).
+- Arbeiten zwei Personen gleichzeitig an einer Zeile, führt das Office die Felder zusammen.
+- Termine als Meilenstein: das Datum kommt aus dem Terminplan des Projekts.
+- Ausgabe als Excel, Word oder über «Drucken» als PDF. In Word und PDF kommt nur, was eingetragen ist.
+
+## Wer darf in der Entscheidungsliste «entschieden» setzen, und was daraus wird
+
+- Eine Klärung mit Verantwortlichem und Frist wird eine Aufgabe im Planner.
+- Ein Entscheidungspunkt des Auftraggebers wird eine Entscheidung; eine Entscheidung kommt in eine Vorlage.
+- «entschieden» setzen darf in der Entscheidungsliste nur das Projektteam, mit Datum, Entscheider und Entscheidung; die KI und der Assistent schlagen nur vor. Was dort entschieden ist, steht im Projektwissen als beschlossen.
+- Die Fristen der Listen prüft «Fristen mit dem Terminplan prüfen».
+
+## Die KI der Liste
+
+Der Assistent der Liste (Gespräch je Person und Liste, privat) schlägt aus Protokollen, Mails und Plänen Zeilen vor, jede mit Fundstelle, blau markiert. Erst «Übernehmen» ändert eine Zeile; im Verlauf steht «Vorschlag von der KI, übernommen von …». Dazu: Fragen an die Fachplaner, Fristen gegen den Terminplan, die Bestätigung einer Entscheidung als Mail und Abschnitte einer Vorlage neu formuliert (grün eingefügt, rot gestrichen). Eine Entscheidung trägt die KI nie ein.
+
+## Zahlen der Varianten
+
+In Entscheidungsliste und Vorlagen holt «Zahlen aus dem Office» je Variante ein Produkt der Produktbibliothek, einen Kennwert (aus einem Preis, dem Datenpool oder der Kostenberechnung) und die Menge aus der Kostenberechnung, jede Zahl mit Fundstelle. «Zahlen holen» lässt die KI unter diesen Kandidaten wählen und vorschlagen. Nach der Entscheidung gibt «In der Produktbibliothek freigeben» das gewählte Produkt im Projekt frei.
+
+## Projektstart (das Muster)
+
+Werkzeuge › Projektstart erklärt, was ein Projekt braucht, damit die KI mitarbeiten kann (Stufen 1 bis 3: was fehlen darf und was nicht), und hält die Bürovorlagen LPH 3 zum Herunterladen bereit: Projektstartvermerk, Planliste und Dokumentenstruktur, Koordination LPH 3, Kick-off Fachplanung (M02) und Entscheidungsvorlage, mit den Grundlagen und Fundstellen, auf denen sie beruhen. Im Projekt arbeitet man mit den Listen, nicht mit den Dateien.

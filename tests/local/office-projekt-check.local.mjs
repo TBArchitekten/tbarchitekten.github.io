@@ -1,0 +1,60 @@
+// Projekt-Check im erfundenen Office (22.12.2026): derselbe Lauf wie in office-projekt-check, mit dem Dienst gegen das echte
+// Schema, das Modell als Funktion. Läuft nur im CI nach office-projektbeginn.local.mjs (Projekte 9911 LPH 1 und 2, 9913 LPH 5).
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { createRequire } from 'node:module';
+import { umgebung, sitzung } from './rest-client.mjs';
+import { MERKER, checkLauf, hash, musterVorgaenge } from '../../supabase/functions/_office/projekt-check.mjs';
+const require = createRequire(import.meta.url), env = umgebung(), sb = sitzung(env, 'dienst'), A = 'a1000000-0000-4000-8000-0000000000a1', C1 = 'c1000000-0000-4000-8000-0000000000c1', B1 = 'b1000000-0000-4000-8000-0000000000b1';
+const C = require('../../projekt-check-kern.js'), An = require('../../projektangaben-kern.js'), planung = require('../../terminplan-planning.js');
+const muss = r => { assert.equal(r.error, null, JSON.stringify(r.error)); return r.data; };
+const alle = async (t, f = {}) => { let q = sb.from(t).select('*'); for (const [k, v] of Object.entries(f)) q = q.eq(k, v); return muss(await q.limit(2000)); };
+let zahl = 0;const pruefe = async (name, f) => { try { await f(); zahl++; console.log('ok · ' + name); } catch (e) { console.error('FEHLER · ' + name + '\n' + String(e?.stack || e).slice(0, 1800)); process.exitCode = 1; } };
+const projekt = (await alle('office_projects', { number: '9911' }))[0], anderes = (await alle('office_projects', { number: '9913' }))[0];
+const datei = muss(await sb.from('minds_work_files').insert({ user_id: A, project_id: projekt.id, name: 'Vertrag 9911.pdf', size_bytes: 10, storage_path: A + '/' + crypto.randomUUID() + '.pdf' }).select('id'))[0];
+const text = 'Die Baukosten sollen 1,2 Mio. € brutto nicht überschreiten. Für den Stromanschluss nennt der Netzbetreiber derzeit neun Monate Wartezeit.';
+muss(await sb.from('minds_work_source_segments').insert({ user_id: A, project_id: projekt.id, file_id: datei.id, source_version: 'a'.repeat(64), segment_no: 0, segment_kind: 'page_text', locator: { page: 2 }, content: text, extractor: 'test' }).select('id'));
+muss(await sb.from('minds_work_source_text_receipts').insert({ user_id: A, project_id: projekt.id, file_id: datei.id, source_version: 'a'.repeat(64), extractor: 'test', coverage: 'complete_text', segment_count: 1, content_chars: text.length, locator_class: 'pdf_page' }).select('id'));
+// Ein Vorgang der LPH 5, der noch vor dem anderen Projekt liegt.
+const plan = (await alle('office_terminplan_instances', { project_id: anderes.id }))[0], v = musterVorgaenge([{ phase: 'LPH5', state: plan.state }]).at(-1);
+const rufe = async a => a.aufgabe === 'dauern' ? { funde: a.eingabe.includes('9911') ? [{ vorgang: 'LPH5:' + v.id, stelle: 1, zitat: 'nennt der Netzbetreiber derzeit neun Monate Wartezeit', dauer_text: 'neun Monate', arbeitstage: 189, satz: 'Der Netzbetreiber nennt neun Monate.' }] : [] }
+  : { antworten: (a.eingabe.match(/^\d+\. .*$/gm) || []).filter(z => /Kostenvorgabe/.test(z)).map(z => ({ frage: Number(z.split('.')[0]), beantwortet: true, antwort: '1,2 Mio. € brutto', stelle: 1, zitat: 'Die Baukosten sollen 1,2 Mio. € brutto nicht überschreiten', werte: { betrag: 1200000, basis: 'brutto', fachplaner: [], beauftragt: [] } })) };
+const lauf = (o = {}) => checkLauf({ sb, C, A: An, planung, rufe, heute: '2027-02-05' }, o);
+
+await pruefe('Regeln, Antworten und Dauern mit dem echten Schema', async () => {
+  const r = await lauf();assert.deepEqual(r.fehler, []);
+  const f = await alle('office_projekt_fragen', { project_id: projekt.id });assert.ok(f.some(x => x.schluessel.startsWith('voraus:') && x.geprueft_am));
+  const e = await alle('office_muster_erkenntnisse');assert.equal(e.length, 1);assert.equal(e[0].status, 'offen');assert.equal(e[0].project_id, projekt.id);
+  const h = (await alle('office_projekt_fragen', { project_id: anderes.id })).find(x => x.schluessel.startsWith('dauer:'));assert.ok(h);assert.match(h.text, /In 9911/);
+  const c = await alle('office_abgleich_hinweise', { project_id: anderes.id });assert.equal(c.length, 1);assert.equal(c[0].schluessel, await hash(h.schluessel));
+});
+await pruefe('Eine Angabe ohne Basis wird aus dem Vertrag ergänzt; die der Person bleibt', async () => {
+  // Der Projektbeginn hat 1,2 Mio. ohne netto oder brutto eingetragen; gefragt ist angabe:kostenvorgabe:basis.
+  const a = (await alle('office_projekt_angaben', { project_id: projekt.id, schluessel: 'kostenvorgabe' }))[0];assert.equal(a.wert.betrag, 1200000);
+  assert.equal(a.wert.basis, 'brutto');assert.equal(a.stand, 'belegt');assert.match(a.fundstelle, /Vertrag 9911\.pdf, Seite 2/);assert.equal(a.verlauf.length, 1);
+});
+await pruefe('Ein zweiter Lauf schreibt nichts doppelt; eilig nur mit neuem Text', async () => {
+  const n = async () => [(await alle('office_projekt_fragen')).length, (await alle('office_muster_erkenntnisse')).length, (await alle('office_abgleich_hinweise')).length], vor = await n();
+  assert.deepEqual((await lauf()).fehler, []);assert.deepEqual(await n(), vor);assert.equal((await lauf({ eilig: true })).projekte.some(p => p.projekt === '9911'), false);
+});
+await pruefe('Wer nicht im Team ist, liest die Fragen nicht; das Team beantwortet; nur der Dienst kennt das Geheimnis', async () => {
+  const f = (await alle('office_projekt_fragen', { project_id: projekt.id, status: 'offen' }))[0];
+  assert.equal(muss(await sitzung(env, B1).from('office_projekt_fragen').select('id').eq('project_id', projekt.id)).length, 0);
+  assert.equal(muss(await sitzung(env, C1).from('office_projekt_fragen').update({ status: 'beantwortet', antwort: 'ja', antwort_quelle: 'person' }).eq('id', f.id).select('id')).length, 1);
+  const s = await sitzung(env, A).from('isabella_runtime_secrets').select('value').eq('key', 'office_projekt_check');assert.ok(s.error || !s.data.length);
+});
+await pruefe('Antwortet OpenAI nicht: Merker mit Grund, eine Mitteilung je Admin und Tag, danach alles nachgeholt', async () => {
+  const neu = 'Die Lieferzeit der Fenster beträgt derzeit 14 Wochen.', quelle = { user_id: A, project_id: projekt.id, file_id: datei.id, source_version: 'b'.repeat(64), extractor: 'test' };
+  muss(await sb.from('minds_work_source_segments').insert({ ...quelle, segment_no: 0, segment_kind: 'page_text', locator: { page: 1 }, content: neu }).select('id'));
+  muss(await sb.from('minds_work_source_text_receipts').insert({ ...quelle, coverage: 'complete_text', segment_count: 1, content_chars: neu.length, locator_class: 'pdf_page' }).select('id'));
+  const um = (h, r) => checkLauf({ sb, C, A: An, planung, rufe: r, heute: '2027-02-05', jetzt: new Date(Date.now() + h * 3600000).toISOString() }, { eilig: true, projekt: projekt.id }), aus = async () => { throw new Error('modell_429 insufficient_quota'); };
+  // Der erfundene Bestand hat keine Admins; für diesen Fall ist eine Person es.
+  const rolle = (await alle('office_members', { user_id: B1 }))[0].role;muss(await sb.from('office_members').update({ role: 'admin' }).eq('user_id', B1).select('user_id'));
+  assert.equal((await um(0, aus)).fehler[0]?.fehler, 'modell_429 insufficient_quota');await um(2, aus);
+  const admins = await alle('office_members', { role: 'admin', is_active: true }), m = (await alle('office_push_nachrichten')).filter(x => x.dedupe.startsWith('ki-ausfall:'));
+  assert.ok(admins.length);assert.equal(m.length, admins.length);assert.equal(m[0].ziel, 'today');
+  const merker = async () => (await alle('office_projekt_fragen', { project_id: projekt.id, schluessel: MERKER }))[0];assert.equal((await merker()).bezug.grund, 'modell_429 insufficient_quota');
+  const texte = [];assert.deepEqual((await um(4, async a => { texte.push(a.eingabe); return { funde: [], antworten: [] }; })).fehler, []);assert.ok(texte.some(t => t.includes('14 Wochen')));assert.equal((await merker()).bezug.gescheitert, undefined);
+  muss(await sb.from('office_members').update({ role: rolle }).eq('user_id', B1).select('user_id'));
+});
+console.log(zahl + ' geprüft');

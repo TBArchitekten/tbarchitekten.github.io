@@ -155,13 +155,13 @@ const text=(page,sel)=>page.locator(sel).first().innerText();
 const titel=page=>page.locator('.wissen-blatt h3').first().innerText();
 const rpcs=page=>page.evaluate(()=>window.__rpc.filter(c=>c.name.startsWith('office_wissen')));
 
-test('Seite: Reiter neben Panorama, Liste ohne alte Seiten, sicheres Markdown, Herkunft, Fassungen, Verweise, Hinweise',async()=>{
+test('Seite: Reiter nach Panorama und Leitidee, Liste ohne alte Seiten, sicheres Markdown, Herkunft, Fassungen, Verweise, Hinweise',async()=>{
   const {page,errors}=await oeffnen('gari');
   try{
     await page.locator('.wissen-blatt .wissen-text').waitFor();
     const reiter=await page.evaluate(()=>{const b=document.querySelector('[data-work-view="knowledge"]');
       return {hidden:b.hidden,active:b.classList.contains('active'),vorher:b.previousElementSibling?.dataset.workView,text:b.textContent}});
-    assert.deepEqual(reiter,{hidden:false,active:true,vorher:'overview',text:'Wissen'});
+    assert.deepEqual(reiter,{hidden:false,active:true,vorher:'leitidee',text:'Wissen'}); // seit 22.12.2026 steht die Leitidee dazwischen
     const liste=await page.locator('.wissen-eintrag strong').allInnerTexts();
     assert.deepEqual(liste,['Bodenbelag Flure','Bäder'],'keine zusammengeführte Seite, kein Steckbrief');
     assert.equal(await page.locator('.wissen-eintrag.is-aktiv').getAttribute('aria-current'),'page');
@@ -315,7 +315,9 @@ test('Ohne Projektwissen: wie es entsteht',async()=>{
   try{
     await page.locator('.wissen-blatt .wissen-leer').waitFor();
     assert.equal(await text(page,'.wissen-leer h3'),'Noch kein Projektwissen');
-    assert.match(await text(page,'.wissen-leer'),/«Ins Office übernehmen»/);
+    // Seit dem 20.12.2026 entsteht es nachts von selbst (Wissenspflege des Office), für jedes Projekt mit Team.
+    assert.match(await text(page,'.wissen-leer'),/Jede Nacht liest das Office die neuen Dokumente im Desktop und die Änderungen in den Listen/);
+    assert.match(await text(page,'.wissen-leer'),/«Ins Projektwissen» beim Assistenten, «Notiz teilen» hier oder «Ins Office übernehmen» in einem Chat mit Claude/);
     assert.equal(await text(page,'.wissen-liste .wissen-leer-klein'),'Noch keine Seiten.');
     assert.deepEqual(errors,[]);
   }finally{await page.close()}
@@ -364,19 +366,19 @@ test('Panorama: ohne Team keine Karte; ohne Projektwissen ein Hinweis, wie es en
   const leer=await oeffnen('panoramaleer',{width:1280,height:900},'.work-cockpit');
   try{
     await leer.page.locator('#cockpitWissen').waitFor();
-    assert.match(await leer.page.locator('section[aria-labelledby="cockpitWissen"]').innerText(),/Noch kein Projektwissen\. In einem Chat mit Claude «Ins Office übernehmen» sagen\./);
+    assert.match(await leer.page.locator('section[aria-labelledby="cockpitWissen"]').innerText(),/Noch kein Projektwissen\. Es entsteht nachts aus dem Desktop und den Listen und aus dem, was jemand teilt\./);
     assert.deepEqual(leer.errors,[]);
   }finally{await leer.page.close()}
 });
 
-// Panorama vervollständigt (B2, 27.11.2026): «Für dich» zeigt der Projektleitung die Entscheidungen zur Bestätigung
+// Panorama vervollständigt (B2, 27.11.2026; seit 22.12.2026 «Braucht Sie»): zeigt der Projektleitung die Entscheidungen zur Bestätigung
 // (bestätigt wird über die Funktion des Wissens, nie direkt), dazu Themen, die beschlossenen Entscheidungen und «Neu im
 // Desktop». Ein Teammitglied ohne Projektleitung sieht keine Knöpfe zum Bestätigen.
-test('Panorama: «Für dich» mit Bestätigen für die Projektleitung, Themen, Entscheidungen, Neu im Desktop',async()=>{
+test('Panorama: «Braucht Sie» mit Bestätigen für die Projektleitung, Themen, Entscheidungen, Neu im Desktop',async()=>{
   const {page,errors}=await oeffnen('panorama',undefined,'#cockpitParaTi');
   try{
     const fuer=page.locator('section[aria-labelledby="cockpitParaTi"]');
-    assert.match(await fuer.innerText(),/Für dich[\s\S]*1 zur Bestätigung[\s\S]*Feinsteinzeug 60 × 60 in den Fluren/);
+    assert.match(await fuer.innerText(),/Braucht Sie[\s\S]*1 zur Bestätigung[\s\S]*Feinsteinzeug 60 × 60 in den Fluren/);
     assert.match(await page.locator('section[aria-labelledby="cockpitRegister"]').innerText(),/Keine Teppiche in den Fluren/);
     assert.doesNotMatch(await page.locator('section[aria-labelledby="cockpitRegister"]').innerText(),/Naturstein|Feinsteinzeug/,'nur beschlossene');
     assert.match(await page.locator('section[aria-labelledby="cockpitTopics"]').innerText(),/Noch keine Themen\. Legen Sie eines unter Threads an\./);

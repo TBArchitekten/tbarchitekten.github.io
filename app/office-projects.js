@@ -58,6 +58,7 @@ function projectCard(project,target){
     else{const archiv=document.createElement('a');archiv.href='../kostenberechnung.html#kostenarchiv';archiv.textContent='Kostenarchiv';actions.append(archiv)}
     const people=document.createElement('button');people.type='button';people.textContent='Mitglieder';people.onclick=()=>manageMembers(project);actions.append(people);
     // Nummer und Name ändern (Gari, 25.11.2026): wie die Datenbank erlaubt, Admin oder Projektleitung des Projekts.
+    if(project.status==='aktiv'){const an=document.createElement('a');an.href='../projektbeginn.html?projekt='+encodeURIComponent(project.id);an.textContent='Angaben';actions.append(an)}
     if(role==='admin'||project.projektleiter_id===userId){
       const edit=document.createElement('button');edit.type='button';edit.textContent='Bearbeiten';edit.onclick=()=>editProject(project);actions.append(edit);
     }
@@ -104,6 +105,8 @@ function showPlans(){
     const open=document.createElement('a');open.href='../terminplan.html?template='+encodeURIComponent(template.id);
     open.textContent='Muster ansehen';open.className='office-plan-library-link';
     actions.append(open);
+    const funde=window.TBA_MUSTER_ERKENNTNISSE?.offen?.('terminplan',template.phase)||[];
+    if(funde.length){const f=document.createElement('button');f.type='button';f.textContent=funde.length===1?'1 Erkenntnis':funde.length+' Erkenntnisse';f.onclick=()=>document.getElementById('officeMusterErkenntnisse')?.scrollIntoView({behavior:'smooth',block:'start'});actions.append(f)}
     card.append(number,title,metadata,actions);templateHost.append(card);
   }
   // Der Muster-Planner LPH 3 ist seit 07.12.2026 ein eigenes Werkzeug (Karte «Muster-Planner» unter Werkzeuge).
@@ -173,6 +176,8 @@ async function refresh(){
     projects=pr.data||[];plans=pl.data||[];members=me.data||[];templates=tp.data||[];team=pm.data||[];
     qs('#officeProjectsNew').hidden=false;
     status('');showProjects();showPlans();
+    const erk=window.TBA_MUSTER_ERKENNTNISSE;
+    if(erk)void erk.laden({sb:sb(),ich:userId,admin:role==='admin',projekte:projects,geaendert:showPlans}).then(()=>{showPlans();erk.zeichnen(document.getElementById('officeMusterErkenntnisse'))}).catch(()=>{});
     const plansStatus=document.getElementById('officePlansStatus');if(plansStatus)plansStatus.textContent='';
   }catch(error){status(error?.message||'Projekte nicht erreichbar.');
     const plansStatus=document.getElementById('officePlansStatus');if(plansStatus)plansStatus.textContent=error?.message||'Terminpläne nicht erreichbar.'}
@@ -193,8 +198,29 @@ function bzModule(){
   return bzLaden;
 }
 const istBauzeit=t=>t?.phase==='LPH8'||t?.state?.project?.planArt==='bauzeitenplan';
-// Der Plan der Phase LPH 8 heißt im Office «Bauzeitenplan».
-function phasenText(phase){return phase==='LPH8'?'Bauzeitenplan':String(phase||'')}
+// Der Plan der Phase LPH 8 heißt im Office «Bauzeitenplan», der der Phasen 6 und 7 «Vergabeterminplan» (19.12.2026).
+function phasenText(phase){return phase==='LPH8'?'Bauzeitenplan':phase==='LPH6'?'Vergabeterminplan':window.TBA_OFFICE_CORE?.phasenName?.(phase)||String(phase||'')}
+// Vergabeterminplan (19.12.2026 als Muster; seit 20.12.2026 auch für ein Projekt, Lücke 3 der Systemkarte): er entsteht
+// aus dem Bauzeitenplan des Projekts (vergabe.js, fuerProjekt) als Entwurf; erst «Freigeben» im Terminplan nimmt seine
+// Meilensteine in die Fristen des Teams auf. Ohne Bauzeitenplan kann er nicht angelegt werden.
+const istVergabeMuster=t=>t?.phase==='LPH6'||t?.state?.project?.planArt==='vergabeterminplan';
+const VG_SKRIPT='../vergabe.js?v=2';
+let vgLaden=null;
+function vgModul(){
+  if(window.TBA_VERGABE)return bzModule();
+  if(!vgLaden)vgLaden=bzModule().then(()=>new Promise((ok,nein)=>{
+    const s=document.createElement('script');s.src=VG_SKRIPT;s.onload=ok;s.onerror=()=>nein(Error('Modul fehlt: '+VG_SKRIPT));document.head.append(s);
+  })).catch(e=>{vgLaden=null;throw e});
+  return vgLaden;
+}
+// Die Bauzeitenpläne des Projekts (neuester zuerst), aus denen ein Vergabeterminplan gerechnet werden kann.
+async function vgGrundlagen(project){
+  await vgModul();
+  const {data,error}=await sb().from('office_terminplan_instances').select('id,phase,state,updated_at').eq('project_id',project.id).eq('is_archived',false)
+    .order('updated_at',{ascending:false}).limit(20);
+  if(error)throw Error('Die Terminpläne des Projekts sind nicht erreichbar.');
+  return {plaene:(data||[]).filter(istBauzeit).filter(p=>Array.isArray(p.state?.tasks)&&p.state.tasks.length)};
+}
 async function bzGrundlagen(project){
   await bzModule();
   const B=window.TBA_BAUZEIT,G=window.TBA_GEWERKE;
@@ -222,17 +248,21 @@ function newPlan(project,onCreated=null){
   if(!core||!userId||project.status!=='aktiv'){status('Terminplan-Muster nicht verfügbar.');return}
   const available=templates.filter(x=>x.phase&&x.state);
   if(!available.length){status('Kein aktives Terminplan-Muster vorhanden.');return}
-  const options=available.map(x=>'<option value="'+esc(x.id)+'">'+esc((istBauzeit(x)?'Bauzeitenplan':x.phase)+' · '+(x.title||x.version))+'</option>').join('');
+  const options=available.map(x=>'<option value="'+esc(x.id)+'">'+esc((istBauzeit(x)?'Bauzeitenplan':istVergabeMuster(x)?'Vergabeterminplan LPH 6 und 7':core.phasenName(x.phase))+' · '+(x.title||x.version))+'</option>').join('');
   window.ISABELLA_APP?.openModal?.('Neuer Terminplan',
     '<form id="officeCreatePlanForm" class="form">'+
     '<p class="small">Projekt: '+esc(project.number)+' · '+esc(project.name)+'</p>'+
     '<label>Muster<select name="template" required>'+options+'</select></label>'+
     '<label id="officePlanAnkerOption" hidden>Baubeginn nach Meilenstein (optional)<select name="anker"><option value="">– Datum selbst wählen –</option></select></label>'+
     '<label id="officePlanAnkerLag" hidden>Arbeitstage danach (bei 40 beginnt der Bauzeitenplan mit dem Meilenstein: Vergabe Erd- und Rohbau, Vorbereitung)<input type="number" name="ankerAT" min="0" max="260" step="1" value="40"></label>'+
+    '<label id="officePlanBzWahl" hidden>Aus dem Bauzeitenplan des Projekts<select name="bauzeitenplan"></select></label>'+
     '<label><span id="officePlanStartLabel">Projektstart</span><input type="date" name="start" required value="'+core.todayKey()+'"></label>'+
     // Betriebsferien gleich beim Anlegen (30.11.2026): sonst liefen Vorgänge über die Weihnachtspause, als würde gearbeitet.
     '<label>Weitere arbeitsfreie Tage (optional)<input name="extraDays" autocomplete="off" placeholder="z. B. 24.12.2026–06.01.2027, 07.05.2027"></label>'+
     '<label id="officePlanCommissioningOption"><input type="checkbox" name="fachplanerAlreadyCommissioned"> Erforderliche Fachplaner sind bereits beauftragt (Beauftragungsphase überspringen)</label>'+
+    // LPH 1 und 2 (22.12.2026): das zugesagte Datum der Schlusspräsentation passt die Dauern an.
+    '<label id="officePlanZielOption" hidden>Schlusspräsentation zugesagt am (optional)<input type="date" name="zieltermin"></label>'+
+    '<label id="officePlanModellOption" hidden><input type="checkbox" name="arbeitsmodell"> Arbeitsmodell 1:100 vereinbart</label>'+
     '<label id="officePlanPostIssueOption"><input type="checkbox" name="includePostIssueLPH5"> Optionale Fortschreibung nach erster LPH-5-Ausgabe mitplanen (nur bei bekanntem Ausführungs-/Vergabeablauf)</label>'+
     '<label id="officePlanKostenOption" hidden><input type="checkbox" name="ausKosten" checked> Aus der Kostenberechnung des Projekts zuschneiden (nur Gewerke, die gebaut werden; Größe aus der BGF; laufende Vergaben aus den Kostenvergleichen)</label>'+
     '<p id="officeCreatePlanPreview" class="small" aria-live="polite"></p>'+
@@ -242,7 +272,7 @@ function newPlan(project,onCreated=null){
   const form=document.getElementById('officeCreatePlanForm');
   if(!form)return;
   const preview=document.getElementById('officeCreatePlanPreview');
-  let bz=null,bzFehler='';
+  let bz=null,bzFehler='',vg=null,vgFehler='';
   const gewaehlt=()=>available.find(x=>x.id===form.elements.template.value);
   function updateCommissioningVisibility(){
     const chosen=gewaehlt();
@@ -253,12 +283,20 @@ function newPlan(project,onCreated=null){
       chosen.state.tasks.some(t=>t.planningCondition==='post_issue_optional');
     document.getElementById('officePlanPostIssueOption').hidden=!postIssue;
     if(!postIssue)form.elements.includePostIssueLPH5.checked=false;
-    const bau=istBauzeit(chosen);
-    document.getElementById('officePlanStartLabel').textContent=bau?'Baubeginn':'Projektstart';
+    const lph2=chosen?.phase==='LPH2'&&!!chosen?.state?.project?.zielMeilensteinId;
+    document.getElementById('officePlanZielOption').hidden=!lph2;document.getElementById('officePlanModellOption').hidden=!lph2;
+    if(!lph2){form.elements.zieltermin.value='';form.elements.arbeitsmodell.checked=false}
+    const bau=istBauzeit(chosen),vergabe=istVergabeMuster(chosen);
+    document.getElementById('officePlanStartLabel').textContent=bau?'Baubeginn':vergabe?'Beginn (aus dem Bauzeitenplan gerechnet)':'Projektstart';
+    document.getElementById('officePlanBzWahl').hidden=!vergabe||!(vg?.plaene?.length>1);
     document.getElementById('officePlanKostenOption').hidden=!bau||!bz?.merkmale;
     document.getElementById('officePlanAnkerOption').hidden=!bau||!bz?.anker?.length;
     document.getElementById('officePlanAnkerLag').hidden=!bau||!form.elements.anker.value;
-    document.getElementById('officeCreatePlanHinweis').textContent=bau
+    document.getElementById('officeCreatePlanHinweis').textContent=vergabe
+      ?'Der Plan entsteht aus dem Bauzeitenplan: je Vergabeeinheit liegt der Auftrag so spät wie möglich, mit Puffer vor dem Tag, an dem die Baustelle sie braucht. '+
+        'Vergabeeinheiten, deren Gewerk der Bauzeitenplan nicht hat, entfallen. Er beginnt als Entwurf: erst nach «Freigeben» im Terminplan stehen die Entscheidungen der Bauherrschaft, '+
+        'Versand, Vergabevorschlag und Auftrag in den Fristen des Teams. Bayernweite Feiertage und die Weihnachtspause sind berücksichtigt; alle Termine bleiben bearbeitbar.'
+      :bau
       ?'Der Plan beginnt acht Wochen vor dem Baubeginn mit der Vergabe von Erd- und Rohbau. Entscheidungen der Bauherrschaft, Vergaben und Lieferzeiten liegen so spät wie möglich: ihr Datum ist der späteste Tag. Bayernweite Feiertage und die Weihnachtspause sind berücksichtigt (oben änderbar). Der Plan entsteht als Entwurf: erst nach «Freigeben» stehen seine Meilensteine in den Fristen des Teams und in Pages.'
       :'Auch ein Startdatum in der Vergangenheit ist möglich. Die Mustertermine werden entsprechend verschoben; Fortschritte werden nicht automatisch als erledigt markiert. Bayernweite Feiertage werden berücksichtigt; Betriebsferien, Brückentage und örtliche Feiertage oben eintragen (einzelne Tage oder Zeiträume) oder später im Projektkalender ergänzen. Das Muster bleibt unverändert.';
   }
@@ -284,10 +322,42 @@ function newPlan(project,onCreated=null){
     else delete state.project.ausKostenberechnung;
     return {state,bericht};
   }
+  // Vergabeterminplan aus dem gewählten Bauzeitenplan des Projekts (vergabe.js, fuerProjekt), als Entwurf.
+  const gewaehlterBz=()=>vg?.plaene?.find(p=>p.id===form.elements.bauzeitenplan.value)||vg?.plaene?.[0]||null;
+  function vergabeStand(template){
+    return window.TBA_VERGABE.fuerProjekt({muster:template.state,bauzeitenplan:gewaehlterBz(),core,frei:extraDays().dates,
+      projekt:{number:project.number,name:project.name},version:template.version,heute:core.todayKey()});
+  }
   function updatePlanPreview(){
     updateCommissioningVisibility();
     const chosen=gewaehlt();
     const bau=istBauzeit(chosen);
+    const absenden=form.querySelector('[type="submit"]');
+    if(istVergabeMuster(chosen)){
+      form.elements.start.disabled=true;
+      if(!window.TBA_VERGABE||!vg){preview.textContent=vgFehler||'Lade die Bauzeitenpläne des Projekts …';absenden.disabled=true;return}
+      if(!vg.plaene.length){
+        preview.textContent='Der Vergabeterminplan entsteht aus dem Bauzeitenplan des Projekts. Bitte zuerst einen Bauzeitenplan anlegen (Muster «Bauzeitenplan»).';
+        absenden.disabled=true;return;
+      }
+      const frei=extraDays();
+      if(frei.invalid.length){preview.textContent='Nicht erkannt: '+frei.invalid.join(', ')+'. Bitte als TT.MM.JJJJ oder Zeitraum TT.MM.JJJJ–TT.MM.JJJJ eintragen.';absenden.disabled=true;return}
+      try{
+        const V=window.TBA_VERGABE,{state,bericht}=vergabeStand(chosen);
+        form.elements.start.value=bericht.start;
+        const z=V.uebersicht(state),versand=z.map(x=>x.versand).filter(Boolean).sort(),auftrag=z.map(x=>x.auftrag).filter(Boolean).sort();
+        const hinweise=V.pruefen(state,{heute:core.todayKey()});
+        preview.textContent=bericht.einheiten+(bericht.einheiten===1?' Vergabeeinheit':' Vergabeeinheiten')+' aus dem Bauzeitenplan (Baubeginn '+core.formatDate(bericht.baubeginn)+')'+
+          ' · Beginn '+core.formatDate(bericht.start)+(versand.length?' · erster Versand '+core.formatDate(versand[0]):'')+
+          (auftrag.length?' · letzter Auftrag '+core.formatDate(auftrag[auftrag.length-1]):'')+
+          (bericht.entfallen.length?' · entfallen, weil der Bauzeitenplan das Gewerk nicht hat: '+bericht.entfallen.map(e=>'VE '+e.ve+' '+e.name).join(', '):'')+
+          (hinweise.length?' · '+hinweise.length+(hinweise.length===1?' Hinweis':' Hinweise')+' der Prüfung (im Terminplan unter «Vergabe»)':'')+
+          '. Entsteht als Entwurf; alle Termine bleiben bearbeitbar.';
+        absenden.disabled=false;
+      }catch(e){preview.textContent=e?.message||'Der Vergabeterminplan kann aus diesem Bauzeitenplan nicht gerechnet werden.';absenden.disabled=true}
+      return;
+    }
+    absenden.disabled=false;
     if(bau){const a=ankerDatum();if(a)form.elements.start.value=a.datum;form.elements.start.disabled=!!a}else form.elements.start.disabled=false;
     const start=form.elements.start.value;
     if(!chosen||!/^\d{4}-\d{2}-\d{2}$/.test(start)){
@@ -323,8 +393,16 @@ function newPlan(project,onCreated=null){
         version:chosen.version,today:core.todayKey(),
         fachplanerAlreadyCommissioned:form.elements.fachplanerAlreadyCommissioned.checked,
         includePostIssueLPH5:form.elements.includePostIssueLPH5.checked,
+        zieltermin:form.elements.zieltermin.value||null,arbeitsmodell:form.elements.arbeitsmodell.checked,
         extraNonWorkingDates:frei.dates
       });
+      if(chosen.phase==='LPH2'&&draft.project.zielMeilensteinId){
+        const tag=id=>{const t=draft.tasks.find(x=>x.id===id);return t?core.formatDate(t.start):'–'},z=draft.project.zieltermin;
+        preview.textContent=(z&&!z.erreichbar?'Zum '+core.formatDate(z.datum)+' reicht es nicht: Mit den kürzesten Dauern des Büros ist die Schlusspräsentation frühestens am '+core.formatDate(z.fruehestens)+' möglich. ':'')+
+          'Zwischenpräsentation '+tag('m03')+' · Schlusspräsentation '+tag('m06')+(z?.erreichbar&&z.puffer?' (davor '+z.puffer+(z.puffer===1?' Arbeitstag':' Arbeitstage')+' Puffer)':'')+
+          ' · Freigabe der Vorplanung '+tag('m07')+(frei.dates.length?' · '+frei.dates.length+' arbeitsfreie Tage berücksichtigt':'')+'. Alle Termine bleiben bearbeitbar.';
+        return;
+      }
       preview.textContent=(draft.tasks||[]).length+' Vorgänge und Meilensteine · Voraussichtliches Ende: '+
         core.formatDate(draft.project.end)+(frei.dates.length?' · '+frei.dates.length+(frei.dates.length===1?' weiterer arbeitsfreier Tag':' weitere arbeitsfreie Tage'):'')+
         '. Alle Termine bleiben nach dem Anlegen bearbeitbar.';
@@ -333,6 +411,22 @@ function newPlan(project,onCreated=null){
   // Beim Bauzeitenplan: Kostenberechnung, Gewerke, Kostenvergleiche und Meilensteine laden; Weihnachtspause vorschlagen.
   async function vorbereiten(){
     updatePlanPreview();
+    if(istVergabeMuster(gewaehlt())){
+      if(vg||vgFehler)return;
+      try{
+        vg=await vgGrundlagen(project);
+        if(!form.isConnected)return;
+        const sel=form.elements.bauzeitenplan;
+        for(const p of vg.plaene)sel.add(new Option('Baubeginn '+core.formatDate(String(p.state?.project?.baubeginn||p.state?.project?.start||'').slice(0,10))+
+          ' · geändert am '+core.formatDate(String(p.updated_at||'').slice(0,10))+(p.state?.project?.entwurf?' · Entwurf':''),p.id));
+        if(!form.elements.extraDays.value.trim()&&vg.plaene.length){
+          const y=Number(String(vg.plaene[0].state?.project?.baubeginn||'').slice(0,4))||new Date().getFullYear();
+          form.elements.extraDays.value=window.TBA_BAUZEIT.weihnachtspause(y-2,y+2);
+        }
+      }catch(e){vgFehler=e?.message||'Die Bauzeitenpläne des Projekts sind nicht erreichbar.'}
+      updatePlanPreview();
+      return;
+    }
     if(!istBauzeit(gewaehlt())||bz)return;
     try{
       bz=await bzGrundlagen(project);
@@ -348,36 +442,39 @@ function newPlan(project,onCreated=null){
   }
   form.elements.template.addEventListener('change',()=>void vorbereiten());
   for(const n of ['start','extraDays','ankerAT'])form.elements[n].addEventListener('input',updatePlanPreview);
-  for(const n of ['fachplanerAlreadyCommissioned','includePostIssueLPH5','ausKosten','anker'])form.elements[n].addEventListener('change',updatePlanPreview);
+  for(const n of ['fachplanerAlreadyCommissioned','includePostIssueLPH5','ausKosten','anker','bauzeitenplan','zieltermin','arbeitsmodell'])form.elements[n].addEventListener('change',updatePlanPreview);
   void vorbereiten();
   form.addEventListener('submit',async event=>{
     event.preventDefault();
     const template=gewaehlt();
-    const bau=istBauzeit(template);
+    const bau=istBauzeit(template),vergabe=istVergabeMuster(template);
     const a=bau?ankerDatum():null;
     const start=a?.datum||form.elements.start.value;
     const error=document.getElementById('officeCreatePlanError');
-    if(!template||!/^\d{4}-\d{2}-\d{2}$/.test(start)||!Number.isFinite(core.parseDate(start).getTime())||core.isWeekend(core.parseDate(start))){
+    if(!template||(!vergabe&&(!/^\d{4}-\d{2}-\d{2}$/.test(start)||!Number.isFinite(core.parseDate(start).getTime())||core.isWeekend(core.parseDate(start))))){
       error.textContent='Bitte einen gültigen Werktag und ein Muster wählen.';return;
     }
     if(bau&&!window.TBA_BAUZEIT){error.textContent=bzFehler||'Kostenberechnung und Gewerke werden noch geladen.';return}
+    if(vergabe&&(!window.TBA_VERGABE||!vg?.plaene?.length)){error.textContent=vgFehler||'Der Vergabeterminplan entsteht aus dem Bauzeitenplan: bitte zuerst einen Bauzeitenplan anlegen.';return}
     const frei=extraDays();
     if(frei.invalid.length){error.textContent='Weitere arbeitsfreie Tage nicht erkannt: '+frei.invalid.join(', ')+'.';return}
     const submit=form.querySelector('[type="submit"]');submit.disabled=true;
     try{
       let state;
-      if(bau){state=bauzeitStand(template,start,frei.dates).state;if(a)state.project.anker=a.anker}
+      if(vergabe)state=vergabeStand(template).state;
+      else if(bau){state=bauzeitStand(template,start,frei.dates).state;if(a)state.project.anker=a.anker}
       else state=core.cloneStateForProject(template.state,{
         start,number:project.number,name:project.name,phase:template.phase,
         version:template.version,today:core.todayKey(),
         fachplanerAlreadyCommissioned:form.elements.fachplanerAlreadyCommissioned.checked,
         includePostIssueLPH5:form.elements.includePostIssueLPH5.checked,
+        zieltermin:form.elements.zieltermin.value||null,arbeitsmodell:form.elements.arbeitsmodell.checked,
         extraNonWorkingDates:frei.dates
       });
       const {data, error:saveError}=await sb().from('office_terminplan_instances').insert({
         project_id:project.id,template_id:template.id,template_version:template.version,
         project_number:project.number,project_name:project.name,
-        phase:template.phase,owner_id:userId,state,source:bau&&state.project.ausKostenberechnung?'kostenberechnung':'template'
+        phase:template.phase,owner_id:userId,state,source:vergabe?'bauzeitenplan':bau&&state.project.ausKostenberechnung?'kostenberechnung':'template'
       }).select('id').single();
       if(saveError||!data?.id)throw Error('Terminplan konnte nicht erstellt werden.');
       // Ein Projekt mit Terminplan zeigt ihn in Work (30.11.2026): neue Projekte haben keine Abschnitte, und wer den Plan
@@ -461,41 +558,9 @@ function manageMembers(project,onSaved=null){
     }catch(error){document.getElementById('officeProjectMembersError').textContent=error.message;b.disabled=false}
   };
 }
-function newProject(){
-  window.ISABELLA_APP?.openModal?.('Neues Projekt',
-    '<form id="officeCreateProjectForm" class="form">'+
-    '<label>Projektnummer<input name="number" required maxlength="20" autocomplete="off"></label>'+
-    '<label>Projektname<input name="name" required maxlength="120" autocomplete="off"></label>'+
-    '<p class="small">Mitglieder · gemeinsam, ohne Projektleitungshierarchie</p>'+
-    membersMarkup([userId])+
-    '<p id="officeCreateProjectError" class="small" role="alert"></p>'+
-    '<button type="submit" class="primary">Projekt anlegen</button></form>');
-  const form=document.getElementById('officeCreateProjectForm');if(!form)return;
-  form.onsubmit=async e=>{
-    e.preventDefault();
-    const number=form.elements.number.value.trim(),name=form.elements.name.value.trim();
-    if(!number||!name)return;
-    const chosen=new Set([userId,...[...form.querySelectorAll('input[name="colleague"]:checked')].map(x=>x.value)]);
-    const button=form.querySelector('[type="submit"]');button.disabled=true;
-    const {data,error}=await sb().from('office_projects').insert({
-      number,name,projektleiter_id:null
-    }).select('id').single();
-    if(error){
-      document.getElementById('officeCreateProjectError').textContent=
-        error.code==='23505'?'Diese Projektnummer ist bereits vergeben.':'Projekt konnte nicht angelegt werden: '+error.message;
-      button.disabled=false;return;
-    }
-    try{await saveTeam(data.id,[],[...chosen]);}
-    catch(teamError){
-      // Project remains canonical, and team can be completed via "Mitglieder" later.
-      status('Projekt angelegt, aber Mitglieder müssen nachgetragen werden: '+teamError.message);
-    }
-    window.ISABELLA_APP?.closeModal?.();
-    history.replaceState(null,'','#section=projects&project='+encodeURIComponent(data.id));
-    await refresh();
-    window.ISABELLA_SYNC_PULL_NOW?.();
-  };
-}
+// Ein neues Projekt beginnt mit den Angaben zum Projekt (22.12.2026): eine Seite mit allen Fragen; daraus entstehen Team,
+// Ordner, Terminplan, Karten und Listen zusammen (projektbeginn.html).
+function newProject(){werkzeugOeffnen('../projektbeginn.html')}
 
 qs('#officeProjectsNew').addEventListener('click',newProject);
 qs('#officeProjectsBack').addEventListener('click',()=>{
@@ -514,6 +579,12 @@ document.getElementById('officeToolsPlans')?.addEventListener('click',openPlans)
 // Volle Seitennavigation über muster-planner.html: in der iPhone-App fängt die Tab-Leiste einen reinen #-Wechsel ab und
 // öffnet Work mit dem zuletzt gewählten Projekt statt des Musters.
 document.getElementById('officeToolsMusterPlanner')?.addEventListener('click',()=>{window.location.href='../muster-planner.html'});
+// Muster-Planner LPH 1 und 2 (22.12.2026).
+document.getElementById('officeToolsMusterPlannerLPH2')?.addEventListener('click',()=>{window.location.href='../muster-planner-lph2.html'});
+// Muster-Planner LPH 5 (20.12.2026): dieselbe Ansicht mit der Aufgabenbibliothek der Ausführungsplanung.
+document.getElementById('officeToolsMusterPlannerLPH5')?.addEventListener('click',()=>{window.location.href='../muster-planner-lph5.html'});
+// Muster-Planner LPH 6 und 7 (19.12.2026): dieselbe Ansicht mit der Aufgabenbibliothek der Vergabe.
+document.getElementById('officeToolsMusterPlannerVergabe')?.addEventListener('click',()=>{window.location.href='../muster-planner-lph67.html'});
 // Projektstart: eigene Seite (projektdokumente.html im Wurzelverzeichnis, seit 24.11.2026). Die Bürovorlagen LPH 3
 // als Dokumente des Projekts: Klärungsliste, Entscheidungsliste, Entscheidungsvorlagen. Das Muster mit den fünf
 // Vorlagen zum Herunterladen bleibt projektstart.html («Muster ansehen»).
@@ -524,6 +595,8 @@ document.getElementById('officeToolsKosten')?.addEventListener('click',()=>werkz
 // Kostenvergleich (Gari, 30.11.2026): eigene Seite (kostenvergleich.html im Wurzelverzeichnis): Angebote je Teilleistung
 // mit der Kostenberechnung live, Vergabevorschlag und Preisspiegel. Im Projekt steht er als Reiter in Work.
 document.getElementById('officeToolsKostenvergleich')?.addEventListener('click',()=>werkzeugOeffnen('../kostenvergleich.html'));
+// Leistungsverzeichnis (19.12.2026): eigene Seite (lv.html), Muster-LVs und GAEB.
+document.getElementById('officeToolsLV')?.addEventListener('click',()=>werkzeugOeffnen('../lv.html'));
 // Controlling (Gari, 25.11.2026): eigene Seite (controlling.html im Wurzelverzeichnis): Honorar, Stunden, Zahlungen
 // und Prognose je Projekt; Sätze und Gehälter nur für Admins. Im Projekt steht es als Reiter in Work.
 document.getElementById('officeToolsControlling')?.addEventListener('click',()=>werkzeugOeffnen('../controlling.html'));

@@ -226,8 +226,27 @@ export function kostenvorlageAus(t, { kg = null } = {}) {
 }
 
 const LPH3_ANLEITUNG = 'https://tbarchitekten.github.io/planner-lph3-hilfe.html';
-// Aufgabenbibliothek LPH 3: Abgaben (Buckets) mit ihren Aufgaben, Prüfpunkten und Rollen. Ohne Stundenwerte.
-export function aufgabeAus(t) {
+// Seit 21.12.2026 (Lücke 9 der Systemkarte): auch die Aufgabenbibliotheken LPH 5 und LPH 6 und 7, dieselben Dateien wie im
+// Planner (Kopien, per Test gleich). Ohne Phase die LPH 3 wie bisher; eine Aufgabe findet ihre Bibliothek am Code (L3, L5, L6, L7).
+export const BIBLIOTHEKEN = Object.freeze({
+  LPH2: { titel: 'Aufgabenbibliothek LPH 1 und 2 (Muster-Planner)', anleitung: 'https://tbarchitekten.github.io/planner-lph2-hilfe.html' },
+  LPH3: { titel: 'Aufgabenbibliothek LPH 3 (Muster-Planner)', anleitung: LPH3_ANLEITUNG },
+  LPH5: { titel: 'Aufgabenbibliothek LPH 5 (Muster-Planner)', anleitung: 'https://tbarchitekten.github.io/planner-lph5-hilfe.html' },
+  LPH6: { titel: 'Aufgabenbibliothek LPH 6 und 7 (Vergabe)', anleitung: 'https://tbarchitekten.github.io/vergabe-hilfe.html' }
+});
+// «LPH 5», «5», «lph6», «LPH 6 und 7», «LPH7», «LPH 1 und 2» → Schlüssel der Bibliothek; L7-Codes gehören zur LPH 6 und 7,
+// L1-Codes zur LPH 1 und 2 (seit 22.12.2026).
+export function bibliothekSchluessel(phase = '', code = '') {
+  const c = /^L([123567])\./i.exec(String(code || '').trim());
+  if (c) return c[1] === '7' ? 'LPH6' : c[1] === '1' ? 'LPH2' : 'LPH' + c[1];
+  const p = String(phase || '').toUpperCase().replace(/LPH|PHASE|\s|UND.*$/g, '');
+  if (!p) return 'LPH3';
+  if (p === '7' || p.startsWith('6')) return 'LPH6';
+  if (/^[12]/.test(p)) return 'LPH2';
+  return ['3', '5'].includes(p) ? 'LPH' + p : '';
+}
+// Aufgabenbibliothek: Abgaben oder Schritte (Buckets) mit ihren Aufgaben, Prüfpunkten und Rollen. Ohne Stundenwerte.
+export function aufgabeAus(t, anleitung = LPH3_ANLEITUNG) {
   const checks = Array.isArray(t.checks) ? t.checks : [], codes = Array.isArray(t.checkCodes) ? t.checkCodes : [];
   return ohneLeere({
     id: text(t.id, 40), titel: text(t.title, 300), ergebnis: text(t.result, 1200),
@@ -236,15 +255,15 @@ export function aufgabeAus(t) {
     beteiligte: kappen(t.participants, 300), grundlage: kappen(t.basis, 1200), hoai: kappen(t.hoai, 800),
     bedingung: kappen(t.condition, 800), erledigt_wenn: kappen(t.doneWhen, 1200), erzeugt: kappen(t.produces, 400),
     braucht: kappen(t.requires, 400), schritt: kappen(t.step, 200), labels: kappen(t.labels, 120), termin: kappen(t.schedule, 200),
-    anleitung: t.id ? LPH3_ANLEITUNG + '#' + encodeURIComponent(String(t.id)) : null
+    anleitung: t.id && anleitung ? anleitung + (anleitung === LPH3_ANLEITUNG ? '#' + encodeURIComponent(String(t.id)) : '') : null
   });
 }
-export function abgabeAus(b, { mitAufgaben = false } = {}) {
+export function abgabeAus(b, { mitAufgaben = false, anleitung = LPH3_ANLEITUNG } = {}) {
   const aufgaben = Array.isArray(b.tasks) ? b.tasks : [];
   return ohneLeere({
     code: text(b.code, 40), titel: text(b.title, 300), tor: text(b.gate, 300), art: text(b.kind, 60), empfaenger: text(b.recipient, 200),
     zusammenfassung: text(b.summary, 1200), lieferungen: kappen(b.deliverables, 600), abschluss: kappen(b.closingResults, 600),
-    hinweis: text(b.note, 800), aufgaben: mitAufgaben ? aufgaben.map(aufgabeAus) : aufgaben.length
+    hinweis: text(b.note, 800), aufgaben: mitAufgaben ? aufgaben.map(x => aufgabeAus(x, anleitung)) : aufgaben.length
   });
 }
 
@@ -259,7 +278,10 @@ function bausteinAus(b) {
 }
 
 // extractText(bytes, mime, name) → {text, note}: im Edge-Runtime das PDF-Lesen, in den Tests eine Attrappe; ohne es kein Text.
-export function createMusterTools({ sb, extractText, bibliothek, projektstart }) {
+/** @param {{sb:any, extractText?:any, bibliothek?:any, bibliotheken?:Record<string, any>|null, projektstart?:any}} opts */
+export function createMusterTools({ sb, extractText, bibliothek, bibliotheken = null, projektstart }) {
+  // bibliotheken: {LPH2, LPH3, LPH5, LPH6}; bibliothek allein ist die LPH 3 (wie bis 20.12.2026).
+  const BIB = { LPH3: bibliothek || null, ...(bibliotheken || {}) };
   let schwaerzer = null;
   const ohneProjektLaden = () => (schwaerzer ||= rows(sb.from('office_projects').select(SPALTEN.projekte).limit(5000), 'projekte').then(projektSchwaerzer));
   async function firmenVon(ids) {
@@ -300,6 +322,9 @@ export function createMusterTools({ sb, extractText, bibliothek, projektstart })
       aufgabenbibliothek: bibliothek && Array.isArray(bibliothek.buckets) ? ohneLeere({ phase: text(bibliothek.phase, 20), version: text(bibliothek.version, 20),
         status: text(bibliothek.status, 120), abgaben: bibliothek.buckets.length,
         aufgaben: bibliothek.buckets.reduce((n, b) => n + (Array.isArray(b.tasks) ? b.tasks.length : 0), 0), werkzeug: 'task_library' }) : null,
+      weitere_aufgabenbibliotheken: ['LPH2', 'LPH5', 'LPH6'].filter(k => BIB[k] && Array.isArray(BIB[k].buckets)).map(k => ohneLeere({ phase: k, titel: BIBLIOTHEKEN[k].titel,
+        version: text(BIB[k].version, 20), status: text(BIB[k].status, 120), abgaben: BIB[k].buckets.length,
+        aufgaben: BIB[k].buckets.reduce((n, b) => n + (Array.isArray(b.tasks) ? b.tasks.length : 0), 0), werkzeug: 'task_library (phase «' + k + '»)' })),
       projektstart: projektstart?.listen && projektstart?.texte ? { listen: Object.keys(projektstart.listen).length,
         texte: (projektstart.texte.ARTEN || []).length, werkzeug: 'project_start_templates' } : null,
       oeffentliche_seiten: OEFFENTLICHE_SEITEN
@@ -416,23 +441,27 @@ export function createMusterTools({ sb, extractText, bibliothek, projektstart })
   }
 
   async function taskLibrary(a = {}) {
-    const b = bibliothek;
+    const schluessel = bibliothekSchluessel(a.phase, a.aufgabe);
+    if (!schluessel) throw new ToolError('Aufgabenbibliotheken gibt es für LPH 1 und 2, LPH 3, LPH 5 und LPH 6 und 7 (phase «LPH2», «LPH3», «LPH5» oder «LPH6»).');
+    const b = BIB[schluessel], info = BIBLIOTHEKEN[schluessel];
     if (!b || !Array.isArray(b.buckets)) throw new ToolError('Die Aufgabenbibliothek ist hier gerade nicht verfügbar.');
-    const kopf = ohneLeere({ titel: 'Aufgabenbibliothek LPH 3 (Muster-Planner)', phase: text(b.phase, 20), version: text(b.version, 20),
+    const weitere = Object.keys(BIBLIOTHEKEN).filter(k => k !== schluessel && BIB[k] && Array.isArray(BIB[k].buckets))
+      .map(k => ohneLeere({ phase: k, titel: BIBLIOTHEKEN[k].titel, version: text(BIB[k].version, 20) }));
+    const kopf = ohneLeere({ titel: info.titel, phase: text(b.phase, 20), version: text(b.version, 20),
       status: text(b.status, 120), entwurf: b.draft === true ? true : null, stand: datum(b.updated), grundlage: text(b.reference, 400),
-      hinweis: text(b.warning, 800), anleitung: LPH3_ANLEITUNG });
+      hinweis: text(b.warning, 800), anleitung: info.anleitung, weitere_bibliotheken: weitere });
     const alle = b.buckets.flatMap(k => (Array.isArray(k.tasks) ? k.tasks : []).map(t => [k, t]));
     if (a.aufgabe) {
       const code = String(a.aufgabe).trim().toUpperCase();
       const f = alle.find(([, t]) => String(t.id || '').toUpperCase() === code);
-      if (!f) throw new ToolError('Diese Aufgabe gibt es in der Bibliothek nicht. Kennungen wie «L3.PSV.1»; ohne Angabe kommt die Übersicht.');
-      return { ...kopf, abgabe: abgabeAus({ ...f[0], tasks: [] }), aufgabe: aufgabeAus(f[1]) };
+      if (!f) throw new ToolError('Diese Aufgabe gibt es in der Bibliothek nicht. Kennungen wie «L3.PSV.1» oder «L5.…»; ohne Angabe kommt die Übersicht.');
+      return { ...kopf, abgabe: abgabeAus({ ...f[0], tasks: [] }), aufgabe: aufgabeAus(f[1], info.anleitung) };
     }
     if (a.abgabe) {
       const code = String(a.abgabe).trim().toUpperCase();
       const k = b.buckets.find(x => String(x.code || '').toUpperCase() === code || String(x.id || '').toUpperCase() === code);
       if (!k) throw new ToolError('Diese Abgabe gibt es nicht. Möglich: ' + b.buckets.map(x => x.code).filter(Boolean).join(', ') + '.');
-      return { ...kopf, abgabe: abgabeAus(k, { mitAufgaben: true }) };
+      return { ...kopf, abgabe: abgabeAus(k, { mitAufgaben: true, anleitung: info.anleitung }) };
     }
     if (a.query) {
       const begriffe = fold(a.query).split(/[^a-z0-9]+/).filter(t => t.length > 1).slice(0, 12);

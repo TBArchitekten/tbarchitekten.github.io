@@ -117,7 +117,7 @@ test('Connector: das Werkzeug ist angemeldet, die Anleitung schickt Entscheidung
 test('«Braucht Sie»: Vorschläge aus dem Wissen für die Projektleitung, ansehen in der Liste oder verwerfen',()=>{
   const bandeja=read('app/bandeja.js'),ahora=read('app/ahora.js'),work=read('app/work.js'),index=read('app/index.html');
   assert.match(bandeja,/\.eq\('daten->>herkunft','Projektwissen'\)\.eq\('office_projektdokumente\.art','entscheidungsliste'\)/);
-  assert.match(bandeja,/return offen\(mem\.data,listen\)\.filter\(r=>\{const p=projekte\.get\(r\.project_id\);return !!p&&\(admin\|\|p\.projektleiter_id===uid\)\}\)/);
+  assert.match(bandeja,/return \[\.\.\.fragen,\.\.\.offen\(mem\.data,listen\)\.filter\(r=>\{const p=projekte\.get\(r\.project_id\);return !!p&&\(admin\|\|p\.projektleiter_id===uid\)\}\)/);
   assert.match(bandeja,/update\(\{status:'verworfen'\}\)\.eq\('id',id\)\.eq\('status','offen'\)/);
   assert.match(bandeja,/^\s*listenvorschlagVerwerfen,$/m);
   assert.match(ahora,/if\(r\.art==='listenvorschlag'\)return listenvorschlagKarte\(r\);/);
@@ -129,7 +129,7 @@ test('«Braucht Sie»: Vorschläge aus dem Wissen für die Projektleitung, anseh
   assert.doesNotMatch(karte.replace(/esc\([^)]*\)/g,''),/\+\s*(d|r)\.[a-z_]+/);
   assert.match(work,/function openListe\(key,liste,zeile=''\)\{/);
   assert.match(work,/window\.MINDS_WORK=\{akte:\{card:akteCard,toConfirm:akteToConfirm,decide:saveAkteDecision,toTask:saveAkteTask\},openListe,/);
-  for(const v of ['work.js?v=office88','bandeja.js?v=office4','ahora.js?v=office8'])assert.ok(index.includes('./'+v),v);
+  for(const v of ['work.js?v=office98','bandeja.js?v=office5','ahora.js?v=office9'])assert.ok(index.includes('./'+v),v);
 });
 
 test('Entscheidungsliste: Filter nach Thema (Kern und Seite)',()=>{
@@ -143,8 +143,8 @@ test('Entscheidungsliste: Filter nach Thema (Kern und Seite)',()=>{
   assert.match(pd,/\(art==='entscheidungsliste'\?themaWahl\(alle\):''\)\+/);
   assert.match(pd,/if\(el\.matches\('\[data-act="thema"\]'\)\)\{ui\.thema=el\.value;renderListe\(\);return\}/);
   assert.match(pd,/let sicht=K\.filtere\(art,alle,\{filter:ui\.filter,disziplin:ui\.disziplin,thema:ui\.thema,suche:ui\.suche\}\);/);
-  assert.match(html,/projektdokumente-kern\.js\?v=office7/);
-  assert.match(html,/projektdokumente\.js\?v=office31/);
+  assert.match(html,/projektdokumente-kern\.js\?v=office12/);
+  assert.match(html,/projektdokumente\.js\?v=office40/);
 });
 
 test('Abnahme in der isolierten Datenbank: erwartetes Ergebnis und Schritt in CI',()=>{

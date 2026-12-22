@@ -1,0 +1,76 @@
+/* TBA Office · Angaben zum Projekt und Projektbeginn (22.12.2026). Rahmen, Knöpfe und Felder aus produktbibliothek.css,
+   Farben nur aus shared/minds-design-tokens.css. Eine Karte je Frage; rechts, was daraus entsteht. */
+.pa .pb-wrap{max-width:1180px}
+.pa-spalten{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:28px;align-items:start}
+.pa-fragen{display:grid;gap:14px;min-width:0}
+.pa-karte{background:var(--m-paper);border:1px solid var(--m-border);border-radius:17px;padding:20px 22px;display:grid;gap:14px;min-width:0;scroll-margin-top:20px}
+.pa-karte>header{display:flex;gap:12px;align-items:baseline;justify-content:space-between}
+.pa-karte h2{font-size:17px;line-height:1.35;letter-spacing:-.012em;font-weight:650;margin:0}
+.pa-hilfe{margin:-8px 0 0;font-size:13.5px;line-height:1.5;color:var(--m-ink-soft);max-width:62ch}
+.pa-felder{display:flex;flex-wrap:wrap;gap:12px 14px;align-items:flex-end}
+.pa-feld{display:grid;gap:5px;font-size:12.5px;font-weight:560;color:var(--m-ink-soft);min-width:0;flex:1 1 200px}
+.pa-feld.schmal{flex:0 1 178px}.pa-feld.breit{flex:1 1 100%}
+.pa-feld input,.pa-feld select,.pa-feld textarea{width:100%;min-width:0;min-height:44px;padding:0 12px;border:1px solid var(--m-field);border-radius:10px;background:var(--m-paper);font-size:15px;font-weight:400;color:var(--m-ink)}
+.pa-feld textarea{padding:11px 12px;min-height:88px;line-height:1.5;resize:vertical}
+.pa-feld input::placeholder,.pa-feld textarea::placeholder{color:var(--m-ink-faint);opacity:.75}
+.pa-feld input:focus,.pa-feld select:focus,.pa-feld textarea:focus{outline:2px solid var(--m-blue-line);border-color:var(--m-blue)}
+.pa-feld.falsch input{border-color:var(--m-error)}.pa-feld small{font-weight:400;color:var(--m-error)}
+.pa-gruppe{display:grid;gap:7px;flex:1 1 100%;min-width:0}
+.pa-gruppe>span{font-size:12.5px;font-weight:560;color:var(--m-ink-soft)}
+.pa-wahl{display:flex;flex-wrap:wrap;gap:8px}
+.pa-wahl button{min-height:40px;padding:0 14px;border:1px solid var(--m-field);border-radius:999px;background:var(--m-paper);font-size:14px;cursor:pointer;color:var(--m-ink)}
+.pa-wahl button:hover{background:var(--m-blue-soft)}
+.pa-wahl button[aria-pressed="true"]{background:var(--m-blue-soft);border-color:var(--m-blue);color:var(--m-information);font-weight:600}
+.pa-haken{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.45;cursor:pointer;flex:1 1 100%}
+.pa-haken input{width:18px;height:18px;margin:1px 0 0;flex:none}
+.pa-fuss{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;font-size:13px;color:var(--m-ink-soft)}
+.pa-fuss:empty{display:none}.pa-fuss .pa-haken{flex:0 0 auto;font-size:13px}
+.pa-fuss button,.pa-link{border:0;background:none;padding:0;font:inherit;color:var(--m-link);cursor:pointer;text-align:left}
+.pa-fuss button:hover,.pa-link:hover{text-decoration:underline}
+.pa-folgt{margin:0;font-size:14.5px;line-height:1.5}
+.pa-stand{flex:none;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--m-attention-soft);color:var(--m-attention);white-space:nowrap}
+.pa-stand.belegt{background:var(--m-success-soft);color:var(--m-success)}
+.pa-stand.offen{background:var(--m-fill);color:var(--m-ink-soft)}
+.pa-stand[hidden]{display:none}
+.pa-tafel{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px 18px;width:100%}
+.pa-tafel label{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px}
+.pa-tafel select{min-height:40px;padding:0 8px;border:1px solid var(--m-field);border-radius:10px;background:var(--m-paper);font-size:14px;max-width:130px}
+.pa-ablage{border:1px dashed var(--m-border-strong);border-radius:14px;padding:18px;display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;font-size:14px;color:var(--m-ink-soft)}
+.pa-ablage.ueber{border-color:var(--m-blue);background:var(--m-blue-soft)}
+.pa-dateien{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.pa-dateien li{display:grid;grid-template-columns:minmax(0,1fr) 210px 36px;gap:10px;align-items:center;font-size:14px;padding:4px 0;border-top:1px solid var(--m-border-soft)}
+.pa-dateien li:first-child{border-top:0}.pa-dateien span{overflow-wrap:anywhere}
+.pa-dateien select{min-height:38px;padding:0 8px;border:1px solid var(--m-field);border-radius:10px;background:var(--m-paper);font-size:13.5px;min-width:0}
+.pa-dateien button{border:0;background:none;color:var(--m-ink-soft);font-size:18px;min-height:36px;cursor:pointer;border-radius:8px}.pa-dateien button:hover{background:var(--m-fill)}
+.pa-personen{display:flex;flex-wrap:wrap;gap:8px}
+.pa-personen label{display:inline-flex;gap:8px;align-items:center;min-height:40px;padding:0 14px;border:1px solid var(--m-field);border-radius:999px;font-size:14px;cursor:pointer;background:var(--m-paper)}
+.pa-personen label:has(input:checked){background:var(--m-blue-soft);border-color:var(--m-blue);color:var(--m-information);font-weight:600}
+.pa-personen input{margin:0;width:16px;height:16px}
+/* Rechts: was daraus entsteht */
+.pa-ergebnis{position:sticky;top:20px;background:var(--m-paper);border:1px solid var(--m-border);border-radius:17px;padding:20px;display:grid;gap:16px;max-height:calc(100vh - 40px);overflow:auto}
+.pa-ergebnis h2{font-size:15px;margin:0;font-weight:650}
+.pa-teil{display:grid;gap:5px;font-size:13.5px;line-height:1.5}
+.pa-teil b{font-size:13.5px;font-weight:620}.pa-teil p{margin:0;color:var(--m-ink-soft)}
+.pa-teil p.warn{color:var(--m-attention)}
+.pa-ms{list-style:none;margin:2px 0 0;padding:0;display:grid;gap:3px}
+.pa-ms li{display:grid;grid-template-columns:74px minmax(0,1fr);gap:8px;color:var(--m-ink-soft);font-size:13px;line-height:1.42}
+.pa-ms time{font-variant-numeric:tabular-nums;color:var(--m-ink)}
+.pa-ms li.ziel{color:var(--m-ink);font-weight:620}
+.pa-ergebnis .btn-primary{width:100%}
+.pa-schritte{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.pa-schritte li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:8px;font-size:14px;line-height:1.45}
+.pa-schritte small{display:block;color:var(--m-ink-soft);font-size:13px}
+.pa-zeichen{width:18px;height:18px;border-radius:50%;margin-top:1px;display:grid;place-items:center;font-size:11px;font-weight:700;background:var(--m-fill);color:var(--m-ink-soft)}
+.fertig .pa-zeichen,.da .pa-zeichen{background:var(--m-success-soft);color:var(--m-success)}
+.fehler .pa-zeichen{background:var(--m-error-soft);color:var(--m-error)}.fehler small{color:var(--m-error)}
+.pa-fertig{max-width:680px;display:grid;gap:22px}
+.pa-notiz{color:var(--m-success)}.pa-notiz.warn{color:var(--m-error)}
+@media (max-width:900px){
+  .pa-spalten{grid-template-columns:minmax(0,1fr);gap:14px}
+  .pa-ergebnis{position:static;max-height:none}
+}
+@media (max-width:520px){
+  .pa-karte{padding:18px 16px}
+  .pa-dateien li{grid-template-columns:minmax(0,1fr) 36px}.pa-dateien select{grid-column:1/2;grid-row:2}
+  .pa-feld.schmal{flex:1 1 130px}
+}

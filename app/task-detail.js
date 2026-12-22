@@ -136,9 +136,13 @@ function render(ctx){
       (officeInfo.applicability?'<div class="minds-task-office-applicability">Anwendbarkeit: '+E(officeInfo.applicability)+'</div>':'')+
       // Karten der Aufgabenbibliothek LPH 3: Erklärung jedes Prüfpunkts in der Anleitung (01.12.2026).
       (/^L3\.[A-Z0-9]{2,3}\.[A-Z0-9]{1,3}$/.test(officeInfo.task_code||'')?'<a class="minds-task-office-help" href="../planner-lph3-hilfe.html#'+E(officeInfo.task_code)+'" target="_blank" rel="noopener">Anleitung zu dieser Karte ›</a>':'')+
+      // Ebenso die Karten der Aufgabenbibliothek LPH 5 (20.12.2026).
+      (/^L5\.[A-Z0-9]{2,3}\.[A-Z0-9]{1,3}$/.test(officeInfo.task_code||'')?'<a class="minds-task-office-help" href="../planner-lph5-hilfe.html#'+E(officeInfo.task_code)+'" target="_blank" rel="noopener">Anleitung zu dieser Karte ›</a>':'')+
+      // Ebenso die Karten der LPH 1 und 2 (22.12.2026).
+      (/^L[12]\.[A-Z0-9]{2,3}\.[A-Z0-9]{1,3}$/.test(officeInfo.task_code||'')?'<a class="minds-task-office-help" href="../planner-lph2-hilfe.html#'+E(officeInfo.task_code)+'" target="_blank" rel="noopener">Anleitung zu dieser Karte ›</a>':'')+
       codeVerweise(t,officeInfo,checklist)+
     '</div>':'')+
-    '<div class="minds-task-section"><div class="minds-task-section-head"><strong>Checklist</strong><span>'+checklist.filter(c=>c.done).length+'/'+checklist.length+'</span></div>'+
+    '<div class="minds-task-section"><div class="minds-task-section-head"><strong>Checklist</strong><span>'+checklist.filter(c=>c.done).length+'/'+checklist.length+(checklist.some(c=>c.nicht_gemacht&&!c.done)?' · '+checklist.filter(c=>c.nicht_gemacht&&!c.done).length+' nicht gemacht':'')+'</span></div>'+
     '<div id="taskDetailChecks">'+checks+'</div><button type="button" class="minds-task-inline-add" id="taskDetailAddCheck">＋ Schritt hinzufügen</button></div>'+
     '<div class="minds-task-section"><div class="minds-task-section-head"><strong>Anhänge</strong>'+
     '<button type="button" class="minds-task-inline-add" id="taskDetailAddFile">＋ Datei hinzufügen</button></div>'+
@@ -175,23 +179,36 @@ const GRIP='<svg width="10" height="16" viewBox="0 0 10 16" aria-hidden="true"><
   '<circle cx="7.5" cy="8" r="1.3"/><circle cx="2.5" cy="13" r="1.3"/><circle cx="7.5" cy="13" r="1.3"/></g></svg>';
 // Codes in der Karte (Gari, 06.12.2026: «¿ponemos el link en las tarjetas?»): jeder Code, der in Titel, Ergebnis,
 // Einordnung, Notizen oder Checkliste vorkommt (z. B. «Aufbauvorgaben (L3.BTK.1)»), mit seiner Bedeutung und dem Link
-// auf die Erklärung; dazu die Tabelle «Alle Codes». Bedeutung und Anker aus shared/codes-lph3.js (aus der Bibliothek).
+// auf die Erklärung; dazu die Tabelle «Alle Codes». Bedeutung und Anker aus shared/codes-lph3.js, shared/codes-lph5.js
+// (20.12.2026) und shared/codes-lph2.js (22.12.2026, L1 und L2), alle aus ihrer Bibliothek gebaut. «Alle Codes» führt in die Anleitung der Karte selbst.
+const CODE_BIBLIOTHEKEN=[
+  {vorsatz:'L1.',modul:()=>window.TBA_LPH2_CODES,seite:'planner-lph2-hilfe.html',
+    alle:'<a class="minds-task-office-help" href="../planner-lph2-hilfe.html#alle-codes" target="_blank" rel="noopener">Alle Codes erklärt ›</a>'},
+  {vorsatz:'L3.',modul:()=>window.TBA_LPH3_CODES,seite:'planner-lph3-hilfe.html',
+    alle:'<a class="minds-task-office-help" href="../planner-lph3-hilfe.html#alle-codes" target="_blank" rel="noopener">Alle Codes erklärt ›</a>'},
+  {vorsatz:'L5.',modul:()=>window.TBA_LPH5_CODES,seite:'planner-lph5-hilfe.html',
+    alle:'<a class="minds-task-office-help" href="../planner-lph5-hilfe.html#alle-codes" target="_blank" rel="noopener">Alle Codes erklärt ›</a>'}];
 function codeVerweise(t,officeInfo,checklist){
-  const C=window.TBA_LPH3_CODES;if(!C)return '';
+  const libs=CODE_BIBLIOTHEKEN.map(b=>({...b,C:b.modul()})).filter(b=>b.C);if(!libs.length)return '';
   const eigen=String(officeInfo.task_code||'');
-  const codes=C.finde([t.title,officeInfo.work_result,officeInfo.professional_context,officeInfo.applicability,t.notes,
-    ...checklist.map(c=>c.text)].join('\n')).filter(c=>c!==eigen);
-  if(!codes.length&&!/^L3\./.test(eigen))return '';
-  return '<div class="minds-task-office-codes">'+(codes.length?'<strong>Codes in dieser Karte</strong><ul>'+codes.map(c=>
-    '<li><a href="../planner-lph3-hilfe.html#'+E(C.anker(c))+'" target="_blank" rel="noopener">'+E(c)+'</a><span>'+E(C.bedeutung(c))+'</span></li>').join('')+'</ul>':'')+
-    '<a class="minds-task-office-help" href="../planner-lph3-hilfe.html#alle-codes" target="_blank" rel="noopener">Alle Codes erklärt ›</a></div>';
+  const text=[t.title,officeInfo.work_result,officeInfo.professional_context,officeInfo.applicability,t.notes,
+    ...checklist.map(c=>c.text)].join('\n');
+  const codes=libs.flatMap(b=>b.C.finde(text).filter(c=>c!==eigen).map(c=>({c,b})));
+  const heim=libs.find(b=>(eigen.startsWith('L2.')?'L1.':eigen).startsWith(b.vorsatz))||codes[0]?.b;
+  if(!heim)return '';
+  return '<div class="minds-task-office-codes">'+(codes.length?'<strong>Codes in dieser Karte</strong><ul>'+codes.map(({c,b})=>
+    '<li><a href="../'+b.seite+'#'+E(b.C.anker(c))+'" target="_blank" rel="noopener">'+E(c)+'</a><span>'+E(b.C.bedeutung(c))+'</span></li>').join('')+'</ul>':'')+
+    heim.alle+'</div>';
 }
+// «nicht gemacht» (22.12.2026): eine Karte darf schließen, obwohl ein Prüfpunkt offen blieb; dann steht das beim Punkt.
 function checkRow(c){
-  return '<div class="minds-task-check-row" data-task-check-id="'+E(c.id||uid())+'">'+
+  const offen=!!c.nicht_gemacht&&!c.done;
+  return '<div class="minds-task-check-row'+(offen?' is-nicht-gemacht':'')+'" data-task-check-id="'+E(c.id||uid())+'"'+(offen?' data-task-check-offen':'')+'>'+
     '<button type="button" class="minds-task-check-grip" data-task-check-grip title="Ziehen zum Verschieben" '+
     'aria-label="Schritt verschieben (Alt und Pfeil nach oben oder unten)">'+GRIP+'</button>'+
     '<input type="checkbox" data-task-check-done aria-label="Schritt erledigt" '+(c.done?'checked':'')+'>'+
     '<textarea data-task-check-text rows="1" aria-label="Schritt" placeholder="Schritt hinzufügen …">'+E(c.text||'')+'</textarea>'+
+    (offen?'<span class="minds-task-check-offen">nicht gemacht</span>':'')+
     '<button type="button" data-task-check-remove title="Schritt entfernen">×</button></div>';
 }
 function fitCheck(node){if(!node)return;node.style.height='auto';node.style.height=node.scrollHeight+'px'}
@@ -293,10 +310,15 @@ function bind(ctx){
     return ()=>({metadata:{...(ctx.task?.metadata||{}),
       planning:{...(ctx.task?.metadata?.planning||{}),estimated_minutes:n}}});
   });
-  field('#taskDetailWorkStatus',value=>({work_status:value,completed_at:value==='completed'?(ctx.task?.completed_at||new Date().toISOString()):null}));
+  field('#taskDetailWorkStatus',value=>{
+    if(value==='completed'&&!ctx.task?.completed_at&&offenePunkte(ctx).length){schliessenFragen(ctx);$('#taskDetailWorkStatus').value=ctx.task?.work_status||'not_started';return null}
+    return {work_status:value,completed_at:value==='completed'?(ctx.task?.completed_at||new Date().toISOString()):null}});
   field('#taskDetailProject',value=>{void changeProject(ctx,value||null);return null});
-  $('#taskDetailComplete').onclick=()=>void update(ctx,{completed_at:ctx.task?.completed_at?null:new Date().toISOString(),
-    work_status:ctx.task?.completed_at?'not_started':'completed'},true);
+  $('#taskDetailComplete').onclick=()=>{
+    if(ctx.task&&!ctx.task.completed_at&&offenePunkte(ctx).length){schliessenFragen(ctx);return}
+    void update(ctx,{completed_at:ctx.task?.completed_at?null:new Date().toISOString(),
+      work_status:ctx.task?.completed_at?'not_started':'completed'},true);
+  };
   $('#taskDetailMore').onclick=()=>$('#taskDetailMenu').classList.toggle('hidden');
   $$('[data-task-action]').forEach(b=>b.onclick=()=>void doAction(ctx,b.dataset.taskAction));
   $('#taskDetailReload').onclick=()=>void open(ctx.task?{taskId:ctx.task.id}:ctx.opts);
@@ -342,10 +364,23 @@ function bind(ctx){
 function collectChecks(){
   return $$('#taskDetailChecks [data-task-check-id]').map(row=>({
     id:row.dataset.taskCheckId,text:(row.querySelector('[data-task-check-text]')?.value||'').replace(/\s+/g,' ').trim(),
-    done:!!row.querySelector('[data-task-check-done]')?.checked
+    done:!!row.querySelector('[data-task-check-done]')?.checked,
+    ...(row.hasAttribute('data-task-check-offen')&&!row.querySelector('[data-task-check-done]')?.checked?{nicht_gemacht:true}:{})
   })).filter(c=>c.text);
 }
 function updateChecks(ctx){return update(ctx,{checklist:collectChecks()})}
+// Offene Prüfpunkte einer Karte aus der Bibliothek des Büros; andere Aufgaben schließen wie immer, ohne Rückfrage.
+function offenePunkte(ctx){return ctx.task?.metadata?.office_planner?.library?collectChecks().filter(c=>!c.done&&!c.nicht_gemacht):[]}
+function schliessenFragen(ctx){
+  $('#taskDetailOffen')?.remove();
+  const n=offenePunkte(ctx).length,box=document.createElement('div');box.id='taskDetailOffen';box.className='minds-task-offen';box.setAttribute('role','group');
+  box.innerHTML='<p>'+(n===1?'Ein Prüfpunkt ist':n+' Prüfpunkte sind')+' noch offen. Beim Schließen steht dort «nicht gemacht».</p>'+
+    '<button type="button" id="taskDetailTrotzdem">Karte schließen</button><button type="button" id="taskDetailNochNicht">Noch nicht</button>';
+  $('.minds-task-detail-top').after(box);$('#taskDetailTrotzdem').focus();
+  $('#taskDetailNochNicht').onclick=()=>box.remove();
+  $('#taskDetailTrotzdem').onclick=()=>void update(ctx,{completed_at:new Date().toISOString(),work_status:'completed',
+    checklist:collectChecks().map(c=>c.done||c.nicht_gemacht?c:{...c,nicht_gemacht:true})},true);
+}
 async function perform(ctx,patch,rerender=false){
   if(ctx.blocked||ctx.ticket!==generation)return;
   if(!ctx.task){status('Bitte die Aufgabe zuerst anlegen.',true);return}

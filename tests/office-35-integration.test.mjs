@@ -33,7 +33,7 @@ test('Project manager is in Window shell; Terminplan is always Terra when availa
  // Die Startseite ist nur noch die Anmeldung: Werkzeuge und Muster-Terminpläne öffnen in der App (27.11.2026).
  assert.match(root,/if\(\['plans','tools','kinutzung','systemstatus'\]\.includes\(r\.view\)\)return '\.\/app\/#section='\+r\.view;/);
  assert.match(projects,/from\('office_projects'\)/);
- assert.match(projects,/projektleiter_id:null/);
+ assert.match(read('projektbeginn-einrichten.js'),/projektleiter_id:leitung\|\|null/); // seit 22.12.2026 legt der Projektbeginn das Projekt an
  assert.match(projects,/office_project_members/);
  assert.match(edge,/normalizePlanAttachments\(input\.attachments\)/);
  assert.match(edge,/attachments\.parts/);

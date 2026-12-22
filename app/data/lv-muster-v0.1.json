@@ -1,0 +1,1188 @@
+{
+ "id": "tba-lv-muster",
+ "version": "0.1",
+ "stand": "2026-12-19",
+ "hinweis": "Eigene, herstellerneutrale Texte des Büros für die Muster-Villa (750 m² BGF). Mengen und Einheitspreise sind erfundene Richtwerte des Musters, kein Angebot.",
+ "projektangaben": {
+  "bauvorhaben": "Neubau einer Villa (Muster), rund 750 m² BGF",
+  "bauherrschaft": {
+   "name": "Bauherrschaft Muster-Villa",
+   "strasse": "Beispielweg 2",
+   "plz": "00000",
+   "ort": "Musterstadt"
+  },
+  "verfahren": "Angebotsanfrage bei ausgewählten Firmen (privater Auftraggeber)"
+ },
+ "vergabeplan": [
+  {
+   "ve": "01",
+   "titel": "Abbruch und Rückbau",
+   "gewerke": [
+    "AR"
+   ],
+   "lvBeginn": "2027-04-13",
+   "freigabe": "2027-04-26",
+   "versand": "2027-04-27",
+   "angebotsabgabe": "2027-05-12",
+   "pruefungBis": "2027-05-18",
+   "vorschlag": "2027-05-18",
+   "vergabeentscheidung": "2027-05-21",
+   "auftrag": "2027-05-21",
+   "bedarf": "2027-05-31",
+   "bindefristKT": 9,
+   "ausfuehrungVon": "2027-06-07",
+   "ausfuehrungBis": "2027-07-05",
+   "entscheidungen": []
+  },
+  {
+   "ve": "02",
+   "titel": "Erd-, Rohbau- und Abdichtungsarbeiten",
+   "gewerke": [
+    "BM",
+    "ER",
+    "AB"
+   ],
+   "lvBeginn": "2027-02-01",
+   "freigabe": "2027-03-12",
+   "versand": "2027-03-15",
+   "angebotsabgabe": "2027-04-14",
+   "pruefungBis": "2027-04-28",
+   "vorschlag": "2027-04-28",
+   "vergabeentscheidung": "2027-05-05",
+   "auftrag": "2027-05-05",
+   "bedarf": "2027-05-21",
+   "bindefristKT": 21,
+   "ausfuehrungVon": "2027-07-06",
+   "ausfuehrungBis": "2028-03-13",
+   "entscheidungen": []
+  },
+  {
+   "ve": "03",
+   "titel": "Stahlbau",
+   "gewerke": [
+    "SB"
+   ],
+   "lvBeginn": "2027-06-15",
+   "freigabe": "2027-07-08",
+   "versand": "2027-07-09",
+   "angebotsabgabe": "2027-07-30",
+   "pruefungBis": "2027-08-06",
+   "vorschlag": "2027-08-06",
+   "vergabeentscheidung": "2027-08-13",
+   "auftrag": "2027-08-13",
+   "bedarf": "2027-08-20",
+   "bindefristKT": 14,
+   "ausfuehrungVon": "2027-10-04",
+   "ausfuehrungBis": "2027-10-12",
+   "entscheidungen": []
+  },
+  {
+   "ve": "04",
+   "titel": "Dachabdichtung und Spenglerarbeiten",
+   "gewerke": [
+    "DAB",
+    "SP"
+   ],
+   "lvBeginn": "2027-09-28",
+   "freigabe": "2027-10-21",
+   "versand": "2027-10-22",
+   "angebotsabgabe": "2027-11-15",
+   "pruefungBis": "2027-11-22",
+   "vorschlag": "2027-11-22",
+   "vergabeentscheidung": "2027-11-29",
+   "auftrag": "2027-11-29",
+   "bedarf": "2027-12-06",
+   "bindefristKT": 14,
+   "ausfuehrungVon": "2027-12-13",
+   "ausfuehrungBis": "2028-01-17",
+   "entscheidungen": []
+  },
+  {
+   "ve": "05",
+   "titel": "Fenster und Außentüren",
+   "gewerke": [
+    "FE"
+   ],
+   "lvBeginn": "2027-07-05",
+   "freigabe": "2027-08-06",
+   "versand": "2027-08-09",
+   "angebotsabgabe": "2027-08-30",
+   "pruefungBis": "2027-09-09",
+   "vorschlag": "2027-09-09",
+   "vergabeentscheidung": "2027-09-16",
+   "auftrag": "2027-09-16",
+   "bedarf": "2027-09-30",
+   "bindefristKT": 17,
+   "ausfuehrungVon": "2027-12-13",
+   "ausfuehrungBis": "2028-01-13",
+   "entscheidungen": [
+    {
+     "name": "Entscheidung Bauherrschaft: Fenster (Profil, Farbe, Glas, Sonnenschutz)",
+     "datum": "2027-07-23"
+    }
+   ]
+  },
+  {
+   "ve": "06",
+   "titel": "Sonnenschutz",
+   "gewerke": [
+    "SS"
+   ],
+   "lvBeginn": "2027-10-25",
+   "freigabe": "2027-11-18",
+   "versand": "2027-11-19",
+   "angebotsabgabe": "2027-12-10",
+   "pruefungBis": "2027-12-17",
+   "vorschlag": "2027-12-17",
+   "vergabeentscheidung": "2028-01-07",
+   "auftrag": "2028-01-07",
+   "bedarf": "2028-01-14",
+   "bindefristKT": 28,
+   "ausfuehrungVon": "2028-02-28",
+   "ausfuehrungBis": "2028-03-07",
+   "entscheidungen": []
+  },
+  {
+   "ve": "07",
+   "titel": "Fassadenbekleidung",
+   "gewerke": [
+    "FA"
+   ],
+   "lvBeginn": "2027-08-12",
+   "freigabe": "2027-09-15",
+   "versand": "2027-09-16",
+   "angebotsabgabe": "2027-10-07",
+   "pruefungBis": "2027-10-19",
+   "vorschlag": "2027-10-19",
+   "vergabeentscheidung": "2027-10-26",
+   "auftrag": "2027-10-26",
+   "bedarf": "2027-11-10",
+   "bindefristKT": 19,
+   "ausfuehrungVon": "2028-01-20",
+   "ausfuehrungBis": "2028-02-25",
+   "entscheidungen": [
+    {
+     "name": "Entscheidung Bauherrschaft: Fassadenbekleidung (Material, Farbe, Musterfläche)",
+     "datum": "2027-09-01"
+    }
+   ]
+  },
+  {
+   "ve": "08",
+   "titel": "Putz und Stuck",
+   "gewerke": [
+    "PU"
+   ],
+   "lvBeginn": "2027-10-22",
+   "freigabe": "2027-11-17",
+   "versand": "2027-11-18",
+   "angebotsabgabe": "2027-12-09",
+   "pruefungBis": "2027-12-16",
+   "vorschlag": "2027-12-16",
+   "vergabeentscheidung": "2027-12-23",
+   "auftrag": "2027-12-23",
+   "bedarf": "2028-01-13",
+   "bindefristKT": 14,
+   "ausfuehrungVon": "2028-01-20",
+   "ausfuehrungBis": "2028-03-30",
+   "entscheidungen": [
+    {
+     "name": "Entscheidung Bauherrschaft: Putz (Struktur, Farbe, Musterfläche)",
+     "datum": "2027-11-05"
+    }
+   ]
+  },
+  {
+   "ve": "09",
+   "titel": "Heizung, Lüftung, Sanitär",
+   "gewerke": [
+    "HLS"
+   ],
+   "lvBeginn": "2027-09-22",
+   "freigabe": "2027-10-29",
+   "versand": "2027-11-02",
+   "angebotsabgabe": "2027-11-23",
+   "pruefungBis": "2027-12-03",
+   "vorschlag": "2027-12-03",
+   "vergabeentscheidung": "2027-12-10",
+   "auftrag": "2027-12-10",
+   "bedarf": "2028-01-07",
+   "bindefristKT": 17,
+   "ausfuehrungVon": "2028-01-14",
+   "ausfuehrungBis": "2028-08-31",
+   "entscheidungen": [
+    {
+     "name": "Entscheidung Bauherrschaft: Sanitärobjekte, Armaturen und Heizflächen (vor der Rohinstallation)",
+     "datum": "2027-10-15"
+    }
+   ]
+  },
+  {
+   "ve": "10",
+   "titel": "Elektro und Medientechnik",
+   "gewerke": [
+    "ELT",
+    "MM"
+   ],
+   "lvBeginn": "2027-09-22",
+   "freigabe": "2027-10-29",
+   "versand": "2027-11-02",
+   "angebotsabgabe": "2027-11-23",
+   "pruefungBis": "2027-12-03",
+   "vorschlag": "2027-12-03",
+   "vergabeentscheidung": "2027-12-10",
+   "auftrag": "2027-12-10",
+   "bedarf": "2028-01-07",
+   "bindefristKT": 17,
+   "ausfuehrungVon": "2028-01-14",
+   "ausfuehrungBis": "2028-08-24",
+   "entscheidungen": [
+    {
+     "name": "Entscheidung Bauherrschaft: Schalterprogramm, Leuchten und Gebäudetechnik (vor der Rohinstallation)",
+     "datum": "2027-10-15"
+    }
+   ]
+  },
+  {
+   "ve": "11",
+   "titel": "Aufzug",
+   "gewerke": [
+    "AZ"
+   ],
+   "lvBeginn": "2027-07-16",
+   "freigabe": "2027-08-10",
+   "versand": "2027-08-11",
+   "angebotsabgabe": "2027-09-01",
+   "pruefungBis": "2027-09-08",
+   "vorschlag": "2027-09-08",
+   "vergabeentscheidung": "2027-09-15",
+   "auftrag": "2027-09-15",
+   "bedarf": "2027-09-22",
+   "bindefristKT": 14,
+   "ausfuehrungVon": "2028-01-14",
+   "ausfuehrungBis": "2028-02-03",
+   "entscheidungen": [
+    {
+     "name": "Entscheidung Bauherrschaft: Aufzug (Kabine, Türen, Ausstattung)",
+     "datum": "2027-07-29"
+    }
+   ]
+  },
+  {
+   "ve": "12",
+   "titel": "Trockenbau, Estrich und Maler",
+   "gewerke": [
+    "TB",
+    "ES",
+    "MA"
+   ],
+   "lvBeginn": "2027-09-27",
+   "freigabe": "2027-10-29",
+   "versand": "2027-11-02",
+   "angebotsabgabe": "2027-11-23",
+   "pruefungBis": "2027-12-03",
+   "vorschlag": "2027-12-03",
+   "vergabeentscheidung": "2027-12-10",
+   "auftrag": "2027-12-10",
+   "bedarf": "2028-01-07",
+   "bindefristKT": 17,
+   "ausfuehrungVon": "2028-01-14",
+   "ausfuehrungBis": "2028-08-16",
+   "entscheidungen": []
+  },
+  {
+   "ve": "13",
+   "titel": "Naturstein",
+   "gewerke": [
+    "NS"
+   ],
+   "lvBeginn": "2028-01-28",
+   "freigabe": "2028-02-22",
+   "versand": "2028-02-23",
+   "angebotsabgabe": "2028-03-15",
+   "pruefungBis": "2028-03-22",
+   "vorschlag": "2028-03-22",
+   "vergabeentscheidung": "2028-03-29",
+   "auftrag": "2028-03-29",
+   "bedarf": "2028-04-05",
+   "bindefristKT": 14,
+   "ausfuehrungVon": "2028-06-08",
+   "ausfuehrungBis": "2028-07-17",
+   "entscheidungen": [
+    {
+     "name": "Entscheidung Bauherrschaft: Naturstein (Material, Oberfläche, Formate)",
+     "datum": "2028-02-10"
+    }
+   ]
+  },
+  {
+   "ve": "14",
+   "titel": "Fliesen und Platten",
+   "gewerke": [
+    "FL"
+   ],
+   "lvBeginn": "2028-03-20",
+   "freigabe": "2028-04-12",
+   "versand": "2028-04-13",
+   "angebotsabgabe": "2028-05-09",
+   "pruefungBis": "2028-05-16",
+   "vorschlag": "2028-05-16",
+   "vergabeentscheidung": "2028-05-23",
+   "auftrag": "2028-05-23",
+   "bedarf": "2028-05-31",
+   "bindefristKT": 14,
+   "ausfuehrungVon": "2028-06-08",
+   "ausfuehrungBis": "2028-07-07",
+   "entscheidungen": [
+    {
+     "name": "Entscheidung Bauherrschaft: Fliesen (Bemusterung)",
+     "datum": "2028-03-31"
+    }
+   ]
+  },
+  {
+   "ve": "15",
+   "titel": "Parkett und Bodenbeläge",
+   "gewerke": [
+    "BO"
+   ],
+   "lvBeginn": "2028-03-02",
+   "freigabe": "2028-03-27",
+   "versand": "2028-03-28",
+   "angebotsabgabe": "2028-04-20",
+   "pruefungBis": "2028-04-27",
+   "vorschlag": "2028-04-27",
+   "vergabeentscheidung": "2028-05-05",
+   "auftrag": "2028-05-05",
+   "bedarf": "2028-05-12",
+   "bindefristKT": 15,
+   "ausfuehrungVon": "2028-06-14",
+   "ausfuehrungBis": "2028-07-04",
+   "entscheidungen": [
+    {
+     "name": "Entscheidung Bauherrschaft: Parkett (Holzart, Format, Oberfläche)",
+     "datum": "2028-03-15"
+    }
+   ]
+  },
+  {
+   "ve": "16",
+   "titel": "Innentüren",
+   "gewerke": [
+    "IT"
+   ],
+   "lvBeginn": "2028-03-07",
+   "freigabe": "2028-03-30",
+   "versand": "2028-03-31",
+   "angebotsabgabe": "2028-04-25",
+   "pruefungBis": "2028-05-03",
+   "vorschlag": "2028-05-03",
+   "vergabeentscheidung": "2028-05-10",
+   "auftrag": "2028-05-10",
+   "bedarf": "2028-05-17",
+   "bindefristKT": 15,
+   "ausfuehrungVon": "2028-07-18",
+   "ausfuehrungBis": "2028-08-01",
+   "entscheidungen": [
+    {
+     "name": "Entscheidung Bauherrschaft: Innentüren (Modell, Oberfläche, Beschläge)",
+     "datum": "2028-03-20"
+    }
+   ]
+  },
+  {
+   "ve": "17",
+   "titel": "Schreiner: Küche und Einbaumöbel",
+   "gewerke": [
+    "BT"
+   ],
+   "lvBeginn": "2028-02-02",
+   "freigabe": "2028-03-07",
+   "versand": "2028-03-08",
+   "angebotsabgabe": "2028-03-29",
+   "pruefungBis": "2028-04-10",
+   "vorschlag": "2028-04-10",
+   "vergabeentscheidung": "2028-04-19",
+   "auftrag": "2028-04-19",
+   "bedarf": "2028-05-04",
+   "bindefristKT": 21,
+   "ausfuehrungVon": "2028-07-05",
+   "ausfuehrungBis": "2028-08-02",
+   "entscheidungen": [
+    {
+     "name": "Entscheidung Bauherrschaft: Küche und Einbaumöbel (Planung, Fronten, Geräte)",
+     "datum": "2028-02-22"
+    }
+   ]
+  },
+  {
+   "ve": "18",
+   "titel": "Metallbau: Treppen und Geländer",
+   "gewerke": [
+    "SL"
+   ],
+   "lvBeginn": "2028-03-21",
+   "freigabe": "2028-04-13",
+   "versand": "2028-04-18",
+   "angebotsabgabe": "2028-05-10",
+   "pruefungBis": "2028-05-17",
+   "vorschlag": "2028-05-17",
+   "vergabeentscheidung": "2028-05-24",
+   "auftrag": "2028-05-24",
+   "bedarf": "2028-06-01",
+   "bindefristKT": 14,
+   "ausfuehrungVon": "2028-07-18",
+   "ausfuehrungBis": "2028-08-01",
+   "entscheidungen": [
+    {
+     "name": "Entscheidung Bauherrschaft: Treppen und Geländer (Gestaltung)",
+     "datum": "2028-04-03"
+    }
+   ]
+  },
+  {
+   "ve": "19",
+   "titel": "Glas",
+   "gewerke": [
+    "GL"
+   ],
+   "lvBeginn": "2028-05-02",
+   "freigabe": "2028-05-15",
+   "versand": "2028-05-16",
+   "angebotsabgabe": "2028-05-31",
+   "pruefungBis": "2028-06-06",
+   "vorschlag": "2028-06-06",
+   "vergabeentscheidung": "2028-06-09",
+   "auftrag": "2028-06-09",
+   "bedarf": "2028-06-19",
+   "bindefristKT": 9,
+   "ausfuehrungVon": "2028-07-18",
+   "ausfuehrungBis": "2028-07-26",
+   "entscheidungen": []
+  },
+  {
+   "ve": "20",
+   "titel": "Kamin",
+   "gewerke": [
+    "KA"
+   ],
+   "lvBeginn": "2028-01-24",
+   "freigabe": "2028-02-04",
+   "versand": "2028-02-07",
+   "angebotsabgabe": "2028-02-21",
+   "pruefungBis": "2028-02-24",
+   "vorschlag": "2028-02-24",
+   "vergabeentscheidung": "2028-02-29",
+   "auftrag": "2028-02-29",
+   "bedarf": "2028-03-07",
+   "bindefristKT": 8,
+   "ausfuehrungVon": "2028-05-08",
+   "ausfuehrungBis": "2028-05-12",
+   "entscheidungen": [
+    {
+     "name": "Entscheidung Bauherrschaft: Kamin (Modell, Verkleidung)",
+     "datum": "2028-01-28"
+    }
+   ]
+  },
+  {
+   "ve": "21",
+   "titel": "Sauna, Wellness und Pool",
+   "gewerke": [
+    "WE"
+   ],
+   "lvBeginn": "2027-12-02",
+   "freigabe": "2028-01-10",
+   "versand": "2028-01-11",
+   "angebotsabgabe": "2028-02-01",
+   "pruefungBis": "2028-02-08",
+   "vorschlag": "2028-02-08",
+   "vergabeentscheidung": "2028-02-15",
+   "auftrag": "2028-02-15",
+   "bedarf": "2028-02-22",
+   "bindefristKT": 14,
+   "ausfuehrungVon": "2028-04-21",
+   "ausfuehrungBis": "2028-07-27",
+   "entscheidungen": [
+    {
+     "name": "Entscheidung Bauherrschaft: Sauna und Wellness (Ausstattung, Holz)",
+     "datum": "2027-12-15"
+    }
+   ]
+  },
+  {
+   "ve": "22",
+   "titel": "Schließanlage",
+   "gewerke": [
+    "SA"
+   ],
+   "lvBeginn": "2028-05-18",
+   "freigabe": "2028-06-01",
+   "versand": "2028-06-02",
+   "angebotsabgabe": "2028-06-20",
+   "pruefungBis": "2028-06-23",
+   "vorschlag": "2028-06-23",
+   "vergabeentscheidung": "2028-06-28",
+   "auftrag": "2028-06-28",
+   "bedarf": "2028-07-05",
+   "bindefristKT": 8,
+   "ausfuehrungVon": "2028-08-02",
+   "ausfuehrungBis": "2028-08-03",
+   "entscheidungen": []
+  },
+  {
+   "ve": "23",
+   "titel": "Baureinigung",
+   "gewerke": [
+    "RE"
+   ],
+   "lvBeginn": "2028-06-29",
+   "freigabe": "2028-07-12",
+   "versand": "2028-07-13",
+   "angebotsabgabe": "2028-07-27",
+   "pruefungBis": "2028-08-01",
+   "vorschlag": "2028-08-01",
+   "vergabeentscheidung": "2028-08-04",
+   "auftrag": "2028-08-04",
+   "bedarf": "2028-08-11",
+   "bindefristKT": 8,
+   "ausfuehrungVon": "2028-08-25",
+   "ausfuehrungBis": "2028-08-29",
+   "entscheidungen": []
+  },
+  {
+   "ve": "24",
+   "titel": "Außenanlagen",
+   "gewerke": [
+    "AA"
+   ],
+   "lvBeginn": "2027-11-25",
+   "freigabe": "2028-01-12",
+   "versand": "2028-01-13",
+   "angebotsabgabe": "2028-02-03",
+   "pruefungBis": "2028-02-15",
+   "vorschlag": "2028-02-15",
+   "vergabeentscheidung": "2028-02-22",
+   "auftrag": "2028-02-22",
+   "bedarf": "2028-03-07",
+   "bindefristKT": 19,
+   "ausfuehrungVon": "2028-03-14",
+   "ausfuehrungBis": "2028-06-14",
+   "entscheidungen": [
+    {
+     "name": "Entscheidung Bauherrschaft: Außenanlagen (Beläge, Pflanzen, Beleuchtung)",
+     "datum": "2027-12-15"
+    }
+   ]
+  }
+ ],
+ "lvs": [
+  {
+   "schema": "tba.office.lv.v1",
+   "titel": "Fenster und Außentüren",
+   "ve": "05",
+   "gewerke": [
+    "FE"
+   ],
+   "stand": "2026-12-19",
+   "waehrung": "EUR",
+   "ustProzent": "19",
+   "gliederung": {
+    "stufen": [
+     2
+    ],
+    "position": 4
+   },
+   "vorbemerkungen": "Grundlage ist die Ausführungsplanung mit dem in den Vergabeunterlagen genannten Planstand; Maße am Bau nehmen.\nAlle Elemente nach der Bemusterung mit der Bauherrschaft: Holzart, Oberflächen, Farbtöne, Beschläge und Griffe.\nWärmeschutz: Nachweis des Wärmedurchgangskoeffizienten je Element (Uw) mit dem Angebot; Werte der Positionen sind Höchstwerte.\nMontage nach den anerkannten Regeln der Technik, innen luftdicht, außen schlagregendicht und diffusionsoffen; Montageplanung vor der Fertigung zur Freigabe.\nSchnittstellen: Sonnenschutz (eigene Vergabeeinheit) mit Führungsschienen und Revisionsöffnungen abstimmen; Putz und Spengler schließen an die Anschlussbänder an.\nZur Abnahme: Pflege- und Wartungsanleitung, Wartungsplan, Nachweise der Verglasung und der Montage.",
+   "bereiche": [
+    {
+     "id": "b1",
+     "titel": "Allgemeine Leistungen",
+     "vorbemerkung": "",
+     "positionen": [
+      {
+       "id": "p2",
+       "oz": "0010",
+       "kurztext": "Baustelleneinrichtung",
+       "langtext": "Einrichten, Vorhalten und Räumen der Baustelle für die Leistungen dieses LV, einschließlich Lagerung der Elemente und Abfuhr der Verpackung.",
+       "menge": "1",
+       "einheit": "psch",
+       "ep": "3500",
+       "art": "pauschal",
+       "kg": "391",
+       "herkunft": {
+        "art": "richtwert",
+        "text": "Richtwert des Musters (erfunden)"
+       }
+      },
+      {
+       "id": "p3",
+       "oz": "0020",
+       "kurztext": "Aufmaß am Bau, Werk- und Montageplanung",
+       "langtext": "Aufmaß aller Öffnungen am Bau, Werkplanung der Elemente und Montageplanung der Anschlüsse in Grundriss und Schnitt, zur Freigabe vor der Fertigung.",
+       "menge": "1",
+       "einheit": "psch",
+       "ep": "4800",
+       "art": "pauschal",
+       "kg": "334",
+       "herkunft": {
+        "art": "richtwert",
+        "text": "Richtwert des Musters (erfunden)"
+       }
+      },
+      {
+       "id": "p4",
+       "oz": "0030",
+       "kurztext": "Bemusterung",
+       "langtext": "Musterecke Rahmen und Flügel mit Oberfläche innen und außen, Beschlag und Griff; Vorstellung im Bemusterungstermin.",
+       "menge": "1",
+       "einheit": "psch",
+       "ep": "1200",
+       "art": "pauschal",
+       "kg": "334",
+       "herkunft": {
+        "art": "richtwert",
+        "text": "Richtwert des Musters (erfunden)"
+       }
+      },
+      {
+       "id": "p5",
+       "oz": "0040",
+       "kurztext": "Schutz bis zur Abnahme und Endreinigung",
+       "langtext": "Schutz der eingebauten Elemente bis zur Abnahme, Entfernen der Schutzfolien, Reinigung von Rahmen und Glas.",
+       "menge": "1",
+       "einheit": "psch",
+       "ep": "1900",
+       "art": "pauschal",
+       "kg": "334",
+       "herkunft": {
+        "art": "richtwert",
+        "text": "Richtwert des Musters (erfunden)"
+       }
+      }
+     ],
+     "oz": "01"
+    },
+    {
+     "id": "b6",
+     "titel": "Fenster",
+     "vorbemerkung": "",
+     "positionen": [
+      {
+       "id": "p7",
+       "oz": "0010",
+       "kurztext": "Fenster Holz-Aluminium, einflügelig, Dreh-Kipp",
+       "langtext": "Fenster aus Holz mit äußerer Aluminium-Deckschale, einflügelig, Dreh-Kipp.\nHolz nach Bemusterung, innen lackiert nach Farbkonzept; Aluminium außen pulverbeschichtet, Farbton nach Bemusterung.\nVerglasung: Dreifach-Wärmedämmglas, Ug höchstens 0,6 W/(m²K), warme Kante; Uw des Elements höchstens 0,85 W/(m²K).\nBeschlag verdeckt liegend, Fehlbedienungssperre; Griff nach Bemusterung.\nGröße etwa 1,01 × 1,51 m, genaue Maße nach Aufmaß am Bau.",
+       "menge": "16",
+       "einheit": "St",
+       "ep": "1580",
+       "art": "normal",
+       "kg": "334",
+       "herkunft": {
+        "art": "richtwert",
+        "text": "Richtwert des Musters (erfunden)"
+       }
+      },
+      {
+       "id": "p8",
+       "oz": "0020",
+       "kurztext": "Fenster Holz-Aluminium, zweiflügelig mit Stulp",
+       "langtext": "Wie Position 02.0010, zweiflügelig mit Stulp, ein Flügel Dreh-Kipp, ein Flügel Dreh.\nGröße etwa 1,76 × 1,51 m.",
+       "menge": "12",
+       "einheit": "St",
+       "ep": "2650",
+       "art": "normal",
+       "kg": "334",
+       "herkunft": {
+        "art": "richtwert",
+        "text": "Richtwert des Musters (erfunden)"
+       }
+      },
+      {
+       "id": "p9",
+       "oz": "0030",
+       "kurztext": "Festverglasung bodentief",
+       "langtext": "Festverglasung in Holz-Aluminium-Rahmen, bodentief, Anschluss an die Bodenplatte nach Detail.\nVerglasung innen Verbundsicherheitsglas (absturzsichernd nach Statik), Ug höchstens 0,6 W/(m²K).\nGröße etwa 2,51 × 2,76 m.",
+       "menge": "8",
+       "einheit": "St",
+       "ep": "4900",
+       "art": "normal",
+       "kg": "334",
+       "herkunft": {
+        "art": "richtwert",
+        "text": "Richtwert des Musters (erfunden)"
+       }
+      },
+      {
+       "id": "p10",
+       "oz": "0040",
+       "kurztext": "Fenster Bad, einflügelig, Kipp, Ornamentglas",
+       "langtext": "Wie Position 02.0010, Öffnungsart Kipp, Verglasung mit satiniertem Glas innen.\nGröße etwa 0,88 × 1,01 m.",
+       "menge": "5",
+       "einheit": "St",
+       "ep": "1090",
+       "art": "normal",
+       "kg": "334",
+       "herkunft": {
+        "art": "richtwert",
+        "text": "Richtwert des Musters (erfunden)"
+       }
+      }
+     ],
+     "oz": "02"
+    },
+    {
+     "id": "b11",
+     "titel": "Fenstertüren und Hebe-Schiebe-Türen",
+     "vorbemerkung": "",
+     "positionen": [
+      {
+       "id": "p12",
+       "oz": "0010",
+       "kurztext": "Fenstertür einflügelig, Dreh-Kipp",
+       "langtext": "Wie Position 02.0010 als Fenstertür, mit Bodenschwelle nach Detail.\nGröße etwa 1,01 × 2,51 m.",
+       "menge": "6",
+       "einheit": "St",
+       "ep": "2350",
+       "art": "normal",
+       "kg": "334",
+       "herkunft": {
+        "art": "richtwert",
+        "text": "Richtwert des Musters (erfunden)"
+       }
+      },
+      {
+       "id": "p13",
+       "oz": "0020",
+       "kurztext": "Hebe-Schiebe-Tür, ein Schiebe- und ein Festflügel",
+       "langtext": "Hebe-Schiebe-Tür in Holz-Aluminium, ein Schiebeflügel und ein Festflügel, Schwelle mit thermischer Trennung.\nVerglasung Dreifach-Wärmedämmglas, innen Verbundsicherheitsglas; Uw höchstens 0,9 W/(m²K).\nGröße etwa 4,51 × 2,76 m; Gewicht der Flügel in der Montageplanung angeben.",
+       "menge": "4",
+       "einheit": "St",
+       "ep": "16500",
+       "art": "normal",
+       "kg": "334",
+       "herkunft": {
+        "art": "richtwert",
+        "text": "Richtwert des Musters (erfunden)"
+       }
+      },
+      {
+       "id": "p14",
+       "oz": "0030",
+       "kurztext": "Zulage barrierearme Schwelle",
+       "langtext": "Zulage zu den Positionen 03.0010 und 03.0020 für eine Schwelle mit höchstens 20 mm Höhe, mit Entwässerung nach Detail.",
+       "menge": "10",
+       "einheit": "St",
+       "ep": "420",
+       "art": "normal",
+       "kg": "334",
+       "herkunft": {
+        "art": "richtwert",
+        "text": "Richtwert des Musters (erfunden)"
+       }
+      }
+     ],
+     "oz": "03"
+    },
+    {
+     "id": "b15",
+     "titel": "Außentüren",
+     "vorbemerkung": "",
+     "positionen": [
+      {
+       "id": "p16",
+       "oz": "0010",
+       "kurztext": "Haustür mit Seitenteil",
+       "langtext": "Haustür in Holz-Aluminium mit verglastem Seitenteil, Türblatt flächenbündig nach Bemusterung.\nMehrfachverriegelung, Sicherheitsbeschlag Widerstandsklasse RC 2, Vorbereitung für das Zutrittssystem der Elektroplanung.\nGröße etwa 2,01 × 2,51 m.",
+       "menge": "1",
+       "einheit": "St",
+       "ep": "12500",
+       "art": "normal",
+       "kg": "334",
+       "herkunft": {
+        "art": "richtwert",
+        "text": "Richtwert des Musters (erfunden)"
+       }
+      },
+      {
+       "id": "p17",
+       "oz": "0020",
+       "kurztext": "Nebeneingangstür Technikraum",
+       "langtext": "Außentür aus Aluminium mit thermischer Trennung, Türblatt geschlossen, Drückergarnitur und Profilzylinder nach Schließplan.\nGröße etwa 1,01 × 2,13 m.",
+       "menge": "1",
+       "einheit": "St",
+       "ep": "3200",
+       "art": "normal",
+       "kg": "334",
+       "herkunft": {
+        "art": "richtwert",
+        "text": "Richtwert des Musters (erfunden)"
+       }
+      }
+     ],
+     "oz": "04"
+    },
+    {
+     "id": "b18",
+     "titel": "Anschlüsse und Fensterbänke",
+     "vorbemerkung": "",
+     "positionen": [
+      {
+       "id": "p19",
+       "oz": "0010",
+       "kurztext": "Anschluss innen, luftdicht",
+       "langtext": "Luftdichter Anschluss der Elemente an den Baukörper mit Fugenband, raumseitig, umlaufend.",
+       "menge": "300",
+       "einheit": "m",
+       "ep": "14.5",
+       "art": "normal",
+       "kg": "334",
+       "herkunft": {
+        "art": "richtwert",
+        "text": "Richtwert des Musters (erfunden)"
+       }
+      },
+      {
+       "id": "p20",
+       "oz": "0020",
+       "kurztext": "Anschluss außen, schlagregendicht",
+       "langtext": "Schlagregendichter, diffusionsoffener Anschluss außen, umlaufend; Übergabe an Putz und Spengler.",
+       "menge": "300",
+       "einheit": "m",
+       "ep": "12.8",
+       "art": "normal",
+       "kg": "334",
+       "herkunft": {
+        "art": "richtwert",
+        "text": "Richtwert des Musters (erfunden)"
+       }
+      },
+      {
+       "id": "p21",
+       "oz": "0030",
+       "kurztext": "Vorwandmontage mit Montagezarge",
+       "langtext": "Montage der Elemente in der Dämmebene auf Montagezarge oder -winkeln nach Montageplanung, einschließlich Befestigung und Lastabtrag.",
+       "menge": "220",
+       "einheit": "m",
+       "ep": "48",
+       "art": "normal",
+       "kg": "334",
+       "herkunft": {
+        "art": "richtwert",
+        "text": "Richtwert des Musters (erfunden)"
+       }
+      },
+      {
+       "id": "p22",
+       "oz": "0040",
+       "kurztext": "Fensterbank außen, Aluminium",
+       "langtext": "Fensterbank aus Aluminium, pulverbeschichtet, Ausladung bis 280 mm, mit Endstücken und Gefälle, Anschluss an die Fensterbankanschlussprofile.",
+       "menge": "48",
+       "einheit": "m",
+       "ep": "96",
+       "art": "normal",
+       "kg": "334",
+       "herkunft": {
+        "art": "richtwert",
+        "text": "Richtwert des Musters (erfunden)"
+       }
+      }
+     ],
+     "oz": "05"
+    },
+    {
+     "id": "b23",
+     "titel": "Bedarfs- und Zulagepositionen",
+     "vorbemerkung": "",
+     "positionen": [
+      {
+       "id": "p24",
+       "oz": "0010",
+       "kurztext": "Zulage Sicherheitsbeschlag RC 2, Fenster im Erdgeschoss",
+       "langtext": "Zulage zu den Fenstern im Erdgeschoss für Beschlag und Verglasung der Widerstandsklasse RC 2; nur auf Anordnung.",
+       "menge": "12",
+       "einheit": "St",
+       "ep": "240",
+       "art": "bedarf",
+       "kg": "334",
+       "herkunft": {
+        "art": "richtwert",
+        "text": "Richtwert des Musters (erfunden)"
+       }
+      },
+      {
+       "id": "p25",
+       "oz": "0020",
+       "kurztext": "Zulage Schallschutzverglasung",
+       "langtext": "Zulage für Verglasung mit erhöhtem Schallschutz; nur auf Anordnung.",
+       "menge": "20",
+       "einheit": "m²",
+       "ep": "68",
+       "art": "bedarf",
+       "kg": "334",
+       "herkunft": {
+        "art": "richtwert",
+        "text": "Richtwert des Musters (erfunden)"
+       }
+      },
+      {
+       "id": "p26",
+       "oz": "0030",
+       "kurztext": "Insektenschutz-Drehrahmen",
+       "langtext": "Insektenschutz als Drehrahmen, Rahmen pulverbeschichtet im Farbton der Fenster; nur auf Anordnung.",
+       "menge": "10",
+       "einheit": "St",
+       "ep": "180",
+       "art": "bedarf",
+       "kg": "334",
+       "herkunft": {
+        "art": "richtwert",
+        "text": "Richtwert des Musters (erfunden)"
+       }
+      }
+     ],
+     "oz": "06"
+    },
+    {
+     "id": "b27",
+     "titel": "Stundenlohnarbeiten",
+     "vorbemerkung": "",
+     "positionen": [
+      {
+       "id": "p28",
+       "oz": "0010",
+       "kurztext": "Stundenlohn Facharbeiter",
+       "langtext": "Stundenlohnarbeiten nur nach vorheriger Anordnung durch die Bauleitung; Stundenzettel täglich zur Bestätigung.",
+       "menge": "16",
+       "einheit": "h",
+       "ep": "68",
+       "art": "bedarf",
+       "kg": "334",
+       "herkunft": {
+        "art": "richtwert",
+        "text": "Richtwert des Musters (erfunden)"
+       }
+      },
+      {
+       "id": "p29",
+       "oz": "0020",
+       "kurztext": "Stundenlohn Helfer",
+       "langtext": "Wie Position 07.0010.",
+       "menge": "16",
+       "einheit": "h",
+       "ep": "52",
+       "art": "bedarf",
+       "kg": "334",
+       "herkunft": {
+        "art": "richtwert",
+        "text": "Richtwert des Musters (erfunden)"
+       }
+      }
+     ],
+     "oz": "07"
+    }
+   ],
+   "stlb": [
+    "026"
+   ],
+   "projekt": {
+    "name": "Muster-Villa",
+    "nummer": "Muster"
+   },
+   "kostenvorgaben": {
+    "334": "260000",
+    "391": "4000"
+   }
+  },
+  {
+   "schema": "tba.office.lv.v1",
+   "titel": "Innentüren",
+   "ve": "16",
+   "gewerke": [
+    "IT"
+   ],
+   "stand": "2026-12-19",
+   "waehrung": "EUR",
+   "ustProzent": "19",
+   "gliederung": {
+    "stufen": [
+     2
+    ],
+    "position": 4
+   },
+   "vorbemerkungen": "Grundlage ist die Ausführungsplanung (Türliste) mit dem in den Vergabeunterlagen genannten Planstand; Maße am Bau nehmen.\nModell, Oberfläche, Zargen und Beschläge nach der Bemusterung mit der Bauherrschaft.\nZargen erst nach dem Spachteln des Trockenbaus und vor dem Malerschluss; Türblätter nach der Schlussbeschichtung.\nSchließung nach dem Schließplan der Vergabeeinheit Schließanlage; Türen für Profilzylinder vorbereitet.",
+   "bereiche": [
+    {
+     "id": "b1",
+     "titel": "Allgemeine Leistungen",
+     "vorbemerkung": "",
+     "positionen": [
+      {
+       "id": "p2",
+       "oz": "0010",
+       "kurztext": "Baustelleneinrichtung",
+       "langtext": "Einrichten, Vorhalten und Räumen der Baustelle für die Leistungen dieses LV.",
+       "menge": "1",
+       "einheit": "psch",
+       "ep": "1500",
+       "art": "pauschal",
+       "kg": "391",
+       "herkunft": {
+        "art": "richtwert",
+        "text": "Richtwert des Musters (erfunden)"
+       }
+      },
+      {
+       "id": "p3",
+       "oz": "0020",
+       "kurztext": "Aufmaß am Bau und Werkplanung",
+       "langtext": "Aufmaß aller Öffnungen am Bau und Werkplanung nach Türliste, zur Freigabe vor der Fertigung.",
+       "menge": "1",
+       "einheit": "psch",
+       "ep": "1600",
+       "art": "pauschal",
+       "kg": "344",
+       "herkunft": {
+        "art": "richtwert",
+        "text": "Richtwert des Musters (erfunden)"
+       }
+      }
+     ],
+     "oz": "01"
+    },
+    {
+     "id": "b4",
+     "titel": "Innentüren",
+     "vorbemerkung": "",
+     "positionen": [
+      {
+       "id": "p5",
+       "oz": "0010",
+       "kurztext": "Innentür flächenbündig, Holz lackiert",
+       "langtext": "Innentür mit flächenbündigem Türblatt, Röhrenspan, Oberfläche lackiert nach Farbkonzept, Blockzarge, verdeckt liegende Bänder, Magnetschloss.\nGröße etwa 0,885 × 2,135 m (Rohbaumaß).",
+       "menge": "24",
+       "einheit": "St",
+       "ep": "1180",
+       "art": "normal",
+       "kg": "344",
+       "herkunft": {
+        "art": "richtwert",
+        "text": "Richtwert des Musters (erfunden)"
+       }
+      },
+      {
+       "id": "p6",
+       "oz": "0020",
+       "kurztext": "Innentür raumhoch",
+       "langtext": "Wie Position 02.0010, raumhoch ohne Sturz, Zarge bis zur Decke.\nGröße etwa 0,885 × 2,60 m.",
+       "menge": "8",
+       "einheit": "St",
+       "ep": "1640",
+       "art": "normal",
+       "kg": "344",
+       "herkunft": {
+        "art": "richtwert",
+        "text": "Richtwert des Musters (erfunden)"
+       }
+      },
+      {
+       "id": "p7",
+       "oz": "0030",
+       "kurztext": "Schiebetür in der Wand laufend",
+       "langtext": "Schiebetür in Wandtasche (Einbaukasten durch den Trockenbau), Türblatt wie Position 02.0010, Soft-Close.",
+       "menge": "3",
+       "einheit": "St",
+       "ep": "2350",
+       "art": "normal",
+       "kg": "344",
+       "herkunft": {
+        "art": "richtwert",
+        "text": "Richtwert des Musters (erfunden)"
+       }
+      },
+      {
+       "id": "p8",
+       "oz": "0040",
+       "kurztext": "Ganzglastür Wellness",
+       "langtext": "Ganzglastür aus Einscheibensicherheitsglas, satiniert, Beschläge Edelstahl gebürstet, für feuchte Räume geeignet.",
+       "menge": "2",
+       "einheit": "St",
+       "ep": "1950",
+       "art": "normal",
+       "kg": "344",
+       "herkunft": {
+        "art": "richtwert",
+        "text": "Richtwert des Musters (erfunden)"
+       }
+      }
+     ],
+     "oz": "02"
+    },
+    {
+     "id": "b9",
+     "titel": "Zulagen und Bedarfspositionen",
+     "vorbemerkung": "",
+     "positionen": [
+      {
+       "id": "p10",
+       "oz": "0010",
+       "kurztext": "Zulage Schallschutz Schlafräume",
+       "langtext": "Zulage für Schallschutztüren der Schlafräume mit absenkbarer Bodendichtung.",
+       "menge": "6",
+       "einheit": "St",
+       "ep": "260",
+       "art": "normal",
+       "kg": "344",
+       "herkunft": {
+        "art": "richtwert",
+        "text": "Richtwert des Musters (erfunden)"
+       }
+      },
+      {
+       "id": "p11",
+       "oz": "0020",
+       "kurztext": "Zulage Rauchschutz Technikraum",
+       "langtext": "Zulage für eine Rauchschutztür zum Technikraum mit Obentürschließer; nur auf Anordnung.",
+       "menge": "1",
+       "einheit": "St",
+       "ep": "780",
+       "art": "bedarf",
+       "kg": "344",
+       "herkunft": {
+        "art": "richtwert",
+        "text": "Richtwert des Musters (erfunden)"
+       }
+      },
+      {
+       "id": "p12",
+       "oz": "0030",
+       "kurztext": "Stundenlohn Facharbeiter",
+       "langtext": "Stundenlohnarbeiten nur nach vorheriger Anordnung durch die Bauleitung.",
+       "menge": "8",
+       "einheit": "h",
+       "ep": "62",
+       "art": "bedarf",
+       "kg": "344",
+       "herkunft": {
+        "art": "richtwert",
+        "text": "Richtwert des Musters (erfunden)"
+       }
+      }
+     ],
+     "oz": "03"
+    }
+   ],
+   "stlb": [
+    "027"
+   ],
+   "projekt": {
+    "name": "Muster-Villa",
+    "nummer": "Muster"
+   },
+   "kostenvorgaben": {
+    "344": "60000",
+    "391": "1500"
+   }
+  }
+ ]
+}

@@ -5,7 +5,8 @@
 // Zugangsnachweis; Abrufe aus dem Büro nicht (keine Kontrolle unter Kolleginnen und Kollegen).
 // verify_jwt = false: Konten von Pages sind keine Konten dieses Projekts; die Funktion prüft jede Anfrage selbst.
 import {createClient} from "npm:@supabase/supabase-js@2.57.0";
-import {PAGES_KEY,PAGES_URL,SICHT_AUS_AUDIENZ,dateiFreigegeben,downloadName,filtern,kleinPfad,termineAus} from "./logik.mjs";
+import {ENTSCHEIDUNG_SICHTEN,PAGES_KEY,PAGES_URL,SICHT_AUS_AUDIENZ,bereichAn,dateiFreigegeben,downloadName,entscheidungenAus,filtern,startbilderAus,
+  kleinPfad,terminplanAus,termineAus,wahlEintrag,wahlPruefen} from "./logik.mjs";
 
 const URSPRUENGE=new Set(["https://tbarchitekten.github.io"]);
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -22,7 +23,8 @@ const apiUrl=Deno.env.get("SUPABASE_URL")||"";
 const serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||"";
 const db=createClient(apiUrl,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});
 
-type Konto={art:"office",id:string,wer:string,admin:boolean}|{art:"pages",id:string,wer:string,projekte:Map<string,string>};
+// Konten von Pages: je Projekt die Sicht und der Name aus dem Zugang (für «Bauherr wählt B am …»).
+type Konto={art:"office",id:string,wer:string,admin:boolean}|{art:"pages",id:string,wer:string,projekte:Map<string,string>,namen:Map<string,string>};
 
 async function kontoAus(token:string):Promise<Konto|null>{
   if(!token)return null;
@@ -38,18 +40,20 @@ async function kontoAus(token:string):Promise<Konto|null>{
   const u=await r.json().catch(()=>null);
   if(!u?.id||!UUID.test(u.id))return null;
   const q=new URL(`${PAGES_URL}/rest/v1/project_members`);
-  q.searchParams.set("select","audience,projects(office_project_id,status)");
+  q.searchParams.set("select","audience,name,display_name,projects(office_project_id,status)");
   q.searchParams.set("user_id",`eq.${u.id}`);
   q.searchParams.set("entfernt_am","is.null");
   const mr=await fetch(q,{headers:h});
   if(!mr.ok)return null;
-  const projekte=new Map<string,string>();
+  const projekte=new Map<string,string>(),namen=new Map<string,string>();
   for(const z of await mr.json().catch(()=>[])){
     const p=z?.projects;
     if(!p?.office_project_id||p.status==="archiviert")continue;
     projekte.set(p.office_project_id,SICHT_AUS_AUDIENZ[z.audience as keyof typeof SICHT_AUS_AUDIENZ]||"bauherr");
+    const n=String(z?.name||z?.display_name||"").trim();
+    if(n)namen.set(p.office_project_id,n.slice(0,200));
   }
-  return {art:"pages",id:u.id,wer:String(u.email||"Pages"),projekte};
+  return {art:"pages",id:u.id,wer:String(u.email||"Pages"),projekte,namen};
 }
 
 async function sichtFuer(k:Konto,pid:string){
@@ -107,8 +111,10 @@ async function seite(k:Konto,pid:string){
   const s=se.data;
   if(!s)return {status:404,body:{error:"no_page",projekt,sicht,bearbeiten}};
   const f=filtern({sicht,seite:s,staende:st.data||[],plaene:pl.data||[],indizes:ix.data||[],medien:md.data||[],verlauf:vl.data||[],kosten:ko.data||[]});
+  const sb=startbilderAus({sicht,seite:s,medien:md.data||[],staende:st.data||[]});
   const dateiIds=new Set<string>([s.titelbild_datei_id,...f.plaene.flatMap(p=>p.indizes.map((i:{datei_id:string})=>i.datei_id)),
-    ...f.medien.map((m:{datei_id:string})=>m.datei_id),...f.kosten.map((m:{datei_id:string})=>m.datei_id)].filter(Boolean));
+    ...f.medien.map((m:{datei_id:string})=>m.datei_id),...f.kosten.map((m:{datei_id:string})=>m.datei_id),
+    ...sb.map((m:{datei_id:string})=>m.datei_id)].filter(Boolean));
   const {data:dateien}=dateiIds.size?await db.from("minds_work_files").select("id,name,mime_type,size_bytes,storage_path").in("id",[...dateiIds]):{data:[]};
   const datei=new Map((dateien||[]).map(d=>[d.id,d]));
   const pfade:string[]=[];
@@ -117,19 +123,42 @@ async function seite(k:Konto,pid:string){
   for(const p of f.plaene)for(const i of p.indizes)mitKlein(i.vorschau_pfad);
   for(const k of f.kosten)mitKlein(k.vorschau_pfad);
   for(const m of f.medien){mitKlein(m.vorschau_pfad);const d=datei.get(m.datei_id);if(d&&(m.art==="bild"&&!m.vorschau_pfad||m.art==="video"))pfade.push(d.storage_path)}
+  // Startbilder in voller Größe der Vorschau (2560 px), sonst die Datei selbst.
+  const startPfad=(m:Record<string,any>)=>m.vorschau_pfad||datei.get(m.datei_id)?.storage_path||null;
+  for(const m of sb){const p=startPfad(m);if(p)pfade.push(p)}
   const url=await signiere(pfade);
   const klein=(v:string|null)=>{const k=kleinPfad(v);return k?url.get(k)||null:null};
   const buero=sicht==="buero";
   const info=(id:string)=>{const d=datei.get(id);return d?{name:d.name,typ:d.mime_type,groesse:d.size_bytes}:null};
   const schalter=(e:Record<string,unknown>)=>buero?{veroeffentlicht:e.veroeffentlicht,fuer_bauherr:e.fuer_bauherr,fuer_fachplanung:e.fuer_fachplanung,sortierung:e.sortierung}:{};
-  let termine=null;
+  let termine=null,terminplan=null;
   if(s.terminplan_id&&(buero||s.bereiche?.termine!==false)){
     const {data:tp}=await db.from("office_terminplan_instances").select("state,project_id").eq("id",s.terminplan_id).maybeSingle();
-    if(tp&&tp.project_id===pid)termine=termineAus(tp.state,sicht);
+    // Ein Plan im Entwurf ist noch nicht freigegeben: nur das Büro sieht ihn (20.12.2026).
+    if(tp&&tp.project_id===pid&&(buero||tp.state?.project?.entwurf!==true)){
+      termine=termineAus(tp.state,sicht);
+      // Derselbe Plan wie im Office, gefiltert für die Sicht (Pages zeigt terminplan.html selbst, nur lesen; 21.12.2026).
+      terminplan=terminplanAus(tp.state,sicht);
+    }
+  }
+  // Entscheidungen (21.12.2026): nur «vorgelegte» aus der Entscheidungsliste, für Büro und Bauherrschaft, mit der
+  // neuesten Wahl. Ein Lesefehler nimmt nur diesen Bereich, nie die Seite.
+  let entscheidungen:unknown[]=[];
+  if(ENTSCHEIDUNG_SICHTEN.has(sicht)&&bereichAn(s,"entscheidungen",sicht)){
+    const {data:doks}=await db.from("office_projektdokumente").select("id,project_id,art").eq("project_id",pid).eq("art","entscheidungsliste");
+    const ids=(doks||[]).map((d:{id:string})=>d.id);
+    if(ids.length){
+      const [zl,wl]=await Promise.all([
+        db.from("office_projektdokument_zeilen").select("id,dokument_id,nr,daten").in("dokument_id",ids).eq("daten->>status","vorgelegt"),
+        db.from("office_pages_wahlen").select("zeile_id,variante,variante_text,wer,am,fassung").eq("project_id",pid).order("am",{ascending:false}).limit(500)]);
+      if(!zl.error)entscheidungen=entscheidungenAus({sicht,seite:s,dokumente:doks||[],zeilen:zl.data||[],wahlen:wl.error?[]:wl.data||[]});
+    }
   }
   await protokoll(k,pid,"seite",null,"besuch");
-  return {status:200,body:{sicht,bearbeiten,projekt,
+  return {status:200,body:{sicht,bearbeiten,projekt,entscheidungen,
     seite:{titel:s.titel,ort:s.ort,phase:s.phase,bereiche:s.bereiche,kontakt:s.kontakt,links:s.links||[],titelbild:tb?url.get(tb.storage_path)||null:null,
+      startbilder:sb.map((m:Record<string,any>)=>{const p=startPfad(m);return {id:m.id,titel:m.titel,bild:p?url.get(p)||null:null,
+        ...(buero?{stand_id:m.stand_id,veroeffentlicht:m.veroeffentlicht,fuer_bauherr:m.fuer_bauherr,fuer_fachplanung:m.fuer_fachplanung}:{})}}),
       ...(buero?{titelbild_datei_id:s.titelbild_datei_id,hub_slug:s.hub_slug,terminplan_id:s.terminplan_id}:{})},
     staende:f.staende.map((x:Record<string,unknown>)=>({id:x.id,titel:x.titel,art:x.art,datum:x.datum,phase:x.phase,notiz:x.notiz,...schalter(x)})),
     plaene:f.plaene.map((p:Record<string,any>)=>({id:p.id,nummer:p.nummer,titel:p.titel,gruppe:p.gruppe,massstab:p.massstab,...(buero?{sortierung:p.sortierung}:{}),
@@ -144,7 +173,29 @@ async function seite(k:Konto,pid:string){
     kosten:f.kosten.map((x:Record<string,any>)=>({id:x.id,titel:x.titel,stufe:x.stufe,datum:x.datum,summen:x.summen,gesamt_netto:x.gesamt_netto,
       gesamt_brutto:x.gesamt_brutto,notiz:x.notiz,freigegeben_am:x.freigegeben_am,datei:x.datei_id?info(x.datei_id):null,
       vorschau:x.vorschau_pfad?url.get(x.vorschau_pfad)||null:null,klein:klein(x.vorschau_pfad),...schalter(x)})),
-    termine}};
+    termine,terminplan}};
+}
+
+// Die Bauherrschaft meldet ihre Wahl zu einer vorgelegten Entscheidung. Nur Konten von Pages mit der Sicht
+// «Bauherrschaft»; die Entscheidungsliste selbst bleibt unverändert («entschieden» trägt die Projektleitung ein).
+// Die Wahl gilt der Fassung der Variante, die die Seite gezeigt hat; hat das Büro sie seitdem geändert, wird nichts
+// gespeichert (409 «fassung_geaendert»). Dieselbe Variante in derselben Fassung noch einmal ist keine neue Wahl.
+async function waehlen(k:Konto,pid:string,zeileId:string,variante:string,fassung:string){
+  const zugang=await sichtFuer(k,pid);
+  if(!zugang)return {status:403,body:{error:"no_access"}};
+  if(k.art!=="pages")return {status:403,body:{error:"not_allowed"}};
+  const [{data:se},{data:z}]=await Promise.all([db.from("office_pages_seiten").select("bereiche").eq("project_id",pid).maybeSingle(),
+    db.from("office_projektdokument_zeilen").select("id,dokument_id,daten").eq("id",zeileId).maybeSingle()]);
+  const {data:d}=z?await db.from("office_projektdokumente").select("id,project_id,art").eq("id",z.dokument_id).maybeSingle():{data:null};
+  const fehler=wahlPruefen({sicht:zugang.sicht,seite:se,dokument:d,zeile:z,projekt:pid,variante,fassung});
+  if(fehler)return {status:fehler==="not_allowed"?403:fehler==="not_found"?404:409,body:{error:fehler}};
+  const eintrag=wahlEintrag({zeile:z,variante,wer:k.namen.get(pid)||k.wer});
+  const {data:letzte}=await db.from("office_pages_wahlen").select("variante,fassung").eq("zeile_id",zeileId).order("am",{ascending:false}).limit(1).maybeSingle();
+  if(letzte?.variante!==eintrag.variante||letzte?.fassung!==eintrag.fassung){
+    const {error}=await db.from("office_pages_wahlen").insert({project_id:pid,zeile_id:zeileId,...eintrag});
+    if(error)return {status:500,body:{error:"write_failed"}};
+  }
+  return {status:200,body:{ok:true,variante:eintrag.variante}};
 }
 
 async function dateiUrl(k:Konto,pid:string,art:string,id:string,zweck:string){
@@ -185,6 +236,12 @@ Deno.serve(async req=>{
       const id=String(body.id||"");
       if(!UUID.test(id))return new Response(JSON.stringify({error:"invalid_id"}),{status:400,headers:h});
       const r=await dateiUrl(k,pid,String(body.art||""),id,String(body.zweck||"oeffnen"));
+      return new Response(JSON.stringify(r.body),{status:r.status,headers:h});
+    }
+    if(aktion==="waehlen"){
+      const id=String(body.zeile||""),v=String(body.variante||"").trim(),f=String(body.fassung||"");
+      if(!UUID.test(id)||!v||v.length>20||!/^[0-9a-f]{16}$/.test(f))return new Response(JSON.stringify({error:"invalid_input"}),{status:400,headers:h});
+      const r=await waehlen(k,pid,id,v,f);
       return new Response(JSON.stringify(r.body),{status:r.status,headers:h});
     }
     return new Response(JSON.stringify({error:"unknown_action"}),{status:400,headers:h});

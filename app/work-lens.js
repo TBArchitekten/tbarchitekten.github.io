@@ -12,6 +12,7 @@
   const NAV=typeof NAV_ICONS!=='undefined'?NAV_ICONS:{};
   const ICONS={
     overview:svg('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/>'),
+    leitidee:svg('<path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.74c.63.5 1 1.27 1 2.26h6c0-.99.37-1.76 1-2.26A7 7 0 0 0 12 2z"/>'),
     knowledge:svg('<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>'),
     desktop:svg('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>'),
     planner:svg('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 7v7M12 7v4M16 7v9"/>'),

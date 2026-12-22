@@ -206,6 +206,7 @@ export default {
     <li><strong>Keine Fachleistung, keine Doppelung:</strong> Den Katalog der Bauphysik gleichen wir ab, statt ihre Nachweise nachzurechnen (L3.KLA.1-04); die Abstimmung zwischen Technik und Tragwerk halten wir nach (L3.KLA.1-06). Doppelte Prüfpunkte in BTK.2, QUA.1/A5.AUS und GEN.1/FPB.1 sind aufgelöst.</li>
     <li><strong>Zeitfolge und Kosten:</strong> Der Bauteilkatalog der Bauphysik kommt erst mit M03 (L3.QUA.1-04). Positionen der KG 400 gehen an die Fachplaner (L3.QUA.1-05, L3.KOB.1-02). Mengen kommen aus dem Modell über die Klassifizierung (L3.MEN.1-02).</li>
     <li><strong>Weitere Klarstellungen:</strong> GRZ/GFZ gehören zum Baurechts-Check; Fassade nur mit angenommenen Dicken und kritischen Anschlüssen; Stunden beim Phasenabschluss nur je Abgabe, nie je Person.</li>
+    <li><strong>Korrektur vom 20.12.2026 (L3.FPB.1-04):</strong> «Energienachweis» statt «GEG-Nachweis», unabhängig davon, wie das Gesetz heißt, nach dem er geführt wird.</li>
     <li><strong>Muster-Terminplan v{{TERMINPLAN}}:</strong> M01 heißt «Vorläufige Planungsgrundlagen an die Fachplaner übermittelt (beauftragte und angefragte)».</li>
   </ul>
   <h3 id="quellen">Quellen</h3>

@@ -126,10 +126,17 @@ function projektName(p){return p?String(p.name||''):''}
 function inboxKarte(r){
   const W=window.MINDS_WORK,projekt=projektName(r.projekt);
   if(r.art==='listenvorschlag')return listenvorschlagKarte(r);
+  if(r.art==='projektfrage')return projektfrageKarte(r);
   if(r.memory_type==='decision'&&W?.fuerDich?.karte)return W.fuerDich.karte(r,{projekt});
   const html=W?.akte?.card?W.akte.card(r):'';
   // Die Karte der Akte nennt kein Projekt: es kommt hinter die Art, wie bei den Entscheidungen.
   return projekt?html.replace('</span>',' · '+esc(projekt)+'</span>'):html;
+}
+// Eine Frage des Projekts (22.12.2026): hier steht sie, beantwortet wird sie im Projekt, wo auch der Zusammenhang steht.
+function projektfrageKarte(r){
+  return '<article class="cockpit-card ahora-projektfrage" data-ahora-projektfrage="'+esc(r.id)+'"><span class="cockpit-kind">'+esc(projektName(r.projekt)||'Projekt')+'</span><p>'+esc(r.titel)+'</p>'+
+    (r.text||r.warum?'<small class="cockpit-detail">'+esc(r.text||r.warum)+'</small>':'')+'<div class="cockpit-actions"><button type="button" data-ahora-projektfrage-oeffnen="'+esc(r.project_id)+'">Im Projekt ansehen</button>'+
+    '<button type="button" class="secondary" data-ahora-projektfrage-spaeter="'+esc(r.id)+'">Später</button></div></article>';
 }
 // Für die Entscheidungsliste (07.12.2026): was die KI aus dem Projektwissen dort vorschlägt, mit Fundstelle. In der Liste
 // übernehmen, ergänzen und entscheiden; hier nur ansehen oder verwerfen.
@@ -161,8 +168,9 @@ function paintInbox(force=false){
 // Zählt Anfragen und Entscheidungen, wie im Kopf von «Braucht Sie».
 function inboxZaehler(){
   const B=window.MINDS_BANDEJA,items=B?.items?.()||[],anf=B?.anfragen?.()||[];
-  return {anzahl:items.length+anf.length,text:[anf.length?(anf.length===1?'1 Anfrage':anf.length+' Anfragen'):'',
-    items.length?(items.length===1?'1 Entscheidung':items.length+' Entscheidungen'):''].filter(Boolean).join(' · ')};
+  const fragen=items.filter(r=>r.art==='projektfrage').length,rest=items.length-fragen;
+  return {anzahl:items.length+anf.length,text:[anf.length?(anf.length===1?'1 Anfrage':anf.length+' Anfragen'):'',fragen?(fragen===1?'1 Frage':fragen+' Fragen'):'',
+    rest?(rest===1?'1 Entscheidung':rest+' Entscheidungen'):''].filter(Boolean).join(' · ')};
 }
 // «Braucht Sie» in einen Kasten zeichnen: in Heute (#ahoraInbox) oder ins Panel des Schreibtischs (box.dataset.brauchtHost).
 // heute=false (ein anderer Tag in Heute) zeigt nichts. Im Panel steht der Titel im Kopf des Panels; leer sagt es das.
@@ -306,6 +314,11 @@ function inboxKlick(e,host){
   const a=e.target.closest?.('[data-ahora-anfrage-status]');
   if(a&&host.contains(a)){const id=a.dataset.id,text=a.closest('.cockpit-card')?.querySelector('[data-ahora-anfrage-text]')?.value||'';
     void inboxAkte(a,()=>window.MINDS_BANDEJA?.anfrageAntworten?.(id,a.dataset.ahoraAnfrageStatus,text));return true}
+  const pf=e.target.closest?.('[data-ahora-projektfrage-oeffnen],[data-ahora-projektfrage-spaeter]');
+  if(pf&&host.contains(pf)){
+    if(pf.dataset.ahoraProjektfrageSpaeter){const id=pf.dataset.ahoraProjektfrageSpaeter;void inboxAkte(pf,()=>window.MINDS_BANDEJA?.projektfrageSpaeter?.(id));return true}
+    window.MINDS_WORK?.open?.(pf.dataset.ahoraProjektfrageOeffnen,'overview');APP()?.show?.('work');return true;
+  }
   const lv=e.target.closest?.('[data-ahora-listenvorschlag-oeffnen],[data-ahora-listenvorschlag-verwerfen]');
   if(lv&&host.contains(lv)){
     if(lv.dataset.ahoraListenvorschlagVerwerfen){const id=lv.dataset.ahoraListenvorschlagVerwerfen;void inboxAkte(lv,()=>window.MINDS_BANDEJA?.listenvorschlagVerwerfen?.(id));return true}

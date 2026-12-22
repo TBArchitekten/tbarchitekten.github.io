@@ -17,6 +17,781 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-22 · Leitidee: Leitsatz, prüfbare Sätze, Notizbuch mit Skizzen; Kostenvorgabe aus den Angaben · Claude
+- Qué cambió y por qué: Edgar Martínez, 22.12.2026, 11:22: «una propuesta excelente … lo podemos ligar también con teoría, o fotos de referencia … como una libreta de ideas en las que se basa el concepto del proyecto … no deberíamos perderlo de vista».
+  - **Neuer Reiter «Leitidee»** nach dem Panorama: ein Leitsatz, drei bis fünf Sätze, die man im Plan oder im Bild sieht, und ein Notizbuch (Notiz, Bild, Skizze, Referenz, Theorie). Skizzieren mit Stift, Finger oder Maus, auch über einem Bild wie auf Transparentpapier. Einträge lassen sich einem Satz zuordnen und aus anderen Projekten übernehmen. Ein Blatt A4 zum Drucken.
+  - **«Ist sie noch da?»** statt eines Urteils: je Satz Ja, Schwächer oder Nicht mehr. Die Frage kommt in den fünf Arbeitstagen vor einer Abgabe unter «Braucht Sie», steht neben jeder Entscheidung (Vorlage und Details) und in der Kostenberechnung; liegt diese über der Vorgabe, steht sie offen da.
+  - **Der Leitsatz steht unter dem Projektnamen** im Panorama. Der Assistent liest Leitsatz, Sätze, die letzte Prüfung und das Notizbuch. Die Wissenspflege überspringt den Ordner «Leitidee».
+  - **Kostenvorgabe:** dieselbe Zahl steht nur einmal im Projekt. Die Kostenberechnung bietet sie aus den Angaben an (brutto wird umgerechnet); der nächtliche Check vergleicht im selben Umfang (etwa KG 300 und 400) und auf derselben Basis und fragt erst über drei Prozent.
+  - **Projekt-Check nach dem ersten Lauf mit KI (nur lesend, 13:28 Uhr):** er fand Auftraggeber, Ort und Maßnahme in den Unterlagen richtig, mit Fundstelle; in einem Projekt lief die Antwort über ihre Grenze. Seitdem gehen höchstens fünf Fragen je Aufruf ans Modell, eine abgeschnittene Antwort gilt als Fehler (nach drei gleichen wartet das Projekt auf neuen Text), und beim ersten Mal zählt auch, was schon länger im Projektwissen steht.
+- Archivos: `leitidee.html`, `leitidee.js`, `leitidee-kern.js`, `leitidee-streifen.js`, `leitidee-skizze.js`, `leitidee.css`, `leitidee-streifen.css`, `docs/LEITIDEE.md` (alle neu), `projekt-check-kern.js` mit Kopie, `app/work.js`, `app/shell.js`, `app/work-lens.js`, `app/braucht-sie.js`, `app/braucht-sie.css`, `app/office-werkzeug.js`, `projektdokumente.js`, `kostenberechnung.js`, `supabase/functions/_office/projekt-check.mjs`, `_office/werkzeug-lesen.mjs`, `_office/wissen-pflege.mjs`, `supabase/functions/office-projekt-check/index.ts`, `anleitungen.json`, Tests.
+- Base de datos: sin migración nueva; die drei Tabellen (`office_leitideen`, `office_leitidee_eintraege`, `office_leitidee_pruefungen`) stehen seit `20261222140000`. Auf Wunsch von Edgar Martínez eingetragen: Guthaben bei OpenAI 19,98 $ (abgelesen 22.12.2026, 13:26 Uhr); seither antwortet die KI wieder.
+- Deploy de funciones: nach dem Merge `office-projekt-check`, `office-werkzeug-lesen`, `office-wissen-pflege`; beim Schreiben noch nicht. Nachgetragen: `office-projekt-check` aus #392 am 22.12.2026.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (neu `tests/office-leitidee.test.mjs`); Browser `office-leitidee` (9 Fälle mit erfundenen Projekten: leeres Blatt, Prüfen, Notizbuch, Skizze, andere Projekte, iPhone, in Work, neben einer Entscheidung, vor dem Sparen).
+- Quedó pendiente o sin probar: Zeichnen mit einem echten Stift auf dem iPad; der erste schreibende Lauf des Projekt-Checks.
+- Riesgos o decisiones que necesitan a Gari: ninguno.
+- PR: #393
+
+---
+
+### 2026-12-22 · Projekt-Check: Merker je Projekt, Pause nach einem Fehler, Mitteilung, wenn die KI nicht antwortet · Claude
+- Qué cambió y por qué: beim ersten Probelauf mit echten Projekten (nur lesend) kamen zwei Dinge heraus. Erstens antwortet OpenAI seit dem 21.12.2026, 23:03 Uhr, auf jede Anfrage des Office mit 429 (die Wissenspflege der Nacht, die Verdichtung des Assistenten und der Probelauf scheiterten daran); niemand hat es gemerkt. Zweitens hätte ein Projekt, zu dem das Modell nichts findet, tagsüber alle zehn Minuten wieder gefragt.
+  - **Merker je Projekt:** `lauf:projekt-check` in `office_projekt_fragen` (Status «erledigt», keine Frage) hält fest, bis wann alles gelesen ist. Geschrieben wird er erst, wenn der ganze Lauf durch ist; scheitert er vorher, liest der nächste das Liegengebliebene.
+  - **Nach einem Fehler** wartet das Projekt knapp eine Stunde. Die festen Regeln laufen auch ohne KI.
+  - **Mitteilung an die Admins**, höchstens eine am Tag und nur tagsüber, wenn OpenAI ablehnt, mit dem Grund (Guthaben oder Monatslimit, Schlüssel).
+- Archivos: `supabase/functions/_office/projekt-check.mjs`, `supabase/functions/office-projekt-check/index.ts`, `docs/BRAUCHT-SIE.md`, `docs/ESTADO.md`, Tests.
+- Base de datos: sin migración nueva. Nachgetragen: die Migrationen `20261222121500` (Muster LPH 1 und 2, geprüft: 34 Vorgänge, Inhalt gleich der Datei), `20261222140000` (sieben Tabellen, RLS aktiv, anon ohne Rechte) und `20261222160000` (Zeitplan) sind am 22.12.2026 angewandt. Der Zeitplan «eilig» steht bis zu diesem Deploy still.
+- Deploy de funciones: `office-projekt-check` nach dem Merge; beim Schreiben noch nicht. Nachgetragen, alle am 22.12.2026: `office-dokumente-ai`, `office-muster-mcp`, `office-muster-abgleich` (#387 bis #390), `office-projekt-check`, `office-abgleich`, `office-push`, `office-werkzeug-lesen` (#391).
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (zwei neue Fälle: ohne Fund erst bei neuem Text wieder; OpenAI antwortet nicht); im CI derselbe Ablauf gegen das echte Schema.
+- Quedó pendiente o sin probar: der erste echte Lauf mit KI, sobald OpenAI wieder antwortet.
+- Riesgos o decisiones que necesitan a Gari: Guthaben oder Monatslimit bei OpenAI prüfen.
+- PR: #392
+
+---
+
+### 2026-12-22 · «Braucht Sie»: drei Fragen, die sich auch selbst beantworten; Terminplan festlegen; Erkenntnisse für die Muster · Claude
+- Qué cambió y por qué: Edgar Martínez, 22.12.2026, 11:22: die Fragen gehören in «Braucht Sie» jedes Projekts und sollen sich aus Unterlagen und Wissen selbst beantworten («las secciones tienen que hablar entre ellas»); Hinweise folgen dem Terminplan («la siguiente semana tienes esta entrega …»); Funde wie neun Monate beim Versorger gehen als Hinweis an die Projekte und in einen Abschnitt bei den Mustern, den er einzeln entscheidet; ein Terminplan bleibt nach der Freigabe fest.
+  - **«Braucht Sie» im Panorama** (vorher «Für dich»): höchstens drei Karten nach Gewicht, aus festen Regeln ohne KI; Antworten in Sekunden, mit Wirkung: Ist-Termin in den Terminplan, Aufgabe aus «Noch niemand», Freitext ins Projektwissen, «Später», «Nicht nötig», Rückgängig. Überfällige Aufgaben stehen in einer Zeile. Nie eine Aussage über eine Person.
+  - **Antworten aus Dokumenten und Wissen:** die neue Funktion `office-projekt-check` läuft nachts und tagsüber, sobald neue Unterlagen gelesen sind. Nur eine Antwort mit wörtlichem Zitat zählt; Angaben werden «belegt» mit Fundstelle; «Stimmt nicht» öffnet die Frage wieder.
+  - **Dauern zwischen Projekten:** weicht eine genannte Dauer um mehr als ein Drittel vom Muster ab, entsteht eine Erkenntnis beim Muster, eine Frage in den Projekten, die den Vorgang noch vor sich haben, und ein Hinweis, den der Assistent im Chat kennt. Muster und Terminpläne ändern sich nie von selbst.
+  - **Terminplan festlegen** (LPH 1 bis 5): Vorschlag, Fassung mit Basisplan, danach Termine nur mit neuer Fassung und Grund; «Verwerfen» bringt die festgelegten Termine zurück.
+  - **Angaben zum Projekt** im Panorama; auf dem Schreibtisch je geleitetem Projekt die wichtigste Frage; der Assistent liest beim Terminplan Angaben, offene Fragen und Leitidee mit.
+- Archivos: `projekt-check-kern.js`, `terminplan-festlegen.js`, `app/braucht-sie.js`, `app/braucht-sie.css`, `app/muster-erkenntnisse.js`, `supabase/functions/office-projekt-check/`, `supabase/functions/_office/projekt-check.mjs` (alle neu), `app/work.js`, `app/planner-bibliothek-dialog.js`, `app/bandeja.js`, `app/ahora.js`, `app/office-projects.js`, `app/shell.js`, `terminplan.html`, `supabase/functions/office-abgleich/index.ts`, `supabase/functions/office-push/core.mjs`, `supabase/functions/_office/werkzeug-lesen.mjs`, `supabase/config.toml`, `docs/BRAUCHT-SIE.md`, `docs/TERMINPLAN-FESTLEGEN.md` (neu, im Assistenten), Tests.
+- Base de datos: migración `20261222160000_office_projekt_check_zeitplan.sql` (Geheimnis des Laufs, Mitteilung an die Projektleitung, zwei Zeitpläne; keine Tabelle, keine Zeile eines Projekts) — aplicada en Supabase: beim Schreiben dieses Eintrags noch nicht.
+- Deploy de funciones: nach dem Merge zuerst `office-projekt-check`, `office-abgleich`, `office-push`, `office-werkzeug-lesen`, dann die Migration; beim Schreiben noch nicht.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (neu `tests/office-projekt-check.test.mjs`, 16 Fälle); Browser `office-braucht-sie` (7) und `office-terminplan-festlegen` (2) mit erfundenen Projekten, dazu 16 vorhandene Browser-Dateien; im CI derselbe Lauf gegen das echte Schema (`tests/local/office-projekt-check.local.mjs`). Nur lesend mit Kopien der drei echten Terminpläne gerechnet: je Projekt ein bis drei Fragen, die passen.
+- Quedó pendiente o sin probar: der erste Lauf mit echten Unterlagen (zuerst mit `{probe:true}`); Kosten gegen Vorgabe rechnet erst mit, wenn die Summe der Kostenberechnung dazukommt.
+- Riesgos o decisiones que necesitan a Gari: die laufenden Terminpläne stehen als «Vorschlag», bis jemand sie festlegt.
+- PR: #391
+
+---
+
+### 2026-12-22 · Projektbeginn: ein neues Projekt beginnt vollständig; Angaben zum Projekt · Claude
+- Qué cambió y por qué: Edgar Martínez, 22.12.2026, 11:22: ein Projekt soll vollständig beginnen, fast alles zuerst angenommen («hagámoslo así»); die Fragen lassen sich später beantworten und ändern und sind im Projekt zu finden; aus einer Antwort folgt die nächste (privat: der Bauherr entscheidet); Kostenvorgabe mit netto oder brutto; Unterlagen gleich hochladen, das Office sortiert sie; Beispiele in Grau bei «Was muss dieses Haus können?».
+  - **Neue Seite `projektbeginn.html`:** elf Fragen und die Unterlagen auf einer Seite, daneben live die Meilensteine mit Datum, Karten, Planliste, Ordner und offene Fragen. Es genügen Nummer, Name und Leistungsphase.
+  - **«Projekt einrichten»** legt alles zusammen an, Schritt für Schritt; scheitert einer, laufen die übrigen weiter, «Noch einmal» ergänzt nur das Fehlende. Eine öffentliche Vergabe der Fachplanung ist nicht Teil davon (Sonderfall).
+  - **Im laufenden Projekt** (Projekte → «Angaben»): dieselben Fragen, jede speichert für sich; frühere Werte bleiben; fehlt etwas aus dem Muster, ergänzt es ein Klick. «angenommen», «belegt» und «offen» stehen nur dort, wo sie zählen.
+  - Planliste der LPH 5 als eigene Vorlage (21 Pläne, 1:50, Details, Türlisten); vorher bekam ein Projekt der LPH 5 die der LPH 3.
+  - Der bisherige kleine Dialog «Neues Projekt» entfällt.
+- Archivos: `projektbeginn.html`, `projektbeginn.js`, `projektbeginn.css`, `projektbeginn-einrichten.js`, `projektangaben-kern.js` (alle neu), `projektdokumente-kern.js` mit Kopie, `app/office-projects.js`, `app/office-werkzeug.js`, `app/planner-bibliothek-dialog.js` (lädt die Daten neben ihrem Skript), `docs/PROJEKTBEGINN.md` (neu, im Assistenten), `docs/ESTADO.md`, `anleitungen.json`, `.github/workflows/`, Tests.
+- Base de datos: migración `20261222140000_office_projekt_angaben_fragen_leitidee.sql`: sieben neue Tabellen mit RLS (`office_projekt_angaben`, `office_projekt_fragen`, `office_muster_erkenntnisse`, `office_leitideen`, `office_leitidee_eintraege`, `office_leitidee_pruefungen`, `office_machbarkeiten`); nichts Vorhandenes ändert sich. Die letzten fünf nutzen die nächsten Änderungen — aplicada en Supabase: beim Schreiben dieses Eintrags noch nicht.
+- Deploy de funciones: `office-dokumente-ai` (Kopie des Kerns) nach dem Merge.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (neu `tests/office-projektbeginn.test.mjs`); Browser `office-projektbeginn` (6 Fälle mit erfundenen Projekten: LPH 1 und 2 mit zugesagtem Tag, fast ohne Angaben, vergebene Nummer, LPH 3, 5 und 8, laufendes Projekt, ein Schritt scheitert, iPhone); im CI «Projekt einrichten» gegen das echte Schema mit echten Sitzungen (`tests/local/office-projektbeginn.local.mjs`), Rechte in `tests/sql/office-projektbeginn-acceptance.sql`.
+- Quedó pendiente o sin probar: das erste echte Projekt; «Braucht Sie» zeigt die offenen Fragen mit der nächsten Änderung.
+- Riesgos o decisiones que necesitan a Gari: ninguno.
+- PR: #390
+
+---
+
+### 2026-12-22 · LPH 1 und 2 als Paket: Muster-Terminplan, Muster-Planner, Anleitung, Planliste · Claude
+- Qué cambió y por qué: Edgar Martínez, 22.12.2026, 11:22: für neue Projekte auch LPH 1 und 2 als Paket, Muster-Planner und Terminplan; eher intern, um die zugesagten sechs bis acht Wochen zu halten. Der Umfang folgt dem, was das Büro in seinen Verträgen für LPH 1 und 2 zusagt (Zwischenpräsentation, Schlusspräsentation, Übergabe). Eine öffentliche Vergabe der Fachplanung ist ein Sonderfall und steht nicht im Muster.
+  - **Muster-Terminplan LPH 1 und 2 v0.1** (Phase «LPH2», im Office «LPH 1 und 2»): 34 Vorgänge und Meilensteine, acht Wochen bis zur Schlusspräsentation. Beim Anlegen das zugesagte Datum eintragen: die Dauern passen sich in ihrer Spanne an, M06 liegt auf dem Tag; kürzer als sechs Wochen geht es nicht, dann nennt das Office den frühesten Tag. Übrige Zeit liegt als Puffer davor. Arbeitsmodell nur, wenn vereinbart.
+  - **Aufgabenbibliothek LPH 1 und 2 v0.1:** 4 Abgaben, 31 Karten, 169 Prüfpunkte, Codes L1 und L2; jede Grundleistung (HOAI Anlage 10, LPH 1 a bis e, LPH 2 a bis i) und jeder Vorgang hat eine Karte. Muster-Planner unter Werkzeuge, «Aus der Bibliothek …» im Projekt, Phasenwechsel (LPH 1 und 2), nächtlicher Musterabgleich und Muster-Connector kennen sie.
+  - **Anleitung** `planner-lph2-hilfe.html` und `shared/codes-lph2.js`, beide aus dem Skript.
+  - **Listen:** eigene Planliste der LPH 1 und 2 (14 Pläne, Nummern mit der Phase 2), Ausgaben aus den vier Abgaben.
+  - Der Kern der Bibliotheken steht jetzt einmal (`scripts/bibliothek-kern.mjs`); die Daten der LPH 5 sind Byte für Byte gleich geblieben.
+- Archivos: `scripts/lph2/` (neu: `muster.mjs`, `bibliothek.mjs`, `anleitung.mjs`), `scripts/bibliothek-kern.mjs` (neu), `scripts/lph5-bibliothek/bibliothek.mjs`, `app/data/muster-planner-lph2-v0.1.json` (neu, mit Kopie im Muster-Connector), `planner-lph2-hilfe.html`, `muster-planner-lph2.html`, `shared/codes-lph2.js` (neu), `office-core.js` (Spannen, zugesagtes Datum, `phasenName`), `app/office-projects.js`, `app/shell.js`, `app/work.js`, `app/task-detail.js`, `app/office-werkzeug.js`, `app/planner-bibliothek.js`, `terminplan.html`, `phasenwechsel-kern.js`, `projektdokumente-kern.js` (mit Kopie), `projektdokumente.js`, `supabase/functions/office-muster-mcp/`, `supabase/functions/office-muster-abgleich/`, `supabase/functions/_office/muster-abgleich.mjs`, `docs/LPH2-*.md`, `docs/LISTEN-PROJEKTSTART.md`, `docs/PLANNER-KARTEN.md`, `anleitungen.json`, `app/office.css` (Kästchen im Dialog «Neuer Terminplan» in einer Zeile), Versionen, Tests.
+- Base de datos: migración `20261222121500_office_terminplan_muster_lph2_v01.sql` (eine neue Zeile in `office_terminplan_templates`, nichts wird geändert oder gelöscht) — aplicada en Supabase: beim Schreiben dieses Eintrags noch nicht.
+- Deploy de funciones: nach dem Merge `office-dokumente-ai`, `office-muster-mcp`, `office-muster-abgleich`; beim Schreiben noch nicht.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (1022; neu `tests/office-lph2-paket.test.mjs`: Vorlage und Migration gleich dem Skript, zugesagtes Datum in fünf Lagen, jede Karte findet ihren Vorgang, Planliste und Ausgaben, Anleitung und Codes). Browser mit erfundenen Projekten: neu `office-lph2-anlegen` (zugesagtes Datum, frühester Tag, Arbeitsmodell, Anleitung am Rechner und iPhone), dazu `office-musterplanner`, `office-planner-bibliothek`, `office-planner-board`, `office-planner-karten`, `office-planner-terminplan-sync`, `office-app-boot`, `office-phasenwechsel`, `office-pages`, `office-projektdokumente`, `office-werkzeug`, `office-bauzeitenplan`, `office-vergabeterminplan`. `deno check` der drei Funktionen.
+- Quedó pendiente o sin probar: das erste echte Projekt mit dem Paket; Bestand ist nicht ausgearbeitet.
+- Riesgos o decisiones que necesitan a Gari: Karten und Prüfpunkte einmal durchsehen (Entwurf).
+- PR: #389
+
+---
+
+### 2026-12-22 · Planner: Karten aus der Bibliothek mit einem Klick; zurück in den Terminplan · Claude
+- Qué cambió y por qué: Edgar Martínez, 22.12.2026, 11:22, zu «Aus der Bibliothek …»: er dachte, das ginge schon («Corrígelo»). Bisher ließen sich die Karten der LPH 3 und LPH 5 nur im Muster ansehen; in ein Projekt kamen sie nur von Hand.
+  - **«Aus der Bibliothek …»** im Planner: Phase wählen, Ergebnis ansehen, anlegen. Buckets, Karten, Prüfpunkte mit Codes und die Verbindung zum Terminplan entstehen zusammen; «Rückgängig» nimmt sie zurück. Vor dem Klick wird nichts geschrieben, vorhandene Karten (auch archivierte) entstehen nicht noch einmal.
+  - Zuordnung: ein Vorgang gilt nur als gefunden, wenn ID und Name zusammenpassen, der Code (M01 …) passt oder ein Name eindeutig ist. In einem gewachsenen Terminplan heißt dieselbe ID oft etwas anderes; das zeigte die Probe mit drei echten Plänen. Zweifelhaftes steht oben mit Vorschlag, eine Person entscheidet. Bedingte Karten sind abgewählt, vergangene lassen sich als erledigt anlegen, die der Projektleitung auf Wunsch gleich zuweisen, Karten von vor dem Terminplan nachträglich verbinden.
+  - **Schließen mit offenen Prüfpunkten:** eine Karte der Bibliothek darf schließen; was nicht abgehakt ist, steht danach als «nicht gemacht» beim Punkt (Board und Karte). Andere Aufgaben ohne Rückfrage wie bisher.
+  - **Rückweg:** sind alle Karten eines Vorgangs erledigt, bietet eine Zeile über dem Board an, ihn im Terminplan abzuschließen (Stand und Ist-Ende; geplante Termine bleiben). Mit Prüfung der Version des Plans.
+  - CI: die Browser-Tests laufen in drei Läufen nebeneinander (`chromium`, `chromium-chat`, `chromium-team`), dieselben Tests.
+- Archivos: `app/planner-bibliothek.js` (neu, ohne Oberfläche), `app/planner-bibliothek-dialog.js` (neu), `app/work.js` (office95), `app/task-detail.js` (office9), `app/task-detail.css` (v8), `app/work-buckets.css` (v5), `app/index.html`, `docs/PLANNER-KARTEN.md` (neu, im Assistenten über `anleitungen.json`), `docs/ESTADO.md`, `.github/workflows/verify-romy-browser.yml`, `tests/office-planner-bibliothek.test.mjs` (neu), `tests/browser/office-planner-bibliothek.chromium.mjs` (neu), Versionen in dreizehn Tests.
+- Base de datos: ninguna (vorhandene Tabellen und Rechte).
+- Deploy de funciones: ninguno.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (1013); Browser `office-planner-bibliothek` (3, erfundenes Projekt, die echten Muster), `office-planner-board`, `office-planner-karten`, `office-planner-terminplan-sync`, `office-musterplanner`. Nur lesend gegen die Terminpläne von drei Projekten gerechnet: 45 Karten LPH 5 → 31 sicher, 11 zu prüfen, 3 ohne; 39, 0, 6; 52 Karten LPH 3 → 48, 2, 2.
+- Quedó pendiente o sin probar: LPH 1 und 2 (Bibliothek in Arbeit); LPH 6 und 7 (Karten je Vergabeeinheit); der erste Klick in einem echten Projekt.
+- Riesgos o decisiones que necesitan a Gari: ninguno.
+- PR: #388
+
+---
+
+### 2026-12-22 · Ein Planschlüssel für neue Projekte; Pages liest den Dateinamen richtig · Claude
+- Qué cambió y por qué: Edgar Martínez, 22.12.2026, 11:22: neue Projekte tragen den Planschlüssel des Office, die Nummer beginnt immer mit der Projektnummer; zuerst entsteht die Planliste, dann der Plankopf in Archicad; ältere Projekte behalten ihre eigene Codierung. Dabei zwei Fehler behoben:
+  - Die Leistungsphase der Plannummer war ohne Terminplan immer die 3. Jetzt kommt sie aus dem Terminplan oder wird über der Planliste gewählt (neues Feld «LPH»); ohne beides steht «(LPH)» in der Nummer. Geraten wird nicht.
+  - Pages verstand den Dateinamen falsch: aus «2701-2-GR-EG-01_VA01.pdf» wurde der ganze Name zum Titel, die Gruppe «Sonstige», und fehlte der Index, erfand Pages den nächsten der Reihe. Jetzt liest `plan-dateiname.js` Projekt, Leistungsphase, Planart, Geschoss, Nummer, Index, Titel und Maßstab (auch die ältere Schreibweise «GR_EG_001»), der Titel kommt zuerst aus der Planliste, und vor dem Hochladen zeigt eine Tabelle je Datei, was daraus wird (neue Fassung, aus der Planliste, neuer Plan). Titel und Index lassen sich dort ändern; ein fehlender Index bleibt leer. Die Nummer und die Zeile der Planliste stehen danach beim Plan.
+- Archivos: `plan-dateiname.js` (neu), `pages/pages.js`, `pages/pages.css`, `pages/index.html` (css v14, js v21), `projektdokumente-kern.js` und die Kopie in `supabase/functions/office-dokumente-ai/` (office10), `projektdokumente.js` (office38), `projektdokumente.css` (office27), `projektdokumente.html`, `docs/LISTEN-PROJEKTSTART.md` (Abschnitt «Zuerst die Planliste, dann der Plankopf»), `docs/PAGES.md`, `docs/ESTADO.md`, `tests/office-plan-dateiname.test.mjs` (neu), `tests/browser/office-pages.chromium.mjs`, `tests/browser/office-projektdokumente.chromium.mjs`, Versionen in sieben Tests.
+- Base de datos: ninguna migración en este PR. Nachtrag zu #386: `20261222104500_office_controlling_sonstiges.sql` am 22.12.2026 nach grünem CI angewendet (in Supabase als 20261222104556), danach geprüft: vier Spalten, zwei Prüfungen, RLS an, die sieben vorhandenen Zahlungen unverändert; dann #386 zusammengeführt.
+- Deploy de funciones: `office-dokumente-ai` (Kopie des Kerns) nach dem Merge; steht im nächsten Eintrag.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (1006); Browser `office-pages` (13; neu: Pläne hochladen zeigt vorher Nummer, Titel und Index, Titel aus der Planliste, kein erfundener Index) und `office-projektdokumente` (16; neu: Leistungsphase wählen).
+- Quedó pendiente o sin probar: die erste echte Planliste eines neuen Projekts und der erste Export aus Archicad mit diesem Plankopf.
+- Riesgos o decisiones que necesitan a Gari: ninguno.
+- PR: #387
+
+---
+
+### 2026-12-22 · Controlling: «Sonstiges» auf der Rechnung, vor oder nach der MwSt · Claude
+- Qué cambió y por qué: Wunsch der Buchhaltung über Edgar Martínez, 22.12.2026, 11:22: «bitte zwei Optionen "Sonstiges": 1. nach den NK & vor MwSt 2. nach MwSt & vor Gesamtsumme». Anlass: Rechnungen, auf denen Fahrten eigens stehen. Bisher ließ sich so eine Rechnung nur mit falschem Abschlag eintragen (die Fahrten zählten zum Honorar).
+  - «Zahlung erfassen»: zwei leise Knöpfe an ihrer Stelle der Rechnung, «+ Sonstiges vor der MwSt» (mit 19 %) und «+ Sonstiges nach der MwSt» (ohne MwSt). Ein Klick öffnet Text und Betrag; vor der MwSt erscheint die Zwischensumme. Abschlag, Netto, Brutto rechnen sich wie bisher aus jedem Eingang, auf den Cent. Ein Abzug steht mit Minus.
+  - Tabelle, Summe und PDF: eigene Spalte nur, wenn eine Rechnung des Pakets sie braucht; der Text steht unter der Bezeichnung. Kopf, Zeilen und Summe kommen aus einer Liste (`SPALTEN`).
+  - Sonstiges zählt nicht zum Honorar: «Bezahlt», «Erarbeitet, nicht bezahlt», Ergebnis und Gewinn ändern sich nicht. Unter «Zahlungen» und bei «Zum Gehalt» steht die Summe dabei, damit die Zahlen zu den Rechnungen passen.
+- Archivos: `controlling-kern.js` (`rechnung`, neu `rechnungVon`, `kennzahlen`), `controlling.js`, `controlling.css`, `controlling.html` (css office9, kern office8, js office11), `docs/CONTROLLING.md`, `docs/ESTADO.md`, `tests/office-controlling.test.mjs`, `tests/browser/office-controlling.chromium.mjs`, `tests/browser/fixtures/fake-supabase-controlling.js`.
+- Base de datos: migración `20261222104500_office_controlling_sonstiges.sql` (vier Spalten an `office_controlling_zahlungen` mit Vorgabe 0, zwei Prüfungen; Rechte unverändert) — aplicada en Supabase: beim Schreiben dieses Eintrags noch nicht; sie kommt nach grünem CI und vor dem Merge, die Anwendung steht im nächsten Eintrag.
+- Deploy de funciones: ninguno. Der Assistent liest weiter Netto (Abschlag und Nebenkosten); Sonstiges liest er noch nicht.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs`; Browser `office-controlling` lokal (9; neu: beide Zeilen öffnen, rechnen aus Abschlag und Gesamtsumme, speichern, Spalten, Summe, wieder entfernen, am Telefon ohne Querscrollen). Eine echte Rechnung des Büros mit Fahrten nachgerechnet: MwSt und Gesamtsumme auf den Cent gleich.
+- Quedó pendiente o sin probar: die Buchhaltung trägt es an einer echten Zahlung ein.
+- Riesgos o decisiones que necesitan a Gari: Sonstiges zählt nicht in Ergebnis und Gewinn (deckt Auslagen); falls die Buchhaltung es dort haben will, sagen.
+- PR: #386
+
+---
+
+### 2026-12-21 · Listen: Kürzel aus der Projektnummer, Ausgaben mit dem Datum aus dem Terminplan · Claude
+- Qué cambió y por qué: Edgar Martínez, 21.12.2026, 19:48: das Kürzel der Planliste nicht von Hand, sondern aus der Projektnummer; in der ersten Planliste die Daten der Ausgaben automatisch aus den Abgaben des Terminplans, die Planliste mit dem Terminplan verknüpft.
+  - Kürzel und Leistungsphase der Plannummer: ohne eigenen Eintrag die Projektnummer (`office_projects.number`) und die Phase des aktuellen Terminplans der Planung (LPH 1 bis 5, ohne Entwürfe); ein eigenes Kürzel oder eine eigene Plannummer in der Zeile gilt vor.
+  - Datum einer Ausgabe (`K.ausgabeTermin`): das eingetragene ist das der wirklichen Ausgabe; ohne Eintrag das des Terminplans, über den verknüpften Vorgang (neues Feld `termin`), den Meilenstein oder die PSP-Nummer der Abgabe. Die PSP-Nummern ordnen die Aufgabenbibliotheken (LPH 3 v0.3, LPH 5 v0.1, Rolle «Ausgabe») ihrem Vorgang im Muster-Terminplan zu; im Kern als Tabelle `ABGABEN`, ein Test vergleicht sie mit den Bibliotheken. Den Vorgang im Plan des Projekts findet `findeAufgabe` über gleiche ID, gleiche Nummer («t008»/«t-source-0008»), gleichen Code oder eindeutig gleiche Wörter. Kopf der Spalten «Ausgabe n», Zelle «Datum» (grau), Zählen und Filter der Ausgaben, «Index eintragen in» und das Excel nutzen dieses Datum. Ausgegeben ist eine Ausgabe mit eingetragenem Datum oder wenn ihr Vorgang im Terminplan abgeschlossen ist (Status «Abgeschlossen» oder Ist-Ende, beides von einer Person eingetragen; dann gilt das Ist-Ende). Ein vorbeigegangenes geplantes Datum heißt «überfällig» (neuer Filter, im Kopf der Planliste «offen»), wie im Eingang; ein Versandnachweis entsteht nie aus einem geplanten Termin.
+  - Erste Planliste: mit ihr entsteht die Liste «Ausgaben» aus dem Terminplan, wenn es sie noch nicht gibt (`ausgabenAusTerminplan`): in der LPH 3 die Zeilen der Bürovorlage mit ihrem Vorgang, sonst die Abgaben der Bibliothek; dazu die Meilensteine derselben Phase, mit denen Pläne das Büro verlassen; nach Datum. Ohne passenden Terminplan bleibt es bei der Bürovorlage. «Ausgaben anlegen» nutzt denselben Weg.
+  - Am Rand: die Meldung nach dem Anlegen im Dativ («mit 18 Plänen»).
+- Archivos: `projektdokumente-kern.js` (und die Kopie in `supabase/functions/office-dokumente-ai/`), `projektdokumente.js`, `projektdokumente-export.js`, `projektdokumente.html` (kern office9, export office7, Seite office37), `kostenvergleich.html`, `lv.html`, `pages/index.html` (Versionen), `tests/office-planliste-terminplan.test.mjs` (neu), `tests/browser/office-projektdokumente.chromium.mjs`, Versionen in acht Tests, `docs/LISTEN-PROJEKTSTART.md`, `docs/ESTADO.md`.
+- Base de datos: ninguna migración (das Feld `termin` steht in `daten`).
+- Deploy de funciones: `office-dokumente-ai` (Kopie des Kerns) desplegada tras el merge (Workflow «Deploy Supabase Edge Functions», Lauf 50882281087, erfolgreich); veröffentlicht geprüft: Seite office37, Kern office9, Export office7.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (1001; neu: Abgaben gleich den Bibliotheken, Vorgang über ID, Nummer, Code und Wörter, Datum aus Vorgang, Code und PSP, Zählen, Filter und Excel mit dem Datum des Terminplans (überfällig statt ausgegeben), neue Ausgaben LPH 3 und LPH 5, Meilensteine einer Ausgabe); Browser `office-projektdokumente` (16; neu: die erste Planliste legt die Ausgaben aus dem Terminplan an, Kürzel = Projektnummer, Kopf «Ausgabe 1 04.12. geplant»), `office-pages` (12), `office-kostenvergleich` (6), `office-projektstart-texte` (4); `deno check` von `office-dokumente-ai`. Mit den Meilensteinen eines echten Plans LPH 3 (ältere IDs) und eines LPH 5 nachgerechnet: alle sieben Abgaben der LPH 3 gefunden, in der LPH 5 fünf von sieben (M06A und M08 fehlen dort im Plan).
+- Quedó pendiente o sin probar: in einem Projekt mit Liste aus der Vorlage bleibt deren Reihenfolge (Nummern sind unveränderlich), auch wenn die Termine anders liegen; neu anlegen nur mit Edgars OK, weil dafür Zeilen gelöscht werden. Der Assistent der Listen liest das Datum aus dem Terminplan noch nicht (er sieht das Feld `termin`).
+- Riesgos o decisiones que necesitan a Gari: siehe oben (Reihenfolge der Ausgaben in einem Projekt).
+- PR: #384
+
+---
+
+### 2026-12-21 · Pages: Start am Telefon als Bildstrecke; Symbol des Büros für Office und Pages · Claude
+- Qué cambió y por qué:
+  - Start am Telefon (Edgar Martínez, 21.12.2026, 17:14: «entré ahorita desde mi cel y en el landing solo aparece una imagen arriba y después la lista del menú y abajo de esa lista las demás imágenes, no está tan chic así»): oben eine Bildstrecke mit allen Stücken, je eines über die ganze Breite in einem Rahmen 3:2 (Querformate füllen ihn, am Rand knapp beschnitten; Hochformate eingepasst), mit dem Finger zu wischen (Scroll-Snap), darunter Nummer, Fortschritt und «Pause». Sie läuft von selbst wie am großen Bildschirm (Film stumm bis zum Ende, dann alle 6 s das nächste Bild). Darunter Name und Menü als Liste wie bisher; keine Bilder mehr unter dem Menü. Ob eine Wand seitwärts läuft, entscheidet jetzt ihre Bahn (`bahnQuer`), nicht mehr die Breite des Fensters; die Bilder am Telefon stehen weiter untereinander. Neu für beide: ist die Strecke aus dem Bild gescrollt, ruht der Lauf und geht weiter, sobald sie wieder zu sehen ist.
+  - Symbol (Edgar Martínez, 21.12.2026, 17:19: «pon este ícono como el oficial del Office y Pages de TBA … es solo el círculo naranja con las letras de TBA o sea sin todo el background blanco»): aus seiner Datei (1080 px, der Grund war schon durchsichtig, der Kreis nur gut die Hälfte des Bildes) der Kreis knapp zugeschnitten. Browser und Android ohne Grund (32, 192, 512 px); iPhone (`apple-touch-icon`, 180 px) muss deckend sein, iOS füllt Durchsichtiges schwarz: dort füllt der Kreis das Feld, die Ecken weiß wie die Buchstaben. Neu `favicon.ico` im Hauptordner für alle Werkzeuge in eigenen Fenstern (16, 32, 48 px) und ein einfarbiges Abzeichen für Mitteilungen (`app/badge-96.png`: Kreis, die Buchstaben ausgespart). Das schwarze Quadrat (`app/icon.svg`) ist weg. Verweise und Manifeste mit neuer Version, damit Browser das Symbol neu holen; ein schon angelegtes Symbol auf dem Home-Bildschirm bleibt das alte, bis man es neu hinzufügt.
+- Archivos: `pages/pages.js`, `pages/pages.css`, `pages/index.html` (css v13, js v20; Symbole), `pages/manifest.webmanifest`, `pages/icon-32.png`, `pages/icon-192.png`, `pages/icon-512.png`, `pages/apple-touch-icon.png`, `app/index.html`, `app/office.webmanifest`, `app/sw.js`, `app/icon-32.png`, `app/icon-192.png`, `app/icon-512.png`, `app/apple-touch-icon.png`, `app/badge-96.png`, `app/icon.svg` (gelöscht), `favicon.ico`, `tests/office-symbol.test.mjs` (neu), `tests/office-pages.test.mjs`, `tests/office-mitteilungen.test.mjs`, `tests/browser/office-pages.chromium.mjs`, `docs/PAGES.md`, `docs/ESTADO.md`.
+- Base de datos: ninguna.
+- Deploy de funciones: ninguno.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (995; neu: gleiche Symbole in Office und Pages, Größen, durchsichtig oder deckend, `favicon.ico` mit drei Größen, Abzeichen, Versionen in Manifesten und Verweisen); `office-pages.chromium` (12; am Telefon: Strecke seitwärts, je 390 px breit, alle Stücke über dem Namen, «01 / 02», «Pause»), `office-app-boot.chromium` (13), `office-mitteilungen.chromium` (1). Lokal am Telefon (390 px) angesehen: Film läuft in der Strecke, darunter Name und Menü.
+- Quedó pendiente o sin probar: auf einem echten iPhone (Wischen, Film von selbst, Symbol auf dem Home-Bildschirm). Das Symbol der iPhone-App (Window) ist nicht Teil dieses Repos.
+- Riesgos o decisiones que necesitan a Gari: auf dem iPhone weiße Ecken statt keinem Grund (geht bei iOS nicht anders).
+- PR: #383
+
+---
+
+### 2026-12-21 · Pages: der Start läuft weiter, wenn der Film nicht von selbst spielt · Claude
+- Qué cambió y por qué: Beim Durchsehen von #380 gefunden: lehnt der Browser das Abspielen ab (Safari mit «Nie automatisch abspielen», iPad im Stromsparmodus, auch stumm) oder lädt der Film nicht, wartete der Lauf auf dem Standbild bis zur Länge des Films und einer Minute (ohne bekannte Länge drei Minuten). Jetzt steht der Film dann wie ein Bild 6 Sekunden da, danach das nächste Stück. Am Telefon (Stücke untereinander) ändert sich nichts: dort bleibt das Standbild.
+- Archivos: `pages/pages.js` (`startLauf`: `spiel` mit Rückruf, `alsBild`, `error` des Films), `pages/index.html` (js v19), `tests/browser/office-pages.chromium.mjs`, `docs/PAGES.md`.
+- Base de datos: ninguna.
+- Deploy de funciones: ninguno.
+- Cómo se probó: neuer Browser-Test mit abgelehntem `play()`: der Lauf geht nach rund 6 s zum nächsten Stück, der Film gilt nicht als laufend; ohne die Änderung schlägt der Test fehl (Zeitüberschreitung). `node --test tests/*.test.cjs tests/*.test.mjs` und `tests/browser/office-pages.chromium.mjs`.
+- Quedó pendiente o sin probar: auf einem echten iPad im Stromsparmodus.
+- Riesgos o decisiones que necesitan a Gari: ninguno.
+- PR: #382
+
+---
+
+### 2026-12-21 · Pages: Präsentationen und Studie in voller Bildqualität (nur Daten) · Claude
+- Qué cambió y por qué: Edgar Martínez, 21.12.2026: «¿Le has bajado la calidad al documento de pdf que está en la sección de Dokumente? por ejemplo el de Reichenau.» Ja: beim Einspielen am 17./18.12. wurden die großen Bilder der PDFs auf 2000 px (JPEG 80) verkleinert, damit die Dateien unter der Grenze beim Hochladen blieben; vergrößert sah man das. Jetzt drei PDFs neu aus den Originalen: Bilder in ihrer eigenen Auflösung (höchstens 3600 px, JPEG 88), linearisiert. Studie 27 → 45 MB, Präsentation des Vorentwurfs 18 → 30 MB, Zwischenpräsentation 24 → 49 MB (Originale 242, 196 und 120 MB). Im Vergleich bei 200 dpi kaum vom Original zu unterscheiden.
+  - Weg: einmaliger Schlüssel für `pages-import` (30 Minuten, nach dem Hochladen geschlossen), drei neue Dateien im selben Ordner «Pages» des Desktops (`minds_work_files`, `metadata.ersetzt` nennt die vorige), `office_pages_medien.datei_id` auf die neuen. Den Speicherort der vorhandenen Datei zu ändern verbietet `office_desktop_file_guard` (gewollt); die vorigen Dateien bleiben, umbenannt in «… (komprimiert).pdf», nichts gelöscht.
+  - In Produktion geprüft: die Präsentation (45 Seiten) und die Zwischenpräsentation (53 Seiten) öffnen im Betrachter der Seite, auch aus dem Verlauf; «Zum Planstand» beim Zwischenstand zeigt dessen 7 Pläne.
+- Archivos: `docs/PAGES.md`, `docs/BITACORA.md`.
+- Base de datos: ninguna migración; Daten (drei neue Zeilen in `minds_work_files`, drei umbenannt, drei Verweise in `office_pages_medien`, ein Schlüssel in `office_pages_import_schluessel` angelegt und geschlossen).
+- Deploy de funciones: ninguno.
+- Cómo se probó: Größe der Dateien im Speicher gegen die lokalen geprüft; Seiten 1 der Studie bei 200 dpi verglichen (Original, verkleinert, neu); in Produktion geöffnet.
+- Quedó pendiente o sin probar: wie schnell die 49 MB am Telefon über Mobilfunk kommen. Das Wissen des Projekts liest die neuen Dateien nicht ein (Status «stored»); es hat den Inhalt aus den vorigen.
+- Riesgos o decisiones que necesitan a Gari: ob die verkleinerten Dateien im Ordner «Pages» bleiben sollen (Löschen nur mit seinem OK).
+- PR: #381
+
+---
+
+### 2026-12-21 · Pages: Start nur Film und Visualisierungen, läuft von selbst; PDFs in der Seite; Pläne und Bilder über die ganze Fläche; Präsentation im Verlauf · Claude
+- Qué cambió y por qué: Edgar Martínez, 21.12.2026, 15:21–15:34, nach der Durchsicht in Produktion («ha mejorado mucho! … Ahora hagamos los siguientes ajustes»):
+  - Start («En el Landing solo quiero Visualisierungen (y el vídeo) pero no quiero Grundrisse ni planos de ningún tipo», «que empiece con el vídeo», «que cada cierta cantidad de segundos se vayan cambiando … para que uno lo pueda dejar corriendo», «que esté corriendo por default el film»): die Wand zeigt zuerst den Film, dann die Startbilder; keine Pläne mehr. Der Film läuft stumm im Rahmen bis zum Ende (Browser spielen von selbst nur stumm ab), dann alle 6 s das nächste Bild, am Ende von vorn. Scrollen, Ziehen oder eine Taste halten den Lauf an, nach 12 s Ruhe geht er weiter; «Pause»/«Abspielen» unten rechts. Kein Lauf bei «Bewegung reduzieren» oder «Datensparen», im Bearbeiten, bei offenem Vollbild oder verdeckter Seite. Am Telefon läuft der Film in Schleife, sobald er zu sehen ist. Ein Klick zeigt den Film groß mit Ton, an derselben Stelle.
+  - Pläne («no sé si estamos desperdiciando mucho espacio a los lados … cómo se hace profesionalmente en estos casos?»): der Inhalt nutzt die ganze Breite (keine Höchstbreite mehr, Rand wie die Kopfleiste); die Liste bleibt höchstens 1100 px breit, die Vorschau bekommt den Rest und wächst bis zur Höhe des Fensters. In «Einzeln» wieder die Gruppen als Filter («en la opción de Einzeln, no puedo filtrar por Grundrisse, Schnitte, etc?»).
+  - Dokumente («cuando le doy click a Öffnen no quiero que se abra en una nueva pestaña, sino en la misma página donde estoy»): PDFs öffnen in einem Betrachter in der Seite (PDF.js 4.10.38 wie beim Hochladen; Seiten nur nahe am Bildschirm gezeichnet; Querformat zuerst als ganze Seite, Hochformat lesbar breit; Zoom von der Mitte aus; «Laden»). Gilt auch für Pläne und Kosten; andere Dateien lädt «Öffnen» herunter. Kein `window.open` mehr.
+  - Bilder: «Index» heißt «Übersicht» («index me suena a los planos»; «Alle» ist schon der erste Filter der Alben). Die Galerie füllt die Höhe des Fensters wie «Vernissage» («no crees que en la sección de Bilder desperdiciamos mucho espacio?»).
+  - Verlauf: neben «Zum Planstand →» die Präsentation oder Studie desselben Stands («Präsentation ansehen →», öffnet im Betrachter). Edgar meldete, «Zum Planstand» beim Zwischenstand habe die Pläne des späteren Stands gezeigt; lokal und in Produktion (Büro, Liste und Einzeln) nicht nachzustellen, die Daten stimmen. Der Link wählt den Stand jetzt ausdrücklich, setzt Plan, Gruppe und Vergleich zurück und zeichnet die Pläne auch, wenn «Pläne» schon offen ist.
+  - Kontakt: die allgemeine E-Mail des Büros («agrega también el email de la oficina el de info@»).
+- Archivos: `pages/pages.js`, `pages/pages.css`, `pages/index.html` (Betrachter, Versionen css v12, js v18), `tests/browser/office-pages.chromium.mjs`, `docs/PAGES.md`, `docs/ESTADO.md`; im Eintrag von #379 den Deploy nachgetragen.
+- Base de datos: ninguna migración. Daten der drei Seiten direkt mit SQL geändert, nichts gelöscht: `office_pages_seiten.startbilder` (zwei Projekte: alle Visualisierungen der letzten Präsentation bzw. beider Varianten, ohne Moodboards; das dritte: Außenansicht und Innenräume) und `kontakt.buero.mail`.
+- Deploy de funciones: ninguno.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (994 bestanden); `tests/browser/office-pages.chromium.mjs` (11; neu: Start ohne Pläne, Film zuerst und stumm, «Pause»/«Abspielen»; «Übersicht»; die Präsentation aus dem Verlauf und «Öffnen» in Dokumente öffnen den Betrachter in der Seite, kein neues Fenster, Zugriff über die Tür; PDF.js kommt im Test nicht aus dem Netz); `tests/browser/office-projekt-hub.chromium.mjs` (4). Lokal angesehen mit erfundenen Daten, einem kurzen Ausschnitt eines Films und acht Seiten einer Studie, in 1440, 1920 und 2560 px und am Telefon: Film läuft von selbst, Bilder in der Höhe des Fensters, Pläne breit, Betrachter (ganze Seite, Zoom, Telefon).
+- Quedó pendiente o sin probar: in Produktion mit Konto ansehen (Film von selbst in Safari und am iPhone, Betrachter mit den großen PDFs).
+- Riesgos o decisiones que necesitan a Gari: die Startbilder des dritten Projekts (Außenansicht und Innenräume) sind gesetzt, änderbar mit «Startbilder wählen»; Takt von 6 s.
+- PR: #380
+
+---
+
+### 2026-12-21 · Pages: Termine wirklich wie im Office (Farben der Gruppen, kritischer Weg auf dem ganzen Plan), Kopfleiste bei 1024 px, Liste nach Gruppen · Claude
+- Qué cambió y por qué: Nach dem Merge von #378 den eingebetteten Terminplan mit einem echten Plan geprüft (lokal, mit den Daten der Datenbank, als Bauherrschaft und als Büro). Zwei Unterschiede zum Office gefunden (Edgar Martínez, 21.12.2026: «es más difícil hacer que aparezca algo diferente a reproducir el mismo que ya tenemos en Office»):
+  - Die Sammelbalken der Gruppen hatten alle dieselbe Farbe: `terminplanAus` ließ die Art der Gruppe (`category`) weg, nach der das Office sie färbt. Jetzt geht sie mit.
+  - Der kritische Weg (rote Umrandung) und die Puffer im Kärtchen wurden im Rahmen auf dem Ausschnitt der Sicht gerechnet, ohne die Vorgänge, die die Sicht nicht sieht. Beim echten Plan fehlten so als Bauherrschaft 4 von 5 kritischen Vorgängen, und 20 von 24 Puffern wichen ab. Jetzt rechnet die Tür den Netzplan auf dem ganzen Plan (derselbe Code wie im Office, `_shared/terminplan-planning.js`) und gibt je sichtbarem Vorgang nur `netzKritisch` mit; in Pages bindet der Terminplan `OfficePlanFeatures` nicht ein und übernimmt die Marken (`pagesNetzMarken`). Puffer zeigt Pages nicht (wie den Fortschritt: Arbeitsstand des Büros).
+  - Bewusst weiter anders als im Office: ohne Verantwortliche, Notizen, Fortschritt, Fristen und Soll-Termine (Basisplan); Gruppen aufgeklappt.
+  - In Produktion angesehen (Edgar meldete Claude im eingebauten Browser an, 21.12.2026, Fenster von 1024 px): als Büro lagen Bilder, Kontakt und Zugänge hinter dem rechten Rand der Kopfleiste (auch als Symbole zu breit) und waren mit der Maus nicht erreichbar; jetzt wird dann das Projekt links schmaler (`.leiste.eng`), der Name des Projekts bleibt ganz (vorher wurde er vor dem Ort gekürzt). In der Liste der Pläne stand eine Gruppe zweimal, wenn die Sortierung sie trennte (ein Plan der Gruppe «Lage» nach den Grundrissen); Liste und Einzeln ordnen jetzt nach Gruppen wie die Übersicht. Spalten ohne Inhalt (Nummer, Index) fallen in der Liste weg. Start, Übersicht der Pläne und die Bilder luden mit den echten Dateien ohne Fehler.
+- Archivos: `supabase/functions/pages-tuer/logik.mjs`, `terminplan.html`, `pages/pages.js`, `pages/pages.css`, `pages/index.html` (Versionen), `tests/office-pages.test.mjs`, `tests/browser/office-pages.chromium.mjs`, `docs/PAGES.md`, `docs/ESTADO.md`; in den Einträgen von #377 und #378 die Deploys nachgetragen.
+- Base de datos: ninguna.
+- Deploy de funciones: `pages-tuer` — desplegada tras el merge con el workflow «deploy-functions» (Run 50802066132, 21.12.2026; der erste Versuch scheiterte, weil GitHub beim Auflösen der Supabase-CLI ein Limit meldete, «rerun-failed-jobs» lief durch). In Produktion geprüft: v17/v11 ausgeliefert, Sammelbalken in Farbe, Kopfleiste bei 1024 px mit allen Bereichen.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (994 bestanden; neu: Farbe der Gruppen, kritischer Weg auf dem ganzen Plan gegen den Ausschnitt, keine Puffer); `tests/browser/office-pages.chromium.mjs` (11; der Testplan hat jetzt einen kritischen Weg über einen internen Vorgang, ohne die Änderung schlägt der Test fehl; ein dritter Plan prüft die Reihenfolge nach Gruppen und die Spalten der Liste; das Anlegen einer Seite wartet über das Neuladen hinweg, vorher brach der Test manchmal ab), `office-projekt-hub` (4); `office-terminplan-heute-soll`, `office-terminplan-reiter`, `office-terminplan-planer` (im Office weiter mit Netzplan und Soll-Terminen); `deno check` für `pages-tuer` (10 bekannte Meldungen wie vorher); lokal mit dem echten Plan: als Büro 9 von 9 kritischen Vorgängen wie im Office, als Bauherrschaft 5, alle auch im Office kritisch, keine Puffer.
+- Quedó pendiente o sin probar: die Kopfleiste und die Liste in Produktion nach dem Merge noch einmal ansehen; der eingebettete Terminplan von Bernried in Produktion mit Konto.
+- Riesgos o decisiones que necesitan a Gari: ob die Bauherrschaft Puffer, Fortschritt oder Soll-Termine sehen soll (heute nicht).
+- PR: #379
+
+---
+
+### 2026-12-21 · Pages: Gestaltung «E» wie die Website des Büros, Start als Galerie, Planliste, Telefon im Kontakt · Claude
+- Qué cambió y por qué: Edgar Martínez, 21.12.2026, zu den Entwürfen «Pages · Redesign»: «toma la dirección E, como el de la oficina, pero solo en diseño, en la forma sistemática en la que funciona nos quedamos con como está ya todo conectado con Office. Agrega también el Planliste de la opción de tipo Planfred, se me hace práctica. En la parte de Kontakt agrega mi número de teléfono y el de Titus, no solo los emails.» Dazu die Vorlage «Vernissage» (Framer) für Start und Bilder («puede ser hasta un Landingpage muy cool mezclando imágenes y planos e inclusive video») und nach den ersten Bildern: «solo las imágenes en limpio», «con el título de arriba basta. Hazlo todo más minimalista», «la tipografía sí oriéntate en la página oficial de la oficina».
+  - Gestaltung: Barlow 400 und 700 im Repo (`pages/fonts/`, SIL OFL 1.1, keine Schrift von Google), Text 16 px, Titel 20,8 px in Versalien wie auf bernhardarchitekten.com; Kopfleiste «Titus Bernhard Architekten», Projekt grau daneben, Bereiche als Textlinks; kein zweiter Titel unter dem Menü, stattdessen eine Werkzeugzeile; Darstellung und Filter als Textlinks.
+  - Start: Galerie an einer Wand (Startbilder, Filme, Pläne des aktuellen Planstands), seitwärts mit Mausrad, Ziehen oder Pfeiltasten, nummeriert; ein Klick öffnet das Vollbild (Pläne mit PDF) oder den Film. Am Telefon das erste Bild, Name, Menüliste, dann die übrigen Stücke. Die Startbilder wechseln sich nicht mehr ab, sie stehen am Anfang der Wand.
+  - Pläne: «Übersicht» (je Gruppe), «Liste» wie Planfred (Vorschau mit Indexfolge) und «Einzeln» wie die Mustermappe, knapp über dem Plan; die Darstellung bleibt je Browser gemerkt.
+  - Bilder: «Galerie» (dieselbe Wand) oder «Index» (Raster je Album).
+  - Kontakt: E-Mail und Telefon zum Antippen. Die Telefonnummern von Geschäftsführung und Projektleitung stehen in den Kontaktdaten der drei Seiten im Office (nicht im Repo).
+  - Termine wie im Office (Edgar, 21.12.2026: «en la página de Bernried donde tenemos el Terminplan aparece algo demasiado diferente al terminplan que tenemos en Office … es más difícil hacer que aparezca algo diferente a reproducir el mismo»): Pages zeigt `terminplan.html?pages=1` selbst, nur lesen. Die Tür liefert dafür `terminplan` im Format des Office, gefiltert je Sicht (`terminplanAus`: Vorgänge wie bisher, Meilensteine immer, Abhängigkeiten nur zwischen sichtbaren Vorgängen, nur Kopfdaten; nie Verantwortliche, Notizen, Fortschritt, Verweise auf andere Pläne oder die Kostenberechnung). Pages schickt den Stand per `postMessage` nur an diesen Rahmen (gleicher Ursprung, Absender geprüft); der Rahmen lädt nichts aus der Datenbank, speichert nichts und ändert die Ansicht des Office nicht; beim ersten Zeigen steht er bei «heute». Ohne die Werkzeuge des Büros (Anlegen, Export, Druck, Farben, Assistent, Netzplan-Hinweise, Leisten).
+  - Nebenbei im Terminplan: ein verborgener Eintrag der Legende («Ausführung») blieb sichtbar; jetzt nicht mehr.
+  - Beim Prüfen gefunden und behoben: wurde ein zweites Vollbild geöffnet, setzte der Browser den Fokus auf Knöpfe des vorigen Bildes, die gleich ersetzt wurden; danach wirkten die Pfeiltasten nicht mehr.
+- Archivos: `pages/index.html`, `pages/pages.css`, `pages/pages.js`, `pages/fonts/` (neu: `barlow-400.woff2`, `barlow-700.woff2`, `OFL.txt`), `terminplan.html`, `supabase/functions/pages-tuer/logik.mjs`, `supabase/functions/pages-tuer/index.ts`, `tests/office-pages.test.mjs`, `tests/browser/office-pages.chromium.mjs`, `docs/PAGES.md`, `docs/OFFICE-SYSTEM.md`, `docs/ESTADO.md`.
+- Base de datos: ninguna migración. Daten: `office_pages_seiten.kontakt` der drei Seiten um die Telefonnummern ergänzt (21.12.2026, über den Connector, auf Wunsch von Edgar; nur ein Feld hinzugefügt).
+- Deploy de funciones: `pages-tuer` (liefert `terminplan`) über `deploy-functions.yml` nach dem Merge (21.12.2026, Lauf erfolgreich). Danach geprüft: die Seite lädt `pages.js?v=16`, `pages.css?v=10` und die Schrift aus `pages/fonts/`, `terminplan.html` hat den Modus für Pages, die Tür antwortet ohne Anmeldung mit 401.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (994 bestanden, mit `terminplanAus`); `tests/browser/office-pages.chromium.mjs` (11: Galerie auf dem Start mit Startbild, Film und Plänen, die drei Darstellungen der Pläne, Bilder als Galerie und Index, Kontakt mit `tel:`, Termine als Terminplan des Office im Rahmen, als Bauherrschaft ohne interne Vorgänge); `deno check` für `pages-tuer` (10 bekannte Meldungen wie vorher); `tests/browser/office-projekt-hub.chromium.mjs` (4); lokale Ansicht mit erfundenen Daten am großen Bildschirm und am Telefon.
+- Quedó pendiente o sin probar: die Seiten in Produktion mit einem Konto (siehe Eintrag darüber). Nachgeprüft am 21.12.2026: die echten Vorschauen der drei Seiten (im Mittel 170 bis 740 KB, höchstens 1,2 MB; die Wand lädt die ersten fünf sofort, den Rest beim Blättern) und der eingebettete Terminplan mit einem echten Plan (lokal mit den Daten der Datenbank; zwei Unterschiede zum Office, behoben im Eintrag darüber).
+- Riesgos o decisiones que necesitan a Gari: die Startbilder wechseln sich nicht mehr ab (sie stehen am Anfang der Galerie); so mit der Vorlage «Vernissage» gewünscht.
+- PR: #378
+
+---
+
+### 2026-12-21 · Pages: die Wahl gilt der vorgelegten Fassung der Variante (Befund von Dot) · Claude
+- Qué cambió y por qué: Befund von Dot (21.12.2026), über Edgar Martínez: die Bauherrschaft wählte B (Eiche, 1.000 €); nachdem das Büro B durch Terrazzo zu 1.500 € ersetzt hatte, zeigte Pages die neue B weiter als «Ihre Wahl», auch wenn sich nur der Preis änderte. Auftrag: «Die Wahl an den vorgelegten Stand binden, nicht nur an den Buchstaben. Ändert sich Produkt oder Preis, bisherige Rückmeldung als historisch anzeigen und B erneut wählbar machen. Auch bei einer vor der Änderung geöffneten Seite keine Wahl für den neuen Stand speichern. Kontrollfall: Ohne Änderung bleibt die Wahl erhalten.»
+  - Fassung einer Variante: Fingerabdruck (FNV-1a, 64 Bit, 16 Hex-Zeichen) aus Beschreibung, Produkt, Produkt im Office, Kennwert, Menge, Betrag, Kosten, Termine, Qualität und Genehmigung; Leerraum, Belege und Quellen zählen nicht. Einmal in `supabase/functions/_office/entscheidung-fassung.mjs` (Tür, Agnes), gleich in `projektdokumente-kern.js` (Office); ein Test prüft, dass beide gleich rechnen.
+  - Tür (`pages-tuer`): jede vorgelegte Variante trägt ihre Fassung, die Wahl `aktuell` (nur wenn die gespeicherte Fassung zur Variante passt). `waehlen` verlangt die Fassung, die die Seite zeigt; passt sie nicht mehr, speichert sie nichts (`fassung_geaendert`, 409). Gespeichert werden Fassung und die Angaben der Variante beim Wählen (`variante_daten`, ohne Belege und Verweise). Dieselbe Variante in neuer Fassung ist eine neue Wahl.
+  - Seite: «Ihre Wahl» und «Gewählt» nur für die aktuelle Fassung; sonst «Ihre frühere Wahl: Variante B am … Diese Variante hat das Büro seitdem geändert …», und B ist wieder wählbar. Eine vor der Änderung geöffnete Seite lädt neu und meldet «Diese Variante hat das Büro inzwischen geändert».
+  - Office: «Frühere Wahl: B am …» statt «Bauherr wählt»; «Entscheidung eintragen» schlägt eine frühere Wahl nicht vor. Agnes liest je Wahl `fuer_aktuelle_fassung`.
+  - Beim Prüfen gefunden und behoben (Fehler aus #376): die Marke `.pd-wahl` traf auch die Karte «Projekt wählen» der Listen (grüne Pille ohne Umbruch). Die Marke heißt jetzt `.pd-bauherrwahl`.
+- Archivos: `supabase/functions/_office/entscheidung-fassung.mjs` (neu), `supabase/migrations/20261221100000_office_pages_wahlen_fassung.sql` (neu), `supabase/functions/pages-tuer/logik.mjs`, `supabase/functions/pages-tuer/index.ts`, `supabase/functions/_office/werkzeug-lesen.mjs`, `projektdokumente-kern.js` (+ Kopie in `supabase/functions/office-dokumente-ai/`), `projektdokumente.js`, `projektdokumente.css`, `projektdokumente.html`, `pages/pages.js`, `pages/pages.css`, `pages/index.html`, Tests (`tests/office-pages.test.mjs`, `tests/office-werkzeug-lesen.test.mjs`, `tests/browser/office-pages.chromium.mjs`, `tests/browser/office-projektdokumente.chromium.mjs`, `tests/sql/office-pages-wahlen-acceptance.sql`, Versionen in sechs weiteren Tests), `docs/PAGES.md`, `docs/OFFICE-SYSTEM.md`, `docs/ESTADO.md`.
+- Base de datos: migración `20261221100000_office_pages_wahlen_fassung.sql` (nur zwei neue Spalten mit Prüfung, `fassung` und `variante_daten`; nichts Zerstörendes, Rechte unverändert) — aplicada en Supabase: sí (21.12.2026, 10:40, Version 20261221094000, über den Connector nach grünem CI und Ankündigung an Gari). Danach in Produktion in einem Block geprüft, der sich selbst zurückrollt: gültige Wahl mit Fassung angenommen, falsche Fassung und Angaben als Liste abgewiesen, ein Ereignis; nichts geblieben (0 Wahlen). Bis dahin gab es keine Wahl ohne Fassung.
+- Deploy de funciones: `pages-tuer`, `office-werkzeug-lesen`, `office-dokumente-ai` (Kopie des Kerns) über `deploy-functions.yml` nach dem Merge (21.12.2026, Lauf erfolgreich); die Seiten laden `projektdokumente.js?v=office36` und den Kern `?v=office8`.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (993 bestanden); `tests/browser/office-pages.chromium.mjs` (11, mit dem Ablauf von Dot: Preis geändert → frühere Wahl, B wieder wählbar; offene Seite nach einer Änderung → nichts gespeichert; Kontrollfall ohne Änderung); im Office die Wahl in der Entscheidungsliste (Chromium, mit geänderter Variante); SQL-Abnahme im CI (falsche Fassung und Angaben werden abgewiesen); `deno check` für `pages-tuer` (10 bekannte Meldungen wie vorher), `office-werkzeug-lesen` und `office-dokumente-ai` (0).
+- Quedó pendiente o sin probar: eine Wahl ohne Fassung (vor dieser Änderung) gilt als frühere Rückmeldung; die Bauherrschaft wählt dann einmal neu.
+- Riesgos o decisiones que necesitan a Gari: ninguna.
+- PR: #377
+
+---
+
+### 2026-12-21 · Pages: Entscheidungen für die Bauherrschaft, Wahl als Rückmeldung (Lücke 6, Teil 2) · Claude
+- Qué cambió y por qué: Edgar Martínez (21.12.2026, 06:04) zur Lücke 6 «Entscheidungen und Fragen in Pages»: «Concuerdo con tu propuesta, puedes hacerlo así»: die Bauherrschaft sieht nur «vorgelegte» Entscheidungen mit Frage, Varianten und Belegen, Empfehlung und Frist; der Schalter ist aus; sie kann melden, was sie wählt («Bauherr wählt B am …»), «entschieden» setzt immer die Projektleitung.
+  - Tür (`pages-tuer`): Bereich «entscheidungen», wie «kosten» nur, wenn ausdrücklich eingeschaltet; nur Sicht Bauherrschaft und Büro, nie Fachplanung. Aus der Entscheidungsliste nur Zeilen mit Status «vorgelegt»; je Variante Beschreibung, Produkt, Kennwert, Menge, Betrag, Folgen und Beleg (wie `belegText` im Kern). Nie Fundstellen, Verweise auf Kostenberechnung oder Produkte, Herkunft, Anlass, Annahmen oder die Entscheidung. Neue Aktion `waehlen`: nur Konten von Pages mit Sicht Bauherrschaft, Schalter an, Zeile der Entscheidungsliste dieses Projekts, Status «vorgelegt», Variante mit Text; dieselbe Variante noch einmal ist keine neue Wahl. Der Name kommt aus dem Zugang in Pages (`project_members.name`).
+  - Neue Tabelle `office_pages_wahlen` (Variante, ihr Text, Name, Zeit): schreibt nur die Tür, lesen Team und Projektleitung; nur Zeilen einer Entscheidungsliste desselben Projekts (Trigger); jede Wahl ist ein Ereignis des Projekts (Listen, «Entscheidungsliste Nr …», Wahl vorher → nachher). Die Entscheidungsliste selbst ändert sich nicht.
+  - Seite: Bereich «Entscheidungen» mit Karten (Varianten nebeneinander, Kennwert × Menge = Betrag netto und brutto, Mehr- oder Minderkosten gegenüber der Empfehlung, Folgen, Beleg, Empfehlung mit Begründung, «Entscheidung bis»), «Variante B wählen» mit Rückfrage; das Büro sieht dieselben Karten mit «Bauherr wählt …» und wählt nicht; in der Ansicht als Bauherrschaft sind die Knöpfe nur zur Ansicht. Schalter «Entscheidungen» in «Seite bearbeiten».
+  - Office (Entscheidungsliste): «Bauherr wählt B am …» in der Statuszelle, im Detail mit Text und Name; «Entscheidung eintragen» schlägt die Wahl vor (Entscheidung und Entscheider), gespeichert wird nur von Hand.
+  - Agnes (Lesen der Werkzeuge, Pages): Bereich «entscheidungen» und die neuesten Wahlen der Bauherrschaft (ohne Namen).
+  - Beim Prüfen gefunden und behoben: in der Kopfleiste fielen beim Büro links Bereiche heraus und waren nicht erreichbar (bei 1280 px schon vorher «Start»). Die Reihe beginnt jetzt links, wenn sie nicht passt, und zeigt dann nur Symbole mit dem Namen als Titel.
+  - Fristen des Vergabeterminplans nach «Freigeben»: so bestätigt (Edgar, 21.12.2026: «sí, déjalo así»); vermerkt in `docs/VERGABETERMINPLAN-MUSTER-HINWEISE.md`.
+- Archivos: `supabase/migrations/20261221080000_office_pages_wahlen.sql`, `supabase/functions/pages-tuer/logik.mjs`, `supabase/functions/pages-tuer/index.ts`, `pages/pages.js`, `pages/index.html`, `pages/pages.css`, `projektdokumente.js`, `projektdokumente.css`, `projektdokumente.html`, `supabase/functions/_office/werkzeug-lesen.mjs`, `tests/office-pages.test.mjs`, `tests/office-werkzeug-lesen.test.mjs`, `tests/sql/office-pages-wahlen-acceptance.sql`, `tests/browser/office-pages.chromium.mjs`, `tests/browser/office-projektdokumente.chromium.mjs`, Versionsstände in fünf Tests, `.github/workflows/verify.yml`, `docs/PAGES.md`, `docs/OFFICE-SYSTEM.md`, `docs/ESTADO.md`, `docs/VERGABETERMINPLAN-MUSTER-HINWEISE.md`.
+- Base de datos: migración `20261221080000_office_pages_wahlen.sql` (nur neue Tabelle, Funktionen und Trigger; nichts Zerstörendes) — aplicada en Supabase: sí (21.12.2026, 06:57, Version 20261221055718, über den Connector nach grünem CI und Ankündigung an Gari). Danach geprüft: RLS an, eine Leseregel für angemeldete Konten, `authenticated` nur SELECT, `anon` nichts, beide Funktionen für `authenticated` und `anon` nicht ausführbar; in einem Block, der sich selbst zurückrollt, an einer echten Zeile: ein Ereignis «Entscheidungsliste Nr …» mit `bauherr_wahl` und `ueber: Pages`, Zeile einer anderen Liste verweigert, ein Konto ohne Projekt sieht 0, `anon` verweigert; danach 0 Wahlen und 0 solche Ereignisse in der Datenbank.
+- Deploy de funciones: `pages-tuer` und `office-werkzeug-lesen` über den Workflow «Deploy Supabase Edge Functions».
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs`; neu: Regeln der Tür (Schalter, nur vorgelegt, nur Bauherrschaft und Büro, keine Fundstellen und internen Felder, neueste Wahl), Prüfung der Wahl (Sicht, Schalter, Projekt, Dokument, Status, Variante), Beleg wie im Kern, Migration und Tür statisch, Seite und Office statisch, Agnes liest die Wahlen ohne Namen. SQL-Abnahme in der Datenbank des CI (nur Zeilen einer Entscheidungsliste desselben Projekts, lesen Team und Projektleitung, kein Konto schreibt, ein Ereignis, Liste unverändert). Chromium: Bauherrschaft ohne und mit Schalter, Wahl mit Rückfrage, Büro sieht «Bauherr wählt A am …» und wählt nicht; Entscheidungsliste mit Hinweis, vorbelegtem Dialog und ohne Speichern; alle Tests von Pages und der Listen; Kopfleiste bei 1100, 1280, 1366, 1440 und 1920 px gemessen.
+- Quedó pendiente o sin probar: der erste echte Durchgang (eine Entscheidung auf «vorgelegt», Schalter an, Wahl mit einem Zugang der Bauherrschaft); Fragen der Bauherrschaft an das Büro (nicht Teil des Vorschlags); Fotos der Mustermappe zu den Varianten.
+- Riesgos o decisiones que necesitan a Gari: welche Entscheidungen er auf «vorgelegt» setzt und wann er den Schalter einschaltet.
+- PR: #376
+
+---
+
+### 2026-12-21 · Pages: Kostenstand aus der Kostenberechnung, Planstand in die Liste «Ausgaben», Verlauf aus dem Office (Lücke 6, Teil 1) · Claude
+- Qué cambió y por qué: Edgar (20.12.2026, 21:39): alle Pendientes der Systemkarte erledigen. Lücke 6 nennt «Kosten direkt aus der KB» und «Planstände in die Liste «Ausgaben»».
+  - «Aus der Kostenberechnung» (Pages, Bearbeiten, Kosten): Kostenberechnung und Stand wählen oder «Jetzt festhalten» (legt in der Kostenberechnung die Fassung «Freigabe für Pages · …» an, aus dem frisch gelesenen Stand). Eingefroren: Summen je Kostengruppe der 1. Ebene, netto und brutto mit der Umsatzsteuer der Kostenberechnung (`projekt-hub-kern.js` `kostenSummen`), `kosten_version_id`, Freigabe mit Datum und Person; Stufe aus der Phase. Offene Positionen zählen nicht mit und stehen im Dialog und als Vorschlag in der Notiz. Wie Gari am 17.12. wollte: Pages zeigt nie den Arbeitsstand.
+  - «In die Liste «Ausgaben»» beim Planstand: wie früher im Projekt-Hub, jetzt in der neuen Seite; Pläne mit Index, Empfänger nach der Sichtbarkeit (Bauherrschaft, Fachplanung); nicht zweimal; fehlt die Liste, entsteht sie.
+  - «Vorschläge aus dem Office» im Verlauf: Entscheidungen der Entscheidungsliste (entschieden, mit Datum) und Planstände ohne Eintrag; nur Angehaktes kommt hinein, nicht veröffentlicht und für die Fachplanung aus, bis man es einschaltet.
+- Archivos: `pages/pages.js` (`?v=13`), `pages/pages.css` (`?v=7`), `pages/index.html` (lädt `kosten-rechnen.js`), `projekt-hub-kern.js` (`?v=office4`, auch `projekt-hub.html`), `docs/PAGES.md`, `docs/OFFICE-SYSTEM.md`, `docs/ESTADO.md`, Tests (`office-pages`, Chromium `office-pages`, die Attrappe liest jetzt auch Zeilen).
+- Base de datos: ninguna (Tabellen und Rechte von Pages und Kostenberechnung bestehen).
+- Deploy de funciones: ninguno.
+- Cómo se probó: Einheitstests (Summen, Brutto mit anderer Umsatzsteuer, Offenes, Stufen wie in der Tabelle, Zeile der Ausgaben); Chromium: Vorschau, Stand wählen, «Jetzt festhalten» mit Fassung zuerst, Eintrag mit Fassung und Summen, für die Fachplanung aus, Ausgaben-Zeile mit Plänen und Empfängern, kein zweites Mal; Verlauf: nur Neues vorgeschlagen, nur Angehaktes geschrieben, nicht veröffentlicht.
+- Quedó pendiente o sin probar: mit einer echten Kostenberechnung; Lücke 6 Rest: Entscheidungen und Fragen an die Bauherrschaft, Bauablauf, Modellansicht.
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: #375
+
+---
+
+### 2026-12-21 · Bibliotheken LPH 5 und LPH 6 und 7 für Dot und den Musterabgleich (Lücke 9) · Claude
+- Qué cambió y por qué: Edgar (20.12.2026, 21:39): alle Pendientes der Systemkarte erledigen. Lücke 9: «Dot und Musterabgleich auch für LPH 5 und 6–7».
+  - Dot (Muster-Connector `office-muster-mcp`): `task_library` liest jetzt auch die Aufgabenbibliotheken LPH 5 und LPH 6 und 7 (Argument `phase`; der Code einer Aufgabe wählt die Bibliothek, L7 gehört zur LPH 6 und 7; ohne Phase wie bisher die LPH 3). Kopien der Dateien des Planners, per Test gleich; `overview` nennt sie.
+  - Musterabgleich (`office-muster-abgleich`, `_office/muster-abgleich.mjs`): lädt die drei Bibliotheken, wie der Planner sie ausliefert; jede Karte nur gegen ihre eigene Bibliothek (`metadata.source` `lph3-`, `lph5-`, `lph67-aufgabenbibliothek`); eine nicht ladbare Bibliothek fällt weg, ihre Karten bleiben unberührt; ein Aufruf der Datenbank für alle, damit je Projekt eine Nachricht kommt.
+  - Datenbank: `office_muster_abgleich_schreiben` nimmt die drei Herkünfte an; die Nachricht nennt die Bibliothek(en) am Code der Karte statt immer «LPH 3». Sonst derselbe Text (ein Test vergleicht ihn Zeile für Zeile mit der Fassung vom 05.12.2026).
+  - Heute gibt es in den Projekten nur Karten der LPH 3 (51, aus einer Übernahme vom 14.11.2026); für LPH 5 und LPH 6 und 7 wirkt der Abgleich, sobald Karten aus diesen Bibliotheken entstehen.
+- Archivos: `supabase/functions/office-muster-mcp/{office-muster.mjs,index.ts,muster-planner-lph5.json,muster-planner-lph67.json}`, `supabase/functions/office-muster-abgleich/index.ts`, `supabase/functions/_office/muster-abgleich.mjs`, `supabase/migrations/20261221030000_office_muster_abgleich_bibliotheken.sql`, `docs/OFFICE-SYSTEM.md`, `docs/ESTADO.md`, `docs/OFFICE-MUSTER-CONNECTOR.md`, `docs/OFFICE-MUSTERABGLEICH.md`, Tests (`office-muster-mcp`, `office-muster-abgleich`).
+- Base de datos: migración `20261221030000_office_muster_abgleich_bibliotheken` (nur `create or replace function`, nichts gelöscht) — aplicada en Supabase: sí (21.12.2026 nach grünem CI und Ankündigung im Chat, über den Connector; geprüft: neue Fassung mit den drei Herkünften und der Nachricht, Rechte unverändert).
+- Deploy de funciones: `office-muster-mcp` und `office-muster-abgleich` über `deploy-functions.yml` nach dem Merge und der Migration (21.12.2026).
+- Cómo se probó: Einheitstests: Kopien gleich den Dateien des Planners; Phase, Code und Übersicht; jede Karte nur gegen ihre Bibliothek; Codes je Bibliothek eindeutig; Migration bis auf die zwei Änderungen gleich der alten Funktion; nichts Destruktives. Deno-Prüfung beider Funktionen. Im CI die Migrationen auf einer leeren Datenbank.
+- Quedó pendiente o sin probar: Karten aus den Bibliotheken mit einem Klick im Projekt anlegen; dann der erste echte Lauf mit LPH 5.
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: #374
+
+---
+
+### 2026-12-20 · Mustermappe: Anforderungen prüfen und Entschiedenes in die Kostenberechnung (Lücke 5) · Claude
+- Qué cambió y por qué: Edgar (20.12.2026, 21:39): alle Pendientes der Systemkarte erledigen. Lücke 5 der Systemkarte: «Entschiedenes zurück in die KB · Mustermappe, Schritte 3 und 4 heute von Hand».
+  - Schritt 3: `anforderungen-kern.js` prüft die Anforderungen einer Position gegen die Kennwerte jeder Variante nach festen Regeln (Rutschhemmung, Barfußbereich, Brandverhalten mit s/d und «fl», DIN 4102 nur gegen DIN 4102, Nutzungsklasse, AC, PEI, Zahlen mit Einheit und Operatoren, Formate, Eignung für Fußbodenheizung, sonst ob die Kennwerte etwas dazu sagen): ja, nein, von Hand prüfen, keine Angabe. In der Mappe unter «Nur im Büro sichtbar» als Tabelle; nicht auf der Seite für den Auftraggeber.
+  - Schritt 4: «In die Kostenberechnung übernehmen» (Karte «Entscheidungen der Bemusterung» und Zeile der Entscheidungsliste): der Kennwert der gewählten Variante geht in die über `kobe_ref` verknüpfte Position oder eine gewählte; Dialog mit Kennwert und Betrag vorher/nachher, Herkunft (aus der Fundstelle der Variante abgeleitet, änderbar) und Fundstelle (die Entscheidung); Materialpreise markiert und nicht vorgewählt; Prüfungen (Pauschale, entfällt, Einheit, Position fehlt). Vorher eine Fassung «Vor Übernahme aus der Entscheidungsliste (E-xx)», geschrieben nur auf den gelesenen Stand (Revision); die Zeile merkt sich `kobe_uebernahme`.
+  - Lesewerkzeug des Assistenten berichtigt: die Positionen einer Mappe stehen in der Entscheidungsliste, nicht in den Entscheidungsvorlagen; bisher las er die Mappen ohne Positionen. Jetzt mit Nummer E-xx, Anforderungen, Kennwerten und dem Abgleich je Variante und ob es schon in der Kostenberechnung steht (Version `werkzeug-lesen-2`).
+- Archivos: `anforderungen-kern.js` (neu; Kopie `supabase/functions/office-werkzeug-lesen/anforderungen-kern.js`), `projektdokumente-zahlen.js` (`?v=office4`), `projektdokumente.js` (`?v=office34`), `projektdokumente.css` (`?v=office24`), `projektdokumente.html`, `supabase/functions/_office/werkzeug-lesen.mjs`, `supabase/functions/office-werkzeug-lesen/index.ts`, `docs/MUSTERMAPPE.md`, `docs/OFFICE-SYSTEM.md`, `docs/ESTADO.md`, Tests (`office-anforderungen` neu, `office-projektdokumente-zahlen`, `office-werkzeug-lesen`, Chromium `office-mustermappe`, Fixtures des erfundenen Office; Versionen nachgezogen), `.github/workflows/verify.yml` (das erfundene Office läuft jetzt auch bei Änderungen am Lesewerkzeug).
+- Base de datos: ninguna (nur Felder in `daten` der Zeile und im Stand der Kostenberechnung).
+- Deploy de funciones: `office-werkzeug-lesen` über `deploy-functions.yml` nach dem Merge.
+- Cómo se probó: 6 Tests des Prüfkerns mit erfundenen Datenblättern (Klassen, Zahlen, Formate, Eignungen, Matrix); Einheitstest der Übernahme (Kennwert, Herkunft, Fundstelle, alle Prüfungen, nur die eine Position ändert sich, alter Stand bleibt); Chromium: Anforderungen in der Tabelle, Position wählen, Vorher/Nachher, Fassung «Vor Übernahme», Kennwert, Notiz und `kobe_uebernahme` gespeichert, danach kein zweites Angebot; Lesewerkzeug mit Positionen aus der Entscheidungsliste (auch im erfundenen Office im CI).
+- Quedó pendiente o sin probar: mit echten Datenblättern eines Projekts; Mengen gehen nicht zurück (sie kommen ja aus der Kostenberechnung).
+- Riesgos o decisiones que necesitan a Gari: keine; die Prüfung ist eine Arbeitshilfe, maßgebend bleiben Datenblatt und Norm.
+- PR: #373
+
+---
+
+### 2026-12-20 · LV: Kostenvorgaben aus der Kostenberechnung (Lücke 4) · Claude
+- Qué cambió y por qué: Gari (20.12.2026, 21:39): die Pendientes der Systemkarte alle erledigen. Lücke 4: die Kostenvorgaben des LV je Kostengruppe wurden von Hand eingetragen. Neu im LV-Kopf «Aus der Kostenberechnung …»: je Kostengruppe des LV (aus den Positionen und den schon eingetragenen Vorgaben) der Wert der Kostenberechnung des Projekts netto. Jede Position der Kostenberechnung zählt bei der genauesten Kostengruppe des LV (330 und 334 im LV: eine Position in 334 nur bei 334); hat das LV Gewerke und tragen Positionen der Kostengruppe eines davon, zählen nur sie (eine Vergabeeinheit umfasst selten die ganze Kostengruppe), sonst die ganze Kostengruppe, und das steht dabei. Positionen ohne Wert werden gezählt und genannt, nie als 0 € verschwiegen; eine Kostengruppe ohne Wert bekommt keinen Vorschlag. Dialog mit bisher und neu, Wahl je Zeile, bei mehreren Kostenberechnungen die Wahl; übernommen wird erst mit «Übernehmen», die Herkunft (Kostenberechnung, Phase, Stand, übernommen am, Gewerke) bleibt am LV und steht unter den Vorgaben. Dazu: kommen die Termine aus einem Vergabeterminplan im Entwurf, sagen Knopf, Meldung und Überschrift das, und die Vergabe vermerkt es (`plan.stand`).
+- Archivos: `vergabe-bruecken.js` (kostenvorgaben), `vergabe-stand.js` (kostenvorgabenQuelle), `lv.js`, `lv.html` (`kosten-rechnen.js?v=office6`, `vergabe-stand.js?v=4`, `vergabe-bruecken.js?v=3`, `lv.js?v=11`), `docs/LV-WERKZEUG.md`, `vergabe-hilfe.html`, `docs/OFFICE-SYSTEM.md`, `docs/ESTADO.md`, Tests (`tests/office-vergabe-bruecken.test.mjs` 2 neu, `tests/browser/office-lv-projekt.chromium.mjs` 2 neu, `tests/browser/fixtures/fake-supabase-vergaben.js` mit Kostenberechnung, `tests/office-lv.test.mjs` Reihenfolge der Skripte).
+- Base de datos: ninguna (die Kostenberechnung lesen alle Mitglieder schon heute).
+- Deploy de funciones: ninguno.
+- Cómo se probó: Einheitstests mit dem echten Rechenkern (genaueste Kostengruppe, Gewerke, ohne Wert, leeres LV, keine Änderung am LV; Herkunft bleibt beim Speichern, Unlesbares fällt weg). Chromium: Dialog mit zwei Kostengruppen (nur Gewerk FE, 1 Position ohne Wert; ganze Kostengruppe ohne FE), nur eine übernommen, gespeichert mit Herkunft, Zeile unter den Vorgaben; ohne Kostenberechnung eine Meldung und nichts gespeichert. Alle LV-Tests in Chromium (13) grün. Chromium: Termine aus dem Entwurf beschriftet und gespeichert.
+- Quedó pendiente o sin probar: mit einer echten Kostenberechnung und einem echten LV eines Projekts noch nicht benutzt.
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: #372
+
+---
+
+### 2026-12-20 · Vergabeterminplan im Projekt: aus dem Bauzeitenplan, als Entwurf (Lücke 3) · Claude
+- Qué cambió y por qué: Gari (20.12.2026, 21:39): die Pendientes der Systemkarte alle erledigen. Lücke 3: der Vergabeterminplan war nur ein Muster («kommt mit dem Pilot»). Jetzt bietet «Neuer Terminplan» das Muster «Vergabeterminplan LPH 6 und 7» an und rechnet den Plan aus dem Bauzeitenplan des Projekts (`vergabe.js`, neu `fuerProjekt`: dasselbe Netz und dieselbe Rechnung wie das Muster, ohne Kalendertage und Bezugsgröße der Muster-Villa, mit bayerischen Feiertagen und Weihnachtspause). Vorschau mit Vergabeeinheiten, Beginn, erstem Versand, letztem Auftrag, entfallenen Einheiten (Gewerk nicht im Bauzeitenplan) und Zahl der Hinweise; ohne Bauzeitenplan erklärt der Dialog, was fehlt, und legt nichts an. Der Plan entsteht als Entwurf (nicht in den Fristen), mit Herkunft `ausBauzeitenplan`; in der Leiste «Freigeben» (wie beim Bauzeitenplan) und der Hinweis, wenn der Bauzeitenplan seitdem geändert wurde. Entscheidung zu den Fristen (bisher «beim Pilot»): nach der Freigabe wie im Muster Entscheidungen der Bauherrschaft, Versand, Vergabevorschlag und Auftrag, nicht die Angebotsabgabe; Edgar kann das ändern. Der Assistent sieht beim Lesen des Terminplans, dass ein Vergabeterminplan ein Entwurf ist und seine Termine noch keine Fristen sind. Von allen Seiten geprüft, wo ein Entwurf auftaucht: der Phasenwechsel zählt den Vergabeterminplan für LPH 6 und 7 und einen Entwurf erst nach der Freigabe; ein Entwurf zeigt nicht mehr die Phase des Projekts an; der Listen-Assistent nimmt aus einem Entwurf keine Fristen; in Pages ist ein Entwurf nicht wählbar und die Tür zeigt ihn Bauherrschaft und Fachplanung nicht; Work nennt ihn «Vergabeterminplan · Entwurf».
+- Archivos: `vergabe.js`, `terminplan-vergabe.js`, `terminplan.html` (`vergabe.js?v=2`, `terminplan-vergabe.js?v=2`, Leiste mit Schreiben), `app/office-projects.js`, `app/index.html` (`?v=office77`), `terminplan-hilfe.html`, `vergabe-hilfe.html`, `docs/VERGABETERMINPLAN-MUSTER-HINWEISE.md`, `docs/OFFICE-SYSTEM.md`, `docs/ESTADO.md`, Tests (`tests/office-vergabeterminplan.test.mjs` 2 neu, `tests/browser/office-vergabeterminplan.chromium.mjs` 2 neu, angepasst: Versionen und Dialog in `office-bauzeitenplan`, `office-kostenberechnung`, `office-produktbibliothek`, `office-werkzeug`, `office-work-reiter`), `supabase/functions/_office/werkzeug-lesen.mjs` (Entwurf beim Lesen), `tests/office-werkzeug-lesen.test.mjs`, `phasenwechsel-kern.js` (`?v=office3`), `projektdokumente.js` (`?v=office33`), `docs/PHASENWECHSEL.md`, `supabase/functions/office-dokumente-ai/core.mjs`, `pages/pages.js` (`?v=12`), `supabase/functions/pages-tuer/index.ts`, `app/work.js` (`?v=office94`), Tests (`office-phasenwechsel`, `office-dokumente-ai`, `office-pages`, `office-work-reiter`; Versionen nachgezogen).
+- Base de datos: ninguna.
+- Deploy de funciones: `office-werkzeug-lesen`, `office-dokumente-ai` und `pages-tuer` über `deploy-functions.yml` nach dem Merge (Entwürfe).
+- Cómo se probó: Aus dem gespeicherten Muster gerechnet ergibt beim Bauzeitenplan der Muster-Villa genau die Termine des Musters und bei einem anderen Bauzeitenplan genau die Termine aus dem Netz (Vorgang für Vorgang, auch der Kalender). Chromium: Anlegen im Projekt (Vorschau, Entwurf, Herkunft, Abschnitt «Terminplan», alle Termine gleich dem Muster) und ohne Bauzeitenplan (Knopf gesperrt, nichts geschrieben); Leiste: Freigeben schreibt eine Kopie mit Datum, ohne Recht oder im Muster kein Knopf, «seitdem geändert» mit dem Stand aus der Datenbank. Alle 960 Tests grün; Chromium Bauzeitenplan, Terminplan-Reiter, App-Start grün.
+- Quedó pendiente o sin probar: mit einem echten Bauzeitenplan eines Projekts noch nicht angelegt; neu rechnen nach Änderungen am Bauzeitenplan (heute nur der Hinweis).
+- Riesgos o decisiones que necesitan a Gari: welche Meilensteine nach der Freigabe Fristen sind (heute: Entscheidungen, Versand, Vorschlag, Auftrag).
+- PR: #371
+
+---
+
+### 2026-12-20 · Sechs Anleitungen: Listen und Projektstart, Mustermappe, Produktbibliothek, Herstellerkatalog, Controlling, Phasenwechsel (Lücke 8) · Claude
+- Qué cambió y por qué: Gari (20.12.2026, 21:39): «6 herramientas no tienen ninguna Anleitung … resuelve». Je Werkzeug eine Anleitung aus dem Code (Kopfkommentare, Formulare, Knöpfe, Rechte in der Datenbank), für das Team geschrieben: wozu, Ansichten, Schritte, wer was sieht und darf, Zusammenhang mit den anderen Werkzeugen, was der Assistent davon liest. In `anleitungen.json` eingetragen; der Assistent findet sie über `office_anleitung`.
+- Archivos: `docs/LISTEN-PROJEKTSTART.md`, `docs/MUSTERMAPPE.md`, `docs/PRODUKTBIBLIOTHEK.md`, `docs/HERSTELLERKATALOG.md`, `docs/CONTROLLING.md`, `docs/PHASENWECHSEL.md`, `anleitungen.json`, `tests/office-anleitung-seiten.test.mjs`, `docs/ESTADO.md`.
+- Base de datos: ninguna.
+- Deploy de funciones: ninguno (der Motor liest die Liste von der Seite).
+- Cómo se probó: Prüfung des Motors für jede Anleitung (Abschnitte, Länge je Treffer höchstens 1800 Zeichen); neuer Test mit acht Fragen aus dem Büro, die die Suche des Motors zur richtigen Anleitung führen muss; kein «Gari» in den Texten fürs Team. Jede Aussage gegen den Code geprüft (Status, Arten, Knöpfe, Sichtbarkeit).
+- Quedó pendiente o sin probar: —
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: #370
+
+---
+
+### 2026-12-20 · Der Assistent liest die Werkzeuge eines Projekts (Lücke 2) · Claude
+- Qué cambió y por qué: Gari (20.12.2026, 21:39) gab das OK für Lücke 2 der Systemkarte («que Agnes lea las herramientas»), in der vorgeschlagenen Reihenfolge (Vorgänge der Terminpläne und Kostenberechnung; Vergabe und Kostenvergleich; Produkte und Mustermappe; Pages; Controlling zuletzt und nur mit Zugang). Bisher kannte der Assistent von den Terminplänen nur die Meilensteine und von den übrigen Werkzeugen nur, dass sich etwas geändert hat; für stimmige Vorschläge muss er ihren Inhalt kennen.
+  - Motor (Window #386, `gari01234/minds@1f3a7ea7`, hierher synchronisiert): neues Lesewerkzeug `read_project_werkzeug` (nur Profil `office`, ohne Karte, Ergebnis als Daten von Kolleginnen und Kollegen); Regeln: vor Vorschlägen lesen, filtern statt alles lesen, Controlling nie mit Sätzen, Gehältern oder Stunden; in den Threads bietet er die Karte «Ins Projektwissen» von sich aus an (Threads bleiben privat). Statuszeile «🧰 … liest im Werkzeug des Projekts» (`app/ai.js`, `?v=romy9`).
+  - Office: Funktion `office-werkzeug-lesen` (verify_jwt, Sitzung der Person, Mitglied verlangt, nur lesen) mit `_office/werkzeug-lesen.mjs`: Terminplan (alle Vorgänge; Filter Phase, Suche, Zeitraum, offene), Kostenberechnung (Rechenkern und Kontext des Werkzeugs; Positionen nur je Kostengruppe), Kostenvergleich (mit der gemerkten Kostenberechnung wie sein Assistent), Vergabe (LV und Kostenkontrolle mit einer geprüften Kopie von `lv-kern.js`, Angebote mit Rang, Termine, Vorschlag, Zeile der Entscheidungsliste), Produkte (Preise des Projekts zuerst) und Hersteller des Projekts, Mustermappe, Pages, Controlling. Projekte wie im Motor (`pickByName`, nur aktive). Antwort höchstens 60 000 Zeichen; sonst wird die längste Liste gekürzt und das gesagt.
+  - «So arbeitet das Office»: «Was er liest» und «Was er nicht liest» neu.
+- Archivos: `supabase/functions/_office/werkzeug-lesen.mjs`, `supabase/functions/office-werkzeug-lesen/{index.ts,lv-kern.js}`, `supabase/config.toml`, Motor (`_shared/office-tools.mjs`, `isabella-chat/index.ts`, Manifeste), `app/ai.js`, `app/index.html`, `docs/OFFICE-SYSTEM.md`, `docs/ESTADO.md`, Tests (`tests/office-werkzeug-lesen.test.mjs`, `tests/local/office-werkzeug-lesen.local.mjs`, `tests/sql/office-werkzeug-lesen-fixtures.sql`, angepasst: Werkzeugliste, `ai.js`-Version, Anleitungssuche), CI (`verify.yml` letzter Schritt, `verify-romy-engine.yml` Typprüfung).
+- Base de datos: ninguna.
+- Deploy de funciones: `office-werkzeug-lesen` (neu), `isabella-chat` und `isabella-presence` (Motor) über `deploy-functions.yml` nach dem Merge.
+- Cómo se probó: Spalten und RLS vorher gegen das Schema in Produktion geprüft (nur lesen). Einheitstests mit erfundener Datenbank und den echten Rechenkernen (9); im Motor 5 neue Tests, alle 1409 Tests von Window grün. Neu im CI: das erfundene Office auf der lokalen, frisch migrierten Supabase, gelesen über REST mit echten Sitzungen (Projektleitung, Team, Mitglied ohne Team, kein Mitglied): dasselbe Modul wie die Funktion. Typprüfung mit Deno.
+- Quedó pendiente o sin probar: der Weg Motor → Funktion in Produktion mit einer echten Sitzung (zeigt sich, wenn jemand den Assistenten nach einem Werkzeug fragt; Protokoll der Funktion prüfen).
+- Riesgos o decisiones que necesitan a Gari: keine; das Controlling liest der Assistent nur, wenn die Person es im Office selbst sieht (Projektleitung, Team, volle Rechte).
+- PR: #369
+
+---
+
+### 2026-12-20 · Wissenspflege des Office: Projektwissen für alle Projekte, jede Nacht · Claude
+- Qué cambió y por qué: Edgar (20.12.2026, 21:39): «Las páginas del Wissen solo las escribe Claude con tu cuenta. En un proyecto sin ti en el equipo, los Beiträge se quedan sin integrar … esto también te pido lo resuelvas», «si alguien más sube documentos o usa los Threads deberían de alimentar el Wissen también». Bisher hielten drei geplante Aufgaben von Claude mit seinem Konto das Wissen aktuell (Di und Fr) und erreichten nur Projekte mit ihm im Team; Reichenau etwa hatte 32 gelesene Dokumente und keine Seite.
+  - Neu ist die **Wissenspflege des Office** (`office-wissen-pflege`, Ablauf in `_office/wissen-pflege.mjs`): jede Nacht 23–6 Uhr, alle 10 Minuten ein Aufruf mit eigenem Geheimnis (pg_cron `office_wissen_pflege_v1`), der im Hintergrund bis knapp 5 Minuten arbeitet und die Projekte reihum drannimmt.
+  - Einheiten je Projekt: Dokument mit Lesefassung → Beitrag «Desktop: <Name>» mit Stand des Inhalts (12 je Nacht; schon von Claude geteilt, privat, vertraulich oder ohne Wissen: vermerkt, ohne zweiten Aufruf); Listenänderungen → Beitrag «<Liste>: Stand vom <Datum>» (ab dem letzten Lauf von Claude); offene Beiträge → ein Plan (welche Seiten, Entscheidungen der Bauherrschaft in die Entscheidungsliste, der Projektleitung als Vorschlag ins Wissen), dann je Seite die ganze Seite als heutiger Stand; in der Nacht auf Samstag die Durchsicht aller Seiten (offene Entscheidungen, vergangene Termine, Widersprüche, Doppeltes).
+  - Ohne Person: Seiten und Beiträge zeigen «Wissenspflege»; wo eine Spalte eine Person verlangt (neue Seite, Vorschlag in der Entscheidungsliste), steht die Projektleitung, sonst jemand aus dem Team.
+  - Sicherungen: eine bestehende Seite nur mit dem gelesenen Stand (sonst neu lesen; die Änderung von Hand bleibt im Verlauf), nie um mehr als 40 % kürzer (außer beim Zusammenführen), zwei Fehlversuche je Dokument oder Seite, dann übersprungen; IBAN, Kartennummern und Passwortzeilen fallen vor dem Speichern weg; höchstens 400.000 Tokens in 24 Stunden; Dokumente und Listen gehen als Inhalt, nie als Anweisung an das Modell (strenges JSON-Schema, `store: false`).
+  - Threads bleiben privat: sie kommen weiter nur über die Karte «Ins Projektwissen» ins Wissen (die Person bestätigt).
+  - Reiter «Wissen»: «Wissenspflege» als Urheber, Texte zur nächtlichen Einarbeitung; Systemstatus nennt den Zeitplan und den Verbrauch.
+  - «So arbeitet das Office» und `docs/PROJEKTWISSEN.md` beschreiben es; die Grenze «nur Projekte mit Edgar im Team» ist weg.
+- Archivos: `supabase/migrations/20261220230000_office_wissen_pflege.sql`, `supabase/functions/office-wissen-pflege/index.ts`, `supabase/functions/_office/wissen-pflege.mjs`, `supabase/config.toml`, `app/office-wissen.js` (`?v=office9`), `office-uebersicht.js` (`?v=10`), `app/index.html`, `.github/workflows/verify.yml`, `docs/OFFICE-SYSTEM.md`, `docs/PROJEKTWISSEN.md`, `docs/ESTADO.md`; Tests `tests/office-wissen-pflege.test.mjs` (20, mit erfundener Datenbank und erfundenem Modell), `tests/sql/office-wissen-pflege-acceptance.sql`, Versionsstände in drei weiteren Tests.
+- Base de datos: migración `20261220230000_office_wissen_pflege` — aplicada en Supabase: sí, 20.12.2026 22:44 (mcp apply_migration nach grünem CI; geprüft: drei Tabellen mit RLS und Leserechten, zehn Funktionen nur für den Dienst, Zeitplan aktiv, Geheimnis in der Datenbank, Ausgangsstand der Listen 3 Zeilen). Neu: drei Tabellen mit RLS (`office_wissen_pflege_quellen` liest das Projektteam; `_laeufe` und `_plaene` nur Administratoren), zehn Funktionen nur für service_role, zwei private Helfer, das Geheimnis des Laufs (in der Datenbank erzeugt) und der Zeitplan. Ausgangsstand der Listen bis zum letzten Lauf von Claude. Nichts Bestehendes wird geändert oder gelöscht.
+- Deploy de funciones: `office-wissen-pflege` (neu) über `deploy-functions.yml` nach dem Merge.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` grün (958): ein ganzer Lauf mit Dokument, Liste, Plan, Seite und Vorschlag; zweiter Lauf ohne Arbeit; schon Geteiltes, Privates, Vertrauliches ohne Modellaufruf; Anweisungen im Dokument; Grenzen (Lauf besetzt, Tokens, Zeit); Fehlversuche; zu kurze Seite; Konflikt mit einer Änderung von Hand; Projekt ohne Leitung und Team; Wochennacht; Probe ohne Schreiben. Die Datenbank prüft `tests/sql/office-wissen-pflege-acceptance.sql` in der CI.
+- Quedó pendiente o sin probar: der erste echte Lauf (nach dem Deploy: Probe, dann ein Projekt einzeln). Danach die drei geplanten Aufgaben von Claude pausieren (Desktop ins Wissen, Listen ins Wissen, Projektwissen pflegen), damit nichts doppelt läuft.
+- Riesgos o decisiones que necesitan a Gari: Kosten: bei der ersten Nacht rund 0,5 Millionen Tokens für die alten Dokumente, verteilt auf mehrere Nächte (Grenze 400.000 in 24 Stunden).
+- PR: #368
+
+---
+
+### 2026-12-20 · Bürovorlagen: «Energienachweis» statt «GEG»; Edgar in den Texten fürs Team · Claude
+- Qué cambió y por qué: Gari (20.12.2026, 21:39) gab das OK für den Vorschlag, in den Bürovorlagen des Projektstarts dieselbe neutrale Bezeichnung wie in der LPH 3 zu nehmen («haz los ajustes que propones»), und bat, ihn in allem, was das Büro liest, Edgar zu nennen («en la oficina me conocen por Edgar»).
+  - Bürovorlagen LPH 3 (`LPH3_3_Koordination.xlsx` und daraus `projektdokumente-vorlagen.js`), sechs Stellen: Fragenliste HLS-01 («Energienachweis» statt «GEG-Nachweis»), HLS-13 («Anlagenkonzept, Energienachweis»), BPH-01 («… welches Nachweisverfahren sind für den Energienachweis anzusetzen …»); Fachplanerbedarf Bauphysik («Energienachweis bei jedem Neubau»); Schnittstelle «Wärmeschutz und Energiekonzept» mit «Nachweisstrategie Energienachweis». Stand der Mappe 20.12.2026, mit den richtigen Fassungen (Aufgabenbibliothek LPH 3 v0.3.6, Muster-Terminplan LPH 3 v1.7; bisher stand dort v0.3.4 und v1.6).
+  - Listen, die ein Projekt schon aus der Vorlage angelegt hat, gehören dem Projekt und bleiben, wie sie sind.
+  - «So arbeitet das Office» (die Anleitung, die der Assistent liest) und die Aufgabenbibliothek LPH 3 (Grundlagen zweier Karten, Bucket-Hinweis, gestrichener Prüfpunkt, Herkunft) nennen Edgar statt Gari; die Anleitung LPH 3 neu gebaut. Prüfpunkte ändern sich nicht, der Musterabgleich hat also nichts vorzuschlagen.
+- Archivos: `scripts/muster-lph3/build_xlsx.py` → `muster/lph3/LPH3_3_Koordination.xlsx` (Formelwerte mit LibreOffice berechnet) → `scripts/projektdokumente-vorlagen.py` → `projektdokumente-vorlagen.js` (Kopie in `supabase/functions/office-muster-mcp/`), `projektdokumente.html` (`projektdokumente-vorlagen.js?v=office3`); `scripts/lph3-bibliothek/lib.py`, `build.py` → `app/data/muster-planner-lph3-v0.3.json` (Kopie für Dot) → `planner-lph3-hilfe.html`; `docs/OFFICE-SYSTEM.md`, `docs/ESTADO.md`.
+- Base de datos: ninguna.
+- Deploy de funciones: `office-muster-mcp` (Bürovorlagen und Bibliothek für Dot) über `deploy-functions.yml` nach dem Merge.
+- Cómo se probó: Vorher geprüft, dass die Erzeuger die eingecheckten Dateien genau wiedergeben (Zellen der Mappen, `projektdokumente-vorlagen.js` byte-gleich). Danach unterscheiden sich in der Koordination genau sieben Zellen (die sechs Stellen und die Stand-Zeile), die Planliste gar nicht (nicht neu eingecheckt), die Bibliothek LPH 3 genau in fünf Texten. `node --test tests/*.test.cjs tests/*.test.mjs` grün.
+- Quedó pendiente o sin probar: —
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: #367
+
+---
+
+### 2026-12-20 · Work: Reiter «Vergabe» und eigener Bereich «Vergabe» im Verlauf · Claude
+- Qué cambió y por qué: Gari (20.12.2026) gab das OK für den Vorschlag «Pestaña «Vergabe» en Work» mit einem eigenen Bereich «Vergabe» im Verlauf des Projekts. Bisher fand das Team die Vergaben nur über das Leistungsverzeichnis, und ihre Änderungen standen im Verlauf unter «Kosten».
+  - Work hat den Reiter «Vergabe» (über «+», wie der Kostenvergleich): die Vergaben des Projekts mit VE und Titel; öffnen im Werkzeugrahmen (`lv.html?id=…`), «Neue Vergabe» öffnet den Dialog des LV für das Projekt (`lv.html?neu=<Projekt>`).
+  - Wer eine Vergabe im Projekt anlegt, nimmt den Abschnitt «Vergabe» auf (wie beim Kostenvergleich). Projekte, die schon Vergaben haben, bekommen den Reiter mit der Migration.
+  - Aus Work zeigt «Neue Vergabe» im Rahmen nur den Dialog, ohne die Liste aller Projekte dahinter; Abbrechen oder Escape bringt Work zurück zum Reiter (wie beim Kostenvergleich).
+  - Die Vergaben schreiben ihre Änderungen im Verlauf jetzt im Bereich «vergabe» statt «kosten». Ältere Einträge bleiben unter «kosten» und laufen nach 180 Tagen aus.
+  - Der Assistent kennt den Bereich: Motor aus Window #385 (67f09f35) abgeglichen; `read_project_changes` mit dem Bereich «vergabe», Texte der Änderungen wie bei den Kosten.
+  - «So arbeitet das Office» (`docs/OFFICE-SYSTEM.md`, die Anleitung des Assistenten) und `docs/ESTADO.md` beschreiben Reiter und Bereich; der Hinweis, dass der Reiter fehlt, ist weg.
+  - Nachtrag zu #365: die Daten der Bibliothek LPH 5 in Work mit neuem Versionsstand (`?v=lph5-02`); Work lädt sie ohnehin ohne Cache, es ist nur die Ordnung.
+- Archivos: `app/work.js`, `app/shell.js`, `app/index.html` (`shell.js?v=office86`, `work.js?v=office93`), `lv.js`, `lv.html` (`lv.js?v=10`), `supabase/migrations/20261220210000_office_vergabe_reiter_und_verlauf.sql`, `supabase/functions/_shared/office-tools.mjs`, `docs/sync-window-engine-manifest.json`, `docs/OFFICE-SYSTEM.md`, `docs/ESTADO.md`; Tests: `tests/office-work-reiter.test.mjs`, `tests/office-vergaben-migration.test.mjs`, `tests/sql/office-vergaben-acceptance.sql`, `tests/browser/office-lv-projekt.chromium.mjs`, `tests/browser/office-planner-karten.chromium.mjs` und die Versionsstände von `shell.js`/`work.js`/`lv.js` in den übrigen Tests.
+- Base de datos: migración `20261220210000_office_vergabe_reiter_und_verlauf` — aplicada en Supabase: sí (20.12.2026, nach grüner CI über den Supabase-Connector). Geprüft: beide Bedingungen mit «vergabe», die Funktion gleich dem Text der Migration und nur für die Datenbank aufrufbar, der Trigger hängt weiter an `office_vergaben`; noch keine Vergaben im Office, also noch kein Abschnitt «vergabe». Ersetzt `office_project_abschnitte_abschnitt_check` und `office_projekt_ereignisse_bereich_check` durch dieselben Bedingungen mit «vergabe» (OK von Gari für genau diesen Schritt), `private.office_ereignis_vergabe()` schreibt im Bereich «vergabe», Projekte mit nicht archivierten Vergaben bekommen den Abschnitt (`on conflict do nothing`). Es wird nichts gelöscht.
+- Deploy de funciones: `isabella-chat`, `isabella-presence` (Motor mit dem Bereich «vergabe») über `deploy-functions.yml` nach dem Merge.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` grün (938); Chromium lokal grün: `office-lv-projekt` (8: schreibt jetzt auch den Abschnitt; neu «Als Reiter in Work», schlägt mit der alten Seite fehl), `office-lv`, `office-vergabeterminplan`, `office-work-seitenleiste`, `office-planner-karten`, `office-kostenvergleich`, `office-wissen`. Die Prüfung in der Datenbank (`tests/sql/office-vergaben-acceptance.sql`: Ereignisse im Bereich «vergabe», das Team nimmt den Reiter auf) läuft in der CI auf einer leeren Datenbank.
+- Quedó pendiente o sin probar: Der Reiter mit echten Vergaben im Office (nach dem Deploy ansehen). Der Assistent liest weiter nur die Änderungen der Vergaben, nicht LV und Angebote selbst (Vorschlag an Gari: der Assistent liest die Werkzeuge).
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: #366
+
+---
+
+### 2026-12-20 · Muster-Terminplan LPH 5 v0.4: Meilenstein M06A «Prüfstand an den Auftraggeber übergeben» · Claude
+- Qué cambió y por qué: Gari (20.12.2026) gab das OK für den Vorschlag «Muster-Terminplan v0.4: la entrega del estado coordinado al Auftraggeber no tiene Vorgang propio … Propongo un Meilenstein «Prüfstand an den Auftraggeber» en PSP 06, en el mismo cambio que la errata de M08».
+  - Neu `m55` «M06A · Prüfstand an den Auftraggeber übergeben» als erste Zeile der PSP 06 (06.01), nach M05 und M06 (EA, 0 AT). Die Bauherrenprüfung (jetzt 06.02) hängt an M06A statt an M05 und M06 (EA, 1 AT). Alle Termine bleiben gleich; die übrigen Vorgänge der PSP 06 rücken um eine Nummer (06.02 bis 06.07).
+  - M08 heißt richtig «Fortgeschriebenen Ausführungsstand an Unternehmen übergeben».
+  - Aufgabenbibliothek LPH 5: L5.A5.AUS führt M06A aus und wartet auf M06 (bisher ohne eigenen Vorgang, fällig mit M06). Ausgabe der Abgabe A5 ist M06A; M06 steht als weiterer Meilenstein dabei. Alle 46 Vorgänge haben eine Karte, kein Hinweis mehr.
+  - Anleitungen nachgezogen: Planner LPH 5 (Planlauf 02 und Prüfung, Termine, Meilenstein M06A, Stand), Anleitung Terminplan (Zahlen 46/41, 30 von 41 kritisch, Abbildung 6 mit M06A, Meilensteintabelle, 06.02 für die Prüffrist), Hinweise zum Muster und zur Bibliothek.
+  - Projekte behalten den Plan, mit dem sie angelegt wurden; neue LPH-5-Pläne entstehen aus v0.4.
+- Archivos:
+  - Migration `supabase/migrations/20261220200000_office_lph5_template_v04.sql` (nur hinzufügen, wie v0.3: neue Fassung, die anderen LPH-5-Fassungen werden nur inaktiv), `supabase/seed/terminplan-templates.json`;
+  - `scripts/lph5-bibliothek/bibliothek.mjs` → `app/data/muster-planner-lph5-v0.1.json`;
+  - `scripts/muster-lph5/anleitung/de.mjs`, `de-a4-a5.mjs` → `planner-lph5-hilfe.html` (`shared/codes-lph5.js` unverändert);
+  - `terminplan-hilfe.html`, `docs/LPH5-MUSTER-TERMINPLAN-HINWEISE.md`, `docs/LPH5-AUFGABENBIBLIOTHEK.md`, `docs/ESTADO.md`;
+  - Tests bewusst angepasst (ein Vorgang und eine Verknüpfung mehr; ein Termin mehr ändert sich mit einer Pause): `office-lph5-v02` (v0.3 bleibt historisch, v0.4 gegen v0.3 nur M06A und M08), `office-musterplanner-lph5`, `terminplan-anleitung` (Meilenstein mit Buchstaben), `terminplan-schritte`, `office-terminplan-planer`, `terminplan-link-view`, `terminplan-uebersicht`, `browser/office-terminplan-planer`.
+- Base de datos: migración `20261220200000_office_lph5_template_v04` — aplicada en Supabase: sí (20.12.2026, nach grüner CI über den Supabase-Connector). Geprüft: v0.4 aktiv mit 46 Vorgängen, Inhalt gleich der Vorlage im Repo (`supabase/seed/terminplan-templates.json`); 0.1 bis 0.3 inaktiv. Bestehende Terminpläne der Projekte bleiben, wie sie sind.
+- Deploy de funciones: ninguno.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` grün; Chromium `office-terminplan-planer` und `office-musterplanner` lokal grün; die Bibliothek besteht alle Prüfungen (46 Vorgänge zugeordnet, keine Lücke).
+- Quedó pendiente o sin probar: Wer später Karten der Bibliothek mit einem Klick in ein Projekt legt (fehlt noch), muss bei Plänen aus v0.3 ohne M06A auf M06 ausweichen.
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: #365
+
+---
+
+### 2026-12-20 · LPH 3: «Energienachweis» statt «GEG-Nachweis» (L3.FPB.1-04) · Claude
+- Qué cambió y por qué: Gari (20.12.2026) gab das OK für den Vorschlag «Texto de LPH 3: el Prüfpunkt L3.FPB.1-04 dice «GEG-Nachweis». Propongo «Energienachweis»». Die Bezeichnung hängt so nicht am Namen des Gesetzes.
+  - Prüfpunkt L3.FPB.1-04 und sein Beispiel in der Anleitung zur Karte («Den Energienachweis bieten Bauphysik und HLS beide an …»).
+  - In der Anleitung unter «Änderungen» als Korrektur vom 20.12.2026 vermerkt. Die Fassung bleibt 0.3.6 (Entwurf), das Datum der Bibliothek ist jetzt 20.12.2026.
+  - Beim Neubauen gefunden und behoben: `scripts/lph3-bibliothek/lib.py` kannte die Hinweise von Dot vom 05.12.2026 zu L3.FPB.1-02 (Brandschutz ohne eigenes Leistungsbild, AHO Nr. 17) und L3.FPB.1-03 (Standsicherheitsnachweis bei GK 4 und 5, Typenprüfung) nicht. Sie waren nur im JSON geändert, ein Neubau hätte sie zurückgenommen. Jetzt stehen sie auch in der Quelle; der Neubau ändert nur L3.FPB.1-04 und das Datum.
+  - Der Musterabgleich schlägt der Projektleitung laufender Projekte mit dieser Karte die neue Fassung nachts vor; übernommen wird nur nach Bestätigung.
+- Archivos:
+  - `scripts/lph3-bibliothek/lib.py`, `scripts/lph3-bibliothek/build.py` (Datum);
+  - `app/data/muster-planner-lph3-v0.3.json` (neu gebaut);
+  - `scripts/muster-lph3/anleitung/de-a1-a2.mjs`, `scripts/muster-lph3/anleitung/de.mjs`, `planner-lph3-hilfe.html` (neu gebaut; `shared/codes-lph3.js` unverändert);
+  - `supabase/functions/office-muster-mcp/muster-planner-lph3.json` (Kopie);
+  - `app/work.js` (Daten `?v=lph3-038`), `app/index.html` (`work.js?v=office92`);
+  - Tests mit der Fassung von `work.js` und dem Schlüssel der Daten, bewusst angepasst.
+- Base de datos: ninguna.
+- Deploy de funciones: `office-muster-mcp` (die Kopie der Bibliothek für Dot) über `deploy-functions.yml` nach dem Merge (Lauf 50666480204 grün).
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` grün; der Neubau der Bibliothek ändert nur L3.FPB.1-04 und das Datum (Diff geprüft).
+- Quedó pendiente o sin probar: In den Bürovorlagen des Projektstarts steht «GEG» an sechs Stellen (Fragenliste HLS-01, HLS-13, BPH Energie; Fachplanerbedarf Bauphysik; Schnittstellen «Wärmeschutz und Energiekonzept (GEG)», «Nachweisstrategie GEG»). Nicht geändert: Vorschlag an Gari, dort dieselbe neutrale Bezeichnung.
+- Riesgos o decisiones que necesitan a Gari: die Bürovorlagen (siehe oben).
+- PR: #364
+
+---
+
+### 2026-12-20 · Der Assistent liest alle Anleitungen, dazu «So arbeitet das Office» · Claude
+- Qué cambió y por qué: Gari (20.12.2026): «Agnes debería (¡) poder leer todos los Anleitungen que hay … debe de saber mejor que nadie cómo funciona todo el sistema de Office … si queremos que Agnes pueda ser proactiva y dar propuestas coherentes debe de saber cómo funciona la herramienta y los LPhs y los Terminpläne y los Kostenberechnung y todo lo que está dentro de Office». Bisher las der Assistent 9 Anleitungen; Vergabe, Planner LPH 5, Pages, LV, die Muster-Hinweise LPH 5, 6 und 7 und 8, die Bibliotheken LPH 5 und 6–7 und die Connectoren fehlten. Jetzt:
+  - Liste im Office: `anleitungen.json` mit 24 Anleitungen. Der Motor (Window #383, #384) liest sie, prüft jeden Eintrag und behält sie 10 Minuten; ohne Liste gilt seine eigene, gleiche Liste.
+  - Neue Anleitung «So arbeitet das Office» (`docs/OFFICE-SYSTEM.md`), aus der Prüfung am Code für die Systemkarte:
+    - Rollen und Reiter;
+    - wie Termine, Listen, Entscheidungen, Kosten, Vergabe und Bemusterung zusammenhängen;
+    - Desktop mit Lesefassung, Projektwissen (acht Wege hinein, wer es liest), Pages (woraus die Seite besteht);
+    - was der Assistent liest, vorschlägt und noch nicht liest; Claude und Dot;
+    - was ohne Zutun läuft, mit Zeiten; wo das Team es sieht; was das Office noch nicht kann.
+    - Jeder Abschnitt passt in einen Treffer (höchstens 1800 Zeichen).
+  - Regel des Motors: vor einem Vorschlag über mehrere Werkzeuge «So arbeitet das Office» lesen. Mit deutschen Wörtern suchen: eine Frage auf Spanisch fand sonst die spanischen Notizen der Connectoren.
+  - Codes aller Bibliotheken zählen genau, auch die einer Abgabe (`L5.A5.AUS-02`, `L6.VTP.1-03`).
+  - Beim Prüfen gefunden: `docs/ESTADO.md` nannte falsche Zeiten der geplanten Aufgaben (werktags statt Di und Fr; Office-Prüfung täglich statt Mo, Mi, Fr; Codeprüfung Mo–Fr statt Di und Fr; Radar Mo/Do statt Mo; «Desktop ins Wissen» fehlte). Korrigiert nach der Liste der geplanten Aufgaben.
+- Archivos:
+  - Aus Window über `scripts/sync-window.mjs` gegen den lokalen Klon von `e6c3b32` (jede Datei gegen ihren Git-SHA geprüft; `docs/sync-window-engine-manifest.json`): `supabase/functions/_shared/office-tools.mjs`.
+  - Neu: `anleitungen.json`, `docs/OFFICE-SYSTEM.md`.
+  - Tests: `tests/office-anleitung-seiten.test.mjs` (neu: jede `*-hilfe.html` und jedes Doc steht in der Liste oder ist eine Ausnahme mit Grund; Liste besteht die Prüfung des Motors; Fragen an die neuen Anleitungen); Kommentare in `tests/planner-lph5-anleitung.test.mjs`.
+  - `docs/ESTADO.md`.
+- Base de datos: ninguna.
+- Deploy de funciones: `isabella-chat` über `deploy-functions.yml` nach dem Merge (Lauf 50665152995 grün, ohne Anmeldung 401). Live geprüft mit dem Code von main gegen die Seite: die Liste kommt aus dem Office (24 Anleitungen, keine unerreichbar); «Wie hängen Kostenberechnung und Mustermappe zusammen?» (seite system) → «Bemusterung»; «Mischkalkulation im Preisspiegel» → Anleitung Vergabe; `L5.GRL.1-02` → Prüfpunkt und Karte der LPH 5.
+- Cómo se probó: Window `node --test tests/*.test.mjs` 1403 (1401 grün, 2 übersprungen), CI grün; Office `node --test tests/*.test.cjs tests/*.test.mjs` 937 grün. Mit allen echten Anleitungen (1366 Abschnitte):
+  - «Wie hängen Kostenberechnung und Mustermappe zusammen?» → «So arbeitet das Office › Bemusterung»;
+  - «Wie kommt der Bauzeitenplan zustande?» → Anleitung Terminplan und Systemanleitung;
+  - `L5.GRL.1-02` → Prüfpunkt und Karte; `L6.VTP.1-03` → Anleitung Vergabe.
+- Quedó pendiente o sin probar: der erste echte Chat mit einer Frage über mehrere Werkzeuge. Der Assistent liest die Werkzeuge selbst (Kosten, Vergabe, Produkte, Mustermappe, Pages, Controlling) weiterhin nicht; das wäre der nächste Schritt im Motor.
+- Riesgos o decisiones que necesitan a Gari: keine. Eine neue Anleitung muss in `anleitungen.json` stehen; der Test verlangt es.
+- PR: #363
+
+---
+
+### 2026-12-20 · Muster-Planner LPH 5 mit Anleitung zu jeder Karte · Claude
+- Qué cambió y por qué: Gari (20.12.2026): «El siguiente paso será hacer un Muster Planner para el LPH5, así como lo hicimos para el LPH3, también con Anleitung de cada Aufgabe … No cometas errores. No pares hasta lograrlo.»
+  - Aufgabenbibliothek LPH 5 v0.1 (`scripts/lph5-bibliothek/bibliothek.mjs` → `app/data/muster-planner-lph5-v0.1.json`): 7 Abgaben nach dem Muster-Terminplan LPH 5 v0.3 (Grundlagen, Arbeitsstand 01, Planlauf 01, Arbeitsstand 02 mit Detailpaketen, Planlauf 02 mit Prüfung durch den Auftraggeber, Ausgabe, Fortschreibung bedingt), 45 Karten, 242 Prüfpunkte, 19 Ergebnisse, 8 Parameter, 6 Bausteine. Das Skript prüft Codes, Vorgänge, Ergebnisse, Zirkel, Zeitfolge gegen die Daten des Musters, alle 45 Vorgänge, keine Vorgänge Dritter als Büroarbeit, Anatomie jeder Abgabe, HOAI a) bis f), Verweise auf L5 und L3.
+  - Fachlich gegen die Quellen geprüft: HOAI Anlage 10 LPH 5 (Grund- und Besondere Leistungen, Fußnoten zum Leistungsprogramm), Anlagen 14 und 15, §§ 51 und 55; BayBO Art. 51, 62, 62a, 62b, 68; Bauvorlagenverordnung § 15. Gebäudeenergiegesetz seit Juli 2026 Gebäudemodernisierungsgesetz. Normen nur mit Namen.
+  - Anleitung `planner-lph5-hilfe.html` (`scripts/muster-lph5/build_anleitung.mjs`, Texte in `scripts/muster-lph5/anleitung/`): Teil I was die LPH 5 ist (Grundleistungen mit ihren Karten, Besondere Leistungen, Grenzen), Planläufe, Codes, Listen, Stände und Planstatus, Bausteine, Parameter, Rollen, Termine, Meilensteine, Anschluss an LPH 3 und 6; Teil II jede Karte und jeder Prüfpunkt mit Erklärung und Beispielen; Teil III Begriffe, Stand, Quellen. Codes in den Erklärungen sind Links (L3 in die Anleitung LPH 3). `shared/codes-lph5.js` für die Karten.
+  - Eingebunden: Work (`MUSTER_PLANNER.LPH5`, Leiste mit Anleitung und Codes je Phase über `musterHilfe()`), Karte im Projekt («Anleitung zu dieser Karte» und Codes für L5), Werkzeugkarte «Muster-Planner LPH 5» (die LPH 3 heißt jetzt «Muster-Planner LPH 3»), `muster-planner-lph5.html`, Werkzeugrahmen, Anleitung Terminplan (statt «keinen Muster-Planner»).
+  - Beim Bauen gefunden und behoben: der Phasenwechsel sagte für LPH 5, 6 und 7 «noch keine Aufgabenbibliothek»; jetzt kennt er LPH 3, 5 und 6 und 7 (Link für LPH 7 ins Muster LPH 6 und 7).
+- Archivos: `scripts/lph5-bibliothek/bibliothek.mjs`, `scripts/muster-lph5/build_anleitung.mjs`, `scripts/muster-lph5/anleitung/de.mjs`, `de-a1-a3.mjs`, `de-a4-a5.mjs`, `de-a6-a7.mjs` (neu); `app/data/muster-planner-lph5-v0.1.json`, `planner-lph5-hilfe.html`, `shared/codes-lph5.js`, `muster-planner-lph5.html`, `docs/LPH5-AUFGABENBIBLIOTHEK.md` (neu); `app/work.js` (`?v=office91`), `app/task-detail.js` (`?v=office8`), `app/shell.js` (`?v=office85`), `app/office-projects.js` (`?v=office76`), `app/office-werkzeug.js` (`?v=6`), `app/index.html`; `phasenwechsel-kern.js` (`?v=office2`), `projektdokumente.js` (`?v=office32`), `projektdokumente.html`; `terminplan-hilfe.html`; `docs/ESTADO.md`. Tests neu: `tests/office-musterplanner-lph5.test.mjs`, `tests/planner-lph5-anleitung.test.mjs`; bewusst angepasst: die Versionsnummern in den 24 Tests, die sie prüfen, sowie `office-werkzeug`, `planner-lph3-anleitung`, `office-musterplanner-lph67`, `office-phasenwechsel`, `office-lv`, `office-projekt-hub`, `browser/office-musterplanner.chromium.mjs` (neuer Test LPH 5).
+- Base de datos: ninguna. Deploy de funciones: ninguno.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (alle grün); Chromium `office-musterplanner` (7 grün, neu: Muster LPH 5 mit 7 Buckets, 45 Karten, Anleitung und Codes, keine Schreibzugriffe); Board, Karte und Anleitung (Desktop und iPhone) in Chromium angesehen: keine Fehler, alle Sprungmarken vorhanden, Links in die Anleitung LPH 3 gültig; der Leser des Assistenten findet Prüfpunkte der LPH 5.
+- Quedó pendiente o sin probar: Karten aus der Bibliothek mit einem Klick anlegen (auch LPH 3); Musterabgleich und Muster-Connector für die LPH 5 (Connector braucht ein Deploy der Funktion); `OFFICE_ANLEITUNGEN` in Window um die Anleitung LPH 5 ergänzen; im Muster-Terminplan LPH 5 ein Vorgang für den Prüfstand an den Auftraggeber (Hinweis der Bibliothek) und der Tippfehler «Fortschriebenen» im Namen von M08.
+- Riesgos o decisiones que necesitan a Gari: die Bibliothek ist ein Entwurf zur gemeinsamen Prüfung; Prüfpunkte sind Arbeitshilfen, keine Rechtsberatung. Die Bibliothek LPH 3 nennt noch «GEG-Nachweis» (seit Juli 2026 Gebäudemodernisierungsgesetz): nicht geändert, zu entscheiden.
+- PR: #362
+
+---
+
+### 2026-12-20 · Vergabe-Vorlagen gegen VOB/A, VOB/B, BGB und VHB geprüft; Wertung mit Nachlass; Schwellen festgelegt · Claude
+- Qué cambió y por qué: Gari (20.12.2026): «los textos de las Vorlagen me gustaría que tú investigaras y tú decidas si así están correctos o no, busca en fuentes oficiales también» und «pon los umbrales como tú los propones». Geprüft gegen VOB/A 2019 Abschnitt 1 (§§ 10, 12a, 13, 15, 16a, 16c, 16d, 18, 19, 20; nichtamtliche Fassung des Informationsportals Bundesbau), VOB/B 2016 (§ 1, § 5), BGB § 150, HOAI Anlage 10 (LPH 7 d, h) und die Formblätter 211, 212, 321, 331, 332 und 338 des VHB Bund (Lesefassung 2023). Behoben:
+  - Aufforderung: nannte als «Verteiler» alle Bieter, die Namen sind aber geheim zu halten (§ 12a Abs. 3). Jetzt ohne Namen; dazu «Angebot an die Bauherrschaft», Zuschlagskriterium Preis (§ 16d Abs. 1 Nr. 4 und 5), fehlende Preise werden grundsätzlich nicht nachgefordert (§ 16a Abs. 2), Mengen und Texte nicht ändern, es gilt der Einheitspreis (§ 13 Abs. 1 Nr. 5, § 16c Abs. 2), Nachlässe ohne Bedingungen nur in Prozent in der X84 (§ 13 Abs. 4, § 16d Abs. 4, VHB 212 Nr. 3.7), Skonti nie, keine AGB des Bieters, VOB/C, vertrauliche Prüfung nach der Frist.
+  - Wertung: der Nachlass laut Angebot war «nicht eingerechnet». Jetzt `wertung(ps)`: Wertungssumme = geprüfte Summe abzüglich eines Nachlasses in Prozent aus der X84, Rang danach (wie der Kostenvergleich schon rechnet). Ein Nachlass als Betrag wird nicht gewertet, gehört aber zum Auftrag (`auftragssumme`).
+  - Auftragsschreiben: nannte den Nachlass nicht; die Rangfolge stellte das Angebot über die Vertragsbedingungen und ließ die VOB/C aus (VOB/B § 1 Abs. 1 und 2). Jetzt Nachlass und vorläufige Auftragssumme, Rangfolge nach § 1 Abs. 2 mit VOB/C, keine AGB des Auftragnehmers, Einzelfristen des Bauzeitenplans keine Vertragsfristen (§ 5 Abs. 1), nach der Bindefrist oder mit geänderten Mengen die Bitte, die Annahme zu erklären (VOB/A § 18 Abs. 2, BGB § 150), sonst Empfangsbestätigung (wie VHB 338). Es braucht «Ausführung von» und «Ausführung bis».
+  - Bietergespräch: vertraulich, Aufklärung statt Verhandlung (§ 15); bei fehlenden Preisen der Hinweis auf § 16a Abs. 2.
+  - Vergabevorschlag und Vergabevermerk: Rang nach der Wertung, Wertungssumme, Zuschlagskriterium; im Vermerk das Ergebnis je Bieter mit Grund (§ 20 Abs. 1 Nr. 4, 5, 7); Kosten je KG mit Nachlass und Summe danach.
+  - Entscheidungsliste: Optionen nach dem Rang der Wertung, Betrag = Summe des Auftrags. Im LV «Auftrag an» nach der Wertung, Kostenkarte mit Nachlass.
+  - Schwellen 30 % zum Median und 10 % zum Nächsten in Anleitung und Doku als vom Büro festgelegt.
+- Archivos: `vergabe-dokumente.js` (`?v=3`), `vergabe-bruecken.js` (`?v=2`, braucht jetzt `vergabe-dokumente.js`), `lv.js` (`?v=8`, Werkzeug v0.7), `lv.html`, `vergabe-hilfe.html` (VOB/A als Vorbild, 4.2, 4.3, 5.2, 5.3, Fragen, Begriffe, Quellen), `docs/LV-WERKZEUG.md`, `docs/ESTADO.md`; Tests `tests/office-vergabe-dokumente.test.mjs`, `tests/office-vergabe-bruecken.test.mjs`, `tests/office-lv.test.mjs`, `tests/browser/office-lv-projekt.chromium.mjs`.
+- Base de datos: ninguna. Deploy de funciones: ninguno.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (alle grün); Chromium `office-lv` und `office-lv-projekt` (alle grün); die sieben Word-Dokumente der Muster-Vergabe in PDF umgewandelt und angesehen (Spaltenköpfe, Umbrüche); eine Vergabe mit Nachlass im Browser durchgespielt (Auswahl nach der Wertung, Kostenkarte, Auftragsschreiben mit Nachlass, Aufforderung ohne Namen).
+- Quedó pendiente o sin probar: die Word-Dateien in Microsoft Word; echte Angebote, auch ob die Programme der Bieter den Nachlass in die X84 schreiben (sonst steht er nur im Angebotsschreiben: nicht gewertet, aber Teil des Angebots).
+- Riesgos o decisiones que necesitan a Gari: keine; die Vorlagen bleiben Entwürfe des Büros, keine Rechtsberatung (Hinweis in der Anleitung).
+- PR: #361
+
+---
+
+### 2026-12-19 · Werkzeugkarte «Leistungsverzeichnis» nennt die Vergaben der Projekte · Claude
+- Qué cambió y por qué: Beim Durchgehen der Anleitung Vergabe (PR #359) gefunden: die Karte «Leistungsverzeichnis» unter Werkzeuge beschrieb noch nur Muster-LVs und GAEB (Stand PR #351). Seit PR #356 liegen dort die Vergaben der Projekte, und die Anleitung führt über «Werkzeuge → Leistungsverzeichnis» dorthin. Neuer Text: «Vergaben der Projekte (LPH 6 und 7): LV aufstellen und bearbeiten, Angebote (X84) im Preisspiegel prüfen, Vergabe mit Vorschlag und Auftrag abschließen. Dazu Muster-LVs mit Richtpreisen und jede GAEB-Datei öffnen.»
+- Archivos: `app/shell.js` (`?v=office84` in `app/index.html`); die zehn Tests, die die Version von `shell.js` prüfen; `docs/ESTADO.md` (Ort des Werkzeugs).
+- Base de datos: ninguna. Deploy de funciones: ninguno.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (alle grün); Werkzeuge-Ansicht in Chromium mit der Supabase-Attrappe, Desktop und iPhone: die Karte so hoch wie ihre Nachbarn, kein Querscrollen, keine Fehler.
+- Quedó pendiente o sin probar: nada.
+- Riesgos o decisiones que necesitan a Gari: ninguno.
+- PR: #360
+
+---
+
+### 2026-12-19 · Anleitung Vergabe LPH 6 und 7; Angebotsfrist in der Vergabe, Dateiname der GAEB-Datei · Claude
+- Qué cambió y por qué: Gari, 19.12.2026 (10:05): «Has un Anleitung, así como ya lo hiciste para el LPH5 sobre lo es el LPH del que se habla y sobre la herramienta como usarla … mientras haces el Anleitung has pruebas con las herramientas de Office para que veas si funcionan o no».
+  - Neue Anleitung `vergabe-hilfe.html`, im Stil der Anleitung Terminplan: Schnellstart (zwölf Schritte einer Vergabeeinheit); Teil I die 14 Grundleistungen der LPH 6 (a–f) und 7 (a–h) nach HOAI Anlage 10.1 mit dem Ort im Office, die VOB/A als Vorbild (§ 10, § 16c, § 16d, Aufgreifschwelle), wer was entscheidet; Teil II Vergabeterminplan; III Leistungsverzeichnis; IV Preisspiegel; V Vergabe abschließen; VI im Projekt; VII Muster-Planner, Fragen, Begriffe und Quellen. Zwei Abbildungen.
+  - Verlinkt: «Anleitung» auf der Startseite des LV, «?» in LV, Preisspiegel und Vergabe zum passenden Teil; im Werkzeugrahmen der App erlaubt; in den Fußzeilen der Anleitungen Terminplan und Kostenberechnung.
+  - Beim Schreiben jeden Schritt im Werkzeug geprüft (Chromium, lokal und auf der veröffentlichten Seite mit synthetischem Supabase, ohne Produktion). Gefunden und behoben: die Termine der Vergabe wiesen eine Angebotsfrist unter 10 Kalendertagen nicht aus (der Vergabeterminplan schon), jetzt mit Hinweis wie dort; der Name der GAEB-Dateien X81 und X83 zerlegte Umlaute («Fenster-und-Au-entu-ren»), jetzt umgeschrieben wie bei Preisspiegel und Auftrag («Fenster-und-Aussentueren»).
+  - Nicht gemacht: die Anleitung in die Liste des Assistenten aufnehmen (`OFFICE_ANLEITUNGEN` in `supabase/functions/_shared/office-tools.mjs`). Die Datei gehört zum Motor aus Window (Test «Pinned Window engine is byte-identical …») und ändert sich zuerst in Window. Ein Test prüft schon, dass der Leser des Assistenten die Seite versteht.
+- Archivos: `vergabe-hilfe.html` (neu); `lv.js` (`?v=7`), `lv.html`; `vergabe-dokumente.js` (`?v=2`); `app/office-werkzeug.js` (`?v=5` in `app/index.html`); `terminplan-hilfe.html`, `kostenberechnung-hilfe.html` (Fußzeile); Tests `office-anleitung-seiten`, `office-vergabe-dokumente`, `office-lv`, `office-werkzeug`, `office-projekt-hub`, `browser/office-lv.chromium.mjs`; `docs/ESTADO.md`, `docs/LV-WERKZEUG.md`.
+- Base de datos: ninguna. Deploy de funciones: ninguno.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (alle grün); Chromium `office-lv` und `office-lv-projekt` grün; die Seite ohne tote Sprungmarken und doppelte Ids, auf dem iPhone ohne Querscrollen, Abbildungen durchgesehen; der Schnellstart (Schritte 2 bis 12) auf der veröffentlichten Seite mit synthetischem Supabase durchgegangen: wie beschrieben.
+- Quedó pendiente o sin probar: der Assistent liest die Anleitung erst nach der Änderung in Window.
+- Riesgos o decisiones que necesitan a Gari: in Window `OFFICE_ANLEITUNGEN` um die Anleitung Vergabe ergänzen.
+- PR: #359
+
+---
+
+### 2026-12-19 · LVs der Fachplanung und Schnittstellen der LVs eines Projekts · Claude
+- Qué cambió y por qué: Letzter offener Punkt LPH 6–7 (Gari, 19.12.2026: «haz todos los pendientes que faltan del LPH6-7»), HOAI LPH 6 c (Schnittstellen zu den Leistungsbeschreibungen der fachlich Beteiligten):
+  - eine Vergabe hat eine Herkunft: Büro oder Fachplanung mit Disziplin (Pflicht) und Büro; beim Anlegen wählbar, im Bearbeiten änderbar, im Kopf des LV sichtbar;
+  - «Schnittstellen prüfen» je Projekt auf der Startseite: gleiche oder fast gleiche Kurztexte in zwei LVs («möglicherweise doppelt»), gemeinsame Bauteile («wer liefert was?»), ohne allgemeine Positionen; mit dem Vergabeterminplan die Vergabeeinheiten ohne LV (nach Versand) und LVs ohne Einheit im Plan; Link zur Schnittstellenliste. Nur lesen.
+- Archivos: `lv-schnittstellen.js` (neu); `lv.js` (`?v=6`), `lv.html` (`lv-schnittstellen.js`, `vergabe-stand.js?v=3`, `lv.css?v=5`), `lv.css`; `vergabe-stand.js` (Herkunft des LV); `tests/office-lv-schnittstellen.test.mjs` (neu), `tests/office-lv.test.mjs`, `tests/browser/office-lv-projekt.chromium.mjs` (siebter Ablauf), `tests/browser/fixtures/fake-supabase-vergaben.js` (mehrere Vergaben); `docs/LV-WERKZEUG.md`.
+- Base de datos: ninguna (die Herkunft steht im Stand der Vergabe). Deploy de funciones: ninguno.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (alle grün; die Muster-LVs untereinander ohne Treffer, ein LV der Fachplanung mit einer doppelten Fensterbank und dem Antrieb der Hebe-Schiebe-Tür, 21 bzw. 22 Vergabeeinheiten ohne LV); Chromium `office-lv-projekt` (7 Abläufe) und `office-lv` grün; Bildschirmfotos Desktop und iPhone ohne Querscrollen.
+- Quedó pendiente o sin probar: die Prüfung vergleicht Wörter, nicht Inhalte; mit echten LVs der Fachplanung noch nicht benutzt.
+- Riesgos o decisiones que necesitan a Gari: keine neuen.
+- PR: #358
+
+---
+
+### 2026-12-19 · Aus der Vergabe in den Kostenvergleich und in die Entscheidungsliste · Claude
+- Qué cambió y por qué: Aus den offenen Punkten LPH 6–7 (Gari, 19.12.2026: «haz todos los pendientes que faltan del LPH6-7»). In der Vergabe im Projekt die Karte «Im Projekt»:
+  - «In den Kostenvergleich übernehmen»: legt einen Kostenvergleich im Projekt an (je Titel des LV eine Teilleistung, Bedarf unter «Weitere Leistungen», je Bieter die geprüften Beträge netto, Nachlass und Datum laut Angebot). Fehlt einem Bieter ein Preis, bleibt der Betrag leer («nachfragen» mit Teilsumme und OZ), damit der Kostenvergleich ein unvollständiges Angebot nicht wertet. «Aktualisieren» fragt, hält den Stand des Kostenvergleichs fest und behält, was das Büro dort ergänzt hat;
+  - «Vorschlag in die Entscheidungsliste»: eine Zeile «vorbereitet» wie «+ Entscheidung» in der Liste (Frage an die Bauherrschaft, je vollständigem Angebot eine Option mit Betrag, Empfehlung, Begründung, «Entscheidung bis»); nur mit vollständigem Vergabevorschlag; keine doppelte Frage; nie eine Entscheidung. Die Vergabe zeigt danach Nummer, Status und Entscheidung.
+  - Zuerst als Vorschlag der Liste gebaut; die Liste zeigt solche Vorschläge als «Die KI hat … gemacht». Da hier eine Person handelt, wurde es eine Zeile wie von Hand.
+- Archivos: `vergabe-bruecken.js` (neu); `lv.js` (`?v=5`), `lv.html` (`kostenvergleich-kern.js`, `vergabe-bruecken.js`, `vergabe-stand.js?v=2`); `vergabe-stand.js` (Verweis auf die Zeile der Liste); `tests/office-vergabe-bruecken.test.mjs` (neu), `tests/office-vergabe-stand.test.mjs`, `tests/office-lv.test.mjs`, `tests/browser/office-lv-projekt.chromium.mjs` (sechster Ablauf), `tests/browser/fixtures/fake-supabase-vergaben.js`; `docs/LV-WERKZEUG.md`.
+- Base de datos: ninguna (bestehende Tabellen `office_kostenvergleiche`, `office_kostenvergleich_versions`, `office_projektdokumente`, `office_projektdokument_zeilen` mit ihren Rechten). Deploy de funciones: ninguno.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (alle grün; der Kostenvergleich rechnet je vollständigem Bieter dieselben Summen und Ränge wie der Preisspiegel; die Zeile besteht die Prüfung der Liste und deren Mehrkosten stimmen); Chromium `office-lv-projekt` (6 Abläufe, auch: übernehmen, aktualisieren mit Stand, Zeile in der Liste, keine doppelte, entschieden in der Liste sichtbar; danach dieselben Daten auf den Seiten Kostenvergleich und Entscheidungsliste) und `office-lv` grün.
+- Quedó pendiente o sin probar: mit echten Konten im Office. Entscheidungen in Pages: Pages hat dafür noch keine Ansicht.
+- Riesgos o decisiones que necesitan a Gari: keine neuen.
+- PR: #357
+
+---
+
+### 2026-12-19 · Vergaben im Projekt: LV, Angebote und Angaben gespeichert, LV bearbeiten, Stände · Claude
+- Qué cambió y por qué: Aus den offenen Punkten LPH 6–7 (Gari, 19.12.2026: «haz todos los pendientes que faltan del LPH6-7»): Bisher speicherte das LV-Werkzeug nichts. Jetzt gibt es je Projekt und Vergabeeinheit eine Vergabe:
+  - anlegen auf der Startseite («Vergabe anlegen») oder aus einem Muster-LV («In ein Projekt übernehmen»), mit einem leeren LV, einem Muster-LV oder einer GAEB-Datei (X81, X83, X86);
+  - gespeichert: LV, Angebote (das gelesene X84, ohne Texte) und Angaben der Vergabe; nach kurzer Pause auf die bekannte Revision, bei einem Konflikt nichts überschreiben («Neu laden»), wie im Kostenvergleich;
+  - LV bearbeiten: Kopf, Kostenvorgaben, Titel, Positionen (Kurztext, Art, KG, Menge, Einheit, EP, Langtext); neue Positionen mit der nächsten freien OZ, «Neu nummerieren» nur ohne Angebote; Zahlen in den Feldern ohne Tausenderpunkt (sonst läse das Office «1.234» als 1,234); ein Klick direkt nach dem Verlassen eines Feldes geht nicht verloren (Neuzeichnen wartet, solange der Zeiger unten ist, wie in der Kostenberechnung);
+  - Stände festhalten und zurückholen;
+  - Termine aus dem Vergabeterminplan (Terminplan LPH 6) des Projekts, über VE und Schritt der Vorgänge;
+  - nur lesen für das übrige Office: Felder gesperrt, Bürovorlagen aus dem gespeicherten Stand;
+  - Verlauf des Projekts im Bereich «kosten»: angelegt; geändert nur bei Zahl der Positionen, Zahl der Angebote oder Vorschlag, mit Werten in der Form der Kostenberechnung (lesbar: «…: Angebote»: Menge 0 → 4).
+  - Dazu: die Tabelle der Kostenkontrolle scrollt auf dem iPhone in ihrer Karte (die Seite war 6 px zu breit, auch beim Muster).
+- Archivos: `vergabe-stand.js` (neu); `lv.js` (v0.4), `lv.html` (Dialog, `vergabe-stand.js`, `vergabe.js`; `lv.js?v=4`, `lv.css?v=4`), `lv.css`; `supabase/migrations/20261219103000_office_vergaben.sql` (neu); `tests/sql/office-vergaben-acceptance.sql` (neu) und Schritt in `.github/workflows/verify.yml`; `tests/office-vergabe-stand.test.mjs`, `tests/office-vergaben-migration.test.mjs`, `tests/browser/office-lv-projekt.chromium.mjs` mit `tests/browser/fixtures/fake-supabase-vergaben.js` (neu) und Schritt in `.github/workflows/verify-romy-browser.yml`; `tests/office-lv.test.mjs` und `tests/browser/office-lv.chromium.mjs` (Versionen; die Seite fragt jetzt die Mitgliedschaft ab); `docs/LV-WERKZEUG.md`.
+- Base de datos: migración `20261219103000_office_vergaben.sql` (nur neue Tabellen `office_vergaben`, `office_vergabe_versions`, Funktionen und Trigger; nichts Bestehendes geändert) — aplicada en Supabase: sí, 19.12.2026 über den Supabase-Connector, nach grüner CI (auch «Isolated Supabase migrations and RLS acceptance») und Ankündigung an Gari. Danach geprüft: RLS an, 4 und 2 Policies, Grants (authenticated wie geplant, anon keine), 4 Trigger; Advisors ohne Hinweis zu den neuen Tabellen; die Abnahme `tests/sql/office-vergaben-acceptance.sql` in Produktion in einem Block, der absichtlich abbricht (alles zurückgerollt, nichts geblieben): alle Werte wie erwartet.
+- Deploy de funciones: ninguno.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (alle grün); Chromium `office-lv-projekt` (5 Abläufe: anlegen aus dem Muster, vier Angebote gespeichert und nach dem Neuladen da, Termine aus dem Vergabeterminplan gleich dem Muster, Vergabevorschlag als Word; bearbeiten mit Menge, EP über 1.000 €, Kurztext und sofortigem Klick auf «+ Position», ungültige Menge, Stand festhalten und zurückholen, Konflikt; leer beginnen bis GAEB X83; nur lesen ohne Schreibzugriff; iPhone ohne Querscrollen) und `office-lv` (3 Abläufe) grün; Bildschirmfotos des Editors (Desktop, iPhone) und der Vergabe im Projekt durchgesehen.
+- Quedó pendiente o sin probar: mit echten Konten im Office noch nicht benutzt. Positionen verschieben und Untertitel anlegen fehlen. Eine Ansicht «Vergabe» in Work braucht eine Erweiterung der erlaubten Abschnitte (Constraint), die erst mit Garis OK kommt.
+- Riesgos o decisiones que necesitan a Gari: Work-Reiter «Vergabe» (Constraint von `office_project_abschnitte` ersetzen) und ein eigener Bereich «vergabe» im Verlauf: beides nur mit OK.
+- PR: #356
+
+---
+
+### 2026-12-19 · GAEB: zweite Prüfung nach den Phasen-Profilen; Dateiname des Kostenvergleichs · Claude
+- Qué cambió y por qué: Aus den offenen Punkten LPH 6–7 (Gari, 19.12.2026: «haz todos los pendientes que faltan del LPH6-7»):
+  - Zweite Prüfung der GAEB-Dateien, unabhängig von den Rundweg-Tests: `tests/office-gaeb-schema.test.mjs` prüft je Austauschphase (X81, X83, X84, X86) erlaubte Elemente, ihre Reihenfolge, Pflichtelemente, Adressen der Parteien, Texte der Positionen und eindeutige Ids. Die Profile sind aus der freien Bibliothek pyGAEB 1.21.0 (MIT) übertragen, aus ihrem Quelltext gelesen, nicht ausgeführt (die Installation hatte eine automatische Prüfung verhindert). Alle Dateien des Office bestehen; ein Test zeigt, dass die Prüfung Fehler findet.
+  - Kostenvergleich: der Name der Excel-Datei schreibt Umlaute um (ae, oe, ue, ss), wie der Preisspiegel; Chromium ohne Fenster nennt einen Download mit Umlauten sonst «download».
+- Archivos: `tests/office-gaeb-schema.test.mjs` (neu); `kostenvergleich.js` (`?v=office6` in `kostenvergleich.html`, Version in `tests/office-kostenvergleich.test.mjs`).
+- Base de datos: keine. Deploy de funciones: ninguno.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (alle grün).
+- Quedó pendiente o sin probar: eine Prüfung gegen die amtlichen XSD des GAEB (nicht im Arbeitsbereich).
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: #355
+
+---
+
+### 2026-12-19 · Vergabe LPH 6 und 7: Bürovorlagen nach Durchsicht · Claude
+- Qué cambió y por qué: Gari, 19.12.2026 (10:05): «Hazlo como propones … abre el enlace, elige un oferente y baja el Vergabevorschlag y el Auftragsschreiben». Die veröffentlichte Seite mit den Muster-Angeboten geöffnet (Dateien gleich wie `main`), Vorschlag an Muster-Bieter A (Rang 2, mit Begründung) und an C (Rang 1), alle Word-Vorlagen heruntergeladen, als PDF angesehen. Gefunden und behoben:
+  - Ausführungszeit fehlte: jetzt aus dem Bauzeitenplan der Vergabe (Vorgänge der Gewerke), in Aufforderung und Auftragsschreiben (als Vertragsfristen); zwei Felder in den Angaben; in den Muster-Daten `ausfuehrungVon`, `ausfuehrungBis` je Einheit.
+  - Nachlass: Vorschlag und Vermerk nennen die Summe nach Nachlass und ob sich der Rang ändert; ändert ein Nachlass die Reihenfolge, braucht der Vorschlag eine Begründung.
+  - Kostentabelle: Spalten und Umbrüche lesbar; «unvollständig» nicht mehr in der schmalen Rang-Spalte des Vermerks.
+  - Fußzeile kürzer (Seitenzahl in einer Zeile); Auftragsschreiben mit «Vorbereitet von …» und «Auftraggeber: …» statt «Bauherrschaft: Bauherrschaft …».
+  - Aufforderung auf einer Seite (vorher eine Zeile auf Seite 2).
+- Archivos: `vergabe-dokumente.js`, `lv.js` (zwei Termine), `scripts/lv-muster/muster.mjs`, `app/data/lv-muster-v0.1.json` (`?v=3`), `docs/LV-WERKZEUG.md`, `tests/office-vergabe-dokumente.test.mjs` (Nachlass, Ausführung, Fußzeile), `tests/office-lv.test.mjs` (Version).
+- Base de datos: keine. Deploy de funciones: ninguno.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (alle grün); Browser `tests/browser/office-lv.chromium.mjs`; Dokumente in LibreOffice zu PDF und angesehen.
+- Quedó pendiente o sin probar: wie im Eintrag davor.
+- Riesgos o decisiones que necesitan a Gari: keine neuen.
+- PR: #354
+
+---
+
+### 2026-12-19 · Vergabe LPH 6 und 7: Vergabe abschließen v0.3 (Bürovorlagen, Auftrag, Vergabeübersicht) · Claude
+- Qué cambió y por qué: Fünfter und letzter Baustein nach Garis Auftrag vom 19.12.2026 («Empieza a construir todo lo que propones para el LPH6 y LPH7 … solo Muster Tools»). Im Werkzeug «Leistungsverzeichnis» die Ansicht «Vergabe»:
+  - Angaben der Vergabe (Bauherrschaft, Verfahren, Nebenangebote, Termine, Vorschlag, Begründung), beim Muster aus den Muster-Daten und dem Muster-Vergabeterminplan; Hinweise zu den Terminen (Reihenfolge, Bindefrist über 30 KT nach VOB/A § 10 Abs. 4 als Vorbild).
+  - Bürovorlagen als Word: Aufforderung zur Angebotsabgabe, Bietergespräch je Bieter (Leitfaden aus den Prüfhinweisen), Vergabevorschlag, Vergabevermerk, Auftragsschreiben, Absagen. Ein Dokument entsteht nur vollständig; der Vorschlag braucht eine Begründung, wenn er nicht Rang 1 ist oder Prüfhinweise hat.
+  - Kostenstand je KG (Kostenberechnung, bepreistes LV, Auftrag), Auftrags-LV als GAEB X86, Auftragspreise als Excel mit Herkunft (Rückfluss in Kostenberechnung und Datenpool über den Kostenvergleich im Projekt).
+  - Startseite: Vergabeübersicht der Muster-Villa (24 Vergabeeinheiten mit Terminen, für VE 05 und 16 Kostenvorgabe und bepreistes LV).
+  - `lv-kern.js`: GAEB X86 schreiben (OWN, CTR, ContrDate, Preise mit Texten, Summen) und lesen (Auftraggeber, Datum des Auftrags, Datum der Datei). `projektdokumente-export.js`: Block «umbruch» (Seitenumbruch) für mehrere Schreiben in einer Datei.
+  - Muster-Daten (`scripts/lv-muster/muster.mjs` → `app/data/lv-muster-v0.1.json`): dazu `projektangaben` (erfundene Bauherrschaft) und `vergabeplan` (Termine je Vergabeeinheit aus dem Muster-Vergabeterminplan).
+- Archivos: `vergabe-dokumente.js`, `tests/office-vergabe-dokumente.test.mjs` (neu); `lv.js`, `lv.css`, `lv.html`, `lv-kern.js` (`?v=3`), `projektdokumente-export.js` (`?v=office6` in `projektdokumente.html`, `kostenvergleich.html`), `scripts/lv-muster/muster.mjs`, `app/data/lv-muster-v0.1.json` (`?v=2`), `docs/LV-WERKZEUG.md`; `tests/browser/office-lv.chromium.mjs` (dritter Test); Versionen in `tests/office-lv.test.mjs`, `tests/office-preisspiegel.test.mjs`, `tests/office-kostenvergleich.test.mjs`, `tests/office-listen-excel.test.mjs`.
+- Base de datos: keine. Deploy de funciones: ninguno.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (alle grün); `tests/office-vergabe-dokumente.test.mjs` (5): Termine und Hinweise, was je Dokument fehlt, Kostenstand, X86 (Schema-Reihenfolge, Rundweg), Inhalt aller sechs Word-Dokumente ohne Platzhalter, Auftragspreise zurückgelesen; Browser (Chromium): Vergabeübersicht, Angaben aus dem Muster, Vorschlag erst mit Begründung, geänderte Angabe gilt sofort, Word, X86 und Excel herunterladen, Angaben bleiben beim Wechsel der Ansicht. Word-Dateien in LibreOffice zu PDF gewandelt und angesehen; Bildschirmfotos.
+- Quedó pendiente o sin probar: X86 nicht mit einem zweiten Programm geprüft; die Vorlagen sind Entwürfe (vor dem ersten Einsatz im Büro durchsehen, besonders das Auftragsschreiben); Angaben je Projekt speichern, Entscheidungsliste und Pages, Übernahme in den Kostenvergleich: mit dem Pilot.
+- Riesgos o decisiones que necesitan a Gari: Texte der Vorlagen (Aufforderung, Auftragsschreiben, Absage) und die Regel für die Bindefrist (Auftrag + 7 KT) sind Vorschläge.
+- PR: #353
+
+---
+
+### 2026-12-19 · Vergabe LPH 6 und 7: Preisspiegel je Position v0.2 · Claude
+- Qué cambió y por qué: Vierter Baustein nach Garis Auftrag vom 19.12.2026 («Empieza a construir todo lo que propones para el LPH6 y LPH7 … solo Muster Tools»). Im Werkzeug «Leistungsverzeichnis» der Preisspiegel je Position (HOAI LPH 7 b und c), statt im Kostenvergleich: dieser vergleicht Teilleistungen je Projekt in der Datenbank, der Preisspiegel braucht die Positionen des LV, und LVs werden noch nicht je Projekt gespeichert.
+  - Bis acht Angebote (X84) zum geöffneten LV, mehrere auf einmal; Zuordnung über die Ordnungszahl. Abgelehnt: Datei ohne Preise, weniger als die Hälfte der Positionen getroffen, Mengen bei mehr als der Hälfte anders (anderes LV).
+  - Rechnerische Prüfung mit den Mengen des LV nach dem Vorbild der VOB/A § 16c Abs. 2; Prüfhinweise je Position und Bieter (fehlt, ohne Preis, Null- und Minuspreis, Menge geändert, Rechenfehler über 1 Cent, ab drei Preisen ±30 % zum Median), Rang nur vollständiger Angebote, Mischkalkulation, Nachlass laut Datei, Abstand zum Nächsten ab 10 % (VOB/A § 16d Abs. 1).
+  - Ansicht mit Einheitspreisen oder Gesamtbeträgen, Excel mit Formeln, Druck. Muster-Angebote für VE 05 (vier Bieter, mit Absicht mit Fehlern) und VE 16 (drei Bieter).
+  - `lv-kern.js` liest dazu die Summen des Angebots (Nachlass, netto, brutto). `projektdokumente-export.js` kann Beträge im Format 1.234,56 (`{betrag}`, auch als Formel); bisherige Exporte unverändert.
+  - Nebenbei: Der Druck des LV zeigte keinen Titel (`kostenberechnung.css` blendet den Kopf im Druck aus); jetzt mit Titel und Stand.
+- Archivos: `preisspiegel-kern.js`, `scripts/lv-muster/angebote.mjs`, `app/data/lv-muster-angebote/` (7 Angebote und `index.json`), `tests/office-preisspiegel.test.mjs` (alle neu); `lv.js`, `lv.html`, `lv.css`, `lv-kern.js` (`?v=2`), `projektdokumente-export.js` (`?v=office5` in `projektdokumente.html`, `kostenvergleich.html`), `docs/LV-WERKZEUG.md`; `tests/browser/office-lv.chromium.mjs` (zweiter Test); Versionen in `tests/office-lv.test.mjs`, `tests/office-kostenvergleich.test.mjs`, `tests/office-listen-excel.test.mjs`.
+- Base de datos: keine. Deploy de funciones: ninguno.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (alle grün); `tests/office-preisspiegel.test.mjs` (7): Ordnungszahl, jeder Prüfhinweis, drei Nachkommastellen, Annahme und Ablehnung, Median, gleicher Rang, Abstand, Mischkalkulation, Nachlass, Muster-Angebote wie aus dem Skript, Excel-Blatt zurückgelesen; Browser (Chromium): Muster-Angebote laden, Spalten nach Rang, Hinweise, Gesamtbeträge, Excel, eigenes Angebot dazu, fremdes abgelehnt, direkter Link. Das Excel-Blatt in LibreOffice nachgerechnet: 40 Formeln, keine Fehler, gleiche Summen. Bildschirmfotos (breit, Handy, Druck) angesehen.
+- Quedó pendiente o sin probar: Angebote echter Bieter aus anderen Programmen (nur eigene X84 und eine fremd formatierte Testdatei); Übernahme der geprüften Summen in den Kostenvergleich; Vergabevorschlag (Baustein 5). Chromium ohne Fenster nennt einen Download mit Umlauten im Namen «download»; der Preisspiegel schreibt Umlaute deshalb um. Ob der Excel-Export des Kostenvergleichs (Umlaute im Namen) in Chrome betroffen ist, ist nicht geprüft.
+- Riesgos o decisiones que necesitan a Gari: Grenzen (30 % zum Median, 10 % Abstand) sind Annahmen für Prüfhinweise; ob das Büro andere will.
+- PR: #352
+
+---
+
+### 2026-12-19 · Vergabe LPH 6 und 7: Leistungsverzeichnis mit GAEB v0.1 · Claude
+- Qué cambió y por qué: Dritter Baustein nach Garis Auftrag vom 19.12.2026 («Empieza a construir todo lo que propones para el LPH6 y LPH7 … solo Muster Tools»). Neues Werkzeug «Leistungsverzeichnis»:
+  - Muster-LVs der Muster-Villa (VE 05 Fenster und Außentüren mit 22 Positionen, VE 16 Innentüren mit 9) mit eigenen, herstellerneutralen Langtexten, erfundenen Richtpreisen und Kostenvorgaben.
+  - Anzeige mit Titeln, Langtext, Bedarfs- und Pauschalpositionen, Summen netto, USt und brutto, Kostenkontrolle je KG (LPH 6 e) und Prüfung des LV.
+  - Export als GAEB DA XML 3.3 (X83 Angebotsaufforderung ohne Preise, X81); Druck mit oder ohne Preise.
+  - Jede GAEB-Datei öffnen (X81 bis X86, auch 3.2), auch Angebote X84: Bieter, Preise und rechnerische Prüfung (Gesamtbetrag gegen Menge × Einheitspreis, Summe gegen gerechnet).
+  - Kern `lv-kern.js`, rein: Rechnen in Cent, OZ, Prüfung, Kostenkontrolle, GAEB schreiben (Reihenfolge der Elemente je Austauschphase) und lesen (eigener XML-Leser, DOCTYPE abgelehnt).
+- Archivos: `lv-kern.js`, `lv.js`, `lv.css`, `lv.html`, `scripts/lv-muster/muster.mjs`, `app/data/lv-muster-v0.1.json` (alle neu); `app/shell.js` (`?v=office83`, Karte), `app/office-projects.js` (`?v=office75`), `app/office-werkzeug.js` (`?v=4`, `lv.html` im Werkzeugrahmen), `app/index.html`, `docs/LV-WERKZEUG.md` (neu), `tests/office-lv.test.mjs` (neu), `tests/browser/office-lv.chromium.mjs` (neu, im Workflow); Listen und Versionen in `tests/office-werkzeug.test.mjs`, `tests/office-gestaltung.test.mjs`, `tests/office-projekt-hub.test.mjs` und weiteren Tests.
+- Base de datos: keine. Deploy de funciones: ninguno.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (886, alle grün); `tests/office-lv.test.mjs` (8): Rechnen und Runden, OZ und Prüfung, Kostenkontrolle, X83 und X84 (Namensraum, Reihenfolge, keine Preise in X83, Bieter und Summen in X84), Rundweg, eine fremd formatierte Datei 3.2 mit Präfixen, CDATA, zwei Titelebenen und Zuschlagsposition, DOCTYPE und kaputtes XML; `tests/browser/office-lv.chromium.mjs`: Muster öffnen, Langtext, ohne Preise, X83 herunterladen und wieder lesen, Angebot X84 mit einem falschen Gesamtbetrag öffnen. Bildschirmfotos angesehen.
+- Quedó pendiente o sin probar: Gegenprüfung der GAEB-Dateien mit einem zweiten Programm (eine lokale Prüfung mit der freien Bibliothek pyGAEB hat eine automatische Sicherheitsprüfung beim Installieren verhindert); Import in ein AVA-Programm des Büros. LVs je Projekt speichern und bearbeiten; Wahl- und Zuschlagspositionen; weitere Muster-LVs.
+- Riesgos o decisiones que necesitan a Gari: welches AVA-Programm das Büro nutzt (offen); die Richtpreise und Texte der Muster sind Annahmen zur Prüfung.
+- PR: #351
+
+### 2026-12-19 · Vergabe LPH 6 und 7: Aufgabenbibliothek und Muster-Planner v0.1 · Claude
+- Qué cambió y por qué: Zweiter Baustein nach Garis Auftrag vom 19.12.2026 («Empieza a construir todo lo que propones para el LPH6 y LPH7 … solo Muster Tools»). Die Aufgaben des Büros in der Vergabe als Muster-Planner wie in der LPH 3: sechs Schritte als Buckets (Grundlagen, Leistungsverzeichnis, Kostenkontrolle und Vergabeunterlagen, Angebotsphase, Prüfen und werten, Vergabevorschlag und Auftrag), 24 Karten mit Ergebnis, fachlicher Einordnung (HOAI Anlage 10.1, Hinweise zur VOB/A als Richtwert für private Bauherren), Geltung (einmal je Projekt oder je Vergabeeinheit), «fertig, wenn» und 110 Prüfpunkten mit Codes. Jede Karte nennt die Vorgänge des Muster-Vergabeterminplans, an denen sie arbeitet. Beim Erzeugen geprüft: Codes, jede Grundleistung der LPH 6 und 7 und jeder Vorgang des Büros im Plan mit einer Karte, kein Prüfpunkt doppelt. Der Planner von Work zeigt das Muster je Phase (`MUSTER_PLANNER` in `app/work.js`: LPH 3 wie bisher, LPH 6 neu, ohne die Anleitung der LPH 3); eigene Werkzeugkarte «Muster-Planner LPH 6 und 7».
+- Archivos: `scripts/lph67-bibliothek/bibliothek.mjs` (neu), `app/data/muster-planner-lph67-v0.1.json` (neu, erzeugt), `muster-planner-lph67.html` (neu), `app/work.js` (`?v=office90`), `app/shell.js` (`?v=office82`), `app/office-projects.js` (`?v=office74`), `app/index.html`, `docs/LPH67-AUFGABENBIBLIOTHEK.md` (neu), `tests/office-musterplanner-lph67.test.mjs` (neu), `tests/browser/office-musterplanner.chromium.mjs` (Fall LPH 6 und 7), Versionen und Ausnahmen in `tests/office-werkzeug.test.mjs`, `tests/office-lph3-musterplanner.test.cjs` und weiteren Tests.
+- Base de datos: keine. Deploy de funciones: ninguno.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (878, alle grün); `tests/browser/office-musterplanner.chromium.mjs` (6) und `tests/browser/office-werkzeug.chromium.mjs` lokal grün: sechs Buckets, 24 Karten, Karte «Preisspiegel je Position» mit Einordnung, PSP und vier Prüfpunkten, nur Ansicht, nichts geschrieben; Bildschirmfoto mit allen Stilen der App angesehen.
+- Quedó pendiente o sin probar: Karten je Vergabeeinheit eines Projekts (aus Vergabeterminplan und Bibliothek) mit dem Pilot; eine Anleitung wie `planner-lph3-hilfe.html` für die LPH 6 und 7. Nächste Bausteine: LV-Editor mit GAEB, Preisspiegel je Position, Bürovorlagen und Vergabeübersicht.
+- Riesgos o decisiones que necesitan a Gari: Inhalt der Karten und Prüfpunkte zur gemeinsamen Prüfung (Entwurf v0.1).
+- PR: #350
+
+### 2026-12-19 · Vergabe LPH 6 und 7: Muster-Vergabeterminplan v0.1 · Claude
+- Qué cambió y por qué: Gari (19.12.2026, 07:33): «Empieza a construir todo lo que propones para el LPH6 y LPH7. Como Tools . No para [ein Projekt] sino solo Muster Tools Como el Terminplan, pero como si fueran para [ein Projekt] o sea una Villa de esas dimensiones». Erster Baustein des Konzepts «TBA Office für LPH 6 und 7»: der Vergabeterminplan (HOAI LPH 6 a) als Muster. Eine erfundene Villa mit 750 m² BGF, 24 Vergabeeinheiten; je Einheit die Kette der LPH 6 und 7 (Entscheidung der Bauherrschaft, LV, bepreisen und Kostenkontrolle, Freigabe, Versand, Angebotsfrist, Angebotsabgabe, prüfen und werten, Vorschlag, Vergabeentscheidung, Auftrag), so spät wie möglich vor dem Bedarf laut Muster-Bauzeitenplan, mit Puffer; der Bedarf steht als Deadline am Auftrag. Weihnachtspause im Kalender, Termine aus dem Bauzeitenplan zur Orientierung (Gruppe 99). Im Terminplan eine Leiste mit Vergabeübersicht (Versand, Angebotsabgabe, Angebotsfrist in KT, Vorschlag, Auftrag, Bindefrist in KT, Bedarf, Puffer) und Hinweisen (Angebotsfrist unter 10 KT, Bindefrist über 30 KT, Auftrag nach dem Bedarf, Weihnachten, August, LV-Spitzen, LV vor der Vergabestrategie, Baubeginn verschoben, Überfälliges). Vorerst nur als Muster: der Dialog «Neuer Terminplan» bietet es nicht an. Nebenbei: die Skripte der Muster schreiben ihre Migration nur noch, wenn genau sie aufgerufen werden (vorher schrieb beim Aufruf des neuen Skripts auch das des Bauzeitenplans in dieselbe Datei, weil beide `muster.mjs` heißen).
+- Archivos: `vergabe.js` (neu), `terminplan-vergabe.js` (neu), `scripts/vergabe/muster.mjs` (neu), `scripts/bauzeitenplan/muster.mjs` (nur die Bedingung des Aufrufs), `terminplan.html` (Leiste `#vgLeiste`, Skripte, Bezeichnung und Druck), `app/office-projects.js` (`?v=office73`: «Vergabeterminplan», nicht im Dialog), `app/index.html`, `docs/VERGABETERMINPLAN-MUSTER-HINWEISE.md` (neu), `tests/office-vergabeterminplan.test.mjs` (neu), `tests/browser/office-vergabeterminplan.chromium.mjs` (neu), Versionen in `tests/office-werkzeug.test.mjs`, `tests/office-work-reiter.test.mjs`, `tests/office-kostenberechnung.test.mjs`, `tests/office-produktbibliothek.test.mjs`, `tests/office-bauzeitenplan.test.mjs` (phasenText mit LPH 6), `.github/workflows/verify-romy-browser.yml` (neuer Browser-Schritt).
+- Base de datos: migración `20261219072248_office_lph6_vergabeterminplan_v01.sql` (additiv: ein Muster in `office_terminplan_templates`, `on conflict do nothing`) — aplicada en Supabase: sí (Connector, 19.12.2026, Version 20261219072248; die Datei hat 108 KB, darum als Block mit Wörterbuch übertragen, der denselben Zustand erzeugt und vor dem Einfügen seine Prüfsumme vergleicht; geprüft danach: md5 des Zustands gleich dem Skript, 266 Vorgänge, 26 Gruppen).
+- Deploy de funciones: ninguno. Der Muster-Connector (`office-muster-mcp`) liest aktive Muster schon allgemein und zeigt den Vergabeterminplan ohne Änderung.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (alle grün); `tests/office-vergabeterminplan.test.mjs` (8): Netz gültig, Kette je Einheit vollständig und in Reihenfolge, Bedarf gleich dem Bauzeitenplan, Puffer, Angebotsfrist ≥ 10 KT, Bindefrist ≤ 30 KT, kein Arbeitstag in der Weihnachtspause, Migration gleich dem Skript, ein anderer Bauzeitenplan (Einheiten ohne Gewerk entfallen), alle Prüfungen mit erfundenen Fehlern, die Leiste in einem nachgebauten DOM; `tests/browser/office-vergabeterminplan.chromium.mjs` (1): Muster im Terminplan, nur Ansicht, Übersicht mit 24 Zeilen, «Zeigen», Hinweise, nichts geschrieben.
+- Quedó pendiente o sin probar: Anlegen für ein Projekt (aus seinem Bauzeitenplan, `terminieren` kann es schon) mit dem Pilot; welche Meilensteine dann in den Fristen des Teams stehen; Kapazitätsausgleich bei LV-Spitzen. Nächste Bausteine: Aufgabenbibliothek LPH 6 und 7, LV-Editor mit GAEB, Preisspiegel je Position, Bürovorlagen und Vergabeübersicht.
+- Riesgos o decisiones que necesitan a Gari: Richtdauern (Umfang S bis XL, Angebotsfrist 10 bis 20 AT, Puffer 5 oder 10 AT) und die Einteilung in 24 Vergabeeinheiten sind Annahmen; am Pilot kalibrieren.
+- PR: #349
+
+### 2026-12-18 · Pages: «Weitere Projekte» nur für Zugänge von Pages · Claude
+- Qué cambió y por qué: Gari (18.12.2026, 18:17, iPhone, Reiter Pages im Office, Ansicht Bauherrschaft): «si le doy scroll hasta abajo me aparece también la posibilidad de ver el proyecto de Bernried, ¿por qué?». Die Liste «Weitere Projekte» unter dem Menü (seit #347) nahm die Projekte des angemeldeten Kontos; das Büro sieht alle Seiten, also auch Bernried, auch in der Ansicht als Bauherrschaft und im Reiter des Office. Jetzt nur für Zugänge von Pages; eine Bauherrschaft sah nie fremde Projekte (die Tür liefert ihr nur ihre eigenen).
+- Archivos: `pages/pages.js` (`?v=11`), `pages/index.html`, `tests/office-pages.test.mjs`, `tests/browser/office-pages.chromium.mjs` (neuer Test, mit dem alten Code rot), `docs/PAGES.md`.
+- Base de datos: keine. Deploy de funciones: ninguno.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs`; `tests/browser/office-pages.chromium.mjs` (7): Bauherrschaft mit zwei Projekten sieht das andere; das Büro am Telefon, als Bauherrschaft angesehen, allein und im Reiter des Office, sieht keine Liste.
+- Quedó pendiente o sin probar: nichts.
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: #348
+
+### 2026-12-18 · Pages: Menü oben wie eine Website, Home-Bildschirm des iPhone · Claude
+- Qué cambió y por qué: Gari (18.12.2026, 16:32): «para pages me gusta más que el menú esté arriba, como en el de Bernried, se me hace más como website cuando está arriba. y en el lado izquierdo como está en office se me hace más como ambiente de trabajo». Statt der Seitenleiste eine schmale Kopfleiste (58 px): Büro, Projekt, Bereiche mit Unterstrich, rechts Abmelden; das Büro mit Ansicht und Bearbeiten, ohne den eigenen Namen. Telefon und Reiter im Office blieben Zeilen oben (im Office blau unterstrichen wie Work). Zwei Projekte einer Bauherrschaft: im Projektmenü Ort und Phase, am Telefon die weiteren Projekte unter dem Menü; unter dem Namen zuerst der Ort. Home-Bildschirm: Manifest, Symbol und Name «TBA Pages».
+- Archivos: `pages/index.html`, `pages/pages.css` (`?v=6`), `pages/pages.js` (`?v=10`), neu `pages/manifest.webmanifest`, `pages/apple-touch-icon.png`, `pages/icon-192.png`, `pages/icon-512.png`; Tests; `docs/PAGES.md`, `docs/ESTADO.md`.
+- Base de datos: keine Migration. Daten (über `pages-import`, Schlüssel danach geschlossen): die Machbarkeitsstudie eines Projekts vom 18.12.2026 als Planstand nur für die Bauherrschaft (18 Pläne, 14 Bilder, die Studie unter Dokumente, Verlauf, Startbilder); dazu im Desktop des Projekts der Ordner «Pages» mit Pläne, Bilder, Dokumente.
+- Deploy de funciones: ninguno.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (866); `tests/browser/office-pages.chromium.mjs` (6: Kopfleiste oben über die ganze Breite und in einer Zeile, keine Seitenleiste, Büro ohne Überlappung bei 1280 px, der Name des Büros führt zum Start); `tests/browser/office-projekt-hub.chromium.mjs` (4); Bildschirmfotos mit den echten Daten beider Seiten in der Sicht der Bauherrschaft (1440 und 390 px).
+- Quedó pendiente o sin probar: der Home-Bildschirm auf einem echten iPhone.
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: #347
+
+### 2026-12-17 · Pages in der iPhone-App ohne zweite Anmeldung · Claude
+- Qué cambió y por qué: Gari (17.12.2026, 21:44, iPhone-App, Work → Pages): «me pide que haga Login de nuevo en Pages, es eso necesario? Digo ya estoy dentro de Office». In der App gehört die Sitzung des Office der App (Schlüsselbund); die Seiten in Work leihen sie über die Brücke (`shared/supabase-client.js`), Pages hatte aber einen eigenen Client mit dem Speicher des Browsers und fand dort keine Sitzung. Jetzt nimmt Pages den Client des Office (`window.MINDS_SUPABASE`): im Browser dieselbe Sitzung wie bisher, in der App die der App. In der App meldet Pages nie ab (bei 401 holt es die Sitzung einmal neu von der App) und zeigt weder «Abmelden» noch «Eigenes Fenster» (führte nur aus der App hinaus).
+- Archivos: `pages/index.html` (lädt `../shared/supabase-client.js?v=office4`, `pages.js?v=9`), `pages/pages.js`, `tests/office-pages.test.mjs`, `tests/browser/office-pages.chromium.mjs`, `tests/browser/fixtures/fake-supabase-pages.js` (jeder `createClient` ein eigener Client, wie supabase-js), `docs/PAGES.md`, `docs/ESTADO.md` (dazu: «Werkzeug Work → Pages umstellen» aus «Offen» gestrichen, erledigt mit #344).
+- Base de datos: keine.
+- Deploy de funciones: ninguno.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (866); `tests/browser/office-pages.chromium.mjs` (6) mit neuem Test: Rahmen in einer Seite mit `WINDOW_NATIVE` wie die App, erste Antwort der Tür 401: keine Anmeldung, die Tür bekommt den Token der App, kein Eintrag im Speicher, kein `session.signOut`. Mit dem alten Code schlägt dieser Test fehl (geprüft). `tests/browser/office-projekt-hub.chromium.mjs` (4).
+- Quedó pendiente o sin probar: in der echten iPhone-App prüft es Gari.
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: #346
+
+### 2026-12-17 · Pages: Karte der Geschäftsführung im Kontakt jeder Seite · Claude
+- Qué cambió y por qué: Gari (17.12.2026, 19:25): «en Kontakt de todos los Pages encuentro adecuado también el correo de Titus con su tarjeta de jefe». Der Kontakt zeigt jetzt nach der Karte des Büros eine Karte der Geschäftsführung (Name, Adresse; Rolle wie im Office «Geschäftsführung»), danach die Personen des Projekts. Sie gehört zum Büro (`kontakt.buero.leitung`) und kommt deshalb mit «Seite anlegen» auf jede neue Seite.
+- Archivos: `pages/pages.js`, `pages/index.html` (`pages.js?v=8`), `tests/office-pages.test.mjs`, `tests/browser/office-pages.chromium.mjs`, `docs/PAGES.md`, `docs/ESTADO.md`.
+- Base de datos: keine Migration. Daten: `kontakt.buero.leitung` in den drei Seiten ergänzt. Außerdem eingespielt (nur Daten, über `pages-import`, Schlüssel danach geschlossen): eine Zwischenpräsentation vom 22.09.2026 als früherer Planstand eines Projekts, nur für die Bauherrschaft (sieben Pläne als frühere Fassungen, die Präsentation unter Dokumente, ein Eintrag im Verlauf).
+- Deploy de funciones: ninguno.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (866); `tests/browser/office-pages.chromium.mjs` (Reihenfolge Büro, Geschäftsführung, Projektleitung und der Mail-Link); der eingespielte Planstand mit den echten Daten durch die Regeln der Tür (`logik.mjs`) und als Bildschirmfoto in der Sicht der Bauherrschaft (Fassungen, Vergleich, Verlauf, Dokumente); die Fachplanung sieht ihn nicht.
+- Quedó pendiente o sin probar: der Kontakt hat noch keine Bearbeitung auf der Seite (Änderungen über Claude).
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: #345
+
+### 2026-12-17 · Pages im Reiter des Office, Zugänge auf der Seite, Start am Telefon · Claude
+- Qué cambió y por qué: Gari (17.12.2026, 18:47) öffnete Pages am Telefon aus dem Office und sah im Reiter Work → Pages noch das bisherige Werkzeug; «Pensé que podía entrar directo desde office … sin salir de office». Und: «el Landing no se ve bien para el cel». Dafür:
+  - der Reiter Work → Pages zeigt jetzt die Seite selbst (`pages/?projekt=…&im=office`), mit der Anmeldung des Office: die Bereiche als Reiterzeile oben wie in Work (keine zweite Seitenleiste), Ansicht, Bearbeiten und «Eigenes Fenster»; kein Abmelden (das macht das Office);
+  - «Zugänge» als Bereich der Seite fürs Büro: anlegen, neues Startpasswort, entfernen, Text zum Weitergeben, über die Funktion `hub-office` wie im bisherigen Werkzeug (`projekt-hub-kern.js`);
+  - ein Projekt im Office ohne Seite: «Seite anlegen» (Projektleitung; die Datenbank prüft es);
+  - Start am Telefon: unter dem ganzen Bild der Name des Projekts und das Menü als Liste; oben nur Kürzel und «⋯». Am großen Bildschirm bleibt es beim Bild allein;
+  - in der iPhone-App des Office rückt die Leiste unter die Statusleiste (`viewport-fit=cover`, `env(safe-area-inset-top)`).
+- Archivos: `pages/index.html`, `pages/pages.js`, `pages/pages.css`, `app/work.js`, `app/index.html` (`work.js?v=office89`), `tests/office-pages.test.mjs`, `tests/browser/office-pages.chromium.mjs`, `tests/browser/fixtures/fake-supabase-pages.js`, `tests/office-projekt-hub.test.mjs` und die Tests mit der Fassung von `work.js`, `docs/PAGES.md`, `docs/ESTADO.md`.
+- Base de datos: sin cambios.
+- Deploy de funciones: ninguno.
+- Cómo se probó:
+  - `node --test tests/*.test.cjs tests/*.test.mjs` (866);
+  - `tests/browser/office-pages.chromium.mjs`: im Office Reiterzeile ohne zweite Leiste und ohne Abmelden, Zugänge laden und anlegen (mit nachgebauter `hub-office`), «Seite anlegen»; Start am Telefon mit Name und Menüliste;
+  - die App des Office lädt im Reiter `../pages/?projekt=…&im=office`; Bildschirmfotos am Telefon und im Reiter.
+- Quedó pendiente o sin probar: der Reiter in der iPhone-App des Office (prüft Gari); das bisherige Werkzeug `projekt-hub.html` bleibt erreichbar, wird aber nicht mehr verlinkt.
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: #344
+
+### 2026-12-17 · Pages: Menü wie im Office, Start nur mit Bildern, Pläne wie die Mustermappe · Claude
+- Qué cambió y por qué: Gari (17.12.2026, 14:59) zur neuen Seite: die Kopfzeile ist verlorener Platz; das Startbild soll man wählen können, ganz und in seiner Proportion; der Start nur mit dem Bild (oder mehreren im Wechsel) und dem Menü; zu viel Platz an den Seiten, die Planliste zu groß, der Plan soll so groß zu sehen sein wie in der Mustermappe; «El Menú de Office es mucho mejor … se supone que es un mismo sistema». Dafür:
+  - Seitenleiste wie im Office (auf Symbole reduzierbar, wird gemerkt), keine Kopfzeile; am Telefon eine Zeile oben, Ansicht, Bearbeiten und Abmelden unter «⋯»;
+  - die Inhalte über die ganze Breite (Tabellen und Texte bleiben lesbar begrenzt);
+  - Start nur mit den Startbildern: ganz und in ihrer Proportion, mehrere wechseln sich ab (Punkte zum Wählen, ohne Bewegung, wenn das System weniger Bewegung wünscht). Das Büro wählt sie in «Startbilder wählen» oder unter «Bilder» mit «Als Startbild»;
+  - Pläne wie die Mustermappe: schmale Liste links, der Plan groß, ‹ › und Pfeiltasten, Fassungen als Knöpfe, Vollbild mit Zoom (Rad, zwei Finger, Doppelklick) und Verschieben; Bilder im selben Vollbild.
+- Archivos: `pages/index.html`, `pages/pages.js`, `pages/pages.css`, `supabase/migrations/20261217150000_office_pages_startbilder.sql`, `supabase/functions/pages-tuer/` (`index.ts`, `logik.mjs`), `tests/office-pages.test.mjs`, `tests/browser/office-pages.chromium.mjs`, `docs/PAGES.md`, `docs/ESTADO.md`.
+- Base de datos: Migration `office_pages_startbilder` (nur die Spalte `startbilder uuid[]` ergänzt, höchstens zwölf) — aplicada en Supabase (Office): sí (Connector). Vorbelegt: 2608 mit den vier Außenperspektiven im Wechsel; 2401 mit dem bisherigen Titelbild, das dafür als «Außenansicht» unter Bilder steht.
+- Deploy de funciones: `pages-tuer` nach dem Merge über den Workflow (gibt die Startbilder aus; Bauherrschaft und Fachplanung nur, was für sie veröffentlicht ist).
+- Cómo se probó:
+  - `node --test tests/*.test.cjs tests/*.test.mjs` (866), neu: Regeln der Startbilder, Migration;
+  - `tests/browser/office-pages.chromium.mjs`: keine Kopfzeile, ein Projekt ohne Wahl, Start nur mit dem veröffentlichten Bild in seiner Proportion, Pläne mit ‹ ›, Pfeiltasten und Vollbild, Startbilder wählen, Leiste reduziert und gemerkt, Telefon mit einer Zeile und «⋯»;
+  - Bildschirmfotos mit den echten Bildern und Plänen des ersten Projekts (Bauherrschaft, Büro, reduziert, Telefon).
+- Quedó pendiente o sin probar: Prüfung in Produktion mit Gari; die Zwischenpräsentation von 2608 als früherer Planstand (Gari schickt sie).
+- Riesgos o decisiones que necesitan a Gari: keine.
+- PR: #343
+
 ### 2026-12-17 · Pages im Office: eine Tür, Planstände mit Fassungen, freigegebene Kosten · Claude
 - Qué cambió y por qué: Gari entschied am 17.12.2026 das Konzept «eine Tür» («hazlo como tú propones»): Umfang LPH 2 bis 5; VA für Vorabzüge, Buchstaben nach der Freigabe; Vorabzüge für die Bauherrschaft nur, wenn das Büro sie auswählt; Fachplanung ab LPH 3; Bilder aus D5 unter Bilder, ein IFC-Modell für das Modell. Um 13:17 auch die Kosten, in Pages aber nur, was freigegeben ist. Dafür:
   - neue Tabellen im Office für Seite, Planstände, Pläne mit Fassungen, Medien, Verlauf, Kostenstände und Zugangsnachweis (`office_pages_*`);
