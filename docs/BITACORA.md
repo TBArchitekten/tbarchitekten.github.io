@@ -26,7 +26,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: Browser `office-machbarkeit` (zwei Dateien zugleich, Pfad geprüft), alle Unit-Tests. Der Pfad gegen die Regeln des echten Speichers gelesen.
 - Quedó pendiente o sin probar: der erste echte Upload im Office.
 - Riesgos o decisiones que necesitan a Gari: ninguno.
-- PR: (siehe Merge)
+- PR: #398
 
 ---
 
