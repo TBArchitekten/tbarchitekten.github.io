@@ -17,7 +17,7 @@ muss(await sb.from('minds_work_source_segments').insert({ user_id: A, project_id
 muss(await sb.from('minds_work_source_text_receipts').insert({ user_id: A, project_id: projekt.id, file_id: datei.id, source_version: 'a'.repeat(64), extractor: 'test', coverage: 'complete_text', segment_count: 1, content_chars: text.length, locator_class: 'pdf_page' }).select('id'));
 // Ein Vorgang der LPH 5, der noch vor dem anderen Projekt liegt.
 const plan = (await alle('office_terminplan_instances', { project_id: anderes.id }))[0], v = musterVorgaenge([{ phase: 'LPH5', state: plan.state }]).at(-1);
-const rufe = async a => a.aufgabe === 'dauern' ? { funde: a.eingabe.includes('9911') ? [{ vorgang: 'LPH5:' + v.id, stelle: 1, zitat: 'nennt der Netzbetreiber derzeit neun Monate Wartezeit', dauer_text: 'neun Monate', arbeitstage: 189, satz: 'Der Netzbetreiber nennt neun Monate.' }] : [] }
+const rufe = async a => a.aufgabe === 'dauern' ? { funde: a.eingabe.includes('9911') ? [{ vorgang: 'LPH5:' + v.id, stelle: 1, zitat: 'nennt der Netzbetreiber derzeit neun Monate Wartezeit', nennt: 'versorger', dauer_text: 'neun Monate', arbeitstage: 189, satz: 'Der Netzbetreiber nennt neun Monate.' }] : [] }
   : { antworten: (a.eingabe.match(/^\d+\. .*$/gm) || []).filter(z => /Kostenvorgabe/.test(z)).map(z => ({ frage: Number(z.split('.')[0]), beantwortet: true, antwort: '1,2 Mio. € brutto', stelle: 1, zitat: 'Die Baukosten sollen 1,2 Mio. € brutto nicht überschreiten', werte: { betrag: 1200000, basis: 'brutto', fachplaner: [], beauftragt: [] } })) };
 const lauf = (o = {}) => checkLauf({ sb, C, A: An, planung, rufe, heute: '2027-02-05' }, o);
 
@@ -26,6 +26,7 @@ await pruefe('Regeln, Antworten und Dauern mit dem echten Schema', async () => {
   const f = await alle('office_projekt_fragen', { project_id: projekt.id });assert.ok(f.some(x => x.schluessel.startsWith('voraus:') && x.geprueft_am));
   const e = await alle('office_muster_erkenntnisse');assert.equal(e.length, 1);assert.equal(e[0].status, 'offen');assert.equal(e[0].project_id, projekt.id);
   const h = (await alle('office_projekt_fragen', { project_id: anderes.id })).find(x => x.schluessel.startsWith('dauer:'));assert.ok(h);assert.match(h.text, /In 9911/);
+  const l = (await alle('office_projekt_fragen', { project_id: projekt.id })).find(x => x.schluessel.startsWith('lang:LPH5:'));assert.ok(l, 'das Projekt, in dem es steht, fragt auch');assert.match(l.text, /steht dafür noch nichts/);
   const c = await alle('office_abgleich_hinweise', { project_id: anderes.id });assert.equal(c.length, 1);assert.equal(c[0].schluessel, await hash(h.schluessel));
 });
 await pruefe('Eine Angabe ohne Basis wird aus dem Vertrag ergänzt; die der Person bleibt', async () => {
