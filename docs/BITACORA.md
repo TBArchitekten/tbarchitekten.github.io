@@ -31,7 +31,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Quedó pendiente o sin probar: der neue Lauf im Betrieb, danach.
 - Riesgos o decisiones que necesitan a Gari: ninguno.
 - Nachtrag: #402 ist seit 17:23 in main, `office-machbarkeit-ai` v4 seitdem im Betrieb; #403 seit 17:31, im Betrieb angesehen (Vorschläge, Karte, Flurstücke, Luftbild).
-- PR: (siehe Merge)
+- PR: #404
 
 ---
 
