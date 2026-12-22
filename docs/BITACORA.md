@@ -32,7 +32,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Quedó pendiente o sin probar: **mit echter Post und echten Fachplänen.** Im Office liegt noch keiner. Ob sich eine E-Mail direkt aus Outlook ziehen lässt, hängt von Outlook und Browser ab; über den Schreibtisch geht es immer. Schnitte und Schemata werden nicht auf unsere gelegt. Es folgt die Besprechung.
 - Riesgos o decisiones que necesitan a Gari: ninguno. Den Text der E-Mail sieht das Projektteam; er lässt sich vor dem Eintragen weglassen.
 - Nachtrag: #409 ist seit 20:56 in main.
-- PR: (siehe Merge)
+- PR: #410
 
 ---
 
