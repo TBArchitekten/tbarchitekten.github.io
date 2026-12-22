@@ -258,7 +258,31 @@ async function ladeKostenberechnung(id){
   speicherText=istArchiv?'Archiv · nur lesen':'gespeichert · Revision '+serverRevision;
   ui.tab=tabAusHash()||'uebersicht';ui.zu=ladeZu();
   render();
-  void ladeStaende();
+  void ladeStaende();void ladeProjektangabe();
+}
+// Kostenvorgabe aus den Angaben zum Projekt (22.12.2026): dieselbe Zahl steht nur einmal im Projekt; hier genügt ein Klick.
+let angabe=null,leitidee=null;
+async function ladeProjektangabe(){
+  if(!doc?.project_id||istMuster||istArchiv)return;
+  const {data}=await sb.from('office_projekt_angaben').select('wert,stand').eq('project_id',doc.project_id).eq('schluessel','kostenvorgabe').maybeSingle();
+  if(!(Number(data?.wert?.betrag)>0))return;angabe=data.wert;if(ui.tab==='uebersicht'&&calc?.vorgabe.cent===null)render();
+}
+const UMFANG={'300_400':'nur Bauwerk (KG 300 und 400)','200_700':'KG 200 bis 700','gesamt':'alles, auch das Grundstück'};
+function angabeNetto(){
+  const b=Number(angabe?.betrag);if(!(b>0)||!['netto','brutto'].includes(angabe.basis))return null;
+  return angabe.basis==='netto'?b:Math.round(b/(1+Number(R.dezimal(st.ustProzent)??19)/100)*100)/100;
+}
+function angabeHinweis(){
+  if(!(Number(angabe?.betrag)>0))return '';
+  const text='In den Angaben zum Projekt: '+R.euro(BigInt(Math.round(angabe.betrag*100)))+' '+(angabe.basis||'(netto oder brutto offen)')+(UMFANG[angabe.umfang]?', '+UMFANG[angabe.umfang]:'')+'.';
+  return '<p class="meta">'+esc(text)+(kannBearbeiten&&angabeNetto()!==null?' <button type="button" class="btn btn-quiet" style="padding:0;min-height:0" data-act="vorgabe-angabe">Übernehmen</button>':'')+'</p>';
+}
+// Die Leitidee neben den Kosten; über der Vorgabe steht sie offen da, bevor gespart wird.
+function zeigeLeitidee(){
+  const T=window.TBA_LEITIDEE,platz=root.querySelector('[data-leitidee]');if(!T||!platz)return;
+  if(leitidee?.projekt!==doc.project_id)leitidee={projekt:doc.project_id,merker:{},laden:T.laden(sb,doc.project_id).catch(()=>null)};
+  const ueber=(calc.vorgabe.differenzCent||0n)>0n,l=leitidee;
+  void l.laden.then(stand=>{if(platz.isConnected)void T.streifen(platz,{sb,projekt:l.projekt,stand,merker:l.merker,offen:ueber,anlass:{text:ueber?'Sparrunde':'Kostenberechnung',bezug:{kosten:doc.id}}})});
 }
 async function ladeMuster(id){
   const {data:row,error}=await sb.from('office_kosten_templates').select('id,title,version,norm,status,state,updated_at').eq('id',id).eq('is_active',true).maybeSingle();
@@ -510,6 +534,7 @@ function render(){
     root.innerHTML='<div class="kb-wrap">'+banner+zeile+'<section id="kbBody">'+inhalt()+'</section></div>'+datalistKg()+datalistGw();
   }else
   root.innerHTML='<div class="kb-wrap">'+kopf+banner+tabs+'<section id="kbBody">'+inhalt()+'</section></div>'+datalistKg()+datalistGw();
+  if(ui.tab==='uebersicht'&&!istMuster&&!istArchiv)zeigeLeitidee();
   root.classList.toggle('mit-inspektor',ui.tab==='positionen'&&!!root.querySelector('.inspektor'));
   if(ui.tab==='positionen')hoehenAnpassen();
   assistent?.sync();
@@ -543,11 +568,11 @@ function tabUebersicht(){
       (calc.kennzahlen.jeBGF!==null?'<p class="meta">Bauwerk '+R.euro(calc.kennzahlen.jeBGF)+'/m² BGF</p>':'')+'</div>'+
     '<div class="card"><p class="sum-label">Kostenschätzung</p>'+(vgl===null?'<p class="big">–</p><p class="meta"><button type="button" class="btn btn-quiet" style="padding:0;min-height:0" data-act="tab" data-tab="vergleich">Werte eintragen</button></p>':
       '<p class="big">'+betrag(vgl)+'</p><p class="meta '+(calc.deltaSummeCent>0n?'att':'okc')+'">'+R.euro(anzeigeCent(calc.deltaSummeCent),{vorzeichen:true})+' · '+R.prozent(proz(calc.deltaSummeCent,vgl),{vorzeichen:true})+'</p>')+'</div>'+
-    '<div class="card"><p class="sum-label">Kostenvorgabe</p>'+(vorgabe.cent===null?'<p class="big">–</p><p class="meta"><button type="button" class="btn btn-quiet" style="padding:0;min-height:0" data-act="tab" data-tab="quellen">Budget eintragen</button></p>':
+    '<div class="card"><p class="sum-label">Kostenvorgabe</p>'+(vorgabe.cent===null?'<p class="big">–</p><p class="meta"><button type="button" class="btn btn-quiet" style="padding:0;min-height:0" data-act="tab" data-tab="quellen">Budget eintragen</button></p>'+angabeHinweis():
       '<p class="big">'+betrag(vorgabe.cent)+'</p><p class="meta '+(vorgabe.differenzCent>0n?'att':'okc')+'">'+(vorgabe.differenzCent>0n?'überschritten um '+R.euro(anzeigeCent(vorgabe.differenzCent)):'unterschritten um '+R.euro(anzeigeCent(-vorgabe.differenzCent)))+'</p>')+'</div>'+
     '<div class="card"><p class="sum-label">Vollständigkeit</p><p class="big">'+v.prozent+' %</p><span class="bar" style="margin:4px 0 10px"><span style="width:'+v.prozent+'%"></span></span>'+
       '<p class="meta">'+v.erledigt+' von '+v.gesamt+(v.nachKg?' Kostengruppen geklärt':' Positionen vollständig belegt')+'</p>'+
-      (v.vorbelegt?'<p class="meta">'+v.vorbelegt+' weitere vom Muster als «entfällt» vorbelegt, nicht mitgezählt.</p>':'')+'</div></section>';
+      (v.vorbelegt?'<p class="meta">'+v.vorbelegt+' weitere vom Muster als «entfällt» vorbelegt, nicht mitgezählt.</p>':'')+'</div></section><div data-leitidee></div>';
   const erste=(st.katalog||[]).filter(k=>R.ebene(k.kg)===1);
   const bgf=R.dezimal(st.bezug?.BGF),mitBgf=!!(bgf&&Number(bgf)>0);
   const anteil=b=>g.bekanntCent>0n&&b>0n?R.prozent(Number(R.teile(b*1000n,g.bekanntCent))/10):'';
@@ -1477,6 +1502,7 @@ root.addEventListener('click',ev=>{
   if(act==='gw-katalog'){katalogDialog();return}
   if(!st)return;
   if(act==='tab'){ui.tab=d.tab;ui.meldung='';merkeTab();render();return}
+  if(act==='vorgabe-angabe'&&kannBearbeiten){const n=angabeNetto();if(n===null)return;st.kostenvorgabe=String(n);ui.meldung='Kostenvorgabe übernommen: '+R.zahl(st.kostenvorgabe,2)+' € netto.';geaendert();render();return}
   if(act==='aufklappen'){ui.offen.has(d.kg)?ui.offen.delete(d.kg):ui.offen.add(d.kg);render();return}
   if(act==='klappen'&&KG_MUSTER.test(String(d.kg||''))){
     const kg=d.kg,darin=x=>x===kg||R.liegtUnter(x,kg);

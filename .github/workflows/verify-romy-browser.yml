@@ -60,7 +60,7 @@ jobs:
       - name: Exercise «Braucht Sie» of a project (three questions, answers, back into the Terminplan, answered by the Office) and fixing the Terminplan (versions, refused change, discard) with a synthetic database
         env:
           CI: 'true'
-        run: node --test tests/browser/office-braucht-sie.chromium.mjs tests/browser/office-terminplan-festlegen.chromium.mjs
+        run: node --test tests/browser/office-braucht-sie.chromium.mjs tests/browser/office-terminplan-festlegen.chromium.mjs tests/browser/office-leitidee.chromium.mjs
       - name: Exercise the Leistungsverzeichnis (Muster-LVs, without prices, GAEB X83 download and re-read, bid X84 with arithmetic check) with a synthetic Supabase
         env:
           CI: 'true'

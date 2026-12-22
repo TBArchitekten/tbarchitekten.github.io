@@ -521,9 +521,18 @@ function vorZeichnen(){
   if(a.isContentEditable)return {id:a.id,edit:null,text:a.innerText,pos:textPos(a)};
   return {id:a.id,edit,wert:'value' in a&&a.tagName!=='SELECT'?a.value:null,pos:typeof a.selectionStart==='number'?[a.selectionStart,a.selectionEnd]:null};
 }
+// Die Leitidee neben jeder Entscheidung (22.12.2026; Edgar Martínez): einmal geladen, nach jedem Zeichnen wieder eingesetzt.
+let leitidee=null;
+const leitideePlatz=z=>window.TBA_LEITIDEE&&projekt?.id?'<div data-leitidee="'+esc(K.nummer('entscheidungsliste',z.nr)+(z.daten.thema?' · '+z.daten.thema:''))+'" data-leitidee-zeile="'+esc(z.id)+'"></div>':'';
+function leitideeZeigen(){
+  const T=window.TBA_LEITIDEE,plaetze=[...root.querySelectorAll('[data-leitidee]')];if(!T||!plaetze.length||!projekt?.id)return;
+  if(leitidee?.projekt!==projekt.id)leitidee={projekt:projekt.id,merker:{},laden:T.laden(sb,projekt.id).catch(()=>null)};
+  const l=leitidee;void l.laden.then(stand=>{for(const p of plaetze)if(p.isConnected)void T.streifen(p,{sb,projekt:l.projekt,stand,merker:l.merker,anlass:{text:'Entscheidung '+p.dataset.leitidee,bezug:{zeile:p.dataset.leitideeZeile}}})});
+}
 function zeichne(html,fokus){
   zeichnet=true;
   try{root.innerHTML=html}finally{zeichnet=false}
+  leitideeZeigen();
   const editor=root.querySelector('[data-edit]');
   let n=null,gleicheStelle=false;
   if(editor){n=editor;gleicheStelle=!!fokus?.edit&&fokus.edit.z===editor.dataset.z&&fokus.edit.k===editor.dataset.k}
@@ -1416,7 +1425,7 @@ function detailPanel(art){
   }else if(art==='klaerungsliste'){
     felder=['runde','erfasst_am','disziplinen','ort','plan','sachverhalt','loesung','verantwortlich','frist','status','ag','folgen','erledigt_am','protokoll'].map(k=>feldEingabe(art,z,k)).join('');
   }else{
-    felder=feldEingabe(art,z,'thema')+feldEingabe(art,z,'herkunft')+feldEingabe(art,z,'anlass',{lang:true,label:'Anlass · Sachverhalt'})+feldEingabe(art,z,'frage')+
+    felder=leitideePlatz(z)+feldEingabe(art,z,'thema')+feldEingabe(art,z,'herkunft')+feldEingabe(art,z,'anlass',{lang:true,label:'Anlass · Sachverhalt'})+feldEingabe(art,z,'frage')+
       feldEingabe(art,z,'gesichert',{lang:true})+feldEingabe(art,z,'angenommen',{lang:true,label:'Angenommen (zu bestätigen)'})+
       '<div class="pd-feld"><label>Optionen und Folgen je Option</label>'+optionenEditor(z)+'</div>'+
       feldEingabe(art,z,'empfehlung',{typ:'auswahl',werte:K.optionen(d).map(o=>o.id),label:'Empfehlung des Büros: Variante'})+feldEingabe(art,z,'begruendung',{lang:true,label:'Begründung der Empfehlung'})+
@@ -1929,7 +1938,7 @@ function renderVorlage(){
     :'<p class="meta">Noch kein Stand. Beim Vorlegen wird der Stand festgehalten und bleibt unverändert.</p>';
   const fokus=vorZeichnen();
   const html='<div class="pd-wrap pd-vorlage-wrap'+(ui.detail?' mit-detail':'')+'">'+kopf({zurueck:[url({projekt:projekt.id,liste:'entscheidungsliste'}),'‹ Entscheidungsliste'],
-    kicker:(IM_REITER?'Listen':'Projektstart · '+projektName())+' · Vorlage '+inh.nr,titel:'Entscheidungsvorlage '+inh.nr,meta,aktionen})+
+    kicker:(IM_REITER?'Listen':'Projektstart · '+projektName())+' · Vorlage '+inh.nr,titel:'Entscheidungsvorlage '+inh.nr,meta,aktionen})+(punkte.length&&!ui.detail?leitideePlatz(punkte[0]):'')+
     '<div class="pd-vorlage"><article class="pd-papier" aria-label="Entscheidungsvorlage">'+(punkte.length?bearbeitbar(bl):'<p class="meta">Diese Vorlage hat noch keine Entscheidung. Rechts eine hinzufügen.</p>')+'</article>'+
     '<aside class="pd-seite">'+
     '<section class="card"><h2>Angaben der Vorlage</h2>'+ang('titel','Titel',inh.titel)+ang('auftraggeber','Auftraggeber')+ang('besprechung','Besprechung','M04')+ang('besprechung_am','Datum der Besprechung','TT.MM.JJJJ')+

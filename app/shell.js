@@ -251,6 +251,7 @@ document.body.innerHTML = `
         </div>
         <div class="work-tabs" role="tablist">
           <button data-work-view="overview" class="active">Panorama</button>
+          <button data-work-view="leitidee" hidden>Leitidee</button>
           <button data-work-view="knowledge" hidden>Wissen</button>
           <button data-work-view="desktop">Desktop</button>
           <button data-work-view="planner">Planner</button>

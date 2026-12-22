@@ -377,6 +377,8 @@ async function einheitDatei(e, c) {
   const quelle = (ergebnis, beitrag = null, hinweis = null, fassung = d.fassung) => sb.rpc('office_wissen_pflege_quelle', {
     p_project: p.id, p_art: 'datei', p_ref: d.file_id, p_fassung: fassung, p_ergebnis: ergebnis, p_beitrag: beitrag, p_hinweis: hinweis });
   if (d.geteilt_beitrag) { muss(await quelle('bereits_geteilt', d.geteilt_beitrag, 'von Claude schon geteilt'), 'quelle'); zaehle(zahlen, 'bereits_geteilt'); return 0; }
+  // Das Notizbuch der Leitidee ist eine Sammlung von Bildern und Gedanken, kein Stand des Projekts (22.12.2026).
+  if (d.ordner === 'Leitidee') { muss(await quelle('uebersprungen', null, 'Notizbuch der Leitidee'), 'quelle'); zaehle(zahlen, 'uebersprungen'); return 0; }
   if (istPrivat(d.name, d.ordner)) { muss(await quelle('uebersprungen', null, 'als privat gekennzeichnet'), 'quelle'); zaehle(zahlen, 'uebersprungen'); return 0; }
   const seg = muss(await sb.from('minds_work_source_segments').select('segment_no,segment_kind,locator,content,extractor')
     .eq('file_id', d.file_id).eq('source_version', d.fassung).order('segment_no', { ascending: true }).limit(400), 'segmente') || [];
