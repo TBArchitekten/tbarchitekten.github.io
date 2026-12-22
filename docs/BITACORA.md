@@ -30,7 +30,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (neu `tests/office-machbarkeit.test.mjs`, 15 Fälle mit erfundenem Grundstück); Browser `office-machbarkeit` (6 Fälle, auch iPhone). Außerhalb des Repos mit einer eigenen Studie des Büros abgeglichen: Flächen von fünf Varianten auf ein Prozent, Verbauung auf ein Grad, Sonne auf rund eine halbe Stunde. IFC und DXF mit fremden Bibliotheken geprüft, ohne Fehler.
 - Quedó pendiente o sin probar: das Lesen eines echten Bebauungsplans; das Öffnen der IFC in Archicad; Zeichnen mit dem Stift auf einem echten iPad. Später: amtliche Umgebung (Flurstücke, 3D-Gebäude), § 34.
 - Riesgos o decisiones que necesitan a Gari: ninguno; es ist eine erste Antwort und ersetzt keine Prüfung des Baurechts.
-- PR: (siehe Merge)
+- PR: #396
 
 ---
 
