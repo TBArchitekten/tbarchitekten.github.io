@@ -31,7 +31,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Quedó pendiente o sin probar: im Betrieb; das IFC in Archicad; Querhäuser und Dacheinschnitte setzt das Office noch nicht.
 - Riesgos o decisiones que necesitan a Gari: Studien in Bayern, die vor diesem Stand gerechnet wurden, einmal neu suchen lassen.
 - Nachtrag: #406 ist seit 19:20 in main; die Migration ist seit 19:19 angewendet, vorher waren auch der Teil mit den Dateien und die Mitteilung in einer zurückgerollten Transaktion geprüft. `office-werkzeug-lesen` v7, `office-projekt-check` und `office-dokumente-ai` sind seit 19:22 im Betrieb.
-- PR: (siehe Merge)
+- PR: #407
 
 ---
 
