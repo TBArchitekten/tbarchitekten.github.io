@@ -56,7 +56,7 @@ function AMT(b,{plaene=null,dateien={},netz=null,weg=false}){
 async function seite({db={},fn=LESER,viewport={width:1440,height:1000},adresse='machbarkeit.html?projekt='+P,dienste={},amtsdaten={}}={}){
   const ctx=await browser.newContext({viewport,acceptDownloads:true}),page=await ctx.newPage(),fehler=[];page.on('pageerror',e=>fehler.push(e.message));
   await page.clock.setFixedTime(new Date('2026-12-22T09:00:00+01:00'));
-  await page.route(/cdn\.jsdelivr\.net/,r=>{const u=new URL(r.request().url()).pathname,js=b=>r.fulfill({contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:b});if(u.includes('@supabase'))return js(fs.readFileSync(new URL('./fixtures/fake-supabase-db.js',import.meta.url),'utf8'));const m=/\/npm\/(three|pdfjs-dist)@[\d.]+\/(.*)$/.exec(u);return m?js(fs.readFileSync(path.join(paket(m[1]),m[2]))):r.abort()});
+  await page.route(/cdn\.jsdelivr\.net/,r=>{const u=new URL(r.request().url()).pathname,js=b=>r.fulfill({contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:b});if(u.includes('@supabase'))return js(fs.readFileSync(new URL('./fixtures/fake-supabase-db.js',import.meta.url),'utf8'));const m=/\/npm\/(three|pdfjs-dist|utif2|pako)@[\d.]+\/(.*)$/.exec(u);return m?js(fs.readFileSync(path.join(paket(m[1]),m[2]))):r.abort()});
   await page.route(/supabase\.co|fonts\.(googleapis|gstatic)/,r=>r.abort());const anfragen=await D.haengeAn(page,dienste);
   // Die Amtsdaten antworten aus Node, mit den Lesern des Servers; eine Unterlage kommt als Blob zurück wie im Betrieb.
   const amt=[];await page.exposeFunction('__amt',async body=>{amt.push(body);return AMT(body,amtsdaten)});
@@ -65,7 +65,7 @@ async function seite({db={},fn=LESER,viewport={width:1440,height:1000},adresse='
   const t={ctx,page,fehler,anfragen,amt,foto:(n,o={})=>FOTOS?page.screenshot({path:path.join(FOTOS,n+'.png'),...o}):null,db:t=>page.evaluate(t=>window.__db[t]||[],t),gespeichert:()=>page.waitForFunction(()=>!window.TBA_OFFICE_TOOL.pending(),null,{polling:50}),
     stand:async()=>{await t.gespeichert();return (await t.db('office_machbarkeiten'))[0].state},reiter:k=>page.click('.mb-reiter [data-reiter="'+k+'"]'),
     // Adresse, Dateien, ein Klick; dann warten, bis das Office fertig ist.
-    los:async(adresse,dateien=[])=>{await page.fill('[name=adresse]',adresse);if(dateien.length){const [w]=await Promise.all([page.waitForEvent('filechooser'),page.click('[data-ablage]')]);assert.equal(w.isMultiple(),true);await w.setFiles(dateien)}await page.click('[data-los] .btn-primary')},
+    los:async(adresse,dateien=[])=>{await page.fill('[name=adresse]',adresse);if(dateien.length){const [w]=await Promise.all([page.waitForEvent('filechooser'),page.click('[data-ablage]')]);assert.equal(w.isMultiple(),true);await w.setFiles(dateien);await page.locator('[data-neu-weg]').nth(dateien.length-1).waitFor()}await page.click('[data-los] .btn-primary')},
     fertig:()=>page.waitForFunction(()=>{const l=document.querySelector('[data-lauf]');if(l&&/^Fertig/.test(l.innerText.trim()))window.__fertig=l.innerText;return window.__fertig&&document.querySelector('.mb-kacheln')},null,{timeout:120000,polling:100}).catch(async e=>{throw Error(e.message+' · '+await page.evaluate(()=>[document.querySelector('[data-lauf]')?.innerText,document.querySelector('[data-melde]')?.textContent].join(' · ').replace(/\s+/g,' '))+' · '+fehler.join(' | '))}).then(()=>page.evaluate(()=>window.__fertig))};
   return t;
 }
@@ -181,6 +181,15 @@ test('Das Verzeichnis kennt nur den Namen: Das Office sucht bei der Gemeinde und
   try{
     await u.los(ADRESSE);await u.fertig();const st=await u.stand();assert.ok(st.festsetzungen.some(f=>f.von==='umgebung'),'bis dahin nach der Umgebung');await u.reiter('recht');const x=await u.page.locator('.mb-tafel').innerText();assert.match(x,/Ein anderer Plan/);assert.match(x,/passt nicht auf dieses Kataster/);assert.equal((await u.db('minds_work_files')).length,0);assert.match(x,/Gemeinde Tannberg anfragen/);assert.match(await u.page.locator('[data-ergebnis]').innerText(),/vorläufig\s*Der Bebauungsplan «Am Lindenweg» gilt hier und fehlt noch/);assert.ok(!st.festsetzungen.some(f=>/§ 34/.test(f.quelle?.name||'')),'§ 34 gilt dort nicht');const h=decodeURIComponent(await u.page.locator('a[href^="mailto:"]').getAttribute('href'));assert.match(h,/Bebauungsplan «Am Lindenweg»/);assert.match(h,/Flurstück 214/);assert.ok(!/Haus am Hang|2701/.test(h));if(FOTOS){await u.page.locator('.mb-tafel').screenshot({path:path.join(FOTOS,'mb-plan-fehlt.png')});await u.foto('mb-plan-fehlt-seite')}assert.deepEqual(u.fehler,[]);
   }finally{await u.ctx.close()}
+});
+test('Ein gescannter Plan als TIFF: hingelegt oder aus dem Verzeichnis, er kommt als PDF in den Desktop und liegt auf dem Kataster',async()=>{
+  const url='https://www.tannberg.de/scan.tif',scan=D.tiff(D.planBild()),p={name:'Am Lindenweg',nummer:'',art:'Bebauungsplan',gemeinde:'Tannberg',inkraft:'',stand:'inkraft',aenderung:false,dokumente:[{art:'plan',url,beleg:'b'}]};
+  for(const [wie,o,l] of [['hingelegt',{},[{name:'Bebauungsplan Lindenweg.tif',mimeType:'image/tiff',buffer:scan}]],['Verzeichnis',{amtsdaten:{plaene:[p],dateien:{[url]:scan}}},[]]]){
+    const t=await seite(o);try{
+      await t.los(ADRESSE,l);await t.fertig();const st=await t.stand(),f=await t.db('minds_work_files');assert.deepEqual(f.map(x=>[x.name,x.mime_type]),[[l.length?'Bebauungsplan Lindenweg.pdf':'Bebauungsplan Am Lindenweg.pdf','application/pdf']],wie);
+      assert.ok(st.einpassung?.treffer>=9&&st.einpassung.massstab===500,wie+': '+JSON.stringify(st.einpassung));assert.ok(st.flaechen.some(x=>x.art==='baufenster'&&x.von==='erkannt'));assert.deepEqual(t.fehler,[]);
+    }finally{await t.ctx.close()}
+  }
 });
 test('Eigener Plan und Verzeichnis: Was hier auch gilt, steht da und wird mit einem Klick gelesen; ein Plan von anderswo legt sich nicht aufs Kataster',async()=>{
   const url='https://www.tannberg.de/lindenweg-1.pdf',text=D.pdf([{text:D.TEXTTEIL}]),p=(name,x={})=>({name,nummer:'',art:'Bebauungsplan',gemeinde:'Tannberg',inkraft:'1998-05-04',stand:'inkraft',aenderung:false,dokumente:[],...x}),plaene=[p('Am Lindenweg, 1. Änderung',{inkraft:'2011-02-01',dokumente:[{art:'plan',url,beleg:'b'}]}),p('Am Lindenweg')];

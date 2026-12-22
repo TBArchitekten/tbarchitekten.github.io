@@ -7,7 +7,7 @@ Was passt auf dieses Grundstück, was kostet es, wann ist es fertig? Adresse ein
 ## Beginnen
 
 - **Adresse oder Flurstück:** «Musterstraße 12, Augsburg» oder «Gemarkung Musterdorf, Flst. 512/3». Beim Tippen erscheinen Vorschläge; nach dem Wählen zeigt die Karte den Ort. Steht er in den Angaben zum Projekt, ist er schon eingetragen.
-- **Unterlagen, alles auf einmal:** Bebauungsplan, Satzung, Bauvorschriften, Bauvoranfrage, als PDF oder Bild, auch gescannt. Was schon auf dem Desktop des Projekts liegt, ist angehakt. Neues legt das Office dort ab.
+- **Unterlagen, alles auf einmal:** Bebauungsplan, Satzung, Bauvorschriften, Bauvoranfrage, als PDF oder Bild, auch gescannt. Ein TIFF wird dabei zur PDF im selben Papiermaß. Was schon auf dem Desktop des Projekts liegt, ist angehakt. Neues legt das Office dort ab.
 - Übersichten, Konzepte und Bauvoranfragen sind nicht verbindlich: Das Office liest daraus nichts, solange ein Bebauungsplan dabei ist. Unter «Grundlagen» steht zu jeder Unterlage, was sie gebracht hat.
 - **Ohne Bebauungsplan** sucht ihn das Office selbst, siehe unten. Gibt es keinen, rechnet es nach der Umgebung (§ 34 BauGB): so hoch, so tief und so dicht wie die Nachbarn.
 
@@ -137,4 +137,4 @@ An einer eigenen Studie des Büros abgeglichen: Die Flächen von fünf Varianten
 
 ## Technik
 
-`machbarkeit-kern.js` (Geometrie, Recht, Suche, ohne DOM), `machbarkeit-ort.js` (Adresse, Kataster, Häuser, Gelände), `machbarkeit-unterlage.js` und `machbarkeit-erkennen.js` (Seiten, Baugrenzen, Einpassen), `machbarkeit-umgebung.js`, `machbarkeit-kosten.js`, `machbarkeit-3d.js` (three.js), `machbarkeit-bild.js` (Plan, Schnitt, DXF, IFC), `machbarkeit-zeichnen.js`, `machbarkeit-blatt.js` (Zeit, Bericht), `machbarkeit.js` (Seite). Funktionen: `office-machbarkeit-ai` liest Unterlagen, `office-amtsdaten` fragt Kataster und Verzeichnisse der Länder, holt gefundene Unterlagen und sucht im Netz; beide schreiben nichts. Tabelle `office_machbarkeiten` mit Revision.
+`machbarkeit-kern.js` (Geometrie, Recht, Suche, ohne DOM), `machbarkeit-ort.js` (Adresse, Kataster, Häuser, Gelände), `machbarkeit-unterlage.js`, `machbarkeit-tiff.js` und `machbarkeit-erkennen.js` (Seiten, Scans, Baugrenzen, Einpassen), `machbarkeit-umgebung.js`, `machbarkeit-kosten.js`, `machbarkeit-3d.js` (three.js), `machbarkeit-bild.js` (Plan, Schnitt, DXF, IFC), `machbarkeit-zeichnen.js`, `machbarkeit-blatt.js` (Zeit, Bericht), `machbarkeit.js` (Seite). Funktionen: `office-machbarkeit-ai` liest Unterlagen, `office-amtsdaten` fragt Kataster und Verzeichnisse der Länder, holt gefundene Unterlagen und sucht im Netz; beide schreiben nichts. Tabelle `office_machbarkeiten` mit Revision.

@@ -14,9 +14,16 @@ const punkte=c=>{const d=c.getContext('2d',{willReadFrequently:true}).getImageDa
 // Als JPEG, notfalls gröber, bis es in eine Anfrage passt.
 function jpeg(c,max=2900000){for(const g of [.84,.72,.6,.48]){const u=c.toDataURL('image/jpeg',g);if(u.length<=max)return u}const k=flaeche(c.width*.7,c.height*.7);k.getContext('2d').drawImage(c,0,0,k.width,k.height);const u=k.toDataURL('image/jpeg',.6);return u.length<=max?u:''}
 
+// Ein Scan als TIFF: kein Browser zeigt es, deshalb wird im Hintergrund eine PDF daraus (machbarkeit-tiff.js).
+const istTiff=async blob=>{const k=new Uint8Array(await blob.slice(0,4).arrayBuffer());return k[0]===73&&k[1]===73&&k[2]===42||k[0]===77&&k[1]===77&&k[3]===42};
+async function ausTiff(blob){
+  if(!window.Worker)throw Error('Der Browser kann das TIFF nicht umwandeln.');const puffer=await blob.arrayBuffer(),w=new Worker('./machbarkeit-tiff.js?v=1');
+  try{return await new Promise((ok,nein)=>{w.onmessage=e=>e.data?.pdf?ok(new Blob([e.data.pdf],{type:'application/pdf'})):nein(Error(e.data?.fehler||'Das TIFF ließ sich nicht umwandeln.'));w.onerror=()=>nein(Error('Das TIFF ließ sich nicht umwandeln.'));w.postMessage({puffer},[puffer])})}finally{w.terminate()}
+}
 /* Eine Datei mit ihren Seiten: bild(k,lang) malt die Seite mit der langen Seite «lang», ausschnitt(k,{x,y,b,h},lang) einen Teil davon (Anteile
    der Seite), text(k) gibt den Text, blatt(k) die Papiergröße in Punkt (bei Bildern unbekannt). */
 async function oeffne(blob,istPdf){
+  if(!istPdf&&await istTiff(blob)){blob=await ausTiff(blob);istPdf=true}
   if(!istPdf){
     const u=URL.createObjectURL(blob),i=new Image();i.src=u;try{await i.decode()}finally{URL.revokeObjectURL(u)}const w=i.naturalWidth,h=i.naturalHeight,male=(x,y,b,q,lang)=>{const k=Math.min(4,lang/Math.max(b,q)),c=flaeche(b*k,q*k),g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(i,x,y,b,q,0,0,c.width,c.height);return c};
     return {pdf:false,seiten:1,blatt:async()=>null,bild:async(k,lang)=>male(0,0,w,h,Math.min(lang,Math.max(w,h))),ausschnitt:async(k,r,lang)=>male(r.x*w,r.y*h,r.b*w,r.h*h,lang),text:async()=>'',schliesse:()=>{}};
@@ -62,5 +69,5 @@ function rechne(was,daten){
   try{if(!arbeiter){arbeiter=new Worker('./machbarkeit-erkennen.js?v=2');arbeiter.onmessage=e=>{const w=wartet.get(e.data?.nr);if(!w)return;wartet.delete(e.data.nr);if(e.data.fehler)w.nein(Error(e.data.fehler));else w.ok(e.data.ergebnis)};arbeiter.onerror=()=>{arbeiter=null;const l=[...wartet.values()];wartet.clear();for(const w of l)w.hier().then(w.ok,w.nein)}}
     return new Promise((ok,nein)=>{const n=++nr;wartet.set(n,{ok,nein,hier});arbeiter.postMessage({nr:n,was,...daten})})}catch{return hier()}
 }
-window.TBA_MB_UNTERLAGE={oeffne,planSeite,massstabAus,boegen,jpeg,punkte,rechne};
+window.TBA_MB_UNTERLAGE={oeffne,istTiff,ausTiff,planSeite,massstabAus,boegen,jpeg,punkte,rechne};
 })();
