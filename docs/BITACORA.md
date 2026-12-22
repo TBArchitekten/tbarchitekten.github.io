@@ -31,7 +31,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Quedó pendiente o sin probar: **die Dienste der Länder im Betrieb.** Ihre Adressen stammen aus offenen Projekten und Veröffentlichungen; keine ist von hier aus aufgerufen. Bebauungspläne, die nur als TIFF vorliegen, zeigt das Office an und liest sie noch nicht. Die Bauordnungen der übrigen Länder, Hochwasser und Schutzgebiete dort.
 - Riesgos o decisiones que necesitan a Gari: Jede Suche im Netz kostet einige Cent bei OpenAI; sie läuft nur, wenn das Verzeichnis keine Unterlage hat.
 - Nachtrag: #407 ist seit 19:57 in main.
-- PR: (siehe Merge)
+- PR: #408
 
 ---
 
