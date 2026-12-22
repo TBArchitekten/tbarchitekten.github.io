@@ -420,7 +420,9 @@ function kennzahlGruppen(k){
     [k.abgeschlossen?'Am Ende':'Prognose am Ende',[zeile('Stunden am Ende',esc(std(k.prognoseStunden))),
       zeile('Gegenüber Kalkulation am Ende netto',esc(plus(k.prognoseErgebnis)),plusKlasse(k.prognoseErgebnis))]],
     ['Zahlungen',[zeile('Bezahlt netto (Abschläge)',k.zahlungen?esc(euro(k.bezahlt)):'noch nicht erfasst'),
-      ...(k.gestellt?[zeile('Gestellt, noch offen, netto',esc(euro(k.gestellt)))]:[]),zeile('Erarbeitet, nicht bezahlt netto',esc(offenText(k)))]]
+      ...(k.gestellt?[zeile('Gestellt, noch offen, netto',esc(euro(k.gestellt)))]:[]),zeile('Erarbeitet, nicht bezahlt netto',esc(offenText(k))),
+      ...(k.sonstigesVor?[zeile('Sonstiges netto (vor der MwSt)',esc(euro(k.sonstigesVor,2)))]:[]),
+      ...(k.sonstigesNach?[zeile('Sonstiges (nach der MwSt)',esc(euro(k.sonstigesNach,2)))]:[])]]
   ];
   return '<div class="ct-gruppen">'+gruppen.map(([titel,zeilen])=>'<div class="ct-gruppe"><h3 class="pb-h3">'+esc(titel)+'</h3><dl class="pb-merkmale">'+zeilen.join('')+'</dl></div>').join('')+'</div>';
 }
@@ -481,11 +483,17 @@ function vertraulichBlock(k,bew,offen=false){
     '<div class="ct-vertraulich-tabelle" id="ctVertraulichTabelle"><table><thead><tr><th><span class="sr">Kennzahl</span></th><th class="num">bis jetzt</th><th class="num">am Ende</th><th class="ct-so">So gerechnet</th></tr></thead>'+
     '<tbody>'+zeilen.join('')+'</tbody></table></div>'+
     '<p class="meta ct-so-hinweis">Gerechnet beim Öffnen der Seite aus den Stunden, Sätzen und Annahmen von jetzt; nach jeder Änderung neu, auch wenn sie in einem anderen Fenster '+
-    'gemacht wurde. Gespeichert wird nur, was eingetragen ist.</p>'+neuereText+
+    'gemacht wurde. Gespeichert wird nur, was eingetragen ist.</p>'+sonstigesHinweis(k)+neuereText+
     '<p class="meta ct-annahmen-hinweis" data-annahmen-hinweis>Annahmen: '+esc(proz(a.ag))+' Arbeitgeberanteil, '+esc(zahl(a.jahresstunden))+' Jahresstunden bei '+
     esc(zahl(a.vollzeit,a.vollzeit%1?1:0))+' h in der Woche'+(a.faktor?', Gemeinkostenfaktor '+esc(zahl(a.faktor,2))+' auf das Bruttogehalt':', noch ohne Gemeinkostenfaktor')+'. '+
     (bestaetigt?'Bestätigt am '+esc(datum(bestaetigt))+'. ':'<strong>Noch nicht bestätigt.</strong> ')+
     '<a href="./controlling.html?ansicht=saetze#annahmen">Annahmen und offene Fragen</a></p></div>';
+}
+// Sonstiges auf den Rechnungen (22.12.2026): neben «Zum Gehalt» genannt, damit die Zahlen zu den Rechnungen passen.
+function sonstigesHinweis(k){
+  const teile=[...(k.sonstigesVor?[euro(k.sonstigesVor,2)+' vor der MwSt']:[]),...(k.sonstigesNach?[euro(k.sonstigesNach,2)+' nach der MwSt']:[])];
+  return teile.length?'<p class="meta" data-sonstiges-hinweis>Sonstiges auf den Rechnungen: '+esc(teile.join(' und '))+
+    '. Es deckt Auslagen wie Fahrten und zählt weder zum Honorar noch in Ergebnis und Gewinn.</p>':'';
 }
 function staendeTabelle(p,bew){
   const reihen=summenVon(p).reverse();
@@ -511,31 +519,40 @@ function staendeTabelle(p,bew){
       :'<p class="meta">Noch kein Stand erfasst.</p>')+'</section>';
 }
 // Spalten in der Reihenfolge der Rechnung des Büros (Gari und die Buchhaltung, 25.11.2026): Abschlag (AZ), zzgl.
-// Nebenkosten, Netto inkl. Nebenkosten, MwSt, Brutto.
+// Nebenkosten, Netto inkl. Nebenkosten, MwSt, Brutto. Sonstiges (22.12.2026) steht an seiner Stelle der Rechnung: vor der
+// MwSt oder nach ihr, als eigene Spalte nur, wenn eine Rechnung des Pakets es hat.
+const SPALTEN={
+  abschlag:['Abschlag (AZ)','Honorar netto'],nebenkosten:null,netto:['Netto','inkl. Nebenkosten'],sonstigesVor:['Sonstiges','vor der MwSt'],
+  mwst:['MwSt',''],sonstigesNach:['Sonstiges','nach der MwSt'],brutto:['Brutto','']};
 function zahlungsRechnung(p){
-  const liste=zahlungenVon(p),nk=Number(p.nebenkosten_prozent)||0;
-  const teile=z=>{const r=K.rechnung({netto:Number(z.netto)||0},nk);r.mwst=K.r2(Number(z.mwst)||0);r.brutto=K.r2(r.netto+r.mwst);return r};
-  return {liste,nk,teile,summe:f=>K.r2(liste.reduce((s,z)=>s+teile(z)[f],0))};
+  const liste=zahlungenVon(p),nk=Number(p.nebenkosten_prozent)||0,teile=z=>K.rechnungVon(z,nk);
+  const hat=f=>liste.some(z=>teile(z)[f]!==0);
+  const spalten=Object.keys(SPALTEN).filter(f=>f!=='sonstigesVor'&&f!=='sonstigesNach'||hat(f))
+    .map(f=>[f,...(SPALTEN[f]||['zzgl. '+proz(nk)+' Nebenkosten',''])]);
+  return {liste,nk,teile,spalten,summe:f=>K.r2(liste.reduce((s,z)=>s+teile(z)[f],0))};
 }
+// Was hinter Sonstiges steht, unter der Bezeichnung der Rechnung.
+const sonstigesTexte=z=>[...(Number(z.sonstiges_vor_mwst)||z.sonstiges_vor_mwst_text?['Sonstiges vor der MwSt: '+(z.sonstiges_vor_mwst_text||euro(z.sonstiges_vor_mwst,2))]:[]),
+  ...(Number(z.sonstiges_nach_mwst)||z.sonstiges_nach_mwst_text?['Sonstiges nach der MwSt: '+(z.sonstiges_nach_mwst_text||euro(z.sonstiges_nach_mwst,2))]:[])];
 function zahlungenTabelle(p,k){
-  const {liste,nk,teile,summe}=zahlungsRechnung(p);
-  const kopf='<tr><th>Datum</th><th>Bezeichnung</th><th class="num">Abschlag (AZ)<span class="ct-einheit">Honorar netto</span></th>'+
-    '<th class="num">zzgl. '+esc(proz(nk))+' Nebenkosten</th><th class="num">Netto<span class="ct-einheit">inkl. Nebenkosten</span></th>'+
-    '<th class="num">MwSt</th><th class="num">Brutto</th><th>Status</th>'+(voll?'<th></th>':'')+'</tr>';
+  const {liste,nk,teile,spalten,summe}=zahlungsRechnung(p);
+  const kopf='<tr><th>Datum</th><th>Bezeichnung</th>'+
+    spalten.map(([,titel,einheit])=>'<th class="num">'+esc(titel)+(einheit?'<span class="ct-einheit">'+esc(einheit)+'</span>':'')+'</th>').join('')+
+    '<th>Status</th>'+(voll?'<th></th>':'')+'</tr>';
   const body=liste.map(z=>{
     const r=teile(z);
-    return '<tr><td>'+esc(datum(z.datum)||'offen')+'</td><td>'+esc(z.bezeichnung||'')+(z.notiz?'<span class="ct-personen">'+esc(z.notiz)+'</span>':'')+'</td>'+
-      '<td class="num">'+esc(euro(r.abschlag,2))+'</td><td class="num">'+esc(euro(r.nebenkosten,2))+'</td><td class="num">'+esc(euro(r.netto,2))+'</td>'+
-      '<td class="num">'+esc(euro(r.mwst,2))+'</td><td class="num">'+esc(euro(r.brutto,2))+'</td>'+
+    return '<tr><td>'+esc(datum(z.datum)||'offen')+'</td><td>'+esc(z.bezeichnung||'')+[...sonstigesTexte(z),...(z.notiz?[z.notiz]:[])].map(t=>'<span class="ct-personen">'+esc(t)+'</span>').join('')+'</td>'+
+      spalten.map(([f])=>'<td class="num">'+(r[f]===0&&f.startsWith('sonstiges')?'—':esc(euro(r[f],2)))+'</td>').join('')+
       '<td><span class="chip'+(z.status==='bezahlt'?' chip-ok':' chip-att')+'">'+esc(z.status)+'</span>'+(z.vorlaeufig?' <span class="chip chip-att">vorläufig</span>':'')+'</td>'+
       (voll?'<td><button type="button" class="btn btn-quiet" data-zahlung="'+esc(z.id)+'">Bearbeiten</button></td>':'')+'</tr>';
   }).join('');
-  const fuss=liste.length?'<tfoot><tr><td colspan="2">Summe</td>'+['abschlag','nebenkosten','netto','mwst','brutto'].map(f=>'<td class="num">'+esc(euro(summe(f),2))+'</td>').join('')+
+  const fuss=liste.length?'<tfoot><tr><td colspan="2">Summe</td>'+spalten.map(([f])=>'<td class="num">'+esc(euro(summe(f),2))+'</td>').join('')+
     '<td></td>'+(voll?'<td></td>':'')+'</tr></tfoot>':'';
   return '<section class="card pb-box" role="tabpanel" aria-label="Zahlungen"><div class="pb-box-kopf"><h2 class="pb-h2">Zahlungen</h2>'+
     '<div class="ct-knoepfe">'+(liste.length?'<button type="button" class="btn" data-pdf-zahlungen>Als PDF</button>':'')+
     (voll?'<button type="button" class="btn btn-primary" data-zahlung-neu>Zahlung erfassen</button>':'')+'</div></div>'+
     '<p class="meta">Wie auf der Rechnung: Abschlag (Honorar netto) zzgl. '+esc(proz(nk))+' Nebenkosten = Netto, zzgl. MwSt = Brutto. '+
+    (spalten.some(([f])=>f.startsWith('sonstiges'))?'Sonstiges (etwa Fahrten) gehört zur Gesamtsumme, nicht zum Honorar. ':'')+
     'Als bezahlt zählt das Controlling nur den Abschlag, ohne Nebenkosten und MwSt: bisher '+esc(euro(k.bezahlt))+' netto'+
     (k.gestellt?', gestellt und noch offen '+esc(euro(k.gestellt))+' netto':'')+'.</p>'+
     (liste.length?'<div class="pb-tabelle ct-tabelle"><table><thead>'+kopf+'</thead><tbody>'+body+'</tbody>'+fuss+'</table></div>'
@@ -774,6 +791,9 @@ function rechenweg(p){
       k?(k.zahlungen?e(k.bezahlt):'keine Zahlungen erfasst'):''),
     z('Erarbeitet, nicht bezahlt netto','Erarbeitet − Bezahlt: was abgerechnet werden kann. Negativ heißt: im Voraus bezahlt.',
       k&&k.offen!=null&&k.zahlungen?e(k.erarbeitet)+' − '+e(k.bezahlt)+' = '+e(k.offen):''),
+    z('Sonstiges auf der Rechnung','Freiwillig, je Zahlung: nach den Nebenkosten und vor der MwSt (mit 19 % MwSt, etwa Fahrten) oder nach der MwSt und vor der '+
+      'Gesamtsumme (ohne MwSt, etwa Auslagen). Es zählt nicht zum Honorar, nicht zu «Bezahlt» und nicht zum Gewinn.',
+      k&&(k.sonstigesVor||k.sonstigesNach)?e(k.sonstigesVor,2)+' vor der MwSt · '+e(k.sonstigesNach,2)+' nach der MwSt':''),
     z('Gewinn','Erarbeitetes Honorar − Selbstkosten (Bruttogehalt × Gemeinkostenfaktor), am Ende mit den Kosten ÷ Leistungsstand. Er weicht vom Vergleich mit '+
       'der Kalkulation ab, weil eine Stunde des Teams mehr oder weniger kostet als der Kalkulationssatz. Den Betrag sieht nur, wer vollen Zugang zum Controlling '+
       'hat; sonst steht da, ob er im Plus liegt (über 5 % des Honorars), knapp (zwischen −5 und +5 %) oder im Minus.',
@@ -827,21 +847,24 @@ function druckKopf(art,pr,p,vertraulich){
 }
 const druckSumme=liste=>'<dl class="ctd-summen">'+liste.map(([a,b,klasse])=>'<div><dt>'+esc(a)+'</dt><dd'+(klasse?' class="'+klasse.trim()+'"':'')+'>'+esc(b)+'</dd></div>').join('')+'</dl>';
 function druckZahlungen(p,k,mitSumme){
-  const {liste,nk,teile,summe}=zahlungsRechnung(p);
-  const tabelle=liste.length?'<table><thead><tr><th>Datum</th><th>Bezeichnung</th><th class="num">Abschlag (AZ)<br>Honorar netto</th><th class="num">zzgl. '+esc(proz(nk))+
-    '<br>Nebenkosten</th><th class="num">Netto<br>inkl. Nebenkosten</th><th class="num">MwSt</th><th class="num">Brutto</th><th>Status</th></tr></thead><tbody>'+
-    liste.map(z=>{const r=teile(z);return '<tr><td>'+esc(datum(z.datum)||'offen')+'</td><td>'+esc(z.bezeichnung||'')+(z.notiz?'<br><span class="ctd-klein">'+esc(z.notiz)+'</span>':'')+'</td>'+
-      ['abschlag','nebenkosten','netto','mwst','brutto'].map(f=>'<td class="num">'+esc(euro(r[f],2))+'</td>').join('')+
+  const {liste,nk,teile,spalten,summe}=zahlungsRechnung(p);
+  const tabelle=liste.length?'<table><thead><tr><th>Datum</th><th>Bezeichnung</th>'+
+    spalten.map(([f,titel,einheit])=>'<th class="num">'+(f==='nebenkosten'?'zzgl. '+esc(proz(nk))+'<br>Nebenkosten':esc(titel)+(einheit?'<br>'+esc(einheit):''))+'</th>').join('')+
+    '<th>Status</th></tr></thead><tbody>'+
+    liste.map(z=>{const r=teile(z);return '<tr><td>'+esc(datum(z.datum)||'offen')+'</td><td>'+esc(z.bezeichnung||'')+
+      [...sonstigesTexte(z),...(z.notiz?[z.notiz]:[])].map(t=>'<br><span class="ctd-klein">'+esc(t)+'</span>').join('')+'</td>'+
+      spalten.map(([f])=>'<td class="num">'+(r[f]===0&&f.startsWith('sonstiges')?'—':esc(euro(r[f],2)))+'</td>').join('')+
       '<td>'+esc(z.status)+(z.vorlaeufig?', vorläufig':'')+'</td></tr>'}).join('')+'</tbody><tfoot><tr><td colspan="2">Summe</td>'+
-    ['abschlag','nebenkosten','netto','mwst','brutto'].map(f=>'<td class="num">'+esc(euro(summe(f),2))+'</td>').join('')+'<td></td></tr></tfoot></table>'
+    spalten.map(([f])=>'<td class="num">'+esc(euro(summe(f),2))+'</td>').join('')+'<td></td></tr></tfoot></table>'
     :'<p>Noch keine Zahlung erfasst.</p>';
   const summen=mitSumme?druckSumme([['Honorar netto laut Vertrag',euro(k.honorar,2)],
     ['Erarbeitet netto'+(k.leistungsstand!=null?' ('+proz(k.leistungsstand)+(k.stand?', Stand '+datum(k.stand):'')+')':''),k.erarbeitet==null?'—':euro(k.erarbeitet,2)],
     ['Bezahlt netto (Abschläge)',euro(k.bezahlt,2)],...(k.gestellt?[['Gestellt, noch offen, netto',euro(k.gestellt,2)]]:[]),
     ['Erarbeitet, nicht bezahlt netto',k.offen==null||!k.zahlungen?'—':euro(k.offen,2)]]):'';
   return '<section class="ctd-teil"><h2>Zahlungen</h2>'+tabelle+summen+
-    '<p class="ctd-fuss">Wie auf der Rechnung: Abschlag zzgl. '+esc(proz(nk))+' Nebenkosten = Netto, zzgl. MwSt = Brutto. Als bezahlt zählt das Controlling den Abschlag '+
-    'ohne Nebenkosten und MwSt.</p></section>';
+    '<p class="ctd-fuss">Wie auf der Rechnung: Abschlag zzgl. '+esc(proz(nk))+' Nebenkosten = Netto, zzgl. MwSt = Brutto. '+
+    (spalten.some(([f])=>f.startsWith('sonstiges'))?'Sonstiges gehört zur Gesamtsumme, nicht zum Honorar. ':'')+
+    'Als bezahlt zählt das Controlling den Abschlag ohne Nebenkosten und MwSt.</p></section>';
 }
 function druckStaende(p,bew,vertraulich){
   const reihen=summenVon(p).reverse(),honorar=Number(p.honorar_netto)||0,abgeschlossen=p.status==='abgeschlossen';
@@ -1063,10 +1086,21 @@ function standFormular(p,stand){
 // Nebenkosten = Netto; zzgl. MwSt = Brutto. Eingetragen wird, was zur Hand ist: der Abschlag, das Netto oder das Brutto;
 // die übrigen Felder rechnen sich mit (controlling-kern.js, rechnung). Die MwSt folgt jeder Änderung und lässt sich danach
 // noch von Hand setzen. Gespeichert werden Netto und MwSt; der Abschlag ist Netto ÷ (1 + Nebenkosten).
+// Sonstiges (die Buchhaltung über Gari, 22.12.2026): zwei freiwillige Zeilen mit Text und Betrag, jede an ihrer Stelle der
+// Rechnung – nach den Nebenkosten und vor der MwSt, oder nach der MwSt und vor der Gesamtsumme. Erst ein Klick öffnet sie.
+const SONSTIGES={vor:{knopf:'Sonstiges vor der MwSt',hilfe:'mit '+K.MWST_PROZENT+' % MwSt',beispiel:'z. B. 3 Fahrten je 414 km à 0,60 €',feld:'sonstiges_vor'},
+  nach:{knopf:'Sonstiges nach der MwSt',hilfe:'ohne MwSt',beispiel:'z. B. verauslagte Gebühren',feld:'sonstiges_nach'}};
 function zahlungFormular(p,z){
   const nk=Number(p.nebenkosten_prozent)||0,mw=K.MWST_PROZENT;
-  const start=z?K.rechnung({netto:Number(z.netto)},nk):null;
-  if(start&&z.mwst!=null){start.mwst=K.r2(z.mwst);start.brutto=K.r2(start.netto+start.mwst)}
+  const start=z?K.rechnungVon(z,nk):null;
+  const auf={vor:!!(z&&(Number(z.sonstiges_vor_mwst)||z.sonstiges_vor_mwst_text)),nach:!!(z&&(Number(z.sonstiges_nach_mwst)||z.sonstiges_nach_mwst_text))};
+  const sonst=(welche)=>{const s=SONSTIGES[welche],text=z?.['sonstiges_'+welche+'_mwst_text']||'',wert=start?.[welche==='vor'?'sonstigesVor':'sonstigesNach']||null;
+    return '<div class="ct-sonstiges" data-sonstiges="'+welche+'">'+
+      '<button type="button" class="ct-sonstiges-neu" data-sonstiges-auf'+(auf[welche]?' hidden':'')+'>+ '+esc(s.knopf)+' <span>'+esc(s.hilfe)+'</span></button>'+
+      '<div class="ct-sonstiges-felder"'+(auf[welche]?'':' hidden')+'><label class="ct-sonstiges-text"><span class="sr">'+esc(s.knopf)+', Text</span>'+
+      '<input name="'+s.feld+'_text" class="pb-input" maxlength="200" value="'+esc(text)+'" placeholder="'+esc(s.beispiel)+'"></label>'+
+      '<label class="ct-sonstiges-betrag"><span class="sr">'+esc(s.knopf)+', Betrag (€)</span><input name="'+s.feld+'" class="pb-input" inputmode="decimal" value="'+esc(eingabe(wert))+'" placeholder="Betrag"></label>'+
+      '<div class="ct-sonstiges-fuss"><span>'+esc(s.knopf+', '+s.hilfe)+'</span><button type="button" class="btn btn-quiet" data-sonstiges-zu>Entfernen</button></div></div></div>'};
   const feld=(name,text,wert,extra='')=>'<label>'+text+'<input name="'+name+'" class="pb-input" inputmode="decimal" value="'+esc(eingabe(wert))+'"'+extra+'></label>';
   const form=oeffneDialog('<form method="dialog" class="pb-form"><h2>'+(z?'Zahlung bearbeiten':'Zahlung erfassen')+'</h2><p class="meta">'+esc(p.bezeichnung)+'</p>'+
     '<div class="pb-felder">'+
@@ -1077,25 +1111,46 @@ function zahlungFormular(p,z){
     feld('abschlag','Abschlag (AZ), Honorar netto (€)',start?.abschlag,' placeholder="z. B. 18.388,36"')+
     '<div class="ct-rechnung-zeile"><span>zzgl. '+esc(proz(nk))+' Nebenkosten</span><strong data-nk>'+esc(start?euro(start.nebenkosten,2):'—')+'</strong></div>'+
     feld('netto','Netto inkl. Nebenkosten (€)',start?.netto,' required')+
+    sonst('vor')+
+    '<div class="ct-rechnung-zeile" data-zwischensumme'+(auf.vor?'':' hidden')+'><span>Zwischensumme netto</span><strong data-zs>'+esc(start?euro(start.zwischensumme,2):'—')+'</strong></div>'+
     feld('mwst','zzgl. '+mw+' % MwSt (€)',start?.mwst)+
-    feld('brutto','Brutto (€)',start?.brutto)+
+    sonst('nach')+
+    feld('brutto','Gesamtsumme brutto (€)',start?.brutto)+
     '</div><div class="pb-felder">'+
     '<label>Status<select name="status" class="pb-input">'+optionen(ZAHLUNG,z?.status||'bezahlt')+'</select></label>'+
     '<label class="pb-check"><input type="checkbox" name="vorlaeufig"'+(z?.vorlaeufig?' checked':'')+'>vorläufig (noch nicht bestätigt)</label>'+
     '<label class="breit">Notiz<input name="notiz" class="pb-input" maxlength="1000" value="'+esc(z?.notiz||'')+'"></label></div>'+
     knoepfe('Speichern',z?'Zahlung entfernen':'')+'</form>');
   // Was eingetragen wird, bestimmt die übrigen Felder; das Feld selbst bleibt, wie es getippt wurde.
+  const betrag=welche=>auf[welche]?K.leseZahl(form[SONSTIGES[welche].feld].value)||0:0;
+  const extra=()=>({sonstigesVor:betrag('vor'),sonstigesNach:betrag('nach')});
   const setze=(r,ausser)=>{
     for(const f of ['abschlag','netto','mwst','brutto'])if(f!==ausser)form[f].value=r?eingabe(r[f]):'';
     dialog.querySelector('[data-nk]').textContent=r?euro(r.nebenkosten,2):'—';
+    dialog.querySelector('[data-zs]').textContent=r?euro(r.zwischensumme,2):'—';
   };
   for(const f of ['abschlag','netto','brutto'])form[f].addEventListener('input',()=>{
-    const w=K.leseZahl(form[f].value);setze(w==null?null:K.rechnung({[f]:w},nk),f);
+    const w=K.leseZahl(form[f].value);setze(w==null?null:K.rechnung({[f]:w,...extra()},nk),f);
   });
-  // MwSt von Hand: Netto bleibt, Brutto folgt.
-  form.mwst.addEventListener('input',()=>{
-    const n=K.leseZahl(form.netto.value),m=K.leseZahl(form.mwst.value);
-    if(n!=null&&m!=null)form.brutto.value=eingabe(K.r2(n+m));
+  // MwSt von Hand: Netto bleibt, die Gesamtsumme folgt.
+  const gesamt=()=>{
+    const n=K.leseZahl(form.netto.value),m=K.leseZahl(form.mwst.value),x=extra();
+    if(n!=null&&m!=null)form.brutto.value=eingabe(K.r2(n+x.sonstigesVor+m+x.sonstigesNach));
+  };
+  form.mwst.addEventListener('input',gesamt);
+  // Sonstiges: vor der MwSt ändert es die MwSt und die Gesamtsumme, nach ihr nur die Gesamtsumme; der Abschlag bleibt.
+  const sonstigesRechnen=welche=>{
+    dialog.querySelector('[data-zwischensumme]').hidden=!auf.vor;
+    const n=K.leseZahl(form.netto.value);if(n==null)return;
+    if(welche==='nach'){gesamt();return}
+    setze(K.rechnung({netto:n,...extra()},nk),'netto');
+  };
+  dialog.querySelectorAll('[data-sonstiges]').forEach(box=>{
+    const welche=box.dataset.sonstiges,neu=box.querySelector('[data-sonstiges-auf]'),felder=box.querySelector('.ct-sonstiges-felder'),s=SONSTIGES[welche];
+    const zeige=an=>{auf[welche]=an;neu.hidden=an;felder.hidden=!an;if(!an){form[s.feld].value='';form[s.feld+'_text'].value=''}sonstigesRechnen(welche)};
+    neu.addEventListener('click',()=>{zeige(true);form[s.feld+'_text'].focus()});
+    box.querySelector('[data-sonstiges-zu]').addEventListener('click',()=>{zeige(false);neu.focus()});
+    form[s.feld].addEventListener('input',()=>sonstigesRechnen(welche));
   });
   if(z)entfernenFrage('Wirklich entfernen?',async()=>{
     const {error}=await sb.from('office_controlling_zahlungen').delete().eq('id',z.id);
@@ -1108,7 +1163,14 @@ function zahlungFormular(p,z){
     const netto=K.leseZahl(form.netto.value),mwst=form.mwst.value.trim()?K.leseZahl(form.mwst.value):0;
     if(netto==null||netto<0){zeigeFehler('Bitte den Abschlag, das Netto oder das Brutto als Betrag in Euro eintragen, etwa 18.388,36.');return}
     if(mwst==null||mwst<0){zeigeFehler('MwSt als Betrag in Euro.');return}
-    const zeile={datum:form.datum.value||null,bezeichnung:form.bezeichnung.value.trim()||null,netto,mwst,status:form.status.value,
+    const sonstiges={};
+    for(const [welche,s] of Object.entries(SONSTIGES)){
+      const text=auf[welche]?form[s.feld+'_text'].value.trim():'',roh=auf[welche]?form[s.feld].value.trim():'',wert=roh?K.leseZahl(roh):0;
+      if(wert==null||(text&&!roh)){zeigeFehler(s.knopf+': bitte den Betrag in Euro eintragen, etwa 745,20.');form[s.feld].focus();return}
+      sonstiges['sonstiges_'+welche+'_mwst']=wert;sonstiges['sonstiges_'+welche+'_mwst_text']=text||null;
+    }
+    if(K.r2(netto+sonstiges.sonstiges_vor_mwst)<0||K.r2(netto+sonstiges.sonstiges_vor_mwst+mwst+sonstiges.sonstiges_nach_mwst)<0){zeigeFehler('Die Gesamtsumme wäre negativ: bitte Sonstiges prüfen.');return}
+    const zeile={datum:form.datum.value||null,bezeichnung:form.bezeichnung.value.trim()||null,netto,mwst,...sonstiges,status:form.status.value,
       vorlaeufig:form.vorlaeufig.checked,notiz:form.notiz.value.trim()||null};
     const {error}=z?await sb.from('office_controlling_zahlungen').update(zeile).eq('id',z.id)
       :await sb.from('office_controlling_zahlungen').insert({...zeile,paket_id:p.id,created_by:nutzer.id});

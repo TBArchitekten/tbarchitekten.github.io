@@ -274,6 +274,47 @@ test('Projektblatt als Admin: Kennzahlen, Stände mit Personen, Zahlungen; Stand
     assert.equal(await page.locator('.ct-tabelle tbody tr').count(),2);
     assert.deepEqual(await page.locator('.ct-tabelle tfoot td').allTextContents(),['Summe','40.008,00 €','2.000,40 €','42.008,40 €','7.981,60 €','49.990,00 €','','']);
     assert.equal(await text(merkmal(page,'Zahlungen','Bezahlt netto \\(Abschläge\\)')),'40.008 €');
+    // Sonstiges (die Buchhaltung über Gari, 22.12.2026): vor der MwSt mit 19 %, nach ihr ohne; erst ein Klick öffnet die Zeile,
+    // der Abschlag bleibt, die Spalte erscheint nur, wenn eine Rechnung sie braucht.
+    await page.locator('.ct-tabelle tbody tr',{hasText:'2. Abschlag'}).locator('[data-zahlung]').click();
+    const vor=d.locator('[data-sonstiges="vor"]'),nach=d.locator('[data-sonstiges="nach"]');
+    assert.equal(await d.locator('[name="sonstiges_vor"]').isVisible(),false,'zu, solange es niemand braucht');
+    assert.equal(await d.locator('[data-zwischensumme]').isVisible(),false);
+    await vor.locator('[data-sonstiges-auf]').click();
+    await d.locator('[name="sonstiges_vor_text"]').fill('2 Fahrten je 400 km à 0,60 €');
+    await d.locator('button[value="speichern"]').click();
+    assert.equal(await text(d.locator('[data-dialog-fehler]')),'Sonstiges vor der MwSt: bitte den Betrag in Euro eintragen, etwa 745,20.');
+    await d.locator('[name="sonstiges_vor"]').fill('480');
+    assert.deepEqual(await werte(),['20.008','21.008,4','4.082,8','25.571,2'],'die 19 % gelten auch für die Fahrten');
+    assert.equal(await text(d.locator('[data-zs]')),'21.488,40 €');
+    await nach.locator('[data-sonstiges-auf]').click();
+    await d.locator('[name="sonstiges_nach"]').fill('28,8');
+    assert.deepEqual(await werte(),['20.008','21.008,4','4.082,8','25.600'],'nach der MwSt nur in der Gesamtsumme');
+    await d.locator('[name="brutto"]').fill('25.600');
+    assert.deepEqual(await werte(),['20.008','21.008,4','4.082,8','25.600'],'aus der Gesamtsumme dieselbe Rechnung');
+    await page.setViewportSize({width:390,height:844});
+    assert.equal(await d.evaluate(x=>x.scrollWidth<=x.clientWidth+1),true,'am Telefon ohne Querscrollen');
+    await page.setViewportSize({width:1280,height:900});
+    await d.locator('button[value="speichern"]').click();
+    await page.locator('[data-meldung]:not([hidden])').waitFor();
+    const zs=(await db(page)).office_controlling_zahlungen.find(x=>x.bezeichnung==='2. Abschlag');
+    assert.deepEqual([zs.netto,zs.sonstiges_vor_mwst,zs.sonstiges_vor_mwst_text,zs.mwst,zs.sonstiges_nach_mwst,zs.sonstiges_nach_mwst_text],
+      [21008.4,480,'2 Fahrten je 400 km à 0,60 €',4082.8,28.8,null]);
+    assert.deepEqual(await page.locator('.ct-tabelle thead th').allTextContents(),['Datum','Bezeichnung','Abschlag (AZ)Honorar netto','zzgl. 5 % Nebenkosten',
+      'Nettoinkl. Nebenkosten','Sonstigesvor der MwSt','MwSt','Sonstigesnach der MwSt','Brutto','Status','']);
+    assert.deepEqual(await page.locator('.ct-tabelle tfoot td').allTextContents(),
+      ['Summe','40.008,00 €','2.000,40 €','42.008,40 €','480,00 €','8.072,80 €','28,80 €','50.590,00 €','','']);
+    assert.equal(await text(merkmal(page,'Zahlungen','Bezahlt netto \\(Abschläge\\)')),'40.008 €','Sonstiges zählt nicht zum Honorar');
+    assert.match(await text(page.locator('[data-sonstiges-hinweis]')),/^Sonstiges auf den Rechnungen: 480,00 € vor der MwSt und 28,80 € nach der MwSt\./);
+    // Wieder ohne: die Zeilen entfernen, die Rechnung ist wie zuvor.
+    await page.locator('.ct-tabelle tbody tr',{hasText:'2. Abschlag'}).locator('[data-zahlung]').click();
+    assert.equal(await d.locator('[name="sonstiges_vor"]').inputValue(),'480');
+    await vor.locator('[data-sonstiges-zu]').click();await nach.locator('[data-sonstiges-zu]').click();
+    assert.deepEqual(await werte(),['20.008','21.008,4','3.991,6','25.000']);
+    await d.locator('button[value="speichern"]').click();
+    await page.locator('[data-meldung]:not([hidden])').waitFor();
+    assert.equal(await page.locator('.ct-tabelle thead th').count(),9);
+
     // Zahlungen als PDF (Gari, 25.11.2026): wie die Tabelle, dazu Honorar, erarbeitet, bezahlt und offen; Dateiname aus dem Titel.
     await druckFangen(page);
     await page.locator('[data-pdf-zahlungen]').click();
