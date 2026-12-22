@@ -50,7 +50,7 @@ async function oeffne(id){
   studie=r;st=K.normal(r.state);verlauf=[];auswahl='';aktiv=null;R=null;amt=null;plan=null;modell?.schliesse();modell=null;zeichnen=null;ueber='';luft=false;
   // Eine leere Studie beginnt mit der Adresse; eine ältere, gezeichnete öffnet im Plan.
   if(!st.ort&&!st.flaechen.length)return beginn();
-  aktiv=st.varianten.length?{art:'variante',id:st.varianten[0].id}:st.ergebnis?.vorschlaege?.length?{art:'vorschlag',i:empfohlen()}:null;sicht=st.ort?'modell':'plan';reiter=aktiv?'entwurf':'grund';rahmen();if(st.ort)void holeAmt().then(()=>zeigeModell());if(st.bild)void ladeBild();
+  aktiv=st.varianten.length?{art:'variante',id:st.varianten[0].id}:st.ergebnis?.vorschlaege?.length?{art:'vorschlag',i:empfohlen()}:null;sicht=st.ort?'modell':'plan';reiter=aktiv?'entwurf':'grund';rahmen();if(st.ort)void holeAmt().then(()=>zeigeModell()).then(naeher);if(st.bild)void ladeBild();
 }
 const rechne=()=>R||(R=K.feldAus(st)),regelnVoll=()=>({...rechne().regeln,wohnung:Number(st.vorgaben.wohnung)||95});
 function geaendert({neu=true}={}){R=null;dirty=true;clearTimeout(uhr);uhr=setTimeout(()=>void speichern(),900);if(neu)zeige()}
@@ -101,7 +101,7 @@ async function ablauf(t){
     if(!st.flaechen.some(f=>f.art==='baufenster'))nachUmgebung(liste.length>0);else hoehenAnnehmen();
     if(!liste.length)stufe('regeln','fertig','Ohne Bebauungsplan nach der Umgebung, § 34 BauGB');geaendert();zeigeModell();
     stufe('entwurf','laeuft');stufe('umgebung','laeuft');await Promise.all([suche({leise:true}),umgebung()]);if(halt())return;
-    dieser.fertig=true;zeigeLauf();setTimeout(()=>{if(lauf===dieser){lauf=null;zeigeLauf()}},2600);geaendert();zeigeModell();
+    dieser.fertig=true;zeigeLauf();setTimeout(()=>{if(lauf===dieser){lauf=null;zeige()}},2600);geaendert();await zeigeModell();naeher();
   }catch(e){console.error('Ablauf',e);melde('Unterbrochen: '+e.message,{schlecht:true,bleibt:true})}finally{if(lauf===dieser&&!dieser.fertig){lauf=null;zeigeLauf()}void speichern();zeige()}
 }
 async function neueStudie(titel='Machbarkeit '+projekt.name+(studien.length?' '+(studien.length+1):'')){
@@ -226,16 +226,23 @@ async function lese(liste,docs,halt){
   let neu=0,uebersprungen=0,gescheitert='',sagte=['',''];const sag=(i,t)=>{sagte[i]=t;stufe('regeln','laeuft',sagte.filter(Boolean).join(' · '))};
   const nimm=(x,p,wer)=>{
     const b=st.flaechen.find(f=>f.id===wer.get(s(x.gilt).toLowerCase())),zo=x.zone&&b?st.flaechen.filter(q=>q.art==='zone'&&K.gemeinsam(q.p,b.p)>1):[],allgemein=x.gilt==='alle'||!['th','gh','wohnungen'].includes(x.art),gilt=x.zone?zo.length===1?zo[0].id:'?':b?b.id:allgemein?'alle':'?';
-    if(st.festsetzungen.some(y=>y.art===x.art&&y.gilt===gilt&&(x.zahl!==null&&y.zahl===x.zahl||s(y.wert).toLowerCase()===s(x.wert).toLowerCase())))return;
+    const verbot=q=>K.wirkungVon(q)==='verboten',alt=st.festsetzungen.find(y=>y.art===x.art&&y.gilt===gilt&&(x.zahl!==null&&y.zahl===x.zahl||s(y.wert).toLowerCase()===s(x.wert).toLowerCase()||x.art==='nutzung'&&!verbot(x)&&!verbot(y)&&K.nutzungAus(x.wert)&&K.nutzungAus(x.wert)===K.nutzungAus(y.wert)));
+    // Zweimal dasselbe: der Textteil mit seiner Ziffer geht dem Bild des Plans vor.
+    if(alt){if(alt.quelle.bild&&/^\d/.test(s(x.ziffer))&&!/^\d/.test(s(alt.quelle.ziffer)))Object.assign(alt,{wert:x.wert,einheit:x.einheit,wirkung:x.wirkung||alt.wirkung,kurz:x.kurz||alt.kurz,quelle:{datei:p.find(q=>q.x.f.name===x.quelle)?.x.f.id||'',name:x.quelle,seite:x.seite,ziffer:x.ziffer,zitat:x.zitat,bild:x.bild}});return}
     st.festsetzungen.push({id:neueId('r'),art:x.art,wert:x.wert,zahl:x.zahl,einheit:x.einheit,wirkung:x.wirkung||'',kurz:x.kurz||'',gilt,giltText:gilt==='?'||!b&&x.gilt!=='alle'?x.gilt+(x.zone?', niedrigere Zone':''):'',quelle:{datei:p.find(q=>q.x.f.name===x.quelle)?.x.f.id||'',name:x.quelle,seite:x.seite,ziffer:x.ziffer,zitat:x.zitat,bild:x.bild},stand:'gelesen',von:'ki'});neu++;
   };
   const hole=async p=>{const seiten=[];for(const q of p){const o=await q.hole();if(o.text||o.bild)seiten.push(o)}if(!seiten.length||halt())return null;return frage({action:'festsetzungen',fenster:bf().map(b=>b.name),seiten}).catch(e=>{gescheitert=e.message;return null})};
   // Eine Planzeichnung als Pakete: das ganze Blatt, dazu je Baufenster ein Ausschnitt, höchstens acht Bilder je Anfrage.
   const planPakete=async x=>{
-    const l=[{x,hole:async()=>({...kopf(x),bild:await bild(x,2480)})}],b=st.bild,out=[];if(st.einpassung&&b?.geeicht&&b.file_id===x.f.id&&b.seite===x.seite){const g=await x.doc.blatt(x.seite),v=g?g[1]/g[0]:1;for(const w of bf().slice(0,21)){const q=w.p.map(inBild),xs=q.map(a=>a[0]),ys=q.map(a=>a[1]/v),rx=2.6/b.m/b.px,ry=rx/v,r={x:Math.max(0,Math.min(...xs)-rx),y:Math.max(0,Math.min(...ys)-ry)};r.b=Math.min(1,Math.max(...xs)+rx)-r.x;r.h=Math.min(1,Math.max(...ys)+ry)-r.y;if(r.b>.005&&r.h>.005){const y={x,name:w.name,id:w.id,hole:async()=>({...kopf(x),fenster:w.name,bild:UL.jpeg(await x.doc.ausschnitt(x.seite,r,1000),1400000)})};l.push(y);schnitte.push({...y,r})}}}
+    const l=[{x,hole:async()=>({...kopf(x),bild:await bild(x,1800)})}],b=st.bild,out=[],g=await x.doc.blatt(x.seite),v=g?g[1]/g[0]:1,liegt=st.einpassung&&b?.geeicht&&b.file_id===x.f.id&&b.seite===x.seite;
+    // Das Modell verkleinert große Bilder. Damit Nutzungsschablone und Zeichen lesbar bleiben, kommen vier Teile dazu: um das Baugebiet, sonst das ganze Blatt.
+    let t={x:0,y:0,b:1,h:1};if(liegt){const q=bf().flatMap(w=>w.p.map(inBild)),xs=q.map(a=>a[0]),ys=q.map(a=>a[1]/v),rx=48/b.m/b.px,ry=rx/v,x0=Math.max(0,Math.min(...xs)-rx),y0=Math.max(0,Math.min(...ys)-ry);t={x:x0,y:y0,b:Math.min(1,Math.max(...xs)+rx)-x0,h:Math.min(1,Math.max(...ys)+ry)-y0}}
+    if(g||liegt)for(const [i,j] of [[0,0],[1,0],[0,1],[1,1]]){const r={x:t.x+i*t.b*.47,y:t.y+j*t.h*.47,b:t.b*.53,h:t.h*.53};l.push({x,hole:async()=>({...kopf(x),bild:UL.jpeg(await x.doc.ausschnitt(x.seite,r,1400),1800000)})})}
+    out.push(l.splice(0));
+    if(liegt){for(const w of bf().slice(0,21)){const q=w.p.map(inBild),xs=q.map(a=>a[0]),ys=q.map(a=>a[1]/v),rx=2.6/b.m/b.px,ry=rx/v,r={x:Math.max(0,Math.min(...xs)-rx),y:Math.max(0,Math.min(...ys)-ry)};r.b=Math.min(1,Math.max(...xs)+rx)-r.x;r.h=Math.min(1,Math.max(...ys)+ry)-r.y;if(r.b>.005&&r.h>.005){const y={x,name:w.name,id:w.id,hole:async()=>({...kopf(x),fenster:w.name,bild:UL.jpeg(await x.doc.ausschnitt(x.seite,r,1000),1400000)})};l.push(y);schnitte.push({...y,r})}}}
     while(l.length)out.push(l.splice(0,8));return out;
   };
-  const liesPlan=async x=>{for(const p of await planPakete(x)){if(halt())return;const wer=namen(),r=await hole(p);if(!r||halt())continue;for(const q of r.festsetzungen||[])nimm(q,p,wer);nummeriere(r.fenster);geaendert({neu:false})}};
+  const liesPlan=async x=>{const wer=namen(),pakete=await planPakete(x);if(halt())return;const l=await Promise.all(pakete.map(async p=>[p,await hole(p)]));if(halt())return;for(const [p,r] of l)for(const q of r?.festsetzungen||[])nimm(q,p,wer);for(const [,r] of l)if(r)nummeriere(r.fenster);geaendert({neu:false})};
   const da=st.bild&&docs.has(st.bild.file_id)?{f:liste.find(f=>f.id===st.bild.file_id),doc:docs.get(st.bild.file_id),seite:st.bild.seite}:null;
   const plan1=async()=>{if(!da?.f)return;sag(0,'Planzeichnung wird gelesen');await liesPlan(da);sag(0,'Planzeichnung gelesen')};
   const rest=async()=>{
@@ -250,10 +257,10 @@ async function lese(liste,docs,halt){
       }
       for(const {k,art} of wahl)(art==='planzeichnung'?weitere:text).push({f,doc,seite:k,art});
     }
-    // Pakete: Text bis 60.000 Zeichen, gescannte Seiten zu viert; drei Anfragen zugleich.
-    const pakete=[];let pk=[],zeichen=0;for(const x of text.filter(x=>x.text)){if(pk.length&&(zeichen+x.text.length>60000||pk.length>=20)){pakete.push(pk);pk=[];zeichen=0}pk.push({x,hole:async()=>({...kopf(x),text:x.text})});zeichen+=x.text.length}if(pk.length)pakete.push(pk);const sc=text.filter(x=>!x.text).map(x=>({x,hole:async()=>({...kopf(x),bild:await bild(x,x.art==='legende'?1600:1900)})}));while(sc.length)pakete.push(sc.splice(0,4));
+    // Pakete: Text bis 60.000 Zeichen, gescannte Seiten zu zweit, damit die Antwort schnell kommt; vier Anfragen zugleich.
+    const pakete=[];let pk=[],zeichen=0;for(const x of text.filter(x=>x.text)){if(pk.length&&(zeichen+x.text.length>60000||pk.length>=20)){pakete.push(pk);pk=[];zeichen=0}pk.push({x,hole:async()=>({...kopf(x),text:x.text})});zeichen+=x.text.length}if(pk.length)pakete.push(pk);const sc=text.filter(x=>!x.text).map(x=>({x,hole:async()=>({...kopf(x),bild:await bild(x,x.art==='legende'?1600:1900)})}));while(sc.length)pakete.push(sc.splice(0,2));
     const alle=pakete.length+weitere.length;let fertig=0;const schritt=()=>sag(1,alle?'Textteil, '+fertig+' von '+alle:'');schritt();
-    await Promise.all([0,1,2].map(async()=>{while(pakete.length&&!halt()){const p=pakete.shift(),r=await hole(p);for(const x of r?.festsetzungen||[])spaeter.push([x,p]);fertig++;schritt()}}));for(const x of weitere){if(halt())return;await liesPlan(x);fertig++;schritt()}
+    await Promise.all([0,1,2,3].map(async()=>{while(pakete.length&&!halt()){const p=pakete.shift(),r=await hole(p);for(const x of r?.festsetzungen||[])spaeter.push([x,p]);fertig++;schritt()}}));for(const x of weitere){if(halt())return;await liesPlan(x);fertig++;schritt()}
   };
   await Promise.all([plan1(),rest()]);if(halt())return;
   // Erst jetzt steht fest, wie die Baufenster im Plan heißen; «Baufenster Nr. 2» im Text meint diese Nummer.
@@ -339,7 +346,7 @@ function zahlen(v=aktive()){
 // ---------- Rahmen ----------
 function rahmen(){
   modell?.schliesse();modell=null;
-  root.innerHTML='<div class="pb-wrap mb-wrap">'+zurueckLink()+'<header class="mb-kopf"><div><p class="kicker">Machbarkeit</p><h1 class="mb-titel"><input data-titel aria-label="Titel der Studie" maxlength="120" value="'+esc(studie.titel)+'"></h1><p class="mb-wo" data-wo></p></div><div class="pb-actions"><span class="meta" data-stand></span>'+(studien.length>1?'<select class="pb-input" data-studie aria-label="Studie">'+studien.map(x=>'<option value="'+x.id+'"'+(x.id===studie.id?' selected':'')+'>'+esc(x.titel)+'</option>').join('')+'</select>':'')+knopf('Neue Studie','data-studie-neu')+knopf('DXF','data-dxf title="Lageplan als DXF"')+knopf('IFC<span> für Archicad</span>','data-ifc title="Modell als IFC für Archicad"')+knopf('Bericht','data-bericht','btn btn-primary')+'</div></header><p class="mb-melde" data-melde role="status"></p>'+
+  root.innerHTML='<div class="pb-wrap mb-wrap">'+zurueckLink()+'<header class="mb-kopf"><div><p class="kicker">Machbarkeit</p><h1 class="mb-titel"><input data-titel aria-label="Titel der Studie" maxlength="120" value="'+esc(studie.titel)+'"></h1><p class="mb-wo" data-wo></p></div><div class="pb-actions"><span class="meta" data-stand></span>'+(studien.length>1?'<select class="pb-input" data-studie aria-label="Studie">'+studien.map(x=>'<option value="'+x.id+'"'+(x.id===studie.id?' selected':'')+'>'+esc(x.titel)+'</option>').join('')+'</select>':'')+knopf('Neue Studie','data-studie-neu')+knopf('DXF','data-dxf title="Lageplan als DXF"')+knopf('<span class="kurz">IFC</span><span class="lang">IFC für Archicad</span>','data-ifc title="Modell als IFC für Archicad"')+knopf('Bericht','data-bericht','btn btn-primary')+'</div></header><p class="mb-melde" data-melde role="status"></p>'+
     '<div class="mb-spalten"><div class="mb-links"><section class="mb-karte mb-buehne2"><div class="mb-leiste"><div class="mb-umschalter" role="group" aria-label="Darstellung"><button type="button" data-sicht="modell">Modell</button><button type="button" data-sicht="plan">Plan</button><button type="button" data-sicht="schnitt">Schnitt</button></div><div class="mb-werkzeuge" data-modellknoepfe></div></div><div class="mb-modell" data-modell></div><div class="mb-planfeld" data-plan hidden></div><div class="mb-schnitt" data-schnitt hidden></div><div class="mb-sonne" data-sonne-leiste hidden></div></section><div class="mb-vleiste" hidden></div></div><div class="mb-rechts"><section class="mb-karte mb-laeuft" data-lauf hidden></section><section class="mb-karte mb-ergebnis" data-ergebnis></section><nav class="mb-reiter" aria-label="Bereiche"></nav><div class="mb-tafel" data-tafel></div></div></div></div>';
   zeichnen=window.TBA_MB_ZEICHNEN.einrichten($('[data-plan]'),{
     stand:()=>st,feld:()=>rechne().feld,regeln:()=>rechne().regeln,haeuser,abstand:()=>true,kataster:katasterZeilen,auswahl:()=>auswahl,zeichnen:()=>true,kannZurueck:()=>verlauf.length>0,zurueck,
@@ -366,6 +373,8 @@ async function zeigeModell(){
 }
 const vorhabenDaten=()=>{const v=aktive(),{feld,regeln}=rechne(),p=v?K.pruefe(v.haeuser,feld,regelnVoll()):[];return {flaechen:st.flaechen,feld,regeln:regelnVoll(),haeuser:v?.haeuser||[],auswahl,raum:st.raum!==false,abstand:st.zeigAbstand!==false,schlecht:new Set(p.filter(x=>!x.gut&&!x.offen).map(x=>x.haus).filter(Boolean))}};
 function zeigeVorhaben(){modell?.vorhaben(vorhabenDaten())}
+// Der Blick geht an das eigene Grundstück heran, die Nachbarn bleiben im Bild.
+function naeher(){const p=st.flaechen.filter(f=>f.art==='grundstueck').flatMap(f=>f.p);if(!modell||p.length<3)return;const xs=p.map(q=>q[0]),ys=p.map(q=>q[1]),d=Math.hypot(Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys));modell.zeigeAuf([(Math.max(...xs)+Math.min(...xs))/2,(Math.max(...ys)+Math.min(...ys))/2],Math.max(95,Math.min(WEIT*2.1,d*2.7)))}
 // Eine Wand ziehen: die gegenüberliegende bleibt stehen.
 function streckeHaus(h,i,d){const quer=i%2,f=quer?'l':'b',neu=Math.max(4,Math.round((h[f]+d)*20)/20),u=neu-h[f],w=h.dreh*Math.PI/180,n=[[0,-1],[1,0],[0,1],[-1,0]][i],x=n[0]*u/2,y=n[1]*u/2;h[f]=neu;h.x+=x*Math.cos(w)-y*Math.sin(w);h.y+=x*Math.sin(w)+y*Math.cos(w);nachGelaende(h)}
 async function tippeBoden(p){
@@ -554,7 +563,7 @@ async function nimmDateien(l){
 // Unterlagen später nachgereicht: lesen, und danach neu suchen.
 async function nachlesen(l){
   if(lauf||!l.length)return;lauf={z:new Map(LAUF.filter(x=>['plan','regeln','entwurf','umgebung'].includes(x[0])).map(([k,x])=>[k,{t:x,s:'wartet',info:''}])),halt:false,fertig:false};const d=lauf,halt=()=>d.halt||lauf!==d;merke();
-  try{const gerechnet=st.flaechen.filter(f=>f.art==='baufenster'&&f.von==='gerechnet').map(f=>f.id);await unterlagen(l,halt);if(halt())return;if(st.flaechen.some(f=>f.art==='baufenster'&&f.von==='erkannt')){st.flaechen=st.flaechen.filter(f=>!gerechnet.includes(f.id));st.festsetzungen=st.festsetzungen.filter(f=>f.von!=='umgebung')}geaendert();stufe('entwurf','laeuft');await suche({leise:true});await umgebung();d.fertig=true;zeigeLauf();setTimeout(()=>{if(lauf===d){lauf=null;zeigeLauf()}},2600)}catch(e){console.error(e);melde('Unterbrochen: '+e.message,{schlecht:true,bleibt:true})}finally{if(lauf===d&&!d.fertig){lauf=null;zeigeLauf()}geaendert();zeigeModell()}
+  try{const gerechnet=st.flaechen.filter(f=>f.art==='baufenster'&&f.von==='gerechnet').map(f=>f.id);await unterlagen(l,halt);if(halt())return;if(st.flaechen.some(f=>f.art==='baufenster'&&f.von==='erkannt')){st.flaechen=st.flaechen.filter(f=>!gerechnet.includes(f.id));st.festsetzungen=st.festsetzungen.filter(f=>f.von!=='umgebung')}geaendert();stufe('entwurf','laeuft');await suche({leise:true});await umgebung();d.fertig=true;zeigeLauf();setTimeout(()=>{if(lauf===d){lauf=null;zeige()}},2600)}catch(e){console.error(e);melde('Unterbrochen: '+e.message,{schlecht:true,bleibt:true})}finally{if(lauf===d&&!d.fertig){lauf=null;zeigeLauf()}geaendert();zeigeModell()}
 }
 eingabe.onchange=async()=>{const l=[...eingabe.files],zweck=eingabe.dataset.zweck;eingabe.value='';if(!l.length)return;if(zweck==='dxf')return liesDxf(await l[0].text(),l[0].name);await nimmDateien(l)};
 for(const [ev,an] of [['dragover',1],['dragleave',0],['drop',0]])root.addEventListener(ev,e=>{const a=e.target.closest?.('[data-ablage]')||(ev!=='dragleave'?$('[data-ablage]'):null);if(!e.dataTransfer?.types?.includes?.('Files'))return;e.preventDefault();a?.classList.toggle('darueber',!!an);if(ev==='drop')void nimmDateien(e.dataTransfer.files)});

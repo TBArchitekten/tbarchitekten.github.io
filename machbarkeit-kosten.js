@@ -26,8 +26,10 @@ function eigene(liste,R){
   return [...je.values()].sort((a,b)=>a.wert-b.wert);
 }
 const median=l=>{const x=[...l].sort((a,b)=>a-b),n=x.length;return n?n%2?x[(n-1)/2]:(x[n/2-1]+x[n/2])/2:0};
-// Eine Spanne ist nie enger als 15 Prozent zu jeder Seite: drei Häuser sind keine Statistik. Bei einem Haus 25 Prozent.
-function spanne(l){const m=median(l),e=l.length>1?.15:.25;return [Math.min(m*(1-e),...l),m,Math.max(m*(1+e),...l)]}
+// Die Spanne reicht vom unteren bis zum oberen Viertel der eigenen Häuser, damit ein einzelnes besonders teures sie nicht aufreißt, und ist nie
+// enger als 15 Prozent zu jeder Seite: Drei Häuser sind keine Statistik. Bei einem Haus 25 Prozent.
+const viertel=(l,q)=>{const x=[...l].sort((a,b)=>a-b),i=(x.length-1)*q,a=Math.floor(i);return x[a]+((x[a+1]??x[a])-x[a])*(i-a)};
+function spanne(l){const m=median(l),e=l.length>1?.15:.25;return [Math.min(m*(1-e),viertel(l,.25)),m,Math.max(m*(1+e),viertel(l,.75))]}
 /* basis: eigene Häuser; o: {bgf, grund (m² Grundstück), standard, kennwert (€/m² BGF netto, von Hand), anteil:{200:…}, stellplaetze (in der Tiefgarage), tg (€ je Platz), boden (€/m²), ust, unvorhergesehen} */
 function rahmen(basis,o){
   const bgf=Number(o.bgf)||0;if(!(bgf>0)||!(basis?.length||o.kennwert>0))return null;const st=o.kennwert>0?1:(STANDARD[o.standard]||STANDARD.buero)[1],hand=o.kennwert>0;
