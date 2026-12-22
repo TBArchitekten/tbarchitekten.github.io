@@ -127,6 +127,12 @@ document.body.innerHTML = `
           <span><strong>Terminplan</strong><small>Projekt auswählen, ein Muster anlegen (LPH 1 und 2, LPH 3, LPH 5, Vergabe, Bauzeitenplan) und fortschreiben.</small></span>
           <span class="office-tools-arrow" aria-hidden="true">›</span>
         </button>
+        <!-- Das Büro nach Wochen (Edgar Martínez, 22.12.2026): alle Projekte über die Wochen, aus ihren Terminplänen gezählt. -->
+        <button type="button" class="office-tools-card" id="officeToolsWochen" aria-label="Das Büro nach Wochen öffnen">
+          <span class="office-tools-symbol" aria-hidden="true">${NAV_ICONS.calendar}</span>
+          <span><strong>Das Büro nach Wochen</strong><small>Alle Projekte nebeneinander: was in welcher Woche läuft, was das Büro verlässt und welche Entscheidungen der Auftraggeber zuerst fallen müssen.</small></span>
+          <span class="office-tools-arrow" aria-hidden="true">›</span>
+        </button>
         <!-- Muster-Planner LPH 1 und 2 (22.12.2026): Grundlagenermittlung und Vorplanung als ein Paket. -->
         <button type="button" class="office-tools-card" id="officeToolsMusterPlannerLPH2" aria-label="Muster-Planner LPH 1 und 2 öffnen">
           <span class="office-tools-symbol" aria-hidden="true">${NAV_ICONS.planner}</span>

@@ -24,6 +24,9 @@ TBA Office ist die interne Seite von Titus Bernhard Architekten (GitHub Pages, �
 - Threads: Gespräch mit dem Assistenten zu einem Projekt, privat; nehmen die letzten Nachrichten des Hauptchats als Kontext.
 - Werkzeugseiten laufen im Reiter als Rahmen (`#workToolHost`), mit Werkzeugleiste (`shared/werkzeugleiste.js`); als eigene Seite bleiben sie erreichbar.
 
+**Das Büro nach Wochen** (`wochen.html`, `docs/WOCHEN.md`, seit 22.12.2026)
+- Werkzeuge → «Das Büro nach Wochen»: Projekte mal Kalenderwochen, aus den Terminplänen gezählt (Vorgänge im Büro und bei anderen, Abgaben, Entscheidungen der Auftraggeber nach Puffer, Betriebsferien). Nie Stunden, nie Personen, keine Warnung. Dieselbe Tafel zeigt der Projektbeginn für ein neues Projekt.
+
 **Projektbeginn und Angaben zum Projekt** (`projektbeginn.html`, `docs/PROJEKTBEGINN.md`, seit 22.12.2026)
 - «Neues Projekt» ist eine Seite mit allen Fragen; daneben live, was daraus entsteht. «Projekt einrichten» legt Team, Angaben, neun Ordner (mit einsortierten Unterlagen), Terminplan aus dem Muster (LPH 1 und 2 zum zugesagten Tag, LPH 3, LPH 5), Karten im Planner, Planliste, Ausgaben, offene Fragen und den ersten Satz der Leitidee an. Jeder Schritt für sich; ein zweiter Lauf ergänzt nur, was fehlt.
 - In laufenden Projekten: Projekte → «Angaben». Jede Antwort speichert für sich, frühere Werte bleiben (`office_projekt_angaben.verlauf`).

@@ -28,8 +28,12 @@ function arbeitstage(von,bis,frei=new Set()){
 }
 const inTagen=n=>n===0?'heute':n===1?'morgen':'in '+n+' Arbeitstagen';
 // Womit etwas das Büro verlässt oder ein Gespräch mit dem Auftraggeber ansteht.
-const ABGABE=/pr(ä|ae)sentation|abgabe|übergeben|übergabe|versandt|versendet|vorlegen|vorgelegt|bereitstellen|bereitgestellt|ausgabe|ausgegeben|entscheidungsbesprechung|kostenbesprechung|abschlussbesprechung|kick-?off|projektauftakt/i;
-const ENTSCHEIDET=/entscheid|freigabe|freigegeben|gewählt|bestätigt|festleg/i;
+const ABGABE=/pr(ä|ae)sentation|abgabe|übergeben|übergabe|übermittelt|versandt|versendet|vorlegen|vorgelegt|bereitstellen|bereitgestellt|ausgabe|ausgegeben|entscheidungsbesprechung|kostenbesprechung|abschlussbesprechung|kick-?off|projektauftakt/i;
+// «Konzept … intern freigegeben» verlässt das Büro nicht, auch wenn eine Präsentation darin vorkommt.
+// Und was Fachplaner oder Firmen liefern, ist keine Abgabe des Büros.
+const BUERO=/(^|[\s+,/(])(ARC|TBA|Projektleitung|Projektteam|Büroleitung|Bauleitung|Kostenplanung|Architekt\w*)(?=$|[\s+,/)])/i;
+const istAbgabe=t=>ABGABE.test(s(t?.name))&&!/\bintern\w*\s+freigegeben/i.test(s(t?.name))&&(!s(t?.owner).trim()||BUERO.test(s(t.owner)));
+const ENTSCHEIDET=/entscheid|freigabe|freigegeben|gewählt|bestätigt|festleg|\bbeauftragt\b/i;
 const FREMD=/^(auftraggeber|bauherr|bauherren|bauherrschaft|beh(ö|oe)rde|fachplaner|twp|hls|elt|bph|brs|vermess|baugrund|versorger)/i;
 
 /* Was man früh wissen muss: lange Wege, die nicht im Terminplan der Planung stehen. ab: Phasen, in denen die Frage zählt;
@@ -70,9 +74,9 @@ function planCheck({p,heute,karten,angaben,leitidee},m,out){
   // 2 · Die nächste Abgabe in den nächsten zehn Arbeitstagen, mit dem, was dafür noch offen ist und was Standard ist.
   const bis=(()=>{let i=heute,n=0;while(n<10){i=plus(i,1);const w=new Date(i+'T12:00:00Z').getUTCDay();if(w>0&&w<6&&!frei.has(i))n++}return i})();
   const kommend=alle.filter(t=>t.type==='milestone'&&!fertig(t)&&iso(t.start)&&t.start>=heute&&t.start<=bis).sort((a,b)=>a.start.localeCompare(b.start));
-  const naechste=kommend.find(t=>ABGABE.test(t.name));
+  const naechste=kommend.find(istAbgabe);
   if(naechste){
-    const n=arbeitstage(heute,naechste.start,frei),vor=alle.filter(t=>t.type==='milestone'&&ABGABE.test(t.name)&&iso(t.start)&&t.start<naechste.start).sort((a,b)=>b.start.localeCompare(a.start))[0];
+    const n=arbeitstage(heute,naechste.start,frei),vor=alle.filter(t=>t.type==='milestone'&&istAbgabe(t)&&iso(t.start)&&t.start<naechste.start).sort((a,b)=>b.start.localeCompare(a.start))[0];
     const meine=karten.filter(k=>k.metadata?.office_planner?.terminplan?.instance_id===p.id&&iso(k.due_date)&&k.due_date.slice(0,10)<=naechste.start&&(!vor||k.due_date.slice(0,10)>vor.start));
     const offen=meine.filter(k=>!k.completed_at),titel=k=>s(k.title).replace(/^[A-Z]\d?\s*·\s*/,'').replace(/\s*\(M\d{2}[A-Z]?\)\s*$/,'');
     out.push({schluessel:'abgabe:'+p.id+':'+naechste.id+':'+naechste.start,art:'termin',titel:ohneCode(naechste.name)+' '+inTagen(n)+', am '+wochentag(naechste.start)+', '+d(naechste.start),
@@ -178,6 +182,6 @@ function zusammen(live,gespeichert,heute){
 // Vom Office beantwortet: die letzten, damit jemand widersprechen kann.
 const beantwortet=(gespeichert,heute,tage=14)=>gespeichert.filter(f=>f.status==='beantwortet'&&['dokument','wissen'].includes(f.antwort_quelle)&&iso(f.beantwortet_am)&&kt(iso(f.beantwortet_am),heute)<=tage&&!f.bezug?.bestaetigt).sort((a,b)=>s(b.beantwortet_am).localeCompare(s(a.beantwortet_am)));
 
-const api={VORAUS,ANTWORT_VORAUS,REGEL,REGEL_SERVER,pruefe,voraus,zusammen,beantwortet,ordnen,arbeitstage,ohneCode,phase,ABGABE,fertig};
+const api={VORAUS,ANTWORT_VORAUS,REGEL,REGEL_SERVER,ENTSCHEIDET,pruefe,voraus,zusammen,beantwortet,ordnen,arbeitstage,ohneCode,phase,ABGABE,BUERO,istAbgabe,fertig};
 root.TBA_PROJEKT_CHECK=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
