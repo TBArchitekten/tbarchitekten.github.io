@@ -135,6 +135,15 @@ test('Bericht: sechs Blätter ohne Lücken und ohne fremde Projekte, DXF und IFC
     assert.ok(JSON.stringify(await t.stand()).length<420000,'die Studie bleibt klein');assert.deepEqual(fehler,[]);
   }finally{await t.ctx.close()}
 });
+test('Adresse wählen statt tippen: Vorschläge, Karte, dann derselbe Lauf; antwortet das Amt nicht, gilt der gewählte Punkt',async()=>{
+  const t=await seite({dienste:{photon:true}}),{page,fehler}=t;
+  try{
+    await page.fill('[name=adresse]','Lindenw');await page.locator('.ad-liste li').first().click();assert.equal(await page.inputValue('[name=adresse]'),'Lindenweg 7, 78999 Tannberg');assert.match(await page.locator('.ad-karte').innerText(),/Lindenweg 7, 78999 Tannberg/);await t.foto('mb-adresse');
+    await page.click('[data-los] .btn-primary');await t.fertig();const st=await t.stand();assert.deepEqual([st.ort.flst[0].nr,st.ort.text],['214','Lindenweg 7, Tannberg']);assert.match(JSON.stringify(st.umgebung.punkte.find(p=>p.key==='boden')),/Tannberg-Formation/);assert.deepEqual(fehler,[]);
+  }finally{await t.ctx.close()}
+  const u=await seite({dienste:{photon:true,weg:/v_al_gemeinde|v_al_strasse|v_al_lage|nominatim/}});
+  try{await u.page.fill('[name=adresse]','Lindenw');await u.page.locator('.ad-liste li').first().click();await u.page.click('[data-los] .btn-primary');await u.fertig();const st=await u.stand();assert.equal(st.ort.flst[0].nr,'214');assert.equal(st.ort.text,'Lindenweg 7, 78999 Tannberg');assert.deepEqual(u.fehler,[])}finally{await u.ctx.close()}
+});
 test('Ohne Unterlagen nach der Umgebung; scheitert das Lesen, kommt trotzdem ein Ergebnis, und was angenommen ist, steht da',async()=>{
   const a=await seite();
   try{

@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import http from 'node:http';
 import fs from 'node:fs';
+import * as D from '../fixtures/ort-dienste.mjs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 const root=fileURLToPath(new URL('../../',import.meta.url));
@@ -28,7 +29,7 @@ async function seite(db={},{adresse='projektbeginn.html',viewport={width:1280,he
   const ctx=await browser.newContext({viewport}),page=await ctx.newPage(),fehler=[];page.on('pageerror',e=>fehler.push(e.message));
   await page.clock.setFixedTime(new Date('2027-01-08T09:00:00+01:00'));
   await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase/,r=>r.fulfill({contentType:'text/javascript',body:fs.readFileSync(new URL('./fixtures/fake-supabase-db.js',import.meta.url),'utf8')}));
-  await page.route(/supabase\.co|fonts\.(googleapis|gstatic)/,r=>r.abort());
+  await page.route(/supabase\.co|fonts\.(googleapis|gstatic)/,r=>r.abort());await D.haengeAn(page,{photon:true});
   await page.addInitScript(({db,fehlt})=>{window.__db0=db;window.__fehlt0=fehlt},{db:{...grund,...db},fehlt});
   await page.goto(`http://localhost:${server.address().port}/${adresse}`);await page.locator('[data-ergebnis]').waitFor();
   return {ctx,page,fehler,foto:(n,o={})=>FOTOS?page.screenshot({path:path.join(FOTOS,n+'.png'),...o}):null,db:t=>page.evaluate(t=>window.__db[t]||[],t)};
@@ -103,6 +104,24 @@ test('LPH 3 und LPH 5 als Beginn, LPH 8 ohne Muster: jeweils das Richtige',async
       assert.deepEqual(fehler,[]);
     }finally{await ctx.close()}
   }
+});
+
+test('Adresse wählen: Vorschläge beim Tippen, dann Karte, Postleitzahl und Bundesland; Weitertippen löst die Verknüpfung',async()=>{
+  const db0={office_projects:[{id:P,number:'2601',name:'Laufendes Haus',status:'aktiv',projektleiter_id:LEITUNG}],office_project_members:[{project_id:P,user_id:ICH}],office_projekt_angaben:[{project_id:P,schluessel:'ort',wert:{adresse:'Lindenweg 7',land:'BY'},stand:'angegeben',quelle:'person',verlauf:[],updated_at:'2026-12-20T10:00:00Z'}]};
+  const {ctx,page,fehler,foto,db}=await seite(db0,{adresse:'projektbeginn.html?projekt='+P+'&frage=ort'}),ort=async()=>(await db('office_projekt_angaben')).find(a=>a.schluessel==='ort').wert,feld=page.locator('[data-f="ort.adresse"]'),liste=page.locator('.ad-liste');
+  try{
+    // Ohne Ort eingetragen: Das Office zeigt, was es auf der Karte gefunden hat, und übernimmt es erst auf Klick.
+    await page.locator('.ad-fund').waitFor();assert.match(await page.locator('.ad-fund').innerText(),/Auf der Karte: Lindenweg 7, 78999 Tannberg/);assert.deepEqual(await ort(),{adresse:'Lindenweg 7',land:'BY'});
+    await page.click('.ad-fund button');await page.waitForFunction(()=>window.__db.office_projekt_angaben[0].wert.punkt);let o=await ort();assert.deepEqual([o.adresse,o.land,o.punkt.length],['Lindenweg 7, 78999 Tannberg','BW',2]);assert.equal(await page.locator('[data-f="ort.land"]').inputValue(),'BW');
+    assert.match(await page.locator('.ad-karte figcaption').innerText(),/Lindenweg 7, 78999 Tannberg, Baden-Württemberg[\s\S]*Apple Karten[\s\S]*Google Maps/);assert.deepEqual(await page.locator('[data-ad-art]').allInnerTexts(),['Karte','Luftbild']);await foto('adresse-karte');
+    // Neu tippen, mit den Pfeiltasten wählen: die Straße in Bayern, deren Hausnummer die Karte nicht kennt.
+    await feld.fill('Lindenweg 12');await liste.locator('li').nth(1).waitFor();assert.equal(await page.locator('.ad-karte').isHidden(),true,'die alte Verknüpfung ist gelöst');await foto('adresse-liste');assert.equal(await feld.getAttribute('aria-expanded'),'true');
+    await feld.press('ArrowDown');await feld.press('ArrowDown');await feld.press('Enter');assert.equal(await feld.inputValue(),'Lindenweg 12, 86999 Musterstadt');assert.equal(await liste.isHidden(),true);
+    await page.waitForFunction(()=>window.__db.office_projekt_angaben[0].wert.land==='BY');assert.match(await page.locator('.ad-karte').innerText(),/Die Hausnummer kennt die Karte nicht/);assert.deepEqual(await page.locator('[data-ad-art]').allInnerTexts(),['Karte','Flurstücke','Luftbild']);
+    await page.click('[data-ad-art="flst"]');assert.match(await page.locator('.ad-bild img').getAttribute('src'),/by_alkis_parzellarkarte_farbe/);await page.click('[data-ad-art="karte"]');await page.click('[data-ad-weite="1"]');
+    // Wer weitertippt, behält seinen Text, ohne Punkt; ein Flurstück bekommt keine Vorschläge.
+    await feld.fill('Gemarkung Musterstadt, Flst. 512/3');await feld.blur();await page.waitForFunction(()=>window.__db.office_projekt_angaben[0].wert.adresse.startsWith('Gemarkung'));o=await ort();assert.equal('punkt' in o,false);assert.equal(await liste.isHidden(),true);assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
 });
 
 test('Im laufenden Projekt: Antworten ändern, frühere Werte sehen, Fehlendes ergänzen, eine Frage erledigt sich',async()=>{

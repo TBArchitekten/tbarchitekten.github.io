@@ -36,6 +36,7 @@ TBA Office ist die interne Seite von Titus Bernhard Architekten (GitHub Pages, �
 
 **Projektbeginn und Angaben zum Projekt** (`projektbeginn.html`, `docs/PROJEKTBEGINN.md`, seit 22.12.2026)
 - «Neues Projekt» ist eine Seite mit allen Fragen; daneben live, was daraus entsteht. «Projekt einrichten» legt Team, Angaben, neun Ordner (mit einsortierten Unterlagen), Terminplan aus dem Muster (LPH 1 und 2 zum zugesagten Tag, LPH 3, LPH 5), Karten im Planner, Planliste, Ausgaben, offene Fragen und den ersten Satz der Leitidee an. Jeder Schritt für sich; ein zweiter Lauf ergänzt nur, was fehlt.
+- Adresse: Vorschläge beim Tippen, dann die Karte mit dem Punkt (`adresse-feld.js`, auch in der Machbarkeit, seit 22.12.2026); Postleitzahl, Ort, Bundesland und `punkt` kommen mit. Vorschläge von Photon, Karten von basemap.de und den Vermessungsämtern, ohne Schlüssel. Projektleitung und Team lassen sich danach unter Projekte → «Mitglieder» ändern.
 - In laufenden Projekten: Projekte → «Angaben». Jede Antwort speichert für sich, frühere Werte bleiben (`office_projekt_angaben.verlauf`).
 
 **Braucht Sie und Projekt-Check** (`docs/BRAUCHT-SIE.md`, seit 22.12.2026)

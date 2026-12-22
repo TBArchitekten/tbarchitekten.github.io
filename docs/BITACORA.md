@@ -17,6 +17,20 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-22 · Adresse auswählen und auf der Karte sehen · Claude
+- Qué cambió y por qué: Edgar Martínez, 22.12.2026, 17:08: In einem neuen Projekt fehlte bei der Adresse die Stadt; wie auf anderen Seiten soll man eine Adresse auswählen und auf der Karte sehen. Jetzt erscheinen beim Tippen Vorschläge. Nach dem Wählen stehen Postleitzahl, Ort und Bundesland da, und die Karte zeigt das Haus: amtliche Karte, in Bayern auch Flurstücke, dazu das Luftbild, mit Wegen zu Apple Karten und Google Maps. Der Punkt bleibt an der Angabe und führt die Machbarkeit direkt hin.
+  - An zwei Stellen: Angaben zum Projekt (neu und später) und Beginn der Machbarkeit. Eine Adresse, die schon dasteht, sucht das Office auf der Karte und schlägt sie vor; übernehmen tut sie die Person.
+  - Freie Angaben und Flurstücke gehen wie bisher. Kennt die Karte die Hausnummer nicht, bleibt die getippte.
+- Archivos: `adresse-feld.{js,css}` (neu), `projektbeginn.{js,html}`, `machbarkeit.{js,html}`, `tests/office-adresse.test.mjs` (neu), Browser-Tests `office-projektbeginn` und `office-machbarkeit`, `tests/fixtures/ort-dienste.mjs`, `docs/PROJEKTBEGINN.md`, `docs/MACHBARKEIT.md`, `docs/ESTADO.md`.
+- Base de datos: keine Migration (`punkt` steht im vorhandenen Feld der Angabe). Bei einem Projekt die fehlende Stadt eingetragen, wie von Edgar Martínez gesagt; der frühere Wert steht im Verlauf.
+- Deploy de funciones: ninguno.
+- Cómo se probó: Unit-Tests; Browser mit nachgebauten Diensten (Vorschläge, Pfeiltasten, Verknüpfung lösen, Ausfall des Amts); der echte Dienst im Browser an mehreren Adressen.
+- Quedó pendiente o sin probar: auf einem echten iPhone.
+- Riesgos o decisiones que necesitan a Gari: der Suchdienst von OpenStreetMap ist kostenlos und ohne Gewähr; antwortet er nicht, tippt man die Adresse wie bisher.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-22 · Machbarkeit: liest vollständig, sagt, was fehlt, und schneller · Claude
 - Qué cambió y por qué: Der erste ganze Lauf im Betrieb stimmte mit den bekannten Werten überein, ließ aber eine von rund 25 Nummern des Textteils aus, brauchte zwei Minuten und fand den Baugrund nicht.
   - **Vollständig:** Der Leser nennt jetzt auch die Nummern der Seite. Hat eine keine Zeile, liest das Office genau diese noch einmal.
