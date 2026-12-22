@@ -66,7 +66,7 @@ function zurueck(){const v=verlauf.pop();if(!v)return;Object.assign(st,JSON.pars
 
 // ---------- Beginn: Adresse und Unterlagen ----------
 const adresseAusProjekt=()=>{const w=angaben.ort?.wert;if(!w)return '';if(typeof w==='string')return w;return s(w.adresse||[[w.strasse,w.hausnummer].filter(Boolean).join(' '),[w.plz,w.ort||w.gemeinde].filter(Boolean).join(' ')].filter(Boolean).join(', ')||w.text).trim()};
-const lesbar=f=>/pdf|image\/(png|jpe?g|webp)/i.test(f.mime_type||'')||/\.(pdf|png|jpe?g|webp)$/i.test(f.name),RECHT=/bebauungsplan|b-?plan|festsetz|satzung|bauvorschrift|(?:^|[^a-zäöü])(ö|oe)bv|fl(ä|ae)chennutzung|voranfrage|vorbescheid|lageplan|kataster|entwicklungskonzept/i,EIGEN=/machbarkeit|variante|entwurf\b|schwarzplan|grundriss|schnitt|ansicht|perspektive|familienh(ä|ae)us/i,passend=()=>dateien.filter(f=>lesbar(f)&&RECHT.test(f.name)&&!EIGEN.test(f.name));
+const lesbar=f=>/pdf|image\/(png|jpe?g|webp|tiff?)/i.test(f.mime_type||'')||/\.(pdf|png|jpe?g|webp|tiff?)$/i.test(f.name),RECHT=/bebauungsplan|b-?plan|festsetz|satzung|bauvorschrift|(?:^|[^a-zäöü])(ö|oe)bv|fl(ä|ae)chennutzung|voranfrage|vorbescheid|lageplan|kataster|entwicklungskonzept/i,EIGEN=/machbarkeit|variante|entwurf\b|schwarzplan|grundriss|schnitt|ansicht|perspektive|familienh(ä|ae)us/i,passend=()=>dateien.filter(f=>lesbar(f)&&RECHT.test(f.name)&&!EIGEN.test(f.name));
 const istPdf=f=>/pdf/i.test(f.mime_type||'')||/\.pdf$/i.test(f.name),herunter=async f=>{const {data,error}=await sb.storage.from(BUCKET).download(f.storage_path);if(error||!data)throw Error('Die Datei «'+f.name+'» lässt sich nicht laden.');return data};
 function beginn(){
   const l=passend().slice(0,12);root.innerHTML='<div class="pb-wrap mb-wrap">'+zurueckLink()+'<section class="mb-start"><p class="kicker">Machbarkeit · '+esc(projekt.name)+'</p><h1>Was passt auf dieses Grundstück?</h1><form data-los><div data-adresse><label class="mb-adresse"><span>Adresse oder Flurstück</span><input class="pb-input" name="adresse" autocomplete="off" enterkeyhint="go" required placeholder="Musterstraße 12, 86199 Augsburg · oder Gemarkung und Flurstück" value="'+esc(st.ort?.text||adresseAusProjekt())+'"></label></div><div class="mb-ablage" data-ablage tabindex="0" role="button" aria-label="Unterlagen auswählen"><b>Unterlagen hierher ziehen oder auswählen</b><span>Was schon da ist: Bebauungsplan, Satzung, Bauvoranfrage, alles auf einmal. Sonst sucht das Office den Bebauungsplan selbst.</span><ul data-neu-dateien></ul></div>'+(l.length?'<fieldset class="mb-vorhanden"><legend>Liegt schon beim Projekt</legend>'+l.map(f=>'<label class="mb-haken"><input type="checkbox" data-nimm="'+f.id+'" checked> '+esc(f.name)+'</label>').join('')+'</fieldset>':'')+'<div class="mb-reihe"><button class="btn btn-primary mb-gross">Los</button>'+(studien.length>1?knopf('Andere Studie öffnen','data-andere','btn btn-quiet'):'')+'</div><p class="mb-melde" data-melde role="status"></p><div class="mb-treffer" data-treffer hidden></div></form></section></div>';
@@ -142,7 +142,7 @@ async function fragePlaene(){
 const fundName=(t,art,endung)=>s(t).replace(/[\\/:*?"<>|«»]+/g,' ').replace(/\s+/g,' ').trim().slice(0,90)+({text:', Textteil',bauvorschriften:', Bauvorschriften',begruendung:', Begründung',legende:', Legende'}[art]||'')+'.'+endung;
 /* Eine Unterlage holen: vom Amt oder von der Seite der Gemeinde, als Datei im Speicher. null, wenn sie sich nicht lesen lässt. */
 async function holeUnterlage(d,titel){
-  const roh=await amtFrage({action:'dokument',url:d.url,beleg:d.beleg}),blob=roh instanceof Blob?roh:new Blob([roh]),k=new Uint8Array(await blob.slice(0,1024).arrayBuffer()),t=String.fromCharCode(...k),art=/%PDF-/.test(t)?['pdf','application/pdf']:k[0]===255&&k[1]===216?['jpg','image/jpeg']:k[0]===137?['png','image/png']:null;
+  const roh=await amtFrage({action:'dokument',url:d.url,beleg:d.beleg}),da=roh instanceof Blob?roh:new Blob([roh]),blob=await UL.istTiff(da)?await UL.ausTiff(da):da,k=new Uint8Array(await blob.slice(0,1024).arrayBuffer()),t=String.fromCharCode(...k),art=/%PDF-/.test(t)?['pdf','application/pdf']:k[0]===255&&k[1]===216?['jpg','image/jpeg']:k[0]===137?['png','image/png']:null;
   return art?new File([blob],(/^bebauungsplan|satzung|vorschrift/i.test(titel)?'':'Bebauungsplan ')+fundName(titel,d.art,art[0]),{type:art[1]}):null;
 }
 /* Passt diese Zeichnung auf den Ort? Nur dann liegen ihre Nachbarhäuser auf denen des Katasters. Das prüft jeden Fund aus dem Netz. */
@@ -177,7 +177,7 @@ async function sucheImNetz(p,halt=()=>false){
 // Von Hand nachgeholt: eine Unterlage aus dem Verzeichnis oder dem Netz ablegen und lesen.
 async function nimmPlan(d,titel){
   if(laeuft())return;melde('«'+titel+'» wird geladen …',{bleibt:true});
-  try{const datei=await holeUnterlage(d,titel);if(!datei)throw Error('Unter der Adresse liegt keine PDF, sondern eine Seite. Bitte dort öffnen und die Datei hier ablegen.');const r=await hochladen(datei);d.datei!==undefined&&d.titel?d.abgelegt=r.id:d.datei=r.id;melde('');return nachlesen([r])}catch(e){melde(e.message,{schlecht:true,bleibt:true})}
+  try{const datei=await holeUnterlage(d,titel);if(!datei)throw Error('Unter der Adresse liegt keine Datei, die sich lesen lässt. Bitte dort öffnen und den Plan hier ablegen.');const r=await hochladen(datei);d.datei!==undefined&&d.titel?d.abgelegt=r.id:d.datei=r.id;melde('');return nachlesen([r])}catch(e){melde(e.message,{schlecht:true,bleibt:true})}
 }
 /* Was hier gilt: die Pläne aus dem Verzeichnis, was davon gelesen ist, was im Netz lag und wen man sonst fragt. */
 function anfrageBrief(gilt){
@@ -193,7 +193,7 @@ function planKarte0(){
   if(gilt.length)t+='<ul class="mb-plaene">'+gilt.map(zeile).join('')+'</ul>';else t+='<p class="meta">'+esc(f.dienst?f.vollstaendig?'Hier gilt kein Bebauungsplan.':'Im Verzeichnis des Landes steht hier keiner.':f.fehler||f.hinweis||'Für dieses Land gibt es kein Verzeichnis.')+'</p>';
   if(vonDort.length)t+='<p class="meta">Gelesen: '+vonDort.map(d=>link(d.url,esc(d.titel))+', '+esc(haus(d.url))).join('; ')+'</p>';
   if(kommt.length)t+='<ul class="mb-plaene">'+kommt.map(zeile).join('')+'</ul>';
-  if(netz.length)t+='<p class="meta">'+(da?'Auf Seiten der Gemeinde liegt noch:':'Auf Seiten der Gemeinde gefunden:')+'</p><ul class="mb-plaene">'+netz.map(({d,i})=>'<li>'+link(d.url,esc(d.titel))+(d.warum?'<span class="meta">'+esc(d.warum)+'</span>':'')+(d.passt===false?'<span class="mb-fremd">Die Zeichnung passt nicht auf dieses Kataster.</span>':'')+(d.datei&&d.datei!=='tif'&&frei?'<span class="mb-reihe">'+knopf('Ablegen und lesen','data-netz-nimm="'+i+'"','btn btn-quiet')+'</span>':'')+'</li>').join('')+'</ul>';
+  if(netz.length)t+='<p class="meta">'+(da?'Auf Seiten der Gemeinde liegt noch:':'Auf Seiten der Gemeinde gefunden:')+'</p><ul class="mb-plaene">'+netz.map(({d,i})=>'<li>'+link(d.url,esc(d.titel))+(d.warum?'<span class="meta">'+esc(d.warum)+'</span>':'')+(d.passt===false?'<span class="mb-fremd">Die Zeichnung passt nicht auf dieses Kataster.</span>':'')+(d.datei&&frei?'<span class="mb-reihe">'+knopf('Ablegen und lesen','data-netz-nimm="'+i+'"','btn btn-quiet')+'</span>':'')+'</li>').join('')+'</ul>';
   if(!da&&frei)t+='<div class="mb-ablage klein" data-ablage tabindex="0" role="button"><b>Bebauungsplan hierher ziehen oder auswählen</b></div><div class="mb-reihe mb-knapp">'+(n?'':knopf('Im Netz suchen','data-plan-netz','btn btn-quiet'))+(n?.seite?link(n.seite,'Seite der Gemeinde'):'')+'<a class="btn btn-quiet" href="'+esc(anfrageBrief(gilt[0]))+'">'+(s(st.ort.ort)?'Gemeinde '+esc(st.ort.ort):'Gemeinde')+' anfragen</a></div>';
   return karte('Bebauungsplan',t+(f.quelle?'<p class="mb-quellen">'+esc(f.quelle)+(f.hinweis&&f.dienst&&!f.vollstaendig?'. '+esc(f.hinweis):'')+'</p>':''),f.am?'<span class="meta">gefragt am '+tag(f.am)+'</span>':'');
 }
@@ -776,7 +776,9 @@ function setze(k,w,el){
 }
 const eingabe=document.createElement('input');eingabe.type='file';eingabe.hidden=true;document.body.append(eingabe);
 async function nimmDateien(l){
-  l=[...l].filter(d=>/\.(pdf|png|jpe?g|webp)$/i.test(d.name)||/pdf|image/.test(d.type));if(!l.length)return melde('Bitte PDF oder Bilder.',{schlecht:true});
+  l=[...l].filter(d=>/\.(pdf|png|jpe?g|webp|tiff?)$/i.test(d.name)||/pdf|image/.test(d.type));if(!l.length)return melde('Bitte PDF oder Bilder.',{schlecht:true});
+  // Ein TIFF kommt als PDF in den Desktop: So lässt es sich dort auch ansehen.
+  for(const [i,d] of l.entries())if(/\.tiff?$/i.test(d.name)||/tiff/.test(d.type)){melde('«'+d.name+'» wird umgewandelt …',{bleibt:true});try{l[i]=new File([await UL.ausTiff(d)],d.name.replace(/\.tiff?$/i,'')+'.pdf',{type:'application/pdf',lastModified:d.lastModified});melde('')}catch(e){melde('«'+d.name+'»: '+e.message,{schlecht:true,bleibt:true});l[i]=null}}l=l.filter(Boolean);if(!l.length)return;
   if(!$('.mb-rechts')){neuDateien.push(...l.filter(d=>!neuDateien.some(x=>x.name===d.name&&x.size===d.size)));return zeigeNeu()}
   try{melde(plural(l.length,'Eine Unterlage wird abgelegt …','Unterlagen werden abgelegt …'),{bleibt:true});const r=[];for(const d of l)r.push(await hochladen(d));melde('');await nachlesen(r)}catch(e){melde('Nicht abgelegt: '+e.message,{schlecht:true,bleibt:true})}
 }
@@ -787,7 +789,7 @@ async function nachlesen(l){
 }
 eingabe.onchange=async()=>{const l=[...eingabe.files],zweck=eingabe.dataset.zweck;eingabe.value='';if(!l.length)return;if(zweck==='dxf')return liesDxf(await l[0].text(),l[0].name);await nimmDateien(l)};
 for(const [ev,an] of [['dragover',1],['dragleave',0],['drop',0]])root.addEventListener(ev,e=>{const a=e.target.closest?.('[data-ablage]')||(ev!=='dragleave'?$('[data-ablage]'):null);if(!e.dataTransfer?.types?.includes?.('Files'))return;e.preventDefault();a?.classList.toggle('darueber',!!an);if(ev==='drop')void nimmDateien(e.dataTransfer.files)});
-const waehleDateien=()=>{eingabe.dataset.zweck='unterlagen';eingabe.multiple=true;eingabe.accept='.pdf,.png,.jpg,.jpeg,.webp';eingabe.click()};
+const waehleDateien=()=>{eingabe.dataset.zweck='unterlagen';eingabe.multiple=true;eingabe.accept='.pdf,.png,.jpg,.jpeg,.webp,.tif,.tiff';eingabe.click()};
 root.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches?.('[data-ablage]')){e.preventDefault();waehleDateien()}if(e.key==='Escape'&&$('.mb-bericht'))schliesseBericht()});
 root.addEventListener('input',e=>{if(e.target.dataset.sstunde!==undefined){sonne.stunde=Number(e.target.value);modell?.sonne(sonne.tag,sonne.stunde);zeigeSonne()}});
 root.addEventListener('change',e=>{

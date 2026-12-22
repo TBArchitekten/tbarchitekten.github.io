@@ -17,6 +17,19 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-22 · Machbarkeit: gescannte Pläne als TIFF · Claude
+- Qué cambió y por qué: Edgar Martínez, 22.12.2026, 19:13: weiter, bis nichts mehr fehlt. Die Verzeichnisse der Länder nennen zu älteren Bebauungsplänen oft ein TIFF, und kein Browser zeigt eines. Das Office macht daraus eine PDF im Papiermaß des Scans, gleich ob jemand die Datei hinlegt oder ob sie aus dem Verzeichnis kommt. Damit stimmen Maßstab und Einpassung wie bei jedem anderen Plan, und die Datei lässt sich im Desktop ansehen.
+- Archivos: `machbarkeit-tiff.js` (neu), `machbarkeit{,-unterlage}.js`, `machbarkeit.html`, `.github/workflows/verify-romy-browser.yml` (zwei Pakete für den Browsertest), Tests (`office-machbarkeit-tiff.test.mjs` neu), `docs/{MACHBARKEIT,ESTADO}.md`.
+- Base de datos: nichts.
+- Deploy de funciones: ninguno.
+- Cómo se probó: acht Arten gepackter Scans (Fax G3 und G4, LZW, JPEG, ZIP, PackBits, Palette, Graustufen) an einem echten Plan außerhalb des Repos Punkt für Punkt gegen das Original; ein Blatt A1 mit 300 dpi in etwa vier Sekunden. Browser: ein TIFF hingelegt und eines aus dem Verzeichnis, beide liegen danach auf dem Kataster.
+- Quedó pendiente o sin probar: im Betrieb; sehr große Blätter am Telefon.
+- Riesgos o decisiones que necesitan a Gari: ninguno. Das Entpacken übernimmt eine freie Bibliothek (UTIF, MIT), geladen wie die anderen in fester Fassung.
+- Nachtrag: #408 ist seit 20:44 in main, `office-amtsdaten` seitdem im Betrieb; die Dienste der Länder hat dort noch niemand abgefragt.
+- PR: #409
+
+---
+
 ### 2026-12-22 · Machbarkeit: Flurstücke aller Länder, und das Office sucht den Bebauungsplan selbst · Claude
 - Qué cambió y por qué: Edgar Martínez, 22.12.2026, 18:50 und 19:13: Auch das Übrige kommt dazu, worin andere noch vorn liegen. Nach den Gauben jetzt die beiden letzten Punkte:
   - **Flurstücke in allen sechzehn Ländern:** Vierzehn fragt die neue Funktion `office-amtsdaten` ab, weil deren Dienste keine Seite im Browser zulassen; Baden-Württemberg und Bayern bleiben, wie sie waren. Straßen kommen aus der Nutzung. Berlin, Brandenburg, Mecklenburg-Vorpommern und Sachsen rechnen in ihrer eigenen Zone und werden umgerechnet.
