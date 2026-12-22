@@ -60,9 +60,9 @@ function honorar(kosten,{zone=4,satz=0,lph=[1,2,3,4,5,6,7,8,9]}={}){
 }
 
 // ---------- Flächen nach DIN 277, aus der Geometrie ----------
-// Außenwand 45 cm, innen 4 % der BGF; je Geschoss ein Treppenraum mit Flur; Technik 2,5 %.
+// Außenwand 42 cm, innen 4 % der BGF; je Geschoss eine Treppe, im Haus mit mehreren Wohnungen ein Treppenraum mit Flur; Technik 2,5 %.
 function flaechen(haeuser,regeln={}){
-  let bgf=0,kgf=0,vf=0,tf=0;for(const h of haeuser||[]){const e=K.ebenen(h,regeln),g=K.bgf(h,regeln),u=2*(h.l+h.b);bgf+=g;const w=K.wohnungen(h,regeln);kgf+=e.reduce((a,x)=>a+(x.flaeche>0?Math.min(x.flaeche*.3,u*Math.sqrt(x.flaeche/(h.l*h.b))*.45):0),0)+g*.04;vf+=e.length*(w>1?17:9)+(w>1?g*.02:g*.03);tf+=g*.025}
+  let bgf=0,kgf=0,vf=0,tf=0;for(const h of haeuser||[]){const e=K.ebenen(h,regeln),g=K.bgf(h,regeln),u=2*(h.l+h.b);bgf+=g;const w=K.wohnungen(h,regeln);kgf+=e.reduce((a,x)=>a+(x.flaeche>0?Math.min(x.flaeche*.3,u*Math.sqrt(x.flaeche/(h.l*h.b))*.42):0),0)+g*.04;vf+=e.length*(w>4?17:w>2?14:w===2?10:7)+g*.02;tf+=g*.025}
   const nrf=bgf-kgf;return {bgf,kgf,nrf,vf:Math.min(vf,nrf*.4),tf,nuf:Math.max(0,nrf-Math.min(vf,nrf*.4)-tf)};
 }
 const api={INDEX,LETZTES,aufHeute,KGN,ANTEIL,STANDARD,eigene,spanne,median,rahmen,sagen,TAFEL,LPH,anrechenbar,honorar,flaechen};

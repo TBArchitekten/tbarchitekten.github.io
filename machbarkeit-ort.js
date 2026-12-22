@@ -43,7 +43,7 @@ const q1=t=>"'"+String(t).replace(/'/g,"''")+"'",wfs=(typ,{filter='',box=null,n=
 const karte=(k,box,b,h)=>{const q=KARTEN[k];return q.url+'?service=WMS&version=1.1.1&request=GetMap&layers='+q.layer+'&styles=&srs=EPSG:25832&bbox='+box.map(v=>v.toFixed(2)).join(',')+'&width='+Math.round(b)+'&height='+Math.round(h)+'&format=image/'+(k.startsWith('luft')?'jpeg':'png')};
 
 // ---------- Suchen ----------
-/* Aus einem Satz: Flurstück «Reichenau 3630/4», «Gemarkung Gersthofen, Flst. 512» oder Adresse «Obere Straße 12 a, 78479 Reichenau». */
+/* Aus einem Satz: Flurstück «Tannberg 3630/4», «Gemarkung Tannberg, Flst. 512» oder Adresse «Obere Straße 12 a, 86199 Augsburg». */
 function zerlege(text){
   const t=String(text||'').replace(/\s+/g,' ').trim();if(!t)return null;
   const g=/^(-?\d{1,2}[.,]\d+)\s*[,; ]\s*(-?\d{1,3}[.,]\d+)$/.exec(t);if(g)return {art:'punkt',lat:Number(g[1].replace(',','.')),lon:Number(g[2].replace(',','.'))};

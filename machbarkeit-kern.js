@@ -271,7 +271,7 @@ function* haeuserSchritte(bf,feld,r,v={}){
   const neigungen=v.neigung||[...new Set([nmin,...reihe(Math.ceil(nmin/2.5)*2.5,nmax,2.5),nmax])].sort((a,b)=>a-b);
   let lmin=v.min?.l||Math.min(q.l,Math.max(8,q.l*.55)),bmin=v.min?.b||Math.min(q.b,Math.max(8,q.b*.45));
   // Die GRZ setzt der Grundfläche eine Grenze: Was darüber liegt, muss niemand prüfen, und die Suche reicht bis zu den kleinen Häusern hinunter.
-  const eigen=grundVon({x:q.x,y:q.y},feld),platz=r.grz>0&&eigen.length?r.grz*eigen.reduce((a,g)=>a+flaeche(g),0):Infinity;if(!v.min&&lmin*bmin>platz*.7){const k=Math.sqrt(platz*.7/(lmin*bmin));lmin=Math.min(q.l,Math.max(7,lmin*k));bmin=Math.min(q.b,Math.max(6,bmin*k))}
+  const eigen=grundVon({x:q.x,y:q.y},feld),platz=r.grz>0&&eigen.length?r.grz*eigen.reduce((a,g)=>a+flaeche(g),0):Infinity,mit=Math.max(1,(feld.baufenster||[]).filter(x=>{const c0=mitte(x.p);return eigen.some(g=>innen(c0,g))}).length),teil=platz*.7/mit;if(!v.min&&lmin*bmin>teil){const k=Math.sqrt(teil/(lmin*bmin));lmin=Math.min(q.l,Math.max(7,lmin*k));bmin=Math.min(q.b,Math.max(6,bmin*k))}
   const ls=[...new Set([...reihe(Math.ceil(lmin/st)*st,q.l,st),Math.round(q.l*100)/100])],bs=[...new Set([...reihe(Math.ceil(bmin/st)*st,q.b,st),Math.round(q.b*100)/100])];
   // Lage: an den Rändern des Baufensters, in der Mitte und an den Rändern der Zonen, wo es niedriger werden muss.
   const c=Math.cos(q.dreh*RAD),si=Math.sin(q.dreh*RAD),lokal=p=>[(p[0]-q.x)*c+(p[1]-q.y)*si,-(p[0]-q.x)*si+(p[1]-q.y)*c],zone=(bf.zonen||[]).map(zo=>{const e=zo.p.map(lokal);return {gh:zo.gh,x0:Math.min(...e.map(p=>p[0])),x1:Math.max(...e.map(p=>p[0])),y0:Math.min(...e.map(p=>p[1])),y1:Math.max(...e.map(p=>p[1]))}});
@@ -417,7 +417,7 @@ function zweifel(state){
 // Auflagen nach Thema, und was sie bewirken: aus dem Wortlaut, wenn die Lesung es nicht sagt.
 const THEMEN=Object.freeze([['Nutzung',['nutzung']],['Größe und Höhe',['grz','gfz','vollgeschosse','th','gh','wohnungen','grundstueck']],['Bauweise',['bauweise','haustyp','abstand','anbau']],['Dach und Gestaltung',['dachform','neigung','firstrichtung','gestaltung']],['Stellplätze und Nebenanlagen',['stellplaetze','tiefgarage','nebenanlagen']],['Grün und Wasser',['gruen','wasser']],['Weiteres',['laerm','rechte','sonstiges']]]);
 const WIRKUNG=Object.freeze({verboten:'nicht erlaubt',pflicht:'Pflicht',grenze:'Grenze',erlaubt:'erlaubt',hinweis:'Hinweis'});
-const wirkungVon=f=>WIRKUNG[f.wirkung]&&!(f.wirkung==='hinweis'&&['nutzung','bauweise','haustyp','dachform','firstrichtung'].includes(f.art))?f.wirkung:(t=>/unzul(ä|ae)ssig|nicht (zul(ä|ae)ssig|gestattet|erlaubt)|ausgeschlossen|keine? .*zul|^keine?\b/i.test(t)?'verboten':/h(ö|oe)chstens|maximal|\bmax\b|mindestens|bis zu|≤|≥|nur innerhalb|nur in\b|\d+ ?bis ?\d+/i.test(t)||['grz','gfz','vollgeschosse','th','gh','wohnungen','neigung'].includes(f.art)?'grenze':/muss|m(ü|ue)ssen|verpflicht|ist zu|sind zu|herzustellen|zu pflanzen|anzulegen|g(ä|ae)rtnerisch/i.test(t)?'pflicht':/zul(ä|ae)ssig|erlaubt|d(ü|ue)rfen|gestattet/i.test(t)?'erlaubt':['dachform','haustyp','bauweise','nutzung','firstrichtung'].includes(f.art)?'pflicht':'hinweis')(s(f.wert)+' '+s(f.quelle?.zitat));
+const wirkungVon=f=>WIRKUNG[f.wirkung]&&!(f.wirkung==='hinweis'&&['nutzung','bauweise','haustyp','dachform','firstrichtung'].includes(f.art))?f.wirkung:(t=>/unzul(ä|ae)ssig|nicht (zul(ä|ae)ssig|gestattet|erlaubt)|ausgeschlossen|keine? .*zul|^keine?\b/i.test(t)?'verboten':/h(ö|oe)chstens|maximal|\bmax\b|mindestens|bis zu|≤|≥|nur innerhalb|nur in\b|\d+ ?bis ?\d+/i.test(t)||['grz','gfz','vollgeschosse','th','gh','wohnungen','neigung'].includes(f.art)?'grenze':/muss|m(ü|ue)ssen|verpflicht|(ist|sind) zu\b|herzustellen|zu pflanzen|anzulegen|g(ä|ae)rtnerisch/i.test(t)?'pflicht':/zul(ä|ae)ssig|erlaubt|d(ü|ue)rfen|gestattet/i.test(t)?'erlaubt':['dachform','haustyp','bauweise','nutzung','firstrichtung'].includes(f.art)?'pflicht':'hinweis')(s(f.wert)+' '+s(f.quelle?.zitat));
 /* Das Feld für die Rechnung aus den gezeichneten Flächen und dem, was je Baufenster bestätigt ist. */
 function feldAus(state){
   const {regeln,je,offen}=regelnAus(state),fl=state.flaechen||[],alle=je['*']||{},von=a=>fl.filter(f=>f.art===a&&f.p?.length>2);
@@ -450,17 +450,21 @@ function groesstesRechteck(p,rand=3,{tief=0,vorn=null}={}){
   for(const w of winkel){
     const e=drehe(q,-w),xs=e.map(c=>c[0]),ys=e.map(c=>c[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),r=Math.max(.5,Math.sqrt((x1-x0)*(y1-y0)/5200)),nx=Math.floor((x1-x0)/r),ny=Math.floor((y1-y0)/r);if(nx<4||ny<4)continue;
     const frei=[];for(let j=0;j<=ny;j++){const z=new Uint8Array(nx+1);for(let i=0;i<=nx;i++){const c=[x0+i*r,y0+j*r];z[i]=innen(c,e)&&e.every((a,k)=>abstand(c,a,e[(k+1)%n])>=rand-1e-6)?1:0}frei.push(z)}
-    const h=new Int32Array(nx+1);for(let j=0;j<=ny;j++){for(let i=0;i<=nx;i++)h[i]=frei[j][i]?h[i]+1:0;const st=[];for(let i=0;i<=nx+1;i++){const v=i<=nx?h[i]:0;let von=i;while(st.length&&st.at(-1)[1]>=v){const [a,hh]=st.pop();von=a;const l=(i-1-a)*r,b=(hh-1)*r;if(l>=6&&b>=6){let f=l*b;if(f>(best?.f||0)){const X=x0+a*r,Y=y0+(j-hh+1)*r;best={f,p:drehe([[X,Y],[X+l,Y],[X+l,Y+b],[X,Y+b]],w)}}}}st.push([von,v])}}
+    const h=new Int32Array(nx+1);for(let j=0;j<=ny;j++){for(let i=0;i<=nx;i++)h[i]=frei[j][i]?h[i]+1:0;const st=[];for(let i=0;i<=nx+1;i++){const v=i<=nx?h[i]:0;let von=i;while(st.length&&st.at(-1)[1]>=v){const [a,hh]=st.pop();von=a;const l=(i-1-a)*r,b=(hh-1)*r;if(l>=6&&b>=6){let f=l*b;if(f>(best?.f||0)){const X=x0+a*r,Y=y0+(j-hh+1)*r;best={f,w,e,k:[X,Y,X+l,Y+b]}}}}st.push([von,v])}}
   }
-  if(!best)return null;let b=best.p;
+  if(!best)return null;
+  // Das Raster ist grob: jede Seite rückt noch nach außen, bis sie den Abstand wirklich berührt.
+  const {w,e,k}=best,frei=([a,c,d,f])=>{for(const [u,v] of [[[a,c],[d,c]],[[d,c],[d,f]],[[d,f],[a,f]],[[a,f],[a,c]]]){const n0=Math.max(1,Math.ceil(Math.hypot(v[0]-u[0],v[1]-u[1])/1.5));for(let i=0;i<=n0;i++){const q0=[u[0]+(v[0]-u[0])*i/n0,u[1]+(v[1]-u[1])*i/n0];if(!innen(q0,e)||e.some((x,j)=>abstand(q0,x,e[(j+1)%n])<rand-1e-6))return false}}return true};
+  if(frei(k))for(const st of [.4,.2,.1,.05,.02])for(let nochmal=true,z0=0;nochmal&&z0<8;z0++){nochmal=false;for(let i=0;i<4;i++){const t=[...k];t[i]+=i<2?-st:st;if(frei(t)){k.splice(0,4,...t);nochmal=true}}}
+  let b=drehe([[k[0],k[1]],[k[2],k[1]],[k[2],k[3]],[k[0],k[3]]],w);
   // Tiefer als «tief» baut niemand: das Rechteck rückt an die Seite, die der Straße am nächsten liegt.
   if(tief>0&&vorn){const l=Math.hypot(b[1][0]-b[0][0],b[1][1]-b[0][1]),t=Math.hypot(b[3][0]-b[0][0],b[3][1]-b[0][1]),mitteVon=i=>{const a=b[i],c=b[(i+1)%4],m=[(a[0]+c[0])/2,(a[1]+c[1])/2];return vorn.length>2?amRand(m,vorn):Math.hypot(m[0]-vorn[0],m[1]-vorn[1])},i=[0,1,2,3].sort((x,y)=>mitteVon(x)-mitteVon(y))[0],hin=i%2?l:t;if(hin>tief){const a=b[i],c=b[(i+1)%4],d=b[(i+2)%4],e=b[(i+3)%4],k=tief/hin;b=[a,c,[c[0]+(d[0]-c[0])*k,c[1]+(d[1]-c[1])*k],[a[0]+(e[0]-a[0])*k,a[1]+(e[1]-a[1])*k]]}}
   return b.map(c=>[Math.round(c[0]*100)/100,Math.round(c[1]*100)/100]);
 }
 /* Ein großes Baufenster in mehrere: jedes so lang wie die längeren Häuser ringsum und eine Haustiefe tief, dazwischen Platz für zwei
    Abstandsflächen. So entstehen Häuser, wie sie hier stehen, und kein Riegel über das ganze Grundstück. */
-function teileFenster(p,{lang=24,tief=15,luecke=7}={}){
-  const q=alsRechteck(p);if(!q||q.voll<.98)return [p];const zahl=(l,m)=>{let n=Math.max(1,Math.round((l+luecke)/(m+luecke)));if((l-(n-1)*luecke)/n>m*1.5)n++;while(n>1&&(l-(n-1)*luecke)/n<9)n--;return n},nl=zahl(q.l,Math.max(14,lang)),nb=q.b>2*10+luecke?zahl(q.b,tief):1,l=(q.l-(nl-1)*luecke)/nl,b=(q.b-(nb-1)*luecke)/nb,c=Math.cos(q.dreh*RAD),s0=Math.sin(q.dreh*RAD),out=[];
+function teileFenster(p,{lang=24,tief=15,luecke=7,hoechstens=6}={}){
+  const q=alsRechteck(p);if(!q||q.voll<.98)return [p];const zahl=(l,m)=>{let n=Math.max(1,Math.round((l+luecke)/(m+luecke)));if((l-(n-1)*luecke)/n>m*1.5)n++;while(n>1&&(l-(n-1)*luecke)/n<9)n--;return n};let nl=zahl(q.l,Math.max(14,lang)),nb=q.b>2*10+luecke?zahl(q.b,tief):1;while(nl*nb>Math.max(1,hoechstens))nb>1&&nb>=nl?nb--:nl--;const l=(q.l-(nl-1)*luecke)/nl,b=(q.b-(nb-1)*luecke)/nb,c=Math.cos(q.dreh*RAD),s0=Math.sin(q.dreh*RAD),out=[];
   if(nl*nb<2)return [p];for(let j=0;j<nb;j++)for(let i=0;i<nl;i++){const u=-q.l/2+l/2+i*(l+luecke),v=-q.b/2+b/2+j*(b+luecke);out.push(rechteck({x:q.x+u*c-v*s0,y:q.y+u*s0+v*c,l,b,dreh:q.dreh}).map(a=>a.map(w=>Math.round(w*100)/100)))}return out;
 }
 /* Was für die Suche noch fehlt, in Sätzen; leer heißt: es kann losgehen. */
