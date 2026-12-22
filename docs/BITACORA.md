@@ -32,7 +32,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Quedó pendiente o sin probar: ein ganzer Lauf im Betrieb; das IFC in Archicad; der Stift auf dem iPad. Bebauungspläne im Portal der Länder finden (die Datei legt man noch selbst dazu). Flurstücke außerhalb von Bayern und Baden-Württemberg.
 - Riesgos o decisiones que necesitan a Gari: die Dienste der Länder und von OpenStreetMap antworten ohne Gewähr; fällt einer aus, steht «nicht abgefragt» da.
 - Nachtrag: #399 (Lesen v3) ist seit 16:11 in main, `office-machbarkeit-ai` v3 danach am 22.12.2026 bereitgestellt.
-- PR: (siehe Merge)
+- PR: #400
 
 ---
 
