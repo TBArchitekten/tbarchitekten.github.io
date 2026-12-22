@@ -35,11 +35,11 @@ const LPH5=[
 ].map(([id,name,datum])=>({id,name,datum,phase:'LPH5'})).concat([{id:'m602',name:'Übergabe an die Bauherrschaft',datum:'2028-06-26',phase:'LPH8'}]);
 
 test('die Abgaben im Kern sind die der Aufgabenbibliotheken (Rolle «Ausgabe»)',()=>{
-  for(const [ph,f] of [['LPH3','app/data/muster-planner-lph3-v0.3.json'],['LPH5','app/data/muster-planner-lph5-v0.1.json']]){
+  for(const [ph,f] of [['LPH2','app/data/muster-planner-lph2-v0.1.json'],['LPH3','app/data/muster-planner-lph3-v0.3.json'],['LPH5','app/data/muster-planner-lph5-v0.1.json']]){
     const b=JSON.parse(fs.readFileSync(f,'utf8'));
     const soll=b.buckets.filter(x=>x.kind==='Abgabe').map(x=>{const r=(x.scheduleReferences||[]).find(y=>y&&y.role==='Ausgabe');
       return r&&{code:x.id,titel:x.title,an:x.recipient||'',psp:r.psp,task:r.taskId,name:r.name}}).filter(Boolean);
-    assert.equal(soll.length,7,ph);
+    assert.equal(soll.length,ph==='LPH2'?4:7,ph);
     assert.deepEqual(K.ABGABEN[ph].map(a=>({...a})),soll,ph);
   }
 });

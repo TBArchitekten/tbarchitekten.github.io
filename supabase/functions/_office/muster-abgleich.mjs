@@ -49,9 +49,9 @@ export function neuereFassung(a, b) {
   return false;
 }
 
-// Seit 21.12.2026 (Lücke 9 der Systemkarte) auch die Bibliotheken LPH 5 und LPH 6 und 7: je Bibliothek die Herkunft, die
+// Seit 21.12.2026 (Lücke 9 der Systemkarte) auch die Bibliotheken LPH 5 und LPH 6 und 7, seit 22.12.2026 LPH 1 und 2: je Bibliothek die Herkunft, die
 // ihre Karten in metadata.source tragen.
-export const QUELLEN = Object.freeze({ LPH3: "lph3-aufgabenbibliothek", LPH5: "lph5-aufgabenbibliothek", LPH6: "lph67-aufgabenbibliothek" });
+export const QUELLEN = Object.freeze({ LPH2: "lph2-aufgabenbibliothek", LPH3: "lph3-aufgabenbibliothek", LPH5: "lph5-aufgabenbibliothek", LPH6: "lph67-aufgabenbibliothek" });
 
 // Die Bibliothek, wie das Office sie gerade ausliefert, muss eine Bibliothek LPH 3, LPH 5 oder LPH 6 und 7 mit Aufgaben sein.
 export function bibliothekGueltig(bib, phase = "") {

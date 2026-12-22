@@ -391,7 +391,7 @@ async function anlegen(art,{vorlage=false}={}){
     if(e1)throw e1;
     if(da&&da.length){await ladeZeilen();meldung('Die Liste hat inzwischen schon Zeilen; die Vorlage wurde nicht noch einmal eingefügt.','warn');render();return}
     const tp=art==='ausgaben'?ausgabenVomTerminplan():[];
-    const reihen=(tp.length?tp:(V[art]||[])).map(d=>({dokument_id:dok.id,daten:kopie(d)}));
+    const reihen=(tp.length?tp:K.vorlageFuer(art,V)).map(d=>({dokument_id:dok.id,daten:kopie(d)}));
     if(reihen.length){
       const {data,error}=await sb.from('office_projektdokument_zeilen').insert(reihen).select(ZEILE);
       if(error)throw error;
@@ -409,7 +409,7 @@ async function anlegen(art,{vorlage=false}={}){
 }
 // Die Ausgaben aus dem Terminplan, wenn er mindestens eine Abgabe der Phase der Planliste hat; sonst keine.
 // In der LPH 3 die Zeilen der Bürovorlage (Anlass, Empfänger, Formate) mit ihrem Termin, sonst die Abgaben der Bibliothek.
-function ausgabenVomTerminplan(){const lph=K.planschluessel().lph,r=K.ausgabenAusTerminplan('LPH'+lph,lph==='3'?(V.ausgaben||[]):[]);return r.some(z=>z.termin)?r:[]}
+function ausgabenVomTerminplan(){const lph=K.planschluessel().lph,r=K.ausgabenAusTerminplan(K.phaseVon(lph),lph==='3'?(V.ausgaben||[]):[]);return r.some(z=>z.termin)?r:[]}
 // Mit der ersten Planliste: die Liste «Ausgaben» aus dem Terminplan, wenn es sie noch nicht gibt oder sie leer ist.
 async function ausgabenMitanlegen(){
   const tp=ausgabenVomTerminplan();
@@ -929,7 +929,7 @@ function themaWahl(alle){
 }
 // Leere weitere Liste: anlegen mit den Zeilen der Bürovorlage oder leer beginnen.
 function anlegenPanel(art){
-  const doc=K.DOKUMENTE[art],tp=art==='ausgaben'?ausgabenVomTerminplan():[],n=tp.length||(V[art]||[]).length;
+  const doc=K.DOKUMENTE[art],tp=art==='ausgaben'?ausgabenVomTerminplan():[],n=tp.length||K.vorlageFuer(art,V).length;
   const woher=tp.length?'aus dem Terminplan':'der Bürovorlage';
   const mit=tp.filter(z=>z.termin).length;
   const text=tp.length?(K.planschluessel().lph==='3'?'Die Ausgaben der Bürovorlage':'Die Abgaben der Aufgabenbibliothek (LPH '+K.planschluessel().lph+')')+

@@ -345,9 +345,14 @@ function terminVon(v){
   return CODE.test(t)?TERMINE.get(t)||'':'';
 }
 // ---------- Ausgaben aus dem Terminplan (Gari, 21.12.2026: die Planliste mit den Abgaben des Terminplans verknüpfen) ----------
-// Die Abgaben der Aufgabenbibliotheken (Muster-Planner LPH 3 v0.3 und LPH 5 v0.1, Rolle «Ausgabe» der Terminbezüge): mit
+// Die Abgaben der Aufgabenbibliotheken (Muster-Planner LPH 1 und 2 v0.1, LPH 3 v0.3 und LPH 5 v0.1, Rolle «Ausgabe» der Terminbezüge): mit
 // welchem Vorgang des Muster-Terminplans eine Abgabe das Büro verlässt. Ein Test vergleicht die Tabelle mit den Bibliotheken.
 const ABGABEN=Object.freeze({
+  LPH2:[
+    {code:'A1',titel:'Grundlagen und Aufgabenstellung (LPH 1)',an:'Auftraggeber',psp:'00.07',task:'m01',name:'M01 · Aufgabenstellung und Grundlagen mit dem Auftraggeber bestätigt'},
+    {code:'A2',titel:'Konzept und Zwischenpräsentation',an:'Auftraggeber',psp:'02.02',task:'m03',name:'M03 · Zwischenpräsentation beim Auftraggeber'},
+    {code:'A3',titel:'Vorentwurf 1:100',an:'Büro und Fachplaner',psp:'03.05',task:'m05',name:'M05 · Planstand Vorentwurf geschlossen'},
+    {code:'A4',titel:'Schlusspräsentation und Übergabe',an:'Auftraggeber',psp:'05.03',task:'m06',name:'M06 · Schlusspräsentation und Übergabe der Planunterlagen'}],
   LPH3:[
     {code:'A1',titel:'Planungsgrundlagen für Fachplaner',an:'Fachplaner',psp:'01.07',task:'t012',name:'M01 · Vorläufige Planungsgrundlagen an die Fachplaner übermittelt (beauftragte und angefragte)'},
     {code:'A2',titel:'Planpaket Arbeitsstand 01',an:'Auftraggeber',psp:'01.03',task:'t008',name:'Planpaket · Arbeitsstand 01 an Auftraggeber versandt'},
@@ -399,7 +404,9 @@ function findeAufgabe(ref,phase=''){
 }
 // Phase der Ausgaben: die der Planliste (Planschlüssel), z. B. «LPH3».
 // Ist die Leistungsphase noch offen, gilt jede Phase.
-const phaseDerAusgaben=()=>s(PLANSCHLUESSEL.lph).trim()?'LPH'+s(PLANSCHLUESSEL.lph).trim():'';
+// LPH 1 und 2 sind ein Paket unter «LPH2».
+const phaseVon=lph=>{const x=s(lph).trim();return x==='1'?'LPH2':x?'LPH'+x:''};
+const phaseDerAusgaben=()=>phaseVon(PLANSCHLUESSEL.lph);
 // Der Vorgang zu «Meilenstein · PSP» einer Ausgabe («M01 · 01.07», «01.03»): der Meilenstein mit diesem Code in der Phase,
 // sonst die Abgabe der Bibliothek mit dieser PSP-Nummer und ihr Vorgang im Terminplan des Projekts.
 function aufgabeZuMeilenstein(m,phase){
@@ -471,6 +478,28 @@ function terminText(v,heute=heuteIso(),{lang=false}={}){
   if(CODE.test(t)){const d=TERMINE.get(t);return t+(d?' · '+zeige(d):'')}
   return gueltigIso(t)?zeige(t):t;
 }
+
+// ---------- Planliste der LPH 1 und 2 (22.12.2026) ----------
+// Eigene Vorlage des Office nach dem Leistungsumfang der Verträge: Lagepläne 1:500 und 1:200, alle Geschosse, Schnitte und
+// Ansichten 1:100, die Varianten der Zwischenpräsentation. Ab der LPH 3 gilt die Bürovorlage (projektdokumente-vorlagen.js).
+const PLANLISTE_LPH2=Object.freeze([
+  {planart:'LP',geschoss:'–',lfd:'1',titel:'Lageplan',massstab:'1:500',format:'',zustaendig:'',status:'in Bearbeitung',index:'',aenderung:'',bemerkung:''},
+  {planart:'LP',geschoss:'–',lfd:'2',titel:'Lageplan mit Freiflächen',massstab:'1:200',format:'',zustaendig:'',status:'in Bearbeitung',index:'',aenderung:'',bemerkung:'Grobkonzept der Freiflächen'},
+  {planart:'GR',geschoss:'UG',lfd:'1',titel:'Grundriss Untergeschoss',massstab:'1:100',format:'',zustaendig:'',status:'in Bearbeitung',index:'',aenderung:'',bemerkung:'Geschosse je Projekt anpassen'},
+  {planart:'GR',geschoss:'EG',lfd:'1',titel:'Grundriss Erdgeschoss',massstab:'1:100',format:'',zustaendig:'',status:'in Bearbeitung',index:'',aenderung:'',bemerkung:''},
+  {planart:'GR',geschoss:'1OG',lfd:'1',titel:'Grundriss 1. Obergeschoss',massstab:'1:100',format:'',zustaendig:'',status:'in Bearbeitung',index:'',aenderung:'',bemerkung:''},
+  {planart:'GR',geschoss:'DG',lfd:'1',titel:'Grundriss Dachgeschoss',massstab:'1:100',format:'',zustaendig:'',status:'in Bearbeitung',index:'',aenderung:'',bemerkung:''},
+  {planart:'GR',geschoss:'DA',lfd:'1',titel:'Dachaufsicht',massstab:'1:100',format:'',zustaendig:'',status:'in Bearbeitung',index:'',aenderung:'',bemerkung:''},
+  {planart:'SC',geschoss:'AA',lfd:'1',titel:'Schnitt A-A',massstab:'1:100',format:'',zustaendig:'',status:'in Bearbeitung',index:'',aenderung:'',bemerkung:''},
+  {planart:'SC',geschoss:'BB',lfd:'1',titel:'Schnitt B-B',massstab:'1:100',format:'',zustaendig:'',status:'in Bearbeitung',index:'',aenderung:'',bemerkung:''},
+  {planart:'AN',geschoss:'N',lfd:'1',titel:'Ansicht Nord',massstab:'1:100',format:'',zustaendig:'',status:'in Bearbeitung',index:'',aenderung:'',bemerkung:''},
+  {planart:'AN',geschoss:'O',lfd:'1',titel:'Ansicht Ost',massstab:'1:100',format:'',zustaendig:'',status:'in Bearbeitung',index:'',aenderung:'',bemerkung:''},
+  {planart:'AN',geschoss:'S',lfd:'1',titel:'Ansicht Süd',massstab:'1:100',format:'',zustaendig:'',status:'in Bearbeitung',index:'',aenderung:'',bemerkung:''},
+  {planart:'AN',geschoss:'W',lfd:'1',titel:'Ansicht West',massstab:'1:100',format:'',zustaendig:'',status:'in Bearbeitung',index:'',aenderung:'',bemerkung:''},
+  {planart:'TH',geschoss:'VAR',lfd:'1',titel:'Varianten im Vergleich',massstab:'1:200',format:'',zustaendig:'',status:'in Bearbeitung',index:'',aenderung:'',bemerkung:'Zwischenpräsentation'}
+]);
+// Die Vorlage einer Liste für die Leistungsphase des Projekts: nur die Planliste hat bisher eine eigene.
+function vorlageFuer(art,vorlagen,lph=PLANSCHLUESSEL.lph){return art==='planliste'&&/^[12]$/.test(s(lph).trim())?PLANLISTE_LPH2:(vorlagen?.[art]||[])}
 
 // ---------- Planschlüssel ----------
 // Plannummer wie die Formel der Vorlage: Projektkürzel – Leistungsphase – Planart – Geschoss/Bereich – laufende Nummer
@@ -1060,7 +1089,7 @@ function vorlageBloecke(inhalt){
 return Object.freeze({DISZIPLINEN,RUNDEN,STATUS_KLAERUNG,STATUS_ENTSCHEIDUNG,JA_NEIN,NUR_VON_HAND,SPALTEN,DOKUMENTE,ARTEN,FELDER,OPTION_FELDER,FILTER,
   ZUSTAENDIGKEIT,LEGENDE,JA_NEIN_PRUEFEN,BEAUFTRAGT,STATUS_FACHPLANER,STATUS_SCHNITTSTELLE,STATUS_FRAGE,WER_FRAGT,BESTAETIGUNG,MEILENSTEINE,MATRIX,
   WEITERE,MIT_DISZIPLIN,PLANARTEN,STATUS_PLAN,FORMATE,UEBERGABE,AUSGABEN_PLANLISTE,AUSGABEN_VERTEILER,setzePlanschluessel,planschluessel,
-  ABGABEN,setzeTerminplan,terminplanAufgaben,findeAufgabe,ausgabeTermin,ausgabeDatum,istAusgegeben,istAusgabeName,ausgabenAusTerminplan,
+  ABGABEN,PLANLISTE_LPH2,vorlageFuer,phaseVon,setzeTerminplan,terminplanAufgaben,findeAufgabe,ausgabeTermin,ausgabeDatum,istAusgegeben,istAusgabeName,ausgabenAusTerminplan,
   plannummer,plannummerAus,ausgegeben,setzeTermine,termine,istMeilenstein,meilensteinName,terminVon,leseTermin,terminFehlt,terminText,naechsterCode,
   zustaendigkeit,eingangStand,betrifft,faelligAm,
   kurz,gueltigIso,heuteIso,leseDatum,datumKurz,datumLang,excelTag,leseZahl,euro,leereZeile,optionen,naechsteOptionId,erledigt,ueberfaellig,

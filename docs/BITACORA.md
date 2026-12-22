@@ -17,6 +17,23 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-22 · LPH 1 und 2 als Paket: Muster-Terminplan, Muster-Planner, Anleitung, Planliste · Claude
+- Qué cambió y por qué: Edgar Martínez, 22.12.2026, 11:22: für neue Projekte auch LPH 1 und 2 als Paket, Muster-Planner und Terminplan; eher intern, um die zugesagten sechs bis acht Wochen zu halten. Der Umfang folgt dem, was das Büro in seinen Verträgen für LPH 1 und 2 zusagt (Zwischenpräsentation, Schlusspräsentation, Übergabe). Eine öffentliche Vergabe der Fachplanung ist ein Sonderfall und steht nicht im Muster.
+  - **Muster-Terminplan LPH 1 und 2 v0.1** (Phase «LPH2», im Office «LPH 1 und 2»): 34 Vorgänge und Meilensteine, acht Wochen bis zur Schlusspräsentation. Beim Anlegen das zugesagte Datum eintragen: die Dauern passen sich in ihrer Spanne an, M06 liegt auf dem Tag; kürzer als sechs Wochen geht es nicht, dann nennt das Office den frühesten Tag. Übrige Zeit liegt als Puffer davor. Arbeitsmodell nur, wenn vereinbart.
+  - **Aufgabenbibliothek LPH 1 und 2 v0.1:** 4 Abgaben, 31 Karten, 169 Prüfpunkte, Codes L1 und L2; jede Grundleistung (HOAI Anlage 10, LPH 1 a bis e, LPH 2 a bis i) und jeder Vorgang hat eine Karte. Muster-Planner unter Werkzeuge, «Aus der Bibliothek …» im Projekt, Phasenwechsel (LPH 1 und 2), nächtlicher Musterabgleich und Muster-Connector kennen sie.
+  - **Anleitung** `planner-lph2-hilfe.html` und `shared/codes-lph2.js`, beide aus dem Skript.
+  - **Listen:** eigene Planliste der LPH 1 und 2 (14 Pläne, Nummern mit der Phase 2), Ausgaben aus den vier Abgaben.
+  - Der Kern der Bibliotheken steht jetzt einmal (`scripts/bibliothek-kern.mjs`); die Daten der LPH 5 sind Byte für Byte gleich geblieben.
+- Archivos: `scripts/lph2/` (neu: `muster.mjs`, `bibliothek.mjs`, `anleitung.mjs`), `scripts/bibliothek-kern.mjs` (neu), `scripts/lph5-bibliothek/bibliothek.mjs`, `app/data/muster-planner-lph2-v0.1.json` (neu, mit Kopie im Muster-Connector), `planner-lph2-hilfe.html`, `muster-planner-lph2.html`, `shared/codes-lph2.js` (neu), `office-core.js` (Spannen, zugesagtes Datum, `phasenName`), `app/office-projects.js`, `app/shell.js`, `app/work.js`, `app/task-detail.js`, `app/office-werkzeug.js`, `app/planner-bibliothek.js`, `terminplan.html`, `phasenwechsel-kern.js`, `projektdokumente-kern.js` (mit Kopie), `projektdokumente.js`, `supabase/functions/office-muster-mcp/`, `supabase/functions/office-muster-abgleich/`, `supabase/functions/_office/muster-abgleich.mjs`, `docs/LPH2-*.md`, `docs/LISTEN-PROJEKTSTART.md`, `anleitungen.json`, Tests.
+- Base de datos: migración `20261222121500_office_terminplan_muster_lph2_v01.sql` (eine neue Zeile in `office_terminplan_templates`, nichts wird geändert oder gelöscht) — aplicada en Supabase: beim Schreiben dieses Eintrags noch nicht.
+- Deploy de funciones: nach dem Merge `office-dokumente-ai`, `office-muster-mcp`, `office-muster-abgleich`; beim Schreiben noch nicht.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (1022; neu `tests/office-lph2-paket.test.mjs`: Vorlage und Migration gleich dem Skript, zugesagtes Datum in fünf Lagen, jede Karte findet ihren Vorgang, Planliste und Ausgaben, Anleitung und Codes).
+- Quedó pendiente o sin probar: das erste echte Projekt mit dem Paket; Bestand ist nicht ausgearbeitet.
+- Riesgos o decisiones que necesitan a Gari: Karten und Prüfpunkte einmal durchsehen (Entwurf).
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-22 · Planner: Karten aus der Bibliothek mit einem Klick; zurück in den Terminplan · Claude
 - Qué cambió y por qué: Edgar Martínez, 22.12.2026, 11:22, zu «Aus der Bibliothek …»: er dachte, das ginge schon («Corrígelo»). Bisher ließen sich die Karten der LPH 3 und LPH 5 nur im Muster ansehen; in ein Projekt kamen sie nur von Hand.
   - **«Aus der Bibliothek …»** im Planner: Phase wählen, Ergebnis ansehen, anlegen. Buckets, Karten, Prüfpunkte mit Codes und die Verbindung zum Terminplan entstehen zusammen; «Rückgängig» nimmt sie zurück. Vor dem Klick wird nichts geschrieben, vorhandene Karten (auch archivierte) entstehen nicht noch einmal.

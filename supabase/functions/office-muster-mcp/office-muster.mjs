@@ -229,17 +229,20 @@ const LPH3_ANLEITUNG = 'https://tbarchitekten.github.io/planner-lph3-hilfe.html'
 // Seit 21.12.2026 (Lücke 9 der Systemkarte): auch die Aufgabenbibliotheken LPH 5 und LPH 6 und 7, dieselben Dateien wie im
 // Planner (Kopien, per Test gleich). Ohne Phase die LPH 3 wie bisher; eine Aufgabe findet ihre Bibliothek am Code (L3, L5, L6, L7).
 export const BIBLIOTHEKEN = Object.freeze({
+  LPH2: { titel: 'Aufgabenbibliothek LPH 1 und 2 (Muster-Planner)', anleitung: 'https://tbarchitekten.github.io/planner-lph2-hilfe.html' },
   LPH3: { titel: 'Aufgabenbibliothek LPH 3 (Muster-Planner)', anleitung: LPH3_ANLEITUNG },
   LPH5: { titel: 'Aufgabenbibliothek LPH 5 (Muster-Planner)', anleitung: 'https://tbarchitekten.github.io/planner-lph5-hilfe.html' },
   LPH6: { titel: 'Aufgabenbibliothek LPH 6 und 7 (Vergabe)', anleitung: 'https://tbarchitekten.github.io/vergabe-hilfe.html' }
 });
-// «LPH 5», «5», «lph6», «LPH 6 und 7», «LPH7» → Schlüssel der Bibliothek; L7-Codes gehören zur LPH 6 und 7.
+// «LPH 5», «5», «lph6», «LPH 6 und 7», «LPH7», «LPH 1 und 2» → Schlüssel der Bibliothek; L7-Codes gehören zur LPH 6 und 7,
+// L1-Codes zur LPH 1 und 2 (seit 22.12.2026).
 export function bibliothekSchluessel(phase = '', code = '') {
-  const c = /^L([3567])\./i.exec(String(code || '').trim());
-  if (c) return c[1] === '7' ? 'LPH6' : 'LPH' + c[1];
+  const c = /^L([123567])\./i.exec(String(code || '').trim());
+  if (c) return c[1] === '7' ? 'LPH6' : c[1] === '1' ? 'LPH2' : 'LPH' + c[1];
   const p = String(phase || '').toUpperCase().replace(/LPH|PHASE|\s|UND.*$/g, '');
   if (!p) return 'LPH3';
   if (p === '7' || p.startsWith('6')) return 'LPH6';
+  if (/^[12]/.test(p)) return 'LPH2';
   return ['3', '5'].includes(p) ? 'LPH' + p : '';
 }
 // Aufgabenbibliothek: Abgaben oder Schritte (Buckets) mit ihren Aufgaben, Prüfpunkten und Rollen. Ohne Stundenwerte.
@@ -277,7 +280,7 @@ function bausteinAus(b) {
 // extractText(bytes, mime, name) → {text, note}: im Edge-Runtime das PDF-Lesen, in den Tests eine Attrappe; ohne es kein Text.
 /** @param {{sb:any, extractText?:any, bibliothek?:any, bibliotheken?:Record<string, any>|null, projektstart?:any}} opts */
 export function createMusterTools({ sb, extractText, bibliothek, bibliotheken = null, projektstart }) {
-  // bibliotheken: {LPH3, LPH5, LPH6}; bibliothek allein ist die LPH 3 (wie bis 20.12.2026).
+  // bibliotheken: {LPH2, LPH3, LPH5, LPH6}; bibliothek allein ist die LPH 3 (wie bis 20.12.2026).
   const BIB = { LPH3: bibliothek || null, ...(bibliotheken || {}) };
   let schwaerzer = null;
   const ohneProjektLaden = () => (schwaerzer ||= rows(sb.from('office_projects').select(SPALTEN.projekte).limit(5000), 'projekte').then(projektSchwaerzer));
@@ -319,7 +322,7 @@ export function createMusterTools({ sb, extractText, bibliothek, bibliotheken = 
       aufgabenbibliothek: bibliothek && Array.isArray(bibliothek.buckets) ? ohneLeere({ phase: text(bibliothek.phase, 20), version: text(bibliothek.version, 20),
         status: text(bibliothek.status, 120), abgaben: bibliothek.buckets.length,
         aufgaben: bibliothek.buckets.reduce((n, b) => n + (Array.isArray(b.tasks) ? b.tasks.length : 0), 0), werkzeug: 'task_library' }) : null,
-      weitere_aufgabenbibliotheken: ['LPH5', 'LPH6'].filter(k => BIB[k] && Array.isArray(BIB[k].buckets)).map(k => ohneLeere({ phase: k, titel: BIBLIOTHEKEN[k].titel,
+      weitere_aufgabenbibliotheken: ['LPH2', 'LPH5', 'LPH6'].filter(k => BIB[k] && Array.isArray(BIB[k].buckets)).map(k => ohneLeere({ phase: k, titel: BIBLIOTHEKEN[k].titel,
         version: text(BIB[k].version, 20), status: text(BIB[k].status, 120), abgaben: BIB[k].buckets.length,
         aufgaben: BIB[k].buckets.reduce((n, b) => n + (Array.isArray(b.tasks) ? b.tasks.length : 0), 0), werkzeug: 'task_library (phase «' + k + '»)' })),
       projektstart: projektstart?.listen && projektstart?.texte ? { listen: Object.keys(projektstart.listen).length,
@@ -439,7 +442,7 @@ export function createMusterTools({ sb, extractText, bibliothek, bibliotheken = 
 
   async function taskLibrary(a = {}) {
     const schluessel = bibliothekSchluessel(a.phase, a.aufgabe);
-    if (!schluessel) throw new ToolError('Aufgabenbibliotheken gibt es für LPH 3, LPH 5 und LPH 6 und 7 (phase «LPH3», «LPH5» oder «LPH6»).');
+    if (!schluessel) throw new ToolError('Aufgabenbibliotheken gibt es für LPH 1 und 2, LPH 3, LPH 5 und LPH 6 und 7 (phase «LPH2», «LPH3», «LPH5» oder «LPH6»).');
     const b = BIB[schluessel], info = BIBLIOTHEKEN[schluessel];
     if (!b || !Array.isArray(b.buckets)) throw new ToolError('Die Aufgabenbibliothek ist hier gerade nicht verfügbar.');
     const weitere = Object.keys(BIBLIOTHEKEN).filter(k => k !== schluessel && BIB[k] && Array.isArray(BIB[k].buckets))

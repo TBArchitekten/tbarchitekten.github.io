@@ -10,8 +10,9 @@
 import {createClient} from "npm:@supabase/supabase-js@2.57.0";
 import {GRENZEN, befunde, bibliothekGueltig, bibliothekPunkte} from "../_office/muster-abgleich.mjs";
 
-// Seit 21.12.2026 (Lücke 9 der Systemkarte) die drei Bibliotheken, wie der Planner sie ausliefert (app/work.js).
+// Seit 21.12.2026 (Lücke 9 der Systemkarte) alle Bibliotheken (LPH 1 und 2 seit 22.12.2026), wie der Planner sie ausliefert (app/work.js).
 const BIBLIOTHEKEN: Record<string, string> = {
+  LPH2: "https://tbarchitekten.github.io/app/data/muster-planner-lph2-v0.1.json",
   LPH3: "https://tbarchitekten.github.io/app/data/muster-planner-lph3-v0.3.json",
   LPH5: "https://tbarchitekten.github.io/app/data/muster-planner-lph5-v0.1.json",
   LPH6: "https://tbarchitekten.github.io/app/data/muster-planner-lph67-v0.1.json"

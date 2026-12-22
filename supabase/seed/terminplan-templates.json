@@ -1,5 +1,1122 @@
 [
   {
+    "phase": "LPH2",
+    "title": "Muster-Terminplan LPH 1 und 2",
+    "description": "Grundlagenermittlung und Vorplanung als ein Paket: 6 PSP-Gruppen, 34 Vorgänge und Meilensteine (8), Zwischenpräsentation und Schlusspräsentation; 8 Wochen bis zur Schlusspräsentation, beim Anlegen an das zugesagte Datum angepasst. Interner Plan des Büros.",
+    "version": "0.1",
+    "status": "Entwurf",
+    "is_active": true,
+    "state": {
+      "project": {
+        "name": "Muster LPH 1 und 2",
+        "phase": "LPH2",
+        "start": "2027-01-11",
+        "end": "2027-03-11",
+        "standDate": "2027-01-11",
+        "standLabel": "Muster v0.1",
+        "scheduleModel": "network-v1",
+        "criticalPathState": "not_calculated",
+        "releaseMilestoneId": "m07",
+        "zielMeilensteinId": "m06",
+        "calendar": {
+          "region": "DE-BY",
+          "nonWorkingDates": [
+            "2027-01-01",
+            "2027-01-06",
+            "2027-03-26",
+            "2027-03-29",
+            "2027-05-01",
+            "2027-05-06",
+            "2027-05-17",
+            "2027-05-27",
+            "2027-10-03",
+            "2027-11-01",
+            "2027-12-25",
+            "2027-12-26",
+            "2028-01-01",
+            "2028-01-06",
+            "2028-04-14",
+            "2028-04-17",
+            "2028-05-01",
+            "2028-05-25",
+            "2028-06-05",
+            "2028-06-15",
+            "2028-10-03",
+            "2028-11-01",
+            "2028-12-25",
+            "2028-12-26"
+          ]
+        }
+      },
+      "groups": [
+        {
+          "id": "g00",
+          "wbs": "00",
+          "name": "Grundlagen und Aufgabenstellung (LPH 1)",
+          "category": "qa"
+        },
+        {
+          "id": "g01",
+          "wbs": "01",
+          "name": "Konzept und Varianten",
+          "category": "arch"
+        },
+        {
+          "id": "g02",
+          "wbs": "02",
+          "name": "Zwischenpräsentation und Wahl der Richtung",
+          "category": "ag"
+        },
+        {
+          "id": "g03",
+          "wbs": "03",
+          "name": "Vorentwurf 1:100",
+          "category": "arch"
+        },
+        {
+          "id": "g04",
+          "wbs": "04",
+          "name": "Kosten, Termine, Beschreibung und Bilder",
+          "category": "cost"
+        },
+        {
+          "id": "g05",
+          "wbs": "05",
+          "name": "Schlusspräsentation und Freigabe der Vorplanung",
+          "category": "ag"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "m00",
+          "group": "g00",
+          "type": "milestone",
+          "name": "M00 · Projektstart: Auftrag bestätigt",
+          "owner": "Projektleitung",
+          "category": "ag",
+          "optional": false,
+          "note": "",
+          "durationAT": 0,
+          "start": "2027-01-11",
+          "end": "2027-01-11",
+          "status": "Nicht begonnen",
+          "progress": 0,
+          "critical": false,
+          "dependencies": [],
+          "pred": "",
+          "rel": "EA",
+          "earliestOffsetAT": 0
+        },
+        {
+          "id": "t001",
+          "group": "g00",
+          "type": "task",
+          "name": "Aufgabenstellung und Raumprogramm mit dem Auftraggeber klären",
+          "owner": "ARC + Projektleitung",
+          "category": "arch",
+          "optional": false,
+          "note": "",
+          "durationAT": 4,
+          "minAT": 3,
+          "maxAT": 6,
+          "start": "2027-01-12",
+          "end": "2027-01-15",
+          "status": "Nicht begonnen",
+          "progress": 0,
+          "critical": false,
+          "dependencies": [
+            {
+              "pred": "m00",
+              "rel": "EA",
+              "lagDays": 1
+            }
+          ],
+          "pred": "m00",
+          "rel": "EA",
+          "earliestOffsetAT": 0
+        },
+        {
+          "id": "t002",
+          "group": "g00",
+          "type": "task",
+          "name": "Grundstück besichtigen und dokumentieren",
+          "owner": "ARC",
+          "category": "arch",
+          "optional": false,
+          "note": "",
+          "durationAT": 1,
+          "minAT": 1,
+          "maxAT": 1,
+          "start": "2027-01-13",
+          "end": "2027-01-13",
+          "status": "Nicht begonnen",
+          "progress": 0,
+          "critical": false,
+          "dependencies": [
+            {
+              "pred": "m00",
+              "rel": "EA",
+              "lagDays": 2
+            }
+          ],
+          "pred": "m00",
+          "rel": "EA",
+          "earliestOffsetAT": 0
+        },
+        {
+          "id": "t003",
+          "group": "g00",
+          "type": "task",
+          "name": "Grundlagen beschaffen: Kataster, Vermessung, Leitungen, Baugrund",
+          "owner": "Projektleitung",
+          "category": "qa",
+          "optional": false,
+          "note": "",
+          "durationAT": 4,
+          "minAT": 3,
+          "maxAT": 5,
+          "start": "2027-01-12",
+          "end": "2027-01-15",
+          "status": "Nicht begonnen",
+          "progress": 0,
+          "critical": false,
+          "dependencies": [
+            {
+              "pred": "m00",
+              "rel": "EA",
+              "lagDays": 1
+            }
+          ],
+          "pred": "m00",
+          "rel": "EA",
+          "earliestOffsetAT": 0
+        },
+        {
+          "id": "t004",
+          "group": "g00",
+          "type": "task",
+          "name": "Baurecht prüfen: Bebauungsplan oder § 34, Satzungen, Abstandsflächen",
+          "owner": "ARC",
+          "category": "arch",
+          "optional": false,
+          "note": "",
+          "durationAT": 4,
+          "minAT": 3,
+          "maxAT": 6,
+          "start": "2027-01-12",
+          "end": "2027-01-15",
+          "status": "Nicht begonnen",
+          "progress": 0,
+          "critical": false,
+          "dependencies": [
+            {
+              "pred": "m00",
+              "rel": "EA",
+              "lagDays": 1
+            }
+          ],
+          "pred": "m00",
+          "rel": "EA",
+          "earliestOffsetAT": 0
+        },
+        {
+          "id": "t005",
+          "group": "g00",
+          "type": "task",
+          "name": "Leistungs- und Untersuchungsbedarf klären, Fachplaner empfehlen",
+          "owner": "Projektleitung",
+          "category": "qa",
+          "optional": false,
+          "note": "",
+          "durationAT": 2,
+          "minAT": 2,
+          "maxAT": 3,
+          "start": "2027-01-13",
+          "end": "2027-01-14",
+          "status": "Nicht begonnen",
+          "progress": 0,
+          "critical": false,
+          "dependencies": [
+            {
+              "pred": "t001",
+              "rel": "AA",
+              "lagDays": 1
+            },
+            {
+              "pred": "t004",
+              "rel": "AA",
+              "lagDays": 1
+            }
+          ],
+          "pred": "t001",
+          "rel": "AA",
+          "earliestOffsetAT": 0
+        },
+        {
+          "id": "m01",
+          "group": "g00",
+          "type": "milestone",
+          "name": "M01 · Aufgabenstellung und Grundlagen mit dem Auftraggeber bestätigt",
+          "owner": "Projektleitung",
+          "category": "ag",
+          "optional": false,
+          "note": "",
+          "durationAT": 0,
+          "start": "2027-01-15",
+          "end": "2027-01-15",
+          "status": "Nicht begonnen",
+          "progress": 0,
+          "critical": false,
+          "dependencies": [
+            {
+              "pred": "t001",
+              "rel": "EA",
+              "lagDays": 0
+            },
+            {
+              "pred": "t002",
+              "rel": "EA",
+              "lagDays": 0
+            },
+            {
+              "pred": "t003",
+              "rel": "EA",
+              "lagDays": 0
+            },
+            {
+              "pred": "t004",
+              "rel": "EA",
+              "lagDays": 0
+            },
+            {
+              "pred": "t005",
+              "rel": "EA",
+              "lagDays": 0
+            }
+          ],
+          "pred": "t001",
+          "rel": "EA",
+          "earliestOffsetAT": 0
+        },
+        {
+          "id": "t006",
+          "group": "g00",
+          "type": "task",
+          "name": "Vermessung: Lage- und Höhenplan",
+          "owner": "Vermesser",
+          "category": "fach",
+          "optional": false,
+          "note": "",
+          "durationAT": 15,
+          "minAT": 10,
+          "maxAT": 20,
+          "start": "2027-01-18",
+          "end": "2027-02-05",
+          "status": "Nicht begonnen",
+          "progress": 0,
+          "critical": false,
+          "dependencies": [
+            {
+              "pred": "t003",
+              "rel": "EA",
+              "lagDays": 1
+            }
+          ],
+          "pred": "t003",
+          "rel": "EA",
+          "earliestOffsetAT": 0
+        },
+        {
+          "id": "t010",
+          "group": "g01",
+          "type": "task",
+          "name": "Leitidee und Entwurfsansatz entwickeln",
+          "owner": "ARC",
+          "category": "arch",
+          "optional": false,
+          "note": "",
+          "durationAT": 5,
+          "minAT": 4,
+          "maxAT": 7,
+          "start": "2027-01-18",
+          "end": "2027-01-22",
+          "status": "Nicht begonnen",
+          "progress": 0,
+          "critical": false,
+          "dependencies": [
+            {
+              "pred": "m01",
+              "rel": "EA",
+              "lagDays": 1
+            }
+          ],
+          "pred": "m01",
+          "rel": "EA",
+          "earliestOffsetAT": 0
+        },
+        {
+          "id": "t011",
+          "group": "g01",
+          "type": "task",
+          "name": "3D-Grundmodell aufbauen: Gelände, Nachbarn, Volumen",
+          "owner": "ARC",
+          "category": "arch",
+          "optional": false,
+          "note": "",
+          "durationAT": 4,
+          "minAT": 3,
+          "maxAT": 5,
+          "start": "2027-01-18",
+          "end": "2027-01-21",
+          "status": "Nicht begonnen",
+          "progress": 0,
+          "critical": false,
+          "dependencies": [
+            {
+              "pred": "m01",
+              "rel": "EA",
+              "lagDays": 1
+            }
+          ],
+          "pred": "m01",
+          "rel": "EA",
+          "earliestOffsetAT": 0
+        },
+        {
+          "id": "t012",
+          "group": "g01",
+          "type": "task",
+          "name": "Varianten nach gleichen Anforderungen untersuchen",
+          "owner": "ARC",
+          "category": "arch",
+          "optional": false,
+          "note": "",
+          "durationAT": 7,
+          "minAT": 5,
+          "maxAT": 12,
+          "start": "2027-01-20",
+          "end": "2027-01-28",
+          "status": "Nicht begonnen",
+          "progress": 0,
+          "critical": false,
+          "dependencies": [
+            {
+              "pred": "t010",
+              "rel": "AA",
+              "lagDays": 2
+            },
+            {
+              "pred": "t011",
+              "rel": "AA",
+              "lagDays": 2
+            }
+          ],
+          "pred": "t010",
+          "rel": "AA",
+          "earliestOffsetAT": 0
+        },
+        {
+          "id": "t013",
+          "group": "g01",
+          "type": "task",
+          "name": "Varianten bewerten: Baurecht, Flächen, Kostenrahmen, Sonne, Aussicht",
+          "owner": "ARC + Projektleitung",
+          "category": "qa",
+          "optional": false,
+          "note": "",
+          "durationAT": 2,
+          "minAT": 1,
+          "maxAT": 3,
+          "start": "2027-01-29",
+          "end": "2027-02-01",
+          "status": "Nicht begonnen",
+          "progress": 0,
+          "critical": false,
+          "dependencies": [
+            {
+              "pred": "t012",
+              "rel": "EA",
+              "lagDays": 1
+            }
+          ],
+          "pred": "t012",
+          "rel": "EA",
+          "earliestOffsetAT": 0
+        },
+        {
+          "id": "t014",
+          "group": "g01",
+          "type": "task",
+          "name": "Genehmigungsfähigkeit mit Gemeinde und Bauaufsicht vorklären",
+          "owner": "Projektleitung",
+          "category": "qa",
+          "optional": false,
+          "note": "",
+          "durationAT": 8,
+          "minAT": 6,
+          "maxAT": 15,
+          "start": "2027-01-25",
+          "end": "2027-02-03",
+          "status": "Nicht begonnen",
+          "progress": 0,
+          "critical": false,
+          "dependencies": [
+            {
+              "pred": "t012",
+              "rel": "AA",
+              "lagDays": 3
+            }
+          ],
+          "pred": "t012",
+          "rel": "AA",
+          "earliestOffsetAT": 0
+        },
+        {
+          "id": "m02",
+          "group": "g01",
+          "type": "milestone",
+          "name": "M02 · Konzept für die Zwischenpräsentation intern freigegeben",
+          "owner": "Projektleitung + Büroleitung",
+          "category": "qa",
+          "optional": false,
+          "note": "",
+          "durationAT": 0,
+          "start": "2027-02-01",
+          "end": "2027-02-01",
+          "status": "Nicht begonnen",
+          "progress": 0,
+          "critical": false,
+          "dependencies": [
+            {
+              "pred": "t013",
+              "rel": "EA",
+              "lagDays": 0
+            }
+          ],
+          "pred": "t013",
+          "rel": "EA",
+          "earliestOffsetAT": 0
+        },
+        {
+          "id": "t020",
+          "group": "g02",
+          "type": "task",
+          "name": "Unterlagen der Zwischenpräsentation ausarbeiten",
+          "owner": "ARC",
+          "category": "arch",
+          "optional": false,
+          "note": "",
+          "durationAT": 4,
+          "minAT": 3,
+          "maxAT": 5,
+          "start": "2027-02-02",
+          "end": "2027-02-05",
+          "status": "Nicht begonnen",
+          "progress": 0,
+          "critical": false,
+          "dependencies": [
+            {
+              "pred": "m02",
+              "rel": "EA",
+              "lagDays": 1
+            }
+          ],
+          "pred": "m02",
+          "rel": "EA",
+          "earliestOffsetAT": 0
+        },
+        {
+          "id": "m03",
+          "group": "g02",
+          "type": "milestone",
+          "name": "M03 · Zwischenpräsentation beim Auftraggeber",
+          "owner": "Projektleitung",
+          "category": "ag",
+          "optional": false,
+          "note": "",
+          "durationAT": 0,
+          "start": "2027-02-08",
+          "end": "2027-02-08",
+          "status": "Nicht begonnen",
+          "progress": 0,
+          "critical": false,
+          "dependencies": [
+            {
+              "pred": "t020",
+              "rel": "EA",
+              "lagDays": 1
+            }
+          ],
+          "pred": "t020",
+          "rel": "EA",
+          "earliestOffsetAT": 0
+        },
+        {
+          "id": "t021",
+          "group": "g02",
+          "type": "task",
+          "name": "Auftraggeber prüft die Varianten und wählt die Richtung",
+          "owner": "Auftraggeber",
+          "category": "ag",
+          "optional": false,
+          "note": "",
+          "durationAT": 5,
+          "minAT": 3,
+          "maxAT": 7,
+          "start": "2027-02-09",
+          "end": "2027-02-15",
+          "status": "Nicht begonnen",
+          "progress": 0,
+          "critical": false,
+          "dependencies": [
+            {
+              "pred": "m03",
+              "rel": "EA",
+              "lagDays": 1
+            }
+          ],
+          "pred": "m03",
+          "rel": "EA",
+          "earliestOffsetAT": 0
+        },
+        {
+          "id": "m04",
+          "group": "g02",
+          "type": "milestone",
+          "name": "M04 · Richtung vom Auftraggeber gewählt",
+          "owner": "Auftraggeber",
+          "category": "ag",
+          "optional": false,
+          "note": "",
+          "durationAT": 0,
+          "start": "2027-02-15",
+          "end": "2027-02-15",
+          "status": "Nicht begonnen",
+          "progress": 0,
+          "critical": false,
+          "dependencies": [
+            {
+              "pred": "t021",
+              "rel": "EA",
+              "lagDays": 0
+            }
+          ],
+          "pred": "t021",
+          "rel": "EA",
+          "earliestOffsetAT": 0
+        },
+        {
+          "id": "t030",
+          "group": "g03",
+          "type": "task",
+          "name": "Grundrisse, Schnitte und Ansichten 1:100 ausarbeiten",
+          "owner": "ARC",
+          "category": "arch",
+          "optional": false,
+          "note": "",
+          "durationAT": 9,
+          "minAT": 7,
+          "maxAT": 16,
+          "start": "2027-02-11",
+          "end": "2027-02-23",
+          "status": "Nicht begonnen",
+          "progress": 0,
+          "critical": false,
+          "dependencies": [
+            {
+              "pred": "t021",
+              "rel": "AA",
+              "lagDays": 2
+            },
+            {
+              "pred": "m04",
+              "rel": "EE",
+              "lagDays": 4
+            }
+          ],
+          "pred": "t021",
+          "rel": "AA",
+          "earliestOffsetAT": 0
+        },
+        {
+          "id": "t031",
+          "group": "g03",
+          "type": "task",
+          "name": "Lageplan 1:200 und 1:500 mit Grobkonzept der Freiflächen",
+          "owner": "ARC",
+          "category": "arch",
+          "optional": false,
+          "note": "",
+          "durationAT": 5,
+          "minAT": 4,
+          "maxAT": 8,
+          "start": "2027-02-15",
+          "end": "2027-02-19",
+          "status": "Nicht begonnen",
+          "progress": 0,
+          "critical": false,
+          "dependencies": [
+            {
+              "pred": "t030",
+              "rel": "AA",
+              "lagDays": 2
+            },
+            {
+              "pred": "t006",
+              "rel": "EE",
+              "lagDays": 2
+            }
+          ],
+          "pred": "t030",
+          "rel": "AA",
+          "earliestOffsetAT": 0
+        },
+        {
+          "id": "t032",
+          "group": "g03",
+          "type": "task",
+          "name": "Haustechnische Grundberatung und Tragkonzept abstimmen",
+          "owner": "ARC + Fachplaner",
+          "category": "fach",
+          "optional": false,
+          "note": "",
+          "durationAT": 5,
+          "minAT": 3,
+          "maxAT": 8,
+          "start": "2027-02-15",
+          "end": "2027-02-19",
+          "status": "Nicht begonnen",
+          "progress": 0,
+          "critical": false,
+          "dependencies": [
+            {
+              "pred": "t030",
+              "rel": "AA",
+              "lagDays": 2
+            }
+          ],
+          "pred": "t030",
+          "rel": "AA",
+          "earliestOffsetAT": 0
+        },
+        {
+          "id": "t033",
+          "group": "g03",
+          "type": "task",
+          "name": "Flächenbilanz und Baurechtswerte nachweisen",
+          "owner": "ARC",
+          "category": "arch",
+          "optional": false,
+          "note": "",
+          "durationAT": 2,
+          "minAT": 2,
+          "maxAT": 3,
+          "start": "2027-02-22",
+          "end": "2027-02-23",
+          "status": "Nicht begonnen",
+          "progress": 0,
+          "critical": false,
+          "dependencies": [
+            {
+              "pred": "t030",
+              "rel": "EE",
+              "lagDays": 0
+            },
+            {
+              "pred": "t031",
+              "rel": "EE",
+              "lagDays": 0
+            }
+          ],
+          "pred": "t030",
+          "rel": "EE",
+          "earliestOffsetAT": 0
+        },
+        {
+          "id": "m05",
+          "group": "g03",
+          "type": "milestone",
+          "name": "M05 · Planstand Vorentwurf geschlossen",
+          "owner": "Projektleitung",
+          "category": "qa",
+          "optional": false,
+          "note": "",
+          "durationAT": 0,
+          "start": "2027-02-23",
+          "end": "2027-02-23",
+          "status": "Nicht begonnen",
+          "progress": 0,
+          "critical": false,
+          "dependencies": [
+            {
+              "pred": "t030",
+              "rel": "EA",
+              "lagDays": 0
+            },
+            {
+              "pred": "t031",
+              "rel": "EA",
+              "lagDays": 0
+            },
+            {
+              "pred": "t032",
+              "rel": "EA",
+              "lagDays": 0
+            },
+            {
+              "pred": "t033",
+              "rel": "EA",
+              "lagDays": 0
+            },
+            {
+              "pred": "t014",
+              "rel": "EA",
+              "lagDays": 0
+            }
+          ],
+          "pred": "t030",
+          "rel": "EA",
+          "earliestOffsetAT": 0
+        },
+        {
+          "id": "t040",
+          "group": "g04",
+          "type": "task",
+          "name": "Kostenschätzung nach DIN 276 und Vergleich mit dem Budget",
+          "owner": "ARC + Projektleitung",
+          "category": "cost",
+          "optional": false,
+          "note": "",
+          "durationAT": 4,
+          "minAT": 3,
+          "maxAT": 6,
+          "start": "2027-02-24",
+          "end": "2027-03-01",
+          "status": "Nicht begonnen",
+          "progress": 0,
+          "critical": false,
+          "dependencies": [
+            {
+              "pred": "m05",
+              "rel": "EA",
+              "lagDays": 1
+            }
+          ],
+          "pred": "m05",
+          "rel": "EA",
+          "earliestOffsetAT": 0
+        },
+        {
+          "id": "t041",
+          "group": "g04",
+          "type": "task",
+          "name": "Überschlägige Baubeschreibung",
+          "owner": "ARC",
+          "category": "arch",
+          "optional": false,
+          "note": "",
+          "durationAT": 3,
+          "minAT": 2,
+          "maxAT": 4,
+          "start": "2027-02-24",
+          "end": "2027-02-26",
+          "status": "Nicht begonnen",
+          "progress": 0,
+          "critical": false,
+          "dependencies": [
+            {
+              "pred": "m05",
+              "rel": "EA",
+              "lagDays": 1
+            }
+          ],
+          "pred": "m05",
+          "rel": "EA",
+          "earliestOffsetAT": 0
+        },
+        {
+          "id": "t042",
+          "group": "g04",
+          "type": "task",
+          "name": "Terminrahmen für Planung und Bau",
+          "owner": "Projektleitung",
+          "category": "qa",
+          "optional": false,
+          "note": "",
+          "durationAT": 2,
+          "minAT": 1,
+          "maxAT": 3,
+          "start": "2027-02-24",
+          "end": "2027-02-25",
+          "status": "Nicht begonnen",
+          "progress": 0,
+          "critical": false,
+          "dependencies": [
+            {
+              "pred": "m05",
+              "rel": "EA",
+              "lagDays": 1
+            }
+          ],
+          "pred": "m05",
+          "rel": "EA",
+          "earliestOffsetAT": 0
+        },
+        {
+          "id": "t043",
+          "group": "g04",
+          "type": "task",
+          "name": "Renderings und Modellbilder",
+          "owner": "ARC",
+          "category": "arch",
+          "optional": false,
+          "note": "",
+          "durationAT": 5,
+          "minAT": 4,
+          "maxAT": 8,
+          "start": "2027-02-24",
+          "end": "2027-03-02",
+          "status": "Nicht begonnen",
+          "progress": 0,
+          "critical": false,
+          "dependencies": [
+            {
+              "pred": "m05",
+              "rel": "EA",
+              "lagDays": 1
+            }
+          ],
+          "pred": "m05",
+          "rel": "EA",
+          "earliestOffsetAT": 0
+        },
+        {
+          "id": "t044",
+          "group": "g04",
+          "type": "task",
+          "name": "Arbeitsmodell 1:100 (wenn vereinbart)",
+          "owner": "ARC",
+          "category": "arch",
+          "optional": true,
+          "note": "",
+          "durationAT": 5,
+          "minAT": 4,
+          "maxAT": 8,
+          "planningCondition": "arbeitsmodell",
+          "start": "2027-02-24",
+          "end": "2027-03-02",
+          "status": "Nicht begonnen",
+          "progress": 0,
+          "critical": false,
+          "dependencies": [
+            {
+              "pred": "m05",
+              "rel": "EA",
+              "lagDays": 1
+            }
+          ],
+          "pred": "m05",
+          "rel": "EA",
+          "earliestOffsetAT": 0
+        },
+        {
+          "id": "t050",
+          "group": "g05",
+          "type": "task",
+          "name": "Vorplanung intern prüfen",
+          "owner": "Projektleitung",
+          "category": "qa",
+          "optional": false,
+          "note": "",
+          "durationAT": 2,
+          "minAT": 1,
+          "maxAT": 3,
+          "start": "2027-03-01",
+          "end": "2027-03-02",
+          "status": "Nicht begonnen",
+          "progress": 0,
+          "critical": false,
+          "dependencies": [
+            {
+              "pred": "t040",
+              "rel": "EE",
+              "lagDays": 1
+            },
+            {
+              "pred": "t041",
+              "rel": "EE",
+              "lagDays": 1
+            },
+            {
+              "pred": "t042",
+              "rel": "EE",
+              "lagDays": 1
+            },
+            {
+              "pred": "t043",
+              "rel": "EE",
+              "lagDays": 0
+            }
+          ],
+          "pred": "t040",
+          "rel": "EE",
+          "earliestOffsetAT": 0
+        },
+        {
+          "id": "t051",
+          "group": "g05",
+          "type": "task",
+          "name": "Planmappe und Präsentation zusammenstellen",
+          "owner": "ARC",
+          "category": "arch",
+          "optional": false,
+          "note": "",
+          "durationAT": 2,
+          "minAT": 2,
+          "maxAT": 3,
+          "start": "2027-03-02",
+          "end": "2027-03-03",
+          "status": "Nicht begonnen",
+          "progress": 0,
+          "critical": false,
+          "dependencies": [
+            {
+              "pred": "t050",
+              "rel": "EE",
+              "lagDays": 1
+            },
+            {
+              "pred": "t044",
+              "rel": "EE",
+              "lagDays": 1
+            }
+          ],
+          "pred": "t050",
+          "rel": "EE",
+          "earliestOffsetAT": 0
+        },
+        {
+          "id": "m06",
+          "group": "g05",
+          "type": "milestone",
+          "name": "M06 · Schlusspräsentation und Übergabe der Planunterlagen",
+          "owner": "Projektleitung",
+          "category": "ag",
+          "optional": false,
+          "note": "",
+          "durationAT": 0,
+          "start": "2027-03-04",
+          "end": "2027-03-04",
+          "status": "Nicht begonnen",
+          "progress": 0,
+          "critical": false,
+          "dependencies": [
+            {
+              "pred": "t051",
+              "rel": "EA",
+              "lagDays": 1
+            }
+          ],
+          "pred": "t051",
+          "rel": "EA",
+          "earliestOffsetAT": 0
+        },
+        {
+          "id": "t052",
+          "group": "g05",
+          "type": "task",
+          "name": "Auftraggeber prüft Vorplanung und Kostenschätzung",
+          "owner": "Auftraggeber",
+          "category": "ag",
+          "optional": false,
+          "note": "",
+          "durationAT": 5,
+          "minAT": 5,
+          "maxAT": 10,
+          "start": "2027-03-05",
+          "end": "2027-03-11",
+          "status": "Nicht begonnen",
+          "progress": 0,
+          "critical": false,
+          "dependencies": [
+            {
+              "pred": "m06",
+              "rel": "EA",
+              "lagDays": 1
+            }
+          ],
+          "pred": "m06",
+          "rel": "EA",
+          "earliestOffsetAT": 0
+        },
+        {
+          "id": "t053",
+          "group": "g05",
+          "type": "task",
+          "name": "Rückmeldung auswerten, Übergang in die Entwurfsplanung vorbereiten",
+          "owner": "Projektleitung",
+          "category": "qa",
+          "optional": false,
+          "note": "",
+          "durationAT": 3,
+          "minAT": 2,
+          "maxAT": 4,
+          "start": "2027-03-09",
+          "end": "2027-03-11",
+          "status": "Nicht begonnen",
+          "progress": 0,
+          "critical": false,
+          "dependencies": [
+            {
+              "pred": "m06",
+              "rel": "EA",
+              "lagDays": 3
+            },
+            {
+              "pred": "t052",
+              "rel": "EE",
+              "lagDays": 0
+            }
+          ],
+          "pred": "m06",
+          "rel": "EA",
+          "earliestOffsetAT": 0
+        },
+        {
+          "id": "m07",
+          "group": "g05",
+          "type": "milestone",
+          "name": "M07 · Vorplanung freigegeben",
+          "owner": "Auftraggeber",
+          "category": "ag",
+          "optional": false,
+          "note": "",
+          "durationAT": 0,
+          "start": "2027-03-11",
+          "end": "2027-03-11",
+          "status": "Nicht begonnen",
+          "progress": 0,
+          "critical": false,
+          "dependencies": [
+            {
+              "pred": "t052",
+              "rel": "EA",
+              "lagDays": 0
+            },
+            {
+              "pred": "t053",
+              "rel": "EA",
+              "lagDays": 0
+            }
+          ],
+          "pred": "t052",
+          "rel": "EA",
+          "earliestOffsetAT": 0
+        }
+      ]
+    }
+  },
+  {
     "phase": "LPH3",
     "title": "Muster-Terminplan LPH 3",
     "description": "LPH 3 Referenzterminplan mit 10 PSP-Gruppen, 61 Vorgängen und Meilensteinen und expliziten Mehrfachabhängigkeiten; mit Auftraggeberprüfungen, Fachplanerbeauftragung, Bauphysik mit Bauteilkatalog, Vorbereitung und Übergabe der Bemusterungsunterlagen, Kosten- und Schlussfreigaben.",
