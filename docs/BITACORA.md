@@ -28,7 +28,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Quedó pendiente o sin probar: das neue Lesen an einem echten Bebauungsplan im Betrieb.
 - Riesgos o decisiones que necesitan a Gari: ninguno.
 - Nachtrag: #397 (eine Karte für den Muster-Planner) ist seit 14:59 in main, #398 (Hochladen) seit 15:19; beide sind veröffentlicht, #398 mit der Datei im Betrieb verglichen.
-- PR: (siehe Merge)
+- PR: #399
 
 ---
 
