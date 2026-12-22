@@ -71,6 +71,13 @@ entrypoint = "./functions/office-muster-abgleich/index.ts"
 verify_jwt = false
 entrypoint = "./functions/office-wissen-pflege/index.ts"
 
+# Projekt-Check (22.12.2026): questions, deadlines and findings of each project; answers open questions from documents and
+# the project knowledge with a literal quote. Called by the database cron with its own secret in the body
+# (office_projekt_check in isabella_runtime_secrets); anything else gets 401.
+[functions.office-projekt-check]
+verify_jwt = false
+entrypoint = "./functions/office-projekt-check/index.ts"
+
 # Romy's notifications to the iPhone (APNs, encrypted per device). Called every minute by the database cron
 # with its own secret in the body, only when a notification is due; anything else gets 401.
 [functions.office-push]

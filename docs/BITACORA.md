@@ -17,6 +17,23 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-22 · «Braucht Sie»: drei Fragen, die sich auch selbst beantworten; Terminplan festlegen; Erkenntnisse für die Muster · Claude
+- Qué cambió y por qué: Edgar Martínez, 22.12.2026, 11:22: die Fragen gehören in «Braucht Sie» jedes Projekts und sollen sich aus Unterlagen und Wissen selbst beantworten («las secciones tienen que hablar entre ellas»); Hinweise folgen dem Terminplan («la siguiente semana tienes esta entrega …»); Funde wie neun Monate beim Versorger gehen als Hinweis an die Projekte und in einen Abschnitt bei den Mustern, den er einzeln entscheidet; ein Terminplan bleibt nach der Freigabe fest.
+  - **«Braucht Sie» im Panorama** (vorher «Für dich»): höchstens drei Karten nach Gewicht, aus festen Regeln ohne KI; Antworten in Sekunden, mit Wirkung: Ist-Termin in den Terminplan, Aufgabe aus «Noch niemand», Freitext ins Projektwissen, «Später», «Nicht nötig», Rückgängig. Überfällige Aufgaben stehen in einer Zeile. Nie eine Aussage über eine Person.
+  - **Antworten aus Dokumenten und Wissen:** die neue Funktion `office-projekt-check` läuft nachts und tagsüber, sobald neue Unterlagen gelesen sind. Nur eine Antwort mit wörtlichem Zitat zählt; Angaben werden «belegt» mit Fundstelle; «Stimmt nicht» öffnet die Frage wieder.
+  - **Dauern zwischen Projekten:** weicht eine genannte Dauer um mehr als ein Drittel vom Muster ab, entsteht eine Erkenntnis beim Muster, eine Frage in den Projekten, die den Vorgang noch vor sich haben, und ein Hinweis, den der Assistent im Chat kennt. Muster und Terminpläne ändern sich nie von selbst.
+  - **Terminplan festlegen** (LPH 1 bis 5): Vorschlag, Fassung mit Basisplan, danach Termine nur mit neuer Fassung und Grund; «Verwerfen» bringt die festgelegten Termine zurück.
+  - **Angaben zum Projekt** im Panorama; auf dem Schreibtisch je geleitetem Projekt die wichtigste Frage; der Assistent liest beim Terminplan Angaben, offene Fragen und Leitidee mit.
+- Archivos: `projekt-check-kern.js`, `terminplan-festlegen.js`, `app/braucht-sie.js`, `app/braucht-sie.css`, `app/muster-erkenntnisse.js`, `supabase/functions/office-projekt-check/`, `supabase/functions/_office/projekt-check.mjs` (alle neu), `app/work.js`, `app/planner-bibliothek-dialog.js`, `app/bandeja.js`, `app/ahora.js`, `app/office-projects.js`, `app/shell.js`, `terminplan.html`, `supabase/functions/office-abgleich/index.ts`, `supabase/functions/office-push/core.mjs`, `supabase/functions/_office/werkzeug-lesen.mjs`, `supabase/config.toml`, `docs/BRAUCHT-SIE.md`, `docs/TERMINPLAN-FESTLEGEN.md` (neu, im Assistenten), Tests.
+- Base de datos: migración `20261222160000_office_projekt_check_zeitplan.sql` (Geheimnis des Laufs, Mitteilung an die Projektleitung, zwei Zeitpläne; keine Tabelle, keine Zeile eines Projekts) — aplicada en Supabase: beim Schreiben dieses Eintrags noch nicht.
+- Deploy de funciones: nach dem Merge zuerst `office-projekt-check`, `office-abgleich`, `office-push`, `office-werkzeug-lesen`, dann die Migration; beim Schreiben noch nicht.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (neu `tests/office-projekt-check.test.mjs`, 16 Fälle); Browser `office-braucht-sie` (7) und `office-terminplan-festlegen` (2) mit erfundenen Projekten, dazu 16 vorhandene Browser-Dateien; im CI derselbe Lauf gegen das echte Schema (`tests/local/office-projekt-check.local.mjs`). Nur lesend mit Kopien der drei echten Terminpläne gerechnet: je Projekt ein bis drei Fragen, die passen.
+- Quedó pendiente o sin probar: der erste Lauf mit echten Unterlagen (zuerst mit `{probe:true}`); Kosten gegen Vorgabe rechnet erst mit, wenn die Summe der Kostenberechnung dazukommt.
+- Riesgos o decisiones que necesitan a Gari: die laufenden Terminpläne stehen als «Vorschlag», bis jemand sie festlegt.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-22 · Projektbeginn: ein neues Projekt beginnt vollständig; Angaben zum Projekt · Claude
 - Qué cambió y por qué: Edgar Martínez, 22.12.2026, 11:22: ein Projekt soll vollständig beginnen, fast alles zuerst angenommen («hagámoslo así»); die Fragen lassen sich später beantworten und ändern und sind im Projekt zu finden; aus einer Antwort folgt die nächste (privat: der Bauherr entscheidet); Kostenvorgabe mit netto oder brutto; Unterlagen gleich hochladen, das Office sortiert sie; Beispiele in Grau bei «Was muss dieses Haus können?».
   - **Neue Seite `projektbeginn.html`:** elf Fragen und die Unterlagen auf einer Seite, daneben live die Meilensteine mit Datum, Karten, Planliste, Ordner und offene Fragen. Es genügen Nummer, Name und Leistungsphase.

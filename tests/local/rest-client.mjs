@@ -9,11 +9,11 @@ export function umgebung() {
     .map(l => /^([A-Z0-9_]+)=("?)(.*)\2$/.exec(l.trim())).filter(Boolean).map(m => [m[1], m[3]]));
   const url = env.API_URL || '', apikey = env.ANON_KEY || env.PUBLISHABLE_KEY || '';
   if (!/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(url) || !apikey) { console.error('Lokale Supabase nicht gefunden.'); process.exit(1); }
-  return { url, apikey, secret: env.JWT_SECRET || 'super-secret-jwt-token-with-at-least-32-characters-long' };
+  return { url, apikey, dienst: env.SERVICE_ROLE_KEY || '', secret: env.JWT_SECRET || 'super-secret-jwt-token-with-at-least-32-characters-long' };
 }
 const b64 = x => Buffer.from(typeof x === 'string' ? x : JSON.stringify(x)).toString('base64url');
 export function token({ secret }, sub) {
-  const jetzt = Math.floor(Date.now() / 1000), kopf = b64({ alg: 'HS256', typ: 'JWT' }), inhalt = b64({ sub, role: 'authenticated', aud: 'authenticated', iat: jetzt, exp: jetzt + 3600 });
+  const jetzt = Math.floor(Date.now() / 1000), kopf = b64({ alg: 'HS256', typ: 'JWT' }), inhalt = b64(sub === 'dienst' ? { role: 'service_role', iat: jetzt, exp: jetzt + 3600 } : { sub, role: 'authenticated', aud: 'authenticated', iat: jetzt, exp: jetzt + 3600 });
   return kopf + '.' + inhalt + '.' + createHmac('sha256', secret).update(kopf + '.' + inhalt).digest('base64url');
 }
 export function sitzung(env, sub) {
@@ -28,7 +28,7 @@ export function sitzung(env, sub) {
     from(table) {
       const st = { op: 'GET', p: [], sel: null, ein: '', body: undefined, head: false }, q = {};
       q.select = (c, o) => { st.sel = String(c || '*').replace(/\s+/g, ''); if (o?.head) st.head = true; return q; };
-      q.insert = v => { st.op = 'POST'; st.body = v; return q; }; q.update = v => { st.op = 'PATCH'; st.body = v; return q; }; q.delete = () => { st.op = 'DELETE'; return q; };
+      q.insert = v => { st.op = 'POST'; st.body = v; return q; }; q.upsert = (v, o = {}) => { st.op = 'POST'; st.body = v; st.up = o; if (o.onConflict) st.p.push(['on_conflict', o.onConflict]); return q; }; q.or = t => { st.p.push(['or', '(' + t + ')']); return q; }; q.update = v => { st.op = 'PATCH'; st.body = v; return q; }; q.delete = () => { st.op = 'DELETE'; return q; };
       for (const k of ['eq', 'neq', 'gt', 'gte', 'lt', 'lte']) q[k] = (c, v) => { st.p.push([c, k + '.' + wert(v)]); return q; };
       q.is = (c, v) => { st.p.push([c, 'is.' + wert(v)]); return q; }; q.not = (c, o, v) => { st.p.push([c, 'not.' + o + '.' + wert(v)]); return q; };
       q.in = (c, l) => { st.p.push([c, 'in.(' + l.map(x => '"' + String(x).replace(/["\\]/g, '\\$&') + '"').join(',') + ')']); return q; };
@@ -38,7 +38,7 @@ export function sitzung(env, sub) {
         const u = new URLSearchParams(); if (st.sel) u.set('select', st.sel); else if (st.op === 'GET') u.set('select', '*');
         for (const [c, v] of st.p) u.append(c, v);
         const r = await rufe('/rest/v1/' + table + '?' + u, { method: st.op, ...(st.body === undefined ? {} : { body: JSON.stringify(st.body) }),
-          headers: { ...(st.body === undefined ? {} : { 'Content-Type': 'application/json' }), Prefer: [st.op === 'GET' ? '' : st.sel ? 'return=representation' : 'return=minimal', st.head ? 'count=exact' : ''].filter(Boolean).join(',') } });
+          headers: { ...(st.body === undefined ? {} : { 'Content-Type': 'application/json' }), Prefer: [st.up ? 'resolution=' + (st.up.ignoreDuplicates ? 'ignore' : 'merge') + '-duplicates' : '', st.op === 'GET' ? '' : st.sel ? 'return=representation' : 'return=minimal', st.head ? 'count=exact' : ''].filter(Boolean).join(',') } });
         if (r.error) { r.error.message = table + ': ' + String(r.error.message).slice(0, 300); return r; }
         if (st.head) return { data: null, error: null, count: r.count };
         if (st.ein) { const l = [].concat(r.data ?? []); return st.ein === 'genau' && l.length !== 1 ? { data: null, error: { code: 'PGRST116', message: table + ': ' + l.length + ' Zeilen' } } : { data: l[0] ?? null, error: null }; }

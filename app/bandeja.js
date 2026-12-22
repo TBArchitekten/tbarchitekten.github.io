@@ -11,7 +11,9 @@
    Absender und Projekt; beantwortet wird direkt auf der Karte. Sie zählen mit.
    Für die Entscheidungsliste (07.12.2026, Gari: «y en «Braucht Sie» de la Projektleitung»): was die KI aus dem
    Projektwissen in der Entscheidungsliste vorschlägt (Herkunft «Projektwissen», offen), in den Projekten, die diese
-   Person leitet (oder allen als Admin). Angesehen und übernommen wird in der Liste; verworfen auch hier. */
+   Person leitet (oder allen als Admin). Angesehen und übernommen wird in der Liste; verworfen auch hier.
+   Fragen des Projekts (22.12.2026): je Projekt, das diese Person leitet, die eine, die am meisten wiegt (office_projekt_fragen,
+   aus dem nächtlichen Projekt-Check); beantwortet wird im Panorama des Projekts, wo auch der Rest steht. */
 (()=>{
 'use strict';
 const $$=s=>[...document.querySelectorAll(s)];
@@ -42,6 +44,13 @@ async function holenListenvorschlaege(sb){
     title:String(v.daten?.thema||v.daten?.frage||'Entscheidung'),daten:v.daten||{},fundstelle:v.fundstelle||'',begruendung:v.begruendung||'',
     created_at:v.created_at})).filter(v=>v.project_id);
 }
+// Je geleitetem Projekt die Frage mit dem größten Gewicht. Fehlt die Tabelle noch, bleibt es leer.
+async function holenProjektfragen(sb,uid,projekte){
+  const ids=[...projekte.values()].filter(p=>p.projektleiter_id===uid&&p.status!=='archiviert').map(p=>p.id);if(!ids.length)return [];
+  const {data,error}=await sb.from('office_projekt_fragen').select('id,project_id,titel,text,warum,gewicht,faellig,created_at').in('project_id',ids).eq('status','offen').gte('gewicht',75).order('gewicht',{ascending:false}).limit(60);
+  if(error||!data?.length)return [];
+  const je=new Set();return data.filter(f=>!je.has(f.project_id)&&je.add(f.project_id)).slice(0,4).map(f=>({...f,art:'projektfrage',title:f.titel}));
+}
 // Offene Anfragen an diese Person, die älteste zuerst; mit Namen und Projekt. Fehlt die Tabelle noch, bleibt es leer.
 async function holenAnfragen(sb,uid){
   const {data,error}=await sb.from('office_anfragen').select(ANFRAGE).eq('an',uid).eq('status','offen').order('created_at',{ascending:true}).limit(50);
@@ -59,13 +68,14 @@ async function holen(){
   const [mem,proj,mitglied,listen]=await Promise.all([
     sb.from('minds_work_memory').select(SELECT).eq('status','proposed')
       .in('memory_type',['deadline','decision','commitment','open_question']).order('created_at',{ascending:false}).limit(200),
-    sb.from('office_projects').select('id,number,name,projektleiter_id'),
+    sb.from('office_projects').select('id,number,name,projektleiter_id,status'),
     sb.from('office_members').select('role').eq('user_id',uid).maybeSingle(),
     holenListenvorschlaege(sb).catch(()=>[])
   ]);
   if(mem.error)throw mem.error;
   const admin=mitglied.data?.role==='admin',projekte=new Map((proj.data||[]).map(p=>[p.id,p]));
-  return offen(mem.data,listen).filter(r=>{const p=projekte.get(r.project_id);return !!p&&(admin||p.projektleiter_id===uid)})
+  const fragen=await holenProjektfragen(sb,uid,projekte).catch(()=>[]);
+  return [...fragen,...offen(mem.data,listen).filter(r=>{const p=projekte.get(r.project_id);return !!p&&(admin||p.projektleiter_id===uid)})]
     .map(r=>({...r,projekt:projekte.get(r.project_id)}));
 }
 function publish(n){
@@ -100,12 +110,21 @@ async function listenvorschlagVerwerfen(id){
   if(error||!data?.length)return {ok:false,message:'Das konnte nicht gespeichert werden.'};
   return {ok:true,message:'Vorschlag verworfen.'};
 }
+// Eine Frage des Projekts um eine Woche aufschieben; beantwortet wird sie im Panorama.
+async function projektfrageSpaeter(id){
+  const sb=window.MINDS_SUPABASE;if(!sb)return {ok:false,message:'Gerade keine Verbindung.'};
+  const x=new Date();x.setDate(x.getDate()+7);const bis=[x.getFullYear(),String(x.getMonth()+1).padStart(2,'0'),String(x.getDate()).padStart(2,'0')].join('-');
+  const {data,error}=await sb.from('office_projekt_fragen').update({status:'spaeter',spaeter_bis:bis}).eq('id',id).eq('status','offen').select('id');
+  if(error||!data?.length)return {ok:false,message:'Das konnte nicht gespeichert werden.'};
+  return {ok:true,message:'Kommt am '+bis.split('-').reverse().join('.')+' wieder.'};
+}
 window.MINDS_BANDEJA={
   load,
   items:()=>eintraege||[],
   anfragen:()=>anfragen,
   anfrageAntworten,
   listenvorschlagVerwerfen,
+  projektfrageSpaeter,
   error:()=>fehler,
   refreshCount:(force=false)=>load(force).then(()=>count),
   lastCount:()=>count,

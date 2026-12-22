@@ -211,6 +211,7 @@ document.body.innerHTML = `
         <div id="officePlansStatus" class="office-projects-status" role="status" aria-live="polite"></div>
         <h2 class="office-plan-library-heading">Muster · nur Ansicht</h2>
         <div id="officePlansTemplates" class="office-projects-list"></div>
+        <section id="officeMusterErkenntnisse" class="erk" aria-label="Erkenntnisse aus den Projekten" hidden></section>
         <h2 class="office-plan-library-heading">Projektterminpläne</h2>
         <div id="officePlansInstances" class="office-projects-list"></div>
       </div>

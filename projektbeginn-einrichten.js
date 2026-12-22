@@ -166,7 +166,7 @@ async function einrichten({sb,ich,projekt,leitung=null,team=[],angaben,vorlagen,
   });
   await schritt('fragen','Offene Fragen',async()=>{
     const da=new Set((ok(await sb.from('office_projekt_fragen').select('schluessel').eq('project_id',p.id))||[]).map(x=>x.schluessel));
-    const alle=[...(plan?[{schluessel:'beginn:terminplan',art:'frage',titel:'Terminplan prüfen und festlegen',text:'Der Terminplan steht als Vorschlag. Passt er, stimmt die Projektleitung ihn mit den Fachplanern ab und legt ihn fest; danach bleibt er.',warum:'Alle Karten, Fristen und Hinweise folgen dem Terminplan.',gewicht:98,bezug:{terminplan:plan.id}}]:[]),...A.fragenZeilen(angaben)];
+    const alle=[...(plan?[{schluessel:'beginn:terminplan:'+plan.id,art:'frage',titel:'Terminplan '+PHASE_NAME[phase]+' prüfen und festlegen',text:'Der Terminplan steht als Vorschlag. Passt er, stimmt die Projektleitung ihn mit den Fachplanern ab und legt ihn fest; danach bleibt er.',warum:'Alle Karten, Fristen und Hinweise folgen dem Terminplan.',gewicht:98,bezug:{terminplan:plan.id}}]:[]),...A.fragenZeilen(angaben)];
     const neu=alle.filter(f=>!da.has(f.schluessel));
     if(neu.length)ok(await sb.from('office_projekt_fragen').insert(neu.map(f=>({...f,project_id:p.id}))));
     return {uebersprungen:!neu.length,text:neu.length?wahr(neu.length,'Frage steht','Fragen stehen')+' unter «Braucht Sie»':'keine neuen'};

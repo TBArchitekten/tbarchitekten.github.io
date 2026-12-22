@@ -30,6 +30,9 @@ on:
       - 'tests/sql/office-werkzeug-lesen-*.sql'
       - 'tests/local/office-werkzeug-lesen.local.mjs'
       - 'tests/local/office-projektbeginn.local.mjs'
+      - 'tests/local/office-projekt-check.local.mjs'
+      - 'projekt-check-kern.js'
+      - 'supabase/functions/_office/projekt-check.mjs'
       - 'tests/local/rest-client.mjs'
       - 'tests/sql/office-projektbeginn-*.sql'
       - 'projektbeginn-einrichten.js'
@@ -343,3 +346,5 @@ jobs:
           node tests/local/office-werkzeug-lesen.local.mjs
       - name: A new project starts complete in the fictitious Office (LPH 1 und 2, LPH 3, LPH 5; real schema, RLS, storage; nothing twice on a second run)
         run: node tests/local/office-projektbeginn.local.mjs
+      - name: The project check answers questions, keeps findings for the Muster and hints for other projects (real schema, service role, model as a function)
+        run: node tests/local/office-projekt-check.local.mjs

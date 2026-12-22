@@ -105,6 +105,8 @@ function showPlans(){
     const open=document.createElement('a');open.href='../terminplan.html?template='+encodeURIComponent(template.id);
     open.textContent='Muster ansehen';open.className='office-plan-library-link';
     actions.append(open);
+    const funde=window.TBA_MUSTER_ERKENNTNISSE?.offen?.('terminplan',template.phase)||[];
+    if(funde.length){const f=document.createElement('button');f.type='button';f.textContent=funde.length===1?'1 Erkenntnis':funde.length+' Erkenntnisse';f.onclick=()=>document.getElementById('officeMusterErkenntnisse')?.scrollIntoView({behavior:'smooth',block:'start'});actions.append(f)}
     card.append(number,title,metadata,actions);templateHost.append(card);
   }
   // Der Muster-Planner LPH 3 ist seit 07.12.2026 ein eigenes Werkzeug (Karte «Muster-Planner» unter Werkzeuge).
@@ -174,6 +176,8 @@ async function refresh(){
     projects=pr.data||[];plans=pl.data||[];members=me.data||[];templates=tp.data||[];team=pm.data||[];
     qs('#officeProjectsNew').hidden=false;
     status('');showProjects();showPlans();
+    const erk=window.TBA_MUSTER_ERKENNTNISSE;
+    if(erk)void erk.laden({sb:sb(),ich:userId,admin:role==='admin',projekte:projects,geaendert:showPlans}).then(()=>{showPlans();erk.zeichnen(document.getElementById('officeMusterErkenntnisse'))}).catch(()=>{});
     const plansStatus=document.getElementById('officePlansStatus');if(plansStatus)plansStatus.textContent='';
   }catch(error){status(error?.message||'Projekte nicht erreichbar.');
     const plansStatus=document.getElementById('officePlansStatus');if(plansStatus)plansStatus.textContent=error?.message||'Terminpläne nicht erreichbar.'}
@@ -195,7 +199,7 @@ function bzModule(){
 }
 const istBauzeit=t=>t?.phase==='LPH8'||t?.state?.project?.planArt==='bauzeitenplan';
 // Der Plan der Phase LPH 8 heißt im Office «Bauzeitenplan», der der Phasen 6 und 7 «Vergabeterminplan» (19.12.2026).
-function phasenText(phase){return phase==='LPH8'?'Bauzeitenplan':phase==='LPH6'?'Vergabeterminplan':String(phase||'')}
+function phasenText(phase){return phase==='LPH8'?'Bauzeitenplan':phase==='LPH6'?'Vergabeterminplan':window.TBA_OFFICE_CORE?.phasenName?.(phase)||String(phase||'')}
 // Vergabeterminplan (19.12.2026 als Muster; seit 20.12.2026 auch für ein Projekt, Lücke 3 der Systemkarte): er entsteht
 // aus dem Bauzeitenplan des Projekts (vergabe.js, fuerProjekt) als Entwurf; erst «Freigeben» im Terminplan nimmt seine
 // Meilensteine in die Fristen des Teams auf. Ohne Bauzeitenplan kann er nicht angelegt werden.

@@ -240,5 +240,25 @@ function abschliessen(liste,{status,fertig}){
     status(fehler?'Der Terminplan wurde inzwischen geändert; '+n(fehler,'Vorgang','Vorgänge')+' bitte noch einmal abschließen.':n(ok,'Vorgang','Vorgänge')+' im Terminplan abgeschlossen.');
   };
 }
-window.TBA_PLANNER_BIBLIOTHEK={oeffnen,schreiben,zurueck,bibliothek,daten,frageOffene,hinweis};
+// «Was ist davon fertig?» (Braucht Sie): vergangene Vorgänge eines Plans in einem Zug abschließen; nichts ist vorher angekreuzt.
+function standNachtragen({plan,ids,status=()=>{},fertig=async()=>{}}){
+  const alle=(plan.state?.tasks||[]).filter(t=>ids.includes(t.id)).sort((a,b)=>a.end.localeCompare(b.end));
+  modal('Was ist davon fertig?','<div class="form pb"><p class="small">Ankreuzen, was abgeschlossen ist. Der Terminplan bekommt den Stand «Abgeschlossen» und das Ist-Ende; geplante Termine ändern sich nicht.</p><button type="button" class="pb-alle" id="stAlle">Alle ankreuzen</button><ul class="pb-liste">'+alle.map((t,i)=>
+    '<li class="pb-zeile"><label class="pb-haken"><input type="checkbox" data-st="'+i+'"> <span><strong>'+esc(t.name)+'</strong><span class="pb-meta">geplant bis '+d(t.end)+'</span></span></label>'+
+    '<label class="pb-datum">Ist-Ende <input type="date" data-st-datum="'+i+'" value="'+esc(t.end)+'"></label></li>').join('')+'</ul>'+
+    '<div class="confirm-actions"><button type="button" class="secondary" id="stNein">Abbrechen</button><button type="button" class="primary" id="stJa" disabled>Stand speichern</button></div></div>');
+  const boxen=()=>$$('[data-st]'),zaehle=()=>{const k=boxen().filter(x=>x.checked).length;$('#stJa').disabled=!k;$('#stJa').textContent=k?n(k,'Vorgang','Vorgänge')+' abschließen':'Stand speichern';$('#stAlle').textContent=k===alle.length?'Keinen ankreuzen':'Alle ankreuzen'};
+  boxen().forEach(x=>x.onchange=zaehle);$('#stNein').onclick=zu;$('#stAlle').onclick=()=>{const an=!boxen().every(x=>x.checked);boxen().forEach(x=>{x.checked=an});zaehle()};
+  $('#stJa').onclick=async()=>{
+    $('#stJa').disabled=true;const wahl=boxen().filter(x=>x.checked).map(x=>({id:alle[+x.dataset.st].id,ist:$('[data-st-datum="'+x.dataset.st+'"]').value||alle[+x.dataset.st].end}));
+    const f=await istEintragen(plan.id,wahl);zu();await fertig(!f);status(f||n(wahl.length,'Vorgang','Vorgänge')+' im Terminplan abgeschlossen.');
+  };
+}
+// Liest den Plan frisch, trägt Stand und Ist-Ende ein; → '' oder was dazwischen kam.
+async function istEintragen(id,vorgaenge){
+  const g=await sb().from('office_terminplan_instances').select('id,state,server_revision').eq('id',id).maybeSingle();if(g.error||!g.data)return 'Der Terminplan ist gerade nicht erreichbar.';
+  const r=await sb().from('office_terminplan_instances').update({state:B().mitAbschluss(g.data.state,vorgaenge),updated_at:new Date().toISOString()}).eq('id',id).eq('server_revision',g.data.server_revision).select('id');
+  return r.error||!r.data?.length?'Der Terminplan wurde inzwischen geändert; bitte noch einmal versuchen.':'';
+}
+window.TBA_PLANNER_BIBLIOTHEK={oeffnen,schreiben,zurueck,bibliothek,daten,frageOffene,hinweis,standNachtragen,istEintragen};
 })();

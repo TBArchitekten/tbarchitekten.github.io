@@ -66,6 +66,16 @@
   .bz-chip{border-radius:999px;padding:2px 8px;font-weight:600}
   .bz-entwurf{background:var(--m-attention-soft);color:var(--m-attention)}
   .bz-att{color:var(--m-attention)}
+  .fs-fest{background:var(--m-success-soft);color:var(--m-success)}
+  .fs-dialog{border:1px solid var(--m-border);border-radius:17px;padding:24px;width:min(520px,calc(100vw - 32px));color:var(--m-ink);background:var(--m-paper);box-sizing:border-box}
+  .fs-dialog::backdrop{background:rgba(20,22,28,.28)}
+  .fs-dialog h2{margin:0 0 8px;font-size:19px;letter-spacing:-.015em}.fs-dialog p{margin:0 0 14px;font-size:14px;line-height:1.5;color:var(--m-ink-soft)}
+  .fs-dialog fieldset{border:0;margin:0 0 14px;padding:0}.fs-dialog legend,.fs-feld{font-size:12.5px;font-weight:600;color:var(--m-ink-soft)}
+  .fs-wahl{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:8px;font-size:14px}.fs-wahl label{display:inline-flex;gap:7px;align-items:center;min-height:30px}
+  .fs-feld{display:grid;gap:6px;margin:0 0 14px}.fs-feld input,.fs-feld textarea{font:inherit;font-size:14px;font-weight:400;padding:9px 11px;border:1px solid var(--m-field);border-radius:10px;color:var(--m-ink);background:var(--m-paper);resize:vertical}
+  .fs-dialog .fs-hinweis{font-size:13px;margin:0 0 14px}.fs-dialog .fs-hinweis:empty{display:none}
+  .fs-knoepfe{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}.fs-knoepfe .btn{min-height:40px;height:auto;padding:0 16px;font-size:14px}
+  .fs-knoepfe .btn-primary{background:var(--m-blue);border-color:var(--m-blue);color:var(--m-on-blue)}
   .bz-liste{margin:6px 0 2px;padding:0;list-style:none;display:grid;gap:4px}
   .bz-liste li{display:flex;gap:10px;align-items:baseline;justify-content:space-between}
   .bz-liste .btn{height:24px}
@@ -558,7 +568,7 @@ html.wz-eine-zeile .app>.toolbar .statusbar>#pdfLinkSummary{order:4}
 /* In Pages (21.12.2026; ?pages=1): derselbe Terminplan für Bauherrschaft und Fachplanung, nur lesen, ohne die Werkzeuge
    des Büros (Anlegen, Export, Druck, Farben, Assistent, Leisten von Bauzeiten- und Vergabeterminplan). */
 html.tp-pages .office-plan-head,html.tp-pages :is(#addTaskBtn,#addMilestoneBtn,#addGroupBtn,#lesenBtn,#exportCsvBtn,#exportJsonBtn,#importJsonBtn,
-  #printBtn,#saveNowBtn,#tpHelp,#bzLeiste,#vgLeiste,#assistantPanel,#conflictBanner,#splitter,.tp-feature-actions),
+  #printBtn,#saveNowBtn,#tpHelp,#fsLeiste,#bzLeiste,#vgLeiste,#assistantPanel,#conflictBanner,#splitter,.tp-feature-actions),
 html.tp-pages label.connection-mode:has(#printConnectionMode),html.tp-pages .toolbar .sep,html.tp-pages .color-picker{display:none!important}
 html.tp-pages .app{height:100vh}
 html.tp-pages #tpInsights{display:none!important}
@@ -642,6 +652,7 @@ html.tp-pages #tpInsights{display:none!important}
     <span>Meilensteine: <strong id="milestoneCount"></strong></span>
     <span id="pdfLinkSummary">Verknüpfungen: <strong id="linkCount"></strong></span>
   </div>
+  <div class="bz-leiste" id="fsLeiste" hidden></div>
   <div class="bz-leiste" id="bzLeiste" hidden></div>
   <div class="bz-leiste" id="vgLeiste" hidden></div>
 
@@ -856,6 +867,8 @@ html.tp-pages #tpInsights{display:none!important}
 <script src="./terminplan-bauzeit.js?v=2"></script>
 <script src="./vergabe.js?v=2"></script>
 <script src="./terminplan-vergabe.js?v=2"></script>
+<!-- Terminplan festlegen (22.12.2026): Fassung, abgestimmt, mitgeteilt; danach nur mit Grund. -->
+<script src="./terminplan-festlegen.js?v=1"></script>
 <script src="./terminplan-dialogue.js?v=office38"></script>
 <script src="./terminplan-rebuild.js?v=office40"></script>
 <script src="./assistant-window.js?v=1"></script>
@@ -1001,6 +1014,11 @@ html.tp-pages #tpInsights{display:none!important}
   window.TBATerminplanVergabe?.mount({sb,read:()=>data,write:next=>{data=next;render()},canEdit:()=>canEdit&&!saveConflict,
     focus:id=>selectAuditTask(id),heute:()=>localIsoToday(),istMuster:()=>!!TEMPLATE_ID,toast:m=>toast(m)});
 
+  // Festlegen (terminplan-festlegen.js, 22.12.2026): ein festgelegter Plan ändert seine Termine nur mit einer neuen Fassung.
+  let darfFestlegen=false,letzterGueltiger=null;
+  if(!IN_PAGES)window.TBATerminplanFestlegen?.mount({sb,read:()=>data,write:next=>{data=next;render()},canEdit:()=>canEdit&&!saveConflict,darfFestlegen:()=>darfFestlegen,
+    projekt:()=>currentPlan?.project_id||null,heute:()=>localIsoToday(),istMuster:()=>!!TEMPLATE_ID,toast:m=>toast(m)});
+
   function loadData(){return clone(initialData)}
 
   function setPlanChrome(meta={}){
@@ -1033,6 +1051,14 @@ html.tp-pages #tpInsights{display:none!important}
   function saveData(){
     if(!remoteReady||!canEdit||!PLAN_ID)return;
     if(saveConflict){setSaveStatus('Konflikt · JSON sichern / neu laden');return;}
+    // Ein festgelegter Plan: die Termine kehren zurück, und die Seite fragt nach einer neuen Fassung.
+    const fest=window.TBATerminplanFestlegen;
+    if(letzterGueltiger&&fest?.gesperrt(letzterGueltiger,data)){
+      if(dialogueApproved)addDialogue('assistant','Der Terminplan ist festgelegt. Bitte zuerst oben «Neue Fassung …» beginnen und den Vorschlag dann noch einmal anfragen.','warning',dialogueApproved.requestId);
+      data=clone(letzterGueltiger);dialogueApproved=null;
+      queueMicrotask(()=>{render();fest.fragen()});return;
+    }
+    letzterGueltiger=clone(data);
     const signature=JSON.stringify(data);
     if(signature===lastSavedSignature&&!pendingSave&&!inFlightSave)return;
     if(signature===pendingSave?.signature)return;
@@ -1212,6 +1238,8 @@ html.tp-pages #tpInsights{display:none!important}
         leadsProject=needTeam&&project?.projektleiter_id===userId;inTeam=!!teammate?.data;
       }
       canEdit=member.role==='admin'||row.owner_id===userId||leadsProject||inTeam;
+      // Festlegen: die Projektleitung oder ein Admin; hat das Projekt noch keine, das Team.
+      darfFestlegen=canEdit&&(member.role==='admin'||liveProject?.projektleiter_id===userId||!liveProject?.projektleiter_id);
       // Nummer und Name des Projekts wie in Work und im Planner (30.11.2026): Seit «Projekte → Bearbeiten» (25.11.)
       // lassen sie sich ändern, der Plan trug aber die alten in Kopfzeile und PDF weiter. Der Plan zeigt sie jetzt aus dem
       // Projekt und speichert sie mit der nächsten Änderung; ohne Änderung wird nichts geschrieben.
@@ -1233,6 +1261,7 @@ html.tp-pages #tpInsights{display:none!important}
     applyUIState();
     render();
     lastSavedSignature=JSON.stringify(data);
+    letzterGueltiger=clone(data);
     remoteReady=true;
     await loadDialogue();
     await loadSavedSources();
@@ -1385,6 +1414,7 @@ html.tp-pages #tpInsights{display:none!important}
     if(IN_PAGES)pagesNetzMarken();
     window.TBATerminplanBauzeit?.refresh();
     window.TBATerminplanVergabe?.refresh();
+    window.TBATerminplanFestlegen?.refresh();
     {const lb=document.getElementById('legendBau');if(lb)lb.hidden=!(data.tasks||[]).some(t=>t.category==='bau')}
   }
 

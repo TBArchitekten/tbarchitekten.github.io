@@ -68,7 +68,7 @@ test('Neues Projekt LPH 1 und 2: Vorschau mit zugesagtem Tag, dann steht alles',
     assert.equal(ordner.find(o=>o.id===da.find(f=>/Vertrag/.test(f.name)).folder_id).name,'01 Auftrag und Vertrag');assert.equal(da.find(f=>/xyz/.test(f.name)).folder_id,null);
     const karten=await db('isabella_tasks');assert.equal(karten.length,30);assert.ok(karten.every(k=>k.due_date&&k.metadata.office_planner.terminplan.instance_id));
     assert.ok((await page.evaluate(()=>window.__rpc.filter(r=>r[0]==='minds_work_set_task_assignees'))).every(r=>r[1].p_person_ids[0]===LEITUNG),'die Karten der Projektleitung');
-    const fragen=(await db('office_projekt_fragen')).map(f=>f.schluessel).sort();
+    const fragen=(await db('office_projekt_fragen')).map(f=>f.schluessel.replace(/^(beginn:terminplan):.+$/,'$1')).sort();
     assert.deepEqual(fragen,['angabe:baurecht','angabe:kostenvorgabe:umfang','beginn:terminplan']);
     assert.equal((await db('office_leitideen'))[0].satz,'Zur Straße verschlossen, zum See ganz offen.');
     assert.deepEqual(fehler,[]);

@@ -1,0 +1,34 @@
+# Braucht Sie · drei Fragen statt vieler Listen
+
+Seit 22.12.2026. Work → Projekt → **Panorama**, ganz oben. Das Office vergleicht, was geplant ist, was notiert ist und was geschah, und stellt je Projekt höchstens drei Fragen auf einmal: die, die am meisten wiegen. «N weitere ansehen» zeigt den Rest.
+
+## Woher die Fragen kommen
+
+- **Aus dem Terminplan:** Die nächste Abgabe in den nächsten zehn Arbeitstagen, mit dem, was dafür noch offen ist und was im Büro Standard ist. Eine Entscheidung mit ihrem Puffer («kann 3 Arbeitstage warten»). Ein vergangener Termin ohne Ist-Datum. Eine Wartezeit auf andere, die bald endet.
+- **Aus Angaben und Listen:** Was vom Projektbeginn offen blieb. Entscheidungen und Beiträge der Fachplaner, deren Tag vorbei ist. Ein zugesagter Tag, der im Terminplan anders steht. Kosten über der Vorgabe.
+- **Früh zu klären:** Vermessung, Baugrund, Leitungen, Netzanschluss, Förderung und Ähnliches, je nach Phase.
+
+Nie steht dort etwas über eine einzelne Person.
+
+## Antworten
+
+- Die Knöpfe der Karte genügen meist: «Ja, am …» trägt den Ist-Termin gleich in den Terminplan ein, «Ist entschieden …» schließt die Entscheidung, «Noch niemand» legt eine Aufgabe an.
+- **Antworten …** nimmt freien Text; er steht danach auch im Projektwissen.
+- **Später** fragt in einer Woche wieder, **Nicht nötig** legt die Frage ab. «Rückgängig» steht kurz oben.
+
+## Das Office beantwortet Fragen selbst
+
+Liegt die Antwort in einem Dokument auf dem Desktop oder im Projektwissen, trägt das Office sie ein, mit wörtlichem Zitat und Fundstelle: nachts für alle Projekte, tagsüber wenige Minuten nachdem neue Unterlagen gelesen sind. Es steht unter **«Vom Office beantwortet»**. «Stimmt nicht» öffnet die Frage wieder; dieselbe Antwort kommt dann nicht noch einmal. Ohne wörtliches Zitat trägt das Office nichts ein. Was eine Person eingetragen hat, bleibt.
+
+## Hinweise zwischen Projekten
+
+Nennt eine Unterlage eine Dauer, die deutlich von der Annahme des Musters abweicht (zum Beispiel neun Monate für einen Netzanschluss), passiert dreierlei: Projekte, die denselben Vorgang noch vor sich haben, bekommen eine Frage. Der Assistent kennt den Hinweis im Chat. Und beim Muster steht eine **Erkenntnis** (Werkzeuge → Terminplan → «Erkenntnisse aus den Projekten»). Ein Admin entscheidet dort einzeln: «Ins Muster» oder «Bleibt Einzelfall». Muster und Terminpläne ändern sich nie von selbst.
+
+## Mitteilung
+
+Was nicht warten kann, geht als Mitteilung an die Projektleitung, zu ihren Zeiten. Auf dem Schreibtisch steht unter «Braucht Sie» je geleitetem Projekt die wichtigste Frage.
+
+## Technik
+
+- `projekt-check-kern.js`: feste Regeln, ohne KI, dieselbe Datei im Browser und nachts. `app/braucht-sie.js`: Karten und Antworten. `supabase/functions/office-projekt-check` mit `_office/projekt-check.mjs`: speichern, Antworten suchen, Dauern vergleichen (Zeitplan in der Datenbank, mit eigenem Geheimnis; `{probe:true}` schreibt nichts).
+- Daten: `office_projekt_fragen` (je Projekt und Schlüssel eine), `office_projekt_angaben`, `office_muster_erkenntnisse`, Chat-Hinweise in `office_abgleich_hinweise`.

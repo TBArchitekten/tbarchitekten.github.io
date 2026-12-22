@@ -10,7 +10,7 @@
 import { fold, pickByName } from "../_shared/office-tools.mjs";
 import { fassungVon } from "./entscheidung-fassung.mjs";
 
-export const VERSION = 'werkzeug-lesen-2';
+export const VERSION = 'werkzeug-lesen-3';
 export const WERKZEUGE = Object.freeze(['terminplan', 'kostenberechnung', 'kostenvergleich', 'vergabe', 'produkte', 'hersteller',
   'mustermappe', 'pages', 'controlling']);
 export const GRENZEN = Object.freeze({ vorgaenge: 120, positionen: 120, produkte: 80, hersteller: 60, punkte: 60, vergaben: 30,
@@ -34,6 +34,22 @@ function kompakt(o) {
 function muss(res, was) {
   if (res?.error) throw new Error('lesen_' + was);
   return res?.data;
+}
+
+// ---------- Was das Projekt gerade braucht (22.12.2026): Angaben, offene Fragen, Leitidee ----------
+// Steht beim Terminplan dabei, weil jede Planung davon ausgeht. Fehlt eine Tabelle oder das Recht, fehlt nur dieser Teil.
+export async function projektStand(sb, projekt) {
+  const lies = async q => { try { const r = await q; return r?.error ? [] : [].concat(r?.data ?? []); } catch { return []; } };
+  const [an, fr, li] = await Promise.all([
+    lies(sb.from('office_projekt_angaben').select('schluessel,wert,stand,fundstelle').eq('project_id', projekt).limit(40)),
+    lies(sb.from('office_projekt_fragen').select('titel,text,warum,gewicht,faellig').eq('project_id', projekt).eq('status', 'offen').order('gewicht', { ascending: false }).limit(8)),
+    lies(sb.from('office_leitideen').select('satz,saetze').eq('project_id', projekt).limit(1))
+  ]);
+  return kompakt({
+    angaben: Object.fromEntries(an.filter(a => a.stand !== 'offen').map(a => [a.schluessel, kompakt({ ...a.wert, stand: a.stand === 'angenommen' ? 'angenommen' : '', fundstelle: s(a.fundstelle, 160) })])),
+    braucht_sie: fr.map(f => kompakt({ frage: s(f.titel, 240), dazu: s([f.text, f.warum].filter(Boolean).join(' '), 400), bis: tag(f.faellig) })),
+    leitidee: li[0] ? kompakt({ satz: s(li[0].satz, 600), saetze: (li[0].saetze || []).map(x => s(x?.text, 300)).filter(Boolean) }) : null
+  });
 }
 
 // ---------- Terminplan: alle Vorgänge, nicht nur die Meilensteine ----------
@@ -61,7 +77,7 @@ export function terminplanVorgaenge(instanz, { suche = '', von = '', bis = '', n
   });
   // Ein Vergabeterminplan im Entwurf (20.12.2026) ist noch nicht freigegeben: seine Meilensteine sind keine Fristen.
   const entwurf = p.entwurf === true;
-  return kompakt({ phase: s(instanz?.phase, 12), plan: s(p.name, 160), art: p.planArt === 'vergabeterminplan' ? 'Vergabeterminplan' : '',
+  return kompakt({ phase: s(instanz?.phase, 12), plan: s(p.name, 160), fassung: p.freigabe?.stand === 'festgelegt' ? 'festgelegt, Fassung ' + p.freigabe.fassung + ' vom ' + s(p.freigabe.am, 10) : '', art: p.planArt === 'vergabeterminplan' ? 'Vergabeterminplan' : '',
     entwurf: entwurf || null, beginn: tag(p.start), ende: tag(p.end),
     stand: kompakt({ datum: tag(p.standDate), name: s(p.standLabel, 80) }), geaendert_am: tag(instanz?.updated_at),
     vorgaenge_gesamt: alle.length, offen: alle.filter(offen).length, treffer: treffer.length, vorgaenge: zeige,
@@ -178,7 +194,7 @@ export async function werkzeugLesen(sb, a = {}, deps = {}) {
     const phase = fold(a?.phase).replace(/\s/gu, '').replace(/^(lph|lp|phase)/u, '');
     const plaene = rows.filter(r => !phase || fold(r.phase).replace(/\s/gu, '').replace(/^(lph|lp|phase)/u, '') === phase);
     if (!plaene.length) return { ...kopf, status: rows.length ? 'phase_nicht_gefunden' : 'kein_terminplan', phasen: rows.map(r => r.phase) };
-    return { ...kopf, plaene: plaene.map(r => terminplanVorgaenge(r, { suche: a?.suche, von: tag(a?.von), bis: tag(a?.bis), nur_offen: a?.nur_offen === true,
+    return { ...kopf, ...(await projektStand(sb, P.id)), plaene: plaene.map(r => terminplanVorgaenge(r, { suche: a?.suche, von: tag(a?.von), bis: tag(a?.bis), nur_offen: a?.nur_offen === true,
       grenze: Math.max(20, Math.floor(GRENZEN.vorgaenge / plaene.length)) })) };
   }
 
