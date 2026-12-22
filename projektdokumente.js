@@ -1001,7 +1001,8 @@ function renderListe(){
     :art==='planliste'?'<label class="pd-sel"><span>Index eintragen in</span><select data-act="ausgabe-ziel">'+Array.from({length:K.AUSGABEN_PLANLISTE},(_,i)=>{const a=ausgabeNr(i+1)?.daten;
       return '<option value="'+(i+1)+'"'+((ui.ausgabeZiel||letzteAusgabe())===i+1?' selected':'')+'>Ausgabe '+(i+1)+(a?.anlass?' · '+esc(K.kurz(a.anlass,40)):'')+'</option>'}).join('')+'</select></label><button type="button" class="btn" data-act="index-eintragen">Aktuellen Index eintragen</button>':'';
   const leiste=auswahl.length?'<div class="pd-auswahl" role="region" aria-label="Auswahl"><strong>'+auswahl.length+(auswahl.length===1?' Zeile':' Zeilen')+' ausgewählt</strong>'+eigene+
-    (mitRomy?'<span class="pd-auswahl-romy">KI:</span>'+(art==='klaerungsliste'?'<button type="button" class="btn" data-act="romy-fachplaner">Frage an die Fachplaner formulieren</button><button type="button" class="btn" data-act="romy-fristen">Fristen mit dem Terminplan prüfen</button>'
+    // Zu einer Auswahl antwortet die KI in der Klärungs- und der Entscheidungsliste; in den anderen Listen fragt man ihren Assistenten.
+    (mitRomy&&['klaerungsliste','entscheidungsliste'].includes(art)?'<span class="pd-auswahl-romy">KI:</span>'+(art==='klaerungsliste'?'<button type="button" class="btn" data-act="romy-fachplaner">Frage an die Fachplaner formulieren</button><button type="button" class="btn" data-act="romy-fristen">Fristen mit dem Terminplan prüfen</button>'
       :'<button type="button" class="btn" data-act="romy-bestaetigung">Bestätigung als Mail entwerfen</button>')+'<button type="button" class="btn" data-act="romy-frage">Frage stellen …</button>':'')+
     '<button type="button" class="btn btn-danger" data-act="auswahl-loeschen">Löschen</button>'+
     '<button type="button" class="btn btn-quiet" data-act="auswahl-weg">Auswahl aufheben</button></div>':'';

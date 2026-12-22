@@ -83,7 +83,7 @@ async function einrichten({sb,ich,projekt,leitung=null,team=[],angaben,vorlagen,
   if(!p.id){
     const x=await schritt('projekt','Projekt',async()=>{
       const d=ok(await sb.from('office_projects').insert({number:p.nummer,name:p.name,projektleiter_id:leitung||null}).select('id').single());
-      p.id=d.id;return {text:p.nummer+' · '+p.name};
+      p.id=d.id;return {text:p.nummer+' · '+p.name+(leitung?'':' · Projektleitung noch offen')};
     });
     if(!p.id)return {projekt:p,schritte,abbruch:x.text};
   }
@@ -162,7 +162,7 @@ async function einrichten({sb,ich,projekt,leitung=null,team=[],angaben,vorlagen,
       ok(await sb.from('office_projektdokument_zeilen').insert(reihen.map(daten=>({dokument_id:dok.id,daten}))));
       text.push(wahr(reihen.length,...wort));
     }
-    return {uebersprungen:!text.length,text:text.join(', ')||'gibt es schon',href:'./projektdokumente.html?projekt='+p.id+'&art=planliste'};
+    return {uebersprungen:!text.length,text:text.join(', ')||'gibt es schon',href:'./projektdokumente.html?projekt='+p.id+'&liste=planliste'};
   });
   await schritt('fragen','Offene Fragen',async()=>{
     const da=new Set((ok(await sb.from('office_projekt_fragen').select('schluessel').eq('project_id',p.id))||[]).map(x=>x.schluessel));

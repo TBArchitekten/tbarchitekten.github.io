@@ -5,7 +5,7 @@ Seit 22.12.2026. Work → Projekt → **Panorama**, ganz oben. Das Office vergle
 ## Woher die Fragen kommen
 
 - **Aus dem Terminplan:** Die nächste Abgabe in den nächsten zehn Arbeitstagen, mit dem, was dafür noch offen ist und was im Büro Standard ist; «Ausgabe vorbereiten» öffnet sie im Austausch. Vor einem Gespräch stehen dort Tagesordnung und Einladung bereit, danach fragt das Office, was herauskam («Festhalten, was war»). Eine Entscheidung mit ihrem Puffer («kann 3 Arbeitstage warten»). Ein vergangener Termin ohne Ist-Datum. Eine Wartezeit auf andere, die bald endet. In den fünf Arbeitstagen vor einer Abgabe: «Ist die Leitidee noch da?» (`docs/LEITIDEE.md`).
-- **Aus Angaben und Listen:** Was vom Projektbeginn offen blieb. Entscheidungen und Beiträge der Fachplaner, deren Tag vorbei ist. Ein zugesagter Tag, der im Terminplan anders steht. Kosten über der Vorgabe: verglichen wird nachts die jüngste Kostenberechnung im Umfang der Vorgabe (zum Beispiel nur KG 300 und 400), sobald die Vorgabe netto oder brutto nennt und die Berechnung zu mindestens vier Fünfteln geklärt ist.
+- **Aus Angaben und Listen:** Was vom Projektbeginn offen blieb, zuerst: Wer leitet das Projekt? Entscheidungen und Beiträge der Fachplaner, deren Tag vorbei ist. Ein zugesagter Tag, der im Terminplan anders steht. Kosten über der Vorgabe: verglichen wird nachts die jüngste Kostenberechnung im Umfang der Vorgabe (zum Beispiel nur KG 300 und 400), sobald die Vorgabe netto oder brutto nennt und die Berechnung zu mindestens vier Fünfteln geklärt ist.
 - **Früh zu klären:** Vermessung, Baugrund, Leitungen, Netzanschluss, Förderung und Ähnliches, je nach Phase.
 
 Nie steht dort etwas über eine einzelne Person.
@@ -24,13 +24,13 @@ Liegt die Antwort in einem Dokument auf dem Desktop oder im Projektwissen, träg
 
 Nennt eine Unterlage eine Dauer, die deutlich von der Annahme des Musters abweicht (zum Beispiel neun Monate für einen Netzanschluss), passiert dreierlei: Projekte, die denselben Vorgang noch vor sich haben, bekommen eine Frage; das Projekt, in dem es steht, auch dann, wenn sein Terminplan den Vorgang noch gar nicht kennt. Der Assistent kennt den Hinweis im Chat. Und beim Muster steht eine **Erkenntnis** (Werkzeuge → Terminplan → «Erkenntnisse aus den Projekten»). Ein Admin entscheidet dort einzeln: «Ins Muster» oder «Bleibt Einzelfall». Muster und Terminpläne ändern sich nie von selbst. Es zählt nur, was jemand von außen nennt oder was ein Schritt wirklich gebraucht hat, ab fünf Arbeitstagen Unterschied; der eigene Terminplan, Bindefristen und Zahlungsfristen nicht.
 
-## Vorgelegte Ausgaben
+## Was das Team vorlegt
 
-Bereitet jemand im Team eine Ausgabe vor, legt er sie der Projektleitung vor. Sie steht dann hier, mit «Ansehen und ausgeben» (`docs/AUSTAUSCH.md`).
+Bereitet jemand im Team eine Ausgabe vor oder schreibt ein Gespräch auf, in dem etwas entschieden ist, legt er es der Projektleitung vor. Es steht dann hier, mit «Ansehen und ausgeben» oder «Ansehen und festhalten» (`docs/AUSTAUSCH.md`).
 
 ## Mitteilung
 
-Was nicht warten kann, geht als Mitteilung an die Projektleitung, zu ihren Zeiten. Auf dem Schreibtisch steht unter «Braucht Sie» je geleitetem Projekt die wichtigste Frage.
+Was nicht warten kann, geht als Mitteilung an die Projektleitung, zu ihren Zeiten; hat das Projekt noch keine, an die Büroleitung. Auf dem Schreibtisch steht unter «Braucht Sie» je geleitetem Projekt die wichtigste Frage.
 
 ## Technik
 

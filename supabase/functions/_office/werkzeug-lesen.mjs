@@ -109,7 +109,9 @@ const GESPRAECH = 'titel,datum,status,mit,punkte,neu,optionen,festgehalten_am';
 export function gespraecheStand(rows, { suche = '', grenze = 10 } = {}) {
   const liste = x => Array.isArray(x) ? x : [], ws = woerter(suche), alle = liste(rows), da = alle.filter(b => b?.status === 'festgehalten').sort((a, b) => s(b.datum, 10).localeCompare(s(a.datum, 10)) || s(b.festgehalten_am, 40).localeCompare(s(a.festgehalten_am, 40)));
   const mit = b => liste(b.mit).map(p => s(p?.name, 80)).filter(Boolean).join(', '), wb = x => [s(x?.wer, 80), x?.bis && 'bis ' + tag(x.bis)].filter(Boolean).join(', ');
-  const punkt = p => { const g = p?.erg; if (!g?.status) return ''; const o = liste(p.optionen).find(q => q?.id === g.option); return s([p.titel + ':', { entschieden: 'ENTSCHIEDEN', vertagt: 'vertagt', offen: 'offen', geklaert: 'geklärt' }[g.status], o && 'Variante ' + o.id + ' ' + o.text, g.text, wb(g) && '(' + wb(g) + ')'].filter(Boolean).join(' '), 420); };
+  // Sagt das Ergebnis nur, was die Variante schon sagt, steht es nicht zweimal da.
+  const worte = t => s(t, 600).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(' ').filter(Boolean), dazu = (t, o) => { const da = new Set(worte(o)); return worte(t).some(w => !da.has(w)) ? t : ''; };
+  const punkt = p => { const g = p?.erg; if (!g?.status) return ''; const o = liste(p.optionen).find(q => q?.id === g.option); return s([p.titel + ':', { entschieden: 'ENTSCHIEDEN', vertagt: 'vertagt', offen: 'offen', geklaert: 'geklärt' }[g.status], o && 'Variante ' + o.id + ' ' + o.text, o ? dazu(g.text, o.text) : g.text, wb(g) && '(' + wb(g) + ')'].filter(Boolean).join(' '), 420); };
   const neues = n => s([{ aufgabe: 'Aufgabe:', klaerung: 'Zu klären:', entscheidung: 'Zu entscheiden:', frage: 'Frage:', festlegung: 'Festgelegt:' }[n?.art], n?.titel, n?.text, wb(n) && '(' + wb(n) + ')'].filter(Boolean).join(' '), 420);
   const passt = ws.length ? da.filter(b => trifft([b.titel, mit(b), b.optionen?.zusammenfassung, ...liste(b.punkte).map(punkt), ...liste(b.neu).map(neues)].join(' '), ws)) : da;
   return kompakt({

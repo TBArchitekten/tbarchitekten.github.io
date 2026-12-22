@@ -27,7 +27,7 @@ function zeit(vorlagen,start,{bgf=0,befreiung=false}={}){
   const out=[];let w=0;for(const [p,name,sonst] of PLANUNG){const n=p==='LPH4'?null:wochen(p),d=(n??sonst)+(p==='LPH4'&&befreiung?4:0);out.push({phase:p,name,von:w,wochen:d,annahme:n===null});w+=d}
   const l5=out.at(-1),muster=wochen('LPH8'),dauer=Math.round((muster||60)*Math.min(1.6,Math.max(.8,((bgf>0?bgf:600)/600)**.15))),vergabe=l5.von+Math.round(l5.wochen/2),bau=Math.max(w,vergabe+14);
   out.push({phase:'LPH6',name:'Vergabe, in Paketen',von:vergabe,wochen:bau-vergabe+Math.round(dauer*.55),annahme:!wochen('LPH6')},{phase:'LPH8',name:'Bau',von:bau,wochen:dauer,annahme:!muster});w=bau+dauer;
-  const t0=Date.parse((start||new Date().toISOString().slice(0,10))+'T12:00:00Z');return {teile:out.map(x=>({...x,ab:new Date(t0+x.von*6048e5).toISOString().slice(0,10),bis:new Date(t0+(x.von+x.wochen)*6048e5).toISOString().slice(0,10)})),wochen:w};
+  const t0=Date.parse((start||new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'}))+'T12:00:00Z');return {teile:out.map(x=>({...x,ab:new Date(t0+x.von*6048e5).toISOString().slice(0,10),bis:new Date(t0+(x.von+x.wochen)*6048e5).toISOString().slice(0,10)})),wochen:w};
 }
 /* Kennwerte aus eigenen Kostenberechnungen: KG 300 und 400 je m² BGF, netto. liste: [{nummer,name,archiviert,state}], R: kosten-rechnen.js */
 function kennwerte(liste,R){

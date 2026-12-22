@@ -173,17 +173,19 @@ function pruefe(alle=[],unsere=[]){
 function fragenZu(disziplin,zeilen=[],text=''){
   const ab=nurOben(text).split(/\n\s*\n|\n(?=\s*(?:[-–•*]|\d+[.)])\s)/).map(x=>x.replace(/\s+/g,' ').trim()).filter(x=>x.length>25&&!/^(sehr geehrte|guten tag|hallo|liebe|mit freundlichen)/i.test(x));
   return zeilen.filter(z=>{const d=z.daten||{};return s(d.frage).trim()&&code(d.disziplin)===disziplin&&!/^(beantwortet|entfällt)$/.test(s(d.status))&&!/^fachplanung →/i.test(s(d.wer))}).map(z=>{
-    const w=[...new Set(kern(s(z.daten.thema)+' '+s(z.daten.frage)))],b=ab.map(t=>({t,n:w.filter(q=>glatt(t).includes(q)).length})).sort((x,y)=>y.n-x.n)[0];return {id:z.id,frage:s(z.daten.frage),thema:s(z.daten.thema),bis:s(z.daten.bis),vorschlag:b&&b.n>=2?b.t.replace(/^[-–•*]\s*|^\d+[.)]\s*/,'').slice(0,600):''}});
+    const w=[...new Set(kern(s(z.daten.thema)+' '+s(z.daten.frage)))],b=ab.map(t=>({t,n:w.filter(q=>glatt(t).includes(q)).length})).sort((x,y)=>y.n-x.n)[0];return {id:z.id,frage:s(z.daten.frage),thema:s(z.daten.thema),bis:s(z.daten.bis),vorschlag:b&&b.n>=2?b.t.replace(/^[-–•*]\s*|^\d+[.)]\s*/,'').slice(0,600):''}})
+    // Wozu die E-Mail etwas sagt, steht oben.
+    .sort((x,y)=>!!y.vorschlag-!!x.vorschlag);
 }
 
 /* ---------- Titel, Antwort, Nachfrage ---------- */
 const beitrag=a=>({arbeitsstand:beitragName(a.vorgang)||'Arbeitsstand 01',endstand:beitragName(a.vorgang)||'Endstand'})[a.stand]||'';
-function titel(a){const w=NAME[a.disziplin]||s(a.von?.buero)||s(a.von?.name)||'Eingang';return [w,beitrag(a)||(a.stand==='zwischenstand'?'neuer Stand':'')].filter(Boolean).join(' · ')}
+function titel(a){const w=NAME[a.disziplin]||s(a.von?.buero)||s(a.von?.name)||'Eingang';return [w,beitrag(a)||(a.stand==='zwischenstand'?'neuer Stand':FACH.includes(a.disziplin)?'Nachricht':'')].filter(Boolean).join(' · ')}
 const gruss=a=>['','Mit freundlichen Grüßen',s(a.absender),'Titus Bernhard Architekten'],anrede=v=>{const n=s(v?.name).trim(),m=/^([^,]+),\s*(.+)$/.exec(n),x=m?m[2]+' '+m[1]:n;return /^[\p{Lu}][\p{L}.\-]+( [\p{L}.\-]+){1,3}$/u.test(x)&&!/gmbh|büro|info|partner|ingenieur/i.test(x)?'Guten Tag '+x+',':'Guten Tag,'};
 /* a: {disziplin,stand,von,mail,datum,projekt,plaene,unterlagen,fehlt:[teil],alles,hinweise,unsere,offen:[frage],braucht:{datum,name},pruefen:{bis},pages,absender} */
 function antwort(a){
-  const pl=(a.plaene||[]).filter(p=>p.lage!=='aelter'),un=a.unterlagen||[],st=beitrag(a),z=[anrede(a.von),''],an=[pl.length&&wahr(pl.length,'Plan','Pläne')+' ('+auf(pl.map(p=>p.titel+(p.index?' '+p.index:'')),6)+')',un.length&&(un.length<4?auf(un.map(u=>zitat(s(u.titel||u.name).replace(/\.[^.]+$/,'')))):un.length+' weitere Unterlagen')].filter(Boolean);
-  z.push('vielen Dank für '+(st&&beitragName(a.vorgang)?'Ihre Unterlagen zu '+zitat(st):st?'Ihren '+(a.stand==='endstand'?'abgestimmten Beitrag':'Beitrag zum '+st):'Ihre Unterlagen')+(a.mail?.datum?' vom '+tag(a.mail.datum):'')+'.'+(an.length?' Bei uns angekommen: '+an.join(' und ')+'.':'')+(a.alles&&st?beitragName(a.vorgang)?' Damit ist alles da.':' Damit ist er vollständig.':''));
+  const pl=(a.plaene||[]).filter(p=>p.lage!=='aelter'),un=a.unterlagen||[],st=beitrag(a),nurText=!pl.length&&!un.length&&!st,z=[anrede(a.von),''],an=[pl.length&&wahr(pl.length,'Plan','Pläne')+' ('+auf(pl.map(p=>p.titel+(p.index?' '+p.index:'')),6)+')',un.length&&(un.length<4?auf(un.map(u=>zitat(s(u.titel||u.name).replace(/\.[^.]+$/,'')))):un.length+' weitere Unterlagen')].filter(Boolean);
+  z.push('vielen Dank für '+(st&&beitragName(a.vorgang)?'Ihre Unterlagen zu '+zitat(st):st?'Ihren '+(a.stand==='endstand'?'abgestimmten Beitrag':'Beitrag zum '+st):nurText?'Ihre Nachricht':'Ihre Unterlagen')+(a.mail?.datum?' vom '+tag(a.mail.datum):'')+'.'+(an.length?' Bei uns angekommen: '+an.join(' und ')+'.':'')+(a.alles&&st?beitragName(a.vorgang)?' Damit ist alles da.':' Damit ist er vollständig.':''));
   if((a.fehlt||[]).length)z.push('','Zum vereinbarten Umfang fehlt noch: '+auf(a.fehlt,10)+'. '+'Bitte reichen Sie das nach'+(a.braucht?', am besten vor '+zitat(s(a.braucht.name).replace(/^M\d{2}[A-Z]?\s*·\s*/,''))+' am '+tag(a.braucht.datum):'')+'.');
   const h=(a.hinweise||[]).filter(x=>x.antwort),gr=pl.map(p=>({p,g:grundlageVon(p,a.unsere||[])})).filter(x=>x.g.stand==='ueberholt'&&h.some(q=>q.art==='grundlage'&&q.plaene.includes(x.p.id)));
   if(gr.length){z.push('',gr.length===1?'Ein Plan liegt noch auf einem älteren Stand unserer Pläne:':gr.length+' Pläne liegen noch auf einem älteren Stand unserer Pläne:');for(const {p,g} of gr)z.push('– '+p.titel+': gezeichnet auf '+g.titel+(g.auf.index?' '+g.auf.index:'')+' vom '+tag(g.auf.datum)+', gültig ist '+(g.gueltig.index?g.gueltig.index+' ':'der Stand ')+'vom '+tag(g.gueltig.datum)+(g.neu?'. Neu darin: '+g.neu.replace(/\.$/,''):'')+'.');z.push('Bitte legen Sie den gültigen Stand darunter.'+(a.pages?' Er steht auf Ihrer Projektseite: '+a.pages:' Wir schicken ihn Ihnen gern noch einmal.'))}
@@ -191,8 +193,9 @@ function antwort(a){
   if(gi.length)z.push('',auf(gi.map(p=>zitat(p.titel)),5)+(gi.length===1?' ist geändert, trägt aber weiter den Index '+gi[0].index+'.':' sind geändert, tragen aber weiter ihren alten Index.')+' Bitte geben Sie geänderten Plänen einen neuen Index.');
   if(oi.length)z.push('',auf(oi.map(p=>zitat(p.titel)),5)+(oi.length===1?' trägt':' tragen')+' keinen Index. Bitte ergänzen Sie ihn, damit die Fassungen unterscheidbar sind.');
   if(zu.length)z.push('',auf(zu.map(p=>zitat(p.titel)+' ('+p.index+')'),5)+(zu.length===1?' ist':' sind')+' älter als das, was wir schon haben ('+auf([...new Set(zu.map(p=>p.vorher.index))])+'). Welcher Stand gilt?');
-  if((a.offen||[]).length){z.push('',a.offen.length===1?'Offen ist noch diese Frage:':'Offen sind noch diese Fragen:');for(const f of a.offen.slice(0,12))z.push('– '+s(f.frage).trim())}
-  z.push('',a.pruefen?.bis?'Wir prüfen die Unterlagen und melden uns bis zum '+tag(a.pruefen.bis)+'.':'Wir prüfen die Unterlagen und melden uns, wenn etwas unklar ist.',...gruss(a));
+  // Wer nur schreibt, dass etwas später kommt, bekommt nicht alle offenen Fragen zurück; die stehen in «Nachfragen» und in der nächsten Antwort.
+  if(!nurText&&(a.offen||[]).length){z.push('',a.offen.length===1?'Offen ist noch diese Frage:':'Offen sind noch diese Fragen:');for(const f of a.offen.slice(0,12))z.push('– '+s(f.frage).trim())}
+  z.push('',nurText?'Wir melden uns dazu'+(a.pruefen?.bis?' bis zum '+tag(a.pruefen.bis):'')+'.':a.pruefen?.bis?'Wir prüfen die Unterlagen und melden uns bis zum '+tag(a.pruefen.bis)+'.':'Wir prüfen die Unterlagen und melden uns, wenn etwas unklar ist.',...gruss(a));
   return {betreff:a.mail?.betreff?(/^\s*(AW|RE|Antw)\s*:/i.test(a.mail.betreff)?a.mail.betreff:'AW: '+a.mail.betreff):[a.projekt,(NAME[a.disziplin]||'Ihre Unterlagen')+(st?', '+st:'')].filter(Boolean).join(' · '),text:z.join('\n')};
 }
 // Etwas ist nicht gekommen: freundlich, mit Grund und Termin.

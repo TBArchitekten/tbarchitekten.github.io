@@ -51,6 +51,8 @@ async function start(){
     rolle=selbst.role;personen=(mi.data||[]).filter(m=>!m.must_change_password);vorlagen=tv.data||[];
     if(PROJEKT){
       if(!pr.data){fehler('Dieses Projekt gibt es nicht, oder es fehlt der Zugriff.');return}
+      // Wer nicht im Team ist, liest die Antworten nicht: Leere Felder sähen aus, als fehlten sie.
+      if(rolle!=='admin'&&pr.data.projektleiter_id!==ich){const te=await sb.from('office_project_members').select('user_id').eq('project_id',PROJEKT).eq('user_id',ich).limit(1);if(!te.error&&!te.data?.length){fehler('Die Angaben zum Projekt sieht das Projektteam. Die Projektleitung nimmt Sie ins Team auf.');return}}
       projekt={id:PROJEKT,nummer:pr.data.number,name:pr.data.name,leitung:pr.data.projektleiter_id||'',team:new Set(),status:pr.data.status};
       await Promise.all([ladeAngaben(),ladeBestand()]);
     }else{

@@ -103,8 +103,9 @@ function planCheck({p,heute,karten,angaben,leitidee,gespraeche=[]},m,out){
   }
   // 3 · Eine Entscheidung, die der Terminplan verlangt: mit dem, was sie warten kann.
   for(const t of kommend.filter(t=>t!==naechste&&ENTSCHEIDET.test(t.name)).slice(0,2)){
-    const f=puffer(t.id),g=istGespraech(t);
-    out.push({schluessel:'entscheidet:'+p.id+':'+t.id+':'+t.start,art:'termin',titel:ohneCode(t.name)+(g?': am ':': bis ')+wochentag(t.start)+', '+d(t.start),text:f===null?'':f>0?'Kann '+zahl(f,'Arbeitstag','Arbeitstage')+' warten, ohne dass sich das Ende verschiebt.':'Kein Puffer: Jeder Tag später verschiebt das Ende.',
+    // «Projektstart: Auftrag bestätigt, bis Donnerstag …»: nie zwei Doppelpunkte in einem Titel.
+    const f=puffer(t.id),g=istGespraech(t),name=ohneCode(t.name);
+    out.push({schluessel:'entscheidet:'+p.id+':'+t.id+':'+t.start,art:'termin',titel:name+(name.includes(':')?', ':': ')+(g?'am ':'bis ')+wochentag(t.start)+', '+d(t.start),text:f===null?'':f>0?'Kann '+zahl(f,'Arbeitstag','Arbeitstage')+' warten, ohne dass sich das Ende verschiebt.':'Kein Puffer: Jeder Tag später verschiebt das Ende.',
       warum:'',gewicht:f!==null&&f<=0?82:64,faellig:t.start,bezug:{...link,vorgang:t.id,puffer:f},antworten:[g?['gespraech','Tagesordnung und Einladung']:['gefallen','Ist entschieden …']]});
   }
   // Jedes andere Gespräch der nächsten zehn Arbeitstage, solange es niemand vorbereitet
@@ -139,6 +140,8 @@ function pruefe(daten,m={}){
   const terminVon=v=>iso(v)||codes.get(s(v).trim().toUpperCase())||'';
   const karten=(daten.karten||[]).filter(k=>!k.archived_at);
   for(const p of daten.plaene||[])planCheck({p,heute,karten,angaben,leitidee:daten.leitidee,gespraeche:daten.gespraeche||[]},m,out);
+  // Ein Projekt ohne Projektleitung (ein Mitglied hat es begonnen): Vorgelegtes liegt so lange bei der Büroleitung.
+  if(daten.leitung==='')out.push({schluessel:'beginn:leitung',art:'frage',titel:'Wer leitet das Projekt?',text:'Eintragen kann es die Büroleitung. Bis dahin gibt sie aus, legt den Terminplan fest und hält Entscheidungen fest.',warum:'',gewicht:94,bezug:{},antworten:[['leitung','Projektleitung eintragen …']]});
   // Vorbereitet, der Tag ist vorbei, und niemand hat aufgeschrieben, was war (nur Gespräche außerhalb des Terminplans; die anderen fragt «geschehen»).
   for(const g of (daten.gespraeche||[]).filter(g=>!g.vorgang&&g.status!=='festgehalten'&&iso(g.datum)&&g.datum<heute&&g.datum>=plus(heute,-14)).sort((a,b)=>b.datum.localeCompare(a.datum)).slice(0,1))
     out.push({schluessel:'gespraech:offen:'+g.id,art:'frage',titel:'«'+s(g.titel)+'» vom '+d(g.datum)+(steht(g)?' ist noch nicht festgehalten':': Was ist herausgekommen?'),text:steht(g)||'Erzählen Sie es kurz; Protokoll, Listen und Aufgaben schreibt das Office.',warum:steht(g)?'':'Nach einer Woche weiß es niemand mehr genau.',gewicht:76,faellig:g.datum,bezug:{besprechung:g.id},antworten:[['gespraech','Festhalten']]});

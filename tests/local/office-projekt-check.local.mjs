@@ -44,6 +44,19 @@ await pruefe('Wer nicht im Team ist, liest die Fragen nicht; das Team beantworte
   assert.equal(muss(await sitzung(env, C1).from('office_projekt_fragen').update({ status: 'beantwortet', antwort: 'ja', antwort_quelle: 'person' }).eq('id', f.id).select('id')).length, 1);
   const s = await sitzung(env, A).from('isabella_runtime_secrets').select('value').eq('key', 'office_projekt_check');assert.ok(s.error || !s.data.length);
 });
+await pruefe('Vorgelegtes erreicht die Projektleitung; ohne sie die Büroleitung, und das Office fragt, wer leitet', async () => {
+  // A und B haben einen angemeldeten Browser; C legt vor.
+  for (const u of [A, B1]) muss(await sitzung(env, u).rpc('office_push_browser_anmelden', { p_endpoint: 'https://fcm.googleapis.com/fcm/send/probe-' + u, p_p256dh: 'p'.repeat(87), p_auth: 'a'.repeat(22), p_geraet: 'Probe' }));
+  const bekam = async titel => (await alle('office_push_nachrichten')).filter(n => n.text.includes(titel)).map(n => n.user_id).sort(), vorlegen = async (schluessel, titel) => muss(await sitzung(env, C1).from('office_projekt_fragen').insert({ project_id: projekt.id, schluessel, art: 'frage', titel, text: '', gewicht: 88, status: 'offen', quelle: 'person', bezug: {} }).select('id'));
+  await vorlegen('besprechung:' + crypto.randomUUID(), 'Gespräch Probe eins ist aufgeschrieben');assert.deepEqual(await bekam('Probe eins'), [A], 'auch ein Gespräch, nicht nur eine Ausgabe');
+  await vorlegen('voraus:probe', 'Frage Probe zwei');assert.deepEqual(await bekam('Probe zwei'), [], 'was niemand vorlegt, meldet nichts');
+  const rolle = (await alle('office_members', { user_id: B1 }))[0].role;muss(await sb.from('office_members').update({ role: 'admin' }).eq('user_id', B1).select('user_id'));muss(await sb.from('office_projects').update({ projektleiter_id: null }).eq('id', projekt.id).select('id'));
+  await vorlegen('ausgabe:' + crypto.randomUUID(), 'Ausgabe Probe drei ist vorbereitet');assert.deepEqual(await bekam('Probe drei'), [B1]);
+  const leitet = async () => (await alle('office_projekt_fragen', { project_id: projekt.id, schluessel: 'beginn:leitung' }))[0]?.status;
+  await lauf({ projekt: projekt.id });assert.equal(await leitet(), 'offen');assert.deepEqual(await bekam('Wer leitet das Projekt'), [B1]);
+  muss(await sb.from('office_projects').update({ projektleiter_id: A }).eq('id', projekt.id).select('id'));await lauf({ projekt: projekt.id });assert.equal(await leitet(), 'erledigt');
+  muss(await sb.from('office_members').update({ role: rolle }).eq('user_id', B1).select('user_id'));
+});
 await pruefe('Antwortet OpenAI nicht: Merker mit Grund, eine Mitteilung je Admin und Tag, danach alles nachgeholt', async () => {
   const neu = 'Die Lieferzeit der Fenster beträgt derzeit 14 Wochen.', quelle = { user_id: A, project_id: projekt.id, file_id: datei.id, source_version: 'b'.repeat(64), extractor: 'test' };
   muss(await sb.from('minds_work_source_segments').insert({ ...quelle, segment_no: 0, segment_kind: 'page_text', locator: { page: 1 }, content: neu }).select('id'));

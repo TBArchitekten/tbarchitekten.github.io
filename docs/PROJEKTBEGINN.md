@@ -19,7 +19,7 @@ Es genügen Nummer, Name und die Leistungsphase. Alles andere lässt sich späte
 - **Karten** im Planner, mit Terminen; die der Projektleitung sind ihr zugewiesen. Karten mit einer Bedingung kommen erst, wenn sie zutrifft («Aus der Bibliothek …»).
 - **Planliste** mit Plannummern aus der Projektnummer (2701-2-GR-EG-01) und die **Ausgaben** aus dem Terminplan. Erst die Planliste, dann der Plankopf in Archicad.
 - **Neun Ordner** auf dem Desktop; hochgeladene Unterlagen liegen schon im passenden.
-- **Offene Fragen** unter «Braucht Sie», die wichtigste zuerst: den Terminplan prüfen und festlegen.
+- **Offene Fragen** unter «Braucht Sie», die wichtigste zuerst: den Terminplan prüfen und festlegen. Steht die Projektleitung noch nicht fest, kommt diese Frage davor; bis sie eingetragen ist, gibt die Büroleitung aus und legt fest.
 
 Beginnt ein Projekt mit LPH 8, entsteht der Bauzeitenplan später aus der Kostenberechnung; für LPH 4, 6 und 7 gibt es hier noch kein Muster.
 
