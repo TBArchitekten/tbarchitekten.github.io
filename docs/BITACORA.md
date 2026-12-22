@@ -28,7 +28,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs`; Browser `office-controlling` lokal (9; neu: beide Zeilen öffnen, rechnen aus Abschlag und Gesamtsumme, speichern, Spalten, Summe, wieder entfernen, am Telefon ohne Querscrollen). Eine echte Rechnung des Büros mit Fahrten nachgerechnet: MwSt und Gesamtsumme auf den Cent gleich.
 - Quedó pendiente o sin probar: die Buchhaltung trägt es an einer echten Zahlung ein.
 - Riesgos o decisiones que necesitan a Gari: Sonstiges zählt nicht in Ergebnis und Gewinn (deckt Auslagen); falls die Buchhaltung es dort haben will, sagen.
-- PR: (siehe Merge)
+- PR: #386
 
 ---
 
