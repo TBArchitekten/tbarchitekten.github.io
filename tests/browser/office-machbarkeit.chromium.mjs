@@ -1,6 +1,7 @@
-// Chromium: Machbarkeit (22.12.2026), der ganze Weg mit einem erfundenen Grundstück: DXF einlesen, zeichnen, Festsetzungen lesen
-// lassen und bestätigen, Varianten suchen, ändern, Blätter, DXF und IFC. Supabase im Speicher, das Modell als Funktion, keine PDF aus dem
-// Netz, keine Produktion. FOTOS=<Ordner> für Bilder.
+// Chromium: Machbarkeit (22.12.2026), der ganze Weg in einem erfundenen Dorf: Adresse und Bebauungsplan hinein, ein Klick, alles heraus;
+// danach korrigieren, im Modell ziehen, weitere Flurstücke, Bericht, DXF und IFC; ohne Bebauungsplan, ohne Kataster, mit gestörtem
+// Lesen; ältere, gezeichnete Studien. Amtliche Dienste, Supabase und KI sind nachgebaut (tests/fixtures/ort-dienste.mjs), pdf.js und
+// three.js kommen aus node_modules. Keine Produktion. FOTOS=<Ordner> für Bilder.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
@@ -9,6 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
+import * as D from '../fixtures/ort-dienste.mjs';
 const root=fileURLToPath(new URL('../../',import.meta.url)),require=createRequire(import.meta.url),K=require('../../machbarkeit-kern.js'),B=require('../../machbarkeit-bild.js');
 const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.json':'application/json'};
 const server=http.createServer((req,res)=>{
@@ -18,7 +20,7 @@ const server=http.createServer((req,res)=>{
   fs.readFile(file,(e,b)=>{if(e){res.writeHead(404);res.end();return}
     res.writeHead(200,{'content-type':types[path.extname(file)]||'application/octet-stream'});res.end(b)});
 }).listen(0);
-const browser=await chromium.launch({headless:true});
+const browser=await chromium.launch({headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
 test.after(async()=>{await browser.close();server.close()});
 const FOTOS=process.env.FOTOS,ICH='11111111-1111-4111-8111-111111111111',P='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',M='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const vorlagen=JSON.parse(fs.readFileSync(path.join(root,'supabase/seed/terminplan-templates.json'),'utf8')).map((t,i)=>({id:'vorlage-'+i,...t,is_active:true}));
@@ -30,87 +32,128 @@ const FLAECHEN=[F('str','strasse',[[-6,34],[66,34],[66,42],[-6,42]],{name:'Bergs
 const R=(id,art,wert,zahl,gilt='alle',o={})=>({id,art,wert,zahl,gilt,stand:'bestaetigt',von:'ki',quelle:{name:'Bebauungsplan Bergstraße.pdf',seite:2,ziffer:'1.2',zitat:wert},...o});
 const REGELN=[R('r1','nutzung','WA',null),R('r2','grz','0,4',.4),R('r3','gfz','1,2',1.2),R('r4','th','514,50 m ü. NN',514.5,'b1'),R('r5','gh','518,00 m ü. NN',518,'b1'),R('r6','th','514,00 m ü. NN',514,'b2'),R('r7','gh','517,50 m ü. NN',517.5,'b2'),R('r8','dachform','Satteldach',null),R('r9','neigung','30 bis 45°',null),R('r10','wohnungen','höchstens 4',4)];
 const grund={office_members:[{user_id:ICH,display_name:'Anna Beispiel',role:'admin',is_active:true,must_change_password:false}],office_projects:[{id:P,number:'2701',name:'Haus am Hang',status:'aktiv',projektleiter_id:ICH}],office_project_members:[{project_id:P,user_id:ICH}],
-  office_machbarkeiten:[],minds_work_files:[],minds_work_folders:[],office_projekt_angaben:[{project_id:P,schluessel:'ort',wert:{adresse:'Bergstraße 1',land:'BY'},stand:'angegeben'}],office_leitideen:[{project_id:P,satz:'Zur Straße geschlossen, zum Tal ganz offen.'}],office_terminplan_templates:vorlagen,office_kosten_instances:[]};
+  office_machbarkeiten:[],minds_work_files:[],minds_work_folders:[],office_projekt_angaben:[{project_id:P,schluessel:'ort',wert:{adresse:'Bergstraße 1',land:'BY'},stand:'angegeben'}],office_leitideen:[{project_id:P,satz:'Zur Straße geschlossen, zum Tal ganz offen.'}],office_terminplan_templates:vorlagen,office_kosten_instances:D.kosten};
 const stand=(o={})=>K.normal({...K.LEER(),grundlage:{land:'BY',nord:0,breite:48.1,blick:180,gelaende:0},flaechen:FLAECHEN,festsetzungen:REGELN,...o});
 const studie=(o={})=>({office_machbarkeiten:[{id:M,project_id:P,titel:'Machbarkeit Haus am Hang',archiviert:false,server_revision:1,updated_at:'2026-12-22T09:00:00Z',state:stand(o)}]});
-async function seite({db={},fn='',viewport={width:1440,height:1000},adresse='machbarkeit.html?projekt='+P}={}){
+const paket=n=>{for(const d of [require.resolve(n)].map(x=>x.slice(0,x.lastIndexOf('/node_modules/'+n+'/')+('/node_modules/'+n+'/').length)))return d};
+/* Der nachgebaute Leser: Höhen aus den Ausschnitten, der Rest aus dem Textteil; beim zweiten Lesen für BF 1 ein anderer Wert. */
+const LESER=`async b=>{(window.__fragen=window.__fragen||[]).push({action:b.action,fenster:b.fenster,namen:(b.seiten||b.boegen||[]).map(s=>s.fenster||''),art:(b.seiten||[]).map(s=>s.bild?'bild':'text')});
+  if(b.action==='zweitlesung')return {data:{result:{fenster:b.seiten.map((s,i)=>({name:s.fenster,th:i?511.2:511.8,gh:i?515:515.4,wohnungen:null}))}},error:null};
+  const q=b.seiten[0].name,z=(art,wert,zahl,gilt,ziffer,zitat,o={})=>({art,wert,zahl,einheit:'',gilt,zone:false,ziffer,quelle:q,seite:2,zitat,bild:false,...o}),l=[];
+  if(b.seiten.some(s=>s.fenster))for(const [i,[th,gh]] of [[511.8,515.9],[511.2,515]].entries())for(const [a,w] of [['th',th],['gh',gh]])l.push(z(a,String(w.toFixed(2)).replace('.',',')+' m ü. NN',w,b.fenster[i],'Planzeichnung',a.toUpperCase()+' '+w,{seite:1,bild:true}));
+  else l.push(z('nutzung','WA',null,'alle','1.1','Allgemeines Wohngebiet (WA)',{wirkung:'pflicht',kurz:'Allgemeines Wohngebiet'}),z('nutzung','Tankstellen und Gartenbaubetriebe',null,'alle','1.1','Tankstellen und Gartenbaubetriebe sind unzulaessig',{wirkung:'verboten',kurz:'Keine Tankstellen, keine Gartenbaubetriebe'}),z('grz','0,4',.4,'alle','1.2','0,4'),z('gfz','0,8',.8,'alle','1.2','0,8'),z('haustyp','nur Einzelhäuser',null,'alle','1.3','nur Einzelhaeuser'),z('wohnungen','höchstens 4',4,'alle','1.3','hoechstens 4 Wohnungen'),z('dachform','Satteldach',null,'alle','2.1','Satteldach'),z('neigung','30 bis 45°',null,'alle','2.1','30 bis 45 Grad'),z('gestaltung','Putz oder Holz',null,'alle','2.2','in Putz oder Holz',{wirkung:'pflicht',kurz:'Fassaden in Putz oder Holz'}),z('gruen','1 Laubbaum je angefangene 500 m²',null,'alle','3.1','ist ein heimischer Laubbaum zu pflanzen',{wirkung:'pflicht',kurz:'Ein heimischer Laubbaum je 500 m²'}));
+  return {data:{result:{fenster:b.seiten.some(s=>s.fenster)?[{name:'BF 1',nummer:'1'},{name:'BF 2',nummer:'2'}]:[],festsetzungen:l,ohne_beleg:0}},error:null}}`;
+const PLAN=D.pdf([{bild:D.planBild()},{text:D.TEXTTEIL}]);
+async function seite({db={},fn=LESER,viewport={width:1440,height:1000},adresse='machbarkeit.html?projekt='+P,dienste={}}={}){
   const ctx=await browser.newContext({viewport,acceptDownloads:true}),page=await ctx.newPage(),fehler=[];page.on('pageerror',e=>fehler.push(e.message));
   await page.clock.setFixedTime(new Date('2026-12-22T09:00:00+01:00'));
-  await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase/,r=>r.fulfill({contentType:'text/javascript',body:fs.readFileSync(new URL('./fixtures/fake-supabase-db.js',import.meta.url),'utf8')}));
-  await page.route(/supabase\.co|fonts\.(googleapis|gstatic)/,r=>r.abort());
+  await page.route(/cdn\.jsdelivr\.net/,r=>{const u=new URL(r.request().url()).pathname,js=b=>r.fulfill({contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:b});if(u.includes('@supabase'))return js(fs.readFileSync(new URL('./fixtures/fake-supabase-db.js',import.meta.url),'utf8'));const m=/\/npm\/(three|pdfjs-dist)@[\d.]+\/(.*)$/.exec(u);return m?js(fs.readFileSync(path.join(paket(m[1]),m[2]))):r.abort()});
+  await page.route(/supabase\.co|fonts\.(googleapis|gstatic)/,r=>r.abort());const anfragen=await D.haengeAn(page,dienste);
   await page.addInitScript(({db,fn})=>{window.__db0=db;if(fn)window.__fakeFn={'office-machbarkeit-ai':new Function('body','return ('+fn+')(body)')}},{db:{...grund,...db},fn});
   await page.goto(`http://localhost:${server.address().port}/${adresse}`);await page.locator('#mb h1').first().waitFor();
-  return {ctx,page,fehler,foto:(n,o={})=>FOTOS?page.screenshot({path:path.join(FOTOS,n+'.png'),...o}):null,db:t=>page.evaluate(t=>window.__db[t]||[],t),gespeichert:()=>page.waitForFunction(()=>!window.TBA_OFFICE_TOOL.pending(),null,{polling:50})};
+  const t={ctx,page,fehler,anfragen,foto:(n,o={})=>FOTOS?page.screenshot({path:path.join(FOTOS,n+'.png'),...o}):null,db:t=>page.evaluate(t=>window.__db[t]||[],t),gespeichert:()=>page.waitForFunction(()=>!window.TBA_OFFICE_TOOL.pending(),null,{polling:50}),
+    stand:async()=>{await t.gespeichert();return (await t.db('office_machbarkeiten'))[0].state},reiter:k=>page.click('.mb-reiter [data-reiter="'+k+'"]'),
+    // Adresse, Dateien, ein Klick; dann warten, bis das Office fertig ist.
+    los:async(adresse,dateien=[])=>{await page.fill('[name=adresse]',adresse);if(dateien.length){const [w]=await Promise.all([page.waitForEvent('filechooser'),page.click('[data-ablage]')]);assert.equal(w.isMultiple(),true);await w.setFiles(dateien)}await page.click('[data-los] .btn-primary')},
+    fertig:()=>page.waitForFunction(()=>{const l=document.querySelector('[data-lauf]');if(l&&/^Fertig/.test(l.innerText.trim()))window.__fertig=l.innerText;return window.__fertig&&document.querySelector('.mb-kacheln')},null,{timeout:120000,polling:100}).then(()=>page.evaluate(()=>window.__fertig))};
+  return t;
 }
+const BPLAN=[{name:'Bebauungsplan Lindenweg.pdf',mimeType:'application/pdf',buffer:PLAN}],ADRESSE='Lindenweg 7, Tannberg';
 const punkt=async(page,x,y)=>page.evaluate(([x,y])=>{const s=document.querySelector('.mb-buehne>svg'),p=new DOMPoint(x,-y).matrixTransform(s.getScreenCTM());return [p.x,p.y]},[x,y]);
 const klick=async(page,x,y,o={})=>{const [a,b]=await punkt(page,x,y);await page.mouse.click(a,b,o)};
+const sauber=t=>assert.ok(!/undefined|NaN|\bnull\b|Infinity/.test(t),(/.{0,60}(undefined|NaN|\bnull\b|Infinity).{0,40}/.exec(t)||[])[0]);
 
-test('Beginn: eine neue Studie, DXF mit erkannten Ebenen, ein Baufenster von Hand mit genauen Maßen; Rückgängig',async()=>{
-  const {ctx,page,fehler,foto,db,gespeichert}=await seite();
+test('Adresse und Bebauungsplan, ein Klick: Kataster, Modell, Plan auf dem Kataster, Festsetzungen, Varianten, Kosten, Umgebung',async()=>{
+  const t=await seite({dienste:{hochwasser:true}}),{page,fehler}=t;
   try{
-    await foto('mb-beginn');await page.click('[data-los]');await page.locator('.mb-schritte').waitFor();const [m]=await db('office_machbarkeiten');assert.equal(m.titel,'Machbarkeit Haus am Hang');assert.equal(m.state.grundlage.land,'BY');
-    const dxf=B.dxf({flaechen:[F('a','grundstueck',[[0,0],[30,0],[30,34],[0,34]]),F('s','strasse',[[-6,34],[40,34],[40,42],[-6,42]])],haeuser:[],versatz:[654000,5312000]});
-    const [w]=await Promise.all([page.waitForEvent('filechooser'),page.click('[data-hoch="dxf"]')]);await w.setFiles({name:'Lageplan.dxf',mimeType:'application/dxf',buffer:Buffer.from(dxf,'latin1')});
-    await page.waitForFunction(()=>/2 Flächen aus/.test(document.querySelector('[data-melde]').textContent));assert.deepEqual(await page.locator('.mb-liste b').allInnerTexts(),['Straße, öffentlich','Grundstück'].reverse());
-    // Rechteck: zwei Punkte für die Seite, einer für die Tiefe; danach auf den Zentimeter genau.
-    await page.click('[data-neu-art="baufenster"]');await klick(page,5,9);await klick(page,24,9);await klick(page,20,28);await page.locator('.mb-gewaehlt').waitFor();
-    assert.equal(await page.inputValue('[data-k="f.name"]'),'BF 1');await page.fill('[data-k="f.l"]','19');await page.press('[data-k="f.l"]','Tab');await page.fill('[data-k="f.b"]','20,5');await page.press('[data-k="f.b"]','Tab');
-    assert.match(await page.locator('.mb-gewaehlt .meta').innerText(),/389,5 m²/);await foto('mb-grund');
-    await page.locator('.mb-buehne').focus();await page.keyboard.press('Delete');assert.equal(await page.locator('.mb-liste li').count(),2);await page.click('[data-zurueck]');assert.equal(await page.locator('.mb-liste li').count(),3);
-    await gespeichert();const st=(await db('office_machbarkeiten'))[0].state;assert.deepEqual(st.versatz,[653994,5312000]);assert.equal(st.flaechen.find(f=>f.art==='baufenster').haus,'Haus 1');assert.deepEqual(fehler,[]);
-  }finally{await ctx.close()}
+    await t.foto('mb-beginn');await t.los(ADRESSE,BPLAN);const lauf=await t.fertig();assert.match(lauf,/14 Flurstücke/);assert.match(lauf,/12 Häuser, Gelände \d+ bis \d+ m ü\. NN/);assert.match(lauf,/2 Baufenster, 1:500, auf \d+ cm genau/);assert.match(lauf,/14 Festsetzungen, eine bitte ansehen/);await t.foto('mb-fertig');
+    const st=await t.stand(),n=K.normal(st);assert.equal(st.ort.flst[0].nr,'214');assert.ok(st.einpassung.treffer>=8&&st.einpassung.rest<.2,JSON.stringify(st.einpassung));
+    // Die Baufenster liegen, wo sie im Dorf sind, und haben die Maße des Plans.
+    const bf=st.flaechen.filter(f=>f.art==='baufenster').sort((a,b)=>a.name<b.name?-1:1);assert.deepEqual(bf.map(f=>[f.name,!!f.aus]),[['BF 1',false],['BF 2',true]]);const wo=p=>p.map(q=>[q[0]+st.versatz[0]-D.ORT.E0,q[1]+st.versatz[1]-D.ORT.N0]);
+    bf.forEach((f,i)=>{const p=wo(f.p),r=K.alsRechteck(p);assert.ok(K.gemeinsam(p,D.FENSTER[i])/K.flaeche(D.FENSTER[i])>.985,f.name);assert.deepEqual([r.l,r.b].sort((a,b)=>a-b).map(x=>Math.round(x*10)/10),[13,[18,20][i]])});
+    const {feld,regeln}=K.feldAus(n);assert.deepEqual([feld.baufenster.length,feld.baufenster[0].th,feld.baufenster[0].gh,regeln.grz,regeln.gfz,regeln.nutzung],[1,511.8,515.9,.4,.8,'WA']);assert.equal(st.festsetzungen.filter(f=>f.stand!=='gelesen').length,0,'nichts wartet auf eine Bestätigung');
+    // Plan und Textteil liest es zugleich, die Höhen danach ein zweites Mal.
+    const fr=await page.evaluate(()=>window.__fragen);assert.deepEqual(fr.map(f=>f.action),['festsetzungen','festsetzungen','festsetzungen','zweitlesung']);const [blatt]=fr.filter(f=>f.namen.length===5);assert.deepEqual(blatt.namen,['','','','',''],'das Blatt und vier Teile');assert.equal(fr.filter(f=>f.action==='festsetzungen'&&f.namen.join()==='BF 1,BF 2').length,1);assert.equal(fr.filter(f=>f.art.join()==='text').length,1);assert.deepEqual(fr.at(-1).namen,['BF 1','BF 2']);
+    const pf=await page.evaluate(()=>window.__files.map(f=>f.pfad));assert.equal(pf.length,1);assert.match(pf[0],new RegExp('^'+ICH+'/'+P+'/[^/]+/[^/]+$'));
+    // Das Ergebnis: jede Variante zulässig und sichtbar anders, Kosten, Zeit, Umgebung.
+    const v=st.ergebnis.vorschlaege;assert.ok(v.length>=3&&v.length<=5);for(const x of v)assert.ok(K.pruefe(x.haeuser,feld,regeln).every(q=>q.gut||q.offen),JSON.stringify(K.pruefe(x.haeuser,feld,regeln).filter(q=>!q.gut)));assert.equal(new Set(v.map(x=>x.haeuser.map(h=>[Math.round(h.l),Math.round(h.b),h.dach.first,h.dach.form,Math.round(h.dach.neigung/9)]).join())).size,v.length);
+    const e=await page.locator('[data-ergebnis]').innerText();assert.match(e,/[\d,]+ bis [\d,]+ Mio\. €/);assert.match(e,/ca\. \d+ m² BGF/);assert.match(e,/Fertig\s+\S+ 20(29|30)/);assert.match(e,/passt/);sauber(e);
+    assert.equal(st.umgebung.punkte.length>=7,true);assert.match(st.umgebung.punkte.find(p=>p.key==='schutz').satz,/Wasserschutzgebiet Tannberg Brunnen II/);assert.equal(st.umgebung.punkte.find(p=>p.key==='hochwasser').stand,'achtung');
+    // Nur der Zweifel steht zum Ansehen da; ein Klick, und er ist weg. Alles andere bleibt zum Nachlesen, mit Stelle und Zitat.
+    await t.reiter('recht');assert.equal(await page.locator('.mb-ansehen li').count(),1);assert.match(await page.locator('.mb-ansehen').innerText(),/Zweimal gelesen, zwei Ergebnisse: 515,90 m ü\. NN und 515,40/);await t.foto('mb-recht',{fullPage:true});await page.click('.mb-ansehen [data-stimmt]');assert.equal(await page.locator('.mb-ansehen').count(),0);
+    assert.match(await page.locator('.mb-tafel').innerText(),/nicht erlaubt\s+Keine Tankstellen, keine Gartenbaubetriebe/);assert.match(await page.locator('.mb-tafel').innerText(),/Für andere Baufenster/);
+    for(const [k,re] of [['kosten',/Kostenrahmen nach DIN 276[\s\S]*Honorar Gebäude, HOAI 2021[\s\S]*Flächen nach DIN 277/],['zeit',/\d+ Monate[\s\S]*LPH 4, Bauantrag[\s\S]*Baubeginn/],['umgebung',/Hochwasser\s+beachten[\s\S]*Starkregen[\s\S]*Lärm[\s\S]*Sonne auf den Fassaden/],['grund',/Flurstück 214[\s\S]*10 von 10 Nachbarhäusern passen/]]){await t.reiter(k);const x=await page.locator('.mb-tafel').innerText();assert.match(x,re);sauber(x);await t.foto('mb-'+k,{fullPage:true})}
+    assert.deepEqual(fehler,[]);
+  }finally{await t.ctx.close()}
 });
-test('Maßstab und Norden über zwei Punkte; Baufenster aus dem Grundstück mit drei Metern Abstand',async()=>{
-  const {ctx,page,fehler,db,gespeichert}=await seite({db:studie({flaechen:[F('g','grundstueck',[[0,0],[30,0],[30,34],[0,34]])],festsetzungen:[]})});
+test('Danach korrigieren: im Modell ziehen, ein Geschoss mehr, was nicht passt steht sofort da; Rückgängig, Schnitt, weitere Flurstücke',async()=>{
+  const t=await seite(),{page,fehler}=t;
   try{
-    await page.click('.mb-schritte [data-schritt="grund"]');await page.click('[data-einruecken]');await page.waitForFunction(()=>document.querySelectorAll('.mb-liste li').length===2);assert.match(await page.locator('.mb-liste').innerText(),/BF 1\s*672 m²/);
-    await page.click('[data-werkzeug="norden"]');await klick(page,15,10);await klick(page,20,20);await page.waitForFunction(()=>/Norden gesetzt/.test(document.querySelector('[data-melde]').textContent));assert.equal(await page.inputValue('[data-k="g.nord"]'),'26,6');
-    await gespeichert();assert.ok(Math.abs((await db('office_machbarkeiten'))[0].state.grundlage.nord-26.6)<.2);assert.deepEqual(fehler,[]);
-  }finally{await ctx.close()}
+    await t.los(ADRESSE,BPLAN);await t.fertig();assert.equal(await page.locator('.mb-3d').count(),1);assert.match(await page.locator('.mb-schild.haus').innerText(),/Haus 1 · \d+ m² BGF/);
+    // Das Haus im Modell ziehen: aus dem Vorschlag wird eine eigene Variante, der Vorschlag bleibt.
+    const vor=(await t.stand()).ergebnis.vorschlaege[0].haeuser[0],b=await page.locator('.mb-schild.haus').boundingBox(),x=b.x+b.width/2,y=b.y+b.height+34;await page.mouse.move(x,y);await page.mouse.down();for(let i=1;i<9;i++)await page.mouse.move(x+i*9,y+i*5);await page.mouse.up();
+    let st=await t.stand();assert.equal(st.varianten.length,1);const h=st.varianten[0].haeuser[0];assert.ok(Math.hypot(h.x-vor.x,h.y-vor.y)>4,'verschoben');assert.deepEqual(st.ergebnis.vorschlaege[0].haeuser[0],vor);await page.locator('.mb-kacheln .nein').waitFor();assert.match(await page.locator('.mb-kacheln .nein').innerText(),/liegt|ragt|BF 1/);await t.foto('mb-gezogen');
+    await page.click('[data-zurueck]:visible');st=await t.stand();assert.equal(st.varianten.length,0);
+    // Ein Geschoss mehr ist zu hoch; bestmöglich setzen richtet es.
+    await page.locator('.mb-vk[data-vorschlag="0"]').click();await page.click('[data-hw="0.geschoss"][data-w="1"]');await page.locator('.mb-kacheln .nein').waitFor();await t.reiter('recht');assert.match(await page.locator('.mb-pruef').first().innerText(),/Traufe [\d,]+ von höchstens 511,80/);await t.reiter('entwurf');await page.click('[data-best="0"]');await page.locator('.mb-kacheln .ja').waitFor();
+    const kosten=async()=>(await page.locator('.mb-kacheln dd').first().innerText()),k0=await kosten();await page.fill('[data-k="h.0.l"]','12');await page.press('[data-k="h.0.l"]','Tab');await page.waitForFunction(k=>document.querySelector('.mb-kacheln dd').innerText!==k,k0);
+    await page.click('[data-sicht="schnitt"]');const s=await page.locator('.mb-schnittbild').innerHTML();sauber(s);assert.match(s,/GH 515,9/);assert.match(s,/First 5\d\d,\d\d/);assert.match(s,/mb-smasszahl/);await t.foto('mb-schnitt');await page.click('[data-sicht="modell"]');
+    // Der Plan zeigt ein Baufenster auf dem Nachbarflurstück: dazunehmen, und das Office sucht neu, jetzt mit zwei Häusern.
+    assert.match(await page.locator('.mb-mehr').innerText(),/BF 2 auf Flurstück 215/);await page.click('[data-dazu]');await page.waitForFunction(()=>document.querySelector('.mb-wo')?.textContent.includes('215')&&!document.querySelector('[data-such]')&&/Haus 2/.test(document.querySelector('.mb-tafel').innerText),null,{timeout:120000});
+    st=await t.stand();assert.deepEqual(st.ort.flst.map(f=>f.nr).sort(),['214','215']);assert.ok(st.ergebnis.vorschlaege.every(v=>v.haeuser.length===2));await page.locator('.mb-mehr').waitFor({state:'detached'});await t.foto('mb-zwei');assert.deepEqual(fehler,[]);
+  }finally{await t.ctx.close()}
 });
-test('Festsetzungen: gelesen mit Zitat, gerechnet erst nach «Stimmt»; das Baufenster wird zugeordnet, Eigenes ergänzt',async()=>{
-  const fn=`b=>{window.__gelesen=b;return {data:{result:{ohne_beleg:1,festsetzungen:[{art:'grz',wert:'0,4',zahl:0.4,einheit:'',gilt:'alle',ziffer:'1.2',quelle:'Bebauungsplan.png',seite:1,zitat:'GRZ 0,4',bild:true},{art:'gh',wert:'518,00 m ü. NN',zahl:518,einheit:'m ü. NN',gilt:'BF 1',ziffer:'Planzeichnung',quelle:'Bebauungsplan.png',seite:1,zitat:'GH 518,00',bild:true},{art:'gestaltung',wert:'nur Putz oder Holz',zahl:null,einheit:'',gilt:'alle',ziffer:'2.1',quelle:'Bebauungsplan.png',seite:1,zitat:'Fassaden in Putz oder Holz',bild:true}]}},error:null}}`;
-  const {ctx,page,fehler,foto,db,gespeichert}=await seite({fn,db:{...studie({festsetzungen:[]}),minds_work_files:[{id:'cccccccc-cccc-4ccc-8ccc-cccccccccccc',project_id:P,name:'Bebauungsplan.png',mime_type:'image/png',size_bytes:9,storage_path:'x/plan.png',created_at:'2026-12-20T09:00:00Z'}]}});
+test('Bericht: sechs Blätter ohne Lücken und ohne fremde Projekte, DXF und IFC, Fläche in die Angaben',async()=>{
+  const t=await seite(),{page,fehler}=t;
   try{
-    await page.evaluate(()=>{const c=document.createElement('canvas');c.width=60;c.height=40;(window.__bilder=window.__bilder||{})['x/plan.png']=c.toDataURL('image/png')});
-    await page.click('.mb-schritte [data-schritt="regeln"]');assert.equal(await page.locator('[data-lies]:checked').count(),1,'der Bebauungsplan ist schon angekreuzt');await page.click('[data-lesen]');await page.waitForFunction(()=>/3 Festsetzungen gefunden/.test(document.querySelector('[data-melde]').textContent));await foto('mb-regeln',{fullPage:true});
-    const b=await page.evaluate(()=>({a:window.__gelesen.action,f:window.__gelesen.fenster,n:window.__gelesen.seiten.length,bild:/^data:image\/jpeg/.test(window.__gelesen.seiten[0].bild)}));assert.deepEqual(b,{a:'festsetzungen',f:['BF 1','BF 2'],n:1,bild:true});
-    assert.match(await page.locator('[data-melde]').innerText(),/1 ohne wörtlichen Beleg/);assert.match(await page.locator('.mb-schritte').innerText(),/3 offen|2 offen/);assert.match(await page.locator('.mb-fest').first().innerText(),/GH 518,00[\s\S]*bitte im Plan ansehen/);
-    const gh=page.locator('.mb-fest li',{hasText:'Gebäudehöhe'});assert.equal(await gh.locator('[data-fgilt]').inputValue(),'b1');await gh.locator('[data-stimmt]').click();await page.locator('.mb-fest li',{hasText:'GRZ'}).locator('[data-gilt-nicht]').click();
-    // Mehrere Unterlagen auf einmal hochladen: sie liegen beim Projekt, der Speicher nimmt den Pfad, und das Office liest sie gleich.
-    const [w]=await Promise.all([page.waitForEvent('filechooser'),page.click('[data-hoch="lesen"]')]);assert.equal(w.isMultiple(),true);const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==','base64');
-    await page.evaluate(()=>{const b=window.supabase.createClient().storage;window.__bilderAuto=1});await w.setFiles([{name:'Textteil.png',mimeType:'image/png',buffer:png},{name:'Örtliche Bauvorschriften.png',mimeType:'image/png',buffer:png}]);await page.waitForFunction(()=>(window.__db.minds_work_files||[]).length===3);
-    const pf=await page.evaluate(()=>window.__files.map(f=>f.pfad));assert.equal(pf.length,2);for(const x of pf)assert.match(x,new RegExp('^'+ICH+'/'+P+'/[^/]+/[^/]+$'));await page.waitForFunction(()=>!document.querySelector('.mb-lauf'));
-    await page.selectOption('[data-k="neu.art"]','grz');await page.fill('[data-eigen] [name=wert]','0,35');await page.click('[data-eigen] button');
-    await gespeichert();const st=(await db('office_machbarkeiten'))[0].state,q=K.feldAus(K.normal(st));assert.equal(q.regeln.grz,.35);assert.equal(q.feld.baufenster[0].gh,518);assert.equal(q.feld.baufenster[1].gh,null);assert.deepEqual(fehler,[]);
-  }finally{await ctx.close()}
-});
-test('Varianten: gesucht nach dem, was zählt; ansehen, behalten, ändern, prüfen; dann die Blätter, DXF, IFC und die Angaben',async()=>{
-  const {ctx,page,fehler,foto,db,gespeichert}=await seite({db:studie()});
-  try{
-    await page.click('.mb-schritte [data-schritt="varianten"]');await page.click('[data-wichtig="blick"][data-n="3"]');await page.click('[data-suche]');await page.locator('.mb-vorschlaege article').first().waitFor({timeout:90000});
-    const n=await page.locator('.mb-vorschlaege article').count();assert.ok(n>=3&&n<=5,String(n));const erste=await page.locator('.mb-vk b').allInnerTexts();assert.match(erste[0],/^ca\. [\d.]+ m²$/);await foto('mb-varianten');await foto('mb-varianten-ganz',{fullPage:true});
-    assert.match(await page.locator('.mb-schritt').first().innerText(),/−?-?\d+ m² gegenüber 1/);assert.ok(await page.locator('.mb-punktbild .mb-punkte circle').count()>100);
-    await page.locator('.mb-nr').nth(1).click();assert.equal(await page.locator('[data-vorschlag="1"][aria-pressed="true"]').count(),1);await page.click('[data-behalte="1"]');assert.equal(await page.inputValue('[data-vname]'),'Variante 1');
-    // Zu hoch gebaut: das Office sagt, was nicht passt, und «So hoch wie möglich» richtet es.
-    await page.locator('.mb-haus-t summary').first().click();await page.fill('[data-k="h.0.traufe"]','520');await page.press('[data-k="h.0.traufe"]','Tab');await page.locator('.mb-pruef .nein').first().waitFor();assert.match(await page.locator('.mb-pruef').innerText(),/Traufe 520,00 von höchstens 514,50/);
-    await page.click('[data-hoch-wie="0"]');await page.waitForFunction(()=>!document.querySelector('.mb-pruef .nein'));await page.click('[data-modus="plan"]');await foto('mb-plan');await page.check('[data-sonne]');await page.locator('.mb-schatten path').first().waitFor({state:'attached'});await foto('mb-sonne');
-    await page.click('.mb-schritte [data-schritt="blatt"]');await page.locator('.mb-blatt').first().waitFor();assert.equal(await page.locator('.mb-blatt').count(),4-1+Number(await page.locator('.mbb-zeit').count()>0));
-    for(const q of await page.locator('[data-zeige]').all())if(!await q.isChecked())await q.check();await foto('mb-blatt',{fullPage:true});
-    // Eine unverändert behaltene Variante ersetzt ihren Vorschlag: nichts steht doppelt auf dem Blatt.
-    const wahl=await page.locator('.mb-wahl li').allInnerTexts();assert.ok(wahl.some(x=>/^\s*Variante 1/.test(x))&&!wahl.some(x=>/Vorschlag 2/.test(x)),wahl.join(' | '));
-    const t=await page.locator('.mb-blaetter').innerText();assert.match(t,/2701 HAUS AM HANG \| MACHBARKEIT/);assert.match(t,/Empfehlung: Nr\. \d/);assert.match(t,/GH 512,00/);assert.match(t,/Zur Straße geschlossen, zum Tal ganz offen/);assert.ok(!/offen\b.*«Stimmt»|TODO|noch nicht/i.test(t));assert.ok(!/undefined|NaN|null/.test(t));
+    await t.los(ADRESSE,BPLAN);await t.fertig();await page.click('[data-bericht]');await page.locator('.mb-blatt').first().waitFor();assert.equal(await page.locator('.mb-blatt').count(),6);assert.match(await page.locator('.mbb-titel img').getAttribute('src'),/^data:image\/jpeg/);
+    const x=await page.locator('.mb-blaetter').innerText();sauber(x);sauber((await page.locator('.mb-blaetter').innerHTML()).replace(/data:image\/[^"]+/g,''));assert.match(x,/2701 HAUS AM HANG \| MACHBARKEIT/);assert.match(x,/Lindenweg 7, Tannberg/);assert.match(x,/Was das Baurecht zulässt/);assert.match(x,/Empfehlung: Nr\. \d/);assert.match(x,/Kosten und Termine/);assert.match(x,/Zur Straße geschlossen, zum Tal ganz offen/);assert.ok(!/Haus Birke|Haus Linde|bitte ansehen|Zweimal gelesen|BF 2 5/i.test(x),'nichts Offenes, keine anderen Projekte');
+    // Nichts läuft über den Rand der Blätter.
+    assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('.mb-blatt')].flatMap((b,i)=>{const r=b.getBoundingClientRect(),f=b.querySelector('footer').getBoundingClientRect();return [...b.querySelectorAll('p,td,th,h2,h3,h4,dd,small')].filter(e=>{const q=e.getBoundingClientRect();return q.width&&!e.closest('footer')&&(q.right>r.right-8||q.bottom>f.top+2)}).slice(0,2).map(e=>(i+1)+': '+e.tagName+' '+e.textContent.slice(0,40))})),[]);
+    await t.foto('mb-bericht');await page.uncheck('[data-k="b.mitKosten"]');assert.ok(!/Mio\. €/.test(await page.locator('.mb-blaetter').innerText()));await page.fill('[data-k="b.text"]','Ein Haus, längs zum Hang.');await page.press('[data-k="b.text"]','Tab');assert.match(await page.locator('.mb-blaetter').innerText(),/Ein Haus, längs zum Hang\./);
+    await page.click('[data-angaben]');await page.waitForFunction(()=>(window.__db.office_projekt_angaben||[]).some(a=>a.schluessel==='aufgabe'));const a=(await t.db('office_projekt_angaben')).find(q=>q.schluessel==='aufgabe');assert.ok(a.wert.bgf>300&&a.wert.einheiten>=2);assert.equal(a.stand,'angenommen');await page.click('[data-b-zu]');assert.equal(await page.locator('.mb-bericht').count(),0);
     for(const [k,re] of [['dxf',/^\s*0\r?\nSECTION/],['ifc',/^ISO-10303-21;/]]){const [d]=await Promise.all([page.waitForEvent('download'),page.click('[data-'+k+']')]);assert.match(d.suggestedFilename(),new RegExp('^2701_Machbarkeit_261222\\.'+k+'$'));assert.match(fs.readFileSync(await d.path(),'utf8'),re)}
-    await page.click('[data-angaben]');await page.waitForFunction(()=>/In den Angaben zum Projekt/.test(document.querySelector('[data-melde]').textContent));const a=(await db('office_projekt_angaben')).find(x=>x.schluessel==='aufgabe');assert.ok(a.wert.bgf>400&&a.wert.einheiten>=2);assert.equal(a.stand,'angenommen');
-    await gespeichert();const st=(await db('office_machbarkeiten'))[0].state;assert.equal(st.varianten.length,1);assert.ok(JSON.stringify(st).length<400000,'die Studie bleibt klein: '+JSON.stringify(st).length);assert.deepEqual(fehler,[]);
+    assert.ok(JSON.stringify(await t.stand()).length<420000,'die Studie bleibt klein');assert.deepEqual(fehler,[]);
+  }finally{await t.ctx.close()}
+});
+test('Ohne Unterlagen nach der Umgebung; scheitert das Lesen, kommt trotzdem ein Ergebnis, und was angenommen ist, steht da',async()=>{
+  const a=await seite();
+  try{
+    await a.los(ADRESSE);const lauf=await a.fertig();assert.match(lauf,/§ 34 BauGB/);const st=await a.stand(),f=st.festsetzungen;assert.ok(f.length>=3&&f.every(x=>x.von==='umgebung'));const bf=st.flaechen.filter(x=>x.art==='baufenster').map(x=>x.p),weit=Math.min(...bf[0].flatMap(p=>bf[1].map(q=>Math.hypot(p[0]-q[0],p[1]-q[1]))));assert.equal(bf.length,2,'zwei Häuser längs der Straße, so dicht wie die Nachbarn');assert.ok(weit>=6.5,'mit Abstand zueinander: '+weit);assert.ok(st.ergebnis.vorschlaege.length>=2);assert.equal((await a.page.evaluate(()=>window.__fragen||[])).length,0,'ohne Unterlage keine Anfrage an die KI');await a.reiter('recht');assert.match(await a.page.locator('.mb-tafel').innerText(),/wie die höheren Nachbarn/);await a.foto('mb-34');assert.deepEqual(a.fehler,[]);
+  }finally{await a.ctx.close()}
+  const b=await seite({fn:"async()=>({data:null,error:{message:'x',context:{json:async()=>({error:'ai_quota_exhausted'})}}})"});
+  try{
+    await b.los(ADRESSE,BPLAN);const lauf=await b.fertig();assert.match(lauf,/2 Baufenster, 1:500/);assert.match(lauf,/Bei OpenAI ist das Guthaben aufgebraucht/);const st=await b.stand();assert.ok(st.ergebnis.vorschlaege.length>=2);await b.reiter('recht');assert.match(await b.page.locator('.mb-ansehen').innerText(),/Im Bebauungsplan nicht gefunden; angenommen wie die höheren Nachbarn/);assert.deepEqual(b.fehler,[]);
+  }finally{await b.ctx.close()}
+});
+test('Kein Kataster, keine Adresse: das Office sagt es und lässt zeichnen',async()=>{
+  const {ctx,page,fehler,...t}=await seite({dienste:{weg:/v_al_flurstueck|v_al_gebaeude|v_al_tatsaechliche|3d_gebaeude|3d_gelaende/}});
+  try{
+    await page.fill('[name=adresse]','Nirgendweg 1, Nirgendwo');await page.click('[data-los] .btn-primary');await page.waitForFunction(()=>/nicht gefunden/.test(document.querySelector('[data-melde]').textContent));
+    await page.fill('[name=adresse]',ADRESSE);await page.click('[data-los] .btn-primary');await page.waitForFunction(()=>/Das Grundstück ist noch nicht gezeichnet/.test(document.querySelector('.mb-tafel')?.innerText||''),null,{timeout:60000});await page.click('.mb-fehlt~button,[data-sicht="plan"]:visible >> nth=0');await page.locator('.mb-buehne').waitFor();assert.deepEqual(fehler,[]);
   }finally{await ctx.close()}
+});
+test('Ältere, gezeichnete Studien öffnen im Plan: DXF mit erkannten Ebenen, ein Baufenster mit genauen Maßen, Norden, Rückgängig; suchen geht wie immer',async()=>{
+  const t=await seite({db:studie({flaechen:[F('g','grundstueck',[[0,0],[30,0],[30,34],[0,34]]),F('h','hoehe',[[15,17]],{z:'506,00'})],festsetzungen:REGELN.filter(r=>r.gilt==='alle')})}),{page,fehler}=t;
+  try{
+    assert.equal(await page.locator('.mb-buehne>svg').isVisible(),true);assert.equal(await page.locator('[data-sicht="modell"]').isVisible(),false);
+    const dxf=B.dxf({flaechen:[F('s','strasse',[[-6,34],[40,34],[40,42],[-6,42]])],haeuser:[],versatz:[0,0]});await t.reiter('grund');const [w]=await Promise.all([page.waitForEvent('filechooser'),page.click('[data-hoch="dxf"]')]);await w.setFiles({name:'Lageplan.dxf',mimeType:'application/dxf',buffer:Buffer.from(dxf,'latin1')});await page.waitForFunction(()=>/1 Flächen aus/.test(document.querySelector('[data-melde]').textContent));
+    // Rechteck: zwei Punkte für die Seite, einer für die Tiefe; danach auf den Zentimeter genau.
+    await page.click('[data-neu-art="baufenster"]');await klick(page,5,9);await klick(page,24,9);await klick(page,20,28);await page.locator('.mb-gewaehlt').waitFor();assert.equal(await page.inputValue('[data-k="f.name"]'),'BF 1');await page.fill('[data-k="f.l"]','19');await page.press('[data-k="f.l"]','Tab');await page.fill('[data-k="f.b"]','20,5');await page.press('[data-k="f.b"]','Tab');assert.match(await page.locator('.mb-gewaehlt .meta').innerText(),/389,5 m²/);await t.foto('mb-gezeichnet');
+    await page.locator('.mb-buehne').focus();await page.keyboard.press('Delete');assert.equal((await t.stand()).flaechen.filter(f=>f.art==='baufenster').length,0);await page.click('[data-zurueck]:visible');const st=await t.stand();assert.equal(st.flaechen.find(f=>f.art==='baufenster').haus,'Haus 1');
+    await t.reiter('recht');await page.selectOption('[data-k="neu.art"]','gh');await page.fill('[data-eigen] [name=wert]','516,00');await page.click('[data-eigen] button');await t.reiter('entwurf');await page.locator('.mb-tafel [data-suche],[data-ergebnis] [data-suche]').first().click();await page.locator('.mb-vorschlaege article').first().waitFor({timeout:90000});assert.equal(await page.locator('[data-sicht="schnitt"]').isVisible(),true);assert.deepEqual(fehler,[]);
+  }finally{await t.ctx.close()}
 });
 test('Jemand anderes hat gespeichert: nichts wird überschrieben, der neue Stand lässt sich laden',async()=>{
-  const {ctx,page,fehler}=await seite({db:studie()});
-  try{await page.evaluate(()=>{window.__db.office_machbarkeiten[0].server_revision=9;window.__db.office_machbarkeiten[0].state.grundlage.nord=12});await page.click('.mb-schritte [data-schritt="grund"]');await page.fill('[data-k="g.nord"]','5');await page.press('[data-k="g.nord"]','Tab');await page.locator('[data-neu-laden]').waitFor();await page.click('[data-neu-laden]');await page.click('.mb-schritte [data-schritt="grund"]');await page.waitForFunction(()=>document.querySelector('[data-k="g.nord"]')?.value==='12,0');assert.deepEqual(fehler,[])}finally{await ctx.close()}
+  const {ctx,page,fehler,reiter}=await seite({db:studie()});
+  try{await page.evaluate(()=>{window.__db.office_machbarkeiten[0].server_revision=9;window.__db.office_machbarkeiten[0].state.grundlage.nord=12});await reiter('grund');await page.fill('[data-k="g.nord"]','5');await page.press('[data-k="g.nord"]','Tab');await page.locator('[data-neu-laden]').waitFor();await page.click('[data-neu-laden]');await reiter('grund');await page.waitForFunction(()=>document.querySelector('[data-k="g.nord"]')?.value==='12,0');assert.deepEqual(fehler,[])}finally{await ctx.close()}
 });
-test('iPhone: alles in einer Spalte, nichts läuft über; ohne Projekt eine Auswahl',async()=>{
-  const {ctx,page,fehler,foto}=await seite({db:studie(),viewport:{width:390,height:844}});
-  try{for(const s of ['grund','regeln','varianten']){await page.click('.mb-schritte [data-schritt="'+s+'"]');assert.deepEqual(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth?[]:[...document.querySelectorAll('#mb *')].filter(e=>e.getBoundingClientRect().right>innerWidth+1&&!e.closest('svg')).slice(0,6).map(e=>e.tagName+'.'+e.className+' '+Math.round(e.getBoundingClientRect().right))),[],s);await foto('mb-iphone-'+s)}assert.deepEqual(fehler,[])}finally{await ctx.close()}
+test('iPhone: der Lauf steht oben, alles in einer Spalte, nichts läuft über; ohne Projekt eine Auswahl',async()=>{
+  const t=await seite({viewport:{width:390,height:844}}),{page,fehler}=t;
+  try{
+    await t.los(ADRESSE,BPLAN);await page.locator('[data-lauf] li.laeuft').first().waitFor();const [l,m]=await page.evaluate(()=>['[data-lauf]','.mb-buehne2'].map(q=>document.querySelector(q).getBoundingClientRect().top));assert.ok(l<m,'der Lauf steht über dem Modell');await t.fertig();
+    for(const s of ['entwurf','recht','kosten','zeit','umgebung','grund']){await t.reiter(s);assert.deepEqual(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth?[]:[...document.querySelectorAll('#mb *')].filter(e=>e.getBoundingClientRect().right>innerWidth+1&&!e.closest('svg,.mb-vorschlaege,.mb-werkzeuge')).slice(0,6).map(e=>e.tagName+'.'+e.className+' '+Math.round(e.getBoundingClientRect().right))),[],s);await t.foto('mb-iphone-'+s,{fullPage:true})}
+    await page.click('[data-bericht]');await page.locator('.mb-blatt').first().waitFor();assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert.deepEqual(fehler,[]);
+  }finally{await t.ctx.close()}
   const b=await seite({adresse:'machbarkeit.html'});try{assert.match(await b.page.locator('.mb-projekte').innerText(),/Haus am Hang/)}finally{await b.ctx.close()}
 });

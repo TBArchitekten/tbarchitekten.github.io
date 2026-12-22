@@ -36,13 +36,16 @@ function hausImPlan(h,o={}){
   let dach='';if(h.dach.form!=='flach'){const a=lang?[-halb+ein,0]:[0,-halb+ein],b=lang?[halb-ein,0]:[0,halb-ein];dach+=l(a,b);if(ein)for(const [r,s] of [[a,-1],[b,1]])for(const q of [-1,1])dach+=l(r,lang?[s*halb,q*sp]:[q*sp,s*halb])}
   return '<g class="mb-haus'+(o.gewaehlt?' gewaehlt':'')+'" data-haus="'+esc(h.id)+'">'+(an?'<path d="'+pfad(an)+'" class="mb-anbau"/>':'')+'<path d="'+pfad(e)+'" class="mb-koerper"/>'+(o.zone||[]).map(p=>'<path d="'+pfad(p)+'" class="mb-ueber"/>').join('')+dach+'</g>';
 }
-/* o: {flaechen,haeuser,feld,regeln,abstand,schatten:[poly],auswahl,bild:{href,breite,hoehe,x,y,dreh},beschriftet,klein} */
+/* o: {flaechen,haeuser,feld,regeln,abstand,schatten:[poly],auswahl,bild:{href,breite,hoehe,x,y,dreh},kataster:[{p,nr}],karte:{href,x,y (oben links),b},beschriftet,klein} */
 function plan(o){
-  const fl=o.flaechen||[],reihe=['gewaesser','gruen','strasse','weg','grundstueck','nachbar','baufenster','zone','hoehe'],sort=[...fl].sort((a,b)=>reihe.indexOf(a.art)-reihe.indexOf(b.art)),t=o.schrift||1.6;let s='';
+  const fl=o.flaechen||[],reihe=['gewaesser','gruen','strasse','weg','grundstueck','nachbar','baufenster','zone','hoehe'],sort=[...fl].sort((a,b)=>reihe.indexOf(a.art)-reihe.indexOf(b.art)),t=o.schrift||1.6;let s=o.karte?.href?'<image href="'+esc(o.karte.href)+'" x="'+f(o.karte.x)+'" y="'+f(-o.karte.y)+'" width="'+f(o.karte.b)+'" height="'+f(o.karte.b)+'" class="mb-karte0" preserveAspectRatio="none"/>':'';
   if(o.bild?.href)s+='<image href="'+esc(o.bild.href)+'" x="0" y="0" width="'+f(o.bild.breite)+'" height="'+f(o.bild.hoehe)+'" transform="translate('+f(o.bild.x)+' '+f(-o.bild.y)+') rotate('+f(-(o.bild.dreh||0))+')" class="mb-unterlage" preserveAspectRatio="none"/>';
   const vor=sort.filter(q=>!['baufenster','zone','hoehe'].includes(q.art)),nach=sort.filter(q=>['zone','baufenster'].includes(q.art)).sort((a,b)=>a.art===b.art?0:a.art==='zone'?-1:1);
-  const eine=q=>'<path d="'+pfad(q.p)+'" class="mb-f mb-'+q.art+(o.auswahl===q.id?' gewaehlt':'')+'" data-flaeche="'+esc(q.id)+'"/>';
-  s+=vor.map(eine).join('');
+  const eine=q=>'<path d="'+pfad(q.p)+'" class="mb-f mb-'+q.art+(q.aus?' aus':'')+(o.auswahl===q.id?' gewaehlt':'')+'" data-flaeche="'+esc(q.id)+'"/>';
+  s+=vor.filter(q=>q.art!=='grundstueck'&&q.art!=='nachbar').map(eine).join('');
+  // Die Flurstücke ringsum als feine Linien mit ihrer Nummer; die eigenen liegen kräftig darüber.
+  if(o.kataster?.length){const r=o.rahmen,sicht=c=>!r||c[0]>r.x+t&&c[0]<r.x+r.b-t&&-c[1]>r.y+t&&-c[1]<r.y+r.h-t,eigen=fl.filter(q=>q.art==='grundstueck').map(q=>K.mitte(q.p)),nah=o.kataster.filter(q=>!r||q.p.some(sicht)||K.innen([r.x+r.b/2,-r.y-r.h/2],q.p));s+='<g class="mb-kat">'+nah.map(q=>'<path d="'+pfad(q.p)+'"/>').join('')+'</g>';if(o.beschriftet!==false)s+='<g class="mb-katnr" font-size="'+f(t*.72)+'">'+nah.filter(q=>q.nr&&!eigen.some(c=>K.innen(c,q.p))).map(q=>{const [x,y]=platz(q.p,fl.filter(n=>n.art==='nachbar'&&K.innen(K.mitte(n.p),q.p)).map(n=>n.p));return sicht([x,-y])?'<text x="'+f(x)+'" y="'+f(y+t*.25)+'">'+esc(q.nr)+'</text>':''}).join('')+'</g>'}
+  s+=vor.filter(q=>q.art==='grundstueck').map(eine).join('')+vor.filter(q=>q.art==='nachbar').map(eine).join('');
   if(o.schatten?.length)s+='<g class="mb-schatten">'+o.schatten.map(p=>'<path d="'+pfad(p)+'"/>').join('')+'</g>';
   s+=nach.map(eine).join('');
   const hs=o.haeuser||[];
@@ -50,8 +53,10 @@ function plan(o){
   s+=hs.map(h=>{const bf=(o.feld?.baufenster||[]).find(b=>b.id===h.bf),zone=(bf?.zonen||[]).filter(z=>K.first(h)>z.gh+.01).map(z=>K.schneide(K.ecken(h),z.p)).filter(p=>p.length>2&&K.flaeche(p)>1);return hausImPlan(h,{zone,gewaehlt:o.auswahl===h.id})}).join('');
   if(o.beschriftet!==false){
     const bauf=fl.filter(q=>q.art==='baufenster').map(q=>q.p),zon=fl.filter(q=>q.art==='zone').map(q=>q.p),koerp=hs.map(h=>K.ecken(h));
-    s+='<g class="mb-text" font-size="'+f(t)+'">'+fl.filter(q=>q.art!=='hoehe'&&(q.name||q.art==='zone'&&q.gh)&&q.p.length>2).map(q=>{const sicht=o.rahmen?K.schneide(q.p,[[o.rahmen.x,-o.rahmen.y-o.rahmen.h],[o.rahmen.x+o.rahmen.b,-o.rahmen.y-o.rahmen.h],[o.rahmen.x+o.rahmen.b,-o.rahmen.y],[o.rahmen.x,-o.rahmen.y]]):q.p;if(sicht.length<3)return '';const c=platz(sicht,q.art==='grundstueck'?bauf:q.art==='baufenster'?[...zon,...koerp]:[]),bf=q.art==='baufenster'?(o.feld?.baufenster||[]).find(b=>b.id===q.id):null,haus=hs.find(h=>h.bf===q.id),y=c[1];if(q.art==='baufenster'&&haus)return '';
-      return '<text x="'+f(c[0])+'" y="'+f(y)+'" class="t-'+q.art+'">'+esc(q.name)+(bf&&!haus&&(bf.th||bf.gh)?[bf.th&&'TH '+z1(bf.th),bf.gh&&'GH '+z1(bf.gh)].filter(Boolean).map(x=>'<tspan x="'+f(c[0])+'" dy="1.25em">'+x+'</tspan>').join(''):q.art==='zone'&&q.gh?'<tspan'+(q.name?' x="'+f(c[0])+'" dy="1.25em"':'')+'>GH '+esc(q.gh)+'</tspan>':'')+'</text>'}).join('')+
+    // Die Höhe einer Zone steht an ihr selbst oder in einer bestätigten Festsetzung.
+    const zh=new Map((o.feld?.baufenster||[]).flatMap(b=>b.zonen||[]).map(z=>[z.id,z1(z.gh)])),ghVon=q=>zh.get(q.id)||q.gh||'';
+    s+='<g class="mb-text" font-size="'+f(t)+'">'+fl.filter(q=>q.art!=='hoehe'&&(q.name||q.art==='zone'&&ghVon(q))&&q.p.length>2).map(q=>{const sicht=o.rahmen?K.schneide(q.p,[[o.rahmen.x,-o.rahmen.y-o.rahmen.h],[o.rahmen.x+o.rahmen.b,-o.rahmen.y-o.rahmen.h],[o.rahmen.x+o.rahmen.b,-o.rahmen.y],[o.rahmen.x,-o.rahmen.y]]):q.p;if(sicht.length<3)return '';const c=platz(sicht,q.art==='grundstueck'?bauf:q.art==='baufenster'?[...zon,...koerp]:[]),bf=q.art==='baufenster'?(o.feld?.baufenster||[]).find(b=>b.id===q.id):null,haus=hs.find(h=>h.bf===q.id),y=c[1];if(q.art==='baufenster'&&haus)return '';
+      return '<text x="'+f(c[0])+'" y="'+f(y)+'" class="t-'+q.art+'">'+esc(q.name)+(bf&&!haus&&(bf.th||bf.gh)?[bf.th&&'TH '+z1(bf.th),bf.gh&&'GH '+z1(bf.gh)].filter(Boolean).map(x=>'<tspan x="'+f(c[0])+'" dy="1.25em">'+x+'</tspan>').join(''):q.art==='zone'&&ghVon(q)?'<tspan'+(q.name?' x="'+f(c[0])+'" dy="1.25em"':'')+'>GH '+esc(ghVon(q))+'</tspan>':'')+'</text>'}).join('')+
       hs.map(h=>'<text x="'+f(h.x)+'" y="'+f(-h.y+t*.35)+'" class="t-haus">'+esc(h.name||'')+'</text>').join('')+'</g>';
   }
   if(o.hoehen)s+=fl.filter(q=>q.art==='hoehe'&&q.p.length===1).map(q=>'<g class="mb-hoehe'+(o.auswahl===q.id?' gewaehlt':'')+'" data-flaeche="'+esc(q.id)+'"><circle cx="'+f(q.p[0][0])+'" cy="'+f(-q.p[0][1])+'" r="'+f(t*.28)+'"/>'+(o.beschriftet===false?'':'<text x="'+f(q.p[0][0]+t*.5)+'" y="'+f(-q.p[0][1]-t*.4)+'" font-size="'+f(t*.8)+'">'+esc(q.z)+'</text>')+'</g>').join('');
@@ -84,29 +89,74 @@ function seiten(h,boden){
   return out;
 }
 const prisma=(p,unten,oben)=>{const q=K.linksherum(p),out=[];for(let i=0;i<q.length;i++){const w=K.wandAus(q,i);out.push({p:[[...w.a,unten(...w.a)],[...w.b,unten(...w.b)],[...w.b,oben],[...w.a,oben]],n:[w.n[0],w.n[1],0],art:'wand'})}out.push({p:q.map(c=>[...c,oben]),n:[0,0,1],art:'dach'});return out};
-/* o wie bei plan, dazu von (Azimut), steil, umgebung, namen */
+// Ein Stück Dach der Nachbarn mit seiner Richtung, immer nach oben.
+const flaecheMit=p=>{const [a,b,c]=p,u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],v=[c[0]-a[0],c[1]-a[1],c[2]-a[2]],n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],l=(Math.hypot(...n)||1)*(n[2]<0?-1:1);return {p,n:n.map(x=>x/l),art:'dach'}};
+/* o wie bei plan, dazu von (Azimut), steil, umgebung, namen, gebaeude (Nachbarn mit ihren Dächern), nah (Ausschnitt um die Häuser) */
 function ansicht(o){
   const g=o.feld?.gelaende||{a:0,b:0,c:0},boden=(x,y)=>K.gelaendeAn(g,x,y),nord=o.regeln?.nord||0,A=achse(o.von??((o.regeln?.blick??180)+28),o.steil??32,nord),P=p=>A.pkt(p[0],p[1],p[2]??boden(p[0],p[1])),d=l=>l.map((q,i)=>(i?'L':'M')+f(q[0])+' '+f(q[1])).join('')+'Z';
   const hs=o.haeuser||[],fl=o.flaechen||[],mitte=hs.length?hs:null,weit=mitte?Math.max(24,...hs.map(h=>Math.max(h.l,h.b)*1.5)):60,nah=q=>!mitte||o.umgebung!==false&&q.p.some(c=>hs.some(h=>Math.hypot(c[0]-h.x,c[1]-h.y)<weit*2.4));
-  let s='';const alle=[],malen=(p,klasse)=>{const q=p.map(P);alle.push(...q);return '<path d="'+d(q)+'" class="'+klasse+'"/>'};
+  let s='';const alle=[],malen=(p,klasse)=>{const q=p.map(P);if(!o.nah||klasse==='mb-fenster')alle.push(...q);return '<path d="'+d(q)+'" class="'+klasse+'"/>'};
   for(const art of ['gewaesser','gruen','strasse','weg'])for(const q of fl.filter(x=>x.art===art&&nah(x)&&o.umgebung))s+=malen(q.p,'mb-f mb-'+art);
   for(const q of fl.filter(x=>x.art==='grundstueck'&&(!mitte||hs.some(h=>K.innen([h.x,h.y],x.p)||o.umgebung))))s+=malen(q.p,'mb-boden');
   if(o.schatten?.length)s+='<g class="mb-schatten">'+o.schatten.map(p=>'<path d="'+d(p.map(P))+'"/>').join('')+'</g>';
   for(const q of fl.filter(x=>x.art==='baufenster'&&(!mitte||hs.some(h=>h.bf===x.id)||o.umgebung)))s+=malen(q.p,'mb-fenster');
   if(o.abstand!==false&&o.regeln&&hs.length>1)s+='<g class="mb-abstand">'+hs.flatMap((h,i)=>{const andere=hs.filter((_,j)=>j!==i);return K.abstandsflaechen(h,o.regeln).filter(a=>andere.some(b=>(b.x-h.x)*a.n[0]+(b.y-h.y)*a.n[1]>Math.hypot(b.x-h.x,b.y-h.y)*.6))}).map(a=>'<path d="'+d(a.p.map(P))+'"/>').join('')+'</g>';
-  const bau=[...hs.flatMap(h=>{const an=K.anbauEcken(h);return [{h,f:seiten(h,boden),c:[h.x,h.y]},...(an?[{f:prisma(an,boden,K.unten(h)+h.anbau.geschosse*h.hoehe),c:K.mitte(an)}]:[])]}),...(o.umgebung===false?[]:(o.feld?.nachbarn||[]).filter(n=>nah(n)).map(n=>({f:prisma(n.p,boden,n.h),c:K.mitte(n.p),fremd:true})))].sort((a,b)=>A.tief(a.c[0],a.c[1],0)-A.tief(b.c[0],b.c[1],0));
+  const bau=[...hs.flatMap(h=>{const an=K.anbauEcken(h);return [{h,f:seiten(h,boden),c:[h.x,h.y]},...(an?[{f:prisma(an,boden,K.unten(h)+h.anbau.geschosse*h.hoehe),c:K.mitte(an)}]:[])]}),...(o.umgebung===false?[]:o.gebaeude?o.gebaeude.filter(n=>n.p.length>2&&nah(n)).map(n=>({f:[...prisma(n.p,boden,n.traufe).filter(q=>q.art==='wand'),...n.dach.map(flaecheMit)],c:K.mitte(n.p),fremd:true,glatt:true})):(o.feld?.nachbarn||[]).filter(n=>nah(n)).map(n=>({f:prisma(n.p,boden,n.h),c:K.mitte(n.p),fremd:true})))].sort((a,b)=>A.tief(a.c[0],a.c[1],0)-A.tief(b.c[0],b.c[1],0));
   const licht=(()=>{const l=[A.r[0]*-.55+A.d[0]*.62,A.r[1]*-.55+A.d[1]*.62,.56],n=Math.hypot(...l);return l.map(x=>x/n)})();
   let namen='';
   for(const b of bau){
-    for(const q of b.f){const v=q.n[0]*A.blick[0]+q.n[1]*A.blick[1]+q.n[2]*A.blick[2];if(v<=.001)continue;const h=Math.max(0,q.n[0]*licht[0]+q.n[1]*licht[1]+q.n[2]*licht[2]),ton=b.fremd?(q.art==='dach'?14:6+Math.round((1-h)*10)):q.art==='dach'?Math.round(22+(1-h)*30):Math.round((1-Math.min(1,h/.62))*16);const pts=q.p.map(c=>A.pkt(...c));alle.push(...pts);s+='<path d="'+d(pts)+'" class="mb-seite'+(b.fremd?' fremd':'')+'" style="fill:'+grau(ton)+'"/>'}
+    for(const q of b.f){const v=q.n[0]*A.blick[0]+q.n[1]*A.blick[1]+q.n[2]*A.blick[2];if(v<=.001)continue;const h=Math.max(0,q.n[0]*licht[0]+q.n[1]*licht[1]+q.n[2]*licht[2]),ton=b.fremd?(q.art==='dach'?14:6+Math.round((1-h)*10)):q.art==='dach'?Math.round(22+(1-h)*30):Math.round((1-Math.min(1,h/.62))*16);const pts=q.p.map(c=>A.pkt(...c));alle.push(...pts);s+='<path d="'+d(pts)+'" class="mb-seite'+(b.fremd?' fremd':'')+'" style="fill:'+grau(ton)+(b.glatt&&q.art==='dach'?';stroke:'+grau(ton):'')+'"/>'}
     if(b.h&&o.namen!==false&&b.h.name){const q=A.pkt(b.h.x,b.h.y,K.first(b.h));namen+='<text x="'+f(q[0])+'" y="'+f(q[1]-1)+'">'+esc(b.h.name)+'</text>'}
   }
   if(!alle.length)return '<svg class="mb-svg mb-ansicht" viewBox="0 0 10 6" role="img" aria-label="Noch nichts zu zeigen"></svg>';
-  const x0=Math.min(...alle.map(q=>q[0])),x1=Math.max(...alle.map(q=>q[0])),y0=Math.min(...alle.map(q=>q[1]))-2.4,y1=Math.max(...alle.map(q=>q[1])),r=o.rahmen||{x:x0-.6,y:y0,b:x1-x0+1.2,h:y1-y0+.6};
+  const x0=Math.min(...alle.map(q=>q[0])),x1=Math.max(...alle.map(q=>q[0])),y0=Math.min(...alle.map(q=>q[1]))-2.4,y1=Math.max(...alle.map(q=>q[1])),ra=o.nah?(x1-x0)*.13:.6,r=o.rahmen||{x:x0-ra,y:y0-(o.nah?ra*.3:0),b:x1-x0+2*ra,h:y1-y0+ra*(o.nah?1.1:1)};
   return '<svg class="mb-svg mb-ansicht" viewBox="'+[r.x,r.y,r.b,r.h].map(f).join(' ')+'" role="img" aria-label="'+esc(o.titel||'Ansicht')+'">'+s+'<g class="mb-namen" font-size="'+f(r.b*(o.schrift||.02))+'">'+namen+'</g></svg>';
 }
 // Ein gemeinsamer Rahmen, damit mehrere Varianten im gleichen Maßstab nebeneinander stehen.
 function ansichtsRahmen(liste){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const o of liste){const m=/viewBox="([-\d.]+) ([-\d.]+) ([-\d.]+) ([-\d.]+)"/.exec(ansicht(o));if(!m)continue;const [x,y,b,h]=m.slice(1).map(Number);x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x+b);y1=Math.max(y1,y+h)}return {x:x0,y:y0,b:x1-x0,h:y1-y0}}
+
+// ---------- Schnitt ----------
+// Wie hoch das Dach über einem Punkt des Hauses liegt; daneben null.
+function dachHoehe(h,x,y){
+  const c=Math.cos(h.dreh*RAD),q=Math.sin(h.dreh*RAD),dx=x-h.x,dy=y-h.y,u=Math.abs(dx*c+dy*q),v=Math.abs(-dx*q+dy*c);if(u>h.l/2+1e-6||v>h.b/2+1e-6)return null;if(h.dach.form==='flach')return h.traufe;
+  const lang=h.dach.first==='l',ab=lang?v:u,am=lang?u:v,sp=(lang?h.b:h.l)/2,halb=(lang?h.l:h.b)/2,t=Math.tan(h.dach.neigung*RAD),z=h.traufe+(sp-ab)*t;return h.dach.form==='walm'?Math.min(z,h.traufe+(halb-am)*t):z;
+}
+// Wo die Gerade c + s·a die Kanten eines Vielecks kreuzt.
+function kreuzt(p,c,a){const out=[];for(let i=0;i<p.length;i++){const q=p[i],r=p[(i+1)%p.length],d=[r[0]-q[0],r[1]-q[1]],n=a[0]*d[1]-a[1]*d[0];if(Math.abs(n)<1e-9)continue;const s=((q[0]-c[0])*d[1]-(q[1]-c[1])*d[0])/n,t=((q[0]-c[0])*a[1]-(q[1]-c[1])*a[0])/n;if(t>=-1e-9&&t<1-1e-9)out.push(s)}return out.sort((x,y)=>x-y)}
+/* Ein Schnitt durch das gewählte oder das größte Haus: am Hang in der Richtung des Gefälles, sonst quer zum First. Gelände, Geschosse und
+   Dach, die Höhen des Bebauungsplans über dem Baufenster, die Grundstücksgrenzen mit ihren Abständen, was dahinter steht in Grau.
+   o wie bei plan, dazu gebaeude:[{dach:[[p,p,p]…]}] (die Nachbarn mit ihren Dächern, sonst als Körper) und weit (m zu jeder Seite). */
+function schnitt(o){
+  const hs=o.haeuser||[];if(!hs.length)return '';const g=o.feld?.gelaende||{a:0,b:0,c:0},boden=(x,y)=>K.gelaendeAn(g,x,y),H=hs.find(h=>h.id===o.auswahl)||hs.reduce((a,h)=>h.l*h.b>a.l*a.b?h:a),w=H.dreh*RAD,ax=[[Math.cos(w),Math.sin(w)],[-Math.sin(w),Math.cos(w)]],fall=ax.map(a=>boden(H.x+a[0]*18,H.y+a[1]*18)-boden(H.x-a[0]*18,H.y-a[1]*18));
+  let a=Math.max(...fall.map(Math.abs))>1.4?(Math.abs(fall[0])>Math.abs(fall[1])?ax[0]:ax[1]):ax[H.dach.first==='l'?1:0];const hin=boden(H.x+a[0]*18,H.y+a[1]*18)-boden(H.x-a[0]*18,H.y-a[1]*18);if(hin>.05||Math.abs(hin)<=.05&&a[0]<0)a=[-a[0],-a[1]];
+  const c=[H.x,H.y],q=[-a[1],a[0]],an=(s,t=0)=>[c[0]+a[0]*s+q[0]*t,c[1]+a[1]*s+q[1]*t],grund=(o.feld?.grundstuecke||[]).flatMap(p=>kreuzt(p,c,a)),innen=kreuzt(K.ecken(H),c,a),halb=Math.max(...innen.map(Math.abs),6),links=Math.max(-46,Math.min(-halb-13,...grund.filter(s=>s<0).slice(-1).map(s=>s-7))),rechts=Math.min(46,Math.max(halb+13,...grund.filter(s=>s>0).slice(0,1).map(s=>s+7))),W=rechts-links,t=W*.0145;
+  const linie=l=>l.map((p,i)=>(i?'L':'M')+f(p[0])+' '+f(-p[1])).join(''),knick=l=>l.filter((p,i)=>!i||i===l.length-1||Math.abs((l[i+1][1]-p[1])/((l[i+1][0]-p[0])||1)-(p[1]-l[i-1][1])/((p[0]-l[i-1][0])||1))>1e-4);
+  const profil=(h,t0)=>{const x=kreuzt(K.ecken(h),an(0,t0),a);if(x.length<2||x.at(-1)-x[0]<.4)return null;const s0=x[0],s1=x.at(-1),n=Math.ceil((s1-s0)/.05),l=[];for(let i=0;i<=n;i++){const s=s0+(s1-s0)*i/n,z=dachHoehe(h,...an(Math.min(s1-1e-4,Math.max(s0+1e-4,s)),t0));if(z!==null)l.push([s,z])}return {s0,s1,l:knick(l)}};
+  const erde=[];for(let s=links;s<=rechts+.01;s+=.5)erde.push([s,boden(...an(s))]);let s='',hoch=Math.max(...erde.map(p=>p[1])),tief=Math.min(...erde.map(p=>p[1]));
+  // Dahinter: Nachbarn mit ihren Dächern und die eigenen Häuser, die der Schnitt nicht trifft.
+  const nah=p=>{const u=p.map(x=>(x[0]-c[0])*a[0]+(x[1]-c[1])*a[1]),v=p.map(x=>(x[0]-c[0])*q[0]+(x[1]-c[1])*q[1]);return Math.max(...u)>links&&Math.min(...u)<rechts&&Math.max(...v)>-8&&Math.min(...v)<70?[Math.min(...u),Math.max(...u),Math.min(...v)]:null},projekt=p=>[(p[0]-c[0])*a[0]+(p[1]-c[1])*a[1],p[2]],fern=[];
+  for(const n of o.gebaeude||[]){const p=n.p?.length>2?n.p:n.dach.flat(),r=nah(p);if(!r)continue;const flaechen=[...n.dach.map(d=>d.map(projekt)),[[r[0],n.boden-1],[r[1],n.boden-1],[r[1],n.traufe],[r[0],n.traufe]]];fern.push({v:r[2],s:flaechen.map(d=>'<path d="'+linie(d)+'Z"/>').join('')});hoch=Math.max(hoch,n.first)}
+  if(!o.gebaeude)for(const n of o.feld?.nachbarn||[]){const r=nah(n.p);if(r&&n.h){fern.push({v:r[2],s:'<path d="'+linie([[r[0],boden(...K.mitte(n.p))-1],[r[1],boden(...K.mitte(n.p))-1],[r[1],n.h],[r[0],n.h]])+'Z"/>'});hoch=Math.max(hoch,n.h)}}
+  s+='<g class="mb-sfern">'+fern.sort((x,y)=>y.v-x.v).map(x=>x.s).join('')+'</g>';
+  const geschnitten=[],dahinter=[];for(const h of hs){const p=profil(h,0);if(p)geschnitten.push({h,...p});else{const r=nah(K.ecken(h));if(r)dahinter.push({h,r})}}
+  for(const {h,r} of dahinter){const l=[];for(let i=0;i<=60;i++){const u=r[0]+(r[1]-r[0])*i/60;let z=-1e9;for(let v=r[2]-1;v<r[2]+60;v+=.5){const d=dachHoehe(h,...an(u,v));if(d!==null)z=Math.max(z,d)}if(z>-1e8)l.push([u,z])}if(l.length>1){s+='<path class="mb-shinten" d="'+linie([[l[0][0],h.gelaende-1],...l,[l.at(-1)[0],h.gelaende-1]])+'Z"/>';hoch=Math.max(hoch,...l.map(p=>p[1]))}}
+  tief=Math.min(tief,...geschnitten.map(x=>K.unten(x.h)-.4))-W*.052;s+='<path class="mb-serde" d="'+linie([[links,tief],...erde,[rechts,tief]])+'Z"/><path class="mb-sboden" d="'+linie(erde)+'"/>';
+  for(const {h,s0,s1,l} of geschnitten){
+    const u=K.unten(h);hoch=Math.max(hoch,K.first(h));s+='<path class="mb-shaus" d="'+linie([[s0,u-.3],...l,[s1,u-.3]])+'Z"/>';
+    for(const e of K.ebenen(h,o.regeln||{})){const frei=[];for(let x=s0+.3;x<=s1-.3+.01;x+=.1){const d=dachHoehe(h,...an(x));if(d!==null&&d>e.boden+.15)frei.push(x)}if(frei.length<2)continue;const x0=frei[0],x1=frei.at(-1);s+='<path class="mb-sdecke" d="M'+f(x0)+' '+f(-e.boden)+'H'+f(x1)+'v.3H'+f(x0)+'Z"/>';const eng=(dachHoehe(h,...an(x0+t*.7))??0)<e.boden+t*1.9,mi=frei.reduce((b,x)=>(dachHoehe(h,...an(x))??0)>(dachHoehe(h,...an(b))??0)+.02?x:b);s+='<text class="mb-sname" x="'+f(eng?mi:x0+t*.7)+'" y="'+f(-e.boden-t*.55)+'" font-size="'+f(t)+'"'+(eng?' text-anchor="middle"':'')+'>'+esc(e.name)+'</text>'}
+    s+='<path class="mb-sumriss" d="'+linie([[s0,u-.3],...l,[s1,u-.3]])+'Z"/>';
+  }
+  // Höhen des Bebauungsplans über seinem Baufenster, rechts beschriftet; die des Hauses links.
+  const rechtsAn=[],linksAn=[];for(const b of o.feld?.baufenster||[]){const x=kreuzt(b.p,c,a);if(x.length<2||x.at(-1)<links||x[0]>rechts)continue;const x0=Math.max(links,x[0]),x1=Math.min(rechts,x.at(-1));for(const [n,z] of [['TH',b.th],['GH',b.gh]])if(z){s+='<path class="mb-sgrenze" d="M'+f(x0)+' '+f(-z)+'H'+f(x1+1.2)+'"/>';hoch=Math.max(hoch,z);if(b.id===H.bf)rechtsAn.push([x1+1.6,z,n+' '+z1(z)])}for(const y of b.zonen||[]){const e=kreuzt(y.p,c,a);if(e.length>1&&y.gh)s+='<path class="mb-sgrenze" d="M'+f(Math.max(x0,e[0]))+' '+f(-y.gh)+'H'+f(Math.min(x1,e.at(-1)))+'"/>'}}
+  const haupt=geschnitten.find(x=>x.h===H);if(haupt)for(const [n,z] of [['First',K.first(H)],...(H.dach.form==='flach'?[]:[['Traufe',H.traufe]]),['EG',H.eg],...(H.gg?[['GG',K.unten(H)]]:[])])linksAn.push([haupt.s0-1.2,z,n+' '+Number(z).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})]);
+  const setze=(l,seite)=>{l.sort((x,y)=>y[1]-x[1]);let y0=-1e9;for(const [x,z,txt] of l){const y=Math.max(-z,y0+t*1.5);y0=y;s+='<path class="mb-smarke" d="M'+f(x)+' '+f(-z)+'l'+f(seite*t*.45)+' '+f(-t*.7)+'h'+f(-seite*t*.9)+'z"/><text class="mb-shoehe'+(seite>0?' plan':'')+'" x="'+f(x+seite*t*.9)+'" y="'+f(y-t*.1)+'" font-size="'+f(t)+'" text-anchor="'+(seite>0?'start':'end')+'">'+esc(txt)+'</text>'}};
+  // Grundstücksgrenzen und Abstände unter dem Gelände.
+  const g0=grund.filter(x=>x<=(haupt?.s0??0)+.01&&x>=links).at(-1),g1=grund.find(x=>x>=(haupt?.s1??0)-.01&&x<=rechts),y=-tief-t*1.35;for(const x of [g0,g1])if(x!==undefined){const e=boden(...an(x));s+='<path class="mb-sgrund" d="M'+f(x)+' '+f(-e-3.4)+'V'+f(y+t*.6)+'"/>'}
+  const mass=(x0,x1)=>{if(x0===undefined||x1===undefined||x1-x0<.6)return;s+='<path class="mb-smass" d="M'+f(x0)+' '+f(y)+'H'+f(x1)+'M'+f(x0)+' '+f(y-t*.4)+'v'+f(t*.8)+'M'+f(x1)+' '+f(y-t*.4)+'v'+f(t*.8)+'"/><text class="mb-smasszahl" x="'+f((x0+x1)/2)+'" y="'+f(y-t*.5)+'" font-size="'+f(t)+'">'+z1(Math.round((x1-x0)*100)/100)+'</text>'};if(haupt){mass(g0,haupt.s0);mass(haupt.s0,haupt.s1);mass(haupt.s1,g1)}
+  setze(rechtsAn,1);setze(linksAn,-1);
+  const oben=hoch+W*.035,nord=o.regeln?.nord||0,az=r=>K.richtungsName(Math.atan2(r*a[0],r*a[1])/RAD-nord);s+='<text class="mb-sseite" x="'+f(links+t*.6)+'" y="'+f(-oben+t*1.4)+'" font-size="'+f(t)+'">'+az(-1)+'</text><text class="mb-sseite" x="'+f(rechts-t*.6)+'" y="'+f(-oben+t*1.4)+'" font-size="'+f(t)+'" text-anchor="end">'+az(1)+'</text>';
+  return '<svg class="mb-svg mb-schnittbild" viewBox="'+[links,-oben,W,oben-tief].map(f).join(' ')+'" role="img" aria-label="Schnitt durch '+esc(H.name||'das Haus')+', von '+az(-1)+' nach '+az(1)+'">'+s+'</svg>';
+}
 
 // ---------- Vergleich als Punktbild ----------
 /* Jede zulässige Variante ein Punkt: rechts mehr Fläche, oben mehr vom zweiten Merkmal. Die Linie trägt die besten Kombinationen. */
@@ -188,6 +238,6 @@ function ifc({name='Machbarkeit',nummer='',haeuser,feld,regeln,versatz=[0,0],zei
   if(geb.length)e('IFCRELAGGREGATES('+s(id())+','+oh+',$,$,'+site+',('+geb.join(',')+'))');
   const t=zeit.toISOString().slice(0,19);return "ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('ViewDefinition [ReferenceView_V1.2]'),'2;1');\nFILE_NAME("+s('machbarkeit.ifc')+",'"+t+"',(''),('Titus Bernhard Architekten'),'TBA Office','TBA Office','');\nFILE_SCHEMA(('IFC4'));\nENDSEC;\nDATA;\n"+out.join('\n')+'\nENDSEC;\nEND-ISO-10303-21;\n';
 }
-const api={pfad,plan,lageplan,rahmen,massstab,nordpfeil,ansicht,ansichtsRahmen,achse,seiten,schatten,huelle,punktbild,dxf,dxfLesen,ebeneAls,ifc,FLAECHE,esc};
+const api={schnitt,dachHoehe,prisma,pfad,plan,lageplan,rahmen,massstab,nordpfeil,ansicht,ansichtsRahmen,achse,seiten,schatten,huelle,punktbild,dxf,dxfLesen,ebeneAls,ifc,FLAECHE,esc};
 root.TBA_MB_BILD=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

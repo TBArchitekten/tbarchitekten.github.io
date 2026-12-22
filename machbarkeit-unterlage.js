@@ -1,0 +1,60 @@
+/* TBA Office · Machbarkeit, die Unterlagen (22.12.2026, Claude, Auftrag Edgar Martínez): PDF und Bilder öffnen, unter vielen Seiten die
+   Planzeichnung finden, Seiten als Text oder Bild herausgeben, Ausschnitte und Übersichtsbögen. Kennt keinen Stand und keine Datenbank;
+   gerechnet wird im Hintergrund (machbarkeit-erkennen.js als Arbeiter), damit die Seite nicht stehen bleibt. */
+(()=>{
+'use strict';
+const PDFJS_ORDNER='https://cdn.jsdelivr.net/npm/pdfjs-dist@6.2.108/',PDFJS=PDFJS_ORDNER+'legacy/build/',E=window.TBA_MB_ERKENNEN;
+// Gescannte Seiten legen ihre Schrift als Fax- oder JBIG2-Bild ab; ohne diese Entschlüsseler bleibt das Blatt leer (22.12.2026, gefunden an
+// einem echten Bebauungsplan: Die Seiten kamen weiß beim Lesen an).
+const PDF_DAZU={wasmUrl:PDFJS_ORDNER+'wasm/',cMapUrl:PDFJS_ORDNER+'cmaps/',cMapPacked:true,standardFontDataUrl:PDFJS_ORDNER+'standard_fonts/',iccUrl:PDFJS_ORDNER+'iccs/'};
+let lib=null;
+async function pdfLib(){if(!lib){lib=import(PDFJS+'pdf.min.mjs').then(m=>{m.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.mjs';return m});lib.catch(()=>{lib=null})}return lib}
+const flaeche=(b,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,Math.round(b));c.height=Math.max(1,Math.round(h));return c};
+const punkte=c=>{const d=c.getContext('2d',{willReadFrequently:true}).getImageData(0,0,c.width,c.height);return {data:d.data,width:c.width,height:c.height}};
+// Als JPEG, notfalls gröber, bis es in eine Anfrage passt.
+function jpeg(c,max=2900000){for(const g of [.84,.72,.6,.48]){const u=c.toDataURL('image/jpeg',g);if(u.length<=max)return u}const k=flaeche(c.width*.7,c.height*.7);k.getContext('2d').drawImage(c,0,0,k.width,k.height);const u=k.toDataURL('image/jpeg',.6);return u.length<=max?u:''}
+
+/* Eine Datei mit ihren Seiten: bild(k,lang) malt die Seite mit der langen Seite «lang», ausschnitt(k,{x,y,b,h},lang) einen Teil davon (Anteile
+   der Seite), text(k) gibt den Text, blatt(k) die Papiergröße in Punkt (bei Bildern unbekannt). */
+async function oeffne(blob,istPdf){
+  if(!istPdf){
+    const u=URL.createObjectURL(blob),i=new Image();i.src=u;try{await i.decode()}finally{URL.revokeObjectURL(u)}const w=i.naturalWidth,h=i.naturalHeight,male=(x,y,b,q,lang)=>{const k=Math.min(4,lang/Math.max(b,q)),c=flaeche(b*k,q*k),g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(i,x,y,b,q,0,0,c.width,c.height);return c};
+    return {pdf:false,seiten:1,blatt:async()=>null,bild:async(k,lang)=>male(0,0,w,h,Math.min(lang,Math.max(w,h))),ausschnitt:async(k,r,lang)=>male(r.x*w,r.y*h,r.b*w,r.h*h,lang),text:async()=>'',schliesse:()=>{}};
+  }
+  const doc=await (await pdfLib()).getDocument({data:new Uint8Array(await blob.arrayBuffer()),...PDF_DAZU}).promise,seite=k=>doc.getPage(Math.max(1,Math.min(doc.numPages,k)));
+  const male=async(k,r,lang)=>{const p=await seite(k),v=p.getViewport({scale:1}),s=Math.min(8,lang/Math.max(v.width*r.b,v.height*r.h)),vp=p.getViewport({scale:s,offsetX:-r.x*v.width*s,offsetY:-r.y*v.height*s}),c=flaeche(v.width*r.b*s,v.height*r.h*s),g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);await p.render({canvasContext:g,viewport:vp}).promise;return c};
+  return {pdf:true,seiten:doc.numPages,blatt:async k=>{const v=(await seite(k)).getViewport({scale:1});return [v.width,v.height]},bild:(k,lang)=>male(k,{x:0,y:0,b:1,h:1},lang),ausschnitt:male,schliesse:()=>void doc.destroy?.(),
+    text:async k=>{const c=await (await seite(k)).getTextContent();let y=null,t='';for(const x of c.items){if(!('str' in x))continue;if(y!==null&&Math.abs(x.transform[5]-y)>2)t+='\n';else if(t&&!t.endsWith(' '))t+=' ';t+=x.str;y=x.transform[5]}return t.replace(/[ \t]+/g,' ').trim()}};
+}
+
+/* Die Planzeichnung unter vielen Seiten: weißes Blatt mit farbigem Baugebiet und blauen Baugrenzen. Große Blätter zuerst; ist eine Seite
+   eindeutig, sucht das Office nicht weiter. 0: keine gefunden. */
+async function planSeite(doc,{fortschritt=()=>{},halt=()=>false}={}){
+  const l=[];for(let k=1;k<=Math.min(120,doc.seiten);k++){const b=await doc.blatt(k);l.push({k,a:b?b[0]*b[1]:0})}l.sort((a,b)=>b.a-a.a||a.k-b.k);let best={k:0,wert:0};
+  for(const [i,{k}] of l.entries()){if(halt())break;fortschritt(i+1,l.length);const w=E.planWert(punkte(await doc.bild(k,440)));if(w>best.wert)best={k,wert:w};if(best.wert>3&&(l[i+1]?.a||0)<l[0].a*.9)break;if(i%6===5)await new Promise(r=>setTimeout(r))}
+  return best.k;
+}
+// Der Maßstab, wenn er auf dem Blatt als Text steht («M 1:500», «1 / 1000»); mehrere verschiedene sagen nichts.
+function massstabAus(t){const l=[...String(t||'').matchAll(/(?:^|[^\d.,])1\s*[:/]\s*(100|200|250|500|1000|1500|2000|2500|5000)(?![\d.,]*\d)/g)].map(m=>Number(m[1]));return new Set(l).size===1?l[0]:0}
+
+/* Übersichtsbögen gescannter Seiten: je Bogen sieben Seitenköpfe untereinander, mit ihrer Nummer. Damit ordnet das Office die Seiten ein, bevor
+   es liest. Schmal und einspaltig, weil das Modell große Bilder verkleinert: So bleibt eine Kopfzeile von acht Punkt lesbar. */
+async function boegen(doc,seiten,{fortschritt=()=>{},halt=()=>false}={}){
+  const out=[],B=768,H=246,R=26,N=7;for(let a=0;a<seiten.length;a+=N){
+    const teil=seiten.slice(a,a+N),c=flaeche(B,teil.length*(H+R)),g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.font='600 18px sans-serif';
+    for(const [i,k] of teil.entries()){if(halt())return out;const y=i*(H+R)+R,b=await doc.blatt(k),v=b?b[1]/b[0]:1.414,s=await doc.ausschnitt(k,{x:0,y:0,b:1,h:Math.min(1,H/(B*v))},Math.max(B,H));g.fillStyle='#e8e8e8';g.fillRect(0,y-R,B,R);g.fillStyle='#000';g.fillText('Seite '+k,8,y-7);g.drawImage(s,0,y,B,Math.min(H,B*s.height/s.width));fortschritt(a+i+1,seiten.length)}
+    out.push({bild:jpeg(c),seiten:teil});
+  }
+  return out;
+}
+
+// ---------- Rechnen im Hintergrund ----------
+let arbeiter=null,nr=0;const wartet=new Map();
+function rechne(was,daten){
+  const hier=()=>new Promise((ok,nein)=>setTimeout(()=>{try{ok(was==='fuelle'?E.fuelle(daten.bild,daten.x,daten.y,daten.opt):E.erkenne(daten.bild,daten.opt))}catch(e){nein(e)}},30));
+  if(!window.Worker)return hier();
+  try{if(!arbeiter){arbeiter=new Worker('./machbarkeit-erkennen.js?v=1');arbeiter.onmessage=e=>{const w=wartet.get(e.data?.nr);if(!w)return;wartet.delete(e.data.nr);if(e.data.fehler)w.nein(Error(e.data.fehler));else w.ok(e.data.ergebnis)};arbeiter.onerror=()=>{arbeiter=null;const l=[...wartet.values()];wartet.clear();for(const w of l)w.hier().then(w.ok,w.nein)}}
+    return new Promise((ok,nein)=>{const n=++nr;wartet.set(n,{ok,nein,hier});arbeiter.postMessage({nr:n,was,...daten})})}catch{return hier()}
+}
+window.TBA_MB_UNTERLAGE={oeffne,planSeite,massstabAus,boegen,jpeg,punkte,rechne};
+})();

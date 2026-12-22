@@ -71,7 +71,7 @@ Deno.serve(async req=>{
     const response=await fetch("https://api.openai.com/v1/responses",{
       method:"POST",signal:controller.signal,headers:{"Authorization":"Bearer "+secret,"Content-Type":"application/json"},
       body:JSON.stringify({
-        model:MODEL,store:false,max_output_tokens:ordnen||zweit?6000:16000,reasoning:{effort:ordnen?"low":"medium"},instructions:ordnen?ANWEISUNG_SEITEN:zweit?ANWEISUNG_ZWEIT:anweisungen(fenster),
+        model:MODEL,store:false,max_output_tokens:ordnen||zweit?6000:16000,reasoning:{effort:ordnen||input.textteil===true?"low":"medium"},instructions:ordnen?ANWEISUNG_SEITEN:zweit?ANWEISUNG_ZWEIT:anweisungen(fenster),
         input:[{role:"user",content:ordnen?teileBoegen(seiten):teile(seiten,[projekt?.number,projekt?.name].filter(Boolean).join(" "))}],
         text:{format:{type:"json_schema",name:ordnen?"office_machbarkeit_seiten_v1":zweit?"office_machbarkeit_zweitlesung_v1":"office_machbarkeit_festsetzungen_v3",strict:true,schema:ordnen?SCHEMA_SEITEN:zweit?SCHEMA_ZWEIT:SCHEMA}}
       })

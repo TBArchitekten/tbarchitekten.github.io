@@ -17,6 +17,25 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-22 · Machbarkeit neu: Adresse und Bebauungsplan, den Rest macht das Office · Claude
+- Qué cambió y por qué: Edgar Martínez, 22.12.2026, 15:29: «lo más conveniente sería que yo solo ponga la dirección y si tengo el B-plan que suba ese documento y listo, todo lo demás se hace solo. después yo corrijo.» Das Werkzeug ist dafür neu gebaut, nach einem gründlichen Blick auf das, was andere Werkzeuge dieser Art können.
+  - **Ort:** Adresse oder Flurstück gibt Grundstück, Nachbarn, Straßen und Gelände in 3D, aus amtlichen offenen Diensten. In Bayern, wo es Flurstücke nur als Karte gibt, liest das Office die Grenze aus der Karte. Ist das Flurstück nicht sicher, fragt es, statt zu raten.
+  - **Bebauungsplan:** Das Office findet die Planzeichnung unter vielen Seiten, liest Maßstab und Baugrenzen und legt sie über die Häuser passend auf das Kataster. Was gelesen ist, zählt sofort; unter «Bitte ansehen» steht nur, was sich widerspricht. Kein «Stimmt» je Zeile mehr. Ohne Plan nach § 34 BauGB aus den Nachbarn.
+  - **Modell:** Haus ziehen, Wände und Höhe an Griffen, Schnitt mit den Höhen des Plans, Baurecht rechnet mit; Auflagen nach Themen als erlaubt, Pflicht, Grenze oder nicht erlaubt.
+  - **Kosten und Zeit** bei jeder Änderung neu: DIN 276 aus eigenen Kostenberechnungen mit Baupreisindex, Honorar nach HOAI 2021, Flächen nach DIN 277, Termine aus den Mustern des Büros.
+  - **Umgebung:** Hochwasser, Starkregen, Lärm, Schutzgebiete, Denkmal, Boden, Gelände, Nachbarschaft, Sonne, je mit einem Satz für den Entwurf und der Quelle.
+  - **Bericht** auf A3 mit Modell, Lageplan, Varianten, Schnitt, Kosten, Terminen und Umgebung; DXF und IFC in amtlichen Koordinaten.
+- Archivos: `machbarkeit*.js`, `machbarkeit.{html,css}` (neu: `-ort`, `-umgebung`, `-kosten`, `-3d`, `-erkennen`, `-unterlage`), `supabase/functions/office-machbarkeit-ai/{core.mjs,index.ts}`, `supabase/functions/_office/werkzeug-lesen.mjs`, `tests/office-machbarkeit.test.mjs`, `tests/browser/office-machbarkeit.chromium.mjs`, `tests/fixtures/{ort-dienste,plan-bild}.mjs`, `.github/workflows/verify-romy-browser.yml` (three.js), `docs/MACHBARKEIT.md`, `docs/ESTADO.md`.
+- Base de datos: nichts. Alte Studien öffnen weiter; ihr «offen» zählt jetzt als gelesen.
+- Deploy de funciones: `office-machbarkeit-ai` und `office-werkzeug-lesen`, noch nicht; nach dem Merge.
+- Cómo se probó: 25 Unit-Tests und 8 Browser-Tests mit einem erfundenen Ort und nachgebauten Diensten; dazu der Stand des Zweigs an echten Diensten und einem echten gescannten Bebauungsplan, ohne etwas zu speichern.
+- Quedó pendiente o sin probar: ein ganzer Lauf im Betrieb; das IFC in Archicad; der Stift auf dem iPad. Bebauungspläne im Portal der Länder finden (die Datei legt man noch selbst dazu). Flurstücke außerhalb von Bayern und Baden-Württemberg.
+- Riesgos o decisiones que necesitan a Gari: die Dienste der Länder und von OpenStreetMap antworten ohne Gewähr; fällt einer aus, steht «nicht abgefragt» da.
+- Nachtrag: #399 (Lesen v3) ist seit 16:11 in main, `office-machbarkeit-ai` v3 danach am 22.12.2026 bereitgestellt.
+- PR: #400
+
+---
+
 ### 2026-12-22 · Machbarkeit: das Lesen sieht mehr und prüft sich selbst · Claude
 - Qué cambió y por qué: Edgar Martínez, 22.12.2026, 15:29: jede gelesene Festsetzung einzeln zu bestätigen spart keine Zeit. Das Werkzeug wird deshalb neu gebaut (folgt in einem eigenen PR); dies ist der Teil auf dem Server, vorab, damit sich das Neue am echten Lesen prüfen lässt.
   - `office-machbarkeit-ai` v3: ordnet viele gescannte Seiten zuerst nach ihren Köpfen (`seiten`), liest Ausschnitte je Baufenster samt dessen Nummer und eigener Zone, nennt zu jeder Festsetzung die Wirkung (erlaubt, Pflicht, Grenze, nicht erlaubt) und eine Kurzfassung, und liest Höhen und Wohnungen ein zweites Mal, ohne die erste Antwort zu kennen (`zweitlesung`).
