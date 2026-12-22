@@ -219,7 +219,7 @@ test('Entwurf: nicht in den Fristen, nicht in Pages, nicht im Abgleich; frist:fa
   // Seit 20.12.2026 heißt auch der Vergabeterminplan (LPH6) in Work so, mit «Entwurf» solange er nicht freigegeben ist.
   assert.match(read('app/work.js'),/kind==='terminplan'&&\(r\.phase==='LPH8'\|\|r\.phase==='LPH6'\)\?\(r\.phase==='LPH8'\?'Bauzeitenplan':'Vergabeterminplan'\)\+\(r\.state\?\.project\?\.entwurf\?' · Entwurf':''\)/);
   // Seit dem Vergabeterminplan (19.12.2026) heißt LPH 6 «Vergabeterminplan»; LPH 8 bleibt «Bauzeitenplan».
-  assert.match(read('app/office-projects.js'),/function phasenText\(phase\)\{return phase==='LPH8'\?'Bauzeitenplan':phase==='LPH6'\?'Vergabeterminplan':String\(phase\|\|''\)\}/);
+  assert.match(read('app/office-projects.js'),/function phasenText\(phase\)\{return phase==='LPH8'\?'Bauzeitenplan':phase==='LPH6'\?'Vergabeterminplan':window\.TBA_OFFICE_CORE\?\.phasenName\?\.\(phase\)\|\|String\(phase\|\|''\)\}/);
 });
 
 test('Anlegen im Office: Baubeginn, Zuschnitt aus der Kostenberechnung, Meilenstein als Anker, Entwurf',()=>{
