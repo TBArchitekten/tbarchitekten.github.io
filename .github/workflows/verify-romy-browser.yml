@@ -53,6 +53,10 @@ jobs:
         env:
           CI: 'true'
         run: node --test tests/browser/office-lph2-anlegen.chromium.mjs
+      - name: Exercise the project start (preview, promised date, complete setup, taken number, LPH 3, 5 and 8, running project, a failing step, iPhone) with a synthetic database
+        env:
+          CI: 'true'
+        run: node --test tests/browser/office-projektbeginn.chromium.mjs
       - name: Exercise the Leistungsverzeichnis (Muster-LVs, without prices, GAEB X83 download and re-read, bid X84 with arithmetic check) with a synthetic Supabase
         env:
           CI: 'true'

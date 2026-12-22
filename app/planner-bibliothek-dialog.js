@@ -12,6 +12,8 @@ const d=v=>v?v.slice(8,10)+'.'+v.slice(5,7)+'.'+v.slice(0,4):'';
 const spanne=(a,b)=>!b?'ohne Termin':(a&&a!==b?d(a)+' – ':'')+d(b);
 const heute=()=>{const x=new Date();return [x.getFullYear(),String(x.getMonth()+1).padStart(2,'0'),String(x.getDate()).padStart(2,'0')].join('-')};
 const n=(k,ein,mehr)=>k+' '+(k===1?ein:mehr);
+// Die Daten liegen neben diesem Skript: auch eine Seite außerhalb von app/ (Projektbeginn) lädt sie von dort.
+const BASIS=document.currentScript?.src||location.href;
 let st=null;
 function modal(titel,html){window.ISABELLA_APP?.openModal?.(titel,html)}
 function zu(){window.ISABELLA_APP?.closeModal?.()}
@@ -32,7 +34,7 @@ async function daten(projekt){
     buckets:buckets.data||[],leitung:person||null};
 }
 async function bibliothek(phase){
-  const r=await fetch(B().BIBLIOTHEKEN[phase].daten,{cache:'no-store'});
+  const r=await fetch(new URL(B().BIBLIOTHEKEN[phase].daten,BASIS),{cache:'no-store'});
   if(!r.ok)throw Error('Die Aufgabenbibliothek konnte nicht geladen werden.');
   const b=await r.json();
   if(!Array.isArray(b?.buckets)||!b.buckets.length)throw Error('Die Aufgabenbibliothek ist fehlerhaft.');

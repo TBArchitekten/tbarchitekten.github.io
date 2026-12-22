@@ -153,6 +153,6 @@ test('Werkzeug: eigene Seite mit Tokens zuerst, Karte unter Werkzeuge, im Werkze
   assert.match(shell,/id="officeToolsLV" aria-label="Leistungsverzeichnis öffnen"/);
   assert.match(op,/getElementById\('officeToolsLV'\)\?\.addEventListener\('click',\(\)=>werkzeugOeffnen\('\.\.\/lv\.html'\)\);/);
   // Seit 20.12.2026 folgt die Anleitung LPH 5 in derselben Liste.
-  assert.match(wz,/'projekt-hub\.html','lv\.html','vergabe-hilfe\.html'(,'planner-lph5-hilfe\.html')?(,'planner-lph2-hilfe\.html')?\]\)/);
+  assert.match(wz,/'projekt-hub\.html','lv\.html','vergabe-hilfe\.html'(,'planner-lph5-hilfe\.html')?(,'planner-lph2-hilfe\.html')?(,'projektbeginn\.html')?\]\)/);
   assert.doesNotMatch(read('lv.css'),/#[0-9a-f]{3,6}\b|rgb\(/i,'Farben nur aus den Tokens');
 });

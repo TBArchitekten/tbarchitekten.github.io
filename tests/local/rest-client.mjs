@@ -1,0 +1,55 @@
+// Ein kleiner Supabase-Client für Tests gegen die lokale Supabase im CI (22.12.2026): so viel von supabase-js, wie die
+// Module des Office brauchen, mit echten Sitzungen über REST, also mit dem echten Schema und den echten RLS-Regeln. Nie
+// Produktion: die Adresse muss lokal sein. Schlüssel und Token werden nie ausgegeben.
+import { execFileSync } from 'node:child_process';
+import { createHmac } from 'node:crypto';
+
+export function umgebung() {
+  const env = Object.fromEntries(execFileSync('supabase', ['status', '-o', 'env'], { encoding: 'utf8' }).split(/\r?\n/)
+    .map(l => /^([A-Z0-9_]+)=("?)(.*)\2$/.exec(l.trim())).filter(Boolean).map(m => [m[1], m[3]]));
+  const url = env.API_URL || '', apikey = env.ANON_KEY || env.PUBLISHABLE_KEY || '';
+  if (!/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(url) || !apikey) { console.error('Lokale Supabase nicht gefunden.'); process.exit(1); }
+  return { url, apikey, secret: env.JWT_SECRET || 'super-secret-jwt-token-with-at-least-32-characters-long' };
+}
+const b64 = x => Buffer.from(typeof x === 'string' ? x : JSON.stringify(x)).toString('base64url');
+export function token({ secret }, sub) {
+  const jetzt = Math.floor(Date.now() / 1000), kopf = b64({ alg: 'HS256', typ: 'JWT' }), inhalt = b64({ sub, role: 'authenticated', aud: 'authenticated', iat: jetzt, exp: jetzt + 3600 });
+  return kopf + '.' + inhalt + '.' + createHmac('sha256', secret).update(kopf + '.' + inhalt).digest('base64url');
+}
+export function sitzung(env, sub) {
+  const { url, apikey } = env, kopf = { apikey, Authorization: 'Bearer ' + token(env, sub) };
+  const wert = v => v === null ? 'null' : String(v);
+  const rufe = async (pfad, o = {}) => {
+    const r = await fetch(url + pfad, { ...o, headers: { ...kopf, Accept: 'application/json', ...(o.headers || {}) } });
+    const text = await r.text(); let body = null; try { body = text ? JSON.parse(text) : null; } catch { body = { message: text.slice(0, 200) }; }
+    return r.ok ? { data: body, error: null, count: Number((r.headers.get('content-range') || '').split('/')[1]) || null } : { data: null, error: { code: body?.code || String(r.status), message: body?.message || body?.error || 'HTTP ' + r.status } };
+  };
+  return {
+    from(table) {
+      const st = { op: 'GET', p: [], sel: null, ein: '', body: undefined, head: false }, q = {};
+      q.select = (c, o) => { st.sel = String(c || '*').replace(/\s+/g, ''); if (o?.head) st.head = true; return q; };
+      q.insert = v => { st.op = 'POST'; st.body = v; return q; }; q.update = v => { st.op = 'PATCH'; st.body = v; return q; }; q.delete = () => { st.op = 'DELETE'; return q; };
+      for (const k of ['eq', 'neq', 'gt', 'gte', 'lt', 'lte']) q[k] = (c, v) => { st.p.push([c, k + '.' + wert(v)]); return q; };
+      q.is = (c, v) => { st.p.push([c, 'is.' + wert(v)]); return q; }; q.not = (c, o, v) => { st.p.push([c, 'not.' + o + '.' + wert(v)]); return q; };
+      q.in = (c, l) => { st.p.push([c, 'in.(' + l.map(x => '"' + String(x).replace(/["\\]/g, '\\$&') + '"').join(',') + ')']); return q; };
+      q.order = (c, o = {}) => { st.p.push(['order', c + (o.ascending === false ? '.desc' : '.asc')]); return q; }; q.limit = n => { st.p.push(['limit', String(n)]); return q; };
+      q.single = () => { st.ein = 'genau'; return q; }; q.maybeSingle = () => { st.ein = 'einer'; return q; };
+      const lauf = async () => {
+        const u = new URLSearchParams(); if (st.sel) u.set('select', st.sel); else if (st.op === 'GET') u.set('select', '*');
+        for (const [c, v] of st.p) u.append(c, v);
+        const r = await rufe('/rest/v1/' + table + '?' + u, { method: st.op, ...(st.body === undefined ? {} : { body: JSON.stringify(st.body) }),
+          headers: { ...(st.body === undefined ? {} : { 'Content-Type': 'application/json' }), Prefer: [st.op === 'GET' ? '' : st.sel ? 'return=representation' : 'return=minimal', st.head ? 'count=exact' : ''].filter(Boolean).join(',') } });
+        if (r.error) { r.error.message = table + ': ' + String(r.error.message).slice(0, 300); return r; }
+        if (st.head) return { data: null, error: null, count: r.count };
+        if (st.ein) { const l = [].concat(r.data ?? []); return st.ein === 'genau' && l.length !== 1 ? { data: null, error: { code: 'PGRST116', message: table + ': ' + l.length + ' Zeilen' } } : { data: l[0] ?? null, error: null }; }
+        return r;
+      };
+      q.then = (ja, nein) => lauf().then(ja, nein); return q;
+    },
+    rpc: (name, args) => rufe('/rest/v1/rpc/' + name, { method: 'POST', body: JSON.stringify(args || {}), headers: { 'Content-Type': 'application/json' } }),
+    storage: { from: bucket => ({
+      upload: async (pfad, file, o = {}) => rufe('/storage/v1/object/' + bucket + '/' + pfad, { method: 'POST', body: Buffer.from(await file.arrayBuffer()), headers: { 'Content-Type': o.contentType || 'application/octet-stream' } }),
+      remove: async pfade => rufe('/storage/v1/object/' + bucket, { method: 'DELETE', body: JSON.stringify({ prefixes: pfade }), headers: { 'Content-Type': 'application/json' } })
+    }) }
+  };
+}

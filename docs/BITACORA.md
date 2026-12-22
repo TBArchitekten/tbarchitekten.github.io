@@ -17,6 +17,23 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-22 · Projektbeginn: ein neues Projekt beginnt vollständig; Angaben zum Projekt · Claude
+- Qué cambió y por qué: Edgar Martínez, 22.12.2026, 11:22: ein Projekt soll vollständig beginnen, fast alles zuerst angenommen («hagámoslo así»); die Fragen lassen sich später beantworten und ändern und sind im Projekt zu finden; aus einer Antwort folgt die nächste (privat: der Bauherr entscheidet); Kostenvorgabe mit netto oder brutto; Unterlagen gleich hochladen, das Office sortiert sie; Beispiele in Grau bei «Was muss dieses Haus können?».
+  - **Neue Seite `projektbeginn.html`:** elf Fragen und die Unterlagen auf einer Seite, daneben live die Meilensteine mit Datum, Karten, Planliste, Ordner und offene Fragen. Es genügen Nummer, Name und Leistungsphase.
+  - **«Projekt einrichten»** legt alles zusammen an, Schritt für Schritt; scheitert einer, laufen die übrigen weiter, «Noch einmal» ergänzt nur das Fehlende. Eine öffentliche Vergabe der Fachplanung ist nicht Teil davon (Sonderfall).
+  - **Im laufenden Projekt** (Projekte → «Angaben»): dieselben Fragen, jede speichert für sich; frühere Werte bleiben; fehlt etwas aus dem Muster, ergänzt es ein Klick. «angenommen», «belegt» und «offen» stehen nur dort, wo sie zählen.
+  - Planliste der LPH 5 als eigene Vorlage (21 Pläne, 1:50, Details, Türlisten); vorher bekam ein Projekt der LPH 5 die der LPH 3.
+  - Der bisherige kleine Dialog «Neues Projekt» entfällt.
+- Archivos: `projektbeginn.html`, `projektbeginn.js`, `projektbeginn.css`, `projektbeginn-einrichten.js`, `projektangaben-kern.js` (alle neu), `projektdokumente-kern.js` mit Kopie, `app/office-projects.js`, `app/office-werkzeug.js`, `app/planner-bibliothek-dialog.js` (lädt die Daten neben ihrem Skript), `docs/PROJEKTBEGINN.md` (neu, im Assistenten), `docs/ESTADO.md`, `anleitungen.json`, `.github/workflows/`, Tests.
+- Base de datos: migración `20261222140000_office_projekt_angaben_fragen_leitidee.sql`: sieben neue Tabellen mit RLS (`office_projekt_angaben`, `office_projekt_fragen`, `office_muster_erkenntnisse`, `office_leitideen`, `office_leitidee_eintraege`, `office_leitidee_pruefungen`, `office_machbarkeiten`); nichts Vorhandenes ändert sich. Die letzten fünf nutzen die nächsten Änderungen — aplicada en Supabase: beim Schreiben dieses Eintrags noch nicht.
+- Deploy de funciones: `office-dokumente-ai` (Kopie des Kerns) nach dem Merge.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (neu `tests/office-projektbeginn.test.mjs`); Browser `office-projektbeginn` (6 Fälle mit erfundenen Projekten: LPH 1 und 2 mit zugesagtem Tag, fast ohne Angaben, vergebene Nummer, LPH 3, 5 und 8, laufendes Projekt, ein Schritt scheitert, iPhone); im CI «Projekt einrichten» gegen das echte Schema mit echten Sitzungen (`tests/local/office-projektbeginn.local.mjs`), Rechte in `tests/sql/office-projektbeginn-acceptance.sql`.
+- Quedó pendiente o sin probar: das erste echte Projekt; «Braucht Sie» zeigt die offenen Fragen mit der nächsten Änderung.
+- Riesgos o decisiones que necesitan a Gari: ninguno.
+- PR: #390
+
+---
+
 ### 2026-12-22 · LPH 1 und 2 als Paket: Muster-Terminplan, Muster-Planner, Anleitung, Planliste · Claude
 - Qué cambió y por qué: Edgar Martínez, 22.12.2026, 11:22: für neue Projekte auch LPH 1 und 2 als Paket, Muster-Planner und Terminplan; eher intern, um die zugesagten sechs bis acht Wochen zu halten. Der Umfang folgt dem, was das Büro in seinen Verträgen für LPH 1 und 2 zusagt (Zwischenpräsentation, Schlusspräsentation, Übergabe). Eine öffentliche Vergabe der Fachplanung ist ein Sonderfall und steht nicht im Muster.
   - **Muster-Terminplan LPH 1 und 2 v0.1** (Phase «LPH2», im Office «LPH 1 und 2»): 34 Vorgänge und Meilensteine, acht Wochen bis zur Schlusspräsentation. Beim Anlegen das zugesagte Datum eintragen: die Dauern passen sich in ihrer Spanne an, M06 liegt auf dem Tag; kürzer als sechs Wochen geht es nicht, dann nennt das Office den frühesten Tag. Übrige Zeit liegt als Puffer davor. Arbeitsmodell nur, wenn vereinbart.
