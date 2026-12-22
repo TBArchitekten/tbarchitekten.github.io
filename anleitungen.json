@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "stand": "2026-12-20",
+  "stand": "2026-12-22",
   "hinweis": "Die Anleitungen des Office, die der Assistent liest (office_anleitung, Motor aus Window). Neue Anleitung: hier eintragen. tests/office-anleitung-seiten.test.mjs prüft, dass jede Anleitung des Repos hier steht und lesbar ist.",
   "anleitungen": [
     {
@@ -152,6 +152,11 @@
       "id": "phasenwechsel",
       "titel": "Phasenwechsel (eine Leistungsphase abschließen)",
       "pfad": "docs/PHASENWECHSEL.md"
+    },
+    {
+      "id": "planner-karten",
+      "titel": "Planner: Karten aus der Bibliothek (anlegen, schließen, zurück in den Terminplan)",
+      "pfad": "docs/PLANNER-KARTEN.md"
     }
   ]
 }

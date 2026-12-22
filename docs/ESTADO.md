@@ -19,7 +19,7 @@ TBA Office ist die interne Seite von Titus Bernhard Architekten (GitHub Pages, �
 
 **Work (je Projekt)**
 - Immer da: Panorama («Für dich», Themen, Entscheidungen, Neu im Desktop, Neu im Projektwissen), Desktop (gemeinsam fürs Projektteam), Planner, Listen, Controlling, Wissen, Threads. Über «+» je Projekt: Terminplan, Kostenberechnung, Kostenvergleich, Vergabe (seit 20.12.2026; wer eine Vergabe anlegt, nimmt den Reiter auf, Projekte mit Vergaben haben ihn), Mustermappe, Produkte, Hersteller (`office_project_abschnitte`).
-- Planner: Window-Modell (`isabella_tasks`, `minds_work_buckets`, `minds_work_task_assignees`); Filter je Person/Status/Fällig; «Termine aus Terminplan» übernimmt Verschiebungen verknüpfter Vorgänge.
+- Planner: Window-Modell (`isabella_tasks`, `minds_work_buckets`, `minds_work_task_assignees`); Filter je Person/Status/Fällig; «Termine aus Terminplan» übernimmt Verschiebungen verknüpfter Vorgänge. «Aus der Bibliothek …» (22.12.2026, `docs/PLANNER-KARTEN.md`): die Karten der LPH 3 oder 5 mit Prüfpunkten und Terminen in einem Schritt, vorher geprüft (Zuordnung nur bei passender ID und passendem Namen), rückgängig zu machen; Karten mit offenen Prüfpunkten schließen mit «nicht gemacht»; sind alle Karten eines Vorgangs erledigt, schlägt der Planner den Abschluss im Terminplan vor.
 - Desktop: `minds_work_folders`/`minds_work_files`, privater Speicher. Die KI liest Dateien einmal beim Einlesen (PDF und Bilder bis 48 MB, HEIC → JPEG, IFC über einen Modellauszug).
 - Threads: Gespräch mit dem Assistenten zu einem Projekt, privat; nehmen die letzten Nachrichten des Hauptchats als Kontext.
 - Werkzeugseiten laufen im Reiter als Rahmen (`#workToolHost`), mit Werkzeugleiste (`shared/werkzeugleiste.js`); als eigene Seite bleiben sie erreichbar.
