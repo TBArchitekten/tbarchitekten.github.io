@@ -92,6 +92,9 @@ function bindStatic(){
   const body=$('#workBody');
   body?.addEventListener('click',e=>{
     if(e.target.closest('[data-work-retry]')){void render();return}
+    // «Besprechung nachbereiten» (22.12.2026): ein neues Gespräch im Austausch.
+    const rede=e.target.closest('[data-work-gespraech]');
+    if(rede&&e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey){e.preventDefault();oeffneAustausch({gespraech:rede.dataset.workGespraech});return}
     // Terminplan-Links im Panorama öffnen den Reiter; mit gedrückter Taste bleibt es ein normaler Link.
     const link=e.target.closest('[data-work-open-tool]');
     if(link&&e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey){
@@ -450,10 +453,10 @@ function officeTerminplaene(m){
     (rows||'<p class="cockpit-empty">Noch kein Terminplan für dieses Projekt.</p>')+'</section>'+
     // «Neu im Projektwissen» (26.11.2026): nur für das Projektteam; ohne Team oder ohne Antwort keine Karte.
     (window.TBA_OFFICE_WISSEN?.panoramaHtml?.(m.wissen)||'')+
-    // Abläufe (27.11.2026): wiederkehrende Arbeit Schritt für Schritt; der Ablauf läuft im Reiter «Listen».
+    // Abläufe (27.11.2026): wiederkehrende Arbeit Schritt für Schritt; die Besprechung im Austausch, der Phasenwechsel in den Listen.
     '<section class="cockpit-panel" aria-labelledby="cockpitAblaeufe"><div class="cockpit-head"><h2 id="cockpitAblaeufe">Abläufe</h2></div>'+
-      '<a class="cockpit-file cockpit-ablauf" href="../projektdokumente.html?'+esc(new URLSearchParams({projekt:project.id,ablauf:'besprechung'}).toString())+'" data-work-open-tool="listen" data-work-tool-ablauf="besprechung">'+
-      '<span>Besprechung nachbereiten</span><small>Protokoll lesen, Aufgaben, Fristen, Projektwissen</small></a>'+
+      '<a class="cockpit-file cockpit-ablauf" href="../austausch.html?'+esc(new URLSearchParams({projekt:project.id,gespraech:'neu'}).toString())+'" data-work-gespraech="neu">'+
+      '<span>Besprechung nachbereiten</span><small>Erzählen oder ein Protokoll hineinlegen: Listen, Aufgaben und Nachricht entstehen daraus</small></a>'+
       // Phasenwechsel (29.11.2026): eine Leistungsphase abschließen, die nächste vorbereiten.
       '<a class="cockpit-file cockpit-ablauf" href="../projektdokumente.html?'+esc(new URLSearchParams({projekt:project.id,ablauf:'phasenwechsel'}).toString())+'" data-work-open-tool="listen" data-work-tool-ablauf="phasenwechsel">'+
       '<span>Phasenwechsel</span><small>Freigabe, offene Punkte, Kosten, Honorar, nächste Phase</small></a></section></div>';
@@ -1076,7 +1079,7 @@ const WORK_TOOLS={
  // Austausch (Edgar Martínez, 22.12.2026: «Entregar, recibir, reunirse»): was das Büro verlässt und was ankommt, eine Seite je Projekt. Aus
  // «Braucht Sie», den Listen und Pages öffnet sie gleich bei der gemeinten Ausgabe (austauschZiel, einmal).
  austausch:{page:'../austausch.html',name:'Austausch',single:true,
-  src:pid=>{const p={projekt:pid};for(const k of ['ausgabe','eingang','zeile','vorgang'])if(/^[\w-]{1,60}$/.test(austauschZiel?.[k]||''))p[k]=austauschZiel[k];austauschZiel=null;return '../austausch.html?'+new URLSearchParams(p)}},
+  src:pid=>{const p={projekt:pid};for(const k of ['ausgabe','eingang','gespraech','zeile','vorgang'])if(/^[\w-]{1,60}$/.test(austauschZiel?.[k]||''))p[k]=austauschZiel[k];austauschZiel=null;return '../austausch.html?'+new URLSearchParams(p)}},
  mustermappe:{page:'../projektdokumente.html',name:'Mustermappe',idParam:'vorlage',load:loadMustermappen,
   none:'Für dieses Projekt gibt es noch keine Mustermappe.',create:'Mustermappe anlegen',add:'Neue Mustermappe',
   src:(pid,id,neu)=>'../projektdokumente.html?'+new URLSearchParams(neu?{projekt:pid,werkzeug:'mustermappe',neu:'1'}:{projekt:pid,vorlage:id})},
@@ -1309,8 +1312,8 @@ function onToolOeffnen(e){
  if(e.origin!==location.origin||e.data?.tbaOfficeTool!=='oeffnen'||!isToolView(e.data.kind))return;
  if(!$$('#workToolHost [data-work-tool-pane] iframe').some(f=>f.contentWindow===e.source))return;
  const id=typeof e.data.id==='string'&&/^[0-9a-f-]{36}$/i.test(e.data.id)?e.data.id:null;
- // Der Austausch öffnet bei der Ausgabe, die in der Liste «Ausgaben» diese Zeile hat.
- if(e.data.kind==='austausch'){oeffneAustausch(id?{zeile:id}:null);return}
+ // Der Austausch öffnet bei der Ausgabe, die in der Liste «Ausgaben» diese Zeile hat, oder mit einem neuen Gespräch.
+ if(e.data.kind==='austausch'){oeffneAustausch(e.data.gespraech==='neu'?{gespraech:'neu'}:id?{zeile:id}:null);return}
  void openToolTab(e.data.kind,id);
 }
 async function createToolInstance(pane){

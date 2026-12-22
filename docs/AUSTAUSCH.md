@@ -1,6 +1,6 @@
-# Austausch · was hinausgeht und was ankommt
+# Austausch · was hinausgeht, was ankommt, was besprochen wird
 
-Seit 22.12.2026. Work → Projekt → **Austausch**. Pläne hineinziehen, ansehen, was auffällt, ausgeben. Danach steht in allen Listen, was hinausging, an wen und mit welchem Index. Was ankommt, geht denselben Weg: die E-Mail hineinziehen, ansehen, eintragen.
+Seit 22.12.2026. Work → Projekt → **Austausch**. Pläne hineinziehen, ansehen, was auffällt, ausgeben. Danach steht in allen Listen, was hinausging, an wen und mit welchem Index. Was ankommt, geht denselben Weg: die E-Mail hineinziehen, ansehen, eintragen. Und was besprochen wird: erzählen, ansehen, festhalten.
 
 ## Was ankommt
 
@@ -28,6 +28,27 @@ Fachplaner legen unseren Grundriss unter ihre Leitungen. Das Office findet ihn d
 ## Was noch kommen soll
 
 «Als Nächstes» nennt auch die Beiträge, die laut Liste «Eingang» oder Terminplan kommen sollen. Ist einer fällig oder fehlt etwas davon, liegt unter **«Nachfragen»** die E-Mail bereit, mit dem vereinbarten Tag und dem Grund.
+
+## Ein Gespräch vorbereiten
+
+1. **«Als Nächstes»** zeigt auch Besprechungen, Präsentationen, Kick-off und Planläufe aus dem Terminplan. «Vorbereiten» öffnet die Tagesordnung, und sie steht schon da: was mit genau diesen Leuten offen ist, aus Entscheidungs-, Klärungs- und Fragenliste, dazu fehlende Beiträge, Aufgaben aus dem letzten Gespräch und die nächsten Termine.
+2. Unter **«Mit»** wählen, wer dabei ist; die Punkte folgen. Was nicht hineingehört, mit × heraus; was fehlt, unter «weitere offene Punkte» oder als eigener Punkt dazu.
+3. Die **Einladung** ist geschrieben. Sie sagt auch, zu welchen Punkten eine Entscheidung mitzubringen ist. Steht die Uhrzeit fest, gibt es den Kalendereintrag dazu.
+
+Steht das Gespräch nicht im Terminplan: oben **«Gespräch festhalten»**, den Tag wählen.
+
+## Festhalten, was war
+
+Nach der Besprechung, auf der Baustelle oder gleich nach einem Anruf, auch am Telefon:
+
+1. **Erzählen,** getippt oder diktiert, in der eigenen Sprache. Das Office verteilt es auf die Punkte, schreibt Deutsch und nennt, was neu ist: Aufgaben, Klärungen, Fragen, Entscheidungen. Hat jemand anderes das Protokoll geschrieben, seine Datei hineinziehen (PDF, Word oder E-Mail).
+2. **Durchsehen.** Was so nicht in der Mitschrift steht, nennt «Bitte ansehen». «Ändern» öffnet eine Zeile. Was von Hand geändert ist, bleibt, auch wenn neu verteilt wird. Ein Name oder Tag, den niemand genannt hat, bleibt leer.
+3. **«Festhalten»** schreibt in einem Zug: Entscheidungs-, Klärungs- und Fragenliste, Aufgaben im Planner, den Vorgang im Terminplan. Das Protokoll liegt als PDF im Desktop unter «05 Termine und Protokolle».
+4. Die **Nachricht** ist fertig: was entschieden ist, was wir von ihnen brauchen, was wir übernehmen. Verschickt wird sie im eigenen Programm; am Telefon geht das Protokoll mit «Mit Protokoll teilen» gleich mit.
+
+Festhalten kann das ganze Team. **Ist etwas entschieden, hält es die Projektleitung fest;** alle anderen legen es ihr vor. Was festgehalten ist, bleibt; war es falsch, nimmt es die Projektleitung heraus.
+
+**Kein Gespräch wird aufgenommen.** Diktiert wird danach, was Sie selbst erzählen. Zum Verteilen geht die Mitschrift an die KI, beim Festhalten verschwindet sie; es bleibt das Protokoll. Ohne KI lässt sich jedes Ergebnis von Hand eintragen.
 
 ## Eine Ausgabe vorbereiten
 
@@ -67,6 +88,6 @@ Pläne, die laut Aufgabenbibliothek zu dieser Abgabe gehören und fehlen. Was bl
 
 ## Technik
 
-- `austausch.html` mit `austausch.js` (Seite, Ausgabe), `austausch-eingang.js` (Eingang) und `austausch-dateien.js` (Dateien). Ohne DOM: `plankopf-kern.js` (lesen), `plan-vergleich.js` (vergleichen), `ausgabe-kern.js` (zuordnen, prüfen, Nachricht, Register), `pdf-blatt.js` (Planliste als Blatt); für den Eingang `post-kern.js` (.msg, .eml, ZIP), `eingang-kern.js` (Absender, fremder Plankopf, Umfang, Antwort, Register) und `plan-lage.js` (Plan auf Plan, läuft als Worker).
-- Daten: `office_ausgaben`, `office_eingaenge`. `office_ausgabe_ausgeben` und `office_eingang_eintragen` schreiben mit den Rechten der Person, alles oder nichts.
-- Adresse: `austausch.html?projekt=…`, dazu `ausgabe=`, `eingang=`, `zeile=` (Liste «Ausgaben») oder `vorgang=` (Terminplan).
+- `austausch.html` mit `austausch.js` (Seite, Ausgabe), `austausch-eingang.js` (Eingang) und `austausch-dateien.js` (Dateien). Ohne DOM: `plankopf-kern.js` (lesen), `plan-vergleich.js` (vergleichen), `ausgabe-kern.js` (zuordnen, prüfen, Nachricht, Register), `pdf-blatt.js` (Planliste als Blatt); für den Eingang `post-kern.js` (.msg, .eml, ZIP), `eingang-kern.js` (Absender, fremder Plankopf, Umfang, Antwort, Register) und `plan-lage.js` (Plan auf Plan, läuft als Worker). Gespräche: `austausch-besprechung.js` (Seite), `besprechung-kern.js` (Tagesordnung, Einladung, Protokoll, Nachricht, Register) und die Funktion `office-besprechung-ai`, die das Erzählte verteilt und nichts speichert.
+- Daten: `office_ausgaben`, `office_eingaenge`, `office_besprechungen`. `office_ausgabe_ausgeben`, `office_eingang_eintragen` und `office_besprechung_festhalten` schreiben mit den Rechten der Person, alles oder nichts.
+- Adresse: `austausch.html?projekt=…`, dazu `ausgabe=`, `eingang=`, `gespraech=` (oder sein Vorgang im Terminplan), `zeile=` (Liste «Ausgaben») oder `vorgang=` (Terminplan).

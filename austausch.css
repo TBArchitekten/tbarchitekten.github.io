@@ -15,7 +15,7 @@
 /* Übersicht */
 .aw-liste{list-style:none;margin:0;padding:0;display:grid}.aw-liste>li+li{border-top:1px solid var(--m-border-soft)}
 .aw-zeile{display:grid;grid-template-columns:150px minmax(0,1fr) auto;gap:4px 16px;align-items:center;padding:11px 0;width:100%;text-align:left;border:0;background:transparent}button.aw-zeile{cursor:pointer;border-radius:10px}button.aw-zeile:hover .aw-was b{color:var(--m-link)}
-.aw-tag,.aw-was{display:grid;gap:1px;min-width:0}.aw-tag b{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}.aw-tag span,.aw-was span{font-size:13px;color:var(--m-ink-soft)}.aw-tag .spaet{color:var(--m-attention)}.aw-was b{font-size:15px;font-weight:600;overflow-wrap:anywhere}.aw-pfeil{color:var(--m-ink-faint);font-size:20px}
+.aw-tag,.aw-was{display:grid;gap:1px;min-width:0}.aw-tag b{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}.aw-tag span,.aw-was span{font-size:13px;color:var(--m-ink-soft)}.aw-tag .spaet{color:var(--m-attention)}.aw-was b{font-size:15px;font-weight:600;overflow-wrap:break-word;-webkit-hyphens:auto;hyphens:auto}.aw-pfeil{color:var(--m-ink-faint);font-size:20px}
 .aw-zeile.leise .aw-was b,.aw-zeile.leise .aw-tag b{font-weight:400;color:var(--m-ink-soft)}
 .aw-wer{padding:10px 0;display:grid;gap:3px}.aw-wer b{font-size:15px;font-weight:600}.aw-wer p{margin:0;font-size:13.5px;line-height:1.5;color:var(--m-ink-soft)}
 
@@ -35,7 +35,7 @@
 .aw-weg{width:32px;height:32px;border:0;border-radius:8px;background:transparent;color:var(--m-ink-faint);font-size:19px;line-height:1;cursor:pointer}.aw-weg:hover{background:var(--m-fill);color:var(--m-ink)}.aw-plan .aw-weg{grid-column:4;grid-row:1}
 .aw-unterlagen li{display:grid;grid-template-columns:minmax(0,1fr) auto 32px;gap:12px;align-items:center;min-height:42px;font-size:14px}.aw-unterlagen li span{overflow-wrap:anywhere}.aw-unterlagen small{font-size:12.5px;color:var(--m-ink-soft)}
 .aw-pillen,.aw-dazu{display:flex;flex-wrap:wrap;gap:7px}.aw-karte .pill{min-height:36px;padding:0 13px;font-size:13.5px;color:var(--m-link);text-align:left}.aw-karte .pill[aria-pressed="true"]{color:var(--m-on-blue);font-weight:500}.pill small{opacity:.75}
-.aw-person{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:7px}.aw-person .pb-input{min-height:40px}
+.aw-person{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:7px}.aw-person .pb-input{min-height:40px}.aw-person.zwei{grid-template-columns:minmax(0,1fr) auto}
 .aw-betreff{width:100%;font-weight:600}.aw-text{width:100%;line-height:1.55;resize:vertical;min-height:220px;font-size:14px}
 .aw-datum{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;font-size:14px}.aw-datum .pb-input{min-height:40px}
 .aw-pages{border:0;margin:0;padding:0;display:grid;gap:7px;font-size:14px}.aw-pages legend{padding:0 0 6px;font-weight:600}.aw-pages label{display:flex;gap:9px;align-items:center}.aw-pages input{width:17px;height:17px;margin:0}
@@ -56,11 +56,22 @@
 .aw-fragen{list-style:none;margin:0;padding:0;display:grid;gap:10px}.aw-fragen li{display:grid;gap:6px}.aw-fragen textarea,.aw-karte .aw-fragen .meta{margin:0 0 0 26px}.aw-fragen textarea{width:calc(100% - 26px);font-size:14px;line-height:1.5;resize:vertical}
 .aw-karte>.meta{margin:0}.aw-karte details summary{cursor:pointer;font-size:14px;line-height:1.5;color:var(--m-ink-soft)}.aw-karte details[open] summary{margin-bottom:10px}
 .aw-nach{width:min(640px,calc(100vw - 32px));max-width:none}.aw-nach .aw-betreff{margin:12px 0 8px}.aw-nach .aw-text{min-height:260px}
-@media (max-width:1040px){.aw-spalten{grid-template-columns:minmax(0,1fr)}}
+/* Gespräch: Tagesordnung, Ergebnisse, Neues */
+.aw-karte.zieht{border-color:var(--m-blue);background:var(--m-blue-soft)}
+.aw-notiz{width:100%;min-height:118px;line-height:1.55;font-size:15px;resize:vertical}.aw-karte .btn.aw-laeuft{border-color:var(--m-attention-fill);color:var(--m-attention);font-variant-numeric:tabular-nums}.aw-laeuft::before{content:"";width:9px;height:9px;border-radius:50%;background:currentColor;margin-right:8px;animation:aw-puls 1.4s ease-in-out infinite}@keyframes aw-puls{50%{opacity:.25}}@media (prefers-reduced-motion:reduce){.aw-laeuft::before{animation:none}}
+.aw-punkte,.aw-neu{list-style:none;margin:0;padding:0;display:grid}.aw-punkte>li+li,.aw-neu>li+li{border-top:1px solid var(--m-border-soft)}
+.aw-punkt{display:grid;grid-template-columns:22px minmax(0,1fr) 32px;gap:4px 10px;padding:12px 0;align-items:start}.aw-punkt.fest{grid-template-columns:22px minmax(0,1fr)}.aw-nr{font-size:14px;line-height:1.45;color:var(--m-ink-soft);font-variant-numeric:tabular-nums}
+.aw-punkttext{display:grid;gap:3px;min-width:0}.aw-punkttext>b{font-size:15px;font-weight:600;line-height:1.4;overflow-wrap:anywhere}.aw-punkttext>span{font-size:13px;line-height:1.5;color:var(--m-ink-soft);overflow-wrap:anywhere}.aw-punkttext>span.dunkel{font-size:14px;color:var(--m-ink)}
+.aw-punkttext>.aw-pillen{margin-top:5px}.aw-karte .aw-pillen.klein .pill{min-height:32px;padding:0 11px;font-size:13px}.aw-punkttext textarea,.aw-neu textarea{width:100%;min-height:38px;padding:8px 11px;font-size:14px;line-height:1.45;resize:none;overflow:hidden}.aw-punkttext textarea{margin-top:5px}
+.aw-werbis{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,150px);gap:7px}.aw-punkttext .aw-werbis{margin-top:4px}.aw-werbis .pb-input{min-height:38px;font-size:14px}.aw-karte>.aw-werbis{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.aw-punkt.steht{grid-template-columns:22px minmax(0,1fr) auto;align-items:baseline}.aw-punkt.steht .btn{margin:-6px -10px 0 0}.aw-zu{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}.aw-knoepfe>span:empty,.aw-knoepfe>.btn[hidden]{display:none}
+@media (max-width:1040px){.aw-spalten{grid-template-columns:minmax(0,1fr)}
+  /* Auf dem Telefon in der Reihenfolge, in der man es braucht: mit wem, wann, was war, was herauskommt. */
+  .aw-gespraech .aw-links,.aw-gespraech .aw-rechts{display:contents}.aw-gespraech .aw-spalten>*{order:5}.aw-gespraech .aw-rechts>*,.aw-gespraech .aw-links>*{order:5}.aw-gespraech [data-b-mit]{order:1}.aw-gespraech [data-b-wann]{order:2}.aw-gespraech [data-b-mitschrift]{order:3}.aw-gespraech [data-b-ansehen]{order:4}.aw-gespraech [data-b-einladung]{order:6}.aw-gespraech [data-b-schluss]{order:7}}
 @media (max-width:620px){
-  .pb .aw-kopf h1{font-size:24px}.aw-karte{padding:14px 15px;border-radius:15px}
+  .pb .aw-kopf h1{font-size:24px}.aw-kopf .btn{padding:0 11px;font-size:13.5px}.aw-kopf .btn-quiet{margin-left:-10px}.aw-karte{padding:14px 15px;border-radius:15px}
   .aw-zeile{grid-template-columns:minmax(0,1fr) auto}.aw-zeile .aw-tag{grid-column:1/-1;display:flex;gap:8px;align-items:baseline}.aw-zeile .aw-tag b{font-size:13.5px}
   .aw-plan{grid-template-columns:72px minmax(0,1fr) 32px;gap:3px 11px}.aw-plaene.fest .aw-plan{grid-template-columns:72px minmax(0,1fr) auto}.aw-bild{width:72px;height:51px}.aw-plan .aw-weg{grid-column:3}.aw-plaene:not(.fest) .aw-ix{grid-column:2;justify-items:start;display:flex;gap:8px;align-items:baseline}.aw-aend,.aw-dazu2{grid-column:2/4}.aw-plaene:not(.fest) .aw-bild{grid-row:1/span 3}
-  .aw-wurf{padding:28px 16px}.aw-wurf.klein{grid-template-columns:minmax(0,1fr)}.aw-person{grid-template-columns:minmax(0,1fr) auto}.aw-person input{grid-column:1/-1}
+  .aw-wurf{padding:28px 16px}.aw-wurf.klein{grid-template-columns:minmax(0,1fr)}.aw-person{grid-template-columns:minmax(0,1fr) auto}.aw-person:not(.zwei) input{grid-column:1/-1}
   .aw-stufen{order:3;width:100%}.aw-stufen .btn{flex:1;padding:0 8px}
 }

@@ -17,6 +17,26 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-22 · Austausch: Gespräche, von der Tagesordnung bis zum Protokoll · Claude
+- Qué cambió y por qué: Edgar Martínez, 22.12.2026, zu «Entregar, recibir, reunirse»: «ligado como tú propones a todo el sistema de Office». Nach Ausgabe und Eingang der dritte Teil:
+  - **Die Tagesordnung steht schon da.** Besprechungen, Präsentationen, Kick-off und Planläufe kommen aus dem Terminplan. Die Punkte sind, was mit genau diesen Leuten offen ist: Entscheidungen, Klärungen, Fragen, fehlende Beiträge, ein überholter Stand, Aufgaben aus dem letzten Gespräch, die nächsten Termine. Die Einladung sagt, zu welchen Punkten eine Entscheidung mitzubringen ist; dazu der Kalendereintrag.
+  - **Danach erzählt jemand, was war,** getippt oder diktiert, in seiner Sprache; oder legt ein fremdes Protokoll oder eine E-Mail hinein. Das Office verteilt es auf die Punkte und nennt, was neu ist. Was so nicht in der Mitschrift steht, wird angezeigt; Namen und Tage, die niemand genannt hat, bleiben leer.
+  - **Festhalten in einem Zug:** Entscheidungs-, Klärungs- und Fragenliste, Aufgaben im Planner, Terminplan, Prüfpunkte; das Protokoll als PDF im Desktop, die Nachricht nach Empfänger geordnet. Das kann das Team; ist etwas entschieden, hält es die Projektleitung fest.
+  - **Auch ein Anruf, auch am Telefon:** Person wählen, sehen, was mit ihr offen ist, erzählen, festhalten, mit Protokoll teilen.
+  - **«Braucht Sie»** führt vor dem Gespräch zu Tagesordnung und Einladung und fragt danach, was herauskam. «Besprechung nachbereiten» im Panorama und in den Listen beginnt jetzt hier; die Vorschläge je Zeile bleiben in den Listen als zweiter Weg.
+  - Kein Gespräch wird aufgenommen. Die Mitschrift verschwindet beim Festhalten.
+  - «So arbeitet das Office» war vom 20.12.; der Assistent liest es. Jetzt stehen darin auch Projektbeginn, Leitidee, Machbarkeit, Austausch und Projekt-Check.
+- Archivos: `austausch-besprechung.js`, `besprechung-kern.js`, `supabase/functions/office-besprechung-ai/{core.mjs,index.ts}` (neu), `austausch{,-eingang,-dateien}.js`, `austausch.{html,css}`, `projekt-check-kern.js` mit seiner Kopie, `app/{work,braucht-sie}.js`, `projektdokumente.{js,html}`, `office-uebersicht.js`, `supabase/functions/_office/{werkzeug-lesen,projekt-check}.mjs`, `supabase/config.toml`, Tests (`office-besprechung.test.mjs` und `office-austausch-besprechung.chromium.mjs` neu), `docs/{AUSTAUSCH,OFFICE-SYSTEM,BRAUCHT-SIE,ESTADO}.md`, `anleitungen.json`.
+- Base de datos: migración `20261222234500_office_besprechungen.sql` (nur Neues: Tabelle `office_besprechungen` mit RLS, `office_besprechung_festhalten`; `private.office_ereignis` bekommt eine Bedingung mehr) — aplicada en Supabase: noch nicht; nach grüner Prüfung, vor dem Merge.
+- Deploy de funciones: `office-besprechung-ai` (neu), `office-werkzeug-lesen` (der Assistent liest, was besprochen wurde) und `office-projekt-check`, noch nicht; nach dem Merge.
+- Cómo se probó: die Migration mit allen früheren in einer lokalen Datenbank, mit Leitung, Team und einer fremden Person. Browser: sieben Wege mit erfundenen Listen und nachgebauter KI: vorbereiten, festhalten, Anruf mit Diktat am Telefon, ohne KI, fremdes Protokoll als PDF, E-Mail, zwei Geräte zugleich; dazu der Weg aus «Braucht Sie».
+- Quedó pendiente o sin probar: **mit der echten KI und einem echten Gespräch.** Das Diktat nur mit einem künstlichen Mikrofon; «Mit Protokoll teilen» hängt vom Gerät ab und ist auf keinem iPhone probiert. Protokolle als Scan liest das Office hier nicht.
+- Riesgos o decisiones que necesitan a Gari: ninguno. Zum Verteilen geht die Mitschrift an OpenAI, wie die anderen Texte der Listen.
+- Nachtrag: #410 ist seit 21:59 in main; die Migration `20261222230000_office_eingaenge` ist angewendet, vorher in einer zurückgerollten Transaktion geprüft; `office-werkzeug-lesen` und `office-projekt-check` sind seit 22:00 im Betrieb. Eine echte E-Mail hat dort noch niemand hineingezogen.
+- PR: #411
+
+---
+
 ### 2026-12-22 · Austausch: was ankommt · Claude
 - Qué cambió y por qué: Edgar Martínez, 22.12.2026, zu «Entregar, recibir, reunirse»: «como por ejemplo en Planfred (pero 10 veces mejor) y ligado como tú propones a todo el sistema de Office». Nach der Ausgabe jetzt die andere Richtung, ohne eigenes Postfach und ohne IT:
   - **Die E-Mail aus Outlook auf die Seite ziehen** (.msg, .eml, ZIP, Ordner, einzelne Dateien). Das Office packt sie aus und erkennt an Adresse, Unterschrift, früherer Post und Plankopf, von wem sie ist und zu welchem Stand sie gehört. Mehrere E-Mails verschiedener Büros werden mehrere Eingänge.

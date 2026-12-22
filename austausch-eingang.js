@@ -14,7 +14,7 @@ let liste=[],team=null,e=null,arbeit=0,dirty=false,uhr=0,speichert=null,adr=new 
 // ---------- Laden ----------
 async function laden(){const r=await sb.from('office_eingaenge').select('*').eq('project_id',PROJEKT).order('datum',{ascending:false}).limit(300);if(r.error)console.warn('Eingänge',r.error);liste=r.data||[]}
 const eingetragen=()=>liste.filter(x=>x.status==='eingegangen').sort((x,y)=>s(y.datum).localeCompare(s(x.datum))||s(y.eingetragen_am).localeCompare(s(x.eingetragen_am)));
-const termin=v=>K.terminVon(v),kreis=()=>A.kreis({angaben:c.angaben,bedarf:c.listen.fachplanerbedarf,verteiler:c.listen.verteiler,ausgaben:c.ausgaben});
+const termin=v=>K.terminVon(v),kreis=()=>c.kreis();
 // Unsere ausgegebenen Pläne mit ihren Fassungen und dem, was in jeder neu war
 function unsere(){const m=new Map();for(const a of c.ausgaben)for(const p of a.inhalt?.plaene||[])if(p.datei_id&&s(p.aenderung).trim())m.set(p.datei_id,s(p.aenderung).trim());return E.unserePlaene(A.letzteStaende(c.ausgaben,c.pages.plaene),c.listen.planliste||[],v=>m.get(v.datei_id)||'')}
 
@@ -41,12 +41,8 @@ function zeichnetAuf(empfaenger){
 async function nachfragen(k){
   const l=kommen().filter(x=>x.stand+'|'+x.datum+'|'+(x.fehlt||'')===k),br=E.braucht(c.plaene,heute()),d=document.createElement('dialog');d.className='aw-frage aw-nach';let i=0;
   const adresse=x=>eingetragen().find(q=>E.code(q.disziplin)===x.disziplin&&q.von?.email)?.von||{},male=()=>{const x=l[i],v=adresse(x),t=E.nachfrage(x,{projekt:c.projekt.name,absender:c.ichName,heute:heute(),braucht:br,name:v.name});d.innerHTML='<h2>Nachfragen</h2>'+(l.length>1?'<div class="aw-pillen">'+l.map((q,n)=>knopf(esc(E.NAME[q.disziplin]||q.disziplin),'data-n="'+n+'" aria-pressed="'+(n===i)+'"','pill')).join('')+'</div>':'')+'<input class="pb-input aw-betreff" value="'+esc(t.betreff)+'" aria-label="Betreff"><textarea class="pb-input aw-text" aria-label="Text">'+esc(t.text)+'</textarea><div class="aw-knoepfe"><button type="button" class="btn" data-zu>Schließen</button><button type="button" class="btn" data-kopie>Text kopieren</button><button type="button" class="btn btn-primary" data-post>E-Mail öffnen</button></div>';
-    const w=()=>({betreff:d.querySelector('.aw-betreff').value,text:d.querySelector('.aw-text').value});d.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{i=+b.dataset.n;male()});d.querySelector('[data-zu]').onclick=()=>d.close();d.querySelector('[data-kopie]').onclick=async b=>{await navigator.clipboard.writeText(w().betreff+'\n\n'+w().text);b.target.textContent='Kopiert'};d.querySelector('[data-post]').onclick=()=>void post({...w(),an:v.email})};
+    const w=()=>({betreff:d.querySelector('.aw-betreff').value,text:d.querySelector('.aw-text').value});d.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{i=+b.dataset.n;male()});d.querySelector('[data-zu]').onclick=()=>d.close();d.querySelector('[data-kopie]').onclick=async b=>{await navigator.clipboard.writeText(w().betreff+'\n\n'+w().text);b.target.textContent='Kopiert'};d.querySelector('[data-post]').onclick=()=>void c.post({...w(),an:v.email})};
   document.body.append(d);d.onclose=()=>d.remove();male();d.showModal();
-}
-async function post({betreff,text,an=''}){
-  const lang=encodeURIComponent(text).length>1700;if(lang){try{await navigator.clipboard.writeText(text);melde('Der Text ist kopiert: in der E-Mail einfügen.',{bleibt:true})}catch{melde('Bitte den Text kopieren und in die E-Mail einfügen.',{bleibt:true})}}
-  location.href='mailto:'+encodeURIComponent(an).replace('%40','@')+'?subject='+encodeURIComponent(betreff)+(lang?'':'&body='+encodeURIComponent(text));
 }
 
 // ---------- Öffnen ----------
@@ -255,7 +251,7 @@ root.addEventListener('click',async ev=>{
     else if(d.eFehlt){const f=new Set(e.inhalt.fehlt||[]);f.has(d.eFehlt)?f.delete(d.eFehlt):f.add(d.eFehlt);e.inhalt.fehlt=[...f];if(f.size)delete e.inhalt.alles;geaendert()}
     else if('eNeutext' in d){e.antwort={};document.activeElement?.blur();geaendert()}
     else if('eEintragen' in d)await eintragen(b);
-    else if('ePost' in d)await post({betreff:s(e.antwort?.betreff),text:s(e.antwort?.text),an:s(e.von?.email)});
+    else if('ePost' in d)await c.post({betreff:s(e.antwort?.betreff),text:s(e.antwort?.text),an:s(e.von?.email)});
     else if('eKopieren' in d){await navigator.clipboard.writeText(s(e.antwort?.betreff)+'\n\n'+s(e.antwort?.text));melde('Kopiert.')}
   }catch(q){console.error(q);b.disabled=false;melde(q?.message||'Das hat nicht geklappt.',{schlecht:true})}
 });
@@ -276,6 +272,6 @@ root.addEventListener('change',ev=>{const t=ev.target,d=t.dataset;
   else if('eDatum' in d&&t.value){e.datum=t.value;geaendert()}
 });
 root.addEventListener('submit',ev=>{const f=ev.target.closest('[data-e-mehrform]');if(!f||!e)return;ev.preventDefault();const t=f.t.value.trim();if(!t)return;f.t.blur();e.inhalt.fehlt=[...new Set([...(e.inhalt.fehlt||[]),t])];delete e.inhalt.alles;geaendert()});
-return {laden,oeffne,nimm,wurf,entwuerfe,erwartetes,listeHtml,zeichnetAuf,speichern,offen:()=>!!e,entwurfOffen:()=>!!e&&e.status!=='eingegangen',pending:()=>dirty,gibtEs:id=>liste.some(x=>x.id===id),schliesse:async()=>{await speichern();e=null},vergiss:()=>{e=null},hat:()=>liste.length>0};
+return {laden,oeffne,nimm,wurf,entwuerfe,kommen,erwartetes,listeHtml,zeichnetAuf,speichern,offen:()=>!!e,entwurfOffen:()=>!!e&&e.status!=='eingegangen',pending:()=>dirty,gibtEs:id=>liste.some(x=>x.id===id),schliesse:async()=>{await speichern();e=null},vergiss:()=>{e=null},hat:()=>liste.length>0};
 };
 })();

@@ -3,7 +3,8 @@
    Pläne auf die Seite ziehen: Das Office liest jeden Plankopf, vergleicht mit der Planliste und der letzten Fassung, sagt, was neu ist,
    was fehlt und was jemand ansehen sollte, schreibt die Nachricht und legt die Planliste bei. Vorbereiten kann das ganze Team,
    ausgeben die Projektleitung. Danach steht in allen Registern, was hinausging, an wen und mit welchem Index.
-   Die andere Richtung, der Eingang, ist austausch-eingang.js; er bekommt von hier den Rahmen (rahmenFuer).
+   Die andere Richtung, der Eingang, ist austausch-eingang.js, das Gespräch austausch-besprechung.js; beide bekommen von hier den Rahmen
+   (rahmenFuer).
    Rechnen: ausgabe-kern.js, plankopf-kern.js, plan-vergleich.js · Dateien: austausch-dateien.js · Blatt: pdf-blatt.js.
    Gespeichert wird in office_ausgaben; das Ausgeben selbst macht office_ausgabe_ausgeben in einem Zug. */
 (()=>{
@@ -32,8 +33,9 @@ async function start(){
     if(!mi.data?.is_active)return fehler('Kein Zugriff auf TBA Office.');projekt=pr.data;if(!projekt)return fehler('Dieses Projekt gibt es nicht, oder es fehlt der Zugriff.');
     ichName=s(mi.data.display_name);leitet=mi.data.role==='admin'||projekt.projektleiter_id===ich;if(!leitet&&!te.data?.length)return fehler('Den Austausch sieht das Projektteam. Die Projektleitung nimmt Sie ins Team auf.');
     await laden();
-    const w=params.get('ausgabe'),z=params.get('zeile'),t=params.get('vorgang'),g=params.get('eingang');
+    const w=params.get('ausgabe'),z=params.get('zeile'),t=params.get('vorgang'),g=params.get('eingang'),b=params.get('gespraech');
     if(g&&ein.gibtEs(g))await ein.oeffne(g);
+    else if(b&&await be.ziel(b));
     else if(w&&ausgaben.some(x=>x.id===w))await oeffne(w);
     else if(z&&zeile('ausgaben',z))await vorbereiten(z);
     else if(t){const r=geplant().find(x=>x.vorgang===t);if(r)await vorbereiten(r.zeile||r.vorgang);else uebersicht()}
@@ -47,9 +49,9 @@ async function laden(){
     sb.from('office_projekt_angaben').select('schluessel,wert,stand').eq('project_id',PROJEKT),
     sb.from('office_terminplan_instances').select('id,phase,updated_at,state').eq('project_id',PROJEKT).eq('is_archived',false).order('updated_at',{ascending:false}).limit(10),
     sb.from('isabella_tasks').select('id,title,checklist,completed_at,metadata').eq('project_id',PROJEKT).is('archived_at',null).like('metadata->office_planner->>task_code','%.AUS').limit(60),
-    sb.from('office_pages_seiten').select('project_id,titel,bereiche').eq('project_id',PROJEKT).maybeSingle(),ein.laden()]);
+    sb.from('office_pages_seiten').select('project_id,titel,bereiche').eq('project_id',PROJEKT).maybeSingle(),ein.laden(),be.laden()]);
   ausgaben=muss(au)||[];docs=Object.fromEntries((muss(dk)||[]).map(d=>[d.art,d]));angaben=Object.fromEntries((an.data||[]).map(x=>[x.schluessel,x]));plaene=tp.data||[];karten=ta.data||[];pages={seite:se.data||null,plaene:[]};
-  const ids=Object.values(docs).filter(d=>['ausgaben','planliste','verteiler','fachplanerbedarf','entscheidungsliste','eingang','fragenliste'].includes(d.art)).map(d=>d.id),zl=ids.length?muss(await sb.from('office_projektdokument_zeilen').select('id,nr,dokument_id,daten').in('dokument_id',ids).order('nr').limit(3000))||[]:[];
+  const ids=Object.values(docs).filter(d=>['ausgaben','planliste','verteiler','fachplanerbedarf','entscheidungsliste','eingang','fragenliste','klaerungsliste'].includes(d.art)).map(d=>d.id),zl=ids.length?muss(await sb.from('office_projektdokument_zeilen').select('id,nr,dokument_id,daten').in('dokument_id',ids).order('nr').limit(3000))||[]:[];
   listen={};for(const [art,d] of Object.entries(docs))listen[art]=zl.filter(z=>z.dokument_id===d.id);
   // Meilensteine des Terminplans und Planschlüssel wie in den Listen (projektdokumente.js)
   const ms=[],codes={};for(const p of [...plaene].sort((x,y)=>Number(y.phase==='LPH3')-Number(x.phase==='LPH3')))for(const t of p.state?.tasks||[]){if(t?.type!=='milestone'||!/^\d{4}-\d{2}-\d{2}/.test(s(t.start)))continue;const d=t.start.slice(0,10),m=/^(M\d{2}[A-Z]?)(?![A-Za-z0-9])/.exec(s(t.name).trim());if(m&&!(m[1] in codes))codes[m[1]]=d;ms.push({id:s(t.id),name:s(t.name),datum:d,phase:s(p.phase),ist:s(t.actualEnd).slice(0,10),abgeschlossen:t.status==='Abgeschlossen'})}
@@ -61,6 +63,7 @@ async function laden(){
   }
 }
 const planungsplan=()=>plaene.find(p=>/^LPH[1-5]$/.test(s(p.phase))&&p.state?.project?.entwurf!==true)||null,lphJetzt=()=>{const p=planungsplan();return p?s(p.phase).slice(3):''},phase=()=>K.phaseVon(K.planschluessel().lph);
+const kreis=()=>A.kreis({angaben,bedarf:listen.fachplanerbedarf,verteiler:listen.verteiler,ausgaben});
 const zeile=(art,id)=>(listen[art]||[]).find(z=>z.id===id)||null,nummerVon=d=>K.plannummer(d),kennungen=()=>[projekt.number,docs.planliste?.meta?.kuerzel].filter(Boolean);
 // Dieselbe Kennung kann in zwei Terminplänen stehen (LPH 2 und 5): dann zählt der, dessen Vorgang so heißt.
 const vorgangZu=d=>{const n=K.ausgabeTermin(d).name,id=s(d?.termin).trim(),l=[];for(const p of plaene)for(const t of p.state?.tasks||[])if(id?t.id===id:n&&t.name===n)l.push({plan:p,vorgang:t});const w=A.kurzTitel(d?.anlass);return l.find(x=>A.kurzTitel(x.vorgang.name)===w)||l[0]||null};
@@ -80,14 +83,15 @@ const wt=d=>['So','Mo','Di','Mi','Do','Fr','Sa'][new Date(d+'T12:00:00Z').getUTC
 function kopf(k,titel,rechts=''){return zurueckLink()+'<header class="aw-kopf"><div><p class="kicker">'+esc(k)+'</p><h1>'+titel+'</h1></div><div class="aw-knoepfe">'+rechts+'</div></header><p class="aw-melde" data-melde role="status" aria-live="polite"></p>'}
 let alleGeplant=false;
 function uebersicht(){
-  a=null;ein.vergiss();adresse();const g=geplant(),frei=ausgaben.filter(x=>x.status!=='ausgegeben'&&!g.some(y=>y.entwurf?.id===x.id)),fertig=ausgaben.filter(x=>x.status==='ausgegeben').sort((x,y)=>s(y.datum).localeCompare(s(x.datum))||s(y.ausgegeben_am).localeCompare(s(x.ausgegeben_am))),alt=(pages.staende||[]).filter(x=>x.datum&&!fertig.some(f=>f.nachweis?.stand===x.id)).sort((x,y)=>y.datum.localeCompare(x.datum));
+  a=null;ein.vergiss();be.vergiss();adresse();const g=geplant(),frei=ausgaben.filter(x=>x.status!=='ausgegeben'&&!g.some(y=>y.entwurf?.id===x.id)),fertig=ausgaben.filter(x=>x.status==='ausgegeben').sort((x,y)=>s(y.datum).localeCompare(s(x.datum))||s(y.ausgegeben_am).localeCompare(s(x.ausgegeben_am))),alt=(pages.staende||[]).filter(x=>x.datum&&!fertig.some(f=>f.nachweis?.stand===x.id)).sort((x,y)=>y.datum.localeCompare(x.datum));
   const kn=e=>!e?['Vorbereiten','']:e.status==='vorgelegt'?[leitet?'Ansehen und ausgeben':'Ansehen','liegt der Projektleitung vor']:['Weiter vorbereiten',inhaltText(e.inhalt)||'Entwurf'];
-  const raus=g.map((x,i)=>{const [t,st]=kn(x.entwurf),spaet=x.datum&&x.datum<heute();return {datum:x.datum,html:'<li class="aw-zeile"><div class="aw-tag"><b>'+(x.datum?tag(x.datum).slice(0,6):'offen')+'</b><span'+(spaet?' class="spaet"':'')+'>'+(x.datum?wt(x.datum)+' · '+inTagen(x.datum):'ohne Termin')+'</span></div><div class="aw-was"><b>'+esc(A.kurzTitel(x.titel))+'</b><span>'+esc([x.an&&'an '+x.an.replace(/^Auftraggeber$/,'den Auftraggeber'),st].filter(Boolean).join(' · '))+'</span></div>'+knopf(t,'data-vor="'+esc(x.zeile||x.vorgang)+'"','btn'+(i===0?' btn-primary':''))+'</li>'}});
-  // Oben, was angefangen ist; danach, was hinausgeht und was kommen soll, nach Tagen. Bei gleichem Tag zuerst, was ankommt.
+  const raus=g.map(x=>{const [t,st]=kn(x.entwurf),spaet=x.datum&&x.datum<heute();return {datum:x.datum,tun:true,html:'<li class="aw-zeile"><div class="aw-tag"><b>'+(x.datum?tag(x.datum).slice(0,6):'offen')+'</b><span'+(spaet?' class="spaet"':'')+'>'+(x.datum?wt(x.datum)+' · '+inTagen(x.datum):'ohne Termin')+'</span></div><div class="aw-was"><b>'+esc(A.kurzTitel(x.titel))+'</b><span>'+esc([x.an&&'an '+x.an.replace(/^Auftraggeber$/,'den Auftraggeber'),st].filter(Boolean).join(' · '))+'</span></div>'+knopf(t,'data-vor="'+esc(x.zeile||x.vorgang)+'"')+'</li>'}});
+  // Oben, was angefangen ist; danach, was hinausgeht, was kommen soll und was zu besprechen ist, nach Tagen. Bei gleichem Tag zuerst, was
+  // ankommt. Blau ist, was als Nächstes zu tun ist.
   const offen=[...ein.entwuerfe().map(x=>x.html),...frei.map(x=>'<li class="aw-zeile"><div class="aw-tag"><b>'+(x.datum?tag(x.datum).slice(0,6):'Entwurf')+'</b><span>'+(x.status==='vorgelegt'?'liegt vor':'in Arbeit')+'</span></div><div class="aw-was"><b>'+esc(x.titel)+'</b><span>'+esc(inhaltText(x.inhalt)||'noch leer')+'</span></div>'+knopf('Weiter','data-oeffnen="'+x.id+'"')+'</li>')];
-  const zl=[...ein.erwartetes(),...raus].map((x,i)=>({...x,i})).sort((x,y)=>(x.sofort?0:1)-(y.sofort?0:1)||(x.datum?0:1)-(y.datum?0:1)||s(x.datum).localeCompare(s(y.datum))||x.i-y.i).map(x=>x.html),kurz=alleGeplant?zl:zl.slice(0,5);
-  root.innerHTML='<div class="pb-wrap aw-wrap">'+kopf(projekt.name,'Austausch',knopf('Etwas anderes ausgeben','data-neu'))+ein.wurf()+
-    '<section class="aw-karte"><h2>Als Nächstes</h2>'+(zl.length||offen.length?'<ul class="aw-liste">'+offen.join('')+kurz.join('')+'</ul>'+(zl.length>5?knopf(alleGeplant?'Nur die nächsten':(zl.length-5)+' weitere','data-alle','btn btn-quiet'):''):'<p class="aw-leer">Im Terminplan steht nichts mehr an.</p>')+'</section>'+ein.listeHtml()+
+  let blau=false;const zl=[...ein.erwartetes(),...raus,...be.naechste()].map((x,i)=>({...x,i})).sort((x,y)=>(x.sofort?0:1)-(y.sofort?0:1)||(x.datum?0:1)-(y.datum?0:1)||s(x.datum).localeCompare(s(y.datum))||x.i-y.i).map(x=>x.tun&&!blau&&(blau=true)?x.html.replace('class="btn"','class="btn btn-primary"'):x.html),kurz=alleGeplant?zl:zl.slice(0,7);
+  root.innerHTML='<div class="pb-wrap aw-wrap">'+kopf(projekt.name,'Austausch',knopf('Gespräch festhalten','data-b-neugespraech')+knopf('Etwas anderes ausgeben','data-neu'))+ein.wurf()+
+    '<section class="aw-karte"><h2>Als Nächstes</h2>'+(zl.length||offen.length?'<ul class="aw-liste">'+offen.join('')+kurz.join('')+'</ul>'+(zl.length>7?knopf(alleGeplant?'Nur die nächsten':(zl.length-7)+' weitere','data-alle','btn btn-quiet'):''):'<p class="aw-leer">Im Terminplan steht nichts mehr an.</p>')+'</section>'+ein.listeHtml()+be.listeHtml()+
     (fertig.length||alt.length?'<section class="aw-karte"><h2>Ausgegeben</h2><ul class="aw-liste">'+fertig.map(x=>'<li><button type="button" class="aw-zeile" data-oeffnen="'+x.id+'"><span class="aw-tag"><b>'+tag(x.datum)+'</b><span>'+esc(x.nachtrag_zu?'Nachlieferung':'')+'</span></span><span class="aw-was"><b>'+esc(A.kurzTitel(x.titel))+'</b><span>'+esc([inhaltText(x.inhalt),'an '+(x.empfaenger||[]).map(e=>e.name).join(', ')].filter(Boolean).join(' · '))+'</span></span><span class="aw-pfeil" aria-hidden="true">›</span></button></li>').join('')+
       alt.map(x=>'<li class="aw-zeile leise"><div class="aw-tag"><b>'+tag(x.datum)+'</b><span></span></div><div class="aw-was"><b>'+esc(x.titel)+'</b><span>'+wahr(pages.plaene.filter(p=>p.indizes.some(i=>i.stand_id===x.id)).length,'Plan','Pläne')+' in Pages, vor dem Austausch</span></div></li>').join('')+'</ul></section>':'')+wer(fertig)+'</div>';
 }
@@ -103,7 +107,7 @@ async function vorbereiten(zid){
   if(!zeile('ausgaben',zid)){const g=geplant().find(x=>!x.zeile&&x.vorgang===zid);if(!g)return uebersicht();zid=await zeileAnlegen(g.daten)}
   const da=ausgaben.find(x=>x.zeile_id===zid&&x.status!=='ausgegeben');if(da)return oeffne(da.id);
   const z=zeile('ausgaben',zid),fertig=ausgaben.find(x=>x.zeile_id===zid&&x.status==='ausgegeben');if(fertig)return oeffne(fertig.id);
-  if(!z)return uebersicht();const leute=A.kreis({angaben,bedarf:listen.fachplanerbedarf,verteiler:listen.verteiler,ausgaben});
+  if(!z)return uebersicht();const leute=kreis();
   await anlegen({zeile_id:zid,titel:A.kurzTitel(z.daten.anlass).slice(0,200),empfaenger:A.gemeint(s(z.daten.empfaenger)+' '+s(z.daten.anlass),leute)});
 }
 // Steht die Ausgabe erst im Terminplan, bekommt sie jetzt ihre Zeile in der Liste «Ausgaben».
@@ -120,12 +124,18 @@ async function anlegen(w){
 }
 function adresse(){const q=new URLSearchParams({projekt:PROJEKT});if(a)q.set('ausgabe',a.id);try{history.replaceState(null,'','?'+q)}catch{}}
 async function oeffne(id){
-  const r=muss(await sb.from('office_ausgaben').select('*').eq('id',id).maybeSingle());if(!r)return uebersicht();ein.vergiss();const i=ausgaben.findIndex(x=>x.id===id);if(i<0)ausgaben.unshift(r);else ausgaben[i]=r;
+  const r=muss(await sb.from('office_ausgaben').select('*').eq('id',id).maybeSingle());if(!r)return uebersicht();ein.vergiss();be.vergiss();const i=ausgaben.findIndex(x=>x.id===id);if(i<0)ausgaben.unshift(r);else ausgaben[i]=r;
   a={...r,inhalt:{plaene:[],unterlagen:[],weg:[],...r.inhalt},optionen:{...r.optionen},nachricht:{...r.nachricht}};auf='';adresse();
   adr=await D.adressen(sb,a.inhalt.plaene.map(p=>p.vorschau_pfad&&p.vorschau_pfad.slice(0,-4)+'_k.jpg')).catch(()=>new Map());
   if(a.status==='ausgegeben')return beleg();
-  const p=phase();if(BIB[p]&&!bibs[p])try{bibs[p]=await(await fetch(BIB[p])).json()}catch{bibs[p]=null}
-  zeige();void vergleicheAlle();
+  await bib(phase());zeige();void vergleicheAlle();
+}
+async function bib(p){if(BIB[p]&&!bibs[p])try{bibs[p]=await(await fetch(BIB[p])).json()}catch{bibs[p]=null}return bibs[p]||null}
+// Die Karte, die zu einem Meilenstein gehört: sein Abschluss oder seine Ausgabe in der Aufgabenbibliothek («L3.A3.ABS»), sonst keine
+async function karteZu({plan:p,vorgang:v}){
+  const ph=s(plaene.find(x=>x.id===p)?.phase),l=(await bib(ph))?.buckets||[];
+  for(const b of l)for(const r of b.scheduleReferences||[])if(/^(Abschluss|Ausgabe)$/.test(r.role)&&K.findeAufgabe({task:r.taskId,name:r.name},ph)?.id===v)return b.code+(r.role==='Abschluss'?'.ABS':'.AUS');
+  return '';
 }
 // Was das Office zu dieser Ausgabe weiß: Vorgang, Abgabe der Bibliothek, Karte, Umfang, Fristen
 function wissen(){
@@ -137,7 +147,7 @@ function wissen(){
 function stand(){
   const w=wissen(),st=A.letzteStaende(ausgaben.filter(x=>x.id!==a.id),pages.plaene);
   const pl=A.zuordnen(a.inhalt.plaene.filter(p=>!p.liest),{zeilen:listen.planliste||[],nummerVon,staende:st}).map(p=>({...p,aenderung:p.eigen?.aenderung??s(p.vergleich?.vermerk)})),weg=new Set(a.inhalt.weg||[]);
-  const alle=pl.length&&!a.nachtrag_zu?A.fehlende(pl,listen.planliste||[],{umfang:w.umfang,staende:st}):[],gueltig=A.weiterGueltig(alle,st),offen=alle.filter(z=>!gueltig.some(g=>g.zeile===z.id)),fehlt=offen.filter(z=>!weg.has(z.id)),un=a.inhalt.unterlagen||[],leute=A.kreis({angaben,bedarf:listen.fachplanerbedarf,verteiler:listen.verteiler,ausgaben});
+  const alle=pl.length&&!a.nachtrag_zu?A.fehlende(pl,listen.planliste||[],{umfang:w.umfang,staende:st}):[],gueltig=A.weiterGueltig(alle,st),offen=alle.filter(z=>!gueltig.some(g=>g.zeile===z.id)),fehlt=offen.filter(z=>!weg.has(z.id)),un=a.inhalt.unterlagen||[],leute=kreis();
   const ph=w.phase,opt=a.optionen,pg={bauherr:pages.seite?opt.bauherr??a.empfaenger.some(e=>e.rolle==='auftraggeber'):false,fachplanung:pages.seite?opt.fachplanung??a.empfaenger.some(e=>e.rolle==='fachplaner'):false,link:PAGES};
   const en=(listen.entscheidungsliste||[]).map(z=>z.daten).filter(d=>d.status==='vorgelegt').map(d=>({thema:d.thema||d.frage,bis:d.bis})),frei=(w.karte?.checklist||[]).some(c=>/nicht die freigabe/i.test(s(c.text)));
   const basis={titel:a.titel,datum:a.datum||heute(),phase:ph,plaene:pl,unterlagen:un,fehlt:fehlt.map(z=>({zeile:z.id,titel:z.daten.titel})),gueltig,empfaenger:a.empfaenger,fristen:w.fristen,pages:pg,terminplan:un.some(u=>/terminplan/i.test(u.name)),keineFreigabe:frei,projekt:projekt.name,absender:ichName,entscheidungen:en};
@@ -156,7 +166,11 @@ function male(x=stand()){
   const f=document.activeElement?.closest?.('[data-aenderung],[data-text],[data-betreff]');
   teil('[data-lauf]',laufHtml());teil('[data-hinweise]',hinweiseHtml(x));if(!f?.matches('[data-aenderung]'))teil('[data-plaene]',plaeneHtml(x));teil('[data-fehlt]',fehltHtml(x));teil('[data-unterlagen]',unterlagenHtml(x));teil('[data-leute]',leuteHtml(x));if(!f?.matches('[data-text],[data-betreff]'))teil('[data-nachricht]',nachrichtHtml(x));teil('[data-schluss]',schlussHtml(x));
 }
-function teil(q,h){const e=$(q);if(e&&e.dataset.h!==h){e.innerHTML=h;e.dataset.h=h;e.querySelectorAll('textarea').forEach(hoch)}}
+// Wer mit der Tastatur arbeitet, behält seine Stelle: Nach dem Neumalen bekommt derselbe Knopf den Fokus zurück.
+function teil(q,h){
+  const e=$(q);if(!e||e.dataset.h===h)return;const f=document.activeElement,k=f&&f!==e&&e.contains(f)?[...f.attributes].filter(x=>x.name.startsWith('data-')).map(x=>'['+x.name+'="'+CSS.escape(x.value)+'"]').join(''):'';
+  e.innerHTML=h;e.dataset.h=h;e.querySelectorAll('textarea').forEach(hoch);if(k)e.querySelector(k)?.focus({preventScroll:true});
+}
 function hoch(t){t.style.height='auto';t.style.height=Math.min(900,t.scrollHeight+2)+'px'}
 function laufHtml(){const l=a.inhalt.plaene.filter(p=>p.liest).length+arbeit;return l?'<div class="aw-lauf"><progress></progress><span>'+(l===1?'Eine Datei wird':l+' Dateien werden')+' gelesen und abgelegt …</span></div>':''}
 const plan=id=>a.inhalt.plaene.find(p=>p.id===id);
@@ -206,7 +220,8 @@ async function speichern(){
   clearTimeout(uhr);if(speichert)await speichert;if(!dirty||!a||a.status==='ausgegeben')return true;dirty=false;const id=a.id,w=zuSpeichern();
   speichert=(async()=>{const r=await sb.from('office_ausgaben').update(w).eq('id',id).select('id');if(r.error||!r.data?.length){dirty=true;melde('Nicht gespeichert'+(r.error?': '+r.error.message:'; bitte neu laden.'),{schlecht:true});return false}const i=ausgaben.findIndex(x=>x.id===id);if(i>=0)ausgaben[i]={...ausgaben[i],...w};return true})();const g=await speichert;speichert=null;return g;
 }
-addEventListener('pagehide',()=>void speichern());document.addEventListener('visibilitychange',()=>{if(document.hidden)void speichern()});
+const alles=()=>{void speichern();void ein.speichern();void be.speichern()};
+addEventListener('pagehide',alles);document.addEventListener('visibilitychange',()=>{if(document.hidden)alles();else void be.frisch()});
 
 // ---------- Dateien ----------
 async function ordnerDerAusgabe(){
@@ -323,10 +338,10 @@ function beleg(){
   root.innerHTML='<div class="pb-wrap aw-wrap"><button type="button" class="pb-back aw-zurueck" data-uebersicht>‹ Austausch</button><header class="aw-kopf"><div><p class="kicker">'+(a.nachtrag_zu?'Nachlieferung':'Ausgabe')+' · '+esc(projekt.name)+'</p><h1>'+esc(a.titel)+'</h1><p class="aw-unter">Ausgegeben am '+tag(a.datum)+' an '+esc(A.aufzaehlen(an))+'</p></div><div class="aw-knoepfe">'+knopf('Nachliefern','data-nachliefern')+'</div></header><p class="aw-melde" data-melde role="status" aria-live="polite"></p><div class="aw-spalten"><div class="aw-links"><section class="aw-karte"><h2>'+(pl.length?wahr(pl.length,'Plan','Pläne'):'Unterlagen')+'</h2>'+(pl.length?'<ul class="aw-plaene fest">'+pl.map(p=>{const b=adr.get(s(p.vorschau_pfad).slice(0,-4)+'_k.jpg')||'';return '<li class="aw-plan"><button type="button" class="aw-bild" data-fest="'+p.id+'" aria-label="'+esc(p.titel)+' ansehen">'+(b?'<img src="'+esc(b)+'" alt="" loading="lazy">':'')+'</button><div class="aw-plantext"><b>'+esc(p.titel)+'</b><span>'+esc([p.nummer,p.massstab,p.aenderung].filter(Boolean).join(' · '))+'</span></div><div class="aw-ix"><b>'+esc(p.index||'–')+'</b></div></li>'}).join('')+'</ul>':'')+(un.length?'<ul class="aw-unterlagen">'+un.map(u=>'<li><span>'+esc(u.titel||u.name)+'</span></li>').join('')+'</ul>':'')+'</section></div>'+
     '<div class="aw-rechts"><section class="aw-karte aw-schluss"><h2>Verschicken</h2><div class="aw-knoepfe">'+knopf('E-Mail öffnen','data-mail','btn btn-primary')+knopf('Text kopieren','data-kopieren')+knopf('Paket laden (ZIP)','data-paket')+'</div><p class="aw-mail"><b>'+esc(a.nachricht?.betreff)+'</b></p><p class="aw-mail">'+esc(a.nachricht?.text)+'</p></section><section class="aw-karte"><h2>Eingetragen</h2><ul class="aw-reg">'+reg.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>'+(nach.length?'<h2>Nachgeliefert</h2><ul class="aw-reg">'+nach.map(x=>'<li><button type="button" class="aw-link" data-oeffnen="'+x.id+'">'+tag(x.datum)+' · '+esc(x.titel)+'</button></li>').join('')+'</ul>':'')+'</section></div></div></div>';
 }
-async function mail(){
-  const t=a.nachricht||{},lang=encodeURIComponent(s(t.text)).length>1700;
-  if(lang){try{await navigator.clipboard.writeText(s(t.text));melde('Der Text ist kopiert: in der E-Mail einfügen.',{bleibt:true})}catch{melde('Bitte den Text unten kopieren und in die E-Mail einfügen.',{bleibt:true})}}
-  location.href='mailto:?subject='+encodeURIComponent(s(t.betreff))+(lang?'':'&body='+encodeURIComponent(s(t.text)));
+async function post({betreff='',text='',an=''}={}){
+  const lang=encodeURIComponent(s(text)).length>1700;
+  if(lang){try{await navigator.clipboard.writeText(s(text));melde('Der Text ist kopiert: in der E-Mail einfügen.',{bleibt:true})}catch{melde('Bitte den Text kopieren und in die E-Mail einfügen.',{bleibt:true})}}
+  location.href='mailto:'+encodeURIComponent(an).replace('%40','@')+'?subject='+encodeURIComponent(s(betreff))+(lang?'':'&body='+encodeURIComponent(s(text)));
 }
 async function paketLaden(k){
   k.disabled=true;const alt=k.textContent;try{
@@ -340,7 +355,7 @@ async function paketLaden(k){
 root.addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   try{
-    if('uebersicht' in d){await speichern();await ein.schliesse();await laden();uebersicht()}
+    if('uebersicht' in d){await speichern();await ein.schliesse();await be.schliesse();await laden();uebersicht()}
     else if('alle' in d){alleGeplant=!alleGeplant;uebersicht()}
     else if(d.vor){b.disabled=true;await vorbereiten(d.vor)}
     else if(d.oeffnen)await oeffne(d.oeffnen);
@@ -361,7 +376,7 @@ root.addEventListener('click',async e=>{
     else if(d.liste){b.disabled=true;await listeDazu(d.liste)}
     else if('ausgeben' in d)await ausgeben();
     else if('vorlegen' in d)await vorlegen();
-    else if('mail' in d)await mail();
+    else if('mail' in d)await post(a.nachricht||{});
     else if('kopieren' in d){await navigator.clipboard.writeText(s(a.nachricht?.betreff)+'\n\n'+s(a.nachricht?.text));melde('Kopiert.')}
     else if('paket' in d)await paketLaden(b);
   }catch(err){console.error(err);b.disabled=false;melde(err?.message||'Das hat nicht geklappt.',{schlecht:true})}
@@ -395,14 +410,15 @@ async function ausAblage(dt){
   const geh=async(x,weg)=>{if(l.length>400)return;if(x.isFile){const f=await new Promise((ok,nein)=>x.file(ok,nein)).catch(()=>null);if(f&&!/^(\.|Thumbs\.db$|desktop\.ini$)/i.test(f.name))l.push(f);return}const r=x.createReader();for(;;){const n=await new Promise((ok,nein)=>r.readEntries(ok,nein)).catch(()=>[]);if(!n.length)break;for(const y of n)await geh(y,weg+x.name+'/')}};
   for(const x of ein)await geh(x,'');return l;
 }
-const darf=()=>!!projekt&&(a?a.status!=='ausgegeben':ein.entwurfOffen()||!ein.offen());
-let ziehtAn=0;const zieht=an=>$('[data-wurf],[data-e-wurf]')?.classList.toggle('zieht',an);
+const darf=()=>!!projekt&&(be.offen()?be.entwurfOffen():a?a.status!=='ausgegeben':ein.entwurfOffen()||!ein.offen());
+let ziehtAn=0;const zieht=an=>$('[data-wurf],[data-e-wurf],[data-b-wurf]')?.classList.toggle('zieht',an);
 addEventListener('dragover',e=>{if(!darf()||![...(e.dataTransfer?.types||[])].includes('Files'))return;e.preventDefault();clearTimeout(ziehtAn);zieht(true);ziehtAn=setTimeout(()=>zieht(false),200)});
-addEventListener('drop',e=>{if(!darf()||![...(e.dataTransfer?.types||[])].includes('Files'))return;e.preventDefault();zieht(false);const raus=!!a;void ausAblage(e.dataTransfer).then(l=>raus?nimm(l).then(sucheUnterlagen):ein.nimm(l)).catch(x=>melde(x?.message||String(x),{schlecht:true}))});
-window.TBA_OFFICE_TOOL={pending:()=>dirty||ein.pending(),flush:async()=>{const l=await Promise.all([speichern(),ein.speichern()]);return l.every(Boolean)}};
-// Der Rahmen für den Eingang: Verbindung, Projekt und Bausteine der Seite. Was sich ändert, wird bei jedem Zugriff gelesen.
-const rahmenFuer={sb,root,PROJEKT,PAGES,s,esc,$,tag,wahr,muss,heute,neueId,knopf,melde,teil,frage,einpassen,inTagen,wt,laden,uebersicht,nacheinander,kennungen,schliesseAusgabe:()=>{a=null},
+addEventListener('drop',e=>{if(!darf()||![...(e.dataTransfer?.types||[])].includes('Files'))return;e.preventDefault();zieht(false);const raus=!!a,rede=be.offen();void ausAblage(e.dataTransfer).then(l=>rede?be.nimm(l):raus?nimm(l).then(sucheUnterlagen):ein.nimm(l)).catch(x=>melde(x?.message||String(x),{schlecht:true}))});
+window.TBA_OFFICE_TOOL={pending:()=>dirty||ein.pending()||be.pending(),flush:async()=>{const l=await Promise.all([speichern(),ein.speichern(),be.speichern()]);return l.every(Boolean)}};
+// Der Rahmen für Eingang und Gespräch: Verbindung, Projekt und Bausteine der Seite. Was sich ändert, wird bei jedem Zugriff gelesen.
+const rahmenFuer={sb,root,PROJEKT,PAGES,s,esc,$,tag,wahr,muss,heute,neueId,knopf,melde,teil,frage,einpassen,inTagen,wt,laden,uebersicht,nacheinander,kennungen,kreis,post,karteZu,vorgangVon:x=>{const z=x.zeile_id&&zeile('ausgaben',x.zeile_id);return z?s(vorgangZu(z.daten)?.vorgang.id):''},schliesseAusgabe:()=>{a=null;ein.vergiss();be.vergiss()},
+  kommen:()=>ein.kommen(),zeichnetAuf:x=>ein.zeichnetAuf(x),
   get ich(){return ich},get ichName(){return ichName},get meineMail(){return meineMail},get leitet(){return leitet},get projekt(){return projekt},get angaben(){return angaben},get docs(){return docs},get listen(){return listen},get plaene(){return plaene},get ausgaben(){return ausgaben},get pages(){return pages}};
-const ein=window.TBA_EINGANG_SEITE(rahmenFuer);
+const ein=window.TBA_EINGANG_SEITE(rahmenFuer),be=window.TBA_BESPRECHUNG_SEITE(rahmenFuer);
 void start();
 })();
