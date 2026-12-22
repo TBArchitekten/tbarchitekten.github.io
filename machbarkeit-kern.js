@@ -68,15 +68,19 @@ function einruecken(p,d){
 
 // ---------- Landesrecht (gelesen am 22.12.2026) ----------
 const LAND=Object.freeze({
-  BW:{name:'Baden-Württemberg',quelle:'§ 5 LBO Baden-Württemberg, Fassung 16.03.2026',faktor:.4,faktorNutzung:{MK:.2,MD:.2,MDW:.2,MU:.2,WB:.2,GE:.125,GI:.125,SO:.125},min:2.5,schmal:{breite:5,min:2},dach:w=>w>70?1:w>45?.25:0,giebel:()=>.25,voll:{anteil:.75,keller:1.4}},
-  BY:{name:'Bayern',quelle:'Art. 6 BayBO, geltend ab 01.05.2026',faktor:.4,faktorNutzung:{GE:.2,GI:.2},min:3,dach:w=>w>70?1:1/3,giebel:w=>w>70?1:1/3,voll:{anteil:2/3,keller:1.2},grossstadt:{faktor:1,min:3,hinweis:'In Gemeinden über 250.000 Einwohnern gilt 1 H, wo Gebäude der Klassen 1 bis 3 die Umgebung prägen (Art. 6 Abs. 5a).'}},
-  andere:{name:'anderes Bundesland',quelle:'Musterbauordnung; die Bauordnung des Landes prüfen',faktor:.4,faktorNutzung:{GE:.2,GI:.2},min:3,dach:w=>w>70?1:w>45?1/3:0,giebel:()=>1/3,voll:{anteil:2/3,keller:1.4}}
+  BW:{name:'Baden-Württemberg',quelle:'§ 5 LBO Baden-Württemberg, Fassung 16.03.2026',faktor:.4,faktorNutzung:{MK:.2,MD:.2,MDW:.2,MU:.2,WB:.2,GE:.125,GI:.125,SO:.125},min:2.5,schmal:{breite:5,min:2},dach:w=>w>70?1:w>45?.25:0,giebel:()=>.25,gaubeAnWand:true,vorbau:{je:5,anteil:null,tief:1.5,grenze:2},voll:{anteil:.75,keller:1.4}},
+  // Bayern seit 01.02.2021 (Vollzugshinweise des Ministeriums): Die Giebelwand ist eine Wand wie jede andere, ihre Abstandsfläche hat die Form des Giebels; Gauben zählen.
+  BY:{name:'Bayern',quelle:'Art. 6 BayBO, geltend ab 01.05.2026',faktor:.4,faktorNutzung:{GE:.2,GI:.2},min:3,dach:w=>w>70?1:1/3,giebel:null,vorbau:{je:5,anteil:1/3,tief:1.5,grenze:2},voll:{anteil:2/3,keller:1.2},
+    grossstadt:{faktor:1,min:3,halb:16,dach:w=>w>70?1:w>45?1/3:0,giebel:w=>w>70?1:1/3,gaubeFrei:(h,g)=>g.b<=5&&g.b*g.s<=4&&g.s<=2.5&&(h.gauben||[]).filter(x=>x.seite===g.seite).reduce((a,x)=>a+x.b,0)<=seitenLaenge(h,g.seite)/3+EPS,hinweis:'In Gemeinden über 250.000 Einwohnern gilt 1 H, wo Gebäude der Klassen 1 bis 3 die Umgebung prägen; vor bis zu zwei Wänden bis 16 m Länge genügt die Hälfte (Art. 6 Abs. 5a).'}},
+  andere:{name:'anderes Bundesland',quelle:'Musterbauordnung; die Bauordnung des Landes prüfen',faktor:.4,faktorNutzung:{GE:.2,GI:.2},min:3,dach:w=>w>70?1:1/3,giebel:null,vorbau:{je:null,anteil:1/3,tief:1.5,grenze:2},voll:{anteil:2/3,keller:1.4}}
 });
 const WINKEL=75;   // Wände, die steiler zueinander stehen, dürfen sich überdecken
+// Das Abstandsflächenrecht, das für diese Regeln gilt; in großen Städten mit eigener Vorschrift deren Werte.
+const recht=r=>{const L=LAND[r?.land??'BW']||LAND.andere;return r?.gross&&L.grossstadt&&!['GE','GI','MK','MU'].includes(r.nutzung)?{...L,...L.grossstadt}:L};
 
 // ---------- Baukörper ----------
 /* haus: {id,name,bf,x,y,l,b,dreh,eg,gelaende,hoehe,gg:true|false,dach:{form:'sattel'|'walm'|'flach',neigung,first:'l'|'b'},traufe,
-   anbau:{seite,l,t,geschosse}|null}. first 'l' heißt: der First läuft in Richtung l. */
+   anbau:{seite,l,t,geschosse}|null,gauben:[{seite,x,b,s,u,art}],balkone:[{seite,ebene,x,b,t}]}. first 'l' heißt: der First läuft in Richtung l. */
 const spanne=h=>h.dach.form==='flach'?0:h.dach.first==='l'?h.b:h.l;
 const steigung=h=>h.dach.form==='flach'?0:spanne(h)/2*Math.tan(h.dach.neigung*RAD);
 const first=h=>h.traufe+steigung(h);
@@ -92,7 +96,7 @@ function ebenen(h,{licht=2.3,land='BW'}={}){
   for(let i=h.gg?-1:0;i<20;i++){
     const boden=h.eg+i*h.hoehe,ueber=h.traufe-boden;if(oben-boden<licht-EPS&&i>=0)break;if(h.dach.form==='flach'&&ueber<licht-EPS)break;
     let f=grund;
-    if(ueber<licht-EPS){const w=dachBreite(h,ueber,licht),q=h.dach.first==='l'?h.l:h.b;f=h.dach.form==='walm'?w*Math.max(0,q-(spanne(h)-w)):w*q}
+    if(ueber<licht-EPS){const w=dachBreite(h,ueber,licht),q=h.dach.first==='l'?h.l:h.b;f=(h.dach.form==='walm'?w*Math.max(0,q-(spanne(h)-w)):w*q)+gaubenFlaeche(h,boden,licht)}
     if(f<grund*.03)break;
     const an=h.anbau&&i-(h.gg?-1:0)<h.anbau.geschosse?h.anbau.l*h.anbau.t:0,decke=Math.min(boden+h.hoehe,oben),darunter=out.length?out.at(-1).haupt:grund;
     // Vollgeschoss: genug Höhe über genug Fläche; ein Geschoss am Hang nur, wenn seine Decke weit genug über dem Gelände liegt.
@@ -102,27 +106,255 @@ function ebenen(h,{licht=2.3,land='BW'}={}){
   return out;
 }
 const bgf=(h,o)=>ebenen(h,o).reduce((a,e)=>a+e.flaeche,0);
-const grundflaeche=h=>h.l*h.b+(h.anbau?h.anbau.l*h.anbau.t:0);
-function rauminhalt(h){const g=h.l*h.b,k=g*(h.traufe-unten(h)),d=steigung(h),sp=spanne(h),q=h.dach.first==='l'?h.l:h.b,dach=h.dach.form==='sattel'?sp*q*d/2:h.dach.form==='walm'?d*(sp*(q-sp)/2+sp*sp/3):0;return k+dach+(h.anbau?h.anbau.l*h.anbau.t*h.anbau.geschosse*h.hoehe:0)}
-function huelle(h){const g=h.l*h.b,w=2*(h.l+h.b)*(h.traufe-unten(h)),sp=spanne(h),d=steigung(h),dach=h.dach.form==='flach'?g:g/Math.cos(h.dach.neigung*RAD)+(h.dach.form==='sattel'?sp*d:0);return g+w+dach+(h.anbau?(h.anbau.l+2*h.anbau.t)*h.anbau.geschosse*h.hoehe+h.anbau.l*h.anbau.t:0)}
+const grundflaeche=h=>h.l*h.b+(h.anbau?h.anbau.l*h.anbau.t:0)+(h.balkone||[]).reduce((a,k)=>a+k.b*k.t,0);
+function rauminhalt(h){const g=h.l*h.b,k=g*(h.traufe-unten(h)),d=steigung(h),sp=spanne(h),q=h.dach.first==='l'?h.l:h.b,dach=h.dach.form==='sattel'?sp*q*d/2:h.dach.form==='walm'?d*(sp*(q-sp)/2+sp*sp/3):0;return k+dach+gaubenMasse(h).raum+(h.anbau?h.anbau.l*h.anbau.t*h.anbau.geschosse*h.hoehe:0)}
+function huelle(h){const g=h.l*h.b,w=2*(h.l+h.b)*(h.traufe-unten(h)),sp=spanne(h),d=steigung(h),dach=h.dach.form==='flach'?g:g/Math.cos(h.dach.neigung*RAD)+(h.dach.form==='sattel'?sp*d:0);return g+w+dach+gaubenMasse(h).huelle+(h.anbau?(h.anbau.l+2*h.anbau.t)*h.anbau.geschosse*h.hoehe+h.anbau.l*h.anbau.t:0)}
 // Der Anbau als eigenes Rechteck, mittig vor einer Wand (Seite 0 bis 3).
 function anbauEcken(h){
   if(!h.anbau)return null;const e=ecken(h),w=wandAus(e,h.anbau.seite),m=[(w.a[0]+w.b[0])/2,(w.a[1]+w.b[1])/2],r=[(w.b[0]-w.a[0])/w.l,(w.b[1]-w.a[1])/w.l],k=h.anbau.l/2,t=h.anbau.t;
   return [[m[0]-r[0]*k,m[1]-r[1]*k],[m[0]+r[0]*k,m[1]+r[1]*k],[m[0]+r[0]*k+w.n[0]*t,m[1]+r[1]*k+w.n[1]*t],[m[0]-r[0]*k+w.n[0]*t,m[1]-r[1]*k+w.n[1]*t]];
 }
 
+// ---------- Gauben (22.12.2026) ----------
+/* Eine Gaube steht auf einer Traufseite: x ist ihre Mitte entlang der Wand (0 in der Hausmitte), b die Breite, s die Höhe ihrer Stirn über der
+   Dachhaut, u wie weit sie hinter der Außenwand steht. Ihr Dach läuft, bis es das Hauptdach trifft. */
+const GAUBE=Object.freeze({flach:'Flachdachgaube',schlepp:'Schleppgaube',giebel:'Giebelgaube'}),SCHLEPPNEIGUNG=12;
+const traufseiten=h=>h.dach.form==='flach'?[]:h.dach.first==='l'?[0,2]:[1,3],seitenLaenge=(h,i)=>i%2?h.b:h.l;
+// Ein Punkt am Haus: x entlang der Seite, u von der Wand nach innen (nach außen negativ).
+function anSeite(h,i,x,u){const q=i===0?[x,-h.b/2+u]:i===2?[x,h.b/2-u]:i===1?[h.l/2-u,x]:[-h.l/2+u,x];return drehe([[h.x+q[0],h.y+q[1]]],h.dreh,[h.x,h.y])[0]}
+/* Höhen und Tiefe einer Gaube: z0 Dachhaut unter der Stirn, zv Oberkante der Stirn, zf höchster Punkt, ue wo die Traufe, u1 wo der oberste Punkt
+   ihres Dachs das Hauptdach trifft. null, wenn sie an dieses Dach nicht passt. */
+function gaubeMass(h,g){
+  if(!traufseiten(h).includes(g.seite)||!(h.dach.neigung>5)||!(g.b>0)||!(g.s>0))return null;
+  const t=Math.tan(h.dach.neigung*RAD),u=Math.max(0,g.u||0),z0=h.traufe+u*t,zv=z0+g.s,ue=(zv-h.traufe)/t;
+  if(g.art==='giebel'){const zf=zv+g.b/2*t;return {t,u,z0,zv,zf,ue,u1:(zf-h.traufe)/t,tg:t}}
+  const tb=g.art==='flach'?0:Math.min(Math.tan(SCHLEPPNEIGUNG*RAD),t*.45),u1=u+g.s/(t-tb);return {t,tb,u,z0,zv,zf:h.traufe+u1*t,ue:u1,u1};
+}
+// Was die Gauben in einer Ebene an Fläche mit voller Höhe dazugeben: zwischen ihrer Stirn und der Linie, ab der man ohnehin steht.
+function gaubenFlaeche(h,boden,licht){
+  let f=0;for(const g of h.gauben||[]){const m=gaubeMass(h,g);if(!m)continue;const ab=(licht-(h.traufe-boden))/m.t;if(ab<=m.u)continue;
+    const hoch=m.zv-boden;let b=g.b,von=m.u;if(g.art==='giebel')b=klemme(2*(m.zf-boden-licht)/m.tg,0,g.b);else if(hoch<licht-EPS){if(!m.tb)continue;von+=(licht-hoch)/m.tb}
+    f+=b*Math.max(0,Math.min(ab,spanne(h)/2,m.u1)-von)}
+  return f;
+}
+// Rauminhalt über dem Hauptdach und die zusätzliche Hülle aller Gauben
+function gaubenMasse(h){
+  let raum=0,hu=0;for(const g of h.gauben||[]){const m=gaubeMass(h,g);if(!m)continue;const tief=m.ue-m.u,wange=g.s*tief/2,c=Math.sqrt(1+m.t*m.t);
+    raum+=wange*g.b;hu+=g.b*g.s+2*wange;
+    if(g.art==='giebel'){const hg=m.zf-m.zv;raum+=g.b/m.t*(g.s*hg/2+hg*hg/6);hu+=g.b*hg/2+(tief+(m.u1-m.ue)/2)*g.b*c-(tief*g.b+(m.u1-m.ue)*g.b/2)*c}
+    else hu+=tief*g.b*(Math.sqrt(1+m.tb*m.tb)-c)}
+  return {raum,huelle:hu};
+}
+/* Die Flächen einer Gaube, nach außen gerichtet: [{p:[[x,y,z]…],art}]. Mit der Unterseite auf dem Hauptdach (art 'unten') ist sie ein
+   geschlossener Körper. */
+function gaubeFlaechen(h,g){
+  const m=gaubeMass(h,g);if(!m)return [];const a=g.x-g.b/2,b=g.x+g.b/2,q=(x,u,z)=>[...anSeite(h,g.seite,x,u),z],gi=g.art==='giebel';
+  const l=[{art:'wand',p:[q(a,m.u,m.z0),q(b,m.u,m.z0),q(b,m.u,m.zv),...(gi?[q(g.x,m.u,m.zf)]:[]),q(a,m.u,m.zv)]},{art:'wand',p:[q(a,m.u,m.z0),q(a,m.u,m.zv),q(a,m.ue,gi?m.zv:m.zf)]},{art:'wand',p:[q(b,m.u,m.z0),q(b,m.ue,gi?m.zv:m.zf),q(b,m.u,m.zv)]},
+    ...(gi?[{art:'dach',p:[q(a,m.u,m.zv),q(g.x,m.u,m.zf),q(g.x,m.u1,m.zf),q(a,m.ue,m.zv)]},{art:'dach',p:[q(b,m.u,m.zv),q(b,m.ue,m.zv),q(g.x,m.u1,m.zf),q(g.x,m.u,m.zf)]},{art:'unten',p:[q(a,m.u,m.z0),q(a,m.ue,m.zv),q(g.x,m.u1,m.zf),q(b,m.ue,m.zv),q(b,m.u,m.z0)]}]
+      :[{art:'dach',p:[q(a,m.u,m.zv),q(b,m.u,m.zv),q(b,m.u1,m.zf),q(a,m.u1,m.zf)]},{art:'unten',p:[q(a,m.u,m.z0),q(a,m.u1,m.zf),q(b,m.u1,m.zf),q(b,m.u,m.z0)]}])];
+  const alle=l.flatMap(f=>f.p),k=[0,1,2].map(i=>alle.reduce((s0,p)=>s0+p[i],0)/alle.length);
+  return l.map(f=>{const n=[0,0,0];f.p.forEach((c,i)=>{const d=f.p[(i+1)%f.p.length];n[0]+=(c[1]-d[1])*(c[2]+d[2]);n[1]+=(c[2]-d[2])*(c[0]+d[0]);n[2]+=(c[0]-d[0])*(c[1]+d[1])});const le=Math.hypot(...n)||1,aus=n.reduce((s0,v,i)=>s0+v*(f.p[0][i]-k[i]),0)<0?-1:1;return {art:f.art,p:aus<0?[...f.p].reverse():f.p,n:n.map(v=>v/le*aus)}});
+}
+// Oberkante der Gauben an einem Punkt des Grundrisses (lx, ly im Haus), sonst -Infinity
+function gaubenHoehe(h,lx,ly){
+  let z0=-Infinity;for(const g of h.gauben||[]){const m=gaubeMass(h,g);if(!m)continue;const [x,u]=g.seite===0?[lx,ly+h.b/2]:g.seite===2?[lx,h.b/2-ly]:g.seite===1?[ly,h.l/2-lx]:[ly,lx+h.l/2],d=Math.abs(x-g.x);if(d>g.b/2+EPS||u<m.u-EPS||u>m.u1+EPS)continue;
+    z0=Math.max(z0,g.art==='giebel'?m.zf-d*m.tg:m.zv+(u-m.u)*m.tb)}
+  return z0;
+}
+/* Was über Gauben gelesen ist. Fehlt eine Angabe, gilt ein üblicher Wert, und er steht als Annahme da. */
+// Zeilen über Gauben und Balkone stehen unter «Gestaltung»; sie zählen trotzdem in der Rechnung.
+const betrifftDran=f=>/gau[bp]|dachaufbau|balkon/i.test(s(f.wert)+' '+s(f.kurz));
+const GAUBEN_WORT=/gau[bp]|dachaufbau/i,BRUCH={'ein drittel':1/3,'zwei drittel':2/3,'die hälfte':.5,'der hälfte':.5,'ein viertel':.25,'drei viertel':.75,'zwei fünftel':.4};
+function gaubenRegeln(zeilen=[]){
+  const r={gelesen:0,erlaubt:null,arten:null,min:0,anteil:.5,giebel:1.25,first:.5,breite:0,luecke:1,stirn:{schlepp:1.5,giebel:1.5,flach:1.5},rueck:.5,eineArt:false,einschnitte:null,angenommen:new Set(['anteil','giebel','first','stirn'])},fest=(k,v,wie=Math.min)=>{r[k]=r.angenommen.delete(k)?v:wie(r[k],v)};let stirnGelesen=false;
+  for(const f of zeilen){
+    if(f.stand==='verworfen')continue;const k=s(f.kurz),t=(s(f.wert)+' · '+k).toLowerCase(),alles=t+' · '+s(f.quelle?.zitat).toLowerCase(),verb=wirkungVon(f)==='verboten';
+    if(/dacheinschnitt|negativgau[bp]e/.test(t)){r.einschnitte=!verb;if(!GAUBEN_WORT.test(t.replace(/negativgau[bp]e\w*/g,'')))continue}
+    if(!GAUBEN_WORT.test(t))continue;r.gelesen++;
+    if(/material|farb|deckung|decken|putz|holz|ziegelfarb|kupfer|metall|solar|modul/.test(t)&&!/%|\d\s*m\b/.test(t))continue;
+    if(verb){if(/^(keine?\s+)?(dach)?(gau[bp]en|aufbauten)( sind)?( unzulässig| nicht zulässig| nicht erlaubt)?\.?$/.test((k||s(f.wert)).toLowerCase().trim()))r.erlaubt=false;continue}
+    if(r.erlaubt===null)r.erlaubt=true;
+    const m=/(\d+(?:[.,]\d+)?)\s*(?:m|meter)(?![²2\w])/.exec(t),n=m?z(m[1]):null,cm=/(\d+)\s*cm\b/.exec(t),laenge=n??(cm?z(cm[1])/100:null),grad=/(\d{2}(?:[.,]\d+)?)\s*(?:°|grad)/.exec(t),spanneT=/\d+\s*°?\s*(?:bis|–|-)\s*\d+\s*°/.test(t);
+    if(grad&&!spanneT&&/(mind|ab|erst|nur|über|größer|≥)/.test(t)){r.min=Math.max(r.min,z(grad[1]));continue}
+    const p=/(\d{1,3}(?:[.,]\d+)?)\s*(?:%|prozent)/.exec(t),b=/(\d)\s*\/\s*(\d)/.exec(t),w=Object.keys(BRUCH).find(x=>t.includes(x));
+    if((p||b||w)&&/läng|breit|summe|gesamt|dach|haus/.test(t)){fest('anteil',klemme(p?z(p[1])/100:b?z(b[1])/z(b[2]):BRUCH[w],.05,1));continue}
+    if(laenge===null||laenge>12)  {const arten=Object.keys(GAUBE).filter(a=>({schlepp:/schlepp/,flach:/flach/,giebel:/giebelgau|stehend|satteldachgau|sattelgau/})[a].test(t));if(arten.length&&/nur|zulässig|erlaubt/.test(t)&&/gau[bp]/.test(t))r.arten=[...new Set([...(r.arten||[]),...arten])];if(/eine gau[bp]enart|einheitlich|gleiche[rn]? (art|form)/.test(t))r.eineArt=true;const q=/(\d|zwei|drei|eine?)\s*(?:dach)?ziegelreihe/.exec(t);if(q)r.rueck=Math.max(r.rueck,.25*(({zwei:2,drei:3,ein:1,eine:1})[q[1]]||z(q[1])));continue}
+    if(/untereinander|zwischen (den )?(einzelnen )?(dach)?gau|voneinander/.test(t))r.luecke=laenge;
+    else if(/first/.test(t)&&!/stirn/.test(t))fest('first',laenge,Math.max);
+    else if(/ortgang|giebelwand|giebelseite|giebelkante|außenwand|gebäudeabschluss|hausgrund|giebel(?!gau|dach)/.test(t))fest('giebel',laenge,Math.max);
+    else if(/stirn|ansichtshöhe|vorderfront|vorderseite|wandhöhe|(gau[bp]en|aufbauten).{0,24}höhe|höhe.{0,24}(gau[bp]|aufbau)/.test(alles.slice(0,t.length+160))&&!/traufhöhe|hochgezogen/.test(t)){
+      const arten=Object.keys(GAUBE).filter(a=>({schlepp:/schlepp/,flach:/flach/,giebel:/giebelgau|stehend|satteldachgau/})[a].test(t));if(!stirnGelesen){stirnGelesen=true;r.angenommen.delete('stirn');if(arten.length)for(const a of Object.keys(GAUBE))r.stirn[a]=laenge}for(const a of arten.length?arten:Object.keys(GAUBE))r.stirn[a]=laenge}
+    else if(/breit|länge|einzeln|je gau/.test(t))r.breite=r.breite?Math.min(r.breite,laenge):laenge;
+  }
+  return {...r,angenommen:[...r.angenommen]};
+}
+/* Die Gauben, die an dieses Haus passen: auf jeder Traufseite gleich, so niedrig, dass man darunter steht, so breit, wie es erlaubt ist, und nie so
+   groß, dass das Dachgeschoss zum Vollgeschoss wird, wo das nicht mehr geht. art: eine bestimmte Form; sonst die, die am meisten bringt.
+   halt(haus): trägt das Grundstück dieses Haus noch (GFZ)? Ohne die Frage bleibt das Dachgeschoss vorsichtshalber, was es ist. [] heißt: keine. */
+function gaubenVorschlag(h0,r={},{art='',seiten=null,anteil=null,halt=null}={}){
+  const R=r.gauben||gaubenRegeln([]),h={...h0,gauben:[]},t=Math.tan(h.dach.neigung*RAD),licht=r.licht||2.3;if(R.erlaubt===false||h.dach.form==='flach'||h.dach.neigung<Math.max(R.min,20)-.01)return [];
+  const e=ebenen(h,r).find(x=>h.traufe-x.boden<licht-EPS&&x.ebene>=0);if(!e)return [];const ueber=h.traufe-e.boden,oben=first(h)-Math.max(R.first,.1),schonVoll=e.voll,seitenL=seiten||traufseiten(h);let best=[],gewinn=0;
+  const ab=(licht-ueber)/t;   // so weit innen steht man ohne Gaube
+  for(const a of Object.keys(GAUBE).filter(x=>(!R.arten||R.arten.includes(x))&&(!art||x===art))){
+    const u=Math.max(R.rueck,0),stirn=R.stirn[a],z0=ueber+u*t;
+    for(const teil of [1,.85,.7,.55,.4]){
+      const l=[];for(const seite of seitenL){
+        const L=seitenLaenge(h,seite),hoechst=Math.min((anteil??R.anteil)*L*teil,L-2*Math.max(R.giebel,.3)-(h.dach.form==='walm'?2*(u+stirn/t):0));if(hoechst<1.2)continue;
+        let n=Math.max(1,Math.ceil(hoechst/Math.min(R.breite||3.6,3.6)-.02)),frei0=L-2*R.giebel;while(n>1&&hoechst+(n-1)*R.luecke>frei0)n--;const summe=Math.min(hoechst,frei0-(n-1)*R.luecke),b=Math.floor(Math.min(summe/n,R.breite||summe/n)*20)/20;if(b<1.2)continue;
+        // So niedrig, dass man an der Stirn steht (mit einer Handbreit für Sturz und Dach), höchstens so hoch wie erlaubt.
+        const sG=a==='giebel'?Math.max(.9,licht-z0-b/2*t*.35):Math.max(.9,licht+.1-z0),sH=Math.min(sG,stirn),luft=(L-n*b)/(n+1),rand=Math.max(R.giebel,luft),lk=n>1?(L-2*rand-n*b)/(n-1):0;
+        for(let i=0;i<n;i++){const g={seite,x:Math.round((n===1?0:-L/2+rand+b/2+i*(b+lk))*100)/100,b,s:Math.round(sH*100)/100,u,art:a},m=gaubeMass(h,g);if(m&&m.zf<=oben+.005&&m.u1<=spanne(h)/2+EPS)l.push(g)}
+      }
+      if(!l.length)continue;const mit={...h,gauben:l},e1=ebenen(mit,r),d=e1.find(x=>x.ebene===e.ebene),plus=d?d.haupt-e.haupt:0;if(plus<1)break;
+      if(!schonVoll&&d.voll&&(r.vollgeschosse&&e1.filter(x=>x.voll).length>r.vollgeschosse||r.gfz&&!halt?.(mit)))continue;
+      if(plus>gewinn+.5){gewinn=plus;best=l;if(teil===1&&plus>=l.reduce((q,g)=>q+g.b*(ab-g.u),0)-.5)return best}break;
+    }
+  }
+  return best;
+}
+/* Passen die Gauben zu dem, was gelesen ist? Je Punkt ein Satz; was passt, steht einmal zusammengefasst da. */
+function gaubenPruefen(h,r){
+  const R=r.gauben||gaubenRegeln([]),out=[],l=h.gauben||[],nein=t=>out.push({gut:false,text:t}),art=[...new Set(l.map(g=>g.art))],oben=first(h);
+  if(R.erlaubt===false)return [{gut:false,text:'Gauben sind nicht zulässig'}];if(h.dach.neigung<R.min-.01)nein('Gauben erst ab '+zahl(R.min)+'° Dachneigung, das Dach hat '+zahl(h.dach.neigung)+'°');
+  if(R.arten&&art.some(a=>!R.arten.includes(a)))nein(art.filter(a=>!R.arten.includes(a)).map(a=>GAUBE[a]+'n').join(' und ')+' sind nicht zulässig');
+  for(const seite of traufseiten(h)){const hier=l.filter(g=>g.seite===seite).sort((a,b)=>a.x-b.x);if(!hier.length)continue;const L=seitenLaenge(h,seite),sum=hier.reduce((a,g)=>a+g.b,0);
+    if(sum>R.anteil*L+.03)nein('Gauben '+m(sum)+' m lang, zulässig sind '+m(R.anteil*L)+' m ('+zahl(R.anteil*100)+' % der Länge)');
+    if(R.eineArt&&new Set(hier.map(g=>g.art)).size>1)nein('Auf einer Seite stehen verschiedene Gauben');
+    const rand=Math.min(...hier.map(g=>L/2-Math.abs(g.x)-g.b/2));if(rand<R.giebel-.02)nein('Gaube '+m(Math.max(0,rand))+' m vor dem Giebel, verlangt sind '+m(R.giebel)+' m');
+    for(let i=1;i<hier.length;i++)if(hier[i].x-hier[i].b/2<hier[i-1].x+hier[i-1].b/2-.01){nein('Zwei Gauben überschneiden sich');break}}
+  for(const g of l){const q=gaubeMass(h,g);if(!q){nein('Eine Gaube passt nicht zu diesem Dach');break}if(q.zf>oben-R.first+.01){nein('Gaube '+m(Math.max(0,oben-q.zf))+' m unter dem First, verlangt sind '+m(R.first)+' m');break}}
+  const hoch=l.find(g=>g.s>R.stirn[g.art]+.01);if(hoch)nein(GAUBE[hoch.art]+' mit '+m(hoch.s)+' m Stirnhöhe, zulässig sind '+m(R.stirn[hoch.art])+' m');if(R.breite&&l.some(g=>g.b>R.breite+.01))nein('Eine Gaube ist breiter als '+m(R.breite)+' m');
+  return out.length?out:[{gut:true,text:gaubenText(l)+(R.gelesen?' passen zu den Vorschriften':', ohne gelesene Vorschrift')}];
+}
+const gaubenText=l=>{if(!l?.length)return '';const n=l.length,b=[...new Set(l.map(g=>g.b))],a=[...new Set(l.map(g=>g.art))];return n+' '+(a.length===1?GAUBE[a[0]]+(n===1?'':'n'):n===1?'Gaube':'Gauben')+(b.length===1?', je '+zahl(b[0])+' m':'')};
+
+// ---------- Balkone (22.12.2026) ----------
+/* Balkone stehen übereinander vor einer Wand: x ihre Mitte entlang der Wand, b die Breite, t wie weit sie vortreten, ebenen die Geschosse
+   (0 das EG). Ein Balkon zählt zur Grundfläche, wo er das Grundstück überdeckt, nicht zur Geschossfläche (§§ 19, 20 BauNVO). */
+const BRUESTUNG=.9;
+const balkonEcken=(h,k)=>[[-1,0],[1,0],[1,1],[-1,1]].map(([a,o])=>anSeite(h,k.seite,k.x+a*k.b/2,-o*k.t));
+const balkonOben=(h,k)=>h.eg+Math.max(0,...k.ebenen)*h.hoehe+BRUESTUNG;
+const balkonFlaeche=h=>(h.balkone||[]).reduce((a,k)=>a+k.b*k.t*k.ebenen.length,0);
+/* Kleine Vorbauten bleiben bei den Abstandsflächen außer Betracht: eine Breite je Balkon, ein Anteil an der Wand, 1,50 m Tiefe, 2 m zum Nachbarn. */
+function balkonFrei(h,seite,r,feld){
+  const V=recht(r).vorbau,l=(h.balkone||[]).filter(k=>k.seite===seite&&k.ebenen?.length);if(!l.length)return true;
+  if(l.some(k=>k.t>V.tief+.005||V.je&&k.b>V.je+.005)||V.anteil&&l.reduce((a,k)=>a+k.b,0)>V.anteil*seitenLaenge(h,seite)+.005)return false;
+  if(!feld?.grundstuecke?.length)return true;const eigen=grundVon(h,feld);
+  return l.every(k=>aufGrundstueck([[-1,0],[1,0],[1,1],[-1,1]].map(([a,o])=>anSeite(h,seite,k.x+a*(k.b/2+(o?V.grenze:0)),-o*(k.t+V.grenze))),eigen,feld.oeffentlich||[])<=.05);
+}
+function balkonRegeln(zeilen=[]){
+  const r={gelesen:0,erlaubt:null,tief:0,breite:0,anteil:0,dachTief:0,dach:true,ueber:0};
+  for(const f of zeilen){
+    if(f.stand==='verworfen')continue;const k=s(f.kurz),t=(s(f.wert)+' · '+k).toLowerCase(),alles=t+' · '+s(f.quelle?.zitat).toLowerCase(),wort=/balkon/.test(t),grenze=/baugrenz|baufenster/.test(alles)&&/(über|ueber)schreit|vortret|vorspring|hinaus/.test(alles);
+    if(!wort&&!(grenze&&/balkon|gebäudeteil|bauteil|vorbau/.test(alles)))continue;if(/geländer|brüstung|modul|querh|vor vorbauten|material|farb|sichtschutz/.test(t)&&!/auskrag|tief/.test(t))continue;
+    r.gelesen++;const verb=wirkungVon(f)==='verboten',q=/(\d+(?:[.,]\d+)?)\s*(?:m|meter)(?![²2\w])/.exec(t)||/(\d+(?:[.,]\d+)?)\s*(?:m|meter)(?![²2\w])/.exec(alles),n=q?z(q[1]):null,p=/(\d{1,3})\s*(?:%|prozent)/.exec(t);
+    if(verb){if(/^(keine?\s+)?balkone?( sind)?( unzulässig| nicht zulässig| nicht erlaubt)?\.?$/.test((k||s(f.wert)).toLowerCase().trim()))r.erlaubt=false;continue}
+    if(r.erlaubt===null)r.erlaubt=true;const enger=(x,v)=>{r[x]=r[x]?Math.min(r[x],v):v};
+    if(p&&/läng|breit|fassad|wand/.test(t)){enger('anteil',z(p[1])/100);continue}if(n===null||n>8)continue;
+    if(grenze)r.ueber=Math.max(r.ueber,n);else if(/dachgeschoss|dachebene/.test(t))enger('dachTief',n);else if(/auskrag|tief|vortret|vor (die|der)|ausladung|vorspring/.test(alles))enger('tief',n);else if(/breit|länge/.test(t))enger('breite',n);
+  }
+  return r;
+}
+// Wie breit ein Balkon vor dem Giebel sein kann, damit er mit seiner Brüstung unter der Dachhaut bleibt.
+const giebelBreite=(h,boden)=>klemme(spanne(h)-2*Math.max(0,boden+BRUESTUNG-h.traufe)/Math.max(EPS,Math.tan(h.dach.neigung*RAD)),0,spanne(h));
+/* Balkone zum Beginnen: je Wohnung und Geschoss einer, zuerst zum Blick oder zur Sonne, so tief, wie es Vorschrift, Baugrenze und Grenze
+   erlauben. bf: das Baufenster. seiten: nur diese. */
+function balkonVorschlag(h0,r={},feld=null,bf=null,{seiten=null,tief=null}={}){
+  const R=r.balkone||balkonRegeln([]),h={...h0,balkone:[]},V=recht(r).vorbau;if(R.erlaubt===false)return [];
+  const eb=ebenen(h,r),we=wohnungen(h,r,bf),sum=eb.reduce((a,e)=>a+e.flaeche,0)||1,hoch=e=>e.boden-h.gelaende>1.1,voll=eb.filter(e=>hoch(e)&&h.traufe-e.boden>=2.2),dach=eb.filter(e=>hoch(e)&&h.traufe-e.boden<2.2),je=l=>Math.max(...l.map(e=>Math.max(1,Math.round(we*e.flaeche/sum))),1);
+  const ecke=ecken(h),wert=i=>{const a=azimut(wandAus(ecke,i).n,r.nord||0),ziel=r.blick??200;return Math.cos((a-ziel)*RAD)-(h.anbau?.seite===i?2:0)},reihenfolge=[0,1,2,3].filter(i=>!seiten||seiten.includes(i)).sort((a,b)=>wert(b)-wert(a)).filter(i=>seiten||wert(i)>-.75&&h.anbau?.seite!==i),out=[];
+  // Wie tief: von 2 m abwärts die erste Tiefe, bei der die Abstandsflächen passen und die Baugrenze höchstens geringfügig überschritten ist.
+  const eigen=feld?.grundstuecke?.length?grundVon(h,feld):null,passt=k=>{const x={...h,balkone:[...out,k]};if(bf&&vorDerGrenze(balkonEcken(h,k),bf.p)>Math.max(R.ueber,1.5)+.005)return false;return !eigen||balkonFrei(x,k.seite,r,feld)||streifenAlle(x,r,feld,null).filter(a=>a.teil==='balkon'&&a.seite===k.seite).every(a=>aufGrundstueck(a.p,eigen,feld.oeffentlich||[])<=.05)};
+  const setze=(seite,n,ebenen0,breit,maxT)=>{
+    const L=seitenLaenge(h,seite),platz=Math.min(L-1.2,breit),anteil=Math.min(V.anteil?V.anteil*L:Infinity,R.anteil?R.anteil*L:Infinity);let da=0;
+    for(const t of tief?[tief]:[2,1.8,1.5,1.2])if(t<=maxT+.005){
+      // Bis 1,50 m Tiefe zählen Balkone bei den Abstandsflächen nicht, solange sie schmal genug bleiben.
+      const summe=Math.min(platz,t<=V.tief?anteil:R.anteil?R.anteil*L:Infinity);let m=n;while(m>1&&(summe-(platz<L-1.3?0:(m-1)*.6))/m<2.4)m--;const b=Math.floor(Math.min(summe/m,V.je||5,R.breite||5,3.8)*10)/10;if(b<1.8)continue;
+      const l=Array.from({length:m},(_,i)=>({seite,x:Math.round((m===1?0:-platz/2+platz*(i+.5)/m)*100)/100,b,t,ebenen:ebenen0}));if(!l.every(passt))continue;out.push(...l);da=m;break}
+    return da;
+  };
+  const maxT=R.tief||2;if(voll.length){let n=je(voll);for(const s0 of reihenfolge){if(n<1)break;n-=setze(s0,Math.min(n,Math.max(1,Math.floor(seitenLaenge(h,s0)/4.4))),voll.map(e=>e.ebene),seitenLaenge(h,s0)-1.2,maxT)}}
+  // Im Dachgeschoss nur vor dem Giebel, unter der Dachhaut; über einem Balkon des Geschosses darunter nur, wenn er dort schon steht oder die Wand frei ist.
+  for(const e of dach)if(h.dach.form==='sattel'){let n=je([e]);for(const s0 of reihenfolge.filter(i=>istGiebel(h,i))){if(n<1)break;const w=giebelBreite(h,e.boden)-.4;if(w<2)continue;const unter=out.find(k=>k.seite===s0&&Math.abs(k.x)+k.b/2<=w/2+.01);if(unter){unter.ebenen=[...unter.ebenen,e.ebene];n--;continue}if(setze(s0,1,[e.ebene],Math.min(w,3.8),R.dachTief||Math.min(maxT,1.5)))n--}}
+  return out.filter(k=>k.ebenen.length);
+}
+// ---------- Von Hand ----------
+/* Je Seite eine gleichmäßige Reihe: n Gauben oder Balkone mit diesen Maßen. So stehen sie im Bedienfeld; im Modell lässt sich jede einzeln schieben. */
+function gaubenReihe(h,seite,{n=0,art='flach',b=2.4,s:st=1.4,u=null}={},r={}){
+  const R=r.gauben||gaubenRegeln([]),L=seitenLaenge(h,seite),frei0=L-2*Math.max(R.giebel,.3),zahl0=Math.max(0,Math.min(20,Math.round(n)));if(!zahl0||!traufseiten(h).includes(seite)||!(b>0))return [];
+  const breit=Math.max(.6,Math.min(b,(frei0-(zahl0-1)*.3)/zahl0)),luft=(L-zahl0*breit)/(zahl0+1),rand=Math.max(R.giebel,luft),lk=zahl0>1?(L-2*rand-zahl0*breit)/(zahl0-1):0;
+  return Array.from({length:zahl0},(_,i)=>({seite,x:Math.round((zahl0===1?0:-L/2+rand+breit/2+i*(breit+lk))*100)/100,b:Math.round(breit*100)/100,s:st,u:u??R.rueck,art}));
+}
+// Vor welchen Geschossen an dieser Stelle ein Balkon stehen kann: ab 1,10 m über dem Gelände, im Dach nur vor dem Giebel unter der Dachhaut.
+const balkonGeschosse=(h,r,{seite,x=0,b=3})=>ebenen(h,r).filter(e=>e.boden-h.gelaende>1.1&&(h.traufe-e.boden>=2.1||istGiebel(h,seite)&&2*Math.abs(x)+b<=giebelBreite(h,e.boden)+.01)).map(e=>e.ebene);
+function balkonReihe(h,seite,{n=0,b=3.6,t=1.5}={},r={}){
+  const L=seitenLaenge(h,seite),platz=L-1.2,zahl0=Math.max(0,Math.min(12,Math.round(n)));if(!zahl0||!(b>0)||!(t>0))return [];const breit=Math.max(1,Math.min(b,platz/zahl0-(zahl0>1?.4:0)));
+  return Array.from({length:zahl0},(_,i)=>{const k={seite,x:Math.round((zahl0===1?0:-platz/2+platz*(i+.5)/zahl0)*100)/100,b:Math.round(breit*100)/100,t};return {...k,ebenen:balkonGeschosse(h,r,k)}}).filter(k=>k.ebenen.length);
+}
+const jeSeite=(l,seite)=>{const q=(l||[]).filter(x=>x.seite===seite);return q.length?{...q[0],n:q.length}:null};
+// Einer rückt an seiner Wand entlang, höchstens bis zur Ecke oder zum Abstand vom Giebel.
+function schiebe(h,teil,i,d,r={}){
+  const l=teil==='gaube'?h.gauben:h.balkone,q=l?.[i];if(!q)return;const rand=teil==='gaube'?(r.gauben||gaubenRegeln([])).giebel:0,w=Math.max(0,seitenLaenge(h,q.seite)/2-rand-q.b/2);q.x=Math.round(klemme(q.x+d,-w,w)*100)/100;if(teil==='balkon')q.ebenen=balkonGeschosse(h,r,q);
+}
+/* Nach einer Änderung am Haus rücken Gauben und Balkone mit: Was nicht mehr passt, wird neu gesetzt oder fällt weg. */
+function nachziehen(h,r={}){
+  if(h.gauben?.length){const gut=g=>{const m=gaubeMass(h,g);return m&&Math.abs(g.x)+g.b/2<=seitenLaenge(h,g.seite)/2-.2&&m.zf<=first(h)-.05};if(!h.gauben.every(gut)){const art=h.gauben[0].art,neu=[...new Set(h.gauben.map(g=>g.seite))].filter(x=>traufseiten(h).includes(x)).flatMap(x=>gaubenReihe(h,x,jeSeite(h.gauben,x),r));h.gauben=neu.length&&neu.every(gut)?neu:gaubenVorschlag(h,r,{art})}}
+  if(h.balkone?.length)h.balkone=h.balkone.map(k=>{const w=seitenLaenge(h,k.seite)/2,b=Math.min(k.b,2*w-.4),q={...k,b,x:klemme(k.x,b/2-w,w-b/2)};return {...q,ebenen:balkonGeschosse(h,r,q)}}).filter(k=>k.b>1&&k.ebenen.length);
+  return h;
+}
+// Warum an diesem Haus keine Gauben stehen, in einem Satz; leer heißt: sie passen.
+function gaubenGrund(h,r={},o={}){
+  const R=r.gauben||gaubenRegeln([]);if(h.dach.form==='flach')return 'Auf einem Flachdach stehen keine Gauben.';if(R.erlaubt===false)return 'Gauben sind hier nicht zulässig.';
+  if(h.dach.neigung<R.min-.01)return 'Gauben sind erst ab '+zahl(R.min)+'° zulässig, das Dach hat '+zahl(h.dach.neigung)+'°.';if(h.dach.neigung<20)return 'Unter 20° Neigung bringen Gauben keine Fläche.';
+  if(gaubenVorschlag(h,r,o).length)return '';const frei=gaubenVorschlag(h,{...r,vollgeschosse:0,gfz:0},o).length;return frei?'Mit Gauben würde das Dachgeschoss zum Vollgeschoss, und '+(r.vollgeschosse&&ebenen(h,r).filter(x=>x.voll).length>=r.vollgeschosse?'mehr als '+r.vollgeschosse+' sind nicht zulässig.':'die GFZ ist ausgeschöpft.'):'An diesem Dach bringen Gauben keine Fläche.';
+}
+
+// Wie weit ein Vieleck über die Baugrenze tritt
+const vorDerGrenze=(p,bf)=>Math.max(0,...p.map(q=>innen(q,bf,.01)?0:amRand(q,bf)));
+const balkonText=h=>{const l=h.balkone||[],n=l.reduce((a,k)=>a+k.ebenen.length,0);if(!n)return '';const t=[...new Set(l.map(k=>k.t))];return n+' '+(n===1?'Balkon':'Balkone')+(t.length===1?', '+zahl(t[0])+' m tief':'')};
+function balkonePruefen(h,r,bf){
+  const R=r.balkone||balkonRegeln([]),l=h.balkone||[],out=[],nein=(t,o={})=>out.push({gut:false,text:t,...o});if(R.erlaubt===false)return [{gut:false,text:'Balkone sind nicht zulässig'}];
+  const tief=Math.max(...l.map(k=>k.t)),eb=new Map(ebenen(h,r).map(e=>[e.ebene,e]));if(R.tief&&tief>R.tief+.005)nein('Balkone treten '+m(tief)+' m vor, zulässig sind '+m(R.tief)+' m');if(R.breite&&l.some(k=>k.b>R.breite+.005))nein('Ein Balkon ist breiter als '+m(R.breite)+' m');
+  for(const k of l){const L=seitenLaenge(h,k.seite);if(Math.abs(k.x)+k.b/2>L/2+.02){nein('Ein Balkon steht über die Hausecke hinaus');break}}
+  for(const k of l){const e=k.ebenen.map(n=>eb.get(n)).find(e=>e&&h.traufe-e.boden<2.1);if(!e)continue;if(!istGiebel(h,k.seite)){nein('Vor der Dachschräge steht kein Balkon');break}if(2*Math.abs(k.x)+k.b>giebelBreite(h,e.boden)+.02){nein('Ein Balkon im Dachgeschoss steht über die Dachhaut hinaus');break}if(R.dachTief&&k.t>R.dachTief+.005){nein('Balkon im Dachgeschoss '+m(k.t)+' m tief, zulässig sind '+m(R.dachTief)+' m');break}}
+  if(bf){const v=Math.max(0,...l.map(k=>vorDerGrenze(balkonEcken(h,k),bf.p)));if(v>.02){const frei=Math.max(R.ueber,1.5);if(v>frei+.02)nein('Balkone treten '+m(v)+' m über die Baugrenze',{befreiung:true});else out.push({gut:true,hinweis:true,text:'Balkone treten '+m(v)+' m über die Baugrenze; '+(R.ueber>=v-.02?'das lässt der Bebauungsplan zu':'das kann als geringfügiges Vortreten zugelassen werden (§ 23 Abs. 3 BauNVO)')})}}
+  if(!out.some(x=>!x.gut))out.unshift({gut:true,text:balkonText(h)+(R.gelesen?' passen zu den Vorschriften':'')});return out;
+}
+
 // ---------- Abstandsflächen ----------
-const faktor=(land,nutzung,gross)=>{const L=LAND[land]||LAND.andere;return gross&&L.grossstadt&&!['GE','GI','MK','MU'].includes(nutzung)?L.grossstadt.faktor:L.faktorNutzung[nutzung]??L.faktor};
-// Wandhöhe H einer Seite: bis zur Dachhaut, dazu der Anteil von Dach oder Giebel nach Landesrecht.
-function wandhoehe(h,i,{land='BW'}={}){const L=LAND[land]||LAND.andere,d=steigung(h),w=h.dach.neigung;return Math.max(0,h.traufe-h.gelaende)+(h.dach.form==='flach'?0:d*(istGiebel(h,i)?L.giebel(w):L.dach(w)))}
-function tiefe(H,breite,{land='BW',nutzung='',gross=false}={}){const L=LAND[land]||LAND.andere;return Math.max(L.schmal&&breite<=L.schmal.breite?L.schmal.min:L.min,faktor(land,nutzung,gross)*H)}
-/* Alle Abstandsflächen eines Hauses als Rechtecke vor seinen Wänden; der Anbau hat eigene. */
-function abstandsflaechen(h,r={}){
-  const e=ecken(h),out=[],streifen=(w,H,seite,teil)=>{const t=tiefe(H,w.l,r);out.push({seite,teil,H,tiefe:t,n:w.n,wand:[w.a,w.b],p:[w.a,w.b,[w.b[0]+w.n[0]*t,w.b[1]+w.n[1]*t],[w.a[0]+w.n[0]*t,w.a[1]+w.n[1]*t]]})};
-  for(let i=0;i<4;i++)streifen(wandAus(e,i),wandhoehe(h,i,r),i,'haus');
-  const an=anbauEcken(h);if(an){const H=Math.max(0,unten(h)+h.anbau.geschosse*h.hoehe-h.gelaende);for(let i=1;i<4;i++)streifen(wandAus(an,i),H,i,'anbau')}
+const faktor=(land,nutzung,gross)=>{const L=recht({land,nutzung,gross});return L.faktorNutzung[nutzung]??L.faktor};
+// Wandhöhe H einer Seite: bis zur Dachhaut, dazu der Anteil von Dach oder Giebel nach Landesrecht; ohne Abzug zählt der Giebel bis zum First.
+function wandhoehe(h,i,r={}){const L=recht(r),d=steigung(h),w=h.dach.neigung;return Math.max(0,h.traufe-h.gelaende)+(h.dach.form==='flach'?0:d*(istGiebel(h,i)?L.giebel?L.giebel(w):1:L.dach(w)))}
+function tiefe(H,breite,r={},k=1){const L=recht(r);return Math.max(L.schmal&&breite<=L.schmal.breite?L.schmal.min:L.min,(L.faktorNutzung[r.nutzung||'']??L.faktor)*k*H)}
+/* Alle Abstandsflächen eines Hauses vor seinen Wänden, jede konvex: Rechtecke, vor einem Giebel ohne Abzug dazu das Dreieck darüber (still:
+   «umriss» am Rechteck zeigt beides). Vorbau, Gauben und Balkone, die zählen, haben eigene. halb: Seiten, vor denen die Hälfte genügt. */
+function streifenAlle(h,r,feld,halb){
+  const L=recht(r),e=ecken(h),out=[],k=i=>halb?.has(i)?.5:1;
+  const streifen=(w,H,seite,teil)=>{const t=tiefe(H,w.l,r,k(seite)),a={seite,teil,H,tiefe:t,n:w.n,wand:[w.a,w.b],p:[w.a,w.b,[w.b[0]+w.n[0]*t,w.b[1]+w.n[1]*t],[w.a[0]+w.n[0]*t,w.a[1]+w.n[1]*t]]};out.push(a);return a};
+  for(let i=0;i<4;i++){
+    const w=wandAus(e,i);if(L.giebel||!istGiebel(h,i)){streifen(w,wandhoehe(h,i,r),i,'haus');continue}
+    const T=Math.max(0,h.traufe-h.gelaende),F=Math.max(0,first(h)-h.gelaende),a=streifen(w,T,i,'haus'),t0=a.tiefe,t1=tiefe(F,w.l,r,k(i));a.H=F;if(t1<=t0+.01)continue;
+    const fk=(L.faktorNutzung[r.nutzung||'']??L.faktor)*k(i),v=klemme((t0/fk-T)/Math.max(EPS,F-T),0,1)/2,q=(u,t)=>[w.a[0]+(w.b[0]-w.a[0])*u+w.n[0]*t,w.a[1]+(w.b[1]-w.a[1])*u+w.n[1]*t];
+    a.tiefe=t1;a.umriss=[w.a,w.b,q(1,t0),...(v>.001?[q(1-v,t0)]:[]),q(.5,t1),...(v>.001?[q(v,t0)]:[]),q(0,t0)];out.push({seite:i,teil:'giebel',still:true,H:F,tiefe:t1,n:w.n,wand:[w.a,w.b],p:[q(v,t0),q(1-v,t0),q(.5,t1)]});
+  }
+  // Ein Vorbau: Front und beide Flanken, nach außen (die Kante am Haus zählt nicht).
+  const vor=(p,H,teil,seite)=>{const q=linksherum(p);for(let i=0;i<4;i++){const w=wandAus(q,i),mi=[(w.a[0]+w.b[0])/2,(w.a[1]+w.b[1])/2];if(e.some((_,j)=>j===seite&&abstand(mi,e[j],e[(j+1)%4])<.02))continue;streifen(w,H,seite,teil)}};
+  const an=anbauEcken(h);if(an)vor(an,Math.max(0,unten(h)+h.anbau.geschosse*h.hoehe-h.gelaende),'anbau',h.anbau.seite);
+  // Gauben: in Baden-Württemberg zählt ihre Stirn zur Wandhöhe, sonst sind sie eine eigene Wand hinter der Fassade.
+  for(const g of h.gauben||[]){const m=gaubeMass(h,g);if(!m||L.gaubeFrei?.(h,g))continue;
+    const hg=g.art==='giebel'?(m.zf-m.zv)*(L.giebel?L.giebel(h.dach.neigung):1):0,wand=L.gaubeAnWand,x0=g.x-g.b/2,x1=g.x+g.b/2,um=g.seite===0||g.seite===1,[a,b]=[anSeite(h,g.seite,um?x0:x1,wand?0:m.u),anSeite(h,g.seite,um?x1:x0,wand?0:m.u)];
+    streifen({a,b,l:g.b,n:wandAus(e,g.seite).n},Math.max(0,(wand?h.traufe+g.s:m.zv)-h.gelaende)+hg,g.seite,'gaube')}
+  for(const seite of [0,1,2,3])if(!balkonFrei(h,seite,r,feld))for(const b of h.balkone.filter(b=>b.seite===seite))vor(balkonEcken(h,b),Math.max(0,balkonOben(h,b)-h.gelaende),'balkon',seite);
   return out;
 }
+function abstandsflaechen(h,r={},feld=null){
+  const alle=streifenAlle(h,r,feld,null),L=recht(r);if(!L.halb||!feld?.grundstuecke?.length)return alle;
+  // Zwei kurze Wände dürfen näher heran, wenn die beiden anderen den vollen Abstand halten: die, denen am meisten fehlt.
+  const eigen=grundVon(h,feld),f=[0,1,2,3].map(i=>Math.max(0,...alle.filter(a=>a.seite===i).map(a=>aufGrundstueck(a.p,eigen,feld.oeffentlich||[])))),kurz=[0,1,2,3].filter(i=>f[i]>.05&&seitenLaenge(h,i)<=L.halb+.005).sort((a,b)=>f[b]-f[a]).slice(0,2);
+  return kurz.length?streifenAlle(h,r,feld,new Set(kurz)):alle;
+}
+// Zum Zeichnen: je Wand eine Fläche, der Giebel in seiner Form.
+const abstandsUmrisse=(h,r,feld)=>abstandsflaechen(h,r,feld).filter(a=>!a.still).map(a=>a.umriss?{...a,p:a.umriss}:a);
 // Überdecken sich die Abstandsflächen zweier Häuser? Wände, die mehr als 75° zueinander stehen, zählen nicht.
 function ueberdeckung(a,b){let f=0;for(const p of a)for(const q of b){const w=Math.acos(klemme(Math.abs(p.n[0]*q.n[0]+p.n[1]*q.n[1]),0,1))/RAD;if(w<=WINKEL)f+=gemeinsam(p.p,q.p)}return f}
 /* Liegt eine Abstandsfläche auf dem eigenen Grundstück? Auf öffentlichen Flächen reicht sie bis zu deren Mitte. */
@@ -156,7 +388,7 @@ function hoeheAn(k,x,y){
   if(!k.h)return k.oben;const h=k.h;if(h.dach.form==='flach')return h.traufe;
   const q=drehe([[x,y]],-h.dreh,[h.x,h.y])[0],u=h.dach.first==='l'?Math.abs(q[1]-h.y):Math.abs(q[0]-h.x),half=spanne(h)/2;let a=(half-u)*Math.tan(h.dach.neigung*RAD);
   if(h.dach.form==='walm'){const v=h.dach.first==='l'?h.l/2-Math.abs(q[0]-h.x):h.b/2-Math.abs(q[1]-h.y);a=Math.min(a,v*Math.tan(h.dach.neigung*RAD))}
-  return h.traufe+Math.max(0,a);
+  const oben=h.traufe+Math.max(0,a);return h.gauben?.length?Math.max(oben,gaubenHoehe(h,q[0]-h.x,q[1]-h.y)):oben;
 }
 function frei(punkt,hoehe,dir,steig,koerperListe,weit=90,schritt=1){
   const m=koerperListe.filter(k=>{const c=mitte(k.p),r=Math.max(...k.p.map(q=>Math.hypot(q[0]-c[0],q[1]-c[1]))),dx=c[0]-punkt[0],dy=c[1]-punkt[1],t=dx*dir[0]+dy*dir[1];return t>-r&&t<weit+r&&Math.abs(dx*dir[1]-dy*dir[0])<=r});
@@ -176,7 +408,7 @@ function sonnenstunden(punkt,hoehe,n,tag,koerperListe,{breite=48,nord=0,unter=7}
    licht,wohnung (m² Wohnfläche im Mittel)}; feld: {grundstuecke:[poly],oeffentlich:[poly],nachbarn:[{p,h}],baufenster:[{id,name,p,th,gh,we,zonen:[{p,gh,name}]}]} */
 const m2=n=>Math.round(n).toLocaleString('de-DE'),m=n=>(Math.round(n*100)/100).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2}),nz=n=>(Math.round(n*100)/100).toLocaleString('de-DE',{minimumFractionDigits:2});
 function pruefe(haeuser,feld,r){
-  const out=[],p=(art,gut,text,o={})=>out.push({art,gut,text,...o}),af=haeuser.map(h=>abstandsflaechen(h,r)),grund=feld.grundstuecke||[];
+  const out=[],p=(art,gut,text,o={})=>out.push({art,gut,text,...o}),af=haeuser.map(h=>abstandsflaechen(h,r,feld)),grund=feld.grundstuecke||[];
   haeuser.forEach((h,i)=>{
     const bf=(feld.baufenster||[]).find(b=>b.id===h.bf),e=ecken(h),an=anbauEcken(h),wer=h.name||'Haus '+(i+1);
     if(bf){
@@ -189,6 +421,8 @@ function pruefe(haeuser,feld,r){
     if(r.dachform?.length)p('dachform',r.dachform.includes(h.dach.form),DACH[h.dach.form]+(r.dachform.includes(h.dach.form)?' ist zulässig':' ist nicht zulässig'),{haus:h.id,wer});
     if(r.neigung&&h.dach.form!=='flach')p('neigung',h.dach.neigung>=(r.neigung.min??0)-.01&&h.dach.neigung<=(r.neigung.max??90)+.01,'Dachneigung '+zahl(h.dach.neigung)+'° von '+(r.neigung.min??0)+' bis '+(r.neigung.max??90)+'°',{haus:h.id,wer});
     if(r.vollgeschosse){const n=ebenen(h,r).filter(x=>x.voll).length;p('vollgeschosse',n<=r.vollgeschosse,n+' Vollgeschosse von höchstens '+r.vollgeschosse,{haus:h.id,wer})}
+    if(h.gauben?.length)for(const x of gaubenPruefen(h,r))p('gauben',x.gut,x.text,{haus:h.id,wer});
+    if(h.balkone?.length)for(const x of balkonePruefen(h,r,bf))p('balkon',x.gut,x.text,{haus:h.id,wer,...(x.hinweis?{hinweis:true}:{}),...(x.befreiung?{befreiung:true}:{})});
     if(h.anbau&&r.anbau){const w=wandAus(e,h.anbau.seite).l;p('anbau',h.anbau.t<=(r.anbau.tiefe??99)+.005&&h.anbau.l<=(r.anbau.anteil??1)*w+.005,'Vorbau '+m(h.anbau.t)+' m tief, '+Math.round(h.anbau.l/w*100)+' % der Wand',{haus:h.id,wer})}
     if(grund.length){const eigen=grundVon(h,feld),f=Math.max(0,...af[i].map(a=>aufGrundstueck(a.p,eigen,feld.oeffentlich||[])));p('grenze',f<=.05,f<=.05?'Abstandsflächen liegen auf dem Grundstück':'Abstandsfläche ragt '+m(f)+' m über die Grenze',{haus:h.id,wer,fehlt:f})}
   });
@@ -216,7 +450,7 @@ const wohnungen=(h,r,bf)=>h.wohnungen>0?h.wohnungen:Math.max(1,Math.min(bf?.we||
 function fensterNach(h,az,feldKoerper,r){
   if(az===null||az===undefined)return 0;const d=richtung(az,r.nord||0),e=ecken(h);let sum=0;
   for(let i=0;i<4;i++){const w=wandAus(e,i),c=w.n[0]*d[0]+w.n[1]*d[1];if(c<.5)continue;
-    for(const x of ebenen(h,r)){const ueber=h.traufe-x.boden,b=istGiebel(h,i)?Math.min(w.l,x.haupt/(h.l*h.b)*w.l):ueber>=1.8?w.l:0;if(!b)continue;
+    for(const x of ebenen(h,r)){const ueber=h.traufe-x.boden,b=istGiebel(h,i)?Math.min(w.l,x.haupt/(h.l*h.b)*w.l):ueber>=1.8?w.l:(h.gauben||[]).reduce((q,g)=>{const m0=g.seite===i?gaubeMass(h,g):null;return m0&&m0.zv-x.boden>=1.9&&m0.z0-x.boden<1.6?q+g.b:q},0);if(!b)continue;
       let gut=0;for(const t of [.2,.5,.8]){const p=[w.a[0]+(w.b[0]-w.a[0])*t+w.n[0]*.3,w.a[1]+(w.b[1]-w.a[1])*t+w.n[1]*.3];if(frei(p,x.boden+1.5,d,0,feldKoerper,120,2))gut++}sum+=b*gut/3}
   }
   return sum;
@@ -233,12 +467,12 @@ function verbauung(a,b){
 /* Kennzahlen einer Variante. genau: auch Sonne (langsamer); beim Suchen zuerst ohne. */
 function kennzahlen(haeuser,feld,r,{genau=true}={}){
   const nachbarn=(feld.nachbarn||[]).map(n=>({p:n.p,oben:n.h})),alle=haeuser.map(koerper),gf=(feld.grundstuecke||[]).reduce((a,g)=>a+flaeche(g),0);
-  const k={bgf:0,grund:0,bri:0,wohnen:0,wohnungen:0,blick:0,verbauung:0,sonne:null,sonnig:null,av:0,frei:null,haeuser:[]};let huell=0;
+  const k={bgf:0,grund:0,balkon:0,bri:0,wohnen:0,wohnungen:0,blick:0,verbauung:0,sonne:null,sonnig:null,av:0,frei:null,haeuser:[]};let huell=0;
   haeuser.forEach((h,i)=>{
     const andere=[...nachbarn,...alle.filter((_,j)=>j!==i).flat()],b=bgf(h,r),f=fensterNach(h,r.blick,andere,r);let vb=0;haeuser.forEach((q,j)=>{if(j!==i)vb=Math.max(vb,verbauung(h,q))});
-    const x={id:h.id,name:h.name||'Haus '+(i+1),bgf:b,grund:grundflaeche(h),bri:rauminhalt(h),wohnen:wohnflaeche(h,r),wohnungen:wohnungen(h,r,(feld.baufenster||[]).find(q=>q.id===h.bf)),blick:f,verbauung:vb,traufe:h.traufe,first:first(h),ebenen:ebenen(h,r)};
+    const x={id:h.id,name:h.name||'Haus '+(i+1),bgf:b,grund:grundflaeche(h),balkon:balkonFlaeche(h),bri:rauminhalt(h),wohnen:wohnflaeche(h,r),wohnungen:wohnungen(h,r,(feld.baufenster||[]).find(q=>q.id===h.bf)),blick:f,verbauung:vb,traufe:h.traufe,first:first(h),ebenen:ebenen(h,r)};
     if(genau){const e=ecken(h);let l=0,gut=0;x.seiten=[0,1,2,3].map(s0=>{const w=wandAus(e,s0),p=[(w.a[0]+w.b[0])/2+w.n[0]*.2,(w.a[1]+w.b[1])/2+w.n[1]*.2],std=sonnenstunden(p,h.eg+1.5,w.n,TAGE.maerz,andere,{breite:r.breite,nord:r.nord});l+=w.l;if(std>=4)gut+=w.l;return {richtung:azimut(w.n,r.nord||0),stunden:std,l:w.l}});x.sonne=Math.max(...x.seiten.map(y=>y.stunden));x.sonnig=l?gut/l:0}
-    k.haeuser.push(x);k.bgf+=b;k.grund+=x.grund;k.bri+=x.bri;k.wohnen+=x.wohnen;k.wohnungen+=x.wohnungen;k.blick+=f;k.verbauung=Math.max(k.verbauung,vb);huell+=huelle(h);
+    k.haeuser.push(x);k.bgf+=b;k.grund+=x.grund;k.balkon+=x.balkon;k.bri+=x.bri;k.wohnen+=x.wohnen;k.wohnungen+=x.wohnungen;k.blick+=f;k.verbauung=Math.max(k.verbauung,vb);huell+=huelle(h);
   });
   k.av=k.bri?huell/k.bri:0;if(gf)k.frei=gf-k.grund;if(genau&&haeuser.length){k.sonne=Math.min(...k.haeuser.map(x=>x.sonne));k.sonnig=k.haeuser.reduce((a,x)=>a+x.sonnig,0)/k.haeuser.length}
   return k;
@@ -259,8 +493,15 @@ function hoechsteTraufe(h,bf,feld,r){
   const rise=steigung(h);let t=Math.min(bf.th&&h.dach.form!=='flach'?bf.th:Infinity,bf.gh?bf.gh-rise:Infinity);
   if(!Number.isFinite(t))t=h.eg+(r.geschosse||2)*h.hoehe+(h.dach.form==='flach'?.4:.3);
   if(!(feld.grundstuecke||[]).length)return t;
-  const eigen=grundVon(h,feld),passt=x=>abstandsflaechen({...h,traufe:x},r).every(a=>aufGrundstueck(a.p,eigen,feld.oeffentlich||[])<=.05);
+  const eigen=grundVon(h,feld),passt=x=>abstandsflaechen({...h,traufe:x},r,feld).every(a=>aufGrundstueck(a.p,eigen,feld.oeffentlich||[])<=.05);
   if(passt(t))return t;let lo=h.eg+2.2,hi=t;if(lo>=hi||!passt(lo))return null;for(let i=0;i<12;i++){const mi=(lo+hi)/2;passt(mi)?lo=mi:hi=mi}return Math.floor(lo*100)/100;
+}
+/* Dasselbe Haus mit den Gauben, die passen. Zählen sie bei den Abstandsflächen, sinkt die Traufe, bis es wieder stimmt. null: sie bringen nichts. */
+function mitGauben(h,bf,feld,r,o={}){
+  o={halt:x=>haltGrz([x],feld,r),...o};
+  let g=gaubenVorschlag(h,r,o);if(!g.length)return null;let x={...h,gauben:g};const t=hoechsteTraufe(x,bf,feld,r);if(t===null)return null;
+  if(t<h.traufe-.01){x={...h,traufe:t};g=gaubenVorschlag(x,r,o);if(!g.length)return null;x.gauben=g;const t2=hoechsteTraufe(x,bf,feld,r);if(t2===null||t2<t-.01)return null}
+  return bgf(x,r)>bgf(h,r)+1?x:null;
 }
 const reihe=(a,b,st)=>{const o=[];for(let x=a;x<=b+EPS;x+=st)o.push(Math.round(x*100)/100);return o};
 /* Alle Häuser, die in ein Baufenster passen. vorgabe: {hoehe,gg,eg,gelaende,schritt,form:[…],neigung:[…],first:['l','b'],min:{l,b},tief (Haustiefe höchstens),anbau:{tiefe,anteil,geschosse}|null,befreiung (m² über einer niedrigeren Zone, 0 = keine)} */
@@ -288,7 +529,7 @@ function* haeuserSchritte(bf,feld,r,v={}){
         zahlen++;const h={id:bf.id,name:bf.haus||bf.name,bf:bf.id,x,y,l,b,dreh:q.dreh,eg:v.eg,gelaende:gel,hoehe:v.hoehe||3,gg:!!v.gg,dach:{form,neigung,first:first0},traufe:0,anbau:null};
         // Ohne Befreiung gilt über der Zone deren Höhe; mit einer steht im Ergebnis, wie viel darüber steht.
         const eng=ueber.length&&darueber>(v.befreiung||0)+.5?{...bf,gh:Math.min(bf.gh||Infinity,...ueber.map(o=>o.gh)),th:Math.min(bf.th||Infinity,...ueber.map(o=>o.gh))}:bf;
-        const t=hoechsteTraufe(h,eng,feld,r);if(t===null||t<h.eg+2.2)continue;h.traufe=t;out.push(h);
+        const t=hoechsteTraufe(h,eng,feld,r);if(t===null||t<h.eg+2.2)continue;h.traufe=t;out.push(v.gauben&&mitGauben(h,eng,feld,r)||h);
         if(v.anbau)for(const seite of [0,1,2,3]){
           const lang=seite%2===0?l:b,platz=seite===0?w-b/2+q.b/2:seite===2?q.b/2-w-b/2:seite===1?q.l/2-u-l/2:u-l/2+q.l/2,tief=Math.min(v.anbau.tiefe,platz);if(tief<1.5)continue;
           const g=Math.min(v.anbau.geschosse||2,Math.floor((h.traufe-unten(h)-(istGiebel(h,seite)?0:h.hoehe))/h.hoehe+.08));if(g<1)continue;const an={seite,l:Math.round(lang*v.anbau.anteil*100)/100,t:Math.round(tief*100)/100,geschosse:g};
@@ -301,10 +542,12 @@ function* haeuserSchritte(bf,feld,r,v={}){
   return {haeuser:out,geprueft:zahlen};
 }
 // Zwei Häuser, deren Abstandsflächen sich überdecken: beide Traufen sinken gemeinsam, bis es passt.
-function einpassen(haeuser,r){
-  const frei0=hs=>{const a=hs.map(h=>abstandsflaechen(h,r));for(let i=0;i<a.length;i++)for(let j=i+1;j<a.length;j++)if(ueberdeckung(a[i],a[j])>.1)return false;return true};
+function einpassen(haeuser,r,feld){
+  const frei0=hs=>{const a=hs.map(h=>abstandsflaechen(h,r,feld));for(let i=0;i<a.length;i++)for(let j=i+1;j<a.length;j++)if(ueberdeckung(a[i],a[j])>.1)return false;return true};
   if(frei0(haeuser))return haeuser;const tief=haeuser.map(h=>h.eg+2.2),mit=d=>haeuser.map((h,i)=>({...h,traufe:Math.max(tief[i],h.traufe-d)}));let hi=Math.max(...haeuser.map((h,i)=>h.traufe-tief[i])),lo=0;
-  if(!frei0(mit(hi)))return null;for(let i=0;i<9;i++){const mi=(lo+hi)/2;frei0(mit(mi))?hi=mi:lo=mi}return mit(Math.ceil(hi*100)/100);
+  if(!frei0(mit(hi)))return null;for(let i=0;i<9;i++){const mi=(lo+hi)/2;frei0(mit(mi))?hi=mi:lo=mi}
+  // Sinkt die Traufe, passen auch die Gauben neu; stoßen sie dann an, bleibt das Haus ohne.
+  const aus=mit(Math.ceil(hi*100)/100);if(!aus.some(h=>h.gauben?.length))return aus;const neu=aus.map(h=>h.gauben?.length?{...h,gauben:gaubenVorschlag(h,r,{halt:x=>haltGrz([x],feld,r)})}:h);return frei0(neu)?neu:aus.map(h=>({...h,gauben:[]}));
 }
 const besser=(a,b,liste)=>{let echt=false;for(const k of liste){const d=(k.mehr?1:-1)*(a[k.key]-b[k.key]);if(d<-EPS)return false;if(d>EPS)echt=true}return echt};
 /* Eine Auswahl, die Vielfalt behält: zuerst die Besten je Merkmal, dann gleichmäßig über die Fläche. */
@@ -316,11 +559,13 @@ function auswahl(liste,n){
 /* Die Suche. fenster: Kennungen der Baufenster, auf denen gebaut wird. wichtig: {bgf:2,blick:3,…} (0 egal, 1 etwas, 2 wichtig, 3 sehr wichtig).
    fortschritt(0…1) und halt() für lange Läufe. Gibt die Zahlen des Vorgehens, die Linie der besten Kombinationen und die Vorschläge. */
 function* sucheSchritte(feld,r,vorgaben,{fenster,wichtig={bgf:2},jeHaus=130}={}){
-  const bfs=(feld.baufenster||[]).filter(b=>!fenster||fenster.includes(b.id)),listen=[];let geprueft=0,einzeln=0;
-  for(const bf of bfs){const v={...vorgaben,first:vorgaben.first||undefined,...(vorgaben.je?.[bf.id]||{})},g=haeuserSchritte(bf,feld,r,v);let q=g.next();while(!q.done){yield {teil:'haeuser',anteil:(listen.length+q.value)/bfs.length*.35};q=g.next()}const e=q.value;geprueft+=e.geprueft;einzeln+=e.haeuser.length;listen.push(auswahl(e.haeuser.map(h=>({h,k:kennzahlen([h],feld,r,{genau:false})})),bfs.length>2?Math.min(jeHaus,Math.max(5,Math.floor(40000**(1/bfs.length)))):jeHaus).map(x=>x.h));yield {teil:'haeuser',anteil:listen.length/bfs.length*.35}}
+  const bfs=(feld.baufenster||[]).filter(b=>!fenster||fenster.includes(b.id)),listen=[],gauben=[];let geprueft=0,einzeln=0;
+  for(const bf of bfs){const v={...vorgaben,first:vorgaben.first||undefined,...(vorgaben.je?.[bf.id]||{})},g=haeuserSchritte(bf,feld,r,v);let q=g.next();while(!q.done){yield {teil:'haeuser',anteil:(listen.length+q.value)/bfs.length*.35};q=g.next()}const e=q.value;geprueft+=e.geprueft;einzeln+=e.haeuser.length;if(vorgaben.gauben){const b=mit=>e.haeuser.reduce((a,h)=>!!h.gauben?.length===mit&&(!a||bgf(h,r)>a.f)?{f:bgf(h,r),h}:a,null),ja=b(true),ohne=b(false);gauben.push({bf:bf.id,mit:ja&&Math.round(ja.f),ohne:ohne&&Math.round(ohne.f),neigung:ja?.h.dach.neigung??null,tief:ja?spanne(ja.h):null,plus:ja?Math.round(ja.f-bgf({...ja.h,gauben:[]},r)):0})}listen.push(auswahl(e.haeuser.map(h=>({h,k:kennzahlen([h],feld,r,{genau:false})})),bfs.length>2?Math.min(jeHaus,Math.max(5,Math.floor(40000**(1/bfs.length)))):jeHaus).map(x=>x.h));yield {teil:'haeuser',anteil:listen.length/bfs.length*.35}}
   if(!listen.length||listen.some(l=>!l.length))return {geprueft,zulaessig:0,linie:[],alle:[],vorschlaege:[]};
   const kombis=listen.reduce((a,l)=>a.flatMap(x=>l.map(h=>[...x,h])),[[]]),alle=[];let n=0;
-  for(const c of kombis){n++;const hs=c.length>1?einpassen(c,r):c;if(hs){const k=kennzahlen(hs,feld,r,{genau:false});if(haltGrz(hs,feld,r))alle.push({haeuser:hs,k})}if(n%400===0)yield {teil:'paare',anteil:.35+.5*n/kombis.length}}
+  for(const c of kombis){n++;const hs=c.length>1?einpassen(c,r,feld):c;if(hs){
+    // Reißen erst die Gauben die GFZ, steht dieselbe Kombination ohne sie zur Wahl.
+    const x=haltGrz(hs,feld,r)?hs:hs.some(h=>h.gauben?.length)?(o=>haltGrz(o,feld,r)?o:null)(hs.map(h=>({...h,gauben:[]}))):null;if(x)alle.push({haeuser:x,k:kennzahlen(x,feld,r,{genau:false})})}if(n%400===0)yield {teil:'paare',anteil:.35+.5*n/kombis.length}}
   if(listen.length>1)geprueft+=kombis.length;
   const an=KRITERIEN.filter(x=>(wichtig[x.key]||0)>0&&(x.key!=='verbauung'||bfs.length>1)&&(x.key!=='blick'||r.blick!==null&&r.blick!==undefined));
   // Sonne ist langsam: nur für die, die sonst gut sind.
@@ -328,7 +573,13 @@ function* sucheSchritte(feld,r,vorgaben,{fenster,wichtig={bgf:2},jeHaus=130}={})
   if(wichtig.sonnig){engere=auswahl2(alle,vor,260);let i=0;for(const x of engere){x.k=kennzahlen(x.haeuser,feld,r);if(++i%20===0)yield {teil:'sonne',anteil:.85+.12*i/engere.length}}}
   const mass=werten(engere,an,wichtig);for(const x of engere)x.punkte=mass(x.k);
   const linie=paretolinie(engere,an).sort((a,b)=>b.k.bgf-a.k.bgf);
-  return {geprueft,zulaessig:alle.length,einzeln,linie,alle:engere,kriterien:an.map(x=>x.key),vorschlaege:vorschlaege(engere,an,wichtig)};
+  return {geprueft,zulaessig:alle.length,einzeln,linie,alle:engere,kriterien:an.map(x=>x.key),gauben,vorschlaege:vorschlaege(engere,an,wichtig).map(x=>vorgaben.balkone?mitBalkonen(x,feld,r,{genau:!!wichtig.sonnig}):x)};
+}
+/* Balkone an eine fertige Variante: nur so viele, wie GRZ, Abstandsflächen und die Häuser untereinander noch tragen. */
+function mitBalkonen(x,feld,r,{genau=true}={}){
+  const eigen=(hs,feld0)=>{const a=hs.map(h=>abstandsflaechen(h,r,feld0));for(let i=0;i<a.length;i++)for(let j=i+1;j<a.length;j++)if(ueberdeckung(a[i],a[j])>.1)return false;return true};
+  for(const tief of [null,1.5,1.2]){const hs=x.haeuser.map(h=>({...h,balkone:balkonVorschlag(h,r,feld,(feld.baufenster||[]).find(b=>b.id===h.bf),{tief})}));if(!hs.some(h=>h.balkone.length))continue;if(haltGrz(hs,feld,r)&&eigen(hs,feld)){const p=pruefe(hs,feld,r);if(p.some(q=>q.art==='balkon'&&!q.gut))continue;return {...x,haeuser:hs,k:kennzahlen(hs,feld,r,{genau})}}}
+  return x;
 }
 const haltGrz=(hs,feld,r)=>!r.grz&&!r.gfz||ausnutzung(hs,feld,r).every(u=>(!r.grz||u.grz<=r.grz+.0005)&&(!r.gfz||u.gfz<=r.gfz+.0005));
 function auswahl2(alle,an,n){if(alle.length<=n)return alle;const w=werten(alle,an,Object.fromEntries(an.map(x=>[x.key,1]))),a=[...alle].sort((x,y)=>w(y.k)-w(x.k)).slice(0,Math.floor(n*.6)),b=[...alle].sort((x,y)=>y.k.bgf-x.k.bgf),o=new Set(a);for(let i=0;o.size<n&&i<n;i++)o.add(b[Math.floor(i*(b.length-1)/(n-1))]);return [...o]}
@@ -339,10 +590,10 @@ function werten(liste,an,wichtig){
 }
 function paretolinie(liste,an){if(an.length<2)return [...liste].sort((a,b)=>(an[0]?.mehr===false?1:-1)*((a.k[an[0]?.key]||0)-(b.k[an[0]?.key]||0))).slice(0,1);const s1=[...liste].sort((a,b)=>(an[0].mehr?1:-1)*(b.k[an[0].key]-a.k[an[0].key])),out=[];for(const x of s1){if(out.some(y=>besser(y.k,x.k,an)))continue;out.push(x)}return out}
 // Sieht man den Unterschied? Zwei Varianten, die sich nur um Zentimeter unterscheiden, sind für die Entscheidung eine.
-const aehnlich=(a,b)=>a.haeuser.every((h0,i)=>{const h=laengs(h0),q=laengs(b.haeuser[i]),n=x=>Math.round((x.traufe-x.eg)/x.hoehe),w=Math.abs(((h.dreh-q.dreh)%180+180)%180);return Math.abs(h.l-q.l)<1.6&&Math.abs(h.b-q.b)<1.6&&(w<10||w>170)&&h.dach.form===q.dach.form&&(h.dach.form==='flach'||h.dach.first===q.dach.first&&Math.abs(h.dach.neigung-q.dach.neigung)<9)&&n(h)===n(q)&&!!h.anbau===!!q.anbau&&Math.hypot(h.x-q.x,h.y-q.y)<2.6});
+const aehnlich=(a,b)=>a.haeuser.every((h0,i)=>{const h=laengs(h0),q=laengs(b.haeuser[i]),n=x=>Math.round((x.traufe-x.eg)/x.hoehe),w=Math.abs(((h.dreh-q.dreh)%180+180)%180);return Math.abs(h.l-q.l)<1.6&&Math.abs(h.b-q.b)<1.6&&(w<10||w>170)&&h.dach.form===q.dach.form&&(h.dach.form==='flach'||h.dach.first===q.dach.first&&Math.abs(h.dach.neigung-q.dach.neigung)<9)&&n(h)===n(q)&&!!h.anbau===!!q.anbau&&!!h.gauben?.length===!!q.gauben?.length&&Math.hypot(h.x-q.x,h.y-q.y)<2.6});
 /* Fünf Vorschläge: die beste mit mindestens 100, 95, 90, 85 und 80 % der größten Fläche, nach dem, was sonst noch zählt, und jede sichtbar
    anders als die vorigen. Bleiben so weniger als drei, füllen ähnliche auf. */
-const gleich=(a,b)=>a.haeuser.every((h,i)=>{const q=b.haeuser[i];return Math.abs(h.l-q.l)<.3&&Math.abs(h.b-q.b)<.3&&h.dach.first===q.dach.first&&h.dach.form===q.dach.form&&Math.abs(h.dach.neigung-q.dach.neigung)<.1&&Math.abs(h.x-q.x)+Math.abs(h.y-q.y)<1&&!!h.anbau===!!q.anbau});
+const gleich=(a,b)=>a.haeuser.every((h,i)=>{const q=b.haeuser[i];return Math.abs(h.l-q.l)<.3&&Math.abs(h.b-q.b)<.3&&h.dach.first===q.dach.first&&h.dach.form===q.dach.form&&Math.abs(h.dach.neigung-q.dach.neigung)<.1&&Math.abs(h.x-q.x)+Math.abs(h.y-q.y)<1&&!!h.anbau===!!q.anbau&&!!h.gauben?.length===!!q.gauben?.length});
 function vorschlaege(liste,an,wichtig,stufen=[1,.95,.9,.85,.8]){
   if(!liste.length)return [];const max=Math.max(...liste.map(x=>x.k.bgf)),rest=an.filter(x=>x.key!=='bgf'),out=[];
   if(!rest.length)return [liste.reduce((a,b)=>b.k.bgf>a.k.bgf?b:a)].map(x=>({...x,anteil:1}));
@@ -366,7 +617,7 @@ function warumNicht(feld,r,v){
   return gruende.size?'Selbst ein Haus mit 9 × 8 m passt nicht: '+[...gruende.values()].slice(0,2).join('; '):'';
 }
 // Dasselbe Haus, die lange Seite zuerst: so liest man Maße.
-function laengs(h){if(h.l>=h.b-EPS)return h;return {...h,l:h.b,b:h.l,dreh:h.dreh>0?h.dreh-90:h.dreh+90,dach:{...h.dach,first:h.dach.first==='l'?'b':'l'},anbau:h.anbau?{...h.anbau,seite:(h.anbau.seite+(h.dreh>0?1:3))%4}:null}}
+function laengs(h){if(h.l>=h.b-EPS)return h;return {...h,l:h.b,b:h.l,dreh:h.dreh>0?h.dreh-90:h.dreh+90,dach:{...h.dach,first:h.dach.first==='l'?'b':'l'},anbau:h.anbau?{...h.anbau,seite:(h.anbau.seite+(h.dreh>0?1:3))%4}:null,...Object.fromEntries(['gauben','balkone'].filter(k=>h[k]).map(k=>[k,h[k].map(g=>({...g,seite:(g.seite+(h.dreh>0?1:3))%4,x:(h.dreh>0?g.seite%2===1:g.seite%2===0)?-g.x:g.x}))]))}}
 
 // ---------- Festsetzungen ----------
 const ARTEN=Object.freeze([
@@ -414,6 +665,7 @@ function regelnAus(state){
       // Die Grenze geht der Ausnahme vor: «eingeschossig über die ganze Giebelbreite» gilt nur für diesen einen Fall.
       const t=/(\d+(?:[.,]\d+)?)\s*m\b/.exec(s(f.wert)),a=/(\d+(?:[.,]\d+)?)\s*%/.exec(s(f.wert)),rang=f.stand==='bestaetigt'?4:(wirkungVon(f)==='erlaubt'?0:2)+(t&&a?1:0);if(wirkungVon(f)==='verboten'||rang<vorbau)continue;vorbau=rang;r.anbau={tiefe:t?z(t[1]):3,anteil:a?z(a[1])/100:.5}}
   }
+  r.gauben=gaubenRegeln(state.festsetzungen||[]);r.balkone=balkonRegeln(state.festsetzungen||[]);
   // Ein ausdrücklich verbotenes Dach fällt heraus; ist sonst nichts genannt, bleiben die übrigen.
   if(nein.length)r.dachform=(r.dachform.length?r.dachform:['sattel','walm','flach']).filter(d=>!nein.includes(d));
   return {regeln:r,je,offen};
@@ -492,18 +744,19 @@ function feldAus(state){
   return {feld:{zusammen:!!state.grundlage?.zusammen,gelaende:hp.length?gelaendeAus(hp):state.ort?.gelaende?{a:0,b:0,c:0,n:0,r:state.ort.gelaende}:gelaendeAus([],Number(state.grundlage?.gelaende)||0),grundstuecke:von('grundstueck').map(f=>linksherum(f.p)),oeffentlich:[...von('strasse'),...von('gewaesser')].map(f=>linksherum(f.p)),nachbarn:von('nachbar').map(f=>({p:linksherum(f.p),h:z(f.h)??(Number(state.grundlage?.gelaende)||0)+8})),baufenster},regeln,offen};
 }
 // Eine Befreiung steht beim Namen: was abweicht, und um wie viel.
-const befreiungen=p=>p.filter(x=>!x.gut&&['zone','gh','th','neigung','dachform','vollgeschosse','grz','gfz','baufenster','we','anbau'].includes(x.art)).map(x=>(x.wer?x.wer+': ':'')+x.text);
+const befreiungen=p=>p.filter(x=>!x.gut&&['zone','gh','th','neigung','dachform','vollgeschosse','grz','gfz','baufenster','we','anbau','gauben','balkon'].includes(x.art)).map(x=>(x.wer?x.wer+': ':'')+x.text);
 
 
 // ---------- Der Stand einer Studie ----------
-const LEER=()=>({version:1,grundlage:{land:'BY',gross:false,nord:0,breite:48.4,blick:null,gelaende:0,bezug:null,zusammen:false},bild:null,flaechen:[],festsetzungen:[],vorgaben:{eg:null,hoehe:3,gg:false,tief:15,wohnung:95,anbau:false,schritt:1,befreiung:{}},wichtig:{bgf:2,blick:0,verbauung:2,sonnig:1,frei:0,av:1},ergebnis:null,varianten:[],blatt:{zeigen:[],empfehlung:null,text:'',kosten:null,zeit:true},versatz:[0,0]});
+const LEER=()=>({version:1,grundlage:{land:'BY',gross:false,nord:0,breite:48.4,blick:null,gelaende:0,bezug:null,zusammen:false},bild:null,flaechen:[],festsetzungen:[],vorgaben:{eg:null,hoehe:3,gg:false,tief:15,wohnung:95,anbau:false,gauben:null,balkone:null,schritt:1,befreiung:{}},wichtig:{bgf:2,blick:0,verbauung:2,sonnig:1,frei:0,av:1},ergebnis:null,varianten:[],blatt:{zeigen:[],empfehlung:null,text:'',kosten:null,zeit:true},versatz:[0,0]});
 const obj=o=>o&&typeof o==='object'&&!Array.isArray(o)?o:{};
 /* Was gespeichert ist, in eine vollständige Form gebracht; Unbekanntes bleibt draußen, damit alte und kaputte Stände öffnen. */
 function normal(st){
   const l=LEER(),q=obj(st),dinge=x=>(Array.isArray(x)?x:[]).filter(u=>u&&typeof u==='object').slice(0,80),pt=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite),id=x=>/^[\w-]{1,40}$/.test(s(x)),g={...l.grundlage,...obj(q.grundlage)};
   const flaechen=(Array.isArray(q.flaechen)?q.flaechen:[]).filter(f=>f&&id(f.id)&&s(f.art)&&Array.isArray(f.p)&&f.p.every(pt)&&(f.art==='hoehe'?f.p.length===1:f.p.length>2)).slice(0,400).map(f=>({...f,name:s(f.name).slice(0,60)}));
   const festsetzungen=(Array.isArray(q.festsetzungen)?q.festsetzungen:[]).filter(f=>f&&id(f.id)&&ART.has(f.art)).slice(0,400).map(f=>({...f,wert:s(f.wert).slice(0,400),gilt:s(f.gilt)||'alle',stand:['gelesen','bestaetigt','verworfen'].includes(f.stand)?f.stand:'gelesen'}));
-  const haus=h=>h&&id(h.id)&&[h.x,h.y,h.l,h.b,h.traufe,h.eg].every(Number.isFinite)&&h.l>1&&h.b>1&&DACH[h.dach?.form],varianten=(Array.isArray(q.varianten)?q.varianten:[]).filter(v=>v&&id(v.id)&&Array.isArray(v.haeuser)&&v.haeuser.length&&v.haeuser.every(haus)).slice(0,40).map(v=>({...v,name:s(v.name).slice(0,80)}));
+  const zahlen=(o,...k)=>o&&typeof o==='object'&&k.every(x=>Number.isFinite(o[x])),anbauten=h=>({...h,...(h.gauben?{gauben:(Array.isArray(h.gauben)?h.gauben:[]).filter(g=>zahlen(g,'seite','x','b','s','u')&&GAUBE[g.art]&&g.b>0&&g.s>0).slice(0,60)}:{}),...(h.balkone?{balkone:(Array.isArray(h.balkone)?h.balkone:[]).filter(k=>zahlen(k,'seite','x','b','t')&&[0,1,2,3].includes(k.seite)&&k.b>0&&k.t>0&&Array.isArray(k.ebenen)).slice(0,60).map(k=>({...k,ebenen:k.ebenen.filter(Number.isInteger).slice(0,12)})).filter(k=>k.ebenen.length)}:{})});
+  const haus=h=>h&&id(h.id)&&[h.x,h.y,h.l,h.b,h.traufe,h.eg].every(Number.isFinite)&&h.l>1&&h.b>1&&DACH[h.dach?.form],varianten=(Array.isArray(q.varianten)?q.varianten:[]).filter(v=>v&&id(v.id)&&Array.isArray(v.haeuser)&&v.haeuser.length&&v.haeuser.every(haus)).slice(0,40).map(v=>({...v,name:s(v.name).slice(0,80),haeuser:v.haeuser.map(anbauten)}));
   return {...l,...q,version:1,grundlage:g,bild:q.bild&&id(q.bild.file_id)&&q.bild.m>0?q.bild:null,flaechen,festsetzungen,varianten,vorgaben:{...l.vorgaben,...obj(q.vorgaben),befreiung:obj(obj(q.vorgaben).befreiung)},wichtig:{...l.wichtig,...obj(q.wichtig)},ergebnis:q.ergebnis&&Array.isArray(q.ergebnis.vorschlaege)?q.ergebnis:null,blatt:{...l.blatt,...obj(q.blatt),zeigen:(Array.isArray(obj(q.blatt).zeigen)?q.blatt.zeigen:[]).filter(id)},versatz:pt(q.versatz)?q.versatz:[0,0],ort:ortAus(q.ort),unterlagen:dinge(q.unterlagen),verweise:dinge(q.verweise),gesehen:(Array.isArray(q.gesehen)?q.gesehen:[]).map(s).slice(0,20)};
 }
 // Der Ort mit seinem Gelände: nur, was sich rechnen lässt.
@@ -546,8 +799,8 @@ const bereit=f=>f.grundstuecke.length>0&&f.baufenster.length>0;
 function vorgabenAus(state,feld,regeln){
   const v=state.vorgaben||{},je={};
   for(const b of feld.baufenster){const c=mitte(b.p),hoch=gelaendeAn(feld.gelaende,c[0],c[1]);je[b.id]={eg:z(v.eg)??Math.round((hoch+.15)*100)/100,befreiung:z(v.befreiung?.[b.id])||0}}
-  return {hoehe:z(v.hoehe)||3,gg:!!v.gg,gelaende:0,schritt:z(v.schritt)||1,tief:z(v.tief)||0,first:v.first==='l'||v.first==='b'?[v.first]:null,anbau:v.anbau&&regeln.anbau?regeln.anbau:null,je};
+  return {hoehe:z(v.hoehe)||3,gg:!!v.gg,gelaende:0,schritt:z(v.schritt)||1,tief:z(v.tief)||0,first:v.first==='l'||v.first==='b'?[v.first]:null,anbau:v.anbau&&regeln.anbau?regeln.anbau:null,gauben:v.gauben??!!(regeln.gauben?.gelesen&&regeln.gauben.erlaubt),balkone:(v.balkone??true)&&regeln.balkone?.erlaubt!==false,je};
 }
-const api={erklaert,wertText,gegenstand,gruppen,wichtigste,stellplatzRegeln,stellplaetze,rangVon,unterlageArt,fehlendeZiffern,verweisArt,fehlendeUnterlagen,zaehlt,groesstesRechteck,teileFenster,zweifel,fremd,THEMEN,WIRKUNG,wirkungVon,rasterAn,LEER,normal,fehlt,bereit,vorgabenAus,gelaendeAus,gelaendeAn,einruecken,flaeche,mitte,innen,liegtIn,schneide,teile,gemeinsam,dreiecke,ueberlapp,drehe,rechteck,alsRechteck,wandAus,abstand,amRand,linksherum,LAND,faktor,spanne,steigung,first,istGiebel,ecken,anbauEcken,unten,ebenen,bgf,grundflaeche,rauminhalt,huelle,wandhoehe,tiefe,abstandsflaechen,ueberdeckung,aufGrundstueck,grundVon,ausnutzung,sonne,TAGE,richtung,azimut,richtungsName,koerper,hoeheAn,frei,sonnenstunden,pruefe,wohnungen,wohnflaeche,fensterNach,verbauung,kennzahlen,KRITERIEN,hoechsteTraufe,haeuserIn,einpassen,suche,sucheSchritte,vorschlaege,werten,schritt,warumNicht,laengs,ARTEN,ART,RECHNET,regelnAus,feldAus,befreiungen,DACH,nutzungAus,dachAus,zahlVon:z,rund};
+const api={GAUBE,traufseiten,seitenLaenge,anSeite,gaubeMass,gaubenFlaeche,gaubeFlaechen,gaubenHoehe,gaubenRegeln,gaubenVorschlag,gaubenPruefen,mitGauben,haltGrz,gaubenText,recht,abstandsUmrisse,balkonEcken,balkonOben,balkonFlaeche,balkonFrei,balkonRegeln,balkonVorschlag,balkonePruefen,balkonText,giebelBreite,mitBalkonen,gaubenReihe,balkonReihe,balkonGeschosse,jeSeite,schiebe,nachziehen,gaubenGrund,betrifftDran,BRUESTUNG,erklaert,wertText,gegenstand,gruppen,wichtigste,stellplatzRegeln,stellplaetze,rangVon,unterlageArt,fehlendeZiffern,verweisArt,fehlendeUnterlagen,zaehlt,groesstesRechteck,teileFenster,zweifel,fremd,THEMEN,WIRKUNG,wirkungVon,rasterAn,LEER,normal,fehlt,bereit,vorgabenAus,gelaendeAus,gelaendeAn,einruecken,flaeche,mitte,innen,liegtIn,schneide,teile,gemeinsam,dreiecke,ueberlapp,drehe,rechteck,alsRechteck,wandAus,abstand,amRand,linksherum,LAND,faktor,spanne,steigung,first,istGiebel,ecken,anbauEcken,unten,ebenen,bgf,grundflaeche,rauminhalt,huelle,wandhoehe,tiefe,abstandsflaechen,ueberdeckung,aufGrundstueck,grundVon,ausnutzung,sonne,TAGE,richtung,azimut,richtungsName,koerper,hoeheAn,frei,sonnenstunden,pruefe,wohnungen,wohnflaeche,fensterNach,verbauung,kennzahlen,KRITERIEN,hoechsteTraufe,haeuserIn,einpassen,suche,sucheSchritte,vorschlaege,werten,schritt,warumNicht,laengs,ARTEN,ART,RECHNET,regelnAus,feldAus,befreiungen,DACH,nutzungAus,dachAus,zahlVon:z,rund};
 root.TBA_MACHBARKEIT=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
