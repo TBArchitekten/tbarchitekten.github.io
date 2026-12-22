@@ -98,7 +98,7 @@ const HINWEIS={
   eingang:'Erwartet werden die Beiträge zu den Meilensteinen des Terminplans (M03 und M07); «Stand» ergibt sich aus Eingang, Vollständigkeit und Rückmeldung.',
   planliste:'Die Plannummer entsteht aus dem Kürzel des Projekts (ohne eigenes Kürzel die Projektnummer), der Leistungsphase, Planart, Geschoss und laufender Nummer; eine eigene Nummer in der Zeile gilt vor. Die Spalten «Ausgabe» zeigen die Ausgaben mit dem Datum aus dem Terminplan, bis das Datum der wirklichen Ausgabe eingetragen ist. Ein Index wird vergeben, sobald ein Plan das Büro verlässt. Nicht benötigte Pläne auf «entfällt» setzen.',
   dokumente:'«aktueller Stand» wählt einen der Zustände laut Bibliothek oder einen eigenen Text.',
-  ausgaben:'Eine Ausgabe wird nachträglich nicht verändert. Ohne eingetragenes Datum gilt das des Terminplans (grau); verschiebt sich der Termin, wandert es mit. Ist es vorbei, ist die Ausgabe überfällig, bis das Datum der wirklichen Ausgabe eingetragen oder der Vorgang im Terminplan abgeschlossen ist. Datum und Anlass erscheinen über den Spalten «Ausgabe» der Planliste und des Verteilers.',
+  ausgaben:'Vorbereitet und ausgegeben wird im Austausch: Er liest die Pläne und trägt Datum, Empfänger, Formate und Index hier ein. Eine Ausgabe wird nachträglich nicht verändert. Ohne eingetragenes Datum gilt das des Terminplans (grau); verschiebt sich der Termin, wandert es mit. Ist es vorbei, ist die Ausgabe überfällig, bis das Datum der wirklichen Ausgabe eingetragen oder der Vorgang im Terminplan abgeschlossen ist. Datum und Anlass erscheinen über den Spalten «Ausgabe» der Planliste und des Verteilers.',
   verteiler:'Die Spalten sind die Ausgaben 1 bis 8 der Liste «Ausgaben».',
   austausch:'Im Kick-off festlegen (Fragenliste ALLE-05); «vereinbart am», sobald es gilt.',
   ablage:'«ins Office»: was im Schreibtisch des Projekts liegt, kann die KI lesen. Vertragliches und Honorar gehören nicht hinein.'};
@@ -971,6 +971,7 @@ function renderListe(){
     '<button type="button" class="btn pd-rueck-knopf" data-act="rueckgaengig" title="Rückgängig (Strg+Z)" aria-label="Rückgängig (Strg+Z)"'+(rueck.zurueck.length&&!rueck.laeuft?'':' disabled')+'>↶</button>'+
     '<button type="button" class="btn pd-rueck-knopf" data-act="wiederholen" title="Wiederholen (Strg+Umschalt+Z)" aria-label="Wiederholen (Strg+Umschalt+Z)"'+(rueck.vor.length&&!rueck.laeuft?'':' disabled')+'>↷</button></span>';
   const aktionen=rueckKnoepfe+'<button type="button" class="btn btn-primary" data-act="neu">+ '+esc(NEU_KNOPF[art]||'Zeile')+'</button>'+
+    (art==='ausgaben'?'<button type="button" class="btn" data-act="austausch">Im Austausch vorbereiten</button>':'')+
     '<button type="button" class="btn" data-act="spalten" aria-pressed="'+ui.alleSpalten+'">'+(ui.alleSpalten?'Kompakt':'Alle Spalten')+'</button>'+
     (alle.length||!weitere?'<button type="button" class="btn" data-act="excel" data-art="'+art+'">'+esc(excelText)+'</button>':'')+
     (alle.length?'<button type="button" class="btn" data-act="pdf-liste">PDF</button>':'')+
@@ -1454,6 +1455,7 @@ function detailPanel(art){
     const v=d.vorlage_id&&zeilen.entscheidungsvorlagen.find(x=>x.id===d.vorlage_id);
     verknuepft.push(v?'<li>Vorlage <a href="'+esc(url({projekt:projekt.id,vorlage:v.id}))+'" data-nav>'+esc(K.nummer('entscheidungsvorlagen',v.nr))+' öffnen</a></li>':'<li><button type="button" class="pd-link" data-act="vorlage-anlegen" data-z="'+z.id+'">Vorlage anlegen</button></li>');
   }
+  if(art==='ausgaben')verknuepft.push('<li><button type="button" class="pd-link" data-act="austausch" data-z="'+z.id+'">'+(K.istAusgegeben(d)?'Im Austausch ansehen':'Im Austausch vorbereiten')+'</button> <span class="meta">Pläne, Planliste, Nachricht</span></li>');
   if(d.fundstelle)verknuepft.push('<li>Fundstelle: '+esc(d.fundstelle)+'</li>');
   return '<aside class="pd-detail" aria-label="Details"><div class="pd-detail-kopf"><h2>'+esc(K.DOKUMENTE[art].zeile)+' '+esc(K.nummer(art,z.nr,z.daten))+' · Details</h2><button type="button" class="pd-x" data-act="detail-zu" aria-label="Details schließen">×</button></div>'+
     '<div class="pd-detail-inhalt">'+felder+(verknuepft.length?'<h3>Verknüpft</h3><ul class="pd-verknuepft">'+verknuepft.join('')+'</ul>':'')+
@@ -4231,6 +4233,8 @@ root.addEventListener('click',e=>{
   else if(act==='spalte-menue'){e.stopPropagation();spaltenMenue(el)}
   else if(act==='spalte-ein')void sicher(()=>spalteSetzen(art,el.dataset.k,{aus:null}));
   else if(act==='pdf-liste')pdfDialog(art);
+  // Austausch (22.12.2026): die Ausgabe mit Plänen vorbereiten und ausgeben, im Reiter daneben.
+  else if(act==='austausch'){if(IM_REITER)window.parent.postMessage({tbaOfficeTool:'oeffnen',kind:'austausch',id:el.dataset.z||null},location.origin);else location.href='./austausch.html?'+new URLSearchParams({projekt:projekt.id,...(el.dataset.z?{zeile:el.dataset.z}:{})})}
   else if(act==='staende-liste')void sicher(()=>staendeDialog(art));
   else if(act==='aufgaben')void sicher(()=>aufgabenAnlegen([...ui.auswahl].map(zeileVon).filter(Boolean)));
   else if(act==='aufgabe')void sicher(()=>aufgabenAnlegen([zeileVon(el.dataset.z)].filter(Boolean)));
