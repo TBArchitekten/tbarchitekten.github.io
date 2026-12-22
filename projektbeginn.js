@@ -43,6 +43,7 @@ async function start(){
       sb.from('office_terminplan_templates').select('id,phase,version,state,title').eq('is_active',true).limit(50),
       PROJEKT?sb.from('office_projects').select('id,number,name,status,projektleiter_id').eq('id',PROJEKT).maybeSingle():Promise.resolve({data:null})
     ]);
+    if(!PROJEKT)void ladeBuero();
     if(mi.error)throw mi.error;
     const selbst=(mi.data||[]).find(m=>m.user_id===ich);
     if(!selbst){fehler('Kein Zugriff auf TBA Office.');return}
@@ -64,6 +65,23 @@ async function ladeAngaben(){
   const {data,error}=await sb.from('office_projekt_angaben').select('schluessel,wert,stand,quelle,fundstelle,verlauf,updated_at').eq('project_id',PROJEKT);
   if(error)throw /not find the table|does not exist|PGRST205/i.test(s(error.code)+s(error.message))?Error('Die Angaben zum Projekt sind im Office noch nicht eingerichtet.'):error;
   angaben=Object.fromEntries((data||[]).map(a=>[a.schluessel,a]));
+}
+// Die anderen Projekte des Büros, nur lesend: wohin das neue fällt (22.12.2026). Ohne sie fehlt nur dieser Teil.
+let buero=null;
+async function ladeBuero(){
+  if(!window.TBA_WOCHEN)return;
+  const [p,t]=await Promise.all([sb.from('office_projects').select('id,number,name,status').eq('status','aktiv').order('number').limit(200),sb.from('office_terminplan_instances').select('id,project_id,phase,state').eq('is_archived',false).limit(400)]);
+  if(p.error||t.error)return;buero={projekte:p.data||[],plaene:t.data||[]};ergebnis();
+}
+function bueroTeil(){
+  const W=window.TBA_WOCHEN,C=window.TBA_PROJEKT_CHECK,state=lage?.terminplan?.state;if(!buero||!W||!C||!state||lage.terminplan.vorhanden)return '';
+  const von=state.tasks.reduce((e,t)=>t.start<e?t.start:e,'9'),bis=state.tasks.reduce((e,t)=>t.end>e?t.end:e,''),n=Math.max(8,Math.min(26,Math.ceil((Date.parse(bis)-Date.parse(W.montag(von)))/6048e5)+1)),liste=W.wochen(von,n);
+  const regel={check:C},neu=W.zeile({id:'neu',number:projekt.nummer.trim()||'neu',name:projekt.name.trim()||'Dieses Projekt'},[{id:'neu',phase:lage.phase,state}],liste,regel);
+  const andere=buero.projekte.map(p=>W.zeile(p,buero.plaene.filter(x=>x.project_id===p.id&&x.state?.project?.entwurf!==true),liste,regel)).filter(z=>z.phasen.length&&z.wochen.some(w=>w.buero+w.andere+w.ereignisse.length));
+  if(!andere.length)return teil('Zur gleichen Zeit im Büro','In diesen Wochen läuft kein anderer Terminplan.');
+  const auch=W.gleichzeitig(neu,andere).filter(x=>x.auch.length).slice(0,3);
+  return '<div class="pa-teil pa-buero"><b>Zur gleichen Zeit im Büro</b>'+window.TBA_WOCHEN_BILD.tabelle({zeilen:[neu,...andere],liste,neu:'neu',klein:true})+window.TBA_WOCHEN_BILD.legende(true)+
+    (auch.length?'<ul class="pa-ms">'+auch.map(x=>'<li><time>KW '+liste[x.woche].kw+'</time><span>'+esc(x.was)+'. In derselben Woche: '+esc(x.auch.map(a=>a.name+', '+a.was).join('; '))+'.</span></li>').join('')+'</ul>':'<p>Keine Abgabe fällt in dieselbe Woche wie eine andere.</p>')+'</div>';
 }
 async function ladeBestand(){
   const [tp,ka,li,da,fr]=await Promise.all([
@@ -261,7 +279,7 @@ function ergebnis(){
   const h=$('[data-ergebnis]');if(!h||laeuft)return;
   if(PROJEKT){h.innerHTML=imProjekt();const b=h.querySelector('[data-ergaenzen]');if(b)b.onclick=()=>void einrichten();return}
   const l=lage,k=l?.karten,li=l?.listen,bereit=projekt.nummer.trim()&&projekt.name.trim()&&!l?.terminplan?.fehler;
-  h.innerHTML='<h2>Was daraus entsteht</h2>'+planTeil(l?.terminplan)+
+  h.innerHTML='<h2>Was daraus entsteht</h2>'+planTeil(l?.terminplan)+bueroTeil()+
     (k?teil('Planner',zahl(k.zahl,'Karte','Karten')+' mit '+k.punkte+' Prüfpunkten'+(k.bedingt?', '+k.bedingt+' weitere bei Bedarf':'')+'.'):'')+
     (li?.planliste.length?teil('Planliste',zahl(li.planliste.length,'Plan','Pläne')+(projekt.nummer.trim()?', zum Beispiel '+esc(li.beispiel):'')+'.'):'')+
     teil('Desktop',zahl(A.ORDNER.length,'Ordner','Ordner')+(dateien.length?', '+zahl(dateien.length,'Datei','Dateien')+' einsortiert':'')+'.')+

@@ -589,6 +589,7 @@ document.getElementById('officeToolsMusterPlannerVergabe')?.addEventListener('cl
 // als Dokumente des Projekts: Klärungsliste, Entscheidungsliste, Entscheidungsvorlagen. Das Muster mit den fünf
 // Vorlagen zum Herunterladen bleibt projektstart.html («Muster ansehen»).
 document.getElementById('officeToolsStart')?.addEventListener('click',()=>werkzeugOeffnen('../projektdokumente.html'));
+document.getElementById('officeToolsWochen')?.addEventListener('click',()=>werkzeugOeffnen('../wochen.html'));
 // Kostenberechnung: eigene Seite wie der Projektstart (kostenberechnung.html im Wurzelverzeichnis):
 // Muster und Projekt-Kostenberechnungen, Mengen aus Archicad, Vergleich und Bericht.
 document.getElementById('officeToolsKosten')?.addEventListener('click',()=>werkzeugOeffnen('../kostenberechnung.html'));

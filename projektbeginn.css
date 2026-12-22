@@ -57,6 +57,7 @@
 .pa-ms time{font-variant-numeric:tabular-nums;color:var(--m-ink)}
 .pa-ms li.ziel{color:var(--m-ink);font-weight:620}
 .pa-ergebnis .btn-primary{width:100%}
+.pa-buero{min-width:0}.pa-buero .wo-tafel{margin:4px 0 2px}.pa-buero .wo-legende{margin:2px 0 6px;padding:0;gap:14px;font-size:11.5px}.pa-buero .pa-ms li{grid-template-columns:44px minmax(0,1fr)}
 .pa-schritte{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .pa-schritte li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:8px;font-size:14px;line-height:1.45}
 .pa-schritte small{display:block;color:var(--m-ink-soft);font-size:13px}

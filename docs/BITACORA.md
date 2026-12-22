@@ -17,6 +17,23 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-22 · Das Büro nach Wochen: alle Projekte nebeneinander, auch beim Anlegen eines neuen · Claude
+- Qué cambió y por qué: Edgar Martínez, 22.12.2026, 11:22, zur Sicht des ganzen Büros nach Wochen: «me parece clave». Beim Anlegen zeigt das Office, wohin ein Projekt fällt; jedem Auftraggeber seine Entscheidungen, zuerst die, die nicht warten können. Zwei Projekte in derselben Phase zur selben Zeit sind normal: das Office zeigt es und warnt nicht. Gezählt werden Vorgänge, nie Stunden und nie Personen.
+  - **Neue Seite unter Werkzeuge:** Projekte mal Kalenderwochen, je Woche eine Säule (im Büro, bei anderen), schwarze Rauten für Abgaben, violette für Entscheidungen des Auftraggebers, Betriebsferien schraffiert. Ein Klick auf eine Woche zeigt, was fällig ist, was im Büro läuft und worauf das Projekt wartet. Quartal, Halbjahr oder Jahr; alle Projekte oder die eigenen.
+  - **Entscheidungen der Auftraggeber** je Projekt, nach dem Puffer im Terminplan geordnet; «Als Text kopieren» gibt die Liste ohne den Puffer für eine Nachricht.
+  - **Im Projektbeginn** steht neben der Vorschau, was zur gleichen Zeit läuft und welche Abgaben in dieselbe Woche fallen.
+  - **Projekt-Check nach dem zweiten Probelauf (13:47 Uhr, alle fünf Projekte ohne Fehler, nur lesend):** er nannte «zwei statt drei Arbeitstage» aus dem eigenen Terminplan als Fund, und eine Stelle mit neun Monaten Vorlauf bei einem Versorger übersah er, weil in demselben Beitrag viele andere Fristen vorher stehen. Seitdem sucht er genannte Dauern statt einzelner Wörter und nimmt zuerst, was nach Lieferung, Vorlauf oder Bearbeitung klingt. Es zählt nur, was jemand von außen nennt oder was wirklich gebraucht wurde, ab fünf Arbeitstagen Unterschied. Das Projekt, in dem es steht, fragt auch dann, wenn sein Terminplan den Vorgang noch nicht kennt, und legt daraus auf Wunsch eine Aufgabe an. Angaben, die er nur zum Teil gefunden hat, ergänzt er aus späteren Unterlagen.
+  - **Eine Regel für beide Stellen:** was eine Abgabe ist, sagt `projekt-check-kern.js`. Eine interne Freigabe und was Fachplaner liefern, zählt seitdem nirgends mehr als Abgabe des Büros.
+- Archivos: `supabase/functions/_office/projekt-check.mjs`, `app/braucht-sie.js`, `docs/BRAUCHT-SIE.md`, `wochen.html`, `wochen.js`, `wochen-kern.js`, `wochen-bild.js`, `wochen.css`, `docs/WOCHEN.md` (alle neu), `projektbeginn.html`, `projektbeginn.js`, `projektbeginn.css`, `projekt-check-kern.js` mit Kopie, `app/shell.js`, `app/office-projects.js`, `app/office-werkzeug.js`, `anleitungen.json`, Tests.
+- Base de datos: nichts; die Seite liest nur `office_projects` und `office_terminplan_instances`.
+- Deploy de funciones: `office-projekt-check` nach dem Merge; beim Schreiben noch nicht. Nachgetragen: #393 ist seit dem 22.12.2026, 13:45 Uhr, auf `main`; `office-projekt-check`, `office-werkzeug-lesen` und `office-wissen-pflege` daraus sind bereitgestellt.
+- Cómo se probó: `node --test tests/*.test.cjs tests/*.test.mjs` (neu `tests/office-wochen.test.mjs`); Browser `office-wochen` (5 Fälle mit erfundenen Projekten, auch iPhone und die Vorschau im Projektbeginn) und `office-projektbeginn` (6). Mit Kopien der echten Terminpläne nur lesend gerechnet: die Zahlen je Woche stimmen, die Betriebsferien erscheinen.
+- Quedó pendiente o sin probar: der Blick mit den echten Projekten im Office.
+- Riesgos o decisiones que necesitan a Gari: ninguno.
+- PR: #394
+
+---
+
 ### 2026-12-22 · Leitidee: Leitsatz, prüfbare Sätze, Notizbuch mit Skizzen; Kostenvorgabe aus den Angaben · Claude
 - Qué cambió y por qué: Edgar Martínez, 22.12.2026, 11:22: «una propuesta excelente … lo podemos ligar también con teoría, o fotos de referencia … como una libreta de ideas en las que se basa el concepto del proyecto … no deberíamos perderlo de vista».
   - **Neuer Reiter «Leitidee»** nach dem Panorama: ein Leitsatz, drei bis fünf Sätze, die man im Plan oder im Bild sieht, und ein Notizbuch (Notiz, Bild, Skizze, Referenz, Theorie). Skizzieren mit Stift, Finger oder Maus, auch über einem Bild wie auf Transparentpapier. Einträge lassen sich einem Satz zuordnen und aus anderen Projekten übernehmen. Ein Blatt A4 zum Drucken.
