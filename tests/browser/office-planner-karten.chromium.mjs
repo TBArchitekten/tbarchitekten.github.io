@@ -418,7 +418,7 @@ test('Abschnitte je Projekt: «+» am Ende der Reiter, ausblenden und wieder auf
     const menu=page.locator('#workAbschnitteMenu');
     await menu.waitFor();
     assert.equal(await plus.getAttribute('aria-expanded'),'true');
-    assert.deepEqual(await menu.locator('.work-abschnitt strong').allTextContents(),['Terminplan','Kostenberechnung','Kostenvergleich','Vergabe','Mustermappe','Produkte','Hersteller'],'Controlling bleibt immer da; Vergabe seit 20.12.2026');
+    assert.deepEqual(await menu.locator('.work-abschnitt strong').allTextContents(),['Machbarkeit','Terminplan','Kostenberechnung','Kostenvergleich','Vergabe','Mustermappe','Produkte','Hersteller'],'Controlling bleibt immer da; Vergabe seit 20.12.2026, Machbarkeit seit 22.12.2026');
     assert.equal(await menu.locator('[data-abschnitt-aus]').count(),5);
     // Hersteller ausblenden: der Reiter verschwindet, gelöscht wird nur die Zeile des Abschnitts.
     await menu.locator('[data-abschnitt-aus="hersteller"]').click();

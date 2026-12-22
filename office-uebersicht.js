@@ -165,7 +165,8 @@ const FUNKTIONEN={
   'romy:isabella_dream':'Assistent · nächtliche Pflege','romy:decision_router':'Assistent · Einordnen',
   'romy:memory_flush':'Assistent · Gedächtnis sichern','romy:routine':'Assistent · Routinen','romy:akte_pflege':'Assistent · Akte-Pflege',
   'romy:isabella_embedding':'Assistent · Gedächtnis','romy:isabella_background':'Assistent · im Hintergrund',
-  'romy:work_file_read':'Assistent · Dateien lesen','office:wissen_pflege':'Wissenspflege (Projektwissen)'
+  'romy:work_file_read':'Assistent · Dateien lesen','office:wissen_pflege':'Wissenspflege (Projektwissen)','office:projekt_check':'Projekt-Check',
+  'office:machbarkeit':'Machbarkeit'
 };
 function funktionName(schluessel){
   if(FUNKTIONEN[schluessel])return FUNKTIONEN[schluessel];
@@ -177,7 +178,8 @@ const ZEITPLAENE={
   office_romy_chat_runner_v1:'Assistent · Chat im Hintergrund',office_romy_heartbeat_15m_v1:'Heartbeat des Assistenten',
   office_romy_mission_runner_v1:'Assistent · Aufträge',office_romy_routine_runner_v1:'Assistent · Routinen',
   office_romy_work_ingest_runner_v1:'Work · Dateien einlesen',office_client_fehler_aufraeumen_v1:'Fehler aus dem Browser aufräumen',
-  office_wissen_pflege_v1:'Wissenspflege des Projektwissens (nachts)',office_muster_abgleich_v1:'Musterabgleich (nachts)',office_abgleich_v1:'Fristen prüfen (werktags)'
+  office_wissen_pflege_v1:'Wissenspflege des Projektwissens (nachts)',office_muster_abgleich_v1:'Musterabgleich (nachts)',office_abgleich_v1:'Fristen prüfen (werktags)',
+  office_projekt_check_nacht_v1:'Projekt-Check (nachts)',office_projekt_check_eilig_v1:'Projekt-Check bei neuen Unterlagen (tagsüber)'
 };
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const geld=new Intl.NumberFormat('de-DE',{style:'currency',currency:'USD',minimumFractionDigits:2,maximumFractionDigits:2});
