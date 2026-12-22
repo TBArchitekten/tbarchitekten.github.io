@@ -41,7 +41,8 @@ Deno.serve(async req => {
       body: JSON.stringify({model: modell, store: false, max_output_tokens: 6000, reasoning: {effort: "low"}, instructions: a.anweisung,
         input: [{role: "user", content: [{type: "input_text", text: a.eingabe}]}], text: {format: {type: "json_schema", name: "office_check_" + a.aufgabe + "_v1", strict: true, schema: a.schema}}})
     });
-    if (!r.ok) throw new Error("modell_" + r.status);
+    // Der Grund entscheidet, was zu tun ist: Guthaben, Schlüssel oder zu viele Anfragen (nie der Text der Anfrage).
+    if (!r.ok) { const f = await r.json().catch(() => null); throw new Error(("modell_" + r.status + " " + String(f?.error?.code || f?.error?.type || "")).trim().slice(0, 80)); }
     const payload = await r.json();
     await verbrauchSchreiben(sb, {funktion: "projekt_check", modell, payload, projectId: a.projekt, details: {aufgabe: String(a.aufgabe)}});
     // deno-lint-ignore no-explicit-any

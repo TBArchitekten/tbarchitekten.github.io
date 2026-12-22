@@ -18,7 +18,7 @@ Nie steht dort etwas über eine einzelne Person.
 
 ## Das Office beantwortet Fragen selbst
 
-Liegt die Antwort in einem Dokument auf dem Desktop oder im Projektwissen, trägt das Office sie ein, mit wörtlichem Zitat und Fundstelle: nachts für alle Projekte, tagsüber wenige Minuten nachdem neue Unterlagen gelesen sind. Es steht unter **«Vom Office beantwortet»**. «Stimmt nicht» öffnet die Frage wieder; dieselbe Antwort kommt dann nicht noch einmal. Ohne wörtliches Zitat trägt das Office nichts ein. Was eine Person eingetragen hat, bleibt.
+Liegt die Antwort in einem Dokument auf dem Desktop oder im Projektwissen, trägt das Office sie ein, mit wörtlichem Zitat und Fundstelle: nachts für alle Projekte, tagsüber wenige Minuten nachdem neue Unterlagen gelesen sind. Antwortet die KI gerade nicht, holt das Office es nach, sobald sie wieder da ist; die Admins bekommen dann eine Mitteilung. Es steht unter **«Vom Office beantwortet»**. «Stimmt nicht» öffnet die Frage wieder; dieselbe Antwort kommt dann nicht noch einmal. Ohne wörtliches Zitat trägt das Office nichts ein. Was eine Person eingetragen hat, bleibt.
 
 ## Hinweise zwischen Projekten
 
@@ -30,5 +30,5 @@ Was nicht warten kann, geht als Mitteilung an die Projektleitung, zu ihren Zeite
 
 ## Technik
 
-- `projekt-check-kern.js`: feste Regeln, ohne KI, dieselbe Datei im Browser und nachts. `app/braucht-sie.js`: Karten und Antworten. `supabase/functions/office-projekt-check` mit `_office/projekt-check.mjs`: speichern, Antworten suchen, Dauern vergleichen (Zeitplan in der Datenbank, mit eigenem Geheimnis; `{probe:true}` schreibt nichts).
+- `projekt-check-kern.js`: feste Regeln, ohne KI, dieselbe Datei im Browser und nachts. `app/braucht-sie.js`: Karten und Antworten. `supabase/functions/office-projekt-check` mit `_office/projekt-check.mjs`: speichern, Antworten suchen, Dauern vergleichen (Zeitplan in der Datenbank, mit eigenem Geheimnis; `{probe:true}` schreibt nichts). Ein Merker je Projekt (`lauf:projekt-check` in `office_projekt_fragen`) hält fest, bis wann gelesen ist und woran ein Lauf scheiterte; ein gescheiterter wartet eine Stunde.
 - Daten: `office_projekt_fragen` (je Projekt und Schlüssel eine), `office_projekt_angaben`, `office_muster_erkenntnisse`, Chat-Hinweise in `office_abgleich_hinweise`.
