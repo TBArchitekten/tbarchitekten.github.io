@@ -17,6 +17,19 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-22 · Machbarkeit: Hochladen ging nicht · Claude
+- Qué cambió y por qué: Edgar Martínez, 22.12.2026, 15:09: der Bebauungsplan ließ sich nicht hochladen. Fehler im Werkzeug: Es legte Dateien unter einem Pfad ohne das Projekt ab, den der Speicher zu Recht ablehnt. Jetzt derselbe Pfad wie auf dem Desktop des Projekts. Und wie gewünscht mehrere Dateien auf einmal: Als Hintergrund kommt der Lageplan oder Bebauungsplan, die anderen liegen beim Projekt.
+  - Der Test hatte es nicht gemerkt, weil der nachgebaute Speicher jeden Pfad annahm. Er prüft ihn jetzt wie die echte Regel; das gilt für alle Browser-Tests.
+- Archivos: `machbarkeit.js`, `machbarkeit.html`, `tests/browser/fixtures/fake-supabase-db.js`, `tests/browser/office-machbarkeit.chromium.mjs`.
+- Base de datos: nichts.
+- Deploy de funciones: ninguno.
+- Cómo se probó: Browser `office-machbarkeit` (zwei Dateien zugleich, Pfad geprüft), alle Unit-Tests. Der Pfad gegen die Regeln des echten Speichers gelesen.
+- Quedó pendiente o sin probar: der erste echte Upload im Office.
+- Riesgos o decisiones que necesitan a Gari: ninguno.
+- PR: #398
+
+---
+
 ### 2026-12-22 · Muster-Planner: eine Karte unter Werkzeuge · Claude
 - Qué cambió y por qué: Edgar Martínez, 22.12.2026, 14:48: vier Karten «Muster-Planner» unter Werkzeuge; besser eine, wie beim Terminplan. Jetzt steht dort eine Karte, dahinter (`#section=planners`) die Muster LPH 1 und 2, LPH 3, LPH 5, LPH 6 und 7, je mit Fassung, Zahlen, «Muster ansehen» und «Anleitung». «‹ Muster-Planner» in der Leiste des Musters führt dorthin zurück. Dazu: Tage in den Projektterminplänen deutsch (08.12.2026 statt 2026-12-08), Karten einer Reihe gleich hoch.
 - Archivos: `app/shell.js`, `app/app.js`, `app/office-projects.js`, `app/work.js`, `app/office.css`, `vergabe-hilfe.html`, `docs/LPH5-AUFGABENBIBLIOTHEK.md`, `docs/LPH67-AUFGABENBIBLIOTHEK.md`, `docs/ESTADO.md`, Tests.
