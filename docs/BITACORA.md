@@ -28,7 +28,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Quedó pendiente o sin probar: eine echte gescannte PDF in der Mustermappe.
 - Riesgos o decisiones que necesitan a Gari: ninguno.
 - Nachtrag: #400 (Machbarkeit neu) ist seit 16:52 in main; `office-machbarkeit-ai` und `office-werkzeug-lesen` danach am 22.12.2026 bereitgestellt, die Seiten mit main verglichen. Der erste ganze Lauf im Betrieb ging durch.
-- PR: (siehe Merge)
+- PR: #401
 
 ---
 
