@@ -43,7 +43,7 @@ const VORAUS=[
   {key:'baugrund',ab:['LPH2','LPH3'],gewicht:62,titel:'Ist der Baugrund untersucht?',warum:'Gründung, Grundwasser und Abdichtung hängen davon ab; ein Gutachten braucht mit Bohrung einige Wochen.',such:['baugrund','bodengutachten','geotechn','grundwasser'],fach:'BGR'},
   {key:'dienstbarkeiten',ab:['LPH2','LPH3'],gewicht:52,titel:'Sind Grundbuch, Baulasten und Leitungen auf dem Grundstück geprüft?',warum:'Ein Leitungsrecht oder eine Baulast kann das Baufenster verschieben.',such:['grundbuch','baulast','dienstbarkeit','leitungsrecht','spartenauskunft','leitungsauskunft']},
   {key:'schadstoffe',ab:['LPH2','LPH3'],gewicht:58,wenn:a=>/umbau|erweiterung|sanierung/.test(s(a?.aufgabe?.wert?.massnahme)),titel:'Ist der Bestand auf Schadstoffe untersucht?',warum:'Funde nach dem Entwurf kosten Zeit und Geld; vor dem Rückbau ist die Untersuchung ohnehin nötig.',such:['schadstoff','asbest','pcb','altlast']},
-  {key:'netzanschluss',ab:['LPH3','LPH4','LPH5'],gewicht:68,titel:'Ist der Netzanschluss für Strom angefragt?',warum:'Versorger nennen für einen neuen Anschluss mitunter neun Monate; Wärmepumpe und Ladepunkt brauchen eine Zusage zur Leistung.',such:['netzanschluss','stromanschluss','hausanschluss','anschlussleistung','netzbetreiber','versorger']},
+  {key:'netzanschluss',vorgang:'v_HA',ab:['LPH3','LPH4','LPH5'],gewicht:68,titel:'Ist der Netzanschluss für Strom angefragt?',warum:'Versorger nennen für einen neuen Anschluss mitunter neun Monate; Wärmepumpe und Ladepunkt brauchen eine Zusage zur Leistung.',such:['netzanschluss','stromanschluss','hausanschluss','anschlussleistung','netzbetreiber','versorger']},
   {key:'foerderung',ab:['LPH2','LPH3','LPH4'],gewicht:50,titel:'Soll das Projekt gefördert werden?',warum:'Förderanträge müssen in der Regel vor dem Vorhabenbeginn gestellt sein.',such:['förder','kfw','bafa','effizienzhaus']},
   {key:'brandschutz',ab:['LPH3','LPH4'],gewicht:54,wenn:a=>/mfh|buero|oeffentlich/.test(s(a?.aufgabe?.wert?.nutzung))||Number(a?.aufgabe?.wert?.einheiten)>2,titel:'Ist geklärt, ob ein Brandschutznachweis mit Prüfung nötig ist?',warum:'Die Gebäudeklasse entscheidet über Rettungswege, Bauteile und eine Prüfung durch Dritte.',such:['brandschutz','gebäudeklasse','rettungsweg'],fach:'BRS'},
   {key:'baumschutz',ab:['LPH2','LPH3'],gewicht:44,titel:'Stehen geschützte Bäume auf dem Grundstück?',warum:'Eine Fällung braucht oft eine Genehmigung und ist nur von Oktober bis Februar möglich.',such:['baumschutz','baumbestand','fällung','rodung']}
@@ -126,13 +126,17 @@ function pruefe(daten,m={}){
   const terminVon=v=>iso(v)||codes.get(s(v).trim().toUpperCase())||'';
   const karten=(daten.karten||[]).filter(k=>!k.archived_at);
   for(const p of daten.plaene||[])planCheck({p,heute,karten,angaben,leitidee:daten.leitidee},m,out);
-  // Entscheidungen der Liste
+  // Entscheidungen der Liste. Was am selben Tag fällig ist (etwa eine ganze Bemusterung), steht in einer Karte.
+  const faelligAm=new Map();
   for(const z of daten.listen?.entscheidungsliste||[]){
     const x=z.daten||{},f=terminVon(x.bis);
     if(!f||['entschieden','entfällt'].includes(s(x.status))||f>plus(heute,14))continue;
-    const n=kt(heute,f);
-    out.push({schluessel:'entscheidung:'+z.id+':'+f,art:n<0?'frage':'termin',titel:(s(x.thema)||'Entscheidung')+': '+(n<0?'seit '+zahl(-n,'Tag','Tagen')+' offen':'bis '+d(f)),text:s(x.frage),warum:n<0?'Ist sie gefallen? Dann bitte eintragen.':'',gewicht:n<0?83:n<=5?80:66,faellig:f,
-      bezug:{liste:'entscheidungsliste',zeile:z.id},antworten:[['oeffnen','In der Liste öffnen']]});
+    if(!faelligAm.has(f))faelligAm.set(f,[]);faelligAm.get(f).push(z);
+  }
+  for(const [f,l] of faelligAm){
+    const n=kt(heute,f),eine=l.length===1,x=l[0].daten||{};
+    out.push({schluessel:'entscheidung:'+(eine?l[0].id:'am')+':'+f,art:n<0?'frage':'termin',titel:eine?(s(x.thema)||'Entscheidung')+': '+(n<0?'seit '+zahl(-n,'Tag','Tagen')+' offen':'bis '+d(f)):l.length+' Entscheidungen '+(n<0?'sind seit '+zahl(-n,'Tag','Tagen')+' offen':'bis '+d(f)),text:eine?s(x.frage):aufzaehlen(l.map(z=>s(z.daten?.thema)||s(z.daten?.frage)),4)+'.',
+      warum:n<0?eine?'Ist sie gefallen? Dann bitte eintragen.':'Sind sie gefallen? Dann bitte eintragen.':'',gewicht:n<0?83:n<=5?80:66,faellig:f,bezug:{liste:'entscheidungsliste',zeile:l[0].id},antworten:[['oeffnen',eine?'In der Liste öffnen':'Liste öffnen']]});
   }
   // Beiträge der Fachplaner: je Termin eine Frage, nicht je Zeile
   const erwartet=new Map();
@@ -174,8 +178,10 @@ function zusammen(live,gespeichert,heute){
     if(f&&(['beantwortet','nicht_noetig','erledigt'].includes(f.status)&&f.antwort_quelle!=='system'||f.status==='spaeter'&&s(f.spaeter_bis)>heute))continue;
     out.push({...x,id:f?.id||null,updated_at:f?.updated_at||null});
   }
+  // Zu diesem Vorgang gibt es schon einen genaueren Hinweis (eine genannte Dauer): dann fragt das Office nicht noch einmal allgemein.
+  const genauer=new Set(gespeichert.filter(f=>/^(lang|dauer):/.test(f.schluessel)&&f.antwort_quelle!=='system').map(f=>f.bezug?.vorgang)),schonDa=f=>f.schluessel.startsWith('voraus:')&&genauer.has(VORAUS.find(v=>'voraus:'+v.key===f.schluessel)?.vorgang);
   const lebt=new Set(live.map(x=>x.schluessel));
-  for(const f of gespeichert)if(!lebt.has(f.schluessel)&&!REGEL.test(f.schluessel)&&(f.status==='offen'||f.status==='spaeter'&&s(f.spaeter_bis)<=heute))
+  for(const f of gespeichert)if(!lebt.has(f.schluessel)&&!schonDa(f)&&!REGEL.test(f.schluessel)&&(f.status==='offen'||f.status==='spaeter'&&s(f.spaeter_bis)<=heute))
     out.push({...f,antworten:f.bezug?.antworten||(f.schluessel.startsWith('voraus:')?ANTWORT_VORAUS:f.schluessel.startsWith('angabe:')?[['angabe','Eintragen']]:[])});
   return ordnen(out);
 }
