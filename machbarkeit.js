@@ -123,11 +123,11 @@ async function hochladen(d){
 const lokal=p=>p.map(q=>[rund3(q[0]-st.versatz[0]),rund3(q[1]-st.versatz[1])]),welt=q=>[q[0]+st.versatz[0],q[1]+st.versatz[1]],noch=async f=>{try{return await f()}catch{await warte(500);return f()}};
 async function holeAmt(){
   const P=welt(st.ort.punkt),land=st.ort.land,wo=st.ort;const [k,g,r]=await Promise.all([land==='BW'?noch(()=>O.katasterBW(P,WEIT+20)).catch(e=>{console.warn('Kataster',e.message);return null}):null,noch(()=>O.gebaeude3d(P,WEIT)).catch(e=>{console.warn('LoD2',e.message);return []}),noch(()=>O.gelaende(P,WEIT+14,2.5)).catch(e=>{console.warn('Gelände',e.message);return null})]);
-  if(st.ort!==wo)return;const [E0,N0]=st.versatz,um=t=>t.map(d=>d.map(q=>[q[0]-E0,q[1]-N0,q[2]])),fuss=new Map((k?.gebaeude||[]).map(x=>[x.id,x])),a={flurstuecke:(k?.flurstuecke||[]).map(f=>({...f,p:lokal(f.p)})),nutzung:(k?.nutzung||[]).map(f=>({...f,p:lokal(f.p)})),gebaeude:[],raster:null,karte:null,luftbild:null};
+  if(st.ort!==wo)return;const [E0,N0]=st.versatz,um=t=>t.map(d=>d.map(q=>[q[0]-E0,q[1]-N0,q[2]])),fuss=new Map((k?.gebaeude||[]).map(x=>[x.id,x])),a={flurstuecke:land==='BY'?(st.ort.teile||[]).map(t=>({id:t.id,nr:'',buch:null,p:t.p})):(k?.flurstuecke||[]).map(f=>({...f,p:lokal(f.p)})),nutzung:(k?.nutzung||[]).map(f=>({...f,p:lokal(f.p)})),gebaeude:[],raster:null,karte:null,luftbild:null};
   for(const h of g){const x=fuss.get(h.kurz),p=x?lokal(x.p):lokal(O.umrissAus(h.dach));a.gebaeude.push({kurz:h.kurz,art:x?.art||'',dach:um(h.dach),wand:um(h.wand),boden:h.boden,traufe:h.traufe,first:h.first,p})}
   if(r){let lo=1e9,hi=-1e9;for(const v of r.z)if(Number.isFinite(v)){lo=Math.min(lo,v);hi=Math.max(hi,v)}a.raster={...r,x0:r.x0-E0,y0:r.y0-N0,min:lo,max:hi};
     if(!st.ort.gelaende){const sw=4,n=Math.ceil((WEIT+8)/sw),x0=st.ort.punkt[0]-n*sw,y0=st.ort.punkt[1]-n*sw,nx=2*n+1,h0=Math.floor(lo),zz=[];for(let j=0;j<nx;j++)for(let i=0;i<nx;i++)zz.push(Math.round((O.hoeheIm(a.raster,x0+i*sw,y0+j*sw)-h0)*100));st.ort.gelaende={x0:rund3(x0),y0:rund3(y0),s:sw,nx,ny:nx,h0,z:zz};R=null;dirty=true}}
-  if(!a.flurstuecke.length)a.karte=await bildVon(O.karte(land==='BY'?'parzellenfarbe_BY':'karte',kasten(),2048,2048)).then(i=>land==='BY'?O.ruhig(i):i).catch(()=>null);
+  if(land!=='BW'||!a.flurstuecke.length)a.karte=await bildVon(O.karte(land==='BY'?'parzellenfarbe_BY':'karte',kasten(),2048,2048)).then(i=>land==='BY'?O.ruhig(i):i).catch(()=>null);
   amt=a;amtlicheFlaechen();
 }
 // Was auf dem eigenen Grundstück steht, weicht dem Neuen, solange niemand sagt, dass es bleibt; auch ein Gebäude, das über die Grenze reicht.
@@ -150,22 +150,34 @@ async function grundstueckAmPunkt(){
   if(st.ort.land==='BY'){const p=await flurstueckAusKarte(P).catch(()=>null);if(p)setzeFlst([p])}
 }
 function setzeFlst(l){
-  st.ort.flst=l.map(f=>({id:f.id,nr:f.nr||'',buch:f.buch||null}));st.flaechen=[...st.flaechen.filter(f=>f.art!=='grundstueck'),...l.map(f=>({id:'g'+s(f.id).replace(/\W/g,'').slice(-24),flst:f.id,art:'grundstueck',name:f.nr||'',buch:f.buch||null,von:'amtlich',p:f.p.map(q=>q.map(v=>Math.round(v*100)/100))}))];if(l[0]?.gemarkung)st.ort.gemarkung=l[0].gemarkung;amtlicheFlaechen();R=null;dirty=true;
+  st.ort.flst=l.map(f=>({id:f.id,nr:f.nr||'',buch:f.buch||null}));
+  // Aus der bayerischen Karte kommen Stücke ohne Nummer: Was aneinanderliegt, wird ein Grundstück.
+  if(st.ort.land==='BY'&&l.length){st.ort.teile=l.map(f=>({id:f.id,p:f.p}));const nah=(a,b)=>Math.min(...a.map(q=>K.amRand(q,b)),...b.map(q=>K.amRand(q,a)))<.9,g=[];for(const f of l){const an=g.filter(x=>x.some(y=>nah(y.p,f.p)));for(const x of an)g.splice(g.indexOf(x),1);g.push([f,...an.flat()])}l=g.map(x=>x.length>1?{...x[0],p:E.vereine(x.map(y=>y.p),{zu:1})||x[0].p}:x[0])}
+  st.flaechen=[...st.flaechen.filter(f=>f.art!=='grundstueck'),...l.map(f=>({id:'g'+s(f.id).replace(/\W/g,'').slice(-24),flst:f.id,art:'grundstueck',name:f.nr||'',buch:f.buch||null,von:'amtlich',p:f.p.map(q=>q.map(v=>Math.round(v*100)/100))}))];if(l[0]?.gemarkung)st.ort.gemarkung=l[0].gemarkung;amtlicheFlaechen();R=null;dirty=true;
 }
 // Der Hang sagt, wohin man schaut: Fällt das Gelände um mehr als vier Prozent, zählt der Blick ins Tal mit, bis jemand etwas anderes setzt.
 function blickAusHang(){
   const g=st.flaechen.find(f=>f.art==='grundstueck');if(!g||st.grundlage.blick!==null)return;const F=rechne().feld,c=K.mitte(g.p),h=(x,y)=>K.gelaendeAn(F.gelaende,c[0]+x,c[1]+y),dx=(h(30,0)-h(-30,0))/60,dy=(h(0,30)-h(0,-30))/60;
   if(Math.hypot(dx,dy)<.04)return;st.grundlage.blick=(Math.round(Math.atan2(-dx,-dy)/Math.PI*36)*5+360)%360;if(!st.wichtig.blick)st.wichtig.blick=1;R=null;
 }
-/* Bayern gibt Flurstücke nur als Bild frei: die Fläche um den Punkt, von schwarzen Grenzen umschlossen, samt der Häuser darin. Ein Bild von 180
-   Metern reicht für die Umgebung; Punkte weiter außen bekommen ihr eigenes. Reicht die Fläche bis an den Bildrand oder ist sie auf der
-   farbigen Karte weiß, ist es eine Straße. */
-async function flurstueckAusKarte(P,{strasse=false}={}){
-  const hole=async(M,r)=>{const [E,N]=welt(M),px=Math.round(r*40),i=await bildVon(O.karte('parzellen_BY',[E-r,N-r,E+r,N+r],px,px)),c=document.createElement('canvas');c.width=c.height=px;const g=c.getContext('2d',{willReadFrequently:true});g.fillStyle='#fff';g.fillRect(0,0,px,px);g.drawImage(i,0,0,px,px);return {M,r,px,bild:UL.punkte(c)}};
+/* Bayern gibt Flurstücke nur als Bild frei: die Fläche um den Punkt, von schwarzen Linien umschlossen. Ein Bild von 180 Metern reicht für die
+   Umgebung; Punkte weiter außen bekommen ihr eigenes. Reicht die Fläche bis an den Bildrand oder ist sie auf der farbigen Karte weiß, ist
+   es eine Straße. */
+async function flaecheUm(P,strasse=false){
+  const hole=async(M,r)=>{const [E0,N0]=welt(M),px=Math.round(r*40),i=await bildVon(O.karte('parzellen_BY',[E0-r,N0-r,E0+r,N0+r],px,px)),c=document.createElement('canvas');c.width=c.height=px;const g=c.getContext('2d',{willReadFrequently:true});g.fillStyle='#fff';g.fillRect(0,0,px,px);g.drawImage(i,0,0,px,px);return {M,r,px,bild:UL.punkte(c)}};
   const mitte=st.ort.punkt,nah=Math.max(Math.abs(P[0]-mitte[0]),Math.abs(P[1]-mitte[1]))<55;let q=nah&&amt.parzellen;if(!q){q=await hole(nah?mitte:P,nah?90:70);if(nah)amt.parzellen=q}
-  const m=2*q.r/q.px,f=await UL.rechne('fuelle',{bild:q.bild,x:(P[0]-q.M[0]+q.r)/m,y:(q.M[1]+q.r-P[1])/m,opt:{mm:4,grenze:.5}});if(!f||f.length<3)return null;const p=f.map(([x,y])=>[rund3(q.M[0]-q.r+x*m),rund3(q.M[1]+q.r-y*m)]),fl=K.flaeche(p),R=q.r-1;if(fl<60||fl>12000||p.some(e=>Math.abs(e[0]-q.M[0])>R||Math.abs(e[1]-q.M[1])>R))return null;
-  if(!strasse&&amt.karte?.weiss&&amt.karte.weiss(p.map(welt),kasten())>.6)return null;
-  const da=amt.flurstuecke.find(x=>K.ueberlapp(x.p,p)>fl*.85);if(da)return da;const [E,N]=welt(K.mitte(p)),neu={id:'by-'+Math.round(E)+'-'+Math.round(N),nr:'',buch:null,p};amt.flurstuecke.push(neu);return neu;
+  const m=2*q.r/q.px,f=await UL.rechne('fuelle',{bild:q.bild,x:(P[0]-q.M[0]+q.r)/m,y:(q.M[1]+q.r-P[1])/m,opt:{mm:4,grenze:.5}});if(!f||f.length<3)return null;const p=f.map(([x,y])=>[rund3(q.M[0]-q.r+x*m),rund3(q.M[1]+q.r-y*m)]),fl=K.flaeche(p),R=q.r-1;if(fl<8||fl>12000||p.some(e=>Math.abs(e[0]-q.M[0])>R||Math.abs(e[1]-q.M[1])>R))return null;
+  return !strasse&&amt.karte?.weiss&&amt.karte.weiss(p.map(welt),kasten())>.6?null:p;
+}
+// Punkte dicht vor den Wänden eines Hauses, je Wand etwa alle Meter einer.
+const rundum=p=>{const q=K.linksherum(p),out=[];for(let i=0;i<q.length;i++){const w=K.wandAus(q,i),n=Math.max(1,Math.round(w.l/1.2));for(let j=0;j<n;j++){const t=(j+.5)/n;out.push([w.a[0]+(w.b[0]-w.a[0])*t+w.n[0]*.7,w.a[1]+(w.b[1]-w.a[1])*t+w.n[1]*.7])}}return out};
+/* Auf dem Bild zerschneiden auch die Hauswände die Fläche. Darum gehört zum Hof jedes Haus, dessen Wände überwiegend an ihm liegen; und wer ein
+   Haus trifft, meint den Hof, an den die meisten seiner Wände stoßen. */
+async function flurstueckAusKarte(P,{strasse=false}={}){
+  const hier=amt.gebaeude.find(h=>h.p.length>2&&K.innen(P,h.p));let hof=null;
+  if(!hier)hof=await flaecheUm(P,strasse);else{const l=rundum(hier.p),wahl=[];for(const q of l.filter((_,i)=>i%Math.ceil(l.length/9)===0)){if(wahl.some(w=>K.innen(q,w)))continue;const p=await flaecheUm(q,strasse);if(p)wahl.push(p)}hof=wahl.map(p=>[p,l.filter(q=>K.innen(q,p)).length]).sort((a,b)=>b[1]-a[1])[0]?.[0]||null}
+  if(!hof&&!hier)return null;const dazu=amt.gebaeude.filter(h=>h.p.length>2&&(h===hier||hof&&(l=>l.filter(q=>K.innen(q,hof)).length/l.length>.5)(rundum(h.p)))),p=E.vereine([hof,...dazu.map(h=>h.p)].filter(Boolean))?.map(q=>q.map(rund3));if(!p||K.flaeche(p)<40)return null;
+  const da=amt.flurstuecke.find(x=>K.ueberlapp(x.p,p)>K.flaeche(p)*.85);if(da)return da;const [E0,N0]=welt(K.mitte(p)),neu={id:'by-'+Math.round(E0)+'-'+Math.round(N0),nr:'',buch:null,p};amt.flurstuecke.push(neu);return neu;
 }
 /* Ohne Bebauungsplan: das größte Baufenster mit drei Metern Abstand, und als Maß, was die Nachbarn vormachen. */
 function nachUmgebung(mitPlan){
@@ -174,6 +186,10 @@ function nachUmgebung(mitPlan){
   st.flaechen.push(...l);
   if(n.n>2)for(const b of l){const c=K.mitte(b.p),h=boden(c[0],c[1]);st.festsetzungen.push({id:neueId('r'),art:'gh',wert:num(h+n.first.hoch)+' m ü. NN',zahl:Math.round((h+n.first.hoch)*100)/100,gilt:b.id,quelle:q,stand:'gelesen',von:'umgebung',wirkung:'grenze',kurz:'First wie die höheren Nachbarn, '+de(n.first.hoch,1)+' m über Gelände'},{id:neueId('r'),art:'th',wert:num(h+n.traufe.hoch)+' m ü. NN',zahl:Math.round((h+n.traufe.hoch)*100)/100,gilt:b.id,quelle:q,stand:'gelesen',von:'umgebung',wirkung:'grenze',kurz:'Traufe wie die höheren Nachbarn, '+de(n.traufe.hoch,1)+' m über Gelände'})}
   const dichte=amt?.flurstuecke.length?amt.flurstuecke.map(f=>{const h=amt.gebaeude.filter(x=>x.p.length>2&&K.innen(K.mitte(x.p),f.p)).reduce((a,x)=>a+K.flaeche(x.p),0);return h>50?h/K.flaeche(f.p):0}).filter(x=>x>.03&&x<.9).sort((a,b)=>a-b):[];if(dichte.length>4){const g=Math.round(dichte[Math.floor(dichte.length*.8)]*100)/100;st.festsetzungen.push({id:neueId('r'),art:'grz',wert:num(g),zahl:g,gilt:'alle',quelle:{...q,ziffer:'aus '+dichte.length+' bebauten Flurstücken'},stand:'gelesen',von:'umgebung',wirkung:'grenze',kurz:'So dicht wie die dichteren Nachbarn'})}
+  else if(amt?.karte?.weiss&&n.n>4){
+    // Ohne Flurstücke: überbaute Fläche im Umkreis von 60 Metern gegen das Land ohne Straßen, dazu ein Viertel, weil die dichteren zählen.
+    const [cx,cy]=st.ort.punkt,kreis=Array.from({length:40},(_,i)=>[cx+60*Math.cos(i*Math.PI/20),cy+60*Math.sin(i*Math.PI/20)]),land=Math.PI*3600*(1-amt.karte.weiss(kreis.map(welt),kasten())),zu=amt.gebaeude.filter(h=>h.p.length>2&&Math.hypot(K.mitte(h.p)[0]-cx,K.mitte(h.p)[1]-cy)<60).reduce((a,h)=>a+K.flaeche(h.p),0),g=Math.round(Math.min(.8,zu/land*1.25)*100)/100;
+    if(g>.05)st.festsetzungen.push({id:neueId('r'),art:'grz',wert:num(g),zahl:g,gilt:'alle',quelle:{...q,ziffer:'im Umkreis von 60 m'},stand:'gelesen',von:'umgebung',wirkung:'grenze',kurz:'So dicht wie die Nachbarschaft'})}
   if(mitPlan)for(const f of st.festsetzungen)if(f.von==='umgebung'&&['th','gh'].includes(f.art))f.hinweis='Im Bebauungsplan nicht gefunden; angenommen wie die höheren Nachbarn.';
   R=null;dirty=true;stufe('plan',l.length?'fertig':'fehlt',l.length?(mitPlan?'Keine Baugrenzen gefunden, ':'')+plural(l.length,'ein Baufenster','Baufenster')+' mit 3 m Abstand':'Kein Platz für ein Baufenster gefunden');
 }
@@ -392,7 +408,7 @@ function streckeHaus(h,i,d){const quer=i%2,f=quer?'l':'b',neu=Math.max(4,Math.ro
 async function tippeBoden(p){
   if(lauf||!amt)return;let f=amt.flurstuecke.find(q=>K.innen(p,q.p));const da=st.flaechen.find(q=>q.art==='grundstueck'&&K.innen(p,q.p));
   if(!f&&!da&&st.ort.land==='BY'){melde('Das Flurstück wird aus der amtlichen Karte gelesen …',{bleibt:true});f=await flurstueckAusKarte(p,{strasse:true}).catch(()=>null);if(!f)return melde('Hier umschließen die Grenzen kein Flurstück.',{schlecht:true})}
-  if(!f&&!da)return melde('');if(!da&&f&&!st.flaechen.some(q=>q.art==='grundstueck'))return wechsleFlst(f.id);const id=da?.flst||f?.id,eigen=!!da,name=(da?.name||f?.nr)?'Flurstück '+(da?.name||f.nr):'Flurstück',fl=K.flaeche((da||f).p);melde('',{bleibt:true,html:esc(name)+' · '+de(fl)+' m² '+knopf(eigen?'Gehört nicht dazu':'Gehört dazu','data-flst="'+esc(id)+'"','btn btn-quiet')});
+  if(!f&&!da)return melde('');if(!da&&f&&!st.flaechen.some(q=>q.art==='grundstueck'))return wechsleFlst(f.id);const id=da&&f&&gehoert(f)?f.id:da?.flst||f?.id,eigen=!!da,name=(da?.name||f?.nr)?'Flurstück '+(da?.name||f.nr):'Flurstück',fl=K.flaeche((da||f).p);melde('',{bleibt:true,html:esc(name)+' · '+de(fl)+' m² '+knopf(eigen?'Gehört nicht dazu':'Gehört dazu','data-flst="'+esc(id)+'"','btn btn-quiet')});
 }
 async function wechsleFlst(id,suchen=true){
   merke();const l=amt?.flurstuecke||[],jetzt=st.ort.flst.map(x=>x.id),neu=jetzt.includes(id)?jetzt.filter(x=>x!==id):[...jetzt,id],alt=st.flaechen.filter(f=>f.art==='grundstueck');setzeFlst(neu.map(x=>l.find(f=>f.id===x)||(q=>q&&{id:x,nr:q.name,buch:q.buch,p:q.p})(alt.find(q=>q.flst===x))).filter(Boolean));nurEigene();

@@ -178,6 +178,15 @@ function fuelle(bild,x,y,{mm,grenze=.62,weit=Infinity}){
   if(a<(2*mm)**2)return null;const g=dehne(f,w,h,r),t={x0:Math.max(0,x0-r),x1:Math.min(w-1,x1+r),y0:Math.max(0,y0-r),y1:Math.min(h-1,y1+r)},u=umriss((X,Y)=>g[Y*w+X],w,h,t),hu=huelle(u),p=kantenEcken(vereinfache(flaeche(u)/flaeche(hu)>.982?hu:u,Math.max(1.5,.45*mm)),2.6*mm,6*mm);return p.length>=3?p:null;
 }
 
+/* Stücke, die nur eine Linie oder eine Hauswand trennt, als eine Fläche: in ein Raster von m Metern gelegt, Spalten bis zu Metern geschlossen,
+   der Umriss wieder zu geraden Kanten geglättet. Gibt die größte zusammenhängende Fläche. */
+function vereine(polys,{m=.1,zu=.6}={}){
+  const l=polys.filter(p=>p?.length>2);if(l.length<2)return l[0]||null;const a=l.flat(),x0=Math.min(...a.map(q=>q[0]))-1,y0=Math.min(...a.map(q=>q[1]))-1,w=Math.ceil((Math.max(...a.map(q=>q[0]))+1-x0)/m),h=Math.ceil((Math.max(...a.map(q=>q[1]))+1-y0)/m);if(w*h>4e7)return l[0];const r=new Uint8Array(w*h);
+  for(const p of l)for(let y=0;y<h;y++){const Y=y0+(y+.5)*m,x=[];for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>Y)!==(p[j][1]>Y))x.push((p[j][0]-p[i][0])*(Y-p[i][1])/(p[j][1]-p[i][1])+p[i][0]);x.sort((u,v)=>u-v);for(let i=0;i+1<x.length;i+=2)for(let X=Math.max(0,Math.round((x[i]-x0)/m));X<Math.min(w,Math.round((x[i+1]-x0)/m));X++)r[y*w+X]=1}
+  const z=schliesse(r,w,h,Math.max(1,Math.round(zu/2/m))),t=teile(z,w,h,20),g=t.liste.sort((u,v)=>v.a-u.a)[0];if(!g)return l[0];
+  const u=umriss((x,y)=>t.nr[y*w+x]===g.nr,w,h,g);return kantenEcken(vereinfache(u,.22/m),1.2/m,3/m).map(q=>[x0+q[0]*m,y0+q[1]*m]);
+}
+
 // Wie sehr ein Blatt nach Planzeichnung aussieht (kleines Bild genügt): weißes Papier, farbiges Baugebiet, blaue Baugrenzen. 0: gar nicht.
 function planWert({data,width:w,height:h}){
   let warm=0,blau=0,weiss=0;const n=w*h;for(let i=0,j=0;i<n;i++,j+=4){const r=data[j],g=data[j+1],b=data[j+2],k=farbe(r,g,b);if(k===WARM)warm++;else if(k===BLAU)blau++;if(Math.min(r,g,b)>232)weiss++}
@@ -206,6 +215,6 @@ function passeEin(plan,kataster,{dreh=null}={}){
 }
 const lege=(t,q)=>{const w=t.dreh*Math.PI/180,c=Math.cos(w)*t.faktor,s=Math.sin(w)*t.faktor;return [c*q[0]-s*q[1]+t.schieb[0],s*q[0]+c*q[1]+t.schieb[1]]};
 
-const api={passeEin,lege,farbe,klassen,teile,umriss,huelle,rechteck,vereinfache,kantenEcken,flaeche,ausgleich,glatt,erkenne,fuelle,planWert,dehne,schliesse,oeffne,KLASSEN:{BLAU,WARM,GELB,GRUEN,GRAU,BAUM}};
+const api={passeEin,lege,farbe,klassen,teile,umriss,huelle,rechteck,vereinfache,kantenEcken,flaeche,ausgleich,glatt,erkenne,fuelle,vereine,planWert,dehne,schliesse,oeffne,KLASSEN:{BLAU,WARM,GELB,GRUEN,GRAU,BAUM}};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TBA_MB_ERKENNEN=api;
 })(typeof window!=='undefined'?window:globalThis);
