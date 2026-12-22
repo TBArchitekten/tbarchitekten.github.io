@@ -47,6 +47,10 @@ test('Zeile der Planliste und derselbe Plan: über Nummer, auch in anderer Phase
   assert.equal(id('SN_CC_001-Schnitt-C_-D_VA01.pdf'),'b','SN heißt im Office SC');
   assert.equal(id('2701-2-LP-01.pdf'),'c');
   assert.equal(id('Grundriss EG.pdf'),null,'ohne Nummer keine Zeile');
+  // Ein Haus mit einem Obergeschoss: «OG» und «1OG» sind derselbe Plan. Gibt es ein zweites, wird nicht geraten.
+  const haus=(...g)=>g.map((geschoss,i)=>({id:geschoss,daten:{planart:'GR',geschoss,lfd:'1',titel:'x'+i}})),og=(n,l)=>P.zeileZu(P.lesen(n),l,K.plannummer)?.id||null;
+  assert.equal(og('2701-3-GR-OG-01_VA01.pdf',haus('EG','1OG')),'1OG');assert.equal(og('2701-3-GR-1OG-01_VA01.pdf',haus('EG','OG')),'OG');assert.equal(og('2701-3-GR-UG-01_VA01.pdf',haus('1UG','EG','OG')),'1UG');
+  assert.equal(og('2701-3-GR-OG-01_VA01.pdf',haus('EG','1OG','2OG')),null);assert.equal(og('2701-3-GR-2OG-01_VA01.pdf',haus('EG','1OG','2OG')),'2OG');assert.equal(og('2701-3-SC-OG-01_VA01.pdf',haus('EG','1OG')),null,'nur dieselbe Planart');
   assert.equal(P.titelSchluessel('Ansicht SO / Schnitt F'),P.titelSchluessel('Ansicht SO - Schnitt F'));
   assert.equal(P.titelSchluessel('Grundriss EG · Variante II'),P.titelSchluessel('Grundriss EG VAR II'));
   assert.deepEqual([['GR','EG',1],['GR','1OG',1],['SC','AA',1],['AN','S',1],['LP','–',1],['DT','FAS',3]].map(([planart,geschoss,lfd])=>P.titelAus({planart,geschoss,lfd})),

@@ -17,6 +17,26 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-22 · Austausch: Ausgeben geht jetzt; Reparaturen aus der Durchsicht des Tages · Claude
+- Qué cambió y por qué: Edgar Martínez, 22.12.2026, 23:07: «revisa todo lo que hiciste hoy. Has ejercicios ficticios e intenta detectar errores que haya que reparar.» Dafür laufen erfundene Projekte durch ein ganzes Office auf dem eigenen Rechner: alle Migrationen mit ihren Rechten, die Seiten, die Funktionen; nur die KI ist nachgebaut. Gefunden und repariert:
+  - **«Ausgeben» brach immer ab** (seit 19:22 veröffentlicht, #406): In `office_ausgabe_ausgeben` hieß eine Variable wie eine Spalte. Benutzt hatte es noch niemand, geschrieben wurde nichts. Danach verlor außerdem der Entwurf Titel, Nummer und Index der Pläne; jetzt bleibt er, wie er war.
+  - **Wer dabei ist:** Mit der Liste «Verteiler» aus der Vorlage standen alle doppelt zur Wahl («Tragwerk» und «Tragwerksplanung (TWP)»). «Eingang» und Fragenliste erwarteten Büros, die es im Projekt nicht gibt. Und wer erst als «Tragwerk», später mit dem Namen des Büros geführt wird, zählt jetzt als dieselben Leute, im Reiter und beim Assistenten.
+  - **Nachrichten und Belege:** In LPH 2 hieß der Lageplan der Vermessung «Beiträge zum Arbeitsstand 01»; jetzt heißt er wie im Terminplan. Bei vielen fehlenden Plänen steht nur noch die Zahl. Eine beantwortete Frage ohne Text verweist auf die E-Mail. Der Beleg an der Karte behauptet nicht mehr «alle Pläne», wenn die Planliste mehr führt.
+  - **Planliste:** «OG» und «1OG» sind derselbe Plan, solange es kein zweites Obergeschoss gibt.
+  - **Mitglieder:** Wer das Projekt nicht leitet, sieht, wer dabei ist, statt einer Meldung der Datenbank. Wer sein Startpasswort noch nicht geändert hat, verschwand beim Speichern aus dem Team; das ist vorbei.
+  - **Pages:** «Seite anlegen» steht nur noch da, wo es auch geht; sonst steht dort, wer die Seite anlegt.
+  - **Prüfung im GitHub:** Die Testdatenbank rief über ihre geplanten Aufgaben die echten Funktionen auf (rund dreißig abgewiesene Aufrufe am Tag). Jetzt kommt sie nicht mehr hinaus.
+- Archivos: `ausgabe-kern.js`, `austausch{,-eingang}.js`, `eingang-kern.js`, `plan-dateiname.js`, `projektdokumente{,-kern}.js` mit der Kopie in `office-dokumente-ai`, `app/office-projects.js`, `pages/pages.js`, `supabase/functions/_office/werkzeug-lesen.mjs`, Versionsnummern in den Seiten, `.github/workflows/verify.yml`, Tests (`tests/local/office-austausch.local.mjs` neu), `docs/{AUSTAUSCH,ESTADO}.md`.
+- Base de datos: migración `20261222235500_office_ausgabe_eindeutig.sql` (ersetzt nur `office_ausgabe_ausgeben`, sonst gleicher Text) — aplicada en Supabase: noch nicht; nach grüner Prüfung, vor dem Merge.
+- Deploy de funciones: `office-dokumente-ai` (Kopie des Kerns) und `office-werkzeug-lesen`, noch nicht; nach dem Merge.
+- Cómo se probó: zwei erfundene Projekte (LPH 2 und LPH 3) vom Projektbeginn bis zur zweiten Ausgabe, zum Eingang der Haustechnik und zur festgehaltenen Entscheidungsbesprechung, als Projektleitung, Team, Admin und Fremde. Neu läuft im GitHub vor jeder Änderung der ganze Austausch gegen das echte Schema; mit der alten Funktion schlägt diese Prüfung an.
+- Quedó pendiente o sin probar: weiterhin mit echter KI, echten E-Mails und einem echten Gespräch. Die übrigen Werkzeuge gehen denselben Weg noch durch.
+- Riesgos o decisiones que necesitan a Gari: ninguno.
+- Nachtrag: #412 ist seit 23:17 in main, `office-projekt-check` seit 23:18 im Betrieb.
+- PR: #413
+
+---
+
 ### 2026-12-22 · Austausch: was eine spätere Entscheidung kostet, und Entscheidungen, die per E-Mail kommen · Claude
 - Qué cambió y por qué: zwei Verbindungen, die den drei Teilen des Austauschs noch fehlten.
   - **Entscheidung und Terminplan.** Hängt eine Entscheidung an einem Meilenstein («bis M05»), steht bei ihr auf der Tagesordnung, wie lange sie warten kann; hat sie keinen Puffer, nennt die Einladung, was daran hängt. Kommt sie danach später als vorgesehen, steht darunter, was daraus folgt: «Lässt sich das nicht aufholen, kommt … am … statt am …», oder dass der Terminplan es auffängt. «Ins Protokoll» übernimmt den Satz, er steht dann auch in der Nachricht; der Puffer bleibt im Büro. Der Terminplan selbst bleibt, wie er freigegeben ist (Edgar Martínez, 22.12.2026: «se trabaja sobre ese terminplan y ya no se mueve»); gerechnet wird mit seinem Netzplan, nur lesend.

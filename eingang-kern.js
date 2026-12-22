@@ -134,12 +134,16 @@ function vorgangZu(plaene=[],disziplin='',stand=''){
   for(const p of plaene)for(const t of p.state?.tasks||[]){if(t?.type==='milestone'||!t?.name||p.state?.project?.entwurf===true)continue;const o=code(s(t.owner).split(/[\s+/,]/)[0]),n=code((/^([A-ZÄÖÜ]{3})\b/.exec(s(t.name))||[])[1]);if(o!==disziplin&&n!==disziplin||/\+/.test(s(t.owner)))continue;if(!/beitrag|planung|gutachten|konzept|katalog|vermess|höhenplan/i.test(t.name)||ende.test(t.name)!==(stand==='endstand'))continue;l.push({plan:p,vorgang:t})}
   return l.sort((a,b)=>(a.vorgang.status==='Abgeschlossen')-(b.vorgang.status==='Abgeschlossen')||s(a.vorgang.start).localeCompare(s(b.vorgang.start)))[0]||null;
 }
-/* Was noch kommen soll: aus der Liste «Eingang», und wo sie nichts sagt, aus dem Terminplan. → [{disziplin,buero,stand,datum,fehlt}] */
+// Wie der Terminplan den Beitrag nennt, wenn es nicht der Arbeitsstand 01 der LPH 3 ist («Lage- und Höhenplan», «Schalplanung»)
+const beitragName=v=>{const n=s(v?.vorgang?.name).replace(/^[A-ZÄÖÜ]{3}\s*·\s*/,'').replace(/^(vermess\S*|baugrund\S*|tragwerk\S*|brandschutz\S*|bauphysik\S*)\s*[:·]\s*/i,'').replace(/\s*\((sofern|falls)[^)]*\)\s*$/i,'').trim();return /arbeitsstand|fachplanungsbeitrag|abgestimmt/i.test(n)?'':n};
+/* Was noch kommen soll: aus der Liste «Eingang», und wo sie nichts sagt, aus dem Terminplan. → [{disziplin,buero,stand,datum,fehlt,name}] */
+// Zeilen der Liste «Eingang», deren Büro es gibt: Die Vorlage bringt sechs Disziplinen mit, dabei sind oft nur drei.
+function gilt(liste=[],kreis=[]){const da=new Set(kreis.map(e=>code(e.disziplin)).filter(k=>FACH.includes(k)));return liste.filter(z=>{const d=z.daten||{};return !da.size||da.has(code(d.disziplin))||s(d.buero).trim()||ISO.test(s(d.eingang01))||ISO.test(s(d.eingang_end))})}
 function erwartet({liste=[],plaene=[],kreis=[],termin=()=>''}={}){
   const out=[],da=new Set(),buero=d=>s(kreis.find(e=>code(e.disziplin)===d)?.buero);
-  for(const z of liste){const d=z.daten||{},k=code(d.disziplin);if(!k)continue;da.add(k);const n={disziplin:k,buero:s(d.buero)||buero(k),zeile:z.id};
+  for(const z of gilt(liste,kreis)){const d=z.daten||{},k=code(d.disziplin);if(!k)continue;da.add(k);const n={disziplin:k,buero:s(d.buero)||buero(k),zeile:z.id};
     if(!ISO.test(s(d.eingang01)))out.push({...n,stand:'arbeitsstand',datum:s(termin(d.erwartet01))});else if(d.vollstaendig==='nein')out.push({...n,stand:'arbeitsstand',datum:'',fehlt:s(d.fehlt)});else if(!ISO.test(s(d.eingang_end)))out.push({...n,stand:'endstand',datum:s(termin(d.erwartet_end))})}
-  for(const e of kreis){const k=code(e.disziplin);if(!FACH.includes(k)||da.has(k)||e.beauftragt===false)continue;for(const st of ['arbeitsstand','endstand']){const v=vorgangZu(plaene,k,st);if(v&&v.vorgang.status!=='Abgeschlossen'&&!v.vorgang.actualEnd){out.push({disziplin:k,buero:s(e.buero),stand:st,datum:s(v.vorgang.end).slice(0,10)});da.add(k);break}}}
+  for(const e of kreis){const k=code(e.disziplin);if(!FACH.includes(k)||da.has(k)||e.beauftragt===false)continue;for(const st of ['arbeitsstand','endstand']){const v=vorgangZu(plaene,k,st);if(v&&v.vorgang.status!=='Abgeschlossen'&&!v.vorgang.actualEnd){out.push({disziplin:k,buero:s(e.buero),stand:st,datum:s(v.vorgang.end).slice(0,10),name:beitragName(v)});da.add(k);break}}}
   return out.sort((a,b)=>(a.datum?0:1)-(b.datum?0:1)||a.datum.localeCompare(b.datum));
 }
 
@@ -173,13 +177,13 @@ function fragenZu(disziplin,zeilen=[],text=''){
 }
 
 /* ---------- Titel, Antwort, Nachfrage ---------- */
-const beitrag=a=>({arbeitsstand:'Arbeitsstand 01',endstand:'Endstand'})[a.stand]||'';
+const beitrag=a=>({arbeitsstand:beitragName(a.vorgang)||'Arbeitsstand 01',endstand:beitragName(a.vorgang)||'Endstand'})[a.stand]||'';
 function titel(a){const w=NAME[a.disziplin]||s(a.von?.buero)||s(a.von?.name)||'Eingang';return [w,beitrag(a)||(a.stand==='zwischenstand'?'neuer Stand':'')].filter(Boolean).join(' · ')}
 const gruss=a=>['','Mit freundlichen Grüßen',s(a.absender),'Titus Bernhard Architekten'],anrede=v=>{const n=s(v?.name).trim(),m=/^([^,]+),\s*(.+)$/.exec(n),x=m?m[2]+' '+m[1]:n;return /^[\p{Lu}][\p{L}.\-]+( [\p{L}.\-]+){1,3}$/u.test(x)&&!/gmbh|büro|info|partner|ingenieur/i.test(x)?'Guten Tag '+x+',':'Guten Tag,'};
 /* a: {disziplin,stand,von,mail,datum,projekt,plaene,unterlagen,fehlt:[teil],alles,hinweise,unsere,offen:[frage],braucht:{datum,name},pruefen:{bis},pages,absender} */
 function antwort(a){
   const pl=(a.plaene||[]).filter(p=>p.lage!=='aelter'),un=a.unterlagen||[],st=beitrag(a),z=[anrede(a.von),''],an=[pl.length&&wahr(pl.length,'Plan','Pläne')+' ('+auf(pl.map(p=>p.titel+(p.index?' '+p.index:'')),6)+')',un.length&&(un.length<4?auf(un.map(u=>zitat(s(u.titel||u.name).replace(/\.[^.]+$/,'')))):un.length+' weitere Unterlagen')].filter(Boolean);
-  z.push('vielen Dank für '+(st?'Ihren '+(a.stand==='endstand'?'abgestimmten Beitrag':'Beitrag zum '+st):'Ihre Unterlagen')+(a.mail?.datum?' vom '+tag(a.mail.datum):'')+'.'+(an.length?' Bei uns angekommen: '+an.join(' und ')+'.':'')+(a.alles&&st?' Damit ist er vollständig.':''));
+  z.push('vielen Dank für '+(st&&beitragName(a.vorgang)?'Ihre Unterlagen zu '+zitat(st):st?'Ihren '+(a.stand==='endstand'?'abgestimmten Beitrag':'Beitrag zum '+st):'Ihre Unterlagen')+(a.mail?.datum?' vom '+tag(a.mail.datum):'')+'.'+(an.length?' Bei uns angekommen: '+an.join(' und ')+'.':'')+(a.alles&&st?beitragName(a.vorgang)?' Damit ist alles da.':' Damit ist er vollständig.':''));
   if((a.fehlt||[]).length)z.push('','Zum vereinbarten Umfang fehlt noch: '+auf(a.fehlt,10)+'. '+'Bitte reichen Sie das nach'+(a.braucht?', am besten vor '+zitat(s(a.braucht.name).replace(/^M\d{2}[A-Z]?\s*·\s*/,''))+' am '+tag(a.braucht.datum):'')+'.');
   const h=(a.hinweise||[]).filter(x=>x.antwort),gr=pl.map(p=>({p,g:grundlageVon(p,a.unsere||[])})).filter(x=>x.g.stand==='ueberholt'&&h.some(q=>q.art==='grundlage'&&q.plaene.includes(x.p.id)));
   if(gr.length){z.push('',gr.length===1?'Ein Plan liegt noch auf einem älteren Stand unserer Pläne:':gr.length+' Pläne liegen noch auf einem älteren Stand unserer Pläne:');for(const {p,g} of gr)z.push('– '+p.titel+': gezeichnet auf '+g.titel+(g.auf.index?' '+g.auf.index:'')+' vom '+tag(g.auf.datum)+', gültig ist '+(g.gueltig.index?g.gueltig.index+' ':'der Stand ')+'vom '+tag(g.gueltig.datum)+(g.neu?'. Neu darin: '+g.neu.replace(/\.$/,''):'')+'.');z.push('Bitte legen Sie den gültigen Stand darunter.'+(a.pages?' Er steht auf Ihrer Projektseite: '+a.pages:' Wir schicken ihn Ihnen gern noch einmal.'))}
@@ -193,10 +197,10 @@ function antwort(a){
 }
 // Etwas ist nicht gekommen: freundlich, mit Grund und Termin.
 function nachfrage(e,{projekt='',absender='',heute='',braucht=null,name=''}={}){
-  const was=e.stand==='endstand'?'Ihr abgestimmter Beitrag':'Ihr Beitrag zum Arbeitsstand 01',z=[anrede({name}),''];
-  if(e.fehlt)z.push('zum Arbeitsstand 01 fehlt uns noch: '+s(e.fehlt).replace(/\s*·\s*angemahnt.*$/i,'').replace(/\.$/,'')+'.');else z.push('für '+zitat(projekt)+' '+(e.datum&&e.datum<heute?'war '+was+' zum '+tag(e.datum)+' vereinbart. Bei uns ist er noch nicht angekommen.':'brauchen wir '+was.replace(/^Ihr abgestimmter/,'Ihren abgestimmten').replace(/^Ihr /,'Ihren ')+(e.datum?' bis zum '+tag(e.datum):'')+'.'));
-  if(braucht)z.push('Er ist die Grundlage für '+zitat(s(braucht.name).replace(/^M\d{2}[A-Z]?\s*·\s*/,''))+' am '+tag(braucht.datum)+'.');
-  z.push('',(e.fehlt||e.datum&&e.datum<heute?'Wann können wir damit rechnen?':'Schaffen Sie es bis dahin?')+' Wenn etwas von uns fehlt, sagen Sie bitte kurz Bescheid; auch ein Zwischenstand hilft uns weiter.',...gruss({absender}));return {betreff:[projekt,(NAME[e.disziplin]||'')+(e.fehlt?', fehlende Unterlagen':e.stand==='endstand'?', abgestimmter Beitrag':', Arbeitsstand 01')].filter(Boolean).join(' · '),text:z.join('\n')};
+  const n=s(e.name).trim(),was=n?zitat(n):e.stand==='endstand'?'Ihr abgestimmter Beitrag':'Ihr Beitrag zum Arbeitsstand 01',z=[anrede({name}),''];
+  if(e.fehlt)z.push('zum Arbeitsstand 01 fehlt uns noch: '+s(e.fehlt).replace(/\s*·\s*angemahnt.*$/i,'').replace(/\.$/,'')+'.');else z.push('für '+zitat(projekt)+' '+(e.datum&&e.datum<heute?'war '+was+' zum '+tag(e.datum)+' vereinbart. Bei uns ist '+(n?'noch nichts':'er noch nicht')+' angekommen.':'brauchen wir '+was.replace(/^Ihr abgestimmter/,'Ihren abgestimmten').replace(/^Ihr /,'Ihren ')+(e.datum?' bis zum '+tag(e.datum):'')+'.'));
+  if(braucht)z.push((n?'Das':'Er')+' ist die Grundlage für '+zitat(s(braucht.name).replace(/^M\d{2}[A-Z]?\s*·\s*/,''))+' am '+tag(braucht.datum)+'.');
+  z.push('',(e.fehlt||e.datum&&e.datum<heute?'Wann können wir damit rechnen?':'Schaffen Sie es bis dahin?')+' Wenn etwas von uns fehlt, sagen Sie bitte kurz Bescheid; auch ein Zwischenstand hilft uns weiter.',...gruss({absender}));return {betreff:[projekt,(NAME[e.disziplin]||'')+(e.fehlt?', fehlende Unterlagen':n?', '+n:e.stand==='endstand'?', abgestimmter Beitrag':', Arbeitsstand 01')].filter(Boolean).join(' · '),text:z.join('\n')};
 }
 // Der nächste Termin, für den der Beitrag gebraucht wird: Koordination, Planlauf, Integration
 function braucht(plaene=[],heute=''){return plaene.filter(p=>p.state?.project?.entwurf!==true).flatMap(p=>p.state?.tasks||[]).filter(t=>t&&ISO.test(s(t.start).slice(0,10))&&s(t.start).slice(0,10)>heute&&t.status!=='Abgeschlossen'&&/koordinat|planlauf|kollision|integration der fachplan/i.test(s(t.name))).map(t=>({datum:s(t.start).slice(0,10),name:s(t.name).replace(/\s*·\s*Schnittstellen.*$/,'')})).sort((a,b)=>a.datum.localeCompare(b.datum))[0]||null}
@@ -206,7 +210,7 @@ function indexText(pl=[]){pl=pl.filter(p=>p.lage!=='aelter');const m=pl.filter(p
 /* karten: [{id,checklist,metadata}] der Koordination; andere: Zeilen der Liste der übrigen Disziplinen; kreis: beauftragte Fachplaner */
 function belege(karten=[],a,{liste=[],kreis=[]}={}){
   if(!FACH.includes(a.disziplin)||!['arbeitsstand','endstand'].includes(a.stand))return [];const feld=a.stand==='arbeitsstand'?'eingang01':'eingang_end',je=new Map(liste.map(z=>[code(z.daten?.disziplin),{am:s(z.daten?.[feld]),ganz:s(z.daten?.vollstaendig)}]));je.set(a.disziplin,{am:a.datum,ganz:a.alles?'ja':(a.fehlt||[]).length?'nein':''});
-  const soll=[...new Set([...kreis.filter(e=>FACH.includes(code(e.disziplin))&&e.beauftragt!==false).map(e=>code(e.disziplin)),...liste.map(z=>code(z.daten?.disziplin)),a.disziplin])].filter(Boolean),da=soll.filter(d=>ISO.test(s(je.get(d)?.am))),satz=da.map(d=>d+' '+tag(je.get(d).am)+(je.get(d).ganz==='nein'?', unvollständig':'')).join(', ')+(da.length<soll.length?'; es fehlt '+soll.filter(d=>!da.includes(d)).join(', '):''),out=[];
+  const soll=[...new Set([...kreis.filter(e=>FACH.includes(code(e.disziplin))&&e.beauftragt!==false).map(e=>code(e.disziplin)),...gilt(liste,kreis).map(z=>code(z.daten?.disziplin)),a.disziplin])].filter(Boolean),da=soll.filter(d=>ISO.test(s(je.get(d)?.am))),satz=da.map(d=>d+' '+tag(je.get(d).am)+(je.get(d).ganz==='nein'?', unvollständig':'')).join(', ')+(da.length<soll.length?'; es fehlt '+soll.filter(d=>!da.includes(d)).join(', '):''),out=[];
   for(const k of karten)for(const p of k.checklist||[]){const t=s(p.text),ersterStand=/arbeitsstand 01|index kontrolliert/i.test(t),end=/abgestimmt|vollständig: pläne/i.test(t);if(!/^Eingang\b|\bEingang (je|jedes)\b/i.test(t)||(a.stand==='arbeitsstand'?!ersterStand:!end))continue;out.push({karte:k.id,id:p.id,done:da.length===soll.length&&(a.stand==='endstand'||soll.every(d=>s(je.get(d).ganz))),beleg:('Eingegangen: '+satz+'. Steht in der Liste «Eingang».').slice(0,400)})}
   return out;
 }
@@ -220,6 +224,6 @@ function register(a){
   const v=a.vorgang;return {datum:a.datum,liste:Object.keys(d).length?(a.zeile?{zeile:a.zeile.id,daten:d}:{neu:true,daten:{disziplin:a.disziplin,buero:'',umfang01:'',erwartet01:'M03',umfang_end:'',erwartet_end:'M07',...d}}):null,
     termin:fach&&v&&v.vorgang.status!=='Abgeschlossen'&&!(a.fehlt||[]).length?{plan:v.plan.id,vorgang:v.vorgang.id}:null,fragen:(a.beantwortet||[]).map(f=>({zeile:f.id,daten:{antwort:s(f.antwort).slice(0,3000),beantwortet_von:s(a.von?.buero||a.von?.name||NAME[a.disziplin]).slice(0,120),beantwortet_am:a.datum,status:'beantwortet'}})),aufgabe:a.aufgabe||null,punkte:a.punkte||[]};
 }
-const api={NAME,FACH,STAND,code,istPlan,disziplinAus,nurOben,linkIn,darunter,datumLang,absender,geschossAus,planartAus,indexAusDatei,stamm,titelAusDatei,grundlageAus,aenderungen,fremdPlan,frueherePlaene,vorherZu,zuordnen,unserePlaene,kandidaten,grundlageVon,standAus,listeFuer,vorgangZu,erwartet,teile,umfangStand,pruefe,fragenZu,titel,antwort,nachfrage,braucht,indexText,belege,register,gross};
+const api={NAME,FACH,STAND,code,istPlan,disziplinAus,nurOben,linkIn,darunter,datumLang,absender,geschossAus,planartAus,indexAusDatei,stamm,titelAusDatei,grundlageAus,aenderungen,fremdPlan,frueherePlaene,vorherZu,zuordnen,unserePlaene,kandidaten,grundlageVon,standAus,listeFuer,vorgangZu,beitragName,erwartet,teile,umfangStand,pruefe,fragenZu,titel,antwort,nachfrage,braucht,indexText,belege,register,gross};
 root.TBA_EINGANG=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

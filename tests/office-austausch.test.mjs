@@ -128,10 +128,20 @@ test('Fristen: aus dem Terminplan, und keine, wenn die Zeit nach einer späten A
 });
 test('Empfänger: aus Angaben, Fachplanerbedarf und früheren Ausgaben; gemeint ist, wen die Liste nennt',()=>{
   const l=A.kreis({angaben:{auftraggeber:{wert:{name:'Familie Beispiel'}},fachplaner:{wert:{HLS:'angefragt',BPH:'nicht'}}},bedarf:[{daten:{kuerzel:'TWP',beauftragt:'ja',buero:'Tragwerk Muster'}}],ausgaben:[{empfaenger:[{name:'Bauamt',rolle:'behoerde'}]}]});
-  assert.deepEqual(l.map(e=>e.name),['Familie Beispiel','Tragwerk Muster','Heizung, Lüftung, Sanitär','Bauamt']);
+  assert.deepEqual(l.map(e=>e.name),['Familie Beispiel','Tragwerk Muster','Haustechnik','Bauamt']);
   assert.deepEqual(A.gemeint('Auftraggeber',l).map(e=>e.name),['Familie Beispiel']);assert.deepEqual(A.gemeint('Fachplaner',l).map(e=>e.name),['Tragwerk Muster'],'nur Beauftragte');
-  assert.deepEqual(A.gemeint('alle beauftragten und angefragten Fachplaner',l).map(e=>e.name),['Tragwerk Muster','Heizung, Lüftung, Sanitär']);
+  assert.deepEqual(A.gemeint('alle beauftragten und angefragten Fachplaner',l).map(e=>e.name),['Tragwerk Muster','Haustechnik']);
 });
+test('Verteiler: Er ergänzt Büros und Namen; wer aus der Vorlage stammt oder schon da ist, steht nicht zweimal da',()=>{
+  const V=require('../projektdokumente-vorlagen.js'),zeilen=(V.VORLAGEN||V).verteiler.map(d=>({daten:{...d}})),angaben={auftraggeber:{wert:{name:'Verein Muster'}},fachplaner:{wert:{TWP:'beauftragt',HLS:'beauftragt',BPH:'angefragt'}}},namen=l=>l.map(e=>[e.name,e.rolle,e.disziplin].join('/'));
+  assert.deepEqual(namen(A.kreis({angaben,verteiler:zeilen})),['Verein Muster/auftraggeber/','Tragwerk/fachplaner/TWP','Haustechnik/fachplaner/HLS','Bauphysik/fachplaner/BPH'],'die unveränderte Vorlage bringt niemanden dazu');
+  zeilen[1].daten.buero='Ingenieure Muster';zeilen[5].daten.buero='Büro Brandwand';zeilen[7].daten.buero='Bauamt Musterstadt';zeilen.push({daten:{empfaenger:'Zimmerei Beispiel',buero:''}});
+  const l=A.kreis({angaben,verteiler:zeilen,ausgaben:[{empfaenger:[{name:'Tragwerk',rolle:'fachplaner',disziplin:'TWP'}]}]});assert.deepEqual(namen(l),['Verein Muster/auftraggeber/','Ingenieure Muster/fachplaner/TWP','Haustechnik/fachplaner/HLS','Bauphysik/fachplaner/BPH','Büro Brandwand/fachplaner/BRS','Bauamt Musterstadt/behoerde/','Zimmerei Beispiel/fachplaner/']);
+  // Erst hieß es «Tragwerk», dann stand das Büro fest: Wer welchen Stand hat, bleibt eine Zeile.
+  const a=(datum,index,e)=>({status:'ausgegeben',datum,empfaenger:[e],inhalt:{plaene:[{nummer:'2701-3-GR-EG-01',titel:'Grundriss EG',index}]}}),alt={name:'Tragwerk',rolle:'fachplaner',disziplin:'TWP'},neu={...alt,name:'Ingenieure Muster'};
+  assert.deepEqual(A.werHatWas([a('2027-01-20','VA01',alt),a('2027-02-01','VA02',neu)]).leute.map(x=>[x.name,x.ueberholt]),[['Ingenieure Muster',0]]);assert.deepEqual(A.werHatWas([a('2027-01-20','VA01',alt)],l).leute.map(x=>x.name),['Ingenieure Muster']);assert.equal(A.werHatWas([a('2027-01-20','VA01',alt),a('2027-02-01','VA02',neu),a('2027-02-02','VA02',{...neu,name:'Zweites Büro'})]).leute.length,3,'zwei Büros für ein Fach: dann rät es nicht');
+});
+
 
 // ---------- Register ----------
 test('Register: Ausgaben, Planliste und Pages bekommen nur, was auf den Plänen steht',()=>{
@@ -147,6 +157,8 @@ test('Prüfpunkte: ein Haken nur, wo der ganze Satz belegt ist; sonst steht der 
   const pl=A.zuordnen([EG(),SC()],{zeilen:ZL,nummerVon}),b=A.belege(karte,{titel:'Arbeitsstand 01',datum:'2027-02-01',plaene:pl,unterlagen:[],fehlt:[{titel:'Lageplan'}],empfaenger:[{name:'Familie Beispiel',rolle:'auftraggeber'}],kreis:[],text:'Bitte geben Sie uns Ihre Rückmeldung bis zum 08.02.2027.',fristen:{auftraggeber:{datum:'2027-02-08'}},terminplan:true,pages:{}});
   assert.deepEqual(b.map(x=>[x.id.slice(-2),x.done]),[['01',false],['06',false],['08',false],['09',true]]);for(const x of b){assert.equal(typeof x.done,'boolean');assert.ok(x.beleg.length>10&&x.beleg.length<=400)}
   const lief=b.find(x=>/fehlen/.test(x.beleg));assert.equal(lief.done,false,'fehlt etwas, bleibt der Haken beim Menschen');
+  // Nicht angekündigt oder für diese Ausgabe nicht verlangt heißt nicht «alle»: Der Beleg nennt beide Zahlen.
+  const satz=zeilen=>A.belege(karte,{titel:'Arbeitsstand 01',datum:'2027-02-01',plaene:pl,unterlagen:[],fehlt:[],empfaenger:[],kreis:[],text:'',fristen:{},pages:{},zeilen}).find(x=>x.id.endsWith('01')).beleg;assert.equal(satz(ZL),pl.length+' Pläne im Paket, in der Planliste stehen '+ZL.filter(z=>z.daten.titel&&!/ersetzt|entfällt/.test(z.daten.status||'')).length+'.');assert.match(satz(ZL.filter(z=>pl.some(p=>p.zeile===z.id))),/^Alle 2 Pläne der Planliste sind im Paket\.$/);
 });
 test('Wer hat welchen Stand: überholt ist, was seither mit neuem Index hinausging',()=>{
   const zwei={...ERSTE,titel:'Vorabzug 02',datum:'2027-03-16',empfaenger:[{name:'Familie Beispiel',rolle:'auftraggeber'}],inhalt:{plaene:[{...ERSTE.inhalt.plaene[0],index:'VA02'}]}},w=A.werHatWas([ERSTE,zwei]);
@@ -216,6 +228,8 @@ test('Assistent: weiß, was hinausging, was in Vorbereitung ist und wer noch äl
   assert.deepEqual(s.ausgegeben.map(a=>[a.am,a.titel,a.an,a.plaene_anzahl]),[['2027-03-16','Vorabzug 02','Familie Beispiel',1],['2027-02-01','Arbeitsstand 01','Familie Beispiel, Tragwerk Muster',2]]);assert.equal(s.ausgegeben[0].plaene[0],'2701-3-GR-EG-01 Grundriss Erdgeschoss Index VA02 (Küche größer)');
   assert.deepEqual(s.haben_aeltere_plaene,[{name:'Tragwerk Muster',plaene:['Grundriss Erdgeschoss: hat VA01, ausgegeben ist VA02']}]);assert.deepEqual(s.in_vorbereitung,[{titel:'Kostenberechnung',stand:'liegt der Projektleitung vor'}]);
   assert.deepEqual(ausgabenStand([zwei,ERSTE],{suche:'Tragwerk'}).ausgegeben.map(a=>a.titel),['Arbeitsstand 01']);
+  // Erst «Tragwerk», dann steht das Büro fest: dieselben Leute, im Reiter wie beim Assistenten.
+  const tw={name:'Tragwerk',rolle:'fachplaner',disziplin:'TWP'},neu={...tw,name:'Ingenieure Muster'},erst={...ERSTE,empfaenger:[tw]};assert.deepEqual(ausgabenStand([{...zwei,empfaenger:[{name:'Familie Beispiel'}]},erst]).haben_aeltere_plaene.map(x=>x.name),['Tragwerk']);assert.deepEqual(ausgabenStand([{...zwei,inhalt:{plaene:[...zwei.inhalt.plaene,...ERSTE.inhalt.plaene.slice(1)]},empfaenger:[neu]},erst]).haben_aeltere_plaene||[],[],'das Büro hat jetzt den neuen Stand');
   // Fehlt die Tabelle oder das Recht, fehlt nur dieser Teil.
   const leer={from:()=>{const q=new Proxy({},{get:(_,k)=>k==='then'?(ok=>ok({data:null,error:{message:'fehlt'}})):()=>q});return q}};assert.equal((await projektStand(leer,'p')).austausch,undefined);
 });
