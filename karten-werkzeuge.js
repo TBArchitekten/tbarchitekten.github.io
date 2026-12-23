@@ -39,7 +39,6 @@ const WERKZEUGE={
   mappe:{name:'Mustermappe',reiter:'mustermappe',braucht:['listen']},
   produkte:{name:'Produkte',reiter:'produkte',braucht:['produkte']},
   hersteller:{name:'Hersteller',reiter:'hersteller',braucht:[]},
-  skizzen:{name:'Skizzenbuch',reiter:'skizzen',braucht:['skizzen']},
   leitidee:{name:'Leitidee',reiter:'leitidee',braucht:['leitidee']},
   machbarkeit:{name:'Machbarkeit',reiter:'machbarkeit',braucht:['machbarkeit']},
   desktop:{name:'Desktop',reiter:'desktop',braucht:['desktop']},
@@ -50,8 +49,8 @@ const WERKZEUGE={
 // ---------- LPH 3: womit, und wer trägt jeden Prüfpunkt ----------
 /* w: [[Werkzeug, was man dort tut]]; p: Nummer → «Grad Werkzeug Beleg Angabe»; g und a: woran Gespräch und Ausgabe der Karte zu erkennen sind,
    wenn sie nicht über den Vorgang des Terminplans verbunden sind; paket: Themenpaket der Mustermappe */
-const PAKET=(paket,fach,name)=>({w:[['mappe','Mappe des Pakets'],['produkte','Varianten finden'],['hersteller','Muster anfragen'],['skizzen',name],['fragen','Fachplaner fragen'],['entscheidungen','Entscheidung vorlegen']],paket,
-  p:{'01':'v mappe mappe:da','02':'s skizzen','03':'s skizzen','04':'v mappe mappe:varianten','05':'v mappe mappe:empfehlung','06':'s hersteller','07':'v mappe mappe:fotos','08':'v fragen fragen:'+fach,'09':'v mappe mappe:kosten','10':'v mappe mappe:vorgelegt'}});
+const PAKET=(paket,fach)=>({w:[['mappe','Mappe des Pakets'],['produkte','Varianten finden'],['hersteller','Muster anfragen'],['fragen','Fachplaner fragen'],['entscheidungen','Entscheidung vorlegen']],paket,
+  p:{'01':'v mappe mappe:da','02':'s','03':'s','04':'v mappe mappe:varianten','05':'v mappe mappe:empfehlung','06':'s hersteller','07':'v mappe mappe:fotos','08':'v fragen fragen:'+fach,'09':'v mappe mappe:kosten','10':'v mappe mappe:vorgelegt'}});
 const LPH3={
   'L3.PSV.1':{w:[['vermerk','Vermerk ausfüllen'],['gespraech','Projektauftakt führen'],['bedarf','Stand der Fachplaner'],['terminplan','Termine der Phase']],g:/projektauftakt|auftakt|M00\b/i,
     p:{'01':'v vermerk vermerk:1.1','02':'v vermerk vermerk:leistungen','03':'v vermerk vermerk:1.2','04':'v vermerk vermerk:1.3','05':'v vermerk vermerk:grundlagen','06':'v vermerk vermerk:fachplaner','07':'v vermerk vermerk:parameter','08':'v vermerk vermerk:rollen','09':'o gespraech gespraech'}},
@@ -61,21 +60,21 @@ const LPH3={
     p:{'01':'v bedarf bedarf:beurteilt','02':'v bedarf bedarf:angebot_am','03':'v machbarkeit gebaeudeklasse','04':'v bedarf bedarf:abgrenzung','05':'v bedarf bedarf:bewertung','06':'v bedarf bedarf:empfohlen'}},
   'L3.SSM.1':{w:[['schnittstellen','Matrix aufstellen'],['kickoff','Für das Kick-off vormerken']],
     p:{'01':'o schnittstellen schnittstellen:da','02':'o schnittstellen schnittstellen:da','03':'v schnittstellen schnittstellen:eindeutig','04':'v schnittstellen schnittstellen:liefert','05':'v schnittstellen schnittstellen:termine','06':'v schnittstellen schnittstellen:offen'}},
-  'L3.BTK.1':{w:[['fragen','Fragen an die Bauphysik'],['skizzen','Anschlüsse skizzieren'],['produkte','Materialien nachsehen']],
-    p:{'01':'s','02':'s produkte','03':'v fragen fragen:BPH','04':'s','05':'s skizzen','07':'v fragen fragen:BPH'}},
+  'L3.BTK.1':{w:[['fragen','Fragen an die Bauphysik'],['produkte','Materialien nachsehen']],
+    p:{'01':'s','02':'s produkte','03':'v fragen fragen:BPH','04':'s','05':'s','07':'v fragen fragen:BPH'}},
   'L3.PGF.1':{w:[['planliste','Teilstand eintragen'],['fragen','Fragen je Disziplin'],['formate','Austauschstandard nachsehen'],['ausgabe','Paket vorbereiten']],a:/planungsgrundlagen|M01\b/i,
     p:{'01':'v planliste planliste:Teilstand (vorläufig)','02':'s','03':'s','04':'s formate','05':'v ausgabe ausgabe:paket','06':'v fragen fragen:alle'}},
   'L3.A1.AUS':{w:[['ausgabe','Ausgabe zusammenstellen'],['schnittstellen','Matrix v0 beilegen'],['fragen','Fragenliste beilegen'],['terminplan','Liefertermine nachsehen']],a:/planungsgrundlagen|M01\b/i,
     p:{'01':'v ausgabe ausgabe:paket','02':'o ausgabe ausgabe:kopf','03':'v terminplan ausgabe:frist','04':'o ausgabe ausgabe:versand'}},
   'L3.A1.ABS':{w:[['gespraech','Kick-off führen'],['kickoff','Einladung und Protokoll'],['schnittstellen','Matrix abstimmen'],['fragen','Rückfragen beantworten'],['beitraege','Lieferumfang eintragen']],g:/kick-?off|M02\b/i,
     p:{'01':'v gespraech gespraech:geplant','02':'s','03':'v kickoff kickoff:lieferumfang','04':'v kickoff kickoff:kostenbeitrag','05':'v schnittstellen schnittstellen:eindeutig','06':'v fragen fragen:beantwortet','07':'v kickoff kickoff:rhythmus','08':'o gespraech gespraech'}},
-  'L3.GRU.1':{w:[['planliste','Grundrisse der Phase'],['skizzen','Auf dem Plan skizzieren'],['leitidee','Leitidee vor Augen']],
+  'L3.GRU.1':{w:[['planliste','Grundrisse der Phase'],['leitidee','Leitidee vor Augen']],
     p:{'01':'s','02':'s','03':'s','04':'s','05':'s','06':'s','07':'s','08':'o planliste planliste:index GR'}},
-  'L3.SCH.1':{w:[['planliste','Schnitte der Phase'],['skizzen','Auf dem Plan skizzieren'],['leitidee','Leitidee vor Augen']],
+  'L3.SCH.1':{w:[['planliste','Schnitte der Phase'],['leitidee','Leitidee vor Augen']],
     p:{'01':'s','02':'s','03':'s','04':'s','05':'s','06':'s','07':'o planliste planliste:index SC'}},
-  'L3.ANS.1':{w:[['planliste','Ansichten der Phase'],['skizzen','Auf dem Plan skizzieren'],['leitidee','Leitidee vor Augen']],
+  'L3.ANS.1':{w:[['planliste','Ansichten der Phase'],['leitidee','Leitidee vor Augen']],
     p:{'01':'v planliste planliste:zahl AN','02':'s','03':'s','04':'s','05':'s','06':'o planliste planliste:index AN'}},
-  'L3.LAG.1':{w:[['machbarkeit','Grundstück und Abstandsflächen'],['planliste','Lageplan der Phase'],['skizzen','Auf dem Plan skizzieren']],
+  'L3.LAG.1':{w:[['machbarkeit','Grundstück und Abstandsflächen'],['planliste','Lageplan der Phase']],
     p:{'01':'v machbarkeit grundstueck','02':'s','03':'v machbarkeit abstand','04':'s','05':'s','06':'s','07':'o planliste planliste:index LP'}},
   'L3.FLA.1':{w:[['kosten','BGF und BRI eintragen'],['machbarkeit','Flächen der Variante']],
     p:{'01':'s','02':'v kosten bezug:BGF BRI','03':'s','04':'s','05':'s','06':'s','07':'s'}},
@@ -87,19 +86,19 @@ const LPH3={
     p:{'01':'v ausgabe ausgabe:paket','02':'v ausgabe ausgabe:kopf','03':'s','04':'v ausgabe ausgabe:aenderungen','05':'v entscheidungen entscheidung:offen','06':'o terminplan ausgabe:terminplan','07':'v ausgabe ausgabe:freigabe','08':'v ausgabe ausgabe:frist','09':'o ausgabe ausgabe:versand'}},
   'L3.A2.ABS':{w:[['eingang','Rückmeldung eintragen'],['klaerung','Anmerkungen führen'],['gespraech','Besprechen und festhalten'],['entscheidungen','Entscheidungspunkte übergeben']],g:/arbeitsstand 0?1\b|rückmeldung/i,
     p:{'01':'v eingang eingang:AG','02':'s klaerung','03':'s klaerung','04':'v klaerung klaerung:zugewiesen','05':'v entscheidungen entscheidung:uebernommen','06':'v eingang'}},
-  'L3.KLA.1':{w:[['eingang','Beiträge eintragen und ansehen'],['beitraege','Wer hat geliefert'],['klaerung','Konflikte erfassen'],['skizzen','Auf dem Plan zeigen'],['gespraech','Koordinationsrunde führen']],g:/koordination.*\b0?1\b|koordinationsrunde|M03\b/i,
+  'L3.KLA.1':{w:[['eingang','Beiträge eintragen und ansehen'],['beitraege','Wer hat geliefert'],['klaerung','Konflikte erfassen'],['gespraech','Koordinationsrunde führen']],g:/koordination.*\b0?1\b|koordinationsrunde|M03\b/i,
     p:{'01':'o beitraege beitraege:01','02':'v eingang eingang:TWP','03':'v eingang eingang:HLS','04':'s eingang eingang:BPH','05':'s eingang eingang:BRS','06':'s klaerung','07':'v klaerung klaerung:vollstaendig','08':'v klaerung klaerung:ag','09':'o gespraech gespraech'}},
-  'L3.ENV.1':{w:[['entscheidungen','Punkte zusammenführen'],['vorlagen','Vorlage schreiben'],['kosten','Kosten je Option'],['skizzen','Skizze je Option'],['terminplan','Frist nachsehen']],
+  'L3.ENV.1':{w:[['entscheidungen','Punkte zusammenführen'],['vorlagen','Vorlage schreiben'],['kosten','Kosten je Option'],['terminplan','Frist nachsehen']],
     p:{'01':'v entscheidungen entscheidung:uebernommen','02':'v entscheidungen entscheidung:optionen','03':'v kosten entscheidung:kosten','04':'v entscheidungen entscheidung:folgen','05':'v entscheidungen entscheidung:empfehlung','06':'v entscheidungen entscheidung:bis'}},
   'L3.A3.AUS':{w:[['vorlagen','Vorlage prüfen'],['ausgabe','Bereitstellen'],['terminplan','Stand beilegen'],['gespraech','Besprechung vorbereiten']],a:/entscheidungsvorlage|M04\b/i,g:/entscheidungsbesprechung|M05\b/i,
     p:{'01':'s vorlagen','02':'s kosten','03':'o terminplan ausgabe:terminplan','04':'v ausgabe ausgabe:freigabe','05':'o vorlagen vorlagen:vorgelegt'}},
   'L3.A3.ABS':{w:[['gespraech','Besprechung führen'],['entscheidungen','Entscheidungen festhalten'],['ausgabe','Protokoll senden']],g:/entscheidungsbesprechung|M05\b/i,
     p:{'01':'o entscheidungen entscheidung:entschieden','02':'v entscheidungen entscheidung:annahme','03':'v entscheidungen','04':'v entscheidungen entscheidung:bestaetigt','05':'o gespraech gespraech'}},
-  'L3.GRU.2':{w:[['planliste','Grundrisse der Phase'],['klaerung','Punkte zeichnerisch lösen'],['eingang','Beiträge der Fachplaner'],['entscheidungen','Was entschieden ist'],['skizzen','Auf dem Plan skizzieren']],
+  'L3.GRU.2':{w:[['planliste','Grundrisse der Phase'],['klaerung','Punkte zeichnerisch lösen'],['eingang','Beiträge der Fachplaner'],['entscheidungen','Was entschieden ist']],
     p:{'01':'s klaerung','02':'s eingang eingang:TWP','03':'s eingang eingang:HLS','04':'s eingang eingang:BRS','05':'v entscheidungen entscheidung:entschieden','06':'v klaerung klaerung:geloest','07':'s','08':'v kosten bezug:BGF BRI','09':'o planliste planliste:index GR'}},
-  'L3.SCH.2':{w:[['planliste','Schnitte der Phase'],['eingang','Beiträge der Fachplaner'],['klaerung','Punkte zeichnerisch lösen'],['skizzen','Auf dem Plan skizzieren']],
+  'L3.SCH.2':{w:[['planliste','Schnitte der Phase'],['eingang','Beiträge der Fachplaner'],['klaerung','Punkte zeichnerisch lösen']],
     p:{'01':'s eingang eingang:TWP','02':'s eingang eingang:BPH','03':'s','04':'s','05':'o planliste planliste:index SC'}},
-  'L3.ANS.2':{w:[['planliste','Ansichten der Phase'],['klaerung','Anmerkungen nachsehen'],['skizzen','Auf dem Plan skizzieren'],['leitidee','Leitidee vor Augen']],
+  'L3.ANS.2':{w:[['planliste','Ansichten der Phase'],['klaerung','Anmerkungen nachsehen'],['leitidee','Leitidee vor Augen']],
     p:{'01':'s','02':'s klaerung','03':'s','04':'s','05':'o planliste planliste:index AN'}},
   'L3.BTK.2':{w:[['eingang','Bauteilkatalog ansehen'],['klaerung','Abweichungen führen'],['entscheidungen','Was entschieden ist']],
     p:{'01':'v klaerung klaerung:BPH','02':'s klaerung','03':'s','04':'s','05':'v entscheidungen entscheidung:entschieden','06':'v mappe mappe:offen','07':'s'}},
@@ -115,15 +114,15 @@ const LPH3={
     p:{'01':'v eingang eingang:AG','02':'s klaerung','03':'v klaerung klaerung:zugewiesen','04':'v planliste planliste:Stand 02','05':'v entscheidungen entscheidung:bestaetigt'}},
   'L3.QUA.1':{w:[['mappe','Pakete anlegen'],['produkte','Produkte vorschlagen'],['leitidee','Leitidee vor Augen'],['terminplan','Termin der Bemusterung']],
     p:{'01':'v vermerk vermerk:bemusterung','02':'s','03':'s','04':'s','05':'s','06':'v mappe mappe:positionen','07':'v mappe mappe:pakete','08':'o mappe mappe:codes','09':'s','10':'v terminplan termin:bemuster'}},
-  'L3.MAP.1':{w:[['mappe','Codes und Zonen'],['planliste','Übersichtspläne eintragen'],['skizzen','Flächen einzeichnen']],
+  'L3.MAP.1':{w:[['mappe','Codes und Zonen'],['planliste','Übersichtspläne eintragen']],
     p:{'01':'v mappe mappe:zonen','02':'s','03':'s','04':'v mappe mappe:offen','05':'s planliste'}},
-  'L3.BAD.1':PAKET('bäder','HLS','Badtypen skizzieren'),
-  'L3.TRE.1':PAKET('treppen','TWP','Treppe skizzieren'),
-  'L3.FAS.1':PAKET('fassade','BPH TWP','Fassadenschnitt skizzieren'),
-  'L3.LIC.1':PAKET('licht','ELT','Leuchten einzeichnen'),
-  'L3.BOD.1':PAKET('boden','HLS TWP','Belagsplan skizzieren'),
-  'L3.WEI.1':{w:PAKET('','','Auf dem Plan skizzieren').w,paket:'',
-    p:{'01':'v mappe mappe:da','02':'s skizzen','03':'v mappe mappe:varianten','04':'v mappe mappe:empfehlung','05':'s hersteller','06':'v mappe mappe:fotos','07':'v fragen fragen:beantwortet','08':'v mappe mappe:kosten','09':'v mappe mappe:vorgelegt'}},
+  'L3.BAD.1':PAKET('bäder','HLS'),
+  'L3.TRE.1':PAKET('treppen','TWP'),
+  'L3.FAS.1':PAKET('fassade','BPH TWP'),
+  'L3.LIC.1':PAKET('licht','ELT'),
+  'L3.BOD.1':PAKET('boden','HLS TWP'),
+  'L3.WEI.1':{w:PAKET('','').w,paket:'',
+    p:{'01':'v mappe mappe:da','02':'s','03':'v mappe mappe:varianten','04':'v mappe mappe:empfehlung','05':'s hersteller','06':'v mappe mappe:fotos','07':'v fragen fragen:beantwortet','08':'v mappe mappe:kosten','09':'v mappe mappe:vorgelegt'}},
   'L3.A5.AUS':{w:[['mappe','Mappen prüfen und zeigen'],['ausgabe','Unterlagen übergeben'],['terminplan','Stand beilegen'],['entscheidungen','Was zur Wahl steht']],a:/bemusterung|M06\b/i,
     p:{'01':'v mappe mappe:pakete','02':'s mappe','03':'o mappe mappe:codes','04':'v mappe mappe:kosten','05':'v ausgabe ausgabe:freigabe','06':'o terminplan ausgabe:terminplan','07':'o ausgabe ausgabe:versand'}},
   'L3.A5.ABS':{w:[['gespraech','Bemusterung führen'],['mappe','Auswahl festhalten'],['entscheidungen','Bestätigung nachhalten'],['kosten','In die Kosten übernehmen']],g:/bemusterung|M06\b/i,
@@ -138,7 +137,7 @@ const LPH3={
     p:{'01':'s kosten','02':'v ausgabe ausgabe:freigabe','03':'v kosten kosten:vergleich','04':'o terminplan ausgabe:terminplan','05':'o ausgabe ausgabe:versand','06':'o gespraech gespraech','07':'s gespraech'}},
   'L3.A6.ABS':{w:[['kosten','Korrekturen und Endstand'],['entscheidungen','Kostenentscheidung festhalten'],['eingang','Rückmeldung eintragen'],['controlling','Anrechenbare Kosten']],
     p:{'01':'v eingang eingang:AG','02':'v kosten kosten:staende','03':'s','04':'v entscheidungen entscheidung:kostenentscheidung','05':'o kosten kosten:abgegeben','06':'s controlling'}},
-  'L3.PLA.3':{w:[['planliste','Endstand eintragen'],['klaerung','Korrekturen nachsehen'],['mappe','Bestätigte Qualitäten'],['skizzen','Auf dem Plan skizzieren']],
+  'L3.PLA.3':{w:[['planliste','Endstand eintragen'],['klaerung','Korrekturen nachsehen'],['mappe','Bestätigte Qualitäten']],
     p:{'01':'s klaerung','02':'s eingang','03':'v mappe mappe:entschieden','04':'s','05':'v kosten bezug:BGF BRI','06':'o planliste planliste:Endstand LPH 3'}},
   'L3.OBJ.3':{w:[['eingang','Endbeiträge ansehen'],['mappe','Bestätigte Qualitäten'],['wissen','Stand nachlesen']],
     p:{'01':'s eingang','02':'v mappe mappe:entschieden','03':'s','04':'s','05':'s'}},
@@ -183,7 +182,7 @@ function braucht(codes){const aus=new Set(),listen=new Set();for(const c of code
 
 // ---------- Was in den Daten steht ----------
 /* d: {heute, listen:{art:[{id,nr,daten}]} (fehlt eine Liste, ist sie nicht angelegt), ausgaben, eingaenge, gespraeche, terminplan:[{id,phase,state,updated_at}],
-   kosten:{…}|null, produkte:Zahl, skizzen:Zahl, leitidee:{satz}, machbarkeit:{…}|null, desktop:{ordner:[Name],dateien}} */
+   kosten:{…}|null, produkte:Zahl, leitidee:{satz}, machbarkeit:{…}|null, desktop:{ordner:[Name],dateien}} */
 const zeilen=(d,art)=>liste(d?.listen?.[art]).map(z=>z.daten||{}),angelegt=(d,art)=>Array.isArray(d?.listen?.[art]);
 const WEG=new Set(['ersetzt','entfällt']),plaene=(d,art='')=>zeilen(d,'planliste').filter(p=>voll(p.titel||p.plannummer)&&!WEG.has(p.status)&&(!art||s(p.planart)===art));
 const block=(d,art,b)=>zeilen(d,art).filter(z=>z.block===b);
@@ -229,7 +228,6 @@ function stand(schluessel,d,k=null){
     case 'kosten':{if(d.kosten===undefined)return {text:'',art:''};if(!d.kosten)return fehlt();return satz([d.kosten.netto?euro(d.kosten.netto)+' netto':'noch ohne Beträge',d.kosten.prozent!==null&&d.kosten.prozent!==undefined&&d.kosten.prozent+' % geklärt'])}
     case 'mappe':{if(!d.listen)return {text:'',art:''};const l=k?mappenZu(k,d):mappen(d);if(!l.length)return fehlt();const p=l.flatMap(m=>punkteDer(d,m));return satz([l.length>1?l.length+' Mappen':'',wahr(p.length,'Position','Positionen'),p.length&&p.filter(x=>x.status==='entschieden').length+' entschieden'])}
     case 'produkte':return d.produkte===undefined?{text:'',art:''}:d.produkte?satz([d.produkte+' ausgewählt']):fehlt('noch keine ausgewählt');
-    case 'skizzen':{const n=d.skizzenZu?.[k?.id];return d.skizzen===undefined?{text:'',art:''}:n?satz([wahr(n,'Skizze','Skizzen')+' zu dieser Aufgabe']):d.skizzen?satz([wahr(d.skizzen,'Skizze','Skizzen')+' im Projekt']):fehlt('noch keine')}
     case 'leitidee':return d.leitidee===undefined?{text:'',art:''}:voll(d.leitidee?.satz)?satz(['«'+kurz(d.leitidee.satz,70)+'»']):fehlt('noch kein Leitsatz');
     case 'machbarkeit':return d.machbarkeit===undefined?{text:'',art:''}:d.machbarkeit?satz([kurz(d.machbarkeit.titel,50)]):fehlt('noch keine Studie');
     case 'desktop':return d.desktop===undefined?{text:'',art:''}:liste(d.desktop?.ordner).length?satz([wahr(d.desktop.ordner.length,'Ordner','Ordner'),d.desktop.dateien&&wahr(d.desktop.dateien,'Datei','Dateien')]):fehlt('noch keine Ordner');

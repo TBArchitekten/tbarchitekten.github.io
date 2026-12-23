@@ -17,6 +17,21 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-23 · Planner: Das Skizzenbuch ist kein Werkzeug der Karten · Claude
+- Qué cambió y por qué: Edgar Martínez, 23.12.2026, 19:54: «esto es un Skizzenbuch así que a mi parecer no debe de entrar como un Tool para los Aufgaben del Planner porque esto no sustituye los planos que hacemos … lo saquemos de ahí».
+  - Keine Karte nennt das Skizzenbuch mehr unter «Womit», und «Skizzieren» steht nicht mehr bei den Anhängen. Prüfpunkte, die es als Ort nannten, sind wieder einfach Arbeit der Person.
+  - Das Skizzenbuch nennt umgekehrt keine Aufgaben mehr; Skizzen gehören zum Projekt oder zu einer Person, nicht zu einer Karte.
+  - Geblieben ist der Rückweg: Entsteht eine Aufgabe aus einer Marke, zeigt ihre Karte den Ausschnitt und öffnet die Stelle.
+  - Die Anleitung zur LPH 3 ist aus derselben Zuordnung neu gebaut.
+- Archivos: `karten-werkzeuge.js`, `app/{karten-platz,task-detail,aufgabe-skizzen,work}.js`, `app/task-detail.css`, `skizzenbuch.{html,js,css}`, `skizzen-{tisch,laden}.js`, `planner-lph3-hilfe.html`; Tests `tests/office-karten-werkzeuge.test.mjs`, `tests/browser/office-karten-platz.chromium.mjs`; `docs/{PLANNER-KARTEN,SKIZZENBUCH,ESTADO,BITACORA}.md`, `docs/technik/SKIZZENBUCH.md`.
+- Base de datos: ninguna.
+- Deploy de funciones: ninguno.
+- Cómo verificarlo: Einheitentests; `office-karten-platz` (sechs Tests, zwei bewusst geändert). Neu hält ein Test fest, dass keine Karte das Skizzenbuch nennt.
+- Pendiente / limitaciones: ninguna.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-23 · Skizzenbuch: Die Leiste zeigt Linien statt Stifte; Regler am Rand, eigener Satz, Pipette · Claude
 - Qué cambió y por qué: Edgar Martínez, 23.12.2026, 19:20, mit einem Bild vom Telefon: «Cambia como se ven los “lápices“ … se ve demasía infantil», und die Frage, was Flow und Procreate haben, das hier noch fehlt.
   - **Die Leiste:** Ein Stift steht als die Linie da, die er zieht, in seiner Farbe und Stärke, von derselben Hand gemalt wie auf dem Blatt, mit der Zahl in Millimetern darunter. Keine gezeichneten Stifte mehr. Die Farben sind gedeckter.
