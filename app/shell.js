@@ -186,6 +186,12 @@ document.body.innerHTML = `
           <span><strong>Projektstart</strong><small>Die Bürovorlagen LPH 3 als Dokumente des Projekts: Klärungsliste, Entscheidungsliste und Entscheidungsvorlagen im Office bearbeiten und als Excel, Word oder PDF ausgeben. Dazu das Muster mit fünf Bürovorlagen für die LPH 3.</small></span>
           <span class="office-tools-arrow" aria-hidden="true">›</span>
         </button>
+        <!-- Handbuch (Gari, 23.12.2026: «hacer con todos los Anleitungen un “Buch“ de Office»); dieselben Anleitungen stehen in jedem Desktop im Ordner «Anleitungen». -->
+        <a class="office-tools-card" id="officeToolsHandbuch" href="../anleitung.html">
+          <span class="office-tools-symbol" aria-hidden="true">${NAV_ICONS.readings}</span>
+          <span><strong>Handbuch</strong><small>Alle Anleitungen des Office in einem Buch: nachschlagen, der Reihe nach lesen oder drucken. Sie liegen auch in jedem Desktop, im Ordner «Anleitungen».</small></span>
+          <span class="office-tools-arrow" aria-hidden="true">›</span>
+        </a>
         <button type="button" class="office-tools-card office-tools-projects" id="officeToolsManage" aria-label="Projekte verwalten">
           <span class="office-tools-symbol" aria-hidden="true">${NAV_ICONS.work}</span>
           <span><strong>Projekte verwalten</strong><small>Projekte anlegen, Mitglieder gemeinsam verwalten und Terminpläne verknüpfen.</small></span>

@@ -1,0 +1,30 @@
+/* Work → Desktop: Ordner für alle Projekte, Ordner «Anleitungen» (desktop-buero.js, 23.12.2026) */
+.app .work-files>.work-buero{align-self:start}
+.app .work-buero small{color:var(--m-ink-soft)}
+.wb-buch{margin:0 0 18px;font-size:14.5px;font-weight:600}.wb-buch a,.wb-gruppen .small a{color:var(--m-link);text-decoration:none}.wb-buch a:hover,.wb-gruppen .small a:hover{text-decoration:underline;text-underline-offset:3px}
+.wb-vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.wb-anleitungen{margin:4px 0 26px}
+.wb-suche{display:block;max-width:520px;margin:0 0 6px}
+.wb-suche input{width:100%;box-sizing:border-box;min-height:44px;padding:0 16px;font:inherit;font-size:16px;border:1px solid var(--m-border);border-radius:12px;background:var(--m-paper);color:var(--m-ink)}
+.wb-suche input:focus-visible{outline:2px solid var(--m-link);outline-offset:1px}
+.wb-gruppen section{margin:22px 0 0}
+.wb-gruppen h3{margin:0 0 4px;font-size:15px;font-weight:650;color:var(--m-ink)}
+.wb-gruppen ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));column-gap:26px}
+.wb-gruppen li{border-top:1px solid var(--m-border);min-width:0}
+.wb-gruppen a{display:block;padding:10px 0 11px;text-decoration:none;min-height:44px;box-sizing:border-box}
+.wb-gruppen a strong{display:block;font-size:14.5px;font-weight:600;color:var(--m-link);line-height:1.35}
+.wb-gruppen a small{display:block;margin-top:2px;font-size:12.5px;line-height:1.4;color:var(--m-ink-soft)}
+.wb-gruppen a:hover strong{text-decoration:underline;text-underline-offset:3px}
+.wb-eigene{margin:0 0 10px;font-size:15px;font-weight:650;color:var(--m-ink)}
+.wb-dialog{border:0;border-radius:18px;padding:0;width:min(440px,calc(100vw - 32px));color:var(--m-ink);background:var(--m-paper);box-shadow:0 20px 60px rgba(0,0,0,.2)}
+.wb-dialog::backdrop{background:rgba(20,22,26,.35)}
+.wb-dialog form{display:grid;gap:16px;padding:22px 24px}
+.wb-dialog h2{margin:0;font-size:20px;letter-spacing:-.02em}
+.wb-dialog label{display:grid;gap:6px;font-size:13px;color:var(--m-ink-soft)}
+.wb-dialog input[name=name]{font:inherit;font-size:16px;min-height:44px;padding:0 14px;border:1px solid var(--m-border);border-radius:12px;background:var(--m-paper);color:var(--m-ink)}
+.wb-dialog fieldset{border:0;margin:0;padding:0;display:grid;gap:10px}
+.wb-dialog legend{padding:0;margin:0 0 6px;font-size:13px;color:var(--m-ink-soft)}
+.wb-dialog .wb-wahl{display:flex;align-items:flex-start;gap:10px;font-size:15px;color:var(--m-ink);cursor:pointer;min-height:44px}
+.wb-dialog .wb-wahl input{margin:3px 0 0;width:18px;height:18px;accent-color:var(--m-blue);flex:none}
+.wb-dialog .wb-wahl small{display:block;font-size:12.5px;line-height:1.4;color:var(--m-ink-soft)}
+.wb-knoepfe{display:flex;justify-content:flex-end;gap:8px}
