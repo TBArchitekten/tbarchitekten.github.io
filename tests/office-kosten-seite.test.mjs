@@ -115,7 +115,7 @@ test('Menü und Seite heißen «Kosten»; die Tabelle wird direkt gelesen und ge
   assert.match(js,/sb\.from\('office_kosten_posten'\)\.select\('id,anbieter,bezeichnung,betrag,waehrung,rhythmus,naechste_zahlung,notiz,reihenfolge,aktiv,updated_at'\)\n\s+\.eq\('aktiv',true\)/);
   assert.match(js,/id==='neu'\?await sb\.from\('office_kosten_posten'\)\.insert\(werte\.zeile\)\n\s+:await sb\.from\('office_kosten_posten'\)\.update\(werte\.zeile\)\.eq\('id',id\);/);
   assert.doesNotMatch(js,/office_kosten_posten'\)\.delete/);
-  assert.match(index,/office-uebersicht\.js\?v=13/);
+  assert.match(index,/office-uebersicht\.js\?v=14/);
   assert.match(index,/office-verwaltung\.css\?v=4/);
 });
 

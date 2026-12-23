@@ -225,10 +225,14 @@ Der **Desktop** hält Ordner und Dateien des Projekts. Hinein kommen Dateien:
 
 Löschen kann eine Datei, wer sie hochgeladen hat. Was Pages zeigt und was im Austausch ausgegeben oder eingegangen ist, bleibt.
 
-Alle 5 Minuten liest das Office neue Dateien und legt eine **Lesefassung** an:
-- den Text jedes Dokuments;
-- Pläne, Fotos und Scans von der KI gelesen (Seitenangaben ungeprüft);
-- bei IFC einen Modellauszug mit Räumen, Flächen, Geschossen, Bauteilen und Materialien.
+### Wie Dateien gelesen werden
+
+Das Office liest jede neue Datei und legt eine **Lesefassung** an:
+- Ist es an einem Rechner offen, liest es dort nebenbei den ganzen Text aus der Datei, Seite für Seite, gleich wie groß sie ist, auch die Maße und Raumflächen eines Plans. Scans, Fotos und Zeichnungen sieht dazu die KI an.
+- Ist nach 10 Minuten kein Rechner dazugekommen, liest der Server, eine Datei alle 5 Minuten, mit der KI (Seitenangaben ungeprüft).
+- Bei IFC ist es ein Modellauszug mit Räumen, Flächen, Geschossen, Bauteilen und Materialien.
+
+Auf jeder Datei im Desktop steht, ob sie gelesen ist; «Lesen» liest sie sofort. Filme, CAD-Dateien und Archive werden nicht gelesen.
 
 Aus der Lesefassung lesen:
 - der Assistent (Suche im Volltext, mit Fundstelle);
@@ -341,7 +345,7 @@ Er schreibt von sich aus nur in den eigenen Kontaktzeiten.
   - Vergabe: LV mit Kostenkontrolle, Angebote, Termine, Vorschlag;
   - Produkte und Hersteller des Projekts; Mustermappe mit Kennwerten und dem Abgleich der Anforderungen je Variante; Pages;
   - Controlling nur mit Zugang: Honorar, Leistungsstand, Zahlungen.
-- Die Änderungen in Planner, Terminplan, Listen, Desktop, Kostenberechnung, Kostenvergleich, Vergabe und Produkten (Projekt-Ereignisse, 180 Tage).
+- Die Änderungen in Planner, Terminplan, Listen, Desktop, Kostenberechnung, Kostenvergleich, Vergabe und Produkten (Projekt-Ereignisse der letzten 180 Tage).
 - Die Hinweise von «Fristen prüfen».
 - Eigener Kalender und eigene Aufgaben.
 - Alle Anleitungen des Office.
@@ -391,7 +395,7 @@ In den Werkzeugen hilft jeweils eine eigene KI, die nur dort schreibt und nur na
 Zeiten in Winterzeit.
 
 **Im Office:**
-- **Lesefassung**, alle 5 Minuten: neue Dateien des Desktops.
+- **Lesefassung**: neue Dateien des Desktops, nebenbei an jedem Rechner mit offenem Office, sonst nach 10 Minuten auf dem Server.
 - **Wissenspflege**, jede Nacht 23 bis 6 Uhr: Desktop und Listen ins Wissen, Beiträge in die Seiten, Vorschläge in die Entscheidungsliste; samstags früh die Durchsicht aller Seiten.
 - **Akte-Pflege**, täglich 3:30: Vorschläge aus neuen Dokumenten.
 - **Projekt-Check**, jede Nacht und bei neuen Unterlagen: vergleicht Plan, Listen, Angaben und Kosten nach festen Regeln und beantwortet offene Fragen aus den Dokumenten, nur mit Zitat. Das Ergebnis steht unter «Braucht Sie».
@@ -399,7 +403,7 @@ Zeiten in Winterzeit.
 - **Fristen prüfen**, werktags 6:47.
 - **Assistent meldet sich**: alle 15 Minuten wird geprüft, ob es Änderungen, Fristen oder Anfragen gibt; er schreibt nur in den Kontaktzeiten.
 - **Mitteilungen**, jede Minute.
-- **Aufräumen**, täglich 4:17 bis 4:29: Fehlerprotokoll nach 30 Tagen, Projekt-Ereignisse nach 180 Tagen.
+- **Aufräumen**, täglich 4:17 bis 4:29: Fehlerprotokoll nach 30 Tagen. Projekt-Ereignisse bleiben, nach 180 Tagen ohne die Person.
 
 **Mit Claude** (geplante Aufgaben, Edgars Konto):
 - Montags 7:21: Projektübersicht der Woche an Edgar.

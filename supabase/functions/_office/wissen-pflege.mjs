@@ -79,6 +79,7 @@ export function dateiText(segmente = [], n = GRENZEN.zeichenDatei) {
   }
   const x = String(segmente[0]?.extractor || '');
   if (x.startsWith('openai-lesefassung')) art = 'lesefassung';
+  else if (x.startsWith('browser-')) art = 'browser';
   else if (x.startsWith('ifc-auszug')) art = 'ifc';
   const voll = teile.join('\n\n');
   return { text: voll.slice(0, n), gekuerzt: voll.length > n, zeichen: voll.length, art };
@@ -386,7 +387,8 @@ async function einheitDatei(e, c) {
     .eq('file_id', d.file_id).eq('source_version', d.fassung).order('segment_no', { ascending: true }).limit(400), 'segmente') || [];
   const t = dateiText(seg);
   if (t.text.trim().length < 40) { muss(await quelle('ohne_wissen', null, 'keine lesbare Fassung'), 'quelle'); zaehle(zahlen, 'ohne_wissen'); return 0; }
-  const art = t.art === 'lesefassung' ? 'Lesefassung der KI (Pläne, Fotos, Scans; Seitenangaben ungeprüft)' : t.art === 'ifc' ? 'Modellauszug des IFC' : 'Text des Dokuments';
+  const art = t.art === 'lesefassung' ? 'Lesefassung der KI (Pläne, Fotos, Scans; Seitenangaben ungeprüft)' : t.art === 'ifc' ? 'Modellauszug des IFC'
+    : t.art === 'browser' ? 'Text des Dokuments, mit seinen Seiten (was unter «Dargestellt» steht, hat die KI beschrieben)' : 'Text des Dokuments';
   const r = await c.rufe({ aufgabe: 'datei', projekt: p.id, anweisung: anweisungDatei(regeln), schema: SCHEMA_DATEI, aufwand: 'low',
     eingabe: 'Projekt: ' + p.number + ' ' + p.name + '\nHeute: ' + deDatum(tagBerlin(jetzt)) + '\nDatei: ' + d.name +
       (d.ordner ? '\nOrdner: ' + d.ordner : '') + '\nArt der Fassung: ' + art + (t.gekuerzt ? '\nHinweis: nur die ersten ' + GRENZEN.zeichenDatei + ' von ' + t.zeichen + ' Zeichen' : '') +

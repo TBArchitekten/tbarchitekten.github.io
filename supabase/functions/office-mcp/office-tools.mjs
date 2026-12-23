@@ -218,6 +218,9 @@ export function createOfficeTools({sb,userId,now=()=>new Date(),uuid=()=>crypto.
         let seite=0;
         const t=rows.map(r=>{const n=Number(r.locator?.page)||0;const kopf=r.segment_kind==='page_text'&&n&&n!==seite?'## Seite '+n+'\n':'';if(n)seite=n;return kopf+String(r.content||'')}).join('\n\n');
         const art=String(rows[0].extractor||'');
+        // Vom Browser gelesen (datei-lesen.js, 23.12.2026): der Text der Datei selbst, vollständig und mit ihren Seiten.
+        if(art.startsWith('browser-')){const ki=rows.some(r=>r.locator?.reading==='model'||String(r.content||'').includes('Dargestellt (von der KI beschrieben): '));
+          return {text:t,browser:true,note:ki?'Text der Datei, Seitenangaben stimmen. Seiten ohne eigenen Text und was unter «Dargestellt» steht, hat die KI gelesen.':undefined}}
         return {text:t,note:art.startsWith('openai-lesefassung')?'Lesefassung: von der KI gelesen (Text wörtlich, Pläne und Fotos beschrieben); Seitenangaben ungeprüft.'
           :art.startsWith('ifc-auszug')?'Modellauszug aus dem IFC (beim Hochladen gelesen; ohne Geometrie).':undefined};
       }
@@ -230,17 +233,21 @@ export function createOfficeTools({sb,userId,now=()=>new Date(),uuid=()=>crypto.
       if(!g)throw new ToolError(ext==='ifc'?'Für dieses Modell gibt es noch keinen Modellauszug (er entsteht beim Hochladen im Office).':'Die Datei ist zu groß zum direkten Lesen (über 40 MB), und eine Lesefassung gibt es noch nicht.');
       ({text,note}=g);
     }else{
+      const klartext=TEXT_TYPES.test(mime)||TEXT_NAMES.test(name),da=klartext?null:await gespeichert();
+      if(da?.browser)({text,note}=da);
+      else{
       const dl=await sb.storage.from(BUCKET).download(f.storage_path);
       if(dl.error||!dl.data)throw new Error('download: '+(dl.error?.message||'empty'));
       const bytes=new Uint8Array(await dl.data.arrayBuffer());
       let seiten=0;
-      if(TEXT_TYPES.test(mime)||TEXT_NAMES.test(name))text=new TextDecoder('utf-8',{fatal:false}).decode(bytes);
+      if(klartext)text=new TextDecoder('utf-8',{fatal:false}).decode(bytes);
       else if(extractText){
         const r=await extractText(bytes,mime,name);
         text=r?.text||'';note=r?.note;seiten=Number(r?.pages)||0;
       }
       // Kein Text (Bild, Scan) oder nur Planköpfe (unter ~400 Zeichen je Seite): die Lesefassung sagt mehr.
-      if(!text||(seiten&&text.length<400*seiten)){const g=await gespeichert();if(g&&g.text.length>text.length)({text,note}=g)}
+      if(!text||(seiten&&text.length<400*seiten)){const g=da||await gespeichert();if(g&&g.text.length>text.length)({text,note}=g)}
+      }
     }
     if(!text&&!note)note='Aus diesem Dateityp kann der Connector keinen Text lesen ('+(mime||name.split('.').pop()||'unbekannt')+'); eine Lesefassung gibt es noch nicht.';
     const start=Math.max(0,Number(offset)||0),cap=Math.min(Math.max(Number(max_chars)||30000,1000),60000);

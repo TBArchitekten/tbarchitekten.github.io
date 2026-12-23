@@ -317,6 +317,27 @@ test('Work: Ein Ordner in den Desktop gezogen bringt seine Unterordner mit; noch
   }finally{await page.close();fs.rmSync(W,{recursive:true,force:true})}
 });
 
+// Dateien lesen (23.12.2026): Auf jeder Datei steht, ob das Office ihren Text kennt; was es noch nicht kennt, liest ein Klick sofort.
+test('Work: «Gelesen», «Wird noch gelesen» oder warum nicht; «Lesen» nur, wo es etwas zu lesen gibt',async()=>{
+  const page=await browser.newPage({viewport:{width:1400,height:1000}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase/,r=>r.fulfill({contentType:'text/javascript',body:fake}));await page.route(/supabase\.co|fonts\.(googleapis|gstatic)/,r=>r.abort());
+  const me='11111111-1111-4111-8111-111111111111',P='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  await page.addInitScript(([me,P])=>{const datei=(id,name,index_status)=>({id,project_id:P,user_id:me,folder_id:null,name,size_bytes:4000,mime_type:'application/pdf',source_kind:'document',index_status,storage_path:me+'/'+P+'/root/'+id,created_at:'2026-12-22T08:00:00Z',metadata:{}});
+    window.__fakeGenau=['minds_work_files'];window.__fakeRows={office_project_members:[{id:'m1',project_id:P,user_id:me}],minds_work_folders:[],office_datei_lesungen:[{file_id:'d3',versuche:99,fehler:'Mit Kennwort geschützt'},{file_id:'d2',versuche:1,fehler:null}],
+      minds_work_files:[datei('d1','Grundriss.pdf','indexed'),datei('d2','Jour fixe.txt','stored'),datei('d3','Vertrag.pdf','waiting_parser'),datei('d4','Flug.mp4','waiting_parser')]};
+    window.__fakeDatei=p=>p.endsWith('/d2')?new Blob(['Die Fassade wird aus Holz.']):null;window.__fakeRpc={office_datei_lesen_beginnen:async()=>({data:1,error:null}),office_datei_lesen_ablegen:async()=>({data:{status:'completed'},error:null})}},[me,P]);
+  try{
+    await page.goto(`http://localhost:${server.address().port}/app/#section=work&project=${P}`);await page.waitForFunction(()=>window.MINDS_WORK?.open);await page.waitForTimeout(1200);await page.evaluate(()=>window.MINDS_WORK.open(null,'desktop'));await page.locator('[data-work-file="d4"]').waitFor();
+    const stand=()=>page.evaluate(()=>[...document.querySelectorAll('[data-work-file]')].map(b=>[b.dataset.workFile,b.querySelector('[data-gelesen]').textContent]));
+    assert.deepEqual(await stand(),[['d1','Gelesen'],['d2','Wird noch gelesen'],['d3','Mit Kennwort geschützt'],['d4','Film, wird nicht gelesen']]);
+    assert.deepEqual(await page.locator('.office-desktop-actions button',{hasText:/^Lesen$/}).evaluateAll(l=>l.map(b=>b.getAttribute('aria-label'))),['Lesen · Jour fixe.txt','Lesen · Vertrag.pdf']);
+    if(process.env.FOTOS)await page.screenshot({path:path.join(process.env.FOTOS,'desktop-gelesen.png')});
+    await page.locator('[aria-label="Lesen · Jour fixe.txt"]').click({force:true});await page.locator('#workStatus',{hasText:'Gelesen: Jour fixe.txt'}).waitFor();assert.deepEqual((await stand())[1],['d2','Gelesen']);
+    const a=await page.evaluate(()=>window.__rpcArgs.filter(x=>/^office_datei_lesen/.test(x.name)));assert.deepEqual(a.map(x=>x.name),['office_datei_lesen_beginnen','office_datei_lesen_ablegen']);assert.equal(a[0].args.p_nochmal,true);assert.equal(a[1].args.p.segmente[0].content,'Die Fassade wird aus Holz.');
+    assert.deepEqual(errors,[]);
+  }finally{await page.close()}
+});
+
 // Löschen im Desktop: zuerst der Eintrag, dann die Datei (Durchsicht, 23.12.2026). Vorher war die Datei schon weg, wenn die Datenbank Nein
 // sagte, und Pages zeigte einen Plan, der sich nicht mehr öffnen ließ; bei «Duplikate» traf es alle auf einmal.
 test('Work: Was Pages zeigt, bleibt beim Löschen ganz; Kopien an ihrem Ort sind keine Duplikate',async()=>{

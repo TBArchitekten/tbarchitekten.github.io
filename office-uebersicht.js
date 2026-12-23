@@ -166,7 +166,8 @@ const FUNKTIONEN={
   'romy:memory_flush':'Assistent · Gedächtnis sichern','romy:routine':'Assistent · Routinen','romy:akte_pflege':'Assistent · Akte-Pflege',
   'romy:isabella_embedding':'Assistent · Gedächtnis','romy:isabella_background':'Assistent · im Hintergrund',
   'romy:work_file_read':'Assistent · Dateien lesen','office:wissen_pflege':'Wissenspflege (Projektwissen)','office:projekt_check':'Projekt-Check',
-  'office:machbarkeit':'Machbarkeit','office:besprechung':'Gespräche'
+  'office:machbarkeit':'Machbarkeit','office:besprechung':'Gespräche','office:datei_lesen':'Dateien lesen',
+  'romy:work_source_reading':'Dateien lesen (Server)','romy:work_source_extraction':'Aussagen aus Dateien'
 };
 function funktionName(schluessel){
   if(FUNKTIONEN[schluessel])return FUNKTIONEN[schluessel];

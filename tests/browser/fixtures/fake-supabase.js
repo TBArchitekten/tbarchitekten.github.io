@@ -42,7 +42,7 @@
     from:(t)=>builder(t),
     rpc:async(name,args)=>{window.__calls.push('rpc:'+name);window.__rpcArgs.push({name,args:args===undefined?null:JSON.parse(JSON.stringify(args))});
       const f=window.__fakeRpc&&window.__fakeRpc[name];return typeof f==='function'?await f(args):{data:null,error:null}},
-    storage:{from:()=>({upload:async()=>{await pause('storage',[]);return {error:null}},createSignedUrl:async()=>({data:{signedUrl:'about:blank'},error:null}),remove:async p=>{(window.__entfernt=window.__entfernt||[]).push(...p);return {data:[],error:null}},download:async()=>({data:null,error:null})})},
+    storage:{from:()=>({upload:async()=>{await pause('storage',[]);return {error:null}},createSignedUrl:async()=>({data:{signedUrl:'about:blank'},error:null}),remove:async p=>{(window.__entfernt=window.__entfernt||[]).push(...p);return {data:[],error:null}},download:async p=>({data:window.__fakeDatei?.(p)||null,error:null})})},
     functions:{invoke:async()=>({data:null,error:null})},
     channel:()=>({on(){return this},subscribe(){return this}}),removeChannel(){}
   };
