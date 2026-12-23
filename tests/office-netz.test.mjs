@@ -57,6 +57,11 @@ test('akt: eine Handlung genau einmal, auch wenn ihre Antwort verloren geht',asy
   for(const [plan,rufe] of [[[],1],[['weg'],2],[['stumm'],1],[['weg','stumm'],2],[['weg','weg'],3]]){const x=await lauf(plan);assert.equal(x.getan,1,plan.join());assert.equal(x.r.error??null,null,plan.join());assert.equal(x.rufe,rufe,plan.join())}
   assert.ok((await lauf(['weg','weg','weg'])).r.error,'ganz ohne Netz: ein Fehler, keine Behauptung');assert.equal((await lauf([],{verboten:true})).r.error.code,'P0001','eine Absage bleibt eine Absage');
 });
+test('alle: mehr als tausend Zeilen kommen in Scheiben, vollständig und in ihrer Reihenfolge',async()=>{
+  const db=n=>{const rufe=[];return {rufe,frage:()=>({range:async(a,b)=>{rufe.push([a,b]);return {data:Array.from({length:n},(_,i)=>i).slice(a,Math.min(b,a+999)+1),error:null}}})}};
+  for(const [n,rufe] of [[0,1],[107,1],[1000,2],[2345,3]]){const d=db(n),r=await N.alle(d.frage);assert.equal(r.data.length,n);assert.deepEqual(r.data.slice(-1),n?[n-1]:[]);assert.equal(d.rufe.length,rufe,n+' Zeilen')}
+  assert.deepEqual(await N.alle(()=>({range:async()=>({data:null,error:{message:'nein'}})})),{data:null,error:{message:'nein'}});
+});
 test('Kennungen: Neue Zeilen tragen ihre schon in der Seite; eine eigene bleibt',()=>{
   const ein=[],c=N.kennungen({from:t=>({t,insert(w){ein.push([t,w]);return this}})});c.from('minds_work_files').insert({name:'a'});c.from('minds_work_files').insert([{name:'b',id:A},{name:'c',id:null}]);c.from('office_project_members').insert({user_id:'u'});
   assert.match(ein[0][1].id,/^[0-9a-f-]{36}$/);assert.equal(ein[1][1][0].id,A);assert.match(ein[1][1][1].id,/^[0-9a-f-]{36}$/);assert.deepEqual(ein[2][1],{user_id:'u'});assert.doesNotThrow(()=>N.kennungen({}));

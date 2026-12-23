@@ -267,7 +267,7 @@ async function eintragenJetzt(){
     e.antwort={...t,eigen:!!e.antwort.eigen};e.inhalt={...e.inhalt,alles:x.alles,plaene:x.plaene.map(({klein,liest,ecke,...q})=>({...q,vorher:q.vorher?{index:q.vorher.index,eingegangen:q.vorher.eingegangen,datei_id:q.vorher.datei_id,seite:q.vorher.seite}:null,grund:(({stand,titel,auf,gueltig,neu})=>stand?{stand,titel,auf,gueltig,neu}:null)(E.grundlageVon(q,x.unsere))}))};
     const w=zuSpeichern(),{fehlte,...opt}=w.optionen;muss(await sb.from('office_eingaenge').update({...w,optionen:opt}).eq('id',e.id).select('id'));dirty=false;
     if(e.optionen.ordner){const oben=x.fach?await D.ordner(sb,PROJEKT,[...(await D.hatOrdner(sb,PROJEKT,'06 Fachplanung')?['06 Fachplanung']:['Eingang']),E.NAME[e.disziplin]]):await D.hatOrdner(sb,PROJEKT,'09 Schriftverkehr')?await D.ordner(sb,PROJEKT,['09 Schriftverkehr']):null;await D.benennen(sb,e.optionen.ordner,(e.datum+' '+(x.fach?E.STAND[x.stand]||'Eingang':x.titel)).slice(0,90),oben)}
-    gerufen=true;muss(await N.akt(()=>sb.rpc('office_eingang_eintragen',{p_eingang:z.id,p}),steht));await fertig();
+    gerufen=true;muss(await N.akt(()=>sb.rpc('office_eingang_eintragen',{p_eingang:z.id,p}),steht));void D.reste(sb,PROJEKT,{eingang:z.id},dateienVon(z)).catch(()=>{});await fertig();
   }catch(q){
     console.error('Eintragen',q);if(await steht().catch(()=>false))return fertig().catch(()=>melde('Eingetragen. Bitte die Seite neu laden.',{bleibt:true}));
     if(gerufen&&N.riss({error:q}))return melde('Keine Verbindung. Ob der Eingang schon eingetragen ist, zeigt die Seite, sobald sie wieder lädt. Bitte erst neu laden, dann weiter.',{schlecht:true,bleibt:true});

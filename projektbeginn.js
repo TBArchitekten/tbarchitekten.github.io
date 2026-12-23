@@ -340,6 +340,8 @@ async function einrichten(){
     root.innerHTML='<div class="pb-wrap"><div class="pa-ergebnis" data-ergebnis></div></div>';await einrichten()};
   window.scrollTo(0,0);
 }
-window.TBA_OFFICE_TOOL=Object.freeze({kind:'projektbeginn',revision:()=>0,pending:()=>warten.size>0,flush:async()=>{const k=[...warten.keys()];for(const x of k){clearTimeout(warten.get(x));await schreibe(x)}}});
+// Wer schließt, während das Projekt eingerichtet wird, ließe es halb fertig stehen: Dann fragt der Browser nach.
+addEventListener('beforeunload',e=>{if(laeuft){e.preventDefault();e.returnValue=''}});
+window.TBA_OFFICE_TOOL=Object.freeze({kind:'projektbeginn',arbeitet:()=>laeuft,revision:()=>0,pending:()=>warten.size>0,flush:async()=>{const k=[...warten.keys()];for(const x of k){clearTimeout(warten.get(x));await schreibe(x)}}});
 void start();
 })();

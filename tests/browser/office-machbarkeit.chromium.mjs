@@ -254,6 +254,17 @@ test('Ohne Unterlagen nach der Umgebung; scheitert das Lesen, kommt trotzdem ein
     await b.los(ADRESSE,BPLAN);const lauf=await b.fertig();assert.match(lauf,/2 Baufenster, 1:500/);assert.match(lauf,/Bei OpenAI ist das Guthaben aufgebraucht/);const st=await b.stand();assert.ok(st.ergebnis.vorschlaege.length>=2);await b.reiter('recht');assert.match(await b.page.locator('.mb-ansehen').innerText(),/Im Bebauungsplan nicht gefunden; angenommen wie die höheren Nachbarn/);assert.deepEqual(b.fehler,[]);
   }finally{await b.ctx.close()}
 });
+test('Anhalten, schließen oder keine KI: Eine Unterlage gilt erst als gelesen, wenn sie es ist; «Lesen» macht weiter, und verloren ist nichts',async()=>{
+  const t=await seite({fn:'async b=>{while(window.__halte)await new Promise(ok=>setTimeout(ok,50));if(window.__ohneKi)return {data:null,error:{message:"x",context:{json:async()=>({error:"ai_quota_exhausted"})}}};return ('+LESER+')(b)}'}),{page}=t,fragt=()=>page.evaluate(()=>{const e=new Event('beforeunload',{cancelable:true});dispatchEvent(e);return e.defaultPrevented}),karte=()=>page.locator('.mb-karte',{hasText:'Bebauungsplan Lindenweg.pdf'}).first().innerText();
+  try{
+    await page.evaluate(()=>{window.__halte=true});await t.los(ADRESSE,BPLAN);await page.waitForFunction(()=>(window.__fragen||[]).length||/Planzeichnung wird gelesen/.test(document.querySelector('[data-lauf]')?.innerText||''),null,{timeout:60000});assert.equal(await fragt(),true,'der Browser fragt, bevor er schließt');assert.equal(await page.evaluate(()=>window.TBA_OFFICE_TOOL.arbeitet()),true);
+    await page.click('[data-halt]');await page.evaluate(()=>{window.__halte=false});await page.waitForFunction(()=>!window.TBA_OFFICE_TOOL.arbeitet());await t.reiter('grund');assert.match(await karte(),/Bebauungsplan Lindenweg\.pdf\s*noch nicht gelesen\s*Lesen/);assert.equal(await fragt(),false);
+    // Die KI antwortet nicht: Auch dann steht nicht «keine Festsetzungen» da.
+    await page.evaluate(()=>{window.__ohneKi=true;window.__fertig=''});await page.click('[data-lies]');await t.fertig();await t.reiter('grund');assert.match(await karte(),/noch nicht gelesen\s*Noch einmal lesen/);
+    await page.evaluate(()=>{window.__ohneKi=false;window.__fertig=''});await page.waitForFunction(()=>!document.querySelector('[data-lauf]:not([hidden])'));await page.click('[data-lies]');await t.fertig();await t.reiter('grund');assert.match(await karte(),/Planzeichnung Seite 1, 1\d Festsetzungen/);const st=await t.stand();assert.equal(st.unterlagen[0].offen,undefined);assert.equal(st.festsetzungen.filter(f=>f.von==='ki').length,14);assert.deepEqual(t.fehler,[]);
+  }finally{await t.ctx.close()}
+});
+
 test('Kein Kataster, keine Adresse: das Office sagt es und lässt zeichnen',async()=>{
   const {ctx,page,fehler,...t}=await seite({dienste:{weg:/v_al_flurstueck|v_al_gebaeude|v_al_tatsaechliche|3d_gebaeude|3d_gelaende/}});
   try{

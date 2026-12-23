@@ -63,7 +63,7 @@ async function laden(){
     sb.from('isabella_tasks').select('id,title,checklist,completed_at,metadata').eq('project_id',PROJEKT).is('archived_at',null).like('metadata->office_planner->>task_code','%.AUS').limit(60),
     sb.from('office_pages_seiten').select('project_id,titel,bereiche').eq('project_id',PROJEKT).maybeSingle(),ein.laden(),be.laden()]);
   ausgaben=muss(au)||[];docs=Object.fromEntries((muss(dk)||[]).map(d=>[d.art,d]));angaben=Object.fromEntries((an.data||[]).map(x=>[x.schluessel,x]));plaene=tp.data||[];karten=ta.data||[];pages={seite:se.data||null,plaene:[]};
-  const ids=Object.values(docs).filter(d=>['ausgaben','planliste','verteiler','fachplanerbedarf','entscheidungsliste','eingang','fragenliste','klaerungsliste'].includes(d.art)).map(d=>d.id),zl=ids.length?muss(await sb.from('office_projektdokument_zeilen').select('id,nr,dokument_id,daten').in('dokument_id',ids).order('nr').limit(3000))||[]:[];
+  const ids=Object.values(docs).filter(d=>['ausgaben','planliste','verteiler','fachplanerbedarf','entscheidungsliste','eingang','fragenliste','klaerungsliste'].includes(d.art)).map(d=>d.id),zl=ids.length?muss(await N.alle(()=>sb.from('office_projektdokument_zeilen').select('id,nr,dokument_id,daten').in('dokument_id',ids).order('nr').order('id')))||[]:[];
   listen={};for(const [art,d] of Object.entries(docs))listen[art]=zl.filter(z=>z.dokument_id===d.id);
   // Meilensteine des Terminplans und Planschlüssel wie in den Listen (projektdokumente.js)
   const ms=[],codes={};for(const p of [...plaene].sort((x,y)=>Number(y.phase==='LPH3')-Number(x.phase==='LPH3')))for(const t of p.state?.tasks||[]){if(t?.type!=='milestone'||!/^\d{4}-\d{2}-\d{2}/.test(s(t.start)))continue;const d=t.start.slice(0,10),m=/^(M\d{2}[A-Z]?)(?![A-Za-z0-9])/.exec(s(t.name).trim());if(m&&!(m[1] in codes))codes[m[1]]=d;ms.push({id:s(t.id),name:s(t.name),datum:d,phase:s(p.phase),ist:s(t.actualEnd).slice(0,10),abgeschlossen:t.status==='Abgeschlossen'})}
@@ -386,7 +386,9 @@ async function ausgebenJetzt(x,datum){
     // Festgehalten wird, was gerechnet ist: Nummer, Titel, Index und Vermerk stehen danach in der Ausgabe selbst. Es geht erst mit dem Aufruf
     // hinaus: Reißt die Verbindung vorher ab, ist der Entwurf noch der Entwurf.
     const fest={titel:a.titel,empfaenger:a.empfaenger,nachricht:a.nachricht,optionen:(({fehlte,...o})=>o)(a.optionen),inhalt:{plaene:x.plaene.map(({klein,vorher,liest,ohneVergleich,vergleich,kopf,eigen,...q})=>({...q,vorher:vorher?{index:vorher.index,datum:vorher.datum,datei_id:vorher.datei_id}:null})),unterlagen:[...(pl?[pl]:[]),...a.inhalt.unterlagen],fehlt:x.fehlt}};
-    dirty=false;gerufen=true;muss(await N.akt(()=>sb.rpc('office_ausgabe_ausgeben',{p_ausgabe:z.id,p:{...p,fest}}),draussen));await fertig();
+    dirty=false;gerufen=true;muss(await N.akt(()=>sb.rpc('office_ausgabe_ausgeben',{p_ausgabe:z.id,p:{...p,fest}}),draussen));
+    // Was nach einem Abriss zweimal im Ordner liegt, liegt danach einmal darin.
+    void D.reste(sb,PROJEKT,{ausgabe:z.id},[...fest.inhalt.plaene.flatMap(q=>[q,...(q.austausch||[])]),...fest.inhalt.unterlagen]).catch(()=>{});await fertig();
   }catch(e){
     console.error('Ausgeben',e);if(await draussen().catch(()=>false))return fertig().catch(()=>fehler('Ausgegeben. Bitte die Seite neu laden.'));
     if(gerufen&&N.riss({error:e})){melde('Keine Verbindung. Ob die Ausgabe schon eingetragen ist, zeigt die Seite, sobald sie wieder lädt. Bitte erst neu laden, dann weiter.',{schlecht:true,bleibt:true});return 'unklar'}
@@ -468,7 +470,7 @@ async function raeumeWeg(z){
 async function listeDazu(art){
   if(!await insTeam())return false;
   const z=a;await laeufe.tun(z,()=>a===z,async()=>{
-  const zl=muss(await sb.from('office_projektdokument_zeilen').select('id,nr,daten').eq('dokument_id',docs[art].id).order('nr').limit(2000))||[],n=projekt.number+' · '+projekt.name,b=X.xlsx({...X.listenBlatt(K,art,zl,{projekt:n,ausgaben:listen.ausgaben||[]}),kopfzeile:'Titus Bernhard Architekten',stand:tag(heute())}),name=K.DOKUMENTE[art].kurz+' '+projekt.number+' '+heute()+'.xlsx';
+  const zl=muss(await N.alle(()=>sb.from('office_projektdokument_zeilen').select('id,nr,daten').eq('dokument_id',docs[art].id).order('nr').order('id')))||[],n=projekt.number+' · '+projekt.name,b=X.xlsx({...X.listenBlatt(K,art,zl,{projekt:n,ausgaben:listen.ausgaben||[]}),kopfzeile:'Titus Bernhard Architekten',stand:tag(heute())}),name=K.DOKUMENTE[art].kurz+' '+projekt.number+' '+heute()+'.xlsx';
   const d=await D.ablegen({sb,ich,projekt:PROJEKT,ordnerId:await ordnerDerAusgabe(z),blob:new Blob([b],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),name,meta:{ausgabe:z.id}});z.inhalt.unterlagen.push({id:neueId(),name,titel:K.DOKUMENTE[art].titel,datei_id:d.id,pfad:d.pfad,liste:art,stand:heute()});angekommen(z);
   });
 }

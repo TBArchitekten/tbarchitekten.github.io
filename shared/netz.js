@@ -107,7 +107,12 @@ async function akt(rufe,fertig,{pausen=[600,1800],warte=pause}={}){
   for(const p of pausen){if(!riss(r))break;await warte(p);if(await schon())return {data:null,error:null,nachgesehen:true};r=await rufe()}
   return r?.error&&await schon()?{data:null,error:null,nachgesehen:true}:r;
 }
-const api={mach,art,kennungen,MIT_KENNUNG,akt,riss,neueId,pause};
+/* Die Datenbank gibt höchstens 1.000 Zeilen auf einmal und sagt nicht, dass etwas fehlt. alle(frage) holt sie in Scheiben; frage() baut die
+   Abfrage jedes Mal neu, mit einer festen Reihenfolge. */
+async function alle(frage,{je=1000,hoechstens=20000}={}){
+  const data=[];for(let i=0;i<hoechstens;i+=je){const r=await frage().range(i,i+je-1);if(r.error)return r;data.push(...(r.data||[]));if((r.data||[]).length<je)break}return {data,error:null};
+}
+const api={mach,art,kennungen,MIT_KENNUNG,akt,riss,neueId,pause,alle};
 if(root.fetch)api.fetch=mach((...x)=>root.fetch(...x));
 root.TBA_NETZ=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
