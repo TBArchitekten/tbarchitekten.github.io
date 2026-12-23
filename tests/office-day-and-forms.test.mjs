@@ -25,7 +25,7 @@ test('Connector list_tasks with day behaves the same', async()=>{
 test('Office: no Kategorie in the task editor, the Termin forms, Heute or the menu; new items are "Arbeit"', ()=>{
   const detail=read('app/task-detail.js'),app=read('app/app.js'),shell=read('app/shell.js'),ahora=read('app/ahora.js'),sync=read('app/sync.js');
   assert.match(detail,/const HIDE_CATEGORY=!!window\.TBA_OFFICE_CONFIG;/);
-  assert.match(detail,/\(HIDE_CATEGORY\?'':'<label>Kategorie<select id="taskDetailCategory">'/);
+  assert.match(detail,/kategorie:HIDE_CATEGORY\?'':'<label>Kategorie<select id="taskDetailCategory">'/);
   assert.match(detail,/const categoryKey=opts\.categoryKey\|\|\(HIDE_CATEGORY\?'arbeit':null\);/);
   assert.match(detail,/category_id:categoryField\?\(categoryField\.value\|\|null\):\(ctx\.categoryId\|\|null\)/);
   assert.match(app,/\$\{OFFICE\?'':`<label>Kategorie<select id="editCategory">/);

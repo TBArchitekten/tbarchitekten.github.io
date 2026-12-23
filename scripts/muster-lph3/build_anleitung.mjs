@@ -20,6 +20,9 @@ export const ZIEL='planner-lph3-hilfe.html';
 export const CODES_ZIEL='shared/codes-lph3.js';
 // Kürzel der Listen (Disziplinen, Zuständigkeit, Planarten) stehen in projektdokumente-kern.js: von dort gelesen, nicht kopiert.
 const KERN=createRequire(import.meta.url)(path.join(REPO,'projektdokumente-kern.js'));
+// Womit eine Aufgabe erledigt wird und wer jeden Prüfpunkt trägt: aus derselben Zuordnung wie die Karte im Planner (karten-werkzeuge.js).
+const WZ=createRequire(import.meta.url)(path.join(REPO,'karten-werkzeuge.js'));
+const traegt=code=>{const p=WZ.punkt(code),w=p&&WZ.WERKZEUGE[p.werkzeug]?.name;return !p||p.grad==='s'?'':' <span class="pl-meta">'+(p.grad==='o'?'● macht das Office':'◐ bereitet das Office vor')+(w?': '+w:'')+'</span>'};
 const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const datum=(iso,j=false)=>{if(!iso)return '';const [y,m,d]=iso.split('-');return d+'.'+m+'.'+(j?y:'')};
 
@@ -57,7 +60,7 @@ export function baue(texte,{bib,tpl,vorgang}=daten(),anhang=''){
       const code=k.checkCodes[i],nr=code.slice(-2),block=k.checkBlocks[i],w=(t.pp||{})[nr];
       if(w==null&&!block)fehlend.push(code);
       const chip=block?' <a class="pl-chip" href="#baustein-'+block.toLowerCase()+'">'+L.baustein+' '+esc(block)+'</a>':'';
-      return {code,html:'<li id="'+esc(code)+'"><span class="pl-nr">'+nr+'</span><div><p class="pl-pp" lang="de">'+esc(text)+chip+'</p>'+
+      return {code,html:'<li id="'+esc(code)+'"><span class="pl-nr">'+nr+'</span><div><p class="pl-pp" lang="de">'+esc(text)+chip+traegt(code)+'</p>'+
         (w!=null?erkl(code,w):'<p class="pl-erkl">'+(texte.bausteine[block]?.kurz||'')+'</p>')+'</div></li>'};
     });
     // Gestrichene Prüfpunkte bleiben mit ihrer Nummer sichtbar (Codes werden nie neu vergeben).
@@ -83,6 +86,7 @@ export function baue(texte,{bib,tpl,vorgang}=daten(),anhang=''){
         '<dt>'+L.anwendbar+'</dt><dd lang="de">'+esc(k.scope)+(k.condition?' <span class="pl-meta">('+esc(k.condition)+')</span>':'')+'</dd>'+
         (wann.length?'<dt>'+L.wann+'</dt><dd>'+wann.join('<br>')+'</dd>':'')+
         (braucht.length?'<dt>'+L.braucht+'</dt><dd>'+braucht.join(' · ')+'</dd>':'')+
+        (WZ.karte(k.id)?'<dt>Womit</dt><dd>'+WZ.karte(k.id).w.map(([w,tun])=>esc(tun)+' <span class="pl-meta">('+esc(WZ.WERKZEUGE[w].name)+')</span>').join(' · ')+'</dd>':'')+
         '<dt>'+L.fertig+'</dt><dd lang="de">'+esc(k.doneWhen)+'</dd>'+
         '<dt>'+L.grundlage+'</dt><dd lang="de" class="pl-meta">'+esc(k.basis)+'</dd>'+
       '</dl><ol class="pl-liste">'+pp.join('')+'</ol></article>';

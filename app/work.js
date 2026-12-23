@@ -1361,8 +1361,10 @@ function onToolMessage(e){
 // Ein Werkzeug öffnet ein anderes als Reiter (29.11.2026, Ablauf «Phasenwechsel» → Kostenberechnung, Controlling,
 // Terminplan). Nur aus einem eigenen Rahmen und nur für bekannte Werkzeuge.
 function onToolOeffnen(e){
- if(e.origin!==location.origin||e.data?.tbaOfficeTool!=='oeffnen'||!isToolView(e.data.kind))return;
+ if(e.origin!==location.origin||e.data?.tbaOfficeTool!=='oeffnen'||!(isToolView(e.data.kind)||e.data.kind==='aufgabe'))return;
  if(!$$('#workToolHost [data-work-tool-pane] iframe').some(f=>f.contentWindow===e.source))return;
+ // Ein Werkzeug nennt die Aufgaben, für die man es braucht (karten-verweis.js): die Karte öffnet sich darüber.
+ if(e.data.kind==='aufgabe'){if(/^[\w:.-]{1,80}$/.test(String(e.data.id||'')))void window.MINDS_TASK_DETAIL?.open?.({taskId:String(e.data.id)});return}
  const id=typeof e.data.id==='string'&&/^[0-9a-f-]{36}$/i.test(e.data.id)?e.data.id:null;
  // Der Austausch öffnet bei der Ausgabe, die in der Liste «Ausgaben» diese Zeile hat, oder mit einem neuen Gespräch.
  if(e.data.kind==='listen'){if(project?.id)openListe(String(project.id),e.data.liste,id||'');return}
@@ -1498,7 +1500,8 @@ function applyPlannerFilter(body){
  bar.querySelector('[data-work-filter="status"]').value=f.status;
  bar.querySelector('[data-work-filter="due"]').value=f.due;
  let shown=0,total=0,leer=0;
- if(body.querySelector('.ww')){const z=window.TBA_PLANNER_WOCHEN.filtern(body,id=>{const t=byId.get(id);return !active||!!t&&plannerMatches(t,f,today)});shown=z.gezeigt;total=z.alle}
+ if(body.querySelector('.kl')){const passt=id=>{const t=byId.get(id);return !active||!!t&&plannerMatches(t,f,today)};passt.filtert=active;const z=window.TBA_KARTEN_PLATZ.filtern(body,passt);shown=z.gezeigt;total=z.alle}
+ else if(body.querySelector('.ww')){const z=window.TBA_PLANNER_WOCHEN.filtern(body,id=>{const t=byId.get(id);return !active||!!t&&plannerMatches(t,f,today)});shown=z.gezeigt;total=z.alle}
  else body.querySelectorAll('.work-bucket').forEach(section=>{
   let open=0,openAll=0,done=0,doneAll=0;
   section.querySelectorAll('[data-work-task]').forEach(card=>{
@@ -1635,7 +1638,8 @@ async function renderPlanner(preview=false){
   if(view!=='planner')return;const gilt=laufFuer('planner');   // die Karte kann von woanders gemeldet haben
   rememberBoard($('#workBody'));
   // «Wochen» (23.12.2026, planner-wochen.js): dieselben Karten, auf Wochen verteilt. Das Muster der Vergabe hat keine Tage und bleibt ein Board.
-  const WW=window.TBA_PLANNER_WOCHEN,wochenDa=!!WW&&(!preview||musterPhase()!=='LPH6'),wochen=wochenDa&&WW.an();let muster=null,terminplan=null;
+  // «Leistungen» (karten-platz.js): je Grundleistung der HOAI, was getan ist, was fehlt und wer dran ist.
+  const WW=window.TBA_PLANNER_WOCHEN,KP=window.TBA_KARTEN_PLATZ,wochenDa=!!WW&&(!preview||musterPhase()!=='LPH6'),ansicht=wochenDa?WW.ansicht():'board',wochen=ansicht==='wochen';let muster=null,terminplan=null,bibliothek=null;
   if(preview){
     const phase=musterPhase()||'LPH3',M=MUSTER_PLANNER[phase];
     const result=await fetch(M.daten,{cache:'no-store'});
@@ -1662,13 +1666,16 @@ async function renderPlanner(preview=false){
     if(!['all','mine','none'].includes(f.person)&&!team.some(p=>p.id===f.person))savePlannerFilter({...f,person:'all'});
     if(wochen){terminplan=await WW.termine(sb,project.id,tasks);if(!gilt())return}
   }
+  const leistungenDa=wochenDa&&!!KP?.da(tasks,preview&&(musterPhase()||'LPH3')==='LPH3'),leistungen=ansicht==='leistungen'&&leistungenDa;
+  if(leistungen){try{bibliothek=muster||await KP.bibliothek()}catch(e){setStatus(e.message)}if(!gilt())return}
+  const personen=t=>{const p=workAssigneePeople(t),n=p.map(x=>x.name).join(', ');return n?`<div class="work-card-assignee" aria-label="Verantwortlich: ${esc(n)}" title="Verantwortlich: ${esc(n)}">${workAvatars(p)}</div>`:''};
   const body=$('#workBody'),unbucketed=tasks.some(t=>!t.work_bucket_id),columns=[...(unbucketed?[{id:'__none',name:'Ohne Bucket',virtual:true}]:[]),...buckets];
   rememberBoard(body);
   // Buckets side by side by default (scroll sideways on the phone); the list is opt-in.
   const mobileList=localStorage.getItem(WORK_MOBILE_LAYOUT_KEY)==='list';
   // Eine Leiste (B2, 27.11.2026): Titel, Filter und Knöpfe in einer Zeile; wird es zu eng, bricht sie um.
-  body.innerHTML=`<div class="work-planner-toolbar"><div>${wochenDa?WW.wahl(wochen):'<strong>Board</strong>'}<span>${preview?'Muster · nur Ansicht · ':''}${tasks.filter(t=>!t.completed_at).length} ${preview?'Vorlagen-Aufgaben · '+buckets.length+' Buckets':'offen'}</span></div>${preview?'':plannerFilterBar(plannerFilter())}<span class="work-planner-actions">${wochen?'':`<button type="button" class="work-mobile-layout" data-work-layout-toggle aria-pressed="${mobileList}" aria-label="Listenansicht auf dem iPhone">Listenansicht</button>`}${preview?'<a href="#section=planners" class="work-muster-return">‹ Muster-Planner</a>'+(musterHilfe(musterPhase())):(!wochen&&tasks.some(t=>window.TBAPlannerTerminplanSync?.linkOf(t))?'<button type="button" data-work-terminplan-sync title="Termine der verknüpften Aufgaben aus dem Projekt-Terminplan übernehmen">Termine aus Terminplan</button>':'')+(OFFICE&&window.TBA_PLANNER_BIBLIOTHEK?'<button type="button" data-work-bibliothek title="Karten und Prüfpunkte des Büros für eine Leistungsphase anlegen, mit den Terminen des Terminplans">Aus der Bibliothek …</button>':'')+'<button type="button" data-work-team>Team · '+team.length+'</button>'+(wochen?'':'<button data-work-add-bucket>＋ Bucket</button><button type="button" data-work-show-bucket-archive title="Archivierte Buckets und erledigte Aufgaben ansehen">Archiv</button>')}</span></div>
-    ${wochen?WW.html(muster?{muster}:{projekt:project.id,tasks,buckets,plan:terminplan,heute:localIso(),personen:t=>{const p=workAssigneePeople(t),n=p.map(x=>x.name).join(', ');return n?`<div class="work-card-assignee" aria-label="Verantwortlich: ${esc(n)}" title="Verantwortlich: ${esc(n)}">${workAvatars(p)}</div>`:''}}):`<div class="work-board ${mobileList?'mobile-stack':''}" data-work-board-project="${esc(String(preview?'muster':boardKey()||''))}">${columns.map(b=>{const all=tasks.filter(t=>b.virtual?!t.work_bucket_id:t.work_bucket_id===b.id),open=all.filter(t=>!t.completed_at),done=all.filter(t=>t.completed_at),info=!!(b.description||b.terminplan_ref);return `<section class="work-bucket" data-work-bucket-drop="${b.virtual?'':b.id}">
+  body.innerHTML=`<div class="work-planner-toolbar"><div>${wochenDa?WW.wahl(wochen?'wochen':bibliothek?'leistungen':'board',leistungenDa):'<strong>Board</strong>'}<span>${preview?'Muster · nur Ansicht · ':''}${tasks.filter(t=>!t.completed_at).length} ${preview?'Vorlagen-Aufgaben · '+buckets.length+' Buckets':'offen'}</span></div>${preview?'':plannerFilterBar(plannerFilter())}<span class="work-planner-actions">${wochen?'':`<button type="button" class="work-mobile-layout" data-work-layout-toggle aria-pressed="${mobileList}" aria-label="Listenansicht auf dem iPhone">Listenansicht</button>`}${preview?'<a href="#section=planners" class="work-muster-return">‹ Muster-Planner</a>'+(musterHilfe(musterPhase())):(!wochen&&tasks.some(t=>window.TBAPlannerTerminplanSync?.linkOf(t))?'<button type="button" data-work-terminplan-sync title="Termine der verknüpften Aufgaben aus dem Projekt-Terminplan übernehmen">Termine aus Terminplan</button>':'')+(OFFICE&&window.TBA_PLANNER_BIBLIOTHEK?'<button type="button" data-work-bibliothek title="Karten und Prüfpunkte des Büros für eine Leistungsphase anlegen, mit den Terminen des Terminplans">Aus der Bibliothek …</button>':'')+'<button type="button" data-work-team>Team · '+team.length+'</button>'+(wochen?'':'<button data-work-add-bucket>＋ Bucket</button><button type="button" data-work-show-bucket-archive title="Archivierte Buckets und erledigte Aufgaben ansehen">Archiv</button>')}</span></div>
+    ${wochen?WW.html(muster?{muster}:{projekt:project.id,tasks,buckets,plan:terminplan,heute:localIso(),personen}):bibliothek?KP.leistungen({bib:bibliothek,muster:!!preview,projekt:preview?'muster':project.id,tasks,heute:localIso(),personen}):`<div class="work-board ${mobileList?'mobile-stack':''}" data-work-board-project="${esc(String(preview?'muster':boardKey()||''))}">${columns.map(b=>{const all=tasks.filter(t=>b.virtual?!t.work_bucket_id:t.work_bucket_id===b.id),open=all.filter(t=>!t.completed_at),done=all.filter(t=>t.completed_at),info=!!(b.description||b.terminplan_ref);return `<section class="work-bucket" data-work-bucket-drop="${b.virtual?'':b.id}">
       ${b.terminplan_ref?`<div class="work-bucket-pretitle">${musterPhase()==='LPH6'?'Schritt der Vergabe':'Abgabe / Planungspaket'}${preview?' · '+esc(b.id):''}</div>`:''}
       <header class="work-bucket-header">${b.virtual
         ?`<strong>${esc(b.name)}</strong>`
@@ -1689,7 +1696,7 @@ async function renderPlanner(preview=false){
       <div class="work-bucket-scroll"><div class="work-task-list" data-work-task-list="open" data-work-list-bucket="${b.virtual?'':b.id}">${open.map(t=>taskCard(t,preview)).join('')}</div>
       ${done.length?`<details class="work-completed"><summary>Erledigte Aufgaben <span>${done.length}</span></summary><div class="work-task-list" data-work-task-list="done" data-work-list-bucket="${b.virtual?'':b.id}">${done.map(t=>taskCard(t,preview)).join('')}</div></details>`:''}</div>
     </section>`}).join('')}</div>`}`;
-  restoreBoard(body);WW?.binden(body,{neu:()=>renderPlanner(preview)});
+  restoreBoard(body);WW?.binden(body,{neu:()=>renderPlanner(preview)});if(bibliothek)KP.binden(body);
   if(preview){
     body.classList.add('work-muster-preview');
     body.querySelectorAll('[data-work-task]').forEach(card=>{
@@ -2437,7 +2444,19 @@ function openListe(key,liste,zeile=''){
  if(!offen.length){window.MINDS_WORK.open(key,'listen');return}
  void Promise.all(offen.map(f=>flushToolFrame(f).then(()=>f.remove()))).then(()=>window.MINDS_WORK.open(key,'listen'));
 }
-window.MINDS_WORK={akte:{card:akteCard,toConfirm:akteToConfirm,decide:saveAkteDecision,toTask:saveAkteTask},openListe,
+/* Ein Werkzeug eines Projekts mit einem Ziel öffnen, von außerhalb von Work (23.12.2026, karten-platz.js: aus der Karte einer Aufgabe). Ziele wie bei
+   den Reitern: Ausgabe, Eingang, Gespräch oder Vorgang im Austausch, eine Mappe, der Ablauf der Listen. Ein ausgeblendeter Abschnitt kommt dazu. */
+function oeffneWerkzeug(key,kind,ziel=null){
+ if(!key||!(isToolView(kind)||['desktop','knowledge','planner','overview'].includes(kind)))return;
+ if(ziel){if(kind==='austausch')austauschZiel=ziel;else if(kind==='skizzen')skizzenZiel=ziel;else if(kind==='listen'&&ziel.ablauf)listenAblauf=ziel.ablauf;else if(ziel.id)rememberToolPick(String(key),kind,ziel.id)}
+ const offen=ziel?$$('#workToolHost [data-work-tool-pane="'+kind+'"] iframe'):[],los=async()=>{
+  if(OPTIONAL.has(kind)){try{const {data,error}=await sb.from('office_project_abschnitte').select('abschnitt').eq('project_id',key).eq('abschnitt',kind).limit(1);if(!error&&!data?.length){const session=await getSession();await sb.from('office_project_abschnitte').insert({project_id:key,abschnitt:kind,created_by:session?.user?.id})}}catch{}}
+  window.MINDS_WORK.open(key,kind);
+ };
+ if(!offen.length||!WORK_TOOLS[kind]?.single){void los();return}
+ void Promise.all(offen.map(f=>flushToolFrame(f).then(()=>f.remove()))).then(los);
+}
+window.MINDS_WORK={akte:{card:akteCard,toConfirm:akteToConfirm,decide:saveAkteDecision,toTask:saveAkteTask},openListe,oeffneWerkzeug,
   fuerDich:{karte:fuerDichKarte,binden:fuerDichBinden},render,open:(key,nextView='overview')=>{if(key){if(key!==projectKey)retireToolPanes();if(isMusterPlanner())history.replaceState(null,'','#section=work');projectKey=key;localStorage.setItem('minds-work-project',key);adresseNach()}view=nextView;localStorage.setItem('minds-work-view',view);folderId=null;activeThreadId=null;if(document.body.dataset.section==='work')void render()},refresh:()=>document.body.dataset.section==='work'?render():null,context:()=>project?{name:project.name,key:project.client_key,active:document.body.dataset.section==='work',view,thread_id:activeThreadId||null}:null};
 if(typeof window.addEventListener==='function')window.addEventListener('hashchange',()=>{const id=ausAdresse();if(id&&id!==projectKey)window.MINDS_WORK.open(id)});
 if(document.body.dataset.section==='work'&&typeof setTimeout==='function')setTimeout(()=>{if(!bound)void render()},0);

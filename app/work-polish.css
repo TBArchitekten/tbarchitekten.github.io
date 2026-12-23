@@ -180,7 +180,7 @@ body[data-section="work"] .work-task-toggle{margin-top:1px}
   min-height:43px;
   position:relative;
 }
-#modal:has(.minds-task-detail) .minds-task-detail-top>input{
+#modal:has(.minds-task-detail) .minds-task-detail-top>textarea{
   min-width:0;
   margin:0;
   padding:1px 0 7px;
@@ -194,7 +194,7 @@ body[data-section="work"] .work-task-toggle{margin-top:1px}
   color:#22242a;
   background:transparent!important;
 }
-#modal:has(.minds-task-detail) .minds-task-detail-top>input:focus{
+#modal:has(.minds-task-detail) .minds-task-detail-top>textarea:focus{
   outline:0;border-bottom:1px solid #a3c7f8!important}
 #modal:has(.minds-task-detail) .minds-task-more{
   display:grid;place-items:center;
@@ -364,7 +364,7 @@ body[data-section="work"] .work-task-toggle{margin-top:1px}
   #modal:has(.minds-task-detail) .modal-title{font-size:19px}
   #modal:has(.minds-task-detail) #modalBody{padding:15px 15px 24px 18px}
   #modal:has(.minds-task-detail) .minds-task-fields{grid-template-columns:1fr;gap:13px}
-  #modal:has(.minds-task-detail) .minds-task-detail-top>input{font-size:16px!important}
+  #modal:has(.minds-task-detail) .minds-task-detail-top>textarea{font-size:16px!important}
   #modal:has(.minds-task-detail) .minds-task-detail{gap:16px}
 }
 @media(prefers-reduced-motion:reduce){
