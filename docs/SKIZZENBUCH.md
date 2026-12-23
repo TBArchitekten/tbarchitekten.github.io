@@ -1,4 +1,4 @@
-# Skizzenbuch · zeichnen auf Papier, auf Fotos und auf Plänen
+# Skizzenbuch · zeichnen auf Papier, auf Plänen und im Raum
 
 Work → Projekt → **Skizzenbuch**, für alle Skizzen eines Projekts. Unter Werkzeuge → **Skizzenbuch** liegt das eigene, das nur Sie sehen.
 
@@ -6,6 +6,7 @@ Work → Projekt → **Skizzenbuch**, für alle Skizzen eines Projekts. Unter We
 
 - **Leeres Blatt:** ein Papier ohne Rand, zum Notieren und Skizzieren.
 - **Auf einem Plan:** die Pläne des Projekts, jeder in seinem letzten Index. Der Plan liegt in wirklicher Größe auf dem Blatt, und der Maßstab kommt aus dem Plankopf.
+- **Auf dem Lageplan:** Grundstück, Baugrenzen, Nachbarn und Straßen aus der Machbarkeit des Projekts, im Maßstab. Hier zeichnen Sie Häuser und sehen sie daneben in 3D (Abschnitt «Häuser auf dem Lageplan»).
 - **Auf einem Foto, Bild oder PDF:** aufnehmen, vom Gerät auswählen, einfügen oder auf die Seite ziehen. Bei mehrseitigen PDF fragt das Office nach dem Blatt.
 - Im Desktop und in der großen Ansicht eines Plans im Austausch öffnet **Skizzieren** die Datei gleich als Unterlage, in der Planliste **Auf dem Plan skizzieren** den letzten Index.
 
@@ -13,7 +14,7 @@ Alles sichert sich von selbst, Strich für Strich. Ohne Netz zeichnen Sie weiter
 
 ## Stifte
 
-Jeder Stift steht unten als die Linie da, die er zieht, in seiner Farbe und mit seiner Stärke in Millimetern: Fineliner, Füller, Bleistift, Marker und Pinsel. Daneben liegen Radierer, Auswahl, Formen, Text, Schablonen und Marke; am Telefon stehen sie hinter dem **+**.
+Jeder Stift steht unten als die Linie da, die er zieht, in seiner Farbe und mit seiner Stärke in Millimetern: Fineliner, Füller, Bleistift, Marker und Pinsel. Daneben liegen Radierer, Auswahl, Formen, Baukörper, Text, Schablonen und Marke; am Telefon stehen sie hinter dem **+**.
 
 - **Stärke und Deckkraft** stellen am iPad und am Rechner zwei Regler am Rand. Sie gehen in den Linienstärken der Tuschefüller: 0,25 · 0,35 · 0,5 · 0,7. Rücken Sie beim Ziehen seitlich weg, stellen Sie dazwischen ein. Überall geht es auch so: auf der Linie nach oben oder unten ziehen.
 - **Ihr eigener Satz:** Ein zweites Antippen öffnet den Stift mit Art, Farbe und «Ruhiger Hand». **Weiterer Stift** legt einen zweiten daneben, etwa einen roten Fineliner. Ordnen und herausnehmen lässt er sich dort auch.
@@ -28,6 +29,29 @@ Jeder Stift steht unten als die Linie da, die er zieht, in seiner Farbe und mit 
 - **Zwei Finger** schieben und zoomen. **Zwei Finger tippen** nimmt den letzten Schritt zurück, **drei Finger** holen ihn wieder. **Vier Finger tippen** blendet alles aus bis auf die Zeichnung.
 - **Am Ende eines Strichs kurz still halten:** Aus dem Strich wird eine gerade Linie, ein Bogen, ein Kreis, ein Rechteck oder ein Vieleck. Solange der Stift aufliegt, lässt sich die Form noch ziehen.
 - Am Rechner zoomt das Mausrad, die Leertaste schiebt, die Umschalttaste zieht gerade. Alle Tasten stehen unter «Mehr» → «Gesten und Tasten».
+
+## Häuser auf dem Lageplan
+
+Ein neues Blatt beginnt mit **Auf dem Lageplan**, oder in der Machbarkeit mit **Skizzieren**. In einer Skizze, die schon da ist, liegt der Lageplan unter dem Bildzeichen oben.
+
+**Zeichnen:** das Werkzeug **Baukörper** wählen (der Würfel) und den Umriss ziehen. Zwei Seiten genügen auch, oder nur die Diagonale. Das Haus steht gerade da, ausgerichtet an Grenzen und Baugrenzen, mit seinen Maßen; ein Winkel wird aus zwei Teilen. Es beginnt mit so vielen Geschossen, wie an dieser Stelle zulässig sind, und mit dem Dach, das der Bebauungsplan verlangt. Wer es anders will, tippt das Werkzeug noch einmal an.
+
+**Ändern:**
+- Im Haus ziehen verschiebt es. Die Punkte an den Wänden ändern Länge und Breite, der abgesetzte Punkt dreht.
+- Die Leiste am Haus stellt Geschosse, Dach und Firstrichtung. Unter den drei Punkten stehen Länge, Breite, Geschosshöhe, Neigung und Name zum Eintippen.
+- Aus Strichen, die schon da sind: mit dem Lasso auswählen, dann **Als Baukörper**. Eine Linie in der Mitte liest das Office als First, Linien aus den Ecken als Walm, römische Ziffern als Geschosse.
+
+**3D** oben rechts zeigt das Modell daneben: die Häuser auf dem Gelände, zwischen den Nachbarn, und was Sie sonst gezeichnet haben, liegt auf dem Boden. Es geht in beide Richtungen. Wer im Modell zieht, ändert die Zeichnung.
+
+**Was daneben steht:** Bruttogrundfläche, GRZ und GFZ, ein Kostenrahmen aus den eigenen Häusern des Büros und jede Regel des Bebauungsplans, die nicht eingehalten ist, mit ihrem Wert. Gerechnet wird mit der Studie, wie sie jetzt ist.
+
+**Varianten:** Jedes Transparentpapier mit Häusern ist eine Variante. Ab zweien vergleicht eine Tabelle Fläche, Kosten und Baurecht; ein Tippen wechselt.
+
+**In die Studie übernehmen** legt die Häuser als Variante in die Machbarkeit. Dort geht es weiter mit Bericht, DXF und IFC für Archicad.
+
+Ohne Studie geht das Werkzeug auf jedem Blatt mit Maßstab: Meter, Flächen und Modell sind da, zum Baurecht sagt das Office dann nichts.
+
+Eine Skizze ersetzt keinen Plan, und der Kostenrahmen dient dem Vergleich der Varianten. Die Kostenberechnung entsteht wie bisher aus dem Modell in Archicad.
 
 ## Transparentpapier
 

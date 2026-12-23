@@ -68,7 +68,7 @@ async function pdf(d,{format='passend',sb,lager,titel='',fuss='',raster=false,fe
   const F=async(name,art)=>{const font=await doc.embedFont(art);return {name:seite.node.newFontDictionary(name,font.ref).asString().slice(1),font}},schrift=await F('F',L.StandardFonts.Helvetica),schriftFett=await F('F',L.StandardFonts.HelveticaBold);
   const unterlagen=new Map(),quellen=new Map();
   for(const x of d.dinge.values()){
-    if(x.a!=='u'||K.blattVon(d,x.b)?.da===0||!K.schneidet(K.ausmass(x),k))continue;
+    if(x.a!=='u'||x.art==='lage'||K.blattVon(d,x.b)?.da===0||!K.schneidet(K.ausmass(x),k))continue;
     if(x.art==='pdf')try{
       const q=x.datei||x.pfad;if(q){if(!quellen.has(q))quellen.set(q,L.PDFDocument.load(await(await V.holDatei(sb,x)).arrayBuffer(),{ignoreEncryption:true,updateMetadata:false}));const src=await quellen.get(q),s0=src.getPage((x.seite||1)-1),r=((s0.getRotation().angle%360)+360)%360,b=s0.getCropBox(),e=await doc.embedPage(s0,{left:b.x,bottom:b.y,right:b.x+b.width,top:b.y+b.height}),W=b.width,H=b.height;
         // X,Y der Originalseite (Ursprung unten links) → Lage in der Unterlage (Ursprung oben links), auch bei gedrehten Seiten
@@ -82,7 +82,7 @@ async function pdf(d,{format='passend',sb,lager,titel='',fuss='',raster=false,fe
   }
   const e=f*PT*g/z,grund=[e,0,0,-e,ox*PT*g,(ph-oy)*PT*g],ctx=pdfFlaeche({grund,schrift,schriftFett,unterlagen}),ton=(d.seite.ton||'weiss')!=='weiss';
   if(ton&&FORMAT[format]){ctx.fillStyle=M.papierton(d.seite);ctx.fillRect(0,0,w*z,h*z)}
-  M.alles(ctx,d,{z,x:-k[0]*z,y:-k[1]*z,dpr:1,markenZoom:5,schrift:2.6,ohneMarken:!marken,ohneRaster:!raster,bilder:()=>null},k);
+  M.alles(ctx,d,{z,x:-k[0]*z,y:-k[1]*z,dpr:1,markenZoom:5,schrift:2.6/Math.min(1,f),ohneMarken:!marken,ohneRaster:!raster,bilder:()=>null},k);
   if(FORMAT[format]&&fuss){ctx.save();ctx.setTransform(1/e*PT*g,0,0,1/e*PT*g,-ox*PT*g/e,-oy*PT*g/e);ctx.fillStyle=M.farbe('grau4');ctx.font='400 2.8px x';ctx.textBaseline='alphabetic';ctx.fillText(fuss,10,ph-7);const m=d.seite.massstab;if(m){ctx.textAlign='right';ctx.fillText(Math.abs(f-1)<.004?'1:'+K.massstabText(m):'verkleinert, nicht im Maßstab',pb-10,ph-7)}ctx.restore()}
   ctx.out.push('Q');
   for(const {name,a,m} of ctx.deck.values())gsSetzen(L,doc,seite,name,{Type:'ExtGState',ca:a,CA:a,...(m?{BM:'Multiply'}:{})});

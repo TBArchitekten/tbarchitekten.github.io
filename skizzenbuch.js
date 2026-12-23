@@ -19,7 +19,7 @@ function rahmen(){
     <header class="sb-kopf"><div><p class="kicker">Skizzenbuch</p><h1>${esc(buch==='eigen'?'Meine Skizzen':projekt?.name||'Skizzenbuch')}</h1><p class="pb-intro">${buch==='eigen'?'Diese Skizzen sehen nur Sie.':'Diese Skizzen sieht das Projektteam.'}</p></div>
       <div class="pb-actions">${PROJEKT?`<div class="sb-schalter" role="tablist" aria-label="Skizzenbuch"><button type="button" role="tab" data-buch="projekt" aria-selected="${buch==='projekt'}">Projekt</button><button type="button" role="tab" data-buch="eigen" aria-selected="${buch==='eigen'}">Nur für mich</button></div>`:projekte.length?`<label class="sb-projekt"><span class="sr">Skizzenbuch eines Projekts öffnen</span><select class="pb-input" data-projekt><option value="">Skizzenbuch eines Projekts …</option>${projekte.map(p=>`<option value="${p.id}">${esc([p.number,p.name].filter(Boolean).join(' · '))}</option>`).join('')}</select></label>`:''}</div></header>
     <p class="sb-melde" data-melde role="status"></p>
-    ${archiv?'':`<section class="sb-neu" aria-label="Neue Skizze"><button type="button" class="sb-start haupt" data-start="blatt">${I.stift}<span><strong>Leeres Blatt</strong><small>Notieren und skizzieren</small></span></button>${buch==='projekt'?`<button type="button" class="sb-start" data-start="plan">${I.massstab}<span><strong>Auf einem Plan</strong><small>Letzter Index, im Maßstab</small></span></button>`:''}<label class="sb-start">${I.bild}<span><strong>${grob?'Auf einem Foto':'Auf einem Bild oder PDF'}</strong><small>${grob?'Aufnehmen oder auswählen':'Auswählen oder hierher ziehen'}</small></span><input type="file" accept="image/*,.heic,.heif,application/pdf,.pdf" multiple hidden data-datei></label></section>`}
+    ${archiv?'':`<section class="sb-neu" aria-label="Neue Skizze"><button type="button" class="sb-start haupt" data-start="blatt">${I.stift}<span><strong>Leeres Blatt</strong><small>Notieren und skizzieren</small></span></button>${buch==='projekt'?`<button type="button" class="sb-start" data-start="plan">${I.massstab}<span><strong>Auf einem Plan</strong><small>Letzter Index, im Maßstab</small></span></button><button type="button" class="sb-start" data-start="lageplan">${I.bau}<span><strong>Auf dem Lageplan</strong><small>Häuser zeichnen, in 3D</small></span></button>`:''}<label class="sb-start">${I.bild}<span><strong>${grob?'Auf einem Foto':'Auf einem Bild oder PDF'}</strong><small>${grob?'Aufnehmen oder auswählen':'Auswählen oder hierher ziehen'}</small></span><input type="file" accept="image/*,.heic,.heif,application/pdf,.pdf" multiple hidden data-datei></label></section>`}
     <div class="sb-leiste">${archiv?'<h2>Papierkorb</h2>':''}<input class="pb-input" type="search" placeholder="Suchen: Name, Text, Plannummer" aria-label="Skizzen durchsuchen" data-suche value="${esc(suche)}" hidden><button type="button" class="btn btn-quiet" data-archiv>${archiv?'‹ Zurück zu den Skizzen':'Papierkorb'}</button></div>
     <div class="sb-raster" data-raster><p class="meta">Skizzen werden geholt …</p></div></div>`;
 }
@@ -94,7 +94,7 @@ function waehleProjekt(){const q=dialog(`<h2>In welches Projekt?</h2><p>Das Proj
 root.addEventListener('click',e=>{
   const o=e.target.closest('[data-oeffne]');if(o){if(e.metaKey||e.ctrlKey)return;e.preventDefault();if(archiv)return melde('Zum Zeichnen erst zurückholen.');void auf(o.dataset.oeffne);return}
   const t=e.target.closest('button');if(!t)return;const x=t.dataset;
-  if(x.mehr)return menue(t,liste.find(z=>z.id===x.mehr));if(x.start==='blatt')void neueSkizze();if(x.start==='plan')void neueSkizze({neu:q=>q.unterlageHolen()});
+  if(x.mehr)return menue(t,liste.find(z=>z.id===x.mehr));if(x.start==='blatt')void neueSkizze();if(x.start==='plan')void neueSkizze({neu:q=>q.unterlageHolen()});if(x.start==='lageplan')void neueSkizze({neu:q=>q.lageplanHolen()});
   if(x.buch&&x.buch!==buch){buch=x.buch;archiv=false;suche='';liste=[];history.replaceState(null,'',adresse());uebersicht()}if('archiv' in x){archiv=!archiv;suche='';liste=[];uebersicht()}if('nochmal' in x)void holeListe();
 });
 root.addEventListener('input',e=>{if(e.target.matches('[data-suche]')){suche=e.target.value;zeigeListe()}});
@@ -114,6 +114,7 @@ async function start(){
     uebersicht();const id=uuid('skizze'),datei=uuid('datei'),marke=/^[a-z0-9]{4,40}$/i.test(params.get('marke')||'')?params.get('marke'):'';
     if(id)await auf(id,{schieben:false,marke});
     else if(datei&&PROJEKT){history.replaceState(null,'',adresse());await neueSkizze({neu:t=>t.unterlage({datei_id:datei,plan:null})})}
+    else if(uuid('lageplan')&&PROJEKT){const studie=uuid('lageplan');history.replaceState(null,'',adresse());await neueSkizze({neu:t=>t.lageplanHolen(studie)})}
     else if(params.get('plan')&&PROJEKT){history.replaceState(null,'',adresse());await aufPlan(params.get('plan'))}
     else if(params.get('neu')==='1'){history.replaceState(null,'',adresse());await neueSkizze()}
   }catch(e){console.error('Skizzenbuch',e);fehler(e?.message||'Das Skizzenbuch ist nicht erreichbar.')}

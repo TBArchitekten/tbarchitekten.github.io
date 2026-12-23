@@ -427,7 +427,8 @@ function pruefe(haeuser,feld,r){
     if(h.anbau&&r.anbau){const w=wandAus(e,h.anbau.seite).l;p('anbau',h.anbau.t<=(r.anbau.tiefe??99)+.005&&h.anbau.l<=(r.anbau.anteil??1)*w+.005,'Vorbau '+m(h.anbau.t)+' m tief, '+Math.round(h.anbau.l/w*100)+' % der Wand',{haus:h.id,wer})}
     if(grund.length){const eigen=grundVon(h,feld),f=Math.max(0,...af[i].map(a=>aufGrundstueck(a.p,eigen,feld.oeffentlich||[])));p('grenze',f<=.05,f<=.05?'Abstandsflächen liegen auf dem Grundstück':'Abstandsfläche ragt '+m(f)+' m über die Grenze',{haus:h.id,wer,fehlt:f})}
   });
-  for(let i=0;i<haeuser.length;i++)for(let j=i+1;j<haeuser.length;j++){const f=ueberdeckung(af[i],af[j]);p('abstand',f<=.1,f<=.1?'Abstandsflächen zwischen '+(haeuser[i].name||'Haus '+(i+1))+' und '+(haeuser[j].name||'Haus '+(j+1))+' frei':'Abstandsflächen von '+(haeuser[i].name||'Haus '+(i+1))+' und '+(haeuser[j].name||'Haus '+(j+1))+' überdecken sich auf '+zahl(rund(f,.1))+' m²')}
+  // Was zu einem Gebäude gehört (gruppe, aus dem Skizzenbuch), hält zu sich selbst keinen Abstand.
+  for(let i=0;i<haeuser.length;i++)for(let j=i+1;j<haeuser.length;j++){if(haeuser[i].gruppe&&haeuser[i].gruppe===haeuser[j].gruppe)continue;const f=ueberdeckung(af[i],af[j]);p('abstand',f<=.1,f<=.1?'Abstandsflächen zwischen '+(haeuser[i].name||'Haus '+(i+1))+' und '+(haeuser[j].name||'Haus '+(j+1))+' frei':'Abstandsflächen von '+(haeuser[i].name||'Haus '+(i+1))+' und '+(haeuser[j].name||'Haus '+(j+1))+' überdecken sich auf '+zahl(rund(f,.1))+' m²')}
   for(const u of ausnutzung(haeuser,feld,r)){
     const wer=u.haeuser.length<haeuser.length?u.haeuser.map(h=>h.name||'Haus').join(' und '):'';
     p('grz',!r.grz||u.grz<=r.grz+.0005,'GRZ '+nz(u.grz)+(r.grz?' von höchstens '+nz(r.grz):''),{wert:u.grz,offen:!r.grz,wer});

@@ -88,8 +88,9 @@ function schablone(ctx,x,v,deck){
 }
 // Eine Unterlage: das geladene Bild, sonst ein leerer Rahmen, bis es da ist
 function unterlage(ctx,x,v,deck){
-  const b=v.bilder?.(x);ctx.save();ctx.translate(x.x+x.w/2,x.y+x.v/2);if(x.d)ctx.rotate(x.d);ctx.globalAlpha=(x.o??1)*deck;
-  if(ctx.unterlage)ctx.unterlage(x);
+  const b=x.art==='lage'?null:v.bilder?.(x);ctx.save();ctx.translate(x.x+x.w/2,x.y+x.v/2);if(x.d)ctx.rotate(x.d);ctx.globalAlpha=(x.o??1)*deck;
+  if(x.art==='lage'&&x.geo){ctx.globalAlpha=1;window.TBA_SKIZZE_BAUTEILE?.lageplan(ctx,x,v,deck)}
+  else if(ctx.unterlage)ctx.unterlage(x);
   else if(b?.bild){ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality=v.schnell?'low':'high';if(x.plan&&!v.dunkel)ctx.globalCompositeOperation='multiply';ctx.drawImage(b.bild,-x.w/2,-x.v/2,x.w,x.v)
     // die scharfe Lupe über dem sichtbaren Teil eines Plans
     if(b.lupe){const l=b.lupe;if(ctx.globalCompositeOperation==='multiply'){ctx.save();ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;ctx.fillStyle=v.papier;ctx.fillRect(l.x-x.w/2,l.y-x.v/2,l.w,l.h);ctx.restore()}ctx.drawImage(l.bild,l.x-x.w/2,l.y-x.v/2,l.w,l.h)}
@@ -125,7 +126,7 @@ function flucht(ctx,seite,v,feld){
 
 // ---------- Alles ----------
 /* v: {z,x,y (Blatt → Bild), dpr, breite, hoehe, bilder(x), nurBlatt, ohneRaster, ohnePapier, schnell}; feld: Ausschnitt auf dem Blatt */
-function ding(ctx,x,v,deck){const a=x.a;if(a==='s')strich(ctx,x,v,deck);else if(a==='g')form(ctx,x,v,deck);else if(a==='f')gefuellt(ctx,x,v,deck);else if(a==='t')text(ctx,x,v,deck);else if(a==='u')unterlage(ctx,x,v,deck);else if(a==='k')schablone(ctx,x,v,deck);else if(a==='m'&&!v.ohneMarken)marke(ctx,x,v,deck)}
+function ding(ctx,x,v,deck){const a=x.a;if(a==='s')strich(ctx,x,v,deck);else if(a==='g')form(ctx,x,v,deck);else if(a==='f')gefuellt(ctx,x,v,deck);else if(a==='t')text(ctx,x,v,deck);else if(a==='u')unterlage(ctx,x,v,deck);else if(a==='k')schablone(ctx,x,v,deck);else if(a==='e')window.TBA_SKIZZE_BAUTEILE?.male(ctx,x,v,deck);else if(a==='m'&&!v.ohneMarken)marke(ctx,x,v,deck)}
 const lage=(ctx,v)=>ctx.setTransform(v.z*v.dpr,0,0,v.z*v.dpr,v.x*v.dpr,v.y*v.dpr);
 const ansicht=(d,v)=>({...v,massstab:d.seite.massstab||0,papier:papierton(d.seite),dunkel:dunkel(d.seite)});
 /* Ein Maler malt so lange, wie man ihn lässt: weiter(bis, menge) → true, wenn er fertig ist. So wartet der Stift auch bei tausend Strichen nicht. */
@@ -138,7 +139,7 @@ function maler(ctx,d,v0,feld,{reihe=K.reihe(d),kasten=K.ausmass,aus=null}={}){
     if(fertig)return true;an();if(!begonnen){begonnen=true;if(!v.ohnePapier)papier(ctx,d.seite,v,feld)}
     let n=0;for(;i<reihe.length;){
       if(n>=menge||bis!==Infinity&&n%8===7&&performance.now()>bis){ctx.restore();return false}
-      const x=reihe[i++],b=bl.get(x.b)||lagen[0],k=lagen.indexOf(b);if(k>jetzt)dran(k);if(b.da===0||aus?.has(x.i)||v.ohneUnterlagen&&x.a==='u'||!K.schneidet(kasten(x),feld))continue;ding(ctx,x,v,b.deck??1);n++;
+      const x=reihe[i++],b=bl.get(x.b)||lagen[0],k=lagen.indexOf(b);if(k>jetzt)dran(k);if(b.da===0||aus?.has(x.i)||v.ohneUnterlagen&&x.a==='u'||v.ohneBauteile&&x.a==='e'||!K.schneidet(kasten(x),feld))continue;ding(ctx,x,v,b.deck??1);n++;
     }
     dran(lagen.length-1);ctx.restore();fertig=true;return true;
   }};

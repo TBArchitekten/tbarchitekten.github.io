@@ -10,6 +10,8 @@ Für die, die das Office bauen. Die Anleitung für das Team ist `docs/SKIZZENBUC
 - `skizzen-leiste.js`: die Leiste. Ein Stift ist `z.stifte[k]={w: Art, c: Farbe, g: mm, o: Deckkraft}`, `z.reihe` ihre Reihenfolge; `male()` zieht die Linie mit `skizzen-malen.js`, `REIHE` sind die Stärken der Tuschefüller. Dazu der Regler am Rand, das Ziehen auf einer Linie und der Ring der Pipette. Gespeichert wird je Gerät (`tba-skizze-stifte`).
 - `skizzen-tisch.js`: die offene Skizze mit Stiften, Blättern, Maßstab, Menüs; `ganz` lässt den Rahmen der App über das ganze Fenster wachsen.
 - `skizzen-unterlage.js` (Fotos, PDF, Nachschärfen), `skizzen-auswahl.js` (Pläne und Dateien wählen), `skizzen-schablonen.js`, `skizzen-ausgabe.js` (PDF, Bild, Entstehung), `skizzen-speicher.js` (sichern).
+- `skizzen-raum.js`: Baukörper rechnen, ohne DOM (auch in Node): Lageplan aus der Studie, was die Hand meint (`gemeint`), was aus alten Strichen wird (`ausStrichen`), Papier ↔ Meter, Haus in der Schreibweise von `machbarkeit-kern.js`.
+- `skizzen-bauteile.js`: malt Lageplan und Baukörper; `skizzen-bauen.js`: die Hand mit dem Werkzeug und die Leiste am Haus; `skizzen-raumfeld.js`: das Modell daneben mit Zahlen, Regeln, Varianten und der Übergabe an die Studie.
 - `skizzen-marken.js`: die Marken. `skizzen-fassung.js`: ein neuerer Index unter der Skizze (rechnen ohne Datenbank).
 - `skizzen-laden.js` lädt dasselbe auf einer anderen Seite nach (Leitidee). Liste und Fassungen wie in `skizzenbuch.html`; der Test vergleicht beide.
 
@@ -19,10 +21,19 @@ Für die, die das Office bauen. Die Anleitung für das Team ist `docs/SKIZZENBUC
 - Es gilt je Eigenschaft der Schritt mit der höheren Nummer (`nr`). Eigenes ohne Nummer gilt vorerst als zuletzt; was währenddessen Fremdes ankommt, wartet (`wartet`) bis `bestaetigt()`.
 - Wie hoch ein Ding liegt, trägt es selbst (`z`), eins über allem, was beim Zeichnen da war.
 
+**Baukörper und Modell**
+- Erst wählen, dann zeichnen: Ein Haus entsteht nur mit dem Werkzeug oder auf Wunsch («Als Baukörper»), nie von selbst aus Strichen.
+- Ding `{a:'e',e:'haus',x,y,w,v (mm, ungedreht), d (Bogenmaß), g Geschosse, dach, n Neigung, first 'l'|'b', t Name, hg Geschosshöhe von Hand, gr Teile eines Winkels}`. `e` ist die Art des Bauteils; weitere (Wand, Decke, Öffnung) bekommen dieselbe Form. Bauteile liegen über Unterlagen und Flächen, unter allem Gezeichneten (`RANG`).
+- Unterlage `{a:'u',art:'lage',studie,geo:[x links, y oben, Breite, Höhe in m, Norden],f:[[Art, Name, bleibt frei, Punkte in cm]]}`: eine Zeichnung vom Tag, an dem sie auf das Blatt kam. Gerechnet wird mit der Studie, wie sie jetzt ist; weichen beide ab, fragt `lageAlt`, und `lageplanHolen()` bringt die Unterlage auf den neuen Stand, ohne dass sich etwas verschiebt. `grund()` nimmt den Lageplan, sonst den Maßstab (`art:'frei'`, ohne Baurecht).
+- Das Baurecht rechnet `machbarkeit-kern.js` (`pruefe`, `kennzahlen`). Was sich berührt, bekommt dieselbe `gruppe` und hält zu sich keinen Abstand. Liegt die zulässige Traufe knapp unter den gewünschten Geschossen, werden sie niedriger, nie unter 2,75 m.
+- `skizzen-raumfeld.js` lädt nach: `machbarkeit-kern.js`, `machbarkeit-kosten.js`, `kosten-rechnen.js` beim ersten Baukörper oder Lageplan, `machbarkeit-3d.js` und `machbarkeit-3d.css` erst mit dem Feld. Die Fassungen stehen in der Datei; der Test vergleicht sie mit `machbarkeit.html`.
+- Das Modell bekommt die Skizze als Bild auf den Boden (`ueber`); `karte()` malt nur dieses Bild neu. Griffe im Modell rufen `bauen.imRaum()` und ändern dieselben Dinge.
+- Übergabe: `state.varianten` der Studie, Kennung aus Skizze und Blatt, mit `server_revision` geschützt; zweimal übernommen bleibt es eine Variante. Offen in `machbarkeit.html`, holt sie den neuen Stand, sobald sie wieder zu sehen ist.
+
 **Marken**
 - Ding `{a:'m',x,y,nr,t,ref:{art:'aufgabe'|'klaerung'|'frage',id},erledigt}`. Was daraus geworden ist, steht im Planner und in den Listen; die Marke liest es beim Öffnen und beim Zurückkommen (`frisch`) und schreibt nur `erledigt`, als stiller Schritt ohne Rückgängig.
 - Aufgabe: `isabella_tasks` mit `metadata.skizze={id,marke,nr}`, Person in `minds_work_task_assignees`, Ausschnitt als Anhang (`…/tasks/<Aufgabe>/…-marke-<nr>.jpg`). Listenzeile: `daten.skizze` mit demselben Inhalt; sonst nur Felder aus `projektdokumente-kern.js` (der Test vergleicht).
-- Zurück: `skizzenbuch.html?projekt=…&skizze=…&marke=…`; in der App `postMessage({tbaOfficeTool:'oeffnen',kind:'skizzen',…})`. Weitere Adressen: `datei` (Datei als Unterlage), `plan` (Plannummer, letzter Index). In der Karte einer Aufgabe, die aus einer Marke kommt: `app/aufgabe-skizzen.js` (Ausschnitt und Weg zurück). Sonst kennt keine Karte das Skizzenbuch: Es ist zum Denken und Sprechen da und ersetzt keinen Plan; `tests/office-karten-werkzeuge.test.mjs` hält das fest.
+- Zurück: `skizzenbuch.html?projekt=…&skizze=…&marke=…`; in der App `postMessage({tbaOfficeTool:'oeffnen',kind:'skizzen',…})`. Weitere Adressen: `datei` (Datei als Unterlage), `plan` (Plannummer, letzter Index), `lageplan` (Studie der Machbarkeit). In der Karte einer Aufgabe, die aus einer Marke kommt: `app/aufgabe-skizzen.js` (Ausschnitt und Weg zurück). Sonst kennt keine Karte das Skizzenbuch: Es ist zum Denken und Sprechen da und ersetzt keinen Plan; `tests/office-karten-werkzeuge.test.mjs` hält das fest.
 
 **Neuer Index**
 - `neuere()` vergleicht Nummer und Index der Unterlagen mit den letzten Ständen (`skizzen-auswahl.js`), der Rang kommt aus `plankopf-kern.js`. `tausch()` hält Lage und Maß; ein anderes Blattformat wird im selben Verhältnis umgerechnet. Die gelben Felder kommen aus demselben Vergleich wie im Austausch (`plan-vergleich.js`).
