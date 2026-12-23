@@ -88,6 +88,9 @@ insert into public.office_pages_seiten(project_id,titel,ort,terminplan_id) value
  ('e1000000-0000-4000-8000-0000000000e1','Haus Werkzeug','Augsburg','f1000000-0000-4000-8000-0000000000a1');
 insert into public.office_pages_staende(project_id,titel,art,datum,fuer_bauherr,fuer_fachplanung,veroeffentlicht) values
  ('e1000000-0000-4000-8000-0000000000e1','Vorentwurf','praesentation','2026-09-22',true,false,true);
+insert into public.office_pages_fragen(project_id,an,frage,von,zurueck_am) values
+ ('e1000000-0000-4000-8000-0000000000e1','buero','Wann beginnt der Rohbau?','Frau Muster',null),
+ ('e1000000-0000-4000-8000-0000000000e1','bauherr','Zurückgenommen','Anna',now());
 
 -- Controlling: ein Paket mit Kalkulationssatz (wird nie gelesen), Stand und Zahlung.
 insert into public.office_controlling_pakete(id,project_id,bezeichnung,honorar_netto,nebenkosten_prozent,kalkulationssatz,status) values
