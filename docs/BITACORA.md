@@ -43,7 +43,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Quedó pendiente o sin probar: ein echtes Funkloch mit dem iPhone; wie zuvor die echte KI bei einem Gespräch, eine echte E-Mail und die Dienste der Länder.
 - Riesgos o decisiones que necesitan a Gari: ninguno.
 - Nachtrag: #415 ist seit dem 23.12., 01:43 in main und veröffentlicht. Die Migration `20261223013000_office_heartbeat_wartezeit` ist seit 01:43 angewendet; der nächste Heartbeat um 01:45 antwortete ohne Abbruch. `office-projekt-check` ist seit 01:44 im Betrieb, ausgeliefert mit der festen CLI-Version; ein Probelauf ohne Schreiben lief fehlerfrei.
-- PR: (siehe Merge)
+- PR: #416
 
 ---
 
