@@ -73,7 +73,8 @@ async function ordnerFuer(sb,projekt,eltern,pfad,gemerkt=new Map()){
   }
   return id;
 }
-async function enhance({sb,folders,files,refresh,projectName,office=false,projectId=null}){
+// buero: die Ordner für alle Projekte, die der Desktop eines Projekts zeigt (desktop-buero.js); verschieben lassen sie sich nicht, sie gehören keinem Projekt.
+async function enhance({sb,folders,files,refresh,projectName,office=false,projectId=null,buero=[]}){
   const folderTable=office?'office_project_folders':'minds_work_folders';
   const fileTable=office?'office_project_files':'minds_work_files';
   const fileNameField=office?'file_name':'name';
@@ -98,11 +99,13 @@ async function enhance({sb,folders,files,refresh,projectName,office=false,projec
     if(error||!data?.length){setStatus(errorMessage);return}
     await refresh();setStatus(successMessage);
   }
+  const ANLEITUNGEN=window.TBA_DESKTOP_BUERO?.NAME,fest=name=>!!ANLEITUNGEN&&name===ANLEITUNGEN; // der Ordner «Anleitungen» für alle
   async function rename(table,item){
     const original=table===fileTable?label(item):item.name;
     const name=window.prompt('Neuer Name:',original);
     if(name===null||name.trim()===original)return;
     if(!name.trim()){setStatus('Bitte einen Namen eingeben.');return}
+    if(!office&&table===folderTable&&!item.project_id&&!item.parent_id&&fest(name.trim())){setStatus('Den Ordner «'+name.trim()+'» gibt es schon.');return}
     await update(table,item,{[table===fileTable?fileNameField:'name']:name.trim()},'Umbenennen fehlgeschlagen.','Umbenannt.');
   }
   async function move(table,item){
@@ -145,7 +148,7 @@ async function enhance({sb,folders,files,refresh,projectName,office=false,projec
     if(bleibt.length){setStatus('Nicht gelöscht: '+bleibt[0].grund);return}
     await refresh();setStatus('Datei gelöscht.');
   }
-  function addActions(tile,item,isFolder){
+  function addActions(tile,item,isFolder,ohneVerschieben=false){
     if(!tile)return;
     const wrapper=document.createElement('div');
     wrapper.className='office-desktop-item';
@@ -166,7 +169,7 @@ async function enhance({sb,folders,files,refresh,projectName,office=false,projec
     // Noch nicht gelesen, und dieser Browser kann es: auf Wunsch gleich, statt nebenbei (datei-lesen.js)
     const K=window.TBA_DATEI_LESEN_KERN,L=window.TBA_DATEI_LESEN;
     if(!isFolder&&!office&&item.project_id&&L?.amRechner()&&K?.art(item.name)&&K.stand(item)!=='Gelesen')create('Lesen',async()=>setStatus(await L.jetzt(item).catch(()=>false)?'Gelesen: '+label(item):'Gerade nicht gelesen: '+label(item)+'. Das Office versucht es später noch einmal.'));
-    create('Verschieben',()=>move(table,item));
+    if(!ohneVerschieben)create('Verschieben',()=>move(table,item));
     if(isFolder||office||ownUpload(item))create('Löschen',()=>isFolder?removeFolder(item):removeFile(item),true);
     wrapper.appendChild(actions);
   }
@@ -175,6 +178,7 @@ async function enhance({sb,folders,files,refresh,projectName,office=false,projec
     const item=folders.find(f=>f.id===id);
     if(item)addActions(tile,item,true);
   }
+  if(!office)for(const tile of document.querySelectorAll('#workBody [data-work-buero]')){const item=buero.find(f=>f.id===tile.dataset.workBuero);if(item&&!fest(item.name))addActions(tile,item,true,true)}
   for(const tile of document.querySelectorAll(office?'#workBody [data-office-work^="download:"]':'#workBody [data-work-file]')){
     const id=office?tile.dataset.officeWork.slice('download:'.length):tile.dataset.workFile;
     const item=files.find(f=>f.id===id);

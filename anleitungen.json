@@ -1,212 +1,376 @@
 {
   "version": 1,
-  "stand": "2026-12-22",
-  "hinweis": "Die Anleitungen des Office, die der Assistent liest (office_anleitung, Motor aus Window). Neue Anleitung: hier eintragen. tests/office-anleitung-seiten.test.mjs prüft, dass jede Anleitung des Repos hier steht und lesbar ist.",
+  "stand": "2026-12-23",
+  "hinweis": "Alle Anleitungen des Office, in der Reihenfolge des Handbuchs (anleitung.html): gruppe ist das Kapitel, name und kurz liest das Team, titel und pfad liest der Assistent (office_anleitung, Motor aus Window), worte sind Stichworte für die Suche. Neue Anleitung: hier eintragen. tests/office-anleitung-seiten.test.mjs prüft, dass jede Anleitung des Repos hier steht und lesbar ist.",
   "anleitungen": [
     {
       "id": "system",
+      "gruppe": "anfang",
+      "name": "So arbeitet das Office",
       "titel": "So arbeitet das Office (Werkzeuge und wie sie zusammenhängen)",
-      "pfad": "docs/OFFICE-SYSTEM.md"
-    },
-    {
-      "id": "planner-lph3",
-      "titel": "Anleitung Planner LPH 3 (Karten, Prüfpunkte, Codes)",
-      "pfad": "planner-lph3-hilfe.html"
-    },
-    {
-      "id": "aufgabenbibliothek",
-      "titel": "Aufgabenbibliothek LPH 3",
-      "pfad": "docs/LPH3-AUFGABENBIBLIOTHEK-v0.3.md"
-    },
-    {
-      "id": "terminplan",
-      "titel": "Anleitung Terminplan",
-      "pfad": "terminplan-hilfe.html"
-    },
-    {
-      "id": "kostenberechnung",
-      "titel": "Anleitung Kostenberechnung",
-      "pfad": "kostenberechnung-hilfe.html"
-    },
-    {
-      "id": "nachrichten",
-      "titel": "Nachrichten",
-      "pfad": "docs/NACHRICHTEN.md"
-    },
-    {
-      "id": "projektwissen",
-      "titel": "Projektwissen",
-      "pfad": "docs/PROJEKTWISSEN.md"
-    },
-    {
-      "id": "aufgaben-woche",
-      "titel": "Aufgaben in der Woche",
-      "pfad": "docs/OFFICE-AUFGABEN-WOCHE.md"
-    },
-    {
-      "id": "musterabgleich",
-      "titel": "Musterabgleich",
-      "pfad": "docs/OFFICE-MUSTERABGLEICH.md"
-    },
-    {
-      "id": "terminplan-lph3",
-      "titel": "Muster-Terminplan LPH 3",
-      "pfad": "docs/LPH3-MUSTER-TERMINPLAN-HINWEISE.md"
-    },
-    {
-      "id": "planner-lph5",
-      "titel": "Anleitung Planner LPH 5 (Karten, Prüfpunkte, Codes)",
-      "pfad": "planner-lph5-hilfe.html"
-    },
-    {
-      "id": "aufgabenbibliothek-lph5",
-      "titel": "Aufgabenbibliothek LPH 5",
-      "pfad": "docs/LPH5-AUFGABENBIBLIOTHEK.md"
-    },
-    {
-      "id": "terminplan-lph5",
-      "titel": "Muster-Terminplan LPH 5",
-      "pfad": "docs/LPH5-MUSTER-TERMINPLAN-HINWEISE.md"
-    },
-    {
-      "id": "vergabe",
-      "titel": "Anleitung Vergabe LPH 6 und 7",
-      "pfad": "vergabe-hilfe.html"
-    },
-    {
-      "id": "aufgabenbibliothek-lph67",
-      "titel": "Aufgabenbibliothek LPH 6 und 7",
-      "pfad": "docs/LPH67-AUFGABENBIBLIOTHEK.md"
-    },
-    {
-      "id": "vergabeterminplan",
-      "titel": "Muster-Vergabeterminplan LPH 6 und 7",
-      "pfad": "docs/VERGABETERMINPLAN-MUSTER-HINWEISE.md"
-    },
-    {
-      "id": "bauzeitenplan",
-      "titel": "Muster-Bauzeitenplan LPH 8",
-      "pfad": "docs/BAUZEITENPLAN-MUSTER-HINWEISE.md"
-    },
-    {
-      "id": "lv",
-      "titel": "Leistungsverzeichnis (LV-Werkzeug und GAEB)",
-      "pfad": "docs/LV-WERKZEUG.md"
-    },
-    {
-      "id": "pages",
-      "titel": "Pages (Seite für Bauherrschaft und Fachplanung)",
-      "pfad": "docs/PAGES.md"
-    },
-    {
-      "id": "bemusterung-lph3",
-      "titel": "Muster-Planner LPH 3: Bemusterung und Kostenberechnung",
-      "pfad": "docs/LPH3-MUSTERPLANNER-BEMUSTERUNG-v01.md"
-    },
-    {
-      "id": "terminplan-assistent",
-      "titel": "Assistent im Terminplan",
-      "pfad": "docs/TERMINPLAN-ASSISTENT-v0.8.md"
-    },
-    {
-      "id": "claude-connector",
-      "titel": "Claude-Connector «TBA_Office»",
-      "pfad": "docs/OFFICE-CONNECTOR.md"
-    },
-    {
-      "id": "muster-connector",
-      "titel": "Muster-Connector (Assistent außerhalb des Office)",
-      "pfad": "docs/OFFICE-MUSTER-CONNECTOR.md"
-    },
-    {
-      "id": "avatar",
-      "titel": "Avatar des Assistenten",
-      "pfad": "docs/OFFICE-AVATAR.md"
-    },
-    {
-      "id": "listen",
-      "titel": "Listen und Projektstart (Klärungsliste, Entscheidungsliste, Vorlagen, Planliste …)",
-      "pfad": "docs/LISTEN-PROJEKTSTART.md"
-    },
-    {
-      "id": "mustermappe",
-      "titel": "Mustermappe (Bemusterung je Themenpaket)",
-      "pfad": "docs/MUSTERMAPPE.md"
-    },
-    {
-      "id": "produktbibliothek",
-      "titel": "Produktbibliothek (Materialien, Preise, Auswahl je Projekt)",
-      "pfad": "docs/PRODUKTBIBLIOTHEK.md"
-    },
-    {
-      "id": "herstellerkatalog",
-      "titel": "Herstellerkatalog (Firmen und Kontakte in Projekten)",
-      "pfad": "docs/HERSTELLERKATALOG.md"
-    },
-    {
-      "id": "controlling",
-      "titel": "Controlling (Honorar, Leistungsstand, Zahlungen)",
-      "pfad": "docs/CONTROLLING.md"
-    },
-    {
-      "id": "phasenwechsel",
-      "titel": "Phasenwechsel (eine Leistungsphase abschließen)",
-      "pfad": "docs/PHASENWECHSEL.md"
-    },
-    {
-      "id": "planner-lph2",
-      "titel": "Anleitung Planner LPH 1 und 2 (Karten, Prüfpunkte, Codes)",
-      "pfad": "planner-lph2-hilfe.html"
-    },
-    {
-      "id": "aufgabenbibliothek-lph2",
-      "titel": "Aufgabenbibliothek LPH 1 und 2",
-      "pfad": "docs/LPH2-AUFGABENBIBLIOTHEK.md"
-    },
-    {
-      "id": "terminplan-lph2",
-      "titel": "Muster-Terminplan LPH 1 und 2",
-      "pfad": "docs/LPH2-MUSTER-TERMINPLAN-HINWEISE.md"
-    },
-    {
-      "id": "planner-karten",
-      "titel": "Planner: Karten aus der Bibliothek (anlegen, schließen, zurück in den Terminplan)",
-      "pfad": "docs/PLANNER-KARTEN.md"
+      "pfad": "docs/OFFICE-SYSTEM.md",
+      "kurz": "Welches Werkzeug wofür da ist, wie sie zusammenhängen und was ohne Zutun läuft.",
+      "worte": "Überblick Werkzeuge Rollen Team Desktop Nachtlauf Entscheidungen"
     },
     {
       "id": "projektbeginn",
+      "gruppe": "anfang",
+      "name": "Projektbeginn",
       "titel": "Projektbeginn: neues Projekt einrichten, Angaben zum Projekt ändern",
-      "pfad": "docs/PROJEKTBEGINN.md"
-    },
-    {
-      "id": "wochen",
-      "titel": "Das Büro nach Wochen",
-      "pfad": "docs/WOCHEN.md"
-    },
-    {
-      "id": "machbarkeit",
-      "titel": "Machbarkeit",
-      "pfad": "docs/MACHBARKEIT.md"
-    },
-    {
-      "id": "austausch",
-      "titel": "Austausch: was hinausgeht und was ankommt, Besprechungen und Anrufe mit Protokoll, Pläne der Fachplaner, wer welchen Stand hat",
-      "pfad": "docs/AUSTAUSCH.md"
+      "pfad": "docs/PROJEKTBEGINN.md",
+      "kurz": "Ein neues Projekt einrichten: Angaben, Team, Terminplan, Ordner; und die Angaben später ändern.",
+      "worte": "neues Projekt anlegen Adresse Grundstück Projektleitung"
     },
     {
       "id": "braucht-sie",
+      "gruppe": "anfang",
+      "name": "Braucht Sie",
       "titel": "Braucht Sie: Fragen, Hinweise und Antworten eines Projekts; Erkenntnisse für die Muster",
-      "pfad": "docs/BRAUCHT-SIE.md"
+      "pfad": "docs/BRAUCHT-SIE.md",
+      "kurz": "Was ein Projekt gerade von wem braucht. Antworten in Sekunden; gute Antworten verbessern die Muster.",
+      "worte": "Panorama Fragen Hinweise Fachplaner Angaben Erkenntnisse"
     },
     {
-      "id": "leitidee",
-      "titel": "Leitidee und Notizbuch",
-      "pfad": "docs/LEITIDEE.md"
+      "id": "wochen",
+      "gruppe": "anfang",
+      "name": "Das Büro nach Wochen",
+      "titel": "Das Büro nach Wochen",
+      "pfad": "docs/WOCHEN.md",
+      "kurz": "Alle Projekte untereinander: was läuft, was das Büro verlässt, was Auftraggeber entscheiden.",
+      "worte": "Auslastung Abgaben Kalenderwochen Büroleitung"
+    },
+    {
+      "id": "terminplan",
+      "gruppe": "termine",
+      "name": "Terminplan",
+      "titel": "Anleitung Terminplan",
+      "pfad": "terminplan-hilfe.html",
+      "kurz": "Vorgänge, Meilensteine, Abhängigkeiten, Puffer, Druck: alles, was der Terminplan kann.",
+      "worte": "Gantt Vorgang Meilenstein Puffer Kalender Ferien PDF Plotter"
     },
     {
       "id": "terminplan-festlegen",
+      "gruppe": "termine",
+      "name": "Terminplan festlegen",
       "titel": "Terminplan festlegen: Vorschlag, Fassung, neue Fassung",
-      "pfad": "docs/TERMINPLAN-FESTLEGEN.md"
+      "pfad": "docs/TERMINPLAN-FESTLEGEN.md",
+      "kurz": "Vom Vorschlag zur festgelegten Fassung, und wie eine neue Fassung entsteht.",
+      "worte": "Freigeben Fassung Vorschlag Änderung Stand"
+    },
+    {
+      "id": "terminplan-assistent",
+      "gruppe": "termine",
+      "name": "Assistent im Terminplan",
+      "titel": "Assistent im Terminplan",
+      "pfad": "docs/TERMINPLAN-ASSISTENT-v0.8.md",
+      "kurz": "Den Terminplan mit einem Satz ändern: Vorschau, prüfen, übernehmen.",
+      "worte": "KI Vorschlag verschieben Sprache"
+    },
+    {
+      "id": "planner-karten",
+      "gruppe": "termine",
+      "name": "Planner: Karten aus der Bibliothek",
+      "titel": "Planner: Karten aus der Bibliothek (anlegen, schließen, zurück in den Terminplan)",
+      "pfad": "docs/PLANNER-KARTEN.md",
+      "kurz": "Die Prüfpunkte des Büros mit einem Klick in den Planner, mit den Terminen des Projekts.",
+      "worte": "Buckets Karten anlegen Prüfpunkte schließen"
+    },
+    {
+      "id": "aufgaben-woche",
+      "gruppe": "termine",
+      "name": "Aufgaben in der Woche",
+      "titel": "Aufgaben in der Woche",
+      "pfad": "docs/OFFICE-AUFGABEN-WOCHE.md",
+      "kurz": "Eigene Aufgaben in den Tag legen, neben den Terminen.",
+      "worte": "Kalender Tagesplan Zeit planen"
+    },
+    {
+      "id": "musterabgleich",
+      "gruppe": "termine",
+      "name": "Musterabgleich",
+      "titel": "Musterabgleich",
+      "pfad": "docs/OFFICE-MUSTERABGLEICH.md",
+      "kurz": "Einen Terminplan mit dem Muster des Büros vergleichen: was fehlt, was anders ist.",
+      "worte": "Muster vergleichen Vorschläge"
+    },
+    {
+      "id": "planner-lph2",
+      "gruppe": "phasen",
+      "name": "LPH 1 und 2: Planner",
+      "titel": "Anleitung Planner LPH 1 und 2 (Karten, Prüfpunkte, Codes)",
+      "pfad": "planner-lph2-hilfe.html",
+      "kurz": "Die Karten der Grundlagenermittlung und Vorplanung, mit jedem Prüfpunkt erklärt.",
+      "worte": "Grundlagen Vorentwurf Codes L1 L2"
+    },
+    {
+      "id": "planner-lph3",
+      "gruppe": "phasen",
+      "name": "LPH 3: Planner",
+      "titel": "Anleitung Planner LPH 3 (Karten, Prüfpunkte, Codes)",
+      "pfad": "planner-lph3-hilfe.html",
+      "kurz": "Die Karten der Entwurfsplanung, mit jedem Prüfpunkt erklärt.",
+      "worte": "Entwurf Codes L3 Abgaben A1 A7"
+    },
+    {
+      "id": "planner-lph5",
+      "gruppe": "phasen",
+      "name": "LPH 5: Planner",
+      "titel": "Anleitung Planner LPH 5 (Karten, Prüfpunkte, Codes)",
+      "pfad": "planner-lph5-hilfe.html",
+      "kurz": "Die Karten der Ausführungsplanung, mit jedem Prüfpunkt erklärt.",
+      "worte": "Ausführungsplanung Details Planlauf Codes L5"
+    },
+    {
+      "id": "phasenwechsel",
+      "gruppe": "phasen",
+      "name": "Phasenwechsel",
+      "titel": "Phasenwechsel (eine Leistungsphase abschließen)",
+      "pfad": "docs/PHASENWECHSEL.md",
+      "kurz": "Eine Leistungsphase abschließen und die nächste beginnen, in sieben Schritten.",
+      "worte": "Abschluss Freigabe nächste Phase"
+    },
+    {
+      "id": "machbarkeit",
+      "gruppe": "entwurf",
+      "name": "Machbarkeit",
+      "titel": "Machbarkeit",
+      "pfad": "docs/MACHBARKEIT.md",
+      "kurz": "Was auf einem Grundstück geht: Baurecht, Varianten, Zahlen, Blätter für die Bauherrschaft.",
+      "worte": "Grundstück GRZ GFZ Bebauungsplan Gemeinde § 34 Abstandsflächen Studie"
+    },
+    {
+      "id": "leitidee",
+      "gruppe": "entwurf",
+      "name": "Leitidee und Notizbuch",
+      "titel": "Leitidee und Notizbuch",
+      "pfad": "docs/LEITIDEE.md",
+      "kurz": "Skizzen, Bilder und Gedanken sammeln und die Leitidee des Projekts festhalten.",
+      "worte": "Skizze Entwurf Idee Stift iPad"
+    },
+    {
+      "id": "austausch",
+      "gruppe": "austausch",
+      "name": "Austausch",
+      "titel": "Austausch: was hinausgeht und was ankommt, Besprechungen und Anrufe mit Protokoll, Pläne der Fachplaner, wer welchen Stand hat",
+      "pfad": "docs/AUSTAUSCH.md",
+      "kurz": "Was hinausgeht und was ankommt: Ausgaben, Eingänge, Gespräche mit Protokoll, Pläne der Fachplaner.",
+      "worte": "E-Mail Versand Anschreiben Besprechung Protokoll Anruf Planlauf Eingang"
+    },
+    {
+      "id": "listen",
+      "gruppe": "austausch",
+      "name": "Listen und Projektstart",
+      "titel": "Listen und Projektstart (Klärungsliste, Entscheidungsliste, Vorlagen, Planliste …)",
+      "pfad": "docs/LISTEN-PROJEKTSTART.md",
+      "kurz": "Klärungsliste, Entscheidungsliste, Planliste und die Vorlagen für den Start.",
+      "worte": "Planliste Klärungsliste Entscheidungsliste Plankopf Index Kick-off"
+    },
+    {
+      "id": "pages",
+      "gruppe": "austausch",
+      "name": "Pages",
+      "titel": "Pages (Seite für Bauherrschaft und Fachplanung)",
+      "pfad": "docs/PAGES.md",
+      "kurz": "Die Seite des Projekts für Bauherrschaft und Fachplanung: was sie zeigt und wie man sie pflegt.",
+      "worte": "Bauherr Zugang Termine Entscheidungen Pläne veröffentlichen"
+    },
+    {
+      "id": "nachrichten",
+      "gruppe": "austausch",
+      "name": "Nachrichten",
+      "titel": "Nachrichten",
+      "pfad": "docs/NACHRICHTEN.md",
+      "kurz": "Schreiben im Büro: Projektkanäle, einzelne Personen, Dateien, Erwähnungen.",
+      "worte": "Chat Mitteilungen"
+    },
+    {
+      "id": "projektwissen",
+      "gruppe": "austausch",
+      "name": "Projektwissen",
+      "titel": "Projektwissen",
+      "pfad": "docs/PROJEKTWISSEN.md",
+      "kurz": "Was das Projekt weiß: Seiten, Entscheidungen, Beiträge, und wie der Assistent sie pflegt.",
+      "worte": "Wissen Seiten Beiträge Entscheidung"
+    },
+    {
+      "id": "kostenberechnung",
+      "gruppe": "kosten",
+      "name": "Kostenberechnung",
+      "titel": "Anleitung Kostenberechnung",
+      "pfad": "kostenberechnung-hilfe.html",
+      "kurz": "Von den Mengen aus Archicad bis zum Bericht: Preise, Honorare, Stände, Abgabe.",
+      "worte": "DIN 276 Kostenschätzung Kostengruppen BKI Bauteile Mengen Kostenfortschreibung"
+    },
+    {
+      "id": "vergabe",
+      "gruppe": "kosten",
+      "name": "Vergabe LPH 6 und 7",
+      "titel": "Anleitung Vergabe LPH 6 und 7",
+      "pfad": "vergabe-hilfe.html",
+      "kurz": "Von der Vergabestrategie bis zum Auftrag: Angebote, Preisspiegel, Vergabevorschlag.",
+      "worte": "Angebot Preisspiegel Bieter Bindefrist Vergabeeinheit Auftrag"
+    },
+    {
+      "id": "lv",
+      "gruppe": "kosten",
+      "name": "Leistungsverzeichnis",
+      "titel": "Leistungsverzeichnis (LV-Werkzeug und GAEB)",
+      "pfad": "docs/LV-WERKZEUG.md",
+      "kurz": "Ein LV aufstellen, bepreisen und als GAEB austauschen.",
+      "worte": "LV GAEB Positionen Texte Ausschreibung"
+    },
+    {
+      "id": "controlling",
+      "gruppe": "kosten",
+      "name": "Controlling",
+      "titel": "Controlling (Honorar, Leistungsstand, Zahlungen)",
+      "pfad": "docs/CONTROLLING.md",
+      "kurz": "Honorar, Leistungsstand und Zahlungen; wer was sieht.",
+      "worte": "Honorar Rechnung Abschlag Stunden Sonstiges"
+    },
+    {
+      "id": "mustermappe",
+      "gruppe": "bemusterung",
+      "name": "Mustermappe",
+      "titel": "Mustermappe (Bemusterung je Themenpaket)",
+      "pfad": "docs/MUSTERMAPPE.md",
+      "kurz": "Je Themenpaket: Varianten zeigen, Anforderungen prüfen, entscheiden lassen.",
+      "worte": "Bemusterung Bäder Böden Fassade Datenblatt"
+    },
+    {
+      "id": "produktbibliothek",
+      "gruppe": "bemusterung",
+      "name": "Produktbibliothek",
+      "titel": "Produktbibliothek (Materialien, Preise, Auswahl je Projekt)",
+      "pfad": "docs/PRODUKTBIBLIOTHEK.md",
+      "kurz": "Materialien und Produkte mit Preisen, und die Auswahl je Projekt.",
+      "worte": "Material Preis Produkt Hersteller"
+    },
+    {
+      "id": "herstellerkatalog",
+      "gruppe": "bemusterung",
+      "name": "Herstellerkatalog",
+      "titel": "Herstellerkatalog (Firmen und Kontakte in Projekten)",
+      "pfad": "docs/HERSTELLERKATALOG.md",
+      "kurz": "Firmen und ihre Kontakte: wer für welches Projekt wen gesprochen hat.",
+      "worte": "Firma Kontakt Vertreter"
+    },
+    {
+      "id": "avatar",
+      "gruppe": "assistent",
+      "name": "Der Assistent",
+      "titel": "Avatar des Assistenten",
+      "pfad": "docs/OFFICE-AVATAR.md",
+      "kurz": "Sprechen, schreiben, zeigen: wie der Assistent antwortet und aussieht.",
+      "worte": "Stimme Avatar Romy Agnes Sprache"
+    },
+    {
+      "id": "claude-connector",
+      "gruppe": "assistent",
+      "name": "Claude und das Office",
+      "titel": "Claude-Connector «TBA_Office»",
+      "pfad": "docs/OFFICE-CONNECTOR.md",
+      "kurz": "Mit Claude am Projekt arbeiten: lesen, Aufgaben anlegen, Wissen übergeben.",
+      "worte": "Connector verbinden Claude"
+    },
+    {
+      "id": "muster-connector",
+      "gruppe": "assistent",
+      "name": "ChatGPT und die Muster",
+      "titel": "Muster-Connector (Assistent außerhalb des Office)",
+      "pfad": "docs/OFFICE-MUSTER-CONNECTOR.md",
+      "kurz": "Den Assistenten außerhalb des Office mit den Mustern des Büros verbinden.",
+      "worte": "Dot ChatGPT Connector Muster"
+    },
+    {
+      "id": "terminplan-lph2",
+      "gruppe": "muster",
+      "name": "Muster-Terminplan LPH 1 und 2",
+      "titel": "Muster-Terminplan LPH 1 und 2",
+      "pfad": "docs/LPH2-MUSTER-TERMINPLAN-HINWEISE.md",
+      "kurz": "Woher die Vorgänge und Dauern kommen und was am Projekt anzupassen ist.",
+      "worte": "Muster Dauern"
+    },
+    {
+      "id": "aufgabenbibliothek-lph2",
+      "gruppe": "muster",
+      "name": "Aufgabenbibliothek LPH 1 und 2",
+      "titel": "Aufgabenbibliothek LPH 1 und 2",
+      "pfad": "docs/LPH2-AUFGABENBIBLIOTHEK.md",
+      "kurz": "Quellen und Aufbau der Karten für LPH 1 und 2.",
+      "worte": "Quellen HOAI"
+    },
+    {
+      "id": "terminplan-lph3",
+      "gruppe": "muster",
+      "name": "Muster-Terminplan LPH 3",
+      "titel": "Muster-Terminplan LPH 3",
+      "pfad": "docs/LPH3-MUSTER-TERMINPLAN-HINWEISE.md",
+      "kurz": "Woher die Vorgänge und Dauern kommen und was am Projekt anzupassen ist.",
+      "worte": "Muster Dauern"
+    },
+    {
+      "id": "aufgabenbibliothek",
+      "gruppe": "muster",
+      "name": "Aufgabenbibliothek LPH 3",
+      "titel": "Aufgabenbibliothek LPH 3",
+      "pfad": "docs/LPH3-AUFGABENBIBLIOTHEK-v0.3.md",
+      "kurz": "Quellen und Aufbau der Karten für LPH 3.",
+      "worte": "Quellen HOAI"
+    },
+    {
+      "id": "bemusterung-lph3",
+      "gruppe": "muster",
+      "name": "Muster-Planner LPH 3: Bemusterung und Kosten",
+      "titel": "Muster-Planner LPH 3: Bemusterung und Kostenberechnung",
+      "pfad": "docs/LPH3-MUSTERPLANNER-BEMUSTERUNG-v01.md",
+      "kurz": "Wie Bemusterung und Kostenberechnung in der LPH 3 zusammenhängen.",
+      "worte": "Themenpakete"
+    },
+    {
+      "id": "terminplan-lph5",
+      "gruppe": "muster",
+      "name": "Muster-Terminplan LPH 5",
+      "titel": "Muster-Terminplan LPH 5",
+      "pfad": "docs/LPH5-MUSTER-TERMINPLAN-HINWEISE.md",
+      "kurz": "Woher die Vorgänge und Dauern kommen und was am Projekt anzupassen ist.",
+      "worte": "Muster Dauern"
+    },
+    {
+      "id": "aufgabenbibliothek-lph5",
+      "gruppe": "muster",
+      "name": "Aufgabenbibliothek LPH 5",
+      "titel": "Aufgabenbibliothek LPH 5",
+      "pfad": "docs/LPH5-AUFGABENBIBLIOTHEK.md",
+      "kurz": "Quellen und Aufbau der Karten für LPH 5.",
+      "worte": "Quellen HOAI"
+    },
+    {
+      "id": "vergabeterminplan",
+      "gruppe": "muster",
+      "name": "Muster-Vergabeterminplan LPH 6 und 7",
+      "titel": "Muster-Vergabeterminplan LPH 6 und 7",
+      "pfad": "docs/VERGABETERMINPLAN-MUSTER-HINWEISE.md",
+      "kurz": "Fristen und Dauern je Vergabe, mit ihren Quellen.",
+      "worte": "VOB Fristen"
+    },
+    {
+      "id": "aufgabenbibliothek-lph67",
+      "gruppe": "muster",
+      "name": "Aufgabenbibliothek LPH 6 und 7",
+      "titel": "Aufgabenbibliothek LPH 6 und 7",
+      "pfad": "docs/LPH67-AUFGABENBIBLIOTHEK.md",
+      "kurz": "Quellen und Aufbau der Karten für die Vergabe.",
+      "worte": "Quellen HOAI VOB"
+    },
+    {
+      "id": "bauzeitenplan",
+      "gruppe": "muster",
+      "name": "Muster-Bauzeitenplan LPH 8",
+      "titel": "Muster-Bauzeitenplan LPH 8",
+      "pfad": "docs/BAUZEITENPLAN-MUSTER-HINWEISE.md",
+      "kurz": "Gewerke, Dauern und Abhängigkeiten auf der Baustelle, mit ihren Quellen.",
+      "worte": "Bau Gewerke Dauer Baustelle"
     }
   ]
 }

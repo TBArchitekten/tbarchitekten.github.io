@@ -803,12 +803,15 @@ async function knowledgeToAkte(id){
   knowledgeBusy.delete(c.id);paintKnowledge();
   setStatus(error?'Es konnte nicht in die Akte übernommen werden.':(type==='deadline'?'Frist':'Entscheidung')+' eingetragen: '+title.slice(0,80));
 }
-function documentScope(q){return project?q.eq('project_id',project.id):q.is('project_id',null)}
+// Ordner für alle Projekte (23.12.2026, desktop-buero.js): Der Desktop bleibt der des Projekts, gelesen und geschrieben wird dort ohne Projekt.
+const BUERO=()=>window.TBA_DESKTOP_BUERO;let fuerAlle=false;const imBuero=()=>fuerAlle&&!!folderId,desktopId=()=>imBuero()?null:project?.id||null;
+function documentScope(q){const id=desktopId();return id?q.eq('project_id',id):q.is('project_id',null)}
 // Eine späte Antwort gehört vielleicht zu einem Projekt oder Reiter, die nicht mehr offen sind: Dann wird nichts gemerkt und nichts gemalt
 // (Durchsicht, 23.12.2026: Der Desktop eines Projekts zeigte bei langsamem Netz die Ordner des vorigen). Je Ansicht gilt nur der letzte Lauf.
 const laeufe={};function laufFuer(was){const nr=laeufe[was]=(laeufe[was]||0)+1,key=project?.client_key||'',v=view;return ()=>laeufe[was]===nr&&(project?.client_key||'')===key&&view===v}
 async function loadFolders(gilt=()=>true){const {data,error}=await documentScope(sb.from('minds_work_folders').select('id,user_id,parent_id,name,sort_order,created_at')).order('sort_order').order('name');if(!gilt())return;if(error)throw error;folders=data||[]}
-function folderTrail(){const out=[];let id=folderId,guard=0;while(id&&guard++<30){const f=folders.find(x=>x.id===id);if(!f)break;out.unshift(f);id=f.parent_id}return out}
+const echterOrdner=()=>folderId===BUERO()?.OHNE?null:folderId; // «Anleitungen», solange noch niemand etwas hineingelegt hat
+function folderTrail(){if(folderId&&!echterOrdner())return [{id:folderId,name:BUERO().NAME}];const out=[];let id=folderId,guard=0;while(id&&guard++<30){const f=folders.find(x=>x.id===id);if(!f)break;out.unshift(f);id=f.parent_id}return out}
 // Wie weit eine Datei gelesen ist (datei-lesen-kern.js). Liest dieser Browser sie gerade, sagt er es selbst, auf der Kachel.
 const workKnowledgeStatus=(file,lesung=null)=>window.TBA_DATEI_LESEN_KERN?.stand(file,lesung)||'';
 window.addEventListener('office:datei-lesen',e=>{const x=document.querySelector('[data-work-file="'+CSS.escape(String(e.detail?.id||''))+'"] [data-gelesen]');if(x)x.textContent=e.detail.text});
@@ -823,6 +826,7 @@ function workFileTypeLabel(f){
 function workTileIcon(kind,f=null){
   const svg=(w,h,body)=>'<svg class="work-tile-svg" viewBox="0 0 '+w+' '+h+'" width="'+w+'" height="'+h+'" aria-hidden="true" focusable="false">'+body+'</svg>';
   if(kind==='folder')return svg(48,40,'<path d="M3 8a4 4 0 0 1 4-4h10.2a4 4 0 0 1 3 1.35L23 8h18a4 4 0 0 1 4 4v22a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z" fill="#5ea4f0"/><path d="M3 15a4 4 0 0 1 4-4h34a4 4 0 0 1 4 4v19a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z" fill="#8cc3fb"/><path d="M7 11h34a4 4 0 0 1 4 4v1.2H3V15a4 4 0 0 1 4-4z" fill="#b3d8fe"/>');
+  if(kind==='folder-alle')return svg(48,40,'<path d="M3 8a4 4 0 0 1 4-4h10.2a4 4 0 0 1 3 1.35L23 8h18a4 4 0 0 1 4 4v22a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z" fill="#8b94a3"/><path d="M3 15a4 4 0 0 1 4-4h34a4 4 0 0 1 4 4v19a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z" fill="#b9c0cb"/><path d="M7 11h34a4 4 0 0 1 4 4v1.2H3V15a4 4 0 0 1 4-4z" fill="#d5dae1"/>');
   if(kind==='back')return svg(48,40,'<rect x="6" y="4" width="36" height="32" rx="10" fill="#f1f3f6"/><path d="M27 14h-9.5l3.5-3.5M17.5 14l3.5 3.5M17.5 14h9a5.5 5.5 0 0 1 0 11H20" fill="none" stroke="#5d626a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>');
   if(kind==='image')return svg(48,40,'<rect x="7" y="3" width="34" height="34" rx="7" fill="#eaf4ff" stroke="#cfe0f5" stroke-width="1.4"/><circle cx="17" cy="13.5" r="3.4" fill="#ffb020"/><path d="M8.5 31.5l9.5-10.5 6.5 6.5 4.5-4.5 10.5 10.5v.5a2.6 2.6 0 0 1-2.6 2.6H11.1a2.6 2.6 0 0 1-2.6-2.6z" fill="#34c759"/>');
   if(kind==='email')return svg(48,40,'<rect x="5" y="7" width="38" height="27" rx="6" fill="#eaf3ff" stroke="#b9d4f6" stroke-width="1.4"/><path d="M8 11l16 11.5L40 11" fill="none" stroke="#2f80ed" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>');
@@ -899,58 +903,76 @@ async function loadDesktopTeam(){
   return neu;
 }
 async function renderDesktop(){
-  const gilt=laufFuer('desktop');
+  const gilt=laufFuer('desktop'),alle=BUERO()?BUERO().ordner(sb):[];
   await loadFolders(gilt);if(!gilt())return;
+  // Aus dem Ordner «Anleitungen» ohne eigene Dateien wird der echte, sobald ihn jemand angelegt hat.
+  if(imBuero()&&!echterOrdner()){const da=folders.find(f=>!f.parent_id&&f.name===BUERO().NAME);if(da)folderId=da.id}
   const team=await loadDesktopTeam();if(!gilt())return;
-  if(team.dabei===false){
+  const buero=folderId?[]:await alle;if(!gilt())return;
+  const bueroKacheln=()=>BUERO()&&!folderId?BUERO().kacheln(buero,workTileIcon('folder-alle')):'',bueroBinden=()=>$$('[data-work-buero]').forEach(b=>b.onclick=()=>{fuerAlle=true;folderId=b.dataset.workBuero;void renderDesktop()});
+  if(team.dabei===false&&!imBuero()){
     $('#workBody').innerHTML='<div class="work-empty work-empty-wide" role="status"><p>Die Dateien von «'+esc(project?.name||'')+'» sieht nur das Projektteam'+(team.namen.length?' ('+esc(team.namen.join(', '))+')':'')+', und Sie sind nicht dabei.</p>'+
-      (team.admin?'<button type="button" class="secondary" data-work-insteam>Ins Team aufnehmen</button><p class="small">Dann sehen Sie auch die Fristen und Mitteilungen des Projekts.</p>':'<p>Die Projektleitung kann Sie unter Projekte ins Team aufnehmen.</p>')+'</div>';
+      (team.admin?'<button type="button" class="secondary" data-work-insteam>Ins Team aufnehmen</button><p class="small">Dann sehen Sie auch die Fristen und Mitteilungen des Projekts.</p>':'<p>Die Projektleitung kann Sie unter Projekte ins Team aufnehmen.</p>')+'</div>'+(BUERO()?'<div class="work-files">'+bueroKacheln()+'</div>':'');
+    bueroBinden();
     const b=$('[data-work-insteam]');if(b)b.onclick=async()=>{b.disabled=true;try{await window.TBA_PROJEKTTEAM.aufnehmen({sb,projekt:{id:project.id},ich:team.ich});desktopTeam.id=undefined;await renderDesktop()}catch(e){b.disabled=false;setStatus(e.message||String(e))}};
     return;
   }
-  if(folderId&&!folders.some(f=>f.id===folderId))folderId=null;
+  if(echterOrdner()&&!folders.some(f=>f.id===folderId)){folderId=null;return renderDesktop()}
+  const leerer=!!folderId&&!echterOrdner(),anleitungen=imBuero()&&BUERO().istAnleitungen(folderId,folders);
   let fq=documentScope(sb.from('minds_work_files').select('id,user_id,project_id,folder_id,name,mime_type,size_bytes,source_kind,index_status,metadata,storage_path,created_at')).order('created_at',{ascending:false});
   fq=folderId?fq.eq('folder_id',folderId):fq.is('folder_id',null);
-  const {data:fileRows,error:fe}=await fq;if(!gilt())return;if(fe)throw fe;files=fileRows||[];
-  const offen=files.filter(f=>f.index_status!=='indexed').map(f=>f.id),lesungen=new Map(offen.length?((await sb.from('office_datei_lesungen').select('file_id,versuche,fehler').in('file_id',offen.slice(0,100))).data||[]).map(x=>[x.file_id,x]):[]);if(!gilt())return;
-  const childFolders=folders.filter(x=>(x.parent_id||null)===(folderId||null)),trail=folderTrail(),body=$('#workBody');
+  const {data:fileRows,error:fe}=leerer?{data:[],error:null}:await fq;if(!gilt())return;if(fe)throw fe;files=fileRows||[];
+  const offen=files.filter(f=>f.project_id&&f.index_status!=='indexed').map(f=>f.id),lesungen=new Map(offen.length?((await sb.from('office_datei_lesungen').select('file_id,versuche,fehler').in('file_id',offen.slice(0,100))).data||[]).map(x=>[x.file_id,x]):[]);if(!gilt())return;
+  const childFolders=leerer?[]:folders.filter(x=>(x.parent_id||null)===(folderId||null)),trail=folderTrail(),body=$('#workBody');
   body.innerHTML=`<div class="work-desktop-toolbar"><div class="work-breadcrumb"><button data-work-project-root>${esc(project?.name||'Büro')}</button>${trail.map(f=>`<span>›</span><button data-work-crumb="${f.id}">${esc(f.name)}</button>`).join('')}</div><div class="work-toolbar-actions"><button data-work-dupes hidden>Duplikate</button><button data-work-new-folder>＋ Ordner</button><button data-work-upload>↑ Dateien</button></div></div>
-    ${project?.id&&team.namen.length?`<p class="small work-desktop-team" data-work-team>Gemeinsamer Desktop des Projektteams: ${esc(team.namen.join(', '))}. Alle im Team sehen dieselben Ordner und Dateien.</p>`:''}
+    ${imBuero()?'<p class="small work-desktop-team" data-work-team>Für alle Projekte: Was hier liegt, sieht das ganze Büro.</p>':project?.id&&team.namen.length?`<p class="small work-desktop-team" data-work-team>Gemeinsamer Desktop des Projektteams: ${esc(team.namen.join(', '))}. Alle im Team sehen dieselben Ordner und Dateien.</p>`:''}
     ${window.TBA_OFFICE_LEITFADEN?.verfuegbar?.()?'<p class="work-desktop-leitfaden"><button type="button" data-work-leitfaden>Was darf ins TBA Office?</button></p>':''}
     <div class="work-drop-hint">Dateien, E-Mails oder ganze Ordner hierher ziehen</div>
+    ${anleitungen?'<div class="wb-anleitungen" data-wb-anleitungen></div><h3 class="wb-eigene">Vom Büro dazugelegt</h3>':''}
     <div class="work-files">
+      ${bueroKacheln()}
       ${folderId?`<button class="work-file work-folder work-up" data-work-up><span class="work-file-icon">${workTileIcon('back')}</span><strong>Zurück</strong><small>Ordner</small></button>`:''}
       ${childFolders.map(f=>`<button class="work-file work-folder" data-work-folder="${f.id}"><span class="work-file-icon">${workTileIcon('folder')}</span><strong>${esc(f.name)}</strong><small>Ordner</small></button>`).join('')}
-      ${files.map(f=>`<button class="work-file" data-work-file="${f.id}"><span class="work-file-icon">${workTileIcon(f.source_kind==='email'?'email':f.source_kind==='image'?'image':'file',f)}</span><strong>${esc(f.name)}</strong><small>${esc(workFileTypeLabel(f))} · ${Math.max(1,Math.round(Number(f.size_bytes||0)/1024))} KB · <span data-gelesen>${esc(workKnowledgeStatus(f,lesungen.get(f.id)))}</span></small>${team.namen.length>1&&team.person.get(f.user_id)?`<small class="work-file-von">von ${esc(team.person.get(f.user_id))}</small>`:''}</button>`).join('')}
-      ${!childFolders.length&&!files.length&&!folderId?'<div class="work-empty work-empty-wide">Dieser Desktop ist leer. Einen Ordner anlegen oder die ersten Unterlagen hierher ziehen.</div>':''}
+      ${files.map(f=>`<button class="work-file" data-work-file="${f.id}"><span class="work-file-icon">${workTileIcon(f.source_kind==='email'?'email':f.source_kind==='image'?'image':'file',f)}</span><strong>${esc(f.name)}</strong><small>${esc(workFileTypeLabel(f))} · ${Math.max(1,Math.round(Number(f.size_bytes||0)/1024))} KB${f.project_id?` · <span data-gelesen>${esc(workKnowledgeStatus(f,lesungen.get(f.id)))}</span>`:''}</small>${team.namen.length>1&&team.person.get(f.user_id)?`<small class="work-file-von">von ${esc(team.person.get(f.user_id))}</small>`:''}</button>`).join('')}
+      ${!childFolders.length&&!files.length&&(!folderId||anleitungen)?'<div class="work-empty work-empty-wide">'+(anleitungen?'Noch nichts. Eigene Anleitungen des Büros (PDF, Word) hierher ziehen.':'Dieser Desktop ist leer. Einen Ordner anlegen oder die ersten Unterlagen hierher ziehen.')+'</div>':''}
     </div>`;
   $('[data-work-upload]')?.addEventListener('click',()=>$('#workFileInput')?.click());
   $('[data-work-leitfaden]')?.addEventListener('click',()=>window.TBA_OFFICE_LEITFADEN?.oeffnen());
   $('[data-work-new-folder]')?.addEventListener('click',()=>void newFolder());
   $('[data-work-project-root]')?.addEventListener('click',()=>{folderId=null;void renderDesktop()});
   $$('[data-work-crumb]').forEach(b=>b.onclick=()=>{folderId=b.dataset.workCrumb;void renderDesktop()});
-  $$('[data-work-folder]').forEach(b=>b.onclick=()=>{folderId=b.dataset.workFolder;void renderDesktop()});
+  $$('[data-work-folder]').forEach(b=>b.onclick=()=>{fuerAlle=imBuero();folderId=b.dataset.workFolder;void renderDesktop()});
+  bueroBinden();if(anleitungen)void BUERO().zeigeAnleitungen($('[data-wb-anleitungen]'));
   $('[data-work-up]')?.addEventListener('click',()=>{folderId=folders.find(x=>x.id===folderId)?.parent_id||null;void renderDesktop()});
   $$('[data-work-file]').forEach(b=>b.onclick=()=>void openFile(b.dataset.workFile));
-  await window.TBA_OFFICE_DESKTOP?.enhance({sb,folders,files,refresh:renderDesktop,projectName:project?.name||'Büro'});
+  await window.TBA_OFFICE_DESKTOP?.enhance({sb,folders,files,refresh:renderDesktop,projectName:imBuero()?'Für alle Projekte':project?.name||'Büro',buero});
   const dupesButton=$('[data-work-dupes]');
   if(dupesButton){dupesButton.onclick=()=>void duplicatesPanel();
     loadDuplicateGroups().then(groups=>{const n=groups.reduce((a,g)=>a+g.length-1,0);if(n&&document.body.contains(dupesButton)){dupesButton.hidden=false;dupesButton.textContent='Duplikate · '+n}}).catch(()=>{})}
 }
-async function newFolder(){const name=window.prompt('Name des Ordners');if(!name?.trim())return;setStatus('Lege Ordner an …');const {error}=await sb.from('minds_work_folders').insert({project_id:project?.id||null,parent_id:folderId,name:name.trim()});setStatus(error?'Der Ordner konnte nicht angelegt werden.':'');if(!error)await renderDesktop()}
+async function newFolder(){
+  const r=await BUERO().neuerOrdner({fragtAlle:!!project?.id&&!folderId,projekt:project?.name||''});if(!r)return;
+  const id=r.alle?null:desktopId(),oben=r.alle||!folderId;if(!id&&oben&&r.name===BUERO().NAME){setStatus('Den Ordner «'+r.name+'» gibt es schon.');return}
+  setStatus('Lege Ordner an …');
+  try{const parent_id=oben?null:await zielOrdner(folderId);const {error}=await sb.from('minds_work_folders').insert({project_id:id,parent_id,name:r.name});if(error)throw error;setStatus('');await renderDesktop()}
+  catch(e){setStatus(e?.code==='23505'?'Den Ordner «'+r.name+'» gibt es hier schon.':'Der Ordner konnte nicht angelegt werden.')}
+}
+// Der erste, der in «Anleitungen» etwas ablegt, legt den Ordner an.
+const zielOrdner=async id=>id&&id===BUERO()?.OHNE?window.TBA_OFFICE_DESKTOP.ordnerFuer(sb,null,null,[BUERO().NAME]):id;
 // Solange etwas hochlädt, fragt der Browser vor dem Schließen.
 let laedtHoch=0;window.addEventListener('beforeunload',e=>{if(laedtHoch)e.preventDefault()});
-const GROESSTE=50*1024*1024,hier=()=>({id:project?.id||null,key:project?.client_key||'office',name:project?.name||'Büro',ordner:folderId});
+const GROESSTE=50*1024*1024,hier=()=>imBuero()?{id:null,key:'office',name:'Für alle Projekte',ordner:folderId}:{id:project?.id||null,key:project?.client_key||'office',name:project?.name||'Büro',ordner:folderId};
 /* list: Dateien oder {file,pfad:[Ordner,…]} (ein hineingezogener Ordner bringt seine Unterordner mit). Ziel ist, wo sie abgelegt wurden, auch
    wenn jemand derweil in einen anderen Ordner oder ein anderes Projekt geht (Durchsicht, 23.12.2026: Der Rest lag sonst im falschen). */
 async function uploadFiles(list,ziel=hier()){
   if(projectKey!==OFFICE_ROOT&&!project&&!ziel.id)return;
   if(desktopTeam.id===ziel.id&&desktopTeam.dabei===false){setStatus('Nicht hochgeladen: Dateien ablegen kann nur das Projektteam.');return}
+  if(ziel.ordner===BUERO()?.OHNE)try{ziel={...ziel,ordner:await zielOrdner(ziel.ordner)}}catch{setStatus('Nicht hochgeladen. Bitte noch einmal versuchen.');return}
   laedtHoch++;try{await uploadDorthin([...(list||[])].map(x=>x&&'file' in x?x:{file:x,pfad:[]}),ziel)}finally{laedtHoch--}
 }
 async function uploadDorthin(was,ziel){
   const session=await getSession();if(!session)return;const alle=was.filter(x=>x.file),unlesbar=was.filter(x=>!x.file).map(x=>x.name);
-  const dort=()=>(project?.id||null)===ziel.id,dateien=n=>n+' Datei'+(n===1?'':'en'),nenne=l=>l.slice(0,6).join(', ')+(l.length>6?' und '+(l.length-6)+' weitere':''),failed=[],zuGross=[],hinweise=new Set(),ordner=new Map(),da=new Map();let succeeded=0,schon=0,i=0;
+  const dort=()=>desktopId()===ziel.id,dateien=n=>n+' Datei'+(n===1?'':'en'),nenne=l=>l.slice(0,6).join(', ')+(l.length>6?' und '+(l.length-6)+' weitere':''),failed=[],zuGross=[],hinweise=new Set(),ordner=new Map(),da=new Map();let succeeded=0,schon=0,i=0;
   setStatus('Lade '+dateien(alle.length)+' hoch …');
   // Wer dasselbe noch einmal hineinzieht, ergänzt nur, was fehlt: gleicher Name, gleiche Größe, gleicher Stand im selben Ordner.
   const kennung=(name,groesse,stand)=>name+'|'+groesse+'|'+(stand||''),liegtIn=o=>{if(!da.has(o))da.set(o,(async()=>{let q=sb.from('minds_work_files').select('name,size_bytes,metadata');q=ziel.id?q.eq('project_id',ziel.id):q.is('project_id',null);const {data}=await (o?q.eq('folder_id',o):q.is('folder_id',null));return new Set((data||[]).map(f=>kennung(f.name,f.size_bytes,f.metadata?.last_modified)))})());return da.get(o)};

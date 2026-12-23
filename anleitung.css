@@ -178,3 +178,64 @@ h4.a-h4{font-size:17px;letter-spacing:-.01em;line-height:1.35;margin:26px 0 8px;
   .a-fragen summary::after{content:none}
   .a-fragen details{break-inside:avoid}
 }
+/* Das Handbuch: alle Anleitungen an einem Ort, zum Nachschlagen, Lesen und Drucken (anleitung.html, 23.12.2026) */
+.a-vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.a-nr{font-variant-numeric:tabular-nums;color:var(--a-kicker);font-weight:600}
+.a-werkzeug{display:flex;flex-wrap:wrap;gap:12px;margin:28px 0 0;align-items:center}
+.a-suche{display:block;flex:1 1 320px;max-width:560px}
+.a-suche input{width:100%;box-sizing:border-box;min-height:48px;font:inherit;font-size:17px;padding:0 18px;border:1px solid var(--a-line);border-radius:14px;background:var(--a-card);color:var(--a-ink)}
+.a-suche input:focus-visible{outline:2px solid var(--a-link);outline-offset:1px}
+.a-knopf{display:inline-flex;align-items:center;min-height:48px;padding:0 18px;border:1px solid var(--a-line);border-radius:14px;background:var(--a-card);color:var(--a-link);font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+.a-knopf:hover{text-decoration:none;border-color:var(--m-border-strong)}.a-knopf:disabled{color:var(--a-muted);cursor:default}
+.a-kapitel{margin:44px 0 0;scroll-margin-top:70px}
+.a-kapitel h2{font-size:22px;letter-spacing:-.02em;margin:0 0 6px;display:flex;gap:14px}
+.a-kapitel h2 .a-nr{min-width:32px}
+.a-kapitel ul{list-style:none;margin:0;padding:0}
+.a-kapitel li{border-top:1px solid var(--a-line)}
+.a-kapitel li a{display:flex;gap:14px;padding:13px 0;color:inherit}
+.a-kapitel li a:hover{text-decoration:none}.a-kapitel li a:hover strong{text-decoration:underline;text-underline-offset:3px}
+.a-kapitel li .a-nr{min-width:32px;font-size:15px;line-height:1.45}
+.a-kapitel li strong{display:block;font-size:16px;font-weight:600;color:var(--a-link);line-height:1.4}
+.a-kapitel li small{display:block;font-size:14px;line-height:1.45;color:var(--a-meta);max-width:820px}
+#aStellen .meta{margin:30px 0 0}
+.a-titel{max-width:900px}
+.a-text{max-width:860px}
+.a-text section{scroll-margin-top:70px}
+.a-text h2{font-size:26px;letter-spacing:-.02em;margin:44px 0 10px}
+.a-text h3{font-size:19px;margin:28px 0 6px}
+.a-text p,.a-text li{line-height:1.6}
+.a-text .a-tab-wrap{max-width:none}
+.a-text code{font-size:.88em;background:var(--m-surface);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+.a-text pre{overflow-x:auto;background:var(--a-card);border:1px solid var(--a-line);border-radius:14px;padding:14px 18px;font-size:13px;line-height:1.5}
+.a-text pre code{background:none;padding:0}
+.a-technik{margin:52px 0 0;border-top:1px solid var(--a-line);padding-top:18px;color:var(--a-muted);font-size:15px}
+.a-technik summary{cursor:pointer;font-weight:600;color:var(--a-meta)}
+.a-weiter{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:64px 0 0}
+.a-weiter a{display:block;padding:16px 18px;border:1px solid var(--a-line);border-radius:17px;background:var(--a-card)}
+.a-weiter a:hover{text-decoration:none;border-color:var(--m-border-strong)}
+.a-weiter small{display:block;font-size:13px;color:var(--a-meta)}.a-weiter strong{display:block;margin-top:3px;font-size:16px;font-weight:600}
+.a-weiter a[rel=next]{text-align:right}
+.a-weiter+.a-fuss{margin-top:34px}
+@media(max-width:760px){.a-text h2{font-size:22px}.a-weiter{grid-template-columns:1fr}.a-weiter span{display:none}.a-weiter a[rel=next]{order:-1}.a-kapitel h2 .a-nr,.a-kapitel li .a-nr{min-width:28px}}
+/* Drucken: Umschlag, Inhalt, jede Anleitung auf einer neuen Seite */
+.a-druckwahl{padding:44px 0 34px;max-width:820px}.a-druckwahl h1{font-size:34px}
+.a-druckwahl fieldset{border:0;margin:20px 0;padding:0;display:grid;gap:4px}
+.a-druckwahl label{display:flex;gap:12px;align-items:flex-start;padding:8px 0;cursor:pointer;font-weight:600}
+.a-druckwahl input{width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:var(--a-link)}
+.a-druckwahl em{font-style:normal;font-weight:400;font-size:13.5px;color:var(--a-meta);margin-left:4px}
+.a-druckwahl small{display:block;font-weight:400;font-size:13.5px;color:var(--a-meta);line-height:1.45}
+.a-umschlag,.a-teil{border-top:1px solid var(--a-line);padding:44px 0}
+.a-teil>h1{font-size:36px;margin:8px 0 12px}.a-teil>.lead{margin:0 0 26px}
+#aInhalt{columns:2;column-gap:44px;margin:34px 0 0}#aInhalt>div{break-inside:avoid;margin:0 0 22px}
+#aInhalt h2{font-size:17px;margin:0 0 4px}#aInhalt ul{list-style:none;margin:0;padding:0;font-size:14.5px;line-height:1.6}
+[hidden]{display:none!important}
+@media(max-width:760px){#aInhalt{columns:1}}
+@media print{
+  .a-suche,.a-werkzeug,.a-technik,.a-sprung,.a-weiter{display:none}
+  .a-druck .a-top,.a-druck .a-druckwahl{display:none}
+  .a-druck .a-umschlag,.a-druck .a-teil{border:0;padding:0}.a-druck .a-teil{break-before:page}
+  .a-druck .a-umschlag{padding-top:20mm}.a-druck{font-size:10.5pt;line-height:1.5;background:none}
+  .a-druck h1,.a-druck h2,.a-druck h3,.a-druck h4,.a-druck summary{break-after:avoid}.a-druck tr,.a-druck figure,.a-druck .hinweis,.a-druck .beispiel{break-inside:avoid}
+  .a-druck .a-wrap{max-width:none;padding:0}.a-druck section.kap{padding-top:22px}.a-druck a{color:inherit}
+}
+@page{size:A4;margin:18mm 16mm 18mm;@bottom-right{content:counter(page);font:9pt sans-serif;color:#777}}

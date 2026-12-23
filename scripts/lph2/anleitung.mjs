@@ -47,7 +47,7 @@ export function seite({vorlage,stil}){
 <title>Planner LPH 1 und 2 · Anleitung | TBA Office</title>
 <meta name="description" content="TBA Office Planner LPH 1 und 2: Grundlagenermittlung und Vorplanung als ein Paket, alle Karten und Prüfpunkte, der Muster-Terminplan und das zugesagte Datum der Schlusspräsentation.">
 <link rel="stylesheet" href="./shared/minds-design-tokens.css?v=5">
-<link rel="stylesheet" href="./anleitung.css?v=office8">
+<link rel="stylesheet" href="./anleitung.css?v=office9">
 <style>${stil}</style>
 </head>
 <body>

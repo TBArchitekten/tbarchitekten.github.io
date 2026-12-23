@@ -1,0 +1,70 @@
+// Chromium: das Handbuch (anleitung.html, 23.12.2026): Inhalt und Suche bis in den Text, lesen und weiterblättern, die großen Anleitungen im Buch,
+// alles hintereinander zum Drucken. Kein Netz. FOTOS=<Ordner> für Bilder.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+const root=fileURLToPath(new URL('../../',import.meta.url)),types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.json':'application/json','.md':'text/markdown'};
+const server=http.createServer((req,res)=>{
+  let p=decodeURIComponent(req.url.split('?')[0]);if(p.endsWith('/'))p+='index.html';const file=path.join(root,p);if(!file.startsWith(root)){res.writeHead(403);res.end();return}
+  fs.readFile(file,(e,b)=>{if(e){res.writeHead(404);res.end();return}res.writeHead(200,{'content-type':types[path.extname(file)]||'application/octet-stream'});res.end(b)});
+}).listen(0);
+const browser=await chromium.launch({headless:true}),FOTOS=process.env.FOTOS;
+test.after(async()=>{await browser.close();server.close()});
+const LISTE=JSON.parse(fs.readFileSync(path.join(root,'anleitungen.json'),'utf8')).anleitungen;
+async function auf(adresse,viewport={width:1280,height:900}){
+  const ctx=await browser.newContext({viewport,locale:'de-DE',timezoneId:'Europe/Berlin'}),page=await ctx.newPage(),fehler=[];page.on('pageerror',e=>fehler.push(e.message));page.on('response',r=>{if(r.status()>=400)fehler.push(r.status()+' '+r.url())});
+  await page.goto('http://localhost:'+server.address().port+'/'+adresse);
+  return {ctx,page,fehler,foto:(n,o={})=>FOTOS?page.screenshot({path:path.join(FOTOS,n+'.png'),...o}):null,breit:()=>page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)};
+}
+
+test('Inhalt: neun Kapitel mit Nummern; die Suche findet Namen und Stellen im Text',async()=>{
+  const {ctx,page,fehler,foto}=await auf('anleitung.html');
+  try{
+    await page.locator('#aListe li').first().waitFor();assert.equal(await page.locator('#aListe li').count(),LISTE.length);assert.equal(await page.locator('.a-kapitel').count(),9);
+    assert.match(await page.locator('#aListe li').first().innerText(),/^1\.1\s+So arbeitet das Office/);await foto('handbuch-inhalt');
+    await page.fill('#aSuche','preisspiegel');await page.locator('.a-stellen li').first().waitFor({timeout:15000});
+    assert.ok((await page.locator('#aListe strong').allInnerTexts()).includes('Vergabe LPH 6 und 7'));const stellen=await page.locator('.a-stellen li a').evaluateAll(l=>l.map(a=>a.getAttribute('href')));assert.ok(stellen.length>=5);
+    await foto('handbuch-suche');await page.locator('.a-stellen a',{hasText:'Preisspiegel'}).first().click();await page.locator('.a-weiter').waitFor();const marke=decodeURIComponent(new URL(page.url()).hash.slice(1));
+    assert.ok(marke);const oben=await page.evaluate(m=>document.getElementById(m).getBoundingClientRect().top,marke);assert.ok(oben>=0&&oben<200,'die Seite steht gleich an der Stelle: '+oben);
+    await page.goto('http://localhost:'+server.address().port+'/anleitung.html?suche=gibtesnicht');await page.locator('#aStellen',{hasText:'Im Text steht dazu nichts'}).waitFor({timeout:15000});assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+});
+
+test('Lesen: Kapitel darüber, «Weiter» zur nächsten Anleitung, auch zu den großen; Verweise bleiben im Buch',async()=>{
+  const {ctx,page,fehler,foto}=await auf('anleitung.html?id=musterabgleich');
+  try{
+    await page.locator('.a-weiter').waitFor();assert.match(await page.locator('.kicker').first().innerText(),/KAPITEL 2 · TERMINE UND AUFGABEN/i);assert.equal(await page.locator('h1').innerText(),'Musterabgleich');await foto('handbuch-lesen',{fullPage:true});
+    await page.click('.a-weiter [rel=next]');await page.waitForURL(/id=planner-lph2/);await page.locator('.a-weiter').waitFor();assert.match(await page.locator('.kicker').first().innerText(),/KAPITEL 3 · DIE LEISTUNGSPHASEN/i);assert.ok(await page.locator('.pl-karte').count()>25,'die Karten stehen da');
+    assert.equal(await page.evaluate(()=>getComputedStyle(document.querySelector('.pl-karte')).borderRadius),'17px','mit ihrem eigenen Aussehen');
+    const nach=await page.locator('main a[href]').evaluateAll(l=>l.map(a=>a.getAttribute('href')));assert.ok(!nach.some(h=>/-hilfe\.html/.test(h)),'andere Anleitungen öffnen im Buch');assert.ok(nach.some(h=>/anleitung\.html\?id=/.test(h)));
+    await page.goto('http://localhost:'+server.address().port+'/anleitung.html?id=planner-lph3#L3.GRU.1');await page.locator('.a-weiter').waitFor();const oben=await page.evaluate(()=>document.getElementById('L3.GRU.1').getBoundingClientRect().top);assert.ok(oben>=0&&oben<200,String(oben));await foto('handbuch-lph3');
+    await page.click('.a-weiter [rel=prev]');await page.waitForURL(/id=planner-lph2/);await page.locator('#aZurueck',{hasText:'Inhalt'}).click();await page.locator('#aListe li').first().waitFor();
+    // Was es nicht gibt, führt zum Inhalt.
+    await page.goto('http://localhost:'+server.address().port+'/anleitung.html?id=gibtesnicht');await page.locator('#aListe li').first().waitFor();assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+});
+
+test('Drucken: Umschlag, Inhalt und alle Anleitungen in einem Dokument, Kapitel wählbar, kein Verweis ins Leere',async()=>{
+  const {ctx,page,fehler,foto}=await auf('anleitung.html?druck');
+  try{
+    await page.waitForFunction(()=>/etwa \d+ Seiten/.test(document.querySelector('#aDrucken')?.textContent||''),null,{timeout:30000});assert.equal(await page.locator('.a-teil').count(),LISTE.length);await foto('handbuch-druck');
+    const p=await page.evaluate(()=>{const ids=[...document.querySelectorAll('[id]')].map(e=>e.id);return {doppelt:ids.filter((x,i)=>ids.indexOf(x)!==i).slice(0,5),tot:[...document.querySelectorAll('#aBuch a[href^="#"],#aInhalt a')].map(a=>decodeURIComponent(a.getAttribute('href').slice(1))).filter(x=>!document.getElementById(x)).slice(0,5),technik:document.querySelectorAll('#aBuch .a-technik').length}});
+    assert.deepEqual(p,{doppelt:[],tot:[],technik:0});
+    const zahl=async()=>Number(/etwa (\d+)/.exec(await page.locator('#aDrucken').innerText())[1]),alles=await zahl();assert.ok(alles>300);
+    for(const i of await page.locator('.a-druckwahl input').all())if(await i.getAttribute('value')!=='bemusterung')await i.uncheck();
+    assert.ok(await zahl()<30);assert.equal(await page.locator('.a-teil:visible').count(),LISTE.filter(x=>x.gruppe==='bemusterung').length);assert.equal(await page.locator('#aInhalt>div:visible').count(),1);
+    await page.emulateMedia({media:'print'});assert.equal(await page.locator('.a-druckwahl').isVisible(),false);const pdf=await page.pdf({preferCSSPageSize:true});assert.ok(pdf.length>20000);await page.emulateMedia({media:'screen'});
+    await page.locator('.a-druckwahl input[value=bemusterung]').uncheck();assert.equal(await page.locator('#aDrucken').isDisabled(),true);assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+});
+
+test('Am iPhone: Inhalt, Lesen und Drucken ohne Querscrollen',async()=>{
+  for(const [a,bis] of [['anleitung.html','#aListe li'],['anleitung.html?id=austausch','.a-weiter'],['anleitung.html?id=planner-lph5','.a-weiter'],['anleitung.html?druck','#aBuch .a-teil']]){
+    const {ctx,page,fehler,foto,breit}=await auf(a,{width:390,height:844});
+    try{await page.locator(bis).first().waitFor({timeout:30000});assert.ok(await breit()<=1,a+' '+await breit());await foto('handbuch-iphone-'+a.replace(/\W+/g,'-'));assert.deepEqual(fehler,[])}finally{await ctx.close()}
+  }
+});
