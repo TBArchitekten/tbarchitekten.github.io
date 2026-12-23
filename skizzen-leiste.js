@@ -83,9 +83,9 @@ function neu(o){
   }
   function staerker(n){const t=ziel();if(!t)return;stelle('g',t.st.g,n);const b=$('[data-stift="'+z.werkzeug+'"]');if(b){probe('g',b,'oben');probeWeg(900)}}
 
-  // Auf einer Linie nach oben oder unten ziehen: Stärke. Ein Tippen bleibt ein Tippen.
+  // Auf einer Linie nach oben oder unten ziehen: Stärke. Ein Tippen bleibt ein Tippen, auch gleich nach dem Ziehen.
   let zug=null;const kasten=$('[data-stifte]');
-  kasten.addEventListener('pointerdown',e=>{const b=e.target.closest('.sz-strich');if(b)zug={b,id:e.pointerId,x:e.clientX,y:e.clientY,an:false}});
+  kasten.addEventListener('pointerdown',e=>{delete kasten.dataset.gezogen;const b=e.target.closest('.sz-strich');if(b)zug={b,id:e.pointerId,x:e.clientX,y:e.clientY,an:false}});
   kasten.addEventListener('pointermove',e=>{
     if(zug?.id!==e.pointerId)return;const dy=zug.y-e.clientY;if(!zug.an){if(Math.abs(dy)<12||Math.abs(dy)<Math.abs(e.clientX-zug.x)*1.3)return;zug.an=true;try{kasten.setPointerCapture(e.pointerId)}catch{}o.zu();if(z.werkzeug!==zug.b.dataset.stift){z.werkzeug=zug.b.dataset.stift;o.setzeGeraet()}zug.von=ziel().st.g;zug.y=e.clientY}
     stelle('g',zug.von,Math.round((zug.y-e.clientY)/16));probe('g',zug.b,'oben');
