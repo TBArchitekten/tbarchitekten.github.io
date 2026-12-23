@@ -159,7 +159,7 @@ Im Projektwissen selbst stehen nur Beschlüsse der Projektleitung zur eigenen Pl
 
 **Kostenberechnung**
 - DIN 276 bis zur 3. Ebene, aus der Muster-Kostenberechnung.
-- Mengen aus Archicad.
+- Mengen aus Archicad; von jeder Menge geht es zurück bis zum Bauteil im Modell, und der nächste Import sagt, welche Bauteile neu, entfallen oder geändert sind (seit 23.12.2026).
 - Kennwerte mit Herkunft und Baupreisindex (Destatis-Reihe im Muster; Claude trägt neue Quartale vierteljährlich nach).
 - Gewerke nach dem Katalog des Büros.
 - Ein Assistent hilft beim Rechnen und schreibt nur, was man übernimmt.
@@ -396,7 +396,7 @@ Fragt jemand danach, sagt er, dass er es nicht sieht, und zeigt, wo es steht.
 - Dazu laufen geplante Aufgaben mit Edgars Konto (siehe «Was ohne Zutun läuft»).
 
 **Dot** (Assistent in ChatGPT, Muster-Connector):
-- liest nur, was das Büro als Muster führt: Produktbibliothek, Herstellerkatalog ohne Kontakte, Muster-Terminpläne, Muster-Kostenberechnung ohne Beträge, Aufgabenbibliotheken LPH 3, LPH 5 und LPH 6 und 7, Vorlagen des Projektstarts;
+- liest nur, was das Büro als Muster führt: Produktbibliothek, Herstellerkatalog ohne Kontakte, Muster-Terminpläne, Muster-Kostenberechnung ohne Beträge, Aufgabenbibliotheken LPH 1 bis 3, LPH 5 und LPH 6 und 7, Vorlagen des Projektstarts;
 - schlägt neue Produkte und Firmen als Vorabzug vor; über einen Vorabzug entscheidet die Person, der er gehört;
 - sieht nie Projekte oder Personen.
 
@@ -411,7 +411,7 @@ Zeiten in Winterzeit.
 - **Wissenspflege**, jede Nacht 23 bis 6 Uhr: Desktop und Listen ins Wissen, Beiträge in die Seiten, Vorschläge in die Entscheidungsliste; samstags früh die Durchsicht aller Seiten.
 - **Akte-Pflege**, täglich 3:30: Vorschläge aus neuen Dokumenten.
 - **Projekt-Check**, jede Nacht und bei neuen Unterlagen: vergleicht Plan, Listen, Angaben und Kosten nach festen Regeln und beantwortet offene Fragen aus den Dokumenten, nur mit Zitat. Das Ergebnis steht unter «Braucht Sie».
-- **Musterabgleich**, täglich 3:23: neue Fassungen von Prüfpunkten der Bibliotheken LPH 3, LPH 5 und LPH 6 und 7, je Karte gegen ihre eigene Bibliothek, als Vorschlag an die Projektleitung.
+- **Musterabgleich**, täglich 3:23: neue Fassungen von Prüfpunkten der Bibliotheken LPH 1 bis 3, LPH 5 und LPH 6 und 7, je Karte gegen ihre eigene Bibliothek, als Vorschlag an die Projektleitung.
 - **Fristen prüfen**, werktags 6:47.
 - **Assistent meldet sich**: alle 15 Minuten wird geprüft, ob es Änderungen, Fristen oder Anfragen gibt; er schreibt nur in den Kontaktzeiten.
 - **Mitteilungen**, jede Minute.

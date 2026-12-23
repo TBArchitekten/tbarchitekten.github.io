@@ -884,7 +884,9 @@ test('Stände: festhalten, abgeben, wieder öffnen und sehen, was sich seitdem g
     const zeile=page.locator('.kb-stand',{hasText:'Kostenbesprechung 1'});await zeile.locator('.chip',{hasText:'abgegeben'}).waitFor();
     assert.match(await zeile.textContent(),/an Familie Muster/);assert.match(await zeile.textContent(),/seitdem gleich/);
     const v=await page.evaluate(()=>window.__fake.db.office_kosten_versions[0]);
-    assert.equal(v.abgegeben_an,'Familie Muster');assert.equal(v.abgabe_pruefung.ki_preise,1);assert.equal(v.abgabe_pruefung.annahmen_prozent,48.9);
+    assert.equal(v.abgegeben_an,'Familie Muster');assert.equal(v.abgabe_pruefung.ki_preise,1);assert.equal(v.abgabe_pruefung.annahmen_prozent,48.9);assert.equal(v.abgabe_pruefung.netto_cent,'28200000','der Betrag von damals bleibt dabei');assert.equal(v.abgabe_pruefung.brutto_cent,'33558000');
+    assert.doesNotMatch(await zeile.textContent(),/rechnet diesen Stand inzwischen anders/);await page.evaluate(()=>{window.__fake.db.office_kosten_versions[0].abgabe_pruefung.netto_cent='28199900';window.__fake.sichern()});await page.reload();await zeile.waitFor();
+    assert.match((await zeile.textContent()).replace(/\u202f/g,' '),/Bei der Abgabe waren es 281\.999,00 € netto\. Das Office rechnet diesen Stand inzwischen anders; abgegeben ist der Betrag von damals\./);await page.evaluate(()=>{window.__fake.db.office_kosten_versions[0].abgabe_pruefung.netto_cent='28200000';window.__fake.sichern()});
 
     // Danach ändert sich etwas: mehr Fenster zu einem Preis aus einem Angebot, die Wand entfällt, ein Aufzug kommt dazu.
     await page.evaluate(()=>{const i=window.__fake.db.office_kosten_instances[0],p=i.state.positionen;p[1].menge='132';Object.assign(p[1].kennwert,{art:'angebot',wert:'1210',fundstelle:'Angebot F'});p[0].status='entfaellt';p.push({id:'a',kg:'461',titel:'Aufzug',modus:'betrag',betrag:'45000',kennwert:{art:'angebot',fundstelle:'Angebot L'}});window.__fake.sichern()});
@@ -922,6 +924,48 @@ test('Stände: festhalten, abgeben, wieder öffnen und sehen, was sich seitdem g
     await page.selectOption('[data-ks-stand]',v.id);await gespeichert(page);
     assert.deepEqual(Object.fromEntries(Object.entries((await stand(page)).state.kostenschaetzung).filter(([,x])=>x)),{'300':'222000.00','400':'60000.00'});
     assert.deepEqual(fehler,[],'Fehler auf der Seite');
+  }finally{await ctx.close()}
+});
+
+test('Bauteile: Die Auswertung bleibt Zeile für Zeile; von der Position geht es zurück bis zum Bauteil, und der nächste Import sagt, welches anders ist',async()=>{
+  const {ctx,page,fehler}=await oeffne();
+  const csv=(...z)=>({name:'TBA Kosten Mengen.csv',mimeType:'text/csv',buffer:Buffer.from(['DIN 276:2018-12 (TBA);Bauteiltyp;Aufbau;Elementtyp;Ausgangsgeschoss;Element-ID;Eindeutige ID;Anzahl;Wandfläche netto;Oberfläche;Volumen netto',...z].join('\n'))});
+  const glatt=async l=>(await l.textContent()).replace(/\u202f/g,' ');
+  const lies=async datei=>{await page.click('.kb-actions [data-act="import"]');await page.setInputFiles('#kbDatei',datei);await page.locator('#kbVorschau table').waitFor()};
+  try{
+    await anlegen(page);await gespeichert(page);
+    await lies(csv('331;AW-01;KS 17,5;Wand;EG;AW-001;{A1};1;20,00;;3,5','331;AW-01;KS 17,5;Wand;EG;AW-002;{A2};1;12,50;;2,2','331;AW-01;KS 17,5;Wand;1.OG;AW-003;{A3};1;18,00;;3,15','342;IW-02;GK;Wand;EG;IW-001;{B1};1;7,00;;','351;DE-01;Stahlbeton;Decke;EG;DE-001;{C1};1;;80,00;17,6'));
+    assert.match(await glatt(page.locator('#kbVorschau')),/331AW-01KS 17,550,5 m²neu3 Zeilen/);assert.doesNotMatch(await page.locator('#kbVorschau').textContent(),/keine Spalte «Eindeutige ID»/);
+    await page.fill('#kbModellstand','Vorabzug 01');await page.click('#kbUebernehmen');await page.locator('.pos[data-id="ac:AW-01:331"]').waitFor();await gespeichert(page);
+    let i=await page.evaluate(()=>window.__fake.db.office_kosten_importe);assert.equal(i.length,1);assert.equal(i[0].modellstand,'Vorabzug 01');assert.match(i[0].datei_hash,/^[0-9a-f]{64}$/);assert.equal(i[0].zeilen.length,5);assert.deepEqual(i[0].zeilen[1].slice(0,5),['331','AW-01','{A2}','AW-002','EG']);
+    let s=(await stand(page)).state;assert.equal(s.importe[0].id,i[0].id);assert.match(s.positionen.find(p=>p.id==='ac:AW-01:331').mengenquelle.text,/Modell Vorabzug 01$/);
+    // Der nächste Stand des Modells: eine Wand kürzer, eine neu, eine weg; die Innenwand fehlt ganz.
+    await lies(csv('331;AW-01;KS 17,5;Wand;EG;AW-001;{A1};1;20,00;;3,5','331;AW-01;KS 17,5;Wand;EG;AW-002;{A2};1;10,25;;1,8','331;AW-01;KS 17,5;Wand;2.OG;AW-004;{A4};1;6,00;;1','351;DE-01;Stahlbeton;Decke;EG;DE-001;{C1};1;;80,00;17,6'));
+    const vor=await glatt(page.locator('#kbVorschau'));assert.match(vor,/331AW-01KS 17,536,25 m²−14,25 m²1 neu, 1 entfallen, 1 geändert/);assert.match(vor,/351DE-01Stahlbeton80 m²gleichalle gleich/);assert.match(vor,/342IW-027 m²nicht mehr im Modell/);await foto(page,'30-import-bauteile');
+    await page.click('#kbUebernehmen');await page.waitForFunction(()=>window.__fake.db.office_kosten_importe.length===2);await gespeichert(page);
+    // Von der Position zurück: aus welchen Bauteilen, in welchem Geschoss, was sich daran geändert hat, in welcher Zeile der Datei.
+    await page.click('.pos[data-id="ac:AW-01:331"] .mehr');await page.click('[data-act="bauteile"]');const d=page.locator('#kbBauteile');await d.locator('table').first().waitFor();const text=await glatt(d);
+    assert.match(text,/36,25 m² aus 3 Zeilen der Auswertung in 2 Geschossen, gezählt ist die Spalte «Wandfläche netto»\./);assert.match(text,/EG 2 Zeilen30,25 m²/);assert.match(text,/AW-002WandKS 17,510,25 m²vorher 12,5 m²3/);assert.match(text,/AW-004WandKS 17,56 m²neu4/);assert.match(text,/Nicht mehr hierAW-0031\.OG18 m²nicht mehr im Modell/);
+    await foto(page,'31-bauteile');await page.click('#kbBauteile [data-dlg="zu"]');
+    // Ein Rezept, das jemand danach anlegt, gilt ohne neue Datei.
+    await page.click('.tab[data-tab="quellen"]');assert.equal(await page.locator('[data-act="neu-verteilen"]').count(),0);await page.click('[data-act="rezept-vorschlag"][data-typ="AW-01"]');await page.locator('[data-act="neu-verteilen"]').click();
+    await page.locator('.kb-banner',{hasText:'Mengen neu verteilt: 2 neue, 2 aktualisierte Positionen.'}).waitFor();await gespeichert(page);s=(await stand(page)).state;assert.equal(s.positionen.find(p=>p.id==='ac:AW-01:335').menge,'36.25');assert.equal(s.importe.length,2,'kein neuer Import');assert.equal(await page.locator('[data-act="neu-verteilen"]').count(),0);
+    await page.click('.tab[data-tab="positionen"]');await page.click('.pos[data-id="ac:AW-01:331"] .mehr');
+    // Wer die Menge von Hand ändert, sieht dort beide Zahlen.
+    await page.fill('.inspektor [data-key="pos:ac:AW-01:331:menge"]','40');await page.locator('.inspektor [data-key="pos:ac:AW-01:331:menge"]').press('Tab');await gespeichert(page);await page.click('[data-act="bauteile"]');await d.locator('table').first().waitFor();
+    assert.match(await glatt(d),/In der Position stehen 40 m²; die Menge ist seit dem Einlesen geändert worden\./);assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+});
+
+test('Eine Auswertung ohne «Eindeutige ID», und die Liste lässt sich nicht aufbewahren: Die Mengen kommen trotzdem',async()=>{
+  const {ctx,page,fehler}=await oeffne();
+  try{
+    await anlegen(page);await gespeichert(page);await page.evaluate(()=>{window.__fake.keineImporte=true});
+    await page.click('.kb-actions [data-act="import"]');await page.setInputFiles('#kbDatei',exportDatei);await page.locator('#kbVorschau table').waitFor();
+    assert.match(await page.locator('#kbVorschau').textContent(),/hat keine Spalte «Eindeutige ID». Die Mengen stimmen auch so/);await page.click('#kbUebernehmen');
+    await page.locator('.kb-banner,.kb-meldung,[role="status"]',{hasText:'ließ sich nicht aufbewahren; die Mengen sind da'}).first().waitFor();await gespeichert(page);
+    const s=(await stand(page)).state;assert.equal(s.positionen.find(p=>p.id==='ac:AW-01:331').menge,'238.75');assert.equal(s.importe[0].id,undefined);
+    await page.click('.pos[data-id="ac:AW-01:331"] .mehr');assert.equal(await page.locator('[data-act="bauteile"]').count(),0,'ohne Liste kein Knopf');assert.deepEqual(fehler,[]);
   }finally{await ctx.close()}
 });
 
