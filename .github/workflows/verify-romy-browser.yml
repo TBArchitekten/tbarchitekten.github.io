@@ -161,14 +161,6 @@ jobs:
         env:
           CI: 'true'
         run: node --test tests/browser/office-skizzen.chromium.mjs
-      - name: Exercise volumes in the sketchbook (drawing houses on the site plan of a study, moving and stretching them on paper and in the 3D model, building law, variants, hand-over to the study) with a synthetic Supabase
-        env:
-          CI: 'true'
-        run: node --test tests/browser/office-skizzen-raum.chromium.mjs
-      - name: Exercise floor plans in the sketchbook (walls, slabs, windows and doors drawn by hand, rooms and quantities, storeys on their own sheets, dragging in the 3D model, prints in scale) with a synthetic Supabase
-        env:
-          CI: 'true'
-        run: node --test tests/browser/office-skizzen-grundriss.chromium.mjs
   chromium-team:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -180,7 +172,7 @@ jobs:
         with:
           node-version: '24'
       - name: Install pinned browser test runner without scripts
-        run: npm install --no-save --ignore-scripts --no-audit --no-fund playwright@1.56.1 pdfjs-dist@6.2.108 three@0.180.0
+        run: npm install --no-save --ignore-scripts --no-audit --no-fund playwright@1.56.1 pdfjs-dist@6.2.108 three@0.180.0 pdf-lib@1.17.1
       - name: Install isolated Chromium browser
         # The runner image has Chromium's system libraries; --with-deps is only the fallback, because
         # it needs the Ubuntu package mirror (unreachable for hours on 11.11.2026).
@@ -213,3 +205,15 @@ jobs:
         env:
           CI: 'true'
         run: node --test tests/browser/office-chat-eingabe.chromium.mjs tests/browser/office-aufgaben-woche.chromium.mjs tests/browser/office-kontaktzeiten.chromium.mjs tests/browser/office-listen-excel.chromium.mjs tests/browser/office-muster-vorschlaege.chromium.mjs tests/browser/office-terminplan-heute-soll.chromium.mjs tests/browser/office-desktop-ordner.chromium.mjs tests/browser/office-handbuch.chromium.mjs tests/browser/office-geraeterand.chromium.mjs tests/browser/office-planner-wochen.chromium.mjs tests/browser/office-karten-platz.chromium.mjs
+      - name: Exercise volumes in the sketchbook (drawing houses on the site plan of a study, moving and stretching them on paper and in the 3D model, building law, variants, hand-over to the study) with a synthetic Supabase
+        env:
+          CI: 'true'
+        run: node --test tests/browser/office-skizzen-raum.chromium.mjs
+      - name: Exercise floor plans in the sketchbook (walls, slabs, windows and doors drawn by hand, rooms and quantities, storeys on their own sheets, dragging in the 3D model, prints in scale) with a synthetic Supabase
+        env:
+          CI: 'true'
+        run: node --test tests/browser/office-skizzen-grundriss.chromium.mjs
+      - name: Exercise building by words in the sketchbook (typed or spoken sentence becomes walls, rooms, openings and volumes in one undoable step; what cannot be done is said) with a synthetic Supabase and preset answers
+        env:
+          CI: 'true'
+        run: node --test tests/browser/office-skizzen-sagen.chromium.mjs

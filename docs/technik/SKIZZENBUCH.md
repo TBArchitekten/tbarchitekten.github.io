@@ -41,6 +41,12 @@ Für die, die das Office bauen. Die Anleitung für das Team ist `docs/SKIZZENBUC
 - Produkte: in einer Schicht `produkt` und `pn`, an einer Öffnung `pr` und `pn`, an einem Raum `bb` und `wb` als `{id,n,f}` (Name und Farbe vom Tag der Wahl). `produkte()` rechnet Mengen: Schichten in Wänden je Wandfläche, auf und unter Decken je Raumfläche, der eigene Boden eines Raums geht vor. `insProjekt()` legt sie in `office_produkt_verwendungen` als «vorgeschlagen», Ort und ungefähre Menge nur in der Notiz (Mengen und Räume stehen in der Kostenberechnung); was dort schon steht, bleibt unberührt.
 - Was gewählt ist (Bauteil, Aufbauten, Maße), steht je Gerät in `tba-skizze-stifte` unter `bau`.
 
+**Bauen mit Worten**
+- `skizzen-worte.js` übersetzt, ohne DOM: `beschreibe()` macht aus dem Blatt einen kurzen Stand in Metern (Kürzel W1, R1, O1, K1; im Grundriss am Haus ausgerichtet, im Lageplan nach der Himmelsrichtung, `nord` aus der Studie), `fuehreAus()` macht aus den Anweisungen wieder Bauteile, `unterschied()` sagt, was neu, anders oder weg ist. `TUN` sind alle Anweisungen; ein Test hält sie gleich mit dem Vertrag der Funktion.
+- `skizzen-sagen.js`: die Zeile, das Mikrofon (`MediaRecorder` → `isabella-transcribe`, höchstens eine Minute), die Frage an `office-skizzen-ai` und das Zeichnen als ein Schritt. Gezeichnet wird auf dem Stand, der dann gilt; hat das Blatt gewechselt, geschieht nichts. Ein neues Geschoss oder der Grundriss zu einem Baukörper ist ein zweiter Schritt.
+- `supabase/functions/office-skizzen-ai`: prüft Anmeldung, Mitgliedschaft und die Skizze unter RLS, zählt die Anfrage und fragt dann. `core.mjs` ist der Vertrag (Anweisungen, Grenzen, Anleitung für das Modell); nimmt der Anbieter das Schema nicht an, geht derselbe Vertrag als Text mit. Geprüft wird jede Antwort in `pruefeAntwort()`. Die Funktion schreibt nichts als den Verbrauch (`skizzen`).
+- Das Modell rechnet keine Geometrie: Wo eine Tür sitzt, wie sich eine Wand verschiebt, ob ein Haus in das Baufenster passt (`platz()`), entscheidet der Browser. Was nicht aufgeht, kommt als Satz zurück; der Rest wird gezeichnet.
+
 **Marken**
 - Ding `{a:'m',x,y,nr,t,ref:{art:'aufgabe'|'klaerung'|'frage',id},erledigt}`. Was daraus geworden ist, steht im Planner und in den Listen; die Marke liest es beim Öffnen und beim Zurückkommen (`frisch`) und schreibt nur `erledigt`, als stiller Schritt ohne Rückgängig.
 - Aufgabe: `isabella_tasks` mit `metadata.skizze={id,marke,nr}`, Person in `minds_work_task_assignees`, Ausschnitt als Anhang (`…/tasks/<Aufgabe>/…-marke-<nr>.jpg`). Listenzeile: `daten.skizze` mit demselben Inhalt; sonst nur Felder aus `projektdokumente-kern.js` (der Test vergleicht).
@@ -58,4 +64,4 @@ Für die, die das Office bauen. Die Anleitung für das Team ist `docs/SKIZZENBUC
 **PDF**
 - `skizzen-ausgabe.js` gibt `skizzen-malen.js` eine Zeichenfläche, die PDF schreibt (`pdfFlaeche`): Striche als Flächen, das Korn des Bleistifts als Kachel. Der Plan darunter ist die eingebettete Originalseite (pdf-lib, erst beim Ausgeben geladen, mit Prüfsumme), auch bei gedrehten Seiten.
 
-**Tests:** `tests/office-skizzen{,-raum,-grundriss}.test.mjs`, `tests/browser/office-skizzen{,-raum,-grundriss}.chromium.mjs`, `tests/sql/office-skizzen-acceptance.sql`.
+**Tests:** `tests/office-skizzen{,-raum,-grundriss,-worte}.test.mjs`, `tests/browser/office-skizzen{,-raum,-grundriss,-sagen}.chromium.mjs`, `tests/sql/office-skizzen-acceptance.sql`.

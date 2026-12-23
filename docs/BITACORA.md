@@ -17,6 +17,22 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-23 · Skizzenbuch: Bauen mit Worten, geschrieben oder gesprochen · Claude
+- Qué cambió y por qué: Edgar Martínez, 23.12.2026, 19:35: «si además le agregamos un agente, que le podamos decir lo que dibuje también, escribiendo o con voz». 19:54: «Avanza como lo has propuesto» (vierter Schritt der vereinbarten Reihenfolge).
+  - **Eine Zeile im Werkzeug «Bauen»:** «Haus 12 mal 8, links Wohnen, rechts zwei Zimmer» wird ein Grundriss mit Räumen, Türen und Fenstern; «noch eines daneben mit Satteldach» ein Baukörper auf dem Lageplan. Tippen oder sprechen; die Aufnahme wird nur geschrieben, nicht aufbewahrt.
+  - **Die KI zeichnet nicht selbst.** Sie nennt feste Anweisungen (18 Arten), der Browser führt sie mit denselben Regeln aus wie die Hand: Anschlüsse, Sitz der Türen, freie Stelle im Baufenster, zulässige Geschosse. Ein Auftrag ist ein Schritt und lässt sich neben der Antwort zurücknehmen; was nicht geht, steht als Satz da.
+  - **Anknüpfen:** Das Gewählte ist «dieses», die letzten drei Aufträge desselben Blatts gehen mit. Fragen zum Blatt («wie groß ist das Bad?») beantwortet sie aus der Zeichnung.
+  - An die KI gehen der Satz und die Zeichnung in Zahlen mit den Namen von Räumen und Baufenstern, nicht das Projekt und keine Personen.
+- Archivos: neu `skizzen-{worte,sagen}.js`, `supabase/functions/office-skizzen-ai/{index.ts,core.mjs}`, `tests/office-skizzen-worte.test.mjs`, `tests/browser/office-skizzen-sagen.chromium.mjs`; geändert `skizzen-{tisch,bauen,waende,laden}.js`, `skizzenbuch.{html,css}`, `leitidee.html`, `office-uebersicht.js`, `app/index.html`, `supabase/config.toml`, `.github/workflows/verify-romy-browser.yml`; `docs/{SKIZZENBUCH,OFFICE-SYSTEM,ESTADO,BITACORA}.md`, `docs/technik/SKIZZENBUCH.md`.
+- Base de datos: ninguna.
+- Deploy de funciones: `office-skizzen-ai` (neu), noch nicht; nach dem Merge. Bis dahin sagt die Zeile, dass es gerade nicht geht.
+- Cómo verificarlo: sieben Einheitentests (Grundrisse auch auf gedrehtem Grund, Ändern, Lageplan, Vertrag mit der KI), fünf Browser-Tests mit vorgegebenen Antworten, auch gesprochen und am Telefon. Zwei Browser-Tests des Skizzenbuchs laufen jetzt in der dritten Gruppe der Prüfungen, damit keine zu lange dauert.
+- Pendiente / limitaciones: Mit echten Antworten der KI noch nicht probiert; das geht erst nach der Bereitstellung. Treppen, Möbel, schräge und runde Wände zeichnet weiter die Hand.
+- Nachtrag: PR #441 (Aufbauten des Projekts) wurde am 23.12.2026 um 21:47 zusammengeführt; die Migration `office_aufbauten` ist seit 21:48 angewendet, die Seiten sind mit main verglichen.
+- PR: #442
+
+---
+
 ### 2026-12-23 · Skizzenbuch: Aufbauten des Projekts mit Schichten und Produkten; Räume mit Boden und Wand · Claude
 - Qué cambió y por qué: Edgar Martínez, 23.12.2026, 19:50: «podemos también por ejemplo a un decke que le agreguemos un bodenaufbau o a una pared o a cada elemento, agregar un material del Produktbibliothek sabes, esto lo haría más real todo, como sistema».
   - **Aufbauten des Projekts:** Aus einer Vorlage oder von vorn entsteht AW 1, IW 2, DE 1 …, mit Schichten, Dicke, Schnitt und einem Stand (Annahme, Vorgabe an die Bauphysik, aus dem Bauteilkatalog). Er gehört dem Projekt: Wer eine Schicht ändert, ändert jede Wand und Decke, die daraus gezeichnet ist, in jeder Skizze. Frühere Fassungen bleiben erhalten; ändern zwei zugleich, überschreibt niemand den anderen.
