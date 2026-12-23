@@ -8,6 +8,9 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {createRequire} from 'node:module';
+
+const require=createRequire(import.meta.url);
 
 const {MUSTER}=await import('../../scripts/vergabe/muster.mjs');
 const root=fileURLToPath(new URL('../../',import.meta.url));
@@ -157,4 +160,41 @@ test('Anlegen im Projekt ohne Bauzeitenplan: erklärt, was fehlt, und legt nicht
     assert.equal(await page.evaluate(()=>window.__writes.filter(w=>w.table==='office_terminplan_instances').length),0);
     assert.deepEqual(fehler,[]);
   }finally{await ctx.close()}
+});
+
+// Der Bauzeitenplan ändert sich, nachdem der Vergabeterminplan daraus entstand (23.12.2026): Die Leiste sagt, welche Vergaben es betrifft, der
+// Dialog zeigt bisher und neu, und erst ein Mensch übernimmt es. Erfundenes Projekt, die Datenbank im Speicher.
+test('Nachziehen: Die Leiste nennt die betroffenen Vergaben, der Dialog zeigt sie, übernommen wird mit einem Klick',async()=>{
+  const V=require('../../vergabe.js'),B=require('../../bauzeit.js'),C=require('../../office-core.js'),{MUSTER:BZP}=await import('../../scripts/bauzeitenplan/muster.mjs'),kopie=x=>JSON.parse(JSON.stringify(x));
+  const ICH='11111111-1111-4111-8111-111111111111',P='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',PLAN='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',BZ='cccccccc-cccc-4ccc-8ccc-cccccccccccc',frei=C.parseNonWorkingDates(B.weihnachtspause(2027,2030)).dates;
+  const bz=bb=>B.erzeugen({muster:BZP,merkmale:B.standardMerkmale(BZP),baubeginn:bb,frei,core:C,projekt:{number:'2702',name:'Atelierhaus Moos'},heute:'2027-01-04'}).state,alt=bz('2028-03-06'),neu=bz('2028-04-18');
+  const plan=V.fuerProjekt({muster:MUSTER,bauzeitenplan:{id:BZ,updated_at:'2027-01-04T09:00:00Z',state:alt},core:C,frei,projekt:{number:'2702',name:'Atelierhaus Moos'},heute:'2027-01-04'}).state;
+  // Freigegeben; eine Vergabe ist erteilt, eine ist bei den Bietern.
+  Object.assign(plan.project,{entwurf:false,freigegeben:{am:'2027-01-05'},standLabel:'Freigegeben',standDate:'2027-01-05'});for(const t of plan.tasks)if(t.ve==='02'||t.ve==='05'&&['entscheidung','lv','kosten','freigabe','versand'].includes(t.schritt))Object.assign(t,{status:'Abgeschlossen',progress:100});
+  const oeffne=async({bauzeit,zeit,mitglied=true,viewport={width:1440,height:900}})=>{
+    const zeile=(id,phase,state,updated_at)=>({id,project_id:P,owner_id:mitglied?ICH:'22222222-2222-4222-8222-222222222222',project_number:'2702',project_name:'Atelierhaus Moos',phase,template_version:'0.1',is_archived:false,server_revision:1,updated_at,state:kopie(state)});
+    const db={office_members:[{user_id:ICH,email:'p@fixture.invalid',display_name:'Anna Beispiel',role:mitglied?'projektleiter':'mitarbeiter',is_active:true,must_change_password:false}],office_projects:[{id:P,number:'2702',name:'Atelierhaus Moos',status:'aktiv',projektleiter_id:mitglied?ICH:null}],
+      office_project_members:mitglied?[{project_id:P,user_id:ICH}]:[],office_terminplan_instances:[zeile(PLAN,'LPH6',plan,'2027-01-05T09:00:00Z'),zeile(BZ,'LPH8',bauzeit,zeit)],office_projekt_angaben:[],office_gewerke:[]};
+    const ctx=await browser.newContext({viewport,locale:'de-DE',timezoneId:'Europe/Berlin'}),page=await ctx.newPage(),fehler=[];page.on('pageerror',e=>fehler.push(e.message));await page.clock.setFixedTime(new Date('2027-01-12T09:00:00+01:00'));
+    await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase/,r=>r.fulfill({contentType:'text/javascript',body:fs.readFileSync(new URL('./fixtures/fake-supabase-db.js',import.meta.url),'utf8')}));await page.route(/supabase\.co|fonts\.(googleapis|gstatic)/,r=>r.abort());
+    await page.addInitScript(db=>{window.__db0=db},db);await page.goto(`http://localhost:${server.address().port}/terminplan.html?id=${PLAN}`);await page.locator('#vgLeiste').waitFor();return {ctx,page,fehler,stand:()=>page.evaluate(()=>window.__db.office_terminplan_instances[0].state)};
+  };
+  const a=await oeffne({bauzeit:neu,zeit:'2027-01-11T10:00:00Z'});
+  try{
+    const {page}=a,leiste=page.locator('#vgLeiste');await leiste.locator('[data-vg="nachziehen"]').waitFor();assert.match(await leiste.innerText(),/Aus dem Bauzeitenplan vom 04\.01\.2027 · seitdem geändert \(11\.01\.2027\): betrifft 17 Vergaben/);
+    await leiste.locator('[data-vg="nachziehen"]').click();const dlg=page.locator('dialog.vg-nachzug[open]');await dlg.waitFor();if(process.env.FOTOS)await page.screenshot({path:process.env.FOTOS+'/vg-nachziehen.png'});
+    const zeilen=(await dlg.locator('tbody tr').allInnerTexts()).map(x=>x.replace(/\s+/g,' ')),von=ve=>zeilen.find(z=>z.startsWith(ve+' '));assert.equal(zeilen.length,17);assert.match(await dlg.innerText(),/Baubeginn 06\.03\.28 → 18\.04\.28/);
+    assert.match(von('02'),/ Auftrag erteilt, bleibt /);assert.match(von('05'),/ LV ist bei den Bietern, die Termine bleiben /);assert.match(von('06'),/^06 Sonnenschutz \d+ Arbeitstage später · noch 5 Arbeitstage Puffer \d\d\.\d\d\.\d\d → \d\d\.\d\d\.\d\d /);assert.match(await dlg.innerText(),/Der Plan ist freigegeben: Die Fristen des Teams folgen sofort/);
+    // Abbrechen ändert nichts; Übernehmen schreibt genau, was da stand, und hält den bisherigen Stand als Basisplan fest.
+    await dlg.locator('[data-zu]').click();assert.equal((await a.stand()).project.ausBauzeitenplan.zeit,'2027-01-04T09:00:00Z');await leiste.locator('[data-vg="nachziehen"]').click();await dlg.locator('button[type="submit"]').click();
+    await page.waitForFunction(()=>window.__db.office_terminplan_instances[0].state.project.ausBauzeitenplan.zeit==='2027-01-11T10:00:00Z');const s=await a.stand(),soll=V.nachziehen(plan,{bauzeitenplan:{id:BZ,updated_at:'2027-01-11T10:00:00Z',state:neu},heute:'2027-01-12'});
+    assert.deepEqual(s.tasks.map(t=>[t.id,t.start,t.end,t.deadline||'']),soll.state.tasks.map(t=>[t.id,t.start,t.end,t.deadline||'']));assert.deepEqual([s.project.baselines.length,s.project.baselines[0].label],[1,'Vor dem Nachziehen am 12.01.2027']);assert.deepEqual(s.project.nachgezogen,[{am:'2027-01-12',stand:'2027-01-11',einheiten:15}]);
+    await leiste.locator('[data-vg="nachziehen"]').waitFor({state:'detached'});assert.match(await leiste.innerText(),/Aus dem Bauzeitenplan vom 11\.01\.2027(?! ·)/);if(process.env.FOTOS)await page.screenshot({path:process.env.FOTOS+'/vg-nachgezogen.png'});assert.deepEqual(a.fehler,[]);
+  }finally{await a.ctx.close()}
+  // Ändert sich im Bauzeitenplan nur ein Text, sagt die Leiste das und fragt nichts.
+  const text=kopie(alt);text.tasks[5].name+=' (geprüft)';const b=await oeffne({bauzeit:text,zeit:'2027-01-11T10:00:00Z'});
+  try{await b.page.locator('#vgLeiste',{hasText:'seitdem geändert (11.01.2027), ohne Folgen für die Vergaben'}).waitFor();assert.equal(await b.page.locator('[data-vg="nachziehen"]').count(),0);assert.deepEqual(b.fehler,[])}finally{await b.ctx.close()}
+  // Wer den Plan nicht bearbeiten darf, sieht, was sich ändert, übernimmt aber nichts. Am Telefon scrollt die Tabelle, nicht die Seite.
+  const c=await oeffne({bauzeit:neu,zeit:'2027-01-11T10:00:00Z',mitglied:false,viewport:{width:390,height:844}});
+  try{await c.page.locator('[data-vg="nachziehen"]').click();const dlg=c.page.locator('dialog.vg-nachzug[open]');await dlg.waitFor();assert.equal(await dlg.locator('button[type="submit"]').count(),0);assert.match(await dlg.innerText(),/Übernehmen kann es, wer den Plan bearbeiten darf/);const k=await dlg.boundingBox();assert.ok(k.x>=0&&k.x+k.width<=390);if(process.env.FOTOS)await c.page.screenshot({path:process.env.FOTOS+'/vg-nachziehen-telefon.png'});assert.deepEqual(c.fehler,[])}finally{await c.ctx.close()}
 });

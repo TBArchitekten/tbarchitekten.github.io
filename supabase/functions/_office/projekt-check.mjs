@@ -154,7 +154,7 @@ async function namen(sb, passagen) {
   return passagen.map(p => p.art === 'dokument' ? { ...p, name: s(je.get(p.id)) } : p).filter(p => p.name && !istPrivat(p.name));
 }
 
-/* c: {sb, C, A, R, planung, rufe, vorlagen, projekte, heute, jetzt, probe}. rufe({aufgabe,anweisung,eingabe,schema,projekt}) → JSON oder null. */
+/* c: {sb, C, A, R, planung, vergabe, rufe, vorlagen, projekte, heute, jetzt, probe}. rufe({aufgabe,anweisung,eingabe,schema,projekt}) → JSON oder null. */
 export async function projektCheck(p, c) {
   const { sb, C, A, heute, probe } = c, jetzt = c.jetzt || new Date().toISOString(), z = { projekt: p.number, regeln: 0, erledigt: 0, neu: 0, beantwortet: 0, dauern: 0, stellen: 0 };
   const [plaene, karten, dok, ang, fr, li, lp, gespraeche] = await Promise.all([
@@ -172,7 +172,7 @@ export async function projektCheck(p, c) {
   const da = new Map(fr.map(f => [f.schluessel, f])), merker = da.get(MERKER), gelesen = merker?.bezug?.version === VERSION ? merker.geprueft_am : null;
 
   // 1 · Regeln
-  const leitidee = { ...(li[0] || { satz: '', saetze: [] }), pruefungen: lp }, kosten = await kostenVon(p, angaben, c), live = C.pruefe({ heute, plaene, karten, listen, angaben, leitidee, kosten, gespraeche, leitung: 'projektleiter_id' in p ? p.projektleiter_id || '' : undefined }, { planung: c.planung }).slice(0, 12), lebt = new Set(live.map(x => x.schluessel));
+  const leitidee = { ...(li[0] || { satz: '', saetze: [] }), pruefungen: lp }, kosten = await kostenVon(p, angaben, c), live = C.pruefe({ heute, plaene, karten, listen, angaben, leitidee, kosten, gespraeche, leitung: 'projektleiter_id' in p ? p.projektleiter_id || '' : undefined }, { planung: c.planung, vergabe: c.vergabe }).slice(0, 12), lebt = new Set(live.map(x => x.schluessel));
   for (const x of live) {
     const f = da.get(x.schluessel), zeile = { art: x.art, titel: kurz(x.titel, 240), text: s(x.text).slice(0, 1600), warum: s(x.warum).slice(0, 800), gewicht: x.gewicht, bezug: { ...(x.bezug || {}), antworten: x.antworten }, faellig: x.faellig || null };
     if (!f) { z.neu++; if (!probe) muss(await sb.from('office_projekt_fragen').upsert({ project_id: p.id, schluessel: x.schluessel, quelle: 'system', created_by: null, ...zeile }, { onConflict: 'project_id,schluessel', ignoreDuplicates: true }), 'frage_neu'); }

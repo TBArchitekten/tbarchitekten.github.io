@@ -211,7 +211,7 @@ function phasenText(phase){return phase==='LPH8'?'Bauzeitenplan':phase==='LPH6'?
 // aus dem Bauzeitenplan des Projekts (vergabe.js, fuerProjekt) als Entwurf; erst «Freigeben» im Terminplan nimmt seine
 // Meilensteine in die Fristen des Teams auf. Ohne Bauzeitenplan kann er nicht angelegt werden.
 const istVergabeMuster=t=>t?.phase==='LPH6'||t?.state?.project?.planArt==='vergabeterminplan';
-const VG_SKRIPT='../vergabe.js?v=2';
+const VG_SKRIPT='../vergabe.js?v=3';
 let vgLaden=null;
 function vgModul(){
   if(window.TBA_VERGABE)return bzModule();

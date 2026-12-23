@@ -27,6 +27,8 @@ function arbeitstage(von,bis,frei=new Set()){
   for(let k=0;k<800&&i!==bis;k++){i=plus(i,dir);const w=new Date(i+'T12:00:00Z').getUTCDay();if(w>0&&w<6&&!frei.has(i))n++}
   return n*dir;
 }
+// Ein kurzes Kennzeichen für einen langen Inhalt: Der Schlüssel einer Karte hat höchstens 160 Zeichen.
+const kennung=t=>{let h=0x811c9dc5;for(const c of s(t)){h^=c.codePointAt(0);h=Math.imul(h,0x01000193)>>>0}return h.toString(36)};
 const inTagen=n=>n===0?'heute':n===1?'morgen':'in '+n+' Arbeitstagen';
 // Womit etwas das Büro verlässt oder ein Gespräch mit dem Auftraggeber ansteht.
 const ABGABE=/pr(ä|ae)sentation|abgabe|übergeben|übergabe|übermittelt|versandt|versendet|vorlegen|vorgelegt|bereitstellen|bereitgestellt|ausgabe|ausgegeben|entscheidungsbesprechung|kostenbesprechung|abschlussbesprechung|kick-?off|projektauftakt/i;
@@ -161,14 +163,30 @@ function bauzeitVergleich(plaene,out){
   for(const b of plaene.filter(istBauplan))for(const p of plaene.filter(x=>!istBauplan(x)&&x.state?.project?.entwurf!==true)){
     const l=BAUTAGE.map(x=>({name:x[0],bau:bautag(b,x),plan:bautag(p,x)})).filter(x=>x.bau&&x.plan&&Math.abs(kt(x.bau,x.plan))>7);if(!l.length)continue;
     const [e,...r]=l,neu=[p,b].map(x=>[x===b?'der Bauzeitenplan':'der Terminplan '+phase(x.phase),iso(x.updated_at)]).filter(x=>x[1]).sort((x,y)=>y[1].localeCompare(x[1]));
-    out.push({schluessel:'bauzeit:'+b.id+':'+p.id+':'+l.map(x=>x.plan+x.bau).join(','),art:'abweichung',titel:'Zwei Terminpläne nennen verschiedene Tage: '+e.name+' am '+d(e.plan)+' oder am '+d(e.bau),
+    out.push({schluessel:'bauzeit:'+b.id+':'+p.id+':'+kennung(l.map(x=>x.plan+x.bau).join(',')),art:'abweichung',titel:'Zwei Terminpläne nennen verschiedene Tage: '+e.name+' am '+d(e.plan)+' oder am '+d(e.bau),
       text:'Der Terminplan '+phase(p.phase)+' sagt '+d(e.plan)+', der Bauzeitenplan '+d(e.bau)+'.'+(r.length?' Auch '+aufzaehlen(r.map(x=>'«'+x.name+'»'),4)+(r.length===1?' geht':' gehen')+' auseinander.':'')+(neu.length>1&&neu[0][1]!==neu[1][1]?' Zuletzt geändert: '+neu[0][0]+', am '+d(neu[0][1])+'.':''),
       warum:'Firmen und Auftraggeber planen sonst mit verschiedenen Tagen.',gewicht:87,faellig:null,bezug:{terminplan:b.id,anderer:p.id},antworten:[['oeffnen','Bauzeitenplan öffnen']]});
   }
 }
 
+/* Der Vergabeterminplan ist aus dem Bauzeitenplan gerechnet. Ändert sich der, gehen sonst Unterlagen mit alten Terminen an die Firmen. Was es heißt,
+   rechnet vergabe.js (nachziehen); übernehmen muss es ein Mensch, im Vergabeterminplan. */
+const vergabeQuellen=plaene=>(plaene||[]).flatMap(p=>{const q=p.state?.project?.ausBauzeitenplan,b=q?.id&&plaene.find(x=>x.id===q.id);return b&&Date.parse(b.updated_at)>Date.parse(q.zeit)?[[p,b]]:[]});
+function vergabeFolgt(plaene,heute,V,out){
+  if(typeof V?.nachziehen!=='function')return;
+  for(const [p,b] of vergabeQuellen(plaene)){
+    let l=[];try{l=V.nachziehen(p.state,{bauzeitenplan:b,heute}).zeilen}catch{continue}
+    // Was vergeben ist oder bei den Bietern liegt und noch reicht, verlangt nichts.
+    l=l.filter(z=>z.bewegt||z.grund==='entfallen'||z.grund==='beimBieter'&&z.pufferAT<0);if(!l.length)continue;
+    const spaet=l.filter(z=>z.pufferAT!==null&&z.pufferAT<0),weg=l.filter(z=>z.grund==='entfallen'),neu=l.filter(z=>z.bewegt).sort((x,y)=>s(x.auftrag.neu).localeCompare(s(y.auftrag.neu)))[0],name=z=>'«'+z.titel+'»';
+    out.push({schluessel:'vergabe:'+p.id+':'+kennung(l.map(z=>z.ve+s(z.bedarf.neu)+s(z.auftrag.neu)).join(',')),art:'abweichung',titel:'Der Bauzeitenplan hat sich geändert: '+(l.length===1?'eine Vergabe braucht':l.length+' Vergaben brauchen')+' neue Termine',
+      text:[neu?name(neu)+': Auftrag am '+d(neu.auftrag.neu)+' statt am '+d(neu.auftrag.alt)+'.':'',spaet.length?'Nicht mehr rechtzeitig: '+aufzaehlen(spaet.map(name),3)+'.':'',weg.length?'Nicht mehr im Bauzeitenplan: '+aufzaehlen(weg.map(name),3)+'.':''].filter(Boolean).join(' '),
+      warum:'Im Vergabeterminplan ansehen und übernehmen; sonst gehen Unterlagen mit alten Terminen an die Firmen.',gewicht:spaet.length?89:86,faellig:null,bezug:{terminplan:p.id},antworten:[['oeffnen','Vergabeterminplan öffnen']]});
+  }
+}
+
 /* daten: {heute,plaene:[{id,phase,state,created_at,updated_at}],karten:[isabella_tasks],listen:{entscheidungsliste:[{id,nr,daten}],eingang:[…]},
-   angaben:{key:{wert,…}},kosten:{id,summe,basis,umfang}|null,leitidee:{satz,saetze,pruefungen:[{bezug}]}|null,gespraeche:[{id,titel,datum,vorgang,status}] (noch nicht festgehalten)}; m: {planung} (terminplan-planning.js, für den Puffer). → [{schluessel,art,titel,text,warum,gewicht,faellig,bezug,antworten}] */
+   angaben:{key:{wert,…}},kosten:{id,summe,basis,umfang}|null,leitidee:{satz,saetze,pruefungen:[{bezug}]}|null,gespraeche:[{id,titel,datum,vorgang,status}] (noch nicht festgehalten)}; m: {planung (terminplan-planning.js, für den Puffer), vergabe (vergabe.js)}. → [{schluessel,art,titel,text,warum,gewicht,faellig,bezug,antworten}] */
 function pruefe(daten,m={}){
   const heute=iso(daten?.heute),out=[],angaben=daten?.angaben||{};if(!heute)return out;
   // «M03» in einer Liste meint den Meilenstein im Terminplan (LPH 3 zuerst), sonst steht dort ein Datum.
@@ -176,7 +194,7 @@ function pruefe(daten,m={}){
   const terminVon=v=>iso(v)||codes.get(s(v).trim().toUpperCase())||'';
   const karten=(daten.karten||[]).filter(k=>!k.archived_at);
   for(const p of daten.plaene||[])planCheck({p,heute,karten,angaben,leitidee:daten.leitidee,gespraeche:daten.gespraeche||[],eingang:daten.listen?.eingang||[]},m,out);
-  bauzeitVergleich(daten.plaene||[],out);
+  bauzeitVergleich(daten.plaene||[],out);vergabeFolgt(daten.plaene||[],heute,m.vergabe,out);
   // Ein Projekt ohne Projektleitung (ein Mitglied hat es begonnen): Vorgelegtes liegt so lange bei der Büroleitung.
   if(daten.leitung==='')out.push({schluessel:'beginn:leitung',art:'frage',titel:'Wer leitet das Projekt?',text:'Eintragen kann es die Büroleitung. Bis dahin gibt sie aus, legt den Terminplan fest und hält Entscheidungen fest.',warum:'',gewicht:94,bezug:{},antworten:[['leitung','Projektleitung eintragen …']]});
   // Ein laufendes Projekt, dessen Fachplaner das Office nicht kennt (begonnen, bevor es danach fragte): Dann ist in Ausgabe, Eingang und Gespräch
@@ -236,7 +254,7 @@ function voraus({plaene=[],angaben={},heute}){
 /* Zusammenführen: live gerechnete Hinweise mit den gespeicherten Zeilen (office_projekt_fragen). Was jemand beantwortet,
    aufgeschoben oder als nicht nötig abgelegt hat, erscheint nicht wieder; gespeicherte Fragen ohne Regel (Angaben, KI) bleiben. */
 // Was im Browser live gerechnet wird; der Vergleich der Kosten (kosten:) entsteht nur auf dem Server und wird gespeichert.
-const REGEL=/^(stand|geschehen|abgabe|leitidee|entscheidet|beginn|mitteilen|zusage|wartet|entscheidung|eingang|gespraech):/,REGEL_SERVER=/^kosten:/;
+const REGEL=/^(stand|geschehen|abgabe|leitidee|entscheidet|beginn|mitteilen|zusage|wartet|entscheidung|eingang|gespraech|bauzeit|vergabe):/,REGEL_SERVER=/^kosten:/;
 function zusammen(live,gespeichert,heute){
   const da=new Map(gespeichert.map(f=>[f.schluessel,f])),out=[];
   for(const x of live){
@@ -254,6 +272,6 @@ function zusammen(live,gespeichert,heute){
 // Vom Office beantwortet: die letzten, damit jemand widersprechen kann.
 const beantwortet=(gespeichert,heute,tage=14)=>gespeichert.filter(f=>f.status==='beantwortet'&&['dokument','wissen'].includes(f.antwort_quelle)&&iso(f.beantwortet_am)&&kt(iso(f.beantwortet_am),heute)<=tage&&!f.bezug?.bestaetigt).sort((a,b)=>s(b.beantwortet_am).localeCompare(s(a.beantwortet_am)));
 
-const api={VORAUS,ANTWORT_VORAUS,REGEL,REGEL_SERVER,ENTSCHEIDET,pruefe,voraus,zusammen,beantwortet,ordnen,arbeitstage,ohneCode,phase,ABGABE,BUERO,istAbgabe,istAusgabe,zeigtEntwurf,istGespraech,fertig};
+const api={VORAUS,ANTWORT_VORAUS,REGEL,REGEL_SERVER,ENTSCHEIDET,vergabeQuellen,pruefe,voraus,zusammen,beantwortet,ordnen,arbeitstage,ohneCode,phase,ABGABE,BUERO,istAbgabe,istAusgabe,zeigtEntwurf,istGespraech,fertig};
 root.TBA_PROJEKT_CHECK=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

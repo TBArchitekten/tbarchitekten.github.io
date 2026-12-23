@@ -106,7 +106,8 @@ Alle drei schreiben in einem Zug in die Register: Listen, Terminplan, Prüfpunkt
 
 **Vergabeterminplan (LPH 6 und 7)**
 - Plant je Vergabeeinheit Entscheidung, LV, Kostenkontrolle, Versand, Angebotsfrist, Wertung, Vergabe und Auftrag, so spät wie möglich vor dem Bedarf laut Bauzeitenplan.
-- Die Vergaben im Leistungsverzeichnis übernehmen von dort ihre Termine.
+- Die Vergaben im Leistungsverzeichnis übernehmen von dort ihre Termine und sagen, wenn sie sich dort ändern.
+- Ändert sich der Bauzeitenplan, sagt die Leiste (und «Braucht Sie»), welche Vergaben es betrifft; «Ansehen …» zeigt bisher und neu, «Übernehmen» zieht den Plan nach.
 - Im Projekt entsteht er mit «Neuer Terminplan» aus dem Bauzeitenplan des Projekts, als Entwurf; «Freigeben» nimmt seine Meilensteine in die Fristen des Teams auf.
 
 ## Listen, Projektstart und Phasenwechsel

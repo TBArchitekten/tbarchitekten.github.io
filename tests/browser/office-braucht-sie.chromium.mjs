@@ -186,3 +186,16 @@ test('Erkenntnisse bei den Mustern: einzeln entscheiden, notieren; das Muster ne
     await page.waitForFunction(()=>window.__db.office_muster_erkenntnisse.some(x=>x.quelle==='person'));assert.match(await h.innerText(),/Prospekte kommen früher/);assert.deepEqual(fehler,[]);
   }finally{await ctx.close()}
 });
+
+test('Der Bauzeitenplan hat sich geändert: Die Karte nennt die Vergaben und öffnet den Vergabeterminplan; der Rechner kommt nur, wenn er gebraucht wird',async()=>{
+  const V=require('../../vergabe.js'),B=require('../../bauzeit.js'),{MUSTER:BAU}=await import('../../scripts/bauzeitenplan/muster.mjs'),{MUSTER:VG}=await import('../../scripts/vergabe/muster.mjs'),BZ='cccccccc-cccc-4ccc-8ccc-cccccccccccc',VP='dddddddd-dddd-4ddd-8ddd-dddddddddddd',frei=core.parseNonWorkingDates(B.weihnachtspause(2027,2030)).dates;
+  const bz=(bb,am)=>({id:BZ,project_id:P,owner_id:ICH,project_number:'2701',project_name:'Haus am Hang',phase:'LPH8',is_archived:false,server_revision:1,created_at:'2027-01-08T09:00:00Z',updated_at:am,state:B.erzeugen({muster:BAU,merkmale:B.standardMerkmale(BAU),baubeginn:bb,frei,core,projekt:{number:'2701',name:'Haus am Hang'},heute:'2027-01-08'}).state});
+  const alt=bz('2028-03-06','2027-01-10T09:00:00Z'),vp={...alt,id:VP,phase:'LPH6',updated_at:'2027-01-10T10:00:00Z',state:V.fuerProjekt({muster:VG,bauzeitenplan:alt,core,frei,projekt:{number:'2701',name:'Haus am Hang'},heute:'2027-01-10'}).state},mit=b=>db0({office_terminplan_instances:[b,vp]});
+  const a=await panorama(mit(bz('2028-04-18','2027-01-19T09:00:00Z')),'2027-01-20');
+  try{
+    const k=a.page.locator('[data-bs^="vergabe:"]');await k.waitFor();assert.match(await k.innerText(),/Der Bauzeitenplan hat sich geändert: 17 Vergaben brauchen neue Termine[\s\S]*Auftrag am \d\d\.\d\d\.\d{4} statt am 07\.02\.2028/);await a.foto('bs-vergabe');
+    await k.locator('[data-bs-antwort="oeffnen"]').click();const f=a.page.frameLocator('iframe[src*="terminplan.html"][src*="'+VP+'"]');await f.locator('#vgLeiste [data-vg="nachziehen"]').waitFor({timeout:15000});assert.match(await f.locator('#vgLeiste').innerText(),/seitdem geändert \(19\.01\.2027\): betrifft 17 Vergaben/);assert.deepEqual(a.fehler,[]);
+  }finally{await a.ctx.close()}
+  const b=await panorama(mit(alt),'2027-01-20');
+  try{await b.page.waitForTimeout(400);assert.equal(await b.page.locator('[data-bs^="vergabe:"]').count(),0);assert.equal(await b.page.evaluate(()=>[...document.scripts].some(s=>/\/vergabe\.js/.test(s.src))),false,'nichts zu rechnen: nichts geladen');assert.deepEqual(b.fehler,[])}finally{await b.ctx.close()}
+});
