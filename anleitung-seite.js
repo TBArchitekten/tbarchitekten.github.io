@@ -26,7 +26,7 @@ async function text(x,liste,vor=''){
 // Verweise zwischen den Anleitungen bleiben im Buch; im Druck springen sie im selben Dokument.
 function verweise(d,x,liste,vor){
   const nach=new Map(liste.map(y=>[y.pfad,y]));
-  if(vor)d.querySelectorAll('[id]').forEach(e=>{e.id=vor+'--'+e.id});
+  if(vor){d.querySelectorAll('[id]').forEach(e=>{e.id=vor+'--'+e.id});d.querySelectorAll('label[for]').forEach(e=>{e.htmlFor=vor+'--'+e.htmlFor})}
   d.querySelectorAll('a[href]').forEach(a=>{
     const [p,m]=a.getAttribute('href').split('#'),andere=/^\.\/anleitung\.html\?id=([\w-]+)$/.exec(p)?.[1]||nach.get(p.replace(/^\.\//,''))?.id;
     if(!p){if(vor&&m)a.setAttribute('href','#'+vor+'--'+m);return}

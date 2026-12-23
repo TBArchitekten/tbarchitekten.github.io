@@ -32,6 +32,6 @@ test('Nur am Desktop und nur mit Farben aus den Tokens',()=>{
 
 test('Planner: Filter in der Leiste des Boards',()=>{
   const work=read('app/work.js');
-  assert.match(work,/<div class="work-planner-toolbar"><div><strong>Board<\/strong>[^`]*\$\{preview\?'':plannerFilterBar\(plannerFilter\(\)\)\}<span class="work-planner-actions">/);
+  assert.match(work,/<div class="work-planner-toolbar"><div>\$\{wochenDa\?WW\.wahl\(wochen\):'<strong>Board<\/strong>'\}[^`]*\$\{preview\?'':plannerFilterBar\(plannerFilter\(\)\)\}<span class="work-planner-actions">/);
   assert.doesNotMatch(work,/<\/span><\/div>\n    \$\{preview\?'':plannerFilterBar\(plannerFilter\(\)\)\}/);
 });

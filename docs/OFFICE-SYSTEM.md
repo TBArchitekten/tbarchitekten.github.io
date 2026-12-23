@@ -76,6 +76,7 @@ Alle drei schreiben in einem Zug in die Register: Listen, Terminplan, Prüfpunkt
 
 **Planner**
 - Aufgaben des Teams in Buckets.
+- «Wochen» zeigt dieselben Karten je Kalenderwoche: was fertig wird, was beginnt und zu welcher Abgabe die Woche führt, auf Wunsch nur die eigenen (seit 23.12.2026).
 - «Aus der Bibliothek …» legt die Karten der LPH 1 und 2, 3 oder 5 in einem Schritt an, mit Terminen aus dem Terminplan; für LPH 6 und 7 je Vergabe fünf Karten, nur für die Vergaben, die dran sind. Karten aus der Bibliothek tragen
   - Prüfpunkte mit Code (z. B. L3.PSV.1-02, L5.GRL.1-02);
   - und eine Anleitung je Karte.

@@ -12,6 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {createRequire} from 'node:module';
+import {wochenAbschnitt,wochenMenue,druckAuf} from '../wochen-anleitung.mjs';
 
 const REPO=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..','..');
 const lies=p=>JSON.parse(fs.readFileSync(path.join(REPO,p),'utf8'));
@@ -126,18 +127,18 @@ export function baue(texte,{bib,tpl,vorgang}=daten(),anhang=''){
   const tabListen='<h4 id="kuerzel-disziplinen">'+L.codes.disziplinen+'</h4>'+paare(KERN.DISZIPLINEN)+
     '<h4 id="kuerzel-zustaendigkeit">'+L.codes.zustaendigkeit+'</h4>'+paare(KERN.LEGENDE)+
     '<h4 id="kuerzel-planarten">'+L.codes.planarten+'</h4>'+paare(KERN.PLANARTEN);
-  const ersetzen=html=>html.replace(/\{\{(\w+)\}\}/g,(_,k)=>({CODES:tabCodes,KUERZEL_LISTEN:tabListen,ABGABEN:tabAbgaben,PARAMETER:tabParameter,MEILENSTEINE:tabMeilensteine,BAUSTEINE:bausteine,
+  const ersetzen=html=>html.replace(/\{\{(\w+)\}\}/g,(_,k)=>({WOCHEN_MENUE:wochenMenue,CODES:tabCodes,KUERZEL_LISTEN:tabListen,ABGABEN:tabAbgaben,PARAMETER:tabParameter,MEILENSTEINE:tabMeilensteine,BAUSTEINE:bausteine,
     VERSION:esc(bib.version.replace(/-draft$/,'')),KARTEN:String(karten.length),PRUEFPUNKTE:String(karten.reduce((s,k)=>s+k.checks.length,0)),
     TERMINPLAN:esc(tpl.version),STAND:esc(texte.stand)}[k]??'{{'+k+'}}'));
   const sprung='<nav class="a-sprung" aria-label="'+L.abgaben+'">'+bib.buckets.map(b=>'<a href="#'+b.id+'">'+b.id+' · <span lang="de">'+esc(b.title)+'</span></a>').join('')+'</nav>';
   const html='<!doctype html>\n<html lang="'+texte.sprache+'">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'+
     '<title>'+esc(texte.titel)+'</title>\n<meta name="description" content="'+esc(texte.beschreibung)+'">\n'+
-    '<link rel="stylesheet" href="./shared/minds-design-tokens.css?v=5">\n<link rel="stylesheet" href="./anleitung.css?v=office9">\n<style>'+STIL+'</style>\n</head>\n<body>\n'+
+    '<link rel="stylesheet" href="./shared/minds-design-tokens.css?v=5">\n<link rel="stylesheet" href="./anleitung.css?v=office10">\n<style>'+STIL+'</style>\n</head>\n<body>\n'+
     '<header class="a-top"><div class="a-top-in"><span class="a-brand">'+esc(L.marke)+'</span><a class="a-back" href="./muster-planner.html">'+esc(L.zurueck)+'</a></div></header>\n<main class="a-wrap">\n'+
-    ersetzen(texte.einleitung)+'\n'+ersetzen(texte.teil1)+'\n'+
+    ersetzen(texte.einleitung)+'\n'+wochenAbschnitt(bib,'LPH 3')+'\n'+ersetzen(texte.teil1)+'\n'+
     '<section class="kap" id="karten"><p class="kicker">'+L.teil2kicker+'</p><h2>'+L.teil2titel+'</h2>'+ersetzen(texte.teil2)+sprung+'</section>\n'+
     bib.buckets.map(bucketHtml).join('\n')+'\n'+ersetzen(texte.teil3)+'\n'+(anhang||'')+'\n'+
-    '<footer class="a-fuss">'+ersetzen(texte.fuss)+'</footer>\n</main>\n</body>\n</html>\n';
+    '<footer class="a-fuss">'+ersetzen(texte.fuss)+'</footer>\n</main>\n'+druckAuf+'</body>\n</html>\n';
   if(fehlend.length)throw new Error('Erklärung fehlt für: '+fehlend.join(', '));
   return html;
 }
