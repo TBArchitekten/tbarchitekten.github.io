@@ -83,6 +83,11 @@ async function ablegen({sb,ich,projekt,ordnerId,blob,name,meta={}}){
   if(r.error){await sb.storage.from(BUCKET).remove([pfad]).catch(()=>{});throw Error(r.error.message)}
   return {id:r.data.id,pfad};
 }
+// Was das Office selbst erzeugt (Planliste, Protokoll), gibt es je Ausgabe und Gespräch einmal: Was ein abgebrochener Versuch liegen ließ, kommt weg.
+async function erzeugtes(x){
+  let q=x.sb.from('minds_work_files').select('id,storage_path').eq('project_id',x.projekt);for(const [k,v] of Object.entries(x.meta))q=q.eq('metadata->>'+k,String(v));
+  const alt=(await q.limit(20)).data||[],d=await ablegen(x);for(const f of alt)void entfernen(x.sb,{datei_id:f.id,pfad:f.storage_path}).catch(()=>{});return d;
+}
 // Ein Vorschaubild ist eine Hilfe: Fehlt es, ist der Plan trotzdem da.
 async function vorschauAblegen({sb,ich,projekt,gross,klein,name}){
   if(!gross)return null;const pfad=ich+'/'+projekt+'/vorschau/'+zufall()+'-'+sicher(s(name).replace(/\.[^.]+$/,''))+'_v.jpg';
@@ -104,5 +109,5 @@ async function paket(dateien){
   return new Blob([X.zip(l)],{type:'application/zip'});
 }
 function herunter(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
-window.TBA_AUSTAUSCH_DATEIEN={oeffne,lies,blaetter,text,inGrau,leinwand,vorschau,vergleiche,ueberlagert,ordner,hatOrdner,ablegen,vorschauAblegen,entfernen,laden,adressen,paket,herunter,sicher,kleiner};
+window.TBA_AUSTAUSCH_DATEIEN={oeffne,lies,blaetter,text,inGrau,leinwand,vorschau,vergleiche,ueberlagert,ordner,hatOrdner,ablegen,erzeugtes,vorschauAblegen,entfernen,laden,adressen,paket,herunter,sicher,kleiner};
 })();

@@ -128,6 +128,7 @@ function adresse(){const q=new URLSearchParams({projekt:PROJEKT});if(a)q.set('au
 async function oeffne(id){
   const r=muss(await sb.from('office_ausgaben').select('*').eq('id',id).maybeSingle());if(!r)return uebersicht();ein.vergiss();be.vergiss();if(a?.id!==id)nichtDabei=[];const i=ausgaben.findIndex(x=>x.id===id);if(i<0)ausgaben.unshift(r);else ausgaben[i]=r;
   a={...r,inhalt:{plaene:[],unterlagen:[],weg:[],...r.inhalt},optionen:{...r.optionen},nachricht:{...r.nachricht}};auf='';adresse();
+
   adr=await D.adressen(sb,a.inhalt.plaene.map(p=>p.vorschau_pfad&&p.vorschau_pfad.slice(0,-4)+'_k.jpg')).catch(()=>new Map());
   if(a.status==='ausgegeben')return beleg();
   await bib(phase());zeige();void vergleicheAlle();
@@ -149,6 +150,8 @@ function wissen(){
 function stand(){
   const w=wissen(),st=A.letzteStaende(ausgaben.filter(x=>x.id!==a.id),pages.plaene);
   const pl=A.zuordnen(a.inhalt.plaene.filter(p=>!p.liest),{zeilen:listen.planliste||[],nummerVon,staende:st}).map(p=>({...p,aenderung:p.eigen?.aenderung??s(p.vergleich?.vermerk)})),weg=new Set(a.inhalt.weg||[]);
+  // In der Reihenfolge der Planliste, nicht in der, in der die Dateien fertig wurden
+  const platz=new Map((listen.planliste||[]).map((z,i)=>[z.id,i]));pl.sort((p,q)=>(platz.get(p.zeile)??1e6)-(platz.get(q.zeile)??1e6)||s(p.nummer).localeCompare(s(q.nummer),'de',{numeric:true})||s(p.titel).localeCompare(s(q.titel),'de',{numeric:true}));
   const alle=pl.length&&!a.nachtrag_zu?A.fehlende(pl,listen.planliste||[],{umfang:w.umfang,staende:st}):[],gueltig=A.weiterGueltig(alle,st),offen=alle.filter(z=>!gueltig.some(g=>g.zeile===z.id)),fehlt=offen.filter(z=>!weg.has(z.id)),un=a.inhalt.unterlagen||[],leute=kreis();
   const ph=w.phase,opt=a.optionen,pg={bauherr:pages.seite?opt.bauherr??a.empfaenger.some(e=>e.rolle==='auftraggeber'):false,fachplanung:pages.seite?opt.fachplanung??a.empfaenger.some(e=>e.rolle==='fachplaner'):false,link:PAGES};
   const en=(listen.entscheidungsliste||[]).map(z=>z.daten).filter(d=>d.status==='vorgelegt').map(d=>({thema:d.thema||d.frage,bis:d.bis})),frei=(w.karte?.checklist||[]).some(c=>/nicht die freigabe/i.test(s(c.text)));
@@ -185,7 +188,7 @@ const plan=id=>a.inhalt.plaene.find(p=>p.id===id);
 // Dateien, die nicht im Paket gelandet sind, stehen da, bis sie es sind oder jemand auf sie verzichtet: Eine Meldung, die nach Sekunden verschwindet, übersieht man.
 let nichtDabei=[];
 const grund=e=>s(e?.message||e).replace(/[.\s]+$/,''),fehlt=(f,e,fest=false)=>{nichtDabei=[...nichtDabei.filter(x=>x.datei.name!==f.name),{id:neueId(),datei:f,grund:grund(e),fest}]};
-function nichtDabeiHtml(){return nichtDabei.length?'<section class="aw-karte aw-ansehen"><h2>Nicht im Paket</h2><ul>'+nichtDabei.map(x=>'<li><p>«'+esc(x.datei.name)+'»: '+esc(x.grund)+'.</p><div>'+(x.fest?'':knopf('Noch einmal','data-nochmal="'+x.id+'"','btn aw-klein'))+knopf('Ohne diese Datei','data-ohne="'+x.id+'"','btn btn-quiet aw-klein')+'</div></li>').join('')+'</ul></section>':''}
+function nichtDabeiHtml(){return nichtDabei.length?'<section class="aw-karte aw-ansehen"><h2>Nicht aufgenommen</h2><ul>'+nichtDabei.map(x=>'<li><p>«'+esc(x.datei.name)+'»: '+esc(x.grund)+'.</p><div>'+(x.fest?'':knopf('Noch einmal','data-nochmal="'+x.id+'"','btn aw-klein'))+knopf('Ohne diese Datei','data-ohne="'+x.id+'"','btn btn-quiet aw-klein')+'</div></li>').join('')+'</ul></section>':''}
 function hinweiseHtml(x){
   if(!x.hinweise.length)return '';
   return '<section class="aw-karte aw-ansehen"><h2>Bitte ansehen</h2><ul>'+x.hinweise.map((h,i)=>'<li><p>'+esc(h.text)+'</p><div>'+(h.knoepfe||[]).map(([v,t])=>knopf(esc(t),'data-setze="'+esc(v)+'" data-plan="'+h.plaene[0]+'"','btn aw-klein')).join('')+(h.art==='ohne_index'&&h.plaene.length===1?'<label class="aw-index">Index <input data-index="'+h.plaene[0]+'" maxlength="6" size="5"></label>':'')+(['gleicher_index','doppelt'].includes(h.art)?knopf('Ansehen','data-blick="'+h.plaene.at(-1)+'"','btn aw-klein'):'')+knopf('Ist in Ordnung','data-gesehen="'+i+'"','btn btn-quiet aw-klein')+'</div></li>').join('')+'</ul></section>';
@@ -315,15 +318,17 @@ function einpassen(fl,c){
 // ---------- Ausgeben ----------
 function frage(titel,html,ja){return new Promise(ok=>{const d=document.createElement('dialog');d.className='aw-frage';d.innerHTML='<h2>'+esc(titel)+'</h2>'+html+'<div class="aw-knoepfe"><button type="button" class="btn" data-nein>Abbrechen</button><button type="button" class="btn btn-primary" data-ja>'+esc(ja)+'</button></div>';document.body.append(d);let w=false;d.querySelector('[data-ja]').onclick=()=>{w=true;d.close()};d.querySelector('[data-nein]').onclick=()=>d.close();d.onclose=()=>{d.remove();ok(w)};d.showModal()})}
 async function planlisteAblegen(x,datum,ord){
-  if(!x.plaene.length)return null;const b=PB.liste(A.planlisteBlatt({plaene:x.plaene,zeilen:listen.planliste||[],nummerVon,titel:A.kurzTitel(a.titel),datum,projekt:projekt.number+' · '+projekt.name})),name='Planliste '+projekt.number+' '+datum+'.pdf',d=await D.ablegen({sb,ich,projekt:PROJEKT,ordnerId:ord,blob:new Blob([b],{type:'application/pdf'}),name,meta:{ausgabe:a.id}});
+  if(!x.plaene.length)return null;const b=PB.liste(A.planlisteBlatt({plaene:x.plaene,zeilen:listen.planliste||[],nummerVon,titel:A.kurzTitel(a.titel),datum,projekt:projekt.number+' · '+projekt.name})),name='Planliste '+projekt.number+' '+datum+'.pdf',d=await D.erzeugtes({sb,ich,projekt:PROJEKT,ordnerId:ord,blob:new Blob([b],{type:'application/pdf'}),name,meta:{ausgabe:a.id,planliste:true}});
   return {id:neueId(),name,titel:'Planliste',datei_id:d.id,pfad:d.pfad,planliste:true};
 }
 async function ausgeben(){
+  // Bei schlechter Verbindung dauert schon das Sichern: Der Knopf zeigt, dass etwas geschieht.
+  const k0=$('[data-ausgeben]'),wieder=()=>{const k=$('[data-ausgeben]');if(k){k.disabled=false;k.textContent='Ausgeben'}};if(k0){k0.disabled=true;k0.textContent='Einen Moment …'}
   await speichern();let x=stand();const datum=a.datum||heute(),namen=A.aufzaehlen(a.empfaenger.map(e=>e.name));
-  const ja=await frage('Ausgeben an '+namen+'?','<p>'+esc([x.plaene.length&&wahr(x.plaene.length,'Plan','Pläne')+' mit Planliste',x.unterlagen.length&&wahr(x.unterlagen.length,'Unterlage','Unterlagen')].filter(Boolean).join(' und '))+', Datum '+tag(datum)+'.'+(x.pages.bauherr||x.pages.fachplanung?' In Pages sieht das '+[x.pages.bauherr&&'die Bauherrschaft',x.pages.fachplanung&&'die Fachplanung'].filter(Boolean).join(' und ')+' sofort.':'')+'</p>'+(nichtDabei.length?'<p class="aw-warn">'+esc(A.aufzaehlen(nichtDabei.map(q=>'«'+q.datei.name+'»'),3))+(nichtDabei.length===1?' ist':' sind')+' nicht dabei.</p>':'')+(x.hinweise.length?'<p class="aw-warn">'+wahr(x.hinweise.length,'Hinweis ist','Hinweise sind')+' noch offen.</p>':'')+'<p class="meta">Die Nachricht schicken Sie danach selbst. Was ausgegeben ist, lässt sich nicht mehr ändern.</p>','Ausgeben');if(!ja)return;
+  const ja=await frage('Ausgeben an '+namen+'?','<p>'+esc([x.plaene.length&&wahr(x.plaene.length,'Plan','Pläne')+' mit Planliste',x.unterlagen.length&&wahr(x.unterlagen.length,'Unterlage','Unterlagen')].filter(Boolean).join(' und '))+', Datum '+tag(datum)+'.'+(x.pages.bauherr||x.pages.fachplanung?' In Pages sieht das '+[x.pages.bauherr&&'die Bauherrschaft',x.pages.fachplanung&&'die Fachplanung'].filter(Boolean).join(' und ')+' sofort.':'')+'</p>'+(nichtDabei.length?'<p class="aw-warn">'+esc(A.aufzaehlen(nichtDabei.map(q=>'«'+q.datei.name+'»'),3))+(nichtDabei.length===1?' ist':' sind')+' nicht dabei.</p>':'')+(x.hinweise.length?'<p class="aw-warn">'+wahr(x.hinweise.length,'Hinweis ist','Hinweise sind')+' noch offen.</p>':'')+'<p class="meta">Die Nachricht schicken Sie danach selbst. Was ausgegeben ist, lässt sich nicht mehr ändern.</p>','Ausgeben');if(!ja)return wieder();
   const kn=$('[data-ausgeben]');if(kn){kn.disabled=true;kn.textContent='Wird ausgegeben …'}
-  // Scheitert ein Schritt, ist der Entwurf wieder, wie er war: gelesene Planköpfe und eigene Angaben gehören dazu, die Planliste nicht.
-  const z=a,vorher={inhalt:a.inhalt,nachricht:a.nachricht,datum:a.datum};let pl=null,gerufen=false;
+  // Scheitert ein Schritt, ist der Entwurf wieder, wie er war.
+  const z=a,vorher={nachricht:a.nachricht,datum:a.datum};let pl=null,gerufen=false;
   // Ob sie draußen ist, sagt die Datenbank, nicht die Verbindung.
   const draussen=async()=>(await sb.from('office_ausgaben').select('status').eq('id',z.id).maybeSingle()).data?.status==='ausgegeben',fertig=async()=>{await laden();await oeffne(z.id);melde('Ausgegeben. Jetzt die Nachricht schicken.',{bleibt:true})};
   try{
@@ -332,14 +337,14 @@ async function ausgeben(){
     await sb.from('minds_work_folders').update({name:datum+' '+s(a.titel).replace(/[/\\:]+/g,' ').slice(0,80)}).eq('id',ord);
     x=stand();const w=x.w,punkte=w.karte?A.belege(w.karte,{...x,text:t.text,kreis:x.leute,zeilen:listen.planliste||[]}):[],versand=x.pages.bauherr||x.pages.fachplanung?'Pages, E-Mail':'E-Mail';
     const p=A.register({...x,ausgabeNr:0,versandweg:versand,phaseText:PHASE[w.phase]||'',pages:x.pages,termin:w.vorgang&&w.vorgang.status!=='Abgeschlossen'&&w.plan?{plan:w.plan.id,vorgang:w.vorgang.id}:null,punkte},{nummerVon,zeilen:listen.planliste||[]});
-    // Festgehalten wird, was gerechnet ist: Nummer, Titel, Index und Vermerk stehen danach in der Ausgabe selbst.
-    a.inhalt={plaene:x.plaene.map(({klein,vorher,liest,ohneVergleich,vergleich,kopf,eigen,...q})=>({...q,vorher:vorher?{index:vorher.index,datum:vorher.datum,datei_id:vorher.datei_id}:null})),unterlagen:[...(pl?[pl]:[]),...a.inhalt.unterlagen.filter(u=>!u.planliste)],fehlt:x.fehlt};
-    muss(await sb.from('office_ausgaben').update({titel:a.titel,datum,inhalt:a.inhalt,empfaenger:a.empfaenger,nachricht:a.nachricht,optionen:a.optionen}).eq('id',a.id).select('id'));dirty=false;
-    gerufen=true;muss(await N.akt(()=>sb.rpc('office_ausgabe_ausgeben',{p_ausgabe:z.id,p}),draussen));await fertig();
+    // Festgehalten wird, was gerechnet ist: Nummer, Titel, Index und Vermerk stehen danach in der Ausgabe selbst. Es geht erst mit dem Aufruf
+    // hinaus: Reißt die Verbindung vorher ab, ist der Entwurf noch der Entwurf.
+    const fest={titel:a.titel,empfaenger:a.empfaenger,nachricht:a.nachricht,optionen:a.optionen,inhalt:{plaene:x.plaene.map(({klein,vorher,liest,ohneVergleich,vergleich,kopf,eigen,...q})=>({...q,vorher:vorher?{index:vorher.index,datum:vorher.datum,datei_id:vorher.datei_id}:null})),unterlagen:[...(pl?[pl]:[]),...a.inhalt.unterlagen],fehlt:x.fehlt}};
+    dirty=false;gerufen=true;muss(await N.akt(()=>sb.rpc('office_ausgabe_ausgeben',{p_ausgabe:z.id,p:{...p,fest}}),draussen));await fertig();
   }catch(e){
     console.error('Ausgeben',e);if(await draussen().catch(()=>false))return fertig().catch(()=>fehler('Ausgegeben. Bitte die Seite neu laden.'));
     if(gerufen&&N.riss({error:e}))return melde('Keine Verbindung. Ob die Ausgabe schon eingetragen ist, zeigt die Seite, sobald sie wieder lädt. Bitte erst neu laden, dann weiter.',{schlecht:true,bleibt:true});
-    if(pl)await D.entfernen(sb,pl).catch(()=>{});Object.assign(z,vorher);dirty=true;await speichern();await laden().catch(()=>{});zeige();melde('Nicht ausgegeben: '+(e?.message||e),{schlecht:true,bleibt:true});const k=$('[data-ausgeben]');if(k){k.disabled=false;k.textContent='Ausgeben'}}
+    if(pl)await D.entfernen(sb,pl).catch(()=>{});Object.assign(z,vorher);dirty=true;await speichern();await laden().catch(()=>{});zeige();melde('Nicht ausgegeben: '+(e?.message||e),{schlecht:true,bleibt:true});wieder()}
 }
 // Wird die vorgelegte Ausgabe geändert oder verworfen, steht sie nicht länger unter «Braucht Sie».
 async function frageZu(id){const r=await sb.from('office_projekt_fragen').update({status:'erledigt',antwort_quelle:'system'}).eq('project_id',PROJEKT).eq('schluessel','ausgabe:'+id).eq('status','offen').select('id');if(r.error)console.warn('Frage',r.error)}

@@ -24,7 +24,10 @@ async function seite({db=LPH3,viewport={width:1440,height:1000},frage='',zeit='2
   await page.route(/supabase\.co|fonts\.(googleapis|gstatic)/,r=>r.abort());
   // Das Ausgeben in der Datenbank ist in tests/local/office-austausch.local.mjs gegen das echte Schema geprüft; hier sein Ergebnis.
   await page.addInitScript(db=>{window.__db0=db;window.__blobs={'x/objektbeschreibung.pdf':new Blob(['%PDF-1.4'])};window.__fakeRpc={office_ausgabe_ausgeben:async a=>{const x=window.__db.office_ausgaben.find(q=>q.id===a.p_ausgabe);if(window.__scheitert)return {data:null,error:{message:window.__scheitert}};
-    Object.assign(x,{status:'ausgegeben',datum:a.p.datum,ausgegeben_am:a.p.datum+'T10:00:00Z',nachweis:{liste_nr:2,planliste_geaendert:a.p.planliste.length,pages:a.p.pages?'gezeigt':'nicht gewünscht',termin:a.p.termin?'abgeschlossen':undefined,punkte:a.p.punkte.length}});x.inhalt.plaene.forEach((p,i)=>{p.zeile=a.p.planliste[i].zeile||p.zeile});return {data:x.nachweis,error:null}}}},db);
+    // Abriss: 'weg' kommt nicht an, 'stumm' kommt an, aber die Antwort geht verloren
+    const riss={data:null,error:{message:'Keine Verbindung: bitte noch einmal versuchen',code:''},status:0},wie=(window.__abriss||[]).shift();if(wie==='weg')return riss;if(x.status==='ausgegeben')return {data:null,error:{message:'Diese Ausgabe ist schon ausgegeben.'}};
+    if(a.p.fest)Object.assign(x,JSON.parse(JSON.stringify(a.p.fest)));
+    Object.assign(x,{status:'ausgegeben',datum:a.p.datum,ausgegeben_am:a.p.datum+'T10:00:00Z',nachweis:{liste_nr:2,planliste_geaendert:a.p.planliste.length,pages:a.p.pages?'gezeigt':'nicht gewünscht',termin:a.p.termin?'abgeschlossen':undefined,punkte:a.p.punkte.length}});x.inhalt.plaene.forEach((p,i)=>{p.zeile=a.p.planliste[i].zeile||p.zeile});return wie==='stumm'?riss:{data:x.nachweis,error:null}}}},db);
   await page.goto('http://localhost:'+server.address().port+'/austausch.html?projekt='+P+frage);await page.locator('#aw h1,#aw .pb-banner').first().waitFor();
   const t={ctx,page,fehler,db:n=>page.evaluate(n=>window.__db[n]||[],n),foto:(n,o={})=>FOTOS?page.screenshot({path:path.join(FOTOS,n+'.png'),fullPage:true,...o}):null,
     // Alles gelesen, verglichen und gespeichert
@@ -101,6 +104,20 @@ test('Aus «Braucht Sie» und den Listen öffnet sie bei der gemeinten Ausgabe; 
   // Der Entwurf ist wieder, wie er war: Titel, Nummer und Index stehen da, die Planliste liegt nicht herum; beim zweiten Mal geht alles.
   const listen=async()=>[(await t.db('office_ausgaben'))[0].inhalt.unterlagen.filter(u=>u.planliste).length,(await t.db('minds_work_files')).filter(f=>/^Planliste /.test(f.name)).length];assert.deepEqual(await karten(),vorher);assert.deepEqual(await listen(),[0,0]);
   await page.evaluate(()=>{window.__scheitert=''});await page.click('[data-ausgeben]');await t.ja();await page.locator('[data-mail]').waitFor();assert.deepEqual(await listen(),[1,1]);assert.deepEqual(t.fehler,[]);await t.ctx.close();
+});
+
+test('Reißt die Verbindung ab, fehlt nichts und nichts geht zweimal hinaus: Was nicht ankam, steht da, und ausgegeben wird genau einmal',async()=>{
+  const t=await seite({frage:'&zeile=z-d-aus-1',fehlerErwartet:/Ausgeben|VA01|status of 5|Failed to load/}),{page}=t,rufe=()=>page.evaluate(()=>window.__rpc.filter(r=>r[0]==='office_ausgabe_ausgeben').length);await page.locator('[data-wurf]').waitFor();
+  await page.evaluate(()=>{window.__ohneNetz=/1OG/});await t.gib(ERSTE.slice(0,2));await page.locator('[data-nochmal]').waitFor();await t.ruhe(1);assert.match(await t.text('[data-lauf]'),/Nicht aufgenommen[\s\S]*«2701-3-GR-1OG-01_VA01\.pdf»: Keine Verbindung, bitte noch einmal versuchen\.[\s\S]*Noch einmal[\s\S]*Ohne diese Datei/);
+  await page.click('[data-ausgeben]');await page.locator('.aw-frage').waitFor();assert.match(await t.text('.aw-frage'),/«2701-3-GR-1OG-01_VA01\.pdf» ist nicht dabei\./,'wer ausgibt, erfährt es noch einmal');await page.click('.aw-frage [data-nein]');assert.equal(await page.locator('[data-ausgeben]').innerText(),'Ausgeben');
+  await page.evaluate(()=>{window.__ohneNetz=null});await page.click('[data-nochmal]');await t.ruhe(2);assert.equal(await page.locator('[data-nochmal]').count(),0);assert.match((await page.locator('.aw-plantext b').allInnerTexts()).join('|'),/^Grundriss Erdgeschoss\|Grundriss 1\. Obergeschoss$/,'in der Reihenfolge der Planliste');
+  // Ganz ohne Netz: Das Office behauptet nichts, und der Entwurf in der Datenbank ist noch der Entwurf, mit den gelesenen Planköpfen.
+  await page.evaluate(()=>{window.__abriss=['weg','weg','weg']});await page.click('[data-ausgeben]');await t.ja();await page.waitForFunction(()=>/Ob die Ausgabe schon eingetragen ist, zeigt die Seite/.test(document.querySelector('[data-melde]').textContent),null,{timeout:20000});
+  const [a]=await t.db('office_ausgaben');assert.equal(a.status,'entwurf');assert.ok(a.inhalt.plaene.every(p=>p.kopf?.nummer));assert.equal(a.inhalt.unterlagen.length,0);assert.equal(await rufe(),3);
+  // Nach dem Öffnen: Der erste Ruf kommt nicht an, der zweite schon, nur seine Antwort nicht. Ausgegeben ist einmal, mit einer Planliste.
+  await page.click('[data-uebersicht]');await t.zeile('Arbeitsstand 01').click();await page.locator('[data-ausgeben]').waitFor();await page.evaluate(()=>{window.__abriss=['weg','stumm']});await page.click('[data-ausgeben]');await t.ja();await page.locator('[data-mail]').waitFor({timeout:20000});
+  assert.equal(await rufe(),5);const [b]=await t.db('office_ausgaben');assert.equal(b.status,'ausgegeben');assert.deepEqual(b.inhalt.plaene.map(p=>p.nummer+' '+p.index),['2701-3-GR-EG-01 VA01','2701-3-GR-1OG-01 VA01']);await page.waitForFunction(()=>window.__db.minds_work_files.filter(f=>/^Planliste /.test(f.name)).length===1);
+  await t.foto('austausch-9-abriss');assert.deepEqual(t.fehler,[]);await t.ctx.close();
 });
 
 test('Ohne Zugang keine Ausgaben: weder ohne Projekt noch außerhalb des Teams',async()=>{

@@ -209,7 +209,7 @@ async function verteilen(){
   // Die Funktion liest Runde und Punkte aus der Datenbank: Sie muss kennen, was hier steht.
   dirty=true;verteilt='laeuft';male();const z=b;if(!await speichern()){verteilt=false;return male()}
   try{
-    const r=await sb.functions.invoke('office-besprechung-ai',{body:{action:'verteilen',besprechung_id:b.id,notizen:b.notizen}});if(r.error||!r.data?.result){let k='';try{k=(await r.error?.context?.json?.())?.error||r.data?.error||''}catch{}throw Error((KI_FEHLER[k]||'Das Verteilen hat nicht geklappt.')+' Die Ergebnisse lassen sich auch von Hand eintragen.')}if(b!==z)return;
+    const r=await sb.functions.invoke('office-besprechung-ai',{body:{action:'verteilen',besprechung_id:b.id,notizen:b.notizen}});if(r.error||!r.data?.result){let k='';try{k=(await r.error?.context?.json?.())?.error||r.data?.error||''}catch{}throw Error((KI_FEHLER[k]||(r.error?.name==='FunctionsFetchError'?'Keine Verbindung, bitte noch einmal versuchen.':'Das Verteilen hat nicht geklappt.'))+' Die Ergebnisse lassen sich auch von Hand eintragen.')}if(b!==z)return;
     b.lauf=neueId();const u=B.uebernehme(b,r.data.result);b.punkte=u.punkte;b.neu=u.neu;b.optionen={...b.optionen,unklar:u.unklar,zusammenfassung:u.zusammenfassung};verteilt=true;auf='';document.activeElement?.blur?.();geaendert();melde(wahr(b.punkte.filter(p=>p.erg).length,'Punkt','Punkte')+' mit Ergebnis'+(b.neu.length?', '+b.neu.length+' neu':'')+'. Bitte durchsehen.',{bleibt:true});
   }catch(x){verteilt=false;if(b===z){male();melde(x.message,{schlecht:true,bleibt:true})}}
 }
@@ -224,7 +224,7 @@ async function festhalten(kn){
     const code=b.vorgang?await c.karteZu(b.vorgang):'',karten=code?muss(await sb.from('isabella_tasks').select('id,checklist').eq('project_id',PROJEKT).is('archived_at',null).eq('metadata->office_planner->>task_code',code).limit(2))||[]:[],r=eintrag(karten),d=daten();
     const liegt=!!b.optionen.vorlage&&!!b.optionen.liegtVor,name=('Protokoll '+b.datum+' '+b.titel).replace(/[/\\:]+/g,' ').slice(0,110)+'.pdf';
     if(mitNachricht())b.optionen.nachricht=B.nachricht(d);else delete b.optionen.nachricht;
-    if(!liegt)datei=await D.ablegen({sb,ich:c.ich,projekt:PROJEKT,ordnerId:await ordnerProtokolle(),blob:new Blob([B.protokollBlatt(d,PB)],{type:'application/pdf'}),name,meta:{besprechung:b.id}});
+    if(!liegt)datei=await D.erzeugtes({sb,ich:c.ich,projekt:PROJEKT,ordnerId:await ordnerProtokolle(),blob:new Blob([B.protokollBlatt(d,PB)],{type:'application/pdf'}),name,meta:{besprechung:b.id,protokoll:true}});
     // Die Mitschrift verschwindet, also auch, was wörtlich aus ihr stammt.
     const ohne=({beleg,ohneBeleg,vonIhnen,hand,...x})=>x,w=zuSpeichern(),{unklar,...opt}=w.optionen;Object.assign(w,{punkte:w.punkte.map(p=>p.erg?{...p,erg:ohne(p.erg)}:p),neu:w.neu.map(ohne),optionen:opt});
     muss(await sb.from('office_besprechungen').update(w).eq('id',b.id).select('id'));dirty=false;const p={...r,protokoll:liegt?b.optionen.vorlage.datei_id||null:datei.id};gerufen=true;muss(await N.akt(()=>sb.rpc('office_besprechung_festhalten',{p_besprechung:z.id,p}),steht));if(z.optionen.vorgelegt)await frageZu(z.id);

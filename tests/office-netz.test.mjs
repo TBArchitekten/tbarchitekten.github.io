@@ -61,6 +61,10 @@ test('Kennungen: Neue Zeilen tragen ihre schon in der Seite; eine eigene bleibt'
   const ein=[],c=N.kennungen({from:t=>({t,insert(w){ein.push([t,w]);return this}})});c.from('minds_work_files').insert({name:'a'});c.from('minds_work_files').insert([{name:'b',id:A},{name:'c',id:null}]);c.from('office_project_members').insert({user_id:'u'});
   assert.match(ein[0][1].id,/^[0-9a-f-]{36}$/);assert.equal(ein[1][1][0].id,A);assert.match(ein[1][1][1].id,/^[0-9a-f-]{36}$/);assert.deepEqual(ein[2][1],{user_id:'u'});assert.doesNotThrow(()=>N.kennungen({}));
 });
+test('Kennungen vergibt die Seite nur für Tabellen, die eine eigene haben (id uuid, sonst von der Datenbank)',()=>{
+  const sql=[...readdirSync('supabase/migrations').sort().map(n=>'supabase/migrations/'+n)].map(n=>readFileSync(n,'utf8')).join('\n');
+  for(const t of N.MIT_KENNUNG){const m=new RegExp('create table (?:if not exists )?(?:public\\.|"public"\\.)?"?'+t+'"?\\s*\\(([\\s\\S]*?)\\n\\)','i').exec(sql);assert.ok(m,t+': Tabelle nicht gefunden');assert.match(m[1],/"?id"? uuid[^,]*(gen_random_uuid|uuid_generate_v4)\(\)/i,t)}
+});
 test('Jede Seite, die sich mit der Datenbank verbindet, lädt netz.js davor',()=>{
   const seiten=[...readdirSync('.').filter(n=>n.endsWith('.html')),'app/index.html','app/live/index.html','pages/index.html'].map(n=>[n,readFileSync(n,'utf8')]).filter(([,h])=>/shared\/supabase-client\.js/.test(h));assert.ok(seiten.length>15);
   for(const [n,h] of seiten){assert.match(h,/shared\/netz\.js\?v=\d+/,n);assert.ok(h.indexOf('shared/netz.js')<h.indexOf('shared/supabase-client.js'),n+': davor')}
