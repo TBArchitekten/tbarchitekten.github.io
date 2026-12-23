@@ -2,18 +2,22 @@
 // Das Büro (Konto des Office, Projektteam oder Projektleitung) sieht alles mit den Schaltern; Bauherrschaft und
 // Fachplanung (Konten von Pages) sehen nur, was veröffentlicht und für sie freigegeben ist, in den eingeschalteten
 // Bereichen. Kosten nur als freigegebener Stand und nur, wenn der Bereich «kosten» ausdrücklich eingeschaltet ist.
-// Entscheidungen (21.12.2026) nur für die Bauherrschaft, nur «vorgelegte» und nur, wenn «entscheidungen» eingeschaltet ist.
+// Entscheidungen (21.12.2026) nur für die Bauherrschaft, nur «vorgelegte» und nur, wenn «entscheidungen» eingeschaltet ist; bis wann sie
+// warten können, mit eigenem Schalter («spielraum»). Fragen (23.12.2026) nur zwischen Büro und Bauherrschaft, wenn «fragen» eingeschaltet ist.
 
 import {fassungVon,variantenDaten,FASSUNG_MUSTER} from "../_office/entscheidung-fassung.mjs";
 // Netzplan des Office (kritischer Weg), dieselbe Datei wie im Terminplan; setzt globalThis.TBATerminplanPlanning.
 import "../_shared/terminplan-planning.js";
+// Woran eine Entscheidung im Terminplan hängt und wie lange sie warten kann (dieselbe Datei wie in den Listen).
+import "../_office/entscheidung-termin-kern.js";
 export {fassungVon};
 export const PAGES_URL="https://mmrteayudgywutghpdev.supabase.co";
 export const PAGES_KEY="sb_publishable_P4lOIuijwNF7oleGDoeAuQ_7OLJOaGV";
 export const SICHT_AUS_AUDIENZ={bauherren:"bauherr",fachplaner:"fachplanung",tba:"buero_lesen"};
-export const BEREICHE=["plaene","modell","termine","entscheidungen","kosten","verlauf","dokumente","bilder","kontakt"];
-// Ausdrücklich einzuschalten: Kosten (Gari, 17.12.2026) und Entscheidungen (Gari, 21.12.2026: «el interruptor viene apagado»).
-export const NUR_EINGESCHALTET=new Set(["kosten","entscheidungen"]);
+export const BEREICHE=["plaene","modell","termine","entscheidungen","fragen","kosten","verlauf","dokumente","bilder","kontakt"];
+// Ausdrücklich einzuschalten: Kosten (Gari, 17.12.2026), Entscheidungen (Gari, 21.12.2026: «el interruptor viene apagado»), ihr Spielraum und
+// die Fragen (23.12.2026).
+export const NUR_EINGESCHALTET=new Set(["kosten","entscheidungen","spielraum","fragen"]);
 
 export function sichtbar(sicht,e){
   if(sicht==="buero")return true;
@@ -34,6 +38,7 @@ export function kleinPfad(p){return typeof p==="string"&&p.endsWith(".jpg")?p.sl
 const zeit=d=>d?Date.parse(d):0;
 const nachSort=(a,b)=>(a.sortierung||0)-(b.sortierung||0)||String(a.titel||"").localeCompare(String(b.titel||""),"de");
 
+/** @param {{sicht:string,seite:any,staende?:any[],plaene?:any[],indizes?:any[],medien?:any[],verlauf?:any[],kosten?:any[]}} a */
 export function filtern({sicht,seite,staende=[],plaene=[],indizes=[],medien=[],verlauf=[],kosten=[]}){
   const st=bereichAn(seite,"plaene",sicht)?staende.filter(s=>sichtbar(sicht,s)):[];
   const standDatum=new Map(st.map(s=>[s.id,zeit(s.datum)]));
@@ -52,6 +57,7 @@ export function filtern({sicht,seite,staende=[],plaene=[],indizes=[],medien=[],v
 // die gewählten Bilder in ihrer Reihenfolge, höchstens zwölf. Bauherrschaft und Fachplanung sehen nur, was für sie
 // veröffentlicht ist und nicht an einem unveröffentlichten Planstand hängt; der Bereich «Bilder» spielt keine Rolle,
 // weil der Start immer zu sehen ist.
+/** @param {{sicht:string,seite:any,medien?:any[],staende?:any[]}} a */
 export function startbilderAus({sicht,seite,medien=[],staende=[]}){
   const ids=Array.isArray(seite?.startbilder)?seite.startbilder:[];
   const nachId=new Map(medien.map(m=>[m.id,m])),stand=new Map(staende.map(x=>[x.id,x]));
@@ -154,10 +160,15 @@ export function belegText(o){
 }
 export const nummerText=nr=>"E-"+String(Number(nr)||0).padStart(2,"0");
 const variantenVon=d=>(Array.isArray(d?.optionen)?d.optionen:[]).filter(o=>o&&typeof o==="object"&&kurz(o.id,20)&&(kurz(o.text,1)||kurz(o.produkt,1)));
-/** @param {{sicht:string,seite:any,dokumente?:any[],zeilen?:any[],wahlen?:any[]}} a */
-export function entscheidungenAus({sicht,seite,dokumente=[],zeilen=[],wahlen=[]}){
+// «Entscheidung bis» ist der eingetragene Tag oder der des Vorgangs, an dem die Entscheidung hängt, dieser nur aus einem freigegebenen
+// Terminplan. Der Spielraum steht in Worten da, wenn «spielraum» eingeschaltet ist (Edgar Martínez, 21.12.2026); wie viele Tage es sind, geht
+// nicht hinaus. Das Büro sieht den Satz immer, dazu, ob er draußen steht.
+/** @param {{sicht:string,seite:any,dokumente?:any[],zeilen?:any[],wahlen?:any[],plaene?:any[],heute?:string}} a */
+export function entscheidungenAus({sicht,seite,dokumente=[],zeilen=[],wahlen=[],plaene=[],heute=""}){
   if(!ENTSCHEIDUNG_SICHTEN.has(sicht)||!bereichAn(seite,"entscheidungen",sicht))return [];
   const listen=new Set(dokumente.filter(d=>d&&d.art==="entscheidungsliste").map(d=>d.id));
+  const T=globalThis.TBA_ENTSCHEIDUNG_TERMIN,P=globalThis.TBATerminplanPlanning,frei=plaene.filter(p=>p?.state?.project?.entwurf!==true);
+  const raum=d=>{if(sicht!=="buero"&&!bereichAn(seite,"spielraum",sicht))return "";try{return T.satz(T.raum(d,frei,P),heute)}catch{return ""}};
   const letzte=new Map();
   for(const w of [...wahlen].filter(Boolean).sort((a,b)=>zeit(b.am)-zeit(a.am)))if(!letzte.has(w.zeile_id))letzte.set(w.zeile_id,w);
   return zeilen.filter(z=>z&&listen.has(z.dokument_id)&&z.daten?.status==="vorgelegt").map(z=>{
@@ -166,7 +177,7 @@ export function entscheidungenAus({sicht,seite,dokumente=[],zeilen=[],wahlen=[]}
       optionen:variantenVon(d).map(o=>({id:kurz(o.id,20),text:kurz(o.text,800),produkt:kurz(o.produkt,200),kennwert:kurz(o.kennwert,60),
         menge:kurz(o.menge,60),betrag:kurz(o.betrag,60),kosten:kurz(o.kosten,400),termine:kurz(o.termine,400),qualitaet:kurz(o.qualitaet,400),
         genehmigung:kurz(o.genehmigung,400),beleg:belegText(o).slice(0,500),fassung:fassungVon(o)})),
-      empfehlung:kurz(d.empfehlung,200),begruendung:kurz(d.begruendung,1500),bis:isoTag(d.bis),vorgelegt_am:isoTag(d.vorgelegt_am),
+      empfehlung:kurz(d.empfehlung,200),begruendung:kurz(d.begruendung,1500),festliegt:kurz(d.festliegt,1500),bis:T.bis(d,frei),spielraum:raum(d),vorgelegt_am:isoTag(d.vorgelegt_am),
       wahl:w?{variante:kurz(w.variante,20),text:kurz(w.variante_text,500),wer:kurz(w.wer,200),am:w.am||null,aktuell:wahlAktuell(d,w)}:null};
   }).sort((a,b)=>(a.bis||"9999").localeCompare(b.bis||"9999")||a.nr.localeCompare(b.nr));
 }
@@ -200,4 +211,26 @@ export function wahlEintrag({zeile,variante,wer}){
   const v=kurz(variante,20),o=variantenVon(zeile?.daten).find(x=>kurz(x.id,20)===v);
   const text=[kurz(o?.text,500),kurz(o?.produkt,200)].filter(Boolean).join(" · ").slice(0,500);
   return {variante:v,variante_text:text||null,wer:kurz(wer,200)||"Bauherrschaft",fassung:o?fassungVon(o):null,variante_daten:o?variantenDaten(o):null};
+}
+
+// Fragen zwischen Büro und Bauherrschaft (23.12.2026). Die Bauherrschaft sieht ihre eigenen Fragen mit der Antwort des Büros und die Fragen,
+// die das Büro ihr gestellt hat, solange es sie nicht zurücknimmt. Das Büro sieht dazu, wie es um die Klärung steht, und welche offenen
+// Klärungen an der Bauherrschaft hängen, aber noch nicht gestellt sind. Die Fachplanung sieht keine; sie hat ihre Fragenliste.
+export const FRAGEN_SICHTEN=new Set(["buero","bauherr","buero_lesen"]);
+/** @param {{sicht:string,seite:any,fragen?:any[],zeilen?:any[]}} a */
+export function fragenAus({sicht,seite,fragen=[],zeilen=[]}){
+  if(!FRAGEN_SICHTEN.has(sicht)||!bereichAn(seite,"fragen",sicht))return {fragen:[],offen:[]};
+  const je=new Map(zeilen.filter(Boolean).map(z=>[z.id,z])),buero=sicht==="buero";
+  const l=fragen.filter(f=>f&&(buero||!f.zurueck_am)).sort((a,b)=>zeit(b.am)-zeit(a.am)).map(f=>{const z=je.get(f.zeile_id);return {id:f.id,an:f.an,frage:kurz(f.frage,2000),von:kurz(f.von,200),am:f.am||null,
+    bis:isoTag(f.bis),antwort:kurz(f.antwort,4000),antwort_von:kurz(f.antwort_von,200),antwort_am:f.antwort_am||null,...(buero?{zeile_id:z?z.id:null,nr:z?Number(z.nr)||null:null,status:kurz(z?.daten?.status,40),zurueck_am:f.zurueck_am||null}:{})}});
+  if(!buero)return {fragen:l,offen:[]};
+  const gestellt=new Set(fragen.filter(f=>f&&f.an==="bauherr"&&!f.zurueck_am).map(f=>f.zeile_id));
+  const offen=zeilen.filter(z=>z&&z.daten?.verantwortlich==="AG"&&["offen","in Klärung"].includes(z.daten?.status)&&kurz(z.daten?.sachverhalt,1)&&!gestellt.has(z.id))
+    .map(z=>({zeile:z.id,nr:Number(z.nr)||null,frage:kurz(z.daten.sachverhalt,2000),bis:isoTag(z.daten.frist)})).sort((a,b)=>(a.bis||"9999").localeCompare(b.bis||"9999")||(a.nr||0)-(b.nr||0));
+  return {fragen:l,offen};
+}
+// Was die Datenbank einer Frage oder Antwort der Bauherrschaft entgegnet → [Status, Kennung für die Seite]
+export function frageFehler(e){
+  const m=txt(e?.message);for(const [w,s] of [["zu_viele",429],["bereich_aus",404],["frage_fehlt",404],["schon_beantwortet",409],["frage_laenge",400],["antwort_laenge",400]])if(m.includes(w))return [s,w];
+  return [500,"write_failed"];
 }

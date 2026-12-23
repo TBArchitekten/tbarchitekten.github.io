@@ -13,7 +13,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {filtern,termineAus,terminplanAus,startbilderAus,entscheidungenAus,wahlPruefen,wahlEintrag,fassungVon} from '../../supabase/functions/pages-tuer/logik.mjs';
+import {filtern,termineAus,terminplanAus,startbilderAus,entscheidungenAus,fragenAus,wahlPruefen,wahlEintrag,fassungVon} from '../../supabase/functions/pages-tuer/logik.mjs';
 
 const root=fileURLToPath(new URL('../../',import.meta.url));
 const fake=fs.readFileSync(new URL('./fixtures/fake-supabase-pages.js',import.meta.url),'utf8');
@@ -64,6 +64,9 @@ const ROH={
 // Entscheidungen (21.12.2026): eine vorgelegte und eine vorbereitete Entscheidung; die Tür gibt nur die vorgelegte aus.
 // Konten mit «-entsch» im Token haben den Bereich «Entscheidungen» eingeschaltet.
 const EDOKS=[{id:'d1',project_id:PID,art:'entscheidungsliste'}];
+// Woran eine Entscheidung hängt (23.12.2026): am 15.01. gebraucht, zehn Arbeitstage Luft bis zur Vergabe, dann rückt der Bezug.
+const EPLAENE=[{id:'plan-0001',phase:'LPH8',state:{project:{start:'2027-01-04',end:'2027-03-26',calendar:{nonWorkingDates:[]}},tasks:[{id:'e',name:'Entscheidung Bauherrschaft: Bodenbelag',type:'milestone',start:'2027-01-15',end:'2027-01-15',dependencies:[]},
+  {id:'v',name:'Boden vergeben',type:'task',start:'2027-02-01',end:'2027-02-26',dependencies:[{pred:'e',rel:'EA',lagDays:0}]},{id:'b',name:'Bezug',type:'milestone',start:'2027-03-26',end:'2027-03-26',dependencies:[{pred:'v',rel:'EA',lagDays:19}]}]}}];
 const EZEILEN=[{id:'z1',dokument_id:'d1',nr:1,daten:{status:'vorgelegt',thema:'Bodenbelag Wohnen',frage:'Welcher Belag im Wohnbereich?',bis:'2027-01-15',
     empfehlung:'B',begruendung:'Robuster bei Fußbodenheizung',anlass:'Notiz nur fürs Büro',
     optionen:[{id:'A',text:'Parkett Eiche',kennwert:'180 €/m²',kennwert_quelle:'Kostenberechnung Fremdprojekt, Zeile 12',kennwert_beleg:'BKI 2024',menge:'100 m²',
@@ -71,6 +74,10 @@ const EZEILEN=[{id:'z1',dokument_id:'d1',nr:1,daten:{status:'vorgelegt',thema:'B
       {id:'B',text:'Terrazzo',kennwert:'320 €/m²',menge:'100 m²',quelle:'Angebot vom 01.12.2026',termine:'+3 Wochen Trocknung'}]}},
   {id:'z2',dokument_id:'d1',nr:2,daten:{status:'vorbereitet',thema:'Treppe',optionen:[{id:'A',text:'Holz'}]}}];
 let EWAHLEN=[];
+// Fragen (23.12.2026): Konten mit «-fragen» im Token haben den Bereich eingeschaltet. FFEHLER: was die Tür der nächsten Frage entgegnet.
+const K1='cccccccc-0000-4000-8000-000000000001',K2='cccccccc-0000-4000-8000-000000000002',K3='cccccccc-0000-4000-8000-000000000003',Q1='dddddddd-0000-4000-8000-000000000001',Q2='dddddddd-0000-4000-8000-000000000002',Q3='dddddddd-0000-4000-8000-000000000003';
+const FZEILEN=[{id:K1,nr:4,daten:{sachverhalt:'Soll der Kamin bleiben?',verantwortlich:'AG',status:'offen'}},{id:K2,nr:7,daten:{sachverhalt:'Bauherr zögert bei der Küche',verantwortlich:'AG',status:'in Klärung',frist:'2099-02-01'}},{id:K3,nr:9,daten:{sachverhalt:'Wann beginnt der Rohbau?',verantwortlich:'ARCH',status:'offen'}}];
+let FRAGEN=[],FFEHLER=null;
 function antwort(token,body){
   const mitEntscheidungen=token.includes('-entsch');
   if(body.aktion==='waehlen'){
@@ -80,6 +87,11 @@ function antwort(token,body){
     if(fehler)return {error:fehler,status:fehler==='not_allowed'?403:fehler==='not_found'?404:409};
     EWAHLEN=[{zeile_id:zeile.id,...wahlEintrag({zeile,variante:body.variante,wer:'Ana Muster'}),am:'2026-12-21T09:00:00Z'},...EWAHLEN];
     return {ok:true,variante:body.variante};
+  }
+  if(body.aktion==='fragen'||body.aktion==='antworten'){
+    if(FFEHLER){const f=FFEHLER;FFEHLER=null;return f}
+    if(body.aktion==='fragen')FRAGEN=[{id:body.kennung,an:'buero',frage:body.frage,von:'Ana Muster',am:'2026-12-23T09:00:00Z',zeile_id:K3},...FRAGEN];else Object.assign(FRAGEN.find(f=>f.id===body.id),{antwort:body.antwort,antwort_von:'Ana Muster',antwort_am:'2026-12-23T09:05:00Z'});
+    return {ok:true};
   }
   if(body.aktion==='projekte'&&token==='pages-alt-token')return {konto:'pages',wer:'Test',projekte:[],ohne_seite:1};
   if(body.aktion==='projekte'&&token.endsWith('-zwei'))return {konto:token.startsWith('office')?'office':'pages',wer:'Test',ohne_seite:0,
@@ -91,9 +103,9 @@ function antwort(token,body){
   // wie die Tür: Startbilder nur, soweit die Person sie sehen darf; das Büro bekommt die Schalter dazu
   const sb=startbilderAus({sicht,seite:ROH.seite,medien:ROH.medien,staende:ROH.staende}).map(m=>({id:m.id,titel:m.titel,bild:m.vorschau,
     ...(sicht==='buero'?{stand_id:m.stand_id,veroeffentlicht:m.veroeffentlicht,fuer_bauherr:m.fuer_bauherr,fuer_fachplanung:m.fuer_fachplanung}:{})}));
-  const seite={...ROH.seite,startbilder:sb,bereiche:{...ROH.seite.bereiche,...(mitEntscheidungen?{entscheidungen:true}:{})}};
-  const entscheidungen=entscheidungenAus({sicht,seite,dokumente:EDOKS,zeilen:EZEILEN,wahlen:EWAHLEN});
-  return {sicht,bearbeiten:sicht==='buero',projekt:{id:PID,nummer:'0000',name:'Testhaus'},seite,termine:termineAus(PLAN,sicht),terminplan:terminplanAus(PLAN,sicht),entscheidungen,...f};
+  const seite={...ROH.seite,startbilder:sb,bereiche:{...ROH.seite.bereiche,...(mitEntscheidungen?{entscheidungen:true}:{}),...(token.includes('-raum')?{spielraum:true}:{}),...(token.includes('-fragen')?{fragen:true}:{})}};
+  const entscheidungen=entscheidungenAus({sicht,seite,dokumente:EDOKS,zeilen:EZEILEN,wahlen:EWAHLEN,plaene:EPLAENE,heute:'2026-12-23'}),fr=fragenAus({sicht,seite,fragen:FRAGEN,zeilen:FZEILEN});
+  return {sicht,bearbeiten:sicht==='buero',projekt:{id:PID,nummer:'0000',name:'Testhaus'},seite,termine:termineAus(PLAN,sicht),terminplan:terminplanAus(PLAN,sicht),entscheidungen,fragen:fr.fragen,...(sicht==='buero'?{fragen_offen:fr.offen}:{}),...f};
 }
 async function zu(page,v){await page.click(`#tabs a[href="#${v}"]`);await page.waitForSelector(`#v-${v}:not(.hidden)`)}
 async function seite(sitzung,breite=1280){
@@ -649,6 +661,50 @@ test('Pages: Entscheidungen nur mit Schalter; die Bauherrschaft wählt mit Rück
     assert.ok(!aufrufe.some(a=>a.body.aktion==='waehlen'));
     assert.deepEqual(fehler,[]);await page.close();
   }
+});
+
+// Was danach festliegt und wie lange die Entscheidung warten kann (23.12.2026): in Worten, mit eigenem Schalter, ohne eine Zahl von Tagen.
+test('Pages: «Was danach festliegt»; wie lange eine Entscheidung warten kann, steht nur mit Schalter bei der Bauherrschaft',async()=>{
+  const vorher=structuredClone(EZEILEN);Object.assign(EZEILEN[0].daten,{bis:'',termin:'plan-0001/e',festliegt:'Aufbauhöhe und Heizung.'});EWAHLEN=[];
+  try{
+    const satz=/Entscheiden Sie bis 15\.01\.2027, bleibt alles wie geplant\. Kommt Ihre Entscheidung später, rücken die nächsten Schritte nach; nach dem \d\d\.\d\d\.2027 verschiebt sich auch «Bezug» \(geplant am 26\.03\.2027\)\./;
+    for(const [t,da] of [['pages-entsch-token',false],['pages-entsch-raum-token',true]]){
+      const {page,fehler}=await seite({pages:{access_token:t,user:{id:'u1',email:'ana@example.org',user_metadata:{}}}});await page.goto(adresse('pages/'));await page.waitForSelector('#app:not(.hidden)');await zu(page,'entscheidungen');
+      const text=await page.textContent('#entscheidungen');assert.match(text,/Entscheidung bis 15\.01\.2027/,'der Tag kommt aus dem Terminplan');assert.match(text,/Was danach festliegt Aufbauhöhe und Heizung\./);assert.equal(satz.test(text),da,t);assert.doesNotMatch(text,/Arbeitstag|Puffer/);assert.match(await page.textContent('#tabs'),/Entscheidungen1/,'eine wartet');
+      if(process.env.FOTOS&&da)await page.screenshot({path:process.env.FOTOS+'/pages-raum.png',fullPage:true});assert.deepEqual(fehler,[]);await page.close();
+    }
+    const o=await seite({office:{access_token:'office-entsch-token',user:{id:'u-office',email:'pl@bernhardarchitekten.com',user_metadata:{}}}});await o.page.goto(adresse('pages/'));await o.page.waitForSelector('#app:not(.hidden)');await zu(o.page,'entscheidungen');
+    assert.match(await o.page.textContent('#entscheidungen'),satz);assert.match(await o.page.textContent('#entscheidungen'),/Die Bauherrschaft sieht diesen Satz nicht/);await o.page.selectOption('#alsWahl','bauherr');assert.doesNotMatch(await o.page.textContent('#entscheidungen'),satz,'die Vorschau hält sich an den Schalter');assert.deepEqual(o.fehler,[]);await o.page.close();
+  }finally{EZEILEN.splice(0,EZEILEN.length,...vorher)}
+});
+test('Pages: Fragen der Bauherrschaft und an sie; was getippt ist, bleibt, bis es angekommen ist, und kommt nur einmal an',async()=>{
+  FRAGEN=[{id:Q1,an:'bauherr',frage:'Soll der Kamin bleiben?',von:'Anna Leitung',am:'2026-12-20T09:00:00Z',bis:'2099-01-15',zeile_id:K1},{id:Q2,an:'buero',frage:'Wer hat den Schlüssel?',von:'Ana Muster',am:'2026-12-10T09:00:00Z',antwort:'Der Hausmeister.\nTelefon steht im Kontakt.',antwort_von:'Anna Leitung',antwort_am:'2026-12-11T09:00:00Z'},{id:Q3,an:'bauherr',frage:'Zurückgenommen?',von:'Anna Leitung',am:'2026-12-09T09:00:00Z',zurueck_am:'2026-12-10T09:00:00Z'}];FFEHLER=null;
+  const konto=t=>({pages:{access_token:t,user:{id:'u1',email:'ana@example.org',user_metadata:{}}}});
+  const zu1=await seite(konto('pages-token'));await zu1.page.goto(adresse('pages/'));await zu1.page.waitForSelector('#app:not(.hidden)');assert.doesNotMatch(await zu1.page.textContent('#tabs'),/Fragen/,'ohne Schalter kein Bereich');await zu1.page.close();
+  const {page,fehler,aufrufe}=await seite(konto('pages-fragen-token'),390);await page.goto(adresse('pages/#fragen'));await page.waitForSelector('#v-fragen:not(.hidden)');const text=()=>page.textContent('#fragen');
+  for(const r of [/Das Büro fragt Sie/,/Anna Leitung, 20\.12\.2026/,/Antwort bis 15\.01\.2099/,/Wer hat den Schlüssel\?/,/Der Hausmeister\./])assert.match(await text(),r);assert.doesNotMatch(await text(),/Zurückgenommen\?|Klärung|zögert/,'nichts Internes');assert.match(await page.textContent('#tabs'),/Fragen1/);
+  if(process.env.FOTOS)await page.screenshot({path:process.env.FOTOS+'/pages-fragen-telefon.png',fullPage:true});
+  // Die Leitung reißt ab: Der Text bleibt stehen, und beim zweiten Mal ist es dieselbe Frage.
+  await page.fill('[data-fr-text="neu"]','Wann beginnt der Rohbau?');FFEHLER={error:'write_failed',status:500};await page.click('[data-fr="fragen"]');await page.waitForFunction(()=>/Ihr Text steht noch hier/.test(document.querySelector('[data-fr-melde="neu"]')?.textContent||''));
+  assert.equal(await page.inputValue('[data-fr-text="neu"]'),'Wann beginnt der Rohbau?');await page.click('[data-fr="fragen"]');await page.waitForFunction(()=>/beim Büro/.test(document.querySelector('#fragen').textContent)&&/Wann beginnt der Rohbau\?/.test(document.querySelector('#fragen').textContent));
+  const f=aufrufe.filter(a=>a.body.aktion==='fragen').map(a=>a.body);assert.equal(f.length,2);assert.equal(f[0].kennung,f[1].kennung);assert.match(f[0].kennung,/^[0-9a-f-]{36}$/);assert.equal(await page.inputValue('[data-fr-text="neu"]'),'','danach ist das Feld leer');
+  // Antworten; eine leere Antwort geht nicht hinaus.
+  await page.click(`[data-fr="antworten|${Q1}"]`);assert.match(await text(),/Die Antwort fehlt noch\./);await page.fill(`[data-fr-text="${Q1}"]`,'Ja, er bleibt.');await page.click(`[data-fr="antworten|${Q1}"]`);await page.waitForFunction(()=>/Ihre Antwort · Ana Muster/.test(document.querySelector('#fragen').textContent));
+  assert.deepEqual(aufrufe.filter(a=>a.body.aktion==='antworten').map(a=>a.body),[{aktion:'antworten',projekt:PID,id:Q1,antwort:'Ja, er bleibt.'}]);assert.doesNotMatch(await text(),/Das Büro fragt Sie/);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,'am Telefon nichts seitwärts');assert.deepEqual(fehler,[]);await page.close();
+});
+test('Pages im Büro: antworten, Klärungen erst mit «Stellen» zeigen, zurücknehmen; das Team liest nur',async()=>{
+  FRAGEN=[{id:Q1,an:'buero',frage:'Wann beginnt der Rohbau?',von:'Ana Muster',am:'2026-12-23T09:00:00Z',zeile_id:K3},{id:Q2,an:'bauherr',frage:'Soll der Kamin bleiben?',von:'Anna Leitung',am:'2026-12-20T09:00:00Z',zeile_id:K1}];
+  const {page,fehler}=await seite({office:{access_token:'office-fragen-token',user:{id:'u-office',email:'pl@bernhardarchitekten.com',user_metadata:{}}}});await page.goto(adresse('pages/#fragen'));await page.waitForSelector('#v-fragen:not(.hidden)');const text=()=>page.textContent('#fragen'),rpc=()=>page.evaluate(()=>window.__schreiben.filter(x=>x.aktion==='rpc').map(x=>[x.tabelle.slice(4),x.werte]));
+  for(const r of [/Die Bauherrschaft fragt/,/Klärung Nr 9 · offen/,/Noch nicht gestellt/,/Klärung Nr 7/,/Gestellt, noch ohne Antwort/])assert.match(await text(),r);assert.match(await page.textContent('#tabs'),/Fragen1/);
+  if(process.env.FOTOS)await page.screenshot({path:process.env.FOTOS+'/pages-fragen-buero.png',fullPage:true});
+  await page.fill(`[data-fr-text="a:${Q1}"]`,'Am 01.04.2027.');await page.click(`[data-fr="beantworten|${Q1}"]`);await page.waitForFunction(()=>/sieht die Antwort jetzt/.test(document.querySelector('#meldung').textContent));
+  // Eine interne Formulierung wird vor dem Stellen zur Frage.
+  assert.equal(await page.inputValue(`[data-fr-text="s:${K2}"]`),'Bauherr zögert bei der Küche');await page.fill(`[data-fr-text="s:${K2}"]`,'Welche Küche soll es werden?');await page.click(`[data-fr="stellen|${K2}"]`);await page.waitForFunction(()=>window.__schreiben.filter(x=>x.aktion==='rpc').length===2);
+  await page.fill('[data-fr-text="neu"]','Wer nimmt die Pakete an?');await page.fill('[data-fr-bis="neu"]','2027-01-20');await page.click('[data-fr="stellen|"]');await page.waitForFunction(()=>window.__schreiben.filter(x=>x.aktion==='rpc').length===3);await page.click(`[data-fr="zurueck|${Q2}"]`);await page.waitForFunction(()=>window.__schreiben.filter(x=>x.aktion==='rpc').length===4);
+  assert.deepEqual(await rpc(),[['office_pages_frage_beantworten',{p_frage:Q1,p_antwort:'Am 01.04.2027.',p_geloest:true}],['office_pages_frage_stellen',{p_projekt:PID,p:[{zeile:K2,frage:'Welche Küche soll es werden?',bis:'2099-02-01'}]}],['office_pages_frage_stellen',{p_projekt:PID,p:[{zeile:null,frage:'Wer nimmt die Pakete an?',bis:'2027-01-20'}]}],['office_pages_frage_zurueck',{p_frage:Q2}]]);
+  // So sieht es die Bauherrschaft: ohne Klärungen und ohne, was noch nicht gestellt ist.
+  await page.selectOption('#alsWahl','bauherr');assert.doesNotMatch(await text(),/Klärung|zögert/);assert.match(await text(),/Vorschau: fragen und antworten kann nur die Bauherrschaft/);await page.selectOption('#alsWahl','fachplanung');assert.doesNotMatch(await page.textContent('#tabs'),/Fragen/);assert.deepEqual(fehler,[]);await page.close();
 });
 
 // Befund von Dot (21.12.2026): «Die Wahl an den vorgelegten Stand binden, nicht nur an den Buchstaben. Ändert sich Produkt

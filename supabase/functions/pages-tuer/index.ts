@@ -5,7 +5,7 @@
 // Zugangsnachweis; Abrufe aus dem Büro nicht (keine Kontrolle unter Kolleginnen und Kollegen).
 // verify_jwt = false: Konten von Pages sind keine Konten dieses Projekts; die Funktion prüft jede Anfrage selbst.
 import {createClient} from "npm:@supabase/supabase-js@2.57.0";
-import {ENTSCHEIDUNG_SICHTEN,PAGES_KEY,PAGES_URL,SICHT_AUS_AUDIENZ,bereichAn,dateiFreigegeben,downloadName,entscheidungenAus,filtern,startbilderAus,
+import {ENTSCHEIDUNG_SICHTEN,FRAGEN_SICHTEN,PAGES_KEY,PAGES_URL,SICHT_AUS_AUDIENZ,bereichAn,dateiFreigegeben,downloadName,entscheidungenAus,filtern,frageFehler,fragenAus,startbilderAus,
   kleinPfad,terminplanAus,termineAus,wahlEintrag,wahlPruefen} from "./logik.mjs";
 
 const URSPRUENGE=new Set(["https://tbarchitekten.github.io"]);
@@ -18,6 +18,8 @@ function kopf(req:Request){
     "Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info","Access-Control-Allow-Methods":"POST, OPTIONS",
     "Vary":"Origin","Cache-Control":"no-store","Content-Type":"application/json; charset=utf-8"};
 }
+
+const heuteInBerlin=()=>new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Berlin"}).format(new Date());
 
 const apiUrl=Deno.env.get("SUPABASE_URL")||"";
 const serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||"";
@@ -94,8 +96,8 @@ async function projekte(k:Konto){
   const {data:seiten}=await db.from("office_pages_seiten").select("project_id,titel,ort,phase").in("project_id",ids);
   const {data:pr}=await db.from("office_projects").select("id,number,name,status").in("id",ids);
   const proj=new Map((pr||[]).filter(p=>p.status==="aktiv").map(p=>[p.id,p]));
-  const liste=(seiten||[]).filter(s=>proj.has(s.project_id)).map(s=>({id:s.project_id,nummer:proj.get(s.project_id).number,
-    name:proj.get(s.project_id).name,titel:s.titel,ort:s.ort,phase:s.phase})).sort((a,b)=>String(a.titel).localeCompare(String(b.titel),"de"));
+  const liste=(seiten||[]).filter(s=>proj.has(s.project_id)).map(s=>({id:s.project_id,nummer:proj.get(s.project_id)!.number,
+    name:proj.get(s.project_id)!.name,titel:s.titel,ort:s.ort,phase:s.phase})).sort((a,b)=>String(a.titel).localeCompare(String(b.titel),"de"));
   return {liste,ohneSeite:Math.max(0,ids.length-liste.length)};
 }
 
@@ -151,11 +153,21 @@ async function seite(k:Konto,pid:string){
       const [zl,wl]=await Promise.all([
         db.from("office_projektdokument_zeilen").select("id,dokument_id,nr,daten").in("dokument_id",ids).eq("daten->>status","vorgelegt"),
         db.from("office_pages_wahlen").select("zeile_id,variante,variante_text,wer,am,fassung").eq("project_id",pid).order("am",{ascending:false}).limit(500)]);
-      if(!zl.error)entscheidungen=entscheidungenAus({sicht,seite:s,dokumente:doks||[],zeilen:zl.data||[],wahlen:wl.error?[]:wl.data||[]});
+      // Der Tag und der Spielraum kommen aus dem Terminplan, an dem die Entscheidung hängt; ohne ihn bleibt es beim eingetragenen Tag.
+      const {data:tps}=(zl.data||[]).length?await db.from("office_terminplan_instances").select("id,phase,state").eq("project_id",pid).eq("is_archived",false).limit(10):{data:[]};
+      if(!zl.error)entscheidungen=entscheidungenAus({sicht,seite:s,dokumente:doks||[],zeilen:zl.data||[],wahlen:wl.error?[]:wl.data||[],plaene:tps||[],heute:heuteInBerlin()});
     }
   }
+  // Fragen zwischen Büro und Bauherrschaft (23.12.2026), mit ihren Klärungen. Auch hier nimmt ein Lesefehler nur diesen Bereich.
+  let fragen:{fragen:unknown[],offen:unknown[]}={fragen:[],offen:[]};
+  if(FRAGEN_SICHTEN.has(sicht)&&bereichAn(s,"fragen",sicht)){
+    const [fr,kl]=await Promise.all([db.from("office_pages_fragen").select("*").eq("project_id",pid).order("am",{ascending:false}).limit(300),
+      buero?db.from("office_projektdokumente").select("id").eq("project_id",pid).eq("art","klaerungsliste").maybeSingle():Promise.resolve({data:null})]);
+    const {data:zl}=kl.data?await db.from("office_projektdokument_zeilen").select("id,nr,daten").eq("dokument_id",(kl.data as {id:string}).id).limit(1000):{data:[]};
+    if(!fr.error)fragen=fragenAus({sicht,seite:s,fragen:fr.data||[],zeilen:zl||[]});
+  }
   await protokoll(k,pid,"seite",null,"besuch");
-  return {status:200,body:{sicht,bearbeiten,projekt,entscheidungen,
+  return {status:200,body:{sicht,bearbeiten,projekt,entscheidungen,fragen:fragen.fragen,...(buero?{fragen_offen:fragen.offen}:{}),
     seite:{titel:s.titel,ort:s.ort,phase:s.phase,bereiche:s.bereiche,kontakt:s.kontakt,links:s.links||[],titelbild:tb?url.get(tb.storage_path)||null:null,
       startbilder:sb.map((m:Record<string,any>)=>{const p=startPfad(m);return {id:m.id,titel:m.titel,bild:p?url.get(p)||null:null,
         ...(buero?{stand_id:m.stand_id,veroeffentlicht:m.veroeffentlicht,fuer_bauherr:m.fuer_bauherr,fuer_fachplanung:m.fuer_fachplanung}:{})}}),
@@ -196,6 +208,18 @@ async function waehlen(k:Konto,pid:string,zeileId:string,variante:string,fassung
     if(error)return {status:500,body:{error:"write_failed"}};
   }
   return {status:200,body:{ok:true,variante:eintrag.variante}};
+}
+
+// Fragen: Die Bauherrschaft fragt das Büro, oder sie beantwortet, was das Büro gefragt hat. Geschrieben wird über die Funktionen der Datenbank
+// (Klärungsliste und «Braucht Sie» in einem Zug); die Kennung der Seite verhindert, dass eine Frage nach einem Abriss doppelt ankommt.
+async function bauherr(k:Konto,pid:string,f:{kennung?:string,frage?:string,id?:string,antwort?:string}){
+  const zugang=await sichtFuer(k,pid);
+  if(!zugang)return {status:403,body:{error:"no_access"}};
+  if(k.art!=="pages"||zugang.sicht!=="bauherr")return {status:403,body:{error:"not_allowed"}};
+  const wer=k.namen.get(pid)||k.wer;
+  const {error}=f.id?await db.rpc("office_pages_bauherr_antwortet",{p_projekt:pid,p_frage:f.id,p_antwort:f.antwort,p_wer:wer}):await db.rpc("office_pages_bauherr_fragt",{p_projekt:pid,p_kennung:f.kennung,p_frage:f.frage,p_wer:wer});
+  if(error){const [status,code]=frageFehler(error);return {status:Number(status),body:{error:code}}}
+  return {status:200,body:{ok:true}};
 }
 
 async function dateiUrl(k:Konto,pid:string,art:string,id:string,zweck:string){
@@ -242,6 +266,12 @@ Deno.serve(async req=>{
       const id=String(body.zeile||""),v=String(body.variante||"").trim(),f=String(body.fassung||"");
       if(!UUID.test(id)||!v||v.length>20||!/^[0-9a-f]{16}$/.test(f))return new Response(JSON.stringify({error:"invalid_input"}),{status:400,headers:h});
       const r=await waehlen(k,pid,id,v,f);
+      return new Response(JSON.stringify(r.body),{status:r.status,headers:h});
+    }
+    if(aktion==="fragen"||aktion==="antworten"){
+      const id=String(aktion==="fragen"?body.kennung:body.id||""),t=String(aktion==="fragen"?body.frage||"":body.antwort||"");
+      if(!UUID.test(id)||!t.trim()||t.length>6000)return new Response(JSON.stringify({error:"invalid_input"}),{status:400,headers:h});
+      const r=await bauherr(k,pid,aktion==="fragen"?{kennung:id,frage:t}:{id,antwort:t});
       return new Response(JSON.stringify(r.body),{status:r.status,headers:h});
     }
     return new Response(JSON.stringify({error:"unknown_action"}),{status:400,headers:h});

@@ -295,7 +295,7 @@ test('Seite: Vorbelegung geladen, alle Listen bearbeitbar, «KI fragen» in jede
   assert.match(js,/mitRomy=romy\.bereit&&MIT_ROMY\.includes\(art\)/);
   // Anlegen mit der Vorlage: eine Anweisung für alle Zeilen; die Daten der Meilensteine aus dem Terminplan.
   assert.match(js,/insert\(reihen\)\.select\(ZEILE\)/);
-  assert.match(js,/from\('office_terminplan_instances'\)\.select\('phase,state,updated_at'\)\.eq\('project_id',projekt\.id\)/);
+  assert.match(js,/from\('office_terminplan_instances'\)\.select\('id,phase,state,updated_at'\)\.eq\('project_id',projekt\.id\)/);
   assert.match(js,/K\.setzeTermine\(liste\)/);
   assert.ok(!js.includes("folgt('Fachplanerbedarf und Schnittstellen'"),'keine Karte «Noch nicht gebaut» mehr für die Koordination');
   assert.ok(!js.includes("folgt('Planliste'"),'keine Karte «Noch nicht gebaut» mehr für die Planliste');

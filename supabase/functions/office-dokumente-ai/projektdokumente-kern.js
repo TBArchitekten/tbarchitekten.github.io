@@ -375,7 +375,7 @@ let AUFGABEN=[];
 function setzeTerminplan(liste){
   AUFGABEN=(Array.isArray(liste)?liste:[]).filter(a=>a&&s(a.id).trim()&&gueltigIso(s(a.datum)))
     .map(a=>({id:s(a.id).trim(),name:s(a.name).trim(),datum:s(a.datum),phase:s(a.phase).trim(),
-      ist:gueltigIso(s(a.ist))?s(a.ist):'',abgeschlossen:a.abgeschlossen===true}));
+      ist:gueltigIso(s(a.ist))?s(a.ist):'',abgeschlossen:a.abgeschlossen===true,plan:s(a.plan).trim(),entwurf:a.entwurf===true}));
 }
 function terminplanAufgaben(){return AUFGABEN.map(a=>({...a}))}
 const codeVon=name=>/^(M\d{2}[A-Z]?)(?![A-Za-z0-9])/.exec(s(name).trim())?.[1]||'';
@@ -432,6 +432,14 @@ function ausgabeTermin(d,phase=phaseDerAusgaben()){
   return {datum:'',quelle:'',name:'',abgeschlossen:false};
 }
 const ausgabeDatum=(d,phase)=>ausgabeTermin(d,phase).datum;
+// «Entscheidung bis» (23.12.2026): der eingetragene Tag, sonst der des Vorgangs im Terminplan, mit dem die Entscheidung verknüpft ist
+// (termin = «<Terminplan>/<Vorgang>», entscheidung-termin-kern.js), sonst der eines Meilensteins («M05»).
+function entscheidungTermin(d){
+  if(gueltigIso(s(d?.bis)))return {datum:d.bis,quelle:'datum',name:'',entwurf:false};
+  const v=s(d?.termin).trim(),a=v&&AUFGABEN.find(x=>x.plan&&x.plan+'/'+x.id===v);
+  if(a)return {datum:a.ist||a.datum,quelle:'terminplan',name:ohneCode(a.name),entwurf:a.entwurf};
+  const t=terminVon(d?.bis);return {datum:t,quelle:t?'terminplan':'',name:t?s(d.bis).trim()+' · '+meilensteinName(d.bis):'',entwurf:false};
+}
 // Ausgegeben ist eine Ausgabe mit eingetragenem Datum bis heute oder wenn ihr Vorgang im Terminplan abgeschlossen ist.
 const istAusgegeben=(d,heute=heuteIso())=>{const t=s(d?.datum);return gueltigIso(t)?t<=heute:ausgabeTermin(d).abgeschlossen};
 // Ein Meilenstein, mit dem Pläne das Büro verlassen: «an» jemanden und «übergeben», «versandt», «vorlegen» …, nicht intern.
@@ -539,7 +547,7 @@ function plannummer(d){return s(d?.plannummer).trim()||plannummerAus(d)}
 
 // ---------- Zeilen ----------
 const FELDER={klaerungsliste:['runde','erfasst_am','disziplinen','ort','plan','sachverhalt','loesung','verantwortlich','frist','status','ag','folgen','erledigt_am','protokoll','aufgabe_id','entscheidung_id','fundstelle'],
-  entscheidungsliste:['herkunft','herkunft_ref','thema','frage','anlass','gesichert','angenommen','optionen','empfehlung','begruendung','festliegt','wenn_spaeter','kostenbezug','bis','vorgelegt_am','entschieden_am','entscheidung','entscheider','annahme','bestaetigt_am','status','vorlage_id','fundstelle'],
+  entscheidungsliste:['herkunft','herkunft_ref','thema','frage','anlass','gesichert','angenommen','optionen','empfehlung','begruendung','festliegt','wenn_spaeter','kostenbezug','bis','vorgelegt_am','entschieden_am','entscheidung','entscheider','annahme','bestaetigt_am','status','vorlage_id','fundstelle','termin'],
   entscheidungsvorlagen:['titel','punkte','auftraggeber','besprechung','besprechung_am','verfasser','freigabe','status','vorgelegt_am','weitergegeben'],
   fachplanerbedarf:['disziplin','kuerzel','leistungsbild','regel','erforderlich','begruendung','beauftragt','buero','lph','umfang','abgrenzung','angebot_am','bewertung','bis','status'],
   schnittstellen:['gruppe','thema','kg',...MATRIX.map(m=>m[0]),'eindeutig','liefert','format','lieferung1','lieferung2','zweck','grundlage','status','bemerkung'],
@@ -583,7 +591,9 @@ function erledigt(art,d){
 }
 function faelligAm(art,d){
   if(REGELN[art])return REGELN[art].faellig(d||{});
-  return art==='klaerungsliste'?s(d?.frist):art==='entscheidungsliste'?s(d?.bis):'';
+  // Ein Tag aus einem Entwurf des Terminplans ist noch keiner, an dem etwas überfällig wird.
+  if(art==='entscheidungsliste'){const t=entscheidungTermin(d);return t.entwurf?'':t.datum}
+  return art==='klaerungsliste'?s(d?.frist):'';
 }
 // Wie die Formel der Bürovorlage: Frist gesetzt, nicht gelöst oder entfallen, Frist vor heute.
 function ueberfaellig(art,d,heute=heuteIso()){
@@ -703,6 +713,7 @@ function zellText(art,key,d,{nr,heute=heuteIso()}={}){
   if(art==='entscheidungsliste'&&key==='optionen')return optionenText(d);
   if(art==='entscheidungsliste'&&key==='folgen')return folgenText(d);
   if(art==='entscheidungsliste'&&key==='empfehlung')return empfehlungText(d);
+  if(art==='entscheidungsliste'&&key==='bis')return datumLang(entscheidungTermin(d).datum);
   const v=d?.[key];
   if(Array.isArray(v))return v.join(', ');
   const sp=(SPALTEN[art]||[]).find(x=>x.key===key);
@@ -713,7 +724,7 @@ function zellText(art,key,d,{nr,heute=heuteIso()}={}){
 function feldName(art,key){
   const sp=(SPALTEN[art]||[]).find(x=>x.key===key);
   if(sp)return sp.kurz||sp.kopf;
-  return ({anlass:'Anlass',gesichert:'Gesichert',angenommen:'Angenommen (zu bestätigen)',begruendung:'Begründung',wenn_spaeter:'Wenn später entschieden wird',
+  return ({termin:'Im Terminplan',anlass:'Anlass',gesichert:'Gesichert',angenommen:'Angenommen (zu bestätigen)',begruendung:'Begründung',wenn_spaeter:'Wenn später entschieden wird',
     kostenbezug:'Kostenstand · Kostengruppe',vorlage_id:'Vorlage',aufgabe_id:'Aufgabe im Planner',entscheidung_id:'Entscheidungsliste',herkunft_ref:'Herkunft',
     fundstelle:'Fundstelle',titel:'Titel',punkte:'Entscheidungen',auftraggeber:'Auftraggeber',besprechung:'Besprechung',besprechung_am:'Datum der Besprechung',
     verfasser:'Verfasser',freigabe:'Freigabe Büroleitung',weitergegeben:'Weitergegeben an',gruppe:'Gruppe',code:'Code der Frage',disziplin:'Disziplin',
@@ -1031,7 +1042,7 @@ function vorlageInhalt(vorlage,entscheidungen,{projekt={},stand=heuteIso(),namen
       gesichert:s(d.gesichert),angenommen:s(d.angenommen),
       optionen:optionen(d).map(o=>{const b=betragVon(o);return {...Object.fromEntries(OPTION_FELDER.map(k=>[k,s(o[k])])),betragCent:b.cent===null?null:b.cent.toString(),betragBerechnet:b.berechnet}}),
       mehrkosten:mehrkosten(d).map(m=>({...m,netto:m.netto.toString(),brutto:m.brutto.toString()})),kostenbezug:s(d.kostenbezug),
-      empfehlung:s(d.empfehlung),begruendung:s(d.begruendung),festliegt:s(d.festliegt),wennSpaeter:s(d.wenn_spaeter),bis:s(d.bis),
+      empfehlung:s(d.empfehlung),begruendung:s(d.begruendung),festliegt:s(d.festliegt),wennSpaeter:s(d.wenn_spaeter),bis:entscheidungTermin(d).datum,
       status:s(d.status),entschiedenAm:s(d.entschieden_am),entscheidung:s(d.entscheidung),entscheider:s(d.entscheider),
       annahme:s(d.annahme),bestaetigtAm:s(d.bestaetigt_am),fundstelle:s(d.fundstelle)};
   });
@@ -1110,7 +1121,7 @@ function vorlageBloecke(inhalt){
 return Object.freeze({DISZIPLINEN,RUNDEN,STATUS_KLAERUNG,STATUS_ENTSCHEIDUNG,JA_NEIN,NUR_VON_HAND,SPALTEN,DOKUMENTE,ARTEN,FELDER,OPTION_FELDER,FILTER,
   ZUSTAENDIGKEIT,LEGENDE,JA_NEIN_PRUEFEN,BEAUFTRAGT,STATUS_FACHPLANER,STATUS_SCHNITTSTELLE,STATUS_FRAGE,WER_FRAGT,BESTAETIGUNG,MEILENSTEINE,MATRIX,
   WEITERE,MIT_DISZIPLIN,PLANARTEN,STATUS_PLAN,FORMATE,UEBERGABE,AUSGABEN_PLANLISTE,AUSGABEN_VERTEILER,setzePlanschluessel,planschluessel,
-  ABGABEN,PLANLISTE_LPH2,PLANLISTE_LPH5,vorlageFuer,mitAngaben,phaseVon,setzeTerminplan,terminplanAufgaben,findeAufgabe,ausgabeTermin,ausgabeDatum,istAusgegeben,istAusgabeName,ausgabenAusTerminplan,
+  ABGABEN,PLANLISTE_LPH2,PLANLISTE_LPH5,vorlageFuer,mitAngaben,phaseVon,setzeTerminplan,terminplanAufgaben,findeAufgabe,ausgabeTermin,ausgabeDatum,istAusgegeben,istAusgabeName,ausgabenAusTerminplan,entscheidungTermin,
   plannummer,plannummerAus,ausgegeben,setzeTermine,termine,istMeilenstein,meilensteinName,terminVon,leseTermin,terminFehlt,terminText,naechsterCode,
   zustaendigkeit,eingangStand,betrifft,faelligAm,
   kurz,gueltigIso,heuteIso,leseDatum,datumKurz,datumLang,excelTag,leseZahl,euro,leereZeile,optionen,naechsteOptionId,erledigt,ueberfaellig,

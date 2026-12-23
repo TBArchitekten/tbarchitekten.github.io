@@ -188,9 +188,11 @@ function pruefe(daten,m={}){
   for(const g of (daten.gespraeche||[]).filter(g=>!g.vorgang&&g.status!=='festgehalten'&&iso(g.datum)&&g.datum<heute&&g.datum>=plus(heute,-14)).sort((a,b)=>b.datum.localeCompare(a.datum)).slice(0,1))
     out.push({schluessel:'gespraech:offen:'+g.id,art:'frage',titel:'«'+s(g.titel)+'» vom '+d(g.datum)+(steht(g)?' ist noch nicht festgehalten':': Was ist herausgekommen?'),text:steht(g)||'Erzählen Sie es kurz; Protokoll, Listen und Aufgaben schreibt das Office.',warum:steht(g)?'':'Nach einer Woche weiß es niemand mehr genau.',gewicht:76,faellig:g.datum,bezug:{besprechung:g.id},antworten:[['gespraech','Festhalten']]});
   // Entscheidungen der Liste. Was am selben Tag fällig ist (etwa eine ganze Bemusterung), steht in einer Karte.
+  // Ohne eigenen Tag folgt eine verknüpfte Entscheidung ihrem Vorgang («<Terminplan>/<Vorgang>», wie entscheidung-termin-kern.js).
+  const vomPlan=v=>{const m=/^([^/]{8,60})\/(.{1,120})$/.exec(s(v)),p=m&&(daten.plaene||[]).find(p=>p.id===m[1]&&p.state?.project?.entwurf!==true),t=p&&(p.state?.tasks||[]).find(t=>s(t?.id)===m[2]);return t&&!fertig(t)?iso(t.end||t.start):''};
   const faelligAm=new Map();
   for(const z of daten.listen?.entscheidungsliste||[]){
-    const x=z.daten||{},f=terminVon(x.bis);
+    const x=z.daten||{},f=terminVon(x.bis)||vomPlan(x.termin);
     if(!f||['entschieden','entfällt'].includes(s(x.status))||f>plus(heute,14))continue;
     if(!faelligAm.has(f))faelligAm.set(f,[]);faelligAm.get(f).push(z);
   }

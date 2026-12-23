@@ -34,6 +34,8 @@ const V=window.TBA_PD_VORLAGEN||{};
 // Texte des Projektstarts (projektdokumente-texte.js, 29.11.2026): Projektstartvermerk und Kick-off Fachplanung, gespeichert
 // als Zeilen wie die Listen (je Zeile daten.block). ARTEN sind alle Dokumente, die Zeilen haben.
 const T=window.TBA_PD_TEXTE||null,SV=window.TBA_STARTVERMERK||{};
+// Woran eine Entscheidung im Terminplan hängt und wie lange sie warten kann (entscheidung-termin-kern.js, 23.12.2026).
+const ET=window.TBA_ENTSCHEIDUNG_TERMIN||null,PLANUNG=window.TBATerminplanPlanning||null;
 const TEXTE=T?T.ARTEN:[];
 const ARTEN=[...K.ARTEN,...TEXTE];
 const istText=art=>TEXTE.includes(art);
@@ -43,7 +45,7 @@ const feldName=(art,key,daten)=>istText(art)?T.feldName(art,key,daten):K.feldNam
 // Ablauf «Phasenwechsel» (phasenwechsel-kern.js, 29.11.2026): jeder Schritt liest seinen Stand aus seinem Werkzeug.
 const PW=window.TBA_PHASENWECHSEL||null;
 const pw={von:'',nach:'',daten:null,laedt:null};
-let terminplaeneListe=[];
+let terminplaeneListe=[],terminplaene=[];
 const sb=window.MINDS_SUPABASE||(window.supabase&&OFFICE?window.supabase.createClient(OFFICE.url,OFFICE.key,
   {auth:{storageKey:OFFICE.storageKey,persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}}):null);
 const inApp=!!window.WINDOW_NATIVE?.available;
@@ -228,11 +230,14 @@ async function ladeProjekt(){
 // Daten der Meilensteine (M00 … M11) aus dem Terminplan des Projekts: der Plan der LPH 3 zuerst, sonst der zuletzt
 // geänderte. Nur gelesen; geändert wird ein Termin im Terminplan.
 let termineDa=false;
+// Der Spielraum je Entscheidung, einmal gerechnet, bis der Terminplan neu geladen ist.
+const spielraum=new Map(),raumVon=d=>{const k=(d.termin||'')+'|'+(d.bis||'');if(!spielraum.has(k))spielraum.set(k,ET?ET.raum(d,terminplaene,PLANUNG):null);return spielraum.get(k)};
 async function ladeTermine(){
-  const {data,error}=await sb.from('office_terminplan_instances').select('phase,state,updated_at').eq('project_id',projekt.id)
+  const {data,error}=await sb.from('office_terminplan_instances').select('id,phase,state,updated_at').eq('project_id',projekt.id)
     .eq('is_archived',false).order('updated_at',{ascending:false}).limit(10);
   if(error){console.warn('Terminplan',error);return}
   terminplaeneListe=(data||[]).map(p=>({phase:p.phase,updated_at:p.updated_at,is_archived:false,entwurf:p.state?.project?.entwurf===true}));
+  terminplaene=(data||[]).map(p=>({id:p.id,phase:p.phase,state:p.state}));spielraum.clear();
   const liste={},meilensteine=[];
   const plaene=[...(data||[])].sort((a,b)=>Number(b.phase==='LPH3')-Number(a.phase==='LPH3'));
   for(const p of plaene)for(const t of Array.isArray(p.state?.tasks)?p.state.tasks:[]){
@@ -241,7 +246,7 @@ async function ladeTermine(){
     if(m&&K.gueltigIso(tag)&&!(m[1] in liste))liste[m[1]]=tag;
     // jeder Meilenstein mit seiner ID: die Ausgaben folgen ihm (Gari, 21.12.2026)
     if(t.id&&K.gueltigIso(tag))meilensteine.push({id:String(t.id),name:String(t.name||''),datum:tag,phase:String(p.phase||''),
-      ist:String(t.actualEnd||'').slice(0,10),abgeschlossen:t.status==='Abgeschlossen'});
+      ist:String(t.actualEnd||'').slice(0,10),abgeschlossen:t.status==='Abgeschlossen',plan:p.id,entwurf:p.state?.project?.entwurf===true});
   }
   K.setzeTermine(liste);K.setzeTerminplan(meilensteine);termineDa=Object.keys(liste).length>0;
 }
@@ -839,6 +844,11 @@ function zellInhalt(art,z,sp){
     return v?'<a href="'+esc(url({projekt:projekt.id,vorlage:v.id}))+'" data-nav>'+esc(K.nummer('entscheidungsvorlagen',v.nr))+' öffnen</a>'
       :'<button type="button" class="pd-link" data-act="vorlage-anlegen" data-z="'+z.id+'">Vorlage anlegen</button>';
   }
+  // «Entscheidung bis» ohne eigenen Tag: der des Terminplans, grau, und er folgt ihm.
+  if(art==='entscheidungsliste'&&k==='bis'&&!K.gueltigIso(d.bis)){
+    const t=K.entscheidungTermin(d);if(!t.datum)return '';
+    return '<span class="pd-mute" title="'+esc('Aus dem Terminplan'+(t.entwurf?' (Entwurf)':'')+': '+t.name+'. Ein eigener Tag lässt sich hier eintragen.')+'">'+esc(K.datumKurz(t.datum))+'</span>'+(K.ueberfaellig(art,d)?' <span class="chip chip-err">überfällig</span>':'');
+  }
   if(sp.typ==='datum'){
     const t=K.datumKurz(d[k]);
     const ueber=(k==='frist'||k==='bis')&&K.ueberfaellig(art,d);
@@ -994,6 +1004,9 @@ function renderListe(){
     const naechste=K.nummer('entscheidungsliste',(alle.reduce((m,z)=>Math.max(m,z.nr),0))+1);
     banner+=warten.map(z=>'<div class="pd-banner info">In der Klärungsliste ist Nr '+z.nr+' ('+esc(K.kurz(z.daten.sachverhalt,80))+') als Entscheidungspunkt des Auftraggebers markiert, steht aber noch nicht hier.'+
       '<div class="pd-banner-actions"><button type="button" class="btn" data-act="ep-uebernehmen" data-z="'+z.id+'">Als '+esc(naechste)+' übernehmen</button><button type="button" class="btn btn-quiet" data-act="ep-spaeter" data-z="'+z.id+'">Später</button></div></div>').join('');
+    const plan=ui.spaeter.has('terminplan')?[]:fehlendeEntscheidungen();
+    if(plan.length)banner+='<div class="pd-banner info">'+esc('Im Terminplan '+(plan.length===1?'steht eine Entscheidung der Bauherrschaft, die':'stehen '+plan.length+' Entscheidungen der Bauherrschaft, die')+' hier noch '+(plan.length===1?'fehlt':'fehlen')+': '+K.kurz(plan.slice(0,4).map(x=>x.daten.thema).join(', '),150)+(plan.length>4?' …':'')+'.')+
+      '<div class="pd-banner-actions"><button type="button" class="btn" data-act="et-uebernehmen">In die Liste …</button><button type="button" class="btn btn-quiet" data-act="et-spaeter">Später</button></div></div>';
   }
   const auswahl=[...ui.auswahl].map(id=>alle.find(z=>z.id===id)).filter(Boolean);
   const eigene=art==='klaerungsliste'?'<button type="button" class="btn" data-act="aufgaben">Aufgaben im Planner anlegen</button><button type="button" class="btn" data-act="in-entscheidungen">In die Entscheidungsliste</button>'
@@ -1410,6 +1423,29 @@ function optionenEditor(z){
     '<div class="pd-option-aktionen"><button type="button" class="btn" data-act="option-neu" data-z="'+z.id+'">+ Variante</button>'+
     (romy.bereit&&Z&&R&&P&&opts.some(o=>String(o.text||'').trim())?'<button type="button" class="btn btn-romy" data-act="romy-zahlen" data-z="'+z.id+'">KI: Zahlen holen</button>':'')+'</div></div>';
 }
+// Woran die Entscheidung im Terminplan hängt. Ist sie verknüpft, folgt ihr Tag dem Plan, und hier steht, wie lange sie warten kann.
+function terminWahl(z){
+  const d=z.daten,l=ET?ET.kandidaten(terminplaene):[];if(!l.length&&!d.termin)return '';
+  const w=x=>'<option value="'+esc(x.ref)+'"'+(x.ref===d.termin?' selected':'')+'>'+esc(K.datumLang(x.datum)+' · '+(x.code?x.code+' · ':'')+K.kurz(x.name,90)+(x.entwurf?' (Entwurf)':''))+'</option>',passt=l.filter(x=>x.passt),mehr=l.filter(x=>!x.passt),da=!d.termin||l.some(x=>x.ref===d.termin),text=ET?ET.intern(raumVon(d)):'';
+  return '<div class="pd-feld"><label for="f-termin">Im Terminplan</label><select class="pd-in" data-feld="termin" data-z="'+z.id+'" id="f-termin"><option value="">nicht verknüpft</option>'+(da?'':'<option value="'+esc(d.termin)+'" selected>'+esc(terminName(d.termin))+'</option>')+
+    (passt.length?'<optgroup label="Entscheidungen und Freigaben">'+passt.map(w).join('')+'</optgroup>':'')+(mehr.length?'<optgroup label="Andere Meilensteine">'+mehr.map(w).join('')+'</optgroup>':'')+'</select>'+
+    '<p class="meta">'+esc(text||'Verknüpft folgt der Tag dem Terminplan, und das Office sagt, wie lange die Entscheidung warten kann.')+(text&&K.gueltigIso(d.bis)&&d.termin?' Ohne eigenen Tag folgt sie dem Terminplan.':'')+'</p></div>';
+}
+const terminName=ref=>{const v=ET?.vorgangZu({termin:ref},terminplaene);return v?ET.kurz(v.t.name):'Vorgang im Terminplan'};
+// Entscheidungen, die der Terminplan verlangt («Entscheidung Bauherrschaft: Fenster …»), in die Liste: alle auf einmal, jede mit ihrem Tag.
+const fehlendeEntscheidungen=()=>ET?ET.ausTerminplan(terminplaene,zeilen.entscheidungsliste):[];
+function ausTerminplanDialog(){
+  const l=fehlendeEntscheidungen();if(!l.length)return;
+  dialog.innerHTML='<form method="dialog" class="pd-dlg"><div class="pd-detail-kopf"><h2>Entscheidungen aus dem Terminplan</h2><button type="button" class="pd-x" data-dlg="zu" aria-label="Schließen">×</button></div><p class="meta">Jede bekommt eine Zeile. Ihr Tag folgt dem Terminplan'+(l.some(x=>x.entwurf)?', auch solange er ein Entwurf ist':'')+'.</p><div class="pd-dlg-liste">'+
+    l.map((x,i)=>'<label><input type="checkbox" name="t" value="'+i+'" checked> <span>'+esc(x.daten.thema)+'<span class="pd-unter">'+esc('bis '+K.datumLang(x.datum)+(x.daten.anlass?' · '+x.daten.anlass:''))+'</span></span></label>').join('')+
+    '</div><div class="pd-dlg-aktionen"><button type="button" class="btn" data-dlg="zu">Abbrechen</button><button type="submit" class="btn btn-primary">In die Liste</button></div></form>';
+  for(const k of dialog.querySelectorAll('[data-dlg="zu"]'))k.onclick=()=>dialog.close();
+  dialog.querySelector('form').onsubmit=ev=>{
+    ev.preventDefault();const an=[...dialog.querySelectorAll('[name="t"]:checked')].map(x=>l[+x.value]);dialog.close();if(!an.length)return;
+    void sicher(async()=>{await einSchritt(async()=>{for(const x of an){const z=await neueZeile('entscheidungsliste',x.daten);merke({typ:'neu',art:'entscheidungsliste',id:z.id,nr:z.nr,daten:kopie(z.daten)})}});meldung(mehrzahl(an.length,'Entscheidung','Entscheidungen')+' aus dem Terminplan übernommen.');render()});
+  };
+  dialog.showModal();
+}
 function detailPanel(art){
   const z=zeilen[art].find(x=>x.id===ui.detail);if(!z)return '';
   const d=z.daten;
@@ -1435,7 +1471,7 @@ function detailPanel(art){
       '<div class="pd-feld"><label>Optionen und Folgen je Option</label>'+optionenEditor(z)+'</div>'+
       feldEingabe(art,z,'empfehlung',{typ:'auswahl',werte:K.optionen(d).map(o=>o.id),label:'Empfehlung des Büros: Variante'})+feldEingabe(art,z,'begruendung',{lang:true,label:'Begründung der Empfehlung'})+
       feldEingabe(art,z,'kostenbezug',{label:'Kostenstand · Kostengruppe',hinweis:'z. B. Kostenstand 4. Quartal 2026, KG 352'})+
-      feldEingabe(art,z,'festliegt')+feldEingabe(art,z,'wenn_spaeter',{lang:true})+feldEingabe(art,z,'bis')+feldEingabe(art,z,'annahme')+
+      feldEingabe(art,z,'festliegt')+feldEingabe(art,z,'wenn_spaeter',{lang:true})+feldEingabe(art,z,'bis')+terminWahl(z)+feldEingabe(art,z,'annahme')+
       feldEingabe(art,z,'status')+feldEingabe(art,z,'vorgelegt_am')+
       '<div class="pd-entscheidung"><p class="pd-feld-titel">Entscheidung des Auftraggebers</p>'+wahlHinweis(z,false)+
       (d.status==='entschieden'?'<p>'+esc(d.entscheidung)+' · '+esc(d.entscheider)+' · am '+esc(K.datumLang(d.entschieden_am))+'</p>'+feldEingabe(art,z,'bestaetigt_am',{hinweis:K.ohneBestaetigung(d)?'Die Bestätigung in Textform fehlt noch.':''}):'<p class="meta">Noch nicht entschieden.</p>')+
@@ -1473,6 +1509,7 @@ function wertText(art,key,v){
   const sp=K.SPALTEN[art]?.find(x=>x.key===key);
   if(sp?.typ==='datum'||/_am$|^frist$|^bis$/.test(key))return K.datumKurz(v)||String(v);
   if(key==='optionen')return K.optionenText({optionen:v})||'–';
+  if(key==='termin')return art==='entscheidungsliste'?terminName(v):K.kurz(K.terminplanAufgaben().find(a=>a.id===v)?.name||v,80);
   if(Array.isArray(v))return v.join(', ')||'–';
   if(typeof v==='object')return key==='herkunft_ref'?'Nr '+(v.nr??''):'…';
   return K.kurz(v,80);
@@ -4277,6 +4314,8 @@ root.addEventListener('click',e=>{
   else if(act==='staende-liste')void sicher(()=>staendeDialog(art));
   else if(act==='aufgaben')void sicher(()=>aufgabenAnlegen([...ui.auswahl].map(zeileVon).filter(Boolean)));
   else if(act==='aufgabe')void sicher(()=>aufgabenAnlegen([zeileVon(el.dataset.z)].filter(Boolean)));
+  else if(act==='et-uebernehmen')ausTerminplanDialog();
+  else if(act==='et-spaeter'){ui.spaeter.add('terminplan');render()}
   else if(act==='in-entscheidungen')void sicher(()=>inEntscheidungen([...ui.auswahl].map(zeileVon).filter(Boolean)));
   else if(act==='in-entscheidungen-eine')void sicher(()=>inEntscheidungen([zeileVon(el.dataset.z)].filter(Boolean)));
   else if(act==='ep-uebernehmen')void sicher(async()=>{const k=zeileVon(el.dataset.z);if(k)await inEntscheidungen([k])});

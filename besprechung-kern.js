@@ -5,7 +5,8 @@
    Projektleitung festhält. Kein Termin wird erfunden. Ohne DOM und ohne Netz: window.TBA_BESPRECHUNG, module.exports. */
 (function(root){
 'use strict';
-const hol=(n,d)=>root[n]||(typeof require==='function'?require(d):null),A=()=>hol('TBA_AUSGABE','./ausgabe-kern.js'),E=()=>hol('TBA_EINGANG','./eingang-kern.js');
+const hol=(n,d)=>root[n]||(typeof require==='function'?require(d):null),A=()=>hol('TBA_AUSGABE','./ausgabe-kern.js'),E=()=>hol('TBA_EINGANG','./eingang-kern.js'),ET=()=>hol('TBA_ENTSCHEIDUNG_TERMIN','./entscheidung-termin-kern.js');
+const freigegeben=plaene=>(plaene||[]).filter(p=>p.state?.project?.entwurf!==true);
 const s=v=>v===undefined||v===null?'':String(v),ISO=/^\d{4}-\d{2}-\d{2}$/,iso=v=>ISO.test(s(v).slice(0,10))?s(v).slice(0,10):'',tag=i=>A().tag(i),auf=(l,n)=>A().aufzaehlen(l,n),wahr=(n,e,m)=>n+' '+(n===1?e:m),zitat=t=>'«'+s(t)+'»',plus=(i,n)=>{const x=new Date(i+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};
 const kurz=(t,n=140)=>{const x=s(t).replace(/\s+/g,' ').trim();return x.length<=n?x:x.slice(0,x.lastIndexOf(' ',n)>n*.6?x.lastIndexOf(' ',n):n)+' …'},glatt=t=>s(t).normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 const gross=t=>s(t).charAt(0).toUpperCase()+s(t).slice(1);
@@ -57,8 +58,8 @@ function tagesordnung({mit=[],listen={},datum='',heute='',termin=v=>iso(v),erwar
   const d0=datum||heute,wie=vorgang?plaene.flatMap(p=>p.state?.tasks||[]).filter(t=>s(t?.id)===vorgang).map(t=>s(t.name)).join(' '):'',fest=mitAG(mit)&&/projektauftakt/i.test(wie)?'auftakt':/kick-?off/i.test(wie)&&codes(mit).size?'kickoff':'',ag=mitAG(mit),da=codes(mit),l=[],dazu=(id,art,gewicht,x)=>l.push({id,art,gewicht,...x}),frist=b=>!b?null:(Date.parse(b)-Date.parse(d0))/864e5,namen=new Set(mit.map(p=>p.name));
   const letzteAusgabe=ausgaben.filter(a=>a.status==='ausgegeben'&&iso(a.datum)<=d0&&iso(a.datum)>=plus(d0,-60)&&(!letzte||iso(a.datum)>=letzte)&&(a.empfaenger||[]).some(e=>namen.has(e.name)||ag&&e.rolle==='auftraggeber')).sort((x,y)=>s(y.datum).localeCompare(s(x.datum)))[0];
   if(letzteAusgabe)dazu('r:'+letzteAusgabe.id,'rueckmeldung',92,{titel:'Rückmeldung zu '+zitat(A().kurzTitel(letzteAusgabe.titel))+' vom '+tag(letzteAusgabe.datum),text:''});
-  if(ag)for(const z of listen.entscheidungsliste||[]){const d=z.daten||{};if(!/^(vorgelegt|vorbereitet|vertagt|)$/.test(s(d.status))||!s(d.thema||d.frage).trim())continue;const b=termin(d.bis),n=frist(b);
-    dazu('e:'+z.id,'entscheidung',n!==null&&n<=14?90:d.status==='vorgelegt'?84:n!==null&&n<=35?60:42,{titel:s(d.thema).trim()||kurz(d.frage),text:s(d.thema).trim()?kurz(d.frage,300):'',bis:b,optionen:(Array.isArray(d.optionen)?d.optionen:[]).filter(o=>s(o?.text||o?.produkt).trim()).map(o=>({id:s(o.id),text:kurz(o.text||o.produkt,160)})),empfehlung:s(d.empfehlung),...(/^M\d{2}[A-Z]?$/.test(s(d.bis).trim())?{code:s(d.bis).trim()}:{}),nr:z.nr})}
+  if(ag)for(const z of listen.entscheidungsliste||[]){const d=z.daten||{};if(!/^(vorgelegt|vorbereitet|vertagt|)$/.test(s(d.status))||!s(d.thema||d.frage).trim())continue;const am=ET()?.vorgangZu({termin:d.termin},freigegeben(plaene)),b=termin(d.bis)||(am?iso(am.t.end||am.t.start):''),n=frist(b);
+    dazu('e:'+z.id,'entscheidung',n!==null&&n<=14?90:d.status==='vorgelegt'?84:n!==null&&n<=35?60:42,{titel:s(d.thema).trim()||kurz(d.frage),text:s(d.thema).trim()?kurz(d.frage,300):'',bis:b,optionen:(Array.isArray(d.optionen)?d.optionen:[]).filter(o=>s(o?.text||o?.produkt).trim()).map(o=>({id:s(o.id),text:kurz(o.text||o.produkt,160)})),empfehlung:s(d.empfehlung),...(am?{code:s(d.termin).trim()}:/^M\d{2}[A-Z]?$/.test(s(d.bis).trim())?{code:s(d.bis).trim()}:{}),nr:z.nr})}
   for(const z of listen.klaerungsliste||[]){const d=z.daten||{};if(!/^(offen|in Klärung|Vorbehalt|Entscheidungspunkt|)$/.test(s(d.status))||!s(d.sachverhalt).trim())continue;const betrifft=[d.verantwortlich,...(Array.isArray(d.disziplinen)?d.disziplinen:[])].map(E().code);
     if(!(betrifft.some(x=>x&&da.has(x))||ag&&(d.ag==='ja'||d.verantwortlich==='AG'||d.status==='Entscheidungspunkt')))continue;const b=iso(d.frist),n=frist(b);dazu('k:'+z.id,'klaerung',n!==null&&n<=14?80:n===null?56:46,{titel:s(d.ort).trim()&&!glatt(d.sachverhalt).startsWith(glatt(d.ort))?kurz(d.ort,60)+': '+kurz(d.sachverhalt,120):kurz(d.sachverhalt,170),text:s(d.loesung).trim()?'Vorschlag: '+kurz(d.loesung,240):'',bis:b,disziplin:E().code(d.verantwortlich),nr:z.nr})}
   // Die feste Tagesordnung des Büros, und was vom Projektbeginn offen ist: im Auftakt vorn, später bei den weiteren Punkten.
@@ -77,9 +78,11 @@ function tagesordnung({mit=[],listen={},datum='',heute='',termin=v=>iso(v),erwar
 }
 
 /* ---------- Was ein späterer Tag für den Terminplan heißt ----------
-   Nur, wenn die Entscheidung an einem Meilenstein hängt («bis M05»). Gerechnet wird mit dem Netzplan des Terminplans (planung:
+   Nur, wenn die Entscheidung im Terminplan an einem Vorgang hängt: verknüpft («<Terminplan>/<Vorgang>») oder über einen Meilenstein («M05»). Gerechnet wird mit dem Netzplan des Terminplans (planung:
    terminplan-planning.js), nur lesend. Ist er in sich nicht stimmig, steht nichts da. */
-function amMeilenstein(plaene,code){for(const p of plaene)if(p.state?.project?.entwurf!==true)for(const t of p.state?.tasks||[])if(t?.type==='milestone'&&code&&new RegExp('^'+code+'(?![A-Za-z0-9])').test(s(t.name).trim())&&iso(t.end||t.start))return {state:p.state,t};return null}
+function amMeilenstein(plaene,code){
+  if(s(code).includes('/')){const v=ET()?.vorgangZu({termin:code},freigegeben(plaene));return v?{state:v.plan.state,t:v.t}:null}
+  for(const p of plaene)if(p.state?.project?.entwurf!==true)for(const t of p.state?.tasks||[])if(t?.type==='milestone'&&code&&new RegExp('^'+code+'(?![A-Za-z0-9])').test(s(t.name).trim())&&iso(t.end||t.start))return {state:p.state,t};return null}
 function verschoben(m,tage,planung){
   const r=planung?.simulateFinishDelay?.(m.state,m.t.id,tage);if(!r?.valid)return null;const art=new Map(m.state.tasks.map(t=>[t.id,t.type])),l=r.changedSuccessors.filter(x=>art.get(x.id)==='milestone').map(x=>({name:A().kurzTitel(ohneCode(x.name)),vorher:x.before.end,nachher:x.after.end})).sort((a,b)=>a.vorher.localeCompare(b.vorher));
   // Was nur vielleicht kommt («Optionaler Folgeplanlauf»), ist nicht das Ende.
