@@ -34,6 +34,10 @@ Plannummern und die Tage der Ausgaben trägt niemand von Hand ein:
 
 Was an der Bauherrschaft hängt («verantwortlich: AG»), stellt die Projektleitung ihr mit «In Pages stellen …» als kurze Frage; den Text ändert sie vorher, wenn er zu intern ist. Fragt die Bauherrschaft in Pages, entsteht hier eine offene Klärung. In der Zeile steht «in Pages gefragt», «Bauherrschaft hat geantwortet» oder «Bauherrschaft fragt»; im Detail macht «Übernehmen, Klärung gelöst» ihre Antwort zur Lösung.
 
+## Punkte aus einer Skizze
+
+Eine Marke im Skizzenbuch wird mit «Klären» zum Punkt der Klärungsliste, mit «Frage» zur Zeile der Fragenliste, jeweils mit Plannummer und Index. Im Detail führt «Stelle in der Skizze ansehen» dorthin; ist der Punkt gelöst oder die Frage beantwortet, wird die Marke grün. In der Planliste öffnet «Auf dem Plan skizzieren» den letzten Index.
+
 ## Zuerst die Planliste, dann der Plankopf
 
 1. Die Planliste anlegen: sie gibt jedem Plan seine Nummer, zum Beispiel **2701-2-GR-EG-01** (Projektnummer – Leistungsphase – Planart – Geschoss – laufende Nummer).

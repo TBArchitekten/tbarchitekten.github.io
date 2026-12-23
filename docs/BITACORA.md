@@ -17,6 +17,26 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-23 · Skizzenbuch: Marken, aus denen Aufgaben werden, neuer Index, Varianten zeigen, Verschicken · Claude
+- Qué cambió y por qué: Edgar Martínez, 23.12.2026, 16:00: «Haz la herramienta de Skizzen y el Skizzenbuch lo mejor posible …», und die Verabredung vom selben Tag: Eine Marke in der Skizze öffnet ihre Karte, und die Karte zeigt ihre Skizzen.
+  - **Marken:** Auf eine Stelle tippen, sagen, was dort ist, und wählen, was daraus wird: Notiz, Aufgabe im Planner (Person, Termin, Ausschnitt der Skizze), Punkt der Klärungsliste oder Frage in der Fragenliste, jeweils mit Plannummer und Index. Karte und Zeile führen zurück an die Stelle. Erledigt, gelöst oder beantwortet: Die Marke wird grün, die Antwort steht bei ihr.
+  - **Karten zeigen ihre Skizzen** mit Bild, jede Karte, nicht nur die der LPH 3; «Skizzieren» bei den Anhängen beginnt eine neue, die zu ihr gehört.
+  - **Neuer Index:** Liegt unter einer Skizze ein überholter Plan, sagt es das Buch. Austauschen lässt die Zeichnung, wo sie ist; ein eigenes Blatt zeigt gelb, was sich geändert hat.
+  - **Varianten zeigen:** je Transparentpapier eine Variante über demselben Plan, bildschirmfüllend, mit Wischen oder Pfeiltasten.
+  - **Verschicken:** Das PDF liegt im Desktop und als Unterlage in einer neuen Ausgabe des Austauschs. Die Texte der Marken gehen auf Wunsch als eigene Seite mit.
+  - **Hinein** geht es jetzt auch aus der Planliste, aus der großen Ansicht eines Plans im Austausch und aus jeder Karte.
+  - Nebenbei: Prüfpunkte einer Karte werden nicht mehr abgeschnitten, wenn die Karte schmaler wird, und eine neu geöffnete Karte beginnt oben.
+- Archivos: neu `skizzen-marken.js`, `skizzen-fassung.js`, `app/aufgabe-skizzen.js`; geändert `skizzen-{tisch,tafel,malen,ausgabe,laden}.js`, `skizzenbuch.{html,js,css}`, `app/{task-detail,karten-platz,work}.js`, `app/task-detail.css`, `app/index.html`, `karten-werkzeuge.js`, `austausch.js`, `austausch-eingang.js`, `projektdokumente.js` (und Fassungen auf den Seiten, die sie laden); Tests `tests/office-skizzen.test.mjs`, `tests/browser/office-{skizzen,karten-platz,projektdokumente,austausch-eingang}.chromium.mjs`, das nachgebaute Supabase der Tests kennt `contains`; `docs/{SKIZZENBUCH,PLANNER-KARTEN,LISTEN-PROJEKTSTART,AUSTAUSCH,OFFICE-SYSTEM,ESTADO,BITACORA}.md`, `docs/technik/SKIZZENBUCH.md`.
+- Base de datos: sin migración; Marken stehen in den Schritten der Skizze, der Weg zurück in `metadata` der Aufgabe und in `daten` der Zeile.
+- Deploy de funciones: ninguno.
+- Cómo se probó: `node --test`; sieben neue Browser-Tests im Skizzenbuch, einer an der Karte, einer an den Listen; vier Personen gegen das echte Schema (Aufgabe mit Bild und Person, beide Listen, Antwort zurück an die Marke, Karte und Rückweg; wer nicht im Team ist, sieht nichts davon).
+- Quedó pendiente o sin probar: mit dem Apple Pencil auf einem echten iPad und mit echten Plänen, die einen neuen Index bekommen haben.
+- Riesgos o decisiones que necesitan a Gari: ninguno.
+- Nachtrag: #435 ist seit dem 23.12., 18:22 in main und online.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-23 · Jede Karte der LPH 3 ist der Arbeitsplatz ihrer Aufgabe; Ansicht «Leistungen» · Claude
 - Qué cambió y por qué: Edgar Martínez, 23.12.2026, 15:16: «las mismas tarjetas de los Aufgaben podrían incluir ya las listas o los Tools que hay para hacerlo»; 15:24: «Excelente, avanza con lo que propones …», y 16:02 otra vez. Los cuatro puntos:
   - **Womit:** Eine Karte der LPH 3 nennt ihre Listen und Werkzeuge, was dort zu tun ist, und wie weit es im Projekt ist («Planliste · 34 Pläne · 3 ohne Index»). Ein Klick öffnet sie an der richtigen Stelle; Gespräch und Ausgabe beim Vorgang der Karte.

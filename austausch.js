@@ -48,7 +48,8 @@ async function start(){
   }catch(e){console.error('Austausch',e);fehler(e?.message||'Der Austausch ist gerade nicht erreichbar.')}
 }
 // Von außen gemeint (Adresse, «Braucht Sie», Listen): eine Ausgabe, ein Eingang, ein Gespräch, eine Zeile der Liste oder ein Vorgang; sonst die Übersicht
-async function zumZiel({ausgabe:w,zeile:z,vorgang:t,eingang:g,gespraech:b}={}){
+async function zumZiel({ausgabe:w,zeile:z,vorgang:t,eingang:g,gespraech:b,dateien:f,titel}={}){
+  if(f&&await mitDateien(s(f).split(','),s(titel)))return;
   if(g&&ein.gibtEs(g))return ein.oeffne(g);if(b&&await be.ziel(b))return;if(w&&ausgaben.some(x=>x.id===w))return oeffne(w);if(z&&zeile('ausgaben',z))return vorbereiten(z);
   const r=t&&geplant().find(x=>x.vorgang===t);if(r)return vorbereiten(r.zeile||r.vorgang);uebersicht();
 }
@@ -132,6 +133,11 @@ async function zeileAnlegen(d){
   const z=muss(await sb.from('office_projektdokument_zeilen').insert({dokument_id:docs.ausgaben.id,daten:d}).select('id,nr,dokument_id,daten').single());listen.ausgaben.push(z);return z.id;
 }
 const zeileDa=d=>(listen.ausgaben||[]).find(z=>s(z.daten.termin)===d.termin&&z.daten.anlass===d.anlass)?.id||'';
+// Etwas aus dem Desktop hinausgeben (eine Skizze, 23.12.2026): eine neue Ausgabe, in der die Dateien schon liegen; an wen, wählt man hier.
+async function mitDateien(ids,titel){
+  const {data}=await sb.from('minds_work_files').select('id,name').eq('project_id',PROJEKT).in('id',ids.filter(i=>UUID.test(i)).slice(0,20));if(!data?.length)return false;
+  await anlegen({titel:(titel.trim()||data[0].name.replace(/\.[^.]+$/,'')).slice(0,200),empfaenger:[],inhalt:{plaene:[],unterlagen:data.map(f=>({id:neueId(),name:f.name,datei_id:f.id,fremd:true})),weg:[]}});return true;
+}
 async function anlegen(w){
   const r=await sb.from('office_ausgaben').insert({project_id:PROJEKT,status:'entwurf',inhalt:{plaene:[],unterlagen:[],weg:[]},...w}).select('*').single();
   // Jemand hat sie im selben Moment angelegt: dann ihre öffnen.
@@ -355,13 +361,15 @@ async function sucheUnterlagen(){
   vorschlaege=l.slice(0,5);male();
 }
 
+// Auf dem Plan weiterzeichnen: im Skizzenbuch des Projekts, der Plan liegt darunter (23.12.2026)
+function skizziere(datei){if(IM_REITER)window.parent.postMessage({tbaOfficeTool:'oeffnen',kind:'skizzen',datei},location.origin);else location.href='./skizzenbuch.html?'+new URLSearchParams({projekt:PROJEKT,datei})}
 // ---------- Große Ansicht: Plan, vorige Fassung, beide übereinander ----------
 async function zeigeBlick(x){
   if(!await insTeam())return;
   if(!x)return;const d=document.createElement('dialog');d.className='aw-blick';const hat=!!x.vorher?.datei_id;
-  d.innerHTML='<header><b>'+esc(x.titel)+'</b><span class="aw-stufen">'+(hat?[['beide','Übereinander'],['neu','Neu '+x.index],['alt','Alt '+(x.vorher.index||tag(x.vorher.datum))]].map(([k,t],i)=>knopf(esc(t),'data-b="'+k+'" aria-pressed="'+(i===0)+'"')).join(''):'')+'</span><button type="button" class="btn" data-zu>Schließen</button></header><div class="aw-flaeche" tabindex="0"><p>wird geladen …</p></div>'+(hat?'<footer><span><i class="alt"></i> nur im alten Plan</span><span><i class="neu"></i> nur im neuen Plan</span><span>'+esc(x.aenderung)+'</span></footer>':'');
+  d.innerHTML='<header><b>'+esc(x.titel)+'</b><span class="aw-stufen">'+(hat?[['beide','Übereinander'],['neu','Neu '+x.index],['alt','Alt '+(x.vorher.index||tag(x.vorher.datum))]].map(([k,t],i)=>knopf(esc(t),'data-b="'+k+'" aria-pressed="'+(i===0)+'"')).join(''):'')+'</span><button type="button" class="btn" data-skizze>Skizzieren</button><button type="button" class="btn" data-zu>Schließen</button></header><div class="aw-flaeche" tabindex="0"><p>wird geladen …</p></div>'+(hat?'<footer><span><i class="alt"></i> nur im alten Plan</span><span><i class="neu"></i> nur im neuen Plan</span><span>'+esc(x.aenderung)+'</span></footer>':'');
   document.body.append(d);d.showModal();const fl=d.querySelector('.aw-flaeche'),b={};let art=hat?'beide':'neu';
-  d.onclose=()=>d.remove();d.querySelector('[data-zu]').onclick=()=>d.close();
+  d.onclose=()=>d.remove();d.querySelector('[data-zu]').onclick=()=>d.close();d.querySelector('[data-skizze]').onclick=()=>{d.close();skizziere(x.datei_id)};
   const setze=()=>{const c=b[art]||b.neu;if(!c)return;fl.replaceChildren(c);einpassen(fl,c)};
   d.querySelectorAll('[data-b]').forEach(k=>k.onclick=()=>{art=k.dataset.b;d.querySelectorAll('[data-b]').forEach(q=>q.setAttribute('aria-pressed',String(q===k)));setze()});
   try{
@@ -531,7 +539,7 @@ window.TBA_OFFICE_TOOL={pending:()=>dirty||ein.pending()||be.pending(),flush:asy
 // Wer die Seite schließt, während noch gelesen wird, würde Dateien verlieren: Dann fragt der Browser nach.
 addEventListener('beforeunload',e=>{if(arbeitet()||be.diktatOffen()){e.preventDefault();e.returnValue=''}});
 // Der Rahmen für Eingang und Gespräch: Verbindung, Projekt und Bausteine der Seite. Was sich ändert, wird bei jedem Zugriff gelesen.
-const rahmenFuer={sb,root,PROJEKT,PAGES,s,esc,$,tag,wahr,muss,heute,neueId,knopf,melde,teil,frage,einpassen,inTagen,wt,laden,uebersicht,nurUebersicht,hinaus,insTeam,teamHinweis,nacheinander,kennungen,kreis,post,karteZu,vorgangVon:x=>{const z=x.zeile_id&&zeile('ausgaben',x.zeile_id);return z?s(vorgangZu(z.daten)?.vorgang.id):''},schliesseAusgabe:()=>{a=null;ein.vergiss();be.vergiss()},
+const rahmenFuer={sb,root,PROJEKT,PAGES,s,esc,$,tag,wahr,muss,heute,neueId,knopf,melde,teil,frage,einpassen,skizziere,inTagen,wt,laden,uebersicht,nurUebersicht,hinaus,insTeam,teamHinweis,nacheinander,kennungen,kreis,post,karteZu,vorgangVon:x=>{const z=x.zeile_id&&zeile('ausgaben',x.zeile_id);return z?s(vorgangZu(z.daten)?.vorgang.id):''},schliesseAusgabe:()=>{a=null;ein.vergiss();be.vergiss()},
   // Eine Liste des Projekts: in Work ihr eigener Reiter, sonst ihre Seite
   oeffneListe:art=>{if(IM_REITER)window.parent.postMessage({tbaOfficeTool:'oeffnen',kind:'listen',liste:art},location.origin);else location.href='./projektdokumente.html?projekt='+PROJEKT+'&liste='+art},
   beiWem,werDarf,kommen:()=>ein.kommen(),zeichnetAuf:x=>ein.zeichnetAuf(x),gespraechAus:(id,datei)=>be.zuEingang(id,datei),auswerten:(x,datei)=>be.ausEingang(x,datei),

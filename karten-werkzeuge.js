@@ -229,7 +229,7 @@ function stand(schluessel,d,k=null){
     case 'kosten':{if(d.kosten===undefined)return {text:'',art:''};if(!d.kosten)return fehlt();return satz([d.kosten.netto?euro(d.kosten.netto)+' netto':'noch ohne Beträge',d.kosten.prozent!==null&&d.kosten.prozent!==undefined&&d.kosten.prozent+' % geklärt'])}
     case 'mappe':{if(!d.listen)return {text:'',art:''};const l=k?mappenZu(k,d):mappen(d);if(!l.length)return fehlt();const p=l.flatMap(m=>punkteDer(d,m));return satz([l.length>1?l.length+' Mappen':'',wahr(p.length,'Position','Positionen'),p.length&&p.filter(x=>x.status==='entschieden').length+' entschieden'])}
     case 'produkte':return d.produkte===undefined?{text:'',art:''}:d.produkte?satz([d.produkte+' ausgewählt']):fehlt('noch keine ausgewählt');
-    case 'skizzen':return d.skizzen===undefined?{text:'',art:''}:d.skizzen?satz([wahr(d.skizzen,'Skizze','Skizzen')]):fehlt('noch keine');
+    case 'skizzen':{const n=d.skizzenZu?.[k?.id];return d.skizzen===undefined?{text:'',art:''}:n?satz([wahr(n,'Skizze','Skizzen')+' zu dieser Aufgabe']):d.skizzen?satz([wahr(d.skizzen,'Skizze','Skizzen')+' im Projekt']):fehlt('noch keine')}
     case 'leitidee':return d.leitidee===undefined?{text:'',art:''}:voll(d.leitidee?.satz)?satz(['«'+kurz(d.leitidee.satz,70)+'»']):fehlt('noch kein Leitsatz');
     case 'machbarkeit':return d.machbarkeit===undefined?{text:'',art:''}:d.machbarkeit?satz([kurz(d.machbarkeit.titel,50)]):fehlt('noch keine Studie');
     case 'desktop':return d.desktop===undefined?{text:'',art:''}:liste(d.desktop?.ordner).length?satz([wahr(d.desktop.ordner.length,'Ordner','Ordner'),d.desktop.dateien&&wahr(d.desktop.dateien,'Datei','Dateien')]):fehlt('noch keine Ordner');

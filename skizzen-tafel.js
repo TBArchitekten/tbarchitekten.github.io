@@ -19,7 +19,7 @@ function neu(ort,{melde=()=>{},bilder=null,grundzoom=5}={}){
   let ordnung=null;const kaesten=new WeakMap();
   const reihe=()=>ordnung||(ordnung=K.reihe(d));
   function kasten(x){const k=kaesten.get(x);if(k&&k.p===x.p&&k.m===x.m&&k.g===x.g&&k.x===x.x&&k.y===x.y&&k.w===x.w&&k.v===x.v&&k.d===x.d&&k.t===x.t&&(x.a!=='m'||k.z===v.z))return k.k;
-    let q=K.ausmass(x);if(x.a==='m'){const f=1/v.z*3.8;q=[x.x-3.4*f,x.y-9*f,x.x+3.4*f,x.y+f]}kaesten.set(x,{p:x.p,m:x.m,g:x.g,x:x.x,y:x.y,w:x.w,v:x.v,d:x.d,t:x.t,z:v.z,k:q});return q}
+    let q=K.ausmass(x);if(x.a==='m'){const f=1/v.z*4.6;q=[x.x-3.4*f,x.y-9*f,x.x+3.4*f,x.y+f]}kaesten.set(x,{p:x.p,m:x.m,g:x.g,x:x.x,y:x.y,w:x.w,v:x.v,d:x.d,t:x.t,z:v.z,k:q});return q}
   const sichtbar=()=>[-v.x/v.z,-v.y/v.z,(breite-v.x)/v.z,(hoehe-v.y)/v.z];
   const welt=(px,py)=>[(px-v.x)/v.z,(py-v.y)/v.z],schirm=p=>[p[0]*v.z+v.x,p[1]*v.z+v.y];
   const ansicht=extra=>({...v,dpr,blattrand:true,breite,hoehe,bilder,schrift:K.klemme(12.5/v.z,1.6,12),...extra});
@@ -291,7 +291,7 @@ function neu(ort,{melde=()=>{},bilder=null,grundzoom=5}={}){
     tu,fremd(zeilen){for(const z of zeilen)for(const o of z.was||[])try{K.schritt(d,o,z.nr)}catch{}ordnung=null;ort.style.background=M.papierton(d.seite);plane();zeigeWahl()},
     neu(k){ordnung=null;ort.style.background=M.papierton(d.seite);plane(k)},plane,welt,schirm,sichtbar,passe,gleite,zoomeUm,bewege,waehle,wahlKasten,gewaehlt,hinweis,prozent,brichAb,
     alles(){passe(K.inhalt(d),{sanft:true})},hundert(){const p=welt(breite/2,hoehe/2);gleite({z:grundzoom,x:breite/2-p[0]*grundzoom,y:hoehe/2-p[1]*grundzoom})},
-    getroffen:(p,arten=null)=>[...reihe()].reverse().find(x=>(!arten||arten.includes(x.a))&&(K.blattVon(d,x.b)||d.blaetter[0]).da!==0&&(x.a==='m'?(()=>{const k=kasten(x);return p[0]>=k[0]&&p[0]<=k[2]&&p[1]>=k[1]&&p[1]<=k[3]})():K.getroffen(x,p,8/v.z)))||null,
+    getroffen:(p,arten=null)=>[...reihe()].reverse().find(x=>(!arten||arten.includes(x.a))&&(K.blattVon(d,x.b)||d.blaetter[0]).da!==0&&(x.a==='m'?Math.abs(p[0]-x.x)*v.z<=22&&(p[1]-x.y)*v.z<=9&&(x.y-p[1])*v.z<=46:K.getroffen(x,p,8/v.z)))||null,
     zerstoere(){beob.disconnect();document.removeEventListener('keydown',taste);document.removeEventListener('keyup',taste);cancelAnimationFrame(auftrag);clearTimeout(ruheUhr);gleite.nr++;ort.replaceChildren()}};
   return tafel;
 }

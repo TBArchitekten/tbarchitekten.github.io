@@ -1539,6 +1539,9 @@ function detailPanel(art){
     verknuepft.push(v?'<li>Vorlage <a href="'+esc(url({projekt:projekt.id,vorlage:v.id}))+'" data-nav>'+esc(K.nummer('entscheidungsvorlagen',v.nr))+' öffnen</a></li>':'<li><button type="button" class="pd-link" data-act="vorlage-anlegen" data-z="'+z.id+'">Vorlage anlegen</button></li>');
   }
   if(art==='ausgaben')verknuepft.push('<li><button type="button" class="pd-link" data-act="austausch" data-z="'+z.id+'">'+(K.istAusgegeben(d)?'Im Austausch ansehen':'Im Austausch vorbereiten')+'</button> <span class="meta">Pläne, Planliste, Nachricht</span></li>');
+  if(art==='planliste'&&K.plannummer(d))verknuepft.push('<li><button type="button" class="pd-link" data-act="auf-plan" data-z="'+z.id+'">Auf dem Plan skizzieren</button> <span class="meta">(Skizzenbuch, letzter Index)</span></li>');
+  // Aus einer Marke im Skizzenbuch: zurück an die Stelle
+  if(d.skizze?.id)verknuepft.push('<li><button type="button" class="pd-link" data-act="skizze" data-z="'+z.id+'">Stelle in der Skizze ansehen</button> <span class="meta">(Marke '+esc(d.skizze.nr||'')+')</span></li>');
   if(d.fundstelle)verknuepft.push('<li>Fundstelle: '+esc(d.fundstelle)+'</li>');
   return '<aside class="pd-detail" aria-label="Details"><div class="pd-detail-kopf"><h2>'+esc(K.DOKUMENTE[art].zeile)+' '+esc(K.nummer(art,z.nr,z.daten))+' · Details</h2><button type="button" class="pd-x" data-act="detail-zu" aria-label="Details schließen">×</button></div>'+
     '<div class="pd-detail-inhalt">'+felder+(verknuepft.length?'<h3>Verknüpft</h3><ul class="pd-verknuepft">'+verknuepft.join('')+'</ul>':'')+
@@ -1877,6 +1880,8 @@ async function aufgabenAnlegen(liste){
   let n=0;
   for(const z of ohne){
     const t=K.aufgabeAusKlaerung(z,{dokumentId:dokumente.klaerungsliste.id,projektId:projekt.id});
+    // Der Punkt kommt aus einer Marke im Skizzenbuch: Die Karte zeigt die Stelle (app/aufgabe-skizzen.js).
+    if(z.daten.skizze?.id)t.metadata.skizze=z.daten.skizze;
     const {data,error}=await sb.from('isabella_tasks').insert(t).select('id,title,due_date,completed_at,work_status').single();
     if(error){meldung('Die Aufgabe zu Nr '+z.nr+' konnte nicht angelegt werden.','warn');break}
     aufgaben.set(data.id,data);setze('klaerungsliste',z,'aufgabe_id',data.id);n++;
@@ -4354,6 +4359,8 @@ root.addEventListener('click',e=>{
   else if(act==='pdf-liste')pdfDialog(art);
   // Austausch (22.12.2026): die Ausgabe mit Plänen vorbereiten und ausgeben, im Reiter daneben.
   else if(act==='gespraech'){if(IM_REITER)window.parent.postMessage({tbaOfficeTool:'oeffnen',kind:'austausch',gespraech:'neu'},location.origin);else location.href='./austausch.html?'+new URLSearchParams({projekt:projekt.id,gespraech:'neu'})}
+  else if(act==='auf-plan'){const z=zeileVon(el.dataset.z),plan=z&&K.plannummer(z.daten);if(plan){if(IM_REITER)window.parent.postMessage({tbaOfficeTool:'oeffnen',kind:'skizzen',plan},location.origin);else location.href='./skizzenbuch.html?'+new URLSearchParams({projekt:projekt.id,plan})}}
+  else if(act==='skizze'){const k=zeileVon(el.dataset.z)?.daten?.skizze;if(k?.id){if(IM_REITER)window.parent.postMessage({tbaOfficeTool:'oeffnen',kind:'skizzen',skizze:k.id,marke:k.marke||''},location.origin);else location.href='./skizzenbuch.html?'+new URLSearchParams({projekt:projekt.id,skizze:k.id,marke:k.marke||''})}}
   else if(act==='austausch'){if(IM_REITER)window.parent.postMessage({tbaOfficeTool:'oeffnen',kind:'austausch',id:el.dataset.z||null},location.origin);else location.href='./austausch.html?'+new URLSearchParams({projekt:projekt.id,...(el.dataset.z?{zeile:el.dataset.z}:{})})}
   else if(act==='staende-liste')void sicher(()=>staendeDialog(art));
   else if(act==='aufgaben')void sicher(()=>aufgabenAnlegen([...ui.auswahl].map(zeileVon).filter(Boolean)));

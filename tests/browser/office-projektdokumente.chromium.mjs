@@ -777,6 +777,21 @@ test('Link auf eine Zeile: die Liste öffnet mit den Details dieser Zeile',async
   await ctx.close();
 });
 
+// Eine Marke im Skizzenbuch wird zum Punkt der Liste (skizzen-marken.js): Die Zeile führt zurück an die Stelle, und eine Aufgabe daraus nimmt den Weg mit.
+test('Ein Punkt aus einer Marke: zurück an die Stelle in der Skizze, auch aus der Aufgabe, die daraus wird',async()=>{
+  const {ctx,page,fehler}=await oeffne(),P='22222222-2222-4222-8222-222222222222',skizze={id:'99999999-9999-4999-8999-999999999999',marke:'abcd1234',nr:3};
+  await page.goto(adresse('projektdokumente.html?projekt='+P+'&liste=klaerungsliste'));await page.locator('h1',{hasText:'Klärungsliste'}).waitFor();
+  await neueKlaerung(page,'Schacht trifft auf den Unterzug');await gespeichert(page);const neu=(await zeilenVon(page,'klaerungsliste')).at(-1);
+  await page.evaluate(([i,s])=>window.supabase.createClient('','').from('office_projektdokument_zeilen').update({daten:{...window.__fake.db.office_projektdokument_zeilen.find(z=>z.id===i).daten,skizze:s}}).eq('id',i),[neu.id,skizze]);
+  await page.goto(adresse('projektdokumente.html?projekt='+P+'&liste=klaerungsliste&zeile='+neu.id));const weg=page.locator('.pd-verknuepft [data-act="skizze"]');await weg.waitFor();assert.match(await page.locator('.pd-verknuepft').innerText(),/Stelle in der Skizze ansehen \(Marke 3\)/);
+  await page.locator('.pd-verknuepft [data-act="aufgabe"]').click();await page.locator('.pd-meldung',{hasText:'Aufgabe im Planner angelegt.'}).waitFor();await gespeichert(page);
+  assert.deepEqual((await db(page,'isabella_tasks')).at(-1).metadata.skizze,skizze);assert.deepEqual((await zeilenVon(page,'klaerungsliste')).at(-1).daten.skizze,skizze,'das Sichern lässt den Weg stehen');
+  const plan=(await zeilenVon(page,'planliste'))[2];await page.goto(adresse('projektdokumente.html?projekt='+P+'&liste=planliste&zeile='+plan.id));const nummer=(await page.locator('td[data-z="'+plan.id+'"][data-k="plannummer"]').textContent()).trim();assert.match(nummer,/GR-EG-01$/);const aufPlan=page.waitForRequest(r=>/skizzenbuch\.html/.test(r.url()));await page.locator('.pd-verknuepft [data-act="auf-plan"]').click();assert.equal(new URL((await aufPlan).url()).searchParams.get('plan'),nummer);
+  await page.goto(adresse('projektdokumente.html?projekt='+P+'&liste=klaerungsliste&zeile='+neu.id));await weg.waitFor();
+  const ziel=page.waitForRequest(r=>/skizzenbuch\.html/.test(r.url()));await weg.click();const u=new URL((await ziel).url());assert.deepEqual([u.searchParams.get('projekt'),u.searchParams.get('skizze'),u.searchParams.get('marke')],[P,skizze.id,'abcd1234']);
+  assert.deepEqual(fehler,[]);await ctx.close();
+});
+
 // Die Datenbank schickt höchstens tausend Zeilen und sagt nicht, dass etwas fehlt; alle Listen eines Projekts kommen in einer Abfrage (23.12.2026).
 test('Über tausend Zeilen: keine fehlt in der Liste',async()=>{
   const {page,fehler}=await oeffne(),P='22222222-2222-4222-8222-222222222222';

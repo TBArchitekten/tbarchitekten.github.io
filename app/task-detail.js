@@ -74,6 +74,8 @@ async function open(opts={}){
       teamIds:teamData.ids.length?teamData.ids:(task?.assignee_person_id?[task.assignee_person_id]:[]),
       allocations:teamData.allocations};
     render(ctx);
+    // Eine andere Karte beginnt oben, auch wenn die vorige gerollt war: Der Browser merkt sich die Stelle sonst über das Schließen hinweg.
+    for(let n=$('[data-task-detail]');n;n=n.parentElement)n.scrollTop=0;
   }catch(error){if(ticket===generation)errView(error?.message||error)}
 }
 function render(ctx){
@@ -138,6 +140,8 @@ function render(ctx){
   const kindSwitch=!ctx.task&&typeof ctx.opts.onSwitchKind==='function'
     ?'<div class="minds-new-kind" role="group" aria-label="Art"><button type="button" class="is-active" aria-pressed="true">Aufgabe</button>'+
       '<button type="button" id="taskDetailToEvent" aria-pressed="false">Termin</button></div>':'';
+  // Skizzen (23.12.2026): was zu dieser Aufgabe gezeichnet ist, und die Stelle, aus der sie kommt (app/aufgabe-skizzen.js)
+  const mitSkizzen=!!(ctx.task?.id&&t.project_id&&!ctx.readOnly&&window.TBA_AUFGABE_SKIZZEN),skizzen=mitSkizzen?'<div data-ks></div>':'',ausMarke=!!t.metadata?.skizze?.id;
   const body='<div class="minds-task-detail" data-task-detail>'+kindSwitch+
     '<header class="minds-task-detail-top"><button type="button" class="minds-task-complete'+(t.completed_at?' is-done':'')+'" id="taskDetailComplete" aria-pressed="'+!!t.completed_at+'" aria-label="'+(t.completed_at?'Aufgabe wieder öffnen':'Als erledigt markieren')+'">'+
     (t.completed_at?'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m5 12 4 4 10-10"/></svg>':'')+'</button><textarea id="taskDetailTitle" rows="1" maxlength="300" aria-label="Titel" placeholder="Titel der Aufgabe">'+E(t.title||ctx.opts.title||'')+'</textarea>'+
@@ -145,11 +149,13 @@ function render(ctx){
     '<div id="taskDetailMenu" class="minds-task-menu hidden">'+
     '<button type="button" data-task-action="archive">Archivieren</button>'+
     '<button type="button" data-task-action="delete" class="danger-text">Endgültig löschen …</button></div>'+
-    (platz?(officeInfo.work_result?'<p class="kp-ergebnis"><b>Ergebnis</b> '+E(officeInfo.work_result)+'</p>':'')+
-        '<div class="minds-task-fields kp-felder">'+feld.beginn+feld.faellig+feld.team+feld.status+'</div>'+platz+pruefteil(checklist,checks,'Prüfpunkte')+notizen
-      :'<div class="minds-task-fields">'+Object.values(feld).join('')+'</div>'+labels+notizen+kontext+pruefteil(checklist,checks))+
+    // Kommt die Aufgabe aus einer Marke, ist der Ausschnitt ihr Inhalt: Er steht zuerst.
+    (ausMarke?skizzen:'')+(platz?(officeInfo.work_result?'<p class="kp-ergebnis"><b>Ergebnis</b> '+E(officeInfo.work_result)+'</p>':'')+
+        '<div class="minds-task-fields kp-felder">'+feld.beginn+feld.faellig+feld.team+feld.status+'</div>'+(ausMarke?'':skizzen)+platz+pruefteil(checklist,checks,'Prüfpunkte')+notizen
+      :'<div class="minds-task-fields">'+Object.values(feld).join('')+'</div>'+(ausMarke?'':skizzen)+labels+notizen+kontext+pruefteil(checklist,checks))+
     '<div class="minds-task-section"><div class="minds-task-section-head"><strong>Anhänge</strong>'+
-    '<button type="button" class="minds-task-inline-add" id="taskDetailAddFile">＋ Datei hinzufügen</button></div>'+
+    (mitSkizzen?'<div class="minds-task-session-actions"><button type="button" class="minds-task-inline-add" id="taskDetailSketch">＋ Skizzieren</button>':'')+
+    '<button type="button" class="minds-task-inline-add" id="taskDetailAddFile">＋ Datei hinzufügen</button>'+(mitSkizzen?'</div>':'')+'</div>'+
     '<div id="taskDetailAttachments">'+(attachmentsHtml||'<span class="minds-task-muted">Keine Anhänge</span>')+'</div>'+
     '<input type="file" id="taskDetailFile" class="hidden" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx"></div>'+
     '<div class="minds-task-section"><div class="minds-task-section-head"><strong>Links</strong>'+
@@ -166,7 +172,7 @@ function render(ctx){
     (!ctx.task?'<button type="button" class="minds-task-create" id="taskDetailCreate">Aufgabe anlegen</button>':'')+
     '<button type="button" class="minds-task-reload hidden" id="taskDetailReload">Aktuelle Version laden</button></footer></div>';
   app()?.openModal?.(ctx.readOnly?'Muster-Aufgabe':ctx.task?'Aufgabe':'Neue Aufgabe',body);
-  fitChecks();requestAnimationFrame(fitChecks);
+  fitChecks();requestAnimationFrame(fitChecks);folgeBreite();
   if(ctx.readOnly){
     const host=$('[data-task-detail]');
     if(platz&&host)window.TBA_KARTEN_PLATZ.grade(host,officeInfo.task_code);
@@ -177,6 +183,7 @@ function render(ctx){
   }
   bind(ctx);
   if(platz&&ctx.task)void platzZeigen(ctx);
+  if(mitSkizzen){void window.TBA_AUFGABE_SKIZZEN.zeige($('[data-task-detail]'),{sb,task:ctx.task,oeffne:ziel=>zurSkizze(ctx,ziel)});$('#taskDetailSketch').onclick=()=>zurSkizze(ctx,{aufgabe:ctx.task.id})}
   if(ctx.task)void loadSessions(ctx);
 }
 function pruefteil(checklist,checks,name='Checklist'){
@@ -184,13 +191,14 @@ function pruefteil(checklist,checks,name='Checklist'){
   return '<div class="minds-task-section"><div class="minds-task-section-head"><strong>'+name+'</strong><span>'+checklist.filter(c=>c.done).length+'/'+checklist.length+(nicht?' · '+nicht+' nicht gemacht':'')+'</span></div>'+
     '<div id="taskDetailChecks">'+checks+'</div><button type="button" class="minds-task-inline-add" id="taskDetailAddCheck">＋ Schritt hinzufügen</button></div>';
 }
+function zurSkizze(ctx,ziel){app()?.closeModal?.();app()?.showSection?.('work');window.MINDS_WORK?.oeffneWerkzeug(ctx.task.project_id,'skizzen',ziel)}
 // Was das Office belegen kann, steht am Prüfpunkt; den Haken setzt eine Person, und der Beleg bleibt beim Punkt.
 function platzZeigen(ctx){
   const ort=$('[data-task-detail]');if(!ort)return;
   return window.TBA_KARTEN_PLATZ.zeige({sb,ort,task:ctx.task,projekt:ctx.task.project_id,bestaetige:liste=>{
     for(const {id,text} of liste){const z=$$('#taskDetailChecks [data-task-check-id]').find(r=>r.dataset.taskCheckId===id);if(!z)continue;z.querySelector('[data-task-check-done]').checked=true;z.dataset.taskCheckBeleg=text;z.removeAttribute('data-task-check-offen')}
     return update(ctx,{checklist:collectChecks()},true);
-  }}).catch(e=>console.warn('Karte',e));
+  }}).then(fitChecks).catch(e=>console.warn('Karte',e));
 }
 // Checklist (Gari, 24.11.2026): long steps wrap onto further lines instead of being cut off, and steps can be
 // reordered by dragging the handle (mouse and touch) or with Alt + arrow up/down, as in Microsoft Planner.
@@ -236,6 +244,12 @@ function checkRow(c){
 function fitCheck(node){if(!node)return;node.style.height='auto';node.style.height=node.scrollHeight+'px'}
 // Der Titel bricht um wie die Schritte (23.12.2026; auf dem Telefon war er abgeschnitten).
 function fitChecks(){$$('#taskDetailTitle,#taskDetailChecks [data-task-check-text]').forEach(fitCheck)}
+// Wird die Karte schmaler oder breiter (Bildlaufleiste, gedrehtes Gerät), brechen die Texte anders um: Ihre Höhe geht mit.
+let breiteUhr=null;
+function folgeBreite(){
+  breiteUhr?.disconnect();const l=$('#taskDetailChecks');if(!l||!window.ResizeObserver)return;let b=0;
+  breiteUhr=new ResizeObserver(([x])=>{const w=Math.round(x.contentRect.width);if(w&&w!==b){b=w;requestAnimationFrame(fitChecks)}});breiteUhr.observe(l);
+}
 function checkOrder(){return $$('#taskDetailChecks [data-task-check-id]').map(row=>row.dataset.taskCheckId).join('|')}
 function bindChecklist(ctx){
   const list=$('#taskDetailChecks');if(!list)return;

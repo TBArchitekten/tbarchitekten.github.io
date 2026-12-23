@@ -52,6 +52,8 @@ Eine Karte der LPH 3 bringt mit, womit man ihre Aufgabe erledigt. Unter Termin, 
 
 Das Office hakt nie selbst ab. Den Stand der Listen und des Austauschs sieht, wer im Projektteam ist oder das Projekt leitet.
 
+**Skizzen** stehen in jeder Karte mit Bild: der Ausschnitt, wenn sie aus einer Marke im Skizzenbuch kommt, und alles, was man mit «Skizzieren» (bei den Anhängen) aus ihr heraus zeichnet. Ein Klick öffnet das Skizzenbuch an der Stelle.
+
 Weiter unten stehen Notizen, Anhänge und Zeiten; Projekt, Bucket, Priorität und die fachliche Einordnung liegen unter «Weitere Angaben».
 
 ## Nach Leistungen

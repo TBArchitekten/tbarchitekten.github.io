@@ -12,8 +12,10 @@
   function from(table){
     const st={op:'select',f:[],single:null,head:false,limit:null,order:[]},b={};
     const wert=(r,c)=>String(c).includes('->')?String(c).split(/->>?/).reduce((x,k)=>x?.[k],r):r[c];
+    // Wie «@>» in Postgres: Die Spalte enthält das Gesuchte, auch verschachtelt (23.12.2026).
+    const enthaelt=(a,b)=>Array.isArray(b)?Array.isArray(a)&&b.every(x=>a.some(y=>enthaelt(y,x))):b&&typeof b==='object'?!!a&&typeof a==='object'&&!Array.isArray(a)&&Object.entries(b).every(([k,v])=>k in a&&enthaelt(a[k],v)):a===b;
     const passt=r=>st.f.every(([k,c,v])=>k==='eq'?eq(wert(r,c),v):k==='neq'?!eq(wert(r,c),v):k==='in'?(v||[]).some(x=>eq(x,wert(r,c))):k==='is'?(wert(r,c)??null)===v:k==='gte'?String(wert(r,c)??'')>=String(v):k==='gt'?(typeof v==='number'?Number(wert(r,c))>v:String(wert(r,c)??'')>String(v)):
-      k==='lte'?wert(r,c)!=null&&String(wert(r,c))<=String(v):k==='lt'?wert(r,c)!=null&&String(wert(r,c))<String(v):k==='like'?new RegExp('^'+String(v).split('%').map(t=>t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('.*')+'$').test(String(wert(r,c)??'')):k==='notis'?(wert(r,c)??null)!==v:k==='or'?v.some(([sp,w])=>String(wert(r,sp)??'').toLowerCase().includes(w)):true);
+      k==='lte'?wert(r,c)!=null&&String(wert(r,c))<=String(v):k==='lt'?wert(r,c)!=null&&String(wert(r,c))<String(v):k==='like'?new RegExp('^'+String(v).split('%').map(t=>t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('.*')+'$').test(String(wert(r,c)??'')):k==='notis'?(wert(r,c)??null)!==v:k==='contains'?enthaelt(wert(r,c),v):k==='or'?v.some(([sp,w])=>String(wert(r,sp)??'').toLowerCase().includes(w)):true);
     function run(){
       if(window.__fehlt.has(table))return {data:null,error:{code:'PGRST205',message:'Could not find the table public.'+table}};
       const rows=DB[table]||(DB[table]=[]);
@@ -46,13 +48,14 @@
       return {data:kopie(st.single?x[0]||null:x),error:null,count:zahl};
     }
     for(const k of ['insert','update','upsert'])b[k]=(v,opt)=>{st.op=k;st.value=v;st.opt=opt;return b};b.delete=()=>{st.op='delete';return b};
-    for(const k of ['eq','neq','in','is','gt','gte','lt','lte','like'])b[k]=(c,v)=>{st.f.push([k,c,v]);return b};
+    for(const k of ['eq','neq','in','is','gt','gte','lt','lte','like','contains'])b[k]=(c,v)=>{st.f.push([k,c,v]);return b};
     b.not=(c,o,v)=>{if(o==='is')st.f.push(['notis',c,v]);return b};
     b.select=(c,o)=>{if(o?.head)st.head=true;return b};b.order=(c,o)=>{st.order.push([c,o]);return b};b.limit=v=>{st.limit=v;return b};b.range=(a,e)=>{st.limit=e+1;return b};
     // or: nur «spalte.ilike.%wort%», wie es der Projekt-Check braucht; andere Ausdrücke bleiben ohne Wirkung
     b.or=t=>{const l=String(t).split(',').map(x=>/^(\w+)\.ilike\.%(.*)%$/.exec(x)).filter(Boolean).map(m=>[m[1],m[2].toLowerCase()]);if(l.length)st.f.push(['or',null,l]);return b};
-    for(const k of ['ilike','contains','match','filter','textSearch','overlaps','abortSignal'])b[k]=()=>b;
-    b.single=()=>{st.single='genau';return b};b.maybeSingle=()=>{st.single='einer';return b};b.then=(ja,nein)=>Promise.resolve(run()).then(ja,nein);return b;
+    for(const k of ['ilike','match','filter','textSearch','overlaps','abortSignal'])b[k]=()=>b;
+    b.single=()=>{st.single='genau';return b};b.maybeSingle=()=>{st.single='einer';return b};// window.__traege={tabelle:ms}: Die Antwort kommt später, wie über ein langsames Netz.
+    b.then=(ja,nein)=>(window.__traege?.[table]?new Promise(ok=>setTimeout(ok,window.__traege[table])).then(run):Promise.resolve(run())).then(ja,nein);return b;
   }
   const client={auth:{getSession:async()=>({data:{session},error:null}),getUser:async()=>({data:{user:session.user},error:null}),onAuthStateChange:cb=>{setTimeout(()=>cb('INITIAL_SESSION',session),0);return {data:{subscription:{unsubscribe(){}}}}},signOut:async()=>({error:null}),refreshSession:async()=>({data:{session},error:null})},
     from,rpc:async(name,args)=>{window.__rpc.push([name,kopie(args)]);const f=window.__fakeRpc?.[name];return typeof f==='function'?await f(args):{data:null,error:null}},

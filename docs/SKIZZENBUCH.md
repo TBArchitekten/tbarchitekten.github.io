@@ -7,7 +7,8 @@ Work → Projekt → **Skizzenbuch**, für alle Skizzen eines Projekts. Unter We
 - **Leeres Blatt:** ein Papier ohne Rand, zum Notieren und Skizzieren.
 - **Auf einem Plan:** die Pläne des Projekts, jeder in seinem letzten Index. Der Plan liegt in wirklicher Größe auf dem Blatt, und der Maßstab kommt aus dem Plankopf.
 - **Auf einem Foto, Bild oder PDF:** aufnehmen, vom Gerät auswählen, einfügen oder auf die Seite ziehen. Bei mehrseitigen PDF fragt das Office nach dem Blatt.
-- Im Desktop öffnet **Skizzieren** eine Datei gleich als Unterlage.
+- Im Desktop und in der großen Ansicht eines Plans im Austausch öffnet **Skizzieren** die Datei gleich als Unterlage, in der Planliste **Auf dem Plan skizzieren** den letzten Index.
+- In einer Karte des Planners steht **Skizzieren** bei den Anhängen. Was von dort aus entsteht, zeigt die Karte danach mit Bild.
 
 Alles sichert sich von selbst, Strich für Strich. Ohne Netz zeichnen Sie weiter: Die Striche liegen auf dem Gerät und kommen ins Office, sobald es wieder Netz hat. Ein Blatt, auf dem nichts steht, bleibt nicht liegen.
 
@@ -32,6 +33,23 @@ Fineliner, Füller, Bleistift, Marker, Pinsel und Radierer stehen unten bereit. 
 Unter dem Zeichen mit den Blättern legt **+ Transparentpapier** ein neues Blatt über alles, was da ist; es scheint durch. So entsteht je Variante ein Blatt, und Plan und Bestand bleiben unberührt.
 
 Jedes Blatt lässt sich ausblenden, umbenennen, sperren, duplizieren und verschieben. «Nur dieses zeigen» stellt eine Variante frei. «Schleier» sagt, wie stark das Papier das Darunterliegende dämpft.
+
+**Varianten zeigen** (unter demselben Zeichen, ab zwei Blättern) nimmt den ganzen Bildschirm und zeigt je Transparentpapier eine Variante über demselben Plan, im Ausschnitt, den Sie gerade sehen. Weiter geht es mit Wischen, Tippen oder den Pfeiltasten. Ausgeblendete Blätter und Marken bleiben weg.
+
+## Marken: eine Stelle, aus der etwas wird
+
+Die Stecknadel setzt eine **Marke** auf eine Stelle. Sie bekommt eine Nummer und einen Satz: «Was ist hier?» Im Projekt wählen Sie, was daraus wird:
+
+- **Notiz:** bleibt in der Skizze.
+- **Aufgabe:** eine Karte im Planner, mit Person, Termin und dem Ausschnitt der Skizze.
+- **Klären:** ein Punkt der Klärungsliste, mit Plannummer, Index und der Disziplin, die klärt.
+- **Frage:** eine Frage an die Fachplanung in der Fragenliste.
+
+Karte und Listenzeile führen zurück an die Stelle. Ist die Aufgabe erledigt, der Punkt gelöst oder die Frage beantwortet, wird die Marke grün; Lösung und Antwort stehen dann bei ihr. Ein zweites Antippen der Stecknadel zeigt alle Marken der Skizze. Im eigenen Skizzenbuch sind Marken Notizen.
+
+## Wenn der Plan einen neuen Index hat
+
+Liegt zu einem Plan, auf dem Sie gezeichnet haben, inzwischen ein neuerer Index im Office, sagt es das Skizzenbuch beim Öffnen. **Austauschen** legt ihn an dieselbe Stelle, und Ihre Zeichnung bleibt, wo sie ist. Ein eigenes Blatt darüber zeigt gelb, was sich im Plan geändert hat. **So lassen** gilt für diesen Index.
 
 ## Maßstab, Maße und Flächen
 
@@ -62,15 +80,16 @@ Zeichnen zwei in derselben Skizze, sieht jeder die Striche des anderen kurz dana
 - **PDF in der Größe des Plans:** Der Plan bleibt scharf, wie er war, die Striche liegen als Linien darüber.
 - **PDF in A3 oder A4,** eingepasst und mit Fußzeile. Steht dort «nicht im Maßstab», lässt sich daraus nicht messen.
 - **Bild,** oder nur die Striche ohne Papier.
+- **Marken mitgeben:** die Nummern auf der Skizze, im PDF ihre Texte auf einer Seite dahinter. Ohne Häkchen bleiben sie im Büro.
 
-**In den Desktop legen** sichert das PDF im Ordner «Skizzen». **Entstehung ansehen** zeichnet die Skizze noch einmal, Strich für Strich.
+**In den Desktop legen** sichert das PDF im Ordner «Skizzen». **Verschicken** legt es ebenso dort ab und öffnet im Austausch eine neue Ausgabe, in der es schon liegt; Empfänger und Nachricht wählen Sie dort. **Entstehung ansehen** zeichnet die Skizze noch einmal, Strich für Strich.
 
 ## Ordnung halten
 
 - Eine Skizze lässt sich benennen, oben anheften, duplizieren und in den **Papierkorb** legen. Dort bleibt sie, bis jemand sie zurückholt. Endgültig löschen kann nur, wer sie angelegt hat.
 - Aus dem eigenen Buch geht eine Skizze mit «In ein Projekt kopieren …» ins Projekt; dann sieht sie das Team. Die eigene bleibt, wie sie ist.
 - Fotos und PDF, die Sie in eine Projektskizze legen, stehen auch im Desktop, Ordner «Skizzen».
-- Die Suche findet Namen, geschriebenen Text und Plannummern.
+- Die Suche findet Namen, geschriebenen Text, die Texte der Marken und Plannummern.
 
 ## Wer sie sieht
 

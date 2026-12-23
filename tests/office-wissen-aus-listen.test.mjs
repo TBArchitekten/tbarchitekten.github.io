@@ -55,8 +55,8 @@ test('Oberfläche: aus der Liste mit Entscheider und Link zur Zeile; Work öffne
   assert.match(pd,/const ziel=zid&&\(zeilen\[liste\]\|\|\[\]\)\.find\(z=>z\.id===zid\);/);
   assert.match(pd,/scrollIntoView\(\{block:'center'\}\)/);
   assert.match(index,/<script src="\.\/office-wissen\.js\?v=office10"><\/script>/);
-  assert.match(index,/<script src="\.\/work\.js\?v=office114"><\/script>/);
-  assert.match(read('projektdokumente.html'),/projektdokumente\.js\?v=office49/);
+  assert.match(index,/<script src="\.\/work\.js\?v=office115"><\/script>/);
+  assert.match(read('projektdokumente.html'),/projektdokumente\.js\?v=office50/);
 });
 
 test('Connector: Entscheidungen aus der Liste sind beschlossen, mit Herkunft, und werden nicht ersetzt',async()=>{
