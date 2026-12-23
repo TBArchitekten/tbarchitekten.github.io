@@ -50,7 +50,7 @@ test('Teil I erklärt die LPH 5: Grundleistungen a) bis f) mit ihren Karten, Pla
 });
 
 test('Gestaltung wie die anderen Anleitungen: Tokens und anleitung.css, Farben nur aus Tokens',()=>{
-  assert.match(seite,/<link rel="stylesheet" href="\.\/shared\/minds-design-tokens\.css\?v=6">/);
+  assert.match(seite,/<link rel="stylesheet" href="\.\/shared\/minds-design-tokens\.css\?v=7">/);
   assert.match(seite,/<link rel="stylesheet" href="\.\/anleitung\.css\?v=office11">/);
   const stil=seite.slice(seite.indexOf('<style>'),seite.indexOf('</style>'));
   assert.doesNotMatch(stil,/#[0-9a-fA-F]{3,6}\b|rgb\(/,'Farben nur aus shared/minds-design-tokens.css');

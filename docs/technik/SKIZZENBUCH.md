@@ -7,6 +7,7 @@ Für die, die das Office bauen. Die Anleitung für das Team ist `docs/SKIZZENBUC
 - `skizzen-kern.js`: rechnen ohne DOM (auch in Node): Punkte packen, Schritte anwenden und umkehren, Radieren, Formen erkennen, Maßstab.
 - `skizzen-malen.js`: malt eine Skizze auf ein Canvas; `maler()` malt in Scheiben, damit der Stift auch bei tausend Strichen nicht wartet.
 - `skizzen-tafel.js`: die Zeichenfläche (Stift, Finger, Maus, Zoom, Auswahl), ohne Datenbank und Knöpfe.
+- `skizzen-leiste.js`: die Leiste. Ein Stift ist `z.stifte[k]={w: Art, c: Farbe, g: mm, o: Deckkraft}`, `z.reihe` ihre Reihenfolge; `male()` zieht die Linie mit `skizzen-malen.js`, `REIHE` sind die Stärken der Tuschefüller. Dazu der Regler am Rand, das Ziehen auf einer Linie und der Ring der Pipette. Gespeichert wird je Gerät (`tba-skizze-stifte`).
 - `skizzen-tisch.js`: die offene Skizze mit Stiften, Blättern, Maßstab, Menüs; `ganz` lässt den Rahmen der App über das ganze Fenster wachsen.
 - `skizzen-unterlage.js` (Fotos, PDF, Nachschärfen), `skizzen-auswahl.js` (Pläne und Dateien wählen), `skizzen-schablonen.js`, `skizzen-ausgabe.js` (PDF, Bild, Entstehung), `skizzen-speicher.js` (sichern).
 - `skizzen-marken.js`: die Marken. `skizzen-fassung.js`: ein neuerer Index unter der Skizze (rechnen ohne Datenbank).

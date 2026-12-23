@@ -80,5 +80,5 @@ test('Eingabefeld wie beim Assistenten: «+» links, Senden rechts, dieselben Ze
   assert.match(eingabe,/\.nn-senden\{background:var\(--m-akzent\);color:var\(--m-auf-akzent\)\}/);
   assert.match(read('app/chat-eingabe.css'),/#assistantScreen \.composer:not\(\.hat-inhalt\) \.send\{display:none!important\}/);
   for(const f of ['app/index.html','app/live/index.html','index.html','terminplan.html','produktbibliothek.html'])
-    assert.ok(read(f).includes('minds-design-tokens.css?v=6'),f);
+    assert.ok(read(f).includes('minds-design-tokens.css?v=7'),f);
 });

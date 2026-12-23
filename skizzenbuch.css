@@ -67,22 +67,35 @@ html.sz-offen,html.sz-offen body{overflow:hidden;overscroll-behavior:none}
 [data-blattzahl]{position:absolute;top:4px;right:3px;min-width:15px;padding:0 4px;border-radius:9px;background:var(--m-ink);color:var(--m-paper);font-size:10.5px;line-height:15px;text-align:center}
 .sz-dabei{gap:4px;padding:0 8px}.sz-dabei[hidden]{display:none}.sz-dabei span{display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:var(--m-decision-soft);color:var(--m-decision);font-size:11.5px;font-weight:700}
 
-/* Die Stifte stehen in ihrer Schachtel; der gewählte steht heraus. */
-.sz-dock{position:absolute;z-index:3;bottom:calc(10px + var(--ru));left:50%;display:flex;align-items:flex-end;gap:10px;max-width:calc(100% - 20px - var(--rl) - var(--rr));height:74px;padding:0 14px;overflow:hidden;border:1px solid var(--m-border);border-radius:var(--m-radius-overlay);background:var(--m-paper);box-shadow:0 4px 22px rgba(32,42,57,.13);transform:translateX(-50%)}
-.sz-stifte{display:flex;height:100%}
-.sz-stift{position:relative;width:46px;height:74px;padding:0;overflow:hidden;border:0;background:none;cursor:pointer}
-.sz-stift svg{position:absolute;left:2px;top:0;width:42px;height:115px;transform:translateY(20px);transition:transform 190ms var(--m-ease)}
-.sz-stift:hover svg{transform:translateY(15px)}.sz-stift[aria-pressed=true] svg{transform:translateY(5px)}
-.sz-stift .f{fill:var(--tinte,var(--m-stift-tinte));stroke:var(--m-stift-linie);stroke-width:.35}.sz-stift .m{fill:var(--m-stift-grau2)}.sz-stift .d{fill:var(--m-papier-schwarz)}.sz-stift .g{fill:var(--m-stift-grau3)}.sz-stift .w{fill:var(--m-stift-leer);stroke:var(--m-stift-linie);stroke-width:.8}.sz-stift .h{fill:var(--m-stift-sand)}.sz-stift .s{fill:var(--m-paper);opacity:.18}.sz-stift .b{fill:var(--m-stift-braun)}.sz-stift .k{fill:none;stroke:var(--m-stift-grau4);stroke-width:1}.sz-stift .r{fill:var(--m-stift-pauspapier);stroke:var(--m-stift-linie);stroke-width:1}.sz-stift .u{fill:var(--m-stift-blau)}
-.sz-hand{display:flex;align-items:center;gap:2px;height:100%;padding:0 10px;border-left:1px solid var(--m-border-soft);border-right:1px solid var(--m-border-soft)}
-.sz-hand button{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border:0;border-radius:var(--m-radius-control);background:none;cursor:pointer}.sz-hand button:hover{background:var(--m-fill)}.sz-hand button[aria-pressed=true]{background:var(--m-blue);color:var(--m-on-blue)}
-.sz-farben{display:flex;align-items:center;gap:3px;height:100%}
-.sz-farbe{position:relative;flex:0 0 auto;width:34px;height:40px;padding:0;border:0;background:none;cursor:pointer}
-.sz-farbe::before{content:"";position:absolute;inset:50% auto auto 50%;width:24px;height:24px;margin:-12px;border-radius:50%;background:var(--tinte);box-shadow:inset 0 0 0 1px var(--m-hairline);transition:transform var(--m-motion-fast) var(--m-ease)}
-.sz-farbe[aria-pressed=true]::after{content:"";position:absolute;inset:50% auto auto 50%;box-sizing:border-box;width:32px;height:32px;margin:-16px;border:2px solid var(--m-blue);border-radius:50%}
+/* Die Leiste: Jeder Stift steht als die Linie da, die er zieht (skizzen-leiste.js). */
+.sz-dock{position:absolute;z-index:3;bottom:calc(12px + var(--ru));left:50%;display:flex;align-items:center;box-sizing:border-box;height:60px;max-width:calc(100% - 20px - var(--rl) - var(--rr));padding:0 6px;border:1px solid var(--m-border);border-radius:16px;background:var(--m-paper);box-shadow:0 2px 16px rgba(32,42,57,.1);transform:translateX(-50%)}
+.sz-stifte{display:flex;gap:2px;min-width:0}
+.sz-strich{display:flex;flex:0 0 auto;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:60px;height:48px;padding:0;border:0;border-radius:11px;background:none;touch-action:pan-x;cursor:pointer}
+.sz-strich canvas{display:block;border-radius:5px;pointer-events:none}.sz-strich.hell canvas{background:var(--m-stift-grau3)}
+.sz-strich small{font-size:11px;line-height:12px;font-variant-numeric:tabular-nums;color:var(--m-ink-soft)}
+.sz-strich:hover{background:var(--m-fill)}.sz-strich[aria-pressed=true]{background:var(--m-blue-soft)}.sz-strich[aria-pressed=true] small{color:var(--m-blue);font-weight:600}
+.sz-hand{display:flex;align-items:center;gap:0;margin:0 6px;padding:0 6px;border-left:1px solid var(--m-border-soft);border-right:1px solid var(--m-border-soft)}
+.sz-hand button{display:flex;align-items:center;justify-content:center;width:42px;height:44px;border:0;border-radius:11px;background:none;cursor:pointer}.sz-hand button:hover{background:var(--m-fill)}.sz-hand button[aria-pressed=true],.sz-hand button.an{background:var(--m-blue-soft);color:var(--m-blue)}.sz-hand .sz-i{stroke-width:1.45}
+.sz-hand .sz-weitere{display:none}
+.sz-farben{display:flex;align-items:center;gap:0;padding-right:4px}
+.sz-farbe{position:relative;flex:0 0 auto;width:28px;height:44px;padding:0;border:0;background:none;cursor:pointer}
+.sz-farbe::before{content:"";position:absolute;inset:50% auto auto 50%;width:16px;height:16px;margin:-8px;border-radius:50%;background:var(--tinte);box-shadow:inset 0 0 0 1px var(--m-hairline);transition:transform var(--m-motion-fast) var(--m-ease)}
+.sz-farbe[aria-pressed=true]::after{content:"";position:absolute;inset:50% auto auto 50%;box-sizing:border-box;width:24px;height:24px;margin:-12px;border:1.5px solid var(--m-blue);border-radius:50%}
 .sz-farbe:active::before{transform:scale(.86)}
-.sz-palette::before{background:conic-gradient(var(--m-stift-rot),var(--m-stift-gelb),var(--m-stift-gruen),var(--m-stift-himmel),var(--m-stift-blau),var(--m-stift-violett),var(--m-stift-rot));box-shadow:none}
-.sz-palette::after{content:"";position:absolute;inset:50% auto auto 50%;width:14px;height:14px;margin:-7px;border-radius:50%;background:var(--tinte);box-shadow:0 0 0 2px var(--m-paper)}
+.sz-farben .sz-jetzt{width:44px}.sz-jetzt::before{width:26px;height:26px;margin:-13px}
+
+/* Stärke und Deckkraft am Rand; daneben beim Ziehen, wie stark der Strich wird */
+.sz-rand{position:absolute;z-index:3;left:calc(10px + var(--rl));top:50%;display:grid;gap:6px;padding:4px 0;border:1px solid var(--m-border);border-radius:14px;background:var(--m-paper);box-shadow:0 1px 5px var(--m-hairline);transform:translateY(-50%)}.sz-rand[hidden]{display:none}.sz-rand.rechts{left:auto;right:calc(10px + var(--rr))}
+.sz-schieber{position:relative;width:32px;height:132px;border-radius:12px;outline-offset:-3px;cursor:ns-resize;touch-action:none}.sz-schieber[hidden]{display:none}
+.sz-schieber svg{position:absolute;left:1px;top:0;width:30px;height:132px;fill:var(--m-border-strong)}.sz-schieber+.sz-schieber svg{fill:var(--m-ink)}
+.sz-schieber i{position:absolute;left:7px;bottom:7px;width:18px;height:10px;border:1px solid var(--m-border-strong);border-radius:5px;background:var(--m-paper);box-shadow:0 1px 3px rgba(32,42,57,.18)}.sz-schieber:hover i,.sz-schieber.zieht i{border-color:var(--m-ink);background:var(--m-ink)}
+.sz-zeigt{position:absolute;z-index:7;left:0;top:0;display:grid;place-items:center;box-sizing:border-box;width:112px;height:112px;overflow:hidden;border:1px solid var(--m-border);border-radius:16px;background:var(--m-paper);box-shadow:0 8px 30px rgba(32,42,57,.16);pointer-events:none}.sz-zeigt[hidden]{display:none}.sz-zeigt.hell{background:var(--m-stift-grau2)}
+.sz-zeigt i{grid-area:1/1;border-radius:50%;margin-bottom:16px}.sz-zeigt b{grid-area:1/1;align-self:end;margin-bottom:7px;padding:1px 7px;border-radius:7px;background:var(--m-paper);font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+.sz-pipette{position:absolute;z-index:7;left:0;top:0;width:88px;height:88px;border-radius:50%;box-shadow:0 0 0 1px var(--m-border-strong),0 6px 24px rgba(32,42,57,.24);pointer-events:none;-webkit-mask:radial-gradient(circle,transparent 27px,var(--m-ink) 28px);mask:radial-gradient(circle,transparent 27px,var(--m-ink) 28px)}.sz-pipette[hidden]{display:none}
+
+/* Nur die Zeichnung */
+.sz-zurueckholen{position:absolute;z-index:3;left:50%;bottom:calc(8px + var(--ru));display:none;align-items:center;justify-content:center;width:54px;height:30px;padding:0;border:1px solid var(--m-border);border-radius:15px;background:var(--m-paper);color:var(--m-ink-soft);opacity:.72;transform:translateX(-50%);cursor:pointer}
+.sz-tisch.kahl .sz-zurueckholen{display:flex}.sz-tisch.kahl :is(.sz-oben,.sz-dock,.sz-rand,.sz-lupe,.sz-auswahl){visibility:hidden;opacity:0}
 
 /* Zoom, nur wo eine Maus ist */
 .sz-lupe{position:absolute;z-index:2;right:calc(12px + var(--rr));bottom:calc(12px + var(--ru));display:flex;align-items:center;border:1px solid var(--m-border);border-radius:var(--m-radius-button);background:var(--m-paper)}
@@ -98,10 +111,17 @@ html.sz-offen,html.sz-offen body{overflow:hidden;overscroll-behavior:none}
 .sz-blase.unten{left:0;right:0;bottom:0;width:auto;max-height:74%;padding:16px 16px calc(18px + var(--ru));border-width:1px 0 0;border-radius:var(--m-radius-overlay) var(--m-radius-overlay) 0 0}
 .sz-blase h3{margin:14px 0 6px;font-size:13px;font-weight:600;color:var(--m-ink-soft)}.sz-blase hr{height:1px;margin:6px 0;border:0;background:var(--m-border-soft)}
 .sz-kopf{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:32px;margin-bottom:8px}.sz-kopf strong{font-size:16px;font-weight:650}.sz-kopf output,.sz-kopf>span{font-size:14px;color:var(--m-ink-soft);font-variant-numeric:tabular-nums}
-.sz-probe{display:block;width:100%;height:auto;margin-bottom:6px;border:1px solid var(--m-border-soft);border-radius:var(--m-radius-control)}
-.sz-regler{display:block}.sz-regler input{width:100%;height:32px;margin:0}.sz-deck{display:grid;grid-template-columns:84px 1fr;align-items:center;gap:8px;font-size:14px}
+/* Regler: eine feine Linie und ein Griff, den ein Finger trifft */
+.sz-tisch input[type=range]{height:32px;margin:0;background:none;-webkit-appearance:none;appearance:none;cursor:pointer}
+.sz-tisch input[type=range]::-webkit-slider-runnable-track{height:3px;border-radius:2px;background:var(--m-border-strong)}.sz-tisch input[type=range]::-moz-range-track{height:3px;border-radius:2px;background:var(--m-border-strong)}
+.sz-tisch input[type=range]::-webkit-slider-thumb{box-sizing:border-box;width:22px;height:22px;margin-top:-9.5px;border:1.5px solid var(--m-blue);border-radius:50%;background:var(--m-paper);-webkit-appearance:none;appearance:none}.sz-tisch input[type=range]::-moz-range-thumb{box-sizing:border-box;width:22px;height:22px;border:1.5px solid var(--m-blue);border-radius:50%;background:var(--m-paper)}
+.sz-tisch input[type=range]:active::-webkit-slider-thumb{background:var(--m-blue)}
+.sz-regler{display:block}.sz-regler input{width:100%}.sz-deck{display:grid;grid-template-columns:96px 1fr;align-items:center;gap:8px;min-height:36px;font-size:14px}.sz-deck input{width:100%;margin:0}
+.sz-arten{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-bottom:8px}.sz-arten button{display:flex;align-items:center;justify-content:center;height:44px;padding:0;border:0;border-radius:10px;background:none;cursor:pointer}.sz-arten button:hover{background:var(--m-fill)}.sz-arten button[aria-checked=true]{background:var(--m-blue-soft)}.sz-arten canvas{pointer-events:none}
+.sz-satz{margin-top:10px;padding-top:12px;border-top:1px solid var(--m-border-soft)}.sz-satz button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:38px}.sz-satz .sz-i{width:17px;height:17px}.sz-satz [data-satz=dazu]{margin-right:auto}.sz-randwahl{padding:4px 8px}.sz-randwahl .sz-segmente{margin:0}
+.sz-weitereliste{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.sz-weitereliste button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;min-height:76px;padding:8px 4px;border:0;border-radius:12px;background:var(--m-surface);font-size:13px;line-height:1.25;cursor:pointer}.sz-weitereliste button[aria-pressed=true]{background:var(--m-blue-soft);color:var(--m-blue)}
 .sz-raster18{display:grid;grid-template-columns:repeat(9,1fr);margin:8px -4px 2px}.sz-raster18 .sz-farbe{width:100%;height:38px}
-.sz-eigen{display:flex;align-items:center;gap:10px;min-height:40px;font-size:14px;cursor:pointer}.sz-eigen input{width:34px;height:28px;padding:0;border:1px solid var(--m-border);border-radius:7px;background:none}
+.sz-eigen{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:42px;font-size:14px}.sz-eigen label,.sz-eigen button{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 6px 0 0;border:0;background:none;font-size:14px;cursor:pointer}.sz-eigen .sz-i{width:18px;height:18px;color:var(--m-ink-soft)}.sz-eigen input{width:34px;height:28px;padding:0;border:1px solid var(--m-border);border-radius:7px;background:none}
 .sz-schalter{display:flex;align-items:flex-start;gap:10px;padding:9px 0 2px;font-size:14.5px;cursor:pointer}.sz-schalter input{flex:0 0 20px;width:20px;height:20px;margin:1px 0 0}.sz-schalter small{display:block;margin-top:2px;font-size:12.5px;line-height:1.4;color:var(--m-ink-soft)}
 .sz-hilfe{margin:0 0 10px;font-size:13.5px;line-height:1.45;color:var(--m-ink-soft)}
 .sz-zeile{display:flex;align-items:center;gap:12px;width:100%;min-height:46px;padding:5px 8px;border:0;border-radius:var(--m-radius-control);background:none;text-align:left;cursor:pointer}.sz-zeile:hover{background:var(--m-fill)}.sz-zeile .sz-i{flex:0 0 auto;color:var(--m-ink-soft)}.sz-zeile small{display:block;font-size:12.5px;line-height:1.35;color:var(--m-ink-soft)}
@@ -151,8 +171,9 @@ html.sz-offen,html.sz-offen body{overflow:hidden;overscroll-behavior:none}
 /* Telefon: Titel kürzer, die Schachtel lässt sich schieben */
 @media(max-width:700px){
   .sz-oben{gap:6px;left:calc(8px + var(--rl));right:calc(8px + var(--rr));top:calc(6px + var(--ro))}.sz-gruppe{padding:0 1px;min-height:42px}.sz-gruppe button{min-width:36px;height:40px;padding:0 6px}.sz-gruppe .sz-titel{max-width:20vw;line-height:40px}.sz-stand.gesichert{display:none}.sz-mass span{font-size:13px}
-  .sz-dock{left:calc(8px + var(--rl));right:calc(8px + var(--rr));max-width:none;gap:6px;padding:0 8px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;transform:none;touch-action:pan-x}.sz-dock::-webkit-scrollbar{display:none}.sz-stifte{flex:0 0 auto}.sz-stift{width:42px}.sz-stift svg{left:0}.sz-hand{flex:0 0 auto;padding:0 6px;border-right:0}
-  .sz-farben{position:sticky;right:-8px;flex:0 0 auto;margin-left:auto;padding:0 8px 0 4px;background:var(--m-paper);box-shadow:-10px 0 10px var(--m-paper)}.sz-farben .sz-farbe:not(.sz-palette){display:none}.sz-mass:not(.an){display:none!important}
+  .sz-dock{left:calc(8px + var(--rl));right:calc(8px + var(--rr));max-width:none;padding:0 4px;transform:none}.sz-stifte{flex:1 1 auto;gap:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x}.sz-stifte::-webkit-scrollbar{display:none}.sz-strich{flex:1 0 46px;width:46px}.sz-strich canvas{width:42px!important;height:auto!important}
+  .sz-hand{flex:0 0 auto;margin:0 0 0 4px;padding:0 0 0 4px;border-right:0}.sz-hand button{width:38px}.sz-hand [data-stift]:not([data-stift=radierer]){display:none}.sz-hand .sz-weitere{display:flex}
+  .sz-farben{flex:0 0 auto;padding:0}.sz-farben .sz-farbe:not(.sz-jetzt){display:none}.sz-farben .sz-jetzt{width:40px}.sz-rand{display:none}.sz-mass:not(.an){display:none!important}
   .sz-hilfeliste dl{grid-template-columns:1fr;gap:0}.sz-hilfeliste dd{margin-bottom:8px}
 }
 @media(prefers-reduced-motion:reduce){.sz-tisch,.sz-meldung{animation:none}}
