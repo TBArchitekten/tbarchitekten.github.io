@@ -32,7 +32,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Quedó pendiente o sin probar: Ziehen auf einem echten iPad; ein geordnetes LV in einem fremden AVA-Programm.
 - Riesgos o decisiones que necesitan a Gari: ninguno.
 - Nachtrag: #422 ist seit dem 23.12., 10:21 in main und veröffentlicht. Die Migration `20261223110000_office_besprechung_kickoff` ist seit 10:22 angewendet, `office-besprechung-ai` ausgeliefert (antwortet ohne Anmeldung mit 401). Im Entwurf eines Bauzeitenplans hing an der Entscheidung über die Sanitärobjekte nichts; sie ist jetzt mit der Prüfung der Montagepläne verknüpft, ohne dass sich ein Termin ändert (nur Daten).
-- PR: (siehe Merge)
+- PR: #423
 
 ---
 
