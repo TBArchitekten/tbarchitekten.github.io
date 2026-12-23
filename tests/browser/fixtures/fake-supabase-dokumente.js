@@ -158,6 +158,7 @@
   const ok=(body,result)=>({data:{version:'office-dokumente-ai-v1',authority:'none',model:'test-modell',aufgabe:body.aufgabe||body.action,quelle:body.quelle||'',result},error:null});
   async function invoke(name,{body}={}){
     window.__fake.anfragen.push({name,body:kopie(body||{})});
+    if(window.__fake.fn?.[name])return window.__fake.fn[name](body);
     if(name!=='office-dokumente-ai')return {data:null,error:{message:'keine Funktion im Test'}};
     if(window.__fake.ki)return window.__fake.ki(body);
     // Seit 07.12.2026 mit dem Gespräch des Assistenten der Liste (Fassung 4).

@@ -97,7 +97,9 @@ test('Projektstartvermerk: anlegen mit den Daten des Projekts, eintragen, ankreu
   const pid=await page.evaluate(()=>window.__fake.PID);
   await page.goto(adresse('projektdokumente.html?projekt='+pid+'&liste=projektstartvermerk'));
   await page.locator('h1',{hasText:'Projektstartvermerk LPH 3'}).waitFor();
-  assert.match(await page.locator('.pd-anlegen').innerText(),/Schon eingesetzt: Projekt und Nummer, Projektleitung, Termin M00 aus dem Terminplan, Fachplaner aus dem Fachplanerbedarf/);
+  assert.match(await page.locator('.pd-anlegen').innerText(),/Schon eingesetzt: Projekt und Nummer, Projektleitung, Termin M00 aus dem Terminplan, Fachplaner aus dem Fachplanerbedarf, Antworten vom Projektbeginn/);
+  // Was beim Projektbeginn beantwortet wurde (23.12.2026); Angenommenes kommt nicht in den Vermerk.
+  await page.evaluate(pid=>{window.__fake.db.office_projekt_angaben=[{project_id:pid,schluessel:'auftraggeber',wert:{name:'Familie Muster',art:'privat'},stand:'angegeben'},{project_id:pid,schluessel:'kostenvorgabe',wert:{betrag:1200000,basis:'brutto',umfang:'300_400'},stand:'belegt'},{project_id:pid,schluessel:'baurecht',wert:{art:'34'},stand:'angenommen'}];window.__fake.sichern()},pid);
   await page.locator('[data-act="tx-anlegen"]').click();
   await page.locator('.tx-papier').waitFor();
   const alle=await zeilenVon(page,'projektstartvermerk');
@@ -105,6 +107,7 @@ test('Projektstartvermerk: anlegen mit den Daten des Projekts, eintragen, ankreu
   const kopf=alle.find(z=>z.daten.block==='kopf').daten;
   assert.deepEqual([kopf.projekt,kopf.projektnummer,kopf.verfasser,kopf.datum],['Testhaus','T-01','Test Leitung',heute()]);
   assert.equal(alle.find(z=>z.daten.block==='m00').daten.datum_ort,'01.12.2026');
+  const grund=c=>alle.find(z=>z.daten.block==='grundlagen'&&z.daten.code===c).daten;assert.deepEqual([kopf.auftraggeber,grund('1.2').stand,grund('1.7').stand,alle.find(z=>z.daten.code==='P-AGT').daten.festlegung],['Familie Muster','Kostenvorgabe 1.200.000 € brutto, nur Bauwerk (KG 300 und 400)',undefined,'privat']);
   const twp=alle.find(z=>z.daten.block==='fachplaner'&&z.daten.kuerzel==='TWP').daten;
   assert.deepEqual([twp.buero,twp.beauftragt,twp.lph],['Statik Test GmbH, Frau Muster','ja','1–4']);
   assert.equal(alle.find(z=>z.daten.block==='rollen'&&z.daten.thema==='Projektleitung').daten.person,'Test Leitung');
@@ -172,6 +175,20 @@ test('Projektstartvermerk: anlegen mit den Daten des Projekts, eintragen, ankreu
   assert.ok(docx['word/footer1.xml'].includes('T-01 · Testhaus · Projektstartvermerk · Stand '+deutsch(heute())));
   // Druckfassung (PDF) aus denselben Blöcken.
   assert.match(await page.locator('.pd-druck').innerHTML(),/E-Mail des Auftraggebers vom 20\.11\.2026/);
+  assert.deepEqual(fehler,[]);
+});
+
+test('Projektstartvermerk: aus den Unterlagen füllen, mit Fundstelle; was schon dasteht, bleibt, bis jemand es anhakt',async()=>{
+  const {page,fehler}=await oeffne();const pid=await page.evaluate(()=>window.__fake.PID),z=async(b,f)=>(await zeile(page,'projektstartvermerk',b,f)).daten,holen=()=>page.locator('[data-act="tx-unterlagen"]').click();
+  await page.goto(adresse('projektdokumente.html?projekt='+pid+'&liste=projektstartvermerk'));await page.locator('[data-act="tx-unterlagen"]').waitFor();
+  await page.evaluate(()=>{window.__fake.fn={'office-besprechung-ai':body=>window.__antwort||{data:{result:{dateien:3,vermerk:[{feld:'1.1',wert:'E-Mail vom 02.12.2026',ja:'ja',lph:'',datei:'Freigabe.pdf',seite:1},{feld:'1.5',wert:'Geotechnischer Bericht vom 12.10.2026',ja:'ja',lph:'',datei:'Baugrund.pdf',seite:2},{feld:'fp:HLS',wert:'Technik Beispiel',ja:'ja',lph:'3–5',datei:'Vertrag HLS.pdf',seite:4},{feld:'besondere',wert:'Fortschreiben von Raumbüchern',ja:'ja',lph:'',datei:'Architektenvertrag.pdf',seite:3},{feld:'weitere',wert:'Möblierungsplanung',ja:'ja',lph:'',datei:'Architektenvertrag.pdf',seite:3}]}},error:null}}});
+  await holen();const d=page.locator('#pdDialog');await d.locator('h2',{hasText:'Aus den Unterlagen'}).waitFor();await foto(page,'texte-1b-unterlagen');
+  assert.deepEqual(await d.locator('label').evaluateAll(l=>l.map(x=>[x.innerText.replace(/\s*\n\s*/g,' | ').trim(),x.querySelector('input').checked])),[['Freigabe der Vorplanung: E-Mail vom 02.12.2026 | «Freigabe.pdf», S. 1 · Dort steht: E-Mail des Auftraggebers vom 20.11.2026',false],['Baugrund: Geotechnischer Bericht vom 12.10.2026 | «Baugrund.pdf», S. 2',true],['Besondere Leistung: Fortschreiben von Raumbüchern | «Architektenvertrag.pdf», S. 3',true],['Weitere Leistung: Möblierungsplanung | «Architektenvertrag.pdf», S. 3',true],['HLS: Technik Beispiel, beauftragt, LPH 3–5 | «Vertrag HLS.pdf», S. 4',true]]);
+  await d.locator('label',{hasText:'HLS'}).locator('input').uncheck();await d.locator('button[type=submit]').click();await page.locator('[role=status]',{hasText:/eingetragen\./}).first().waitFor();await warteAuf(page,()=>window.__fake.db.office_projektdokument_zeilen.some(z=>z.daten.thema==='Möblierungsplanung'));
+  const b=await z('grundlagen',x=>x.code==='1.5');assert.deepEqual([b.stand,b.bestaetigt],['Geotechnischer Bericht vom 12.10.2026 («Baugrund.pdf», S. 2)','ja']);assert.equal((await z('grundlagen',x=>x.code==='1.1')).stand,'E-Mail des Auftraggebers vom 20.11.2026');assert.ok(!(await z('fachplaner',x=>x.kuerzel==='HLS')).buero);
+  assert.equal((await z('besondere',x=>/Raumbüchern/.test(x.thema))).vereinbart,'ja');assert.deepEqual(await z('weitere',x=>x.thema==='Möblierungsplanung'),{block:'weitere',thema:'Möblierungsplanung',vereinbart:'ja'});
+  // Ohne gelesene Unterlage, und wenn die KI nicht antwortet, steht da, woran es liegt.
+  await page.evaluate(()=>{window.__antwort={data:{result:{dateien:0,vermerk:[]}},error:null}});await holen();await page.getByText('noch keine Unterlage gelesen').waitFor();await page.evaluate(()=>{window.__antwort={data:null,error:{context:{json:async()=>({error:'ai_timeout_or_network'})}}}});await holen();await page.getByText('nicht rechtzeitig geantwortet').waitFor();
   assert.deepEqual(fehler,[]);
 });
 

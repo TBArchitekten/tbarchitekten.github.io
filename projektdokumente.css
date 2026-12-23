@@ -209,6 +209,7 @@ td .pd-r{position:absolute;top:4px;right:4px;margin:0}
    Vorlage; ein Klick trägt ein, grau sind die Hinweise der Vorlage. Schmale Spalten (Nr, Kästchen, ja / nein) so breit
    wie ihr Inhalt, die Textspalten teilen sich den Rest. Mit offenen Details nur das Papier, ohne Seitenleiste. */
 .tx-papier{padding:36px 40px 48px}
+.tx-funde h3{margin:10px 0 0;font-size:13px;font-weight:600;color:var(--pd-meta)}.tx-funde h3:first-child{margin-top:0}.tx-funde small{display:block;font-size:12px;color:var(--pd-meta);margin-top:2px}
 .tx-wrap.mit-detail .tx-vorlage{grid-template-columns:minmax(0,1fr)}
 .tx-wrap.mit-detail .tx-vorlage>.pd-seite{display:none}
 .tx-papier .dv-tabelle{table-layout:auto}

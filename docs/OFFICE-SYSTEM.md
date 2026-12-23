@@ -114,7 +114,7 @@ Alle drei schreiben in einem Zug in die Register: Listen, Terminplan, Prüfpunkt
 **Listen** (Reiter «Listen»), nach den Bürovorlagen:
 - Klärungsliste, Entscheidungsliste, Fachplanerbedarf, Schnittstellen, Fragenliste;
 - Eingang, Planliste, Dokumente, Ausgaben, Verteiler, Austausch, Ablage;
-- die Texte Projektstartvermerk und Kick-off.
+- die Texte Projektstartvermerk und Kick-off. Der Vermerk füllt sich aus dem Projektbeginn, dem Projektauftakt und den Unterlagen.
 
 Was die Listen weitergeben:
 - Aus einer Zeile wird eine Aufgabe im Planner.

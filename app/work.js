@@ -1334,6 +1334,7 @@ function onToolOeffnen(e){
  if(!$$('#workToolHost [data-work-tool-pane] iframe').some(f=>f.contentWindow===e.source))return;
  const id=typeof e.data.id==='string'&&/^[0-9a-f-]{36}$/i.test(e.data.id)?e.data.id:null;
  // Der Austausch öffnet bei der Ausgabe, die in der Liste «Ausgaben» diese Zeile hat, oder mit einem neuen Gespräch.
+ if(e.data.kind==='listen'){if(project?.id)openListe(String(project.id),e.data.liste);return}
  if(e.data.kind==='austausch'){oeffneAustausch(e.data.gespraech==='neu'?{gespraech:'neu'}:id?{zeile:id}:null);return}
  void openToolTab(e.data.kind,id);
 }

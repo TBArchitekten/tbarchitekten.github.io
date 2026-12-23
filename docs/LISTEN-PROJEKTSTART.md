@@ -40,7 +40,9 @@ Edgar: das Kürzel nicht von Hand, die Daten der Ausgaben aus den Abgaben des Te
 
 ## Eine Liste anlegen: aus der Bürovorlage oder leer
 
-Klärungsliste, Entscheidungsliste und die anderen Listen legt man im Reiter «Listen» an: mit den Zeilen der Bürovorlage oder leer («Leer anlegen»). Danach gehört sie dem Projekt: spätere Änderungen an der Vorlage ändern sie nicht. Texte werden mit den Daten des Projekts angelegt (Projekt, Projektleitung, Termine M00 und M02 aus dem Terminplan, Fachplaner aus dem Fachplanerbedarf).
+Klärungsliste, Entscheidungsliste und die anderen Listen legt man im Reiter «Listen» an: mit den Zeilen der Bürovorlage oder leer («Leer anlegen»). Danach gehört sie dem Projekt: spätere Änderungen an der Vorlage ändern sie nicht. Texte werden mit den Daten des Projekts angelegt (Projekt, Projektleitung, Termine M00 und M02 aus dem Terminplan, Fachplaner aus dem Fachplanerbedarf); der Projektstartvermerk auch mit den Antworten vom Projektbeginn.
+
+**Der Projektstartvermerk füllt sich auf drei Wegen:** beim Anlegen aus dem Projektbeginn, beim Festhalten des Projektauftakts (`docs/AUSTAUSCH.md`) und mit «Vorschläge holen» aus den Unterlagen im Desktop (Vertrag, Vorentwurf, Kostenschätzung, Gutachten), jede Angabe mit Datei und Seite. Eingetragen wird, was angehakt ist; was schon dasteht, bleibt. Honorare kommen nicht hinein, und Dateien oder Ordner mit «privat», «persönlich» oder «vertraulich» im Namen liest dabei niemand.
 
 ## Bearbeiten
 
