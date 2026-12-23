@@ -70,6 +70,7 @@ Lesen, Schreiben und Verteilen dauern einen Moment. Sie müssen nicht dabeibleib
 - **Ein Diktat**, das nicht ankommt, bleibt hier: «Noch einmal schicken». Gespeichert wird die Aufnahme nirgends; nach dem Neuladen ist sie weg.
 - **Zu zweit am selben Entwurf:** Was die andere Person inzwischen geändert hat, kommt dazu und wird nicht überschrieben. Die Seite sagt es. Ausgegeben und eingetragen wird erst, wenn Sie den neuen Stand gesehen haben.
 - **Ordner:** Jede Lieferung und jede Ausgabe hat ihren eigenen, auch wenn zwei am selben Tag kommen. Dann heißt der zweite «… (2)».
+- **Im Desktop gelöscht:** Fehlt eine Datei des Entwurfs, steht sie unter «Nicht aufgenommen», bevor etwas hinausgeht oder eingetragen wird. Noch einmal hineinziehen, oder ohne sie weiter. Was ausgegeben oder eingetragen ist, lässt sich im Desktop nicht löschen.
 - **Nicht im Projektteam?** Dateien sieht und legt nur das Team ab, auch bei der Büroleitung. Bevor es darauf ankommt, fragt das Office und nimmt Sie mit einem Klick auf.
 
 ## Eine Ausgabe vorbereiten

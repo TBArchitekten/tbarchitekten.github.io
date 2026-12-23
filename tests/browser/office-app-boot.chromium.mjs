@@ -293,8 +293,8 @@ test('Work: Was spät antwortet, malt nichts ins andere Projekt; was hochlädt, 
       await page.evaluate(([A,v])=>window.MINDS_WORK.open(A,v),[A,v]);await page.waitForTimeout(600);await page.evaluate(([B,v])=>window.MINDS_WORK.open(B,v),[B,v]);await page.locator('#workBody',{hasText:wort+' B'}).waitFor();
       await page.waitForTimeout(1800);const text=await page.locator('#workBody').innerText();assert.ok(text.includes(wort+' B')&&!text.includes(wort+' A'),v+': '+text.replace(/\n+/g,' | ').slice(0,300));
     }
-    await page.evaluate(()=>{window.__fakeWarte=x=>x==='storage'?500:0});await page.evaluate(B=>window.MINDS_WORK.open(B,'desktop'),B);await page.locator('[data-work-folder="fB"]').waitFor();
-    await page.locator('#workFileInput').setInputFiles(['1','2','3'].map(n=>({name:'Plan '+n+'.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4')})));await page.waitForTimeout(700);
+    await page.evaluate(()=>{window.__fakeWarte=x=>x==='storage'?1500:0});await page.evaluate(B=>window.MINDS_WORK.open(B,'desktop'),B);await page.locator('[data-work-folder="fB"]').waitFor();
+    await page.locator('#workFileInput').setInputFiles(['1','2','3'].map(n=>({name:'Plan '+n+'.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4')})));await page.waitForTimeout(500);
     await page.evaluate(A=>window.MINDS_WORK.open(A,'desktop'),A);await page.locator('#workStatus',{hasText:'3 Dateien auf dem Desktop gespeichert: Haus B.'}).waitFor();
     assert.deepEqual(await page.evaluate(()=>window.__writes.filter(w=>w.table==='minds_work_files').map(w=>[w.value.name,w.value.project_id,w.value.folder_id])),['1','2','3'].map(n=>['Plan '+n+'.pdf',B,null]));
     assert.deepEqual(errors,[]);
