@@ -31,7 +31,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Quedó pendiente o sin probar: ein echter Zugang der Fachplanung mit echten Dateien; eingeschaltet ist in keinem Projekt etwas.
 - Riesgos o decisiones que necesitan a Gari: ninguno; der Schalter steht unter «Seite bearbeiten».
 - Nachtrag: #422 und #423 sind seit dem 23.12., 10:21 und 10:42 in main und veröffentlicht. Die Migration `20261223113000_office_leitfaden_warum` ist seit 10:43 angewendet, der Leitfaden bleibt aus. Neun Funktionen des Motors sind ausgeliefert (antworten ohne Anmeldung mit 401). Was der Assistent sich über eine Person merkt, ist seitdem für alle aus, bis sie es selbst einschaltet; für Edgar Martínez ist es wie bisher an.
-- PR: (siehe Merge)
+- PR: #424
 
 ---
 
