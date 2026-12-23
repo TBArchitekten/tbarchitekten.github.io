@@ -1,6 +1,6 @@
 # Mustermappe
 
-Stand: 20.12.2026. Im Projekt der Reiter «Mustermappe» in Work, auch unter Werkzeuge › Mustermappe.
+Im Projekt der Reiter «Mustermappe» in Work, auch unter Werkzeuge › Mustermappe.
 
 ## Wozu
 

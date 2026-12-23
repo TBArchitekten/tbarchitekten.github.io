@@ -36,7 +36,7 @@ test('Anleitung: Kapitel, Sprungmarken und Abbildungen hängen zusammen',()=>{
   assert.deepEqual([...html.matchAll(/<figcaption>Abbildung (\d+)\./g)].map(m=>Number(m[1])),[1,2,3,4,5,6,7,8,9,10,11,12]);
   assert.equal((html.match(/<figure class="abb/g)||[]).length,12);
   assert.equal((html.match(/<svg /g)||[]).length,12);
-  assert.match(text,/Die Abbildungen sind Schemata mit Beispieldaten: Abbildung 6 zeigt die Vorlage LPH 5 v0\.4/);
+  assert.match(text,/Die Abbildungen sind Schemata mit Beispieldaten\./);
   assert.ok(!/<img\b|data:image|<image\b/.test(html),'keine Bilder oder Bildschirmfotos');
   // Öffentliches Repository: keine Projekte des Büros und kein Name eines persönlichen Assistenten; die Beispiele sind erfunden.
   assert.ok(!/Bernried|Schwarz|Samantha|Nagy|Nataliia/.test(html),'Projekt, Person oder Assistent genannt');
@@ -134,7 +134,7 @@ test('Anleitung: Stil für Legende, Meilensteine, Fragen und Begriffe, auch am i
   assert.match(mobil,/\.a-tab-ms td:nth-child\(5\)::before\{content:"Woche "\}/);
   assert.doesNotMatch(mobil,/#[0-9a-f]{3,6}\b|rgba?\(/i);
   assert.match(css,/@media print\{[\s\S]*\.a-fragen summary::after\{content:none\}/);
-  for(const f of ['terminplan-hilfe.html','kostenberechnung-hilfe.html'])assert.match(read(f),/href="\.\/anleitung\.css\?v=office10"/);
+  for(const f of ['terminplan-hilfe.html','kostenberechnung-hilfe.html'])assert.match(read(f),/href="\.\/anleitung\.css\?v=office11"/);
 });
 
 // Teil V · Bauzeitenplan (08.12.2026, Gari: «agrega también un Anleitung como el de Terminplan LPH5»): Zahlen, Meilensteine

@@ -205,5 +205,5 @@ test('Seite und Anleitung: der Datenpool lässt das eigene Projekt weg und sagt 
   }
   assert.match(hilfe,/Dasselbe Projekt zählt nicht mit, auch nicht mit einem Stand im Kostenarchiv/);
   assert.match(hilfe,/zählt jede unveränderte Position einmal, in der Fassung des Archivs/);
-  assert.match(hilfe,/Anleitungsstand: 30\.11\.2026\./);
+  assert.doesNotMatch(hilfe,/Anleitungsstand/,'das Handbuch zeigt immer die heutige Fassung');
 });

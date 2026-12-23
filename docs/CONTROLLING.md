@@ -1,10 +1,10 @@
 # Controlling
 
-Stand: 22.12.2026. Werkzeuge › Controlling und im Projekt der Reiter «Controlling» in Work.
+Werkzeuge › Controlling und im Projekt der Reiter «Controlling» in Work.
 
 ## Wozu
 
-Das Controlling zeigt je Projekt, wie das Honorar zur Arbeit steht: was laut Vertrag vereinbart ist, was davon erarbeitet und bezahlt ist und ob die Stunden zur Kalkulation passen. Die Begriffe sind dieselben wie in der Projektübersicht von untermStrich.
+Das Controlling zeigt je Projekt, wie das Honorar zur Arbeit steht: was laut Vertrag vereinbart ist, was davon erarbeitet und bezahlt ist und ob die Stunden zur Kalkulation passen. Die Begriffe entsprechen der Projektübersicht in untermStrich.
 
 ## Was man sieht
 

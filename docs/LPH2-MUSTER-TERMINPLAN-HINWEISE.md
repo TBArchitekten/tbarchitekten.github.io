@@ -1,10 +1,10 @@
-# Muster-Terminplan LPH 1 und 2 · Hinweise
+# Muster-Terminplan LPH 1 und 2
 
-Stand: 22.12.2026 · v0.1, Entwurf. Erzeugt aus `scripts/lph2/muster.mjs`, nie von Hand.
+Was der Plan enthält, wie er sich auf einen zugesagten Tag rechnet und was beim Anpassen an ein Projekt zu bedenken ist.
 
 ## Wozu
 
-- Grundlagenermittlung (LPH 1) und Vorplanung (LPH 2) sind im Büro ein Auftrag. Der Plan führt beide zusammen, unter der Phase «LPH2»; im Office heißt er «LPH 1 und 2».
+- Grundlagenermittlung (LPH 1) und Vorplanung (LPH 2) sind im Büro ein Auftrag. Der Plan führt beide zusammen.
 - Er ist zuerst ein Arbeitsmittel des Büros: Er sagt, was jede Woche geschehen muss, damit die Schlusspräsentation zum zugesagten Tag steht. Der Auftraggeber braucht daraus zwei Termine (Zwischen- und Schlusspräsentation) und die Fristen für seine Entscheidungen.
 
 ## Aufbau
@@ -27,14 +27,10 @@ Stand: 22.12.2026 · v0.1, Entwurf. Erzeugt aus `scripts/lph2/muster.mjs`, nie v
 - Bleibt Zeit übrig, liegt sie als Puffer vor der Schlusspräsentation.
 - Ohne zugesagten Tag gelten die acht Wochen des Musters.
 
-## Annahmen
+## Annahmen im Muster
 
 - Die Vermessung dauert im Muster 15 Arbeitstage. Bis dahin arbeitet das Konzept mit Kataster und Höhenmodell; der Lageplan wartet auf sie.
 - Der Auftraggeber wählt die Richtung in fünf Arbeitstagen. Der Vorentwurf beginnt zwei Tage nach der Zwischenpräsentation mit dem, was in jeder Variante gilt.
 - Kosten, Bilder, Beschreibung und Terminrahmen entstehen aus demselben Planstand (M05).
 - Eine öffentliche Vergabe der Fachplanung ist ein Sonderfall und nicht Teil des Musters. Braucht ein Projekt sie, trägt die Projektleitung ihre Schritte als eigene Vorgänge ein.
 - Das Arbeitsmodell steht nur im Plan, wenn es vereinbart ist.
-
-## Technik
-
-- `scripts/lph2/muster.mjs` schreibt den Eintrag in `supabase/seed/terminplan-templates.json` und auf Wunsch die Migration. Die Rechnung mit Spannen und zugesagtem Datum steht in `office-core.js` (`cloneStateForProject`, Felder `minAT`, `maxAT`, `zielMeilensteinId`, `zieltermin`).

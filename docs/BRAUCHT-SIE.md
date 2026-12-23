@@ -1,6 +1,6 @@
 # Braucht Sie · drei Fragen statt vieler Listen
 
-Seit 22.12.2026. Work → Projekt → **Panorama**, ganz oben. Das Office vergleicht, was geplant ist, was notiert ist und was geschah, und stellt je Projekt höchstens drei Fragen auf einmal: die, die am meisten wiegen. «N weitere ansehen» zeigt den Rest.
+Work → Projekt → **Panorama**, ganz oben. Das Office vergleicht, was geplant ist, was notiert ist und was geschah, und stellt je Projekt höchstens drei Fragen auf einmal: die, die am meisten wiegen. «N weitere ansehen» zeigt den Rest.
 
 ## Woher die Fragen kommen
 
@@ -28,15 +28,10 @@ Nennt eine Unterlage eine Dauer, die deutlich von der Annahme des Musters abweic
 
 Bereitet jemand im Team eine Ausgabe vor oder schreibt ein Gespräch auf, in dem etwas entschieden ist, legt er es der Projektleitung vor. Es steht dann hier, mit «Ansehen und ausgeben» oder «Ansehen und festhalten» (`docs/AUSTAUSCH.md`).
 
-## Was die Bauherrschaft fragt oder antwortet (seit 23.12.2026)
+## Was die Bauherrschaft fragt oder antwortet
 
 Fragt die Bauherrschaft in Pages etwas, steht es hier mit «Antworten»: Der Knopf öffnet Pages, denn nur was dort steht, liest sie. Antwortet sie auf eine Frage des Büros, führt «In der Klärungsliste öffnen» zur Klärung, «Gelesen» legt die Karte ab (`docs/PAGES.md`).
 
 ## Mitteilung
 
 Was nicht warten kann, geht als Mitteilung an die Projektleitung, zu ihren Zeiten; hat das Projekt noch keine, an die Büroleitung. Auf dem Schreibtisch steht unter «Braucht Sie» je geleitetem Projekt die wichtigste Frage.
-
-## Technik
-
-- `projekt-check-kern.js`: feste Regeln, ohne KI, dieselbe Datei im Browser und nachts. `app/braucht-sie.js`: Karten und Antworten. `supabase/functions/office-projekt-check` mit `_office/projekt-check.mjs`: speichern, Antworten suchen, Dauern vergleichen (Zeitplan in der Datenbank, mit eigenem Geheimnis; `{probe:true}` schreibt nichts). Ein Merker je Projekt (`lauf:projekt-check` in `office_projekt_fragen`) hält fest, bis wann gelesen ist und woran ein Lauf scheiterte; ein gescheiterter wartet eine Stunde.
-- Daten: `office_projekt_fragen` (je Projekt und Schlüssel eine), `office_projekt_angaben`, `office_muster_erkenntnisse`, Chat-Hinweise in `office_abgleich_hinweise`.

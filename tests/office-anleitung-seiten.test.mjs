@@ -47,6 +47,8 @@ const KEINE_ANLEITUNG=new Map([
   ['docs/ESTADO-HISTORIAL.md','Stand für die Entwicklung bis 07.12.2026'],
   ['docs/ROMY-WINDOW-PARITY-ACCEPTANCE.md','Abnahme des Motors'],
   ['docs/TERMINPLAN-PLANNER-INTEGRATION-v0.1.md','Studie, so nicht gebaut'],
+  ['docs/OFFICE-CONNECTOR.md','Zugang eines Assistenten außerhalb des Office, nicht Teil des Handbuchs'],
+  ['docs/OFFICE-MUSTER-CONNECTOR.md','Zugang zu den Mustern von außen, nicht Teil des Handbuchs'],
   ...['0.1','0.2','0.3','0.4','0.5','0.6','0.7'].map(v=>['docs/TERMINPLAN-ASSISTENT-v'+v+'.md','ersetzt durch v0.8'])
 ]);
 
@@ -68,7 +70,8 @@ test('anleitungen.json: jede Anleitung des Repos steht darin, ist lesbar und bes
     assert.ok(pfade.has(p)||KEINE_ANLEITUNG.has(p),p+' fehlt in anleitungen.json (oder gehört mit Grund in KEINE_ANLEITUNG)');
     assert.ok(!(pfade.has(p)&&KEINE_ANLEITUNG.has(p)),p+' steht in beiden');
   }
-  for(const s of OFFICE_ANLEITUNGEN)assert.equal(liste.find(x=>x.id===s.id)?.pfad,s.pfad,'Rückfall-Liste des Motors: '+s.id);
+  // Die Rückfall-Liste des Motors nennt noch die beiden Zugänge von außen; sie gilt nur, wenn sich anleitungen.json nicht lesen lässt.
+  for(const s of OFFICE_ANLEITUNGEN)if(!KEINE_ANLEITUNG.has(s.pfad))assert.equal(liste.find(x=>x.id===s.id)?.pfad,s.pfad,'Rückfall-Liste des Motors: '+s.id);
 });
 
 test('die neuen Anleitungen antworten: wie das Office zusammenhängt, was der Assistent nicht liest, Codes der LPH 5, Pages',()=>{
@@ -79,7 +82,7 @@ test('die neuen Anleitungen antworten: wie das Office zusammenhängt, was der As
   // Seit dem 20.12.2026 liest er die Werkzeuge eines Projekts (read_project_werkzeug).
   assert.ok(such('Liest der Assistent die Vorgänge des Terminplans und die Kostenberechnung?').some(x=>x.titel==='Was der Assistent liest'));
   assert.ok(such('Was läuft im Office ohne Zutun, nachts?').some(x=>x.titel==='Was ohne Zutun läuft'));
-  assert.ok(such('Was kann das Office noch nicht?').some(x=>x.titel==='Was das Office noch nicht kann'));
+  assert.ok(such('Was kann das Office nicht?').some(x=>x.titel==='Was das Office nicht abdeckt'));
   const l5=such('Hilf mir mit L5.GRL.1-02',2);
   assert.deepEqual(l5.map(x=>x.titel),['L5.GRL.1-02','L5.GRL.1']);
   assert.equal(l5[0].link,'https://tbarchitekten.github.io/planner-lph5-hilfe.html#L5.GRL.1-02');

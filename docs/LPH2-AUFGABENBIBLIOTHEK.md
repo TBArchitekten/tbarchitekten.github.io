@@ -1,21 +1,11 @@
-# Aufgabenbibliothek LPH 1 und 2 (Muster-Planner) · Hinweise
-
-Stand: 22.12.2026 · v0.1, Entwurf zur gemeinsamen Prüfung. Erzeugt aus `scripts/lph2/bibliothek.mjs` nach `app/data/muster-planner-lph2-v0.1.json`, nie von Hand:
-
-```
-node scripts/lph2/muster.mjs
-node scripts/lph2/bibliothek.mjs
-node scripts/lph2/anleitung.mjs
-```
-
-Der dritte Befehl baut die Anleitung `planner-lph2-hilfe.html` und `shared/codes-lph2.js`. Der gemeinsame Kern (Prüfen, Bauen) steht in `scripts/bibliothek-kern.mjs`; die Bibliothek LPH 5 nutzt ihn auch.
+# Aufgabenbibliothek LPH 1 und 2
 
 ## Wozu
 
 - Was das Büro vom Auftrag bis zur freigegebenen Vorplanung tut: 4 Abgaben, 31 Karten, 169 Prüfpunkte.
 - Der Umfang folgt den Grundleistungen der HOAI (Anlage 10, LPH 1 a bis e, LPH 2 a bis i) und dem, was das Büro in seinen Verträgen für diese Phasen zusagt.
 - Karten sind über die Vorgangs-ID mit dem Terminplan verknüpft. Was Auftraggeber, Vermesser und Behörde tun, ist Wartezeit.
-- In ein Projekt kommen die Karten im Planner über «Aus der Bibliothek …» oder beim Projektbeginn.
+- In ein Projekt kommen die Karten im Planner über «Aus der Bibliothek …» oder beim Projektbeginn. Was in welcher Woche ansteht und jede Karte im Einzelnen erklärt `planner-lph2-hilfe.html`.
 
 ## Aufbau
 
@@ -33,6 +23,5 @@ Der dritte Befehl baut die Anleitung `planner-lph2-hilfe.html` und `shared/codes
 
 ## Grenzen
 
-- Ein Entwurf: noch nicht mit einem echten Projekt durchlaufen.
 - Bestand ist nicht ausgearbeitet; eine Bestandsaufnahme ist eine Besondere Leistung.
 - Prüfpunkte sind Arbeitshilfen des Büros, keine Rechtsberatung.

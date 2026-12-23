@@ -1,0 +1,10 @@
+# So arbeitet das Office: Technik
+
+Für die, die das Office bauen. Die Anleitung für das Team ist `docs/OFFICE-SYSTEM.md`.
+
+Betrieb. Zeiten in Winterzeit.
+
+- **Mitteilungen**, jede Minute. **Aufräumen**, täglich 4:17 bis 4:29: Fehlerprotokoll nach 30 Tagen; Projekt-Ereignisse bleiben, nach 180 Tagen ohne die Person. Wissenspflege höchstens 400.000 Tokens in 24 Stunden für alle Projekte.
+- **Geplante Aufgaben in Claude:** montags 7:21 Projektübersicht der Woche; Baupreisindex am 12. Januar, April, Juli und Oktober; Office-Prüfung Mo, Mi, Fr 6:23; Codeprüfung Di und Fr 4:47; Radar montags 6:52; Quellen-Wächter am 3. jedes Monats.
+- Bauablauf-Ansicht: `bauablauf.html`. Der Assistent läuft mit dem Motor aus Window.
+- **Anleitungen:** Reihenfolge, Namen und Ids stehen in `anleitungen.json`; die Technik zu jeder Anleitung in `docs/technik/` unter demselben Namen. Handbuch und Assistent lesen sie nicht.

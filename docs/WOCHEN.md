@@ -1,6 +1,6 @@
 # Das Büro nach Wochen
 
-Seit 22.12.2026. Werkzeuge → **Das Büro nach Wochen**. Alle aktiven Projekte stehen untereinander, die Kalenderwochen nebeneinander. Gezählt wird aus den Terminplänen; hier trägt niemand etwas ein.
+Werkzeuge → **Das Büro nach Wochen**. Alle aktiven Projekte stehen untereinander, die Kalenderwochen nebeneinander. Gezählt wird aus den Terminplänen; hier trägt niemand etwas ein.
 
 ## Was die Tafel zeigt
 
@@ -23,9 +23,3 @@ Je Projekt, zuerst, was nicht warten kann. «Kann 3 Arbeitstage warten» heißt:
 ## Beim Anlegen eines Projekts
 
 Der Projektbeginn zeigt neben der Vorschau, was zur gleichen Zeit in anderen Projekten läuft und welche Abgaben in dieselbe Woche fallen.
-
-## Technik
-
-- `wochen.html` mit `wochen.js`, die Tafel in `wochen-bild.js` (auch im Projektbeginn), gerechnet in `wochen-kern.js` ohne DOM und Netz. Was eine Abgabe oder eine Entscheidung ist, sagt `projekt-check-kern.js`; den Puffer rechnet `terminplan-planning.js`.
-- Erledigte Vorgänge zählen nicht. Ein Bauzeitenplan im Entwurf zeigt seine Meilensteine, seine Vorgänge zählen erst nach der Freigabe.
-- Liest nur `office_projects` und `office_terminplan_instances`.

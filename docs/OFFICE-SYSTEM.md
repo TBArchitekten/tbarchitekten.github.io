@@ -1,12 +1,12 @@
 # So arbeitet das Office
 
-Stand 22.12.2026. Diese Anleitung beschreibt das TBA Office als Ganzes:
+Diese Anleitung beschreibt das Office als Ganzes:
 - welche Werkzeuge es gibt und wie sie sich Daten weitergeben;
 - was ohne Zutun läuft;
 - was die KI liest und schreibt;
-- was das Office noch nicht kann.
+- was das Office nicht abdeckt.
 
-Wie man ein Werkzeug bedient, steht in seiner eigenen Anleitung (Liste am Ende). Der Assistent liest diese Anleitung, bevor er etwas vorschlägt, das mehrere Werkzeuge berührt. Wird hier etwas nicht beschrieben, sagt er das offen, statt es zu vermuten.
+Wie man ein Werkzeug bedient, steht in seiner eigenen Anleitung im Handbuch. Der Assistent liest diese Anleitung, bevor er etwas vorschlägt, das mehrere Werkzeuge berührt. Wird hier etwas nicht beschrieben, sagt er das offen, statt es zu vermuten.
 
 ## Projekt, Team und Rollen
 
@@ -76,7 +76,7 @@ Alle drei schreiben in einem Zug in die Register: Listen, Terminplan, Prüfpunkt
 
 **Planner**
 - Aufgaben des Teams in Buckets.
-- «Wochen» zeigt dieselben Karten je Kalenderwoche: was fertig wird, was beginnt und zu welcher Abgabe die Woche führt, auf Wunsch nur die eigenen (seit 23.12.2026).
+- «Wochen» zeigt dieselben Karten je Kalenderwoche: was fertig wird, was beginnt und zu welcher Abgabe die Woche führt, auf Wunsch nur die eigenen.
 - «Aus der Bibliothek …» legt die Karten der LPH 1 und 2, 3 oder 5 in einem Schritt an, mit Terminen aus dem Terminplan; für LPH 6 und 7 je Vergabe fünf Karten, nur für die Vergaben, die dran sind. Karten aus der Bibliothek tragen
   - Prüfpunkte mit Code (z. B. L3.PSV.1-02, L5.GRL.1-02);
   - und eine Anleitung je Karte.
@@ -101,10 +101,10 @@ Alle drei schreiben in einem Zug in die Register: Listen, Terminplan, Prüfpunkt
 - Erst nach «Freigeben» stehen seine Meilensteine in den Fristen und in Pages.
 - Die Leiste gleicht ihn mit der aktuellen Kostenberechnung ab (neue oder entfallene Gewerke, andere BGF). Der Plan selbst ändert sich dabei nicht.
 
-**Bauablauf-Ansicht** (`bauablauf.html`)
+**Bauablauf-Ansicht**
 - Ansicht für die Bauherrschaft, auf A3 quer.
 - Zeigt Gesamtablauf, Bauablauf nach Monaten, je Entscheidung den Weg bis zum Einbau (Vergabe, Fertigung, Lieferung), Terminentwicklung und Mittelabfluss.
-- Liegt im Office; in Pages ist sie noch nicht.
+- Steht im Office, nicht in Pages.
 
 **Vergabeterminplan (LPH 6 und 7)**
 - Plant je Vergabeeinheit Entscheidung, LV, Kostenkontrolle, Versand, Angebotsfrist, Wertung, Vergabe und Auftrag, so spät wie möglich vor dem Bedarf laut Bauzeitenplan.
@@ -161,14 +161,14 @@ Im Projektwissen selbst stehen nur Beschlüsse der Projektleitung zur eigenen Pl
 
 **Kostenberechnung**
 - DIN 276 bis zur 3. Ebene, aus der Muster-Kostenberechnung.
-- Mengen aus Archicad; von jeder Menge geht es zurück bis zum Bauteil im Modell, und der nächste Import sagt, welche Bauteile neu, entfallen oder geändert sind (seit 23.12.2026).
-- Kennwerte mit Herkunft und Baupreisindex (Destatis-Reihe im Muster; Claude trägt neue Quartale vierteljährlich nach).
+- Mengen aus Archicad; von jeder Menge geht es zurück bis zum Bauteil im Modell, und der nächste Import sagt, welche Bauteile neu, entfallen oder geändert sind.
+- Kennwerte mit Herkunft und Baupreisindex (Reihe des Statistischen Bundesamts; neue Quartale kommen vierteljährlich dazu).
 - Gewerke nach dem Katalog des Büros.
 - Ein Assistent hilft beim Rechnen und schreibt nur, was man übernimmt.
-- Der Bericht geht als PDF oder als Excel mit Formeln hinaus. Er nennt die Art der Kostenermittlung (vom Kostenrahmen bis zur Kostenfeststellung) und auf Wunsch, worauf die Beträge beruhen, vom Angebot bis zur Annahme (seit 23.12.2026).
+- Der Bericht geht als PDF oder als Excel mit Formeln hinaus. Er nennt die Art der Kostenermittlung (vom Kostenrahmen bis zur Kostenfeststellung) und auf Wunsch, worauf die Beträge beruhen, vom Angebot bis zur Annahme.
 
 **Datenpool**
-- Alle Kostenberechnungen des Büros, das Kostenarchiv und die Angebote der Vergaben (seit 23.12.2026: je Position ein Preis, ohne Namen der Firmen).
+- Alle Kostenberechnungen des Büros, das Kostenarchiv und die Angebote der Vergaben (je Position ein Preis, ohne Namen der Firmen).
 - Liefert Kennwerte an Kostenberechnung, Produktbibliothek und Entscheidungsvorlagen.
 
 **Kostenvergleich**
@@ -182,7 +182,7 @@ Im Projektwissen selbst stehen nur Beschlüsse der Projektleitung zur eigenen Pl
 
 ### Kostenstände: festhalten, abgeben, vergleichen
 
-Seit 23.12.2026, in der Kostenberechnung unter «Bericht» und «Vergleich».
+In der Kostenberechnung unter «Bericht» und «Vergleich».
 
 - Ein festgehaltener Stand bleibt, wie er war, und lässt sich wieder öffnen, mit Bericht und Excel.
 - «Festhalten und abgeben …» trägt ein, wann und an wen er ging. Das Office verschickt dabei nichts. Vorher sagt der Dialog, wie viel der Summe Annahme ist und was noch offen ist.
@@ -190,7 +190,7 @@ Seit 23.12.2026, in der Kostenberechnung unter «Bericht» und «Vergleich».
 - Steigen die Kosten seit der letzten Abgabe um mehr als 5 % und mindestens 10.000 €, fragt «Braucht Sie» danach.
 - Eine Kostenberechnung mit einem abgegebenen Stand lässt sich archivieren, nicht löschen.
 
-In Pages stehen freigegebene Kostenstände: als PDF mit Summen oder, seit 21.12.2026, direkt aus der Kostenberechnung (ein festgehaltener Stand mit Summen je Kostengruppe der 1. Ebene); sieht ihn die Bauherrschaft, gilt er als abgegeben. Planstände kommen auf Knopfdruck in die Liste «Ausgaben»; Entscheidungen und Planstände schlägt das Office für den Verlauf vor.
+In Pages stehen freigegebene Kostenstände: als PDF mit Summen oder direkt aus der Kostenberechnung (ein festgehaltener Stand mit Summen je Kostengruppe der 1. Ebene); sieht ihn die Bauherrschaft, gilt er als abgegeben. Planstände kommen auf Knopfdruck in die Liste «Ausgaben»; Entscheidungen und Planstände schlägt das Office für den Verlauf vor.
 
 ## Vergabe und Leistungsverzeichnis
 
@@ -228,7 +228,7 @@ In Pages stehen freigegebene Kostenstände: als PDF mit Summen oder, seit 21.12.
 **Herstellerkatalog**
 - Firmen mit Kontakten in Projekten, verknüpft mit den Produkten.
 
-Neue Produkte und Firmen kann auch ein Assistent außerhalb des Office vorschlagen (Muster-Connector, Vorabzug). Sie kommen erst nach Bestätigung hinein, als Entwurf.
+Vorgeschlagene Produkte und Firmen kommen erst nach Bestätigung hinein, als Entwurf.
 
 ## Desktop und Lesefassung
 
@@ -236,14 +236,13 @@ Der **Desktop** hält Ordner und Dateien des Projekts. Hinein kommen Dateien:
 - beim Hochladen im Office und auf dem iPhone; am Rechner lassen sich ganze Ordner hineinziehen, mit ihren Unterordnern. Was schon da ist, kommt nicht noch einmal;
 - aus den Nachrichten (Ordner «Aus dem Chat»);
 - vom Assistenten, wenn man bestätigt;
-- aus Outlook auf dem iPhone über die Window-App (nur Edgar);
 - aus Pages (Ordner «Pages» mit Unterordnern).
 
 Löschen kann eine Datei, wer sie hochgeladen hat. Was Pages zeigt und was im Austausch ausgegeben oder eingegangen ist, bleibt.
 
 ### Ordner für alle Projekte
 
-Seit 23.12.2026 zeigt jeder Desktop vor seinen eigenen Ordnern die des ganzen Büros: grau, mit dem Zusatz «für alle Projekte». Was darin liegt, gibt es nur einmal, und jede Person im Büro sieht es, auch wer nicht im Projektteam ist.
+Jeder Desktop zeigt vor seinen eigenen Ordnern die des ganzen Büros: grau, mit dem Zusatz «für alle Projekte». Was darin liegt, gibt es nur einmal, und jede Person im Büro sieht es, auch wer nicht im Projektteam ist.
 - **«Anleitungen»** ist immer da: alle Anleitungen des Office in der heutigen Fassung, mit Suche. Darunter steht, was das Büro selbst dazulegt (PDF, Word); einfach hineinziehen.
 - **Weitere anlegen:** «＋ Ordner» → «Alle Projekte», zum Beispiel für Vorlagen. Umbenennen und, wenn er leer ist, löschen lässt er sich wie jeder andere.
 - Nichts hineinlegen, was nur ein Projekt angeht. Der Assistent liest diese Dateien nicht; er liest Projektdateien und die Anleitungen.
@@ -259,7 +258,6 @@ Auf jeder Datei im Desktop steht, ob sie gelesen ist; «Lesen» liest sie sofort
 
 Aus der Lesefassung lesen:
 - der Assistent (Suche im Volltext, mit Fundstelle);
-- Claude über den Connector;
 - jede Nacht um 3:30 die **Akte-Pflege**: sie schlägt aus neuen Dokumenten Fristen, Entscheidungen und Aufgaben vor, mit wörtlichem Zitat. Die Vorschläge stehen unter «Braucht Sie» und im Panorama, bis jemand sie bestätigt;
 - jede Nacht die **Wissenspflege** des Office: aus jedem neuen oder geänderten Dokument ein Beitrag ins Projektwissen, für jedes Projekt und mit dem Stand des Inhalts. Ist das Datum unklar, steht «Stand unklar» bei den offenen Fragen; geraten wird nicht. Dokumente, deren Name oder Ordner «privat», «persönlich» oder «vertraulich» sagt, liest sie nicht.
 
@@ -281,12 +279,11 @@ Es gilt der Leitfaden «Was darf ins TBA Office?». Nie hinein gehören:
 2. **Listen**: was sich ändert, jede Nacht (Wissenspflege). Was in einem Gespräch entschieden ist, steht sofort als Beschluss im Wissen; das Protokoll liest die Wissenspflege in der Nacht.
 3. **Assistent im Office**, auch in Threads: Karte «Ins Projektwissen», man bestätigt. Threads sind privat: daraus kommt nichts ohne diese Bestätigung ins Wissen.
 4. **Team**: «Notiz teilen» und «Hinweis geben» zu einer Seite.
-5. **Claude im Chat** («pásalo al Office»): Beitrag, dann sofort die Seiten.
-6. **Phasenwechsel**: offene Punkte und Abschluss der Phase.
-7. **Entscheidungsliste**: «entschieden» wird von selbst Beschluss.
-8. **Wissenspflege und Claude**: Beschluss der Projektleitung zur eigenen Planung, als Vorschlag; die Projektleitung bestätigt.
+5. **Phasenwechsel**: offene Punkte und Abschluss der Phase.
+6. **Entscheidungsliste**: «entschieden» wird von selbst Beschluss.
+7. **Wissenspflege**: Beschluss der Projektleitung zur eigenen Planung, als Vorschlag; die Projektleitung bestätigt.
 
-Beiträge sind der Eingang. Die Wissenspflege des Office arbeitet sie jede Nacht in die Seiten ein, in jedem aktiven Projekt; mit Claude im Chat geht es sofort.
+Beiträge sind der Eingang. Die Wissenspflege des Office arbeitet sie jede Nacht in die Seiten ein, in jedem aktiven Projekt.
 
 ### Wie die Wissenspflege arbeitet
 
@@ -295,15 +292,13 @@ Beiträge sind der Eingang. Die Wissenspflege des Office arbeitet sie jede Nacht
 - Entscheidungen der Bauherrschaft schlägt sie in der Entscheidungsliste vor, nie doppelt. Entscheidungen der Projektleitung zur eigenen Planung bleiben Vorschlag, bis die Projektleitung bestätigt.
 - In der Nacht auf Samstag sieht sie alle Seiten durch: offene Entscheidungen, vergangene Termine ohne Ergebnis, Widersprüche, doppelte Seiten.
 - Sicherungen: Eine Seite wird nie viel kürzer als vorher. Hat jemand die Seite inzwischen geändert, liest sie sie neu. Jede frühere Fassung bleibt im Verlauf. IBAN, Kartennummern und Passwörter fallen vor dem Speichern weg.
-- Grenzen je Nacht: 12 Dokumente je Projekt und 400.000 Tokens für alle Projekte; der Rest kommt in der nächsten Nacht.
+- Höchstens zwölf Dokumente je Projekt und Nacht; der Rest kommt in der nächsten.
 
 ### Wer das Projektwissen liest
 
 - Das Team: Reiter «Wissen»; im Panorama «Neu im Projektwissen».
 - Der Assistent: sucht in Seiten, Beschlüssen und den Vorschlägen der Akte.
-- Claude über den Connector.
 - «Fristen prüfen», werktags um 6:47.
-- Die Projektübersicht am Montag (Claude): offene Widersprüche, Fristen gegen das Wissen.
 
 Was die Bauherrschaft noch entscheiden muss, geht als Vorschlag in die Entscheidungsliste.
 
@@ -330,11 +325,7 @@ Zugriff:
 - Dateien gehen nur über Links, die 10 Minuten gelten.
 - Jeder Zugriff wird festgehalten.
 
-Gestaltung wie die Website des Büros (21.12.2026): Start als Galerie, Pläne als Übersicht, Liste oder einzeln.
-
-**Noch nicht:**
-- Bauablauf-Ansicht;
-- Modellansicht (IFC).
+Der Start ist eine Galerie. Pläne gibt es als Übersicht, als Liste oder einzeln.
 
 ## Nachrichten
 
@@ -344,7 +335,7 @@ Gestaltung wie die Website des Büros (21.12.2026): Start als Galerie, Pläne al
 
 ## Der Assistent im Office
 
-Jede Person hat ihren eigenen Assistenten, mit eigenem Namen und Avatar, im Office und auf dem iPhone. Er läuft mit dem Motor aus Window. In «Mein Assistent» stellt jede Person ein:
+Jede Person hat ihren eigenen Assistenten, mit eigenem Namen und Avatar, im Office und auf dem iPhone. In «Mein Assistent» stellt jede Person ein:
 - Name, Aussehen und Arbeitsweise;
 - Kontaktzeiten und Wünsche;
 - ob er sich Persönliches merken darf (aus, bis die Person es einschaltet): Dann liest er nachts die Gespräche des Tages noch einmal;
@@ -394,28 +385,12 @@ Eigene Aufgaben und Termine legt er auf ausdrücklichen Wunsch direkt an, mit R�
 
 Fragt jemand danach, sagt er, dass er es nicht sieht, und zeigt, wo es steht.
 
-## Claude und Dot
+### Hilfe in den Werkzeugen
 
-**Claude** (Connector «TBA_Office», mit dem Konto der Person; Projektakte und Wissen nur fürs Projektteam):
-- liest Desktop mit Lesefassung, Planner, Terminpläne und Fristen, Projektwissen, Akte, Listen und den eigenen Kalender;
-- legt Aufgaben an und ändert sie;
-- teilt Beiträge und schreibt Seiten im Projektwissen;
-- schlägt Beschlüsse und Zeilen der Entscheidungsliste vor.
-- Kosten, Vergaben, Produkte, Mustermappe, Pages und Controlling liest er nicht.
-- Dazu laufen geplante Aufgaben mit Edgars Konto (siehe «Was ohne Zutun läuft»).
-
-**Dot** (Assistent in ChatGPT, Muster-Connector):
-- liest nur, was das Büro als Muster führt: Produktbibliothek, Herstellerkatalog ohne Kontakte, Muster-Terminpläne, Muster-Kostenberechnung ohne Beträge, Aufgabenbibliotheken LPH 1 bis 3, LPH 5 und LPH 6 und 7, Vorlagen des Projektstarts;
-- schlägt neue Produkte und Firmen als Vorabzug vor; über einen Vorabzug entscheidet die Person, der er gehört;
-- sieht nie Projekte oder Personen.
-
-In den Werkzeugen hilft jeweils eine eigene KI, die nur dort schreibt und nur nach Bestätigung: Terminplan, Kostenberechnung, Kostenvergleich, Listen, Produkte, Entscheidungsvorlagen.
+In einzelnen Werkzeugen hilft eine eigene KI, die nur dort schreibt und nur nach Bestätigung: Terminplan, Kostenberechnung, Kostenvergleich, Listen, Produkte und Entscheidungsvorlagen.
 
 ## Was ohne Zutun läuft
 
-Zeiten in Winterzeit.
-
-**Im Office:**
 - **Lesefassung**: neue Dateien des Desktops, nebenbei an jedem Rechner mit offenem Office, sonst nach 10 Minuten auf dem Server.
 - **Wissenspflege**, jede Nacht 23 bis 6 Uhr: Desktop und Listen ins Wissen, Beiträge in die Seiten, Vorschläge in die Entscheidungsliste; samstags früh die Durchsicht aller Seiten.
 - **Akte-Pflege**, täglich 3:30: Vorschläge aus neuen Dokumenten.
@@ -423,17 +398,6 @@ Zeiten in Winterzeit.
 - **Musterabgleich**, täglich 3:23: neue Fassungen von Prüfpunkten der Bibliotheken LPH 1 bis 3, LPH 5 und LPH 6 und 7, je Karte gegen ihre eigene Bibliothek, als Vorschlag an die Projektleitung.
 - **Fristen prüfen**, werktags 6:47.
 - **Assistent meldet sich**: alle 15 Minuten wird geprüft, ob es Änderungen, Fristen oder Anfragen gibt; er schreibt nur in den Kontaktzeiten.
-- **Mitteilungen**, jede Minute.
-- **Aufräumen**, täglich 4:17 bis 4:29: Fehlerprotokoll nach 30 Tagen. Projekt-Ereignisse bleiben, nach 180 Tagen ohne die Person.
-
-**Mit Claude** (geplante Aufgaben, Edgars Konto):
-- Montags 7:21: Projektübersicht der Woche an Edgar.
-- Baupreisindex am 12. Januar, April, Juli und Oktober.
-- Für den Betrieb:
-  - Office-Prüfung Mo, Mi, Fr 6:23;
-  - Codeprüfung Di und Fr 4:47;
-  - Radar montags 6:52;
-  - Quellen-Wächter am 3. jedes Monats.
 
 ## Wo das Team es sieht
 
@@ -451,40 +415,18 @@ Zeiten in Winterzeit.
   - Vorschläge für die Entscheidungsliste;
   - Anfragen an mich;
   - Vorschläge der Akte: Fristen, Entscheidungen, Aufgaben, offene Fragen.
-- **Karten zum Bestätigen**: Vorschläge des Assistenten, Vorabzüge für die Bibliothek, Vorschläge des Musterabgleichs.
+- **Karten zum Bestätigen**: Vorschläge des Assistenten, neue Produkte für die Bibliothek, Vorschläge des Musterabgleichs.
 - **Mitteilungen**: Nachrichten, Anfragen, Hinweise von «Fristen prüfen», Musterabgleich, Assistent; zu den eigenen Zeiten.
 
-## Was das Office noch nicht kann
+## Was das Office nicht abdeckt
 
-- **Pages:** Bauablauf und Modellansicht fehlen.
-- **Bibliotheken:** Das alte Kostenarchiv wird noch nicht im Browser eingelesen.
-- **Austausch:** Er verschickt nichts selbst und hat kein eigenes Postfach. Schnitte und Schemata der Fachplaner vergleicht er nicht mit unseren.
-- **Machbarkeit:** Hochwasser und Schutzgebiete fragt sie nur in Baden-Württemberg und Bayern ab.
-- **Muster:** für LPH 4 und 9 gibt es noch keine.
+- **Austausch:** Er verschickt nichts selbst und hat kein eigenes Postfach; gesendet wird aus dem Mailprogramm. Schnitte und Schemata der Fachplaner vergleicht er nicht mit unseren.
+- **Machbarkeit:** Hochwasser und Schutzgebiete fragt sie in Baden-Württemberg und Bayern ab, in den anderen Ländern nicht.
+- **Muster:** Es gibt sie für die LPH 1 bis 3, 5 bis 7 und den Bauzeitenplan (LPH 8), nicht für die LPH 4 und 9.
+- **Pages:** Der Bauablauf und ein drehbares Modell gehören nicht dazu.
 
 ## Anleitungen des Office
 
-Alle zusammen sind das **Handbuch** (Werkzeuge → Handbuch, seit 23.12.2026): Kapitel, Suche bis in den Text, «Weiter» zur nächsten Anleitung, und zum Drucken oder als PDF ganz oder je Kapitel. Dieselben Anleitungen stehen in jedem Desktop im Ordner «Anleitungen».
+Alle zusammen sind das **Handbuch** (Werkzeuge → Handbuch): Kapitel, Suche bis in den Text, «Weiter» zur nächsten Anleitung, und zum Drucken oder als PDF ganz oder je Kapitel. Dieselben Anleitungen stehen in jedem Desktop im Ordner «Anleitungen».
 
 Der Assistent liest sie alle; man kann ihn auch einfach fragen.
-
-### Alle Anleitungen und ihre Id
-
-In Klammern die Id, unter der der Assistent sie nachschlägt:
-- So arbeitet das Office (system).
-- Beginn: Projektbeginn (projektbeginn), Leitidee (leitidee), Machbarkeit (machbarkeit), Braucht Sie (braucht-sie), Das Büro nach Wochen (wochen).
-- Austausch (austausch): ausgeben, annehmen, besprechen.
-- Planner und Bibliotheken:
-  - Karten anlegen und schließen (planner-karten);
-  - Anleitung Planner LPH 1 und 2 (planner-lph2), LPH 3 (planner-lph3) und LPH 5 (planner-lph5);
-  - Aufgabenbibliotheken LPH 1 und 2 (aufgabenbibliothek-lph2), LPH 3 (aufgabenbibliothek), LPH 5 (aufgabenbibliothek-lph5), LPH 6 und 7 (aufgabenbibliothek-lph67);
-  - Bemusterung im Muster-Planner LPH 3 (bemusterung-lph3).
-- Terminplan:
-  - Anleitung Terminplan (terminplan) mit LPH 3, LPH 5 und Bauzeitenplan; festlegen (terminplan-festlegen);
-  - Muster-Terminpläne LPH 1 und 2 (terminplan-lph2), LPH 3 (terminplan-lph3) und LPH 5 (terminplan-lph5);
-  - Muster-Vergabeterminplan (vergabeterminplan), Muster-Bauzeitenplan (bauzeitenplan);
-  - Assistent im Terminplan (terminplan-assistent).
-- Kosten und Vergabe: Kostenberechnung (kostenberechnung), Vergabe LPH 6 und 7 (vergabe), Leistungsverzeichnis (lv), Controlling (controlling).
-- Projektraum: Pages (pages), Projektwissen (projektwissen), Nachrichten (nachrichten), Aufgaben in der Woche (aufgaben-woche), Musterabgleich (musterabgleich), Listen und Projektstart (listen), Phasenwechsel (phasenwechsel).
-- Bemusterung: Mustermappe (mustermappe), Produktbibliothek (produktbibliothek), Herstellerkatalog (herstellerkatalog).
-- Connectors und Assistent: Claude-Connector (claude-connector), Muster-Connector (muster-connector), Avatar (avatar).

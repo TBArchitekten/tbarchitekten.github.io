@@ -17,7 +17,6 @@ Das Team schreibt nicht in die Seiten, sondern gibt der KI Beiträge. So bleibt 
 
 - **«Notiz teilen»** (oben) für etwas Neues, **«Hinweis geben»** auf einer Seite für eine Korrektur.
 - **Dem Assistenten sagen: «Ins Projektwissen damit».** Er schlägt einen Beitrag als Karte vor; erst «Bestätigen» teilt ihn.
-- **In Claude: «Übernimm das ins Office».** Claude arbeitet das Ergebnis sofort in die Seiten ein (`docs/OFFICE-CONNECTOR.md`).
 
 ## Was nachts von selbst geschieht
 
@@ -50,13 +49,3 @@ Lesen darf nur das Projektteam, auch kein Admin außerhalb des Teams.
 - Eine ältere Quelle überschreibt nie eine neuere.
 - Als Entscheidung gilt nur, was das Projekt bindet. Arbeitsregeln des Teams stehen auf den Seiten.
 - «Beschlossen» heißt: Wer es zu entscheiden hat, hat ausdrücklich entschieden. Eine Empfehlung bleibt «vorgeschlagen».
-
-## Technik
-
-- Seit 26.11.2026. Beiträge `office_wissen_beitraege` (unverändert), Seiten und Entscheidungen `minds_work_memory` (`document_state` mit `metadata.kind 'wissensseite'`, `decision`), Fassungen `office_wissen_versionen`, Protokoll `office_wissen_protokoll`, Regeln für die KI `office_wissen_regeln` (eine Zeile, Admins; geht bei jedem Teilen mit). Lesen über `private.office_project_team_has_access`.
-- Geschrieben wird nur über `office_wissen_beitrag_teilen`, `office_wissen_seite_schreiben`, `office_wissen_entscheidung`, `office_wissen_entscheidung_pruefen` (Projektleitung oder Admin im Team); wer schreibt, nimmt den gelesenen Stand mit (`basis`), sonst 40001. Je Projekt eine Seite je Titel; eine zusammengeführte leitet weiter.
-- Wissenspflege seit 20.12.2026: `office-wissen-pflege`, Ablauf `_office/wissen-pflege.mjs`, eigene Funktionen `office_wissen_pflege_*` nur für den Dienst, Buch über Gelesenes `office_wissen_pflege_quellen`, Läufe `office_wissen_pflege_laeufe`. Höchstens 12 Dokumente je Projekt und Nacht und 400.000 Tokens in 24 Stunden für alle Projekte; der Rest folgt in der nächsten Nacht. Eine Seite wird nie viel kürzer als vorher; IBAN, Kartennummern und Passwörter fallen vor dem Speichern weg. Verlangt eine Spalte eine Person, steht die Projektleitung, sonst jemand aus dem Team.
-- Entscheidungsliste: Migration `office_entscheidungsliste_ins_wissen` (29.11.2026) hält Beschlüsse und Liste gleich; Vorschläge über `office_entscheidung_vorschlagen` (07.12.2026), dieselbe Frage nie zweimal.
-- Assistent: `search_work` liest Seiten und Entscheidungen, `share_to_wissen` schlägt einen Beitrag vor, `read_project_list` liest die Listen; Seiten schreibt er nicht.
-- Vorbilder (Recherche 26.11.2026): das von einer KI gepflegte Wiki (Karpathy), Garten statt Strom (Caulfield), Evergreen Notes (Matuschak), gemeinsame Datenumgebung nach ISO 19650, Architecture Decision Records (Nygard).
-- Oberfläche `app/office-wissen.js`, `app/office-wissen.css`; Connector `office-mcp/office-wissen.mjs`. Migrationen `20261126193119_office_projektwissen.sql`, `20261126215655_office_projektwissen_entscheidungen.sql`, `20261127161705_office_wissen_regeln_stand.sql`, `20261220230000_office_wissen_pflege.sql`. Tests `tests/office-projektwissen.test.mjs`, `tests/office-wissen-aus-listen.test.mjs`, `tests/office-wissen-pflege.test.mjs`, `tests/browser/office-wissen.chromium.mjs`, `tests/sql/office-projektwissen-acceptance.sql`, `tests/sql/office-entscheidungsliste-wissen-acceptance.sql`, `tests/sql/office-wissen-pflege-acceptance.sql`.

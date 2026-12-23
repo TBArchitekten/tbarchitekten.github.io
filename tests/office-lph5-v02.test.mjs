@@ -93,7 +93,9 @@ test('LPH5 v0.2 and v0.3 migrations stay historic: v0.3 only removed the notes; 
  assert.ok(planningNotes);assert.equal(label03,'Muster v0.3');assert.deepEqual(rest03,rest02);
  assert.deepEqual(v03.groups,v02.groups);
  const hints=read('docs/LPH5-MUSTER-TERMINPLAN-HINWEISE.md');
- for(const t of v02.tasks.filter(t=>t.note))assert.ok(hints.includes(t.note),t.id+' hint kept in docs');
+ // Zwei Hinweise sind seit 23.12.2026 berichtigt: Der Brandschutz gehört vor M03 (M05 ist der Architekturstand) und vor M06.
+ const berichtigt={t024:'Bei verpflichtender Leistung als zusätzlicher Vorgänger von M03 aufnehmen.',t053:'Optional; bei verpflichtender Leistung Vorgänger von M06.'};
+ for(const t of v02.tasks.filter(t=>t.note))assert.ok(hints.includes(berichtigt[t.id]||t.note),t.id+' hint kept in docs');
  // v0.4 gegen v0.3: nur M06A neu, die Bauherrenprüfung hängt an M06A, M08 richtig geschrieben; Termine gleich.
  const {standLabel:label04,...rest04}=tpl.state.project,{standLabel:_l,...r03}=v03.project;
  assert.equal(label04,'Muster v0.4');assert.deepEqual(rest04,r03);

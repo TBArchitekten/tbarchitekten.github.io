@@ -16,7 +16,7 @@ export default {
     marke:'TBA Office · Anleitung',zurueck:'‹ Zum Muster-Planner',muster:'Muster',beispiel:'Beispiel:',
     ergebnis:'Ergebnis',wer:'Wer',pruefung:'Prüfung',beteiligte:'Beteiligte',anwendbar:'Anwendbar',wann:'Wann',braucht:'Braucht',
     fertig:'Fertig, wenn',grundlage:'Grundlage',abgabe:'Abgabe',bedingt:'bedingt',an:'an',abgaben:'Abgaben',
-    baustein:'Baustein',gestrichen:'Gestrichen – die Nummer bleibt frei',
+    baustein:'Baustein',gestrichen:'Nicht vergeben',
     fuehrtAus:'Führt aus',faelligMit:'Fällig mit',wartetAuf:'Wartet auf',
     schritte:{Erarbeiten:'Erarbeiten',Prüfen:'Prüfen',Ausgeben:'Ausgeben',Abschließen:'Abschließen'},
     rollen:{'Ausgabe':'Ausgabe','Abschluss':'Abschluss','Interne Prüfung':'Interne Prüfung','Weiterer Meilenstein':'Weiterer Meilenstein','Weiterer Vorgang':'Weiterer Vorgang'},
@@ -35,9 +35,9 @@ export default {
     {{WOCHEN_MENUE}}
     <a href="#aufbau"><span class="kicker">Teil I · Aufbau</span><strong>Die LPH 5 und der Planner</strong><small>Grundleistungen, Abgaben, Planläufe, Karten, Codes, Bausteine, Parameter und Meilensteine.</small></a>
     <a href="#karten"><span class="kicker">Teil II · Karten</span><strong>Alle {{KARTEN}} Karten erklärt</strong><small>Abgabe für Abgabe, jeder der {{PRUEFPUNKTE}} Prüfpunkte mit Erklärung.</small></a>
-    <a href="#nachschlagen"><span class="kicker">Teil III · Nachschlagen</span><strong>Begriffe und Quellen</strong><small>Kurzes Glossar, Stand dieser Fassung, Fundstellen.</small></a>
+    <a href="#nachschlagen"><span class="kicker">Teil III · Nachschlagen</span><strong>Begriffe</strong><small>Kurzes Glossar und der rechtliche Rahmen.</small></a>
   </nav>
-  <div class="hinweis warm"><strong>Entwurf v{{VERSION}}.</strong> Die Aufgabenbibliothek LPH 5 ist ein Entwurf zur gemeinsamen Prüfung und noch nicht freigegeben. Termine des Musters sind Beispielwerte, keine Vertragsfristen. Was im Projekt geschuldet ist, sagt der Vertrag. Prüfpunkte sind Arbeitshilfen des Büros, keine Rechtsberatung.</div>
+  <div class="hinweis"><strong>Ein Muster, kein Vertrag.</strong> Die Termine sind Beispielwerte, keine Vertragsfristen. Was im Projekt geschuldet ist, sagt der Vertrag. Prüfpunkte sind Arbeitshilfen des Büros, keine Rechtsberatung.</div>
 </div>`,
   teil1:`<section class="kap" id="aufbau">
   <p class="kicker">Teil I · Aufbau</p>
@@ -88,18 +88,18 @@ export default {
     <tr><td>Wer</td><td>Verantwortlich, wer prüft oder freigibt, und wer beteiligt ist.</td></tr>
     <tr><td>Anwendbar</td><td>Regelfall oder bedingt – und unter welcher Bedingung.</td></tr>
     <tr><td>Fertig, wenn</td><td>Woran man erkennt, dass die Karte erledigt ist. Wichtig dort, wo eine Karte mit dem Versand endet und die Prüfzeit danach nicht mehr dazugehört.</td></tr>
-    <tr><td>Grundlage</td><td>Woher die Aufgabe kommt. <strong>H</strong> HOAI, <strong>R</strong> Recht (z. B. BayBO), <strong>V</strong> Vertrag – nur geschuldet, wenn vereinbart, <strong>E</strong> Empfehlung oder Norm (DIN, Richtlinien), <strong>I</strong> interner Bürostandard.</td></tr>
+    <tr><td>Grundlage</td><td>Worauf die Aufgabe beruht: HOAI, Recht (z. B. BayBO), Norm (DIN, Richtlinien) oder Vertrag. Was dort unter «Vertrag» steht, ist nur geschuldet, wenn es vereinbart ist.</td></tr>
   </tbody></table></div>
   <h3 id="codes">Codes lesen</h3>
   <p>Ein Code hat die Form <code>L5.&lt;Objekt&gt;.&lt;Zustand&gt;</code>. <code>L5</code> ist die Leistungsphase. Das Objekt ist ein Arbeitsergebnis mit drei Buchstaben (GRU Grundrisse, LDT Leitdetails, KOL Klärungsliste der Planläufe …; alle in der Tabelle <a href="#alle-codes">Alle Codes</a>) oder eine Abgabe (A1 bis A7). Der Zustand ist der Stand des Ergebnisses – <strong>1</strong>, <strong>2</strong>, <strong>3</strong>, bei den Plänen Arbeitsstand 01, Arbeitsstand 02 und Endstand – oder der Schritt der Abgabe: <strong>PRF</strong> prüfen, <strong>AUS</strong> ausgeben, <strong>ABS</strong> abschließen.</p>
   <div class="beispiele"><div class="beispiel"><strong>L5.GRU.2</strong>Die Karte «Grundrisse 1:50 · Arbeitsstand 02» – und zugleich ihr Ergebnis, die Grundrisse im Arbeitsstand 02.</div><div class="beispiel"><strong>L5.A4.AUS</strong>Die Ausgabe-Karte der Abgabe A4. Ihr zweiter Prüfpunkt heißt <code>L5.A4.AUS-02</code>.</div></div>
   <p>Codes sind stabil: Sie hängen nicht an Reihenfolge, Bucket oder PSP-Nummer und werden <strong>nie neu vergeben</strong>. Wird ein Prüfpunkt gestrichen, bleibt seine Nummer frei. Wer in einem Protokoll oder einer Liste auf einen Prüfpunkt verweist, meint damit auch später noch dasselbe. Codes, die mit <code>L3</code> beginnen, stammen aus der Entwurfsplanung; sie führen zur <a href="./planner-lph3-hilfe.html">Anleitung zum Planner LPH 3</a>.</p>
   <h3 id="alle-codes">Alle Codes auf einen Blick</h3>
-  <p>Jede Zeile ist ein Objekt: ein Arbeitsergebnis mit seinen Ständen oder eine Abgabe mit ihren Schritten. Daneben steht die Karte, die den Stand erzeugt; ein Klick führt zu ihrer Erklärung in Teil II. Die Codes in den Karten eines Projekts verlinken hierher. Die Tabelle wird aus der Aufgabenbibliothek gebaut und ist darum immer auf ihrem Stand.</p>
+  <p>Jede Zeile ist ein Objekt: ein Arbeitsergebnis mit seinen Ständen oder eine Abgabe mit ihren Schritten. Daneben steht die Karte, die den Stand erzeugt; ein Klick führt zu ihrer Erklärung in Teil II. Die Codes in den Karten eines Projekts verlinken hierher.</p>
   {{CODES}}
-  <p>Die übrigen Kürzel stehen je an einer Stelle: die Meilensteine <code>M00</code> bis <code>M09</code> unter <a href="#meilensteine">Meilensteine</a>, die Projektparameter <code>P-…</code> unter <a href="#parameter">Projektparameter</a>, die Bausteine PLAN, PRF, AUS, F, KOO und ABS unter <a href="#bausteine">Bausteine</a> und die Grundlage einer Karte (H, R, V, E, I) unter <a href="#felder">Was auf einer Karte steht</a>.</p>
+  <p>Die übrigen Kürzel stehen je an einer Stelle: die Meilensteine <code>M00</code> bis <code>M09</code> unter <a href="#meilensteine">Meilensteine</a>, die Projektparameter <code>P-…</code> unter <a href="#parameter">Projektparameter</a>, die Bausteine PLAN, PRF, AUS, F, KOO und ABS unter <a href="#bausteine">Bausteine</a> und die Grundlage einer Karte (HOAI, Recht, Norm, Vertrag) unter <a href="#felder">Was auf einer Karte steht</a>.</p>
   <h3 id="kuerzel-listen">Die Listen des Projekts</h3>
-  <p>Die Karten der LPH 5 schreiben in dieselben Listen des Projekts wie die LPH 3 (Projektstart → Listen): Klärungsliste, Entscheidungsliste, Schnittstellen- und Liefermatrix, Fragenliste, Eingang, Planliste, Ausgaben, Verteiler, Austausch und Ablage. Die Listen werden nicht neu angelegt, sondern fortgeschrieben; ihr Kopf trägt den Code der Karte der LPH 3, mit der sie entstanden sind (etwa <code>L3.KLA</code> für die Klärungsliste). In den Zeilen stehen die Nummer eines Punkts, die Nummer einer Entscheidung (<strong>E-03</strong>), der Code einer Frage aus Disziplin und laufender Nummer (<strong>TWP-02</strong>) und der Index eines Plans je Ausgabe. Die Kürzel kommen aus den Listen selbst:</p>
+  <p>Die Karten der LPH 5 schreiben in dieselben Listen des Projekts wie die LPH 3 (Reiter «Listen»): Klärungsliste, Entscheidungsliste, Schnittstellen- und Liefermatrix, Fragenliste, Eingang, Planliste, Ausgaben, Verteiler, Austausch und Ablage. Die Listen werden nicht neu angelegt, sondern fortgeschrieben; ihr Kopf trägt den Code der Karte der LPH 3, mit der sie entstanden sind (etwa <code>L3.KLA</code> für die Klärungsliste). In den Zeilen stehen die Nummer eines Punkts, die Nummer einer Entscheidung (<strong>E-03</strong>), der Code einer Frage aus Disziplin und laufender Nummer (<strong>TWP-02</strong>) und der Index eines Plans je Ausgabe. Die Kürzel kommen aus den Listen selbst:</p>
   {{KUERZEL_LISTEN}}
   <h3 id="staende">Arbeitsstand 01, Arbeitsstand 02, Endstand – und der Planstatus</h3>
   <p>Die Pläne entstehen in drei Ständen. <strong>Arbeitsstand 01</strong> ist unsere erste vollständige Ausführungsplanung, noch ohne die Beiträge der Fachplaner (Abgabe A2). <strong>Arbeitsstand 02</strong> enthält die Ergebnisse des Planlaufs 01 und die Detailpakete (Abgabe A4). Der <strong>Endstand</strong> enthält die Hinweise des Auftraggebers und den Planlauf 02 (Abgabe A6). Jede Karte zeigt bei «Braucht», welche Ergebnisse anderer Karten sie voraussetzt; so sieht man, was zuerst fertig sein muss.</p>
@@ -121,17 +121,17 @@ export default {
   </tbody></table></div>
   <h3 id="termine">Termine aus dem Terminplan</h3>
   <p>Jede Karte ist über die Vorgänge des Terminplans verknüpft, nicht über PSP-Nummer oder Titel. Es gibt drei Arten: <strong>führt aus</strong> – die Karte ist die Arbeit für diesen Vorgang, sie beginnt mit dem frühesten und ist mit dem spätesten fällig; <strong>fällig mit</strong> – die Karte hat keinen eigenen Vorgang, muss aber zu einem Meilenstein oder Vorgang fertig sein; <strong>wartet auf</strong> – ein Vorgang Dritter, etwa die Beiträge der Fachplaner oder die Prüfung durch den Auftraggeber, muss vorher enden. Ist eine Karte im Projekt mit den Vorgängen des Projektterminplans verknüpft, übernimmt «Termine aus Terminplan» im Planner die Daten.</p>
-  <p>Seit dem Muster-Terminplan v0.4 hat jede Karte ihren Vorgang: Die Ausgabe des Prüfstands an den Auftraggeber (L5.A5.AUS) führt den Meilenstein M06A aus (06.01).</p>
+  <p>Jede Karte hat ihren Vorgang: Die Ausgabe des Prüfstands an den Auftraggeber (L5.A5.AUS) führt den Meilenstein M06A aus (06.01).</p>
   <h3 id="meilensteine">Die Meilensteine M00 bis M09 und M06A</h3>
-  <p>Die Daten sind die des Muster-Terminplans v{{TERMINPLAN}} (ein Beispielprojekt ab 04.01.2027).</p>
+  <p>Die Daten sind die des Muster-Terminplans, eines Beispielprojekts ab 04.01.2027.</p>
   {{MEILENSTEINE}}
   <h3 id="erledigt">Wann ist eine Karte erledigt?</h3>
-  <p>Wenn das Ergebnis vorliegt und «Fertig, wenn» erfüllt ist. Die Prüfpunkte helfen dabei: Jeder abgehakte Punkt ist eine erledigte Kontrolle. Passt ein Prüfpunkt im Projekt nicht, wird er angepasst oder gestrichen – mit einem kurzen Satz in den Notizen der Karte, warum. Beim Phasenabschluss (L5.PAB.1) fließen solche Änderungen als Vorschlag zurück in die Bibliothek; die Vorlage selbst ändert nur die Bibliothekspflege.</p>
+  <p>Wenn das Ergebnis vorliegt und «Fertig, wenn» erfüllt ist. Die Prüfpunkte helfen dabei: Jeder abgehakte Punkt ist eine erledigte Kontrolle. Passt ein Prüfpunkt im Projekt nicht, wird er angepasst oder gestrichen – mit einem kurzen Satz in den Notizen der Karte, warum. Beim Phasenabschluss (L5.PAB.1) fließen solche Änderungen als Vorschlag zurück in die Bibliothek; die Vorlage selbst ändert nur, wer die Bibliothek pflegt.</p>
   <h3 id="anschluss">Woher die LPH 5 kommt und wohin sie führt</h3>
   <p>Die LPH 5 beginnt mit der Genehmigung (LPH 4) und mit dem, was die Entwurfsplanung entschieden hat: dem Endstand der LPH 3 (L3.A7), der Qualitäts- und Ausstattungsliste (L3.QUA.2), dem Bauteilkatalog (L3.BTK.3) und den Themenpaketen wie Bäder (L3.BAD.1) oder Fassade (L3.FAS.1). Sie endet mit dem Planstand, auf dem die Leistungsverzeichnisse der LPH 6 aufbauen. Die Werkzeuge im Office dazu:</p>
   <div class="a-tab-wrap"><table class="a-tab a-begriffe"><tbody>
     <tr><td>Terminplan</td><td>Muster-Terminplan LPH 5 als Vorlage; Fristen und Meilensteine des Projekts. <a href="./terminplan-hilfe.html#planung-lph5">Anleitung</a></td></tr>
-    <tr><td>Listen des Projekts</td><td>Klärungsliste, Entscheidungsliste, Schnittstellen, Fragenliste, Eingang, Planliste, Ausgaben, Verteiler (Projektstart → Listen).</td></tr>
+    <tr><td>Listen des Projekts</td><td>Klärungsliste, Entscheidungsliste, Schnittstellen, Fragenliste, Eingang, Planliste, Ausgaben, Verteiler (Reiter «Listen»).</td></tr>
     <tr><td>Mustermappe und Produktbibliothek</td><td>Offene Qualitätsentscheidungen vorbereiten (L5.A5.ABS-04); entschiedene Produkte mit Code in den Texten (L5.TXT.1-02).</td></tr>
     <tr><td>Pages</td><td>Der ausgegebene Stand als Planstand für den Auftraggeber (L5.A6.AUS-02).</td></tr>
     <tr><td>Projektwissen und Phasenwechsel</td><td>Beschlüsse der Phase festhalten und die Phase abschließen (L5.PAB.1).</td></tr>
@@ -167,8 +167,8 @@ export default {
     'P-FOR':'Die Fortschreibung während der Ausführung ist eine Grundleistung der LPH 5; im Muster-Terminplan ist sie optional. Bei «ja» gibt es die Karten L5.FOR.1, L5.A7.AUS, L5.FOR.2 und L5.A7.ABS; bei «nein» (vertraglich ausgeschlossen oder nicht erforderlich) entfallen sie. L5.MWP.1 gilt, sobald Firmen Montagepläne vorlegen.',
     'P-AGT':'Bei öffentlichem Auftraggeber werden Bauteile und Materialien produktneutral beschrieben (L5.TXT.1-05).',
     'P-RBU':'Ein Raumbuch in detaillierter Form fortzuschreiben ist eine Besondere Leistung; nur bei «ja» gilt L5.TXT.1-06.',
-    'P-LPR':'Bei einer Leistungsbeschreibung mit Leistungsprogramm werden die detaillierte Objektbeschreibung und das Prüfen der Ausführungspläne des Unternehmens ganz oder teilweise Grundleistung; entsprechende Grundleistungen entfallen. Im Muster noch nicht ausgearbeitet.',
-    'P-BES':'Bauen im Bestand braucht zusätzliche Grundlagen (Bestandsaufnahme, Schadstoffe, Bauteilöffnungen) – im Muster noch nicht ausgearbeitet.',
+    'P-LPR':'Bei einer Leistungsbeschreibung mit Leistungsprogramm werden die detaillierte Objektbeschreibung und das Prüfen der Ausführungspläne des Unternehmens ganz oder teilweise Grundleistung; entsprechende Grundleistungen entfallen. Das Muster enthält dafür keine Karten; sie werden im Projekt ergänzt.',
+    'P-BES':'Bauen im Bestand braucht zusätzliche Grundlagen (Bestandsaufnahme, Schadstoffe, Bauteilöffnungen). Sie sind im Muster nicht enthalten und werden im Projekt ergänzt.',
     'P-GRO':'Bei kleinen Projekten liegen Grundrisse, Schnitte und Ansichten in einer Hand; bei großen werden Planarten und Detailpakete auf mehrere Personen verteilt.'
   },
   meilensteine:{
@@ -196,7 +196,7 @@ export default {
   karten:{...a1a3,...a4a5,...a6a7},
   teil3:`<section class="kap" id="nachschlagen">
   <p class="kicker">Teil III · Nachschlagen</p>
-  <h2>Begriffe, Stand und Quellen</h2>
+  <h2>Begriffe und rechtlicher Rahmen</h2>
   <h3 id="begriffe">Begriffe</h3>
   <div class="a-tab-wrap"><table class="a-tab a-begriffe"><tbody>
     <tr><td>Arbeitsstand</td><td>Ein vollständiger, geprüfter Stand der Pläne, der an andere geht, damit sie darauf weiterarbeiten (Arbeitsstand 01, Arbeitsstand 02).</td></tr>
@@ -217,26 +217,14 @@ export default {
     <tr><td>WU-Konzept</td><td>Abdichtung durch wasserundurchlässigen Beton nach der Richtlinie des Deutschen Ausschusses für Stahlbeton, mit Fugen, Durchführungen und Nutzung abgestimmt.</td></tr>
     <tr><td>Wartezeit</td><td>Zeit, in der Dritte arbeiten oder prüfen (Fachplaner, Auftraggeber, Firmen). Sie steht im Terminplan, aber nicht als Karte im Planner.</td></tr>
   </tbody></table></div>
-  <h3 id="neu">Stand v{{VERSION}}</h3>
+  <h3 id="quellen">Rechtlicher Rahmen</h3>
   <ul class="a-liste">
-    <li><strong>Erste Fassung:</strong> sieben Abgaben nach dem Muster-Terminplan LPH 5 v{{TERMINPLAN}}, {{KARTEN}} Karten, {{PRUEFPUNKTE}} Prüfpunkte. Jede Grundleistung a) bis f) der HOAI Anlage 10 ist mindestens einer Karte zugeordnet; alle Vorgänge des Muster-Terminplans sind einer Karte zugeordnet – als Arbeit des Büros, Wartezeit oder Fälligkeit.</li>
-    <li><strong>Geprüft beim Bauen der Bibliothek:</strong> Codes eindeutig, keine Karte führt einen Vorgang Dritter aus, kein Ergebnis wird früher gebraucht, als es laut Muster-Terminplan fertig ist, keine Zirkelbezüge.</li>
-    <li><strong>Muster-Terminplan v0.4 (20.12.2026):</strong> neuer Meilenstein M06A «Prüfstand an den Auftraggeber übergeben» als 06.01; L5.A5.AUS führt ihn aus, die übrigen Vorgänge der PSP 06 rücken um eine Nummer (06.02 bis 06.07). M08 heißt jetzt richtig «Fortgeschriebenen Ausführungsstand an Unternehmen übergeben».</li>
-    <li><strong>Noch nicht ausgearbeitet:</strong> Leistungsbeschreibung mit Leistungsprogramm (P-LPR) und Bauen im Bestand (P-BES).</li>
-    <li><strong>Energierecht:</strong> Das Gebäudeenergiegesetz heißt seit Juli 2026 Gebäudemodernisierungsgesetz; die Karten nennen es so.</li>
-  </ul>
-  <h3 id="quellen">Quellen</h3>
-  <ul class="a-liste">
-    <li><a href="https://www.gesetze-im-internet.de/hoai_2013/anlage_10.html">HOAI Anlage 10</a> – Objektplanung Gebäude und Innenräume, Grundleistungen und Besondere Leistungen der LPH 5 und 6</li>
-    <li><a href="https://www.gesetze-im-internet.de/hoai_2013/anlage_14.html">HOAI Anlage 14</a> – Tragwerksplanung (Schalpläne) · <a href="https://www.gesetze-im-internet.de/hoai_2013/__51.html">§ 51</a> · <a href="https://www.gesetze-im-internet.de/hoai_2013/anlage_15.html">HOAI Anlage 15</a> – Technische Ausrüstung (Schlitz- und Durchbruchspläne, Montage- und Werkstattpläne) · <a href="https://www.gesetze-im-internet.de/hoai_2013/__55.html">§ 55</a></li>
-    <li><a href="https://www.gesetze-bayern.de/Content/Document/BayBO-51">BayBO Art. 51</a> – Entwurfsverfasser · <a href="https://www.gesetze-bayern.de/Content/Document/BayBO-62">Art. 62</a> – Bautechnische Nachweise · <a href="https://www.gesetze-bayern.de/Content/Document/BayBO-62a">Art. 62a</a> – Standsicherheitsnachweis · <a href="https://www.gesetze-bayern.de/Content/Document/BayBO-62b">Art. 62b</a> – Brandschutznachweis · <a href="https://www.gesetze-bayern.de/Content/Document/BayBO-68">Art. 68</a> – Baugenehmigung und Baubeginn</li>
-    <li><a href="https://www.gesetze-bayern.de/Content/Document/BayBauVorlV2008-15">Bauvorlagenverordnung § 15</a> – Baubeginnsanzeige, Erklärung des Nachweiserstellers</li>
-    <li>Gebäudemodernisierungsgesetz (bis Juli 2026 Gebäudeenergiegesetz) – Wärmebrücken und Dichtheit der Gebäudehülle</li>
-    <li>Normen und Richtlinien, nur mit ihrem Namen genannt: Abdichtungsnormen DIN 18531 bis 18535, Flachdachrichtlinie, WU-Richtlinie des Deutschen Ausschusses für Stahlbeton, DIN 4108 Beiblatt 2, DIN 4109, DIN 18202, DIN 18008, DIN EN 1627, DIN 18065, DIN 18040-2, DIN 1946-6, DIN 18560, DIN 1986-100, DIN EN 1996, Leitungsanlagen-Richtlinie, RAL-Leitfaden zur Montage von Fenstern und Haustüren, VOB/A § 7.</li>
-    <li><a href="https://www.byak.de/data/Recht/Schnittstellenliste_Gebaeude_Innenraeume.pdf">Bayerische Architektenkammer: Leistungskatalog mit Definition der Schnittstellen</a> · <a href="https://www.byak.de/data/pdfs/Recht/Merkblaetter/M08_HOAI_Koordinations-und-Integrationspflicht_Januar_2021.pdf">Merkblatt M08: Koordinations- und Integrationspflicht</a></li>
-    <li>Im Office: <a href="./terminplan-hilfe.html#planung-lph5">Anleitung zum Terminplan (LPH 5)</a> · <a href="./planner-lph3-hilfe.html">Anleitung zum Planner LPH 3</a> · <a href="./vergabe-hilfe.html">Anleitung Vergabe LPH 6 und 7</a></li>
+    <li>HOAI: <a href="https://www.gesetze-im-internet.de/hoai_2013/anlage_10.html">Anlage 10</a> (Gebäude und Innenräume), <a href="https://www.gesetze-im-internet.de/hoai_2013/anlage_14.html">Anlage 14</a> (Tragwerksplanung, Schalpläne), <a href="https://www.gesetze-im-internet.de/hoai_2013/anlage_15.html">Anlage 15</a> (Technische Ausrüstung, Schlitz- und Durchbruchspläne, Montage- und Werkstattpläne)</li>
+    <li>BayBO: <a href="https://www.gesetze-bayern.de/Content/Document/BayBO-51">Art. 51</a> (Entwurfsverfasser), <a href="https://www.gesetze-bayern.de/Content/Document/BayBO-62">Art. 62</a>, <a href="https://www.gesetze-bayern.de/Content/Document/BayBO-62a">62a</a> und <a href="https://www.gesetze-bayern.de/Content/Document/BayBO-62b">62b</a> (bautechnische Nachweise), <a href="https://www.gesetze-bayern.de/Content/Document/BayBO-68">Art. 68</a> (Baugenehmigung und Baubeginn); <a href="https://www.gesetze-bayern.de/Content/Document/BayBauVorlV2008-15">Bauvorlagenverordnung § 15</a> (Baubeginnsanzeige)</li>
+    <li>Gebäudemodernisierungsgesetz (bis Juli 2026 Gebäudeenergiegesetz): Wärmebrücken und Dichtheit der Gebäudehülle</li>
+    <li>Normen und Richtlinien, die auf den Karten genannt sind, gelten in ihrer aktuellen Fassung.</li>
   </ul>
   <p class="meta">Keine Rechtsberatung. Gesetzestexte gelten in ihrer aktuellen Fassung; im Zweifel den Wortlaut nachlesen.</p>
 </section>`,
-  fuss:'TBA Office · Internes Arbeitsmittel · Aufgabenbibliothek LPH 5 v{{VERSION}} (Entwurf) · Muster-Terminplan LPH 5 v{{TERMINPLAN}} · Stand {{STAND}} · Siehe auch die <a href="./terminplan-hilfe.html">Anleitung zum Terminplan</a> und die <a href="./planner-lph3-hilfe.html">Anleitung zum Planner LPH 3</a>.'
+  fuss:'TBA Office · Internes Arbeitsmittel · Siehe auch die <a href="./terminplan-hilfe.html">Anleitung zum Terminplan</a> und die <a href="./planner-lph3-hilfe.html">Anleitung zum Planner LPH 3</a>.'
 };

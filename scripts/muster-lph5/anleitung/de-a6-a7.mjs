@@ -80,7 +80,7 @@ export default {
 'L5.A7.AUS':{
   zweck:'Mit M08 bekommen die Firmen den fortgeschriebenen Ausführungsstand. Jede Firma bekommt, was für ihr Gewerk gilt – und nur das.',
   pp:{
-    '01':'Nur die Pläne, die ihr Gewerk betreffen, mit dem gültigen Index. Zu viele Pläne sind fast so schlimm wie zu wenige: Die Firma sucht sich den falschen heraus.',
+    '01':'Nur die Pläne, die ihr Gewerk betreffen, mit dem gültigen Index. Überzählige Pläne führen zu Verwechslungen.',
     '03':'Ungültige Stände holen wir zurück oder kennzeichnen sie als ungültig. Auf der Baustelle darf nur ein Stand liegen.'
   }
 },
@@ -89,8 +89,8 @@ export default {
   pp:{
     '01':'Wir prüfen die Montagepläne der Bauteile, die wir geplant haben. Die Montage- und Werkstattpläne der Technischen Ausrüstung prüft deren Fachplanung (HOAI Anlage 15 LPH 5 f).',
     '02':'Stimmt der Plan mit unserer Ausführungsplanung überein: Maße, Anschlüsse, Materialien, Oberflächen? Wir prüfen nicht die Statik der Firma und nicht ihre Fertigung.',
-    '03':'Jeder geprüfte Plan bekommt einen Vermerk mit Datum: freigegeben, freigegeben mit Anmerkungen oder nicht freigegeben. Ohne Vermerk weiß die Firma nicht, ob sie fertigen darf.',
-    '04':'Im Anschreiben steht: Die Prüfung ersetzt nicht die Verantwortung der Firma für ihre Planung. Sonst glaubt die Firma, wir hätten ihre Konstruktion übernommen.',
+    '03':'Jeder geprüfte Plan bekommt einen Vermerk mit Datum: freigegeben, freigegeben mit Anmerkungen oder nicht freigegeben. Erst mit dem Vermerk weiß die Firma, ob sie fertigen darf.',
+    '04':'Im Anschreiben steht: Die Prüfung ersetzt nicht die Verantwortung der Firma für ihre Planung. So bleibt klar, dass die Firma für ihre Konstruktion verantwortlich ist.',
     '05':'Die Prüffrist steht im Vertrag der Firma oder im Terminplan. Wer zu spät prüft, verschiebt die Fertigung – und den Bauablauf.'
   }
 },

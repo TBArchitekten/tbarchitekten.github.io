@@ -228,7 +228,7 @@ test('Leiste im Terminplan: Vergabeübersicht und Hinweise; Muster auch im Dialo
 });
 
 test('Hinweise zum Muster: Quellen und Annahmen dokumentiert',()=>{
-  const doc=read('docs/VERGABETERMINPLAN-MUSTER-HINWEISE.md');
+  const doc=read('docs/VERGABETERMINPLAN-MUSTER-HINWEISE.md')+read('docs/technik/VERGABETERMINPLAN-MUSTER-HINWEISE.md');
   for(const s of ['HOAI','Anlage 10.1','VOB/A','§ 10','zehn Kalendertagen','30 Kalendertage','750 m²','Weihnachtspause','scripts/vergabe/muster.mjs'])
     assert.ok(doc.includes(s),s);
 });

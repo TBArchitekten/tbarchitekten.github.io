@@ -135,8 +135,4 @@ Alles offene, amtliche Daten, ohne Kosten; nur die Vorschläge zur Adresse und A
 - **Verbauung:** Winkel vom Fenster im EG zur Oberkante der Wand gegenüber.
 - **Sonne:** Sonnenstand ab 7° Höhe, mindestens 10° zur Wand, mit Nachbarhäusern.
 
-An einer eigenen Studie des Büros abgeglichen: Die Flächen von fünf Varianten stimmen auf ein Prozent, die Verbauung auf ein Grad, die Sonne auf rund eine halbe Stunde. Es ist eine erste Antwort und ersetzt keine Prüfung des Baurechts.
-
-## Technik
-
-`machbarkeit-kern.js` (Geometrie, Recht, Suche, ohne DOM), `machbarkeit-ort.js` (Adresse, Kataster, Häuser, Gelände), `machbarkeit-unterlage.js`, `machbarkeit-tiff.js` und `machbarkeit-erkennen.js` (Seiten, Scans, Baugrenzen, Einpassen), `machbarkeit-umgebung.js`, `machbarkeit-kosten.js`, `machbarkeit-3d.js` (three.js), `machbarkeit-bild.js` (Plan, Schnitt, DXF, IFC), `machbarkeit-zeichnen.js`, `machbarkeit-blatt.js` (Zeit, Bericht), `machbarkeit.js` (Seite). Funktionen: `office-machbarkeit-ai` liest Unterlagen, `office-amtsdaten` fragt Kataster und Verzeichnisse der Länder, holt gefundene Unterlagen und sucht im Netz; beide schreiben nichts. Tabelle `office_machbarkeiten` mit Revision.
+**Genauigkeit:** Flächen auf etwa ein Prozent, Verbauung auf ein Grad, Sonne auf rund eine halbe Stunde. Es ist eine erste Antwort und ersetzt keine Prüfung des Baurechts.

@@ -18,7 +18,7 @@ export default {
   zweck:'In der Ausführungsplanung arbeiten alle Fachplaner gleichzeitig an denselben Bauteilen. Das geht nur, wenn feststeht, wer was liefert, bis wann und in welchem Format. Wir bestätigen das zu Beginn mit jedem Fachplaner, ausgehend von der Schnittstellenmatrix der LPH 3. Für das Ineinandergreifen der Fachplanungen bleibt der Entwurfsverfasser verantwortlich (BayBO Art. 51 Abs. 2).',
   pp:{
     '01':'Ohne Auftrag keine Leistung. Wir fragen jede benötigte Disziplin, ob sie für die LPH 5 beauftragt ist. Fehlt ein Auftrag, schreiben wir dem Auftraggeber, was fehlt und was daraus folgt – etwa dass ohne Tragwerksplanung der LPH 5 keine Schalpläne kommen.',
-    '02':['Wir gleichen die Leistungen der Fachplaner mit dem ab, was die Ausführung braucht. Typische Lücken: Die Schalpläne sind bei der Tragwerksplanung nicht beauftragt – sie ergänzen nach HOAI Anlage 14 LPH 5 b die Ausführungspläne des Objektplaners; die Schlitz- und Durchbruchspläne der Technischen Ausrüstung sind herausgenommen (HOAI § 55 Abs. 2 sieht dafür einen Abschlag vor); das Prüfen der Montage- und Werkstattpläne der Technischen Ausrüstung fehlt. Was niemand macht, landet sonst bei uns oder auf der Baustelle.','Die Tragwerksplanung ist ohne Schalpläne beauftragt (HOAI § 51 Abs. 2 bewertet ihre LPH 5 dann geringer). Dann muss geklärt werden, wer sie aufstellt – die Tragwerksplanung mit Zusatzauftrag, die Rohbaufirma in ihrer Werkplanung oder niemand, dann mit allen Rohbaumaßen in unseren Plänen. Bleibt es offen, fehlt es in der Ausschreibung des Rohbaus.'],
+    '02':['Wir gleichen die Leistungen der Fachplaner mit dem ab, was die Ausführung braucht. Typische Lücken: Die Schalpläne sind bei der Tragwerksplanung nicht beauftragt – sie ergänzen nach HOAI Anlage 14 LPH 5 b die Ausführungspläne des Objektplaners; die Schlitz- und Durchbruchspläne der Technischen Ausrüstung sind herausgenommen (HOAI § 55 Abs. 2 sieht dafür einen Abschlag vor); das Prüfen der Montage- und Werkstattpläne der Technischen Ausrüstung fehlt. Leistungen, die niemandem zugeordnet sind, fallen sonst erst in der Ausschreibung oder auf der Baustelle auf.','Die Tragwerksplanung ist ohne Schalpläne beauftragt (HOAI § 51 Abs. 2 bewertet ihre LPH 5 dann geringer). Dann muss geklärt werden, wer sie aufstellt – die Tragwerksplanung mit Zusatzauftrag, die Rohbaufirma in ihrer Werkplanung oder niemand, dann mit allen Rohbaumaßen in unseren Plänen. Bleibt es offen, fehlt es in der Ausschreibung des Rohbaus.'],
     '03':'Die Liefertermine der Fachbeiträge stehen im Muster-Terminplan: Arbeitsstand 01 zu M03, abgestimmter Beitrag zu M06. Jeder Fachplaner bestätigt sie für sein Fach; erst dann sind sie verbindlich. Wer nicht bestätigt, bekommt die Termine mit Frist zur Rückmeldung.',
     '04':'In der LPH 3 haben wir Format, Nullpunkt und Struktur vereinbart. In der LPH 5 kommen Einzelheiten hinzu: Planköpfe, Layer oder Modellklassen für Durchbrüche, Benennung der Dateien. Wir bestätigen, dass alle nach denselben Regeln arbeiten – Abweichungen kosten in jedem Planlauf Zeit.',
     '05':'Ein fester Jour fixe, eine Person je Fachplaner, ein Weg für Rückfragen (die Fragenliste in den Listen des Projekts) und vereinbarte Prüffristen je Planlauf. So weiß jeder, wann er liefern und wann er antworten muss.',
@@ -32,7 +32,7 @@ export default {
     '01':'Alle Pläne der LPH 5 werden eingetragen, auch die, die es noch nicht gibt: Grundrisse, Schnitte und Ansichten 1:50, Detailpläne, Ausbaupläne (Deckenspiegel, Verlegepläne für Böden und Fliesen), Fenster- und Türlisten. So sieht man bei jedem Planlauf, was fehlt.',
     '02':'Plannummern, Maßstäbe und Index folgen dem Bürostandard. In der LPH 5 kommt der Planstatus hinzu: Ein Plan ist erst «zur Ausführung», wenn er mit M07 ausgegeben ist; vorher ist er Vorabzug oder «zur Abstimmung». Wer auf der Baustelle einen Plan ohne diesen Status sieht, weiß: Danach wird nicht gebaut.',
     '03':'Der Planlaufplan legt für jeden Lauf fest, was dazugehört, wer es bekommt und bis wann: Arbeitsstand 01 an die Fachplaner (M02), Ergebnis Planlauf 01 (M04), Arbeitsstand 02 (M05), Planlauf 02 (M06) und Ausgabe (M07). Die Termine kommen aus dem Terminplan.',
-    '04':'Vor jedem Planlauf prüft eine zweite Person (Vier-Augen-Prinzip), und die Projektleitung gibt frei. Den Status «zur Ausführung» bekommt ein Plan nur mit der Ausgabe M07 – nicht, weil er «fast fertig» ist.',
+    '04':'Vor jedem Planlauf prüft eine zweite Person (Vier-Augen-Prinzip), und die Projektleitung gibt frei. Den Status «zur Ausführung» bekommt ein Plan nur mit der Ausgabe M07.',
     '05':'Wer bekommt was in welchem Format: Fachplaner PDF und Austauschdatei, Auftraggeber PDF, später die Firmen nur die für ihr Gewerk gültigen Pläne. Der Verteiler steht in den Listen des Projekts (Verteiler).',
     '06':'Eingang und Ausgang, Fachbeiträge je Disziplin, Protokolle und Prüfvermerke bekommen im Desktop des Projekts ihren Ordner. Was ausgegeben wurde, liegt dort mit Datum; das belegt später, wer wann welchen Stand bekam.',
     '07':'Plankopf und Layouts werden einmal im CAD für die LPH 5 eingerichtet: mit Planstatus, Maßstab und Verweis auf die Detailliste. Dann tragen alle Pläne dieselben Angaben.'
@@ -64,9 +64,9 @@ export default {
 'L5.SCH.1':{
   zweck:'Die Schnitte zeigen, was die Grundrisse nicht zeigen: Höhen, Aufbauten, Gründung und den Anschluss an das Gelände. Im Arbeitsstand 01 legen wir die Schnittführung so, dass jede schwierige Stelle einmal geschnitten ist.',
   pp:{
-    '01':'Geschnitten wird dort, wo es kompliziert ist: Treppen, Höhenversprünge, Dachränder, Hanglage, erdberührte Bauteile. Ein Schnitt durch einen einfachen Raum hilft niemandem.',
+    '01':'Geschnitten wird dort, wo es kompliziert ist: Treppen, Höhenversprünge, Dachränder, Hanglage, erdberührte Bauteile. Ein Schnitt durch einen einfachen Raum bringt keine zusätzliche Information.',
     '02':'Rohbau- und Fertighöhen, Geschosshöhen und lichte Raumhöhen. Die lichte Höhe von Aufenthaltsräumen regelt die BayBO; abgehängte Decken und Unterzüge verringern sie.',
-    '03':'Jeder Aufbau – Bodenplatte, Decken, Dach, Wände – steht mit seinen Schichtdicken im Schnitt, nach den Regelaufbauten (L5.LDT.1). Die Summe der Schichten muss zur Höhe passen; daran scheitern viele Schnitte.',
+    '03':'Jeder Aufbau – Bodenplatte, Decken, Dach, Wände – steht mit seinen Schichtdicken im Schnitt, nach den Regelaufbauten (L5.LDT.1). Die Summe der Schichten muss zur Höhe passen; hier liegt eine häufige Fehlerquelle.',
     '04':'Gründung nach dem Baugrundgutachten und den Annahmen der Tragwerksplanung: Bodenplatte, Fundamente, Dämmung unter der Bodenplatte, Frostschutz. Bis die Schalpläne da sind, ist das eine Annahme und als solche gekennzeichnet.',
     '05':'Gelände bestehend und geplant, mit Zugängen, Terrassen und Lichtschächten. Hier zeigt sich, ob der Sockel genug Abstand zum Gelände hat und wohin das Wasser läuft.',
     '06':'An jedem Anschlusspunkt steht die Nummer seines Details aus der Detailliste (L5.KAP.1). So kommt jeder vom Schnitt zum Detail, und kein Punkt bleibt ohne Lösung.'
@@ -101,7 +101,7 @@ export default {
     '02':'Zuerst kommt, was Schaden anrichtet, wenn es falsch ist: Wasser, Wärme, Tragwerk, Schall, Brand. Und was die Vergabe früh braucht: Die Details zu Rohbau und Fenstern müssen vor deren Leistungsverzeichnissen fertig sein.',
     '03':'Jeder Punkt hat eine verantwortliche Stelle: Leitdetail der Architektur, Detail der Fachplanung (etwa Bewehrung oder Lüftungsauslass) oder Werkplanung der Firma nach unseren Vorgaben (etwa Befestigung der Fenster oder Stahlbau). So bleibt kein Punkt zwischen den Beteiligten liegen.',
     '04':'Wiederkehrende Punkte zeichnen wir einmal als Regeldetail; nur die Sonderfälle bekommen ein eigenes Detail. Das spart Arbeit und verhindert, dass dasselbe Detail in drei Varianten gebaut wird.',
-    '05':'Der Termin eines Details richtet sich nach dem Leistungsverzeichnis, das es braucht. Was im Leistungsverzeichnis nicht beschrieben ist, kann der Bieter nicht kalkulieren – und wird später als Nachtrag teuer.',
+    '05':'Der Termin eines Details richtet sich nach dem Leistungsverzeichnis, das es braucht. Was im Leistungsverzeichnis nicht beschrieben ist, kann der Bieter nicht kalkulieren; es kommt später als Nachtrag.',
     '06':'Die Detailliste gehört in Planliste und Planlaufplan: Jedes Detail ist ein Plan oder Teil eines Plans und hat einen Termin.'
   }
 },
@@ -118,15 +118,15 @@ export default {
 'L5.A2.AUS':{
   zweck:'Mit M02 geht der Arbeitsstand 01 an die Fachplaner. Er ist die Grundlage ihrer Ausführungsplanung; die HOAI nennt das «Bereitstellen der Arbeitsergebnisse als Grundlage für die anderen an der Planung fachlich Beteiligten» (LPH 5 c). Wir geben ihn als Paket, mit einer klaren Bitte: was sie bis wann liefern.',
   pp:{
-    '01':'Das Paket enthält die Pläne als PDF und als Austauschdatei (DWG oder IFC, wie vereinbart), die Leitdetails, die Detailliste und die Fragenliste. Fehlt die Austauschdatei, zeichnet jeder Fachplaner unsere Pläne nach – mit Fehlern.',
-    '02':'Im Anschreiben steht, was die Fachplaner bis M03 liefern: ihren Arbeitsstand 01 mit den Angaben zu Schlitzen und Durchbrüchen. Ohne Termin im Anschreiben ist der Termin im Terminplan nur eine Hoffnung.',
+    '01':'Das Paket enthält die Pläne als PDF und als Austauschdatei (DWG oder IFC, wie vereinbart), die Leitdetails, die Detailliste und die Fragenliste. Fehlt die Austauschdatei, zeichnet jeder Fachplaner unsere Pläne nach; das kostet Zeit und führt zu Abweichungen.',
+    '02':'Im Anschreiben steht, was die Fachplaner bis M03 liefern: ihren Arbeitsstand 01 mit den Angaben zu Schlitzen und Durchbrüchen. Der Termin gehört ins Anschreiben, damit er für den Empfänger verbindlich ist und nicht nur im Terminplan steht.',
     '03':'Die Büroleitung gibt gestalterisch frei, bevor Pläne das Büro verlassen; die Freigabe wird kurz dokumentiert.'
   }
 },
 'L5.A2.ABS':{
   zweck:'Nach dem Versand prüfen die Fachplaner unsere Grundlagen und stellen Fragen (Muster-Terminplan 02.01). Wir beantworten sie schnell, damit ihre Planung nicht stockt. Die Abgabe A2 endet, wenn jede Frage beantwortet ist oder einen Termin hat.',
   pp:{
-    '01':'Jede Rückfrage kommt in die Fragenliste, je Disziplin nummeriert (TWP-01, HLS-03 …). Fragen am Telefon schreiben wir mit hinein – sonst sind sie vergessen.',
+    '01':'Jede Rückfrage kommt in die Fragenliste, je Disziplin nummeriert (TWP-01, HLS-03 …). Auch telefonische Fragen werden dort eingetragen.',
     '02':'Wir antworten in Textform. Ändert eine Antwort einen Plan, bekommt der Plan einen neuen Index, und der Fachplaner erhält ihn.',
     '03':'Manche Fragen kann nur der Auftraggeber beantworten: Ausstattung, Qualität, Kosten. Sie gehen mit spätestem Termin in die Entscheidungsliste.',
     '04':'Was offen bleibt, bekommt eine Person und kommt in den Planlauf 01 – dort wird es mit den Fachbeiträgen gelöst.'
@@ -150,7 +150,7 @@ export default {
     '02':'Wir überlagern die Pläne oder Modelle von Tragwerk, Technischer Ausrüstung und Architektur. Kollisionen sieht man nur so: ein Lüftungskanal im Unterzug, eine Leitung in der Fensterlaibung.',
     '03':'Jede Kollision bekommt eine Nummer und eine Zeile in der Klärungsliste (Listen des Projekts): wo, wer betroffen ist, welcher Lösungsvorschlag, wer sie löst, bis wann.',
     '04':'In der Koordinationsbesprechung gehen wir die Liste mit allen Fachplanern durch. Das Protokoll mit den Zuständigkeiten geht an alle.',
-    '05':'Nicht jede Lösung ist umsonst: Ein verlegter Kanal kann eine abgehängte Decke nötig machen, ein größerer Schacht kostet Fläche. Folgen für Kosten, Termine oder Gestaltung benennen wir; was der Auftraggeber entscheiden muss, geht in die Entscheidungsliste.',
+    '05':'Lösungen haben oft Folgen: Ein verlegter Kanal kann eine abgehängte Decke nötig machen, ein größerer Schacht kostet Fläche. Folgen für Kosten, Termine oder Gestaltung benennen wir; was der Auftraggeber entscheiden muss, geht in die Entscheidungsliste.',
     '06':'Manche Lösung ändert, was genehmigt ist: eine Höhe, eine Öffnung in der Fassade, ein Schacht über dem Dach. Diese Punkte markieren wir; sie gehen an die Projektleitung (L5.GRL.1-03).'
   }
 },
@@ -161,13 +161,13 @@ export default {
     '02':'Für jeden Punkt der Detailliste (L5.KAP.1) wird bestätigt, wer ihn löst: wir, ein Fachplaner oder die Firma. Unklare Zuständigkeiten werden später zu Lücken im Leistungsverzeichnis.',
     '03':'Was der Auftraggeber entscheiden muss, steht mit dem spätesten Termin in der Entscheidungsliste – und mit der Folge, wenn er später entscheidet (etwa: Das Leistungsverzeichnis Fenster verschiebt sich um zwei Wochen).',
     '04':'Wir ordnen die Schnittstellen schon jetzt den künftigen Vergabeeinheiten zu. In der LPH 6 wird daraus die Abstimmung der Schnittstellen zu den Leistungsbeschreibungen der Fachplaner (HOAI LPH 6 c).',
-    '05':'Beide Listen gehen an das Projektteam und die Fachplaner. Eine Liste, die nur die Projektleitung kennt, hilft niemandem.'
+    '05':'Beide Listen gehen an das Projektteam und die Fachplaner. So arbeiten alle Beteiligten mit demselben Stand.'
   }
 },
 'L5.KOL.2':{
   zweck:'Jetzt werden die Kollisionen des Planlaufs 01 gelöst. Das Ergebnis ist die Grundlage für den Arbeitsstand 02 der Architektur und für die abgestimmten Beiträge der Fachplaner. Was bis M04 nicht gelöst ist, bekommt einen Termin im Planlauf 02.',
   pp:{
-    '01':'Jede Zeile der Klärungsliste bekommt eine Lösung, einen Status und ein Datum. «In Klärung» ohne Datum ist kein Status.',
+    '01':'Jede Zeile der Klärungsliste bekommt eine Lösung, einen Status und ein Datum. «In Klärung» steht nie ohne Datum.',
     '02':'Die Lösung landet dort, wo sie hingehört: in unseren Plänen oder als Auftrag an den Fachplaner. Beides wird in der Liste vermerkt.',
     '03':'Wurde ein Durchbruch verschoben oder vergrößert, bestätigt die Tragwerksplanung die neue Lage und trägt sie in ihre Schalpläne ein.',
     '04':'Kostet eine Lösung spürbar Geld, entscheidet der Auftraggeber. Wir legen sie ihm über die Entscheidungsliste vor, mit Kosten und Alternativen.',

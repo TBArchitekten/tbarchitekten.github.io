@@ -66,6 +66,6 @@ test('Ansicht im Planner von Work: eigene Seite, Werkzeugkarte, Phase LPH6, ohne
   assert.match(work,/musterPhase\(\)==='LPH6'\?'Schritt der Vergabe':'Abgabe \/ Planungspaket'/);
   // Seit 22.12.2026 in der Liste hinter der einen Karte «Muster-Planner» (office-werkzeug.test.mjs prüft die Zahlen).
   assert.match(shell,/id="officeToolsMusterPlanner"/);assert.match(op,/phase:'LPH 6 und 7',seite:'muster-planner-lph67\.html'/);
-  const doc=read('docs/LPH67-AUFGABENBIBLIOTHEK.md');
+  const doc=read('docs/LPH67-AUFGABENBIBLIOTHEK.md')+read('docs/technik/LPH67-AUFGABENBIBLIOTHEK.md');
   for(const s of ['scripts/lph67-bibliothek/bibliothek.mjs','L6.VTP.1','L7.KAN.1','HOAI','keine Rechtsberatung'])assert.ok(doc.includes(s),s);
 });

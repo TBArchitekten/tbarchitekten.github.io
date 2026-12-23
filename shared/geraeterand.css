@@ -1,0 +1,24 @@
+/* TBA Office · Rand des Geräts (23.12.2026, Claude). In der iPhone-App und als App auf dem Home-Bildschirm reicht eine Seite bis unter Uhr,
+   Kamera und Home-Strich; was dort steht, lässt sich nicht antippen. Diese Datei hält den Rand frei, auf jeder Seite gleich.
+   Nur für Seiten, die allein im Fenster stehen (html.ganz, gesetzt im Kopf der Seite). Im Rahmen, als Reiter von Work oder Werkzeug neben der
+   Seitenleiste, hält die App den Rand frei; dort sind die Werte null. Nach den Stilen der Seite laden. */
+html.ganz{--rand-oben:env(safe-area-inset-top,0px);--rand-unten:env(safe-area-inset-bottom,0px);--rand-links:env(safe-area-inset-left,0px);--rand-rechts:env(safe-area-inset-right,0px);scroll-padding-top:var(--rand-oben)}
+html.ganz body{padding:var(--rand-oben) var(--rand-rechts) var(--rand-unten) var(--rand-links)}
+/* Beim Blättern läuft der Inhalt nicht hinter der Uhr durch. */
+html.ganz body::before{content:"";position:fixed;z-index:39;top:0;left:0;right:0;height:var(--rand-oben);background:var(--m-canvas,#fafafa)}
+html.ganz :is(.pb,.kb,.pd){min-height:calc(100vh - var(--rand-oben) - var(--rand-unten))}
+/* Seiten mit eigener Kopfleiste: Die Leiste reicht selbst bis nach oben. */
+html.ganz body:has(>.a-top,>header.kopf-fest){padding-top:0}
+html.ganz body:has(>.a-top,>header.kopf-fest)::before{display:none}
+html.ganz :is(.a-top,header.kopf-fest){padding-top:var(--rand-oben)}
+/* Was am Bildschirm klebt: Details rechts, Berichte und Präsentationen über die ganze Fläche, Leisten unten. */
+html.ganz :is(.inspektor,.pd-detail){top:var(--rand-oben);padding-bottom:var(--rand-unten)}
+html.ganz .mb-bericht{padding-top:var(--rand-oben)}
+html.ganz .mm-praes{padding:var(--rand-oben) var(--rand-rechts) var(--rand-unten) var(--rand-links)}
+html.ganz .aw-blick[open]{padding:var(--rand-oben) var(--rand-rechts) var(--rand-unten) var(--rand-links)}
+html.ganz .pb-import-aktionen{bottom:var(--rand-unten)}
+html.ganz body.assistant-popout #assistantPanel{padding:var(--rand-oben) var(--rand-rechts) var(--rand-unten) var(--rand-links)}
+/* Dialoge bleiben unter der Uhr, auch wenn sie so hoch werden wie der Bildschirm. */
+html.ganz :is(.pb-dialog,.li-dialog,.pd-dialog,.aw-frage,.kb-dialog){max-height:calc(100dvh - 2*max(var(--rand-oben),12px))}
+html.ganz .kb-dialog .dlg{max-height:calc(100dvh - 2*max(var(--rand-oben),12px) - 2px)}
+@media print{html.ganz body{padding:0}html.ganz body::before{display:none}}

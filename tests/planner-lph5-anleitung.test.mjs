@@ -43,7 +43,7 @@ test('Teil I erklärt die LPH 5: Grundleistungen a) bis f) mit ihren Karten, Pla
     assert.ok(zeile.length>20,g);
     for(const k of karten.filter(k=>k.hoai.includes(g)))assert.ok(zeile.includes('<a href="#'+k.id+'">'),g+') '+k.id);
   }
-  for(const id of ['wozu','lph5','kette','abgaben','planlaeufe','form','felder','codes','alle-codes','kuerzel-listen','staende','bausteine','parameter','rollen','termine','meilensteine','erledigt','anschluss','begriffe','neu','quellen'])
+  for(const id of ['wozu','lph5','kette','abgaben','planlaeufe','form','felder','codes','alle-codes','kuerzel-listen','staende','bausteine','parameter','rollen','termine','meilensteine','erledigt','anschluss','begriffe','quellen'])
     assert.ok(ids(seite).has(id),id);
   for(const ms of ['M00','M01','M02','M03','M04','M05','M06','M07','M08','M09'])assert.ok(seite.includes('<td><strong>'+ms+'</strong></td>'),ms);
   assert.match(seite,/Gebäudemodernisierungsgesetz \(bis Juli 2026 Gebäudeenergiegesetz\)/);
@@ -51,7 +51,7 @@ test('Teil I erklärt die LPH 5: Grundleistungen a) bis f) mit ihren Karten, Pla
 
 test('Gestaltung wie die anderen Anleitungen: Tokens und anleitung.css, Farben nur aus Tokens',()=>{
   assert.match(seite,/<link rel="stylesheet" href="\.\/shared\/minds-design-tokens\.css\?v=5">/);
-  assert.match(seite,/<link rel="stylesheet" href="\.\/anleitung\.css\?v=office10">/);
+  assert.match(seite,/<link rel="stylesheet" href="\.\/anleitung\.css\?v=office11">/);
   const stil=seite.slice(seite.indexOf('<style>'),seite.indexOf('</style>'));
   assert.doesNotMatch(stil,/#[0-9a-fA-F]{3,6}\b|rgb\(/,'Farben nur aus shared/minds-design-tokens.css');
   assert.match(seite,/<html lang="de">/);

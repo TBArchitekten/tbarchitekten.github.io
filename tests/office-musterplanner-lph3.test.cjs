@@ -52,7 +52,7 @@ test('Bemusterung has real research, alternatives, samples, documents, drawings 
  assert.ok(tasks.get('L3.QUA.1').checks.some(c=>/jedes Entscheidungsfeld genau einem Paket/.test(c)&&/je Paket eine Person/.test(c)),'QUA.1 verteilt die Pakete');
  assert.ok(tasks.get('L3.A5.AUS').checks.some(c=>/^Pakete untereinander abgeglichen/.test(c)),'A5.AUS gleicht die Pakete ab');
  assert.ok(!JSON.stringify(b).includes('L3.MUS.1')||/entfallen/.test(b.note),'nur die Notiz nennt die gestrichenen Karten');
- assert.match(tasks.get('L3.FAS.1').basis,/LPH 5/);
+ assert.ok(tasks.get('L3.FAS.1').checks.some(c=>/ausführungsreife Details der LPH 5 vorbehalten/.test(c)));
  assert.ok(model.buckets.some(b=>b.id==='A6'&&b.tasks.some(t=>t.id==='L3.KOB.1'&&t.requires.includes('QUA.2'))));
  assert.ok(b.tasks.filter(t=>t.step==='Erarbeiten').every(t=>t.schedule.executes.includes('t058')),'own preparation Vorgang');
 });

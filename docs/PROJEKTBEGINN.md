@@ -1,6 +1,6 @@
 # Projektbeginn · Angaben zum Projekt
 
-Seit 22.12.2026. Ein Projekt beginnt vollständig: Fast alles ist zuerst angenommen, und die Arbeit macht daraus Tatsachen.
+Ein Projekt beginnt vollständig: Fast alles ist zuerst angenommen, und die Arbeit macht daraus Tatsachen.
 
 ## Ein neues Projekt
 
@@ -21,7 +21,7 @@ Es genügen Nummer, Name und die Leistungsphase. Alles andere lässt sich späte
 - **Neun Ordner** auf dem Desktop; hochgeladene Unterlagen liegen schon im passenden.
 - **Offene Fragen** unter «Braucht Sie», die wichtigste zuerst: den Terminplan prüfen und festlegen. Steht die Projektleitung noch nicht fest, kommt diese Frage davor; bis sie eingetragen ist, gibt die Büroleitung aus und legt fest.
 
-Beginnt ein Projekt mit LPH 8, entsteht der Bauzeitenplan später aus der Kostenberechnung; für LPH 4, 6 und 7 gibt es hier noch kein Muster.
+Beginnt ein Projekt mit LPH 8, entsteht der Bauzeitenplan später aus der Kostenberechnung; für LPH 4, 6 und 7 gibt es hier kein Muster.
 
 ## Antworten, die sich ergeben
 
@@ -32,10 +32,3 @@ Ist der Auftraggeber privat, entscheidet er selbst; die Frage danach entfällt (
 In den Projekten steht bei jedem Projekt **«Angaben»**. Jede Antwort speichert für sich; der frühere Wert bleibt darunter stehen. Eine Antwort trägt nur dann ein Zeichen, wenn es zählt: «angenommen» (noch nicht vereinbart), «belegt» (mit Fundstelle), «offen».
 
 Fehlt einem laufenden Projekt etwas, zum Beispiel die Karten oder die Planliste, steht rechts «Lässt sich ergänzen». Was es schon gibt, bleibt, wie es ist.
-
-## Technik
-
-Adresse: `adresse-feld.js` und `.css` (auch in der Machbarkeit). Vorschläge von Photon (OpenStreetMap), Karte von basemap.de, Flurstücke und Luftbild von den Vermessungsämtern; an den Suchdienst geht nur der getippte Text. Der Punkt steht als `punkt` (Breite, Länge) bei der Angabe «ort».
-
-- `projektangaben-kern.js`: Fragen, Ableitungen, offene Fragen, Ordner (ohne Oberfläche). `projektbeginn-einrichten.js`: Vorschau und Schritte, jeder für sich; ein zweiter Lauf ergänzt nur, was fehlt. `projektbeginn.html/.js/.css`: die Seite (`?projekt=<id>` für ein laufendes Projekt, `&frage=<schlüssel>` springt zu einer Frage).
-- Daten: `office_projekt_angaben` (je Projekt und Schlüssel eine Zeile, frühere Werte in `verlauf`), `office_projekt_fragen`. Lesen und schreiben: Projektteam, Projektleitung, Admins.

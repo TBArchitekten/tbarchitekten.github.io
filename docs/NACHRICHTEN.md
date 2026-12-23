@@ -10,7 +10,7 @@ Im Office schreibt sich das Projektteam im Chat seines Projekts und Einzelne in 
 
 ## Direktnachrichten
 
-Mit einer Person oder einer Runde von zwei bis acht. Dieselbe Runde ist immer derselbe Chat, und nur sie liest ihn. Bisher gehen sie zwischen Personen, die in einem Projekt mit Chat zusammenarbeiten; wer noch in keinem ist, sieht «Nachrichten» nicht. Dateien gibt es in Direktnachrichten nicht.
+Mit einer Person oder einer Runde von zwei bis acht. Dieselbe Runde ist immer derselbe Chat, und nur sie liest ihn. Sie gehen zwischen Personen, die in einem Projekt mit Chat zusammenarbeiten; wer noch in keinem ist, sieht «Nachrichten» nicht. Dateien gibt es in Direktnachrichten nicht.
 
 ## Eine Nachricht antippen
 
@@ -34,16 +34,8 @@ Unter **Mehr → Mitteilungen** schaltet jede Person sie für ihr Gerät ein: am
 - **Je Chat** (oben rechts im Chat): alle Nachrichten, nur Erwähnungen oder keine.
 - **Ruhig:** Eine Mitteilung kommt 30 Sekunden nach der Nachricht. Wer den Chat offen hat, bekommt keine, und mehrere Nachrichten werden eine.
 
-## Was es noch nicht gibt
+## Gut zu wissen
 
-- Eine Suche im Chat und angeheftete Nachrichten.
+- Eine Suche im Chat und angeheftete Nachrichten gibt es nicht.
 - Der Assistent liest den Chat nicht von selbst; er sieht nur, was man ihm gibt.
-- In der Window-App öffnet eine Chat-Mitteilung den Assistenten, nicht den Chat. Den Chat findet man dort oben rechts neben «•••».
-
-## Technik
-
-- Seit 29.11.2026; Reaktionen und Zitate seit 07.12.2026. Tabellen `office_chats`, `office_chat_teilnehmer`, `office_chat_nachrichten`, `office_chat_lesestand` (Migration `office_nachrichten`), RLS über `private.office_chat_darf`. Geschrieben wird nur über Funktionen: `office_chat_projekt_einrichten`, `office_chat_direkt`, `office_chat_senden`, `office_chat_senden_zitat` (Spalte `zitat_von`; ruft `office_chat_senden`), `office_chat_bearbeiten`, `office_chat_loeschen`, `office_chat_gelesen`, `office_chat_mitteilungen`, `office_chat_reagieren` (Spalte `reaktionen`). Gelesen: `office_chat_uebersicht`, `office_chat_moeglich`.
-- `office_chat_moeglich` lässt Direktnachrichten nur zwischen Personen zu, die in einem Projekt mit Chat sind; für das ganze Büro wäre das die eine Stelle.
-- Neues kommt über Supabase Realtime (`office_chat_nachrichten`); ohne Realtime fragt die offene Seite alle 4 Sekunden, sonst jede Minute, im Hintergrund alle fünf.
-- Mitteilungen: Warteschlange `office_push_nachrichten` (art «hinweis», ziel «chat»), `office-push` für APNs und Web Push, Zeiten `office_push_zeiten`, Geräte `office_push_browser` (Migration `office_mitteilungen_browser`).
-- HTML aus einer Nachricht wird nie ausgeführt. Seite `app/office-nachrichten.js`, reine Funktionen `app/office-nachrichten-kern.js`, Mitteilungen `app/office-mitteilungen.js`, `app/sw.js`. Tests `tests/office-nachrichten.test.mjs`, `tests/browser/office-nachrichten.chromium.mjs`, `tests/sql/office-nachrichten-acceptance.sql`, `tests/sql/office-chat-reaktionen-zitate-acceptance.sql`.
+- In der iPhone-App öffnet eine Mitteilung aus dem Chat den Assistenten; der Chat liegt dort oben rechts neben «•••».

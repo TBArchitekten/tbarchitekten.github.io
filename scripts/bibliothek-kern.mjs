@@ -10,6 +10,18 @@ export function vorgaenge(vorlage){
       start:t.start,end:t.end,optional:!!t.optional,ms:(/^(M\d+A?) · /.exec(t.name)||[])[1]||null})}
   return {V,ORDER:st.tasks.map(t=>t.id)};
 }
+// Worauf eine Karte beruht, für Menschen: In den Skripten steht es mit Kürzeln (H HOAI, R Recht, E Norm, V Vertrag, I Arbeitsweise des Büros); auf der
+// Karte und in der Anleitung ausgeschrieben, und was nur das Büro selbst angeht, entfällt.
+export function grundlage(text){
+  const teile=String(text||'').split(/(?:^|\s)(?=[HREVI]: )/).map(x=>x.trim()).filter(Boolean),aus=[];
+  for(const x of teile){
+    const m=/^([HREVI]): ([\s\S]*)$/.exec(x);if(!m){aus.push(x);continue}
+    if(m[1]==='I')continue;
+    const vor=m[1]==='R'?'Recht: ':m[1]==='V'?'Vertrag: ':m[1]==='E'&&!/^HOAI/.test(m[2])?'Norm: ':'';
+    aus.push(vor?vor+m[2]:m[2][0].toUpperCase()+m[2].slice(1));
+  }
+  return aus.join(' ')||'Arbeitsweise des Büros.';
+}
 const buero=owner=>/\b(ARC|Projektleitung)\b/.test(owner);
 const datumDe=iso=>iso.slice(8,10)+'.'+iso.slice(5,7)+'.';
 
@@ -117,7 +129,7 @@ export function kern(cfg){
       const gate='PSP '+[...rollen].sort((x,y)=>VO.ORDER.indexOf(x[0])-VO.ORDER.indexOf(y[0])).map(([x])=>label(x)).join(' / ');
       const tasks=T.filter(t=>t.abg===a.id).map(t=>({id:t.id,title:t.title,result:t.result,checks:t.checks.map(([c])=>c),
         checkCodes:t.checks.map((_,i)=>nr(t,i)),checkBlocks:t.checks.map(([,b])=>b),psp:t.psp,scope:t.scope,owner:t.owner,review:t.review,
-        participants:t.bet,basis:t.basis,effortHours:null,sourceType:SRC[t.schritt],step:STEP[t.schritt],labels:t.schritt==='AUS'?['Abgabe']:[],
+        participants:t.bet,basis:grundlage(t.basis),effortHours:null,sourceType:SRC[t.schritt],step:STEP[t.schritt],labels:t.schritt==='AUS'?['Abgabe']:[],
         produces:t.erzeugt,requires:t.braucht,hoai:t.hoai,condition:t.bed,doneWhen:t.fertig,
         schedule:{executes:t.vorgang,waitsFor:t.wartet,anchor:t.anker?{taskId:t.anker[0],edge:t.anker[1]}:null,
           templateStart:t.beginn,templateEnd:t.ende,noOwnActivity:t.luecke}}));

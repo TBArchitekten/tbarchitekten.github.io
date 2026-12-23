@@ -100,7 +100,7 @@ test('Ansicht im Planner von Work: eigene Seite, Werkzeugkarte, Anleitung und Co
   // Der Phasenwechsel kennt die Bibliothek der LPH 5.
   const PW=require('../phasenwechsel-kern.js');
   assert.ok(PW.MIT_BIBLIOTHEK.includes('LPH5'));assert.equal(PW.musterVon('LPH5'),'LPH5');
-  const doc=read('docs/LPH5-AUFGABENBIBLIOTHEK.md');
+  const doc=read('docs/LPH5-AUFGABENBIBLIOTHEK.md')+read('docs/technik/LPH5-AUFGABENBIBLIOTHEK.md');
   for(const s of ['scripts/lph5-bibliothek/bibliothek.mjs','scripts/muster-lph5/build_anleitung.mjs','L5.GRL.1','L5.MWP.1','HOAI','keine Rechtsberatung'])assert.ok(doc.includes(s),s);
 });
 

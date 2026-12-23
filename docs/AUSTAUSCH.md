@@ -1,6 +1,6 @@
 # Austausch · was hinausgeht, was ankommt, was besprochen wird
 
-Seit 22.12.2026. Work → Projekt → **Austausch**. Pläne hineinziehen, ansehen, was auffällt, ausgeben. Danach steht in allen Listen, was hinausging, an wen und mit welchem Index. Was ankommt, geht denselben Weg: die E-Mail hineinziehen, ansehen, eintragen. Und was besprochen wird: erzählen, ansehen, festhalten.
+Work → Projekt → **Austausch**. Pläne hineinziehen, ansehen, was auffällt, ausgeben. Danach steht in allen Listen, was hinausging, an wen und mit welchem Index. Was ankommt, geht denselben Weg: die E-Mail hineinziehen, ansehen, eintragen. Und was besprochen wird: erzählen, ansehen, festhalten.
 
 ## Was ankommt
 
@@ -98,7 +98,7 @@ Lesen, Schreiben und Verteilen dauern einen Moment. Sie müssen nicht dabeibleib
 
 Ein Index wird nie erfunden. Steht er weder im Plankopf noch im Dateinamen, fragt das Office.
 
-## Änderungen
+## Was sich am Plan geändert hat
 
 - Zu jedem Plan, von dem es eine frühere Fassung gibt, schlägt das Office den **Änderungsvermerk** vor: «Küche 15,1 statt 14,2 m²». Er lässt sich überschreiben und geht in Planliste, Pages und Nachricht.
 - Ein Klick auf das Bild legt beide Fassungen **übereinander**: rot stand nur im alten Plan, blau steht nur im neuen.
@@ -126,10 +126,3 @@ Pläne, die laut Aufgabenbibliothek zu dieser Abgabe gehören und fehlen. Was bl
 - **«Wer hat welchen Stand»** zeigt, wer noch einen überholten Plan hat und wer auf einem überholten zeichnet. Der Assistent weiß es auch. Stand zuerst nur das Fach da («Tragwerk») und später das Büro, sind es dieselben Leute.
 - Scheitert das Ausgeben, sagt die Seite, warum, und der Entwurf bleibt, wie er war.
 - Die Dateien liegen im Desktop unter «03 Pläne / Ausgaben» (ohne den Ordner «03 Pläne» unter «Ausgaben»), je Ausgabe ein Ordner mit ihrem Datum.
-
-## Technik
-
-- `austausch.html` mit `austausch.js` (Seite, Ausgabe), `austausch-eingang.js` (Eingang) und `austausch-dateien.js` (Dateien). Ohne DOM: `plankopf-kern.js` (lesen), `plan-vergleich.js` (vergleichen), `ausgabe-kern.js` (zuordnen, prüfen, Nachricht, Register), `pdf-blatt.js` (Planliste als Blatt); für den Eingang `post-kern.js` (.msg, .eml, ZIP), `eingang-kern.js` (Absender, fremder Plankopf, Umfang, Antwort, Register) und `plan-lage.js` (Plan auf Plan, läuft als Worker). Gespräche: `austausch-besprechung.js` (Seite), `besprechung-kern.js` (Tagesordnung, Einladung, Protokoll, Nachricht, Register) und die Funktion `office-besprechung-ai`, die das Erzählte verteilt und nichts speichert.
-- Was läuft, gehört zu seinem Entwurf, nicht zur Ansicht (`unterwegs()` in `austausch-dateien.js`); `gemeinsam-kern.js` speichert nur auf dem Stand, den die Seite kennt, und führt sonst zusammen; `shared/projekt-team.js` nimmt ins Team auf; `shared/netz.js` hält Abrisse aus.
-- Daten: `office_ausgaben`, `office_eingaenge`, `office_besprechungen`. `office_ausgabe_ausgeben`, `office_eingang_eintragen` und `office_besprechung_festhalten` schreiben mit den Rechten der Person, alles oder nichts. Alle drei laufen vor jeder Änderung einmal gegen das echte Schema (`tests/local/office-austausch.local.mjs`).
-- Adresse: `austausch.html?projekt=…`, dazu `ausgabe=`, `eingang=`, `gespraech=` (oder sein Vorgang im Terminplan), `zeile=` (Liste «Ausgaben») oder `vorgang=` (Terminplan).

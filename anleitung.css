@@ -15,7 +15,7 @@ a{color:var(--a-link);text-decoration:none;text-underline-offset:3px}a:hover{tex
 .a-top{position:sticky;top:0;z-index:5;background:rgba(250,250,250,.88);-webkit-backdrop-filter:saturate(180%) blur(16px);backdrop-filter:saturate(180%) blur(16px);border-bottom:1px solid var(--a-line)}
 .a-top-in{max-width:1080px;margin:0 auto;padding:10px clamp(16px,5vw,40px);display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:56px}
 .a-brand{font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--a-kicker)}
-.a-back{font-size:14px;color:var(--m-link);white-space:nowrap;display:inline-flex;align-items:center;min-height:44px}
+.a-back{font-size:14px;color:var(--m-link);white-space:nowrap;display:inline-flex;align-items:center;min-height:44px;padding:0 10px;margin-right:-10px}
 .a-wrap{max-width:1080px;margin:0 auto;padding:0 clamp(16px,5vw,40px) 80px}
 .a-hero{padding:52px 0 18px}
 .kicker{font-size:12px;letter-spacing:.14em;color:var(--a-kicker);font-weight:700;margin:0;text-transform:uppercase}
@@ -208,8 +208,6 @@ h4.a-h4{font-size:17px;letter-spacing:-.01em;line-height:1.35;margin:26px 0 8px;
 .a-text code{font-size:.88em;background:var(--m-surface);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
 .a-text pre{overflow-x:auto;background:var(--a-card);border:1px solid var(--a-line);border-radius:14px;padding:14px 18px;font-size:13px;line-height:1.5}
 .a-text pre code{background:none;padding:0}
-.a-technik{margin:52px 0 0;border-top:1px solid var(--a-line);padding-top:18px;color:var(--a-muted);font-size:15px}
-.a-technik summary{cursor:pointer;font-weight:600;color:var(--a-meta)}
 .a-weiter{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:64px 0 0}
 .a-weiter a{display:block;padding:16px 18px;border:1px solid var(--a-line);border-radius:17px;background:var(--a-card)}
 .a-weiter a:hover{text-decoration:none;border-color:var(--m-border-strong)}
@@ -255,7 +253,7 @@ h4.a-h4{font-size:17px;letter-spacing:-.01em;line-height:1.35;margin:26px 0 8px;
 [hidden]{display:none!important}
 @media(max-width:760px){#aInhalt{columns:1}}
 @media print{
-  .a-suche,.a-werkzeug,.a-technik,.a-sprung,.a-weiter{display:none}
+  .a-suche,.a-werkzeug,.a-sprung,.a-weiter{display:none}
   .a-druck .a-top,.a-druck .a-druckwahl{display:none}
   .a-druck .a-umschlag,.a-druck .a-teil{border:0;padding:0}.a-druck .a-teil{break-before:page}
   .a-druck .a-umschlag{padding-top:20mm}.a-druck{font-size:10.5pt;line-height:1.5;background:none}

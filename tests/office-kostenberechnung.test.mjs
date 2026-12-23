@@ -412,7 +412,7 @@ test('Anleitungen: Kostenberechnung neu, Terminplan überarbeitet, beide im Stil
   const hilfe=read('kostenberechnung-hilfe.html'),tp=read('terminplan-hilfe.html'),stil=read('anleitung.css');
   for(const [name,html] of [['kostenberechnung-hilfe.html',hilfe],['terminplan-hilfe.html',tp]]){
     assert.match(html,/<html lang="de">/,name);
-    assert.match(html,/<link rel="stylesheet" href="\.\/anleitung\.css\?v=office10">/,name);
+    assert.match(html,/<link rel="stylesheet" href="\.\/anleitung\.css\?v=office11">/,name);
     assert.ok(!/<style[\s>]/.test(html),'Stil gehört in anleitung.css: '+name);
     assert.ok(!/\b(para|que|como|desde|proyecto|archivo|tarea|también|costos|cálculo|guardar)\b/i.test(html),'spanische Wörter in '+name);
   }
@@ -421,7 +421,7 @@ test('Anleitungen: Kostenberechnung neu, Terminplan überarbeitet, beide im Stil
   assert.match(read('app/office-projects.js'),/Anleitung zum Terminplan · Werkzeug, Assistent, LPH 3, LPH 5 und Bauzeitenplan/);
   for(const id of ['ablauf','kostengruppen','archicad','kennwerte','bericht','assistent','quellen'])assert.match(hilfe,new RegExp('id="'+id+'"'));
   // Assistent (Teil VI): was er kann, prüfen und übernehmen, keine Preise ohne Herkunft, Daten und Grenzen.
-  for(const t of ['Teil VI · Assistent','Altes Büro-Excel übernehmen','Prüfen und übernehmen','Rückgängig','Du sprichst mit ihm wie mit einem Kollegen über diese Kostenberechnung',
+  for(const t of ['Teil VI · Assistent','Altes Büro-Excel übernehmen','Prüfen und übernehmen','Rückgängig','Man spricht mit ihm wie mit einem Kollegen über diese Kostenberechnung',
     'Woher die Zahlen kommen','kommt der Preis als «Annahme KI», nicht als BKI oder Angebot','Er schreibt nie selbst in die Kostenberechnung',
     'Höchstens 80 Positionen je Vorschlag','nie der Projektname','Ein Tageslimit gibt es nicht; jede Anfrage wird gezählt.',
     '<tr><td>Internet</td>','<tr><td>Annahme KI</td>'])
@@ -430,33 +430,33 @@ test('Anleitungen: Kostenberechnung neu, Terminplan überarbeitet, beide im Stil
   assert.ok(!hilfe.includes('folgt als nächster Schritt'),'die Anleitung kündigt den Assistenten noch an');
   for(const t of ['3. Ebene','ohne Ansatz','in Pauschale','Entfällt','Rezept','Herkunftskette','219,54 €','52.415,18 €','5 % oder 10.000 €','Stand festhalten'])
     assert.ok(hilfe.includes(t),'fehlt in der Anleitung zur Kostenberechnung: '+t);
-  // Archicad (Teil III): eine einzige Anleitung zum Modellieren und Einlesen (Gari, 22.11.2026), mit Seitenangaben der
-  // Graphisoft-Richtlinien, eigenen Schemata statt Ausschnitten und der Klassifizierung als Datei aus dem Werkzeug.
+  // Archicad (Teil III): eine einzige Anleitung zum Modellieren und Einlesen (Gari, 22.11.2026), mit eigenen Schemata statt Ausschnitten
+  // und der Klassifizierung als Datei aus dem Werkzeug. Seitenangaben der Richtlinien stehen seit 23.12.2026 nicht mehr darin.
   const teil3=hilfe.slice(hilfe.indexOf('id="archicad"'),hilfe.indexOf('id="kennwerte"'));
   for(const t of ['Teil III · Archicad','Drei Regeln','Welches Bauteil in welche Kostengruppe','Modellieren nach den Richtlinien','Flächen nach DIN 277',
     'Einrichten in Archicad 26 und Teamwork','Die zwei Auswertungen','«TBA Kosten · Mengen»','«TBA Kosten · Flächen DIN 277»','Erkannt am Spaltenkopf',
     'Klassifizierung für Archicad (.xml)','«DIN 276:2018-12 (TBA)»','«TBA Kosten»','Erster Test: ein Testmodell in 30 Minuten','Rezepte: ein Bauteil, mehrere Kostengruppen',
-    'Fußbodenaufbau 353 (auf der Sohlplatte 324)','(S. 12)','(S. 17, 18)','(S. 30)','(S. 31)'])
+    'Fußbodenaufbau 353 (auf der Sohlplatte 324)'])
     assert.ok(teil3.includes(t),'fehlt in Teil III: '+t);
+  assert.doesNotMatch(teil3,/\(S\. \d/);
   for(const id of ['ac-regeln','ac-zuordnung','ac-modellieren','ac-flaechen','ac-einrichten','ac-auswertungen','ac-einlesen','ac-rezepte','ac-test'])
     assert.ok(teil3.includes('id="'+id+'"')&&teil3.includes('href="#'+id+'"'),'Sprungmarke fehlt: '+id);
   assert.ok(!hilfe.includes('eigene, interne Anleitung'),'Teil III verweist noch auf eine zweite Anleitung');
   // Sechs eigene Schemata (SVG), keine Bilder oder Ausschnitte aus den Richtlinien.
   assert.equal((teil3.match(/<div class="abb-scroll"><svg viewBox="0 0 1000 \d+" role="img" aria-label="[^"]+">/g)||[]).length,6);
   assert.ok(!/<img\b|data:image|<image\b/.test(hilfe),'die Anleitung bettet Bilder ein');
-  assert.equal((teil3.match(/Eigenes Schema nach Graphisoft, S\. /g)||[]).length,6);
   assert.deepEqual([...hilfe.matchAll(/Abbildung (\d+)\./g)].map(m=>Number(m[1])),[1,2,3,4,5,6,7,8,9,10,11,12]);
   assert.match(hilfe,/href="https:\/\/pub\.graphisoft\.de\/gsmucftp\/bim-modellierungsrichtlinien\/GRAPHISOFT-Literatur-BIM-Modellierungsrichtlinien-fur-ARCHICAD-28\.pdf"/);
-  assert.match(hilfe,/Stand 09\/2023 \(GRA223294\)/);
-  assert.match(hilfe,/CC BY-NC-SA 4\.0/);
+  // Die Richtlinien verlangen, dass man sie nennt (CC BY-NC-SA 4.0): eine Zeile unter «Normen und Regelwerke».
+  assert.equal((hilfe.match(/CC BY-NC-SA 4\.0/g)||[]).length,1);
   // Jede Kostengruppe in der Zuordnung gibt es in der Gliederung (3. Ebene, 2. Ebene bei 400 und 600).
   const kgs=[...teil3.matchAll(/<td class="kg">([^<]*)/g)].flatMap(m=>m[1].match(/\d{3}/g)||[]);
   assert.ok(kgs.length>=30);
   for(const kg of kgs)assert.match(kg,/^(3[2-9][1-9]|[46][1-9]0)$/,'KG '+kg);
   assert.match(stil,/\.a-sprung\{/);assert.match(stil,/@media\(max-width:760px\)\{\.abb-scroll svg\{min-width:720px\}\}/);
-  // Terminplan: Assistent, Projektkalender mit Feiertagen, Muster-Planner v0.3.6 mit eigener Anleitung, Weg zur Kostenberechnung.
+  // Terminplan: Assistent, Projektkalender mit Feiertagen, Muster-Planner mit eigener Anleitung, Weg zur Kostenberechnung.
   for(const t of ['id="assistent"','Prüfen und übernehmen','Was-wäre-wenn','Projektkalender','fünf folgenden Jahre','keine Notizen',
-    'v0.3.6','52 Aufgaben','365 Prüfpunkte','./planner-lph3-hilfe.html','Termine aus Terminplan','Bauteilkatalog','04.03','M08A','./kostenberechnung-hilfe.html','09.12.2026'])
+    '52 Aufgaben','365 Prüfpunkte','./planner-lph3-hilfe.html','Termine aus Terminplan','Bauteilkatalog','04.03','M08A','./kostenberechnung-hilfe.html'])
     assert.ok(tp.includes(t),'fehlt in der Anleitung zum Terminplan: '+t);
   for(const alt of ['Masterplanner','jetzt <strong>vier','v0.2 umfasst','Behalten, Ändern, Streichen','Ein Predecessor','Handbuchstand: 12.11.2026'])
     assert.ok(!tp.includes(alt),'veraltet in der Anleitung zum Terminplan: '+alt);

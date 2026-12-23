@@ -17,6 +17,24 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-23 · Alle Anleitungen für das Team geschrieben; Kopfzeile am iPhone unter der Uhr · Claude
+- Qué cambió y por qué: Edgar Martínez, 23.12.2026, 15:27 bis 15:37: «Revisa todas las Anleitungen y quita todo tipo de textos de este tipo … esto no es nada profesional», «quita también lo de Claude y la oficina … corrige que en el celular no colisione la parte de arriba», «quita también lo de Dot», «revisa todas … hazlo a nivel profesional».
+  - **Alle Anleitungen Zeile für Zeile gelesen.** Weg sind Namen, Wünsche, Vorbilder, Daten der Entstehung, Entwurfsnummern, Quellenlisten zur eigenen Herleitung und Notizen an uns selbst. Wo ein Satz zu salopp war, steht jetzt ein sachlicher. Auch die Karten der Bibliotheken LPH 1 bis 3, 5, 6 und 7 sagen ihre Grundlage in Worten («HOAI …», «Recht: …», «Vertrag: …») statt in Kürzeln.
+  - **Kein Kapitel mehr über Assistenten außerhalb des Office.** Die beiden Zugänge bleiben, wie sie sind; ihre Einrichtung steht weiter in `docs/`, aber nicht im Handbuch und nicht bei dem, was der Assistent liest.
+  - **Die Technik** jeder Anleitung liegt jetzt in `docs/technik/` unter demselben Namen. Im Handbuch gibt es dafür keinen Abschnitt mehr.
+  - **Ein Test** (`office-anleitung-ton`) liest jede Anleitung und jede Karte und meldet solche Stellen, bevor sie jemand sieht.
+  - **iPhone:** Kopfzeile und «‹ Inhalt» lagen unter Uhr und Batterie und ließen sich nicht antippen. Dasselbe galt für alle Werkzeuge, die in der App als ganze Seite öffnen. Eine gemeinsame Regel (`shared/geraeterand.css`) hält den Rand jetzt auf jeder Seite frei, auch bei Details, Berichten und Dialogen.
+- Archivos: neu `shared/geraeterand.css`, `docs/technik/*`, `tests/{office-anleitung-ton,office-geraeterand}.test.mjs`, `tests/browser/office-geraeterand.chromium.mjs`; alle Anleitungen (`docs/*.md`, `*-hilfe.html`), `anleitungen.json`, `anleitung{.css,-kern.js,-seite.js}`, `scripts/{lph2,lph3-bibliothek,lph5-bibliothek,lph67-bibliothek,muster-lph3,muster-lph5,bauzeitenplan,bibliothek-kern.mjs}`, `app/data/muster-planner-lph{2,3,5,67}-*.json` und ihre Kopien in `supabase/functions/office-muster-mcp/`, `projektdokumente-texte.js`; die Seiten im Wurzelverzeichnis (nur der Rand); `AGENTS.md`, `docs/{ESTADO,BITACORA}.md`.
+- Base de datos: sin migración.
+- Deploy de funciones: `office-muster-mcp` (liest dieselben Bibliotheken), después del merge.
+- Cómo se probó: `node --test`; Browser mit dem Rand eines iPhones auf jeder Seite, oben und nach dem Blättern; Handbuch, Desktop-Ordner, Werkzeuge und Planner nach Wochen wie bisher.
+- Quedó pendiente o sin probar: am echten iPhone (der Rand ist im Browser nachgestellt).
+- Riesgos o decisiones que necesitan a Gari: ninguno. Eine Zeile nennt weiter die Modellierungsrichtlinien von Graphisoft, weil ihre Lizenz es verlangt.
+- Nachtrag: #432 ist seit dem 23.12., 15:46 in main.
+- PR: #433
+
+---
+
 ### 2026-12-23 · Planner nach Wochen; «Woche für Woche» in den Anleitungen der Leistungsphasen; Anleitungen für das Team · Claude
 - Qué cambió y por qué: Edgar Martínez, 23.12.2026, 14:43: «que un Mitarbeiter sepa, por ejemplo, en mi primera semana del LPH3 tengo que hacer estos Aufgaben, y así con las siguientes semanas, todo ligado al Terminplan … dividirlo en pequeños grupos», und 14:45: «concuerdo con lo que argumentas y con lo que propones. Hazlo así».
   - **Planner → «Wochen»:** dieselben Karten wie im Board, auf Kalenderwochen verteilt. Jede Woche ist eine Zeile mit ihrer Abgabe oder Entscheidung (oder der nächsten, zu der sie führt), darin zwei kurze Listen: was fertig werden muss und was beginnt; darunter, was weiterläuft. Zuerst steht, was liegen blieb, zuletzt, was keinen Termin hat. Mit «Nur meine» sieht jede Person ihre eigenen Wochen.

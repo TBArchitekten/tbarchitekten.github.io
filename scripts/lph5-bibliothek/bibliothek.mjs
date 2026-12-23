@@ -43,8 +43,8 @@ export const PARAMETER=[
   ['P-FOR','Fortschreibung während Vergabe und Ausführung (Grundleistung e)','ja / nein','Grundleistung der LPH 5, im Muster-Terminplan optional. Bei „ja“ gibt es die Karten L5.FOR.1, L5.A7.AUS, L5.FOR.2 und L5.A7.ABS; bei „nein“ (vertraglich ausgeschlossen oder nicht erforderlich) entfallen sie. L5.MWP.1 gilt, sobald Firmen Montagepläne vorlegen.'],
   ['P-AGT','Art des Auftraggebers','privat / öffentlich','Bei öffentlichem Auftraggeber produktneutral beschreiben (L5.TXT.1-05).'],
   ['P-RBU','Raumbuch in detaillierter Form beauftragt','ja / nein','Besondere Leistung der LPH 5; nur bei „ja“ gilt L5.TXT.1-06.'],
-  ['P-LPR','Leistungsbeschreibung mit Leistungsprogramm','ja / nein','Bei „ja“ wird die detaillierte Objektbeschreibung ganz oder teilweise Grundleistung, entsprechende Grundleistungen entfallen (HOAI Anlage 10, Fußnote zur LPH 5) – nicht ausgearbeitet.'],
-  ['P-BES','Neubau oder Bestand','Neubau / Bestand','Bestand erfordert zusätzliche Grundlagen (Bestandsaufnahme, Schadstoffe, Bauteilöffnungen) – nicht ausgearbeitet.'],
+  ['P-LPR','Leistungsbeschreibung mit Leistungsprogramm','ja / nein','Bei „ja“ wird die detaillierte Objektbeschreibung ganz oder teilweise Grundleistung, entsprechende Grundleistungen entfallen (HOAI Anlage 10, Fußnote zur LPH 5); im Muster nicht enthalten.'],
+  ['P-BES','Neubau oder Bestand','Neubau / Bestand','Bestand erfordert zusätzliche Grundlagen (Bestandsaufnahme, Schadstoffe, Bauteilöffnungen); im Muster nicht enthalten.'],
   ['P-GRO','Projektgröße','klein / mittel / groß','Planarten je Person teilen oder bündeln; bei kleinen Projekten Grundrisse, Schnitte und Ansichten in einer Hand.']
 ];
 

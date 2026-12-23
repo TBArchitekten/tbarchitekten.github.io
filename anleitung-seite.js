@@ -13,8 +13,7 @@ const gross=x=>/\.html$/.test(x.pfad),heute=()=>new Date().toLocaleDateString('d
 async function text(x,liste,vor=''){
   if(!gross(x)){
     const r=K.lies(await hole(x.pfad),liste),d=document.createElement('div');
-    d.innerHTML='<div class="a-text">'+r.vorspann+r.abschnitte.map(a=>'<section id="'+a.id+'">'+(a.titel?'<h2>'+K.zeile(a.titel,liste)+'</h2>':'')+a.html+'</section>').join('')+
-      (r.technik.length?'<details class="a-technik"><summary>Technik: für die, die das Office bauen</summary>'+r.technik.map(a=>'<section>'+(a.titel&&a.titel!=='Technik'?'<h3>'+K.zeile(a.titel,liste)+'</h3>':'')+a.html+'</section>').join('')+'</details>':'')+'</div>';
+    d.innerHTML='<div class="a-text">'+r.vorspann+r.abschnitte.map(a=>'<section id="'+a.id+'">'+(a.titel?'<h2>'+K.zeile(a.titel,liste)+'</h2>':'')+a.html+'</section>').join('')+'</div>';
     return {el:verweise(d,x,liste,vor),abschnitte:r.abschnitte.filter(a=>a.titel).map(a=>({id:a.id,titel:K.zeile(a.titel).replace(/<[^>]+>/g,'')}))};
   }
   // Die großen Anleitungen bringen Seite und Bilder mit; hier zählt ihr Inhalt.
@@ -41,7 +40,7 @@ const eintrag=x=>'<li><a href="'+esc(K.adresse(x))+'"><span class="a-nr">'+x.nr+
 let buch=null;
 // Alle Texte, in Abschnitten; geladen beim ersten Suchen.
 const alleTexte=liste=>buch=buch||Promise.all(K.kapitel(liste).flatMap(g=>g.eintraege).map(async x=>{
-  const {el}=await text(x,liste).catch(()=>({el:document.createElement('div')}));el.querySelectorAll('.a-technik').forEach(y=>y.remove());
+  const {el}=await text(x,liste).catch(()=>({el:document.createElement('div')}));
   return [...el.querySelectorAll('section[id],article[id]')].map(s=>{const c=s.cloneNode(true);c.querySelectorAll('section[id],article[id],.kicker,.pl-kopf').forEach(y=>y.remove());const h=c.querySelector('h2,h3'),titel=h?.textContent.trim()||'';h?.remove();
     c.querySelectorAll('p,li,td,th,dt,dd,h3,h4,tr').forEach(y=>y.append(' '));return {id:x.id,name:K.name(x),nr:x.nr,anker:s.id,titel,text:c.textContent}}).filter(a=>a.titel);
 })).then(l=>l.flat()).catch(e=>{buch=null;throw e});
@@ -83,7 +82,7 @@ async function druck(liste){
     l.map(g=>'<label><input type="checkbox" checked value="'+g.key+'"><span>'+g.nr+' '+esc(g.titel)+' <em></em><small>'+g.eintraege.map(x=>esc(K.name(x))).join(' · ')+'</small></span></label>').join('')+'</fieldset><p><button type="button" class="a-knopf" id="aDrucken" disabled>Wird zusammengestellt …</button></p></section>'+
     '<section class="a-umschlag"><p class="kicker">TBA Office</p><h1>Das Handbuch.</h1><p class="lead">Alle Anleitungen des Office. Fassung vom '+heute()+'.</p><div id="aInhalt"></div></section><div id="aBuch"></div>';
   $('#aInhalt').innerHTML=l.map(g=>'<div data-kapitel="'+g.key+'"><h2>'+g.nr+' '+esc(g.titel)+'</h2><ul>'+g.eintraege.map(x=>'<li><a href="#'+x.id+'"><span class="a-nr">'+x.nr+'</span> '+esc(K.name(x))+'</a></li>').join('')+'</ul></div>').join('');
-  const teile=await Promise.all(l.flatMap(g=>g.eintraege.map(async x=>{const {el}=await text(x,liste,x.id);el.querySelectorAll('.a-technik,.a-sprung,.a-menu').forEach(y=>y.remove());return {g,x,el}})));
+  const teile=await Promise.all(l.flatMap(g=>g.eintraege.map(async x=>{const {el}=await text(x,liste,x.id);el.querySelectorAll('.a-sprung,.a-menu').forEach(y=>y.remove());return {g,x,el}})));
   for(const {g,x,el} of teile){
     const t=document.createElement('article');t.className='a-teil';t.id=x.id;t.dataset.kapitel=g.key;
     const hero=el.querySelector('.a-hero');if(hero)hero.remove();
