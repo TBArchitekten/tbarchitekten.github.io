@@ -52,7 +52,7 @@ test('Reiter: Terminplan und Kostenberechnung sind Ansichten von Work, mit eigen
   assert.match(projects,/if\(typeof onCreated==='function'\)\{window\.ISABELLA_APP\?\.closeModal\?\.\(\);onCreated\(data\.id\);return\}/);
   // Nur eine Kostenberechnung «anlegen» im Rahmen; abgebrochen meldet die Seite selbst.
   assert.match(work,/e\.origin!==location\.origin\|\|e\.data\?\.tbaOfficeTool!=='abgebrochen'/);
-  for(const v of ['work.js?v=office109','shell.js?v=office94','office-projects.js?v=office90','work-polish.css?v=9','work-buckets.css?v=5'])
+  for(const v of ['work.js?v=office110','shell.js?v=office94','office-projects.js?v=office90','work-polish.css?v=9','work-buckets.css?v=5'])
     assert.ok(index.includes(v),'Version fehlt: '+v);
 });
 
@@ -68,8 +68,8 @@ test('Werkzeugseiten im Rahmen: ohne Rücksprung, nie die App im Rahmen, Revisio
   assert.match(kb,/window\.TBA_OFFICE_TOOL=Object\.freeze\(\{kind:'kosten',revision:\(\)=>serverRevision,pending:\(\)=>ausstehend\|\|laeuft,flush:\(\)=>speichernJetzt\(\)\}\)/);
   assert.match(kb,/if\(IM_REITER\)\{fehler\('Bitte in TBA Office neu anmelden\.'\);return\}/);
   assert.match(kb,/if\(IM_REITER\)dialog\.addEventListener\('close',\(\)=>\{if\(!angelegt\)window\.parent\.postMessage\(\{tbaOfficeTool:'abgebrochen'\},location\.origin\)\},\{once:true\}\)/);
-  assert.match(kbHtml,/kostenberechnung\.css\?v=office15/);
-  assert.match(kbHtml,/kostenberechnung\.js\?v=office26/);
+  assert.match(kbHtml,/kostenberechnung\.css\?v=office16/);
+  assert.match(kbHtml,/kostenberechnung\.js\?v=office27/);
 });
 
 test('Im Rahmen leiht die Seite die Brücke der App (die App nimmt nur den Hauptrahmen an)',()=>{

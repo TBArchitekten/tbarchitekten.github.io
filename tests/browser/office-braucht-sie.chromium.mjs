@@ -153,6 +153,23 @@ test('Vom Office beantwortet: mit Zitat und Fundstelle; «Stimmt nicht» öffnet
   }finally{await ctx.close()}
 });
 
+test('Seit der Abgabe gestiegen: Der Klick öffnet die Kostenberechnung beim Vergleich mit dem abgegebenen Stand (23.12.2026)',async()=>{
+  const K='dddddddd-dddd-4ddd-8ddd-dddddddddddd',V='eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',kat=['300','331','400','411'].map(kg=>({kg,titel:'KG '+kg})),pos=(kg,b,i,titel)=>({id:'p'+i,kg,titel,modus:'betrag',betrag:String(b),kennwert:{art:'angebot',fundstelle:'Angebot A'}});
+  const st=(a,b)=>({schema:'tba.office.kostenberechnung.v1',ustProzent:'19',kostenstand:'2026-Q4',indizes:[],regionalfaktor:{wert:''},zuschlag:{wert:''},katalog:kat,elemente:[],gruppen:{},bezug:{},positionen:[pos('331',a,1,'Wände'),pos('411',b,2,'Sanitär')]});
+  const frage={id:'q7',project_id:P,schluessel:'kosten:abgabe:'+V+':10',art:'abweichung',titel:'Seit der Abgabe sind die Kosten um 12 % gestiegen',text:'Am 12.01.2027 gingen 1.000.000 € netto an Bauherrschaft, heute sind es 1.120.000 €.',warum:'Wer die Zahl von damals kennt, plant mit ihr.',gewicht:96,bezug:{kosten:K,seit:V,antworten:[['kosten','Vergleich öffnen'],['gesagt','Der Auftraggeber weiß es']]},status:'offen',belege:[]};
+  const {ctx,page,fehler,foto}=await panorama(db0({office_projekt_fragen:[frage],office_kosten_templates:[],office_leitideen:[],office_pages_kosten:[],
+    office_kosten_instances:[{id:K,project_id:P,project_number:'2701',project_name:'Haus am Hang',phase:'LPH3',owner_id:ICH,template_id:null,template_version:'1',server_revision:4,created_at:'2027-01-08T10:00:00Z',updated_at:'2027-02-01T10:00:00Z',is_archived:false,state:st(800000,320000)}],
+    office_kosten_versions:[{id:V,instance_id:K,label:'Kostenbesprechung 1',server_revision:2,created_by:ICH,created_at:'2027-01-12T10:00:00Z',abgegeben_am:'2027-01-12',abgegeben_an:'Bauherrschaft',abgegeben_von:ICH,abgabe_pruefung:null,state:st(700000,300000)}]}),'2027-02-05');
+  try{
+    const k=page.locator('[data-bs^="kosten:abgabe:"]');if(!await k.count())await page.click('[data-bs-alle]');assert.match(await k.innerText(),/um 12 % gestiegen[\s\S]*Vergleich öffnen[\s\S]*Der Auftraggeber weiß es/);await foto('kosten-seit-abgabe');
+    await k.locator('[data-bs-antwort="kosten"]').click();
+    const f=page.frameLocator('#workToolHost [data-work-tool-pane="kosten"] iframe'),seit=f.locator('#kbSeit');await seit.waitFor({timeout:15000});await f.locator('#kbSeit .kb-seit-kopf').waitFor();
+    await page.waitForFunction(()=>/Unterschied/.test(document.querySelector('#workToolHost [data-work-tool-pane="kosten"] iframe')?.contentDocument?.querySelector('#kbSeit')?.textContent||''));
+    assert.match((await seit.innerText()).replace(/\u202f/g,' '),/Seit der Abgabe am 12\.01\.2027 \+120\.000 € netto \(\+12 %\), von 1\.000\.000 € auf 1\.120\.000 €\.\s+Grund: Preise\./);assert.equal(await f.locator('[data-seit]').inputValue(),V);await foto('kosten-vergleich-aus-der-frage');
+    assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+});
+
 test('Nichts offen, und ohne die Tabellen: das Panorama steht trotzdem; iPhone ohne Überlauf',async()=>{
   const pl=plan('LPH2',{zieltermin:'2027-03-12'});pl.state.project.freigabe={stand:'festgelegt',fassung:1,am:'2027-01-12'};
   const {ctx,page,fehler,foto}=await panorama(db0({office_terminplan_instances:[pl]}),'2027-01-12',{width:390,height:844});

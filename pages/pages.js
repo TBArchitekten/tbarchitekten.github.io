@@ -1237,7 +1237,7 @@ const AKTION={
     if(error){meldung('Die Kostenberechnungen sind gerade nicht erreichbar.');return}
     if(!(kbs||[]).length){meldung('Das Projekt hat noch keine Kostenberechnung im Office.');return}
     let fassungen=[],gewaehlt=null;
-    const d=dlg('Kostenstand aus der Kostenberechnung',`<p class="meta">Der gewählte Stand kommt eingefroren auf die Seite: Summen je Kostengruppe der 1. Ebene, netto und brutto. Spätere Arbeit in der Kostenberechnung ändert ihn nicht.</p>
+    const d=dlg('Kostenstand aus der Kostenberechnung',`<p class="meta">Der gewählte Stand kommt eingefroren auf die Seite: Summen je Kostengruppe der 1. Ebene, netto und brutto. Spätere Arbeit in der Kostenberechnung ändert ihn nicht. Sieht ihn die Bauherrschaft, gilt er im Office als abgegeben.</p>
       <label class="f" for="fKb">Kostenberechnung</label><select class="feld" id="fKb">${kbs.map(k=>`<option value="${esc(k.id)}">${esc(k.phase||'Kostenberechnung')} · zuletzt geändert ${datum(k.updated_at)}</option>`).join('')}</select>
       <label class="f" for="fStandKb">Stand</label><select class="feld" id="fStandKb"></select>
       <p class="meta" id="fVorschau" aria-live="polite"></p>
@@ -1278,7 +1278,7 @@ const AKTION={
     };
     const fassungenLaden=async()=>{
       const kb=kbs.find(k=>k.id===$('#fKb').value);if(!kb)return;
-      $('#fStufe').value=HK.stufeDerPhase(kb.phase);$('#fTitel').value=STUFE[HK.stufeDerPhase(kb.phase)]+' · '+datum(heute());
+      {const f=HK.stufeDesStands(kb.state,kb.phase);$('#fStufe').value=f;$('#fTitel').value=(kb.state?.stufe==='fortschreibung'?'Kostenfortschreibung':STUFE[f])+' · '+datum(heute())}
       const {data}=await office.from('office_kosten_versions').select('id,label,created_at').eq('instance_id',kb.id).order('created_at',{ascending:false}).limit(30);
       fassungen=data||[];gewaehlt=null;
       $('#fStandKb').innerHTML='<option value="jetzt">Jetzt festhalten (heutiger Stand)</option>'+fassungen.map(f=>`<option value="${esc(f.id)}">${esc(f.label)} · ${datum(f.created_at)}</option>`).join('');
@@ -1288,7 +1288,8 @@ const AKTION={
     $('#fStandKb').onchange=async()=>{
       const wahl=$('#fStandKb').value;gewaehlt=null;
       if(wahl!=='jetzt'){const f=fassungen.find(x=>x.id===wahl);if(f)$('#fTitel').value=String(f.label||'').slice(0,200);
-        const {data}=await office.from('office_kosten_versions').select('id,state,created_at').eq('id',wahl).maybeSingle();gewaehlt=data||null}
+        const {data}=await office.from('office_kosten_versions').select('id,state,created_at').eq('id',wahl).maybeSingle();gewaehlt=data||null;
+        if(gewaehlt)$('#fStufe').value=HK.stufeDesStands(gewaehlt.state,kbs.find(k=>k.id===$('#fKb').value)?.phase)}
       vorschau();
     };
     void fassungenLaden();

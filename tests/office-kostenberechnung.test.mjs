@@ -222,7 +222,7 @@ test('die Seite zeigt jede Kostengruppe der Gliederung, nicht nur solche mit Pos
   assert.match(ui,/function zeilenKnoten\(k,ergebnis,nurOffen,mitKopf\)\{\s*const kinder=kinderVon\(k\.kg\);/);
   assert.match(ui,/for\(const c of kinder\)innen\+=zeilenKnoten\(c,ergebnis,nurOffen,R\.ebene\(c\.kg\)===2\);/);
   assert.match(ui,/for\(const y of kinderVon\(x\.kg\)\)zeilen\+=zeileUebersicht\(y,'sub2'/);
-  assert.match(ui,/<h3>Kostenberechnung bis zur 3\. Ebene<\/h3>/);
+  assert.match(ui,/'<h3>'\+esc\(a\.name\)\+' bis zur 3\. Ebene<\/h3>'/,'mit der Art der Kostenermittlung (23.12.2026)');
   for(const t of ['ohne Ansatz','in Pauschale','Übrige ','Pauschale für die ganze KG','Position anlegen','Wieder aufnehmen','Kostengruppen geklärt'])
     assert.ok(ui.includes(t),'fehlt: '+t);
   // Die Gliederung kommt aus dem Stand; im Code steht keine Liste von Kostengruppen.
@@ -329,7 +329,7 @@ test('die Seite lädt den Office-Client wie der Terminplan, und die Module mit V
   assert.match(seite,/<meta name="robots" content="noindex">/);
   assert.match(seite,/@supabase\/supabase-js@2\.57\.0\/dist\/umd\/supabase\.min\.js/);
   for(const s of ['./office-config.js?v=1','./shared/supabase-client.js?v=office5','./kosten-rechnen.js?v=office7',
-    './kosten-import.js?v=office4','./kosten-assistent.js?v=office7','./kosten-pool.js?v=office5','./vergabe-preise.js?v=1','./kostenberechnung.js?v=office26','./kostenberechnung.css?v=office15',
+    './kosten-import.js?v=office4','./kosten-assistent.js?v=office7','./kosten-pool.js?v=office5','./vergabe-preise.js?v=1','./kostenberechnung.js?v=office27','./kostenberechnung.css?v=office16',
     './assistant-surface.css?v=office40','./assistant-window.js?v=1'])
     assert.ok(seite.includes(s),'fehlt: '+s);
   assert.ok(seite.indexOf('kosten-rechnen.js')<seite.indexOf('kosten-import.js')&&seite.indexOf('kosten-import.js')<seite.indexOf('kosten-assistent.js')&&
@@ -403,7 +403,7 @@ test('deutsch, und ohne spanische Reste',()=>{
   for(const [name,txt] of [['kostenberechnung.js',ui],['kostenberechnung.html',seite],['kosten-rechnen.js',read('kosten-rechnen.js')],['kosten-import.js',read('kosten-import.js')],['kosten-pool.js',read('kosten-pool.js')]])
     assert.ok(!/\b(para|que|como|desde|proyecto|archivo|tarea|también|costos|cálculo|guardar)\b/i.test(txt),'spanische Wörter in '+name);
   for(const t of ['Kostenberechnungen','Muster · nur Ansicht','Mengen aus Archicad','Bericht für die Kostenbesprechung','Was noch fehlt',
-    'Herkunft des Kennwerts','Stand festhalten','Kostenschätzung und Kostenberechnung','Kostenarchiv','Kennwert aus eigenen Projekten',
+    'Herkunft des Kennwerts','Stand festhalten','Festhalten und abgeben …','Änderungen seit einem Stand','Kostenarchiv','Kennwert aus eigenen Projekten',
     'Als Kennwert übernehmen','Übernommen statt neu ermittelt','Auffällig, bitte prüfen','Archiv · nur lesen'])
     assert.ok(ui.includes(t),'fehlt in der Oberfläche: '+t);
 });

@@ -129,7 +129,7 @@ test('«Braucht Sie»: Vorschläge aus dem Wissen für die Projektleitung, anseh
   assert.doesNotMatch(karte.replace(/esc\([^)]*\)/g,''),/\+\s*(d|r)\.[a-z_]+/);
   assert.match(work,/function openListe\(key,liste,zeile=''\)\{/);
   assert.match(work,/window\.MINDS_WORK=\{akte:\{card:akteCard,toConfirm:akteToConfirm,decide:saveAkteDecision,toTask:saveAkteTask\},openListe,/);
-  for(const v of ['work.js?v=office109','bandeja.js?v=office5','ahora.js?v=office9'])assert.ok(index.includes('./'+v),v);
+  for(const v of ['work.js?v=office110','bandeja.js?v=office5','ahora.js?v=office9'])assert.ok(index.includes('./'+v),v);
 });
 
 test('Entscheidungsliste: Filter nach Thema (Kern und Seite)',()=>{

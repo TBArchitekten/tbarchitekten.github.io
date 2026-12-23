@@ -74,6 +74,7 @@
     const q={
       select(s){if(op!=='select')zurueck=true;else spalten=String(s||'');return q},
       eq(c,v){filter.push(r=>String(r[c])===String(v));return q},
+      in(c,v){const w=new Set((v||[]).map(String));filter.push(r=>w.has(String(r[c])));return q},
       not(c,_,v){const pfad=String(c).split('->');filter.push(r=>(pfad.reduce((x,k)=>x?.[k],r)??null)!==v);return q},
       order(c,o){sort=[c,o?.ascending!==false];return q},
       limit(n){grenze=n;return q},
@@ -117,6 +118,16 @@
     // jeder Aufruf bleibt sichtbar (Anfrage der Person). Sonst wie bisher: kein Ergebnis.
     rpc:async(name,args={})=>{
       (window.__fake.rpcs||(window.__fake.rpcs=[])).push({name,args:kopie(args)});
+      // Wie office_kosten_stand_abgeben (20261223160000): Empfänger nötig, kein Tag in der Zukunft.
+      if(name==='office_kosten_stand_abgeben'){
+        const v=(db.office_kosten_versions||[]).find(x=>x.id===args.p_stand),an=String(args.p_an||'').trim(),heute=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'}),am=args.p_am||heute;
+        if(!v)return {data:null,error:{code:'42501',message:'Diesen Stand gibt es nicht, oder Sie sind nicht im Projektteam.'}};
+        if(args.p_zurueck){Object.assign(v,{abgegeben_am:null,abgegeben_an:null,abgegeben_von:null,abgabe_pruefung:null});sichern();return {data:{id:v.id,abgegeben_am:null},error:null}}
+        if(!an)return {data:null,error:{code:'22023',message:'Bitte eintragen, an wen der Stand ging.'}};
+        if(am>heute)return {data:null,error:{code:'22023',message:'Der Tag der Abgabe kann nicht in der Zukunft liegen.'}};
+        Object.assign(v,{abgegeben_am:am,abgegeben_an:an,abgegeben_von:UID,abgabe_pruefung:kopie(args.p_pruefung??v.abgabe_pruefung??null)});sichern();
+        return {data:{id:v.id,abgegeben_am:am,abgegeben_an:an},error:null};
+      }
       if(name!=='office_kosten_ki_speichern')return {data:null,error:null};
       if(window.__fake.ohneKiFunktion)return {data:null,error:{code:'PGRST202',message:'Could not find the function'}};
       const r=(db.office_kosten_instances||[]).find(x=>x.id===args.p_instance&&Number(x.server_revision)===Number(args.p_revision));

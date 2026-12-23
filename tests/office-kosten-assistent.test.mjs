@@ -277,7 +277,7 @@ test('Seite: Fenster wie beim Terminplan, Details gehen vor, übernehmen nur üb
   assert.doesNotMatch(ui,/data-act="assistent"|ICON_KI/);
   assert.match(client,/aside\.className='assistant-panel assistent'/);
   assert.match(client,/root\.TBA_ASSISTANT_WINDOW\?\.mount\(aside,\{key:'kostenberechnung',titel:'Kosten Assistent',/);
-  assert.match(ui,/verfuegbar:\(\)=>!!doc&&!istMuster&&!istArchiv,/);
+  assert.match(ui,/verfuegbar:\(\)=>!!doc&&!istMuster&&!istArchiv&&!istStand,/);
   assert.match(ui,/assistent\?\.sync\(\);/);
   assert.match(ui,/darfBearbeiten:\(\)=>kannBearbeiten&&!istMuster/);
   assert.match(ui,/delete k\.assistent;/);

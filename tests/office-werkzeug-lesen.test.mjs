@@ -12,7 +12,7 @@ import {toContext as kostenKontext} from '../supabase/functions/office-kosten-ai
 import {toContext as vergleichKontext} from '../supabase/functions/office-kostenvergleich-ai/core.mjs';
 
 const require = createRequire(import.meta.url);
-const R = require('../supabase/functions/office-kosten-ai/kosten-rechnen.js');
+const R = require('../supabase/functions/office-kosten-ai/kosten-rechnen.js'), KS = require('../kosten-stand.js');
 const K = require('../supabase/functions/office-kostenvergleich-ai/kostenvergleich-kern.js');
 const L = require('../supabase/functions/office-werkzeug-lesen/lv-kern.js');
 const PS = require('../supabase/functions/office-werkzeug-lesen/preisspiegel-kern.js');
@@ -120,6 +120,18 @@ test('Kostenberechnung: Summe, Kostengruppen bis zur 2. Ebene, was fehlt; Positi
   const nur = (await W.werkzeugLesen(sb, { werkzeug: 'kostenberechnung', project: 'T-01', kg: '330' }, deps)).kostenberechnungen[0];
   assert.deepEqual(nur.positionen.map(p => p.id), ['p1', 'p2']);
   assert.deepEqual(nur.kostengruppen.map(x => x.kg), ['330', '331', '335']);
+});
+
+test('Kostenberechnung: wie die Kostenermittlung heißt, was abgegeben wurde und was sich seitdem geändert hat (23.12.2026)', async () => {
+  assert.deepEqual(W.KOSTENERMITTLUNG, Object.fromEntries(KS.STUFEN.map(x => [x.key, x.name])), 'dieselben Namen wie im Werkzeug');
+  const alt = kbStand();alt.positionen = [alt.positionen[0]];const heute = kbStand({ stufe: 'fortschreibung' });heute.positionen[0].menge = '130';
+  const v = (id, label, created_at, mehr = {}) => ({ id, instance_id: 'k1', label, created_at, abgegeben_am: null, abgegeben_an: null, ...mehr });
+  const sb = fakeSb({ office_projects: PROJEKTE, office_kosten_instances: [{ id: 'k1', project_id: P, phase: 'LPH3', is_archived: false, updated_at: '2026-12-01T10:00:00Z', state: heute }],
+    office_kosten_versions: [v('v3', 'Vor dem Umbau', '2026-11-30T10:00:00Z'), v('v2', 'Kostenbesprechung 2', '2026-11-20T10:00:00Z', { abgegeben_am: '2026-11-21', abgegeben_an: 'Bauherrschaft', state: alt }), v('v1', 'Kostenbesprechung 1', '2026-10-01T10:00:00Z', { abgegeben_am: '2026-10-02', abgegeben_an: 'Bank' })] });
+  const k = (await W.werkzeugLesen(sb, { werkzeug: 'kostenberechnung', project: 'T-01' }, deps)).kostenberechnungen[0];
+  assert.equal(k.art, 'Kostenfortschreibung');
+  assert.deepEqual(k.abgegeben, [{ stand: 'Kostenbesprechung 2', am: '2026-11-21', an: 'Bauherrschaft', summe_netto: 9000, seitdem_netto: 2700 }, { stand: 'Kostenbesprechung 1', am: '2026-10-02', an: 'Bank' }]);
+  assert.deepEqual(k.festgehalten, ['Vor dem Umbau (2026-11-30)']);
 });
 
 test('Kostenvergleich: bei einem Vergleich Bieter, Summen und Rang wie im Werkzeug; bei mehreren erst die Wahl', async () => {

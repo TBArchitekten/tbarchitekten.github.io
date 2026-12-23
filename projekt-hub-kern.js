@@ -56,6 +56,10 @@ function ausgabeZeile({label,datum,titel,empfaenger='Bauherrschaft'}){
 const STUFE_DER_PHASE={LPH1:'kostenrahmen',LPH2:'kostenschaetzung',LPH3:'kostenberechnung',LPH4:'kostenberechnung',LPH5:'kostenberechnung',
   LPH6:'kostenanschlag',LPH7:'kostenanschlag',LPH8:'kostenfeststellung',LPH9:'kostenfeststellung'};
 function stufeDerPhase(phase){return STUFE_DER_PHASE[String(phase||'').toUpperCase().replace(/\s+/g,'')]||'kostenberechnung'}
+// Welche Kostenermittlung es ist, steht seit 23.12.2026 in ihr selbst (kosten-stand.js, STUFEN). Pages kennt die Stufen der DIN 276; eine
+// Fortschreibung steht dort unter Kostenberechnung und heißt im Titel, wie sie heißt.
+const STUFE_DES_STANDS={rahmen:'kostenrahmen',schaetzung:'kostenschaetzung',berechnung:'kostenberechnung',fortschreibung:'kostenberechnung',anschlag:'kostenanschlag',feststellung:'kostenfeststellung'};
+function stufeDesStands(state,phase){return STUFE_DES_STANDS[state?.stufe]||stufeDerPhase(phase)}
 function kostenSummen(state,R){
   const b=R.berechne(state);
   const ust=Number(String(state?.ustProzent??'19').replace(',','.'));
@@ -75,5 +79,5 @@ function zugangStand(z){
   return z.angemeldet_am?'zuletzt angemeldet am '+datumLang(z.angemeldet_am):'eigenes Passwort gesetzt';
 }
 return Object.freeze({BEREICHE,ROLLE,gueltig,datumLang,heute,standardBezeichnung,meilensteine,pdfs,groesse,zugangText,ausgabeZeile,zugangStand,
-  STUFE_DER_PHASE,stufeDerPhase,kostenSummen});
+  STUFE_DER_PHASE,stufeDerPhase,STUFE_DES_STANDS,stufeDesStands,kostenSummen});
 });
