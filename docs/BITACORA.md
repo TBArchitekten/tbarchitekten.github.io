@@ -33,7 +33,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Quedó pendiente o sin probar: am echten iPad mit Stift und am iPhone; das Mitzeichnen über Realtime in der echten Datenbank (sonst schaut die Seite alle 25 Sekunden nach). Später: Marken, die zu Punkten der Klärungsliste oder Karten werden; Hinweis bei neuem Index; Handschrift finden.
 - Riesgos o decisiones que necesitan a Gari: ninguno. Das doppelte Antippen des Apple Pencil gibt der Browser nicht weiter; der Radierer liegt deshalb am Rand des Stifthalters.
 - Nachtrag: #433 ist seit dem 23.12., 16:15 in main, `office-muster-mcp` ist ausgerollt.
-- PR: (siehe Merge)
+- PR: #434
 
 ---
 
