@@ -35,7 +35,7 @@ async function start(){
       sb.from('minds_work_files').select('id,name,mime_type,size_bytes,storage_path,created_at').eq('project_id',PROJEKT).order('created_at',{ascending:false}).limit(1000),
       sb.from('office_projekt_angaben').select('schluessel,wert,stand').eq('project_id',PROJEKT),sb.from('office_leitideen').select('satz').eq('project_id',PROJEKT).maybeSingle(),sb.from('office_terminplan_templates').select('phase,state').eq('is_active',true).limit(40)]);
     projekt=pr.data;if(!projekt)return fehler('Dieses Projekt gibt es nicht, oder es fehlt der Zugriff.');
-    if(!(mi.data.role==='admin'||projekt.projektleiter_id===ich||te.data?.length))return fehler('Die Machbarkeit sieht das Projektteam. Die Projektleitung nimmt Sie ins Team auf.');
+    if(!(mi.data.role==='admin'||projekt.projektleiter_id===ich||te.data?.length))return fehler('Die Machbarkeit sieht das Projektteam. Die Projektleitung nimmt Sie ins Team auf.');imTeam=!!te.data?.length;
     if(mb.error)return fehler('Die Machbarkeit ist gerade nicht erreichbar. Bitte noch einmal öffnen.');
     studien=mb.data||[];dateien=da.data||[];angaben=Object.fromEntries((an.data||[]).map(a=>[a.schluessel,a]));leitsatz=s(li.data?.satz).trim();muster=mu.data||[];void holeEigene();
     const w=params.get('studie');if(studien.length)await oeffne(studien.find(x=>x.id===w)?.id||studien[0].id);else beginn();
@@ -92,7 +92,7 @@ function stufe(k,zustand,info=''){if(!lauf)return;const x=lauf.z.get(k);if(x){x.
 function zeigeLauf(){const e=$('[data-lauf]');if(!e)return;e.hidden=!lauf;if(!lauf)return;e.innerHTML='<h2>'+(lauf.fertig?'Fertig':'Das Office arbeitet')+'</h2><ol>'+[...lauf.z].map(([k,x])=>'<li class="'+x.s+'"><b>'+esc(x.t)+'</b><span>'+esc(x.info)+'</span></li>').join('')+'</ol>'+(lauf.fertig?'':knopf('Anhalten','data-halt','btn btn-quiet'))}
 const zieheNeu=async()=>{const r=[];for(const d of neuDateien)r.push(await hochladen(d));neuDateien=[];return r};
 async function ablauf(t){
-  const nimm=new Set([...root.querySelectorAll('[data-nimm]:checked')].map(x=>x.dataset.nimm));melde('');
+  const nimm=new Set([...root.querySelectorAll('[data-nimm]:checked')].map(x=>x.dataset.nimm));melde('');teamNein=false;
   if(!studie||st.ort&&(st.festsetzungen.length||st.varianten.length||st.ort.flst.length)){const r=await neueStudie();if(!r)return}
   lauf={z:new Map(LAUF.map(([k,x])=>[k,{t:x,s:'wartet',info:''}])),halt:false,fertig:false};const dieser=lauf,halt=()=>dieser.halt||lauf!==dieser;
   const [E0,N0]=t.punkt.map(Math.floor),[la]=O.geo(...t.punkt);st.versatz=[E0,N0];st.grundlage={...st.grundlage,land:O.LAENDER[t.land]?t.land:'andere',nord:0,breite:Math.round(la*100)/100,gelaende:0};
@@ -122,7 +122,14 @@ async function ablauf(t){
 async function neueStudie(titel='Machbarkeit '+projekt.name+(studien.length?' '+(studien.length+1):'')){
   await speichern();try{const r=muss(await sb.from('office_machbarkeiten').insert({project_id:PROJEKT,titel,state:K.LEER()}).select('id,titel,updated_at,server_revision').single());studien=[r,...studien];studie=r;st=K.LEER();void sb.from('office_project_abschnitte').upsert({project_id:PROJEKT,abschnitt:'machbarkeit',created_by:ich},{onConflict:'project_id,abschnitt',ignoreDuplicates:true}).then(x=>{if(x.error)console.warn('Reiter',x.error.message)});return r}catch(e){melde('Nicht angelegt: '+e.message,{schlecht:true});return null}
 }
+// Wer leitet und nicht im Team ist, kann nichts ablegen (shared/projekt-team.js): Einmal wird gefragt; wer es lässt, wird im selben Ablauf nicht wieder gefragt.
+let imTeam=true,teamNein=false;
+async function insTeam(){
+  if(imTeam)return true;if(teamNein)return false;if(!await window.TBA_PROJEKTTEAM.sicher({sb,projekt,ich})){teamNein=true;return false}
+  imTeam=true;const r=await sb.from('minds_work_files').select('id,name,mime_type,size_bytes,storage_path,created_at').eq('project_id',PROJEKT).order('created_at',{ascending:false}).limit(1000);if(r.data)dateien=r.data;return true;
+}
 async function hochladen(d){
+  if(!await insTeam())throw Error('Dateien ablegen kann nur das Projektteam');
   // Der Speicher nimmt nur <Person>/<Projekt>/<Ordner>/<Datei>, wie beim Hochladen auf dem Desktop des Projekts.
   const o=muss(await sb.from('minds_work_folders').select('id,name').eq('project_id',PROJEKT).limit(200))||[],ordner=o.find(x=>/grundst|baurecht/i.test(x.name))?.id||null,da=dateien.find(f=>f.name===d.name&&Number(f.size_bytes)===d.size);if(da)return da;
   const pfad=ich+'/'+PROJEKT+'/'+(ordner||'root')+'/'+Date.now()+'-'+Math.random().toString(36).slice(2,8)+'-'+safeName(d.name),u=await sb.storage.from(BUCKET).upload(pfad,d,{contentType:d.type||'application/octet-stream',upsert:false});if(u.error)throw Error(u.error.message);
@@ -776,6 +783,7 @@ function setze(k,w,el){
 }
 const eingabe=document.createElement('input');eingabe.type='file';eingabe.hidden=true;document.body.append(eingabe);
 async function nimmDateien(l){
+  teamNein=false;
   l=[...l].filter(d=>/\.(pdf|png|jpe?g|webp|tiff?)$/i.test(d.name)||/pdf|image/.test(d.type));if(!l.length)return melde('Bitte PDF oder Bilder.',{schlecht:true});
   // Ein TIFF kommt als PDF in den Desktop: So lässt es sich dort auch ansehen.
   for(const [i,d] of l.entries())if(/\.tiff?$/i.test(d.name)||/tiff/.test(d.type)){melde('«'+d.name+'» wird umgewandelt …',{bleibt:true});try{l[i]=new File([await UL.ausTiff(d)],d.name.replace(/\.tiff?$/i,'')+'.pdf',{type:'application/pdf',lastModified:d.lastModified});melde('')}catch(e){melde('«'+d.name+'»: '+e.message,{schlecht:true,bleibt:true});l[i]=null}}l=l.filter(Boolean);if(!l.length)return;

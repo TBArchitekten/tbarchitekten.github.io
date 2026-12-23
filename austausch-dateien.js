@@ -85,10 +85,10 @@ async function eigenerOrdner(sb,projekt,{da=null,pfad,name,belegt}){
   if(da&&muss(await sb.from('minds_work_folders').select('id').eq('id',da).maybeSingle()))return da;
   const eltern=await ordner(sb,projekt,pfad);
   for(let i=1;i<40;i++){
-    const n=gezaehlt(name,i),r=await sb.from('minds_work_folders').insert({project_id:projekt,parent_id:eltern,name:n,sort_order:0}).select('id').single();
+    const n=gezaehlt(name,i),id=await gleichnamiger(sb,projekt,eltern,n);
+    if(id){if(!await belegt(id)&&!muss(await sb.from('minds_work_files').select('id').eq('folder_id',id).limit(1))?.length)return id;continue}
+    const r=await sb.from('minds_work_folders').insert({project_id:projekt,parent_id:eltern,name:n,sort_order:0}).select('id').single();
     if(!r.error)return r.data.id;if(!vergeben(r))throw Error(r.error.message);
-    const id=await gleichnamiger(sb,projekt,eltern,n);
-    if(id&&!await belegt(id)&&!muss(await sb.from('minds_work_files').select('id').eq('folder_id',id).limit(1))?.length)return id;
   }
   throw Error('Der Ordner «'+name+'» lässt sich nicht anlegen');
 }
@@ -131,6 +131,19 @@ async function entfernen(sb,{datei_id,pfad,vorschau_pfad}){
 async function laden(sb,datei_id){const f=muss(await sb.from('minds_work_files').select('id,name,mime_type,size_bytes,storage_path').eq('id',datei_id).maybeSingle());if(!f)throw Error('Die Datei liegt nicht mehr im Desktop.');const {data,error}=await sb.storage.from(BUCKET).download(f.storage_path);if(error||!data)throw Error('«'+f.name+'» lässt sich nicht laden.');return {...f,blob:data}}
 async function adressen(sb,pfade){const l=[...new Set(pfade.filter(Boolean))],m=new Map();if(!l.length)return m;const {data}=await sb.storage.from(BUCKET).createSignedUrls(l,3600);for(const x of data||[])if(x.signedUrl)m.set(x.path,x.signedUrl);return m}
 
+/* Was noch läuft (Dateien lesen und ablegen, auf die KI warten), gehört zu seinem Entwurf, nicht zur Ansicht: Wer inzwischen weitergeht, lässt
+   es laufen, und es steht danach im Entwurf. von(id) ist der Entwurf, solange an ihm gearbeitet wird: Wer ihn wieder öffnet, bekommt ihn.
+   sichere(z) schreibt einen Entwurf, den gerade niemand offen hat, und sagt, ob es ging; ohne Netz versucht er es weiter. */
+function unterwegs(sichere){
+  const lauf=new Map(),warten=[],pause=ms=>window.TBA_NETZ?window.TBA_NETZ.pause(ms):new Promise(ok=>setTimeout(ok,ms));
+  const sichern=z=>z.sichert=(z.sichert||Promise.resolve()).then(async()=>{for(let i=0;i<60&&!z.weg;i++){if(await Promise.resolve(z).then(sichere).catch(x=>{console.warn('Sichern',x);return false}))return;await pause(5000)}});
+  return {sichern,von:id=>lauf.get(id)?.z||null,arbeitet:()=>lauf.size>0,zuEnde:()=>lauf.size?new Promise(ok=>warten.push(ok)):Promise.resolve(),
+    async tun(z,offen,fn){
+      const l=lauf.get(z.id)||{z,n:0};l.n++;lauf.set(z.id,l);
+      try{return await fn()}finally{if(!offen())await sichern(z);if(!--l.n){lauf.delete(z.id);if(!lauf.size)for(const ok of warten.splice(0))ok()}}
+    }};
+}
+
 // ---------- Paket ----------
 // dateien: [{name,blob,ordner}] → ZIP als Blob; gleiche Namen bekommen eine Nummer.
 async function paket(dateien){
@@ -138,5 +151,5 @@ async function paket(dateien){
   return new Blob([X.zip(l)],{type:'application/zip'});
 }
 function herunter(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
-window.TBA_AUSTAUSCH_DATEIEN={oeffne,lies,blaetter,text,inGrau,leinwand,vorschau,vergleiche,ueberlagert,ordner,hatOrdner,eigenerOrdner,benennen,ablegen,erzeugtes,reste,vorschauAblegen,entfernen,laden,adressen,paket,herunter,sicher,kleiner};
+window.TBA_AUSTAUSCH_DATEIEN={oeffne,lies,blaetter,text,inGrau,leinwand,vorschau,vergleiche,ueberlagert,ordner,hatOrdner,eigenerOrdner,benennen,ablegen,erzeugtes,reste,vorschauAblegen,entfernen,laden,adressen,unterwegs,paket,herunter,sicher,kleiner};
 })();

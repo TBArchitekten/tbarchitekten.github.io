@@ -32,7 +32,7 @@ async function seite({db=LPH3,viewport={width:1440,height:1000},frage='',zeit='2
   const t={ctx,page,fehler,db:n=>page.evaluate(n=>window.__db[n]||[],n),foto:(n,o={})=>FOTOS?page.screenshot({path:path.join(FOTOS,n+'.png'),fullPage:true,...o}):null,
     // Alles gelesen, verglichen und gespeichert
     ruhe:n=>page.waitForFunction(n=>!document.querySelector('.aw-lauf')&&document.querySelectorAll('.aw-plan').length===n&&![...document.querySelectorAll('[data-aenderung]')].some(t=>/verglichen/.test(t.placeholder)||!t.placeholder)&&!window.TBA_OFFICE_TOOL.pending(),n,{timeout:60000,polling:100}),
-    gib:l=>page.setInputFiles('[data-dateien]',l),text:s=>page.locator(s).innerText(),zeile:n=>page.locator('.aw-zeile',{hasText:n}).locator('[data-vor]'),plan:n=>page.locator('.aw-plan',{hasText:n}),ja:()=>page.click('.aw-frage [data-ja]')};
+    gib:l=>page.setInputFiles('[data-dateien]',l),text:s=>page.locator(s).innerText(),zeile:n=>page.locator('.aw-zeile',{hasText:n}).locator('[data-vor]'),zeileText:n=>page.locator('.aw-zeile',{hasText:n}).first().innerText(),plan:n=>page.locator('.aw-plan',{hasText:n}),ja:()=>page.click('.aw-frage [data-ja]')};
   return t;
 }
 const dat=(name,o)=>({name,mimeType:'application/pdf',buffer:plan(o)}),K=(art,g,n,titel,o={})=>({nummer:['2701','3',art,g,n],titel,...o}),WAND=[[300,900,1500,900,4],[300,900,900,500,4],[900,500,1500,900,4]];
@@ -109,7 +109,7 @@ test('Aus «Braucht Sie» und den Listen öffnet sie bei der gemeinten Ausgabe; 
 test('Reißt die Verbindung ab, fehlt nichts und nichts geht zweimal hinaus: Was nicht ankam, steht da, und ausgegeben wird genau einmal',async()=>{
   const t=await seite({frage:'&zeile=z-d-aus-1',fehlerErwartet:/Ausgeben|VA01|status of 5|Failed to load/}),{page}=t,rufe=()=>page.evaluate(()=>window.__rpc.filter(r=>r[0]==='office_ausgabe_ausgeben').length);await page.locator('[data-wurf]').waitFor();
   await page.evaluate(()=>{window.__ohneNetz=/1OG/});await t.gib(ERSTE.slice(0,2));await page.locator('[data-nochmal]').waitFor();await t.ruhe(1);assert.match(await t.text('[data-lauf]'),/Nicht aufgenommen[\s\S]*«2701-3-GR-1OG-01_VA01\.pdf»: Keine Verbindung, bitte noch einmal versuchen\.[\s\S]*Noch einmal[\s\S]*Ohne diese Datei/);
-  await page.click('[data-ausgeben]');await page.locator('.aw-frage').waitFor();assert.match(await t.text('.aw-frage'),/«2701-3-GR-1OG-01_VA01\.pdf» ist nicht dabei\./,'wer ausgibt, erfährt es noch einmal');await page.click('.aw-frage [data-nein]');assert.equal(await page.locator('[data-ausgeben]').innerText(),'Ausgeben');
+  await page.click('[data-ausgeben]');await page.locator('.aw-frage').waitFor();assert.match(await t.text('.aw-frage'),/«2701-3-GR-1OG-01_VA01\.pdf» ist nicht dabei\./,'wer ausgibt, erfährt es noch einmal');await page.click('.aw-frage [data-nein]');await page.waitForFunction(()=>{const k=document.querySelector('[data-ausgeben]');return k.textContent==='Ausgeben'&&!k.disabled});
   await page.evaluate(()=>{window.__ohneNetz=null});await page.click('[data-nochmal]');await t.ruhe(2);assert.equal(await page.locator('[data-nochmal]').count(),0);
   // Dieselbe Austauschdatei noch einmal ersetzt die alte, auch im Desktop.
   for(let i=0;i<2;i++){await t.gib([ERSTE[4]]);await page.waitForFunction(()=>!document.querySelector('.aw-lauf')&&!window.TBA_OFFICE_TOOL.pending())}await page.waitForFunction(()=>window.__db.minds_work_files.filter(f=>/\.dwg$/.test(f.name)).length===1);
@@ -121,6 +121,27 @@ test('Reißt die Verbindung ab, fehlt nichts und nichts geht zweimal hinaus: Was
   await page.click('[data-uebersicht]');await t.zeile('Arbeitsstand 01').click();await page.locator('[data-ausgeben]').waitFor();await page.evaluate(()=>{window.__abriss=['weg','stumm']});await page.click('[data-ausgeben]');await t.ja();await page.locator('[data-mail]').waitFor({timeout:20000});
   assert.equal(await rufe(),5);const [b]=await t.db('office_ausgaben');assert.equal(b.status,'ausgegeben');assert.deepEqual(b.inhalt.plaene.map(p=>p.nummer+' '+p.index),['2701-3-GR-EG-01 VA01','2701-3-GR-1OG-01 VA01']);await page.waitForFunction(()=>window.__db.minds_work_files.filter(f=>/^Planliste /.test(f.name)).length===1);
   await t.foto('austausch-9-abriss');assert.deepEqual(t.fehler,[]);await t.ctx.close();
+});
+
+test('Weitergehen, während Pläne gelesen werden: Sie stehen danach im Entwurf, auch wenn man gleich zurückkommt; verworfen bleibt nichts liegen',async()=>{
+  const t=await seite({frage:'&zeile=z-d-aus-1'}),{page}=t;await page.locator('[data-wurf]').waitFor();const id=new URL(page.url()).searchParams.get('ausgabe'),im=async()=>(await t.db('office_ausgaben')).find(a=>a.id===id)?.inhalt.plaene.map(p=>p.name).sort();
+  await page.evaluate(()=>{window.__langsam=500});await t.gib(ERSTE.slice(0,3));await page.locator('.aw-lauf').waitFor();await page.click('[data-uebersicht]');await page.locator('[data-neu]').waitFor();assert.match(await t.zeileText('Arbeitsstand 01'),/Dateien? w(ird|erden) gelesen …/);
+  // Zurück, bevor alles da ist: derselbe Entwurf, der Rest kommt noch dazu.
+  await t.zeile('Arbeitsstand 01').click();await page.locator('[data-wurf]').waitFor();await page.waitForFunction(()=>!window.TBA_OFFICE_TOOL.arbeitet()&&!window.TBA_OFFICE_TOOL.pending());assert.deepEqual(await im(),ERSTE.slice(0,3).map(f=>f.name).sort());assert.equal(await page.locator('.aw-plan').count(),3);
+  // Weg, ohne zurückzukommen; dann verwerfen, während wieder etwas ankommt: Weder Dateien noch Ordner bleiben.
+  await t.gib([{...ERSTE[0],name:'Notiz.txt',mimeType:'text/plain',buffer:Buffer.from('Notiz')}]);await page.click('[data-uebersicht]');await page.locator('[data-neu]').waitFor();await page.waitForFunction(()=>!window.TBA_OFFICE_TOOL.arbeitet());assert.deepEqual((await t.db('office_ausgaben')).find(a=>a.id===id).inhalt.unterlagen.map(u=>u.name),['Notiz.txt']);
+  await t.zeile('Arbeitsstand 01').click();await page.locator('[data-wurf]').waitFor();await t.gib([{...ERSTE[0],name:'Brief.txt',mimeType:'text/plain',buffer:Buffer.from('Brief')}]);await page.click('[data-verwerfen]');await t.ja();await page.locator('[data-neu]').waitFor();await page.waitForFunction(()=>!window.TBA_OFFICE_TOOL.arbeitet());await page.waitForTimeout(300);
+  assert.deepEqual([(await t.db('office_ausgaben')).filter(a=>a.id===id).length,(await t.db('minds_work_files')).filter(f=>f.metadata?.ausgabe).length,(await t.db('minds_work_folders')).filter(o=>/Vorbereitung/.test(o.name)).length],[0,0,0]);assert.deepEqual(t.fehler,[]);await t.ctx.close();
+});
+
+test('Büroleitung, nicht im Team: Bevor die erste Datei kommt, fragt das Office, nimmt sie auf und macht weiter; Nachlieferung am selben Tag',async()=>{
+  const t=await seite({db:{...LPH3,office_members:[{user_id:ICH,display_name:'Erika Beispiel',role:'admin',is_active:true}],office_projects:[{...LPH3.office_projects[0],projektleiter_id:CHEF}],office_project_members:[{project_id:P,user_id:CHEF}]},frage:'&zeile=z-d-aus-1'}),{page}=t,dialog=page.locator('dialog[data-projektteam]');await page.locator('[data-wurf]').waitFor();assert.match(await t.text('.aw-team'),/Vorschau und Dateien sieht nur das Projektteam\./);
+  await t.gib(ERSTE.slice(0,2));await dialog.waitFor();assert.match(await dialog.innerText(),/Dateien ansehen und ablegen kann nur das Team von «[^»]+», und Sie sind noch nicht dabei\./);await t.foto('austausch-10-team');await dialog.locator('[data-nein]').click();await dialog.waitFor({state:'detached'});assert.deepEqual([await page.locator('.aw-plan,.aw-lauf').count(),(await t.db('office_project_members')).length],[0,1]);
+  await t.gib(ERSTE.slice(0,2));await dialog.locator('[data-ja]').click();await t.ruhe(2);assert.deepEqual((await t.db('office_project_members')).map(m=>[m.user_id,m.added_by??null]),[[CHEF,null],[ICH,ICH]]);assert.equal(await page.locator('.aw-team').count(),0);
+  await page.click('[data-ausgeben]');await t.ja();await page.locator('[data-mail]').waitFor();
+  // Am selben Tag eine Nachlieferung: ihr eigener Ordner, mit dem Namen, den sie trägt.
+  await page.click('[data-nachliefern]');await page.locator('[data-wurf]').waitFor();await t.gib([ERSTE[2]]);await t.ruhe(1);const namen=async()=>(await t.db('minds_work_folders')).map(o=>o.name).filter(n=>/2027-|Vorbereitung/.test(n));assert.deepEqual(await namen(),['2027-02-01 Arbeitsstand 01','Nachlieferung zu Arbeitsstand 01 (in Vorbereitung)']);
+  await page.click('[data-ausgeben]');await t.ja();await page.locator('[data-mail]').waitFor();assert.deepEqual(await namen(),['2027-02-01 Arbeitsstand 01','2027-02-01 Nachlieferung zu Arbeitsstand 01']);assert.deepEqual(t.fehler,[]);await t.ctx.close();
 });
 
 test('Ohne Zugang keine Ausgaben: weder ohne Projekt noch außerhalb des Teams',async()=>{

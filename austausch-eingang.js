@@ -9,7 +9,7 @@
 const E=window.TBA_EINGANG,A=window.TBA_AUSGABE,K=window.TBA_PROJEKTDOKUMENTE,D=window.TBA_AUSTAUSCH_DATEIEN,P=window.TBA_POST,N=window.TBA_NETZ;
 window.TBA_EINGANG_SEITE=c=>{
 const {sb,root,PROJEKT,s,esc,$,tag,wahr,muss,heute,neueId,knopf,melde,teil,frage}=c;
-let liste=[],team=null,e=null,arbeit=0,dirty=false,uhr=0,speichert=null,adr=new Map(),geht='',alleDa=false;
+let liste=[],team=null,e=null,dirty=false,uhr=0,speichert=null,adr=new Map(),geht='',alleDa=false;
 
 // ---------- Laden ----------
 async function laden(){const r=await sb.from('office_eingaenge').select('*').eq('project_id',PROJEKT).order('datum',{ascending:false}).limit(300);if(r.error)console.warn('Eingänge',r.error);liste=r.data||[]}
@@ -21,7 +21,7 @@ function unsere(){const m=new Map();for(const a of c.ausgaben)for(const p of a.i
 // ---------- Übersicht ----------
 const wurf=()=>'<label class="aw-wurf an" data-e-wurf><input type="file" multiple data-e-dateien aria-label="Angekommenes auswählen"><b><span class="mit-maus">Was angekommen ist, hierher ziehen</span><span class="ohne-maus">Was angekommen ist, auswählen</span></b><span>die E-Mail aus Outlook, Pläne, ein ZIP oder einen Ordner. Das Office erkennt, von wem es ist, was neu ist und was fehlt.</span></label>';
 const inhaltText=x=>[x.inhalt?.plaene?.length&&wahr(x.inhalt.plaene.length,'Plan','Pläne'),x.inhalt?.unterlagen?.length&&wahr(x.inhalt.unterlagen.length,'Unterlage','Unterlagen')].filter(Boolean).join(', ')||(x.inhalt?.mail?'Nachricht':'');
-const entwuerfe=()=>liste.filter(x=>x.status!=='eingegangen').map(x=>({datum:'',html:'<li class="aw-zeile"><div class="aw-tag"><b>'+tag(x.datum).slice(0,6)+'</b><span>angekommen</span></div><div class="aw-was"><b>'+esc(x.titel)+'</b><span>'+esc([inhaltText(x),'noch nicht eingetragen'].filter(Boolean).join(' · '))+'</span></div>'+knopf('Weiter','data-e-oeffnen="'+x.id+'"')+'</li>'}));
+const entwuerfe=()=>liste.filter(x=>x.status!=='eingegangen').map(x=>({datum:'',html:'<li class="aw-zeile"><div class="aw-tag"><b>'+tag(x.datum).slice(0,6)+'</b><span>angekommen</span></div><div class="aw-was"><b>'+esc(x.titel)+'</b><span>'+esc([[inhaltText(x),(n=>n&&(n===1?'eine Datei wird':n+' Dateien werden')+' gelesen …')(liestNoch(laeufe.von(x.id))),(x.optionen?.fehlte||[]).length&&wahr(x.optionen.fehlte.length,'Datei','Dateien')+' nicht dabei'].filter(Boolean).join(', '),'noch nicht eingetragen'].filter(Boolean).join(' · '))+'</span></div>'+knopf('Weiter','data-e-oeffnen="'+x.id+'"')+'</li>'}));
 // Was noch kommen soll; mehrere Büros zum selben Termin sind eine Zeile.
 const kommen=()=>E.erwartet({liste:c.listen.eingang||[],plaene:c.plaene,kreis:kreis(),termin});
 const schluessel=x=>x.stand+'|'+x.datum+'|'+(x.fehlt||x.name||'');
@@ -50,12 +50,14 @@ async function nachfragen(k){
 function adresse(){const q=new URLSearchParams({projekt:PROJEKT});if(e)q.set('eingang',e.id);try{history.replaceState(null,'','?'+q)}catch{}}
 async function oeffne(id){
   const r=muss(await sb.from('office_eingaenge').select('*').eq('id',id).maybeSingle());if(!r)return c.uebersicht();const i=liste.findIndex(x=>x.id===id);if(i<0)liste.unshift(r);else liste[i]=r;
-  c.schliesseAusgabe();if(e?.id!==id)nichtDa=[];e={...r,von:{...r.von},inhalt:{plaene:[],unterlagen:[],fehlt:[],...r.inhalt},optionen:{...r.optionen},antwort:{...r.antwort}};adresse();
+  // Kommt noch etwas an, ist es derselbe Eingang wie eben.
+  const l=laeufe.von(id);c.schliesseAusgabe();e=l&&r.status!=='eingegangen'?l:bereit(r);if(e===l){dirty=true;clearTimeout(uhr);uhr=setTimeout(()=>void speichern(),700)}adresse();
   adr=await D.adressen(sb,e.inhalt.plaene.map(p=>p.vorschau_pfad&&p.vorschau_pfad.slice(0,-4)+'_k.jpg')).catch(()=>new Map());if(e.status==='eingegangen')return beleg();
   if(!team){const m=await sb.from('office_project_members').select('user_id').eq('project_id',PROJEKT),ids=(m.data||[]).map(x=>x.user_id),n=ids.length?await sb.from('office_members').select('user_id,display_name').in('user_id',ids):{data:[]};team=(n.data||[]).map(x=>({id:x.user_id,name:s(x.display_name)})).sort((a,b)=>a.name.localeCompare(b.name,'de'))}
   zeige();void pruefeAlle();
 }
-async function anlegen(){const r=muss(await sb.from('office_eingaenge').insert({project_id:PROJEKT,titel:'Eingang',datum:heute(),inhalt:{plaene:[],unterlagen:[],fehlt:[]}}).select('*').single());liste.unshift(r);await oeffne(r.id)}
+const bereit=r=>({...r,von:{...r.von},inhalt:{plaene:[],unterlagen:[],fehlt:[],...r.inhalt},optionen:{...r.optionen},antwort:{...r.antwort}});
+async function anlegen(){const r=muss(await sb.from('office_eingaenge').insert({project_id:PROJEKT,titel:'Eingang',datum:heute(),inhalt:{plaene:[],unterlagen:[],fehlt:[]}}).select('*').single());liste.unshift(r);return bereit(r)}
 
 // ---------- Rechnen: alles, was die Seite weiß ----------
 function stand(){
@@ -70,7 +72,7 @@ function stand(){
 
 // ---------- Ansehen und ergänzen ----------
 function rahmen(x){
-  root.innerHTML='<div class="pb-wrap aw-wrap"><button type="button" class="pb-back aw-zurueck" data-uebersicht>‹ Austausch</button><header class="aw-kopf"><div><p class="kicker">Eingang · '+esc(c.projekt.name)+'</p><h1 data-e-titel></h1><p class="aw-unter" data-e-unter></p></div><div class="aw-knoepfe">'+knopf('Verwerfen','data-e-verwerfen','btn btn-quiet')+'</div></header><p class="aw-melde" data-melde role="status" aria-live="polite"></p><div class="aw-spalten"><div class="aw-links"><div data-e-lauf></div><div data-e-hinweise></div><div data-e-plaene></div><div data-e-unterlagen></div><div data-e-antwort></div><div data-e-mail></div><label class="aw-wurf klein" data-e-wurf><input type="file" multiple data-e-dateien aria-label="Weitere Dateien auswählen"><b>Weitere Dateien</b><span>hierher ziehen oder auswählen</span></label></div><div class="aw-rechts"><div data-e-von></div><div data-e-umfang></div><div data-e-fragen></div><div data-e-pruefen></div><div data-e-schluss></div></div></div></div>';void x;
+  root.innerHTML='<div class="pb-wrap aw-wrap"><button type="button" class="pb-back aw-zurueck" data-uebersicht>‹ Austausch</button><header class="aw-kopf"><div><p class="kicker">Eingang · '+esc(c.projekt.name)+'</p><h1 data-e-titel></h1><p class="aw-unter" data-e-unter></p></div><div class="aw-knoepfe">'+knopf('Verwerfen','data-e-verwerfen','btn btn-quiet')+'</div></header><p class="aw-melde" data-melde role="status" aria-live="polite"></p>'+c.teamHinweis()+'<div class="aw-spalten"><div class="aw-links"><div data-e-lauf></div><div data-e-hinweise></div><div data-e-plaene></div><div data-e-unterlagen></div><div data-e-antwort></div><div data-e-mail></div><label class="aw-wurf klein" data-e-wurf><input type="file" multiple data-e-dateien aria-label="Weitere Dateien auswählen"><b>Weitere Dateien</b><span>hierher ziehen oder auswählen</span></label></div><div class="aw-rechts"><div data-e-von></div><div data-e-umfang></div><div data-e-fragen></div><div data-e-pruefen></div><div data-e-schluss></div></div></div></div>';void x;
 }
 function zeige(){const x=stand();if(!$('[data-e-titel]'))rahmen(x);male(x)}
 function male(x=stand()){
@@ -78,10 +80,11 @@ function male(x=stand()){
   $('[data-e-titel]').textContent=x.titel;$('[data-e-unter]').textContent=m?['E-Mail'+(e.von.name?' von '+e.von.name:'')+' vom '+tag(m.datum)+(m.zeit?', '+m.zeit:''),m.betreff&&'«'+m.betreff+'»'].filter(Boolean).join(' · '):'angekommen am '+tag(e.datum);
   teil('[data-e-lauf]',laufHtml());teil('[data-e-hinweise]',hinweiseHtml(x));teil('[data-e-plaene]',plaeneHtml(x));teil('[data-e-unterlagen]',unterlagenHtml(x));teil('[data-e-mail]',mailHtml());if(frei('[data-e-von]'))teil('[data-e-von]',vonHtml(x));if(frei('[data-e-umfang]'))teil('[data-e-umfang]',umfangHtml(x));if(frei('[data-e-fragen]'))teil('[data-e-fragen]',fragenHtml(x));teil('[data-e-pruefen]',pruefenHtml(x));if(frei('[data-e-antwort]'))teil('[data-e-antwort]',antwortHtml(x));teil('[data-e-schluss]',schlussHtml(x));
 }
-function laufHtml(){const n=e.inhalt.plaene.filter(p=>p.liest).length+arbeit;return n?'<div class="aw-lauf"><progress></progress><span>'+(n===1?'Eine Datei wird':n+' Dateien werden')+' gelesen und abgelegt …</span></div>':geht?'<div class="aw-lauf"><progress></progress><span>'+esc(geht)+'</span></div>':''}
+const liestNoch=z=>z?z.inhalt.plaene.filter(p=>p.liest).length+(z.arbeit||0):0;
+function laufHtml(){const n=liestNoch(e);return n?'<div class="aw-lauf"><progress></progress><span>'+(n===1?'Eine Datei wird':n+' Dateien werden')+' gelesen und abgelegt …</span></div>':geht?'<div class="aw-lauf"><progress></progress><span>'+esc(geht)+'</span></div>':''}
 function hinweiseHtml(x){
-  const m=e.inhalt.mail,da=m&&liste.find(q=>q.id!==e.id&&q.inhalt?.mail?.betreff===m.betreff&&q.inhalt.mail.datum===m.datum&&q.inhalt.mail.zeit===m.zeit),link=m&&!x.plaene.length&&!x.unterlagen.length&&!arbeit?E.linkIn(m.text):'',nein=[...(link?['In der E-Mail steht nur ein Link ('+link+'). Bitte die Dateien dort laden und hierher ziehen.']:[]),...(e.optionen.nichtGelesen||[])];if(!x.hinweise.length&&!da&&!nein.length&&!nichtDa.length)return '';
-  return '<section class="aw-karte aw-ansehen"><h2>Bitte ansehen</h2><ul>'+(da?'<li><p>Diese E-Mail liegt schon im Austausch'+(da.status==='eingegangen'?', eingetragen am '+tag(s(da.eingetragen_am).slice(0,10)||da.datum):'')+'.</p><div>'+knopf('Dorthin','data-e-oeffnen="'+da.id+'"','btn aw-klein')+'</div></li>':'')+nichtDa.map(q=>'<li><p>«'+esc(q.d.name)+'» ist nicht dabei: '+esc(q.grund)+'.</p><div>'+knopf('Noch einmal','data-e-nochmal="'+q.id+'"','btn aw-klein')+knopf('Ohne diese Datei','data-e-ohne="'+q.id+'"','btn btn-quiet aw-klein')+'</div></li>').join('')+nein.map(t=>'<li><p>'+esc(t)+'</p></li>').join('')+x.hinweise.map((h,i)=>'<li><p>'+esc(h.text)+'</p><div>'+(h.plaene.length===1&&['grundlage','gleicher_index','zurueck'].includes(h.art)?knopf('Ansehen','data-e-blick="'+h.plaene[0]+'" data-e-art="'+(h.art==='grundlage'?'unser':'alt')+'"','btn aw-klein'):'')+(h.art==='widerspruch'&&h.plaene.length===1?(p=>[p.index,p.widerspruch].map(v=>knopf(esc(v),'data-e-index="'+esc(v)+'" data-e-plan="'+p.id+'"','btn aw-klein')).join(''))(x.plaene.find(p=>p.id===h.plaene[0])):'')+knopf(h.antwort?'Nicht in die Antwort':'Ist in Ordnung','data-e-gesehen="'+i+'"','btn btn-quiet aw-klein')+'</div></li>').join('')+'</ul></section>';
+  const m=e.inhalt.mail,da=m&&liste.find(q=>q.id!==e.id&&q.inhalt?.mail?.betreff===m.betreff&&q.inhalt.mail.datum===m.datum&&q.inhalt.mail.zeit===m.zeit),link=m&&!x.plaene.length&&!x.unterlagen.length&&!liestNoch(e)?E.linkIn(m.text):'',nein=[...(link?['In der E-Mail steht nur ein Link ('+link+'). Bitte die Dateien dort laden und hierher ziehen.']:[]),...(e.optionen.nichtGelesen||[])];const nichtDa=e.optionen.fehlte||[];if(!x.hinweise.length&&!da&&!nein.length&&!nichtDa.length)return '';
+  return '<section class="aw-karte aw-ansehen"><h2>Bitte ansehen</h2><ul>'+(da?'<li><p>Diese E-Mail liegt schon im Austausch'+(da.status==='eingegangen'?', eingetragen am '+tag(s(da.eingetragen_am).slice(0,10)||da.datum):'')+'.</p><div>'+knopf('Dorthin','data-e-oeffnen="'+da.id+'"','btn aw-klein')+'</div></li>':'')+nichtDa.map(q=>'<li><p>«'+esc(q.name)+'» ist nicht dabei: '+esc(q.grund)+'.'+(behalten.has(q.id)?'':' Bitte noch einmal hierher ziehen.')+'</p><div>'+(behalten.has(q.id)?knopf('Noch einmal','data-e-nochmal="'+q.id+'"','btn aw-klein'):'')+knopf('Ohne diese Datei','data-e-ohne="'+q.id+'"','btn btn-quiet aw-klein')+'</div></li>').join('')+nein.map(t=>'<li><p>'+esc(t)+'</p></li>').join('')+x.hinweise.map((h,i)=>'<li><p>'+esc(h.text)+'</p><div>'+(h.plaene.length===1&&['grundlage','gleicher_index','zurueck'].includes(h.art)?knopf('Ansehen','data-e-blick="'+h.plaene[0]+'" data-e-art="'+(h.art==='grundlage'?'unser':'alt')+'"','btn aw-klein'):'')+(h.art==='widerspruch'&&h.plaene.length===1?(p=>[p.index,p.widerspruch].map(v=>knopf(esc(v),'data-e-index="'+esc(v)+'" data-e-plan="'+p.id+'"','btn aw-klein')).join(''))(x.plaene.find(p=>p.id===h.plaene[0])):'')+knopf(h.antwort?'Nicht in die Antwort':'Ist in Ordnung','data-e-gesehen="'+i+'"','btn btn-quiet aw-klein')+'</div></li>').join('')+'</ul></section>';
 }
 const LAGE={neu:['neu',''],neuer_index:['neuer Index','blau'],gleich:['unverändert','leise'],zurueck:['älter als der letzte','warn'],neue_fassung:['neue Fassung','blau'],aelter:['ältere Fassung','leise']};
 const grundText=g=>g.stand==='aktuell'?['liegt auf '+g.titel+(g.gueltig.index?' '+g.gueltig.index:'')+', gültig','gut']:g.stand==='ueberholt'?['liegt auf '+g.titel+(g.auf.index?' '+g.auf.index:' vom '+tag(g.auf.datum))+', überholt','warn']:null;
@@ -110,11 +113,13 @@ const text=x=>e.antwort.eigen?{betreff:s(e.antwort.betreff),text:s(e.antwort.tex
 function antwortHtml(x){const t=text(x);return '<section class="aw-karte"><h2>Antwort'+(e.antwort.eigen?knopf('Neu schreiben','data-e-neutext','btn btn-quiet aw-klein'):'')+'</h2><input class="pb-input aw-betreff" data-e-betreff value="'+esc(t.betreff)+'" aria-label="Betreff"><textarea class="pb-input aw-text" data-e-text aria-label="Text der Antwort">'+esc(t.text)+'</textarea></section>'}
 function register(x){return [...(x.fach&&['arbeitsstand','endstand'].includes(x.stand)?['Eingang']:[]),...(x.fach&&x.vorgang&&x.vorgang.vorgang.status!=='Abgeschlossen'&&!x.fehlt.length?['Terminplan']:[]),...(Object.values(x.antworten).some(w=>w.ja)?['Fragenliste']:[]),...(x.pruefen.wer?['Planner']:[])]}
 function schlussHtml(x){
-  const laeuft=e.inhalt.plaene.some(p=>p.liest)||arbeit>0,leer=!x.plaene.length&&!x.unterlagen.length&&!e.inhalt.mail,grund=leer?'Noch nichts angekommen.':laeuft?'Die Dateien werden noch gelesen.':!e.disziplin?'Von wem ist es?':'',r=register(x);
+  const laeuft=liestNoch(e)>0,leer=!x.plaene.length&&!x.unterlagen.length&&!e.inhalt.mail,grund=leer?'Noch nichts angekommen.':laeuft?'Die Dateien werden noch gelesen.':!e.disziplin?'Von wem ist es?':'',r=register(x);
   return '<section class="aw-karte aw-schluss"><label class="aw-datum">Eingegangen am <input type="date" class="pb-input" data-e-datum value="'+esc(e.datum)+'" max="'+heute()+'"></label>'+knopf('Eintragen','data-e-eintragen'+(grund?' disabled':''),'btn btn-primary')+'<p class="meta">'+(grund||(r.length?'Schreibt in '+A.aufzaehlen(r)+' und legt die Dateien in den Desktop.':'Legt die Dateien in den Desktop und hält den Eingang fest.')+' Die Antwort schicken Sie danach selbst.')+'</p></section>';
 }
 
 // ---------- Speichern ----------
+// Rechnet einen Moment lang mit einem anderen Eingang als dem offenen.
+const fuer=(z,tun)=>{const alt=e;e=z;try{return tun()}finally{e=alt}};
 function zuSpeichern(){const x=stand();return {titel:x.titel.slice(0,200),datum:e.datum,disziplin:e.disziplin,stand:x.stand,von:e.von,inhalt:{...e.inhalt,plaene:e.inhalt.plaene.filter(p=>!p.liest).map(({klein,liest,ecke,...p})=>p)},antwort:e.antwort,optionen:e.optionen}}
 function geaendert({neu=true}={}){dirty=true;clearTimeout(uhr);uhr=setTimeout(()=>void speichern(),700);if(neu)zeige()}
 async function speichern(){
@@ -122,45 +127,57 @@ async function speichern(){
   speichert=(async()=>{const r=await sb.from('office_eingaenge').update(w).eq('id',id).select('id');if(r.error||!r.data?.length){dirty=true;melde('Nicht gespeichert'+(r.error?': '+r.error.message:'; bitte neu laden.'),{schlecht:true});return false}const i=liste.findIndex(x=>x.id===id);if(i>=0)liste[i]={...liste[i],...w};return true})();const g=await speichert;speichert=null;return g;
 }
 
+const laeufe=D.unterwegs(async z=>{
+  if(e===z){dirty=true;return speichern()}const w=fuer(z,zuSpeichern),r=await sb.from('office_eingaenge').update(w).eq('id',z.id).select('id');if(r.error)throw Error(r.error.message);
+  const i=liste.findIndex(x=>x.id===z.id);if(i>=0&&r.data?.length)liste[i]={...liste[i],...w};if(c.nurUebersicht())c.uebersicht();return true;
+});
+// Eine Datei ist da (oder nicht dabei): Im offenen Eingang sieht man es, sonst wird er im Hintergrund gesichert.
+const angekommen=z=>{if(z.weg)return;if(e===z)geaendert();else void laeufe.sichern(z)};
+
 // ---------- Dateien ----------
 const ordnerName=z=>z.datum+' Eingang (noch nicht eingetragen)',ordnerLauf=new Map();
-function ordner(){
-  const z=e;if(!ordnerLauf.has(z.id))ordnerLauf.set(z.id,(async()=>{
+function ordner(z){
+  if(!ordnerLauf.has(z.id))ordnerLauf.set(z.id,(async()=>{
     const pfad=await D.hatOrdner(sb,PROJEKT,'06 Fachplanung')?['06 Fachplanung']:['Eingang'],id=await D.eigenerOrdner(sb,PROJEKT,{da:z.optionen.ordner,pfad,name:ordnerName(z),belegt:async o=>!!muss(await sb.from('office_eingaenge').select('id').eq('project_id',PROJEKT).neq('id',z.id).eq('optionen->>ordner',o).limit(1))?.length});
-    if(z.optionen.ordner!==id){z.optionen.ordner=id;if(e?.id===z.id){e.optionen.ordner=id;dirty=true}}return id;
+    if(z.optionen.ordner!==id){z.optionen.ordner=id;if(e===z)dirty=true}return id;
   })().catch(x=>{ordnerLauf.delete(z.id);throw x}));
   return ordnerLauf.get(z.id);
 }
 async function nimm(dateien){
   const l=[...dateien].filter(f=>f.size>0);if(!l.length){if(dateien.length)melde('Das kam leer an. Bitte die E-Mail zuerst auf den Schreibtisch ziehen und von dort hierher.',{schlecht:true});return}
-  const alle=await Promise.all(l.map(async f=>({name:f.name,bytes:new Uint8Array(await f.arrayBuffer())})));
+  // In den offenen Eingang, sonst in einen neuen; wer inzwischen einen anderen öffnet, ändert daran nichts.
+  if(!await c.insTeam())return;const hier=e&&e.status!=='eingegangen'?e:null,alle=await Promise.all(l.map(async f=>({name:f.name,bytes:new Uint8Array(await f.arrayBuffer())})));
   // Mehrere E-Mails auf einmal: je Absender ein eigener Eingang.
-  if(!e&&alle.filter(d=>/msg|eml/.test(P.art(d.name,d.bytes))).length>1){
+  if(!hier&&alle.filter(d=>/msg|eml/.test(P.art(d.name,d.bytes))).length>1){
     const g=new Map();for(const d of alle){let k='';if(/msg|eml/.test(P.art(d.name,d.bytes))){const w=E.absender({mails:(await P.auspacken([d])).mails,kreis:kreis(),frueher:eingetragen(),eigene:c.meineMail});k=w.disziplin||w.von.email||d.name}g.set(k,[...(g.get(k)||[]),d])}
-    if(g.size>1){for(const x of g.values()){
-      await packeAus(x);
-      // Der Nächste ist dran: Was hier fehlt, steht danach in diesem Eingang.
-      if(e&&nichtDa.length){e.optionen.nichtGelesen=[...(e.optionen.nichtGelesen||[]),...nichtDa.map(q=>'«'+q.d.name+'» ist nicht dabei: '+q.grund+'. Bitte noch einmal hierher ziehen.')].slice(-12);dirty=true}
-      await speichern();e=null;nichtDa=[]}await c.laden();c.uebersicht();melde(g.size+' Eingänge sind da. Bitte einzeln ansehen und eintragen.',{bleibt:true});return}
+    if(g.size>1){
+      // Alle stehen gleich in der Übersicht und werden nacheinander gelesen; öffnen kann man sie schon.
+      const neu=[];for(const x of g.values()){const z=await anlegen();z.arbeit=x.length;neu.push([z,x])}
+      let kette=Promise.resolve();const laeuft=neu.map(([z,x])=>{const dran=kette,p=laeufe.tun(z,()=>true,async()=>{await dran;z.arbeit-=x.length;await packeAus(x,z)});kette=p.catch(()=>{});return p});
+      if(c.nurUebersicht())c.uebersicht();const r=await Promise.allSettled(laeuft),nein=r.filter(q=>q.status==='rejected');for(const q of nein)console.error('Eingang',q.reason);
+      if(c.nurUebersicht()){c.uebersicht();melde(g.size+' Eingänge sind da. Bitte einzeln ansehen und eintragen.'+(nein.length?' '+wahr(nein.length,'E-Mail ließ','E-Mails ließen')+' sich nicht lesen.':''),{bleibt:true})}return;
+    }
   }
-  await packeAus(alle);
+  const z=hier||await anlegen();await laeufe.tun(z,()=>e===z,async()=>{if(!hier){z.arbeit=1;try{await oeffne(z.id)}finally{z.arbeit=0}}await packeAus(alle,z)});
 }
-// Was von diesem Eingang nicht im Desktop gelandet ist: Es steht unter «Bitte ansehen», bis es da ist oder jemand darauf verzichtet.
-let nichtDa=[];
-const fehltHier=(d,x)=>{nichtDa=[...nichtDa.filter(q=>q.d.name!==d.name),{id:neueId(),d,grund:s(x?.message||x).replace(/[.\s]+$/,'')}]};
-async function packeAus(roh){
-  if(!e)await anlegen();const z=e;arbeit++;zeige();let r;
-  try{r=await P.auspacken(roh)}finally{arbeit--}
-  if(e!==z)return;const nein=[...r.fehler.map(f=>'«'+f.name+'» ließ sich nicht öffnen: '+f.grund),...r.dateien.filter(d=>d.bytes.length>49e6).map(d=>'«'+d.name+'» ist größer als 49 MB und liegt nicht dabei.')];if(nein.length)z.optionen.nichtGelesen=[...(z.optionen.nichtGelesen||[]),...nein].slice(-12);
-  absender(z,r.mails,r.dateien.map(d=>({name:d.name})));geaendert();
-  const gut=r.dateien.filter(d=>d.bytes.length<=49e6),pdf=gut.filter(d=>A.endung(d.name)==='pdf'),rest=gut.filter(d=>A.endung(d.name)!=='pdf');nichtDa=nichtDa.filter(q=>!gut.some(d=>d.name===q.d.name));
-  let ord=null;if(gut.length)try{ord=await ordner()}catch(x){console.error('Ordner',x);if(e===z){for(const d of gut)fehltHier(d,x);geaendert()}return}
+// Was von diesem Eingang nicht im Desktop gelandet ist: Es steht unter «Bitte ansehen», bis es da ist oder jemand darauf verzichtet. Es steht am
+// Eingang selbst: auch morgen noch, dann ohne «Noch einmal», weil die Datei nur bis zum Neuladen da ist.
+const behalten=new Map(),wiederDa=(z,namen)=>{const l=(z.optionen.fehlte||[]).filter(q=>!namen.has(q.name));if(l.length)z.optionen.fehlte=l;else delete z.optionen.fehlte};
+const fehltHier=(z,d,x)=>{const id=neueId();behalten.set(id,d);z.optionen.fehlte=[...(z.optionen.fehlte||[]).filter(q=>q.name!==d.name),{id,name:d.name,grund:s(x?.message||x).replace(/[.\s]+$/,'')}].slice(-60)};
+const packeAus=(roh,z)=>laeufe.tun(z,()=>e===z,async()=>{
+  z.arbeit=(z.arbeit||0)+1;if(e===z)zeige();let r;
+  try{r=await P.auspacken(roh)}finally{z.arbeit--}
+  const nein=[...r.fehler.map(f=>'«'+f.name+'» ließ sich nicht öffnen: '+f.grund),...r.dateien.filter(d=>d.bytes.length>49e6).map(d=>'«'+d.name+'» ist größer als 49 MB und liegt nicht dabei.')];if(nein.length)z.optionen.nichtGelesen=[...(z.optionen.nichtGelesen||[]),...nein].slice(-12);
+  absender(z,r.mails,r.dateien.map(d=>({name:d.name})));
+  const gut=r.dateien.filter(d=>d.bytes.length<=49e6),pdf=gut.filter(d=>A.endung(d.name)==='pdf'),rest=gut.filter(d=>A.endung(d.name)!=='pdf');wiederDa(z,new Set(gut.map(d=>d.name)));
+  const blatt=pdf.map(d=>[d,{id:neueId(),name:d.name,titel:d.name,liest:true}]);z.inhalt.plaene.push(...blatt.map(([,p])=>p));z.arbeit+=rest.length;angekommen(z);
+  let ord=null;if(gut.length)try{ord=await ordner(z)}catch(x){console.error('Ordner',x);z.inhalt.plaene=z.inhalt.plaene.filter(q=>!blatt.some(([,p])=>p===q));z.arbeit-=rest.length;for(const d of gut)fehltHier(z,d,x);angekommen(z);return}
   const datei=(d,typ='')=>new File([d.bytes],d.name,{type:typ});
-  await Promise.all(pdf.map(d=>{const p={id:neueId(),name:d.name,titel:d.name,liest:true};z.inhalt.plaene.push(p);return c.nacheinander(()=>liesPdf(z,p,d,datei(d,'application/pdf'),ord)).catch(x=>{console.error(d.name,x);z.inhalt.plaene=z.inhalt.plaene.filter(q=>q!==p);if(e===z)fehltHier(d,x)}).finally(()=>{if(e===z)geaendert()})}).concat([male()]));
-  for(const d of rest){arbeit++;male();try{const f=await D.ablegen({sb,ich:c.ich,projekt:PROJEKT,ordnerId:ord,blob:datei(d),name:d.name,meta:{eingang:z.id}});einordnen(z,{id:neueId(),name:d.name,datei_id:f.id,pfad:f.pfad,groesse:d.bytes.length,...(d.ordner?{ordner:d.ordner}:{})})}catch(x){console.error(d.name,x);if(e===z)fehltHier(d,x)}finally{arbeit--;if(e===z)geaendert()}}
+  await Promise.all(blatt.map(([d,p])=>c.nacheinander(()=>liesPdf(z,p,d,datei(d,'application/pdf'),ord)).catch(x=>{console.error(d.name,x);z.inhalt.plaene=z.inhalt.plaene.filter(q=>q!==p);fehltHier(z,d,x)}).finally(()=>angekommen(z))));
+  for(const d of rest){try{const f=await D.ablegen({sb,ich:c.ich,projekt:PROJEKT,ordnerId:ord,blob:datei(d),name:d.name,meta:{eingang:z.id}});einordnen(z,{id:neueId(),name:d.name,datei_id:f.id,pfad:f.pfad,groesse:d.bytes.length,...(d.ordner?{ordner:d.ordner}:{})})}catch(x){console.error(d.name,x);fehltHier(z,d,x)}finally{z.arbeit--;angekommen(z)}}
   // Sagt die Post nichts, sagen es vielleicht die Planköpfe.
-  if(e===z){if(!z.disziplin)absender(z,[],[...z.inhalt.plaene.map(p=>({name:p.name,ecke:p.ecke})),...z.inhalt.unterlagen.map(u=>({name:u.name}))]);geaendert();void pruefeAlle()}
-}
+  if(z.weg)return loesche(z);if(!z.disziplin)absender(z,[],[...z.inhalt.plaene.map(p=>({name:p.name,ecke:p.ecke})),...z.inhalt.unterlagen.map(u=>({name:u.name}))]);if(e===z){geaendert();void pruefeAlle()}
+});
 function absender(z,mails,dateien){
   const w=E.absender({mails,dateien,kreis:kreis(),frueher:eingetragen(),eigene:c.meineMail}),m=w.mail;
   if(m){const t=E.nurOben(m.text).slice(0,20000);if(z.inhalt.mail){if(!s(z.inhalt.mail.text).includes(t))z.inhalt.mail={...z.inhalt.mail,text:[z.inhalt.mail.text,t].filter(Boolean).join('\n\n')}}else{z.inhalt.mail={betreff:s(m.betreff).slice(0,300),datum:s(m.datum)||heute(),zeit:s(m.zeit),text:t};if(m.datum&&m.datum<=heute())z.datum=m.datum}}
@@ -176,7 +193,7 @@ async function liesPdf(z,p,d,f,ord){
   let abgelegt=null,erste=true,seiten=1;const ab=async()=>abgelegt||(abgelegt=await D.ablegen({sb,ich:c.ich,projekt:PROJEKT,ordnerId:ord,blob:f,name:d.name,meta:{eingang:z.id}}));
   seiten=await D.blaetter(f,async b=>{
     const g=E.fremdPlan({...b,name:d.name});if(!E.istPlan(b,g))return !erste;const [gross,klein]=await D.vorschau(await b.bild()),dt=await ab(),v=await D.vorschauAblegen({sb,ich:c.ich,projekt:PROJEKT,gross,klein,name:d.name+(b.seiten>1?'-'+b.seite:'')}),neu={id:erste?p.id:neueId(),name:d.name,datei_id:dt.id,pfad:dt.pfad,vorschau_pfad:v,groesse:d.bytes.length,seite:b.seite,seiten:b.seiten,klein:URL.createObjectURL(klein),...(d.ordner?{ordner:d.ordner}:{}),...g};
-    const alt=z.inhalt.plaene.find(q=>q!==p&&!q.liest&&q.name===d.name&&q.seite===b.seite&&q.datei_id!==dt.id);if(alt){z.inhalt.plaene=z.inhalt.plaene.filter(q=>q!==alt);if(!z.inhalt.plaene.some(q=>q.datei_id===alt.datei_id))void D.entfernen(sb,alt).catch(()=>{})}
+    const alt=z.inhalt.plaene.find(q=>q!==p&&!q.liest&&q.name===d.name&&q.seite===b.seite&&q.datei_id!==dt.id);if(alt){if(alt.austausch?.length)neu.austausch=alt.austausch;z.inhalt.plaene=z.inhalt.plaene.filter(q=>q!==alt);if(!z.inhalt.plaene.some(q=>q.datei_id===alt.datei_id))void D.entfernen(sb,alt).catch(()=>{})}
     if(erste){Object.keys(p).forEach(k=>delete p[k]);Object.assign(p,neu);erste=false}else z.inhalt.plaene.push(neu);if(e===z)male();return true;
   },{kennungen:c.kennungen()});
   if(erste){const dt=await ab();z.inhalt.plaene=z.inhalt.plaene.filter(q=>q!==p);einordnen(z,{id:p.id,name:d.name,datei_id:dt.id,pfad:dt.pfad,groesse:d.bytes.length,seiten,...(d.ordner?{ordner:d.ordner}:{})})}
@@ -217,7 +234,7 @@ async function pruefeAlle(){
 
 // ---------- Große Ansicht: der Plan, auf unserem, zur letzten Fassung ----------
 async function blick(p,erst=''){
-  if(!p)return;const U=unsere(),u=p.lage3?.schluessel?U.find(q=>q.titel===p.lage3.schluessel):null,g=E.grundlageVon(p,U),alt=p.vorher?.datei_id?p.vorher:null,d=document.createElement('dialog');d.className='aw-blick';const l=[['plan','Plan']];if(u&&p.lage3.z)l.push(['unser','Auf unserem '+u.titel+' '+u.fassungen[0].index]);if(g.stand==='ueberholt'&&p.lage3?.z)l.push(['altunser','Auf '+(g.auf.index||tag(g.auf.datum))]);if(alt)l.push(['alt','Zur letzten Fassung'+(alt.index?' '+alt.index:'')]);
+  if(!p||!await c.insTeam())return;const U=unsere(),u=p.lage3?.schluessel?U.find(q=>q.titel===p.lage3.schluessel):null,g=E.grundlageVon(p,U),alt=p.vorher?.datei_id?p.vorher:null,d=document.createElement('dialog');d.className='aw-blick';const l=[['plan','Plan']];if(u&&p.lage3.z)l.push(['unser','Auf unserem '+u.titel+' '+u.fassungen[0].index]);if(g.stand==='ueberholt'&&p.lage3?.z)l.push(['altunser','Auf '+(g.auf.index||tag(g.auf.datum))]);if(alt)l.push(['alt','Zur letzten Fassung'+(alt.index?' '+alt.index:'')]);
   let art=l.some(q=>q[0]===erst)?erst:u&&p.lage3.z?'unser':alt&&p.lage!=='zurueck'?'alt':'plan';const b={},FUSS={unser:['nur auf unserem gültigen Plan','nur auf seinem Plan'],altunser:['nur auf unserem alten Plan','nur auf seinem Plan'],alt:['nur in der letzten Fassung','nur in der neuen']};
   d.innerHTML='<header><b>'+esc(p.titel)+'</b><span class="aw-stufen">'+(l.length>1?l.map(([k,t])=>knopf(esc(t),'data-b="'+k+'" aria-pressed="'+(k===art)+'"')).join(''):'')+'</span><button type="button" class="btn" data-zu>Schließen</button></header><div class="aw-flaeche" tabindex="0"><p>wird geladen …</p></div><footer></footer>';document.body.append(d);d.showModal();const fl=d.querySelector('.aw-flaeche'),fu=d.querySelector('footer');d.onclose=()=>d.remove();d.querySelector('[data-zu]').onclick=()=>d.close();
   const auf=async f=>{const o=p.lage3,a=await blattVon(f.datei_id),i=await blattVon(p.datei_id,p.seite),un=grau(a,o.mu,o.z),rgba=await rechne('ueberlagern',{unser:un,ihr:grau(i,o.m,o.z),lage:o}),q=D.leinwand(un.w,un.h);q.getContext('2d').putImageData(new ImageData(rgba,un.w,un.h),0,0);return q};
@@ -225,11 +242,20 @@ async function blick(p,erst=''){
   const setze=async()=>{const k=art;fu.innerHTML=FUSS[k]?'<span><i class="alt"></i> '+FUSS[k][0]+'</span><span><i class="neu"></i> '+FUSS[k][1]+'</span>'+(k!=='alt'&&g.neu?'<span>Neu bei uns: '+esc(g.neu)+'</span>':'')+(k==='alt'&&p.notiz?'<span>'+esc(p.notiz)+'</span>':''):'';fu.hidden=!FUSS[k];try{b[k]??=await mache[k]();if(k!==art||!d.isConnected)return;fl.replaceChildren(b[k]);c.einpassen(fl,b[k])}catch(q){fl.innerHTML='<p>'+esc(q?.message||q)+'</p>'}};
   d.querySelectorAll('[data-b]').forEach(k=>k.onclick=()=>{art=k.dataset.b;d.querySelectorAll('[data-b]').forEach(q=>q.setAttribute('aria-pressed',String(q===k)));void setze()});await setze();
 }
-async function dateiOeffnen(u){const t=window.open('','_blank');const f=muss(await sb.from('minds_work_files').select('storage_path').eq('id',u.datei_id).maybeSingle()),{data}=await sb.storage.from('minds-work').createSignedUrl(f.storage_path,600);if(data?.signedUrl){if(t)t.location=data.signedUrl;else location.href=data.signedUrl}else{t?.close();melde('Die Datei lässt sich nicht öffnen.',{schlecht:true})}}
+// Das Fenster geht auf, solange der Klick noch gilt; bleibt es leer, geht es wieder zu.
+async function dateiOeffnen(u){
+  if(!c.imTeam&&!await c.insTeam())return;const t=window.open('','_blank');
+  try{
+    const f=muss(await sb.from('minds_work_files').select('storage_path').eq('id',u.datei_id).maybeSingle());if(!f)throw Error('«'+u.name+'» liegt nicht mehr im Desktop.');
+    const {data}=await sb.storage.from('minds-work').createSignedUrl(f.storage_path,600);if(!data?.signedUrl)throw Error('Die Datei lässt sich nicht öffnen.');if(t)t.location=data.signedUrl;else location.href=data.signedUrl;
+  }catch(x){t?.close();throw x}
+}
 
 // ---------- Eintragen ----------
-async function eintragen(kn){
-  await speichern();const x=stand(),t=text(x),z=e;kn.disabled=true;kn.textContent='Wird eingetragen …';let gerufen=false;
+// Bis er eingetragen ist, lässt sich auf der Seite nichts anderes anklicken (hinaus).
+async function eintragen(kn){if(!await c.insTeam())return;kn.disabled=true;kn.textContent='Wird eingetragen …';await c.hinaus(()=>eintragenJetzt())}
+async function eintragenJetzt(){
+  await speichern();const x=stand(),t=text(x),z=e;let gerufen=false;
   // Ob er eingetragen ist, sagt die Datenbank, nicht die Verbindung.
   const steht=async()=>(await sb.from('office_eingaenge').select('status').eq('id',z.id).maybeSingle()).data?.status==='eingegangen',fertig=async()=>{await c.laden();await oeffne(z.id);melde('Eingetragen. Jetzt die Antwort schicken.',{bleibt:true})};
   try{
@@ -239,7 +265,7 @@ async function eintragen(kn){
     const punkte=E.belege(kr,x,{liste:c.listen.eingang||[],kreis:kreis()}),p=E.register({...x,beantwortet,aufgabe,punkte});
     // Festgehalten wird, was gerechnet ist: Lage, letzte Fassung und unser Stand stehen danach im Eingang selbst.
     e.antwort={...t,eigen:!!e.antwort.eigen};e.inhalt={...e.inhalt,alles:x.alles,plaene:x.plaene.map(({klein,liest,ecke,...q})=>({...q,vorher:q.vorher?{index:q.vorher.index,eingegangen:q.vorher.eingegangen,datei_id:q.vorher.datei_id,seite:q.vorher.seite}:null,grund:(({stand,titel,auf,gueltig,neu})=>stand?{stand,titel,auf,gueltig,neu}:null)(E.grundlageVon(q,x.unsere))}))};
-    muss(await sb.from('office_eingaenge').update(zuSpeichern()).eq('id',e.id).select('id'));dirty=false;
+    const w=zuSpeichern(),{fehlte,...opt}=w.optionen;muss(await sb.from('office_eingaenge').update({...w,optionen:opt}).eq('id',e.id).select('id'));dirty=false;
     if(e.optionen.ordner){const oben=x.fach?await D.ordner(sb,PROJEKT,[...(await D.hatOrdner(sb,PROJEKT,'06 Fachplanung')?['06 Fachplanung']:['Eingang']),E.NAME[e.disziplin]]):await D.hatOrdner(sb,PROJEKT,'09 Schriftverkehr')?await D.ordner(sb,PROJEKT,['09 Schriftverkehr']):null;await D.benennen(sb,e.optionen.ordner,(e.datum+' '+(x.fach?E.STAND[x.stand]||'Eingang':x.titel)).slice(0,90),oben)}
     gerufen=true;muss(await N.akt(()=>sb.rpc('office_eingang_eintragen',{p_eingang:z.id,p}),steht));await fertig();
   }catch(q){
@@ -251,12 +277,12 @@ async function eintragen(kn){
 const auswerten=(datei='')=>{const g=c.gespraechAus(e.id,datei);return knopf(!g?'Auswerten':g.status==='festgehalten'?'Ausgewertet':'Weiter auswerten','data-e-auswerten="'+esc(datei)+'"','btn btn-quiet aw-klein')},HINWEIS='<p class="meta">«Auswerten» bringt in die Listen, was darin entschieden, beantwortet oder vereinbart ist. Vorher sehen Sie es durch.</p>';
 function beleg(){
   const pl=e.inhalt.plaene||[],un=e.inhalt.unterlagen||[],n=e.nachweis||{},m=e.inhalt.mail,prot=u=>!!u.datei_id&&window.TBA_BESPRECHUNG.istProtokoll(u.name),reg=[n.liste&&'Liste «Eingang»: '+(n.liste==='neu'?'neue Zeile':'Zeile fortgeschrieben'),n.termin==='abgeschlossen'&&'Terminplan: Vorgang abgeschlossen',n.fragen&&'Fragenliste: '+wahr(n.fragen,'Frage','Fragen')+' beantwortet',n.punkte&&'Planner: '+wahr(n.punkte,'Prüfpunkt','Prüfpunkte')+' belegt',n.aufgabe&&'Planner: Aufgabe zum Prüfen'].filter(Boolean);
-  root.innerHTML='<div class="pb-wrap aw-wrap"><button type="button" class="pb-back aw-zurueck" data-uebersicht>‹ Austausch</button><header class="aw-kopf"><div><p class="kicker">Eingang · '+esc(c.projekt.name)+'</p><h1>'+esc(e.titel)+'</h1><p class="aw-unter">'+esc(['Eingegangen am '+tag(e.datum),e.von?.buero||e.von?.name,m?.betreff&&'«'+m.betreff+'»'].filter(Boolean).join(' · '))+'</p></div><div class="aw-knoepfe">'+(c.leitet?knopf('Herausnehmen','data-e-herausnehmen','btn btn-quiet'):'')+'</div></header><p class="aw-melde" data-melde role="status" aria-live="polite"></p><div class="aw-spalten"><div class="aw-links">'+(pl.length?'<section class="aw-karte"><h2>'+wahr(pl.length,'Plan','Pläne')+'</h2><ul class="aw-plaene fest">'+pl.map(p=>planHtml(p,p.grund,{fest:true})).join('')+'</ul></section>':'')+(un.length?'<section class="aw-karte"><h2>Unterlagen</h2><ul class="aw-unterlagen">'+un.map(u=>'<li><button type="button" class="aw-link" data-e-datei="'+u.id+'">'+esc(u.titel||u.name)+'</button>'+(prot(u)?auswerten(u.datei_id):'')+'</li>').join('')+'</ul>'+(un.some(prot)?HINWEIS:'')+'</section>':'')+(m?.text?'<section class="aw-karte"><h2>Nachricht'+(m.text.trim().length>40?auswerten():'')+'</h2><p class="aw-mail">'+esc(m.text)+'</p>'+(m.text.trim().length>40&&!un.some(prot)?HINWEIS:'')+'</section>':'')+'</div><div class="aw-rechts"><section class="aw-karte aw-schluss"><h2>Antworten</h2><div class="aw-knoepfe">'+knopf('E-Mail öffnen','data-e-post','btn btn-primary')+knopf('Text kopieren','data-e-kopieren')+'</div><p class="aw-mail"><b>'+esc(e.antwort?.betreff)+'</b></p><p class="aw-mail">'+esc(e.antwort?.text)+'</p></section>'+(reg.length||(e.inhalt.fehlt||[]).length?'<section class="aw-karte"><h2>Eingetragen</h2><ul class="aw-reg">'+reg.map(t=>'<li>'+esc(t)+'</li>').join('')+((e.inhalt.fehlt||[]).length?'<li>Fehlt noch: '+esc(A.aufzaehlen(e.inhalt.fehlt,8))+'</li>':'')+'</ul></section>':'')+'</div></div></div>';
+  root.innerHTML='<div class="pb-wrap aw-wrap"><button type="button" class="pb-back aw-zurueck" data-uebersicht>‹ Austausch</button><header class="aw-kopf"><div><p class="kicker">Eingang · '+esc(c.projekt.name)+'</p><h1>'+esc(e.titel)+'</h1><p class="aw-unter">'+esc(['Eingegangen am '+tag(e.datum),e.von?.buero||e.von?.name,m?.betreff&&'«'+m.betreff+'»'].filter(Boolean).join(' · '))+'</p></div><div class="aw-knoepfe">'+(c.leitet?knopf('Herausnehmen','data-e-herausnehmen','btn btn-quiet'):'')+'</div></header><p class="aw-melde" data-melde role="status" aria-live="polite"></p>'+c.teamHinweis()+'<div class="aw-spalten"><div class="aw-links">'+(pl.length?'<section class="aw-karte"><h2>'+wahr(pl.length,'Plan','Pläne')+'</h2><ul class="aw-plaene fest">'+pl.map(p=>planHtml(p,p.grund,{fest:true})).join('')+'</ul></section>':'')+(un.length?'<section class="aw-karte"><h2>Unterlagen</h2><ul class="aw-unterlagen">'+un.map(u=>'<li><button type="button" class="aw-link" data-e-datei="'+u.id+'">'+esc(u.titel||u.name)+'</button>'+(prot(u)?auswerten(u.datei_id):'')+'</li>').join('')+'</ul>'+(un.some(prot)?HINWEIS:'')+'</section>':'')+(m?.text?'<section class="aw-karte"><h2>Nachricht'+(m.text.trim().length>40?auswerten():'')+'</h2><p class="aw-mail">'+esc(m.text)+'</p>'+(m.text.trim().length>40&&!un.some(prot)?HINWEIS:'')+'</section>':'')+'</div><div class="aw-rechts"><section class="aw-karte aw-schluss"><h2>Antworten</h2><div class="aw-knoepfe">'+knopf('E-Mail öffnen','data-e-post','btn btn-primary')+knopf('Text kopieren','data-e-kopieren')+'</div><p class="aw-mail"><b>'+esc(e.antwort?.betreff)+'</b></p><p class="aw-mail">'+esc(e.antwort?.text)+'</p></section>'+(reg.length||(e.inhalt.fehlt||[]).length?'<section class="aw-karte"><h2>Eingetragen</h2><ul class="aw-reg">'+reg.map(t=>'<li>'+esc(t)+'</li>').join('')+((e.inhalt.fehlt||[]).length?'<li>Fehlt noch: '+esc(A.aufzaehlen(e.inhalt.fehlt,8))+'</li>':'')+'</ul></section>':'')+'</div></div></div>';
 }
-const dateienVon=x=>[...new Map([...(x.inhalt.plaene||[]).flatMap(p=>[p,...(p.austausch||[])]),...(x.inhalt.unterlagen||[])].map(q=>[q.datei_id+'|'+(q.vorschau_pfad||''),q])).values()];
-async function loesche(x){for(const q of dateienVon(x))await D.entfernen(sb,q).catch(()=>{});if(x.optionen?.ordner)await sb.from('minds_work_folders').delete().eq('id',x.optionen.ordner)}
-async function verwerfen(){const n=dateienVon(e).length;if(!await frage('Diesen Eingang verwerfen?','<p>'+(n?wahr(new Set(dateienVon(e).map(q=>q.datei_id)).size,'Datei wird','Dateien werden')+' aus dem Desktop genommen. ':'')+'Die E-Mail in Ihrem Postfach bleibt, wo sie ist.</p>','Verwerfen'))return;const z=e;clearTimeout(uhr);dirty=false;muss(await sb.from('office_eingaenge').delete().eq('id',z.id).select('id'));await loesche(z);await c.laden();c.uebersicht();melde('Verworfen.')}
-async function herausnehmen(){if(!await frage('Diesen Eingang herausnehmen?','<p>Nur, wenn er falsch ist, zum Beispiel ein anderes Projekt. Seine Dateien werden gelöscht. Was in Liste, Terminplan und Fragen steht, bleibt und muss dort berichtigt werden.</p>','Herausnehmen'))return;const z=e,r=muss(await sb.from('office_eingaenge').delete().eq('id',z.id).select('id'));if(!r?.length){melde('Das kann nur die Projektleitung.',{schlecht:true});return}await loesche(z);await c.laden();c.uebersicht();melde('Herausgenommen.')}
+const dateienVon=x=>[...new Map([...(x.inhalt.plaene||[]).filter(p=>!p.liest).flatMap(p=>[p,...(p.austausch||[])]),...(x.inhalt.unterlagen||[])].map(q=>[q.datei_id+'|'+(q.vorschau_pfad||''),q])).values()];
+async function loesche(x){for(const q of dateienVon(x))await D.entfernen(sb,q).catch(()=>{});if(x.optionen?.ordner&&!(x.arbeit||x.inhalt.plaene.some(p=>p.liest)))await sb.from('minds_work_folders').delete().eq('id',x.optionen.ordner)}
+async function verwerfen(){if(!await c.insTeam())return;const n=dateienVon(e).length;if(!await frage('Diesen Eingang verwerfen?','<p>'+(n?wahr(new Set(dateienVon(e).map(q=>q.datei_id)).size,'Datei wird','Dateien werden')+' aus dem Desktop genommen. ':'')+'Die E-Mail in Ihrem Postfach bleibt, wo sie ist.</p>','Verwerfen'))return;const z=e;clearTimeout(uhr);dirty=false;muss(await sb.from('office_eingaenge').delete().eq('id',z.id).select('id'));z.weg=true;await loesche(z);await c.laden();c.uebersicht();melde('Verworfen.')}
+async function herausnehmen(){if(!await c.insTeam())return;if(!await frage('Diesen Eingang herausnehmen?','<p>Nur, wenn er falsch ist, zum Beispiel ein anderes Projekt. Seine Dateien werden gelöscht. Was in Liste, Terminplan und Fragen steht, bleibt und muss dort berichtigt werden.</p>','Herausnehmen'))return;const z=e,r=muss(await sb.from('office_eingaenge').delete().eq('id',z.id).select('id'));if(!r?.length){melde('Das kann nur die Projektleitung.',{schlecht:true});return}await loesche(z);await c.laden();c.uebersicht();melde('Herausgenommen.')}
 
 // ---------- Bedienung ----------
 const plan=id=>e.inhalt.plaene.find(p=>p.id===id);
@@ -272,8 +298,8 @@ root.addEventListener('click',async ev=>{
     else if(d.eBlick)await blick(e.status==='eingegangen'?plan(d.eBlick):stand().plaene.find(p=>p.id===d.eBlick),d.eArt);
     else if(d.eDatei)await dateiOeffnen(e.inhalt.unterlagen.find(u=>u.id===d.eDatei));
     else if(d.eIndex){const p=plan(d.ePlan);if(p){p.eigen={...p.eigen,index:d.eIndex};geaendert()}}
-    else if(d.eNochmal){const q=nichtDa.find(x=>x.id===d.eNochmal);if(q)await packeAus([q.d])}
-    else if(d.eOhne){nichtDa=nichtDa.filter(x=>x.id!==d.eOhne);male()}
+    else if(d.eNochmal){const q=behalten.get(d.eNochmal);if(q){ordnerLauf.delete(e.id);await packeAus([q],e)}}
+    else if(d.eOhne){const q=(e.optionen.fehlte||[]).find(x=>x.id===d.eOhne);if(q){wiederDa(e,new Set([q.name]));geaendert()}}
     else if(d.eGesehen){const h=stand().hinweise[+d.eGesehen];if(h){e.optionen.gesehen=[...(e.optionen.gesehen||[]),h.art+':'+h.plaene.join(',')].slice(-60);geaendert()}}
     else if(d.eHeraus){const p=plan(d.eHeraus),u=e.inhalt.unterlagen.find(x=>x.id===d.eHeraus);if(p){e.inhalt.plaene=e.inhalt.plaene.filter(x=>x!==p);if(!e.inhalt.plaene.some(x=>x.datei_id===p.datei_id))for(const q of [p,...(p.austausch||[])])void D.entfernen(sb,q).catch(()=>{})}if(u){e.inhalt.unterlagen=e.inhalt.unterlagen.filter(x=>x!==u);void D.entfernen(sb,u).catch(()=>{})}geaendert()}
     else if('eAuswerten' in d){b.disabled=true;await c.auswerten(e,d.eAuswerten)}
@@ -304,6 +330,6 @@ root.addEventListener('change',ev=>{const t=ev.target,d=t.dataset;
   else if('eDatum' in d&&t.value){e.datum=t.value;geaendert()}
 });
 root.addEventListener('submit',ev=>{const f=ev.target.closest('[data-e-mehrform]');if(!f||!e)return;ev.preventDefault();const t=f.t.value.trim();if(!t)return;f.t.blur();e.inhalt.fehlt=[...new Set([...(e.inhalt.fehlt||[]),t])];delete e.inhalt.alles;geaendert()});
-return {laden,oeffne,nimm,wurf,entwuerfe,kommen,erwartetes,listeHtml,zeichnetAuf,speichern,offen:()=>!!e,entwurfOffen:()=>!!e&&e.status!=='eingegangen',pending:()=>dirty,gibtEs:id=>liste.some(x=>x.id===id),schliesse:async()=>{await speichern();e=null},vergiss:()=>{e=null},hat:()=>liste.length>0};
+return {laden,oeffne,neuOeffnen:()=>e&&oeffne(e.id),nimm,wurf,entwuerfe,kommen,erwartetes,listeHtml,zeichnetAuf,speichern,offen:()=>!!e,entwurfOffen:()=>!!e&&e.status!=='eingegangen',pending:()=>dirty,arbeitet:laeufe.arbeitet,zuEnde:laeufe.zuEnde,gibtEs:id=>liste.some(x=>x.id===id),schliesse:async()=>{await speichern();e=null},vergiss:()=>{e=null},hat:()=>liste.length>0};
 };
 })();

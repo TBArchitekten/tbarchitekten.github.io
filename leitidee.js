@@ -51,7 +51,7 @@ async function start(){
     ]);
     if(!mi.data?.is_active)return fehler('Kein Zugriff auf TBA Office.');
     projekt=pr.data;if(!projekt)return fehler('Dieses Projekt gibt es nicht, oder es fehlt der Zugriff.');
-    darf=mi.data.role==='admin'||projekt.projektleiter_id===ich||!!te.data?.length;
+    imTeam=!!te.data?.length;darf=mi.data.role==='admin'||projekt.projektleiter_id===ich||imTeam;
     if(!darf)return fehler('Die Leitidee sieht das Projektteam. Die Projektleitung nimmt Sie ins Team auf.');
     if(!st||ei.error)return fehler('Die Leitidee ist gerade nicht erreichbar. Bitte noch einmal öffnen.');
     stand=st;satz=s(st.leitidee.satz);zeilen=L.saetze(st.leitidee.saetze);if(!zeilen.length)zeilen=[{id:'s1',text:'',wo:''}];eintraege=ei.data||[];plaene=tp.data||[];
@@ -117,7 +117,7 @@ function zeigeBuch(){
   const n=L.zaehlen(eintraege),l=L.saetze(zeilen),e=$('[data-filter]'),k=(an,attr,text)=>'<button type="button" class="li-chip" aria-pressed="'+an+'" '+attr+'>'+text+'</button>';
   e.innerHTML=(eintraege.length?k(!filter.art&&!filter.satz,'data-f-alle','Alle '+eintraege.length)+L.ARTEN.filter(([a])=>n[a]).map(([a,,m])=>k(filter.art===a,'data-f-art="'+a+'"',esc(m)+' '+n[a])).join('')+
     (l.length&&eintraege.some(x=>(x.satz_ids||[]).length)?'<span class="li-filter-saetze" role="group" aria-label="Zu Satz">'+l.map((x,i)=>k(filter.satz===x.id,'data-f-satz="'+x.id+'" title="'+esc(x.text)+'"','Satz '+(i+1))).join('')+'</span>':''):'')+
-    '<button type="button" class="li-chip li-andere" data-andere>Aus anderen Projekten …</button>';
+    (!imTeam&&eintraege.some(x=>x.file_id)?'<button type="button" class="li-chip" data-insteam>Bilder sieht nur das Projektteam. Ins Team aufnehmen</button>':'')+'<button type="button" class="li-chip li-andere" data-andere>Aus anderen Projekten …</button>';
   zeigeWand();
 }
 function karte(e){
@@ -151,7 +151,11 @@ async function ordner(){
   if(!d)throw Error('Der Ordner «Leitidee» ließ sich nicht anlegen.');
   return ordnerId=d.id;
 }
+// Wer leitet und nicht im Team ist, kann keine Bilder sehen oder ablegen (shared/projekt-team.js).
+let imTeam=true;
+async function insTeam(){if(!imTeam)imTeam=await window.TBA_PROJEKTTEAM.sicher({sb,projekt,ich});return imTeam}
 async function bildSpeichern(original){
+  if(!await insTeam())throw Error('Bilder ablegen kann nur das Projektteam');
   const prep=await Promise.resolve(window.MINDS_DATEI_VORBEREITUNG?.vorbereiten?.(original)).catch(()=>null)||{file:original,metadata:{}},file=await verkleinern(prep.file||original);
   if(!/^image\//.test(file.type||'')&&!/\.(jpe?g|png|webp|gif|svg)$/i.test(file.name))throw Error('«'+original.name+'» ist kein Bild.');
   const o=await ordner(),pfad=ich+'/'+PROJEKT+'/'+o+'/'+Date.now()+'-'+Math.random().toString(36).slice(2,8)+'-'+safeName(file.name);
@@ -161,7 +165,7 @@ async function bildSpeichern(original){
   bilder.set(r.data.id,{name:r.data.name,pfad,url:URL.createObjectURL(file)});return r.data.id;
 }
 async function bilderAufnehmen(liste){
-  const alle=[...liste].filter(f=>/^image\//.test(f.type)||/\.(heic|heif|jpe?g|png|webp|gif)$/i.test(f.name)),fehlt=[];if(!alle.length)return;let n=0;
+  const alle=[...liste].filter(f=>/^image\//.test(f.type)||/\.(heic|heif|jpe?g|png|webp|gif)$/i.test(f.name)),fehlt=[];if(!alle.length||!await insTeam())return;let n=0;
   for(const f of alle){melde(alle.length>1?'Bild '+(n+1)+' von '+alle.length+' wird gespeichert …':'Bild wird gespeichert …');try{await anlegen({art:'bild',file_id:await bildSpeichern(f)});n++;zeigeBuch()}catch(e){fehlt.push(f.name+' ('+(e?.message||e)+')')}}
   melde(fehlt.length?'Nicht gespeichert: '+fehlt.join(', '):n===1?'Bild gespeichert.':n+' Bilder gespeichert.',{schlecht:!!fehlt.length});
 }
@@ -250,6 +254,7 @@ root.addEventListener('click',e=>{
   if(x.fAlle!==undefined){filter={art:'',satz:''};return zeigeBuch()}
   if(x.fArt){filter.art=filter.art===x.fArt?'':x.fArt;return zeigeBuch()}
   if(x.fSatz){filter.satz=filter.satz===x.fSatz?'':x.fSatz;return zeigeBuch()}
+  if(x.insteam!==undefined)return void insTeam().then(ja=>{if(ja){zeigeBuch();return ladeBilder()}}).catch(q=>melde(q?.message||String(q),{schlecht:true}));
   if(x.andere!==undefined)return void ausAnderen();
   if(x.eintrag){const y=eintraege.find(z=>z.id===x.eintrag);if(y)eintragDialog(y)}
 });

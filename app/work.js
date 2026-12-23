@@ -1244,17 +1244,24 @@ async function flushToolFrame(frame){
  const api=toolFrameApi(frame);
  try{if(api?.pending?.())await Promise.race([api.flush(),new Promise(r=>setTimeout(r,6000))])}catch{}
 }
-// Ein anderes Projekt: Die Rahmen des alten speichern zuerst, dann schließen sie.
+// Liest die Seite gerade Dateien, oder geht etwas hinaus (arbeitet, austausch.js), bringt sie das verborgen zu Ende: höchstens fünf Minuten.
+const toolFrameArbeitet=frame=>{try{return !!toolFrameApi(frame)?.arbeitet?.()}catch{return false}};
+async function toolFrameZuEnde(frame){
+ await flushToolFrame(frame);if(!toolFrameArbeitet(frame))return;
+ try{await Promise.race([toolFrameApi(frame).zuEnde(),new Promise(r=>setTimeout(r,300000))])}catch{}
+ await flushToolFrame(frame);
+}
+// Ein anderes Projekt: Die Rahmen des alten speichern zuerst, dann schließen sie. Wer zurückkommt, solange einer noch arbeitet, bekommt ihn wieder.
 function retireToolPanes(keepProjectId=null){
  $$('#workToolHost [data-work-tool-pane]').forEach(pane=>{
   if(pane.dataset.retiring||(keepProjectId!==null&&pane.dataset.workToolProject===String(keepProjectId)))return;
   pane.dataset.retiring='1';pane.hidden=true;
-  void flushToolFrame(pane.querySelector('iframe')).finally(()=>pane.remove());
+  void toolFrameZuEnde(pane.querySelector('iframe')).finally(()=>{if(pane.dataset.retiring)pane.remove()});
  });
 }
-// Leitidee und Austausch bleiben im Reiter, wo man in ihnen war; mit einem Ziel öffnen sie neu.
+// Leitidee und Austausch bleiben im Reiter, wo man in ihnen war; mit einem Ziel öffnen sie neu. Wo noch etwas läuft, geht die Seite selbst dorthin.
 function reiterNeu(kind){
- $$('#workToolHost [data-work-tool-pane="'+kind+'"]').forEach(p=>{if(p.dataset.workToolProject===String(project?.id)){const f=p.querySelector('iframe');void flushToolFrame(f).finally(()=>{f?.remove();if(view===kind)void renderTool(kind)})}});
+ $$('#workToolHost [data-work-tool-pane="'+kind+'"]').forEach(p=>{if(p.dataset.workToolProject===String(project?.id)){const f=p.querySelector('iframe');if(kind==='austausch'&&toolFrameArbeitet(f)&&toolFrameApi(f).ziel){void toolFrameApi(f).ziel(austauschZiel);austauschZiel=null;return}void flushToolFrame(f).finally(()=>{f?.remove();if(view===kind)void renderTool(kind)})}});
 }
 function oeffneLeitidee(ziel=null){if(ziel){leitideeZiel=ziel;reiterNeu('leitidee')}void openToolTab('leitidee')}
 function oeffneAustausch(ziel=null){if(ziel){austauschZiel=ziel;reiterNeu('austausch')}void openToolTab('austausch')}
@@ -1349,7 +1356,8 @@ async function renderTool(kind){
  if(!host||!tool||!project?.id)return;
  const pid=String(project.id);
  retireToolPanes(pid);
- let pane=$$('#workToolHost [data-work-tool-pane]').find(p=>p.dataset.workToolPane===kind&&p.dataset.workToolProject===pid&&!p.dataset.retiring);
+ let pane=$$('#workToolHost [data-work-tool-pane]').find(p=>p.dataset.workToolPane===kind&&p.dataset.workToolProject===pid&&(!p.dataset.retiring||toolFrameArbeitet(p.querySelector('iframe'))));
+ if(pane)delete pane.dataset.retiring;
  if(!pane){
   pane=document.createElement('section');
   pane.className='work-tool-pane';pane.dataset.workToolPane=kind;pane.dataset.workToolProject=pid;

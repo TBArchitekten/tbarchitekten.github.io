@@ -315,7 +315,8 @@ function imProjekt(){
 const ZEICHEN={läuft:'…',fertig:'✓',da:'✓',fehler:'!'};
 function schritteHtml(liste){return '<ul class="pa-schritte">'+liste.map(x=>'<li class="'+x.stand+'"><span class="pa-zeichen" aria-hidden="true">'+ZEICHEN[x.stand]+'</span><span>'+(x.href&&x.stand!=='fehler'?'<a href="'+esc(x.href)+'">'+esc(x.titel)+'</a>':esc(x.titel))+(x.text?'<small>'+esc(x.text)+'</small>':'')+'</span></li>').join('')+'</ul>'}
 async function einrichten(){
-  if(laeuft)return;laeuft=true;
+  // Ergänzt ein laufendes Projekt jemand, der es leitet und nicht im Team ist, gehört er zuerst hinein: Ordner und Dateien legt nur das Team an.
+  if(laeuft||PROJEKT&&!await window.TBA_PROJEKTTEAM.sicher({sb,projekt:{id:PROJEKT,name:projekt.name},ich})||laeuft)return;laeuft=true;
   const h=$('[data-ergebnis]'),mal=l=>{h.innerHTML='<h2>'+(PROJEKT?'Wird ergänzt …':'Projekt wird eingerichtet …')+'</h2>'+schritteHtml(l)};
   $$('[data-fragen] input,[data-fragen] select,[data-fragen] textarea,[data-fragen] button').forEach(e=>e.disabled=true);
   const sauber=Object.fromEntries(Object.entries(angaben).filter(([,a])=>!a.leer).map(([k,a])=>{const w={...a.wert};delete w.offen;return [k,{...a,wert:w}]}));

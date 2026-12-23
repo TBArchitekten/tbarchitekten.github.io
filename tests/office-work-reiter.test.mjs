@@ -24,7 +24,10 @@ test('Reiter: Terminplan und Kostenberechnung sind Ansichten von Work, mit eigen
   assert.match(work,/if\(body\)body\.hidden=tool;/);
   // Vor dem Schließen eines Rahmens oder einer anderen Fassung wird gespeichert, was aussteht.
   assert.match(work,/if\(frame\)await flushToolFrame\(frame\);\n showToolFrame\(pane,kind,pick\);/);
-  assert.match(work,/void flushToolFrame\(pane\.querySelector\('iframe'\)\)\.finally\(\(\)=>pane\.remove\(\)\)/);
+  // Liest die Seite noch Dateien (Austausch), bringt sie das verborgen zu Ende; wer zurückkommt, bekommt denselben Rahmen (23.12.2026).
+  assert.match(work,/void toolFrameZuEnde\(pane\.querySelector\('iframe'\)\)\.finally\(\(\)=>\{if\(pane\.dataset\.retiring\)pane\.remove\(\)\}\)/);
+  assert.match(work,/async function toolFrameZuEnde\(frame\)\{\n await flushToolFrame\(frame\);if\(!toolFrameArbeitet\(frame\)\)return;/);
+  assert.match(work,/\(!p\.dataset\.retiring\|\|toolFrameArbeitet\(p\.querySelector\('iframe'\)\)\)\);\n if\(pane\)delete pane\.dataset\.retiring;/);
   // Neu laden nur, wenn jemand anderes gespeichert hat, nichts aussteht und niemand in der Seite arbeitet.
   assert.match(work,/api&&!api\.pending\(\)&&!frame\.contentDocument\?\.hasFocus\(\)&&Number\(row\?\.server_revision\)>Number\(api\.revision\(\)\)/);
   // «Listen»: eine Seite je Projekt (projektdokumente.html ?projekt=), immer da wie das Controlling; ein Ablauf aus dem
@@ -49,7 +52,7 @@ test('Reiter: Terminplan und Kostenberechnung sind Ansichten von Work, mit eigen
   assert.match(projects,/if\(typeof onCreated==='function'\)\{window\.ISABELLA_APP\?\.closeModal\?\.\(\);onCreated\(data\.id\);return\}/);
   // Nur eine Kostenberechnung «anlegen» im Rahmen; abgebrochen meldet die Seite selbst.
   assert.match(work,/e\.origin!==location\.origin\|\|e\.data\?\.tbaOfficeTool!=='abgebrochen'/);
-  for(const v of ['work.js?v=office104','shell.js?v=office94','office-projects.js?v=office85','work-polish.css?v=9','work-buckets.css?v=5'])
+  for(const v of ['work.js?v=office105','shell.js?v=office94','office-projects.js?v=office85','work-polish.css?v=9','work-buckets.css?v=5'])
     assert.ok(index.includes(v),'Version fehlt: '+v);
 });
 
