@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
-const require=createRequire(import.meta.url),K=require('../skizzen-kern.js'),R=require('../skizzen-raum.js'),G=require('../skizzen-grundriss.js'),A=require('../skizzen-aufbauten.js');
+const require=createRequire(import.meta.url),K=require('../skizzen-kern.js'),R=require('../skizzen-raum.js'),G=require('../skizzen-grundriss.js'),A=require('../aufbauten-kern.js');
 const W=(i,a,b,s=.4)=>({i,a,b,s}),nah=(a,b,d=1e-6,m='')=>assert.ok(Math.abs(a-b)<=d,(m?m+': ':'')+a+' statt '+b);
 // Ein Haus 10 × 8 m in den Achsen, Außenwände 40 cm, innen eine Wand quer und eine halbe
 const HAUS=[W('a',[0,0],[10,0]),W('b',[10,0],[10,8]),W('c',[10,8],[0,8]),W('d',[0,8],[0,0]),W('e',[4,0],[4,8],.115),W('f',[4,4],[10,4],.115)];
@@ -87,4 +87,23 @@ test('Aufbauten: jede Vorlage mit Schichten und Dicke, Annahmen ohne Marken; der
   for(const t of A.VORLAGEN){assert.ok(A.ARTEN[t.art],t.id);assert.ok(t.schichten.length&&t.schichten.every(x=>x.n&&x.d>0),t.id);assert.ok(A.dicke(t)>.09&&A.dicke(t)<.6,t.id+' '+A.dicke(t))}assert.equal(new Set(A.VORLAGEN.map(t=>t.id)).size,A.VORLAGEN.length);
   assert.equal(A.cm(A.finde('aw-ziegel')),'46 cm');assert.equal(A.material('Holzrahmen, gedämmt'),'daemmung');assert.equal(A.material('Hochlochziegel, wärmedämmend'),'mauerwerk');assert.equal(A.material('Stahlbeton'),'beton');assert.equal(A.finde('eigen',[{id:'eigen',art:'aussenwand',name:'AW 1',schichten:[]}]).name,'AW 1');
   const l=[];for(let i=0;i<6;i++)for(let j=0;j<6;j++)l.push(W('h'+i+j,[i*4,j*4],[i*4+4,j*4],.2),W('v'+i+j,[i*4,j*4],[i*4,j*4+4],.2));const t=performance.now();for(let i=0;i<10;i++)G.raeume(l);assert.equal(G.raeume(l).raeume.length,25);assert.ok((performance.now()-t)/10<150,'72 Wände je Lauf');
+});
+
+test('Aufbauten je Projekt: Kürzel zählen weiter, was fehlt, steht als Satz da, die Dicke kommt aus dem Produkt',()=>{
+  const l=[{id:'1',art:'aussenwand',kuerzel:'AW 1',schichten:[]},{id:'2',art:'aussenwand',kuerzel:'AW2',schichten:[]},{id:'3',art:'decke',kuerzel:'DE 1',archiviert:true,schichten:[]}];assert.equal(A.naechstes('aussenwand',l),'AW 3');assert.equal(A.naechstes('decke',l),'DE 1','ein archivierter gibt sein Kürzel frei');
+  const t=o=>({id:'x',art:'aussenwand',kuerzel:'AW 3',name:'Ziegel',schichten:[{n:'Putz',d:20}],...o});assert.equal(A.fehlt(t(),l),'');assert.match(A.fehlt(t({kuerzel:'aw 1'.toUpperCase()}),l),/AW 1 gibt es/);assert.match(A.fehlt(t({kuerzel:'Wand'}),l),/zum Beispiel AW 3/);assert.match(A.fehlt(t({name:' '}),l),/Namen/);assert.match(A.fehlt(t({schichten:[]}),l),/mindestens eine Schicht/);assert.match(A.fehlt(t({schichten:[{n:'Putz',d:20},{n:'',d:5}]}),l),/^Schicht 2 /);assert.match(A.fehlt(t({schichten:[{n:'Folie',d:0}]}),l),/null/);
+  for(const [w,n] of [['14,5 mm',14.5],['2 cm',20],['nach Wahl',null],['1,8 cm / 24 mm',18]])assert.equal(A.produktDicke({merkmale:[{feld:'Format',wert:'600 x 600 mm'},{feld:'Gesamtdicke',wert:w}]}),n,w);assert.equal(A.produktDicke({}),null);
+  assert.deepEqual(['Bodenbelag','Fliesen','Innenputz','Fassadenbekleidung','Stahlbeton'].map(n=>A.abteilung(n,'aussenwand')),['bodenbelag','wandbelag','wandbelag','fassade','']);assert.equal(A.abteilung('Fliesen','decke'),'bodenbelag');
+  assert.equal(A.traegt(A.finde('de-beton')),4,'der Beton, nicht der Estrich');assert.equal(A.traegt(A.finde('aw-holz')),3);const w=A.ausZeile({id:'q',art:'decke',kuerzel:'DE 1',name:'Decke',schichten:null,stand:'annahme',server_revision:3});assert.deepEqual([w.eigen,w.rev,w.schichten],[true,3,[]]);
+  // Der Schnitt: jede Schicht ein Feld, in ihrer Dicke; eine Decke liegt.
+  const s=A.schnitt(A.finde('aw-ks'),{weit:400,lang:201});assert.equal((s.match(/<rect/g)||[]).length,4);const b=[...s.matchAll(/width="([\d.]+)" height="32"/g)].map(m=>+m[1]);assert.deepEqual(b,[5,100,87.5,7.5]);assert.match(A.schnitt(A.finde('de-beton')),/<g transform="matrix\(0 1 1 0 0 0\)">/);
+});
+
+test('Produkte: aus Schichten, Räumen und Öffnungen, mit Menge und Ort',()=>{
+  const e=[{id:'aw',art:'aussenwand',kuerzel:'AW 1',name:'Wand',schichten:[{n:'Außenputz',d:20,produkt:'p1',pn:'Putz'},{n:'Ziegel',d:365},{n:'Innenputz',d:15}]},{id:'de',art:'decke',kuerzel:'DE 1',name:'Decke',schichten:[{n:'Parkett',d:14,produkt:'p2',pn:'Eiche'},{n:'Trittschalldämmung',d:30,produkt:'p3',pn:'Matte'},{n:'Stahlbeton',d:220},{n:'Deckenputz',d:10}]}];
+  const l=A.produkte({typen:[{typ:'aw',flaeche:120},{typ:'iw-115',flaeche:40}],decken:[{typ:'de',flaeche:100}],raeume:[{name:'Wohnen',flaeche:40,wand:60},{name:'Bad',flaeche:10,wand:25,bb:{id:'p4',n:'Fliese'},wb:{id:'p4',n:'Fliese'}},{name:'',flaeche:30,wand:50}],oeffnungen:[{art:'tuer',pr:'p5',pn:'Türblatt'},{art:'tuer',pr:'p5',pn:'Türblatt'},{art:'fenster'}]},e);
+  assert.deepEqual(l.map(p=>[p.id,p.menge,p.einheit,p.wo.join()]),[['p1',120,'m²','AW 1'],['p3',80,'m²','DE 1'],['p2',70,'m²','DE 1'],['p4',35,'m²','Bad'],['p5',2,'St','Türen']],'Parkett überall, wo kein eigener Boden liegt');
+  assert.equal(A.produkte({decken:[{typ:'de',flaeche:20}],raeume:[]},e)[0].menge,20,'ohne Räume die ganze Decke');assert.deepEqual(A.produkte({}),[]);
+  // Wandfläche eines Raums: ringsum in lichter Höhe, ohne seine Öffnungen
+  const r=G.raeume(HAUS).raeume[0],o=[{i:'o',an:'d',m:4,w:1.26,bh:.9,hh:1.38,art:'fenster'},{i:'t',an:'e',m:2,w:1.01,bh:0,hh:2.13,art:'tuer'},{i:'x',an:'b',m:2,w:2,bh:0,hh:2,art:'fenster'}];nah(G.wandflaeche(r,{waende:HAUS,oeffnungen:o},2.6),2*(4-.2-.0575+7.6)*2.6-1.26*1.38-1.01*2.13,1e-6);
 });

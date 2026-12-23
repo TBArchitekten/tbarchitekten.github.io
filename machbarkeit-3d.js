@@ -123,6 +123,8 @@ async function einrichten(el,o){
   /* d: {teile:[{i,stoff,tri:[[x,y,z],…],kanten:[[x,y,z],…]}], raeume:[{text,p:[x,y,z]}], hoehe}: hoehe ist der Fußboden des Erdgeschosses in m ü. NN */
   function baue(d,auswahl){
     const linien=[],blaue=[];for(const q of d.teile){const l=[];for(const p of q.tri)l.push(...lage(p[0],p[1],p[2]+d.hoehe));const aus=auswahl&&q.i===auswahl,n=netz(l,aus&&q.stoff!=='glas'?stoff.aus:stoff[q.stoff]||stoff.wand);if(q.stoff==='glas'){n.castShadow=false;n.renderOrder=3}n.userData.haus=q.i;lose.add(n);if(q.i)teile.push(n);const z=aus?blaue:linien;for(const p of q.kanten)z.push(...lage(p[0],p[1],p[2]+d.hoehe))}
+    // Böden in der Farbe ihres Belags
+    for(const b of d.boeden||[]){const n=netz(b.tri.flatMap(p=>lage(p[0],p[1],p[2]+d.hoehe)),lack(b.f));n.userData.eigen=true;n.castShadow=false;lose.add(n)}
     for(const [l,m] of [[linien,mat.kante],[blaue,mat.kanteBlau]])if(l.length){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(l,3));lose.add(new T.LineSegments(g,m))}
     for(const x of d.raeume||[])schild(x.text,lage(x.p[0],x.p[1],x.p[2]+d.hoehe),'raum',64);
   }

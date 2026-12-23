@@ -4,7 +4,7 @@
   const UID=window.__uid||'11111111-1111-4111-8111-111111111111';
   const session={access_token:'fake',token_type:'bearer',expires_at:Math.floor(Date.now()/1000)+3600,expires_in:3600,user:{id:UID,email:'person@fixture.invalid'}};
   const DB=window.__db=JSON.parse(JSON.stringify(window.__db0||{}));window.__files=[];window.__rpc=[];window.__fehlt=new Set(window.__fehlt0||[]);
-  const EINDEUTIG={office_projects:[['number']],office_project_members:[['project_id','user_id']],office_projekt_angaben:[['project_id','schluessel']],office_projekt_fragen:[['project_id','schluessel']],
+  const EINDEUTIG={office_aufbauten:[['project_id','kuerzel']],office_projects:[['number']],office_project_members:[['project_id','user_id']],office_projekt_angaben:[['project_id','schluessel']],office_projekt_fragen:[['project_id','schluessel']],
     office_leitideen:[['project_id']],office_project_abschnitte:[['project_id','abschnitt']],isabella_tasks:[['client_key']],minds_work_folders:[['project_id','parent_id','name']],office_projektdokumente:[['project_id','art']],office_muster_erkenntnisse:[['schluessel']],office_abgleich_hinweise:[['schluessel']],office_push_nachrichten:[['dedupe']],office_skizze_schritte:[['skizze_id','kennung']]};
   let n=0,t=Date.parse('2026-12-22T10:00:00Z');const uuid=()=>'00000000-0000-4000-8000-'+String(++n).padStart(12,'0'),jetzt=()=>new Date(t+=1000).toISOString();
   const kopie=v=>v===undefined?undefined:JSON.parse(JSON.stringify(v));
@@ -20,7 +20,7 @@
       if(window.__fehlt.has(table))return {data:null,error:{code:'PGRST205',message:'Could not find the table public.'+table}};
       const rows=DB[table]||(DB[table]=[]);
       if(st.op==='insert'||st.op==='upsert'){
-        const neu=[].concat(st.value).map(v=>{const z=jetzt();return {id:uuid(),created_by:UID,created_at:z,updated_at:z,...(table==='office_terminplan_instances'?{server_revision:1,is_archived:false}:{}),...(table==='office_machbarkeiten'?{server_revision:1,archiviert:false}:{}),...(table==='office_projects'?{status:'aktiv'}:{}),
+        const neu=[].concat(st.value).map(v=>{const z=jetzt();return {id:uuid(),created_by:UID,created_at:z,updated_at:z,...(table==='office_terminplan_instances'?{server_revision:1,is_archived:false}:{}),...(table==='office_machbarkeiten'?{server_revision:1,archiviert:false}:{}),...(table==='office_aufbauten'?{server_revision:1,archiviert:false,stand:'annahme',notiz:''}:{}),...(table==='office_projects'?{status:'aktiv'}:{}),
           ...(table==='office_projekt_fragen'?{status:'offen',belege:[],text:'',warum:'',bezug:{},gewicht:50,faellig:null}:{}),...(table==='office_projekt_angaben'?{stand:'angegeben',verlauf:[]}:{}),...(table==='office_muster_erkenntnisse'?{status:'offen'}:{}),...(table==='isabella_tasks'?{completed_at:null,archived_at:null}:{}),...(table==='office_skizzen'?{titel:'',merkmale:{},lesetext:'',vorschau:null,angeheftet:false,archiviert:false}:{}),...(table==='office_skizze_schritte'?{nr:window.__nr=(window.__nr||rows.reduce((m,x)=>Math.max(m,x.nr||0),0))+1}:{}),...kopie(v)}});
         // Die Nummer einer Zeile vergibt die Datenbank, je Dokument weitergezählt (23.12.2026).
         if(table==='office_projektdokument_zeilen')for(const r of neu)r.nr=r.nr||rows.concat(neu).filter(x=>x!==r&&x.dokument_id===r.dokument_id).reduce((m,x)=>Math.max(m,Number(x.nr)||0),0)+1;

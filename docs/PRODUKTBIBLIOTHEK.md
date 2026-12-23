@@ -29,6 +29,7 @@ Jeder Preis trägt Art, Stand und Quelle: Listenpreis Material, Angebot Material
 
 ## Zusammenhang mit anderen Werkzeugen
 
+- **Skizzenbuch**: Schichten eines Aufbaus, Böden und Wände eines Raums, Fenster und Türen bekommen ein Produkt der Bibliothek. «In die Produkte des Projekts» schlägt sie dort vor, mit Ort und ungefährer Menge in der Notiz.
 - **Mustermappe**: die Varianten einer Position sind Produkte der Bibliothek; eine Seite zeigt einen neuen Stand der Bibliothek erst nach «Übernehmen». Aus dem Projekt heraus ändert sich die Bibliothek nie.
 - **Entscheidungsliste**: nach der Entscheidung gibt «In der Produktbibliothek freigeben» das gewählte Produkt im Projekt frei.
 - **Kostenberechnung und Listen**: «Zahlen aus dem Office» holen Kennwerte aus Preisen der Bibliothek, mit Fundstelle.

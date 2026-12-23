@@ -1,11 +1,11 @@
 /* TBA Office · Skizzenbuch, die Hand für Wand, Decke, Fenster und Tür (23.12.2026, Claude). Erst wählen, dann zeichnen: Ein Zug wird eine Wand,
    ein Winkel zwei, ein geschlossener Zug ein Raum; Enden greifen nach dem, was da ist. Fenster und Tür setzt ein Tippen auf die Wand, ein Ziehen
    entlang der Wand gibt ihnen die Breite. Eine Decke ist ihr Umriss oder ein Tippen ins Haus. Was verbunden ist, bleibt verbunden: Wer eine Wand
-   schiebt oder eine Ecke zieht, nimmt die Nachbarn mit. Rechnen: skizzen-grundriss.js; Aufbauten: skizzen-aufbauten.js; die gemeinsame Leiste und
+   schiebt oder eine Ecke zieht, nimmt die Nachbarn mit. Rechnen: skizzen-grundriss.js; Aufbauten: aufbauten-kern.js; die gemeinsame Leiste und
    die Auswahl hält skizzen-bauen.js, das dieses Werkzeug mit denselben Mitteln (o) aufruft. window.TBA_SKIZZE_WAENDE. */
 (()=>{
 'use strict';
-const K=window.TBA_SKIZZE_KERN,M=window.TBA_SKIZZE_MALEN,R=window.TBA_SKIZZE_RAUM,G=window.TBA_SKIZZE_GRUNDRISS,A=window.TBA_SKIZZE_AUFBAUTEN,B=window.TBA_SKIZZE_BAUTEILE,s=v=>v===undefined||v===null?'':String(v);
+const K=window.TBA_SKIZZE_KERN,M=window.TBA_SKIZZE_MALEN,R=window.TBA_SKIZZE_RAUM,G=window.TBA_SKIZZE_GRUNDRISS,A=window.TBA_AUFBAUTEN_KERN,B=window.TBA_SKIZZE_BAUTEILE,s=v=>v===undefined||v===null?'':String(v);
 const de=(n,k=2)=>n.toLocaleString('de-DE',{minimumFractionDigits:k,maximumFractionDigits:k}),m=n=>de(n)+' m',zahl=t=>{const n=Number(s(t).replace(/\s|cm|m/g,'').replace(',','.'));return Number.isFinite(n)?n:NaN},zenti=n=>de(n*100,1).replace(/,0$/,'')+' cm';
 const RAUMNAMEN=['Wohnen','Essen','Kochen','Schlafen','Kind','Arbeiten','Bad','WC','Flur','Diele','Abstellen','Hauswirtschaft','Technik','Garderobe'];
 const VORGABE={wandart:'aussenwand',typ:{aussenwand:'aw-ziegel',innenwand:'iw-115',decke:'de-beton'},dick:{},fenster:{w:1.26,bh:.9,hh:1.38},tuer:{w:1.01,bh:0,hh:2.13}};
@@ -13,7 +13,7 @@ const FENSTER=[['Fenster',{w:1.26,bh:.9,hh:1.38}],['Breit',{w:2.01,bh:.9,hh:1.38
 const TUEREN=[['Innentür',{w:.885,bh:0,hh:2.13}],['Breit',{w:1.01,bh:0,hh:2.13}],['Haustür',{w:1.135,bh:0,hh:2.26}],['Schmal',{w:.76,bh:0,hh:2.13}]];
 
 /* o wie in skizzen-bauen.js, dazu: modus() 'wand'|'decke'|'fenster'|'tuer', wahl(), waehle(i), netz(), schrift(ctx,…), blaseBei(p,klasse),
-   typen() die Aufbauten des Projekts, zeigen() die Leiste neu, geschossBlatt(n,dinge) legt das Blatt eines Geschosses */
+   typen() die Aufbauten des Projekts, aufbau({von,art}) ihr Dialog, produkt({titel,ab,wahl}) die Auswahl aus der Produktbibliothek, zeigen() die Leiste neu, geschossBlatt(n,dinge) legt das Blatt eines Geschosses */
 function neu(o){
   const {esc}=o,v=o.vorgabe;let zug=null,vorschau=null,vomRaum=null;const grob=matchMedia('(pointer:coarse)').matches;
   v.wandart=v.wandart||VORGABE.wandart;v.typ={...VORGABE.typ,...v.typ};v.dick={...v.dick};v.fenster={...VORGABE.fenster,...(typeof v.fenster==='object'?v.fenster:{})};v.tuer={...VORGABE.tuer,...(typeof v.tuer==='object'?v.tuer:{})};
@@ -135,7 +135,7 @@ function neu(o){
   const wenden='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M8 5 4.500 9M8 5l3.500 4M16 19V5M16 19l-3.500-4M16 19l3.500-4"/></svg>'.replace(/\.500/g,'.5'),anschlag='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V5a15 15 0 0 1 15 15"/><path d="M3 20h18"/></svg>';
   const knopfTyp=(was,n,w,offen=false)=>'<button type="button" class="sz-typ" data-bau="'+was+'" aria-expanded="'+offen+'"><b>'+esc(n)+'</b><span>'+esc(w)+'</span></button>';
   function leiste(g,knopf){
-    if(g.e==='wand'||g.e==='decke'){const t=A.finde(g.typ,o.typen()),d=g.e==='decke'&&decken().find(y=>y.i===g.i);return '<div>'+knopfTyp('typ',t?t.name:'Eigene Dicke',zenti(g.s/k())+(d?' · '+B.flaecheText(Math.abs(G.flaeche(d.p))):''))+'</div><div>'+(g.e==='wand'?knopf('laenge','Länge eintippen',o.I.mass):'')+knopf('weg','Löschen',o.I.weg)+'</div>'}
+    if(g.e==='wand'||g.e==='decke'){const t=A.finde(g.typ,o.typen()),d=g.e==='decke'&&decken().find(y=>y.i===g.i);return '<div>'+knopfTyp('typ',t?A.titel(t):'Eigene Dicke',zenti(g.s/k())+(d?' · '+B.flaecheText(Math.abs(G.flaeche(d.p))):''))+'</div><div>'+(g.e==='wand'?knopf('laenge','Länge eintippen',o.I.mass):'')+knopf('weg','Löschen',o.I.weg)+'</div>'}
     return '<div>'+knopfTyp('masse',g.art==='tuer'?'Tür':'Fenster',de(g.w/k())+' × '+de(g.hh))+'</div><div>'+(g.art==='tuer'?knopf('spiegeln','Anschlag wechseln',anschlag)+knopf('wenden','Aufschlag auf die andere Seite',wenden):'')+knopf('weg','Löschen',o.I.weg)+'</div>';
   }
   const feld=(n,f,w,e)=>'<label class="sz-genau"><span>'+n+'</span><input class="pb-input" inputmode="decimal" data-f="'+f+'" value="'+esc(w)+'" autocomplete="off"><i>'+e+'</i></label>';
@@ -152,32 +152,37 @@ function neu(o){
   const ansicht=q=>'<svg viewBox="0 0 34 32" aria-hidden="true"><path class="boden" d="M1 30.5h32"/><rect x="'+(17-q.w*5.6).toFixed(1)+'" y="'+(30-(q.bh+q.hh)*11).toFixed(1)+'" width="'+(q.w*11.2).toFixed(1)+'" height="'+(q.hh*11).toFixed(1)+'"/></svg>';
   function oeffnungWahl(anker,g=null){
     const tuer=g?g.art==='tuer':o.modus()==='tuer',jetzt=()=>{const x=g&&ding(g.i);return x?{w:x.w/k(),bh:x.bh||0,hh:x.hh}:tuer?v.tuer:v.fenster},b=o.auf(anker,'',{klasse:'sz-genauwahl'});if(!b)return;
-    const zeig=()=>{const n=jetzt(),gleich=q=>Math.abs(q.w-n.w)<.006&&Math.abs(q.bh-n.bh)<.006&&Math.abs(q.hh-n.hh)<.006;b.innerHTML='<div class="sz-kopf"><strong>'+(tuer?'Tür':'Fenster')+'</strong></div><div class="sz-ansichten">'+(tuer?TUEREN:FENSTER).map(([t,q],i)=>'<button type="button" data-vor="'+i+'" aria-pressed="'+gleich(q)+'">'+ansicht(q)+'<span>'+t+'</span></button>').join('')+'</div>'+feld('Breite','w',de(n.w),'m')+feld('Höhe','hh',de(n.hh),'m')+(tuer?'':feld('Brüstung','bh',de(n.bh),'m'))};zeig();o.platziere(b,anker);
+    const zeig=()=>{const n=jetzt(),gleich=q=>Math.abs(q.w-n.w)<.006&&Math.abs(q.bh-n.bh)<.006&&Math.abs(q.hh-n.hh)<.006;b.innerHTML='<div class="sz-kopf"><strong>'+(tuer?'Tür':'Fenster')+'</strong></div><div class="sz-ansichten">'+(tuer?TUEREN:FENSTER).map(([t,q],i)=>'<button type="button" data-vor="'+i+'" aria-pressed="'+gleich(q)+'">'+ansicht(q)+'<span>'+t+'</span></button>').join('')+'</div>'+feld('Breite','w',de(n.w),'m')+feld('Höhe','hh',de(n.hh),'m')+(tuer?'':feld('Brüstung','bh',de(n.bh),'m'))+(g&&o.produkt?'<button type="button" class="sz-zeile" data-produkt>'+o.I.plus+'<span>'+esc(ding(g.i)?.pn||'Produkt wählen')+'</span></button>':'')};zeig();o.platziere(b,anker);
     const setz=neu1=>{const n={...jetzt(),...neu1};if(g){const x=ding(g.i);if(!x)return;const l=waende(),y=oeffnungen(l).find(q=>q.i===x.i),w=l.find(q=>q.i===y.an),m1=G.sitz(w,y.m,n.w,oeffnungen(l).filter(q=>q.an===w.i&&q.i!==y.i),.005);if(m1===null)return o.melde('So breit passt sie nicht in diese Wand.');o.tu([['~',x.i,{...R.oeffDing(grund(),w,m1,n.w),bh:n.bh,hh:n.hh}]])}const r=Object.fromEntries(Object.entries(n).map(([f,q])=>[f,Math.round(q*1000)/1000]));if(tuer)v.tuer=r;else v.fenster=r;o.sichere();o.zeigen();zeig()};
-    b.onclick=e=>{const q=e.target.closest('[data-vor]');if(q)setz((tuer?TUEREN:FENSTER)[+q.dataset.vor][1])};b.onchange=e=>{const f=e.target.dataset.f,n=zahl(e.target.value);if(!f)return;if(!(n>=(f==='bh'?0:.3)&&n<=12)){zeig();return o.melde('Dieses Maß geht hier nicht.')}setz({[f]:n})};
+    b.onclick=async e=>{const q=e.target.closest('[data-vor]');if(q)return setz((tuer?TUEREN:FENSTER)[+q.dataset.vor][1]);if(!e.target.closest('[data-produkt]'))return;const x=ding(g.i);o.zu();const w=await o.produkt({titel:tuer?'Tür':'Fenster',ab:'fenster_tueren',wahl:x?.pr});if(w&&ding(g.i))o.tu([['~',g.i,w.ohne?{pr:null,pn:null}:{pr:w.id,pn:w.n}]])};b.onchange=e=>{const f=e.target.dataset.f,n=zahl(e.target.value);if(!f)return;if(!(n>=(f==='bh'?0:.3)&&n<=12)){zeig();return o.melde('Dieses Maß geht hier nicht.')}setz({[f]:n})};
   }
 
   // ---------- Aufbauten ----------
-  // Der Schnitt durch einen Aufbau, jede Schicht in ihrer Dicke; alle im selben Maßstab, damit man sie vergleichen kann
-  function schnitt(t,mass1=500,b=120,h=30){
-    const f=b/mass1;let x=.5;const teile=[];for(const l of t.schichten){const w=Math.max(.8,l.d*f),art1=A.material(l.n),r='<rect x="'+x.toFixed(1)+'" y=".5" width="'+w.toFixed(1)+'" height="'+(h-1)+'"',schraeg=(dx,st)=>{let p='';for(let u=-h/st;u<w;u+=dx){const a=Math.max(0,u),e=Math.min(w,u+(h-1)/st);if(e>a)p+='M'+(x+a).toFixed(1)+' '+(h-.5-(a-u)*st).toFixed(1)+'L'+(x+e).toFixed(1)+' '+(h-.5-(e-u)*st).toFixed(1)}return '<path d="'+p+'"/>'};
-      if(art1==='mauerwerk')teile.push(r+' class="leer"/>'+schraeg(5,1));else if(art1==='beton')teile.push(r+' class="grau"/>'+schraeg(7,1));else if(art1==='daemmung'){let p='M'+x.toFixed(1)+' .5';const n=Math.max(2,Math.round(h/5));for(let i=1;i<=n;i++)p+='L'+(i%2?x+w:x).toFixed(1)+' '+(.5+(h-1)*i/n).toFixed(1);teile.push(r+' class="leer"/><path d="'+p+'"/>')}else if(art1==='holz')teile.push(r+' class="leer"/><path d="M'+x.toFixed(1)+' '+(h*.33).toFixed(1)+'h'+w.toFixed(1)+'M'+x.toFixed(1)+' '+(h*.66).toFixed(1)+'h'+w.toFixed(1)+'"/>');else teile.push(r+' class="'+(art1==='luft'?'leer':'voll')+'"/>');x+=w}
-    return '<svg class="sz-schnitt" viewBox="0 0 '+b+' '+h+'" aria-hidden="true">'+teile.join('')+'</svg>';
-  }
-  const NAMEN={aussenwand:'Außenwände',innenwand:'Innenwände',decke:'Decken'};
+  /* Aus welchem Aufbau das Teil ist: zuerst die des Projekts, dann die Vorlagen. Der Stift daneben öffnet einen Aufbau des Projekts oder macht aus
+     einer Vorlage einen eigenen (o.aufbau, nur in Skizzen eines Projekts). */
   function typenWahl(anker,g=null,a0=null){
     const b=o.auf(anker,'',{klasse:'sz-typenwahl'});if(!b)return;const jetzt=()=>g?ding(g.i):null,arten=(g?g.e==='decke':(a0||art())==='decke')?['decke']:a0?[a0]:['aussenwand','innenwand'],gilt=a=>g?jetzt()?.typ||'':v.dick[a]>0?'':typVon(a).id;
-    const zeig=()=>{const x=jetzt(),frei=x?(x.typ?'':de(x.s/k()*100,1).replace(/,0$/,'')):v.dick[arten[0]]>0?de(v.dick[arten[0]]*100,1).replace(/,0$/,''):'';const alle=arten.flatMap(a=>A.alle(a,o.typen())),weit=Math.max(...alle.map(t=>A.dicke(t)*1000))*1.02;b.innerHTML=arten.map(a=>'<h3>'+NAMEN[a]+'</h3>'+A.alle(a,o.typen()).map(t=>'<button type="button" class="sz-typzeile" data-t="'+esc(t.id)+'" aria-pressed="'+(gilt(a)===t.id)+'">'+schnitt(t,weit)+'<span><b>'+esc(t.name)+'</b><small>'+A.cm(t)+'</small></span></button>').join('')).join('')+'<label class="sz-genau"><span>Eigene Dicke</span><input class="pb-input" inputmode="decimal" data-frei value="'+esc(frei)+'" placeholder="z. B. 30" autocomplete="off"><i>cm</i></label><p class="sz-hilfe">Annahmen für die Skizze. Die Aufbauten bemisst die Bauphysik.</p>'};zeig();o.platziere(b,anker);
+    const zeig=()=>{
+      const x=jetzt(),frei=x?(x.typ?'':de(x.s/k()*100,1).replace(/,0$/,'')):v.dick[arten[0]]>0?de(v.dick[arten[0]]*100,1).replace(/,0$/,''):'',alle=arten.flatMap(a=>A.alle(a,o.typen())),weit=Math.max(...alle.map(t=>A.dicke(t)*1000))*1.02;
+      const reihe=(a,t)=>'<div class="sz-typzeile"><button type="button" data-t="'+esc(t.id)+'" aria-pressed="'+(gilt(a)===t.id)+'">'+A.schnitt(t,a==='decke'?{weit,lang:52,breit:92}:{weit})+'<span><b>'+esc(A.titel(t))+'</b><small>'+A.cm(t)+'</small></span></button>'+(o.aufbau?'<button type="button" class="sz-stiftchen" data-stift-t="'+esc(t.id)+'" aria-label="'+esc(t.eigen?A.titel(t)+' bearbeiten':t.name+': daraus einen eigenen Aufbau machen')+'" title="'+(t.eigen?'Bearbeiten':'Anpassen')+'">'+o.I.stift+'</button>':'')+'</div>';
+      b.innerHTML=arten.map(a=>{const l=A.alle(a,o.typen()),eigene=l.filter(t=>t.eigen),vor=l.filter(t=>!t.eigen);return '<h3>'+A.ARTEN[a].mehr+(eigene.length?' dieses Projekts':'')+'</h3>'+eigene.map(t=>reihe(a,t)).join('')+(eigene.length?'<h3>Vorlagen</h3>':'')+vor.map(t=>reihe(a,t)).join('')+(o.aufbau?'<button type="button" class="sz-zeile" data-neuer="'+a+'">'+o.I.plus+'<span>Eigener Aufbau</span></button>':'')}).join('')+'<label class="sz-genau"><span>Eigene Dicke</span><input class="pb-input" inputmode="decimal" data-frei value="'+esc(frei)+'" placeholder="z. B. 30" autocomplete="off"><i>cm</i></label><p class="sz-hilfe">Annahmen für die Skizze. Die Aufbauten bemisst die Bauphysik.</p>'};zeig();o.platziere(b,anker);
     const setz=(id,a,st)=>{if(!g){if(id)v.typ[a]=id;v.dick[a]=id?0:st;if(a!=='decke')v.wandart=a;o.sichere()}else if(jetzt())o.tu([['~',g.i,{typ:id||null,s:K.rund(st*k(),3)}]]);o.zeigen()};
-    b.onclick=e=>{const q=e.target.closest('[data-t]');if(q){const t=A.finde(q.dataset.t,o.typen());setz(t.id,t.art,A.dicke(t));o.zu()}};b.onchange=e=>{if(!('frei' in e.target.dataset))return;const n=zahl(e.target.value);if(!(n>=3&&n<=150)){zeig();return o.melde('Bitte eine Dicke zwischen 3 und 150 cm.')}setz('',arten.length>1?v.wandart:arten[0],n/100);zeig()};
+    b.onclick=async e=>{
+      const st=e.target.closest('[data-stift-t]'),nn=e.target.closest('[data-neuer]');if(st||nn){const von=st?A.finde(st.dataset.stiftT,o.typen()):null;o.zu();const t=await o.aufbau({von,art:nn?.dataset.neuer});if(t&&!t.archiviert&&(!von||!von.eigen))setz(t.id,t.art,A.dicke(t));else o.zeigen();return}
+      const q=e.target.closest('[data-t]');if(q){const t=A.finde(q.dataset.t,o.typen());setz(t.id,t.art,A.dicke(t));o.zu()}};
+    b.onchange=e=>{if(!('frei' in e.target.dataset))return;const n=zahl(e.target.value);if(!(n>=3&&n<=150)){zeig();return o.melde('Bitte eine Dicke zwischen 3 und 150 cm.')}setz('',arten.length>1?v.wandart:arten[0],n/100);zeig()};
   }
 
-  // ---------- Räume ----------
+  // ---------- Räume: Name, Boden und Wand ----------
   function raumBei(p){
     const x=grund(),e=B.gerechnet(o.d(),o.blatt()),q=plan(p),r=e.raeume.raeume.find(y=>G.innen(q,y.p));if(!r)return;const da=()=>K.reihe(o.d(),o.blatt()).find(y=>y.a==='e'&&y.e==='raum'&&G.innen(R.zuPlan(x,[y.x,y.y]),r.p)),b=o.blaseBei(p,'sz-raumname');if(!b)return;
-    b.innerHTML='<div class="sz-kopf"><strong>Raum</strong><span>'+B.flaecheText(r.flaeche)+'</span></div><input class="pb-input" data-name placeholder="Name des Raums" aria-label="Name des Raums" maxlength="40" autocomplete="off" value="'+esc(da()?.t||'')+'"><div class="sz-namen">'+RAUMNAMEN.map(n=>'<button type="button" data-n="'+n+'">'+n+'</button>').join('')+'</div>';b.neuOrt?.();
-    let fertig=false;const setz=t=>{if(fertig)return;fertig=true;const y=da(),ort=R.zuPapier(x,r.mitte);t=t.trim();if(y){if(t!==y.t)o.tu([t?['~',y.i,{t}]:['-',y.i]])}else if(t)o.tu([['+',{i:K.kennung(),a:'e',e:'raum',b:o.blatt(),x:K.rund(ort[0],2),y:K.rund(ort[1],2),w:0,v:0,t}]]);o.zu()};
-    b.onclick=e=>{const n=e.target.closest('[data-n]');if(n)setz(n.dataset.n)};b.onkeydown=e=>{if(e.key==='Enter'&&e.target.matches('[data-name]')){e.preventDefault();setz(e.target.value)}};b.onchange=e=>{if(e.target.matches('[data-name]')&&b.isConnected)setz(e.target.value)};
+    const belag=(k,n)=>{const w=da()?.[k];return '<button type="button" class="sz-zeile" data-belag="'+k+'"><i class="sz-probe"'+(w?.f?' style="--tinte:'+esc(w.f)+'"':'')+'></i><span>'+esc(w?w.n:n+' wählen')+(w?'<small>'+n+'</small>':'')+'</span></button>'};
+    b.innerHTML='<div class="sz-kopf"><strong>Raum</strong><span>'+B.flaecheText(r.flaeche)+'</span></div><input class="pb-input" data-name placeholder="Name des Raums" aria-label="Name des Raums" maxlength="40" autocomplete="off" value="'+esc(da()?.t||'')+'"><div class="sz-namen">'+RAUMNAMEN.map(n=>'<button type="button" data-n="'+n+'">'+n+'</button>').join('')+'</div>'+(o.produkt?'<hr>'+belag('bb','Bodenbelag')+belag('wb','Wandbelag'):'');b.neuOrt?.();
+    // Der Raum trägt nur, was man ihm gibt; Fläche und Form kommen aus den Wänden. Trägt er nichts mehr, verschwindet er.
+    const gib=w=>{const y=da(),n={t:y?.t||'',bb:y?.bb||null,wb:y?.wb||null,...w};if(!n.t&&!n.bb&&!n.wb){if(y)o.tu([['-',y.i]]);return}if(y)return o.tu([['~',y.i,w]]);const ort=R.zuPapier(x,r.mitte);o.tu([['+',{i:K.kennung(),a:'e',e:'raum',b:o.blatt(),x:K.rund(ort[0],2),y:K.rund(ort[1],2),w:0,v:0,t:n.t,...(n.bb?{bb:n.bb}:{}),...(n.wb?{wb:n.wb}:{})}]])};
+    // Der Name wird gesichert, wie auch immer die Blase zugeht: Eingabetaste, ein Vorschlag, ein Belag oder ein Tippen daneben.
+    let name=da()?.t||'';b.schliesst=()=>{const t=name.trim();if(t!==(da()?.t||''))gib({t})};b.oninput=e=>{if(e.target.matches('[data-name]'))name=e.target.value};b.onkeydown=e=>{if(e.key==='Enter'&&e.target.matches('[data-name]')){e.preventDefault();o.zu()}};
+    b.onclick=async e=>{const n=e.target.closest('[data-n]'),k=e.target.closest('[data-belag]')?.dataset.belag;if(n){name=n.dataset.n;return o.zu()}if(!k)return;o.zu();const w=await o.produkt({titel:(k==='bb'?'Bodenbelag':'Wandbelag')+(name.trim()?' · '+name.trim():''),ab:k==='bb'?'bodenbelag':'wandbelag',wahl:da()?.[k]?.id});if(w)gib({[k]:w.ohne?null:{id:w.id,n:w.n,...(w.f?{f:w.f}:{})}})};
   }
 
   // ---------- Geschosse: Jedes liegt auf seinem Blatt ----------
@@ -197,12 +202,12 @@ function neu(o){
   // Was die Werkzeugleiste zum Gewählten zeigt: womit das nächste Teil gezeichnet wird
   function optionen(){
     const mo=o.modus(),ge='<button type="button" class="sz-ge" data-opt="geschoss" aria-label="Geschoss: '+R.geschossName(geschoss())+'" aria-expanded="false">'+R.geschossName(geschoss())+'</button>',eins=(was,n,w,an=null)=>'<button type="button" class="sz-typ" data-opt="'+was+'" aria-expanded="false"'+(an===null?'':' aria-pressed="'+an+'"')+'><b>'+esc(n)+'</b><span>'+esc(w)+'</span></button>';
-    const womit=a=>zenti(dickeVon(a));
+    const womit=a=>[v.dick[a]>0?'':typVon(a).kuerzel,zenti(dickeVon(a))].filter(Boolean).join(' · ');
     if(mo==='wand')return eins('aussenwand','Außenwand',womit('aussenwand'),v.wandart==='aussenwand')+eins('innenwand','Innenwand',womit('innenwand'),v.wandart==='innenwand')+ge;
-    if(mo==='decke')return eins('decke',v.dick.decke>0?'Eigene Dicke':typVon('decke').name,womit('decke'))+ge;const n=std();return eins('masse',mo==='tuer'?'Tür':n.bh<.05?'Bodentief':'Fenster',de(n.w)+' × '+de(n.hh))+ge;
+    if(mo==='decke')return eins('decke',v.dick.decke>0?'Eigene Dicke':A.titel(typVon('decke')),womit('decke'))+ge;const n=std();return eins('masse',mo==='tuer'?'Tür':n.bh<.05?'Bodentief':'Fenster',de(n.w)+' × '+de(n.hh))+ge;
   }
   function option(was,b){if(was==='geschoss')return geschossWahl(b);if(was==='masse')return oeffnungWahl(b);if(was==='decke')return typenWahl(b,null,'decke');if(v.wandart!==was){v.wandart=was;o.sichere();o.zeigen();return}typenWahl(b,null,was)}
-  return {beginne,ziehe,ende,abbruch,male,zeiger,griff,treffer,eckenVon,leiste,klick,loesche,imRaum,optionen,option,beginnen,raumBei,schnitt,aussenwaende,get zieht(){return !!zug}};
+  return {beginne,ziehe,ende,abbruch,male,zeiger,griff,treffer,eckenVon,leiste,klick,loesche,imRaum,optionen,option,beginnen,raumBei,aussenwaende,get zieht(){return !!zug}};
 }
 window.TBA_SKIZZE_WAENDE=Object.freeze({neu,VORGABE,FENSTER,TUEREN,RAUMNAMEN});
 })();

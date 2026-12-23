@@ -11,6 +11,7 @@ on:
       - 'tests/sql/office-kosten-importe-*.sql'
       - 'tests/sql/office-ordner-fuer-alle-*.sql'
       - 'tests/sql/office-skizzen-*.sql'
+      - 'tests/sql/office-aufbauten-*.sql'
       - 'tests/sql/office-work-*.sql'
       - 'tests/sql/office-produkt*.sql'
       - 'tests/sql/office-projektdokumente-*.sql'
@@ -387,6 +388,11 @@ jobs:
           container=$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -1)
           docker exec -i "$container" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d postgres \
             < tests/sql/office-skizzen-acceptance.sql
+      - name: Verify project build-ups (Aufbauten) RLS, layers, revision and history in rolled-back transaction
+        run: |
+          container=$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -1)
+          docker exec -i "$container" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d postgres \
+            < tests/sql/office-aufbauten-acceptance.sql
       - name: Verify no generated fixtures persist in the ephemeral database
         run: |
           container=$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -1)
