@@ -27,6 +27,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: `node --test` (ein kleiner Rechner im Test prüft jede Formel gegen den Rechenkern); alle Kostenberechnungen des Büros örtlich ausgegeben, ohne mitgeführte Werte in LibreOffice neu gerechnet und jede Formel verglichen: auf den Cent gleich; die Teile der Datei gegen das Schema von Office Open XML; Browser.
 - Quedó pendiente o sin probar: in Excel selbst geöffnet.
 - Riesgos o decisiones que necesitan a Gari: ninguno.
+- Nachtrag: #427 ist seit dem 23.12., 13:09 in main; Funktionen waren keine auszuliefern.
 - PR: (siehe Merge)
 
 ---
