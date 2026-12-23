@@ -33,7 +33,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Quedó pendiente o sin probar: Bauherrschaft mit einem echten Zugang; eingeschaltet ist in keinem Projekt etwas. Wer die beiden Schalter braucht, setzt sie unter «Seite bearbeiten».
 - Riesgos o decisiones que necesitan a Gari: «Stellen» statt von selbst, siehe oben; ist es ihm zu viel, lässt es sich ändern.
 - Nachtrag: #420 ist seit dem 23.12., 09:23 in main und veröffentlicht. Die Migration `20261223093000_office_besprechung_vermerk` ist seit 09:24 angewendet, `office-besprechung-ai` ausgeliefert (antwortet ohne Anmeldung mit 401). Der Server hat inzwischen auch die beiden anderen Bilder gelesen, die seit dem 17.12. warteten (09:10 und 09:15).
-- PR: (siehe Merge)
+- PR: #421
 
 ---
 
