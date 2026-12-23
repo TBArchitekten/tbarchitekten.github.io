@@ -1,63 +1,49 @@
-# Conector «TBA Office · Muster» (lectura y Vorabzüge, para un asistente fuera del Office)
+# ChatGPT und die Muster des Büros
 
-Decisión de Gari del 02.12.2026: un asistente personal fuera del Office (primero Dot, en ChatGPT) puede leer lo que la oficina usa como Muster, y nada más. Así ayuda con la biblioteca y las plantillas sin ver proyectos ni personas.
+Ein Assistent außerhalb des Office, zum Beispiel in ChatGPT, darf lesen, was das Büro als **Muster** benutzt: Produkte, Hersteller, Muster-Terminpläne, Aufgabenbibliotheken und Bürovorlagen. Projekte und Personen sieht er nie. Seit 05.12.2026 kann er außerdem Änderungen an Produktbibliothek und Herstellerkatalog **vorschlagen**; hinein kommen sie erst, wenn jemand im Office sie bestätigt.
 
-Desde el 05.12.2026 (Gari: «Construye la bandeja así»; «que Dot investigue materiales y que quizá los pueda agregar pero como Vorabzug y si yo los acepto entran los cambios … no quiero hacer tantos filtros»): además puede **proponer** cambios a la Produktbibliothek y al Herstellerkatalog. Las propuestas llegan como una tarjeta al chat del Office de la persona con cuya cuenta trabaja; entran sólo cuando ella toca «Bestätigen» (ver «Vorabzüge» abajo).
+## Was er lesen kann
 
-- **Servidor:** `supabase/functions/office-muster-mcp`, MCP con Streamable HTTP y sin estado. El filtro está en `office-muster.mjs`.
-- **URL para pegar en ChatGPT:** `https://ynzsbemisjvfgbqcqliq.supabase.co/functions/v1/office-muster-mcp`
-- **Inicio de sesión:** el mismo OAuth que el conector de Claude (`docs/OFFICE-CONNECTOR.md`): servidor OAuth de Supabase Auth, página `oauth-consent.html`, registro dinámico de clientes. Solo entran miembros activos que ya cambiaron el Startpasswort.
+- **Produktbibliothek:** Produkte mit Merkmalen und der Seite im Datenblatt, fehlende Angaben, Listenpreise, Texte der Datenblätter, Verlege- und Pflegeanleitungen, Zertifikate.
+- **Herstellerkatalog:** Firmen, was sie anbieten, ihre Webseite und ihre Produkte in der Bibliothek.
+- **Muster-Terminpläne:** Vorgänge, Dauern, Abhängigkeiten und Rollen.
+- **Aufgabenbibliotheken** der LPH 1 und 2, LPH 3, LPH 5 und LPH 6 und 7: jede Karte mit Ergebnis, Prüfpunkten und «fertig, wenn».
+- **Muster-Kostenberechnung:** die Kostengruppen, wie das Büro sie vorgibt, ohne Beträge.
+- **Bürovorlagen des Projektstarts:** Listen, Projektstartvermerk und Kick-off mit ihrem Aufbau.
 
-## Qué entrega
+## Was er nie bekommt
 
-| Herramienta | Qué devuelve |
-| - | - |
-| `overview` | Productos por categoría, número de firmas, Muster-Terminpläne activos, páginas públicas y lo que nunca entrega |
-| `search_products`, `read_product` | Productbibliothek: nombre, fabricante, serie, familia, descripción, características de la ficha con su página, datos que faltan en la ficha, URL de origen y precios de lista |
-| `read_document` | Texto (PDF) de fichas técnicas, instrucciones de colocación y de cuidado, declaraciones de prestaciones, EPD, certificados y fichas de seguridad, por partes |
-| `search_manufacturers`, `read_manufacturer` | Herstellerkatalog: firma, tipo, categorías, qué ofrece, web y sus productos en la biblioteca |
-| `schedule_templates` | Muster-Terminpläne activos; con fase, sus grupos y Vorgänge con duración, dependencias y el rol responsable |
-| `cost_template` | Muster-Kostenberechnung (desde el 04.12.2026): las Kostengruppen de la DIN 276 con lo que la oficina predefine (entfällt, forma de entrada, unidad, aviso), IVA y la serie del Baupreisindex. Sin importes; con `kg` («300», «331») solo esa parte |
-| `task_library` | Aufgabenbibliotheken (LPH 3 desde el 04.12.2026; LPH 5 y LPH 6 und 7 desde el 21.12.2026, con `phase` «LPH5» / «LPH6»; el código de una `aufgabe` elige la biblioteca; borradores): sin argumentos, versión y Abgaben; con `abgabe` («L3.A1») sus tareas; con `aufgabe` («L3.PSV.1») una tarea con resultado, Prüfpunkte, roles, base, HOAI y «erledigt wenn»; con `query`, búsqueda. Sin horas |
-| `project_start_templates` | Bürovorlagen del Projektstart (desde el 04.12.2026): las listas (Fragenliste, Fachplanerbedarf, Schnittstellen, Planliste…) con sus filas predefinidas, y el Projektstartvermerk y el Kick-off con su estructura y sus puntos predefinidos |
-| `propose_changes` | Vorabzug (desde el 05.12.2026): hasta 20 propuestas por llamada para la Produktbibliothek y el Herstellerkatalog. Devuelve cuáles entraron y, de las otras, por qué no |
-| `my_proposals` | Las propuestas propias con su estado (espera, übernommen, abgelehnt, no aplicada) y el motivo; sólo lo que el asistente mismo mandó |
+- **Projekte:** wo ein Produkt verwendet wird, Preise eines Projekts, Projektnamen.
+- **Personen:** wer etwas angelegt oder geprüft hat, Ansprechpartner, Adressen, Telefonnummern, wer mit wem gesprochen hat.
+- **Interne Preise und Unterlagen:** Angebote, Ansätze und Abrechnungen, interne Preislisten.
 
-Todas son de lectura (`readOnlyHint`) salvo `propose_changes`, que sólo deja una propuesta (no cambia ni borra nada); el asistente puede usar las de lectura también cuando investiga por su cuenta.
+Steht in einem freien Text doch ein Projektname, kommt er als «[Projekt]» heraus.
 
-## Vorabzüge (la bandeja)
+## Vorschläge prüfen
 
-- **Qué puede proponer:** producto nuevo (entra como *Entwurf*), cambiar campos de un producto (nombre, fabricante, serie, familia, descripción, color, URL de origen, categoría, tipo), Merkmale con su página (se agregan o se sustituyen por nombre; los demás quedan), Angaben que faltaban y ya se conocen, archivar un producto que salió del mercado, un Listenpreis nuevo (neto, unidad, fecha, fuente), una firma nueva y cambios de firma (nombre, tipo, oferta, categorías, web). **Nunca** estado o revisión («geprüft»), contactos, direcciones, teléfonos, correos, notas, proyectos ni precios de ofertas.
-- **Cada propuesta lleva Begründung y al menos una fuente** (URL https, o un documento de la biblioteca con página). Sin eso la base la rechaza con el motivo.
-- **Cómo llega:** la base revisa cada propuesta (`office_muster_vorschlaege_einreichen`), guarda cómo estaba todo antes y escribe *un* mensaje fijo del asistente en el chat del Office (sin texto libre de Dot), con «Vorschlag prüfen»: antes y después, Merkmale, Listenpreis, Begründung y fuentes (sólo los enlaces https se abren). Un aviso al iPhone como máximo una vez al día.
-- **Decidir:** «Bestätigen» aplica; «Anpassen» deja quitar propuestas (ésas quedan rechazadas); «Abbrechen» rechaza todas. Sólo entra lo que no cambió en el Office desde la propuesta; si alguien lo editó entretanto, queda como está («überholt»). Productos nuevos entran como Entwurf. Decide sólo la persona dueña del Vorabzug.
-- **Límites:** 20 por llamada, 100 abiertas por persona; la misma propuesta no entra dos veces mientras espera.
-- **Qué ve Dot de vuelta:** con `my_proposals`, sólo lo que él mismo mandó y la decisión; nunca el estado anterior del Office guardado en la propuesta.
-- Archivos: migración `supabase/migrations/20261205170000_office_muster_vorschlaege.sql`, conector `office-muster.mjs` e `index.ts`, chat `app/app.js` (tipo `muster_vorschlag`). Pruebas: `tests/office-muster-vorschlaege.test.mjs`, `tests/office-muster-mcp.test.mjs`, `tests/sql/office-muster-vorschlaege-acceptance.sql`, `tests/browser/office-muster-vorschlaege.chromium.mjs`.
+1. Der Vorschlag kommt als Karte in den Chat des Office, zu der Person, mit deren Zugang der Assistent arbeitet. Er nennt immer eine Begründung und mindestens eine Quelle.
+2. **«Vorschlag prüfen»** zeigt vorher und nachher, Merkmale, Listenpreis und die Quellen zum Öffnen.
+3. **Bestätigen** übernimmt alles, **Anpassen** lässt einzelne Punkte weg, **Abbrechen** lehnt ab.
 
-La Aufgabenbibliothek y las Bürovorlagen del Projektstart son copias, en la carpeta de la función, de los mismos archivos que usan el Planner y Projektdokumente (`app/data/muster-planner-lph3-v*.json`, `projektdokumente-vorlagen.js`, `projektdokumente-texte.js`); un test comprueba que sean idénticas. Al cambiar la biblioteca o las plantillas hay que copiarlas y volver a desplegar la función.
+Neue Produkte kommen als «Entwurf» in die Bibliothek; geprüft setzt sie ein Mensch. Hat jemand den Eintrag inzwischen selbst geändert, bleibt dessen Fassung. Vorschlagen kann er neue Produkte und Firmen, geänderte Angaben, Merkmale mit Seite, Listenpreise und dass ein Produkt nicht mehr hergestellt wird; nie einen Prüfstand, Kontakte oder Notizen.
 
-Las Anleitungen y las Bürovorlagen ya son páginas públicas (`planner-lph3-hilfe.html`, `terminplan-hilfe.html`, `kostenberechnung-hilfe.html`, `projektstart.html`); `overview` las nombra.
+## In ChatGPT verbinden
 
-## Qué no entrega nunca (tampoco por la bandeja)
+Einmal, im Browser:
 
-- **Proyectos:** en qué proyecto se usa un producto (Verwendungen), precios con proyecto, el nombre de un proyecto.
-- **Personas:** quién creó o revisó algo, Ansprechpartner, dirección, teléfono, correo, notas de las firmas y el registro de contactos (quién de la oficina habló con quién).
-- **Precios internos:** ofertas, Ansätze de la Kostenberechnung y liquidaciones; solo los precios de lista sin proyecto.
-- **Documentos internos:** ofertas, listas de precios internas y «sonstiges».
-- **Lo que un proyecto escribe en la Kostenberechnung:** posiciones, importes, Bezugsgrößen, importaciones y Kostenvorgabe. De la plantilla sale solo lo predefinido (revisado el 04.12.2026: la plantilla no tiene importes).
+1. **chatgpt.com/plugins → Add → Create custom MCP server**. Name «TBA Office Muster», Adresse `https://ynzsbemisjvfgbqcqliq.supabase.co/functions/v1/office-muster-mcp`, Anmeldung OAuth.
+2. Mit E-Mail und Passwort des Büros anmelden, dann **Erlauben**.
+3. Den Assistenten bitten, dieses Plugin zu benutzen.
 
-Cada consulta nombra sus columnas, y cada respuesta se arma con una lista fija de campos. En los textos libres de la oficina (descripción, características, datos que faltan, origen de un precio, qué ofrece una firma, nombres de archivo) los números y nombres de los proyectos salen como «[Projekt]»; en el texto de un documento solo los nombres, porque ahí los números de cuatro cifras suelen ser medidas. Las palabras de un nombre que también son de uso común (p. ej. un color) no se tocan. Las pruebas (`tests/office-muster-mcp.test.mjs`) dan al conector filas inventadas que llevan todo lo prohibido y comprueban que nada de eso sale.
+Wieder trennen: das Plugin in ChatGPT entfernen. Was der Assistent dort schon gelesen hat, bleibt in seinem eigenen Gedächtnis, bis man es zurücksetzt.
 
-## Conectarlo en ChatGPT (una vez, en la web)
+Meldet er, dass er eine Leistungsphase nicht kennt, einmal trennen und neu verbinden: Er lädt die Liste dessen, was es gibt, nur beim Verbinden.
 
-1. Desplegar la función: GitHub → Actions → **Deploy Supabase Edge Functions** con `office-muster-mcp`.
-2. En ChatGPT (web): **chatgpt.com/plugins → Add → Create custom MCP server**. Nombre `TBA Office Muster`, la URL de arriba y autenticación OAuth.
-3. Se abre la página de inicio de sesión del Office: correo y contraseña de la oficina → **Erlauben**.
-4. Al Dot se le pide usar ese plugin; los plugins que se conectan en ChatGPT los puede usar también el Dot.
+## Technik
 
-## Límites que hay que saber
-
-- El inicio de sesión es el de la persona en el Office, igual que con el conector de Claude; este conector solo entrega lo de arriba.
-- Para quitarlo: desconectar el plugin en ChatGPT, o cerrar sus sesiones en Supabase (Authentication → Users → sessions).
-- Lo que Dot ya leyó se queda en su memoria aunque se desconecte; solo se borra reiniciando el Dot.
+- Server: `supabase/functions/office-muster-mcp` (Streamable HTTP, ohne Sitzung), der Filter in `office-muster.mjs`. Anmeldung wie beim Claude-Connector (`docs/OFFICE-CONNECTOR.md`). Entscheidungen vom 02.12.2026 (nur Muster) und 05.12.2026 (Vorschläge).
+- Lesen: `overview`, `search_products`, `read_product`, `read_document`, `search_manufacturers`, `read_manufacturer`, `schedule_templates`, `cost_template` (`kg` für einen Teil), `task_library` (`phase`, `abgabe`, `aufgabe`, `query`; ohne Stunden), `project_start_templates`, `my_proposals`. Schreiben: `propose_changes`, höchstens 20 je Aufruf und 100 offene je Person.
+- Jede Abfrage nennt ihre Spalten, jede Antwort besteht aus einer festen Liste von Feldern. In freien Texten des Büros werden Nummern und Namen von Projekten zu «[Projekt]»; im Text eines Dokuments nur die Namen, weil vierstellige Zahlen dort meist Maße sind. Wörter, die auch sonst üblich sind (eine Farbe), bleiben.
+- Vorschläge prüft die Datenbank (`office_muster_vorschlaege_einreichen`), hält den vorigen Stand fest und schreibt eine feste Nachricht ohne freien Text in den Chat; höchstens ein Hinweis am Tag aufs Telefon. Was sich inzwischen geändert hat, wird «überholt». Migration `20261205170000_office_muster_vorschlaege.sql`.
+- Bibliotheken und Bürovorlagen liegen als Kopie im Ordner der Funktion (`muster-planner-lph2|3|5|67.json`, `projektdokumente-vorlagen.js`, `projektdokumente-texte.js`); ein Test vergleicht sie. Nach einer Änderung kopieren und `office-muster-mcp` ausliefern.
+- Tests: `tests/office-muster-mcp.test.mjs` (Zeilen mit allem, was nie hinausdarf), `tests/office-muster-vorschlaege.test.mjs`, `tests/sql/office-muster-vorschlaege-acceptance.sql`, `tests/browser/office-muster-vorschlaege.chromium.mjs`.

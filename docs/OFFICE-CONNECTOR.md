@@ -1,56 +1,52 @@
-# Conector de TBA Office para Claude (MCP remoto)
+# Claude und das Office
 
-Permite que Claude (claude.ai en web, escritorio y móvil) trabaje dentro de TBA Office con el login de cada persona. Es el mismo diseño que el conector de Window. Decisión de Gari del 07.11.2026: Claude puede leer todo lo que la persona puede ver, documentos incluidos.
+Mit dem Connector «TBA Office» arbeitet Claude (claude.ai, am Rechner und am Telefon) direkt im Office. Jede Person meldet sich mit ihrem eigenen Zugang an. Claude sieht dann genau das, was diese Person auch sieht, und nichts darüber hinaus.
 
-- **Servidor:** `supabase/functions/office-mcp`, con Streamable HTTP y sin estado. Las herramientas están en `office-tools.mjs`.
-- **URL para pegar en Claude:** `https://ynzsbemisjvfgbqcqliq.supabase.co/functions/v1/office-mcp`
-- **Autenticación:** OAuth 2.1 con el servidor OAuth de Supabase Auth del proyecto TBA Office.
-  - Sin token, la función responde `401` con `WWW-Authenticate: Bearer resource_metadata=".../office-mcp/.well-known/oauth-protected-resource"`.
-  - El token es un JWT de Supabase de esa persona, así que todo corre bajo la RLS de la oficina.
-  - Solo entran miembros activos que ya cambiaron el Startpasswort.
-- **Página de consentimiento:** `oauth-consent.html` → `https://tbarchitekten.github.io/oauth-consent.html`. En alemán, con correo y contraseña de la oficina; usa la misma sesión que la página de inicio.
+## Verbinden
 
-## Herramientas
+Einmal, etwa zwei Minuten:
 
-| Herramienta | Tipo | Qué hace |
-| - | - | - |
-| `overview` | lectura | Hoy: tareas que vencen o están vencidas (también las de varios días en curso), eventos propios de hoy y mañana, Fristen de las próximas 3 semanas, proyectos |
-| `list_projects` | lectura | Proyectos activos |
-| `project_context` | lectura | Equipo, buckets, tareas abiertas, Fristen, carpetas y archivos del Desktop (con ids) |
-| `list_deadlines` | lectura | Fristen = hitos de los Terminpläne activos |
-| `search_files` | lectura | Busca por nombre de archivo y de carpeta en los Desktops de proyecto |
-| `read_file` | lectura | Texto de un archivo, paginado: PDF (unpdf), Word (mammoth), Excel (SheetJS), correos y texto. Se lee al momento; no se guarda nada |
-| `list_tasks` | lectura | `today` / `week` / `open` / `done_recent`; `mine` deja solo las propias o asignadas |
-| `list_events` | lectura | Calendario propio entre dos fechas, como máximo 120 días |
-| `create_task`, `update_task` | escritura | Tareas reales. Con proyecto van al Planner del equipo; sin proyecto son personales |
-| `open_project` | lectura | Projektakte y **Projektwissen** del proyecto: páginas, decisiones, aportes pendientes y lo nuevo (solo con pertenencia al equipo) |
-| `open_topic` | lectura | Un tema de la Projektakte (solo con pertenencia al equipo) |
-| `share_knowledge` | escritura | Comparte con el proyecto lo trabajado en el chat, como aporte sin cambios y con su origen |
-| `read_page`, `write_page` | lectura / escritura | Lee una página del Projektwissen; la escribe como estado actual (la versión anterior queda en el historial; con `basis` no pisa lo que otro escribió mientras tanto) |
-| `propose_decision` | escritura | Lo que decide el Bauherr (o ya decidió según una fuente) se decide en un solo sitio, la Entscheidungsliste (07.12.2026): la propone allí como fila nueva, azul, con Fundstelle («Projektwissen · Seite …»); la Projektleitung la ve en «Braucht Sie», la acepta, la completa y anota la decisión en la lista. Nunca una decisión; la misma pregunta dos veces no se crea. `wissen_entscheidung`: una decisión propuesta del Wissen que es del Bauherr pasa a la lista y sale del Wissen |
-| `record_decision` | escritura | Solo lo que la Projektleitung decide sobre la planificación propia; lo del Bauherr va con `propose_decision` a la Entscheidungsliste. Las reglas de trabajo del equipo van a la página. «beschlossen» solo si lo decidió la Projektleitung y quien lo anota dirige el proyecto |
-| `search_knowledge`, `read_contribution` | lectura | Busca en páginas, decisiones y aportes; lee un aporte completo, paginado |
-| `search_akte`, `turn_diagnostics` | lectura | Fuentes de la Akte con página; diagnóstico propio sin contenido |
+1. In Claude: **Einstellungen → Connectors → eigenen Connector hinzufügen**. Name «TBA Office», Adresse `https://ynzsbemisjvfgbqcqliq.supabase.co/functions/v1/office-mcp`. Fragt Claude nach der Art der Anmeldung, «Register automatically» wählen.
+2. **Connect**: Es öffnet sich die Anmeldung des Office. Mit E-Mail und Passwort des Büros anmelden, dann **Erlauben**.
 
-Fuera por diseño: los chats con Romy y sus memorias, y los Threads (son privados).
+Das eigene Passwort muss gesetzt sein; mit dem Startpasswort geht es nicht. Beim Trennen in Claude ist der Zugang weg.
 
-Para un asistente fuera del Office (p. ej. Dot en ChatGPT) hay un conector aparte, solo de lectura y solo con lo que la oficina usa como Muster: `docs/OFFICE-MUSTER-CONNECTOR.md`.
+## Was man Claude fragen kann
 
-## Pasar a un proyecto lo de un chat de Claude («pásalo al Office»)
+- **Der Tag:** Was ist heute fällig, was überfällig, welche Fristen kommen in den nächsten drei Wochen?
+- **Ein Projekt:** Team, offene Aufgaben, Fristen, Ordner und Dateien.
+- **Unterlagen:** Dateien suchen und lesen (PDF, Word, Excel, E-Mails). Claude nennt die Datei, aus der etwas stammt.
+- **Projektwissen und Projektakte:** Seiten, Beschlüsse und Beiträge lesen und darin suchen, wenn man im Projektteam ist.
+- **Eigene Termine** und eigene Aufgaben.
 
-Basta con decirlo cuando haya un resultado, no solo al final: al cerrar una investigación, al decidir algo o antes de dejar el chat unos días, también varias veces en el mismo chat (desde la segunda vez pasa solo lo nuevo o cambiado). Claude abre el proyecto, comparte lo trabajado como aporte (`share_knowledge`), lo integra en las páginas del **Projektwissen** (`read_page`, `write_page`: crea, une, actualiza y enlaza páginas, y marca las contradicciones), anota las decisiones (`record_decision`) y resume en 3–5 líneas qué cambió. El equipo lo lee en Work → **Wissen**, deja notas o correcciones, y la dirección del proyecto confirma las decisiones. Concepto, modelo y reglas: `PROJEKTWISSEN.md`.
+## Was Claude im Office schreiben darf
 
-Historia: el 26.11.2026 (#180) el conector guardaba lo de un chat como documentos en el Desktop del proyecto. Ese mismo día Gari decidió dejar el Desktop fuera (es el servidor de archivos de la oficina; cada uno deja ahí sus PDFs), y `close_session` y `file_document` se quitaron (#182) antes de que nadie los usara.
+- Aufgaben anlegen und ändern. Mit Projekt stehen sie im Planner des Teams, ohne Projekt sind sie persönlich.
+- Seiten im Projektwissen schreiben. Jede frühere Fassung bleibt im Verlauf.
+- Eine Entscheidung der Bauherrschaft **vorschlagen**: Sie steht dann als Vorschlag in der Entscheidungsliste, mit Fundstelle, und unter «Braucht Sie» bei der Projektleitung. Entscheiden kann Claude nicht.
+- Einen Beschluss der Projektleitung zur eigenen Planung festhalten, wenn die Projektleitung ihn getroffen hat.
 
-## Configuración (una sola vez)
+Gelöscht wird nichts.
 
-1. **Deploy:** GitHub → Actions → **Deploy Supabase Edge Functions** → Run workflow con `office-mcp`. `config.toml` pone `verify_jwt = false`, porque la función tiene que responder ella misma el `401`; el workflow comprueba ese `401` después del deploy.
-2. **Panel de Supabase (TBA Office) → Authentication → URL Configuration:** Site URL `https://tbarchitekten.github.io`.
-3. **Authentication → OAuth Server:** activarlo. **Activado el 26.11.2026 (Gari):** Authorization Path `/oauth-consent.html`, «Allow Dynamic OAuth Apps» encendido. La Site URL es `https://tbarchitekten.github.io/` (con barra), así que la página queda en `…github.io//oauth-consent.html`; se abre bien igual, comprobado. El servidor no anuncia «Claude's published identity», así que en Claude se elige «Register automatically» si pregunta.
-   - Authorization Path: `/oauth-consent.html`. Site URL más esta ruta tiene que dar la página de consentimiento.
-   - Permitir el registro dinámico de clientes. Si no se permite, hay que crear un cliente a mano con redirect URI `https://claude.ai/api/mcp/auth_callback` y poner su Client ID en las opciones avanzadas de Claude.
-4. **Claude → Settings → Connectors → Add custom connector:** nombre `TBA Office` y la URL de arriba → Connect → iniciar sesión → **Erlauben**.
+## Ein Ergebnis aus Claude ins Projekt übernehmen
 
-## Revocar
+Im Chat genügt ein Satz: **«Übernimm das ins Office»**, sobald es ein Ergebnis gibt. Das geht mehrmals im selben Chat; ab dem zweiten Mal kommt nur das Neue dazu.
 
-Se desconecta en Claude, o se cierran las sesiones del conector en Supabase (Authentication → Users → sessions). Los tokens tienen todos los permisos de RLS de esa persona, porque el OAuth de Supabase todavía no tiene scopes. Lo que Claude puede ver y hacer lo limita el código del conector.
+Claude öffnet das Projekt, legt das Erarbeitete als Beitrag ab, arbeitet es in die Seiten des Projektwissens ein, schlägt Entscheidungen vor und sagt in drei bis fünf Zeilen, was sich geändert hat. Widersprüche nennt es beim Namen. Das Team liest es unter Work → **Wissen** und kann dort Hinweise geben. Mehr dazu in `docs/PROJEKTWISSEN.md`.
+
+## Was Claude nicht sieht
+
+Gespräche mit dem Assistenten des Office, was er sich gemerkt hat, und die Threads: Sie gehören der Person allein. Gehälter, Ausweise, Bankdaten und Normtexte gehören nicht ins Office, also auch nicht über Claude hinein.
+
+Für einen Assistenten außerhalb des Büros, der nur die Muster sehen soll, gibt es einen eigenen Zugang: `docs/OFFICE-MUSTER-CONNECTOR.md`.
+
+## Technik
+
+- Server: `supabase/functions/office-mcp` (Streamable HTTP, ohne Sitzung), Werkzeuge in `office-tools.mjs`, `office-wissen.mjs`, `office-akte.mjs`. Entscheidung vom 07.11.2026: Claude darf lesen, was die Person sieht, auch Dokumente.
+- Anmeldung: OAuth 2.1 über Supabase Auth. Ohne Token antwortet die Funktion mit 401 und `WWW-Authenticate: Bearer resource_metadata="…/office-mcp/.well-known/oauth-protected-resource"`. Das Token ist das JWT der Person, alles läuft unter ihren Regeln (RLS). Nur aktive Mitglieder mit eigenem Passwort. Zustimmungsseite: `oauth-consent.html`.
+- Lesen: `overview`, `list_projects`, `project_context`, `list_deadlines`, `search_files`, `read_file` (seitenweise: PDF, Word, Excel, E-Mails, Text; gespeichert wird nichts), `list_tasks` (`today`, `week`, `open`, `done_recent`; `mine`), `list_events` (höchstens 120 Tage), `open_project`, `open_topic`, `read_page`, `search_knowledge`, `read_contribution`, `search_akte`, `turn_diagnostics`.
+- Schreiben: `create_task`, `update_task`, `share_knowledge`, `write_page` (mit `basis`: überschreibt nicht, was inzwischen jemand anderes geschrieben hat), `propose_decision` (eine Zeile in der Entscheidungsliste, dieselbe Frage nie zweimal; `wissen_entscheidung` holt einen falsch abgelegten Vorschlag dorthin), `record_decision` («beschlossen» nur, wenn die Projektleitung entschieden hat und die eintragende Person das Projekt führt).
+- Verlauf: Am 26.11.2026 (#180) legte der Connector Ergebnisse als Dokumente in den Desktop; am selben Tag entschieden, dass der Desktop die Ablage der Personen bleibt (#182).
+- Ausliefern: GitHub → Actions → Deploy Supabase Edge Functions mit `office-mcp`; `verify_jwt = false`, weil die Funktion den 401 selbst gibt (der Lauf prüft ihn).
+- Supabase: Site URL `https://tbarchitekten.github.io/`; OAuth Server seit 26.11.2026 aktiv, Authorization Path `/oauth-consent.html`, «Allow Dynamic OAuth Apps» an. Ohne dynamische Registrierung bräuchte es einen Client mit Redirect URI `https://claude.ai/api/mcp/auth_callback`.
+- Zugang entziehen: in Claude trennen oder die Sitzungen der Person in Supabase schließen (Authentication → Users). Das Token hat alle Rechte der Person, weil der OAuth-Server noch keine Bereiche kennt; was Claude sieht und tut, begrenzt der Code des Connectors.
