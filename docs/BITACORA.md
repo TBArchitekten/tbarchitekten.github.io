@@ -29,7 +29,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo verificarlo: sieben Einheitentests (Grundrisse auch auf gedrehtem Grund, Ändern, Lageplan, Vertrag mit der KI), fünf Browser-Tests mit vorgegebenen Antworten, auch gesprochen und am Telefon. Zwei Browser-Tests des Skizzenbuchs laufen jetzt in der dritten Gruppe der Prüfungen, damit keine zu lange dauert.
 - Pendiente / limitaciones: Mit echten Antworten der KI noch nicht probiert; das geht erst nach der Bereitstellung. Treppen, Möbel, schräge und runde Wände zeichnet weiter die Hand.
 - Nachtrag: PR #441 (Aufbauten des Projekts) wurde am 23.12.2026 um 21:47 zusammengeführt; die Migration `office_aufbauten` ist seit 21:48 angewendet, die Seiten sind mit main verglichen.
-- PR: (siehe Merge)
+- PR: #442
 
 ---
 
