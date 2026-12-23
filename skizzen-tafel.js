@@ -106,13 +106,15 @@ function neu(ort,{melde=()=>{},bilder=null,grundzoom=5}={}){
 
   // ---------- Zeiger ----------
   const zeiger=new Map();let geste=null,raum=false,schluck=false;
-  const ortVon=e=>{const r=ort.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]};
-  const probe=(e,r)=>{const p=welt(e.clientX-r.left,e.clientY-r.top),stift=e.pointerType==='pen';let flach=0;if(stift){const a=e.altitudeAngle??(e.tiltX||e.tiltY?Math.PI/2-Math.atan(Math.hypot(Math.tan((e.tiltX||0)*Math.PI/180),Math.tan((e.tiltY||0)*Math.PI/180))):Math.PI/2);flach=K.klemme((.98-a)/.62,0,1)}return [p[0],p[1],stift&&e.pressure>0?e.pressure:.5,flach]};
+  // Beim Öffnen wächst die Seite einen Augenblick lang auf ihre Größe: Wer da schon zeichnet, trifft trotzdem, wo der Stift ist.
+  const lageVon=()=>{const r=ort.getBoundingClientRect();return {left:r.left,top:r.top,f:r.width/ort.offsetWidth||1}},stelle=(e,r)=>[(e.clientX-r.left)/r.f,(e.clientY-r.top)/r.f];
+  const ortVon=e=>stelle(e,lageVon());
+  const probe=(e,r)=>{const p=welt(...stelle(e,r)),stift=e.pointerType==='pen';let flach=0;if(stift){const a=e.altitudeAngle??(e.tiltX||e.tiltY?Math.PI/2-Math.atan(Math.hypot(Math.tan((e.tiltX||0)*Math.PI/180),Math.tan((e.tiltY||0)*Math.PI/180))):Math.PI/2);flach=K.klemme((.98-a)/.62,0,1)}return [p[0],p[1],stift&&e.pressure>0?e.pressure:.5,flach]};
 
   function beginne(e){
     // Ein Tippen, das nur ein Fenster schließt, hinterlässt keinen Punkt; ein richtiger Strich dagegen zählt.
     const nurZu=schluck;schluck=false;
-    const r=ort.getBoundingClientRect(),p=probe(e,r),art=e.buttons===32||e.button===5?'r':gerat.art;
+    const r=lageVon(),p=probe(e,r),art=e.buttons===32||e.button===5?'r':gerat.art;
     if(art==='h'){geste={art:'schieben',id:e.pointerId,von:ortVon(e),v:{...v}};return}
     if(blatt()?.fest&&art!=='l'){hinweis('Dieses Blatt ist gesperrt',ortVon(e),1600);return}
     if(art==='t'||art==='k'||art==='m'){zug={art,id:e.pointerId,p,schirm:ortVon(e),weit:nurZu};return}
@@ -132,7 +134,7 @@ function neu(ort,{melde=()=>{},bilder=null,grundzoom=5}={}){
   // In der Perspektive rasten Linien auf die Fluchtpunkte ein.
   function rasteLinie(a,c){const f=d.seite.papier==='flucht'?d.seite.flucht||[]:[];for(const q of f){const w=K.winkel(a,q),u=K.winkel(a,c),x=Math.abs(((u-w)%180+270)%180-90);if(x<4){const l=K.abstand(a,c),t=w*Math.PI/180,s=Math.cos(t)*(c[0]-a[0])+Math.sin(t)*(c[1]-a[1])<0?-1:1;return [a,[a[0]+s*Math.cos(t)*l,a[1]+s*Math.sin(t)*l]]}}return K.rasten(a,c,fangRichtungen())}
   function ziehe(e){
-    const r=ort.getBoundingClientRect(),z=zug;
+    const r=lageVon(),z=zug;
     if(z.art==='s'||z.art==='f'){
       if(e.shiftKey&&!z.form&&z.art==='s'){z.form={form:'linie',punkte:[z.p0,z.p0]};z.urform=z.form.punkte;clearTimeout(stillUhr)}
       if(z.form){const p=probe(e,r);if(z.form.form==='linie'){const [a,c]=rasteLinie(z.urform[0],p);z.form={form:'linie',punkte:[a,c]};zeigeLaenge(a,c)}else if(K.abstand(p,z.ende)>4/v.z||z.zieht){z.zieht=true;const a=Math.max(K.abstand(z.ende,z.mitte),1/v.z),k=K.abstand(p,z.mitte)/a;z.form={...z.form,punkte:z.urform.map(q=>[z.mitte[0]+(q[0]-z.mitte[0])*k,z.mitte[1]+(q[1]-z.mitte[1])*k])}}maleNass();return}

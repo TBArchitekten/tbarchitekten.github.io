@@ -91,6 +91,18 @@ test('Rückgängig, Wiederholen, Radieren und die Gesten mit zwei und drei Finge
   }finally{await t.ctx.close()}
 });
 
+test('Wer schon zeichnet, während die Seite noch auf ihre Größe wächst, trifft genau',async()=>{
+  const t=await seite();const {page}=t;
+  try{
+    await t.neu();await page.waitForFunction(()=>!document.querySelector('.sz-tisch').getAnimations({subtree:true}).some(a=>a.playState==='running'&&a.effect.target===document.querySelector('.sz-tisch')));
+    const m=await page.evaluate(async()=>{const e=document.querySelector('.sz-tisch');e.style.animation='none';e.style.transform='scale(.9)';const r=document.querySelector('.sz-tafel').getBoundingClientRect();await zeichne(kurve(t=>[300+t*400,300]));e.style.transform='';return [r.left,r.top]});
+    const x=q=>(q-m[0])/.9,y=q=>(q-m[1])/.9;await page.waitForTimeout(60);assert.ok(await dunkel(page,x(320),y(300))<80&&await dunkel(page,x(690),y(300))<80,'der Strich liegt, wo der Stift war');
+    await page.evaluate(()=>zeichne(kurve(t=>[300+t*400,500])));await t.gesichert(2);
+    const l=await page.evaluate(()=>{const K=window.TBA_SKIZZE_KERN;return window.__db.office_skizze_schritte.flatMap(z=>z.was).map(([,x])=>K.punkteVon(x)).map(p=>[p.at(-1)[0]-p[0][0],Math.abs(p.at(-1)[1]-p[0][1])])});
+    assert.ok(Math.abs(l[0][0]*.9-l[1][0])<.3,JSON.stringify(l));assert.ok(l[0][1]<.2,JSON.stringify(l));assert.deepEqual(t.fehler,[]);
+  }finally{await t.ctx.close()}
+});
+
 test('Handballen und Finger: Ist der Stift da, malt kein Finger mehr; ohne Stift zeichnet er',async()=>{
   const t=await seite();const {page}=t;
   try{
