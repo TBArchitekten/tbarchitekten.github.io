@@ -1294,10 +1294,10 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
   - Neue Quelle ohne neue Fundstelle: die alte Fundstelle belegte den neuen Preis; jetzt «Annahme KI», bei «Annahme» ohne Fundstelle.
 - Archivos: `supabase/functions/office-kosten-ai/core.mjs`, `kosten-assistent.js` (`office7`), `kostenberechnung.html`, `tests/office-kosten-assistent.test.mjs` (drei neue Tests; der Fall «Kostenbeitrag» ohne Menge, wie er gemeint war), Versionen in `tests/office-kostenberechnung.test.mjs` und `tests/office-warten-sichtbar.test.mjs`, `docs/ESTADO.md`.
 - Base de datos: ninguna.
-- Deploy de funciones: **pendiente** `office-kosten-ai` (workflow «deploy-functions», nach dem Merge).
+- Deploy de funciones: `office-kosten-ai` nach dem Merge am 23.12.2026; steht in einem Eintrag dieses Tages.
 - Cómo se probó: die neuen Tests schlagen ohne die Korrektur fehl und sind mit ihr grün; node grün.
 - Quedó pendiente o sin probar: ein Gespräch mit dem echten Modell.
-- Riesgos o decisiones que necesitan a Gari: Merge und Deploy.
+- Riesgos o decisiones que necesitan a Gari: ninguno. Edgar Martínez, 23.12.2026, 07:19: durchsehen, auf den Stand von heute bringen, übernehmen. Dabei noch einmal geprüft; alle Tests auf dem Stand vom 23.12. grün.
 - PR: #338
 
 ### 2026-12-09 · Drucken / PDF: Format nach dem Umfang des Plans, Spalten nach den Texten · Claude
