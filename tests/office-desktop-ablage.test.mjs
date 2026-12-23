@@ -38,12 +38,13 @@ test('Löschen: zuerst der Eintrag; sagt die Datenbank Nein, bleibt auch die Dat
   // Die Antwort geht verloren, gelöscht ist sie trotzdem: Es bleibt nichts Halbes.
   const v=welt([],{still:1});v.db.minds_work_files=[z('x','x.pdf')];const q=einfach(await loesche(v.sb,v.db.minds_work_files));assert.deepEqual([q.weg.length,q.bleibt.length,v.entfernt],[1,0,['u/p/x']]);
 });
-test('Vor dem Löschen: das Office sieht nach, welche Machbarkeit oder ob die Leitidee die Datei braucht',async()=>{
-  const {gebrauchtIn}=ops(),rufe=[],sb=(studien,leitidee,kaputt=false)=>({from:t=>{const f={},q={select:s=>{rufe.push([t,s]);return q},eq:(k,v)=>{f[k]=v;return q},limit:async()=>{if(kaputt)throw Error('Failed to fetch');
-    assert.equal(f.project_id,'p');assert.equal(f.archiviert,false);return {data:t==='office_machbarkeiten'?studien:leitidee.filter(x=>x.file_id===f.file_id),error:null}}};return q}});
+test('Vor dem Löschen: das Office sieht nach, welche Machbarkeit, welche Skizze oder ob die Leitidee die Datei braucht',async()=>{
+  const {gebrauchtIn}=ops(),rufe=[],sb=(studien,leitidee,kaputt=false,skizzen=[])=>({from:t=>{const f={},q={select:s=>{rufe.push([t,s]);return q},eq:(k,v)=>{f[k]=v;return q},contains:(k,v)=>{f[k]=v;return q},limit:async()=>{if(kaputt)throw Error('Failed to fetch');
+    assert.equal(f.project_id,'p');assert.equal(f.archiviert,false);return {data:t==='office_machbarkeiten'?studien:t==='office_skizzen'?skizzen.filter(x=>x.merkmale.dateien.includes(f.merkmale.dateien[0])):leitidee.filter(x=>x.file_id===f.file_id),error:null}}};return q}});
   const studien=[{titel:'Variante A',bild:null,unterlagen:null},{titel:'Hanghaus',bild:'plan',unterlagen:[{id:'satzung'},null]}];
   assert.equal(await gebrauchtIn(sb(studien,[]),{id:'satzung',project_id:'p'}),'der Machbarkeit «Hanghaus»');assert.equal(await gebrauchtIn(sb(studien,[]),{id:'plan',project_id:'p'}),'der Machbarkeit «Hanghaus»');
   assert.equal(await gebrauchtIn(sb([],[{file_id:'foto'}]),{id:'foto',project_id:'p'}),'der Leitidee');assert.equal(await gebrauchtIn(sb(studien,[]),{id:'frei',project_id:'p'}),'');
   assert.equal(await gebrauchtIn(sb(studien,[],true),{id:'plan',project_id:'p'}),'','ohne Netz fragt der Dialog wie bisher');assert.equal(await gebrauchtIn(null,{id:'x'}),'','ohne Projekt gibt es nichts nachzusehen');
+  const skizzen=[{titel:'Treppe',merkmale:{dateien:['plan2','foto2']}},{titel:'',merkmale:{dateien:['foto3']}}];assert.equal(await gebrauchtIn(sb([],[],false,skizzen),{id:'foto2',project_id:'p'}),'der Skizze «Treppe»');assert.equal(await gebrauchtIn(sb([],[],false,skizzen),{id:'foto3',project_id:'p'}),'der Skizze «ohne Titel»');
   assert.deepEqual(rufe[0],['office_machbarkeiten','titel,bild:state->bild->>file_id,unterlagen:state->unterlagen'],'nur, was dafür nötig ist');
 });

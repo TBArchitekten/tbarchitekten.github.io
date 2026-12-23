@@ -5,26 +5,28 @@
   const session={access_token:'fake',token_type:'bearer',expires_at:Math.floor(Date.now()/1000)+3600,expires_in:3600,user:{id:UID,email:'person@fixture.invalid'}};
   const DB=window.__db=JSON.parse(JSON.stringify(window.__db0||{}));window.__files=[];window.__rpc=[];window.__fehlt=new Set(window.__fehlt0||[]);
   const EINDEUTIG={office_projects:[['number']],office_project_members:[['project_id','user_id']],office_projekt_angaben:[['project_id','schluessel']],office_projekt_fragen:[['project_id','schluessel']],
-    office_leitideen:[['project_id']],office_project_abschnitte:[['project_id','abschnitt']],isabella_tasks:[['client_key']],minds_work_folders:[['project_id','parent_id','name']],office_projektdokumente:[['project_id','art']],office_muster_erkenntnisse:[['schluessel']],office_abgleich_hinweise:[['schluessel']],office_push_nachrichten:[['dedupe']]};
+    office_leitideen:[['project_id']],office_project_abschnitte:[['project_id','abschnitt']],isabella_tasks:[['client_key']],minds_work_folders:[['project_id','parent_id','name']],office_projektdokumente:[['project_id','art']],office_muster_erkenntnisse:[['schluessel']],office_abgleich_hinweise:[['schluessel']],office_push_nachrichten:[['dedupe']],office_skizze_schritte:[['skizze_id','kennung']]};
   let n=0,t=Date.parse('2026-12-22T10:00:00Z');const uuid=()=>'00000000-0000-4000-8000-'+String(++n).padStart(12,'0'),jetzt=()=>new Date(t+=1000).toISOString();
   const kopie=v=>v===undefined?undefined:JSON.parse(JSON.stringify(v));
   const eq=(a,b)=>a===b||(a??null)===(b??null)||String(a)===String(b)&&a!==null&&a!==undefined;
   function from(table){
     const st={op:'select',f:[],single:null,head:false,limit:null,order:[]},b={};
     const wert=(r,c)=>String(c).includes('->')?String(c).split(/->>?/).reduce((x,k)=>x?.[k],r):r[c];
-    const passt=r=>st.f.every(([k,c,v])=>k==='eq'?eq(wert(r,c),v):k==='neq'?!eq(wert(r,c),v):k==='in'?(v||[]).some(x=>eq(x,wert(r,c))):k==='is'?(wert(r,c)??null)===v:k==='gte'?String(wert(r,c)??'')>=String(v):k==='gt'?String(wert(r,c)??'')>String(v):
+    const passt=r=>st.f.every(([k,c,v])=>k==='eq'?eq(wert(r,c),v):k==='neq'?!eq(wert(r,c),v):k==='in'?(v||[]).some(x=>eq(x,wert(r,c))):k==='is'?(wert(r,c)??null)===v:k==='gte'?String(wert(r,c)??'')>=String(v):k==='gt'?(typeof v==='number'?Number(wert(r,c))>v:String(wert(r,c)??'')>String(v)):
       k==='lte'?wert(r,c)!=null&&String(wert(r,c))<=String(v):k==='lt'?wert(r,c)!=null&&String(wert(r,c))<String(v):k==='like'?new RegExp('^'+String(v).split('%').map(t=>t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('.*')+'$').test(String(wert(r,c)??'')):k==='notis'?(wert(r,c)??null)!==v:k==='or'?v.some(([sp,w])=>String(wert(r,sp)??'').toLowerCase().includes(w)):true);
     function run(){
       if(window.__fehlt.has(table))return {data:null,error:{code:'PGRST205',message:'Could not find the table public.'+table}};
       const rows=DB[table]||(DB[table]=[]);
       if(st.op==='insert'||st.op==='upsert'){
         const neu=[].concat(st.value).map(v=>{const z=jetzt();return {id:uuid(),created_by:UID,created_at:z,updated_at:z,...(table==='office_terminplan_instances'?{server_revision:1,is_archived:false}:{}),...(table==='office_machbarkeiten'?{server_revision:1,archiviert:false}:{}),...(table==='office_projects'?{status:'aktiv'}:{}),
-          ...(table==='office_projekt_fragen'?{status:'offen',belege:[],text:'',warum:'',bezug:{},gewicht:50,faellig:null}:{}),...(table==='office_projekt_angaben'?{stand:'angegeben',verlauf:[]}:{}),...(table==='office_muster_erkenntnisse'?{status:'offen'}:{}),...(table==='isabella_tasks'?{completed_at:null,archived_at:null}:{}),...kopie(v)}});
+          ...(table==='office_projekt_fragen'?{status:'offen',belege:[],text:'',warum:'',bezug:{},gewicht:50,faellig:null}:{}),...(table==='office_projekt_angaben'?{stand:'angegeben',verlauf:[]}:{}),...(table==='office_muster_erkenntnisse'?{status:'offen'}:{}),...(table==='isabella_tasks'?{completed_at:null,archived_at:null}:{}),...(table==='office_skizzen'?{titel:'',merkmale:{},lesetext:'',vorschau:null,angeheftet:false,archiviert:false}:{}),...(table==='office_skizze_schritte'?{nr:window.__nr=(window.__nr||rows.reduce((m,x)=>Math.max(m,x.nr||0),0))+1}:{}),...kopie(v)}});
         // Die Nummer einer Zeile vergibt die Datenbank, je Dokument weitergezählt (23.12.2026).
         if(table==='office_projektdokument_zeilen')for(const r of neu)r.nr=r.nr||rows.concat(neu).filter(x=>x!==r&&x.dokument_id===r.dokument_id).reduce((m,x)=>Math.max(m,Number(x.nr)||0),0)+1;
         for(const u of EINDEUTIG[table]||[])for(const r of neu){const da=rows.find(x=>u.every(c=>(x[c]??null)===(r[c]??null))&&!u.every(c=>(r[c]??null)===null));
           if(da){if(st.op==='upsert'){if(!st.opt?.ignoreDuplicates)Object.assign(da,r,{id:da.id});r.__da=da;continue}return {data:null,error:{code:'23505',message:'duplicate key value violates unique constraint'}}}}
-        const dazu=neu.filter(r=>!r.__da);rows.push(...dazu);const out=neu.map(r=>r.__da||r);
+        const dazu=neu.filter(r=>!r.__da);rows.push(...dazu);
+        // Wie PostgREST: Was schon da war, kommt bei «ignoreDuplicates» nicht zurück (23.12.2026).
+        const out=st.opt?.ignoreDuplicates?dazu:neu.map(r=>r.__da||r);
         if(table==='office_projects')for(const p of dazu)(DB.isabella_projects=DB.isabella_projects||[]).push({id:p.id,client_key:p.id,name:p.name,number:p.number,archived:false});
         return {data:kopie(st.single?out[0]:out),error:null};
       }
@@ -56,7 +58,8 @@
     from,rpc:async(name,args)=>{window.__rpc.push([name,kopie(args)]);const f=window.__fakeRpc?.[name];return typeof f==='function'?await f(args):{data:null,error:null}},
     // Wie die Regel des Speichers: auf dem Desktop nur <Person>/<Projekt>/<Ordner>/<Datei> (22.12.2026: ein falscher Pfad fiel hier nicht auf).
     storage:{from:eimer=>({upload:async(pfad,file)=>{if(window.__langsam)await new Promise(ok=>setTimeout(ok,window.__langsam));if(window.__ohneNetz&&window.__ohneNetz.test(file?.name||pfad))return {data:null,error:{message:'Keine Verbindung, bitte noch einmal versuchen'}};if(eimer==='minds-work'){const t=String(pfad).split('/');if(t.length<4||t[0]!==UID||!['office','personal'].includes(t[1])&&!(DB.office_projects||[]).some(p=>p.id===t[1]))return {data:null,error:{message:'new row violates row-level security policy'}}}window.__files.push({pfad,name:file?.name||''});(window.__blobs=window.__blobs||{})[pfad]=file;return {data:{path:pfad},error:null}},createSignedUrl:async p=>({data:{signedUrl:'data:text/plain,'+encodeURIComponent(p)},error:null}),createSignedUrls:async l=>({data:l.map(path=>({path,signedUrl:window.__bilder?.[path]||(window.__blobs?.[path]?URL.createObjectURL(window.__blobs[path]):'data:text/plain,x')})),error:null}),remove:async()=>({data:[],error:null}),download:async p=>window.__blobs?.[p]?{data:window.__blobs[p],error:null}:window.__bilder?.[p]?{data:await (await fetch(window.__bilder[p])).blob(),error:null}:({data:null,error:null})})},
-    functions:{invoke:async(name,o)=>{window.__rpc.push(['fn:'+name,kopie(o?.body)]);const f=window.__fakeFn?.[name];return typeof f==='function'?await f(o?.body):{data:null,error:null}}},channel:()=>({on(){return this},subscribe(){return this}}),removeChannel(){}};
+    functions:{invoke:async(name,o)=>{window.__rpc.push(['fn:'+name,kopie(o?.body)]);const f=window.__fakeFn?.[name];return typeof f==='function'?await f(o?.body):{data:null,error:null}}},// Realtime: window.__live(kanal,art,daten) spielt eine Nachricht ein (23.12.2026)
+    channel:name=>{const c={name,l:[],zu:false,on(art,o,cb){c.l.push([art,o,cb]);return c},subscribe(cb){setTimeout(()=>{if(!c.zu)cb?.('SUBSCRIBED')},0);return c},track:async()=>'ok',presenceState:()=>window.__dabei?.[name]||{}};(window.__kanaele=window.__kanaele||[]).push(c);window.__live=(k,art,daten)=>{for(const q of window.__kanaele)if(q.name===k&&!q.zu)for(const [a,,cb] of q.l)if(a===art)cb(daten)};return c},removeChannel(c){if(c)c.zu=true}};
   // Nur die verlangten Spalten, wie PostgREST (23.12.2026): Vorher kamen ganze Zeilen zurück, und eine Spalte, die die Abfrage vergaß,
   // fiel in keinem Test auf. In allen Nachbauten gleich (tests/office-nachbau-spalten.test.mjs).
   const nurSpalten=(daten,liste)=>{

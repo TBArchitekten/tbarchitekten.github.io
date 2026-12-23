@@ -851,8 +851,8 @@ function duplicateGroups(rows){
 async function loadDuplicateGroups(){
   const session=await getSession();if(!session)return [];
   const {data,error}=await documentScope(sb.from('minds_work_files').select('id,user_id,folder_id,name,size_bytes,metadata,storage_path,created_at')).eq('user_id',session.user.id).order('created_at',{ascending:true}).limit(3000);
-  // Was an seinem Ort gebraucht wird, ist kein Duplikat: im Austausch (Ausgabe, Eingang, Gespräch), in Pages, in Leitidee und Machbarkeit.
-  if(error)throw error;return duplicateGroups((data||[]).filter(f=>!['ausgabe','ausgegeben','eingang','eingegangen','besprechung','pages','leitidee','machbarkeit'].some(k=>f.metadata?.[k])));
+  // Was an seinem Ort gebraucht wird, ist kein Duplikat: im Austausch (Ausgabe, Eingang, Gespräch), in Pages, in Leitidee, Machbarkeit und Skizzenbuch.
+  if(error)throw error;return duplicateGroups((data||[]).filter(f=>!['ausgabe','ausgegeben','eingang','eingegangen','besprechung','pages','leitidee','machbarkeit','skizzen'].some(k=>f.metadata?.[k])));
 }
 async function duplicatesPanel(){
   let groups=[];try{groups=await loadDuplicateGroups()}catch{setStatus('Duplikate konnten nicht gesucht werden.');return}
@@ -945,7 +945,7 @@ async function renderDesktop(){
   bueroBinden();if(anleitungen)void BUERO().zeigeAnleitungen($('[data-wb-anleitungen]'));
   $('[data-work-up]')?.addEventListener('click',()=>{folderId=folders.find(x=>x.id===folderId)?.parent_id||null;void renderDesktop()});
   $$('[data-work-file]').forEach(b=>b.onclick=()=>void openFile(b.dataset.workFile));
-  await window.TBA_OFFICE_DESKTOP?.enhance({sb,folders,files,refresh:renderDesktop,projectName:imBuero()?'Für alle Projekte':project?.name||'Büro',buero});
+  await window.TBA_OFFICE_DESKTOP?.enhance({sb,folders,files,refresh:renderDesktop,projectName:imBuero()?'Für alle Projekte':project?.name||'Büro',buero,skizziere:!imBuero()&&project?.id?id=>oeffneSkizzen({datei:id}):null});
   const dupesButton=$('[data-work-dupes]');
   if(dupesButton){dupesButton.onclick=()=>void duplicatesPanel();
     loadDuplicateGroups().then(groups=>{const n=groups.reduce((a,g)=>a+g.length-1,0);if(n&&document.body.contains(dupesButton)){dupesButton.hidden=false;dupesButton.textContent='Duplikate · '+n}}).catch(()=>{})}
@@ -1105,6 +1105,10 @@ const WORK_TOOLS={
  // öffnet sie mit dem Blatt «Ist sie noch da?» (leitideeZiel, einmal).
  leitidee:{page:'../leitidee.html',name:'Leitidee',single:true,
   src:pid=>{const p={projekt:pid};if(leitideeZiel){p.pruefen='1';for(const k of ['plan','vorgang'])if(/^[\w-]{1,60}$/.test(leitideeZiel[k]||''))p[k]=leitideeZiel[k];leitideeZiel=null}return '../leitidee.html?'+new URLSearchParams(p)}},
+ // Skizzenbuch (Edgar Martínez, 23.12.2026): alle Skizzen des Projekts, eine Seite je Projekt. Aus dem Desktop öffnet es gleich mit einer
+ // Datei als Unterlage, aus der Leitidee mit einer Skizze (skizzenZiel, einmal). Zum Zeichnen nimmt die Seite sich das ganze Fenster.
+ skizzen:{page:'../skizzenbuch.html',name:'Skizzenbuch',single:true,
+  src:pid=>{const p={projekt:pid};for(const k of ['datei','skizze'])if(/^[0-9a-f-]{36}$/i.test(skizzenZiel?.[k]||''))p[k]=skizzenZiel[k];skizzenZiel=null;return '../skizzenbuch.html?'+new URLSearchParams(p)}},
  // Machbarkeit (Edgar Martínez, 22.12.2026: «que todo lo hagamos nosotros»): eine Seite je Projekt mit ihren Studien.
  machbarkeit:{page:'../machbarkeit.html',name:'Machbarkeit',single:true,
   src:pid=>'../machbarkeit.html?projekt='+encodeURIComponent(pid)},
@@ -1153,7 +1157,7 @@ async function loadVergaben(pid){
  if(error)return {data:null,error};
  return {data:(data||[]).map(r=>({id:r.id,phase:(r.ve?'VE '+r.ve+' · ':'')+(r.titel||'Vergabe'),updated_at:r.updated_at,server_revision:r.server_revision})),error:null};
 }
-let listenAblauf=null,listenZiel=null,leitideeZiel=null,austauschZiel=null,pagesZiel=null,kostenZiel='';
+let listenAblauf=null,listenZiel=null,leitideeZiel=null,austauschZiel=null,pagesZiel=null,skizzenZiel=null,kostenZiel='';
 const WORK_TOOL_PICK_KEY='tba-office-work-tool-v1';
 // Abschnitte je Projekt (Gari, 25.11.2026): Terminplan, Kostenberechnung, Mustermappe, Produkte und Hersteller braucht
 // nicht jedes Projekt (eine Machbarkeitsstudie etwa keinen davon). Das Projekt nimmt sie über «+» am Ende der Reiter
@@ -1299,6 +1303,7 @@ function reiterNeu(kind){
 }
 function oeffneLeitidee(ziel=null){if(ziel){leitideeZiel=ziel;reiterNeu('leitidee')}void openToolTab('leitidee')}
 function oeffneAustausch(ziel=null){if(ziel){austauschZiel=ziel;reiterNeu('austausch')}void openToolTab('austausch')}
+function oeffneSkizzen(ziel=null){if(ziel){skizzenZiel=ziel;reiterNeu('skizzen')}void openToolTab('skizzen')}
 function oeffnePages(ziel=null){if(ziel){pagesZiel=ziel;reiterNeu('hub')}void openToolTab('hub')}
 async function openToolTab(kind,id=null){
  if(!isToolView(kind)||!project?.id)return;

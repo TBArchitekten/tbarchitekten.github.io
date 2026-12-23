@@ -17,6 +17,26 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-23 · Skizzenbuch: zeichnen auf leerem Blatt, Bild und Plan, in jedem Projekt · Claude
+- Qué cambió y por qué: Edgar Martínez, 23.12.2026, 15:45: «ese Tool Skizze podría ser un propio Tool que entra en todos los proyectos … podríamos agregar fotos y dibujar sobre ellas, o usar los planos del proyecto (PDFs) … cada Skizze se guarda dentro … Podría servir también con el Apple Pencil en el iPad»; 15:48: «que también pueda subir cualquier imagen aunque no esté en el Office … y que también pueda usarlo sin nada debajo, o sea como una libreta»; 16:00: «lo mejor posible. Al nivel de las que ya están en el mercado pero 10 veces mejor».
+  - **Eigenes Werkzeug und Reiter in jedem Projekt** (`skizzenbuch.html`), dazu ein Buch «Nur für mich», das außer der Person niemand öffnen kann, auch kein Admin.
+  - **Das Blatt hat keinen Rand.** Sieben Stifte (Fineliner, Feder mit Druck, Bleistift mit Neigung, Kreide, Marker, Textmarker, Fläche), Radierer für Strich oder Stelle, Lasso, Text, 40 Schablonen in wirklicher Größe, elf Papiere. Wer am Ende eines Strichs still hält, bekommt die reine Form.
+  - **Der Stift kennt den Maßstab.** Er kommt aus dem Plan (Plankopf, Austausch, Papierformat) oder aus einer bekannten Strecke; danach misst jeder Strich in Metern und jede Fläche in Quadratmetern. Ein zweiter Plan in anderem Maßstab passt sich an.
+  - **Unter die Zeichnung** kommt, was schon da ist (letzter Index aus Austausch, Pages oder Desktop) oder irgendein Bild oder PDF vom Gerät, aus der Kamera oder der Zwischenablage. **Transparentpapier** in Blättern darüber, jedes einzeln sichtbar.
+  - **Jeder Schritt liegt zuerst auf dem Gerät** und geht dann ins Office. Ohne Netz zeichnet man weiter; nichts kommt doppelt an. Zu zweit an einem Blatt geht auch, und «Rückgängig» nimmt nur das Eigene zurück.
+  - **Ausgabe als PDF aus Linien** in richtiger Größe, der Plan bleibt darin eine PDF-Seite; oder als Bild, geteilt oder in den Desktop gelegt.
+  - **Leitidee** zeichnet jetzt im Skizzenbuch des Projekts; ihre Bilder lassen sich dort weiterzeichnen. Das kleine Zeichenfeld (`leitidee-skizze.js`) ist weg. Im Desktop heißt es auf PDF und Bildern «Skizzieren».
+- Archivos: neu `skizzenbuch.{html,js,css}`, `skizzen-{kern,malen,schablonen,tafel,unterlage,speicher,auswahl,ausgabe,tisch,laden}.js`, `docs/SKIZZENBUCH.md`, `docs/technik/SKIZZENBUCH.md`, `tests/office-skizzen.test.mjs`, `tests/browser/office-skizzen.chromium.mjs`, `tests/sql/office-skizzen-acceptance.sql`; geändert `leitidee{.html,.js,.css}`, `austausch-dateien.js`, `app/{shell,work,work-lens,office-projects,office-werkzeug,office-desktop-ops}.js`, `shared/minds-design-tokens.css` (Farben der Stifte und Papiere), die Seiten (nur Fassungen), `anleitungen.json`, `docs/{OFFICE-SYSTEM,LEITIDEE,ESTADO,BITACORA}.md`, `docs/technik/LEITIDEE.md`, `.github/workflows/{verify,verify-romy-browser}.yml`; gelöscht `leitidee-skizze.js`.
+- Base de datos: migración `20261223180000_office_skizzen.sql` (nur Neues: `office_skizzen`, `office_skizze_schritte`, Realtime) — todavía no aplicada; se aplica justo después del merge.
+- Deploy de funciones: ninguno.
+- Cómo se probó: `node --test`; 15 Browser-Tests (Stift, Finger, Maus, Handballen, Gesten, Netzabriss, zwei Personen, Maßstab, PDF, App); Abnahme in SQL; vier Personen gegen das echte Schema (Team, Fremde, Admin, eigenes Buch); 4.000 Striche ohne Ruckeln; ausgegebene PDF angesehen.
+- Quedó pendiente o sin probar: am echten iPad mit Stift und am iPhone; das Mitzeichnen über Realtime in der echten Datenbank (sonst schaut die Seite alle 25 Sekunden nach). Später: Marken, die zu Punkten der Klärungsliste oder Karten werden; Hinweis bei neuem Index; Handschrift finden.
+- Riesgos o decisiones que necesitan a Gari: ninguno. Das doppelte Antippen des Apple Pencil gibt der Browser nicht weiter; der Radierer liegt deshalb am Rand des Stifthalters.
+- Nachtrag: #433 ist seit dem 23.12., 16:15 in main, `office-muster-mcp` ist ausgerollt.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-23 · Alle Anleitungen für das Team geschrieben; Kopfzeile am iPhone unter der Uhr · Claude
 - Qué cambió y por qué: Edgar Martínez, 23.12.2026, 15:27 bis 15:37: «Revisa todas las Anleitungen y quita todo tipo de textos de este tipo … esto no es nada profesional», «quita también lo de Claude y la oficina … corrige que en el celular no colisione la parte de arriba», «quita también lo de Dot», «revisa todas … hazlo a nivel profesional».
   - **Alle Anleitungen Zeile für Zeile gelesen.** Weg sind Namen, Wünsche, Vorbilder, Daten der Entstehung, Entwurfsnummern, Quellenlisten zur eigenen Herleitung und Notizen an uns selbst. Wo ein Satz zu salopp war, steht jetzt ein sachlicher. Auch die Karten der Bibliotheken LPH 1 bis 3, 5, 6 und 7 sagen ihre Grundlage in Worten («HOAI …», «Recht: …», «Vertrag: …») statt in Kürzeln.

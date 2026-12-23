@@ -120,7 +120,7 @@ jobs:
         with:
           node-version: '24'
       - name: Install pinned browser test runner without scripts
-        run: npm install --no-save --ignore-scripts --no-audit --no-fund playwright@1.56.1 pdfjs-dist@6.2.108 three@0.180.0
+        run: npm install --no-save --ignore-scripts --no-audit --no-fund playwright@1.56.1 pdfjs-dist@6.2.108 three@0.180.0 pdf-lib@1.17.1
       - name: Install isolated Chromium browser
         # The runner image has Chromium's system libraries; --with-deps is only the fallback, because
         # it needs the Ubuntu package mirror (unreachable for hours on 11.11.2026).
@@ -157,6 +157,10 @@ jobs:
         env:
           CI: 'true'
         run: node --test tests/browser/office-leitfaden.chromium.mjs
+      - name: Exercise the sketchbook (pen, finger and mouse, saving on the device first, tracing paper, plans in scale, vector PDF, full window inside the app) with a synthetic Supabase
+        env:
+          CI: 'true'
+        run: node --test tests/browser/office-skizzen.chromium.mjs
   chromium-team:
     runs-on: ubuntu-24.04
     timeout-minutes: 20

@@ -634,6 +634,7 @@ document.getElementById('officePlannersBack')?.addEventListener('click',()=>{win
 document.getElementById('officeToolsStart')?.addEventListener('click',()=>werkzeugOeffnen('../projektdokumente.html'));
 document.getElementById('officeToolsWochen')?.addEventListener('click',()=>werkzeugOeffnen('../wochen.html'));
 document.getElementById('officeToolsMachbarkeit')?.addEventListener('click',()=>werkzeugOeffnen('../machbarkeit.html'));
+document.getElementById('officeToolsSkizzen')?.addEventListener('click',()=>werkzeugOeffnen('../skizzenbuch.html'));
 // Kostenberechnung: eigene Seite wie der Projektstart (kostenberechnung.html im Wurzelverzeichnis):
 // Muster und Projekt-Kostenberechnungen, Mengen aus Archicad, Vergleich und Bericht.
 document.getElementById('officeToolsKosten')?.addEventListener('click',()=>werkzeugOeffnen('../kostenberechnung.html'));

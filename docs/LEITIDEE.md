@@ -12,7 +12,7 @@ Work → Projekt → **Leitidee**, gleich nach dem Panorama. Der Leitsatz steht 
 
 - **Notiz**, **Bild**, **Skizze**, **Referenz** (Haus, Ort, Architekt, Link, was daran gefällt) und **Theorie** (ein Gedanke, seine Quelle, was er für dieses Haus heißt).
 - Bilder auf die Seite ziehen, mit Strg+V einfügen oder am Telefon aufnehmen. Sie liegen als Dateien im Ordner «Leitidee» auf dem Desktop des Projekts.
-- **Skizze** öffnet ein leeres Blatt zum Zeichnen, mit Stift, Finger oder Maus. «Darauf zeichnen» legt Transparentpapier über ein Bild, zum Beispiel über einen Grundriss.
+- **Skizze** öffnet ein leeres Blatt im Skizzenbuch des Projekts. «Darauf zeichnen» legt ein Bild des Notizbuchs darunter, zum Beispiel einen Grundriss. Ins Notizbuch kommt das Bild der Skizze; «Weiterzeichnen» öffnet sie wieder und erneuert es.
 - «Gehört zu» verbindet einen Eintrag mit einem Satz; danach lässt sich filtern.
 - **Aus anderen Projekten …** übernimmt Referenzen, Theorie und Bilder aus Projekten, in deren Team man ist, als Kopie.
 

@@ -2,7 +2,7 @@
    notizen describe el concepto del proyecto … no deberíamos perderlo de vista», mit Theorie und Referenzfotos).
    Oben der Leitsatz und drei bis fünf Sätze, die man im Plan sieht; darunter das Notizbuch: Notizen, Bilder, Skizzen,
    Referenzen, Theorie. Bilder liegen als Dateien im Ordner «Leitidee» auf dem Desktop des Projekts. Rechnen: leitidee-kern.js,
-   Prüfen und Streifen: leitidee-streifen.js, Zeichnen: leitidee-skizze.js. */
+   Prüfen und Streifen: leitidee-streifen.js. Gezeichnet wird im Skizzenbuch des Projekts (skizzen-laden.js). */
 (()=>{
 'use strict';
 const L=window.TBA_LEITIDEE_KERN,T=window.TBA_LEITIDEE,CHECK=window.TBA_PROJEKT_CHECK,G=window.TBA_GEMEINSAM,sb=window.MINDS_SUPABASE;
@@ -21,7 +21,7 @@ const FELDER={
   referenz:{titel:'Haus, Ort, Architekt',text:'Was uns daran gefällt',platz:'z. B. Die Treppe ist zugleich der Platz am Fenster.',url:true},
   theorie:{titel:'Der Gedanke',text:'Was er für dieses Haus heißt',platz:'z. B. Die Wand trägt nicht nur, sie macht den Raum.',quelle:true}
 };
-let ich='',projekt=null,darf=false,stand={da:false,leitidee:{satz:'',saetze:[]},pruefungen:[]},satz='',zeilen=[],eintraege=[],plaene=[],filter={art:'',satz:''},ordnerId=null;
+let ich='',name='',projekt=null,darf=false,stand={da:false,leitidee:{satz:'',saetze:[]},pruefungen:[]},satz='',zeilen=[],eintraege=[],plaene=[],filter={art:'',satz:''},ordnerId=null;
 const bilder=new Map();   // file_id → {name,pfad,url}
 
 const zurueck='./app/#section=work&project='+PROJEKT;
@@ -42,14 +42,14 @@ async function start(){
   ich=session.user.id;
   try{
     const [mi,pr,te,st,ei,tp]=await Promise.all([
-      sb.from('office_members').select('user_id,role,is_active').eq('user_id',ich).maybeSingle(),
+      sb.from('office_members').select('user_id,display_name,role,is_active').eq('user_id',ich).maybeSingle(),
       sb.from('office_projects').select('id,number,name,status,projektleiter_id').eq('id',PROJEKT).maybeSingle(),
       sb.from('office_project_members').select('user_id').eq('project_id',PROJEKT).eq('user_id',ich).limit(1),
       T.laden(sb,PROJEKT),
       sb.from('office_leitidee_eintraege').select('id,art,titel,text,quelle,url,file_id,satz_ids,sort_order,archiviert,created_by,created_at').eq('project_id',PROJEKT).eq('archiviert',false).order('created_at',{ascending:false}).limit(400),
       sb.from('office_terminplan_instances').select('id,phase,state').eq('project_id',PROJEKT).eq('is_archived',false).limit(20)
     ]);
-    if(!mi.data?.is_active)return fehler('Kein Zugriff auf TBA Office.');
+    if(!mi.data?.is_active)return fehler('Kein Zugriff auf TBA Office.');name=s(mi.data.display_name);
     projekt=pr.data;if(!projekt)return fehler('Dieses Projekt gibt es nicht, oder es fehlt der Zugriff.');
     imTeam=!!te.data?.length;darf=mi.data.role==='admin'||projekt.projektleiter_id===ich||imTeam;
     if(!darf)return fehler('Die Leitidee sieht das Projektteam. Die Projektleitung nimmt Sie ins Team auf.');
@@ -118,9 +118,9 @@ function pruefen(ziel){
 // ---------- Notizbuch ----------
 async function ladeBilder(){
   const ids=[...new Set(eintraege.map(e=>e.file_id).filter(id=>id&&!bilder.has(id)))];if(!ids.length)return;
-  const {data}=await sb.from('minds_work_files').select('id,name,storage_path').in('id',ids);if(!data?.length)return;
+  const {data}=await sb.from('minds_work_files').select('id,name,storage_path,skizze:metadata->>skizze').in('id',ids);if(!data?.length)return;
   const {data:l}=await sb.storage.from(BUCKET).createSignedUrls(data.map(f=>f.storage_path),3600);
-  data.forEach((f,i)=>bilder.set(f.id,{name:f.name,pfad:f.storage_path,url:l?.[i]?.signedUrl||''}));zeigeWand();
+  data.forEach((f,i)=>bilder.set(f.id,{name:f.name,pfad:f.storage_path,url:l?.[i]?.signedUrl||'',skizze:f.skizze||''}));zeigeWand();
 }
 function zeigeBuch(){
   const n=L.zaehlen(eintraege),l=L.saetze(zeilen),e=$('[data-filter]'),k=(an,attr,text)=>'<button type="button" class="li-chip" aria-pressed="'+an+'" '+attr+'>'+text+'</button>';
@@ -163,33 +163,48 @@ async function ordner(){
 // Wer leitet und nicht im Team ist, kann keine Bilder sehen oder ablegen (shared/projekt-team.js).
 let imTeam=true;
 async function insTeam(){if(!imTeam)imTeam=await window.TBA_PROJEKTTEAM.sicher({sb,projekt,ich});return imTeam}
-async function bildSpeichern(original){
+async function bildSpeichern(original,dazu={}){
   if(!await insTeam())throw Error('Bilder ablegen kann nur das Projektteam');
   const prep=await Promise.resolve(window.MINDS_DATEI_VORBEREITUNG?.vorbereiten?.(original)).catch(()=>null)||{file:original,metadata:{}},file=await verkleinern(prep.file||original);
   if(!/^image\//.test(file.type||'')&&!/\.(jpe?g|png|webp|gif|svg)$/i.test(file.name))throw Error('«'+original.name+'» ist kein Bild.');
   const o=await ordner(),pfad=ich+'/'+PROJEKT+'/'+o+'/'+Date.now()+'-'+Math.random().toString(36).slice(2,8)+'-'+safeName(file.name);
   muss(await sb.storage.from(BUCKET).upload(pfad,file,{contentType:file.type||'application/octet-stream',upsert:false}));
-  const r=await sb.from('minds_work_files').insert({project_id:PROJEKT,folder_id:o,name:file.name.slice(0,250),mime_type:file.type||'application/octet-stream',size_bytes:file.size,storage_path:pfad,source_kind:'image',metadata:{last_modified:file.lastModified||null,leitidee:true,...(prep.metadata||{})}}).select('id,name,storage_path').single();
+  const r=await sb.from('minds_work_files').insert({project_id:PROJEKT,folder_id:o,name:file.name.slice(0,250),mime_type:file.type||'application/octet-stream',size_bytes:file.size,storage_path:pfad,source_kind:'image',metadata:{last_modified:file.lastModified||null,leitidee:true,...(prep.metadata||{}),...dazu}}).select('id,name,storage_path').single();
   if(r.error){try{await sb.storage.from(BUCKET).remove([pfad])}catch{}throw Error(r.error.message)}
-  bilder.set(r.data.id,{name:r.data.name,pfad,url:URL.createObjectURL(file)});return r.data.id;
+  bilder.set(r.data.id,{name:r.data.name,pfad,url:URL.createObjectURL(file),skizze:dazu.skizze||''});return r.data.id;
 }
 async function bilderAufnehmen(liste){
   const alle=[...liste].filter(f=>/^image\//.test(f.type)||/\.(heic|heif|jpe?g|png|webp|gif)$/i.test(f.name)),fehlt=[];if(!alle.length||!await insTeam())return;let n=0;
   for(const f of alle){melde(alle.length>1?'Bild '+(n+1)+' von '+alle.length+' wird gespeichert …':'Bild wird gespeichert …');try{await anlegen({art:'bild',file_id:await bildSpeichern(f)});n++;zeigeBuch()}catch(e){fehlt.push(f.name+' ('+(e?.message||e)+')')}}
   melde(fehlt.length?'Nicht gespeichert: '+fehlt.join(', '):n===1?'Bild gespeichert.':n+' Bilder gespeichert.',{schlecht:!!fehlt.length});
 }
-function skizzieren(unterlage,vorher){
-  window.TBA_SKIZZE.oeffnen({unterlage,fertig:async blob=>{
-    const id=await bildSpeichern(new File([blob],'Skizze '+heute()+'.png',{type:'image/png',lastModified:Date.now()}));
-    await anlegen({art:'skizze',file_id:id,titel:vorher?.titel?'Skizze zu «'+vorher.titel+'»':'',satz_ids:vorher?.satz_ids||[]});zeigeBuch();melde('Skizze gespeichert.');
-  }});
+/* Gezeichnet wird im Skizzenbuch des Projekts: Dort bleibt jeder Strich änderbar. Ins Notizbuch kommt das Bild der Skizze; zeichnet jemand hier
+   weiter, zeigt der Eintrag danach das neue. vorher: der Eintrag, auf dessen Bild gezeichnet wird. */
+let zeichnet=false;
+async function skizzieren(vorher=null){
+  if(zeichnet)return;zeichnet=true;
+  try{
+    if(!await insTeam())return melde('Zeichnen kann nur das Projektteam.',{schlecht:true});melde('Das Skizzenbuch wird geöffnet …');
+    const {tisch:T_,speicher:V}=await window.TBA_SKIZZEN_LADEN(),b=vorher?.file_id?bilder.get(vorher.file_id):null;let z=b?.skizze?await V.eine(sb,b.skizze).catch(()=>null):null;const weiter=!!z;
+    if(z?.archiviert)z=await V.aendere(sb,z.id,{archiviert:false})||z;if(!z)z=await V.anlegen(sb,{projekt:PROJEKT,ich,titel:vorher?.titel?'Skizze zu «'+vorher.titel+'»':''});melde('');
+    await new Promise(fertig=>{void T_.oeffne({ort:document.body,sb,ich,name,skizze:z,projekt,mitBild:true,neu:!weiter&&vorher?.file_id?t=>t.unterlage({datei_id:vorher.file_id,plan:{name:b?.name||'Bild'}}):null,zurueck:async({leer,geaendert,bild})=>{
+      fertig();
+      try{
+        if(leer&&!weiter){await V.aendere(sb,z.id,{archiviert:true});await V.loesche(sb,z.id);return}
+        if(!geaendert)return;const blob=await bild;if(!blob)return melde('Die Skizze liegt im Skizzenbuch; ihr Bild ließ sich nicht machen.',{schlecht:true});
+        const id=await bildSpeichern(new File([blob],'Skizze '+heute()+'.png',{type:'image/png',lastModified:Date.now()}),{skizze:z.id});
+        if(weiter){muss(await sb.from('office_leitidee_eintraege').update({file_id:id}).eq('id',vorher.id).select('id'));vorher.file_id=id;zeigeBuch();melde('Skizze erneuert.')}
+        else{await anlegen({art:'skizze',file_id:id,titel:s(z.titel),satz_ids:vorher?.satz_ids||[]});zeigeBuch();melde('Skizze gespeichert, im Notizbuch und im Skizzenbuch.')}
+      }catch(e){melde('Nicht gespeichert: '+(e?.message||e)+'. Die Skizze selbst liegt im Skizzenbuch.',{schlecht:true})}
+    }})});
+  }catch(e){console.warn('Skizze',e);melde(e?.message||'Das Skizzenbuch lässt sich gerade nicht öffnen.',{schlecht:true})}finally{zeichnet=false}
 }
 
 // ---------- Ein Eintrag: ansehen und ändern ----------
 function eintragDialog(e,neu=false){
   const F=FELDER[e.art]||FELDER.notiz,l=L.saetze(zeilen),d=document.createElement('dialog'),b=e.file_id?bilder.get(e.file_id):null;let neuesBild=null;
   d.className='li-dialog'+(e.file_id?' mit-bild':'');d.setAttribute('aria-labelledby','liDialogTitel');
-  d.innerHTML='<form method="dialog">'+(b?.url?'<div class="li-gross"><img src="'+esc(b.url)+'" alt="'+esc(e.titel||'')+'"></div>':'')+'<div class="li-dialog-innen"><div class="li-kopf"><h2 id="liDialogTitel">'+esc((L.ART.get(e.art)||[])[1])+'</h2><span>'+(e.file_id&&b?.url?'<button type="button" class="btn btn-quiet" data-zeichnen>Darauf zeichnen</button>':'')+(e.url?'<a class="btn btn-quiet" href="'+esc(e.url)+'" target="_blank" rel="noopener noreferrer">Link öffnen</a>':'')+'</span></div>'+
+  d.innerHTML='<form method="dialog">'+(b?.url?'<div class="li-gross"><img src="'+esc(b.url)+'" alt="'+esc(e.titel||'')+'"></div>':'')+'<div class="li-dialog-innen"><div class="li-kopf"><h2 id="liDialogTitel">'+esc((L.ART.get(e.art)||[])[1])+'</h2><span>'+(e.file_id&&b?.url?'<button type="button" class="btn btn-quiet" data-zeichnen>'+(b.skizze?'Weiterzeichnen':'Darauf zeichnen')+'</button>':'')+(e.url?'<a class="btn btn-quiet" href="'+esc(e.url)+'" target="_blank" rel="noopener noreferrer">Link öffnen</a>':'')+'</span></div>'+
     (e.art==='notiz'&&neu?'':'<label class="li-feld"><span>'+esc(F.titel)+'</span><input class="pb-input" name="titel" maxlength="240" value="'+esc(e.titel||'')+'" autocomplete="off"></label>')+
     (F.quelle||e.quelle?'<label class="li-feld"><span>Quelle</span><input class="pb-input" name="quelle" maxlength="400" placeholder="Autor, Werk, Jahr" value="'+esc(e.quelle||'')+'" autocomplete="off"></label>':'')+
     '<label class="li-feld"><span>'+esc(F.text)+'</span><textarea class="pb-input" name="text" rows="'+(e.art==='notiz'?7:4)+'" maxlength="8000" placeholder="'+esc(F.platz)+'">'+esc(e.text||'')+'</textarea></label>'+
@@ -201,7 +216,7 @@ function eintragDialog(e,neu=false){
   document.body.append(d);d.showModal();const f=d.querySelector('form'),m=d.querySelector('.li-melde');
   (f.elements.namedItem(e.art==='notiz'?'text':'titel')||f.elements.text)?.focus();
   d.addEventListener('close',()=>d.remove());f.querySelector('[data-zu]').onclick=()=>d.close();
-  f.querySelector('[data-zeichnen]')?.addEventListener('click',()=>{d.close();skizzieren(b.url,e)});
+  f.querySelector('[data-zeichnen]')?.addEventListener('click',()=>{d.close();void skizzieren(e)});
   f.querySelector('[data-entfernen]')?.addEventListener('click',async()=>{
     const r=await sb.from('office_leitidee_eintraege').update({archiviert:true}).eq('id',e.id).select('id');if(r.error){m.textContent='Nicht entfernt: '+r.error.message;return}
     eintraege=eintraege.filter(x=>x!==e);d.close();zeigeBuch();
@@ -259,7 +274,7 @@ root.addEventListener('click',e=>{
   if(x.satzWeg!==undefined){const id=b.closest('[data-satz]').dataset.satz,i=zeilen.findIndex(z=>z.id===id),weg=zeilen[i];zeilen.splice(i,1);zeigeSaetze();zeigeBuch();beispiel();sichern();if(s(weg.text).trim())melde('Satz entfernt.',{rueck:async()=>{zeilen.splice(i,0,weg);zeigeSaetze();zeigeBuch();beispiel();offen=true;await schreibe()}});return}
   if(x.pruefen!==undefined)return pruefen();
   if(x.drucken!==undefined)return void schreibe().then(()=>window.print());
-  if(x.neu){if(x.neu==='bild')$('[data-datei]').click();else if(x.neu==='skizze')skizzieren();else eintragDialog({art:x.neu,satz_ids:filter.satz?[filter.satz]:[]},true);return}
+  if(x.neu){if(x.neu==='bild')$('[data-datei]').click();else if(x.neu==='skizze')void skizzieren();else eintragDialog({art:x.neu,satz_ids:filter.satz?[filter.satz]:[]},true);return}
   if(x.fAlle!==undefined){filter={art:'',satz:''};return zeigeBuch()}
   if(x.fArt){filter.art=filter.art===x.fArt?'':x.fArt;return zeigeBuch()}
   if(x.fSatz){filter.satz=filter.satz===x.fSatz?'':x.fSatz;return zeigeBuch()}
@@ -268,12 +283,14 @@ root.addEventListener('click',e=>{
   if(x.eintrag){const y=eintraege.find(z=>z.id===x.eintrag);if(y)eintragDialog(y)}
 });
 root.addEventListener('change',e=>{if(e.target.matches('[data-datei]')){const l=[...e.target.files];e.target.value='';void bilderAufnehmen(l)}});
+// Liegt ein Dialog oder die offene Skizze darüber, gehört Eingefügtes dorthin.
+const besetzt=()=>!!document.querySelector('dialog[open]')||document.documentElement.classList.contains('sz-offen');
 const mitDateien=e=>[...(e.dataTransfer?.types||[])].includes('Files');
-document.addEventListener('dragover',e=>{if(!darf||!mitDateien(e)||document.querySelector('dialog[open]'))return;e.preventDefault();$('.li-buch')?.classList.add('ueber')});
+document.addEventListener('dragover',e=>{if(!darf||!mitDateien(e)||besetzt())return;e.preventDefault();$('.li-buch')?.classList.add('ueber')});
 document.addEventListener('dragleave',e=>{if(!e.relatedTarget)$('.li-buch')?.classList.remove('ueber')});
-document.addEventListener('drop',e=>{if(!darf||!mitDateien(e)||document.querySelector('dialog[open]'))return;e.preventDefault();$('.li-buch')?.classList.remove('ueber');void bilderAufnehmen(e.dataTransfer.files)});
-document.addEventListener('paste',e=>{const f=[...(e.clipboardData?.files||[])].filter(x=>/^image\//.test(x.type));if(!darf||!f.length||document.querySelector('dialog[open]'))return;e.preventDefault();void bilderAufnehmen(f)});
+document.addEventListener('drop',e=>{if(!darf||!mitDateien(e)||besetzt())return;e.preventDefault();$('.li-buch')?.classList.remove('ueber');void bilderAufnehmen(e.dataTransfer.files)});
+document.addEventListener('paste',e=>{const f=[...(e.clipboardData?.files||[])].filter(x=>/^image\//.test(x.type));if(!darf||!f.length||besetzt())return;e.preventDefault();void bilderAufnehmen(f)});
 window.addEventListener('beforeprint',()=>$$('textarea').forEach(wachsen));
-window.TBA_OFFICE_TOOL=Object.freeze({kind:'leitidee',revision:()=>0,pending:()=>offen,flush:()=>schreibe()});
+window.TBA_OFFICE_TOOL=Object.freeze({kind:'leitidee',revision:()=>0,pending:()=>offen||zeichnet,flush:()=>schreibe()});
 void start();
 })();

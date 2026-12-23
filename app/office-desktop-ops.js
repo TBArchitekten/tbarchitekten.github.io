@@ -41,10 +41,12 @@ async function loesche(sb,dateien,{tabelle='minds_work_files',projekt=null}={}){
 async function gebrauchtIn(sb,item){
   const p=item?.project_id;if(!p)return '';
   try{
-    const [m,l]=await Promise.all([sb.from('office_machbarkeiten').select('titel,bild:state->bild->>file_id,unterlagen:state->unterlagen').eq('project_id',p).eq('archiviert',false).limit(50),
-      sb.from('office_leitidee_eintraege').select('id').eq('project_id',p).eq('file_id',item.id).eq('archiviert',false).limit(1)]);
+    const [m,l,k]=await Promise.all([sb.from('office_machbarkeiten').select('titel,bild:state->bild->>file_id,unterlagen:state->unterlagen').eq('project_id',p).eq('archiviert',false).limit(50),
+      sb.from('office_leitidee_eintraege').select('id').eq('project_id',p).eq('file_id',item.id).eq('archiviert',false).limit(1),
+      sb.from('office_skizzen').select('titel,merkmale').eq('project_id',p).eq('archiviert',false).contains('merkmale',{dateien:[item.id]}).limit(20)]);
     const s=(m.data||[]).find(x=>x.bild===item.id||(Array.isArray(x.unterlagen)&&x.unterlagen.some(u=>u?.id===item.id)));
-    return s?'der Machbarkeit «'+(s.titel||'ohne Titel')+'»':l.data?.length?'der Leitidee':'';
+    const z=(k.data||[]).find(x=>x.merkmale?.dateien?.includes(item.id));
+    return s?'der Machbarkeit «'+(s.titel||'ohne Titel')+'»':l.data?.length?'der Leitidee':z?'der Skizze «'+(z.titel||'ohne Titel')+'»':'';
   }catch{return ''}
 }
 /* Was hineingezogen wurde: Dateien, und Ordner mit allem, was darin liegt (vorher galt ein Ordner als eine Datei und scheiterte; 23.12.2026).
@@ -74,7 +76,7 @@ async function ordnerFuer(sb,projekt,eltern,pfad,gemerkt=new Map()){
   return id;
 }
 // buero: die Ordner für alle Projekte, die der Desktop eines Projekts zeigt (desktop-buero.js); verschieben lassen sie sich nicht, sie gehören keinem Projekt.
-async function enhance({sb,folders,files,refresh,projectName,office=false,projectId=null,buero=[]}){
+async function enhance({sb,folders,files,refresh,projectName,office=false,projectId=null,buero=[],skizziere=null}){
   const folderTable=office?'office_project_folders':'minds_work_folders';
   const fileTable=office?'office_project_files':'minds_work_files';
   const fileNameField=office?'file_name':'name';
@@ -142,7 +144,7 @@ async function enhance({sb,folders,files,refresh,projectName,office=false,projec
     if(m.eingegangen){setStatus('Diese Datei gehört zu einem Eingang und bleibt im Desktop.');return}
     if(!office&&!ownUpload(item)){setStatus('Löschen kann diese Datei nur, wer sie hochgeladen hat.');return}
     // Wer sie im Austausch gerade braucht, soll es wissen: Dort fehlt sie sonst.
-    const wo=m.ausgabe?'einer Ausgabe, die vorbereitet wird':m.eingang?'einem Eingang, der noch nicht eingetragen ist':m.besprechung?'einem Gespräch im Austausch':!office&&await gebrauchtIn(sb,item)||(m.leitidee?'der Leitidee':m.machbarkeit?'einer Machbarkeit':'');
+    const wo=m.ausgabe?'einer Ausgabe, die vorbereitet wird':m.eingang?'einem Eingang, der noch nicht eingetragen ist':m.besprechung?'einem Gespräch im Austausch':!office&&await gebrauchtIn(sb,item)||(m.leitidee?'der Leitidee':m.machbarkeit?'einer Machbarkeit':m.skizzen?'dem Skizzenbuch':'');
     if(!window.confirm('Datei „'+label(item)+'“ endgültig löschen?'+(wo?'\n\nSie gehört zu '+wo+'. Dort fehlt sie dann.':'')))return;
     const {bleibt}=await loesche(sb,[item],{tabelle:fileTable,projekt:office?projectId:null});
     if(bleibt.length){setStatus('Nicht gelöscht: '+bleibt[0].grund);return}
@@ -169,6 +171,8 @@ async function enhance({sb,folders,files,refresh,projectName,office=false,projec
     // Noch nicht gelesen, und dieser Browser kann es: auf Wunsch gleich, statt nebenbei (datei-lesen.js)
     const K=window.TBA_DATEI_LESEN_KERN,L=window.TBA_DATEI_LESEN;
     if(!isFolder&&!office&&item.project_id&&L?.amRechner()&&K?.art(item.name)&&K.stand(item)!=='Gelesen')create('Lesen',async()=>setStatus(await L.jetzt(item).catch(()=>false)?'Gelesen: '+label(item):'Gerade nicht gelesen: '+label(item)+'. Das Office versucht es später noch einmal.'));
+    // Auf einem Plan oder Foto zeichnen: öffnet das Skizzenbuch des Projekts mit dieser Datei als Unterlage.
+    if(!isFolder&&skizziere&&(/^image\/|pdf/i.test(item.mime_type||'')||/\.(pdf|jpe?g|png|webp|heic|heif)$/i.test(item.name||'')))create('Skizzieren',()=>skizziere(item.id));
     if(!ohneVerschieben)create('Verschieben',()=>move(table,item));
     if(isFolder||office||ownUpload(item))create('Löschen',()=>isFolder?removeFolder(item):removeFile(item),true);
     wrapper.appendChild(actions);
