@@ -151,10 +151,12 @@ function vermerkAuftrag(gewaehlt=vermerkListe()){
   const t=vermerkTeile(),frisch=!t.zeilen,leitung=team.find(m=>m.id===c.projekt.projektleiter_id)?.name||'';
   return W().auftrag({...t,...W().auswahl(gewaehlt),eintraege:frisch?[...t.eintraege,...W().ausAngaben(c.angaben)]:t.eintraege,ctx:{projekt:{number:c.projekt.number,name:c.projekt.name},leitung,heute:b.datum,termine:{M00:b.datum,M02:W()===KO?b.datum:K.terminVon('M02')},fachplaner:(c.listen.fachplanerbedarf||[]).map(z=>z.daten)}});
 }
+// Angehakt ist, was die Liste so sagt; was im Dokument schon genau so steht, fehlt in ihr und gilt auch.
+const angehakt=(l=null)=>{const alle=l||vermerkListe(),an=new Set(alle.filter(x=>x.an).map(x=>x.key)),da=new Set(alle.map(x=>x.key));return (b.optionen.vermerk||[]).filter(e=>an.has(W().kennung(e))||!da.has(W().kennung(e))&&!e.ohne_beleg)};
 // Umfang und zugesagte Tage gehen in die Liste «Eingang», wenn das Projekt sie führt; nur, was angehakt ist.
 function eingangDazu(gewaehlt=null){
-  if(W()!==KO||!c.docs.eingang)return [];const an=new Set((gewaehlt||vermerkListe()).filter(x=>x.an).map(x=>x.key)),buero=d=>s(c.kreis().find(k=>E.code(k.disziplin)===d)?.buero);
-  return KO.eingang({eintraege:(b.optionen.vermerk||[]).filter(e=>an.has(KO.kennung(e))||!vermerkListe().some(x=>x.key===KO.kennung(e))&&!e.ohne_beleg),zeilen:c.listen.eingang||[],termin:v=>K.terminVon(v),buero,leer:()=>K.leereZeile('eingang')});
+  if(W()!==KO||!c.docs.eingang)return [];const buero=d=>s(c.kreis().find(k=>E.code(k.disziplin)===d)?.buero);
+  return KO.eingang({eintraege:angehakt(gewaehlt),zeilen:c.listen.eingang||[],termin:v=>K.terminVon(v),buero,leer:()=>K.leereZeile('eingang')});
 }
 function mitHtml(){
   const da=new Set(b.mit.map(p=>p.name)),l=[...team.map(t=>({name:t.name,rolle:'team',person:t.id})),...c.kreis().map(k=>({name:k.name,rolle:k.rolle,...(E.code(k.disziplin)?{disziplin:E.code(k.disziplin)}:{})}))],alle=[...l,...b.mit.filter(p=>!l.some(q=>q.name===p.name))];
@@ -267,10 +269,14 @@ async function verteilen(){
   const z=b;if(z.verteilt==='laeuft'||s(z.notizen).trim().length<5)return;
   // Die Funktion liest Runde und Punkte aus der Datenbank: Sie muss kennen, was hier steht.
   dirty=true;z.verteilt='laeuft';male();if(!await speichern()){z.verteilt=false;return male()}
+  // Auch was nicht auf der Tagesordnung stand, kann beantwortet sein: Dann schließt es den offenen Punkt, statt daneben zu stehen.
+  const auch=weitere.filter(p=>!/^(fehlt|termine|rueckmeldung)$/.test(p.art)).slice(0,150);
   await laeufe.tun(z,()=>offen(z),async()=>{
     try{
-      const r=await sb.functions.invoke('office-besprechung-ai',{body:{action:'verteilen',besprechung_id:z.id,notizen:z.notizen}});if(r.error||!r.data?.result){let k='';try{k=(await r.error?.context?.json?.())?.error||r.data?.error||''}catch{}throw Error((KI_FEHLER[k]||(r.error?.name==='FunctionsFetchError'?'Keine Verbindung, bitte noch einmal versuchen.':'Das Verteilen hat nicht geklappt.'))+' Die Ergebnisse lassen sich auch von Hand eintragen.')}
-      const q=dieses(z);if(q.status==='festgehalten')return;q.lauf=neueId();const u=B.uebernehme(q,r.data.result);q.punkte=u.punkte;q.neu=u.neu;q.optionen={...q.optionen,unklar:u.unklar,zusammenfassung:u.zusammenfassung,...(r.data.result.vermerk?{vermerk:r.data.result.vermerk}:{})};z.verteilt=q.verteilt=true;
+      const r=await sb.functions.invoke('office-besprechung-ai',{body:{action:'verteilen',besprechung_id:z.id,notizen:z.notizen,weitere:auch.map(({id,art,titel,text,disziplin,bis,optionen})=>({id,art,titel,text,disziplin,bis,optionen}))}});if(r.error||!r.data?.result){let k='';try{k=(await r.error?.context?.json?.())?.error||r.data?.error||''}catch{}throw Error((KI_FEHLER[k]||(r.error?.name==='FunctionsFetchError'?'Keine Verbindung, bitte noch einmal versuchen.':'Das Verteilen hat nicht geklappt.'))+' Die Ergebnisse lassen sich auch von Hand eintragen.')}
+      const q=dieses(z);if(q.status==='festgehalten')return;q.lauf=neueId();
+      const dran=new Set((r.data.result.punkte||[]).map(x=>x.id)),neuDa=auch.filter(p=>dran.has(p.id)&&!q.punkte.some(x=>x.id===p.id));if(neuDa.length){q.punkte=[...q.punkte,...neuDa];q.optionen={...q.optionen,dazu:[...new Set([...(q.optionen.dazu||[]),...neuDa.map(p=>p.id)])]};if(offen(z))weitere=weitere.filter(p=>!dran.has(p.id))}
+      const u=B.uebernehme(q,r.data.result);q.punkte=u.punkte;q.neu=u.neu;q.optionen={...q.optionen,unklar:u.unklar,zusammenfassung:u.zusammenfassung,...(r.data.result.vermerk?{vermerk:r.data.result.vermerk}:{})};z.verteilt=q.verteilt=true;
       if(offen(z)){auf='';document.activeElement?.blur?.();geaendert();melde(wahr(q.punkte.filter(p=>p.erg).length,'Punkt','Punkte')+' mit Ergebnis'+(q.neu.length?', '+q.neu.length+' neu':'')+'. Bitte durchsehen.',{bleibt:true})}
     }catch(x){z.verteilt=dieses(z).verteilt=false;if(offen(z)){male();melde(x.message,{schlecht:true,bleibt:true})}else melde('«'+z.titel+'»: '+x.message,{schlecht:true,bleibt:true})}
   });
@@ -291,10 +297,12 @@ async function festhaltenJetzt(){
   try{
     const code=b.vorgang?await c.karteZu(b.vorgang):'',karten=code?muss(await sb.from('isabella_tasks').select('id,checklist').eq('project_id',PROJEKT).is('archived_at',null).eq('metadata->office_planner->>task_code',code).limit(2))||[]:[],r=eintrag(karten),d=daten();
     const liegt=!!b.optionen.vorlage&&!!b.optionen.liegtVor,name=('Protokoll '+b.datum+' '+b.titel).replace(/[/\\:]+/g,' ').slice(0,110)+'.pdf';
-    if(mitNachricht())b.optionen.nachricht=B.nachricht(d);else delete b.optionen.nachricht;
-    if(!liegt)datei=await D.erzeugtes({sb,ich:c.ich,projekt:PROJEKT,ordnerId:await ordnerProtokolle(),blob:new Blob([B.protokollBlatt(d,PB)],{type:'application/pdf'}),name,meta:{besprechung:b.id,protokoll:true}});
+    // Was angehakt ist, steht auch im Protokoll und in der Nachricht: Das Kick-off gilt, wie es dort steht.
+    const gesehen=W()?vermerkListe():null,vereinbart=W()===KO?angehakt(gesehen):[],dp=vereinbart.length?KO.insProtokoll(d,vereinbart):d;
+    if(mitNachricht())b.optionen.nachricht=B.nachricht(vereinbart.length?KO.fuerNachricht(d,vereinbart,{plaene:c.plaene}):d);else delete b.optionen.nachricht;
+    if(!liegt)datei=await D.erzeugtes({sb,ich:c.ich,projekt:PROJEKT,ordnerId:await ordnerProtokolle(),blob:new Blob([B.protokollBlatt(dp,PB)],{type:'application/pdf'}),name,meta:{besprechung:b.id,protokoll:true}});
     // Die Mitschrift verschwindet, also auch, was wörtlich aus ihr stammt.
-    const ohne=({beleg,ohneBeleg,vonIhnen,hand,...x})=>x,gesehen=W()?vermerkListe():null,vermerk=gesehen&&vermerkAuftrag(gesehen),w=zuSpeichern(),{unklar,vermerk:_v,vermerkAn:_a,...opt}=w.optionen;Object.assign(w,{punkte:w.punkte.map(p=>p.erg?{...p,erg:ohne(p.erg)}:p),neu:w.neu.map(ohne),optionen:opt});
+    const ohne=({beleg,ohneBeleg,vonIhnen,hand,...x})=>x,vermerk=gesehen&&vermerkAuftrag(gesehen),w=zuSpeichern(),{unklar,vermerk:_v,vermerkAn:_a,...opt}=w.optionen;Object.assign(w,{punkte:zuSpeichern({...b,punkte:dp.punkte}).punkte.map(p=>p.erg?{...p,erg:ohne(p.erg)}:p),neu:w.neu.map(ohne),optionen:opt});
     muss(await sb.from('office_besprechungen').update(w).eq('id',b.id).select('id'));dirty=false;const p={...r,protokoll:liegt?b.optionen.vorlage.datei_id||null:datei.id,...(vermerk?{vermerk}:{}),...(gesehen&&eingangDazu(gesehen).length?{eingang:eingangDazu(gesehen)}:{})},rufe=()=>N.akt(()=>sb.rpc('office_besprechung_festhalten',{p_besprechung:z.id,p}),steht);gerufen=true;let antwort=await rufe();
     // Am Vermerk hat inzwischen jemand geschrieben: einmal neu rechnen. Ersetzt wird nur, was hier auch zu sehen war.
     if(antwort?.error?.code==='40001'&&vermerk){await c.laden();const war=new Map(gesehen.map(x=>[x.key,x.dort]));p.vermerk=vermerkAuftrag(vermerkListe().map(x=>x.dort&&x.dort!==war.get(x.key)?{...x,an:false}:x));if(!p.vermerk)delete p.vermerk;antwort=await rufe()}

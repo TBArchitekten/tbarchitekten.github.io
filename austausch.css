@@ -55,6 +55,7 @@
 .aw-da{list-style:none;margin:0;padding:0;display:grid;gap:5px}.aw-da li{display:flex;flex-wrap:wrap;gap:0 10px;align-items:baseline;font-size:14px}.aw-da li::before{content:"✓";color:var(--m-success);font-weight:600}.aw-da small{font-size:12.5px;color:var(--m-ink-soft);overflow-wrap:anywhere}
 .aw-haken{display:flex;gap:9px;align-items:flex-start;font-size:14px;line-height:1.45}.aw-haken input{width:17px;height:17px;margin:2px 0 0;flex:none}
 .aw-fragen{list-style:none;margin:0;padding:0;display:grid;gap:10px}.aw-fragen li{display:grid;gap:6px}.aw-fragen textarea,.aw-karte .aw-fragen .meta{margin:0 0 0 26px}.aw-fragen textarea{width:calc(100% - 26px);font-size:14px;line-height:1.5;resize:vertical}
+.aw-punkttext .dunkel{white-space:pre-line}
 .aw-karte .aw-folge{margin:0 0 0 26px;font-size:13px;line-height:1.5;color:var(--m-attention)}
 .aw-karte>.meta{margin:0}.aw-karte details summary{cursor:pointer;font-size:14px;line-height:1.5;color:var(--m-ink-soft)}.aw-karte details[open] summary{margin-bottom:10px}
 .aw-nach{width:min(640px,calc(100vw - 32px));max-width:none}.aw-nach .aw-betreff{margin:12px 0 8px}.aw-nach .aw-text{min-height:260px}

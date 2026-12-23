@@ -27,10 +27,10 @@ function ziel(e){
   if(e?.feld==='schnittstelle')return eins(w.thema)?mit('schnittstellen',{an:{thema:eins(w.thema)},sonst:{thema:eins(w.thema)}},{entscheidung:eins(w.entscheidung),zustaendig:eins(w.zustaendig)}):null;
   const [art,feld]=s(e?.feld).split(':');if(art==='austausch'&&AUSTAUSCH[feld])return mit('austausch',{an:{},sonst:{}},{[feld]:eins(e.wert)});if(art==='rhythmus'&&RHYTHMUS[feld])return mit('rhythmus',{an:{},sonst:{}},{[feld]:eins(e.wert)});return null;
 }
-// Ein Satz dazu, wie er zum Anhaken dasteht: «Tragwerksplanung: Arbeitsstand 01 mit Bauteildicken und Gründung; zugesagt am 05.02.2027»
+// Ein Satz dazu, wie er zum Anhaken und im Protokoll dasteht: «Tragwerk · Arbeitsstand 01: Bauteildicken, Gründung; zugesagt: …»
 function satz(e){
   const z=ziel(e);if(!z)return '';const w=e.werte||{},v=z.werte,t=l=>l.filter(Boolean).join('; ');
-  if(z.block==='lieferumfang')return z.name+': '+t([v.umfang01&&'Arbeitsstand 01 mit '+v.umfang01,v.umfang_end&&'Endstand mit '+v.umfang_end,iso(w.tag01)||iso(w.tag_end)?'zugesagt: '+v.termin:v.termin==='ja'?'Termine bestätigt':v.termin?'kann die Termine nicht bestätigen':'']);
+  if(z.block==='lieferumfang')return z.name+' · '+t([v.umfang01&&'Arbeitsstand 01: '+v.umfang01,v.umfang_end&&'Endstand: '+v.umfang_end,iso(w.tag01)||iso(w.tag_end)?'zugesagt: '+v.termin:v.termin==='ja'?'Termine bestätigt':v.termin?'kann die Termine nicht bestätigen':'']);
   if(z.block==='kostenbeitrag')return 'Kosten '+z.name+': '+[v.kostengruppen,v.tiefe,v.preisstand&&'Preisstand '+v.preisstand,v.format,v.termin&&'bis '+v.termin].filter(Boolean).join(', ');
   if(z.block==='schnittstellen')return 'Schnittstelle «'+z.an.thema+'»: '+(v.entscheidung?v.entscheidung+(v.zustaendig?' ('+v.zustaendig+')':''):'plant '+name(v.zustaendig));
   const [,feld]=s(e.feld).split(':');return (AUSTAUSCH[feld]||RHYTHMUS[feld])+': '+Object.values(v)[0];
@@ -65,6 +65,30 @@ function ausGespraech(b,{ich='',listen={},eintraege=[]}={}){
   return l;
 }
 
+/* ---------- Protokoll und Nachricht ---------- */
+const TOP={lieferung:3,kosten:4,schnittstelle:5,austausch:7,rhythmus:9},topVon=e=>TOP[s(e?.feld).split(':')[0]]||0;
+/* Das Protokoll für alle nennt, was vereinbart ist, je Zeile eine Vereinbarung unter ihrem TOP. b bleibt, wie es ist. */
+function insProtokoll(b,eintraege=[]){
+  const punkte=[...(b.punkte||[])];
+  for(const n of [3,4,5,7,9]){
+    const l=eintraege.filter(e=>topVon(e)===n&&ziel(e)).map(e=>B().punktSatz(satz(e)));if(!l.length)continue;const id='s:kickoff:'+n,i=punkte.findIndex(p=>p.id===id),p=i<0?{id,art:'projekt',titel:B().STANDARD.kickoff.find(q=>q.top===String(n))?.titel||'TOP '+n}:punkte[i];
+    const neu={...p,erg:{status:'besprochen',wer:'',bis:'',option:'',...p.erg,text:[eins(p.erg?.text)&&B().punktSatz(eins(p.erg.text)),...l].filter(Boolean).join('\n')}};if(i<0)punkte.push(neu);else punkte[i]=neu;
+  }
+  return {...b,punkte};
+}
+/* Die Nachricht sagt jedem Büro, was wir von ihm brauchen und bis wann: den Tag, den es zugesagt hat, oder den es bestätigt hat, wie er im
+   Terminplan steht. Die TOP dazu stehen dann nicht noch einmal unter «Besprochen». */
+function fuerNachricht(b,eintraege=[],{plaene=[]}={}){
+  const neu=[],soll=(d,stand)=>{const v=E().vorgangZu(plaene,d,stand);return v?iso(v.vorgang.end||v.vorgang.start):''},dazu=(e,was,bis)=>neu.push({id:'v'+neu.length,art:'aufgabe',titel:was,text:'',wer:'',disziplin:e.disziplin,bis:iso(bis),vonIhnen:name(e.disziplin)+': '+was});
+  for(const e of eintraege.filter(e=>ziel(e))){
+    const w=e.werte||{},ja=w.bestaetigt==='ja';
+    if(e.feld==='lieferung')for(const [u,t,titel,stand] of [['umfang01','tag01','den Arbeitsstand 01','arbeitsstand'],['umfang_end','tag_end','den Endstand','endstand']])if(eins(w[u])||iso(w[t]))dazu(e,titel+(eins(w[u])?' ('+eins(w[u])+')':''),iso(w[t])||ja&&soll(e.disziplin,stand)||'');
+    if(e.feld==='kosten')dazu(e,'die Kosten'+(eins(w.kostengruppen)?' für '+eins(w.kostengruppen):'')+(eins(w.tiefe)?' in der '+eins(w.tiefe):'')+(eins(w.format)?' als '+eins(w.format):''),w.termin);
+  }
+  const weg=new Set([neu.some(n=>/^den /.test(n.titel))&&'s:kickoff:3',neu.some(n=>/^die Kosten/.test(n.titel))&&'s:kickoff:4']);
+  return {...b,punkte:(b.punkte||[]).filter(p=>!weg.has(p.id)||p.erg?.status==='offen'),neu:[...(b.neu||[]),...neu]};
+}
+
 /* ---------- Was daraus folgt ---------- */
 /* Ein zugesagter Tag gegen den Terminplan, solange alle noch am Tisch sitzen. → [{stand,tag,plan,text}]: Der Beitrag steht im Terminplan
    früher; text sagt, was sich verschiebt, wenn es sich nicht aufholen lässt. Leer: Die Zusage hält. */
@@ -88,6 +112,6 @@ function eingang({eintraege=[],zeilen=[],termin=()=>'',buero=()=>'',leer=()=>({}
   }
   return aus;
 }
-const api={ART,TITEL:'Protokoll des Kick-offs',DISZIPLINEN,AUSTAUSCH,RHYTHMUS,GRUPPE,REIHENFOLGE,kennung,ziel,satz,ausAngaben:()=>[],istKickoff,ausGespraech,gegenPlan,eingang,...W};
+const api={ART,TITEL:'Protokoll des Kick-offs',DISZIPLINEN,AUSTAUSCH,RHYTHMUS,GRUPPE,REIHENFOLGE,kennung,ziel,satz,ausAngaben:()=>[],istKickoff,ausGespraech,insProtokoll,fuerNachricht,gegenPlan,eingang,...W};
 root.TBA_KICKOFF=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
