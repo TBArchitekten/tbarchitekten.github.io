@@ -3,7 +3,7 @@
 // die Datenbank und der Vorschlag im Chat. Erfundene Karten und Projekte; die Prüfpunkttexte stammen aus der Bibliothek.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readFileSync, readdirSync} from 'node:fs';
 import * as ma from '../supabase/functions/_office/muster-abgleich.mjs';
 
 const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
@@ -230,4 +230,15 @@ test('LPH 5 und LPH 6 und 7: jede Karte nur gegen ihre eigene Bibliothek; Datenb
   const fnNeu = sql.slice(sql.indexOf('create or replace function public.office_muster_abgleich_schreiben'));
   const ohne = s => s.split('\n').filter(z => !/source' (=|in)|Aufgabenbibliothek|v_bib|v_bibs|Welche Bibliotheken|select distinct case|from public\.office_muster_abgleich a where a\.id = any\(v_ids\)\) x;|else 'Die Aufgabenbibliothek|when 'L7'/.test(z)).join('\n');
   assert.equal(ohne(fnNeu), ohne(fnAlt.slice(0, fnAlt.indexOf('to service_role;') + 'to service_role;'.length)) + '\n');
+});
+
+// 23.12.2026: Die Funktion der Datenbank kannte die Karten der LPH 1 und 2 nicht und ließ ihre Vorschläge still fallen; dazu kommen die Karten je Vergabe.
+test('Jede Herkunft, die der Abgleich vergleicht, nimmt auch die Datenbank an; Karten je Vergabe finden ihre Prüfpunkte', () => {
+  const dateien = readdirSync(new URL('../supabase/migrations/', import.meta.url)).filter(f => /office_muster_abgleich/.test(f)).sort(), sql = read('supabase/migrations/' + dateien.at(-1)), alt = read('supabase/migrations/20261221030000_office_muster_abgleich_bibliotheken.sql');
+  const liste = /metadata->>'source' in \(([^)]*)\)/.exec(sql)[1];for (const q of Object.values(ma.QUELLEN)) assert.ok(liste.includes("'" + q + "'"), q);
+  const fn = s => s.slice(s.indexOf('create or replace function public.office_muster_abgleich_schreiben')).split('\n').filter(z => !/metadata->>'source' in|Welche Bibliotheken|select distinct case|when 'L7'/.test(z)).join('\n');assert.equal(fn(sql), fn(alt), 'sonst ist nichts anders');
+  assert.doesNotMatch(sql.replace(/--.*$/gm, ''), /\b(drop|truncate|alter table|create table|create policy)\b/i);
+  const bib = JSON.parse(read('app/data/muster-planner-lph67-v0.1.json')), alt67 = structuredClone(bib);alt67.buckets[1].tasks[0].checks[1] = 'Mengen aus Modell oder Plan nachvollziehbar ermittelt (Auswertung)';
+  const karte = {id: '2b6f8a2e-1c3d-4e5f-8a9b-0c1d2e3f4a5b', checklist: alt67.buckets[1].tasks[0].checkCodes.map((id, i) => ({id, text: alt67.buckets[1].tasks[0].checks[i], done: false})), metadata: {source: 'lph67-aufgabenbibliothek', office_planner: {task_code: 'VE05.S2', template_version: '0.1-draft'}}};
+  assert.deepEqual(ma.unterschiedeFuerKarte(karte, ma.bibliothekPunkte(bib)).map(u => [u.punkt_id, u.gleich]), [['L6.MEN.1-02', true]]);assert.deepEqual(ma.unterschiedeFuerKarte({...karte, metadata: {...karte.metadata, office_planner: {task_code: 'X.1'}}}, ma.bibliothekPunkte(bib)), [], 'ein unbekannter Code bleibt unberührt');
 });

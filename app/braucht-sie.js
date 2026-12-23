@@ -103,6 +103,7 @@ function binden(root,ctx){
     const frei=(label,platz)=>formular(k,{label,platz},v=>fertig(x,{status:'beantwortet',antwort:v,wissen:true},'Gespeichert, auch im Projektwissen.'));
     if(w==='frei')return frei('Antwort','Was ist der Stand?');
     if(w==='kosten'){ctx.oeffneKosten?.(x.bezug?.kosten||null);return}
+    if(w==='karten'){void window.TBA_PLANNER_BIBLIOTHEK?.oeffnen({projekt:ctx.projekt,phase:x.bezug?.karten,status:t=>t&&ctx.meldung(t),fertig:async()=>ctx.nachher()});return}
     if(w==='oeffnen'){if(x.bezug?.terminplan)ctx.oeffnePlan(x.bezug.terminplan);else if(x.bezug?.liste)ctx.oeffneListe(x.bezug.liste,x.bezug.zeile);return}
     // Austausch: was kommen soll (die Übersicht), ein Gespräch, die vorbereitete Ausgabe oder die, die der Terminplan als Nächstes verlangt.
     if(w==='leitung'){ctx.oeffneTeam?.();return}

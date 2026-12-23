@@ -284,6 +284,13 @@ test('Der Bauzeitenplan hat sich geändert: Die Projektleitung erfährt, welche 
   await lauf(d,ruhig,{c});assert.deepEqual(meine(),['offen']);await lauf(d,ruhig,{c});assert.deepEqual(meine(),['offen']);
   d.db.office_terminplan_instances.find(p=>p.id===PL).state=V.nachziehen(st,{bauzeitenplan:neu,heute}).state;await lauf(d,ruhig,{c});assert.deepEqual(meine(),['erledigt']);
 });
+test('Die nächste Vergabe beginnt: Wer mit Karten je Vergabe arbeitet, erfährt es drei Wochen vorher; sonst fragt niemand',async()=>{
+  const {MUSTER:VG}=await import('../scripts/vergabe/muster.mjs'),p={id:'vp',phase:'LPH6',updated_at:'2027-05-31T10:00:00Z',state:structuredClone(VG)},k=(code,o={})=>({id:code,title:code,metadata:{office_planner:{task_code:code}},...o}),lauf=(heute,karten)=>C.pruefe({heute,plaene:[p],karten,listen:{},angaben:{}},{}).filter(x=>x.schluessel.startsWith('karten:'));
+  assert.deepEqual(lauf('2027-06-14',[]),[]);assert.deepEqual(lauf('2027-06-14',[k('VE00.S1'),k('L3.BTK.1')]),[],'nur Grundlagen: noch keine Vergabe mit Karten');
+  const da=['02','01','03'].map(n=>k('VE'+n+'.S2',{archived_at:'2027-06-01'})),[x,...mehr]=lauf('2027-06-14',da);assert.equal(mehr.length,0);assert.equal(x.titel,'Die Vergabe «Fenster und Außentüren» beginnt am 05.07.2027');assert.deepEqual([x.bezug,x.antworten,x.gewicht<85],[{karten:'LPH6'},[['karten','Karten anlegen …']],true]);
+  assert.deepEqual(lauf('2027-06-13',da),[],'mehr als drei Wochen vorher nicht');assert.match(lauf('2027-07-01',da)[0].titel,/^2 Vergaben beginnen: «Fenster und Außentüren» und «Aufzug»$/);assert.deepEqual(lauf('2027-07-01',[...da,k('VE05.S2'),k('VE11.S2')]),[],'Karten da: weg');
+  p.state.tasks.find(t=>t.id==='ve05_lv').status='Abgeschlossen';assert.match(lauf('2027-07-01',da)[0].titel,/«Aufzug»/,'was ohne Karten schon läuft, bleibt in Ruhe');
+});
 test('Server: lange Listen kommen in Scheiben, sonst fehlt der Rest ohne ein Wort (23.12.2026)',async()=>{
   const {alle}=await import('../supabase/functions/_office/alle.mjs');
   const quelle=n=>{const rufe=[];return {rufe,frage:()=>({range(a,b){rufe.push([a,b]);const l=Array.from({length:n},(_,i)=>({id:i}));return Promise.resolve({data:l.slice(a,Math.min(b+1,a+1000)),error:null})}})}};

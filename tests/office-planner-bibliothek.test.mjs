@@ -88,3 +88,23 @@ test('Rückweg: sind alle Karten eines Vorgangs erledigt, lässt er sich abschli
   assert.equal(p.state.tasks.find(t=>t.id===id).status===t.status,false,'der Plan selbst bleibt unverändert, bis jemand zustimmt');
   assert.equal(L.abschliessbar(karten,{id:'plan-1',state:neu}).some(x=>x.id===id),false);
 });
+
+// ---------- LPH 6 und 7 je Vergabeeinheit (23.12.2026) ----------
+const {MUSTER:VG}=await import('../scripts/vergabe/muster.mjs'),bib67=JSON.parse(fs.readFileSync(new URL('../app/data/muster-planner-lph67-v0.1.json',import.meta.url),'utf8')),vplan=()=>({id:'plan-6',state:JSON.parse(JSON.stringify(VG))});
+test('Vergabeeinheiten: in der Reihenfolge ihres Beginns; was fertig ist, was da ist, was bald beginnt',()=>{
+  const p=vplan(),alle=L.einheiten(p,{heute:'2027-06-01'}),e=id=>alle.find(x=>x.id===id);assert.equal(alle.length,25,'24 Einheiten und die Grundlagen');assert.deepEqual(alle.map(x=>x.beginn),[...alle.map(x=>x.beginn)].sort());
+  assert.deepEqual([e('VE 05').titel,e('VE 05').beginn,e('VE 05').fach,e('VE 05').bald,e('VE 09').fach,e('VE 09').bald],['Fenster und Außentüren','2027-07-05',false,true,true,false]);assert.ok(!alle.some(x=>/Bauzeitenplan/.test(x.titel)),'die Termine zur Orientierung sind keine Vergabe');
+  for(const t of p.state.tasks.filter(t=>t.ve==='02'))Object.assign(t,{status:'Abgeschlossen'});const x=L.einheiten(p,{heute:'2027-06-01',vorhanden:[{metadata:{office_planner:{task_code:'VE05.S3'}}},{metadata:{office_planner:{task_code:'L3.BTK.1'}}}]});
+  assert.equal(x.find(y=>y.id==='VE 02').fertig,true);assert.deepEqual(x.filter(y=>y.da).map(y=>y.id),['VE 05']);
+});
+test('Je Vergabe fünf Karten, zusammen alle Prüfpunkte der Bibliothek; stellt die Fachplanung das LV auf, wird es geprüft statt geschrieben',()=>{
+  const p=vplan(),alle=L.einheiten(p),b=L.jeVergabe(bib67,alle.filter(e=>['VE 00','VE 05','VE 09'].includes(e.id))),punkte=(...ids)=>bib67.buckets.flatMap(x=>x.tasks).filter(t=>ids.includes(t.id)).flatMap(t=>t.checkCodes),[grund,fe,hls]=b.buckets;
+  assert.deepEqual([grund.tasks.length,fe.tasks.length,hls.tasks.length],[3,5,5]);assert.deepEqual(fe.tasks.map(t=>t.id),['VE05.S2','VE05.S3','VE05.S4','VE05.S5','VE05.S6']);
+  const jeEinheit=bib67.buckets.filter(x=>x.id!=='S1').flatMap(x=>x.tasks.map(t=>t.id));assert.deepEqual(fe.tasks.flatMap(t=>t.checkCodes),punkte(...jeEinheit.filter(id=>id!=='L6.FPL.1')),'kein Prüfpunkt fehlt');assert.deepEqual(hls.tasks[0].checkCodes,punkte('L6.SST.1','L6.FPL.1'));
+  // Zusammen tragen die Karten jeden Vorgang des Büros; die Entscheidung der Bauherrschaft hat ihre eigene Liste.
+  assert.deepEqual([...new Set(fe.tasks.flatMap(t=>t.schedule.executes))].sort(),p.state.tasks.filter(t=>t.ve==='05'&&t.schritt!=='entscheidung').map(t=>t.id).sort());
+  const r=L.pruefen({bib:b,muster:p.state,plan:p,heute:'2027-06-01'}),z=L.zeilen({phase:'LPH6',bib:b,plan:p,projekt:'p1',ergebnis:r});assert.equal(r.zahlen.sicher,13);assert.equal(new Set(z.karten.map(k=>k.zeile.client_key)).size,13);assert.ok(z.karten.every(k=>k.zeile.due_date&&/^lph67-bibliothek:p1:VE\d\d\.S\d$/.test(k.zeile.client_key)));
+  assert.deepEqual(z.buckets.map(x=>x.zeile.name),['VE 00 · Grundlagen der Vergabe','VE 05 · Fenster und Außentüren','VE 09 · Heizung, Lüftung, Sanitär']);
+  // Eine eigene Vergabe des Projekts, die das Muster nicht kennt, geht genauso.
+  p.state.groups.push({id:'g31',name:'Kunst am Bau'});p.state.tasks.push({id:'ve31_lv',ve:'31',schritt:'lv',group:'g31',name:'LV Kunst',start:'2027-07-01',end:'2027-07-09'});const e=L.einheiten(p).find(x=>x.id==='VE 31'),k=L.pruefen({bib:L.jeVergabe(bib67,[e]),muster:p.state,plan:p}).karten;assert.deepEqual(k.map(x=>[x.code,x.gruppe,x.faellig]),[['VE31.S2','sicher','2027-07-09']]);
+});

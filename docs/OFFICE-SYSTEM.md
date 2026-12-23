@@ -75,7 +75,7 @@ Alle drei schreiben in einem Zug in die Register: Listen, Terminplan, Prüfpunkt
 
 **Planner**
 - Aufgaben des Teams in Buckets.
-- «Aus der Bibliothek …» legt die Karten der LPH 1 und 2, 3 oder 5 in einem Schritt an, mit Terminen aus dem Terminplan. Karten aus der Bibliothek tragen
+- «Aus der Bibliothek …» legt die Karten der LPH 1 und 2, 3 oder 5 in einem Schritt an, mit Terminen aus dem Terminplan; für LPH 6 und 7 je Vergabe fünf Karten, nur für die Vergaben, die dran sind. Karten aus der Bibliothek tragen
   - Prüfpunkte mit Code (z. B. L3.PSV.1-02, L5.GRL.1-02);
   - und eine Anleitung je Karte.
 - Eine Karte kann Vorgänge des Terminplans ausführen oder an einem Meilenstein hängen. Verschiebt sich der Terminplan, übernimmt der Planner die neuen Termine erst, wenn jemand «Termine aus Terminplan» bestätigt.
@@ -437,7 +437,7 @@ Zeiten in Winterzeit.
 ## Was das Office noch nicht kann
 
 - **Pages:** Bauablauf und Modellansicht fehlen.
-- **Bibliotheken:** Karten der LPH 6 und 7 lassen sich noch nicht in ein Projekt übernehmen. Das alte Kostenarchiv wird noch nicht im Browser eingelesen.
+- **Bibliotheken:** Das alte Kostenarchiv wird noch nicht im Browser eingelesen.
 - **Austausch:** Er verschickt nichts selbst und hat kein eigenes Postfach. Schnitte und Schemata der Fachplaner vergleicht er nicht mit unseren.
 - **Machbarkeit:** Hochwasser und Schutzgebiete fragt sie nur in Baden-Württemberg und Bayern ab.
 - **Muster:** für LPH 4 und 9 gibt es noch keine.

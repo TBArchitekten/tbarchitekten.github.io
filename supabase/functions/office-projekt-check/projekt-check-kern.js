@@ -185,6 +185,18 @@ function vergabeFolgt(plaene,heute,V,out){
   }
 }
 
+/* Karten je Vergabe entstehen erst, wenn sie dran ist (Planner, «Aus der Bibliothek …»). Wer damit arbeitet, erfährt drei Wochen vorher, welche als
+   Nächste beginnt; wer es nicht tut, wird nicht gefragt. */
+function vergabeKarten(plaene,karten,heute,out){
+  const da=new Set(karten.map(k=>/^VE(\d{2})\.S\d$/.exec(s(k?.metadata?.office_planner?.task_code))?.[1]).filter(n=>n&&n!=='00'));if(!da.size)return;
+  for(const p of plaene.filter(p=>p.phase==='LPH6'&&p.state?.project?.entwurf!==true)){
+    const je=new Map(),namen=new Map((p.state?.groups||[]).map(g=>[g.id,g.name]));for(const t of p.state?.tasks||[])if(t.ve&&!da.has(t.ve)&&iso(t.start))je.set(t.ve,[...(je.get(t.ve)||[]),t]);
+    const l=[...je].filter(([,x])=>!x.some(fertig)).map(([ve,x])=>({ve,name:'«'+s(namen.get(x[0].group)||'VE '+ve)+'»',beginn:x.map(t=>iso(t.start)).sort()[0]})).filter(x=>x.beginn<=plus(heute,21)).sort((a,b)=>a.beginn.localeCompare(b.beginn)||a.ve.localeCompare(b.ve));if(!l.length)continue;
+    out.push({schluessel:'karten:'+p.id+':'+kennung(l.map(x=>x.ve).join()),art:'hinweis',titel:l.length===1?'Die Vergabe '+l[0].name+(l[0].beginn<heute?' läuft seit dem ':' beginnt am ')+d(l[0].beginn):l.length+' Vergaben beginnen: '+aufzaehlen(l.map(x=>x.name),3),
+      text:'Im Planner gibt es dafür noch keine Karten.',warum:'',gewicht:64,faellig:l[0].beginn>=heute?l[0].beginn:null,bezug:{karten:'LPH6'},antworten:[['karten','Karten anlegen …']]});
+  }
+}
+
 /* daten: {heute,plaene:[{id,phase,state,created_at,updated_at}],karten:[isabella_tasks],listen:{entscheidungsliste:[{id,nr,daten}],eingang:[…]},
    angaben:{key:{wert,…}},kosten:{id,summe,basis,umfang}|null,leitidee:{satz,saetze,pruefungen:[{bezug}]}|null,gespraeche:[{id,titel,datum,vorgang,status}] (noch nicht festgehalten)}; m: {planung (terminplan-planning.js, für den Puffer), vergabe (vergabe.js)}. → [{schluessel,art,titel,text,warum,gewicht,faellig,bezug,antworten}] */
 function pruefe(daten,m={}){
@@ -194,7 +206,7 @@ function pruefe(daten,m={}){
   const terminVon=v=>iso(v)||codes.get(s(v).trim().toUpperCase())||'';
   const karten=(daten.karten||[]).filter(k=>!k.archived_at);
   for(const p of daten.plaene||[])planCheck({p,heute,karten,angaben,leitidee:daten.leitidee,gespraeche:daten.gespraeche||[],eingang:daten.listen?.eingang||[]},m,out);
-  bauzeitVergleich(daten.plaene||[],out);vergabeFolgt(daten.plaene||[],heute,m.vergabe,out);
+  bauzeitVergleich(daten.plaene||[],out);vergabeFolgt(daten.plaene||[],heute,m.vergabe,out);vergabeKarten(daten.plaene||[],daten.karten||[],heute,out);
   // Ein Projekt ohne Projektleitung (ein Mitglied hat es begonnen): Vorgelegtes liegt so lange bei der Büroleitung.
   if(daten.leitung==='')out.push({schluessel:'beginn:leitung',art:'frage',titel:'Wer leitet das Projekt?',text:'Eintragen kann es die Büroleitung. Bis dahin gibt sie aus, legt den Terminplan fest und hält Entscheidungen fest.',warum:'',gewicht:94,bezug:{},antworten:[['leitung','Projektleitung eintragen …']]});
   // Ein laufendes Projekt, dessen Fachplaner das Office nicht kennt (begonnen, bevor es danach fragte): Dann ist in Ausgabe, Eingang und Gespräch
@@ -254,7 +266,7 @@ function voraus({plaene=[],angaben={},heute}){
 /* Zusammenführen: live gerechnete Hinweise mit den gespeicherten Zeilen (office_projekt_fragen). Was jemand beantwortet,
    aufgeschoben oder als nicht nötig abgelegt hat, erscheint nicht wieder; gespeicherte Fragen ohne Regel (Angaben, KI) bleiben. */
 // Was im Browser live gerechnet wird; der Vergleich der Kosten (kosten:) entsteht nur auf dem Server und wird gespeichert.
-const REGEL=/^(stand|geschehen|abgabe|leitidee|entscheidet|beginn|mitteilen|zusage|wartet|entscheidung|eingang|gespraech|bauzeit|vergabe):/,REGEL_SERVER=/^kosten:/;
+const REGEL=/^(stand|geschehen|abgabe|leitidee|entscheidet|beginn|mitteilen|zusage|wartet|entscheidung|eingang|gespraech|bauzeit|vergabe|karten):/,REGEL_SERVER=/^kosten:/;
 function zusammen(live,gespeichert,heute){
   const da=new Map(gespeichert.map(f=>[f.schluessel,f])),out=[];
   for(const x of live){

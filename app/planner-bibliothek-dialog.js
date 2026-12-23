@@ -31,7 +31,7 @@ async function daten(projekt){
   const {data:team}=lid?await sb().from('office_project_members').select('user_id').eq('project_id',projekt.id).eq('user_id',lid).maybeSingle():{data:null};
   const {data:person}=team?await sb().from('isabella_people').select('id,name').eq('id',lid).maybeSingle():{data:null};
   return {plaene:(plaene.data||[]).filter(p=>p.state?.project?.entwurf!==true&&Array.isArray(p.state?.tasks)),muster:muster.data||[],karten:karten.data||[],
-    buckets:buckets.data||[],leitung:person||null};
+    buckets:buckets.data||[],leitung:person||null,entwuerfe:new Set((plaene.data||[]).filter(p=>p.state?.project?.entwurf===true).map(p=>p.phase))};
 }
 async function bibliothek(phase){
   const r=await fetch(new URL(B().BIBLIOTHEKEN[phase].daten,BASIS),{cache:'no-store'});
@@ -70,20 +70,35 @@ async function waehle(phase){
   $$('[data-pb-phase]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.pbPhase===phase)));
   $('#pbErgebnis').innerHTML='<p class="small">Lese …</p>';$('#pbAnlegen').disabled=true;
   try{
-    st.bib=await bibliothek(phase);if(st.phase!==phase)return;
+    const roh=await bibliothek(phase);if(st.phase!==phase)return;
     const plaene=st.x.plaene.filter(p=>p.phase===phase);
-    st.plan=plaene.find(p=>p.id===st.plan?.id)||plaene[0]||null;
+    st.plan=plaene.find(p=>p.id===st.plan?.id)||plaene[0]||null;st.roh=roh;st.ve=null;
     rechne();zeige();
   }catch(e){$('#pbErgebnis').innerHTML='<p class="small">'+esc(e?.message||e)+'</p>'}
 }
 function rechne(){
-  const muster=st.x.muster.find(m=>m.phase===st.phase)?.state||null;
+  const je=B().BIBLIOTHEKEN[st.phase].jeVergabe;
+  if(je&&!st.ve){
+    // Vorgewählt ist, was in den nächsten acht Wochen beginnt oder läuft; ist nichts so nah, die nächste Vergabe.
+    const alle=B().einheiten(st.plan,{vorhanden:st.x.karten,heute:heute()}).filter(e=>!e.fertig),frei=alle.filter(e=>!e.da),bald=frei.filter(e=>e.bald);
+    st.ve={alle,wahl:new Set((bald.length?bald:frei.slice(0,1)).map(e=>e.id))};
+  }
+  st.bib=je?B().jeVergabe(st.roh,st.ve.alle.filter(e=>st.ve.wahl.has(e.id))):st.roh;
+  const muster=je?st.plan?.state||null:st.x.muster.find(m=>m.phase===st.phase)?.state||null;
   st.erg=B().pruefen({bib:st.bib,muster,plan:st.plan,vorhanden:st.x.karten,heute:heute()});
   // Bedingte Karten («Bedingt: …») sind abgewählt, bis jemand sagt, dass sie zutreffen.
   for(const k of st.erg.karten)if(k.bedingt)st.wahl.set(k.code,{weg:true});
 }
 function gewaehlt(){return st.erg.karten.filter(k=>!st.wahl.get(k.code)?.weg)}
+// LPH 6 und 7: für welche Vergaben? Die übrigen kommen später dazu, wenn sie dran sind.
+function vergabeWahl(){
+  const {alle,wahl}=st.ve,zeile=e=>'<li class="pb-zeile"><label class="pb-haken"><input type="checkbox" data-pb-ve="'+esc(e.id)+'"'+(e.da||wahl.has(e.id)?' checked':'')+(e.da?' disabled':'')+'> <span><strong>'+esc((e.ve==='00'?'':e.id+' · ')+e.titel)+'</strong><span class="pb-meta">'+(e.da?'schon im Planner':'ab '+d(e.beginn)+', bis '+d(e.ende))+'</span></span></label></li>',nah=alle.filter(e=>e.da||wahl.has(e.id)||e.bald),fern=alle.filter(e=>!nah.includes(e));
+  return '<h4>Für welche Vergaben?</h4><p class="small">Je Vergabe ein Bucket mit fünf Karten, vom Leistungsverzeichnis bis zum Auftrag. Vorgewählt ist, was bald beginnt; die anderen lassen sich später dazunehmen.</p><ul class="pb-liste">'+nah.map(zeile).join('')+'</ul>'+(fern.length?'<details'+(st.ve.offen?' open':'')+' data-pb-fern><summary>Später ('+fern.length+')</summary><ul class="pb-liste">'+fern.map(zeile).join('')+'</ul></details>':'');
+}
 function zeige(){
+  if(st.ve&&!st.ve.alle.length){
+    st.erg={karten:[],verbinden:[],schon:[],zahlen:{}};$('#pbErgebnis').innerHTML='<p>'+(st.plan?'Im Vergabeterminplan ist alles vergeben.':st.x.entwuerfe.has('LPH6')?'Der Vergabeterminplan ist noch ein Entwurf. Nach «Freigeben» im Terminplan bekommen die Karten von dort ihre Termine.':'Die Karten hängen am Vergabeterminplan. Er entsteht in Work unter «Terminplan» aus dem Bauzeitenplan des Projekts.')+'</p>';knopf();return;
+  }
   const E=st.erg,z=E.zahlen,aufg=st.plan?.state?.tasks||[],name=new Map(aufg.map(t=>[t.id,t.name]));
   const opt=(id,k,zusatz='')=>'<option value="'+esc(id)+'"'+(k?' selected':'')+'>'+esc((name.get(id)||id)+zusatz)+'</option>';
   const zeile=(k,rest)=>'<li class="pb-zeile"><div><strong>'+esc(k.titel)+'</strong><span class="pb-meta">'+esc(k.code)+rest+'</span></div>';
@@ -100,8 +115,8 @@ function zeige(){
   const stand=!st.plan?'<p>Für diese Phase gibt es im Projekt noch keinen Terminplan. Die Karten entstehen ohne Termine; gibt es ihn später, bekommen sie die Termine über denselben Weg.</p>':
     '<p>'+(plaene.length>1?'<label class="pb-plan">Terminplan <select id="pbPlan">'+plaene.map(p=>'<option value="'+p.id+'"'+(p.id===st.plan.id?' selected':'')+'>'+esc((p.state?.project?.name||(p.phase==='LPH2'?'LPH 1 und 2':p.phase.replace('LPH','LPH ')))+' · '+d(String(p.updated_at).slice(0,10)))+'</option>').join('')+'</select></label> ':'')+
     '<b>'+n(z.sicher,'Karte','Karten')+'</b> mit Termin aus dem Terminplan vom '+d(String(st.plan.updated_at).slice(0,10))+(z.pruefen?' · <b>'+z.pruefen+'</b> bitte prüfen':'')+(z.ohne?' · <b>'+z.ohne+'</b> ohne Termin':'')+'.</p>';
-  $('#pbErgebnis').innerHTML=(E.schon.length?'<p class="small">'+n(E.schon.length,'Karte','Karten')+' dieser Bibliothek gibt es im Projekt schon, auch archivierte zählen dazu. Sie bleiben, wie sie sind.</p>':'')+
-    (E.karten.length?stand:'<p>Alle Karten dieser Phase gibt es schon.</p>')+
+  $('#pbErgebnis').innerHTML=(st.ve?vergabeWahl():'')+(E.schon.length&&!st.ve?'<p class="small">'+n(E.schon.length,'Karte','Karten')+' dieser Bibliothek gibt es im Projekt schon, auch archivierte zählen dazu. Sie bleiben, wie sie sind.</p>':'')+
+    (E.karten.length?stand:st.ve?'':'<p>Alle Karten dieser Phase gibt es schon.</p>')+
     (E.verbinden.length?'<label class="pb-haken"><input type="checkbox" id="pbVerbinden" checked> '+n(E.verbinden.length,'vorhandene Karte','vorhandene Karten')+' ohne Termin jetzt mit dem Terminplan verbinden</label>':'')+
     (pruefen.length?'<h4>Bitte prüfen</h4><p class="small">Im Terminplan des Projekts heißt der Vorgang anders als im Muster. Passt der Vorschlag?</p><ul class="pb-liste">'+pruefen.map(k=>zeile(k,' · im Muster: '+esc(k.refs[0]?.name||''))+wahlFeld(k)+'</li>').join('')+'</ul>':'')+
     (vorbei.length?'<h4>Termin schon vorbei</h4><p class="small">Was fertig ist, hier abhaken: die Karte entsteht als erledigt. <button type="button" class="pb-link" data-pb-alle>Alle</button></p><ul class="pb-liste">'+vorbei.map(k=>zeile(k,' · '+esc(spanne(k.start,k.faellig)))+
@@ -119,7 +134,8 @@ function knopf(){
 }
 function aendern(e){
   const t=e.target,w=c=>st.wahl.get(c)||{};
-  if(t.id==='pbPlan'){st.plan=st.x.plaene.find(p=>p.id===t.value)||null;st.wahl=new Map();rechne();zeige();return}
+  if(t.id==='pbPlan'){st.plan=st.x.plaene.find(p=>p.id===t.value)||null;st.wahl=new Map();st.ve=null;rechne();zeige();return}
+  if(t.dataset.pbVe){const id=t.dataset.pbVe,fern=!!t.closest('[data-pb-fern]');st.ve.wahl[t.checked?'add':'delete'](id);st.ve.offen=fern;rechne();zeige();$('[data-pb-ve="'+id+'"]')?.focus();return}
   if(t.dataset.pbVorgang)st.wahl.set(t.dataset.pbVorgang,{...w(t.dataset.pbVorgang),vorgang:t.value});
   if(t.dataset.pbFertig)st.wahl.set(t.dataset.pbFertig,{...w(t.dataset.pbFertig),fertig:t.checked});
   if(t.dataset.pbDazu)st.wahl.set(t.dataset.pbDazu,{...w(t.dataset.pbDazu),weg:!t.checked});

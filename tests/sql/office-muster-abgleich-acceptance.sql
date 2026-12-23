@@ -72,7 +72,7 @@ declare
     || 'A_uebernimmt={"uebernommen": 1, "nicht_mehr_aktuell": 0}; karte=Neue Fassung eins|true|Eigener Punkt|Alte Fassung zwei|L3.TST.1-01,eigen1,L3.TST.1-02; '
     || 'geaendert={"uebernommen": 0, "nicht_mehr_aktuell": 1}|Von Hand geändert; offen_vor_ablehnen=-; abgelehnt=1|applied_verified; '
     || 'neu_und_weg=1|superseded; wechsel=superseded|D:1|f9600000-0000-4000-8000-0000000000c4|D_push=0; '
-    || 'viele=30|Ein weiterer folgt|1; ';
+    || 'viele=30|Ein weiterer folgt|1; herkunft=2|true; ';
 begin
   -- Lauf 1 wie office-muster-abgleich (Dienst).
   select public.office_muster_abgleich_schreiben(befunde, array[k1,k2], '0.3.9-draft · 2026-12-05') into j;
@@ -186,6 +186,18 @@ begin
   select t || '|' || count(*) into t from public.conversation_messages m
    where m.metadata->>'project_id' = 'f9600000-0000-4000-8000-0000000000e2' and jsonb_array_length(m.metadata->'review_proposals'->0->'ids') = 1;
   r := r || 'viele=' || t || '; ';
+
+  -- Karten der LPH 1 und 2 und Karten je Vergabe (23.12.2026): Beide werden angenommen, und die Nachricht nennt beide Bibliotheken.
+  insert into public.isabella_tasks(id,user_id,project_id,title,checklist,metadata) values
+   ('f9600000-0000-4000-8000-0000000000a5','f9600000-0000-4000-8000-00000000000a','f9600000-0000-4000-8000-0000000000e2','Bedarf klären','[{"id":"L1.BED.1-01","text":"Alt","done":false}]','{"source":"lph2-aufgabenbibliothek","office_planner":{"task_code":"L1.BED.1"}}'),
+   ('f9600000-0000-4000-8000-0000000000a6','f9600000-0000-4000-8000-00000000000a','f9600000-0000-4000-8000-0000000000e2','Leistungsverzeichnis · Fenster','[{"id":"L6.MEN.1-01","text":"Alt","done":false}]','{"source":"lph67-aufgabenbibliothek","office_planner":{"task_code":"VE05.S2"}}');
+  update public.office_muster_abgleich set status = 'erledigt', erledigt_grund = 'nicht_mehr_aktuell', erledigt_am = now() where project_id = 'f9600000-0000-4000-8000-0000000000e2' and status = 'offen';
+  select public.office_muster_abgleich_schreiben(jsonb_build_array(
+    jsonb_build_object('task_id','f9600000-0000-4000-8000-0000000000a5','punkt_id','L1.BED.1-01','alt','Alt','neu','Neu eins','abgehakt',false,'schluessel',repeat('6',40)),
+    jsonb_build_object('task_id','f9600000-0000-4000-8000-0000000000a6','punkt_id','L6.MEN.1-01','alt','Alt','neu','Neu zwei','abgehakt',false,'schluessel',repeat('7',40))), array['f9600000-0000-4000-8000-0000000000a5','f9600000-0000-4000-8000-0000000000a6']::uuid[], 'x') into j;
+  select (j->>'neu') || '|' || (m.content like 'Die Aufgabenbibliotheken LPH 1 und 2, LPH 6 und 7 haben neue Fassungen.%')::text into t
+    from public.conversation_messages m join public.office_muster_abgleich x on x.nachricht_id = m.id where x.schluessel = repeat('6',40);
+  r := r || 'herkunft=' || coalesce(t, 'nichts') || '; ';
 
   if r <> erwartet then
     raise exception E'office_muster_abgleich acceptance failed\n got: %\nwant: %', r, erwartet;

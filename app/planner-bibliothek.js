@@ -16,7 +16,9 @@
   const BIBLIOTHEKEN={
     LPH2:{titel:'LPH 1 und 2 · Vorplanung',daten:'./data/muster-planner-lph2-v0.1.json?v=lph2-01',schluessel:'lph2-bibliothek',quelle:'lph2-aufgabenbibliothek'},
     LPH3:{titel:'LPH 3 · Entwurfsplanung',daten:'./data/muster-planner-lph3-v0.3.json?v=lph3-038',schluessel:'lph3-bibliothek',quelle:'lph3-aufgabenbibliothek'},
-    LPH5:{titel:'LPH 5 · Ausführungsplanung',daten:'./data/muster-planner-lph5-v0.1.json?v=lph5-02',schluessel:'lph5-bibliothek',quelle:'lph5-aufgabenbibliothek'}
+    LPH5:{titel:'LPH 5 · Ausführungsplanung',daten:'./data/muster-planner-lph5-v0.1.json?v=lph5-02',schluessel:'lph5-bibliothek',quelle:'lph5-aufgabenbibliothek'},
+    // Je Vergabeeinheit, nicht je Projekt: Welche dran sind, wählt man im Dialog (jeVergabe).
+    LPH6:{titel:'LPH 6 und 7 · Vergabe',daten:'./data/muster-planner-lph67-v0.1.json?v=lph67-01',schluessel:'lph67-bibliothek',quelle:'lph67-aufgabenbibliothek',jeVergabe:true}
   };
   const s=v=>v===undefined||v===null?'':String(v);
   const FUELL=new Set(['und','der','die','das','den','des','dem','für','mit','von','zum','zur','bis','auf','aus','bei','ein','eine','einer','eines','lph','oder','als','wie','auch','je']);
@@ -121,6 +123,35 @@
     }
     return {buckets,karten};
   }
+  // ---------- LPH 6 und 7: je Vergabeeinheit (23.12.2026) ----------
+  /* Die Bibliothek beschreibt eine Vergabe, ein Projekt hat viele. 21 Karten je Einheit wären bei 24 Einheiten ein Board, das niemand liest: Darum je
+     Einheit ein Bucket mit einer Karte je Schritt (Leistungsverzeichnis, Kosten und Unterlagen, Angebotsphase, Prüfen und werten, Vorschlag und
+     Auftrag); die Prüfpunkte der Bibliothek stehen darin. Und nur für die Einheiten, die dran sind. */
+  const GRUND='VE 00',WOCHEN=8,fertigT=t=>t.status==='Abgeschlossen'||iso.test(s(t.actualEnd))||Number(t.progress)>=100;
+  const tagePlus=(tag,n)=>{const x=new Date(tag+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};
+  // Die Vergabeeinheiten eines Vergabeterminplans: ab wann, bis wann, schon im Planner, und ob sie in den nächsten Wochen beginnen.
+  function einheiten(plan,{vorhanden=[],heute=''}={}){
+    const namen=new Map((plan?.state?.groups||[]).map(g=>[g.id,g.name])),da=new Set(vorhanden.map(t=>/^VE(\d{2})\.S\d$/.exec(s(t?.metadata?.office_planner?.task_code))?.[1]).filter(Boolean).map(n=>'VE '+n)),je=new Map();
+    for(const t of plan?.state?.tasks||[]){const k=t.ve?'VE '+t.ve:t.bezug||!t.schritt?'':GRUND;if(!k)continue;if(!je.has(k))je.set(k,[]);je.get(k).push(t)}
+    return [...je].map(([id,l])=>{
+      const offen=l.filter(t=>!fertigT(t)&&iso.test(s(t.start))),beginn=offen.map(t=>t.start).sort()[0]||'';
+      return {id,ve:id.slice(3),titel:id===GRUND?'Grundlagen der Vergabe':namen.get(l[0].group)||'',fach:l.some(t=>t.schritt==='koordination'),beginn,ende:l.map(t=>s(t.end)).sort().at(-1)||'',fertig:!offen.length,da:da.has(id),bald:!!beginn&&(!heute||beginn<=tagePlus(heute,7*WOCHEN)),vorgaenge:l};
+    }).sort((a,b)=>(a.beginn||'9').localeCompare(b.beginn||'9')||a.id.localeCompare(b.id));
+  }
+  // Die Bibliothek für die gewählten Einheiten, in derselben Form wie die der anderen Phasen.
+  function jeVergabe(bib,gewaehlt){
+    const eindeutig=l=>[...new Set(l.filter(Boolean))],karte=(e,b,l)=>{
+      const schritte=new Set(l.flatMap(t=>t.schritte||[])),ids=e.vorgaenge.filter(v=>schritte.has(v.schritt)).map(v=>v.id),lead=l.filter(t=>t.owner==='Projektleitung').length*2>=l.length;
+      return {id:'VE'+e.ve+'.'+b.id,title:b.title+' · '+e.titel,checks:l.flatMap(t=>t.checks||[]),checkCodes:l.flatMap(t=>t.checkCodes||[]),result:eindeutig(l.map(t=>t.result)).join('; '),doneWhen:eindeutig(l.map(t=>t.doneWhen)).join(' '),
+        owner:lead?'Projektleitung':l.find(t=>t.owner!=='Projektleitung')?.owner||'',scope:e.id===GRUND?'einmal je Projekt':e.id,basis:'HOAI Anlage 10.1: LPH '+eindeutig(l.flatMap(t=>t.hoai||[])).join(', '),step:b.title,schedule:{executes:ids}};
+    };
+    return {...bib,buckets:gewaehlt.map(e=>{
+      const passt=t=>e.fach?!['L6.MEN.1','L6.LVB.1'].includes(t.id):t.id!=='L6.FPL.1',schritte=(bib?.buckets||[]).filter(b=>(b.id==='S1')===(e.id===GRUND));
+      // Die Grundlagen sind drei verschiedene Arbeiten und bleiben drei Karten.
+      const tasks=e.id===GRUND?schritte.flatMap(b=>(b.tasks||[]).map((t,i)=>({...karte(e,b,[t]),id:'VE00.S'+(i+1),title:t.title}))):schritte.map(b=>karte(e,b,(b.tasks||[]).filter(passt)));
+      return {id:e.id,title:e.titel,gate:'',plannerDescription:e.id===GRUND?'Einmal je Projekt, vor dem ersten Leistungsverzeichnis.':'Vom Leistungsverzeichnis bis zum Auftrag.',tasks:tasks.filter(t=>t.checks.length&&t.schedule.executes.length)};
+    })};
+  }
   /*
    * Rückweg zum Terminplan: Sind alle Karten eines Vorgangs erledigt, lässt er sich abschließen. Vorschlag, nie von selbst.
    * tasks: Karten des Projekts; plan: {id,state}. → [{id,name,karten,ist}] mit ist = Tag der letzten erledigten Karte.
@@ -143,5 +174,5 @@
     const m=new Map(liste.map(x=>[x.id,x]));
     return {...state,tasks:(state.tasks||[]).map(t=>m.has(t.id)?{...t,status:'Abgeschlossen',progress:100,actualEnd:m.get(t.id).ist}:t)};
   }
-  return {BIBLIOTHEKEN,woerter,aehnlich,zuordnen,spanne,pruefen,zeilen,abschliessbar,mitAbschluss};
+  return {BIBLIOTHEKEN,einheiten,jeVergabe,woerter,aehnlich,zuordnen,spanne,pruefen,zeilen,abschliessbar,mitAbschluss};
 });

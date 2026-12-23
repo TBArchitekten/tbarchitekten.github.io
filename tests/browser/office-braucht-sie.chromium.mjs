@@ -199,3 +199,12 @@ test('Der Bauzeitenplan hat sich geändert: Die Karte nennt die Vergaben und öf
   const b=await panorama(mit(alt),'2027-01-20');
   try{await b.page.waitForTimeout(400);assert.equal(await b.page.locator('[data-bs^="vergabe:"]').count(),0);assert.equal(await b.page.evaluate(()=>[...document.scripts].some(s=>/\/vergabe\.js/.test(s.src))),false,'nichts zu rechnen: nichts geladen');assert.deepEqual(b.fehler,[])}finally{await b.ctx.close()}
 });
+
+test('Die nächste Vergabe beginnt: Ein Klick öffnet die Bibliothek, diese Vergabe ist schon gewählt',async()=>{
+  const {MUSTER:VG}=await import('../../scripts/vergabe/muster.mjs'),VP='dddddddd-dddd-4ddd-8ddd-dddddddddddd',k=n=>({id:'k-'+n,client_key:'lph67-bibliothek:'+P+':VE'+n+'.S2',project_id:P,title:'Leistungsverzeichnis',due_date:'2027-06-01',start_date:null,completed_at:'2027-06-01T10:00:00Z',archived_at:null,work_status:'completed',checklist:[],labels:[],attachments:[],links:[],metadata:{office_planner:{task_code:'VE'+n+'.S2'}},updated_at:'2027-06-01T10:00:00Z'});
+  const {ctx,page,fehler,foto}=await panorama(db0({office_terminplan_instances:[{id:VP,project_id:P,phase:'LPH6',is_archived:false,server_revision:1,created_at:'2027-01-08T09:00:00Z',updated_at:'2027-05-31T10:00:00Z',state:VG}],isabella_tasks:['01','02','03'].map(k)}),'2027-06-14');
+  try{
+    const c=page.locator('[data-bs^="karten:"]');await c.waitFor();assert.match(await c.innerText(),/Die Vergabe «Fenster und Außentüren» beginnt am 05\.07\.2027[\s\S]*Im Planner gibt es dafür noch keine Karten\./);await foto('bs-karten');await c.locator('[data-bs-antwort="karten"]').click();
+    await page.locator('[data-pb-phase="LPH6"][aria-pressed="true"]').waitFor();await page.locator('[data-pb-ve="VE 05"]').waitFor();assert.equal(await page.locator('[data-pb-ve="VE 05"]').isChecked(),true);assert.equal(await page.locator('[data-pb-ve="VE 02"]').isDisabled(),true);assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+});
