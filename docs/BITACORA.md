@@ -28,7 +28,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Quedó pendiente o sin probar: in Excel selbst geöffnet.
 - Riesgos o decisiones que necesitan a Gari: ninguno.
 - Nachtrag: #427 ist seit dem 23.12., 13:09 in main; Funktionen waren keine auszuliefern.
-- PR: (siehe Merge)
+- PR: #428
 
 ---
 
