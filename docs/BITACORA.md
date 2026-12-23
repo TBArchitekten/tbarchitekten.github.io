@@ -29,7 +29,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo verificarlo: Einheitentests (acht neue, mit nachgebildeter Hand: 400 zufällige Häuser je Art zu zeichnen, alle bis auf vier von 4000 richtig gelesen); neun neue Browser-Tests mit three.js, ein neuer in `office-machbarkeit`; ein Test der Leiste bewusst geändert (ein Werkzeug mehr).
 - Pendiente / limitaciones: Am echten iPad mit dem Pencil noch nicht probiert. Umrisse sind Rechtecke und Winkel daraus; schräge Seiten kommen später. Als Nächstes Typen mit Schichten und Produkten (unsere Aufbauvorgaben; den Bauteilkatalog erstellt die Bauphysik), dann Wand, Decke, Fenster und Tür, dann dasselbe per Text und Stimme.
 - Nachtrag: PR #437 (Leiste des Skizzenbuchs) wurde am 23.12.2026 um 20:05 zusammengeführt, PR #438 (Skizzenbuch nicht mehr in den Karten) um 20:14.
-- PR: (siehe Merge)
+- PR: #439
 
 ---
 
