@@ -35,7 +35,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Quedó pendiente o sin probar: das echte Modell an einer Seite; der erste Lauf an einem Rechner im Büro. Die Auslieferung meldet sich im nächsten Eintrag.
 - Riesgos o decisiones que necesitan a Gari: ninguno.
 - Nachtrag: #417 ist seit dem 23.12., 07:44 in main und veröffentlicht. Danach ausgeliefert: `office-projekt-check office-wissen-pflege office-werkzeug-lesen office-muster-mcp office-dokumente-ai`; jede antwortet ohne Anmeldung mit 401.
-- PR: (siehe Merge)
+- PR: #418
 
 ---
 
