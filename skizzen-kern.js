@@ -296,8 +296,9 @@ function bestaetigt(d,schritte,nr){
   d.bis=Math.max(d.bis,nr);if(!d.wartet.length)return false;
   const l=d.wartet.sort((p,q)=>p[1]-q[1]);d.wartet=[];for(const [o,n] of l)schritt(d,o,n);return true;
 }
-/* Die Dinge in der Reihenfolge, in der sie liegen: nach Blatt, darin Unterlagen und Flächen zuunterst, dann nach ihrer Höhe. */
-const RANG={u:0,f:1};
+/* Die Dinge in der Reihenfolge, in der sie liegen: nach Blatt, darin Unterlagen, dann Flächen und Bauteile, darüber alles Gezeichnete; sonst nach
+   ihrer Höhe. */
+const RANG={u:0,f:1,e:1};
 function reihe(d,blatt=null){
   const ord=new Map(d.blaetter.map((b,i)=>[b.id,i])),l=[...d.dinge.values()].filter(x=>blatt?x.b===blatt||(!ord.has(x.b)&&blatt===d.blaetter[0].id):true),o=x=>ord.get(x.b)??0;
   return l.sort((p,q)=>o(p)-o(q)||(RANG[p.a]??2)-(RANG[q.a]??2)||(p.z??0)-(q.z??0)||p._z-q._z||p._l-q._l);
@@ -323,7 +324,7 @@ const textZeilen=x=>s(x.t).split('\n');
 function ausmass(x){
   if(x.a==='s')return kasten(punkteVon(x),x.g*(werkzeug(x.w).gleich?.5:werkzeug(x.w).neigung&&punkteVon(x).some(p=>p[3]>.02)?5:1.1));
   if(x.a==='f'||x.a==='g')return kasten(punkteVon(x),(x.g||0)*.5+(x.form==='mass'?4:x.form==='pfeil'?x.g*5:0));
-  if(x.a==='u'||x.a==='k'){const c=Math.cos(x.d||0),e=Math.sin(x.d||0),mx=x.x+x.w/2,my=x.y+x.v/2,l=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>[mx+i*x.w/2*c-j*x.v/2*e,my+i*x.w/2*e+j*x.v/2*c]);return kasten(l)}
+  if(x.a==='u'||x.a==='k'||x.a==='e'){const c=Math.cos(x.d||0),e=Math.sin(x.d||0),mx=x.x+x.w/2,my=x.y+x.v/2,l=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>[mx+i*x.w/2*c-j*x.v/2*e,my+i*x.w/2*e+j*x.v/2*c]);return kasten(l,x.a==='e'?.5:0)}
   if(x.a==='t'){const z=textZeilen(x);return [x.x,x.y,x.x+Math.max(x.w||0,...z.map(t=>t.length*x.g*.56)),x.y+z.length*x.g*1.32]}
   if(x.a==='m')return [x.x-5,x.y-12,x.x+5,x.y+1];
   return leer();
@@ -332,7 +333,7 @@ function ausmass(x){
 function versetzt(x,m){
   const k=Math.hypot(m[0],m[1]),w=Math.atan2(m[1],m[0]);
   if(x.a==='s'||x.a==='f'||x.a==='g')return {m:(x.m?mal(m,x.m):m).map((v,i)=>rund(v,i<4?6:4)),...(x.g&&Math.abs(k-1)>1e-6?{g:rund(x.g*k,4)}:{})};
-  if(x.a==='u'||x.a==='k'){const q=wendeAn(m,[x.x+x.w/2,x.y+x.v/2]),b=x.w*k,h=x.v*k;return {x:rund(q[0]-b/2),y:rund(q[1]-h/2),w:rund(b),v:rund(h),d:rund((x.d||0)+w,5)}}
+  if(x.a==='u'||x.a==='k'||x.a==='e'){const q=wendeAn(m,[x.x+x.w/2,x.y+x.v/2]),b=x.w*k,h=x.v*k;return {x:rund(q[0]-b/2),y:rund(q[1]-h/2),w:rund(b),v:rund(h),d:rund((x.d||0)+w,5)}}
   if(x.a==='t'){const q=wendeAn(m,[x.x,x.y]);return {x:rund(q[0]),y:rund(q[1]),g:rund(x.g*k),...(x.w?{w:rund(x.w*k)}:{})}}
   if(x.a==='m'){const q=wendeAn(m,[x.x,x.y]);return {x:rund(q[0]),y:rund(q[1])}}
   return {};
@@ -347,6 +348,7 @@ function getroffen(x,p,r){
   if(x.a==='s')return zurLinie(p,punkteVon(x))<=r+x.g*.5;
   if(x.a==='g')return zurLinie(p,punkteVon(x))<=r+(x.g||0)*.5;
   if(x.a==='f')return innen(p,punkteVon(x));
+  if(x.a==='e'){const c=Math.cos(x.d||0),e=Math.sin(x.d||0),u=p[0]-x.x-x.w/2,v=p[1]-x.y-x.v/2;return Math.abs(u*c+v*e)<=x.w/2+r&&Math.abs(v*c-u*e)<=x.v/2+r}
   const k=ausmass(x);return p[0]>=k[0]-r&&p[0]<=k[2]+r&&p[1]>=k[1]-r&&p[1]<=k[3]+r;
 }
 const inhalt=d=>{let k=leer();for(const x of d.dinge.values())k=vereint(k,ausmass(x));return k};

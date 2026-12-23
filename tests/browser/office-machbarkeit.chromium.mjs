@@ -298,3 +298,12 @@ test('iPhone: der Lauf steht oben, alles in einer Spalte, nichts läuft über; o
   }finally{await t.ctx.close()}
   const b=await seite({adresse:'machbarkeit.html'});try{assert.match(await b.page.locator('.mb-projekte').innerText(),/Haus am Hang/)}finally{await b.ctx.close()}
 });
+test('«Skizzieren» führt mit dem Lageplan ins Skizzenbuch; eine Variante, die dort entstanden ist, steht beim Zurückkommen da',async()=>{
+  const t=await seite({db:studie()}),{page,fehler}=t;
+  try{
+    await page.locator('[data-skizzieren]').waitFor();const haus={id:'h1',name:'Haus A',bf:'b1',x:14,y:18,l:14,b:12,dreh:0,eg:507.05,gelaende:506.9,hoehe:3,gg:false,dach:{form:'sattel',neigung:32,first:'l'},traufe:513.35,anbau:null,gauben:[],balkone:[]};
+    await page.evaluate(haus=>{const s=window.__db.office_machbarkeiten[0];s.state={...s.state,varianten:[...(s.state.varianten||[]),{id:'sabcb0',name:'Skizze: Probe',haeuser:[haus]}]};s.server_revision++;document.dispatchEvent(new Event('visibilitychange'))},haus);
+    await page.waitForFunction(()=>/Neu aus dem Skizzenbuch: Skizze: Probe/.test(document.querySelector('[data-melde]')?.innerText||''));assert.match(await page.locator('[data-tafel]').innerText(),/Haus A\s+14,0 × 12,0 m/);
+    await page.route('**/skizzenbuch.html*',r=>r.fulfill({contentType:'text/html',body:'Skizzenbuch'}));await page.click('[data-skizzieren]');await page.waitForURL(new RegExp('skizzenbuch\\.html\\?projekt='+P+'&lageplan='+M));assert.deepEqual(fehler,[]);
+  }finally{await t.ctx.close()}
+});

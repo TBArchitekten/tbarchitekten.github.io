@@ -27,13 +27,13 @@ async function lade(sb,projekt){
   return {plaene:plaeneAus({ausgaben,indizes,pages,dateien:brauchbar}),dateien:brauchbar.map(f=>({...f,ordner:wo.get(f.folder_id)||'Desktop'}))};
 }
 let gemerkt=null; // je Projekt einmal geholt, eine Minute lang
-/* → {dateien:[File]} vom Gerät, {datei_id,plan} aus dem Office oder null */
+/* → {dateien:[File]} vom Gerät, {datei_id,plan} aus dem Office, {lageplan:true} aus der Machbarkeit oder null */
 function waehle({sb,projekt,dialog}){
   const gross=matchMedia('(pointer:coarse)').matches,d=dialog(`<div class="sz-wahlkopf"><h2>Worauf zeichnen?</h2><button type="button" class="sz-schliessen" data-nein aria-label="Schließen">×</button></div>
-    <div class="sz-quellen">${gross?`<label class="btn">Foto aufnehmen<input type="file" accept="image/*" capture="environment" hidden data-geraet></label>`:''}<label class="btn">Bild oder PDF vom Gerät<input type="file" accept="image/*,.heic,.heif,application/pdf,.pdf" multiple hidden data-geraet></label><button type="button" class="btn" data-ablage hidden>Aus der Zwischenablage</button></div>
+    <div class="sz-quellen">${gross?`<label class="btn">Foto aufnehmen<input type="file" accept="image/*" capture="environment" hidden data-geraet></label>`:''}<label class="btn">Bild oder PDF vom Gerät<input type="file" accept="image/*,.heic,.heif,application/pdf,.pdf" multiple hidden data-geraet></label>${projekt?'<button type="button" class="btn" data-lageplan>Lageplan der Machbarkeit</button>':''}<button type="button" class="btn" data-ablage hidden>Aus der Zwischenablage</button></div>
     ${projekt?`<div class="sz-reiter" role="tablist"><button type="button" role="tab" data-r="plaene" aria-selected="true">Pläne</button><button type="button" role="tab" data-r="dateien" aria-selected="false">Dateien im Desktop</button></div><input class="pb-input sz-suche" type="search" placeholder="Nummer oder Name" aria-label="Suchen" data-suche><div class="sz-funde" data-funde><p class="meta">Pläne werden geholt …</p></div>`:'<p class="sz-hilfe">Eigene Skizzen gehören nur Ihnen. Pläne und Dateien eines Projekts finden Sie im Skizzenbuch dieses Projekts.</p>'}`,{breit:true});
   return new Promise(ok=>{
-    d.addEventListener('close',()=>ok(d.wert||null));const fertig=w=>{d.wert=w;d.close()};
+    d.addEventListener('close',()=>ok(d.wert||null));const fertig=w=>{d.wert=w;d.close()},lp=d.querySelector('[data-lageplan]');if(lp)lp.onclick=()=>fertig({lageplan:true});
     d.querySelectorAll('[data-geraet]').forEach(i=>i.onchange=()=>{if(i.files.length)fertig({dateien:[...i.files]})});
     const z=d.querySelector('[data-ablage]');if(navigator.clipboard?.read){z.hidden=false;z.onclick=async()=>{try{for(const x of await navigator.clipboard.read()){const t=x.types.find(q=>q.startsWith('image/'));if(t)return fertig({dateien:[new File([await x.getType(t)],'Zwischenablage.'+t.split('/')[1],{type:t})]})}z.textContent='In der Zwischenablage liegt kein Bild'}catch{z.textContent='Die Zwischenablage ließ sich nicht lesen'}}}
     if(!projekt)return;

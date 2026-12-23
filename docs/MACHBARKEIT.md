@@ -81,6 +81,8 @@ Geprüft werden Länge, Breite, Lage im Baufenster, Dachneigung, Firstrichtung, 
 
 Wer an einem Vorschlag etwas ändert, arbeitet an einer eigenen Variante weiter. Der Vorschlag bleibt, wie er war.
 
+**Von Hand:** **Skizzieren** oben öffnet den Lageplan der Studie im Skizzenbuch. Dort gezeichnete Häuser kommen mit «In die Studie übernehmen» als Variante hierher.
+
 ## Kosten und Zeit
 
 - **Kosten** nach DIN 276, KG 200 bis 700, brutto und als Spanne. Grundlage sind die eigenen Kostenberechnungen des Büros, mit dem amtlichen Baupreisindex auf heute gebracht. Ein eigener Kennwert, die Ausstattung, Tiefgarage und Grundstück lassen sich eintragen.

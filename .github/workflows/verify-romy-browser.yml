@@ -161,6 +161,10 @@ jobs:
         env:
           CI: 'true'
         run: node --test tests/browser/office-skizzen.chromium.mjs
+      - name: Exercise volumes in the sketchbook (drawing houses on the site plan of a study, moving and stretching them on paper and in the 3D model, building law, variants, hand-over to the study) with a synthetic Supabase
+        env:
+          CI: 'true'
+        run: node --test tests/browser/office-skizzen-raum.chromium.mjs
   chromium-team:
     runs-on: ubuntu-24.04
     timeout-minutes: 20

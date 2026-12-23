@@ -17,6 +17,22 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-23 · Skizzenbuch: Häuser auf dem Lageplan zeichnen und daneben im Modell sehen · Claude
+- Qué cambió y por qué: Edgar Martínez, 23.12.2026, 19:35: «lo que más interesante se me hace es lo de la opción de 3D, lo imagino como una nueva forma de dibujar es como en Archicad que puedo dibujar paredes, decken, Fenster, Türen, etc y se ve inmediatamente en 3D». 19:50: lieber zuerst das Bauteil wählen und dann zeichnen, statt dass das Office rät, und später jedem Bauteil einen Aufbau und Produkte geben. 19:54: «concuerdo … Avanza como lo has propuesto».
+  - **Lageplan als Unterlage:** aus der Studie der Machbarkeit, gezeichnet und im Maßstab (Grundstück, Baugrenzen, Nachbarn, Straßen, Norden, Maßstabsleiste). Weg hinein: «Auf dem Lageplan» im Skizzenbuch, «Skizzieren» in der Machbarkeit, das Bildzeichen in einer offenen Skizze. Ändert sich die Studie, fragt die Skizze und bringt die Unterlage auf den neuen Stand, ohne etwas zu verschieben.
+  - **Werkzeug «Baukörper»:** Umriss, zwei Seiten oder die Diagonale werden ein gerades Haus, ausgerichtet an Grenzen und Baugrenzen; ein Winkel wird aus Teilen, die zusammengehören. Geschosse und Dach beginnen mit dem, was an der Stelle zulässig ist. Verschieben, Wände ziehen, drehen, Maße eintippen. Aus vorhandenen Strichen auf Wunsch («Als Baukörper»), mit First, Graten und römischen Ziffern.
+  - **Modell daneben,** in beide Richtungen; die übrige Skizze liegt auf dem Gelände. Bruttogrundfläche, GRZ, GFZ, verletzte Regeln im Klartext, Kostenrahmen aus den eigenen Häusern (zum Vergleichen, nicht als Kostenberechnung). Jedes Transparentpapier mit Häusern ist eine Variante; «In die Studie übernehmen» legt sie in die Machbarkeit. Ohne Studie gibt es Meter, Flächen und Modell, aber keine Aussage zum Baurecht.
+  - In der Machbarkeit holt eine offene Studie den neuen Stand, sobald sie wieder zu sehen ist; ihre Knöpfe brechen am Telefon um.
+- Archivos: neu `skizzen-{raum,bauteile,bauen,raumfeld}.js`, `machbarkeit-3d.css` (aus `machbarkeit.css` herausgelöst), `tests/office-skizzen-raum.test.mjs`, `tests/browser/office-skizzen-raum.chromium.mjs`; geändert `skizzen-{kern,malen,tafel,tisch,auswahl,ausgabe,laden}.js`, `skizzenbuch.{html,css,js}`, `machbarkeit{,-kern,-3d}.js`, `machbarkeit.{html,css}`, `app/work.js`, `.github/workflows/verify-romy-browser.yml`; `docs/{SKIZZENBUCH,MACHBARKEIT,OFFICE-SYSTEM,ESTADO,BITACORA}.md`, `docs/technik/SKIZZENBUCH.md`.
+- Base de datos: ninguna (Bauteile sind Schritte der Skizze wie jeder Strich; die Variante steht im vorhandenen Stand der Studie).
+- Deploy de funciones: ninguno.
+- Cómo verificarlo: Einheitentests (acht neue, mit nachgebildeter Hand: 400 zufällige Häuser je Art zu zeichnen, alle bis auf vier von 4000 richtig gelesen); neun neue Browser-Tests mit three.js, ein neuer in `office-machbarkeit`; ein Test der Leiste bewusst geändert (ein Werkzeug mehr).
+- Pendiente / limitaciones: Am echten iPad mit dem Pencil noch nicht probiert. Umrisse sind Rechtecke und Winkel daraus; schräge Seiten kommen später. Als Nächstes Typen mit Schichten und Produkten (unsere Aufbauvorgaben; den Bauteilkatalog erstellt die Bauphysik), dann Wand, Decke, Fenster und Tür, dann dasselbe per Text und Stimme.
+- Nachtrag: PR #437 (Leiste des Skizzenbuchs) wurde am 23.12.2026 um 20:05 zusammengeführt, PR #438 (Skizzenbuch nicht mehr in den Karten) um 20:14.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-23 · Planner: Das Skizzenbuch ist kein Werkzeug der Karten · Claude
 - Qué cambió y por qué: Edgar Martínez, 23.12.2026, 19:54: «esto es un Skizzenbuch así que a mi parecer no debe de entrar como un Tool para los Aufgaben del Planner porque esto no sustituye los planos que hacemos … lo saquemos de ahí».
   - Keine Karte nennt das Skizzenbuch mehr unter «Womit», und «Skizzieren» steht nicht mehr bei den Anhängen. Prüfpunkte, die es als Ort nannten, sind wieder einfach Arbeit der Person.

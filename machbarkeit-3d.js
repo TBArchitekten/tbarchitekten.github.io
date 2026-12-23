@@ -57,7 +57,7 @@ async function einrichten(el,o){
 
   // ---------- Der Ort: Platte, Karte darauf, Nachbarn ----------
   function karteMalen(d){
-    const r=zustand.radius,px=Math.min(R.capabilities.maxTextureSize,matchMedia('(max-width:900px)').matches?2048:4096),c=document.createElement('canvas');c.width=c.height=px;const g=c.getContext('2d'),k=px/(2*r),X=x=>(x-d.mitte[0]+r)*k,Y=y=>(r-(y-d.mitte[1]))*k,weg=p=>{g.beginPath();p.forEach((q,i)=>i?g.lineTo(X(q[0]),Y(q[1])):g.moveTo(X(q[0]),Y(q[1])));g.closePath()};
+    const r=zustand.radius,px=Math.min(R.capabilities.maxTextureSize,d.fein||(matchMedia('(max-width:900px)').matches?2048:4096)),c=document.createElement('canvas');c.width=c.height=px;const g=c.getContext('2d'),k=px/(2*r),X=x=>(x-d.mitte[0]+r)*k,Y=y=>(r-(y-d.mitte[1]))*k,weg=p=>{g.beginPath();p.forEach((q,i)=>i?g.lineTo(X(q[0]),Y(q[1])):g.moveTo(X(q[0]),Y(q[1])));g.closePath()};
     const lege=(q,dicht=1)=>{g.save();g.globalAlpha=dicht;if(q.kasten)g.drawImage(q.bild,X(q.kasten[0]),Y(q.kasten[1]+q.kasten[2]),q.kasten[2]*k,q.kasten[2]*k);else{g.translate(X(q.x),Y(q.y));g.rotate(-(q.dreh||0)*RAD);g.drawImage(q.bild,0,0,q.bild.width*q.m*k,q.bild.height*q.m*k)}g.restore()};
     g.fillStyle='#eceded';g.fillRect(0,0,px,px);if(d.luft)lege(d.luft)
     else{
@@ -138,9 +138,11 @@ async function einrichten(el,o){
   leinwand.addEventListener('webglcontextlost',e=>{e.preventDefault();o.verloren?.()});
 
   const api={
-    /* d: {mitte,radius,boden(x,y),flaechen,flurstuecke,gebaeude,umrisse,ohne,karte,luft,breite,nord} */
+    /* d: {mitte,radius,boden(x,y),flaechen,flurstuecke,gebaeude,umrisse,ohne,karte,luft,breite,nord,fein} */
     ort(d){zustand.daten=d;zustand.radius=d.radius||100;zustand.breite=d.breite||48;zustand.nord=d.nord||0;const neu=!zustand.da;ort(d);if(neu){zustand.da=true;blick.ziel.set(d.mitte[0],d.mitte[1],2);blick.weit=zustand.radius*2.1}male()},
     vorhaben,
+    // Nur die Karte auf dem Gelände neu malen: Das Skizzenbuch legt darauf, was gezeichnet ist.
+    karte(d){zustand.daten=d;if(!bodenNetz)return;const m=bodenNetz.material;m.map?.dispose();m.map=karteMalen(d);m.needsUpdate=true;male()},
     zeigeAuf(p,weit){blick.ziel.set(p[0],p[1],hoch(zustand.boden(p[0],p[1]))+3);if(weit)blick.weit=weit;male()},
     blick(n){const l={sued:[180,28],suedwest:[215,32],oben:[180,89],strasse:[blick.dreh,9],nord:[0,30],ost:[90,28],west:[270,28]}[n];if(l){blick.dreh=l[0];blick.steil=l[1]}male()},
     sonne(tag,stunde){zustand.tag=tag;zustand.stunde=stunde;const s=stelleSonne();male();return s},
