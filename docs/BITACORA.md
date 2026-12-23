@@ -29,7 +29,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo verificarlo: ein neuer Einheitentest (die Spur ist nach dem Laden dieselbe, in jeder Reihenfolge der Felder), einer erweitert; ein neuer Browser-Test (kein Netz beim Öffnen), zwei erweitert. Ohne die Änderung nimmt der Grundriss 34 % der Breite ein und der Test schlägt an.
 - Pendiente / limitaciones: Studien, die vor heute gerechnet wurden, zeigen einmal «mit einer früheren Fassung gerechnet», auch wenn eine neue Suche dasselbe ergibt.
 - Nachtrag: PR #443 (Karten der LPH 1 und 2, 5, 6 und 7) wurde am 23.12.2026 um 22:34 zusammengeführt; die Seiten sind mit main verglichen.
-- PR: (siehe Merge)
+- PR: #444
 
 ---
 
