@@ -50,6 +50,8 @@ Nach der Besprechung, auf der Baustelle oder gleich nach einem Anruf, auch am Te
 3. **«Festhalten»** schreibt in einem Zug: Entscheidungs-, Klärungs- und Fragenliste, Aufgaben im Planner, den Vorgang im Terminplan. Das Protokoll liegt als PDF im Desktop unter «05 Termine und Protokolle».
 4. Die **Nachricht** ist fertig: was entschieden ist, was wir von ihnen brauchen, was wir übernehmen. Verschickt wird sie im eigenen Programm; am Telefon geht das Protokoll mit «Mit Protokoll teilen» gleich mit.
 
+**Beim Projektauftakt** schreibt sich der Projektstartvermerk mit: Runde, Tagesordnung, nächste Schritte und offene Punkte kommen von selbst hinein. Was zu Grundlagen, Leistungsumfang, Fachplanern und Rollen gesagt wurde, steht unter «Für den Projektstartvermerk» zum Anhaken. Steht dort schon etwas anderes, bleibt es, bis jemand das Neue anhakt.
+
 Festhalten kann das ganze Team. **Ist etwas entschieden, hält es die Projektleitung fest;** alle anderen legen es ihr vor. Was festgehalten ist, bleibt; war es falsch, nimmt es die Projektleitung heraus.
 
 **Kein Gespräch wird aufgenommen.** Diktiert wird danach, was Sie selbst erzählen. Zum Verteilen geht die Mitschrift an die KI, beim Festhalten verschwindet sie; es bleibt das Protokoll. Ohne KI lässt sich jedes Ergebnis von Hand eintragen.

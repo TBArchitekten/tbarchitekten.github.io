@@ -33,7 +33,7 @@ const Z=window.TBA_PROJEKTDOKUMENTE_ZAHLEN,R=window.TBA_KOSTEN_RECHNEN,P=window.
 const V=window.TBA_PD_VORLAGEN||{};
 // Texte des Projektstarts (projektdokumente-texte.js, 29.11.2026): Projektstartvermerk und Kick-off Fachplanung, gespeichert
 // als Zeilen wie die Listen (je Zeile daten.block). ARTEN sind alle Dokumente, die Zeilen haben.
-const T=window.TBA_PD_TEXTE||null;
+const T=window.TBA_PD_TEXTE||null,SV=window.TBA_STARTVERMERK||{};
 const TEXTE=T?T.ARTEN:[];
 const ARTEN=[...K.ARTEN,...TEXTE];
 const istText=art=>TEXTE.includes(art);
@@ -2120,7 +2120,7 @@ function papier(art){
 function textAnlegenPanel(art){
   const doc=T.DOKUMENTE[art];
   const schon=['Projekt und Nummer','Projektleitung',K.terminVon(doc.meilenstein)?'Termin '+doc.meilenstein+' aus dem Terminplan':'',
-    zeilen.fachplanerbedarf.length?'Fachplaner aus dem Fachplanerbedarf':''].filter(Boolean);
+    zeilen.fachplanerbedarf.length?'Fachplaner aus dem Fachplanerbedarf':'',art===SV.ART?'Antworten vom Projektbeginn':''].filter(Boolean);
   return '<section class="card pd-anlegen"><h2>'+esc(doc.kurz)+' anlegen</h2><p>Mit allen Abschnitten der Bürovorlage: '+esc(doc.karte)+'. Schon eingesetzt: '+esc(schon.join(', '))+
     '. Danach gehört das Dokument dem Projekt: eintragen, ergänzen, nicht Zutreffendes löschen.</p><div class="pd-karte-aktionen"><button type="button" class="btn btn-primary" data-act="tx-anlegen">Anlegen</button>'+
     '<a class="btn" href="./muster/lph3/'+MUSTER_DATEI[art]+'" download>Bürovorlage als Word</a></div></section>';
@@ -2143,6 +2143,7 @@ function textSeite(art){
   }else{
     const links=['fachplanerbedarf','schnittstellen','fragenliste','eingang'].map(a=>'<li><a href="'+esc(url({projekt:projekt.id,liste:a}))+'" data-nav>'+esc(K.DOKUMENTE[a].kurz)+'</a>'+
       (zeilen[a].length?' · '+esc(K.zusammenfassung(a,K.zaehle(a,zeilen[a]))):' · noch nicht angelegt')+'</li>').join('');
+    if(romy.bereit)html+='<section class="card"><h2>Aus den Unterlagen</h2><p class="meta">Vertrag, Vorentwurf, Kostenschätzung, Gutachten: Die KI sucht, was davon in den Vermerk gehört, und nennt die Stelle.</p><button type="button" class="btn" data-act="tx-unterlagen">Vorschläge holen</button></section>';
     html+='<section class="card"><h2>Listen der Koordination</h2><ul class="pd-verknuepft">'+links+'</ul></section>';
   }
   html+='<section class="card"><h2>So arbeiten</h2><p class="meta">Klick in ein Feld trägt ein; Enter oder Tab springt weiter, Esc bricht ab. Grau sind die Hinweise der Bürovorlage; '+
@@ -2192,8 +2193,40 @@ async function textAnlegen(art){
   const {data:da,error:e1}=await sb.from('office_projektdokument_zeilen').select('id').eq('dokument_id',dok.id).limit(1);
   if(e1)throw e1;
   if(da&&da.length){await ladeZeilen();meldung(T.DOKUMENTE[art].kurz+' gibt es schon; nichts wurde doppelt angelegt.','warn');render();return}
-  await zeilenEinfuegen(art,T.vorlage(art,textKontext()).map(d=>({dokument_id:dok.id,daten:d})));
+  // Der Vermerk beginnt mit dem, was der Projektbeginn schon beantwortet hat (Kostenvorgabe, Baurecht, Fachplaner …).
+  const an=art===SV.ART?Object.fromEntries(((await sb.from('office_projekt_angaben').select('schluessel,wert,stand').eq('project_id',projekt.id)).data||[]).map(x=>[x.schluessel,x])):{};
+  const reihen=art===SV.ART?SV.auftrag({eintraege:SV.ausAngaben(an),ctx:textKontext()}).anlegen:T.vorlage(art,textKontext());
+  await zeilenEinfuegen(art,reihen.map(d=>({dokument_id:dok.id,daten:d})));
   meldung(T.DOKUMENTE[art].kurz+' angelegt, mit den Daten des Projekts.');render();
+}
+/* Aus den Unterlagen füllen (23.12.2026): Die KI sucht in den gelesenen Dateien des Projekts, was zum Vermerk gehört, und nennt die Stelle.
+   Eingetragen wird, was angehakt ist; was jemand schon eingetragen hat, bleibt, außer es ist angehakt. */
+async function ausUnterlagen(knopf){
+  await alleSpeichern();const art=SV.ART,vorher=knopf.textContent;knopf.disabled=true;knopf.textContent='Wird gelesen …';let r;
+  try{
+    const {data,error}=await sb.functions.invoke('office-besprechung-ai',{body:{action:'unterlagen',project_id:projekt.id}});
+    if(error||!data?.result){let code='';try{code=(await error?.context?.json?.())?.error||''}catch{}throw new Error(ROMY_FEHLER[code]||'Die KI ist gerade nicht erreichbar.')}
+    r=data.result;
+  }finally{const k=root.querySelector('[data-act="tx-unterlagen"]')||knopf;k.disabled=false;k.textContent=vorher}
+  if(ui.art!==art)return;
+  const eintraege=(r.vermerk||[]).map(e=>({...e,fundstelle:'«'+e.datei+'»'+(e.seite?', S. '+e.seite:'')})),l=SV.vorschau({zeilen:zeilen[art],eintraege});
+  if(!l.length){meldung(!r.dateien?'In diesem Projekt ist noch keine Unterlage gelesen, in der etwas für den Vermerk steht.':eintraege.length?'Was in den Unterlagen steht, ist schon eingetragen.':'In den Unterlagen steht nichts Eindeutiges für den Vermerk.');return}
+  let gruppe='';
+  dialog.innerHTML='<form method="dialog" class="pd-dlg pd-dlg-breit"><div class="pd-detail-kopf"><h2>Aus den Unterlagen</h2><button type="button" class="pd-x" data-dlg="zu" aria-label="Schließen">×</button></div>'+
+    '<p class="meta">Eingetragen wird, was angehakt ist, mit der Fundstelle.</p><div class="pd-dlg-liste tx-funde">'+l.map((x,i)=>{const g=x.gruppe!==gruppe?'<h3>'+esc(x.gruppe)+'</h3>':'';gruppe=x.gruppe;
+      return g+'<label><input type="checkbox" name="f" value="'+i+'"'+(x.an?' checked':'')+'> <span>'+esc(x.text)+'<small>'+esc([x.fundstelle,x.dort&&'Dort steht: '+K.kurz(x.dort,160)].filter(Boolean).join(' · '))+'</small></span></label>'}).join('')+
+    '</div><div class="pd-dlg-aktionen"><button type="button" class="btn" data-dlg="zu">Abbrechen</button><button type="submit" class="btn btn-primary">Eintragen</button></div></form>';
+  for(const k of dialog.querySelectorAll('[data-dlg="zu"]'))k.onclick=()=>dialog.close();
+  dialog.querySelector('form').onsubmit=ev=>{
+    ev.preventDefault();const an=new Set([...dialog.querySelectorAll('[name="f"]:checked')].map(x=>+x.value));dialog.close();
+    void sicher(async()=>{
+      const a=SV.auftrag({zeilen:zeilen[art],eintraege,...SV.auswahl(l.map((x,i)=>({...x,an:an.has(i)})))});if(!a){render();return}
+      for(const x of a.zeilen){const z=zeilen[art].find(q=>q.id===x.zeile);if(z)for(const [k,v] of Object.entries(x.daten))setze(art,z,k,v)}
+      for(const d of a.neu)await neueZeile(art,d);
+      await alleSpeichern();meldung(mehrzahl(a.zahl,'Angabe','Angaben')+' aus den Unterlagen eingetragen.');render();
+    });
+  };
+  dialog.showModal();
 }
 async function blockErgaenzen(art,id){
   const dok=await sichereDokument(art);
@@ -2262,6 +2295,7 @@ function textAktion(act,el){
   else if(act==='tx-drucken')void sicher(async()=>{await alleSpeichern();renderText();window.print()});
   else if(act==='tx-eingang'){el.disabled=true;void sicher(()=>inEingang())}
   else if(act==='tx-eingang-holen')ausEingangEinsetzen();
+  else if(act==='tx-unterlagen')void sicher(()=>ausUnterlagen(el));
   else if(act==='tx-fragen'){el.disabled=true;void sicher(()=>inFragenliste())}
 }
 
