@@ -65,17 +65,41 @@ function ueberlagert(altBild,neuBild,lang=2600){
 
 // ---------- Desktop des Projekts ----------
 const sicher=n=>s(n||'datei').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9._-]+/g,'-').replace(/^[-.]+|[-.]+$/g,'').slice(0,120)||'datei',zufall=()=>Date.now()+'-'+Math.random().toString(36).slice(2,8);
+// Ein Name, den es im Ordner schon gibt: der zweite heißt «… (2)», bei einem Entwurf vor dem Zusatz.
+const vergeben=r=>r?.error?.code==='23505'||/duplicate key/i.test(s(r?.error?.message)),gezaehlt=(name,i)=>{const n=s(name).replace(/[/\\:]+/g,' ').slice(0,110);return i<2?n:n.replace(/( \((?:in Vorbereitung|noch nicht eingetragen)\))?$/,m=>' ('+i+')'+m)};
+async function gleichnamiger(sb,projekt,eltern,name){const q=sb.from('minds_work_folders').select('id').eq('project_id',projekt).eq('name',name).limit(1);return (muss(await(eltern?q.eq('parent_id',eltern):q.is('parent_id',null)))||[])[0]?.id||null}
 async function ordner(sb,projekt,pfad){
   let eltern=null;
   for(const name of pfad){
-    let q=sb.from('minds_work_folders').select('id').eq('project_id',projekt).eq('name',name).limit(1);q=eltern?q.eq('parent_id',eltern):q.is('parent_id',null);
-    let id=(muss(await q)||[])[0]?.id;
-    if(!id)id=muss(await sb.from('minds_work_folders').insert({project_id:projekt,parent_id:eltern,name,sort_order:0}).select('id').single()).id;
+    let id=await gleichnamiger(sb,projekt,eltern,name);
+    // Legt ihn gerade jemand anderes an, ist es derselbe.
+    if(!id){const r=await sb.from('minds_work_folders').insert({project_id:projekt,parent_id:eltern,name,sort_order:0}).select('id').single();id=r.error?vergeben(r)?await gleichnamiger(sb,projekt,eltern,name):null:r.data.id;if(!id)throw Error(r.error?.message||'Der Ordner «'+name+'» lässt sich nicht anlegen')}
     eltern=id;
   }
   return eltern;
 }
 async function hatOrdner(sb,projekt,name){return ((muss(await sb.from('minds_work_folders').select('id').eq('project_id',projekt).is('parent_id',null).eq('name',name).limit(1))||[]).length>0)}
+/* Jeder Entwurf hat seinen eigenen Ordner. Hieße er wie ein anderer (zwei Lieferungen an einem Tag), bekommt er eine Nummer; benutzt wird
+   nur wieder, was ein abgebrochener Versuch leer liegen ließ. da: der bisherige, solange es ihn gibt; belegt(id): gehört er einem anderen? */
+async function eigenerOrdner(sb,projekt,{da=null,pfad,name,belegt}){
+  if(da&&muss(await sb.from('minds_work_folders').select('id').eq('id',da).maybeSingle()))return da;
+  const eltern=await ordner(sb,projekt,pfad);
+  for(let i=1;i<40;i++){
+    const n=gezaehlt(name,i),r=await sb.from('minds_work_folders').insert({project_id:projekt,parent_id:eltern,name:n,sort_order:0}).select('id').single();
+    if(!r.error)return r.data.id;if(!vergeben(r))throw Error(r.error.message);
+    const id=await gleichnamiger(sb,projekt,eltern,n);
+    if(id&&!await belegt(id)&&!muss(await sb.from('minds_work_files').select('id').eq('folder_id',id).limit(1))?.length)return id;
+  }
+  throw Error('Der Ordner «'+name+'» lässt sich nicht anlegen');
+}
+// Der Ordner heißt, was geschehen ist. Ist das Netz weg, geht es nicht weiter: Sonst stünde «in Vorbereitung» an einer Ausgabe, die schon draußen ist.
+async function benennen(sb,id,name,eltern=null){
+  for(let i=1;i<40;i++){
+    const r=await sb.from('minds_work_folders').update({name:gezaehlt(name,i),...(eltern?{parent_id:eltern}:{})}).eq('id',id);
+    if(!r.error)return;if(window.TBA_NETZ?.riss(r))throw Error(r.error.message);
+    if(!vergeben(r))return console.warn('Ordner',r.error);
+  }
+}
 async function ablegen({sb,ich,projekt,ordnerId,blob,name,meta={}}){
   const typ=blob.type||({pdf:'application/pdf',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})[s(name).split('.').pop().toLowerCase()]||'application/octet-stream',pfad=ich+'/'+projekt+'/'+(ordnerId||'root')+'/'+zufall()+'-'+sicher(name);
   muss(await sb.storage.from(BUCKET).upload(pfad,blob,{contentType:typ,upsert:false}));
@@ -84,9 +108,14 @@ async function ablegen({sb,ich,projekt,ordnerId,blob,name,meta={}}){
   return {id:r.data.id,pfad};
 }
 // Was das Office selbst erzeugt (Planliste, Protokoll), gibt es je Ausgabe und Gespräch einmal: Was ein abgebrochener Versuch liegen ließ, kommt weg.
+const mitMerkmal=(sb,projekt,meta)=>{let q=sb.from('minds_work_files').select('id,name,storage_path').eq('project_id',projekt);for(const [k,v] of Object.entries(meta))q=q.eq('metadata->>'+k,String(v));return q.limit(80)};
+// Nach einem Abriss kann eine Datei zweimal da sein. Es bleibt die, die der Entwurf kennt; eine andere gleichen Namens aus demselben Entwurf kommt weg.
+async function reste(sb,projekt,meta,dateien){
+  const kennt=new Set(dateien.map(d=>d.datei_id).filter(Boolean)),namen=new Set(dateien.map(d=>d.name));
+  for(const f of (await mitMerkmal(sb,projekt,meta)).data||[])if(!kennt.has(f.id)&&namen.has(f.name))await entfernen(sb,{datei_id:f.id,pfad:f.storage_path}).catch(()=>{});
+}
 async function erzeugtes(x){
-  let q=x.sb.from('minds_work_files').select('id,storage_path').eq('project_id',x.projekt);for(const [k,v] of Object.entries(x.meta))q=q.eq('metadata->>'+k,String(v));
-  const alt=(await q.limit(20)).data||[],d=await ablegen(x);for(const f of alt)void entfernen(x.sb,{datei_id:f.id,pfad:f.storage_path}).catch(()=>{});return d;
+  const alt=(await mitMerkmal(x.sb,x.projekt,x.meta)).data||[],d=await ablegen(x);for(const f of alt)void entfernen(x.sb,{datei_id:f.id,pfad:f.storage_path}).catch(()=>{});return d;
 }
 // Ein Vorschaubild ist eine Hilfe: Fehlt es, ist der Plan trotzdem da.
 async function vorschauAblegen({sb,ich,projekt,gross,klein,name}){
@@ -109,5 +138,5 @@ async function paket(dateien){
   return new Blob([X.zip(l)],{type:'application/zip'});
 }
 function herunter(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
-window.TBA_AUSTAUSCH_DATEIEN={oeffne,lies,blaetter,text,inGrau,leinwand,vorschau,vergleiche,ueberlagert,ordner,hatOrdner,ablegen,erzeugtes,vorschauAblegen,entfernen,laden,adressen,paket,herunter,sicher,kleiner};
+window.TBA_AUSTAUSCH_DATEIEN={oeffne,lies,blaetter,text,inGrau,leinwand,vorschau,vergleiche,ueberlagert,ordner,hatOrdner,eigenerOrdner,benennen,ablegen,erzeugtes,reste,vorschauAblegen,entfernen,laden,adressen,paket,herunter,sicher,kleiner};
 })();

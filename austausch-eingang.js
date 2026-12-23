@@ -123,7 +123,14 @@ async function speichern(){
 }
 
 // ---------- Dateien ----------
-async function ordner(){if(e.optionen.ordner)return e.optionen.ordner;const oben=await D.hatOrdner(sb,PROJEKT,'06 Fachplanung')?['06 Fachplanung']:['Eingang'];e.optionen.ordner=await D.ordner(sb,PROJEKT,[...oben,e.datum+' Eingang (noch nicht eingetragen)']);dirty=true;return e.optionen.ordner}
+const ordnerName=z=>z.datum+' Eingang (noch nicht eingetragen)',ordnerLauf=new Map();
+function ordner(){
+  const z=e;if(!ordnerLauf.has(z.id))ordnerLauf.set(z.id,(async()=>{
+    const pfad=await D.hatOrdner(sb,PROJEKT,'06 Fachplanung')?['06 Fachplanung']:['Eingang'],id=await D.eigenerOrdner(sb,PROJEKT,{da:z.optionen.ordner,pfad,name:ordnerName(z),belegt:async o=>!!muss(await sb.from('office_eingaenge').select('id').eq('project_id',PROJEKT).neq('id',z.id).eq('optionen->>ordner',o).limit(1))?.length});
+    if(z.optionen.ordner!==id){z.optionen.ordner=id;if(e?.id===z.id){e.optionen.ordner=id;dirty=true}}return id;
+  })().catch(x=>{ordnerLauf.delete(z.id);throw x}));
+  return ordnerLauf.get(z.id);
+}
 async function nimm(dateien){
   const l=[...dateien].filter(f=>f.size>0);if(!l.length){if(dateien.length)melde('Das kam leer an. Bitte die E-Mail zuerst auf den Schreibtisch ziehen und von dort hierher.',{schlecht:true});return}
   const alle=await Promise.all(l.map(async f=>({name:f.name,bytes:new Uint8Array(await f.arrayBuffer())})));
@@ -159,8 +166,12 @@ function absender(z,mails,dateien){
   if(m){const t=E.nurOben(m.text).slice(0,20000);if(z.inhalt.mail){if(!s(z.inhalt.mail.text).includes(t))z.inhalt.mail={...z.inhalt.mail,text:[z.inhalt.mail.text,t].filter(Boolean).join('\n\n')}}else{z.inhalt.mail={betreff:s(m.betreff).slice(0,300),datum:s(m.datum)||heute(),zeit:s(m.zeit),text:t};if(m.datum&&m.datum<=heute())z.datum=m.datum}}
   if(!z.optionen.vonHand){if(w.von.name||w.von.email||!z.von.email)z.von={...z.von,...Object.fromEntries(Object.entries(w.von).filter(([,v])=>v)),...(w.rolle?{rolle:w.rolle}:{})};if(w.disziplin&&(!z.disziplin||w.sicher))z.disziplin=w.disziplin}
 }
-// Eine Austauschdatei gehört zu dem Plan gleichen Namens, sonst zu den Unterlagen.
-function einordnen(z,x){if(A.artDerDatei(x.name)==='austausch'){const p=z.inhalt.plaene.find(q=>!q.liest&&E.stamm(q.name)===E.stamm(x.name));if(p){p.austausch=[...(p.austausch||[]).filter(d=>A.endung(d.name)!==A.endung(x.name)),x];return}}z.inhalt.unterlagen=[...z.inhalt.unterlagen.filter(u=>u.name!==x.name||u.ordner!==x.ordner),x]}
+// Eine Austauschdatei gehört zu dem Plan gleichen Namens, sonst zu den Unterlagen. Dieselbe noch einmal ersetzt die alte, auch im Desktop.
+function einordnen(z,x){
+  const ersetzt=l=>{for(const d of l)if(d.datei_id!==x.datei_id)void D.entfernen(sb,d).catch(()=>{})};
+  if(A.artDerDatei(x.name)==='austausch'){const p=z.inhalt.plaene.find(q=>!q.liest&&E.stamm(q.name)===E.stamm(x.name));if(p){const l=p.austausch||[],alt=l.filter(d=>A.endung(d.name)===A.endung(x.name));p.austausch=[...l.filter(d=>!alt.includes(d)),x];ersetzt(alt);return}}
+  const alt=z.inhalt.unterlagen.filter(u=>u.name===x.name&&u.ordner===x.ordner);z.inhalt.unterlagen=[...z.inhalt.unterlagen.filter(u=>!alt.includes(u)),x];ersetzt(alt);
+}
 async function liesPdf(z,p,d,f,ord){
   let abgelegt=null,erste=true,seiten=1;const ab=async()=>abgelegt||(abgelegt=await D.ablegen({sb,ich:c.ich,projekt:PROJEKT,ordnerId:ord,blob:f,name:d.name,meta:{eingang:z.id}}));
   seiten=await D.blaetter(f,async b=>{
@@ -229,12 +240,12 @@ async function eintragen(kn){
     // Festgehalten wird, was gerechnet ist: Lage, letzte Fassung und unser Stand stehen danach im Eingang selbst.
     e.antwort={...t,eigen:!!e.antwort.eigen};e.inhalt={...e.inhalt,alles:x.alles,plaene:x.plaene.map(({klein,liest,ecke,...q})=>({...q,vorher:q.vorher?{index:q.vorher.index,eingegangen:q.vorher.eingegangen,datei_id:q.vorher.datei_id,seite:q.vorher.seite}:null,grund:(({stand,titel,auf,gueltig,neu})=>stand?{stand,titel,auf,gueltig,neu}:null)(E.grundlageVon(q,x.unsere))}))};
     muss(await sb.from('office_eingaenge').update(zuSpeichern()).eq('id',e.id).select('id'));dirty=false;
-    if(e.optionen.ordner){const oben=x.fach?await D.ordner(sb,PROJEKT,[...(await D.hatOrdner(sb,PROJEKT,'06 Fachplanung')?['06 Fachplanung']:['Eingang']),E.NAME[e.disziplin]]):await D.hatOrdner(sb,PROJEKT,'09 Schriftverkehr')?await D.ordner(sb,PROJEKT,['09 Schriftverkehr']):null;await sb.from('minds_work_folders').update({name:(e.datum+' '+(x.fach?E.STAND[x.stand]||'Eingang':x.titel)).replace(/[/\\:]+/g,' ').slice(0,90),...(oben?{parent_id:oben}:{})}).eq('id',e.optionen.ordner)}
+    if(e.optionen.ordner){const oben=x.fach?await D.ordner(sb,PROJEKT,[...(await D.hatOrdner(sb,PROJEKT,'06 Fachplanung')?['06 Fachplanung']:['Eingang']),E.NAME[e.disziplin]]):await D.hatOrdner(sb,PROJEKT,'09 Schriftverkehr')?await D.ordner(sb,PROJEKT,['09 Schriftverkehr']):null;await D.benennen(sb,e.optionen.ordner,(e.datum+' '+(x.fach?E.STAND[x.stand]||'Eingang':x.titel)).slice(0,90),oben)}
     gerufen=true;muss(await N.akt(()=>sb.rpc('office_eingang_eintragen',{p_eingang:z.id,p}),steht));await fertig();
   }catch(q){
     console.error('Eintragen',q);if(await steht().catch(()=>false))return fertig().catch(()=>melde('Eingetragen. Bitte die Seite neu laden.',{bleibt:true}));
     if(gerufen&&N.riss({error:q}))return melde('Keine Verbindung. Ob der Eingang schon eingetragen ist, zeigt die Seite, sobald sie wieder lädt. Bitte erst neu laden, dann weiter.',{schlecht:true,bleibt:true});
-    melde('Nicht eingetragen: '+(q?.message||q),{schlecht:true,bleibt:true});await c.laden().catch(()=>{});zeige();const k=$('[data-e-eintragen]');if(k){k.disabled=false;k.textContent='Eintragen'}}
+    if(e.optionen.ordner)await D.benennen(sb,e.optionen.ordner,ordnerName(z)).catch(()=>{});melde('Nicht eingetragen: '+(q?.message||q),{schlecht:true,bleibt:true});await c.laden().catch(()=>{});zeige();const k=$('[data-e-eintragen]');if(k){k.disabled=false;k.textContent='Eintragen'}}
 }
 // Ein Protokoll im Anhang, eine Entscheidung in der Nachricht: ausgewertet wird beides wie ein Gespräch (austausch-besprechung.js).
 const auswerten=(datei='')=>{const g=c.gespraechAus(e.id,datei);return knopf(!g?'Auswerten':g.status==='festgehalten'?'Ausgewertet':'Weiter auswerten','data-e-auswerten="'+esc(datei)+'"','btn btn-quiet aw-klein')},HINWEIS='<p class="meta">«Auswerten» bringt in die Listen, was darin entschieden, beantwortet oder vereinbart ist. Vorher sehen Sie es durch.</p>';

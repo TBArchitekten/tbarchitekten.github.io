@@ -54,6 +54,13 @@ Festhalten kann das ganze Team. **Ist etwas entschieden, hält es die Projektlei
 
 **Kein Gespräch wird aufgenommen.** Diktiert wird danach, was Sie selbst erzählen. Zum Verteilen geht die Mitschrift an die KI, beim Festhalten verschwindet sie; es bleibt das Protokoll. Ohne KI lässt sich jedes Ergebnis von Hand eintragen.
 
+## Wenn die Verbindung abreißt
+
+Auf der Baustelle oder im Zug: Reißt das Netz kurz ab, schickt das Office von selbst noch einmal, was verloren ging, und nichts entsteht doppelt. Dauert es länger, sagt es, was fehlt:
+
+- Eine Datei, die nicht ankam, steht unter **«Nicht aufgenommen»**, mit dem Grund und «Noch einmal». Sie bleibt dort stehen, bis sie da ist oder Sie auf sie verzichten.
+- Ausgeben, Eintragen und Festhalten geschehen **ganz oder gar nicht**, und nur einmal. Weiß das Office ohne Netz nicht, ob es geschehen ist, behauptet es nichts: Die Seite neu laden, dann steht es da.
+
 ## Eine Ausgabe vorbereiten
 
 1. **«Als Nächstes»** zeigt die Ausgaben aus dem Terminplan, die nächste oben. «Vorbereiten» öffnet sie; die Empfänger stehen schon da. «Etwas anderes ausgeben» ist für alles, was nicht im Terminplan steht.

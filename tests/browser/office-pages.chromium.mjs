@@ -493,7 +493,7 @@ test('Pages im Büro: Kostenstand aus der Kostenberechnung (jetzt festhalten ode
   await page.click('[data-aktion="stand-ausgabe"]');
   await page.waitForFunction(()=>window.__schreiben.some(w=>w.tabelle==='office_projektdokument_zeilen'));
   const ws=await page.evaluate(()=>window.__schreiben);
-  assert.deepEqual(ws.find(x=>x.tabelle==='office_projektdokumente').werte,{project_id:PID,art:'ausgaben',owner_id:'u-office',meta:{}});
+  const {id:kennung,...liste}=ws.find(x=>x.tabelle==='office_projektdokumente').werte;assert.match(kennung,/^[0-9a-f-]{36}$/,'die Kennung vergibt die Seite (shared/netz.js)');assert.deepEqual(liste,{project_id:PID,art:'ausgaben',owner_id:'u-office',meta:{}});
   assert.deepEqual(ws.find(x=>x.tabelle==='office_projektdokument_zeilen').werte.daten,{datum:'2026-10-27',anlass:'Pages: Vorentwurf · Abgabe',meilenstein:'',
     empfaenger:'Bauherrschaft und Fachplanung (Pages)',formate:'PDF',inhalt:'Grundriss EG · Ansicht Süd · Grundriss OG',versandweg:'Pages',nachweis:'Pages · Vorentwurf · Abgabe'});
   await page.waitForSelector('#meldung.an');

@@ -47,7 +47,7 @@ async function schonDa(echt,url,init){
   const ids=zeilen(init).map(z=>z.id),u=new URL(url,root.location?.href||'http://localhost'),wahl=u.searchParams.get('select'),da=[];
   for(let i=0;i<ids.length;i+=80){const q=new URL(u.origin+u.pathname);q.searchParams.set('id','in.('+ids.slice(i,i+80).join(',')+')');q.searchParams.set('select',wahl?wahl+(/(^|,)(id|\*)(,|$)/.test(wahl)?'':',id'):'id');const r=await echt(q.toString(),lies(init));if(!r.ok)return null;da.push(...await r.json())}
   if(da.length!==ids.length)return null;if(!/return=representation/.test(kopf(init,'Prefer')))return antwort(null,201);
-  const je=new Map(da.map(z=>[z.id,z])),l=ids.map(id=>je.get(id));return antwort(/pgrst\.object/.test(kopf(init,'Accept'))?l[0]:l,201);
+  const je=new Map(da.map(z=>[z.id,z])),l=ids.every(id=>je.has(id))?ids.map(id=>je.get(id)):da;return antwort(/pgrst\.object/.test(kopf(init,'Accept'))?l[0]:l,201);
 }
 /* Eine Änderung mit Fassungsprüfung: true, wenn die Zeile noch die alte ist (also noch einmal); eine Antwort, wenn schon steht, was
    geschrieben werden sollte (sie war angekommen); sonst null: Jemand anderes war schneller, oder es lässt sich nicht sagen. */

@@ -239,9 +239,13 @@ const alles=()=>{void speichern();void ein.speichern();void be.speichern()};
 addEventListener('pagehide',alles);document.addEventListener('visibilitychange',()=>{if(document.hidden)alles();else void be.frisch()});
 
 // ---------- Dateien ----------
-async function ordnerDerAusgabe(){
-  if(a.optionen.ordner)return a.optionen.ordner;const oben=await D.hatOrdner(sb,PROJEKT,'03 Pläne')?['03 Pläne','Ausgaben']:['Ausgaben'],name=(a.nachtrag_zu?'Nachlieferung ':'')+s(a.titel).replace(/[/\\:]+/g,' ').slice(0,80)+' (in Vorbereitung)';
-  a.optionen.ordner=await D.ordner(sb,PROJEKT,[...oben,name]);dirty=true;return a.optionen.ordner;
+const ordnerName=(z,tag='')=>(tag?tag+' ':'')+s(z.titel).slice(0,80).trim()+(tag?'':' (in Vorbereitung)'),ordnerLauf=new Map();
+function ordnerDerAusgabe(){
+  const z=a;if(!ordnerLauf.has(z.id))ordnerLauf.set(z.id,(async()=>{
+    const pfad=await D.hatOrdner(sb,PROJEKT,'03 Pläne')?['03 Pläne','Ausgaben']:['Ausgaben'],id=await D.eigenerOrdner(sb,PROJEKT,{da:z.optionen.ordner,pfad,name:ordnerName(z),belegt:async o=>!!muss(await sb.from('office_ausgaben').select('id').eq('project_id',PROJEKT).neq('id',z.id).eq('optionen->>ordner',o).limit(1))?.length});
+    if(z.optionen.ordner!==id){z.optionen.ordner=id;if(a?.id===z.id){a.optionen.ordner=id;dirty=true}}return id;
+  })().catch(x=>{ordnerLauf.delete(z.id);throw x}));
+  return ordnerLauf.get(z.id);
 }
 const warte=[];let laufende=0;
 const nacheinander=fn=>new Promise((ok,nein)=>{warte.push(async()=>{try{ok(await fn())}catch(e){nein(e)}});weiter()});
@@ -254,10 +258,11 @@ async function nimm(dateien){
   for(const f of rest){arbeit++;zeige();try{const d=await D.ablegen({sb,ich,projekt:PROJEKT,ordnerId:ord,blob:f,name:f.name,meta:{ausgabe:jetzt.id}}),x={id:neueId(),name:f.name,datei_id:d.id,pfad:d.pfad,groesse:f.size};einordnen(jetzt,x)}catch(e){console.error(f.name,e);if(a===jetzt)fehlt(f,e)}finally{arbeit--;if(a===jetzt)geaendert()}}
   if(a===jetzt)void vergleicheAlle();
 }
-// Eine Austauschdatei gehört zu ihrem Plan (gleiche Nummer), sonst zu den Unterlagen.
+// Eine Austauschdatei gehört zu ihrem Plan (gleiche Nummer), sonst zu den Unterlagen. Dieselbe noch einmal ersetzt die alte, auch im Desktop.
 function einordnen(z,x){
-  if(A.artDerDatei(x.name)==='austausch'){const g=PN.lesen(x.name,{kennungen:kennungen()}),p=z.inhalt.plaene.find(p=>!p.liest&&(window.TBA_PLANKOPF.gleicheNummer(p.kopf?.nummer,g.nummer)||s(p.name).replace(/\.[^.]+$/,'')===x.name.replace(/\.[^.]+$/,'')));if(p){p.austausch=[...(p.austausch||[]).filter(d=>A.endung(d.name)!==A.endung(x.name)),x];return}}
-  z.inhalt.unterlagen=[...z.inhalt.unterlagen.filter(u=>u.name!==x.name),x];
+  const ersetzt=l=>{for(const d of l)if(d.datei_id!==x.datei_id&&!d.fremd)void D.entfernen(sb,d).catch(()=>{})};
+  if(A.artDerDatei(x.name)==='austausch'){const g=PN.lesen(x.name,{kennungen:kennungen()}),p=z.inhalt.plaene.find(p=>!p.liest&&(window.TBA_PLANKOPF.gleicheNummer(p.kopf?.nummer,g.nummer)||s(p.name).replace(/\.[^.]+$/,'')===x.name.replace(/\.[^.]+$/,'')));if(p){const l=p.austausch||[],alt=l.filter(d=>A.endung(d.name)===A.endung(x.name));p.austausch=[...l.filter(d=>!alt.includes(d)),x];ersetzt(alt);return}}
+  const alt=z.inhalt.unterlagen.filter(u=>u.name===x.name);z.inhalt.unterlagen=[...z.inhalt.unterlagen.filter(u=>!alt.includes(u)),x];ersetzt(alt);
 }
 async function liesPdf(z,p,f,ord){
   const r=await D.lies(f,{kennungen:kennungen()});
@@ -328,13 +333,13 @@ async function ausgeben(){
   const ja=await frage('Ausgeben an '+namen+'?','<p>'+esc([x.plaene.length&&wahr(x.plaene.length,'Plan','Pläne')+' mit Planliste',x.unterlagen.length&&wahr(x.unterlagen.length,'Unterlage','Unterlagen')].filter(Boolean).join(' und '))+', Datum '+tag(datum)+'.'+(x.pages.bauherr||x.pages.fachplanung?' In Pages sieht das '+[x.pages.bauherr&&'die Bauherrschaft',x.pages.fachplanung&&'die Fachplanung'].filter(Boolean).join(' und ')+' sofort.':'')+'</p>'+(nichtDabei.length?'<p class="aw-warn">'+esc(A.aufzaehlen(nichtDabei.map(q=>'«'+q.datei.name+'»'),3))+(nichtDabei.length===1?' ist':' sind')+' nicht dabei.</p>':'')+(x.hinweise.length?'<p class="aw-warn">'+wahr(x.hinweise.length,'Hinweis ist','Hinweise sind')+' noch offen.</p>':'')+'<p class="meta">Die Nachricht schicken Sie danach selbst. Was ausgegeben ist, lässt sich nicht mehr ändern.</p>','Ausgeben');if(!ja)return wieder();
   const kn=$('[data-ausgeben]');if(kn){kn.disabled=true;kn.textContent='Wird ausgegeben …'}
   // Scheitert ein Schritt, ist der Entwurf wieder, wie er war.
-  const z=a,vorher={nachricht:a.nachricht,datum:a.datum};let pl=null,gerufen=false;
+  const z=a,vorher={nachricht:a.nachricht,datum:a.datum};let pl=null,ord=null,gerufen=false;
   // Ob sie draußen ist, sagt die Datenbank, nicht die Verbindung.
   const draussen=async()=>(await sb.from('office_ausgaben').select('status').eq('id',z.id).maybeSingle()).data?.status==='ausgegeben',fertig=async()=>{await laden();await oeffne(z.id);melde('Ausgegeben. Jetzt die Nachricht schicken.',{bleibt:true})};
   try{
-    const t=text(x);a.nachricht={...t,eigen:!!a.nachricht.eigen};a.datum=datum;const ord=await ordnerDerAusgabe();pl=await planlisteAblegen(x,datum,ord);
+    const t=text(x);a.nachricht={...t,eigen:!!a.nachricht.eigen};a.datum=datum;ord=await ordnerDerAusgabe();pl=await planlisteAblegen(x,datum,ord);
     // Der Ordner trägt ab jetzt den Tag der Ausgabe.
-    await sb.from('minds_work_folders').update({name:datum+' '+s(a.titel).replace(/[/\\:]+/g,' ').slice(0,80)}).eq('id',ord);
+    await D.benennen(sb,ord,ordnerName(z,datum));
     x=stand();const w=x.w,punkte=w.karte?A.belege(w.karte,{...x,text:t.text,kreis:x.leute,zeilen:listen.planliste||[]}):[],versand=x.pages.bauherr||x.pages.fachplanung?'Pages, E-Mail':'E-Mail';
     const p=A.register({...x,ausgabeNr:0,versandweg:versand,phaseText:PHASE[w.phase]||'',pages:x.pages,termin:w.vorgang&&w.vorgang.status!=='Abgeschlossen'&&w.plan?{plan:w.plan.id,vorgang:w.vorgang.id}:null,punkte},{nummerVon,zeilen:listen.planliste||[]});
     // Festgehalten wird, was gerechnet ist: Nummer, Titel, Index und Vermerk stehen danach in der Ausgabe selbst. Es geht erst mit dem Aufruf
@@ -344,7 +349,7 @@ async function ausgeben(){
   }catch(e){
     console.error('Ausgeben',e);if(await draussen().catch(()=>false))return fertig().catch(()=>fehler('Ausgegeben. Bitte die Seite neu laden.'));
     if(gerufen&&N.riss({error:e}))return melde('Keine Verbindung. Ob die Ausgabe schon eingetragen ist, zeigt die Seite, sobald sie wieder lädt. Bitte erst neu laden, dann weiter.',{schlecht:true,bleibt:true});
-    if(pl)await D.entfernen(sb,pl).catch(()=>{});Object.assign(z,vorher);dirty=true;await speichern();await laden().catch(()=>{});zeige();melde('Nicht ausgegeben: '+(e?.message||e),{schlecht:true,bleibt:true});wieder()}
+    if(pl)await D.entfernen(sb,pl).catch(()=>{});if(ord)await D.benennen(sb,ord,ordnerName(z)).catch(()=>{});Object.assign(z,vorher);dirty=true;await speichern();await laden().catch(()=>{});zeige();melde('Nicht ausgegeben: '+(e?.message||e),{schlecht:true,bleibt:true});wieder()}
 }
 // Wird die vorgelegte Ausgabe geändert oder verworfen, steht sie nicht länger unter «Braucht Sie».
 async function frageZu(id){const r=await sb.from('office_projekt_fragen').update({status:'erledigt',antwort_quelle:'system'}).eq('project_id',PROJEKT).eq('schluessel','ausgabe:'+id).eq('status','offen').select('id');if(r.error)console.warn('Frage',r.error)}
