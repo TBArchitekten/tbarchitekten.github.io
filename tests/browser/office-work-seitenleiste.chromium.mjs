@@ -106,7 +106,7 @@ test('Planner: Titel, Filter und Knöpfe in einer Leiste',async()=>{
     const zeilen=await page.evaluate(()=>{
       const leiste=document.querySelector('.work-planner-toolbar');
       const mitte=e=>{const r=e.getBoundingClientRect();return Math.round(r.top+r.height/2)};
-      return [leiste.querySelector('strong'),leiste.querySelector('.work-planner-filter'),leiste.querySelector('[data-work-add-bucket]')].map(mitte);
+      return [leiste.querySelector('.ww-wahl'),leiste.querySelector('.work-planner-filter'),leiste.querySelector('[data-work-add-bucket]')].map(mitte);
     });
     assert.ok(Math.max(...zeilen)-Math.min(...zeilen)<=8,'eine Zeile: '+zeilen.join(', '));
     assert.deepEqual(errors,[]);
