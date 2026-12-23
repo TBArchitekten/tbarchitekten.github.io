@@ -193,7 +193,7 @@ function neu(ort,{melde=()=>{},bilder=null,grundzoom=5}={}){
     const finger=[...zeiger.values()].filter(q=>q.art==='touch');if(zug&&!zug.finger)return; // der Handballen, während der Stift schreibt
     if(finger.length===1){
       const t=gerat.art==='l'||wahl.size?wahlTreffer(p):null;if(t&&gerat.art==='l'){beginneSchweben(e,t);return}
-      if((nurStift||hatStift)&&!tafel.fingerZeichnet||gerat.art==='h'){geste=fingerGeste();return}
+      if((nurStift||hatStift)&&!tafel.fingerZeichnet||gerat.art==='h'){geste={...fingerGeste(),nurZu:schluck};schluck=false;return}
       beginne(e);if(zug)zug.finger=true;return;
     }
     // Der zweite Finger kommt dazu: Es war kein Strich, sondern der Anfang einer Geste.
@@ -227,7 +227,7 @@ function neu(ort,{melde=()=>{},bilder=null,grundzoom=5}={}){
       const g=geste;geste=null;if(abbruch)return;
       if(jetzt()-g.t0<330&&g.weit<14&&g.meist>=2){bewege(g.v0.z,g.v0.x,g.v0.y,{ruhig:true});melde(g.meist>=3?'wieder':'zurueck');return}
       const s=Math.hypot(...g.tempo);if(s>.28&&jetzt()-g.letzte[1]<60&&!g.zoomt)rolle(g.tempo);
-      else if(g.weit<8&&jetzt()-g.t0<330&&z&&(hatStift||nurStift))melde('fingertipp',{p:welt(...z.p),schirm:z.p});
+      else if(g.weit<8&&jetzt()-g.t0<330&&z&&(hatStift||nurStift))melde('fingertipp',{p:welt(...z.p),schirm:z.p,nurZu:!!g.nurZu});
     }
   }
   function rolle(t){let [x,y]=t.map(q=>K.klemme(q,-4,4)),a=jetzt();const nr=++gleite.nr;const tick=()=>{if(nr!==gleite.nr||zeiger.size)return;const q=jetzt(),dt=Math.min(q-a,40);a=q;const f=Math.exp(-dt/260);bewege(v.z,v.x+x*dt,v.y+y*dt);x*=f;y*=f;if(Math.hypot(x,y)>.02)requestAnimationFrame(tick)};requestAnimationFrame(tick)}

@@ -82,7 +82,7 @@ async function oeffne({ort,sb,ich,name='',skizze,projekt=null,zurueck=()=>{},neu
     else if(art==='beruehrt'){lager.ruhe();textZu()}else if(art==='stift')stiftDa();else if(art==='strecke')eiche(x);
     else if(art==='tippen')tippe(x.art,x.p);
     // Zeichnet der Stift, setzt ein kurzer Tipp mit dem Finger trotzdem Marke, Text und Schablone, und eine Marke öffnet er immer.
-    else if(art==='fingertipp'){const m=tafel.getroffen(x.p,['m']);if(m)marken.zeige(m.i);else tippe({marke:'m',text:'t',schablone:'k'}[z.werkzeug],x.p)}
+    else if(art==='fingertipp'){const m=tafel.getroffen(x.p,['m']);if(m)marken.zeige(m.i);else if(!x.nurZu)tippe({marke:'m',text:'t',schablone:'k'}[z.werkzeug],x.p)}
     else if(art==='leer'&&ablage)zeigeEinfuegen(x.schirm);
   }});
   function tippe(art,p){if(art==='t'){const t=tafel.getroffen(p,['t']);schreibe(t?[t.x,t.y]:p,t)}else if(art==='k')setzeSchablone(p);else if(art==='m'){const m=tafel.getroffen(p,['m']);if(m)marken.zeige(m.i);else marken.setze(p)}}
