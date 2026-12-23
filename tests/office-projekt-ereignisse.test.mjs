@@ -23,6 +23,17 @@ test('one migration under its registered version: the team reads, only the trigg
   assert.doesNotMatch(m,/\bdelete from\b/i,'the events themselves never delete; retention is its own migration');
 });
 
+test('after 180 days the change stays and the person goes (Gari, 23.12.2026: «hazlo así»); nothing is deleted any more',()=>{
+  const sql=read('supabase/migrations/20261223080000_office_rechte_und_aufbewahrung.sql');
+  assert.match(sql,/create or replace function private\.office_projekt_ereignisse_aufraeumen\(\)\s*returns integer\s*language plpgsql\s*security definer\s*set search_path = ''/);
+  assert.doesNotMatch(sql,/\bdelete from\b/i);
+  assert.match(sql,/set wer = null, details = case when e\.bereich = 'liste' then \(e\.details - v_personen\) - 'name' else e\.details - v_personen end/);
+  assert.match(sql,/where e\.updated_at < now\(\) - interval '180 days'/);
+  assert.match(sql,/revoke all on function private\.office_projekt_ereignisse_aufraeumen\(\) from public, anon, authenticated, service_role;/);
+  // Die Rechte aus der ersten Zeit: für nicht Angemeldete keins mehr.
+  assert.match(sql,/office_task_assignees, public\.office_terminplan_sources from anon;/);assert.match(sql,/revoke truncate, trigger, references on table/);
+});
+
 test('retention: 180 days (Gari\'s OK of 29.11.2026), every night, only the database itself',()=>{
   const f=readdirSync(new URL('../supabase/migrations/',import.meta.url)).filter(x=>x.endsWith('_office_projekt_ereignisse_aufbewahrung.sql'));
   assert.equal(f.length,1);
@@ -32,7 +43,7 @@ test('retention: 180 days (Gari\'s OK of 29.11.2026), every night, only the data
   assert.equal((sql.match(/delete from/g)||[]).length,1,'nothing else is deleted');
   assert.match(sql,/revoke all on function private\.office_projekt_ereignisse_aufraeumen\(\) from public, anon, authenticated, service_role;/);
   assert.match(sql,/if not exists \(select 1 from cron\.job where jobname = 'office_projekt_ereignisse_aufraeumen_v1'\) then\s*perform cron\.schedule\('office_projekt_ereignisse_aufraeumen_v1', '29 3 \* \* \*',/);
-  assert.match(read('tests/sql/office-projekt-ereignisse-acceptance.sql'),/erwartet constant text := 'geloescht=1; bleibt=1; app=verweigert; cron=1; ';/);
+  assert.match(read('tests/sql/office-projekt-ereignisse-acceptance.sql'),/zweiter_lauf=0; app=verweigert; cron=1; anon=0; /);
 });
 
 test('no noise: the same thing within 10 minutes is one event, many things at once are one event with a count',()=>{

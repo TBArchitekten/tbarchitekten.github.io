@@ -809,30 +809,9 @@ function documentScope(q){return project?q.eq('project_id',project.id):q.is('pro
 const laeufe={};function laufFuer(was){const nr=laeufe[was]=(laeufe[was]||0)+1,key=project?.client_key||'',v=view;return ()=>laeufe[was]===nr&&(project?.client_key||'')===key&&view===v}
 async function loadFolders(gilt=()=>true){const {data,error}=await documentScope(sb.from('minds_work_folders').select('id,user_id,parent_id,name,sort_order,created_at')).order('sort_order').order('name');if(!gilt())return;if(error)throw error;folders=data||[]}
 function folderTrail(){const out=[];let id=folderId,guard=0;while(id&&guard++<30){const f=folders.find(x=>x.id===id);if(!f)break;out.unshift(f);id=f.parent_id}return out}
-function workKnowledgeStatus(file){
-  const k=String(file?.index_status||'stored');
-  const intake=file?.metadata?.knowledge_intake||{};
-  const coverage=String(intake.coverage||'');
-  const readable=intake.structured_text||{};
-  if(k==='queued')return 'Noch nicht gelesen';
-  if(k==='waiting_parser'){
-    const reason=String(file?.metadata?.knowledge_intake?.reason||'');
-    if(reason==='needs_larger_worker')return 'Offen · große Datei';
-    if(reason==='needs_format_reader')return 'Offen · Formatleser';
-    return 'Offen · Spezialleser';
-  }
-  if(k==='indexed'){
-    if(readable.status==='needs_review')return 'Aussagen erhalten · Text noch zu prüfen';
-    if(readable.status==='materialized'){
-      const type=String(readable.coverage||coverage);
-      return type==='complete_text'?'Text lesbar · unbestätigt':'Text teilweise lesbar · unbestätigt';
-    }
-    if(coverage==='claims_only')return 'Aussagen vorgeschlagen · Text noch nicht ausgelesen';
-    return 'Beleg ausgelesen · teilweise abgedeckt';
-  }
-  if(k==='failed')return 'Nicht lesbar · prüfen';
-  return 'Nur gespeichert · noch nicht gelesen';
-}
+// Wie weit eine Datei gelesen ist (datei-lesen-kern.js). Liest dieser Browser sie gerade, sagt er es selbst, auf der Kachel.
+const workKnowledgeStatus=(file,lesung=null)=>window.TBA_DATEI_LESEN_KERN?.stand(file,lesung)||'';
+window.addEventListener('office:datei-lesen',e=>{const x=document.querySelector('[data-work-file="'+CSS.escape(String(e.detail?.id||''))+'"] [data-gelesen]');if(x)x.textContent=e.detail.text});
 // Desktop tiles: Finder-like vector icons and a readable file type instead of a raw MIME string.
 const WORK_TILE_COLORS={pdf:'#e5484d',doc:'#2f6fdb',docx:'#2f6fdb',rtf:'#2f6fdb',txt:'#6b7280',md:'#6b7280',xls:'#1f9d55',xlsx:'#1f9d55',csv:'#1f9d55',numbers:'#1f9d55',ppt:'#e8762c',pptx:'#e8762c',key:'#e8762c',dwg:'#8a5cf6',dxf:'#8a5cf6',ifc:'#8a5cf6',rvt:'#8a5cf6',pln:'#8a5cf6',skp:'#8a5cf6',zip:'#6b7280',rar:'#6b7280'};
 function workFileExt(f){const m=String(f?.name||'').toLowerCase().match(/\.([a-z0-9]{1,8})$/);return m?m[1]:''}
@@ -933,6 +912,7 @@ async function renderDesktop(){
   let fq=documentScope(sb.from('minds_work_files').select('id,user_id,folder_id,name,mime_type,size_bytes,source_kind,index_status,metadata,storage_path,created_at')).order('created_at',{ascending:false});
   fq=folderId?fq.eq('folder_id',folderId):fq.is('folder_id',null);
   const {data:fileRows,error:fe}=await fq;if(!gilt())return;if(fe)throw fe;files=fileRows||[];
+  const offen=files.filter(f=>f.index_status!=='indexed').map(f=>f.id),lesungen=new Map(offen.length?((await sb.from('office_datei_lesungen').select('file_id,versuche,fehler').in('file_id',offen.slice(0,100))).data||[]).map(x=>[x.file_id,x]):[]);if(!gilt())return;
   const childFolders=folders.filter(x=>(x.parent_id||null)===(folderId||null)),trail=folderTrail(),body=$('#workBody');
   body.innerHTML=`<div class="work-desktop-toolbar"><div class="work-breadcrumb"><button data-work-project-root>${esc(project?.name||'Büro')}</button>${trail.map(f=>`<span>›</span><button data-work-crumb="${f.id}">${esc(f.name)}</button>`).join('')}</div><div class="work-toolbar-actions"><button data-work-dupes hidden>Duplikate</button><button data-work-new-folder>＋ Ordner</button><button data-work-upload>↑ Dateien</button></div></div>
     ${project?.id&&team.namen.length?`<p class="small work-desktop-team" data-work-team>Gemeinsamer Desktop des Projektteams: ${esc(team.namen.join(', '))}. Alle im Team sehen dieselben Ordner und Dateien.</p>`:''}
@@ -941,7 +921,7 @@ async function renderDesktop(){
     <div class="work-files">
       ${folderId?`<button class="work-file work-folder work-up" data-work-up><span class="work-file-icon">${workTileIcon('back')}</span><strong>Zurück</strong><small>Ordner</small></button>`:''}
       ${childFolders.map(f=>`<button class="work-file work-folder" data-work-folder="${f.id}"><span class="work-file-icon">${workTileIcon('folder')}</span><strong>${esc(f.name)}</strong><small>Ordner</small></button>`).join('')}
-      ${files.map(f=>`<button class="work-file" data-work-file="${f.id}"><span class="work-file-icon">${workTileIcon(f.source_kind==='email'?'email':f.source_kind==='image'?'image':'file',f)}</span><strong>${esc(f.name)}</strong><small>${esc(workFileTypeLabel(f))} · ${Math.max(1,Math.round(Number(f.size_bytes||0)/1024))} KB · ${esc(workKnowledgeStatus(f))}</small>${team.namen.length>1&&team.person.get(f.user_id)?`<small class="work-file-von">von ${esc(team.person.get(f.user_id))}</small>`:''}</button>`).join('')}
+      ${files.map(f=>`<button class="work-file" data-work-file="${f.id}"><span class="work-file-icon">${workTileIcon(f.source_kind==='email'?'email':f.source_kind==='image'?'image':'file',f)}</span><strong>${esc(f.name)}</strong><small>${esc(workFileTypeLabel(f))} · ${Math.max(1,Math.round(Number(f.size_bytes||0)/1024))} KB · <span data-gelesen>${esc(workKnowledgeStatus(f,lesungen.get(f.id)))}</span></small>${team.namen.length>1&&team.person.get(f.user_id)?`<small class="work-file-von">von ${esc(team.person.get(f.user_id))}</small>`:''}</button>`).join('')}
       ${!childFolders.length&&!files.length&&!folderId?'<div class="work-empty work-empty-wide">Dieser Desktop ist leer. Einen Ordner anlegen oder die ersten Unterlagen hierher ziehen.</div>':''}
     </div>`;
   $('[data-work-upload]')?.addEventListener('click',()=>$('#workFileInput')?.click());
@@ -998,6 +978,7 @@ async function uploadDorthin(was,ziel){
   for(const w of new Map(alle.filter(x=>x.pfad.length).map(x=>[x.pfad.join('/'),x.pfad])).values())await window.TBA_OFFICE_DESKTOP.ordnerFuer(sb,ziel.id,ziel.ordner,w,ordner).catch(()=>{});
   const reihe=async()=>{while(i<alle.length){const x=alle[i++];if(alle.length>1)setStatus('Lade '+i+' von '+alle.length+' hoch: '+x.file.name);await eine(x)}};
   await Promise.all([reihe(),reihe(),reihe()]);
+  if(succeeded)window.TBA_DATEI_LESEN?.gleich();
   if(dort()&&view==='desktop')try{await renderDesktop()}catch(e){setStatus('Der Upload ist fertig, aber der Desktop konnte nicht aktualisiert werden. Bitte neu laden.');return}
   setStatus([succeeded||!schon&&!zuGross.length&&!unlesbar.length||failed.length?dateien(succeeded)+' auf dem Desktop gespeichert'+(dort()?'':': '+ziel.name)+'.':'',schon?dateien(schon)+(schon===1?' war':' waren')+' schon da.':'',
     failed.length?'Nicht gespeichert: '+nenne(failed)+'. Bitte noch einmal hochladen.':'',zuGross.length?'Größer als 50 MB, das geht noch nicht: '+nenne(zuGross)+'.':'',unlesbar.length?'Nicht zu lesen: '+nenne(unlesbar)+'.':'',...hinweise].filter(Boolean).join(' '));

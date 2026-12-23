@@ -159,20 +159,26 @@ begin
 end
 $test$;
 
--- Aufbewahrung (Migration office_projekt_ereignisse_aufbewahrung): älter als 180 Tage fällt weg, 179 Tage bleiben;
--- die App kann das Aufräumen nicht aufrufen; der Zeitplan steht, wo pg_cron besteht.
+-- Aufbewahrung (Migration office_rechte_und_aufbewahrung, 23.12.2026): Nach 180 Tagen bleibt, was sich geändert hat, und die Person
+-- geht; 179 Tage bleiben, wie sie sind; ein zweiter Lauf hat nichts mehr zu tun. Die App kann das Aufräumen nicht aufrufen; der
+-- Zeitplan steht, wo pg_cron besteht.
 do $aufbewahrung$
 declare
   r text := ''; n integer;
   p constant uuid := 'f9200000-0000-4000-8000-0000000000e1';
-  erwartet constant text := 'geloescht=1; bleibt=1; app=verweigert; cron=1; ';
+  erwartet constant text := 'ohne_person=2; Uralt=-|{"faellig": {"alt": null, "neu": "2026-01-01"}}; Liste=-|{"frage": {"alt": "a", "neu": "b"}}; Fast alt=da|{"zustaendig": {"alt": null, "neu": "A"}}; zweiter_lauf=0; app=verweigert; cron=1; anon=0; ';
+  x record;
 begin
-  insert into public.office_projekt_ereignisse(project_id,bereich,art,titel,created_at,updated_at) values
-    (p,'planner','neu','Uralt',now() - interval '181 days',now() - interval '181 days'),
-    (p,'planner','neu','Fast alt',now() - interval '179 days',now() - interval '179 days');
-  r := r || 'geloescht=' || private.office_projekt_ereignisse_aufraeumen() || '; ';
-  select count(*) into n from public.office_projekt_ereignisse where project_id=p and titel in ('Uralt','Fast alt');
-  r := r || 'bleibt=' || n || '; ';
+  insert into public.office_projekt_ereignisse(project_id,bereich,art,titel,details,wer,created_at,updated_at) values
+    (p,'planner','geaendert','Uralt','{"faellig":{"alt":null,"neu":"2026-01-01"},"zustaendig":{"alt":"A","neu":"B"}}','f9200000-0000-4000-8000-00000000000a',now() - interval '181 days',now() - interval '181 days'),
+    (p,'liste','geaendert','Liste','{"frage":{"alt":"a","neu":"b"},"name":{"alt":"A","neu":"B"}}',null,now() - interval '181 days',now() - interval '181 days'),
+    (p,'planner','geaendert','Fast alt','{"zustaendig":{"alt":null,"neu":"A"}}','f9200000-0000-4000-8000-00000000000a',now() - interval '179 days',now() - interval '179 days');
+  r := r || 'ohne_person=' || private.office_projekt_ereignisse_aufraeumen() || '; ';
+  for x in select titel, case when wer is null then '-' else 'da' end as wer, details::text as d from public.office_projekt_ereignisse
+            where project_id=p and titel in ('Uralt','Liste','Fast alt') order by array_position(array['Uralt','Liste','Fast alt'], titel) loop
+    r := r || x.titel || '=' || x.wer || '|' || x.d || '; ';
+  end loop;
+  r := r || 'zweiter_lauf=' || private.office_projekt_ereignisse_aufraeumen() || '; ';
   perform set_config('request.jwt.claims', '{"sub":"f9200000-0000-4000-8000-00000000000a","role":"authenticated"}', true);
   execute 'set local role authenticated';
   begin perform private.office_projekt_ereignisse_aufraeumen(); r := r || 'app=erlaubt; ';
@@ -181,6 +187,9 @@ begin
   if to_regclass('cron.job') is null then n := 1;
   else select count(*) into n from cron.job where jobname = 'office_projekt_ereignisse_aufraeumen_v1'; end if;
   r := r || 'cron=' || n || '; ';
+  -- Wer nicht angemeldet ist, hat auf keiner Tabelle des Office ein Recht.
+  select count(*) into n from information_schema.role_table_grants where table_schema = 'public' and grantee = 'anon' and table_name like 'office\_%';
+  r := r || 'anon=' || n || '; ';
   if r <> erwartet then
     raise exception E'office_projekt_ereignisse retention failed\n got: %\nwant: %', r, erwartet;
   end if;

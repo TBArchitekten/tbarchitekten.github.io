@@ -152,6 +152,9 @@ async function enhance({sb,folders,files,refresh,projectName,office=false,projec
     };
     const table=isFolder?folderTable:fileTable;
     create('Umbenennen',()=>rename(table,item));
+    // Noch nicht gelesen, und dieser Browser kann es: auf Wunsch gleich, statt nebenbei (datei-lesen.js)
+    const K=window.TBA_DATEI_LESEN_KERN,L=window.TBA_DATEI_LESEN;
+    if(!isFolder&&!office&&item.project_id&&L?.amRechner()&&K?.art(item.name)&&K.stand(item)!=='Gelesen')create('Lesen',async()=>setStatus(await L.jetzt(item).catch(()=>false)?'Gelesen: '+label(item):'Gerade nicht gelesen: '+label(item)+'. Das Office versucht es später noch einmal.'));
     create('Verschieben',()=>move(table,item));
     if(isFolder||office||ownUpload(item))create('Löschen',()=>isFolder?removeFolder(item):removeFile(item),true);
     wrapper.appendChild(actions);

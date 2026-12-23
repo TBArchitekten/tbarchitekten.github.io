@@ -1,6 +1,6 @@
 {
   "source_repository": "gari01234/minds",
-  "source_sha": "1f3a7ea7971be8f5d922dec5aa40595a0602f9f0",
+  "source_sha": "e26369a3e1ba1f8fb602468a92f7bff785f8325b",
   "mode": "engine",
   "files": [
     {
@@ -426,8 +426,8 @@
     {
       "source": "supabase/functions/_shared/work-ingest-core.ts",
       "target": "supabase/functions/_shared/work-ingest-core.ts",
-      "sha": "fa8a12e6a9b0ad83c25362e6494b59e2afa0e6fc",
-      "bytes": 14836
+      "sha": "ff018250e35504dc0728e72515e768c76fac387a",
+      "bytes": 15426
     },
     {
       "source": "supabase/functions/_shared/work-ingest-policy.mjs",
@@ -438,8 +438,8 @@
     {
       "source": "supabase/functions/_shared/work-lesefassung.mjs",
       "target": "supabase/functions/_shared/work-lesefassung.mjs",
-      "sha": "b5e612e47aaafbe1df5a660a6b8d0d830228b81d",
-      "bytes": 6167
+      "sha": "703915cec4177e9c7bbb5ce5fd0997d33dd2646c",
+      "bytes": 7706
     },
     {
       "source": "supabase/functions/_shared/work-model-prefetch.mjs",
@@ -534,8 +534,8 @@
     {
       "source": "supabase/functions/isabella-chat/index.ts",
       "target": "supabase/functions/isabella-chat/index.ts",
-      "sha": "aad5a083641e21db469c619554910448d32e5e87",
-      "bytes": 329611
+      "sha": "ffa9f533508002d5192a9478662b4121b7952f39",
+      "bytes": 330195
     },
     {
       "source": "supabase/functions/isabella-delivery-runner/index.ts",
@@ -618,8 +618,8 @@
     {
       "source": "supabase/functions/isabella-work-ingest-runner/index.ts",
       "target": "supabase/functions/isabella-work-ingest-runner/index.ts",
-      "sha": "f0f06ebd5b549830c493a80a521753e31b0103e9",
-      "bytes": 15435
+      "sha": "ed0725f630cf95dbb4570d58907d5a2b727540e5",
+      "bytes": 15667
     },
     {
       "source": "supabase/functions/window-akte-pflege/index.ts",
