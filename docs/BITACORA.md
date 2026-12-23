@@ -30,7 +30,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Quedó pendiente o sin probar: Die Texte der Anleitungen selbst sind noch nicht durchgesehen (folgt); Drucken aus der iPhone-App.
 - Riesgos o decisiones que necesitan a Gari: ninguno.
 - Nachtrag: #430 ist seit dem 23.12., 14:49 in main; Migration `20261223170000_office_kosten_importe.sql` um 14:50 angewendet (Tabelle mit RLS, zwei Regeln, nur Lesen und Anlegen).
-- PR: (siehe Merge)
+- PR: #431
 
 ---
 
