@@ -8,7 +8,6 @@ Work → Projekt → **Skizzenbuch**, für alle Skizzen eines Projekts. Unter We
 - **Auf einem Plan:** die Pläne des Projekts, jeder in seinem letzten Index. Der Plan liegt in wirklicher Größe auf dem Blatt, und der Maßstab kommt aus dem Plankopf.
 - **Auf einem Foto, Bild oder PDF:** aufnehmen, vom Gerät auswählen, einfügen oder auf die Seite ziehen. Bei mehrseitigen PDF fragt das Office nach dem Blatt.
 - Im Desktop und in der großen Ansicht eines Plans im Austausch öffnet **Skizzieren** die Datei gleich als Unterlage, in der Planliste **Auf dem Plan skizzieren** den letzten Index.
-- In einer Karte des Planners steht **Skizzieren** bei den Anhängen. Was von dort aus entsteht, zeigt die Karte danach mit Bild.
 
 Alles sichert sich von selbst, Strich für Strich. Ohne Netz zeichnen Sie weiter: Die Striche liegen auf dem Gerät und kommen ins Office, sobald es wieder Netz hat. Ein Blatt, auf dem nichts steht, bleibt nicht liegen.
 

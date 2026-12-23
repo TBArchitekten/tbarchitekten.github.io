@@ -110,26 +110,27 @@ test('Aus der Karte ins Werkzeug, dorthin, wo sie es braucht; wer nicht im Team 
 });
 
 test('Und zurück: Listen und Werkzeuge nennen die Aufgaben, für die man sie braucht; ein Klick öffnet die Karte',async()=>{
-  const t=await auf();const {page}=t,liste=page.frameLocator('[data-work-tool-pane="listen"] iframe'),buch=page.frameLocator('[data-work-tool-pane="skizzen"] iframe');
+  const t=await auf();const {page}=t,liste=page.frameLocator('[data-work-tool-pane="listen"] iframe'),idee=page.frameLocator('[data-work-tool-pane="leitidee"] iframe'),buch=page.frameLocator('[data-work-tool-pane="skizzen"] iframe');
   try{
     await t.karte('L3.PLI.1');await t.werkzeug('planliste').click();const kv=liste.locator('.kv');await kv.waitFor({timeout:20000});await t.foto('zurueck-liste');
     assert.match(await kv.innerText(),/^Gebraucht für \d+ Aufgaben, als Nächstes: Planliste und Dokumentenstruktur anlegen \(fällig war 08\.01\.\)$/);await kv.locator('[data-kv-auf]').click();
     const l=await kv.locator('li').allInnerTexts();assert.ok(l.length>=10);assert.match(l[0],/Planliste und Dokumentenstruktur anlegen\s+fällig war 08\.01\.\s+Planliste führen/);assert.match(l.at(-1),/erledigt/);await t.foto('zurueck-liste-auf');
     await kv.locator('li',{hasText:'Planpaket Arbeitsstand 01 prüfen'}).locator('button').click();await page.locator('[data-task-detail] .kp').waitFor();assert.match(await page.locator('#taskDetailTitle').inputValue(),/^Planpaket Arbeitsstand 01 prüfen/);
-    await page.evaluate(p=>window.MINDS_WORK.oeffneWerkzeug(p,'skizzen'),P);await buch.locator('.kv').waitFor({timeout:20000});assert.match(await buch.locator('.kv').innerText(),/^Gebraucht für \d+ Aufgaben, als Nächstes: Aufbauvorgaben für die Bauphysik festlegen/);assert.deepEqual(t.fehler,[]);
+    await page.evaluate(p=>window.MINDS_WORK.oeffneWerkzeug(p,'leitidee'),P);await idee.locator('.kv').waitFor({timeout:20000});assert.match(await idee.locator('.kv').innerText(),/^Gebraucht für \d+ Aufgaben, als Nächstes: /);
+    // Das Skizzenbuch ist kein Werkzeug der Karten: Es nennt keine Aufgaben, und keine Karte nennt es.
+    await page.evaluate(p=>window.MINDS_WORK.oeffneWerkzeug(p,'skizzen'),P);await buch.locator('[data-start=blatt]').waitFor({timeout:20000});assert.equal(await buch.locator('.kv').count(),0);assert.deepEqual(t.fehler,[]);
   }finally{await t.ctx.close()}
 });
 
-test('Die Karte zeigt ihre Skizzen: den Ausschnitt der Marke, aus der sie kommt, und was man aus ihr heraus gezeichnet hat; beides öffnet das Skizzenbuch an der Stelle',async()=>{
+test('Eine Aufgabe aus einer Marke führt an ihre Stelle in der Skizze zurück; sonst kommt in keiner Karte das Skizzenbuch vor',async()=>{
   const BILD='data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="240"><rect width="320" height="240" fill="#fff"/><path d="M40 190V60h180v130z" fill="none" stroke="#1a1a1a" stroke-width="8"/></svg>'),skizze=(n,titel,merkmale,x={})=>({id:id(n),project_id:P,eigen:null,titel,merkmale,vorschau:BILD,lesetext:'',angeheftet:false,archiviert:false,created_by:ICH,created_at:'2027-01-05T10:00:00Z',updated_at:'2027-01-0'+(n%10)+'T10:00:00Z',...x});
-  const t=await auf({dazu:db=>({office_skizzen:[skizze(951,'Treppe, Variante 1',{aufgabe:id(961)}),skizze(952,'Treppe, Variante 2',{aufgabe:id(961)}),skizze(953,'Fassade',{}),skizze(954,'Erdgeschoss',{})],
+  const t=await auf({dazu:db=>({office_skizzen:[skizze(953,'Fassade',{}),skizze(954,'Erdgeschoss',{})],
     isabella_tasks:[...db.isabella_tasks.map(t=>t.id==='L3.GRU.1'?{...t,id:id(961)}:t),{id:id(960),user_id:ICH,project_id:P,title:'Stütze um 40 cm nach Norden',notes:'Aus: Skizze «Erdgeschoss», Marke 3.',checklist:[],attachments:[],links:[],work_status:'not_started',due_date:null,completed_at:null,archived_at:null,created_at:'2027-01-06T10:00:00Z',updated_at:'2027-01-06T10:00:00Z',metadata:{source:'skizze',skizze:{id:id(954),marke:'abcd1234',nr:3}}}]})});const {page}=t;
   try{
-    await t.karte(id(961));const ks=page.locator('.ks-skizze');await ks.first().waitFor();assert.deepEqual(await ks.locator('strong').allInnerTexts(),['Treppe, Variante 2','Treppe, Variante 1']);assert.match(await t.werkzeug('skizzen').innerText(),/Skizzenbuch · 2 Skizzen zu dieser Aufgabe/);await t.foto('skizzen');
-    // «Skizzieren» aus der Karte: das Buch weiß, wofür
-    const ziel=page.locator('#workToolHost [data-work-tool-pane="skizzen"] iframe');await page.click('#taskDetailSketch');await ziel.waitFor();const u=async()=>new URL(await ziel.getAttribute('src'),'http://x/app/');assert.equal((await u()).searchParams.get('aufgabe'),id(961));
+    await t.karte(id(961));await page.locator('.kp-werkzeug,[data-kp-werkzeug]').first().waitFor();assert.doesNotMatch(await page.locator('[data-task-detail]').innerText(),/skizz/i);assert.equal(await page.locator('[data-ks]').count(),0);
+    const ziel=page.locator('#workToolHost [data-work-tool-pane="skizzen"] iframe'),u=async()=>new URL(await ziel.getAttribute('src'),'http://x/app/');
     // Eine Aufgabe aus einer Marke: der Ausschnitt steht oben und führt an die Stelle
-    await page.evaluate(i=>window.MINDS_TASK_DETAIL.open({taskId:i}),id(960));const stelle=page.locator('.ks-skizze.ist-stelle');await stelle.waitFor();assert.match(await stelle.innerText(),/Marke 3\s*Erdgeschoss/);assert.ok(await page.locator('#taskDetailTitle').evaluate(e=>{const r=e.getBoundingClientRect();return r.top>60&&r.bottom<innerHeight}),'eine andere Karte beginnt oben');await t.foto('skizzen-marke');await stelle.click();await page.waitForFunction(()=>/marke=abcd1234/.test(document.querySelector('#workToolHost [data-work-tool-pane="skizzen"] iframe')?.getAttribute('src')||''));
+    await page.evaluate(i=>window.MINDS_TASK_DETAIL.open({taskId:i}),id(960));const stelle=page.locator('.ks-skizze');await stelle.waitFor();assert.match(await stelle.innerText(),/Marke 3\s*Erdgeschoss/);assert.ok(await page.locator('#taskDetailTitle').evaluate(e=>{const r=e.getBoundingClientRect();return r.top>60&&r.bottom<innerHeight}),'eine andere Karte beginnt oben');await t.foto('skizzen-marke');await stelle.click();await page.waitForFunction(()=>/marke=abcd1234/.test(document.querySelector('#workToolHost [data-work-tool-pane="skizzen"] iframe')?.getAttribute('src')||''));
     assert.equal((await u()).searchParams.get('skizze'),id(954));assert.deepEqual(t.fehler,[]);
   }finally{await t.ctx.close()}
 });

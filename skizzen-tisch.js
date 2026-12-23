@@ -363,7 +363,7 @@ async function oeffne({ort,sb,ich,name='',skizze,projekt=null,zurueck=()=>{},neu
   }
   async function merkeStand(){
     clearTimeout(vorschauUhr);if(!fertigGeladen||!vorschauOffen)return;if(lager.laedt()&&!dicht){vorschauBald();return}vorschauOffen=false;const l=[...d().dinge.values()],un=l.filter(x=>x.a==='u'),v=vorschaubild();
-    const mk=l.filter(x=>x.a==='m'),merkmale={...(skizze.merkmale?.aufgabe?{aufgabe:skizze.merkmale.aufgabe}:{}),...(mk.length?{marken:mk.length,erledigt:mk.filter(x=>x.erledigt).length}:{}),striche:l.filter(x=>x.a==='s').length,blaetter:d().blaetter.length,...(d().seite.massstab?{massstab:d().seite.massstab}:{}),...(un.length?{unterlagen:un.length,dateien:[...new Set(un.map(x=>x.datei).filter(Boolean))].slice(0,60),plaene:[...new Set(un.map(x=>[x.nummer,x.index].filter(Boolean).join(' · ')).filter(Boolean))].slice(0,20)}:{})};
+    const mk=l.filter(x=>x.a==='m'),merkmale={...(mk.length?{marken:mk.length,erledigt:mk.filter(x=>x.erledigt).length}:{}),striche:l.filter(x=>x.a==='s').length,blaetter:d().blaetter.length,...(d().seite.massstab?{massstab:d().seite.massstab}:{}),...(un.length?{unterlagen:un.length,dateien:[...new Set(un.map(x=>x.datei).filter(Boolean))].slice(0,60),plaene:[...new Set(un.map(x=>[x.nummer,x.index].filter(Boolean).join(' · ')).filter(Boolean))].slice(0,20)}:{})};
     const text=l.filter(x=>x.a==='t'||x.a==='m'&&x.t||x.a==='f'&&x.t).map(x=>x.t).join('\n').slice(0,12000);
     try{await V.aendere(sb,skizze.id,{merkmale,lesetext:text,vorschau:v});skizze.merkmale=merkmale;skizze.vorschau=v}catch(e){vorschauOffen=true;console.warn('Vorschau',e)}
   }

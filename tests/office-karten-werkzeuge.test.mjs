@@ -17,6 +17,8 @@ test('Jede Karte und jeder Prüfpunkt der LPH 3 ist zugeordnet, nichts zeigt ins
   }
   assert.deepEqual(Object.keys(W.KARTEN).sort(),karten.map(t=>t.id).sort());const arten=[...K.ARTEN,...T.ARTEN];
   for(const [n,w] of Object.entries(W.WERKZEUGE)){assert.ok(w.liste?arten.includes(w.liste):/^[a-z]+$/.test(w.reiter),n);if(w.liste)assert.equal(W.werkzeugDerListe(w.liste),n)}
+  // Das Skizzenbuch ist zum Denken und Sprechen da; es ersetzt keinen Plan und steht deshalb in keiner Karte (Edgar Martínez, 23.12.2026).
+  assert.doesNotMatch(lies('karten-werkzeuge.js')+lies('app/karten-platz.js'),/skizz/i);assert.doesNotMatch(lies('skizzenbuch.html'),/karten-(werkzeuge|verweis)/);
   const work=lies('app/work.js');for(const w of Object.values(W.WERKZEUGE))if(w.reiter&&!['desktop','knowledge','listen'].includes(w.reiter))assert.match(work,new RegExp('\\n ?'+w.reiter+':\\{'),w.reiter);
 });
 

@@ -49,7 +49,6 @@ async function lade(sb,pid,codes,{frisch=false}={}){
       const [v,R]=await Promise.all([sb.from('office_kosten_versions').select('id,label,abgegeben_am,abgegeben_an').eq('instance_id',k.data[0].id).limit(200),rechnen()]);d.kosten=kostenKurz(k.data[0],v.data||[],R);
     }catch(e){console.warn('Karte: Kosten',e)}})());
     if(hat('produkte'))q.push(lies('produkte',sb.from('office_produkt_verwendungen').select('id').eq('projekt_id',pid).neq('status','verworfen').limit(500),l=>(l||[]).length));
-    if(z.ja&&hat('skizzen'))q.push((async()=>{await lies('skizzenListe',sb.from('office_skizzen').select('id,merkmale').eq('project_id',pid).eq('archiviert',false).limit(500),l=>l||[]);if(d.skizzenListe){d.skizzen=d.skizzenListe.length;d.skizzenZu=d.skizzenListe.reduce((m,x)=>{const a=x.merkmale?.aufgabe;if(a)m[a]=(m[a]||0)+1;return m},{});delete d.skizzenListe}})());
     if(z.ja&&hat('leitidee'))q.push(lies('leitidee',sb.from('office_leitideen').select('satz').eq('project_id',pid).maybeSingle(),x=>x||{satz:''}));
     if(z.ja&&hat('machbarkeit'))q.push(lies('machbarkeit',sb.from('office_machbarkeiten').select('titel,ort:state->ort,festsetzungen:state->festsetzungen,umgebung:state->umgebung,varianten:state->varianten').eq('project_id',pid).eq('archiviert',false).order('updated_at',{ascending:false}).limit(1),l=>{
       const m=l?.[0];if(!m)return null;const f=(Array.isArray(m.festsetzungen)?m.festsetzungen:[]).filter(x=>x&&x.stand!=='verworfen'&&x.gilt!=='?'),wert=a=>s(f.find(x=>x.art===a)?.wert);
@@ -109,7 +108,7 @@ async function zeige(o){
 /* Gespräch und Ausgabe öffnen dort, wo diese Karte hingehört: beim eigenen Eintrag, sonst beim Vorgang des Terminplans, aus dem das Office ihn
    vorbereitet; ohne beides in der Übersicht. */
 function zielIn(k,task,d){
-  if(!task)return null;if(k==='skizzen')return {aufgabe:task.id};const ids=(task.metadata?.office_planner?.terminplan?.executes||[]).concat(task.metadata?.office_planner?.terminplan?.anchor?.id||[]).filter(Boolean),m=W().karte(W().codeVon(task));
+  if(!task)return null;const ids=(task.metadata?.office_planner?.terminplan?.executes||[]).concat(task.metadata?.office_planner?.terminplan?.anchor?.id||[]).filter(Boolean),m=W().karte(W().codeVon(task));
   const alle=(d?.terminplan||[]).flatMap(p=>p.state?.tasks||[]),name=i=>s(alle.find(t=>t.id===i)?.name),passt=r=>ids.find(i=>r&&r.test(name(i)))||ids[0];
   if(k==='gespraech'){const g=d?W().gespraecheZu(task,d)[0]:null;return g?{gespraech:g.id}:ids.length?{gespraech:passt(m?.g)}:{gespraech:'neu'}}
   if(k==='ausgabe'){const a=d?W().ausgabenZu(task,d)[0]:null;return a?{ausgabe:a.id}:ids.length?{vorgang:passt(m?.a)}:null}

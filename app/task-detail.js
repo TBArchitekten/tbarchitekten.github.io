@@ -140,8 +140,8 @@ function render(ctx){
   const kindSwitch=!ctx.task&&typeof ctx.opts.onSwitchKind==='function'
     ?'<div class="minds-new-kind" role="group" aria-label="Art"><button type="button" class="is-active" aria-pressed="true">Aufgabe</button>'+
       '<button type="button" id="taskDetailToEvent" aria-pressed="false">Termin</button></div>':'';
-  // Skizzen (23.12.2026): was zu dieser Aufgabe gezeichnet ist, und die Stelle, aus der sie kommt (app/aufgabe-skizzen.js)
-  const mitSkizzen=!!(ctx.task?.id&&t.project_id&&!ctx.readOnly&&window.TBA_AUFGABE_SKIZZEN),skizzen=mitSkizzen?'<div data-ks></div>':'',ausMarke=!!t.metadata?.skizze?.id;
+  // Kommt die Aufgabe aus einer Marke im Skizzenbuch, führt ihre Karte an die Stelle zurück (23.12.2026, app/aufgabe-skizzen.js). Ein Werkzeug der Karte ist das Skizzenbuch nicht.
+  const ausMarke=!!(ctx.task?.id&&t.project_id&&t.metadata?.skizze?.id&&!ctx.readOnly&&window.TBA_AUFGABE_SKIZZEN),skizzen=ausMarke?'<div data-ks></div>':'';
   const body='<div class="minds-task-detail" data-task-detail>'+kindSwitch+
     '<header class="minds-task-detail-top"><button type="button" class="minds-task-complete'+(t.completed_at?' is-done':'')+'" id="taskDetailComplete" aria-pressed="'+!!t.completed_at+'" aria-label="'+(t.completed_at?'Aufgabe wieder öffnen':'Als erledigt markieren')+'">'+
     (t.completed_at?'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m5 12 4 4 10-10"/></svg>':'')+'</button><textarea id="taskDetailTitle" rows="1" maxlength="300" aria-label="Titel" placeholder="Titel der Aufgabe">'+E(t.title||ctx.opts.title||'')+'</textarea>'+
@@ -150,12 +150,11 @@ function render(ctx){
     '<button type="button" data-task-action="archive">Archivieren</button>'+
     '<button type="button" data-task-action="delete" class="danger-text">Endgültig löschen …</button></div>'+
     // Kommt die Aufgabe aus einer Marke, ist der Ausschnitt ihr Inhalt: Er steht zuerst.
-    (ausMarke?skizzen:'')+(platz?(officeInfo.work_result?'<p class="kp-ergebnis"><b>Ergebnis</b> '+E(officeInfo.work_result)+'</p>':'')+
-        '<div class="minds-task-fields kp-felder">'+feld.beginn+feld.faellig+feld.team+feld.status+'</div>'+(ausMarke?'':skizzen)+platz+pruefteil(checklist,checks,'Prüfpunkte')+notizen
-      :'<div class="minds-task-fields">'+Object.values(feld).join('')+'</div>'+(ausMarke?'':skizzen)+labels+notizen+kontext+pruefteil(checklist,checks))+
+    skizzen+(platz?(officeInfo.work_result?'<p class="kp-ergebnis"><b>Ergebnis</b> '+E(officeInfo.work_result)+'</p>':'')+
+        '<div class="minds-task-fields kp-felder">'+feld.beginn+feld.faellig+feld.team+feld.status+'</div>'+platz+pruefteil(checklist,checks,'Prüfpunkte')+notizen
+      :'<div class="minds-task-fields">'+Object.values(feld).join('')+'</div>'+labels+notizen+kontext+pruefteil(checklist,checks))+
     '<div class="minds-task-section"><div class="minds-task-section-head"><strong>Anhänge</strong>'+
-    (mitSkizzen?'<div class="minds-task-session-actions"><button type="button" class="minds-task-inline-add" id="taskDetailSketch">＋ Skizzieren</button>':'')+
-    '<button type="button" class="minds-task-inline-add" id="taskDetailAddFile">＋ Datei hinzufügen</button>'+(mitSkizzen?'</div>':'')+'</div>'+
+    '<button type="button" class="minds-task-inline-add" id="taskDetailAddFile">＋ Datei hinzufügen</button></div>'+
     '<div id="taskDetailAttachments">'+(attachmentsHtml||'<span class="minds-task-muted">Keine Anhänge</span>')+'</div>'+
     '<input type="file" id="taskDetailFile" class="hidden" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx"></div>'+
     '<div class="minds-task-section"><div class="minds-task-section-head"><strong>Links</strong>'+
@@ -183,7 +182,7 @@ function render(ctx){
   }
   bind(ctx);
   if(platz&&ctx.task)void platzZeigen(ctx);
-  if(mitSkizzen){void window.TBA_AUFGABE_SKIZZEN.zeige($('[data-task-detail]'),{sb,task:ctx.task,oeffne:ziel=>zurSkizze(ctx,ziel)});$('#taskDetailSketch').onclick=()=>zurSkizze(ctx,{aufgabe:ctx.task.id})}
+  if(ausMarke)void window.TBA_AUFGABE_SKIZZEN.zeige($('[data-task-detail]'),{sb,task:ctx.task,oeffne:ziel=>zurSkizze(ctx,ziel)});
   if(ctx.task)void loadSessions(ctx);
 }
 function pruefteil(checklist,checks,name='Checklist'){
