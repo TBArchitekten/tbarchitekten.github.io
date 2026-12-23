@@ -32,7 +32,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Quedó pendiente o sin probar: wie zuvor die echte KI bei einem Gespräch, eine echte E-Mail, Diktat und Teilen am iPhone, die Dienste der Länder.
 - Riesgos o decisiones que necesitan a Gari: Die Leitidee fragt seltener als «vor jeder Abgabe». Soll es dabei bleiben, ist nichts zu tun.
 - Nachtrag: #414 ist seit dem 23.12., 00:56 in main und veröffentlicht. Die Migration `20261223003500_office_vorgelegt_mitteilen` ist seit 00:55 angewendet und in einer zurückgerollten Transaktion geprüft; `office-projekt-check` und `office-werkzeug-lesen` sind seit 00:59 im Betrieb, ein Probelauf ohne Schreiben lief fehlerfrei.
-- PR: (siehe Merge)
+- PR: #415
 
 ---
 
