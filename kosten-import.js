@@ -344,6 +344,14 @@ function anwenden(state,gruppen,meta={}){
   return {state:st,bericht:{neu,aktualisiert,entfernt}};
 }
 
+// Ein geändertes Rezept gilt sofort: die zuletzt eingelesenen Mengen noch einmal verteilen, ohne die Datei. Ohne Import null.
+function neuVerteilen(state){
+  const [imp,...frueher]=state?.importe||[];if(!imp?.gruppen?.length)return null;
+  const r=anwenden({...state,importe:frueher},imp.gruppen,imp),vorher=new Map((state.positionen||[]).map(p=>[p.id,p]));
+  const anders=r.state.positionen.filter(p=>{if(!p.import)return false;const a=vorher.get(p.id);return !a||a.kg!==p.kg||a.menge!==p.menge||a.einheit!==p.einheit||!a.ausImportEntfernt!==!p.ausImportEntfernt}).length;
+  return {...r,anders};
+}
+
 // ---------- Klassifizierung für Archicad ----------
 // Datei für den Klassifizierungs-Manager von Archicad (Importieren …), im Format seines Exports:
 // BuildingInformation › Classification › System › Items, je Kostengruppe ein Item mit ID, Name und Children.
@@ -376,5 +384,5 @@ function klassifizierungXml(katalog){
     '\t\t\t<Source>TBA Office</Source>','\t\t\t<Items>',...wurzeln.flatMap(kg=>item(kg,4)),'\t\t\t</Items>','\t\t</System>','\t</Classification>','</BuildingInformation>',''].join('\n');
 }
 
-return Object.freeze({zipDateien,leseXlsx,leseXlsxBlaetter,leseCsv,leseDatei,zeilenAusBlatt,geteilteTexte,erkenneSpalten,gruppiere,vergleiche,TEIL,bauteile,teileAlsListe,teileAusListe,gruppeVon,geschossRang,vergleicheBauteile,bauteileSatz,bauteileFuer,anwenden,hauptmass,klassifizierungXml,SYSTEM_NAME,EINHEIT_ZU_MASS,MASS_ZU_EINHEIT});
+return Object.freeze({zipDateien,leseXlsx,leseXlsxBlaetter,leseCsv,leseDatei,zeilenAusBlatt,geteilteTexte,erkenneSpalten,gruppiere,vergleiche,TEIL,bauteile,teileAlsListe,teileAusListe,gruppeVon,geschossRang,vergleicheBauteile,bauteileSatz,bauteileFuer,anwenden,neuVerteilen,hauptmass,klassifizierungXml,SYSTEM_NAME,EINHEIT_ZU_MASS,MASS_ZU_EINHEIT});
 });

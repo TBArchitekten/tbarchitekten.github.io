@@ -884,7 +884,9 @@ test('Stände: festhalten, abgeben, wieder öffnen und sehen, was sich seitdem g
     const zeile=page.locator('.kb-stand',{hasText:'Kostenbesprechung 1'});await zeile.locator('.chip',{hasText:'abgegeben'}).waitFor();
     assert.match(await zeile.textContent(),/an Familie Muster/);assert.match(await zeile.textContent(),/seitdem gleich/);
     const v=await page.evaluate(()=>window.__fake.db.office_kosten_versions[0]);
-    assert.equal(v.abgegeben_an,'Familie Muster');assert.equal(v.abgabe_pruefung.ki_preise,1);assert.equal(v.abgabe_pruefung.annahmen_prozent,48.9);
+    assert.equal(v.abgegeben_an,'Familie Muster');assert.equal(v.abgabe_pruefung.ki_preise,1);assert.equal(v.abgabe_pruefung.annahmen_prozent,48.9);assert.equal(v.abgabe_pruefung.netto_cent,'28200000','der Betrag von damals bleibt dabei');assert.equal(v.abgabe_pruefung.brutto_cent,'33558000');
+    assert.doesNotMatch(await zeile.textContent(),/rechnet diesen Stand inzwischen anders/);await page.evaluate(()=>{window.__fake.db.office_kosten_versions[0].abgabe_pruefung.netto_cent='28199900';window.__fake.sichern()});await page.reload();await zeile.waitFor();
+    assert.match((await zeile.textContent()).replace(/\u202f/g,' '),/Bei der Abgabe waren es 281\.999,00 € netto\. Das Office rechnet diesen Stand inzwischen anders; abgegeben ist der Betrag von damals\./);await page.evaluate(()=>{window.__fake.db.office_kosten_versions[0].abgabe_pruefung.netto_cent='28200000';window.__fake.sichern()});
 
     // Danach ändert sich etwas: mehr Fenster zu einem Preis aus einem Angebot, die Wand entfällt, ein Aufzug kommt dazu.
     await page.evaluate(()=>{const i=window.__fake.db.office_kosten_instances[0],p=i.state.positionen;p[1].menge='132';Object.assign(p[1].kennwert,{art:'angebot',wert:'1210',fundstelle:'Angebot F'});p[0].status='entfaellt';p.push({id:'a',kg:'461',titel:'Aufzug',modus:'betrag',betrag:'45000',kennwert:{art:'angebot',fundstelle:'Angebot L'}});window.__fake.sichern()});
@@ -945,6 +947,10 @@ test('Bauteile: Die Auswertung bleibt Zeile für Zeile; von der Position geht es
     await page.click('.pos[data-id="ac:AW-01:331"] .mehr');await page.click('[data-act="bauteile"]');const d=page.locator('#kbBauteile');await d.locator('table').first().waitFor();const text=await glatt(d);
     assert.match(text,/36,25 m² aus 3 Zeilen der Auswertung in 2 Geschossen, gezählt ist die Spalte «Wandfläche netto»\./);assert.match(text,/EG 2 Zeilen30,25 m²/);assert.match(text,/AW-002WandKS 17,510,25 m²vorher 12,5 m²3/);assert.match(text,/AW-004WandKS 17,56 m²neu4/);assert.match(text,/Nicht mehr hierAW-0031\.OG18 m²nicht mehr im Modell/);
     await foto(page,'31-bauteile');await page.click('#kbBauteile [data-dlg="zu"]');
+    // Ein Rezept, das jemand danach anlegt, gilt ohne neue Datei.
+    await page.click('.tab[data-tab="quellen"]');assert.equal(await page.locator('[data-act="neu-verteilen"]').count(),0);await page.click('[data-act="rezept-vorschlag"][data-typ="AW-01"]');await page.locator('[data-act="neu-verteilen"]').click();
+    await page.locator('.kb-banner',{hasText:'Mengen neu verteilt: 2 neue, 2 aktualisierte Positionen.'}).waitFor();await gespeichert(page);s=(await stand(page)).state;assert.equal(s.positionen.find(p=>p.id==='ac:AW-01:335').menge,'36.25');assert.equal(s.importe.length,2,'kein neuer Import');assert.equal(await page.locator('[data-act="neu-verteilen"]').count(),0);
+    await page.click('.tab[data-tab="positionen"]');await page.click('.pos[data-id="ac:AW-01:331"] .mehr');
     // Wer die Menge von Hand ändert, sieht dort beide Zahlen.
     await page.fill('.inspektor [data-key="pos:ac:AW-01:331:menge"]','40');await page.locator('.inspektor [data-key="pos:ac:AW-01:331:menge"]').press('Tab');await gespeichert(page);await page.click('[data-act="bauteile"]');await d.locator('table').first().waitFor();
     assert.match(await glatt(d),/In der Position stehen 40 m²; die Menge ist seit dem Einlesen geändert worden\./);assert.deepEqual(fehler,[]);

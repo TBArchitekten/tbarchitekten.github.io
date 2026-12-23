@@ -376,7 +376,7 @@ function klassifizierungLaden(){
 // ---------- Stände ----------
 // Ein Stand bleibt, wie er ist. Seit 23.12.2026 lässt er sich wieder öffnen (?stand=…), mit heute vergleichen und als abgegeben eintragen
 // (office_kosten_stand_abgeben). Alle stehen in der Liste; den Inhalt holt die Seite für die neuesten und die abgegebenen, sonst auf Wunsch.
-const STAND_SPALTEN='id,label,created_at,server_revision,abgegeben_am,abgegeben_an';
+const STAND_SPALTEN='id,label,created_at,server_revision,abgegeben_am,abgegeben_an,abgabe_pruefung';
 const art=()=>K.stufe(st),standDatum=()=>datum(istStand?.created_at||doc.updated_at||new Date().toISOString());
 // So heißt eine Position in Vergleich und Bericht.
 const posName=p=>(p.titel&&p.titel!==titel(p.kg)?p.titel:[p.bauteiltyp,aufbauText(p)].filter(Boolean).join(' · '))||titel(p.kg)||'Position';
@@ -389,7 +389,7 @@ function standSumme(v){try{const e=R.berechne(v.state);v.cent=e.gesamt.bekanntCe
 async function ladeStaende(){
   if(!doc||istMuster)return;
   const {data,error}=await sb.from('office_kosten_versions').select(STAND_SPALTEN).eq('instance_id',doc.id).order('created_at',{ascending:false}).limit(200);
-  const liste=(error?[]:data||[]).map(v=>({id:v.id,label:v.label,datum:v.created_at,revision:v.server_revision,am:v.abgegeben_am||'',an:v.abgegeben_an||'',cent:undefined}));
+  const liste=(error?[]:data||[]).map(v=>({id:v.id,label:v.label,datum:v.created_at,revision:v.server_revision,am:v.abgegeben_am||'',an:v.abgegeben_an||'',damals:/^-?\d+$/.test(v.abgabe_pruefung?.netto_cent||'')?BigInt(v.abgabe_pruefung.netto_cent):null,cent:undefined}));
   const ids=new Set([...liste.slice(0,12),...liste.filter(v=>v.am),...liste.filter(v=>v.id===ui.seit||v.id===st?.bericht?.seit)].map(v=>v.id));
   const [voll,pages]=await Promise.all([ids.size?sb.from('office_kosten_versions').select('id,state').in('id',[...ids]):{data:[]},
     liste.length?sb.from('office_pages_kosten').select('kosten_version_id').eq('project_id',doc.project_id).eq('veroeffentlicht',true):{data:[]}]);
@@ -421,7 +421,8 @@ function karteStaende(){
       '<button class="btn" type="submit" value="festhalten">Stand festhalten</button><button class="btn" type="submit" value="abgeben">Festhalten und abgeben …</button></form>':'')+
     (l===null?'<p class="meta">Stände werden geladen …</p>':!l.length?'<p class="meta">Noch kein Stand festgehalten.</p>':zeige.map(v=>
       '<div class="kb-stand"><div class="kb-stand-name"><strong>'+esc(v.label)+'</strong>'+(v.am?' <span class="chip chip-ok">abgegeben</span>':'')+(v.pages?' <span class="chip chip-src">in Pages</span>':'')+
-        '<p class="meta">'+esc((v.am?'Abgegeben am '+datum(v.am)+' an '+v.an+' · f':'F')+'estgehalten am '+datum(v.datum)+' · Revision '+v.revision)+'</p></div>'+
+        '<p class="meta">'+esc((v.am?'Abgegeben am '+datum(v.am)+' an '+v.an+' · f':'F')+'estgehalten am '+datum(v.datum)+' · Revision '+v.revision)+'</p>'+
+        (v.damals!==null&&typeof v.cent==='bigint'&&v.damals!==v.cent?'<p class="meta att">Bei der Abgabe waren es '+R.euro(v.damals,{nachkomma:true})+' netto. Das Office rechnet diesen Stand inzwischen anders; abgegeben ist der Betrag von damals.</p>':'')+'</div>'+
       '<div class="kb-stand-summe num">'+(v.cent===undefined?'':v.cent===null?'<span class="meta">nicht lesbar</span>':'<strong>'+R.euro(v.cent)+'</strong><br>'+seitdem(v))+'</div>'+
       '<div class="kb-stand-tun"><a class="btn" href="'+esc(adresse({stand:v.id},'tab=bericht'))+'">Ansehen</a><button type="button" class="btn" data-act="stand-vergleich" data-id="'+esc(v.id)+'">Vergleichen</button>'+
         (kannBearbeiten?'<button type="button" class="btn btn-quiet" data-act="stand-abgeben" data-id="'+esc(v.id)+'">'+(v.am?'Abgabe berichtigen …':'Abgegeben …')+'</button>':'')+'</div></div>').join(''))+
@@ -450,7 +451,7 @@ async function dialogAbgeben(v){
   });
   dialog.querySelector('#kbAbgabe').addEventListener('submit',async ev=>{
     ev.preventDefault();const f=ev.target,knopf=f.querySelector('[type="submit"]'),wem=f.elements.an.value.trim(),am=f.elements.am.value;knopf.disabled=true;
-    const {error}=await sb.rpc('office_kosten_stand_abgeben',{p_stand:v.id,p_an:wem,p_am:am||null,p_pruefung:K.pruefungKurz(p)});
+    const {error}=await sb.rpc('office_kosten_stand_abgeben',{p_stand:v.id,p_an:wem,p_am:am||null,p_pruefung:{...K.pruefungKurz(p),netto_cent:String(v.cent),brutto_cent:String(v.brutto)}});
     if(error){nichtGegangen(error);knopf.disabled=false;return}
     dialog.close();ui.meldung='Eingetragen: «'+v.label+'» am '+datum(am)+' an '+wem+' abgegeben.';await ladeStaende();render();
   });
@@ -1282,7 +1283,7 @@ function tabQuellen(){
       '<a href="https://www.destatis.de/DE/Themen/Wirtschaft/Preise/Baupreise-Immobilienpreisindex/_inhalt.html" target="_blank" rel="noopener noreferrer">Destatis</a> (frei, Datenlizenz Deutschland 2.0).</p>'+
       '<div class="tbl"><table class="kb-table"><thead><tr><th>Quartal</th><th>Index</th><th></th></tr></thead><tbody>'+(indizes||'<tr><td colspan="3" class="meta">Noch keine Werte.</td></tr>')+'</tbody></table></div>'+
       (kannBearbeiten?'<button type="button" class="btn" style="margin-top:10px" data-act="index-neu">'+ICON_PLUS+'Quartal</button>':'')+'</section>'+
-    '<section class="card" style="grid-column:1/-1"><h2 class="kb-h2">Bauteiltypen und Rezepte</h2><p class="meta" style="margin:6px 0 4px">Ein Rezept verteilt die Archicad-Menge eines Bauteiltyps auf die Kostengruppen, die sein Aufbau enthält, zum Beispiel Außenwand auf 331, 335 und 336. Faktor 2 heißt: beide Seiten.</p>'+rezepte+'</section>'+
+    '<section class="card" style="grid-column:1/-1"><h2 class="kb-h2">Bauteiltypen und Rezepte</h2><p class="meta" style="margin:6px 0 4px">Ein Rezept verteilt die Archicad-Menge eines Bauteiltyps auf die Kostengruppen, die sein Aufbau enthält, zum Beispiel Außenwand auf 331, 335 und 336. Faktor 2 heißt: beide Seiten.</p>'+neuVerteilenZeile()+rezepte+'</section>'+
     '<section class="card" style="grid-column:1/-1"><h2 class="kb-h2">Kostengruppen, die entfallen</h2><p class="meta" style="margin:6px 0 8px">Was entfällt, zählt nicht zur Summe und nicht als offen. Ganze Gruppen der 1. Ebene hier; einzelne Kostengruppen in «Positionen» an der Kostengruppe.</p>'+
       '<div class="tbl"><table class="kb-table"><thead><tr><th>Kostengruppe</th><th></th><th>Begründung</th></tr></thead><tbody>'+gruppen+'</tbody></table></div>'+
       (weitere?'<div class="tbl"><table class="kb-table" style="margin-top:14px"><thead><tr><th>Weitere Kostengruppen</th><th>Begründung</th><th></th></tr></thead><tbody>'+weitere+'</tbody></table></div>':'')+'</section>'+
@@ -1530,6 +1531,12 @@ async function dialogBauteile(p){
   dialog.querySelector('#kbBtAlle')?.addEventListener('click',()=>{ui.alleBauteile=true;dialog.close();void dialogBauteile(p).finally(()=>{ui.alleBauteile=false})});
 }
 
+// Rezept geändert (oder eine eingelesene Menge von Hand): Die letzte Auswertung lässt sich noch einmal verteilen, ohne die Datei zu suchen.
+function neuVerteilenZeile(){
+  const n=kannBearbeiten&&!istMuster?I.neuVerteilen(st)?.anders:0;if(!n)return '';
+  return '<div class="kb-banner info" style="margin:10px 0"><strong>Die letzte Auswertung ergäbe mit den Rezepten von jetzt '+(n===1?'eine andere Menge.':n+' andere Mengen.')+'</strong><div class="kb-banner-actions"><button type="button" class="btn" data-act="neu-verteilen">Mengen neu verteilen</button></div></div>';
+}
+
 // ---------- Import ----------
 function dialogImport(){
   ui.importVorschau=null;
@@ -1750,6 +1757,7 @@ root.addEventListener('click',ev=>{
   if(act==='excel'){void alsExcel(b);return}
   if(act==='drucken'){if(ui.tab!=='bericht'){ui.tab='bericht';render()}setTimeout(()=>window.print(),50);return}
   if(act==='import'&&kannBearbeiten){dialogImport();return}
+  if(act==='neu-verteilen'&&kannBearbeiten){const r=I.neuVerteilen(st);if(r){st=r.state;ui.meldung='Mengen neu verteilt: '+r.bericht.neu+' neue, '+r.bericht.aktualisiert+' aktualisierte Positionen'+(r.bericht.entfernt?', '+r.bericht.entfernt+' ohne Menge aus der Auswertung':'')+'.';geaendert();render()}return}
   if(act==='bauteile'){const p=(st.positionen||[]).find(x=>x.id===d.id);if(p)void dialogBauteile(p);return}
   if(act==='sichern'){sichernAlsDatei();return}
   if(act==='klassifizierung'){klassifizierungLaden();return}

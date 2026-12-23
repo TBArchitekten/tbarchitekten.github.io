@@ -76,3 +76,14 @@ test('Von der Position zurück zu den Bauteilen: mit Rezept der ganze Typ, sonst
   assert.deepEqual(I.bauteileFuer(t,pos(o,'ac:AW-01:332'),o.rezepte).map(x=>x.id),['AW-002']);assert.deepEqual(I.bauteileFuer(t,pos(o,'ac:ohne-342:342'),o.rezepte).map(x=>x.kennung),['{B2}']);
   assert.equal(o.importe[0].id,undefined);
 });
+
+test('Ein geändertes Rezept gilt ohne neue Datei: die zuletzt eingelesenen Mengen noch einmal verteilen',()=>{
+  const b=blatt(zeile('331','AW-01','EG','AW-001','{A1}',{w:'20'}),zeile('351','DE-01','EG','DE-001','{C1}',{o:'80'})),s=I.erkenneSpalten(b),g=I.gruppiere(b,s),leer={schema:R.SCHEMA,katalog:[],positionen:[],importe:[]};
+  const erst=I.anwenden(I.anwenden(leer,g.gruppen,{datum:'2027-02-01'}).state,g.gruppen,{datum:'2027-03-01',datei:'M.xlsx',id:'import-2',modellstand:'V02',zeilen:2}).state;
+  assert.equal(I.neuVerteilen(leer),null);assert.equal(I.neuVerteilen(erst).anders,0,'nichts geändert, nichts zu tun');
+  const mit={...erst,rezepte:{'AW-01':{einheit:'m²',zeilen:[{kg:'331',faktor:'1'},{kg:'336',faktor:'2'}]}}},r=I.neuVerteilen(mit);
+  assert.equal(r.anders,1);assert.equal(r.state.positionen.find(p=>p.id==='ac:AW-01:336').menge,'40');assert.equal(r.state.importe.length,2);assert.deepEqual([r.state.importe[0].id,r.state.importe[0].datum,r.state.importe[0].modellstand,r.state.importe[0].zeilen],['import-2','2027-03-01','V02',2],'kein neuer Import');
+  assert.equal(I.neuVerteilen(r.state).anders,0);
+  // Rezept wieder weg: Die Position der KG 336 hat keine Menge aus der Auswertung mehr; gelöscht wird sie nicht.
+  const ohne=I.neuVerteilen({...r.state,rezepte:{}});assert.equal(ohne.anders,1);assert.equal(ohne.state.positionen.find(p=>p.id==='ac:AW-01:336').ausImportEntfernt,true);assert.equal(ohne.bericht.entfernt,1);
+});
