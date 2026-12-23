@@ -27,7 +27,8 @@ const wurf=()=>'<label class="aw-wurf an" data-e-wurf><input type="file" multipl
 const inhaltText=x=>[x.inhalt?.plaene?.length&&wahr(x.inhalt.plaene.length,'Plan','Pläne'),x.inhalt?.unterlagen?.length&&wahr(x.inhalt.unterlagen.length,'Unterlage','Unterlagen')].filter(Boolean).join(', ')||(x.inhalt?.mail?'Nachricht':'');
 const entwuerfe=()=>pagesZeilen().concat(liste.filter(x=>x.status!=='eingegangen').map(x=>({datum:'',html:'<li class="aw-zeile"><div class="aw-tag"><b>'+tag(x.datum).slice(0,6)+'</b><span>angekommen</span></div><div class="aw-was"><b>'+esc(x.titel)+'</b><span>'+esc([[inhaltText(x),(n=>n&&(n===1?'eine Datei wird':n+' Dateien werden')+' gelesen …')(liestNoch(laeufe.von(x.id))),(x.optionen?.fehlte||[]).length&&wahr(x.optionen.fehlte.length,'Datei','Dateien')+' nicht dabei'].filter(Boolean).join(', '),'noch nicht eingetragen'].filter(Boolean).join(' · '))+'</span></div>'+knopf('Weiter','data-e-oeffnen="'+x.id+'"')+'</li>'})));
 // Was noch kommen soll; mehrere Büros zum selben Termin sind eine Zeile.
-const kommen=()=>E.erwartet({liste:c.listen.eingang||[],plaene:c.plaene,kreis:kreis(),termin});
+// Was über Pages schon da ist und nur noch nicht eingetragen, danach fragt niemand mehr.
+const liegtVor=x=>beitraege.some(b=>b.disziplin===x.disziplin&&b.art===x.stand&&(b.status==='da'||liste.some(q=>q.id===b.eingang_id&&q.status!=='eingegangen'))),kommen=()=>E.erwartet({liste:c.listen.eingang||[],plaene:c.plaene,kreis:kreis(),termin}).filter(x=>x.fehlt||!liegtVor(x));
 const schluessel=x=>x.stand+'|'+x.datum+'|'+(x.fehlt||x.name||'');
 function erwartetes(){
   const m=new Map();for(const x of kommen()){const k=schluessel(x);m.set(k,[...(m.get(k)||[]),x])}

@@ -54,7 +54,7 @@ Privat bleiben: eigene Aufgaben, der eigene Kalender, die Threads und das Gespr�
 Ein Ort für alles, was das Büro mit Bauherrschaft und Fachplanern teilt. «Als Nächstes» kommt aus dem Terminplan.
 
 - **Ausgeben:** Pläne hineinziehen. Das Office liest die Planköpfe, vergleicht mit der letzten Fassung, schlägt Änderungsvermerke vor und schreibt die Nachricht. Vorbereiten kann das Team, ausgeben die Projektleitung.
-- **Annehmen:** die E-Mail eines Fachplaners hineinziehen. Das Office erkennt, von wem sie ist, was fehlt und auf welchem unserer Stände gezeichnet ist, und schreibt die Antwort.
+- **Annehmen:** die E-Mail eines Fachplaners hineinziehen; oder er legt seine Dateien in Pages ab. Das Office erkennt, von wem sie ist, was fehlt und auf welchem unserer Stände gezeichnet ist, und schreibt die Antwort.
 - **Besprechen:** Die Tagesordnung steht schon da, aus dem, was mit diesen Leuten offen ist, samt Einladung. Danach erzählt jemand, was war, getippt, diktiert oder als fremdes Protokoll; Protokoll und Nachricht entstehen daraus. Auch nach einem Anruf, auch am Telefon. Das Office nimmt keine Gespräche auf.
 
 Alle drei schreiben in einem Zug in die Register: Listen, Terminplan, Prüfpunkte, Aufgaben, bei der Ausgabe auch Pages. Danach ist der Vorgang fest. Das Office verschickt keine E-Mail; Text und Dateien liegen bereit.
@@ -290,21 +290,19 @@ Ohne Projektleitung und Team entsteht in einem Projekt keine neue Seite.
 
 ## Pages
 
-Pages ist die Seite eines Projekts für Bauherrschaft und Fachplanung. Ansichten:
-- Start, Pläne, Modell, Termine, Entscheidungen, Fragen, Kosten;
-- Verlauf, Dokumente, Bilder, Kontakt;
-- für das Büro: Zugänge.
+Pages ist die Seite eines Projekts für Bauherrschaft und Fachplanung: Start, Pläne, Modell, Termine, Entscheidungen, Fragen, Planlauf, Kosten, Verlauf, Dokumente, Bilder, Kontakt; für das Büro auch Zugänge.
 
 Woraus sie besteht:
 - **Termine** aus dem verknüpften Terminplan: für die Bauherrschaft Meilensteine und die Vorgänge von Bauherr und Bau, für die Fachplanung auch die der Planung.
 - **Planstände** aus dem Desktop (Ordner «Pages»): Präsentation, Vorabzug (VA), Freigabe (a, b, c), mit Vergleich der Fassungen.
-- **Dokumente, Bilder und Videos** (in Alben) und ein Modell aus dem Desktop.
-- **Kostenstände** als PDF mit Summen, von Hand freigegeben.
-- **Entscheidungen** «vorgelegt» aus der Entscheidungsliste, nur für die Bauherrschaft und nur eingeschaltet. Ihre Wahl («Bauherr wählt B am …») gilt für die vorgelegte Fassung der Variante; «entschieden» setzt die Projektleitung. Eigener Schalter: wie lange eine Entscheidung warten kann.
+- **Dokumente, Bilder, Videos** und ein Modell aus dem Desktop.
+- **Kostenstände**, von Hand freigegeben.
+- **Entscheidungen** «vorgelegt» aus der Entscheidungsliste, nur für die Bauherrschaft und nur eingeschaltet. Ihre Wahl gilt für die vorgelegte Fassung; «entschieden» setzt die Projektleitung. Eigener Schalter: wie lange eine Entscheidung warten kann.
 - **Fragen**, nur eingeschaltet: Die Bauherrschaft fragt (Klärung und «Braucht Sie»), oder das Büro stellt ihr eine Klärung.
-- **Von Hand:** Verlauf, Kontakt, Links (z. B. ein 360°-Rundgang), Titel- und Startbilder.
+- **Planlauf** ab LPH 3, nur eingeschaltet: Die Fachplanung sieht, was wir bis wann brauchen, und legt es dort ab; es wartet im Austausch.
+- **Von Hand:** Verlauf, Kontakt, Links, Startbilder.
 
-Bearbeiten darf die Projektleitung (mit den Admins). Jeder Stand hat Schalter: veröffentlicht, Bauherrschaft, Fachplanung. «Ansicht» zeigt die Seite, wie diese sie sehen. Im Office zeigt sie der Reiter Work → Pages.
+Bearbeiten darf die Projektleitung. Jeder Stand hat Schalter: veröffentlicht, Bauherrschaft, Fachplanung. «Ansicht» zeigt die Seite, wie diese sie sehen. Im Office zeigt sie der Reiter Work → Pages.
 
 Zugriff:
 - Bauherrschaft und Fachplanung haben eigene Zugänge und sehen nur Freigegebenes.
@@ -314,7 +312,6 @@ Zugriff:
 Gestaltung wie die Website des Büros (21.12.2026): Start als Galerie, Pläne als Übersicht, Liste oder einzeln.
 
 **Noch nicht:**
-- Fragen der Bauherrschaft;
 - Bauablauf-Ansicht;
 - Modellansicht (IFC).
 

@@ -255,7 +255,7 @@ async function liegengeblieben(pid:string){
 }
 
 /* Die Fachplanung schickt etwas: erst die Ankündigung (Namen und Größen; zurück kommen die Adressen zum Hochladen), dann «alles oben». Die Tür
-   vergleicht, was wirklich im Speicher liegt. Bis das Büro es im Austausch übernimmt, liest es niemand sonst, auch keine KI. */
+   vergleicht, was wirklich im Speicher liegt. Bis das Büro es im Austausch übernimmt, liest die Dateien niemand sonst, auch keine KI. */
 async function beitrag(k:Konto,pid:string,id:string,b:Record<string,unknown>){
   const zugang=await sichtFuer(k,pid);
   if(!zugang)return {status:403,body:{error:"no_access"}};

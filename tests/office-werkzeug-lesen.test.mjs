@@ -209,6 +209,7 @@ test('Produkte, Hersteller, Mustermappe und Pages: was im Projekt verwendet, ang
     // Wahl der Bauherrschaft in Pages (21.12.2026): die neueste je Entscheidung; sie ist nur eine Rückmeldung.
     // Seit dem Befund von Dot (21.12.2026) mit der Fassung der gewählten Variante: unverändert, also «für die aktuelle Fassung».
     office_pages_fragen: [{ project_id: P, an: 'buero', frage: 'Wann beginnt der Rohbau?', von: 'Frau Muster', am: '2026-12-23T08:00:00Z' }, { project_id: P, an: 'bauherr', frage: 'Soll der Kamin bleiben?', von: 'Anna', am: '2026-12-22T08:00:00Z', bis: '2027-01-15', antwort: 'Ja.', antwort_von: 'Frau Muster', antwort_am: '2026-12-22T09:00:00Z' }, { project_id: P, an: 'bauherr', frage: 'Zurückgenommen', am: '2026-12-01T08:00:00Z', zurueck_am: '2026-12-02T08:00:00Z' }],
+    office_pages_beitraege: [{ project_id: P, disziplin: 'TWP', art: 'arbeitsstand', ergebnis: '', nachricht: 'Bitte die Stütze ansehen.', von: 'Tina Trag', mail: 'tina@example.org', dateien: [{ name: 'Decke.pdf' }, { name: 'Decke.dwg' }], status: 'da', am: '2026-12-23T08:00:00Z' }, { project_id: P, disziplin: 'HLS', art: 'rueckmeldung', ergebnis: 'stimmt', nachricht: '', von: 'Hans Heiz', dateien: [], status: 'uebernommen', am: '2026-12-22T08:00:00Z' }],
     office_pages_wahlen: [{ project_id: P, zeile_id: 'e2', variante: 'A', am: '2026-12-21T08:00:00Z', wer: 'Frau Muster', fassung: fassungVon({ id: 'A', text: 'Feinsteinzeug' }) },
       { project_id: P, zeile_id: 'e2', variante: 'B', am: '2026-12-20T08:00:00Z', wer: 'Frau Muster' }] };
   const sb = fakeSb(db);
@@ -238,7 +239,9 @@ test('Produkte, Hersteller, Mustermappe und Pages: was im Projekt verwendet, ang
   assert.deepEqual(pg.wahlen_der_bauherrschaft, [{ entscheidung: 'E-05', thema: 'Boden Bäder', gewaehlt: 'A', am: '2026-12-21', status_in_der_liste: 'offen', fuer_aktuelle_fassung: true }]);
   assert.equal(pg.seite.bereiche.fragen, false, 'Fragen nur, wenn eingeschaltet');
   assert.deepEqual(pg.fragen, [{ von: 'Bauherrschaft', frage: 'Wann beginnt der Rohbau?', am: '2026-12-23' }, { von: 'Büro', frage: 'Soll der Kamin bleiben?', am: '2026-12-22', bis: '2027-01-15', antwort: 'Ja.', beantwortet_am: '2026-12-22' }]);
-  assert.doesNotMatch(JSON.stringify(pg), /Frau Muster/, 'ohne Namen der Bauherrschaft');
+  assert.equal(pg.seite.bereiche.planlauf, false, 'Planlauf nur, wenn eingeschaltet');
+  assert.deepEqual(pg.von_der_fachplanung, [{ disziplin: 'TWP', was: 'Arbeitsstand 01', am: '2026-12-23', dateien: 2, nachricht: 'Bitte die Stütze ansehen.', stand: 'wartet im Austausch' }, { disziplin: 'HLS', was: 'Planstand stimmt überein', am: '2026-12-22', stand: 'im Austausch übernommen' }]);
+  assert.doesNotMatch(JSON.stringify(pg), /Frau Muster|Tina Trag|example\.org/, 'ohne Namen der Bauherrschaft und der Fachplanung');
 });
 
 test('Controlling: nur mit Zugang (RLS), Honorar, Leistungsstand und Zahlungen; nie Sätze, Gehälter oder Stunden', async () => {

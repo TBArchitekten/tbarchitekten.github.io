@@ -26,6 +26,7 @@ Gari, 17.12.2026: «hazlo como tú propones» zum Konzept «eine Tür» (Konzept
   - seit 21.12.2026 «Aus der Kostenberechnung» (im Bearbeiten unter «Kosten»): eine Kostenberechnung des Projekts und ein Stand wählen, oder «Jetzt festhalten» (legt dort zuerst die Fassung «Freigabe für Pages · …» an). Der Eintrag trägt die Fassung (`kosten_version_id`) und die Summen je Kostengruppe der 1. Ebene, netto und brutto mit der Umsatzsteuer der Kostenberechnung; offene Positionen zählen nicht mit und stehen im Dialog (und als Vorschlag in der Notiz). Ein PDF ist dann nicht nötig.
 - **Entscheidungen** (seit 21.12.2026): eigener Abschnitt unten, «Entscheidungen für die Bauherrschaft».
 - **Fragen** (seit 23.12.2026): eigener Abschnitt unten, «Fragen zwischen Bauherrschaft und Büro».
+- **Planlauf** (seit 23.12.2026): eigener Abschnitt unten, «Planlauf der Fachplanung».
 - **Kopfleiste:** reicht der Platz nicht, fallen zuerst Ort und Phase neben dem Projekt weg (`.leiste.kurz`, seit 23.12.2026; die Bauherrschaft behält die Wörter bis rund 1020 px). Reicht das nicht (das Büro hat mehr Bereiche), zeigt sie nur die Symbole mit dem Namen als Titel. Neben «Entscheidungen» und «Fragen» steht, wie viele auf die Person warten. Reichen auch die Symbole nicht (Büro bei rund 1000 px), wird das Projekt links schmaler (`.leiste.eng`); der Name des Projekts bleibt immer ganz, Ort und Phase werden gekürzt.
 - **Modell:** Platz für ein IFC-Modell; der Betrachter folgt mit dem ersten IFC. Bilder aus D5 stehen unter Bilder.
 - **Einspielen durch Claude:** die Funktion `pages-import` arbeitet mit einem einmaligen Schlüssel. In `office_pages_import_schluessel` steht nur sein Hash mit Ablauf, Besitzer und Projekten. Sie gibt nur Adressen zum Hochladen in den Desktop dieser Projekte aus.
@@ -85,6 +86,19 @@ Edgar Martínez, 23.12.2026: so wie vorgeschlagen. Der Bereich «Fragen» ist au
 - Höchstens zwanzig Fragen am Tag je Projekt. Eine Frage, die nach einem Abriss noch einmal ankommt, entsteht nicht doppelt.
 - Alle mit einem Zugang der Bauherrschaft lesen dieselben Fragen und Antworten. Der Assistent liest sie im Office unter Pages, ohne Namen.
 - Technik: Tabelle `office_pages_fragen` (Migration `20261223100000_office_pages_fragen.sql`; lesen Projektteam und Projektleitung, geschrieben nur über Funktionen: die der Bauherrschaft ruft allein `pages-tuer`, Aktionen `fragen` und `antworten`, die des Büros die Projektleitung). Prüfung `tests/sql/office-pages-fragen-acceptance.sql`.
+
+## Planlauf der Fachplanung (seit 23.12.2026)
+
+Edgar Martínez, 17.12.2026: «Planlauf … en Pages: sí, pero solo a partir de la LPH 3». Der Bereich ist aus, bis die Projektleitung ihn unter «Seite bearbeiten» einschaltet; die Bauherrschaft sieht ihn nie.
+
+- **Das brauchen wir:** je Stand der vereinbarte Umfang und der Tag aus der Liste «Eingang»; steht dort ein Meilenstein, folgt er dem Terminplan. Jede Disziplin sieht nur ihre. Was das Büro sonst in die Liste schreibt, sieht sie nicht.
+- **Bitte prüfen:** der neueste Vorabzug oder die neueste Freigabe, die für die Fachplanung veröffentlicht ist. «Stimmt überein» oder «Vorbehalt …» mit Text und Dateien, je Stand einmal.
+- **Dateien schicken:** PDF, DWG, IFC und übliche Anhänge oder ein ZIP; je Datei höchstens 49 MB, zusammen 300 MB, vierzig Dateien. Reißt die Verbindung ab, bleiben Dateien und Text stehen, und «Senden» macht mit demselben Beitrag weiter.
+- **Geschickt:** beim Büro, wird geprüft, eingetragen am …, und was laut Eingang noch fehlt.
+- **Welche Disziplin** jemand ist, weiß das Office aus dem, was mit derselben Adresse zuletzt kam. Beim ersten Mal wählt sie sie selbst.
+- **Im Büro** wartet alles im Austausch und in «Braucht Sie» mit Mitteilung an die Projektleitung (`docs/AUSTAUSCH.md`). Bis jemand es übernimmt, liegen die Dateien nicht im Desktop, und keine KI liest sie.
+
+Technik: Tabelle `office_pages_beitraege` (Migration `20261223130000_office_pages_planlauf.sql`). Lesen Projektteam und Projektleitung; für die Fachplanung schreibt allein `pages-tuer` (Aktionen `beitrag`, `beitrag_da`), übernehmen und verwerfen das Projektteam. Die Dateien liegen bis dahin unter `pages-eingang/<Projekt>/<Beitrag>/` im Eimer des Desktops, erreichbar nur über signierte Adressen der Tür (`beitrag_dateien`); danach räumt sie auf (`beitrag_weg`), Angefangenes nach einer Woche. Prüfung `tests/sql/office-pages-planlauf-acceptance.sql`.
 
 ## Bis 16.12.2026: Pages als eigenes Projekt (heute `pages/alt.html`)
 
