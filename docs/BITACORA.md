@@ -28,7 +28,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Quedó pendiente o sin probar: der erste Lauf danach; steht im nächsten Eintrag.
 - Riesgos o decisiones que necesitan a Gari: ninguno.
 - Nachtrag: #418 ist seit dem 23.12., 08:38 in main und veröffentlicht. Danach ausgeliefert: `isabella-work-ingest-runner isabella-chat office-datei-lesen office-mcp office-wissen-pflege`; jede antwortet ohne Anmeldung mit 401. Die Migrationen `20261223080000_office_rechte_und_aufbewahrung` und `20261223081500_office_datei_lesen` sind seit 08:41 angewendet. #338 (der Assistent der Kostenberechnung kennt die Preise) ist seit 08:41 in main, `office-kosten-ai` ausgeliefert. In einem Projekt sind 26 Zeilen der Planliste, die nur aus der Bürovorlage stammten, durch die echten Pläne ersetzt (nur Daten).
-- PR: (siehe Merge)
+- PR: #419
 
 ---
 
