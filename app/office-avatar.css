@@ -180,7 +180,8 @@ body[data-section="assistant"].desk-enabled .desk-stage>.desk-panel--chat .desk-
 #modalBody:has(> .office-personal-aussehen) .office-personal-kontakt-oft small{font-size:13px;color:var(--m-ink-faint)}
 #modalBody:has(> .office-personal-aussehen) .office-personal-kontakt-fuss{display:flex;align-items:center;gap:10px;min-height:36px}
 #modalBody:has(> .office-personal-aussehen) .office-personal-kontakt-status{flex:1;margin:0;font-size:13px;color:var(--m-ink-soft)}
-#modalBody:has(> .office-personal-aussehen) .office-personal-kontakt-hinweis{margin:6px 0 0;font-size:13px;line-height:1.45;color:var(--m-ink-faint)}
+#modalBody:has(> .office-personal-aussehen) :is(.office-personal-kontakt-hinweis,.office-personal-hinweis){margin:6px 0 0;font-size:13px;line-height:1.45;color:var(--m-ink-faint)}
+#modalBody > .office-personal-kontakt + label{margin-top:18px}
 /* Tippen auf den Avatar im Chat öffnet «Mein Assistent». */
 [data-bearbeiten]{cursor:pointer}
 /* Über dem Chat lässt die Zeile Tippen durch; Avatar und Name nehmen es an. */

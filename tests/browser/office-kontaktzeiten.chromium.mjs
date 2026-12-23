@@ -110,6 +110,20 @@ test('Ohne Erlaubnis, von sich aus zu schreiben, sind die Kontaktzeiten gesperrt
   }finally{await page.close()}
 });
 
+test('Persönliches: aus, bis die Person es selbst einschaltet; gespeichert mit dem Augenblick',async()=>{
+  const {page,errors}=await oeffnen({curiosityEnabled:true,behaviorRules:['Kurz antworten.']});
+  try{
+    await page.evaluate(()=>window.TBA_OFFICE_PERSONAL.openPanel());const an=page.getByRole('checkbox',{name:/darf sich Persönliches merken$/});await an.waitFor();
+    assert.equal(await an.isChecked(),false);assert.match(await page.locator('.office-personal-hinweis').innerText(),/nachts eure Gespräche des Tages noch einmal.*Es zählt nur, was ihr ab jetzt besprecht\./s);if(SCREENSHOTS)await page.locator('.office-personal-hinweis').screenshot({path:SCREENSHOTS+'/persoenliches.png'});
+    // Das nachgebaute Supabase behält Geschriebenes nicht: Die gespeicherte Zeile wird hier wie in der Datenbank nachgeführt.
+    await page.evaluate(()=>{const w=window.__writes,push=w.push.bind(w);w.push=x=>{if(x.table==='isabella_preferences'&&x.op==='upsert'){const l=window.__fakeDb.isabella_preferences,i=l.findIndex(r=>r.preference_key===x.value.preference_key);if(i<0)l.push(x.value);else l[i]=x.value}return push(x)}});
+    await an.check();await page.locator('p[role="status"]',{hasText:'Eingeschaltet.'}).waitFor();
+    const zeile=()=>page.evaluate(()=>window.__fakeDb.isabella_preferences.find(r=>r.preference_key==='assistant').value);let v=await zeile();
+    assert.deepEqual([v.personalEnabled,v.curiosityEnabled,v.behaviorRules,Number.isFinite(Date.parse(v.personalSince))],[true,true,['Kurz antworten.'],true]);
+    await an.uncheck();await page.locator('p[role="status"]',{hasText:'Ausgeschaltet. Was schon gemerkt ist, steht unten.'}).waitFor();v=await zeile();assert.deepEqual([v.personalEnabled,'personalSince' in v],[false,false]);assert.deepEqual(errors,[]);
+  }finally{await page.close()}
+});
+
 test('Chat: «ab jetzt nur vormittags» ist eine Karte; erst «Bestätigen» speichert, die Antwort nennt das Ergebnis',async()=>{
   const {page,errors}=await oeffnen({curiosityEnabled:true});
   try{

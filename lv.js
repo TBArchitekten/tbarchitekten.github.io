@@ -456,18 +456,75 @@ async function vorgabenAusKb(){
   };
   zeigen(kbs[0]);
 }
+// ---------- Positionen übernehmen (23.12.2026) ----------
+/* Aus der Kostenberechnung des Projekts (mit Menge und Einheitspreis), aus einem LV des Büros oder einem Muster-LV (nur die Texte: Menge und
+   Preis gehören zu jenem Projekt). Man sucht, hakt an und wählt den Titel. LVs der Fachplanung gehören ihr und stehen nicht zur Wahl. */
+async function positionenHolen(){
+  const lv=aktuell.lv,doc=aktuell.doc,R=window.TBA_KOSTEN_RECHNEN;
+  const [kb,vg,pr]=await Promise.all([
+    sb.from('office_kosten_instances').select('id,phase,updated_at,state').eq('project_id',doc.project_id).eq('is_archived',false).order('updated_at',{ascending:false}).limit(5),
+    sb.from('office_vergaben').select('id,project_id,titel,ve,updated_at,herkunft:state->lv->herkunft').eq('is_archived',false).order('updated_at',{ascending:false}).limit(300),
+    sb.from('office_projects').select('id,number,name').limit(300)]);
+  const nr=new Map((pr.data||[]).map(p=>[p.id,p.number||p.name])),tag=x=>deDatum(String(x||'').slice(0,10)),phase=k=>String(k.phase||'').replace('LPH','LPH ');
+  const quellen=[...(R?kb.data||[]:[]).filter(k=>(k.state?.positionen||[]).length).map(k=>({id:'kb:'+k.id,gruppe:'Dieses Projekt',name:'Kostenberechnung '+phase(k)+' · geändert am '+tag(k.updated_at),preise:true,
+      herkunft:{art:'kostenberechnung',text:'Kostenberechnung '+phase(k)+', Stand '+tag(k.updated_at)},lesen:async()=>B.positionenAusKb({lv,kb:k.state,R})})),
+    ...(vg.data||[]).filter(x=>x.id!==doc.id&&(x.herkunft??x.state?.lv?.herkunft)?.art!=='fachplanung').map(x=>({id:'lv:'+x.id,gruppe:'LVs des Büros',name:[nr.get(x.project_id),x.ve?'VE '+x.ve:'',x.titel].filter(Boolean).join(' · '),
+      herkunft:{art:'lv',text:'LV '+[x.ve?'VE '+x.ve:'',x.titel].filter(Boolean).join(' ')+', Projekt '+(nr.get(x.project_id)||'')},
+      lesen:async()=>{const {data,error}=await sb.from('office_vergaben').select('state').eq('id',x.id).maybeSingle();if(error||!data)throw Error('Dieses LV ist gerade nicht lesbar.');return B.positionenAusLv({lv,quelle:V.normalisiere(data.state).lv})}})),
+    ...(muster?.lvs||[]).map(m=>({id:'muster:'+m.ve,gruppe:'Muster-LVs',name:'VE '+m.ve+' '+m.titel,herkunft:{art:'muster',text:'Muster-LV VE '+m.ve+' '+m.titel},lesen:async()=>B.positionenAusLv({lv,quelle:m})}))];
+  if(!quellen.length){meldung={text:'Es gibt noch nichts zum Übernehmen: keine Kostenberechnung und kein anderes LV.',att:true};zeichne();return}
+  const gruppen=[...new Set(quellen.map(q=>q.gruppe))],titel=[];(function geh(l,pfad){for(const b of l||[]){const oz=[...pfad,b.oz];if((b.bereiche||[]).length)geh(b.bereiche,oz);else titel.push([b.id,oz.join('.')+' '+b.titel])}})(lv.bereiche,[]);
+  dialog.innerHTML='<form class="dlg lv-holen" method="dialog"><h2>Positionen übernehmen</h2>'+
+    '<label class="feld">Aus<select name="quelle">'+gruppen.map(g=>'<optgroup label="'+esc(g)+'">'+quellen.filter(q=>q.gruppe===g).map(q=>'<option value="'+esc(q.id)+'">'+esc(q.name)+'</option>').join('')+'</optgroup>').join('')+'</select></label>'+
+    '<label class="feld">Suchen<input name="suche" type="search" maxlength="80" placeholder="Text oder Kostengruppe" autocomplete="off"></label><p class="meta" data-hinweis></p><div class="lv-holen-liste" data-liste></div>'+
+    '<label class="feld">In<select name="titel"><option value="">Titel wie in der Quelle</option>'+titel.map(([id,t])=>'<option value="'+esc(id)+'">'+esc(t)+'</option>').join('')+'</select></label>'+
+    '<div class="dlg-actions"><button type="button" class="btn" data-dlg="abbrechen">Abbrechen</button><button type="submit" class="btn btn-primary" disabled>Übernehmen</button></div></form>';
+  const f=dialog.querySelector('form'),feld=f.querySelector('[data-liste]'),knopf=f.querySelector('[type=submit]'),hinweis=f.querySelector('[data-hinweis]'),wahl=new Set();let zeilen=[],q=quellen[0];
+  const sichtbar=()=>{const w=f.elements.suche.value.toLowerCase().split(/\s+/).filter(Boolean);return zeilen.filter(z=>{const t=[z.kurztext,z.langtext,z.gruppe,z.kg].join(' ').toLowerCase();return w.every(x=>t.includes(x))})};
+  const zahlen=()=>{knopf.disabled=!wahl.size;knopf.textContent=wahl.size?'Übernehmen ('+wahl.size+')':'Übernehmen'};
+  // Vorgeschlagen ist der Titel, in dem die meisten Positionen derselben Kostengruppen stehen; ohne einen solchen die Titel der Quelle.
+  let gesetzt=false;const vorschlag=()=>{
+    if(gesetzt)return;const kg=new Set(zeilen.filter(z=>wahl.has(z.id)&&z.kg).map(z=>z.kg)),je=titel.map(([id])=>[id,V.finde(lv,id).positionen.filter(p=>kg.has(p.kg)).length]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);f.elements.titel.value=je[0]?.[0]||'';
+  };
+  f.elements.titel.onchange=()=>{gesetzt=true};
+  const zeige=()=>{
+    const s=sichtbar();zahlen();vorschlag();
+    feld.innerHTML=s.length?'<table class="lv-mini"><tbody>'+[...new Set(s.map(z=>z.gruppe))].map(g=>{const teil=s.filter(z=>z.gruppe===g);
+      return '<tr class="lv-holen-titel"><td colspan="'+(q.preise?3:2)+'"><label class="lv-wahl"><input type="checkbox" data-gruppe="'+esc(g)+'"'+(teil.every(z=>wahl.has(z.id))?' checked':'')+'> '+esc(g)+'</label></td></tr>'+
+        teil.map(z=>'<tr><td><label class="lv-wahl"><input type="checkbox" value="'+esc(z.id)+'"'+(wahl.has(z.id)?' checked':'')+'> '+esc(z.kurztext)+'</label>'+(z.schon||z.kg?'<br><span class="meta">'+esc([z.kg?'KG '+z.kg:'',z.schon?'steht schon im LV':''].filter(Boolean).join(' · '))+'</span>':'')+'</td>'+
+          '<td class="z">'+esc([q.preise&&z.menge?zahlEin(z.menge,3):'',z.einheit].filter(Boolean).join(' '))+'</td>'+(q.preise?'<td class="z">'+(z.ep?esc(zahlDe(z.ep,2))+' €':'–')+'</td>':'')+'</tr>').join('')}).join('')+'</tbody></table>':'<p class="meta">'+(zeilen.length?'Dazu steht hier nichts.':'Diese Quelle hat keine Positionen.')+'</p>';
+  };
+  const hole=async()=>{
+    q=quellen.find(x=>x.id===f.elements.quelle.value)||quellen[0];zeilen=[];wahl.clear();feld.innerHTML='<p class="meta">Wird gelesen …</p>';zahlen();
+    hinweis.textContent=q.preise?'Mit Menge und Einheitspreis netto. Vorgewählt ist, was zu Gewerk oder Kostengruppen dieses LV gehört; Notizen bleiben im Büro.':'Kommen mit: Kurztext, Langtext, Einheit und Kostengruppe. Menge und Preis gehören zu jenem Projekt.';
+    const dies=q;try{const z=await dies.lesen();if(q!==dies)return;zeilen=z;for(const x of z)if(x.passt)wahl.add(x.id);zeige()}catch(e){if(q===dies)feld.innerHTML='<p class="meta att">'+esc(e.message||'Nicht lesbar.')+'</p>'}
+  };
+  f.elements.quelle.onchange=()=>void hole();f.elements.suche.oninput=zeige;f.elements.suche.onkeydown=e=>{if(e.key==='Enter')e.preventDefault()};
+  feld.onchange=e=>{const c=e.target,setze=(id,an)=>an?wahl.add(id):wahl.delete(id);if(c.dataset.gruppe!==undefined){for(const z of sichtbar())if(z.gruppe===c.dataset.gruppe)setze(z.id,c.checked)}else setze(c.value,c.checked);const oben=feld.scrollTop;zeige();feld.scrollTop=oben};
+  f.querySelector('[data-dlg="abbrechen"]').onclick=()=>dialog.close();
+  f.onsubmit=e=>{
+    e.preventDefault();const gewaehlt=zeilen.filter(z=>wahl.has(z.id));if(!gewaehlt.length)return;
+    try{
+      const neu=V.positionenDazu(lv,gewaehlt,{bereich:f.elements.titel.value,herkunft:q.herkunft}),ohne=neu.filter(p=>!p.menge).length;dialog.close();
+      meldung={text:(neu.length===1?'Eine Position':neu.length+' Positionen')+' übernommen'+(ohne?'; '+(ohne===1?'einer fehlt':ohne+' fehlt')+' noch die Menge.':'.')};geaendert();zeichne();
+      root.querySelector('[data-lv-pos="'+CSS.escape(neu[0].id)+'"][data-k="'+(neu[0].menge?'kurztext':'menge')+'"]')?.focus();
+    }catch(x){hinweis.textContent=x.message;hinweis.classList.add('att')}
+  };
+  dialog.showModal();void hole();
+}
 function tabelleBearbeiten(lv,r){
-  const zeilen=[],mitAngeboten=(aktuell.angebote||[]).length>0;
+  const zeilen=[],mitAngeboten=(aktuell.angebote||[]).length>0,fest=V.ozFest(aktuell,heute());
+  const griff=(id,was)=>fest?'':'<button type="button" class="lv-griff" data-lv-griff="'+esc(id)+'" aria-label="'+esc(was)+' verschieben: ziehen oder Pfeiltasten" title="Ziehen oder Pfeiltasten">⠿</button>';
   const titel=(b,tiefe,pfad)=>{
     const oz=[...pfad,b.oz].join('.');
-    zeilen.push('<tr class="lv-titel'+(tiefe?' lv-unter':'')+'"><td class="c-oz">'+esc(oz)+'</td><td colspan="5"><input class="lv-in lv-in-titel" data-lv-titel="'+esc(b.id)+'" maxlength="160" value="'+esc(b.titel)+'" aria-label="Titel '+esc(oz)+'"></td>'+
-      '<td class="c-akt">'+((b.bereiche||[]).length?'':'<button type="button" class="btn ps-weg" data-lv-pos-neu="'+esc(b.id)+'">+ Position</button>')+
+    zeilen.push('<tr class="lv-titel'+(tiefe?' lv-unter':'')+'" data-lv-reihe="titel" data-id="'+esc(b.id)+'"><td class="c-oz">'+griff(b.id,'Titel '+oz)+esc(oz)+'</td><td colspan="5"><input class="lv-in lv-in-titel" data-lv-titel="'+esc(b.id)+'" maxlength="160" value="'+esc(b.titel)+'" aria-label="Titel '+esc(oz)+'"></td>'+
+      '<td class="c-akt">'+((b.bereiche||[]).length?'':'<button type="button" class="btn ps-weg" data-lv-pos-neu="'+esc(b.id)+'">+ Position</button>')+(tiefe||fest&&(b.positionen||[]).length?'':' <button type="button" class="btn ps-weg" data-lv-unter-neu="'+esc(b.id)+'"'+((b.positionen||[]).length?' title="Die Positionen gehen in den Untertitel"':'')+'>+ Untertitel</button>')+
       (!(b.positionen||[]).length&&!(b.bereiche||[]).length?' <button type="button" class="btn ps-weg" data-lv-titel-weg="'+esc(b.id)+'">Titel entfernen</button>':'')+'</td></tr>');
     for(const u of b.bereiche||[])titel(u,tiefe+1,[...pfad,b.oz]);
     for(const p of b.positionen||[]){
       const x=r.positionen.get(p.id)||{},auf=offen.has(p.id);
       const art=['normal','bedarf','pauschal'].map(a=>'<option value="'+a+'"'+(p.art===a?' selected':'')+'>'+({normal:'normal',bedarf:'Bedarf',pauschal:'Pauschal'}[a])+'</option>').join('');
-      zeilen.push('<tr class="lv-pos lv-edit" data-id="'+esc(p.id)+'"><td class="c-oz">'+esc(oz+'.'+p.oz)+'</td>'+
+      zeilen.push('<tr class="lv-pos lv-edit" data-lv-reihe="position" data-id="'+esc(p.id)+'"><td class="c-oz">'+griff(p.id,'Position '+oz+'.'+p.oz)+esc(oz+'.'+p.oz)+'</td>'+
         '<td class="c-text"><input class="lv-in" data-lv-pos="'+esc(p.id)+'" data-k="kurztext" maxlength="200" value="'+esc(p.kurztext)+'" aria-label="Kurztext '+esc(oz+'.'+p.oz)+'">'+
           '<div class="lv-edit-zeile"><select class="lv-in lv-in-klein" data-lv-pos="'+esc(p.id)+'" data-k="art" aria-label="Art">'+art+'</select>'+
           '<label class="lv-kg">KG <input class="lv-in lv-in-kg" data-lv-pos="'+esc(p.id)+'" data-k="kg" maxlength="3" value="'+esc(p.kg||'')+'"></label>'+
@@ -484,9 +541,9 @@ function tabelleBearbeiten(lv,r){
   return '<datalist id="lvEinheiten">'+L.EINHEITEN.map(e=>'<option value="'+esc(e)+'">').join('')+'</datalist>'+
     '<table class="lv-tab lv-tab-edit"><thead><tr><th class="c-oz">OZ</th><th>Leistung</th><th class="c-menge">Menge</th><th class="c-eh">Einheit</th><th class="c-ep">EP netto</th><th class="c-gp">GP netto</th><th class="c-akt"></th></tr></thead>'+
     '<tbody>'+zeilen.join('')+'</tbody><tfoot><tr><td></td><td colspan="4">Summe netto</td><td class="c-gp">'+esc(euro(r.nettoCent))+'</td><td></td></tr></tfoot></table>'+
-    '<div class="vg-knoepfe" style="margin:12px 0 0"><button type="button" class="btn" data-lv="titel-neu">+ Titel</button>'+
-    (mitAngeboten?'':'<button type="button" class="btn" data-lv="nummerieren">Neu nummerieren</button>')+'</div>'+
-    (mitAngeboten?'<p class="meta" style="margin-top:8px">Es liegen Angebote vor: Ordnungszahlen bleiben, damit die Angebote weiter passen; neue Positionen bekommen die nächste freie Nummer.</p>':'');
+    '<div class="vg-knoepfe" style="margin:12px 0 0"><button type="button" class="btn" data-lv="titel-neu">+ Titel</button><button type="button" class="btn" data-lv="holen">Positionen übernehmen …</button>'+
+    (fest?'':'<button type="button" class="btn" data-lv="nummerieren">Neu nummerieren</button>')+'</div>'+
+    (fest?'<p class="meta" style="margin-top:8px">'+(mitAngeboten?'Es liegen Angebote vor':'Das LV ist seit dem '+esc(deDatum(aktuell.vergabe.termine.versand))+' bei den Bietern')+': Ordnungszahlen bleiben, damit die Angebote passen; neue Positionen bekommen die nächste freie Nummer.</p>':'');
 }
 // Eingaben ins LV: Texte sofort, Zahlen geprüft (deutsche oder Punkt-Schreibweise); gezeichnet wird nach dem Verlassen
 // des Feldes, damit Gesamtbeträge und Prüfung stimmen.
@@ -539,16 +596,57 @@ document.addEventListener('pointercancel',zeigerLos,true);
 function lvAktion(b){
   const lv=aktuell.lv;
   if(b.dataset.lv==='titel-neu'){V.titelNeu(lv);geaendert();zeichne();return true}
-  if(b.dataset.lv==='nummerieren'){if((aktuell.angebote||[]).length)return true;aktuell.lv=L.nummerieren(lv);geaendert();zeichne();return true}
+  if(b.dataset.lv==='nummerieren'){if(V.ozFest(aktuell,heute()))return true;aktuell.lv=L.nummerieren(lv);geaendert();zeichne();return true}
   if(b.dataset.lv==='vorgaben-kb'){void vorgabenAusKb();return true}
+  if(b.dataset.lv==='holen'){void positionenHolen().catch(e=>{console.error('Positionen',e);meldung={text:'Die Quellen sind gerade nicht erreichbar.',att:true};zeichne()});return true}
   if(b.dataset.lv==='vorgabe-neu'){const frei=['300','391','330','340','350','360','400'].find(k=>!(k in lv.kostenvorgaben))||'';if(frei){lv.kostenvorgaben[frei]='0';geaendert();zeichne()}return true}
   if(b.dataset.lvPosNeu){try{const p=V.positionNeu(lv,b.dataset.lvPosNeu);geaendert();zeichne();
     root.querySelector('[data-lv-pos="'+CSS.escape(p.id)+'"][data-k="kurztext"]')?.focus()}catch(e){meldung={text:e.message,att:true};zeichne()}return true}
+  if(b.dataset.lvUnterNeu){try{const u=V.untertitelNeu(lv,b.dataset.lvUnterNeu);geaendert();zeichne();root.querySelector('[data-lv-titel="'+CSS.escape(u.id)+'"]')?.select()}catch(e){meldung={text:e.message,att:true};zeichne()}return true}
   if(b.dataset.lvPosWeg){V.entfernePosition(lv,b.dataset.lvPosWeg);offen.delete(b.dataset.lvPosWeg);geaendert();zeichne();return true}
   if(b.dataset.lvTitelWeg){V.entferneTitel(lv,b.dataset.lvTitelWeg);geaendert();zeichne();return true}
   if(b.dataset.lvVorgabeWeg){delete lv.kostenvorgaben[b.dataset.lvVorgabeWeg];geaendert();zeichne();return true}
   return false;
 }
+
+// ---------- Ordnen ----------
+/* Am Griff ziehen: Eine Linie zeigt, wohin die Position oder der Titel kommt; Esc bricht ab. Mit den Pfeiltasten geht es einen Schritt, auch
+   in den nächsten Titel. Nummeriert wird danach von selbst, was sich geändert hat (vergabe-stand.js). */
+let zug=null;
+const linie=document.createElement('div');linie.className='lv-linie';linie.hidden=true;
+function geordnet(id,ging){if(ging){geaendert();zeichne()}root.querySelector('[data-lv-griff="'+CSS.escape(id)+'"]')?.focus({preventScroll:!ging});return ging}
+const reihenVon=nur=>[...root.querySelectorAll('.lv-tab-edit tr[data-lv-reihe'+(nur?'="'+nur+'"':'')+']')];
+// Alles, was unter einem Titel steht (Untertitel und Positionen), mit ihm selbst
+const darunter=b=>new Set([b.id,...(b.positionen||[]).map(p=>p.id),...(b.bereiche||[]).flatMap(u=>[...darunter(u)])]);
+// Wohin ein Zug an dieser Stelle führt: {ziel, y}. Eine Position kommt in einen Titel, vor eine andere; ein Titel vor einen anderen.
+function zugZiel(y){
+  const lv=aktuell.lv,titel=zug.art==='titel',reihen=reihenVon(titel?'titel':'');if(!reihen.length)return null;
+  const tr=reihen.find(r=>y<r.getBoundingClientRect().bottom)||reihen.at(-1),r=tr.getBoundingClientRect(),unten=y>(r.top+r.bottom)/2,id=tr.dataset.id;
+  if(titel){
+    if(!unten)return {ziel:{vor:id},y:r.top};
+    const o=V.ort(lv,id),n=o.liste[o.i+1],teil=darunter(o.b),letzte=reihenVon('').filter(q=>teil.has(q.dataset.id)).at(-1)||tr;return {ziel:n?{vor:n.id}:{in:o.ueber?.id||''},y:letzte.getBoundingClientRect().bottom};
+  }
+  if(tr.dataset.lvReihe==='titel'){const b=V.finde(lv,id);return (b.bereiche||[]).length?null:{ziel:{bereich:id,vor:b.positionen[0]?.id||''},y:r.bottom}}
+  const {b}=V.findePosition(lv,id),i=b.positionen.findIndex(p=>p.id===id);return unten?{ziel:{bereich:b.id,vor:b.positionen[i+1]?.id||''},y:r.bottom}:{ziel:{bereich:b.id,vor:id},y:r.top};
+}
+function zugEnde(gilt){
+  if(!zug)return;const z=zug;zug=null;linie.hidden=true;root.querySelector('tr.lv-zieht')?.classList.remove('lv-zieht');if(!gilt||!z.ziel)return;
+  const lv=aktuell.lv,w=z.ziel.ziel;geordnet(z.id,z.art==='titel'?V.verschiebeTitel(lv,z.id,w):V.verschiebePosition(lv,z.id,w));
+}
+root.addEventListener('pointerdown',e=>{
+  const g=e.target.closest?.('[data-lv-griff]');if(!g||e.button)return;e.preventDefault();g.focus({preventScroll:true});const tr=g.closest('tr');
+  try{g.setPointerCapture(e.pointerId)}catch{}zug={id:g.dataset.lvGriff,art:tr.dataset.lvReihe,ziel:null,y0:e.clientY};tr.classList.add('lv-zieht');
+});
+addEventListener('pointermove',e=>{
+  if(!zug||!zug.ziel&&Math.abs(e.clientY-zug.y0)<4)return;if(!linie.isConnected)document.body.append(linie);
+  if(e.clientY<70)scrollBy(0,-14);else if(e.clientY>innerHeight-50)scrollBy(0,14);
+  zug.ziel=zugZiel(e.clientY);const t=root.querySelector('.lv-tab-edit')?.getBoundingClientRect();linie.hidden=!zug.ziel||!t;if(zug.ziel&&t)Object.assign(linie.style,{top:zug.ziel.y-1+'px',left:t.left+'px',width:t.width+'px'});
+});
+addEventListener('pointerup',()=>zugEnde(true));addEventListener('pointercancel',()=>zugEnde(false));
+root.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&zug){zugEnde(false);return}
+  const g=e.target.closest?.('[data-lv-griff]');if(!g||!/^Arrow(Up|Down)$/.test(e.key))return;e.preventDefault();geordnet(g.dataset.lvGriff,V.schritt(aktuell.lv,g.dataset.lvGriff,e.key==='ArrowUp'?-1:1));
+});
 
 // ---------- Ein LV ----------
 function zeigeMuster(lv){aktuell={lv,quelle:'muster',angebote:[]};ansicht='lv';meldung=null;offen.clear();zeichne()}
@@ -1082,7 +1180,7 @@ async function oeffneDatei(f){
 }
 
 root.addEventListener('click',ev=>{
-  const b=ev.target.closest('[data-act],[data-lang],[data-muster],[data-entfernen],[data-dok],[data-gespraech],[data-lv],[data-lv-pos-neu],[data-lv-pos-weg],[data-lv-titel-weg],[data-lv-vorgabe-weg],[data-zurueck],[data-schnittstellen]');if(!b)return;
+  const b=ev.target.closest('[data-act],[data-lang],[data-muster],[data-entfernen],[data-dok],[data-gespraech],[data-lv],[data-lv-pos-neu],[data-lv-unter-neu],[data-lv-pos-weg],[data-lv-titel-weg],[data-lv-vorgabe-weg],[data-zurueck],[data-schnittstellen]');if(!b)return;
   if(b.dataset.schnittstellen){if(S)void schnittstellenLaden(b.dataset.schnittstellen);return}
   if(imProjekt()&&bearbeiten&&kannBearbeiten&&lvAktion(b))return;
   if(b.dataset.zurueck){if(kannBearbeiten)standZurueck(b.dataset.zurueck);return}

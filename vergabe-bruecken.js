@@ -20,6 +20,8 @@
  *    Hat das LV Gewerke und tragen Positionen dieser Kostengruppe eines davon, zählen nur sie (eine Vergabeeinheit umfasst
  *    selten die ganze Kostengruppe). Positionen ohne Wert werden genannt, nie als 0 € verschwiegen. Ändert nichts: was
  *    übernommen wird, bestätigt die Person.
+ *  - positionenAusKb({lv, kb, R}) und positionenAusLv({lv, quelle}) (23.12.2026): Zeilen zum Übernehmen in ein LV. Aus der Kostenberechnung mit
+ *    Menge und Einheitspreis, vorgewählt nach denselben Regeln wie die Kostenvorgaben; aus einem anderen LV nur die Texte.
  */
 (function(root,factory){
   'use strict';
@@ -224,5 +226,33 @@
     return {zeilen,gewerke:[...gewerke].sort(),hinweis:''};
   }
 
-  return Object.freeze({teilleistungen,kostenvergleich,entscheidung,gleicheFrage,kostenvorgaben});
+  // ---------- Positionen übernehmen ----------
+  const wort=x=>String(x||'').toLowerCase().replace(/[^a-zäöüß0-9]+/g,' ').trim();
+  const vorhanden=lv=>new Set([...L.allePositionen(lv||{bereiche:[]})].map(x=>wort(x.position.kurztext)).filter(Boolean));
+  const EINHEIT={stk:'St',stck:'St','stück':'St',st:'St',m2:'m²',qm:'m²',m3:'m³',cbm:'m³',lfm:'m',lfdm:'m',pauschal:'psch',psch:'psch',std:'h',stunden:'h',to:'t'};
+  const einheit=x=>{const e=String(x||'').trim();return EINHEIT[e.toLowerCase().replace(/[.\s]/g,'')]||e.slice(0,4)};
+  /* Notizen der Kostenberechnung bleiben im Büro: Ein LV geht an die Bieter. Ein Betrag ohne Menge wird eine Pauschale. */
+  function positionenAusKb({lv,kb,R}={}){
+    if(!R?.berechne)throw Error('kosten-rechnen.js fehlt.');
+    if(!kb||!Array.isArray(kb.positionen))throw Error('Die Kostenberechnung ist nicht lesbar.');
+    const calc=new Map((R.berechne(kb).positionen||[]).map(r=>[r.id,r])),kurz=x=>typeof R.gewerkKurz==='function'?R.gewerkKurz(x):String(x??'').trim().toUpperCase();
+    const gewerke=new Set((Array.isArray(lv?.gewerke)?lv.gewerke:[]).map(kurz).filter(Boolean)),kgs=new Set(Object.keys(lv?.kostenvorgaben||{}).filter(k=>KG.test(k)));
+    for(const {position:p} of L.allePositionen(lv||{bereiche:[]}))if(KG.test(String(p?.kg||'')))kgs.add(String(p.kg));
+    const da=vorhanden(lv),name=kg=>text((kb.katalog||[]).find(k=>String(k?.kg)===kg)?.titel,90),mitGewerk=gewerke.size>0&&kb.positionen.some(p=>gewerke.has(kurz(p?.gewerk)));
+    return kb.positionen.map(p=>{
+      const kg=String(p?.kg||''),r=calc.get(p?.id),kurztext=text(p?.titel,200);if(!r||r.ausgeschlossen||r.status==='entfaellt'||!kurztext||!KG.test(kg))return null;
+      const pauschal=p.modus==='betrag'||einheit(p.einheit)==='psch',cent=pauschal&&p.modus==='betrag'?r.betragCent:r.kennwertCent,menge=pauschal&&p.modus==='betrag'?'1':L.dezimal(p.menge)||'';
+      const schon=da.has(wort(kurztext));
+      return {id:String(p.id),gruppe:name(kg)||'KG '+kg,kg,kurztext,langtext:'',menge,einheit:pauschal?'psch':einheit(p.einheit),ep:cent===null||cent===undefined?'':L.dezimal(L.text(BigInt(cent),2)),art:pauschal?'pauschal':'normal',
+        schon,passt:!schon&&(mitGewerk?gewerke.has(kurz(p.gewerk)):[...kgs].some(k=>kg.startsWith(stamm(k))))};
+    }).filter(Boolean).sort((a,b)=>a.kg.localeCompare(b.kg));
+  }
+  /* Aus einem Muster-LV oder einem LV des Büros: Menge und Preis gehören zu jenem Projekt und kommen nicht mit. */
+  function positionenAusLv({lv,quelle}={}){
+    const da=vorhanden(lv);
+    return [...L.allePositionen(quelle||{bereiche:[]})].filter(x=>String(x.position.kurztext||'').trim()).map(({position:p,bereich:b})=>({id:String(p.id),gruppe:text(b?.titel,160)||'Ohne Titel',kg:KG.test(String(p.kg||''))?String(p.kg):'',
+      kurztext:String(p.kurztext).slice(0,200),langtext:String(p.langtext||''),menge:p.art==='pauschal'?'1':'',einheit:einheit(p.einheit),ep:'',art:L.ARTEN.includes(p.art)?p.art:'normal',schon:da.has(wort(p.kurztext)),passt:false}));
+  }
+
+  return Object.freeze({teilleistungen,kostenvergleich,entscheidung,gleicheFrage,kostenvorgaben,positionenAusKb,positionenAusLv});
 });

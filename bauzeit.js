@@ -141,7 +141,7 @@
       const v=out.id.startsWith('v_')&&out.gewerk?vergaben.get(out.gewerk):null;
       if(v&&(v.bieter>0||v.vergeben)){
         out.durationAT=v.vergeben?1:Math.min(out.durationAT,5);
-        out.status=v.vergeben?'Erledigt':'In Bearbeitung';out.progress=v.vergeben?100:50;
+        out.status=v.vergeben?'Abgeschlossen':'In Bearbeitung';out.progress=v.vergeben?100:50;
         kurzVergabe.push({id:out.id,gewerk:out.gewerk,titel:v.titel,bieter:v.bieter,vergeben:v.vergeben});
       }
       return out;
@@ -313,7 +313,7 @@
       }
     }
     // Entscheidungen der Bauherrschaft, die heute oder früher fällig sind und nicht erledigt.
-    if(heute)for(const t of tasks)if(String(t.id).startsWith('e_')&&t.start&&t.start<=heute&&t.status!=='Erledigt'&&Number(t.progress||0)<100)
+    if(heute)for(const t of tasks)if(String(t.id).startsWith('e_')&&t.start&&t.start<=heute&&t.status!=='Abgeschlossen'&&t.status!=='Erledigt'&&Number(t.progress||0)<100)
       out.push({art:'entscheidung',taskId:t.id,schwere:t.start<heute?'warnung':'hinweis',text:name(t)+(t.start<heute?' war bis '+de(t.start)+' fällig.':' ist heute fällig.')});
     const rang={warnung:0,hinweis:1};
     return out.sort((a,b)=>rang[a.schwere]-rang[b.schwere]||String(byId.get(a.taskId)?.start||'').localeCompare(String(byId.get(b.taskId)?.start||'')));

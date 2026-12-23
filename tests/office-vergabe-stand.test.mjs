@@ -159,6 +159,25 @@ test('bearbeiten: neue Titel und Positionen mit der nächsten freien Ordnungszah
   assert.equal(ids.size,200);
 });
 
+test('ordnen: Positionen und Titel verschieben, Untertitel; nummeriert wird nur, wo sich etwas geändert hat', ()=>{
+  const lv=V.normalisiere({lv:lv05()}).lv,oz=()=>[...L.allePositionen(lv)].map(x=>x.oz),b0=lv.bereiche[0],b1=lv.bereiche[1],ids=b=>b.positionen.map(p=>p.id),anzahl=oz().length;
+  // Innerhalb eines Titels nach vorn; die anderen Titel behalten ihre Nummern.
+  const dritte=b0.positionen[2],rest=lv.bereiche.slice(1).flatMap(b=>b.positionen.map(p=>p.oz));assert.equal(V.verschiebePosition(lv,dritte.id,{bereich:b0.id,vor:b0.positionen[0].id}),true);assert.equal(b0.positionen[0],dritte);assert.deepEqual(b0.positionen.map(p=>p.oz).slice(0,3),['0010','0020','0030']);assert.deepEqual(lv.bereiche.slice(1).flatMap(b=>b.positionen.map(p=>p.oz)),rest);
+  // In einen anderen Titel, ans Ende. An derselben Stelle ändert sich nichts.
+  assert.equal(V.verschiebePosition(lv,dritte.id,{bereich:b1.id}),true);assert.equal(b1.positionen.at(-1),dritte);assert.equal(V.verschiebePosition(lv,dritte.id,{bereich:b1.id}),false);assert.equal(V.verschiebePosition(lv,dritte.id,{bereich:b1.id,vor:dritte.id}),false);assert.equal(V.verschiebePosition(lv,'x',{bereich:b1.id}),false);
+  assert.equal(oz().length,anzahl,'keine Position geht verloren');assert.equal(new Set(oz()).size,anzahl);assert.deepEqual(L.pruefen(lv).filter(p=>p.schwere==='fehler'),[]);
+  // Mit den Pfeiltasten auch über die Grenze eines Titels hinweg, und wieder zurück.
+  const vorn=ids(b0),erste=b1.positionen[0].id;assert.equal(V.schritt(lv,erste,-1),true);assert.equal(b0.positionen.at(-1).id,erste);assert.equal(V.schritt(lv,erste,1),true);assert.equal(b1.positionen[0].id,erste);assert.deepEqual(ids(b0),vorn);assert.equal(V.schritt(lv,b0.positionen[0].id,-1),false,'oben ist Schluss');assert.equal(V.schritt(lv,b0.positionen[0].id,1),true);
+  // Titel tauschen: Titel und Positionen rücken mit.
+  const summe=L.rechne(lv).nettoCent;assert.equal(V.verschiebeTitel(lv,b1.id,{vor:b0.id}),true);assert.deepEqual([lv.bereiche[0],b1.oz,b0.oz],[b1,'01','02']);assert.equal(L.rechne(lv).nettoCent,summe);assert.equal(V.schritt(lv,b1.id,1),true);assert.equal(lv.bereiche[0],b0);
+  // Der erste Untertitel nimmt die Positionen des Titels auf; danach lässt sich weiter gliedern.
+  const n=b0.positionen.length,u1=V.untertitelNeu(lv,b0.id,{titel:'Baustelle'}),u2=V.untertitelNeu(lv,b0.id);assert.deepEqual([b0.positionen.length,u1.positionen.length,u1.oz,u2.oz,lv.gliederung.stufen],[0,n,'01','02',[2,2]]);assert.throws(()=>V.untertitelNeu(lv,u1.id),/Untertitel/);
+  assert.equal(V.schritt(lv,u1.positionen.at(-1).id,1),true);assert.equal(u2.positionen.length,1);assert.equal(V.verschiebePosition(lv,u2.positionen[0].id,{bereich:b0.id}),false,'neben Untertiteln stehen keine Positionen');assert.equal(V.verschiebeTitel(lv,b0.id,{vor:u2.id}),false);assert.equal(V.verschiebeTitel(lv,b1.id,{vor:u2.id}),true);assert.deepEqual(b0.bereiche.map(b=>[b.id,b.oz]),[[u1.id,'01'],[b1.id,'02'],[u2.id,'03']]);assert.equal(V.verschiebeTitel(lv,b1.id,{in:''}),true);assert.equal(lv.bereiche.at(-1),b1);
+  assert.equal(oz().length,anzahl);assert.deepEqual(L.pruefen(lv).filter(p=>p.schwere==='fehler'),[]);const g=L.gaebLesen(L.gaebSchreiben(lv,{phase:'X83',datum:'2027-01-10'}));assert.equal([...L.allePositionen(g.lv)].length,anzahl,'so liest es auch ein anderes Programm');assert.deepEqual([...L.allePositionen(V.normalisiere({lv}).lv)].map(x=>x.oz),oz(),'so wird es gespeichert');
+  // Ab dem Versand und mit dem ersten Angebot bleibt jede Nummer.
+  const T=versand=>({vergabe:{termine:{versand}},angebote:[]});assert.deepEqual([V.ozFest(T(''),'2027-01-10'),V.ozFest(T('2027-01-11'),'2027-01-10'),V.ozFest(T('2027-01-10'),'2027-01-10'),V.ozFest({angebote:[{}]},''),V.ozFest(null,'')],[false,false,true,true,false]);
+});
+
 test('ein leeres LV und eine GAEB-Datei als Grundlage', ()=>{
   const leer=V.leer({lv:L.leer({titel:'Fenster',ve:'05'})});
   assert.equal(leer.lv.titel,'Fenster');
