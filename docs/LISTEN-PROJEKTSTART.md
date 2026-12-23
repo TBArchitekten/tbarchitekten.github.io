@@ -47,7 +47,7 @@ Was an der Bauherrschaft hängt («verantwortlich: AG»), stellt die Projektleit
 - In der LPH 3 die Zeilen der Bürovorlage (Anlass, Empfänger, Formate), sonst die sieben Abgaben der Aufgabenbibliothek (LPH 5); dazu die Meilensteine derselben Phase, mit denen Pläne das Büro verlassen («an … übergeben, versandt, vorlegen», nicht intern). Nach Datum, ohne Termin am Ende. Ohne passenden Terminplan bleibt es bei der Bürovorlage.
 - Den Vorgang im Terminplan findet das Office über die gleiche ID, die gleiche Nummer («t008» und «t-source-0008»), den gleichen Code oder eindeutig gleiche Wörter (Auftraggeber = Bauherren); sonst bleibt eine Ausgabe ohne Datum.
 - Nummern der Ausgaben ändern sich nie (die Datenbank lässt es nicht zu); eine Liste aus der Vorlage behält deren Reihenfolge.
-- Texte: **Projektstartvermerk** (mit dem Protokoll des Projektauftakts M00) und **Kick-off Fachplanung** (M02).
+- Texte: **Projektstartvermerk** (mit dem Protokoll des Projektauftakts M00) und **Kick-off Fachplanung** (M02). Beide füllen sich beim Festhalten ihres Gesprächs (`docs/AUSTAUSCH.md`); was jemand eingetragen hat, bleibt.
 
 ## Eine Liste anlegen: aus der Bürovorlage oder leer
 
