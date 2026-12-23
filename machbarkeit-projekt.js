@@ -36,12 +36,14 @@ function fachplaner(d){
 }
 
 const geltend=d=>(d.st.festsetzungen||[]).filter(f=>f.stand!=='verworfen'&&f.gilt!=='?'&&!K.fremd(d.st,f)),wert=(d,k)=>d.angaben?.[k]?.wert||null;
+// Wie viele Wohnungen zulässig wären, wenn auch die Baufenster mitrechneten, die diese Studie frei lässt (etwa weil sie auf anderen Flurstücken liegen); 0: keine frei oder für eines keine Zahl.
+function mitAllen(st){const fl=st?.flaechen||[];if(!fl.some(f=>f.art==='baufenster'&&f.aus))return 0;const l=K.feldAus({...st,flaechen:fl.map(f=>f.art==='baufenster'?{...f,aus:false}:f)}).feld.baufenster;return l.every(b=>b.we>0)?l.reduce((a,b)=>a+b.we,0):0}
 /* Was der Auftraggeber will, gegen das, was hier geht: Fläche, Wohnungen, Geld. Ohne Angabe kein Vergleich. */
 function ziele(d){
   const out=[],auf=wert(d,'aufgabe')||{},geld=wert(d,'kostenvorgabe')||{},gross=Math.max(Number(d.groesste)||0,d.k?.bgf||0),will=Number(auf.bgf)||0,we=Number(auf.einheiten)||0,eigen=d.angaben?.aufgabe?.stand==='angenommen'&&/^Machbarkeit/.test(s(d.angaben?.aufgabe?.fundstelle));
   if(will>0&&gross>0&&!eigen)out.push(will>gross*1.03?{art:'flaeche',stand:'konflikt',satz:'Gewünscht sind rund '+de(will)+' m² BGF, hier gehen höchstens '+ca(gross)+' m².'}:{art:'flaeche',stand:'passt',satz:'Die gewünschten '+de(will)+' m² BGF passen; möglich sind bis '+ca(gross)+' m².'});
   const bf=d.feld?.baufenster||[],hoechstens=bf.length&&bf.every(b=>b.we>0)?bf.reduce((a,b)=>a+b.we,0):0;
-  if(we>0&&!eigen)if(hoechstens&&we>hoechstens)out.push({art:'wohnungen',stand:'konflikt',satz:'Gewünscht sind '+we+' Wohnungen, zulässig '+(hoechstens===1?'ist eine':'sind '+hoechstens)+'.'});else if(d.we>0)out.push({art:'wohnungen',stand:'passt',satz:'Gewünscht '+(we===1?'ist eine Wohnung':'sind '+we+' Wohnungen')+'; der Entwurf hat '+(d.we===1?'eine':d.we)+(hoechstens?', zulässig '+(hoechstens===1?'ist eine':'sind '+hoechstens):'')+'.'});
+  if(we>0&&!eigen)if(hoechstens&&we>hoechstens){const alle=mitAllen(d.st);out.push({art:'wohnungen',stand:'konflikt',satz:'Gewünscht sind '+we+' Wohnungen, zulässig '+(hoechstens===1?'ist eine':'sind '+hoechstens)+'.'+(alle>hoechstens?' Mit den übrigen Baufenstern des Plans wären es '+alle+'.':'')})}else if(d.we>0)out.push({art:'wohnungen',stand:'passt',satz:'Gewünscht '+(we===1?'ist eine Wohnung':'sind '+we+' Wohnungen')+'; der Entwurf hat '+(d.we===1?'eine':d.we)+(hoechstens?', zulässig '+(hoechstens===1?'ist eine':'sind '+hoechstens):'')+'.'});
   const b=Number(geld.betrag)||0;if(b>0&&d.kosten){
     // Gleiches mit Gleichem: Umfang und Steuer der Vorgabe; ist die Steuer offen, gilt sie als brutto, und das steht dabei.
     const netto=geld.basis==='netto',nur=geld.umfang==='300_400',q=nur?d.kosten.zeilen.filter(z=>['300','400'].includes(z.kg)).reduce((a,z)=>({von:a.von+z.von,mitte:a.mitte+z.mitte,bis:a.bis+z.bis}),{von:0,mitte:0,bis:0}):d.kosten.netto,f=netto?1:1.19,x={von:q.von*f,mitte:q.mitte*f,bis:q.bis*f},was=(nur?'KG 300 und 400':'KG 200 bis 700')+(netto?', netto':', brutto')+(geld.umfang==='gesamt'?', ohne das Grundstück, das die Vorgabe enthält':'')+(geld.basis?'':', die Vorgabe als brutto gelesen');

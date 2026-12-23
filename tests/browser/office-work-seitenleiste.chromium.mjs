@@ -182,3 +182,19 @@ test('Wissen: Seiten in der Seitenleiste, reduziert wieder im Wissen',async()=>{
     assert.deepEqual(errors,[]);
   }finally{await page.close()}
 });
+
+// Nach dem Aufwachen des Rechners ist das Netz einige Sekunden weg: Work sagt es und öffnet sich dann von selbst.
+test('Kein Netz beim Öffnen: Work versucht es selbst noch einmal, und sofort, wenn die Verbindung zurück ist',async()=>{
+  const {page,errors}=await oeffne(1440);
+  try{
+    await page.evaluate(()=>{const a=window.MINDS_SUPABASE.auth,echt=a.getSession;window.__weg=false;window.__versuche=0;
+      a.getSession=async()=>{if(!window.__weg)return echt();window.__versuche++;return {data:{session:null},error:Object.assign(new Error('Failed to fetch'),{name:'AuthRetryableFetchError'})}}});
+    const weg=b=>page.evaluate(b=>{window.__weg=b},b),leer=page.locator('#workBody [data-work-warte]');
+    await weg(true);await page.click('#lensWork [data-lens-view="desktop"]');await leer.waitFor();
+    assert.match(await leer.innerText(),/^Work ist gerade nicht erreichbar\. Das Office versucht es gleich noch einmal\.\s+Erneut versuchen$/);
+    await weg(false);await leer.waitFor({state:'detached',timeout:6000});assert.ok(await page.evaluate(()=>window.__versuche)>=1);
+    // Die Verbindung kommt zurück: nicht erst nach der Wartezeit.
+    await weg(true);await page.click('#lensWork [data-lens-view="planner"]');await leer.waitFor();await weg(false);const t0=Date.now();await page.evaluate(()=>window.dispatchEvent(new Event('online')));await leer.waitFor({state:'detached'});assert.ok(Date.now()-t0<2000);
+    assert.deepEqual(errors,[]);
+  }finally{await page.close()}
+});

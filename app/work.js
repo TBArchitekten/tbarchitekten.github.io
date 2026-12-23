@@ -74,7 +74,8 @@ const KI=t=>{try{if(typeof window.MINDS_ASSISTANT_TEXT==='function')return Strin
 function setStatus(t=''){const el=$('#workStatus');if(el)el.textContent=t}
 function safeName(name){return String(name||'file').replace(/[^a-zA-Z0-9._-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,150)||'file'}
 function sourceKind(file){const n=String(file?.name||'').toLowerCase(),m=String(file?.type||'');if(n.endsWith('.eml')||n.endsWith('.msg')||m==='message/rfc822')return'email';if(m.startsWith('image/'))return'image';if(/\.(pdf|doc|docx|xls|xlsx|ppt|pptx|txt|rtf)$/i.test(n))return'document';return'file'}
-async function getSession(){if(!sb)return null;const {data}=await sb.auth.getSession();return data?.session||null}
+// streng: Ließ sich die Anmeldung nur gerade nicht erneuern (kein Netz), ist das ein Fehler der Verbindung und keine fehlende Anmeldung.
+async function getSession(streng=false){if(!sb)return null;const {data,error}=await sb.auth.getSession();if(streng&&error&&!data?.session)throw error;return data?.session||null}
 async function loadProject(knownSession=null){const session=knownSession||await getSession();if(!session)return null;const {data,error}=await sb.from('isabella_projects').select('id,client_key,name,number').eq('client_key',projectKey).maybeSingle();if(error)throw error;return data||null}
 function bindStatic(){
   if(bound)return;bound=true;
@@ -92,6 +93,7 @@ function bindStatic(){
     if(e.target.closest('[data-work-tool-create]'))void createToolInstance(e.target.closest('[data-work-tool-pane]'));
   });
   window.addEventListener('message',onToolMessage);
+  window.addEventListener('online',workWiederDa);document.addEventListener('visibilitychange',workWiederDa);
   window.addEventListener('message',onToolOeffnen);
   const input=$('#workFileInput');if(input)input.onchange=()=>{const fs=[...(input.files||[])];input.value='';if(fs.length)void uploadFiles(fs)};
   const body=$('#workBody');
@@ -136,13 +138,22 @@ async function waitForWork(promise,stage,ms=14000){
     ]);
   }finally{clearTimeout(timeoutId)}
 }
-function workBootFailure(message,switchLabel=''){
+function workBootFailure(message,switchLabel='',{selbst=false}={}){
   const body=$('#workBody'),host=$('#workToolHost');
   if(body)body.hidden=false;if(host)host.hidden=true;
-  if(body)body.innerHTML='<div class="work-empty" role="status"><p>'+esc(message)+'</p><button type="button" data-work-retry class="secondary">Erneut versuchen</button></div>';
+  if(body)body.innerHTML='<div class="work-empty" role="status"'+(selbst?' data-work-warte':'')+'><p>'+esc(message)+'</p><button type="button" data-work-retry class="secondary">Erneut versuchen</button></div>';
   const switcher=$('.work-project-switch');
   if(switcher&&switchLabel)switcher.textContent=switchLabel;
 }
+/* Nach dem Aufwachen des Rechners ist das Netz oft erst nach einigen Sekunden wieder da. Dann versucht Work es selbst noch einmal: viermal mit
+   wachsendem Abstand und sofort, wenn die Seite wieder zu sehen oder die Verbindung zurück ist. Danach wartet es auf die Person. */
+const NOCHMAL=[2500,8000,20000,60000];let nochmal=0,nochmalUhr=0;
+const wartetWork=()=>!!$('#workBody [data-work-warte]')?.getClientRects().length;
+function workVersucheSelbst(){
+  clearTimeout(nochmalUhr);const ms=NOCHMAL[nochmal];if(ms===undefined)return false;
+  nochmalUhr=setTimeout(()=>{if(!wartetWork()||document.hidden||navigator.onLine===false)return;nochmal++;void render()},ms);return true;
+}
+function workWiederDa(){if(document.hidden||navigator.onLine===false||!wartetWork())return;clearTimeout(nochmalUhr);nochmal=0;void render()}
 async function render(){
   const current=++workRenderVersion;
   if(isMusterPlanner())view='planner';
@@ -153,7 +164,7 @@ async function render(){
   $('#workBody')?.classList.toggle('work-scroll-host',view!=='planner');
   const latest=()=>current===workRenderVersion;
   try{
-    const session=await waitForWork(getSession(),'session');
+    const session=await waitForWork(getSession(true),'session');
     if(!latest())return;
     if(!session){
       project=null;
@@ -218,10 +229,12 @@ async function render(){
       :view==='planner'?renderPlanner()
       :isToolView(view)?renderTool(view):renderDesktop();
     await waitForWork(scene,'view');
+    if(latest()){nochmal=0;clearTimeout(nochmalUhr)}
   }catch(e){
     if(!latest())return;
     console.error('Work initialization failed:',e);
-    workBootFailure('Work konnte gerade nicht geöffnet werden. Bitte Verbindung oder Anmeldung prüfen und erneut versuchen.','Projekte konnten nicht geladen werden');
+    const selbst=workVersucheSelbst();
+    workBootFailure(selbst?'Work ist gerade nicht erreichbar. Das Office versucht es gleich noch einmal.':'Work konnte nicht geöffnet werden. Bitte Verbindung oder Anmeldung prüfen und erneut versuchen.','Projekte konnten nicht geladen werden',{selbst:true});
   }
 }
 async function renderSelfReview(){

@@ -244,7 +244,10 @@ async function oeffne({ort,sb,ich,name='',skizze,projekt=null,zurueck=()=>{},neu
     };
   }
   // Ein Haus im Blick, mit etwas Rand; am Rand unten bleiben die Leisten frei.
-  const zeigeBau=k=>tafel.passe(K.weiter(k,(innerWidth<700?1.2:3)*R.mmJeMeter(R.grund(d()))),{rand:14,oben:64,unten:leisten()+28,hoechstens:grundzoom*14});
+  const mitteDerTafel=()=>tafel.welt(tafel.breite/2,tafel.hoehe/2);let gezeigt=null;
+  const zeigeBau=k=>{tafel.passe(K.weiter(k,(innerWidth<700?1.2:3)*R.mmJeMeter(R.grund(d()))),{rand:14,oben:64,unten:leisten()+28,hoechstens:grundzoom*14});gezeigt={k,z:tafel.sicht.z,m:mitteDerTafel()}};
+  // Steht das Haus noch so da, wie zeigeBau es hingelegt hat? Dann passt es sich auch der neuen Breite an. → sein Kasten oder null
+  const nochGezeigt=()=>{if(!gezeigt)return null;const m=mitteDerTafel();return Math.abs(tafel.sicht.z/gezeigt.z-1)<1e-6&&Math.hypot(m[0]-gezeigt.m[0],m[1]-gezeigt.m[1])*gezeigt.z<2?gezeigt.k:null};
   // So hoch stehen unten die Leisten: Stifte, Bauteile und die Zeile zum Sagen
   const leisten=()=>[$('.sz-dock'),h.querySelector('.sz-bauwahl:not([hidden])'),h.querySelector('.sz-sagen:not([hidden])')].reduce((n,e)=>n+(e?.offsetHeight||0),12);
   // ---------- Aufbauten des Projekts (aufbauten-kern.js, aufbauten-dialog.js) ----------
@@ -267,7 +270,7 @@ async function oeffne({ort,sb,ich,name='',skizze,projekt=null,zurueck=()=>{},neu
     aussenwaende:()=>bauen.wand.aussenwaende(),geschossBlatt,zeige:k=>zeigeBau(k),melde,zurueck:zurueckNehmen,an:()=>z.werkzeug==='bau',gewechselt:()=>{bauen.leiste();bauen.stelle()}});
   const raum=window.TBA_SKIZZE_RAUMFELD.neu({h,sb,projekt,skizze,tafel,bauen,d,blatt:()=>aktiv().id,melde,merker,el,esc,I,blattname,lageAlt,typen:()=>typen,insProjekt:skizze.project_id?produkteInsProjekt:null,fort:(n,a)=>fort(n,a),
     // Wird der Tisch schmaler oder breiter, bleibt zu sehen, was zu sehen war: das Grundstück ganz, sonst derselbe Ausschnitt.
-    beiWechsel:()=>{const vor=tafel.sichtbar(),g=grundstueck(),ganz=g&&vor[0]<=g[0]&&vor[1]<=g[1]&&vor[2]>=g[2]&&vor[3]>=g[3],b=tafel.breite;zeigeRaumknopf();requestAnimationFrame(()=>requestAnimationFrame(()=>{if(tafel.zeichnet||zuGemacht)return;if(ganz)zeigeGrundstueck();else if(Math.abs(tafel.breite/b-1)>.02)tafel.zoomeUm(tafel.breite/2,tafel.hoehe/2,tafel.breite/b,{ruhig:true})}))},
+    beiWechsel:()=>{const vor=tafel.sichtbar(),g=grundstueck(),ganz=g&&vor[0]<=g[0]&&vor[1]<=g[1]&&vor[2]>=g[2]&&vor[3]>=g[3],b=tafel.breite;zeigeRaumknopf();requestAnimationFrame(()=>requestAnimationFrame(()=>{if(tafel.zeichnet||zuGemacht)return;const haus=nochGezeigt();if(haus)zeigeBau(haus);else if(ganz)zeigeGrundstueck();else if(Math.abs(tafel.breite/b-1)>.02)tafel.zoomeUm(tafel.breite/2,tafel.hoehe/2,tafel.breite/b,{ruhig:true})}))},
     // Eine Variante ansehen: ihr Blatt vorn, die anderen Varianten ausgeblendet
     wechsle:id=>{const l=d().blaetter.filter(b=>b.id!==d().blaetter[0].id&&R.bauten(d(),b.id).length&&(b.da!==0)!==(b.id===id)).map(b=>['b',{id:b.id,da:b.id===id?1:0}]);if(l.length)tu(l);tafel.blatt=id;raum.frisch()}});
   // Die Studie hat sich geändert, seit ihr Lageplan auf das Blatt kam: fragen, nicht von selbst tauschen.
