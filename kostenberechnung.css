@@ -347,6 +347,9 @@ select.ci{padding:4px 2px}
 .kb-dialog .kb-links{margin-right:auto;padding-left:0}
 .kb-dialog:has(.dlg-breit){max-width:min(980px,calc(100vw - 24px))}
 .kb-dialog .dlg-breit input:not([type=checkbox]){font:inherit;width:100%;min-width:0;border:1px solid var(--m-border);border-radius:var(--m-radius-control);padding:4px 6px}
+/* Bauteile hinter einer Menge (23.12.2026) */
+.kb-bt-g td{font-weight:650;background:var(--m-surface)}
+.kb-bt-g .meta{font-weight:400}
 /* Stände, Änderungen seit einem Stand (23.12.2026) */
 .kb-staende{padding:18px 20px;margin-bottom:20px}
 .kb-stand-neu{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:6px}

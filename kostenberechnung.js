@@ -769,7 +769,7 @@ function karteArchicad(){
     '<div class="kb-xml-zeile">'+(kannBearbeiten?'<button type="button" class="btn" data-act="import">'+ICON_IMPORT+'Mengen einlesen</button>':'')+KNOPF_KLASSIFIZIERUNG+'</div></section>';
   const letzter=imp[0],aend=I.vergleiche(imp[1]?.gruppen||null,letzter.gruppen).filter(x=>x.art!=='gleich');
   const typen=new Set(letzter.gruppen.map(g=>g.bauteiltyp).filter(Boolean)).size;
-  return '<section class="card" style="padding:18px 20px"><h2 class="kb-h2">Mengen aus Archicad</h2><p class="meta" style="margin:4px 0 10px">Letzter Import '+esc(datum(letzter.datum))+(letzter.datei?' · '+esc(letzter.datei):'')+' · '+typen+' Bauteiltypen · '+letzter.gruppen.length+' Gruppen</p>'+
+  return '<section class="card" style="padding:18px 20px"><h2 class="kb-h2">Mengen aus Archicad</h2><p class="meta" style="margin:4px 0 10px">Letzter Import '+esc(datum(letzter.datum))+(letzter.datei?' · '+esc(letzter.datei):'')+(letzter.modellstand?' · Modell '+esc(letzter.modellstand):'')+' · '+typen+' Bauteiltypen · '+letzter.gruppen.length+' Gruppen</p>'+
     (imp.length>1?'<p style="margin:10px 0 4px;font-size:13px;font-weight:600">Seit dem Import vom '+esc(datum(imp[1].datum))+'</p>'+
       (aend.length?aend.slice(0,6).map(x=>'<div class="mini"><span>'+esc((x.bauteiltyp||'ohne Typ')+' · KG '+x.kg)+'</span><span class="num">'+
         (x.art==='neu'?'neu':x.art==='entfernt'?'entfernt':esc((x.delta.startsWith('-')?'−'+R.zahl(x.delta.slice(1)):'+'+R.zahl(x.delta))+' '+x.einheit))+'</span></div>').join(''):'<p class="meta">keine Änderungen</p>'):'')+
@@ -1133,6 +1133,7 @@ function panelPosition(p,r){
       auswahl('Einheit',k+'einheit',p.einheit||'m²',R.EINHEITEN.map(e=>[e,e]))+'</div>'+
       auswahl('Herkunft der Menge',k+'mengenquelle.art',p.mengenquelle?.art||'',[['','Bitte wählen'],...Object.entries(R.MENGENQUELLEN)])+
       feld('Mengennachweis',k+'mengenquelle.text',p.mengenquelle?.text,{attr:'placeholder="z. B. Auswertung Archicad vom …"'})+
+      (p.import&&p.mengenquelle?.art==='archicad'&&!p.ausImportEntfernt&&st.importe?.[0]?.id?'<div><button type="button" class="btn" data-act="bauteile" data-id="'+esc(p.id)+'">Bauteile ansehen</button></div>':'')+
       '<p class="sec">Einheitspreis (Kennwert)</p><div class="two">'+feld('Wert laut Quelle (€ je '+(p.einheit||'Einheit')+')',k+'kennwert.wert',R.zahl(kw.wert,4),{attr:'inputmode="decimal"'})+auswahl('Quelle',k+'kennwert.art',kw.art,artOpt)+'</div>'+
       feld('Fundstelle',k+'kennwert.fundstelle',kw.fundstelle,{attr:'placeholder="z. B. BKI Bauelemente 2026, S. …"'})+
       auswahl('Kostenstand des Kennwerts',k+'kennwert.kostenstand',kw.kostenstand||'',qOpt)+
@@ -1486,11 +1487,54 @@ function bericht(){
       (calc.fehlt.some(f=>f.code==='index_vorlaeufig')?' Für '+esc(R.quartalText(st.kostenstand))+' ist noch kein Wert veröffentlicht; fortgeschrieben bis '+esc(R.quartalText(letzterIndex()))+'.':'')+'</p>':'');
 }
 
+// ---------- Bauteile hinter einer Menge (23.12.2026, Issue #129) ----------
+// Jede eingelesene Auswertung bleibt, wie sie war (office_kosten_importe). Von der Position geht es zurück bis zur Zeile der Datei.
+const importe=new Map(); // id → {…, teile}; ein Import ändert sich nie
+async function holeImport(id){
+  if(!id)return null;if(importe.has(id))return importe.get(id);
+  const {data,error}=await sb.from('office_kosten_importe').select('id,datei,modellstand,created_at,kopf,zeilen').eq('id',id).maybeSingle();
+  if(error)throw error;if(!data)return null;
+  const x={...data,teile:I.teileAusListe(data.zeilen),zeilen:null};importe.set(id,x);return x;
+}
+async function pruefsumme(datei){
+  try{return [...new Uint8Array(await crypto.subtle.digest('SHA-256',await datei.arrayBuffer()))].map(b=>b.toString(16).padStart(2,'0')).join('')}catch{return ''}
+}
+const masz=(m,einheit)=>m===''||m===null||m===undefined?'–':R.zahl(m,2)+' '+einheit;
+async function dialogBauteile(p){
+  const imp=st.importe?.[0],alt=st.importe?.[1],zu='<div class="dlg-actions"><button type="button" class="btn btn-primary" data-dlg="zu">Schließen</button></div></div>',kopf='<div class="dlg dlg-breit" id="kbBauteile"><h2>'+esc((p.bauteiltyp||'Ohne Bauteiltyp')+' · '+(kgName(p.kg)||'KG '+p.kg))+'</h2>';
+  dialog.innerHTML=kopf+'<p class="meta">Die Bauteile werden geladen …</p>'+zu;dialog.showModal();
+  let jetzt=null,vorher=null;try{[jetzt,vorher]=await Promise.all([holeImport(imp?.id),alt?.id?holeImport(alt.id).catch(()=>null):null])}catch{jetzt=null}
+  if(!dialog.open||!dialog.querySelector('#kbBauteile'))return;
+  if(!jetzt){dialog.innerHTML=kopf+'<p class="meta att">Die Liste der Bauteile lässt sich gerade nicht lesen.</p>'+zu;return}
+  const l=I.bauteileFuer(jetzt.teile,p,st.rezepte),einheit=p.einheit||'m²',mass=I.EINHEIT_ZU_MASS[einheit]||'flaeche',wert=t=>t[mass]===''?0n:R.mikro(t[mass]),summe=x=>x.reduce((a,t)=>a+wert(t),0n);
+  const v=vorher?I.vergleicheBauteile(vorher.teile,jetzt.teile):null,merk=new Map(),weg=[];
+  if(v?.kennungen)for(const k of new Set([...l.map(I.gruppeVon),...(p.bauteiltyp?[...v.gruppen.keys()].filter(k=>k.slice(4)===p.bauteiltyp&&(st.rezepte?.[p.bauteiltyp]?.zeilen?.length||k.slice(0,3)===String(p.kg))):[])])){
+    const g=v.gruppen.get(k);if(!g)continue;
+    for(const t of g.neu)merk.set(t.zeile,t.von?'vorher '+(t.von.slice(4)!==t.typ?t.von.slice(4)+', ':'')+'KG '+t.von.slice(0,3):'neu');
+    for(const [a,t] of g.geaendert)merk.set(t.zeile,a[mass]!==t[mass]?'vorher '+masz(a[mass],einheit):a.aufbau!==t.aufbau?'vorher '+(a.aufbau||'ohne Aufbau'):'andere Maße');
+    for(const [,t] of g.unsicher)merk.set(t.zeile,'nicht sicher dasselbe');
+    for(const t of g.weg)weg.push(t);
+  }
+  // Die Menge der Position: Summe der Bauteile mal Faktor des Rezepts. Wer sie von Hand geändert hat, sieht es hier.
+  const rz=st.rezepte?.[p.bauteiltyp]?.zeilen||[],stelle=/:(\d+)$/.exec(p.id.slice(('ac:'+p.bauteiltyp+':'+p.kg).length))?.[1],faktor=R.dezimal((stelle!==undefined?rz[Number(stelle)]:rz.find(z=>z.kg===p.kg))?.faktor)||'1',gesamt=summe(l),soll=R.teile(gesamt*R.mikro(faktor),1000000n);
+  const geschosse=new Set(l.map(t=>t.geschoss).filter(Boolean)).size,spalte=[...new Set(l.map(t=>t.regel).filter(i=>i>=0))].map(i=>String(jetzt.kopf?.[i]||'').trim()).filter(Boolean),zeigeAlle=ui.alleBauteile,zeige=zeigeAlle?l:l.slice(0,300);
+  let zeilen='',g=null;for(const t of zeige){
+    if(t.geschoss!==g){g=t.geschoss;const im=l.filter(x=>x.geschoss===g);zeilen+='<tr class="kb-bt-g"><td colspan="3">'+esc(g||'Ohne Geschoss')+' <span class="meta">'+im.length+(im.length===1?' Zeile':' Zeilen')+'</span></td><td class="num">'+esc(masz(R.textAusMikro(summe(im),3),einheit))+'</td><td></td><td></td></tr>'}
+    const m=merk.get(t.zeile);zeilen+='<tr><td'+(t.kennung?' title="'+esc(t.kennung)+'"':'')+'>'+esc(t.id||'–')+'</td><td>'+esc(t.art||'')+'</td><td class="meta">'+esc(t.aufbau||'')+'</td><td class="num">'+esc(masz(t[mass],einheit))+(t.anzahl!=='1'&&mass!=='anzahl'?' <span class="meta">('+esc(R.zahl(t.anzahl,0))+' St)</span>':'')+'</td><td class="'+(m?'att':'')+'">'+esc(m||'')+'</td><td class="num meta">'+esc(t.zeile||'')+'</td></tr>'}
+  dialog.innerHTML=kopf+'<p style="margin:0"><strong>'+esc(masz(R.textAusMikro(gesamt,3),einheit))+'</strong> aus '+l.length+(l.length===1?' Zeile':' Zeilen')+' der Auswertung'+(geschosse>1?' in '+geschosse+' Geschossen':'')+(mass==='flaeche'&&spalte.length?', gezählt '+(spalte.length>1?'sind die Spalten ':'ist die Spalte ')+spalte.map(x=>'«'+esc(x)+'»').join(' und '):'')+'.'+(faktor!=='1'?' Das Rezept nimmt davon das '+esc(R.zahl(faktor,3))+'-Fache: '+esc(masz(R.textAusMikro(soll,3),einheit))+'.':'')+'</p>'+
+    (p.menge!==null&&p.menge!==undefined&&R.dezimal(p.menge)&&R.mikro(p.menge)!==R.mikro(R.textAusMikro(soll,3))?'<p class="meta att" style="margin:0">In der Position stehen '+esc(masz(p.menge,einheit))+'; die Menge ist seit dem Einlesen geändert worden.</p>':'')+
+    '<p class="meta" style="margin:0">'+esc(jetzt.datei)+' · eingelesen am '+esc(datum(jetzt.created_at))+(jetzt.modellstand?' · Modell '+esc(jetzt.modellstand):'')+(v?v.kennungen?' · verglichen mit dem Import vom '+esc(datum(vorher.created_at)):' · nicht mit dem vorigen Import vergleichbar: Eine der beiden Auswertungen hat keine Spalte «Eindeutige ID»':'')+'</p>'+
+    '<div class="tbl"><table class="kb-table kb-bt"><thead><tr><th>Element-ID</th><th>Art</th><th>Aufbau</th><th class="num">Menge</th><th>'+(v?.kennungen?'Seit dem vorigen Import':'')+'</th><th class="num">Zeile</th></tr></thead><tbody>'+zeilen+'</tbody></table></div>'+
+    (l.length>zeige.length?'<p style="margin:0"><button type="button" class="btn btn-quiet" style="padding:0" id="kbBtAlle">Alle '+l.length+' ansehen</button></p>':'')+
+    (weg.length?'<h3 class="sec" style="margin:0">Nicht mehr hier</h3><div class="tbl"><table class="kb-table"><tbody>'+weg.slice(0,100).map(t=>'<tr><td>'+esc(t.id||'–')+'</td><td>'+esc(t.geschoss||'')+'</td><td class="num">'+esc(masz(t[mass],einheit))+'</td><td class="att">'+esc(t.nach?'jetzt '+(t.nach.slice(4)!==t.typ?t.nach.slice(4)+', ':'')+'KG '+t.nach.slice(0,3):'nicht mehr im Modell')+'</td></tr>').join('')+'</tbody></table></div>':'')+zu;
+  dialog.querySelector('#kbBtAlle')?.addEventListener('click',()=>{ui.alleBauteile=true;dialog.close();void dialogBauteile(p).finally(()=>{ui.alleBauteile=false})});
+}
+
 // ---------- Import ----------
 function dialogImport(){
   ui.importVorschau=null;
   dialog.innerHTML='<div class="dlg"><h2>Mengen aus Archicad einlesen</h2>'+
-    '<p class="meta">Die Interaktive Auswertung «TBA Kosten · Mengen» als Excel (.xlsx) oder CSV speichern und hier wählen. Erkannt werden die Spalten KG (Klassifizierung DIN 276), Bauteiltyp, Aufbau, Anzahl, Fläche, Länge und Volumen. Wie das Modell dafür klassifiziert wird: <a href="./kostenberechnung-hilfe.html#archicad" target="_blank" rel="noopener noreferrer">Anleitung, Teil III</a>.</p>'+
+    '<p class="meta">Die Interaktive Auswertung «TBA Kosten · Mengen» als Excel (.xlsx) oder CSV speichern und hier wählen. Erkannt werden die Spalten KG (Klassifizierung DIN 276), Bauteiltyp, Aufbau, Geschoss, Element-ID, Eindeutige ID, Anzahl, Fläche, Länge und Volumen. Wie das Modell dafür klassifiziert wird: <a href="./kostenberechnung-hilfe.html#archicad" target="_blank" rel="noopener noreferrer">Anleitung, Teil III</a>.</p>'+
     '<div class="kb-datei-zeile"><label class="btn">'+ICON_IMPORT+'Datei wählen<input type="file" id="kbDatei" class="kb-datei" accept=".xlsx,.csv,.txt"></label>'+
     '<span class="meta" id="kbDateiName">Keine Datei gewählt</span></div><div id="kbVorschau"></div>'+
     '<div class="dlg-actions"><button type="button" class="btn" data-dlg="zu">Abbrechen</button><button type="button" class="btn btn-primary" id="kbUebernehmen" disabled>Übernehmen</button></div></div>';
@@ -1503,25 +1547,35 @@ function dialogImport(){
     try{
       const zeilen=await I.leseDatei(datei);const spalten=I.erkenneSpalten(zeilen);const erg=I.gruppiere(zeilen,spalten);
       if(!erg.gruppen.length)throw Error('Keine Zeile mit einer Kostengruppe gefunden.');
-      ui.importVorschau={datei:datei.name,zeilen:erg.gelesen,gruppen:erg.gruppen};
-      const vergleich=new Map(I.vergleiche(st.importe?.[0]?.gruppen||null,erg.gruppen).map(x=>[x.schluessel,x]));
+      const teile=I.bauteile(zeilen,spalten),kennungen=teile.some(t=>t.kennung);
+      ui.importVorschau={datei:datei.name,zeilen:erg.gelesen,gruppen:erg.gruppen,teile,kopf:(spalten.kopf||[]).slice(0,60).map(x=>x.slice(0,120)),summe:await pruefsumme(datei)};
+      const letzter=st.importe?.[0],gegen=letzter?.id&&kennungen?await holeImport(letzter.id).catch(()=>null):null,bv=gegen?I.vergleicheBauteile(gegen.teile,teile):null;
+      if(dialog.querySelector('#kbDatei')?.files?.[0]!==datei)return; // inzwischen eine andere gewählt
+      const alle=I.vergleiche(letzter?.gruppen||null,erg.gruppen),vergleich=new Map(alle.map(x=>[x.schluessel,x])),fort=letzter?alle.filter(x=>x.art==='entfernt'):[],stueck=g=>g.elemente+(g.elemente===1?' Zeile':' Zeilen');
       const unbekannt=erg.gruppen.filter(g=>!baum.eintrag.has(g.kg)).map(g=>g.kg);
       ziel.innerHTML='<p class="meta">'+erg.gelesen+' Zeilen gelesen, '+erg.gruppen.length+' Gruppen'+(erg.ohneKg?', '+erg.ohneKg+' Zeilen ohne Kostengruppe übersprungen':'')+'.</p>'+
         (unbekannt.length?'<p class="meta att">Nicht in der Gliederung: KG '+esc([...new Set(unbekannt)].join(', '))+'. Die Klassifizierung in Archicad prüfen.</p>':'')+
-        '<div class="tbl"><table class="kb-table" style="min-width:560px"><thead><tr><th>KG</th><th>Bauteiltyp</th><th class="num">Menge</th><th>Änderung</th><th>Verteilung</th></tr></thead><tbody>'+
+        '<div class="tbl"><table class="kb-table" style="min-width:560px"><thead><tr><th>KG</th><th>Bauteiltyp</th><th class="num">Menge</th><th>Änderung</th><th>Bauteile</th><th>Verteilung</th></tr></thead><tbody>'+
         erg.gruppen.map(g=>{const rz=g.bauteiltyp?st.rezepte?.[g.bauteiltyp]:null;const mass=I.hauptmass(g,rz?.einheit);const v=vergleich.get(g.schluessel);
           return '<tr><td>'+esc(g.kg)+'</td><td>'+esc(g.bauteiltyp||'–')+(aufbauText(g)?'<br><span class="meta">'+esc(aufbauText(g))+'</span>':'')+'</td>'+
           '<td class="num">'+esc(R.zahl(g.mengen[mass],2)+' '+I.MASS_ZU_EINHEIT[mass])+'</td><td>'+esc(v?.art==='neu'?'neu':v?.art==='geaendert'?(v.delta.startsWith('-')?'−'+R.zahl(v.delta.slice(1)):'+'+R.zahl(v.delta))+' '+v.einheit:'gleich')+'</td>'+
-          '<td class="meta">'+esc(rz?'Rezept: '+rz.zeilen.map(z=>z.kg).join(', '):'nur KG '+g.kg)+'</td></tr>'}).join('')+'</tbody></table></div>'+
+          '<td class="meta">'+esc(bv?.kennungen&&I.bauteileSatz(bv.gruppen.get(g.schluessel))||stueck(g))+'</td>'+
+          '<td class="meta">'+esc(rz?'Rezept: '+rz.zeilen.map(z=>z.kg).join(', '):'nur KG '+g.kg)+'</td></tr>'}).join('')+
+        fort.map(x=>'<tr><td>'+esc(x.kg)+'</td><td>'+esc(x.bauteiltyp||'–')+'</td><td class="num meta">'+esc(R.zahl(x.alt,2)+' '+x.einheit)+'</td><td class="att" colspan="3">nicht mehr im Modell</td></tr>').join('')+'</tbody></table></div>'+
+        (kennungen?'':'<p class="meta">Die Auswertung hat keine Spalte «Eindeutige ID». Die Mengen stimmen auch so; welches Bauteil neu oder anders ist, lässt sich beim nächsten Einlesen damit nicht sagen (Anleitung, Teil III).</p>')+
+        '<div class="form"><label class="feld">Stand des Modells (freiwillig)<input id="kbModellstand" maxlength="160" placeholder="z. B. Vorabzug 02 vom 12.02."></label></div>'+
         '<p class="meta">Kennwerte bleiben unverändert. Was im Modell nicht mehr vorkommt, wird markiert, nicht gelöscht.</p>';
       knopf.disabled=false;
     }catch(e){ziel.innerHTML='<p class="meta att" role="alert">'+esc(e?.message||'Die Datei konnte nicht gelesen werden.')+'</p>'}
   });
-  dialog.querySelector('#kbUebernehmen').addEventListener('click',()=>{
-    const v=ui.importVorschau;if(!v)return;
-    const {state,bericht}=I.anwenden(st,v.gruppen,{datum:heuteIso(),datei:v.datei,zeilen:v.zeilen});
+  dialog.querySelector('#kbUebernehmen').addEventListener('click',async ev=>{
+    const v=ui.importVorschau;if(!v)return;const knopf=ev.currentTarget,modellstand=dialog.querySelector('#kbModellstand')?.value.trim()||'';knopf.disabled=true;
+    // Erst die Auswertung aufbewahren, dann die Mengen eintragen. Geht das eine nicht, kommen die Mengen trotzdem.
+    const {data,error}=v.summe?await sb.from('office_kosten_importe').insert({instance_id:doc.id,datei:v.datei.slice(0,240),datei_hash:v.summe,modellstand:modellstand||null,kopf:v.kopf,zeilen:I.teileAlsListe(v.teile)}).select('id').single():{error:true};
+    if(ui.importVorschau!==v||!dialog.open)return;
+    const {state,bericht}=I.anwenden(st,v.gruppen,{datum:heuteIso(),datei:v.datei,zeilen:v.zeilen,id:error?'':data.id,modellstand});
     st=state;dialog.close();
-    ui.meldung='Import übernommen: '+bericht.neu+' neue, '+bericht.aktualisiert+' aktualisierte Positionen'+(bericht.entfernt?', '+bericht.entfernt+' nicht mehr im Modell':'')+'.';
+    ui.meldung=(error?'Die Liste der Bauteile ließ sich nicht aufbewahren; die Mengen sind da. ':'')+'Import übernommen: '+bericht.neu+' neue, '+bericht.aktualisiert+' aktualisierte Positionen'+(bericht.entfernt?', '+bericht.entfernt+' nicht mehr im Modell':'')+'.';
     ui.tab='positionen';ui.filter='300';ui.auswahl=null;ui.kgAuswahl=null;geaendert();render();
   });
 }
@@ -1696,6 +1750,7 @@ root.addEventListener('click',ev=>{
   if(act==='excel'){void alsExcel(b);return}
   if(act==='drucken'){if(ui.tab!=='bericht'){ui.tab='bericht';render()}setTimeout(()=>window.print(),50);return}
   if(act==='import'&&kannBearbeiten){dialogImport();return}
+  if(act==='bauteile'){const p=(st.positionen||[]).find(x=>x.id===d.id);if(p)void dialogBauteile(p);return}
   if(act==='sichern'){sichernAlsDatei();return}
   if(act==='klassifizierung'){klassifizierungLaden();return}
   if(act==='neuladen'){location.reload();return}

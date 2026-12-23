@@ -89,6 +89,7 @@
       if(window.__fake.fehler&&window.__fake.fehler(table,op))return {data:null,error:{message:'Testfehler'}};
       const zeilen=db[table]||(db[table]=[]);
       if(op==='insert'){
+        if(table==='office_kosten_importe'&&window.__fake.keineImporte)return {data:null,error:{code:'54000',message:'zu groß'}};
         const neu=(Array.isArray(daten)?daten:[daten]).map(p=>({id:crypto.randomUUID(),created_at:jetzt(),updated_at:jetzt(),
           ...(table==='office_kosten_instances'?{server_revision:1,is_archived:false}:{}),...kopie(p)}));
         zeilen.push(...neu);sichern();

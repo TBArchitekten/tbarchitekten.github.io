@@ -239,13 +239,15 @@
     <tr><td>Aufbau</td><td>Baustoff/Mehrschichtiger Aufbau/Profil</td><td>«Aufbau», «Baustoff» oder «Profil»</td></tr>
     <tr><td>Elementtyp</td><td>Elementtyp</td><td>«Elementtyp»</td></tr>
     <tr><td>Geschoss</td><td>Ausgangsgeschoss</td><td>«Geschoss»</td></tr>
+    <tr><td>Element-ID</td><td>Element-ID</td><td>«Element-ID» oder «ID»; so heißt das Bauteil später in der Liste</td></tr>
+    <tr><td>Eindeutige ID</td><td>Eindeutige ID</td><td>«Eindeutige ID», «GUID» oder «IFC ID»; daran erkennt die Kostenberechnung beim nächsten Einlesen dasselbe Bauteil</td></tr>
     <tr><td>Anzahl</td><td>Anzahl, summiert</td><td>«Anzahl» oder «Stück»</td></tr>
     <tr><td>Fläche</td><td>je Elementtyp eine Spalte: Wand eine Seite netto (ohne Öffnungen), Decke und Dach Oberseite, Öffnung Breite × Höhe</td><td>jede Spalte mit «Fläche»; je Zeile zählt die, in der ein Wert steht</td></tr>
     <tr><td>Länge</td><td>Länge, summiert</td><td>«Länge»</td></tr>
     <tr><td>Volumen</td><td>Volumen netto, summiert</td><td>«Volumen»</td></tr>
   </tbody></table></div>
   <ul class="a-liste">
-    <li>«Alle Elemente einzeln auflisten» bleibt aus: Archicad fasst gleiche Zeilen zusammen und summiert. Leere Flächenzellen sind normal. Eine zweite Auswertung mit Einzelauflistung dient nur zum Nachsehen.</li>
+    <li>«Gleiche Elemente zusammenfassen» in den Schema-Einstellungen bleibt aus: Jedes Bauteil steht dann in einer eigenen Zeile, und die Kostenberechnung kann später sagen, welches neu oder anders ist. Summiert wird beim Einlesen. Leere Flächenzellen sind normal.</li>
     <li>Bei Umbauten kommen Bauteile mit dem Renovierungsstatus «Abbruch» in eine eigene Auswertung (KG 394 bzw. 212).</li>
     <li>Speichern: die Auswertung öffnen, dann Ablage › Speichern unter › Excel-Arbeitsmappe (.xlsx). Die Datei danach einmal öffnen und prüfen, dass sie Zeilen enthält; leere Exporte kommen vor.</li>
   </ul>
@@ -253,8 +255,10 @@
   <p>Art Elemente, mit Räumen und Morphs. Felder für Räume: Zonenkategorie (NUF 1–7, TF, VF), Name, Geschoss, Fläche, Volumen; für Morphs: Klassifizierung nach DIN 277, Geschoss, Grundfläche, Volumen. Diese Auswertung liest die Kostenberechnung nicht ein: Ihre Summen kommen in «Quellen» als Bezugsgrößen (BGF, BRI, NUF, Außenanlagenfläche), mit der Herkunft «Archicad, Auswertung Flächen DIN 277 vom …».</p>
 
   <h3 id="ac-einlesen">Einlesen</h3>
-  <p>Die Auswertung als Excel (.xlsx) speichern; CSV geht auch, deutsche Zahlen wie «1.234,56» werden erkannt. In der Kostenberechnung «Mengen aus Archicad» wählen und die Datei angeben. Die Vorschau zeigt je Kostengruppe und Bauteiltyp die Menge, die Änderung gegenüber dem letzten Import und wie sie verteilt wird. Erst «Übernehmen» schreibt.</p>
+  <p>Die Auswertung als Excel (.xlsx) speichern; CSV geht auch, deutsche Zahlen wie «1.234,56» werden erkannt. In der Kostenberechnung «Mengen aus Archicad» wählen und die Datei angeben. Die Vorschau zeigt je Kostengruppe und Bauteiltyp die Menge, die Änderung gegenüber dem letzten Import und wie sie verteilt wird; mit der Spalte «Eindeutige ID» auch, wie viele Bauteile neu, entfallen oder geändert sind. Erst «Übernehmen» schreibt.</p>
   <ul class="a-liste">
+    <li>Die ganze Auswertung bleibt aufbewahrt, Zeile für Zeile und unveränderlich, auf Wunsch mit dem Stand des Modells. «Bauteile ansehen» in den Details einer Position zeigt, aus welchen Bauteilen ihre Menge kommt, Geschoss für Geschoss, und was sich daran seit dem vorigen Einlesen geändert hat.</li>
+    <li>Ein kopiertes oder neu eingesetztes Bauteil hat eine andere eindeutige ID. Stimmen Element-ID und Maße, heißt es «nicht sicher dasselbe»; gleich nennt das Office es nicht.</li>
     <li>Kennwerte bleiben beim erneuten Einlesen stehen; nur die Mengen werden aktualisiert.</li>
     <li>Was im Modell nicht mehr vorkommt, wird markiert («nicht mehr im Modell»), nicht gelöscht.</li>
     <li>Zeilen ohne Kostengruppe werden übersprungen und gezählt; Kostengruppen, die es in der Gliederung nicht gibt, meldet die Vorschau.</li>
@@ -278,7 +282,7 @@
     <div class="schritt"><span class="nr">1</span><div><h4>Testmodell anlegen</h4><p>Ein neues Solo-Projekt aus dem Bürotemplate anlegen und dort die Schritte 1 und 2 von «Einrichten» ausführen.</p></div></div>
     <div class="schritt"><span class="nr">2</span><div><h4>Je ein Bauteil zeichnen</h4><p>Nach den Richtlinien zeichnen und klassifizieren: eine mehrschichtige Außenwand, ein Fenster, eine einschichtige Rohdecke mit eigenem Fußbodenaufbau, ein Dach, einen Raum und einen Morph-Körper für die BGF.</p></div></div>
     <div class="schritt"><span class="nr">3</span><div><h4>Auswerten und einlesen</h4><p>Beide Auswertungen anlegen und als Excel speichern. In einer Kostenberechnung für ein Testprojekt «Mengen aus Archicad» wählen: Stehen KG, Bauteiltyp und Mengen in der Vorschau?</p></div></div>
-    <div class="schritt"><span class="nr">4</span><div><h4>Ändern und noch einmal</h4><p>Die Wand verlängern, erneut speichern und einlesen. Die Vorschau zeigt die Änderung je Bauteiltyp, etwa AW-01 +12 m²; die Kennwerte bleiben.</p></div></div>
+    <div class="schritt"><span class="nr">4</span><div><h4>Ändern und noch einmal</h4><p>Die Wand verlängern, erneut speichern und einlesen. Die Vorschau zeigt die Änderung je Bauteiltyp, etwa AW-01 +12 m² und «1 geändert»; die Kennwerte bleiben.</p></div></div>
     <div class="schritt"><span class="nr">5</span><div><h4>Ins Projekt</h4><p>Danach im Teamwork-Projekt einrichten und den Bestand geschossweise klassifizieren.</p></div></div>
   </div>
   <div class="hinweis warm"><strong>Grenzen:</strong> Menünamen folgen dem deutschen Archicad 26; weicht einer ab, gilt der im installierten Archicad. Die Spalte KG ist ein Vorschlag des Büros, keine Vorgabe von Graphisoft. Welche Bezugsfläche ein Bauteiltyp braucht (brutto oder netto, welche Wandseite), richtet sich nach der Bezugseinheit der Kennwerte. KG 400 und 500 kommen in der Regel als Kostenbeitrag der Fachplanung; Objekte der Technik im Modell dienen nur der Kontrolle.</div>

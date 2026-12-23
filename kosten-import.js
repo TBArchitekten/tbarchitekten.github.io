@@ -3,6 +3,8 @@
    (KG nach DIN 276, Bauteiltyp, Aufbau, Anzahl, Fläche, Länge, Volumen), fasst je KG und Bauteiltyp
    zusammen, vergleicht mit dem letzten Import und schreibt die Mengen in die Positionen.
    Kennwerte bleiben unberührt; was nicht mehr im Modell ist, wird markiert, nicht gelöscht.
+   Seit 23.12.2026 (Issue #129) auch Bauteil für Bauteil: bauteile() behält jede Zeile, wie sie gelesen wurde (aufbewahrt in
+   office_kosten_importe), vergleicheBauteile() vergleicht zwei Stände des Modells über die eindeutige ID.
    Ohne Bibliothek: .xlsx ist ein ZIP mit XML; entpackt wird mit DecompressionStream des Browsers. */
 (function(root,factory){
   const api=factory(root);
@@ -142,6 +144,8 @@ async function leseDatei(datei){
 // ---------- Spalten erkennen ----------
 const KG_IN_TEXT=/(?:^|[^\d])([1-8]\d\d)(?![\d.,])/;
 const MUSTER={
+  kennung:/guid|eindeutig\w*\s*(?:element-?\s*)?id\b|global\w*\s*-?\s*id\b|\bifc\s*-?\s*id\b|unique\s*id/i,
+  elementid:/^\s*id\s*$|element\s*-?\s*id\b|haupt-?\s*id\b/i,
   kg:/din\s*276|kostengruppe|^\s*kg\b|klassifizierung/i,
   bauteiltyp:/bauteiltyp/i,
   aufbau:/aufbau|baustoff|profil|mehrschicht/i,
@@ -156,13 +160,15 @@ function erkenneSpalten(zeilen){
   for(let k=0;k<Math.min(zeilen.length,15);k++){
     const kopf=zeilen[k].map(x=>String(x||'').trim());
     if(!kopf.some(x=>MUSTER.kg.test(x)))continue;
-    const s={kopfzeile:k,kg:-1,bauteiltyp:-1,aufbau:-1,elementtyp:-1,geschoss:-1,anzahl:-1,laenge:-1,volumen:-1,flaeche:[]};
+    const s={kopfzeile:k,kg:-1,bauteiltyp:-1,aufbau:-1,elementtyp:-1,geschoss:-1,anzahl:-1,laenge:-1,volumen:-1,kennung:-1,elementid:-1,flaeche:[]};
     const daten=zeilen.slice(k+1,k+40);
     const kgKandidaten=kopf.map((x,i)=>MUSTER.kg.test(x)?i:-1).filter(i=>i>=0);
     s.kg=kgKandidaten.sort((a,b)=>treffer(daten,b)-treffer(daten,a))[0];
     kopf.forEach((x,i)=>{
       if(i===s.kg)return;
-      if(MUSTER.bauteiltyp.test(x)&&s.bauteiltyp<0)s.bauteiltyp=i;
+      if(MUSTER.kennung.test(x)){if(s.kennung<0)s.kennung=i}
+      else if(MUSTER.elementid.test(x)){if(s.elementid<0)s.elementid=i}
+      else if(MUSTER.bauteiltyp.test(x)&&s.bauteiltyp<0)s.bauteiltyp=i;
       else if(MUSTER.flaeche.test(x))s.flaeche.push(i);
       else if(MUSTER.laenge.test(x)&&s.laenge<0)s.laenge=i;
       else if(MUSTER.volumen.test(x)&&s.volumen<0)s.volumen=i;
@@ -216,6 +222,66 @@ function gruppiere(zeilen,spalten){
     .sort((a,b)=>a.kg.localeCompare(b.kg)||a.bauteiltyp.localeCompare(b.bauteiltyp,'de'));
   return {gruppen:liste,gelesen,ohneKg,zahlformat:deutsch?'deutsch':'punkt'};
 }
+// ---------- Bauteil für Bauteil ----------
+// kennung: die eindeutige ID des Elements in Archicad. id: die Element-ID, die das Büro vergibt («AW-014»); sie kann mehrfach vorkommen.
+// regel: welche Flächenspalte der Auswertung galt (Index in kopf), zeile: die Zeile in der Datei.
+const TEIL=['kg','typ','kennung','id','geschoss','art','aufbau','anzahl','flaeche','laenge','volumen','regel','zeile'];
+function bauteile(zeilen,spalten){
+  if(!spalten)return [];
+  const deutsch=deutscheZahlen(zeilen,spalten),text=(z,i)=>i>=0?String(z[i]||'').trim():'',mass=(z,i)=>{const x=i>=0?zahlAus(z[i],deutsch):null;return x===null?'':R.textAusMikro(x,3)},out=[];
+  for(const z of zeilen.slice(spalten.kopfzeile+1)){
+    const kg=KG_IN_TEXT.exec(text(z,spalten.kg))?.[1];if(!kg)continue;
+    const f=spalten.flaeche.find(i=>{const x=zahlAus(z[i],deutsch);return x!==null&&x!==0n});
+    out.push({kg,typ:text(z,spalten.bauteiltyp),kennung:text(z,spalten.kennung),id:text(z,spalten.elementid),geschoss:text(z,spalten.geschoss),art:text(z,spalten.elementtyp),aufbau:text(z,spalten.aufbau),
+      anzahl:mass(z,spalten.anzahl)||'1',flaeche:f===undefined?'':mass(z,f),laenge:mass(z,spalten.laenge),volumen:mass(z,spalten.volumen),regel:f===undefined?-1:f,zeile:z.nr||0});
+  }
+  return out;
+}
+const teileAlsListe=teile=>teile.map(t=>TEIL.map(f=>t[f])),teileAusListe=liste=>(Array.isArray(liste)?liste:[]).filter(Array.isArray).map(z=>Object.fromEntries(TEIL.map((f,i)=>[f,z[i]??''])));
+// Von unten nach oben: Fundament, 2.UG, 1.UG, EG, 1.OG … Dach; was anders heißt, danach.
+function geschossRang(name){
+  const x=String(name||'').toUpperCase().replace(/\s+/g,''),n=Number(/\d+/.exec(x)?.[0]||1);if(!x)return 99;
+  return /FUNDAMENT|GRÜNDUNG/.test(x)?-50:/UG|UNTERGESCHOSS|KELLER|TIEFGARAGE|^TG/.test(x)?-n:/^EG|ERDGESCHOSS/.test(x)?0:/OG|OBERGESCHOSS/.test(x)?n:/STAFFEL/.test(x)?80:/DG|DACH/.test(x)?90:95;
+}
+const gruppeVon=t=>t.kg+'|'+t.typ,ORDNUNG=(a,b)=>geschossRang(a.geschoss)-geschossRang(b.geschoss)||String(a.geschoss).localeCompare(String(b.geschoss),'de',{numeric:true})||String(a.id).localeCompare(String(b.id),'de',{numeric:true})||a.zeile-b.zeile;
+/* Zwei Auswertungen Bauteil für Bauteil, nur über die Kennung: Was bloß gleich aussieht, heißt nicht gleich.
+   → {kennungen, gruppen: Map(«331|AW-01» → {gleich, geaendert:[[alt,neu]], neu:[t], weg:[t], unsicher:[[alt,neu]], ohne})}
+   unsicher: gleiche Element-ID und gleiche Mengen, aber eine andere Kennung (kopiert, neu eingesetzt). ohne: Zeilen ohne Kennung.
+   Wechselt ein Bauteil die Kostengruppe oder den Typ, steht es dort als neu (von) und hier als weg (nach). */
+function vergleicheBauteile(alt,neu){
+  const gruppen=new Map(),in_=k=>{if(!gruppen.has(k))gruppen.set(k,{gleich:0,geaendert:[],neu:[],weg:[],unsicher:[],ohne:0});return gruppen.get(k)};
+  for(const t of neu)in_(gruppeVon(t));
+  if(!alt.some(t=>t.kennung)||!neu.some(t=>t.kennung)){for(const t of neu)in_(gruppeVon(t)).ohne++;return {kennungen:false,gruppen}}
+  // Ein Element kann mehrere Zeilen haben (je Kostengruppe, je Schicht); gleiche Zeilen zählen zusammen.
+  const zeile=t=>t.kennung+'|'+gruppeVon(t)+'|'+t.aufbau,plus=(a,b)=>a===''?b:b===''?a:R.textAusMikro(R.mikro(a)+R.mikro(b),3);
+  const je=l=>{const m=new Map();for(const t of l){if(!t.kennung)continue;const k=zeile(t),v=m.get(k);if(!v)m.set(k,{...t});else for(const x of MASSE)if(x!=='anzahl')v[x]=plus(v[x],t[x])}return m}; // es bleibt ein Bauteil, die Anzahl zählt nicht doppelt
+  for(const t of neu)if(!t.kennung)in_(gruppeVon(t)).ohne++;
+  const a=je(alt),n=je(neu),gleicheMengen=(x,y)=>MASSE.every(m=>x[m]===y[m]);
+  for(const [k,t] of n){const v=a.get(k);if(!v)continue;const g=in_(gruppeVon(t));if(gleicheMengen(v,t))g.gleich++;else g.geaendert.push([v,t]);a.delete(k);n.delete(k)}
+  const nachKennung=new Map();for(const [k,v] of a){if(!nachKennung.has(v.kennung))nachKennung.set(v.kennung,[]);nachKennung.get(v.kennung).push([k,v])}
+  for(const [k,t] of n){
+    const l=nachKennung.get(t.kennung)||[],hier=l.findIndex(([,v])=>gruppeVon(v)===gruppeVon(t));
+    if(hier>=0){const [[ka,v]]=l.splice(hier,1);in_(gruppeVon(t)).geaendert.push([v,t]);a.delete(ka);n.delete(k)}
+    else if(l.length){const [[ka,v]]=l.splice(0,1);in_(gruppeVon(t)).neu.push({...t,von:gruppeVon(v)});in_(gruppeVon(v)).weg.push({...v,nach:gruppeVon(t)});a.delete(ka);n.delete(k)}
+  }
+  // Gleiche Element-ID, gleiche Mengen, andere Kennung: vermutlich dasselbe Bauteil; behauptet wird es nicht.
+  const jeId=m=>{const o=new Map();for(const [k,t] of m)if(t.id){const s=gruppeVon(t)+'|'+t.id;o.set(s,o.has(s)?null:[k,t])}return o},ia=jeId(a),inn=jeId(n);
+  for(const [s,x] of inn){const v=ia.get(s);if(!x||!v||!gleicheMengen(v[1],x[1]))continue;in_(gruppeVon(x[1])).unsicher.push([v[1],x[1]]);a.delete(v[0]);n.delete(x[0])}
+  for(const t of n.values())in_(gruppeVon(t)).neu.push(t);for(const t of a.values())in_(gruppeVon(t)).weg.push(t);
+  for(const g of gruppen.values()){g.neu.sort(ORDNUNG);g.weg.sort(ORDNUNG);g.geaendert.sort((x,y)=>ORDNUNG(x[1],y[1]));g.unsicher.sort((x,y)=>ORDNUNG(x[1],y[1]))}
+  return {kennungen:true,gruppen};
+}
+// «2 neu, 1 entfallen, 3 geändert, 1 nicht sicher zuzuordnen»; «alle gleich», wenn nichts anders ist; '' ohne Kennungen.
+function bauteileSatz(g){
+  if(!g||g.ohne&&!g.gleich&&!g.geaendert.length&&!g.neu.length&&!g.weg.length&&!g.unsicher.length)return '';
+  const l=[[g.neu.length,'neu'],[g.weg.length,'entfallen'],[g.geaendert.length,'geändert'],[g.unsicher.length,'nicht sicher zuzuordnen'],[g.ohne,'ohne eindeutige ID']].filter(x=>x[0]).map(x=>x.join(' '));
+  return l.join(', ')||'alle gleich';
+}
+// Woraus eine Position ihre Menge hat: mit Rezept alle Bauteile des Typs, sonst die ihrer Kostengruppe.
+function bauteileFuer(teile,position,rezepte){
+  const typ=String(position?.bauteiltyp||''),rezept=typ&&rezepte?.[typ]?.zeilen?.length;
+  return teile.filter(t=>t.typ===typ&&(rezept||t.kg===String(position?.kg||''))).sort(ORDNUNG);
+}
 function hauptmass(gruppe,einheit){
   const gewuenscht=EINHEIT_ZU_MASS[einheit];
   if(gewuenscht)return gewuenscht;
@@ -242,7 +308,14 @@ function anwenden(state,gruppen,meta={}){
   const st=klon(state);st.positionen=st.positionen||[];
   const datum=meta.datum||new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'});
   const beruehrt=new Set();let neu=0,aktualisiert=0;
+  // Verteilt ein Rezept einen Bauteiltyp, zählt der ganze Typ, auch wenn ihn das Modell in zwei Kostengruppen führt; vorher galt nur die letzte.
+  const jeTyp=new Map(),liste=[];
   for(const g of gruppen){
+    const v=g.bauteiltyp&&st.rezepte?.[g.bauteiltyp]?.zeilen?.length?jeTyp.get(g.bauteiltyp):null;
+    if(!v){const k={...g,mengen:{...g.mengen}};if(g.bauteiltyp)jeTyp.set(g.bauteiltyp,k);liste.push(k);continue}
+    v.elemente+=g.elemente;for(const m of MASSE)if(g.mengen[m]!==null)v.mengen[m]=v.mengen[m]===null?g.mengen[m]:R.textAusMikro(R.mikro(v.mengen[m])+R.mikro(g.mengen[m]),3);
+  }
+  for(const g of liste){
     const rezept=g.bauteiltyp?st.rezepte?.[g.bauteiltyp]:null;
     const zeilen=rezept?.zeilen?.length?rezept.zeilen:[{kg:g.kg,faktor:'1'}];
     const einheit=rezept?.einheit||MASS_ZU_EINHEIT[hauptmass(g)];
@@ -252,7 +325,7 @@ function anwenden(state,gruppen,meta={}){
       const id='ac:'+(g.bauteiltyp||'ohne-'+g.kg)+':'+zeile.kg+(zeilen.filter(z=>z.kg===zeile.kg).length>1?':'+i:'');
       const faktor=R.dezimal(zeile.faktor)||'1';
       const menge=basis===null?null:R.textAusMikro(R.teile(R.mikro(basis)*R.mikro(faktor),1000000n),3);
-      const quelle={art:'archicad',text:(g.bauteiltyp||'ohne Bauteiltyp')+' · '+g.elemente+' Elemente · Import '+datum+(meta.datei?' · '+meta.datei:'')};
+      const quelle={art:'archicad',text:(g.bauteiltyp||'ohne Bauteiltyp')+' · '+g.elemente+' Elemente · Import '+datum+(meta.datei?' · '+meta.datei:'')+(meta.modellstand?' · Modell '+meta.modellstand:'')};
       beruehrt.add(id);
       const vorhanden=st.positionen.find(p=>p.id===id);
       if(vorhanden){
@@ -267,7 +340,7 @@ function anwenden(state,gruppen,meta={}){
   }
   let entfernt=0;
   for(const p of st.positionen)if(p.import&&!beruehrt.has(p.id)&&!p.ausImportEntfernt){p.ausImportEntfernt=true;entfernt++}
-  st.importe=[{datum,datei:meta.datei||'',zeilen:meta.zeilen||0,gruppen},...(st.importe||[])].slice(0,5);
+  st.importe=[{datum,datei:meta.datei||'',zeilen:meta.zeilen||0,...(meta.id?{id:meta.id}:{}),...(meta.modellstand?{modellstand:meta.modellstand}:{}),gruppen},...(st.importe||[])].slice(0,5);
   return {state:st,bericht:{neu,aktualisiert,entfernt}};
 }
 
@@ -303,5 +376,5 @@ function klassifizierungXml(katalog){
     '\t\t\t<Source>TBA Office</Source>','\t\t\t<Items>',...wurzeln.flatMap(kg=>item(kg,4)),'\t\t\t</Items>','\t\t</System>','\t</Classification>','</BuildingInformation>',''].join('\n');
 }
 
-return Object.freeze({zipDateien,leseXlsx,leseXlsxBlaetter,leseCsv,leseDatei,zeilenAusBlatt,geteilteTexte,erkenneSpalten,gruppiere,vergleiche,anwenden,hauptmass,klassifizierungXml,SYSTEM_NAME,EINHEIT_ZU_MASS,MASS_ZU_EINHEIT});
+return Object.freeze({zipDateien,leseXlsx,leseXlsxBlaetter,leseCsv,leseDatei,zeilenAusBlatt,geteilteTexte,erkenneSpalten,gruppiere,vergleiche,TEIL,bauteile,teileAlsListe,teileAusListe,gruppeVon,geschossRang,vergleicheBauteile,bauteileSatz,bauteileFuer,anwenden,hauptmass,klassifizierungXml,SYSTEM_NAME,EINHEIT_ZU_MASS,MASS_ZU_EINHEIT});
 });

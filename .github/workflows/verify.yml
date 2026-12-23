@@ -8,6 +8,7 @@ on:
       - 'tests/sql/office-kostenberechnung-*.sql'
       - 'tests/sql/office-kosten-ai-*.sql'
       - 'tests/sql/office-kosten-abgabe-*.sql'
+      - 'tests/sql/office-kosten-importe-*.sql'
       - 'tests/sql/office-work-*.sql'
       - 'tests/sql/office-produkt*.sql'
       - 'tests/sql/office-projektdokumente-*.sql'
@@ -369,6 +370,11 @@ jobs:
           container=$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -1)
           docker exec -i "$container" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d postgres \
             < tests/sql/office-kosten-abgabe-acceptance.sql
+      - name: Verify kept Archicad imports (project team reads and adds; nobody changes or deletes; none in the archive)
+        run: |
+          container=$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -1)
+          docker exec -i "$container" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d postgres \
+            < tests/sql/office-kosten-importe-acceptance.sql
       - name: Verify no generated fixtures persist in the ephemeral database
         run: |
           container=$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -1)

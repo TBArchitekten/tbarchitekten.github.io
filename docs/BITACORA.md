@@ -17,6 +17,24 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-23 · Kostenberechnung: von der Menge zurück bis zum Bauteil in Archicad · Claude
+- Qué cambió y por qué: Edgar Martínez, 23.12.2026, 07:13: «Empieza con todo lo que puedas hacer tú». Offen seit dem 22.11. (Issue #129): Beim Einlesen der Mengen aus Archicad blieb nur die Summe je Bauteiltyp. Aus welchen Bauteilen eine Menge kam und welche davon neu sind, war nicht mehr zu sagen.
+  - **Jede Auswertung bleibt aufbewahrt**, Zeile für Zeile und unveränderlich, mit Dateiname, Prüfsumme und auf Wunsch dem Stand des Modells («Vorabzug 02»), der dann auch im Mengennachweis steht.
+  - **«Bauteile ansehen»** in den Details einer Position: aus welchen Bauteilen ihre Menge kommt, Geschoss für Geschoss, welche Spalte der Auswertung zählt, welche Zeile der Datei es ist; und ob jemand die Menge danach von Hand geändert hat.
+  - **Beim nächsten Einlesen** sagt die Vorschau je Bauteiltyp, wie viele Bauteile neu, entfallen oder geändert sind. Verglichen wird nur über die eindeutige ID aus Archicad. Was bloß gleich aussieht, heißt «nicht sicher dasselbe»; ohne die Spalte sagt das Office, dass es das nicht weiß. Bauteiltypen, die es im Modell nicht mehr gibt, stehen jetzt schon in der Vorschau.
+  - **Berichtigt:** Führte das Modell einen Bauteiltyp mit Rezept in zwei Kostengruppen, zählte nur die letzte. In keinem Projekt war etwas betroffen; eingelesen hat noch niemand.
+  - **Anleitung:** zwei Spalten mehr in der Auswertung (Element-ID, Eindeutige ID); die Option in Archicad heißt «Gleiche Elemente zusammenfassen» und bleibt aus.
+- Archivos: `kosten-import.js`, `kostenberechnung.{js,css,html}`, `kostenvergleich.html`, `lv.html`; neu `tests/office-kosten-bauteile.test.mjs`, `tests/sql/office-kosten-importe-acceptance.sql`; `tests/browser/office-kostenberechnung.chromium.mjs`, `tests/browser/fixtures/fake-supabase-kosten.js`, Tests mit Fassungen; `.github/workflows/verify.yml`; `kostenberechnung-hilfe.html`, `docs/{OFFICE-SYSTEM,ESTADO,BITACORA}.md`.
+- Base de datos: migración `20261223170000_office_kosten_importe.sql` (eine neue Tabelle mit RLS; lesen und anlegen das Projektteam, ändern und löschen niemand) — aplicada en Supabase: noch nicht; nach dem Merge.
+- Deploy de funciones: ninguno.
+- Cómo se probó: `node --test` (120 zufällige Auswertungen: Die Summen der Bauteile sind die Mengen des Imports); Abnahme in der Datenbank; Browser mit zwei Ständen eines Modells; ein Modell mit 8.000 Bauteilen in weniger als einer halben Sekunde.
+- Quedó pendiente o sin probar: mit einer echten Auswertung aus Archicad 26; die Namen der Felder stammen aus Hilfe und Forum von Graphisoft.
+- Riesgos o decisiones que necesitan a Gari: ninguno.
+- Nachtrag: #429 ist seit dem 23.12., 14:25 in main; Migration `20261223160000_office_kosten_abgabe.sql` um 14:26 angewendet, `office-projekt-check` und `office-werkzeug-lesen` ausgeliefert (antworten ohne Anmeldung mit 401).
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-23 · Kostenberechnung: Stände öffnen, vergleichen und abgeben; die Art der Kostenermittlung · Claude
 - Qué cambió y por qué: Edgar Martínez, 23.12.2026, 07:13: «Empieza con todo lo que puedas hacer tú». Offen seit dem 22.11. (Issues #130 und #131, «vor professioneller Abgabe»): Ein festgehaltener Stand ließ sich nicht wieder öffnen und nicht vergleichen, niemand sah ihm an, ob er abgegeben war, und der Bericht hieß immer Kostenberechnung der Leistungsphase 3.
   - **Art der Kostenermittlung:** In «Quellen» (und beim Anlegen) wählbar: Kostenrahmen, Kostenschätzung, Kostenberechnung, Kostenfortschreibung, Kostenanschlag, Kostenfeststellung. So heißt sie in Liste, Bericht, Excel, Pages und beim Assistenten. Ohne Wahl bleibt es die Kostenberechnung der LPH 3.
