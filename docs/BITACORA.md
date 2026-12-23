@@ -34,7 +34,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Quedó pendiente o sin probar: «Freigeben» des Bauzeitenplans macht die Projektleitung. Auf einem echten Plotter.
 - Riesgos o decisiones que necesitan a Gari: ninguno.
 - Nachtrag: #416 ist seit dem 23.12., 06:07 in main und veröffentlicht. Die Migration `20261223033000_office_ausgabe_in_einem_zug` ist seit 06:06 angewendet und in einer zurückgerollten Transaktion geprüft; keine Funktion ausgeliefert. Der erste volle Nachtlauf des Projekt-Checks um 05:10 lief fehlerfrei.
-- PR: (siehe Merge)
+- PR: #417
 
 ---
 
