@@ -1,6 +1,6 @@
 # Muster-Terminplan LPH 1 und 2 · Hinweise
 
-Stand: 22.12.2026 · v0.1, Entwurf. Erzeugt aus `scripts/lph2/muster.mjs`, nie von Hand.
+Stand: 22.12.2026 · v0.1, Entwurf.
 
 ## Wozu
 
@@ -37,4 +37,4 @@ Stand: 22.12.2026 · v0.1, Entwurf. Erzeugt aus `scripts/lph2/muster.mjs`, nie v
 
 ## Technik
 
-- `scripts/lph2/muster.mjs` schreibt den Eintrag in `supabase/seed/terminplan-templates.json` und auf Wunsch die Migration. Die Rechnung mit Spannen und zugesagtem Datum steht in `office-core.js` (`cloneStateForProject`, Felder `minAT`, `maxAT`, `zielMeilensteinId`, `zieltermin`).
+- Erzeugt aus `scripts/lph2/muster.mjs`, nie von Hand: Das Skript schreibt den Eintrag in `supabase/seed/terminplan-templates.json` und auf Wunsch die Migration. Die Rechnung mit Spannen und zugesagtem Datum steht in `office-core.js` (`cloneStateForProject`, Felder `minAT`, `maxAT`, `zielMeilensteinId`, `zieltermin`).

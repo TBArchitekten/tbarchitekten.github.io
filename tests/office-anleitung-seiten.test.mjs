@@ -47,6 +47,8 @@ const KEINE_ANLEITUNG=new Map([
   ['docs/ESTADO-HISTORIAL.md','Stand für die Entwicklung bis 07.12.2026'],
   ['docs/ROMY-WINDOW-PARITY-ACCEPTANCE.md','Abnahme des Motors'],
   ['docs/TERMINPLAN-PLANNER-INTEGRATION-v0.1.md','Studie, so nicht gebaut'],
+  ['docs/PAGES-TECHNIK.md','Entstehung und Regeln von Pages, für die Entwicklung'],
+  ['docs/LV-TECHNIK.md','Regeln des Leistungsverzeichnisses und GAEB, für die Entwicklung'],
   ...['0.1','0.2','0.3','0.4','0.5','0.6','0.7'].map(v=>['docs/TERMINPLAN-ASSISTENT-v'+v+'.md','ersetzt durch v0.8'])
 ]);
 

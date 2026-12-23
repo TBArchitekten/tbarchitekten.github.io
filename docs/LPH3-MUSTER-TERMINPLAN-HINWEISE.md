@@ -1,8 +1,8 @@
-# Muster-Terminplan LPH 3 · Planungshinweise
+# Muster-Terminplan LPH 3
 
-Stand 15.11.2026 · gehört zum Muster-Terminplan LPH 3 (Vorlage `supabase/seed/terminplan-templates.json`).
+Was beim Anpassen des Musters an ein Projekt zu bedenken ist, Vorgang für Vorgang.
 
-**Ein Terminplan enthält keine Notizen** (Entscheidung Gari, 15.11.2026): Er zeigt Vorgänge, Termine, Verantwortliche und Abhängigkeiten. Begründungen und Annahmen stehen hier, Arbeitsanweisungen im Planner (Aufgabenbibliothek), Entscheidungen und Änderungsgründe in Protokoll und Projektakte. Bis v1.5 standen die folgenden Hinweise als Notizen in der Vorlage; seit v1.6 nur noch hier. Wer die Vorlage für ein Projekt anpasst, prüft sie.
+**Ein Terminplan enthält keine Notizen:** Er zeigt Vorgänge, Termine, Verantwortliche und Abhängigkeiten. Begründungen und Annahmen stehen hier, Arbeitsanweisungen im Planner (Aufgabenbibliothek), Entscheidungen und Änderungsgründe in Protokoll und Projektakte.
 
 ## Allgemein
 
@@ -19,7 +19,7 @@ Stand 15.11.2026 · gehört zum Muster-Terminplan LPH 3 (Vorlage `supabase/seed/
 | 01.02 | `t007` | Interne Vollständigkeits- und Konsistenzprüfung · Arbeitsstand 01 | Interne Vollständigkeits-/Konsistenzprüfung überlappt die letzten Arbeitstage der Planpaketerarbeitung (AA + EE). |
 | 01.04 | `t009` | Prüf- und Rückmeldephase Auftraggeber · Arbeitsstand 01 | Regelfrist 5 AT nur bei vollständigen Unterlagen, abgestimmter Prüffrist und entscheidungsfähigem Auftraggeber. |
 | 01.06 | `t011` | Planpaket · Vorabzug 02 nach Rückmeldung fortschreiben | Planungsaufwand orientierend 15 AT; für erhebliche Entwurfsänderungen projektspezifisch verlängern. |
-| 01.07 | `t012` | M01 · Vorläufige Planungsgrundlagen an die Fachplaner übermittelt (beauftragte und angefragte) | Teilstand an die beauftragten Fachplaner, keine Freigabe des vollständigen Entwurfs. Seit v1.7 (Gari, 30.11.2026) auch an die angefragten: Im Muster liegt M01 vor M00A, und wer noch ein Angebot macht, braucht den Teilstand dafür. |
+| 01.07 | `t012` | M01 · Vorläufige Planungsgrundlagen an die Fachplaner übermittelt (beauftragte und angefragte) | Teilstand an die beauftragten Fachplaner, keine Freigabe des vollständigen Entwurfs. Er geht auch an die angefragten: Im Muster liegt M01 vor M00A, und wer noch ein Angebot macht, braucht den Teilstand dafür. |
 | 01.09 | `t014` | Prüf- und Rückmeldephase Auftraggeber · Vorabzug 02 | Regelfrist 5 AT. Rückmeldung und formale Entwurfsfreigabe sind separate Entscheidungen. |
 | 02.03 | `t018` | BRS · Fachplanungsbeitrag Arbeitsstand 01 (sofern beauftragt) | Optional, nur bei erforderlicher bzw. beauftragter Brandschutzplanung. Bei Pflichtbeitrag zusätzlich als Vorgänger zu M03 verknüpfen. |
 | 02.04 | `t019` | ELT · Fachplanungsbeitrag Arbeitsstand 01 (sofern beauftragt) | Elektrofachplanung als vereinbarter Regelumfang; projektspezifisch prüfen. |
@@ -46,4 +46,8 @@ Stand 15.11.2026 · gehört zum Muster-Terminplan LPH 3 (Vorlage `supabase/seed/
 | 08.03 | `t047` | Vollständigkeits- und Konsistenzprüfung der Abschlussunterlagen | Abschlussprüfung der vollständigen Objekt- und Fachplanungsunterlagen einschließlich Kostenentscheidung. |
 | 09.04 | `t055` | M11 · Freigabe LPH 3 durch Auftraggeber (vorläufig) | Projektseitige vorläufige Freigabe; nicht als zivilrechtliche Abnahme des Architektenvertrags auslegen. |
 
-PSP nach Vorlage v1.6. Termine, Dauern und Abhängigkeiten sind Orientierungswerte für ein Beispielprojekt, keine Vertragsfristen.
+Termine, Dauern und Abhängigkeiten sind Orientierungswerte für ein Beispielprojekt, keine Vertragsfristen.
+
+## Technik
+
+Vorlage v1.7 in `supabase/seed/terminplan-templates.json`; die Spalte ID nennt den Vorgang dort. Bis v1.5 standen die Hinweise als Notizen in der Vorlage.

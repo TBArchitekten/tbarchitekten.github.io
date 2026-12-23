@@ -1,22 +1,16 @@
 # Aufgabenbibliothek LPH 5 (Muster-Planner) · Hinweise
 
-Stand: 20.12.2026 · v0.1, Entwurf zur gemeinsamen Prüfung. Erzeugt aus `scripts/lph5-bibliothek/bibliothek.mjs` nach `app/data/muster-planner-lph5-v0.1.json`, nie von Hand:
-
-```
-node scripts/lph5-bibliothek/bibliothek.mjs
-node scripts/muster-lph5/build_anleitung.mjs
-```
-
-Der zweite Befehl baut die Anleitung `planner-lph5-hilfe.html` und `shared/codes-lph5.js` aus der Bibliothek und den Erklärungen in `scripts/muster-lph5/anleitung/` (de.mjs mit de-a1-a3.mjs, de-a4-a5.mjs, de-a6-a7.mjs). Ändert sich die Bibliothek, beides neu bauen; die Tests prüfen, dass alles aktuell ist.
+Stand: 20.12.2026 · v0.1, Entwurf zur gemeinsamen Prüfung.
 
 ## Wozu
 
 - Die Bibliothek beschreibt, was das Büro in der Ausführungsplanung (LPH 5) tut, wie die Bibliothek LPH 3 für die Entwurfsplanung.
-  - Jeder Bucket ist eine Abgabe des Muster-Terminplans LPH 5 (v0.3).
+  - Jeder Bucket ist eine Abgabe des Muster-Terminplans LPH 5 (v0.4).
   - Jede Karte ist eine Arbeit des Büros mit prüfbarem Ergebnis und Prüfpunkten.
 - Karten sind über die Vorgangs-ID des Terminplans verknüpft (führt aus, wartet auf, fällig mit), nie über PSP oder Titel.
 - Leistungen der Fachplaner, Prüfzeiten des Auftraggebers und Arbeit der Firmen sind Wartezeit, keine Karte.
-- Ansicht: Werkzeuge → Muster-Planner → «LPH 5» (`muster-planner-lph5.html` → Work, `#section=work&muster=LPH5`), schreibgeschützt wie der Muster-Planner LPH 3. In der Leiste: Anleitung und Codes.
+- Ansehen: Werkzeuge → Muster-Planner → «LPH 5», als Board oder nach Wochen. In der Leiste: Anleitung und Codes.
+- In ein Projekt kommen die Karten im Planner über «Aus der Bibliothek …», mit den Terminen seines Terminplans (`docs/PLANNER-KARTEN.md`).
 - In einem Projekt führt der Code einer Karte (Feld «Aufgabe / Kennung», etwa `L5.GRU.1`) zu ihrer Erklärung in der Anleitung.
 
 ## Aufbau
@@ -40,17 +34,6 @@ Der zweite Befehl baut die Anleitung `planner-lph5-hilfe.html` und `shared/codes
 - Codes werden nie neu vergeben; auch die Nummer eines gestrichenen Prüfpunkts bleibt frei.
 - Verweise auf die Entwurfsplanung tragen den Code der LPH 3 (etwa `L3.QUA.2`, `L3.BTK.3`); die Anleitung verlinkt sie in die Anleitung LPH 3.
 
-## Prüfungen beim Erzeugen (`validation`)
-
-- Codes formgerecht und eindeutig; jede Karte nennt nur Vorgänge des Muster-Terminplans.
-- Jeder Ergebnisstand ist im Register, wird von genau einer Karte erzeugt, jede Voraussetzung ist aufgelöst, keine Zirkelbezüge.
-- Zeitliche Konsistenz: kein Ergebnis wird früher gebraucht, als es laut Muster-Terminplan fertig ist; Wartezeiten enden vor der Fälligkeit.
-- Alle 46 Vorgänge des Muster-Terminplans (v0.4) sind einer Karte zugeordnet; Vorgänge Dritter (Fachplaner, Auftraggeber, Projektteam) nie als Büroarbeit.
-- Jede Abgabe hat genau eine Ausgabe-Karte; Prüf- und Abschluss-Karten genau dort, wo der Terminplan eine interne Prüfung oder einen Abschluss vorsieht.
-- Jede Grundleistung a) bis f) der HOAI Anlage 10 LPH 5 hat mindestens eine Karte; 3 bis 10 Prüfpunkte je Karte; kein Prüfpunkt doppelt; Bausteine bekannt.
-- Verweise auf Karten der LPH 5 und der LPH 3 führen auf Codes, die es gibt.
-- Seit dem Muster-Terminplan v0.4 (20.12.2026) hat jede Karte ihren Vorgang: L5.A5.AUS (Prüfstand an den Auftraggeber) führt den Meilenstein M06A (06.01) aus und wartet auf M06.
-
 ## Fachliche Grundlagen (geprüft am 20.12.2026)
 
 - HOAI Anlage 10 LPH 5: Grundleistungen a) bis f) und Besondere Leistungen (detaillierte Objektbeschreibung und Prüfen der Ausführungspläne des Unternehmens bei Leistungsprogramm, Raumbuch, Anlagenkennzeichnung, Pläne Dritter für Anlagen außerhalb der anrechenbaren Kosten).
@@ -64,5 +47,26 @@ Der zweite Befehl baut die Anleitung `planner-lph5-hilfe.html` und `shared/codes
 - Prüfpunkte sind Arbeitshilfen des Büros, keine Rechtsberatung. Termine des Musters sind keine Vertragsfristen.
 - Keine Stundenwerte, keine Zuweisungen an Mitarbeitende.
 - Leistungsbeschreibung mit Leistungsprogramm (P-LPR) und Bauen im Bestand (P-BES) sind nicht ausgearbeitet.
-- Aufgaben aus der Bibliothek mit einem Klick in ein Projekt anlegen fehlt (wie in der LPH 3).
-- Der Musterabgleich und der Muster-Connector kennen bisher nur die Bibliothek der LPH 3.
+- Verbesserte Prüfpunkte kommen über den Musterabgleich in laufende Projekte (`docs/OFFICE-MUSTERABGLEICH.md`).
+
+## Technik
+
+Erzeugt aus `scripts/lph5-bibliothek/bibliothek.mjs` nach `app/data/muster-planner-lph5-v0.1.json`, nie von Hand:
+
+```
+node scripts/lph5-bibliothek/bibliothek.mjs
+node scripts/muster-lph5/build_anleitung.mjs
+```
+
+Der zweite Befehl baut die Anleitung `planner-lph5-hilfe.html` und `shared/codes-lph5.js` aus der Bibliothek und den Erklärungen in `scripts/muster-lph5/anleitung/` (de.mjs mit de-a1-a3.mjs, de-a4-a5.mjs, de-a6-a7.mjs). Ändert sich die Bibliothek, beides neu bauen; die Tests prüfen, dass alles aktuell ist.
+
+Beim Erzeugen wird geprüft (`validation`):
+
+- Codes formgerecht und eindeutig; jede Karte nennt nur Vorgänge des Muster-Terminplans.
+- Jeder Ergebnisstand ist im Register, wird von genau einer Karte erzeugt, jede Voraussetzung ist aufgelöst, keine Zirkelbezüge.
+- Zeitliche Konsistenz: kein Ergebnis wird früher gebraucht, als es laut Muster-Terminplan fertig ist; Wartezeiten enden vor der Fälligkeit.
+- Alle 46 Vorgänge des Muster-Terminplans (v0.4) sind einer Karte zugeordnet; Vorgänge Dritter (Fachplaner, Auftraggeber, Projektteam) nie als Büroarbeit.
+- Jede Abgabe hat genau eine Ausgabe-Karte; Prüf- und Abschluss-Karten genau dort, wo der Terminplan eine interne Prüfung oder einen Abschluss vorsieht.
+- Jede Grundleistung a) bis f) der HOAI Anlage 10 LPH 5 hat mindestens eine Karte; 3 bis 10 Prüfpunkte je Karte; kein Prüfpunkt doppelt; Bausteine bekannt.
+- Verweise auf Karten der LPH 5 und der LPH 3 führen auf Codes, die es gibt.
+- Seit dem Muster-Terminplan v0.4 (20.12.2026) hat jede Karte ihren Vorgang: L5.A5.AUS (Prüfstand an den Auftraggeber) führt den Meilenstein M06A (06.01) aus und wartet auf M06.
