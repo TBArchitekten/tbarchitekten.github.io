@@ -131,7 +131,7 @@ const lage=(ctx,v)=>ctx.setTransform(v.z*v.dpr,0,0,v.z*v.dpr,v.x*v.dpr,v.y*v.dpr
 const ansicht=(d,v)=>({...v,massstab:d.seite.massstab||0,papier:papierton(d.seite),dunkel:dunkel(d.seite)});
 /* Ein Maler malt so lange, wie man ihn lässt: weiter(bis, menge) → true, wenn er fertig ist. So wartet der Stift auch bei tausend Strichen nicht. */
 function maler(ctx,d,v0,feld,{reihe=K.reihe(d),kasten=K.ausmass,aus=null}={}){
-  const v=ansicht(d,v0),bl=new Map(d.blaetter.map(b=>[b.id,b])),lagen=[...d.blaetter];let i=0,jetzt=-1,begonnen=false,fertig=false;
+  const v={...ansicht(d,v0),huellen:window.TBA_SKIZZE_BAUTEILE?.huellen(d)},bl=new Map(d.blaetter.map(b=>[b.id,b])),lagen=[...d.blaetter],gebaut=new Set();let i=0,jetzt=-1,begonnen=false,fertig=false;
   const an=()=>{ctx.save();lage(ctx,v);ctx.beginPath();ctx.rect(feld[0],feld[1],feld[2]-feld[0],feld[3]-feld[1]);ctx.clip()};
   // Ein Transparentpapier legt seinen Schleier über alles, was darunter liegt.
   const dran=n=>{while(jetzt<n){const q=lagen[++jetzt];if(q.da!==0&&q.schleier&&!v.ohnePapier&&!v.ohneSchleier){const ton=farbe(q.schleierton||'pauspapier');v.papier=gemischt(v.papier,ton,q.schleier);ctx.globalAlpha=q.schleier;ctx.fillStyle=ton;ctx.fillRect(feld[0],feld[1],feld[2]-feld[0],feld[3]-feld[1]);ctx.globalAlpha=1}}};
@@ -139,7 +139,10 @@ function maler(ctx,d,v0,feld,{reihe=K.reihe(d),kasten=K.ausmass,aus=null}={}){
     if(fertig)return true;an();if(!begonnen){begonnen=true;if(!v.ohnePapier)papier(ctx,d.seite,v,feld)}
     let n=0;for(;i<reihe.length;){
       if(n>=menge||bis!==Infinity&&n%8===7&&performance.now()>bis){ctx.restore();return false}
-      const x=reihe[i++],b=bl.get(x.b)||lagen[0],k=lagen.indexOf(b);if(k>jetzt)dran(k);if(b.da===0||aus?.has(x.i)||v.ohneUnterlagen&&x.a==='u'||v.ohneBauteile&&x.a==='e'||!K.schneidet(kasten(x),feld))continue;ding(ctx,x,v,b.deck??1);n++;
+      const x=reihe[i++],b=bl.get(x.b)||lagen[0],k=lagen.indexOf(b);if(k>jetzt)dran(k);
+      // Wände, Fenster und Türen eines Blatts gehen ineinander über und kommen zusammen.
+      if(x.a==='e'&&x.e!=='haus'){if(b.da!==0&&!v.ohneBauteile&&!gebaut.has(b.id)){gebaut.add(b.id);window.TBA_SKIZZE_BAUTEILE?.grundriss(ctx,d,b.id,v,b.deck??1,aus);n+=8}continue}
+      if(b.da===0||aus?.has(x.i)||v.ohneUnterlagen&&x.a==='u'||v.ohneBauteile&&x.a==='e'||!K.schneidet(kasten(x),feld))continue;ding(ctx,x,v,b.deck??1);n++;
     }
     dran(lagen.length-1);ctx.restore();fertig=true;return true;
   }};

@@ -1,0 +1,90 @@
+// Skizzenbuch, der Grundriss: Wände aus der Hand, Anschlüsse, Räume, Öffnungen, Decken, Geschosse, Mengen und die Körper für das Modell.
+// Rechnet ohne DOM; das Zeichnen prüft tests/browser/office-skizzen-grundriss.chromium.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+const require=createRequire(import.meta.url),K=require('../skizzen-kern.js'),R=require('../skizzen-raum.js'),G=require('../skizzen-grundriss.js'),A=require('../skizzen-aufbauten.js');
+const W=(i,a,b,s=.4)=>({i,a,b,s}),nah=(a,b,d=1e-6,m='')=>assert.ok(Math.abs(a-b)<=d,(m?m+': ':'')+a+' statt '+b);
+// Ein Haus 10 × 8 m in den Achsen, Außenwände 40 cm, innen eine Wand quer und eine halbe
+const HAUS=[W('a',[0,0],[10,0]),W('b',[10,0],[10,8]),W('c',[10,8],[0,8]),W('d',[0,8],[0,0]),W('e',[4,0],[4,8],.115),W('f',[4,4],[10,4],.115)];
+// Eine Hand mit Zittern und Bogen, immer gleich
+let saat=7;const zuf=()=>{saat=(saat*1103515245+12345)%2147483648;return saat/2147483648},streu=()=>zuf()+zuf()+zuf()-1.5;
+function hand(ecken,{welle=.06,zu=false}={}){const l=(zu?[...ecken,ecken[0]]:ecken).map(p=>[p[0]+streu()*welle*1.3,p[1]+streu()*welle*1.3]),o=[],ph=zuf()*9;for(let i=0;i+1<l.length;i++){const a=l[i],b=l[i+1],d=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(2,Math.round(d/.12)),x=[-(b[1]-a[1])/d,(b[0]-a[0])/d];for(let k=i?1:0;k<=n;k++){const t=k/n,w=Math.sin(ph+t*d*2.4)*welle*Math.sin(Math.PI*t);o.push([a[0]+(b[0]-a[0])*t+x[0]*w,a[1]+(b[1]-a[1])*t+x[1]*w])}}return o}
+const dr=(p,w)=>p.map(([x,y])=>[x*Math.cos(w)-y*Math.sin(w),x*Math.sin(w)+y*Math.cos(w)]),lang=w=>G.abst(w.a,w.b);
+
+test('Räume: lichte Flächen zwischen den Wänden, BGF bis zur Außenkante, Sackgassen zählen nicht',()=>{
+  const r=G.raeume(HAUS);assert.equal(r.raeume.length,3);nah(r.raeume[0].flaeche,(4-.2-.0575)*7.6);nah(r.raeume[1].flaeche,(6-.2-.0575)*(4-.2-.0575));assert.equal(r.aussen.length,1);nah(r.aussen[0].flaeche,10.4*8.4);
+  for(const x of r.raeume)assert.ok(G.innen(x.mitte,x.p),'der Name steht im Raum');
+  // Eine Wand, die im Raum endet, teilt ihn nicht; zwei Häuser haben zwei Umrisse.
+  assert.equal(G.raeume([...HAUS,W('s',[7,0],[7,2],.115)]).raeume.length,3);assert.equal(G.raeume([...HAUS,...HAUS.slice(0,4).map(w=>W(w.i+'2',[w.a[0]+20,w.a[1]],[w.b[0]+20,w.b[1]]))]).aussen.length,2);
+  // Kreuzen sich zwei Wände, sind es vier Räume.
+  assert.equal(G.raeume([...HAUS.slice(0,4),W('q',[5,0],[5,8],.2),W('l',[0,4],[10,4],.2)]).raeume.length,4);
+});
+
+test('Anschlüsse: Ecken auf Gehrung, Stöße bis an die Wand, freie Enden gerade',()=>{
+  const u=G.umrisse(HAUS),e=i=>u.find(x=>x.i===i),p=q=>q.map(n=>Math.round(n*1e4)/1e4);
+  assert.deepEqual(p(e('a').r0),[-.2,-.2]);assert.deepEqual(p(e('a').l1),[9.8,.2]);assert.deepEqual(p(e('e').r0),[4.0575,.2]);assert.deepEqual(p(e('f').l0),[4.0575,4.0575]);assert.deepEqual(e('a').frei,[false,false]);
+  const f=G.umrisse([W('x',[0,0],[3,0]),W('y',[3,0],[6,0])]);assert.deepEqual(f[0].frei,[true,false]);assert.deepEqual([f[0].glatt[1],f[1].glatt[0]],[true,true],'in einer Flucht bleibt keine Fuge');
+  // Drei Wände an einem Punkt
+  const t=G.umrisse([W('x',[0,0],[4,0],.2),W('y',[4,0],[8,0],.2),W('z',[4,0],[4,4],.2)]);assert.deepEqual(p(t[2].r0),[4.1,.1]);assert.deepEqual(p(t[0].l1),[3.9,.1]);
+});
+
+test('Aus der Hand: eine Wand, ein Winkel, ein Raum; gerade, im rechten Winkel, an Vorhandenem angeschlossen',()=>{
+  for(const w of [0,.35])for(let i=0;i<60;i++){
+    saat=100+i*57;const l=2+zuf()*8,eine=G.ausZug(hand(dr([[0,0],[l,0]],w)),w?[W('x',[50,50],dr([[5,0]],w).map(p=>[p[0]+50,p[1]+50])[0],.3)]:[]);assert.equal(eine.waende.length,1);nah(lang(eine.waende[0]),l,.35);nah(Math.atan2(eine.waende[0].b[1]-eine.waende[0].a[1],eine.waende[0].b[0]-eine.waende[0].a[0]),w,.02,'liegt in der Richtung des Hauses');
+    const a=4+zuf()*8,b=4+zuf()*6,ring=G.ausZug(hand(dr([[0,0],[a,0],[a,b],[0,b]],w),{zu:true}));assert.equal(ring.zu,true);assert.equal(ring.waende.length,4);const r=G.raeume(ring.waende.map((q,j)=>({...q,i:'w'+j,s:.4})));assert.equal(r.raeume.length,1);nah(r.raeume[0].flaeche/((a-.4)*(b-.4)),1,.13);
+    const H=dr([[0,0],[10,0],[10,8],[0,8]],w).map((p,j,q)=>W('w'+j,p,q[(j+1)%4])),x=2.5+zuf()*5,innen=G.ausZug(hand(dr([[x,.2],[x,7.8]],w)),H);assert.equal(innen.waende.length,1);assert.equal(G.raeume([...H,{i:'n',...innen.waende[0],s:.115}]).raeume.length,2,'von Wand zu Wand schließt sie an');
+  }
+  assert.equal(G.ausZug([[0,0],[.1,.05]]),null);const winkel=G.ausZug(hand([[0,0],[6,0],[6,4]]));assert.equal(winkel.waende.length,2);assert.equal(winkel.zu,false);
+});
+
+test('Verbunden bleibt verbunden: eine Wand schieben, eine Ecke ziehen',()=>{
+  const nach=l=>HAUS.map(w=>({...w,...l.find(x=>x.i===w.i)})),q=G.bewege(HAUS,{i:'b',quer:-2}),h=nach(q);assert.deepEqual(q.map(x=>x.i).sort(),['a','b','c','f'],'Nachbarn und die Wand, die daran stößt');
+  assert.deepEqual(h.find(w=>w.i==='b').a.map(n=>Math.round(n*100)/100),[12,0]);assert.equal(G.raeume(h).raeume.length,3);nah(G.raeume(h).aussen[0].flaeche,12.4*8.4);
+  const e=nach(G.bewege(HAUS,{p:[10,8],zu:[11,9]}));assert.deepEqual(e.find(w=>w.i==='c').a,[11,9]);assert.deepEqual(e.find(w=>w.i==='b').b,[11,9]);assert.deepEqual(G.bewege(HAUS,{i:'gibtsnicht',quer:1}),[]);
+});
+
+test('Öffnungen bleiben in ihrer Wand, mit Abstand zu Ecke und Nachbarn',()=>{
+  const w=HAUS[0];assert.equal(G.sitz(w,5,1.26),5);nah(G.sitz(w,.2,1.26),.75,.03);nah(G.sitz(w,9.9,1.26),9.25,.03);assert.equal(G.sitz(W('k',[0,0],[1,0]),.5,1.26),null,'zu kurz');
+  const m=G.sitz(w,5.2,1.26,[{m:5,w:1.26}]);assert.ok(Math.abs(m-5)>=1.36-1e-6,'neben dem Fenster, das schon da ist: '+m);
+});
+
+test('Mengen: Wandflächen ohne Öffnungen je Aufbau, Fenster, Türen und Decken',()=>{
+  const l=HAUS.map(w=>({...w,typ:w.s>.2?'aw-ziegel':'iw-115'})),o=[{i:'o',an:'a',m:2,w:1.26,bh:.9,hh:1.38,art:'fenster'},{i:'t',an:'e',m:2,w:1.01,bh:0,hh:2.13,art:'tuer'}],m=G.mengen({waende:l,oeffnungen:o,decken:[{i:'d',p:[[-.2,-.2],[10.2,-.2],[10.2,8.2],[-.2,8.2]],d:.38,typ:'de-beton'}],hoehe:3,decke:.4});
+  assert.deepEqual(m.typen.map(t=>t.typ),['aw-ziegel','iw-115']);nah(m.typen[0].flaeche,36*2.6-1.26*1.38,1e-6);nah(m.typen[1].flaeche,(7.6+5.7425)*2.6-1.01*2.13,1e-6);nah(m.fenster,1.26*1.38);assert.deepEqual([m.fensterzahl,m.tueren,m.raeume.length],[1,1,3]);nah(m.decken[0].flaeche,10.4*8.4);nah(m.nrf,28.443+2*21.4911,.01);
+});
+
+test('Körper: geschlossen, mit Loch für jede Öffnung, Rahmen, Glas und Türblatt; ohne Decke steht eine Platte da',()=>{
+  const raum=t=>{let v=0;for(let i=0;i<t.length;i+=3){const [a,b,c]=t.slice(i,i+3);v+=(a[0]*(b[1]*c[2]-b[2]*c[1])-a[1]*(b[0]*c[2]-b[2]*c[0])+a[2]*(b[0]*c[1]-b[1]*c[0]))/6}return v};
+  const o=[{i:'o',an:'a',m:2,w:1.26,bh:.9,hh:1.38,art:'fenster'},{i:'t',an:'e',m:2,w:1.01,bh:0,hh:2.13,art:'tuer',au:1}],k=G.koerper({waende:HAUS,oeffnungen:o,hoehe:3,decke:.4,z0:1}),von=(i,s)=>k.find(x=>x.i===i&&x.stoff===s);
+  nah(raum(von('a','wand').tri),10*.4*2.6-1.26*1.38*.4,1e-6,'Rauminhalt der Wand mit Fenster');nah(raum(von('e','wand').tri),7.6*.115*2.6-1.01*2.13*.115,1e-6);nah(raum(von('b','wand').tri),8*.4*2.6,1e-6);
+  assert.ok(von('o','rahmen')&&von('o','glas')&&von('t','blatt'));assert.ok(von('','decke'),'die Platte');for(const x of k)for(const p of [...x.tri,...x.kanten])assert.ok(p.every(Number.isFinite));const z=von('a','wand').tri.map(p=>p[2]);nah(Math.min(...z),1);nah(Math.max(...z),3.6);
+  const d=G.koerper({waende:HAUS,decken:[{i:'d',p:[[0,0],[10,0],[10,8],[0,8]],d:.38}],z0:3});assert.ok(d.some(x=>x.i==='d'&&x.stoff==='decke'));assert.ok(!d.some(x=>x.i===''),'mit Decke keine Platte');
+});
+
+test('Vom Baukörper zum Grundriss: der gemeinsame Umriss, daran innen die Wände',()=>{
+  const u=G.vereint([{x:5,y:4,l:10,b:8,w:0},{x:13,y:3,l:6,b:6,w:0}]);assert.equal(u.length,6);nah(Math.abs(G.flaeche(u)),116);const w=.3,c=Math.cos(w),e=Math.sin(w),d=(x,y)=>({x:x*c-y*e,y:x*e+y*c}),g=G.vereint([{...d(5,4),l:10,b:8,w},{...d(13,3),l:6,b:6,w:w+Math.PI/2}]);nah(Math.abs(G.flaeche(g)),116,1e-3,'auch gedreht');
+  const l=G.ausUmriss(u,.46).map((q,i)=>W('w'+i,q.a,q.b,.46)),r=G.raeume(l);assert.equal(l.length,6);nah(r.aussen[0].flaeche,116,1e-6,'die Außenkante ist der Umriss');assert.equal(r.raeume.length,1);
+});
+
+test('Geschosse: je Blatt eines, übereinander gestapelt; gilt das Blatt, an dem gezeichnet wird',()=>{
+  const d=K.dokument(),S=o=>K.schritt(d,o);S(['s',{massstab:100}]);const x=R.grund(d);assert.equal(x.art,'frei');const lege=(blatt,l,v='')=>{for(const w of l)S(['+',{i:v+w.i+blatt,a:'e',e:'wand',b:blatt,...R.wandDing(x,w),typ:'aw-ziegel'}])};
+  lege('b0',HAUS.slice(0,4));S(['b',{id:'og',name:'1. OG',h:1,da:1,ge:1}]);S(['b',{id:'og2',name:'Variante',h:2,da:1,ge:1}]);S(['b',{id:'ug',name:'UG',h:-1,da:1,ge:-1,gh:2.6}]);lege('og',HAUS);lege('ug',HAUS.slice(0,4));lege('og2',HAUS.slice(0,4),'v');
+  const g=R.geschosse(d,'og');assert.deepEqual(g.map(q=>[q.n,q.b.id,q.z0]),[[-1,'ug',-2.6],[0,'b0',0],[1,'og',3]]);assert.equal(R.geschosse(d,'b0').at(-1).b.id,'og2','sonst das oberste sichtbare');
+  const b=R.gebaut(d,'og');assert.deepEqual(b.map(q=>q.name),['UG','EG','1. OG']);assert.equal(b[2].waende.length,6);nah(b[2].waende[1].a[0]-b[2].waende[0].a[0],10,1e-3,'Meter bleiben Meter');nah(b[0].waende[0].s,.4,1e-6);assert.equal(R.gebaut(d,'b0',{bis:0}).length,2);
+  S(['+',{i:'d1',a:'e',e:'decke',b:'og',...R.deckeDing(x,[[0,0],[10,0],[10,8],[0,8]],.38),typ:'de-beton'}]);nah(R.gebaut(d,'og')[1].decke,.38,1e-6,'die Decke darüber nimmt der Wand ihre Höhe');assert.deepEqual([-2,-1,0,1,2].map(R.geschossName),['2. UG','UG','EG','1. OG','2. OG']);
+});
+
+test('Öffnungen auf dem Papier: hin und zurück, und sie gehen mit ihrer Wand',()=>{
+  const d=K.dokument(),S=o=>K.schritt(d,o);S(['s',{massstab:50}]);const x=R.grund(d),w={i:'w',a:[1,1],b:[7,3],s:.3};S(['+',{i:'w',a:'e',e:'wand',b:'b0',...R.wandDing(x,w)}]);S(['+',{i:'o',a:'e',e:'oeffnung',art:'tuer',an:'w',b:'b0',...R.oeffDing(x,w,2.5,1.01),bh:0,hh:2.13,au:-1,sp:1}]);
+  const [o]=R.oeffnungen(d,x,'b0');nah(o.m,2.5,2e-3);nah(o.w,1.01,1e-3);assert.deepEqual([o.au,o.sp,o.hh],[-1,true,2.13]);
+  // Wand und Decke verschieben und drehen wie jedes andere Ding; getroffen wird die Wand in ihrer Dicke.
+  const m=K.um(50,50,1,Math.PI/2),v=K.versetzt(d.dinge.get('w'),m);assert.equal(v.ax.length,4);assert.equal(v.s,undefined,'die Dicke bleibt');const p=K.versetzt({a:'e',e:'decke',pl:[0,0,10,0,10,10]},[1,0,0,1,5,5]).pl;assert.deepEqual(p,[5,5,15,5,15,15]);
+  const q=d.dinge.get('w'),c=[(q.ax[0]+q.ax[2])/2,(q.ax[1]+q.ax[3])/2];assert.equal(K.getroffen(q,c,0),true);assert.equal(K.getroffen(q,[c[0],c[1]+q.s],0),false);S(['-','w']);assert.deepEqual(R.oeffnungen(d,x,'b0'),[],'ohne Wand keine Öffnung');
+});
+
+test('Aufbauten: jede Vorlage mit Schichten und Dicke, Annahmen ohne Marken; der Grundriss bleibt schnell',()=>{
+  for(const t of A.VORLAGEN){assert.ok(A.ARTEN[t.art],t.id);assert.ok(t.schichten.length&&t.schichten.every(x=>x.n&&x.d>0),t.id);assert.ok(A.dicke(t)>.09&&A.dicke(t)<.6,t.id+' '+A.dicke(t))}assert.equal(new Set(A.VORLAGEN.map(t=>t.id)).size,A.VORLAGEN.length);
+  assert.equal(A.cm(A.finde('aw-ziegel')),'46 cm');assert.equal(A.material('Holzrahmen, gedämmt'),'daemmung');assert.equal(A.material('Stahlbeton'),'beton');assert.equal(A.finde('eigen',[{id:'eigen',art:'aussenwand',name:'AW 1',schichten:[]}]).name,'AW 1');
+  const l=[];for(let i=0;i<6;i++)for(let j=0;j<6;j++)l.push(W('h'+i+j,[i*4,j*4],[i*4+4,j*4],.2),W('v'+i+j,[i*4,j*4],[i*4,j*4+4],.2));const t=performance.now();for(let i=0;i<10;i++)G.raeume(l);assert.equal(G.raeume(l).raeume.length,25);assert.ok((performance.now()-t)/10<150,'72 Wände je Lauf');
+});

@@ -321,9 +321,12 @@ function punkteVon(x){
   try{l=entpacke(x.p);if(x.m)l=l.map(p=>{const q=wendeAn(x.m,p);return [q[0],q[1],p[2],p[3]]})}catch{l=[]}PUNKTE.set(x,{p:x.p,m:x.m,l});return l;
 }
 const textZeilen=x=>s(x.t).split('\n');
+// Achsen (ax) und Vielecke (pl) der Bauteile liegen als flache Reihe x, y, x, y … vor.
+const paare=l=>{const o=[];for(let i=0;i+1<l.length;i+=2)o.push([l[i],l[i+1]]);return o};
 function ausmass(x){
   if(x.a==='s')return kasten(punkteVon(x),x.g*(werkzeug(x.w).gleich?.5:werkzeug(x.w).neigung&&punkteVon(x).some(p=>p[3]>.02)?5:1.1));
   if(x.a==='f'||x.a==='g')return kasten(punkteVon(x),(x.g||0)*.5+(x.form==='mass'?4:x.form==='pfeil'?x.g*5:0));
+  if(x.ax)return kasten(paare(x.ax),(x.s||0)*1.1);if(x.pl)return kasten(paare(x.pl),.5);
   if(x.a==='u'||x.a==='k'||x.a==='e'){const c=Math.cos(x.d||0),e=Math.sin(x.d||0),mx=x.x+x.w/2,my=x.y+x.v/2,l=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>[mx+i*x.w/2*c-j*x.v/2*e,my+i*x.w/2*e+j*x.v/2*c]);return kasten(l,x.a==='e'?.5:0)}
   if(x.a==='t'){const z=textZeilen(x);return [x.x,x.y,x.x+Math.max(x.w||0,...z.map(t=>t.length*x.g*.56)),x.y+z.length*x.g*1.32]}
   if(x.a==='m')return [x.x-5,x.y-12,x.x+5,x.y+1];
@@ -333,6 +336,8 @@ function ausmass(x){
 function versetzt(x,m){
   const k=Math.hypot(m[0],m[1]),w=Math.atan2(m[1],m[0]);
   if(x.a==='s'||x.a==='f'||x.a==='g')return {m:(x.m?mal(m,x.m):m).map((v,i)=>rund(v,i<4?6:4)),...(x.g&&Math.abs(k-1)>1e-6?{g:rund(x.g*k,4)}:{})};
+  if(x.ax)return {ax:paare(x.ax).flatMap(p=>wendeAn(m,p)).map(n=>rund(n,3)),...(Math.abs(k-1)>1e-6?{s:rund(x.s*k,3)}:{})};
+  if(x.pl)return {pl:paare(x.pl).flatMap(p=>wendeAn(m,p)).map(n=>rund(n,3))};
   if(x.a==='u'||x.a==='k'||x.a==='e'){const q=wendeAn(m,[x.x+x.w/2,x.y+x.v/2]),b=x.w*k,h=x.v*k;return {x:rund(q[0]-b/2),y:rund(q[1]-h/2),w:rund(b),v:rund(h),d:rund((x.d||0)+w,5)}}
   if(x.a==='t'){const q=wendeAn(m,[x.x,x.y]);return {x:rund(q[0]),y:rund(q[1]),g:rund(x.g*k),...(x.w?{w:rund(x.w*k)}:{})}}
   if(x.a==='m'){const q=wendeAn(m,[x.x,x.y]);return {x:rund(q[0]),y:rund(q[1])}}
@@ -348,6 +353,8 @@ function getroffen(x,p,r){
   if(x.a==='s')return zurLinie(p,punkteVon(x))<=r+x.g*.5;
   if(x.a==='g')return zurLinie(p,punkteVon(x))<=r+(x.g||0)*.5;
   if(x.a==='f')return innen(p,punkteVon(x));
+  if(x.ax)return zumSegment(p,[x.ax[0],x.ax[1]],[x.ax[2],x.ax[3]])<=r+(x.s||0)/2;
+  if(x.pl){const l=paare(x.pl);return zurLinie(p,[...l,l[0]])<=r}
   if(x.a==='e'){const c=Math.cos(x.d||0),e=Math.sin(x.d||0),u=p[0]-x.x-x.w/2,v=p[1]-x.y-x.v/2;return Math.abs(u*c+v*e)<=x.w/2+r&&Math.abs(v*c-u*e)<=x.v/2+r}
   const k=ausmass(x);return p[0]>=k[0]-r&&p[0]<=k[2]+r&&p[1]>=k[1]-r&&p[1]<=k[3]+r;
 }

@@ -18,8 +18,8 @@ function neu(ort,{melde=()=>{},bilder=null,grundzoom=5}={}){
   // ---------- Reihenfolge und Ausmaße, gemerkt ----------
   let ordnung=null;const kaesten=new WeakMap();
   const reihe=()=>ordnung||(ordnung=K.reihe(d));
-  function kasten(x){const k=kaesten.get(x);if(k&&k.p===x.p&&k.m===x.m&&k.g===x.g&&k.x===x.x&&k.y===x.y&&k.w===x.w&&k.v===x.v&&k.d===x.d&&k.t===x.t&&k.h===x.dach&&(x.a!=='m'||k.z===v.z))return k.k;
-    let q=K.ausmass(x);if(x.a==='m'){const f=1/v.z*4.6;q=[x.x-3.4*f,x.y-9*f,x.x+3.4*f,x.y+f]}else if(x.a==='e'){const f=Math.min(x.w,x.v);q=[q[0]-1,q[1]-f-1,q[2]+f+1,q[3]+1]}kaesten.set(x,{h:x.dach,p:x.p,m:x.m,g:x.g,x:x.x,y:x.y,w:x.w,v:x.v,d:x.d,t:x.t,z:v.z,k:q});return q}
+  function kasten(x){const k=kaesten.get(x);if(k&&k.p===x.p&&k.m===x.m&&k.g===x.g&&k.x===x.x&&k.y===x.y&&k.w===x.w&&k.v===x.v&&k.d===x.d&&k.t===x.t&&k.h===x.dach&&k.ax===x.ax&&(x.a!=='m'||k.z===v.z))return k.k;
+    let q=K.ausmass(x);if(x.a==='m'){const f=1/v.z*4.6;q=[x.x-3.4*f,x.y-9*f,x.x+3.4*f,x.y+f]}else if(x.a==='e'&&x.e==='haus'){const f=Math.min(x.w,x.v);q=[q[0]-1,q[1]-f-1,q[2]+f+1,q[3]+1]}kaesten.set(x,{ax:x.ax,h:x.dach,p:x.p,m:x.m,g:x.g,x:x.x,y:x.y,w:x.w,v:x.v,d:x.d,t:x.t,z:v.z,k:q});return q}
   const sichtbar=()=>[-v.x/v.z,-v.y/v.z,(breite-v.x)/v.z,(hoehe-v.y)/v.z];
   const welt=(px,py)=>[(px-v.x)/v.z,(py-v.y)/v.z],schirm=p=>[p[0]*v.z+v.x,p[1]*v.z+v.y];
   const ansicht=extra=>({...v,dpr,blattrand:true,breite,hoehe,bilder,schrift:K.klemme(12.5/v.z,1.6,12),...extra});
@@ -98,7 +98,7 @@ function neu(ort,{melde=()=>{},bilder=null,grundzoom=5}={}){
   // ---------- Schritte ----------
   function tu(ops,{still=false}={}){ // sofort hier, dann sagt es die Tafel weiter
     if(!ops.length)return;const zurueck=[],k=[];
-    for(const o of ops){if(o[0]==='+')K.obenauf(d,o[1]);const u=K.umkehr(d,o);if(u)zurueck.unshift(u);const vor=o[0]==='-'||o[0]==='~'?d.dinge.get(o[1]):null;if(vor)k.push(kasten(vor));const oben=o[0]==='+'&&reihe()&&zuoberst(o[1]);const x=K.schritt(d,o);if(oben){ordnung.push(x);obenauf.push(x)}else ordnung=null;if(o[0]==='+'&&x&&!oben)k.push(kasten(x));if(o[0]==='~'&&x)k.push(kasten(x));if('bxs'.includes(o[0]))ganz=true}
+    for(const o of ops){if(o[0]==='+')K.obenauf(d,o[1]);const u=K.umkehr(d,o);if(u)zurueck.unshift(u);const vor=o[0]==='-'||o[0]==='~'?d.dinge.get(o[1]):null;if(vor)k.push(kasten(vor));const oben=o[0]==='+'&&reihe()&&zuoberst(o[1]);const x=K.schritt(d,o);if(oben){ordnung.push(x);obenauf.push(x)}else ordnung=null;if(o[0]==='+'&&x&&!oben)k.push(kasten(x));if(o[0]==='~'&&x)k.push(kasten(x));const teil=o[0]==='+'?o[1]:x||vor;if('bxs'.includes(o[0])||teil?.a==='e'&&teil.e!=='haus')ganz=true}
     if(ganz||k.length>60)plane();else for(const q of k)plane(q);if(obenauf.length&&!auftrag)auftrag=requestAnimationFrame(male);
     if(!still)melde('schritte',{ops,zurueck});
   }
@@ -184,7 +184,7 @@ function neu(ort,{melde=()=>{},bilder=null,grundzoom=5}={}){
     if(z.art==='f'){const l=z.form?z.form.punkte.slice(0,-1).map(p=>[p[0],p[1],.5,0]):z.glatt.fertig();maleNass();if(l.length<3||K.flaeche(l)*v.z*v.z<60)return;tu([['+',{i:K.kennung(),a:'f',b:blatt().id,c:gerat.c,o:gerat.o??.28,g:K.rund(1.1/v.z,4),q:1,p:K.packe(l,K.feinheitFuer(v.z))}]]);return}
     if(z.art==='g'){maleNass();if(K.abstand(z.a,z.b)*v.z<5)return;if(z.formart==='strecke'){melde('strecke',{a:z.a.slice(0,2),b:z.b.slice(0,2)});return}tu([['+',{i:K.kennung(),a:'g',form:z.formart,b:blatt().id,c:gerat.c,...(gerat.o!=null?{o:gerat.o}:{}),g:K.rund(z.g,4),p:K.packe(formZug(z.formart,z.a,z.b),K.feinheitFuer(v.z*4))}]]);return}
     if(z.art==='r'){const ops=[...[...z.weg.keys()].map(i=>['-',i]),...[...z.neu.values()].map(x=>['+',x])];if(ops.length)melde('schritte',{ops,zurueck:[...[...z.neu.keys()].map(i=>['-',i]),...[...z.weg.values()].map(x=>['+',x])]});return}
-    if(z.art==='l'){maleNass();const l=z.spur;if(l.length<4||K.flaeche(l)*v.z*v.z<40){const p=l[0],t=[...reihe()].reverse().find(x=>waehlbar(x)&&K.getroffen(x,p,8/v.z));waehle(t?[t.i]:[]);if(!t)melde('leer',{p,schirm:schirm(p)});return}const drin=reihe().filter(x=>waehlbar(x)&&K.schneidet(kasten(x),K.kasten(l))&&K.imLasso(x,l)),hier=drin.filter(x=>x.b===blatt().id);waehle((hier.length?hier:drin).map(x=>x.i));return}
+    if(z.art==='l'){maleNass();const l=z.spur;if(l.length<4||K.flaeche(l)*v.z*v.z<40){const p=l[0],t=[...reihe()].reverse().find(x=>waehlbar(x)&&K.getroffen(x,p,8/v.z));waehle(t?[t.i]:[]);if(!t)melde('leer',{p,schirm:schirm(p)});return}const drin=reihe().filter(x=>waehlbar(x)&&K.schneidet(kasten(x),K.kasten(l))&&K.imLasso(x,l)),hier=drin.filter(x=>x.b===blatt().id),l1=hier.length?hier:drin,da=new Set(l1.map(x=>x.i));waehle([...l1,...reihe().filter(x=>x.an&&da.has(x.an)&&!da.has(x.i))].map(x=>x.i));return}
     if(z.art==='e'){gerat.hand.ende(z.l.slice(0,2),{z:v.z,weg:z.weg*v.z});maleNass();return}
     if(!z.weit)melde('tippen',{art:z.art,p:z.p,schirm:z.schirm});
   }

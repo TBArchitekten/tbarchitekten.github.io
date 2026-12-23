@@ -1,13 +1,14 @@
 /* TBA Office · Skizzenbuch, das Modell neben der Skizze (23.12.2026, Claude; Edgar Martínez: «como en Archicad que puedo dibujar … y se ve
    inmediatamente en 3D»). Was auf dem Blatt an Baukörpern steht, steht hier im Raum: auf dem Gelände der Studie, zwischen den Nachbarn, und die
    Skizze liegt darunter auf dem Boden. Daneben Fläche, Ausnutzung und Kosten und die Regeln des Bebauungsplans, die an dieser Stelle gelten. Es
-   geht in beide Richtungen: Wer im Modell zieht, verschiebt die Zeichnung. Jedes Transparentpapier ist eine Variante.
+   geht in beide Richtungen: Wer im Modell zieht, verschiebt die Zeichnung. Jedes Transparentpapier ist eine Variante; mit Wänden ist es ein
+   Geschoss, und das Modell ist offen bis zu dem, an dem gerade gezeichnet wird.
    Rechnen: machbarkeit-kern.js und machbarkeit-kosten.js, Zeigen: machbarkeit-3d.js; geladen erst, wenn jemand baut. Ohne Studie gibt es Meter und
    Flächen, aber kein Baurecht. Die Kosten sind ein Rahmen zum Vergleichen; gerechnet wird in der Kostenberechnung. window.TBA_SKIZZE_RAUMFELD. */
 (()=>{
 'use strict';
-const K=window.TBA_SKIZZE_KERN,M=window.TBA_SKIZZE_MALEN,R=window.TBA_SKIZZE_RAUM,s=v=>v===undefined||v===null?'':String(v);
-const RECHNEN=['machbarkeit-kern.js?v=9','machbarkeit-kosten.js?v=1','kosten-rechnen.js?v=office7'],ZEIGEN=['machbarkeit-bild.js?v=4','machbarkeit-3d.js?v=3'],STIL='machbarkeit-3d.css?v=1';
+const K=window.TBA_SKIZZE_KERN,M=window.TBA_SKIZZE_MALEN,R=window.TBA_SKIZZE_RAUM,G=window.TBA_SKIZZE_GRUNDRISS,A=window.TBA_SKIZZE_AUFBAUTEN,B=window.TBA_SKIZZE_BAUTEILE,s=v=>v===undefined||v===null?'':String(v);
+const RECHNEN=['machbarkeit-kern.js?v=9','machbarkeit-kosten.js?v=1','kosten-rechnen.js?v=office7'],ZEIGEN=['machbarkeit-bild.js?v=4','machbarkeit-3d.js?v=4'],STIL='machbarkeit-3d.css?v=2';
 const de=(n,k=0)=>n.toLocaleString('de-DE',{minimumFractionDigits:k,maximumFractionDigits:k}),zahl=t=>Number(s(t).replace(/\./g,'').replace(',','.')),flaeche=R.flaeche;
 const da=n=>document.querySelector('script[src*="/'+n.split('?')[0]+'?"],link[href*="/'+n.split('?')[0]+'?"]');
 const lade=n=>da(n)?Promise.resolve():new Promise((ok,nein)=>{const css=/\.css\?/.test(n),e=document.createElement(css?'link':'script');e.onload=()=>ok();e.onerror=()=>{e.remove();nein(Error('Das Modell lässt sich gerade nicht laden. Bitte mit Netz noch einmal.'))};if(css){e.rel='stylesheet';e.href='./'+n}else{e.async=false;e.src='./'+n}document.head.append(e)});
@@ -43,7 +44,14 @@ function neu(o){
 
   // ---------- Rechnen ----------
   function kosten(bgf){const C=window.TBA_MB_KOSTEN;if(!C||!eigene?.length||!(bgf>0))return null;const a={standard:'buero',kennwert:null,boden:null,stellplaetze:0,tg:35000,unvorhergesehen:0,anteil:{},...(r?.st?.annahmen||{})},gf=(r?.feld.grundstuecke||[]).reduce((x,g)=>x+flaeche(g),0);const k=C.rahmen(eigene,{bgf,grund:gf,standard:a.standard,kennwert:a.kennwert,boden:a.boden,stellplaetze:a.stellplaetze,tg:a.tg,unvorhergesehen:a.unvorhergesehen,anteil:a.anteil});return k?k.brutto:null}
-  function stand(blatt){const x=grund(),q=recht();if(!x||!q)return null;const hs=R.haeuser(o.d(),x,q,blatt);if(!hs.length)return {hs,leer:true};const e=R.rechne(hs,q);return {hs,...e,frei:!!q.frei,kosten:kosten(e.k.bgf),wert:art=>e.p.filter(p=>p.art===art)}}
+  function stand(blatt){const x=grund(),q=recht();if(!x||!q)return null;const hs=R.haeuser(o.d(),x,q,blatt);if(!hs.length)return {hs,leer:true,frei:!!q.frei};const e=R.rechne(hs,q);return {hs,...e,frei:!!q.frei,kosten:kosten(e.k.bgf),wert:art=>e.p.filter(p=>p.art===art)}}
+  /* Was gezeichnet ist, Geschoss für Geschoss: offen bis zu dem, an dem gerade gezeichnet wird. fuss: der Fußboden im Erdgeschoss in m ü. NN, aus dem
+     Haus, in dem die Wände stehen, sonst aus dem Gelände darunter */
+  function gebaut(hs=[]){
+    const d=o.d(),b=o.blatt(),l=R.gebaut(d,b,{bis:R.hatWaende(d,b)?R.geschossVon(K.blattVon(d,b)):Infinity});if(!l.length)return null;const p=l.flatMap(g=>[...g.waende.flatMap(w=>[w.a,w.b]),...g.decken.flatMap(q=>q.p)]);if(!p.length)return null;
+    const xs=p.map(q=>q[0]),ys=p.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),mitte=[(x0+x1)/2,(y0+y1)/2],q=recht(),um=hs.filter(h=>q?.M.innen(mitte,q.M.ecken(h))),boden=q?.M.gelaendeAn(q.feld.gelaende,...mitte)||0,fuss=um.length?um[0].eg:boden+.15;
+    return {l,mitte,weit:Math.max(26,Math.hypot(x1-x0,y1-y0)*2.7),fuss,huelle:new Set(hs.filter(h=>p.some(w=>q?.M.innen(w,q.M.ecken(h)))).map(h=>h.id))};
+  }
   const mio=k=>{const C=window.TBA_MB_KOSTEN,f=n=>C.sagen(n);return k.von>=1e6||k.bis>=1e6?de(k.von/1e6,2)+' bis '+de(k.bis/1e6,2)+' Mio. €':de(f(k.von))+' bis '+de(f(k.bis))+' €'};
   const satz=p=>(p.wer&&!p.text.includes(p.wer)?p.wer+': ':'')+p.text;
 
@@ -55,13 +63,19 @@ function neu(o){
   }
   function zeigeWerte(){
     if(!feld||tot)return;const x=grund(),v=stand(o.blatt());if(!v)return schreib('<p class="sz-hilfe">'+(x?'Einen Augenblick …':'Ein Baukörper braucht einen Maßstab oder einen Lageplan.')+'</p>');
-    if(v.leer)return schreib('<p class="sz-raum-leer">Auf diesem Blatt steht noch kein Baukörper.</p><p class="sz-hilfe">Werkzeug «Baukörper» wählen, dann den Umriss zeichnen, zwei Seiten oder die Diagonale.</p>'+varianten());
+    const gr=grundrisse();if(v.leer&&gr)return schreib(gr+varianten());if(v.leer)return schreib('<p class="sz-raum-leer">Auf diesem Blatt steht noch nichts.</p><p class="sz-hilfe">Unten wählen, was entsteht: Baukörper, Wand, Decke, Fenster oder Tür. Dann zeichnen.</p>'+varianten());
     const n=Math.max(...v.hs.map(h=>h.gg?0:Math.round((h.traufe-h.eg)/h.hoehe))),eins=(t,w,k='')=>'<div class="'+k+'"><dt>'+t+'</dt><dd>'+w+'</dd></div>',nutz=art=>{const p=v.wert(art).map(y=>y.wert);return p.length?de(Math.max(...p),2):''},hoechst=art=>r&&!v.frei&&r.regeln[art]?'<small>von '+de(r.regeln[art],2)+'</small>':'';
     const schlecht=v.schlecht,gut=v.p.filter(p=>p.gut&&!p.offen),grz=nutz('grz'),gfz=nutz('gfz');
     schreib('<dl class="sz-raum-zahlen">'+eins('BGF',de(v.k.bgf)+' m²')+(grz?eins('GRZ',grz+hoechst('grz'),!v.wert('grz').every(p=>p.gut)?'schlecht':'')+eins('GFZ',gfz+hoechst('gfz'),!v.wert('gfz').every(p=>p.gut)?'schlecht':''):eins('Grundfläche',de(v.k.grund)+' m²')+eins('Geschosse',s(n)))+(v.kosten?eins('Kostenrahmen, brutto',mio(v.kosten),'breit'):'')+'</dl>'+
       (v.frei?'':schlecht.length?'<ul class="sz-raum-regeln schlecht">'+schlecht.map(p=>'<li>'+esc(satz(p))+(p.befreiung?' <small>Befreiung nötig</small>':'')+'</li>').join('')+'</ul>':'<p class="sz-raum-gut">'+o.I.haken+'<span>Hält ein, was der Bebauungsplan hier verlangt.</span></p>')+
-      varianten()+(v.frei?'':'<details class="sz-raum-alle"><summary>Geprüft: '+gut.length+' von '+(gut.length+schlecht.length)+' eingehalten</summary><ul>'+gut.map(p=>'<li>'+esc(satz(p))+'</li>').join('')+'</ul></details><div class="sz-raum-knoepfe"><button type="button" class="btn" data-uebernehmen>In die Studie übernehmen</button><button type="button" class="btn btn-quiet" data-studie>Studie öffnen</button></div>')+
+      gr+varianten()+(v.frei?'':'<details class="sz-raum-alle"><summary>Geprüft: '+gut.length+' von '+(gut.length+schlecht.length)+' eingehalten</summary><ul>'+gut.map(p=>'<li>'+esc(satz(p))+'</li>').join('')+'</ul></details><div class="sz-raum-knoepfe"><button type="button" class="btn" data-uebernehmen>In die Studie übernehmen</button><button type="button" class="btn btn-quiet" data-studie>Studie öffnen</button></div>')+
       (v.kosten?'<p class="sz-raum-fuss">Kostenrahmen aus den eigenen Häusern je m² BGF, ohne Grundstück; zum Vergleichen, nicht als Kostenberechnung.</p>':''));
+  }
+  // Räume, Flächen und Mengen des Geschosses, an dem gezeichnet wird; darunter das ganze Haus, wenn es mehrere sind
+  function grundrisse(){
+    const x=gebaut();if(!x)return '';const jetzt=x.l.at(-1),zeile=(n,w,k='')=>'<tr'+(k?' class="'+k+'"':'')+'><td>'+n+'</td><td>'+w+'</td></tr>',m2=n=>de(n,n<10?2:1)+' m²',alle=x.l.map(g=>({g,m:G.mengen(g)})),m=alle.at(-1).m,typen=(l,was)=>l.map(t=>{const q=A.finde(t.typ,o.typen());return {n:q?A.ARTEN[q.art].name:was,k:q?q.name+' · '+A.cm(q):'eigene Dicke',f:t.flaeche}}).sort((a,b)=>b.f-a.f),summe=f=>alle.reduce((a,q)=>a+f(q.m),0),decken=[...m.decken.reduce((a,q)=>a.set(q.typ,(a.get(q.typ)||0)+q.flaeche),new Map())].map(([typ,flaeche])=>({typ,flaeche}));
+    const k=!R.bauten(o.d()).length&&m.bgf>0?kosten(summe(q=>q.bgf)):null;
+    return '<h3 class="sz-raum-titel">'+esc(jetzt.name)+'</h3>'+(m.bgf>0?'<dl class="sz-raum-zahlen"><div><dt>BGF</dt><dd>'+m2(m.bgf)+'</dd></div><div><dt>Raumfläche</dt><dd>'+m2(m.nrf)+'</dd></div><div><dt>Räume</dt><dd>'+m.raeume.length+'</dd></div>'+(k?'<div class="breit"><dt>Kostenrahmen, brutto</dt><dd>'+mio(k)+'</dd></div>':'')+'</dl>':'<p class="sz-hilfe">Schließen sich die Wände, stehen hier Räume und Flächen.</p>')+'<table class="sz-raum-mengen"><tbody>'+[...typen(m.typen,'Wand'),...typen(decken,'Decke')].map(t=>zeile(esc(t.n)+'<small>'+esc(t.k)+'</small>',m2(t.f))).join('')+(m.fensterzahl?zeile(m.fensterzahl+(m.fensterzahl===1?' Fenster':' Fenster'),m2(m.fenster)):'')+(m.tueren?zeile(m.tueren+(m.tueren===1?' Tür':' Türen'),''):'')+(alle.length>1?zeile('Alle '+alle.length+' Geschosse, BGF',m2(summe(q=>q.bgf)),'summe'):'')+'</tbody></table>';
   }
   // Neu geschrieben wird nur, was sich geändert hat: Ein Knopf unter dem Finger bleibt derselbe Knopf, und was aufgeklappt ist, bleibt offen.
   let steht='';function schreib(html){const e=feld.querySelector('[data-werte]');if(html===steht&&e.childElementCount)return;const offen=e.querySelector('details')?.open;steht=html;e.innerHTML=html;if(offen){const q=e.querySelector('details');if(q)q.open=true}}
@@ -75,7 +89,7 @@ function neu(o){
   // Wo es steht: am Grundstück der Studie; ohne Studie um das Gezeichnete herum
   function platz(){
     const x=grund();if(!x)return null;if(x.art==='lage'){const g=(r?.feld.grundstuecke||[]).flat(),p=g.length?g:[[x.geo[0],x.geo[1]-x.geo[3]],[x.geo[0]+x.geo[2],x.geo[1]]],xs=p.map(q=>q[0]),ys=p.map(q=>q[1]),w=Math.max(...xs)-Math.min(...xs),h=Math.max(...ys)-Math.min(...ys);return {mitte:[(Math.max(...xs)+Math.min(...xs))/2,(Math.max(...ys)+Math.min(...ys))/2],radius:Math.max(34,Math.min(Math.hypot(x.geo[2],x.geo[3])/2,Math.hypot(w,h)*1.05)),weit:Math.max(60,Math.hypot(w,h)*2.1)}}
-    let k=K.leer();for(const e of R.bauten(o.d()))k=K.vereint(k,K.ausmass(e));if(K.istLeer(k))k=K.inhalt(o.d());if(K.istLeer(k))k=[0,0,100,80];const a=R.zuPlan(x,[k[0],k[3]]),b=R.zuPlan(x,[k[2],k[1]]),d=Math.hypot(b[0]-a[0],b[1]-a[1]);return {mitte:[(a[0]+b[0])/2,(a[1]+b[1])/2],radius:Math.max(26,d*1.3),weit:Math.max(62,d*3.1)};
+    let k=K.leer();for(const e of o.d().dinge.values())if(e.a==='e')k=K.vereint(k,K.ausmass(e));if(K.istLeer(k))k=K.inhalt(o.d());if(K.istLeer(k))k=[0,0,100,80];const a=R.zuPlan(x,[k[0],k[3]]),b=R.zuPlan(x,[k[2],k[1]]),d=Math.hypot(b[0]-a[0],b[1]-a[1]);return {mitte:[(a[0]+b[0])/2,(a[1]+b[1])/2],radius:Math.max(26,d*1.3),weit:Math.max(62,d*3.1)};
   }
   // Die Skizze selbst liegt auf dem Boden: Bäume, Wege, Notizen, alles außer Plan und Häusern.
   function aufBoden(p){
@@ -92,8 +106,13 @@ function neu(o){
   function zeichne(){
     if(!modell||!feld||tot)return;const p=platz(),q=recht();if(!p||!q)return;const v=stand(o.blatt()),neuer=!ort||Math.hypot(p.mitte[0]-ort.mitte[0],p.mitte[1]-ort.mitte[1])>ort.radius*.35||p.radius>ort.radius*1.35;
     if(neuer){const erst=!ort;ort=p;modell.ort(ortDaten(p));modell.zeigeAuf(p.mitte,p.weit);if(erst)modell.blick(blick)}
-    modell.vorhaben({flaechen:grund()?.art==='lage'?(r?.st?.flaechen||[]):[],feld:q.feld,regeln:q.regeln,haeuser:v?.hs||[],auswahl:o.bauen.wahl,raum:!q.frei,abstand:!q.frei,schlecht:new Set((v?.schlecht||[]).map(y=>y.haus).filter(Boolean)),namen:false});
+    // Beginnt der Grundriss, kommt der Blick näher.
+    const gb=gebaut(v?.hs);if(gb&&!nah){nah=true;modell.zeigeAuf(gb.mitte,gb.weit)}else if(!gb)nah=false;
+    const bauteile=gb?{teile:gb.l.flatMap((g,i)=>G.koerper({...g,darueber:i<gb.l.length-1})),hoehe:gb.fuss,raeume:raumnamen(gb.l.at(-1))}:null;
+    modell.vorhaben({bauteile,durchsichtig:gb?.huelle,flaechen:grund()?.art==='lage'?(r?.st?.flaechen||[]):[],feld:q.feld,regeln:q.regeln,haeuser:v?.hs||[],auswahl:o.bauen.wahl,raum:!q.frei&&!gb,abstand:!q.frei&&!gb,schlecht:new Set((v?.schlecht||[]).map(y=>y.haus).filter(Boolean)),namen:false});
   }
+  let nah=false;
+  function raumnamen(g){const x=grund();return K.reihe(o.d(),g.b.id).filter(e=>e.a==='e'&&e.e==='raum'&&e.t).map(e=>({text:e.t,p:[...R.zuPlan(x,[e.x,e.y]),g.z0+g.hoehe-g.decke]}))}
   // Während man zeichnet, folgt das Modell sofort; die Skizze auf dem Boden folgt, sobald die Hand ruht.
   function frisch(){if(!auf)return;if(!uhr)uhr=requestAnimationFrame(()=>{uhr=0;zeichne();zeigeWerte()});clearTimeout(bodenUhr);bodenUhr=setTimeout(()=>{if(modell&&ort&&auf)modell.karte(ortDaten(ort))},650)}
 
