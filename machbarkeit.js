@@ -56,6 +56,8 @@ const rechne=()=>R||(R=K.feldAus(st)),regelnVoll=()=>({...rechne().regeln,wohnun
 function geaendert({neu=true}={}){R=null;dirty=true;clearTimeout(uhr);uhr=setTimeout(()=>void speichern(),900);if(neu)zeige()}
 async function speichern(){
   clearTimeout(uhr);if(speichert)await speichert;if(!dirty||!studie)return true;dirty=false;const id=studie.id;
+  // Was die Studie belegt, steht mit in ihrem Stand: Von dort lesen es die Karten der LPH 1 und 2 im Planner (karten-werkzeuge.js).
+  try{st.belege=st.ort||st.festsetzungen.length?auswertung().belege.map(b=>({code:b.code,voll:b.voll,satz:s(b.satz).slice(0,400)})):[]}catch(e){console.warn('Belege der Studie',e.message)}
   speichert=(async()=>{try{const r=await sb.from('office_machbarkeiten').update({state:st,titel:studie.titel}).eq('id',id).eq('server_revision',studie.server_revision).select('server_revision');if(r.error)throw Error(r.error.message);
     if(!r.data?.length){melde('',{schlecht:true,bleibt:true,html:'Jemand hat diese Studie inzwischen geändert. '+knopf('Neuen Stand laden','data-neu-laden','btn btn-quiet')});return false}
     studie.server_revision=r.data[0].server_revision;const e=$('[data-stand]');if(e)e.textContent='Gespeichert';return true}catch(e){dirty=true;melde('Nicht gespeichert: '+e.message,{schlecht:true});return false}})();const g=await speichert;speichert=null;return g;

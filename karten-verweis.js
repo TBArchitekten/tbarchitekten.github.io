@@ -8,7 +8,7 @@ const ICH=document.currentScript,FEST=(ICH?.dataset.werkzeug||'').split(' ').fil
 const W=()=>window.TBA_KARTEN_WERKZEUGE,sb=()=>window.MINDS_SUPABASE,UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const s=v=>v===null||v===undefined?'':String(v),esc=t=>s(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),wahr=(n,e,m)=>n+' '+(n===1?e:m);
 const tag=i=>/^\d{4}-/.test(s(i))?s(i).slice(8,10)+'.'+s(i).slice(5,7)+'.':'',IM_REITER=window.self!==window.top&&window.name!=='tba-werkzeug';
-let projekt='',tasks=null,geholt=0,offen=false,laeuft=null;
+let projekt='',ve='',tasks=null,geholt=0,offen=false,laeuft=null;
 const param=k=>new URLSearchParams(location.search).get(k)||'';
 // Welche Werkzeuge gerade offen sind: fest je Seite, oder die Liste aus der Adresse; eine Mustermappe ist eine Vorlage mit eigener Ansicht.
 const schluessel=()=>FEST.length?FEST:param('liste')?[W().werkzeugDerListe(param('liste'))].filter(Boolean):param('werkzeug')==='mustermappe'||param('vorlage')&&document.querySelector('.mm,[data-mm],.mm-seite')?['mappe']:[];
@@ -16,16 +16,16 @@ async function hole(){
   if(laeuft)return laeuft;if(Date.now()-geholt<15000)return;
   return laeuft=(async()=>{
     const {data}=await sb().auth.getSession();if(!data?.session)return;
-    if(!projekt){if(UUID.test(param('projekt')))projekt=param('projekt');else if(TABELLE&&UUID.test(param('id'))){const r=await sb().from(TABELLE).select('project_id').eq('id',param('id')).maybeSingle();projekt=s(r.data?.project_id)}}
+    if(!projekt){if(UUID.test(param('projekt')))projekt=param('projekt');else if(TABELLE&&UUID.test(param('id'))){const r=await sb().from(TABELLE).select(TABELLE==='office_vergaben'?'project_id,ve':'project_id').eq('id',param('id')).maybeSingle();projekt=s(r.data?.project_id);const n=s(r.data?.ve).replace(/\D/g,'');if(n)ve=n.padStart(2,'0')}}
     if(!UUID.test(projekt))return;
     const r=await sb().from('isabella_tasks').select('id,title,due_date,completed_at,code:metadata->office_planner->>task_code').eq('project_id',projekt).is('archived_at',null).limit(1000);
     if(!r.error){tasks=(r.data||[]).filter(t=>t.code);geholt=Date.now()}
   })().catch(e=>console.warn('Aufgaben zum Werkzeug',e)).finally(()=>{laeuft=null});
 }
 function meine(){
-  const je=new Map();for(const k of schluessel())for(const a of W().aufgabenVon(k))if(!je.has(a.code))je.set(a.code,a.tun);
-  const heute=new Date().toLocaleDateString('sv-SE');
-  return (tasks||[]).filter(t=>je.has(t.code)).map(t=>({...t,tun:je.get(t.code),spaet:!t.completed_at&&!!t.due_date&&t.due_date<heute})).sort((a,b)=>!!a.completed_at-!!b.completed_at||s(a.due_date||'9').localeCompare(s(b.due_date||'9'))||a.code.localeCompare(b.code));
+  // Die Karte sagt selbst, womit sie erledigt wird; das gilt auch für die Karten einer Vergabe, die mehrere der Bibliothek bündeln.
+  const S=schluessel(),tun=code=>W().karte(code)?.w.find(x=>S.includes(x[0]))?.[1]||'',heute=new Date().toLocaleDateString('sv-SE');
+  return (tasks||[]).filter(t=>tun(t.code)&&(!ve||t.code.startsWith('VE00.')||t.code.startsWith('VE'+ve+'.'))).map(t=>({...t,tun:tun(t.code),spaet:!t.completed_at&&!!t.due_date&&t.due_date<heute})).sort((a,b)=>!!a.completed_at-!!b.completed_at||s(a.due_date||'9').localeCompare(s(b.due_date||'9'))||a.code.localeCompare(b.code));
 }
 const STIL='.kv{margin:8px 0 0;font-size:13.5px;line-height:1.45;color:var(--m-ink-soft)}.kv>button{font:inherit;padding:0;border:0;background:none;color:inherit;text-align:left;cursor:pointer}.kv>button b{font-weight:600;color:var(--m-link)}.kv>button:hover b{text-decoration:underline;text-underline-offset:3px}.kv button:focus-visible{outline:2px solid var(--m-blue);outline-offset:2px;border-radius:4px}'+
   '.kv ul{list-style:none;margin:8px 0 4px;padding:4px 0;max-width:640px;border:1px solid var(--m-border);border-radius:14px;background:var(--m-paper)}.kv li+li{border-top:1px solid var(--m-border)}.kv li button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 14px;width:100%;padding:9px 14px;border:0;background:none;font:inherit;text-align:left;cursor:pointer;color:var(--m-ink-soft)}.kv li button:hover{background:var(--m-surface)}'+
