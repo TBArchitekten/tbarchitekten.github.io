@@ -34,6 +34,9 @@ async function einrichten(el,o){
   // ---------- Bausteine ----------
   const lack=(f,opt={})=>new T.MeshLambertMaterial({color:f,side:T.DoubleSide,...opt});
   const mat={fremd:lack('#dfe0e1'),fremdDach:lack('#cfd1d3'),wand:lack('#ffffff'),dach:lack('#8b8f96'),falsch:lack('#fbe3df'),griff:new T.MeshBasicMaterial({color:farbe('--m-blue','#0062cc')}),bruestung:lack('#ffffff',{transparent:true,opacity:.55,depthWrite:false}),platte:lack('#d9dbde'),kante:new T.LineBasicMaterial({color:farbe('--m-ink','#171717')}),kanteFremd:new T.LineBasicMaterial({color:'#9a9da3'}),kanteBlau:new T.LineBasicMaterial({color:farbe('--m-blue','#0062cc')}),kanteRot:new T.LineBasicMaterial({color:farbe('--m-error','#b3261e')})};
+  // Bauteile aus dem Skizzenbuch: weiße Wände, helle Böden, Glas, Rahmen und Türblatt
+  const stoff={wand:mat.wand,decke:lack('#ebe8e2'),rahmen:lack('#5c6066'),blatt:lack('#c9b591'),glas:lack('#a9c3d6',{transparent:true,opacity:.38,depthWrite:false}),aus:lack('#c5daf5')};
+  let teile=[];
   const glas=(f,d)=>new T.MeshBasicMaterial({color:f,transparent:true,opacity:d,depthWrite:false,side:T.DoubleSide});
   const leere=g=>{g.traverse(x=>{x.geometry?.dispose?.();if(x.userData.eigen)x.material?.dispose?.()});g.clear()};
   // Ein ebenes Vieleck im Raum als Dreiecke; nach außen gewölbte gehen als Fächer, der Rest über seinen Grundriss.
@@ -91,7 +94,7 @@ async function einrichten(el,o){
     return best?best.q:m;
   }
   function vorhaben(d){
-    leere(lose);schilder.replaceChildren();etiketten=[];eigene=[];griffe=[];const blau=farbe('--m-blue','#0062cc'),gruen=farbe('--m-success-fill','#2f7d52'),gelb=farbe('--m-attention-fill','#d08a00'),neu=(m)=>{m.material.userData={};m.userData.eigen=true;return m};
+    leere(lose);schilder.replaceChildren();etiketten=[];eigene=[];griffe=[];teile=[];const blau=farbe('--m-blue','#0062cc'),gruen=farbe('--m-success-fill','#2f7d52'),gelb=farbe('--m-attention-fill','#d08a00'),neu=(m)=>{m.material.userData={};m.userData.eigen=true;return m};
     for(const f of d.flaechen.filter(x=>x.art==='grundstueck')){lose.add(neu(tuch(f.p,glas(gelb,.1),.05)));lose.add(neu(band(f.p,.22,new T.MeshBasicMaterial({color:farbe('--m-ink','#171717')}),{ueber:.14})));if(f.name&&d.namen!==false){const c=freierPunkt(f.p,d.haeuser||[]);schild(f.name,[c[0],c[1],hoch(zustand.boden(...c))+.3],'flst',70)}}
     for(const f of d.flaechen.filter(x=>x.art==='baufenster')){lose.add(neu(band(f.p,.26,new T.MeshBasicMaterial({color:f.aus?'#9aa0a8':blau}),{strich:1.6,luecke:.7,ueber:.2})))}
     if(d.raum)for(const b of d.feld.baufenster){
@@ -102,6 +105,9 @@ async function einrichten(el,o){
     if(d.abstand!==false&&d.regeln)for(const h of d.haeuser||[])for(const a of K.abstandsUmrisse(h,d.regeln,d.feld))lose.add(neu(tuch(a.p,glas(gruen,.2),.09)));
     for(const h of d.haeuser||[]){
       const g=new T.Group(),w=[],dk=[],an=K.anbauEcken(h),boden=(x,y)=>zustand.boden(x,y)-.4,teile=[...B.seiten(h,boden),...(an?B.prisma(an,boden,K.unten(h)+h.anbau.geschosse*h.hoehe):[])],dran=B.anbauten(h,d.regeln),glasig=[];for(const x of dran)if(x.teil==='gaube')teile.push(...x.f.filter(q=>q.art!=='unten'));else for(const y of x.platten){teile.push(...y.f.map(q=>({...q,art:'wand'})));for(const q of y.bruestung)dreiecke(q.p.map(c=>lage(...c)),glasig)}for(const s of teile)dreiecke(s.p.map(q=>lage(...q)),s.art==='dach'?dk:w);
+      if(d.durchsichtig?.has(h.id)){
+        // Steht der Grundriss darin, ist das Haus nur noch seine Hülle.
+        const n=netz([...w,...dk],stoff.glas);n.material=glas(blau,.05);n.userData.eigen=true;n.castShadow=n.receiveShadow=false;n.renderOrder=6;const kg=new T.BufferGeometry();kg.setAttribute('position',new T.Float32BufferAttribute([...w,...dk],3));g.add(n,new T.LineSegments(new T.EdgesGeometry(kg,12),d.auswahl===h.id?mat.kanteBlau:mat.kanteFremd));kg.dispose();lose.add(g);continue}
       const aus=d.auswahl===h.id,falsch=d.schlecht?.has(h.id),nw=netz(w,falsch?mat.falsch:mat.wand),nd=netz(dk,mat.dach);g.add(nw,nd);const kg=new T.BufferGeometry();kg.setAttribute('position',new T.Float32BufferAttribute([...w,...dk],3));g.add(new T.LineSegments(new T.EdgesGeometry(kg,12),falsch?mat.kanteRot:aus?mat.kanteBlau:mat.kante));kg.dispose();if(glasig.length){const n=netz(glasig,mat.bruestung);n.castShadow=false;g.add(n);const bg=new T.BufferGeometry();bg.setAttribute('position',new T.Float32BufferAttribute(glasig,3));g.add(new T.LineSegments(new T.EdgesGeometry(bg,12),mat.kanteFremd));bg.dispose()}g.userData.haus=h.id;nw.userData.haus=nd.userData.haus=h.id;lose.add(g);eigene.push(g);
       // Geschosse als feine Linien, damit die Höhe lesbar ist.
       const lin=[];for(const e of K.ebenen(h,d.regeln||{}).slice(1)){const p=K.ecken(h);for(let i=0;i<4;i++)if(e.boden<h.traufe-.2)lin.push(...lage(...p[i],e.boden),...lage(...p[(i+1)%4],e.boden))}if(lin.length){const lg=new T.BufferGeometry();lg.setAttribute('position',new T.Float32BufferAttribute(lin,3));g.add(new T.LineSegments(lg,mat.kanteFremd))}
@@ -111,7 +117,14 @@ async function einrichten(el,o){
         for(const x of dran){const s0=x.teil==='gaube'?h.gauben[x.i]:h.balkone[x.i],wa=K.wandAus(e,x.seite),laengs=[(wa.b[0]-wa.a[0])/wa.l,(wa.b[1]-wa.a[1])/wa.l],um=x.seite===0||x.seite===1?1:-1,m0=x.teil==='gaube'?K.gaubeMass(h,s0):null,p=x.teil==='gaube'?[...K.anSeite(h,x.seite,s0.x,m0.u-r*.7),(m0.z0+m0.zv)/2]:[...K.anSeite(h,x.seite,s0.x,-s0.t-r*.7),x.platten[0].z+.45],k=new T.Mesh(new T.SphereGeometry(r*.62,14,10),mat.griff);k.position.set(p[0],p[1],hoch(p[2]));k.userData.griff={haus:h.id,teil:x.teil,i:x.i,n:laengs.map(v=>v*um)};lose.add(k);griffe.push(k)}}
       if(d.namen!==false)schild((h.name||'Haus')+' · '+Math.round(K.bgf(h,d.regeln||{})).toLocaleString('de-DE')+' m² BGF',[h.x,h.y,hoch(K.first(h))+2.2],'haus',130,true);
     }
+    if(d.bauteile)baue(d.bauteile,d.auswahl);
     male();
+  }
+  /* d: {teile:[{i,stoff,tri:[[x,y,z],…],kanten:[[x,y,z],…]}], raeume:[{text,p:[x,y,z]}], hoehe}: hoehe ist der Fußboden des Erdgeschosses in m ü. NN */
+  function baue(d,auswahl){
+    const linien=[],blaue=[];for(const q of d.teile){const l=[];for(const p of q.tri)l.push(...lage(p[0],p[1],p[2]+d.hoehe));const aus=auswahl&&q.i===auswahl,n=netz(l,aus&&q.stoff!=='glas'?stoff.aus:stoff[q.stoff]||stoff.wand);if(q.stoff==='glas'){n.castShadow=false;n.renderOrder=3}n.userData.haus=q.i;lose.add(n);if(q.i)teile.push(n);const z=aus?blaue:linien;for(const p of q.kanten)z.push(...lage(p[0],p[1],p[2]+d.hoehe))}
+    for(const [l,m] of [[linien,mat.kante],[blaue,mat.kanteBlau]])if(l.length){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(l,3));lose.add(new T.LineSegments(g,m))}
+    for(const x of d.raeume||[])schild(x.text,lage(x.p[0],x.p[1],x.p[2]+d.hoehe),'raum',64);
   }
   function stelleSonne(){
     const s=K.sonne(zustand.tag,zustand.stunde,zustand.breite),r=zustand.radius,m=zustand.daten?.mitte||[0,0];if(s.hoehe>1){const d=K.richtung(s.richtung,zustand.nord),c=Math.cos(s.hoehe*RAD);sonne.position.set(m[0]+d[0]*c*r*3,m[1]+d[1]*c*r*3,Math.sin(s.hoehe*RAD)*r*3);sonne.intensity=1.2+1.6*Math.min(1,s.hoehe/30);sonne.castShadow=true}else{sonne.intensity=0;sonne.castShadow=false}
@@ -125,13 +138,13 @@ async function einrichten(el,o){
   const aufHoehe=(e,h)=>{strahl.setFromCamera(aufBild(e),kam);ebene.set(new T.Vector3(0,0,1),-h);return strahl.ray.intersectPlane(ebene,new T.Vector3())};
   function schiebe(dx,dy){const k=blick.weit*2*Math.tan(kam.fov/2*RAD)/el.clientHeight,d=blick.dreh*RAD;blick.ziel.x+=(Math.cos(d)*dx+Math.sin(d)*dy/Math.sin(Math.max(.35,blick.steil*RAD))*-1)*k;blick.ziel.y+=(-Math.sin(d)*dx-Math.cos(d)*dy/Math.sin(Math.max(.35,blick.steil*RAD)))*k;const m=zustand.daten?.mitte;if(m){const l=Math.hypot(blick.ziel.x-m[0],blick.ziel.y-m[1]),r=zustand.radius;if(l>r){blick.ziel.x=m[0]+(blick.ziel.x-m[0])/l*r;blick.ziel.y=m[1]+(blick.ziel.y-m[1])/l*r}}}
   const naeher=f=>{blick.weit=Math.max(18,Math.min(zustand.radius*5,blick.weit*f))};
-  leinwand.addEventListener('pointerdown',e=>{leinwand.setPointerCapture(e.pointerId);finger.set(e.pointerId,[e.clientX,e.clientY]);bewegt=0;if(finger.size===1){const gr=e.button===0&&!e.shiftKey&&griffe.length?treffer(e,griffe):null,gd=gr?.object.userData.griff;if(gd){const h=gr.point.z;zug=gd.hoch?{griff:gd,vor:true,y:e.clientY,je:gr.distance*2*Math.tan(kam.fov/2*RAD)/el.clientHeight}:{griff:gd,vor:true,h,letzt:aufHoehe(e,h)};return}const t=e.button===0&&!e.shiftKey&&o.darf?.()?treffer(e,eigene):null,id=t?.object.userData.haus;zug=id?{haus:id,h:t.point.z,vor:true,letzt:aufHoehe(e,t.point.z)}:{art:e.button||e.shiftKey||e.ctrlKey?'schieben':'drehen'}}else{zug={art:'zwei'};const p=[...finger.values()];abstand0=Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1]);mitte0=[(p[0][0]+p[1][0])/2,(p[0][1]+p[1][1])/2]}});
+  leinwand.addEventListener('pointerdown',e=>{leinwand.setPointerCapture(e.pointerId);finger.set(e.pointerId,[e.clientX,e.clientY]);bewegt=0;if(finger.size===1){const gr=e.button===0&&!e.shiftKey&&griffe.length?treffer(e,griffe):null,gd=gr?.object.userData.griff;if(gd){const h=gr.point.z;zug=gd.hoch?{griff:gd,vor:true,y:e.clientY,je:gr.distance*2*Math.tan(kam.fov/2*RAD)/el.clientHeight}:{griff:gd,vor:true,h,letzt:aufHoehe(e,h)};return}const t=e.button===0&&!e.shiftKey&&o.darf?.()?treffer(e,[...teile,...eigene]):null,id=t?.object.userData.haus;zug=id?{haus:id,h:t.point.z,vor:true,letzt:aufHoehe(e,t.point.z)}:{art:e.button||e.shiftKey||e.ctrlKey?'schieben':'drehen'}}else{zug={art:'zwei'};const p=[...finger.values()];abstand0=Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1]);mitte0=[(p[0][0]+p[1][0])/2,(p[0][1]+p[1][1])/2]}});
   leinwand.addEventListener('pointermove',e=>{const v=finger.get(e.pointerId);if(!v||!zug)return;const dx=e.clientX-v[0],dy=e.clientY-v[1];finger.set(e.pointerId,[e.clientX,e.clientY]);bewegt+=Math.abs(dx)+Math.abs(dy);if(bewegt<4)return;
     if(zug.griff){const q=zug.griff;if(q.hoch){const u=(zug.y-e.clientY)*zug.je;zug.y=e.clientY;o.hoehe?.(q.haus,u,zug.vor)}else{const n=aufHoehe(e,zug.h);if(n&&zug.letzt){const u=(n.x-zug.letzt.x)*q.n[0]+(n.y-zug.letzt.y)*q.n[1];q.teil?o.schieben?.(q.haus,q.teil,q.i,u,zug.vor):o.strecken?.(q.haus,q.seite,u,zug.vor)}zug.letzt=n}zug.vor=false;return}
     if(zug.haus){const n=aufHoehe(e,zug.h);if(n&&zug.letzt){o.ziehen?.(zug.haus,[n.x-zug.letzt.x,n.y-zug.letzt.y],zug.vor);zug.vor=false;zug.letzt=n}return}
     if(zug.art==='zwei'&&finger.size>1){const p=[...finger.values()],a=Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1]),m=[(p[0][0]+p[1][0])/2,(p[0][1]+p[1][1])/2];naeher(abstand0/(a||1));schiebe(-(m[0]-mitte0[0]),-(m[1]-mitte0[1])*-1);abstand0=a;mitte0=m}
     else if(zug.art==='schieben')schiebe(-dx,dy);else if(zug.art==='drehen'){blick.dreh=(blick.dreh+dx*.35)%360;blick.steil=Math.max(4,Math.min(89,blick.steil+dy*.25))}male()});
-  const ende=e=>{const war=zug;finger.delete(e.pointerId);if(finger.size)return;zug=null;if((war?.haus||war?.griff)&&bewegt>=4)return o.losgelassen?.();if(war?.griff)return;if(bewegt>=4||e.type==='pointercancel')return;const t=treffer(e,eigene);if(t)return o.haus?.(t.object.userData.haus);const b=bodenNetz&&treffer(e,[fest]);if(b)o.flaeche?.([b.point.x,b.point.y])};
+  const ende=e=>{const war=zug;finger.delete(e.pointerId);if(finger.size)return;zug=null;if((war?.haus||war?.griff)&&bewegt>=4)return o.losgelassen?.();if(war?.griff)return;if(bewegt>=4||e.type==='pointercancel')return;const t=treffer(e,[...teile,...eigene]);if(t)return o.haus?.(t.object.userData.haus);const b=bodenNetz&&treffer(e,[fest]);if(b)o.flaeche?.([b.point.x,b.point.y])};
   leinwand.addEventListener('pointerup',ende);leinwand.addEventListener('pointercancel',ende);leinwand.addEventListener('contextmenu',e=>e.preventDefault());
   leinwand.addEventListener('wheel',e=>{e.preventDefault();naeher(Math.exp(Math.max(-60,Math.min(60,e.deltaY))*.004));male()},{passive:false});
   leinwand.addEventListener('keydown',e=>{const k={ArrowLeft:()=>{blick.dreh-=8},ArrowRight:()=>{blick.dreh+=8},ArrowUp:()=>{blick.steil=Math.min(89,blick.steil+5)},ArrowDown:()=>{blick.steil=Math.max(4,blick.steil-5)},'+':()=>naeher(.85),'-':()=>naeher(1.18)}[e.key];if(k){e.preventDefault();k();male()}});
@@ -148,7 +161,7 @@ async function einrichten(el,o){
     sonne(tag,stunde){zustand.tag=tag;zustand.stunde=stunde;const s=stelleSonne();male();return s},
     bild(b=1600,h=1000){const ob=el.clientWidth,oh=el.clientHeight,pr=R.getPixelRatio();R.setPixelRatio(1);R.setSize(b,h,false);kam.aspect=b/h;stelleKamera();R.render(szene,kam);const u=leinwand.toDataURL('image/jpeg',.9);R.setPixelRatio(pr);R.setSize(ob,oh,false);male();return u},
     male,schliesse(){tot=true;beob.disconnect();leere(fest);leere(lose);R.dispose();leinwand.remove();schilder.remove();kompass.remove()},
-    zustand:()=>({...blick,ziel:[blick.ziel.x,blick.ziel.y],nachbarn:fremd.length,eigene:eigene.length,griffe:griffe.map(k=>{const v=k.position.clone().project(kam);return {haus:k.userData.griff.haus,teil:k.userData.griff.teil||(k.userData.griff.hoch?'hoch':'wand'),i:k.userData.griff.i??k.userData.griff.seite,bild:[(v.x+1)/2*el.clientWidth,(1-v.y)/2*el.clientHeight]}})})
+    zustand:()=>({...blick,ziel:[blick.ziel.x,blick.ziel.y],nachbarn:fremd.length,eigene:eigene.length,teile:teile.map(n=>{n.geometry.computeBoundingBox();const v=n.geometry.boundingBox.getCenter(new T.Vector3());v.z=n.geometry.boundingBox.max.z;v.project(kam);return {i:n.userData.haus,bild:[(v.x+1)/2*el.clientWidth,(1-v.y)/2*el.clientHeight]}}),griffe:griffe.map(k=>{const v=k.position.clone().project(kam);return {haus:k.userData.griff.haus,teil:k.userData.griff.teil||(k.userData.griff.hoch?'hoch':'wand'),i:k.userData.griff.i??k.userData.griff.seite,bild:[(v.x+1)/2*el.clientWidth,(1-v.y)/2*el.clientHeight]}})})
   };
   return api;
 }

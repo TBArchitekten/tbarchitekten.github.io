@@ -129,17 +129,23 @@ function flucht(ctx,seite,v,feld){
 function ding(ctx,x,v,deck){const a=x.a;if(a==='s')strich(ctx,x,v,deck);else if(a==='g')form(ctx,x,v,deck);else if(a==='f')gefuellt(ctx,x,v,deck);else if(a==='t')text(ctx,x,v,deck);else if(a==='u')unterlage(ctx,x,v,deck);else if(a==='k')schablone(ctx,x,v,deck);else if(a==='e')window.TBA_SKIZZE_BAUTEILE?.male(ctx,x,v,deck);else if(a==='m'&&!v.ohneMarken)marke(ctx,x,v,deck)}
 const lage=(ctx,v)=>ctx.setTransform(v.z*v.dpr,0,0,v.z*v.dpr,v.x*v.dpr,v.y*v.dpr);
 const ansicht=(d,v)=>({...v,massstab:d.seite.massstab||0,papier:papierton(d.seite),dunkel:dunkel(d.seite)});
+/* Was von einem Blatt zu sehen ist. Geschosse über dem, an dem gezeichnet wird (v.geschoss), liegen beiseite; für die Ausgabe zählt nur eines
+   (v.nurGeschoss). Blätter ohne Geschoss, wie der Lageplan, sind immer dabei. */
+const verdeckt=(q,v={})=>q.da===0||Number.isInteger(q.ge)&&(v.nurGeschoss!==undefined?q.ge!==v.nurGeschoss:v.geschoss!==undefined&&q.ge>v.geschoss);
 /* Ein Maler malt so lange, wie man ihn lässt: weiter(bis, menge) → true, wenn er fertig ist. So wartet der Stift auch bei tausend Strichen nicht. */
 function maler(ctx,d,v0,feld,{reihe=K.reihe(d),kasten=K.ausmass,aus=null}={}){
-  const v=ansicht(d,v0),bl=new Map(d.blaetter.map(b=>[b.id,b])),lagen=[...d.blaetter];let i=0,jetzt=-1,begonnen=false,fertig=false;
+  const v={...ansicht(d,v0),huellen:window.TBA_SKIZZE_BAUTEILE?.huellen(d,q=>!verdeckt(q,v0))},bl=new Map(d.blaetter.map(b=>[b.id,b])),lagen=[...d.blaetter],gebaut=new Set();let i=0,jetzt=-1,begonnen=false,fertig=false;
   const an=()=>{ctx.save();lage(ctx,v);ctx.beginPath();ctx.rect(feld[0],feld[1],feld[2]-feld[0],feld[3]-feld[1]);ctx.clip()};
   // Ein Transparentpapier legt seinen Schleier über alles, was darunter liegt.
-  const dran=n=>{while(jetzt<n){const q=lagen[++jetzt];if(q.da!==0&&q.schleier&&!v.ohnePapier&&!v.ohneSchleier){const ton=farbe(q.schleierton||'pauspapier');v.papier=gemischt(v.papier,ton,q.schleier);ctx.globalAlpha=q.schleier;ctx.fillStyle=ton;ctx.fillRect(feld[0],feld[1],feld[2]-feld[0],feld[3]-feld[1]);ctx.globalAlpha=1}}};
+  const dran=n=>{while(jetzt<n){const q=lagen[++jetzt];if(!verdeckt(q,v)&&q.schleier&&!v.ohnePapier&&!v.ohneSchleier){const ton=farbe(q.schleierton||'pauspapier');v.papier=gemischt(v.papier,ton,q.schleier);ctx.globalAlpha=q.schleier;ctx.fillStyle=ton;ctx.fillRect(feld[0],feld[1],feld[2]-feld[0],feld[3]-feld[1]);ctx.globalAlpha=1}}};
   return {weiter(bis=Infinity,menge=Infinity){
     if(fertig)return true;an();if(!begonnen){begonnen=true;if(!v.ohnePapier)papier(ctx,d.seite,v,feld)}
     let n=0;for(;i<reihe.length;){
       if(n>=menge||bis!==Infinity&&n%8===7&&performance.now()>bis){ctx.restore();return false}
-      const x=reihe[i++],b=bl.get(x.b)||lagen[0],k=lagen.indexOf(b);if(k>jetzt)dran(k);if(b.da===0||aus?.has(x.i)||v.ohneUnterlagen&&x.a==='u'||v.ohneBauteile&&x.a==='e'||!K.schneidet(kasten(x),feld))continue;ding(ctx,x,v,b.deck??1);n++;
+      const x=reihe[i++],b=bl.get(x.b)||lagen[0],k=lagen.indexOf(b);if(k>jetzt)dran(k);
+      // Wände, Fenster und Türen eines Blatts gehen ineinander über und kommen zusammen.
+      if(x.a==='e'&&x.e!=='haus'){if(!verdeckt(b,v)&&!v.ohneBauteile&&!gebaut.has(b.id)){gebaut.add(b.id);window.TBA_SKIZZE_BAUTEILE?.grundriss(ctx,d,b.id,v,b.deck??1,aus);n+=8}continue}
+      if(verdeckt(b,v)||aus?.has(x.i)||v.ohneUnterlagen&&x.a==='u'||v.ohneBauteile&&x.a==='e'||v.ohneHaeuser&&x.e==='haus'||!K.schneidet(kasten(x),feld))continue;ding(ctx,x,v,b.deck??1);n++;
     }
     dran(lagen.length-1);ctx.restore();fertig=true;return true;
   }};
@@ -151,5 +157,5 @@ function bild(d,{lang=1600,rand=6,feld=null,bilder=null,mindest=null,nur=null,..
   if(mindest){const [b,h]=mindest,w=k[2]-k[0],l=k[3]-k[1],f=Math.max(w/b,l/h);k=[(k[0]+k[2])/2-b*f/2,(k[1]+k[3])/2-h*f/2,(k[0]+k[2])/2+b*f/2,(k[1]+k[3])/2+h*f/2]}
   const w=k[2]-k[0],h=k[3]-k[1],z=lang/Math.max(w,h),c=leinwand(w*z,h*z),ctx=c.getContext('2d');alles(ctx,d,{z,x:-k[0]*z,y:-k[1]*z,dpr:1,bilder,markenZoom:lang/420,...(nur?{ohneSchleier:true}:{}),...mehr},k,nur?{reihe:K.reihe(d,nur)}:{});return {bild:c,feld:k,z};
 }
-window.TBA_SKIZZE_MALEN=Object.freeze({pfadAus,farbe,papierton,dunkel,leinwand,strich,ding,maler,alles,bild,lage,ansicht,papier,kornLage,kornMuster,pfadVon,ziel,SCHRIFT,mass,STUFEN,neuFarben:()=>token.clear()});
+window.TBA_SKIZZE_MALEN=Object.freeze({verdeckt,pfadAus,farbe,papierton,dunkel,leinwand,strich,ding,maler,alles,bild,lage,ansicht,papier,kornLage,kornMuster,pfadVon,ziel,SCHRIFT,mass,STUFEN,neuFarben:()=>token.clear()});
 })();

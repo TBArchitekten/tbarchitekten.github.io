@@ -12,6 +12,7 @@ Für die, die das Office bauen. Die Anleitung für das Team ist `docs/SKIZZENBUC
 - `skizzen-unterlage.js` (Fotos, PDF, Nachschärfen), `skizzen-auswahl.js` (Pläne und Dateien wählen), `skizzen-schablonen.js`, `skizzen-ausgabe.js` (PDF, Bild, Entstehung), `skizzen-speicher.js` (sichern).
 - `skizzen-raum.js`: Baukörper rechnen, ohne DOM (auch in Node): Lageplan aus der Studie, was die Hand meint (`gemeint`), was aus alten Strichen wird (`ausStrichen`), Papier ↔ Meter, Haus in der Schreibweise von `machbarkeit-kern.js`.
 - `skizzen-bauteile.js`: malt Lageplan und Baukörper; `skizzen-bauen.js`: die Hand mit dem Werkzeug und die Leiste am Haus; `skizzen-raumfeld.js`: das Modell daneben mit Zahlen, Regeln, Varianten und der Übergabe an die Studie.
+- `skizzen-grundriss.js`: Wände rechnen, ohne DOM: aus einem Zug gerade Wände (`ausZug`), Anschlüsse und Umrisse, Räume, Sitz der Öffnungen, Verschieben mit den Nachbarn (`bewege`), Mengen, Körper für das Modell, vom Baukörper zu seinen Außenwänden (`vereint`, `ausUmriss`). `skizzen-aufbauten.js`: die Vorlagen der Aufbauten mit Schichten. `skizzen-waende.js`: die Hand für Wand, Decke, Fenster, Tür, ihre Leisten, Räume und Geschosse; `skizzen-bauen.js` ruft sie auf.
 - `skizzen-marken.js`: die Marken. `skizzen-fassung.js`: ein neuerer Index unter der Skizze (rechnen ohne Datenbank).
 - `skizzen-laden.js` lädt dasselbe auf einer anderen Seite nach (Leitidee). Liste und Fassungen wie in `skizzenbuch.html`; der Test vergleicht beide.
 
@@ -23,12 +24,20 @@ Für die, die das Office bauen. Die Anleitung für das Team ist `docs/SKIZZENBUC
 
 **Baukörper und Modell**
 - Erst wählen, dann zeichnen: Ein Haus entsteht nur mit dem Werkzeug oder auf Wunsch («Als Baukörper»), nie von selbst aus Strichen.
-- Ding `{a:'e',e:'haus',x,y,w,v (mm, ungedreht), d (Bogenmaß), g Geschosse, dach, n Neigung, first 'l'|'b', t Name, hg Geschosshöhe von Hand, gr Teile eines Winkels}`. `e` ist die Art des Bauteils; weitere (Wand, Decke, Öffnung) bekommen dieselbe Form. Bauteile liegen über Unterlagen und Flächen, unter allem Gezeichneten (`RANG`).
+- Ding `{a:'e',e:'haus',x,y,w,v (mm, ungedreht), d (Bogenmaß), g Geschosse, dach, n Neigung, first 'l'|'b', t Name, hg Geschosshöhe von Hand, gr Teile eines Winkels}`. `e` ist die Art des Bauteils. Bauteile liegen über Unterlagen und Flächen, unter allem Gezeichneten (`RANG`).
 - Unterlage `{a:'u',art:'lage',studie,geo:[x links, y oben, Breite, Höhe in m, Norden],f:[[Art, Name, bleibt frei, Punkte in cm]]}`: eine Zeichnung vom Tag, an dem sie auf das Blatt kam. Gerechnet wird mit der Studie, wie sie jetzt ist; weichen beide ab, fragt `lageAlt`, und `lageplanHolen()` bringt die Unterlage auf den neuen Stand, ohne dass sich etwas verschiebt. `grund()` nimmt den Lageplan, sonst den Maßstab (`art:'frei'`, ohne Baurecht).
 - Das Baurecht rechnet `machbarkeit-kern.js` (`pruefe`, `kennzahlen`). Was sich berührt, bekommt dieselbe `gruppe` und hält zu sich keinen Abstand. Liegt die zulässige Traufe knapp unter den gewünschten Geschossen, werden sie niedriger, nie unter 2,75 m.
 - `skizzen-raumfeld.js` lädt nach: `machbarkeit-kern.js`, `machbarkeit-kosten.js`, `kosten-rechnen.js` beim ersten Baukörper oder Lageplan, `machbarkeit-3d.js` und `machbarkeit-3d.css` erst mit dem Feld. Die Fassungen stehen in der Datei; der Test vergleicht sie mit `machbarkeit.html`.
 - Das Modell bekommt die Skizze als Bild auf den Boden (`ueber`); `karte()` malt nur dieses Bild neu. Griffe im Modell rufen `bauen.imRaum()` und ändern dieselben Dinge.
 - Übergabe: `state.varianten` der Studie, Kennung aus Skizze und Blatt, mit `server_revision` geschützt; zweimal übernommen bleibt es eine Variante. Offen in `machbarkeit.html`, holt sie den neuen Stand, sobald sie wieder zu sehen ist.
+
+**Grundriss**
+- Dinge: Wand `{a:'e',e:'wand',ax:[x0,y0,x1,y1] (Achse, mm),s (Dicke, mm),typ}`; Öffnung `{a:'e',e:'oeffnung',an (Wand),art:'fenster'|'tuer',x,y,w,v,d,bh,hh (m),sp,au}`, gerechnet als Meter entlang ihrer Wand, sodass sie mit ihr wandert; Decke `{a:'e',e:'decke',pl:[x,y,…],s,typ}`; Raum `{a:'e',e:'raum',x,y,t}` trägt nur den Namen, Fläche und Form entstehen aus den Wänden. Ohne `typ` gilt die eigene Dicke.
+- Gerechnet wird in Metern, x nach Osten, y nach Norden. Punkte unter 6 cm Abstand sind eine Ecke (`NAH`); endet eine Achse innerhalb der Dicke einer anderen Wand, ist es ein Stoß.
+- Wände malt das Blatt auf einmal (`grundriss` in `skizzen-bauteile.js`), deshalb plant die Tafel bei jeder Änderung an ihnen das ganze Bild neu. Ab 80 Bildpunkten je Meter und in 1:50 auf dem Papier stehen die Schichten da. Häuser, in denen Wände stehen, zeigen nur ihren Umriss (`huellen`).
+- Geschoss ist eine Eigenschaft des Blatts: `ge` (0 = EG), `gh` Höhe von Boden zu Boden in Metern. `verdeckt()` in `skizzen-malen.js` legt Blätter über dem Geschoss des aktiven Blatts beiseite, ohne sie auszublenden; in der Ausgabe zählt `nurGeschoss`. `geschosse()` und `gebaut()` in `skizzen-raum.js` stapeln sie für Modell und Mengen; mehrere Blätter für ein Geschoss sind Varianten.
+- Höhe einer Wand: Geschosshöhe weniger die Decke darüber, sonst 30 cm. Ohne gezeichnete Decke steht das Geschoss im Modell auf einer Platte, die in keiner Menge vorkommt.
+- Was gewählt ist (Bauteil, Aufbauten, Maße), steht je Gerät in `tba-skizze-stifte` unter `bau`.
 
 **Marken**
 - Ding `{a:'m',x,y,nr,t,ref:{art:'aufgabe'|'klaerung'|'frage',id},erledigt}`. Was daraus geworden ist, steht im Planner und in den Listen; die Marke liest es beim Öffnen und beim Zurückkommen (`frisch`) und schreibt nur `erledigt`, als stiller Schritt ohne Rückgängig.
@@ -47,4 +56,4 @@ Für die, die das Office bauen. Die Anleitung für das Team ist `docs/SKIZZENBUC
 **PDF**
 - `skizzen-ausgabe.js` gibt `skizzen-malen.js` eine Zeichenfläche, die PDF schreibt (`pdfFlaeche`): Striche als Flächen, das Korn des Bleistifts als Kachel. Der Plan darunter ist die eingebettete Originalseite (pdf-lib, erst beim Ausgeben geladen, mit Prüfsumme), auch bei gedrehten Seiten.
 
-**Tests:** `tests/office-skizzen.test.mjs`, `tests/browser/office-skizzen.chromium.mjs`, `tests/sql/office-skizzen-acceptance.sql`.
+**Tests:** `tests/office-skizzen{,-raum,-grundriss}.test.mjs`, `tests/browser/office-skizzen{,-raum,-grundriss}.chromium.mjs`, `tests/sql/office-skizzen-acceptance.sql`.

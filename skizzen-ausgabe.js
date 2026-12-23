@@ -3,7 +3,7 @@
    Gemalt wird mit derselben Hand wie am Bildschirm (skizzen-malen.js); hier steht nur die Übersetzung in PDF. window.TBA_SKIZZE_AUSGABE. */
 (()=>{
 'use strict';
-const K=window.TBA_SKIZZE_KERN,M=window.TBA_SKIZZE_MALEN,V=window.TBA_SKIZZE_SPEICHER,D=()=>window.TBA_AUSTAUSCH_DATEIEN,s=v=>v===undefined||v===null?'':String(v),esc=t=>s(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const K=window.TBA_SKIZZE_KERN,M=window.TBA_SKIZZE_MALEN,V=window.TBA_SKIZZE_SPEICHER,R=()=>window.TBA_SKIZZE_RAUM,D=()=>window.TBA_AUSTAUSCH_DATEIEN,s=v=>v===undefined||v===null?'':String(v),esc=t=>s(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const PDFLIB='https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js',SUMME='sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI';
 let lib=null;const pdfLib=()=>lib||(lib=window.PDFLib?Promise.resolve(window.PDFLib):new Promise((ok,nein)=>{const q=document.createElement('script');q.src=PDFLIB;q.integrity=SUMME;q.crossOrigin='anonymous';q.onload=()=>ok(window.PDFLib);q.onerror=()=>{lib=null;nein(Error('Die PDF-Ausgabe lässt sich gerade nicht laden. Bitte mit Netz noch einmal.'))};document.head.append(q)}));
 const n=v=>{const r=Math.round(v*1e4)/1e4;return Object.is(r,-0)?'0':Math.abs(r)<1e-4?'0':String(r)};
@@ -59,16 +59,24 @@ function ausschnitt(d){
   let plan=K.leer(),k=K.inhalt(d);if(K.istLeer(k))return [0,0,210,148];for(const x of d.dinge.values())if(x.a==='u'&&x.plan&&K.blattVon(d,x.b)?.da!==0)plan=K.vereint(plan,K.ausmass(x));
   if(!K.istLeer(plan)){const p=K.weiter(plan,6);if(k[0]>=p[0]&&k[1]>=p[1]&&k[2]<=p[2]&&k[3]<=p[3])return plan;return K.weiter(K.vereint(plan,k),4)}return K.weiter(k,6);
 }
-const FORMAT={A4:[210,297],A3:[297,420]};
+const FORMAT={A4:[210,297],A3:[297,420]},BLATT=[...Object.values(FORMAT),[420,594],[594,841],[841,1189]];
+// Der Grundriss ohne den Lageplan: um alles, was gebaut ist, mit etwas Rand
+function hausfeld(d){let k=K.leer();for(const x of d.dinge.values())if((x.ax||x.pl)&&K.blattVon(d,x.b)?.da!==0)k=K.vereint(k,K.ausmass(x));return K.istLeer(k)?null:K.weiter(k,R().mmJeMeter(R().grund(d)))}
 async function pdf(d,{format='passend',sb,lager,titel='',fuss='',raster=false,feld=null,marken=null}){
-  const L=await pdfLib(),PT=72/25.4,k=feld||ausschnitt(d),w=k[2]-k[0],h=k[3]-k[1],doc=await L.PDFDocument.create();doc.setTitle(titel||'Skizze');doc.setProducer('TBA Office');doc.setCreator('TBA Office · Skizzenbuch');
+  const L=await pdfLib(),PT=72/25.4,plan=/^1:(\d+)$/.exec(format),k=plan&&hausfeld(d)||feld||ausschnitt(d),w=k[2]-k[0],h=k[3]-k[1],doc=await L.PDFDocument.create();doc.setTitle(titel||'Skizze');doc.setProducer('TBA Office');doc.setCreator('TBA Office · Skizzenbuch');
   let pb=w,ph=h,f=1,ox=0,oy=0;if(FORMAT[format]){[pb,ph]=w>h?[...FORMAT[format]].reverse():FORMAT[format];const r=10,u=fuss?8:0;f=Math.min((pb-2*r)/w,(ph-2*r-u)/h);const m=d.seite.massstab;if(m&&f<1&&f>.995)f=1;ox=(pb-w*f)/2;oy=r+(ph-2*r-u-h*f)/2}
+  // «1:100»: der Grundriss in diesem Maßstab, auf dem kleinsten Blatt, das reicht
+  if(plan){f=d.seite.massstab/+plan[1];const b=w*f+20,a=h*f+20+(fuss?8:0),q=BLATT.find(([x,y])=>Math.min(a,b)<=x&&Math.max(a,b)<=y);[pb,ph]=q?b>a?[...q].reverse():q:[b,a];ox=(pb-w*f)/2;oy=10+(ph-20-(fuss?8:0)-h*f)/2}
   // Größer als 5 Meter kann eine PDF-Seite nicht sein.
-  const g=Math.min(1,14300/(Math.max(pb,ph)*PT)),seite=doc.addPage([pb*PT*g,ph*PT*g]),z=12,PN=L.PDFName;
+  const g=Math.min(1,14300/(Math.max(pb,ph)*PT)),z=12,PN=L.PDFName;
+  // Jedes Geschoss bekommt seine Seite; alles ohne Geschoss, wie der Lageplan, liegt auf jeder darunter.
+  const stockwerke=[...new Set(d.blaetter.filter(b=>b.da!==0&&Number.isInteger(b.ge)&&K.reihe(d,b.id).length).map(b=>b.ge))].sort((a,b)=>a-b),seiten=stockwerke.length>1?stockwerke.map(n=>({nurGeschoss:n,zusatz:R().geschossName(n)})):[{}];
+  for(const {zusatz='',...sicht} of seiten){
+  const seite=doc.addPage([pb*PT*g,ph*PT*g]);
   const F=async(name,art)=>{const font=await doc.embedFont(art);return {name:seite.node.newFontDictionary(name,font.ref).asString().slice(1),font}},schrift=await F('F',L.StandardFonts.Helvetica),schriftFett=await F('F',L.StandardFonts.HelveticaBold);
   const unterlagen=new Map(),quellen=new Map();
   for(const x of d.dinge.values()){
-    if(x.a!=='u'||x.art==='lage'||K.blattVon(d,x.b)?.da===0||!K.schneidet(K.ausmass(x),k))continue;
+    if(x.a!=='u'||x.art==='lage'||M.verdeckt(K.blattVon(d,x.b)||{},sicht)||!K.schneidet(K.ausmass(x),k))continue;
     if(x.art==='pdf')try{
       const q=x.datei||x.pfad;if(q){if(!quellen.has(q))quellen.set(q,L.PDFDocument.load(await(await V.holDatei(sb,x)).arrayBuffer(),{ignoreEncryption:true,updateMetadata:false}));const src=await quellen.get(q),s0=src.getPage((x.seite||1)-1),r=((s0.getRotation().angle%360)+360)%360,b=s0.getCropBox(),e=await doc.embedPage(s0,{left:b.x,bottom:b.y,right:b.x+b.width,top:b.y+b.height}),W=b.width,H=b.height;
         // X,Y der Originalseite (Ursprung unten links) → Lage in der Unterlage (Ursprung oben links), auch bei gedrehten Seiten
@@ -81,9 +89,9 @@ async function pdf(d,{format='passend',sb,lager,titel='',fuss='',raster=false,fe
     unterlagen.set(x.i,{name:seite.node.newXObject('U',im.ref).asString().slice(1),lage:(w,v)=>[w,0,0,-v,-w/2,v/2]});
   }
   const e=f*PT*g/z,grund=[e,0,0,-e,ox*PT*g,(ph-oy)*PT*g],ctx=pdfFlaeche({grund,schrift,schriftFett,unterlagen}),ton=(d.seite.ton||'weiss')!=='weiss';
-  if(ton&&FORMAT[format]){ctx.fillStyle=M.papierton(d.seite);ctx.fillRect(0,0,w*z,h*z)}
-  M.alles(ctx,d,{z,x:-k[0]*z,y:-k[1]*z,dpr:1,markenZoom:5,schrift:2.6/Math.min(1,f),ohneMarken:!marken,ohneRaster:!raster,bilder:()=>null},k);
-  if(FORMAT[format]&&fuss){ctx.save();ctx.setTransform(1/e*PT*g,0,0,1/e*PT*g,-ox*PT*g/e,-oy*PT*g/e);ctx.fillStyle=M.farbe('grau4');ctx.font='400 2.8px x';ctx.textBaseline='alphabetic';ctx.fillText(fuss,10,ph-7);const m=d.seite.massstab;if(m){ctx.textAlign='right';ctx.fillText(Math.abs(f-1)<.004?'1:'+K.massstabText(m):'verkleinert, nicht im Maßstab',pb-10,ph-7)}ctx.restore()}
+  if(ton&&(FORMAT[format]||plan)){ctx.fillStyle=M.papierton(d.seite);ctx.fillRect(0,0,w*z,h*z)}
+  M.alles(ctx,d,{...sicht,druck:f,...(plan?{ohneSchleier:true,ohneUnterlagen:true,ohneHaeuser:true}:{}),z,x:-k[0]*z,y:-k[1]*z,dpr:1,markenZoom:5,schrift:2.6/Math.min(1,f),ohneMarken:!marken,ohneRaster:!raster,bilder:()=>null},k);
+  if((FORMAT[format]||plan)&&fuss){ctx.save();ctx.setTransform(1/e*PT*g,0,0,1/e*PT*g,-ox*PT*g/e,-oy*PT*g/e);ctx.fillStyle=M.farbe('grau4');ctx.font='400 2.8px x';ctx.textBaseline='alphabetic';ctx.fillText([fuss,zusatz].filter(Boolean).join(' · '),10,ph-7);const m=d.seite.massstab;if(m){ctx.textAlign='right';ctx.fillText(plan?format:Math.abs(f-1)<.004?'1:'+K.massstabText(m):'verkleinert, nicht im Maßstab',pb-10,ph-7)}ctx.restore()}
   ctx.out.push('Q');
   for(const {name,a,m} of ctx.deck.values())gsSetzen(L,doc,seite,name,{Type:'ExtGState',ca:a,CA:a,...(m?{BM:'Multiply'}:{})});
   if(ctx.muster.size){
@@ -93,7 +101,8 @@ async function pdf(d,{format='passend',sb,lager,titel='',fuss='',raster=false,fe
     seite.node.normalizedEntries().Resources.set(PN.of('Pattern'),P);
   }
   seite.node.addContentStream(doc.context.register(doc.context.flateStream(ctx.out.join('\n'))));
-  if(marken?.length)markenSeite(L,doc,marken,{titel,fuss,schrift:schrift.font,fett:schriftFett.font});
+  }
+  if(marken?.length)markenSeite(L,doc,marken,{titel,fuss,schrift:await doc.embedFont(L.StandardFonts.Helvetica),fett:await doc.embedFont(L.StandardFonts.HelveticaBold)});
   return new Blob([await doc.save()],{type:'application/pdf'});
 }
 // Was an den Marken steht, auf einem Blatt A4 dahinter: Nummer, Text und was daraus geworden ist
@@ -109,8 +118,8 @@ function markenSeite(L,doc,l,{titel,fuss,schrift,fett}){
 function gsSetzen(L,doc,seite,name,werte){const {Resources}=seite.node.normalizedEntries(),G=L.PDFName.of('ExtGState');let q=Resources.lookupMaybe(G,L.PDFDict);if(!q){q=doc.context.obj({});Resources.set(G,q)}q.set(L.PDFName.of(name),doc.context.obj(werte))}
 
 // ---------- Bild ----------
-async function png(d,{lager,lang=3600,durchsichtig=false,raster=true,feld=null,marken=true}={}){
-  const k=feld||ausschnitt(d),b=M.bild(d,{lang:Math.min(lang,Math.max(k[2]-k[0],k[3]-k[1])*12),feld:k,bilder:x=>lager.bilder(x),ohneRaster:!raster||durchsichtig,ohneMarken:!marken||durchsichtig,ohnePapier:durchsichtig,...(durchsichtig?{ohneUnterlagen:true}:{})}).bild;return new Promise(ok=>b.toBlob(ok,'image/png'));
+async function png(d,{lager,geschoss,lang=3600,durchsichtig=false,raster=true,feld=null,marken=true}={}){
+  const k=feld||ausschnitt(d),b=M.bild(d,{lang:Math.min(lang,Math.max(k[2]-k[0],k[3]-k[1])*12),feld:k,geschoss,bilder:x=>lager.bilder(x),ohneRaster:!raster||durchsichtig,ohneMarken:!marken||durchsichtig,ohnePapier:durchsichtig,...(durchsichtig?{ohneUnterlagen:true}:{})}).bild;return new Promise(ok=>b.toBlob(ok,'image/png'));
 }
 
 // ---------- Dialog ----------
@@ -118,14 +127,14 @@ const blattgroesse=k=>{const w=Math.round(k[2]-k[0]),h=Math.round(k[3]-k[1]),a=[
 async function oeffne(art,o){
   const {d,melde,dateiName,projekt,skizze,sb,ich,lager}=o,fuss=[projekt&&[projekt.number,projekt.name].filter(Boolean).join(' '),o.titel!=='Ohne Titel'&&o.titel,new Date().toLocaleDateString('de-DE')].filter(Boolean).join(' · ');
   if(!d.dinge.size)return melde('Auf der Skizze ist noch nichts gezeichnet.');
-  if(art==='ablage'){try{await navigator.clipboard.write([new ClipboardItem({'image/png':png(d,{lager,lang:2400,raster:false})})]);melde('Das Bild liegt in der Zwischenablage.')}catch(e){console.warn('Zwischenablage',e);melde('Dieser Browser lässt das Kopieren nicht zu. «Teilen oder herunterladen» geht immer.')}return}
+  if(art==='ablage'){try{await navigator.clipboard.write([new ClipboardItem({'image/png':png(d,{lager,geschoss:o.geschoss,lang:2400,raster:false})})]);melde('Das Bild liegt in der Zwischenablage.')}catch(e){console.warn('Zwischenablage',e);melde('Dieser Browser lässt das Kopieren nicht zu. «Teilen oder herunterladen» geht immer.')}return}
   const inDesktop=async(blob,name)=>{const A=D();if(window.TBA_PROJEKTTEAM&&!await window.TBA_PROJEKTTEAM.sicher({sb,projekt,ich}))return null;const ordnerId=await A.ordner(sb,projekt.id,['Skizzen']);return A.ablegen({sb,ich,projekt:projekt.id,ordnerId,blob,name,meta:{skizze_ausgabe:skizze.id}})};
   const mitMarken=[...d.dinge.values()].some(x=>x.a==='m'&&K.blattVon(d,x.b)?.da!==0),marken=mitMarken?o.marken?.()||[]:[],raus=art==='verschicken';
   if(art==='desktop'){melde('Das PDF wird gemacht …',{ms:60000});try{if(await inDesktop(await pdf(d,{sb,lager,titel:o.titel,fuss,marken}),dateiName+'.pdf'))melde('Liegt im Desktop, Ordner «Skizzen».');else melde('')}catch(e){console.warn('PDF',e);melde(e?.message||'Das PDF ließ sich nicht machen.',{ms:7000})}return}
-  const k=ausschnitt(d),plan=[...d.dinge.values()].some(x=>x.a==='u'&&x.plan),q=o.dialog(`<h2>${raus?'Verschicken':'Teilen oder herunterladen'}</h2><fieldset class="sz-aus"><legend class="sr">Format</legend>${[['passend','PDF, '+blattgroesse(k),plan?'Der Plan bleibt scharf, die Striche liegen darüber':d.seite.massstab?'In 1:'+K.massstabText(d.seite.massstab):'So groß wie gezeichnet'],['A3','PDF, A3','Eingepasst, mit Fußzeile'],['A4','PDF, A4','Eingepasst, mit Fußzeile'],...(raus?[]:[['png','Bild','PNG, für Nachrichten und Präsentationen'],['frei','Nur die Striche','PNG ohne Papier und Unterlage, zum Weiterverwenden']])].map(([w,t,h],i)=>`<label><input type="radio" name="f" value="${w}" ${i?'':'checked'}><span><strong>${t}</strong><small>${h}</small></span></label>`).join('')}</fieldset>${mitMarken?`<label class="sz-schalter"><input type="checkbox" name="marken" checked><span>Marken mitgeben<small>${marken.length?'Die Nummern auf der Skizze, im PDF ihre Texte auf einer Seite dahinter':'Die Nummern auf der Skizze'}</small></span></label>`:''}<label class="sz-schalter"><input type="checkbox" name="raster"><span>Raster des Papiers mit ausgeben</span></label><p class="sz-ausstand" role="status"></p><div class="sz-knopfreihe"><button type="button" class="btn" data-nein>Abbrechen</button>${raus?'<button type="button" class="btn btn-primary" data-w="austausch">Weiter im Austausch</button>':(projekt?'<button type="button" class="btn" data-w="desktop">In den Desktop</button>':'')+'<button type="button" class="btn" data-w="laden">Herunterladen</button><button type="button" class="btn btn-primary" data-w="teilen" hidden>Teilen</button>'}</div>`);
+  const k=ausschnitt(d),plan=[...d.dinge.values()].some(x=>x.a==='u'&&x.plan),q=o.dialog(`<h2>${raus?'Verschicken':'Teilen oder herunterladen'}</h2><fieldset class="sz-aus"><legend class="sr">Format</legend>${[['passend','PDF, '+blattgroesse(k),plan?'Der Plan bleibt scharf, die Striche liegen darüber':d.seite.massstab?'In 1:'+K.massstabText(d.seite.massstab):'So groß wie gezeichnet'],...(d.seite.massstab&&hausfeld(d)?[['1:100','PDF, Grundriss 1:100','Jedes Geschoss auf seinem Blatt, ohne den Lageplan ringsum'],['1:50','PDF, Grundriss 1:50','Mit den Schichten der Wände']]:[]),['A3','PDF, A3','Eingepasst, mit Fußzeile'],['A4','PDF, A4','Eingepasst, mit Fußzeile'],...(raus?[]:[['png','Bild','PNG, für Nachrichten und Präsentationen'],['frei','Nur die Striche','PNG ohne Papier und Unterlage, zum Weiterverwenden']])].map(([w,t,h],i)=>`<label><input type="radio" name="f" value="${w}" ${i?'':'checked'}><span><strong>${t}</strong><small>${h}</small></span></label>`).join('')}</fieldset>${mitMarken?`<label class="sz-schalter"><input type="checkbox" name="marken" checked><span>Marken mitgeben<small>${marken.length?'Die Nummern auf der Skizze, im PDF ihre Texte auf einer Seite dahinter':'Die Nummern auf der Skizze'}</small></span></label>`:''}<label class="sz-schalter"><input type="checkbox" name="raster"><span>Raster des Papiers mit ausgeben</span></label><p class="sz-ausstand" role="status"></p><div class="sz-knopfreihe"><button type="button" class="btn" data-nein>Abbrechen</button>${raus?'<button type="button" class="btn btn-primary" data-w="austausch">Weiter im Austausch</button>':(projekt?'<button type="button" class="btn" data-w="desktop">In den Desktop</button>':'')+'<button type="button" class="btn" data-w="laden">Herunterladen</button><button type="button" class="btn btn-primary" data-w="teilen" hidden>Teilen</button>'}</div>`);
   const teilbar=()=>{try{return !!navigator.canShare?.({files:[new File(['x'],'x.pdf',{type:'application/pdf'})]})}catch{return false}};if(!raus){if(teilbar())q.querySelector('[data-w=teilen]').hidden=false;else q.querySelector('[data-w=laden]').classList.add('btn-primary')}
   // Die Datei entsteht schon beim Wählen: Teilen verlangt sie im selben Augenblick wie den Klick.
-  const an=n=>q.querySelector('[name='+n+']')?.checked?'1':'',da=new Map(),wahl=()=>[q.querySelector('[name=f]:checked').value,an('raster'),an('marken')].join('|'),mach=w=>{if(!da.has(w)){const [f,raster,mk]=w.split('|'),p=(f==='png'||f==='frei'?png(d,{lager,durchsichtig:f==='frei',raster:!!raster,marken:!!mk}):pdf(d,{format:f,sb,lager,titel:o.titel,fuss,raster:!!raster,marken:mk?marken:null})).then(b=>new File([b],dateiName+(f==='png'||f==='frei'?'.png':'.pdf'),{type:b.type}));p.catch(()=>da.delete(w));da.set(w,p)}return da.get(w)};
+  const an=n=>q.querySelector('[name='+n+']')?.checked?'1':'',da=new Map(),wahl=()=>[q.querySelector('[name=f]:checked').value,an('raster'),an('marken')].join('|'),mach=w=>{if(!da.has(w)){const [f,raster,mk]=w.split('|'),p=(f==='png'||f==='frei'?png(d,{lager,geschoss:o.geschoss,durchsichtig:f==='frei',raster:!!raster,marken:!!mk}):pdf(d,{format:f,sb,lager,titel:o.titel,fuss,raster:!!raster,marken:mk?marken:null})).then(b=>new File([b],dateiName+(f==='png'||f==='frei'?'.png':'.pdf'),{type:b.type}));p.catch(()=>da.delete(w));da.set(w,p)}return da.get(w)};
   const stand=t=>{const e=q.querySelector('.sz-ausstand');if(e)e.textContent=t},bereite=()=>{const w=wahl();stand('Wird vorbereitet …');mach(w).then(f=>{if(wahl()===w)stand('Fertig, '+(f.size>1e6?(f.size/1e6).toLocaleString('de-DE',{maximumFractionDigits:1})+' MB':Math.max(1,Math.round(f.size/1e3))+' KB'))}).catch(e=>{console.warn('Ausgabe',e);stand(e?.message||'Das ging nicht. Bitte noch einmal.')})};
   q.querySelectorAll('input').forEach(i=>i.onchange=bereite);bereite();
   q.addEventListener('click',async e=>{const w=e.target.closest('[data-w]')?.dataset.w;if(!w)return;try{const f=await mach(wahl());if(w==='laden'){D().herunter(f,f.name);q.close()}if(w==='desktop'){if(await inDesktop(f,f.name)){q.close();melde('Liegt im Desktop, Ordner «Skizzen».')}}if(w==='austausch'){e.target.disabled=true;stand('Wird in den Desktop gelegt …');const x=await inDesktop(f,f.name);if(x){q.close();const t='Skizze'+(o.titel==='Ohne Titel'?'':' '+o.titel);await o.fort({kind:'austausch',dateien:[x.id],titel:t},'./austausch.html?'+new URLSearchParams({projekt:projekt.id,dateien:x.id,titel:t}))}else e.target.disabled=false}if(w==='teilen'){await navigator.share({files:[f],title:o.titel});q.close()}}catch(x){if(x?.name!=='AbortError'){console.warn('Ausgabe',x);e.target.disabled=false;stand('Das ging nicht. Bitte noch einmal.')}}});
@@ -153,7 +162,7 @@ async function entstehung({sb,skizze,h,lager,el,I}){
   // Jeder Strich dauert nach seiner Länge, alles zusammen zwischen 6 und 40 Sekunden.
   const dauer=ops.map(([o])=>o[0]==='+'&&o[1].a==='s'?K.klemme(K.laenge(K.punkteVon(o[1]))/160,.05,.9):.12),roh=dauer.reduce((a,x)=>a+x,0),f=K.klemme(roh,6,40)/roh,bis=[];let summe=0;for(const x of dauer){summe+=x*f;bis.push(summe)}
   let d=null,i=0,t=0,lauf=true,tempo=1,vor=0,weg=false;const neu=()=>{d=K.dokument();i=0;d.seite={...ende.seite};q.setTransform(1,0,0,1,0,0);M.alles(q,d,v,feld)};
-  const bis_=ziel=>{let ganz=false,oben=[];while(i<ops.length&&bis[i]<=ziel){const [o,nr]=ops[i++],x=K.schritt(d,o,nr);if(o[0]==='+'&&x&&x.a!=='u'&&x.a!=='f'&&K.reihe(d).at(-1)===x)oben.push(x);else ganz=true}if(ganz){q.setTransform(1,0,0,1,0,0);M.alles(q,d,v,feld)}else if(oben.length){const w=M.ansicht(d,v);q.save();M.lage(q,w);for(const x of oben)M.ding(q,x,w,1);q.restore()}};
+  const bis_=ziel=>{let ganz=false,oben=[];while(i<ops.length&&bis[i]<=ziel){const [o,nr]=ops[i++],x=K.schritt(d,o,nr);if(o[0]==='+'&&x&&!['u','f','e'].includes(x.a)&&K.reihe(d).at(-1)===x)oben.push(x);else ganz=true}if(ganz){q.setTransform(1,0,0,1,0,0);M.alles(q,d,v,feld)}else if(oben.length){const w=M.ansicht(d,v);q.save();M.lage(q,w);for(const x of oben)M.ding(q,x,w,1);q.restore()}};
   const zeig=()=>{g.setTransform(1,0,0,1,0,0);g.drawImage(fest,0,0);const o=ops[i]?.[0];if(o?.[0]==='+'&&o[1].a==='s'){const a=i?bis[i-1]:0,p=K.punkteVon(o[1]),m=Math.max(2,Math.ceil(p.length*K.klemme((t-a)/(bis[i]-a||1),0,1))),w=M.ansicht(d,v);g.save();M.lage(g,w);M.strich(g,o[1],w,1,M.pfadAus(p.slice(0,m),o[1]));g.restore()}b.querySelector('input').value=Math.round(t/summe*1000)};
   const knopf=()=>{const e=b.querySelector('[data-spiel]');e.innerHTML=lauf?'<svg viewBox="0 0 24 24" class="sz-i"><path class="voll" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>':'<svg viewBox="0 0 24 24" class="sz-i"><path class="voll" d="M8 5l11 7-11 7z"/></svg>';e.setAttribute('aria-label',lauf?'Anhalten':'Abspielen')};
   const tick=u=>{if(weg)return;const dt=vor?Math.min(.1,(u-vor)/1000):0;vor=u;if(lauf&&dt){t=Math.min(summe,t+dt*tempo);bis_(t);zeig();if(t>=summe){lauf=false;knopf()}}requestAnimationFrame(tick)};neu();knopf();requestAnimationFrame(tick);

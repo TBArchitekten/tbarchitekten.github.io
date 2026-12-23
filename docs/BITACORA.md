@@ -17,6 +17,24 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-23 · Skizzenbuch: Wände, Decken, Fenster und Türen zeichnen, Geschoss für Geschoss, und sofort im Modell sehen · Claude
+- Qué cambió y por qué: Fortsetzung der am 23.12.2026 um 19:54 zugesagten Reihenfolge («Avanza como lo has propuesto»): Edgar Martínez, 19:35: «como en Archicad que puedo dibujar paredes, decken, Fenster, Türen, etc y se ve inmediatamente en 3D», 19:50: «es más fácil que yo escoja una pared y después elija su grosor».
+  - **Werkzeug «Bauen»** (bisher «Baukörper»): Über der Stiftleiste steht, was gebaut wird: Baukörper, Wand, Decke, Fenster, Tür; daneben der Aufbau und das Geschoss. Erst wählen, dann zeichnen.
+  - **Wand:** ein Zug, ein Winkel oder ein geschlossener Zug; gerade, im rechten Winkel, an Vorhandenes angeschlossen. Elf Vorlagen für Aufbauten mit Schichten, dazu die eigene Dicke; aus der Nähe und in 1:50 stehen die Schichten in der Wand. **Fenster und Tür** mit einem Tippen, in üblichen Größen, mit Anschlag und Aufschlag. **Decke** mit einem Tippen ins Haus oder als Umriss. **Räume** mit Fläche von selbst, mit Namen auf Wunsch.
+  - **Verbunden bleibt verbunden:** Wer eine Wand schiebt, eine Ecke zieht oder eine Länge eintippt, nimmt die Nachbarn mit; Öffnungen bleiben an ihrer Stelle. Dasselbe geht im Modell.
+  - **Vom Baukörper zum Grundriss** mit einem Tippen; **Geschosse** auf eigenem Transparentpapier, auf Wunsch mit den Außenwänden des vorigen. Das Modell ist offen bis zu dem Geschoss, an dem gezeichnet wird.
+  - **Mengen** je Geschoss: BGF, Raumfläche, Wände je Aufbau ohne Öffnungen, Decken, Fenster, Türen; Kostenrahmen aus der BGF, zum Vergleichen. **Druck** des Grundrisses in 1:100 und 1:50, je Geschoss ein Blatt.
+  - Behoben: Das Duplikat eines Winkels blieb mit dem Original verbunden; die Griffe eines klein gezeigten Hauses ließen keinen Platz zum Verschieben.
+- Archivos: neu `skizzen-{grundriss,aufbauten,waende}.js`, `tests/office-skizzen-grundriss.test.mjs`, `tests/browser/office-skizzen-grundriss.chromium.mjs`; geändert `skizzen-{kern,raum,bauteile,malen,tafel,bauen,raumfeld,tisch,ausgabe,laden}.js`, `skizzenbuch.{html,css}`, `machbarkeit-3d.{js,css}`, `machbarkeit.html`, `leitidee.html`, `.github/workflows/verify-romy-browser.yml`; `docs/{SKIZZENBUCH,OFFICE-SYSTEM,ESTADO,BITACORA}.md`, `docs/technik/SKIZZENBUCH.md`.
+- Base de datos: ninguna (Bauteile und Geschosse sind Schritte der Skizze).
+- Deploy de funciones: ninguno.
+- Cómo verificarlo: elf neue Einheitentests (Wände aus nachgebildeter Hand, Anschlüsse, Räume, Mengen, Rauminhalt der Körper, Geschosse) und acht neue Browser-Tests mit three.js, auch am Telefon und als PDF.
+- Pendiente / limitaciones: Am echten iPad mit dem Pencil noch nicht probiert. Die Aufbauten sind Annahmen des Office, noch nicht je Projekt änderbar; das folgt mit Schichten und Produkten aus der Produktbibliothek. Den Bauteilkatalog erstellt die Bauphysik. Dächer über dem Grundriss, Treppen im Modell und Maßketten gibt es noch nicht.
+- Nachtrag: PR #439 (Baukörper auf dem Lageplan) wurde am 23.12.2026 um 20:56 zusammengeführt; vorher wartet eine Prüfung nun, bis die Skizze gesichert ist.
+- PR: #440
+
+---
+
 ### 2026-12-23 · Skizzenbuch: Häuser auf dem Lageplan zeichnen und daneben im Modell sehen · Claude
 - Qué cambió y por qué: Edgar Martínez, 23.12.2026, 19:35: «lo que más interesante se me hace es lo de la opción de 3D, lo imagino como una nueva forma de dibujar es como en Archicad que puedo dibujar paredes, decken, Fenster, Türen, etc y se ve inmediatamente en 3D». 19:50: lieber zuerst das Bauteil wählen und dann zeichnen, statt dass das Office rät, und später jedem Bauteil einen Aufbau und Produkte geben. 19:54: «concuerdo … Avanza como lo has propuesto».
   - **Lageplan als Unterlage:** aus der Studie der Machbarkeit, gezeichnet und im Maßstab (Grundstück, Baugrenzen, Nachbarn, Straßen, Norden, Maßstabsleiste). Weg hinein: «Auf dem Lageplan» im Skizzenbuch, «Skizzieren» in der Machbarkeit, das Bildzeichen in einer offenen Skizze. Ändert sich die Studie, fragt die Skizze und bringt die Unterlage auf den neuen Stand, ohne etwas zu verschieben.

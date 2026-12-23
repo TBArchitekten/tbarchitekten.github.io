@@ -1,37 +1,43 @@
 /* TBA Office · Skizzenbuch, bauen (23.12.2026, Claude; Edgar Martínez: erst das Bauteil wählen, dann zeichnen): die Hand mit dem Werkzeug
    «Baukörper». Ein Umriss, zwei Seiten oder die Diagonale, und das Haus steht da, ausgerichtet an Grenzen und Baugrenzen, mit seinen Maßen. Danach
    lässt es sich verschieben, an seinen Wänden ziehen und drehen; Geschosse und Dach stehen in der kleinen Leiste daneben. Was gemeint ist, rechnet
-   skizzen-raum.js; gezeichnet wird das Haus von skizzen-bauteile.js. Kennt weder Datenbank noch Baurecht: Das kommt von umfeld(). Später stehen
-   hier auch Wand, Decke, Tür und Fenster. window.TBA_SKIZZE_BAUEN. */
+   skizzen-raum.js; gezeichnet wird das Haus von skizzen-bauteile.js. Kennt weder Datenbank noch Baurecht: Das kommt von umfeld().
+   Dazu die Leiste, in der man wählt, was man baut: Baukörper, Wand, Decke, Fenster, Tür; die letzten vier zeichnet skizzen-waende.js.
+   window.TBA_SKIZZE_BAUEN. */
 (()=>{
 'use strict';
 const K=window.TBA_SKIZZE_KERN,M=window.TBA_SKIZZE_MALEN,R=window.TBA_SKIZZE_RAUM,B=window.TBA_SKIZZE_BAUTEILE,s=v=>v===undefined||v===null?'':String(v);
 const de=(n,k=2)=>n.toLocaleString('de-DE',{minimumFractionDigits:k,maximumFractionDigits:k}),m=n=>de(n)+' m',m2=n=>Math.round(n).toLocaleString('de-DE')+' m²',zahl=t=>{const n=Number(s(t).replace(/\s|m²?|°/g,'').replace(',','.'));return Number.isFinite(n)?n:NaN};
 const DACH=[['flach','Flachdach','<path d="M4 18v-8h16v8"/><path d="M3 10h18"/>'],['sattel','Satteldach','<path d="M4 18v-6h16v6"/><path d="M2.500 13 12 5l9.500 8"/>'],['walm','Walmdach','<path d="M4 18v-5h16v5"/><path d="M2.500 13 8 6h8l5.500 7"/>']];
-const bild=p=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+p.replace(/\.500/g,'.5')+'</svg>',ZEICHEN=bild('<path d="M4 8.500 12 4l8 4.500v8L12 21l-8-4.500z"/><path d="M4 8.500 12 13l8-4.500M12 13v8"/>');
+const bild=p=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+p.replace(/\.500/g,'.5')+'</svg>';
+const MODI=[['haus','Baukörper','<path d="M4 8.500 12 4l8 4.500v7L12 20l-8-4.500z"/><path d="M4 8.500 12 13l8-4.500M12 13v7"/>'],['wand','Wand','<path d="M3 20V9l5-3v11zM8 6l13 4v11L8 17"/>'],['decke','Decke','<path d="M3 13.500 12 9l9 4.500-9 4.500z"/><path d="M3 13.500v2.500l9 4.500 9-4.500v-2.500"/>'],['fenster','Fenster','<rect x="5" y="4" width="14" height="16"/><path d="M12 4v16M5 12h14"/>'],['tuer','Tür','<path d="M6 21V3.500h12V21M3.500 21h17"/><path d="M15 12v1.500"/>']];
+const ZEICHEN=bild('<path d="M4 8.500 12 4l8 4.500v8L12 21l-8-4.500z"/><path d="M4 8.500 12 13l8-4.500M12 13v8"/>');
 
 /* o: {d(),tu(ops),blatt(),nass(),hinweis(t,p),melde,h (der Tisch),still(ops) ohne Schritt im Verlauf,schirm(p),rahmen() → {b,h,oben},dock() Höhe der Leiste unten,massstab(n),an(),umfeld() → {r,netz}|null,
    vorgabe (z.bau, wird geändert und gesichert),sichere(),auf(anker,html,{klasse}),zu(),platziere,I,el,esc,gewaehlt(id)} */
 function neu(o){
-  const {I,el,esc}=o;let zug=null,wahl='',vorschau=null;
+  const {I,el,esc}=o,W=window.TBA_SKIZZE_WAENDE;let zug=null,wahl='',vorschau=null,wand=null;const v0=o.vorgabe,modus=()=>MODI.some(x=>x[0]===v0.modus)?v0.modus:'haus';
   const grob=matchMedia('(pointer:coarse)').matches,grund=()=>R.grund(o.d()),netz=()=>o.umfeld()?.netz||R.LEER,recht=()=>o.umfeld()?.r||null;
-  const ding=i=>{const x=o.d().dinge.get(i);return x?.a==='e'?x:null},gruppe=x=>x?.gr?R.bauten(o.d(),x.b).filter(y=>y.gr===x.gr):x?[x]:[];
+  const ding=i=>{const x=o.d().dinge.get(i);return x?.a==='e'&&x.e!=='raum'?x:null},istHaus=x=>x?.e==='haus',gruppe=x=>x?.gr?R.bauten(o.d(),x.b).filter(y=>y.gr===x.gr):x?[x]:[];
   const mitte=x=>[x.x+x.w/2,x.y+x.v/2],um=(x,u,v)=>{const c=Math.cos(x.d||0),e=Math.sin(x.d||0),q=mitte(x);return [q[0]+u*c-v*e,q[1]+u*e+v*c]},lokal=(x,p)=>{const c=Math.cos(x.d||0),e=Math.sin(x.d||0),q=mitte(x),u=p[0]-q[0],v=p[1]-q[1];return [u*c+v*e,v*c-u*e]};
   const treffer=p=>[...R.bauten(o.d(),o.blatt())].reverse().find(x=>K.getroffen(x,p,0))||null;
   // Griffe am gewählten Haus: vier Wände und, etwas abgesetzt, einer zum Drehen
   const griffe=(x,z)=>[[0,-x.v/2,'n'],[x.w/2,0,'o'],[0,x.v/2,'s'],[-x.w/2,0,'w'],[x.w/2+20/z,-x.v/2-20/z,'d']].map(([u,v,art])=>({p:um(x,u,v),art}));
-  const griffBei=(p,z)=>{const x=ding(wahl);if(!x||x.b!==o.blatt())return null;const g=griffe(x,z).map(q=>({...q,n:K.abstand(q.p,p)})).sort((a,b)=>a.n-b.n)[0];return g.n<(grob?20:11)/z?{...g,x}:null};
+  const griffBei=(p,z)=>{const x=ding(wahl);if(!istHaus(x)||x.b!==o.blatt())return null;const g=griffe(x,z).map(q=>({...q,n:K.abstand(q.p,p)})).sort((a,b)=>a.n-b.n)[0];return g.n<(g.art==='d'?(grob?20:11)/z:Math.min((grob?20:11)/z,Math.min(x.w,x.v)*.32))?{...g,x}:null};
   const raster=(z,fein)=>fein?.05:z*R.mmJeMeter(grund())>14?.1:.25;
 
-  function sorgeFuerMassstab(){if(grund())return true;o.massstab(200);o.melde('Die Skizze ist jetzt in 1:200, damit das Haus Meter kennt. Den Maßstab stellen Sie oben.',{ms:5200});return !!grund()}
+  function sorgeFuerMassstab(){if(grund())return true;const haus=modus()==='haus';o.massstab(haus?200:100);o.melde(haus?'Die Skizze ist jetzt in 1:200, damit das Haus Meter kennt. Den Maßstab stellen Sie oben.':'Die Skizze ist jetzt in 1:100, damit Wände Meter kennen. Den Maßstab stellen Sie oben.',{ms:5200});return !!grund()}
   // ---------- Die Hand ----------
-  function beginne(p,{z,nurZu}){
-    if(!sorgeFuerMassstab())return;const g=griffBei(p,z);if(g){zug={art:g.art==='d'?'drehen':'wand',seite:g.art,id:g.x.i,alt:lage(g.x),von:p};leiste();return}
+  /* Wessen Zug das ist: Was gewählt ist, greift zuerst; sonst zeichnet, was in der Leiste gewählt ist. */
+  let fremd=false;
+  function beginne(p,q){
+    if(!sorgeFuerMassstab())return;const {z,nurZu}=q,x=ding(wahl),amHaus=istHaus(x)&&(griffBei(p,z)||treffer(p)?.i===wahl);fremd=!amHaus&&(!!wand.griff(p,z)||modus()!=='haus');if(fremd){wand.beginne(p,q);leiste();return}
+    const g=griffBei(p,z);if(g){zug={art:g.art==='d'?'drehen':'wand',seite:g.art,id:g.x.i,alt:lage(g.x),von:p};leiste();return}
     const t=treffer(p);zug=t&&(t.i===wahl||t.gr&&gruppe(t).some(x=>x.i===wahl))?{art:'schieben',id:t.i,von:p,alt:gruppe(t).map(x=>[x.i,lage(x)])}:{art:'neu',l:[p],t,nurZu};leiste();
   }
   const lage=x=>({x:x.x,y:x.y,w:x.w,v:x.v,d:x.d||0,g:x.g}),still=l=>o.still(l.filter(Boolean));
-  function ziehe(pp,{z,schirm,fein}){
-    const q=zug,p=pp.at(-1),x0=grund();if(!q||!x0)return;
+  function ziehe(pp,mehr){
+    if(fremd)return wand.ziehe(pp,mehr);const {z,schirm,fein}=mehr,q=zug,p=pp.at(-1),x0=grund();if(!q||!x0)return;
     if(q.art==='neu'){for(const a of pp)if(K.abstand(a,q.l.at(-1))>1.2/z)q.l.push(a);vorschau=R.gemeint(q.l.map(a=>R.zuPlan(x0,a)),netz());const f=vorschau?.teile.reduce((a,t)=>a+t.l*t.b,0);if(f)o.hinweis(vorschau.teile.length>1?m2(f):de(vorschau.teile[0].l,1)+' × '+de(vorschau.teile[0].b,1)+' m · '+m2(f),schirm);else o.hinweis('');return}
     q.zieht=true;
     if(q.art==='schieben')return verschiebe(q,p[0]-q.von[0],p[1]-q.von[1],fein);
@@ -52,6 +58,7 @@ function neu(o){
   /* Dieselben Griffe im Modell, in Metern: schieben [dx,dy] · wand [Seite 0 bis 3, Meter] · hoch Meter · fertig */
   let vomRaum=null;const SEITE=['s','o','n','w'];
   function imRaum(art,id,w){
+    if(art!=='fertig'&&ding(id)&&!istHaus(ding(id)))return wand.imRaum(art,id,w);if(art==='fertig'&&!vomRaum){wand.imRaum('fertig');leiste();o.nass();return}
     const x0=grund();if(art==='fertig'){const q=vomRaum;vomRaum=null;if(q){sichere(q.alt);leiste();o.nass()}return}const x=ding(id);if(!x||!x0)return;
     if(!vomRaum||vomRaum.id!==id||vomRaum.art!==art){if(vomRaum)imRaum('fertig');if(wahl!==id)waehle(id);vomRaum={art,id,alt:gruppe(x).map(y=>[y.i,lage(y)]),u:0,v:0}}
     const q=vomRaum,a=q.alt.find(y=>y[0]===id)[1];
@@ -60,16 +67,17 @@ function neu(o){
     else if(art==='hoch'){q.u+=w;still([['~',id,{g:K.klemme(Math.round((a.g||1)+q.u/3),1,20)}]])}
     leiste();o.nass();
   }
-  function ende(p,{z,weg}){
+  function ende(p,mehr){
+    if(fremd){fremd=false;wand.ende(p,mehr);leiste();return}const {z,weg}=mehr;
     const q=zug;zug=null;o.hinweis('');if(!q)return;
     if(q.art==='neu'){
-      const v=vorschau;vorschau=null;if(weg<7){if(!q.nurZu||q.t)waehle(q.t?.i||'');return}
+      const v=vorschau;vorschau=null;if(weg<7){const t=q.t||wand.treffer(p,z);if(!q.nurZu||t)waehle(t?.i||'');return}
       if(!v){if(weg>40)o.melde('Daraus wird noch kein Haus. Zeichnen Sie den Umriss, zwei Seiten oder die Diagonale.',{ms:4600});leiste();return}
       setze(v.teile.map(t=>({t:{...t,w:v.w},will:{}})));return}
     if(!q.zieht){if(q.art==='schieben')waehle(q.id===wahl?wahl:q.id);leiste();return}
     sichere(q.art==='schieben'?q.alt:[[q.id,q.alt]]);leiste();
   }
-  function abbruch(){const q=zug;zug=null;vorschau=null;o.hinweis('');if(q?.zieht)still((q.art==='schieben'?q.alt:[[q.id,q.alt]]).map(([i,l])=>['~',i,l]));leiste()}
+  function abbruch(){if(fremd){fremd=false;wand.abbruch();leiste();return}const q=zug;zug=null;vorschau=null;o.hinweis('');if(q?.zieht)still((q.art==='schieben'?q.alt:[[q.id,q.alt]]).map(([i,l])=>['~',i,l]));leiste()}
   /* Häuser hinstellen: l: [{t:{x,y,l,b,w} in Metern, will:{g,dach,n,first}}]; weg: Kennungen, die dafür gehen */
   function setze(l,weg=[]){
     const x=grund(),r=recht(),v=o.vorgabe,gr=l.length>1?K.kennung(6):'',name=R.freierName(o.d(),o.blatt()),ops=[...new Set(weg)].map(i=>['-',i]),ids=[];
@@ -86,25 +94,28 @@ function neu(o){
   function kontur(ctx,x,z,{fuell=.08,masse=true,dick=1.6}={}){const c=M.farbe('blau'),e=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>um(x,i*x.w/2,j*x.v/2));ctx.beginPath();e.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.closePath();if(fuell){ctx.globalAlpha=fuell;ctx.fillStyle=c;ctx.fill();ctx.globalAlpha=1}ctx.lineWidth=dick/z;ctx.strokeStyle=c;ctx.stroke();
     if(masse){const t=R.mass(grund(),x),n=15/z;if(x.w*z>56)schrift(ctx,m(t.l),um(x,0,x.v/2+n),x.d||0,z,c);if(x.v*z>56)schrift(ctx,m(t.b),um(x,-x.w/2-n,0),(x.d||0)+Math.PI/2,z,c)}}
   function male(ctx,v){
-    const z=v.z,x0=grund();if(!x0)return;const c=M.farbe('blau');
+    const z=v.z,x0=grund();if(!x0)return;const c=M.farbe('blau');if(fremd||ding(wahl)&&!istHaus(ding(wahl))){if(ding(wahl)?.b===o.blatt()||fremd)wand.male(ctx,v);return}
     if(zug?.art==='neu'){const l=zug.l;if(l.length>1){ctx.beginPath();l.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.lineWidth=1.5/z;ctx.lineCap=ctx.lineJoin='round';ctx.strokeStyle=M.farbe('tinte');ctx.globalAlpha=.55;ctx.stroke();ctx.globalAlpha=1}if(vorschau)for(const t of vorschau.teile)kontur(ctx,R.ding(x0,t,vorschau.w),z);return}
     const x=ding(wahl);if(!x||x.b!==o.blatt()){if(wahl&&!x){wahl='';leiste();o.gewaehlt?.('')}return}
     for(const y of gruppe(x))if(y!==x)kontur(ctx,y,z,{fuell:0,masse:false,dick:1.2});kontur(ctx,x,z,{fuell:0,dick:2});
     for(const g of griffe(x,z)){ctx.beginPath();ctx.arc(g.p[0],g.p[1],(g.art==='d'?5.5:5)/z,0,7);ctx.fillStyle=M.farbe('weiss');ctx.fill();ctx.lineWidth=1.8/z;ctx.strokeStyle=c;ctx.stroke();if(g.art==='d'){ctx.beginPath();ctx.arc(g.p[0],g.p[1],2.2/z,-2.2,2.2);ctx.lineWidth=1.2/z;ctx.stroke()}}
   }
-  const zeiger=(p,z)=>{const g=griffBei(p,z);if(g)return g.art==='d'?'grab':'pointer';const t=treffer(p);return t?t.i===wahl?'move':'pointer':'crosshair'};
+  const zeiger=(p,z)=>{const g=griffBei(p,z);if(g)return g.art==='d'?'grab':'pointer';const t=treffer(p);if(modus()!=='haus'||wand.griff(p,z))return t&&t.i===wahl?'move':wand.zeiger(p,z);return t?t.i===wahl?'move':'pointer':wand.treffer(p,z)?'pointer':'crosshair'};
 
   // ---------- Die kleine Leiste am Haus ----------
   const l_=el('<div class="sz-bau" role="toolbar" aria-label="Baukörper" data-rollt hidden></div>');o.h.append(l_);
   function leiste(){
-    const x=ding(wahl),da=x&&x.b===o.blatt()&&!zug&&o.an();l_.hidden=!da;if(!da)return;const knopf=(k,t,i,an=null)=>'<button type="button" data-bau="'+k+'" aria-label="'+esc(t)+'" title="'+esc(t)+'"'+(an===null?'':' aria-pressed="'+an+'"')+'>'+i+'</button>';
-    l_.innerHTML='<div>'+knopf('weniger','Ein Geschoss weniger','−')+'<output aria-label="'+x.g+(x.g===1?' Geschoss':' Geschosse')+'">'+esc(B.geschosse(x))+'</output>'+knopf('mehr','Ein Geschoss mehr','+')+'</div><div role="group" aria-label="Dach">'+DACH.map(([k,n,p])=>knopf('dach-'+k,n,bild(p),(x.dach||'flach')===k)).join('')+(x.dach&&x.dach!=='flach'?knopf('first','First drehen',I.dreh):'')+'</div><div>'+knopf('genau','Maße und mehr',I.mehr)+knopf('weg','Löschen',I.weg)+'</div>';stelle();
+    const x=ding(wahl),da=x&&x.b===o.blatt()&&!zug&&!fremd&&o.an();l_.hidden=!da;zeigeWahl();if(!da)return;const knopf=(k,t,i,an=null)=>'<button type="button" data-bau="'+k+'" aria-label="'+esc(t)+'" title="'+esc(t)+'"'+(an===null?'':' aria-pressed="'+an+'"')+'>'+i+'</button>';
+    if(!istHaus(x)){l_.setAttribute('aria-label',{wand:'Wand',decke:'Decke',oeffnung:x.art==='tuer'?'Tür':'Fenster'}[x.e]||'Bauteil');l_.innerHTML=wand.leiste(x,knopf);stelle();return}l_.setAttribute('aria-label','Baukörper');
+    l_.innerHTML='<div>'+knopf('weniger','Ein Geschoss weniger','−')+'<output aria-label="'+x.g+(x.g===1?' Geschoss':' Geschosse')+'">'+esc(B.geschosse(x))+'</output>'+knopf('mehr','Ein Geschoss mehr','+')+'</div><div role="group" aria-label="Dach">'+DACH.map(([k,n,p])=>knopf('dach-'+k,n,bild(p),(x.dach||'flach')===k)).join('')+(x.dach&&x.dach!=='flach'?knopf('first','First drehen',I.dreh):'')+'</div><div>'+knopf('waende','Außenwände zeichnen: der Grundriss auf einem eigenen Blatt',bild(MODI[1][2]))+knopf('genau','Maße und mehr',I.mehr)+knopf('weg','Löschen',I.weg)+'</div>';stelle();
   }
   function stelle(){
-    if(l_.hidden)return;const x=ding(wahl);if(!x)return;const e=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>o.schirm(um(x,i*x.w/2,j*x.v/2))),r=o.rahmen(),w=l_.offsetWidth,hh=l_.offsetHeight,unten=Math.max(...e.map(p=>p[1])),oben=Math.min(...e.map(p=>p[1])),mx=(Math.min(...e.map(p=>p[0]))+Math.max(...e.map(p=>p[0])))/2,boden=r.h-o.dock()-hh-10;
+    if(l_.hidden)return;const x=ding(wahl);if(!x)return;const e=(istHaus(x)||x.e==='oeffnung'?[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>um(x,i*x.w/2,j*x.v/2)):wand.eckenVon(x)).map(p=>o.schirm(p)),r=o.rahmen(),w=l_.offsetWidth,hh=l_.offsetHeight,unten=Math.max(...e.map(p=>p[1])),oben=Math.min(...e.map(p=>p[1])),mx=(Math.min(...e.map(p=>p[0]))+Math.max(...e.map(p=>p[0])))/2,boden=r.h-o.dock()-hh-10;
     let y=unten+34;if(y>boden)y=oben-hh-34>r.oben?oben-hh-34:boden;l_.style.transform='translate('+Math.round(K.klemme(mx-w/2,8,Math.max(8,r.b-w-8)))+'px,'+Math.round(Math.max(r.oben,y))+'px)';
   }
-  l_.addEventListener('click',e=>{const b=e.target.closest('[data-bau]'),x=ding(wahl);if(!b||!x)return;const k=b.dataset.bau,alle=gruppe(x);
+  l_.addEventListener('click',e=>{const b=e.target.closest('[data-bau]'),x=ding(wahl);if(!b||!x)return;const k=b.dataset.bau,alle=gruppe(x);if(!istHaus(x)){wand.klick(k,x,b);if(k!=='weg'){if(!['typ','masse','laenge'].includes(k))leiste();o.nass()}return}
+    if(k==='waende'){const teile=alle.map(y=>R.mass(grund(),y)),kasten=alle.reduce((a,y)=>K.vereint(a,K.ausmass(y)),K.leer());waehle('');if(wand.beginnen(teile)){v0.modus='wand';o.sichere();o.zeige(kasten);leiste();o.melde('Die Außenwände stehen auf einem eigenen Blatt. Zeichnen Sie jetzt die Innenwände; ein Zug von Wand zu Wand genügt.',{ms:7000})}return}
+    
     if(k==='mehr'||k==='weniger')o.tu([['~',x.i,{g:K.klemme((x.g||1)+(k==='mehr'?1:-1),1,20)}]]);
     else if(k.startsWith('dach-')){const dach=k.slice(5);o.tu(alle.map(y=>['~',y.i,{dach,...(y.n?{}:{n:R.vorschlag(R.mass(grund(),y),recht(),{dach,g:1}).n})}]))}
     else if(k==='first')o.tu([['~',x.i,{first:x.first==='b'?'l':'b'}]]);
@@ -125,7 +136,18 @@ function neu(o){
   }
   /* «Als Baukörper»: aus gewählten Strichen, mit First, Graten und Ziffern, die darin stehen */
   function ausStrichen(l){if(!sorgeFuerMassstab())return false;const g=R.ausStrichen(grund(),l,netz());if(!g.length){o.melde('Darin ist kein Umriss zu erkennen, der sich schließt.');return false}setze(g.map(({t,will})=>({t,will})),g.flatMap(q=>q.quelle));return true}
-  return {hand:{beginne,ziehe,ende,abbruch,male,zeiger},imRaum,waehle,tippe:p=>waehle(treffer(p)?.i||''),leiste,stelle,vorgabe,ausStrichen,setze,get wahl(){return wahl},loesche(){const x=ding(wahl);if(!x)return false;o.tu(gruppe(x).map(y=>['-',y.i]));waehle('');return true},zerstoere(){l_.remove()}};
+
+  // ---------- Wählen, was gebaut wird: über der Stiftleiste, solange das Werkzeug in der Hand ist ----------
+  const w_=el('<div class="sz-bauwahl" role="toolbar" aria-label="Was gebaut wird" data-rollt hidden><div class="sz-modi" role="group" aria-label="Bauteil">'+MODI.map(([k,n,p])=>'<button type="button" data-modus="'+k+'" aria-pressed="false">'+bild(p)+'<span>'+n+'</span></button>').join('')+'</div><div class="sz-womit" data-womit></div></div>');o.h.append(w_);let stehtDa='';
+  wand=W.neu({...o,modus,wahl:()=>ding(wahl)?wahl:'',waehle,netz,schrift,zeigen:()=>{leiste();o.nass()}});
+  function zeigeWahl(){
+    const da=o.an();w_.hidden=!da;o.h.classList.toggle('baut',da);if(!da)return;const mo=modus();for(const b of w_.querySelectorAll('[data-modus]'))b.setAttribute('aria-pressed',b.dataset.modus===mo);
+    const g=v0.g||0,html=mo==='haus'?'<button type="button" class="sz-typ" data-opt="haus" aria-expanded="false"><b>'+(g?g+(g===1?' Geschoss':' Geschosse'):recht()?'so hoch wie zulässig':'2 Geschosse')+'</b><span>'+(!v0.dach||v0.dach==='auto'?recht()?'Dach nach Plan':'Dach von selbst':DACH.find(q=>q[0]===v0.dach)[1])+'</span></button>':wand.optionen();if(html!==stehtDa){stehtDa=html;w_.querySelector('[data-womit]').innerHTML=html}
+  }
+  w_.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.modus){const war=modus();o.zu();v0.modus=b.dataset.modus;o.sichere();if(war!==v0.modus)waehle('');else leiste();o.nass();return}if(b.dataset.opt==='haus')vorgabe(b);else if(b.dataset.opt)wand.option(b.dataset.opt,b)});
+  function tippe(p,z){const t=(modus()==='haus'?treffer(p)||wand.treffer(p,z):wand.treffer(p,z)||treffer(p));waehle(t?.i||'');if(!t&&modus()!=='haus')wand.raumBei(p)}
+  function loesche(){const x=ding(wahl);if(!x)return false;if(istHaus(x))o.tu(gruppe(x).map(y=>['-',y.i]));else wand.loesche(x);waehle('');return true}
+  return {hand:{beginne,ziehe,ende,abbruch,male,zeiger},imRaum,waehle,tippe,leiste,stelle,vorgabe,ausStrichen,setze,loesche,wand,modus,setzeModus(m){v0.modus=m;o.sichere();leiste()},get wahl(){return wahl},zerstoere(){l_.remove();w_.remove()}};
 }
-window.TBA_SKIZZE_BAUEN=Object.freeze({neu,ZEICHEN,DACH});
+window.TBA_SKIZZE_BAUEN=Object.freeze({neu,ZEICHEN,DACH,MODI});
 })();
