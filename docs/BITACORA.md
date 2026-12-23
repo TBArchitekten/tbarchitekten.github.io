@@ -31,7 +31,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Quedó pendiente o sin probar: mit dem Apple Pencil auf einem echten iPad; ob der Handballen dort breit genug gemeldet wird.
 - Riesgos o decisiones que necesitan a Gari: ninguno. Skizzen von heute Nachmittag behalten ihre Farben; nur die Palette ist neu.
 - Nachtrag: #436 ist seit dem 23.12., 19:26 in main und online.
-- PR: (siehe Merge)
+- PR: #437
 
 ---
 
