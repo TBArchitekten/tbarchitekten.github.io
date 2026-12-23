@@ -85,7 +85,7 @@
      "hoai": [
       "6 a"
      ],
-     "basis": "HOAI Anlage 10.1, LPH 6 a. Office: Vergabeterminplan (vergabe.js) aus dem Bauzeitenplan des Projekts; Prüfungen und Vergabeübersicht in der Leiste.",
+     "basis": "HOAI Anlage 10.1, LPH 6 a. Im Office: Vergabeterminplan aus dem Bauzeitenplan des Projekts, mit Prüfungen und Vergabeübersicht in der Leiste.",
      "scope": "einmal je Projekt, fortschreiben bei jeder Änderung des Bauzeitenplans",
      "owner": "Projektleitung",
      "review": "Bauherrschaft",
@@ -250,7 +250,7 @@
      "hoai": [
       "6 b"
      ],
-     "basis": "HOAI Anlage 10.1, LPH 6 b: Mengen auf der Grundlage der Ausführungsplanung, mit den Beiträgen der Fachplanung. Office: Mengen aus Archicad wie in der Kostenberechnung.",
+     "basis": "HOAI Anlage 10.1, LPH 6 b: Mengen auf der Grundlage der Ausführungsplanung, mit den Beiträgen der Fachplanung. Im Office: Mengen aus Archicad, wie in der Kostenberechnung.",
      "scope": "je Vergabeeinheit",
      "owner": "Mitarbeiter/in Architektur",
      "review": "Projektleitung",
@@ -296,7 +296,7 @@
      "hoai": [
       "6 b"
      ],
-     "basis": "HOAI Anlage 10.1, LPH 6 b. Leitlinie: Die Leistung so beschreiben, dass alle Bieter sie gleich verstehen und ohne umfangreiche Vorarbeiten kalkulieren können (vgl. VOB/A § 7). Office: LV-Editor (folgt).",
+     "basis": "HOAI Anlage 10.1, LPH 6 b. Die Leistung so beschreiben, dass alle Bieter sie gleich verstehen und ohne umfangreiche Vorarbeiten kalkulieren können (VOB/A § 7). Im Office: Leistungsverzeichnis.",
      "scope": "je Vergabeeinheit",
      "owner": "Mitarbeiter/in Architektur",
      "review": "Projektleitung",
@@ -442,7 +442,7 @@
      "hoai": [
       "6 d"
      ],
-     "basis": "HOAI Anlage 10.1, LPH 6 d: Ermitteln der Kosten auf der Grundlage vom Planer bepreister Leistungsverzeichnisse. Office: Preise aus dem Datenpool und den Kostenvergleichen früherer Projekte.",
+     "basis": "HOAI Anlage 10.1, LPH 6 d: Ermitteln der Kosten auf der Grundlage vom Planer bepreister Leistungsverzeichnisse. Im Office: Preise aus dem Datenpool und den Kostenvergleichen anderer Projekte.",
      "scope": "je Vergabeeinheit",
      "owner": "Mitarbeiter/in Architektur",
      "review": "Projektleitung",
@@ -482,7 +482,7 @@
      "hoai": [
       "6 e"
      ],
-     "basis": "HOAI Anlage 10.1, LPH 6 e: Kostenkontrolle durch Vergleich der vom Planer bepreisten Leistungsverzeichnisse mit der Kostenberechnung. Office: Kostenberechnung des Projekts.",
+     "basis": "HOAI Anlage 10.1, LPH 6 e: Kostenkontrolle durch Vergleich der vom Planer bepreisten Leistungsverzeichnisse mit der Kostenberechnung. Im Office: Kostenkontrolle im Leistungsverzeichnis.",
      "scope": "je Vergabeeinheit",
      "owner": "Projektleitung",
      "review": "Projektleitung",
@@ -524,7 +524,7 @@
      "hoai": [
       "6 f"
      ],
-     "basis": "HOAI Anlage 10.1, LPH 6 f: Zusammenstellen der Vergabeunterlagen für alle Leistungsbereiche. Office: Bürovorlagen der LPH 6 und 7 (folgen).",
+     "basis": "HOAI Anlage 10.1, LPH 6 f: Zusammenstellen der Vergabeunterlagen für alle Leistungsbereiche. Im Office: Bürovorlagen in der Vergabe.",
      "scope": "je Vergabeeinheit",
      "owner": "Mitarbeiter/in Architektur",
      "review": "Projektleitung",
@@ -773,7 +773,7 @@
      "hoai": [
       "7 c"
      ],
-     "basis": "HOAI Anlage 10.1, LPH 7 c. Bei Widerspruch zwischen Einheitspreis und Gesamtbetrag gilt der Einheitspreis (vgl. VOB/A § 16c).",
+     "basis": "HOAI Anlage 10.1, LPH 7 c. Bei Widerspruch zwischen Einheitspreis und Gesamtbetrag gilt der Einheitspreis (VOB/A § 16c).",
      "scope": "je Vergabeeinheit",
      "owner": "Mitarbeiter/in Architektur",
      "review": "Projektleitung",
@@ -812,7 +812,7 @@
      "hoai": [
       "7 c"
      ],
-     "basis": "HOAI Anlage 10.1, LPH 7 c: Aufstellen eines Preisspiegels nach Einzelpositionen oder Teilleistungen. Ein mischkalkuliertes Angebot nicht zu erkennen, kann das Büro haften lassen (etwa OLG Nürnberg, 1 U 970/07). Office: Kostenvergleich, Preisspiegel je Position (folgt).",
+     "basis": "HOAI Anlage 10.1, LPH 7 c: Aufstellen eines Preisspiegels nach Einzelpositionen oder Teilleistungen. Für ein nicht erkanntes mischkalkuliertes Angebot kann das Büro haften. Im Office: Preisspiegel je Position, Kostenvergleich je Teilleistung.",
      "scope": "je Vergabeeinheit",
      "owner": "Mitarbeiter/in Architektur",
      "review": "Projektleitung",
@@ -1104,7 +1104,7 @@
      "hoai": [
       "7 g"
      ],
-     "basis": "HOAI Anlage 10.1, LPH 7 g. Office: Kostenberechnung des Projekts und Datenpool des Büros.",
+     "basis": "HOAI Anlage 10.1, LPH 7 g. Im Office: Kostenberechnung des Projekts und Datenpool des Büros.",
      "scope": "je Vergabeeinheit",
      "owner": "Projektleitung",
      "review": "Projektleitung",

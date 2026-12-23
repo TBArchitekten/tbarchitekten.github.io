@@ -1,6 +1,4 @@
-# Aufgabenbibliothek LPH 1 und 2 (Muster-Planner) · Hinweise
-
-Stand: 22.12.2026 · v0.1, Entwurf zur gemeinsamen Prüfung.
+# Aufgabenbibliothek LPH 1 und 2
 
 ## Wozu
 
@@ -25,18 +23,5 @@ Stand: 22.12.2026 · v0.1, Entwurf zur gemeinsamen Prüfung.
 
 ## Grenzen
 
-- Ein Entwurf: noch nicht mit einem echten Projekt durchlaufen.
 - Bestand ist nicht ausgearbeitet; eine Bestandsaufnahme ist eine Besondere Leistung.
 - Prüfpunkte sind Arbeitshilfen des Büros, keine Rechtsberatung.
-
-## Technik
-
-Erzeugt aus `scripts/lph2/bibliothek.mjs` nach `app/data/muster-planner-lph2-v0.1.json`, nie von Hand:
-
-```
-node scripts/lph2/muster.mjs
-node scripts/lph2/bibliothek.mjs
-node scripts/lph2/anleitung.mjs
-```
-
-Der dritte Befehl baut die Anleitung `planner-lph2-hilfe.html` und `shared/codes-lph2.js`. Der gemeinsame Kern (Prüfen, Bauen) steht in `scripts/bibliothek-kern.mjs`; die Bibliothek LPH 5 nutzt ihn auch.

@@ -54,6 +54,9 @@ async function oeffnen(){
   return {page,errors};
 }
 
+// Nur die Aufrufe des Dialogs: Dauert die Prüfung länger als eine Minute, fragt inzwischen auch der Leser der Dateien an.
+const vorabzugRpc=page=>page.evaluate(()=>window.__rpc.filter(([n])=>n.startsWith('office_muster_')));
+
 test('Vorabzug: vorher und nachher, Merkmale, Listenpreis, neue Firma, Begründung und Quellen; Bestätigen übernimmt über die Datenbank',async()=>{
   const {page,errors}=await oeffnen();
   try{
@@ -87,9 +90,9 @@ test('Vorabzug: vorher und nachher, Merkmale, Listenpreis, neue Firma, Begründu
     assert.match(text,/Neue Einträge kommen als Entwurf in die Bibliothek\. Was sich inzwischen im Office geändert hat, bleibt, wie es ist\./);
     if(SCREENSHOTS)await dialog.screenshot({path:SCREENSHOTS+'/vorabzug.png'});
     await page.locator('#proposalConfirm').click();
-    await page.waitForFunction(()=>window.__rpc.length>0);
+    await page.waitForFunction(()=>window.__rpc.filter(([n])=>n.startsWith('office_muster_')).length>0);
     await page.waitForTimeout(200);
-    assert.deepEqual(await page.evaluate(()=>window.__rpc),[['office_muster_vorschlaege_uebernehmen',{p_ids:IDS}]]);
+    assert.deepEqual(await vorabzugRpc(page),[['office_muster_vorschlaege_uebernehmen',{p_ids:IDS}]]);
     const chat=await page.locator('#messages').innerText();
     assert.match(chat,/2 Änderungen sind jetzt in der Bibliothek; neue Einträge als Entwurf\. Ein Eintrag hatte sich inzwischen im Office geändert; dort bleibt es, wie es ist\./);
     assert.match(chat,/Vorabzug übernommen · von Dot\. Neue Einträge stehen als Entwurf in der Bibliothek\./);
@@ -113,21 +116,21 @@ test('«Anpassen»: abgewählte Vorschläge werden abgelehnt; «Abbrechen» lehn
     assert.match(await dialog.innerText(),/von Dot · 2 Änderungen/);
     assert.match(await dialog.innerText(),/Ein Vorschlag wird abgelehnt\./);
     await page.locator('#proposalConfirm').click();
-    await page.waitForFunction(()=>window.__rpc.length>1);
-    assert.deepEqual(await page.evaluate(()=>window.__rpc),[
+    await page.waitForFunction(()=>window.__rpc.filter(([n])=>n.startsWith('office_muster_')).length>1);
+    assert.deepEqual(await vorabzugRpc(page),[
       ['office_muster_vorschlaege_uebernehmen',{p_ids:[IDS[0],IDS[2]]}],['office_muster_vorschlaege_ablehnen',{p_ids:[IDS[1]]}]]);
     // Ein zweiter Vorabzug: «Abbrechen» lehnt alle auf dem Server ab und ändert nichts.
     await page.evaluate(n=>{window.__rpc=[];window.ISABELLA_APP.setOfficeMessages([{...n,id:'m-vorabzug-2'}])},NACHRICHT);
     await page.locator('[data-review-message="m-vorabzug-2"]').click();
     await page.locator('#proposalCancel').click();
-    await page.waitForFunction(()=>window.__rpc.length>0);
-    assert.deepEqual(await page.evaluate(()=>window.__rpc),[['office_muster_vorschlaege_ablehnen',{p_ids:IDS}]]);
+    await page.waitForFunction(()=>window.__rpc.filter(([n])=>n.startsWith('office_muster_')).length>0);
+    assert.deepEqual(await vorabzugRpc(page),[['office_muster_vorschlaege_ablehnen',{p_ids:IDS}]]);
     // Ohne Recht (der Vorabzug gehört jemand anderem): nichts gilt als erledigt.
     await page.evaluate(n=>{window.__rpc=[];window.MINDS_SUPABASE.rpc=async(name,args)=>{window.__rpc.push([name,args]);return {data:null,error:{message:'kein_zugriff'}}};
       window.ISABELLA_APP.setOfficeMessages([{...n,id:'m-vorabzug-3'}])},NACHRICHT);
     await page.locator('[data-review-message="m-vorabzug-3"]').click();
     await page.locator('#proposalConfirm').click();
-    await page.waitForFunction(()=>window.__rpc.length>0);
+    await page.waitForFunction(()=>window.__rpc.filter(([n])=>n.startsWith('office_muster_')).length>0);
     await page.waitForTimeout(200);
     assert.match(await page.locator('#messages').innerText(),/gilt nicht als erledigt: Über diesen Vorabzug entscheidet die Person, der er gehört\./);
     assert.deepEqual(errors,[]);

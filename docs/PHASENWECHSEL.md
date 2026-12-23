@@ -1,6 +1,6 @@
 # Phasenwechsel
 
-Stand: 20.12.2026. Im Projekt: Panorama › Abläufe › «Phasenwechsel» (läuft im Reiter «Listen»).
+Im Projekt: Panorama › Abläufe › «Phasenwechsel» (läuft im Reiter «Listen»).
 
 ## Wozu
 

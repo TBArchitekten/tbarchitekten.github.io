@@ -1,10 +1,10 @@
 # Herstellerkatalog
 
-Stand: 20.12.2026. Werkzeuge › Herstellerkatalog und im Projekt der Reiter «Hersteller» in Work.
+Werkzeuge › Herstellerkatalog und im Projekt der Reiter «Hersteller» in Work.
 
 ## Wozu
 
-Bisher fragte man sich im Büro gegenseitig nach Kontakten. Der Katalog sammelt je Firma Produkt, Typ und Kontakt und die Projekte, in denen jemand aus dem Büro schon mit ihr zu tun hatte. So spricht man zuerst mit der Kollegin oder dem Kollegen, der die Firma kennt.
+Der Katalog sammelt je Firma, was sie anbietet, den Kontakt und die Projekte, in denen das Büro mit ihr zu tun hatte. So findet man vor der ersten Anfrage die Kollegin oder den Kollegen, der die Firma schon kennt.
 
 ## Ansichten
 

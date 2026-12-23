@@ -60,8 +60,3 @@ Zuerst eingeschaltet, ab LPH 3, nur für die Fachplanung:
 - Jede Datei öffnet über einen Link, der nach zehn Minuten verfällt. Wann jemand mit einem Zugang etwas geöffnet hat, sieht die Projektleitung.
 - Bauherrschaft und Fachplanung sehen einander nicht: Die Entscheidungen, Fragen und Kosten der einen sieht die andere nie.
 - Pages zeigt, es entscheidet nicht. Entschieden, geklärt und festgelegt wird im Office.
-- Noch nicht: der Bauablauf und ein Modell zum Drehen (IFC).
-
-## Technik
-
-Aufbau, Regeln und Verlauf stehen in `docs/PAGES-TECHNIK.md`. Seite `pages/`, Zugang von außen `supabase/functions/pages-tuer/`, Konten `hub/supabase/functions/hub-office/`, Tabellen `office_pages_*`; Tests `tests/office-pages.test.mjs`, `tests/browser/office-pages.chromium.mjs`.

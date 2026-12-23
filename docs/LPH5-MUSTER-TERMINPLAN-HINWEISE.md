@@ -2,7 +2,7 @@
 
 Was beim Anpassen des Musters an ein Projekt zu bedenken ist, Vorgang für Vorgang.
 
-**Ein Terminplan enthält keine Notizen:** Er zeigt Vorgänge, Termine, Verantwortliche und Abhängigkeiten. Begründungen und Annahmen stehen hier.
+**Ein Terminplan enthält keine Notizen:** Er zeigt Vorgänge, Termine, Verantwortliche und Abhängigkeiten. Hinweise und Annahmen stehen hier.
 
 ## Allgemein
 
@@ -39,7 +39,3 @@ Was beim Anpassen des Musters an ein Projekt zu bedenken ist, Vorgang für Vorga
 | 07.05 | `m70` | M09 · Optionaler Folgeplanlauf dokumentiert | Dieser Musterevent ist keine pauschale LPH-5-Schlussfreigabe. |
 
 Termine, Dauern und Abhängigkeiten sind Orientierungswerte für ein Beispielprojekt, keine Vertragsfristen.
-
-## Technik
-
-Vorlage v0.4 in `supabase/seed/terminplan-templates.json`; die Spalte ID nennt den Vorgang dort. Bis v0.2 standen die Hinweise als Notizen in der Vorlage. v0.4 (20.12.2026) brachte M06A «Prüfstand an den Auftraggeber übergeben» (`m55`, 06.01) nach M05 und M06; die übrigen Vorgänge der PSP 06 rücken um eine Nummer, die Termine bleiben. Projekte behalten den Plan, mit dem sie angelegt wurden.

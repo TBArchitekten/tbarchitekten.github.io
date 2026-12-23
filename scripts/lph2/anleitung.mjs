@@ -48,7 +48,8 @@ export function seite({vorlage,stil}){
 <title>Planner LPH 1 und 2 · Anleitung | TBA Office</title>
 <meta name="description" content="TBA Office Planner LPH 1 und 2: Grundlagenermittlung und Vorplanung als ein Paket, alle Karten und Prüfpunkte, der Muster-Terminplan und das zugesagte Datum der Schlusspräsentation.">
 <link rel="stylesheet" href="./shared/minds-design-tokens.css?v=5">
-<link rel="stylesheet" href="./anleitung.css?v=office10">
+<link rel="stylesheet" href="./anleitung.css?v=office11">
+<link rel="stylesheet" href="./shared/geraeterand.css?v=1"><script>if(window.self===window.top)document.documentElement.classList.add('ganz')</script>
 <style>${stil}</style>
 </head>
 <body>
@@ -62,9 +63,9 @@ export function seite({vorlage,stil}){
     ${wochenMenue}
     <a href="#aufbau"><span class="kicker">Teil I · Aufbau</span><strong>Das Paket LPH 1 und 2</strong><small>Ablauf, zugesagtes Datum, Meilensteine, Grundleistungen, Codes.</small></a>
     <a href="#karten"><span class="kicker">Teil II · Karten</span><strong>Alle ${karten.length} Karten</strong><small>Abgabe für Abgabe, mit ${punkte} Prüfpunkten.</small></a>
-    <a href="#nachschlagen"><span class="kicker">Teil III · Nachschlagen</span><strong>Codes und Quellen</strong><small>Alle Codes, Parameter, Fundstellen.</small></a>
+    <a href="#nachschlagen"><span class="kicker">Teil III · Nachschlagen</span><strong>Codes</strong><small>Alle Codes, Parameter und der rechtliche Rahmen.</small></a>
   </nav>
-  <div class="hinweis warm"><strong>Entwurf v${VERSION.replace('-draft','')}.</strong> Die Aufgabenbibliothek LPH 1 und 2 ist ein Entwurf zur gemeinsamen Prüfung. Termine des Musters sind Beispielwerte. Was im Projekt geschuldet ist, sagt der Vertrag. Prüfpunkte sind Arbeitshilfen des Büros, keine Rechtsberatung.</div>
+  <div class="hinweis"><strong>Ein Muster, kein Vertrag.</strong> Die Termine sind Beispielwerte, keine Vertragsfristen. Was im Projekt geschuldet ist, sagt der Vertrag. Prüfpunkte sind Arbeitshilfen des Büros, keine Rechtsberatung.</div>
 </div>
 ${wochenAbschnitt(bib,'LPH 1 und 2')}
 <section class="kap" id="aufbau">
@@ -89,22 +90,21 @@ ${wochenAbschnitt(bib,'LPH 1 und 2')}
 ${bib.buckets.map(bucket).join('\n')}
 <section class="kap" id="nachschlagen">
   <p class="kicker">Teil III · Nachschlagen</p>
-  <h2>Codes, Parameter und Quellen</h2>
+  <h2>Codes, Parameter und rechtlicher Rahmen</h2>
   <h3 id="alle-codes">Alle Codes</h3>
   <p>Ein Code nennt das Ergebnis und seinen Stand: <strong>L2.GRU.1</strong> sind die Grundrisse im Stand Vorentwurf. L1 steht für die Grundlagenermittlung, L2 für die Vorplanung. Prüfpunkte tragen zwei weitere Ziffern (L2.GRU.1-03).</p>
   ${'<div class="a-tab-wrap"><table class="a-tab pl-codes"><thead><tr><th>Code</th><th>Bedeutung</th><th>Stände</th></tr></thead><tbody>'+objekte.join('')+'</tbody></table></div>'}
   <h3 id="parameter">Parameter</h3>
   ${tab(['Parameter','Werte','Wirkung'],PARAMETER.map(p=>'<tr><td><strong>'+p[0]+'</strong><br>'+esc(p[1])+'</td><td>'+esc(p[2])+'</td><td>'+esc(p[3])+'</td></tr>'))}
-  <h3 id="quellen">Quellen</h3>
+  <h3 id="quellen">Rechtlicher Rahmen</h3>
   <ul>
-    <li>Honorarordnung für Architekten und Ingenieure (HOAI), § 34 und Anlage 10; Baugesetzbuch §§ 30, 34, 35; Baunutzungsverordnung; Landesbauordnungen. Nur mit ihrem Namen genannt, ihr Wortlaut gilt.</li>
-    <li>DIN 276 (Kosten im Bauwesen), DIN 277 (Grundflächen und Rauminhalte), DIN 18205 (Bedarfsplanung), Wohnflächenverordnung: nur mit ihrem Namen genannt.</li>
-    <li>Leistungsumfang der LPH 1 und 2 in den Verträgen des Büros.</li>
-    <li>Im Office: <a href="./terminplan-hilfe.html">Anleitung zum Terminplan</a> · <a href="./planner-lph3-hilfe.html">Anleitung zum Planner LPH 3</a></li>
+    <li>HOAI § 34 und <a href="https://www.gesetze-im-internet.de/hoai_2013/anlage_10.html">Anlage 10</a>; Baugesetzbuch §§ 30, 34, 35; Baunutzungsverordnung; Landesbauordnungen</li>
+    <li>DIN 276 (Kosten im Bauwesen), DIN 277 (Grundflächen und Rauminhalte), DIN 18205 (Bedarfsplanung), Wohnflächenverordnung</li>
+    <li>Leistungsumfang: der Vertrag des Projekts</li>
   </ul>
   <p class="meta">Keine Rechtsberatung. Gesetzestexte gelten in ihrer aktuellen Fassung; im Zweifel den Wortlaut nachlesen.</p>
 </section>
-<footer class="a-fuss">TBA Office · Internes Arbeitsmittel · Aufgabenbibliothek LPH 1 und 2 v${VERSION.replace('-draft','')} (Entwurf) · Muster-Terminplan LPH 1 und 2 v${TERMINPLAN} · Stand ${STAND.split('-').reverse().join('.')}</footer>
+<footer class="a-fuss">TBA Office · Internes Arbeitsmittel · Siehe auch die <a href="./terminplan-hilfe.html">Anleitung zum Terminplan</a> und die <a href="./planner-lph3-hilfe.html">Anleitung zum Planner LPH 3</a>.</footer>
 </main>
 ${druckAuf}</body>
 </html>

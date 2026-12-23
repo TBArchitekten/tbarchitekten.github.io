@@ -1,0 +1,17 @@
+# Aufgabenbibliothek LPH 3: Technik
+
+Für die, die das Office bauen. Die Anleitung für das Team ist `docs/LPH3-AUFGABENBIBLIOTHEK-v0.3.md`.
+
+**Planner und Terminplan.** Verknüpft wird über die Vorgangs-ID (`t030`): `executes` (eigener Vorgang), `waitsFor` (Vorgang Dritter), `anchor` (Fälligkeit); die PSP-Nummern im JSON sind aus der Vorlage abgeleitet. Eine Projekt-Aufgabe ist verknüpft, wenn `metadata.office_planner.terminplan = {instance_id, executes, waits_for, anchor}` gesetzt ist (Vorgangs-IDs des Projekt-Terminplans). Der Knopf **„Termine aus Terminplan“** im Planner (nur sichtbar, wenn es verknüpfte Aufgaben gibt) rechnet Start = frühester Start, Fällig = spätestes Ende der ausgeführten Vorgänge (ohne eigenen Vorgang: Ankerdatum), zeigt alle Änderungen und speichert erst nach „Übernehmen“. Erledigte Aufgaben bleiben unverändert. Logik: `app/planner-terminplan-sync.js` (rein, getestet).
+
+**Dateien**
+
+- `app/data/muster-planner-lph3-v0.3.json` – vom Planner gelesen (`app/work.js`, nur Ansicht). Enthält zusätzlich `coding`, `steps`, `blocks`, `results`, `parameters`, `retired`, `validation` und je Aufgabe `produces`, `requires`, `schedule`, `origin`.
+- `scripts/lph3-bibliothek/lib.py` – Inhalt (Ergebnisregister, Abgaben, Aufgaben, Prüfpunkte, Konkordanz).
+- `scripts/lph3-bibliothek/build.py` – prüft und erzeugt: `python3 scripts/lph3-bibliothek/build.py [/tmp/ordner]` (braucht `openpyxl`); schreibt das JSON und eine Excel-Prüfmatrix. Bricht bei jedem FEHLER ab.
+
+**Nie das JSON von Hand ändern:** Änderungen in `lib.py`, dann `build.py`, dann `node --test tests/*.test.cjs tests/*.test.mjs`.
+
+**Maschinelle Prüfungen** (build.py, teilweise auch in den Node-Tests): Codes eindeutig und formgerecht · jeder Ergebnisstand genau einmal erzeugt · alle Voraussetzungen aufgelöst · zyklenfrei · **zeitlich konsistent mit den Musterterminen** (kein Ergebnis wird gebraucht, bevor es laut Terminplan fertig ist) · Wartezeiten enden rechtzeitig · alle 61 Vorgänge zugeordnet · Vorgänge Dritter nie als Büroarbeit · gleiche Anatomie in allen Abgaben · HOAI Anlage 10 LPH 3 a)–g) abgedeckt · ≤ 10 Prüfpunkte · Konkordanz zu den 137 Karten der drei Vorversionen vollständig.
+
+**Verlauf:** Stand 01.12.2026 (v0.3.6: Durchsicht aller Karten und Freigaben vom 30.11.2026 – Fachplanerbedarf, Liefermatrix und Aufbauvorgaben als Vorschlag bzw. Annahme, `L3.BTK.1-06` gestrichen und nicht neu vergeben, keine Fachleistungen und keine Doppelungen, KG 400 von den Fachplanern, Mengen über die Klassifizierung; Muster-Terminplan v1.7 mit neuem Namen für M01; jede Karte erklärt in `planner-lph3-hilfe.html`. v0.3.5: Themenpakete von einer Person vollständig bearbeitet, `L3.MAT.1` und `L3.MUS.1` entfallen, neu `L3.WEI.1`; v0.3.4: Bauteilkatalog durch die Bauphysik, bezogen auf Vorlage v1.6 – ohne Notizen, Hinweise in `docs/LPH3-MUSTER-TERMINPLAN-HINWEISE.md`; v0.3.3: Themenpaket Bodenbeläge) · ersetzt als Muster-Planner die Fassung v0.2.1 (`app/data/muster-planner-lph3-v0.2.json` bleibt als Referenz der Konkordanz im Repo). Bis v0.3.5 gab die Bibliothek Codes auch an andere Punkte weiter; der Musterabgleich erkennt das an den gemeinsamen Wörtern und schlägt dort nichts vor. Gestrichene Punkte stehen unter `entfallen` in `scripts/lph3-bibliothek/build.py`. Die Vorgänge der Bemusterung: `t058` (04.03), `t059` (04.04), `t030` (04.05), M06 `t031` (04.06); des Bauteilkatalogs: `t060` (02.07), `t061` (05.05). `L3.MAT.1` und `L3.MUS.1` sind seit v0.3.5 entfallen: Dieselbe Matrix stand zweimal da, als Zeilen und als Spalten.

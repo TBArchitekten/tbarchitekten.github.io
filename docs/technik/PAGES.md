@@ -1,6 +1,8 @@
-# Pages (früher Projekt-Hub): Entwicklung
+# Pages: Technik
 
-Für die, die das Office bauen: wie Pages entstand, welche Regeln gelten und wo sie im Code stehen. Die Anleitung für das Team ist `docs/PAGES.md`.
+Für die, die das Office bauen. Die Anleitung für das Team ist `docs/PAGES.md`.
+
+Seite `pages/`, Zugang von außen `supabase/functions/pages-tuer/`, Konten `hub/supabase/functions/hub-office/`, Tabellen `office_pages_*`; Tests `tests/office-pages.test.mjs`, `tests/browser/office-pages.chromium.mjs`.
 
 ## Seit 17.12.2026: Pages im Office («eine Tür»)
 

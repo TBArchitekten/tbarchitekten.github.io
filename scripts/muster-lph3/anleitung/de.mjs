@@ -16,7 +16,7 @@ export default {
     marke:'TBA Office · Anleitung',zurueck:'‹ Zum Muster-Planner',muster:'Muster',beispiel:'Beispiel:',
     ergebnis:'Ergebnis',wer:'Wer',pruefung:'Prüfung',beteiligte:'Beteiligte',anwendbar:'Anwendbar',wann:'Wann',braucht:'Braucht',
     fertig:'Fertig, wenn',grundlage:'Grundlage',abgabe:'Abgabe',bedingt:'bedingt',an:'an',abgaben:'Abgaben',
-    baustein:'Baustein',gestrichen:'Gestrichen – die Nummer bleibt frei',wieJedesPaket:'Wie in jedem Themenpaket – erklärt im Abschnitt',
+    baustein:'Baustein',gestrichen:'Nicht vergeben',wieJedesPaket:'Wie in jedem Themenpaket – erklärt im Abschnitt',
     fuehrtAus:'Führt aus',faelligMit:'Fällig mit',wartetAuf:'Wartet auf',
     schritte:{Erarbeiten:'Erarbeiten',Prüfen:'Prüfen',Ausgeben:'Ausgeben',Abschließen:'Abschließen'},
     rollen:{'Ausgabe':'Ausgabe','Abschluss':'Abschluss','Interne Prüfung':'Interne Prüfung','Weiterer Meilenstein':'Weiterer Meilenstein','Weiterer Vorgang':'Weiterer Vorgang'},
@@ -34,9 +34,9 @@ export default {
     {{WOCHEN_MENUE}}
     <a href="#aufbau"><span class="kicker">Teil I · Aufbau</span><strong>So arbeitet der Planner</strong><small>Abgaben, Karten, Prüfpunkte, Codes, Bausteine, Parameter und Meilensteine.</small></a>
     <a href="#karten"><span class="kicker">Teil II · Karten</span><strong>Alle {{KARTEN}} Karten erklärt</strong><small>Abgabe für Abgabe, jeder der {{PRUEFPUNKTE}} Prüfpunkte mit Erklärung.</small></a>
-    <a href="#nachschlagen"><span class="kicker">Teil III · Nachschlagen</span><strong>Begriffe und Quellen</strong><small>Kurzes Glossar, Änderungen dieser Fassung, Fundstellen.</small></a>
+    <a href="#nachschlagen"><span class="kicker">Teil III · Nachschlagen</span><strong>Begriffe</strong><small>Kurzes Glossar und der rechtliche Rahmen.</small></a>
   </nav>
-  <div class="hinweis warm"><strong>Entwurf v{{VERSION}}.</strong> Die Aufgabenbibliothek ist ein Entwurf zur gemeinsamen Prüfung und noch nicht freigegeben. Termine des Musters sind Beispielwerte, keine Vertragsfristen. Was im Projekt geschuldet ist, sagt der Vertrag.</div>
+  <div class="hinweis"><strong>Ein Muster, kein Vertrag.</strong> Die Termine sind Beispielwerte, keine Vertragsfristen. Was im Projekt geschuldet ist, sagt der Vertrag. Prüfpunkte sind Arbeitshilfen des Büros, keine Rechtsberatung.</div>
 </div>`,
   teil1:`<section class="kap" id="aufbau">
   <p class="kicker">Teil I · Aufbau</p>
@@ -71,18 +71,18 @@ export default {
     <tr><td>Wer</td><td>Verantwortlich, wer prüft oder freigibt, und wer beteiligt ist.</td></tr>
     <tr><td>Anwendbar</td><td>Regelfall oder bedingt – und unter welcher Bedingung.</td></tr>
     <tr><td>Fertig, wenn</td><td>Woran man erkennt, dass die Karte erledigt ist. Wichtig dort, wo eine Karte mit dem Versand endet und die Prüfzeit danach nicht mehr dazugehört.</td></tr>
-    <tr><td>Grundlage</td><td>Woher die Aufgabe kommt. <strong>H</strong> HOAI, <strong>R</strong> Recht (z. B. BayBO, BauGB, BGB), <strong>V</strong> Vertrag – nur geschuldet, wenn vereinbart, <strong>E</strong> Empfehlung oder Norm (Architektenkammer, DIN), <strong>I</strong> interner Bürostandard.</td></tr>
+    <tr><td>Grundlage</td><td>Worauf die Aufgabe beruht: HOAI, Recht (z. B. BayBO, BauGB, BGB), Norm oder Vertrag. Was dort unter «Vertrag» steht, ist nur geschuldet, wenn es vereinbart ist.</td></tr>
   </tbody></table></div>
   <h3 id="codes">Codes lesen</h3>
   <p>Ein Code hat die Form <code>L3.&lt;Objekt&gt;.&lt;Zustand&gt;</code>. <code>L3</code> ist die Leistungsphase. Das Objekt ist ein Arbeitsergebnis mit drei Buchstaben (GRU Grundrisse, BTK Bauteilkatalog, QUA Qualitätsliste …; alle in der Tabelle <a href="#alle-codes">Alle Codes</a>) oder eine Abgabe (A1 bis A7). Der Zustand ist der Stand des Ergebnisses – <strong>1</strong> Arbeitsstand 01, <strong>2</strong> Stand 02, <strong>3</strong> Endstand – oder der Schritt der Abgabe: <strong>PRF</strong> prüfen, <strong>AUS</strong> ausgeben, <strong>ABS</strong> abschließen.</p>
   <div class="beispiele"><div class="beispiel"><strong>L3.GRU.2</strong>Die Karte «Grundrisse auf Stand 02 fortschreiben» – und zugleich ihr Ergebnis, die Grundrisse Stand 02.</div><div class="beispiel"><strong>L3.A4.AUS</strong>Die Ausgabe-Karte der Abgabe A4. Ihr dritter Prüfpunkt heißt <code>L3.A4.AUS-03</code>.</div></div>
-  <p>Codes sind stabil: Sie hängen nicht an Reihenfolge, Bucket oder PSP-Nummer und werden <strong>nie neu vergeben</strong>. Wird ein Prüfpunkt gestrichen, bleibt seine Nummer frei – so wie <code>L3.BTK.1-06</code> seit v0.3.6. Wer in einem Protokoll oder einer Liste auf einen Prüfpunkt verweist, meint damit auch später noch dasselbe.</p>
+  <p>Codes sind stabil: Sie hängen nicht an Reihenfolge, Bucket oder PSP-Nummer und werden <strong>nie neu vergeben</strong>. Wird ein Prüfpunkt gestrichen, bleibt seine Nummer frei. Wer in einem Protokoll oder einer Liste auf einen Prüfpunkt verweist, meint damit auch später noch dasselbe.</p>
   <h3 id="alle-codes">Alle Codes auf einen Blick</h3>
-  <p>Jede Zeile ist ein Objekt: ein Arbeitsergebnis mit seinen Ständen oder eine Abgabe mit ihren Schritten. Daneben steht die Karte, die den Stand erzeugt; ein Klick führt zu ihrer Erklärung in Teil II. Die Codes in den Karten eines Projekts und in den Listen verlinken hierher: Diese Tabelle ist die eine Stelle, an der alle Codes erklärt sind. Sie wird aus der Aufgabenbibliothek gebaut und ist darum immer auf ihrem Stand.</p>
+  <p>Jede Zeile ist ein Objekt: ein Arbeitsergebnis mit seinen Ständen oder eine Abgabe mit ihren Schritten. Daneben steht die Karte, die den Stand erzeugt; ein Klick führt zu ihrer Erklärung in Teil II. Die Codes in den Karten eines Projekts und in den Listen verlinken hierher: Diese Tabelle ist die eine Stelle, an der alle Codes erklärt sind.</p>
   {{CODES}}
-  <p>Die übrigen Kürzel stehen je an einer Stelle: die Meilensteine <code>M00</code> bis <code>M11</code> unter <a href="#meilensteine">Meilensteine</a>, die Projektparameter <code>P-…</code> unter <a href="#parameter">Projektparameter</a>, die Bausteine PLAN, AUS, F, ABS und THEMA unter <a href="#bausteine">Bausteine</a> und die Grundlage einer Karte (H, R, V, E) unter <a href="#felder">Was auf einer Karte steht</a>.</p>
+  <p>Die übrigen Kürzel stehen je an einer Stelle: die Meilensteine <code>M00</code> bis <code>M11</code> unter <a href="#meilensteine">Meilensteine</a>, die Projektparameter <code>P-…</code> unter <a href="#parameter">Projektparameter</a> und die Bausteine PLAN, AUS, F, ABS und THEMA unter <a href="#bausteine">Bausteine</a>.</p>
   <h3 id="kuerzel-listen">Kürzel und Nummern in den Listen</h3>
-  <p>Jede Liste des Projekts (Projektstart → Listen) trägt den Code der Karte, die sie führt: die Klärungsliste <code>L3.KLA</code>, die Entscheidungsliste <code>L3.ENV · L3.A3</code>, die Planliste <code>L3.PLI.1</code>. In den Zeilen stehen dazu die Nummer eines Punkts (<strong>Nr 3</strong>), die Nummer einer Entscheidung (<strong>E-03</strong>), der Code einer Frage aus Disziplin und laufender Nummer (<strong>TWP-02</strong>), die Runde der Klärungsliste (<strong>01</strong>, <strong>02</strong>, <strong>03</strong>) und der Index eines Plans je Ausgabe. Die Kürzel kommen aus den Listen selbst:</p>
+  <p>Jede Liste des Projekts (Reiter «Listen») trägt den Code der Karte, die sie führt: die Klärungsliste <code>L3.KLA</code>, die Entscheidungsliste <code>L3.ENV · L3.A3</code>, die Planliste <code>L3.PLI.1</code>. In den Zeilen stehen dazu die Nummer eines Punkts (<strong>Nr 3</strong>), die Nummer einer Entscheidung (<strong>E-03</strong>), der Code einer Frage aus Disziplin und laufender Nummer (<strong>TWP-02</strong>), die Runde der Klärungsliste (<strong>01</strong>, <strong>02</strong>, <strong>03</strong>) und der Index eines Plans je Ausgabe. Die Kürzel kommen aus den Listen selbst:</p>
   {{KUERZEL_LISTEN}}
   <h3 id="staende">Arbeitsstand 01, Stand 02, Endstand</h3>
   <p>Die Pläne entstehen in drei Ständen. <strong>Arbeitsstand 01</strong> ist unser erster vollständiger Entwurf, noch ohne die Beiträge der Fachplaner (Abgabe A2). <strong>Stand 02</strong> ist der integrierte Stand: Rückmeldung des Auftraggebers, seine Entscheidungen und die Beiträge der Fachplaner sind eingearbeitet (Abgabe A4). Der <strong>Endstand</strong> ist der abgestimmte Stand am Ende der Phase (Abgabe A7). Jede Karte zeigt bei «Braucht», welche Ergebnisse anderer Karten sie voraussetzt; so sieht man, was zuerst fertig sein muss.</p>
@@ -104,10 +104,10 @@ export default {
   <h3 id="termine">Termine aus dem Terminplan</h3>
   <p>Jede Karte ist über die Vorgänge des Terminplans verknüpft, nicht über PSP-Nummer oder Titel. Es gibt drei Arten: <strong>führt aus</strong> – die Karte ist die Arbeit für diesen Vorgang, sie beginnt mit dem frühesten und ist mit dem spätesten fällig; <strong>fällig mit</strong> – die Karte hat keinen eigenen Vorgang, muss aber zu einem Meilenstein fertig sein; <strong>wartet auf</strong> – ein Vorgang Dritter, etwa die Prüffrist des Auftraggebers, muss vorher enden. In einem Projekt übernimmt «Termine aus Terminplan» im Planner die Daten aus dem Projektterminplan.</p>
   <h3 id="meilensteine">Die Meilensteine M00 bis M11</h3>
-  <p>Die Daten sind die des Muster-Terminplans v{{TERMINPLAN}} (ein Beispielprojekt ab 04.01.2027).</p>
+  <p>Die Daten sind die des Muster-Terminplans, eines Beispielprojekts ab 04.01.2027.</p>
   {{MEILENSTEINE}}
   <h3 id="erledigt">Wann ist eine Karte erledigt?</h3>
-  <p>Wenn das Ergebnis vorliegt und «Fertig, wenn» erfüllt ist. Die Prüfpunkte helfen dabei: Jeder abgehakte Punkt ist eine erledigte Kontrolle. Passt ein Prüfpunkt im Projekt nicht, wird er angepasst oder gestrichen – mit einem kurzen Satz in den Notizen der Karte, warum. Beim Phasenabschluss (L3.PAB.1) fließen solche Änderungen als Vorschlag zurück in die Bibliothek; die Vorlage selbst ändert nur die Bibliothekspflege.</p>
+  <p>Wenn das Ergebnis vorliegt und «Fertig, wenn» erfüllt ist. Die Prüfpunkte helfen dabei: Jeder abgehakte Punkt ist eine erledigte Kontrolle. Passt ein Prüfpunkt im Projekt nicht, wird er angepasst oder gestrichen – mit einem kurzen Satz in den Notizen der Karte, warum. Beim Phasenabschluss (L3.PAB.1) fließen solche Änderungen als Vorschlag zurück in die Bibliothek; die Vorlage selbst ändert nur, wer die Bibliothek pflegt.</p>
 </section>`,
   teil2:`<p>Jede Karte zeigt oben, was auch im Planner steht: Code, Schritt, Ergebnis, Verantwortliche, Termine und Voraussetzungen. Darunter folgt jeder Prüfpunkt im Wortlaut der Bibliothek, mit einer Erklärung und, wo es hilft, einem Beispiel. Die Beispiele sind erfunden und zeigen den Gedanken, keine Projektdaten.</p>`,
   bausteine:{
@@ -130,13 +130,13 @@ export default {
     'P-KOT':'Bestimmt, wie fein Mengen und Kostenberechnung sind (2. oder 3. Ebene der DIN 276).',
     'P-THE':'Je aktivem Thema eine Themenkarte. Felder ohne eigenes Thema kommen in L3.WEI.1, die im Projekt umbenannt wird.',
     'P-MUS':'Bei «nein» entfallen in den Themenpaketen die Prüfpunkte zu Mustern; entschieden wird mit Datenblättern und Bildern.',
-    'P-BES':'Bauen im Bestand braucht zusätzliche Grundlagen (Bestandsaufnahme, Schadstoffe, Tragfähigkeit) – im Muster noch nicht ausgearbeitet.',
+    'P-BES':'Bauen im Bestand braucht zusätzliche Grundlagen (Bestandsaufnahme, Schadstoffe, Tragfähigkeit). Sie sind im Muster nicht enthalten und werden im Projekt ergänzt.',
     'P-GRO':'Bei kleinen Projekten werden Planarten gebündelt und die Koordinationsrunden 01 und 02 zusammengelegt.'
   },
   meilensteine:{
     M00:'Startet die Phase mit dem Auftraggeber.',
     M00A:'Sache des Auftraggebers; Voraussetzung für das Kick-off.',
-    M01:'Seit v1.7 auch an die angefragten Fachplaner: Im Muster liegt M01 vor M00A.',
+    M01:'Auch an die angefragten Fachplaner: Im Muster liegt M01 vor M00A.',
     M02:'Aus Vorschlägen werden Vereinbarungen.',
     M03:'Danach Koordinationsrunde 01.',
     M04:'Entscheidungsvorlage beim Auftraggeber.',
@@ -180,7 +180,7 @@ export default {
   karten:{...a1a2,...a3a4,...a5,...a6a7},
   teil3:`<section class="kap" id="nachschlagen">
   <p class="kicker">Teil III · Nachschlagen</p>
-  <h2>Begriffe, Änderungen und Quellen</h2>
+  <h2>Begriffe und rechtlicher Rahmen</h2>
   <h3 id="begriffe">Begriffe</h3>
   <div class="a-tab-wrap"><table class="a-tab a-begriffe"><tbody>
     <tr><td>Aufbauvorgaben</td><td>Unsere Entwurfsannahmen zu den Regelbauteilen (Konstruktion, Schichten, Materialien, angenommene Dicken) als Grundlage für den Bauteilkatalog der Bauphysik (L3.BTK.1).</td></tr>
@@ -199,28 +199,14 @@ export default {
     <tr><td>Themenpaket</td><td>Ein Bemusterungsthema (z. B. Bäder), das eine Person vollständig bearbeitet: Pläne, Varianten, Muster, Entscheidungsvorlage.</td></tr>
     <tr><td>Wartezeit</td><td>Zeit, in der Dritte arbeiten oder prüfen (Fachplaner, Auftraggeber, Behörden). Sie steht im Terminplan, aber nicht als Karte im Planner.</td></tr>
   </tbody></table></div>
-  <h3 id="neu">Änderungen in v{{VERSION}}</h3>
+  <h3 id="quellen">Rechtlicher Rahmen</h3>
   <ul class="a-liste">
-    <li><strong>Fachplanerbedarf (L3.FPB.1):</strong> Wir fragen Umfang an, prüfen Angebote nebeneinander auf Lücken und Doppelungen und fordern die Beauftragung vor dem Kick-off an; aus der Gebäudeklasse folgt, wer die Nachweise erstellt und ob sie geprüft werden.</li>
-    <li><strong>Vorschlag vor dem Kick-off:</strong> Liefertermine (L3.SSM.1-05) und Austauschformate (L3.PLI.1-06) sind ein Vorschlag und werden im Kick-off verbindlich (L3.A1.ABS-03, -07).</li>
-    <li><strong>Aufbauvorgaben (L3.BTK.1):</strong> als Annahme, bemessen von der Bauphysik; Offenes als «offen – Bemusterung»; nur kritische Anschlüsse; keine Kostengruppen mehr (Prüfpunkt 06 gestrichen).</li>
-    <li><strong>Keine Fachleistung, keine Doppelung:</strong> Den Katalog der Bauphysik gleichen wir ab, statt ihre Nachweise nachzurechnen (L3.KLA.1-04); die Abstimmung zwischen Technik und Tragwerk halten wir nach (L3.KLA.1-06). Doppelte Prüfpunkte in BTK.2, QUA.1/A5.AUS und GEN.1/FPB.1 sind aufgelöst.</li>
-    <li><strong>Zeitfolge und Kosten:</strong> Der Bauteilkatalog der Bauphysik kommt erst mit M03 (L3.QUA.1-04). Positionen der KG 400 gehen an die Fachplaner (L3.QUA.1-05, L3.KOB.1-02). Mengen kommen aus dem Modell über die Klassifizierung (L3.MEN.1-02).</li>
-    <li><strong>Weitere Klarstellungen:</strong> GRZ/GFZ gehören zum Baurechts-Check; Fassade nur mit angenommenen Dicken und kritischen Anschlüssen; Stunden beim Phasenabschluss nur je Abgabe, nie je Person.</li>
-    <li><strong>Korrektur vom 20.12.2026 (L3.FPB.1-04):</strong> «Energienachweis» statt «GEG-Nachweis», unabhängig davon, wie das Gesetz heißt, nach dem er geführt wird.</li>
-    <li><strong>Muster-Terminplan v{{TERMINPLAN}}:</strong> M01 heißt «Vorläufige Planungsgrundlagen an die Fachplaner übermittelt (beauftragte und angefragte)».</li>
-  </ul>
-  <h3 id="quellen">Quellen</h3>
-  <ul class="a-liste">
-    <li><a href="https://www.gesetze-im-internet.de/hoai_2013/anlage_10.html">HOAI Anlage 10</a> – Objektplanung Gebäude und Innenräume, Grundleistungen und Besondere Leistungen der LPH 1 bis 3</li>
-    <li><a href="https://www.gesetze-im-internet.de/hoai_2013/anlage_14.html">HOAI Anlage 14</a> – Tragwerksplanung · <a href="https://www.gesetze-im-internet.de/hoai_2013/anlage_15.html">HOAI Anlage 15</a> – Technische Ausrüstung · <a href="https://www.gesetze-im-internet.de/hoai_2013/anlage_1.html">HOAI Anlage 1</a> – Bauphysik (1.2)</li>
-    <li><a href="https://www.gesetze-bayern.de/Content/Document/BayBO-2">BayBO Art. 2</a> – Gebäudeklassen · <a href="https://www.gesetze-bayern.de/Content/Document/BayBO-51">Art. 51</a> – Entwurfsverfasser · <a href="https://www.gesetze-bayern.de/Content/Document/BayBO-62a">Art. 62a</a> – Standsicherheitsnachweis · <a href="https://www.gesetze-bayern.de/Content/Document/BayBO-62b">Art. 62b</a> – Brandschutznachweis</li>
-    <li><a href="https://www.gesetze-im-internet.de/bbaug/__34.html">BauGB § 34</a> – Einfügen in die Umgebung · <a href="https://www.gesetze-im-internet.de/bgb/__650p.html">BGB § 650p</a> – Pflichten aus dem Architektenvertrag</li>
-    <li><a href="https://www.byak.de/data/Recht/Schnittstellenliste_Gebaeude_Innenraeume.pdf">Bayerische Architektenkammer: Leistungskatalog mit Definition der Schnittstellen</a> · <a href="https://www.byak.de/data/pdfs/Recht/Merkblaetter/M08_HOAI_Koordinations-und-Integrationspflicht_Januar_2021.pdf">Merkblatt M08: Koordinations- und Integrationspflicht</a></li>
-    <li>DIN 276 (Kosten im Bauwesen) und DIN 277 (Grundflächen und Rauminhalte) – Normtexte nicht wiedergegeben.</li>
-    <li>Im Office: <a href="./terminplan-hilfe.html">Anleitung zum Terminplan</a> · <a href="./kostenberechnung-hilfe.html">Anleitung zur Kostenberechnung</a> · <a href="./projektstart.html">Projektstart mit den Bürovorlagen LPH 3</a></li>
+    <li>HOAI: <a href="https://www.gesetze-im-internet.de/hoai_2013/anlage_10.html">Anlage 10</a> (Gebäude und Innenräume), <a href="https://www.gesetze-im-internet.de/hoai_2013/anlage_14.html">Anlage 14</a> (Tragwerksplanung), <a href="https://www.gesetze-im-internet.de/hoai_2013/anlage_15.html">Anlage 15</a> (Technische Ausrüstung), <a href="https://www.gesetze-im-internet.de/hoai_2013/anlage_1.html">Anlage 1</a> (Bauphysik)</li>
+    <li>BayBO: <a href="https://www.gesetze-bayern.de/Content/Document/BayBO-2">Art. 2</a> (Gebäudeklassen), <a href="https://www.gesetze-bayern.de/Content/Document/BayBO-51">Art. 51</a> (Entwurfsverfasser), <a href="https://www.gesetze-bayern.de/Content/Document/BayBO-62a">Art. 62a</a> (Standsicherheitsnachweis), <a href="https://www.gesetze-bayern.de/Content/Document/BayBO-62b">Art. 62b</a> (Brandschutznachweis)</li>
+    <li><a href="https://www.gesetze-im-internet.de/bbaug/__34.html">BauGB § 34</a> (Einfügen in die Umgebung), <a href="https://www.gesetze-im-internet.de/bgb/__650p.html">BGB § 650p</a> (Pflichten aus dem Architektenvertrag)</li>
+    <li>DIN 276 (Kosten im Bauwesen), DIN 277 (Grundflächen und Rauminhalte)</li>
   </ul>
   <p class="meta">Keine Rechtsberatung. Gesetzestexte gelten in ihrer aktuellen Fassung; im Zweifel den Wortlaut nachlesen.</p>
 </section>`,
-  fuss:'TBA Office · Internes Arbeitsmittel · Aufgabenbibliothek LPH 3 v{{VERSION}} (Entwurf) · Muster-Terminplan LPH 3 v{{TERMINPLAN}} · Stand {{STAND}} · Siehe auch die <a href="./terminplan-hilfe.html">Anleitung zum Terminplan</a>.'
+  fuss:'TBA Office · Internes Arbeitsmittel · Siehe auch die <a href="./terminplan-hilfe.html">Anleitung zum Terminplan</a>.'
 };

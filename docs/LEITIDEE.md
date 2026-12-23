@@ -1,6 +1,6 @@
 # Leitidee · der Satz, der das Haus trägt, und sein Notizbuch
 
-Seit 22.12.2026. Work → Projekt → **Leitidee**, gleich nach dem Panorama. Der Leitsatz steht auch unter dem Namen des Projekts im Panorama.
+Work → Projekt → **Leitidee**, gleich nach dem Panorama. Der Leitsatz steht auch unter dem Namen des Projekts im Panorama.
 
 ## Leitsatz und Sätze
 
@@ -33,9 +33,3 @@ Projektteam, Projektleitung und Admins. Die Bauherrschaft sieht sie nicht. Der A
 ## Drucken
 
 «Drucken» macht daraus ein Blatt A4 mit Leitsatz, Sätzen und Bildern.
-
-## Technik
-
-- `leitidee.html` mit `leitidee.js` (Seite), `leitidee-skizze.js` (Zeichnen), `leitidee-streifen.js` (Prüfblatt und Streifen in anderen Werkzeugen), `leitidee-kern.js` (rechnen, ohne DOM und Netz).
-- Daten: `office_leitideen` (Satz und Sätze, mit Verlauf), `office_leitidee_eintraege` (Notizbuch; entfernte Einträge bleiben archiviert), `office_leitidee_pruefungen` (Antworten, unveränderlich).
-- Die Frage unter «Braucht Sie» stellt `projekt-check-kern.js` (`leitidee:`, `zeigtEntwurf`). Die Wissenspflege überspringt den Ordner «Leitidee».

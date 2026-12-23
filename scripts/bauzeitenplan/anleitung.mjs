@@ -61,7 +61,7 @@ function zeitraster(){
   for(const [d,s] of [[bb,'Baubeginn'],[fertig,'Fertigstellung']])t.push('<path d="M'+z(x(woche(d)))+' '+(oben-6)+'V'+(yU+6)+'" stroke="'+TINTE+'" stroke-width="1.5" stroke-dasharray="3 3"/>');
   const at=arbeitstage(bb,fertig);
   t.push(text(x(woche(fertig))-8,yU+26,'Fertigstellung '+at+' AT nach dem Baubeginn, rund '+Math.round(woche(fertig))+' Wochen',{groesse:12,farbe:TINTE,fett:true,anker:'end'}));
-  t.push(text(28,hoehe-22,'Muster Bauzeitenplan v0.1, Referenz 400 m² BGF: Lage und Länge der Abschnitte aus der Vorlage berechnet. Violette Rauten: Entscheidungen der Bauherrschaft (spätester Tag);',{groesse:11,farbe:GRAU}));
+  t.push(text(28,hoehe-22,'Referenz: 400 m² BGF. Violette Rauten: Entscheidungen der Bauherrschaft (spätester Tag);',{groesse:11,farbe:GRAU}));
   t.push(text(28,hoehe-8,'gestrichelt: Vergabe, Bemusterung und Lieferzeiten (im Plan zugeklappt); weiße Raute: Meilenstein nur im Plan, nicht in den Fristen.',{groesse:11,farbe:GRAU}));
   t.push('</svg>');
   return t.join('\n');
@@ -114,7 +114,7 @@ function kette(){
   const wochen=Math.round(tage(e.start,m.start)/7);
   t.push(text(28,hoehe-62,'Die Kette liegt so spät wie möglich: Der Tag der Entscheidung ist der späteste, an dem die Fenster noch rechtzeitig zur Montage kommen, hier rund '+wochen+' Wochen vorher.',{groesse:12,farbe:TINTE}));
   t.push(text(28,hoehe-44,'Später entschieden heißt später montiert; mit den Fenstern rücken «Gebäude dicht» und der Innenausbau. Früher entschieden schafft Spielraum.',{groesse:12,farbe:TINTE}));
-  t.push(text(28,hoehe-22,'Muster Bauzeitenplan v0.1: Dauern aus der Vorlage. Wo das Aufmaß auf der Baustelle nötig ist (Schreiner, Innentüren, Glas, Metallbau, Naturstein),',{groesse:11,farbe:GRAU}));
+  t.push(text(28,hoehe-22,'Richtdauern des Musters. Wo das Aufmaß auf der Baustelle nötig ist (Schreiner, Innentüren, Glas, Metallbau, Naturstein),',{groesse:11,farbe:GRAU}));
   t.push(text(28,hoehe-8,'wartet die Fertigung zusätzlich auf den Baufortschritt.',{groesse:11,farbe:GRAU}));
   t.push('</svg>');
   return t.join('\n');

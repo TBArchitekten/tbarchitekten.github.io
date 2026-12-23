@@ -25,7 +25,7 @@ export const BUCKETS=[
     tasks:[
       karte('L6.VTP.1','Vergabeterminplan aufstellen',{schritte:['terminplan'],hoai:['6 a'],owner:'Projektleitung',review:'Bauherrschaft',
         ergebnis:'Vergabeterminplan aus dem Bauzeitenplan, mit der Bauherrschaft abgestimmt',
-        basis:'HOAI Anlage 10.1, LPH 6 a. Office: Vergabeterminplan (vergabe.js) aus dem Bauzeitenplan des Projekts; Prüfungen und Vergabeübersicht in der Leiste.',
+        basis:'HOAI Anlage 10.1, LPH 6 a. Im Office: Vergabeterminplan aus dem Bauzeitenplan des Projekts, mit Prüfungen und Vergabeübersicht in der Leiste.',
         scope:'einmal je Projekt, fortschreiben bei jeder Änderung des Bauzeitenplans',
         fertig:'Plan steht im Office und ist mit der Bauherrschaft abgestimmt.',
         pruef:[
@@ -73,7 +73,7 @@ export const BUCKETS=[
     tasks:[
       karte('L6.MEN.1','Mengen ermitteln',{schritte:['lv'],hoai:['6 b'],
         ergebnis:'Nachvollziehbare Mengen je Position aus dem Planstand der Ausführungsplanung',
-        basis:'HOAI Anlage 10.1, LPH 6 b: Mengen auf der Grundlage der Ausführungsplanung, mit den Beiträgen der Fachplanung. Office: Mengen aus Archicad wie in der Kostenberechnung.',
+        basis:'HOAI Anlage 10.1, LPH 6 b: Mengen auf der Grundlage der Ausführungsplanung, mit den Beiträgen der Fachplanung. Im Office: Mengen aus Archicad, wie in der Kostenberechnung.',
         fertig:'Jede Position hat eine Menge mit Herkunft.',
         pruef:[
           'Planstand der Ausführungsplanung je Einheit festgehalten (Planliste, Index)',
@@ -85,7 +85,7 @@ export const BUCKETS=[
         ]}),
       karte('L6.LVB.1','Leistung beschreiben',{schritte:['lv'],hoai:['6 b'],
         ergebnis:'Leistungsverzeichnis mit eindeutiger, vollständiger Leistungsbeschreibung',
-        basis:'HOAI Anlage 10.1, LPH 6 b. Leitlinie: Die Leistung so beschreiben, dass alle Bieter sie gleich verstehen und ohne umfangreiche Vorarbeiten kalkulieren können (vgl. VOB/A § 7). Office: LV-Editor (folgt).',
+        basis:'HOAI Anlage 10.1, LPH 6 b. Die Leistung so beschreiben, dass alle Bieter sie gleich verstehen und ohne umfangreiche Vorarbeiten kalkulieren können (VOB/A § 7). Im Office: Leistungsverzeichnis.',
         fertig:'LV im Vier-Augen-Prinzip geprüft.',
         pruef:[
           'Leistung eindeutig und vollständig beschrieben, so dass alle Bieter gleich kalkulieren können',
@@ -127,7 +127,7 @@ export const BUCKETS=[
     tasks:[
       karte('L6.BEP.1','LV bepreisen',{schritte:['kosten'],hoai:['6 d'],
         ergebnis:'Vom Büro bepreistes LV als Bezug für Kostenkontrolle und Preisspiegel',
-        basis:'HOAI Anlage 10.1, LPH 6 d: Ermitteln der Kosten auf der Grundlage vom Planer bepreister Leistungsverzeichnisse. Office: Preise aus dem Datenpool und den Kostenvergleichen früherer Projekte.',
+        basis:'HOAI Anlage 10.1, LPH 6 d: Ermitteln der Kosten auf der Grundlage vom Planer bepreister Leistungsverzeichnisse. Im Office: Preise aus dem Datenpool und den Kostenvergleichen anderer Projekte.',
         fertig:'Jede Position hat einen Preis mit Herkunft.',
         pruef:[
           'Einheitspreise mit Herkunft: Kostenvergleiche früherer Projekte, Datenpool, Baupreisindex mit Stand',
@@ -137,7 +137,7 @@ export const BUCKETS=[
         ]}),
       karte('L6.KKO.1','Kostenkontrolle',{schritte:['kosten'],hoai:['6 e'],owner:'Projektleitung',
         ergebnis:'Vergleich bepreistes LV mit der Kostenberechnung je Kostengruppe, Abweichungen begründet',
-        basis:'HOAI Anlage 10.1, LPH 6 e: Kostenkontrolle durch Vergleich der vom Planer bepreisten Leistungsverzeichnisse mit der Kostenberechnung. Office: Kostenberechnung des Projekts.',
+        basis:'HOAI Anlage 10.1, LPH 6 e: Kostenkontrolle durch Vergleich der vom Planer bepreisten Leistungsverzeichnisse mit der Kostenberechnung. Im Office: Kostenkontrolle im Leistungsverzeichnis.',
         fertig:'Bauherrschaft kennt den Kostenstand vor dem Versand.',
         pruef:[
           'Bepreistes LV mit der Kostenberechnung je Kostengruppe verglichen',
@@ -147,7 +147,7 @@ export const BUCKETS=[
         ]}),
       karte('L6.VGU.1','Vergabeunterlagen zusammenstellen',{schritte:['kosten'],hoai:['6 f'],
         ergebnis:'Vollständige, widerspruchsfreie Vergabeunterlagen je Einheit',
-        basis:'HOAI Anlage 10.1, LPH 6 f: Zusammenstellen der Vergabeunterlagen für alle Leistungsbereiche. Office: Bürovorlagen der LPH 6 und 7 (folgen).',
+        basis:'HOAI Anlage 10.1, LPH 6 f: Zusammenstellen der Vergabeunterlagen für alle Leistungsbereiche. Im Office: Bürovorlagen in der Vergabe.',
         fertig:'Unterlagen im Vier-Augen-Prinzip geprüft, Bieterliste vollständig.',
         pruef:[
           'Aufforderung zur Angebotsabgabe: Termin und Form der Abgabe, Bindefrist als Kalendertag, Ansprechpartner',
@@ -212,7 +212,7 @@ export const BUCKETS=[
         ]}),
       karte('L7.REP.1','Angebote rechnerisch prüfen',{schritte:['wertung'],hoai:['7 c'],
         ergebnis:'Geprüfte Angebotssumme je Bieter',
-        basis:'HOAI Anlage 10.1, LPH 7 c. Bei Widerspruch zwischen Einheitspreis und Gesamtbetrag gilt der Einheitspreis (vgl. VOB/A § 16c).',
+        basis:'HOAI Anlage 10.1, LPH 7 c. Bei Widerspruch zwischen Einheitspreis und Gesamtbetrag gilt der Einheitspreis (VOB/A § 16c).',
         fertig:'Jede Abweichung zur Angebotssumme ist dokumentiert.',
         pruef:[
           'Je Position Menge mal Einheitspreis gleich Gesamtbetrag nachgerechnet',
@@ -221,7 +221,7 @@ export const BUCKETS=[
         ]}),
       karte('L7.PRS.1','Preisspiegel je Position aufstellen',{schritte:['wertung'],hoai:['7 c'],
         ergebnis:'Preisspiegel nach Einzelpositionen mit dem bepreisten LV als Bezug und markierten Auffälligkeiten',
-        basis:'HOAI Anlage 10.1, LPH 7 c: Aufstellen eines Preisspiegels nach Einzelpositionen oder Teilleistungen. Ein mischkalkuliertes Angebot nicht zu erkennen, kann das Büro haften lassen (etwa OLG Nürnberg, 1 U 970/07). Office: Kostenvergleich, Preisspiegel je Position (folgt).',
+        basis:'HOAI Anlage 10.1, LPH 7 c: Aufstellen eines Preisspiegels nach Einzelpositionen oder Teilleistungen. Für ein nicht erkanntes mischkalkuliertes Angebot kann das Büro haften. Im Office: Preisspiegel je Position, Kostenvergleich je Teilleistung.',
         fertig:'Rangfolge der Bieter steht, Auffälligkeiten sind geklärt.',
         pruef:[
           'Alle Bieter je Position nebeneinander, mit dem bepreisten LV als Bezug',
@@ -292,7 +292,7 @@ export const BUCKETS=[
         ]}),
       karte('L7.KAN.1','Kostenstand fortschreiben',{schritte:['auftrag'],hoai:['7 g'],owner:'Projektleitung',
         ergebnis:'Auftragssumme im Kostenstand des Projekts, Abweichung kommentiert',
-        basis:'HOAI Anlage 10.1, LPH 7 g. Office: Kostenberechnung des Projekts und Datenpool des Büros.',
+        basis:'HOAI Anlage 10.1, LPH 7 g. Im Office: Kostenberechnung des Projekts und Datenpool des Büros.',
         fertig:'Bauherrschaft kennt den neuen Kostenstand.',
         pruef:[
           'Auftragssumme je Kostengruppe in den Kostenstand übernommen',

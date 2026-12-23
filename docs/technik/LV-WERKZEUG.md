@@ -1,6 +1,8 @@
-# Leistungsverzeichnis (LV): Entwicklung
+# Leistungsverzeichnis: Technik
 
-Für die, die das Office bauen: Regeln, Rechenweg und GAEB im Einzelnen. Die Anleitung für das Team ist `docs/LV-WERKZEUG.md`, die Vergabe als Ganzes erklärt `vergabe-hilfe.html`.
+Für die, die das Office bauen. Die Anleitung für das Team ist `docs/LV-WERKZEUG.md`.
+
+Seite `lv.html`, Logik `lv-kern.js`, `preisspiegel-kern.js`, `vergabe-stand.js`, `vergabe-bruecken.js`, `lv-schnittstellen.js`; Tests `tests/office-lv.test.mjs`, `tests/office-gaeb-schema.test.mjs`, `tests/browser/office-lv.chromium.mjs`, `tests/browser/office-lv-projekt.chromium.mjs`.
 
 Stand: 19.12.2026 · v0.6 (Vergaben im Projekt: gespeichert, LV bearbeiten, Stände; in den Kostenvergleich und in die Entscheidungsliste; LVs der Fachplanung und Schnittstellen). Seite `lv.html` (Werkzeuge → «Leistungsverzeichnis»), Logik in `lv-kern.js`, `preisspiegel-kern.js`, `vergabe-dokumente.js`, `vergabe-stand.js`, `vergabe-bruecken.js` und `lv-schnittstellen.js`, Muster aus `scripts/lv-muster/muster.mjs` nach `app/data/lv-muster-v0.1.json` und `scripts/lv-muster/angebote.mjs` nach `app/data/lv-muster-angebote/` (nie von Hand).
 

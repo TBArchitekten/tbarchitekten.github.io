@@ -1,6 +1,6 @@
 # Terminplan festlegen
 
-Seit 22.12.2026, für die Terminpläne der Planung (LPH 1 bis 5). Ein Terminplan nützt, wenn er fest bleibt: Das Büro stellt ihn auf, stimmt ihn mit den Fachplanern ab, legt ihn fest und teilt ihn dem Auftraggeber mit. Danach wird nach ihm gearbeitet.
+Für die Terminpläne der Planung (LPH 1 bis 5). Ein Terminplan nützt, wenn er fest bleibt: Das Büro stellt ihn auf, stimmt ihn mit den Fachplanern ab, legt ihn fest und teilt ihn dem Auftraggeber mit. Danach wird nach ihm gearbeitet.
 
 ## Ablauf
 
@@ -11,12 +11,8 @@ Seit 22.12.2026, für die Terminpläne der Planung (LPH 1 bis 5). Ein Terminplan
 
 Eine einzelne Entscheidung oder ein verspäteter Beitrag verschiebt den Terminplan also nicht. Unter «Braucht Sie» steht, wie lange eine Entscheidung warten kann, ohne dass sich das Ende verschiebt.
 
-## Was in Deutschland üblich ist
+## Terminplanung nach HOAI
 
-- HOAI Anlage 10: In der LPH 2 entsteht ein Terminplan mit den wesentlichen Vorgängen der Planung und des Baus, in LPH 3 und 5 wird er fortgeschrieben, in LPH 6 entsteht der Vergabeterminplan, in LPH 8 wird überwacht.
+- Anlage 10: In der LPH 2 entsteht ein Terminplan mit den wesentlichen Vorgängen der Planung und des Baus, in LPH 3 und 5 wird er fortgeschrieben, in LPH 6 entsteht der Vergabeterminplan, in LPH 8 wird überwacht.
 - Verglichen wird Soll mit Ist: die festgelegten Termine mit dem, was geschah. Darum bleibt die alte Fassung erhalten.
 - Eigene Freigaben haben der Bauzeitenplan und der Vergabeterminplan («Freigeben»).
-
-## Technik
-
-`terminplan-festlegen.js`: Fassung und Verlauf in `state.project.freigabe`, die Termine im Basisplan (`terminplan-planning.js`). Der Editor prüft vor jedem Speichern, ob sich an einem festen Plan ein Termin, eine Verknüpfung oder die Liste der Vorgänge ändert.

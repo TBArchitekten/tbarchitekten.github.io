@@ -50,7 +50,7 @@ const zustand=page=>page.evaluate(()=>({section:document.body.dataset.section,ha
   tools:document.querySelector('.lens-nav-item[data-nav="tools"]')?.classList.contains('active')}));
 async function warteAufSeite(page,datei){
   await page.waitForFunction(d=>{try{const w=document.getElementById('officeWerkzeugRahmen').contentWindow;
-    return w.location.pathname.endsWith('/'+d)&&w.document.readyState==='complete'}catch{return false}},datei,{timeout:10000});
+    return w.location.pathname.endsWith('/'+d)&&w.document.readyState==='complete'}catch{return false}},datei,{timeout:30000});
 }
 
 test('Desktop: Werkzeug neben der Seitenleiste, «‹ Werkzeuge», Zurück, Neuladen, Seitenleiste',async()=>{

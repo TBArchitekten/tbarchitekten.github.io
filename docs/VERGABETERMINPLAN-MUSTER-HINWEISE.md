@@ -1,20 +1,19 @@
 # Muster-Vergabeterminplan LPH 6 und 7
 
-Woher die Vergabeeinheiten, Dauern und Prüfungen kommen. Ein Terminplan enthält keine Notizen; die Begründungen stehen hier. Wie man damit arbeitet, erklärt `vergabe-hilfe.html`.
+Vergabeeinheiten, Ablauf, Richtdauern und Prüfungen des Musters. Wie man damit arbeitet, erklärt `vergabe-hilfe.html`.
 
 ## Wozu
 
 - HOAI Anlage 10.1, LPH 6 a: «Aufstellen eines Vergabeterminplans». Der Plan ordnet für jede Vergabeeinheit (VE) die Grundleistungen der LPH 6 und 7 auf der Zeitachse.
 - Er entsteht aus dem Bauzeitenplan (LPH 8): Jede VE hat einen Bedarf, den Tag, bis zu dem ihr Auftrag erteilt sein muss. Davor liegt ihre Kette, so spät wie möglich und mit Puffer.
-- Was andere Programme nicht verbinden: Bedarf aus dem Bauzeitenplan, Entscheidungen der Bauherrschaft aus der Bemusterung, Angebots- und Bindefrist in Kalendertagen, Kostenkontrolle gegen die Kostenberechnung, Hinweise vor dem Versand.
+- Er verbindet den Bedarf aus dem Bauzeitenplan, die Entscheidungen der Bauherrschaft aus der Bemusterung, Angebots- und Bindefrist in Kalendertagen, die Kostenkontrolle gegen die Kostenberechnung und Hinweise vor dem Versand.
 
-## Referenz: die Muster-Villa
+## Das Beispiel im Muster: eine Villa
 
-- Eine erfundene Villa mit rund 750 m² BGF, Ersatzneubau nach Abbruch eines Bestandsgebäudes.
+- Rund 750 m² BGF, Ersatzneubau nach Abbruch eines Bestandsgebäudes.
 - Untergeschoss mit Technik und Wellness, zwei Vollgeschosse in Massivbauweise, Flachdach.
 - Putzfassade mit Teilflächen in vorgehängter Bekleidung, Personenaufzug, Kamin, Sauna, Außenpool, Hanglage mit Stützwänden.
-- Sie dient nur als Maßstab; sie enthält keine Daten eines Projekts.
-- Der Bauzeitenplan der Villa ist der Muster-Bauzeitenplan, zugeschnitten auf diese Merkmale, mit Baubeginn 07.06.2027 und der Weihnachtspause der Baustelle. Die Ausführung ist mit ×1,37 skaliert (√(750/400)).
+- Ihr Bauzeitenplan ist der Muster-Bauzeitenplan, zugeschnitten auf diese Merkmale, mit Baubeginn 07.06.2027 und der Weihnachtspause der Baustelle.
 - Ergebnis: Plan ab 07.01.2027, Rohbau-LV ab Februar, Auftrag Rohbau Anfang Mai 2027, letzter Auftrag (Baureinigung) im August 2028; der Plan reicht bis zur Fertigstellung laut Bauzeitenplan (September 2028).
 
 ## Aufbau
@@ -69,7 +68,7 @@ Woher die Vergabeeinheiten, Dauern und Prüfungen kommen. Ein Terminplan enthäl
 | Vergabeentscheidung | Vergabeentscheidung der Bauherrschaft | – | Auftraggeber |
 | Auftrag | Auftrag erteilt (Meilenstein, Deadline = Bedarf) | 7 f, 7 h | Auftraggeber |
 
-- Verknüpfungen nach Office-Konvention: Vorgang → Vorgang EA+1 (nächster Arbeitstag), Vorgang → Meilenstein EA+0. Die Angebotsfrist beginnt am Tag nach dem Versand.
+- Ein Vorgang beginnt am Arbeitstag nach dem Ende des vorigen, ein Meilenstein liegt auf dem Tag, an dem der vorige endet. Die Angebotsfrist beginnt am Tag nach dem Versand.
 - Die Entscheidung der Bauherrschaft liegt am Tag vor dem Bepreisen: Das LV kann parallel entstehen, fertig wird es erst mit der Entscheidung.
 
 ## Richtdauern (Arbeitstage)
@@ -82,7 +81,7 @@ Woher die Vergabeeinheiten, Dauern und Prüfungen kommen. Ein Terminplan enthäl
 | XL | 20 | 5 | 5 | 20 | 10 | 5 | 10 |
 
 - Die LV-Prüfung durch das Büro bei Fachplanung dauert 3 AT.
-- Alle Werte sind Annahmen für eine Villa dieser Größe mit fertiger Ausführungsplanung je Vergabeeinheit. Sie sind am Pilot zu kalibrieren.
+- Alle Werte sind Richtwerte für eine Villa dieser Größe mit fertiger Ausführungsplanung je Vergabeeinheit. Im Projekt passt sie die Projektleitung an.
 
 ## Regeln
 
@@ -101,12 +100,12 @@ Woher die Vergabeeinheiten, Dauern und Prüfungen kommen. Ein Terminplan enthäl
 | Bedarf | Warnung | Auftrag nach dem Bedarf laut Bauzeitenplan |
 | Weihnachten | Hinweis | Angebotsfrist, Freigabe oder Vergabeentscheidung über Arbeitstage zwischen 24.12. und 6.1., ohne um sie verlängert zu sein |
 | August | Hinweis | Angebotsfrist mit 10 oder mehr Kalendertagen im August (Betriebsurlaub vieler Firmen) |
-| LV-Spitze | Hinweis | mehr als drei Leistungsverzeichnisse des Büros in derselben Woche |
+| LV-Spitze | Hinweis | mehr als drei Leistungsverzeichnisse des Büros in derselben Woche; ausgeglichen wird sie nicht von selbst |
 | Grundlagen | Hinweis | ein LV beginnt vor der Freigabe der Vergabestrategie |
 | Baubeginn | Hinweis | Baubeginn im Plan weicht vom Baubeginn beim Anlegen ab: Deadlines prüfen |
 | Überfällig | Warnung | Entscheidung, Freigabe, Versand, Vorschlag oder Auftrag vorbei und nicht erledigt; nicht im Muster |
 
-- Im Muster bleiben zwei Hinweise stehen: Die Angebotsfristen für Fenster (VE 05) und Aufzug (VE 11) liegen im August. Sie zeigen, wie die Prüfung arbeitet. Im Projekt entscheidet die Projektleitung: Bieter vorab fragen oder die Frist verlängern.
+- Im Muster bleiben zwei Hinweise stehen: Die Angebotsfristen für Fenster (VE 05) und Aufzug (VE 11) liegen im August. Im Projekt entscheidet die Projektleitung: Bieter vorab fragen oder die Frist verlängern.
 - Die «Vergabeübersicht» der Leiste zeigt je VE Versand, Angebotsabgabe, Angebotsfrist (KT), Vorschlag, Auftrag, Bindefrist (KT), Bedarf und Puffer (AT).
 - Das Ende der Bindefrist für die Aufforderung zur Angebotsabgabe: der Tag des Auftrags plus eine kleine Reserve.
 
@@ -116,11 +115,11 @@ Woher die Vergabeeinheiten, Dauern und Prüfungen kommen. Ein Terminplan enthäl
 - **Private Bauherren** sind an die VOB/A nicht gebunden. Die Werte dienen als Richtwerte guter Praxis. Die Bindefrist ist die Frist, die die Aufforderung zur Angebotsabgabe setzt.
 - Vertragsgrundlagen (etwa die Vereinbarung der VOB/B mit einer Privatperson) gehören in die Bürovorlagen der LPH 6 und 7. Sie sind im Einzelfall rechtlich zu prüfen.
 
-## Im Projekt (seit 20.12.2026)
+## Im Projekt
 
 - **Anlegen:** «Neuer Terminplan» → Muster «Vergabeterminplan LPH 6 und 7». Das Office rechnet den Plan aus dem Bauzeitenplan des Projekts, genau wie das Muster aus dem Bauzeitenplan der Muster-Villa: ohne die Kalendertage und die Bezugsgröße der Villa, mit den bayerischen Feiertagen und der Weihnachtspause. Ohne Bauzeitenplan lässt er sich nicht anlegen.
 - **Herkunft:** Der Plan merkt sich den Stand des Bauzeitenplans.
-- **Nachziehen** (seit 23.12.2026): Ändert sich der Bauzeitenplan danach, rechnet die Leiste, was das für die Vergaben heißt. Von selbst ändert sich nichts.
+- **Nachziehen:** Ändert sich der Bauzeitenplan danach, rechnet die Leiste, was das für die Vergaben heißt. Von selbst ändert sich nichts.
   - Betrifft es keine Vergabe (etwa nur ein neuer Text), sagt sie das und fragt nichts.
   - «Ansehen …» zeigt je Einheit Bedarf, Entscheidung, Versand und Auftrag, bisher und neu; «Übernehmen» schreibt es. War der Plan freigegeben, bleibt der bisherige Stand als Basisplan.
   - Was noch nicht begonnen hat, rückt zusammen um dieselben Arbeitstage; Dauern und Abstände bleiben. Danach liegt der Auftrag wieder mit seinem Puffer vor dem Bedarf. Hat das Büro ihn früher gelegt, bleibt dieser Vorsprung.
@@ -129,23 +128,4 @@ Woher die Vergabeeinheiten, Dauern und Prüfungen kommen. Ein Terminplan enthäl
   - Hat noch nichts begonnen, stehen danach genau die Termine da, die ein neu angelegter Plan hätte.
   - Der Projekt-Check legt der Projektleitung eine Karte «Der Bauzeitenplan hat sich geändert» vor; übernommen, verschwindet sie.
   - Eine Vergabe, die ihre Termine aus dem Plan geholt hat, sagt, wenn dort inzwischen andere stehen.
-- **Fristen der Instanzen:** Der Plan beginnt als Entwurf und steht dann in keiner Frist. Nach «Freigeben» sind die Entscheidungen der Bauherrschaft, Versand, Vergabevorschlag und Auftrag Fristen des Teams, wie im Muster; die Angebotsabgabe nicht.
-
-## Was er noch nicht kann
-
-- **Kapazitätsausgleich:** Die LV-Spitze wird gemeldet, nicht ausgeglichen.
-
-## Quellen
-
-- HOAI 2021, Anlage 10.1 (Leistungsbild Gebäude und Innenräume), Grundleistungen der LPH 6 (a–f) und LPH 7 (a–h).
-- VOB/A 2019, § 10 Angebots-, Bewerbungs-, Bindefristen: https://lxgesetze.de/vob-a-2019/10
-- Bindefrist (Erläuterung): https://www.bauprofessor.de/bindefrist/
-- Muster-Bauzeitenplan und seine Annahmen: `docs/BAUZEITENPLAN-MUSTER-HINWEISE.md`.
-
-## Technik
-
-v0.1 (19.12.2026), erzeugt aus `scripts/vergabe/muster.mjs`, nie von Hand; die Logik steht in `vergabe.js` (`kette`, `fuerProjekt`, `nachziehen`, `pruefen`), die Merkmale der Villa in `villaMerkmale`.
-
-- Felder über den Terminplan hinaus: `ve`, `schritt`, `gewerk` und `fuer` (Kürzel aus `office_gewerke`; das erste ist das Hauptgewerk), `bedarf` (Vorgänge des Bauzeitenplans, Puffer, Datum), `regelAT`, `bezug`.
-- `alap` und `earliestOffsetAT` rechnet `office-core.js`; `frist:false` hält einen Meilenstein aus den Fristen, `bezug` verweist auf den Vorgang im Bauzeitenplan, `project.ausBauzeitenplan` merkt sich dessen Stand.
-- Nach einer Änderung an den Richtdauern auch `node scripts/wochen-anleitung.mjs` laufen lassen: Es schreibt «Woche für Woche» in `vergabe-hilfe.html`.
+- **Fristen des Teams:** Der Plan beginnt als Entwurf und steht dann in keiner Frist. Nach «Freigeben» sind die Entscheidungen der Bauherrschaft, Versand, Vergabevorschlag und Auftrag Fristen des Teams, wie im Muster; die Angebotsabgabe nicht.

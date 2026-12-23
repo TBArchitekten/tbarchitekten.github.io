@@ -41,7 +41,3 @@ Die Prüfung nennt, was die Bieter stolpern ließe: doppelte Ordnungszahlen, feh
 ## Muster-LVs
 
 Für «Fenster und Außentüren» und «Innentüren» gibt es Muster-LVs mit eigenen, herstellerneutralen Texten des Büros und erfundenen Preisen, dazu Muster-Angebote zum Üben. Dort wird nichts gespeichert: Man kann alles ausprobieren.
-
-## Technik
-
-Regeln, Rechenweg, GAEB-Aufbau und Verlauf stehen in `docs/LV-TECHNIK.md`. Seite `lv.html`, Logik `lv-kern.js`, `preisspiegel-kern.js`, `vergabe-stand.js`, `vergabe-bruecken.js`, `lv-schnittstellen.js`; Tests `tests/office-lv.test.mjs`, `tests/office-gaeb-schema.test.mjs`, `tests/browser/office-lv.chromium.mjs`, `tests/browser/office-lv-projekt.chromium.mjs`.

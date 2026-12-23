@@ -1,6 +1,6 @@
 # Bemusterung und Kosten in der LPH 3
 
-Warum die Bemusterung im Muster des Büros schon in der Entwurfsplanung steht, was dabei entschieden wird und was nicht. Die Karten dazu sind A5 «Bemusterung & Qualitätsentscheidungen» und A6 «Kostenberechnung & Kostenentscheidung»; jede erklärt `planner-lph3-hilfe.html`.
+Was in der Entwurfsplanung bemustert und entschieden wird, was nicht, und wie es mit den Kosten zusammenhängt. Die Karten dazu sind A5 «Bemusterung & Qualitätsentscheidungen» und A6 «Kostenberechnung & Kostenentscheidung»; jede erklärt `planner-lph3-hilfe.html`.
 
 ## Der Zusammenhang
 
@@ -19,10 +19,8 @@ Warum die Bemusterung im Muster des Büros schon in der Entwurfsplanung steht, w
 - Verlege-, Werk- und Ausführungsdetails: Sie gehören zur LPH 5.
 - Jeden Raum, jedes Bad und jedes Fassadendetail durchzuzeichnen, ist nicht pauschal geschuldet. Wie weit es geht, sagen Gebäude, Vertrag und die Sicherheit, die die Kosten brauchen.
 
-## Worauf sich das stützt
+## Rechtlicher Rahmen
 
-- HOAI Anlage 10 Nr. 10.1, LPH 3 a) und e): der erforderliche Detaillierungsgrad und die Kostenberechnung mit Vergleich zur Kostenschätzung. [Amtlicher Text](https://www.gesetze-im-internet.de/hoai_2013/anlage_10.html)
-- HOAI § 2 Abs. 11: Grundlagen einer Kostenberechnung sind durchgearbeitete Entwurfszeichnungen, Mengenberechnungen und Erläuterungen. [Amtlicher Text](https://www.gesetze-im-internet.de/hoai_2013/__2.html)
-- Deutsches Architektenblatt: [Die Feinheiten der Kostenberechnung](https://www.dabonline.de/recht/die-feinheiten-der-kostenberechnung/); BauNetz Wissen: [Leistungsphase 3](https://www.baunetzwissen.de/controlling-und-management/fachwissen/honorar-und-abrechnung/leistungsphase-3---entwurfsplanung-8580835/gallery-1/1).
-
-Die Quellen tragen den Zusammenhang von Entwurf, Qualität und Kosten. Aufteilung, Zahl der Karten und Reihenfolge sind die Arbeitsweise des Büros, keine gesetzliche Liste; Fristen für eine Bemusterung nennt keine der Quellen.
+- HOAI Anlage 10 Nr. 10.1, LPH 3 a) und e): Entwurf im erforderlichen Detaillierungsgrad, Kostenberechnung mit Vergleich zur Kostenschätzung.
+- HOAI § 2 Abs. 11: Grundlagen einer Kostenberechnung sind durchgearbeitete Entwurfszeichnungen, Mengenberechnungen und Erläuterungen.
+- Fristen und Umfang einer Bemusterung schreibt die HOAI nicht vor; maßgebend ist der Vertrag.

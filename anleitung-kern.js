@@ -5,7 +5,7 @@
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;if(root)root.TBA_ANLEITUNG=api})(typeof globalThis!=='undefined'?globalThis:null,function(){
 'use strict';
 // Die Reihenfolge, in der man sie braucht; zuletzt, was man selten nachschlägt.
-const GRUPPEN=[['anfang','Anfangen'],['termine','Termine und Aufgaben'],['phasen','Die Leistungsphasen'],['entwurf','Entwurf und Baurecht'],['austausch','Austausch und Projektwissen'],['kosten','Kosten und Vergabe'],['bemusterung','Bemusterung'],['assistent','Assistent, Claude und ChatGPT'],['muster','Hintergrund zu den Mustern']];
+const GRUPPEN=[['anfang','Anfangen'],['termine','Termine und Aufgaben'],['phasen','Die Leistungsphasen'],['entwurf','Entwurf und Baurecht'],['austausch','Austausch und Projektwissen'],['kosten','Kosten und Vergabe'],['bemusterung','Bemusterung'],['muster','Hintergrund zu den Mustern']];
 const s=v=>v===null||v===undefined?'':String(v),esc=t=>s(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const falten=t=>s(t).toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/ß/g,'ss');
 const name=x=>s(x?.name||x?.titel);
@@ -90,19 +90,16 @@ function bloecke(zeilen,liste){
   }
   return out.join('\n');
 }
-/* Eine Anleitung aus Markdown: der Titel, was davor steht, die Abschnitte. Abschnitte «Technik» (und alles nach der Zeile <!-- Technik -->)
-   sind für die, die das Office bauen; die Seite klappt sie zu. */
-const TECHNIK=/^(Technik|Dateien|Daten und Dateien)\b/;
+/* Eine Anleitung aus Markdown: der Titel, was davor steht, die Abschnitte. Was nur angeht, wer das Office baut, steht in docs/technik/. */
 function lies(markdown,liste=[]){
-  const zeilen=s(markdown).replace(/\r/g,'').split('\n'),r={titel:'',vorspann:'',abschnitte:[],technik:[]},teile=[{titel:'',z:[]}];let technik=false;
-  for(const z of zeilen){
-    if(/^\s*<!--\s*Technik\s*-->\s*$/.test(z)){technik=true;teile.push({titel:'',z:[],technik});continue}
+  const r={titel:'',vorspann:'',abschnitte:[]},teile=[{titel:'',z:[]}];
+  for(const z of s(markdown).replace(/\r/g,'').split('\n')){
     const h=/^#\s+(.*)$/.exec(z);if(h&&!r.titel){r.titel=h[1].trim();continue}
-    const a=/^##\s+(.*)$/.exec(z);if(a){teile.push({titel:a[1].trim(),z:[],technik:technik||TECHNIK.test(a[1].trim())});continue}
+    const a=/^##\s+(.*)$/.exec(z);if(a){teile.push({titel:a[1].trim(),z:[]});continue}
     teile[teile.length-1].z.push(z);
   }
   const ids=new Set(),id=t=>{let x=marke(t),n=2;while(ids.has(x))x=marke(t)+'-'+n++;ids.add(x);return x};
-  for(const [i,t] of teile.entries()){const html=bloecke(t.z,liste);if(!i){r.vorspann=html;continue}if(!html&&!t.titel)continue;(t.technik?r.technik:r.abschnitte).push({id:t.titel?id(t.titel):'',titel:t.titel,html})}
+  for(const [i,t] of teile.entries()){const html=bloecke(t.z,liste);if(!i)r.vorspann=html;else r.abschnitte.push({id:id(t.titel),titel:t.titel,html})}
   return r;
 }
 return Object.freeze({GRUPPEN,name,kapitel,nachbarn,suche,stellen,adresse,marke,zeile,lies,esc});

@@ -21,10 +21,10 @@ async function auf(adresse,viewport={width:1280,height:900}){
   return {ctx,page,fehler,foto:(n,o={})=>FOTOS?page.screenshot({path:path.join(FOTOS,n+'.png'),...o}):null,breit:()=>page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)};
 }
 
-test('Inhalt: neun Kapitel mit Nummern; die Suche findet Namen und Stellen im Text',async()=>{
+test('Inhalt: acht Kapitel mit Nummern; die Suche findet Namen und Stellen im Text',async()=>{
   const {ctx,page,fehler,foto}=await auf('anleitung.html');
   try{
-    await page.locator('#aListe li').first().waitFor();assert.equal(await page.locator('#aListe li').count(),LISTE.length);assert.equal(await page.locator('.a-kapitel').count(),9);
+    await page.locator('#aListe li').first().waitFor();assert.equal(await page.locator('#aListe li').count(),LISTE.length);assert.equal(await page.locator('.a-kapitel').count(),8);
     assert.match(await page.locator('#aListe li').first().innerText(),/^1\.1\s+So arbeitet das Office/);await foto('handbuch-inhalt');
     await page.fill('#aSuche','preisspiegel');await page.locator('.a-stellen li').first().waitFor({timeout:15000});
     assert.ok((await page.locator('#aListe strong').allInnerTexts()).includes('Vergabe LPH 6 und 7'));const stellen=await page.locator('.a-stellen li a').evaluateAll(l=>l.map(a=>a.getAttribute('href')));assert.ok(stellen.length>=5);

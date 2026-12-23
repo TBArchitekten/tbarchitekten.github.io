@@ -17,7 +17,7 @@ export default {
 'L3.PLI.1':{
   zweck:'Die Planliste ist das Inhaltsverzeichnis aller Pläne der Phase; die Ablagestruktur sorgt dafür, dass jedes Dokument seinen Platz hat. Beides wird zu Beginn angelegt und bis zum Abgabeverzeichnis (L3.DOK.1) fortgeschrieben.',
   pp:{
-    '01':'Aus der Bürovorlage (Projektstart: Planliste) werden alle Pläne eingetragen, die in der LPH 3 entstehen sollen – auch die, die es noch nicht gibt. So sieht man bei jeder Ausgabe, was fehlt.',
+    '01':'Aus der Bürovorlage (Listen → Planliste) werden alle Pläne eingetragen, die in der LPH 3 entstehen sollen – auch die, die es noch nicht gibt. So sieht man bei jeder Ausgabe, was fehlt.',
     '02':'Plannummer, Maßstab und Index folgen dem Bürostandard. Einheitliche Nummern verhindern, dass zwei Pläne dieselbe Nummer tragen oder ein alter Stand verschickt wird.',
     '03':'Plankopf und Layouts werden einmal im CAD eingerichtet und dann für alle Pläne verwendet.',
     '04':'Ordner für Eingang und Ausgang, Fachplaner, Behörden und Protokolle. Wer etwas sucht, findet es, ohne nachzufragen.',
@@ -26,7 +26,7 @@ export default {
   }
 },
 'L3.FPB.1':{
-  zweck:'Nur nötig, wenn bei Phasenbeginn noch nicht alle erforderlichen Fachplaner beauftragt sind (P-FPL = nein). Eigentlich ist das eine Leistung der LPH 1 (HOAI Anlage 10 LPH 1 c und d: zum Leistungsbedarf beraten, Entscheidungshilfen für die Auswahl der Fachplaner), die hier nachgeholt wird. Wir beraten; der Auftraggeber entscheidet und beauftragt.',
+  zweck:'Nur nötig, wenn bei Phasenbeginn noch nicht alle erforderlichen Fachplaner beauftragt sind (P-FPL = nein). Nach der HOAI gehört das zur LPH 1 (HOAI Anlage 10 LPH 1 c und d: zum Leistungsbedarf beraten, Entscheidungshilfen für die Auswahl der Fachplaner), die hier nachgeholt wird. Wir beraten; der Auftraggeber entscheidet und beauftragt.',
   pp:{
     '01':['Welche Fachdisziplinen braucht das Projekt, und warum? Eine Zeile je Disziplin, damit der Auftraggeber versteht, wofür er zahlt. Rechtlich wichtig: Wo dem Entwurfsverfasser die Sachkunde fehlt, muss er den Bauherrn veranlassen, Fachplaner heranzuziehen (BayBO Art. 51 Abs. 2).','Einfamilienhaus am Hang: Tragwerk, HLS, ELT, Bauphysik (GEG-Nachweis), Geotechnik (Baugrund), Vermessung. Den Brandschutznachweis erstellt bei GK 1 bis 3 meist das Büro selbst.'],
     '02':['Die Fachplaner bieten ihre Leistungen an; wir sagen, was das Projekt braucht, damit es in der Anfrage steht. Was niemand anfragt, ist auch nicht beauftragt. Mindestens LPH 3 mit Kostenbeitrag – sonst fehlt uns die KG 400 für die Kostenberechnung.','Den Bauteilkatalog liefert die Bauphysik nur, wenn er als Besondere Leistung angefragt und beauftragt ist. Ein Brandschutzkonzept steht gar nicht in der HOAI und muss eigens vereinbart werden.'],
@@ -39,7 +39,7 @@ export default {
 'L3.SSM.1':{
   zweck:'Eine Tabelle Themen mal Disziplinen: Wer plant was, wer wirkt mit, wer liefert nur Angaben – und bis wann. Die Version v0 ist unser Vorschlag; im Kick-off wird daraus die abgestimmte v1 (L3.A1.ABS). Sie verhindert Lücken («das dachte ich, macht ihr») und doppelte Arbeit.',
   pp:{
-    '01':'Wir beginnen mit der Bürovorlage (Projektstart: Koordination, Blatt «Schnittstellen») und tragen die Disziplinen des Projekts ein.',
+    '01':'Wir beginnen mit der Bürovorlage (Listen → Schnittstellen) und tragen die Disziplinen des Projekts ein.',
     '02':'Die Themen decken die üblichen Berührungspunkte ab. Was im Projekt nicht vorkommt, wird gestrichen (kein Aufzug), Besonderes kommt dazu (Schwimmbad, Photovoltaik, Wärmepumpe im Garten).',
     '03':'Je Thema wird eingetragen, wer plant, wer mitwirkt und wer Angaben liefert – soweit das eindeutig ist. Was unklar ist, wird nicht erraten, sondern als offene Frage markiert (Prüfpunkt 06).',
     '04':['Objektbeschreibung, Kostenberechnung und Terminplan sind unsere Dokumente, aber jeder Fachplaner trägt etwas bei. Die Matrix hält als Vorschlag fest, was – verbindlich wird es im Kick-off.','HLS: Text zur Haustechnik, Kostenbeitrag KG 410 bis 430, Dauern für den Terminplan. ELT: KG 440 bis 450 und, wenn nicht anders vereinbart, KG 460 Aufzug. Tragwerk: keine eigene Kostengruppe – das Tragwerk steckt in unserer KG 300 –, aber Mengen und Text.'],
@@ -56,8 +56,7 @@ export default {
     '04':'Die angenommenen Dicken und Aufbauhöhen müssen in den Plänen stehen, die wir gleichzeitig zeichnen. Sonst bekommt die Bauphysik Vorgaben, die zu keinem Plan passen.',
     '05':['Leitdetails gehören in die LPH 5. In LPH 3 zählen nur die Anschlüsse, von denen der Entwurf abhängt – nur dort gibt es eine Prinzipskizze.','Schwellenloser Ausgang zur Terrasse, Attika ohne Blechabdeckung, Fenster ohne sichtbaren Rahmen.'],
     '07':'Die Fragen an die Bauphysik kommen mit den Vorgaben ins Paket. Fragen zu den Aufbauten, die Tragwerk oder Brandschutz betreffen, kommen in die gemeinsame Fragenliste (L3.PGF.1) – so findet jeder Fachplaner seine Fragen an einer Stelle.'
-  },
-  gestrichen:{'06':'Der Prüfpunkt verlangte, jedes Bauteil einer Kostengruppe zuzuordnen. Das geschieht in der Mengenermittlung über die Klassifizierung im Modell (L3.MEN.1-02, -03), nicht über den Bauteilkatalog der Bauphysik – hier wäre es doppelte Arbeit (Entscheidungen vom 21. und 30.11.2026).'}
+  }
 },
 'L3.PGF.1':{
   zweck:'Das Paket, mit dem die Fachplaner anfangen: ein eingefrorener Teilstand unserer Pläne, die Grundlagen der LPH 2 und die Fragen je Disziplin. Es ist ausdrücklich kein freigegebener Entwurf – wir zeichnen parallel weiter.',
@@ -71,18 +70,18 @@ export default {
   }
 },
 'L3.A1.AUS':{
-  zweck:'Die Ausgabe-Karte der Abgabe A1: Paket prüfen, verschicken, Versand dokumentieren. Seit Muster-Terminplan v1.7 heißt M01 «an die Fachplaner (beauftragte und angefragte)»: Im Muster liegt M01 vor der Beauftragung (M00A), und wer noch ein Angebot macht, braucht die Unterlagen dafür.',
+  zweck:'Die Ausgabe-Karte der Abgabe A1: Paket prüfen, verschicken, Versand dokumentieren. M01 heißt «an die Fachplaner (beauftragte und angefragte)»: Im Muster liegt M01 vor der Beauftragung (M00A), und wer noch ein Angebot macht, braucht die Unterlagen dafür.',
   pp:{
     '01':'Alles drin? Pläne als PDF und als Austauschdatei, Grundlagen, Schnittstellenmatrix v0, Aufbauvorgaben für die Bauphysik, Fragenliste.',
     '02':'Auf jedem Blatt stehen «vorläufig» und der Index – damit niemand mit einem vorläufigen Stand weiterarbeitet, als wäre er freigegeben.',
     '03':'Das Anschreiben nennt die vorgeschlagenen Liefertermine M03 und M07; verbindlich werden sie im Kick-off. Den Terminplan schreiben wir zum Versand fort.',
-    '04':'Datum, Verteiler und Index werden festgehalten (Liste «Ausgaben» im Projektstart), die Planliste wird nachgeführt. So lässt sich später belegen, wer wann welchen Stand bekam.'
+    '04':'Datum, Verteiler und Index werden festgehalten (Liste «Ausgaben»; beim Ausgeben über den Austausch trägt das Office sie ein), die Planliste wird nachgeführt. So lässt sich später belegen, wer wann welchen Stand bekam.'
   }
 },
 'L3.A1.ABS':{
   zweck:'Das Kick-off macht aus unseren Vorschlägen Vereinbarungen: Lieferumfang und Termine je Disziplin, Kostenbeiträge, Zuständigkeiten (Schnittstellenliste v1), Austausch und Rhythmus. Voraussetzung ist, dass die Fachplaner beauftragt sind (M00A). Danach prüfen die Fachplaner die Grundlagen und stellen Rückfragen.',
   pp:{
-    '01':'Einladung mit Tagesordnung und Unterlagen vorab – die Bürovorlage «Kick-off» hat beides.',
+    '01':'Einladung mit Tagesordnung und Unterlagen vorab. Der Austausch bereitet beides vor (Gespräch «Kick-off Fachplanung»).',
     '02':'Alle sollen dasselbe Bild haben: Entwurf, Ziele des Auftraggebers, Kostenvorgabe und Terminplan.',
     '03':'Je Disziplin wird vereinbart, was zu M03 (Arbeitsstand 01) und zu M07 (Endstand) geliefert wird: Pläne, Schemata, Berechnungen, Kostenbeitrag, Texte. Damit werden die vorgeschlagenen Termine aus der Matrix verbindlich.',
     '04':'Der Kostenbeitrag braucht klare Regeln, sonst lässt er sich nicht in die Kostenberechnung übernehmen: welche Kostengruppen, welche Tiefe (z. B. 3. Ebene), welcher Preisstand (Datum, netto oder brutto).',

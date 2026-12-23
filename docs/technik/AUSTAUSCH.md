@@ -1,0 +1,8 @@
+# Austausch · was hinausgeht, was ankommt, was besprochen wird: Technik
+
+Für die, die das Office bauen. Die Anleitung für das Team ist `docs/AUSTAUSCH.md`.
+
+- `austausch.html` mit `austausch.js` (Seite, Ausgabe), `austausch-eingang.js` (Eingang) und `austausch-dateien.js` (Dateien). Ohne DOM: `plankopf-kern.js` (lesen), `plan-vergleich.js` (vergleichen), `ausgabe-kern.js` (zuordnen, prüfen, Nachricht, Register), `pdf-blatt.js` (Planliste als Blatt); für den Eingang `post-kern.js` (.msg, .eml, ZIP), `eingang-kern.js` (Absender, fremder Plankopf, Umfang, Antwort, Register) und `plan-lage.js` (Plan auf Plan, läuft als Worker). Gespräche: `austausch-besprechung.js` (Seite), `besprechung-kern.js` (Tagesordnung, Einladung, Protokoll, Nachricht, Register) und die Funktion `office-besprechung-ai`, die das Erzählte verteilt und nichts speichert.
+- Was läuft, gehört zu seinem Entwurf, nicht zur Ansicht (`unterwegs()` in `austausch-dateien.js`); `gemeinsam-kern.js` speichert nur auf dem Stand, den die Seite kennt, und führt sonst zusammen; `shared/projekt-team.js` nimmt ins Team auf; `shared/netz.js` hält Abrisse aus.
+- Daten: `office_ausgaben`, `office_eingaenge`, `office_besprechungen`. `office_ausgabe_ausgeben`, `office_eingang_eintragen` und `office_besprechung_festhalten` schreiben mit den Rechten der Person, alles oder nichts. Alle drei laufen vor jeder Änderung einmal gegen das echte Schema (`tests/local/office-austausch.local.mjs`).
+- Adresse: `austausch.html?projekt=…`, dazu `ausgabe=`, `eingang=`, `gespraech=` (oder sein Vorgang im Terminplan), `zeile=` (Liste «Ausgaben») oder `vorgang=` (Terminplan).

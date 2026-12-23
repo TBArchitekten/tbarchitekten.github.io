@@ -31,10 +31,10 @@ test('Fundstellen im Text: zuerst, wo es in der Überschrift steht, mit einem Au
 
 test('Markdown: Listen, Tabellen und Verweise werden Seiten; fremdes HTML und fremde Verweise nicht',()=>{
   const l=[{id:'austausch',titel:'Austausch, lang',name:'Austausch',pfad:'docs/AUSTAUSCH.md'}];
-  const r=K.lies('# Titel\nVorspann mit <script>alert(1)</script>.\n\n## Erster Teil\n- eins\n  - tiefer\n- zwei\n\n| A | B |\n| --- | --- |\n| 1 | **2** |\n\nSiehe `docs/AUSTAUSCH.md#versand` und [böse](javascript:alert(1)).\n\n## Technik\nfür Entwickler\n',l);
+  const r=K.lies('# Titel\nVorspann mit <script>alert(1)</script>.\n\n## Erster Teil\n- eins\n  - tiefer\n- zwei\n\n| A | B |\n| --- | --- |\n| 1 | **2** |\n\nSiehe `docs/AUSTAUSCH.md#versand` und [böse](javascript:alert(1)).\n',l);
   assert.equal(r.titel,'Titel');assert.match(r.vorspann,/&lt;script&gt;/);assert.equal(r.abschnitte.length,1);assert.equal(r.abschnitte[0].id,'erster-teil');
   const h=r.abschnitte[0].html;assert.match(h,/<ul class="a-liste"><li>eins<ul><li>tiefer<\/li><\/ul><\/li><li>zwei<\/li><\/ul>/);assert.match(h,/<td>1<\/td><td><strong>2<\/strong><\/td>/);
-  assert.match(h,/<a href="\.\/anleitung\.html\?id=austausch#versand">Austausch<\/a>/);assert.doesNotMatch(h,/javascript:/);assert.match(h,/böse/);assert.equal(r.technik[0].titel,'Technik');
+  assert.match(h,/<a href="\.\/anleitung\.html\?id=austausch#versand">Austausch<\/a>/);assert.doesNotMatch(h,/javascript:/);assert.match(h,/böse/);
 });
 
 test('Alle geschriebenen Anleitungen werden sauber gelesen, und jeder Verweis zwischen ihnen trifft eine Stelle',()=>{

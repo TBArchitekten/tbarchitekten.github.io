@@ -1,6 +1,6 @@
 # ChatGPT und die Muster des Büros
 
-Ein Assistent außerhalb des Office, zum Beispiel in ChatGPT, darf lesen, was das Büro als **Muster** benutzt: Produkte, Hersteller, Muster-Terminpläne, Aufgabenbibliotheken und Bürovorlagen. Projekte und Personen sieht er nie. Seit 05.12.2026 kann er außerdem Änderungen an Produktbibliothek und Herstellerkatalog **vorschlagen**; hinein kommen sie erst, wenn jemand im Office sie bestätigt.
+Ein Assistent außerhalb des Office, zum Beispiel in ChatGPT, darf lesen, was das Büro als **Muster** benutzt: Produkte, Hersteller, Muster-Terminpläne, Aufgabenbibliotheken und Bürovorlagen. Projekte und Personen sieht er nie. Er kann außerdem Änderungen an Produktbibliothek und Herstellerkatalog **vorschlagen**; hinein kommen sie erst, wenn jemand im Office sie bestätigt.
 
 ## Was er lesen kann
 
@@ -41,7 +41,7 @@ Meldet er, dass er eine Leistungsphase nicht kennt, einmal trennen und neu verbi
 
 ## Technik
 
-- Server: `supabase/functions/office-muster-mcp` (Streamable HTTP, ohne Sitzung), der Filter in `office-muster.mjs`. Anmeldung wie beim Claude-Connector (`docs/OFFICE-CONNECTOR.md`). Entscheidungen vom 02.12.2026 (nur Muster) und 05.12.2026 (Vorschläge).
+- Server: `supabase/functions/office-muster-mcp` (Streamable HTTP, ohne Sitzung), der Filter in `office-muster.mjs`. Anmeldung wie beim Claude-Connector (`docs/OFFICE-CONNECTOR.md`).
 - Lesen: `overview`, `search_products`, `read_product`, `read_document`, `search_manufacturers`, `read_manufacturer`, `schedule_templates`, `cost_template` (`kg` für einen Teil), `task_library` (`phase`, `abgabe`, `aufgabe`, `query`; ohne Stunden), `project_start_templates`, `my_proposals`. Schreiben: `propose_changes`, höchstens 20 je Aufruf und 100 offene je Person.
 - Jede Abfrage nennt ihre Spalten, jede Antwort besteht aus einer festen Liste von Feldern. In freien Texten des Büros werden Nummern und Namen von Projekten zu «[Projekt]»; im Text eines Dokuments nur die Namen, weil vierstellige Zahlen dort meist Maße sind. Wörter, die auch sonst üblich sind (eine Farbe), bleiben.
 - Vorschläge prüft die Datenbank (`office_muster_vorschlaege_einreichen`), hält den vorigen Stand fest und schreibt eine feste Nachricht ohne freien Text in den Chat; höchstens ein Hinweis am Tag aufs Telefon. Was sich inzwischen geändert hat, wird «überholt». Migration `20261205170000_office_muster_vorschlaege.sql`.

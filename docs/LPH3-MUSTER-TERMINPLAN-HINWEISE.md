@@ -2,7 +2,7 @@
 
 Was beim Anpassen des Musters an ein Projekt zu bedenken ist, Vorgang für Vorgang.
 
-**Ein Terminplan enthält keine Notizen:** Er zeigt Vorgänge, Termine, Verantwortliche und Abhängigkeiten. Begründungen und Annahmen stehen hier, Arbeitsanweisungen im Planner (Aufgabenbibliothek), Entscheidungen und Änderungsgründe in Protokoll und Projektakte.
+**Ein Terminplan enthält keine Notizen:** Er zeigt Vorgänge, Termine, Verantwortliche und Abhängigkeiten. Hinweise und Annahmen stehen hier, Arbeitsanweisungen im Planner (Aufgabenbibliothek), Entscheidungen und Änderungsgründe in Protokoll und Projektakte.
 
 ## Allgemein
 
@@ -47,7 +47,3 @@ Was beim Anpassen des Musters an ein Projekt zu bedenken ist, Vorgang für Vorga
 | 09.04 | `t055` | M11 · Freigabe LPH 3 durch Auftraggeber (vorläufig) | Projektseitige vorläufige Freigabe; nicht als zivilrechtliche Abnahme des Architektenvertrags auslegen. |
 
 Termine, Dauern und Abhängigkeiten sind Orientierungswerte für ein Beispielprojekt, keine Vertragsfristen.
-
-## Technik
-
-Vorlage v1.7 in `supabase/seed/terminplan-templates.json`; die Spalte ID nennt den Vorgang dort. Bis v1.5 standen die Hinweise als Notizen in der Vorlage.

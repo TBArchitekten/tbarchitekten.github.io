@@ -1,7 +1,7 @@
 {
   "version": 1,
   "stand": "2026-12-23",
-  "hinweis": "Alle Anleitungen des Office, in der Reihenfolge des Handbuchs (anleitung.html): gruppe ist das Kapitel, name und kurz liest das Team, titel und pfad liest der Assistent (office_anleitung, Motor aus Window), worte sind Stichworte für die Suche. Neue Anleitung: hier eintragen. tests/office-anleitung-seiten.test.mjs prüft, dass jede Anleitung des Repos hier steht und lesbar ist.",
+  "hinweis": "Alle Anleitungen des Office, in der Reihenfolge des Handbuchs (anleitung.html): gruppe ist das Kapitel, name und kurz liest das Team, titel und pfad liest der Assistent (office_anleitung), worte sind Stichworte für die Suche. Neue Anleitung: hier eintragen. Was hier steht, liest das ganze Büro: keine Namen, keine Entstehung, keine Technik (die gehört nach docs/technik/). tests/office-anleitung-seiten.test.mjs und tests/office-anleitung-ton.test.mjs prüfen beides.",
   "anleitungen": [
     {
       "id": "system",
@@ -38,6 +38,15 @@
       "pfad": "docs/WOCHEN.md",
       "kurz": "Alle Projekte untereinander: was läuft, was das Büro verlässt, was Auftraggeber entscheiden.",
       "worte": "Auslastung Abgaben Kalenderwochen Büroleitung"
+    },
+    {
+      "id": "avatar",
+      "gruppe": "anfang",
+      "name": "Der Assistent",
+      "titel": "Avatar des Assistenten",
+      "pfad": "docs/OFFICE-AVATAR.md",
+      "kurz": "Schreiben, diktieren, sprechen; Name, Aussehen, Zeiten und Gedächtnis einstellen.",
+      "worte": "Stimme Avatar Mikrofon Kontaktzeiten Gedächtnis Mein Assistent"
     },
     {
       "id": "terminplan",
@@ -256,39 +265,12 @@
       "worte": "Firma Kontakt Vertreter"
     },
     {
-      "id": "avatar",
-      "gruppe": "assistent",
-      "name": "Der Assistent",
-      "titel": "Avatar des Assistenten",
-      "pfad": "docs/OFFICE-AVATAR.md",
-      "kurz": "Schreiben, diktieren, sprechen; Name, Aussehen, Zeiten und Gedächtnis einstellen.",
-      "worte": "Stimme Avatar Mikrofon Kontaktzeiten Gedächtnis Mein Assistent"
-    },
-    {
-      "id": "claude-connector",
-      "gruppe": "assistent",
-      "name": "Claude und das Office",
-      "titel": "Claude-Connector «TBA_Office»",
-      "pfad": "docs/OFFICE-CONNECTOR.md",
-      "kurz": "Mit Claude am Projekt arbeiten: verbinden, fragen, Ergebnisse ins Projekt übernehmen.",
-      "worte": "Connector verbinden Claude übernehmen"
-    },
-    {
-      "id": "muster-connector",
-      "gruppe": "assistent",
-      "name": "ChatGPT und die Muster",
-      "titel": "Muster-Connector (Assistent außerhalb des Office)",
-      "pfad": "docs/OFFICE-MUSTER-CONNECTOR.md",
-      "kurz": "Ein Assistent außerhalb des Office liest die Muster des Büros und schlägt Produkte vor.",
-      "worte": "Dot ChatGPT Connector Muster Vorschlag"
-    },
-    {
       "id": "terminplan-lph2",
       "gruppe": "muster",
       "name": "Muster-Terminplan LPH 1 und 2",
       "titel": "Muster-Terminplan LPH 1 und 2",
       "pfad": "docs/LPH2-MUSTER-TERMINPLAN-HINWEISE.md",
-      "kurz": "Woher die Vorgänge und Dauern kommen und was am Projekt anzupassen ist.",
+      "kurz": "Aufbau, Dauern und Abhängigkeiten, und was am Projekt anzupassen ist.",
       "worte": "Muster Dauern"
     },
     {
@@ -297,8 +279,8 @@
       "name": "Aufgabenbibliothek LPH 1 und 2",
       "titel": "Aufgabenbibliothek LPH 1 und 2",
       "pfad": "docs/LPH2-AUFGABENBIBLIOTHEK.md",
-      "kurz": "Quellen und Aufbau der Karten für LPH 1 und 2.",
-      "worte": "Quellen HOAI"
+      "kurz": "Aufbau und rechtliche Grundlagen der Karten für LPH 1 und 2.",
+      "worte": "HOAI Grundleistungen Karten Prüfpunkte"
     },
     {
       "id": "terminplan-lph3",
@@ -306,7 +288,7 @@
       "name": "Muster-Terminplan LPH 3",
       "titel": "Muster-Terminplan LPH 3",
       "pfad": "docs/LPH3-MUSTER-TERMINPLAN-HINWEISE.md",
-      "kurz": "Woher die Vorgänge und Dauern kommen und was am Projekt anzupassen ist.",
+      "kurz": "Aufbau, Dauern und Abhängigkeiten, und was am Projekt anzupassen ist.",
       "worte": "Muster Dauern"
     },
     {
@@ -315,8 +297,8 @@
       "name": "Aufgabenbibliothek LPH 3",
       "titel": "Aufgabenbibliothek LPH 3",
       "pfad": "docs/LPH3-AUFGABENBIBLIOTHEK-v0.3.md",
-      "kurz": "Quellen und Aufbau der Karten für LPH 3.",
-      "worte": "Quellen HOAI"
+      "kurz": "Aufbau und rechtliche Grundlagen der Karten für LPH 3.",
+      "worte": "HOAI Grundleistungen Karten Prüfpunkte"
     },
     {
       "id": "bemusterung-lph3",
@@ -333,7 +315,7 @@
       "name": "Muster-Terminplan LPH 5",
       "titel": "Muster-Terminplan LPH 5",
       "pfad": "docs/LPH5-MUSTER-TERMINPLAN-HINWEISE.md",
-      "kurz": "Woher die Vorgänge und Dauern kommen und was am Projekt anzupassen ist.",
+      "kurz": "Aufbau, Dauern und Abhängigkeiten, und was am Projekt anzupassen ist.",
       "worte": "Muster Dauern"
     },
     {
@@ -342,8 +324,8 @@
       "name": "Aufgabenbibliothek LPH 5",
       "titel": "Aufgabenbibliothek LPH 5",
       "pfad": "docs/LPH5-AUFGABENBIBLIOTHEK.md",
-      "kurz": "Quellen und Aufbau der Karten für LPH 5.",
-      "worte": "Quellen HOAI"
+      "kurz": "Aufbau und rechtliche Grundlagen der Karten für LPH 5.",
+      "worte": "HOAI Grundleistungen Karten Prüfpunkte"
     },
     {
       "id": "vergabeterminplan",
@@ -351,7 +333,7 @@
       "name": "Muster-Vergabeterminplan LPH 6 und 7",
       "titel": "Muster-Vergabeterminplan LPH 6 und 7",
       "pfad": "docs/VERGABETERMINPLAN-MUSTER-HINWEISE.md",
-      "kurz": "Fristen und Dauern je Vergabe, mit ihren Quellen.",
+      "kurz": "Fristen und Dauern je Vergabe und worauf sie beruhen.",
       "worte": "VOB Fristen"
     },
     {
@@ -360,8 +342,8 @@
       "name": "Aufgabenbibliothek LPH 6 und 7",
       "titel": "Aufgabenbibliothek LPH 6 und 7",
       "pfad": "docs/LPH67-AUFGABENBIBLIOTHEK.md",
-      "kurz": "Quellen und Aufbau der Karten für die Vergabe.",
-      "worte": "Quellen HOAI VOB"
+      "kurz": "Aufbau und rechtliche Grundlagen der Karten für die Vergabe (LPH 6 und 7).",
+      "worte": "HOAI Grundleistungen Karten Prüfpunkte VOB"
     },
     {
       "id": "bauzeitenplan",
@@ -369,7 +351,7 @@
       "name": "Muster-Bauzeitenplan LPH 8",
       "titel": "Muster-Bauzeitenplan LPH 8",
       "pfad": "docs/BAUZEITENPLAN-MUSTER-HINWEISE.md",
-      "kurz": "Gewerke, Dauern und Abhängigkeiten auf der Baustelle, mit ihren Quellen.",
+      "kurz": "Gewerke, Dauern und Abhängigkeiten auf der Baustelle.",
       "worte": "Bau Gewerke Dauer Baustelle"
     }
   ]

@@ -62,9 +62,9 @@ export function baue(texte,{bib,tpl,vorgang}=daten()){
       return {code,html:'<li id="'+esc(code)+'"><span class="pl-nr">'+nr+'</span><div><p class="pl-pp" lang="de">'+esc(text)+chip+'</p>'+
         (w!=null?erkl(code,w):'<p class="pl-erkl">'+(texte.bausteine[block]?.kurz||'')+'</p>')+'</div></li>'};
     });
-    for(const [c,g] of Object.entries(bib.retired.pruefpunkte||{}).filter(([c])=>c.startsWith(k.id+'-'))){
+    for(const c of Object.keys(bib.retired.pruefpunkte||{}).filter(c=>c.startsWith(k.id+'-'))){
       const nr=c.slice(-2);
-      eintraege.push({code:c,html:'<li id="'+esc(c)+'" class="pl-weg"><span class="pl-nr">'+nr+'</span><div><p class="pl-pp">'+L.gestrichen+'</p><p class="pl-erkl">'+((t.gestrichen||{})[nr]||esc(g))+'</p></div></li>'});
+      eintraege.push({code:c,html:'<li id="'+esc(c)+'" class="pl-weg"><span class="pl-nr">'+nr+'</span><div><p class="pl-pp">'+L.gestrichen+'</p></div></li>'});
     }
     const pp=eintraege.sort((a,b)=>a.code.localeCompare(b.code)).map(x=>x.html);
     const s=k.schedule,wann=[];
@@ -134,7 +134,7 @@ export function baue(texte,{bib,tpl,vorgang}=daten()){
   const sprung='<nav class="a-sprung" aria-label="'+L.abgaben+'">'+bib.buckets.map(b=>'<a href="#'+b.id+'">'+b.id+' · <span lang="de">'+esc(b.title)+'</span></a>').join('')+'</nav>';
   let html='<!doctype html>\n<html lang="'+texte.sprache+'">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'+
     '<title>'+esc(texte.titel)+'</title>\n<meta name="description" content="'+esc(texte.beschreibung)+'">\n'+
-    '<link rel="stylesheet" href="./shared/minds-design-tokens.css?v=5">\n<link rel="stylesheet" href="./anleitung.css?v=office10">\n<style>'+STIL+'</style>\n</head>\n<body>\n'+
+    '<link rel="stylesheet" href="./shared/minds-design-tokens.css?v=5">\n<link rel="stylesheet" href="./anleitung.css?v=office11">\n<link rel="stylesheet" href="./shared/geraeterand.css?v=1"><script>if(window.self===window.top)document.documentElement.classList.add(\'ganz\')</script>\n<style>'+STIL+'</style>\n</head>\n<body>\n'+
     '<header class="a-top"><div class="a-top-in"><span class="a-brand">'+esc(L.marke)+'</span><a class="a-back" href="./muster-planner-lph5.html">'+esc(L.zurueck)+'</a></div></header>\n<main class="a-wrap">\n'+
     ersetzen(texte.einleitung)+'\n'+wochenAbschnitt(bib,'LPH 5')+'\n'+ersetzen(texte.teil1)+'\n'+
     '<section class="kap" id="karten"><p class="kicker">'+L.teil2kicker+'</p><h2>'+L.teil2titel+'</h2>'+ersetzen(texte.teil2)+sprung+'</section>\n'+

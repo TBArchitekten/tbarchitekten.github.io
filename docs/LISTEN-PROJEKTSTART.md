@@ -1,6 +1,6 @@
 # Listen und Projektstart
 
-Stand: 23.12.2026. Im Projekt der Reiter «Listen» in Work; das Muster mit den Bürovorlagen unter Werkzeuge › Projektstart.
+Im Projekt der Reiter «Listen» in Work; das Muster mit den Bürovorlagen unter Werkzeuge › Projektstart.
 
 ## Wozu
 
@@ -14,26 +14,27 @@ Die Bürovorlagen LPH 3 sind im Office Dokumente des Projekts: Listen und Texte,
 - **Fachplanerbedarf** (mit Beauftragungsempfehlung), **Schnittstellen** (Liefermatrix), **Fragenliste** je Disziplin und **Eingang** der Fachplanungsbeiträge.
 - **Planliste** (Plannummer aus dem Kürzel des Projekts, je Ausgabe der Index), **Dokumente**, **Ausgaben** (Versandnachweis; vorbereitet und ausgegeben wird im Austausch, `docs/AUSTAUSCH.md`), **Verteiler**, **Austauschformate** und **Ablage** (Ordnerstruktur).
 
-## Planliste und Terminplan (seit 21.12.2026)
+## Planliste und Terminplan
 
-Edgar: das Kürzel nicht von Hand, die Daten der Ausgaben aus den Abgaben des Terminplans.
+Plannummern und die Tage der Ausgaben trägt niemand von Hand ein:
+
 - **Kürzel:** ohne eigenen Eintrag die Projektnummer (z. B. «2701»), die **Leistungsphase** die des aktuellen Terminplans der Planung (LPH 1 bis 5). Gibt es noch keinen Terminplan, steht «(LPH)» in der Nummer, bis die Phase über der Liste gewählt ist; geraten wird nicht. Ein eigenes Kürzel in der Planliste gilt vor, eine eigene Plannummer in der Zeile auch.
 - **Datum einer Ausgabe:** das eingetragene ist das der wirklichen Ausgabe. Ohne Eintrag gilt das des Terminplans, grau: über den verknüpften Vorgang, den Meilenstein («M01») oder die PSP-Nummer der Abgabe («01.03»), die die Aufgabenbibliothek der Phase ihrem Vorgang zuordnet. Verschiebt sich der Termin, wandert das Datum mit.
 - **Ausgegeben** ist eine Ausgabe mit eingetragenem Datum oder wenn ihr Vorgang im Terminplan abgeschlossen ist (Status «Abgeschlossen» oder Ist-Ende; dann gilt das Ist-Ende). Ist das geplante Datum vorbei, steht sie als «überfällig» (Filter «Überfällig», über den Spalten der Planliste «offen»), bis eine Person sie bestätigt: ein Versandnachweis entsteht nie aus einem geplanten Termin, wie im Eingang.
 - Die Spalten «Ausgabe n» der Planliste und das Excel zeigen dieses Datum.
 
-## Entscheidungsliste und Terminplan (seit 23.12.2026)
+## Entscheidungsliste und Terminplan
 
 - **Entscheidungen aus dem Terminplan:** Stehen im Terminplan Entscheidungen der Bauherrschaft («Entscheidung Bauherrschaft: Fenster (Profil, Farbe, Glas)»), die in der Liste noch fehlen, sagt es die Liste. «In die Liste …» legt je Entscheidung eine Zeile an: Thema «Fenster», als Anlass, was dabei zu entscheiden ist.
 - **«Entscheidung bis» folgt dem Terminplan**, grau wie in der Planliste: Die Entscheidung hängt an einem Vorgang (im Detail «Im Terminplan», frei wählbar) oder an einem Meilenstein («M05»). Verschiebt er sich, wandert der Tag mit; ein eingetragener Tag gilt vor. Aus einem Entwurf steht der Tag da, macht aber nichts überfällig.
 - **Wie lange sie warten kann,** steht im Detail: «Kann 3 Arbeitstage warten, bis 20.01.2027; danach verschiebt sich «Bezug»», gerechnet mit dem Netzplan. Hängt im Terminplan nichts an ihr, sagt das Office das. Die Bauherrschaft liest in Pages höchstens einen Satz mit zwei Tagen, wenn die Projektleitung ihn einschaltet (`docs/PAGES.md`).
 - Gespräche, «Braucht Sie» und Pages nehmen denselben Tag.
 
-## Klärungsliste und Pages (seit 23.12.2026)
+## Klärungsliste und Pages
 
 Was an der Bauherrschaft hängt («verantwortlich: AG»), stellt die Projektleitung ihr mit «In Pages stellen …» als kurze Frage; den Text ändert sie vorher, wenn er zu intern ist. Fragt die Bauherrschaft in Pages, entsteht hier eine offene Klärung. In der Zeile steht «in Pages gefragt», «Bauherrschaft hat geantwortet» oder «Bauherrschaft fragt»; im Detail macht «Übernehmen, Klärung gelöst» ihre Antwort zur Lösung.
 
-## Zuerst die Planliste, dann der Plankopf (seit 22.12.2026)
+## Zuerst die Planliste, dann der Plankopf
 
 1. Die Planliste anlegen: sie gibt jedem Plan seine Nummer, zum Beispiel **2701-2-GR-EG-01** (Projektnummer – Leistungsphase – Planart – Geschoss – laufende Nummer).
 2. Danach in Archicad den Plankopf und die Layoutnamen auf dieselbe Nummer einrichten; das macht man je Projekt einmal.
@@ -45,8 +46,8 @@ Was an der Bauherrschaft hängt («verantwortlich: AG»), stellt die Projektleit
 
 - Mit der **ersten Planliste** entsteht die Liste «Ausgaben» aus dem Terminplan, wenn es sie noch nicht gibt; «Ausgaben anlegen» geht denselben Weg.
 - In der LPH 3 die Zeilen der Bürovorlage (Anlass, Empfänger, Formate), sonst die sieben Abgaben der Aufgabenbibliothek (LPH 5); dazu die Meilensteine derselben Phase, mit denen Pläne das Büro verlassen («an … übergeben, versandt, vorlegen», nicht intern). Nach Datum, ohne Termin am Ende. Ohne passenden Terminplan bleibt es bei der Bürovorlage.
-- Den Vorgang im Terminplan findet das Office über die gleiche ID, die gleiche Nummer («t008» und «t-source-0008»), den gleichen Code oder eindeutig gleiche Wörter (Auftraggeber = Bauherren); sonst bleibt eine Ausgabe ohne Datum.
-- Nummern der Ausgaben ändern sich nie (die Datenbank lässt es nicht zu); eine Liste aus der Vorlage behält deren Reihenfolge.
+- Den Vorgang im Terminplan findet das Office über Nummer, Code oder eindeutig gleiche Wörter; sonst bleibt eine Ausgabe ohne Datum.
+- Nummern der Ausgaben ändern sich nie; eine Liste aus der Vorlage behält deren Reihenfolge.
 - Texte: **Projektstartvermerk** (mit dem Protokoll des Projektauftakts M00) und **Kick-off Fachplanung** (M02). Beide füllen sich beim Festhalten ihres Gesprächs (`docs/AUSTAUSCH.md`); was jemand eingetragen hat, bleibt.
 
 ## Eine Liste anlegen: aus der Bürovorlage oder leer

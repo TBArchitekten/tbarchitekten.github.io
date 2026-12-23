@@ -48,11 +48,11 @@ PARAM = [
  ("P-FPL", "Fachplaner bei Phasenbeginn beauftragt", "ja / nein", "Bei „ja“ entfällt L3.FPB.1; das Kick-off folgt unmittelbar auf M01. Die Option gibt es im Terminplan bereits."),
  ("P-DIS", "Beteiligte Disziplinen", "TWP, HLS, ELT, BRS, BPH, …", "Steuert die disziplinbezogenen Prüfpunkte in SSM, PGF, A1.ABS, KLA, OBJ.2 und KOB. Ohne Fachplaner entfallen SSM, PGF, A1.AUS, A1.ABS und KLA."),
  ("P-GKL", "Gebäudeklasse und Sonderbau", "GK 1–5; Sonderbau ja / nein", "Steuert die Prüfpflichten in FPB.1 und GEN.1."),
- ("P-AGT", "Art des Auftraggebers", "privat / öffentlich", "Bei öffentlichem Auftraggeber: Bemusterung produktneutral (Regel in QUA.1, Prüfung in A5.AUS); Vergabe der Fachplaner als eigener Terminstrang – nicht ausgearbeitet."),
+ ("P-AGT", "Art des Auftraggebers", "privat / öffentlich", "Bei öffentlichem Auftraggeber: Bemusterung produktneutral (Regel in QUA.1, Prüfung in A5.AUS); Vergabe der Fachplaner als eigener Terminstrang (im Muster nicht enthalten)."),
  ("P-KOT", "Kostenberechnung: Normfassung und Gliederungstiefe", "DIN 276 Fassung; 2. / 3. Ebene", "Steuert den Umfang von MEN.1 und KOB.1."),
  ("P-THE", "Aktive Themenpakete", "BAD, TRE, FAS, LIC, BOD, weitere", "Je aktivem Thema eine Themenkarte; eine Person bearbeitet das ganze Paket (Pläne, Varianten, Muster, Entscheidungsvorlage). Weitere Entscheidungsfelder: Karte L3.WEI.1, im Projekt umbenannt, je weiterem Paket eine."),
  ("P-MUS", "Physische Muster / Mustermappe vereinbart", "ja / nein", "Bei „nein“ entfallen in den Themenpaketen die Prüfpunkte zu Mustern; die Entscheidung stützt sich auf Datenblätter und Abbildungen."),
- ("P-BES", "Neubau oder Bestand", "Neubau / Bestand", "Bestand erfordert zusätzliche Grundlagen – nicht ausgearbeitet."),
+ ("P-BES", "Neubau oder Bestand", "Neubau / Bestand", "Bestand erfordert zusätzliche Grundlagen; im Muster nicht enthalten."),
  ("P-GRO", "Projektgröße", "klein / mittel / groß", "Planarten je Person teilen oder bündeln; bei kleinen Projekten KLA.1 und KLA.2 zusammenlegen."),
 ]
 
@@ -87,7 +87,7 @@ ABG = [
       ausgabe="t059", abschluss="t031", pruefung=None, weitere=["t030"],
       summary="Qualitäten festlegen und auf Themenpakete verteilen; jedes Paket bearbeitet eine Person vollständig (Pläne, Varianten, Muster, Entscheidungsvorlage); Unterlagen zusammenstellen und übergeben; Abschluss mit durchgeführter Bemusterung und konsolidierter Qualitätsliste als Kostenbasis.",
       liefer=["QUA.1", "MAP.1", "BAD.1", "TRE.1", "FAS.1", "LIC.1", "BOD.1", "WEI.1"], abschluss_erg=["QUA.2"],
-      hinweis="Seit Muster-Terminplan v1.3 mit eigenem Vorgang „Bemusterungsunterlagen vorbereiten“ (t058) und Meilenstein „Bemusterungsunterlagen an Auftraggeber übergeben“ (t059); die Abstimmung (t030) und M06 (t031) bilden den Abschluss. Seit v0.3.5 (Edgar, 24.11.2026) gehören Recherche, Variantenvergleich und Muster zum Themenpaket, das sie braucht: L3.MAT.1 und L3.MUS.1 entfallen, ihre Codes werden nicht neu vergeben."),
+      hinweis="Recherche, Variantenvergleich und Muster gehören zum Themenpaket, das sie braucht. Die Vorbereitung hat im Muster-Terminplan einen eigenen Vorgang, die Übergabe der Unterlagen einen Meilenstein; die Abstimmung und M06 bilden den Abschluss."),
  dict(id="A6", title="Kostenberechnung & Kostenentscheidung", empfaenger="Auftraggeber",
       ausgabe="t039", abschluss="t056", pruefung=None, weitere=[],
       summary="Endbeiträge der Fachplaner prüfen, Mengen ermitteln, Kostenberechnung aufstellen und vorlegen; Abschluss mit dokumentierter Kostenentscheidung.",
@@ -126,7 +126,7 @@ T("PSV.1", "A1", "E", "Projektstart LPH 3: Grundlagen und Auftrag klären",
    "Projektauftakt M00 durchgeführt und protokolliert; offene Punkte mit Termin und Verantwortlichem"],
   "Vermerk liegt in der Projektablage; die Projektparameter sind gesetzt. Fehlt die Freigabe der LPH 2 oder ist der Leistungsumfang unklar: Eskalation an die Büroleitung vor Planungsbeginn.",
   "Vollständigkeit der LPH-2-Ergebnisse; Zahl der Fachdisziplinen; Art des Auftraggebers",
-  "H: HOAI § 3; Anlage 10 LPH 2 i) als Vorleistung. R: BGB § 650p. E: ByAK zur Fassung der DIN 276. I: Vermerk, Projektparameter.",
+  "HOAI § 3 und Anlage 10 LPH 2 i) als Vorleistung. Recht: BGB § 650p.",
   ["L3-ORG-01"], ["L3-ORG-01"], ["L3-001", "L3-002"])
 
 T("PLI.1", "A1", "E", "Planliste und Dokumentenstruktur anlegen",
@@ -140,7 +140,7 @@ T("PLI.1", "A1", "E", "Planliste und Dokumentenstruktur anlegen",
    "Austauschformate vorgeschlagen (Dateiformat, Nullpunkt, Höhenbezug, Layer- bzw. Modellstruktur); verbindlich im Kick-off (L3.A1.ABS)"],
   "Planliste und Struktur von der Projektleitung freigegeben. Die Planliste wird mit jeder Ausgabe nachgeführt und in L3.DOK.1 zum Abgabeverzeichnis finalisiert.",
   "Zahl der Pläne und Ebenen; vorhandener CAD-/BIM-Standard",
-  "H: dient HOAI Anlage 10 LPH 3 g). I: Inhalt und Form (Bürostandard).",
+  "Dient HOAI Anlage 10 LPH 3 g).",
   ["L3-ORG-02"], ["L3-ORG-02"], ["L3-004"])
 
 T("FPB.1", "A1", "E", "Fachplanerbedarf klären und Beauftragung fachlich unterstützen",
@@ -154,7 +154,7 @@ T("FPB.1", "A1", "E", "Fachplanerbedarf klären und Beauftragung fachlich unters
    "Entscheidungshilfe an den Auftraggeber übergeben; Beauftragung vor dem Kick-off Fachplaner (M02) angefordert"],
   "Die Karte endet mit der Übergabe der Empfehlung. Die Beauftragung (M00A) ist Sache des Auftraggebers und Voraussetzung für das Kick-off (L3.A1.ABS).",
   "Zahl der Disziplinen; öffentlicher Auftraggeber (Vergabeverfahren); bestehende Rahmenverträge",
-  "H: HOAI Anlage 10 LPH 1 c), d) – nachgeholt. R: BayBO Art. 62a, 62b. I: Ablauf und Unterlagen.",
+  "HOAI Anlage 10 LPH 1 c) und d). Recht: BayBO Art. 62a, 62b.",
   ["L3-ORG-03"], ["L3-ORG-03"], ["L3-002", "L3-003"])
 
 T("SSM.1", "A1", "E", "Schnittstellen- und Liefermatrix (v0) aufstellen",
@@ -168,7 +168,7 @@ T("SSM.1", "A1", "E", "Schnittstellen- und Liefermatrix (v0) aufstellen",
    "Offene Zuständigkeiten als Klärungspunkte für das Kick-off markiert"],
   "Version v0 liegt vor M01 vor und ist dem Planungsgrundlagen-Paket beigefügt.",
   "Zahl der Disziplinen; Technisierungsgrad; Qualität der Vorlage",
-  "H: HOAI Anlage 10 LPH 3 b). E: ByAK-Schnittstellenliste. I: Aufbau der Matrix.",
+  "HOAI Anlage 10 LPH 3 b).",
   ["L3-FPL-01"], ["L3-FPL-01"], ["L3-005"])
 
 T("BTK.1", "A1", "E", "Aufbauvorgaben für die Bauphysik festlegen",
@@ -183,9 +183,9 @@ T("BTK.1", "A1", "E", "Aufbauvorgaben für die Bauphysik festlegen",
    "Fragen an die Bauphysik formuliert und dem Planungsgrundlagen-Paket beigefügt; Fragen zu Aufbauten an Tragwerk und Brandschutz in die Fragenliste (L3.PGF.1)"],
   "Vorgaben von der Büroleitung freigegeben und mit den Planungsgrundlagen (M01) an die Bauphysik übergeben. Den Bauteilkatalog erstellt die Bauphysik als Fachplanungsbeitrag Arbeitsstand 01 (M03); geprüft wird er in L3.KLA.1, übernommen in L3.BTK.2.",
   "Zahl unterschiedlicher Bauteile; Bauweise; energetischer Standard; Bestand",
-  "H: HOAI Anlage 10 LPH 3 a), b); Anlage 1 Nr. 1.2.2 Bauphysik (LPH 2 Besondere Leistung „Erstellen eines fachübergreifenden Bauteilkatalogs“, LPH 3 c) „Bemessen der Bauteile des Gebäudes“). I: Form der Aufbauvorgaben; Bauteilwissen steht in den Planungshilfen.",
+  "HOAI Anlage 10 LPH 3 a) und b); Anlage 1 Nr. 1.2.2 Bauphysik (LPH 2 Besondere Leistung „Erstellen eines fachübergreifenden Bauteilkatalogs“, LPH 3 c) „Bemessen der Bauteile des Gebäudes“).",
   ["L3-ENT-02"], ["L3-ENT-05"], [], anker=("t012", "end"),
-  entfallen={6: "Gestrichen in v0.3.6 (Edgar, 30.11.2026): Kostengruppen ordnet die Mengenermittlung über die Klassifizierung im Modell zu (L3.MEN.1-02, -03), nicht der Bauteilkatalog; hier wäre es doppelte Arbeit."})
+  entfallen={6: "Kostengruppen ordnet die Mengenermittlung über die Klassifizierung im Modell zu (L3.MEN.1-02, -03), nicht der Bauteilkatalog."})
 
 T("PGF.1", "A1", "E", "Planungsgrundlagen für die Fachplaner zusammenstellen",
   "Planungsgrundlagen-Paket: Teilstand der Pläne (PDF und Austauschdatei), Grundlagen der LPH 2 und Fragenliste je Disziplin",
@@ -198,7 +198,7 @@ T("PGF.1", "A1", "E", "Planungsgrundlagen für die Fachplaner zusammenstellen",
    "Fragenliste je Disziplin erstellt (z. B. Tragwerk: Spannweiten, Gründung; Technik: Zentralen, Schächte; Brandschutz: Rettungswege); Fragen zu den Aufbauten aus L3.BTK.1 übernommen"],
   "Paket vollständig an die Projektleitung übergeben. Grundlage ist ein Teilstand der laufenden Planarbeit (L3.GRU.1, L3.SCH.1), kein abgeschlossener Arbeitsstand.",
   "Datenqualität CAD/BIM; Zahl der Disziplinen",
-  "H: HOAI Anlage 10 LPH 3 b) (Bereitstellen der Arbeitsergebnisse). I: Inhalt des Pakets.",
+  "HOAI Anlage 10 LPH 3 b) (Bereitstellen der Arbeitsergebnisse).",
   ["L3-FPL-02"], ["L3-FPL-02", "L3-FPL-03"], ["L3-013", "L3-014", "L3-015"], anker=("t012", "end"))
 
 T("A1.AUS", "A1", "AUS", "Planungsgrundlagen prüfen und an die Fachplaner ausgeben (M01)",
@@ -210,7 +210,7 @@ T("A1.AUS", "A1", "AUS", "Planungsgrundlagen prüfen und an die Fachplaner ausge
    ("Versand an alle Fachplaner dokumentiert (Datum, Verteiler, Index); Planliste aktualisiert", "AUS")],
   "Versand erfolgt (M01). Die Übermittlung ist keine Freigabe des Entwurfs.",
   "Zahl der Empfänger",
-  "H: HOAI Anlage 10 LPH 3 b), f). I: Ausgaberoutine.",
+  "HOAI Anlage 10 LPH 3 b) und f).",
   ["L3-FPL-02"], ["L3-FPL-03"], ["L3-013"])
 
 T("A1.ABS", "A1", "ABS", "Kick-off Fachplanung durchführen und Schnittstellenliste abstimmen (M02)",
@@ -226,7 +226,7 @@ T("A1.ABS", "A1", "ABS", "Kick-off Fachplanung durchführen und Schnittstellenli
    ("Protokoll mit Schnittstellenliste v1 an alle verteilt", "ABS")],
   "Protokoll verteilt; kein Widerspruch innerhalb der vereinbarten Frist – die Schnittstellenliste v1 gilt. Voraussetzung ist die Beauftragung der Fachplaner (M00A).",
   "Zahl der Disziplinen; Reifegrad der Vorplanung",
-  "H: HOAI Anlage 10 LPH 3 b); Anlagen 14 und 15 (Mitwirkung der Fachplaner). E: ByAK-Schnittstellenliste. I: Ablauf.",
+  "HOAI Anlage 10 LPH 3 b); Anlagen 14 und 15 (Mitwirkung der Fachplaner).",
   ["L3-FPL-03"], ["L3-FPL-04"], ["L3-016", "L3-006"])
 
 # ════════════════════════════════ A2
@@ -243,7 +243,7 @@ T("GRU.1", "A2", "E", "Grundrisse Arbeitsstand 01 erarbeiten",
    PLANR],
   "Grundrisssatz vollständig und in sich widerspruchsfrei; Übergabe an die Prüfung in L3.A2.AUS.",
   "BGF; Zahl der Geschosse und unterschiedlichen Grundrisse; Honorarzone; Neubau oder Bestand; Reife der Vorplanung",
-  "H: HOAI Anlage 10 LPH 3 a). I: Prüfpunkte (Berufspraxis, Bürostandard).",
+  "HOAI Anlage 10 LPH 3 a).",
   ["L3-ENT-01"], ["L3-ENT-01"], ["L3-007"])
 
 T("SCH.1", "A2", "E", "Schnitte Arbeitsstand 01 erarbeiten",
@@ -258,7 +258,7 @@ T("SCH.1", "A2", "E", "Schnitte Arbeitsstand 01 erarbeiten",
    PLANR],
   "Schnittsatz vollständig; Übergabe an die Prüfung in L3.A2.AUS.",
   "Zahl der Schnitte; Geländeverlauf; Zahl der Höhenversprünge",
-  "H: HOAI Anlage 10 LPH 3 a). I: Prüfpunkte.",
+  "HOAI Anlage 10 LPH 3 a).",
   ["L3-ENT-01"], ["L3-ENT-02"], ["L3-008"])
 
 T("ANS.1", "A2", "E", "Ansichten Arbeitsstand 01 erarbeiten",
@@ -272,7 +272,7 @@ T("ANS.1", "A2", "E", "Ansichten Arbeitsstand 01 erarbeiten",
    PLANR],
   "Ansichtensatz vollständig; Übergabe an die Prüfung in L3.A2.AUS.",
   "Zahl der Ansichten; Komplexität der Fassade",
-  "H: HOAI Anlage 10 LPH 3 a). I: Prüfpunkte.",
+  "HOAI Anlage 10 LPH 3 a).",
   ["L3-ENT-01"], ["L3-ENT-03"], ["L3-009"])
 
 T("LAG.1", "A2", "E", "Lageplan und Erschließung erarbeiten",
@@ -287,7 +287,7 @@ T("LAG.1", "A2", "E", "Lageplan und Erschließung erarbeiten",
    PLANR],
   "Lageplan vollständig; Übergabe an die Prüfung in L3.A2.AUS und an den Baurechts-Check.",
   "Grundstückszuschnitt; Topografie; Zahl der Stellplätze",
-  "H: HOAI Anlage 10 LPH 3 a). I: Prüfpunkte; die baurechtliche Bewertung erfolgt in L3.GEN.1.",
+  "HOAI Anlage 10 LPH 3 a); die baurechtliche Bewertung erfolgt in L3.GEN.1.",
   ["L3-ENT-01"], ["L3-ENT-04"], [])
 
 T("FLA.1", "A2", "E", "Flächen und Rauminhalte ermitteln und mit dem Raumprogramm abgleichen",
@@ -302,7 +302,7 @@ T("FLA.1", "A2", "E", "Flächen und Rauminhalte ermitteln und mit dem Raumprogra
    "Weitere Flächenarten nur ermittelt, wenn vereinbart (z. B. Wohnfläche nach WoFlV); GRZ und GFZ gehören zum Baurechts-Check (L3.GEN.1)"],
   "Aufstellung geprüft und eindeutig einem Planstand zugeordnet.",
   "Zahl der Räume; Qualität des CAD-Modells; zusätzliche Flächenarten",
-  "H: kein eigener Buchstabe; Grundlage für HOAI Anlage 10 LPH 3 e) und g). E: DIN 277 (Normtext nicht eingesehen). I: Prüfpunkte.",
+  "Grundlage für HOAI Anlage 10 LPH 3 e) und g). Norm: DIN 277.",
   ["L3-ENT-03"], ["L3-ENT-06"], ["L3-010"])
 
 T("GEN.1", "A2", "E", "Öffentlich-rechtliche Anforderungen prüfen und Genehmigungsfähigkeit vorabstimmen",
@@ -320,7 +320,7 @@ T("GEN.1", "A2", "E", "Öffentlich-rechtliche Anforderungen prüfen und Genehmig
    "Erforderliche Abweichungen/Befreiungen aufgelistet und dem Auftraggeber mit Risiko benannt"],
   "Jede Anforderung hat den Status „erfüllt“, „offen mit Termin“ oder „Abweichung vorgesehen“. Antwortzeiten der Behörden sind Wartezeit.",
   "Planungsrechtliche Lage; Sonderbau; Zahl der Fachstellen; Bestand/Denkmal",
-  "H: HOAI Anlage 10 LPH 3 d). R: BayBO, insbesondere Art. 62–62b; Prüfpunkte am aktuellen Recht des Projekts verifizieren. I: Form des Baurechts-Checks.",
+  "HOAI Anlage 10 LPH 3 d). Recht: BayBO, insbesondere Art. 62 bis 62b, in der für das Projekt geltenden Fassung.",
   ["L3-GEN-01"], ["L3-GEN-01"], ["L3-022", "L3-023"])
 
 T("OBJ.1", "A2", "E", "Objektbeschreibung Arbeitsstand 01 erarbeiten",
@@ -334,7 +334,7 @@ T("OBJ.1", "A2", "E", "Objektbeschreibung Arbeitsstand 01 erarbeiten",
    "Mit den Plänen abgeglichen: keine Widersprüche bei Maßen, Materialien und Flächen"],
   "Arbeitsstand 01 geprüft; Übergabe an L3.A2.AUS.",
   "Objektgröße; Zahl unterschiedlicher Nutzungsbereiche; Qualität der Vorlage",
-  "H: HOAI Anlage 10 LPH 3 c). E: ByAK-Schnittstellenliste (Dokumentationsstruktur des Architekten). I: Gliederung.",
+  "HOAI Anlage 10 LPH 3 c).",
   ["L3-OBJ-01"], ["L3-ENT-07"], ["L3-042"])
 
 T("A2.AUS", "A2", "AUS", "Planpaket Arbeitsstand 01 prüfen und an den Auftraggeber ausgeben",
@@ -351,7 +351,7 @@ T("A2.AUS", "A2", "AUS", "Planpaket Arbeitsstand 01 prüfen und an den Auftragge
    ("Versand dokumentiert (Datum, Verteiler, Index); Planliste aktualisiert", "AUS")],
   "Die Karte endet mit dem dokumentierten Versand (Meilenstein 01.03). Die Prüfphase des Auftraggebers ist Wartezeit und gehört nicht zu dieser Karte.",
   "Umfang des Plansatzes; Qualität der Zuarbeit",
-  "H: HOAI Anlage 10 LPH 3 a), f). I: Ausgaberoutine (Vier-Augen-Prinzip, Anschreiben, Frist).",
+  "HOAI Anlage 10 LPH 3 a) und f).",
   ["L3-ABG-A2"], ["L3-ABG-01"], ["L3-011", "L3-012"])
 
 T("A2.ABS", "A2", "ABS", "Rückmeldung des Auftraggebers zum Arbeitsstand 01 auswerten",
@@ -365,7 +365,7 @@ T("A2.ABS", "A2", "ABS", "Rückmeldung des Auftraggebers zum Arbeitsstand 01 aus
    "Bei ausbleibender Rückmeldung: Erinnerung dokumentiert und Auswirkung auf den Terminplan mitgeteilt"],
   "Liste verteilt. Damit ist die Abgabe A2 abgeschlossen; Auslöser ist der Eingang der Anmerkungen (Meilenstein 01.05).",
   "Umfang der Anmerkungen; Entscheidungsstruktur des Auftraggebers",
-  "H: HOAI § 10 als Hintergrund für Planungsänderungen. I: Abschlussroutine.",
+  "HOAI § 10 (Änderungen des Leistungsumfangs).",
   ["L3-ABG-A2"], ["L3-ENT-08"], ["L3-025"], anker=("t010", "end"))
 
 # ════════════════════════════════ A3
@@ -383,7 +383,7 @@ T("KLA.1", "A3", "E", "Fachplanungsbeiträge Arbeitsstand 01 prüfen und Koordin
    "Koordinationsbesprechung durchgeführt; Protokoll verteilt"],
   "Alle Punkte sind zugewiesen und terminiert; die Entscheidungspunkte sind an L3.ENV.1 übergeben. Die Koordination beginnt bewusst schon mit Zwischenständen der Fachplaner, vor M03.",
   "Zahl der Disziplinen; Technisierungsgrad; Planungsmethode (2D oder modellbasiert); Qualität der Beiträge",
-  "H: HOAI Anlage 10 LPH 3 b); Anlage 14 LPH 3 a), c); Anlage 15 LPH 3 c), d); Anlage 1 Nr. 1.2.2 LPH 3 c). E: ByAK-Schnittstellenliste. I: Klärungsliste.",
+  "HOAI Anlage 10 LPH 3 b); Anlage 14 LPH 3 a) und c); Anlage 15 LPH 3 c) und d); Anlage 1 Nr. 1.2.2 LPH 3 c).",
   ["L3-KOO-01"], ["L3-KOO-01", "L3-KOO-02"], ["L3-017", "L3-018", "L3-019", "L3-020"])
 
 T("ENV.1", "A3", "E", "Entscheidungsvorlage erstellen",
@@ -397,7 +397,7 @@ T("ENV.1", "A3", "E", "Entscheidungsvorlage erstellen",
    "Entscheidungsfrist und Folgen einer verspäteten Entscheidung benannt"],
   "Vorlage vollständig; Übergabe an L3.A3.AUS.",
   "Zahl und Tragweite der Entscheidungspunkte; Variantenbedarf",
-  "H: Abgrenzung zu den Besonderen Leistungen der LPH 3 (Varianten mit Kostenuntersuchung). I: Aufbau der Vorlage.",
+  "HOAI Anlage 10 LPH 3: Abgrenzung zu den Besonderen Leistungen (Varianten mit Kostenuntersuchung).",
   ["L3-ENV-01"], ["L3-ENV-01"], ["L3-021"])
 
 T("A3.AUS", "A3", "AUS", "Entscheidungsvorlage prüfen und dem Auftraggeber bereitstellen (M04)",
@@ -410,7 +410,7 @@ T("A3.AUS", "A3", "AUS", "Entscheidungsvorlage prüfen und dem Auftraggeber bere
    ("Versand dokumentiert; Termin der Entscheidungsbesprechung M05 bestätigt", "AUS")],
   "Die Karte endet mit dem dokumentierten Versand (M04).",
   "Zahl der Entscheidungspunkte",
-  "H: HOAI Anlage 10 LPH 3 f). I: Ausgaberoutine.",
+  "HOAI Anlage 10 LPH 3 f).",
   ["L3-ENV-01"], ["L3-ABG-02"], ["L3-021"])
 
 T("A3.ABS", "A3", "ABS", "Entscheidungsbesprechung durchführen und Entscheidungen dokumentieren (M05)",
@@ -423,7 +423,7 @@ T("A3.ABS", "A3", "ABS", "Entscheidungsbesprechung durchführen und Entscheidung
    ("Entscheidungen an Planung, Fachplaner und Bemusterung weitergegeben; Entscheidungsliste aktualisiert", "ABS")],
   "Protokoll verteilt. Damit ist die Abgabe A3 abgeschlossen. Die Prüffrist des Auftraggebers (04.01) ist Wartezeit.",
   "Entscheidungsstruktur des Auftraggebers (Einzelperson, Gremien)",
-  "H: abgeleitet aus HOAI Anlage 10 LPH 3 a). I: Abschlussroutine.",
+  "HOAI Anlage 10 LPH 3 a).",
   ["L3-QUA-01"], ["L3-ABG-02", "L3-BEM-13"], ["L3-031"])
 
 # ════════════════════════════════ A4
@@ -441,7 +441,7 @@ T("GRU.2", "A4", "E", "Grundrisse auf Stand 02 fortschreiben",
    ("Änderungen gegenüber Arbeitsstand 01 markiert (Änderungsübersicht); Index und Planliste aktuell", "PLAN")],
   "Grundrisse vollständig; alle zeichnerisch relevanten Punkte der Klärungsliste geschlossen oder benannt.",
   "Umfang der Änderungen des Auftraggebers; Zahl der Konflikte; Zeitpunkt der Entscheidungen",
-  "H: HOAI Anlage 10 LPH 3 a), b). I: Prüfpunkte.",
+  "HOAI Anlage 10 LPH 3 a) und b).",
   ["L3-ENT-04"], ["L3-ENT-09", "L3-ENT-11", "L3-ENT-12"], ["L3-026", "L3-028"],
   neu="Führt die Vorgänge 01.06 und 03.03 des Muster-Terminplans in einem Ergebnis zusammen.")
 
@@ -455,7 +455,7 @@ T("SCH.2", "A4", "E", "Schnitte auf Stand 02 fortschreiben",
    ("Änderungen markiert; Index und Planliste aktuell", "PLAN")],
   "Schnitte vollständig; Übergabe an L3.A4.AUS.",
   "Zahl der Schnitte; Umfang der Höhenänderungen",
-  "H: HOAI Anlage 10 LPH 3 a), b). I: Prüfpunkte.",
+  "HOAI Anlage 10 LPH 3 a) und b).",
   ["L3-ENT-04"], ["L3-ENT-10", "L3-ENT-11"], ["L3-027", "L3-028"])
 
 T("ANS.2", "A4", "E", "Ansichten auf Stand 02 fortschreiben",
@@ -468,7 +468,7 @@ T("ANS.2", "A4", "E", "Ansichten auf Stand 02 fortschreiben",
    ("Änderungen markiert; Index und Planliste aktuell", "PLAN")],
   "Ansichten vollständig; Übergabe an L3.A4.AUS.",
   "Zahl der Ansichten; Umfang der Fassadenänderungen",
-  "H: HOAI Anlage 10 LPH 3 a), b). I: Prüfpunkte.",
+  "HOAI Anlage 10 LPH 3 a) und b).",
   ["L3-ENT-04"], ["L3-ENT-10"], ["L3-027"])
 
 T("BTK.2", "A4", "E", "Bauteilkatalog der Bauphysik prüfen und übernehmen",
@@ -483,7 +483,7 @@ T("BTK.2", "A4", "E", "Bauteilkatalog der Bauphysik prüfen und übernehmen",
    "Änderungen an Objektbeschreibung und Kostenplanung gemeldet"],
   "Katalog geprüft und in den Planstand 02 übernommen; Qualitäten tragen einen Status. Die Entscheidungen der Bemusterung gibt L3.A5.ABS an die Bauphysik; deren Endstand wird in L3.KLA.3 geprüft.",
   "Zahl der geänderten Bauteile; Qualität des Beitrags der Bauphysik",
-  "H: HOAI Anlage 10 LPH 3 a), b); Anlage 1 Nr. 1.2.2 LPH 3 c). I: Statusführung der Qualitäten. Ohne beauftragte Bauphysik: Zuständigkeit für den Bauteilkatalog vertraglich klären.",
+  "HOAI Anlage 10 LPH 3 a) und b); Anlage 1 Nr. 1.2.2 LPH 3 c). Vertrag: Ohne beauftragte Bauphysik klären, wer den Bauteilkatalog erstellt.",
   ["L3-ENT-04"], ["L3-ENT-12"], [])
 
 T("KLA.2", "A4", "E", "Koordinationsrunde 02: integrierten Stand mit den Fachplanern abgleichen",
@@ -497,7 +497,7 @@ T("KLA.2", "A4", "E", "Koordinationsrunde 02: integrierten Stand mit den Fachpla
    "Protokoll mit Bestätigung oder Vorbehalt je Disziplin verteilt"],
   "Je Disziplin liegt eine Bestätigung oder ein dokumentierter Vorbehalt vor.",
   "Zahl der Disziplinen; Zahl der offenen Konflikte",
-  "H: HOAI Anlage 10 LPH 3 b); Anlage 15 LPH 3 d). E: ByAK-Schnittstellenliste. I: Bestätigungsverfahren.",
+  "HOAI Anlage 10 LPH 3 b); Anlage 15 LPH 3 d).",
   ["L3-KOO-02"], ["L3-ENT-11"], ["L3-034"])
 
 T("GEN.2", "A4", "E", "Offene genehmigungsrelevante Punkte klären",
@@ -512,7 +512,7 @@ T("GEN.2", "A4", "E", "Offene genehmigungsrelevante Punkte klären",
    "Unterlagenbedarf für LPH 4 notiert: Bauvorlagen, Nachweise, Zuständigkeiten"],
   "Kein Punkt mehr „offen ohne Termin“; Restrisiken kommuniziert; Übergabeliste für LPH 4 liegt vor.",
   "Reaktionszeit der Behörden; Zahl der Abweichungen; Sonderbau",
-  "H: HOAI Anlage 10 LPH 3 d); Anlage 14 LPH 3 f); Anlage 15 LPH 3 e). I: Übergabeliste LPH 4.",
+  "HOAI Anlage 10 LPH 3 d); Anlage 14 LPH 3 f); Anlage 15 LPH 3 e).",
   ["L3-GEN-02"], ["L3-GEN-02"], ["L3-043"])
 
 T("OBJ.2", "A4", "E", "Objektbeschreibung auf Stand 02 fortschreiben",
@@ -525,7 +525,7 @@ T("OBJ.2", "A4", "E", "Objektbeschreibung auf Stand 02 fortschreiben",
    "Annahmen und Vorbehalte aktualisiert; erledigte Punkte entfernt"],
   "Stand 02 geprüft; Übergabe an L3.A4.AUS. Der Schlussabgleich mit den Endbeiträgen (M07) und der Qualitätsliste erfolgt in L3.OBJ.3.",
   "Zahl und Qualität der Fachplanertexte; Umfang der Änderungen",
-  "H: HOAI Anlage 10 LPH 3 c); Anlage 14 LPH 3 e). E: ByAK-Schnittstellenliste. I: Prüfpunkte.",
+  "HOAI Anlage 10 LPH 3 c); Anlage 14 LPH 3 e).",
   ["L3-OBJ-02"], ["L3-OBJ-02"], ["L3-042"])
 
 T("A4.AUS", "A4", "AUS", "Integriertes Planpaket Stand 02 prüfen und dem Auftraggeber vorlegen",
@@ -541,7 +541,7 @@ T("A4.AUS", "A4", "AUS", "Integriertes Planpaket Stand 02 prüfen und dem Auftra
    ("Versand dokumentiert; Prüffrist vereinbart; Planliste aktualisiert", "AUS")],
   "Die Karte endet mit dem dokumentierten Versand (Meilenstein 01.08).",
   "Umfang des Plansatzes; Zahl der Änderungsrunden",
-  "H: HOAI Anlage 10 LPH 3 a), f). I: Ausgaberoutine.",
+  "HOAI Anlage 10 LPH 3 a) und f).",
   ["L3-ABG-A4"], ["L3-ABG-03"], ["L3-030"])
 
 T("A4.ABS", "A4", "ABS", "Rückmeldung des Auftraggebers zum Stand 02 auswerten",
@@ -554,7 +554,7 @@ T("A4.ABS", "A4", "ABS", "Rückmeldung des Auftraggebers zum Stand 02 auswerten"
    ("Abstimmung des Planstands in Textform festgehalten; Entscheidungsliste aktualisiert", "ABS")],
   "Liste verteilt. Damit ist die Abgabe A4 abgeschlossen (Meilenstein 01.10).",
   "Umfang der Anmerkungen",
-  "H: HOAI § 10 als Hintergrund für Änderungen und wiederholte Grundleistungen. I: Abschlussroutine.",
+  "HOAI § 10 (Änderungen des Leistungsumfangs, wiederholte Grundleistungen).",
   ["L3-ABG-A4"], ["L3-ABG-03"], ["L3-031"], anker=("t015", "end"))
 
 # ════════════════════════════════ A5
@@ -587,7 +587,7 @@ T("QUA.1", "A5", "E", "Qualitäten- und Materialkonzept erarbeiten, Themenpakete
    "Bemusterungstermine mit dem Auftraggeber vorläufig vereinbart (Lieferzeiten der Muster beachten)"],
   "Liste von der Projektleitung freigegeben; die Themenpakete sind mit je einer verantwortlichen Person und gemeinsamen Regeln festgelegt.",
   "Ausbaustandard; Zahl der Raumgruppen, Entscheidungsfelder und Pakete",
-  "H: abgeleitet aus HOAI Anlage 10 LPH 3 a) und e); § 2 Abs. 11 (kostenrelevante Erläuterungen). V: Umfang der Bemusterung. I: Qualitäts- und Ausstattungsliste; Paketaufteilung (Edgar, 24.11.2026).",
+  "HOAI Anlage 10 LPH 3 a) und e); § 2 Abs. 11 (kostenrelevante Erläuterungen). Vertrag: Umfang der Bemusterung.",
   ["L3-QUA-01"], ["L3-BEM-01", "L3-BEM-02"], ["L3-029"])
 
 T("MAP.1", "A5", "E", "Material- und Ausstattungsübersichtspläne erstellen",
@@ -600,7 +600,7 @@ T("MAP.1", "A5", "E", "Material- und Ausstattungsübersichtspläne erstellen",
    ("Planstand/Index der zugrunde liegenden Pläne angegeben; Planliste nachgeführt", "PLAN")],
   "Übersichtspläne vollständig; Übergabe an L3.A5.AUS.",
   "Zahl der Räume und Materialcodes",
-  "I: Organisationsvorschlag. H: Grundlage für HOAI Anlage 10 LPH 3 e) (Mengen- und Kostenbezug).",
+  "Grundlage für HOAI Anlage 10 LPH 3 e) (Mengen- und Kostenbezug).",
   [], ["L3-BEM-07"], [])
 
 T("BAD.1", "A5", "E", "Themenpaket Bäder",
@@ -615,7 +615,7 @@ T("BAD.1", "A5", "E", "Themenpaket Bäder",
    VORLAGE],
   PAKET_FERTIG,
   "Zahl der Badtypen; Ausstattungsstandard; Zahl der Muster und Lieferzeiten",
-  "H: HOAI Anlage 10 LPH 3 a) (bei Innenräumen Maßstäbe 1:50 bis 1:20). V: nur bei entsprechendem Auftrag; Muster nur, wenn vereinbart. I: Themenpaket-Muster; Abgrenzung zur LPH 5.",
+  "HOAI Anlage 10 LPH 3 a) (bei Innenräumen Maßstäbe 1:50 bis 1:20). Vertrag: nur bei entsprechendem Auftrag; Muster nur, wenn vereinbart.",
   [], ["L3-BEM-08", "L3-BEM-09"] + BEM_PAKET, [])
 
 T("TRE.1", "A5", "E", "Themenpaket Treppen",
@@ -630,7 +630,7 @@ T("TRE.1", "A5", "E", "Themenpaket Treppen",
    VORLAGE],
   PAKET_FERTIG,
   "Zahl und Komplexität der Treppen; Zahl der Muster und Lieferzeiten",
-  "H: HOAI Anlage 10 LPH 3 a). V: nur bei entsprechendem Auftrag; Muster nur, wenn vereinbart. I: Themenpaket-Muster; Abgrenzung zur LPH 5.",
+  "HOAI Anlage 10 LPH 3 a). Vertrag: nur bei entsprechendem Auftrag; Muster nur, wenn vereinbart.",
   [], ["L3-BEM-10"] + BEM_PAKET, [])
 
 T("FAS.1", "A5", "E", "Themenpaket Fassade",
@@ -645,7 +645,7 @@ T("FAS.1", "A5", "E", "Themenpaket Fassade",
    VORLAGE],
   PAKET_FERTIG,
   "Zahl der Fassadentypen; Konstruktionsart; Zahl der Muster und Lieferzeiten",
-  "H: HOAI Anlage 10 LPH 3 a). V: Muster nur, wenn vereinbart. I: Themenpaket-Muster; Abgrenzung zur LPH 5.",
+  "HOAI Anlage 10 LPH 3 a). Vertrag: Muster nur, wenn vereinbart.",
   [], ["L3-BEM-11"] + BEM_PAKET, [])
 
 T("LIC.1", "A5", "E", "Themenpaket Licht",
@@ -660,7 +660,7 @@ T("LIC.1", "A5", "E", "Themenpaket Licht",
    VORLAGE],
   PAKET_FERTIG,
   "Zahl der Raumgruppen; Anspruch an die Lichtgestaltung; Zahl der Muster",
-  "I: Neu in v0.3 als Beispiel für ein weiteres Themenpaket (Thema am 13.11.2026 genannt) – in keiner der drei Vorversionen enthalten, in v0.3.6 fachlich durchgesehen. V: nur bei entsprechendem Auftrag; Muster nur, wenn vereinbart.",
+  "Vertrag: nur bei entsprechendem Auftrag; Muster nur, wenn vereinbart.",
   [], BEM_PAKET, [], neu="Neu in v0.3 – Vorschlag")
 
 T("BOD.1", "A5", "E", "Themenpaket Bodenbeläge",
@@ -675,7 +675,7 @@ T("BOD.1", "A5", "E", "Themenpaket Bodenbeläge",
    VORLAGE],
   PAKET_FERTIG,
   "Zahl der Geschosse und Belagsarten; Zahl der Muster und Lieferzeiten",
-  "I: Neu in v0.3.3 (Thema am 14.11.2026 genannt) – in keiner der drei Vorversionen enthalten, in v0.3.6 fachlich durchgesehen. V: nur bei entsprechendem Auftrag; Muster nur, wenn vereinbart.",
+  "Vertrag: nur bei entsprechendem Auftrag; Muster nur, wenn vereinbart.",
   [], BEM_PAKET, [], neu="Neu in v0.3.3 – Vorschlag")
 
 T("WEI.1", "A5", "E", "Themenpaket weitere Entscheidungsfelder",
@@ -689,7 +689,7 @@ T("WEI.1", "A5", "E", "Themenpaket weitere Entscheidungsfelder",
    VORLAGE],
   PAKET_FERTIG,
   "Zahl der Entscheidungsfelder; Zahl der Muster und Lieferzeiten",
-  "I: Neu in v0.3.5 (Edgar, 24.11.2026: eine Person je Paket; Felder ohne eigenes Thema brauchen ebenfalls ein Paket). Je weiterem Paket eine Karte. V: nur bei entsprechendem Auftrag; Muster nur, wenn vereinbart.",
+  "Vertrag: nur bei entsprechendem Auftrag; Muster nur, wenn vereinbart. Je weiterem Paket eine Karte.",
   [], BEM_PAKET, [], neu="Neu in v0.3.5 – Vorschlag")
 
 T("A5.AUS", "A5", "AUS", "Bemusterungsunterlagen zusammenstellen, prüfen und dem Auftraggeber übergeben",
@@ -704,7 +704,7 @@ T("A5.AUS", "A5", "AUS", "Bemusterungsunterlagen zusammenstellen, prüfen und de
    ("Unterlagen dem Auftraggeber übergeben; Versand dokumentiert; Bemusterungstermin(e) bestätigt", "AUS")],
   "Die Karte endet mit der dokumentierten Übergabe der Unterlagen (Meilenstein „Bemusterungsunterlagen an Auftraggeber übergeben“). Die Bemusterung selbst gehört zu L3.A5.ABS.",
   "Zahl der Pakete und Entscheidungsfelder; Zahl der Termine; Entscheidungsstruktur des Auftraggebers",
-  "H: HOAI Anlage 10 LPH 3 f). V: Umfang der Bemusterung. I: Ausgaberoutine; Abgleich der Pakete.",
+  "HOAI Anlage 10 LPH 3 f). Vertrag: Umfang der Bemusterung.",
   ["L3-QUA-01"], ["L3-BEM-12", "L3-BEM-13"], ["L3-029"])
 
 T("A5.ABS", "A5", "ABS", "Bemusterung durchführen und Qualitätsentscheidungen dokumentieren (M06)",
@@ -719,7 +719,7 @@ T("A5.ABS", "A5", "ABS", "Bemusterung durchführen und Qualitätsentscheidungen 
    ("Qualitätsliste an Kostenplanung und Fachplaner übergeben; Entscheidungsliste aktualisiert", "ABS")],
   "Liste vorgelegt und übergeben. Der Auftraggeber entscheidet; die Karte dokumentiert, sie ersetzt keine Entscheidung. M06 ist erreicht, wenn die Bestätigung des Auftraggebers vorliegt; offene Positionen tragen eine Kostenannahme.",
   "Zahl der offenen Positionen; Zahl der Änderungen",
-  "H: abgeleitet aus HOAI Anlage 10 LPH 3 a) und e). I: Abschlussroutine; Statusführung.",
+  "HOAI Anlage 10 LPH 3 a) und e).",
   ["L3-QUA-01"], ["L3-BEM-13", "L3-BEM-14"], ["L3-029", "L3-031"])
 
 # ════════════════════════════════ A6
@@ -734,7 +734,7 @@ T("KLA.3", "A6", "E", "Abgestimmte Endbeiträge der Fachplaner prüfen (M07)",
    "Klärungsliste geschlossen; Restpunkte mit Zuständigkeit auf LPH 4/5 übertragen"],
   "Je Disziplin liegt ein geprüfter Endbeitrag vor oder die Abweichung ist zurückgegeben. Die Bearbeitungszeit der Fachplaner ist Wartezeit.",
   "Zahl der Disziplinen; Qualität der Beiträge",
-  "H: HOAI Anlage 10 LPH 3 b). E: ByAK-Schnittstellenliste (Kontrolle auf Lücken und Doppelungen). I: Prüfpunkte.",
+  "HOAI Anlage 10 LPH 3 b).",
   ["L3-KOO-02", "L3-KOS-02"], ["L3-KOS-02"], ["L3-032", "L3-033", "L3-035", "L3-038"])
 
 T("MEN.1", "A6", "E", "Mengen ermitteln",
@@ -750,7 +750,7 @@ T("MEN.1", "A6", "E", "Mengen ermitteln",
    "Stichprobenprüfung durch eine zweite Person dokumentiert"],
   "Mengen geprüft und an L3.KOB.1 übergeben.",
   "Gliederungstiefe (2. oder 3. Ebene); Modellqualität; Zahl der Bauteile; Bestand",
-  "H: HOAI Anlage 10 LPH 3 e); § 2 Abs. 11; Anlage 14 LPH 3 d) (Mengen des Tragwerks durch die Tragwerksplanung). I: Prüfpunkte.",
+  "HOAI Anlage 10 LPH 3 e); § 2 Abs. 11; Anlage 14 LPH 3 d) (Mengen des Tragwerks durch die Tragwerksplanung).",
   ["L3-KOS-01"], ["L3-KOS-01"], ["L3-036"])
 
 T("KOB.1", "A6", "E", "Kostenberechnung aufstellen und mit der Kostenschätzung vergleichen",
@@ -767,7 +767,7 @@ T("KOB.1", "A6", "E", "Kostenberechnung aufstellen und mit der Kostenschätzung 
    "Vergleich mit Kostenvorgabe/Budget; bei Überschreitung Einsparvorschläge vorbereitet"],
   "Kostenberechnung vollständig; Übergabe an die Prüfung in L3.A6.AUS.",
   "Gliederungstiefe; Zahl der Fachbeiträge; Datenbasis für Kostenkennwerte; Abstand zum Budget",
-  "H: HOAI Anlage 10 LPH 3 e); §§ 4, 6; Anlage 14 LPH 3 g), h); Anlage 15 LPH 3 f), g). E: ByAK-Schnittstellenliste; DIN 276 (Normtext nicht eingesehen). V: Fassung und Gliederungstiefe.",
+  "HOAI Anlage 10 LPH 3 e); §§ 4 und 6; Anlage 14 LPH 3 g) und h); Anlage 15 LPH 3 f) und g). Norm: DIN 276. Vertrag: Fassung und Gliederungstiefe.",
   ["L3-KOS-02"], ["L3-KOS-02", "L3-KOS-03", "L3-KOS-04", "L3-KOS-05"], ["L3-037", "L3-038", "L3-039", "L3-040"])
 
 T("A6.AUS", "A6", "AUS", "Kostenberechnung prüfen, freigeben und in der Kostenbesprechung vorlegen (M08)",
@@ -782,7 +782,7 @@ T("A6.AUS", "A6", "AUS", "Kostenberechnung prüfen, freigeben und in der Kostenb
    "Im Protokoll festgehalten: Die Vorlage ist nicht die Entscheidung über Kosten- und Budgetfolgen; Prüffrist und Form der Kostenentscheidung vereinbart"],
   "Die Karte endet mit dem verteilten Protokoll der Kostenbesprechung (M08).",
   "Höhe der Abweichung vom Budget; Zahl der Beteiligten",
-  "H: HOAI Anlage 10 LPH 3 e), f). I: Ausgaberoutine.",
+  "HOAI Anlage 10 LPH 3 e) und f).",
   ["L3-ABG-A5"], ["L3-ABG-04", "L3-KOS-05"], ["L3-041"])
 
 T("A6.ABS", "A6", "ABS", "Kostenentscheidung dokumentieren und Korrekturen einarbeiten (M08A)",
@@ -796,7 +796,7 @@ T("A6.ABS", "A6", "ABS", "Kostenentscheidung dokumentieren und Korrekturen einar
    "Anrechenbare Kosten für die Honorarermittlung abgeleitet und an den Phasenabschluss (L3.PAB.1) übergeben"],
   "M08A erreicht: Kostenentscheidung und Budgetabgleich sind dokumentiert. Einsparrunden mit Umplanung sind im Muster-Terminplan nicht abgebildet.",
   "Höhe der Abweichung; Umfang von Einsparrunden",
-  "H: HOAI § 6 Abs. 1, § 10. I: Abschlussroutine.",
+  "HOAI § 6 Abs. 1 und § 10.",
   ["L3-KOS-03"], ["L3-ABG-04"], ["L3-041"])
 
 # ════════════════════════════════ A7
@@ -811,7 +811,7 @@ T("PLA.3", "A7", "E", "Plansatz auf Endstand bringen",
    ("Index fortgeschrieben; verbleibende Vorbehalte dokumentiert; Planliste aktuell", "PLAN")],
   "Plansatz im Endstand; Übergabe an L3.DOK.1.",
   "Umfang der Schlusskorrekturen",
-  "H: HOAI Anlage 10 LPH 3 a), g). I: Prüfpunkte.",
+  "HOAI Anlage 10 LPH 3 a) und g).",
   ["L3-DOK-01"], ["L3-DOK-01"], [])
 
 T("OBJ.3", "A7", "E", "Objektbeschreibung auf Endstand bringen",
@@ -824,7 +824,7 @@ T("OBJ.3", "A7", "E", "Objektbeschreibung auf Endstand bringen",
    "Übereinstimmung mit Plänen und Kostenberechnung geprüft (gleicher Planstand)"],
   "Objektbeschreibung im Endstand; Übergabe an L3.DOK.1.",
   "Zahl der Fachplanertexte; Zahl der geänderten Qualitäten",
-  "H: HOAI Anlage 10 LPH 3 c). I: Prüfpunkte.",
+  "HOAI Anlage 10 LPH 3 c).",
   ["L3-DOK-01"], ["L3-DOK-02"], ["L3-042"],
   neu="Schließt die Lücke zwischen 07.03 (endet vor M07) und der Dokumentation.")
 
@@ -841,7 +841,7 @@ T("DOK.1", "A7", "E", "Entwurfsdokumentation zusammenstellen",
    "Digitale Ablage nach Dokumentenstruktur; Dateinamen nach Bürostandard"],
   "Dokumentation vollständig; Übergabe an die interne Abschlussprüfung L3.A7.PRF.",
   "Zahl der Fachplanerunterlagen; Qualität der laufenden Ablage",
-  "H: HOAI Anlage 10 LPH 3 g), f); Anlage 14 LPH 3 i); Anlage 15 LPH 3 h). I: Bestandteile der Dokumentation (Bürostandard).",
+  "HOAI Anlage 10 LPH 3 f) und g); Anlage 14 LPH 3 i); Anlage 15 LPH 3 h).",
   ["L3-DOK-01"], ["L3-DOK-03"], ["L3-044", "L3-047", "L3-050"])
 
 T("A7.PRF", "A7", "PRF", "Interne Abschlussprüfung LPH 3 durchführen (M09)",
@@ -856,7 +856,7 @@ T("A7.PRF", "A7", "PRF", "Interne Abschlussprüfung LPH 3 durchführen (M09)",
    ("Gestalterische und fachliche Endfreigabe durch die Büroleitung dokumentiert", "AUS")],
   "M09 erreicht: interne Freigabe dokumentiert; Schlusskorrekturen benannt.",
   "Umfang der Dokumentation; Zahl der festgestellten Korrekturen",
-  "H: HOAI § 3 und Vertrag (Vollständigkeit der beauftragten Leistungen). I: Vier-Augen-Prinzip.",
+  "HOAI § 3 und Vertrag (Vollständigkeit der beauftragten Leistungen).",
   ["L3-ABG-A6"], ["L3-DOK-04", "L3-ABG-05"], ["L3-045", "L3-046"])
 
 T("A7.AUS", "A7", "AUS", "Schlusskorrekturen einarbeiten, Ergebnisse übergeben und erläutern (M10)",
@@ -869,7 +869,7 @@ T("A7.AUS", "A7", "AUS", "Schlusskorrekturen einarbeiten, Ergebnisse übergeben 
    ("Prüffrist und Form der Freigabe mit dem Auftraggeber vereinbart", "AUS")],
   "Die Karte endet mit dem verteilten Übergabeprotokoll (M10).",
   "Umfang der Schlusskorrekturen; Zahl der Beteiligten",
-  "H: HOAI Anlage 10 LPH 3 g) (Erläutern der Ergebnisse). I: Ausgaberoutine.",
+  "HOAI Anlage 10 LPH 3 g) (Erläutern der Ergebnisse).",
   ["L3-DOK-02"], ["L3-DOK-04", "L3-DOK-05"], ["L3-047", "L3-048"])
 
 T("A7.ABS", "A7", "ABS", "Freigabe des Auftraggebers dokumentieren und Übergang in die LPH 4 klären (M11)",
@@ -882,7 +882,7 @@ T("A7.ABS", "A7", "ABS", "Freigabe des Auftraggebers dokumentieren und Übergang
    ("Offene Punkte mit Zuständigkeit an die LPH 4 übergeben; Entscheidungsliste abgeschlossen", "ABS")],
   "M11 erreicht: Freigabe liegt vor oder die Auflagen sind terminiert. Die rechtliche Einordnung der Freigabe ist mit einem Vertragsjuristen zu klären.",
   "Entscheidungsstruktur des Auftraggebers; Umfang der Auflagen",
-  "I: Abschlussroutine (Hinweis zu M11 in den Terminplan-Hinweisen; der Terminplan selbst trägt seit v1.6 keine Notizen).",
+  "Arbeitsweise des Büros.",
   ["L3-DOK-02"], ["L3-DOK-06"], ["L3-049", "L3-050"], anker=("t055", "end"))
 
 T("PAB.1", "A7", "E", "Phasenabschluss: Nachkalkulation und Rückmeldung zur Bibliothek",
@@ -896,7 +896,7 @@ T("PAB.1", "A7", "E", "Phasenabschluss: Nachkalkulation und Rückmeldung zur Bib
    "Änderungsvorschläge für die Bibliothek im Vorschlagsregister erfasst – keine direkte Änderung der Vorlage"],
   "Phasenabschlussblatt von der Büroleitung zur Kenntnis genommen; Vorschläge stehen im Register.",
   "Qualität der Zeiterfassung; Zahl der Abweichungen von der Vorlage",
-  "H: HOAI § 6 Abs. 1, § 10 (Honorargrundlage). I: Lernschleife der Bibliothek.",
+  "HOAI § 6 Abs. 1 und § 10 (Honorargrundlage).",
   ["L3-ORG-05"], ["L3-ORG-05"], ["L3-051"], anker=("t055", "end"))
 
 # ───────────────────────── Vorversionen (für die Konkordanz): id → Titel

@@ -4,7 +4,7 @@ export default {
   zweck:'Im Arbeitsstand 02 kommen die Ergebnisse des Planlaufs 01 und der Ausbau in die Grundrisse. Damit sind sie die Grundlage für die abgestimmten Fachbeiträge und für die Prüfung durch den Auftraggeber.',
   pp:{
     '01':'Jeder Punkt der Klärungsliste, der unsere Grundrisse betrifft, ist eingearbeitet (L5.KOL.2). Die Liste zeigt, welcher Punkt in welchem Plan gelöst ist.',
-    '02':'Schächte, Vorwände, Schlitze und Durchbrüche nach dem abgestimmten Stand (L5.SDP.1). Ab hier zählt jeder Zentimeter: Was jetzt nicht stimmt, wird betoniert.',
+    '02':'Schächte, Vorwände, Schlitze und Durchbrüche nach dem abgestimmten Stand (L5.SDP.1). Ab hier müssen die Maße endgültig stimmen: Danach entstehen die Schalpläne.',
     '03':'Der Grundriss zeigt den Ausbau: Bodenbeläge, Wandbekleidungen, abgehängte Decken – mit Verweis auf die Ausbaupläne (L5.INA.1).',
     '04':'Küche, Einbauschränke und Sanitärgegenstände lagerichtig. Ihre Anschlüsse planen die Fachplaner danach; eine verschobene Küche verschiebt Leitungen.',
     '05':'Barrierefreiheit, wo die BayBO sie verlangt oder sie vereinbart ist (für Wohnungen DIN 18040-2): Bewegungsflächen, Türbreiten, schwellenlose Übergänge.'
@@ -32,7 +32,7 @@ export default {
   pp:{
     '01':'Jede Position aus den Grundrissen steht in der Liste: Nummer, Rohbaumaß, Öffnungsart, Material, Profil. Liste und Plan müssen übereinstimmen; das prüft L5.A4.PRF.',
     '02':['Je Element: Wärmeschutz nach dem Energienachweis, Schallschutz, wo gefordert, Einbruchhemmung als Widerstandsklasse nach DIN EN 1627, wenn vereinbart, dazu Absturzsicherung und Barrierefreiheit. Fehlt eine Anforderung, bietet der Fensterbauer seinen Standard an.','Terrassentür im Erdgeschoss: Widerstandsklasse RC 2 vereinbart, schwellenlos. Fenster im Dachgeschoss mit Brüstung unter der Mindesthöhe: absturzsichernde Verglasung oder Geländer.'],
-    '03':'Sicherheitsglas, wo Menschen anprallen oder abstürzen können (DIN 18008); Sonnenschutzglas, wo der Nachweis zum sommerlichen Wärmeschutz es verlangt. Beides steht in der Liste, nicht nur im Kopf.',
+    '03':'Sicherheitsglas, wo Menschen anprallen oder abstürzen können (DIN 18008); Sonnenschutzglas, wo der Nachweis zum sommerlichen Wärmeschutz es verlangt. Beides steht bei jedem betroffenen Element in der Liste.',
     '04':'In der LPH 3 wurde der Sonnenschutz im Themenpaket Fassade vorgeschlagen und zur Entscheidung vorgelegt (L3.FAS.1). Jetzt wird er ausführungsreif: Art, Kasten, Führung, Antrieb – abgestimmt mit der Elektroplanung, die Antrieb und Steuerung plant.',
     '05':'Wie das Element in der Wand sitzt, zeigt das Leitdetail: Lage, Anschlussfugen, Abdichtung. Grundsatz der Montage: innen dichter als außen (RAL-Leitfaden zur Montage von Fenstern und Haustüren).',
     '06':'Farben und Beschläge entscheidet oft erst die Bemusterung. Sie stehen mit Termin in der Entscheidungsliste – vor dem Versand des Leistungsverzeichnisses Fenster.'
@@ -45,7 +45,7 @@ export default {
     '02':'Erdberührte Bauteile nach der Entscheidung aus L5.LDT.1-04: Abdichtung nach DIN 18533 oder WU-Konzept. Dazu Sockel, Lichtschächte und Perimeterdämmung – und der Übergang zur Abdichtung oberhalb des Geländes.',
     '03':'Dach: Abdichtung (DIN 18531, Flachdachrichtlinie des Dachdeckerhandwerks), Gefälle, Entwässerung mit Notüberlauf, Aufkantungen und Anschlusshöhen. An Türen zu Dachterrassen sind niedrige Anschlüsse nur mit zusätzlichen Maßnahmen möglich, etwa einer Entwässerungsrinne; das gehört ins Detail.',
     '04':'Fenster und Türen in der Hülle: Dämmung bis an den Rahmen, innen eine luftdichte Ebene, außen eine schlagregendichte. Schwellen nach Barrierefreiheit und Abdichtung.',
-    '05':'Bewegungs-, Gebäudetrenn- und Anschlussfugen mit Breite und Material. Eine Fuge ohne Angabe wird auf der Baustelle zugeschmiert – und reißt.',
+    '05':'Bewegungs-, Gebäudetrenn- und Anschlussfugen mit Breite und Material. Fehlt die Angabe, wird die Fuge auf der Baustelle ohne Planung geschlossen und kann reißen.',
     '06':'Die Bauphysik prüft die Wärmebrücken der Details (DIN 4108 Beiblatt 2). Wir zeichnen so, dass sie es kann: mit Materialien und Dicken.',
     '07':'Spenglerarbeiten (Abdeckungen, Anschlussbleche), Absturzsicherungen und Befestigungen durch die Dämmung hindurch: Jedes Teil, das die Hülle durchdringt, ist ein Detail.'
   }
@@ -53,8 +53,8 @@ export default {
 'L5.INA.1':{
   zweck:'Der Innenausbau ist das, was der Auftraggeber jeden Tag sieht und anfasst. In der LPH 3 wurden Bäder, Böden, Licht und Treppen in Themenpaketen entschieden; jetzt werden sie ausführungsreif. Das Detailpaket zeigt dazu jede Stelle, an der der Ausbau auf die Technik trifft.',
   pp:{
-    '01':['Der Deckenspiegel zeigt alles an der Decke: Leuchten aus dem Lichtkonzept (L3.LIC.1), Revisionsöffnungen, Lüftungsauslässe, Lautsprecher, Rauchwarnmelder. Was an der Decke kollidiert, sieht man nur hier.','Einbauleuchte über dem Esstisch, Lüftungsauslass daneben, Revisionsöffnung für eine Klappe in derselben Achse: Im Deckenspiegel passt es – oder eben nicht.'],
-    '02':'Aus dem Belagsplan der LPH 3 (L3.BOD.1) wird der Verlegeplan: Verlegerichtung, Fugenbild, Übergänge zwischen Belägen, Schwellen. Ohne Verlegeplan entscheidet der Fliesenleger über die Optik.',
+    '01':['Der Deckenspiegel zeigt alles an der Decke: Leuchten aus dem Lichtkonzept (L3.LIC.1), Revisionsöffnungen, Lüftungsauslässe, Lautsprecher, Rauchwarnmelder. Was an der Decke kollidiert, sieht man nur hier.','Einbauleuchte über dem Esstisch, Lüftungsauslass daneben, Revisionsöffnung für eine Klappe in derselben Achse: Der Deckenspiegel zeigt, ob alle drei nebeneinander Platz haben.'],
+    '02':'Aus dem Belagsplan der LPH 3 (L3.BOD.1) wird der Verlegeplan: Verlegerichtung, Fugenbild, Übergänge zwischen Belägen, Schwellen. Ohne Verlegeplan bleiben Fugenbild und Anschnitte der Ausführung überlassen.',
     '03':'Die Wandabwicklungen der Bäder (aus L3.BAD.1) zeigen jede Wand mit Fliesenraster, Armaturen, Nischen und Einbauten. Die Sanitärplanung legt ihre Anschlüsse danach.',
     '04':'Je Boden: Estrichart und -dicke (DIN 18560), Fußbodenheizung, Trittschalldämmung und die Höhen an den Türen. Die Summe muss zu den Höhen der Grundrisse passen (L5.GRU.1-03).',
     '05':'Nassräume werden nach DIN 18534 abgedichtet; die Wassereinwirkungsklasse richtet sich nach der Nutzung, etwa einer bodengleichen Dusche. Bodengleiche Duschen brauchen Gefälle und Platz für den Ablauf, oft eine abgesenkte Rohdecke – das muss mit dem Tragwerk geklärt sein.',
@@ -68,7 +68,7 @@ export default {
     '01':'Jede Tür aus den Grundrissen: Nummer, lichter Durchgang, Rohbaumaß, Öffnungsrichtung. Liste und Plan stimmen überein.',
     '02':'Je Tür die Anforderungen: Brand- und Rauchschutz nach dem Brandschutznachweis, Schallschutz, wo vereinbart, Barrierefreiheit und Einbruchhemmung, etwa zur Garage.',
     '03':'Zarge, Türblatt, Oberfläche, Beschläge und Schließung, soweit entschieden; offene Punkte gehen in die Entscheidungsliste.',
-    '04':'Ob eine Tür eine Schwelle oder einen Unterschnitt hat, ist keine Geschmacksfrage: Das Lüftungskonzept (DIN 1946-6) braucht oft Überströmöffnungen, und Schwellen widersprechen der Barrierefreiheit.',
+    '04':'Ob eine Tür eine Schwelle oder einen Unterschnitt hat, ist keine Frage der Gestaltung allein: Das Lüftungskonzept (DIN 1946-6) braucht oft Überströmöffnungen, und Schwellen widersprechen der Barrierefreiheit.',
     '05':'Türöffner, Kontakte, Zutrittskontrolle: Was elektrisch ist, stimmt die Elektroplanung ab; die Tür braucht die passende Vorbereitung.'
   }
 },
@@ -89,7 +89,7 @@ export default {
     '02':'Positionsnummern, Maße und Aufbauten müssen in Plänen, Details und Listen gleich sein. Ein Fenster mit zwei verschiedenen Maßen wird zweimal bestellt – oder falsch.',
     '03':'Jeder Punkt der Klärungsliste aus dem Planlauf 01 ist eingearbeitet oder hat einen Termin. Die Prüfung geht die Liste Punkt für Punkt durch.',
     '04':'Hat sich gegenüber der Genehmigung etwas geändert, ist geklärt, ob es eine Genehmigung braucht (L5.GRL.1-03) – vor der Ausschreibung, nicht danach.',
-    '05':'Kann das so gebaut werden? Toleranzen, Montagefolge, Zugänglichkeit für die Wartung. Eine Revisionsöffnung hinter dem Einbauschrank nützt niemandem.'
+    '05':'Kann das so gebaut werden? Toleranzen, Montagefolge, Zugänglichkeit für die Wartung. Eine Revisionsöffnung hinter einem Einbauschrank zum Beispiel ist nicht zugänglich.'
   }
 },
 'L5.A4.AUS':{
@@ -110,7 +110,7 @@ export default {
   }
 },
 'L5.SDP.2':{
-  zweck:'Am Ende des Planlaufs 02 sind Schlitze, Durchbrüche und Öffnungen abgeschlossen. Was danach noch fehlt, wird nachträglich gebohrt – teuer und riskant. Darum gleichen wir den Endstand noch einmal mit allen Plänen ab.',
+  zweck:'Am Ende des Planlaufs 02 sind Schlitze, Durchbrüche und Öffnungen abgeschlossen. Was danach noch fehlt, wird nachträglich gebohrt, mit Mehrkosten und Risiken für das Tragwerk. Darum gleichen wir den Endstand noch einmal mit allen Plänen ab.',
   pp:{
     '01':'Die Schlitz- und Durchbruchspläne der Technik im Endstand gegen unsere Ausführungspläne und die Schalpläne: dieselbe Lage, dieselbe Größe.',
     '02':'Wird trotzdem etwas nachträglich gebohrt, dann nur mit Freigabe der Tragwerksplanung. Das gehört auch in die Vorbemerkungen der Leistungsverzeichnisse.',
@@ -129,8 +129,8 @@ export default {
 'L5.A5.AUS':{
   zweck:'Wenn die Pflichtbeiträge vollständig sind (M06) und der Arbeitsstand 02 prüffähig ist (M05), geht der koordinierte Stand an den Auftraggeber: Meilenstein M06A (Muster-Terminplan 06.01); er prüft in 06.02. Wir geben ihm ein Paket, das er prüfen kann – mit Frist und mit den Entscheidungen, die noch offen sind.',
   pp:{
-    '01':'Das Prüfpaket: Pläne, Details, Listen und die offenen Entscheidungen mit Termin. Der Auftraggeber prüft nicht jedes Maß; er prüft, ob das Haus so wird, wie er es will.',
-    '02':'Was hat sich seit der Entwurfsplanung geändert, und warum? Mit der Kostenwirkung. Eine kurze Übersicht spart lange Besprechungen.',
+    '01':'Das Prüfpaket: Pläne, Details, Listen und die offenen Entscheidungen mit Termin. Der Auftraggeber prüft nicht jedes Maß; er prüft, ob das Gebäude seinen Vorstellungen und den getroffenen Entscheidungen entspricht.',
+    '02':'Was hat sich seit der Entwurfsplanung geändert, und warum? Mit der Kostenwirkung. Eine kurze Übersicht genügt.',
     '03':'Prüffrist und Form der Rückmeldung (etwa: Anmerkungen im PDF, gesammelt bis zu einem Datum) stehen im Anschreiben. Das Muster rechnet mit fünf Arbeitstagen (06.02) – eine interne Regelfrist, keine Vorgabe der HOAI oder des Vertrags.'
   }
 },
