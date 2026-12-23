@@ -188,7 +188,7 @@ test('Kette und Netz: Eingaben werden geprüft',()=>{
 
 test('Leiste im Terminplan: Vergabeübersicht und Hinweise; Muster auch im Dialog (seit 20.12.2026, aus dem Bauzeitenplan)',()=>{
   const tp=read('terminplan.html');
-  const i=tp.indexOf('./terminplan-bauzeit.js?v=2'),j=tp.indexOf('./vergabe.js?v=2'),k=tp.indexOf('./terminplan-vergabe.js?v=2');
+  const i=tp.indexOf('./terminplan-bauzeit.js?v=2'),j=tp.indexOf('./vergabe.js?v=3'),k=tp.indexOf('./terminplan-vergabe.js?v=3');
   assert.ok(i>0&&j>i&&k>j,'Skripte in dieser Reihenfolge');
   assert.match(tp,/<div class="bz-leiste" id="vgLeiste" hidden><\/div>/);
   assert.match(tp,/TBATerminplanVergabe\?\.mount\(\{sb,read:\(\)=>data,write:next=>\{data=next;render\(\)\},canEdit:\(\)=>canEdit&&!saveConflict,\n\s+focus:id=>selectAuditTask\(id\),heute:\(\)=>localIsoToday\(\),istMuster:\(\)=>!!TEMPLATE_ID,toast:m=>toast\(m\)\}\)/);
@@ -198,7 +198,7 @@ test('Leiste im Terminplan: Vergabeübersicht und Hinweise; Muster auch im Dialo
   const op=read('app/office-projects.js');
   assert.match(op,/phase==='LPH6'\?'Vergabeterminplan'/);
   assert.match(op,/const available=templates\.filter\(x=>x\.phase&&x\.state\);/);
-  assert.match(op,/const VG_SKRIPT='\.\.\/vergabe\.js\?v=2';/);
+  assert.match(op,/const VG_SKRIPT='\.\.\/vergabe\.js\?v=3';/);
   // Die Leiste in einem nachgebauten DOM.
   const host={hidden:true,innerHTML:'',addEventListener(_,f){this.klick=f}};
   globalThis.document={getElementById:id=>id==='vgLeiste'?host:null};
@@ -254,6 +254,43 @@ test('Für ein Projekt: aus dem Muster wie aus dem Netz gerechnet, ohne Kalender
   assert.throws(()=>V.fuerProjekt({muster:MUSTER,bauzeitenplan:{state:{tasks:[]}},core:C}),/ohne Vorgänge/);
 });
 
+// Der Bauzeitenplan ändert sich fast immer noch einmal; der Vergabeterminplan soll dann folgen, ohne dass jemand ihn neu anlegt (23.12.2026).
+const NZ=(()=>{
+  const frei=C.parseNonWorkingDates(B.weihnachtspause(2027,2031)).dates,bz=bb=>B.erzeugen({muster:BZP,merkmale:B.standardMerkmale(BZP),baubeginn:bb,frei,core:C,projekt:{number:'T-2',name:'Testvilla'},heute:'2027-01-04'}).state;
+  const huelle=(state,zeit='2027-01-05T10:00:00Z')=>({id:'bz-1',updated_at:zeit,state}),plan=b=>V.fuerProjekt({muster:MUSTER,bauzeitenplan:huelle(b,'2027-01-03T10:00:00Z'),core:C,frei,projekt:{number:'T-2',name:'Testvilla'},heute:'2027-01-04'}).state;
+  return {bz,huelle,plan,alt:bz('2028-03-06')};
+})();
+test('Nachziehen: Hat noch nichts begonnen, stehen danach dieselben Termine da wie in einem neu gerechneten Plan',()=>{
+  const p=NZ.plan(NZ.alt),kopie=JSON.stringify(p);
+  for(const bb of ['2028-04-18','2028-02-07','2027-10-04']){
+    const b=NZ.bz(bb),soll=by(NZ.plan(b)),n=V.nachziehen(p,{bauzeitenplan:NZ.huelle(b),heute:'2027-01-04'});
+    for(const t of n.state.tasks.filter(t=>t.ve))assert.deepEqual([t.start,t.end,t.deadline],[soll.get(t.id).start,soll.get(t.id).end,soll.get(t.id).deadline],bb+' '+t.id);
+    assert.ok(n.zeilen.length>=15&&n.zeilen.every(z=>z.bewegt&&z.pufferAT>=5),bb);assert.deepEqual(n.baubeginn,{alt:'2028-03-06',neu:bb});assert.deepEqual(n.beziehungen,[]);assert.equal(E.analyze(n.state).errors,0);
+    assert.deepEqual(n.state.project.ausBauzeitenplan,{id:'bz-1',stand:'2027-01-05',zeit:'2027-01-05T10:00:00Z'});assert.equal(n.state.tasks.find(t=>t.bezug==='m101').start,bb,'der Baubeginn zur Orientierung');
+  }
+  assert.equal(JSON.stringify(p),kopie,'gerechnet wird auf einer Kopie');
+  const b=clone(NZ.alt);b.tasks[0].name+=' (neu)';const n=V.nachziehen(p,{bauzeitenplan:NZ.huelle(b),heute:'2027-01-04'});assert.deepEqual([n.zeilen,n.baubeginn.alt===n.baubeginn.neu],[[],true],'ein neuer Text betrifft keine Vergabe');
+});
+test('Nachziehen mitten im Ablauf: Was bei den Bietern oder vergeben ist, bleibt; in die Vergangenheit rückt nichts',()=>{
+  const p=NZ.plan(NZ.alt),k=ve=>s=>p.tasks.find(t=>t.ve===ve&&t.schritt===s),fertig=(ve,...l)=>{for(const s of l)Object.assign(k(ve)(s)||{},{status:'Abgeschlossen',progress:100})},alles=['entscheidung','lv','koordination','kosten','freigabe','versand','angebotsfrist','angebotsabgabe','wertung','vorschlag','vergabeentscheidung','auftrag'];
+  fertig('02',...alles);fertig('05',...alles.slice(0,6));const heute=k('05')('versand').start,frueher=NZ.bz('2028-01-10'),n=V.nachziehen(p,{bauzeitenplan:NZ.huelle(frueher),heute}),z=ve=>n.zeilen.find(x=>x.ve===ve),neu=by(n.state);
+  assert.deepEqual([z('02').grund,z('02').bewegt,z('05').grund,z('05').bewegt],['vergeben',false,'beimBieter',false]);for(const t of p.tasks.filter(t=>t.ve==='02'||t.ve==='05'))assert.deepEqual([neu.get(t.id).start,neu.get(t.id).end],[t.start,t.end],t.id);
+  assert.equal(neu.get('ve05_au').deadline,z('05').bedarf.neu,'nur der Bedarf wird nachgetragen');assert.ok(z('05').pufferAT<0,'und es steht da, dass er nicht mehr reicht');
+  for(const t of n.state.tasks)if(t.ve&&!/^(02|05)$/.test(t.ve))assert.ok(t.start>=heute,t.id+' '+t.start);
+  // Reicht die Zeit nicht, wird der Puffer kleiner, bis der Auftrag nach dem Bedarf liegt; die Dauern bleiben.
+  const eng=n.zeilen.filter(x=>x.bewegt&&x.pufferAT<5);assert.ok(eng.length>0);for(const x of eng)for(const s of ['lv','angebotsfrist'])assert.equal(V.arbeitstageZwischen(neu.get('ve'+x.ve+(s==='lv'?'_lv':'_af')).start,neu.get('ve'+x.ve+(s==='lv'?'_lv':'_af')).end,new Set(p.project.calendar.nonWorkingDates)),V.arbeitstageZwischen(k(x.ve)(s).start,k(x.ve)(s).end,new Set(p.project.calendar.nonWorkingDates)));
+  assert.equal(E.analyze(n.state).errors,0);
+});
+test('Nachziehen achtet, was das Büro selbst entschieden hat: ein früher gelegter Auftrag bleibt früher; eine Vergabe ohne Bedarf wird nur genannt',()=>{
+  const p=NZ.plan(NZ.alt),kal=new Set(p.project.calendar.nonWorkingDates);for(const t of p.tasks.filter(t=>t.ve==='16'))for(const f of ['start','end'])t[f]=V.arbeitstag(t[f],-10,kal);
+  const b=NZ.bz('2028-04-18');b.tasks=b.tasks.filter(t=>!(p.tasks.find(x=>x.id==='ve19_au').bedarf.vergabe||[]).concat(p.tasks.find(x=>x.id==='ve19_au').bedarf.beginn||[]).includes(t.id));
+  const n=V.nachziehen(p,{bauzeitenplan:NZ.huelle(b),heute:'2027-01-04'}),z=ve=>n.zeilen.find(x=>x.ve===ve);assert.equal(z('16').pufferAT,15,'fünf Tage Puffer und die zehn des Büros');
+  assert.deepEqual([z('19').grund,z('19').bewegt,z('19').bedarf.neu],['entfallen',false,null]);assert.equal(n.state.tasks.find(t=>t.id==='ve19_au').start,p.tasks.find(t=>t.id==='ve19_au').start);
+  // Hängt eine Vergabe an einer anderen und stimmt das danach nicht mehr, steht es da.
+  const q=NZ.plan(NZ.alt);q.tasks.find(t=>t.id==='ve05_lv').dependencies=[{pred:'ve02_au',rel:'EA',lagDays:1}];q.tasks.filter(t=>t.ve==='02').forEach(t=>{t.status='Abgeschlossen';t.progress=100});q.tasks.find(t=>t.id==='ve02_au').start=q.tasks.find(t=>t.id==='ve02_au').end=V.arbeitstag(q.tasks.find(t=>t.id==='ve05_lv').start,-1,kal);
+  assert.deepEqual(V.nachziehen(q,{bauzeitenplan:NZ.huelle(NZ.bz('2028-02-07')),heute:'2027-01-04'}).beziehungen.map(x=>x.nach),[q.tasks.find(t=>t.id==='ve05_lv').name]);assert.throws(()=>V.nachziehen(p,{bauzeitenplan:{state:{tasks:[]}}}),/ohne Vorgänge/);
+});
+
 test('Leiste im Projekt: Entwurf freigeben (dann in den Fristen), Herkunft und «seitdem geändert» aus dem Bauzeitenplan; im Muster nie',async()=>{
   const host={hidden:true,innerHTML:'',addEventListener(_,f){this.klick=f}};
   globalThis.document={getElementById:id=>id==='vgLeiste'?host:null};
@@ -271,7 +308,7 @@ test('Leiste im Projekt: Entwurf freigeben (dann in den Fristen), Herkunft und �
   assert.match(host.innerHTML,/<span class="bz-chip bz-entwurf">Entwurf<\/span><span class="bz-text">Noch nicht in den Fristen des Teams\.<\/span><button type="button" class="btn" data-vg="freigeben">Freigeben<\/button>/);
   assert.match(host.innerHTML,/Aus dem Bauzeitenplan vom 18\.12\.2026<\/span>/);
   await new Promise(r=>setTimeout(r,0));
-  assert.match(host.innerHTML,/<span class="bz-text bz-att">Aus dem Bauzeitenplan vom 18\.12\.2026 · seitdem geändert \(19\.12\.2026\): Bedarf und Aufträge prüfen<\/span>/);
+  assert.match(host.innerHTML,/<span class="bz-text">Aus dem Bauzeitenplan vom 18\.12\.2026 · seitdem geändert \(19\.12\.2026\)<\/span>/,'was es bedeutet, steht da, sobald der ganze Plan gelesen ist (tests/browser)');
   host.klick({target:{closest:()=>({dataset:{vg:'freigeben'}})}});
   assert.deepEqual([geschrieben.project.entwurf,geschrieben.project.freigegeben,geschrieben.project.standLabel,geschrieben.project.standDate],[false,{am:'2026-12-21'},'Freigegeben','2026-12-21']);
   assert.equal(toast,'Vergabeterminplan freigegeben.');
@@ -287,4 +324,16 @@ test('Leiste im Projekt: Entwurf freigeben (dann in den Fristen), Herkunft und �
   L.mount({sb,read:()=>fertig,write(){},canEdit:()=>true,focus(){},heute:()=>'2026-12-21',istMuster:()=>false});
   L.refresh();assert.match(host.innerHTML,/<span class="bz-text">Freigegeben am 21\.12\.2026<\/span>/);
   delete globalThis.document;delete globalThis.confirm;
+});
+
+// Ein Vergabeterminplan hat elf Vorgänge je Einheit. Bis 23.12.2026 nahm der Assistent des Terminplans höchstens 160 an und antwortete hier gar nicht.
+test('Der Assistent des Terminplans bekommt auch einen großen Plan: alle Vorgänge, in knapper Form; kleine Pläne wie bisher',async()=>{
+  const A=await import('../supabase/functions/office-terminplan-ai/core.mjs'),S=require('../terminplan-schritte.js'),x=A.toContext(MUSTER,'LPH6','ve05_vs');
+  assert.ok(MUSTER.tasks.length>160);assert.deepEqual(x.tasks.map(t=>t.id),MUSTER.tasks.map(t=>t.id));assert.equal(x.selected_task_id,'ve05_vs');assert.ok(JSON.stringify(x).length<60000,String(JSON.stringify(x).length));assert.match(x.format,/relation and lag/);
+  const vs=x.tasks.find(t=>t.id==='ve05_vs');assert.deepEqual([vs.start,vs.type,vs.predecessors],[by(MUSTER).get('ve05_vs').start,'milestone',['ve05_fr EA+1']]);assert.deepEqual(x.tasks.find(t=>t.id==='ve05_ab').predecessors,['ve05_af EA']);
+  const klein=A.toContext(BZP,'LPH8',null);assert.equal(klein.format,undefined);assert.deepEqual(Object.keys(klein.tasks[0].predecessors[0]||{task_id:1,relation:1,lag_workdays:1}),['task_id','relation','lag_workdays']);
+  const viele=n=>({project:{},groups:[],tasks:Array.from({length:n},(_,i)=>({id:'x'+i,name:'Vorgang',start:'2027-01-04',end:'2027-01-05'}))});assert.equal(A.toContext(viele(450),'LPH6',null).tasks.length,450);assert.throws(()=>A.toContext(viele(451),'LPH6',null),/plan_too_large/);
+  // Der Planer rechnet mit seinem eigenen Bild des Plans; auch dort fehlt nur, was nichts sagt.
+  const k=S.kontext(MUSTER,{heute:'2027-01-11'}),v=k.vorgaenge.find(t=>t.id==='ve05_vs');assert.equal(k.vorgaenge.length,MUSTER.tasks.length);assert.match(k.kurzform,/Fehlt ein Feld/);assert.deepEqual([v.deadline,v.status,v.kritisch,v.vorgaenger],[undefined,undefined,undefined,[{id:'ve05_fr',art:'EA',abstand_at:1}]]);assert.ok(k.vorgaenge.find(t=>t.id==='ve05_au').deadline);
+  assert.equal(S.kontext(BZP,{heute:'2027-01-11'}).kurzform,undefined);
 });

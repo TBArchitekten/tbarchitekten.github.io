@@ -690,3 +690,12 @@ test('Termine aus dem Entwurf des Vergabeterminplans: so beschriftet, in der Ver
     assert.deepEqual(fehler,[]);
   }finally{await ctx.close()}
 });
+
+test('Der Vergabeterminplan ist inzwischen verschoben: Die Vergabe sagt, welche Termine jetzt gelten, und übernimmt sie mit einem Klick',async()=>{
+  const st=V.leer({lv:MUSTER.lvs.find(x=>x.ve==='05')});st.vergabe=V.vergabeNormal({plan:{versand:'2027-07-12',angebotsabgabe:'2027-08-02',vorschlag:PLAN05.vorschlag,vergabeentscheidung:PLAN05.vergabeentscheidung,auftrag:PLAN05.auftrag},termine:{versand:'2027-07-13',angebotsfrist:'2027-08-02',auftrag:PLAN05.auftrag}});
+  const {ctx,page,fehler}=await oeffne({vorgaben:{__vgVergabe:st,__vgTerminplan:VERGABETERMINPLAN},ziel:'lv.html?id=77777777-7777-4777-8777-777777777777&vergabe'}),de=s=>s.split('-').reverse().join('.');
+  try{
+    const h=page.locator('.lv-liste li',{hasText:'Im Vergabeterminplan stehen inzwischen andere Termine'});await h.waitFor();assert.equal((await h.innerText()).trim(),'Im Vergabeterminplan stehen inzwischen andere Termine: Versand am '+de(PLAN05.versand)+' statt am 12.07.2027, Angebotsfrist am '+de(PLAN05.angebotsabgabe)+' statt am 02.08.2027. «Termine aus dem Vergabeterminplan» übernimmt sie.');
+    await page.locator('[data-act="terminplan"]').click();await h.waitFor({state:'detached'});assert.equal(await page.inputValue('input[name="t_versand"]'),PLAN05.versand);assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+});

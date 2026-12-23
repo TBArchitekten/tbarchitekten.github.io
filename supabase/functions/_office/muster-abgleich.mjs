@@ -71,7 +71,9 @@ export function bibliothekPunkte(bib) {
     }
   }
   const stand = [bib?.version, bib?.updated].filter(Boolean).join(" · ") || "unbekannt";
-  return {karten, stand: stand.slice(0, 80), fassung: String(bib?.version || ""), quelle: QUELLEN[bib?.phase] || QUELLEN.LPH3};
+  // Karten je Vergabe (LPH 6 und 7) fassen mehrere Karten der Bibliothek zusammen; ihre Prüfpunkte behalten deren Codes.
+  const alle = {punkte: new Map([...karten.values()].flatMap(k => [...k.punkte]))};
+  return {karten, alle, stand: stand.slice(0, 80), fassung: String(bib?.version || ""), quelle: QUELLEN[bib?.phase] || QUELLEN.LPH3};
 }
 
 // Was an einer Karte anders ist als in der Bibliothek: Prüfpunkte mit dem Code der Bibliothek und anderem Text, jeweils
@@ -82,7 +84,7 @@ export function unterschiedeFuerKarte(karte, bib) {
   if (karte?.metadata?.source !== (bib?.quelle || QUELLEN.LPH3)) return [];
   if (neuereFassung(karte?.metadata?.office_planner?.template_version, bib?.fassung)) return [];
   const code = String(karte?.metadata?.office_planner?.task_code || "");
-  const vorlage = bib?.karten?.get(code);
+  const vorlage = bib?.karten?.get(code) || (/^VE\d{2}\.S\d$/.test(code) ? bib?.alle : null);
   if (!vorlage) return [];
   const out = [];
   for (const p of Array.isArray(karte?.checklist) ? karte.checklist : []) {

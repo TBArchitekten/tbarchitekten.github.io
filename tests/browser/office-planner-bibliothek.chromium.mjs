@@ -34,7 +34,7 @@ const harness=`<!doctype html><html lang="de"><head><meta charset="utf-8"><meta 
 <div id="modalBackdrop" class="backdrop hidden"></div><div id="modal" class="modal hidden"><div class="modal-head"><div id="modalTitle" class="modal-title"></div><button id="closeModal" class="round">×</button></div><div id="modalBody"></div></div></div>
 <script>
 localStorage.setItem('minds-work-project','p1');localStorage.setItem('minds-work-view','planner');
-window.TBA_OFFICE_CONFIG={};window.__rpc=[];const DB=window.__db=${JSON.stringify(fixtures)};let zahl=0;
+window.TBA_OFFICE_CONFIG={};window.__rpc=[];const DB=window.__db={...${JSON.stringify(fixtures)},...(window.__ueber||{})};let zahl=0;
 function q(table){const st={op:'select',filters:[],single:false,liefern:false};const b={};
   const run=()=>{const rows=DB[table]||(DB[table]=[]);
     const passt=r=>st.filters.every(([k,c,v])=>k==='eq'?r[c]===v:k==='in'?v.includes(r[c]):k==='is'?(r[c]??null)===v:true);
@@ -64,8 +64,9 @@ const server=http.createServer((req,res)=>{
 const browser=await chromium.launch({headless:true});
 test.after(async()=>{await browser.close();server.close()});
 const FOTOS=process.env.FOTOS;
-async function seite(groesse={width:1280,height:900}){
-  const page=await browser.newPage({viewport:groesse}),fehler=[];page.on('pageerror',e=>fehler.push(e.message));
+async function seite(groesse={width:1280,height:900},{db:ueber=null,heute=''}={}){
+  const page=await browser.newPage({viewport:groesse,timezoneId:'Europe/Berlin'}),fehler=[];page.on('pageerror',e=>fehler.push(e.message));
+  if(heute)await page.clock.setFixedTime(new Date(heute+'T09:00:00+01:00'));if(ueber)await page.addInitScript(d=>{window.__ueber=d},ueber);
   await page.goto(`http://localhost:${server.address().port}/app/__bibliothek__.html#section=work`);
   await page.locator('[data-work-bibliothek]').waitFor();
   return {page,fehler,foto:n=>FOTOS?page.screenshot({path:path.join(FOTOS,n+'.png')}):null};
@@ -145,4 +146,28 @@ test('iPhone: der Dialog passt in die Breite, die Zeilen stehen untereinander',a
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
     const m=await page.locator('#modal').boundingBox();assert.ok(m.x>=0&&m.x+m.width<=391);await foto('bibliothek-7');
   }finally{await page.close()}
+});
+
+// LPH 6 und 7 (23.12.2026): je Vergabeeinheit ein Bucket mit fünf Karten, und nur für die, die dran sind.
+const {MUSTER:VERGABE}=await import('../../scripts/vergabe/muster.mjs');
+const vergabeplan=(o={})=>[{id:'plan-6',project_id:'p1',phase:'LPH6',is_archived:false,server_revision:1,updated_at:'2027-05-31T10:00:00Z',state:{...VERGABE,project:{...VERGABE.project,...o}}}];
+test('Vergabe: Vorgewählt ist, was bald beginnt; andere kommen dazu; die Karten tragen die Termine des Vergabeterminplans',async()=>{
+  const {page,fehler,foto}=await seite(undefined,{db:{office_terminplan_instances:vergabeplan()},heute:'2027-06-01'});
+  try{
+    await page.click('[data-work-bibliothek]');await page.locator('[data-pb-phase="LPH6"][aria-pressed="true"]').waitFor();const da=async()=>page.locator('[data-pb-ve]').evaluateAll(l=>l.filter(x=>x.checked).map(x=>x.dataset.pbVe));await page.locator('[data-pb-ve]').first().waitFor();
+    assert.deepEqual(await da(),['VE 00','VE 02','VE 01','VE 03','VE 05','VE 11'],'was läuft oder in acht Wochen beginnt');assert.match(await page.locator('.pb-zeile',{has:page.locator('[data-pb-ve="VE 05"]')}).innerText(),/VE 05 · Fenster und Außentüren\s*ab 05\.07\.2027, bis 16\.09\.2027/);await foto('vergabe-karten-wahl');
+    for(const v of ['VE 00','VE 02','VE 01','VE 03','VE 11'])await page.locator('[data-pb-ve="'+v+'"]').uncheck();await page.locator('[data-pb-fern] summary').click();await page.locator('[data-pb-ve="VE 09"]').check();assert.deepEqual(await da(),['VE 05','VE 09']);
+    await page.locator('#pbAnlegen',{hasText:'10 Karten anlegen'}).click();await page.locator('#pbFertig').waitFor();assert.match(await page.locator('#modalBody').innerText(),/10 Karten angelegt in 2 Buckets\./);
+    const karten=await db(page,'isabella_tasks'),k=c=>karten.find(x=>x.metadata.office_planner.task_code===c);assert.deepEqual((await db(page,'minds_work_buckets')).slice(1).map(b=>b.name),['VE 05 · Fenster und Außentüren','VE 09 · Heizung, Lüftung, Sanitär']);
+    assert.deepEqual([k('VE05.S2').title,k('VE05.S2').start_date,k('VE05.S2').due_date,k('VE05.S2').metadata.office_planner.terminplan.executes],['Leistungsverzeichnis · Fenster und Außentüren','2027-07-05','2027-07-23',['ve05_lv']]);assert.equal(k('VE05.S6').due_date,VERGABE.tasks.find(x=>x.id==='ve05_au').end);
+    await page.click('#pbFertig');await foto('vergabe-karten-board');
+    // Noch einmal: Was schon da ist, steht als «schon im Planner» und entsteht nicht doppelt.
+    await page.click('[data-work-bibliothek]');await page.click('[data-pb-phase="LPH6"]');const z=page.locator('.pb-zeile',{has:page.locator('[data-pb-ve="VE 05"]')});await z.waitFor();assert.match(await z.innerText(),/schon im Planner/);assert.equal(await z.locator('input').isDisabled(),true);assert.deepEqual(fehler,[]);
+  }finally{await page.close()}
+});
+test('Vergabe ohne Vergabeterminplan oder nur mit einem Entwurf: Es steht da, was fehlt, und nichts entsteht',async()=>{
+  for(const [plaene,text] of [[[],/Er entsteht in Work unter «Terminplan» aus dem Bauzeitenplan des Projekts/],[vergabeplan({entwurf:true}),/noch ein Entwurf\. Nach «Freigeben»/]]){
+    const {page,fehler}=await seite({width:390,height:844},{db:{office_terminplan_instances:plaene},heute:'2027-06-01'});
+    try{await page.click('[data-work-bibliothek]');await page.click('[data-pb-phase="LPH6"]');await page.locator('#pbErgebnis',{hasText:text}).waitFor();assert.equal(await page.locator('#pbAnlegen').isDisabled(),true);assert.deepEqual(fehler,[])}finally{await page.close()}
+  }
 });

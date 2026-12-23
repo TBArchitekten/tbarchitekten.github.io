@@ -14,6 +14,7 @@
  *    VE), Beginn des Plans so, dass die erste Kette nach den Grundlagen beginnt. Die Termine rechnet office-core.js
  *    (cloneStateForProject, «so spät wie möglich»); der Bedarf steht als Deadline am Auftrag. frei: weitere
  *    arbeitsfreie Tage, im Muster die Weihnachtspause (24.12. bis 6.1.: Bieter, Bauherrschaft und Büro).
+ *  - nachziehen(state, {bauzeitenplan, heute}) (23.12.2026): was eine Änderung des Bauzeitenplans für die Vergaben heißt.
  *  - uebersicht(state): je VE Versand, Angebotsabgabe, Vorschlag, Auftrag, Bedarf und die Fristen in Kalendertagen.
  *  - pruefen(state, {heute}): Hinweise zu Angebotsfrist, Bindefrist, Bedarf, Feiertagen, LV-Spitzen und Überfälligem.
  * Richtdauern sind Annahmen (docs/VERGABETERMINPLAN-MUSTER-HINWEISE.md). Rein und deterministisch, ohne Netz und ohne DOM.
@@ -329,6 +330,58 @@
     return r;
   }
 
-  return Object.freeze({UMFANG,SCHRITTE,MIN_ANGEBOTSFRIST_KT,BINDEFRIST_KT,LV_PARALLEL,kette,netz,terminieren,fuerProjekt,uebersicht,pruefen,
+  // ---------- Am Bauzeitenplan nachziehen (23.12.2026) ----------
+  /* Der Bauzeitenplan hat sich geändert: Je Vergabeeinheit steht ein neuer Bedarf fest. Was noch nicht begonnen hat, rückt zusammen mit, um dieselben
+     Arbeitstage, mit denselben Dauern und Abständen; danach liegt der Auftrag wieder mit seinem Puffer vor dem Bedarf. In die Vergangenheit rückt
+     nichts: Dann wird der Puffer kleiner, und wenn er nicht reicht, steht es da. Ist das LV bei den Bietern oder der Auftrag erteilt, bleiben die
+     Termine, und nur der Bedarf wird nachgetragen. Geändert wird eine Kopie; übernehmen muss sie ein Mensch.
+     → {state, zeilen:[{ve, titel, grund, bewegt, at, bedarf, auftrag, versand, entscheidung (je {alt,neu}), pufferAT}], beziehungen, baubeginn}
+     grund: '' | 'beimBieter' | 'vergeben' | 'entfallen'; nur Einheiten, deren Bedarf sich ändert. */
+  const begonnen=t=>!!t&&(erledigt(t)||Number(t.progress)>0||istDatum(t.actualStart)||(!!t.status&&!/^nicht begonnen$/i.test(String(t.status))));
+  const verletzt=(tasks,frei)=>{
+    const by=new Map(tasks.map(t=>[t.id,t])),out=new Map();
+    for(const t of tasks)for(const d of t.dependencies||[]){
+      const p=by.get(d.pred);if(!p||(d.rel||'EA')!=='EA'||!istDatum(p.end)||!istDatum(t.start))continue;
+      if(t.start<arbeitstag(p.end,Number(d.lagDays)||0,frei))out.set(d.pred+'>'+t.id,{von:p.name||p.id,nach:t.name||t.id});
+    }
+    return out;
+  };
+  function nachziehen(state,{bauzeitenplan,heute=''}={}){
+    const bz=bauzeitenplan?.state||bauzeitenplan;
+    if(!Array.isArray(bz?.tasks)||!bz.tasks.length)throw Error('Bauzeitenplan ohne Vorgänge.');
+    const st=clone(state),kal=freiAus(st),bzBy=new Map(bz.tasks.map(t=>[t.id,t])),bzFrei=freiAus(bz),vorher=verletzt(st.tasks,kal),titel=new Map((st.groups||[]).map(g=>[g.id,g.name])),zeilen=[];
+    const at=(a,b)=>arbeitstageZwischen(a,b,kal),plusAT=(s,n)=>n?arbeitstag(s,n,kal):s;
+    let ab='';if(istDatum(heute)){ab=heute;while(arbeitsfrei(ab,kal))ab=plus(ab,1)}
+    for(const [ve,s] of einheitenAus(st)){
+      const eins=k=>s.get(k)?.[0]||null,au=eins('auftrag');if(!au?.bedarf||!istDatum(au.start))continue;
+      const alt=au.deadline||au.bedarf.datum||null,neu=bedarfAus(au.bedarf,bzBy,bzFrei);if(neu===alt)continue;
+      const von=k=>{const t=eins(k);return t?t.start:null},merke=k=>({alt:von(k),neu:von(k)}),z={ve,titel:titel.get(au.group)||'',grund:'',bewegt:false,at:0,bedarf:{alt,neu},auftrag:merke('auftrag'),versand:merke('versand'),entscheidung:merke('entscheidung'),pufferAT:null};
+      zeilen.push(z);
+      // Im Bauzeitenplan gibt es die Leistung nicht mehr: Ob die Vergabe entfällt, entscheidet das Büro.
+      if(!neu){z.grund='entfallen';continue}
+      const puffer=Number(au.bedarf.puffer)||0;au.deadline=neu;au.bedarf={...au.bedarf,datum:neu};
+      if(erledigt(au))z.grund='vergeben';
+      else if([eins('versand'),eins('angebotsfrist'),eins('angebotsabgabe')].some(begonnen))z.grund='beimBieter';
+      else{
+        const offen=[...s.values()].flat().filter(t=>!begonnen(t)&&istDatum(t.start)&&istDatum(t.end)),ids=new Set(offen.map(t=>t.id));
+        // Hatte das Büro den Auftrag früher gelegt als nötig, bleibt dieser Vorsprung.
+        const vorsprung=alt?Math.max(0,at(au.start,arbeitstag(alt,-puffer,kal))):0,wunsch=at(au.start,arbeitstag(neu,-puffer-vorsprung,kal));
+        const mindestens=[...(ab?[at(offen.map(t=>t.start).sort()[0],ab)]:[]),...offen.flatMap(t=>(t.dependencies||[]).flatMap(d=>{const p=!ids.has(d.pred)&&st.tasks.find(x=>x.id===d.pred);
+          return p&&p.ve===ve&&(d.rel||'EA')==='EA'&&istDatum(p.end)?[at(t.start,arbeitstag(p.end,Number(d.lagDays)||0,kal))]:[]}))];
+        const n=Math.max(wunsch,...mindestens);
+        if(n){for(const t of offen){t.start=plusAT(t.start,n);t.end=t.type==='milestone'?t.start:plusAT(t.end,n)}z.bewegt=true;z.at=n}
+        for(const k of ['auftrag','versand','entscheidung'])z[k].neu=von(k);
+      }
+      z.pufferAT=at(au.start,neu);
+    }
+    // Meilensteine zur Orientierung (Gruppe 99) und der Baubeginn folgen dem Bauzeitenplan.
+    for(const t of st.tasks.filter(t=>t.bezug&&!erledigt(t))){const x=bzBy.get(t.bezug)?.start;if(istDatum(x)){const d=arbeitstag(x,0,kal);t.start=d;t.end=d}}
+    const alt=st.project?.baubeginn||'',bb=bzBy.get('m101')?.start||bz.project?.baubeginn||'';if(istDatum(bb))st.project.baubeginn=bb;
+    if(bauzeitenplan?.id)st.project.ausBauzeitenplan={id:String(bauzeitenplan.id),stand:String(bauzeitenplan.updated_at||heute||'').slice(0,10),zeit:String(bauzeitenplan.updated_at||'')};
+    const tage=st.tasks.flatMap(t=>[t.start,t.end]).filter(istDatum).sort();if(tage.length){st.project.start=tage[0];st.project.end=tage.at(-1)}
+    return {state:st,zeilen,beziehungen:[...verletzt(st.tasks,kal)].filter(([k])=>!vorher.has(k)).map(([,x])=>x),baubeginn:{alt,neu:istDatum(bb)?bb:alt}};
+  }
+
+  return Object.freeze({UMFANG,SCHRITTE,MIN_ANGEBOTSFRIST_KT,BINDEFRIST_KT,LV_PARALLEL,kette,netz,terminieren,fuerProjekt,nachziehen,uebersicht,pruefen,
     kalendertage,arbeitstag,arbeitstageZwischen,istVergabe:d=>d?.project?.planArt==='vergabeterminplan'||d?.project?.phase==='LPH6'});
 });

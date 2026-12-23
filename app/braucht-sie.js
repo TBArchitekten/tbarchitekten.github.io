@@ -11,6 +11,12 @@ const plus=(i,n)=>{const x=new Date(i+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+
 const ART={frage:'Frage',hinweis:'Hinweis',termin:'Termin',abweichung:'Weicht ab'};
 const offen=new Set();   // Projekte, die «Alle ansehen» offen haben
 
+// vergabe.js kommt nur, wenn ein Vergabeterminplan aus einem älteren Stand des Bauzeitenplans stammt.
+let holtVergabe=null;
+function vergabe(plaene){
+  if(window.TBA_VERGABE?.nachziehen)return window.TBA_VERGABE;if(!C().vergabeQuellen(plaene).length)return null;
+  return holtVergabe||=new Promise(ja=>{const x=document.createElement('script');x.src='../vergabe.js?v=3';x.onload=()=>ja(window.TBA_VERGABE||null);x.onerror=()=>{x.remove();holtVergabe=null;ja(null)};document.head.append(x)});
+}
 // Liest, was die Regeln brauchen; Terminpläne und Karten hat das Panorama schon.
 async function laden(sb,projektId,{plaene=[],karten=[],heute}){
   if(!C())return null;
@@ -28,7 +34,8 @@ async function laden(sb,projektId,{plaene=[],karten=[],heute}){
   const listen={};for(const x of dok.data||[])listen[x.art]=(zeilen.data||[]).filter(z=>z.dokument_id===x.id);
   const angaben=Object.fromEntries((an.data||[]).map(a=>[a.schluessel,a])),gespeichert=fr.data||[];
   const leitidee=li.error?null:{...(li.data||{satz:'',saetze:[]}),pruefungen:lp.data||[]};
-  let live=[];try{live=C().pruefe({heute,plaene,karten,listen,angaben,leitidee,gespraeche:be.data||[],leitung:pr.data&&'projektleiter_id' in pr.data?pr.data.projektleiter_id||'':undefined},{planung:window.TBATerminplanPlanning})}catch(e){console.warn('Projekt-Check',e)}
+  const rechner=await vergabe(plaene);
+  let live=[];try{live=C().pruefe({heute,plaene,karten,listen,angaben,leitidee,gespraeche:be.data||[],leitung:pr.data&&'projektleiter_id' in pr.data?pr.data.projektleiter_id||'':undefined},{planung:window.TBATerminplanPlanning,vergabe:rechner})}catch(e){console.warn('Projekt-Check',e)}
   return {fragen:C().zusammen(live,gespeichert,heute),beantwortet:C().beantwortet(gespeichert,heute),angaben,gespeichert,leitidee};
 }
 function karte(x){
@@ -96,6 +103,7 @@ function binden(root,ctx){
     const frei=(label,platz)=>formular(k,{label,platz},v=>fertig(x,{status:'beantwortet',antwort:v,wissen:true},'Gespeichert, auch im Projektwissen.'));
     if(w==='frei')return frei('Antwort','Was ist der Stand?');
     if(w==='kosten'){ctx.oeffneKosten?.(x.bezug?.kosten||null);return}
+    if(w==='karten'){void window.TBA_PLANNER_BIBLIOTHEK?.oeffnen({projekt:ctx.projekt,phase:x.bezug?.karten,status:t=>t&&ctx.meldung(t),fertig:async()=>ctx.nachher()});return}
     if(w==='oeffnen'){if(x.bezug?.terminplan)ctx.oeffnePlan(x.bezug.terminplan);else if(x.bezug?.liste)ctx.oeffneListe(x.bezug.liste,x.bezug.zeile);return}
     // Austausch: was kommen soll (die Übersicht), ein Gespräch, die vorbereitete Ausgabe oder die, die der Terminplan als Nächstes verlangt.
     if(w==='leitung'){ctx.oeffneTeam?.();return}

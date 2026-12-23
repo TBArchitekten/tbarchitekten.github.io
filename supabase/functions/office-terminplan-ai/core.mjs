@@ -13,11 +13,24 @@ export const MODEL="gpt-6.1-terra";
 export function validId(id){return typeof id==="string"&&/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(id)}
 export function validMessage(message){return typeof message==="string"&&message.trim().length>=2&&message.length<=1500}
 export function validRevision(v){return Number.isSafeInteger(v)&&v>0}
+// Der ganze Plan mit allen Feldern, solange er hineinpasst; sonst dieselben Vorgänge knapp. Bis 23.12.2026 gab es bei mehr als 160 Vorgängen gar keine
+// Antwort, und ein Vergabeterminplan hat fast immer mehr: je Vergabeeinheit elf.
 export function toContext(state,phase,selectedId){
+  const voll=contextOf(state,phase,selectedId,false);
+  if(JSON.stringify(voll).length<=48000)return voll;
+  const knapp=contextOf(state,phase,selectedId,true);
+  if(JSON.stringify(knapp).length>90000)throw new Error("plan_context_too_large");
+  return knapp;
+}
+function contextOf(state,phase,selectedId,knapp){
   const tasks=Array.isArray(state?.tasks)?state.tasks:[];
-  if(tasks.length>160)throw new Error("plan_too_large");
+  if(tasks.length>450)throw new Error("plan_too_large");
   const packed=tasks.map(t=>{
     const deps=Array.isArray(t.dependencies)?t.dependencies:(t.pred?[{pred:t.pred,rel:t.rel||"EA",lagDays:0}]:[]);
+    if(knapp)return {id:String(t.id||"").slice(0,90),name:String(t.name||"").slice(0,90),group_id:String(t.group||"").slice(0,90),
+      start:String(t.start||"").slice(0,10),end:String(t.end||"").slice(0,10),...(t.type&&t.type!=="task"?{type:String(t.type).slice(0,30)}:{}),...(t.owner?{owner:String(t.owner).slice(0,40)}:{}),
+      ...(deps.length?{predecessors:deps.slice(0,12).map(d=>String(d.pred||"").slice(0,90)+" "+String(d.rel||"EA").slice(0,2)+(Number.isInteger(d.lagDays)&&d.lagDays?(d.lagDays>0?"+":"")+d.lagDays:""))}:{}),
+      ...(typeof t.protectedDate==="string"&&t.protectedDate?{protected_until:t.protectedDate.slice(0,10)}:{})};
     return {
       id:String(t.id||"").slice(0,90),name:String(t.name||"").slice(0,180),
       group_id:String(t.group||"").slice(0,90),owner:String(t.owner||"").slice(0,80),category:String(t.category||"").slice(0,30),
@@ -38,14 +51,11 @@ export function toContext(state,phase,selectedId){
     id:String(g.id||"").slice(0,90),name:String(g.name||"").slice(0,160),
     wbs:String(g.wbs||"").slice(0,28),category:String(g.category||"").slice(0,30)
   }));
-  const result={phase:String(phase||"").slice(0,18),groups,
+  return {phase:String(phase||"").slice(0,18),...(knapp?{format:"Large plan, short form: predecessors as 'task_id EA+1' (relation and lag in workdays); a missing type means task, a missing protected_until means none."}:{}),groups,
     project_horizon:{start:String(state?.project?.start||"").slice(0,10),end:String(state?.project?.end||"").slice(0,10)},
     calendar_exceptions:(state?.project?.calendar?.nonWorkingDates||[]).slice(0,100),
     selected_task_id:packed.some(t=>t.id===selectedId)?selectedId:null,
     tasks:packed};
-  // Ein Bauzeitenplan hat mit Vergabe und Lieferzeiten über hundert Vorgänge (08.12.2026): bis 48 000 Zeichen.
-  if(JSON.stringify(result).length>48000)throw new Error("plan_context_too_large");
-  return result;
 }
 export function validateIntent(raw,context,canEdit){
   if(!raw||typeof raw!=="object"||Array.isArray(raw))return {kind:"clarify",text:"Die KI-Antwort konnte nicht verifiziert werden. Keine Änderung."};

@@ -52,7 +52,7 @@ test('Reiter: Terminplan und Kostenberechnung sind Ansichten von Work, mit eigen
   assert.match(projects,/if\(typeof onCreated==='function'\)\{window\.ISABELLA_APP\?\.closeModal\?\.\(\);onCreated\(data\.id\);return\}/);
   // Nur eine Kostenberechnung «anlegen» im Rahmen; abgebrochen meldet die Seite selbst.
   assert.match(work,/e\.origin!==location\.origin\|\|e\.data\?\.tbaOfficeTool!=='abgebrochen'/);
-  for(const v of ['work.js?v=office108','shell.js?v=office94','office-projects.js?v=office87','work-polish.css?v=9','work-buckets.css?v=5'])
+  for(const v of ['work.js?v=office108','shell.js?v=office94','office-projects.js?v=office88','work-polish.css?v=9','work-buckets.css?v=5'])
     assert.ok(index.includes(v),'Version fehlt: '+v);
 });
 
@@ -69,7 +69,7 @@ test('Werkzeugseiten im Rahmen: ohne Rücksprung, nie die App im Rahmen, Revisio
   assert.match(kb,/if\(IM_REITER\)\{fehler\('Bitte in TBA Office neu anmelden\.'\);return\}/);
   assert.match(kb,/if\(IM_REITER\)dialog\.addEventListener\('close',\(\)=>\{if\(!angelegt\)window\.parent\.postMessage\(\{tbaOfficeTool:'abgebrochen'\},location\.origin\)\},\{once:true\}\)/);
   assert.match(kbHtml,/kostenberechnung\.css\?v=office15/);
-  assert.match(kbHtml,/kostenberechnung\.js\?v=office23/);
+  assert.match(kbHtml,/kostenberechnung\.js\?v=office24/);
 });
 
 test('Im Rahmen leiht die Seite die Brücke der App (die App nimmt nur den Hauptrahmen an)',()=>{
@@ -218,7 +218,7 @@ test('Reiter «Vergabe»: Vergaben je Vergabeeinheit im Rahmen, über «+» wäh
   assert.match(lv,/if\(!lv&&NEU&&IM_REITER\)\{await ladeMitglied\(\);await ladeListe\(\);/);
   assert.match(lv,/if\(IM_REITER\)dialog\.addEventListener\('close',\(\)=>\{if\(!angelegt\)abgebrochen\(\)\},\{once:true\}\);/);
   assert.match(lv,/function abgebrochen\(\)\{try\{window\.parent\.postMessage\(\{tbaOfficeTool:'abgebrochen'\},location\.origin\)\}catch\{\}\}/);
-  assert.match(read('lv.html'),/<script src="\.\/lv\.js\?v=13"><\/script>/);
+  assert.match(read('lv.html'),/<script src="\.\/lv\.js\?v=14"><\/script>/);
   const sql=read('supabase/migrations/20261220210000_office_vergabe_reiter_und_verlauf.sql');
   assert.match(sql,/alter table public\.office_project_abschnitte drop constraint office_project_abschnitte_abschnitt_check;\nalter table public\.office_project_abschnitte add constraint office_project_abschnitte_abschnitt_check\n  check \(abschnitt = any \(array\['terminplan','kosten','mustermappe','produkte','hersteller','kostenvergleich','vergabe'\]::text\[\]\)\);/);
   assert.match(sql,/alter table public\.office_projekt_ereignisse drop constraint office_projekt_ereignisse_bereich_check;\nalter table public\.office_projekt_ereignisse add constraint office_projekt_ereignisse_bereich_check\n  check \(bereich = any \(array\['planner','terminplan','liste','desktop','kosten','produkte','vergabe'\]::text\[\]\)\);/);

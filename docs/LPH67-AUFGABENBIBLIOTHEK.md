@@ -46,4 +46,4 @@ Stand: 19.12.2026 · v0.1, Entwurf zur gemeinsamen Prüfung. Erzeugt aus `script
 - Hinweise auf die VOB/A (Fristen, Aufklärung statt Verhandlung, Einheitspreis vor Gesamtbetrag) gelten verbindlich nur für öffentliche Auftraggeber. Für private Bauherren sind sie Richtwerte guter Praxis.
 - Vertragsgrundlagen mit einer Privatperson, etwa die Vereinbarung der VOB/B, und Vertragsstrafen im Einzelfall rechtlich prüfen lassen.
 - Keine Stundenwerte.
-- v0.1 ist nur das Muster. Karten je Vergabeeinheit eines Projekts entstehen mit dem Pilot.
+- Karten in einem Projekt: Planner → «Aus der Bibliothek …» → «LPH 6 und 7 · Vergabe», je Vergabe fünf Karten mit allen Prüfpunkten (seit 23.12.2026, `docs/PLANNER-KARTEN.md`).

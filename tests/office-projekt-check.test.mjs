@@ -131,7 +131,7 @@ test('Entscheidungen vom selben Tag stehen in einer Karte; ein genauer Hinweis e
   assert.deepEqual(C.zusammen([],[v],'2027-01-20').map(x=>x.id),['v']);assert.deepEqual(C.zusammen([],[v,l],'2027-01-20').map(x=>x.id),['l']);assert.deepEqual(C.zusammen([],[v,{...l,status:'beantwortet',antwort_quelle:'person'}],'2027-01-20').map(x=>x.id),[]);
 });
 test('Server: die Kopien der Kerne sind gleich; der Zeitplan und die Mitteilung stehen in der Migration',()=>{
-  for(const f of ['projekt-check-kern.js','projektangaben-kern.js','terminplan-planning.js'])assert.equal(read('supabase/functions/office-projekt-check/'+f),read(f),f);
+  for(const f of ['projekt-check-kern.js','projektangaben-kern.js','terminplan-planning.js','vergabe.js'])assert.equal(read('supabase/functions/office-projekt-check/'+f),read(f),f);
   const m=read('supabase/migrations/20261222160000_office_projekt_check_zeitplan.sql').replace(/--.*$/gm,'');assert.ok(!/\b(drop|truncate|delete\s+from)\b/i.test(m));assert.match(m,/office_projekt_check_eilig_v1', '\*\/10 5-18/);assert.match(read('supabase/config.toml'),/\[functions\.office-projekt-check\]\nverify_jwt = false/);
   assert.equal(webZiel({ziel:'work',quelle_id:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'}),'./#section=work&projekt=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa&braucht=sie');
 });
@@ -259,6 +259,38 @@ test('zwei Terminpläne, zwei Tage: Übersicht der Bauzeit und Bauzeitenplan wer
   assert.deepEqual(karten([lph5,bau('2027-04-06','2027-12-22','2028-11-30','2028-12-22')]),[],'bis zu einer Woche gilt als gleich');
   assert.deepEqual(karten([bau('2027-05-28','2027-11-04','2028-06-26','2028-05-30')]),[],'nur ein Plan nennt die Bauzeit');
   assert.deepEqual(karten([{...lph5,state:{...lph5.state,project:{entwurf:true}}},bau('2027-05-28','2027-11-04','2028-06-26','2028-05-30')]),[],'gegen einen Entwurf der Planung wird nicht verglichen');
+});
+test('Der Schlüssel einer Karte passt immer in seine Spalte (160 Zeichen); ist der Unterschied behoben, verschwindet die Karte',()=>{
+  // Bis 23.12.2026 trug der Vergleich zweier Bauzeiten jeden Tag im Schlüssel: Ab vier Unterschieden war er zu lang, und die Karte blieb nach der Korrektur stehen.
+  const id=n=>String(n).repeat(8)+'-aaaa-4aaa-8aaa-aaaaaaaaaaaa',ms=(i,name,start)=>({id:i,name,type:'milestone',start,end:start}),p=(i,phase,tage,project={})=>({id:i,phase,updated_at:'2026-12-01T00:00:00Z',state:{project,tasks:[['m101','Baubeginn'],['m102','Richtfest'],['m201','Gebäude dicht'],['m602','Bezugsfertigkeit'],['m501','Außenanlagen fertig']].map(([k,n],j)=>ms(k,n,tage[j]))}});
+  const a=p(id(1),'LPH5',['2027-04-01','2027-09-01','2027-12-22','2028-11-30','2028-12-22']),b=p(id(2),'LPH8',['2027-05-28','2027-10-20','2028-02-04','2028-09-26','2028-05-30'],{planArt:'bauzeitenplan'}),x=C.pruefe({heute:'2026-12-23',plaene:[a,b],karten:[],listen:{},angaben:{}},{}).find(k=>k.schluessel.startsWith('bauzeit:'));
+  assert.match(x.text,/«Richtfest», «Gebäude dicht», «Bezugsfertigkeit» und «Freianlagen fertig»/);assert.ok(x.schluessel.length<=160,String(x.schluessel.length));assert.match(read('supabase/migrations/20261222140000_office_projekt_angaben_fragen_leitidee.sql'),/char_length\(schluessel\) between 3 and 160/);
+  assert.deepEqual(C.zusammen([],[{id:'1',schluessel:x.schluessel,status:'offen',gewicht:87,bezug:{}}],'2026-12-23'),[],'behoben: weg');
+  const viele=C.pruefe({heute:'2027-03-01',plaene:[],karten:[],angaben:{fachplaner:{wert:{TWP:'beauftragt'}}},listen:{eingang:['TWP','HLS','ELT','BPH','BRS','FRA'].map((d,i)=>({id:id(i+3),daten:{disziplin:d,erwartet01:'2027-02-01'}}))}},{});assert.ok(viele.length&&viele.every(k=>k.schluessel.length<=160));
+});
+test('Der Bauzeitenplan hat sich geändert: Die Projektleitung erfährt, welche Vergaben neue Termine brauchen, bis jemand sie übernimmt',async()=>{
+  const V=require('../vergabe.js'),B=require('../bauzeit.js'),{MUSTER:VG}=await import('../scripts/vergabe/muster.mjs'),frei=core.parseNonWorkingDates(B.weihnachtspause(2027,2030)).dates,heute='2027-01-20',BZ='cccccccc-cccc-4ccc-8ccc-cccccccccccc',PL='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+  const bz=bb=>B.erzeugen({muster:BAU,merkmale:B.standardMerkmale(BAU),baubeginn:bb,frei,core,projekt:{number:'2701',name:'Haus am Hang'},heute}).state,hb=(state,am)=>({id:BZ,phase:'LPH8',is_archived:false,created_at:'2027-01-08T09:00:00Z',updated_at:am,state}),alt=hb(bz('2028-03-06'),'2027-01-10T09:00:00Z'),neu=hb(bz('2028-04-18'),'2027-01-19T09:00:00Z');
+  const vg=state=>({id:PL,phase:'LPH6',is_archived:false,created_at:'2027-01-10T10:00:00Z',updated_at:'2027-01-10T10:00:00Z',state}),st=V.fuerProjekt({muster:VG,bauzeitenplan:alt,core,frei,projekt:{number:'2701',name:'Haus am Hang'},heute}).state;
+  const karten=(plaene,m={vergabe:V})=>C.pruefe({heute,plaene,karten:[],listen:{},angaben:{}},m).filter(x=>x.schluessel.startsWith('vergabe:'));
+  assert.deepEqual(karten([alt,vg(st)]),[],'aus diesem Stand gerechnet');assert.deepEqual(karten([neu,vg(st)],{}),[],'ohne Rechner keine Behauptung');assert.equal(C.vergabeQuellen([neu,vg(st)]).length,1);assert.equal(C.vergabeQuellen([alt,vg(st)]).length,0);
+  assert.deepEqual(C.pruefe({heute,plaene:[neu,vg(st)],karten:[],listen:{},angaben:{}},{vergabe:V}).filter(x=>x.schluessel.startsWith('bauzeit:')),[],'eine Karte für eine Sache, nicht zwei');
+  const [k,...mehr]=karten([neu,vg(st)]);assert.equal(mehr.length,0);assert.match(k.titel,/^Der Bauzeitenplan hat sich geändert: 17 Vergaben brauchen neue Termine$/);assert.match(k.text,/^«Erd-, Rohbau- und Abdichtungsarbeiten»: Auftrag am \d\d\.\d\d\.\d{4} statt am 07\.02\.2028\.$/);assert.ok(k.gewicht>=85,'die Projektleitung bekommt eine Mitteilung');assert.ok(k.schluessel.length<=160);
+  assert.deepEqual([k.bezug,k.antworten],[{terminplan:PL},[['oeffnen','Vergabeterminplan öffnen']]]);const text=hb(structuredClone(alt.state),'2027-01-19T09:00:00Z');text.state.tasks[3].name+=' (geprüft)';assert.deepEqual(karten([text,vg(st)]),[],'ein neuer Text verlangt nichts');
+  assert.deepEqual(karten([neu,vg(V.nachziehen(st,{bauzeitenplan:neu,heute}).state)]),[],'übernommen: nichts mehr offen');
+  // Reicht es nicht mehr, steht das zuerst da und wiegt mehr.
+  const eng=karten([hb(bz('2027-04-05'),'2027-01-19T09:00:00Z'),vg(st)])[0];assert.match(eng.text,/Nicht mehr rechtzeitig: «/);assert.equal(eng.gewicht,89);
+  // Nachts im Server: Die Karte entsteht einmal, bleibt bei gleichem Stand dieselbe und ist erledigt, sobald jemand übernommen hat.
+  const d=datenbank(grund({office_terminplan_instances:[{...neu,project_id:'p1'},{...vg(st),project_id:'p1'}]})),c={vergabe:V},ruhig=async a=>a.aufgabe==='dauern'?{funde:[]}:{antworten:[]},meine=()=>d.db.office_projekt_fragen.filter(f=>f.schluessel.startsWith('vergabe:')).map(f=>f.status);
+  await lauf(d,ruhig,{c});assert.deepEqual(meine(),['offen']);await lauf(d,ruhig,{c});assert.deepEqual(meine(),['offen']);
+  d.db.office_terminplan_instances.find(p=>p.id===PL).state=V.nachziehen(st,{bauzeitenplan:neu,heute}).state;await lauf(d,ruhig,{c});assert.deepEqual(meine(),['erledigt']);
+});
+test('Die nächste Vergabe beginnt: Wer mit Karten je Vergabe arbeitet, erfährt es drei Wochen vorher; sonst fragt niemand',async()=>{
+  const {MUSTER:VG}=await import('../scripts/vergabe/muster.mjs'),p={id:'vp',phase:'LPH6',updated_at:'2027-05-31T10:00:00Z',state:structuredClone(VG)},k=(code,o={})=>({id:code,title:code,metadata:{office_planner:{task_code:code}},...o}),lauf=(heute,karten)=>C.pruefe({heute,plaene:[p],karten,listen:{},angaben:{}},{}).filter(x=>x.schluessel.startsWith('karten:'));
+  assert.deepEqual(lauf('2027-06-14',[]),[]);assert.deepEqual(lauf('2027-06-14',[k('VE00.S1'),k('L3.BTK.1')]),[],'nur Grundlagen: noch keine Vergabe mit Karten');
+  const da=['02','01','03'].map(n=>k('VE'+n+'.S2',{archived_at:'2027-06-01'})),[x,...mehr]=lauf('2027-06-14',da);assert.equal(mehr.length,0);assert.equal(x.titel,'Die Vergabe «Fenster und Außentüren» beginnt am 05.07.2027');assert.deepEqual([x.bezug,x.antworten,x.gewicht<85],[{karten:'LPH6'},[['karten','Karten anlegen …']],true]);
+  assert.deepEqual(lauf('2027-06-13',da),[],'mehr als drei Wochen vorher nicht');assert.match(lauf('2027-07-01',da)[0].titel,/^2 Vergaben beginnen: «Fenster und Außentüren» und «Aufzug»$/);assert.deepEqual(lauf('2027-07-01',[...da,k('VE05.S2'),k('VE11.S2')]),[],'Karten da: weg');
+  p.state.tasks.find(t=>t.id==='ve05_lv').status='Abgeschlossen';assert.match(lauf('2027-07-01',da)[0].titel,/«Aufzug»/,'was ohne Karten schon läuft, bleibt in Ruhe');
 });
 test('Server: lange Listen kommen in Scheiben, sonst fehlt der Rest ohne ein Wort (23.12.2026)',async()=>{
   const {alle}=await import('../supabase/functions/_office/alle.mjs');

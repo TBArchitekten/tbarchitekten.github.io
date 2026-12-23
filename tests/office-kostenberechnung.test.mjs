@@ -320,7 +320,7 @@ test('die Werkzeuge führen zur Kostenberechnung, und sie zurück',()=>{
   assert.match(shell,/NAV_ICONS\.kosten='<svg /);
   assert.match(projekte,/getElementById\('officeToolsKosten'\)\?\.addEventListener\('click',\(\)=>werkzeugOeffnen\('\.\.\/kostenberechnung\.html'\)\);/);
   assert.match(index,/\.\/shell\.js\?v=office94/);
-  assert.match(index,/\.\/office-projects\.js\?v=office87/);
+  assert.match(index,/\.\/office-projects\.js\?v=office88/);
   assert.match(ui,/href="\.\/app\/#section=tools">‹ Werkzeuge/);
 });
 
@@ -329,7 +329,7 @@ test('die Seite lädt den Office-Client wie der Terminplan, und die Module mit V
   assert.match(seite,/<meta name="robots" content="noindex">/);
   assert.match(seite,/@supabase\/supabase-js@2\.57\.0\/dist\/umd\/supabase\.min\.js/);
   for(const s of ['./office-config.js?v=1','./shared/supabase-client.js?v=office5','./kosten-rechnen.js?v=office6',
-    './kosten-import.js?v=office4','./kosten-assistent.js?v=office7','./kosten-pool.js?v=office4','./kostenberechnung.js?v=office23','./kostenberechnung.css?v=office15',
+    './kosten-import.js?v=office4','./kosten-assistent.js?v=office7','./kosten-pool.js?v=office4','./kostenberechnung.js?v=office24','./kostenberechnung.css?v=office15',
     './assistant-surface.css?v=office40','./assistant-window.js?v=1'])
     assert.ok(seite.includes(s),'fehlt: '+s);
   assert.ok(seite.indexOf('kosten-rechnen.js')<seite.indexOf('kosten-import.js')&&seite.indexOf('kosten-import.js')<seite.indexOf('kosten-assistent.js')&&

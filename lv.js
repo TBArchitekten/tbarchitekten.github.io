@@ -322,6 +322,8 @@ async function speichern(){
 async function speichernJetzt(){clearTimeout(speichernTimer);while(laeuft)await new Promise(r=>setTimeout(r,80));if(ausstehend)await speichern()}
 function zeigeSpeicherstatus(){const el=document.getElementById('lvSave');if(el)el.textContent=speicherText}
 window.addEventListener('beforeunload',e=>{if(ausstehend||laeuft){e.preventDefault();e.returnValue=''}});
+// Am Tablet verschwindet eine Seite ohne Rückfrage, wenn jemand die App wechselt: dann gleich speichern, nicht erst nach der Pause (23.12.2026).
+document.addEventListener('visibilitychange',()=>{if(document.hidden)void speichernJetzt()});
 // Für Work (Reiter): Revision und ausstehende Speicherung abfragen; vor dem Schließen des Rahmens speichern.
 window.TBA_OFFICE_TOOL=Object.freeze({kind:'vergabe',revision:()=>serverRevision,pending:()=>ausstehend||laeuft,flush:()=>speichernJetzt()});
 const konfliktHtml=()=>konflikt?'<div class="kb-banner warn">Diese Vergabe wurde inzwischen an anderer Stelle geändert; deine letzte Änderung ist nicht gespeichert. '+
@@ -926,6 +928,13 @@ async function sucheTerminplan(){
   }catch(e){console.warn('Vergabeterminplan',e)}
   if(termineAusPlan&&ansicht==='vergabe')planeNeuZeichnen();
 }
+// Die Termine kamen aus dem Vergabeterminplan, und der hat sich seitdem geändert, etwa weil er dem Bauzeitenplan folgt (23.12.2026). Wer hier
+// selbst einen anderen Tag eingetragen hat, hört davon nichts: Verglichen wird der Plan mit dem Plan.
+function planGeaendert(v){
+  if(!termineAusPlan||!v?.plan)return [];
+  const l=[['versand','Versand'],['angebotsabgabe','Angebotsfrist'],['vorschlag','Vergabevorschlag'],['vergabeentscheidung','Entscheidung'],['auftrag','Auftrag']].filter(([k])=>v.plan[k]&&termineAusPlan[k]&&v.plan[k]!==termineAusPlan[k]).map(([k,n])=>n+' am '+deDatum(termineAusPlan[k])+' statt am '+deDatum(v.plan[k]));
+  return l.length?['Im Vergabeterminplan stehen inzwischen andere Termine: '+l.join(', ')+'.'+(imProjekt()&&kannBearbeiten?' «Termine aus dem Vergabeterminplan» übernimmt sie.':'')]:[];
+}
 function uebernimmTerminplan(){
   if(!termineAusPlan)return;
   leseFormular();
@@ -999,7 +1008,7 @@ function zeichneVergabe(){
     '<fieldset><legend>Termine'+(v.plan?(quelle==='projekt'?(v.plan.stand==='Entwurf'?' (aus dem Entwurf des Vergabeterminplans)':' (aus dem Vergabeterminplan des Projekts)'):' (aus dem Muster-Vergabeterminplan)'):'')+'</legend>'+TERMINE.map(([k,n])=>feld('t_'+k,n,t[k],{typ:k==='uhrzeit'?'text':'date'})).join('')+'</fieldset>'+
     '<fieldset><legend>Vorschlag</legend><label class="vg-feld breit"><span>Auftrag an</span><select name="vorschlag"'+aus+'><option value="">– bitte wählen –</option>'+wahl+'</select></label>'+
       '<label class="vg-feld breit"><span>Begründung'+(j!==null&&D.braucheBegruendung(ps,j)?' (nötig: nicht Rang 1 nach der Wertung oder mit Prüfhinweisen)':'')+'</span><textarea name="begruendung" rows="3"'+ro+'>'+esc(v.begruendung)+'</textarea></label></fieldset></form>';
-  const hinweise=D.pruefe(fall);
+  const hinweise=[...planGeaendert(v),...D.pruefe(fall)];
   const dok=(k,label)=>'<button type="button" class="btn" data-dok="'+k+'">'+esc(label)+'</button>';
   const gespraeche=ps.bieter.map((b,i)=>'<button type="button" class="btn" data-gespraech="'+i+'">'+esc(b.name)+'</button>').join('');
   const kk=j===null?null:D.kostenstand(lv,ps,j);

@@ -120,13 +120,21 @@ Stand: 19.12.2026 · v0.1, Entwurf. Erzeugt aus `scripts/vergabe/muster.mjs`, ni
 ## Im Projekt (seit 20.12.2026)
 
 - **Anlegen:** «Neuer Terminplan» → Muster «Vergabeterminplan LPH 6 und 7». `vergabe.js` (`fuerProjekt`) rechnet den Plan aus dem Bauzeitenplan des Projekts, genau wie das Muster aus dem Bauzeitenplan der Muster-Villa: ohne die Kalendertage und die Bezugsgröße der Villa, mit den bayerischen Feiertagen und der Weihnachtspause. Ohne Bauzeitenplan lässt er sich nicht anlegen.
-- **Herkunft:** Der Plan merkt sich den Stand des Bauzeitenplans (`project.ausBauzeitenplan`). Die Leiste meldet, wenn der Bauzeitenplan danach geändert wurde; neu gerechnet wird nicht von selbst, damit nichts überschrieben wird, was im Plan von Hand angepasst ist.
+- **Herkunft:** Der Plan merkt sich den Stand des Bauzeitenplans (`project.ausBauzeitenplan`).
+- **Nachziehen** (seit 23.12.2026, `vergabe.js` nachziehen): Ändert sich der Bauzeitenplan danach, rechnet die Leiste, was das für die Vergaben heißt. Von selbst ändert sich nichts.
+  - Betrifft es keine Vergabe (etwa nur ein neuer Text), sagt sie das und fragt nichts.
+  - «Ansehen …» zeigt je Einheit Bedarf, Entscheidung, Versand und Auftrag, bisher und neu; «Übernehmen» schreibt es. War der Plan freigegeben, bleibt der bisherige Stand als Basisplan.
+  - Was noch nicht begonnen hat, rückt zusammen um dieselben Arbeitstage; Dauern und Abstände bleiben. Danach liegt der Auftrag wieder mit seinem Puffer vor dem Bedarf. Hat das Büro ihn früher gelegt, bleibt dieser Vorsprung.
+  - In die Vergangenheit rückt nichts. Reicht die Zeit nicht, wird der Puffer kleiner, und wenn der Auftrag nach dem Bedarf läge, steht es da.
+  - Ist das LV bei den Bietern oder der Auftrag erteilt, bleiben die Termine; nur der Bedarf wird nachgetragen.
+  - Hat noch nichts begonnen, stehen danach genau die Termine da, die ein neu angelegter Plan hätte (Test).
+  - Der Projekt-Check legt der Projektleitung eine Karte «Der Bauzeitenplan hat sich geändert» vor; übernommen, verschwindet sie.
+  - Eine Vergabe, die ihre Termine aus dem Plan geholt hat, sagt, wenn dort inzwischen andere stehen.
 - **Fristen der Instanzen:** Der Plan beginnt als Entwurf und steht dann in keiner Frist. Nach «Freigeben» sind die Entscheidungen der Bauherrschaft, Versand, Vergabevorschlag und Auftrag Fristen des Teams, wie im Muster; die Angebotsabgabe nicht (`frist:false`). So bestätigt von Edgar Martínez am 21.12.2026.
 
 ## Was v0.1 noch nicht kann
 
 - **Kapazitätsausgleich:** Die LV-Spitze wird gemeldet, nicht ausgeglichen.
-- **Neu rechnen:** Ändert sich der Bauzeitenplan, rechnet das Office den Vergabeterminplan nicht neu; die Leiste weist darauf hin.
 
 ## Quellen
 

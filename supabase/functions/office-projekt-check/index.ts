@@ -8,6 +8,7 @@ import {createClient} from "npm:@supabase/supabase-js@2.57.0";
 import "./projekt-check-kern.js";
 import "./projektangaben-kern.js";
 import "./terminplan-planning.js";
+import "./vergabe.js";
 import "../office-kosten-ai/kosten-rechnen.js";   // derselbe Rechenkern wie im Werkzeug
 import {MODELL, VERSION, checkLauf} from "../_office/projekt-check.mjs";
 import {verbrauchSchreiben} from "../_office/ki-verbrauch.mjs";
@@ -54,7 +55,7 @@ Deno.serve(async req => {
   };
   // deno-lint-ignore no-explicit-any
   const g = globalThis as any;
-  const lauf = () => checkLauf({sb, C: g.TBA_PROJEKT_CHECK, A: g.TBA_PROJEKTANGABEN, R: g.TBA_KOSTEN_RECHNEN, planung: g.TBATerminplanPlanning, rufe, probe: body?.probe === true},
+  const lauf = () => checkLauf({sb, C: g.TBA_PROJEKT_CHECK, A: g.TBA_PROJEKTANGABEN, R: g.TBA_KOSTEN_RECHNEN, planung: g.TBATerminplanPlanning, vergabe: g.TBA_VERGABE, rufe, probe: body?.probe === true},
     {projekt: typeof body?.projekt === "string" ? body.projekt : null, eilig: body?.eilig === true});
   if (body?.probe === true || body?.warten === true) {
     try { return antwort(200, await lauf()); } catch (e) { console.error("projekt_check_fehler", String((e as Error)?.message || e).slice(0, 200)); return antwort(500, {error: "projekt_check_failed"}); }
