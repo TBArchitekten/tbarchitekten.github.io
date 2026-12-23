@@ -427,11 +427,14 @@
         arbeitsfrei:freieTage(state).filter(d=>d>=von&&d<=bisD).sort()},
       netzplan:{gueltig:a.valid,grund:a.valid?null:a.reason},
       gruppen:(state.groups||[]).map(g=>({id:g.id,name:g.name})),
+      // Ein großer Plan (Vergabeterminplan) kommt ohne die Felder, die nichts sagen; was ihr Fehlen heißt, steht dabei (23.12.2026).
+      ...(ts.length>160?{kurzform:'Fehlt ein Feld: keine Deadline, nicht geschützt, nicht kritisch, Fortschritt 0, Status «Nicht begonnen», keine Vorgänger.'}:{}),
       vorgaenge:ts.map(t=>({id:t.id,gruppe:t.group||null,name:t.name,art:t.type==='milestone'?'Meilenstein':'Vorgang',
         start:t.start,ende:t.end,dauer_at:t.type==='milestone'?0:(a.valid?(a.calendar.index.get(t.end)-a.calendar.index.get(t.start)+1):(Number(t.durationAT)||null)),
         verantwortlich:t.owner||'',vorgaenger:deps(t).map(d=>({id:d.pred,art:d.rel||'EA',abstand_at:d.lagDays??0})),
         puffer_at:a.valid?a.byId[t.id]?.totalFloatAT??null:null,kritisch:a.valid?!!a.byId[t.id]?.critical:null,
         deadline:t.deadline||null,geschuetzt:t.protectedDate||null,fortschritt:Number(t.progress)||0,status:t.status||null}))
+        .map(v=>ts.length>160?Object.fromEntries(Object.entries(v).filter(([k,x])=>x!==null&&!(k==='kritisch'&&!x)&&!(k==='fortschritt'&&!x)&&!(k==='status'&&x==='Nicht begonnen')&&!(k==='vorgaenger'&&!x.length))):v)
     };
   }
 

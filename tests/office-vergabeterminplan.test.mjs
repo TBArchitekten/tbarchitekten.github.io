@@ -325,3 +325,15 @@ test('Leiste im Projekt: Entwurf freigeben (dann in den Fristen), Herkunft und �
   L.refresh();assert.match(host.innerHTML,/<span class="bz-text">Freigegeben am 21\.12\.2026<\/span>/);
   delete globalThis.document;delete globalThis.confirm;
 });
+
+// Ein Vergabeterminplan hat elf Vorgänge je Einheit. Bis 23.12.2026 nahm der Assistent des Terminplans höchstens 160 an und antwortete hier gar nicht.
+test('Der Assistent des Terminplans bekommt auch einen großen Plan: alle Vorgänge, in knapper Form; kleine Pläne wie bisher',async()=>{
+  const A=await import('../supabase/functions/office-terminplan-ai/core.mjs'),S=require('../terminplan-schritte.js'),x=A.toContext(MUSTER,'LPH6','ve05_vs');
+  assert.ok(MUSTER.tasks.length>160);assert.deepEqual(x.tasks.map(t=>t.id),MUSTER.tasks.map(t=>t.id));assert.equal(x.selected_task_id,'ve05_vs');assert.ok(JSON.stringify(x).length<60000,String(JSON.stringify(x).length));assert.match(x.format,/relation and lag/);
+  const vs=x.tasks.find(t=>t.id==='ve05_vs');assert.deepEqual([vs.start,vs.type,vs.predecessors],[by(MUSTER).get('ve05_vs').start,'milestone',['ve05_fr EA+1']]);assert.deepEqual(x.tasks.find(t=>t.id==='ve05_ab').predecessors,['ve05_af EA']);
+  const klein=A.toContext(BZP,'LPH8',null);assert.equal(klein.format,undefined);assert.deepEqual(Object.keys(klein.tasks[0].predecessors[0]||{task_id:1,relation:1,lag_workdays:1}),['task_id','relation','lag_workdays']);
+  const viele=n=>({project:{},groups:[],tasks:Array.from({length:n},(_,i)=>({id:'x'+i,name:'Vorgang',start:'2027-01-04',end:'2027-01-05'}))});assert.equal(A.toContext(viele(450),'LPH6',null).tasks.length,450);assert.throws(()=>A.toContext(viele(451),'LPH6',null),/plan_too_large/);
+  // Der Planer rechnet mit seinem eigenen Bild des Plans; auch dort fehlt nur, was nichts sagt.
+  const k=S.kontext(MUSTER,{heute:'2027-01-11'}),v=k.vorgaenge.find(t=>t.id==='ve05_vs');assert.equal(k.vorgaenge.length,MUSTER.tasks.length);assert.match(k.kurzform,/Fehlt ein Feld/);assert.deepEqual([v.deadline,v.status,v.kritisch,v.vorgaenger],[undefined,undefined,undefined,[{id:'ve05_fr',art:'EA',abstand_at:1}]]);assert.ok(k.vorgaenge.find(t=>t.id==='ve05_au').deadline);
+  assert.equal(S.kontext(BZP,{heute:'2027-01-11'}).kurzform,undefined);
+});

@@ -322,6 +322,8 @@ async function speichern(){
 async function speichernJetzt(){clearTimeout(speichernTimer);while(laeuft)await new Promise(r=>setTimeout(r,80));if(ausstehend)await speichern()}
 function zeigeSpeicherstatus(){const el=document.getElementById('lvSave');if(el)el.textContent=speicherText}
 window.addEventListener('beforeunload',e=>{if(ausstehend||laeuft){e.preventDefault();e.returnValue=''}});
+// Am Tablet verschwindet eine Seite ohne Rückfrage, wenn jemand die App wechselt: dann gleich speichern, nicht erst nach der Pause (23.12.2026).
+document.addEventListener('visibilitychange',()=>{if(document.hidden)void speichernJetzt()});
 // Für Work (Reiter): Revision und ausstehende Speicherung abfragen; vor dem Schließen des Rahmens speichern.
 window.TBA_OFFICE_TOOL=Object.freeze({kind:'vergabe',revision:()=>serverRevision,pending:()=>ausstehend||laeuft,flush:()=>speichernJetzt()});
 const konfliktHtml=()=>konflikt?'<div class="kb-banner warn">Diese Vergabe wurde inzwischen an anderer Stelle geändert; deine letzte Änderung ist nicht gespeichert. '+
