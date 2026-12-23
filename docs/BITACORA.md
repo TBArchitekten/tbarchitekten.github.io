@@ -30,7 +30,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Quedó pendiente o sin probar: mit echten Angeboten; die ersten kommen mit dem Piloten der LPH 6 und 7.
 - Riesgos o decisiones que necesitan a Gari: ninguno.
 - Nachtrag: #426 ist seit dem 23.12., 12:26 in main und veröffentlicht; Migration `20261223150000_office_muster_abgleich_lph2.sql` um 12:27 angewendet, `office-projekt-check`, `office-muster-abgleich` und `office-terminplan-ai` ausgeliefert (antworten ohne Anmeldung mit 401).
-- PR: (siehe Merge)
+- PR: #427
 
 ---
 
