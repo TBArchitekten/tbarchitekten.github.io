@@ -217,11 +217,13 @@ Neue Produkte und Firmen kann auch ein Assistent außerhalb des Office vorschlag
 ## Desktop und Lesefassung
 
 Der **Desktop** hält Ordner und Dateien des Projekts. Hinein kommen Dateien:
-- beim Hochladen im Office und auf dem iPhone;
+- beim Hochladen im Office und auf dem iPhone; am Rechner lassen sich ganze Ordner hineinziehen, mit ihren Unterordnern. Was schon da ist, kommt nicht noch einmal;
 - aus den Nachrichten (Ordner «Aus dem Chat»);
 - vom Assistenten, wenn man bestätigt;
 - aus Outlook auf dem iPhone über die Window-App (nur Edgar);
 - aus Pages (Ordner «Pages» mit Unterordnern).
+
+Löschen kann eine Datei, wer sie hochgeladen hat. Was Pages zeigt und was im Austausch ausgegeben oder eingegangen ist, bleibt.
 
 Alle 5 Minuten liest das Office neue Dateien und legt eine **Lesefassung** an:
 - den Text jedes Dokuments;

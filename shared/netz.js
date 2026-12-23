@@ -112,6 +112,9 @@ async function akt(rufe,fertig,{pausen=[600,1800],warte=pause}={}){
 async function alle(frage,{je=1000,hoechstens=20000}={}){
   const data=[];for(let i=0;i<hoechstens;i+=je){const r=await frage().range(i,i+je-1);if(r.error)return r;data.push(...(r.data||[]));if((r.data||[]).length<je)break}return {data,error:null};
 }
+/* Ein Mac schreibt Umlaute in Dateinamen manchmal in zwei Zeichen («u» und «¨»). Das sieht gleich aus und ist es nicht: Zuordnen, Suchen und
+   gleichnamige Ordner gingen daran vorbei. Im Office heißt eine Datei überall gleich (NFC). */
+try{const P=root.File?.prototype,d=P&&Object.getOwnPropertyDescriptor(P,'name');if(d?.get)Object.defineProperty(P,'name',{...d,get(){return d.get.call(this).normalize('NFC')}})}catch{}
 const api={mach,art,kennungen,MIT_KENNUNG,akt,riss,neueId,pause,alle};
 if(root.fetch)api.fetch=mach((...x)=>root.fetch(...x));
 root.TBA_NETZ=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;

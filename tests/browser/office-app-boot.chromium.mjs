@@ -301,6 +301,22 @@ test('Work: Was spät antwortet, malt nichts ins andere Projekt; was hochlädt, 
   }finally{await page.close()}
 });
 
+// Ein ganzer Ordner in den Desktop gezogen (23.12.2026): galt als eine Datei und scheiterte. Hier zieht der Browser wirklich.
+test('Work: Ein Ordner in den Desktop gezogen bringt seine Unterordner mit; noch einmal gezogen kommt nur, was fehlt',async()=>{
+  const os=await import('node:os'),W=fs.mkdtempSync(path.join(os.tmpdir(),'ablage-')),lege=(p,b)=>{fs.mkdirSync(path.dirname(path.join(W,p)),{recursive:true});fs.writeFileSync(path.join(W,p),b)};
+  lege('Bestand/Fotos/a.txt','1');lege('Bestand/Fotos/b.txt','22');lege('Bestand/Bericht.txt','333');lege('Bestand/.DS_Store','x');lege('lose.txt','4444');
+  const page=await browser.newPage({viewport:{width:1400,height:1000}}),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase/,r=>r.fulfill({contentType:'text/javascript',body:fake}));await page.route(/supabase\.co|fonts\.(googleapis|gstatic)/,r=>r.abort());
+  const me='11111111-1111-4111-8111-111111111111',P='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  await page.addInitScript(([me,P])=>{window.__fakeGenau=['minds_work_files','minds_work_folders'];window.__fakeLive=['minds_work_files','minds_work_folders'];window.__fakeRows={office_project_members:[{id:'m1',project_id:P,user_id:me}],minds_work_files:[],minds_work_folders:[{id:'bestand',project_id:P,parent_id:null,name:'Bestand',sort_order:0}]}},[me,P]);
+  try{
+    await page.goto(`http://localhost:${server.address().port}/app/#section=work&project=${P}`);await page.waitForFunction(()=>window.MINDS_WORK?.open);await page.waitForTimeout(1200);await page.evaluate(()=>window.MINDS_WORK.open(null,'desktop'));await page.locator('[data-work-folder="bestand"]').waitFor();
+    const c=await page.context().newCDPSession(page),zieh=async text=>{const k=await page.locator('.work-drop-hint').boundingBox();for(const type of ['dragEnter','dragOver','drop'])await c.send('Input.dispatchDragEvent',{type,x:k.x+k.width/2,y:k.y+k.height/2,data:{items:[],files:[path.join(W,'Bestand'),path.join(W,'lose.txt')],dragOperationsMask:1}});await page.locator('#workStatus',{hasText:text}).waitFor()};
+    await zieh('4 Dateien auf dem Desktop gespeichert.');const da=()=>page.evaluate(()=>{const o=window.__fakeDb.minds_work_folders,weg=id=>{const x=o.find(q=>q.id===id);return x?weg(x.parent_id)+x.name+'/':''};return window.__fakeDb.minds_work_files.map(f=>weg(f.folder_id)+f.name).sort()});
+    assert.deepEqual(await da(),['Bestand/Bericht.txt','Bestand/Fotos/a.txt','Bestand/Fotos/b.txt','lose.txt']);assert.equal(await page.evaluate(()=>window.__fakeDb.minds_work_folders.length),2,'«Bestand» gab es schon');
+    lege('Bestand/Fotos/c.txt','55555');await zieh('1 Datei auf dem Desktop gespeichert. 4 Dateien waren schon da.');assert.equal((await da()).length,5);assert.deepEqual(errors,[]);
+  }finally{await page.close();fs.rmSync(W,{recursive:true,force:true})}
+});
+
 // Löschen im Desktop: zuerst der Eintrag, dann die Datei (Durchsicht, 23.12.2026). Vorher war die Datei schon weg, wenn die Datenbank Nein
 // sagte, und Pages zeigte einen Plan, der sich nicht mehr öffnen ließ; bei «Duplikate» traf es alle auf einmal.
 test('Work: Was Pages zeigt, bleibt beim Löschen ganz; Kopien an ihrem Ort sind keine Duplikate',async()=>{

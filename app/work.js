@@ -119,7 +119,7 @@ function bindStatic(){
   });
   body?.addEventListener('dragover',e=>{if(view!=='desktop')return;e.preventDefault();body.classList.add('is-dragging')});
   body?.addEventListener('dragleave',()=>body.classList.remove('is-dragging'));
-  body?.addEventListener('drop',e=>{if(view!=='desktop')return;e.preventDefault();body.classList.remove('is-dragging');const fs=[...(e.dataTransfer?.files||[])];if(fs.length)void uploadFiles(fs)});
+  body?.addEventListener('drop',e=>{if(view!=='desktop')return;e.preventDefault();body.classList.remove('is-dragging');const ziel=hier();void window.TBA_OFFICE_DESKTOP.ausDrop(e.dataTransfer).then(l=>{if(l.length)return uploadFiles(l,ziel)})});
 }
 function paintChrome(){
   $('#workProjectTitle').textContent=isMusterPlanner()?MUSTER_PLANNER[musterPhase()].titel:projectKey===OFFICE_ROOT?'Büro':project?.name||projectKey;
@@ -937,7 +937,7 @@ async function renderDesktop(){
   body.innerHTML=`<div class="work-desktop-toolbar"><div class="work-breadcrumb"><button data-work-project-root>${esc(project?.name||'Büro')}</button>${trail.map(f=>`<span>›</span><button data-work-crumb="${f.id}">${esc(f.name)}</button>`).join('')}</div><div class="work-toolbar-actions"><button data-work-dupes hidden>Duplikate</button><button data-work-new-folder>＋ Ordner</button><button data-work-upload>↑ Dateien</button></div></div>
     ${project?.id&&team.namen.length?`<p class="small work-desktop-team" data-work-team>Gemeinsamer Desktop des Projektteams: ${esc(team.namen.join(', '))}. Alle im Team sehen dieselben Ordner und Dateien.</p>`:''}
     ${window.TBA_OFFICE_LEITFADEN?.verfuegbar?.()?'<p class="work-desktop-leitfaden"><button type="button" data-work-leitfaden>Was darf ins TBA Office?</button></p>':''}
-    <div class="work-drop-hint">Dateien, PDFs, Word, Excel, Bilder oder E-Mails hierher ziehen</div>
+    <div class="work-drop-hint">Dateien, E-Mails oder ganze Ordner hierher ziehen</div>
     <div class="work-files">
       ${folderId?`<button class="work-file work-folder work-up" data-work-up><span class="work-file-icon">${workTileIcon('back')}</span><strong>Zurück</strong><small>Ordner</small></button>`:''}
       ${childFolders.map(f=>`<button class="work-file work-folder" data-work-folder="${f.id}"><span class="work-file-icon">${workTileIcon('folder')}</span><strong>${esc(f.name)}</strong><small>Ordner</small></button>`).join('')}
@@ -960,36 +960,47 @@ async function renderDesktop(){
 async function newFolder(){const name=window.prompt('Name des Ordners');if(!name?.trim())return;setStatus('Lege Ordner an …');const {error}=await sb.from('minds_work_folders').insert({project_id:project?.id||null,parent_id:folderId,name:name.trim()});setStatus(error?'Der Ordner konnte nicht angelegt werden.':'');if(!error)await renderDesktop()}
 // Solange etwas hochlädt, fragt der Browser vor dem Schließen.
 let laedtHoch=0;window.addEventListener('beforeunload',e=>{if(laedtHoch)e.preventDefault()});
-async function uploadFiles(list){laedtHoch++;try{await uploadDorthin(list)}finally{laedtHoch--}}
-async function uploadDorthin(list){
-  const session=await getSession();if(!session||(projectKey!==OFFICE_ROOT&&!project))return;
-  // Ziel ist, wo die Dateien abgelegt wurden, auch wenn jemand derweil in einen anderen Ordner oder ein anderes Projekt geht (23.12.2026).
-  const ziel={id:project?.id||null,key:project?.client_key||'office',name:project?.name||'Büro',ordner:folderId},dort=()=>(project?.id||null)===ziel.id;
-  const attempted=[...(list||[])],failed=[],hinweise=[];let succeeded=0;
-  if(desktopTeam.id===(project?.id||null)&&desktopTeam.dabei===false){setStatus('Nicht hochgeladen: Dateien ablegen kann nur das Projektteam.');return}
-  setStatus(`Lade ${attempted.length} Datei${attempted.length===1?'':'en'} hoch …`);
-  for(const original of attempted){
+const GROESSTE=50*1024*1024,hier=()=>({id:project?.id||null,key:project?.client_key||'office',name:project?.name||'Büro',ordner:folderId});
+/* list: Dateien oder {file,pfad:[Ordner,…]} (ein hineingezogener Ordner bringt seine Unterordner mit). Ziel ist, wo sie abgelegt wurden, auch
+   wenn jemand derweil in einen anderen Ordner oder ein anderes Projekt geht (Durchsicht, 23.12.2026: Der Rest lag sonst im falschen). */
+async function uploadFiles(list,ziel=hier()){
+  if(projectKey!==OFFICE_ROOT&&!project&&!ziel.id)return;
+  if(desktopTeam.id===ziel.id&&desktopTeam.dabei===false){setStatus('Nicht hochgeladen: Dateien ablegen kann nur das Projektteam.');return}
+  laedtHoch++;try{await uploadDorthin([...(list||[])].map(x=>x&&'file' in x?x:{file:x,pfad:[]}),ziel)}finally{laedtHoch--}
+}
+async function uploadDorthin(was,ziel){
+  const session=await getSession();if(!session)return;const alle=was.filter(x=>x.file),unlesbar=was.filter(x=>!x.file).map(x=>x.name);
+  const dort=()=>(project?.id||null)===ziel.id,dateien=n=>n+' Datei'+(n===1?'':'en'),nenne=l=>l.slice(0,6).join(', ')+(l.length>6?' und '+(l.length-6)+' weitere':''),failed=[],zuGross=[],hinweise=new Set(),ordner=new Map(),da=new Map();let succeeded=0,schon=0,i=0;
+  setStatus('Lade '+dateien(alle.length)+' hoch …');
+  // Wer dasselbe noch einmal hineinzieht, ergänzt nur, was fehlt: gleicher Name, gleiche Größe, gleicher Stand im selben Ordner.
+  const kennung=(name,groesse,stand)=>name+'|'+groesse+'|'+(stand||''),liegtIn=o=>{if(!da.has(o))da.set(o,(async()=>{let q=sb.from('minds_work_files').select('name,size_bytes,metadata');q=ziel.id?q.eq('project_id',ziel.id):q.is('project_id',null);const {data}=await (o?q.eq('folder_id',o):q.is('folder_id',null));return new Set((data||[]).map(f=>kennung(f.name,f.size_bytes,f.metadata?.last_modified)))})());return da.get(o)};
+  const eine=async({file:original,pfad})=>{
     // HEIC → JPEG, IFC → Modellauszug, Hinweis bei DWG/PLN (datei-vorbereitung.js aus Window, 05.12.2026).
     const prep=await Promise.resolve(globalThis.MINDS_DATEI_VORBEREITUNG?.vorbereiten(original,{status:setStatus})).catch(()=>null)||{file:original,metadata:{}};
-    const file=prep.file||original;if(prep.hinweis)hinweise.push(prep.hinweis);
-    const path=`${session.user.id}/${ziel.key}/${ziel.ordner||'root'}/${Date.now()}-${Math.random().toString(36).slice(2,8)}-${safeName(file.name)}`;
-    let stored=false;
+    const file=prep.file||original;if(file.size>GROESSTE){zuGross.push(file.name);return}
+    let path='',stored=false;
     try{
+      const o=pfad.length?await window.TBA_OFFICE_DESKTOP.ordnerFuer(sb,ziel.id,ziel.ordner,pfad,ordner):ziel.ordner;
+      if((await liegtIn(o)).has(kennung(file.name,file.size,file.lastModified))){schon++;return}
+      path=`${session.user.id}/${ziel.key}/${o||'root'}/${Date.now()}-${Math.random().toString(36).slice(2,8)}-${safeName(file.name)}`;
       const {error:ue}=await sb.storage.from('minds-work').upload(path,file,{contentType:file.type||'application/octet-stream',upsert:false});
       if(ue)throw ue;
       stored=true;
-      const {error:ie}=await sb.from('minds_work_files').insert({project_id:ziel.id,folder_id:ziel.ordner,name:file.name,mime_type:file.type||'application/octet-stream',size_bytes:file.size,storage_path:path,source_kind:sourceKind(file),metadata:{last_modified:file.lastModified||null,...(prep.metadata||{})}});
+      const {error:ie}=await sb.from('minds_work_files').insert({project_id:ziel.id,folder_id:o,name:file.name,mime_type:file.type||'application/octet-stream',size_bytes:file.size,storage_path:path,source_kind:sourceKind(file),metadata:{last_modified:file.lastModified||null,...(prep.metadata||{})}});
       if(ie)throw ie;
-      succeeded++;
+      if(prep.hinweis)hinweise.add(prep.hinweis);succeeded++;
     }catch(e){
-      failed.push(file.name);
+      console.warn('Upload',file.name,e);failed.push(file.name);
       if(stored)try{await sb.storage.from('minds-work').remove([path])}catch{}
     }
-  }
+  };
+  // Drei auf einmal: ein ganzer Ordner dauert sonst sehr lange. Die Ordner entstehen vorher, einer nach dem anderen.
+  for(const w of new Map(alle.filter(x=>x.pfad.length).map(x=>[x.pfad.join('/'),x.pfad])).values())await window.TBA_OFFICE_DESKTOP.ordnerFuer(sb,ziel.id,ziel.ordner,w,ordner).catch(()=>{});
+  const reihe=async()=>{while(i<alle.length){const x=alle[i++];if(alle.length>1)setStatus('Lade '+i+' von '+alle.length+' hoch: '+x.file.name);await eine(x)}};
+  await Promise.all([reihe(),reihe(),reihe()]);
   if(dort()&&view==='desktop')try{await renderDesktop()}catch(e){setStatus('Der Upload ist fertig, aber der Desktop konnte nicht aktualisiert werden. Bitte neu laden.');return}
-  const extra=hinweise.length?' '+hinweise.join(' '):'';
-  if(failed.length)setStatus(`${succeeded} Datei${succeeded===1?'':'en'} gespeichert; ${failed.length} nicht gespeichert: ${failed.join(', ')}. Bitte diese erneut hochladen.`+extra);
-  else setStatus(`${succeeded} Datei${succeeded===1?'':'en'} auf dem Desktop gespeichert${dort()?'':': '+ziel.name}.`+extra);
+  setStatus([succeeded||!schon&&!zuGross.length&&!unlesbar.length||failed.length?dateien(succeeded)+' auf dem Desktop gespeichert'+(dort()?'':': '+ziel.name)+'.':'',schon?dateien(schon)+(schon===1?' war':' waren')+' schon da.':'',
+    failed.length?'Nicht gespeichert: '+nenne(failed)+'. Bitte noch einmal hochladen.':'',zuGross.length?'Größer als 50 MB, das geht noch nicht: '+nenne(zuGross)+'.':'',unlesbar.length?'Nicht zu lesen: '+nenne(unlesbar)+'.':'',...hinweise].filter(Boolean).join(' '));
 }
 async function openFile(id){const f=files.find(x=>x.id===id);if(!f)return;const {data,error}=await sb.storage.from('minds-work').createSignedUrl(f.storage_path,900);if(error||!data?.signedUrl){setStatus('Die Datei konnte nicht geöffnet werden.');return}window.open(data.signedUrl,'_blank','noopener')}
 async function loadPlanner(gilt=()=>true){
