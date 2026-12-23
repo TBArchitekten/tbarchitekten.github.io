@@ -48,6 +48,7 @@
       select(){if(op!=='select')zurueck=true;return q},
       eq(c,v){filter.push(r=>String(r[c])===String(v));return q},
       in(c,v){filter.push(r=>v.map(String).includes(String(r[c])));return q},
+      is(c,v){filter.push(r=>(r[c]??null)===v);return q},
       order(c,o){sort.push([c,o?.ascending!==false]);return q},
       limit(n){grenze=n;return q},range(a,b){ab=a;grenze=b-a+1;return q},
       insert(p){op='insert';daten=p;return q},
