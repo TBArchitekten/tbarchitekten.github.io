@@ -30,7 +30,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Quedó pendiente o sin probar: ein LV mit Wahlpositionen in einem fremden AVA-Programm; Zuschlagspositionen liest das Office weiter nicht und sagt es.
 - Riesgos o decisiones que necesitan a Gari: ninguno.
 - Nachtrag: #424 ist seit dem 23.12., 11:21 in main und veröffentlicht. Die Migration `20261223130000_office_pages_planlauf` ist seit 11:22 angewendet und mit den echten Rollen geprüft (zurückgerollt); `pages-tuer` und `office-werkzeug-lesen` sind ausgeliefert (antworten ohne Anmeldung mit 401). Eingeschaltet ist der Planlauf in keinem Projekt.
-- PR: (siehe Merge)
+- PR: #425
 
 ---
 
