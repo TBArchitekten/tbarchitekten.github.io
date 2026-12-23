@@ -31,7 +31,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Quedó pendiente o sin probar: ein echter Vergabeterminplan; der erste entsteht mit dem Piloten. Der Assistent mit einem großen Plan und der echten KI.
 - Riesgos o decisiones que necesitan a Gari: ninguno.
 - Nachtrag: #425 ist seit dem 23.12., 11:49 in main und veröffentlicht. `office-werkzeug-lesen` und die fünf Funktionen des Motors sind ausgeliefert (antworten ohne Anmeldung mit 401).
-- PR: (siehe Merge)
+- PR: #426
 
 ---
 
