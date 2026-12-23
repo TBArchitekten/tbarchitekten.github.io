@@ -30,7 +30,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Quedó pendiente o sin probar: mit einem echten Projekt; die übrigen Anleitungen (Pages, Leistungsverzeichnis, die Texte zu den Mustern) folgen.
 - Riesgos o decisiones que necesitan a Gari: ninguno.
 - Nachtrag: #431 ist seit dem 23.12., 15:17 in main.
-- PR: (siehe Merge)
+- PR: #432
 
 ---
 
