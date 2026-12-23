@@ -155,7 +155,12 @@ test('Jede Phase hat ihre Karten: Leistungen je Phase, die Vergabe je Einheit; b
 
 test('Das Muster der LPH 1 und 2 und der LPH 5 zeigt seine Leistungen ebenso; am Telefon bleibt die Wahl der Phase auf dem Bildschirm',async()=>{
   for(const [phase,titel] of [['LPH2','LPH 1 und 2 · Grundlagen und Vorplanung'],['LPH5','LPH 5 · Ausführungsplanung']]){const t=await auf({adresse:'#section=work&muster='+phase,ansicht:'leistungen',warte:'.kl-leistung'});try{assert.equal(await t.page.locator('.kl-kopf h3').innerText(),titel);assert.equal(await t.page.locator('.kl-phasen').count(),0);assert.deepEqual(t.fehler,[])}finally{await t.ctx.close()}}
-  const t=await auf({ansicht:'leistungen',dazu:spaeter,warte:'.kl-phasen',viewport:{width:390,height:844}});try{const r=await t.page.locator('.kl-phasen').boundingBox();assert.ok(r.x>=0&&r.x+r.width<=390,JSON.stringify(r));assert.equal(await t.page.evaluate(()=>document.documentElement.scrollWidth),390);await t.foto('telefon-phasen');assert.deepEqual(t.fehler,[])}finally{await t.ctx.close()}
+  const t=await auf({ansicht:'leistungen',dazu:spaeter,warte:'.kl-phasen',viewport:{width:390,height:844}});try{const r=await t.page.locator('.kl-phasen').boundingBox();assert.ok(r.x>=0&&r.x+r.width<=390,JSON.stringify(r));assert.equal(await t.page.evaluate(()=>document.documentElement.scrollWidth),390);await t.foto('telefon-phasen');
+    // Filter und Knöpfe stehen hinter «Mehr»: Der Inhalt beginnt weit oben. Was nur zum Board gehört, fehlt hier; ein gesetzter Filter bleibt zu sehen.
+    const p=t.page,sieht=q=>p.locator(q).isVisible();assert.ok(r.y<330,'beginnt bei '+r.y);assert.deepEqual([await sieht('.work-planner-filter'),await sieht('.work-planner-actions')],[false,false]);
+    await p.click('[data-work-mehr]');assert.equal(await p.getAttribute('[data-work-mehr]','aria-expanded'),'true');assert.deepEqual([await sieht('.work-planner-filter'),await sieht('[data-work-team]'),await p.locator('[data-work-add-bucket],[data-work-show-bucket-archive],[data-work-layout-toggle]').count()],[true,true,0]);await t.foto('telefon-mehr');
+    await p.click('[data-work-filter-person="mine"]');await p.click('[data-work-mehr]');assert.deepEqual([await sieht('[data-work-filter-result]'),await sieht('[data-work-team]')],[true,false]);await p.click('[data-work-filter-reset]');assert.equal(await sieht('.work-planner-filter'),false);
+    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),390);assert.deepEqual(t.fehler,[])}finally{await t.ctx.close()}
 });
 
 test('Eine Aufgabe aus einer Marke führt an ihre Stelle in der Skizze zurück; sonst kommt in keiner Karte das Skizzenbuch vor',async()=>{

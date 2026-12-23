@@ -4,7 +4,7 @@ Die Aufgaben und Prüfpunkte des Büros kommen mit einem Klick in den Planner ei
 
 ## Karten anlegen
 
-1. Work → Projekt → **Planner → «Aus der Bibliothek …»**.
+1. Work → Projekt → **Planner → «Aus der Bibliothek …»**. Am Telefon steht der Knopf, wie Filter und Team, hinter «Mehr».
 2. Leistungsphase wählen (LPH 1 und 2, LPH 3, LPH 5 oder LPH 6 und 7). Vorgeschlagen ist die Phase des Terminplans, dessen Karten noch fehlen.
 3. Das Ergebnis ansehen: wie viele Karten ihren Termin aus dem Terminplan bekommen, welche zu prüfen sind, welche ohne Termin bleiben.
 4. «Karten anlegen». Buckets, Karten, Prüfpunkte und die Verbindung zum Terminplan entstehen zusammen. «Rückgängig» nimmt alles wieder zurück.

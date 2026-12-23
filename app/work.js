@@ -1494,6 +1494,11 @@ function plannerMatches(t,f,today){
  if(f.due==='none'&&t.due_date)return false;
  return true
 }
+// Ob am Telefon Filter und Knöpfe aufgeklappt sind; gilt, solange die Seite offen ist.
+let leisteOffen=false;
+function klappeLeiste(knopf){
+ leisteOffen=!leisteOffen;const l=knopf.closest('.work-planner-toolbar');l.classList.toggle('ist-offen',leisteOffen);knopf.setAttribute('aria-expanded',String(leisteOffen));
+}
 function plannerFilterBar(f){
  const opt=(v,label,cur)=>`<option value="${esc(v)}" ${v===cur?'selected':''}>${esc(label)}</option>`;
  const person=['all','mine'].includes(f.person)?'':f.person;
@@ -1688,7 +1693,9 @@ async function renderPlanner(preview=false){
   // Buckets side by side by default (scroll sideways on the phone); the list is opt-in.
   const mobileList=localStorage.getItem(WORK_MOBILE_LAYOUT_KEY)==='list';
   // Eine Leiste (B2, 27.11.2026): Titel, Filter und Knöpfe in einer Zeile; wird es zu eng, bricht sie um.
-  body.innerHTML=`<div class="work-planner-toolbar"><div>${wochenDa?WW.wahl(wochen?'wochen':bibliothek?'leistungen':'board',leistungenDa):'<strong>Board</strong>'}<span>${preview?'Muster · nur Ansicht · ':''}${tasks.filter(t=>!t.completed_at).length} ${preview?'Vorlagen-Aufgaben · '+buckets.length+' Buckets':'offen'}</span></div>${preview?'':plannerFilterBar(plannerFilter())}<span class="work-planner-actions">${wochen?'':`<button type="button" class="work-mobile-layout" data-work-layout-toggle aria-pressed="${mobileList}" aria-label="Listenansicht auf dem iPhone">Listenansicht</button>`}${preview?'<a href="#section=planners" class="work-muster-return">‹ Muster-Planner</a>'+(musterHilfe(musterPhase())):(!wochen&&tasks.some(t=>window.TBAPlannerTerminplanSync?.linkOf(t))?'<button type="button" data-work-terminplan-sync title="Termine der verknüpften Aufgaben aus dem Projekt-Terminplan übernehmen">Termine aus Terminplan</button>':'')+(OFFICE&&window.TBA_PLANNER_BIBLIOTHEK?'<button type="button" data-work-bibliothek title="Karten und Prüfpunkte des Büros für eine Leistungsphase anlegen, mit den Terminen des Terminplans">Aus der Bibliothek …</button>':'')+'<button type="button" data-work-team>Team · '+team.length+'</button>'+(wochen?'':'<button data-work-add-bucket>＋ Bucket</button><button type="button" data-work-show-bucket-archive title="Archivierte Buckets und erledigte Aufgaben ansehen">Archiv</button>')}</span></div>
+  // Am Telefon stehen Filter und Knöpfe hinter «Mehr»; ein gesetzter Filter bleibt zu sehen.
+  const nurBoard=!wochen&&!bibliothek;
+  body.innerHTML=`<div class="work-planner-toolbar${preview?'':' hat-mehr'}${leisteOffen?' ist-offen':''}"><div>${wochenDa?WW.wahl(wochen?'wochen':bibliothek?'leistungen':'board',leistungenDa):'<strong>Board</strong>'}<span>${preview?'Muster · nur Ansicht · ':''}${tasks.filter(t=>!t.completed_at).length} ${preview?'Vorlagen-Aufgaben · '+buckets.length+' Buckets':'offen'}</span>${preview?'':'<button type="button" class="work-planner-mehr" data-work-mehr aria-expanded="'+leisteOffen+'">Mehr</button>'}</div>${preview?'':plannerFilterBar(plannerFilter())}<span class="work-planner-actions">${!nurBoard?'':`<button type="button" class="work-mobile-layout" data-work-layout-toggle aria-pressed="${mobileList}" aria-label="Listenansicht auf dem iPhone">Listenansicht</button>`}${preview?'<a href="#section=planners" class="work-muster-return">‹ Muster-Planner</a>'+(musterHilfe(musterPhase())):(!wochen&&tasks.some(t=>window.TBAPlannerTerminplanSync?.linkOf(t))?'<button type="button" data-work-terminplan-sync title="Termine der verknüpften Aufgaben aus dem Projekt-Terminplan übernehmen">Termine aus Terminplan</button>':'')+(OFFICE&&window.TBA_PLANNER_BIBLIOTHEK?'<button type="button" data-work-bibliothek title="Karten und Prüfpunkte des Büros für eine Leistungsphase anlegen, mit den Terminen des Terminplans">Aus der Bibliothek …</button>':'')+'<button type="button" data-work-team>Team · '+team.length+'</button>'+(!nurBoard?'':'<button data-work-add-bucket>＋ Bucket</button><button type="button" data-work-show-bucket-archive title="Archivierte Buckets und erledigte Aufgaben ansehen">Archiv</button>')}</span></div>
     ${wochen?WW.html(muster?{muster}:{projekt:project.id,tasks,buckets,plan:terminplan,heute:localIso(),personen}):bibliothek?KP.leistungen({bib:bibliothek,muster:!!preview,projekt:preview?'muster':project.id,tasks,heute:localIso(),personen,phasen:preview?[]:KP.phasen(tasks)}):`<div class="work-board ${mobileList?'mobile-stack':''}" data-work-board-project="${esc(String(preview?'muster':boardKey()||''))}">${columns.map(b=>{const all=tasks.filter(t=>b.virtual?!t.work_bucket_id:t.work_bucket_id===b.id),open=all.filter(t=>!t.completed_at),done=all.filter(t=>t.completed_at),info=!!(b.description||b.terminplan_ref);return `<section class="work-bucket" data-work-bucket-drop="${b.virtual?'':b.id}">
       ${b.terminplan_ref?`<div class="work-bucket-pretitle">${musterPhase()==='LPH6'?'Schritt der Vergabe':'Abgabe / Planungspaket'}${preview?' · '+esc(b.id):''}</div>`:''}
       <header class="work-bucket-header">${b.virtual
@@ -1725,6 +1732,7 @@ async function renderPlanner(preview=false){
       });
     });
   }else body.classList.remove('work-muster-preview');
+  $('[data-work-mehr]')?.addEventListener('click',e=>klappeLeiste(e.currentTarget));
   $('[data-work-layout-toggle]')?.addEventListener('click',e=>{
     const board=body.querySelector('.work-board');if(!board)return;
     const listMode=!board.classList.contains('mobile-stack');

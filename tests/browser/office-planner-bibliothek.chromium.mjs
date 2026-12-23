@@ -68,6 +68,8 @@ async function seite(groesse={width:1280,height:900},{db:ueber=null,heute=''}={}
   const page=await browser.newPage({viewport:groesse,timezoneId:'Europe/Berlin'}),fehler=[];page.on('pageerror',e=>fehler.push(e.message));
   if(heute)await page.clock.setFixedTime(new Date(heute+'T09:00:00+01:00'));if(ueber)await page.addInitScript(d=>{window.__ueber=d},ueber);
   await page.goto(`http://localhost:${server.address().port}/app/__bibliothek__.html#section=work`);
+  // Am Telefon stehen die Knöpfe hinter «Mehr».
+  if(groesse.width<=620)await page.click('[data-work-mehr]');
   await page.locator('[data-work-bibliothek]').waitFor();
   return {page,fehler,foto:n=>FOTOS?page.screenshot({path:path.join(FOTOS,n+'.png')}):null};
 }
