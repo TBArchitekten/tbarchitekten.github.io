@@ -32,7 +32,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Quedó pendiente o sin probar: das echte Modell an einem echten Auftakt und an echten Unterlagen; der erste Projektauftakt ist im Januar. Dasselbe für den Kick-off der Fachplanung (M02).
 - Riesgos o decisiones que necesitan a Gari: ninguno.
 - Nachtrag: #419 ist seit dem 23.12., 09:11 in main. Die Migration `20261223085500_office_datei_lesen_dienst` ist seit 09:01 angewendet; der Lauf um 09:05 las wieder, zuerst ein Bild, das seit dem 17.12. wartete.
-- PR: (siehe Merge)
+- PR: #420
 
 ---
 
