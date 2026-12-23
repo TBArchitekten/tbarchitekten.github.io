@@ -35,9 +35,9 @@ Die Tage kommen aus dem Terminplan. Hat sich dort etwas verschoben, stehen die W
 
 Im Muster-Planner (LPH 1 und 2, LPH 3, LPH 5) gibt es dieselbe Ansicht als Woche 1, 2, 3 …, und die Anleitungen der Leistungsphasen beginnen damit, dort auch getrennt nach Projektleitung und Mitarbeiter/in.
 
-## Die Karte als Arbeitsplatz (LPH 3)
+## Die Karte als Arbeitsplatz
 
-Eine Karte der LPH 3 bringt mit, womit man ihre Aufgabe erledigt. Unter Termin, Verantwortlichen und Status steht:
+Jede Karte aus der Bibliothek bringt mit, womit man ihre Aufgabe erledigt, von der LPH 1 bis zur LPH 7. Unter Termin, Verantwortlichen und Status steht:
 
 - **Womit:** die Listen und Werkzeuge dieser Aufgabe, mit dem, was dort zu tun ist, und dem Stand im Projekt: «Lieferumfang prüfen · Planliste · 34 Pläne · 3 ohne Index». Ein Klick öffnet sie an der richtigen Stelle; was es noch nicht gibt, lässt sich dort anlegen. Gespräch und Ausgabe öffnen beim Termin dieser Karte.
 - **Prüfpunkte:** An jedem Punkt steht, wer ihn trägt.
@@ -49,8 +49,13 @@ Eine Karte der LPH 3 bringt mit, womit man ihre Aufgabe erledigt. Unter Termin, 
 | ○ | machen Sie |
 
 - **Was schon belegt ist:** Ist der Plan ausgegeben, das Gespräch festgehalten oder die Entscheidung bestätigt, steht der Beleg am Prüfpunkt, zum Beispiel «Ausgegeben am 26.01.2027 an Auftraggeber, 12 Pläne mit Index». «Bestätigen» hakt den Punkt ab, und der Beleg bleibt dabei stehen. Ist nur ein Teil belegt, steht da, was fehlt, und der Haken bleibt offen.
+- **Jede Phase für sich:** Ein Index oder ein Gespräch aus der LPH 3 belegt in der LPH 5 nichts. Wann eine Phase beginnt, sagt ihr Terminplan; fehlt er, schlägt das Office ab der LPH 5 nichts als erledigt vor.
 
 Das Office hakt nie selbst ab. Den Stand der Listen und des Austauschs sieht, wer im Projektteam ist oder das Projekt leitet.
+
+**LPH 1 und 2:** Vieles kommt aus der Machbarkeit, den Angaben zum Projekt und der Leitidee, etwa das Planungsrecht, die Nachbarhäuser oder die Kostenvorgabe. Eine ältere Studie zeigt ihre Belege, sobald sie einmal geöffnet und geändert wurde.
+
+**LPH 6 und 7:** Die Karte einer Vergabe liest das eigene Leistungsverzeichnis, die Termine und die Angebote ihrer Vergabeeinheit. Die Namen der Firmen bleiben in der Vergabe.
 
 Ist eine Aufgabe aus einer **Marke im Skizzenbuch** entstanden, steht oben in ihrer Karte der Ausschnitt; ein Klick öffnet die Skizze an der Stelle.
 
@@ -58,14 +63,15 @@ Weiter unten stehen Notizen, Anhänge und Zeiten; Projekt, Bucket, Priorität un
 
 ## Nach Leistungen
 
-Gibt es Karten der LPH 3, steht neben Board und Wochen die Ansicht **Leistungen**: dieselben Karten je Grundleistung der HOAI (a bis g).
+Neben Board und Wochen steht die Ansicht **Leistungen**: dieselben Karten je Grundleistung der HOAI. Hat das Projekt Karten mehrerer Phasen, wählt man oben die Phase; vorgewählt ist die späteste, in der noch etwas offen ist.
 
 - Je Leistung: wie viele Karten erledigt sind, was als Nächstes kommt und wer es macht.
 - Aufgeklappt: ihre Karten nach Abgaben, mit Termin, Werkzeugen und der Zahl der Prüfpunkte, die das Office macht, vorbereitet oder Ihnen überlässt.
 - «nicht im Planner» heißt: Die Bibliothek sieht die Karte vor, im Projekt gibt es sie nicht.
 - Eine Karte, die zwei Leistungen dient, steht unter beiden und zählt im Ganzen einmal.
+- In der LPH 6 und 7 stehen die Aufgaben je Vergabeeinheit da, mit den Prüfpunkten, die zu ihnen gehören.
 
-Der Muster-Planner LPH 3 zeigt dieselbe Übersicht ohne Projekt.
+Die Muster-Planner der LPH 1 und 2, LPH 3 und LPH 5 zeigen dieselbe Übersicht ohne Projekt.
 
 ## Vom Werkzeug zurück zur Aufgabe
 

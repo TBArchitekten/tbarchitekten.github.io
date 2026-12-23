@@ -38,11 +38,12 @@ body[data-section="work"] .work-planner-toolbar .ww-wahl button{min-height:28px;
 /* Work → Planner → «Leistungen» (karten-platz.js, 23.12.2026): je Grundleistung der HOAI eine Zeile, aufgeklappt ihre Karten */
 .kl{overflow:auto;flex:1;min-height:0;padding:4px 2px 60px;max-width:1080px}
 .kl-kopf{padding:4px 4px 14px}.kl-kopf h3{margin:0 0 3px;font-size:18px;font-weight:650;letter-spacing:-.015em;color:var(--m-ink)}
+.kl-phasen{display:inline-flex;gap:2px;margin:0 0 12px;padding:3px;border-radius:12px;background:var(--m-fill)}.kl-phasen button{height:34px;padding:0 13px;border:0;border-radius:9px;background:none;font:500 13.5px/1 var(--m-type-system);color:var(--m-ink-soft);cursor:pointer;white-space:nowrap}.kl-phasen button[aria-pressed=true]{background:var(--m-paper);color:var(--m-ink);box-shadow:0 1px 4px rgba(32,42,57,.12)}
 .kl-kopf p{margin:0;max-width:720px;font-size:14px;line-height:1.5;color:var(--m-ink-soft)}.kl-kopf .kp-legende{display:flex;flex-wrap:wrap;gap:4px 18px;margin:8px 0 0;font-size:12.5px}
 .kl-leistung{border-top:1px solid var(--m-border)}.kl-leistung:last-of-type{border-bottom:1px solid var(--m-border)}
-.kl-leistung summary{display:grid;grid-template-columns:30px minmax(0,1fr) auto 150px;gap:4px 14px;align-items:center;padding:12px 4px;cursor:pointer;list-style:none}
+.kl-leistung summary{display:grid;grid-template-columns:minmax(30px,auto) minmax(0,1fr) auto 150px;gap:4px 14px;align-items:center;padding:12px 4px;cursor:pointer;list-style:none}
 .kl-leistung summary::-webkit-details-marker{display:none}
-.kl-buchstabe{font-size:15px;font-weight:650;color:var(--m-ink-soft)}
+.kl-buchstabe{white-space:nowrap;font-size:15px;font-weight:650;color:var(--m-ink-soft)}
 .kl-name strong{display:block;font-size:16px;font-weight:650;letter-spacing:-.01em;color:var(--m-ink)}.kl-name small{display:block;margin-top:1px;font-size:13px;line-height:1.4;color:var(--m-ink-soft)}
 .kl-wer .work-card-assignee{margin:0}.kl-wer .work-assignee-name{display:none}
 .kl-stand{grid-column:4;justify-self:end;font-size:13px;color:var(--m-ink-soft);white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -59,6 +60,6 @@ body[data-section="work"] .work-planner-toolbar .ww-wahl button{min-height:28px;
 .kp-legende span{display:inline-flex;align-items:center;gap:6px}
 .kl-leistung.ist-leer{opacity:.5}.kl [hidden]{display:none!important}
 @media(max-width:760px){
-  .kl-leistung summary{grid-template-columns:24px minmax(0,1fr) auto;gap:4px 10px;padding:13px 2px}.kl-stand{grid-column:2/-1;grid-row:2;justify-self:start}.kl-wer{grid-column:3;grid-row:1}
+  .kl-leistung summary{grid-template-columns:minmax(24px,auto) minmax(0,1fr) auto;gap:4px 10px;padding:13px 2px}.kl-stand{grid-column:2/-1;grid-row:2;justify-self:start}.kl-wer{grid-column:3;grid-row:1}
   .kl-text{margin-left:36px}.kl-karten{padding-left:0}.kl-karte{grid-template-columns:22px minmax(0,1fr) 34px;gap:2px 10px}.kl-karte strong{font-size:15.5px}.kl-womit{display:none!important}.kl-karte .kl-grade{grid-column:2;grid-row:2}
 }

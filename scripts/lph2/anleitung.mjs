@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {wochenAbschnitt,wochenMenue,druckAuf} from '../wochen-anleitung.mjs';
+import {womit,traegt} from '../womit-anleitung.mjs';
 import {bibliothek,vorgaenge,KARTEN,BAUSTEINE,PARAMETER,VERSION,STAND,TERMINPLAN} from './bibliothek.mjs';
 
 const REPO=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..','..'),lies=p=>fs.readFileSync(path.join(REPO,p),'utf8');
@@ -33,8 +34,8 @@ export function seite({vorlage,stil}){
     const braucht=k.requires.map(e=>{const p=erzeuger.get(e);return p?esc(p.title)+' <span class="pl-meta">('+link(p.id)+')</span>':esc(e)});
     return '<article class="pl-karte" id="'+k.id+'"><p class="pl-kopf">'+k.id+' · '+esc(k.step)+(k.labels.includes('Abgabe')?' · <span class="pl-tag">Abgabe</span>':'')+(/^Bedingt/.test(k.scope)?' · <span class="pl-tag pl-tag-b">bedingt</span>':'')+
       '</p><h3>'+esc(k.title)+'</h3><p class="pl-zweck">'+esc(wozu.get(k.id))+'</p><dl class="pl-daten"><dt>Ergebnis</dt><dd>'+esc(k.result)+'</dd><dt>Wer</dt><dd>'+esc(k.owner)+(k.review!=='–'?' · Prüfung: '+esc(k.review):'')+(k.participants!=='–'?' · beteiligt: '+esc(k.participants):'')+
-      '</dd><dt>Wann</dt><dd>'+wann.join('<br>')+'</dd>'+(braucht.length?'<dt>Braucht</dt><dd>'+braucht.join(' · ')+'</dd>':'')+'<dt>Fertig, wenn</dt><dd>'+esc(k.doneWhen)+'</dd><dt>Grundlage</dt><dd class="pl-meta">'+esc(k.basis)+'</dd></dl><ol class="pl-liste">'+
-      k.checks.map((c,i)=>'<li id="'+k.checkCodes[i]+'"><span class="pl-nr">'+k.checkCodes[i].slice(-2)+'</span><div><p class="pl-pp">'+esc(c)+(k.checkBlocks[i]?' <a class="pl-chip" href="#baustein-'+k.checkBlocks[i].toLowerCase()+'">Baustein '+k.checkBlocks[i]+'</a>':'')+'</p></div></li>').join('')+'</ol></article>'};
+      '</dd><dt>Wann</dt><dd>'+wann.join('<br>')+'</dd>'+(braucht.length?'<dt>Braucht</dt><dd>'+braucht.join(' · ')+'</dd>':'')+womit(k.id)+'<dt>Fertig, wenn</dt><dd>'+esc(k.doneWhen)+'</dd><dt>Grundlage</dt><dd class="pl-meta">'+esc(k.basis)+'</dd></dl><ol class="pl-liste">'+
+      k.checks.map((c,i)=>'<li id="'+k.checkCodes[i]+'"><span class="pl-nr">'+k.checkCodes[i].slice(-2)+'</span><div><p class="pl-pp">'+esc(c)+(k.checkBlocks[i]?' <a class="pl-chip" href="#baustein-'+k.checkBlocks[i].toLowerCase()+'">Baustein '+k.checkBlocks[i]+'</a>':'')+traegt(k.checkCodes[i])+'</p></div></li>').join('')+'</ol></article>'};
   const bucket=b=>'<section class="kap" id="'+b.id+'"><p class="kicker">Abgabe '+b.id+' · an '+esc(b.recipient)+'</p><h2>'+esc(b.title)+'</h2><p>'+esc(b.summary)+'</p>'+
     tab(['Rolle','Vorgang im Muster-Terminplan'],b.scheduleReferences.map(r=>'<tr><td>'+esc(r.role)+'</td><td>'+vg(r.taskId)+'</td></tr>'))+b.tasks.map(karte).join('')+'</section>';
   const objekte=[...bib.results.map(r=>'<tr id="code-'+r.code+'"><td><strong>'+r.code+'</strong></td><td>'+esc(r.name)+'</td><td><ul class="pl-staende">'+Object.entries(r.states).map(([z,t])=>'<li><strong>'+z+'</strong> '+esc(t)+' <span class="pl-meta">durch</span> '+link(r.producedBy[z])+'</li>').join('')+'</ul></td></tr>'),

@@ -10,6 +10,7 @@ import path from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {createRequire} from 'node:module';
 import {wochenAbschnitt,wochenMenue,druckAuf} from '../wochen-anleitung.mjs';
+import {womit,traegt} from '../womit-anleitung.mjs';
 
 const REPO=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..','..');
 const lies=p=>JSON.parse(fs.readFileSync(path.join(REPO,p),'utf8'));
@@ -59,7 +60,7 @@ export function baue(texte,{bib,tpl,vorgang}=daten()){
       const code=k.checkCodes[i],nr=code.slice(-2),block=k.checkBlocks[i],w=(t.pp||{})[nr];
       if(w==null&&!block)fehlend.push(code);
       const chip=block?' <a class="pl-chip" href="#baustein-'+block.toLowerCase()+'">'+L.baustein+' '+esc(block)+'</a>':'';
-      return {code,html:'<li id="'+esc(code)+'"><span class="pl-nr">'+nr+'</span><div><p class="pl-pp" lang="de">'+esc(text)+chip+'</p>'+
+      return {code,html:'<li id="'+esc(code)+'"><span class="pl-nr">'+nr+'</span><div><p class="pl-pp" lang="de">'+esc(text)+chip+traegt(code)+'</p>'+
         (w!=null?erkl(code,w):'<p class="pl-erkl">'+(texte.bausteine[block]?.kurz||'')+'</p>')+'</div></li>'};
     });
     for(const c of Object.keys(bib.retired.pruefpunkte||{}).filter(c=>c.startsWith(k.id+'-'))){
@@ -84,6 +85,7 @@ export function baue(texte,{bib,tpl,vorgang}=daten()){
         '<dt>'+L.anwendbar+'</dt><dd lang="de">'+esc(k.scope)+(k.condition?' <span class="pl-meta">('+esc(k.condition)+')</span>':'')+'</dd>'+
         (wann.length?'<dt>'+L.wann+'</dt><dd>'+wann.join('<br>')+'</dd>':'')+
         (braucht.length?'<dt>'+L.braucht+'</dt><dd>'+braucht.join(' · ')+'</dd>':'')+
+        womit(k.id)+
         '<dt>'+L.fertig+'</dt><dd lang="de">'+esc(k.doneWhen)+'</dd>'+
         '<dt>'+L.grundlage+'</dt><dd lang="de" class="pl-meta">'+esc(k.basis)+'</dd>'+
       '</dl><ol class="pl-liste">'+pp.join('')+'</ol></article>';

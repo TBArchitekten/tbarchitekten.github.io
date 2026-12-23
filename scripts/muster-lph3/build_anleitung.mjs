@@ -13,6 +13,7 @@ import path from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {createRequire} from 'node:module';
 import {wochenAbschnitt,wochenMenue,druckAuf} from '../wochen-anleitung.mjs';
+import {womit,traegt} from '../womit-anleitung.mjs';
 
 const REPO=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..','..');
 const lies=p=>JSON.parse(fs.readFileSync(path.join(REPO,p),'utf8'));
@@ -20,9 +21,6 @@ export const ZIEL='planner-lph3-hilfe.html';
 export const CODES_ZIEL='shared/codes-lph3.js';
 // Kürzel der Listen (Disziplinen, Zuständigkeit, Planarten) stehen in projektdokumente-kern.js: von dort gelesen, nicht kopiert.
 const KERN=createRequire(import.meta.url)(path.join(REPO,'projektdokumente-kern.js'));
-// Womit eine Aufgabe erledigt wird und wer jeden Prüfpunkt trägt: aus derselben Zuordnung wie die Karte im Planner (karten-werkzeuge.js).
-const WZ=createRequire(import.meta.url)(path.join(REPO,'karten-werkzeuge.js'));
-const traegt=code=>{const p=WZ.punkt(code),w=p&&WZ.WERKZEUGE[p.werkzeug]?.name;return !p||p.grad==='s'?'':' <span class="pl-meta">'+(p.grad==='o'?'● macht das Office':'◐ bereitet das Office vor')+(w?': '+w:'')+'</span>'};
 const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const datum=(iso,j=false)=>{if(!iso)return '';const [y,m,d]=iso.split('-');return d+'.'+m+'.'+(j?y:'')};
 
@@ -86,7 +84,7 @@ export function baue(texte,{bib,tpl,vorgang}=daten(),anhang=''){
         '<dt>'+L.anwendbar+'</dt><dd lang="de">'+esc(k.scope)+(k.condition?' <span class="pl-meta">('+esc(k.condition)+')</span>':'')+'</dd>'+
         (wann.length?'<dt>'+L.wann+'</dt><dd>'+wann.join('<br>')+'</dd>':'')+
         (braucht.length?'<dt>'+L.braucht+'</dt><dd>'+braucht.join(' · ')+'</dd>':'')+
-        (WZ.karte(k.id)?'<dt>Womit</dt><dd>'+WZ.karte(k.id).w.map(([w,tun])=>esc(tun)+' <span class="pl-meta">('+esc(WZ.WERKZEUGE[w].name)+')</span>').join(' · ')+'</dd>':'')+
+        womit(k.id)+
         '<dt>'+L.fertig+'</dt><dd lang="de">'+esc(k.doneWhen)+'</dd>'+
         '<dt>'+L.grundlage+'</dt><dd lang="de" class="pl-meta">'+esc(k.basis)+'</dd>'+
       '</dl><ol class="pl-liste">'+pp.join('')+'</ol></article>';
