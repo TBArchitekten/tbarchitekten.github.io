@@ -101,7 +101,7 @@ Alle drei schreiben in einem Zug in die Register: Listen, Terminplan, Prüfpunkt
 
 **Bauablauf-Ansicht** (`bauablauf.html`)
 - Ansicht für die Bauherrschaft, auf A3 quer.
-- Zeigt Gesamtablauf, Bauablauf nach Monaten, Entscheidungen, Terminentwicklung und Mittelabfluss.
+- Zeigt Gesamtablauf, Bauablauf nach Monaten, je Entscheidung den Weg bis zum Einbau (Vergabe, Fertigung, Lieferung), Terminentwicklung und Mittelabfluss.
 - Liegt im Office; in Pages ist sie noch nicht.
 
 **Vergabeterminplan (LPH 6 und 7)**
