@@ -277,7 +277,9 @@ function berechne(state){
     for(const [b,s] of blaetter){if(!liegtUnter(b,n.kg))continue;const [a,c,d]=zaehle(s,b);g+=a;k+=c;z+=d;
       if(s!=='frei')alle++;if(s==='entfaellt')entf++;if(vorbelegt.has(b))vb++}
     n.blatt=false;n.kgGesamt=g;n.geklaert=k;n.zuKlaeren=z;n.vorbelegt=vb;
-    n.status=markiert[n.kg]?.status==='entfaellt'||(alle>0&&entf===alle)?'entfaellt':(z||n.offen?'offen':(g||n.anzahl?'vollstaendig':'leer'));
+    // Trägt die Gruppe selbst eine Pauschale und sind nur ihre Unter-KG entfallen, entfällt sie nicht (23.12.2026: Ihr Betrag zählte in der
+    // Summe, in der Gliederung stand «entfällt»).
+    n.status=markiert[n.kg]?.status==='entfaellt'||(alle>0&&entf===alle&&n.anzahl===n.entfaellt)?'entfaellt':(z||n.offen?'offen':(g||n.anzahl?'vollstaendig':'leer'));
   }
   const leer=[...blaetter].filter(([,s])=>s==='leer').map(([kg])=>kg);
   let geklaert=0,zuKlaeren=0;

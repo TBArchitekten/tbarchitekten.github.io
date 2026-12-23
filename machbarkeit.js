@@ -492,7 +492,7 @@ function setzeBest(i){
 
 // ---------- Zahlen, die immer mitrechnen ----------
 async function holeEigene(){
-  try{await new Promise((ok,nein)=>{if(window.TBA_KOSTEN_RECHNEN)return ok();const x=document.createElement('script');x.src='./kosten-rechnen.js?v=office6';x.onload=ok;x.onerror=()=>nein(Error('Kostenrechnung'));document.head.append(x)});
+  try{await new Promise((ok,nein)=>{if(window.TBA_KOSTEN_RECHNEN)return ok();const x=document.createElement('script');x.src='./kosten-rechnen.js?v=office7';x.onload=ok;x.onerror=()=>nein(Error('Kostenrechnung'));document.head.append(x)});
     const r=muss(await sb.from('office_kosten_instances').select('project_number,project_name,is_archived,state').order('is_archived').limit(60))||[];eigene=C.eigene(r.map(x=>({nummer:x.project_number,name:x.project_name,archiviert:x.is_archived,state:x.state})),window.TBA_KOSTEN_RECHNEN);if(studie&&$('.mb-rechts'))zeige()}catch(e){console.warn('Kennwerte',e.message);eigene=[]}
 }
 const annahmen=()=>({standard:'buero',kennwert:null,boden:null,stellplaetze:0,tg:35000,unvorhergesehen:0,zone:4,satz:0,lph:[1,2,3,4,5,6,7,8,9],start:'',anteil:{},...(st.annahmen||{})});

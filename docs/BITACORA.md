@@ -17,6 +17,20 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-23 · Kostenberechnung als Excel mit Formeln; eine Gruppe mit Pauschale stand als «entfällt» da · Claude
+- Qué cambió y por qué: Edgar Martínez, 23.12.2026, 07:13: «Empieza con todo lo que puedas hacer tú». Offen seit dem 22.11. (Issue #131): Die Kostenberechnung ließ sich nur drucken; wer weiterrechnen wollte, tippte sie ab.
+  - **Excel:** «Bericht» → «Excel» gibt die ganze Kostenberechnung als Datei: «Zusammenfassung» (1. und 2. Ebene, Umsatzsteuer, Anteil, je m² BGF, vorläufig oder nicht), «Kostenberechnung» wie das Büro-Excel mit Gliederung zum Auf- und Zuklappen bis zur Position, «Gewerke», «Offene Punkte» mit den Annahmen. Alles sind Formeln: Eine andere Menge, ein anderer Einheitspreis oder Steuersatz rechnet bis oben durch, ein Filter nach GW zeigt die Summe des Gewerks. Was offen ist, steht als offen da, nicht als 0. Lesen genügt, um sie zu laden.
+  - **Berichtigt:** Trug eine Kostengruppe selbst eine Pauschale und waren ihre Unter-KG entfallen (so steht es nach einem übernommenen Angebot da), hieß sie in Übersicht und Bericht «entfällt», obwohl ihr Betrag in der Summe zählte. Die Summen waren immer richtig. Betroffen war eine Kostengruppe in einem Projekt; aufgefallen ist es, weil die Excel-Datei die Summe nicht traf.
+- Archivos: neu `kosten-excel.js`, `tests/office-kosten-excel.test.mjs`; `kostenberechnung.js`, `kosten-rechnen.js` und seine Kopien in `supabase/functions/{office-kosten-ai,office-kostenvergleich-ai}/`; Seiten und Skripte mit neuen Fassungen (`machbarkeit.js`, `app/office-projects.js`, `app/index.html`, `pages/index.html`, `lv.html`, `projektdokumente.html`, `produktbibliothek.html`, `terminplan.html`, `bauablauf.html`, `kostenvergleich.html`, `kostenberechnung.html`, `machbarkeit.html`); `tests/browser/office-kostenberechnung.chromium.mjs`; `kostenberechnung-hilfe.html`, `docs/{OFFICE-SYSTEM,ESTADO,BITACORA}.md`.
+- Base de datos: ninguna.
+- Deploy de funciones: `office-kosten-ai`, `office-kostenvergleich-ai`, `office-projekt-check` und `office-werkzeug-lesen` nach dem Merge (Kopie des Rechenkerns); steht im nächsten Eintrag.
+- Cómo se probó: `node --test` (ein kleiner Rechner im Test prüft jede Formel gegen den Rechenkern); alle Kostenberechnungen des Büros örtlich ausgegeben, ohne mitgeführte Werte in LibreOffice neu gerechnet und jede Formel verglichen: auf den Cent gleich; die Teile der Datei gegen das Schema von Office Open XML; Browser.
+- Quedó pendiente o sin probar: in Excel selbst geöffnet.
+- Riesgos o decisiones que necesitan a Gari: ninguno.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-23 · Preise aus Vergaben im Datenpool; der Knopf «Lesen» fehlte; die Tests sehen vergessene Spalten · Claude
 - Qué cambió y por qué: Edgar Martínez, 23.12.2026, 07:13: «Empieza con todo lo que puedas hacer tú». Offen aus der eigenen Liste: Was die Firmen anbieten, sollte der nächsten Kostenberechnung zur Verfügung stehen (Phase 4 der Produktbibliothek, November).
   - **Preise aus Vergaben:** «Kennwert aus eigenen Projekten» findet jetzt auch die Einheitspreise der Vergaben, in Kostenberechnung, Entscheidungsvorlagen und Produktbibliothek. Je Position ein Preis: der des gewählten Angebots, sonst der Median; ein Nachlass in Prozent ist abgezogen, Anzahl und Spanne der Angebote stehen dabei. Er geht mit seiner Fundstelle in die Position. Nie steht der Name einer Firma da. Pauschalen und Stundenlohn zählen nicht, das eigene Projekt auch nicht. Niemand muss etwas übertragen.

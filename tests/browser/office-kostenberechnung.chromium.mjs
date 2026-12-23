@@ -836,3 +836,20 @@ test('Kennwert aus eigenen Projekten: der Preis aus einer Vergabe steht vorn, oh
     }finally{await ctx.close()}
   }
 });
+
+test('Bericht als Excel: ein Klick, eine Datei mit Formeln; auch wer nur lesen darf, bekommt sie',async()=>{
+  const {ctx,page,fehler}=await oeffne();
+  try{
+    await anlegen(page);
+    await page.evaluate(()=>{const f=window.__fake,k=f.db.office_kosten_instances[0];
+      k.state.positionen=[{id:'z1',kg:'334',titel:'Fenster',modus:'menge',menge:'16',einheit:'St',mengenquelle:{art:'manuell'},kennwert:{art:'angebot',wert:'1564.2',kostenstand:'',fundstelle:'Angebot vom 10.02.'}},
+        {id:'z2',kg:'335',titel:'WDVS + Putz',modus:'menge',menge:'412.5',einheit:'m²',mengenquelle:{art:'manuell'},kennwert:{art:'angebot',wert:'170',kostenstand:'',fundstelle:'Angebot'}}];f.sichern()});
+    await page.reload();await page.locator('h1',{hasText:'Testhaus'}).waitFor();await page.locator('[data-tab="bericht"]').first().click();
+    const [datei]=await Promise.all([page.waitForEvent('download'),page.locator('[data-act="excel"]').click()]);
+    assert.match(datei.suggestedFilename(),/^T-01_Kostenberechnung_\d{4}-\d{2}-\d{2}\.xlsx$/);
+    const t=fs.readFileSync(await datei.path(),'utf8');for(const n of ['Zusammenfassung','Kostenberechnung','Gewerke','Offene Punkte'])assert.ok(t.includes('<sheet name="'+n+'"'),n);
+    // Das Gewerk, das auf der Seite gilt (hier der Vorschlag der Regel), steht auch in der Datei.
+    assert.match(t,/<t xml:space="preserve">FE<\/t>/);assert.match(t,/<f>ROUND\(E\d+\*G\d+,2\)<\/f><v>25027\.2<\/v>/);assert.match(t,/T-01 · Testhaus/);
+    assert.equal(await page.locator('[data-act="excel"]').isEnabled(),true);assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+});

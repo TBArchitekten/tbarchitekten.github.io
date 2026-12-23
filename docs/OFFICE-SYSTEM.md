@@ -163,6 +163,7 @@ Im Projektwissen selbst stehen nur Beschlüsse der Projektleitung zur eigenen Pl
 - Kennwerte mit Herkunft und Baupreisindex (Destatis-Reihe im Muster; Claude trägt neue Quartale vierteljährlich nach).
 - Gewerke nach dem Katalog des Büros.
 - Ein Assistent hilft beim Rechnen und schreibt nur, was man übernimmt.
+- Der Bericht geht als PDF oder als Excel mit Formeln hinaus.
 
 **Datenpool**
 - Alle Kostenberechnungen des Büros, das Kostenarchiv und die Angebote der Vergaben (seit 23.12.2026: je Position ein Preis, ohne Namen der Firmen).

@@ -340,6 +340,21 @@ function sichernAlsDatei(){
   document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
 }
 
+// Für alle, die weiterrechnen: die ganze Kostenberechnung als Excel mit Formeln (kosten-excel.js, 23.12.2026). Lesen genügt; die Module
+// kommen beim ersten Klick.
+const EXCEL=[['TBA_PROJEKTDOKUMENTE_EXPORT','./projektdokumente-export.js?v=office8'],['TBA_KOSTEN_EXCEL','./kosten-excel.js?v=1']];
+async function alsExcel(knopf){
+  knopf.disabled=true;
+  try{
+    for(const [global,src] of EXCEL)if(!window[global])await new Promise((ja,nein)=>{const s=document.createElement('script');s.src=src;s.onload=ja;s.onerror=()=>nein(Error(src));document.head.append(s)});
+    const m=window.TBA_KOSTEN_EXCEL.mappe(mitGewerken(st),{R,projekt:[doc.project_number,doc.project_name].filter(Boolean).join(' · '),stand:datum(doc.updated_at||new Date().toISOString()),gewerkName:gwName,gewerkOrdnung:gwOrdnung(),
+      name:p=>p.titel&&p.titel!==titel(p.kg)?p.titel:[p.bauteiltyp,aufbauText(p)].filter(Boolean).join(' · ')});
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([window.TBA_KOSTEN_EXCEL.xlsx(m,window.TBA_PROJEKTDOKUMENTE_EXPORT)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+    a.download=String(doc.project_number||'')+'_Kostenberechnung_'+heuteIso()+'.xlsx';document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
+  }catch(e){console.error('Kostenberechnung als Excel',e);ui.meldung='Die Excel-Datei ließ sich gerade nicht erzeugen. Bitte noch einmal versuchen.';render()}
+  finally{knopf.disabled=false}
+}
+
 // Lesen genügt: wer die Kostenberechnung sehen darf, bekommt ihre Gliederung als Datei für Archicad.
 function klassifizierungLaden(){
   let xml;
@@ -1242,7 +1257,7 @@ function tabBericht(){
   const st2=ui.staende;
   const steuerung='<div class="cols kb-noprint" style="margin-bottom:20px"><section class="card main" style="padding:18px 20px"><h2 class="kb-h2">Annahmen und Erläuterungen</h2>'+
     '<label class="feld" style="margin-top:10px">Text für den Bericht<textarea data-key="st:annahmen"'+(kannBearbeiten?'':' readonly')+' placeholder="Grundlagen, Annahmen, Ausschlüsse, Risiken">'+esc(st.annahmen||'')+'</textarea></label>'+
-    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button type="button" class="btn btn-primary" data-act="drucken">Drucken oder als PDF sichern</button></div></section>'+
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button type="button" class="btn btn-primary" data-act="drucken">Drucken oder als PDF sichern</button><button type="button" class="btn" data-act="excel" title="Alle Blätter mit Formeln: Zusammenfassung, Kostenberechnung, Gewerke, offene Punkte">Excel</button></div></section>'+
     (istMuster?'':'<aside class="side"><section class="card" style="padding:18px 20px"><h2 class="kb-h2">Stände</h2><p class="meta" style="margin:6px 0 10px">Einen Stand festhalten, etwa für die Kostenbesprechung. Er bleibt unverändert.</p>'+
       (kannBearbeiten?'<form id="kbStand" class="form"><label class="feld">Bezeichnung<input name="label" required maxlength="160" value="Kostenberechnung '+esc(datum(new Date().toISOString()))+'"></label><button class="btn" type="submit">Stand festhalten</button></form>':'')+
       (st2===null?'<p class="meta">Stände werden geladen …</p>':st2.length?st2.map(v=>'<div class="mini"><span>'+esc(v.label)+'<br><span class="meta">'+esc(datum(v.datum))+' · Revision '+esc(v.revision)+'</span></span><span class="num">'+esc(v.summe)+'</span></div>').join(''):'<p class="meta">Noch kein Stand festgehalten.</p>')+
@@ -1541,6 +1556,7 @@ root.addEventListener('click',ev=>{
   if(act==='waehle'){ui.pool=null;ui.auswahl=d.id;ui.kgAuswahl=null;ui.elAuswahl=null;ui.loeschen=null;if(ui.tab!=='positionen'){ui.tab='positionen';merkeTab()}render();zeigePanel();return}
   if(act==='goto'){geheZu(d);return}
   if(act==='klaerung'){zeigeKlaerung(d.id);return}
+  if(act==='excel'){void alsExcel(b);return}
   if(act==='drucken'){if(ui.tab!=='bericht'){ui.tab='bericht';render()}setTimeout(()=>window.print(),50);return}
   if(act==='import'&&kannBearbeiten){dialogImport();return}
   if(act==='sichern'){sichernAlsDatei();return}
