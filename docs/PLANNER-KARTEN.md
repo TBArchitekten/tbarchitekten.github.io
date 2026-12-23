@@ -21,6 +21,20 @@ Vor dem Klick wird nichts geschrieben. Karten, die es im Projekt schon gibt (auc
 
 Ein Vorgang gilt nur dann als gefunden, wenn ID und Name zusammenpassen oder ein Name eindeutig passt: in einem gewachsenen Terminplan kann dieselbe ID etwas anderes heißen.
 
+## Nach Wochen (seit 23.12.2026)
+
+Oben links im Planner stehen **Board** und **Wochen**. «Wochen» zeigt dieselben Karten, verteilt auf Kalenderwochen, und beantwortet die Frage, die am Montag zählt: Was mache ich diese Woche?
+
+- **Jede Woche eine Zeile:** welche Abgabe oder Entscheidung in ihr liegt oder zu welcher Abgabe sie führt, und wie viel fertig wird oder beginnt. Diese und die nächste Woche sind aufgeklappt.
+- **Darin zwei kurze Listen:** «Fertig werden» und «Beginnen». Darunter steht, was weiterläuft.
+- **Zuerst «Noch offen»:** was aus früheren Wochen liegen blieb. Ganz unten: Karten ohne Termin.
+- **«Nur meine»** oder eine Person im Filter zeigt die Wochen dieser Person.
+- Abhaken, eine Karte öffnen und alles andere geht wie im Board.
+
+Die Tage kommen aus dem Terminplan. Hat sich dort etwas verschoben, stehen die Wochen schon richtig, auch wenn eine Karte noch ihren alten Termin trägt; «Termine übernehmen …» bringt die Karten nach.
+
+Im Muster-Planner (LPH 1 und 2, LPH 3, LPH 5) gibt es dieselbe Ansicht als Woche 1, 2, 3 …, und die Anleitungen der Leistungsphasen beginnen damit, dort auch getrennt nach Projektleitung und Mitarbeiter/in.
+
 ## LPH 6 und 7: je Vergabe (seit 23.12.2026)
 
 - Die Bibliothek beschreibt eine Vergabe, ein Projekt hat viele. Darum wählt man, für welche Vergaben Karten entstehen; vorgewählt ist, was läuft oder in den nächsten acht Wochen beginnt. Die anderen kommen später über denselben Weg dazu.

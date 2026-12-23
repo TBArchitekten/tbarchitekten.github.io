@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
+import {wochenAbschnitt,wochenMenue,druckAuf} from '../wochen-anleitung.mjs';
 import {bibliothek,vorgaenge,KARTEN,BAUSTEINE,PARAMETER,VERSION,STAND,TERMINPLAN} from './bibliothek.mjs';
 
 const REPO=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..','..'),lies=p=>fs.readFileSync(path.join(REPO,p),'utf8');
@@ -47,7 +48,7 @@ export function seite({vorlage,stil}){
 <title>Planner LPH 1 und 2 · Anleitung | TBA Office</title>
 <meta name="description" content="TBA Office Planner LPH 1 und 2: Grundlagenermittlung und Vorplanung als ein Paket, alle Karten und Prüfpunkte, der Muster-Terminplan und das zugesagte Datum der Schlusspräsentation.">
 <link rel="stylesheet" href="./shared/minds-design-tokens.css?v=5">
-<link rel="stylesheet" href="./anleitung.css?v=office9">
+<link rel="stylesheet" href="./anleitung.css?v=office10">
 <style>${stil}</style>
 </head>
 <body>
@@ -57,13 +58,15 @@ export function seite({vorlage,stil}){
   <p class="kicker">Anleitung · Planner LPH 1 und 2</p>
   <h1>Vom Auftrag zur freigegebenen Vorplanung, zum zugesagten Tag.</h1>
   <p class="lead">Grundlagenermittlung und Vorplanung gehören im Büro zusammen: ein Auftrag, zwei Termine beim Auftraggeber, sechs bis acht Wochen. Der Terminplan sagt, <em>wann</em> etwas fertig sein muss. Der Planner sagt, <em>was das Büro dafür tut</em> und woran man erkennt, dass es fertig ist.</p>
-  <nav class="a-menu" aria-label="Kapitel" style="--a-spalten:3">
+  <nav class="a-menu" aria-label="Kapitel" style="--a-spalten:4">
+    ${wochenMenue}
     <a href="#aufbau"><span class="kicker">Teil I · Aufbau</span><strong>Das Paket LPH 1 und 2</strong><small>Ablauf, zugesagtes Datum, Meilensteine, Grundleistungen, Codes.</small></a>
     <a href="#karten"><span class="kicker">Teil II · Karten</span><strong>Alle ${karten.length} Karten</strong><small>Abgabe für Abgabe, mit ${punkte} Prüfpunkten.</small></a>
     <a href="#nachschlagen"><span class="kicker">Teil III · Nachschlagen</span><strong>Codes und Quellen</strong><small>Alle Codes, Parameter, Fundstellen.</small></a>
   </nav>
   <div class="hinweis warm"><strong>Entwurf v${VERSION.replace('-draft','')}.</strong> Die Aufgabenbibliothek LPH 1 und 2 ist ein Entwurf zur gemeinsamen Prüfung. Termine des Musters sind Beispielwerte. Was im Projekt geschuldet ist, sagt der Vertrag. Prüfpunkte sind Arbeitshilfen des Büros, keine Rechtsberatung.</div>
 </div>
+${wochenAbschnitt(bib,'LPH 1 und 2')}
 <section class="kap" id="aufbau">
   <p class="kicker">Teil I · Aufbau</p>
   <h2>Das Paket LPH 1 und 2</h2>
@@ -103,7 +106,7 @@ ${bib.buckets.map(bucket).join('\n')}
 </section>
 <footer class="a-fuss">TBA Office · Internes Arbeitsmittel · Aufgabenbibliothek LPH 1 und 2 v${VERSION.replace('-draft','')} (Entwurf) · Muster-Terminplan LPH 1 und 2 v${TERMINPLAN} · Stand ${STAND.split('-').reverse().join('.')}</footer>
 </main>
-</body>
+${druckAuf}</body>
 </html>
 `;
 }

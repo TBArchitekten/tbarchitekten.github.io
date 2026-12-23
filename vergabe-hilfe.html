@@ -6,7 +6,7 @@
 <title>Vergabe LPH 6 und 7 · Anleitung | TBA Office</title>
 <meta name="description" content="TBA Office Vergabe: Schnellstart einer Vergabeeinheit, die Grundleistungen der LPH 6 und 7 nach HOAI, Vergabeterminplan, Leistungsverzeichnis und GAEB, Preisspiegel je Position, Bürovorlagen, Kostenvergleich, Entscheidungsliste, Schnittstellen, Muster-Planner LPH 6 und 7, Fragen und Begriffe.">
 <link rel="stylesheet" href="./shared/minds-design-tokens.css?v=5">
-<link rel="stylesheet" href="./anleitung.css?v=office9">
+<link rel="stylesheet" href="./anleitung.css?v=office10">
 </head>
 <body>
 <header class="a-top"><div class="a-top-in"><span class="a-brand">TBA Office · Anleitung</span><a class="a-back" href="./lv.html">‹ Zum Leistungsverzeichnis</a></div></header>
@@ -16,6 +16,7 @@
   <h1>Vergeben mit System: vergleichbar, nachvollziehbar, rechtzeitig.</h1>
   <p class="lead">Diese Anleitung erklärt, was die Leistungsphasen 6 und 7 vom Büro verlangen und wie das Office dabei hilft: vom Vergabeterminplan über das Leistungsverzeichnis und den Preisspiegel bis zum Vergabevorschlag, zur Entscheidung der Bauherrschaft und zum Auftrag. Das Beispiel ist durchgehend die Muster-Villa des Office (750 m² BGF, 24 Vergabeeinheiten); ihre Mengen, Preise und Bieter sind erfunden.</p>
   <nav class="a-menu" aria-label="Kapitel" style="--a-spalten:4">
+    <a href="#wochen"><span class="kicker">Zuerst</span><strong>Woche für Woche</strong><small>Eine Vergabe vom LV bis zum Auftrag, auf Wochen verteilt.</small></a>
     <a href="#schnellstart"><span class="kicker">Schnellstart</span><strong>Eine Vergabeeinheit vom LV bis zum Auftrag</strong><small>Zwölf Schritte, jeder mit dem Abschnitt der Einzelheiten.</small></a>
     <a href="#lph"><span class="kicker">Teil I · HOAI</span><strong>Was LPH 6 und 7 verlangen</strong><small>Die 14 Grundleistungen, wo sie im Office stehen, VOB/A als Vorbild.</small></a>
     <a href="#terminplan"><span class="kicker">Teil II · LPH 6 a</span><strong>Vergabeterminplan</strong><small>Aus dem Bauzeitenplan, die Kette je Vergabeeinheit, Richtdauern, Hinweise.</small></a>
@@ -27,6 +28,23 @@
   </nav>
 </div>
 
+<!-- WOCHEN: scripts/wochen-anleitung.mjs -->
+<section class="kap" id="wochen">
+<p class="kicker">Woche für Woche</p>
+<h2>Eine Vergabe in 9 Wochen</h2>
+<p>So verteilt sich eine Vergabeeinheit mittleren Umfangs mit den Richtdauern des Büros, ohne Feiertage gerechnet. Kleine Vergaben brauchen 6 Wochen, große 11, sehr große 14. Im Projekt gilt der Vergabeterminplan: Er rechnet vom Bedarf laut Bauzeitenplan zurück, und Work → Planner → «Wochen» zeigt, was davon diese Woche ansteht.</p>
+<div class="wo">
+<details class="wo-woche" open><summary><strong>Woche 1</strong><span>als Nächstes: Versand an die Bieter</span><em class="wo-z-alle">1 beginnt</em></summary><div class="wo-spalten"><div class="wo-spalte"><h4>Beginnen</h4><ul><li class="wo-leitung"><a href="#lv">LV erstellen: Leistungsbeschreibung, Mengen</a><small>Büro · bis Woche 2</small></li></ul></div></div></details>
+<details class="wo-woche"><summary><strong>Woche 2</strong><span>als Nächstes: Versand an die Bieter</span><em class="wo-z-alle">1 fertig</em></summary><div class="wo-spalten"><div class="wo-spalte"><h4>Fertig werden</h4><ul><li class="wo-leitung"><a href="#lv">LV erstellen: Leistungsbeschreibung, Mengen</a><small>Büro</small></li></ul></div></div></details>
+<details class="wo-woche"><summary><strong>Woche 3</strong><span>als Nächstes: Versand an die Bieter</span><em class="wo-z-alle">1 fertig · 1 beginnt</em></summary><div class="wo-spalten"><div class="wo-spalte"><h4>Fertig werden</h4><ul><li class="wo-leitung"><a href="#lv">LV bepreisen, Kostenkontrolle, Vergabeunterlagen</a><small>Büro</small></li></ul></div><div class="wo-spalte"><h4>Beginnen</h4><ul><li class="wo-mitarbeit"><a href="#terminplan">Freigabe Vergabeunterlagen und Bieterliste</a><small>Bauherrschaft · bis Woche 4</small></li></ul></div></div></details>
+<details class="wo-woche"><summary><strong>Woche 4</strong><span><b>Versand an die Bieter</b></span><em class="wo-z-alle">2 fertig · 1 beginnt</em></summary><div class="wo-spalten"><div class="wo-spalte"><h4>Fertig werden</h4><ul><li class="wo-mitarbeit"><a href="#terminplan">Freigabe Vergabeunterlagen und Bieterliste</a><small>Bauherrschaft</small></li><li class="wo-leitung"><a href="#lv">Versand</a><small>Büro</small></li></ul></div><div class="wo-spalte"><h4>Beginnen</h4><ul><li class="wo-mitarbeit"><a href="#preisspiegel">Angebotsfrist</a><small>Bieter · bis Woche 7</small></li></ul></div></div></details>
+<details class="wo-woche"><summary><strong>Woche 5 bis 6</strong><span>als Nächstes: Auftrag</span><em class="wo-z-alle">1 läuft weiter</em></summary><div class="wo-spalten"></div><p class="wo-weiter"><b>Läuft weiter:</b> <span class="wo-mitarbeit"><a href="#preisspiegel">Angebotsfrist</a></span></p></details>
+<details class="wo-woche"><summary><strong>Woche 7</strong><span>als Nächstes: Auftrag</span><em class="wo-z-alle">2 fertig · 1 beginnt</em></summary><div class="wo-spalten"><div class="wo-spalte"><h4>Fertig werden</h4><ul><li class="wo-mitarbeit"><a href="#preisspiegel">Angebotsfrist</a><small>Bieter</small></li><li class="wo-leitung"><a href="#preisspiegel">Angebotsabgabe</a><small>Büro</small></li></ul></div><div class="wo-spalte"><h4>Beginnen</h4><ul><li class="wo-leitung"><a href="#preisspiegel">Angebote prüfen und werten, Preisspiegel, Bietergespräche</a><small>Büro · bis Woche 8</small></li></ul></div></div></details>
+<details class="wo-woche"><summary><strong>Woche 8</strong><span>als Nächstes: Auftrag</span><em class="wo-z-alle">2 fertig · 1 beginnt</em></summary><div class="wo-spalten"><div class="wo-spalte"><h4>Fertig werden</h4><ul><li class="wo-leitung"><a href="#preisspiegel">Angebote prüfen und werten, Preisspiegel, Bietergespräche</a><small>Büro</small></li><li class="wo-leitung"><a href="#vergabe">Vergabevorschlag</a><small>Büro</small></li></ul></div><div class="wo-spalte"><h4>Beginnen</h4><ul><li class="wo-mitarbeit"><a href="#vergabe">Vergabeentscheidung</a><small>Bauherrschaft · bis Woche 9</small></li></ul></div></div></details>
+<details class="wo-woche"><summary><strong>Woche 9</strong><span><b>Auftrag</b></span><em class="wo-z-alle">2 fertig</em></summary><div class="wo-spalten"><div class="wo-spalte"><h4>Fertig werden</h4><ul><li class="wo-mitarbeit"><a href="#vergabe">Vergabeentscheidung</a><small>Bauherrschaft</small></li><li class="wo-mitarbeit"><a href="#vergabe">Auftrag</a><small>Bauherrschaft + Büro</small></li></ul></div></div></details>
+</div>
+</section>
+<!-- /WOCHEN -->
 <section class="kap" id="schnellstart">
   <p class="kicker">Schnellstart</p>
   <h2>Eine Vergabeeinheit vom LV bis zum Auftrag in zwölf Schritten</h2>

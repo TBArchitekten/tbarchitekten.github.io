@@ -72,8 +72,8 @@
       "name": "Planner: Karten aus der Bibliothek",
       "titel": "Planner: Karten aus der Bibliothek (anlegen, schließen, zurück in den Terminplan)",
       "pfad": "docs/PLANNER-KARTEN.md",
-      "kurz": "Die Prüfpunkte des Büros mit einem Klick in den Planner, mit den Terminen des Projekts.",
-      "worte": "Buckets Karten anlegen Prüfpunkte schließen"
+      "kurz": "Die Prüfpunkte des Büros mit einem Klick in den Planner; das Board und die Ansicht nach Wochen.",
+      "worte": "Buckets Karten anlegen Prüfpunkte schließen Wochen Kalenderwoche"
     },
     {
       "id": "aufgaben-woche",
@@ -99,8 +99,8 @@
       "name": "LPH 1 und 2: Planner",
       "titel": "Anleitung Planner LPH 1 und 2 (Karten, Prüfpunkte, Codes)",
       "pfad": "planner-lph2-hilfe.html",
-      "kurz": "Die Karten der Grundlagenermittlung und Vorplanung, mit jedem Prüfpunkt erklärt.",
-      "worte": "Grundlagen Vorentwurf Codes L1 L2"
+      "kurz": "Woche für Woche durch Grundlagenermittlung und Vorplanung; jede Karte und jeder Prüfpunkt erklärt.",
+      "worte": "Grundlagen Vorentwurf Codes L1 L2 Wochen Kalenderwoche"
     },
     {
       "id": "planner-lph3",
@@ -108,8 +108,8 @@
       "name": "LPH 3: Planner",
       "titel": "Anleitung Planner LPH 3 (Karten, Prüfpunkte, Codes)",
       "pfad": "planner-lph3-hilfe.html",
-      "kurz": "Die Karten der Entwurfsplanung, mit jedem Prüfpunkt erklärt.",
-      "worte": "Entwurf Codes L3 Abgaben A1 A7"
+      "kurz": "Woche für Woche durch die Entwurfsplanung; jede Karte und jeder Prüfpunkt erklärt.",
+      "worte": "Entwurf Codes L3 Abgaben A1 A7 Wochen Kalenderwoche"
     },
     {
       "id": "planner-lph5",
@@ -117,8 +117,8 @@
       "name": "LPH 5: Planner",
       "titel": "Anleitung Planner LPH 5 (Karten, Prüfpunkte, Codes)",
       "pfad": "planner-lph5-hilfe.html",
-      "kurz": "Die Karten der Ausführungsplanung, mit jedem Prüfpunkt erklärt.",
-      "worte": "Ausführungsplanung Details Planlauf Codes L5"
+      "kurz": "Woche für Woche durch die Ausführungsplanung; jede Karte und jeder Prüfpunkt erklärt.",
+      "worte": "Ausführungsplanung Details Planlauf Codes L5 Wochen Kalenderwoche"
     },
     {
       "id": "phasenwechsel",

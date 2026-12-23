@@ -217,6 +217,30 @@ h4.a-h4{font-size:17px;letter-spacing:-.01em;line-height:1.35;margin:26px 0 8px;
 .a-weiter a[rel=next]{text-align:right}
 .a-weiter+.a-fuss{margin-top:34px}
 @media(max-width:760px){.a-text h2{font-size:22px}.a-weiter{grid-template-columns:1fr}.a-weiter span{display:none}.a-weiter a[rel=next]{order:-1}.a-kapitel h2 .a-nr,.a-kapitel li .a-nr{min-width:28px}}
+/* Woche für Woche: jede Woche eine Zeile, aufgeklappt zwei kurze Listen (scripts/wochen-anleitung.mjs, 23.12.2026) */
+.wo{max-width:1000px;margin:22px 0 0}
+.wo>input{position:absolute;opacity:0;pointer-events:none}
+.wo>label{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border:1px solid var(--a-line);border-radius:999px;margin:0 6px 14px 0;font-size:14px;font-weight:600;color:var(--a-link);background:var(--a-card);cursor:pointer}
+.wo>input:checked+label{background:var(--m-blue-soft);border-color:transparent}
+.wo>input:focus-visible+label{outline:2px solid var(--a-link);outline-offset:2px}
+.wo-woche{border-top:1px solid var(--a-line)}.wo-woche:last-child{border-bottom:1px solid var(--a-line)}
+.wo-woche summary{display:grid;grid-template-columns:132px minmax(0,1fr) auto;gap:6px 18px;align-items:baseline;padding:14px 4px;cursor:pointer;list-style:none}
+.wo-woche summary::-webkit-details-marker{display:none}
+.wo-woche summary strong{font-size:17px;letter-spacing:-.01em}.wo-woche summary strong{position:relative;padding-left:16px}.wo-woche summary strong::before{content:'›';position:absolute;left:1px;top:-1px;color:var(--a-kicker);transition:transform .15s;transform-origin:50% 56%}
+.wo-woche[open] summary strong::before{transform:rotate(90deg)}
+.wo-woche summary span{font-size:14.5px;color:var(--a-meta);line-height:1.45}.wo-woche summary span b{color:var(--a-ink);font-weight:650}
+.wo-woche summary em{font-style:normal;font-size:13.5px;color:var(--a-meta);white-space:nowrap;font-variant-numeric:tabular-nums}
+.wo-z-leitung,.wo-z-mitarbeit{display:none}
+.wo-spalten{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 34px;padding:2px 4px 12px 20px}
+.wo-spalte h4{font-size:13px;font-weight:650;color:var(--a-meta);margin:4px 0 2px}
+.wo-spalte ul{list-style:none;margin:0;padding:0}.wo-spalte li{padding:7px 0}
+.wo-spalte li a{display:block;font-size:15.5px;font-weight:600;line-height:1.4}.wo-spalte li small{display:block;font-size:13px;color:var(--a-meta);line-height:1.45}
+.wo-weiter{margin:0 4px 16px 20px;font-size:14px;line-height:1.7;color:var(--a-meta);max-width:none}.wo-weiter b{font-weight:650}.wo-weiter span+span::before{content:'· '}
+.wo>input[value=leitung]:checked~.wo-woche .wo-mitarbeit,.wo>input[value=mitarbeit]:checked~.wo-woche .wo-leitung,.wo>input[value=leitung]:checked~.wo-woche .wo-z-alle,.wo>input[value=mitarbeit]:checked~.wo-woche .wo-z-alle{display:none}
+.wo>input[value=leitung]:checked~.wo-woche .wo-z-leitung,.wo>input[value=mitarbeit]:checked~.wo-woche .wo-z-mitarbeit{display:inline}
+.wo>input[value=leitung]:checked~.wo-woche .wo-spalte:not(:has(.wo-leitung)),.wo>input[value=mitarbeit]:checked~.wo-woche .wo-spalte:not(:has(.wo-mitarbeit)),.wo>input[value=leitung]:checked~.wo-woche .wo-weiter:not(:has(.wo-leitung)),.wo>input[value=mitarbeit]:checked~.wo-woche .wo-weiter:not(:has(.wo-mitarbeit)){display:none}
+@media(max-width:760px){.wo-woche summary{grid-template-columns:minmax(0,1fr) auto}.wo-woche summary span{grid-column:1/-1;grid-row:2;padding-left:16px}.wo-spalten{grid-template-columns:1fr;padding-left:16px}.wo-weiter{margin-left:16px}}
+@media print{.wo>input,.wo>label{display:none}.wo-woche{break-inside:avoid}}
 /* Drucken: Umschlag, Inhalt, jede Anleitung auf einer neuen Seite */
 .a-druckwahl{padding:44px 0 34px;max-width:820px}.a-druckwahl h1{font-size:34px}
 .a-druckwahl fieldset{border:0;margin:20px 0;padding:0;display:grid;gap:4px}

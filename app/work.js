@@ -1493,7 +1493,8 @@ function applyPlannerFilter(body){
  bar.querySelector('[data-work-filter="status"]').value=f.status;
  bar.querySelector('[data-work-filter="due"]').value=f.due;
  let shown=0,total=0,leer=0;
- body.querySelectorAll('.work-bucket').forEach(section=>{
+ if(body.querySelector('.ww')){const z=window.TBA_PLANNER_WOCHEN.filtern(body,id=>{const t=byId.get(id);return !active||!!t&&plannerMatches(t,f,today)});shown=z.gezeigt;total=z.alle}
+ else body.querySelectorAll('.work-bucket').forEach(section=>{
   let open=0,openAll=0,done=0,doneAll=0;
   section.querySelectorAll('[data-work-task]').forEach(card=>{
    const t=byId.get(card.dataset.workTask);if(!t)return;
@@ -1628,11 +1629,13 @@ async function syncFromTerminplan(){
 async function renderPlanner(preview=false){
   if(view!=='planner')return;const gilt=laufFuer('planner');   // die Karte kann von woanders gemeldet haben
   rememberBoard($('#workBody'));
+  // «Wochen» (23.12.2026, planner-wochen.js): dieselben Karten, auf Wochen verteilt. Das Muster der Vergabe hat keine Tage und bleibt ein Board.
+  const WW=window.TBA_PLANNER_WOCHEN,wochenDa=!!WW&&(!preview||musterPhase()!=='LPH6'),wochen=wochenDa&&WW.an();let muster=null,terminplan=null;
   if(preview){
     const phase=musterPhase()||'LPH3',M=MUSTER_PLANNER[phase];
     const result=await fetch(M.daten,{cache:'no-store'});
     if(!result.ok)throw new Error('Das '+M.kurz+' konnte nicht geladen werden.');
-    const source=await result.json();if(!gilt())return;
+    const source=await result.json();if(!gilt())return;muster=source;
     if(source.phase!==phase||source.draft!==true||!Array.isArray(source.buckets)||
        source.buckets.some(b=>b.kind!==M.art||!b.gate))throw new Error('Das Muster ist nicht freigegeben oder fehlerhaft.');
     buckets=source.buckets.map((b,i)=>({id:b.id,name:b.title,description:b.plannerDescription||b.summary,terminplan_ref:b.gate,
@@ -1652,14 +1655,15 @@ async function renderPlanner(preview=false){
     team=leute;plannerMe=me;
     const f=plannerFilter();
     if(!['all','mine','none'].includes(f.person)&&!team.some(p=>p.id===f.person))savePlannerFilter({...f,person:'all'});
+    if(wochen){terminplan=await WW.termine(sb,project.id,tasks);if(!gilt())return}
   }
   const body=$('#workBody'),unbucketed=tasks.some(t=>!t.work_bucket_id),columns=[...(unbucketed?[{id:'__none',name:'Ohne Bucket',virtual:true}]:[]),...buckets];
   rememberBoard(body);
   // Buckets side by side by default (scroll sideways on the phone); the list is opt-in.
   const mobileList=localStorage.getItem(WORK_MOBILE_LAYOUT_KEY)==='list';
   // Eine Leiste (B2, 27.11.2026): Titel, Filter und Knöpfe in einer Zeile; wird es zu eng, bricht sie um.
-  body.innerHTML=`<div class="work-planner-toolbar"><div><strong>Board</strong><span>${preview?'Muster · nur Ansicht · ':''}${tasks.filter(t=>!t.completed_at).length} ${preview?'Vorlagen-Aufgaben':'offen'} · ${buckets.length} Buckets</span></div>${preview?'':plannerFilterBar(plannerFilter())}<span class="work-planner-actions"><button type="button" class="work-mobile-layout" data-work-layout-toggle aria-pressed="${mobileList}" aria-label="Listenansicht auf dem iPhone">Listenansicht</button>${preview?'<a href="#section=planners" class="work-muster-return">‹ Muster-Planner</a>'+(musterHilfe(musterPhase())):(tasks.some(t=>window.TBAPlannerTerminplanSync?.linkOf(t))?'<button type="button" data-work-terminplan-sync title="Termine der verknüpften Aufgaben aus dem Projekt-Terminplan übernehmen">Termine aus Terminplan</button>':'')+(OFFICE&&window.TBA_PLANNER_BIBLIOTHEK?'<button type="button" data-work-bibliothek title="Karten und Prüfpunkte des Büros für eine Leistungsphase anlegen, mit den Terminen des Terminplans">Aus der Bibliothek …</button>':'')+'<button type="button" data-work-team>Team · '+team.length+'</button><button data-work-add-bucket>＋ Bucket</button><button type="button" data-work-show-bucket-archive title="Archivierte Buckets und erledigte Aufgaben ansehen">Archiv</button>'}</span></div>
-    <div class="work-board ${mobileList?'mobile-stack':''}" data-work-board-project="${esc(String(preview?'muster':boardKey()||''))}">${columns.map(b=>{const all=tasks.filter(t=>b.virtual?!t.work_bucket_id:t.work_bucket_id===b.id),open=all.filter(t=>!t.completed_at),done=all.filter(t=>t.completed_at),info=!!(b.description||b.terminplan_ref);return `<section class="work-bucket" data-work-bucket-drop="${b.virtual?'':b.id}">
+  body.innerHTML=`<div class="work-planner-toolbar"><div>${wochenDa?WW.wahl(wochen):'<strong>Board</strong>'}<span>${preview?'Muster · nur Ansicht · ':''}${tasks.filter(t=>!t.completed_at).length} ${preview?'Vorlagen-Aufgaben':'offen'} · ${buckets.length} Buckets</span></div>${preview?'':plannerFilterBar(plannerFilter())}<span class="work-planner-actions">${wochen?'':`<button type="button" class="work-mobile-layout" data-work-layout-toggle aria-pressed="${mobileList}" aria-label="Listenansicht auf dem iPhone">Listenansicht</button>`}${preview?'<a href="#section=planners" class="work-muster-return">‹ Muster-Planner</a>'+(musterHilfe(musterPhase())):(!wochen&&tasks.some(t=>window.TBAPlannerTerminplanSync?.linkOf(t))?'<button type="button" data-work-terminplan-sync title="Termine der verknüpften Aufgaben aus dem Projekt-Terminplan übernehmen">Termine aus Terminplan</button>':'')+(OFFICE&&window.TBA_PLANNER_BIBLIOTHEK?'<button type="button" data-work-bibliothek title="Karten und Prüfpunkte des Büros für eine Leistungsphase anlegen, mit den Terminen des Terminplans">Aus der Bibliothek …</button>':'')+'<button type="button" data-work-team>Team · '+team.length+'</button>'+(wochen?'':'<button data-work-add-bucket>＋ Bucket</button><button type="button" data-work-show-bucket-archive title="Archivierte Buckets und erledigte Aufgaben ansehen">Archiv</button>')}</span></div>
+    ${wochen?WW.html(muster?{muster}:{projekt:project.id,tasks,buckets,plan:terminplan,heute:localIso(),personen:t=>{const p=workAssigneePeople(t),n=p.map(x=>x.name).join(', ');return n?`<div class="work-card-assignee" aria-label="Verantwortlich: ${esc(n)}" title="Verantwortlich: ${esc(n)}">${workAvatars(p)}</div>`:''}}):`<div class="work-board ${mobileList?'mobile-stack':''}" data-work-board-project="${esc(String(preview?'muster':boardKey()||''))}">${columns.map(b=>{const all=tasks.filter(t=>b.virtual?!t.work_bucket_id:t.work_bucket_id===b.id),open=all.filter(t=>!t.completed_at),done=all.filter(t=>t.completed_at),info=!!(b.description||b.terminplan_ref);return `<section class="work-bucket" data-work-bucket-drop="${b.virtual?'':b.id}">
       ${b.terminplan_ref?`<div class="work-bucket-pretitle">${musterPhase()==='LPH6'?'Schritt der Vergabe':'Abgabe / Planungspaket'}${preview?' · '+esc(b.id):''}</div>`:''}
       <header class="work-bucket-header">${b.virtual
         ?`<strong>${esc(b.name)}</strong>`
@@ -1679,8 +1683,8 @@ async function renderPlanner(preview=false){
       ${b.virtual||preview?'':`<button type="button" class="work-add-task" data-work-add-task="${b.id}">${workIcon('plus')}Aufgabe hinzufügen</button>`}
       <div class="work-bucket-scroll"><div class="work-task-list" data-work-task-list="open" data-work-list-bucket="${b.virtual?'':b.id}">${open.map(t=>taskCard(t,preview)).join('')}</div>
       ${done.length?`<details class="work-completed"><summary>Erledigte Aufgaben <span>${done.length}</span></summary><div class="work-task-list" data-work-task-list="done" data-work-list-bucket="${b.virtual?'':b.id}">${done.map(t=>taskCard(t,preview)).join('')}</div></details>`:''}</div>
-    </section>`}).join('')}</div>`;
-  restoreBoard(body);
+    </section>`}).join('')}</div>`}`;
+  restoreBoard(body);WW?.binden(body,{neu:()=>renderPlanner(preview)});
   if(preview){
     body.classList.add('work-muster-preview');
     body.querySelectorAll('[data-work-task]').forEach(card=>{
@@ -1704,7 +1708,7 @@ async function renderPlanner(preview=false){
   });
   if(preview)return; // The Muster shares the real Planner renderer, but NEVER its write handlers.
   bindPlannerFilter(body);
-  $('[data-work-terminplan-sync]')?.addEventListener('click',()=>void syncFromTerminplan());
+  $$('[data-work-terminplan-sync]').forEach(b=>b.addEventListener('click',()=>void syncFromTerminplan()));
   $('[data-work-bibliothek]')?.addEventListener('click',()=>void ausBibliothek());
   $('[data-work-team]')?.addEventListener('click',()=>void window.MINDS_WORK_TEAM.open(project,()=>renderPlanner()).catch(e=>setStatus('Team: '+(e?.message||e))));
   $('[data-work-add-bucket]')?.addEventListener('click',()=>void addBucket());

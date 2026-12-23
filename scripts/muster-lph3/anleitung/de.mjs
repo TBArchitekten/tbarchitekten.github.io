@@ -30,7 +30,8 @@ export default {
   <p class="kicker">Anleitung · Planner LPH 3</p>
   <h1>Jede Aufgabe. Jeder Prüfpunkt. Einfach erklärt.</h1>
   <p class="lead">Der Terminplan sagt, <em>wann</em> etwas fertig sein muss. Der Planner sagt, <em>was das Büro dafür tut</em> und woran man erkennt, dass es fertig ist. Diese Anleitung erklärt den Muster-Planner LPH 3 Karte für Karte und Prüfpunkt für Prüfpunkt – mit Beispielen, mit den Grenzen zu Fachplanern und Auftraggeber und mit dem Bezug zum Muster-Terminplan. Wie der Terminplan selbst funktioniert, erklärt die <a href="./terminplan-hilfe.html">Anleitung zum Terminplan</a>.</p>
-  <nav class="a-menu" aria-label="Kapitel" style="--a-spalten:3">
+  <nav class="a-menu" aria-label="Kapitel" style="--a-spalten:4">
+    {{WOCHEN_MENUE}}
     <a href="#aufbau"><span class="kicker">Teil I · Aufbau</span><strong>So arbeitet der Planner</strong><small>Abgaben, Karten, Prüfpunkte, Codes, Bausteine, Parameter und Meilensteine.</small></a>
     <a href="#karten"><span class="kicker">Teil II · Karten</span><strong>Alle {{KARTEN}} Karten erklärt</strong><small>Abgabe für Abgabe, jeder der {{PRUEFPUNKTE}} Prüfpunkte mit Erklärung.</small></a>
     <a href="#nachschlagen"><span class="kicker">Teil III · Nachschlagen</span><strong>Begriffe und Quellen</strong><small>Kurzes Glossar, Änderungen dieser Fassung, Fundstellen.</small></a>

@@ -1,0 +1,34 @@
+/* Work → Planner → «Wochen» (planner-wochen.js, 23.12.2026): jede Woche eine Zeile, aufgeklappt zwei kurze Listen */
+.ww{overflow:auto;flex:1;min-height:0;padding:4px 2px 60px;max-width:1080px}
+.ww-woche{border-top:1px solid var(--m-border)}.ww-woche:last-of-type{border-bottom:1px solid var(--m-border)}
+.ww-woche summary{display:grid;grid-template-columns:170px minmax(0,1fr) auto;gap:4px 20px;align-items:baseline;padding:13px 4px;cursor:pointer;list-style:none}
+.ww-woche summary::-webkit-details-marker{display:none}
+.ww-woche summary>strong{position:relative;padding-left:18px;font-size:16px;font-weight:650;letter-spacing:-.01em;color:var(--m-ink)}
+.ww-woche summary>strong::before{content:'›';position:absolute;left:2px;top:-1px;color:var(--m-ink-faint);transition:transform .15s;transform-origin:50% 56%}
+.ww-woche[open] summary>strong::before{transform:rotate(90deg)}
+.ww-woche summary>strong small{display:block;margin-top:1px;font-size:12.5px;font-weight:400;letter-spacing:0;color:var(--m-ink-soft)}
+.ww-woche summary>span{font-size:14px;line-height:1.45;color:var(--m-ink-soft);min-width:0}.ww-woche summary>span b{display:block;font-weight:600;color:var(--m-ink)}.ww-woche summary>span i{font-style:normal;font-size:13px}
+.ww-woche summary>em{font-style:normal;font-size:13px;color:var(--m-ink-soft);white-space:nowrap;font-variant-numeric:tabular-nums}
+.ww-diese{background:linear-gradient(var(--m-blue-wash),var(--m-blue-wash)) no-repeat 0 0/3px 100%}
+.ww-diese summary>strong{color:var(--m-blue)}
+.ww-offen summary>strong{color:var(--m-attention)}
+.ww-woche.ist-leer:not([open]) summary{opacity:.6}
+.ww-spalten{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 30px;padding:0 4px 12px 18px}
+.ww-spalte h4{margin:2px 0 4px 6px;font-size:12.5px;font-weight:650;color:var(--m-ink-soft)}.ww-spalte h4:empty{display:none}
+.ww-spalte[data-ww-spalte=liste]{grid-column:1/-1}
+.ww-karte{display:flex;align-items:flex-start;gap:10px;padding:8px 8px 8px 6px;border-radius:10px;cursor:pointer;min-height:44px;box-sizing:border-box}
+.ww-karte:hover{background:var(--m-surface)}.ww-karte:focus-visible{outline:2px solid var(--m-link);outline-offset:-1px}
+.ww-karte>div{flex:1;min-width:0}.ww-karte>.work-card-assignee{flex:none;margin:0}.ww-karte .work-assignee-name{display:none}.ww-karte strong{display:block;font-size:14.5px;font-weight:600;line-height:1.38;color:var(--m-ink)}
+.ww-karte small{display:block;margin-top:1px;font-size:12.5px;line-height:1.4;color:var(--m-ink-soft)}
+.ww-karte.is-done strong{color:var(--m-ink-soft);text-decoration:line-through;text-decoration-thickness:1px}
+.ww-karte .work-task-toggle{margin-top:1px;flex:none}
+.ww-weiter{margin:0 4px 14px 24px;font-size:13px;line-height:1.75;color:var(--m-ink-soft)}.ww-weiter b{font-weight:650}
+.ww-weiter button{font:inherit;border:0;background:none;padding:0;color:var(--m-link);cursor:pointer;text-align:left}.ww-weiter button:hover{text-decoration:underline;text-underline-offset:3px}
+.ww-weiter button:not([hidden])~button::before{content:'· ';color:var(--m-ink-soft)}
+.ww-hinweis{margin:4px 4px 12px;font-size:13.5px;line-height:1.5;color:var(--m-ink-soft)}.ww-hinweis button{font:inherit;font-weight:600;border:0;background:none;padding:0;color:var(--m-link);cursor:pointer}
+.ww-fuss{margin:14px 4px 0;font-size:13px;color:var(--m-ink-soft)}
+.ww [hidden]{display:none!important}
+@media(max-width:760px){
+  .ww-woche summary{grid-template-columns:minmax(0,1fr) auto;padding:13px 2px}.ww-woche summary>span{grid-column:1/-1;grid-row:2;padding-left:18px}.ww-woche summary>span:empty{display:none}
+  .ww-spalten{grid-template-columns:1fr;padding-left:12px}.ww-karte strong{font-size:15.5px}.ww-weiter{margin-left:18px;font-size:14px}
+}

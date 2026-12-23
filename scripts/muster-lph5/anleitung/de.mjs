@@ -31,7 +31,8 @@ export default {
   <p class="kicker">Anleitung · Planner LPH 5</p>
   <h1>Vom genehmigten Entwurf zum Plan, nach dem gebaut wird.</h1>
   <p class="lead">Die Ausführungsplanung (LPH 5) macht aus dem Entwurf die ausführungsreife Lösung: Werkpläne, Details und Texte, nach denen ausgeschrieben und gebaut wird – abgestimmt mit allen Fachplanern. Der Terminplan sagt, <em>wann</em> etwas fertig sein muss. Der Planner sagt, <em>was das Büro dafür tut</em> und woran man erkennt, dass es fertig ist. Diese Anleitung erklärt zuerst die Leistungsphase und den Planner, dann jede Karte und jeden Prüfpunkt – mit Beispielen, mit den Grenzen zu Fachplanern, Auftraggeber und Firmen und mit dem Bezug zum Muster-Terminplan. Wie der Terminplan selbst funktioniert, erklärt die <a href="./terminplan-hilfe.html#planung-lph5">Anleitung zum Terminplan</a>.</p>
-  <nav class="a-menu" aria-label="Kapitel" style="--a-spalten:3">
+  <nav class="a-menu" aria-label="Kapitel" style="--a-spalten:4">
+    {{WOCHEN_MENUE}}
     <a href="#aufbau"><span class="kicker">Teil I · Aufbau</span><strong>Die LPH 5 und der Planner</strong><small>Grundleistungen, Abgaben, Planläufe, Karten, Codes, Bausteine, Parameter und Meilensteine.</small></a>
     <a href="#karten"><span class="kicker">Teil II · Karten</span><strong>Alle {{KARTEN}} Karten erklärt</strong><small>Abgabe für Abgabe, jeder der {{PRUEFPUNKTE}} Prüfpunkte mit Erklärung.</small></a>
     <a href="#nachschlagen"><span class="kicker">Teil III · Nachschlagen</span><strong>Begriffe und Quellen</strong><small>Kurzes Glossar, Stand dieser Fassung, Fundstellen.</small></a>
