@@ -777,6 +777,17 @@ test('Link auf eine Zeile: die Liste öffnet mit den Details dieser Zeile',async
   await ctx.close();
 });
 
+// Die Datenbank schickt höchstens tausend Zeilen und sagt nicht, dass etwas fehlt; alle Listen eines Projekts kommen in einer Abfrage (23.12.2026).
+test('Über tausend Zeilen: keine fehlt in der Liste',async()=>{
+  const {page,fehler}=await oeffne(),P='22222222-2222-4222-8222-222222222222';
+  const zahl=await page.evaluate(()=>{const f=window.__fake,d=f.db.office_projektdokumente.find(x=>x.art==='klaerungsliste'),l=f.db.office_projektdokument_zeilen,da=l.filter(z=>z.dokument_id===d.id).length;
+    for(let i=0;i<1205;i++)l.push({id:crypto.randomUUID(),dokument_id:d.id,nr:1000+i,daten:{thema:'Reihe '+i,frage:'Frage '+i,status:'offen'},server_revision:1,created_at:'2026-11-25T08:00:00Z',updated_at:'2026-11-25T08:00:00Z',quelle:null});f.sichern();return da+1205});
+  await page.goto(adresse('projektdokumente.html?projekt='+P+'&liste=klaerungsliste'));await page.locator('tr.pd-zeile').first().waitFor();
+  assert.equal(await page.locator('tr.pd-zeile').count(),zahl);
+  await page.evaluate(()=>{const f=window.__fake;f.db.office_projektdokument_zeilen=f.db.office_projektdokument_zeilen.filter(z=>!/^Reihe \d+$/.test(z.daten?.thema||''));f.sichern()});
+  assert.deepEqual(fehler,[]);
+});
+
 // Filter «Thema» (07.12.2026, Gari: «un filtro por Thema en la lista»): die Themen der Entscheidungsliste mit ihrer Zahl;
 // gewählt bleiben nur die Zeilen dieses Themas, «alle» zeigt wieder alles.
 test('Entscheidungsliste: Filter nach Thema',async()=>{

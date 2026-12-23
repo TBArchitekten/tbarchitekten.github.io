@@ -24,7 +24,7 @@ Privat bleiben: eigene Aufgaben, der eigene Kalender, die Threads und das Gespr�
   - Beschlüsse im Projektwissen prüfen;
   - neue Fassungen von Prüfpunkten aus dem Musterabgleich übernehmen;
   - mit den Admins den Katalog der Gewerke pflegen.
-- **Admin**: Mitglieder, Leitfaden «Was darf ins TBA Office?», Kosten der KI und Systemstatus.
+- **Admin**: Mitglieder, Leitfaden «Was darf ins TBA Office?», Kosten der KI und Systemstatus. Dateien und Projektwissen sehen auch Admins nur in Projekten, zu deren Team sie gehören; wo es darauf ankommt, fragt das Office und nimmt sie mit einem Klick auf.
 - **Controlling**: Sätze, Gehälter und Stunden je Person nur mit eigenem Zugang. Das Team sieht den Gewinn nur als Stufe.
 
 ## Work: die Reiter eines Projekts
@@ -217,11 +217,13 @@ Neue Produkte und Firmen kann auch ein Assistent außerhalb des Office vorschlag
 ## Desktop und Lesefassung
 
 Der **Desktop** hält Ordner und Dateien des Projekts. Hinein kommen Dateien:
-- beim Hochladen im Office und auf dem iPhone;
+- beim Hochladen im Office und auf dem iPhone; am Rechner lassen sich ganze Ordner hineinziehen, mit ihren Unterordnern. Was schon da ist, kommt nicht noch einmal;
 - aus den Nachrichten (Ordner «Aus dem Chat»);
 - vom Assistenten, wenn man bestätigt;
 - aus Outlook auf dem iPhone über die Window-App (nur Edgar);
 - aus Pages (Ordner «Pages» mit Unterordnern).
+
+Löschen kann eine Datei, wer sie hochgeladen hat. Was Pages zeigt und was im Austausch ausgegeben oder eingegangen ist, bleibt.
 
 Alle 5 Minuten liest das Office neue Dateien und legt eine **Lesefassung** an:
 - den Text jedes Dokuments;

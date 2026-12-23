@@ -3005,6 +3005,8 @@ async function applyDesktopFileProposal(p){
   }else if(p.source==='text'&&String(p.text||'').trim()){
     blob=new Blob([String(p.text)],{type:'text/markdown;charset=utf-8'});
   }else throw new Error('Der Vorschlag ist unvollständig.');
+  // Dateien des Projekts legt nur sein Team ab; wer nicht dabei ist, wird hier gefragt (shared/projekt-team.js, 23.12.2026).
+  if(!await (window.TBA_PROJEKTTEAM?.sicher({sb,projekt:{id:p.project_id,name:p.project||'diesem Projekt'},ich:session.user.id})??true))throw new Error('Nicht abgelegt: Dateien ablegen kann nur das Projektteam.');
   const mime=p.source==='text'?'text/markdown':String(p.mime_type||blob.type||'application/octet-stream');
   const path=session.user.id+'/'+p.project_id+'/'+(p.folder_id||'root')+'/'+Date.now()+'-'+Math.random().toString(36).slice(2,8)+'-'+storageName(name);
   const up=await sb.storage.from('minds-work').upload(path,blob,{contentType:mime,upsert:false});

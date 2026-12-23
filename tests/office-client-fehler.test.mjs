@@ -14,7 +14,7 @@ function seite(){
   const ctx={
     location:{origin:'https://office.example',pathname:'/app/'},
     navigator:{userAgent:'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Safari/605.1.15'},
-    document:{scripts:[{getAttribute:()=>'../shared/supabase-client.js?v=office4'},{getAttribute:()=>'./app.js?v=office60'}]},
+    document:{scripts:[{getAttribute:()=>'../shared/supabase-client.js?v=office5'},{getAttribute:()=>'./app.js?v=office60'}]},
     MINDS_SUPABASE:{rpc:async(name,args)=>{calls.push({name,args});return {error:null}}},
     console
   };

@@ -182,7 +182,9 @@ $('#mehrKnopf').addEventListener('click',e=>{e.stopPropagation();const auf=$('#l
 document.addEventListener('click',e=>{if(!e.target.closest('#projekt,#leisteUnten,#mehrKnopf'))menueZu()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')menueZu()});
 async function laden(){
-  try{P=await tuer('seite',{projekt:projektId})}catch(e){$('#laden').classList.remove('hidden');$('#laden').textContent='Die Projektseite konnte nicht geladen werden.';return}
+  // Wer inzwischen ein anderes Projekt gewählt hat, bekommt dessen Seite, nicht die spätere Antwort des vorigen (23.12.2026).
+  const fuer=projektId;let neu=null;try{neu=await tuer('seite',{projekt:fuer})}catch(e){if(projektId!==fuer)return;$('#laden').classList.remove('hidden');$('#laden').textContent='Die Projektseite konnte nicht geladen werden.';return}
+  if(projektId!==fuer)return;P=neu;
   try{localStorage.setItem('tba-pages-projekt',projektId)}catch{}
   ROH=P;if(!P.bearbeiten)bearb=false;anwenden();
   $('#laden').classList.add('hidden');$('#app').classList.remove('hidden');
@@ -926,7 +928,10 @@ const pdfJs=()=>pdfjsP||(pdfjsP=import('https://cdn.jsdelivr.net/npm/pdfjs-dist@
 const sicherName=n=>String(n||'datei').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9._-]+/g,'-').replace(/^[-.]+|[-.]+$/g,'').slice(0,120)||'datei';
 const zufall=()=>`${Date.now()}-${Math.random().toString(36).slice(2,8)}`;
 const uid=()=>konto.session.user.id;
+// Dateien des Projekts legt nur sein Team ab; wer die Seite führt und nicht dabei ist, nimmt sich hier auf (shared/projekt-team.js).
+async function imTeam(){if(!await window.TBA_PROJEKTTEAM.sicher({sb:office,projekt:{id:projektId,name:projekte.find(p=>p.id===projektId)?.titel||'diesem Projekt'},ich:uid()}))throw Error('Dateien ablegen kann nur das Projektteam.')}
 async function ordner(name){
+  await imTeam();
   const q=office.from('minds_work_folders').select('id').eq('project_id',projektId);
   let {data:w}=await q.is('parent_id',null).eq('name','Pages').limit(1).maybeSingle();
   if(!w){const r=await office.from('minds_work_folders').insert({user_id:uid(),project_id:projektId,parent_id:null,name:'Pages',sort_order:0}).select('id').single();if(r.error)throw r.error;w=r.data}
@@ -945,7 +950,7 @@ async function ablegen(file,ordnerName,blob=file,name=file.name){
   return r.data.id;
 }
 async function vorschauAblegen([g,k],name){
-  if(!g)return null;
+  if(!g)return null;await imTeam();
   const pfad=`${uid()}/${projektId}/vorschau/${zufall()}-${sicherName(name.replace(/\.[^.]+$/,''))}_v.jpg`;
   for(const [p,b] of [[pfad,g],[pfad.slice(0,-4)+'_k.jpg',k]]){if(!b)continue;const up=await office.storage.from('minds-work').upload(p,b,{contentType:'image/jpeg',upsert:false});if(up.error)throw up.error}
   return pfad;
@@ -1033,7 +1038,7 @@ const AKTION={
     dlg('Pläne hochladen',`<p class="meta">In «${esc(st.titel)}». Je PDF ein Plan, benannt wie im Plankopf (zum Beispiel 2701-2-GR-EG-01_VA01.pdf). Bitte ansehen, was daraus wird, dann hochladen.</p>${dateiFeld('application/pdf,.pdf')}<div id="planTab"></div><p class="fortschritt"></p>`,
     [['Abbrechen'],['Hochladen',true,async d=>{if(!reihen.length){schritt(d,'Bitte PDFs wählen.');return false}
       if(reihen.some(r=>!r.titel.trim())){schritt(d,'Bitte jedem Plan einen Titel geben.');return false}
-      let sort=Math.max(0,...P.plaene.map(p=>p.sortierung||0));let n=0;const neu=new Map();
+      await imTeam();let sort=Math.max(0,...P.plaene.map(p=>p.sortierung||0));let n=0;const neu=new Map();
       for(const r of reihen){schritt(d,`${++n}/${reihen.length}: ${r.datei.name} …`);
         const k=PN.titelSchluessel(r.titel);
         // Ein geänderter Titel meint einen anderen Plan; zwei Dateien mit gleichem Titel sind Fassungen eines Plans.

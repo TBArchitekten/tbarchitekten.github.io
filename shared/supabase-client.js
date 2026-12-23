@@ -1,7 +1,8 @@
 /* TBA Office · Supabase client for the Window-based app.
    Same contract as Window's shared/supabase-client.js (window.MINDS_SUPABASE), but it connects to the
    TBA Office project from ../office-config.js and shares the office sign-in session (same storage key),
-   so signing in on the office start page is enough. Only the publishable key lives in the browser. */
+   so signing in on the office start page is enough. Only the publishable key lives in the browser.
+   Requests go through shared/netz.js: after a dropped connection it sends again what cannot be written twice. */
 (() => {
   const office = window.TBA_OFFICE_CONFIG;
   const config = office ? { url: office.url, publishableKey: office.key } : null;
@@ -11,6 +12,9 @@
     window.MINDS_SUPABASE = null;
     return;
   }
+  const netz = window.TBA_NETZ;
+  const global = netz?.fetch ? { fetch: netz.fetch } : {};
+  const fertig = client => netz ? netz.kennungen(client) : client;
   // Terminplan und Kostenberechnung laufen in Work als Reiter, in einem Rahmen derselben Herkunft. Die iPhone-App
   // nimmt Nachrichten nur vom Hauptrahmen an; dort leiht die Seite deshalb die Brücke der App (WINDOW_NATIVE des
   // übergeordneten Fensters). Die App bleibt die einzige Besitzerin der Sitzung.
@@ -23,14 +27,15 @@
   } catch {}
   if (!bridge) bridge = window.webkit?.messageHandlers?.windowNative;
   if (!bridge) {
-    window.MINDS_SUPABASE = window.supabase.createClient(config.url, config.publishableKey, {
+    window.MINDS_SUPABASE = fertig(window.supabase.createClient(config.url, config.publishableKey, {
+      global,
       auth: {
         storageKey: office.storageKey,
         persistSession: true,
         autoRefreshToken: true,
         detectSessionInUrl: false
       }
-    });
+    }));
     return;
   }
 
@@ -69,9 +74,10 @@
     return { data: { user: null, session: null }, error: { message: 'In der Window-App meldest du dich in der App an.' } };
   };
 
-  const client = window.supabase.createClient(config.url, config.publishableKey, {
+  const client = fertig(window.supabase.createClient(config.url, config.publishableKey, {
+    global,
     accessToken: async () => (await current())?.access_token ?? null
-  });
+  }));
   client.auth = Object.freeze({
     getSession: async () => ({ data: { session: asSession(await current()) }, error: null }),
     getUser: async () => ({ data: { user: asSession(await current())?.user || null }, error: null }),

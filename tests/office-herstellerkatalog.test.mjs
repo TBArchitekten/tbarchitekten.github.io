@@ -79,7 +79,7 @@ test('Seite: eigene Seite im Werkzeugkasten, gleicher Client und dieselbe Gestal
   assert.match(seite,/<html lang="de">/);
   assert.match(seite,/<title>TBA Office · Herstellerkatalog<\/title>/);
   assert.match(seite,/<link rel="stylesheet" href="\.\/shared\/minds-design-tokens\.css\?v=5">\n<link rel="stylesheet" href="\.\/produktbibliothek\.css\?v=office8">\n<link rel="stylesheet" href="\.\/herstellerkatalog\.css\?v=office3">/);
-  assert.match(seite,/<script src="\.\/shared\/supabase-client\.js\?v=office4"><\/script>/);
+  assert.match(seite,/<script src="\.\/shared\/supabase-client\.js\?v=office5"><\/script>/);
   assert.match(seite,/<script src="\.\/herstellerkatalog\.js\?v=office5"><\/script>/);
   assert.match(seite,/<meta name="robots" content="noindex">/);
   assert.match(shell,/id="officeToolsHersteller" aria-label="Herstellerkatalog öffnen"/);

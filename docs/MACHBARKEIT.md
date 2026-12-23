@@ -13,6 +13,8 @@ Was passt auf dieses Grundstück, was kostet es, wann ist es fertig? Adresse ein
 
 Welches Flurstück gemeint ist, fragt das Office nur, wenn es die Hausnummer nicht sicher findet. Dann im Modell anklicken.
 
+Es arbeitet ein bis drei Minuten. In einen anderen Reiter oder ein anderes Projekt können Sie derweil gehen; vor dem Schließen fragt der Browser. Was dann noch offen ist, steht unter «Grundlagen» als «noch nicht gelesen»; «Lesen» macht weiter.
+
 ## Den Bebauungsplan finden
 
 Liegt keiner dabei, sucht das Office:

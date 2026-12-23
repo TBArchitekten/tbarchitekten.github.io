@@ -493,7 +493,7 @@ test('Pages im Büro: Kostenstand aus der Kostenberechnung (jetzt festhalten ode
   await page.click('[data-aktion="stand-ausgabe"]');
   await page.waitForFunction(()=>window.__schreiben.some(w=>w.tabelle==='office_projektdokument_zeilen'));
   const ws=await page.evaluate(()=>window.__schreiben);
-  assert.deepEqual(ws.find(x=>x.tabelle==='office_projektdokumente').werte,{project_id:PID,art:'ausgaben',owner_id:'u-office',meta:{}});
+  const {id:kennung,...liste}=ws.find(x=>x.tabelle==='office_projektdokumente').werte;assert.match(kennung,/^[0-9a-f-]{36}$/,'die Kennung vergibt die Seite (shared/netz.js)');assert.deepEqual(liste,{project_id:PID,art:'ausgaben',owner_id:'u-office',meta:{}});
   assert.deepEqual(ws.find(x=>x.tabelle==='office_projektdokument_zeilen').werte.daten,{datum:'2026-10-27',anlass:'Pages: Vorentwurf · Abgabe',meilenstein:'',
     empfaenger:'Bauherrschaft und Fachplanung (Pages)',formate:'PDF',inhalt:'Grundriss EG · Ansicht Süd · Grundriss OG',versandweg:'Pages',nachweis:'Pages · Vorentwurf · Abgabe'});
   await page.waitForSelector('#meldung.an');
@@ -544,6 +544,29 @@ test('Pages im Büro: Pläne hochladen zeigt vorher Nummer, Titel und Index; Tit
   assert.deepEqual(geschrieben.filter(x=>x.tabelle==='office_pages_plaene'&&x.aktion==='update').map(x=>x.werte),[{planliste_zeile_id:'z1',nummer:'2701-2-GR-EG-01'}],'der vorhandene Plan kennt jetzt seine Zeile');
   assert.deepEqual(fehler,[]);
   await page.close();
+});
+
+// Die spätere Antwort des vorigen Projekts darf die Seite des neuen nicht ersetzen (Durchsicht vom 22.12.2026).
+test('Pages mit zwei Projekten: Wer schnell wechselt, sieht das Projekt, das gewählt ist',async()=>{
+  const ZWEI='aaaaaaaa-0000-4000-8000-0000000000b2',{page,fehler}=await seite({pages:{access_token:'pages-token-zwei',user:{id:'u1',email:'ana@example.org',user_metadata:{}}}});let langsam='';
+  await page.route(/functions\/v1\/pages-tuer/,async r=>{const body=JSON.parse(r.request().postData()||'{}');if(body.aktion!=='seite')return r.fallback();const a=antwort('pages-token-zwei',body);a.seite={...a.seite,titel:body.projekt===ZWEI?'Haus am Hang':'Haus am See'};
+    if(body.projekt===langsam)await new Promise(t=>setTimeout(t,1200));await r.fulfill({status:200,contentType:'application/json',body:JSON.stringify(a)})});
+  await page.goto(adresse('pages/'));await page.waitForSelector('#app:not(.hidden)');const waehle=async id=>{await page.click('#projektKnopf');await page.click('#projektMenue [data-projekt="'+id+'"]')},titel=()=>page.$eval('#v-start h1',e=>e.textContent.trim());
+  await waehle(ZWEI);await page.waitForFunction(()=>/Haus am Hang/.test(document.querySelector('#v-start h1').textContent));
+  langsam=PID;await waehle(PID);await page.waitForTimeout(150);await waehle(ZWEI);await page.waitForTimeout(1900);
+  assert.equal(await titel(),'Haus am Hang');assert.equal(await page.evaluate(()=>localStorage.getItem('tba-pages-projekt')),ZWEI);assert.deepEqual(fehler,[]);await page.close();
+});
+
+// Dateien des Projekts legt nur sein Team ab, auch bei der Büroleitung (Durchsicht vom 22.12.2026): einmal fragen, dann weiter.
+test('Pages im Büro: Hochladen, wenn man nicht im Projektteam ist: eine Frage, dann geht es weiter',async()=>{
+  const {page,fehler}=await seite({office:{access_token:'office-token',user:{id:'u-office',email:'pl@bernhardarchitekten.com',user_metadata:{}}},daten:{office_project_members:[]}});
+  await page.goto(adresse('pages/#dokumente'));await page.waitForSelector('#app:not(.hidden)');await page.evaluate(()=>{window.__schreiben.length=0;sessionStorage.removeItem('__schreiben')});
+  await page.click('#bearbBtn');await page.click('[data-aktion="hoch|dokument"]');await page.setInputFiles('#fDateien',{name:'Bericht.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4 test')});
+  const frage=page.locator('dialog[data-projektteam]');await page.click('#dlgKnoepfe .b');await frage.waitFor();assert.match(await frage.innerText(),/kann nur das Team von «/);
+  await frage.locator('[data-nein]').click();await page.waitForFunction(()=>/nur das Projektteam/.test(document.querySelector('#dlg .fortschritt').textContent));assert.deepEqual(await page.evaluate(()=>window.__schreiben),[],'nichts geschrieben');
+  await page.click('#dlgKnoepfe .b');await frage.waitFor();await frage.locator('[data-ja]').click();await page.waitForFunction(()=>!document.getElementById('dlg').open);
+  const w=await page.evaluate(()=>window.__schreiben.map(x=>x.tabelle));assert.equal(w[0],'office_project_members');assert.equal(w.filter(x=>x==='office_project_members').length,1,'danach nicht noch einmal');assert.equal(w.at(-1),'office_pages_medien');
+  assert.deepEqual(fehler.filter(x=>!/Projektteam/.test(x)),[]);await page.close();
 });
 
 test('Pages im Büro: Vorschläge aus dem Office für den Verlauf (Entscheidungen, Planstände), nur Angehaktes, nicht veröffentlicht',async()=>{

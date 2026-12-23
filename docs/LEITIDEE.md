@@ -6,7 +6,7 @@ Seit 22.12.2026. Work → Projekt → **Leitidee**, gleich nach dem Panorama. De
 
 - Oben steht **ein Satz**: Was muss dieses Haus können? Er kommt vom Projektbeginn oder wird hier geschrieben.
 - Darunter **drei bis fünf Sätze, an denen man sie erkennt**. Jeder lässt sich durch Hinsehen prüfen: «Von der Haustür sieht man durch das Haus bis zum Wasser», zu sehen im Grundriss EG. Ein Satz wie «hochwertig und zeitlos» hilft nicht, denn niemand kann ihn im Plan zeigen.
-- Alles speichert sich von selbst. Frühere Fassungen bleiben erhalten.
+- Alles speichert sich von selbst. Frühere Fassungen bleiben erhalten. Schreiben zwei zugleich, führt das Office beides zusammen und sagt es.
 
 ## Notizbuch
 

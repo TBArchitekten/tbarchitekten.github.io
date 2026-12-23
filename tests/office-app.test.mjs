@@ -9,7 +9,7 @@ const loaded=[...appIndex.matchAll(/<script src="\.\/([a-z0-9-]+\.js)\?v=[^"]+">
 const src=f=>read('app/'+f);
 
 test('The app connects only to TBA Office, with the office sign-in',()=>{
-  assert.match(appIndex,/<script src="\.\.\/office-config\.js\?v=1"><\/script>\s*<script>window\.APP_PROFILE="office";window\.APP_CHAT_RUNTIME="window";try\{localStorage\.removeItem\("tba_office_chat_backend"\)\}catch\(e\)\{\}<\/script>\s*<script src="\.\/assistant-i18n\.js\?v=office2"><\/script>\s*<script src="\.\.\/shared\/supabase-client\.js\?v=office4"><\/script>/);
+  assert.match(appIndex,/<script src="\.\.\/office-config\.js\?v=1"><\/script>\s*<script>window\.APP_PROFILE="office";window\.APP_CHAT_RUNTIME="window";try\{localStorage\.removeItem\("tba_office_chat_backend"\)\}catch\(e\)\{\}<\/script>\s*<script src="\.\/assistant-i18n\.js\?v=office2"><\/script>\s*<script src="\.\.\/shared\/netz\.js\?v=1"><\/script>\s*<script src="\.\.\/shared\/supabase-client\.js\?v=office5"><\/script>/);
   const client=read('shared/supabase-client.js');
   assert.match(client,/const office = window\.TBA_OFFICE_CONFIG;/);
   assert.match(client,/storageKey: office\.storageKey,/,'one session with the start page');
@@ -77,7 +77,7 @@ test('Office runs the shared Window chat under Office profile; the former assist
   assert.match(src('office.css'),/\.office-app \[hidden\]\{display:none !important\}/);
   assert.match(src('app.js'),/^const OFFICE=true;$/m);
   assert.match(src('work.js'),/window\.MINDS_WORK=/);
-  assert.match(appIndex,/src="\.\/work\.js\?v=office104"/);
+  assert.match(appIndex,/src="\.\/work\.js\?v=office105"/);
 });
 test('Sync: members only, everyone sees the projects, own calendar, no realtime',()=>{
   const sync=src('sync.js');

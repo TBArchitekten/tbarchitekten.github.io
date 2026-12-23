@@ -119,7 +119,7 @@ function bindStatic(){
   });
   body?.addEventListener('dragover',e=>{if(view!=='desktop')return;e.preventDefault();body.classList.add('is-dragging')});
   body?.addEventListener('dragleave',()=>body.classList.remove('is-dragging'));
-  body?.addEventListener('drop',e=>{if(view!=='desktop')return;e.preventDefault();body.classList.remove('is-dragging');const fs=[...(e.dataTransfer?.files||[])];if(fs.length)void uploadFiles(fs)});
+  body?.addEventListener('drop',e=>{if(view!=='desktop')return;e.preventDefault();body.classList.remove('is-dragging');const ziel=hier();void window.TBA_OFFICE_DESKTOP.ausDrop(e.dataTransfer).then(l=>{if(l.length)return uploadFiles(l,ziel)})});
 }
 function paintChrome(){
   $('#workProjectTitle').textContent=isMusterPlanner()?MUSTER_PLANNER[musterPhase()].titel:projectKey===OFFICE_ROOT?'Büro':project?.name||projectKey;
@@ -804,7 +804,10 @@ async function knowledgeToAkte(id){
   setStatus(error?'Es konnte nicht in die Akte übernommen werden.':(type==='deadline'?'Frist':'Entscheidung')+' eingetragen: '+title.slice(0,80));
 }
 function documentScope(q){return project?q.eq('project_id',project.id):q.is('project_id',null)}
-async function loadFolders(){const {data,error}=await documentScope(sb.from('minds_work_folders').select('id,user_id,parent_id,name,sort_order,created_at')).order('sort_order').order('name');if(error)throw error;folders=data||[]}
+// Eine späte Antwort gehört vielleicht zu einem Projekt oder Reiter, die nicht mehr offen sind: Dann wird nichts gemerkt und nichts gemalt
+// (Durchsicht, 23.12.2026: Der Desktop eines Projekts zeigte bei langsamem Netz die Ordner des vorigen). Je Ansicht gilt nur der letzte Lauf.
+const laeufe={};function laufFuer(was){const nr=laeufe[was]=(laeufe[was]||0)+1,key=project?.client_key||'',v=view;return ()=>laeufe[was]===nr&&(project?.client_key||'')===key&&view===v}
+async function loadFolders(gilt=()=>true){const {data,error}=await documentScope(sb.from('minds_work_folders').select('id,user_id,parent_id,name,sort_order,created_at')).order('sort_order').order('name');if(!gilt())return;if(error)throw error;folders=data||[]}
 function folderTrail(){const out=[];let id=folderId,guard=0;while(id&&guard++<30){const f=folders.find(x=>x.id===id);if(!f)break;out.unshift(f);id=f.parent_id}return out}
 function workKnowledgeStatus(file){
   const k=String(file?.index_status||'stored');
@@ -865,8 +868,8 @@ function duplicateGroups(rows){
 async function loadDuplicateGroups(){
   const session=await getSession();if(!session)return [];
   const {data,error}=await documentScope(sb.from('minds_work_files').select('id,user_id,folder_id,name,size_bytes,metadata,storage_path,created_at')).eq('user_id',session.user.id).order('created_at',{ascending:true}).limit(3000);
-  // Dateien einer Ausgabe (Austausch) sind keine Duplikate: Was hinausging, bleibt.
-  if(error)throw error;return duplicateGroups((data||[]).filter(f=>!f.metadata?.ausgabe&&!f.metadata?.ausgegeben));
+  // Was an seinem Ort gebraucht wird, ist kein Duplikat: im Austausch (Ausgabe, Eingang, Gespräch), in Pages, in Leitidee und Machbarkeit.
+  if(error)throw error;return duplicateGroups((data||[]).filter(f=>!['ausgabe','ausgegeben','eingang','eingegangen','besprechung','pages','leitidee','machbarkeit'].some(k=>f.metadata?.[k])));
 }
 async function duplicatesPanel(){
   let groups=[];try{groups=await loadDuplicateGroups()}catch{setStatus('Duplikate konnten nicht gesucht werden.');return}
@@ -891,43 +894,50 @@ async function duplicatesPanel(){
     const gewaehlt=copies.filter(f=>ids.includes(f.id)),rows=gewaehlt.filter(f=>String(f.storage_path||'').split('/')[0]===uid);
     if(rows.length<gewaehlt.length)setStatus('Löschen kann eine Datei nur, wer sie hochgeladen hat: '+(gewaehlt.length-rows.length)+' Kopie(n) bleiben.');
     if(!rows.length){button.disabled=false;button.textContent='Nichts gelöscht';return}
-    const removal=await sb.storage.from('minds-work').remove(rows.map(f=>f.storage_path).filter(Boolean));
-    if(removal.error){button.disabled=false;button.textContent='Erneut versuchen';setStatus('Die Dateien konnten nicht gelöscht werden.');return}
-    const {error}=await sb.from('minds_work_files').delete().in('id',rows.map(f=>f.id));
-    if(error){button.disabled=false;button.textContent='Erneut versuchen';setStatus('Die Dateien wurden entfernt, aber das Register konnte nicht aktualisiert werden.');return}
-    window.ISABELLA_APP?.closeModal?.();setStatus(rows.length+' Duplikat'+(rows.length===1?'':'e')+' gelöscht.');
-    await renderDesktop();
+    // Zuerst der Eintrag, dann die Datei; was anderswo gebraucht wird, bleibt (office-desktop-ops.js).
+    const {weg,bleibt}=await window.TBA_OFFICE_DESKTOP.loesche(sb,rows);
+    window.ISABELLA_APP?.closeModal?.();await renderDesktop();
+    setStatus(weg.length+' Duplikat'+(weg.length===1?'':'e')+' gelöscht.'+(bleibt.length?' Es '+(bleibt.length===1?'bleibt':'bleiben')+': '+bleibt.map(x=>'«'+x.datei.name+'»').join(', ')+'. '+bleibt[0].grund:''));
   };
 }
 // Der Desktop eines Projekts ist der des ganzen Projektteams (Gari, 25.11.2026: alle im Projekt sollen ihn sehen): die
 // Datenbank zeigt jedem im Team alle Ordner und Dateien des Projekts, gleich wer sie abgelegt hat. Damit das sichtbar
 // ist, nennt die Leiste das Team und jede Datei, wer sie abgelegt hat. Löschen kann eine Datei nur, wer sie hochgeladen
 // hat (Storage); umbenennen und verschieben alle im Team.
-let desktopTeam={id:undefined,namen:[],person:new Map()};
+let desktopTeam={id:undefined,namen:[],person:new Map(),dabei:null};
 async function loadDesktopTeam(){
   const id=project?.id||null;
   if(desktopTeam.id===id)return desktopTeam;
-  desktopTeam={id,namen:[],person:new Map()};
+  let neu={id,namen:[],person:new Map(),dabei:null};
   try{
-    const [m,p]=await Promise.all([id?sb.from('office_project_members').select('user_id').eq('project_id',id).limit(500):Promise.resolve({data:[]}),
-      sb.from('office_members').select('user_id,display_name').limit(500)]);
-    const person=new Map((p.data||[]).map(x=>[x.user_id,x.display_name||'']));
-    desktopTeam={id,person,namen:(m.data||[]).map(x=>person.get(x.user_id)).filter(Boolean).sort((a,b)=>a.localeCompare(b,'de'))};
+    const [m,p,ses]=await Promise.all([id?sb.from('office_project_members').select('user_id').eq('project_id',id).limit(500):Promise.resolve({data:[]}),
+      sb.from('office_members').select('user_id,display_name,role').limit(500),getSession()]);
+    const ich=ses?.user?.id||'',person=new Map((p.data||[]).map(x=>[x.user_id,x.display_name||'']));
+    // Wer nicht im Team ist, bekommt von der Datenbank keine Dateien: Das heißt nicht, dass es keine gibt (23.12.2026).
+    neu={id,person,ich,dabei:!id||!ich||m.error?null:(m.data||[]).some(x=>x.user_id===ich),admin:(p.data||[]).find(x=>x.user_id===ich)?.role==='admin',namen:(m.data||[]).map(x=>person.get(x.user_id)).filter(Boolean).sort((a,b)=>a.localeCompare(b,'de'))};
+    if((project?.id||null)===id)desktopTeam=neu;
   }catch{}
-  return desktopTeam;
+  return neu;
 }
 async function renderDesktop(){
-  await loadFolders();
-  const team=await loadDesktopTeam();
+  const gilt=laufFuer('desktop');
+  await loadFolders(gilt);if(!gilt())return;
+  const team=await loadDesktopTeam();if(!gilt())return;
+  if(team.dabei===false){
+    $('#workBody').innerHTML='<div class="work-empty work-empty-wide" role="status"><p>Die Dateien von «'+esc(project?.name||'')+'» sieht nur das Projektteam'+(team.namen.length?' ('+esc(team.namen.join(', '))+')':'')+', und Sie sind nicht dabei.</p>'+
+      (team.admin?'<button type="button" class="secondary" data-work-insteam>Ins Team aufnehmen</button><p class="small">Dann sehen Sie auch die Fristen und Mitteilungen des Projekts.</p>':'<p>Die Projektleitung kann Sie unter Projekte ins Team aufnehmen.</p>')+'</div>';
+    const b=$('[data-work-insteam]');if(b)b.onclick=async()=>{b.disabled=true;try{await window.TBA_PROJEKTTEAM.aufnehmen({sb,projekt:{id:project.id},ich:team.ich});desktopTeam.id=undefined;await renderDesktop()}catch(e){b.disabled=false;setStatus(e.message||String(e))}};
+    return;
+  }
   if(folderId&&!folders.some(f=>f.id===folderId))folderId=null;
   let fq=documentScope(sb.from('minds_work_files').select('id,user_id,folder_id,name,mime_type,size_bytes,source_kind,index_status,metadata,storage_path,created_at')).order('created_at',{ascending:false});
   fq=folderId?fq.eq('folder_id',folderId):fq.is('folder_id',null);
-  const {data:fileRows,error:fe}=await fq;if(fe)throw fe;files=fileRows||[];
+  const {data:fileRows,error:fe}=await fq;if(!gilt())return;if(fe)throw fe;files=fileRows||[];
   const childFolders=folders.filter(x=>(x.parent_id||null)===(folderId||null)),trail=folderTrail(),body=$('#workBody');
   body.innerHTML=`<div class="work-desktop-toolbar"><div class="work-breadcrumb"><button data-work-project-root>${esc(project?.name||'Büro')}</button>${trail.map(f=>`<span>›</span><button data-work-crumb="${f.id}">${esc(f.name)}</button>`).join('')}</div><div class="work-toolbar-actions"><button data-work-dupes hidden>Duplikate</button><button data-work-new-folder>＋ Ordner</button><button data-work-upload>↑ Dateien</button></div></div>
     ${project?.id&&team.namen.length?`<p class="small work-desktop-team" data-work-team>Gemeinsamer Desktop des Projektteams: ${esc(team.namen.join(', '))}. Alle im Team sehen dieselben Ordner und Dateien.</p>`:''}
     ${window.TBA_OFFICE_LEITFADEN?.verfuegbar?.()?'<p class="work-desktop-leitfaden"><button type="button" data-work-leitfaden>Was darf ins TBA Office?</button></p>':''}
-    <div class="work-drop-hint">Dateien, PDFs, Word, Excel, Bilder oder E-Mails hierher ziehen</div>
+    <div class="work-drop-hint">Dateien, E-Mails oder ganze Ordner hierher ziehen</div>
     <div class="work-files">
       ${folderId?`<button class="work-file work-folder work-up" data-work-up><span class="work-file-icon">${workTileIcon('back')}</span><strong>Zurück</strong><small>Ordner</small></button>`:''}
       ${childFolders.map(f=>`<button class="work-file work-folder" data-work-folder="${f.id}"><span class="work-file-icon">${workTileIcon('folder')}</span><strong>${esc(f.name)}</strong><small>Ordner</small></button>`).join('')}
@@ -948,50 +958,67 @@ async function renderDesktop(){
     loadDuplicateGroups().then(groups=>{const n=groups.reduce((a,g)=>a+g.length-1,0);if(n&&document.body.contains(dupesButton)){dupesButton.hidden=false;dupesButton.textContent='Duplikate · '+n}}).catch(()=>{})}
 }
 async function newFolder(){const name=window.prompt('Name des Ordners');if(!name?.trim())return;setStatus('Lege Ordner an …');const {error}=await sb.from('minds_work_folders').insert({project_id:project?.id||null,parent_id:folderId,name:name.trim()});setStatus(error?'Der Ordner konnte nicht angelegt werden.':'');if(!error)await renderDesktop()}
-async function uploadFiles(list){
-  const session=await getSession();if(!session||(projectKey!==OFFICE_ROOT&&!project))return;
-  const attempted=[...(list||[])],failed=[],hinweise=[];let succeeded=0;
-  setStatus(`Lade ${attempted.length} Datei${attempted.length===1?'':'en'} hoch …`);
-  for(const original of attempted){
+// Solange etwas hochlädt, fragt der Browser vor dem Schließen.
+let laedtHoch=0;window.addEventListener('beforeunload',e=>{if(laedtHoch)e.preventDefault()});
+const GROESSTE=50*1024*1024,hier=()=>({id:project?.id||null,key:project?.client_key||'office',name:project?.name||'Büro',ordner:folderId});
+/* list: Dateien oder {file,pfad:[Ordner,…]} (ein hineingezogener Ordner bringt seine Unterordner mit). Ziel ist, wo sie abgelegt wurden, auch
+   wenn jemand derweil in einen anderen Ordner oder ein anderes Projekt geht (Durchsicht, 23.12.2026: Der Rest lag sonst im falschen). */
+async function uploadFiles(list,ziel=hier()){
+  if(projectKey!==OFFICE_ROOT&&!project&&!ziel.id)return;
+  if(desktopTeam.id===ziel.id&&desktopTeam.dabei===false){setStatus('Nicht hochgeladen: Dateien ablegen kann nur das Projektteam.');return}
+  laedtHoch++;try{await uploadDorthin([...(list||[])].map(x=>x&&'file' in x?x:{file:x,pfad:[]}),ziel)}finally{laedtHoch--}
+}
+async function uploadDorthin(was,ziel){
+  const session=await getSession();if(!session)return;const alle=was.filter(x=>x.file),unlesbar=was.filter(x=>!x.file).map(x=>x.name);
+  const dort=()=>(project?.id||null)===ziel.id,dateien=n=>n+' Datei'+(n===1?'':'en'),nenne=l=>l.slice(0,6).join(', ')+(l.length>6?' und '+(l.length-6)+' weitere':''),failed=[],zuGross=[],hinweise=new Set(),ordner=new Map(),da=new Map();let succeeded=0,schon=0,i=0;
+  setStatus('Lade '+dateien(alle.length)+' hoch …');
+  // Wer dasselbe noch einmal hineinzieht, ergänzt nur, was fehlt: gleicher Name, gleiche Größe, gleicher Stand im selben Ordner.
+  const kennung=(name,groesse,stand)=>name+'|'+groesse+'|'+(stand||''),liegtIn=o=>{if(!da.has(o))da.set(o,(async()=>{let q=sb.from('minds_work_files').select('name,size_bytes,metadata');q=ziel.id?q.eq('project_id',ziel.id):q.is('project_id',null);const {data}=await (o?q.eq('folder_id',o):q.is('folder_id',null));return new Set((data||[]).map(f=>kennung(f.name,f.size_bytes,f.metadata?.last_modified)))})());return da.get(o)};
+  const eine=async({file:original,pfad})=>{
     // HEIC → JPEG, IFC → Modellauszug, Hinweis bei DWG/PLN (datei-vorbereitung.js aus Window, 05.12.2026).
     const prep=await Promise.resolve(globalThis.MINDS_DATEI_VORBEREITUNG?.vorbereiten(original,{status:setStatus})).catch(()=>null)||{file:original,metadata:{}};
-    const file=prep.file||original;if(prep.hinweis)hinweise.push(prep.hinweis);
-    const path=`${session.user.id}/${project?.client_key||'office'}/${folderId||'root'}/${Date.now()}-${Math.random().toString(36).slice(2,8)}-${safeName(file.name)}`;
-    let stored=false;
+    const file=prep.file||original;if(file.size>GROESSTE){zuGross.push(file.name);return}
+    let path='',stored=false;
     try{
+      const o=pfad.length?await window.TBA_OFFICE_DESKTOP.ordnerFuer(sb,ziel.id,ziel.ordner,pfad,ordner):ziel.ordner;
+      if((await liegtIn(o)).has(kennung(file.name,file.size,file.lastModified))){schon++;return}
+      path=`${session.user.id}/${ziel.key}/${o||'root'}/${Date.now()}-${Math.random().toString(36).slice(2,8)}-${safeName(file.name)}`;
       const {error:ue}=await sb.storage.from('minds-work').upload(path,file,{contentType:file.type||'application/octet-stream',upsert:false});
       if(ue)throw ue;
       stored=true;
-      const {error:ie}=await sb.from('minds_work_files').insert({project_id:project?.id||null,folder_id:folderId,name:file.name,mime_type:file.type||'application/octet-stream',size_bytes:file.size,storage_path:path,source_kind:sourceKind(file),metadata:{last_modified:file.lastModified||null,...(prep.metadata||{})}});
+      const {error:ie}=await sb.from('minds_work_files').insert({project_id:ziel.id,folder_id:o,name:file.name,mime_type:file.type||'application/octet-stream',size_bytes:file.size,storage_path:path,source_kind:sourceKind(file),metadata:{last_modified:file.lastModified||null,...(prep.metadata||{})}});
       if(ie)throw ie;
-      succeeded++;
+      if(prep.hinweis)hinweise.add(prep.hinweis);succeeded++;
     }catch(e){
-      failed.push(file.name);
+      console.warn('Upload',file.name,e);failed.push(file.name);
       if(stored)try{await sb.storage.from('minds-work').remove([path])}catch{}
     }
-  }
-  try{await renderDesktop()}catch(e){setStatus('Der Upload ist fertig, aber der Desktop konnte nicht aktualisiert werden. Bitte neu laden.');return}
-  const extra=hinweise.length?' '+hinweise.join(' '):'';
-  if(failed.length)setStatus(`${succeeded} Datei${succeeded===1?'':'en'} gespeichert; ${failed.length} nicht gespeichert: ${failed.join(', ')}. Bitte diese erneut hochladen.`+extra);
-  else setStatus(`${succeeded} Datei${succeeded===1?'':'en'} auf dem Desktop gespeichert.`+extra);
+  };
+  // Drei auf einmal: ein ganzer Ordner dauert sonst sehr lange. Die Ordner entstehen vorher, einer nach dem anderen.
+  for(const w of new Map(alle.filter(x=>x.pfad.length).map(x=>[x.pfad.join('/'),x.pfad])).values())await window.TBA_OFFICE_DESKTOP.ordnerFuer(sb,ziel.id,ziel.ordner,w,ordner).catch(()=>{});
+  const reihe=async()=>{while(i<alle.length){const x=alle[i++];if(alle.length>1)setStatus('Lade '+i+' von '+alle.length+' hoch: '+x.file.name);await eine(x)}};
+  await Promise.all([reihe(),reihe(),reihe()]);
+  if(dort()&&view==='desktop')try{await renderDesktop()}catch(e){setStatus('Der Upload ist fertig, aber der Desktop konnte nicht aktualisiert werden. Bitte neu laden.');return}
+  setStatus([succeeded||!schon&&!zuGross.length&&!unlesbar.length||failed.length?dateien(succeeded)+' auf dem Desktop gespeichert'+(dort()?'':': '+ziel.name)+'.':'',schon?dateien(schon)+(schon===1?' war':' waren')+' schon da.':'',
+    failed.length?'Nicht gespeichert: '+nenne(failed)+'. Bitte noch einmal hochladen.':'',zuGross.length?'Größer als 50 MB, das geht noch nicht: '+nenne(zuGross)+'.':'',unlesbar.length?'Nicht zu lesen: '+nenne(unlesbar)+'.':'',...hinweise].filter(Boolean).join(' '));
 }
 async function openFile(id){const f=files.find(x=>x.id===id);if(!f)return;const {data,error}=await sb.storage.from('minds-work').createSignedUrl(f.storage_path,900);if(error||!data?.signedUrl){setStatus('Die Datei konnte nicht geöffnet werden.');return}window.open(data.signedUrl,'_blank','noopener')}
-async function loadPlanner(){
-  let {data:b,error:be}=await sb.from('minds_work_buckets').select('id,name,description,terminplan_ref,sort_order,archived').eq('project_id',project.id).eq('archived',false).order('sort_order').order('id');if(be)throw be;
+async function loadPlanner(gilt=()=>true){
+  const pid=project.id;
+  let {data:b,error:be}=await sb.from('minds_work_buckets').select('id,name,description,terminplan_ref,sort_order,archived').eq('project_id',pid).eq('archived',false).order('sort_order').order('id');if(be)throw be;
   if(!b?.length){
     // Defaults are only seeded for brand-new projects. Archiving the last Bucket must not recreate them.
-    const existing=await sb.from('minds_work_buckets').select('id').eq('project_id',project.id).limit(1);
+    const existing=await sb.from('minds_work_buckets').select('id').eq('project_id',pid).limit(1);
     if(existing.error)throw existing.error;
     if(!existing.data?.length){
-      const rows=DEFAULT_BUCKETS.map((name,i)=>({project_id:project.id,name,sort_order:i*10}));
+      const rows=DEFAULT_BUCKETS.map((name,i)=>({project_id:pid,name,sort_order:i*10}));
       const ins=await sb.from('minds_work_buckets').insert(rows).select('id,name,description,terminplan_ref,sort_order,archived');
       if(ins.error)throw ins.error;
       b=ins.data||[];
     }
   }
-  buckets=b||[];
-  const {data:t,error:te}=await sb.from('isabella_tasks').select('id,client_key,title,due_date,completed_at,notes,work_bucket_id,work_status,priority,start_date,assignee,labels,checklist,attachments,links,sort_order,work_sort_order,assignee_person_id,user_id,metadata').eq('project_id',project.id).is('archived_at',null).order('work_sort_order',{ascending:true,nullsFirst:false}).order('sort_order').order('id');if(te)throw te;tasks=t||[];
-  if(tasks.length){
+  const {data:t,error:te}=await sb.from('isabella_tasks').select('id,client_key,title,due_date,completed_at,notes,work_bucket_id,work_status,priority,start_date,assignee,labels,checklist,attachments,links,sort_order,work_sort_order,assignee_person_id,user_id,metadata').eq('project_id',pid).is('archived_at',null).order('work_sort_order',{ascending:true,nullsFirst:false}).order('sort_order').order('id');if(te)throw te;const karten=t||[];
+  if(karten.length){
   const teamIdsFor=(links,primary)=>{
     const ids=[...new Set([...links].filter(x=>x.person_id)
       .sort((a,b)=>String(a.created_at||'').localeCompare(String(b.created_at||''))||
@@ -1003,13 +1030,14 @@ async function loadPlanner(){
     return ids;
   };
     const {data:links,error:ae}=await sb.from('minds_work_task_assignees')
-      .select('task_id,person_id,created_at').in('task_id',tasks.map(t=>t.id));
+      .select('task_id,person_id,created_at').in('task_id',karten.map(t=>t.id));
     if(ae)throw ae;
-    for(const task of tasks){
+    for(const task of karten){
       const ids=teamIdsFor((links||[]).filter(l=>l.task_id===task.id),task.assignee_person_id);
       task.assignee_person_ids=ids.length?ids:(task.assignee_person_id?[task.assignee_person_id]:[]);
     }
   }
+  if(gilt()){buckets=b||[];tasks=karten}
 }
 function localIso(){const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
 function taskMeta(t){
@@ -1244,17 +1272,24 @@ async function flushToolFrame(frame){
  const api=toolFrameApi(frame);
  try{if(api?.pending?.())await Promise.race([api.flush(),new Promise(r=>setTimeout(r,6000))])}catch{}
 }
-// Ein anderes Projekt: Die Rahmen des alten speichern zuerst, dann schließen sie.
+// Liest die Seite gerade Dateien, oder geht etwas hinaus (arbeitet, austausch.js), bringt sie das verborgen zu Ende: höchstens fünf Minuten.
+const toolFrameArbeitet=frame=>{try{return !!toolFrameApi(frame)?.arbeitet?.()}catch{return false}};
+async function toolFrameZuEnde(frame){
+ await flushToolFrame(frame);if(!toolFrameArbeitet(frame))return;
+ try{await Promise.race([toolFrameApi(frame).zuEnde(),new Promise(r=>setTimeout(r,300000))])}catch{}
+ await flushToolFrame(frame);
+}
+// Ein anderes Projekt: Die Rahmen des alten speichern zuerst, dann schließen sie. Wer zurückkommt, solange einer noch arbeitet, bekommt ihn wieder.
 function retireToolPanes(keepProjectId=null){
  $$('#workToolHost [data-work-tool-pane]').forEach(pane=>{
   if(pane.dataset.retiring||(keepProjectId!==null&&pane.dataset.workToolProject===String(keepProjectId)))return;
   pane.dataset.retiring='1';pane.hidden=true;
-  void flushToolFrame(pane.querySelector('iframe')).finally(()=>pane.remove());
+  void toolFrameZuEnde(pane.querySelector('iframe')).finally(()=>{if(pane.dataset.retiring)pane.remove()});
  });
 }
-// Leitidee und Austausch bleiben im Reiter, wo man in ihnen war; mit einem Ziel öffnen sie neu.
+// Leitidee und Austausch bleiben im Reiter, wo man in ihnen war; mit einem Ziel öffnen sie neu. Wo noch etwas läuft, geht die Seite selbst dorthin.
 function reiterNeu(kind){
- $$('#workToolHost [data-work-tool-pane="'+kind+'"]').forEach(p=>{if(p.dataset.workToolProject===String(project?.id)){const f=p.querySelector('iframe');void flushToolFrame(f).finally(()=>{f?.remove();if(view===kind)void renderTool(kind)})}});
+ $$('#workToolHost [data-work-tool-pane="'+kind+'"]').forEach(p=>{if(p.dataset.workToolProject===String(project?.id)){const f=p.querySelector('iframe');if(kind==='austausch'&&toolFrameArbeitet(f)&&toolFrameApi(f).ziel){void toolFrameApi(f).ziel(austauschZiel);austauschZiel=null;return}void flushToolFrame(f).finally(()=>{f?.remove();if(view===kind)void renderTool(kind)})}});
 }
 function oeffneLeitidee(ziel=null){if(ziel){leitideeZiel=ziel;reiterNeu('leitidee')}void openToolTab('leitidee')}
 function oeffneAustausch(ziel=null){if(ziel){austauschZiel=ziel;reiterNeu('austausch')}void openToolTab('austausch')}
@@ -1349,7 +1384,8 @@ async function renderTool(kind){
  if(!host||!tool||!project?.id)return;
  const pid=String(project.id);
  retireToolPanes(pid);
- let pane=$$('#workToolHost [data-work-tool-pane]').find(p=>p.dataset.workToolPane===kind&&p.dataset.workToolProject===pid&&!p.dataset.retiring);
+ let pane=$$('#workToolHost [data-work-tool-pane]').find(p=>p.dataset.workToolPane===kind&&p.dataset.workToolProject===pid&&(!p.dataset.retiring||toolFrameArbeitet(p.querySelector('iframe'))));
+ if(pane)delete pane.dataset.retiring;
  if(!pane){
   pane=document.createElement('section');
   pane.className='work-tool-pane';pane.dataset.workToolPane=kind;pane.dataset.workToolProject=pid;
@@ -1581,12 +1617,13 @@ async function syncFromTerminplan(){
   };
 }
 async function renderPlanner(preview=false){
+  if(view!=='planner')return;const gilt=laufFuer('planner');   // die Karte kann von woanders gemeldet haben
   rememberBoard($('#workBody'));
   if(preview){
     const phase=musterPhase()||'LPH3',M=MUSTER_PLANNER[phase];
     const result=await fetch(M.daten,{cache:'no-store'});
     if(!result.ok)throw new Error('Das '+M.kurz+' konnte nicht geladen werden.');
-    const source=await result.json();
+    const source=await result.json();if(!gilt())return;
     if(source.phase!==phase||source.draft!==true||!Array.isArray(source.buckets)||
        source.buckets.some(b=>b.kind!==M.art||!b.gate))throw new Error('Das Muster ist nicht freigegeben oder fehlerhaft.');
     buckets=source.buckets.map((b,i)=>({id:b.id,name:b.title,description:b.plannerDescription||b.summary,terminplan_ref:b.gate,
@@ -1602,8 +1639,8 @@ async function renderPlanner(preview=false){
     })));
     team=[];
   }else{
-    await loadPlanner();team=await window.MINDS_WORK_TEAM.members(project.id);
-    plannerMe=(await getSession())?.user?.id||null;
+    await loadPlanner(gilt);if(!gilt())return;const leute=await window.MINDS_WORK_TEAM.members(project.id),me=(await getSession())?.user?.id||null;if(!gilt())return;
+    team=leute;plannerMe=me;
     const f=plannerFilter();
     if(!['all','mine','none'].includes(f.person)&&!team.some(p=>p.id===f.person))savePlannerFilter({...f,person:'all'});
   }
@@ -2004,13 +2041,13 @@ async function saveTask(existing){
   pendingTaskFiles=[];editingAttachments=[];window.ISABELLA_APP?.closeModal?.();await renderPlanner();setTimeout(()=>window.ISABELLA_SYNC_PULL_NOW?.(),0);
 }
 
-async function loadThreads(){
+async function loadThreads(gilt=()=>true){
   const {data,error}=await sb.from('minds_work_threads')
     .select('id,project_id,conversation_id,title,summary,status,capability_profile,sort_order,last_activity_at,updated_at,metadata')
     .eq('project_id',project.id).in('status',['active','archived'])
     .order('sort_order',{ascending:true}).order('updated_at',{ascending:false});
-  if(error)throw error;threads=data||[];
-  const ids=threads.map(x=>x.conversation_id).filter(Boolean);
+  if(!gilt())return;if(error)throw error;let liste=data||[];
+  const ids=liste.map(x=>x.conversation_id).filter(Boolean);
   if(ids.length){
     const {data:msgs}=await sb.from('conversation_messages')
       .select('conversation_id,role,content,created_at')
@@ -2018,8 +2055,9 @@ async function loadThreads(){
       .order('created_at',{ascending:false}).limit(240);
     const latest=new Map();
     for(const m of msgs||[])if(!latest.has(m.conversation_id))latest.set(m.conversation_id,m);
-    threads=threads.map(t=>({...t,preview:latest.get(t.conversation_id)||null}));
+    liste=liste.map(t=>({...t,preview:latest.get(t.conversation_id)||null}));
   }
+  if(gilt())threads=liste;
 }
 function threadDate(value){
   if(!value)return '';
@@ -2030,7 +2068,7 @@ function threadError(message){
   else if(message)setStatus(message);
 }
 async function renderThreads(){
-  await loadThreads();
+  const gilt=laufFuer('threads');await loadThreads(gilt);if(!gilt())return;
   const active=threads.filter(x=>x.status==='active'),archived=threads.filter(x=>x.status==='archived');
   if(activeThreadId&&active.some(x=>x.id===activeThreadId)){await renderThreadConversation(activeThreadId);return}
   activeThreadId=null;
@@ -2281,7 +2319,7 @@ async function renderThreadConversation(id){
   const thread=threads.find(x=>x.id===id);if(!thread){activeThreadId=null;await renderThreads();return}
   const body=$('#workBody');body.innerHTML='<div class="surface-loading">Thread wird geöffnet …</div>';
   try{
-    const messages=await loadThreadMessages(thread);
+    const messages=await loadThreadMessages(thread);if(view!=='threads'||activeThreadId!==id)return;
     body.innerHTML=`<section class="work-thread-conversation">
       <header class="work-thread-head"><button data-thread-back class="text-btn">‹ Threads</button><div><strong>${esc(thread.title)}</strong><span>${esc(project.name)}</span></div>${OFFICE?'':`<a class="work-thread-claude" href="${esc(claudeContinueUrl(thread))}" target="_blank" rel="noopener" title="Abrir este tema en Claude con el conector Window">In Claude fortsetzen</a>`}<button data-thread-actions class="work-thread-head-more" aria-label="Thread-Optionen">•••</button></header>
       ${themenblattMarkup(thread)}<div class="work-thread-log" id="workThreadLog">${messages.map(threadMessageMarkup).join('')||'<div class="work-thread-empty">Dieser Thread ist noch leer. Stellen Sie die erste Frage.</div>'}</div>
@@ -2312,7 +2350,7 @@ async function renderThreadConversation(id){
     threadAnhaengeZeichnen(thread.id);
     void hydrateThreadArtifacts(body);
     requestAnimationFrame(()=>{const log=$('#workThreadLog');if(log)log.scrollTop=log.scrollHeight});
-  }catch(e){console.error(e);body.innerHTML='<div class="work-empty">Dieser Thread konnte nicht geöffnet werden.</div>'}
+  }catch(e){console.error(e);if(view==='threads'&&activeThreadId===id)body.innerHTML='<div class="work-empty">Dieser Thread konnte nicht geöffnet werden.</div>'}
 }
 async function sendThreadMessage(thread,overrideMessage=null){
   if(threadInFlight.has(thread.id))return;

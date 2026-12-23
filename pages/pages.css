@@ -28,6 +28,7 @@ button,select{cursor:pointer;min-height:38px;border-radius:2px;border:1px solid 
 button:hover:not(:disabled),select:hover{border-color:var(--m-ink)}
 button:disabled{cursor:default;opacity:.45}
 :is(button,select,input,textarea,a,video,[tabindex]):focus-visible{outline:2px solid var(--m-focus);outline-offset:2px}
+:root{--pt-rand:2px;--pt-knopf:2px}
 .b{background:var(--m-blue);border-color:var(--m-blue);color:var(--m-on-blue)}.b:hover:not(:disabled){background:var(--m-blue-hover);border-color:var(--m-blue-hover)}
 .lnk{border:0;background:none;color:var(--m-blue);padding:0 2px;min-height:32px;text-decoration:none}
 .lnk+.lnk{margin-left:14px}

@@ -64,6 +64,15 @@ test('Leeres Blatt: Leitsatz und Sätze schreiben sich von selbst fort',async()=
     assert.deepEqual(fehler,[]);
   }finally{await ctx.close()}
 });
+test('Zwei Personen schreiben an der Leitidee: Niemand überschreibt den anderen, und wer gerade schreibt, wird nicht unterbrochen',async()=>{
+  const {ctx,page,fehler,db,warteDb}=await seite({office_leitideen:[{project_id:P,satz:'Ein Hof in der Mitte.',saetze:[{id:'s1',text:'Aus jedem Raum sieht man den Hof.'},{id:'s2',text:'Der Hof ist größer als das Wohnzimmer.'}],updated_at:'2027-01-20T07:00:00.000Z'}]},{zeit:'2027-01-20T09:00:00+01:00'});
+  try{
+    await page.evaluate(()=>{const l=window.__db.office_leitideen[0];l.satz='Ein Hof in der Mitte, und jeder Raum hat an ihm teil.';l.saetze=[...l.saetze,{id:'s3',text:'Die Mauer ist auch Bank.'}];l.updated_at='2027-01-20T07:30:00.000Z'});
+    const zwei=page.locator('[data-saetze] li:nth-child(2) textarea');await zwei.click();await zwei.fill('Der Hof ist der größte Raum.');await warteDb('office_leitideen','l[0].saetze.length===3&&/größte Raum/.test(l[0].saetze[1].text)');const [l]=await db('office_leitideen');
+    assert.equal(l.satz,'Ein Hof in der Mitte, und jeder Raum hat an ihm teil.');assert.deepEqual(l.saetze.map(s=>s.text),['Aus jedem Raum sieht man den Hof.','Der Hof ist der größte Raum.','Die Mauer ist auch Bank.']);assert.equal(await page.inputValue('.li-satz'),l.satz);
+    assert.equal(await page.evaluate(()=>document.activeElement.value),'Der Hof ist der größte Raum.','der Cursor bleibt');await page.locator('h2').first().click();await page.waitForFunction(()=>document.querySelectorAll('[data-saetze] li').length===3);assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+});
 test('Ist sie noch da? Anlass aus dem Terminplan, drei Antworten, Notiz ins Projektwissen, Verlauf als Punkte',async()=>{
   const {ctx,page,fehler,foto,db,warteDb}=await seite(voll);
   try{

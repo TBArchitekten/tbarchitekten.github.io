@@ -7,7 +7,7 @@
 'use strict';
 const s=v=>v===null||v===undefined?'':String(v),ISO=/^\d{4}-\d{2}-\d{2}$/;
 const PHASE_NAME={LPH2:'LPH 1 und 2',LPH3:'LPH 3',LPH4:'LPH 4',LPH5:'LPH 5',LPH6:'LPH 6 und 7',LPH8:'LPH 8'};
-const wahr=(n,ein,mehr)=>n+' '+(n===1?ein:mehr);
+const wahr=(n,ein,mehr)=>n+' '+(n===1?ein:mehr),netz=()=>root.TBA_NETZ||null;
 // Weihnachtspause des Büros für die Jahre, die der Plan berührt.
 function ferienFuer(start){
   const y=Number(s(start).slice(0,4));if(!y)return '';
@@ -76,23 +76,29 @@ async function einrichten({sb,ich,projekt,leitung=null,team=[],angaben,vorlagen,
   let p={...projekt};
   const schritt=async(key,titel,fn)=>{
     const x={key,titel,stand:'läuft',text:''};schritte.push(x);stand(schritte);
-    try{const r=await fn();x.stand=r?.uebersprungen?'da':'fertig';x.text=r?.text||'';x.href=r?.href||'';x.wert=r?.wert}
-    catch(e){x.stand='fehler';x.text=/23505|duplicate/i.test(s(e?.code)+s(e?.message))&&key==='projekt'?'Diese Projektnummer ist bereits vergeben.':s(e?.message||e);x.fehler=e}
+    // Reißt die Verbindung ab, versucht es der Schritt noch zweimal: Er ergänzt ohnehin nur, was fehlt.
+    for(let n=0;;n++)try{const r=await fn();x.stand=r?.uebersprungen?'da':'fertig';x.text=r?.text||'';x.href=r?.href||'';x.wert=r?.wert;break}
+    catch(e){if(n<2&&netz()?.riss({error:e})){x.text='keine Verbindung, neuer Versuch …';stand(schritte);await netz().pause([1500,4000][n]);continue}x.stand='fehler';x.text=/23505|duplicate/i.test(s(e?.code)+s(e?.message))&&key==='projekt'?'Diese Projektnummer ist bereits vergeben.':s(e?.message||e);x.fehler=e;break}
     stand(schritte);return x;
   };
   if(!p.id){
+    // Die Kennung steht vorher fest: Kam das Projekt an und nur die Antwort nicht zurück, ist es beim zweiten Mal dasselbe und keine vergebene Nummer.
+    p.neu=p.neu||netz()?.neueId()||'';
     const x=await schritt('projekt','Projekt',async()=>{
-      const d=ok(await sb.from('office_projects').insert({number:p.nummer,name:p.name,projektleiter_id:leitung||null}).select('id').single());
+      const r=await sb.from('office_projects').insert({...(p.neu?{id:p.neu}:{}),number:p.nummer,name:p.name,projektleiter_id:leitung||null}).select('id').single();
+      const schon=r.error&&p.neu?(await sb.from('office_projects').select('id').eq('id',p.neu).maybeSingle()).data:null,d=schon||ok(r);
       p.id=d.id;return {text:p.nummer+' · '+p.name+(leitung?'':' · Projektleitung noch offen')};
     });
     if(!p.id)return {projekt:p,schritte,abbruch:x.text};
   }
-  await schritt('team','Team',async()=>{
+  const dabei=await schritt('team','Team',async()=>{
     const da=new Set((ok(await sb.from('office_project_members').select('user_id').eq('project_id',p.id))||[]).map(x=>x.user_id));
     const neu=[...new Set([...(projekt.id?[]:[ich]),...(leitung?[leitung]:[]),...team])].filter(id=>id&&!da.has(id));
     if(neu.length)ok(await sb.from('office_project_members').insert(neu.map(user_id=>({project_id:p.id,user_id,added_by:ich}))));
     return {uebersprungen:!neu.length,text:wahr(da.size+neu.length,'Person','Personen')};
   });
+  // Ohne Team lässt die Datenbank nichts Weiteres zu: Dann erst das Team, «Noch einmal» macht hier weiter.
+  if(dabei.stand==='fehler')return {projekt:p,schritte,plan:null};
   await schritt('angaben','Angaben zum Projekt',async()=>{
     const da=new Map((ok(await sb.from('office_projekt_angaben').select('schluessel,wert,updated_at').eq('project_id',p.id))||[]).map(x=>[x.schluessel,x]));
     const zeilen=Object.entries(A.mitAbgeleitet(angaben)).filter(([k,a])=>A.text(k,a?.wert)).map(([schluessel,a])=>({project_id:p.id,schluessel,wert:a.wert,stand:a.stand||'angegeben',quelle:a.quelle||'person',fundstelle:a.fundstelle||null}));
@@ -113,10 +119,13 @@ async function einrichten({sb,ich,projekt,leitung=null,team=[],angaben,vorlagen,
   });
   if(dateien.length)await schritt('dateien','Unterlagen',async()=>{
     const fehlt=[];let gut=0;
+    // Beim zweiten Mal: Was doch angekommen ist, wird nicht noch einmal hochgeladen.
+    const pfade=dateien.filter(d=>!d.fertig&&d.pfad).map(d=>d.pfad);if(pfade.length){const da=new Set((ok(await sb.from('minds_work_files').select('storage_path').in('storage_path',pfade))||[]).map(x=>x.storage_path));for(const d of dateien)if(da.has(d.pfad))d.fertig=true}
     for(const d of dateien){
       if(d.fertig){gut++;continue}
+      if(d.ordner&&!ordner.get(d.ordner)){fehlt.push(d.file.name);continue}   // erst der Ordner, sonst läge sie lose auf dem Desktop
       const prep=await Promise.resolve(m.VOR?.vorbereiten?.(d.file)).catch(()=>null)||{file:d.file,metadata:{}},file=prep.file||d.file,ordnerId=ordner.get(d.ordner)||null;
-      const pfad=ich+'/'+p.id+'/'+(ordnerId||'root')+'/'+Date.now()+'-'+Math.random().toString(36).slice(2,8)+'-'+safeName(file.name);
+      const pfad=ich+'/'+p.id+'/'+(ordnerId||'root')+'/'+Date.now()+'-'+Math.random().toString(36).slice(2,8)+'-'+safeName(file.name);d.pfad=pfad;
       try{
         ok(await sb.storage.from('minds-work').upload(pfad,file,{contentType:file.type||'application/octet-stream',upsert:false}));
         const r=await sb.from('minds_work_files').insert({project_id:p.id,folder_id:ordnerId,name:file.name,mime_type:file.type||'application/octet-stream',size_bytes:file.size,storage_path:pfad,source_kind:sourceKind(file),metadata:{last_modified:file.lastModified||null,...(prep.metadata||{})}});
@@ -136,10 +145,11 @@ async function einrichten({sb,ich,projekt,leitung=null,team=[],angaben,vorlagen,
     vor=berechne({angaben,vorlagen,bib,nummer:p.nummer,name:p.name,heute,plan},m);
     if(plan)return {uebersprungen:true,text:PHASE_NAME[phase]+' gibt es schon',href:'./terminplan.html?id='+plan.id};
     const t=vor.terminplan;if(t.grund)return {uebersprungen:true,text:t.grund};if(t.fehler)throw Error(t.fehler);
-    const d=ok(await sb.from('office_terminplan_instances').insert({project_id:p.id,template_id:t.vorlage.id,template_version:t.vorlage.version,project_number:p.nummer,project_name:p.name,phase,owner_id:ich,state:t.state,source:'template'}).select('id,phase,state,updated_at').single());
-    plan=d;
+    // Erst der Reiter, dann der Plan: So gibt es nie einen Terminplan, den in Work niemand sieht.
     const r=await sb.from('office_project_abschnitte').insert({project_id:p.id,abschnitt:'terminplan',created_by:ich});
     if(r.error&&!/23505|duplicate/i.test(s(r.error.code)+s(r.error.message)))throw r.error;
+    const d=ok(await sb.from('office_terminplan_instances').insert({project_id:p.id,template_id:t.vorlage.id,template_version:t.vorlage.version,project_number:p.nummer,project_name:p.name,phase,owner_id:ich,state:t.state,source:'template'}).select('id,phase,state,updated_at').single());
+    plan=d;
     const ziel=t.meilensteine.find(x=>x.ziel);
     return {text:PHASE_NAME[phase]+', '+wahr(t.state.tasks.length,'Vorgang','Vorgänge')+(ziel?', Schlusspräsentation '+m.core.formatDate(ziel.datum):''),href:'./terminplan.html?id='+plan.id};
   });
@@ -147,7 +157,7 @@ async function einrichten({sb,ich,projekt,leitung=null,team=[],angaben,vorlagen,
     const x=await P.daten({id:p.id}),erg=berechne({angaben,vorlagen,bib,nummer:p.nummer,name:p.name,heute,plan:plan||undefined,vorhandeneKarten:x.karten},m).karten;
     if(!erg||!erg.zahl)return {uebersprungen:true,text:erg?.schon?wahr(erg.schon,'Karte gibt','Karten gibt')+' es schon':'keine neuen'};
     const r=await P.schreiben({projekt:{id:p.id},phase,bib,plan,ergebnis:erg.ergebnis,wahl:erg.wahl,buckets:x.buckets,verbinden:false,leitung:x.leitung});
-    return {text:wahr(r.zahl,'Karte','Karten')+' in '+wahr(erg.abgaben,'Abgabe','Abgaben')+', '+erg.mitTermin+' mit Termin'};
+    return {text:wahr(r.zahl,'Karte','Karten')+' in '+wahr(erg.abgaben,'Abgabe','Abgaben')+', '+erg.mitTermin+' mit Termin'+(r.ohne?', bei '+r.ohne+' fehlt noch, wer zuständig ist':'')};
   });
   if(phase&&m.K)await schritt('listen','Planliste und Ausgaben',async()=>{
     const l=(vor||berechne({angaben,vorlagen,bib,nummer:p.nummer,name:p.name,heute,plan},m)).listen;

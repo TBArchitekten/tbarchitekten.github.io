@@ -273,7 +273,8 @@ async function ladeZeilen(){
   geladenUm=Date.now();
   if(!ids.length){vorschlaege=[];return}
   const [{data,error},vs,wa]=await Promise.all([
-    sb.from('office_projektdokument_zeilen').select(ZEILE).in('dokument_id',ids).order('nr'),
+    // alle, auch über tausend: Die Datenbank schickt sonst nur die ersten und sagt es nicht (shared/netz.js)
+    window.TBA_NETZ.alle(()=>sb.from('office_projektdokument_zeilen').select(ZEILE).in('dokument_id',ids).order('nr').order('id')),
     sb.from('office_projektdokument_vorschlaege').select(VORSCHLAG).in('dokument_id',ids).eq('status','offen').order('created_at'),
     dokumente.entscheidungsliste?sb.from('office_pages_wahlen').select('zeile_id,variante,variante_text,wer,am,fassung').eq('project_id',projekt.id).order('am',{ascending:false}).limit(500):Promise.resolve({data:[]})]);
   if(error)throw error;

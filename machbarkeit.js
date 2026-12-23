@@ -35,7 +35,7 @@ async function start(){
       sb.from('minds_work_files').select('id,name,mime_type,size_bytes,storage_path,created_at').eq('project_id',PROJEKT).order('created_at',{ascending:false}).limit(1000),
       sb.from('office_projekt_angaben').select('schluessel,wert,stand').eq('project_id',PROJEKT),sb.from('office_leitideen').select('satz').eq('project_id',PROJEKT).maybeSingle(),sb.from('office_terminplan_templates').select('phase,state').eq('is_active',true).limit(40)]);
     projekt=pr.data;if(!projekt)return fehler('Dieses Projekt gibt es nicht, oder es fehlt der Zugriff.');
-    if(!(mi.data.role==='admin'||projekt.projektleiter_id===ich||te.data?.length))return fehler('Die Machbarkeit sieht das Projektteam. Die Projektleitung nimmt Sie ins Team auf.');
+    if(!(mi.data.role==='admin'||projekt.projektleiter_id===ich||te.data?.length))return fehler('Die Machbarkeit sieht das Projektteam. Die Projektleitung nimmt Sie ins Team auf.');imTeam=!!te.data?.length;
     if(mb.error)return fehler('Die Machbarkeit ist gerade nicht erreichbar. Bitte noch einmal öffnen.');
     studien=mb.data||[];dateien=da.data||[];angaben=Object.fromEntries((an.data||[]).map(a=>[a.schluessel,a]));leitsatz=s(li.data?.satz).trim();muster=mu.data||[];void holeEigene();
     const w=params.get('studie');if(studien.length)await oeffne(studien.find(x=>x.id===w)?.id||studien[0].id);else beginn();
@@ -92,7 +92,7 @@ function stufe(k,zustand,info=''){if(!lauf)return;const x=lauf.z.get(k);if(x){x.
 function zeigeLauf(){const e=$('[data-lauf]');if(!e)return;e.hidden=!lauf;if(!lauf)return;e.innerHTML='<h2>'+(lauf.fertig?'Fertig':'Das Office arbeitet')+'</h2><ol>'+[...lauf.z].map(([k,x])=>'<li class="'+x.s+'"><b>'+esc(x.t)+'</b><span>'+esc(x.info)+'</span></li>').join('')+'</ol>'+(lauf.fertig?'':knopf('Anhalten','data-halt','btn btn-quiet'))}
 const zieheNeu=async()=>{const r=[];for(const d of neuDateien)r.push(await hochladen(d));neuDateien=[];return r};
 async function ablauf(t){
-  const nimm=new Set([...root.querySelectorAll('[data-nimm]:checked')].map(x=>x.dataset.nimm));melde('');
+  const nimm=new Set([...root.querySelectorAll('[data-nimm]:checked')].map(x=>x.dataset.nimm));melde('');teamNein=false;
   if(!studie||st.ort&&(st.festsetzungen.length||st.varianten.length||st.ort.flst.length)){const r=await neueStudie();if(!r)return}
   lauf={z:new Map(LAUF.map(([k,x])=>[k,{t:x,s:'wartet',info:''}])),halt:false,fertig:false};const dieser=lauf,halt=()=>dieser.halt||lauf!==dieser;
   const [E0,N0]=t.punkt.map(Math.floor),[la]=O.geo(...t.punkt);st.versatz=[E0,N0];st.grundlage={...st.grundlage,land:O.LAENDER[t.land]?t.land:'andere',nord:0,breite:Math.round(la*100)/100,gelaende:0};
@@ -122,11 +122,18 @@ async function ablauf(t){
 async function neueStudie(titel='Machbarkeit '+projekt.name+(studien.length?' '+(studien.length+1):'')){
   await speichern();try{const r=muss(await sb.from('office_machbarkeiten').insert({project_id:PROJEKT,titel,state:K.LEER()}).select('id,titel,updated_at,server_revision').single());studien=[r,...studien];studie=r;st=K.LEER();void sb.from('office_project_abschnitte').upsert({project_id:PROJEKT,abschnitt:'machbarkeit',created_by:ich},{onConflict:'project_id,abschnitt',ignoreDuplicates:true}).then(x=>{if(x.error)console.warn('Reiter',x.error.message)});return r}catch(e){melde('Nicht angelegt: '+e.message,{schlecht:true});return null}
 }
+// Wer leitet und nicht im Team ist, kann nichts ablegen (shared/projekt-team.js): Einmal wird gefragt; wer es lässt, wird im selben Ablauf nicht wieder gefragt.
+let imTeam=true,teamNein=false;
+async function insTeam(){
+  if(imTeam)return true;if(teamNein)return false;if(!await window.TBA_PROJEKTTEAM.sicher({sb,projekt,ich})){teamNein=true;return false}
+  imTeam=true;const r=await sb.from('minds_work_files').select('id,name,mime_type,size_bytes,storage_path,created_at').eq('project_id',PROJEKT).order('created_at',{ascending:false}).limit(1000);if(r.data)dateien=r.data;return true;
+}
 async function hochladen(d){
+  if(!await insTeam())throw Error('Dateien ablegen kann nur das Projektteam');
   // Der Speicher nimmt nur <Person>/<Projekt>/<Ordner>/<Datei>, wie beim Hochladen auf dem Desktop des Projekts.
   const o=muss(await sb.from('minds_work_folders').select('id,name').eq('project_id',PROJEKT).limit(200))||[],ordner=o.find(x=>/grundst|baurecht/i.test(x.name))?.id||null,da=dateien.find(f=>f.name===d.name&&Number(f.size_bytes)===d.size);if(da)return da;
   const pfad=ich+'/'+PROJEKT+'/'+(ordner||'root')+'/'+Date.now()+'-'+Math.random().toString(36).slice(2,8)+'-'+safeName(d.name),u=await sb.storage.from(BUCKET).upload(pfad,d,{contentType:d.type||'application/octet-stream',upsert:false});if(u.error)throw Error(u.error.message);
-  const r=await sb.from('minds_work_files').insert({project_id:PROJEKT,folder_id:ordner,name:d.name,mime_type:d.type||'application/octet-stream',size_bytes:d.size,storage_path:pfad,source_kind:/^image\//.test(d.type||'')?'image':/\.(pdf|docx?|xlsx?|txt)$/i.test(d.name)?'document':'file',metadata:{last_modified:d.lastModified||null}}).select('id,name,mime_type,size_bytes,storage_path,created_at').single();if(r.error){await sb.storage.from(BUCKET).remove([pfad]);throw Error(r.error.message)}dateien=[r.data,...dateien];return r.data;
+  const r=await sb.from('minds_work_files').insert({project_id:PROJEKT,folder_id:ordner,name:d.name,mime_type:d.type||'application/octet-stream',size_bytes:d.size,storage_path:pfad,source_kind:/^image\//.test(d.type||'')?'image':/\.(pdf|docx?|xlsx?|txt)$/i.test(d.name)?'document':'file',metadata:{last_modified:d.lastModified||null,machbarkeit:true}}).select('id,name,mime_type,size_bytes,storage_path,created_at').single();if(r.error){await sb.storage.from(BUCKET).remove([pfad]);throw Error(r.error.message)}dateien=[r.data,...dateien];return r.data;
 }
 
 // ---------- Den Bebauungsplan finden ----------
@@ -207,7 +214,7 @@ async function holeAmt(){
   if(r){let lo=1e9,hi=-1e9;for(const v of r.z)if(Number.isFinite(v)){lo=Math.min(lo,v);hi=Math.max(hi,v)}a.raster={...r,x0:r.x0-E0,y0:r.y0-N0,min:lo,max:hi};
     if(!st.ort.gelaende){const sw=4,n=Math.ceil((WEIT+8)/sw),x0=st.ort.punkt[0]-n*sw,y0=st.ort.punkt[1]-n*sw,nx=2*n+1,h0=Math.floor(lo),zz=[];for(let j=0;j<nx;j++)for(let i=0;i<nx;i++)zz.push(Math.round((O.hoeheIm(a.raster,x0+i*sw,y0+j*sw)-h0)*100));st.ort.gelaende={x0:rund3(x0),y0:rund3(y0),s:sw,nx,ny:nx,h0,z:zz};R=null;dirty=true}}
   st.ort.quelle=k?.quelle||'';if(land==='BY'||!a.flurstuecke.length)a.karte=await bildVon(O.karte(land==='BY'?'parzellenfarbe_BY':'karte',kasten(),2048,2048)).then(i=>land==='BY'?O.ruhig(i):i).catch(()=>null);
-  amt=a;amtlicheFlaechen();
+  if(st.ort!==wo)return;amt=a;amtlicheFlaechen();   // inzwischen eine andere Studie offen: Ihre Umgebung holt sie selbst
 }
 // Was auf dem eigenen Grundstück steht, weicht dem Neuen, solange niemand sagt, dass es bleibt; auch ein Gebäude, das über die Grenze reicht.
 const istBestand=(h,eigen=st.flaechen.filter(f=>f.art==='grundstueck'))=>h.p.length>2&&eigen.some(g=>K.ueberlapp(h.p,g.p)>12);
@@ -290,7 +297,7 @@ let blatt=null;function schliesseBlatt(){blatt?.doc?.schliesse();blatt=null}
 async function unterlagen(alle,halt=()=>false){
   // Verbindliches zuerst. Übersichten, Konzepte und eigene Entwürfe stehen dabei, gelesen werden sie nur, wenn sonst nichts da ist.
   const art=f=>K.unterlageArt(f.name),fest=alle.filter(f=>!['ueberblick','entwurf'].includes(art(f))),liste=[...(fest.length?fest:alle)].sort((a,b)=>/b-?plan|bebauungsplan/i.test(b.name)-/b-?plan|bebauungsplan/i.test(a.name));
-  st.unterlagen=[...(st.unterlagen||[]).filter(u=>!alle.some(f=>f.id===u.id)),...alle.map(f=>({id:f.id,name:f.name,gelesen:liste.includes(f)}))];const docs=new Map();
+  st.unterlagen=[...(st.unterlagen||[]).filter(u=>!alle.some(f=>f.id===u.id)),...alle.map(f=>({id:f.id,name:f.name,gelesen:liste.includes(f),...(liste.includes(f)?{offen:true}:{})}))];const docs=new Map();
   try{
     stufe('plan','laeuft',plural(liste.length,'Eine Unterlage wird geöffnet','Unterlagen werden geöffnet'));const l=[],schonda=st.flaechen.some(f=>f.art==='baufenster'&&f.von!=='gerechnet');
     let liegt=schonda;
@@ -401,6 +408,8 @@ async function lese(liste,docs,halt){
     st.gesehen=[...gesehen];st.verweise=[...(st.verweise||[]),...verweise].slice(-40);
   };
   await Promise.all([plan1(),rest()]);if(halt())return;
+  // Gelesen ist eine Unterlage erst jetzt: Wer vorher geht oder anhält, soll nicht «keine Festsetzungen» lesen, sondern «noch nicht gelesen».
+  for(const u of st.unterlagen||[])if(liste.some(f=>f.id===u.id)){if(gescheitert)u.offen='teil';else delete u.offen}
   // Erst jetzt steht fest, wie die Baufenster im Plan heißen; «Baufenster Nr. 2» im Text meint diese Nummer.
   const wer=namen();for(const [x,p] of spaeter)nimm(x,p,wer);
   ordneZu();sagte=['',''];if(schnitte.length)await zweiteLesung(schnitte,halt);R=null;const bezug=st.festsetzungen.find(f=>['th','gh'].includes(f.art)&&z(f.zahl)<100);if(bezug&&st.grundlage.bezug===null&&st.ort){const str=st.flaechen.filter(f=>f.art==='strasse').flatMap(f=>f.p),b=bf().find(q=>!q.aus)||bf()[0],c=b&&K.mitte(b.p),q=c&&str.sort((a,b)=>Math.hypot(a[0]-c[0],a[1]-c[1])-Math.hypot(b[0]-c[0],b[1]-c[1]))[0];if(q)st.grundlage.bezug=Math.round(K.gelaendeAn(rechne().feld.gelaende,...q)*100)/100}
@@ -426,7 +435,7 @@ async function stelle(r){
 }
 async function ladeBild(){
   const b=st.bild;if(!b){schliesseBlatt();plan=null;zeichnen?.setzeBild(null);return}const f=dateien.find(x=>x.id===b.file_id);if(!f)return;
-  try{if(blatt?.id!==f.id){schliesseBlatt();blatt={id:f.id,doc:await UL.oeffne(await herunter(f),istPdf(f))}}const c=await blatt.doc.bild(b.seite,3400);if(b.px&&b.px!==c.width)b.m*=b.px/c.width;b.px=c.width;b.py=c.height;plan=c;zeichnen?.setzeBild({href:UL.jpeg(c,9e6)||c.toDataURL('image/jpeg',.8),breite:c.width,hoehe:c.height});if(ueber==='plan')zeigeModell()}catch(e){console.warn('Plan',e.message)}
+  try{if(blatt?.id!==f.id){schliesseBlatt();blatt={id:f.id,doc:await UL.oeffne(await herunter(f),istPdf(f))}}const c=await blatt.doc.bild(b.seite,3400);const j=st.bild;if(j?.file_id!==b.file_id||j.seite!==b.seite)return;if(j.px&&j.px!==c.width)j.m*=j.px/c.width;j.px=c.width;j.py=c.height;plan=c;zeichnen?.setzeBild({href:UL.jpeg(c,9e6)||c.toDataURL('image/jpeg',.8),breite:c.width,hoehe:c.height});if(ueber==='plan')zeigeModell()}catch(e){console.warn('Plan',e.message)}
 }
 
 // ---------- Umgebung ----------
@@ -644,7 +653,7 @@ function sonnenTafel(v){
   const {feld:F}=rechne(),G=regelnVoll(),k=K.kennzahlen(v.haeuser,F,G);return karte('Sonne auf den Fassaden','<table class="mb-kw"><thead><tr><th></th><th>Seite</th><th>21. März</th></tr></thead><tbody>'+k.haeuser.map((h,i)=>(h.seiten||[]).map((q,j)=>'<tr><td>'+(j?'':esc(v.haeuser[i].name||'Haus '+(i+1)))+'</td><td>'+K.richtungsName(q.richtung)+'</td><td>'+de(q.stunden,1)+' h</td></tr>').join('')).join('')+'</tbody></table><p class="meta">Stunden Sonne vor dem Erdgeschoss, mit den Schatten der Nachbarhäuser. DIN EN 17037 nennt 1,5 Stunden als Mindestmaß für einen Wohnraum.</p>');
 }
 // ---------- Projekt: was die Studie für die LPH 1 und 2 schon trägt, und was daraus ins Projekt geht ----------
-let imProjekt=null;const PLANNER=['./app/planner-terminplan-sync.js?v=office1','./app/planner-bibliothek.js?v=office3','./app/planner-bibliothek-dialog.js?v=office5'],LISTEN=['./projektdokumente-kern.js?v=office14','./projektdokumente-vorlagen.js?v=office3'];
+let imProjekt=null;const PLANNER=['./app/planner-terminplan-sync.js?v=office1','./app/planner-bibliothek.js?v=office3','./app/planner-bibliothek-dialog.js?v=office6'],LISTEN=['./projektdokumente-kern.js?v=office14','./projektdokumente-vorlagen.js?v=office3'];
 const lade=async l=>{for(const src of l)if(!document.querySelector('script[src="'+src+'"]'))await new Promise((ok,nein)=>{const x=document.createElement('script');x.src=src;x.onload=ok;x.onerror=()=>{x.remove();nein(Error('Eine Datei des Office ließ sich nicht laden.'))};document.head.append(x)})};
 const auswertung=()=>{const x=zahlen(),{feld:F}=rechne();return P.auswerten({st,feld:F,regeln:regelnVoll(),haeuser:haeuser(),k:x?.k||null,p:x?.p||[],we:x?.we||0,kosten:x?.kosten||null,zeit:x?.zeit||null,angaben,text:window.TBA_PROJEKTANGABEN?.text,groesste:st.ergebnis?.groesste||0,nachbarn:st.flaechen.filter(f=>f.art==='nachbar').length,zweifel:K.zweifel(st),fehlt:K.fehlendeUnterlagen(st)})};
 async function holeImProjekt(){
@@ -696,7 +705,7 @@ async function insProjekt(was,taste){
 function tafelGrund(){
   const f=st.flaechen.find(x=>x.id===auswahl),g=st.grundlage,zaehl=a=>st.flaechen.filter(x=>x.art===a).length,o=st.ort;let t='';
   if(o){const fl=st.flaechen.filter(x=>x.art==='grundstueck');t+=karte('Grundstück','<ul class="mb-liste2">'+(fl.map(x=>'<li><b>'+esc(x.name?'Flurstück '+x.name:'Flurstück')+'</b><span>'+de(K.flaeche(x.p))+' m²'+(x.buch&&Math.abs(x.buch-K.flaeche(x.p))>2?', im Buch '+de(x.buch):'')+'</span>'+knopf('Entfernen','data-flst="'+esc(x.flst||x.id)+'"','btn btn-quiet mb-klein')+'</li>').join('')||'<li><span>Noch keins. Im Modell das Flurstück anklicken.</span></li>')+'</ul><p class="meta">Weitere Flurstücke im Modell anklicken.</p>'+(zaehl('grundstueck')>1?haken('g.zusammen','Die Flurstücke gelten zusammen (Baulast oder Vereinigung)',g.zusammen):'')+haken('o.bestand','Bestand auf dem Grundstück bleibt stehen',o.bestandBleibt),'<span class="meta">'+esc(o.gemarkung?'Gemarkung '+o.gemarkung:o.ort)+'</span>')}
-  t+=karte('Unterlagen','<ul class="mb-liste2">'+((st.unterlagen||[]).map(u=>{const n=st.festsetzungen.filter(q=>q.quelle?.datei===u.id&&q.stand!=='verworfen').length,plan=st.bild?.file_id===u.id;return '<li><b>'+esc(u.name)+'</b><span>'+(u.gelesen===false?(K.unterlageArt(u.name)==='entwurf'?'Planung, nicht verbindlich':'Überblick, nicht verbindlich'):[plan?'Planzeichnung Seite '+st.bild.seite:'',n?plural(n,'eine Festsetzung','Festsetzungen'):''].filter(Boolean).join(', ')||'keine Festsetzungen')+'</span>'+(u.fremd?'<span class="mb-fremd">Die Zeichnung passt nicht auf dieses Kataster. Ist der Plan von hier?</span>':'')+(u.gelesen===false&&dateien.some(f=>f.id===u.id)?knopf('Trotzdem lesen','data-lies="'+u.id+'"','btn btn-quiet mb-klein'):'')+'</li>'}).join('')||'<li><span>Keine Unterlage gelesen.</span></li>')+'</ul>'+(st.einpassung?'<p class="meta">Der Plan liegt auf dem Kataster: '+st.einpassung.treffer+' von '+st.einpassung.von+' Nachbarhäusern passen, im Mittel auf '+de(Math.max(1,Math.round(st.einpassung.rest*100)))+' cm. Maßstab 1:'+de(st.einpassung.massstab)+'.</p>':st.bild?'<p class="meta">Der Plan liegt noch nicht auf dem Kataster. Im Plan zeichnen, was gilt.</p>':'')+'<div class="mb-ablage klein" data-ablage tabindex="0" role="button"><b>Unterlagen hierher ziehen oder auswählen</b></div>'+(passend().some(f=>!(st.unterlagen||[]).some(u=>u.id===f.id))?'<details data-auf="desk"><summary>Vom Desktop des Projekts</summary><div class="mb-dateien">'+passend().filter(f=>!(st.unterlagen||[]).some(u=>u.id===f.id)).slice(0,40).map(f=>'<label class="mb-haken"><input type="checkbox" data-nimm="'+f.id+'"> '+esc(f.name)+'</label>').join('')+'</div>'+knopf('Lesen lassen','data-lies-wahl')+'</details>':''));
+  t+=karte('Unterlagen','<ul class="mb-liste2">'+((st.unterlagen||[]).map(u=>{const n=st.festsetzungen.filter(q=>q.quelle?.datei===u.id&&q.stand!=='verworfen').length,plan=st.bild?.file_id===u.id;const offen=u.offen&&u.gelesen!==false,geht=laeuft(),zahl=n?plural(n,'eine Festsetzung','Festsetzungen'):'';return '<li><b>'+esc(u.name)+'</b><span>'+(offen?geht?'wird gelesen …':[zahl,u.offen==='teil'&&n?'nur zum Teil gelesen':'noch nicht gelesen'].filter(Boolean).join(', '):u.gelesen===false?(K.unterlageArt(u.name)==='entwurf'?'Planung, nicht verbindlich':'Überblick, nicht verbindlich'):[plan?'Planzeichnung Seite '+st.bild.seite:'',n?plural(n,'eine Festsetzung','Festsetzungen'):''].filter(Boolean).join(', ')||'keine Festsetzungen')+'</span>'+(u.fremd?'<span class="mb-fremd">Die Zeichnung passt nicht auf dieses Kataster. Ist der Plan von hier?</span>':'')+((u.gelesen===false||offen&&!geht)&&dateien.some(f=>f.id===u.id)?knopf(!offen?'Trotzdem lesen':u.offen==='teil'?'Noch einmal lesen':'Lesen','data-lies="'+u.id+'"','btn btn-quiet mb-klein'):'')+'</li>'}).join('')||'<li><span>Keine Unterlage gelesen.</span></li>')+'</ul>'+(st.einpassung?'<p class="meta">Der Plan liegt auf dem Kataster: '+st.einpassung.treffer+' von '+st.einpassung.von+' Nachbarhäusern passen, im Mittel auf '+de(Math.max(1,Math.round(st.einpassung.rest*100)))+' cm. Maßstab 1:'+de(st.einpassung.massstab)+'.</p>':st.bild?'<p class="meta">Der Plan liegt noch nicht auf dem Kataster. Im Plan zeichnen, was gilt.</p>':'')+'<div class="mb-ablage klein" data-ablage tabindex="0" role="button"><b>Unterlagen hierher ziehen oder auswählen</b></div>'+(passend().some(f=>!(st.unterlagen||[]).some(u=>u.id===f.id))?'<details data-auf="desk"><summary>Vom Desktop des Projekts</summary><div class="mb-dateien">'+passend().filter(f=>!(st.unterlagen||[]).some(u=>u.id===f.id)).slice(0,40).map(f=>'<label class="mb-haken"><input type="checkbox" data-nimm="'+f.id+'"> '+esc(f.name)+'</label>').join('')+'</div>'+knopf('Lesen lassen','data-lies-wahl')+'</details>':''));
   t+=karte('Zeichnen und korrigieren',(f?tafelFlaeche(f):'')+'<div class="mb-arten">'+Object.entries(B.FLAECHE).map(([a,n])=>'<button type="button" class="pill" data-neu-art="'+a+'" aria-pressed="'+(a===wunsch)+'">+ '+n+'</button>').join('')+'</div><ul class="mb-liste">'+st.flaechen.filter(x=>x.von!=='amtlich'||x.art==='grundstueck').map(x=>'<li><button type="button" data-waehle="'+x.id+'"'+(x.id===auswahl?' aria-current="true"':'')+'><i class="mb-farbe '+x.art+'"></i><b>'+esc(x.name||(x.art==='zone'?nameVon(x.id).replace(/^, n/,'N'):'')||B.FLAECHE[x.art])+'</b><span>'+(x.art==='hoehe'?esc(x.z)+' m':de(K.flaeche(x.p))+' m²')+(x.art==='baufenster'&&x.aus?' · bleibt frei':'')+'</span></button></li>').join('')+'</ul><div class="mb-reihe">'+knopf('DXF einlesen …','data-hoch="dxf"')+'</div>');
   t+=karte('Lage und Recht','<div class="mb-reihe">'+wahl('g.land','Bundesland',[...Object.entries(O.LAENDER).sort((a,b)=>a[1].localeCompare(b[1],'de')),['andere','nicht gewählt']],g.land)+feld('g.bezug','Bezugshöhe des B-Plans',num(g.bezug),{einheit:'m ü. NN',hilfe:'Nur bei Höhen «über Straße» oder «über Gelände».'})+'</div>'+(o?'':'<div class="mb-reihe">'+feld('g.nord','Norden im Plan',num(g.nord,1),{einheit:'°',platz:'0'})+feld('g.gelaende','Gelände',num(g.gelaende),{einheit:'m ü. NN'})+'</div>')+(g.land==='BY'?haken('g.gross','Gemeinde über 250.000 Einwohner, die Umgebung hat kleinere Häuser (1 H statt 0,4 H)',g.gross):''));
   if(o)t+='<p class="mb-quellen">'+[o.land==='BW'?O.QUELLE.BW():o.land==='BY'?O.QUELLE.BY():s(o.quelle),O.QUELLE.lod2(),o.osm?O.QUELLE.osm():''].filter(Boolean).map(esc).join('<br>')+'<br>Abgerufen am '+new Date(o.geholt+'T12:00:00').toLocaleDateString('de-DE')+'. Ersetzt keinen amtlichen Lageplan.</p>';
@@ -776,6 +785,7 @@ function setze(k,w,el){
 }
 const eingabe=document.createElement('input');eingabe.type='file';eingabe.hidden=true;document.body.append(eingabe);
 async function nimmDateien(l){
+  teamNein=false;
   l=[...l].filter(d=>/\.(pdf|png|jpe?g|webp|tiff?)$/i.test(d.name)||/pdf|image/.test(d.type));if(!l.length)return melde('Bitte PDF oder Bilder.',{schlecht:true});
   // Ein TIFF kommt als PDF in den Desktop: So lässt es sich dort auch ansehen.
   for(const [i,d] of l.entries())if(/\.tiff?$/i.test(d.name)||/tiff/.test(d.type)){melde('«'+d.name+'» wird umgewandelt …',{bleibt:true});try{l[i]=new File([await UL.ausTiff(d)],d.name.replace(/\.tiff?$/i,'')+'.pdf',{type:'application/pdf',lastModified:d.lastModified});melde('')}catch(e){melde('«'+d.name+'»: '+e.message,{schlecht:true,bleibt:true});l[i]=null}}l=l.filter(Boolean);if(!l.length)return;
@@ -818,7 +828,8 @@ root.addEventListener('click',async e=>{
   if(d.karte){const p=st.umgebung?.punkte.find(x=>x.key===d.karte);if(ueber&&ueber.key===d.karte)ueber='';else try{ueber={key:d.karte,bild:await bildVon(U.kartenBild(p.karte,kasten(),1400))}}catch{return melde('Diese Karte ist gerade nicht erreichbar.',{schlecht:true})}zeige();return void zeigeModell()}
   if(d.in!==undefined)return void insProjekt(d.in,b);
   if(d.umgebung!==undefined){melde('Die Dienste werden gefragt …',{bleibt:true});await umgebung();geaendert();return melde('')}
-  if(d.flst)return wechsleFlst(d.flst);if(d.nurdiese!==undefined){st.ort.nurDiese=true;return geaendert()}if(d.dazu){for(const id of d.dazu==='alle'?weitere().map(x=>x.f.id):[d.dazu])await wechsleFlst(id,false);return void suche()}if(d.lies)return nachlesen(dateien.filter(f=>f.id===d.lies));if(d.liesWahl!==undefined)return nachlesen([...root.querySelectorAll('[data-nimm]:checked')].map(x=>dateien.find(f=>f.id===x.dataset.nimm)).filter(Boolean));
+  if(d.flst)return wechsleFlst(d.flst);if(d.nurdiese!==undefined){st.ort.nurDiese=true;return geaendert()}if(d.dazu){for(const id of d.dazu==='alle'?weitere().map(x=>x.f.id):[d.dazu])await wechsleFlst(id,false);return void suche()}// «Lesen» macht mit allem weiter, was noch offen ist; «Trotzdem lesen» und «Noch einmal lesen» meinen die eine Unterlage.
+  if(d.lies){const u=(st.unterlagen||[]).find(x=>x.id===d.lies),l=u?.offen===true?new Set(st.unterlagen.filter(x=>x.offen===true).map(x=>x.id)):new Set([d.lies]);return nachlesen(dateien.filter(f=>l.has(f.id)))}if(d.liesWahl!==undefined)return nachlesen([...root.querySelectorAll('[data-nimm]:checked')].map(x=>dateien.find(f=>f.id===x.dataset.nimm)).filter(Boolean));
   if(d.werkzeug){sicht='plan';zeige();return zeichnen.werkzeug(d.werkzeug)}if(d.neuArt){sicht='plan';wunsch=d.neuArt==='hoehe'?'':d.neuArt;zeige();return zeichnen.werkzeug(d.neuArt==='hoehe'?'hoehe':['baufenster','zone','nachbar'].includes(d.neuArt)?'rechteck':'vieleck',{art:d.neuArt})}
   if(d.waehle){wunsch='';auswahl=auswahl===d.waehle?'':d.waehle;sicht='plan';zeichnen.werkzeug('auswahl');return zeige()}if(d.loesche)return loesche(d.loesche);if(d.hoch==='dxf'){eingabe.dataset.zweck='dxf';eingabe.multiple=false;eingabe.accept='.dxf';return eingabe.click()}
   const f=b.closest('[data-f]'),r=f&&st.festsetzungen.find(x=>x.id===f.dataset.f);if(r&&d.stelle!==undefined)return stelle(r);if(r&&d.stimmt!==undefined){if(r.gilt==='?')return melde('Bitte zuerst zuordnen, für welches Baufenster das gilt.',{schlecht:true});r.stand='bestaetigt';return geaendert()}if(r&&d.giltNicht!==undefined){if(r.von==='person')st.festsetzungen=st.festsetzungen.filter(x=>x!==r);else r.stand='verworfen';geaendert();return void zeigeModell()}if(d.wieder!==undefined){for(const x of st.festsetzungen)if(x.stand==='verworfen')x.stand='gelesen';return geaendert()}
@@ -836,6 +847,8 @@ root.addEventListener('click',async e=>{
   if(d.angaben!==undefined)return inAngaben();if(d.neuLaden!==undefined){dirty=false;return oeffne(studie.id)}
   if(d.studieNeu!==undefined){await speichern();studie=null;st=K.LEER();amt=null;modell?.schliesse();modell=null;return beginn()}
 });
-window.TBA_OFFICE_TOOL=Object.freeze({kind:'machbarkeit',revision:()=>studie?.server_revision||0,pending:()=>dirty||!!speichert,flush:()=>speichern()});
+// arbeitet/zuEnde: Verlässt jemand das Projekt, während das Office sucht und liest, bringt der Rahmen es verborgen zu Ende (app/work.js).
+window.TBA_OFFICE_TOOL=Object.freeze({kind:'machbarkeit',revision:()=>studie?.server_revision||0,pending:()=>dirty||!!speichert,flush:()=>speichern(),arbeitet:()=>laeuft(),zuEnde:async()=>{while(laeuft())await new Promise(ok=>setTimeout(ok,500));await speichern()}});
+addEventListener('beforeunload',e=>{if(laeuft()){e.preventDefault();e.returnValue=''}});
 void start();
 })();
