@@ -45,10 +45,10 @@ function db0({team=true}={}){
     office_besprechungen:[{id:id(920),project_id:P,titel:'Koordinationsrunde 01',datum:'2027-02-02',status:'geplant',vorgang:null,punkte:[{id:'p1'}],optionen:{}}],
     office_leitideen:[{project_id:P,satz:'Ein Dach, darunter ein Garten',saetze:[]}],office_skizzen:[],office_machbarkeiten:[],office_kosten_instances:[],office_kosten_versions:[],office_produkt_verwendungen:[],minds_work_folders:[],minds_work_files:[]};
 }
-async function auf({viewport={width:1360,height:1000},ansicht='board',team=true,adresse='#section=work&project='+P,warte='.work-bucket, .kl-leistung'}={}){
+async function auf({viewport={width:1360,height:1000},ansicht='board',team=true,dazu={},adresse='#section=work&project='+P,warte='.work-bucket, .kl-leistung'}={}){
   const ctx=await browser.newContext({viewport,deviceScaleFactor:viewport.width<600?2:1,locale:'de-DE',timezoneId:'Europe/Berlin'}),page=await ctx.newPage(),fehler=[];page.on('pageerror',e=>fehler.push(e.message));await page.clock.setFixedTime(new Date(HEUTE));
   await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase/,r=>r.fulfill({contentType:'text/javascript',body:fs.readFileSync(new URL('./fixtures/fake-supabase-db.js',import.meta.url),'utf8')}));await page.route(/supabase\.co|fonts\.(googleapis|gstatic)/,r=>r.abort());
-  await page.addInitScript(({db,p,a})=>{window.__db0=db;localStorage.setItem('minds-work-project',p);localStorage.setItem('minds-work-view','planner');if(!localStorage.getItem('tba-office-planner-ansicht-v1'))localStorage.setItem('tba-office-planner-ansicht-v1',a)},{db:db0({team}),p:P,a:ansicht});
+  await page.addInitScript(({db,p,a})=>{window.__db0=db;localStorage.setItem('minds-work-project',p);localStorage.setItem('minds-work-view','planner');if(!localStorage.getItem('tba-office-planner-ansicht-v1'))localStorage.setItem('tba-office-planner-ansicht-v1',a)},{db:{...db0({team}),...(typeof dazu==='function'?dazu(db0({team})):dazu)},p:P,a:ansicht});
   await page.goto(basis()+'app/'+adresse);await page.locator(warte).first().waitFor({timeout:15000});
   const karte=async code=>{await page.evaluate(id=>window.MINDS_TASK_DETAIL.open({taskId:id}),code);await page.locator('[data-task-detail] .kp').waitFor();await page.waitForFunction(()=>document.querySelector('.kp-werkzeug.ist-da,.kp-werkzeug.ist-fehlt,.kp-werkzeug.ist-achtung')||document.querySelector('[data-kp-hinweis]')?.textContent)};
   return {ctx,page,fehler,karte,foto:n=>FOTOS?page.screenshot({path:path.join(FOTOS,'karten-'+n+'.png')}):null,db:t=>page.evaluate(t=>window.__db[t]||[],t),
@@ -58,7 +58,9 @@ async function auf({viewport={width:1360,height:1000},ansicht='board',team=true,
 test('Die Karte bringt ihre Werkzeuge mit, zeigt den Stand und belegt, was schon geschehen ist; bestätigt wird von einer Person',async()=>{
   const t=await auf();const {page}=t;
   try{
-    await t.karte('L3.A2.AUS');await t.foto('ausgabe');
+    await t.karte('L3.A2.AUS');
+    // Kein Prüfpunkt ist abgeschnitten, auch wenn die Belege dazukommen und die Karte rollt
+    await page.waitForFunction(()=>[...document.querySelectorAll('[data-task-check-text]')].every(t=>t.scrollHeight<=t.clientHeight+2));await t.foto('ausgabe');
     assert.deepEqual(await page.locator('.kp-werkzeug b').allInnerTexts(),['Ausgabe zusammenstellen','Lieferumfang prüfen','Stand beilegen','Offene Entscheidungen']);
     assert.match(await t.werkzeug('ausgabe').innerText(),/Ausgabe · ausgegeben am 26\.01\.2027/);assert.match(await t.werkzeug('planliste').innerText(),/Planliste · 6 Pläne · 1 ohne Index/);assert.match(await t.werkzeug('entscheidungen').innerText(),/1 Entscheidung · 1 offen/);
     assert.match(await t.punkt('L3.A2.AUS-09').locator('.kp-beleg').innerText(),/Ausgegeben am 26\.01\.2027 an Auftraggeber, 3 Pläne mit Index\.\s*Bestätigen/);assert.match(await t.punkt('L3.A2.AUS-08').locator('.kp-beleg').innerText(),/^In der Nachricht genannt: 09\.02\.2027\.$/);
@@ -115,5 +117,19 @@ test('Und zurück: Listen und Werkzeuge nennen die Aufgaben, für die man sie br
     const l=await kv.locator('li').allInnerTexts();assert.ok(l.length>=10);assert.match(l[0],/Planliste und Dokumentenstruktur anlegen\s+fällig war 08\.01\.\s+Planliste führen/);assert.match(l.at(-1),/erledigt/);await t.foto('zurueck-liste-auf');
     await kv.locator('li',{hasText:'Planpaket Arbeitsstand 01 prüfen'}).locator('button').click();await page.locator('[data-task-detail] .kp').waitFor();assert.match(await page.locator('#taskDetailTitle').inputValue(),/^Planpaket Arbeitsstand 01 prüfen/);
     await page.evaluate(p=>window.MINDS_WORK.oeffneWerkzeug(p,'skizzen'),P);await buch.locator('.kv').waitFor({timeout:20000});assert.match(await buch.locator('.kv').innerText(),/^Gebraucht für \d+ Aufgaben, als Nächstes: Aufbauvorgaben für die Bauphysik festlegen/);assert.deepEqual(t.fehler,[]);
+  }finally{await t.ctx.close()}
+});
+
+test('Die Karte zeigt ihre Skizzen: den Ausschnitt der Marke, aus der sie kommt, und was man aus ihr heraus gezeichnet hat; beides öffnet das Skizzenbuch an der Stelle',async()=>{
+  const BILD='data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="240"><rect width="320" height="240" fill="#fff"/><path d="M40 190V60h180v130z" fill="none" stroke="#1a1a1a" stroke-width="8"/></svg>'),skizze=(n,titel,merkmale,x={})=>({id:id(n),project_id:P,eigen:null,titel,merkmale,vorschau:BILD,lesetext:'',angeheftet:false,archiviert:false,created_by:ICH,created_at:'2027-01-05T10:00:00Z',updated_at:'2027-01-0'+(n%10)+'T10:00:00Z',...x});
+  const t=await auf({dazu:db=>({office_skizzen:[skizze(951,'Treppe, Variante 1',{aufgabe:id(961)}),skizze(952,'Treppe, Variante 2',{aufgabe:id(961)}),skizze(953,'Fassade',{}),skizze(954,'Erdgeschoss',{})],
+    isabella_tasks:[...db.isabella_tasks.map(t=>t.id==='L3.GRU.1'?{...t,id:id(961)}:t),{id:id(960),user_id:ICH,project_id:P,title:'Stütze um 40 cm nach Norden',notes:'Aus: Skizze «Erdgeschoss», Marke 3.',checklist:[],attachments:[],links:[],work_status:'not_started',due_date:null,completed_at:null,archived_at:null,created_at:'2027-01-06T10:00:00Z',updated_at:'2027-01-06T10:00:00Z',metadata:{source:'skizze',skizze:{id:id(954),marke:'abcd1234',nr:3}}}]})});const {page}=t;
+  try{
+    await t.karte(id(961));const ks=page.locator('.ks-skizze');await ks.first().waitFor();assert.deepEqual(await ks.locator('strong').allInnerTexts(),['Treppe, Variante 2','Treppe, Variante 1']);assert.match(await t.werkzeug('skizzen').innerText(),/Skizzenbuch · 2 Skizzen zu dieser Aufgabe/);await t.foto('skizzen');
+    // «Skizzieren» aus der Karte: das Buch weiß, wofür
+    const ziel=page.locator('#workToolHost [data-work-tool-pane="skizzen"] iframe');await page.click('#taskDetailSketch');await ziel.waitFor();const u=async()=>new URL(await ziel.getAttribute('src'),'http://x/app/');assert.equal((await u()).searchParams.get('aufgabe'),id(961));
+    // Eine Aufgabe aus einer Marke: der Ausschnitt steht oben und führt an die Stelle
+    await page.evaluate(i=>window.MINDS_TASK_DETAIL.open({taskId:i}),id(960));const stelle=page.locator('.ks-skizze.ist-stelle');await stelle.waitFor();assert.match(await stelle.innerText(),/Marke 3\s*Erdgeschoss/);assert.ok(await page.locator('#taskDetailTitle').evaluate(e=>{const r=e.getBoundingClientRect();return r.top>60&&r.bottom<innerHeight}),'eine andere Karte beginnt oben');await t.foto('skizzen-marke');await stelle.click();await page.waitForFunction(()=>/marke=abcd1234/.test(document.querySelector('#workToolHost [data-work-tool-pane="skizzen"] iframe')?.getAttribute('src')||''));
+    assert.equal((await u()).searchParams.get('skizze'),id(954));assert.deepEqual(t.fehler,[]);
   }finally{await t.ctx.close()}
 });

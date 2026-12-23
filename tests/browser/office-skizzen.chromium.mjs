@@ -27,6 +27,14 @@ async function planPdf({dreh=0}={}){
   if(dreh)p.setRotation(degrees(dreh));return Buffer.from(await doc.save()).toString('base64');
 }
 const PLAN='data:application/pdf;base64,'+await planPdf(),PLAN90='data:application/pdf;base64,'+await planPdf({dreh:90});
+// Zwei Fassungen desselben Plans: In der neuen ist eine Wand dazugekommen und der Index weiter.
+async function planNeu(){
+  const doc=await PDFDocument.create(),p=doc.addPage([420*MM,297*MM]),f=await doc.embedFont(StandardFonts.Helvetica),t=(s,x,y,g=3)=>p.drawText(s,{x:x*MM,y:y*MM,size:g*MM,font:f});
+  p.drawRectangle({x:60*MM,y:150*MM,width:120*MM,height:80*MM,borderColor:rgb(0,0,0),borderWidth:3*MM});p.drawRectangle({x:140*MM,y:150*MM,width:3*MM,height:80*MM,color:rgb(0,0,0)});t('Wohnen',90,190);t('27,0 m²',90,184);
+  t('Haus am Hang',250,44,4);t('Grundriss Erdgeschoss',250,37);t('Plan-Nr.',250,28,2);t('2701-3-GR-EG-01',250,22);t('Index',310,28,2);t('c',310,22);t('Maßstab',330,28,2);t('1:100',330,22);t('Datum',360,28,2);t('21.12.2026',360,22);
+  return 'data:application/pdf;base64,'+Buffer.from(await doc.save()).toString('base64');
+}
+const PLANC=await planNeu();
 const FOTO=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==','base64');
 const grund={office_members:[{user_id:ICH,display_name:'Anna Beispiel',role:'member',is_active:true},{user_id:id(900),display_name:'Bruno Muster',role:'member',is_active:true}],office_projects:[{id:P,number:'2701',name:'Haus am Hang',status:'aktiv',projektleiter_id:null}],office_project_members:[{project_id:P,user_id:ICH}],
   minds_work_folders:[],minds_work_files:[{id:id(1),project_id:P,user_id:ICH,folder_id:null,name:'2701-3-GR-EG-01_b.pdf',mime_type:'application/pdf',size_bytes:9000,storage_path:'p/plan',created_at:'2026-12-14T09:00:00Z',metadata:{}}],
@@ -80,6 +88,18 @@ test('Rückgängig, Wiederholen, Radieren und die Gesten mit zwei und drei Finge
     await page.evaluate(async()=>{for(const [n,x] of [[31,500],[32,600],[33,650]])finger('pointerdown',n,x,500);await new Promise(r=>setTimeout(r,60));for(const [n,x] of [[31,500],[32,600],[33,650]])finger('pointerup',n,x,500)});await page.waitForTimeout(60);assert.ok(await dunkel(page,450,360)<80,'drei Finger holen ihn wieder');
     await t.stift('radierer');await page.evaluate(()=>zeichne(kurve(t=>[450,260+t*140])));await page.waitForTimeout(60);assert.ok(await dunkel(page,450,300,2)>200&&await dunkel(page,450,360,2)>200);assert.ok(await dunkel(page,300,300)<80&&await dunkel(page,600,360)<80,'der Rest der Striche bleibt');
     await page.click('[data-undo]');await page.waitForTimeout(60);assert.ok(await dunkel(page,450,300)<80,'Radieren ist ein Schritt');await t.gesichert(8);assert.equal((await t.dinge()).dinge.length,2);assert.deepEqual(t.fehler,[]);
+  }finally{await t.ctx.close()}
+});
+
+test('Wer schon zeichnet, während die Seite noch auf ihre Größe wächst, trifft genau',async()=>{
+  const t=await seite();const {page}=t;
+  try{
+    await t.neu();await page.waitForFunction(()=>!document.querySelector('.sz-tisch').getAnimations({subtree:true}).some(a=>a.playState==='running'&&a.effect.target===document.querySelector('.sz-tisch')));
+    const m=await page.evaluate(async()=>{const e=document.querySelector('.sz-tisch');e.style.animation='none';e.style.transform='scale(.9)';const r=document.querySelector('.sz-tafel').getBoundingClientRect();await zeichne(kurve(t=>[300+t*400,300]));e.style.transform='';return [r.left,r.top]});
+    const x=q=>(q-m[0])/.9,y=q=>(q-m[1])/.9;await page.waitForTimeout(60);assert.ok(await dunkel(page,x(320),y(300))<80&&await dunkel(page,x(690),y(300))<80,'der Strich liegt, wo der Stift war');
+    await page.evaluate(()=>zeichne(kurve(t=>[300+t*400,500])));await t.gesichert(2);
+    const l=await page.evaluate(()=>{const K=window.TBA_SKIZZE_KERN;return window.__db.office_skizze_schritte.flatMap(z=>z.was).map(([,x])=>K.punkteVon(x)).map(p=>[p.at(-1)[0]-p[0][0],Math.abs(p.at(-1)[1]-p[0][1])])});
+    assert.ok(Math.abs(l[0][0]*.9-l[1][0])<.3,JSON.stringify(l));assert.ok(l[0][1]<.2,JSON.stringify(l));assert.deepEqual(t.fehler,[]);
   }finally{await t.ctx.close()}
 });
 
@@ -202,6 +222,105 @@ test('Aus dem eigenen Buch ins Projekt: Das Foto wird eine Datei des Teams; bric
     await page.evaluate(()=>{window.__ohneNetz=null});await kopiere();await sagt('Liegt jetzt auch im Skizzenbuch des Projekts');
     const z=(await t.db('office_skizzen')).find(x=>x.project_id===P);assert.equal(z.titel,'Baustelle');assert.match(z.id,/^[0-9a-f-]{36}$/);const datei=(await t.db('minds_work_files')).find(f=>f.name==='Foto.png');assert.equal(datei.project_id,P);assert.equal(datei.metadata.skizzen,z.id);
     const l=(await t.db('office_skizze_schritte')).filter(x=>x.skizze_id===z.id).flatMap(x=>x.was).filter(o=>o[0]==='+').map(o=>o[1]);assert.deepEqual(l.map(x=>[x.a,x.datei||'',x.pfad||'']),[['u',datei.id,''],['t','','']]);assert.deepEqual(t.fehler,[]);
+  }finally{await t.ctx.close()}
+});
+
+const listen={isabella_tasks:[],minds_work_task_assignees:[],office_projektdokumente:[],office_projektdokument_zeilen:[],office_project_members:[{project_id:P,user_id:ICH},{project_id:P,user_id:id(900)}]};
+const punkt=(page,x,y)=>page.touchscreen.tap(x,y);
+
+test('Eine Marke wird zur Aufgabe: mit dem Ausschnitt, der Person und dem Plan darunter; ist sie erledigt, wird die Marke grün',async()=>{
+  const t=await seite(listen);const {page}=t;
+  try{
+    await page.click('[data-start=plan]');await page.locator('.sz-planliste button').first().click();await t.offen();await page.locator('.sz-mass.an').waitFor();await t.stift('marke');await punkt(page,420,330);
+    const b=page.locator('.sz-marke');await b.waitFor();assert.match(await b.innerText(),/Marke 1/);await b.locator('[data-art=aufgabe]').click();await b.locator('[data-los]').click();await t.meldung('Bitte sagen, was hier ist');
+    // Kommen die Namen des Teams erst später an, geht nichts verloren, was inzwischen geschrieben ist.
+    await b.locator('[data-art=notiz]').click();await page.evaluate(()=>{window.__traege={office_members:500}});await b.locator('[data-art=aufgabe]').click();await b.locator('[data-text]').fill('Stütze um 40 cm nach Norden, damit die Tür frei bleibt');await b.locator('[data-wer]').waitFor();assert.equal(await b.locator('[data-text]').inputValue(),'Stütze um 40 cm nach Norden, damit die Tür frei bleibt');assert.equal(await page.evaluate(()=>document.activeElement.matches('.sz-marke [data-text]')),true,'der Zeiger bleibt im Text');await b.locator('[data-wer]').selectOption({label:'Bruno Muster'});await b.locator('[data-bis]').fill('2099-01-12');await t.foto('marke');await b.locator('[data-los]').click();await t.meldung('Steht im Planner');
+    const [a]=await t.db('isabella_tasks');assert.equal(a.title,'Stütze um 40 cm nach Norden, damit die Tür frei bleibt');assert.equal(a.project_id,P);assert.equal(a.due_date,'2099-01-12');assert.equal(a.assignee_person_id,id(900));assert.match(a.notes,/Plan: 2701-3-GR-EG-01, Index b\nAus: Skizze «.*», Marke 1\./);
+    assert.deepEqual((await t.db('minds_work_task_assignees')).map(x=>[x.task_id,x.person_id,x.user_id]),[[a.id,id(900),ICH]]);const [bild]=a.attachments;assert.equal(bild.mime,'image/jpeg');assert.ok(bild.path.startsWith(ICH+'/'+P+'/tasks/'+a.id+'/')&&bild.size>2000,JSON.stringify(bild));
+    await page.waitForFunction(()=>window.__db.office_skizze_schritte.flatMap(z=>z.was).some(o=>o[0]==='~'&&o[2].ref));const m=(await t.dinge()).dinge.find(x=>x.a==='m');assert.deepEqual(m.ref,{art:'aufgabe',id:a.id});assert.equal(m.t,a.title);assert.deepEqual(a.metadata.skizze,{id:(await t.db('office_skizzen'))[0].id,marke:m.i,nr:1});assert.match(await b.innerText(),/Aufgabe · offen · Bruno Muster · bis 12\.01\.2099/);await t.foto('marke-aufgabe');
+    // Erledigt im Planner: Beim nächsten Blick auf die Skizze ist die Marke grün, und das bleibt gesichert.
+    await page.evaluate(()=>{window.__db.isabella_tasks[0].completed_at='2026-12-23T10:00:00Z';document.dispatchEvent(new Event('visibilitychange'))});await page.waitForFunction(()=>window.__db.office_skizze_schritte.flatMap(z=>z.was).some(o=>o[0]==='~'&&o[2].erledigt===1));assert.deepEqual(t.fehler,[]);
+  }finally{await t.ctx.close()}
+});
+
+test('Klären und Fragen: Der Punkt steht mit Plan, Index und Zuständigem in der Liste; die Antwort steht danach an der Marke',async()=>{
+  const t=await seite(listen);const {page}=t;
+  try{
+    await page.click('[data-start=plan]');await page.locator('.sz-planliste button').first().click();await t.offen();await page.locator('.sz-mass.an').waitFor();await t.stift('marke');
+    const b=page.locator('.sz-marke');for(const [x,y,art,wer,text] of [[400,300,'klaerung','HLS','Schacht trifft auf den Unterzug'],[520,360,'frage','TWP','Kann die Wand hier entfallen?']]){await punkt(page,x,y);await b.waitFor();await b.locator('[data-art='+art+']').click();await b.locator('[data-text]').fill(text);await b.locator('[data-wer]').selectOption(wer);await b.locator('[data-los]').click();await b.locator('[data-hin]').waitFor();await page.keyboard.press('Escape');await b.waitFor({state:'detached'})}
+    const doks=await t.db('office_projektdokumente'),z=await t.db('office_projektdokument_zeilen'),von=a=>z.find(x=>x.dokument_id===doks.find(d=>d.art===a).id).daten;assert.deepEqual(doks.map(d=>d.art).sort(),['fragenliste','klaerungsliste']);
+    const k=von('klaerungsliste');assert.deepEqual([k.sachverhalt,k.verantwortlich,k.disziplinen,k.plan,k.ort,k.status,k.ag],['Schacht trifft auf den Unterzug','HLS',['HLS'],'2701-3-GR-EG-01 · Index b','Grundriss Erdgeschoss','offen','nein']);assert.match(k.protokoll,/Skizze «.*», Marke 1/);
+    const f=von('fragenliste');assert.deepEqual([f.frage,f.disziplin,f.wer,f.grundlage,f.status],['Kann die Wand hier entfallen?','TWP','Architektur → Fachplanung','2701-3-GR-EG-01 · Index b','offen']);
+    // Die Antwort kommt in der Fragenliste an und steht an der Stelle
+    await page.evaluate(()=>{const z=window.__db.office_projektdokument_zeilen.find(x=>x.daten.frage);z.daten.antwort='Ja, mit einem Unterzug HEB 200';z.daten.status='beantwortet';document.dispatchEvent(new Event('visibilitychange'))});await page.waitForFunction(()=>window.__db.office_skizze_schritte.flatMap(z=>z.was).some(o=>o[0]==='~'&&o[2].erledigt===1));
+    await t.stift('marke');const l=page.locator('.sz-markenliste');await l.waitFor();assert.match(await l.innerText(),/Schacht trifft auf den Unterzug\s*Punkt 1 · offen · Haustechnik/);await t.foto('marken-liste');await l.locator('[data-m]').nth(1).click();await b.waitFor();assert.match(await b.innerText(),/Frage 1 · beantwortet · Tragwerk[\s\S]*Ja, mit einem Unterzug HEB 200/);await t.foto('marke-antwort');assert.deepEqual(t.fehler,[]);
+  }finally{await t.ctx.close()}
+});
+
+test('Marken im eigenen Buch bleiben Notizen; mit dem Finger auf eine Marke tippen öffnet sie, und was dort steht, findet die Suche',async()=>{
+  const t=await seite(listen,{adresse:'?projekt='+P+'&eigen=1',merken:{gezeigt:true,stift:true}});const {page}=t;
+  try{
+    await t.neu();await t.stift('marke');await page.evaluate(()=>zeichne([[500,400],[500,400]],{art:'pen'}));const b=page.locator('.sz-marke');await b.waitFor();assert.equal(await b.locator('[data-art]').count(),0);await b.locator('[data-text]').fill('Handlauf in Eiche');await page.keyboard.press('Escape');await b.waitFor({state:'detached'});
+    await t.stift('feder');await punkt(page,500,385);await b.waitFor();assert.equal(await b.locator('[data-text]').inputValue(),'Handlauf in Eiche');await b.locator('[data-weg]').click();await t.meldung('Marke gelöscht');await page.click('[data-undo]');await punkt(page,500,385);await b.waitFor();await page.keyboard.press('Escape');
+    // Auch mit dem Stift in der Hand setzt ein Finger eine Marke, wenn das Werkzeug gewählt ist
+    await t.stift('marke');await punkt(page,300,300);await b.waitFor();assert.match(await b.innerText(),/Marke 2/);
+    // Ohne ein Wort bleibt keine Marke liegen; danebentippen schließt nur das Blatt
+    await punkt(page,700,250);await b.waitFor({state:'detached'});await page.waitForTimeout(1300);assert.deepEqual((await t.dinge()).dinge.filter(x=>x.a==='m').map(x=>x.nr),[1]);
+    await page.click('[data-zurueck]');await page.locator('.sz-tisch').waitFor({state:'detached'});await page.waitForFunction(()=>/Eiche/.test(window.__db.office_skizzen[0].lesetext));assert.equal((await t.db('isabella_tasks')).length,0);assert.deepEqual(t.fehler,[]);
+  }finally{await t.ctx.close()}
+});
+
+test('Ein neuer Index: Das Buch sagt es, tauscht den Plan an Ort und Stelle und zeigt gelb, was sich geändert hat; beides lässt sich zurücknehmen',async()=>{
+  const t=await seite(listen);const {page}=t;
+  try{
+    await page.click('[data-start=plan]');await page.locator('.sz-planliste button').first().click();await t.offen();await page.locator('.sz-mass.an').waitFor();await t.stift('feder');await page.evaluate(()=>zeichne(kurve(t=>[400+t*200,300])));await t.gesichert(4);await page.click('[data-zurueck]');await page.locator('.sz-tisch').waitFor({state:'detached'});
+    const vorher=(await t.dinge()).dinge.find(x=>x.a==='u');
+    await page.evaluate(([f,p,bild])=>{window.__bilder['p/planc']=bild;window.__db.minds_work_files.push({id:f,project_id:p,user_id:'x',folder_id:null,name:'2701-3-GR-EG-01_c.pdf',mime_type:'application/pdf',size_bytes:9000,storage_path:'p/planc',created_at:'2026-12-21T09:00:00Z',metadata:{}});window.__db.office_ausgaben.push({id:'neu',project_id:p,status:'ausgegeben',datum:'2026-12-21',created_at:'2026-12-21T09:00:00Z',inhalt:{plaene:[{datei_id:f,name:'2701-3-GR-EG-01_c.pdf',nummer:'2701-3-GR-EG-01',titel:'Grundriss Erdgeschoss',index:'c',massstab:'1:100'}]}})},[id(2),P,PLANC]);
+    await page.locator('.sb-karte [data-oeffne]').click();await t.offen();const f=page.locator('[data-fassung]');await f.waitFor();assert.match(await f.innerText(),/Grundriss Erdgeschoss: Index c vom 21\.12\. ist da\. Darunter liegt noch b\./);await t.foto('neuer-index');await f.locator('[data-f=ja]').click();await t.meldung('Gelb ist, was sich geändert hat');
+    await page.waitForFunction(()=>window.__db.office_skizze_schritte.flatMap(z=>z.was).some(o=>o[0]==='b'&&/Geändert/.test(o[1].name||'')));let d=await t.dinge();const u=d.dinge.find(x=>x.a==='u');assert.deepEqual([u.i,u.x,u.y,u.w,u.v,u.datei,u.index],[vorher.i,vorher.x,vorher.y,vorher.w,vorher.v,id(2),'c']);assert.equal(d.dinge.filter(x=>x.a==='s').length,1);const b=d.blaetter.find(x=>/Geändert von b nach c/.test(x.name)),gelb=d.dinge.filter(x=>x.a==='f'&&x.b===b.id);
+    // Die neue Wand steht im Plan bei 140 mm: Dort liegt ein gelbes Feld, und der Strich bleibt, wo er war.
+    assert.ok(gelb.length&&await page.evaluate(()=>{const d=window.TBA_SKIZZE_KERN.ausSchritten([...window.__db.office_skizze_schritte].sort((a,b)=>a.nr-b.nr)),K=window.TBA_SKIZZE_KERN;return [...d.dinge.values()].some(x=>{if(x.a!=='f')return false;const k=K.ausmass(x);return k[0]<141.5&&k[2]>141.5&&k[3]-k[1]>40})}),JSON.stringify(gelb));await page.waitForTimeout(500);await t.foto('neuer-index-gelb');
+    await page.click('[data-undo]');await page.click('[data-undo]');await page.waitForFunction(()=>{const d=window.TBA_SKIZZE_KERN.ausSchritten([...window.__db.office_skizze_schritte].sort((a,b)=>a.nr-b.nr));return [...d.dinge.values()].find(x=>x.a==='u').index==='b'&&d.blaetter.length===1});
+    // «So lassen» gilt für diesen Index: Beim nächsten Öffnen fragt niemand mehr.
+    await page.click('[data-zurueck]');await page.locator('.sz-tisch').waitFor({state:'detached'});await page.locator('.sb-karte [data-oeffne]').click();await t.offen();await f.waitFor();await f.locator('[data-f=nein]').click();await page.click('[data-zurueck]');await page.locator('.sz-tisch').waitFor({state:'detached'});await page.locator('.sb-karte [data-oeffne]').click();await t.offen();await page.waitForTimeout(900);assert.equal(await f.isVisible(),false);assert.deepEqual(t.fehler,[]);
+  }finally{await t.ctx.close()}
+});
+
+test('Varianten zeigen: jedes Transparentpapier allein über demselben Plan, mit Wischen, Tippen und Pfeiltasten; die Skizze bleibt, wie sie war',async()=>{
+  const t=await seite(listen);const {page}=t;
+  try{
+    await page.click('[data-start=plan]');await page.locator('.sz-planliste button').first().click();await t.offen();await page.locator('.sz-mass.an').waitFor();
+    // Zwei Varianten: eine Wand links, eine rechts; dazu ein ausgeblendetes Blatt, das nicht gezeigt wird
+    for(const x of [330,460,400]){await page.click('[data-blaetter]');await page.click('[data-neu]');await page.keyboard.press('Escape');await t.stift('pinsel');await page.evaluate(x=>zeichne(kurve(t=>[x,240+t*140]),{druck:()=>.9}),x)}
+    await page.waitForFunction(()=>window.__db.office_skizze_schritte.flatMap(z=>z.was).filter(o=>o[0]==='+'&&o[1].a==='s').length===3);assert.equal((await t.dinge()).blaetter.length,4);await page.click('[data-blaetter]');await page.locator('[data-sicht]').first().click();await page.waitForTimeout(400);await page.locator('[data-schau]').click();const s=page.locator('.sz-schau');await s.waitFor();await page.waitForTimeout(450);
+    const steht=()=>s.locator('p').innerText(),an=()=>page.evaluate(()=>{const c=document.querySelector('.sz-schaubild canvas.an'),g=c.getContext('2d'),f=c.width/innerWidth,dunkel=x=>{const d=g.getImageData(Math.round((x-6)*f),Math.round(c.height*.36),Math.round(12*f),4).data;let m=255;for(let i=0;i<d.length;i+=4)m=Math.min(m,(d[i]+d[i+1]+d[i+2])/3);return m};const spalten=[];for(let x=0;x<innerWidth;x+=4)if(dunkel(x)<70)spalten.push(x);return spalten});
+    assert.match(await steht(),/1 von 2/);await t.foto('varianten-1');const a=await an();await page.keyboard.press('ArrowRight');await page.waitForTimeout(400);assert.match(await steht(),/2 von 2/);const b=await an();assert.notDeepEqual(a,b,'eine andere Wand über demselben Plan');assert.ok(a.some(x=>b.includes(x)),'der Plan bleibt stehen');await t.foto('varianten-2');
+    // Wischen nach links geht weiter und fängt vorn wieder an; ein Tipp links geht zurück
+    await page.evaluate(()=>{const p=document.querySelector('.sz-schaubild'),e=(t,x)=>p.dispatchEvent(new PointerEvent(t,{bubbles:true,clientX:x,clientY:300,pointerId:3}));e('pointerdown',700);e('pointerup',500)});assert.match(await steht(),/1 von 2/);await page.evaluate(()=>{const p=document.querySelector('.sz-schaubild'),e=(t,x)=>p.dispatchEvent(new PointerEvent(t,{bubbles:true,clientX:x,clientY:300,pointerId:3}));e('pointerdown',80);e('pointerup',80)});assert.match(await steht(),/2 von 2/);
+    await page.keyboard.press('Escape');await s.waitFor({state:'detached'});assert.equal(await page.locator('.sz-tisch.da').count(),1,'nur die Schau ist zu');await page.waitForFunction(()=>window.__db.office_skizze_schritte.flatMap(z=>z.was).some(o=>o[0]==='b'&&o[1].da===0));const nach=await t.dinge();assert.deepEqual(nach.blaetter.map(q=>q.da!==0),[true,true,true,false]);assert.deepEqual(t.fehler,[]);
+  }finally{await t.ctx.close()}
+});
+
+test('Aus der Planliste und dem Austausch: Der letzte Index liegt gleich darunter; von einem Plan ohne PDF sagt es das Buch',async()=>{
+  const t=await seite(listen,{adresse:'?projekt='+P+'&plan=2701_3_gr_eg_01'});const {page}=t;
+  try{
+    await t.offen();await page.locator('.sz-mass.an').waitFor();await t.gesichert(1);const u=(await t.dinge()).dinge.find(x=>x.a==='u');assert.deepEqual([u.nummer,u.index,u.datei],['2701-3-GR-EG-01','b',id(1)]);assert.doesNotMatch(page.url(),/plan=/);
+    await page.goto(page.url().split('?')[0]+'?projekt='+P+'&plan=2701-3-SN-AA-01');await page.waitForFunction(()=>/Von 2701-3-SN-AA-01 liegt noch kein PDF im Office/.test(document.querySelector('[data-melde]')?.textContent||''));assert.equal(await page.locator('.sz-tisch').count(),0);assert.deepEqual(t.fehler,[]);
+  }finally{await t.ctx.close()}
+});
+
+test('Verschicken: Das PDF mit den Marken und ihren Texten liegt im Desktop und als Unterlage in einer neuen Ausgabe',async()=>{
+  const t=await seite(listen);const {page}=t;
+  try{
+    await page.click('[data-start=plan]');await page.locator('.sz-planliste button').first().click();await t.offen();await page.locator('.sz-mass.an').waitFor();await t.stift('marke');await punkt(page,420,330);const b=page.locator('.sz-marke');await b.waitFor();await b.locator('[data-text]').fill('Schlitz für die Leitung, 12 × 25 cm');await page.keyboard.press('Escape');await b.waitFor({state:'detached'});
+    // Heruntergeladen: der Plan und eine Seite mit den Texten; ohne Häkchen nur der Plan
+    const q=page.locator('dialog.sz-dialog'),fertig=()=>page.waitForFunction(()=>/Fertig/.test(document.querySelector('.sz-ausstand')?.textContent||''),null,{timeout:20000}),laden=async()=>{await fertig();const [d]=await Promise.all([page.waitForEvent('download'),q.locator('[data-w=laden]').click()]);await q.waitFor({state:'detached'});return PDFDocument.load(fs.readFileSync(await d.path()))};
+    await page.click('[data-mehr]');await page.click('[data-aus=teilen]');assert.equal((await laden()).getPageCount(),2);await page.click('[data-mehr]');await page.click('[data-aus=teilen]');await fertig();await q.locator('[name=marken]').uncheck();assert.equal((await laden()).getPageCount(),1);
+    await page.click('[data-mehr]');await page.click('[data-aus=verschicken]');await q.locator('[data-w=austausch]').waitFor();assert.equal(await q.locator('[name=f]').count(),3);assert.equal(await q.locator('[name=marken]').isChecked(),true);await page.waitForFunction(()=>/Fertig/.test(document.querySelector('.sz-ausstand')?.textContent||''),null,{timeout:20000});await t.foto('verschicken');
+    const weg=page.waitForRequest(r=>/austausch\.html/.test(r.url()));await q.locator('[data-w=austausch]').click();const u=new URL((await weg).url());assert.match(u.searchParams.get('titel'),/^Skizze /);assert.match(u.searchParams.get('dateien'),/^[0-9a-f-]{36}$/);
+    // Im Austausch: eine neue Ausgabe mit dem Titel der Skizze, die Datei liegt schon darin
+    await page.goto(`http://localhost:${server.address().port}/austausch.html?`+new URLSearchParams({projekt:P,dateien:id(1),titel:'Skizze Treppe'}));await page.waitForFunction(()=>window.__db?.office_ausgaben?.some(a=>a.titel==='Skizze Treppe'),null,{timeout:20000});
+    const a=(await t.db('office_ausgaben')).find(a=>a.titel==='Skizze Treppe');assert.deepEqual([a.status,a.inhalt.unterlagen.map(x=>[x.name,x.datei_id]),a.inhalt.plaene.length],['entwurf',[['2701-3-GR-EG-01_b.pdf',id(1)]],0]);await page.getByText('2701-3-GR-EG-01_b.pdf').first().waitFor();assert.deepEqual(t.fehler,[]);
   }finally{await t.ctx.close()}
 });
 

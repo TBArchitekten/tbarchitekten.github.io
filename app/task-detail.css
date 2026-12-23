@@ -121,3 +121,10 @@
 .kp-beleg button:hover,.kp-alle button:hover{background:var(--m-blue);color:var(--m-on-blue)}
 .kp-alle{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:4px 0 8px;font-size:12px;color:var(--m-ink)}
 @media(max-width:560px){.kp-werkzeuge{grid-template-columns:1fr}.kp-werkzeug{padding:11px 13px}.kp-beleg{padding-right:0}.kp-felder .minds-task-team-field,.kp-felder>:last-child{grid-column:1/-1}.kp-beleg button,.kp-alle button{padding:7px 14px}}
+
+/* Skizzen einer Aufgabe (aufgabe-skizzen.js, 23.12.2026) */
+.ks{display:flex;gap:12px;margin:0 0 6px;padding:0 0 8px;overflow-x:auto;scrollbar-width:thin;scroll-snap-type:x proximity}
+.ks-skizze{flex:0 0 172px;display:grid;gap:2px;margin:0;padding:0;border:0;background:none;font:inherit;text-align:left;color:var(--m-ink);scroll-snap-align:start}button.ks-skizze{cursor:pointer}
+.ks-skizze.ist-stelle{flex-basis:236px}.ks-bild{display:block;margin-bottom:6px;aspect-ratio:4/3;overflow:hidden;border:1px solid var(--m-border);border-radius:14px;background:var(--m-paper)}.ks-bild img{display:block;width:100%;height:100%;object-fit:cover}
+.ks-skizze strong{overflow:hidden;font-size:13.5px;font-weight:600;text-overflow:ellipsis;white-space:nowrap}.ks-skizze small{overflow:hidden;font-size:12.5px;color:var(--m-ink-soft);text-overflow:ellipsis;white-space:nowrap}
+button.ks-skizze:hover .ks-bild,button.ks-skizze:focus-visible .ks-bild{border-color:var(--m-blue)}

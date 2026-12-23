@@ -19,7 +19,7 @@ function neu(ort,{melde=()=>{},bilder=null,grundzoom=5}={}){
   let ordnung=null;const kaesten=new WeakMap();
   const reihe=()=>ordnung||(ordnung=K.reihe(d));
   function kasten(x){const k=kaesten.get(x);if(k&&k.p===x.p&&k.m===x.m&&k.g===x.g&&k.x===x.x&&k.y===x.y&&k.w===x.w&&k.v===x.v&&k.d===x.d&&k.t===x.t&&(x.a!=='m'||k.z===v.z))return k.k;
-    let q=K.ausmass(x);if(x.a==='m'){const f=1/v.z*3.8;q=[x.x-3.4*f,x.y-9*f,x.x+3.4*f,x.y+f]}kaesten.set(x,{p:x.p,m:x.m,g:x.g,x:x.x,y:x.y,w:x.w,v:x.v,d:x.d,t:x.t,z:v.z,k:q});return q}
+    let q=K.ausmass(x);if(x.a==='m'){const f=1/v.z*4.6;q=[x.x-3.4*f,x.y-9*f,x.x+3.4*f,x.y+f]}kaesten.set(x,{p:x.p,m:x.m,g:x.g,x:x.x,y:x.y,w:x.w,v:x.v,d:x.d,t:x.t,z:v.z,k:q});return q}
   const sichtbar=()=>[-v.x/v.z,-v.y/v.z,(breite-v.x)/v.z,(hoehe-v.y)/v.z];
   const welt=(px,py)=>[(px-v.x)/v.z,(py-v.y)/v.z],schirm=p=>[p[0]*v.z+v.x,p[1]*v.z+v.y];
   const ansicht=extra=>({...v,dpr,blattrand:true,breite,hoehe,bilder,schrift:K.klemme(12.5/v.z,1.6,12),...extra});
@@ -106,13 +106,15 @@ function neu(ort,{melde=()=>{},bilder=null,grundzoom=5}={}){
 
   // ---------- Zeiger ----------
   const zeiger=new Map();let geste=null,raum=false,schluck=false;
-  const ortVon=e=>{const r=ort.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]};
-  const probe=(e,r)=>{const p=welt(e.clientX-r.left,e.clientY-r.top),stift=e.pointerType==='pen';let flach=0;if(stift){const a=e.altitudeAngle??(e.tiltX||e.tiltY?Math.PI/2-Math.atan(Math.hypot(Math.tan((e.tiltX||0)*Math.PI/180),Math.tan((e.tiltY||0)*Math.PI/180))):Math.PI/2);flach=K.klemme((.98-a)/.62,0,1)}return [p[0],p[1],stift&&e.pressure>0?e.pressure:.5,flach]};
+  // Beim Öffnen wächst die Seite einen Augenblick lang auf ihre Größe: Wer da schon zeichnet, trifft trotzdem, wo der Stift ist.
+  const lageVon=()=>{const r=ort.getBoundingClientRect();return {left:r.left,top:r.top,f:r.width/ort.offsetWidth||1}},stelle=(e,r)=>[(e.clientX-r.left)/r.f,(e.clientY-r.top)/r.f];
+  const ortVon=e=>stelle(e,lageVon());
+  const probe=(e,r)=>{const p=welt(...stelle(e,r)),stift=e.pointerType==='pen';let flach=0;if(stift){const a=e.altitudeAngle??(e.tiltX||e.tiltY?Math.PI/2-Math.atan(Math.hypot(Math.tan((e.tiltX||0)*Math.PI/180),Math.tan((e.tiltY||0)*Math.PI/180))):Math.PI/2);flach=K.klemme((.98-a)/.62,0,1)}return [p[0],p[1],stift&&e.pressure>0?e.pressure:.5,flach]};
 
   function beginne(e){
     // Ein Tippen, das nur ein Fenster schließt, hinterlässt keinen Punkt; ein richtiger Strich dagegen zählt.
     const nurZu=schluck;schluck=false;
-    const r=ort.getBoundingClientRect(),p=probe(e,r),art=e.buttons===32||e.button===5?'r':gerat.art;
+    const r=lageVon(),p=probe(e,r),art=e.buttons===32||e.button===5?'r':gerat.art;
     if(art==='h'){geste={art:'schieben',id:e.pointerId,von:ortVon(e),v:{...v}};return}
     if(blatt()?.fest&&art!=='l'){hinweis('Dieses Blatt ist gesperrt',ortVon(e),1600);return}
     if(art==='t'||art==='k'||art==='m'){zug={art,id:e.pointerId,p,schirm:ortVon(e),weit:nurZu};return}
@@ -132,7 +134,7 @@ function neu(ort,{melde=()=>{},bilder=null,grundzoom=5}={}){
   // In der Perspektive rasten Linien auf die Fluchtpunkte ein.
   function rasteLinie(a,c){const f=d.seite.papier==='flucht'?d.seite.flucht||[]:[];for(const q of f){const w=K.winkel(a,q),u=K.winkel(a,c),x=Math.abs(((u-w)%180+270)%180-90);if(x<4){const l=K.abstand(a,c),t=w*Math.PI/180,s=Math.cos(t)*(c[0]-a[0])+Math.sin(t)*(c[1]-a[1])<0?-1:1;return [a,[a[0]+s*Math.cos(t)*l,a[1]+s*Math.sin(t)*l]]}}return K.rasten(a,c,fangRichtungen())}
   function ziehe(e){
-    const r=ort.getBoundingClientRect(),z=zug;
+    const r=lageVon(),z=zug;
     if(z.art==='s'||z.art==='f'){
       if(e.shiftKey&&!z.form&&z.art==='s'){z.form={form:'linie',punkte:[z.p0,z.p0]};z.urform=z.form.punkte;clearTimeout(stillUhr)}
       if(z.form){const p=probe(e,r);if(z.form.form==='linie'){const [a,c]=rasteLinie(z.urform[0],p);z.form={form:'linie',punkte:[a,c]};zeigeLaenge(a,c)}else if(K.abstand(p,z.ende)>4/v.z||z.zieht){z.zieht=true;const a=Math.max(K.abstand(z.ende,z.mitte),1/v.z),k=K.abstand(p,z.mitte)/a;z.form={...z.form,punkte:z.urform.map(q=>[z.mitte[0]+(q[0]-z.mitte[0])*k,z.mitte[1]+(q[1]-z.mitte[1])*k])}}maleNass();return}
@@ -193,7 +195,7 @@ function neu(ort,{melde=()=>{},bilder=null,grundzoom=5}={}){
     const finger=[...zeiger.values()].filter(q=>q.art==='touch');if(zug&&!zug.finger)return; // der Handballen, während der Stift schreibt
     if(finger.length===1){
       const t=gerat.art==='l'||wahl.size?wahlTreffer(p):null;if(t&&gerat.art==='l'){beginneSchweben(e,t);return}
-      if((nurStift||hatStift)&&!tafel.fingerZeichnet||gerat.art==='h'){geste=fingerGeste();return}
+      if((nurStift||hatStift)&&!tafel.fingerZeichnet||gerat.art==='h'){geste={...fingerGeste(),nurZu:schluck};schluck=false;return}
       beginne(e);if(zug)zug.finger=true;return;
     }
     // Der zweite Finger kommt dazu: Es war kein Strich, sondern der Anfang einer Geste.
@@ -227,7 +229,7 @@ function neu(ort,{melde=()=>{},bilder=null,grundzoom=5}={}){
       const g=geste;geste=null;if(abbruch)return;
       if(jetzt()-g.t0<330&&g.weit<14&&g.meist>=2){bewege(g.v0.z,g.v0.x,g.v0.y,{ruhig:true});melde(g.meist>=3?'wieder':'zurueck');return}
       const s=Math.hypot(...g.tempo);if(s>.28&&jetzt()-g.letzte[1]<60&&!g.zoomt)rolle(g.tempo);
-      else if(g.weit<8&&jetzt()-g.t0<330&&z&&(hatStift||nurStift))melde('fingertipp',{p:welt(...z.p),schirm:z.p});
+      else if(g.weit<8&&jetzt()-g.t0<330&&z&&(hatStift||nurStift))melde('fingertipp',{p:welt(...z.p),schirm:z.p,nurZu:!!g.nurZu});
     }
   }
   function rolle(t){let [x,y]=t.map(q=>K.klemme(q,-4,4)),a=jetzt();const nr=++gleite.nr;const tick=()=>{if(nr!==gleite.nr||zeiger.size)return;const q=jetzt(),dt=Math.min(q-a,40);a=q;const f=Math.exp(-dt/260);bewege(v.z,v.x+x*dt,v.y+y*dt);x*=f;y*=f;if(Math.hypot(x,y)>.02)requestAnimationFrame(tick)};requestAnimationFrame(tick)}
@@ -291,7 +293,7 @@ function neu(ort,{melde=()=>{},bilder=null,grundzoom=5}={}){
     tu,fremd(zeilen){for(const z of zeilen)for(const o of z.was||[])try{K.schritt(d,o,z.nr)}catch{}ordnung=null;ort.style.background=M.papierton(d.seite);plane();zeigeWahl()},
     neu(k){ordnung=null;ort.style.background=M.papierton(d.seite);plane(k)},plane,welt,schirm,sichtbar,passe,gleite,zoomeUm,bewege,waehle,wahlKasten,gewaehlt,hinweis,prozent,brichAb,
     alles(){passe(K.inhalt(d),{sanft:true})},hundert(){const p=welt(breite/2,hoehe/2);gleite({z:grundzoom,x:breite/2-p[0]*grundzoom,y:hoehe/2-p[1]*grundzoom})},
-    getroffen:(p,arten=null)=>[...reihe()].reverse().find(x=>(!arten||arten.includes(x.a))&&(K.blattVon(d,x.b)||d.blaetter[0]).da!==0&&(x.a==='m'?(()=>{const k=kasten(x);return p[0]>=k[0]&&p[0]<=k[2]&&p[1]>=k[1]&&p[1]<=k[3]})():K.getroffen(x,p,8/v.z)))||null,
+    getroffen:(p,arten=null)=>[...reihe()].reverse().find(x=>(!arten||arten.includes(x.a))&&(K.blattVon(d,x.b)||d.blaetter[0]).da!==0&&(x.a==='m'?Math.abs(p[0]-x.x)*v.z<=22&&(p[1]-x.y)*v.z<=9&&(x.y-p[1])*v.z<=46:K.getroffen(x,p,8/v.z)))||null,
     zerstoere(){beob.disconnect();document.removeEventListener('keydown',taste);document.removeEventListener('keyup',taste);cancelAnimationFrame(auftrag);clearTimeout(ruheUhr);gleite.nr++;ort.replaceChildren()}};
   return tafel;
 }

@@ -96,6 +96,37 @@ test('Pläne zur Auswahl: je Plan der letzte Index, gleich aus welcher Quelle',(
   assert.deepEqual(JSON.parse(JSON.stringify(l.map(p=>[p.nummer,p.index,p.datei_id]))),[['2701-3-GR-EG-01','b','2'],['2701-3-GR-OG-01','a','5'],['2701-3-SN-AA-01','b','4']]);
 });
 
+test('Marken: der Plan darunter, die nächste Nummer, und die Zeile der Listen in genau ihren Feldern',()=>{
+  const w={};w.window=w;const ctx=vm.createContext(Object.assign(w,{console,TBA_SKIZZE_KERN:K}));vm.runInContext(lies('skizzen-marken.js'),ctx,{filename:'skizzen-marken.js'});const M=ctx.TBA_SKIZZE_MARKEN,P=require('../projektdokumente-kern.js'),klar=x=>JSON.parse(JSON.stringify(x));
+  const u=(i,x,y,m={})=>['+',{i,a:'u',b:'b0',x,y,w:420,v:297,d:0,art:'pdf',plan:1,...m}],d=K.ausSchritten([{nr:1,was:[u('eg',0,0,{nummer:'2701-3-GR-EG-01',name:'Grundriss EG',index:'b'}),u('og',430,0,{nummer:'2701-3-GR-OG-01',name:'Grundriss OG',index:'a'}),['+',{i:'m1',a:'m',b:'b0',x:10,y:10,nr:4}]]}]);
+  assert.deepEqual(klar(M.planUnter(d,[100,100])),{nummer:'2701-3-GR-EG-01',titel:'Grundriss EG',index:'b'});assert.equal(M.planUnter(d,[500,100]).index,'a');assert.equal(M.planUnter(d,[425,100]),null);assert.equal(M.naechste(d),5);assert.equal(M.naechste(K.dokument()),1);
+  const f=M.feldUm(d,{x:100,y:80},[0,0,1000,700]);assert.ok(f[0]<100&&f[2]>100&&f[1]<80&&f[3]>80&&f[2]-f[0]===140,'der Ausschnitt bleibt überschaubar');
+  // Die Listen gehören zu projektdokumente-kern.js: Ihre Felder, ihre Wörter, ihre Disziplinen
+  const plan=M.planUnter(d,[100,100]),skizze={id:'s',marke:'m1',nr:4},z={text:'Schacht trifft auf den Unterzug',wer:'HLS',bis:'2027-01-12',ag:true,plan,woher:'Skizze «EG», Marke 4',skizze};
+  for(const [art,liste] of [['klaerung','klaerungsliste'],['frage','fragenliste']]){
+    const q=klar(M.zeileAus(art,z));assert.deepEqual(Object.keys(q).filter(k=>!P.FELDER[liste].includes(k)),['skizze'],liste);assert.deepEqual(Object.keys(P.leereZeile(liste)).filter(k=>!(k in q)),[],liste);assert.equal(M.ARTEN[art].liste,liste);assert.deepEqual(q.skizze,skizze);
+    const sp=k=>P.SPALTEN[liste].find(s=>s.key===k).werte;assert.ok(sp('status').includes(q.status));for(const s of M.ARTEN[art].fertig)assert.ok(sp('status').includes(s)&&P.erledigt(liste,{status:s}),s);
+  }
+  assert.ok(P.SPALTEN.fragenliste.find(s=>s.key==='wer').werte.includes(M.zeileAus('frage',z).wer));const codes=P.DISZIPLINEN.map(x=>x[0]);for(const [c] of M.FACH)assert.ok(codes.includes(c),c);
+  assert.equal(M.zeileAus('klaerung',{text:'x',skizze}).plan,'','ohne Plan darunter bleibt das Feld leer');assert.equal(M.zeileAus('klaerung',z).ag,'ja');
+});
+
+test('Neue Fassungen: nur ein wirklich neuerer Index desselben Plans; der Tausch lässt gleiche Blätter liegen und rechnet andere um',()=>{
+  const w={};w.window=w;const ctx=vm.createContext(Object.assign(w,{console,TBA_SKIZZE_KERN:K}));for(const f of ['plan-dateiname.js','plankopf-kern.js','skizzen-fassung.js'])vm.runInContext(lies(f),ctx,{filename:f});const F=ctx.TBA_SKIZZE_FASSUNG,klar=x=>JSON.parse(JSON.stringify(x));
+  const u=(i,x)=>['+',{i,a:'u',b:'b0',x:10,y:20,w:420,v:297,d:0,art:'pdf',plan:1,...x}],d=K.ausSchritten([{nr:1,was:[['s',{massstab:100}],u('a',{nummer:'2701-3-GR-EG-01',index:'b',datei:'f1',mass:100}),u('b',{nummer:'2701-3-GR-OG-01',index:'c',datei:'f2',mass:100}),u('c',{nummer:'',index:'a',datei:'f3'}),['+',{i:'foto',a:'u',b:'b0',x:0,y:0,w:100,v:75,art:'bild',datei:'f4'}]]}]);
+  const l=[{nummer:'2701_3_GR_EG_01',titel:'Grundriss EG',index:'c',datei_id:'n1',datum:'2026-12-21'},{nummer:'2701-3-GR-OG-01',titel:'Grundriss OG',index:'b',datei_id:'n2'},{nummer:'2701-3-SN-AA-01',index:'a',datei_id:'n3'}],n=F.neuere(d,l);
+  assert.deepEqual(klar(n.map(x=>[x.nummer,x.alt,x.neu.index,x.dinge])),[['2701-3-GR-EG-01','b','c',['a']]],'ein älterer Index und ein anderer Plan zählen nicht');
+  const t=F.tausch(d,n[0],{breite:420,hoehe:297,massstab:100});assert.equal(t.anders,false);assert.deepEqual(klar(t.ops),[['~','a',{datei:'n1',index:'c'}]]);
+  // Größeres Blatt, gleicher Maßstab: Es wächst nach rechts und unten; ein anderer Maßstab wird auf den der Skizze gebracht.
+  const g=F.tausch(d,n[0],{breite:594,hoehe:420,massstab:100});assert.equal(g.anders,true);assert.deepEqual(klar(g.ops[0][2]),{datei:'n1',index:'c',w:594,v:420});
+  const m=F.tausch(d,n[0],{breite:841,hoehe:594,massstab:50});assert.equal(m.anders,false,'A1 in 1:50 deckt dieselbe Fläche wie A3 in 1:100');assert.deepEqual(klar(m.ops[0][2]),{datei:'n1',index:'c',mass:50});const o=F.tausch(d,n[0],{breite:420,hoehe:297,massstab:50});assert.equal(o.anders,true);assert.deepEqual(klar(o.ops[0][2]),{datei:'n1',index:'c',w:210,v:148.5,mass:50});
+  // Von Hand eingepasst (der Plan lag verkleinert vor): Gleiches Blatt bleibt, wie es liegt; ein größeres wächst im selben Verhältnis.
+  const alt={breite:297,hoehe:210};assert.deepEqual(klar(F.tausch(d,n[0],{breite:297,hoehe:210,massstab:100,alt}).ops[0][2]),{datei:'n1',index:'c'});const r=F.tausch(d,n[0],{breite:420,hoehe:297,massstab:100,alt}).ops[0][2];nah(r.w,420*420/297,.1);nah(r.v,297*420/297,.1);
+  // Gedreht liegend bleibt die Ecke oben links des Plans, wo sie war.
+  const e=K.ausSchritten([{nr:1,was:[['s',{massstab:100}],u('a',{nummer:'2701-3-GR-EG-01',index:'b',datei:'f1',mass:100,d:Math.PI/2})]}]),ecke=()=>{const x=e.dinge.get('a'),c=Math.cos(x.d),q=Math.sin(x.d),a=-x.w/2,b=-x.v/2;return [x.x+x.w/2+a*c-b*q,x.y+x.v/2+a*q+b*c]},vor=ecke();for(const o of F.tausch(e,n[0],{breite:594,hoehe:420,massstab:100}).ops)K.schritt(e,o,2);nah(ecke()[0],vor[0],.05);nah(ecke()[1],vor[1],.05);
+  const b=F.blattMit(d,n[0],[{x:.5,y:.5,w:.1,h:.1}],{farbe:'#ffcc00'});for(const o of b.ops)K.schritt(d,o,2);const k=K.ausmass([...d.dinge.values()].find(x=>x.a==='f'));nah((k[0]+k[2])/2,10+420*.55,.1);nah((k[1]+k[3])/2,20+297*.55,.1);assert.equal(d.blaetter.at(-1).id,b.id);assert.match(d.blaetter.at(-1).name,/^Geändert von b nach c$/);assert.equal(F.blattMit(d,n[0],[],{}),null);
+});
+
 test('Überall dieselben Fassungen: Skizzenbuch, Leitidee und die App',()=>{
   const seite=lies('skizzenbuch.html'),laden=lies('skizzen-laden.js'),l=[...laden.matchAll(/'([\w./-]+\.js\?v=[\w]+)'/g)].map(m=>m[1]),reihe=[...seite.matchAll(/<script src="\.\/([^"]+)"/g)].map(m=>m[1]);
   assert.deepEqual(reihe.filter(x=>l.includes(x)),l,'gleiche Dateien, gleiche Reihenfolge');assert.ok(reihe.filter(x=>x.startsWith('skizzen-')).every(x=>l.includes(x)));assert.ok(seite.includes(/STIL='([^']+)'/.exec(laden)[1]));

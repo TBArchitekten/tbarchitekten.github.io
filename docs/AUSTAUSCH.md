@@ -101,7 +101,7 @@ Ein Index wird nie erfunden. Steht er weder im Plankopf noch im Dateinamen, frag
 ## Was sich am Plan geändert hat
 
 - Zu jedem Plan, von dem es eine frühere Fassung gibt, schlägt das Office den **Änderungsvermerk** vor: «Küche 15,1 statt 14,2 m²». Er lässt sich überschreiben und geht in Planliste, Pages und Nachricht.
-- Ein Klick auf das Bild legt beide Fassungen **übereinander**: rot stand nur im alten Plan, blau steht nur im neuen.
+- Ein Klick auf das Bild legt beide Fassungen **übereinander**: rot stand nur im alten Plan, blau steht nur im neuen. **Skizzieren** öffnet den Plan im Skizzenbuch.
 - Verglichen wird auf dem eigenen Rechner, ohne KI. Ein Scan ohne Text lässt sich nur als Bild vergleichen.
 
 ## Nicht im Paket

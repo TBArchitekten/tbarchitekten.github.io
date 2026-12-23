@@ -9,6 +9,7 @@ Für die, die das Office bauen. Die Anleitung für das Team ist `docs/SKIZZENBUC
 - `skizzen-tafel.js`: die Zeichenfläche (Stift, Finger, Maus, Zoom, Auswahl), ohne Datenbank und Knöpfe.
 - `skizzen-tisch.js`: die offene Skizze mit Stiften, Blättern, Maßstab, Menüs; `ganz` lässt den Rahmen der App über das ganze Fenster wachsen.
 - `skizzen-unterlage.js` (Fotos, PDF, Nachschärfen), `skizzen-auswahl.js` (Pläne und Dateien wählen), `skizzen-schablonen.js`, `skizzen-ausgabe.js` (PDF, Bild, Entstehung), `skizzen-speicher.js` (sichern).
+- `skizzen-marken.js`: die Marken. `skizzen-fassung.js`: ein neuerer Index unter der Skizze (rechnen ohne Datenbank).
 - `skizzen-laden.js` lädt dasselbe auf einer anderen Seite nach (Leitidee). Liste und Fassungen wie in `skizzenbuch.html`; der Test vergleicht beide.
 
 **Eine Skizze ist eine Folge von Schritten**
@@ -16,6 +17,14 @@ Für die, die das Office bauen. Die Anleitung für das Team ist `docs/SKIZZENBUC
 - Maße in Millimetern auf dem Papier. Ein Strich ist ein kurzer Text (`packe`, rund vier Zeichen je Punkt); Versetztes bekommt eine Matrix (`m`) statt neuer Punkte.
 - Es gilt je Eigenschaft der Schritt mit der höheren Nummer (`nr`). Eigenes ohne Nummer gilt vorerst als zuletzt; was währenddessen Fremdes ankommt, wartet (`wartet`) bis `bestaetigt()`.
 - Wie hoch ein Ding liegt, trägt es selbst (`z`), eins über allem, was beim Zeichnen da war.
+
+**Marken**
+- Ding `{a:'m',x,y,nr,t,ref:{art:'aufgabe'|'klaerung'|'frage',id},erledigt}`. Was daraus geworden ist, steht im Planner und in den Listen; die Marke liest es beim Öffnen und beim Zurückkommen (`frisch`) und schreibt nur `erledigt`, als stiller Schritt ohne Rückgängig.
+- Aufgabe: `isabella_tasks` mit `metadata.skizze={id,marke,nr}`, Person in `minds_work_task_assignees`, Ausschnitt als Anhang (`…/tasks/<Aufgabe>/…-marke-<nr>.jpg`). Listenzeile: `daten.skizze` mit demselben Inhalt; sonst nur Felder aus `projektdokumente-kern.js` (der Test vergleicht).
+- Zurück: `skizzenbuch.html?projekt=…&skizze=…&marke=…`; in der App `postMessage({tbaOfficeTool:'oeffnen',kind:'skizzen',…})`. Weitere Adressen: `datei` (Datei als Unterlage), `plan` (Plannummer, letzter Index), `aufgabe` (neue Skizzen gehören zu ihr, `merkmale.aufgabe`). In der Karte: `app/aufgabe-skizzen.js`.
+
+**Neuer Index**
+- `neuere()` vergleicht Nummer und Index der Unterlagen mit den letzten Ständen (`skizzen-auswahl.js`), der Rang kommt aus `plankopf-kern.js`. `tausch()` hält Lage und Maß; ein anderes Blattformat wird im selben Verhältnis umgerechnet. Die gelben Felder kommen aus demselben Vergleich wie im Austausch (`plan-vergleich.js`).
 
 **Daten**
 - `office_skizzen`: eine Zeile je Skizze, entweder `project_id` (Projektteam) oder `eigen` (nur die Person, auch kein Admin). `vorschau` ist ein kleines JPEG für die Übersicht, `merkmale` nennt Striche, Blätter, Maßstab, Pläne und Dateien, `lesetext` den geschriebenen Text für die Suche.

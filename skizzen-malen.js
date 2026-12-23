@@ -79,7 +79,7 @@ function gefuellt(ctx,x,v,deck){
 function text(ctx,x,v,deck){ctx.globalAlpha=(x.o??1)*deck;ctx.fillStyle=farbe(x.c);ctx.font=(x.fett?'600 ':'400 ')+x.g+'px '+SCHRIFT();ctx.textAlign='left';ctx.textBaseline='alphabetic';K.textZeilen(x).forEach((z,i)=>ctx.fillText(z,x.x,x.y+x.g*(1.0+i*1.32)));ctx.globalAlpha=1}
 function marke(ctx,x,v,deck){
   // Am Bildschirm immer gleich groß: Eine Marke zeigt auf eine Stelle, sie gehört nicht zur Zeichnung.
-  const f=1/(v.markenZoom||v.z)*3.8,r=2.9*f;ctx.globalAlpha=deck;ctx.fillStyle=farbe(x.erledigt?'gruen':'rot');ctx.strokeStyle=farbe('weiss');ctx.lineWidth=.42*f;ctx.beginPath();ctx.moveTo(x.x,x.y);ctx.bezierCurveTo(x.x-.8*f,x.y-2*f,x.x-r,x.y-3.3*f,x.x-r,x.y-5.4*f);ctx.arc(x.x,x.y-5.4*f,r,Math.PI,0);ctx.bezierCurveTo(x.x+r,x.y-3.3*f,x.x+.8*f,x.y-2*f,x.x,x.y);ctx.closePath();ctx.fill();ctx.stroke();
+  const f=1/(v.markenZoom||v.z)*4.6,r=2.9*f;ctx.globalAlpha=deck;ctx.fillStyle=farbe(x.erledigt?'gruen':'rot');ctx.strokeStyle=farbe('weiss');ctx.lineWidth=.42*f;ctx.beginPath();ctx.moveTo(x.x,x.y);ctx.bezierCurveTo(x.x-.8*f,x.y-2*f,x.x-r,x.y-3.3*f,x.x-r,x.y-5.4*f);ctx.arc(x.x,x.y-5.4*f,r,Math.PI,0);ctx.bezierCurveTo(x.x+r,x.y-3.3*f,x.x+.8*f,x.y-2*f,x.x,x.y);ctx.closePath();ctx.fill();ctx.stroke();
   ctx.fillStyle=farbe('weiss');ctx.font='600 '+3.2*f+'px '+SCHRIFT();ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(K.s(x.nr||''),x.x,x.y-5.3*f);ctx.globalAlpha=1;
 }
 function schablone(ctx,x,v,deck){
