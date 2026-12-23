@@ -31,7 +31,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo verificarlo: elf neue Einheitentests (Wände aus nachgebildeter Hand, Anschlüsse, Räume, Mengen, Rauminhalt der Körper, Geschosse) und acht neue Browser-Tests mit three.js, auch am Telefon und als PDF.
 - Pendiente / limitaciones: Am echten iPad mit dem Pencil noch nicht probiert. Die Aufbauten sind Annahmen des Office, noch nicht je Projekt änderbar; das folgt mit Schichten und Produkten aus der Produktbibliothek. Den Bauteilkatalog erstellt die Bauphysik. Dächer über dem Grundriss, Treppen im Modell und Maßketten gibt es noch nicht.
 - Nachtrag: PR #439 (Baukörper auf dem Lageplan) wurde am 23.12.2026 um 20:56 zusammengeführt; vorher wartet eine Prüfung nun, bis die Skizze gesichert ist.
-- PR: (siehe Merge)
+- PR: #440
 
 ---
 
