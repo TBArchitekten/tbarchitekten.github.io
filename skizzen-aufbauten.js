@@ -25,7 +25,7 @@ const finde=(id,eigene=[])=>eigene.find(t=>t.id===id)||VORLAGEN.find(t=>t.id===i
 const alle=(art,eigene=[])=>[...eigene.filter(t=>t.art===art),...VORLAGEN.filter(t=>t.art===art)];
 const cm=t=>(Math.round(dicke(t)*1000)/10).toLocaleString('de-DE',{maximumFractionDigits:1})+' cm';
 // Der Schnitt durch einen Aufbau als kleine Zeichnung: jede Schicht in ihrer Dicke
-const SCHRAFFUR=[[/dämm|holzfaser|gedämmt/i,'daemmung'],[/ziegel|kalksand|mauer|porenbeton/i,'mauerwerk'],[/beton|estrich/i,'beton'],[/luft|lüftung/i,'luft'],[/holz|osb|ständer|rahmen/i,'holz'],[/./,'duenn']];
+const SCHRAFFUR=[[/ziegel|kalksand|mauer|porenbeton/i,'mauerwerk'],[/dämm|holzfaser/i,'daemmung'],[/beton|estrich/i,'beton'],[/luft|lüftung/i,'luft'],[/holz|osb|ständer|rahmen/i,'holz'],[/./,'duenn']];
 const material=n=>SCHRAFFUR.find(x=>x[0].test(s(n)))[1];
 const api={ARTEN,VORLAGEN,dicke,finde,alle,cm,material};
 root.TBA_SKIZZE_AUFBAUTEN=Object.freeze(api);if(typeof module!=='undefined'&&module.exports)module.exports=api;

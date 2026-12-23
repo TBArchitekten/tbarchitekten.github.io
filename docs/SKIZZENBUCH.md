@@ -34,7 +34,7 @@ Jeder Stift steht unten als die Linie da, die er zieht, in seiner Farbe und mit 
 
 Ein neues Blatt beginnt mit **Auf dem Lageplan**, oder in der Machbarkeit mit **Skizzieren**. In einer Skizze, die schon da ist, liegt der Lageplan unter dem Bildzeichen oben.
 
-**Zeichnen:** das Werkzeug **Baukörper** wählen (der Würfel) und den Umriss ziehen. Zwei Seiten genügen auch, oder nur die Diagonale. Das Haus steht gerade da, ausgerichtet an Grenzen und Baugrenzen, mit seinen Maßen; ein Winkel wird aus zwei Teilen. Es beginnt mit so vielen Geschossen, wie an dieser Stelle zulässig sind, und mit dem Dach, das der Bebauungsplan verlangt. Wer es anders will, tippt das Werkzeug noch einmal an.
+**Zeichnen:** das Werkzeug **Bauen** wählen (der Würfel), in der Leiste darüber **Baukörper**, und den Umriss ziehen. Zwei Seiten genügen auch, oder nur die Diagonale. Das Haus steht gerade da, ausgerichtet an Grenzen und Baugrenzen, mit seinen Maßen; ein Winkel wird aus zwei Teilen. Es beginnt mit so vielen Geschossen, wie an dieser Stelle zulässig sind, und mit dem Dach, das der Bebauungsplan verlangt. Wer es anders will, stellt es rechts in derselben Leiste ein.
 
 **Ändern:**
 - Im Haus ziehen verschiebt es. Die Punkte an den Wänden ändern Länge und Breite, der abgesetzte Punkt dreht.
@@ -49,9 +49,32 @@ Ein neues Blatt beginnt mit **Auf dem Lageplan**, oder in der Machbarkeit mit **
 
 **In die Studie übernehmen** legt die Häuser als Variante in die Machbarkeit. Dort geht es weiter mit Bericht, DXF und IFC für Archicad.
 
+**Grundriss beginnen:** Das Wandzeichen in der Leiste am Haus macht aus dem Umriss die Außenwände des Erdgeschosses, auf einem eigenen Transparentpapier.
+
 Ohne Studie geht das Werkzeug auf jedem Blatt mit Maßstab: Meter, Flächen und Modell sind da, zum Baurecht sagt das Office dann nichts.
 
 Eine Skizze ersetzt keinen Plan, und der Kostenrahmen dient dem Vergleich der Varianten. Die Kostenberechnung entsteht wie bisher aus dem Modell in Archicad.
+
+## Wände, Decken, Fenster und Türen
+
+Erst wählen, dann zeichnen: Werkzeug **Bauen**, in der Leiste darüber das Bauteil, rechts daneben sein Aufbau. Es geht auf jedem Blatt; am besten in 1:100.
+
+- **Wand:** eine Linie ziehen. Ein Winkel wird zwei Wände, ein geschlossener Zug ein Raum. Wände stehen gerade, im rechten Winkel, und schließen an, was in der Nähe ist. **Außenwand** und **Innenwand** wechseln mit einem Tippen; ein zweites Tippen zeigt die Aufbauten mit ihren Schichten, darunter die eigene Dicke.
+- **Fenster, Tür:** auf die Wand tippen. Wer an der Wand entlang zieht, bestimmt die Breite. Rechts in der Leiste stehen übliche Größen; an der gewählten Tür lassen sich Anschlag und Aufschlag wechseln.
+- **Decke:** ins Haus tippen, dann reicht sie bis zur Außenkante der Wände, oder ihren Umriss zeichnen, zum Beispiel für einen Balkon.
+- **Räume** entstehen von selbst, mit ihrer Fläche. In einen Raum tippen gibt ihm einen Namen.
+
+**Ändern:** antippen, dann ziehen. Was verbunden ist, bleibt verbunden: Wer eine Wand schiebt, nimmt die Nachbarn mit, und Fenster bleiben an ihrer Stelle. In der Leiste am Bauteil stehen Aufbau, Länge oder Maße zum Eintippen. Mit gedrückter Umschalttaste gilt jedes Maß genau so, wie es gezogen wird.
+
+**Geschosse:** Rechts in der Leiste steht, an welchem Geschoss gezeichnet wird. Ein Tippen darauf legt ein Geschoss darüber oder darunter an, auf Wunsch mit den Außenwänden, und stellt die Höhe von Boden zu Boden. Jedes Geschoss liegt auf seinem Transparentpapier; was darüber liegt, geht beim Zeichnen aus dem Weg.
+
+**3D** ist offen bis zu dem Geschoss, an dem gezeichnet wird. Ein Tippen auf eine Wand im Modell wählt sie auch in der Zeichnung, Ziehen verschiebt sie.
+
+**Mengen:** Neben dem Modell stehen Bruttogrundfläche, Raumfläche, die Wände je Aufbau ohne Öffnungen, Decken, Fenster und Türen.
+
+**Drucken:** **Teilen oder herunterladen** bietet den Grundriss für sich in 1:100 und 1:50 an, jedes Geschoss auf seinem Blatt. In 1:50 zeigen die Wände ihre Schichten.
+
+Die Aufbauten sind Annahmen, mit denen eine Skizze beginnt. Den Bauteilkatalog mit den bemessenen Aufbauten erstellt die Bauphysik. Ausführungspläne und Details entstehen in Archicad.
 
 ## Transparentpapier
 

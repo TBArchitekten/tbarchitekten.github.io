@@ -34,11 +34,11 @@ function neu(o){
   // ---------- Die Hand ----------
   // Der Stand vor dem Ziehen: Achsen der Wände, Lage der Öffnungen, Umrisse der Decken
   const stand=()=>({alt:new Map(K.reihe(o.d(),o.blatt()).filter(x=>x.a==='e'&&x.e!=='haus'&&x.e!=='raum').map(x=>[x.i,x.ax?{ax:x.ax}:x.pl?{pl:x.pl}:{x:x.x,y:x.y,w:x.w,v:x.v,d:x.d}])),waende:waende(),oeff:oeffnungen()});
-  // Greift ein Griff des Gewählten oder das Gewählte selbst? → der Zug
+  // Greift ein Griff des Gewählten oder das Gewählte selbst? → der Zug. Ist ein Teil klein zu sehen, bleibt in seiner Mitte Platz zum Schieben.
   function griff(p,z){
     const g=ding(o.wahl());if(!g)return null;const q=plan(p),nah=nahe(z);
-    if(g.e==='wand'){const w=waende().find(x=>x.i===g.i),e=w&&naechster(griffeWand(w),q);if(e&&e.n<nah)return {art:'ecke',p:e.p,fest:e.ende==='a'?w.b:w.a};if(w&&K.getroffen(g,p,4/z))return {art:'quer',i:g.i,von:q,w}}
-    else if(g.e==='oeffnung'){const l=waende(),x=oeffnungen(l).find(y=>y.i===g.i),w=x&&l.find(y=>y.i===x.an);if(w){const e=naechster(griffeOeff(x,w),q);if(e.n<nah*.8)return {art:'breite',x,w,ende:e.ende};if(K.getroffen(g,p,6/z))return {art:'schieb',x,w,von:laengs(w,q)}}}
+    if(g.e==='wand'){const w=waende().find(x=>x.i===g.i),e=w&&naechster(griffeWand(w),q);if(e&&e.n<Math.min(nah,G.abst(w.a,w.b)*.3))return {art:'ecke',p:e.p,fest:e.ende==='a'?w.b:w.a};if(w&&K.getroffen(g,p,4/z))return {art:'quer',i:g.i,von:q,w}}
+    else if(g.e==='oeffnung'){const l=waende(),x=oeffnungen(l).find(y=>y.i===g.i),w=x&&l.find(y=>y.i===x.an);if(w){const e=naechster(griffeOeff(x,w),q);if(e.n<Math.min(nah*.8,x.w*.3))return {art:'breite',x,w,ende:e.ende};if(K.getroffen(g,p,6/z))return {art:'schieb',x,w,von:laengs(w,q)}}}
     else if(g.e==='decke'){const x=decken().find(y=>y.i===g.i),e=x&&naechster(griffeDecke(x),q);if(e&&e.n<nah)return {art:'rand',x,i:e.i,von:q}}
     return null;
   }
@@ -61,12 +61,18 @@ function neu(o){
     // Die Tür schlägt auf die Seite auf, zu der der Stift zeigt; von wo man zieht, da sitzt das Band.
     vorschau=l===null?null:{w:g.w,m:l,breit,au:seiteVon(g.w,Math.abs(G.fuss(q,g.w.a,g.w.b).n)>g.w.s/2?q:g.q0),sp:tuer&&frei&&m1<g.m0?1:0};
   }
+  // Ein geschlossener Zug ist ihr Umriss, auch klein wie ein Balkon; zwei Seiten oder die Diagonale genügen für ein Rechteck. Läuft ein Rand
+  // dicht an einer Wand entlang, liegt er an ihr an.
+  function deckeAus(l,z,fein){
+    const n=netzMitWaenden(),nah=Math.max(.12,Math.min(.9,nahe(z,grob?20:14))),q=G.ausZug(l,[],{richtungen:n.richtungen,raster:raster(z),nah,fein}),d=q?.zu?null:R.gemeint(l,n);let p=q?.zu?q.waende.map(w=>w.a):d&&G.vereint(d.teile.map(t=>({...t,w:d.w})));if(!p)return null;if(G.flaeche(p)<0)p=[...p].reverse();if(fein)return p;
+    p.forEach((_,i)=>{const a=p[i],b=p[(i+1)%p.length],u=G.richt(a,b),nn=G.links(u),mitte=[(a[0]+b[0])/2,(a[1]+b[1])/2];let best=null;for(const w of waende()){const v=G.richt(w.a,w.b);if(Math.abs(v[0]*u[1]-v[1]*u[0])>.02)continue;const f=G.fuss(mitte,w.a,w.b);if(f.t<=0||f.t>=1)continue;for(const h of [w.s/2,-w.s/2]){const r=G.plus(w.a,G.links(v),h),t=(r[0]-mitte[0])*nn[0]+(r[1]-mitte[1])*nn[1];if(Math.abs(t)<nah&&(!best||Math.abs(t)<Math.abs(best)))best=t}}if(best){const q1=randSchieben(p,i,best);if(q1)p=q1}});return p;
+  }
   const netzMitWaenden=()=>{const n=o.netz(),l=waende().map(w=>Math.atan2(w.b[1]-w.a[1],w.b[0]-w.a[0]));return l.length?{...n,richtungen:[...l,...n.richtungen]}:n};
   function ziehe(pp,{z,schirm,fein}){
     const g=zug,p=pp.at(-1),q=plan(p);if(!g)return;
     if(g.art==='strich'){
       for(const a of pp)if(K.abstand(a,g.l.at(-1))>1.1/z)g.l.push(a);
-      if(o.modus()==='decke'){const d=R.gemeint(g.l.map(plan),netzMitWaenden()),u=d&&G.vereint(d.teile.map(t=>({...t,w:d.w})));vorschau=u?{decke:u}:null;o.hinweis(u?B.flaecheText(Math.abs(G.flaeche(u))):'',schirm);return}
+      if(o.modus()==='decke'){const u=deckeAus(g.l.map(plan),z,fein);vorschau=u?{decke:u}:null;o.hinweis(u?B.flaecheText(Math.abs(G.flaeche(u))):'',schirm);return}
       vorschau=G.ausZug(g.l.map(plan),waende(),{richtungen:o.netz().richtungen,raster:raster(z),nah:Math.max(.12,Math.min(.9,nahe(z,grob?20:14))),fein});
       const l=vorschau?.waende||[];if(!l.length)return o.hinweis('');if(vorschau.zu){const r=G.raeume(l.map((w,i)=>({...w,i:'v'+i,s:dickeVon(art())})));o.hinweis(r.raeume.length?B.flaecheText(r.raeume.reduce((a,x)=>a+x.flaeche,0)):'',schirm)}else o.hinweis(m(G.abst(l.at(-1).a,l.at(-1).b)),schirm);return}
     if(g.art==='setz'){setzVorschau(q);o.hinweis(vorschau?m(vorschau.breit):'kein Platz',schirm);return}
@@ -180,9 +186,9 @@ function neu(o){
   function aussenwaende(){const e=B.gerechnet(o.d(),o.blatt()),x=grund();return e.waende.filter((w,i)=>{const u=G.richt(w.a,w.b),n=G.links(u),mitte=G.plus(w.a,u,G.abst(w.a,w.b)/2),drin=q=>e.raeume.raeume.some(r=>G.innen(G.plus(mitte,n,q*(w.s/2+.15)),r.p));return drin(1)!==drin(-1)}).map(w=>({a:'e',e:'wand',...R.wandDing(x,w),...(w.typ?{typ:w.typ}:{})}))}
   function geschossWahl(anker){
     const b=o.auf(anker,'',{klasse:'sz-genauwahl'});if(!b)return;let mit=true;
-    const zeig=()=>{const l=R.geschosse(o.d(),o.blatt()),n=geschoss(),da=new Set([...l.map(g=>g.n),n]),alle=[...da].sort((p,q)=>q-p),oben=Math.max(...da)+1,unten=Math.min(...da)-1,hoch=blattJetzt()?.gh>0?blattJetzt().gh:R.GH,kann=waende().length>2;
+    const zeig=()=>{const n=geschoss(),da=new Set([...R.mitWaenden(o.d()).map(R.geschossVon),n]),alle=[...da].sort((p,q)=>q-p),oben=Math.max(...da)+1,unten=Math.min(...da)-1,hoch=blattJetzt()?.gh>0?blattJetzt().gh:R.GH,kann=waende().length>2;
       b.innerHTML='<div class="sz-kopf"><strong>Geschoss</strong></div><div class="sz-geschosse"><button type="button" class="neu" data-neu="'+oben+'">'+o.I.plus+'<span>'+R.geschossName(oben)+'</span></button>'+alle.map(q=>'<button type="button" data-ge="'+q+'" aria-pressed="'+(q===n)+'"><span>'+R.geschossName(q)+'</span></button>').join('')+'<button type="button" class="neu" data-neu="'+unten+'">'+o.I.plus+'<span>'+R.geschossName(unten)+'</span></button></div>'+(kann?'<label class="sz-haken"><input type="checkbox" data-mit '+(mit?'checked':'')+'><span>Außenwände ins neue Geschoss mitnehmen</span></label>':'')+feld('Höhe, Boden zu Boden','gh',de(hoch),'m')+'<p class="sz-hilfe">Jedes Geschoss liegt auf seinem eigenen Transparentpapier.</p>'};zeig();o.platziere(b,anker);
-    b.onclick=e=>{const q=e.target.closest('button');if(!q)return;if(q.dataset.neu){const n=+q.dataset.neu;o.zu();o.geschossBlatt(n,mit&&waende().length>2?aussenwaende():[]);return}if(q.dataset.ge){const n=+q.dataset.ge,g=R.geschosse(o.d(),o.blatt()).find(y=>y.n===n);o.zu();if(g&&g.b.id!==o.blatt())o.geschossBlatt(n)}};
+    b.onclick=e=>{const q=e.target.closest('button');if(!q)return;if(q.dataset.neu){const n=+q.dataset.neu;o.zu();o.geschossBlatt(n,mit&&waende().length>2?aussenwaende():[]);return}if(q.dataset.ge){const n=+q.dataset.ge;o.zu();if(n!==geschoss())o.geschossBlatt(n)}};
     b.onchange=e=>{if('mit' in e.target.dataset){mit=e.target.checked;return}if(e.target.dataset.f==='gh'){const n=zahl(e.target.value);if(!(n>=2&&n<=12)){zeig();return o.melde('Bitte eine Höhe zwischen 2 und 12 Metern.')}o.tu([['b',{id:o.blatt(),gh:Math.round(n*100)/100}]])}};
   }
   /* Vom Baukörper zum Grundriss: teile (Rechtecke in Metern) → seine Außenwände, innen am Umriss, auf einem eigenen Blatt */

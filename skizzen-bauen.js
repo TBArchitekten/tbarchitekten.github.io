@@ -23,10 +23,10 @@ function neu(o){
   const treffer=p=>[...R.bauten(o.d(),o.blatt())].reverse().find(x=>K.getroffen(x,p,0))||null;
   // Griffe am gewählten Haus: vier Wände und, etwas abgesetzt, einer zum Drehen
   const griffe=(x,z)=>[[0,-x.v/2,'n'],[x.w/2,0,'o'],[0,x.v/2,'s'],[-x.w/2,0,'w'],[x.w/2+20/z,-x.v/2-20/z,'d']].map(([u,v,art])=>({p:um(x,u,v),art}));
-  const griffBei=(p,z)=>{const x=ding(wahl);if(!istHaus(x)||x.b!==o.blatt())return null;const g=griffe(x,z).map(q=>({...q,n:K.abstand(q.p,p)})).sort((a,b)=>a.n-b.n)[0];return g.n<(grob?20:11)/z?{...g,x}:null};
+  const griffBei=(p,z)=>{const x=ding(wahl);if(!istHaus(x)||x.b!==o.blatt())return null;const g=griffe(x,z).map(q=>({...q,n:K.abstand(q.p,p)})).sort((a,b)=>a.n-b.n)[0];return g.n<(g.art==='d'?(grob?20:11)/z:Math.min((grob?20:11)/z,Math.min(x.w,x.v)*.32))?{...g,x}:null};
   const raster=(z,fein)=>fein?.05:z*R.mmJeMeter(grund())>14?.1:.25;
 
-  function sorgeFuerMassstab(){if(grund())return true;o.massstab(200);o.melde('Die Skizze ist jetzt in 1:200, damit das Haus Meter kennt. Den Maßstab stellen Sie oben.',{ms:5200});return !!grund()}
+  function sorgeFuerMassstab(){if(grund())return true;const haus=modus()==='haus';o.massstab(haus?200:100);o.melde(haus?'Die Skizze ist jetzt in 1:200, damit das Haus Meter kennt. Den Maßstab stellen Sie oben.':'Die Skizze ist jetzt in 1:100, damit Wände Meter kennen. Den Maßstab stellen Sie oben.',{ms:5200});return !!grund()}
   // ---------- Die Hand ----------
   /* Wessen Zug das ist: Was gewählt ist, greift zuerst; sonst zeichnet, was in der Leiste gewählt ist. */
   let fremd=false;

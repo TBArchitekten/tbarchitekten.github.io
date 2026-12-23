@@ -22,7 +22,9 @@ function neu(ort,{melde=()=>{},bilder=null,grundzoom=5}={}){
     let q=K.ausmass(x);if(x.a==='m'){const f=1/v.z*4.6;q=[x.x-3.4*f,x.y-9*f,x.x+3.4*f,x.y+f]}else if(x.a==='e'&&x.e==='haus'){const f=Math.min(x.w,x.v);q=[q[0]-1,q[1]-f-1,q[2]+f+1,q[3]+1]}kaesten.set(x,{ax:x.ax,h:x.dach,p:x.p,m:x.m,g:x.g,x:x.x,y:x.y,w:x.w,v:x.v,d:x.d,t:x.t,z:v.z,k:q});return q}
   const sichtbar=()=>[-v.x/v.z,-v.y/v.z,(breite-v.x)/v.z,(hoehe-v.y)/v.z];
   const welt=(px,py)=>[(px-v.x)/v.z,(py-v.y)/v.z],schirm=p=>[p[0]*v.z+v.x,p[1]*v.z+v.y];
-  const ansicht=extra=>({...v,dpr,blattrand:true,breite,hoehe,bilder,schrift:K.klemme(12.5/v.z,1.6,12),...extra});
+  // Das Geschoss, an dem gezeichnet wird: Was darüber liegt, ist beiseitegelegt.
+  const geschoss=()=>{const b=d.blaetter.find(q=>q.id===blattId);return Number.isInteger(b?.ge)?b.ge:undefined},zu=b=>M.verdeckt(b,{geschoss:geschoss()});
+  const ansicht=extra=>({...v,geschoss:geschoss(),dpr,blattrand:true,breite,hoehe,bilder,schrift:K.klemme(12.5/v.z,1.6,12),...extra});
 
   // ---------- Malen ----------
   /* Eine leichte Skizze wird in jedem Bild ganz gemalt. Eine schwere malt in Scheiben auf ein zweites Canvas; bis sie fertig ist, wandert das
@@ -102,8 +104,8 @@ function neu(ort,{melde=()=>{},bilder=null,grundzoom=5}={}){
     if(ganz||k.length>60)plane();else for(const q of k)plane(q);if(obenauf.length&&!auftrag)auftrag=requestAnimationFrame(male);
     if(!still)melde('schritte',{ops,zurueck});
   }
-  const zuoberst=x=>{const l=ordnung.at(-1);if(!l)return true;const i=id=>d.blaetter.findIndex(q=>q.id===id);return !d.dinge.has(x.i)&&!['u','f','e'].includes(x.a)&&i(x.b)>=i(l.b)&&(i(x.b)>i(l.b)||(x.z??0)>=(l.z??0))&&!d.blaetter.slice(i(x.b)+1).some(q=>q.da!==0&&q.schleier)};
-  const blatt=()=>d.blaetter.find(q=>q.id===tafel.blatt&&q.da!==0)||[...d.blaetter].reverse().find(q=>q.da!==0)||d.blaetter.at(-1);
+  const zuoberst=x=>{const l=ordnung.at(-1);if(!l)return true;const i=id=>d.blaetter.findIndex(q=>q.id===id);return !d.dinge.has(x.i)&&!['u','f','e'].includes(x.a)&&i(x.b)>=i(l.b)&&(i(x.b)>i(l.b)||(x.z??0)>=(l.z??0))&&!d.blaetter.slice(i(x.b)+1).some(q=>!zu(q)&&q.schleier)};
+  const blatt=()=>d.blaetter.find(q=>q.id===tafel.blatt&&q.da!==0)||[...d.blaetter].reverse().find(q=>!zu(q))||d.blaetter.at(-1);
 
   // ---------- Zeiger ----------
   const zeiger=new Map();let geste=null,raum=false,schluck=false;
@@ -166,12 +168,14 @@ function neu(ort,{melde=()=>{},bilder=null,grundzoom=5}={}){
       const rest=K.radiere(K.punkteVon(x),spur,z.r,x.g*.5);if(rest)treffer.push([x,rest]);
     }
     if(!treffer.length)return;
+    // Mit einer Wand gehen ihre Fenster und Türen; Wände malt das Blatt im Ganzen neu.
+    const weg=new Set(treffer.map(([x])=>x.i)),bau=treffer.some(([x])=>x.a==='e');if(bau)for(const x of reihe())if(x.an&&weg.has(x.an)&&!weg.has(x.i)){weg.add(x.i);treffer.push([x,[]])}
     for(const [x,rest] of treffer){
       if(z.neu.has(x.i))z.neu.delete(x.i);else{const {_z,_l,...nackt}=x;z.weg.set(x.i,nackt)}
       const q=kasten(x);K.schritt(d,['-',x.i]);plane(q);
       for(const l of rest){const {_z,_l,m,form,...grund}=x,neu={...grund,i:K.kennung(),p:K.packe(l,K.feinheitFuer(v.z))};K.schritt(d,['+',neu]);z.neu.set(neu.i,neu)}
     }
-    ordnung=null;
+    ordnung=null;if(bau)plane();
   }
   function beende(e){
     clearTimeout(stillUhr);const z=zug;zug=null;schild.hidden=true;if(!z)return;
@@ -188,7 +192,7 @@ function neu(ort,{melde=()=>{},bilder=null,grundzoom=5}={}){
     if(z.art==='e'){gerat.hand.ende(z.l.slice(0,2),{z:v.z,weg:z.weg*v.z});maleNass();return}
     if(!z.weit)melde('tippen',{art:z.art,p:z.p,schirm:z.schirm});
   }
-  const waehlbar=x=>{const q=K.blattVon(d,x.b)||d.blaetter[0];return q.da!==0&&!q.fest&&!(x.a==='u'&&x.fest)};
+  const waehlbar=x=>{const q=K.blattVon(d,x.b)||d.blaetter[0];return !zu(q)&&!q.fest&&!(x.a==='u'&&x.fest)};
   function brichAb(){
     clearTimeout(stillUhr);schild.hidden=true;const z=zug;zug=null;if(!z)return;
     if(z.art==='e')gerat.hand.abbruch();
@@ -301,14 +305,14 @@ function neu(ort,{melde=()=>{},bilder=null,grundzoom=5}={}){
   document.addEventListener('keydown',taste);document.addEventListener('keyup',taste);
 
   const tafel={ort,get sicht(){return {...v}},get breite(){return breite},get hoehe(){return hoehe},get dok(){return d},get geraet(){return gerat},get wahl(){return [...wahl]},get hatStift(){return hatStift},get zeichnet(){return !!(zug||schwebt)},get dpr(){return dpr},
-    get blatt(){return blattId},set blatt(x){const neu=x!==blattId;blattId=x;if(neu)melde('blatt',{id:x})},fingerZeichnet:false,get nurStift(){return nurStift},set nurStift(x){nurStift=!!x},schlucke(){schluck=true},
+    get blatt(){return blattId},set blatt(x){const neu=x!==blattId,vor=geschoss();blattId=x;if(neu){if(geschoss()!==vor)tafel.neu();melde('blatt',{id:x})}},fingerZeichnet:false,get nurStift(){return nurStift},set nurStift(x){nurStift=!!x},schlucke(){schluck=true},
     setzeDok(neu){d=neu;ordnung=null;wahl.clear();gemalt=null;arbeit=null;dauer=6;ort.style.background=M.papierton(d.seite);nass.classList.toggle('mal',false);plane()},
     setzeGeraet(g){gerat=g;ring.hidden=true;nass.classList.toggle('mal',g.art==='s'&&!!K.werkzeug(g.w).mal&&!M.dunkel(d.seite)||g.art==='f'&&!M.dunkel(d.seite));if(g.art!=='l')waehle([]);nass.style.cursor=''},
     // Schritte von hier (tu) und von anderen (fremd)
     tu,fremd(zeilen){for(const z of zeilen)for(const o of z.was||[])try{K.schritt(d,o,z.nr)}catch{}ordnung=null;ort.style.background=M.papierton(d.seite);plane();zeigeWahl()},
     neu(k){ordnung=null;ort.style.background=M.papierton(d.seite);plane(k)},plane,welt,schirm,sichtbar,passe,gleite,zoomeUm,bewege,waehle,wahlKasten,gewaehlt,hinweis,prozent,brichAb,nass:maleNass,
     alles(){passe(K.inhalt(d),{sanft:true})},hundert(){const p=welt(breite/2,hoehe/2);gleite({z:grundzoom,x:breite/2-p[0]*grundzoom,y:hoehe/2-p[1]*grundzoom})},
-    getroffen:(p,arten=null)=>[...reihe()].reverse().find(x=>(!arten||arten.includes(x.a))&&(K.blattVon(d,x.b)||d.blaetter[0]).da!==0&&(x.a==='m'?Math.abs(p[0]-x.x)*v.z<=22&&(p[1]-x.y)*v.z<=9&&(x.y-p[1])*v.z<=46:K.getroffen(x,p,8/v.z)))||null,
+    getroffen:(p,arten=null)=>[...reihe()].reverse().find(x=>(!arten||arten.includes(x.a))&&!zu(K.blattVon(d,x.b)||d.blaetter[0])&&(x.a==='m'?Math.abs(p[0]-x.x)*v.z<=22&&(p[1]-x.y)*v.z<=9&&(x.y-p[1])*v.z<=46:K.getroffen(x,p,8/v.z)))||null,
     zerstoere(){beob.disconnect();document.removeEventListener('keydown',taste);document.removeEventListener('keyup',taste);cancelAnimationFrame(auftrag);clearTimeout(ruheUhr);clearTimeout(halteUhr);gleite.nr++;ort.replaceChildren()}};
   return tafel;
 }

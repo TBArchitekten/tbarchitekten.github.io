@@ -85,6 +85,6 @@ test('Öffnungen auf dem Papier: hin und zurück, und sie gehen mit ihrer Wand',
 
 test('Aufbauten: jede Vorlage mit Schichten und Dicke, Annahmen ohne Marken; der Grundriss bleibt schnell',()=>{
   for(const t of A.VORLAGEN){assert.ok(A.ARTEN[t.art],t.id);assert.ok(t.schichten.length&&t.schichten.every(x=>x.n&&x.d>0),t.id);assert.ok(A.dicke(t)>.09&&A.dicke(t)<.6,t.id+' '+A.dicke(t))}assert.equal(new Set(A.VORLAGEN.map(t=>t.id)).size,A.VORLAGEN.length);
-  assert.equal(A.cm(A.finde('aw-ziegel')),'46 cm');assert.equal(A.material('Holzrahmen, gedämmt'),'daemmung');assert.equal(A.material('Stahlbeton'),'beton');assert.equal(A.finde('eigen',[{id:'eigen',art:'aussenwand',name:'AW 1',schichten:[]}]).name,'AW 1');
+  assert.equal(A.cm(A.finde('aw-ziegel')),'46 cm');assert.equal(A.material('Holzrahmen, gedämmt'),'daemmung');assert.equal(A.material('Hochlochziegel, wärmedämmend'),'mauerwerk');assert.equal(A.material('Stahlbeton'),'beton');assert.equal(A.finde('eigen',[{id:'eigen',art:'aussenwand',name:'AW 1',schichten:[]}]).name,'AW 1');
   const l=[];for(let i=0;i<6;i++)for(let j=0;j<6;j++)l.push(W('h'+i+j,[i*4,j*4],[i*4+4,j*4],.2),W('v'+i+j,[i*4,j*4],[i*4,j*4+4],.2));const t=performance.now();for(let i=0;i<10;i++)G.raeume(l);assert.equal(G.raeume(l).raeume.length,25);assert.ok((performance.now()-t)/10<150,'72 Wände je Lauf');
 });

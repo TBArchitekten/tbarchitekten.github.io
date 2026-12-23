@@ -194,9 +194,11 @@ const deckeDing=(x,p,dick)=>({pl:p.flatMap(q=>zuPapier(x,q)).map(n=>K.rund(n,3))
    Geschoss sind Varianten; es gilt das Blatt, auf dem gezeichnet wird, sonst das oberste sichtbare. */
 const GH=3,geschossVon=b=>Number.isInteger(b?.ge)?b.ge:0,geschossName=n=>n===0?'EG':n>0?n+'. OG':n===-1?'UG':-n+'. UG';
 function geschosse(d,aktiv){
-  const je=new Map();for(const b of d.blaetter)if(vomBlatt(d,'wand',b.id).length||vomBlatt(d,'decke',b.id).length){const n=geschossVon(b);if(b.id===aktiv)je.set(n,b);else if(b.da!==0&&je.get(n)?.id!==aktiv)je.set(n,b)}
+  const je=new Map();for(const b of mitWaenden(d)){const n=geschossVon(b);if(b.id===aktiv)je.set(n,b);else if(b.da!==0&&je.get(n)?.id!==aktiv)je.set(n,b)}
   const hoch=n=>je.get(n)?.gh>0?je.get(n).gh:GH,z=n=>{let s=0;for(let i=0;i<n;i++)s+=hoch(i);for(let i=n;i<0;i++)s-=hoch(i);return s};return [...je].sort((a,b)=>a[0]-b[0]).map(([n,b])=>({n,b,hoehe:hoch(n),z0:z(n)}));
 }
+// Alle Geschosse der Skizze, und das Blatt eines Geschosses, auch wenn es gerade ausgeblendet ist
+const mitWaenden=d=>d.blaetter.filter(b=>vomBlatt(d,'wand',b.id).length||vomBlatt(d,'decke',b.id).length),blattFuer=(d,n)=>{const l=mitWaenden(d).filter(b=>geschossVon(b)===n).reverse();return l.find(b=>b.da!==0)||l[0]||null};
 /* Was gebaut ist, Geschoss für Geschoss, bis zu dem, an dem gezeichnet wird (bis): fürs Modell und für die Mengen */
 function gebaut(d,aktiv,{bis=Infinity}={}){
   const x=grund(d)||null;if(!x)return [];const l=geschosse(d,aktiv),dick=g=>{const q=l.find(y=>y.n===g.n+1);return Math.max(0,...(q?decken(d,x,q.b.id):[]).map(y=>y.d))||.3};
@@ -222,6 +224,6 @@ function ausStrichen(x,dinge,netz=LEER){
   return out.map(({p,...q})=>q);
 }
 
-const api={LAGE,lageAus,grund,zuPlan,zuPapier,mmJeMeter,beschneide,duenn,geschlossen,ketten,richtung,rechtecke,lies,ausText,netzAus,LEER,gemeint,angelegt,ding,mass,grad,haus,vorschlag,bauten,haeuser,freierName,rechne,waende,wandDing,oeffnungen,oeffDing,hatWaende,decken,deckeDing,GH,geschossVon,geschossName,geschosse,gebaut,ausStrichen,flaeche,innen,laenge,dreh};
+const api={LAGE,lageAus,grund,zuPlan,zuPapier,mmJeMeter,beschneide,duenn,geschlossen,ketten,richtung,rechtecke,lies,ausText,netzAus,LEER,gemeint,angelegt,ding,mass,grad,haus,vorschlag,bauten,haeuser,freierName,rechne,waende,wandDing,oeffnungen,oeffDing,hatWaende,decken,deckeDing,GH,geschossVon,geschossName,geschosse,mitWaenden,blattFuer,gebaut,ausStrichen,flaeche,innen,laenge,dreh};
 root.TBA_SKIZZE_RAUM=Object.freeze(api);if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

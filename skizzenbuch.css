@@ -212,6 +212,7 @@ html.sz-offen,html.sz-offen body{overflow:hidden;overscroll-behavior:none}
 .sz-bauwahl svg{flex:0 0 auto;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.45;stroke-linecap:round;stroke-linejoin:round}.sz-modi,.sz-womit{display:flex;align-items:center;gap:2px}.sz-womit{margin-left:4px;padding-left:4px;border-left:1px solid var(--m-border-soft)}.sz-bauwahl .sz-ge{min-width:50px;font-weight:600}
 .sz-tisch.baut .sz-meldung{bottom:calc(142px + var(--ru))}
 @container tisch (max-width:900px){.sz-modi button:not([aria-pressed=true]) span{display:none}}
+@container tisch (max-width:430px){.sz-bau button:not(.sz-typ){min-width:34px;padding:0 4px}.sz-bau output{min-width:42px;font-size:14px}}
 /* Aufbauten: der Schnitt, jede Schicht in ihrer Dicke, alle im selben Maßstab */
 .sz-typenwahl{width:min(400px,calc(100vw - 24px))}.sz-typenwahl h3{margin:12px 0 4px;font-size:13px;font-weight:600;color:var(--m-ink-soft)}.sz-typenwahl h3:first-child{margin-top:0}
 .sz-typzeile{display:flex;align-items:center;gap:14px;width:100%;min-height:52px;padding:6px 8px;border:0;border-radius:var(--m-radius-control);background:none;text-align:left;color:var(--m-ink);cursor:pointer}.sz-typzeile:hover{background:var(--m-fill)}.sz-typzeile[aria-pressed=true]{background:var(--m-blue-soft)}.sz-typzeile b,.sz-typzeile small{display:block}.sz-typzeile b{font-size:14.5px;font-weight:600}.sz-typzeile small{margin-top:2px;font-size:13px;color:var(--m-ink-soft);font-variant-numeric:tabular-nums}

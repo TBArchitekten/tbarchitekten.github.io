@@ -147,7 +147,7 @@ test('Am Telefon passt die Leiste ohne Schieben; die übrigen Werkzeuge liegen m
   const t=await seite({},{viewport:{width:390,height:844}});const {page}=t;
   try{
     await t.neu();const m=await page.evaluate(()=>{const s=document.querySelector('.sz-stifte'),d=document.querySelector('.sz-dock').getBoundingClientRect();return {stifte:s.scrollWidth-s.clientWidth,links:d.left,rechts:innerWidth-d.right,regler:getComputedStyle(document.querySelector('.sz-rand')).display}});assert.ok(m.stifte<=1&&m.links>=0&&m.rechts>=0,JSON.stringify(m));assert.equal(m.regler,'none');
-    await page.click('[data-weitere]');assert.deepEqual(await page.locator('.sz-weitereliste span').allTextContents(),['Auswählen','Linien und Formen','Baukörper','Text','Schablonen','Marke']);await page.click('[data-w=lasso]');assert.equal(await page.locator('.sz-weitere.an').count(),1);await page.evaluate(()=>document.querySelector('.sz-strich').click());assert.equal(await page.locator('.sz-weitere.an').count(),0);assert.deepEqual(t.fehler,[]);
+    await page.click('[data-weitere]');assert.deepEqual(await page.locator('.sz-weitereliste span').allTextContents(),['Auswählen','Linien und Formen','Bauen','Text','Schablonen','Marke']);await page.click('[data-w=lasso]');assert.equal(await page.locator('.sz-weitere.an').count(),1);await page.evaluate(()=>document.querySelector('.sz-strich').click());assert.equal(await page.locator('.sz-weitere.an').count(),0);assert.deepEqual(t.fehler,[]);
   }finally{await t.ctx.close()}
 });
 

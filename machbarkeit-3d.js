@@ -161,7 +161,7 @@ async function einrichten(el,o){
     sonne(tag,stunde){zustand.tag=tag;zustand.stunde=stunde;const s=stelleSonne();male();return s},
     bild(b=1600,h=1000){const ob=el.clientWidth,oh=el.clientHeight,pr=R.getPixelRatio();R.setPixelRatio(1);R.setSize(b,h,false);kam.aspect=b/h;stelleKamera();R.render(szene,kam);const u=leinwand.toDataURL('image/jpeg',.9);R.setPixelRatio(pr);R.setSize(ob,oh,false);male();return u},
     male,schliesse(){tot=true;beob.disconnect();leere(fest);leere(lose);R.dispose();leinwand.remove();schilder.remove();kompass.remove()},
-    zustand:()=>({...blick,ziel:[blick.ziel.x,blick.ziel.y],nachbarn:fremd.length,eigene:eigene.length,teile:teile.length,griffe:griffe.map(k=>{const v=k.position.clone().project(kam);return {haus:k.userData.griff.haus,teil:k.userData.griff.teil||(k.userData.griff.hoch?'hoch':'wand'),i:k.userData.griff.i??k.userData.griff.seite,bild:[(v.x+1)/2*el.clientWidth,(1-v.y)/2*el.clientHeight]}})})
+    zustand:()=>({...blick,ziel:[blick.ziel.x,blick.ziel.y],nachbarn:fremd.length,eigene:eigene.length,teile:teile.map(n=>{n.geometry.computeBoundingBox();const v=n.geometry.boundingBox.getCenter(new T.Vector3());v.z=n.geometry.boundingBox.max.z;v.project(kam);return {i:n.userData.haus,bild:[(v.x+1)/2*el.clientWidth,(1-v.y)/2*el.clientHeight]}}),griffe:griffe.map(k=>{const v=k.position.clone().project(kam);return {haus:k.userData.griff.haus,teil:k.userData.griff.teil||(k.userData.griff.hoch?'hoch':'wand'),i:k.userData.griff.i??k.userData.griff.seite,bild:[(v.x+1)/2*el.clientWidth,(1-v.y)/2*el.clientHeight]}})})
   };
   return api;
 }
