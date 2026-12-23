@@ -119,3 +119,15 @@ test('Meilensteine, mit denen Pläne das Büro verlassen',()=>{
   for(const n of ['M09 · Interne Abgabe und Abschlussprüfung LPH 3','Anmerkungen Bauherren zum Arbeitsstand 01 eingegangen','M06 · Abstimmung Entwurfsstand LPH 3 mit Auftraggeber abgeschlossen',
     'M07 · abgestimmte Beiträge der beauftragten Fachplaner bereitgestellt','Beauftragung Rohbau durch den Bauherrn','Übergabe an die Bauherrschaft'])assert.equal(K.istAusgabeName(n),false,n);
 });
+
+test('dieselbe ID genügt nicht: heißt der Vorgang anders, zählt der Name (23.12.2026)',()=>{
+  // Ein gewachsener Terminplan: m30 ist jetzt der zweite Planlauf, der erste hat eine andere ID; m40 heißt nur etwas anders.
+  const p=[['m30','M05 · Planlauf 02 abgeschlossen','2027-05-05'],['m31','M04 · Planlauf 01 abgeschlossen und Schnittstellen geklärt','2027-02-05'],
+    ['m10','Beauftragung Rohbau durch den Bauherrn','2026-12-18'],['m40','Architekturarbeitsstand 02 mit Detailplänen','2027-02-26'],['t008','Kellerdecke','2027-07-01']].map(([id,name,datum])=>({id,name,datum,phase:'LPH5'}));
+  K.setzeTerminplan(p);const q=c=>K.ABGABEN.LPH5.find(a=>a.code===c);
+  assert.equal(K.findeAufgabe(q('A3'),'LPH5').id,'m31','derselbe Code, nicht dieselbe ID');
+  assert.equal(K.findeAufgabe(q('A2'),'LPH5'),null,'M02 gibt es nicht: lieber kein Datum als das eines fremden Vorgangs');
+  assert.equal(K.findeAufgabe(q('A4'),'LPH5').id,'m40','gleiche ID und ähnlicher Name');
+  assert.equal(K.findeAufgabe({task:'t008',name:'Planpaket · Arbeitsstand 01 an Auftraggeber versandt'},'LPH5'),null);
+  assert.equal(K.findeAufgabe({task:'m10'},'LPH5').id,'m10','ohne Namen gilt die ID');
+});

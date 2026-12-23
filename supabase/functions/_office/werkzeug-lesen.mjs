@@ -9,6 +9,7 @@
 // wie man enger sucht. Gerechnet wird mit den Kernen der Werkzeuge (Kostenberechnung, Kostenvergleich, LV), nie nachgebaut.
 import { fold, pickByName } from "../_shared/office-tools.mjs";
 import { fassungVon } from "./entscheidung-fassung.mjs";
+import { alle } from "./alle.mjs";
 
 export const VERSION = 'werkzeug-lesen-7';
 export const WERKZEUGE = Object.freeze(['terminplan', 'kostenberechnung', 'kostenvergleich', 'vergabe', 'produkte', 'hersteller',
@@ -393,8 +394,8 @@ export async function werkzeugLesen(sb, a = {}, deps = {}) {
       sb.from('office_pages_staende').select('titel,art,datum,phase,fuer_bauherr,fuer_fachplanung,veroeffentlicht').eq('project_id', P.id).order('datum', { ascending: false }).limit(30),
       sb.from('office_pages_kosten').select('titel,stufe,datum,gesamt_netto,gesamt_brutto,fuer_bauherr,fuer_fachplanung,veroeffentlicht').eq('project_id', P.id).order('datum', { ascending: false }).limit(20),
       sb.from('office_pages_verlauf').select('datum,art,titel,fuer_bauherr,fuer_fachplanung,veroeffentlicht').eq('project_id', P.id).order('datum', { ascending: false }).limit(15),
-      sb.from('office_pages_medien').select('veroeffentlicht').eq('project_id', P.id).limit(2000),
-      sb.from('office_pages_plaene').select('id').eq('project_id', P.id).limit(2000),
+      alle(() => sb.from('office_pages_medien').select('veroeffentlicht').eq('project_id', P.id).order('id', { ascending: true })),
+      alle(() => sb.from('office_pages_plaene').select('id').eq('project_id', P.id).order('id', { ascending: true })),
       // Wahl der Bauherrschaft zu vorgelegten Entscheidungen (21.12.2026); fehlt die Tabelle, bleibt die Liste leer.
       sb.from('office_pages_wahlen').select('zeile_id,variante,am,fassung').eq('project_id', P.id).order('am', { ascending: false }).limit(60)
     ]);

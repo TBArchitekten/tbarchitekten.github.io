@@ -3024,22 +3024,20 @@ html.tp-pages #tpInsights{display:none!important}
       }
     });
 
-    // Namen zuletzt, mit weißem Rand: über Raster und Pfeilen lesbar.
+    // Namen zuletzt, auf einem weißen Streifen: über Raster und Pfeilen lesbar. (Ein weißer Rand um die Schrift schrieb jeden Namen zweimal
+    // ins PDF; beim Suchen und Kopieren stand dann «VVeerrggaabbee».)
     printRows.forEach((row,rowIndex)=>{
       const b=beschriftung[rowIndex];
       if(!b)return;
       const innen=b.seite==='innen';
+      if(!innen)append('rect',{x:(b.seite==='links'?b.x-b.w:b.x)-1.5,y:lage[rowIndex].cy-labelPx*0.52,width:b.w+3,height:labelPx*1.04,rx:1,fill:'#ffffff','fill-opacity':.88});
       const t=append('text',{
         x:b.x,y:lage[rowIndex].cy+labelPx*0.35,
         fill:innen?'#ffffff':'#1f2937',
         'font-size':labelPx,
         'font-family':'Arial, Helvetica, sans-serif',
         'font-weight':b.fett?700:400,
-        'text-anchor':b.seite==='links'?'end':'start',
-        stroke:innen?'none':'#ffffff',
-        'stroke-width':2.4,
-        'stroke-linejoin':'round',
-        'paint-order':'stroke'
+        'text-anchor':b.seite==='links'?'end':'start'
       });
       t.textContent=row.name;
     });

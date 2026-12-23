@@ -147,6 +147,26 @@ function planCheck({p,heute,karten,angaben,leitidee,gespraeche=[],eingang=[]},m,
   }
 }
 
+/* Die Bauzeit steht oft zweimal: als Übersicht im Terminplan der Planung und als Bauzeitenplan. Wird nur einer geändert, planen Firmen und
+   Auftraggeber mit verschiedenen Tagen, und niemand merkt es. Verglichen werden die Meilensteine, die beide nennen; auch ein Entwurf zählt,
+   denn gerade dann wird an ihm gearbeitet. Bis zu einer Woche Unterschied gilt als gleich. */
+const BAUTAGE=[['Baubeginn','m101',/\b(baubeginn|baustellenbeginn|maßnahmenbeginn)\b/i],['Richtfest','m102',/\brichtfest\b/i],['Gebäude dicht','m201',/\bgebäude dicht\b/i],
+  ['Bezugsfertigkeit','m602',/\bbezugsfertig/i],['Freianlagen fertig','m501',/(fertigstellung|fertig)\b.{0,20}(freianlagen|außenanlagen)|(freianlagen|außenanlagen)\b.{0,12}\bfertig/i]];
+const istBauplan=p=>p?.phase==='LPH8'||p?.state?.project?.planArt==='bauzeitenplan';
+function bautag(p,[,id,muster]){
+  const l=(p.state?.tasks||[]).filter(t=>t.type==='milestone'&&iso(t.start)&&!/angezeigt|genehmigung/i.test(s(t.name)));
+  return iso((istBauplan(p)&&l.find(t=>t.id===id)||l.find(t=>muster.test(s(t.name))))?.start);
+}
+function bauzeitVergleich(plaene,out){
+  for(const b of plaene.filter(istBauplan))for(const p of plaene.filter(x=>!istBauplan(x)&&x.state?.project?.entwurf!==true)){
+    const l=BAUTAGE.map(x=>({name:x[0],bau:bautag(b,x),plan:bautag(p,x)})).filter(x=>x.bau&&x.plan&&Math.abs(kt(x.bau,x.plan))>7);if(!l.length)continue;
+    const [e,...r]=l,neu=[p,b].map(x=>[x===b?'der Bauzeitenplan':'der Terminplan '+phase(x.phase),iso(x.updated_at)]).filter(x=>x[1]).sort((x,y)=>y[1].localeCompare(x[1]));
+    out.push({schluessel:'bauzeit:'+b.id+':'+p.id+':'+l.map(x=>x.plan+x.bau).join(','),art:'abweichung',titel:'Zwei Terminpläne nennen verschiedene Tage: '+e.name+' am '+d(e.plan)+' oder am '+d(e.bau),
+      text:'Der Terminplan '+phase(p.phase)+' sagt '+d(e.plan)+', der Bauzeitenplan '+d(e.bau)+'.'+(r.length?' Auch '+aufzaehlen(r.map(x=>'«'+x.name+'»'),4)+(r.length===1?' geht':' gehen')+' auseinander.':'')+(neu.length>1&&neu[0][1]!==neu[1][1]?' Zuletzt geändert: '+neu[0][0]+', am '+d(neu[0][1])+'.':''),
+      warum:'Firmen und Auftraggeber planen sonst mit verschiedenen Tagen.',gewicht:87,faellig:null,bezug:{terminplan:b.id,anderer:p.id},antworten:[['oeffnen','Bauzeitenplan öffnen']]});
+  }
+}
+
 /* daten: {heute,plaene:[{id,phase,state,created_at,updated_at}],karten:[isabella_tasks],listen:{entscheidungsliste:[{id,nr,daten}],eingang:[…]},
    angaben:{key:{wert,…}},kosten:{id,summe,basis,umfang}|null,leitidee:{satz,saetze,pruefungen:[{bezug}]}|null,gespraeche:[{id,titel,datum,vorgang,status}] (noch nicht festgehalten)}; m: {planung} (terminplan-planning.js, für den Puffer). → [{schluessel,art,titel,text,warum,gewicht,faellig,bezug,antworten}] */
 function pruefe(daten,m={}){
@@ -156,6 +176,7 @@ function pruefe(daten,m={}){
   const terminVon=v=>iso(v)||codes.get(s(v).trim().toUpperCase())||'';
   const karten=(daten.karten||[]).filter(k=>!k.archived_at);
   for(const p of daten.plaene||[])planCheck({p,heute,karten,angaben,leitidee:daten.leitidee,gespraeche:daten.gespraeche||[],eingang:daten.listen?.eingang||[]},m,out);
+  bauzeitVergleich(daten.plaene||[],out);
   // Ein Projekt ohne Projektleitung (ein Mitglied hat es begonnen): Vorgelegtes liegt so lange bei der Büroleitung.
   if(daten.leitung==='')out.push({schluessel:'beginn:leitung',art:'frage',titel:'Wer leitet das Projekt?',text:'Eintragen kann es die Büroleitung. Bis dahin gibt sie aus, legt den Terminplan fest und hält Entscheidungen fest.',warum:'',gewicht:94,bezug:{},antworten:[['leitung','Projektleitung eintragen …']]});
   // Ein laufendes Projekt, dessen Fachplaner das Office nicht kennt (begonnen, bevor es danach fragte): Dann ist in Ausgabe, Eingang und Gespräch

@@ -32,7 +32,7 @@ function token(sub) {
   const kopf = b64({ alg: 'HS256', typ: 'JWT' }), inhalt = b64({ sub, role: 'authenticated', aud: 'authenticated', iat: jetzt, exp: jetzt + 3600 });
   return kopf + '.' + inhalt + '.' + createHmac('sha256', secret).update(kopf + '.' + inhalt).digest('base64url');
 }
-// So viel von supabase-js, wie das Modul braucht: from().select().eq().neq().in().order().limit().maybeSingle().
+// So viel von supabase-js, wie das Modul braucht: from().select().eq().neq().in().order().limit().range().maybeSingle().
 const anfragen = [];
 function sitzung(sub) {
   const auth = 'Bearer ' + token(sub);
@@ -42,7 +42,8 @@ function sitzung(sub) {
       select(c) { sel = c; return q; }, eq(k, v) { p.push([k, 'eq.' + v]); return q; }, neq(k, v) { p.push([k, 'neq.' + v]); return q; },
       in(k, vs) { p.push([k, 'in.(' + vs.map(x => '"' + String(x).replace(/["\\]/g, '\\$&') + '"').join(',') + ')']); return q; },
       order(k, o = {}) { p.push(['order', k + (o.ascending === false ? '.desc' : '.asc')]); return q; },
-      limit(n) { p.push(['limit', String(n)]); return q; }, maybeSingle() { einzeln = true; return q; },
+      limit(n) { p.push(['limit', String(n)]); return q; }, range(von, bis) { p.push(['offset', String(von)], ['limit', String(bis - von + 1)]); return q; },
+      maybeSingle() { einzeln = true; return q; },
       then(ok, bad) { return lauf().then(ok, bad); }
     };
     async function lauf() {

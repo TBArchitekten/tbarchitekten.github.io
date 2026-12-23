@@ -17,6 +17,27 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-23 · Zwei Terminpläne, ein Baubeginn; Reparaturen aus der eigenen Liste · Claude
+- Qué cambió y por qué: Edgar Martínez, 23.12.2026, 07:13: «Empieza con todo lo que puedas hacer tú», und 07:15: Den Terminplan eines Projekts hatte die Büroleitung ändern lassen, samt der Übersicht der Bauzeit darin; der Bauzeitenplan daneben blieb, wie er war. Eine Woche lang nannten zwei Pläne desselben Hauses verschiedene Tage, acht Wochen auseinander, und das Office sagte nichts.
+  - **Der Bauzeitenplan des Projekts** folgt jetzt der Übersicht im Terminplan der Planung (nur Daten, ohne Code): dieselben Tage für Baubeginn, Rohbau, Holzbau, Fenster, «Gebäude dicht», Ausbau, Fassade, Außenanlagen, Bezug. Was die Übersicht nicht nennt, liegt dazwischen in der Reihenfolge des Musters; Vergaben und Lieferzeiten so spät wie möglich, außer wo der Terminplan sie früher braucht. Er hängt nun am Baustellenbeginn des anderen Plans statt an «Ausführungsplanung zur Ausgabe bereit» + 40 AT. Die Fassung davor liegt unter «Versionen».
+  - **«Braucht Sie» merkt es künftig:** Nennen zwei Terminpläne eines Projekts für Baubeginn, Richtfest, «Gebäude dicht», Bezug oder Freianlagen Tage, die mehr als eine Woche auseinanderliegen, steht es in einer Karte, mit dem Plan, der zuletzt geändert wurde. Auch ein Entwurf zählt.
+  - **Beim Anlegen** eines Bauzeitenplans ist der Baubeginn vorgewählt, wenn der Terminplan der Planung ihn schon nennt.
+  - **Bauherren-Ansicht:** Die Zeile «Ausführungsplanung» endete erst mit der Bauzeit, weil die Übersicht mitgezählt wurde.
+  - **Eine Abgabe konnte den Tag eines fremden Vorgangs bekommen:** Gleiche ID genügte. In einem gewachsenen Terminplan heißt dieselbe ID oft etwas anderes; jetzt muss auch der Name passen, sonst bleibt der Tag leer.
+  - **PDF des Terminplans:** Beim Suchen und Kopieren standen die Namen neben den Balken doppelt («VVeerrggaabbee»). Sie liegen jetzt auf einem weißen Streifen statt mit weißem Rand.
+  - **Funktionen des Servers** lasen höchstens tausend Zeilen und sagten es nicht (Projekt-Check, Wissenspflege, Werkzeuge, Muster). Noch hat keine Tabelle so viele.
+  - Wer im Desktop eine Datei löscht, liest auch, wenn sie zur Leitidee oder zu einer Machbarkeit gehört. Legen zwei zugleich den Ordner «Aus dem Chat» an, ist es derselbe.
+- Archivos: `projekt-check-kern.js` und `projektdokumente-kern.js` mit ihren Kopien in den Funktionen, `bauablauf.js`, `terminplan.html`, `app/{office-projects,office-desktop-ops,office-nachrichten}.js`, `supabase/functions/_office/alle.mjs` (neu), `_office/{projekt-check,wissen-pflege,werkzeug-lesen}.mjs`, `office-muster-mcp/office-muster.mjs`, Versionsnummern in den Seiten, Tests, `docs/{BRAUCHT-SIE,BAUZEITENPLAN-MUSTER-HINWEISE,ESTADO}.md`, `terminplan-hilfe.html`.
+- Base de datos: keine Migration. Daten: ein Bauzeitenplan (Entwurf) in einer Transaktion ersetzt, die Fassung davor gesichert, das Ergebnis byte-gleich mit dem vorher gerechneten.
+- Deploy de funciones: `office-projekt-check office-wissen-pflege office-werkzeug-lesen office-muster-mcp office-dokumente-ai` nach dem Merge; steht im nächsten Eintrag.
+- Cómo se probó: Netzplan gültig, keine Beziehung verletzt, jede Zeile der Übersicht deckt sich mit ihren Vorgängen; im echten Editor, im A1-Druck und in der Bauherren-Ansicht angesehen. Die neue Regel gegen den alten Stand (eine Karte mit vier Abweichungen) und den neuen (keine). `node --test`, Browser `office-bauzeitenplan`, `deno check` der fünf Funktionen.
+- Quedó pendiente o sin probar: «Freigeben» des Bauzeitenplans macht die Projektleitung. Auf einem echten Plotter.
+- Riesgos o decisiones que necesitan a Gari: ninguno.
+- Nachtrag: #416 ist seit dem 23.12., 06:07 in main und veröffentlicht. Die Migration `20261223033000_office_ausgabe_in_einem_zug` ist seit 06:06 angewendet und in einer zurückgerollten Transaktion geprüft; keine Funktion ausgeliefert. Der erste volle Nachtlauf des Projekt-Checks um 05:10 lief fehlerfrei.
+- PR: #417
+
+---
+
 ### 2026-12-23 · Durchsicht, vierter Teil: Nichts geht verloren und nichts entsteht doppelt: schlechtes Netz, weitergehen, zu zweit, nicht im Team, löschen · Claude
 - Qué cambió y por qué: dieselbe Bitte («asegúrate de que no haya errores»), diesmal mit schlechtem Netz. Beim Anlegen eines Projekts, beim Ausgeben, Eintragen und Festhalten riss jede einzelne Schreibanfrage einmal ab: bevor sie ankam, nachdem sie angekommen war (nur die Antwort fehlte), und zwölf Sekunden lang ganz. Danach wurde verglichen, was in der Datenbank steht. Anschließend dieselben Abläufe so, wie sie im Büro vorkommen: Jemand geht weiter, während die Seite noch liest, zwei arbeiten am selben Entwurf, zwei Lieferungen kommen am selben Tag, die Büroleitung ist nicht im Projektteam. Mit schlechtem Netz stimmte es bei gut der Hälfte der Stellen nicht:
   - **Ein Eintrag ohne Datei:** Kam die Zeile einer Datei an und nur die Antwort nicht zurück, räumte die Seite auf und löschte die Datei. Im Desktop stand dann ein Name, der sich nicht öffnen lässt. Das Muster gab es an acht Stellen, auch beim gewöhnlichen Hochladen.

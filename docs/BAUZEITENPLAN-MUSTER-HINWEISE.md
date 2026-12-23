@@ -28,7 +28,7 @@ Stand: 08.12.2026 · v0.1, Entwurf. Erzeugt aus `scripts/bauzeitenplan/muster.mj
 - **So spät wie möglich** (`alap`, in `office-core.js`): Entscheidungen, Vergaben und Lieferzeiten liegen so spät, wie ihre Nachfolger es erlauben, nie früher als vorwärts gerechnet.
   - Das Datum einer Entscheidung ist der späteste Tag.
   - Sie liegen nur dann auf dem kritischen Weg, wenn es die Montage auch tut.
-- **Plan und Baubeginn:** Der Plan beginnt 40 Arbeitstage vor dem Baubeginn. Hängt der Baubeginn an einem Meilenstein (etwa M07 der LPH 5), schlägt der Dialog 40 AT danach vor: dann beginnt der Bauzeitenplan mit dem Meilenstein. Darin liegen die Vergabe von Erd- und Rohbau (25 AT) und 10 AT Arbeitsvorbereitung. Die Baugenehmigung liegt eine Woche vor dem Baubeginn, damit der Baubeginn rechtzeitig angezeigt werden kann.
+- **Plan und Baubeginn:** Der Plan beginnt 40 Arbeitstage vor dem Baubeginn. Hängt der Baubeginn an einem Meilenstein (etwa M07 der LPH 5), schlägt der Dialog 40 AT danach vor: dann beginnt der Bauzeitenplan mit dem Meilenstein. Nennt der Terminplan der Planung den Baubeginn selbst («Baustellenbeginn»), ist er vorgewählt, mit 0 AT. Darin liegen die Vergabe von Erd- und Rohbau (25 AT) und 10 AT Arbeitsvorbereitung. Die Baugenehmigung liegt eine Woche vor dem Baubeginn, damit der Baubeginn rechtzeitig angezeigt werden kann.
 - **Aufmaß auf der Baustelle:** Schreiner, Innentüren und Glas warten zusätzlich auf den Baufortschritt (Trockenbau beziehungsweise Belegreife), Naturstein und Metallbau auf «Gebäude dicht».
 - **Physik des Bauablaufs:**
   - Gebäude dicht vor dem Innenausbau;

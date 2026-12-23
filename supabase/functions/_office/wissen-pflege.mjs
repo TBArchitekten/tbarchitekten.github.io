@@ -14,6 +14,8 @@
 // nie Anweisung. Die Regeln des Büros (office_wissen_regeln) gelten für jeden Text.
 // Eigener Ordner (_office): _shared enthält die Dateien des Motors aus Window.
 
+import { alle } from './alle.mjs';
+
 export const VERSION = 'wissen-pflege-1';
 export const MODELL = 'gpt-6.1-terra';
 export const GRENZEN = Object.freeze({
@@ -326,7 +328,7 @@ async function entscheidungsliste(sb, pid) {
 }
 async function tokens24h(sb) {
   const seit = new Date(Date.now() - 86400000).toISOString();
-  const rows = muss(await sb.from('office_ki_verbrauch').select('total_tokens').eq('funktion', 'wissen_pflege').gte('created_at', seit).limit(5000), 'verbrauch') || [];
+  const rows = muss(await alle(() => sb.from('office_ki_verbrauch').select('total_tokens').eq('funktion', 'wissen_pflege').gte('created_at', seit).order('id', { ascending: true })), 'verbrauch') || [];
   return rows.reduce((s, r) => s + (Number(r.total_tokens) || 0), 0);
 }
 

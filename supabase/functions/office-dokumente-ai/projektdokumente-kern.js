@@ -389,15 +389,16 @@ function woerter(t){
 const gemeinsam=(a,b)=>{let n=0;for(const w of a)if(b.has(w))n++;return n};
 // «t008» im Muster, «t-source-0008» in Plänen, die aus einer älteren Fassung des Musters entstanden sind.
 const nummerDerAufgabe=id=>{const m=/^t(?:-source-)?0*(\d+)$/.exec(s(id).trim());return m?Number(m[1]):null};
-// Den Vorgang eines Abgabe-Bezugs im Terminplan des Projekts finden: gleiche ID, gleiche Nummer mit ähnlichem Namen, gleicher
-// Code (M01, M06A) oder eindeutig die meisten gleichen Wörter (mindestens zwei und die Hälfte). Sonst keiner.
+// Den Vorgang eines Abgabe-Bezugs im Terminplan des Projekts finden: gleiche ID oder gleiche Nummer, wenn auch der Name passt,
+// gleicher Code (M01, M06A) oder eindeutig die meisten gleichen Wörter (mindestens zwei und die Hälfte). Sonst keiner.
+// Die ID allein genügt nicht: In einem gewachsenen Terminplan heißt dieselbe ID oft etwas anderes.
 function findeAufgabe(ref,phase=''){
   const eigene=AUFGABEN.filter(a=>!phase||a.phase===phase),liste=eigene.length?eigene:AUFGABEN;
   if(!ref||!liste.length)return null;
-  const id=liste.find(a=>a.id===s(ref.task));if(id)return id;
-  const w=woerter(ref.name),n=nummerDerAufgabe(ref.task);
-  if(n!==null){const a=liste.find(x=>nummerDerAufgabe(x.id)===n&&gemeinsam(w,woerter(x.name))>=1);if(a)return a}
-  const c=codeVon(ref.name);
+  const w=woerter(ref.name),n=nummerDerAufgabe(ref.task),c=codeVon(ref.name);
+  const passt=x=>{if(!s(ref.name).trim())return true;const d=codeVon(x.name);return c&&d?c===d:gemeinsam(w,woerter(x.name))>=1};
+  const id=liste.find(a=>a.id===s(ref.task)&&passt(a));if(id)return id;
+  if(n!==null){const a=liste.find(x=>nummerDerAufgabe(x.id)===n&&passt(x));if(a)return a}
   if(c){const a=liste.filter(x=>codeVon(x.name)===c);if(a.length===1)return a[0];if(a.length)return null}
   const b=liste.map(x=>({x,n:gemeinsam(w,woerter(x.name))})).filter(y=>y.n>=2&&y.n>=w.size/2).sort((p,q)=>q.n-p.n);
   return b.length&&(b.length===1||b[0].n>b[1].n)?b[0].x:null;

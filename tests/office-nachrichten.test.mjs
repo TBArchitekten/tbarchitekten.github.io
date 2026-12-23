@@ -90,7 +90,7 @@ test('die Seite schreibt nur über die Funktionen der Datenbank und zeigt Nachri
   assert.match(seite, /\.on\('postgres_changes',\{event:'\*',schema:'public',table:'office_chat_nachrichten'\}/);
   assert.match(seite, /const ms=offen\?\(realtimeOk\?30000:4000\):\(document\.visibilityState==='visible'\?60000:300000\);/);
   // Dateien landen im Desktop des Projekts, Ordner «Aus dem Chat», höchstens 50 MB.
-  assert.match(seite, /eq\('name','Aus dem Chat'\)/);
+  assert.match(seite, /ordnerFuer\(sb\(\),projectId,null,\['Aus dem Chat'\]\)/, 'legen ihn zwei zugleich an, ist es derselbe');
   assert.match(seite, /const MAX_DATEI=50\*1024\*1024;/);
   // Dem eigenen Assistenten geben.
   assert.match(seite, /window\.ISABELLA_APP\?\.show\?\.\('assistant'\)/);
@@ -99,7 +99,7 @@ test('die Seite schreibt nur über die Funktionen der Datenbank und zeigt Nachri
 
 test('Einbindung: Seite, Leiste, Menü, Abschnitt der App', () => {
   const index = read('app/index.html'), shell = read('app/shell.js'), app = read('app/app.js');
-  for (const v of ['./office-nachrichten.css?v=6', './office-nachrichten-kern.js?v=3', './office-nachrichten.js?v=4', './shell.js?v=office94', './app.js?v=office93'])
+  for (const v of ['./office-nachrichten.css?v=6', './office-nachrichten-kern.js?v=3', './office-nachrichten.js?v=5', './shell.js?v=office94', './app.js?v=office93'])
     assert.ok(index.includes(v), v);
   assert.ok(index.indexOf('office-nachrichten-kern.js') < index.indexOf('office-nachrichten.js?'), 'erst der Kern');
   assert.match(shell, /<section id="nachrichtenScreen" class="screen nachrichten-screen" data-screen="nachrichten" aria-label="Nachrichten">/);
