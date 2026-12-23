@@ -23,11 +23,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: supabase/setup-cli@v1
+      # Feste Version wie in verify.yml: «latest» fragt GitHub jedes Mal und scheitert dort an der Zahl der Anfragen (22.12.2026, viermal).
+      - uses: supabase/setup-cli@v3
         with:
-          version: latest
+          version: 3.8.0
       - name: Show the CLI version
-        # «latest» on purpose for now; the CLI warns that --project-ref goes away in v4 (BITACORA 08.12.2026).
+        # Pinned: the CLI warns that --project-ref goes away in v4 (BITACORA 08.12.2026).
         run: supabase --version
       - name: Check the access token is configured
         run: |

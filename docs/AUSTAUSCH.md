@@ -33,8 +33,8 @@ Fachplaner legen unseren Grundriss unter ihre Leitungen. Das Office findet ihn d
 
 ## Ein Gespräch vorbereiten
 
-1. **«Als Nächstes»** zeigt auch Besprechungen, Präsentationen, Kick-off und Planläufe aus dem Terminplan. «Vorbereiten» öffnet die Tagesordnung, und sie steht schon da: was mit genau diesen Leuten offen ist, aus Entscheidungs-, Klärungs- und Fragenliste, dazu fehlende Beiträge, Aufgaben aus dem letzten Gespräch und die nächsten Termine.
-2. Unter **«Mit»** wählen, wer dabei ist; die Punkte folgen. Was nicht hineingehört, mit × heraus; was fehlt, unter «weitere offene Punkte» oder als eigener Punkt dazu.
+1. **«Als Nächstes»** zeigt auch Besprechungen, Präsentationen, Kick-off und Planläufe aus dem Terminplan. «Vorbereiten» öffnet die Tagesordnung, und sie steht schon da: was mit genau diesen Leuten offen ist, aus Entscheidungs-, Klärungs- und Fragenliste, dazu fehlende Beiträge, Aufgaben aus dem letzten Gespräch und die nächsten Termine. **Projektauftakt und Kick-off** bringen die feste Tagesordnung des Büros mit, die der Bürovorlage; beim Auftakt steht dabei, was vom Projektbeginn noch offen ist.
+2. Unter **«Mit»** wählen, wer dabei ist; die Punkte folgen. Ein getipptes Büro erkennt das Office an seinem Namen («Haustechnik …», «… TWP»). Was nicht hineingehört, mit × heraus; was fehlt, unter «weitere offene Punkte» oder als eigener Punkt dazu.
 3. Die **Einladung** ist geschrieben. Sie sagt auch, zu welchen Punkten eine Entscheidung mitzubringen ist. Steht die Uhrzeit fest, gibt es den Kalendereintrag dazu.
 
 Hängt eine Entscheidung an einem Meilenstein («bis M05»), steht bei ihr, wie lange sie warten kann. Hat sie keinen Puffer, nennt die Einladung, was daran hängt.

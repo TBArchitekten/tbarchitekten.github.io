@@ -19,7 +19,7 @@ const karte=(id,titel,bis,planId,o={})=>({id,title:titel,due_date:bis,completed_
 test('Die nächste Abgabe: Arbeitstage, was offen ist, was Standard ist; ohne Personen',()=>{
   const p=plan('LPH2',{zieltermin:'2027-03-12'}),r=pruefe({heute:'2027-02-05',plaene:[p],karten:[karte('a','A2 · Varianten','2027-02-09',p.id,{assignee:'Anna Beispiel'}),karte('b','A2 · Kostenrahmen','2027-02-09',p.id,{completed_at:'2027-02-01'})],angaben:{}});
   const x=r.find(x=>x.schluessel.startsWith('abgabe:'));assert.match(x.titel,/^Zwischenpräsentation beim Auftraggeber in 4 Arbeitstagen, am Donnerstag, 11\.02\.2027$/);
-  assert.match(x.text,/Dafür noch offen: «Varianten»\. Zum Standard des Büros gehören Varianten und Kostenrahmen\./);assert.equal(x.gewicht,92);
+  assert.equal(x.text,'Dafür noch offen: «Varianten». Erledigt: «Kostenrahmen».');assert.match(x.warum,/^So ist es Standard im Büro\./);assert.equal(x.gewicht,92);
   assert.ok(!JSON.stringify(r).includes('Anna'),'nie eine Aussage über eine Person');assert.deepEqual(r.map(x=>x.gewicht),[...r.map(x=>x.gewicht)].sort((a,b)=>b-a));
 });
 test('Kein Titel trägt zwei Doppelpunkte, auch wenn der Vorgang selbst einen hat',()=>{
@@ -52,12 +52,48 @@ test('Listen: Entscheidungen mit Frist, Beiträge der Fachplaner je Termin eine 
     eingang:[{id:'g1',daten:{disziplin:'Tragwerk',erwartet01:'M03'}},{id:'g2',daten:{disziplin:'HLS',erwartet01:'M03'}},{id:'g3',daten:{disziplin:'Elektro',erwartet01:'M03',eingang01:'2027-02-20'}}]}});
   const e=r.filter(x=>x.schluessel.startsWith('entscheidung:'));assert.equal(e.length,1);assert.match(e[0].titel,/Fassade: seit \d+ Tagen offen/);
   const g=r.filter(x=>x.schluessel.startsWith('eingang:'));assert.equal(g.length,1);assert.match(g[0].text,/Tragwerk und HLS stehen/);
+  // Der zweite, abgestimmte Beitrag zählt genauso; sind zwei Tage offen, stehen beide in einer Frage. Ein unvollständiger erster wartet noch auf den Rest.
+  const m7=p.state.tasks.find(t=>/^M07 ·/.test(t.name)).start,nach=new Date(Date.parse(m7+'T12:00:00Z')+2*864e5).toISOString().slice(0,10),x=pruefe({heute:nach,plaene:[p],karten:[],angaben:{},listen:{eingang:[{id:'g1',daten:{disziplin:'HLS',erwartet01:'M03',eingang01:m3,erwartet_end:'M07'}},{id:'g2',daten:{disziplin:'TWP',erwartet01:'M03',erwartet_end:'M07'}},{id:'g3',daten:{disziplin:'ELT',erwartet01:'M03',eingang01:m3,vollstaendig:'nein',erwartet_end:'M07'}}]}}).filter(x=>x.schluessel.startsWith('eingang:')),de=i=>i.split('-').reverse().join('.');
+  assert.equal(x.length,1);assert.equal(x[0].titel,'Sind die Beiträge der Fachplaner da?');assert.ok(x[0].text.startsWith('TWP (zum '+de(m3)+') und HLS (zum '+de(m7)+') stehen in der Liste «Eingang» noch ohne Datum.'),x[0].text);
+});
+// Tag für Tag durch ganze Projekte (23.12.2026): So fiel auf, was einzeln richtig aussah und nacheinander gelesen keinen Sinn ergab.
+test('Tag für Tag: keine Frage nach etwas, das der Plan schon weiß; die Leitidee nur vor dem Entwurf; gewartet wird auf andere, nicht auf uns',()=>{
+  for(const [phase,opt] of [['LPH2',{}],['LPH3',{}],['LPH3',{fachplanerAlreadyCommissioned:true}],['LPH5',{}]])for(const fleissig of [true,false]){
+    const p=plan(phase,opt),pruefungen=[],gesehen=new Map(),ende=p.state.tasks.map(t=>t.end).sort().at(-1);
+    for(const d=new Date('2027-01-11T12:00:00Z');d.toISOString().slice(0,10)<=ende;d.setUTCDate(d.getUTCDate()+1)){
+      const heute=d.toISOString().slice(0,10);if([0,6].includes(d.getUTCDay()))continue;
+      const heutig={...p,state:{...p.state,tasks:p.state.tasks.map(t=>fleissig&&t.end<heute?{...t,status:'Abgeschlossen',actualEnd:t.end}:t)}},l=pruefe({heute,plaene:[heutig],karten:[],listen:{},angaben:{},leitidee:{satz:'Ein Haus am Hang.',saetze:[],pruefungen}});
+      assert.ok(l.filter(x=>x.schluessel.startsWith('wartet:')).length<=2,phase+' '+heute+': eine für die Fachplaner, eine für alle anderen');
+      for(const x of l){if(gesehen.has(x.schluessel))continue;gesehen.set(x.schluessel,{...x,heute});if(x.schluessel.startsWith('leitidee:'))pruefungen.unshift({bezug:x.bezug,created_at:heute+'T08:00:00Z'})}
+    }
+    const alle=[...gesehen.values()],texte=alle.map(x=>[x.titel,x.text,x.warum].join(' | '));
+    for(const t of texte){assert.doesNotMatch(t,/undefined|NaN|null|\.\.|\bAlle 1 /);assert.doesNotMatch(t,/bereits erfolgt/)}
+    const idee=alle.filter(x=>x.schluessel.startsWith('leitidee:'));assert.ok(idee.length>=2&&idee.length<=4,phase+': '+idee.length);for(const x of idee){assert.doesNotMatch(x.warum,/Projektauftakt|Kick-off|Fachplaner|Planungsgrundlagen|[Ii]ntern/);assert.match(x.warum,/^Einmal hinsehen vor «.+» am \d\d\.\d\d\.\d{4}\.$/)}
+    const wartet=alle.filter(x=>x.schluessel.startsWith('wartet:'));assert.ok(wartet.length,phase);
+    for(const x of wartet){assert.doesNotMatch(x.titel,/ARC|Projektteam|Reserve/);if(!x.bezug.vorgang)continue;const t=p.state.tasks.find(t=>t.id===x.bezug.vorgang),dauer=C.arbeitstage(t.start,t.end)+1;assert.ok(dauer<3||C.arbeitstage(t.start,x.heute)>=dauer/2-1,'nicht schon am ersten Tag: '+x.titel+' am '+x.heute)}
+  }
+});
+test('Kennt das Office die Fachplaner eines laufenden Projekts nicht, fragt es einmal danach; in LPH 1 und 2 und wenn eine Liste sie nennt, nicht',()=>{
+  const frage=(phase,o={})=>pruefe({heute:'2027-01-20',plaene:[plan(phase)],karten:[],listen:{},angaben:{},...o}).filter(x=>x.schluessel==='angabe:fachplaner');
+  assert.equal(frage('LPH5').length,1);assert.deepEqual([frage('LPH3')[0].titel,frage('LPH3')[0].antworten],['Welche Fachplaner gibt es schon?',[['angabe','Eintragen']]]);assert.equal(frage('LPH2').length,0);assert.equal(A.FRAGE.get('fachplaner').titel,frage('LPH3')[0].titel,'dieselbe Frage wie beim Projektbeginn');
+  for(const o of [{angaben:{fachplaner:{wert:{VER:'beauftragt'}}}},{listen:{fachplanerbedarf:[{id:'f1',daten:{kuerzel:'TWP',beauftragt:'ja'}}]}},{listen:{eingang:[{id:'g1',daten:{disziplin:'TWP',buero:'JB'}}]}},{plaene:[]}])assert.equal(frage('LPH5',o).length,0,JSON.stringify(o));
+  assert.equal(frage('LPH5',{listen:{fachplanerbedarf:[{id:'f1',daten:{kuerzel:'TWP',beauftragt:''}}]}}).length,1,'die leere Vorlage nennt niemanden');
+});
+test('Warten: Was mehrere Fachplaner schulden, steht in einer Karte, auch mit verschiedenen Tagen; «sofern beauftragt» zählt nur, wer dabei ist',()=>{
+  const p=plan('LPH3'),brs=p.state.tasks.find(t=>/^BRS · Fachplanungsbeitrag/.test(t.name)),bph=p.state.tasks.find(t=>/^BPH · Fachplanungsbeitrag/.test(t.name)),warte=(o={},heute=brs.end)=>pruefe({heute,plaene:[p],karten:[],listen:{},angaben:{},...o}).filter(x=>x.schluessel.startsWith('wartet:'));
+  assert.equal(bph.end,brs.end);assert.match(warte()[0].titel,/^Wartet auf die Beiträge von TWP, HLS, ELT, BPH und BRS bis \d\d\.\d\d\.\d{4}$/,'ohne Angaben alle');assert.equal(warte()[0].text,'Der Tag ist heute.');assert.deepEqual(warte()[0].antworten,[['austausch','Zum Austausch']]);
+  assert.match(warte({angaben:{fachplaner:{wert:{TWP:'beauftragt',HLS:'beauftragt',ELT:'beauftragt',BPH:'spaeter',BRS:'nicht'}}}})[0].titel,/von TWP, HLS, ELT und BPH bis /);
+  assert.match(warte({listen:{eingang:['TWP','HLS'].map((disziplin,i)=>({id:'g'+i,daten:{disziplin}}))}})[0].titel,/von TWP und HLS bis /,'die Liste sagt, wer dabei ist');
+  const spaeter=pruefe({heute:brs.end,plaene:[{...p,state:{...p.state,tasks:p.state.tasks.map(t=>/^(HLS|ELT) · Fachplanungsbeitrag/.test(t.name)?{...t,end:p.state.tasks.find(x=>x.start>brs.end&&x.type!=='milestone').start}:t)}}],karten:[],listen:{},angaben:{}}).find(x=>/:fachplaner:/.test(x.schluessel));assert.match(spaeter.titel,/^Wartet auf die Beiträge von TWP, BPH und BRS bis [\d.]+; HLS und ELT bis [\d.]+$/);assert.equal(spaeter.text,'Der erste Tag ist heute.');
+  // Allein: mit der Sache, ohne das Kürzel doppelt und ohne «sofern beauftragt», wenn es feststeht.
+  const nur=n=>({...p,state:{...p.state,tasks:p.state.tasks.map(t=>t.end<=brs.end&&t.id!==n?{...t,status:'Abgeschlossen'}:t)}}),eine=(n,o={})=>pruefe({heute:brs.end,plaene:[nur(n)],karten:[],listen:{},angaben:{},...o}).find(x=>x.schluessel.startsWith('wartet:'));
+  assert.match(eine(brs.id,{angaben:{fachplaner:{wert:{BRS:'beauftragt'}}}}).titel,/^Wartet auf BRS: «Fachplanungsbeitrag Arbeitsstand 01» bis /);assert.match(eine(brs.id).titel,/\(sofern beauftragt\)/);assert.equal(eine(brs.id,{angaben:{fachplaner:{wert:{BRS:'nicht'}}}}),undefined);
 });
 test('Leitidee: in den fünf Arbeitstagen vor einer Abgabe einmal fragen, nie urteilen; ohne Leitidee einmal nach ihr',()=>{
   const p=plan('LPH2'),ziel=p.state.tasks.find(t=>t.id==='m06').start,vor=n=>{const d=new Date(ziel+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-n);return d.toISOString().slice(0,10)},l={satz:'Zur Straße verschlossen, zum See ganz offen.',saetze:[{id:'s1',text:'Kein Zimmer liegt ohne Blick auf den See.'}],pruefungen:[]};
   const frage=(heute,leitidee)=>C.pruefe({heute,plaene:[p],karten:[],listen:{},angaben:{},leitidee},{planung}).filter(x=>x.schluessel.startsWith('leitidee:'));
   assert.equal(frage(vor(14),l).length,0,'zu früh');const f=frage(vor(2),l);assert.equal(f.length,1);assert.equal(f[0].text,'«Zur Straße verschlossen, zum See ganz offen.»');assert.equal(f[0].bezug.vorgang,'m06');assert.ok(!/schlecht|verloren|falsch|fehl/i.test(JSON.stringify(f)));
-  assert.equal(frage(vor(2),{...l,pruefungen:[{bezug:{terminplan:p.id,vorgang:'m06'}}]}).length,0,'für diese Abgabe schon beantwortet');assert.equal(frage(vor(2),{...l,pruefungen:[{bezug:{terminplan:p.id,vorgang:'m03'}}]}).length,1);
+  assert.equal(frage(vor(2),{...l,pruefungen:[{bezug:{terminplan:p.id,vorgang:'m06'}}]}).length,0,'für diese Abgabe schon beantwortet');assert.equal(frage(vor(2),{...l,pruefungen:[{bezug:{terminplan:p.id,vorgang:'m03'}}]}).length,1);assert.equal(frage(vor(2),{...l,pruefungen:[{bezug:{terminplan:p.id,vorgang:'m03'},created_at:vor(9)+'T09:00:00Z'}]}).length,0,'vor einer Woche erst hingesehen');assert.equal(frage(vor(2),{...l,pruefungen:[{bezug:{terminplan:p.id,vorgang:'m03'},created_at:vor(24)+'T09:00:00Z'}]}).length,1);
   assert.equal(frage(vor(2),{satz:'',saetze:[],pruefungen:[]})[0].schluessel,'leitidee:fehlt');assert.equal(frage(p.state.project.start,{satz:'',saetze:[],pruefungen:[]}).length,0,'am ersten Tag noch nicht');assert.equal(frage(vor(2),undefined).length,0,'nicht geladen: nichts sagen');
   assert.ok(C.REGEL.test('leitidee:fehlt'));
 });

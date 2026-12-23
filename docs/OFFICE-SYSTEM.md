@@ -45,7 +45,7 @@ Privat bleiben: eigene Aufgaben, der eigene Kalender, die Threads und das Gespr�
 
 **Neues Projekt** (Werkzeuge → Projekte): eine Seite mit allen Fragen. «Projekt einrichten» legt Team, Angaben, Ordner, Terminplan, Karten im Planner, Planliste und die offenen Fragen an. Die Angaben zum Projekt (Auftraggeber, Aufgabe, Kostenvorgabe, Baurecht, Termine) stehen danach im Panorama; andere Werkzeuge rechnen mit ihnen.
 
-**Leitidee**: ein Leitsatz, drei bis fünf Sätze, die man im Plan sieht, und ein Notizbuch mit Bildern, Skizzen, Referenzen. Vor jeder Abgabe, neben jeder Entscheidung und vor dem Sparen fragt das Office: «Ist sie noch da?» Es urteilt nicht.
+**Leitidee**: ein Leitsatz, drei bis fünf Sätze, die man im Plan sieht, und ein Notizbuch mit Bildern, Skizzen, Referenzen. Bevor der Entwurf das Büro verlässt, neben jeder Entscheidung und vor dem Sparen fragt das Office: «Ist sie noch da?» Es urteilt nicht.
 
 **Machbarkeit**: Adresse und, wenn vorhanden, Bebauungsplan genügen. Das Office holt Kataster, Nachbarhäuser und Gelände, liest die Festsetzungen und rechnet Varianten mit Kosten, Honorar, Flächen und Terminen. Korrigiert wird danach, im Modell oder in Zahlen. Von dort gehen Fragen an die Gemeinde in die Klärungsliste, Fachplaner in den Fachplanerbedarf und die Karten der LPH 1 und 2 in den Planner. Abstandsflächen sind für Baden-Württemberg und Bayern hinterlegt; sonst gilt die Musterbauordnung, zur Prüfung.
 

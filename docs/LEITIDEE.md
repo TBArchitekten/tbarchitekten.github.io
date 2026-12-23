@@ -20,7 +20,7 @@ Seit 22.12.2026. Work → Projekt → **Leitidee**, gleich nach dem Panorama. De
 
 Das Office urteilt nicht. Es zeigt die Sätze und fragt je Satz: **Ja**, **Schwächer** oder **Nicht mehr**, auf Wunsch mit einem Satz dazu, was passiert ist.
 
-- **Vor einer Abgabe:** in den fünf Arbeitstagen davor steht die Frage unter «Braucht Sie».
+- **Bevor der Entwurf das Büro verlässt** (Präsentation, Stand oder Unterlagen an den Auftraggeber, Endstand): In den fünf Arbeitstagen davor steht die Frage unter «Braucht Sie», höchstens alle drei Wochen. Vor einem Auftaktgespräch oder vor Grundlagen für die Fachplaner fragt es nicht.
 - **Neben einer Entscheidung:** in der Entscheidungsvorlage und in den Details einer Entscheidung.
 - **Vor dem Sparen:** in der Kostenberechnung, Ansicht «Übersicht». Liegt sie über der Vorgabe, steht der Streifen offen da.
 
@@ -38,4 +38,4 @@ Projektteam, Projektleitung und Admins. Die Bauherrschaft sieht sie nicht. Der A
 
 - `leitidee.html` mit `leitidee.js` (Seite), `leitidee-skizze.js` (Zeichnen), `leitidee-streifen.js` (Prüfblatt und Streifen in anderen Werkzeugen), `leitidee-kern.js` (rechnen, ohne DOM und Netz).
 - Daten: `office_leitideen` (Satz und Sätze, mit Verlauf), `office_leitidee_eintraege` (Notizbuch; entfernte Einträge bleiben archiviert), `office_leitidee_pruefungen` (Antworten, unveränderlich).
-- Die Frage vor einer Abgabe stellt `projekt-check-kern.js` (`leitidee:`). Die Wissenspflege überspringt den Ordner «Leitidee».
+- Die Frage unter «Braucht Sie» stellt `projekt-check-kern.js` (`leitidee:`, `zeigtEntwurf`). Die Wissenspflege überspringt den Ordner «Leitidee».
