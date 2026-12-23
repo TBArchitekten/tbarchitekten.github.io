@@ -17,6 +17,23 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-23 · Planner nach Wochen; «Woche für Woche» in den Anleitungen der Leistungsphasen; Anleitungen für das Team · Claude
+- Qué cambió y por qué: Edgar Martínez, 23.12.2026, 14:43: «que un Mitarbeiter sepa, por ejemplo, en mi primera semana del LPH3 tengo que hacer estos Aufgaben, y así con las siguientes semanas, todo ligado al Terminplan … dividirlo en pequeños grupos», und 14:45: «concuerdo con lo que argumentas y con lo que propones. Hazlo así».
+  - **Planner → «Wochen»:** dieselben Karten wie im Board, auf Kalenderwochen verteilt. Jede Woche ist eine Zeile mit ihrer Abgabe oder Entscheidung (oder der nächsten, zu der sie führt), darin zwei kurze Listen: was fertig werden muss und was beginnt; darunter, was weiterläuft. Zuerst steht, was liegen blieb, zuletzt, was keinen Termin hat. Mit «Nur meine» sieht jede Person ihre eigenen Wochen.
+  - **Die Tage kommen aus dem Terminplan**, nicht aus der Karte: Verschiebt er sich, stehen die Wochen sofort richtig, und ein Knopf bringt die Karten nach.
+  - **Im Muster und in den Anleitungen** LPH 1 und 2, LPH 3, LPH 5 dieselbe Aufteilung als Woche 1, 2, 3 …, wählbar nach Projektleitung und Mitarbeiter/in; jede Aufgabe führt zu ihrer Erklärung. Die Anleitung Vergabe zeigt eine Vergabe in neun Wochen. Alles aus dem Muster gerechnet, nichts von Hand geschrieben.
+  - **Anleitungen für das Team, erster Teil:** Claude und ChatGPT (bisher spanisch), Der Assistent, Projektwissen, Nachrichten, Aufgaben in der Woche, Musterabgleich und Assistent im Terminplan neu geschrieben: zuerst, was man tut; was das Office intern macht, steht zugeklappt unter «Technik».
+- Archivos: neu `planner-wochen-kern.js`, `app/planner-wochen.{js,css}`, `scripts/wochen-anleitung.mjs`, `tests/office-planner-wochen.test.mjs`, `tests/browser/office-planner-wochen.chromium.mjs`; `app/{work.js,index.html}`, `anleitung.css`, `anleitung-seite.js`, `anleitungen.json`, `planner-lph{2,3,5}-hilfe.html`, `vergabe-hilfe.html`, `scripts/{lph2/anleitung,muster-lph3/build_anleitung,muster-lph5/build_anleitung}.mjs`, `scripts/muster-lph{3,5}/anleitung/de.mjs`; `docs/{OFFICE-CONNECTOR,OFFICE-MUSTER-CONNECTOR,OFFICE-AVATAR,PROJEKTWISSEN,NACHRICHTEN,OFFICE-AUFGABEN-WOCHE,OFFICE-MUSTERABGLEICH,TERMINPLAN-ASSISTENT-v0.8,PLANNER-KARTEN,OFFICE-SYSTEM,ESTADO,BITACORA}.md`; Tests mit Fassungen, `.github/workflows/verify-romy-browser.yml`.
+- Base de datos: sin migración.
+- Deploy de funciones: ninguno.
+- Cómo se probó: `node --test` (jede Karte der drei Muster wird genau einmal fertig, jede Abgabe steht in ihrer Woche, jeder Verweis der Anleitungen trifft eine Karte); Browser mit dem Muster LPH 3 als erfundenem Projekt: abhaken, filtern, Termine übernehmen, iPhone-Breite.
+- Quedó pendiente o sin probar: mit einem echten Projekt; die übrigen Anleitungen (Pages, Leistungsverzeichnis, die Texte zu den Mustern) folgen.
+- Riesgos o decisiones que necesitan a Gari: ninguno.
+- Nachtrag: #431 ist seit dem 23.12., 15:17 in main.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-23 · Desktop: Ordner für alle Projekte, mit «Anleitungen»; das Handbuch · Claude
 - Qué cambió y por qué: Edgar Martínez, 23.12.2026, 14:37: «en los Desktop debe de haber Ordner que todos los equipos y proyectos vean, por ejemplo un Ordner para Anleitungen que sale en todos los Desktops», und 14:43: «pensé en hacer con todos los Anleitungen un “Buch” de Office en donde está todo adentro». Bisher lagen 41 Anleitungen verstreut hinter ihren Werkzeugen; die meisten kannte nur der Assistent.
   - **Ordner für alle Projekte:** Jeder Desktop zeigt sie vor den eigenen, grau und mit dem Zusatz «für alle Projekte». «＋ Ordner» fragt, wer ihn sieht: das Projektteam oder alle Projekte. Was darin liegt, gibt es einmal. Auch wer nicht im Projektteam ist, sieht diese Ordner.

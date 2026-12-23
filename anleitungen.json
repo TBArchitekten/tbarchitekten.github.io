@@ -90,8 +90,8 @@
       "name": "Musterabgleich",
       "titel": "Musterabgleich",
       "pfad": "docs/OFFICE-MUSTERABGLEICH.md",
-      "kurz": "Einen Terminplan mit dem Muster des Büros vergleichen: was fehlt, was anders ist.",
-      "worte": "Muster vergleichen Vorschläge"
+      "kurz": "Bessere Prüfpunkte der Bibliothek kommen als Vorschlag in laufende Projekte; die Häkchen bleiben.",
+      "worte": "Prüfpunkte neue Fassung Vorschlag Bibliothek"
     },
     {
       "id": "planner-lph2",
@@ -261,8 +261,8 @@
       "name": "Der Assistent",
       "titel": "Avatar des Assistenten",
       "pfad": "docs/OFFICE-AVATAR.md",
-      "kurz": "Sprechen, schreiben, zeigen: wie der Assistent antwortet und aussieht.",
-      "worte": "Stimme Avatar Romy Agnes Sprache"
+      "kurz": "Schreiben, diktieren, sprechen; Name, Aussehen, Zeiten und Gedächtnis einstellen.",
+      "worte": "Stimme Avatar Mikrofon Kontaktzeiten Gedächtnis Mein Assistent"
     },
     {
       "id": "claude-connector",
@@ -270,8 +270,8 @@
       "name": "Claude und das Office",
       "titel": "Claude-Connector «TBA_Office»",
       "pfad": "docs/OFFICE-CONNECTOR.md",
-      "kurz": "Mit Claude am Projekt arbeiten: lesen, Aufgaben anlegen, Wissen übergeben.",
-      "worte": "Connector verbinden Claude"
+      "kurz": "Mit Claude am Projekt arbeiten: verbinden, fragen, Ergebnisse ins Projekt übernehmen.",
+      "worte": "Connector verbinden Claude übernehmen"
     },
     {
       "id": "muster-connector",
@@ -279,8 +279,8 @@
       "name": "ChatGPT und die Muster",
       "titel": "Muster-Connector (Assistent außerhalb des Office)",
       "pfad": "docs/OFFICE-MUSTER-CONNECTOR.md",
-      "kurz": "Den Assistenten außerhalb des Office mit den Mustern des Büros verbinden.",
-      "worte": "Dot ChatGPT Connector Muster"
+      "kurz": "Ein Assistent außerhalb des Office liest die Muster des Büros und schlägt Produkte vor.",
+      "worte": "Dot ChatGPT Connector Muster Vorschlag"
     },
     {
       "id": "terminplan-lph2",
