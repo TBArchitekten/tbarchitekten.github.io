@@ -32,14 +32,14 @@ function token(sub) {
   const kopf = b64({ alg: 'HS256', typ: 'JWT' }), inhalt = b64({ sub, role: 'authenticated', aud: 'authenticated', iat: jetzt, exp: jetzt + 3600 });
   return kopf + '.' + inhalt + '.' + createHmac('sha256', secret).update(kopf + '.' + inhalt).digest('base64url');
 }
-// So viel von supabase-js, wie das Modul braucht: from().select().eq().neq().in().order().limit().range().maybeSingle().
+// So viel von supabase-js, wie das Modul braucht: from().select().eq().neq().is().in().order().limit().range().maybeSingle().
 const anfragen = [];
 function sitzung(sub) {
   const auth = 'Bearer ' + token(sub);
   return { from(table) {
     const p = []; let sel = '*', einzeln = false;
     const q = {
-      select(c) { sel = c; return q; }, eq(k, v) { p.push([k, 'eq.' + v]); return q; }, neq(k, v) { p.push([k, 'neq.' + v]); return q; },
+      select(c) { sel = c; return q; }, eq(k, v) { p.push([k, 'eq.' + v]); return q; }, neq(k, v) { p.push([k, 'neq.' + v]); return q; }, is(k, v) { p.push([k, 'is.' + v]); return q; },
       in(k, vs) { p.push([k, 'in.(' + vs.map(x => '"' + String(x).replace(/["\\]/g, '\\$&') + '"').join(',') + ')']); return q; },
       order(k, o = {}) { p.push(['order', k + (o.ascending === false ? '.desc' : '.asc')]); return q; },
       limit(n) { p.push(['limit', String(n)]); return q; }, range(von, bis) { p.push(['offset', String(von)], ['limit', String(bis - von + 1)]); return q; },
@@ -108,6 +108,9 @@ await pruefe('Team: Mustermappe, Pages und Controlling (ohne Kalkulationssatz, G
   const pg = await lies(C, 'pages');
   assert.equal(pg.seite?.terminplan_verbunden, true, JSON.stringify(pg));
   assert.equal(pg.seite.bereiche.kosten, false);
+  assert.equal(pg.seite.bereiche.fragen, false);
+  assert.deepEqual(pg.fragen?.map(f => [f.von, f.frage, f.antwort || '']), [['Bauherrschaft', 'Wann beginnt der Rohbau?', '']], 'Fragen mit den Rechten der Person, ohne Namen; Zurückgenommenes nicht');
+  assert.doesNotMatch(JSON.stringify(pg), /Frau Muster/);
   assert.deepEqual(pg.planstaende, [{ titel: 'Vorentwurf', art: 'praesentation', datum: '2026-09-22', sichtbar_fuer: 'Bauherrschaft' }]);
   anfragen.length = 0;
   const co = await lies(C, 'controlling');
