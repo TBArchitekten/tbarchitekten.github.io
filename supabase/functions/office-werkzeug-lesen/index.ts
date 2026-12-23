@@ -1,12 +1,13 @@
 // TBA Office · Der Assistent liest die Werkzeuge eines Projekts (20.12.2026, Claude; Lücke 2 der Systemkarte, OK von
 // Edgar). Der Motor (Werkzeug read_project_werkzeug) ruft diese Funktion mit der Sitzung der Person auf; gelesen wird
 // mit derselben Sitzung (RLS): was die Person im Office nicht sieht, sieht auch der Assistent nicht. Nur lesen. Die
-// Kostenberechnung, der Kostenvergleich und das LV rechnen mit denselben Kernen wie die Werkzeuge (Kopien, per Test gleich);
+// Kostenberechnung, der Kostenvergleich, das LV und der Preisspiegel rechnen mit denselben Kernen wie die Werkzeuge (Kopien, per Test gleich);
 // die Anforderungen der Mustermappe prüft derselbe Kern wie im Browser (anforderungen-kern.js, Kopie).
 import {createClient} from "npm:@supabase/supabase-js@2.57.0";
 import "../office-kosten-ai/kosten-rechnen.js";
 import "../office-kostenvergleich-ai/kostenvergleich-kern.js";
 import "./lv-kern.js";
+import "./preisspiegel-kern.js";
 import "./anforderungen-kern.js";
 import {toContext as kostenKontext} from "../office-kosten-ai/core.mjs";
 import {toContext as vergleichKontext} from "../office-kostenvergleich-ai/core.mjs";
@@ -36,7 +37,7 @@ Deno.serve(async req => {
   // deno-lint-ignore no-explicit-any
   const g = globalThis as any;
   try {
-    const ergebnis = await werkzeugLesen(sb, body || {}, {R: g.TBA_KOSTEN_RECHNEN, K: g.TBA_KOSTENVERGLEICH, L: g.TBA_LV, AF: g.TBA_ANFORDERUNGEN, kostenKontext, vergleichKontext});
+    const ergebnis = await werkzeugLesen(sb, body || {}, {R: g.TBA_KOSTEN_RECHNEN, K: g.TBA_KOSTENVERGLEICH, L: g.TBA_LV, P: g.TBA_PREISSPIEGEL, AF: g.TBA_ANFORDERUNGEN, kostenKontext, vergleichKontext});
     return antwort(200, {version: VERSION, ...begrenzen(ergebnis)});
   } catch (e) {
     console.error("werkzeug_lesen_fehler", String((e as Error)?.message || e).slice(0, 120));

@@ -512,7 +512,15 @@ async function positionenHolen(){
   };
   dialog.showModal();void hole();
 }
+// Kennzeichen einer Position: Bedarf, pauschal, Grund- oder Wahlposition; was gerade nicht zählt, leise. p: Position des LV oder Zeile des Preisspiegels.
+function artChip(p,gruppen){
+  const w=L.wahlVon(p),chip=(t,leise)=>'<span class="chip'+(leise?' chip-mute':'')+' lv-art">'+esc(t)+'</span>';
+  if(!w)return p.art==='bedarf'?chip('Bedarf',true):p.art==='pauschal'?chip('Pauschal'):'';
+  const g=gruppen.get(w.g),zaehlt=g.gewaehlt===w.n,grund=g.varianten.find(v=>v.n===0);
+  return w.n===0?chip(zaehlt?'Grundposition':'Grundposition, ersetzt',!zaehlt):chip((zaehlt?'Gewählt statt ':'Wahl zu ')+(grund?.oz||'Grundposition'),!zaehlt);
+}
 function tabelleBearbeiten(lv,r){
+  const gruppen=L.wahlgruppen(lv);
   const zeilen=[],mitAngeboten=(aktuell.angebote||[]).length>0,fest=V.ozFest(aktuell,heute());
   const griff=(id,was)=>fest?'':'<button type="button" class="lv-griff" data-lv-griff="'+esc(id)+'" aria-label="'+esc(was)+' verschieben: ziehen oder Pfeiltasten" title="Ziehen oder Pfeiltasten">⠿</button>';
   const titel=(b,tiefe,pfad)=>{
@@ -528,11 +536,13 @@ function tabelleBearbeiten(lv,r){
         '<td class="c-text"><input class="lv-in" data-lv-pos="'+esc(p.id)+'" data-k="kurztext" maxlength="200" value="'+esc(p.kurztext)+'" aria-label="Kurztext '+esc(oz+'.'+p.oz)+'">'+
           '<div class="lv-edit-zeile"><select class="lv-in lv-in-klein" data-lv-pos="'+esc(p.id)+'" data-k="art" aria-label="Art">'+art+'</select>'+
           '<label class="lv-kg">KG <input class="lv-in lv-in-kg" data-lv-pos="'+esc(p.id)+'" data-k="kg" maxlength="3" value="'+esc(p.kg||'')+'"></label>'+
-          '<button type="button" class="lv-kurz" data-lang="'+esc(p.id)+'" aria-expanded="'+auf+'">Langtext'+(p.langtext?'':' (leer)')+'</button></div></td>'+
+          '<button type="button" class="lv-kurz" data-lang="'+esc(p.id)+'" aria-expanded="'+auf+'">Langtext'+(p.langtext?'':' (leer)')+'</button>'+
+          (p.art==='bedarf'?'':'<button type="button" class="lv-kurz" data-lv-wahl-neu="'+esc(p.id)+'" title="Eine andere Ausführung dazu; die Bauherrschaft kann sich dafür entscheiden">+ Wahlposition</button>')+
+          (L.wahlVon(p)?artChip(p,gruppen)+(x.inSumme===false&&p.art!=='bedarf'?'<button type="button" class="lv-kurz" data-lv-waehlen="'+esc(p.id)+'">Diese wählen</button>':''):'')+'</div></td>'+
         '<td class="c-menge"><input class="lv-in lv-in-zahl" data-lv-pos="'+esc(p.id)+'" data-k="menge" inputmode="decimal" value="'+esc(zahlEin(p.menge,3))+'" aria-label="Menge"></td>'+
         '<td class="c-eh"><input class="lv-in lv-in-eh" data-lv-pos="'+esc(p.id)+'" data-k="einheit" maxlength="4" list="lvEinheiten" value="'+esc(p.einheit)+'" aria-label="Einheit"></td>'+
         '<td class="c-ep"><input class="lv-in lv-in-zahl" data-lv-pos="'+esc(p.id)+'" data-k="ep" inputmode="decimal" value="'+esc(p.ep===undefined||p.ep===''?'':zahlEin(p.ep,2))+'" aria-label="Einheitspreis"></td>'+
-        '<td class="c-gp">'+esc(x.gpCent===null||x.gpCent===undefined?'–':(p.art==='bedarf'?'('+euro(x.gpCent)+')':euro(x.gpCent)))+'</td>'+
+        '<td class="c-gp">'+esc(x.gpCent===null||x.gpCent===undefined?'–':(x.inSumme===false?'('+euro(x.gpCent)+')':euro(x.gpCent)))+'</td>'+
         '<td class="c-akt"><button type="button" class="btn ps-weg" data-lv-pos-weg="'+esc(p.id)+'" aria-label="Position '+esc(oz+'.'+p.oz)+' entfernen">Entfernen</button></td></tr>');
       if(auf)zeilen.push('<tr class="lv-lang"><td></td><td colspan="6"><textarea class="lv-in lv-in-lang" data-lv-pos="'+esc(p.id)+'" data-k="langtext" rows="5" aria-label="Langtext">'+esc(p.langtext||'')+'</textarea></td></tr>');
     }
@@ -603,6 +613,8 @@ function lvAktion(b){
   if(b.dataset.lvPosNeu){try{const p=V.positionNeu(lv,b.dataset.lvPosNeu);geaendert();zeichne();
     root.querySelector('[data-lv-pos="'+CSS.escape(p.id)+'"][data-k="kurztext"]')?.focus()}catch(e){meldung={text:e.message,att:true};zeichne()}return true}
   if(b.dataset.lvUnterNeu){try{const u=V.untertitelNeu(lv,b.dataset.lvUnterNeu);geaendert();zeichne();root.querySelector('[data-lv-titel="'+CSS.escape(u.id)+'"]')?.select()}catch(e){meldung={text:e.message,att:true};zeichne()}return true}
+  if(b.dataset.lvWahlNeu){try{const p=V.alternativeNeu(lv,b.dataset.lvWahlNeu,{fest:V.ozFest(aktuell,heute())});geaendert();zeichne();root.querySelector('[data-lv-pos="'+CSS.escape(p.id)+'"][data-k="kurztext"]')?.select()}catch(e){meldung={text:e.message,att:true};zeichne()}return true}
+  if(b.dataset.lvWaehlen){if(V.waehle(lv,b.dataset.lvWaehlen)){ordne();geaendert();zeichne()}return true}
   if(b.dataset.lvPosWeg){V.entfernePosition(lv,b.dataset.lvPosWeg);offen.delete(b.dataset.lvPosWeg);geaendert();zeichne();return true}
   if(b.dataset.lvTitelWeg){V.entferneTitel(lv,b.dataset.lvTitelWeg);geaendert();zeichne();return true}
   if(b.dataset.lvVorgabeWeg){delete lv.kostenvorgaben[b.dataset.lvVorgabeWeg];geaendert();zeichne();return true}
@@ -684,7 +696,7 @@ function zeichne(){
   if(kk.length)karten.push('<section class="card lv-nur-preis"><h2>Kostenkontrolle</h2><div class="ps-scroll"><table class="lv-mini"><thead><tr><th>KG</th><th class="z">LV bepreist</th><th class="z">Vorgabe</th><th class="z">Abweichung</th></tr></thead><tbody>'+
     kk.map(k=>'<tr><td>'+esc(k.kg)+'</td><td class="z">'+esc(euro(k.lvCent))+'</td><td class="z">'+esc(euro(k.vorgabeCent))+'</td><td class="z'+(k.prozent!==null&&Math.abs(k.prozent)>=10?' lv-abw':'')+'">'+
       esc(k.abweichungCent===null?'–':euro(k.abweichungCent)+(k.prozent!==null?' ('+String(k.prozent).replace('.',',').replace('-','−')+' %)':''))+'</td></tr>').join('')+'</tbody></table></div>'+
-    '<p class="meta" style="margin-top:8px">Bepreistes LV (ohne Bedarfspositionen) gegen die Vorgaben der Kostenberechnung je Kostengruppe (HOAI LPH 6 e).</p></section>');
+    '<p class="meta" style="margin-top:8px">Bepreistes LV ('+P.ohneText({wahl:[...L.wahlgruppen(lv).values()].filter(g=>g.varianten.length>1)})+') gegen die Vorgaben der Kostenberechnung je Kostengruppe (HOAI LPH 6 e).</p></section>');
   if(lv.vorbemerkungen&&!editor)karten.push('<section class="card"><h2>Vorbemerkungen</h2><p class="lv-vorbem">'+esc(lv.vorbemerkungen)+'</p></section>');
   root.classList.toggle('ohne-preise',ohnePreise&&!editor);
   const fuss=quelle==='muster'?esc(muster.hinweis||''):quelle==='projekt'?(kannBearbeiten?'Änderungen speichert das Office von selbst.':'Nur lesen: fortschreiben darf das Projektteam.'):'Gelesen aus der Datei; nichts wird gespeichert.';
@@ -702,21 +714,21 @@ function projektKopf(){
 }
 const listeDatenAnlegbar=()=>!!(mitglied&&listeDaten?.anlegbar?.length);
 function tabelle(lv,r,info){
-  const zeilen=[];
+  const zeilen=[],gruppen=L.wahlgruppen(lv);
   const titel=(b,tiefe,pfad)=>{
     const oz=[...pfad,b.oz].join('.');
-    // Ein Titel nur mit Bedarfspositionen: deren Summe in Klammern (sie zählt nicht zur Summe des LV).
+    // Ein Titel nur mit dem, was nicht zählt: dessen Summe in Klammern.
     const summe=r.bereiche.get(b.id)||0n,bedarf=r.bereicheBedarf?.get(b.id)||0n;
     zeilen.push('<tr class="lv-titel'+(tiefe?' lv-unter':'')+'"><td class="c-oz">'+esc(oz)+'</td><td colspan="4">'+esc(b.titel||'')+'</td><td class="c-gp">'+
       esc(summe===0n&&bedarf>0n?'('+euro(bedarf)+')':euro(summe))+'</td></tr>');
     for(const u of b.bereiche||[])titel(u,tiefe+1,[...pfad,b.oz]);
     for(const p of b.positionen||[]){
-      const x=r.positionen.get(p.id)||{},pz=oz+'.'+p.oz,art=p.art||'normal',auf=offen.has(p.id);
-      const chip=art==='bedarf'?'<span class="chip chip-mute lv-art">Bedarf</span>':art==='pauschal'?'<span class="chip lv-art">Pauschal</span>':'';
+      const x=r.positionen.get(p.id)||{},pz=oz+'.'+p.oz,auf=offen.has(p.id);
+      const chip=artChip(p,gruppen),still=x.inSumme===false;
       const kurz=p.kurztext||(info?.phase==='X84'?'(im Angebot ohne Text)':'');
       const lang=p.langtext?'<button type="button" class="lv-kurz" data-lang="'+esc(p.id)+'" aria-expanded="'+auf+'">'+esc(kurz)+'</button>':esc(kurz);
-      const gp=x.gpCent===null||x.gpCent===undefined?'–':(art==='bedarf'?'('+euro(x.gpCent)+')':euro(x.gpCent));
-      zeilen.push('<tr class="lv-pos'+(art==='bedarf'?' lv-bedarf':'')+'" data-id="'+esc(p.id)+'"><td class="c-oz">'+esc(pz)+'</td><td class="c-text">'+lang+chip+'</td>'+
+      const gp=x.gpCent===null||x.gpCent===undefined?'–':(still?'('+euro(x.gpCent)+')':euro(x.gpCent));
+      zeilen.push('<tr class="lv-pos'+(still?' lv-bedarf':'')+'" data-id="'+esc(p.id)+'"><td class="c-oz">'+esc(pz)+'</td><td class="c-text">'+lang+chip+'</td>'+
         '<td class="c-menge">'+esc(zahlDe(p.menge,3))+'</td><td class="c-eh">'+esc(p.einheit||'')+'</td><td class="c-ep">'+esc(p.ep===undefined||p.ep===null||p.ep===''?'–':zahlDe(p.ep,2)+' €')+'</td><td class="c-gp">'+esc(gp)+'</td></tr>');
       if(auf&&p.langtext)zeilen.push('<tr class="lv-lang"><td></td><td colspan="5">'+esc(p.langtext)+'</td></tr>');
     }
@@ -727,6 +739,7 @@ function tabelle(lv,r,info){
     '<tr class="lv-fuss-leise"><td></td><td colspan="4">Umsatzsteuer '+esc(ust)+' %</td><td class="c-gp">'+esc(euro(r.ustCent))+'</td></tr>'+
     '<tr><td></td><td colspan="4">Summe brutto</td><td class="c-gp">'+esc(euro(r.bruttoCent))+'</td></tr>'+
     (r.bedarfCent?'<tr class="lv-fuss-leise"><td></td><td colspan="4">Bedarfspositionen, nicht in der Summe (netto)</td><td class="c-gp">'+esc(euro(r.bedarfCent))+'</td></tr>':'')+
+    ([...gruppen.values()].some(g=>g.varianten.length>1)?'<tr class="lv-fuss-leise"><td></td><td colspan="5">Grund- und Wahlpositionen: In der Summe steht je Gruppe die gewählte Ausführung.</td></tr>':'')+
     (r.ohnePreis?'<tr class="lv-fuss-leise"><td></td><td colspan="5">'+r.ohnePreis+(r.ohnePreis===1?' Position':' Positionen')+' ohne Einheitspreis</td></tr>':'')+'</tfoot>';
   return '<table class="lv-tab"><thead><tr><th class="c-oz">OZ</th><th>Leistung</th><th class="c-menge">Menge</th><th class="c-eh">Einheit</th>'+
     '<th class="c-ep">EP netto</th><th class="c-gp">GP netto</th></tr></thead><tbody>'+zeilen.join('')+'</tbody>'+fuss+'</table>';
@@ -814,7 +827,7 @@ function zeichnePreisspiegel(){
     const warn=angebote.flatMap(a=>(a.warnungen||[]).map(w=>sichtbarerName(a)+': '+w));
     const proPos=ps.zeilen.filter(z=>z.typ==='position').flatMap(z=>z.werte.map((w,j)=>{const h=P.hinweise(w,z);return h.length?{z,b:ps.bieter[j],h}:null}).filter(Boolean));
     inhalt=(warn.length?'<section class="card lv-no-print ps-karte"><h2>Beim Lesen</h2><ul class="lv-liste">'+warn.map(w=>'<li>'+esc(w)+'</li>').join('')+'</ul></section>':'')+
-      bieterKarte(ps,angebote)+'<section class="card tbl ps-tabelle">'+psTabelle(ps)+'</section>'+
+      bieterKarte(ps,angebote)+wahlKarte(ps)+'<section class="card tbl ps-tabelle">'+psTabelle(ps)+'</section>'+
       (proPos.length?'<section class="card ps-karte"><h2>Prüfhinweise je Position</h2><ul class="lv-liste">'+proPos.map(x=>'<li><strong>'+esc(x.z.oz)+'</strong> '+
         esc(x.z.kurztext)+' · '+esc(x.b.name)+': '+esc(x.h.join(', '))+'</li>').join('')+'</ul></section>':'');
   }
@@ -838,33 +851,45 @@ function bieterKarte(ps,angebote){
         '<td>'+(h.length?'<ul class="ps-hinweise">'+h.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'<span class="meta">keine</span>')+'</td>'+
         '<td class="lv-no-print">'+(weg?'<button type="button" class="btn ps-weg" data-entfernen="'+j+'" aria-label="Angebot '+esc(b.name)+' entfernen">Entfernen</button>':'')+'</td></tr>';
     }).join('')+'</tbody></table></div>'+
-    (ps.lv.nettoCent!==null?'<p class="meta" style="margin-top:8px">Bepreistes LV: '+esc(L.euro(ps.lv.nettoCent))+' netto (ohne Bedarfspositionen).</p>':'')+'</section>';
+    (ps.lv.nettoCent!==null?'<p class="meta" style="margin-top:8px">Bepreistes LV: '+esc(L.euro(ps.lv.nettoCent))+' netto ('+esc(P.ohneText(ps))+').</p>':'')+'</section>';
+}
+/* Grund- und Wahlpositionen: was jede andere Ausführung bei jedem Bieter mehr oder weniger kostet als die gewählte, und wer dann vorn liegt.
+   Hier wählt man; Summen, Reihenfolge und Unterlagen rechnen sofort damit. */
+function wahlKarte(ps){
+  if(!ps.wahl.length)return '';
+  const darf=!imProjekt()||kannBearbeiten,betrag=c=>c===null?'<span class="meta">ohne Preis</span>':c===0n?'–':esc((c>0n?'+':'')+L.euro(c)),namen=l=>l.map(j=>ps.bieter[j].name).join(', '),mitLv=ps.wahl.some(g=>g.varianten.some(v=>v.lvCent!==null));
+  return '<section class="card ps-karte ps-wahl"><h2>Grund- und Wahlpositionen</h2><p class="meta">Mehr oder weniger als die gewählte Ausführung, netto. In jeder Gruppe zählt eine.'+(P.wertung(ps).mitNachlass?' Das günstigste Angebot rechnet den Nachlass in Prozent mit, wie die Wertung.':'')+'</p><div class="ps-scroll"><table class="lv-mini"><thead><tr><th>Ausführung</th>'+(mitLv?'<th class="z">LV bepreist</th>':'')+
+    ps.bieter.map(b=>'<th class="z">'+esc(b.name)+'</th>').join('')+'<th>Günstigstes Angebot damit</th></tr></thead>'+
+    ps.wahl.map(g=>{const vorn=namen(g.varianten.find(v=>v.n===g.gewaehlt).vorn);return '<tbody>'+g.varianten.map(v=>{const an=v.n===g.gewaehlt,dann=namen(v.vorn);
+      return '<tr'+(an?' class="an"':'')+'><td><label class="lv-wahl"><input type="radio" name="wahl-'+g.g+'" data-lv-waehlen="'+esc(v.id)+'"'+(an?' checked':'')+(darf?'':' disabled')+'> <span>'+esc(v.oz+' '+v.kurztext)+(v.n===0?' <span class="meta">Grundposition</span>':'')+'</span></label></td>'+(mitLv?'<td class="z">'+betrag(v.lvCent)+'</td>':'')+
+        v.je.map(c=>'<td class="z">'+betrag(c)+'</td>').join('')+'<td>'+(dann?esc(dann)+(!an&&dann!==vorn?' <span class="chip chip-att">andere Reihenfolge</span>':''):'–')+'</td></tr>'}).join('')+'</tbody>'}).join('')+'</table></div></section>';
 }
 function psTabelle(ps){
+  const gruppen=L.wahlgruppen(aktuell.lv);
   const gp=psSicht==='gp',n=ps.bieter.length,median=!gp;
   const kopf='<tr><th class="c-oz">OZ</th><th>Leistung</th><th class="c-menge">Menge</th><th class="c-eh">Einheit</th><th class="c-ep">LV bepreist</th>'+
     ps.bieter.map(b=>'<th class="c-ep ps-b">'+esc(b.name)+'<br><span class="ps-rang">'+(b.rang?'Rang '+b.rang:'unvollständig')+'</span></th>').join('')+
     (median?'<th class="c-ep">Median</th>':'')+'</tr>';
   const zeilen=ps.zeilen.map(z=>{
     if(z.typ==='titel')return '<tr class="lv-titel'+(z.tiefe?' lv-unter':'')+'"><td class="c-oz">'+esc(z.oz)+'</td><td colspan="'+(4+n+(median?1:0))+'">'+esc(z.titel)+'</td></tr>';
-    const bedarf=z.art==='bedarf',betrag=c=>c===null||c===undefined?'–':bedarf?'('+L.euro(c)+')':L.euro(c);
+    const still=z.zaehlt===false,betrag=c=>c===null||c===undefined?'–':still?'('+L.euro(c)+')':L.euro(c);
     const zellen=z.werte.map(w=>{
       const h=P.hinweise(w,z);
-      const wert=w.flags.includes('fehlt')?'fehlt':w.epM===null?'ohne Preis':gp?betrag(w.gpCent):P.epText(w.epM);
+      const wert=w.flags.includes('fehlt')?'fehlt':w.flags.includes('nichtAngeboten')?'nicht angeboten':w.epM===null?'ohne Preis':gp?betrag(w.gpCent):P.epText(w.epM);
       const min=!gp&&n>1&&w.epM!==null&&z.minM!==null&&w.epM===z.minM;
       return '<td class="c-ep'+(h.length?' ps-auff':'')+(min?' ps-min':'')+'"'+(h.length?' title="'+esc(h.join('; '))+'"':'')+'>'+esc(wert)+
         (h.length?'<span class="ps-mark" aria-hidden="true"> !</span>':'')+'</td>';
     }).join('');
-    const chip=bedarf?'<span class="chip chip-mute lv-art">Bedarf</span>':z.art==='pauschal'?'<span class="chip lv-art">Pauschal</span>':'';
-    return '<tr class="lv-pos'+(bedarf?' lv-bedarf':'')+'"><td class="c-oz">'+esc(z.oz)+'</td><td class="c-text">'+esc(z.kurztext)+chip+'</td>'+
+    const chip=artChip(z,gruppen);
+    return '<tr class="lv-pos'+(still?' lv-bedarf':'')+'"><td class="c-oz">'+esc(z.oz)+'</td><td class="c-text">'+esc(z.kurztext)+chip+'</td>'+
       '<td class="c-menge">'+esc(zahlDe(z.menge,3))+'</td><td class="c-eh">'+esc(z.einheit)+'</td>'+
       '<td class="c-ep ps-lv">'+esc(gp?betrag(z.lvGpCent):z.lvEpM===null?'–':P.epText(z.lvEpM))+'</td>'+zellen+
       (median?'<td class="c-ep ps-median">'+esc(z.medianM===null?'–':P.epText(z.medianM))+'</td>':'')+'</tr>';
   }).join('');
   const leer=median?'<td></td>':'';
-  const fuss='<tfoot><tr><td></td><td colspan="3">Geprüfte Summe netto (ohne Bedarfspositionen)</td><td class="c-ep">'+esc(ps.lv.nettoCent===null?'–':L.euro(ps.lv.nettoCent))+'</td>'+
+  const fuss='<tfoot><tr><td></td><td colspan="3">Geprüfte Summe netto ('+esc(P.ohneText(ps))+')</td><td class="c-ep">'+esc(ps.lv.nettoCent===null?'–':L.euro(ps.lv.nettoCent))+'</td>'+
     ps.bieter.map(b=>'<td class="c-ep">'+esc(L.euro(b.geprueftCent))+'</td>').join('')+leer+'</tr>'+
-    '<tr class="lv-fuss-leise"><td></td><td colspan="3">Summe laut Angebot</td><td></td>'+
+    '<tr class="lv-fuss-leise"><td></td><td colspan="3">'+esc(P.lautAngebot(ps))+'</td><td></td>'+
     ps.bieter.map(b=>'<td class="c-ep'+(b.summeAbweichend?' lv-abw':'')+'">'+esc(b.angebotCent===null?'–':L.euro(b.angebotCent))+'</td>').join('')+leer+'</tr></tfoot>';
   return '<div class="ps-scroll"><table class="lv-tab ps-tab"><thead>'+kopf+'</thead><tbody>'+zeilen+'</tbody>'+fuss+'</table></div>';
 }
@@ -1172,7 +1197,7 @@ async function oeffneDatei(f){
         rechnerisch.push('Position '+oz+': Gesamtbetrag im Angebot '+L.euro(angebot)+', gerechnet '+L.euro(x.gpCent)+'.');
     }
     if(g.summe!==null&&g.summe!==undefined&&L.skaliert(g.summe,2)!==r.nettoCent)
-      rechnerisch.push('Summe im Angebot '+L.euro(L.skaliert(g.summe,2))+', gerechnet '+L.euro(r.nettoCent)+'.');
+      rechnerisch.push('Summe im Angebot '+L.euro(L.skaliert(g.summe,2))+', gerechnet '+L.euro(r.nettoCent)+'.'+(g.phase==='X84'?' Welche Positionen nur Bedarf oder Wahl sind, steht nicht im Angebot; im Preisspiegel rechnet das Office mit dem LV.':''));
     aktuell={lv:g.lv,quelle:'datei',angebote:[],info:{dateiname:f.name,phase:g.phase,version:g.version,projekt:g.projekt,bieter:g.bieter,warnungen:g.warnungen,rechnerisch}};
     ansicht='lv';meldung=null;offen.clear();zeichne();
   }catch(e){alert('Die Datei ließ sich nicht lesen: '+(e.message||e))}
@@ -1180,7 +1205,7 @@ async function oeffneDatei(f){
 }
 
 root.addEventListener('click',ev=>{
-  const b=ev.target.closest('[data-act],[data-lang],[data-muster],[data-entfernen],[data-dok],[data-gespraech],[data-lv],[data-lv-pos-neu],[data-lv-unter-neu],[data-lv-pos-weg],[data-lv-titel-weg],[data-lv-vorgabe-weg],[data-zurueck],[data-schnittstellen]');if(!b)return;
+  const b=ev.target.closest('[data-act],[data-lang],[data-muster],[data-entfernen],[data-dok],[data-gespraech],[data-lv],[data-lv-pos-neu],[data-lv-unter-neu],[data-lv-pos-weg],[data-lv-wahl-neu],button[data-lv-waehlen],[data-lv-titel-weg],[data-lv-vorgabe-weg],[data-zurueck],[data-schnittstellen]');if(!b)return;
   if(b.dataset.schnittstellen){if(S)void schnittstellenLaden(b.dataset.schnittstellen);return}
   if(imProjekt()&&bearbeiten&&kannBearbeiten&&lvAktion(b))return;
   if(b.dataset.zurueck){if(kannBearbeiten)standZurueck(b.dataset.zurueck);return}
@@ -1222,6 +1247,7 @@ root.addEventListener('input',ev=>{
   if(imProjekt()&&bearbeiten&&kannBearbeiten&&ev.target.matches?.('[data-lv-kopf],[data-lv-titel],[data-lv-pos],[data-lv-vorgabe],[data-lv-kg-alt],[data-lv-herkunft]'))lvEingabe(ev.target);
 });
 root.addEventListener('change',ev=>{
+  if(ev.target.dataset?.lvWaehlen){const id=ev.target.dataset.lvWaehlen;lvAktion(ev.target);root.querySelector('input[data-lv-waehlen="'+CSS.escape(id)+'"]')?.focus({preventScroll:true});return}
   if(ev.target.name==='vorschlag'&&ev.target.closest('#vgForm')){leseFormular();geaendert();zeichne();return}
   if(imProjekt()&&bearbeiten&&kannBearbeiten&&ev.target.matches?.('[data-lv-kopf],[data-lv-titel],[data-lv-pos],[data-lv-vorgabe],[data-lv-kg-alt],[data-lv-herkunft]')){lvEingabe(ev.target);planeNeuZeichnen()}
 });

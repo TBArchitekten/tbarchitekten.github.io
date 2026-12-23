@@ -1,6 +1,6 @@
 {
   "source_repository": "gari01234/minds",
-  "source_sha": "2e311a32ea9b004868d9bfc94b2405bb02df6024",
+  "source_sha": "0f4ec57b31137aaca088f11e3799424cc14dd2ef",
   "mode": "engine",
   "files": [
     {
@@ -174,8 +174,8 @@
     {
       "source": "supabase/functions/_shared/isabella-presence.mjs",
       "target": "supabase/functions/_shared/isabella-presence.mjs",
-      "sha": "0ef7fc682062edadc6925fa2fb1818a0cfdb40e9",
-      "bytes": 39712
+      "sha": "51c7b531af16f59236d36c8ce644ab3759af5c89",
+      "bytes": 39716
     },
     {
       "source": "supabase/functions/_shared/isabella-radar.mjs",
@@ -204,8 +204,8 @@
     {
       "source": "supabase/functions/_shared/live-context.mjs",
       "target": "supabase/functions/_shared/live-context.mjs",
-      "sha": "f35e85d16e293ddc5a2ad31814dd5582b35bd076",
-      "bytes": 9344
+      "sha": "b98c2257dfe450bfa5390895b605ed907a40b32a",
+      "bytes": 9399
     },
     {
       "source": "supabase/functions/_shared/local-agenda.mjs",
@@ -278,6 +278,12 @@
       "target": "supabase/functions/_shared/openai-agents-runtime.ts",
       "sha": "37feea3bd18e18e0c1f9a88cbdcea43b081334fa",
       "bytes": 12509
+    },
+    {
+      "source": "supabase/functions/_shared/own-tasks.mjs",
+      "target": "supabase/functions/_shared/own-tasks.mjs",
+      "sha": "18a41c47c670bc4a6261247967f0a7f22ca61173",
+      "bytes": 2484
     },
     {
       "source": "supabase/functions/_shared/persistent-work.test.ts",
@@ -534,8 +540,8 @@
     {
       "source": "supabase/functions/isabella-chat/index.ts",
       "target": "supabase/functions/isabella-chat/index.ts",
-      "sha": "ffa9f533508002d5192a9478662b4121b7952f39",
-      "bytes": 330195
+      "sha": "29bfecec445ffe640f5f09c2d733e72cbd670a84",
+      "bytes": 331437
     },
     {
       "source": "supabase/functions/isabella-delivery-runner/index.ts",
@@ -552,14 +558,14 @@
     {
       "source": "supabase/functions/isabella-heartbeat/index.ts",
       "target": "supabase/functions/isabella-heartbeat/index.ts",
-      "sha": "22aa2b24bef2bfac4c4f273ebf7536de4e0cafca",
-      "bytes": 20705
+      "sha": "3ad52e35864d3767a12559b28dcd8c92af0440fd",
+      "bytes": 20742
     },
     {
       "source": "supabase/functions/isabella-live-session/index.ts",
       "target": "supabase/functions/isabella-live-session/index.ts",
-      "sha": "cc64bf4d8e27b0e49776c1626da44daf6cdc9c5c",
-      "bytes": 11702
+      "sha": "94bfac9f7d7babf343bcb0c00e952d2bc0c0e9cc",
+      "bytes": 11734
     },
     {
       "source": "supabase/functions/isabella-mission-runner/index.ts",
@@ -582,8 +588,8 @@
     {
       "source": "supabase/functions/isabella-routine-runner/index.ts",
       "target": "supabase/functions/isabella-routine-runner/index.ts",
-      "sha": "6c20e99bcc205f2995605d3162d1a4cf36b8e41c",
-      "bytes": 21738
+      "sha": "3d64472caf0cedb8298e878c06b06b0e4b6bd594",
+      "bytes": 21792
     },
     {
       "source": "supabase/functions/isabella-runtime-mcp/index.ts",

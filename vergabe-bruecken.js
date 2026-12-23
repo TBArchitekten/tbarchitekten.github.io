@@ -28,12 +28,13 @@
   const L=root?.TBA_LV||(typeof require==='function'?require('./lv-kern.js'):null);
   const K=root?.TBA_KOSTENVERGLEICH||(typeof require==='function'?require('./kostenvergleich-kern.js'):null);
   const D=root?.TBA_VERGABE_DOKUMENTE||(typeof require==='function'?require('./vergabe-dokumente.js'):null);
-  const api=factory(L,K,D);
+  const P=root?.TBA_PREISSPIEGEL||(typeof require==='function'?require('./preisspiegel-kern.js'):null);
+  const api=factory(L,K,D,P);
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   if(root)root.TBA_VERGABE_BRUECKEN=api;
-})(typeof globalThis!=='undefined'?globalThis:null,function(L,K,D){
+})(typeof globalThis!=='undefined'?globalThis:null,function(L,K,D,P){
   'use strict';
-  if(!L||!K||!D)throw Error('lv-kern.js, kostenvergleich-kern.js oder vergabe-dokumente.js fehlt.');
+  if(!L||!K||!D||!P)throw Error('lv-kern.js, kostenvergleich-kern.js, vergabe-dokumente.js oder preisspiegel-kern.js fehlt.');
   const ISO=/^\d{4}-\d{2}-\d{2}$/;
   const deDatum=s=>ISO.test(String(s||''))?s.slice(8,10)+'.'+s.slice(5,7)+'.'+s.slice(0,4):'';
   const ohneEuro=c=>L.euro(c).replace(/\s*€$/,'');
@@ -43,19 +44,20 @@
   // Cent (BigInt, nicht negativ) als Betrag des Kostenvergleichs («12345.67»).
   const betrag=c=>K.betragText(L.text(c,2).replace(/\.?0+$/,'').replace(/^$/,'0'));
 
-  // Je Titel der obersten Ebene: die Positionen darunter (auch in Untertiteln), getrennt nach Bedarf und den übrigen.
+  // Je Titel der obersten Ebene: die Positionen darunter (auch in Untertiteln); Bedarfspositionen und nicht gewählte Wahlpositionen getrennt.
   function teilleistungen(lv){
-    const out=[];
+    const out=[],zaehlt=L.zaehlt(lv);
     for(const b of lv?.bereiche||[]){
       const alle=[];
       const geh=x=>{for(const p of x.positionen||[])alle.push(p);for(const u of x.bereiche||[])geh(u)};
       geh(b);
       const kgs=[...new Set(alle.map(p=>p.kg).filter(Boolean))].sort();
       const name=text([b.oz,b.titel].filter(Boolean).join(' '),K.GRENZE.titel)||'Titel';
-      const normal=alle.filter(p=>(p.art||'normal')!=='bedarf'),bedarf=alle.filter(p=>p.art==='bedarf');
+      const normal=alle.filter(zaehlt),bedarf=alle.filter(p=>p.art==='bedarf'),wahl=alle.filter(p=>p.art!=='bedarf'&&!zaehlt(p));
       const id=String(b.oz||'').replace(/[^A-Za-z0-9]/g,'').slice(0,30)||String(out.length+1);
       if(normal.length)out.push({id:'lv'+id,titel:name,gruppe:'vergleichbar',positionen:normal,kgs});
       if(bedarf.length)out.push({id:'lv'+id+'b',titel:text(name+(normal.length?' (Bedarfspositionen)':''),K.GRENZE.titel),gruppe:'weitere',positionen:bedarf,kgs});
+      if(wahl.length)out.push({id:'lv'+id+'w',titel:text(name+' (Wahlpositionen, nicht gewählt)',K.GRENZE.titel),gruppe:'weitere',positionen:wahl,kgs});
     }
     return out;
   }
@@ -180,7 +182,7 @@
       anlass:text('Angebote geprüft und gewertet (Preisspiegel'+(deDatum(heute)?' vom '+deDatum(heute):'')+'); Vergabevorschlag des Büros.',600),
       optionen,empfehlung:empf,
       begruendung:text(vergabe?.begruendung||(!begruendungNoetig&&w.rang.get(j)===1?'Wirtschaftlichstes Angebot (Rang 1) nach der Prüfung und Wertung; Zuschlagskriterium Preis.':''),2000),
-      festliegt:text('Auftragnehmer und Auftragssumme'+(ve?' der '+ve:'')+(ISO.test(t.ausfuehrungVon||'')&&ISO.test(t.ausfuehrungBis||'')?
+      festliegt:text('Auftragnehmer und Auftragssumme'+(ve?' der '+ve:'')+P.ersetzt(ps).map(({neu,alt})=>'; «'+neu.kurztext+'» statt «'+alt.kurztext+'»').join('')+(ISO.test(t.ausfuehrungVon||'')&&ISO.test(t.ausfuehrungBis||'')?
         '; Ausführung vom '+deDatum(t.ausfuehrungVon)+' bis '+deDatum(t.ausfuehrungBis):''),600),
       kostenbezug:text('Angebotsstand'+(deDatum(heute)?' '+deDatum(heute):'')+(kgs.length?', KG '+kgs.join(', '):''),300),
       status:'vorbereitet'
@@ -251,7 +253,7 @@
   function positionenAusLv({lv,quelle}={}){
     const da=vorhanden(lv);
     return [...L.allePositionen(quelle||{bereiche:[]})].filter(x=>String(x.position.kurztext||'').trim()).map(({position:p,bereich:b})=>({id:String(p.id),gruppe:text(b?.titel,160)||'Ohne Titel',kg:KG.test(String(p.kg||''))?String(p.kg):'',
-      kurztext:String(p.kurztext).slice(0,200),langtext:String(p.langtext||''),menge:p.art==='pauschal'?'1':'',einheit:einheit(p.einheit),ep:'',art:L.ARTEN.includes(p.art)?p.art:'normal',schon:da.has(wort(p.kurztext)),passt:false}));
+      kurztext:String(p.kurztext).slice(0,200),langtext:String(p.langtext||''),menge:p.art==='pauschal'?'1':'',einheit:einheit(p.einheit),ep:'',art:L.ARTEN.includes(p.art)?p.art:'normal',...(L.wahlVon(p)?{wahl:L.wahlVon(p)}:{}),schon:da.has(wort(p.kurztext)),passt:false}));
   }
 
   return Object.freeze({teilleistungen,kostenvergleich,entscheidung,gleicheFrage,kostenvorgaben,positionenAusKb,positionenAusLv});

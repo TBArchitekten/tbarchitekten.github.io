@@ -13,7 +13,7 @@ import { toContext as vergleichKontext } from '../../supabase/functions/office-k
 
 const require = createRequire(import.meta.url);
 const deps = { R: require('../../supabase/functions/office-kosten-ai/kosten-rechnen.js'), K: require('../../supabase/functions/office-kostenvergleich-ai/kostenvergleich-kern.js'),
-  L: require('../../supabase/functions/office-werkzeug-lesen/lv-kern.js'), AF: require('../../supabase/functions/office-werkzeug-lesen/anforderungen-kern.js'),
+  L: require('../../supabase/functions/office-werkzeug-lesen/lv-kern.js'), P: require('../../supabase/functions/office-werkzeug-lesen/preisspiegel-kern.js'), AF: require('../../supabase/functions/office-werkzeug-lesen/anforderungen-kern.js'),
   kostenKontext, vergleichKontext };
 
 const env = Object.fromEntries(execFileSync('supabase', ['status', '-o', 'env'], { encoding: 'utf8' }).split(/\r?\n/)
@@ -89,7 +89,7 @@ await pruefe('Projektleitung: Kostenvergleich, Vergabe, Produkte, Hersteller', a
   const vg = await lies(A, 'vergabe', { ve: '5' });
   assert.equal(vg.vergaben[0].lv.summe_netto, '2000.00', JSON.stringify(vg).slice(0, 800));
   assert.deepEqual(vg.vergaben[0].lv.kostenkontrolle[0], { kg: '334', lv_netto: '2000.00', vorgabe_netto: '1500.00', abweichung_netto: '500.00', abweichung_prozent: 33.33 });
-  assert.equal(vg.vergaben[0].angebote[0].rang, 1);
+  assert.deepEqual([vg.vergaben[0].angebote[0].rang, vg.vergaben[0].angebote[0].geprueft_netto], [1, '2100.00'], 'wie im Preisspiegel');
   assert.deepEqual(vg.vergaben[0].termine, { versand: '2026-12-01', angebotsfrist: '2026-12-15' });
   const pr = await lies(A, 'produkte');
   assert.equal(pr.produkte_gesamt, 1, 'verworfene nicht');

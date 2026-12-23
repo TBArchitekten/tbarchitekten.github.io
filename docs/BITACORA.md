@@ -17,6 +17,23 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-23 · Grund- und Wahlpositionen; der Assistent nennt dieselbe Reihenfolge wie der Preisspiegel; eigene Aufgaben · Claude
+- Qué cambió y por qué: Edgar Martínez, 23.12.2026, 07:13: «Empieza con todo lo que puedas hacer tú». Für den ersten echten Durchgang der LPH 6 und 7 im Januar fehlte, was private Leistungsverzeichnisse oft haben: dieselbe Leistung in zwei Ausführungen. Bisher las das Office beide als gewöhnliche Positionen und zählte beide zur Summe.
+  - **Grund- und Wahlpositionen:** «+ Wahlposition» legt eine andere Ausführung an. In jeder Gruppe zählt eine, zuerst die Grundposition. Der Preisspiegel zeigt, was die andere bei jedem Bieter mehr oder weniger kostet und wer damit das günstigste Angebot hätte; dort wählt man. Summen, Rang, Kostenkontrolle, Kostenvergleich, Vergabevorschlag, Entscheidungsliste und Auftrags-LV rechnen damit.
+  - **GAEB:** Gruppen werden gelesen und geschrieben, im Auftrag mit der Wahl; «nicht angeboten» im Angebot wird erkannt. Der Export aller Muster ist gegen die amtlichen Schemata GAEB DA XML 3.3 geprüft und gültig.
+  - **Der Assistent und die Angebote:** Er nannte die Reihenfolge nach der Summe in der Datei. Ein Angebot, dem Preise fehlen, stand damit vorn, weil es billiger aussah. Jetzt rechnet er mit demselben Kern wie der Preisspiegel; ein unvollständiges Angebot hat keinen Rang.
+  - **Eigene Aufgaben** (Motor, aus Window gari01234/minds#391): Der Assistent spricht mit jeder Person von den Aufgaben, die ihr zugewiesen sind, und von den selbst angelegten ohne Zuständige, wie «Heute». Bisher ging es danach, wer die Aufgabe angelegt hatte: Wer eine bekam, hörte nichts davon; wer sie verteilte, wurde erinnert.
+- Archivos: `lv-kern.js`, `preisspiegel-kern.js` (mit `wertung`, bisher in `vergabe-dokumente.js`) und ihre Kopien in `supabase/functions/office-werkzeug-lesen/`, `vergabe-{stand,bruecken,dokumente}.js`, `lv.{js,css,html}`, `vergabe-hilfe.html`; `supabase/functions/_office/werkzeug-lesen.mjs`, `supabase/functions/office-werkzeug-lesen/index.ts`; aus Window `supabase/functions/_shared/{own-tasks,isabella-presence,live-context}.mjs`, `supabase/functions/isabella-{chat,heartbeat,live-session,routine-runner}/index.ts` und die Manifeste; Tests `tests/office-lv-wahl.test.mjs` (neu), `tests/office-{lv,work-reiter,werkzeug-lesen}.test.mjs`, `tests/romy-engine-parity.test.mjs`, `tests/local/office-{projektbeginn,werkzeug-lesen}.local.mjs`, `tests/sql/office-werkzeug-lesen-fixtures.sql`, `tests/browser/office-lv-projekt.chromium.mjs`; `docs/{LV-WERKZEUG,OFFICE-SYSTEM,ESTADO,BITACORA}.md`.
+- Base de datos: keine Migration.
+- Deploy de funciones: `office-werkzeug-lesen` und die fünf des Motors, die eigene Aufgaben lesen, nach dem Merge; steht im nächsten Eintrag.
+- Cómo se probó: `node --test`; die Summenformel im Excel mit LibreOffice nachgerechnet; Browser (Wahlposition anlegen, im Preisspiegel wählen, nur lesen); eigene Aufgaben gegen das echte Schema mit echten Sitzungen und mit dem Dienst.
+- Quedó pendiente o sin probar: ein LV mit Wahlpositionen in einem fremden AVA-Programm; Zuschlagspositionen liest das Office weiter nicht und sagt es.
+- Riesgos o decisiones que necesitan a Gari: ninguno.
+- Nachtrag: #424 ist seit dem 23.12., 11:21 in main und veröffentlicht. Die Migration `20261223130000_office_pages_planlauf` ist seit 11:22 angewendet und mit den echten Rollen geprüft (zurückgerollt); `pages-tuer` und `office-werkzeug-lesen` sind ausgeliefert (antworten ohne Anmeldung mit 401). Eingeschaltet ist der Planlauf in keinem Projekt.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-23 · Pages: Planlauf der Fachplanung · Claude
 - Qué cambió y por qué: Edgar Martínez, 17.12.2026, zum Konzept von Pages: «Planlauf … en Pages: sí, pero solo a partir de la LPH 3»; 23.12.2026: «Empieza con todo lo que puedas hacer tú». Bisher kam alles von der Fachplanung per E-Mail, und niemand außerhalb wusste, ob es angekommen ist und ob etwas fehlt.
   - **Die Fachplanung liefert in Pages** (eigener Schalter, aus): Sie sieht, was wir von ihr brauchen und bis wann (aus der Liste «Eingang», der Tag folgt dem Terminplan), legt ihre Dateien ab und sieht danach, dass sie da sind, wann sie eingetragen wurden und was noch fehlt. Jede Disziplin sieht nur ihre.

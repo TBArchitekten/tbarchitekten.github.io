@@ -11,7 +11,7 @@ import { fold, pickByName } from "../_shared/office-tools.mjs";
 import { fassungVon } from "./entscheidung-fassung.mjs";
 import { alle } from "./alle.mjs";
 
-export const VERSION = 'werkzeug-lesen-7';
+export const VERSION = 'werkzeug-lesen-8';
 export const WERKZEUGE = Object.freeze(['terminplan', 'kostenberechnung', 'kostenvergleich', 'vergabe', 'produkte', 'hersteller',
   'mustermappe', 'pages', 'controlling']);
 export const GRENZEN = Object.freeze({ vorgaenge: 120, positionen: 120, produkte: 80, hersteller: 60, punkte: 60, vergaben: 30,
@@ -193,7 +193,14 @@ export function kostenUeberblick(instanz, { R, kostenKontext, kg = '', projekt =
 // ---------- Vergabe: je Vergabeeinheit LV, Kostenkontrolle, Angebote, Termine, Vorschlag ----------
 const angebotsWert = a => { const x = a?.gaeb?.summen || {}; for (const k of ['nachNachlass', 'netto', 'total']) if (x[k] !== null && x[k] !== undefined && x[k] !== '') return Number(x[k]);
   const v = a?.gaeb?.summe; return v === null || v === undefined || v === '' ? null : Number(v); };
-export function vergabeUeberblick(v, L) {
+// Rang, geprüfte Summe und Vollständigkeit wie im Preisspiegel (seit 23.12.2026; vorher nach den Summen der Dateien, auch bei Angeboten, denen
+// Preise fehlen). Ist ein Angebot dort nicht lesbar, steht nur da, was in der Datei steht.
+function angebotePruefen(st, lv, P) {
+  const alle = Array.isArray(st.angebote) ? st.angebote : [];
+  if (!P || !alle.length || !Array.isArray(lv.bereiche) || !lv.bereiche.length || alle.some(a => !Array.isArray(a?.gaeb?.lv?.bereiche))) return null;
+  try { const ps = P.preisspiegel(lv, alle.map(a => a.gaeb)); return { ps, w: P.wertung(ps) }; } catch { return null; }
+}
+export function vergabeUeberblick(v, L, P = null) {
   const st = v?.state || {}, lv = st.lv || {}, vg = st.vergabe || {};
   const r = L.rechne(lv);
   const kontrolle = L.kostenkontrolle(lv, lv.kostenvorgaben && typeof lv.kostenvorgaben === 'object' ? lv.kostenvorgaben : {})
@@ -201,9 +208,14 @@ export function vergabeUeberblick(v, L) {
     .map(x => kompakt({ kg: x.kg, lv_netto: geld(x.lvCent), vorgabe_netto: geld(x.vorgabeCent), abweichung_netto: geld(x.abweichungCent), abweichung_prozent: x.prozent }));
   const zaehle = bs => (Array.isArray(bs) ? bs : []).reduce((n, b) => n + (Array.isArray(b?.positionen) ? b.positionen.length : 0) + zaehle(b?.bereiche), 0);
   const werte = (Array.isArray(st.angebote) ? st.angebote : []).map(a => ({ a, w: angebotsWert(a) }));
-  const reihe = werte.filter(x => Number.isFinite(x.w)).sort((x, y) => x.w - y.w);
-  const angebote = werte.map(({ a, w }) => {
-    const g = a?.gaeb || {}, su = g.summen || {};
+  const geprueft = angebotePruefen(st, lv, P);
+  const reihe = geprueft ? [] : werte.filter(x => Number.isFinite(x.w)).sort((x, y) => x.w - y.w);
+  const angebote = werte.map(({ a, w }, j) => {
+    const g = a?.gaeb || {}, su = g.summen || {}, b = geprueft?.ps.bieter[j], gewertet = geprueft?.w.je.get(j);
+    if (b) return kompakt({ bieter: b.name, ort: s(g.bieter?.ort, 80), datum: tag(g.datum), summe_laut_angebot: zahlText(g.summe), geprueft_netto: geld(b.geprueftCent),
+      nachlass_prozent: gewertet?.prozent || null, wertungssumme_netto: gewertet?.nachlassCent > 0n ? geld(gewertet.wertungCent) : null,
+      rang: geprueft.w.rang.get(j) || null, unvollstaendig: b.vollstaendig ? null : [b.fehlen ? b.fehlen + ' fehlen' : '', b.ohnePreis ? b.ohnePreis + ' ohne Preis' : ''].filter(Boolean).join(', '),
+      hinweise: P.bieterHinweise(b).slice(0, 5).map(t => s(t, 200)) });
     return kompakt({ bieter: s(g.bieter?.name, 120), ort: s(g.bieter?.ort, 80), datum: tag(g.datum), summe: zahlText(g.summe),
       netto: zahlText(su.netto), nachlass_prozent: zahlText(su.nachlassProzent), nach_nachlass: zahlText(su.nachNachlass), brutto: zahlText(su.brutto),
       rang: Number.isFinite(w) ? reihe.findIndex(x => x.a === a) + 1 : null,
@@ -214,12 +226,28 @@ export function vergabeUeberblick(v, L) {
     lv: kompakt({ stand: tag(lv.stand), positionen: zaehle(lv.bereiche), ohne_preis: r.ohnePreis || null,
       summe_netto: r.nettoCent > 0n ? geld(r.nettoCent) : null, bedarfspositionen_netto: r.bedarfCent > 0n ? geld(r.bedarfCent) : null,
       kostenkontrolle: kontrolle }),
-    angebote, rangfolge: reihe.length ? 'nach Angebotssumme (nach Nachlass, sonst netto), aus den Angebotsdateien' : '',
+    grund_und_wahlpositionen: geprueft?.ps.wahl.length ? wahlText(geprueft.ps) : wahlOhneAngebot(lv, L),
+    angebote, rangfolge: geprueft ? 'wie im Preisspiegel: geprüfte Summe netto (Mengen des LV × Einheitspreise), abzüglich Nachlass in Prozent; nur vollständige Angebote' : reihe.length ? 'nach Angebotssumme (nach Nachlass, sonst netto), aus den Angebotsdateien' : '',
     termine: kompakt(Object.fromEntries(Object.entries(vg.termine || {}).filter(([k, w]) => k !== 'uhrzeit' && tag(w)).map(([k, w]) => [k, tag(w)]))),
     verfahren: s(vg.angaben?.verfahren, 200),
     vorschlag: kompakt({ bieter: s(vg.vorschlagName, 160), begruendung: s(vg.begruendung, 800) }),
     kostenvergleich_verbunden: UUID.test(String(vg.kostenvergleich || '')) ? true : null,
     entscheidungsliste: Number(vg.entscheidung?.nr) > 0 ? 'E-' + String(vg.entscheidung.nr).padStart(2, '0') : '' });
+}
+
+// Je Gruppe, welche Ausführung gerade zählt, was jede andere mehr oder weniger kostet und wer mit ihr vorn läge.
+const wahlName = x => s(x.oz + ' ' + x.kurztext, 160);
+function wahlText(ps) {
+  const mehr = c => c === null ? 'nicht angeboten' : (c > 0n ? '+' : '') + geld(c);
+  return ps.wahl.slice(0, 20).map(g => kompakt({ gewaehlt: wahlName(g.varianten.find(x => x.n === g.gewaehlt)),
+    andere: g.varianten.filter(x => x.n !== g.gewaehlt).map(x => kompakt({ position: wahlName(x), art: x.n === 0 ? 'Grundposition' : 'Wahlposition', mehr_oder_weniger_netto: Object.fromEntries(ps.bieter.map((b, j) => [b.name, mehr(x.je[j])])),
+      damit_am_guenstigsten: x.vorn.map(j => ps.bieter[j].name).join(', ') })) }));
+}
+function wahlOhneAngebot(lv, L) {
+  if (typeof L.wahlgruppen !== 'function') return null;
+  const l = [...L.wahlgruppen(lv).values()].filter(g => g.varianten.length > 1).slice(0, 20).map(g => { const n = x => wahlName({ oz: x.oz, kurztext: x.position.kurztext || '' });
+    return { gewaehlt: n(g.varianten.find(x => x.n === g.gewaehlt)), andere: g.varianten.filter(x => x.n !== g.gewaehlt).map(n) }; });
+  return l.length ? l : null;
 }
 
 // ---------- Mustermappe: Mappen, Positionen, Varianten und was entschieden ist ----------
@@ -266,7 +294,7 @@ async function projekt(sb, ref) {
 /**
  * @param {any} sb Client mit der Sitzung der Person (RLS).
  * @param {any} a {werkzeug, project, phase?, suche?, von?, bis?, nur_offen?, kg?, ve?}
- * @param {{R?:any, K?:any, L?:any, AF?:any, kostenKontext?:Function, vergleichKontext?:Function}} deps Rechenkerne der Werkzeuge.
+ * @param {{R?:any, K?:any, L?:any, P?:any, AF?:any, kostenKontext?:Function, vergleichKontext?:Function}} deps Rechenkerne der Werkzeuge.
  */
 export async function werkzeugLesen(sb, a = {}, deps = {}) {
   const werkzeug = String(a?.werkzeug || '').toLowerCase().trim();
@@ -330,7 +358,7 @@ export async function werkzeugLesen(sb, a = {}, deps = {}) {
     const ve = s(a?.ve, 20).replace(/^ve\s*/iu, '');
     const passend = rows.filter(r => (!ve || String(r.ve) === ve || String(Number(r.ve)) === String(Number(ve))) && trifft(r.titel + ' ' + r.ve, ws));
     if (!passend.length) return { ...kopf, status: 'nicht_gefunden', vergaben: rows.map(r => 'VE ' + r.ve + ' · ' + r.titel) };
-    return { ...kopf, vergaben: passend.map(r => { try { return vergabeUeberblick(r, deps.L); } catch { return { ve: s(r.ve, 20), titel: s(r.titel, 160), fehler: 'nicht lesbar' }; } }) };
+    return { ...kopf, vergaben: passend.map(r => { try { return vergabeUeberblick(r, deps.L, deps.P || null); } catch { return { ve: s(r.ve, 20), titel: s(r.titel, 160), fehler: 'nicht lesbar' }; } }) };
   }
 
   if (werkzeug === 'produkte') {

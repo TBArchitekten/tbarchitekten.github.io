@@ -7,6 +7,8 @@
  *  - pruefen: OZ, Mengen, Einheiten, Texte; nummerieren: OZ in Zehnerschritten.
  *  - rechne: Gesamtbeträge je Position, Titel und LV in Cent (BigInt); Gesamtbetrag = Menge × Einheitspreis,
  *    kaufmännisch auf Cent gerundet; Bedarfspositionen zählen nicht zur Summe.
+ *  - Grund- und Wahlpositionen (23.12.2026): p.wahl={g,n} sind die Gruppe und die Nummer der Ausführung, 0 die Grundposition (GAEB:
+ *    Zuordnungszahl, ALNGroupNo und ALNSerNo). Zur Summe zählt je Gruppe eine: die Grundposition, bis lv.wahl[g] eine andere nennt.
  *  - kostenkontrolle: das bepreiste LV je Kostengruppe gegen die Vorgaben der Kostenberechnung.
  *  - GAEB DA XML 3.3 (Namensraum …/DA8x/3.3): schreiben als X81 (Leistungsbeschreibung), X83 (Angebotsaufforderung,
  *    ohne Preise), X84 (Angebot; für Prüfungen und Beispiele) und X86 (Auftragserteilung: LV mit Texten und den Preisen
@@ -85,6 +87,18 @@
   const stufen=state=>{const s=state?.gliederung?.stufen;return Array.isArray(s)&&s.length?s:[2]};
   const positionsStellen=state=>Number(state?.gliederung?.position)||4;
 
+  // ---------- Grund- und Wahlpositionen ----------
+  const wahlVon=p=>{const g=p?.wahl?.g,n=p?.wahl?.n;return Number.isInteger(g)&&g>=0&&g<=999&&Number.isInteger(n)&&n>=0&&n<=9?{g,n}:null};
+  // → Map Gruppe → {g, gewaehlt (Nummer der Ausführung, die zählt), varianten:[{n,id,oz,position}] nach Nummer}
+  function wahlgruppen(state){
+    const m=new Map();
+    for(const {position:p,oz} of allePositionen(state)){const w=wahlVon(p);if(!w)continue;if(!m.has(w.g))m.set(w.g,{g:w.g,gewaehlt:0,varianten:[]});m.get(w.g).varianten.push({n:w.n,id:p.id,oz,position:p})}
+    for(const x of m.values()){x.varianten.sort((a,b)=>a.n-b.n);const n=Number(state?.wahl?.[x.g]??0);x.gewaehlt=x.varianten.some(v=>v.n===n)?n:x.varianten[0].n}
+    return m;
+  }
+  // Ob eine Position zur Summe zählt: keine Bedarfsposition und, wenn sie Grund- oder Wahlposition ist, die gewählte ihrer Gruppe.
+  function zaehlt(state){const g=wahlgruppen(state);return p=>{if((p?.art||'normal')==='bedarf')return false;const w=wahlVon(p);return !w||g.get(w.g)?.gewaehlt===w.n}}
+
   function leer({titel='Leistungsverzeichnis',ve='',gewerke=[]}={}){
     return {schema:SCHEMA,titel,ve,gewerke,stand:'',waehrung:'EUR',ustProzent:'19',gliederung:{stufen:[2],position:4},
       vorbemerkungen:'',bereiche:[]};
@@ -141,7 +155,14 @@
         if(e===undefined)fehler('preis',name+': Einheitspreis ungültig.',p.id);
         else if(e.startsWith('-'))hinweis('preis',name+': negativer Einheitspreis.',p.id);
       }
+      if(p.wahl&&!wahlVon(p))fehler('wahl',name+': Grund- oder Wahlposition ohne gültige Gruppe.',p.id);
       if(p.kg&&!/^[1-8]\d\d$/.test(String(p.kg)))fehler('kg',name+': Kostengruppe «'+p.kg+'» ist keine DIN-276-Gruppe.',p.id);
+    }
+    for(const x of wahlgruppen(state).values()){
+      const v=x.varianten,erste=v[0];
+      if(new Set(v.map(q=>q.n)).size<v.length)fehler('wahl','Position '+erste.oz+': zwei Ausführungen mit derselben Nummer in einer Gruppe.',erste.id);
+      if(erste.n!==0)hinweis('wahl','Position '+erste.oz+': Wahlposition ohne Grundposition.',erste.id);
+      else if(v.length===1)hinweis('wahl','Position '+erste.oz+': Grundposition ohne Wahlposition.',erste.id);
     }
     if(nb>GRENZEN.bereiche)fehler('grenze','Mehr als '+GRENZEN.bereiche+' Titel.');
     if(np>GRENZEN.positionen)fehler('grenze','Mehr als '+GRENZEN.positionen+' Positionen.');
@@ -153,15 +174,15 @@
   function rechne(state){
     const positionen=new Map(),bereiche=new Map(),bereicheBedarf=new Map();
     let netto=0n,bedarf=0n,ohnePreis=0;
-    const ust=Number(dezimal(state?.ustProzent??'19')||0);
+    const ust=Number(dezimal(state?.ustProzent??'19')||0),zaehltHier=zaehlt(state);
     const summe=(b)=>{
       let s=0n,sb=0n;
       for(const p of b.positionen||[]){
         const m=mengeTausendstel(dezimal(p.menge)),e=p.ep===undefined||p.ep===null||p.ep===''?null:centAus(dezimal(p.ep));
         const gp=m!==null&&m!==undefined&&e!==null&&e!==undefined?gesamt(m,e):null;
-        const inSumme=(p.art||'normal')!=='bedarf';
+        const inSumme=zaehltHier(p);
         if(gp===null)ohnePreis++;
-        else if(inSumme)s+=gp;else{bedarf+=gp;sb+=gp}
+        else if(inSumme)s+=gp;else{if(p.art==='bedarf')bedarf+=gp;sb+=gp}
         positionen.set(p.id,{gpCent:gp,inSumme});
       }
       for(const u of b.bereiche||[]){s+=summe(u);sb+=bereicheBedarf.get(u.id)||0n}
@@ -204,7 +225,7 @@
     const probleme=pruefen(state).filter(p=>p.schwere==='fehler');
     if(probleme.length)throw Error('Das LV hat Fehler: '+probleme.slice(0,3).map(p=>p.text).join(' '));
     if(!/^\d{4}-\d{2}-\d{2}$/.test(datum))throw Error('Datum fehlt.');
-    const x84=phase==='X84',x86=phase==='X86',mitPreis=x84||x86,r=mitPreis?rechne(state):null;
+    const x84=phase==='X84',x86=phase==='X86',mitPreis=x84||x86,r=mitPreis?rechne(state):null,gruppen=wahlgruppen(state);
     if(mitPreis&&r.ohnePreis)throw Error('Für '+(x84?'ein Angebot (X84)':'einen Auftrag (X86)')+' braucht jede Position einen Einheitspreis.');
     if(x86&&!(bieter?.name&&auftraggeber?.name))throw Error('Für einen Auftrag (X86) braucht es Auftraggeber und Auftragnehmer.');
     if(auftragsdatum&&!/^\d{4}-\d{2}-\d{2}$/.test(auftragsdatum))throw Error('Datum des Auftrags ungültig.');
@@ -234,7 +255,12 @@
       const out=[];
       for(const q of b.positionen||[]){
         const m=text(mengeTausendstel(dezimal(q.menge)),3);
-        const teile_=[];
+        const teile_=[],w=x84?null:wahlVon(q);
+        // Zuordnungszahl, und im Auftrag, welche Ausführung beauftragt ist: Reihenfolge nach dem Schema 3.3 (tgItem).
+        if(w){
+          teile_.push('<ALNGroupNo>'+w.g+'</ALNGroupNo><ALNSerNo>'+w.n+'</ALNSerNo>');const n=gruppen.get(w.g).gewaehlt;
+          if(x86&&n!==0&&(w.n===0||w.n===n))teile_.push('<Accepted>'+(w.n===0?'BasReject':'AltAccept')+'</Accepted>');
+        }
         if(!x84&&q.art==='bedarf')teile_.push('<Provis>WithoutTotal</Provis>');
         if(!x84&&q.art==='pauschal')teile_.push('<LumpSumItem>Yes</LumpSumItem>');
         teile_.push('<Qty>'+m+'</Qty>');
@@ -346,7 +372,7 @@
     const bkdn=kinder(info,'BoQBkdn').map(b=>({typ:inhalt(kind(b,'Type')).trim(),laenge:Number(inhalt(kind(b,'Length')))||0}));
     const stufenL=bkdn.filter(b=>b.typ==='BoQLevel'||b.typ==='Lot').map(b=>b.laenge);
     const posL=(bkdn.find(b=>b.typ==='Item')||{}).laenge||null;
-    let n=0;
+    let n=0;const gewaehlt={};
     const zahl=el=>{const v=el?dezimal(inhalt(el).trim()):null;return v===undefined?null:v};
     const bereich=(c)=>{
       const b={id:'b'+(++n),oz:c.attrs.RNoPart||'',titel:fliesstext(kind(c,'LblTx'))||'',positionen:[],bereiche:[]};
@@ -365,6 +391,10 @@
         const up=zahl(kind(it,'UP')),itv=zahl(kind(it,'IT'));
         if(up!==null)p.ep=up;
         if(itv!==null)p.gp=itv;
+        // Nicht angeboten (nur X84): Ein eingetragener Preis von null ist dann keiner.
+        if(inhalt(kind(it,'NotOffered')).trim()==='Yes'){p.nichtAngeboten=true;delete p.ep;delete p.gp}
+        const ag=zahl(kind(it,'ALNGroupNo')),an=zahl(kind(it,'ALNSerNo')),aw=ag===null||an===null?null:wahlVon({wahl:{g:Number(ag),n:Number(an)}});
+        if(aw){p.wahl=aw;if(inhalt(kind(it,'Accepted')).trim()==='AltAccept')gewaehlt[aw.g]=aw.n}
         b.positionen.push(p);
       }
       const tot=zahl(pfad(c,'Totals','Total'));if(tot!==null)b.summe=tot;
@@ -379,7 +409,7 @@
     const prj=kind(g,'PrjInfo');
     const lv={schema:SCHEMA,titel:inhalt(kind(info,'LblBoQ')).trim()||inhalt(kind(info,'Name')).trim()||'Leistungsverzeichnis',
       ve:'',gewerke:[],stand:inhalt(kind(info,'Date')).trim(),waehrung:inhalt(pfad(award,'AwardInfo','Cur')).trim()||inhalt(kind(prj,'Cur')).trim()||'EUR',
-      ustProzent:'19',gliederung:{stufen:stufenL.length?stufenL:[2],position:posL||4},vorbemerkungen:'',bereiche};
+      ustProzent:'19',gliederung:{stufen:stufenL.length?stufenL:[2],position:posL||4},vorbemerkungen:'',bereiche,...(Object.keys(gewaehlt).length?{wahl:gewaehlt}:{})};
     // Summen des Angebots (BoQInfo/Totals): Gesamtbetrag, ein Nachlass (Prozent oder Betrag) mit dem Betrag danach, netto, brutto.
     const tot=pfad(info,'Totals');
     const summen=tot?{total:zahl(kind(tot,'Total')),nachlassProzent:zahl(kind(tot,'DiscountPcnt')),nachlassBetrag:zahl(kind(tot,'DiscountAmt')),
@@ -389,5 +419,5 @@
   }
 
   return Object.freeze({SCHEMA,ARTEN,EINHEITEN,GRENZEN,dezimal,skaliert,text,euro,leer,nummerieren,pruefen,rechne,kostenkontrolle,
-    allePositionen,gaebSchreiben,gaebLesen,xmlLesen});
+    allePositionen,wahlVon,wahlgruppen,zaehlt,gaebSchreiben,gaebLesen,xmlLesen});
 });

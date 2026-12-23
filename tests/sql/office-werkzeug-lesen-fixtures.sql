@@ -52,7 +52,7 @@ insert into public.office_vergaben(id,project_id,titel,ve,owner_id,state) values
  ('f1000000-0000-4000-8000-0000000000d1','e1000000-0000-4000-8000-0000000000e1','Fenster','05','a1000000-0000-4000-8000-0000000000a1',
   '{"schema":"tba.office.vergabe.v1","lv":{"titel":"Fenster","ve":"05","stand":"2026-12-01","ustProzent":"19","kostenvorgaben":{"334":"1500"},
      "bereiche":[{"id":"b1","oz":"01","titel":"Fenster","positionen":[{"id":"p1","oz":"0010","kurztext":"Fenster 1","menge":"2","einheit":"St","ep":"1000","art":"normal","kg":"334"}],"bereiche":[]}]},
-    "angebote":[{"datei":"A.x84","warnungen":[],"gaeb":{"datum":"2026-12-05","bieter":{"name":"Muster-Fensterbau","ort":"Augsburg"},"summe":"2100","summen":{"netto":"2100"},"lv":{"bereiche":[]}}}],
+    "angebote":[{"datei":"A.x84","warnungen":[],"gaeb":{"datum":"2026-12-05","bieter":{"name":"Muster-Fensterbau","ort":"Augsburg"},"summe":"2100","summen":{"netto":"2100"},"lv":{"bereiche":[{"oz":"01","titel":"","positionen":[{"oz":"0010","menge":"2","ep":"1050"}],"bereiche":[]}]}}}],
     "vergabe":{"termine":{"versand":"2026-12-01","angebotsfrist":"2026-12-15","uhrzeit":"12:00"},"vorschlagName":"Muster-Fensterbau","begruendung":"Einziges Angebot."}}');
 
 -- Produkt im Projekt (mit Projektpreis), ein verworfenes, ein Hersteller mit Kontakt.

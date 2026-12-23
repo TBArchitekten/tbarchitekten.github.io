@@ -374,6 +374,40 @@ test('LV ordnen: am Griff ziehen, mit den Pfeiltasten, Untertitel; ab dem Versan
   try{await u.page.locator('[data-act="bearbeiten"]').click();await u.page.locator('table.lv-tab-edit').waitFor();assert.equal(await u.page.locator('[data-lv-griff],[data-lv="nummerieren"]').count(),0);assert.match(await u.page.locator('body').innerText(),/Das LV ist seit dem 15\.01\.2026 bei den Bietern: Ordnungszahlen bleiben/);assert.deepEqual(u.fehler,[])}finally{await u.ctx.close()}
 });
 
+test('Grund- und Wahlpositionen: im LV anlegen, im Preisspiegel sehen, was sie kosten, und wählen; die Reihenfolge folgt',async()=>{
+  const lv=V.lvNormal({titel:'Fenster und Außentüren',ve:'07',bereiche:[]}),b=V.titelNeu(lv,{titel:'Erdgeschoss'}),f=V.positionNeu(lv,b.id,{kurztext:'Fenster F1 in Eiche',menge:'4'}),bank=V.positionNeu(lv,b.id,{kurztext:'Innenbank',menge:'10',einheit:'m'});
+  Object.assign(f,{ep:'2000',kg:'334',langtext:'Liefern und einbauen.'});Object.assign(bank,{ep:'50',kg:'334',langtext:'Liefern und einbauen.'});
+  const ziel='lv.html?id=77777777-7777-4777-8777-777777777777',eins=await oeffne({vorgaben:{__vgVergabe:V.leer({lv})},ziel});let st;
+  try{
+    // Im LV: eine andere Ausführung dazu; sie steht gleich darunter, zählt nicht mit und lässt sich gleich benennen.
+    const {page}=eins;await page.locator('[data-act="bearbeiten"]').click();await page.locator('[data-lv-wahl-neu="'+f.id+'"]').click();assert.equal(await page.evaluate(()=>document.activeElement?.dataset?.k),'kurztext');await page.keyboard.type('Fenster F1 in Accoya');await page.keyboard.press('Tab');
+    const reihe=page.locator('tr.lv-pos',{has:page.locator('.chip',{hasText:/^Wahl zu 01\.0010$/})});await reihe.waitFor();const id=await reihe.getAttribute('data-id');await page.locator('[data-lv-pos="'+id+'"][data-k="ep"]').fill('2150');await page.keyboard.press('Tab');
+    await reihe.locator('td.c-gp',{hasText:'(8.600,00 €)'}).waitFor();assert.match(await page.locator('table.lv-tab-edit').innerText(),/8\.500,00 €/);assert.match(await page.locator('tr.lv-pos',{has:page.locator('[data-lv-pos="'+f.id+'"]')}).first().innerText(),/Grundposition/);
+    if(process.env.FOTOS)await page.screenshot({path:process.env.FOTOS+'/lv-wahl-bearbeiten.png'});
+    let da;for(let i=0;i<60;i++){da=(await vergabe(page)).state.lv.bereiche[0].positionen;if(da.some(p=>p.kurztext==='Fenster F1 in Accoya'&&p.ep==='2150'))break;await page.waitForTimeout(100)}assert.deepEqual(da.map(p=>[p.oz,p.kurztext,p.wahl]),[['0010','Fenster F1 in Eiche',{g:1,n:0}],['0020','Fenster F1 in Accoya',{g:1,n:1}],['0030','Innenbank',undefined]]);
+    // «Diese wählen» im LV: Die Summe folgt, die Grundposition steht leise da.
+    await page.locator('[data-lv-waehlen="'+id+'"]').click();await page.locator('.chip',{hasText:'Gewählt statt 01.0010'}).waitFor();await page.locator('.chip',{hasText:'Grundposition, ersetzt'}).waitFor();assert.match(await page.locator('table.lv-tab-edit').innerText(),/9\.100,00 €/);await page.locator('[data-lv-waehlen="'+f.id+'"]').click();await page.locator('.chip',{hasText:/^Grundposition$/}).waitFor();
+    for(let i=0;i<60;i++){st=(await vergabe(page)).state;if(st.lv.bereiche[0].positionen.length===3&&!st.lv.wahl&&st.lv.bereiche[0].positionen[1].ep==='2150')break;await page.waitForTimeout(100)}assert.deepEqual(eins.fehler,[]);
+  }finally{await eins.ctx.close()}
+  const angebot=(name,preise)=>{const s=JSON.parse(JSON.stringify(st.lv));s.bereiche[0].positionen.forEach((p,i)=>{p.ep=preise[i]});return {datei:name+'.x84',gaeb:L.gaebLesen(L.gaebSchreiben(s,{phase:'X84',datum:'2027-02-01',bieter:{name,ort:'Musterstadt'}})),warnungen:[]}};
+  const mit=V.ausAnsicht({lv:st.lv,angebote:[angebot('Fensterbau Alfa',['1900','2300','50']),angebot('Fensterbau Beta',['1950','2050','50'])]});
+  const zwei=await oeffne({vorgaben:{__vgVergabe:mit},ziel:ziel+'&preisspiegel'});
+  try{
+    // Im Preisspiegel: mehr oder weniger je Bieter, und dass mit der Wahlposition ein anderes Angebot vorn liegt.
+    const {page}=zwei,karte=page.locator('.ps-wahl');await karte.waitFor();let zeilen=(await karte.locator('tbody tr').allInnerTexts()).map(x=>x.replace(/\s+/g,' ').trim());
+    assert.match(zeilen[0],/01\.0010 Fenster F1 in Eiche Grundposition – – – Fensterbau Alfa$/);assert.match(zeilen[1],/01\.0020 Fenster F1 in Accoya \+600,00 € \+1\.600,00 € \+400,00 € Fensterbau Beta andere Reihenfolge$/);
+    const kopf=async()=>(await page.locator('table.ps-tab thead').innerText()).replace(/\s+/g,' '),summe=async()=>(await page.locator('table.ps-tab tfoot').innerText()).replace(/\s+/g,' ');
+    assert.match(await summe(),/ohne Bedarfspositionen und nicht gewählte Wahlpositionen/);assert.match(await summe(),/8\.100,00 €/);
+    if(process.env.FOTOS)await page.screenshot({path:process.env.FOTOS+'/lv-wahl-preisspiegel.png',fullPage:true});
+    await karte.locator('tbody tr').nth(1).locator('input').click();await page.locator('.ps-wahl tr.an',{hasText:'Accoya'}).waitFor();assert.match(await summe(),/8\.700,00 €/);assert.match(await summe(),/Summe laut Angebot \(mit den Grundpositionen\) 8\.300,00 € 8\.100,00 €/);assert.match(await kopf(),/Fensterbau Beta.*Fensterbau Alfa/,'das günstigste Angebot steht wieder vorn');
+    assert.equal(await page.evaluate(()=>document.activeElement?.matches('.ps-wahl input:checked')),true,'mit der Tastatur geht es dort weiter');for(let i=0;i<60;i++){if((await vergabe(page)).state.lv.wahl?.[1]===1)break;await page.waitForTimeout(100)}assert.deepEqual((await vergabe(page)).state.lv.wahl,{1:1});
+    if(process.env.FOTOS)await page.screenshot({path:process.env.FOTOS+'/lv-wahl-gewaehlt.png',fullPage:true});assert.deepEqual(zwei.fehler,[]);
+  }finally{await zwei.ctx.close()}
+  // Wer nur liest, sieht die Karte, wählt aber nicht.
+  const drei=await oeffne({vorgaben:{__vgRolle:'fremd',__vgVergabe:mit},ziel:ziel+'&preisspiegel'});
+  try{await drei.page.locator('.ps-wahl').waitFor();assert.equal(await drei.page.locator('.ps-wahl input:not(:disabled)').count(),0);assert.deepEqual(drei.fehler,[])}finally{await drei.ctx.close()}
+});
+
 test('iPhone: das LV im Projekt bearbeiten ohne Querscrollen der Seite',async()=>{
   const st=V.leer({lv:MUSTER.lvs.find(x=>x.ve==='05')});
   const {ctx,page,fehler}=await oeffne({viewport:{width:390,height:844},vorgaben:{__vgVergabe:st},ziel:'lv.html?id=77777777-7777-4777-8777-777777777777'});

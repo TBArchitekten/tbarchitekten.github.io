@@ -15,6 +15,7 @@ const require = createRequire(import.meta.url);
 const R = require('../supabase/functions/office-kosten-ai/kosten-rechnen.js');
 const K = require('../supabase/functions/office-kostenvergleich-ai/kostenvergleich-kern.js');
 const L = require('../supabase/functions/office-werkzeug-lesen/lv-kern.js');
+const PS = require('../supabase/functions/office-werkzeug-lesen/preisspiegel-kern.js');
 const AF = require('../supabase/functions/office-werkzeug-lesen/anforderungen-kern.js');
 const read = p => fs.readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 const P = '11111111-1111-4111-8111-111111111111';
@@ -41,7 +42,7 @@ function fakeSb(db) {
 }
 const PROJEKTE = [{ id: P, number: 'T-01', name: 'Testhaus', status: 'aktiv' }, { id: '22222222-2222-4222-8222-222222222222', number: 'T-02', name: 'Testhaus Nord', status: 'aktiv' },
   { id: '33333333-3333-4333-8333-333333333333', number: 'T-03', name: 'Villa Nord', status: 'aktiv' }, { id: '44444444-4444-4444-8444-444444444444', number: 'T-04', name: 'Altbau', status: 'archiviert' }];
-const deps = { R, K, L, AF, kostenKontext, vergleichKontext };
+const deps = { P: PS, R, K, L, AF, kostenKontext, vergleichKontext };
 
 test('Werkzeug und Projekt wie im Motor: unbekannt oder unklar wird nie geraten, nur aktive Projekte', async () => {
   const sb = fakeSb({ office_projects: PROJEKTE });
@@ -185,6 +186,25 @@ test('Vergabe: je Vergabeeinheit LV mit Kostenkontrolle wie im Werkzeug, Angebot
   assert.deepEqual(keine.vergaben, ['VE 02 · Rohbau', 'VE 05 · Fenster']);
 });
 
+// Seit 23.12.2026 nennt die Assistentin dieselbe Reihenfolge wie der Preisspiegel. Vorher zählte die Summe der Datei: Ein Angebot, dem Preise
+// fehlen, stand damit vorn, weil es billiger aussah.
+test('Vergabe: Rang wie im Preisspiegel; unvollständig hat keinen; was eine Wahlposition kostet und wer dann vorn liegt', async () => {
+  const pos = (id, oz, kurztext, menge, ep, dazu = {}) => ({ id, oz, kurztext, langtext: '', menge, einheit: 'St', ep, art: 'normal', kg: '334', ...dazu });
+  const lv = { titel: 'Fenster', ve: '05', kostenvorgaben: {}, bereiche: [{ id: 'b1', oz: '01', titel: 'Fenster', bereiche: [], positionen: [pos('p1', '0010', 'Fenster in Eiche', '4', '2000', { wahl: { g: 1, n: 0 } }), pos('p2', '0020', 'Fenster in Accoya', '4', '2150', { wahl: { g: 1, n: 1 } }), pos('p3', '0030', 'Innenbank', '10', '50')] }] };
+  const angebot = (name, e, summe, summen = {}) => ({ datei: name + '.x84', warnungen: [], gaeb: { phase: 'X84', datum: '2026-12-05', bieter: { name, ort: 'Musterstadt' }, summe, summen, lv: { bereiche: [{ oz: '01', titel: '', bereiche: [], positionen: ['0010', '0020', '0030'].flatMap((oz, i) => e[i] === null ? [] : [{ oz, menge: ['4', '4', '10'][i], ep: e[i] }]) }] } } });
+  const state = { schema: 'tba.office.vergabe.v1', lv, vergabe: null, angebote: [angebot('Alfa', ['1900', '2300', '50'], '8100'), angebot('Beta', ['1950', '2050', '50'], '8300', { nachlassProzent: '1' }), angebot('Billig', ['1700', '1800', null], '6800')] };
+  const lies = async st => (await W.werkzeugLesen(fakeSb({ office_projects: PROJEKTE, office_vergaben: [{ id: 'g1', project_id: P, titel: 'Fenster', ve: '05', is_archived: false, updated_at: '2026-12-06', state: st }] }), { werkzeug: 'vergabe', project: 'T-01', ve: '5' }, deps)).vergaben[0];
+  const v = await lies(state);
+  assert.deepEqual(v.angebote.map(a => [a.bieter, a.geprueft_netto, a.wertungssumme_netto ?? null, a.rang ?? null, a.unvollstaendig ?? null]), [['Alfa', '8100.00', null, 1, null], ['Beta', '8300.00', '8217.00', 2, null], ['Billig', '6800.00', null, null, '1 fehlen']]);
+  assert.match(v.rangfolge, /^wie im Preisspiegel: .*nur vollständige Angebote$/); assert.equal(v.lv.summe_netto, '8500.00');
+  assert.deepEqual(v.grund_und_wahlpositionen, [{ gewaehlt: '01.0010 Fenster in Eiche', andere: [{ position: '01.0020 Fenster in Accoya', art: 'Wahlposition', mehr_oder_weniger_netto: { Alfa: '+1600.00', Beta: '+400.00', Billig: '+400.00' }, damit_am_guenstigsten: 'Beta' }] }]);
+  // Gewählt: dieselben Zahlen wie im Preisspiegel, die Summe der Datei bleibt daneben stehen.
+  const w = await lies({ ...state, lv: { ...lv, wahl: { 1: 1 } } }), ps = PS.preisspiegel({ ...lv, wahl: { 1: 1 } }, state.angebote.map(a => a.gaeb));
+  assert.deepEqual(w.angebote.map(a => [a.rang ?? null, a.geprueft_netto, a.summe_laut_angebot]), ps.bieter.map((b, j) => [PS.wertung(ps).rang.get(j) ?? null, L.text(b.geprueftCent), ['8100', '8300', '6800'][j]])); assert.equal(w.angebote[1].rang, 1); assert.equal(w.grund_und_wahlpositionen[0].gewaehlt, '01.0020 Fenster in Accoya');
+  // Noch ohne Angebote: welche Ausführungen das LV kennt.
+  assert.deepEqual((await lies({ ...state, angebote: [] })).grund_und_wahlpositionen, [{ gewaehlt: '01.0010 Fenster in Eiche', andere: ['01.0020 Fenster in Accoya'] }]);
+});
+
 test('Produkte, Hersteller, Mustermappe und Pages: was im Projekt verwendet, angefragt, bemustert und veröffentlicht ist', async () => {
   const db = { office_projects: PROJEKTE,
     office_produkt_verwendungen: [{ id: 'u1', produkt_id: 'x1', projekt_id: P, code: 'BO-01', status: 'geplant', raeume: 'Flure', menge: '120', einheit: 'm²' },
@@ -271,6 +291,7 @@ test('Antwort begrenzt: die längste Liste wird gekürzt und das gesagt; Funktio
   assert.equal(gross.plaene[0].vorgaenge.length, 400, 'das Original bleibt');
   assert.deepEqual(W.begrenzen({ status: 'ok', a: [1] }, 6000), { status: 'ok', a: [1] });
   assert.equal(read('supabase/functions/office-werkzeug-lesen/lv-kern.js'), read('lv-kern.js'), 'die Kopie des LV-Kerns weicht ab');
+  assert.equal(read('supabase/functions/office-werkzeug-lesen/preisspiegel-kern.js'), read('preisspiegel-kern.js'), 'die Kopie des Preisspiegels weicht ab');
   const f = read('supabase/functions/office-werkzeug-lesen/index.ts');
   assert.match(read('supabase/config.toml'), /\[functions\.office-werkzeug-lesen\]\nverify_jwt = true\nentrypoint = "\.\/functions\/office-werkzeug-lesen\/index\.ts"/);
   assert.match(f, /global: \{headers: \{Authorization: authHeader\}\}/, 'die Sitzung der Person');

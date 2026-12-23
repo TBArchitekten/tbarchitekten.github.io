@@ -33,7 +33,7 @@ Anleitung für das Büro: `vergabe-hilfe.html` (Vergabe LPH 6 und 7: HOAI, Verga
   - Menge im Angebot geändert, Rechenfehler;
   - ab drei Preisen: Einheitspreis mehr als 30 % über oder unter dem Median.
 - Je Bieter:
-  - geprüfte Summe netto (ohne Bedarfspositionen) und Summe laut Angebot;
+  - geprüfte Summe netto (ohne Bedarfspositionen; gibt es Grund- und Wahlpositionen, mit der gewählten Ausführung) und Summe laut Angebot;
   - Nachlass laut Datei (`DiscountPcnt` oder `DiscountAmt` in den Summen): im Preisspiegel genannt («für die Wertung prüfen»); gewertet wird er in der Vergabe, in Prozent (siehe Wertung);
   - Abweichung zum bepreisten LV;
   - Rang nur für vollständige Angebote, nach der geprüften Summe (gleiche Summe, gleicher Rang);
@@ -95,6 +95,14 @@ Auf der Startseite des Werkzeugs: alle 24 Vergabeeinheiten der Muster-Villa mit 
   - Kopf: Titel, VE, Stand, Gewerke, Umsatzsteuer, Vorbemerkungen und die Kostenvorgaben je KG;
   - «Aus der Kostenberechnung …» (seit 20.12.2026): je Kostengruppe des LV der Wert der Kostenberechnung des Projekts netto; hat das LV Gewerke, zählen nur Positionen dieser Gewerke (sonst die ganze Kostengruppe, das steht dabei). Jede Position zählt bei der genauesten Kostengruppe des LV; Positionen ohne Wert werden genannt. Man sieht alt und neu, wählt die Zeilen und übernimmt; die Herkunft («Aus der Kostenberechnung LPH 3 vom …, übernommen am …») steht unter den Vorgaben (`vergabe-bruecken.js`, kostenvorgaben);
   - je Titel «+ Position»; je Position Kurztext, Art (normal, Bedarf, Pauschal), KG, Menge, Einheit, Einheitspreis und Langtext.
+  - **Grund- und Wahlpositionen** (23.12.2026; Regeln in `lv-kern.js`: wahlVon, wahlgruppen, zaehlt; Bedienung in `vergabe-stand.js`: alternativeNeu, waehle):
+    - «+ Wahlposition» legt zu einer Position eine andere Ausführung an, gleich darunter, ohne Preis. Ist das LV bei den Bietern, kommt sie mit der nächsten freien OZ ans Ende des Titels.
+    - An der Position: `wahl: {g, n}` (Gruppe 1–999; n = 0 ist die Grundposition, 1–9 die Wahlpositionen). Am LV: `wahl: {g: n}`, welche gerade gilt; ohne Eintrag die Grundposition.
+    - In jeder Gruppe zählt eine: für Summen, Kostenkontrolle, Preisspiegel, Kostenvergleich und Auftrag. Was nicht zählt, steht in Klammern.
+    - Im Preisspiegel zeigt die Karte «Grund- und Wahlpositionen» je Ausführung das Mehr oder Weniger beim LV und bei jedem Bieter und wer damit das günstigste Angebot hätte. Dort wählt man; alles rechnet sofort neu.
+    - Gewählt, aber von einem Bieter nicht angeboten: Sein Angebot ist unvollständig. Nicht gewählt und nicht angeboten: nur ein Hinweis.
+    - Entfernen räumt auf: Fehlt die Grundposition, ist es die nächste Ausführung; bleibt nur eine, ist sie eine gewöhnliche Position.
+    - Vergabevorschlag und Vergabevermerk nennen, was statt der Grundposition gewählt ist; ins Auftrags-LV (X86) kommt die Wahl mit, ohne die Wahlpositionen, die der Bieter nicht angeboten hat.
   - «+ Untertitel» (23.12.2026): Hat der Titel schon Positionen, nimmt der erste Untertitel sie auf; Titel und Positionen nebeneinander kennt GAEB nicht. Höchstens zwei Ebenen.
   - Ordnen (23.12.2026; `vergabe-stand.js`: verschiebePosition, verschiebeTitel, schritt): am Griff ziehen oder mit den Pfeiltasten, auch in einen anderen Titel. Nummeriert wird danach nur, wo sich etwas geändert hat (Zehnerschritte).
   - «Positionen übernehmen …» (23.12.2026; `vergabe-bruecken.js`: positionenAusKb, positionenAusLv): aus der Kostenberechnung des Projekts mit Menge und Einheitspreis netto, vorgewählt nach Gewerk, sonst Kostengruppe des LV; aus einem LV des Büros oder einem Muster-LV nur Texte, Einheit und Kostengruppe. Notizen der Kostenberechnung und LVs der Fachplanung kommen nicht vor. Die Herkunft steht an der Position (`herkunft`), nicht in der GAEB-Datei.
@@ -104,7 +112,7 @@ Auf der Startseite des Werkzeugs: alle 24 Vergabeeinheiten der Muster-Villa mit 
 - **Termine aus dem Vergabeterminplan:** hat das Projekt einen Vergabeterminplan (Terminplan, LPH 6) mit dieser VE, übernimmt «Termine aus dem Vergabeterminplan» Versand, Angebotsfrist, Vorschlag, Entscheidung und Auftrag. Fragen bis und Bindefrist rechnet das Office wie oben; Ausführung von und bis kommen aus dem Bauzeitenplan und sind einzutragen. Ist der Vergabeterminplan noch ein Entwurf, sagen Knopf, Meldung und Überschrift das («aus dem Entwurf des Vergabeterminplans»).
 - **Verlauf des Projekts** (Bereich Kosten): angelegt; geändert, wenn sich die Zahl der Positionen, die Zahl der Angebote oder der Vorschlag ändern, nicht bei jedem Text.
 - **In den Kostenvergleich** (Karte «Im Projekt» in der Vergabe; `vergabe-bruecken.js`):
-  - je Titel des LV eine Teilleistung, Bedarfspositionen getrennt unter «Weitere Leistungen»; je Bieter die geprüften Beträge netto wie im Preisspiegel; Nachlass in Prozent laut Angebot, Datum des Angebots;
+  - je Titel des LV eine Teilleistung, Bedarfspositionen und nicht gewählte Wahlpositionen getrennt unter «Weitere Leistungen»; je Bieter die geprüften Beträge netto wie im Preisspiegel; Nachlass in Prozent laut Angebot, Datum des Angebots;
   - fehlt einem Bieter in einem Titel ein Preis, bleibt der Betrag leer («nachfragen», mit Teilsumme und OZ), so ist das Angebot auch dort unvollständig; Prüfhinweise des Preisspiegels stehen kurz im Umfang der Zelle;
   - fehlen einem Bieter nur Preise von Bedarfspositionen, wertet der Kostenvergleich ihn (er zählt nur die vergleichbaren Leistungen), der Preisspiegel nicht; das sagt die Meldung;
   - verknüpft mit der Kostenberechnung wird im Kostenvergleich selbst; von dort geht der Auftrag je Teilleistung in die Kostenberechnung (Herkunft «Angebot»).
@@ -122,7 +130,7 @@ Auf der Startseite des Werkzeugs: alle 24 Vergabeeinheiten der Muster-Villa mit 
 
 - Beträge in Cent als BigInt.
 - Gesamtbetrag = Menge (drei Nachkommastellen) × Einheitspreis (Cent), kaufmännisch auf Cent gerundet.
-- Bedarfspositionen (`art: 'bedarf'`, GAEB `Provis WithoutTotal`) gehen nicht in die Summe; ein Titel nur mit Bedarfspositionen zeigt deren Summe in Klammern.
+- Bedarfspositionen (`art: 'bedarf'`, GAEB `Provis WithoutTotal`) gehen nicht in die Summe; ein Titel nur mit Bedarfspositionen zeigt deren Summe in Klammern. Von Grund- und Wahlpositionen zählt je Gruppe eine.
 
 ## GAEB DA XML 3.3: was geschrieben wird
 
@@ -140,7 +148,9 @@ Auf der Startseite des Werkzeugs: alle 24 Vergabeeinheiten der Muster-Villa mit 
   - `Totals` je Titel und im `BoQInfo`.
 - Beim Lesen auch die Summen des Angebots (`BoQInfo/Totals`): Gesamtbetrag, Nachlass mit dem Betrag danach, netto, brutto; das Datum der Datei (`GAEBInfo/Date`); bei X86 Auftraggeber und Datum des Auftrags.
 - X86 (Auftragserteilung): wie X81 mit Einheitspreis und Gesamtbetrag je Position (`UP`, `IT` zwischen Einheit und Texten), `OWN` und `CTR` mit Anschrift, `ContrDate` und Summen je Titel und LV.
-- Noch nicht: Wahl- und Alternativpositionen, Zuschlagspositionen, Preisanteile (UPComp), Textergänzungen der Bieter, Lose. Beim Lesen werden Zuschlagspositionen gemeldet und nicht übernommen.
+- Grund- und Wahlpositionen (23.12.2026): `ALNGroupNo` (Gruppe) und `ALNSerNo` (0 Grundposition, 1–9 Wahlpositionen) in X81, X83 und X86; im Auftrag dazu `Accepted` (`AltAccept` bei der gewählten Wahlposition, `BasReject` bei der ersetzten Grundposition). Ein Angebot (X84) nennt sie nicht; die Zuordnung kennt nur das LV. `NotOffered` im Angebot wird gelesen: nicht angeboten.
+- Geprüft am 23.12.2026 gegen die amtlichen Schemata GAEB DA XML 3.3, Stand 2021-05: alle Muster-LVs und Muster-Angebote, X81, X83, X84 und X86, mit und ohne Wahlpositionen, sind gültig. Die Schemata liegen nicht im Repo.
+- Noch nicht: Zuschlagspositionen, Preisanteile (UPComp), Textergänzungen der Bieter, Lose. Beim Lesen werden Zuschlagspositionen gemeldet und nicht übernommen.
 - Der eigene XML-Leser lehnt Dateien mit DOCTYPE ab; ältere Kodierungen (ISO-8859-1) liest die Seite nach der XML-Deklaration.
 
 ## Muster-LVs v0.1
