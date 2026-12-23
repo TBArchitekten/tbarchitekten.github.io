@@ -17,6 +17,24 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-23 · Das Kick-off mit den Fachplanern schreibt sein Protokoll mit · Claude
+- Qué cambió y por qué: Edgar Martínez, 23.12.2026, 07:13: «Empieza con todo lo que puedas hacer tú». Offen war, was der Projektauftakt seit heute kann, auch für das Kick-off der Fachplanung (M02).
+  - **Kick-off festhalten schreibt «Kick-off Fachplanung» mit.** Teilnehmer, Ergebnis je Punkt und Rückfragen stehen von selbst im Protokoll. Je Disziplin stehen Lieferumfang, zugesagter Tag, Austauschformat, Vorabzüge und Rhythmus zum Anhaken; was so nicht in der Mitschrift steht, ist nicht angehakt.
+  - **Was ein Büro zusagt, geht in die Liste «Eingang».** Daraus rechnen danach Nachfragen und Eingangsprüfung: welcher Stand, bis wann, mit welchem Umfang.
+  - **Zusage gegen Terminplan:** Nennt ein Büro einen späteren Tag als der Terminplan, steht gleich dort, was sich verschiebt, solange alle am Tisch sitzen. Der Terminplan ändert sich dadurch nicht.
+  - **Nachricht an die Fachplaner:** je Disziplin ein Satz, was bis wann von ihr erwartet wird.
+  - Beim Durchspielen gefunden, gilt für jedes Gespräch: Wurde ein offener Punkt beantwortet, der nicht auf der Tagesordnung stand, entstand er ein zweites Mal. Die KI kennt jetzt auch die übrigen offenen Punkte und schreibt den vorhandenen fort.
+- Archivos: `kickoff-kern.js` (neu), `startvermerk-kern.js` (die Regeln des Füllens gelten für beide), `austausch-besprechung.js`, `austausch.{js,css,html}`, `projektdokumente.html`, `supabase/functions/office-besprechung-ai/{core.mjs,index.ts}` (Fassung 3); Tests `tests/office-kickoff.test.mjs` (neu), `tests/office-{besprechung,startvermerk}.test.mjs`, `tests/local/office-austausch.local.mjs`, `tests/browser/office-austausch-besprechung.chromium.mjs`; `docs/{AUSTAUSCH,LISTEN-PROJEKTSTART,OFFICE-SYSTEM,ESTADO}.md`.
+- Base de datos: migración `20261223110000_office_besprechung_kickoff.sql` (ersetzt `office_besprechung_festhalten`; keine Tabelle, keine Rechte) — aplicada en Supabase: noch nicht; nach dem Merge.
+- Deploy de funciones: `office-besprechung-ai` nach dem Merge; steht im nächsten Eintrag.
+- Cómo se probó: `node --test`; ein erfundenes Kick-off mit vier Büros gegen das echte Schema festgehalten, Protokoll, «Eingang» und Nachricht verglichen; Browser für Austausch, Listen und die Texte zum Projektstart; das PDF des Protokolls angesehen; `deno check`.
+- Quedó pendiente o sin probar: das echte Modell an einem echten Kick-off.
+- Riesgos o decisiones que necesitan a Gari: ninguno.
+- Nachtrag: #421 ist seit dem 23.12., 10:01 in main und veröffentlicht. Die Migrationen `20261223100000_office_pages_fragen` und `20261223101000_office_besprechung_vermerk_leer` sind seit 10:02 angewendet; `pages-tuer`, `office-werkzeug-lesen`, `office-projekt-check` und `office-dokumente-ai` sind ausgeliefert (antworten ohne Anmeldung mit 401). Frage und Antwort in beide Richtungen in der echten Datenbank mit den echten Rollen durchgespielt, in einer zurückgerollten Transaktion: Ohne den Schalter wird abgelehnt, dieselbe Frage entsteht nur einmal, eine Antwort lässt sich nicht überschreiben.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-23 · Entscheidungen hängen am Terminplan; Fragen zwischen Bauherrschaft und Büro in Pages · Claude
 - Qué cambió y por qué: Edgar Martínez, 23.12.2026, 07:19, zu den Vorschlägen für Pages (was danach festliegt, wie lange eine Entscheidung warten kann, Fragen in beide Richtungen): «Concuerdo con lo que tú propones así que hazlo así».
   - **Der Tag einer Entscheidung folgt dem Terminplan.** Bisher trug ihn jemand ein, und er blieb stehen, wenn der Plan sich verschob. Jetzt hängt die Entscheidung an einem Vorgang oder Meilenstein; die Liste sagt, bis wann sie warten kann und was sich danach verschiebt. Stehen im Terminplan Entscheidungen der Bauherrschaft, die in der Liste fehlen, legt ein Klick sie an.
