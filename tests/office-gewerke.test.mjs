@@ -88,7 +88,7 @@ test('Katalog: Alias, Lose, «--», Namen',()=>{
 
 test('Vergabeeinheit: Gewerk aus dem Titel des Kostenvergleichs',()=>{
   for(const [t,c] of [['Holzbau','ZI'],['Fenster','FE'],['Aufzug','AZ'],['Sauna','WE'],['Kamin','KA'],['Schreiner: Küche mit Backofen','BT'],
-    ['Sanitäranlagen','HLS'],['Dachabdichtung','DAB'],['Pflasterarbeiten','AA'],['Unbekannt','']])assert.equal(G.ausTitel(t),c,t);
+    ['Sanitäranlagen','HLS'],['Dachabdichtung','DAB'],['Pflasterarbeiten','AA'],['Bodenbelag','BO'],['Bodenbeläge','BO'],['Gerüst','BM'],['Baustelleneinrichtung','BM'],['Unbekannt','']])assert.equal(G.ausTitel(t),c,t);
 });
 
 test('Wirksam: was in GW steht, gilt; sonst der Vorschlag',()=>{
@@ -132,7 +132,7 @@ test('Katalog in der Datenbank gleich dem Standard in gewerke.js; RLS, kein Lös
 
 test('Seite: Gewerk nur in der Kopie für die Rechnung, Vorschlag grau, Katalog nur ändern oder anlegen',()=>{
   const kb=read('kostenberechnung.js'),html=read('kostenberechnung.html'),css=read('kostenberechnung.css');
-  assert.ok(html.indexOf('gewerke.js?v=1')>0&&html.indexOf('gewerke.js?v=1')<html.indexOf('kostenberechnung.js?v='),'Modul vor der Seite');
+  assert.ok(html.indexOf('gewerke.js?v=2')>0&&html.indexOf('gewerke.js?v=2')<html.indexOf('kostenberechnung.js?v='),'Modul vor der Seite');
   assert.match(kb,/calc=R\.berechne\(mitGewerken\(st\)\)/);
   assert.match(kb,/return w\.code===R\.gewerkKurz\(p\.gewerk\)\?p:\{\.\.\.p,gewerk:w\.code\};/,'nur eine Kopie');
   assert.doesNotMatch(kb,/p\.gewerk=w\.code|st\.positionen\[[^\]]+\]\.gewerk=/);

@@ -7,7 +7,7 @@
    Projekten» in den Details einer Position (kosten-pool.js): Werte mit Herkunft, gleiche Werte zählen einmal. */
 (()=>{
 'use strict';
-const R=window.TBA_KOSTEN_RECHNEN,I=window.TBA_KOSTEN_IMPORT,A=window.TBA_KOSTEN_ASSISTENT,P=window.TBA_KOSTEN_POOL,OFFICE=window.TBA_OFFICE_CONFIG;
+const R=window.TBA_KOSTEN_RECHNEN,I=window.TBA_KOSTEN_IMPORT,A=window.TBA_KOSTEN_ASSISTENT,P=window.TBA_KOSTEN_POOL,VP=window.TBA_VERGABE_PREISE,OFFICE=window.TBA_OFFICE_CONFIG;
 // Gewerke des Büros (08.12.2026, gewerke.js und Tabelle office_gewerke): ohne Eintrag in der Spalte GW schlägt die Regel
 // das Gewerk aus KG und Text vor (grau, «?» = prüfen); gespeichert wird nur, was jemand in GW schreibt.
 const G=window.TBA_GEWERKE||null;
@@ -35,7 +35,7 @@ const TABS=[['uebersicht','Übersicht'],['positionen','Positionen'],['quellen','
 const KG_MUSTER=/^[1-8]\d\d$/;
 
 let nutzer=null,mitglied=null,doc=null,st=null,calc=null,baum=null,istMuster=false,istArchiv=false,kannBearbeiten=false;
-// Datenpool: alle anderen Kostenberechnungen des Büros, beim ersten Öffnen geladen (lesen darf das ganze Office).
+// Datenpool: alle anderen Kostenberechnungen und die Angebote der Vergaben des Büros, beim ersten Öffnen geladen (lesen darf das ganze Office).
 let poolDaten=null,poolLaedt=null,poolTimer=0;
 // Ansicht je Browser merken (Gliederung, Zeilenhöhe, Spaltenbreiten); fehlt der Speicher, gelten die Vorgaben.
 const PREFS_KEY='tba.office.kostenberechnung.ansicht';
@@ -1033,9 +1033,10 @@ function poolStart(p){
 async function ladePool(){
   if(poolLaedt)return poolLaedt;
   poolLaedt=(async()=>{
-    const {data,error}=await sb.from('office_kosten_instances').select('id,project_number,project_name,is_archived,state').limit(300);
-    if(error)poolDaten={fehler:'Der Datenpool ist gerade nicht erreichbar.',eintraege:[],instanzen:0};
-    else{const andere=P.andereProjekte(data,doc);poolDaten={eintraege:P.eintraege(andere,R),instanzen:andere.length}}
+    const [{data,error},vergaben]=await Promise.all([sb.from('office_kosten_instances').select('id,project_number,project_name,is_archived,state').limit(300),
+      VP?VP.pool(sb,R,P,doc):{eintraege:[],vergaben:0,fehler:''}]);
+    if(error)poolDaten={fehler:'Der Datenpool ist gerade nicht erreichbar.',eintraege:[],kostenberechnungen:0,vergaben:0};
+    else{const andere=P.andereProjekte(data,doc);poolDaten={eintraege:[...P.eintraege(andere,R),...vergaben.eintraege],kostenberechnungen:andere.length,vergaben:vergaben.vergaben,hinweis:vergaben.fehler}}
     zeigePoolErgebnis();
   })();
   return poolLaedt;
@@ -1051,7 +1052,7 @@ function panelPool(p){
     poolChip('angebote','nur Angebote',o.nurAngebote)+poolChip('neubau','nur Neubau',o.nurNeubau)+poolChip('einheiten','auch andere Einheiten',o.andereEinheiten);
   return '<section class="card panel pool" aria-label="Kennwert aus eigenen Projekten"><p class="kicker">Datenpool</p><h2>Kennwert aus eigenen Projekten</h2>'+
     '<p class="meta">Für '+esc(kgName(p.kg)||'die Position')+(p.titel&&p.titel!==titel(p.kg)?' · '+esc(kurz(p.titel,60)):'')+(p.einheit?' · je '+esc(p.einheit):'')+'</p>'+
-    '<div class="form" style="margin-top:12px"><label class="feld">Suchen in allen Kostenberechnungen<input type="search" data-pool="suche" value="'+esc(o.text)+'" placeholder="z. B. Parkett, XPS, Innentür" autocomplete="off"></label></div>'+
+    '<div class="form" style="margin-top:12px"><label class="feld">Suchen in allen Kostenberechnungen und Vergaben<input type="search" data-pool="suche" value="'+esc(o.text)+'" placeholder="z. B. Parkett, XPS, Innentür" autocomplete="off"></label></div>'+
     '<div class="filter pool-filter" role="group" aria-label="Filter des Datenpools">'+chips+'</div>'+
     '<div id="kbPoolErgebnis" aria-live="polite">'+poolErgebnis(p)+'</div>'+
     '<p style="margin:14px 0 0"><button type="button" class="btn btn-quiet" style="padding:0;min-height:0" data-act="pool-zu">‹ Zurück zur Position</button></p></section>';
@@ -1059,16 +1060,16 @@ function panelPool(p){
 function standText(e){return e.dokument||(e.kostenstand?R.quartalText(e.kostenstand):'')}
 function poolGruppeHtml(g,p,stat){
   const u=g.ursprung,n=P.normiere(g.epCent,u.kostenstand,st,R),auff=stat.auffaellig.has(g.key);
-  const chips=(g.kopie?'<span class="chip chip-src">gleich in '+g.projekte.length+' Kostenberechnungen</span>':'')+(auff?'<span class="chip chip-att">auffällig</span>':'')+
+  const chips=(g.vergaben?'<span class="chip chip-ok">aus einer Vergabe</span>':'')+(g.kopie?'<span class="chip chip-src">gleich in '+g.kostenberechnungen+' Kostenberechnungen</span>':'')+(auff?'<span class="chip chip-att">auffällig</span>':'')+
     (g.nichtInSumme?'<span class="chip chip-mute">nicht in der Summe</span>':'')+(g.abgerechnet?'<span class="chip chip-ok">abgerechnet</span>':'');
   const index=n.gleich?'':n.fehlt?'Stand '+R.quartalText(u.kostenstand)+' · ohne Baupreisindex unverändert':
     '≈ '+euroEp(n.cent,g.einheit)+' mit dem Baupreisindex '+R.quartalText(u.kostenstand)+' → '+R.quartalText(st.kostenstand)+(n.vorlaeufig?' (Index bis '+R.quartalText(n.vorlaeufig)+')':'');
   const jahre=[...new Set(g.vorkommen.map(e=>String(e.kostenstand).slice(0,4)).filter(Boolean))].sort();
-  const kopie=g.kopie?'<p class="meta hinweis">Derselbe Wert in '+g.projekte.length+' Kostenberechnungen'+(jahre.length>1?' ('+jahre[0]+'–'+jahre[jahre.length-1]+')':'')+
+  const kopie=g.kopie&&!g.vergaben?'<p class="meta hinweis">Derselbe Wert in '+g.kostenberechnungen+' Kostenberechnungen'+(jahre.length>1?' ('+jahre[0]+'–'+jahre[jahre.length-1]+')':'')+
     ': vermutlich übernommen, zählt als eine Quelle'+(g.vorkommen.some(e=>e.herkunft==='angebot')?'':', ohne Angebot')+'. Kostenstand ist der des ältesten Vorkommens.</p>':'';
   const liste='<ul class="pool-vork">'+g.vorkommen.slice(0,6).map(e=>'<li><strong>'+esc(e.nr)+'</strong> '+esc(e.projekt)+(e.quelle?' · '+esc(e.quelle):'')+' · '+esc(kurz(e.bez,70))+
     '<br><span class="meta">'+(e.menge?esc(R.zahl(e.menge,2))+' '+esc(e.einheit)+' · ':'')+esc(standText(e))+' · '+esc(P.HERKUNFT[e.herkunft]||'')+' · '+esc(reifegradText(e.reifegrad))+
-    (e.nichtInSumme?' · nicht in der Summe':'')+'</span></li>').join('')+(g.vorkommen.length>6?'<li class="meta">… und '+(g.vorkommen.length-6)+' weitere</li>':'')+'</ul>';
+    (e.nichtInSumme?' · nicht in der Summe':'')+(e.vergabe?'<br>'+esc(e.detail)+' · <a href="./lv.html?id='+encodeURIComponent(e.vergabe)+'" target="_blank" rel="noopener noreferrer">Vergabe öffnen ›</a>':'')+'</span></li>').join('')+(g.vorkommen.length>6?'<li class="meta">… und '+(g.vorkommen.length-6)+' weitere</li>':'')+'</ul>';
   const knopf=g.passt===false?'<p class="meta">Andere Einheit ('+esc(g.einheit)+'): nur zum Vergleich.</p>':
     kannBearbeiten&&p.modus!=='betrag'?'<button type="button" class="btn btn-primary" data-act="pool-nehmen" data-gruppe="'+esc(g.key)+'">Als Kennwert übernehmen</button>':'';
   return '<article class="pool-gruppe'+(auff?' auffaellig':'')+'"><div class="pool-kopf"><strong class="num">'+euroEp(g.epCent,g.einheit)+'</strong>'+chips+'</div>'+
@@ -1088,12 +1089,12 @@ function poolErgebnis(p){
     fortgeschrieben:'Spanne und Median auf '+R.quartalText(st.kostenstand)+' fortgeschrieben, mit dem Baupreisindex dieser Kostenberechnung.',
     ohneIndex:'Werte wie eingetragen: der Baupreisindex für ihre Quartale fehlt hier noch (Quellen › Baupreisindex). Ein übernommener Kennwert wird fortgeschrieben, sobald er eingetragen ist.'}[stat.stand];
   const neu=gruppen.filter(g=>!g.bestand),bestand=gruppen.filter(g=>g.bestand);
-  return '<p class="pool-sum"><strong>'+treffer.length+(treffer.length===1?' Wert':' Werte')+'</strong> aus '+stat.projekte+(stat.projekte===1?' Kostenberechnung':' Kostenberechnungen')+
+  return '<p class="pool-sum"><strong>'+treffer.length+(treffer.length===1?' Wert':' Werte')+'</strong> aus '+P.quellenText(stat)+
       ' · '+stat.n+' unabhängig'+(stat.n>=2?' · Spanne '+euroEp(stat.minCent)+' bis '+euroEp(stat.maxCent,eh):'')+(stat.n>=3?' · Median '+euroEp(stat.medianCent,eh):'')+'</p>'+
     '<p class="meta">'+esc(satz)+(stat.n>0&&stat.n<5?' Wenige Werte: die Spanne ist eine Orientierung, keine Statistik.':'')+'</p>'+
     neu.map(g=>poolGruppeHtml(g,p,stat)).join('')+
     (bestand.length?'<p class="sec">Im Bestand (Sanierung, Umbau)</p>'+bestand.map(g=>poolGruppeHtml(g,p,stat)).join(''):'')+
-    '<p class="meta" style="margin-top:12px">Gefunden in '+stat.projekte+' von '+poolDaten.instanzen+' Kostenberechnungen. Pauschalen und Beträge ohne Einheit sind keine Kennwerte.</p>'+
+    '<p class="meta" style="margin-top:12px">Gesucht in '+P.quellenText(poolDaten)+'. Pauschalen und Beträge ohne Einheit sind keine Kennwerte.'+(poolDaten.hinweis?' '+esc(poolDaten.hinweis):'')+'</p>'+
     '<p class="meta" style="margin-top:6px"><a href="./produktbibliothek.html?suche='+encodeURIComponent(o.text||'')+'" target="_blank" rel="noopener noreferrer">In der Produktbibliothek suchen ›</a> '+
     'Ein Angebot zum gewählten Produkt ist die bessere Quelle als ein alter Ansatz.</p>';
 }

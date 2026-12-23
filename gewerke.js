@@ -222,10 +222,10 @@
     [/holzbau|zimmer/,'ZI'],[/fenster|außentür|aussentuer|haustür/,'FE'],[/aufzug|lift/,'AZ'],[/sauna|wellness|whirlpool|pool/,'WE'],
     [/schreiner|tischler|einbaumöbel|küche|kueche/,'BT'],[/kamin|kachelofen/,'KA'],[/innentür|innentuer|türen|tueren/,'IT'],
     [/heizung|lüftung|lueftung|sanitär|sanitaer|hls/,'HLS'],[/elektro|\belt\b|photovoltaik/,'ELT'],[/erdarbeit|aushub/,'ER'],
-    [/rohbau|baumeister|beton|maurer/,'BM'],[/dachabdichtung|flachdach/,'DAB'],[/abdichtung/,'AB'],[/stahlbau/,'SB'],[/dach/,'DA'],
+    [/rohbau|baumeister|beton|maurer|gerüst|baustelleneinrichtung/,'BM'],[/dachabdichtung|flachdach/,'DAB'],[/abdichtung/,'AB'],[/stahlbau/,'SB'],[/dach/,'DA'],
     [/spengler|klempner/,'SP'],[/sonnenschutz|raffstore|rollladen/,'SS'],[/fassade|bekleidung/,'FA'],[/putz|wdvs|stuck/,'PU'],
     [/trockenbau/,'TB'],[/estrich/,'ES'],[/fliese/,'FL'],[/außenanlage|aussenanlage|garten|landschaft|pflaster/,'AA'],
-    [/naturstein|steinmetz/,'NS'],[/parkett|bodenbelag/,'BO'],[/maler/,'MA'],[/schlosser|metallbau|geländer|gelaender/,'SL'],
+    [/naturstein|steinmetz/,'NS'],[/parkett|bodenbel[aä]g/,'BO'],[/maler/,'MA'],[/schlosser|metallbau|geländer|gelaender/,'SL'],
     [/glas/,'GL'],[/schließ|schliess/,'SA'],[/reinigung/,'RE'],[/hausanschl/,'HA']]);
   function ausTitel(titel){const t=normText(titel);for(const [re,code] of TITEL)if(re.test(t))return code;return ''}
   return Object.freeze({STANDARD,BLOECKE,REGELN,kurz,vorschlag,index,wirksam,ausTitel});

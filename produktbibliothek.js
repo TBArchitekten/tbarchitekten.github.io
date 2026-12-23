@@ -509,7 +509,7 @@ function renderProdukt(e){
             (uebernommen(familie).length?'<p class="pb-warn">'+KOPIE_TEXT+'</p>':'')+preisTabelle(familie,false,true):''}
         </section>
         ${poolZeigen(e,eigene,familie)?`<section class="card pb-box" data-pool aria-live="polite"><div class="pb-box-kopf"><h2 class="pb-h2">Kennwerte aus eigenen Projekten</h2>
-          <p class="meta">aus den Kostenberechnungen des Büros, zum Vergleich</p></div><div data-pool-inhalt><p class="meta">werden gesucht …</p></div></section>`:''}
+          <p class="meta">aus den Kostenberechnungen und Vergaben des Büros, zum Vergleich</p></div><div data-pool-inhalt><p class="meta">werden gesucht …</p></div></section>`:''}
         <section class="card pb-box"><h2 class="pb-h2">Verwendet in</h2>
           ${verw.length?verwendungsTabelle(verw):'<p class="meta">In keinem Projekt.</p>'}
         </section>
@@ -534,14 +534,15 @@ function renderProdukt(e){
 // des Büros nach der Familie (sonst dem Namen), mit der Kostengruppe der Preise: gleiche Suche wie im Inspektor der
 // Kostenberechnung (kosten-pool.js). Werte wie eingetragen, mit ihrem Kostenstand; ein Vergleich, kein Preis des Produkts.
 // Stehen schon Ansätze aus Kostenberechnungen beim Eintrag oder seiner Familie, zeigt die Box nichts doppelt.
-const RECHNEN=window.TBA_KOSTEN_RECHNEN,POOL=window.TBA_KOSTEN_POOL;
+const RECHNEN=window.TBA_KOSTEN_RECHNEN,POOL=window.TBA_KOSTEN_POOL,VERGABEN=window.TBA_VERGABE_PREISE;
 let poolLaden=null;
 const poolZeigen=(e,eigene,familie)=>!!RECHNEN&&!!POOL&&![...eigene,...familie].some(x=>x.art==='ansatz_kobe');
 function ladePool(){
   if(!poolLaden)poolLaden=(async()=>{
-    const {data,error}=await sb.from('office_kosten_instances').select('id,project_number,project_name,is_archived,state').limit(300);
+    const [{data,error},v]=await Promise.all([sb.from('office_kosten_instances').select('id,project_number,project_name,is_archived,state').limit(300),
+      VERGABEN?VERGABEN.pool(sb,RECHNEN,POOL):{eintraege:[],vergaben:0}]);
     if(error)return {fehler:'Der Datenpool ist gerade nicht erreichbar.'};
-    return {eintraege:POOL.eintraege(data||[],RECHNEN),instanzen:(data||[]).length};
+    return {eintraege:[...POOL.eintraege(data||[],RECHNEN),...v.eintraege],kostenberechnungen:(data||[]).length,vergaben:v.vergaben};
   })().catch(()=>({fehler:'Der Datenpool ist gerade nicht erreichbar.'}));
   return poolLaden;
 }
@@ -559,16 +560,16 @@ async function zeigePool(e){
   let treffer=POOL.suche(d.eintraege,o);
   if(!treffer.length&&e.familie&&e.familie!==e.name)treffer=POOL.suche(d.eintraege,{...o,text:e.name});
   const gruppen=POOL.gruppiere(treffer).filter(g=>!g.nichtInSumme);
-  if(!gruppen.length){inhalt.innerHTML='<p class="meta">In den '+d.instanzen+' Kostenberechnungen des Büros steht dazu noch nichts'+(o.kg?' (KG '+esc(o.kg)+')':'')+'.</p>';return}
+  if(!gruppen.length){inhalt.innerHTML='<p class="meta">In '+POOL.quellenText(d)+' des Büros steht dazu noch nichts'+(o.kg?' (KG '+esc(o.kg)+')':'')+'.</p>';return}
   const stat=POOL.statistik(gruppen,null,RECHNEN),eh=o.einheit||gruppen[0].einheit;
   const zeile=g=>{const u=g.ursprung;return '<li><b class="num">'+esc(centZahl(g.epCent))+' €/'+esc(g.einheit)+'</b> <span>'+esc([u.nr,u.projekt].filter(Boolean).join(' '))+
     (u.kg?' · KG '+esc(u.kg):'')+' · «'+esc(String(u.bez||u.titel).slice(0,90))+'»</span><br><span class="meta">'+
-    esc([u.kostenstand?'Kostenstand '+RECHNEN.quartalText(u.kostenstand):'',POOL.HERKUNFT[u.herkunft]||'',g.kopie?'gleich in '+g.projekte.length+' Kostenberechnungen, zählt einmal':''].filter(Boolean).join(' · '))+'</span></li>'};
-  inhalt.innerHTML='<p><b>'+treffer.length+(treffer.length===1?' Wert':' Werte')+'</b> aus '+stat.projekte+(stat.projekte===1?' Kostenberechnung':' Kostenberechnungen')+
+    esc([u.kostenstand?'Kostenstand '+RECHNEN.quartalText(u.kostenstand):'',POOL.HERKUNFT[u.herkunft]||'',u.vergabe?u.detail:'',g.kopie?'gleich in '+g.kostenberechnungen+' Kostenberechnungen, zählt einmal':''].filter(Boolean).join(' · '))+'</span></li>'};
+  inhalt.innerHTML='<p><b>'+treffer.length+(treffer.length===1?' Wert':' Werte')+'</b> aus '+POOL.quellenText(stat)+
     (stat.n>=2?' · Spanne '+esc(centZahl(stat.minCent))+' bis '+esc(centZahl(stat.maxCent))+' €/'+esc(eh):'')+(stat.n>=3?' · Median '+esc(centZahl(stat.medianCent))+' €/'+esc(eh):'')+'</p>'+
     '<ul class="pb-pool">'+gruppen.slice(0,5).map(zeile).join('')+'</ul>'+(gruppen.length>5?'<p class="meta">… und '+(gruppen.length-5)+' weitere.</p>':'')+
     '<p class="meta">Gesucht nach «'+esc(o.text)+'»'+(o.kg?' in KG '+esc(o.kg)+(POOL.VERWANDT[o.kg]?' und '+esc(POOL.VERWANDT[o.kg].join(', ')):''):' in allen Kostengruppen')+
-    '. Werte wie in der jeweiligen Kostenberechnung, mit ihrem Kostenstand: ein Vergleich, kein Preis dieses Produkts. Ein Angebot ist die bessere Quelle.</p>';
+    '. Werte wie in der jeweiligen Kostenberechnung oder Vergabe, mit ihrem Kostenstand: ein Vergleich, kein Preis dieses Produkts. Ein Angebot zum Produkt ist die bessere Quelle.</p>';
 }
 function preisTabelle(liste,eigene,familie=false){
   const zeilen=liste.slice().sort((a,b)=>String(b.stand||'').localeCompare(String(a.stand||''))).map(x=>{

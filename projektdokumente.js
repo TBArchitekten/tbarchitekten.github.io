@@ -28,7 +28,7 @@
 (()=>{
 'use strict';
 const K=window.TBA_PROJEKTDOKUMENTE,X=window.TBA_PROJEKTDOKUMENTE_EXPORT,OFFICE=window.TBA_OFFICE_CONFIG;
-const Z=window.TBA_PROJEKTDOKUMENTE_ZAHLEN,R=window.TBA_KOSTEN_RECHNEN,P=window.TBA_KOSTEN_POOL;
+const Z=window.TBA_PROJEKTDOKUMENTE_ZAHLEN,R=window.TBA_KOSTEN_RECHNEN,P=window.TBA_KOSTEN_POOL,VP=window.TBA_VERGABE_PREISE;
 // Vorbelegung der weiteren Listen aus der Bürovorlage.
 const V=window.TBA_PD_VORLAGEN||{};
 // Texte des Projektstarts (projektdokumente-texte.js, 29.11.2026): Projektstartvermerk und Kick-off Fachplanung, gespeichert
@@ -1621,15 +1621,16 @@ function ladeQuellen(){
   quellen.laedt=(async()=>{
     if(!Z||!R||!P){quellen.fehler='Die Rechenkerne sind nicht geladen.';return}
     try{
-      const [pr,pp,pd,pv,ki,kt]=await Promise.all([
+      const [pr,pp,pd,pv,ki,kt,vp]=await Promise.all([
         sb.from('office_produkte').select('id,typ,kategorie,name,hersteller,serie,familie,beschreibung,status,archiviert').eq('archiviert',false).limit(2000),
         sb.from('office_produkt_preise').select('id,produkt_id,art,betrag,einheit,stand,quelle,projekt_bezeichnung,kg,kommentar').limit(5000),
         sb.from('office_produkt_dokumente').select('id,produkt_id,art').limit(5000),
         sb.from('office_produkt_verwendungen').select(VERWENDUNG).limit(5000),
         sb.from('office_kosten_instances').select('id,project_id,project_number,project_name,is_archived,updated_at,state').limit(300),
-        sb.from('office_kosten_templates').select('id,state').eq('is_active',true).limit(1)]);
+        sb.from('office_kosten_templates').select('id,state').eq('is_active',true).limit(1),
+        VP?VP.laden(sb):{zeilen:[],kerne:null}]);
       if([pr,pp,pd,pv,ki,kt].some(x=>x.error))throw new Error('nicht erreichbar');
-      quellen.daten={produkte:pr.data||[],preise:pp.data||[],dokumente:pd.data||[],verwendungen:pv.data||[],instanzen:ki.data||[],muster:(kt.data||[])[0]||null,pool:null,poolOhne:null};
+      quellen.daten={produkte:pr.data||[],preise:pp.data||[],dokumente:pd.data||[],verwendungen:pv.data||[],instanzen:ki.data||[],vergaben:vp,muster:(kt.data||[])[0]||null,pool:null,poolOhne:null};
       quellen.fehler='';
     }catch(e){console.error('Projektdokumente · Zahlen',e);quellen.fehler='Produktbibliothek und Kostenberechnungen sind gerade nicht erreichbar.';quellen.laedt=null}
   })();
@@ -1644,7 +1645,7 @@ function kobeDesProjekts(){
 function poolEintraege(){
   const q=quellen.daten;if(!q)return [];
   const ohne=kobeDesProjekts()?.id||'',nr=String(projekt?.number??'').trim(),schluessel=ohne+'|'+nr;
-  if(!q.pool||q.poolOhne!==schluessel){q.pool=P.eintraege(P.andereProjekte(q.instanzen,{id:ohne,project_number:nr}),R);q.poolOhne=schluessel}
+  if(!q.pool||q.poolOhne!==schluessel){q.pool=[...P.eintraege(P.andereProjekte(q.instanzen,{id:ohne,project_number:nr}),R),...(q.vergaben?.zeilen.length?VP.eintraege(P.andereProjekte(q.vergaben.zeilen,{project_number:nr}),R,P,q.vergaben.kerne):[])];q.poolOhne=schluessel}
   return q.pool;
 }
 const zielJetzt=()=>Z.ziel({kobe:kobeDesProjekts(),muster:quellen.daten?.muster,heute:heute()});
@@ -1680,7 +1681,7 @@ function zahlenDialog(z,i){
   const o=K.optionen(z.daten)[i];if(!o)return;
   Object.assign(zd,{z,i,suche:String(o.text||'').trim(),gruppen:new Map(),positionen:new Map()});
   dialog.innerHTML='<form method="dialog" class="pd-dlg pd-dlg-breit pd-zahlen"><h2>Zahlen für Variante '+esc(o.id)+' · '+esc(K.nummer('entscheidungsliste',z.nr))+'</h2>'+
-    '<p class="meta">Aus der Produktbibliothek, dem Datenpool (Kostenberechnungen des Büros) und der Kostenberechnung des Projekts. Jede Zahl behält ihre Fundstelle; das Dokument an den Auftraggeber nennt nur den Beleg, keine anderen Projekte.</p>'+
+    '<p class="meta">Aus der Produktbibliothek, dem Datenpool (Kostenberechnungen und Vergaben des Büros) und der Kostenberechnung des Projekts. Jede Zahl behält ihre Fundstelle; das Dokument an den Auftraggeber nennt nur den Beleg, keine anderen Projekte.</p>'+
     '<label class="pd-feld"><span>Suchen</span><input class="pd-in" type="search" data-zsuche value="'+esc(zd.suche)+'" autocomplete="off" placeholder="z. B. Parkett Eiche"></label>'+
     '<div data-zinhalt aria-live="polite"><p class="meta">wird geladen …</p></div>'+
     '<p class="pd-dlg-fehler" data-dlg-fehler></p><div class="pd-dlg-aktionen"><button type="button" class="btn btn-primary" data-dlg="zu">Fertig</button></div></form>';
@@ -1738,11 +1739,11 @@ function zeigeZahlen(){
   h+='<section><h3>Kennwert aus dem Datenpool</h3>';
   if(gruppen.length){
     const st=P.statistik(gruppen,zl,R),andere=[...zahl.keys()].filter(e=>e!==einheit);
-    h+='<p class="meta">Je '+esc(einheit)+': '+st.n+(st.n===1?' unabhängiger Wert':' unabhängige Werte')+' aus '+st.projekte+(st.projekte===1?' Kostenberechnung':' Kostenberechnungen')+
+    h+='<p class="meta">Je '+esc(einheit)+': '+st.n+(st.n===1?' unabhängiger Wert':' unabhängige Werte')+' aus '+P.quellenText(st)+
       (st.n>=2?' · Spanne '+esc(Z.euro(st.minCent))+' bis '+esc(Z.euro(st.maxCent)):'')+(st.n>=3?' · Median '+esc(Z.euro(st.medianCent)):'')+
       (st.stand==='fortgeschrieben'?' · auf '+esc(R.quartalText(zl.kostenstand))+' fortgeschrieben':'')+(andere.length?' · auch in '+esc(andere.join(', ')):'')+'</p>';
     h+='<ul class="pd-zliste">'+gruppen.slice(0,6).map(g=>{const k=Z.kennwertAusPool(g,zl,R,P),u=g.ursprung;
-      return eintragZeile('<strong>'+esc(k.kennwert)+'</strong> '+esc(K.kurz(u.bez,70))+'<span class="meta"> KG '+esc(u.kg)+(g.kopie?' · gleich in '+g.projekte.length+' Kostenberechnungen':'')+
+      return eintragZeile('<strong>'+esc(k.kennwert)+'</strong> '+esc(K.kurz(u.bez,70))+'<span class="meta"> KG '+esc(u.kg)+(u.vergabe?' · Vergabe, '+esc(u.detail):'')+(g.kopie?' · gleich in '+g.kostenberechnungen+' Kostenberechnungen':'')+
         (u.kostenstand?' · Kostenstand '+esc(R.quartalText(u.kostenstand)):'')+'</span>','<button type="button" class="btn" data-z-act="pool" data-key="'+esc(g.key)+'">Als Kennwert</button>')}).join('')+'</ul>';
   }else h+='<p class="meta">'+(String(zd.suche).trim()?'Nichts gefunden. Ein anderes Wort versuchen.':'Ein Suchwort eingeben.')+'</p>';
   h+='</section>';

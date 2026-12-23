@@ -76,7 +76,7 @@
     const q={
       select(){if(op!=='select')zurueck=true;return q},
       eq(c,v){filter.push(r=>String(r[c])===String(v));return q},
-      is(c,v){filter.push(r=>(r[c]??null)===v);return q},
+      is(c,v){filter.push(r=>(r[c]??null)===v);return q},not(c,_,v){const pfad=String(c).split('->');filter.push(r=>(pfad.reduce((x,k)=>x?.[k],r)??null)!==v);return q},
       in(c,v){const s=new Set(v.map(String));filter.push(r=>s.has(String(r[c])));return q},
       gt(c,v){filter.push(r=>String(r[c])>String(v));return q},
       order(c,o){sort.push([c,o?.ascending!==false]);return q},
@@ -253,5 +253,22 @@
         titel:args.p_titel,inhalt:args.p_inhalt,art:args.p_art,quelle:args.p_quelle,created_at:jetzt()});sichern()}
       return {data:null,error:null}},functions:{invoke},storage:{from:speicher}
   };
-  window.supabase={createClient:()=>client};
+  // Nur die verlangten Spalten, wie PostgREST (23.12.2026): Vorher kamen ganze Zeilen zurück, und eine Spalte, die die Abfrage vergaß,
+  // fiel in keinem Test auf. In allen Nachbauten gleich (tests/office-nachbau-spalten.test.mjs).
+  const nurSpalten=(daten,liste)=>{
+    if(!liste||daten===null||daten===undefined)return daten;
+    const teile=[];let tiefe=0,x='';for(const c of String(liste)){if(c==='(')tiefe++;if(c===')')tiefe--;if(c===','&&!tiefe){teile.push(x.trim());x=''}else x+=c}teile.push(x.trim());
+    const eine=r=>{if(!r||typeof r!=='object')return r;const o={};
+      for(const t of teile.filter(Boolean)){
+        if(t==='*'){Object.assign(o,r);continue}
+        const m=/^(?:([\w$]+):)?([^(]+)(\([\s\S]*\))?$/.exec(t);if(!m)continue;
+        const pfad=m[2].trim().replace(/::\w+$/,'').replace(/!\w+$/,'').split(/->>?/),name=m[1]||pfad[pfad.length-1],wert=m[3]?r[name]:pfad.reduce((w,k)=>w?.[k],r);
+        if(wert!==undefined)o[name]=wert;else if(name in r)o[name]=r[name];
+      }return o};
+    return Array.isArray(daten)?daten.map(eine):eine(daten);
+  };
+  const mitSpalten=c=>({...c,from:(...a)=>{const q=c.from(...a),select=q.select,then=q.then;let liste=null;
+    q.select=(s,o)=>{if(typeof s==='string')liste=s;select.call(q,s,o);return q};
+    q.then=(ok,nein)=>then.call(q,r=>r?.data?{...r,data:nurSpalten(r.data,liste)}:r).then(ok,nein);return q}});
+  window.supabase={createClient:()=>mitSpalten(client)};
 })();

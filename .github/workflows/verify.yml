@@ -32,6 +32,13 @@ on:
       - 'tests/local/office-projektbeginn.local.mjs'
       - 'tests/local/office-projekt-check.local.mjs'
       - 'tests/local/office-austausch.local.mjs'
+      - 'tests/local/office-abfragen.local.mjs'
+      # Jede Seite und jede Funktion stellt Abfragen (office-abfragen.local.mjs)
+      - '*.js'
+      - 'app/**.js'
+      - 'pages/**.js'
+      - 'shared/**.js'
+      - 'supabase/functions/**'
       - 'ausgabe-kern.js'
       - 'eingang-kern.js'
       - 'besprechung-kern.js'
@@ -373,3 +380,5 @@ jobs:
         run: node tests/local/office-austausch.local.mjs
       - name: The project check answers questions, keeps findings for the Muster and hints for other projects (real schema, service role, model as a function)
         run: node tests/local/office-projekt-check.local.mjs
+      - name: Every query in pages and functions names tables, columns and relations that exist (real PostgREST, no rows read)
+        run: node tests/local/office-abfragen.local.mjs

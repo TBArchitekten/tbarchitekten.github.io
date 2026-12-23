@@ -13,7 +13,9 @@
    Kostenberechnung zählen dabei als ein Wert, damit ein Paar nicht zweimal erscheint.
    24.11.2026: normiere sagt, wenn der Index des Ziels noch nicht veröffentlicht ist (vorlaeufig = letztes Quartal der Reihe).
    30.11.2026: Archiv und laufende Kostenberechnung desselben Projekts: jede unveränderte Position zählt einmal. Im Datenpool
-   einer Kostenberechnung zählt das eigene Projekt nicht mit, auch nicht sein Stand im Kostenarchiv. */
+   einer Kostenberechnung zählt das eigene Projekt nicht mit, auch nicht sein Stand im Kostenarchiv.
+   23.12.2026: Auch die Angebote der Vergaben gehören dazu (vergabe-preise.js): ein Eintrag je Position, mit vergabe = Kennung der Vergabe.
+   Steht ein Wert in einer Kostenberechnung und in einer Vergabe, gilt der Stand der Vergabe: Dort hat ihn der Markt bestätigt. */
 (function(root,factory){
   const api=factory();
   if(typeof module==='object'&&module.exports)module.exports=api;
@@ -22,7 +24,7 @@
 'use strict';
 
 const REIFEGRAD=Object.freeze({schaetzung:'Kostenschätzung',berechnung:'Kostenberechnung',fortschreibung:'Kostenfortschreibung',
-  anschlag:'Kostenanschlag',feststellung:'Kostenfeststellung',laufend:'laufende Kostenberechnung'});
+  anschlag:'Kostenanschlag',feststellung:'Kostenfeststellung',laufend:'laufende Kostenberechnung',vergabe:'Vergabe'});
 // Herkunft eines Preises im Original; «geschätzt» und «ohne Angabe» unterscheiden sich nur im Archiv (Kommentar ja oder nein).
 const HERKUNFT=Object.freeze({angebot:'Angebot',bki:'BKI',fachplanung:'Fachplanung',eigen:'anderes Projekt',abgerechnet:'abgerechnet',
   geschaetzt:'geschätzt',ohne:'ohne Angabe',annahme:'Annahme',heinze:'Heinze',internet:'Internet',ki:'Annahme KI'});
@@ -58,6 +60,7 @@ function kgNah(a,b){const x=a.kg.slice(0,2),y=b.kg.slice(0,2);return x===y||(VER
 const MIKRO=1000000n;
 function centText(c){const x=BigInt(c),neg=x<0n,a=neg?-x:x;return (neg?'-':'')+(a/100n)+'.'+String(a%100n).padStart(2,'0')}
 function wertText(c,R){return R.dezimal(centText(c))}
+function euroText(c){const x=BigInt(c),neg=x<0n,a=neg?-x:x;return (neg?'−':'')+String(a/100n).replace(/\B(?=(\d{3})+(?!\d))/g,'.')+','+String(a%100n).padStart(2,'0')+' €'}
 function medianCent(werte){
   const s=[...werte].sort((a,b)=>(a<b?-1:a>b?1:0));if(!s.length)return null;
   const m=Math.floor(s.length/2);return s.length%2?s[m]:(s[m-1]+s[m])/2n;
@@ -100,6 +103,10 @@ function andereProjekte(instanzen,doc){
   const id=doc?.id,nr=String(doc?.project_number??'').trim();
   return (instanzen||[]).filter(i=>i&&i.id!==id&&!(nr&&String(i.project_number??'').trim()===nr));
 }
+// Ein Eintrag mit dem, was die Suche braucht; bez ist die Bezeichnung, die die Leistung beschreibt.
+function eintrag(x){
+  return {...x,text:normText([x.titel,x.element,x.kommentar].filter(Boolean).join(' ')),titelText:normText(x.bez),triTitel:trigramme(x.bez),woerterTitel:woerter(x.bez)};
+}
 // Alle Einheitspreise (Menge × EP) mit gültiger Einheit; Pauschalen und Beträge ohne Einheit sind keine Kennwerte.
 function eintraege(instanzen,R){
   const out=[];
@@ -119,8 +126,7 @@ function eintraege(instanzen,R){
       const titel=String(p.titel||'').trim(),kt=R.katalogTitel(st,p.kg);
       const generisch=!titel||(kt&&(normText(titel).startsWith(normText(kt))||dice(trigramme(titel),trigramme(kt))>=0.7));
       const bez=generisch&&kommentar.trim()?kommentar:(titel||element);
-      const text=[titel,element,kommentar].filter(Boolean).join(' ');
-      out.push({instanz:i.id,position:p.id,nr:String(i.project_number||''),projekt:String(i.project_name||''),archiv,
+      out.push(eintrag({instanz:i.id,position:p.id,nr:String(i.project_number||''),projekt:String(i.project_name||''),archiv,
         kg:String(p.kg||''),titel,element,kommentar,einheit:p.einheit,epCent:kette.nettoCent,menge:R.dezimal(p.menge),
         kostenstand:indexiert?String(st.kostenstand||''):String(kw.kostenstand||st.kostenstand||''),
         herkunft:herkunftVon(p,archiv),quelle:quelleKurz(p,archiv),fundstelle:String(kw.fundstelle||''),
@@ -128,7 +134,7 @@ function eintraege(instanzen,R){
         nichtInSumme:p.status==='entfaellt',abgerechnet:!!p.archivAbgerechnet,
         reifegrad:p.archivAbgerechnet?'feststellung':(a.reifegrad||(archiv?'berechnung':'laufend')),
         dokument:String(a.dokumentKurz||''),stand:String(a.stand||''),massnahme:String(a.massnahme||''),gebaeude:String(a.gebaeude||''),
-        bez,text:normText(text),titelText:normText(bez),triTitel:trigramme(bez),woerterTitel:woerter(bez)});
+        bez}));
     }
   }
   return ohneDoppelte(out);
@@ -164,14 +170,16 @@ function gruppiere(treffer){
   const gruppen=[...map.values()];
   for(const g of gruppen){
     g.vorkommen.sort((a,b)=>(a.kostenstand<b.kostenstand?-1:a.kostenstand>b.kostenstand?1:0)||(a.stand<b.stand?-1:1));
-    g.ursprung=g.vorkommen[0];
+    // Ein Angebot bestätigt den Wert zu seinem Datum; sonst gilt das älteste Vorkommen.
+    g.ursprung=g.vorkommen.filter(e=>e.vergabe).pop()||g.vorkommen[0];
     g.projekte=[...new Set(g.vorkommen.map(e=>e.instanz))].map(id=>g.vorkommen.find(e=>e.instanz===id));
-    g.kopie=g.projekte.length>1;
+    g.vergaben=g.projekte.filter(e=>e.vergabe).length;g.kostenberechnungen=g.projekte.length-g.vergaben;
+    g.kopie=g.kostenberechnungen>1;
     g.nichtInSumme=g.vorkommen.every(e=>e.nichtInSumme);
     g.abgerechnet=g.vorkommen.some(e=>e.abgerechnet);
     g.bestand=g.vorkommen.every(e=>e.massnahme==='Bestand');
   }
-  return gruppen.sort((a,b)=>b.score-a.score||Number(b.kopie)-Number(a.kopie)||(a.epCent<b.epCent?-1:1));
+  return gruppen.sort((a,b)=>b.score-a.score||Number(b.vergaben>0)-Number(a.vergaben>0)||Number(b.kopie)-Number(a.kopie)||(a.epCent<b.epCent?-1:1));
 }
 // Spanne und Median über die unabhängigen Werte (je Gruppe einer), fortgeschrieben, wenn der Index für alle da ist.
 function statistik(gruppen,ziel,R){
@@ -183,12 +191,21 @@ function statistik(gruppen,ziel,R){
   const n=werte.length,median=medianCent(werte);
   const auffaellig=new Set();
   if(n>=3&&median>0n)for(const [i,x] of norm.entries()){const v=werte[i];if(v*10n>=median*25n||v*25n<=median*10n)auffaellig.add(x.g.key)}
+  const quellen=ja=>new Set(nutzbar.flatMap(g=>g.vorkommen.filter(e=>!!e.vergabe===ja).map(e=>e.instanz))).size,kostenberechnungen=quellen(false),vergaben=quellen(true);
   return {n,minCent:n?werte.reduce((a,b)=>a<b?a:b):null,maxCent:n?werte.reduce((a,b)=>a>b?a:b):null,medianCent:median,
-    stand,auffaellig,projekte:new Set(nutzbar.flatMap(g=>g.vorkommen.map(e=>e.instanz))).size};
+    stand,auffaellig,projekte:kostenberechnungen+vergaben,kostenberechnungen,vergaben};
+}
+// «3 Kostenberechnungen und 1 Vergabe» (im Dativ: «aus 1 Vergabe», «in 2 Vergaben»).
+function quellenText({kostenberechnungen=0,vergaben=0}={}){
+  const k=kostenberechnungen+(kostenberechnungen===1?' Kostenberechnung':' Kostenberechnungen'),v=vergaben+(vergaben===1?' Vergabe':' Vergaben');
+  return !vergaben?k:!kostenberechnungen?v:k+' und '+v;
 }
 // Kennwert «Eigenes Projekt» aus einer Gruppe: Wert, Fundstelle mit Zeile und Stand, Kostenstand des Ursprungs.
 function uebernahme(g,R){
   const u=g.ursprung;
+  // Aus einer Vergabe: Projekt, Vergabeeinheit und Position, wie viele Angebote und ihre Spanne; nie der Name einer Firma.
+  if(u.vergabe)return {art:'eigen',wert:wertText(g.epCent,R),fundstelle:('Vergabe '+[u.nr,u.projekt].filter(Boolean).join(' ')+', '+u.quelle+' · '+u.detail).slice(0,240),
+    kostenstand:u.kostenstand,pool:{instanz:u.instanz,position:u.position}};
   // Andere Projekte, jedes einmal; ein zweiter Stand desselben Projekts ist kein «auch in».
   const andere=[...new Set(g.projekte.filter(e=>e.instanz!==u.instanz).map(e=>e.nr))].filter(nr=>nr&&nr!==u.nr);
   const dort=u.herkunft&&!['ohne','geschaetzt','annahme'].includes(u.herkunft)?' · dort: '+HERKUNFT[u.herkunft]:'';
@@ -281,6 +298,6 @@ function auffaellig(liste,{schwelle=0.6,faktor=3}={}){
   return fall;
 }
 
-return Object.freeze({REIFEGRAD,HERKUNFT,VERWANDT,normText,trigramme,frage,aehnlich,dice,gleicheLeistung,centText,medianCent,normiere,
-  herkunftVon,eintraege,andereProjekte,suche,gruppiere,statistik,uebernahme,archivZeilen,uebernommen,auffaellig});
+return Object.freeze({REIFEGRAD,HERKUNFT,VERWANDT,normText,trigramme,frage,aehnlich,dice,gleicheLeistung,centText,euroText,medianCent,normiere,
+  herkunftVon,eintrag,eintraege,andereProjekte,suche,gruppiere,statistik,quellenText,uebernahme,archivZeilen,uebernommen,auffaellig});
 });

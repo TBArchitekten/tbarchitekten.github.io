@@ -17,6 +17,23 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-23 · Preise aus Vergaben im Datenpool; der Knopf «Lesen» fehlte; die Tests sehen vergessene Spalten · Claude
+- Qué cambió y por qué: Edgar Martínez, 23.12.2026, 07:13: «Empieza con todo lo que puedas hacer tú». Offen aus der eigenen Liste: Was die Firmen anbieten, sollte der nächsten Kostenberechnung zur Verfügung stehen (Phase 4 der Produktbibliothek, November).
+  - **Preise aus Vergaben:** «Kennwert aus eigenen Projekten» findet jetzt auch die Einheitspreise der Vergaben, in Kostenberechnung, Entscheidungsvorlagen und Produktbibliothek. Je Position ein Preis: der des gewählten Angebots, sonst der Median; ein Nachlass in Prozent ist abgezogen, Anzahl und Spanne der Angebote stehen dabei. Er geht mit seiner Fundstelle in die Position. Nie steht der Name einer Firma da. Pauschalen und Stundenlohn zählen nicht, das eigene Projekt auch nicht. Niemand muss etwas übertragen.
+  - **Der Knopf «Lesen»** im Desktop (heute früh, #418) war nie zu sehen: Der Abfrage fehlte eine Spalte. Das Lesen von selbst lief davon unberührt. Der Test dazu war grün, weil der Nachbau der Datenbank im Test ganze Zeilen zurückgab.
+  - **Damit so etwas auffällt:** Alle Nachbauten geben nur noch die verlangten Spalten zurück; die 61 Browserdateien liefen damit einmal ganz durch, es gab nur diesen einen Fall. Vor jeder Änderung stellt GitHub jetzt außerdem jede Abfrage aus Seiten und Funktionen (1.118 verschiedene) einmal an die echte Schnittstelle mit den echten Tabellen; falsche Spalten, Tabellen und Beziehungen fallen dort auf. Und ein Test vergleicht, ob jede Datei überall in derselben Fassung geladen wird (zwei Stellen waren zurückgeblieben).
+  - Kleinigkeiten: Vor dem Löschen einer Datei sieht das Office nach, ob eine Machbarkeit oder die Leitidee sie braucht. Legen zwei Personen in Pages gleichzeitig denselben Ordner an, scheitert keine mehr. Der Titel eines Kostenvergleichs «Bodenbeläge», «Gerüst» oder «Baustelleneinrichtung» wird dem Gewerk zugeordnet.
+- Archivos: neu `vergabe-preise.js`; `kosten-pool.js`, `kostenberechnung.{js,html}`, `projektdokumente.{js,html}`, `projektdokumente-zahlen.js`, `produktbibliothek.{js,html}`, `gewerke.js`, `lv.html`, `index.html`, `terminplan.html`, `bauablauf.html`; `app/work.js`, `app/office-desktop-ops.js`, `app/office-projects.js`, `app/index.html`; `pages/pages.js`, `pages/index.html`; neu `tests/local/office-abfragen.local.mjs`, `tests/office-{vergabe-preise,fassungen,nachbau-spalten}.test.mjs`; alle `tests/browser/fixtures/fake-supabase*.js`, `tests/browser/office-kostenberechnung.chromium.mjs`; Tests mit Fassungen; `.github/workflows/verify.yml`; `kostenberechnung-hilfe.html`, `vergabe-hilfe.html`, `docs/{OFFICE-SYSTEM,PRODUKTBIBLIOTHEK,LV-WERKZEUG,ESTADO,BITACORA}.md`.
+- Base de datos: ninguna.
+- Deploy de funciones: ninguno.
+- Cómo se probó: `node --test`; alle Browserdateien; die Abfragen gegen das echte Schema, mit Gegenprobe; die neue Abfrage der Vergaben in der Form, wie die echte Schnittstelle sie versteht.
+- Quedó pendiente o sin probar: mit echten Angeboten; die ersten kommen mit dem Piloten der LPH 6 und 7.
+- Riesgos o decisiones que necesitan a Gari: ninguno.
+- Nachtrag: #426 ist seit dem 23.12., 12:26 in main und veröffentlicht; Migration `20261223150000_office_muster_abgleich_lph2.sql` um 12:27 angewendet, `office-projekt-check`, `office-muster-abgleich` und `office-terminplan-ai` ausgeliefert (antworten ohne Anmeldung mit 401).
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-23 · Der Vergabeterminplan folgt dem Bauzeitenplan; Karten je Vergabe · Claude
 - Qué cambió y por qué: Edgar Martínez, 23.12.2026, 07:13: «Empieza con todo lo que puedas hacer tú»; vorbereitet für den ersten echten Durchgang der LPH 6 und 7 im Januar. Offen aus der eigenen Liste: Änderte sich der Bauzeitenplan, sagte der Vergabeterminplan nur, dass etwas anders ist; Karten der LPH 6 und 7 gab es nur als Muster.
   - **Nachziehen:** Die Leiste sagt jetzt, welche Vergaben eine Änderung betrifft. «Ansehen …» zeigt je Vergabe Bedarf, Entscheidung, Versand und Auftrag, bisher und neu; «Übernehmen» schreibt es. Was noch nicht begonnen hat, rückt zusammen mit; was bei den Bietern oder vergeben ist, bleibt. In die Vergangenheit rückt nichts: Reicht die Zeit nicht, steht es da. War der Plan freigegeben, bleibt der bisherige Stand als Basisplan. Ein neuer Text im Bauzeitenplan löst nichts mehr aus.

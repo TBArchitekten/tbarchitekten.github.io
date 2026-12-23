@@ -9,7 +9,7 @@ Materialien einmal erfassen und in jedem Projekt verwenden: Bodenbeläge, Wandbe
 ## Ansichten
 
 - **Bibliothek**: Karten mit Preis und Herkunft, Suche und Kategorien.
-- **Produktblatt**: technische Daten mit der Seite im Datenblatt, Dokumente, Preise, «Verwendet in» (Projekte) und «Kennwerte aus eigenen Projekten» (aus dem Datenpool der Kostenberechnungen).
+- **Produktblatt**: technische Daten mit der Seite im Datenblatt, Dokumente, Preise, «Verwendet in» (Projekte) und «Kennwerte aus eigenen Projekten» (aus dem Datenpool: Kostenberechnungen und, seit 23.12.2026, Angebote der Vergaben).
 - **Im Projekt** (Reiter «Produkte»): nur, was für dieses Projekt ausgewählt ist.
 
 ## Ein Produkt aufnehmen

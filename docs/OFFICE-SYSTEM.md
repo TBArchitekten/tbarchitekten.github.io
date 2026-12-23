@@ -165,7 +165,7 @@ Im Projektwissen selbst stehen nur Beschlüsse der Projektleitung zur eigenen Pl
 - Ein Assistent hilft beim Rechnen und schreibt nur, was man übernimmt.
 
 **Datenpool**
-- Alle Kostenberechnungen des Büros und das Kostenarchiv.
+- Alle Kostenberechnungen des Büros, das Kostenarchiv und die Angebote der Vergaben (seit 23.12.2026: je Position ein Preis, ohne Namen der Firmen).
 - Liefert Kennwerte an Kostenberechnung, Produktbibliothek und Entscheidungsvorlagen.
 
 **Kostenvergleich**

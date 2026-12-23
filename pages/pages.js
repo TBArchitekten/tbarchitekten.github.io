@@ -1065,13 +1065,12 @@ const uid=()=>konto.session.user.id;
 async function imTeam(){if(!await window.TBA_PROJEKTTEAM.sicher({sb:office,projekt:{id:projektId,name:projekte.find(p=>p.id===projektId)?.titel||'diesem Projekt'},ich:uid()}))throw Error('Dateien ablegen kann nur das Projektteam.')}
 async function ordner(name){
   await imTeam();
-  const q=office.from('minds_work_folders').select('id').eq('project_id',projektId);
-  let {data:w}=await q.is('parent_id',null).eq('name','Pages').limit(1).maybeSingle();
-  if(!w){const r=await office.from('minds_work_folders').insert({user_id:uid(),project_id:projektId,parent_id:null,name:'Pages',sort_order:0}).select('id').single();if(r.error)throw r.error;w=r.data}
-  if(!name)return w.id;
-  let {data:u}=await office.from('minds_work_folders').select('id').eq('project_id',projektId).eq('parent_id',w.id).eq('name',name).limit(1).maybeSingle();
-  if(!u){const r=await office.from('minds_work_folders').insert({user_id:uid(),project_id:projektId,parent_id:w.id,name,sort_order:0}).select('id').single();if(r.error)throw r.error;u=r.data}
-  return u.id;
+  // Legt gerade jemand anderes denselben Ordner an, gilt der (eindeutig je Projekt, Ort und Name).
+  const da=async(eltern,n)=>{const q=office.from('minds_work_folders').select('id').eq('project_id',projektId).eq('name',n);return (await(eltern?q.eq('parent_id',eltern):q.is('parent_id',null)).limit(1).maybeSingle()).data?.id||null};
+  const hole=async(eltern,n)=>{const id=await da(eltern,n);if(id)return id;
+    const r=await office.from('minds_work_folders').insert({user_id:uid(),project_id:projektId,parent_id:eltern,name:n,sort_order:0}).select('id').single();if(!r.error)return r.data.id;
+    const doch=r.error.code==='23505'?await da(eltern,n):null;if(!doch)throw r.error;return doch};
+  const w=await hole(null,'Pages');return name?hole(w,name):w;
 }
 async function ablegen(file,ordnerName,blob=file,name=file.name){
   const fid=await ordner(ordnerName);const typ=blob.type||file.type||'application/octet-stream';

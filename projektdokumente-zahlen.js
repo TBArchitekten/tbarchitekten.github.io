@@ -122,9 +122,9 @@ function poolGruppen(eintraege,P,{text='',einheit='',ohneInstanz=''}={}){
 function kennwertAusPool(g,z,R,P){
   if(!g?.ursprung)return null;
   const u=g.ursprung,f=fortschreiben(g.epCent,u.kostenstand,z,R,P),ue=P.uebernahme(g,R);
-  const fund='Datenpool: '+euroJe(g.epCent,g.einheit)+(g.kopie?' in '+g.projekte.length+' Kostenberechnungen':'')+', '+ue.fundstelle+
+  const fund='Datenpool: '+euroJe(g.epCent,g.einheit)+(g.kopie&&!u.vergabe?' in '+g.kostenberechnungen+' Kostenberechnungen':'')+', '+ue.fundstelle+
     (u.kostenstand?', Kostenstand '+R.quartalText(u.kostenstand):'')+(f.text?'; '+f.text:'');
-  const beleg='Kennwert aus Kostenberechnungen des Büros'+(u.kostenstand?' (Kostenstand '+R.quartalText(u.kostenstand)+
+  const beleg=(u.vergabe?'Kennwert aus Angeboten einer Vergabe des Büros':'Kennwert aus Kostenberechnungen des Büros')+(u.kostenstand?' (Kostenstand '+R.quartalText(u.kostenstand)+
     (f.fortgeschrieben?', fortgeschrieben auf '+R.quartalText(z.kostenstand):'')+')':'');
   return {kennwert:euroJe(f.cent,g.einheit),kennwert_quelle:kurz(fund,400),kennwert_beleg:kurz(beleg,160),einheit:s(g.einheit),eingebaut:true,hinweis:''};
 }
