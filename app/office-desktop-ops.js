@@ -36,6 +36,17 @@ async function loesche(sb,dateien,{tabelle='minds_work_files',projekt=null}={}){
   }
   return {weg,bleibt};
 }
+/* Wer eine Datei noch braucht. Unterlagen einer Machbarkeit wählt man auch aus dem Desktop; ihr Eintrag sagt davon nichts. Lässt es sich nicht
+   nachsehen, fragt der Dialog wie bisher (23.12.2026). */
+async function gebrauchtIn(sb,item){
+  const p=item?.project_id;if(!p)return '';
+  try{
+    const [m,l]=await Promise.all([sb.from('office_machbarkeiten').select('titel,bild:state->bild->>file_id,unterlagen:state->unterlagen').eq('project_id',p).eq('archiviert',false).limit(50),
+      sb.from('office_leitidee_eintraege').select('id').eq('project_id',p).eq('file_id',item.id).eq('archiviert',false).limit(1)]);
+    const s=(m.data||[]).find(x=>x.bild===item.id||(Array.isArray(x.unterlagen)&&x.unterlagen.some(u=>u?.id===item.id)));
+    return s?'der Machbarkeit «'+(s.titel||'ohne Titel')+'»':l.data?.length?'der Leitidee':'';
+  }catch{return ''}
+}
 /* Was hineingezogen wurde: Dateien, und Ordner mit allem, was darin liegt (vorher galt ein Ordner als eine Datei und scheiterte; 23.12.2026).
    → [{file,name,pfad:[Ordner,…]}]; file ist null, wenn sich etwas nicht lesen lässt. Die Einträge gibt es nur, solange das Ereignis läuft:
    Gelesen werden sie gleich zu Beginn. */
@@ -128,7 +139,7 @@ async function enhance({sb,folders,files,refresh,projectName,office=false,projec
     if(m.eingegangen){setStatus('Diese Datei gehört zu einem Eingang und bleibt im Desktop.');return}
     if(!office&&!ownUpload(item)){setStatus('Löschen kann diese Datei nur, wer sie hochgeladen hat.');return}
     // Wer sie im Austausch gerade braucht, soll es wissen: Dort fehlt sie sonst.
-    const wo=m.ausgabe?'einer Ausgabe, die vorbereitet wird':m.eingang?'einem Eingang, der noch nicht eingetragen ist':m.besprechung?'einem Gespräch im Austausch':m.leitidee?'der Leitidee':m.machbarkeit?'einer Machbarkeit':'';
+    const wo=m.ausgabe?'einer Ausgabe, die vorbereitet wird':m.eingang?'einem Eingang, der noch nicht eingetragen ist':m.besprechung?'einem Gespräch im Austausch':!office&&await gebrauchtIn(sb,item)||(m.leitidee?'der Leitidee':m.machbarkeit?'einer Machbarkeit':'');
     if(!window.confirm('Datei „'+label(item)+'“ endgültig löschen?'+(wo?'\n\nSie gehört zu '+wo+'. Dort fehlt sie dann.':'')))return;
     const {bleibt}=await loesche(sb,[item],{tabelle:fileTable,projekt:office?projectId:null});
     if(bleibt.length){setStatus('Nicht gelöscht: '+bleibt[0].grund);return}
@@ -170,5 +181,5 @@ async function enhance({sb,folders,files,refresh,projectName,office=false,projec
     if(item)addActions(tile,item,false);
   }
 }
-window.TBA_OFFICE_DESKTOP={enhance,loesche,ausDrop,ordnerFuer};
+window.TBA_OFFICE_DESKTOP={enhance,loesche,gebrauchtIn,ausDrop,ordnerFuer};
 })();

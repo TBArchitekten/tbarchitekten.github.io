@@ -224,7 +224,7 @@ test('Entwurf: nicht in den Fristen, nicht in Pages, nicht im Abgleich; frist:fa
 
 test('Anlegen im Office: Baubeginn, Zuschnitt aus der Kostenberechnung, Meilenstein als Anker, Entwurf',()=>{
   const js=read('app/office-projects.js');
-  assert.match(js,/const BZ_SKRIPTE=\['\.\.\/kosten-rechnen\.js\?v=office6','\.\.\/gewerke\.js\?v=1','\.\.\/bauzeit\.js\?v=4'\];/);
+  assert.match(js,/const BZ_SKRIPTE=\['\.\.\/kosten-rechnen\.js\?v=office6','\.\.\/gewerke\.js\?v=2','\.\.\/bauzeit\.js\?v=4'\];/);
   assert.match(js,/document\.getElementById\('officePlanStartLabel'\)\.textContent=bau\?'Baubeginn':vergabe\?'Beginn \(aus dem Bauzeitenplan gerechnet\)':'Projektstart';/);
   assert.match(read('bauzeit.js'),/planArt:'bauzeitenplan',entwurf:true,/);
   assert.match(js,/B\.erzeugen\(\{muster:template\.state,/);
@@ -234,9 +234,9 @@ test('Anlegen im Office: Baubeginn, Zuschnitt aus der Kostenberechnung, Meilenst
   // Baubeginn nach Meilenstein: 40 AT nach dem Meilenstein, dann beginnt der Bauzeitenplan mit ihm (Vergabe Erd- und Rohbau).
   assert.match(js,/name="ankerAT" min="0" max="260" step="1" value="40"/);
   // Die Module lädt der Dialog erst beim Bauzeitenplan; dieselben Versionen wie auf den Seiten.
-  for(const f of ['bauablauf.html'])for(const s of ['kosten-rechnen.js?v=office6','gewerke.js?v=1','bauzeit.js?v=4','bauablauf.js?v=5'])assert.ok(read(f).includes(s),f+' '+s);
+  for(const f of ['bauablauf.html'])for(const s of ['kosten-rechnen.js?v=office6','gewerke.js?v=2','bauzeit.js?v=4','bauablauf.js?v=5'])assert.ok(read(f).includes(s),f+' '+s);
   const tp=read('terminplan.html');
-  for(const s of ['kosten-rechnen.js?v=office6','gewerke.js?v=1','bauzeit.js?v=4','terminplan-bauzeit.js?v=2'])assert.ok(tp.includes(s),s);
+  for(const s of ['kosten-rechnen.js?v=office6','gewerke.js?v=2','bauzeit.js?v=4','terminplan-bauzeit.js?v=2'])assert.ok(tp.includes(s),s);
   assert.ok(tp.indexOf('terminplan-engine.js')<tp.indexOf('terminplan-bauzeit.js'),'Motor vor der Leiste');
   assert.match(tp,/<div class="bz-leiste" id="bzLeiste" hidden><\/div>/);
   assert.match(tp,/bau:'#8a6d3b'/);

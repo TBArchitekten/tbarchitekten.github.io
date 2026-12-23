@@ -71,7 +71,7 @@ test('Einbindung: Bereich «werkzeug» mit Rahmen, Seitenleiste markiert «Tools
   assert.match(app,/const WINDOW_SECTIONS=\[[^\]]*'plans','planners','werkzeug',/);
   assert.match(app,/\['projects','plans','planners','werkzeug'\]\.includes\(name\)&&x\.dataset\.nav==='tools'/);
   assert.match(app,/if\(name==='werkzeug'\)whenLoaded\(\(\)=>\{if\(state\.screen==='werkzeug'\)window\.TBA_OFFICE_WERKZEUG\?\.zeigen\?\.\(\)\}\);/);
-  assert.ok(index.indexOf('./office-projects.js?v=office88')<index.indexOf('./office-werkzeug.js?v=12'));
+  assert.ok(index.indexOf('./office-projects.js?v=office89')<index.indexOf('./office-werkzeug.js?v=12'));
   for(const v of ['./shell.js?v=office94','./app.js?v=office93','./office.css?v=office57'])assert.ok(index.includes(v),v);
 });
 

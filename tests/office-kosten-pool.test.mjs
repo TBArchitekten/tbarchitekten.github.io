@@ -197,7 +197,7 @@ test('Im Datenpool einer Kostenberechnung zählt das eigene Projekt nicht, auch 
 test('Seite und Anleitung: der Datenpool lässt das eigene Projekt weg und sagt es',()=>{
   const lies=f=>readFileSync(new URL('../'+f,import.meta.url),'utf8');
   const js=lies('kostenberechnung.js'),hilfe=lies('kostenberechnung-hilfe.html');
-  assert.match(js,/const andere=P\.andereProjekte\(data,doc\);poolDaten=\{eintraege:P\.eintraege\(andere,R\),instanzen:andere\.length\}/);
+  assert.match(js,/const andere=P\.andereProjekte\(data,doc\);poolDaten=\{eintraege:\[\.\.\.P\.eintraege\(andere,R\),\.\.\.vergaben\.eintraege\],kostenberechnungen:andere\.length/);
   // Projektstart: Zahlen der Varianten aus dem Datenpool, ebenfalls ohne das eigene Projekt.
   assert.match(lies('projektdokumente.js'),/P\.eintraege\(P\.andereProjekte\(q\.instanzen,\{id:ohne,project_number:nr\}\),R\)/);
   for(const knopf of ['Kennwert aus eigenen Projekten','Als Kennwert übernehmen']){

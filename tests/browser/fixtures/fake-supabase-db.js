@@ -57,5 +57,22 @@
     // Wie die Regel des Speichers: auf dem Desktop nur <Person>/<Projekt>/<Ordner>/<Datei> (22.12.2026: ein falscher Pfad fiel hier nicht auf).
     storage:{from:eimer=>({upload:async(pfad,file)=>{if(window.__langsam)await new Promise(ok=>setTimeout(ok,window.__langsam));if(window.__ohneNetz&&window.__ohneNetz.test(file?.name||pfad))return {data:null,error:{message:'Keine Verbindung, bitte noch einmal versuchen'}};if(eimer==='minds-work'){const t=String(pfad).split('/');if(t.length<4||t[0]!==UID||!['office','personal'].includes(t[1])&&!(DB.office_projects||[]).some(p=>p.id===t[1]))return {data:null,error:{message:'new row violates row-level security policy'}}}window.__files.push({pfad,name:file?.name||''});(window.__blobs=window.__blobs||{})[pfad]=file;return {data:{path:pfad},error:null}},createSignedUrl:async p=>({data:{signedUrl:'data:text/plain,'+encodeURIComponent(p)},error:null}),createSignedUrls:async l=>({data:l.map(path=>({path,signedUrl:window.__bilder?.[path]||(window.__blobs?.[path]?URL.createObjectURL(window.__blobs[path]):'data:text/plain,x')})),error:null}),remove:async()=>({data:[],error:null}),download:async p=>window.__blobs?.[p]?{data:window.__blobs[p],error:null}:window.__bilder?.[p]?{data:await (await fetch(window.__bilder[p])).blob(),error:null}:({data:null,error:null})})},
     functions:{invoke:async(name,o)=>{window.__rpc.push(['fn:'+name,kopie(o?.body)]);const f=window.__fakeFn?.[name];return typeof f==='function'?await f(o?.body):{data:null,error:null}}},channel:()=>({on(){return this},subscribe(){return this}}),removeChannel(){}};
-  window.supabase={createClient:()=>client};
+  // Nur die verlangten Spalten, wie PostgREST (23.12.2026): Vorher kamen ganze Zeilen zurück, und eine Spalte, die die Abfrage vergaß,
+  // fiel in keinem Test auf. In allen Nachbauten gleich (tests/office-nachbau-spalten.test.mjs).
+  const nurSpalten=(daten,liste)=>{
+    if(!liste||daten===null||daten===undefined)return daten;
+    const teile=[];let tiefe=0,x='';for(const c of String(liste)){if(c==='(')tiefe++;if(c===')')tiefe--;if(c===','&&!tiefe){teile.push(x.trim());x=''}else x+=c}teile.push(x.trim());
+    const eine=r=>{if(!r||typeof r!=='object')return r;const o={};
+      for(const t of teile.filter(Boolean)){
+        if(t==='*'){Object.assign(o,r);continue}
+        const m=/^(?:([\w$]+):)?([^(]+)(\([\s\S]*\))?$/.exec(t);if(!m)continue;
+        const pfad=m[2].trim().replace(/::\w+$/,'').replace(/!\w+$/,'').split(/->>?/),name=m[1]||pfad[pfad.length-1],wert=m[3]?r[name]:pfad.reduce((w,k)=>w?.[k],r);
+        if(wert!==undefined)o[name]=wert;else if(name in r)o[name]=r[name];
+      }return o};
+    return Array.isArray(daten)?daten.map(eine):eine(daten);
+  };
+  const mitSpalten=c=>({...c,from:(...a)=>{const q=c.from(...a),select=q.select,then=q.then;let liste=null;
+    q.select=(s,o)=>{if(typeof s==='string')liste=s;select.call(q,s,o);return q};
+    q.then=(ok,nein)=>then.call(q,r=>r?.data?{...r,data:nurSpalten(r.data,liste)}:r).then(ok,nein);return q}});
+  window.supabase={createClient:()=>mitSpalten(client)};
 })();

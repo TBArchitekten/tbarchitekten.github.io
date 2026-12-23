@@ -788,3 +788,51 @@ test('Assistent auf dem iPhone: von unten, ohne Querscrollen',async()=>{
     assert.deepEqual(fehler,[]);
   }finally{await ctx.close()}
 });
+
+test('Kennwert aus eigenen Projekten: der Preis aus einer Vergabe steht vorn, ohne Firma, und geht mit seiner Herkunft in die Position',async()=>{
+  for(const viewport of [{width:1440,height:1000},{width:390,height:844}]){
+    const {ctx,page,fehler}=await oeffne(viewport);
+    try{
+      await anlegen(page);
+      await page.evaluate(()=>{
+        const f=window.__fake,db=f.db,eigene=db.office_kosten_instances[0];
+        const pos=(id,titel,wert)=>({id,kg:'334',titel,modus:'menge',menge:'4',einheit:'St',mengenquelle:{art:'manuell'},kennwert:{art:'annahme',wert,kostenstand:'',fundstelle:''}});
+        eigene.state.positionen=[{id:'z1',kg:'334',titel:'Fenster Holz-Aluminium',modus:'menge',menge:'9',einheit:'St',mengenquelle:{art:'manuell'},kennwert:{art:'annahme',wert:'',kostenstand:'',fundstelle:''}}];
+        db.office_kosten_instances.push({...structuredClone(eigene),id:'99999999-9999-4999-8999-999999999991',project_number:'T-07',project_name:'Früheres Haus',
+          state:{...structuredClone(eigene.state),kostenstand:'2024-Q2',positionen:[pos('a1','Fenster Holz-Aluminium einflügelig','1450')]}});
+        const lv={titel:'Fenster',ve:'05',bereiche:[{id:'b1',oz:'01',titel:'Fenster',positionen:[{id:'p1',oz:'0010',kurztext:'Fenster Holz-Aluminium einflügelig',menge:'16',einheit:'St',kg:'334'}]}]};
+        const an=(firma,ep)=>({datei:firma+'.x84',warnungen:[],gaeb:{phase:'X84',version:'3.3',datum:'2026-11-20',bieter:{name:firma,ort:'Ort'},summe:null,summen:null,lv:{bereiche:[{oz:'01',titel:'',positionen:[{oz:'0010',menge:'16',ep}],bereiche:[]}]}}});
+        const vergabe=(id,nr,state)=>({id,titel:'Fenster',ve:'05',is_archived:false,updated_at:'2026-12-01T08:00:00Z',project_id:'x',projekt:{number:nr,name:'Haus '+nr},state});
+        db.office_vergaben=[vergabe('99999999-9999-4999-8999-999999999992','T-08',{lv,angebote:[an('Alfa Fensterbau','1500'),an('Beta Schreinerei','1620')],vergabe:{vorschlagDatei:'Beta Schreinerei.x84',termine:{}}}),
+          vergabe('99999999-9999-4999-8999-999999999993','T-01',{lv,angebote:[an('Alfa Fensterbau','2000')],vergabe:null}),
+          vergabe('99999999-9999-4999-8999-999999999994','T-09',{lv,angebote:[],vergabe:null})];
+        f.sichern();
+      });
+      await page.reload();await page.locator('h1',{hasText:'Testhaus'}).waitFor();
+      await page.evaluate(()=>{window.__geladen=()=>[...document.scripts].map(s=>s.src.split('/').pop()).filter(x=>/^lv-kern/.test(x)).length});
+      assert.equal(await page.evaluate(()=>window.__geladen()),0,'die LV-Kerne kommen erst, wenn sie gebraucht werden');
+      await page.locator('[data-tab="positionen"]').first().click();
+      await page.locator('.pos.zeile button[data-act="waehle"][data-id="z1"]').first().click();
+      await page.locator('[data-act="pool"][data-id="z1"]').click();
+      const erg=page.locator('#kbPoolErgebnis');await erg.locator('.pool-gruppe').first().waitFor();
+      const text=(await erg.innerText()).replace(/\s+/g,' ');
+      assert.match(text,/2 Werte aus 1 Kostenberechnung und 1 Vergabe · 2 unabhängig/,text.slice(0,300));
+      const erste=(await erg.locator('.pool-gruppe').first().innerText()).replace(/\s+/g,' ');
+      assert.match(erste,/1\.620,00 €.*aus einer Vergabe/);assert.match(erste,/T-08 Haus T-08 · VE 05 Fenster, Pos\. 01\.0010 · Fenster Holz-Aluminium einflügelig 16 St · 4\. Quartal 2026/);
+      assert.match(erste,/Angebot · Vergabe, keine Abrechnung gewählt unter 2 Angeboten, 1\.500,00 € bis 1\.620,00 € · Vergabe öffnen/);
+      assert.doesNotMatch(text,/Alfa|Beta|Schreinerei/,'keine Firma');assert.doesNotMatch(text,/2\.000,00/,'das eigene Projekt ist kein Vergleich');
+      assert.match(text,/Gesucht in 1 Kostenberechnung und 1 Vergabe\./);
+      assert.equal(await erg.locator('a[href="./lv.html?id=99999999-9999-4999-8999-999999999992"]').count(),1);
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'Querscrollen');
+      await foto(page,'pool-vergabe-'+viewport.width);
+      // «nur Angebote» lässt den Ansatz der alten Kostenberechnung weg.
+      await page.locator('[data-act="pool-filter"][data-f="angebote"]').click();
+      assert.match((await erg.innerText()).replace(/\s+/g,' '),/1 Wert aus 1 Vergabe · 1 unabhängig/);
+      await erg.locator('[data-act="pool-nehmen"]').first().click();await gespeichert(page);
+      const kw=(await stand(page)).state.positionen[0].kennwert;
+      assert.equal(kw.art,'eigen');assert.equal(kw.wert,'1620');assert.equal(kw.kostenstand,'2026-Q4');
+      assert.equal(kw.fundstelle,'Vergabe T-08 Haus T-08, VE 05 Fenster, Pos. 01.0010 · gewählt unter 2 Angeboten, 1.500,00 € bis 1.620,00 €');
+      assert.deepEqual(fehler,[]);
+    }finally{await ctx.close()}
+  }
+});

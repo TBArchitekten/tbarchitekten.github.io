@@ -909,7 +909,7 @@ async function renderDesktop(){
     return;
   }
   if(folderId&&!folders.some(f=>f.id===folderId))folderId=null;
-  let fq=documentScope(sb.from('minds_work_files').select('id,user_id,folder_id,name,mime_type,size_bytes,source_kind,index_status,metadata,storage_path,created_at')).order('created_at',{ascending:false});
+  let fq=documentScope(sb.from('minds_work_files').select('id,user_id,project_id,folder_id,name,mime_type,size_bytes,source_kind,index_status,metadata,storage_path,created_at')).order('created_at',{ascending:false});
   fq=folderId?fq.eq('folder_id',folderId):fq.is('folder_id',null);
   const {data:fileRows,error:fe}=await fq;if(!gilt())return;if(fe)throw fe;files=fileRows||[];
   const offen=files.filter(f=>f.index_status!=='indexed').map(f=>f.id),lesungen=new Map(offen.length?((await sb.from('office_datei_lesungen').select('file_id,versuche,fehler').in('file_id',offen.slice(0,100))).data||[]).map(x=>[x.file_id,x]):[]);if(!gilt())return;
