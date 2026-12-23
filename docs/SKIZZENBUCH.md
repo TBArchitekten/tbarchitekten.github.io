@@ -14,17 +14,19 @@ Alles sichert sich von selbst, Strich für Strich. Ohne Netz zeichnen Sie weiter
 
 ## Stifte
 
-Fineliner, Füller, Bleistift, Marker, Pinsel und Radierer stehen unten bereit. Ein zweites Antippen öffnet Stärke, Deckkraft und Farbe; jeder Stift merkt sich seine.
+Jeder Stift steht unten als die Linie da, die er zieht, in seiner Farbe und mit seiner Stärke in Millimetern: Fineliner, Füller, Bleistift, Marker und Pinsel. Daneben liegen Radierer, Auswahl, Formen, Text, Schablonen und Marke; am Telefon stehen sie hinter dem **+**.
 
-- **Druck** macht den Strich breiter. Der **Bleistift** wird flach gehalten zur Schraffur.
-- Der **Marker** liegt durchscheinend über dem, was schon da ist, wie auf Papier.
+- **Stärke und Deckkraft** stellen am iPad und am Rechner zwei Regler am Rand. Sie gehen in den Linienstärken der Tuschefüller: 0,25 · 0,35 · 0,5 · 0,7. Rücken Sie beim Ziehen seitlich weg, stellen Sie dazwischen ein. Überall geht es auch so: auf der Linie nach oben oder unten ziehen.
+- **Ihr eigener Satz:** Ein zweites Antippen öffnet den Stift mit Art, Farbe und «Ruhiger Hand». **Weiterer Stift** legt einen zweiten daneben, etwa einen roten Fineliner. Ordnen und herausnehmen lässt er sich dort auch.
+- **Farbe aus der Skizze:** den Finger kurz still liegen lassen, bis der Ring erscheint, oder bei den Farben «Aus der Skizze» wählen. Das geht auch auf Fotos und Plänen.
+- **Druck** macht den Strich breiter. Der **Bleistift** wird flach gehalten zur Schraffur, und der **Marker** liegt durchscheinend über dem, was schon da ist.
 - Die Stärke gilt am Bildschirm: Auch weit hineingezoomt bleibt der Strich gleich stark. «Stärke in mm auf dem Papier» legt sie fest.
 - Der **Radierer** nimmt nur weg, was er berührt, und nur auf dem Blatt, auf dem Sie zeichnen. Auf Wunsch entfernt er ganze Striche.
 
 ## Gesten
 
 - Der Stift zeichnet, der Handballen zählt nicht. Sobald ein Stift da ist, schieben die Finger das Papier. Wer ohne Stift arbeitet, zeichnet mit dem Finger; unter «Mehr» lässt es sich umstellen.
-- **Zwei Finger** schieben und zoomen. **Zwei Finger tippen** nimmt den letzten Schritt zurück, **drei Finger** holen ihn wieder.
+- **Zwei Finger** schieben und zoomen. **Zwei Finger tippen** nimmt den letzten Schritt zurück, **drei Finger** holen ihn wieder. **Vier Finger tippen** blendet alles aus bis auf die Zeichnung.
 - **Am Ende eines Strichs kurz still halten:** Aus dem Strich wird eine gerade Linie, ein Bogen, ein Kreis, ein Rechteck oder ein Vieleck. Solange der Stift aufliegt, lässt sich die Form noch ziehen.
 - Am Rechner zoomt das Mausrad, die Leertaste schiebt, die Umschalttaste zieht gerade. Alle Tasten stehen unter «Mehr» → «Gesten und Tasten».
 

@@ -85,7 +85,7 @@ test('Übersicht nach Projektnummer (Gari, 25.11.2026): aufsteigend; im Projekt 
 
 test('Seite: Tokens zuerst, Kern vor der Seite, Marke im Rahmen, Anmeldung wie die anderen Werkzeuge',()=>{
   const html=read('controlling.html'),js=read('controlling.js');
-  assert.match(html,/<link rel="stylesheet" href="\.\/shared\/minds-design-tokens\.css\?v=6">\n<link rel="stylesheet" href="\.\/produktbibliothek\.css\?v=office8">\n<link rel="stylesheet" href="\.\/controlling\.css\?v=office9">/);
+  assert.match(html,/<link rel="stylesheet" href="\.\/shared\/minds-design-tokens\.css\?v=7">\n<link rel="stylesheet" href="\.\/produktbibliothek\.css\?v=office8">\n<link rel="stylesheet" href="\.\/controlling\.css\?v=office9">/);
   assert.match(html,/supabase-js@2\.57\.0\/dist\/umd\/supabase\.min\.js/);
   assert.ok(html.indexOf('controlling-kern.js?v=office8')<html.indexOf('controlling.js?v=office11'));
   assert.ok(html.includes("<script>if(window.self!==window.top&&window.name!=='tba-werkzeug')document.documentElement.classList.add('im-reiter')</script>"));
@@ -370,7 +370,7 @@ test('Farben der Lage (Gari, 25.11.2026): Füllungen grün, orange, rot aus den 
   assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g,''),/#[0-9a-f]{3,6}\b/i,'keine Farbwerte im Controlling, nur Tokens');
   for(const f of ['index.html','app/index.html','app/live/index.html','terminplan.html','terminplan-hilfe.html','kostenberechnung.html','kostenberechnung-hilfe.html',
     'projektdokumente.html','produktbibliothek.html','herstellerkatalog.html','controlling.html','projektstart.html','oauth-consent.html'])
-    assert.match(read(f),/minds-design-tokens\.css\?v=6"/,f);
+    assert.match(read(f),/minds-design-tokens\.css\?v=7"/,f);
 });
 
 test('PDF über den Druckdialog: Zahlungen, Bericht und Übersicht; Vertrauliches nur mit vollem Zugang und auf Wunsch',()=>{

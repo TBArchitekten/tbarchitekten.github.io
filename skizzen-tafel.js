@@ -115,15 +115,23 @@ function neu(ort,{melde=()=>{},bilder=null,grundzoom=5}={}){
     // Ein Tippen, das nur ein Fenster schließt, hinterlässt keinen Punkt; ein richtiger Strich dagegen zählt.
     const nurZu=schluck;schluck=false;
     const r=lageVon(),p=probe(e,r),art=e.buttons===32||e.button===5?'r':gerat.art;
+    if(art==='p'||e.altKey&&e.pointerType==='mouse'){geste={art:'pipette',id:e.pointerId};pipetteBei(ortVon(e));return}
     if(art==='h'){geste={art:'schieben',id:e.pointerId,von:ortVon(e),v:{...v}};return}
     if(blatt()?.fest&&art!=='l'){hinweis('Dieses Blatt ist gesperrt',ortVon(e),1600);return}
     if(art==='t'||art==='k'||art==='m'){zug={art,id:e.pointerId,p,schirm:ortVon(e),weit:nurZu};return}
     if(art!=='l')waehle([]);
-    if(art==='s'||art==='f'){const g=strichdicke();zug={art,id:e.pointerId,nurZu,glatt:K.glaetter(1/v.z,{ruhe:e.pointerType==='pen'?.22:.45}),punkte:[],voraus:[],weg:0,p0:p,druck:.5,echt:e.pointerType==='pen',x:{a:'s',w:gerat.w,c:gerat.c,g,...(gerat.o!=null?{o:gerat.o}:{}),...(e.pointerType==='pen'?{e:1}:{})}};zug.glatt.dazu(p);zug.punkte.push(p);still(ortVon(e));maleNass()}
+    if(art==='s'||art==='f'){const g=strichdicke();zug={art,id:e.pointerId,nurZu,glatt:K.glaetter(1/v.z,{ruhe:gerat.ruhe??(e.pointerType==='pen'?.22:.45)}),punkte:[],voraus:[],weg:0,p0:p,druck:.5,echt:e.pointerType==='pen',x:{a:'s',w:gerat.w,c:gerat.c,g,...(gerat.o!=null?{o:gerat.o}:{}),...(e.pointerType==='pen'?{e:1}:{})}};zug.glatt.dazu(p);zug.punkte.push(p);still(ortVon(e));maleNass()}
     else if(art==='g'){zug={art,id:e.pointerId,formart:gerat.form||'linie',a:p,b:p,g:strichdicke()}}
     else if(art==='l'){const t=wahlTreffer(ortVon(e));if(t){beginneSchweben(e,t);return}waehle([]);zug={art,id:e.pointerId,spur:[p]}}
     else if(art==='r'){zug={art,id:e.pointerId,spur:[p],weg:new Map(),neu:new Map(),r:(gerat.art==='r'?gerat.g:9)*.5*grundzoom/v.z};radiere([p,p])}
   }
+  // Pipette: Die Farbe eines Punkts, wie er auf dem Schirm steht. Ein Finger, der still liegen bleibt, nimmt sie auf; der Handballen ist dafür zu breit.
+  const farbeBei=p=>{const q=b.getImageData(K.klemme(Math.round(p[0]*dpr),0,bild.width-1),K.klemme(Math.round(p[1]*dpr),0,bild.height-1),1,1).data;return '#'+[q[0],q[1],q[2]].map(n=>n.toString(16).padStart(2,'0')).join('')};
+  function pipetteBei(p){geste.p=p;geste.c=farbeBei(p);ring.hidden=true;melde('pipette',{schirm:p,farbe:geste.c})}
+  let halteUhr=0;
+  function halte(e){clearTimeout(halteUhr);const id=e.pointerId;if(Math.max(e.width||0,e.height||0)>44)return;halteUhr=setTimeout(()=>{
+    const q=zeiger.get(id);if(!q||zeiger.size!==1||q.weg>6||schwebt)return;if(zug){if(zug.id!==id||!zug.finger||!['s','f'].includes(zug.art)||zug.form)return;brichAb()}else if(geste?.art!=='finger'||geste.n!==1||geste.zoomt)return;
+    geste={art:'pipette',id};pipetteBei(q.p)},540)}
   // Eine halbe Sekunde still: Der Zug wird zur Form. Danach zieht der Stift sie noch zurecht.
   let stillUhr=0,stillBei=null;
   function still(p){stillBei=p;clearTimeout(stillUhr);if(zug&&(zug.art==='s'||zug.art==='f')&&!fest)stillUhr=setTimeout(()=>{
@@ -188,19 +196,19 @@ function neu(ort,{melde=()=>{},bilder=null,grundzoom=5}={}){
     try{nass.setPointerCapture(e.pointerId)}catch{}
     const p=ortVon(e);zeiger.set(e.pointerId,{p,start:p,art:e.pointerType,t:jetzt(),weg:0});ring.hidden=true;
     if(e.pointerType==='pen'||e.pointerType==='mouse'){
-      if(e.pointerType==='pen'){for(const [i,q] of zeiger)if(q.art==='touch')zeiger.delete(i);if(geste?.art==='finger'){if(geste.weit<14)bewege(geste.v0.z,geste.v0.x,geste.v0.y,{ruhig:true});geste=null}if(zug&&zug.finger)brichAb()}
+      if(e.pointerType==='pen'){for(const [i,q] of zeiger)if(q.art==='touch')zeiger.delete(i);if(geste?.art==='finger'){if(geste.weit<14)bewege(geste.v0.z,geste.v0.x,geste.v0.y,{ruhig:true});geste=null}else if(geste?.art==='pipette'){geste=null;melde('pipette',{ende:true})}if(zug&&zug.finger)brichAb()}
       if(e.pointerType==='mouse'&&(e.button===1||raum)){geste={art:'schieben',id:e.pointerId,von:p,v:{...v}};ort.classList.add('greift');return}
       if(!zug&&!schwebt)beginne(e);return;
     }
     const finger=[...zeiger.values()].filter(q=>q.art==='touch');if(zug&&!zug.finger)return; // der Handballen, während der Stift schreibt
     if(finger.length===1){
       const t=gerat.art==='l'||wahl.size?wahlTreffer(p):null;if(t&&gerat.art==='l'){beginneSchweben(e,t);return}
-      if((nurStift||hatStift)&&!tafel.fingerZeichnet||gerat.art==='h'){geste={...fingerGeste(),nurZu:schluck};schluck=false;return}
-      beginne(e);if(zug)zug.finger=true;return;
+      if((nurStift||hatStift)&&!tafel.fingerZeichnet||gerat.art==='h'){geste={...fingerGeste(),nurZu:schluck};schluck=false;halte(e);return}
+      beginne(e);if(zug){zug.finger=true;halte(e)}return;
     }
     // Der zweite Finger kommt dazu: Es war kein Strich, sondern der Anfang einer Geste.
     if(zug?.finger){if(zug.weg*v.z<34||finger.length>2||!['s','f'].includes(zug.art))brichAb();else return}
-    const vor=geste?.art==='finger'?geste:null;geste=fingerGeste();if(vor){geste.t0=vor.t0;geste.weit=vor.weit;geste.v0=vor.v0;geste.meist=Math.max(vor.meist,finger.length)}
+    if(geste?.art==='pipette')melde('pipette',{ende:true});const vor=geste?.art==='finger'?geste:null;geste=fingerGeste();if(vor){geste.t0=vor.t0;geste.weit=vor.weit;geste.v0=vor.v0;geste.meist=Math.max(vor.meist,finger.length)}
   });
   const fingerListe=()=>[...zeiger.entries()].filter(([,q])=>q.art==='touch').slice(0,2);
   function fingerGeste(){const l=fingerListe(),m=mitteVon(l);return {art:'finger',n:l.length,m,weite:weiteVon(l),v:{...v},v0:{...v},t0:jetzt(),weit:0,meist:[...zeiger.values()].filter(q=>q.art==='touch').length,tempo:[0,0],letzte:[m,jetzt()]}}
@@ -210,6 +218,7 @@ function neu(ort,{melde=()=>{},bilder=null,grundzoom=5}={}){
     e.preventDefault();z.weg+=K.abstand(p,z.p);z.p=p;
     if(schwebt?.id===e.pointerId)return ziehSchweben(p);
     if(zug?.id===e.pointerId)return ziehe(e);
+    if(geste?.art==='pipette'){if(geste.id===e.pointerId)pipetteBei(p);return}
     if(geste?.art==='schieben'&&geste.id===e.pointerId)return bewege(geste.v.z,geste.v.x+p[0]-geste.von[0],geste.v.y+p[1]-geste.von[1]);
     if(geste?.art==='finger'){
       const l=fingerListe();if(l.length!==geste.n){const g=fingerGeste();geste={...g,t0:geste.t0,weit:geste.weit,meist:geste.meist,v0:geste.v0};return}
@@ -223,11 +232,12 @@ function neu(ort,{melde=()=>{},bilder=null,grundzoom=5}={}){
     const z=zeiger.get(e.pointerId);zeiger.delete(e.pointerId);try{nass.releasePointerCapture(e.pointerId)}catch{}
     if(schwebt?.id===e.pointerId){beendeSchweben(abbruch);return}
     if(zug?.id===e.pointerId){if(abbruch)brichAb();else beende(e);return}
+    if(geste?.art==='pipette'){if(geste.id!==e.pointerId)return;const g=geste;geste=null;melde('pipette',{schirm:g.p,farbe:abbruch?'':g.c,ende:true});return}
     if(geste?.art==='schieben'&&geste.id===e.pointerId){geste=null;ort.classList.remove('greift');return}
     if(geste?.art==='finger'){
       const rest=fingerListe();if(rest.length){if(geste.n>rest.length){const g=fingerGeste();geste={...g,t0:geste.t0,weit:geste.weit,meist:geste.meist,v0:geste.v0,tempo:[0,0],zoomt:geste.zoomt}}return}
       const g=geste;geste=null;if(abbruch)return;
-      if(jetzt()-g.t0<330&&g.weit<14&&g.meist>=2){bewege(g.v0.z,g.v0.x,g.v0.y,{ruhig:true});melde(g.meist>=3?'wieder':'zurueck');return}
+      if(jetzt()-g.t0<330&&g.weit<14&&g.meist>=2){bewege(g.v0.z,g.v0.x,g.v0.y,{ruhig:true});melde(g.meist>=4?'kahl':g.meist===3?'wieder':'zurueck');return}
       const s=Math.hypot(...g.tempo);if(s>.28&&jetzt()-g.letzte[1]<60&&!g.zoomt)rolle(g.tempo);
       else if(g.weit<8&&jetzt()-g.t0<330&&z&&(hatStift||nurStift))melde('fingertipp',{p:welt(...z.p),schirm:z.p,nurZu:!!g.nurZu});
     }
@@ -294,7 +304,7 @@ function neu(ort,{melde=()=>{},bilder=null,grundzoom=5}={}){
     neu(k){ordnung=null;ort.style.background=M.papierton(d.seite);plane(k)},plane,welt,schirm,sichtbar,passe,gleite,zoomeUm,bewege,waehle,wahlKasten,gewaehlt,hinweis,prozent,brichAb,
     alles(){passe(K.inhalt(d),{sanft:true})},hundert(){const p=welt(breite/2,hoehe/2);gleite({z:grundzoom,x:breite/2-p[0]*grundzoom,y:hoehe/2-p[1]*grundzoom})},
     getroffen:(p,arten=null)=>[...reihe()].reverse().find(x=>(!arten||arten.includes(x.a))&&(K.blattVon(d,x.b)||d.blaetter[0]).da!==0&&(x.a==='m'?Math.abs(p[0]-x.x)*v.z<=22&&(p[1]-x.y)*v.z<=9&&(x.y-p[1])*v.z<=46:K.getroffen(x,p,8/v.z)))||null,
-    zerstoere(){beob.disconnect();document.removeEventListener('keydown',taste);document.removeEventListener('keyup',taste);cancelAnimationFrame(auftrag);clearTimeout(ruheUhr);gleite.nr++;ort.replaceChildren()}};
+    zerstoere(){beob.disconnect();document.removeEventListener('keydown',taste);document.removeEventListener('keyup',taste);cancelAnimationFrame(auftrag);clearTimeout(ruheUhr);clearTimeout(halteUhr);gleite.nr++;ort.replaceChildren()}};
   return tafel;
 }
 window.TBA_SKIZZE_TAFEL=Object.freeze({neu});

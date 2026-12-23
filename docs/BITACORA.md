@@ -17,6 +17,24 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-23 · Skizzenbuch: Die Leiste zeigt Linien statt Stifte; Regler am Rand, eigener Satz, Pipette · Claude
+- Qué cambió y por qué: Edgar Martínez, 23.12.2026, 19:20, mit einem Bild vom Telefon: «Cambia como se ven los “lápices“ … se ve demasía infantil», und die Frage, was Flow und Procreate haben, das hier noch fehlt.
+  - **Die Leiste:** Ein Stift steht als die Linie da, die er zieht, in seiner Farbe und Stärke, von derselben Hand gemalt wie auf dem Blatt, mit der Zahl in Millimetern darunter. Keine gezeichneten Stifte mehr. Die Farben sind gedeckter.
+  - **Regler am Rand** für Stärke und Deckkraft (iPad, Rechner), in den Stufen der Tuschefüller; überall auch durch Ziehen auf der Linie. Beim Stellen steht daneben, wie stark der Strich wird. Links, rechts oder aus unter «Mehr».
+  - **Eigener Satz:** weitere Stifte mit eigener Art, Farbe und Stärke, ordnen, herausnehmen; «Ruhige Hand» glättet stärker oder gar nicht.
+  - **Pipette:** Ein Finger, der liegen bleibt, nimmt die Farbe auf, auch von Fotos und Plänen; der Handballen löst sie nicht aus. **Nur die Zeichnung:** vier Finger tippen, Tabulator.
+  - Am Telefon passt die Leiste ohne Schieben; die übrigen Werkzeuge liegen mit Namen hinter dem Plus.
+- Archivos: neu `skizzen-leiste.js`; geändert `skizzen-tisch.js`, `skizzen-tafel.js`, `skizzenbuch.{html,css}`, `skizzen-laden.js`, `shared/minds-design-tokens.css` (elf Farbtöne der Stifte; Fassung auf allen Seiten); `tests/browser/office-skizzen.chromium.mjs`; `docs/{SKIZZENBUCH,BITACORA}.md`, `docs/technik/SKIZZENBUCH.md`.
+- Base de datos: ninguna.
+- Deploy de funciones: ninguno.
+- Cómo se probó: `node --test`; drei neue Browser-Tests (Leiste, Pipette, Telefon), dazu Leitidee, Karten und Start der App.
+- Quedó pendiente o sin probar: mit dem Apple Pencil auf einem echten iPad; ob der Handballen dort breit genug gemeldet wird.
+- Riesgos o decisiones que necesitan a Gari: ninguno. Skizzen von heute Nachmittag behalten ihre Farben; nur die Palette ist neu.
+- Nachtrag: #436 ist seit dem 23.12., 19:26 in main und online.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-23 · Skizzenbuch: Marken, aus denen Aufgaben werden, neuer Index, Varianten zeigen, Verschicken · Claude
 - Qué cambió y por qué: Edgar Martínez, 23.12.2026, 16:00: «Haz la herramienta de Skizzen y el Skizzenbuch lo mejor posible …», und die Verabredung vom selben Tag: Eine Marke in der Skizze öffnet ihre Karte, und die Karte zeigt ihre Skizzen.
   - **Marken:** Auf eine Stelle tippen, sagen, was dort ist, und wählen, was daraus wird: Notiz, Aufgabe im Planner (Person, Termin, Ausschnitt der Skizze), Punkt der Klärungsliste oder Frage in der Fragenliste, jeweils mit Plannummer und Index. Karte und Zeile führen zurück an die Stelle. Erledigt, gelöst oder beantwortet: Die Marke wird grün, die Antwort steht bei ihr.

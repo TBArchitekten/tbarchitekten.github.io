@@ -103,6 +103,54 @@ test('Wer schon zeichnet, während die Seite noch auf ihre Größe wächst, trif
   }finally{await t.ctx.close()}
 });
 
+test('Die Leiste: Jeder Stift ist die Linie, die er zieht; Stärke über Rand, Ziehen und Tasten, ein eigener Satz, der bleibt',async()=>{
+  const t=await seite();const {page}=t;const stifte=()=>page.evaluate(()=>[...document.querySelectorAll('.sz-strich')].map(b=>[b.dataset.stift,b.lastChild.textContent,b.getAttribute('aria-pressed')==='true']));
+  // Wie dunkel und wie bunt ist die Linie in ihrem Feld?
+  const linie=k=>page.evaluate(k=>{const c=document.querySelector('.sz-strich[data-stift="'+k+'"] canvas'),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0,r=0,b=0,deckt=0;for(let i=0;i<d.length;i+=4)if(d[i+3]>40){n++;r+=d[i];b+=d[i+2];deckt=Math.max(deckt,d[i+3])}return {n:n/(d.length/4),rot:n&&r/n-b/n>60,blau:n&&b/n-r/n>30,deckt}},k);
+  try{
+    await t.neu();assert.deepEqual(await stifte(),[['fein','0,35',false],['feder','0,7',true],['blei','0,5',false],['marker','5,6',false],['pinsel','2,8',false]]);
+    assert.equal(await page.locator('.sz-dock svg').count()>0,true);assert.equal(await page.locator('.sz-strich svg').count(),0,'keine Bilder von Stiften');
+    const f=await linie('fein'),fe=await linie('feder'),m=await linie('marker');assert.ok(f.n>.01&&fe.n>f.n*1.4&&m.n>fe.n,'stärker heißt mehr Tinte: '+[f.n,fe.n,m.n]);assert.ok(m.deckt<200,'der Marker deckt nicht');
+    assert.match(await page.getAttribute('.sz-strich[data-stift=feder]','aria-label'),/^Füller, 0,7 mm, Tinte$/);
+    // Der Regler am Rand geht in den Stufen der Tuschefüller; daneben steht, wie stark es wird. Pfeiltasten gehen auch.
+    const r=await page.locator('[data-schieber=g]').boundingBox();await page.mouse.move(r.x+16,r.y+70);await page.mouse.down();await page.mouse.move(r.x+16,r.y+50,{steps:4});assert.match(await page.textContent('.sz-zeigt b'),/^(1,4|2) mm$/);await page.mouse.up();
+    const g=(await stifte())[1][1];assert.ok(['1,4','2'].includes(g),g);await page.focus('[data-schieber=g]');await page.keyboard.press('ArrowDown');assert.equal((await stifte())[1][1],g==='2'?'1,4':'1');
+    await page.focus('[data-schieber=o]');for(let i=0;i<10;i++)await page.keyboard.press('ArrowDown');assert.equal(await page.getAttribute('[data-schieber=o]','aria-valuetext'),'50 %');assert.ok((await linie('feder')).deckt<140);
+    await page.evaluate(()=>zeichne(kurve(t=>[300+t*300,300])));await t.gesichert(1);assert.equal((await t.dinge()).dinge[0].o,.5);assert.equal((await t.dinge()).dinge[0].w,'feder');
+    // Auf einer Linie nach oben ziehen: stärker, und das Loslassen tippt sie nicht an
+    await page.evaluate(()=>{const b=document.querySelector('.sz-strich[data-stift=fein]'),q=b.getBoundingClientRect(),e=(t,y)=>b.dispatchEvent(new PointerEvent(t,{bubbles:true,pointerId:7,pointerType:'touch',clientX:q.left+20,clientY:y}));e('pointerdown',q.top+20);e('pointermove',q.top+4);e('pointermove',q.top-28);e('pointerup',q.top-28);b.click()});
+    assert.deepEqual((await stifte())[0],['fein','0,7',true]);assert.equal(await page.locator('.sz-blase').count(),0);await page.mouse.click(500,560);await page.keyboard.press(',');assert.equal((await stifte())[0][1],'0,5','Komma: dünner');
+    // Ein zweiter Stift derselben Art, mit eigener Farbe; er bleibt beim nächsten Öffnen
+    await page.click('.sz-strich[data-stift=fein]');await page.click('[data-satz=dazu]');await page.click('.sz-farben [data-farbe=rot]');assert.deepEqual((await stifte()).map(x=>x[0]),['fein','fein-2','feder','blei','marker','pinsel']);assert.ok((await linie('fein-2')).rot&&!(await linie('fein')).rot);
+    await page.click('.sz-strich[data-stift=blei]');await page.click('.sz-strich[data-stift=blei]');await page.click('.sz-blase [data-art=marker]');await page.keyboard.press('Escape');assert.match(await page.getAttribute('.sz-strich[data-stift=blei]','aria-label'),/^Marker, 5,6 mm/);
+    await page.click('.sz-strich[data-stift=pinsel]');await page.click('.sz-strich[data-stift=pinsel]');await page.click('[data-satz=weg]');assert.equal((await stifte()).length,5);await page.click('[data-meldung] button');assert.equal((await stifte()).length,6);await page.click('.sz-strich[data-stift=pinsel]');await page.click('[data-satz=weg]');
+    await page.keyboard.press('2');assert.equal((await stifte())[1][2],true,'Ziffern folgen der Leiste');await page.evaluate(()=>zeichne(kurve(t=>[300+t*300,360])));await t.gesichert(3);assert.deepEqual((({w,c})=>[w,c])((await t.dinge()).dinge.at(-1)),['fein','#c43a2c']);
+    await page.click('[data-zurueck]');await page.locator('.sz-tisch').waitFor({state:'detached'});await t.neu();assert.deepEqual((await stifte()).map(x=>x[0]),['fein','fein-2','feder','blei','marker']);assert.deepEqual(t.fehler,[]);
+  }finally{await t.ctx.close()}
+});
+
+test('Pipette: ein ruhender Finger nimmt die Farbe auf, ein Handballen nicht; vier Finger zeigen nur die Zeichnung',async()=>{
+  const t=await seite({},{merken:{gezeigt:true,stift:true}});const {page}=t;const farbe=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('tba-skizze-stifte')).stifte.feder.c);
+  const halten=(x,y,breit)=>page.evaluate(([x,y,b])=>{const c=document.querySelector('.sz-nass'),e=t=>c.dispatchEvent(new PointerEvent(t,{bubbles:true,cancelable:true,pointerId:31,pointerType:'touch',clientX:x,clientY:y,width:b,height:b}));e('pointerdown');return new Promise(r=>setTimeout(()=>{const an=!document.querySelector('.sz-pipette').hidden;e('pointerup');r(an)},700))},[x,y,breit]);
+  try{
+    await t.neu();await t.stift('marker');await page.click('.sz-farben [data-farbe=blau]');await page.evaluate(()=>zeichne(kurve(t=>[300+t*300,300])));await t.stift('feder');const vorher=await farbe();
+    assert.equal(await halten(450,300,90),false,'der Handballen ist breit');assert.equal(await farbe(),vorher);assert.equal(await halten(450,300,24),true);const c=await farbe();assert.match(c,/^#[0-9a-f]{6}$/);assert.ok(parseInt(c.slice(5),16)-parseInt(c.slice(1,3),16)>30,'das Blau des Markers, wie es auf dem Blatt steht: '+c);
+    await t.gesichert(1);assert.equal((await t.dinge()).dinge.length,1,'gezeichnet hat der Finger nichts');
+    // Über die Palette, mit dem Stift; danach zeichnet er wieder
+    await page.click('[data-palette]');await page.click('[data-pipette]');await page.evaluate(()=>{const c=document.querySelector('.sz-nass'),e=t=>c.dispatchEvent(new PointerEvent(t,{bubbles:true,cancelable:true,pointerId:5,pointerType:'pen',clientX:700,clientY:500}));e('pointerdown');e('pointerup')});assert.equal(await farbe(),'#ffffff');assert.equal(await page.getAttribute('.sz-strich[data-stift=feder]','aria-pressed'),'true');assert.equal(await page.locator('.sz-strich.hell').count(),1,'weiße Tinte ist in der Leiste zu sehen');
+    const vier=()=>page.evaluate(async()=>{const l=[[41,400],[42,470],[43,540],[44,610]];for(const [n,x] of l)finger('pointerdown',n,x,500);await new Promise(r=>setTimeout(r,60));for(const [n,x] of l)finger('pointerup',n,x,500)});
+    await vier();assert.equal(await page.locator('.sz-dock').isVisible(),false);assert.equal(await page.locator('.sz-oben').isVisible(),false);await page.evaluate(()=>zeichne(kurve(t=>[300+t*200,420])));await t.gesichert(2);await page.click('[data-kahl]');assert.equal(await page.locator('.sz-dock').isVisible(),true);await vier();await vier();assert.equal(await page.locator('.sz-dock').isVisible(),true);assert.deepEqual(t.fehler,[]);
+  }finally{await t.ctx.close()}
+});
+
+test('Am Telefon passt die Leiste ohne Schieben; die übrigen Werkzeuge liegen mit Namen hinter dem Plus',async()=>{
+  const t=await seite({},{viewport:{width:390,height:844}});const {page}=t;
+  try{
+    await t.neu();const m=await page.evaluate(()=>{const s=document.querySelector('.sz-stifte'),d=document.querySelector('.sz-dock').getBoundingClientRect();return {stifte:s.scrollWidth-s.clientWidth,links:d.left,rechts:innerWidth-d.right,regler:getComputedStyle(document.querySelector('.sz-rand')).display}});assert.ok(m.stifte<=1&&m.links>=0&&m.rechts>=0,JSON.stringify(m));assert.equal(m.regler,'none');
+    await page.click('[data-weitere]');assert.deepEqual(await page.locator('.sz-weitereliste span').allTextContents(),['Auswählen','Linien und Formen','Text','Schablonen','Marke']);await page.click('[data-w=lasso]');assert.equal(await page.locator('.sz-weitere.an').count(),1);await page.evaluate(()=>document.querySelector('.sz-strich').click());assert.equal(await page.locator('.sz-weitere.an').count(),0);assert.deepEqual(t.fehler,[]);
+  }finally{await t.ctx.close()}
+});
+
 test('Handballen und Finger: Ist der Stift da, malt kein Finger mehr; ohne Stift zeichnet er',async()=>{
   const t=await seite();const {page}=t;
   try{
@@ -170,7 +218,7 @@ test('Zu zweit: Was jemand anderes zeichnet, kommt von selbst dazu; Rückgängig
   const t=await seite();const {page}=t;
   try{
     await t.neu();await page.evaluate(()=>zeichne(kurve(t=>[200+t*300,250])));await t.gesichert(1);const s=(await t.db('office_skizzen'))[0].id;
-    await page.evaluate(([s,wer])=>{const K=TBA_SKIZZE_KERN,l=kurve(t=>[60+t*40,60],20).map(p=>[...p,.6,0]),z={id:'x',nr:++window.__nr,skizze_id:s,kennung:'fremdfremd12',person:wer,was:[['+',{i:'fremd1',a:'s',b:'b0',w:'feder',c:'#cf3a30',g:1.4,e:1,p:K.packe(l,6)}]]};window.__db.office_skizze_schritte.push(z);window.__live('skizze-'+s,'postgres_changes',{new:z});window.__dabei={['skizze-'+s]:{[wer]:[{name:'Bruno Muster'}]}};window.__live('skizze-'+s,'presence',{})},[s,id(900)]);
+    await page.evaluate(([s,wer])=>{const K=TBA_SKIZZE_KERN,l=kurve(t=>[60+t*40,60],20).map(p=>[...p,.6,0]),z={id:'x',nr:++window.__nr,skizze_id:s,kennung:'fremdfremd12',person:wer,was:[['+',{i:'fremd1',a:'s',b:'b0',w:'feder',c:'#c43a2c',g:1.4,e:1,p:K.packe(l,6)}]]};window.__db.office_skizze_schritte.push(z);window.__live('skizze-'+s,'postgres_changes',{new:z});window.__dabei={['skizze-'+s]:{[wer]:[{name:'Bruno Muster'}]}};window.__live('skizze-'+s,'presence',{})},[s,id(900)]);
     await page.waitForTimeout(150);const ort=await page.evaluate(()=>{const z=5.2;return [24+80*z,76+60*z]});assert.ok(await dunkel(page,ort[0],ort[1],4)<170,'der fremde Strich ist da');assert.equal(await page.locator('.sz-dabei span').innerText(),'BM');await t.foto('zu-zweit');
     await page.click('[data-undo]');await page.waitForTimeout(80);assert.ok(await dunkel(page,350,250,2)>200);assert.ok(await dunkel(page,ort[0],ort[1],4)<170);assert.ok(await page.locator('[data-undo]').isDisabled());assert.deepEqual(t.fehler,[]);
   }finally{await t.ctx.close()}
@@ -180,7 +228,7 @@ test('Auswählen, verschieben, duplizieren, umfärben, Text und Schablone, auch 
   const t=await seite({},{touch:false,viewport:{width:1440,height:900}});const {page}=t;
   try{
     await t.neu();await page.mouse.move(300,300);await page.mouse.down();for(let i=1;i<=20;i++)await page.mouse.move(300+i*10,300+Math.sin(i/3)*20);await page.mouse.up();await page.keyboard.press('l');await page.mouse.click(400,300+Math.sin(10/3)*20);assert.ok(await page.locator('[data-auswahl]').isVisible());
-    await page.click('[data-kopieren]');await t.gesichert(2);await page.click('[data-umfaerben]');await page.click('.sz-blase [data-farbe=rot]');await t.gesichert(3);await page.keyboard.press('Escape');let d=await t.dinge();assert.equal(d.dinge.length,2);assert.equal(d.dinge[1].c,'#cf3a30');
+    await page.click('[data-kopieren]');await t.gesichert(2);await page.click('[data-umfaerben]');await page.click('.sz-blase [data-farbe=rot]');await t.gesichert(3);await page.keyboard.press('Escape');let d=await t.dinge();assert.equal(d.dinge.length,2);assert.equal(d.dinge[1].c,'#c43a2c');
     await page.keyboard.press('ArrowRight');await t.gesichert(4);await page.keyboard.press('Delete');await t.gesichert(5);assert.equal((await t.dinge()).dinge.length,1);await page.keyboard.press('Control+z');await t.gesichert(6);assert.equal((await t.dinge()).dinge.length,2);
     await page.keyboard.press('t');await page.mouse.click(600,500);await page.locator('.sz-text').waitFor();await page.keyboard.type('Oberlicht über der Treppe');await page.keyboard.press('Escape');await t.gesichert(7);d=await t.dinge();assert.equal(d.dinge.find(x=>x.a==='t').t,'Oberlicht über der Treppe');
     await t.stift('schablone');await page.click('[data-schablone=mensch]');await t.gesichert(8);d=await t.dinge();const m=d.dinge.find(x=>x.a==='k');assert.ok(Math.abs(m.v-17.6)<.2,'1,76 m sind ohne Maßstab wie in 1:100');await t.foto('auswahl');
@@ -213,7 +261,7 @@ test('Übersicht: suchen, anheften, Papierkorb und zurück; das eigene Buch blei
 
 test('Aus dem eigenen Buch ins Projekt: Das Foto wird eine Datei des Teams; bricht es ab, bleibt keine halbe Kopie liegen',async()=>{
   const foto=ICH+'/personal/skizzen/x/foto.png',t=await seite({office_skizzen:[{id:id(140),project_id:null,eigen:ICH,titel:'Baustelle',merkmale:{},lesetext:'',vorschau:null,angeheftet:false,archiviert:false,created_by:ICH,created_at:'2026-12-20T10:00:00Z',updated_at:'2026-12-20T10:00:00Z'}],
-    office_skizze_schritte:[{nr:1,skizze_id:id(140),kennung:'aaaaaaaa11',person:ICH,created_at:'2026-12-20T10:00:00Z',was:[['b',{id:'eins',name:'Blatt 1'}],['+',{i:'bild1',a:'u',b:'eins',x:0,y:0,w:200,v:1,art:'bild',name:'Foto.png',pfad:foto}],['+',{i:'text1',a:'t',b:'eins',x:10,y:20,t:'Riss prüfen',c:'#cf3a30',g:18}]]}]},{adresse:'?buch=eigen',bilder:{[foto]:'data:image/png;base64,'+FOTO.toString('base64')}});const {page}=t;
+    office_skizze_schritte:[{nr:1,skizze_id:id(140),kennung:'aaaaaaaa11',person:ICH,created_at:'2026-12-20T10:00:00Z',was:[['b',{id:'eins',name:'Blatt 1'}],['+',{i:'bild1',a:'u',b:'eins',x:0,y:0,w:200,v:1,art:'bild',name:'Foto.png',pfad:foto}],['+',{i:'text1',a:'t',b:'eins',x:10,y:20,t:'Riss prüfen',c:'#c43a2c',g:18}]]}]},{adresse:'?buch=eigen',bilder:{[foto]:'data:image/png;base64,'+FOTO.toString('base64')}});const {page}=t;
   const kopiere=async()=>{await page.locator('.sb-mehr').first().click();await page.click('[data-tu=projekt]');await page.click('.sb-projektwahl [data-p]')};
   const sagt=r=>page.waitForFunction(r=>new RegExp(r).test(document.querySelector('[data-melde]')?.textContent||''),r);
   try{
