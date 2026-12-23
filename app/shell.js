@@ -187,7 +187,7 @@ document.body.innerHTML = `
           <span class="office-tools-arrow" aria-hidden="true">›</span>
         </button>
         <!-- Handbuch (Gari, 23.12.2026: «hacer con todos los Anleitungen un “Buch“ de Office»); dieselben Anleitungen stehen in jedem Desktop im Ordner «Anleitungen». -->
-        <a class="office-tools-card" id="officeToolsHandbuch" href="../anleitung.html" target="_blank" rel="noopener">
+        <a class="office-tools-card" id="officeToolsHandbuch" href="../anleitung.html">
           <span class="office-tools-symbol" aria-hidden="true">${NAV_ICONS.readings}</span>
           <span><strong>Handbuch</strong><small>Alle Anleitungen des Office in einem Buch: nachschlagen, der Reihe nach lesen oder drucken. Sie liegen auch in jedem Desktop, im Ordner «Anleitungen».</small></span>
           <span class="office-tools-arrow" aria-hidden="true">›</span>

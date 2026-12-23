@@ -9,7 +9,7 @@
 const NAME='Anleitungen',OHNE='anleitungen',K=()=>window.TBA_ANLEITUNG;
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function ordner(sb){
-  try{const {data,error}=await sb.from('minds_work_folders').select('id,name,sort_order,project_id,parent_id').is('project_id',null).is('parent_id',null).order('sort_order').order('name').limit(200);return error?[]:data||[]}catch{return []}
+  try{const {data,error}=await sb.from('minds_work_folders').select('id,name,sort_order,project_id,parent_id').is('project_id',null).is('parent_id',null).order('sort_order').order('name').limit(200);return error?[]:(data||[]).filter(f=>!f.project_id&&!f.parent_id)}catch{return []}
 }
 /* Die Kacheln für alle Projekte, «Anleitungen» zuerst. */
 function kacheln(liste,icon){
