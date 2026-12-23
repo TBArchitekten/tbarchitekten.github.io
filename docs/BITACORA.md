@@ -17,6 +17,21 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-23 · Der Server liest wieder mit: ein Fehler von heute früh · Claude
+- Qué cambió y por qué: Mit der Migration `20261223081500` (heute, 08:41) brach das Lesen auf dem Server bei jedem Lauf ab: Die Funktion, die ungelesene Dateien einreiht, läuft mit den Rechten des Dienstes und fragte im Schema `private` nach der Endung; das sieht der Dienst nicht. Beim Nachsehen nach dem ersten Lauf aufgefallen. Betroffen war nur der zweite Weg; was ein Browser liest, wurde gelesen. Verloren ging nichts: Was in der Zeit hochgeladen wurde, holt der nächste Lauf nach.
+  - Die Endungen stehen jetzt in der Funktion selbst; ein Test vergleicht sie mit denen des Browsers.
+  - **Warum es niemand vorher sah:** Die Abnahme rief die Funktion als Eigentümer der Datenbank auf. Jetzt ruft sie sie mit der Rolle des Dienstes auf und prüft dazu jede Funktion, die nur er aufrufen darf. Ohne die Reparatur schlägt sie fehl.
+- Archivos: `supabase/migrations/20261223085500_office_datei_lesen_dienst.sql` (neu), `tests/sql/office-datei-lesen-acceptance.sql`, `tests/office-datei-lesen.test.mjs`.
+- Base de datos: migración `20261223085500_office_datei_lesen_dienst.sql` (ersetzt eine Funktion) — aplicada en Supabase: noch nicht; nach dem Merge.
+- Deploy de funciones: ninguno.
+- Cómo se probó: Abnahme mit und ohne Reparatur; die neue Fassung in der echten Datenbank mit der Rolle des Dienstes, in einer zurückgerollten Transaktion; `node --test`.
+- Quedó pendiente o sin probar: der erste Lauf danach; steht im nächsten Eintrag.
+- Riesgos o decisiones que necesitan a Gari: ninguno.
+- Nachtrag: #418 ist seit dem 23.12., 08:38 in main und veröffentlicht. Danach ausgeliefert: `isabella-work-ingest-runner isabella-chat office-datei-lesen office-mcp office-wissen-pflege`; jede antwortet ohne Anmeldung mit 401. Die Migrationen `20261223080000_office_rechte_und_aufbewahrung` und `20261223081500_office_datei_lesen` sind seit 08:41 angewendet. #338 (der Assistent der Kostenberechnung kennt die Preise) ist seit 08:41 in main, `office-kosten-ai` ausgeliefert. In einem Projekt sind 26 Zeilen der Planliste, die nur aus der Bürovorlage stammten, durch die echten Pläne ersetzt (nur Daten).
+- PR: #419
+
+---
+
 ### 2026-12-23 · Jede Datei wird gelesen, ganz und mit ihren Seiten; der Verlauf bleibt, nach 180 Tagen ohne Namen · Claude
 - Qué cambió y por qué: Edgar Martínez, 23.12.2026, 07:39, zu einem Bericht über ungelesene Dateien: «podías cambiarlo para que siempre funcione y pueda leer todo». Ungelesen waren fünf große PDFs, drei große Bilder und ein Schnitt. Beim Nachsehen zeigte sich mehr: Der Server ließ ein Modell lesen, mit begrenzter Länge und einem verkleinerten Bild je Seite. Von einem gescannten Dokument mit 67 Seiten standen 27 da, und auf den Plänen stand bei den Maßen «unlesbar».
   - **Jetzt liest der Browser.** Wer das Office am Rechner offen hat, liest nebenbei, was in den eigenen Projekten noch niemand gelesen hat: PDF, Word, PowerPoint, E-Mails und Bilder. Der Text kommt aus der Datei selbst, vollständig und mit den echten Seitenzahlen, auch jedes Maß und jede Raumfläche eines Plans. Ein Modell sieht nur an, was keinen Text hat (Scans, Fotos), und beschreibt, was auf großen Blättern dargestellt ist. Es wartet, solange jemand tippt; am Telefon liest niemand nebenbei.
