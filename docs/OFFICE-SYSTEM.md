@@ -329,7 +329,8 @@ Gestaltung wie die Website des Büros (21.12.2026): Start als Galerie, Pläne al
 Jede Person hat ihren eigenen Assistenten, mit eigenem Namen und Avatar, im Office und auf dem iPhone. Er läuft mit dem Motor aus Window. In «Mein Assistent» stellt jede Person ein:
 - Name, Aussehen und Arbeitsweise;
 - Kontaktzeiten und Wünsche;
-- das Gedächtnis.
+- ob er sich Persönliches merken darf (aus, bis die Person es einschaltet): Dann liest er nachts die Gespräche des Tages noch einmal;
+- das Gedächtnis: ansehen und vergessen lassen.
 
 Er schreibt von sich aus nur in den eigenen Kontaktzeiten.
 

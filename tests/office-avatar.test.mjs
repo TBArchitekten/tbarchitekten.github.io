@@ -86,8 +86,8 @@ test('Gespeichert pro Person in isabella_preferences; der Zwischenspeicher gehö
 
 test('Eingebunden: mittig über dem Chat (Desktop und Telefon), Editor in «Mein Assistent»; nur Farben aus den Tokens',()=>{
   const html=read('app/index.html');
-  assert.ok(html.includes('<link rel="stylesheet" href="./office-avatar.css?v=16">'));
-  assert.ok(html.indexOf('./office-personal.js?v=romy10')<html.indexOf('<script src="./office-avatar.js?v=18"></script>'));
+  assert.ok(html.includes('<link rel="stylesheet" href="./office-avatar.css?v=17">'));
+  assert.ok(html.indexOf('./office-personal.js?v=romy11')<html.indexOf('<script src="./office-avatar.js?v=18"></script>'));
   // Seit 06.12.2026 nicht mehr im Kopf des Panels, sondern mittig über dem Chat, auch am Desktop.
   assert.doesNotMatch(read('app/dashboard.js'),/data-assistant-avatar/);
   assert.match(read('app/office-personal.js'),/try\{window\.TBA_OFFICE_AVATAR\.editor\(aussehen\)\}catch\{aussehen\.remove\(\)\}/);

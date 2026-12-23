@@ -1,6 +1,6 @@
 {
   "source_repository": "gari01234/minds",
-  "source_sha": "e26369a3e1ba1f8fb602468a92f7bff785f8325b",
+  "source_sha": "2e311a32ea9b004868d9bfc94b2405bb02df6024",
   "mode": "engine",
   "files": [
     {
@@ -30,8 +30,8 @@
     {
       "source": "supabase/functions/_shared/assistant-profile.mjs",
       "target": "supabase/functions/_shared/assistant-profile.mjs",
-      "sha": "7e7cef4e17e2914bb66646e62d6c2f9f25bfe295",
-      "bytes": 9785
+      "sha": "f572edb6f5d0cd6ad1060d52d7ff478efe744812",
+      "bytes": 11107
     },
     {
       "source": "supabase/functions/_shared/assistant-voice.mjs",
@@ -162,8 +162,8 @@
     {
       "source": "supabase/functions/_shared/isabella-dream.mjs",
       "target": "supabase/functions/_shared/isabella-dream.mjs",
-      "sha": "49329317d7ad81a537cba1e76676f53070a184cf",
-      "bytes": 28963
+      "sha": "db9628610922f1d22a6324fd9d89356abed3f6f2",
+      "bytes": 29300
     },
     {
       "source": "supabase/functions/_shared/isabella-followups.mjs",

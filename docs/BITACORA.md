@@ -17,6 +17,25 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-23 · LV ordnen und füllen; vom Entschluss bis zum Einbau; Persönliches nur mit Ja · Claude
+- Qué cambió y por qué: Edgar Martínez, 23.12.2026, 07:13: «Empieza con todo lo que puedas hacer tú»; 07:19: «Concuerdo con lo que tú propones así que hazlo así».
+  - **LV bearbeiten:** Titel und Positionen lassen sich am Griff verschieben, auch in einen anderen Titel, mit der Maus, dem Finger oder den Pfeiltasten; «+ Untertitel». Nummeriert wird nur, wo sich etwas geändert hat. Ist das LV bei den Bietern (Versand vorbei oder ein Angebot da), bleibt jede Ordnungszahl.
+  - **«Positionen übernehmen …»:** aus der Kostenberechnung des Projekts mit Menge und Einheitspreis, vorgewählt nach Gewerk oder Kostengruppe; aus einem LV des Büros oder einem Muster-LV nur die Texte, denn Menge und Preis gehören zu jenem Projekt. Notizen der Kostenberechnung bleiben im Büro.
+  - **Bauherren-Ansicht:** je Entscheidung der Weg bis zum Einbau (Vergabe und Werkplanung, Fertigung und Lieferung), aus den Verknüpfungen des Bauzeitenplans gelesen, mit dem Stand aus der Entscheidungsliste. Am Telefon sind die Grafiken jetzt lesbar.
+  - Dabei gefunden: Eine schon vergebene Vergabe bekam beim Anlegen des Bauzeitenplans den Status «Erledigt», den der Terminplan nicht kennt; jetzt «Abgeschlossen». Ein erledigter Vorgang stand in der Bauherren-Ansicht rot, wenn sein Tag vorbei war. In gespeicherten Plänen kam der falsche Status nicht vor.
+  - **Persönliches nur mit Ja:** Der Assistent liest nachts die Gespräche eines Menschen nur noch einmal durch, wenn er es selbst einschaltet («Mein Assistent» → «… darf sich Persönliches merken»), und nur, was danach gesagt wurde. Bisher war das für alle an.
+  - **Leitfaden** «Was darf ins TBA Office?» mit dem Abschnitt «Warum das erlaubt ist». Er bleibt ausgeschaltet; niemand hatte ihn bestätigt, also liest ihn niemand zweimal.
+- Archivos: `vergabe-stand.js`, `vergabe-bruecken.js`, `lv.{js,css,html}`; `bauablauf.{js,html}`, `bauzeit.js`, `terminplan.html`, `app/office-projects.js`; `app/office-leitfaden.js`, `app/office-avatar.css`, `app/index.html`; aus Window (gari01234/minds#390) `app/office-personal.js`, `supabase/functions/_shared/{assistant-profile,isabella-dream}.mjs` und die beiden Manifeste; Tests `tests/office-{vergabe-stand,vergabe-bruecken,bauzeitenplan,leitfaden}.test.mjs`, `tests/browser/office-{lv-projekt,bauzeitenplan,leitfaden,kontaktzeiten}.chromium.mjs`, Versionsnummern; `vergabe-hilfe.html`, `terminplan-hilfe.html`, `docs/{LV-WERKZEUG,BAUZEITENPLAN-MUSTER-HINWEISE,OFFICE-SYSTEM,ESTADO}.md`.
+- Base de datos: migración `20261223113000_office_leitfaden_warum.sql` (setzt den Stand des Leitfadens, eine Zeile) — aplicada en Supabase: noch nicht; nach dem Merge.
+- Deploy de funciones: `isabella-dream` und die anderen, die `assistant-profile.mjs` laden, nach dem Merge; steht im nächsten Eintrag.
+- Cómo se probó: `node --test`; Browser für LV (Ziehen, Tasten, Untertitel, Übernehmen, nach dem Versand), Bauherren-Ansicht (Rechner und iPhone), Leitfaden und «Mein Assistent»; ein geordnetes LV als GAEB geschrieben und wieder gelesen; die Ansicht an einem echten Bauzeitenplan angesehen, nicht im Repository.
+- Quedó pendiente o sin probar: Ziehen auf einem echten iPad; ein geordnetes LV in einem fremden AVA-Programm.
+- Riesgos o decisiones que necesitan a Gari: ninguno.
+- Nachtrag: #422 ist seit dem 23.12., 10:21 in main und veröffentlicht. Die Migration `20261223110000_office_besprechung_kickoff` ist seit 10:22 angewendet, `office-besprechung-ai` ausgeliefert (antwortet ohne Anmeldung mit 401). Im Entwurf eines Bauzeitenplans hing an der Entscheidung über die Sanitärobjekte nichts; sie ist jetzt mit der Prüfung der Montagepläne verknüpft, ohne dass sich ein Termin ändert (nur Daten).
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-23 · Das Kick-off mit den Fachplanern schreibt sein Protokoll mit · Claude
 - Qué cambió y por qué: Edgar Martínez, 23.12.2026, 07:13: «Empieza con todo lo que puedas hacer tú». Offen war, was der Projektauftakt seit heute kann, auch für das Kick-off der Fachplanung (M02).
   - **Kick-off festhalten schreibt «Kick-off Fachplanung» mit.** Teilnehmer, Ergebnis je Punkt und Rückfragen stehen von selbst im Protokoll. Je Disziplin stehen Lieferumfang, zugesagter Tag, Austauschformat, Vorabzüge und Rhythmus zum Anhaken; was so nicht in der Mitschrift steht, ist nicht angehakt.

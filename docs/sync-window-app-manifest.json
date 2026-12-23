@@ -1,6 +1,6 @@
 {
   "source_repository": "gari01234/minds",
-  "source_sha": "1f3a7ea7971be8f5d922dec5aa40595a0602f9f0",
+  "source_sha": "2e311a32ea9b004868d9bfc94b2405bb02df6024",
   "mode": "app",
   "files": [
     {
@@ -66,8 +66,8 @@
     {
       "source": "apps/isabella/office-personal.js",
       "target": "app/office-personal.js",
-      "sha": "46a50181e0e62ae71f39ebf6b86871a4c3fb1087",
-      "bytes": 35969
+      "sha": "328df17daee776caf98cd7d32b4a1e802920541d",
+      "bytes": 38141
     },
     {
       "source": "apps/isabella/turn-integrity.js",
