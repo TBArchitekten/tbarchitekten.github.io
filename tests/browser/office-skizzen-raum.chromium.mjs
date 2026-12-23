@@ -37,7 +37,8 @@ async function seite({db={},adresse='&lageplan='+S,viewport={width:1180,height:8
   await page.goto(`http://localhost:${server.address().port}/skizzenbuch.html?projekt=${P}${adresse}`);
   const t={ctx,page,fehler,foto:n=>FOTOS?page.screenshot({path:path.join(FOTOS,'raum-'+n+'.png')}):null,haeuser:()=>page.evaluate(()=>haeuser()),zug:(l,o)=>page.evaluate(([l,o])=>zug(l,o),[l,o]),werte:()=>page.locator('.sz-raum-text').innerText(),
     lage:()=>page.waitForFunction(()=>window.__sz?.tafel&&window.TBA_SKIZZE_RAUM.grund(window.__sz.tafel.dok)?.art==='lage'&&document.querySelector('.sz-tisch.da')),modell:()=>page.waitForFunction(()=>window.__modell?.zustand().eigene>0,null,{timeout:30000}),
-    dinge:()=>page.evaluate(()=>{const d=window.TBA_SKIZZE_KERN.ausSchritten([...window.__db.office_skizze_schritte].sort((a,b)=>a.nr-b.nr));return [...d.dinge.values()].map(({_z,_l,...x})=>x)}),
+    // Was gesichert ist: gelesen, sobald der letzte Schritt angekommen ist und beide Stände gleich sind.
+    dinge:async()=>{await page.waitForFunction(()=>{const d=window.TBA_SKIZZE_KERN.ausSchritten([...window.__db.office_skizze_schritte].sort((a,b)=>a.nr-b.nr)),rein=q=>JSON.stringify([...q.dinge.values()].map(x=>Object.entries(x).filter(([k])=>k[0]!=='_'&&k!=='nr').sort((a,b)=>a[0]<b[0]?-1:1)).sort((a,b)=>JSON.stringify(a)<JSON.stringify(b)?-1:1));return rein(d)===rein(window.__sz.tafel.dok)},null,{timeout:8000});return page.evaluate(()=>{const d=window.TBA_SKIZZE_KERN.ausSchritten([...window.__db.office_skizze_schritte].sort((a,b)=>a.nr-b.nr));return [...d.dinge.values()].map(({_z,_l,...x})=>x)})},
     // Ein Haus in Metern: Mitte, Länge, Breite, Winkel
     meter:()=>page.evaluate(()=>{const R=window.TBA_SKIZZE_RAUM,g=R.grund(window.__sz.tafel.dok);return haeuser().map(h=>({...R.mass(g,h),g:h.g,dach:h.dach,t:h.t}))})};
   return t;
