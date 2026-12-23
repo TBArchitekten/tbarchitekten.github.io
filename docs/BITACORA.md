@@ -1308,6 +1308,20 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Riesgos o decisiones que necesitan a Gari: OK für `alter table project_members drop constraint project_members_project_id_audience_key` im Projekt von Pages (erteilt, siehe Eintrag darüber).
 - PR: #339
 
+### 2026-12-15 · Kostenassistent: ein Preis behält beim Übernehmen seinen Wert · Claude (Codeprüfung)
+- Qué cambió y por qué: Codeprüfung des Bereichs «Edge Functions mit KI». Vier Fälle, in denen ein Vorschlag des Kostenassistenten ohne Hinweis einen falschen Betrag oder Beleg ergab:
+  - Menge × EP an einer Kostengruppe mit Unterkostengruppen (etwa KG 330): aus 380 m² × 638,94 € wurde eine Pauschale von 638,94 €; jetzt 242.797,20 €, mit Hinweis.
+  - Eine Pauschale mit `brutto=true` kam mit dem Bruttobetrag in das Feld «Betrag netto»; jetzt wird die Umsatzsteuer herausgerechnet, mit Hinweis.
+  - Neuer Einheitspreis aus einer anderen Quelle: Kostenstand, Umsatzsteuer und Zuschläge des alten Preises galten weiter (der neue Preis wurde etwa noch einmal indexiert); jetzt nicht mehr. Bei derselben Quelle bleiben sie.
+  - Neue Quelle ohne neue Fundstelle: die alte Fundstelle belegte den neuen Preis; jetzt «Annahme KI», bei «Annahme» ohne Fundstelle.
+- Archivos: `supabase/functions/office-kosten-ai/core.mjs`, `kosten-assistent.js` (`office7`), `kostenberechnung.html`, `tests/office-kosten-assistent.test.mjs` (drei neue Tests; der Fall «Kostenbeitrag» ohne Menge, wie er gemeint war), Versionen in `tests/office-kostenberechnung.test.mjs` und `tests/office-warten-sichtbar.test.mjs`, `docs/ESTADO.md`.
+- Base de datos: ninguna.
+- Deploy de funciones: `office-kosten-ai` nach dem Merge am 23.12.2026; steht in einem Eintrag dieses Tages.
+- Cómo se probó: die neuen Tests schlagen ohne die Korrektur fehl und sind mit ihr grün; node grün.
+- Quedó pendiente o sin probar: ein Gespräch mit dem echten Modell.
+- Riesgos o decisiones que necesitan a Gari: ninguno. Edgar Martínez, 23.12.2026, 07:19: durchsehen, auf den Stand von heute bringen, übernehmen. Dabei noch einmal geprüft; alle Tests auf dem Stand vom 23.12. grün.
+- PR: #338
+
 ### 2026-12-09 · Drucken / PDF: Format nach dem Umfang des Plans, Spalten nach den Texten · Claude
 - Qué cambió y por qué: Gari (09.12., 10:09): der Bauzeitenplan als PDF kam in A2 auf 48 % verkleinert und war kaum lesbar; die Spalten sollen sich den Texten anpassen, und wenn nötig A1. Der Druck (`buildPrintSheet`, `buildPrintHeader`, neu `printLayout` in `terminplan.html`) rechnet jetzt in Millimetern und verkleinert nichts mehr:
   - **Format** nach der Zahl der Zeilen: das kleinste Papier, auf dem jede Zeile mindestens 4 mm hoch ist (Schrift 7 bis 8,5 pt) und ein Arbeitstag mindestens 0,5 mm breit: A2 quer (LPH-5-Muster, 53 Zeilen, 8,5 pt), A1 quer (vollständiger Bauzeitenplan, 126 Zeilen, 7,3 pt), A0 quer nur darüber. `@page` setzt das Blatt je Plan (`#printPageStyle`, Maße in mm); die feste Angabe A2 gilt nur bis zum ersten Aufbau.
