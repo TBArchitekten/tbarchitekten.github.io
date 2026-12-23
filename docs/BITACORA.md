@@ -31,7 +31,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Quedó pendiente o sin probar: mit einer echten Auswertung aus Archicad 26; die Namen der Felder stammen aus Hilfe und Forum von Graphisoft.
 - Riesgos o decisiones que necesitan a Gari: ninguno.
 - Nachtrag: #429 ist seit dem 23.12., 14:25 in main; Migration `20261223160000_office_kosten_abgabe.sql` um 14:26 angewendet, `office-projekt-check` und `office-werkzeug-lesen` ausgeliefert (antworten ohne Anmeldung mit 401).
-- PR: (siehe Merge)
+- PR: #430
 
 ---
 
