@@ -207,7 +207,7 @@ function neu(o){
     if(mo==='decke')return eins('decke',v.dick.decke>0?'Eigene Dicke':A.titel(typVon('decke')),womit('decke'))+ge;const n=std();return eins('masse',mo==='tuer'?'Tür':n.bh<.05?'Bodentief':'Fenster',de(n.w)+' × '+de(n.hh))+ge;
   }
   function option(was,b){if(was==='geschoss')return geschossWahl(b);if(was==='masse')return oeffnungWahl(b);if(was==='decke')return typenWahl(b,null,'decke');if(v.wandart!==was){v.wandart=was;o.sichere();o.zeigen();return}typenWahl(b,null,was)}
-  return {beginne,ziehe,ende,abbruch,male,zeiger,griff,treffer,eckenVon,leiste,klick,loesche,imRaum,optionen,option,beginnen,raumBei,aussenwaende,get zieht(){return !!zug}};
+  return {beginne,ziehe,ende,abbruch,male,zeiger,griff,treffer,eckenVon,leiste,klick,loesche,imRaum,optionen,option,beginnen,raumBei,aussenwaende,womit:()=>{const a={aussen:'aussenwand',innen:'innenwand',decke:'decke'},je=f=>Object.fromEntries(Object.entries(a).map(([k1,x])=>[k1,f(x)]));return {dicke:je(dickeVon),typ:je(x=>v.dick[x]>0?'':typVon(x).id)}},get zieht(){return !!zug}};
 }
 window.TBA_SKIZZE_WAENDE=Object.freeze({neu,VORGABE,FENSTER,TUEREN,RAUMNAMEN});
 })();

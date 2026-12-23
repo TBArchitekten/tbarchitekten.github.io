@@ -9,7 +9,7 @@ const el=html=>{const t=document.createElement('template');t.innerHTML=html.trim
 const merker={lies(k,sonst){try{const v=JSON.parse(localStorage.getItem('tba-skizze-'+k));return v??sonst}catch{return sonst}},schreib(k,v){try{localStorage.setItem('tba-skizze-'+k,JSON.stringify(v))}catch{}}};
 const svg=p=>'<svg viewBox="0 0 24 24" class="sz-i" aria-hidden="true" focusable="false">'+p+'</svg>';
 const I={
-  zurueck:svg('<path d="M15 5l-7 7 7 7"/>'),undo:svg('<path d="M8.5 13.5L4 9l4.5-4.5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>'),redo:svg('<path d="M15.5 13.5L20 9l-4.5-4.5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>'),
+  zurueck:svg('<path d="M15 5l-7 7 7 7"/>'),mikro:svg('<rect x="9" y="3.5" width="6" height="10.5" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5"/>'),senden:svg('<path d="M12 19V5.5M6 11.5l6-6 6 6"/>'),undo:svg('<path d="M8.5 13.5L4 9l4.5-4.5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>'),redo:svg('<path d="M15.5 13.5L20 9l-4.5-4.5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>'),
   bild:svg('<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3.5 16.5l5-5 4.5 4.5 2.5-2.5 5 5"/><circle cx="15.5" cy="9" r="1.4"/>'),blaetter:svg('<path d="M12 3.5l9 4.8-9 4.8-9-4.8z"/><path d="M3 12.2l9 4.8 9-4.8"/><path d="M3 16l9 4.8 9-4.8"/>'),
   massstab:svg('<path d="M2.5 8h19v8h-19z"/><path d="M6.5 8v3M10.2 8v4.5M13.9 8v3M17.6 8v4.5"/>'),mehr:svg('<circle cx="5" cy="12" r="1.5" class="voll"/><circle cx="12" cy="12" r="1.5" class="voll"/><circle cx="19" cy="12" r="1.5" class="voll"/>'),
   lasso:svg('<ellipse cx="12.5" cy="9.5" rx="8.5" ry="6" stroke-dasharray="3.4 2.7"/><path d="M6.3 13.8c-2 1.4-1.7 3.7.4 4 1.7.2 2.6 1.2 2 2.9"/>'),form:svg('<rect x="3" y="11.5" width="9.5" height="9.5" rx=".8"/><circle cx="15.8" cy="8" r="5"/>'),
@@ -92,7 +92,7 @@ async function oeffne({ort,sb,ich,name='',skizze,projekt=null,zurueck=()=>{},neu
 
   // ---------- Meldungen und Stand ----------
   let meldeUhr=0;
-  function melde(text,{rueck=null,ms=3200}={}){const m=$('[data-meldung]');clearTimeout(meldeUhr);m.textContent=text;m.hidden=!text;if(rueck){const b=el('<button type="button">Rückgängig</button>');b.onclick=()=>{m.hidden=true;rueck()};m.append(b)}if(text)meldeUhr=setTimeout(()=>{m.hidden=true},rueck?7000:ms)}
+  function melde(text,{rueck=null,ms=3200}={}){const m=$('[data-meldung]');clearTimeout(meldeUhr);m.textContent=text;m.hidden=!text;if(rueck){const b=el('<button type="button">Rückgängig</button>');b.onclick=()=>{m.hidden=true;rueck()};m.append(b)}if(text)meldeUhr=setTimeout(()=>{m.hidden=true},rueck?Math.max(7000,ms):ms)}
   let standUhr=0;function zeigeStand({art,text}){const e=$('[data-stand]');clearTimeout(standUhr);e.className='sz-stand '+art;e.textContent=art==='gesichert'?'gesichert':art==='sichert'?'':art==='offline'?'auf dem Gerät':'nicht gesichert';e.title=text||'';if(art==='gesichert')standUhr=setTimeout(()=>{e.textContent=''},1800);if(art==='gesperrt'||art==='offline')melde(text,{ms:6000})}
   function zeigeDabei(l){const e=$('[data-dabei]');e.hidden=!l.length;e.innerHTML=l.slice(0,4).map(n=>'<span title="'+esc(n)+' zeichnet mit">'+esc(n.split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase())+'</span>').join('')}
   const titel=()=>s(skizze.titel).trim()||'Ohne Titel';const zeigeTitel=()=>{const e=$('[data-titel]');e.textContent=titel();e.classList.toggle('leer',!s(skizze.titel).trim())};
@@ -109,7 +109,7 @@ async function oeffne({ort,sb,ich,name='',skizze,projekt=null,zurueck=()=>{},neu
     const w=z.werkzeug,x=wert(w);
     tafel.setzeGeraet(w==='radierer'?{art:'r',g:z.radierer.g,ganz:z.radierer.ganz}:w==='lasso'?{art:'l'}:w==='hand'?{art:'h'}:w==='pipette'?{art:'p'}:w==='strecke'?{art:'g',form:'strecke',c:M.farbe('blau'),g:.35}:w==='text'?{art:'t'}:w==='schablone'?{art:'k'}:w==='marke'?{art:'m'}:w==='bau'?{art:'e',hand:bauen.hand}:w==='form'?z.form==='flaeche'?{art:'f',c:farbeVon('form'),o:.28}:{art:'g',form:z.form,c:farbeVon('form'),g:x.g,...(x.o?{o:x.o}:{}),papier:z.fest}:{art:'s',w:x.w,c:farbeVon(w),g:x.g,...(x.o?{o:x.o}:{}),...(z.ruhe!=null?{ruhe:z.ruhe/100*.85}:{}),papier:z.fest});
     if(L.istStift(z,w)||w==='radierer')zuletzt=w;leiste.zeige();const da=WERKZEUGE.some(x=>x[0]===w)||w==='strecke',mehr=$('[data-weitere]');mehr.innerHTML=da?I[w==='strecke'?'form':w]:I.plus;mehr.classList.toggle('an',da);$$('[data-stift]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.stift===w||w==='strecke'&&b.dataset.stift==='form'));zeigeFarben();
-    if(w==='bau')void raum.vorbereiten().catch(()=>{});bauen.leiste();tafel.nass();
+    if(w==='bau')void raum.vorbereiten().catch(()=>{});bauen.leiste();sagen.zeig();tafel.nass();
     if(!['strecke','hand','pipette'].includes(w))merker.schreib('stifte',z);
   }
   function waehleStift(w){textZu();if(z.werkzeug!==w){z.werkzeug=w;zu();setzeGeraet();return false}return true}
@@ -243,6 +243,10 @@ async function oeffne({ort,sb,ich,name='',skizze,projekt=null,zurueck=()=>{},neu
       if(x.wegunterlage){tu([['-',x.wegunterlage]]);melde('Unterlage entfernt.',{rueck:zurueckNehmen})}
     };
   }
+  // Ein Haus im Blick, mit etwas Rand; am Rand unten bleiben die Leisten frei.
+  const zeigeBau=k=>tafel.passe(K.weiter(k,(innerWidth<700?1.2:3)*R.mmJeMeter(R.grund(d()))),{rand:14,oben:64,unten:leisten()+28,hoechstens:grundzoom*14});
+  // So hoch stehen unten die Leisten: Stifte, Bauteile und die Zeile zum Sagen
+  const leisten=()=>[$('.sz-dock'),h.querySelector('.sz-bauwahl:not([hidden])'),h.querySelector('.sz-sagen:not([hidden])')].reduce((n,e)=>n+(e?.offsetHeight||0),12);
   // ---------- Aufbauten des Projekts (aufbauten-kern.js, aufbauten-dialog.js) ----------
   let typen=[];const AU=window.TBA_AUFBAUTEN,AK=window.TBA_AUFBAUTEN_KERN;
   async function aufbautenLaden(){if(!skizze.project_id)return;try{typen=await AU.laden(sb,skizze.project_id);if(zuGemacht)return;angleichen();aufbautenZeigen()}catch(e){console.warn('Aufbauten',e)}}
@@ -256,8 +260,11 @@ async function oeffne({ort,sb,ich,name='',skizze,projekt=null,zurueck=()=>{},neu
   }
 
   // ---------- Bauen und das Modell daneben (skizzen-bauen.js, skizzen-raumfeld.js) ----------
-  const bauen=window.TBA_SKIZZE_BAUEN.neu({d,tu:ops=>{const neu=ops.some(o=>o[0]==='+'),erst=neu&&!R.bauten(d()).length&&!R.hatWaende(d());tu(ops);if(neu)melde('');if(erst&&merker.lies('raum',true)!==false)void raum.oeffne()},still:ops=>{tafel.tu(ops,{still:true});raum.frisch()},blatt:()=>aktiv().id,nass:()=>tafel.nass(),hinweis:(t,p)=>tafel.hinweis(t,p),melde:(t,q={})=>melde(t,{...q,...(q.rueck?{rueck:zurueckNehmen}:{})}),h,schirm:p=>tafel.schirm(p),rahmen:()=>({b:tafel.breite,h:tafel.hoehe,oben:62}),dock:()=>$('.sz-dock').offsetHeight+12+(h.querySelector('.sz-bauwahl:not([hidden])')?.offsetHeight||0),blaseBei:(p,k)=>{const b=blaseBei(p,k);if(b)b.neuOrt=()=>{platziere(b,b.anker);halteSichtbar(b)};return b},typen:()=>typen,aufbau:skizze.project_id?aufbau:null,produkt:x=>AU.produkt({sb,...x}),geschossBlatt,zeige:k=>tafel.passe(K.weiter(k,(innerWidth<700?1.2:3)*R.mmJeMeter(R.grund(d()))),{rand:14,oben:64,unten:$('.sz-dock').offsetHeight+70,hoechstens:grundzoom*14}),
+  const bauen=window.TBA_SKIZZE_BAUEN.neu({d,tu:ops=>{const neu=ops.some(o=>o[0]==='+'),erst=neu&&!R.bauten(d()).length&&!R.hatWaende(d());tu(ops);if(neu)melde('');if(erst&&merker.lies('raum',true)!==false)void raum.oeffne()},still:ops=>{tafel.tu(ops,{still:true});raum.frisch()},blatt:()=>aktiv().id,nass:()=>tafel.nass(),hinweis:(t,p)=>tafel.hinweis(t,p),melde:(t,q={})=>melde(t,{...q,...(q.rueck?{rueck:zurueckNehmen}:{})}),h,schirm:p=>tafel.schirm(p),rahmen:()=>({b:tafel.breite,h:tafel.hoehe,oben:62}),dock:()=>leisten(),sagen:()=>{zu();sagen.oeffne()},blaseBei:(p,k)=>{const b=blaseBei(p,k);if(b)b.neuOrt=()=>{platziere(b,b.anker);halteSichtbar(b)};return b},typen:()=>typen,aufbau:skizze.project_id?aufbau:null,produkt:x=>AU.produkt({sb,...x}),geschossBlatt,zeige:k=>zeigeBau(k),
     an:()=>z.werkzeug==='bau',massstab:m=>tu([['s',{massstab:m}]]),umfeld:()=>raum.umfeld(),vorgabe:z.bau,sichere:()=>merker.schreib('stifte',z),auf,zu,platziere,I,el,esc,gewaehlt:()=>raum.frisch()});
+  // Dasselbe mit Worten (skizzen-sagen.js)
+  const sagen=window.TBA_SKIZZE_SAGEN.neu({h,el,esc,I,sb,skizze,d,tu:ops=>{const erst=!R.bauten(d()).length&&!R.hatWaende(d());tu(ops);if(erst&&merker.lies('raum',true)!==false)void raum.oeffne()},blatt:()=>aktiv().id,wahl:()=>bauen.wahl,waehle:i=>bauen.waehle(i),umfeld:()=>raum.umfeld(),baukoerper:x=>bauen.ausWorten(x),grundriss:i=>bauen.grundriss(i),modus:m=>{const da=bauen.modus();if(m==='haus'?da!=='haus':da==='haus')bauen.setzeModus(m)},massstab:m=>tu([['s',{massstab:m}]]),mitte:()=>tafel.welt(tafel.breite/2,tafel.hoehe*.44),richtung:()=>raum.umfeld()?.netz?.richtungen?.[0]||0,womit:()=>bauen.wand.womit(),typen:()=>typen,
+    aussenwaende:()=>bauen.wand.aussenwaende(),geschossBlatt,zeige:k=>zeigeBau(k),melde,zurueck:zurueckNehmen,an:()=>z.werkzeug==='bau',gewechselt:()=>{bauen.leiste();bauen.stelle()}});
   const raum=window.TBA_SKIZZE_RAUMFELD.neu({h,sb,projekt,skizze,tafel,bauen,d,blatt:()=>aktiv().id,melde,merker,el,esc,I,blattname,lageAlt,typen:()=>typen,insProjekt:skizze.project_id?produkteInsProjekt:null,fort:(n,a)=>fort(n,a),
     // Wird der Tisch schmaler oder breiter, bleibt zu sehen, was zu sehen war: das Grundstück ganz, sonst derselbe Ausschnitt.
     beiWechsel:()=>{const vor=tafel.sichtbar(),g=grundstueck(),ganz=g&&vor[0]<=g[0]&&vor[1]<=g[1]&&vor[2]>=g[2]&&vor[3]>=g[3],b=tafel.breite;zeigeRaumknopf();requestAnimationFrame(()=>requestAnimationFrame(()=>{if(tafel.zeichnet||zuGemacht)return;if(ganz)zeigeGrundstueck();else if(Math.abs(tafel.breite/b-1)>.02)tafel.zoomeUm(tafel.breite/2,tafel.hoehe/2,tafel.breite/b,{ruhig:true})}))},
@@ -456,7 +463,7 @@ async function oeffne({ort,sb,ich,name='',skizze,projekt=null,zurueck=()=>{},neu
     const v=tafel.sicht;merker.schreib('sicht-'+skizze.id,{z:K.rund(v.z,4),m:tafel.welt(tafel.breite/2,tafel.hoehe/2).map(n=>K.rund(n,2)),b:tafel.blatt});
     const leer=!d().dinge.size&&d().blaetter.length===1,bild=mitBild&&!leer?window.TBA_SKIZZE_AUSGABE.png(d(),{lager,lang:2400,raster:false}).catch(()=>null):null;sitz.stapel();const stand=merkeStand();
     document.removeEventListener('visibilitychange',wach);document.removeEventListener('keydown',taste);document.removeEventListener('copy',kopiert);document.removeEventListener('cut',kopiert);document.removeEventListener('paste',eingefuegt);removeEventListener('beforeprint',vorDruck);removeEventListener('afterprint',nachDruck);
-    h.classList.add('geht');sitz.schliesse();ganz.setz(false);document.documentElement.classList.remove('sz-offen');if(!ohneZurueck)void zurueck({skizze,leer,geaendert,stand,bild});await Promise.all([stand,bild]);setTimeout(()=>{h.remove();raum.zerstoere();bauen.zerstoere();tafel.zerstoere();lager.zerstoere()},ohneZurueck?0:240);
+    h.classList.add('geht');sitz.schliesse();ganz.setz(false);document.documentElement.classList.remove('sz-offen');if(!ohneZurueck)void zurueck({skizze,leer,geaendert,stand,bild});await Promise.all([stand,bild]);setTimeout(()=>{h.remove();sagen.zerstoere();raum.zerstoere();bauen.zerstoere();tafel.zerstoere();lager.zerstoere()},ohneZurueck?0:240);
   }
   try{
     await sitz.lade();if(zuGemacht)return null;tafel.setzeDok(sitz.dok);fertigGeladen=true;window.TBA_SKIZZE_BAUTEILE.setzeTypen([]);void aufbautenLaden();for(const f of sitz.dateien())for(const x of d().dinge.values())if(x.lokal===f.id)lager.gib(x,f.blob);sitz.uebertrageAlle();

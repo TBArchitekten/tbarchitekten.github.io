@@ -2,8 +2,8 @@
    wenn jemand zeichnet; Reihenfolge und Fassungen wie in skizzenbuch.html (tests/office-skizzen.test.mjs vergleicht beide). */
 (()=>{
 'use strict';
-const STILE=['skizzenbuch.css?v=7','aufbauten.css?v=1'],DATEIEN=['plan-dateiname.js?v=2','plankopf-kern.js?v=2','plan-vergleich.js?v=1','austausch-dateien.js?v=5','app/datei-vorbereitung.js?v=1','skizzen-kern.js?v=3','skizzen-raum.js?v=3','skizzen-grundriss.js?v=2','aufbauten-kern.js?v=1','aufbauten-dialog.js?v=1','skizzen-schablonen.js?v=1','skizzen-malen.js?v=4','skizzen-bauteile.js?v=3',
-  'skizzen-tafel.js?v=5','skizzen-unterlage.js?v=1','skizzen-speicher.js?v=1','skizzen-auswahl.js?v=2','skizzen-ausgabe.js?v=4','skizzen-fassung.js?v=1','skizzen-marken.js?v=1','skizzen-leiste.js?v=1','skizzen-waende.js?v=2','skizzen-bauen.js?v=2','skizzen-raumfeld.js?v=3','skizzen-tisch.js?v=7'];
+const STILE=['skizzenbuch.css?v=8','aufbauten.css?v=1'],DATEIEN=['plan-dateiname.js?v=2','plankopf-kern.js?v=2','plan-vergleich.js?v=1','austausch-dateien.js?v=5','app/datei-vorbereitung.js?v=1','skizzen-kern.js?v=3','skizzen-raum.js?v=3','skizzen-grundriss.js?v=2','aufbauten-kern.js?v=1','aufbauten-dialog.js?v=1','skizzen-schablonen.js?v=1','skizzen-malen.js?v=4','skizzen-bauteile.js?v=3',
+  'skizzen-tafel.js?v=5','skizzen-unterlage.js?v=1','skizzen-speicher.js?v=1','skizzen-auswahl.js?v=2','skizzen-ausgabe.js?v=4','skizzen-fassung.js?v=1','skizzen-marken.js?v=1','skizzen-leiste.js?v=1','skizzen-waende.js?v=3','skizzen-bauen.js?v=3','skizzen-raumfeld.js?v=3','skizzen-worte.js?v=1','skizzen-sagen.js?v=1','skizzen-tisch.js?v=8'];
 let lauf=null;
 const lade=(e,q)=>new Promise((ok,nein)=>{e.onload=ok;e.onerror=()=>{e.remove();nein(Error('Das Skizzenbuch lässt sich gerade nicht laden. Bitte mit Netz noch einmal.'))};if(e.tagName==='LINK'){e.rel='stylesheet';e.href=q}else{e.async=false;e.src=q}document.head.append(e)});
 const da=n=>document.querySelector('script[src*="/'+n.split('?')[0]+'?"],script[src*="./'+n.split('?')[0]+'?"],link[href*="'+n.split('?')[0]+'?"]');

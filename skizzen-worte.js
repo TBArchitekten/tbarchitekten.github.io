@@ -1,0 +1,167 @@
+/* TBA Office · Skizzenbuch, bauen mit Worten (23.12.2026, Claude; Edgar Martínez: «que le podamos decir lo que dibuje también, escribiendo o con
+   voz»): übersetzt zwischen der Zeichnung und der Sprache. beschreibe() sagt der KI, was da steht, in kurzen Worten und Metern: im Grundriss am
+   Haus ausgerichtet (Süd ist seine untere Seite), im Lageplan nach der Himmelsrichtung. fuehreAus() macht aus ihren wenigen, festen Anweisungen
+   wieder Wände, Fenster, Türen und Baukörper, mit denselben Regeln wie die Hand. Die KI rechnet keine Geometrie und schreibt nichts: Was nicht aufgeht, steht als Satz in `nicht`, und alles zusammen ist ein
+   Schritt, der sich zurücknehmen lässt. Alles in Metern, x nach Osten, y nach Norden. Ohne DOM und ohne Netz.
+   Gerechnet wird in skizzen-grundriss.js. window.TBA_SKIZZE_WORTE, in Node module.exports (Tests). */
+(function(root){
+'use strict';
+const holeG=()=>root.TBA_SKIZZE_GRUNDRISS||(typeof require!=='undefined'?require('./skizzen-grundriss.js'):null),s=v=>v===undefined||v===null?'':String(v),r2=n=>Math.round(n*100)/100,r3=n=>Math.round(n*1000)/1000;
+// Alle Anweisungen, die es gibt; dieselben stehen im Vertrag mit dem Modell (office-skizzen-ai/core.mjs), ein Test hält beide gleich.
+const TUN=['haus','teile','wand','fenster','tuer','schiebe','aendere','loesche','alles_loeschen','nenne','aufbau','decke','geschoss','koerper','koerper_aendere','koerper_schiebe','koerper_drehe','grundriss'];
+const SEITEN={Süd:[0,-1],Nord:[0,1],West:[-1,0],Ost:[1,0]},klein=t=>s(t).trim().toLocaleLowerCase('de');
+
+// ---------- Die Achsen des Hauses ----------
+/* Die Richtung der längsten Wand, auf ±45° gebracht: So liegt auch ein gedrehtes Haus gerade vor uns. Ursprung ist seine Ecke unten links. */
+function achsen(waende){
+  const G=holeG();if(!waende.length)return {w:0,o:[0,0],b:0,t:0,hin:p=>[...p],her:p=>[...p]};const lang=[...waende].sort((a,b)=>G.abst(b.a,b.b)-G.abst(a.a,a.b))[0];let w=Math.atan2(lang.b[1]-lang.a[1],lang.b[0]-lang.a[0]);w-=Math.round(w/(Math.PI/2))*Math.PI/2;
+  const c=Math.cos(w),e=Math.sin(w),dreh=([x,y])=>[x*c+y*e,-x*e+y*c],zurueck=([x,y])=>[x*c-y*e,x*e+y*c],l=G.umrisse(waende).flatMap(u=>[u.r0,u.r1,u.l0,u.l1]).map(dreh),x0=Math.min(...l.map(p=>p[0])),y0=Math.min(...l.map(p=>p[1])),x1=Math.max(...l.map(p=>p[0])),y1=Math.max(...l.map(p=>p[1]));
+  return {w,o:[x0,y0],b:x1-x0,t:y1-y0,hin:p=>{const q=dreh(p);return [q[0]-x0,q[1]-y0]},her:p=>zurueck([p[0]+x0,p[1]+y0])};
+}
+/* Die Kanten eines Raums: an welcher Wand, was dahinter liegt, nach welcher Seite sie schaut und von wo bis wo sie an der Wand reicht. Liegen
+   hinter einer Wand mehrere Räume, ist es je Raum eine Kante. → [{wand, von, bis (Meter entlang der Wand), lang, seite, hinter: Raum oder null}] */
+function kanten(m,raum,A){
+  const G=holeG(),o=[];raum.p.forEach((a,i)=>{
+    const b=raum.p[(i+1)%raum.p.length],l=G.abst(a,b);if(l<.05)return;const u=G.richt(a,b),mitte=[(a[0]+b[0])/2,(a[1]+b[1])/2];let best=null;for(const w of m.waende){const v=G.richt(w.a,w.b);if(Math.abs(u[0]*v[1]-u[1]*v[0])>.05)continue;const f=G.fuss(mitte,w.a,w.b);if(f.n<=w.s/2+.03&&(!best||f.n<best.f.n))best={w,f}}if(!best)return;
+    const w=best.w,n=G.links(u),la=G.abst(w.a,w.b),v=G.richt(w.a,w.b),t=p=>Math.max(0,Math.min(la,(p[0]-w.a[0])*v[0]+(p[1]-w.a[1])*v[1])),p0=A.hin(mitte),p1=A.hin(G.plus(mitte,n,-1)),d=[p1[0]-p0[0],p1[1]-p0[1]],seite=Object.entries(SEITEN).sort((x,y)=>(y[1][0]*d[0]+y[1][1]*d[1])-(x[1][0]*d[0]+x[1][1]*d[1]))[0][0];
+    // Der Raum liegt links seiner Kanten, dahinter ist rechts. Alle zehn Zentimeter wird nachgesehen; Zwischenwände gehören zu keinem der beiden.
+    const zahl=Math.max(1,Math.ceil(l/.1));let lauf=null;const fertig=()=>{if(lauf&&lauf.bis-lauf.von>.05){const x=t(G.plus(a,u,lauf.von)),y=t(G.plus(a,u,lauf.bis));o.push({wand:w,von:Math.min(x,y),bis:Math.max(x,y),lang:Math.abs(y-x),seite,hinter:lauf.h})}lauf=null};
+    for(let j=0;j<zahl;j++){const c=G.plus(G.plus(a,u,l*(j+.5)/zahl),n,-(w.s+.12)),r=m.raeume.find(q=>q!==raum&&G.innen(c,q.p)),h=r||(m.aussen.some(q=>G.innen(c,q.p))?undefined:null);if(h===undefined){fertig();continue}if(!lauf||lauf.h!==h){fertig();lauf={h,von:l*j/zahl}}lauf.bis=l*(j+1)/zahl}fertig();
+  });return o;
+}
+// Der Stand als eigenes Modell: Räume mit Namen, Wände, Öffnungen
+function modell(g){const G=holeG(),m={waende:g.waende.map(w=>({...w,a:[...w.a],b:[...w.b]})),oeffnungen:(g.oeffnungen||[]).map(o=>({...o})),decken:(g.decken||[]).map(d=>({...d})),namen:(g.namen||[]).map(n=>({...n})),raeume:[],aussen:[]};return raeumeNeu(m)}
+function raeumeNeu(m){const G=holeG(),r=m.waende.length>2?G.raeume(m.waende):{raeume:[],aussen:[]};m.raeume=r.raeume;m.aussen=r.aussen;for(const x of m.raeume){x.n=m.namen.find(n=>G.innen(n.ort,x.p))||null;x.name=s(x.n?.t)}return m}
+
+// ---------- Baukörper im Lageplan ----------
+/* Ein Baukörper: {i, name, x, y (Mitte), l (Länge in Richtung w), b (quer dazu), w, g, dach, n, gr (Teile eines Hauses)}; ein Feld, also Baufenster
+   oder Grundstück: {name, art, p}. Himmelsrichtungen gelten im Plan; nord ist, wie weit Norden gegen «oben» gedreht ist, in Grad. */
+const RICHTUNG={Nord:0,Ost:90,Süd:180,West:270},nach=(seite,nord=0)=>{const w=(RICHTUNG[seite]+nord)*Math.PI/180;return [Math.sin(w),Math.cos(w)]};
+const ecken=t=>{const c=Math.cos(t.w),e=Math.sin(t.w);return [[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>{const u=i*t.l/2,v=j*t.b/2;return [t.x+u*c-v*e,t.y+u*e+v*c]})};
+// Welche Achse eines gedrehten Rechtecks am ehesten in diese Richtung zeigt
+const achse=(w,d)=>{const u=[Math.cos(w),Math.sin(w)],v=[-u[1],u[0]],a=d[0]*u[0]+d[1]*u[1],b=d[0]*v[0]+d[1]*v[1];return Math.abs(a)>=Math.abs(b)?{laengs:true,v:a<0?[-u[0],-u[1]]:u}:{laengs:false,v:b<0?[-v[0],-v[1]]:v}};
+const trifft=(a,b,luft=0)=>{const A=ecken({...a,l:a.l+2*luft,b:a.b+2*luft}),B=ecken(b);return ![a.w,a.w+Math.PI/2,b.w,b.w+Math.PI/2].some(w=>{const c=Math.cos(w),e=Math.sin(w),von=l=>{const v=l.map(q=>q[0]*c+q[1]*e);return [Math.min(...v),Math.max(...v)]},p=von(A),q=von(B);return p[1]<=q[0]+1e-6||q[1]<=p[0]+1e-6})};
+const drin=(t,p)=>{const G=holeG(),k={...t,l:t.l-.02,b:t.b-.02},c=Math.cos(t.w),e=Math.sin(t.w);return ecken(k).every(q=>G.innen(q,p))&&!p.some(([x,y])=>{const u=x-t.x,v=y-t.y;return Math.abs(u*c+v*e)<k.l/2-.02&&Math.abs(-u*e+v*c)<k.b/2-.02})};
+const schwer=p=>{let f=0,x=0,y=0;p.forEach((a,i)=>{const b=p[(i+1)%p.length],k=a[0]*b[1]-b[0]*a[1];f+=k;x+=(a[0]+b[0])*k;y+=(a[1]+b[1])*k});return Math.abs(f)<1e-6?[...p[0]]:[x/(3*f),y/(3*f)]},gross=p=>holeG().flaeche(p);
+const langeSeite=p=>{let best=0,w=0;p.forEach((a,i)=>{const b=p[(i+1)%p.length],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l>best+.01){best=l;w=Math.atan2(b[1]-a[1],b[0]-a[0])}});while(w>Math.PI/2+1e-9)w-=Math.PI;while(w<=-Math.PI/2+1e-9)w+=Math.PI;return w};
+const maszFeld=(p,w=langeSeite(p))=>{const c=Math.cos(w),e=Math.sin(w),q=p.map(([x,y])=>[x*c+y*e,-x*e+y*c]),x=q.map(a=>a[0]),y=q.map(a=>a[1]);return {x0:Math.min(...x),x1:Math.max(...x),y0:Math.min(...y),y1:Math.max(...y)}};
+/* Wo ein Baukörper in einem Feld steht: nahe der Mitte und frei von den anderen; an einer Seite so weit außen, wie er hineinpasst. → [x,y] oder null */
+function platz(t,p,seite,nord,andere){
+  const c=Math.cos(t.w),e=Math.sin(t.w),her=([x,y])=>[x*c-y*e,x*e+y*c],hin=([x,y])=>[x*c+y*e,-x*e+y*c],k=maszFeld(p,t.w),m=hin(schwer(p)),a=[k.x0+t.l/2,k.x1-t.l/2],b=[k.y0+t.b/2,k.y1-t.b/2];if(a[1]<a[0]-.02||b[1]<b[0]-.02)return null;
+  const N=24,reihe=([u,v],mitte)=>[...Array(N+1)].map((_,i)=>u+(v-u)*i/N).concat(mitte>u&&mitte<v?[mitte]:[]),d=seite?achse(t.w,nach(seite,nord)):null,zu=d?hin(d.v):null,wert=([x,y])=>zu?-(x*zu[0]+y*zu[1])*1000+Math.abs(d.laengs?y-m[1]:x-m[0]):Math.hypot(x-m[0],y-m[1]);
+  const orte=reihe(a,m[0]).flatMap(x=>reihe(b,m[1]).map(y=>[x,y])).sort((q,r)=>wert(q)-wert(r));for(const luft of [6,.01])for(const q of orte){const [x,y]=her(q),h={...t,x,y};if(drin(h,p)&&!andere.some(o=>trifft(o,h,luft)))return [x,y]}return null;
+}
+/* Der Lageplan für die KI: Felder und Baukörper mit Maßen, Mitte von der Ecke unten links des Ganzen gezählt */
+function beschreibeLage({felder=[],koerper=[],nord=0}={},wahl=''){
+  const alle=[...felder.flatMap(f=>f.p),...koerper.flatMap(ecken)],x0=Math.min(...alle.map(p=>p[0])),y0=Math.min(...alle.map(p=>p[1])),mitte=(x,y)=>[r2(x-x0),r2(y-y0)],laengs=w=>Math.abs(achse(w,nach('Ost',nord)).laengs?1:0)?'Ost-West':'Nord-Süd',karte=new Map();
+  const stand={felder:felder.map(f=>{const w=langeSeite(f.p),k=maszFeld(f.p,w);return {name:f.name,art:f.art,laenge:r2(k.x1-k.x0),breite:r2(k.y1-k.y0),laengs:laengs(w),flaeche:r2(gross(f.p)),mitte:mitte(...schwer(f.p))}}),
+    koerper:koerper.map((h,i)=>{const id='K'+(i+1);karte.set(id,h.i);return {id,name:h.name,laenge:r2(h.l),breite:r2(h.b),laengs:laengs(h.w),geschosse:h.g||1,dach:h.dach||'flach',neigung:h.dach&&h.dach!=='flach'?h.n||30:null,mitte:mitte(h.x,h.y)}})};
+  return {stand,karte,gewaehlt:[...karte].find(([,i])=>i===wahl)?.[0]||''};
+}
+
+// ---------- Vom Grundriss zu Worten ----------
+/* g: {waende,oeffnungen,decken,namen} (wie aus gebaut() in skizzen-raum.js), name des Geschosses; wahl: Kennung des Gewählten; typen: Titel der Aufbauten;
+   dicke: neue Wände in Metern;
+   lage: {felder,koerper,nord} dieses Blatts; blatt: «Lageplan», «Baukörper», «Grundriss» oder «leer»; vorher: die letzten Aufträge
+   → {stand (für die KI), karte (ihre Kürzel → unsere Kennungen)} */
+function beschreibe(g,{wahl='',geschoss='EG',aussen=[],innen=[],decken=[],dicke=null,lage=null,blatt='',vorher=[]}={}){
+  const G=holeG(),m=modell(g||{waende:[]}),A=achsen(m.waende),karte={waende:new Map(),raeume:new Map(),oeffnungen:new Map()},p2=p=>A.hin(p).map(r2),W=new Map(),R=new Map();
+  m.waende.forEach((w,i)=>{W.set(w.i,'W'+(i+1));karte.waende.set('W'+(i+1),w.i)});m.raeume.forEach((r,i)=>{R.set(r,'R'+(i+1));karte.raeume.set('R'+(i+1),r.mitte)});m.oeffnungen.forEach((o,i)=>karte.oeffnungen.set('O'+(i+1),o.i));
+  const drin=new Set(m.raeume.flatMap(r=>kanten(m,r,A).filter(k=>!k.hinter).map(k=>k.wand.i)));
+  const L=lage&&(lage.felder?.length||lage.koerper?.length)?beschreibeLage(lage,wahl):null;karte.koerper=L?.karte||new Map();const art=blatt||(m.waende.length?'Grundriss':L?'Lageplan':'leer');
+  if(art==='Lageplan'||art==='Baukörper')return {stand:{blatt:art,...(L?.stand||{felder:[],koerper:[]}),gewaehlt:L?.gewaehlt||'',vorher},karte};
+  const stand={blatt:art,geschoss,...(dicke?{neue_waende:{aussen:r3(dicke.aussen),innen:r3(dicke.innen)}}:{}),haus:m.waende.length?{breite:r2(A.b),tiefe:r2(A.t)}:null,waende:m.waende.map(w=>({id:W.get(w.i),von:p2(w.a),bis:p2(w.b),dicke:r3(w.s),art:drin.has(w.i)?'außen':'innen'})),
+    raeume:m.raeume.map(r=>{const l=r.p.map(A.hin),x=l.map(p=>p[0]),y=l.map(p=>p[1]),se={};for(const k of kanten(m,r,A))(se[k.seite]=se[k.seite]||[]).push({wand:W.get(k.wand.i),dahinter:k.hinter?R.get(k.hinter):'außen',laenge:r2(k.lang)});return {id:R.get(r),name:r.name,flaeche:r2(r.flaeche),lichte:{breite:r2(Math.max(...x)-Math.min(...x)),tiefe:r2(Math.max(...y)-Math.min(...y))},ab:[r2(Math.min(...x)),r2(Math.min(...y))],seiten:se}}),
+    oeffnungen:m.oeffnungen.map((o,i)=>({id:'O'+(i+1),art:o.art==='tuer'?'Tür':'Fenster',wand:W.get(o.an)||'',mitte:r2(o.m),breite:r2(o.w),hoehe:r2(o.hh),bruestung:r2(o.bh)})),decke:m.decken.length>0,
+    gewaehlt:W.get(wahl)||[...karte.oeffnungen].find(([,i])=>i===wahl)?.[0]||'',aufbauten:{aussen,innen,decken},vorher};
+  return {stand,karte};
+}
+
+// ---------- Von den Anweisungen zum Grundriss ----------
+/* ops: was die KI schickt (Schema in supabase/functions/office-skizzen-ai/core.mjs). o: {karte, kennung(), dicke:{aussen,innen,decke} in Metern,
+   typ:{aussen,innen,decke}, finde(name,art) → {id,dicke} eines Aufbaus, mitte: wo ein neues Haus steht, richtung: seine Drehung,
+   lage: {felder,koerper,nord}, blatt wie in beschreibe()}
+   → {m (Modell danach), koerper: {neu,anders,weg}, geschoss: {n,mit} oder null, grundriss: Kennung oder '', getan: Zahl, nicht: [Sätze]} */
+function fuehreAus(g,ops,o){
+  const G=holeG(),m=modell(g),nicht=[],nord=o.lage?.nord||0,felder=o.lage?.felder||[],nurKoerper=o.blatt==='Lageplan'||o.blatt==='Baukörper';let A=achsen(m.waende),getan=0,geschoss=null,grundriss='',H=(o.lage?.koerper||[]).map(h=>({...h}));if(!m.waende.length&&o.mitte){const w=o.richtung||0,c=Math.cos(w),e=Math.sin(w);A={w,b:0,t:0,o:[0,0],hin:([x,y])=>{const u=x-o.mitte[0],v=y-o.mitte[1];return [u*c+v*e,-u*e+v*c]},her:([x,y])=>[o.mitte[0]+x*c-y*e,o.mitte[1]+x*e+y*c]}}
+  // Die Achsen gelten für den ganzen Auftrag: Zahlen beziehen sich auf den Stand, den die KI gesehen hat.
+  const neu=()=>raeumeNeu(m),wand=id=>{const k=o.karte?.waende.get(s(id).toUpperCase())||id;return m.waende.find(w=>w.i===k)||null},oeffnung=id=>{const k=o.karte?.oeffnungen.get(s(id).toUpperCase())||id;return m.oeffnungen.find(x=>x.i===k)||null};
+  const raum=ref=>{if(!s(ref).trim())return m.raeume.length===1?m.raeume[0]:null;const c=o.karte?.raeume.get(s(ref).toUpperCase());if(c){const r=m.raeume.find(x=>G.innen(c,x.p));if(r)return r}const n=klein(ref);return m.raeume.find(r=>klein(r.name)===n)||m.raeume.find(r=>klein(r.name).startsWith(n)&&n.length>2)||null};
+  const andere=(w,aus=null)=>m.oeffnungen.filter(x=>x.an===w.i&&x!==aus).map(x=>({m:x.m,w:x.w})),oeffne=(w,mitte,art,b,h,bh,mehr={})=>{const q=G.sitz(w,mitte,b,andere(w));if(q===null)return null;const x={i:o.kennung(),an:w.i,art,m:q,w:b,hh:h,bh,...mehr};m.oeffnungen.push(x);return x};
+  const nenne=(r,t)=>{t=s(t).trim().slice(0,40);if(!r||!t)return;if(r.n)r.n.t=t;else m.namen.push({i:o.kennung(),ort:[...r.mitte],t,neu:true});neu()};
+  const setzWand=(a,b,art,mehr={})=>{const st=o.dicke[art],w={i:o.kennung(),a,b,s:st,typ:o.typ?.[art]||'',...mehr};m.waende.push(w);return w};
+  // Ein Punkt an einer Wandkante rückt auf deren Achse, damit sich die Wände schließen.
+  const aufAchse=(p,ohne=null)=>{let best=null;for(const w of m.waende){if(w===ohne)continue;const f=G.fuss(p,w.a,w.b);if(f.n<=w.s/2+.12&&(!best||f.n<best.n))best={n:f.n,q:f.q}}return best?best.q:p};
+  // Wände bewegen: Öffnungen bleiben, wo sie stehen.
+  const uebernimm=l=>{const alt=new Map(m.waende.map(w=>[w.i,{a:w.a,b:w.b}]));for(const x of l){const w=m.waende.find(q=>q.i===x.i);w.a=x.a;w.b=x.b}for(const f of m.oeffnungen){if(!l.some(x=>x.i===f.an))continue;const w=m.waende.find(q=>q.i===f.an),v=alt.get(f.an),c=G.plus(v.a,G.richt(v.a,v.b),f.m),u=G.richt(w.a,w.b),t=(c[0]-w.a[0])*u[0]+(c[1]-w.a[1])*u[1];f.m=G.sitz(w,t,f.w,andere(w,f))??Math.min(G.abst(w.a,w.b)/2,Math.max(0,t))}
+    for(const n of m.namen){const r=m.raeume.find(x=>x.n===n);if(r)n.ort=[...r.mitte]}neu()};
+  const welcher=t=>s(t).trim()?'Den Raum «'+s(t).trim()+'» gibt es nicht.':'Welcher Raum gemeint ist, ist nicht klar.';
+  // ---------- Baukörper ----------
+  const hausName=t=>klein(t).replace(/^(haus|baukörper)\s+/,''),koerper=ref=>{const t=s(ref).trim();if(!t)return H.length===1?H[0]:null;const i=o.karte?.koerper?.get(t.toUpperCase());return H.find(h=>h.i===i)||H.find(h=>hausName(h.name)===hausName(t))||null},teileVon=h=>h.gr?H.filter(q=>q.gr===h.gr):[h];
+  const feld=ref=>{const t=klein(ref);return t?felder.find(f=>klein(f.name)===t)||felder.find(f=>t.length>1&&klein(f.name).includes(t))||null:null},ohneKoerper=t=>s(t).trim()?'Den Baukörper «'+s(t).trim()+'» gibt es nicht.':'Welcher Baukörper gemeint ist, ist nicht klar.';
+  const freierName=()=>{for(let i=0;i<200;i++){const n=String.fromCharCode(65+i%26)+(i>25?Math.floor(i/26):'');if(!H.some(h=>h.name===n))return n}return ''},halb=(t,v)=>{const c=Math.abs(Math.cos(t.w)*v[0]+Math.sin(t.w)*v[1]);return c*t.l/2+Math.sqrt(Math.max(0,1-c*c))*t.b/2};
+  const T={
+    koerper(x){
+      if(!nurKoerper&&m.waende.length)return 'Auf diesem Blatt steht ein Grundriss. Baukörper bitte im Lageplan.';if(!(x.laenge>=2&&x.breite>=2&&x.laenge<=300&&x.breite<=300))return 'Ein Baukörper braucht Länge und Breite.';
+      const nb=s(x.neben).trim()?koerper(x.neben):null;if(s(x.neben).trim()&&!nb)return ohneKoerper(x.neben);let f=feld(x.in);if(s(x.in).trim()&&!f)return '«'+s(x.in).trim()+'» gibt es im Lageplan nicht.';
+      const t={i:o.kennung(),name:s(x.name).trim().slice(0,24)||freierName(),x:0,y:0,l:x.laenge,b:x.breite,w:o.richtung||0,g:x.geschosse>0?Math.round(x.geschosse):0,dach:x.dach||'',n:x.neigung||0},quer=w=>x.laengs&&!achse(w,nach(x.laengs==='Nord-Süd'?'Nord':'Ost',nord)).laengs?w+Math.PI/2:w;let doch='';
+      if(nb){t.w=quer(nb.w);const a=achse(nb.w,nach(x.seite||'Ost',nord)),d=halb(nb,a.v)+(x.abstand??6)+halb(t,a.v);t.x=nb.x+a.v[0]*d;t.y=nb.y+a.v[1]*d}
+      else{
+        // Ohne Angabe: das größte Baufenster, in dem noch Platz ist, sonst das größte Grundstück.
+        const wahl=f?[f]:['Baufenster','Grundstück'].flatMap(a=>felder.filter(q=>q.art===a).sort((p,q)=>gross(q.p)-gross(p.p)));let q=null;for(const y of wahl){t.w=quer(langeSeite(y.p));q=platz(t,y.p,x.seite,nord,H);if(!q&&!x.laengs){t.w+=Math.PI/2;q=platz(t,y.p,x.seite,nord,H)}if(q){f=y;break}}
+        if(q)[t.x,t.y]=q;else if(wahl.length){f=wahl[0];t.w=quer(langeSeite(f.p));[t.x,t.y]=schwer(f.p);doch='In «'+f.name+'» passt er so nicht; er steht jetzt in der Mitte.'}
+        else{t.w=quer(o.richtung||0);[t.x,t.y]=o.mitte||[0,0];for(let i=0;i<60&&H.some(h=>trifft(h,t,3));i++)t.x+=1}
+      }
+      H.push(t);return doch?{doch}:''},
+    koerper_aendere(x){const h=koerper(x.koerper);if(!h)return ohneKoerper(x.koerper);if(x.laenge)h.l=x.laenge;if(x.breite)h.b=x.breite;if(x.geschosse!==null&&x.geschosse!==undefined)h.g=Math.max(0,Math.round(x.geschosse));if(x.dach)for(const q of teileVon(h)){if(q.dach!==x.dach)q.n=0;q.dach=x.dach}if(x.neigung)for(const q of teileVon(h))q.n=x.neigung;if(s(x.name).trim())h.name=s(x.name).trim().slice(0,24);return ''},
+    koerper_schiebe(x){const h=koerper(x.koerper);if(!h)return ohneKoerper(x.koerper);if(!RICHTUNG.hasOwnProperty(x.nach)||!(x.um>0))return 'Wohin er soll, ist nicht klar.';const a=achse(h.w,nach(x.nach,nord));for(const q of teileVon(h)){q.x+=a.v[0]*x.um;q.y+=a.v[1]*x.um}return ''},
+    koerper_drehe(x){const h=koerper(x.koerper);if(!h)return ohneKoerper(x.koerper);const w=x.grad*Math.PI/180,c=Math.cos(w),e=Math.sin(w);for(const q of teileVon(h)){const u=q.x-h.x,v=q.y-h.y;q.x=h.x+u*c-v*e;q.y=h.y+u*e+v*c;q.w+=w}return ''},
+    grundriss(x){const h=koerper(x.koerper);if(!h)return ohneKoerper(x.koerper);grundriss=h.i;return ''},
+    haus(x){
+      if(nurKoerper)return 'Hier stehen Baukörper. Der Grundriss kommt auf ein eigenes Blatt.';const b=x.breite,t=x.tiefe;if(!(b>=2&&t>=2&&b<=200&&t<=200))return 'Ein Haus braucht Länge und Breite.';if(m.waende.length)return 'Hier steht schon ein Haus. Für ein zweites bitte ein neues Blatt oder erst löschen.';
+      const st=o.dicke.aussen,w=x.winkel_breite>0&&x.winkel_tiefe>0?[[-b/2,-t/2],[b/2,-t/2],[b/2,-t/2+Math.min(t-1,x.winkel_tiefe)],[-b/2+Math.min(b-1,x.winkel_breite),-t/2+Math.min(t-1,x.winkel_tiefe)],[-b/2+Math.min(b-1,x.winkel_breite),t/2],[-b/2,t/2]]:[[-b/2,-t/2],[b/2,-t/2],[b/2,t/2],[-b/2,t/2]];
+      for(const q of G.ausUmriss(w.map(A.her),st))setzWand(q.a,q.b,'aussen');neu();A=achsen(m.waende);if(s(x.name).trim()&&m.raeume.length)nenne(m.raeume[0],x.name);return ''},
+    wand(x){if(nurKoerper)return 'Hier stehen Baukörper. Der Grundriss kommt auf ein eigenes Blatt.';const a=A.her(x.von),b=A.her(x.bis);if(G.abst(a,b)<.3)return 'Diese Wand wäre kürzer als 30 cm.';setzWand(aufAchse(a),aufAchse(b),x.art==='außen'?'aussen':'innen');neu();return ''},
+    teile(x){
+      const r=raum(x.raum);if(!r)return welcher(x.raum);const l=r.p.map(A.hin),quer=x.ab==='West'||x.ab==='Ost',i=quer?0:1,v=l.map(p=>p[i]),lo=Math.min(...v),hi=Math.max(...v),st=o.dicke.innen,ab=x.ab==='West'||x.ab==='Süd',c=ab?lo+x.bei+st/2:hi-x.bei-st/2;
+      if(!(x.bei>=.5)||c<lo+.5||c>hi-.5)return 'In «'+(r.name||s(x.raum))+'» ist dafür kein Platz.';
+      // Die Gerade schneidet den Raum; genommen wird ihr längstes Stück darin.
+      const j=1-i,z=[];l.forEach((p,k)=>{const q=l[(k+1)%l.length];if((p[i]-c)*(q[i]-c)<0)z.push(p[j]+(q[j]-p[j])*(c-p[i])/(q[i]-p[i]))});z.sort((p,q)=>p-q);let best=null;for(let k=0;k+1<z.length;k+=2)if(!best||z[k+1]-z[k]>best[1]-best[0])best=[z[k],z[k+1]];if(!best)return 'In «'+(r.name||s(x.raum))+'» ließ sich keine Wand stellen.';
+      const alt=r.name,P=w=>A.her(quer?[c,w]:[w,c]);setzWand(aufAchse(P(best[0])),aufAchse(P(best[1])),'innen');const seite=(d)=>A.her(quer?[c+d,(best[0]+best[1])/2]:[(best[0]+best[1])/2,c+d]),vorn=seite((ab?-1:1)*(st/2+.2)),hinten=seite((ab?1:-1)*(st/2+.2));
+      // Der alte Name bleibt beim Rest, die neuen kommen dazu.
+      if(r.n)m.namen=m.namen.filter(n=>n!==r.n);neu();const R1=m.raeume.find(q=>G.innen(vorn,q.p)),R2=m.raeume.find(q=>G.innen(hinten,q.p));nenne(R1,x.name);const R3=m.raeume.find(q=>G.innen(hinten,q.p));if(R2)nenne(R3,s(x.rest).trim()||alt);return ''},
+    fenster(x){
+      const b=x.breite||1.26,h=x.hoehe||1.38,bh=x.bruestung??.9,n=Math.max(1,Math.min(12,Math.round(x.anzahl||1)));let w=x.wand?wand(x.wand):null,von=0,bis=0;
+      if(w)bis=G.abst(w.a,w.b);else{const r=raum(x.raum);if(!r&&s(x.raum).trim())return welcher(x.raum);const l=(r?[r]:m.raeume).flatMap(q=>kanten(m,q,A)).filter(k=>!k.hinter&&(!x.seite||k.seite===x.seite)).sort((p,q)=>q.lang-p.lang);if(!l.length)return (r?'«'+(r.name||s(x.raum))+'»':'Das Haus')+' hat '+(x.seite?'nach '+x.seite+' ':'')+'keine Außenwand.';({wand:w,von,bis}=l[0])}
+      let da=0;for(let i=0;i<n;i++)if(oeffne(w,von+(bis-von)*(i+.5)/n,'fenster',b,h,bh))da++;return da===n?'':da?'Von '+n+' Fenstern haben '+da+' Platz.':'Für dieses Fenster ist die Wand zu kurz.'},
+    tuer(x){
+      const b=x.breite||(klein(x.zu)==='außen'?1.135:.885),h=x.hoehe||2.13;let w=x.wand?wand(x.wand):null,von=0,bis=0,r=null;if(w)bis=G.abst(w.a,w.b);
+      else{r=raum(x.raum);if(!r)return welcher(x.raum);const nachAussen=klein(x.zu)==='außen'||klein(x.zu)==='draußen',z=nachAussen?null:raum(x.zu);if(!nachAussen&&!z)return welcher(x.zu);const l=kanten(m,r,A).filter(k=>(nachAussen?!k.hinter:k.hinter===z)&&(!x.seite||k.seite===x.seite)).sort((p,q)=>q.lang-p.lang);if(!l.length)return '«'+(r.name||s(x.raum))+'» und '+(nachAussen?'draußen':'«'+(z.name||s(x.zu))+'»')+' haben keine gemeinsame Wand.';({wand:w,von,bis}=l[0])}
+      // Kurze Wand: in die Mitte; lange: ein Stück neben die Ecke, wie man es meist zeichnet. Aufgeschlagen wird in den Raum.
+      const L=bis-von,mitte=L<2.4?(von+bis)/2:von+.2+b/2,q=oeffne(w,mitte,'tuer',b,h,0);if(!q)return 'Für diese Tür ist die Wand zu kurz.';if(r){const n=G.links(G.richt(w.a,w.b)),c=G.plus(G.plus(w.a,G.richt(w.a,w.b),q.m),n,w.s/2+.2);q.au=G.innen(c,r.p)?1:-1}else q.au=1;return ''},
+    schiebe(x){const w=wand(x.wand),d=SEITEN[x.nach];if(!w)return 'Diese Wand gibt es nicht mehr.';if(!d||!(x.um>0))return 'Wohin die Wand soll, ist nicht klar.';const p0=A.hin(w.a),u=G.richt(p0,A.hin(w.b)),n=G.links(u),q=(d[0]*n[0]+d[1]*n[1]);if(Math.abs(q)<.7)return 'Diese Wand lässt sich nicht nach '+x.nach+' schieben.';const l=G.bewege(m.waende,{i:w.i,quer:x.um*Math.sign(q)});if(!l.length)return 'Die Wand ließ sich nicht schieben.';uebernimm(l);return ''},
+    loesche(x){let n=0;for(const id of x.ids||[]){const k=H.length&&(o.karte?.koerper?.has(s(id).toUpperCase())||nurKoerper)?koerper(id):null;if(k){const l=teileVon(k);H=H.filter(q=>!l.includes(q));n++;continue}const w=wand(id),f=w?null:oeffnung(id);if(w){m.waende=m.waende.filter(q=>q!==w);m.oeffnungen=m.oeffnungen.filter(q=>q.an!==w.i);n++}else if(f){m.oeffnungen=m.oeffnungen.filter(q=>q!==f);n++}}neu();return n?'':'Davon war nichts zu finden.'},
+    alles_loeschen(){if(nurKoerper&&H.length){H=[];return ''}if(!m.waende.length)return 'Auf diesem Blatt steht noch nichts.';m.waende=[];m.oeffnungen=[];m.decken=[];m.namen=[];neu();return ''},
+    nenne(x){const r=raum(x.raum);if(!r)return welcher(x.raum);nenne(r,x.name);return ''},
+    aendere(x){const f=oeffnung(x.oeffnung);if(!f)return 'Diese Öffnung gibt es nicht mehr.';const w=m.waende.find(q=>q.i===f.an),b=x.breite||f.w,t=x.mitte??f.m,q=G.sitz(w,t,b,andere(w,f));if(q===null)return 'So breit passt sie nicht in diese Wand.';f.w=b;f.m=q;if(x.hoehe)f.hh=x.hoehe;if(x.bruestung!==null&&x.bruestung!==undefined)f.bh=x.bruestung;return ''},
+    aufbau(x){const art=x.ziel==='Decke'?'decke':null,t=o.finde?.(x.name,art||(x.ziel==='innen'?'innen':x.ziel==='außen'?'aussen':''));if(!t)return 'Den Aufbau «'+s(x.name)+'» gibt es nicht.';if(art){for(const d of m.decken){d.typ=t.id;d.d=t.dicke}return m.decken.length?'':'Auf diesem Blatt liegt noch keine Decke.'}
+      const drin=new Set(m.raeume.flatMap(r=>kanten(m,r,A).filter(k=>!k.hinter).map(k=>k.wand.i))),l=x.ziel==='außen'?m.waende.filter(w=>drin.has(w.i)):x.ziel==='innen'?m.waende.filter(w=>!drin.has(w.i)):[wand(x.ziel)].filter(Boolean);for(const w of l){w.typ=t.id;w.s=t.dicke}neu();return l.length?'':'Dafür gibt es noch keine Wand.'},
+    decke(){if(!m.aussen.length)return 'Eine Decke braucht Außenwände, die sich schließen.';if(m.decken.length)return '';for(const u of m.aussen)m.decken.push({i:o.kennung(),p:[...u.p].reverse(),d:o.dicke.decke,typ:o.typ?.decke||''});return ''},
+    geschoss(x){geschoss={n:Math.max(-3,Math.min(12,Math.round(x.n||0))),mit:x.mit!==false};return ''}
+  };
+  for(const x of (ops||[]).slice(0,120)){const f=T[x?.tun];if(!f)continue;let e='';try{e=f(x)||''}catch(y){e='Das ging nicht: '+s(y?.message).slice(0,80)}const satz=e?.doch||e;if(satz&&!nicht.includes(satz))nicht.push(satz);if(!e||e.doch)getan++;if(geschoss||grundriss)break}
+  return {m,koerper:koerperNeu(o.lage?.koerper||[],H),geschoss,grundriss,getan,nicht};
+}
+// Was sich an den Baukörpern geändert hat: {neu:[…], anders:[…], weg:[Kennungen]}
+function koerperNeu(vor,H){const alt=new Map(vor.map(h=>[h.i,h])),da=new Set(H.map(h=>h.i));return {neu:H.filter(h=>!alt.has(h.i)),anders:H.filter(h=>alt.has(h.i)&&['name','x','y','l','b','w','g','dach','n'].some(k=>(alt.get(h.i)[k]??'')!==(h[k]??''))),weg:vor.filter(h=>!da.has(h.i)).map(h=>h.i)}}
+/* Was sich gegenüber vorher geändert hat, in Metern: {neu:{waende,oeffnungen,decken,namen}, anders:{…}, weg:[Kennungen]} */
+function unterschied(g,m){
+  const nah=(a,b)=>Math.abs(a-b)<1e-4,gleichP=(p,q)=>nah(p[0],q[0])&&nah(p[1],q[1]),anders={waende:(a,b)=>!gleichP(a.a,b.a)||!gleichP(a.b,b.b)||!nah(a.s,b.s)||s(a.typ)!==s(b.typ),oeffnungen:(a,b)=>!nah(a.m,b.m)||!nah(a.w,b.w)||!nah(a.hh,b.hh)||!nah(a.bh,b.bh)||a.an!==b.an,decken:(a,b)=>a.d!==b.d||s(a.typ)!==s(b.typ),namen:(a,b)=>a.t!==b.t||!gleichP(a.ort,b.ort)},r={neu:{},anders:{},weg:[]};
+  for(const k of Object.keys(anders)){const alt=new Map((g[k]||[]).map(x=>[x.i,x])),jetzt=m[k]||[];r.neu[k]=jetzt.filter(x=>!alt.has(x.i));r.anders[k]=jetzt.filter(x=>alt.has(x.i)&&anders[k](alt.get(x.i),x));const da=new Set(jetzt.map(x=>x.i));for(const i of alt.keys())if(!da.has(i))r.weg.push(i)}
+  // Wandert eine Wand, wandern ihre Öffnungen mit, auch wenn ihr Maß an der Wand gleich bleibt.
+  const bewegt=new Set(r.anders.waende.map(w=>w.i));for(const f of m.oeffnungen||[])if(bewegt.has(f.an)&&!r.anders.oeffnungen.includes(f)&&!r.neu.oeffnungen.includes(f))r.anders.oeffnungen.push(f);return r;
+}
+
+const api={TUN,SEITEN,achsen,kanten,modell,ecken,trifft,drin,platz,nach,beschreibe,fuehreAus,unterschied};
+root.TBA_SKIZZE_WORTE=Object.freeze(api);if(typeof module!=='undefined'&&module.exports)module.exports=api;
+})(typeof globalThis!=='undefined'?globalThis:this);

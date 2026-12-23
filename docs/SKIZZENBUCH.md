@@ -78,6 +78,20 @@ Erst wählen, dann zeichnen: Werkzeug **Bauen**, in der Leiste darüber das Baut
 
 Die Vorlagen sind Annahmen, mit denen eine Skizze beginnt, und die Aufbauten des Projekts sind unsere Aufbauvorgaben. Den Bauteilkatalog mit den bemessenen Aufbauten erstellt die Bauphysik. Ausführungspläne und Details entstehen in Archicad.
 
+## Bauen mit Worten
+
+Das Mikrofon rechts in der Leiste von **Bauen** öffnet eine Zeile. Schreiben oder sagen Sie dort, was entstehen oder sich ändern soll. Es entstehen dieselben Wände, Fenster und Häuser wie mit der Hand.
+
+- **Sprechen:** auf das Mikrofon in der Zeile tippen, sprechen, noch einmal tippen. Das Gesagte wird geschrieben und gleich gezeichnet; die Aufnahme bleibt nicht liegen.
+- **Im Grundriss:** «Haus 12 mal 8, links Wohnen, rechts zwei Zimmer, dazwischen ein Flur», «eine Tür zwischen Flur und Bad», «zwei bodentiefe Fenster nach Süden», «das Bad einen halben Meter breiter», «ein Obergeschoss mit denselben Außenwänden».
+- **Auf dem Lageplan:** «ein Haus, 18 mal 12 Meter, im Baufenster 2, so hoch wie zulässig», «noch eines daneben mit 8 Metern Abstand», «alle mit Satteldach», «den Grundriss dazu».
+- **Anknüpfen:** «Dieses» ist, was gerade gewählt ist. Nach einem Auftrag genügt auch «noch eines» oder «doch etwas breiter».
+- **Fragen:** «Wie groß ist das Bad?» beantwortet die Zeile aus der Zeichnung.
+
+Über der Zeile steht, was entstanden ist, daneben **Rückgängig**. Was sich nicht zeichnen lässt oder unklar ist, steht dort als Satz. Danach geht es mit der Hand weiter wie mit jeder anderen Zeichnung.
+
+Auf dem Lageplan gelten die wirklichen Himmelsrichtungen; im Grundriss ist Süden die untere Seite. Fehlt ein Maß, nimmt das Office ein übliches: Prüfen Sie, was entstanden ist. Treppen, Möbel, schräge und runde Wände zeichnet die Hand. An die KI gehen der Satz und die Zeichnung in Zahlen, mit den Namen von Räumen und Baufenstern, nicht das Projekt und keine Personen.
+
 ## Transparentpapier
 
 Unter dem Zeichen mit den Blättern legt **+ Transparentpapier** ein neues Blatt über alles, was da ist; es scheint durch. So entsteht je Variante ein Blatt, und Plan und Bestand bleiben unberührt.
