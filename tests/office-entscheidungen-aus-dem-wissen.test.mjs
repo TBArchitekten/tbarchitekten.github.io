@@ -129,7 +129,7 @@ test('«Braucht Sie»: Vorschläge aus dem Wissen für die Projektleitung, anseh
   assert.doesNotMatch(karte.replace(/esc\([^)]*\)/g,''),/\+\s*(d|r)\.[a-z_]+/);
   assert.match(work,/function openListe\(key,liste,zeile=''\)\{/);
   assert.match(work,/window\.MINDS_WORK=\{akte:\{card:akteCard,toConfirm:akteToConfirm,decide:saveAkteDecision,toTask:saveAkteTask\},openListe,/);
-  for(const v of ['work.js?v=office104','bandeja.js?v=office5','ahora.js?v=office9'])assert.ok(index.includes('./'+v),v);
+  for(const v of ['work.js?v=office105','bandeja.js?v=office5','ahora.js?v=office9'])assert.ok(index.includes('./'+v),v);
 });
 
 test('Entscheidungsliste: Filter nach Thema (Kern und Seite)',()=>{
@@ -144,7 +144,7 @@ test('Entscheidungsliste: Filter nach Thema (Kern und Seite)',()=>{
   assert.match(pd,/if\(el\.matches\('\[data-act="thema"\]'\)\)\{ui\.thema=el\.value;renderListe\(\);return\}/);
   assert.match(pd,/let sicht=K\.filtere\(art,alle,\{filter:ui\.filter,disziplin:ui\.disziplin,thema:ui\.thema,suche:ui\.suche\}\);/);
   assert.match(html,/projektdokumente-kern\.js\?v=office14/);
-  assert.match(html,/projektdokumente\.js\?v=office45/);
+  assert.match(html,/projektdokumente\.js\?v=office46/);
 });
 
 test('Abnahme in der isolierten Datenbank: erwartetes Ergebnis und Schritt in CI',()=>{

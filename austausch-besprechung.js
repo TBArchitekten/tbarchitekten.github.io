@@ -4,10 +4,10 @@
    Entscheidungen, Klärungen, Antworten und Aufgaben ein. Teil von austausch.js, das den Rahmen gibt (c). Rechnen: besprechung-kern.js. */
 (()=>{
 'use strict';
-const B=window.TBA_BESPRECHUNG,E=window.TBA_EINGANG,A=window.TBA_AUSGABE,K=window.TBA_PROJEKTDOKUMENTE,D=window.TBA_AUSTAUSCH_DATEIEN,PB=window.TBA_PDF_BLATT,PLANUNG=window.TBATerminplanPlanning;
+const B=window.TBA_BESPRECHUNG,E=window.TBA_EINGANG,A=window.TBA_AUSGABE,K=window.TBA_PROJEKTDOKUMENTE,D=window.TBA_AUSTAUSCH_DATEIEN,PB=window.TBA_PDF_BLATT,PLANUNG=window.TBATerminplanPlanning,N=window.TBA_NETZ;
 window.TBA_BESPRECHUNG_SEITE=c=>{
 const {sb,root,PROJEKT,s,esc,$,tag,wahr,muss,heute,neueId,knopf,melde,teil,frage}=c;
-let liste=[],b=null,team=[],aufgaben=[],dirty=false,uhr=0,speichert=null,verteilt=false,aufnahme=null,alleDa=false,weitereAuf=false,pdf=null,auf='',ohneAuf=false,spaet=0,neuHier='',stand='',zuletzt='';
+let liste=[],b=null,team=[],aufgaben=[],offeneFragen=[],dirty=false,uhr=0,speichert=null,aufnahme=null,alleDa=false,weitereAuf=false,pdf=null,auf='',ohneAuf=false,spaet=0,neuHier='';
 
 // ---------- Laden und Übersicht ----------
 async function laden(){const r=await sb.from('office_besprechungen').select('*').eq('project_id',PROJEKT).order('datum',{ascending:false}).limit(300);if(r.error)console.warn('Gespräche',r.error);liste=r.data||[]}
@@ -35,6 +35,7 @@ function adresse(){const q=new URLSearchParams({projekt:PROJEKT});if(b)q.set('ge
 async function dazu(){
   if(!team.length){const m=await sb.from('office_project_members').select('user_id').eq('project_id',PROJEKT),ids=(m.data||[]).map(x=>x.user_id),n=ids.length?await sb.from('office_members').select('user_id,display_name').in('user_id',ids):{data:[]};team=(n.data||[]).map(x=>({id:x.user_id,name:s(x.display_name)})).sort((x,y)=>x.name.localeCompare(y.name,'de'))}
   const t=await sb.from('isabella_tasks').select('id,title,due_date,metadata').eq('project_id',PROJEKT).is('archived_at',null).is('completed_at',null).eq('metadata->>source','besprechung').limit(60);aufgaben=t.data||[];
+  const q=await sb.from('office_projekt_fragen').select('id,schluessel,titel,gewicht,status').eq('project_id',PROJEKT).in('status',['offen','spaeter']).limit(200);offeneFragen=q.data||[];
 }
 async function anlegen({vorgang=null,titel='',datum=heute(),art='',dabei=[],notizen='',optionen={}}={}){
   // Liegt dafür schon ein Entwurf, an dem noch niemand etwas getan hat, gilt er; den eigenen nimmt das Verlassen wieder weg.
@@ -61,10 +62,11 @@ async function ziel(id){
   const da=liste.find(x=>x.id===id)||liste.find(x=>x.vorgang?.vorgang===id);if(da){await oeffne(da.id);return true}
   const x=geplant().find(q=>q.vorgang===id);if(!x)return false;await ausPlan(x.plan+'|'+x.vorgang);return true;
 }
-function setze(r){b={...r,zeit:s(r.zeit).slice(0,5),mit:[...(r.mit||[])],punkte:[...(r.punkte||[])],neu:[...(r.neu||[])],optionen:{...r.optionen}};b.datum=tagVon(b);stand=s(r.updated_at);zuletzt=s(r.notizen).trim()}
+function setze(r){const verteilt=b?.id===r.id&&b.verteilt;b={...r,zeit:s(r.zeit).slice(0,5),mit:[...(r.mit||[])],punkte:[...(r.punkte||[])],neu:[...(r.neu||[])],optionen:{...r.optionen}};b.datum=tagVon(b);b.verteilt=verteilt;b.fassung=s(r.updated_at);b.zuletzt=s(r.notizen).trim()}
 async function oeffne(id){
   const r=muss(await sb.from('office_besprechungen').select('*').eq('id',id).maybeSingle());if(!r)return c.uebersicht();const i=liste.findIndex(x=>x.id===id);if(i<0)liste.unshift(r);else liste[i]=r;
-  c.schliesseAusgabe();setze(r);adresse();weitereAuf=false;verteilt=false;pdf=null;auf='';ohneAuf=false;if(b.status==='festgehalten')return beleg();await dazu();rechne();rahmen();male();
+  // Wird es noch gelesen oder verteilt, ist es dasselbe Gespräch wie eben.
+  const l=laeufe.von(id);c.schliesseAusgabe();if(l&&r.status!=='festgehalten'){b=l;dirty=true;clearTimeout(uhr);uhr=setTimeout(()=>void speichern(),700)}else setze(r);adresse();weitereAuf=false;pdf=null;auf='';ohneAuf=false;if(b.status==='festgehalten')return beleg();await dazu();rechne();rahmen();male();
 }
 
 // ---------- Rechnen ----------
@@ -74,7 +76,7 @@ let weitere=[];
 const vonFrueher=()=>aufgaben.filter(t=>{const q=liste.find(x=>x.id===t.metadata?.besprechung_id);return !q||q.mit.some(p=>p.rolle!=='team'&&b.mit.some(x=>x.name===p.name))||!B.gaeste(q.mit).length&&!B.gaeste(b.mit).length});
 // Die Tagesordnung folgt der Runde und dem Tag; was jemand herausgenommen, dazugenommen oder schon beantwortet hat, bleibt.
 function rechne(){
-  const o=b.optionen,weg=new Set(o.weg||[]),dz=new Set(o.dazu||[]),veraltet=[...B.codes(b.mit)].map(d=>({disziplin:d,text:A.aufzaehlen(c.zeichnetAuf({disziplin:d}),4)})).filter(x=>x.text),t=B.tagesordnung({mit:b.mit,listen:c.listen,datum:b.datum,heute:heute(),termin:v=>K.terminVon(v),erwartet:c.kommen(),veraltet,ausgaben:c.ausgaben,plaene:c.plaene,aufgaben:vonFrueher(),letzte:fertig().find(x=>x.datum<b.datum&&B.gaeste(x.mit).some(p=>b.mit.some(q=>q.name===p.name)))?.datum||'',vorgang:b.vorgang?.vorgang||''}),alle=[...t.punkte,...t.weitere],fest=b.punkte.filter(p=>p.art==='eigen'||p.erg);
+  const o=b.optionen,weg=new Set(o.weg||[]),dz=new Set(o.dazu||[]),veraltet=[...B.codes(b.mit)].map(d=>({disziplin:d,text:A.aufzaehlen(c.zeichnetAuf({disziplin:d}),4)})).filter(x=>x.text),t=B.tagesordnung({mit:b.mit,listen:c.listen,datum:b.datum,heute:heute(),termin:v=>K.terminVon(v),erwartet:c.kommen(),veraltet,ausgaben:c.ausgaben,plaene:c.plaene,aufgaben:vonFrueher(),letzte:fertig().find(x=>x.datum<b.datum&&B.gaeste(x.mit).some(p=>b.mit.some(q=>q.name===p.name)))?.datum||'',vorgang:b.vorgang?.vorgang||'',offen:offeneFragen}),alle=[...t.punkte,...t.weitere],fest=b.punkte.filter(p=>p.art==='eigen'||p.erg);
   const l=alle.filter(p=>!weg.has(p.id)&&(t.punkte.includes(p)||dz.has(p.id)||fest.some(q=>q.id===p.id))).map(p=>({...p,...(q=>q?{erg:q.erg}:{})(fest.find(q=>q.id===p.id))}));
   const R=B.REIHE;b.punkte=[...l,...fest.filter(q=>!l.some(p=>p.id===q.id))].map((p,i)=>[p,i]).sort((x,y)=>(R[x[0].art]||8)-(R[y[0].art]||8)||x[1]-y[1]).map(([p])=>p);weitere=alle.filter(p=>!b.punkte.some(q=>q.id===p.id));
   if(!o.eigenerTitel)b.titel=B.titelFuer(b.mit,b.datum,heute());
@@ -99,8 +101,9 @@ const ausMail=()=>!!b.optionen.vorlage?.nachricht,mitNachricht=()=>!b.optionen.l
 const kannAufnehmen=()=>!!(navigator.mediaDevices?.getUserMedia&&window.MediaRecorder);
 let seit=0;const dauer=()=>{const n=Math.max(0,Math.round((Date.now()-seit)/1000));return Math.floor(n/60)+':'+String(n%60).padStart(2,'0')};
 function mitschriftHtml(){
-  if(!schonDa())return '';const leer=s(b.notizen).trim().length<5,laeuft=verteilt==='laeuft',v=b.optionen.vorlage,mik=!v?.nachricht&&kannAufnehmen();
+  if(!schonDa())return '';const leer=s(b.notizen).trim().length<5,laeuft=b.verteilt==='laeuft',v=b.optionen.vorlage,mik=!v?.nachricht&&kannAufnehmen();
   return '<section class="aw-karte" data-b-wurf><h2>'+(ausMail()?'Was in der Nachricht steht':'Was wurde besprochen?')+'</h2><textarea class="pb-input aw-notiz" data-b-notizen maxlength="60000" placeholder="Einfach erzählen, in Ihrer Sprache: was entschieden ist, wer was bis wann macht, was offen bleibt." aria-label="Mitschrift">'+esc(b.notizen)+'</textarea><div class="aw-knoepfe">'+(mik?knopf(aufnahme?'Fertig <span data-b-uhr>'+dauer()+'</span>':leer?'Diktieren':'Weiter diktieren','data-b-diktat aria-pressed="'+!!aufnahme+'"','btn'+(aufnahme?' aw-laeuft':leer?' btn-primary':'')):'')+knopf(laeuft?'Wird verteilt …':hatErgebnis()?'Neu verteilen':'Auf die Punkte verteilen','data-b-verteilen'+(leer||laeuft?' disabled':'')+(leer&&mik?' hidden':''),'btn'+(hatErgebnis()&&!laeuft||leer?'':' btn-primary'))+(aufnahme||laeuft||v?.nachricht?'':knopf(v?'Anderes einlesen':'Protokoll einlesen','data-b-lesen','btn btn-quiet'))+'</div>'+
+    (diktate.has(b.id)&&!aufnahme&&!laeufe.von(b.id)?'<p class="aw-warn">Das letzte Diktat ist noch nicht geschrieben.</p><div class="aw-knoepfe">'+knopf('Noch einmal schicken','data-b-nochmal','btn aw-klein')+knopf('Ohne dieses Diktat','data-b-ohnediktat','btn btn-quiet aw-klein')+'</div>':'')+
     (v?.nachricht?'<p class="meta">Aus dem Eingang vom '+tag(v.vom)+'.</p>':v?'<p class="meta">Gelesen aus «'+esc(v.name)+'»; die Datei liegt im Desktop.</p><div class="aw-pillen klein">'+knopf('Damit liegt das Protokoll vor','data-b-liegt="1" aria-pressed="'+!!b.optionen.liegtVor+'"','pill')+knopf('Wir schreiben ein eigenes','data-b-liegt="" aria-pressed="'+!b.optionen.liegtVor+'"','pill')+'</div>':'')+'</section>';
 }
 function ansehenHtml(){
@@ -115,7 +118,7 @@ const steht=(nr,titel,text,wb,id,spaeter='',folgt=false)=>'<li class="aw-punkt s
 function spaeter(p){const g=p.erg,f=folge(p),da=!f||!!f.protokoll&&s(g.text).includes(f.protokoll);return p.bis&&g.bis>p.bis&&p.bis>=b.datum&&/^(offen|vertagt)$/.test(g.status)?['Vorgesehen war der '+tag(p.bis)+'.'+(da?'':' '+f.text),!da&&!!f.protokoll]:[]}
 function punktHtml(p,nr){
   const g=p.erg;if(g&&schonDa()&&auf!==p.id)return steht(nr,p.titel,B.ergebnisText(p),werBis(g.wer,g.status==='entschieden'||g.status==='vertagt'?'':g.bis),p.id,...spaeter(p));
-  const info=[!/^(eigen|termine|rueckmeldung)$/.test(p.art)&&B.NAME[p.art],p.text,p.bis&&(p.bis<heute()?'überfällig seit ':'bis ')+tag(p.bis),(r=>r&&!g&&(r.puffer?'kann '+wahr(r.puffer,'Arbeitstag','Arbeitstage')+' warten':'kein Puffer'))(raum(p))].filter(Boolean).join(' · ');
+  const info=[!/^(eigen|termine|rueckmeldung|projekt)$/.test(p.art)&&B.NAME[p.art],p.text,p.bis&&(p.bis<heute()?'überfällig seit ':'bis ')+tag(p.bis),(r=>r&&!g&&(r.puffer?'kann '+wahr(r.puffer,'Arbeitstag','Arbeitstage')+' warten':'kein Puffer'))(raum(p))].filter(Boolean).join(' · ');
   return '<li class="aw-punkt"><span class="aw-nr">'+nr+'</span><div class="aw-punkttext"><b>'+esc(p.titel)+'</b>'+(info?'<span>'+esc(info)+'</span>':'')+(!schonDa()||p.art==='termine'&&!g?'':'<div class="aw-pillen klein">'+B.wahl(p).map(k=>knopf(B.STATUS[k],'data-b-erg="'+esc(p.id)+'" data-b-status="'+k+'" aria-pressed="'+(g?.status===k)+'"','pill')).join('')+'</div>'+
     (g?.status==='entschieden'&&p.optionen?.length?'<div class="aw-pillen klein">'+p.optionen.map(o=>knopf(esc(o.id+' '+o.text),'data-b-option="'+esc(p.id)+'" data-b-wahl="'+esc(o.id)+'" aria-pressed="'+(g.option===o.id)+'"','pill')).join('')+'</div>':'')+
     (g?'<textarea class="pb-input" rows="1" data-b-text="'+esc(p.id)+'" placeholder="Ergebnis" aria-label="Ergebnis zu '+esc(p.titel)+'">'+esc(g.text)+'</textarea>'+(['offen','vertagt','besprochen'].includes(g.status)?'<div class="aw-werbis">'+feldWer(p.id,g.wer)+feldBis(p.id,g.bis)+'</div>':'')+zu('data-b-heraus="'+esc(p.id)+'"','Punkt herausnehmen'):''))+'</div>'+(g&&schonDa()?'':'<button type="button" class="aw-weg" data-b-heraus="'+esc(p.id)+'" aria-label="'+esc(p.titel)+' herausnehmen" title="Nicht auf die Tagesordnung">×</button>')+'</li>';
@@ -123,7 +126,7 @@ function punktHtml(p,nr){
 // Gezählt wird wie im Protokoll: Sobald es Ergebnisse gibt, bekommt nur eine Nummer, was besprochen wurde; der Rest rückt zusammen.
 function punkteHtml(){
   const fertig=hatErgebnis(),vorn=fertig?b.punkte.filter(p=>p.erg):b.punkte,ohne=fertig?b.punkte.filter(p=>!p.erg&&p.art!=='termine'):[],ol=(l,z)=>'<ol class="aw-punkte">'+l.map((p,i)=>punktHtml(p,z?i+1:'')).join('')+'</ol>';
-  return '<section class="aw-karte"><h2>'+(schonDa()?fertig?ausMail()?'Beantwortet':'Besprochen':'Offen mit dieser Runde':'Tagesordnung<small>aus dem, was mit dieser Runde offen ist</small>')+'</h2>'+(vorn.length?ol(vorn,true):fertig?'':'<p class="aw-leer">'+(B.gaeste(b.mit).length?'Mit dieser Runde ist nichts offen.':'Unter «Mit» wählen, mit wem Sie sprechen. Dann steht hier, was mit ihnen offen ist.')+'</p>')+
+  return '<section class="aw-karte"><h2>'+(schonDa()?fertig?ausMail()?'Beantwortet':'Besprochen':'Offen mit dieser Runde':'Tagesordnung<small>'+(vorn.some(p=>s(p.id).startsWith('s:'))?'wie im Büro üblich, dazu, was offen ist':'aus dem, was mit dieser Runde offen ist')+'</small>')+'</h2>'+(vorn.length?ol(vorn,true):fertig?'':'<p class="aw-leer">'+(B.gaeste(b.mit).length?'Mit dieser Runde ist nichts offen.':'Unter «Mit» wählen, mit wem Sie sprechen. Dann steht hier, was mit ihnen offen ist.')+'</p>')+
     (ohne.length?knopf(ohneAuf?'Weniger':wahr(ohne.length,'Punkt','Punkte')+' ohne Ergebnis','data-b-ohne','btn btn-quiet aw-klein')+(ohneAuf?ol(ohne,false):''):'')+'<form class="aw-person zwei" data-b-punktform><input class="pb-input" name="t" placeholder="Weiterer Punkt" maxlength="200" aria-label="Weiterer Punkt"><button class="btn">Dazu</button></form>'+
     (weitere.length?knopf((weitereAuf?'Weniger':wahr(weitere.length,'weiterer offener Punkt','weitere offene Punkte')),'data-b-weitere','btn btn-quiet aw-klein')+(weitereAuf?'<div class="aw-dazu">'+weitere.slice(0,60).map(p=>knopf('+ '+esc(B.kurz(p.titel,90)),'data-b-dazu="'+esc(p.id)+'"','pill')).join('')+'</div>':''):'')+'</section>';
 }
@@ -145,11 +148,11 @@ function einladungHtml(){
 const zeilen=()=>new Map([...(c.listen.entscheidungsliste||[]),...(c.listen.klaerungsliste||[]),...(c.listen.fragenliste||[])].map(z=>[z.id,z])),eintrag=(karten=[])=>B.register(daten(),{team,zeilen:zeilen(),karten});
 function schlussHtml(){
   if(!schonDa())return '';const r=eintrag(),leer=!b.punkte.some(B.hat)&&!b.neu.length,un=B.unfertig(b),darf=c.leitet||!B.entscheidet(r),wohin=[r.entscheidungen.length&&'Entscheidungsliste',r.klaerungen.length&&'Klärungsliste',r.fragen.length&&'Fragenliste',(r.aufgaben.length||r.erledigt.length)&&'Planner',r.termin&&'Terminplan'].filter(Boolean);
-  return '<section class="aw-karte aw-schluss">'+(!mitNachricht()?'':'<label class="aw-datum">Einwände bitte bis <input type="date" class="pb-input" data-b-einwaende value="'+esc(b.optionen.einwaende)+'" min="'+b.datum+'"></label>')+(darf?knopf('Festhalten','data-b-festhalten'+(leer||un.length||verteilt==='laeuft'?' disabled':''),'btn btn-primary'):knopf(b.optionen.vorgelegt?'Liegt '+c.beiWem()+' vor':c.beiWem().replace('d','D')+' vorlegen','data-b-vorlegen'+(b.optionen.vorgelegt||un.length?' disabled':''),'btn btn-primary'))+'<p class="meta">'+(leer?'Noch kein Ergebnis eingetragen.':un.length?'Was ist bei «'+esc(un[0].titel)+'» entschieden? Eine Variante wählen oder einen Satz schreiben.':!darf?'Es ist etwas entschieden. Das hält '+c.werDarf()+' fest.':(wohin.length?'Schreibt in '+A.aufzaehlen(wohin)+(b.optionen.liegtVor?'.':' und legt'):b.optionen.liegtVor?ausMail()?'Hält die Nachricht fest.':'Hält das Gespräch fest.':'Legt')+(b.optionen.liegtVor?'':' das Protokoll in den Desktop.')+(mitNachricht()?' Die '+(ausMail()?'Antwort':'Nachricht')+' schicken Sie danach selbst.':''))+'</p></section>';
+  return '<section class="aw-karte aw-schluss">'+(!mitNachricht()?'':'<label class="aw-datum">Einwände bitte bis <input type="date" class="pb-input" data-b-einwaende value="'+esc(b.optionen.einwaende)+'" min="'+b.datum+'"></label>')+(darf?knopf('Festhalten','data-b-festhalten'+(leer||un.length||b.verteilt==='laeuft'?' disabled':''),'btn btn-primary'):knopf(b.optionen.vorgelegt?'Liegt '+c.beiWem()+' vor':c.beiWem().replace('d','D')+' vorlegen','data-b-vorlegen'+(b.optionen.vorgelegt||un.length?' disabled':''),'btn btn-primary'))+'<p class="meta">'+(leer?'Noch kein Ergebnis eingetragen.':un.length?'Was ist bei «'+esc(un[0].titel)+'» entschieden? Eine Variante wählen oder einen Satz schreiben.':!darf?'Es ist etwas entschieden. Das hält '+c.werDarf()+' fest.':(wohin.length?'Schreibt in '+A.aufzaehlen(wohin)+(b.optionen.liegtVor?'.':' und legt'):b.optionen.liegtVor?ausMail()?'Hält die Nachricht fest.':'Hält das Gespräch fest.':'Legt')+(b.optionen.liegtVor?'':' das Protokoll in den Desktop.')+(mitNachricht()?' Die '+(ausMail()?'Antwort':'Nachricht')+' schicken Sie danach selbst.':''))+'</p></section>';
 }
 
 // ---------- Speichern ----------
-const zuSpeichern=()=>({titel:s(b.titel).trim().slice(0,200)||'Gespräch',datum:b.datum,zeit:b.zeit||null,ort:s(b.ort).slice(0,300),mit:b.mit,punkte:b.punkte.map(({gewicht,...p})=>p),neu:b.neu,notizen:s(b.notizen).slice(0,79000),optionen:b.optionen});
+const zuSpeichern=(z=b)=>({titel:s(z.titel).trim().slice(0,200)||'Gespräch',datum:z.datum,zeit:z.zeit||null,ort:s(z.ort).slice(0,300),mit:z.mit,punkte:z.punkte.map(({gewicht,...p})=>p),neu:z.neu,notizen:s(z.notizen).slice(0,79000),optionen:z.optionen});
 function geaendert({neu=true}={}){dirty=true;b.optionen.beruehrt=true;clearTimeout(uhr);uhr=setTimeout(()=>void speichern(),700);if(neu)male()}
 // Nach einem Textfeld erst einen Moment später neu malen: Wer gleich auf einen Knopf tippt, trifft ihn noch.
 function nachher(){geaendert({neu:false});clearTimeout(spaet);spaet=setTimeout(male,350)}
@@ -158,75 +161,125 @@ function nachher(){geaendert({neu:false});clearTimeout(spaet);spaet=setTimeout(m
 async function speichern(){
   clearTimeout(uhr);if(speichert)await speichert;if(!dirty||!b||b.status==='festgehalten')return true;dirty=false;const z=b,w=zuSpeichern();
   speichert=(async()=>{
-    const r=await sb.from('office_besprechungen').update(w).eq('id',z.id).eq('updated_at',stand).select('updated_at');if(r.error){dirty=true;melde('Nicht gespeichert: '+r.error.message,{schlecht:true});return false}if(!r.data?.length)return abgleichen(z);
-    if(b===z){stand=s(r.data[0].updated_at);zuletzt=w.notizen.trim()}const i=liste.findIndex(x=>x.id===z.id);if(i>=0)liste[i]={...liste[i],...w};return true})();const g=await speichert;speichert=null;return g;
+    const r=await sb.from('office_besprechungen').update(w).eq('id',z.id).eq('updated_at',z.fassung).select('updated_at');if(r.error){dirty=true;melde('Nicht gespeichert: '+r.error.message,{schlecht:true});return false}if(!r.data?.length)return abgleichen(z);
+    z.fassung=s(r.data[0].updated_at);z.zuletzt=w.notizen.trim();const i=liste.findIndex(x=>x.id===z.id);if(i>=0)liste[i]={...liste[i],...w};return true})();const g=await speichert;speichert=null;return g;
 }
+// Die Mitschrift von dort mit dem, was hier neu dazukam; '' heißt: nichts Neues.
+function neuesIn(z,dort){const hier=s(z.notizen).trim(),dazu=hier.startsWith(z.zuletzt)?hier.slice(z.zuletzt.length).trim():hier;return dazu&&!s(dort).includes(dazu)?[s(dort).trim(),dazu].filter(Boolean).join('\n'):''}
 async function abgleichen(z){
   const {data:r,error}=await sb.from('office_besprechungen').select('*').eq('id',z.id).maybeSingle();if(b!==z)return false;if(error||!r){dirty=!!error;melde(error?'Nicht gespeichert: '+error.message:'Dieses Gespräch hat jemand verworfen.',{schlecht:true,bleibt:true});return false}
-  const hier=s(z.notizen).trim(),dazu=hier.startsWith(zuletzt)?hier.slice(zuletzt.length).trim():hier;if(r.status!=='festgehalten'&&dazu&&!s(r.notizen).includes(dazu)){r.notizen=[s(r.notizen).trim(),dazu].filter(Boolean).join('\n');dirty=true}
+  const neu=r.status!=='festgehalten'?neuesIn(z,r.notizen):'';if(neu){r.notizen=neu;dirty=true}
   const nochNicht=dirty;document.activeElement?.blur?.();setze(r);if(b.status==='festgehalten'){dirty=false;beleg()}else{rechne();male();if(nochNicht){clearTimeout(uhr);uhr=setTimeout(()=>void speichern(),700)}}melde('Das Gespräch wurde an anderer Stelle geändert. Hier steht jetzt der neue Stand.',{bleibt:true});return false;
 }
 // Zurück auf der Seite: Hat jemand das Gespräch inzwischen geändert, steht der neue Stand da, bevor man weiterarbeitet.
 async function frisch(){
-  const z=b;if(!z||dirty||aufnahme||verteilt==='laeuft'||z.status==='festgehalten')return;const {data:r}=await sb.from('office_besprechungen').select('updated_at').eq('id',z.id).maybeSingle();
-  if(b===z&&!dirty&&r&&s(r.updated_at)!==stand)await oeffne(z.id);
+  const z=b;if(!z||dirty||aufnahme||z.verteilt==='laeuft'||z.status==='festgehalten')return;const {data:r}=await sb.from('office_besprechungen').select('updated_at').eq('id',z.id).maybeSingle();
+  if(b===z&&!dirty&&r&&s(r.updated_at)!==z.fassung)await oeffne(z.id);
 }
 
 // ---------- Diktieren und verteilen ----------
-// Aufgenommen wird nur, was jemand danach selbst erzählt, nie das Gespräch.
+/* Lesen, Schreiben und Verteilen dauern einen Moment und gehören zu ihrem Gespräch, nicht zur Ansicht: Wer weitergeht, findet das Ergebnis
+   danach darin. offen(z): Ist es (noch) das offene Gespräch? Nach einem Abgleich ist b ein neues Objekt desselben Gesprächs. */
+const offen=z=>!!b&&b.id===z.id,dieses=z=>offen(z)?b:z;
+const laeufe=D.unterwegs(async z=>{
+  if(b===z){dirty=true;return speichern()}
+  const w=zuSpeichern(z),r=await sb.from('office_besprechungen').update(w).eq('id',z.id).eq('updated_at',z.fassung).select('updated_at');if(r.error)throw Error(r.error.message);
+  if(r.data?.length){z.fassung=s(r.data[0].updated_at);z.zuletzt=w.notizen.trim();const i=liste.findIndex(x=>x.id===z.id);if(i>=0)liste[i]={...liste[i],...w};if(c.nurUebersicht())c.uebersicht();return true}
+  // Inzwischen an anderer Stelle geändert: Dazu kommt nur, was hier neu gesagt oder gelesen ist.
+  const n=muss(await sb.from('office_besprechungen').select('notizen,status,optionen').eq('id',z.id).maybeSingle()),neu=n&&n.status!=='festgehalten'?neuesIn(z,n.notizen):'';
+  if(neu)muss(await sb.from('office_besprechungen').update({notizen:neu.slice(0,79000),...(z.optionen.vorlage&&!n.optionen?.vorlage?{optionen:{...n.optionen,vorlage:z.optionen.vorlage}}:{})}).eq('id',z.id).select('id'));return true;
+});
+// Aufgenommen wird nur, was jemand danach selbst erzählt, nie das Gespräch. Kommt ein Diktat nicht an, bleibt es hier, bis es geschrieben ist
+// oder jemand darauf verzichtet: Niemand erzählt zweimal. Gespeichert wird die Aufnahme nirgends.
+const diktate=new Map();
+const diktatWeg=(id,x)=>{const l=(diktate.get(id)||[]).filter(q=>q!==x);if(l.length)diktate.set(id,l);else diktate.delete(id)};
 async function diktat(){
   if(aufnahme){aufnahme.stop();return}
   let strom;try{strom=await navigator.mediaDevices.getUserMedia({audio:true})}catch{melde('Das Mikrofon ist nicht freigegeben. Tippen geht auch.',{schlecht:true});return}
+  if(!b){strom.getTracks().forEach(t=>t.stop());return}
   const typ=['audio/webm;codecs=opus','audio/mp4','audio/webm'].find(t=>MediaRecorder.isTypeSupported(t))||'',r=new MediaRecorder(strom,typ?{mimeType:typ,audioBitsPerSecond:32000}:{}),l=[],z=b;aufnahme=r;seit=Date.now();const tick=setInterval(()=>{const u=$('[data-b-uhr]');if(u)u.textContent=dauer();if(Date.now()-seit>20*6e4&&r.state==='recording')r.stop()},1000);r.ondataavailable=e=>{if(e.data.size)l.push(e.data)};
-  r.onstop=async()=>{
-    clearInterval(tick);strom.getTracks().forEach(t=>t.stop());aufnahme=null;if(b===z)male();const blob=new Blob(l,{type:r.mimeType||'audio/webm'});if(blob.size<800)return;if(b===z)melde('Wird geschrieben …',{bleibt:true});
-    try{
-      const cfg=window.MINDS_SUPABASE_CONFIG||{},{data:{session}}=await sb.auth.getSession(),f=new FormData();f.append('file',blob,'diktat.'+(/mp4/.test(blob.type)?'m4a':'webm'));const a=await fetch(cfg.url+'/functions/v1/isabella-transcribe',{method:'POST',headers:{apikey:cfg.publishableKey,Authorization:'Bearer '+session.access_token},body:f}),d=await a.json().catch(()=>({}));
-      if(!a.ok)throw Error('Das Diktat kam nicht an. Bitte noch einmal oder tippen.');if(!s(d.text).trim())throw Error('In der Aufnahme war nichts zu hören. Bitte noch einmal oder tippen.');z.notizen=[s(z.notizen).trim(),s(d.text).trim()].filter(Boolean).join('\n');
-      // Wer inzwischen weitergegangen ist, findet das Diktat später im Gespräch.
-      if(b!==z){await sb.from('office_besprechungen').update({notizen:z.notizen}).eq('id',z.id).select('id');return}
-      geaendert();melde('');void verteilen();
-    }catch(x){if(b===z)melde(x.message,{schlecht:true,bleibt:true})}
-  };
-  r.start(1000);male();
+  // Wer diktiert, hat etwas getan: Der Entwurf bleibt, auch wenn man gleich weitergeht.
+  geaendert({neu:false});
+  void laeufe.tun(z,()=>offen(z),async()=>{
+    await new Promise(ok=>{r.onstop=ok;r.start(1000);male()});clearInterval(tick);strom.getTracks().forEach(t=>t.stop());aufnahme=null;if(offen(z))male();
+    const blob=new Blob(l,{type:r.mimeType||'audio/webm'});if(blob.size>=800){diktate.set(z.id,[...(diktate.get(z.id)||[]),blob]);await schreibe(z)}
+  }).finally(()=>{if(offen(z))male()});
+}
+async function geschrieben(blob){
+  const cfg=window.MINDS_SUPABASE_CONFIG||{};let a=null;
+  // Reißt die Verbindung ab, geht es gleich noch einmal hinaus.
+  for(const p of [800,2500,0]){
+    const {data:{session}}=await sb.auth.getSession(),f=new FormData();f.append('file',blob,'diktat.'+(/mp4/.test(blob.type)?'m4a':'webm'));
+    a=await fetch(cfg.url+'/functions/v1/isabella-transcribe',{method:'POST',headers:{apikey:cfg.publishableKey,Authorization:'Bearer '+session?.access_token},body:f}).catch(()=>null);
+    if(a&&a.status<500||!p)break;await N.pause(p);
+  }
+  if(!a?.ok)throw Error('Das Diktat kam nicht an. Es ist noch da: bitte noch einmal schicken.');return s((await a.json().catch(()=>({}))).text).trim();
+}
+async function schreibe(z){
+  if(offen(z))melde('Wird geschrieben …',{bleibt:true});let da=false;
+  try{
+    for(const blob of diktate.get(z.id)||[]){
+      const t=await geschrieben(blob);diktatWeg(z.id,blob);if(!t)throw Error('In der Aufnahme war nichts zu hören. Bitte noch einmal oder tippen.');
+      const q=dieses(z);q.notizen=[s(q.notizen).trim(),t].filter(Boolean).join('\n');da=true;
+    }
+    if(offen(z)&&da){geaendert();melde('');void verteilen()}
+  }catch(x){if(offen(z)&&da)geaendert();melde((offen(z)?'':'«'+z.titel+'»: ')+x.message,{schlecht:true,bleibt:true})}
 }
 // Ein Protokoll von anderen, eine E-Mail: Der Text wird hier gelesen, die Datei kommt in den Desktop. Tag und Runde nennt das Schriftstück selbst.
 const wegDamit=v=>{if(v&&!v.eingang&&v.datei_id)void D.entfernen(sb,v).catch(()=>{})};
 async function nimm(dateien,liegt=null){
-  const f=[...dateien].find(x=>x.size>0),z=b;if(!f||!z||z.status==='festgehalten')return;if(f.size>49e6)return melde('«'+f.name+'» ist größer als 49 MB.',{schlecht:true});
-  melde('«'+f.name+'» wird gelesen …',{bleibt:true});let t='';try{t=(await D.text(f)).trim()}catch(x){console.info('Schriftstück',x);return melde('«'+f.name+'» ließ sich nicht lesen. PDF, Word und E-Mail gehen.',{schlecht:true,bleibt:true})}
-  if(t.replace(/\s/g,'').length<20)return melde('In «'+f.name+'» steht kein lesbarer Text; es ist wohl ein Scan. Bitte das Wichtigste diktieren.',{schlecht:true,bleibt:true});
-  const v=liegt||await D.ablegen({sb,ich:c.ich,projekt:PROJEKT,ordnerId:await ordnerProtokolle(),blob:f,name:f.name,meta:{besprechung:z.id}}).then(d=>({datei_id:d.id,pfad:d.pfad}));if(b!==z){wegDamit(v);return}
-  const alt=b.optionen.vorlage;wegDamit(alt);const x=B.schriftstueck(f.name,t,{heute:heute(),kreis:c.kreis()});b.optionen={...b.optionen,vorlage:{name:f.name,...v},liegtVor:x.protokoll};
-  if(x.datum&&!b.vorgang&&!b.optionen.eigenerTag){b.datum=x.datum;b.optionen.eigenerTag=true}if(x.protokoll&&!b.optionen.eigenerTitel){b.titel=x.titel;b.optionen.eigenerTitel=true}b.mit=[...b.mit,...x.mit.filter(k=>!b.mit.some(p=>p.name===k.name)).map(k=>({name:k.name,rolle:k.rolle,...(E.code(k.disziplin)?{disziplin:E.code(k.disziplin)}:{})}))];
-  b.notizen=[alt?'':s(b.notizen).trim(),t].filter(Boolean).join('\n\n').slice(0,60000);document.activeElement?.blur?.();rechne();geaendert();melde('');void verteilen();
+  const f=[...dateien].find(x=>x.size>0),z=b;if(!f||!z||z.status==='festgehalten')return;if(f.size>49e6)return melde('«'+f.name+'» ist größer als 49 MB.',{schlecht:true});if(!await c.insTeam())return;
+  melde('«'+f.name+'» wird gelesen …',{bleibt:true});z.optionen.beruehrt=true;
+  const da=await laeufe.tun(z,()=>offen(z),async()=>{
+    let t='';try{t=(await D.text(f)).trim()}catch(x){console.info('Schriftstück',x);return melde('«'+f.name+'» ließ sich nicht lesen. PDF, Word und E-Mail gehen.',{schlecht:true,bleibt:true})}
+    if(t.replace(/\s/g,'').length<20)return melde('In «'+f.name+'» steht kein lesbarer Text; es ist wohl ein Scan. Bitte das Wichtigste diktieren.',{schlecht:true,bleibt:true});
+    const v=liegt||await D.ablegen({sb,ich:c.ich,projekt:PROJEKT,ordnerId:await ordnerProtokolle(),blob:f,name:f.name,meta:{besprechung:z.id}}).then(d=>({datei_id:d.id,pfad:d.pfad}));if(z.weg){wegDamit(v);return}
+    const q=dieses(z),alt=q.optionen.vorlage;wegDamit(alt);const x=B.schriftstueck(f.name,t,{heute:heute(),kreis:c.kreis()});q.optionen={...q.optionen,vorlage:{name:f.name,...v},liegtVor:x.protokoll};
+    if(x.datum&&!q.vorgang&&!q.optionen.eigenerTag){q.datum=x.datum;q.optionen.eigenerTag=true}if(x.protokoll&&!q.optionen.eigenerTitel){q.titel=x.titel;q.optionen.eigenerTitel=true}q.mit=[...q.mit,...x.mit.filter(k=>!q.mit.some(p=>p.name===k.name)).map(k=>({name:k.name,rolle:k.rolle,...(E.code(k.disziplin)?{disziplin:E.code(k.disziplin)}:{})}))];
+    q.notizen=[alt?'':s(q.notizen).trim(),t].filter(Boolean).join('\n\n').slice(0,60000);if(offen(z)){document.activeElement?.blur?.();rechne();geaendert();melde('')}return true;
+  });
+  if(da&&offen(z))void verteilen();
 }
 function lesen(){const i=document.createElement('input');i.type='file';i.accept='.pdf,.docx,.msg,.eml,.txt';i.onchange=()=>void nimm(i.files).catch(x=>melde(x?.message||String(x),{schlecht:true}));i.click()}
 const KI_FEHLER={ai_provider_unavailable:'Die KI ist gerade nicht erreichbar.',ai_timeout_or_network:'Die KI hat zu lange gebraucht.',ai_not_configured:'Die KI ist nicht eingerichtet.',already_recorded:'Dieses Gespräch ist schon festgehalten.'};
 async function verteilen(){
-  if(verteilt==='laeuft'||s(b.notizen).trim().length<5)return;
+  const z=b;if(z.verteilt==='laeuft'||s(z.notizen).trim().length<5)return;
   // Die Funktion liest Runde und Punkte aus der Datenbank: Sie muss kennen, was hier steht.
-  dirty=true;verteilt='laeuft';male();const z=b;if(!await speichern()){verteilt=false;return male()}
-  try{
-    const r=await sb.functions.invoke('office-besprechung-ai',{body:{action:'verteilen',besprechung_id:b.id,notizen:b.notizen}});if(r.error||!r.data?.result){let k='';try{k=(await r.error?.context?.json?.())?.error||r.data?.error||''}catch{}throw Error((KI_FEHLER[k]||'Das Verteilen hat nicht geklappt.')+' Die Ergebnisse lassen sich auch von Hand eintragen.')}if(b!==z)return;
-    b.lauf=neueId();const u=B.uebernehme(b,r.data.result);b.punkte=u.punkte;b.neu=u.neu;b.optionen={...b.optionen,unklar:u.unklar,zusammenfassung:u.zusammenfassung};verteilt=true;auf='';document.activeElement?.blur?.();geaendert();melde(wahr(b.punkte.filter(p=>p.erg).length,'Punkt','Punkte')+' mit Ergebnis'+(b.neu.length?', '+b.neu.length+' neu':'')+'. Bitte durchsehen.',{bleibt:true});
-  }catch(x){verteilt=false;if(b===z){male();melde(x.message,{schlecht:true,bleibt:true})}}
+  dirty=true;z.verteilt='laeuft';male();if(!await speichern()){z.verteilt=false;return male()}
+  await laeufe.tun(z,()=>offen(z),async()=>{
+    try{
+      const r=await sb.functions.invoke('office-besprechung-ai',{body:{action:'verteilen',besprechung_id:z.id,notizen:z.notizen}});if(r.error||!r.data?.result){let k='';try{k=(await r.error?.context?.json?.())?.error||r.data?.error||''}catch{}throw Error((KI_FEHLER[k]||(r.error?.name==='FunctionsFetchError'?'Keine Verbindung, bitte noch einmal versuchen.':'Das Verteilen hat nicht geklappt.'))+' Die Ergebnisse lassen sich auch von Hand eintragen.')}
+      const q=dieses(z);if(q.status==='festgehalten')return;q.lauf=neueId();const u=B.uebernehme(q,r.data.result);q.punkte=u.punkte;q.neu=u.neu;q.optionen={...q.optionen,unklar:u.unklar,zusammenfassung:u.zusammenfassung};z.verteilt=q.verteilt=true;
+      if(offen(z)){auf='';document.activeElement?.blur?.();geaendert();melde(wahr(q.punkte.filter(p=>p.erg).length,'Punkt','Punkte')+' mit Ergebnis'+(q.neu.length?', '+q.neu.length+' neu':'')+'. Bitte durchsehen.',{bleibt:true})}
+    }catch(x){z.verteilt=dieses(z).verteilt=false;if(offen(z)){male();melde(x.message,{schlecht:true,bleibt:true})}else melde('«'+z.titel+'»: '+x.message,{schlecht:true,bleibt:true})}
+  });
+  if(!offen(z)&&z.verteilt===true&&c.nurUebersicht())melde('«'+z.titel+'» ist ausgewertet. Bitte durchsehen und festhalten.',{bleibt:true});
 }
 
 // ---------- Festhalten ----------
 const ordnerProtokolle=async()=>D.ordner(sb,PROJEKT,[await D.hatOrdner(sb,PROJEKT,'05 Termine und Protokolle')?'05 Termine und Protokolle':'Protokolle']);
 async function festhalten(kn){
-  if(!await speichern())return;kn.disabled=true;kn.textContent='Wird festgehalten …';let datei=null;
+  // Das Protokoll kommt in den Desktop des Projekts.
+  if(!await c.insTeam())return;
+  if(!await speichern())return;kn.disabled=true;kn.textContent='Wird festgehalten …';await c.hinaus(()=>festhaltenJetzt());
+}
+async function festhaltenJetzt(){
+  let datei=null,gerufen=false;
+  // Ob es festgehalten ist, sagt die Datenbank, nicht die Verbindung.
+  const z=b,m=mitNachricht(),steht=async()=>(await sb.from('office_besprechungen').select('status').eq('id',z.id).maybeSingle()).data?.status==='festgehalten',fertig=async()=>{await c.laden();neuHier='';await oeffne(z.id);melde(m?'Festgehalten. Jetzt die '+(ausMail()?'Antwort':'Nachricht')+' schicken.':'Festgehalten.',{bleibt:m})};
   try{
     const code=b.vorgang?await c.karteZu(b.vorgang):'',karten=code?muss(await sb.from('isabella_tasks').select('id,checklist').eq('project_id',PROJEKT).is('archived_at',null).eq('metadata->office_planner->>task_code',code).limit(2))||[]:[],r=eintrag(karten),d=daten();
     const liegt=!!b.optionen.vorlage&&!!b.optionen.liegtVor,name=('Protokoll '+b.datum+' '+b.titel).replace(/[/\\:]+/g,' ').slice(0,110)+'.pdf';
     if(mitNachricht())b.optionen.nachricht=B.nachricht(d);else delete b.optionen.nachricht;
-    if(!liegt)datei=await D.ablegen({sb,ich:c.ich,projekt:PROJEKT,ordnerId:await ordnerProtokolle(),blob:new Blob([B.protokollBlatt(d,PB)],{type:'application/pdf'}),name,meta:{besprechung:b.id}});
+    if(!liegt)datei=await D.erzeugtes({sb,ich:c.ich,projekt:PROJEKT,ordnerId:await ordnerProtokolle(),blob:new Blob([B.protokollBlatt(d,PB)],{type:'application/pdf'}),name,meta:{besprechung:b.id,protokoll:true}});
     // Die Mitschrift verschwindet, also auch, was wörtlich aus ihr stammt.
     const ohne=({beleg,ohneBeleg,vonIhnen,hand,...x})=>x,w=zuSpeichern(),{unklar,...opt}=w.optionen;Object.assign(w,{punkte:w.punkte.map(p=>p.erg?{...p,erg:ohne(p.erg)}:p),neu:w.neu.map(ohne),optionen:opt});
-    muss(await sb.from('office_besprechungen').update(w).eq('id',b.id).select('id'));dirty=false;muss(await sb.rpc('office_besprechung_festhalten',{p_besprechung:b.id,p:{...r,protokoll:liegt?b.optionen.vorlage.datei_id||null:datei.id}}));if(b.optionen.vorgelegt)await frageZu(b.id);
-    const id=b.id,m=mitNachricht();await c.laden();neuHier='';await oeffne(id);melde(m?'Festgehalten. Jetzt die '+(ausMail()?'Antwort':'Nachricht')+' schicken.':'Festgehalten.',{bleibt:m});
-  }catch(x){console.error('Festhalten',x);if(datei)await D.entfernen(sb,{datei_id:datei.id,pfad:datei.pfad}).catch(()=>{});melde('Nicht festgehalten: '+(x?.message||x),{schlecht:true,bleibt:true});await c.laden().catch(()=>{});const k=$('[data-b-festhalten]');if(k){k.disabled=false;k.textContent='Festhalten'}}
+    muss(await sb.from('office_besprechungen').update(w).eq('id',b.id).select('id'));dirty=false;const p={...r,protokoll:liegt?b.optionen.vorlage.datei_id||null:datei.id};gerufen=true;muss(await N.akt(()=>sb.rpc('office_besprechung_festhalten',{p_besprechung:z.id,p}),steht));if(z.optionen.vorgelegt)await frageZu(z.id);
+    await fertig();
+  }catch(x){
+    console.error('Festhalten',x);if(await steht().catch(()=>false))return fertig().catch(()=>melde('Festgehalten. Bitte die Seite neu laden.',{bleibt:true}));
+    if(gerufen&&N.riss({error:x}))return melde('Keine Verbindung. Ob das Gespräch schon festgehalten ist, zeigt die Seite, sobald sie wieder lädt. Bitte erst neu laden, dann weiter.',{schlecht:true,bleibt:true});
+    if(datei)await D.entfernen(sb,{datei_id:datei.id,pfad:datei.pfad}).catch(()=>{});melde('Nicht festgehalten: '+(x?.message||x),{schlecht:true,bleibt:true});await c.laden().catch(()=>{});const k=$('[data-b-festhalten]');if(k){k.disabled=false;k.textContent='Festhalten'}}
 }
 async function frageZu(id){const r=await sb.from('office_projekt_fragen').update({status:'erledigt',antwort_quelle:'system'}).eq('project_id',PROJEKT).eq('schluessel','besprechung:'+id).eq('status','offen').select('id');if(r.error)console.warn('Frage',r.error)}
 async function vorlegen(){
@@ -243,7 +296,7 @@ async function teilbar(){
   const z=b,id=b.nachweis?.protokoll;if(!id||!b.optionen.nachricht||!navigator.canShare)return;
   try{const f=await D.laden(sb,id),d=new File([f.blob],f.name,{type:'application/pdf'});if(b!==z||!navigator.canShare({files:[d]}))return;pdf=d;const e=$('[data-b-teilen]');if(e)e.outerHTML=knopf('Mit Protokoll teilen','data-b-weiter')}catch(x){console.warn('Protokoll',x)}
 }
-async function verwerfen(){if(!await frage('Dieses Gespräch verwerfen?','<p>'+(b.vorgang?'Der Termin bleibt im Terminplan und lässt sich neu vorbereiten.':'Notizen und Punkte gehen verloren; in den Listen ändert sich nichts.')+'</p>','Verwerfen'))return;const z=b;clearTimeout(uhr);dirty=false;muss(await sb.from('office_besprechungen').delete().eq('id',z.id).select('id'));if(z.optionen.vorgelegt)await frageZu(z.id);wegDamit(z.optionen.vorlage);await c.laden();c.uebersicht();melde('Verworfen.')}
+async function verwerfen(){if(!await frage('Dieses Gespräch verwerfen?','<p>'+(b.vorgang?'Der Termin bleibt im Terminplan und lässt sich neu vorbereiten.':'Notizen und Punkte gehen verloren; in den Listen ändert sich nichts.')+'</p>','Verwerfen'))return;const z=b;clearTimeout(uhr);dirty=false;muss(await sb.from('office_besprechungen').delete().eq('id',z.id).select('id'));z.weg=true;diktate.delete(z.id);if(z.optionen.vorgelegt)await frageZu(z.id);wegDamit(z.optionen.vorlage);await c.laden();c.uebersicht();melde('Verworfen.')}
 async function herausnehmen(){if(!await frage('Dieses Gespräch herausnehmen?','<p>Nur, wenn es falsch ist. Was in Listen, Planner und Terminplan steht, bleibt und muss dort berichtigt werden; das Protokoll bleibt im Desktop.</p>','Herausnehmen'))return;const r=muss(await sb.from('office_besprechungen').delete().eq('id',b.id).select('id'));if(!r?.length){melde('Das kann nur die Projektleitung.',{schlecht:true});return}await c.laden();c.uebersicht();melde('Herausgenommen.')}
 
 // ---------- Bedienung ----------
@@ -259,6 +312,8 @@ root.addEventListener('click',async ev=>{
     else if('bVerwerfen' in d)await verwerfen();
     else if('bHerausnehmen' in d)await herausnehmen();
     else if('bDiktat' in d)await diktat();
+    else if('bNochmal' in d){const z=b;k.disabled=true;await laeufe.tun(z,()=>offen(z),()=>schreibe(z));if(offen(z))male()}
+    else if('bOhnediktat' in d){diktate.delete(b.id);male()}
     else if('bVerteilen' in d)await verteilen();
     else if('bLesen' in d)lesen();
     else if('bLiegt' in d){b.optionen.liegtVor=d.bLiegt==='1';geaendert()}
@@ -285,11 +340,11 @@ root.addEventListener('click',async ev=>{
     else if('bMail' in d)await c.post(b.optionen.nachricht||{});
     else if('bKopie' in d)await kopiere(b.optionen.nachricht);
     else if('bWeiter' in d){try{await navigator.share({files:[pdf],title:s(b.optionen.nachricht?.betreff),text:s(b.optionen.nachricht?.text)})}catch(x){if(x?.name!=='AbortError')throw x}}
-    else if('bPdf' in d){const f=await D.laden(sb,b.nachweis.protokoll);D.herunter(f.blob,f.name)}
+    else if('bPdf' in d){if(!await c.insTeam())return;const f=await D.laden(sb,b.nachweis.protokoll);D.herunter(f.blob,f.name)}
   }catch(x){console.error(x);k.disabled=false;melde(x?.message||'Das hat nicht geklappt.',{schlecht:true})}
 });
 root.addEventListener('input',ev=>{const t=ev.target,d=t.dataset;if(!b||b.status==='festgehalten')return;
-  if('bNotizen' in d){b.notizen=t.value;hoch(t);geaendert({neu:false});const k=$('[data-b-verteilen]'),leer=t.value.trim().length<5;if(k){k.disabled=leer||verteilt==='laeuft';if(!leer){k.hidden=false;if(!hatErgebnis())k.classList.add('btn-primary');$('[data-b-diktat]')?.classList.remove('btn-primary')}}}
+  if('bNotizen' in d){b.notizen=t.value;hoch(t);geaendert({neu:false});const k=$('[data-b-verteilen]'),leer=t.value.trim().length<5;if(k){k.disabled=leer||b.verteilt==='laeuft';if(!leer){k.hidden=false;if(!hatErgebnis())k.classList.add('btn-primary');$('[data-b-diktat]')?.classList.remove('btn-primary')}}}
   else if('bTitel' in d){b.titel=t.value;b.optionen.eigenerTitel=true;geaendert({neu:false})}
   else if(d.bText){const p=punkt(d.bText);if(p?.erg){p.erg={...p.erg,text:t.value,hand:true};delete p.erg.vonIhnen;hoch(t);geaendert({neu:false})}}
   else if(d.bNeutitel){const n=neues(d.bNeutitel),[a,...r]=t.value.split('\n');if(n){n.titel=a;n.text=r.join('\n');n.hand=true;delete n.vonIhnen;hoch(t);geaendert({neu:false})}}
@@ -308,8 +363,8 @@ root.addEventListener('change',ev=>{const t=ev.target,d=t.dataset;if(!b||b.statu
 root.addEventListener('submit',ev=>{if(!b)return;const f=ev.target,t=s(f.t?.value||f.name?.value).trim();
   if(f.matches('[data-b-punktform]')){ev.preventDefault();if(!t)return;f.t.value='';f.t.blur();b.punkte.push({id:'n:'+neueId(),art:'eigen',titel:t,text:''});rechne();geaendert()}
   else if(f.matches('[data-b-neuform]')){ev.preventDefault();if(!t)return;f.t.value='';f.t.blur();const n={id:neueId(),art:'aufgabe',titel:t,text:'',wer:'',bis:'',hand:true};b.neu.push(n);auf=n.id;geaendert()}
-  else if(f.matches('[data-b-personform]')){ev.preventDefault();const n=s(f.elements.name.value).trim();if(!n)return;f.elements.name.value='';f.elements.name.blur();if(!b.mit.some(p=>p.name===n))b.mit=[...b.mit,{name:n,rolle:'sonstige'}];rechne();geaendert()}
+  else if(f.matches('[data-b-personform]')){ev.preventDefault();const n=s(f.elements.name.value).trim();if(!n)return;f.elements.name.value='';f.elements.name.blur();if(!b.mit.some(p=>p.name===n))b.mit=[...b.mit,B.alsGast(n)];rechne();geaendert()}
 });
-return {laden,ziel,naechste,listeHtml,speichern,pending:()=>dirty,offen:()=>!!b,entwurfOffen:()=>!!b&&b.status!=='festgehalten'&&schonDa(),nimm,zuEingang,ausEingang,frisch,schliesse:async()=>{await speichern();await leerWeg();b=null;aufnahme?.stop()},vergiss:()=>{b=null}};
+return {laden,ziel,neuOeffnen:()=>b&&oeffne(b.id),naechste,listeHtml,speichern,pending:()=>dirty,arbeitet:laeufe.arbeitet,diktatOffen:()=>diktate.size>0,zuEnde:laeufe.zuEnde,offen:()=>!!b,entwurfOffen:()=>!!b&&b.status!=='festgehalten'&&schonDa(),nimm,zuEingang,ausEingang,frisch,schliesse:async()=>{await speichern();await leerWeg();b=null;aufnahme?.stop()},vergiss:()=>{b=null}};
 };
 })();

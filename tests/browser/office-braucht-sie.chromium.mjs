@@ -68,7 +68,7 @@ test('Die Woche vor der Zwischenpräsentation: Termin mit Offenem und Standard, 
   try{
     const s=page.locator('#brauchtSie');await foto('braucht-1',{fullPage:true});
     const text=await s.innerText();
-    assert.match(text,/Zwischenpräsentation beim Auftraggeber in 4 Arbeitstagen, am Donnerstag, 11\.02\.2027/);assert.match(text,/Dafür noch offen: «Varianten im Vergleich» und «Zwischenpräsentation vorbereiten»/);assert.match(text,/Zum Standard des Büros gehören Varianten im Vergleich, Zwischenpräsentation vorbereiten und Kostenrahmen/);
+    assert.match(text,/Zwischenpräsentation beim Auftraggeber in 4 Arbeitstagen, am Donnerstag, 11\.02\.2027/);assert.match(text,/Dafür noch offen: «Varianten im Vergleich» und «Zwischenpräsentation vorbereiten»/);assert.match(text,/Erledigt: «Kostenrahmen»\.\s*So ist es Standard im Büro\. Braucht dieses Projekt etwas anderes\?/);
     assert.equal(await s.locator('[data-bs]').count(),3,'drei, nicht alle');assert.match(await s.locator('[data-bs-alle]').innerText(),/\d weitere? ansehen/);
     // Etwas ist anders: die Antwort steht an der Frage und im Projektwissen.
     const abgabe=s.locator('[data-bs^="abgabe:"]');await abgabe.locator('[data-bs-antwort="anders"]').click();await abgabe.locator('textarea').fill('Drei Varianten statt zwei, dazu ein Arbeitsmodell.');await foto('braucht-2');await abgabe.locator('button[type="submit"]').click();

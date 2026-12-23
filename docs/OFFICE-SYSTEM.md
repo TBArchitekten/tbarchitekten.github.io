@@ -24,7 +24,7 @@ Privat bleiben: eigene Aufgaben, der eigene Kalender, die Threads und das Gespr�
   - Beschlüsse im Projektwissen prüfen;
   - neue Fassungen von Prüfpunkten aus dem Musterabgleich übernehmen;
   - mit den Admins den Katalog der Gewerke pflegen.
-- **Admin**: Mitglieder, Leitfaden «Was darf ins TBA Office?», Kosten der KI und Systemstatus.
+- **Admin**: Mitglieder, Leitfaden «Was darf ins TBA Office?», Kosten der KI und Systemstatus. Dateien und Projektwissen sehen auch Admins nur in Projekten, zu deren Team sie gehören; wo es darauf ankommt, fragt das Office und nimmt sie mit einem Klick auf.
 - **Controlling**: Sätze, Gehälter und Stunden je Person nur mit eigenem Zugang. Das Team sieht den Gewinn nur als Stufe.
 
 ## Work: die Reiter eines Projekts
@@ -45,7 +45,7 @@ Privat bleiben: eigene Aufgaben, der eigene Kalender, die Threads und das Gespr�
 
 **Neues Projekt** (Werkzeuge → Projekte): eine Seite mit allen Fragen. «Projekt einrichten» legt Team, Angaben, Ordner, Terminplan, Karten im Planner, Planliste und die offenen Fragen an. Die Angaben zum Projekt (Auftraggeber, Aufgabe, Kostenvorgabe, Baurecht, Termine) stehen danach im Panorama; andere Werkzeuge rechnen mit ihnen.
 
-**Leitidee**: ein Leitsatz, drei bis fünf Sätze, die man im Plan sieht, und ein Notizbuch mit Bildern, Skizzen, Referenzen. Vor jeder Abgabe, neben jeder Entscheidung und vor dem Sparen fragt das Office: «Ist sie noch da?» Es urteilt nicht.
+**Leitidee**: ein Leitsatz, drei bis fünf Sätze, die man im Plan sieht, und ein Notizbuch mit Bildern, Skizzen, Referenzen. Bevor der Entwurf das Büro verlässt, neben jeder Entscheidung und vor dem Sparen fragt das Office: «Ist sie noch da?» Es urteilt nicht.
 
 **Machbarkeit**: Adresse und, wenn vorhanden, Bebauungsplan genügen. Das Office holt Kataster, Nachbarhäuser und Gelände, liest die Festsetzungen und rechnet Varianten mit Kosten, Honorar, Flächen und Terminen. Korrigiert wird danach, im Modell oder in Zahlen. Von dort gehen Fragen an die Gemeinde in die Klärungsliste, Fachplaner in den Fachplanerbedarf und die Karten der LPH 1 und 2 in den Planner. Abstandsflächen sind für Baden-Württemberg und Bayern hinterlegt; sonst gilt die Musterbauordnung, zur Prüfung.
 
@@ -217,11 +217,13 @@ Neue Produkte und Firmen kann auch ein Assistent außerhalb des Office vorschlag
 ## Desktop und Lesefassung
 
 Der **Desktop** hält Ordner und Dateien des Projekts. Hinein kommen Dateien:
-- beim Hochladen im Office und auf dem iPhone;
+- beim Hochladen im Office und auf dem iPhone; am Rechner lassen sich ganze Ordner hineinziehen, mit ihren Unterordnern. Was schon da ist, kommt nicht noch einmal;
 - aus den Nachrichten (Ordner «Aus dem Chat»);
 - vom Assistenten, wenn man bestätigt;
 - aus Outlook auf dem iPhone über die Window-App (nur Edgar);
 - aus Pages (Ordner «Pages» mit Unterordnern).
+
+Löschen kann eine Datei, wer sie hochgeladen hat. Was Pages zeigt und was im Austausch ausgegeben oder eingegangen ist, bleibt.
 
 Alle 5 Minuten liest das Office neue Dateien und legt eine **Lesefassung** an:
 - den Text jedes Dokuments;

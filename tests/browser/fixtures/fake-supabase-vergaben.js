@@ -43,13 +43,13 @@
     return true;
   };
   function builder(table){
-    const filter=[];let op='select',daten=null,einzeln=false,zurueck=false,sort=null,grenze=null;
+    const filter=[];let op='select',daten=null,einzeln=false,zurueck=false,sort=[],grenze=null,ab=0;
     const q={
       select(){if(op!=='select')zurueck=true;return q},
       eq(c,v){filter.push(r=>String(r[c])===String(v));return q},
       in(c,v){filter.push(r=>v.map(String).includes(String(r[c])));return q},
-      order(c,o){sort=[c,o?.ascending!==false];return q},
-      limit(n){grenze=n;return q},
+      order(c,o){sort.push([c,o?.ascending!==false]);return q},
+      limit(n){grenze=n;return q},range(a,b){ab=a;grenze=b-a+1;return q},
       insert(p){op='insert';daten=p;return q},
       update(p){op='update';daten=p;return q},
       delete(){op='delete';return q},
@@ -80,8 +80,8 @@
         sichern();return {data:zurueck?kopie(treffer):null,error:null};
       }
       if(op==='delete'){db[table]=zeilen.filter(r=>!treffer.includes(r));sichern();return {data:null,error:null}}
-      if(sort)treffer=[...treffer].sort((a,b)=>(String(a[sort[0]])<String(b[sort[0]])?-1:String(a[sort[0]])>String(b[sort[0]])?1:0)*(sort[1]?1:-1));
-      if(grenze)treffer=treffer.slice(0,grenze);
+      if(sort.length)treffer=[...treffer].sort((a,b)=>{for(const [c,auf] of sort){const x=a[c],y=b[c],d=(typeof x==='number'&&typeof y==='number'?x-y:String(x)<String(y)?-1:String(x)>String(y)?1:0)*(auf?1:-1);if(d)return d}return 0});
+      treffer=treffer.slice(ab,ab+Math.min(grenze||1000,1000));
       return {data:einzeln?(treffer[0]?kopie(treffer[0]):null):kopie(treffer),error:null};
     }
     return q;

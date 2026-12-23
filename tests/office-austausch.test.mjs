@@ -119,6 +119,8 @@ test('Titel: wie man die Ausgabe nennt, mit Artikel und richtiger Endung',()=>{
   for(const [a,b] of Object.entries(soll))assert.equal(A.kurzTitel(a),b);
   const satz=t=>A.nachricht(basis({titel:t,unterlagen:[{name:'Bericht.pdf'}]})).text.split('\n')[2].split(':')[0];
   assert.equal(satz('Vorläufige Planungsgrundlagen'),'hier sind die vorläufigen Planungsgrundlagen für «Haus am Hang»');assert.equal(satz('Integrierter Architekturarbeitsstand 02'),'hier ist der integrierte Architekturarbeitsstand 02 für «Haus am Hang»');
+  assert.equal(satz('Abschlussbesprechung · Ergebnisse LPH 3 übergeben und erläutern'),'hier sind die Ergebnisse der Entwurfsplanung für «Haus am Hang»');assert.equal(satz('Planungsgrundlagen und Planläufe für LPH 5 geklärt'),'hier sind die Planungsgrundlagen und Planläufe für die Ausführungsplanung zu «Haus am Hang»');
+  assert.doesNotMatch(A.nachricht(basis({keineFreigabe:true,unterlagen:[{name:'Bericht.pdf'}]})).text,/Rückmeldung|Freigabe/,'um keine Rückmeldung gebeten, also steht nichts über sie da');
   assert.equal(satz('Unterlagen für das Bauamt'),'hier sind die Unterlagen für das Bauamt zu «Haus am Hang»');assert.equal(satz('Skizzenbuch'),'hier ist «Skizzenbuch» für «Haus am Hang»');
 });
 test('Fristen: aus dem Terminplan, und keine, wenn die Zeit nach einer späten Ausgabe nicht mehr reicht',()=>{
@@ -197,7 +199,7 @@ test('Datenbank: RLS, anon ohne Rechte, ausgeben mit den Rechten der Person und 
 test('Datenbank: Was ausgegeben ist, bleibt; seine Dateien lassen sich nicht löschen, Verweise dürfen leer werden',()=>{
   assert.match(SQL,/Was ausgegeben ist, bleibt, wie es ist\. Was dazukommt, ist eine Nachlieferung\./);assert.match(SQL,/v_verweise constant text\[\] := array\['zeile_id', 'nachtrag_zu', 'ausgegeben_von', 'created_by', 'updated_by', 'updated_at'\]/);
   assert.match(SQL,/create trigger office_datei_ausgegeben before delete on public\.minds_work_files\s+for each row when \(old\.metadata \? 'ausgegeben'\)/);assert.match(SQL,/create policy office_ausgegeben_bleibt on storage\.objects as restrictive for delete to authenticated/);
-  assert.match(SQL,/jsonb_build_object\('ausgegeben', a\.id\)/);assert.match(read('app/office-desktop-ops.js'),/if\(item\.metadata\?\.ausgegeben\)\{setStatus\('Diese Datei ist ausgegeben und bleibt im Desktop\.'\);return\}/);assert.match(read('app/work.js'),/duplicateGroups\(\(data\|\|\[\]\)\.filter\(f=>!f\.metadata\?\.ausgabe&&!f\.metadata\?\.ausgegeben\)\)/);
+  assert.match(SQL,/jsonb_build_object\('ausgegeben', a\.id\)/);assert.match(read('app/office-desktop-ops.js'),/if\(m\.ausgegeben\)\{setStatus\('Diese Datei ist ausgegeben und bleibt im Desktop\.'\);return\}/);assert.match(read('app/work.js'),/duplicateGroups\(\(data\|\|\[\]\)\.filter\(f=>!\['ausgabe','ausgegeben','eingang','eingegangen','besprechung','pages','leitidee','machbarkeit'\]\.some\(k=>f\.metadata\?\.\[k\]\)\)\)/);
 });
 test('Datenbank: ein Ereignis je Ausgabe, Entwürfe sind still, die Projektleitung erfährt, was vorgelegt ist',()=>{
   assert.match(SQL,/coalesce\(p_gruppe, ''\) not like 'ausgabe:%' then return; end if;/);assert.match(SQL,/if v_ausgabe is not null and not exists \(select 1 from public\.office_ausgaben a where a\.id::text = v_ausgabe and a\.status = 'ausgegeben'\) then return coalesce\(new, old\); end if;/);

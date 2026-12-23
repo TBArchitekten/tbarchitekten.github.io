@@ -33,8 +33,8 @@ Fachplaner legen unseren Grundriss unter ihre Leitungen. Das Office findet ihn d
 
 ## Ein Gespräch vorbereiten
 
-1. **«Als Nächstes»** zeigt auch Besprechungen, Präsentationen, Kick-off und Planläufe aus dem Terminplan. «Vorbereiten» öffnet die Tagesordnung, und sie steht schon da: was mit genau diesen Leuten offen ist, aus Entscheidungs-, Klärungs- und Fragenliste, dazu fehlende Beiträge, Aufgaben aus dem letzten Gespräch und die nächsten Termine.
-2. Unter **«Mit»** wählen, wer dabei ist; die Punkte folgen. Was nicht hineingehört, mit × heraus; was fehlt, unter «weitere offene Punkte» oder als eigener Punkt dazu.
+1. **«Als Nächstes»** zeigt auch Besprechungen, Präsentationen, Kick-off und Planläufe aus dem Terminplan. «Vorbereiten» öffnet die Tagesordnung, und sie steht schon da: was mit genau diesen Leuten offen ist, aus Entscheidungs-, Klärungs- und Fragenliste, dazu fehlende Beiträge, Aufgaben aus dem letzten Gespräch und die nächsten Termine. **Projektauftakt und Kick-off** bringen die feste Tagesordnung des Büros mit, die der Bürovorlage; beim Auftakt steht dabei, was vom Projektbeginn noch offen ist.
+2. Unter **«Mit»** wählen, wer dabei ist; die Punkte folgen. Ein getipptes Büro erkennt das Office an seinem Namen («Haustechnik …», «… TWP»). Was nicht hineingehört, mit × heraus; was fehlt, unter «weitere offene Punkte» oder als eigener Punkt dazu.
 3. Die **Einladung** ist geschrieben. Sie sagt auch, zu welchen Punkten eine Entscheidung mitzubringen ist. Steht die Uhrzeit fest, gibt es den Kalendereintrag dazu.
 
 Hängt eine Entscheidung an einem Meilenstein («bis M05»), steht bei ihr, wie lange sie warten kann. Hat sie keinen Puffer, nennt die Einladung, was daran hängt.
@@ -53,6 +53,25 @@ Nach der Besprechung, auf der Baustelle oder gleich nach einem Anruf, auch am Te
 Festhalten kann das ganze Team. **Ist etwas entschieden, hält es die Projektleitung fest;** alle anderen legen es ihr vor. Was festgehalten ist, bleibt; war es falsch, nimmt es die Projektleitung heraus.
 
 **Kein Gespräch wird aufgenommen.** Diktiert wird danach, was Sie selbst erzählen. Zum Verteilen geht die Mitschrift an die KI, beim Festhalten verschwindet sie; es bleibt das Protokoll. Ohne KI lässt sich jedes Ergebnis von Hand eintragen.
+
+## Wenn die Verbindung abreißt
+
+Auf der Baustelle oder im Zug: Reißt das Netz kurz ab, schickt das Office von selbst noch einmal, was verloren ging, und nichts entsteht doppelt. Dauert es länger, sagt es, was fehlt:
+
+- Eine Datei, die nicht ankam, steht unter **«Nicht aufgenommen»**, mit dem Grund und «Noch einmal». Sie bleibt dort stehen, bis sie da ist oder Sie auf sie verzichten.
+- Ausgeben, Eintragen und Festhalten geschehen **ganz oder gar nicht**, und nur einmal. Weiß das Office ohne Netz nicht, ob es geschehen ist, behauptet es nichts: Die Seite neu laden, dann steht es da.
+
+## Weitergehen und zu zweit arbeiten
+
+Lesen, Schreiben und Verteilen dauern einen Moment. Sie müssen nicht dabeibleiben:
+
+- **Weitergehen:** Gehen Sie zu einer anderen Ausgabe, einem anderen Reiter oder einem anderen Projekt. Das Office macht weiter, und danach steht alles im Entwurf. Die Übersicht sagt, was noch gelesen wird. Wer die Seite schließt, während etwas läuft, wird vorher gefragt.
+- **Mehrere E-Mails auf einmal** werden je Büro ein Eingang. Alle stehen gleich da und lassen sich schon öffnen.
+- **Ein Diktat**, das nicht ankommt, bleibt hier: «Noch einmal schicken». Gespeichert wird die Aufnahme nirgends; nach dem Neuladen ist sie weg.
+- **Zu zweit am selben Entwurf:** Was die andere Person inzwischen geändert hat, kommt dazu und wird nicht überschrieben. Die Seite sagt es. Ausgegeben und eingetragen wird erst, wenn Sie den neuen Stand gesehen haben.
+- **Ordner:** Jede Lieferung und jede Ausgabe hat ihren eigenen, auch wenn zwei am selben Tag kommen. Dann heißt der zweite «… (2)».
+- **Im Desktop gelöscht:** Fehlt eine Datei des Entwurfs, steht sie unter «Nicht aufgenommen», bevor etwas hinausgeht oder eingetragen wird. Noch einmal hineinziehen, oder ohne sie weiter. Was ausgegeben oder eingetragen ist, lässt sich im Desktop nicht löschen.
+- **Nicht im Projektteam?** Dateien sieht und legt nur das Team ab, auch bei der Büroleitung. Bevor es darauf ankommt, fragt das Office und nimmt Sie mit einem Klick auf.
 
 ## Eine Ausgabe vorbereiten
 
@@ -94,5 +113,6 @@ Pläne, die laut Aufgabenbibliothek zu dieser Abgabe gehören und fehlen. Was bl
 ## Technik
 
 - `austausch.html` mit `austausch.js` (Seite, Ausgabe), `austausch-eingang.js` (Eingang) und `austausch-dateien.js` (Dateien). Ohne DOM: `plankopf-kern.js` (lesen), `plan-vergleich.js` (vergleichen), `ausgabe-kern.js` (zuordnen, prüfen, Nachricht, Register), `pdf-blatt.js` (Planliste als Blatt); für den Eingang `post-kern.js` (.msg, .eml, ZIP), `eingang-kern.js` (Absender, fremder Plankopf, Umfang, Antwort, Register) und `plan-lage.js` (Plan auf Plan, läuft als Worker). Gespräche: `austausch-besprechung.js` (Seite), `besprechung-kern.js` (Tagesordnung, Einladung, Protokoll, Nachricht, Register) und die Funktion `office-besprechung-ai`, die das Erzählte verteilt und nichts speichert.
+- Was läuft, gehört zu seinem Entwurf, nicht zur Ansicht (`unterwegs()` in `austausch-dateien.js`); `gemeinsam-kern.js` speichert nur auf dem Stand, den die Seite kennt, und führt sonst zusammen; `shared/projekt-team.js` nimmt ins Team auf; `shared/netz.js` hält Abrisse aus.
 - Daten: `office_ausgaben`, `office_eingaenge`, `office_besprechungen`. `office_ausgabe_ausgeben`, `office_eingang_eintragen` und `office_besprechung_festhalten` schreiben mit den Rechten der Person, alles oder nichts. Alle drei laufen vor jeder Änderung einmal gegen das echte Schema (`tests/local/office-austausch.local.mjs`).
 - Adresse: `austausch.html?projekt=…`, dazu `ausgabe=`, `eingang=`, `gespraech=` (oder sein Vorgang im Terminplan), `zeile=` (Liste «Ausgaben») oder `vorgang=` (Terminplan).

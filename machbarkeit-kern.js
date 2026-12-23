@@ -636,7 +636,7 @@ const zaehlt=f=>{if(!istHoehe(f))return false;if(!['th','gh','dachform','neigung
 /* Was eine Unterlage ihrem Namen nach ist. Verbindlich sind Bebauungsplan und Satzungen; Konzepte und Übersichten geben nur einen Überblick,
    Voranfragen und Entwürfe sind Planung. Aus beiden liest das Office keine Festsetzungen, solange etwas Verbindliches dabei ist. */
 function unterlageArt(name){
-  const t=s(name).toLowerCase();if(/vorbescheid/.test(t))return 'recht';if(/(ü|ue)bersicht|ueberischt|gesamtplan|rahmenplan|leitbild|konzept/.test(t))return 'ueberblick';if(/voranfrage|bauantrag|planunterlagen|variante|machbarkeit/.test(t))return 'entwurf';
+  const t=s(name).normalize('NFC').toLowerCase();if(/vorbescheid/.test(t))return 'recht';if(/(ü|ue)bersicht|ueberischt|gesamtplan|rahmenplan|leitbild|konzept/.test(t))return 'ueberblick';if(/voranfrage|bauantrag|planunterlagen|variante|machbarkeit/.test(t))return 'entwurf';
   if(/b-?plan\b|bebauungsplan|festsetzung|satzung|bauvorschrift|(^|[^a-zäöü])(ö|oe)bv/.test(t))return 'recht';return /gutachten|begr(ü|ue)ndung|umweltbericht|stellungnahme|abw(ä|ae)gung/.test(t)?'ueberblick':'';
 }
 /* Welche Nummern des Textteils noch keine Zeile haben: Es zählt genau diese Nummer oder eine darunter. */

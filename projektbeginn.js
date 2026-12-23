@@ -315,16 +315,17 @@ function imProjekt(){
 const ZEICHEN={läuft:'…',fertig:'✓',da:'✓',fehler:'!'};
 function schritteHtml(liste){return '<ul class="pa-schritte">'+liste.map(x=>'<li class="'+x.stand+'"><span class="pa-zeichen" aria-hidden="true">'+ZEICHEN[x.stand]+'</span><span>'+(x.href&&x.stand!=='fehler'?'<a href="'+esc(x.href)+'">'+esc(x.titel)+'</a>':esc(x.titel))+(x.text?'<small>'+esc(x.text)+'</small>':'')+'</span></li>').join('')+'</ul>'}
 async function einrichten(){
-  if(laeuft)return;laeuft=true;
+  // Ergänzt ein laufendes Projekt jemand, der es leitet und nicht im Team ist, gehört er zuerst hinein: Ordner und Dateien legt nur das Team an.
+  if(laeuft||PROJEKT&&!await window.TBA_PROJEKTTEAM.sicher({sb,projekt:{id:PROJEKT,name:projekt.name},ich})||laeuft)return;laeuft=true;
   const h=$('[data-ergebnis]'),mal=l=>{h.innerHTML='<h2>'+(PROJEKT?'Wird ergänzt …':'Projekt wird eingerichtet …')+'</h2>'+schritteHtml(l)};
   $$('[data-fragen] input,[data-fragen] select,[data-fragen] textarea,[data-fragen] button').forEach(e=>e.disabled=true);
   const sauber=Object.fromEntries(Object.entries(angaben).filter(([,a])=>!a.leer).map(([k,a])=>{const w={...a.wert};delete w.offen;return [k,{...a,wert:w}]}));
   // Beginn und Ferien gelten auch, wenn sie niemand geändert hat: als Annahme.
   if(!sauber.termine&&wert('phase').beginn)sauber.termine={wert:{...wert('termine'),start:lage?.terminplan?.start||heute()},stand:'angenommen',quelle:'muster'};
   let r;
-  try{r=await E.einrichten({sb,ich,projekt:{id:projekt.id,nummer:projekt.nummer.trim(),name:projekt.name.trim()},leitung:projekt.leitung||null,team:[...projekt.team],angaben:sauber,vorlagen,bib:bibs.get(wert('phase').beginn)||null,dateien,heute:heute(),stand:mal},M)}
+  try{r=await E.einrichten({sb,ich,projekt:{id:projekt.id,neu:projekt.neu,nummer:projekt.nummer.trim(),name:projekt.name.trim()},leitung:projekt.leitung||null,team:[...projekt.team],angaben:sauber,vorlagen,bib:bibs.get(wert('phase').beginn)||null,dateien,heute:heute(),stand:mal},M)}
   catch(e){r={schritte:[{titel:'Einrichten',stand:'fehler',text:e?.message||s(e)}],abbruch:'x',projekt}}
-  laeuft=false;
+  laeuft=false;if(r.projekt?.neu)projekt.neu=r.projekt.neu;
   if(r.abbruch){
     $$('[data-fragen] :disabled').forEach(e=>{if(e.dataset.team!==ich)e.disabled=false});ergebnis();
     h.insertAdjacentHTML('afterbegin','<div class="pb-banner warn" role="alert">'+esc(r.schritte.at(-1).text)+'</div>');h.scrollIntoView({block:'nearest'});return;
@@ -339,6 +340,8 @@ async function einrichten(){
     root.innerHTML='<div class="pb-wrap"><div class="pa-ergebnis" data-ergebnis></div></div>';await einrichten()};
   window.scrollTo(0,0);
 }
-window.TBA_OFFICE_TOOL=Object.freeze({kind:'projektbeginn',revision:()=>0,pending:()=>warten.size>0,flush:async()=>{const k=[...warten.keys()];for(const x of k){clearTimeout(warten.get(x));await schreibe(x)}}});
+// Wer schließt, während das Projekt eingerichtet wird, ließe es halb fertig stehen: Dann fragt der Browser nach.
+addEventListener('beforeunload',e=>{if(laeuft){e.preventDefault();e.returnValue=''}});
+window.TBA_OFFICE_TOOL=Object.freeze({kind:'projektbeginn',arbeitet:()=>laeuft,revision:()=>0,pending:()=>warten.size>0,flush:async()=>{const k=[...warten.keys()];for(const x of k){clearTimeout(warten.get(x));await schreibe(x)}}});
 void start();
 })();

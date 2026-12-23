@@ -178,14 +178,15 @@ const genus=t=>GENUS.find(([r])=>r.test(s(t).split(/\s+(?:für|zum|zur|zu|an|von
 const gebeugt=(t,g)=>t.replace(/^(\p{Lu}[\p{Ll}]+(?:ig|iert|ieben|isch|lich))(?:e[rsn]?)\s/u,(m,a)=>a.toLowerCase()+(g==='die+'?'en ':'e '));
 const mitArtikel=t=>{const g=genus(t);return g?g.replace('+','')+' '+gebeugt(t,g):zitat(t)};
 function genannt(t){if(/lauf \d+$/i.test(t))return 'sind die Unterlagen zum '+t;const g=genus(t);return g?(g==='die+'?'sind die ':'ist '+g+' ')+gebeugt(t,g):'ist '+zitat(t)}
-// Phase in Worten, wie sie der Auftraggeber kennt
+// Phase in Worten, wie sie der Auftraggeber kennt: «Ergebnisse LPH 3» sind die Ergebnisse der Entwurfsplanung.
 const PHASE={LPH2:'Vorplanung',LPH3:'Entwurfsplanung',LPH4:'Genehmigungsplanung',LPH5:'Ausführungsplanung'};
+const inWorten=t=>s(t).replace(/\b(für )?LPH (\d)\b/g,(m,f,n)=>PHASE['LPH'+n]?(f?'für die ':'der ')+PHASE['LPH'+n]:m);
 function anrede(leute){const n=leute.length===1?s(leute[0].ansprechpartner||leute[0].name).trim():'';return /^(Herr|Frau|Familie)\s/.test(n)?'Guten Tag '+n+',':'Guten Tag,'}
 const mitIndex=p=>p.titel+(p.index?' ('+p.index+')':'');
 /* a: {titel,datum,phase,plaene,unterlagen,fehlt,empfaenger,fristen,pages:{bauherr,fachplanung,link},terminplan,keineFreigabe,projekt,absender,entscheidungen}
    → {betreff,text}. Sätze, wie man sie an einen Menschen schreibt; nur, was stimmt. */
 function nachricht(a){
-  const an=a.empfaenger||[],fp=an.length>0&&an.every(e=>e.rolle==='fachplaner'||e.rolle==='firma'),kurz=kurzTitel(a.titel)||'Unterlagen',pl=a.plaene||[],un=a.unterlagen||[],alt=pl.filter(p=>p.vorher).map(p=>p.vorher.datum).sort().at(-1)||'';
+  const an=a.empfaenger||[],fp=an.length>0&&an.every(e=>e.rolle==='fachplaner'||e.rolle==='firma'),kurz=inWorten(kurzTitel(a.titel))||'Unterlagen',pl=a.plaene||[],un=a.unterlagen||[],alt=pl.filter(p=>p.vorher).map(p=>p.vorher.datum).sort().at(-1)||'';
   const formate=[...new Set(pl.flatMap(p=>(p.austausch||[]).map(x=>endung(x.name).toUpperCase())))].filter(Boolean),teile=[];
   if(pl.length)teile.push(wahr(pl.length,'Plan','Pläne')+(formate.length?' als '+aufzaehlen(['PDF',...formate]):''),'die Planliste');
   for(const u of un.slice(0,4))teile.push(mitArtikel(s(u.titel||u.name).replace(/\.[^.]+$/,'').replace(/_/g,' ')));
@@ -205,7 +206,7 @@ function nachricht(a){
   const f=a.fristen||{},b=[];
   if(fp){if(f.rueckfragen)b.push('Rückfragen bitte bis zum '+tag(f.rueckfragen.datum)+'.');if(f.beitrag)b.push('Ihren Beitrag zu diesem Stand brauchen wir bis zum '+tag(f.beitrag.datum)+'.')}
   else if(f.auftraggeber)b.push('Bitte geben Sie uns Ihre Rückmeldung bis zum '+tag(f.auftraggeber.datum)+'.');
-  if(a.keineFreigabe&&!fp)b.push('Ihre Rückmeldung ist noch keine Freigabe der '+(PHASE[a.phase]||'Planung')+'.');
+  if(a.keineFreigabe&&!fp&&f.auftraggeber)b.push('Ihre Rückmeldung ist noch keine Freigabe der '+(PHASE[a.phase]||'Planung')+'.');
   if(b.length)z.push('',b.join(' '));
   const pg=a.pages||{},zeigt=fp?pg.fachplanung:pg.bauherr,c=[];
   if(zeigt&&pg.link)c.push('Alles steht auch auf Ihrer Projektseite: '+pg.link);

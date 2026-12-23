@@ -16,13 +16,14 @@ export function token({ secret }, sub) {
   const jetzt = Math.floor(Date.now() / 1000), kopf = b64({ alg: 'HS256', typ: 'JWT' }), inhalt = b64(sub === 'dienst' ? { role: 'service_role', iat: jetzt, exp: jetzt + 3600 } : { sub, role: 'authenticated', aud: 'authenticated', iat: jetzt, exp: jetzt + 3600 });
   return kopf + '.' + inhalt + '.' + createHmac('sha256', secret).update(kopf + '.' + inhalt).digest('base64url');
 }
-export function sitzung(env, sub) {
+// hole: ein anderes fetch, etwa mit Abrissen; was dann nicht ankommt, sieht aus wie in supabase-js (Status 0).
+export function sitzung(env, sub, { hole = fetch } = {}) {
   const { url, apikey } = env, kopf = { apikey, Authorization: 'Bearer ' + token(env, sub) };
   const wert = v => v === null ? 'null' : String(v);
   const rufe = async (pfad, o = {}) => {
-    const r = await fetch(url + pfad, { ...o, headers: { ...kopf, Accept: 'application/json', ...(o.headers || {}) } });
+    let r; try { r = await hole(url + pfad, { ...o, headers: { ...kopf, Accept: 'application/json', ...(o.headers || {}) } }); } catch (e) { return { data: null, error: { code: '', message: e.name + ': ' + e.message }, status: 0 }; }
     const text = await r.text(); let body = null; try { body = text ? JSON.parse(text) : null; } catch { body = { message: text.slice(0, 200) }; }
-    return r.ok ? { data: body, error: null, count: Number((r.headers.get('content-range') || '').split('/')[1]) || null } : { data: null, error: { code: body?.code || String(r.status), message: body?.message || body?.error || 'HTTP ' + r.status } };
+    return r.ok ? { data: body, error: null, status: r.status, count: Number((r.headers.get('content-range') || '').split('/')[1]) || null } : { data: null, error: { code: body?.code || String(r.status), message: body?.message || body?.error || 'HTTP ' + r.status }, status: r.status };
   };
   return {
     from(table) {

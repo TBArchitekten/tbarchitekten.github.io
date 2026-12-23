@@ -159,7 +159,7 @@ export async function projektCheck(p, c) {
   const [plaene, karten, dok, ang, fr, li, lp, gespraeche] = await Promise.all([
     sb.from('office_terminplan_instances').select('id,phase,state,created_at,updated_at').eq('project_id', p.id).eq('is_archived', false).limit(20),
     sb.from('isabella_tasks').select('id,title,due_date,completed_at,archived_at,metadata').eq('project_id', p.id).is('archived_at', null).limit(2000),
-    sb.from('office_projektdokumente').select('id,art').eq('project_id', p.id).in('art', ['entscheidungsliste', 'eingang']),
+    sb.from('office_projektdokumente').select('id,art').eq('project_id', p.id).in('art', ['entscheidungsliste', 'eingang', 'fachplanerbedarf']),
     sb.from('office_projekt_angaben').select('schluessel,wert,stand').eq('project_id', p.id),
     sb.from('office_projekt_fragen').select('id,schluessel,art,titel,text,warum,gewicht,bezug,status,antwort_quelle,spaeter_bis,geprueft_am,belege').eq('project_id', p.id).limit(1000),
     sb.from('office_leitideen').select('satz,saetze').eq('project_id', p.id).limit(1),

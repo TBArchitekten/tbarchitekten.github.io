@@ -24,12 +24,15 @@ async function seite({db=LPH3,viewport={width:1440,height:1000},frage='',zeit='2
   await page.route(/supabase\.co|fonts\.(googleapis|gstatic)/,r=>r.abort());
   // Das Ausgeben in der Datenbank ist in tests/local/office-austausch.local.mjs gegen das echte Schema geprüft; hier sein Ergebnis.
   await page.addInitScript(db=>{window.__db0=db;window.__blobs={'x/objektbeschreibung.pdf':new Blob(['%PDF-1.4'])};window.__fakeRpc={office_ausgabe_ausgeben:async a=>{const x=window.__db.office_ausgaben.find(q=>q.id===a.p_ausgabe);if(window.__scheitert)return {data:null,error:{message:window.__scheitert}};
-    Object.assign(x,{status:'ausgegeben',datum:a.p.datum,ausgegeben_am:a.p.datum+'T10:00:00Z',nachweis:{liste_nr:2,planliste_geaendert:a.p.planliste.length,pages:a.p.pages?'gezeigt':'nicht gewünscht',termin:a.p.termin?'abgeschlossen':undefined,punkte:a.p.punkte.length}});x.inhalt.plaene.forEach((p,i)=>{p.zeile=a.p.planliste[i].zeile||p.zeile});return {data:x.nachweis,error:null}}}},db);
+    // Abriss: 'weg' kommt nicht an, 'stumm' kommt an, aber die Antwort geht verloren
+    const riss={data:null,error:{message:'Keine Verbindung: bitte noch einmal versuchen',code:''},status:0},wie=(window.__abriss||[]).shift();if(wie==='weg')return riss;if(x.status==='ausgegeben')return {data:null,error:{message:'Diese Ausgabe ist schon ausgegeben.'}};
+    if(a.p.fest)Object.assign(x,JSON.parse(JSON.stringify(a.p.fest)));
+    Object.assign(x,{status:'ausgegeben',datum:a.p.datum,ausgegeben_am:a.p.datum+'T10:00:00Z',nachweis:{liste_nr:2,planliste_geaendert:a.p.planliste.length,pages:a.p.pages?'gezeigt':'nicht gewünscht',termin:a.p.termin?'abgeschlossen':undefined,punkte:a.p.punkte.length}});x.inhalt.plaene.forEach((p,i)=>{p.zeile=a.p.planliste[i].zeile||p.zeile});return wie==='stumm'?riss:{data:x.nachweis,error:null}}}},db);
   await page.goto('http://localhost:'+server.address().port+'/austausch.html?projekt='+P+frage);await page.locator('#aw h1,#aw .pb-banner').first().waitFor();
   const t={ctx,page,fehler,db:n=>page.evaluate(n=>window.__db[n]||[],n),foto:(n,o={})=>FOTOS?page.screenshot({path:path.join(FOTOS,n+'.png'),fullPage:true,...o}):null,
     // Alles gelesen, verglichen und gespeichert
     ruhe:n=>page.waitForFunction(n=>!document.querySelector('.aw-lauf')&&document.querySelectorAll('.aw-plan').length===n&&![...document.querySelectorAll('[data-aenderung]')].some(t=>/verglichen/.test(t.placeholder)||!t.placeholder)&&!window.TBA_OFFICE_TOOL.pending(),n,{timeout:60000,polling:100}),
-    gib:l=>page.setInputFiles('[data-dateien]',l),text:s=>page.locator(s).innerText(),zeile:n=>page.locator('.aw-zeile',{hasText:n}).locator('[data-vor]'),plan:n=>page.locator('.aw-plan',{hasText:n}),ja:()=>page.click('.aw-frage [data-ja]')};
+    gib:l=>page.setInputFiles('[data-dateien]',l),text:s=>page.locator(s).innerText(),zeile:n=>page.locator('.aw-zeile',{hasText:n}).locator('[data-vor]'),zeileText:n=>page.locator('.aw-zeile',{hasText:n}).first().innerText(),plan:n=>page.locator('.aw-plan',{hasText:n}),ja:()=>page.click('.aw-frage [data-ja]')};
   return t;
 }
 const dat=(name,o)=>({name,mimeType:'application/pdf',buffer:plan(o)}),K=(art,g,n,titel,o={})=>({nummer:['2701','3',art,g,n],titel,...o}),WAND=[[300,900,1500,900,4],[300,900,900,500,4],[900,500,1500,900,4]];
@@ -101,6 +104,68 @@ test('Aus «Braucht Sie» und den Listen öffnet sie bei der gemeinten Ausgabe; 
   // Der Entwurf ist wieder, wie er war: Titel, Nummer und Index stehen da, die Planliste liegt nicht herum; beim zweiten Mal geht alles.
   const listen=async()=>[(await t.db('office_ausgaben'))[0].inhalt.unterlagen.filter(u=>u.planliste).length,(await t.db('minds_work_files')).filter(f=>/^Planliste /.test(f.name)).length];assert.deepEqual(await karten(),vorher);assert.deepEqual(await listen(),[0,0]);
   await page.evaluate(()=>{window.__scheitert=''});await page.click('[data-ausgeben]');await t.ja();await page.locator('[data-mail]').waitFor();assert.deepEqual(await listen(),[1,1]);assert.deepEqual(t.fehler,[]);await t.ctx.close();
+});
+
+test('Reißt die Verbindung ab, fehlt nichts und nichts geht zweimal hinaus: Was nicht ankam, steht da, und ausgegeben wird genau einmal',async()=>{
+  const t=await seite({frage:'&zeile=z-d-aus-1',fehlerErwartet:/Ausgeben|VA01|status of 5|Failed to load/}),{page}=t,rufe=()=>page.evaluate(()=>window.__rpc.filter(r=>r[0]==='office_ausgabe_ausgeben').length);await page.locator('[data-wurf]').waitFor();
+  await page.evaluate(()=>{window.__ohneNetz=/1OG/});await t.gib(ERSTE.slice(0,2));await page.locator('[data-nochmal]').waitFor();await t.ruhe(1);assert.match(await t.text('[data-lauf]'),/Nicht aufgenommen[\s\S]*«2701-3-GR-1OG-01_VA01\.pdf»: Keine Verbindung, bitte noch einmal versuchen\.[\s\S]*Noch einmal[\s\S]*Ohne diese Datei/);
+  await page.click('[data-ausgeben]');await page.locator('.aw-frage').waitFor();assert.match(await t.text('.aw-frage'),/«2701-3-GR-1OG-01_VA01\.pdf» ist nicht dabei\./,'wer ausgibt, erfährt es noch einmal');await page.click('.aw-frage [data-nein]');await page.waitForFunction(()=>{const k=document.querySelector('[data-ausgeben]');return k.textContent==='Ausgeben'&&!k.disabled});
+  await page.evaluate(()=>{window.__ohneNetz=null});await page.click('[data-nochmal]');await t.ruhe(2);assert.equal(await page.locator('[data-nochmal]').count(),0);
+  // Dieselbe Austauschdatei noch einmal ersetzt die alte, auch im Desktop.
+  for(let i=0;i<2;i++){await t.gib([ERSTE[4]]);await page.waitForFunction(()=>!document.querySelector('.aw-lauf')&&!window.TBA_OFFICE_TOOL.pending())}await page.waitForFunction(()=>window.__db.minds_work_files.filter(f=>/\.dwg$/.test(f.name)).length===1);
+  assert.match((await page.locator('.aw-plantext b').allInnerTexts()).join('|'),/^Grundriss Erdgeschoss\|Grundriss 1\. Obergeschoss$/,'in der Reihenfolge der Planliste');
+  // Ganz ohne Netz: Das Office behauptet nichts, und der Entwurf in der Datenbank ist noch der Entwurf, mit den gelesenen Planköpfen.
+  await page.evaluate(()=>{window.__abriss=['weg','weg','weg']});await page.click('[data-ausgeben]');await t.ja();await page.waitForFunction(()=>/Ob die Ausgabe schon eingetragen ist, zeigt die Seite/.test(document.querySelector('[data-melde]').textContent),null,{timeout:20000});
+  const [a]=await t.db('office_ausgaben');assert.equal(a.status,'entwurf');assert.ok(a.inhalt.plaene.every(p=>p.kopf?.nummer));assert.equal(a.inhalt.unterlagen.length,0);assert.equal(await rufe(),3);
+  // Nach dem Öffnen: Der erste Ruf kommt nicht an, der zweite schon, nur seine Antwort nicht. Ausgegeben ist einmal, mit einer Planliste.
+  await page.click('[data-uebersicht]');await t.zeile('Arbeitsstand 01').click();await page.locator('[data-ausgeben]').waitFor();await page.evaluate(()=>{window.__abriss=['weg','stumm']});await page.click('[data-ausgeben]');await t.ja();await page.locator('[data-mail]').waitFor({timeout:20000});
+  assert.equal(await rufe(),5);const [b]=await t.db('office_ausgaben');assert.equal(b.status,'ausgegeben');assert.deepEqual(b.inhalt.plaene.map(p=>p.nummer+' '+p.index),['2701-3-GR-EG-01 VA01','2701-3-GR-1OG-01 VA01']);await page.waitForFunction(()=>window.__db.minds_work_files.filter(f=>/^Planliste /.test(f.name)).length===1);
+  await t.foto('austausch-9-abriss');assert.deepEqual(t.fehler,[]);await t.ctx.close();
+});
+
+test('Weitergehen, während Pläne gelesen werden: Sie stehen danach im Entwurf, auch wenn man gleich zurückkommt; verworfen bleibt nichts liegen',async()=>{
+  const t=await seite({frage:'&zeile=z-d-aus-1'}),{page}=t;await page.locator('[data-wurf]').waitFor();const id=new URL(page.url()).searchParams.get('ausgabe'),im=async()=>(await t.db('office_ausgaben')).find(a=>a.id===id)?.inhalt.plaene.map(p=>p.name).sort();
+  await page.evaluate(()=>{window.__langsam=500});await t.gib(ERSTE.slice(0,3));await page.locator('.aw-lauf').waitFor();await page.click('[data-uebersicht]');await page.locator('[data-neu]').waitFor();assert.match(await t.zeileText('Arbeitsstand 01'),/Dateien? w(ird|erden) gelesen …/);
+  // Zurück, bevor alles da ist: derselbe Entwurf, der Rest kommt noch dazu.
+  await t.zeile('Arbeitsstand 01').click();await page.locator('[data-wurf]').waitFor();await page.waitForFunction(()=>!window.TBA_OFFICE_TOOL.arbeitet()&&!window.TBA_OFFICE_TOOL.pending());assert.deepEqual(await im(),ERSTE.slice(0,3).map(f=>f.name).sort());assert.equal(await page.locator('.aw-plan').count(),3);
+  // Weg, ohne zurückzukommen; dann verwerfen, während wieder etwas ankommt: Weder Dateien noch Ordner bleiben.
+  await t.gib([{...ERSTE[0],name:'Notiz.txt',mimeType:'text/plain',buffer:Buffer.from('Notiz')}]);await page.click('[data-uebersicht]');await page.locator('[data-neu]').waitFor();await page.waitForFunction(()=>!window.TBA_OFFICE_TOOL.arbeitet());assert.deepEqual((await t.db('office_ausgaben')).find(a=>a.id===id).inhalt.unterlagen.map(u=>u.name),['Notiz.txt']);
+  await t.zeile('Arbeitsstand 01').click();await page.locator('[data-wurf]').waitFor();await t.gib([{...ERSTE[0],name:'Brief.txt',mimeType:'text/plain',buffer:Buffer.from('Brief')}]);await page.click('[data-verwerfen]');await t.ja();await page.locator('[data-neu]').waitFor();await page.waitForFunction(()=>!window.TBA_OFFICE_TOOL.arbeitet());await page.waitForTimeout(300);
+  assert.deepEqual([(await t.db('office_ausgaben')).filter(a=>a.id===id).length,(await t.db('minds_work_files')).filter(f=>f.metadata?.ausgabe).length,(await t.db('minds_work_folders')).filter(o=>/Vorbereitung/.test(o.name)).length],[0,0,0]);assert.deepEqual(t.fehler,[]);await t.ctx.close();
+});
+
+test('Zwei Personen am selben Entwurf: Niemand überschreibt den anderen, und ausgegeben wird nur, was man gesehen hat',async()=>{
+  const t=await seite({frage:'&zeile=z-d-aus-1'}),{page}=t;await page.locator('[data-wurf]').waitFor();await t.gib([ERSTE[0]]);await t.ruhe(1);
+  // Die Kollegin hat denselben Entwurf offen: Sie legt einen Plan und einen Empfänger dazu.
+  const kollegin=(name,nr)=>page.evaluate(([name,nr])=>{const a=window.__db.office_ausgaben[0];window.__db.minds_work_files.push({...window.__db.minds_work_files[0],id:'f-'+nr,name});a.inhalt={...a.inhalt,plaene:[...a.inhalt.plaene,{...a.inhalt.plaene[0],id:'von-ihr-'+nr,name,datei_id:'f-'+nr,vorschau_pfad:null,kopf:{...a.inhalt.plaene[0].kopf,nummer:'2701-3-GR-1OG-0'+nr,titel:'Grundriss 1. Obergeschoss '+nr}}]};a.empfaenger=[...a.empfaenger,{name:'Kollegin '+nr,rolle:'fachplaner'}];a.updated_at='2026-12-22T12:00:0'+nr+'.000Z'},[name,nr]);
+  await kollegin('2701-3-GR-1OG-01_VA01.pdf',1);await page.fill('[data-titel]','Arbeitsstand 01, mit Obergeschoss');await page.waitForFunction(()=>/Jemand hat diesen Entwurf inzwischen auch geändert\. Jetzt steht beides hier\./.test(document.querySelector('[data-melde]').textContent));
+  assert.equal(await page.locator('.aw-plan').count(),2);const [a]=await t.db('office_ausgaben');assert.deepEqual([a.titel,a.inhalt.plaene.map(p=>p.name),a.empfaenger.some(e=>e.name==='Kollegin 1')],['Arbeitsstand 01, mit Obergeschoss',['2701-3-GR-EG-01_VA01.pdf','2701-3-GR-1OG-01_VA01.pdf'],true]);
+  // Kurz vor dem Ausgeben kommt noch etwas von ihr: Zuerst steht es da, ausgegeben wird beim zweiten Mal.
+  await kollegin('2701-3-GR-1OG-02_VA01.pdf',2);await page.click('[data-ausgeben]');await page.waitForFunction(()=>/^Jemand hat diesen Entwurf inzwischen .*Bitte ansehen, dann ausgeben\.$/.test(document.querySelector('[data-melde]').textContent));assert.equal(await page.locator('.aw-frage').count(),0);assert.equal(await page.locator('.aw-plan').count(),3);
+  await page.click('[data-ausgeben]');await page.locator('.aw-frage').waitFor();await kollegin('2701-3-GR-1OG-03_VA01.pdf',3);await t.ja();await page.waitForFunction(()=>document.querySelectorAll('.aw-plan').length===4);assert.equal((await t.db('office_ausgaben'))[0].status,'entwurf','auch während der Frage');
+  await page.click('[data-ausgeben]');await t.ja();await page.locator('[data-mail]').waitFor();const [b]=await t.db('office_ausgaben');assert.deepEqual([b.status,b.inhalt.plaene.length],['ausgegeben',4]);assert.deepEqual(t.fehler,[]);await t.ctx.close();
+});
+
+// Wer im Desktop aufräumt, trifft auch einmal einen Plan, der gerade hinausgehen soll (Durchsicht, 23.12.2026): Der Entwurf zeigte ihn weiter,
+// und beim Ausgeben kam ein englischer Satz aus der Datenbank oder die Ausgabe enthielt eine Datei, die es nicht mehr gibt.
+test('Im Desktop gelöscht: Der Entwurf sagt es, und was fehlt, geht nicht hinaus',async()=>{
+  const t=await seite({frage:'&zeile=z-d-aus-1'}),{page}=t;await page.locator('[data-wurf]').waitFor();await t.gib(ERSTE.slice(0,2));await t.ruhe(2);
+  const name=await page.evaluate(()=>{const p=window.__db.office_ausgaben[0].inhalt.plaene[1];window.__db.minds_work_files=window.__db.minds_work_files.filter(f=>f.id!==p.datei_id);return p.name});
+  await page.click('[data-ausgeben]');await page.waitForFunction(()=>/^Eine Datei liegt nicht mehr im Desktop\. Bitte ansehen, dann ausgeben\.$/.test(document.querySelector('[data-melde]').textContent));assert.equal(await page.locator('.aw-frage').count(),0);assert.equal(await page.locator('.aw-plan').count(),1);
+  const karte=page.locator('.aw-ansehen',{hasText:'Nicht aufgenommen'});assert.match(await karte.innerText(),new RegExp('«'+name.replace(/[.]/g,'\\.')+'»: liegt nicht mehr im Desktop\\. Bitte noch einmal hierher ziehen\\.'));await t.foto('austausch-11-geloescht');
+  // Wer den Entwurf neu öffnet, sieht es auch; noch einmal hineingezogen, ist der Plan wieder dabei.
+  await page.click('[data-uebersicht]');await page.locator('[data-vor="z-d-aus-1"]').click();await page.locator('[data-wurf]').waitFor();await karte.waitFor();await t.gib([ERSTE[1]]);await t.ruhe(2);await karte.waitFor({state:'detached'});
+  await page.click('[data-ausgeben]');await t.ja();await page.locator('[data-mail]').waitFor();const [a]=await t.db('office_ausgaben'),da=new Set((await t.db('minds_work_files')).map(f=>f.id));assert.equal(a.status,'ausgegeben');assert.equal(a.inhalt.plaene.length,2);assert.ok(a.inhalt.plaene.every(p=>da.has(p.datei_id)));assert.deepEqual(t.fehler,[]);await t.ctx.close();
+});
+
+test('Büroleitung, nicht im Team: Bevor die erste Datei kommt, fragt das Office, nimmt sie auf und macht weiter; Nachlieferung am selben Tag',async()=>{
+  const t=await seite({db:{...LPH3,office_members:[{user_id:ICH,display_name:'Erika Beispiel',role:'admin',is_active:true}],office_projects:[{...LPH3.office_projects[0],projektleiter_id:CHEF}],office_project_members:[{project_id:P,user_id:CHEF}]},frage:'&zeile=z-d-aus-1'}),{page}=t,dialog=page.locator('dialog[data-projektteam]');await page.locator('[data-wurf]').waitFor();assert.match(await t.text('.aw-team'),/Vorschau und Dateien sieht nur das Projektteam\./);
+  await t.gib(ERSTE.slice(0,2));await dialog.waitFor();assert.match(await dialog.innerText(),/Dateien ansehen und ablegen kann nur das Team von «[^»]+», und Sie sind noch nicht dabei\./);await t.foto('austausch-10-team');await dialog.locator('[data-nein]').click();await dialog.waitFor({state:'detached'});assert.deepEqual([await page.locator('.aw-plan,.aw-lauf').count(),(await t.db('office_project_members')).length],[0,1]);
+  await t.gib(ERSTE.slice(0,2));await dialog.locator('[data-ja]').click();await t.ruhe(2);assert.deepEqual((await t.db('office_project_members')).map(m=>[m.user_id,m.added_by??null]),[[CHEF,null],[ICH,ICH]]);assert.equal(await page.locator('.aw-team').count(),0);
+  await page.click('[data-ausgeben]');await t.ja();await page.locator('[data-mail]').waitFor();
+  // Am selben Tag eine Nachlieferung: ihr eigener Ordner, mit dem Namen, den sie trägt.
+  await page.click('[data-nachliefern]');await page.locator('[data-wurf]').waitFor();await t.gib([ERSTE[2]]);await t.ruhe(1);const namen=async()=>(await t.db('minds_work_folders')).map(o=>o.name).filter(n=>/2027-|Vorbereitung/.test(n));assert.deepEqual(await namen(),['2027-02-01 Arbeitsstand 01','Nachlieferung zu Arbeitsstand 01 (in Vorbereitung)']);
+  await page.click('[data-ausgeben]');await t.ja();await page.locator('[data-mail]').waitFor();assert.deepEqual(await namen(),['2027-02-01 Arbeitsstand 01','2027-02-01 Nachlieferung zu Arbeitsstand 01']);assert.deepEqual(t.fehler,[]);await t.ctx.close();
 });
 
 test('Ohne Zugang keine Ausgaben: weder ohne Projekt noch außerhalb des Teams',async()=>{

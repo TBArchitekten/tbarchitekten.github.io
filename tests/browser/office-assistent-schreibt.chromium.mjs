@@ -47,10 +47,10 @@ async function offer(page,proposal){
 test('Planner: the card names project, column and person; confirming writes one task at the end of the column',async()=>{
   const {page,errors}=await boot({minds_work_buckets:[{id:BUCKET}],isabella_tasks:[{id:'t-neu',work_sort_order:30}]});
   try{
-    const text=await offer(page,{kind:'planner_task',action:'create',request_id:'r-planner',project_id:PROJECT,project:'2601 Wohnhaus Bernried',
+    const text=await offer(page,{kind:'planner_task',action:'create',request_id:'r-planner',project_id:PROJECT,project:'2601 Haus am Hang',
       title:'Fliesenmuster anfragen',bucket_id:BUCKET,bucket:'Bemusterung',assignee_id:null,assignee:null,start_date:null,due_date:'2026-12-05',
       notes:'Drei Muster für das Bad im OG.',checklist:['Muster A','Muster B']});
-    assert.match(text,/Planner-Aufgabe anlegen · 2601 Wohnhaus Bernried · Fliesenmuster anfragen/);
+    assert.match(text,/Planner-Aufgabe anlegen · 2601 Haus am Hang · Fliesenmuster anfragen/);
     assert.match(text,/Spalte: Bemusterung · Fällig: 05\.12\.2026/);
     assert.match(text,/Erst mit deiner Bestätigung steht die Aufgabe im Planner\./);
     assert.match(text,/Das Projektteam sieht die Aufgabe im Planner\./);
@@ -64,17 +64,17 @@ test('Planner: the card names project, column and person; confirming writes one 
       work_status:row.work_status,due_date:row.due_date,notes:row.notes,checks:row.checklist.map(x=>[x.text,x.done]),meta:row.metadata},
       {title:'Fliesenmuster anfragen',project_id:PROJECT,work_bucket_id:BUCKET,work_sort_order:40,work_status:'not_started',due_date:'2026-12-05',
        notes:'Drei Muster für das Bad im OG.',checks:[['Muster A',false],['Muster B',false]],meta:{source:'assistant',request_id:'r-planner'}});
-    assert.match(await page.evaluate(()=>document.body.innerText),/«Fliesenmuster anfragen» steht im Planner von 2601 Wohnhaus Bernried\./);
+    assert.match(await page.evaluate(()=>document.body.innerText),/«Fliesenmuster anfragen» steht im Planner von 2601 Haus am Hang\./);
     assert.deepEqual(errors,[]);
   }finally{await page.close()}
 });
 
 test('Desktop: a text from the conversation is stored in the project with a readable name, only after confirming',async()=>{
-  const {page,errors}=await boot({minds_work_folders:[{id:'f1'}]});
+  const {page,errors}=await boot({minds_work_folders:[{id:'f1'}],office_project_members:[{project_id:PROJECT,user_id:'11111111-1111-4111-8111-111111111111'}]});
   try{
-    const text=await offer(page,{kind:'desktop_file',action:'create',request_id:'r-desk',project_id:PROJECT,project:'2601 Wohnhaus Bernried',
+    const text=await offer(page,{kind:'desktop_file',action:'create',request_id:'r-desk',project_id:PROJECT,project:'2601 Haus am Hang',
       folder_id:'f1',folder:'Protokolle',file_name:'Bemusterung Bäder.md',source:'text',mime_type:'text/markdown',text:'# Bäder\n- Fliesen'});
-    assert.match(text,/Im Desktop speichern · 2601 Wohnhaus Bernried · Bemusterung Bäder\.md/);
+    assert.match(text,/Im Desktop speichern · 2601 Haus am Hang · Bemusterung Bäder\.md/);
     assert.match(text,/Ordner: Protokolle · Text aus dem Gespräch/);
     assert.match(text,/# Bäder/);
     await page.evaluate(()=>{window.__writes=[]});
@@ -87,15 +87,27 @@ test('Desktop: a text from the conversation is stored in the project with a read
     assert.equal(f.mime_type,'text/markdown');assert.equal(f.source_kind,'document');
     assert.match(f.storage_path,new RegExp('^[^/]+/'+PROJECT+'/f1/\\d+-[a-z0-9]+-Bemusterung-Bader\\.md$'));
     assert.deepEqual(f.metadata,{source:'assistant',request_id:'r-desk',artifact_id:null});
-    assert.match(await page.evaluate(()=>document.body.innerText),/«Bemusterung Bäder\.md» liegt im Desktop von 2601 Wohnhaus Bernried im Ordner «Protokolle»\./);
+    assert.match(await page.evaluate(()=>document.body.innerText),/«Bemusterung Bäder\.md» liegt im Desktop von 2601 Haus am Hang im Ordner «Protokolle»\./);
     assert.deepEqual(errors,[]);
+  }finally{await page.close()}
+});
+
+// Only the project team may store files (rule in the database, also for admins); whoever is not in it is asked once (23.12.2026).
+test('Desktop: outside the project team the card asks first; «Abbrechen» writes nothing, joining stores the file',async()=>{
+  const {page,errors}=await boot({office_project_members:[]});
+  try{
+    await offer(page,{kind:'desktop_file',action:'create',request_id:'r-team',project_id:PROJECT,project:'2601 Haus am Hang',folder_id:null,folder:null,file_name:'Notiz.md',source:'text',mime_type:'text/markdown',text:'Notiz'});
+    await page.evaluate(()=>{window.__writes=[]});const frage=page.locator('dialog[data-projektteam]'),writes=()=>page.evaluate(()=>window.__writes.map(w=>w.table).filter(x=>['office_project_members','minds_work_files'].includes(x)));
+    await page.click('#proposalConfirm');await frage.waitFor();await frage.locator('[data-nein]').click();await page.waitForFunction(()=>/Nicht abgelegt: Dateien ablegen kann nur das Projektteam/.test(document.body.innerText));assert.deepEqual(await writes(),[]);
+    await page.click('#proposalConfirm');await frage.waitFor();await frage.locator('[data-ja]').click();await page.waitForFunction(()=>window.__writes.some(w=>w.table==='minds_work_files'));
+    assert.deepEqual(await writes(),['office_project_members','minds_work_files']);assert.deepEqual(errors,[]);
   }finally{await page.close()}
 });
 
 test('Desktop: a file that is not the member\'s own is refused and nothing is written',async()=>{
   const {page,errors}=await boot({});
   try{
-    await offer(page,{kind:'desktop_file',action:'create',request_id:'r-fremd',project_id:PROJECT,project:'2601 Wohnhaus Bernried',
+    await offer(page,{kind:'desktop_file',action:'create',request_id:'r-fremd',project_id:PROJECT,project:'2601 Haus am Hang',
       folder_id:null,folder:null,file_name:'Plan.pdf',source:'artifact',artifact_id:'a1',artifact_path:'jemand-anderes/x.pdf',mime_type:'application/pdf'});
     await page.evaluate(()=>{window.__writes=[]});
     await page.click('#proposalConfirm');
@@ -147,11 +159,11 @@ test('Lists: the specialist\'s rows wait in the list as proposals for the team, 
   const DOK='00000000-0000-4000-8000-0000000000d1';
   const {page,errors}=await boot({office_projektdokument_vorschlaege:[{id:'v1'},{id:'v2'}]});
   try{
-    const text=await offer(page,{kind:'list_rows',action:'create',request_id:'r-liste',project_id:PROJECT,project:'2601 Wohnhaus Bernried',
+    const text=await offer(page,{kind:'list_rows',action:'create',request_id:'r-liste',project_id:PROJECT,project:'2601 Haus am Hang',
       dokument_id:DOK,art:'klaerungsliste',liste:'Klärungsliste',quelle:'Gespräch mit Samantha',hinweise:[],
       vorschlaege:[{art:'neu',zeile_id:null,nr:null,titel:'Rauchabzug Treppenhaus T2 klären',daten:{sachverhalt:'Rauchabzug Treppenhaus T2 klären',disziplin:'BRS'},fundstelle:'Mail Antonia, 27.11.',begruendung:'Frage des Brandschutzplaners'},
         {art:'aenderung',zeile_id:'z3',nr:3,titel:'in Klärung',daten:{status:'in Klärung'},fundstelle:'Mail Antonia, 27.11.',begruendung:''}]});
-    assert.match(text,/2 Vorschläge für die Klärungsliste · 2601 Wohnhaus Bernried/);
+    assert.match(text,/2 Vorschläge für die Klärungsliste · 2601 Haus am Hang/);
     assert.match(text,/Neu · Rauchabzug Treppenhaus T2 klären \(Mail Antonia, 27\.11\.\)/);
     assert.match(text,/Ändern Nr 3 · status: in Klärung/);
     assert.match(text,/Erst mit deiner Bestätigung liegen die Vorschläge in der Liste\./);
@@ -164,7 +176,7 @@ test('Lists: the specialist\'s rows wait in the list as proposals for the team, 
     assert.deepEqual(writes[0].value,[
       {dokument_id:DOK,zeile_id:null,art:'neu',daten:{sachverhalt:'Rauchabzug Treppenhaus T2 klären',disziplin:'BRS'},fundstelle:'Mail Antonia, 27.11.',begruendung:'Frage des Brandschutzplaners',quelle:'Gespräch mit Samantha'},
       {dokument_id:DOK,zeile_id:'z3',art:'aenderung',daten:{status:'in Klärung'},fundstelle:'Mail Antonia, 27.11.',begruendung:'',quelle:'Gespräch mit Samantha'}]);
-    assert.match(await page.evaluate(()=>document.body.innerText),/In der Klärungsliste von 2601 Wohnhaus Bernried warten jetzt 2 Vorschläge; das Team übernimmt oder verwirft sie dort \(Work → Listen\)\./);
+    assert.match(await page.evaluate(()=>document.body.innerText),/In der Klärungsliste von 2601 Haus am Hang warten jetzt 2 Vorschläge; das Team übernimmt oder verwirft sie dort \(Work → Listen\)\./);
     assert.deepEqual(errors,[]);
   }finally{await page.close()}
 });

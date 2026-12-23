@@ -250,6 +250,96 @@ for(const leitet of [false,true]){
   });
 }
 
+// Der Desktop eines Projekts gehört dem Team, auch bei der Büroleitung (Regel in der Datenbank). Wer nicht dabei ist, sah einen leeren
+// Desktop und beim Hochladen einen englischen Fehler; jetzt steht dort, warum, und die Büroleitung nimmt sich auf (23.12.2026).
+for(const rolle of ['admin','member']){
+  test('Work: Desktop, wenn man nicht im Projektteam ist ('+(rolle==='admin'?'Büroleitung: ein Klick, dann ist er da':'andere: die Projektleitung nimmt auf')+')',async()=>{
+    const page=await browser.newPage({viewport:{width:1400,height:1000}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
+    await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase/,r=>r.fulfill({contentType:'text/javascript',body:fake}));await page.route(/supabase\.co|fonts\.(googleapis|gstatic)/,r=>r.abort());
+    const me='11111111-1111-4111-8111-111111111111',leitung='22222222-2222-4222-8222-222222222222',P='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+    await page.addInitScript(([me,leitung,P,role])=>{window.__fakeLive=['office_project_members'];window.__fakeRows={
+      office_members:[{user_id:me,email:'gari@fixture.invalid',display_name:'Gari Beispiel',role,is_active:true,must_change_password:false},{user_id:leitung,email:'k@fixture.invalid',display_name:'Antonia Beispiel',role:'member',is_active:true,must_change_password:false}],
+      office_project_members:[{id:'m1',project_id:P,user_id:leitung}]}},[me,leitung,P,rolle]);
+    try{
+      await page.goto(`http://localhost:${server.address().port}/app/#section=work&project=${P}`);await page.waitForFunction(()=>window.MINDS_WORK?.open);await page.waitForTimeout(1200);
+      await page.evaluate(()=>window.MINDS_WORK.open(null,'desktop'));const leer=page.locator('#workBody .work-empty',{hasText:'sieht nur das Projektteam (Antonia Beispiel)'});await leer.waitFor();
+      assert.equal(await page.locator('[data-work-upload]').count(),0,'nichts zum Hochladen');
+      if(rolle==='member'){assert.equal(await leer.locator('button').count(),0);assert.match(await leer.innerText(),/Die Projektleitung kann Sie unter Projekte ins Team aufnehmen/)}
+      else{
+        await leer.locator('button',{hasText:'Ins Team aufnehmen'}).click();await page.locator('[data-work-upload]').waitFor();assert.match(await page.locator('[data-work-team]').innerText(),/Antonia Beispiel, Gari Beispiel/);
+        assert.deepEqual(await page.evaluate(()=>window.__writes.filter(w=>w.table==='office_project_members').map(w=>[w.op,w.value])),[['insert',{project_id:P,user_id:me,added_by:me}]]);
+      }
+      assert.deepEqual(errors,[]);
+    }finally{await page.close()}
+  });
+}
+
+// Langsames Netz und zwei Projekte (Durchsicht, 23.12.2026): Die späte Antwort des vorigen Projekts malte dessen Ordner in den Desktop des neuen,
+// und wer beim Hochladen das Projekt wechselte, hatte den Rest der Dateien im falschen.
+test('Work: Was spät antwortet, malt nichts ins andere Projekt; was hochlädt, bleibt bei seinem',async()=>{
+  const page=await browser.newPage({viewport:{width:1400,height:1000}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase/,r=>r.fulfill({contentType:'text/javascript',body:fake}));await page.route(/supabase\.co|fonts\.(googleapis|gstatic)/,r=>r.abort());
+  const me='11111111-1111-4111-8111-111111111111',A='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',B='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+  await page.addInitScript(([me,A,B])=>{
+    const je=f=>[A,B].map((id,i)=>f(id,'AB'[i],i));window.__fakeGenau=['isabella_projects','minds_work_folders','minds_work_files','minds_work_buckets','isabella_tasks','office_project_members'];
+    window.__fakeRows={isabella_projects:je((id,n,i)=>({id,client_key:id,name:'Haus '+n,number:'10'+i,archived:false})),office_projects:je((id,n,i)=>({id,number:'10'+i,name:'Haus '+n,status:'aktiv',projektleiter_id:me})),
+      office_project_members:je((id,n)=>({id:'m'+n,project_id:id,user_id:me})),minds_work_folders:je((id,n)=>({id:'f'+n,project_id:id,parent_id:null,name:'Ordner '+n,sort_order:1})),minds_work_files:[],
+      minds_work_buckets:je((id,n)=>({id:'b'+n,project_id:id,name:'Bucket '+n,archived:false,sort_order:1})),isabella_tasks:[],minds_work_task_assignees:[]};
+  },[me,A,B]);
+  try{
+    await page.goto(`http://localhost:${server.address().port}/app/#section=work&project=${B}`);await page.waitForFunction(()=>window.MINDS_WORK?.open);await page.waitForTimeout(1200);
+    for(const [v,t,wort] of [['desktop','minds_work_folders','Ordner'],['planner','minds_work_buckets','Bucket']]){
+      await page.evaluate(([t,A])=>{window.__fakeWarte=(x,eqs)=>x===t&&eqs.some(([c,w])=>c==='project_id'&&w===A)?1500:0},[t,A]);
+      await page.evaluate(([A,v])=>window.MINDS_WORK.open(A,v),[A,v]);await page.waitForTimeout(600);await page.evaluate(([B,v])=>window.MINDS_WORK.open(B,v),[B,v]);await page.locator('#workBody',{hasText:wort+' B'}).waitFor();
+      await page.waitForTimeout(1800);const text=await page.locator('#workBody').innerText();assert.ok(text.includes(wort+' B')&&!text.includes(wort+' A'),v+': '+text.replace(/\n+/g,' | ').slice(0,300));
+    }
+    await page.evaluate(()=>{window.__fakeWarte=x=>x==='storage'?1500:0});await page.evaluate(B=>window.MINDS_WORK.open(B,'desktop'),B);await page.locator('[data-work-folder="fB"]').waitFor();
+    await page.locator('#workFileInput').setInputFiles(['1','2','3'].map(n=>({name:'Plan '+n+'.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4')})));await page.waitForTimeout(500);
+    await page.evaluate(A=>window.MINDS_WORK.open(A,'desktop'),A);await page.locator('#workStatus',{hasText:'3 Dateien auf dem Desktop gespeichert: Haus B.'}).waitFor();
+    assert.deepEqual(await page.evaluate(()=>window.__writes.filter(w=>w.table==='minds_work_files').map(w=>[w.value.name,w.value.project_id,w.value.folder_id])),['1','2','3'].map(n=>['Plan '+n+'.pdf',B,null]));
+    assert.deepEqual(errors,[]);
+  }finally{await page.close()}
+});
+
+// Ein ganzer Ordner in den Desktop gezogen (23.12.2026): galt als eine Datei und scheiterte. Hier zieht der Browser wirklich.
+test('Work: Ein Ordner in den Desktop gezogen bringt seine Unterordner mit; noch einmal gezogen kommt nur, was fehlt',async()=>{
+  const os=await import('node:os'),W=fs.mkdtempSync(path.join(os.tmpdir(),'ablage-')),lege=(p,b)=>{fs.mkdirSync(path.dirname(path.join(W,p)),{recursive:true});fs.writeFileSync(path.join(W,p),b)};
+  lege('Bestand/Fotos/a.txt','1');lege('Bestand/Fotos/b.txt','22');lege('Bestand/Bericht.txt','333');lege('Bestand/.DS_Store','x');lege('lose.txt','4444');
+  const page=await browser.newPage({viewport:{width:1400,height:1000}}),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase/,r=>r.fulfill({contentType:'text/javascript',body:fake}));await page.route(/supabase\.co|fonts\.(googleapis|gstatic)/,r=>r.abort());
+  const me='11111111-1111-4111-8111-111111111111',P='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  await page.addInitScript(([me,P])=>{window.__fakeGenau=['minds_work_files','minds_work_folders'];window.__fakeLive=['minds_work_files','minds_work_folders'];window.__fakeRows={office_project_members:[{id:'m1',project_id:P,user_id:me}],minds_work_files:[],minds_work_folders:[{id:'bestand',project_id:P,parent_id:null,name:'Bestand',sort_order:0}]}},[me,P]);
+  try{
+    await page.goto(`http://localhost:${server.address().port}/app/#section=work&project=${P}`);await page.waitForFunction(()=>window.MINDS_WORK?.open);await page.waitForTimeout(1200);await page.evaluate(()=>window.MINDS_WORK.open(null,'desktop'));await page.locator('[data-work-folder="bestand"]').waitFor();
+    const c=await page.context().newCDPSession(page),zieh=async text=>{const k=await page.locator('.work-drop-hint').boundingBox();for(const type of ['dragEnter','dragOver','drop'])await c.send('Input.dispatchDragEvent',{type,x:k.x+k.width/2,y:k.y+k.height/2,data:{items:[],files:[path.join(W,'Bestand'),path.join(W,'lose.txt')],dragOperationsMask:1}});await page.locator('#workStatus',{hasText:text}).waitFor()};
+    await zieh('4 Dateien auf dem Desktop gespeichert.');const da=()=>page.evaluate(()=>{const o=window.__fakeDb.minds_work_folders,weg=id=>{const x=o.find(q=>q.id===id);return x?weg(x.parent_id)+x.name+'/':''};return window.__fakeDb.minds_work_files.map(f=>weg(f.folder_id)+f.name).sort()});
+    assert.deepEqual(await da(),['Bestand/Bericht.txt','Bestand/Fotos/a.txt','Bestand/Fotos/b.txt','lose.txt']);assert.equal(await page.evaluate(()=>window.__fakeDb.minds_work_folders.length),2,'«Bestand» gab es schon');
+    lege('Bestand/Fotos/c.txt','55555');await zieh('1 Datei auf dem Desktop gespeichert. 4 Dateien waren schon da.');assert.equal((await da()).length,5);assert.deepEqual(errors,[]);
+  }finally{await page.close();fs.rmSync(W,{recursive:true,force:true})}
+});
+
+// Löschen im Desktop: zuerst der Eintrag, dann die Datei (Durchsicht, 23.12.2026). Vorher war die Datei schon weg, wenn die Datenbank Nein
+// sagte, und Pages zeigte einen Plan, der sich nicht mehr öffnen ließ; bei «Duplikate» traf es alle auf einmal.
+test('Work: Was Pages zeigt, bleibt beim Löschen ganz; Kopien an ihrem Ort sind keine Duplikate',async()=>{
+  const page=await browser.newPage({viewport:{width:1400,height:1000}}),errors=[];page.on('pageerror',e=>errors.push(e.message));const fragen=[];page.on('dialog',d=>{fragen.push(d.message());void d.accept()});
+  await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase/,r=>r.fulfill({contentType:'text/javascript',body:fake}));await page.route(/supabase\.co|fonts\.(googleapis|gstatic)/,r=>r.abort());
+  const me='11111111-1111-4111-8111-111111111111',P='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  await page.addInitScript(([me,P])=>{const datei=(id,name,metadata,tag)=>({id,project_id:P,user_id:me,folder_id:null,name,size_bytes:4000,mime_type:'application/pdf',source_kind:'document',index_status:'stored',storage_path:me+'/'+P+'/root/'+id+'.pdf',created_at:'2026-12-'+tag+'T08:00:00Z',metadata});
+    window.__fakeGenau=['minds_work_files'];window.__fakeLive=['minds_work_files'];window.__fakeRows={office_project_members:[{id:'m1',project_id:P,user_id:me}],minds_work_folders:[],
+      minds_work_files:[datei('d1','Grundriss EG.pdf',{},'01'),datei('d2','Grundriss EG.pdf',{},'02'),datei('d3','Grundriss EG.pdf',{pages:true},'03'),datei('d4','Grundriss EG.pdf',{eingang:'x'},'04'),datei('d5','Grundriss EG (1).pdf',{},'05'),datei('d6','Schnitt.pdf',{ausgabe:'y'},'06')]};
+    // Pages zeigt auch d2, ohne dass die Datei es weiß
+    window.__fakeFehler=(t,op,ids)=>t==='minds_work_files'&&op==='delete'&&ids.some(x=>['d2','d3'].includes(x))?{code:'23001',message:'update or delete on table "minds_work_files" violates RESTRICT setting of foreign key constraint "office_pages_medien_datei_id_fkey" on table "office_pages_medien"'}:null},[me,P]);
+  const weg=()=>page.evaluate(()=>(window.__entfernt||[]).map(p=>p.split('/').pop())),status=()=>page.locator('#workStatus').innerText(),loesche=async id=>{await page.locator('.office-desktop-item',{has:page.locator('[data-work-file="'+id+'"]')}).locator('button.is-danger').click()};
+  try{
+    await page.goto(`http://localhost:${server.address().port}/app/#section=work&project=${P}`);await page.waitForFunction(()=>window.MINDS_WORK?.open);await page.waitForTimeout(1200);await page.evaluate(()=>window.MINDS_WORK.open(null,'desktop'));await page.locator('[data-work-file="d6"]').waitFor();
+    await loesche('d3');await page.waitForFunction(()=>/Nicht gelöscht: Sie steht in Pages/.test(document.querySelector('#workStatus').textContent));assert.deepEqual(await weg(),[],'die Datei selbst ist unberührt');
+    await loesche('d6');await page.waitForFunction(()=>/Datei gelöscht/.test(document.querySelector('#workStatus').textContent));assert.deepEqual(await weg(),['d6.pdf']);assert.match(fragen.at(-1),/Sie gehört zu einer Ausgabe, die vorbereitet wird\. Dort fehlt sie dann\./);
+    // Duplikate: d1 bleibt als älteste, d2 und d5 sind Kopien; Pages (d3) und der Eingang (d4) zählen nicht
+    const k=page.locator('[data-work-dupes]');await page.waitForFunction(()=>/Duplikate · 2/.test(document.querySelector('[data-work-dupes]').textContent));await k.click();await page.locator('[data-dupe]').first().waitFor();assert.deepEqual(await page.locator('[data-dupe]').evaluateAll(l=>l.map(e=>e.dataset.dupe)),['d2','d5']);
+    await page.locator('[data-dupes-delete]').click();await page.locator('[data-dupes-delete]').click();await page.waitForFunction(()=>/1 Duplikat gelöscht\. Es bleibt: «Grundriss EG\.pdf»\. Sie steht in Pages/.test(document.querySelector('#workStatus').textContent));
+    assert.deepEqual(await weg(),['d6.pdf','d5.pdf'],'was die Datenbank hält, bleibt auch als Datei');assert.deepEqual(errors,[]);
+  }catch(e){console.log('Status:',await status().catch(()=>''));throw e}finally{await page.close()}
+});
+
 // Anfragen (29.11.2026): was eine Kollegin über ihren Assistenten von dieser Person will, steht unter «Braucht Sie», mit
 // Absender, Projekt und Text; beantwortet wird direkt auf der Karte, mit der Sitzung der Person. Seit 07.12.2026 (Gari:
 // «Has la C») ist «Braucht Sie» am Desktop ein Panel im Schreibtisch, und Heute führt dorthin; am Telefon bleibt Heute.

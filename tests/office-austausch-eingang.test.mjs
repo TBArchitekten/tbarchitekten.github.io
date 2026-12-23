@@ -150,5 +150,5 @@ test('Assistent: weiß, was ankam, von wem, was fehlt und wer auf einem überhol
   const sb={from:t=>{const q={select:()=>q,eq:()=>q,order:()=>q,limit:async()=>({data:t==='office_eingaenge'?[a]:[]})};return q}};assert.equal((await projektStand(sb,'p')).austausch.eingegangen.length,1);
 });
 test('Projekt-Check: Fehlt ein Beitrag, führt die Frage in den Austausch; dort liegt die Nachfrage bereit',()=>{
-  const C=require('../projekt-check-kern.js'),t=read('projekt-check-kern.js');assert.equal(t,read('supabase/functions/office-projekt-check/projekt-check-kern.js'));assert.ok(C);assert.match(t,/bezug:\{liste:'eingang',zeilen:l\.map\(z=>z\.id\)\},antworten:\[\['austausch','Zum Austausch'\]\]/);assert.match(read('app/braucht-sie.js'),/if\(w==='austausch'\)\{ctx\.oeffneAustausch\?\.\(\);return\}/);
+  const C=require('../projekt-check-kern.js'),t=read('projekt-check-kern.js');assert.equal(t,read('supabase/functions/office-projekt-check/projekt-check-kern.js'));assert.ok(C);assert.match(t,/bezug:\{liste:'eingang',zeilen:fehlen\.map\(z=>z\.id\)\},antworten:\[\['austausch','Zum Austausch'\]\]/);assert.match(read('app/braucht-sie.js'),/if\(w==='austausch'\)\{ctx\.oeffneAustausch\?\.\(\);return\}/);
 });

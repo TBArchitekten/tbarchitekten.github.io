@@ -133,18 +133,21 @@ function aendern(e){
 async function schreiben({projekt,phase,bib,plan,ergebnis,wahl,buckets:alte,verbinden=false,leitung=null,belege=new Map()}){
   const psp=plan?S().pspMap(plan.state):null;
   const z=B().zeilen({phase,bib,plan,projekt:projekt.id,ergebnis,wahl,vorhandeneBuckets:alte.filter(b=>!b.archived),psp,belege});
-  const neu=z.buckets.filter(b=>b.neu),ids=new Map(z.buckets.filter(b=>!b.neu).map(b=>[b.schluessel,b.id])),angelegt={buckets:[],karten:[]};
+  const neu=z.buckets.filter(b=>b.neu),ids=new Map(z.buckets.filter(b=>!b.neu).map(b=>[b.schluessel,b.id])),angelegt={buckets:[],karten:[]},neueId=()=>window.TBA_NETZ?.neueId()||crypto.randomUUID();
+  // Die Kennungen stehen vorher fest: Zurückgenommen wird genau, was hier entstanden ist, auch wenn eine Antwort verloren ging.
   try{
     if(neu.length&&z.karten.length){
-      const r=await sb().from('minds_work_buckets').insert(neu.map(b=>b.zeile)).select('id,name');if(r.error)throw r.error;
-      for(const b of neu){const x=(r.data||[]).find(q=>q.name===b.zeile.name);if(!x)throw Error('Ein Bucket wurde nicht angelegt.');ids.set(b.schluessel,x.id);angelegt.buckets.push(x.id)}
+      for(const b of neu)ids.set(b.schluessel,neueId());angelegt.buckets=neu.map(b=>ids.get(b.schluessel));
+      const r=await sb().from('minds_work_buckets').insert(neu.map(b=>({...b.zeile,id:ids.get(b.schluessel)}))).select('id,name');if(r.error)throw r.error;
+      if((r.data||[]).length<neu.length)throw Error('Ein Bucket wurde nicht angelegt.');
     }
     if(z.karten.length){
-      const r=await sb().from('isabella_tasks').insert(z.karten.map(k=>({...k.zeile,work_bucket_id:ids.get(k.bucket)||null}))).select('id,updated_at,metadata');
+      const l=z.karten.map(k=>({...k.zeile,id:neueId(),work_bucket_id:ids.get(k.bucket)||null}));angelegt.karten=l.map(k=>({id:k.id}));
+      const r=await sb().from('isabella_tasks').insert(l).select('id,updated_at,metadata');
       if(r.error)throw r.error;angelegt.karten=(r.data||[]).map(k=>({id:k.id,code:k.metadata?.office_planner?.task_code,updated_at:k.updated_at}));
     }
   }catch(e){await zurueck(angelegt).catch(()=>{});throw /23505|duplicate/i.test(String(e?.code)+e?.message)?Error('Einige dieser Karten gibt es schon. Bitte den Dialog neu öffnen.'):e}
-  let verbunden=0;
+  let verbunden=0,ohne=[];
   if(verbinden)for(const v of ergebnis.verbinden){
     const meta=v.task.metadata,nr=[...new Set([...v.link.executes,...(v.link.anchor?[v.link.anchor.id]:[])])].map(i=>psp?.get(i)).filter(Boolean).join(', ');
     const r=await sb().from('isabella_tasks').update({start_date:v.start,due_date:v.faellig,metadata:{...meta,office_planner:{...meta.office_planner,terminplan:v.link,terminplan_psp:nr}},updated_at:new Date().toISOString()})
@@ -154,9 +157,15 @@ async function schreiben({projekt,phase,bib,plan,ergebnis,wahl,buckets:alte,verb
   // Zuständig: die Projektleitung für die Karten, die ihr die Bibliothek gibt (eine nach der anderen, je sechs zugleich).
   if(leitung){
     const codes=new Set(ergebnis.karten.filter(k=>/^(Projektleitung|Kostenplanung \/ Projektleitung)$/.test(k.zustaendig)).map(k=>k.code)),liste=angelegt.karten.filter(k=>codes.has(k.code));
-    for(let i=0;i<liste.length;i+=6)await Promise.all(liste.slice(i,i+6).map(k=>sb().rpc('minds_work_set_task_assignees',{p_task_id:k.id,p_person_ids:[leitung.id],p_expected_updated_at:k.updated_at})));
+    const setze=async l=>{const offen=[];for(let i=0;i<l.length;i+=6)await Promise.all(l.slice(i,i+6).map(async k=>{const r=await sb().rpc('minds_work_set_task_assignees',{p_task_id:k.id,p_person_ids:[leitung.id],p_expected_updated_at:k.updated_at});if(r.error)offen.push(k)}));return offen};
+    ohne=await setze(liste);
+    // Riss dabei die Verbindung ab: nachsehen, bei welchen es nicht ankam, und nur diese noch einmal.
+    for(let n=0;ohne.length&&n<2;n++){
+      await (window.TBA_NETZ?.pause(800*(n+1))||null);const nr=ohne.map(k=>k.id),[da,st]=await Promise.all([sb().from('minds_work_task_assignees').select('task_id').in('task_id',nr),sb().from('isabella_tasks').select('id,updated_at').in('id',nr)]);if(da.error||st.error)continue;
+      const fertig=new Set((da.data||[]).map(x=>x.task_id)),fassung=new Map((st.data||[]).map(x=>[x.id,x.updated_at]));ohne=await setze(ohne.filter(k=>!fertig.has(k.id)&&fassung.has(k.id)).map(k=>({...k,updated_at:fassung.get(k.id)})));
+    }
   }
-  return {...angelegt,verbunden,zahl:z.karten.length};
+  return {...angelegt,verbunden,zahl:z.karten.length,ohne:ohne.length};
 }
 async function zurueck({karten,buckets}){
   if(karten.length){const r=await sb().from('isabella_tasks').delete().in('id',karten.map(k=>k.id));if(r.error)throw r.error}

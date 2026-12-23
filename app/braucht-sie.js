@@ -17,7 +17,7 @@ async function laden(sb,projektId,{plaene=[],karten=[],heute}){
   const [fr,an,dok,li,lp,be,pr]=await Promise.all([
     sb.from('office_projekt_fragen').select('id,schluessel,art,titel,text,warum,gewicht,bezug,faellig,status,antwort,antwort_quelle,belege,spaeter_bis,beantwortet_am,updated_at').eq('project_id',projektId).limit(500),
     sb.from('office_projekt_angaben').select('schluessel,wert,stand,quelle,fundstelle').eq('project_id',projektId),
-    sb.from('office_projektdokumente').select('id,art').eq('project_id',projektId).in('art',['entscheidungsliste','eingang']),
+    sb.from('office_projektdokumente').select('id,art').eq('project_id',projektId).in('art',['entscheidungsliste','eingang','fachplanerbedarf']),
     sb.from('office_leitideen').select('satz,saetze').eq('project_id',projektId).maybeSingle(),
     sb.from('office_leitidee_pruefungen').select('bezug,created_at').eq('project_id',projektId).order('created_at',{ascending:false}).limit(20),
     sb.from('office_besprechungen').select('id,titel,datum,vorgang,status,verteilt:optionen->>zusammenfassung').eq('project_id',projektId).neq('status','festgehalten').eq('optionen->>beruehrt','true').limit(60),

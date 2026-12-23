@@ -535,12 +535,19 @@ async function doAction(ctx,action){
     }catch(error){fail(error)}
   }
 }
+async function imTeam(project,userId){
+  try{if(!project||await (window.TBA_PROJEKTTEAM?.sicher({sb,projekt:project,ich:userId})??true))return true;status('Nicht angehängt: Dateien ablegen kann nur das Projektteam.',true)}
+  catch(error){status(error?.message||String(error),true)}
+  return false;
+}
 async function uploadFiles(ctx,files){
   if(!files.length)return;
   if(!ctx.task){status('Bitte die Aufgabe zuerst anlegen, dann Dateien anhängen.',true);return}
   const auth=await sb.auth.getSession(),userId=auth.data?.session?.user?.id;
   if(!userId){status('Nicht angemeldet.',true);return}
   const project=ctx.choices.projects.find(p=>p.id===ctx.task.project_id);
+  // Ein Anhang liegt bei den Dateien des Projekts; die gehören dem Team (shared/projekt-team.js, 23.12.2026).
+  if(!await imTeam(project,userId))return;
   for(const file of files){
     if(file.size>12*1024*1024){status('Die Datei ist größer als 12 MiB.',true);continue}
     const name=String(file.name||'archivo').replace(/[^a-zA-Z0-9._-]/g,'_');

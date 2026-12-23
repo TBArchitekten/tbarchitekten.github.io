@@ -177,7 +177,7 @@ const ZEITPLAENE={
   office_push_v1:'Mitteilungen aufs iPhone',office_romy_capability_runner_v1:'Assistent · Dateien erzeugen',
   office_romy_chat_runner_v1:'Assistent · Chat im Hintergrund',office_romy_heartbeat_15m_v1:'Heartbeat des Assistenten',
   office_romy_mission_runner_v1:'Assistent · Aufträge',office_romy_routine_runner_v1:'Assistent · Routinen',
-  office_romy_work_ingest_runner_v1:'Work · Dateien einlesen',office_client_fehler_aufraeumen_v1:'Fehler aus dem Browser aufräumen',
+  office_romy_work_ingest_runner_v1:'Work · Dateien einlesen',office_client_fehler_aufraeumen_v1:'Fehler aus dem Browser aufräumen',office_cron_verlauf_aufraeumen_v1:'Verlauf der Zeitpläne aufräumen',office_projekt_ereignisse_aufraeumen_v1:'Protokoll der Projekte aufräumen',
   office_wissen_pflege_v1:'Wissenspflege des Projektwissens (nachts)',office_muster_abgleich_v1:'Musterabgleich (nachts)',office_abgleich_v1:'Fristen prüfen (werktags)',
   office_projekt_check_nacht_v1:'Projekt-Check (nachts)',office_projekt_check_eilig_v1:'Projekt-Check bei neuen Unterlagen (tagsüber)'
 };
