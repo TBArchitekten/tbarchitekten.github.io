@@ -77,6 +77,8 @@ Ist etwas falsch, tippen Sie die Zeile an und ändern den Wert; «Entfernen» ni
 
 **Was zählt hier:** Fläche, Blick, Licht zwischen den Häusern, Sonne, Freiraum, Kompaktheit, jeweils von «egal» bis «sehr wichtig». Danach «Neu suchen».
 
+Steht über den Varianten «seitdem hat sich etwas geändert» oder «mit einer früheren Fassung gerechnet», rechnet «Neu suchen» sie mit den heutigen Angaben neu.
+
 Geprüft werden Länge, Breite, Lage im Baufenster, Dachneigung, Firstrichtung, auf Wunsch Vorbauten; die Traufe so hoch, wie Baurecht und Abstandsflächen es zulassen. Übrig bleiben bis zu fünf: je die beste mit mindestens 100, 95, 90, 85 und 80 % der größten Fläche. Unter jeder steht, was der Schritt kostet und was er bringt.
 
 Wer an einem Vorschlag etwas ändert, arbeitet an einer eigenen Variante weiter. Der Vorschlag bleibt, wie er war.

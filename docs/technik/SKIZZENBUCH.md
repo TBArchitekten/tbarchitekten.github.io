@@ -29,6 +29,7 @@ Für die, die das Office bauen. Die Anleitung für das Team ist `docs/SKIZZENBUC
 - Das Baurecht rechnet `machbarkeit-kern.js` (`pruefe`, `kennzahlen`). Was sich berührt, bekommt dieselbe `gruppe` und hält zu sich keinen Abstand. Liegt die zulässige Traufe knapp unter den gewünschten Geschossen, werden sie niedriger, nie unter 2,75 m.
 - `skizzen-raumfeld.js` lädt nach: `machbarkeit-kern.js`, `machbarkeit-kosten.js`, `kosten-rechnen.js` beim ersten Baukörper oder Lageplan, `machbarkeit-3d.js` und `machbarkeit-3d.css` erst mit dem Feld. Die Fassungen stehen in der Datei; der Test vergleicht sie mit `machbarkeit.html`.
 - Das Modell bekommt die Skizze als Bild auf den Boden (`ueber`); `karte()` malt nur dieses Bild neu. Griffe im Modell rufen `bauen.imRaum()` und ändern dieselben Dinge.
+- Geht das Modell auf, wird der Tisch schmaler. Liegt ein Haus noch so da, wie `zeigeBau()` es hingelegt hat (`nochGezeigt()`), passt es sich der neuen Breite an; hat jemand seither verschoben oder gezoomt, bleibt sein Ausschnitt.
 - Übergabe: `state.varianten` der Studie, Kennung aus Skizze und Blatt, mit `server_revision` geschützt; zweimal übernommen bleibt es eine Variante. Offen in `machbarkeit.html`, holt sie den neuen Stand, sobald sie wieder zu sehen ist.
 
 **Grundriss**

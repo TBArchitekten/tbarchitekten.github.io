@@ -17,6 +17,22 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-23 · Vier kleine Dinge: Machbarkeit meldet nur echte Änderungen, Work öffnet sich nach dem Aufwachen selbst, der gesagte Grundriss kommt groß · Claude
+- Qué cambió y por qué: aufgefallen beim Prüfen des Tages mit einem echten Projekt und mit erfundenen Beispielen.
+  - **Machbarkeit, «seitdem hat sich etwas geändert»:** Der Hinweis stand auch da, wenn nur die Seite eine neue Fassung hatte. Jetzt trägt jedes Ergebnis, woran es hing (`spur`) und mit welcher Rechnung es entstand (`rechnung`). Ältere Ergebnisse heißen «mit einer früheren Fassung gerechnet».
+  - **Machbarkeit, Ziele:** Sind mehr Wohnungen gewünscht als zulässig, steht dabei, wie viele es mit den übrigen Baufenstern des Plans wären, falls die Studie welche frei lässt.
+  - **Work:** Nach dem Aufwachen des Rechners stand manchmal «konnte gerade nicht geöffnet werden» da, bis jemand auf «Erneut versuchen» tippte. Jetzt versucht Work es selbst, viermal mit wachsendem Abstand und sofort, wenn die Verbindung oder die Person zurück ist. Eine nur gerade nicht erneuerte Anmeldung gilt als fehlende Verbindung, nicht als abgemeldet.
+  - **Skizzenbuch:** Öffnete sich nach einem gesagten Grundriss zum ersten Mal das Modell daneben, blieb der Plan auf etwa 60 % seiner Größe stehen. Jetzt passt er sich der neuen Breite an.
+- Archivos: `machbarkeit-kern.js`, `machbarkeit-projekt.js`, `machbarkeit.js`, `app/work.js`, `skizzen-tisch.js`, Fassungen in den ladenden Seiten; Tests `tests/office-machbarkeit.test.mjs`, `tests/browser/office-{machbarkeit,work-seitenleiste,skizzen-sagen}.chromium.mjs`; `docs/{MACHBARKEIT,ESTADO,BITACORA}.md`, `docs/technik/{MACHBARKEIT,SKIZZENBUCH}.md`.
+- Base de datos: ninguna.
+- Deploy de funciones: ninguno.
+- Cómo verificarlo: ein neuer Einheitentest (die Spur ist nach dem Laden dieselbe, in jeder Reihenfolge der Felder), einer erweitert; ein neuer Browser-Test (kein Netz beim Öffnen), zwei erweitert. Ohne die Änderung nimmt der Grundriss 34 % der Breite ein und der Test schlägt an.
+- Pendiente / limitaciones: Studien, die vor heute gerechnet wurden, zeigen einmal «mit einer früheren Fassung gerechnet», auch wenn eine neue Suche dasselbe ergibt.
+- Nachtrag: PR #443 (Karten der LPH 1 und 2, 5, 6 und 7) wurde am 23.12.2026 um 22:34 zusammengeführt; die Seiten sind mit main verglichen.
+- PR: #444
+
+---
+
 ### 2026-12-23 · Planner: Die Karten der LPH 1 und 2, 5, 6 und 7 sind Arbeitsplätze wie die der LPH 3 · Claude
 - Qué cambió y por qué: Edgar Martínez, 23.12.2026, 15:16: «las mismas tarjetas de los Aufgaben podrían incluir ya las listen o los Tools que hay para hacerlo». 15:24 hat er dem Vorschlag und der Reihenfolge zugestimmt: zuerst die LPH 3 (#435), danach die übrigen Phasen.
   - **Womit und Belege für alle 152 Karten** der vier Bibliotheken. Von 886 Prüfpunkten macht das Office 111, 368 bereitet es vor, 407 bleiben Arbeit der Person.
