@@ -28,7 +28,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Deploy de funciones: ninguno.
 - Cómo verificarlo: Einheitentests; `office-karten-platz` (sechs Tests, zwei bewusst geändert). Neu hält ein Test fest, dass keine Karte das Skizzenbuch nennt.
 - Pendiente / limitaciones: ninguna.
-- PR: (siehe Merge)
+- PR: #438
 
 ---
 
