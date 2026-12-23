@@ -365,12 +365,8 @@
 
   // ── Schreiben ───────────────────────────────────────────────────────────────────────────────────────────────────
   async function chatOrdner(projectId){
-    const {data}=await sb().from('minds_work_folders').select('id').eq('project_id',projectId).is('parent_id',null).eq('name','Aus dem Chat').limit(1);
-    const da=Array.isArray(data)?data[0]:data;
-    if(da?.id)return da.id;
-    const {data:neu,error}=await sb().from('minds_work_folders').insert({project_id:projectId,parent_id:null,name:'Aus dem Chat'}).select('id').single();
-    if(error||!neu?.id)throw new Error('Der Ordner «Aus dem Chat» im Desktop konnte nicht angelegt werden.');
-    return neu.id;
+    try{return await window.TBA_OFFICE_DESKTOP.ordnerFuer(sb(),projectId,null,['Aus dem Chat'])}
+    catch{throw new Error('Der Ordner «Aus dem Chat» im Desktop konnte nicht angelegt werden.')}
   }
   const dateiArt=f=>{const n=String(f?.name||'').toLowerCase(),m=String(f?.type||'');if(m.startsWith('image/'))return 'image';if(/\.(pdf|doc|docx|xls|xlsx|ppt|pptx|txt|rtf)$/i.test(n))return 'document';return 'file'};
   async function hochladen(projectId,dateien){

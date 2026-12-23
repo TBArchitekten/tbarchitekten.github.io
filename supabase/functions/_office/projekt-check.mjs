@@ -6,6 +6,7 @@
 // und nur eine Antwort mit wörtlichem Zitat zählt; 3 · Dauern, die von den Mustern abweichen, werden Erkenntnisse und Hinweise
 // in den Projekten, die denselben Vorgang noch vor sich haben. Ohne Netz und ohne Deno testbar: sb, Module und rufe(…) kommen herein.
 import { bereinigen, istPrivat, tagBerlin } from './wissen-pflege.mjs';
+import { alle } from './alle.mjs';
 
 export const VERSION = 'projekt-check-4';
 export const MODELL = 'gpt-6.1-terra';
@@ -158,15 +159,15 @@ export async function projektCheck(p, c) {
   const { sb, C, A, heute, probe } = c, jetzt = c.jetzt || new Date().toISOString(), z = { projekt: p.number, regeln: 0, erledigt: 0, neu: 0, beantwortet: 0, dauern: 0, stellen: 0 };
   const [plaene, karten, dok, ang, fr, li, lp, gespraeche] = await Promise.all([
     sb.from('office_terminplan_instances').select('id,phase,state,created_at,updated_at').eq('project_id', p.id).eq('is_archived', false).limit(20),
-    sb.from('isabella_tasks').select('id,title,due_date,completed_at,archived_at,metadata').eq('project_id', p.id).is('archived_at', null).limit(2000),
+    alle(() => sb.from('isabella_tasks').select('id,title,due_date,completed_at,archived_at,metadata').eq('project_id', p.id).is('archived_at', null).order('id', { ascending: true })),
     sb.from('office_projektdokumente').select('id,art').eq('project_id', p.id).in('art', ['entscheidungsliste', 'eingang', 'fachplanerbedarf']),
     sb.from('office_projekt_angaben').select('schluessel,wert,stand').eq('project_id', p.id),
-    sb.from('office_projekt_fragen').select('id,schluessel,art,titel,text,warum,gewicht,bezug,status,antwort_quelle,spaeter_bis,geprueft_am,belege').eq('project_id', p.id).limit(1000),
+    alle(() => sb.from('office_projekt_fragen').select('id,schluessel,art,titel,text,warum,gewicht,bezug,status,antwort_quelle,spaeter_bis,geprueft_am,belege').eq('project_id', p.id).order('id', { ascending: true })),
     sb.from('office_leitideen').select('satz,saetze').eq('project_id', p.id).limit(1),
     sb.from('office_leitidee_pruefungen').select('bezug,created_at').eq('project_id', p.id).order('created_at', { ascending: false }).limit(20),
     sb.from('office_besprechungen').select('id,titel,datum,vorgang,status,verteilt:optionen->>zusammenfassung').eq('project_id', p.id).neq('status', 'festgehalten').eq('optionen->>beruehrt', 'true').limit(60)
   ]).then(l => l.map((r, i) => muss(r, ['plaene', 'karten', 'listen', 'angaben', 'fragen', 'leitidee', 'leitidee_pruefungen', 'gespraeche'][i]) || []));
-  const ids = dok.map(d => d.id), zeilen = ids.length ? muss(await sb.from('office_projektdokument_zeilen').select('id,nr,dokument_id,daten').in('dokument_id', ids).limit(1500), 'zeilen') || [] : [];
+  const ids = dok.map(d => d.id), zeilen = ids.length ? muss(await alle(() => sb.from('office_projektdokument_zeilen').select('id,nr,dokument_id,daten').in('dokument_id', ids).order('nr', { ascending: true }).order('id', { ascending: true })), 'zeilen') || [] : [];
   const listen = Object.fromEntries(dok.map(d => [d.art, zeilen.filter(x => x.dokument_id === d.id)])), angaben = Object.fromEntries(ang.map(a => [a.schluessel, a]));
   const da = new Map(fr.map(f => [f.schluessel, f])), merker = da.get(MERKER), gelesen = merker?.bezug?.version === VERSION ? merker.geprueft_am : null;
 

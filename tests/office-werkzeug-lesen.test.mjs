@@ -22,16 +22,16 @@ const P = '11111111-1111-4111-8111-111111111111';
 function fakeSb(db) {
   const anfragen = [];
   const from = table => {
-    const f = []; let einzeln = false, grenze = null, ord = null;
+    const f = []; let einzeln = false, grenze = null, ord = null, bereich = null;
     const q = {
       select() { return q; }, eq(k, v) { f.push(r => String(r[k]) === String(v)); return q; }, neq(k, v) { f.push(r => String(r[k]) !== String(v)); return q; },
       in(k, v) { f.push(r => v.map(String).includes(String(r[k]))); return q; }, order(k, o = {}) { ord = [k, o.ascending !== false]; return q; },
-      limit(n) { grenze = n; return q; }, maybeSingle() { einzeln = true; return q; },
+      limit(n) { grenze = n; return q; }, range(a, b) { bereich = [a, b]; return q; }, maybeSingle() { einzeln = true; return q; },
       then(ok, bad) {
         anfragen.push(table);
         let t = (db[table] || []).filter(r => f.every(x => x(r)));
         if (ord) t = [...t].sort((a, b) => (String(a[ord[0]]) < String(b[ord[0]]) ? -1 : 1) * (ord[1] ? 1 : -1));
-        if (grenze != null) t = t.slice(0, grenze);
+        if (bereich) t = t.slice(bereich[0], bereich[1] + 1); if (grenze != null) t = t.slice(0, grenze);
         return Promise.resolve({ data: einzeln ? (t[0] ?? null) : t, error: null }).then(ok, bad);
       }
     };

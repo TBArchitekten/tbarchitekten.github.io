@@ -28,13 +28,13 @@ function fakeDb(start = {}) {
   };
   const calls = [];
   function from(table) {
-    const f = []; let op = 'select', daten = null, einzeln = false, sortierung = null, grenze = null, konflikt = null;
+    const f = []; let op = 'select', daten = null, einzeln = false, sortierung = null, grenze = null, konflikt = null, bereich = null;
     const q = {
       select() { return q; }, eq(k, v) { f.push(r => String(feld(r, k)) === String(v)); return q; },
       is(k, v) { f.push(r => (r[k] ?? null) === v); return q; }, in(k, v) { f.push(r => v.map(String).includes(String(feld(r, k)))); return q; },
       gte(k, v) { f.push(r => String(r[k]) >= String(v)); return q; }, gt(k, v) { f.push(r => Number(r[k]) > Number(v)); return q; },
       lte(k, v) { f.push(r => Number(r[k]) <= Number(v)); return q; },
-      order(k, o = {}) { sortierung = [k, o.ascending !== false]; return q; }, limit(x) { grenze = x; return q; },
+      order(k, o = {}) { sortierung = [k, o.ascending !== false]; return q; }, limit(x) { grenze = x; return q; }, range(a, b) { bereich = [a, b]; return q; },
       maybeSingle() { einzeln = true; return q; }, single() { einzeln = true; return q; },
       update(d) { op = 'update'; daten = d; return q; }, insert(d) { op = 'insert'; daten = d; return q; },
       upsert(d, o = {}) { op = 'upsert'; daten = d; konflikt = o.onConflict; return q; },
@@ -52,6 +52,7 @@ function fakeDb(start = {}) {
       let t = rows.filter(r => f.every(x => x(r)));
       if (op === 'update') { t.forEach(r => Object.assign(r, daten)); return { data: null, error: null }; }
       if (sortierung) t = [...t].sort((a, b) => (String(a[sortierung[0]]) < String(b[sortierung[0]]) ? -1 : String(a[sortierung[0]]) > String(b[sortierung[0]]) ? 1 : 0) * (sortierung[1] ? 1 : -1));
+      if (bereich) t = t.slice(bereich[0], bereich[1] + 1);
       if (grenze != null) t = t.slice(0, grenze);
       t = JSON.parse(JSON.stringify(t));
       return { data: einzeln ? (t[0] ?? null) : t, error: null };

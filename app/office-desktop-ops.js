@@ -128,7 +128,7 @@ async function enhance({sb,folders,files,refresh,projectName,office=false,projec
     if(m.eingegangen){setStatus('Diese Datei gehört zu einem Eingang und bleibt im Desktop.');return}
     if(!office&&!ownUpload(item)){setStatus('Löschen kann diese Datei nur, wer sie hochgeladen hat.');return}
     // Wer sie im Austausch gerade braucht, soll es wissen: Dort fehlt sie sonst.
-    const wo=m.ausgabe?'einer Ausgabe, die vorbereitet wird':m.eingang?'einem Eingang, der noch nicht eingetragen ist':m.besprechung?'einem Gespräch im Austausch':'';
+    const wo=m.ausgabe?'einer Ausgabe, die vorbereitet wird':m.eingang?'einem Eingang, der noch nicht eingetragen ist':m.besprechung?'einem Gespräch im Austausch':m.leitidee?'der Leitidee':m.machbarkeit?'einer Machbarkeit':'';
     if(!window.confirm('Datei „'+label(item)+'“ endgültig löschen?'+(wo?'\n\nSie gehört zu '+wo+'. Dort fehlt sie dann.':'')))return;
     const {bleibt}=await loesche(sb,[item],{tabelle:fileTable,projekt:office?projectId:null});
     if(bleibt.length){setStatus('Nicht gelöscht: '+bleibt[0].grund);return}

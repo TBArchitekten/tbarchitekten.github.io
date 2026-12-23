@@ -17,6 +17,8 @@
 
 export class ToolError extends Error {}
 
+import { alle } from '../_office/alle.mjs';
+
 export const BUCKET = 'office-produkte';
 // Dokumentarten ohne Projekt und ohne Preise: Datenblätter, Anleitungen, Erklärungen, Nachweise.
 export const DOKUMENT_ARTEN = ['datenblatt', 'verlegeanleitung', 'pflegeanleitung', 'leistungserklaerung', 'epd', 'zertifikat', 'sicherheitsdatenblatt'];
@@ -283,7 +285,7 @@ export function createMusterTools({ sb, extractText, bibliothek, bibliotheken = 
   // bibliotheken: {LPH2, LPH3, LPH5, LPH6}; bibliothek allein ist die LPH 3 (wie bis 20.12.2026).
   const BIB = { LPH3: bibliothek || null, ...(bibliotheken || {}) };
   let schwaerzer = null;
-  const ohneProjektLaden = () => (schwaerzer ||= rows(sb.from('office_projects').select(SPALTEN.projekte).limit(5000), 'projekte').then(projektSchwaerzer));
+  const ohneProjektLaden = () => (schwaerzer ||= rows(alle(() => sb.from('office_projects').select(SPALTEN.projekte).order('id')), 'projekte').then(projektSchwaerzer));
   async function firmenVon(ids) {
     const liste = [...new Set(ids.filter(Boolean))];
     if (!liste.length) return new Map();
@@ -305,8 +307,8 @@ export function createMusterTools({ sb, extractText, bibliothek, bibliotheken = 
 
   async function overview() {
     const [produkte, firmen, vorlagen, kosten] = await Promise.all([
-      rows(sb.from('office_produkte').select('kategorie,status').eq('archiviert', false).limit(5000), 'produkte'),
-      rows(sb.from('office_hersteller').select('id').eq('archiviert', false).limit(5000), 'hersteller'),
+      rows(alle(() => sb.from('office_produkte').select('kategorie,status').eq('archiviert', false).order('id')), 'produkte'),
+      rows(alle(() => sb.from('office_hersteller').select('id').eq('archiviert', false).order('id')), 'hersteller'),
       rows(sb.from('office_terminplan_templates').select(SPALTEN.vorlagen).eq('is_active', true).order('phase'), 'vorlagen'),
       rows(sb.from('office_kosten_templates').select(SPALTEN.kosten).eq('is_active', true).order('updated_at', { ascending: false }).limit(1), 'kostenvorlage')
     ]);
@@ -333,12 +335,14 @@ export function createMusterTools({ sb, extractText, bibliothek, bibliotheken = 
 
   async function searchProducts(a = {}) {
     const limit = begrenzt(a.limit, 20, 50);
-    let q = sb.from('office_produkte').select(SPALTEN.produkte).eq('archiviert', false);
     const kat = Object.keys(KATEGORIEN).find(k => fold(k) === fold(a.kategorie) || fold(KATEGORIEN[k]) === fold(a.kategorie));
     if (a.kategorie && !kat) throw new ToolError('Unbekannte Kategorie. Möglich: ' + Object.values(KATEGORIEN).join(', ') + '.');
-    if (kat) q = q.eq('kategorie', kat);
-    if (a.nur_geprueft === true) q = q.eq('status', 'geprueft');
-    let liste = await rows(q.order('name').limit(2000), 'produkte');
+    let liste = await rows(alle(() => {
+      let q = sb.from('office_produkte').select(SPALTEN.produkte).eq('archiviert', false);
+      if (kat) q = q.eq('kategorie', kat);
+      if (a.nur_geprueft === true) q = q.eq('status', 'geprueft');
+      return q.order('name').order('id');
+    }), 'produkte');
     const firmenAlle = await firmenVon(liste.map(p => p.hersteller_id));
     const begriffe = fold(a.query).split(/[^a-z0-9]+/).filter(t => t.length > 1).slice(0, 12);
     const herstellerFilter = fold(a.hersteller);
@@ -391,7 +395,7 @@ export function createMusterTools({ sb, extractText, bibliothek, bibliotheken = 
 
   async function searchManufacturers(a = {}) {
     const limit = begrenzt(a.limit, 20, 50);
-    let liste = await rows(sb.from('office_hersteller').select(SPALTEN.hersteller).eq('archiviert', false).order('firma').limit(2000), 'hersteller');
+    let liste = await rows(alle(() => sb.from('office_hersteller').select(SPALTEN.hersteller).eq('archiviert', false).order('firma').order('id')), 'hersteller');
     const kat = Object.keys(KATEGORIEN).find(k => fold(k) === fold(a.kategorie) || fold(KATEGORIEN[k]) === fold(a.kategorie));
     if (a.kategorie && !kat) throw new ToolError('Unbekannte Kategorie. Möglich: ' + Object.values(KATEGORIEN).join(', ') + '.');
     if (kat) liste = liste.filter(h => Array.isArray(h.kategorien) && h.kategorien.includes(kat));

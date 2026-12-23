@@ -246,7 +246,9 @@ async function bzGrundlagen(project){
   for(const p of pl.data||[])if(!istBauzeit(p))for(const t of p.state?.tasks||[])
     if(t?.type==='milestone'&&/^\d{4}-\d{2}-\d{2}$/.test(String(t.start||'')))
       anker.push({planId:p.id,taskId:t.id,datum:t.start,label:String(p.phase||'').replace('LPH','LPH ')+' · '+String(t.name||t.id)});
-  anker.sort((a,b)=>b.datum.localeCompare(a.datum));
+  // Nennt ein Terminplan den Baubeginn selbst, steht er oben: Der Bauzeitenplan beginnt dann am selben Tag und bleibt daran hängen.
+  for(const a of anker)a.baubeginn=/\b(baubeginn|baustellenbeginn|maßnahmenbeginn)\b/i.test(a.label)&&!/angezeigt|genehmigung/i.test(a.label);
+  anker.sort((a,b)=>Number(b.baubeginn)-Number(a.baubeginn)||b.datum.localeCompare(a.datum));
   return {kb:kb.data||null,katalog,merkmale,vergaben:B.vergabeStand(kv.data||[],{G}),anker,
     kalender:new Map((pl.data||[]).map(p=>[p.id,p.state?.project?.calendar?.nonWorkingDates||[]]))};
 }
@@ -440,6 +442,7 @@ function newPlan(project,onCreated=null){
       if(!form.isConnected)return;
       const sel=form.elements.anker;
       for(const a of bz.anker)sel.add(new Option(core.formatDate(a.datum)+' · '+a.label,a.planId+':'+a.taskId));
+      if(bz.anker[0]?.baubeginn&&!sel.value){sel.value=bz.anker[0].planId+':'+bz.anker[0].taskId;form.elements.ankerAT.value='0'}
       if(!form.elements.extraDays.value.trim()){
         const y=Number(form.elements.start.value.slice(0,4))||new Date().getFullYear();
         form.elements.extraDays.value=window.TBA_BAUZEIT.weihnachtspause(y-1,y+2);
@@ -450,6 +453,7 @@ function newPlan(project,onCreated=null){
   form.elements.template.addEventListener('change',()=>void vorbereiten());
   for(const n of ['start','extraDays','ankerAT'])form.elements[n].addEventListener('input',updatePlanPreview);
   for(const n of ['fachplanerAlreadyCommissioned','includePostIssueLPH5','ausKosten','anker','bauzeitenplan','zieltermin','arbeitsmodell'])form.elements[n].addEventListener('change',updatePlanPreview);
+  form.elements.anker.addEventListener('change',()=>{const a=bz?.anker?.find(x=>x.planId+':'+x.taskId===form.elements.anker.value);if(a){form.elements.ankerAT.value=a.baubeginn?'0':'40';updatePlanPreview()}});
   void vorbereiten();
   form.addEventListener('submit',async event=>{
     event.preventDefault();
