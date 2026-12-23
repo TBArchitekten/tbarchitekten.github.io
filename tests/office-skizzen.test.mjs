@@ -129,7 +129,7 @@ test('Neue Fassungen: nur ein wirklich neuerer Index desselben Plans; der Tausch
 
 test('Überall dieselben Fassungen: Skizzenbuch, Leitidee und die App',()=>{
   const seite=lies('skizzenbuch.html'),laden=lies('skizzen-laden.js'),l=[...laden.matchAll(/'([\w./-]+\.js\?v=[\w]+)'/g)].map(m=>m[1]),reihe=[...seite.matchAll(/<script src="\.\/([^"]+)"/g)].map(m=>m[1]);
-  assert.deepEqual(reihe.filter(x=>l.includes(x)),l,'gleiche Dateien, gleiche Reihenfolge');assert.ok(reihe.filter(x=>x.startsWith('skizzen-')).every(x=>l.includes(x)));assert.ok(seite.includes(/STIL='([^']+)'/.exec(laden)[1]));
+  assert.deepEqual(reihe.filter(x=>l.includes(x)),l,'gleiche Dateien, gleiche Reihenfolge');assert.ok(reihe.filter(x=>/^(skizzen|aufbauten)-/.test(x)).every(x=>l.includes(x)));const stile=[...laden.matchAll(/'([\w./-]+\.css\?v=\w+)'/g)].map(m=>m[1]);assert.equal(stile.length,2);for(const n of stile)assert.ok(seite.includes(n),n);
   assert.match(lies('app/office-werkzeug.js'),/'skizzenbuch\.html'/);assert.match(lies('app/shell.js'),/data-work-view="skizzen" hidden>Skizzenbuch</);assert.match(lies('app/work-lens.js'),/\n\s+skizzen:svg\(/);assert.match(lies('app/work.js'),/skizzen:\{page:'\.\.\/skizzenbuch\.html',name:'Skizzenbuch',single:true/);
 });
 
@@ -140,6 +140,6 @@ test('Datenbank: Schritte kommen nur dazu, eigene Skizzen sieht nur die Person',
 
 test('Farben kommen aus den Design-Tokens, die Texte sind deutsch und nennen niemanden',()=>{
   const tokens=lies('shared/minds-design-tokens.css'),tisch=lies('skizzen-tisch.js'),namen=/const FARBEN=\[([^\]]+)\]/.exec(tisch)[1].split(',').map(x=>x.replace(/'/g,''));for(const n of namen)assert.match(tokens,new RegExp('--m-stift-'+n+':#[0-9a-f]{6};'),n);
-  for(const f of ['skizzenbuch.css'])assert.deepEqual(lies(f).match(/#[0-9a-f]{3,8}\b/gi)||[],[],f+': Farben nur aus den Tokens');
+  for(const f of ['skizzenbuch.css','aufbauten.css'])assert.deepEqual(lies(f).match(/#[0-9a-f]{3,8}\b/gi)||[],[],f+': Farben nur aus den Tokens');
   for(const f of fs.readdirSync(new URL('../',import.meta.url)).filter(f=>/^skizze.*\.(js|html|css)$/.test(f)))assert.doesNotMatch(lies(f),/bernried|höhenweg|reichenau|nagy|schönmeyer|aßmann/i,f);
 });

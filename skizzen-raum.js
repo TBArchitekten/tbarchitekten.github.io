@@ -182,7 +182,7 @@ const vomBlatt=(d,art,blatt)=>K.reihe(d,blatt).filter(e=>e.a==='e'&&e.e===art);
 const waende=(d,x,blatt)=>{const k=mmJeMeter(x);return vomBlatt(d,'wand',blatt).map(e=>({i:e.i,a:zuPlan(x,[e.ax[0],e.ax[1]]),b:zuPlan(x,[e.ax[2],e.ax[3]]),s:e.s/k,typ:e.typ||''}))};
 const wandDing=(x,w)=>{const a=zuPapier(x,w.a),b=zuPapier(x,w.b);return {ax:[...a,...b].map(n=>K.rund(n,3)),...(w.s?{s:K.rund(w.s*mmJeMeter(x),3)}:{})}};
 // Eine Öffnung als Meter von a bis zu ihrer Mitte
-const oeffnungen=(d,x,blatt,l=waende(d,x,blatt))=>{const k=mmJeMeter(x),je=new Map(l.map(w=>[w.i,w]));return vomBlatt(d,'oeffnung',blatt).filter(e=>je.has(e.an)).map(e=>{const w=je.get(e.an),c=zuPlan(x,[e.x+e.w/2,e.y+e.v/2]),n=abst(w.a,w.b)||1;return {i:e.i,an:e.an,art:e.art,w:e.w/k,bh:e.bh||0,hh:e.hh||2.135,sp:!!e.sp,au:e.au<0?-1:1,m:((c[0]-w.a[0])*(w.b[0]-w.a[0])+(c[1]-w.a[1])*(w.b[1]-w.a[1]))/n}})};
+const oeffnungen=(d,x,blatt,l=waende(d,x,blatt))=>{const k=mmJeMeter(x),je=new Map(l.map(w=>[w.i,w]));return vomBlatt(d,'oeffnung',blatt).filter(e=>je.has(e.an)).map(e=>{const w=je.get(e.an),c=zuPlan(x,[e.x+e.w/2,e.y+e.v/2]),n=abst(w.a,w.b)||1;return {i:e.i,an:e.an,art:e.art,w:e.w/k,bh:e.bh||0,hh:e.hh||2.135,...(e.pr?{pr:e.pr,pn:e.pn}:{}),sp:!!e.sp,au:e.au<0?-1:1,m:((c[0]-w.a[0])*(w.b[0]-w.a[0])+(c[1]-w.a[1])*(w.b[1]-w.a[1]))/n}})};
 const oeffDing=(x,w,m,breit)=>{const k=mmJeMeter(x),n=abst(w.a,w.b)||1,t=m/n,c=zuPapier(x,[w.a[0]+(w.b[0]-w.a[0])*t,w.a[1]+(w.b[1]-w.a[1])*t]),a=zuPapier(x,w.a),b=zuPapier(x,w.b),l=breit*k,s0=w.s*k;return {x:K.rund(c[0]-l/2,3),y:K.rund(c[1]-s0/2,3),w:K.rund(l,3),v:K.rund(s0,3),d:K.rund(Math.atan2(b[1]-a[1],b[0]-a[0]),5)}};
 const hatWaende=(d,blatt)=>vomBlatt(d,'wand',blatt).length>0;
 // Eine Decke ist ihr Umriss mit einem Aufbau: {a:'e',e:'decke',pl:[x,y,…] (mm),s (Dicke, mm),typ}
@@ -202,7 +202,7 @@ const mitWaenden=d=>d.blaetter.filter(b=>vomBlatt(d,'wand',b.id).length||vomBlat
 /* Was gebaut ist, Geschoss für Geschoss, bis zu dem, an dem gezeichnet wird (bis): fürs Modell und für die Mengen */
 function gebaut(d,aktiv,{bis=Infinity}={}){
   const x=grund(d)||null;if(!x)return [];const l=geschosse(d,aktiv),dick=g=>{const q=l.find(y=>y.n===g.n+1);return Math.max(0,...(q?decken(d,x,q.b.id):[]).map(y=>y.d))||.3};
-  return l.filter(g=>g.n<=bis).map(g=>{const w=waende(d,x,g.b.id);return {...g,name:geschossName(g.n),waende:w,oeffnungen:oeffnungen(d,x,g.b.id,w),decken:decken(d,x,g.b.id),decke:dick(g)}});
+  return l.filter(g=>g.n<=bis).map(g=>{const w=waende(d,x,g.b.id);return {...g,name:geschossName(g.n),waende:w,oeffnungen:oeffnungen(d,x,g.b.id,w),decken:decken(d,x,g.b.id),decke:dick(g),namen:vomBlatt(d,'raum',g.b.id).map(e=>({i:e.i,ort:zuPlan(x,[e.x,e.y]),t:e.t||'',bb:e.bb||null,wb:e.wb||null}))}});
 }
 
 // ---------- Aus Strichen, die schon da sind ----------

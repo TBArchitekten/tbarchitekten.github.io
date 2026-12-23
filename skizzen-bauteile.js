@@ -66,7 +66,7 @@ function haus(ctx,e,v,deck){
 /* Wände gehen an Ecken und Stößen ineinander über; deshalb malt sie das Blatt auf einmal: erst die Umrisse als kräftige Linie, dann die Füllung
    darüber, dann verschwinden die Fugen. Aus der Nähe und in großem Maßstab zeigt jede Wand ihre Schichten. Räume rechnet skizzen-grundriss.js;
    gemerkt, solange sich keine Wand ändert. */
-const R=()=>window.TBA_SKIZZE_RAUM,G=()=>window.TBA_SKIZZE_GRUNDRISS,A=()=>window.TBA_SKIZZE_AUFBAUTEN,FREI={art:'frei',x:0,y:0,w:1000,v:1000,d:0,geo:[0,100,100,100,0],massstab:100},gemerkt=new Map();
+const R=()=>window.TBA_SKIZZE_RAUM,G=()=>window.TBA_SKIZZE_GRUNDRISS,A=()=>window.TBA_AUFBAUTEN_KERN,FREI={art:'frei',x:0,y:0,w:1000,v:1000,d:0,geo:[0,100,100,100,0],massstab:100},gemerkt=new Map();
 let typen=[];
 function gerechnet(d,blatt,aus=null){
   const x=R().grund(d)||FREI,w=R().waende(d,x,blatt).filter(q=>!aus?.has(q.i)),k=blatt+'|'+x.w+'|'+x.geo.join()+'|'+w.map(q=>[q.i,...q.a,...q.b,q.s].join()).join(';');let e=gemerkt.get(blatt);
@@ -101,7 +101,7 @@ function grundriss(ctx,d,blatt,v,deck,aus=null){
   const je=new Map(g.waende.map(w=>[w.i,w]));for(const o of g.oeffnungen)oeffnung(ctx,x,o,je.get(o.an),v,tinte,f);
   // Räume: Name und Fläche, wo Platz ist
   const h=Math.min(v.schrift||2.8,k*.28),namen=window.TBA_SKIZZE_KERN.reihe(d,blatt).filter(e=>e.a==='e'&&e.e==='raum'&&!aus?.has(e.i));
-  for(const r of g.raeume.raeume){const n=namen.find(e=>innen(R().zuPlan(x,[e.x,e.y]),r.p)),z=[s(n?.t),flaecheText(r.flaeche)].filter(Boolean),xs=r.p.map(p=>p[0]),ys=r.p.map(p=>p[1]),bw=(Math.max(...xs)-Math.min(...xs))*k,bh=(Math.max(...ys)-Math.min(...ys))*k,hh=Math.min(h,bw/(Math.max(...z.map(t=>t.length))*.62),bh/(1.5*z.length+.3));if(hh<h*.42)continue;const m=P(r.mitte);z.forEach((t,i)=>schreib(ctx,v,t,m[0],m[1]+(i-(z.length-1)/2)*hh*1.35,hh,tinte,i===0&&z.length>1?600:400,false))}
+  for(const r of g.raeume.raeume){const n=namen.find(e=>innen(R().zuPlan(x,[e.x,e.y]),r.p)),z=[s(n?.t),flaecheText(r.flaeche),s(n?.bb?.n)].filter(Boolean),xs=r.p.map(p=>p[0]),ys=r.p.map(p=>p[1]),bw=(Math.max(...xs)-Math.min(...xs))*k,bh=(Math.max(...ys)-Math.min(...ys))*k,hh=Math.min(h,bw/(Math.max(...z.map(t=>t.length))*.62),bh/(1.5*z.length+.3));if(hh<h*.42)continue;const m=P(r.mitte);z.forEach((t,i)=>schreib(ctx,v,t,m[0],m[1]+(i-(z.length-1)/2)*hh*1.35,hh,tinte,i===0&&z.length>1?600:400,false))}
   ctx.globalAlpha=1;
 }
 // Ein Teil für sich, während das Lasso ihn trägt

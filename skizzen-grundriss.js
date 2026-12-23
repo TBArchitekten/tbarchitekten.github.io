@@ -138,6 +138,8 @@ function mengen({waende,oeffnungen=[],decken=[],hoehe=3,decke=.3}){
   waende.forEach((w,j)=>{const q=u[j],l=(abst(q.l0,q.l1)+abst(q.r0,q.r1))/2,k=w.typ||'',x=je.get(k)||{typ:k,laenge:0,flaeche:0};x.laenge+=l;x.flaeche+=Math.max(0,l*h-loch(w));je.set(k,x)});
   const nrf=r.raeume.reduce((a,x)=>a+x.flaeche,0),bgf=r.aussen.reduce((a,x)=>a+x.flaeche,0);return {nrf,bgf,raeume:r.raeume,aussen:r.aussen,typen:[...je.values()],decken:decken.map(q=>({typ:q.typ||'',flaeche:Math.abs(flaeche(q.p))})),fensterzahl:oeffnungen.filter(o=>o.art==='fenster').length,fenster:oeffnungen.filter(o=>o.art==='fenster').reduce((a,o)=>a+o.w*o.hh,0),tueren:oeffnungen.filter(o=>o.art==='tuer').length};
 }
+// Die Wandfläche eines Raums ringsum, ohne Fenster und Türen. raum: aus raeume(); hoch: lichte Höhe
+function wandflaeche(raum,{waende,oeffnungen=[]},hoch){const um=raum.p.reduce((a,p,i)=>a+abst(p,raum.p[(i+1)%raum.p.length]),0);let loch=0;for(const o of oeffnungen){const w=waende.find(x=>x.i===o.an);if(!w)continue;const u=richt(w.a,w.b),n=links(u),c=plus(w.a,u,o.m);if([1,-1].some(v=>innen(plus(c,n,v*(w.s/2+.1)),raum.p)))loch+=o.w*Math.min(o.hh,hoch)}return Math.max(0,um*hoch-loch)}
 // Ein Vieleck als Dreiecke (Ohren abschneiden); reicht für Grundrisse
 function dreiecke(p){
   let l=(flaeche(p)<0?[...p].reverse():[...p]).map(a=>[...a]);const o=[];for(let runde=0;l.length>3&&runde<2000;runde++){let ok=false;for(let i=0;i<l.length;i++){const a=l[(i+l.length-1)%l.length],b=l[i],c=l[(i+1)%l.length];if(kreuz([b[0]-a[0],b[1]-a[1]],[c[0]-b[0],c[1]-b[1]])<=1e-9)continue;if(l.some(q=>q!==a&&q!==b&&q!==c&&innen(q,[a,b,c])))continue;o.push([a,b,c]);l.splice(i,1);ok=true;break}if(!ok)break}if(l.length===3)o.push(l);return o;
@@ -179,6 +181,6 @@ function vereint(l){
 // Ein Umriss (Außenkante, linksherum) → die Achsen seiner Wände mit der Dicke s, innen daran
 function ausUmriss(p,s0){const l=flaeche(p)<0?[...p].reverse():p,n=l.length,g=l.map((a,i)=>{const u=richt(a,l[(i+1)%n]);return {q:plus(a,links(u),s0/2),u}}),k=g.map((b,i)=>{const a=g[(i+n-1)%n];return schnitt(a.q,a.u,b.q,b.u)||b.q});return k.map((a,i)=>({a,b:k[(i+1)%n]}))}
 
-const api={NAH,FENSTER,TUER,anschluesse,umrisse,raeume,innenpunkt,ausZug,bewege,sitz,mengen,dreiecke,koerper,vereint,ausUmriss,fuss,schnitt,richt,links,plus,abst,flaeche,innen};
+const api={NAH,FENSTER,TUER,anschluesse,umrisse,raeume,innenpunkt,ausZug,bewege,sitz,mengen,wandflaeche,dreiecke,koerper,vereint,ausUmriss,fuss,schnitt,richt,links,plus,abst,flaeche,innen};
 root.TBA_SKIZZE_GRUNDRISS=Object.freeze(api);if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

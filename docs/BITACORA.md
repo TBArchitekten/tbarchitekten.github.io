@@ -17,6 +17,21 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-23 · Skizzenbuch: Aufbauten des Projekts mit Schichten und Produkten; Räume mit Boden und Wand · Claude
+- Qué cambió y por qué: Edgar Martínez, 23.12.2026, 19:50: «podemos también por ejemplo a un decke que le agreguemos un bodenaufbau o a una pared o a cada elemento, agregar un material del Produktbibliothek sabes, esto lo haría más real todo, como sistema».
+  - **Aufbauten des Projekts:** Aus einer Vorlage oder von vorn entsteht AW 1, IW 2, DE 1 …, mit Schichten, Dicke, Schnitt und einem Stand (Annahme, Vorgabe an die Bauphysik, aus dem Bauteilkatalog). Er gehört dem Projekt: Wer eine Schicht ändert, ändert jede Wand und Decke, die daraus gezeichnet ist, in jeder Skizze. Frühere Fassungen bleiben erhalten; ändern zwei zugleich, überschreibt niemand den anderen.
+  - **Produkte:** Jede Schicht kann ein Produkt der Produktbibliothek tragen; nennt es seine Dicke, kommt sie mit. Räume bekommen Boden- und Wandbelag, Fenster und Türen ein Produkt. Das Modell zeigt den Boden in der Farbe des Produkts.
+  - **Mengen je Produkt** neben dem Modell, mit den Räumen. «In die Produkte des Projekts» schlägt sie dort vor, nur als Auswahl: Mengen und Räume stehen weiter in der Kostenberechnung.
+- Archivos: neu `aufbauten-kern.js` (aus `skizzen-aufbauten.js` hervorgegangen), `aufbauten-dialog.js`, `aufbauten.css`, `supabase/migrations/20261223203000_office_aufbauten.sql`, `tests/sql/office-aufbauten-acceptance.sql`; geändert `skizzen-{waende,raum,grundriss,bauteile,raumfeld,tisch,laden}.js`, `machbarkeit-3d.js`, `skizzenbuch.{html,css}`, `leitidee.html`, `machbarkeit.html`, `.github/workflows/verify.yml`, `tests/browser/fixtures/fake-supabase-db.js`, Tests von Skizzenbuch und Grundriss; `docs/{SKIZZENBUCH,PRODUKTBIBLIOTHEK,ESTADO,BITACORA}.md`, `docs/technik/SKIZZENBUCH.md`.
+- Base de datos: Migration `20261223203000_office_aufbauten.sql`, nur Neues: Tabelle `office_aufbauten` mit RLS (Projektteam, Projektleitung, Admins; kein Löschen, nur Archivieren), Prüfung der Schichten, Revision und Verlauf. Angewendet wird sie nach der Zusammenführung; vorher zeigt das Skizzenbuch nur die Vorlagen.
+- Deploy de funciones: ninguno.
+- Cómo verificarlo: Abnahme in SQL (Team, Fremde, doppelte Kürzel, ungültige Schichten, Revision, Verlauf), zwei neue Einheitentests, ein Browser-Test vom Dialog bis zum Vorschlag im Projekt.
+- Pendiente / limitaciones: Eigene Skizzen ohne Projekt kennen nur die Vorlagen. Wandbeläge sieht man in den Mengen, noch nicht im Modell.
+- Nachtrag: PR #440 (Wände, Decken, Fenster und Türen) wurde am 23.12.2026 um 21:33 zusammengeführt.
+- PR: #441
+
+---
+
 ### 2026-12-23 · Skizzenbuch: Wände, Decken, Fenster und Türen zeichnen, Geschoss für Geschoss, und sofort im Modell sehen · Claude
 - Qué cambió y por qué: Fortsetzung der am 23.12.2026 um 19:54 zugesagten Reihenfolge («Avanza como lo has propuesto»): Edgar Martínez, 19:35: «como en Archicad que puedo dibujar paredes, decken, Fenster, Türen, etc y se ve inmediatamente en 3D», 19:50: «es más fácil que yo escoja una pared y después elija su grosor».
   - **Werkzeug «Bauen»** (bisher «Baukörper»): Über der Stiftleiste steht, was gebaut wird: Baukörper, Wand, Decke, Fenster, Tür; daneben der Aufbau und das Geschoss. Erst wählen, dann zeichnen.
