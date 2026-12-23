@@ -17,6 +17,19 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-23 · Planner am Telefon: Filter und Knöpfe hinter «Mehr», die Karten beginnen oben · Claude
+- Qué cambió y por qué: beim Durchsehen der neuen Karten am Telefon aufgefallen: Filter und Knöpfe nahmen dort fünf Zeilen ein, bevor die erste Karte kam.
+  - Unter 620 px stehen Filter und Knöpfe hinter «Mehr»; die Wahl der Ansicht bleibt oben. Ein gesetzter Filter bleibt zu sehen, damit niemand Karten vermisst.
+  - «Bucket», «Archiv» und «Listenansicht» gehören zum Board und stehen nicht mehr über den «Leistungen».
+- Archivos: `app/work.js`, `app/mobile-refinement.css`, `app/index.html`, Tests mit Fassungen; `tests/browser/office-{karten-platz,planner-bibliothek}.chromium.mjs`; `docs/{PLANNER-KARTEN,BITACORA}.md`.
+- Base de datos: ninguna.
+- Deploy de funciones: ninguno.
+- Cómo verificarlo: Browser-Test am Telefon (zu, auf, mit Filter); zwölf Browser-Tests rund um den Planner.
+- Pendiente / limitaciones: auf einem echten iPhone nicht angesehen.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-23 · Vier kleine Dinge: Machbarkeit meldet nur echte Änderungen, Work öffnet sich nach dem Aufwachen selbst, der gesagte Grundriss kommt groß · Claude
 - Qué cambió y por qué: aufgefallen beim Prüfen des Tages mit einem echten Projekt und mit erfundenen Beispielen.
   - **Machbarkeit, «seitdem hat sich etwas geändert»:** Der Hinweis stand auch da, wenn nur die Seite eine neue Fassung hatte. Jetzt trägt jedes Ergebnis, woran es hing (`spur`) und mit welcher Rechnung es entstand (`rechnung`). Ältere Ergebnisse heißen «mit einer früheren Fassung gerechnet».

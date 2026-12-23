@@ -1,10 +1,17 @@
 /* UX A.5 · Targeted mobile refinement. Current MINDS design is baseline. */
-.app .work-mobile-layout{display:none}
+.app .work-mobile-layout,.app .work-planner-mehr{display:none}
 @media(max-width:620px){
   .app .work-planner-toolbar{flex-wrap:wrap;align-items:flex-start;row-gap:10px}
   .app .work-planner-toolbar>div{min-width:0;flex-wrap:wrap}
   .app .work-planner-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-end}
   .app .work-mobile-layout{display:inline-flex}
+  /* Filter und Knöpfe hinter «Mehr»: Der Inhalt beginnt gleich unter der Wahl der Ansicht. Ein gesetzter Filter bleibt stehen. */
+  .app .work-planner-toolbar.hat-mehr>div:first-child{width:100%;align-items:center}
+  .app .work-planner-toolbar .work-planner-mehr{display:inline-flex;align-items:center;margin-left:auto}
+  .app .work-planner-toolbar .work-planner-mehr[aria-expanded="true"]{background:var(--m-fill);box-shadow:none}
+  .app .work-planner-toolbar.hat-mehr>.work-planner-actions{margin-left:0;justify-content:flex-start}
+  .app .work-planner-toolbar.hat-mehr:not(.ist-offen)>.work-planner-filter:not(.is-active),
+  .app .work-planner-toolbar.hat-mehr:not(.ist-offen)>.work-planner-actions{display:none}
   .app .work-mobile-layout[aria-pressed="true"]{background:var(--m-blue);color:var(--m-on-blue)}
   /* List view uses the same existing DOM, task cards, buckets and handlers. */
   .app .work-board.mobile-stack{
