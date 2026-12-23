@@ -17,6 +17,25 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-23 · Der Projektstartvermerk schreibt sich mit · Claude
+- Qué cambió y por qué: Edgar Martínez, 23.12.2026, 07:19, zum Vorschlag, den Vermerk aus dem Projektauftakt entstehen zu lassen: «Concuerdo con lo que tú propones así que hazlo así». Bisher füllte ihn jemand von Hand aus, meist nach dem Gespräch und aus dem Gedächtnis.
+  - **Projektauftakt festhalten schreibt ihn mit.** Gibt es ihn noch nicht, entsteht er dabei mit allen Zeilen der Bürovorlage. Runde, Ergebnisse je Punkt der Tagesordnung, nächste Schritte und offene Punkte stehen dann im Protokoll zu M00. Was zu Grundlagen, Leistungsumfang, Fachplanern, Parametern und Rollen gesagt wurde, steht vorher unter «Für den Projektstartvermerk» zum Anhaken; was so nicht in der Mitschrift steht, ist nicht angehakt.
+  - **Aus den Unterlagen:** Auf der Seite des Vermerks sucht «Vorschläge holen» in den gelesenen Dateien (Vertrag, Vorentwurf, Kostenschätzung, Gutachten), was hineingehört. Es gilt nur, was wörtlich im Auszug steht, mit Datei und Seite.
+  - **Vom Projektbeginn:** Kostenvorgabe, Baurecht, Auftraggeber, Neubau oder Bestand und der Stand der Fachplaner sind beim Anlegen schon eingetragen; Angenommenes nicht.
+  - **Nichts geht verloren:** Leeres wird gefüllt. Was jemand eingetragen hat, bleibt, bis jemand das Neue anhakt, und halb kommt nichts hinein («angefordert» und daneben «bestätigt»). Schreibt in dem Moment ein anderer in dieselbe Zeile, rechnet die Seite einmal neu; ersetzt wird nur, was vorher zu sehen war.
+  - Honorare kommen nicht in den Vermerk, auch wenn ein Vertrag sie nennt. Dateien und Ordner mit «privat», «persönlich» oder «vertraulich» im Namen liest dabei niemand.
+  - `app/manifest.webmanifest` entfernt: Die App nimmt `office.webmanifest` (zugesagt in #114).
+- Archivos: `startvermerk-kern.js` (neu), `austausch-besprechung.js`, `austausch.js`, `austausch.html`, `projektdokumente.{js,css,html}`, `app/work.js`, `app/index.html`, `supabase/functions/office-besprechung-ai/{core.mjs,index.ts}` (Fassung 2); Tests `tests/office-startvermerk.test.mjs` (neu), `tests/office-besprechung.test.mjs`, `tests/local/office-austausch.local.mjs`, `tests/browser/{office-austausch-besprechung,office-projektstart-texte}.chromium.mjs`, Versionsnummern; `docs/{AUSTAUSCH,LISTEN-PROJEKTSTART,OFFICE-SYSTEM,ESTADO}.md`.
+- Base de datos: migración `20261223093000_office_besprechung_vermerk.sql` (ersetzt `office_besprechung_festhalten` um einen Schritt; keine Tabelle, keine Rechte) — aplicada en Supabase: noch nicht; nach dem Merge.
+- Deploy de funciones: `office-besprechung-ai` nach dem Merge; steht im nächsten Eintrag.
+- Cómo se probó: `node --test`; gegen das echte Schema mit echten Sitzungen angelegt, fortgeschrieben, zweimal angelegt (abgelehnt) und zugleich geschrieben (abgelehnt, dann neu gerechnet); Browser `office-austausch-besprechung`, `office-austausch`, `office-austausch-eingang`, `office-projektstart-texte`, `office-projektdokumente`, `office-mustermappe`, `office-listen-excel`, `office-app-boot`; `deno check`.
+- Quedó pendiente o sin probar: das echte Modell an einem echten Auftakt und an echten Unterlagen; der erste Projektauftakt ist im Januar. Dasselbe für den Kick-off der Fachplanung (M02).
+- Riesgos o decisiones que necesitan a Gari: ninguno.
+- Nachtrag: #419 ist seit dem 23.12., 09:11 in main. Die Migration `20261223085500_office_datei_lesen_dienst` ist seit 09:01 angewendet; der Lauf um 09:05 las wieder, zuerst ein Bild, das seit dem 17.12. wartete.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-23 · Der Server liest wieder mit: ein Fehler von heute früh · Claude
 - Qué cambió y por qué: Mit der Migration `20261223081500` (heute, 08:41) brach das Lesen auf dem Server bei jedem Lauf ab: Die Funktion, die ungelesene Dateien einreiht, läuft mit den Rechten des Dienstes und fragte im Schema `private` nach der Endung; das sieht der Dienst nicht. Beim Nachsehen nach dem ersten Lauf aufgefallen. Betroffen war nur der zweite Weg; was ein Browser liest, wurde gelesen. Verloren ging nichts: Was in der Zeit hochgeladen wurde, holt der nächste Lauf nach.
   - Die Endungen stehen jetzt in der Funktion selbst; ein Test vergleicht sie mit denen des Browsers.
