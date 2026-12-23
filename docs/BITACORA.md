@@ -28,7 +28,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo verificarlo: Abnahme in SQL (Team, Fremde, doppelte Kürzel, ungültige Schichten, Revision, Verlauf), zwei neue Einheitentests, ein Browser-Test vom Dialog bis zum Vorschlag im Projekt.
 - Pendiente / limitaciones: Eigene Skizzen ohne Projekt kennen nur die Vorlagen. Wandbeläge sieht man in den Mengen, noch nicht im Modell.
 - Nachtrag: PR #440 (Wände, Decken, Fenster und Türen) wurde am 23.12.2026 um 21:33 zusammengeführt.
-- PR: (siehe Merge)
+- PR: #441
 
 ---
 
