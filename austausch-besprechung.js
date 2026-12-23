@@ -137,7 +137,7 @@ function neuHtml(){
 }
 /* ---------- Der Projektstartvermerk (23.12.2026): Im Projektauftakt entsteht er nebenbei ----------
    Was gesagt wurde, steht hier zum Ansehen; hinein kommt es beim Festhalten, zusammen mit dem Protokoll. */
-const auftakt=()=>V.istAuftakt(b),vermerkDa=()=>c.docs.projektstartvermerk?c.listen.projektstartvermerk||[]:null,vermerkTeile=()=>({zeilen:vermerkDa(),eintraege:b.optionen.vermerk||[],ziele:V.ausGespraech(daten(),{ich:c.ichName})});
+const auftakt=()=>V.istAuftakt(b),vermerkDa=()=>c.docs.projektstartvermerk&&c.listen.projektstartvermerk?.length?c.listen.projektstartvermerk:null,vermerkTeile=()=>({zeilen:vermerkDa(),eintraege:b.optionen.vermerk||[],ziele:V.ausGespraech(daten(),{ich:c.ichName})});
 const vermerkListe=()=>V.vorschau({...vermerkTeile(),an:b.optionen.vermerkAn||{}});
 function vermerkHtml(){
   if(!schonDa()||!auftakt()||!hatErgebnis())return '';const l=vermerkListe(),da=vermerkDa();

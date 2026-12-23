@@ -222,7 +222,7 @@ export function fragenAus({sicht,seite,fragen=[],zeilen=[]}){
   if(!FRAGEN_SICHTEN.has(sicht)||!bereichAn(seite,"fragen",sicht))return {fragen:[],offen:[]};
   const je=new Map(zeilen.filter(Boolean).map(z=>[z.id,z])),buero=sicht==="buero";
   const l=fragen.filter(f=>f&&(buero||!f.zurueck_am)).sort((a,b)=>zeit(b.am)-zeit(a.am)).map(f=>{const z=je.get(f.zeile_id);return {id:f.id,an:f.an,frage:kurz(f.frage,2000),von:kurz(f.von,200),am:f.am||null,
-    bis:isoTag(f.bis),antwort:kurz(f.antwort,4000),antwort_von:kurz(f.antwort_von,200),antwort_am:f.antwort_am||null,...(buero?{zeile_id:z?z.id:null,nr:z?Number(z.nr)||null:null,status:kurz(z?.daten?.status,40),zurueck_am:f.zurueck_am||null}:{})}});
+    bis:isoTag(f.bis),antwort:kurz(f.antwort,4000),antwort_von:kurz(f.antwort_von,200),antwort_am:f.antwort_am||null,...(buero?{zeile_id:z?z.id:null,nr:z?Number(z.nr)||null:null,status:kurz(z?.daten?.status,40),zurueck_am:f.zurueck_am||null,...(f.an==="buero"&&!f.antwort&&kurz(z?.daten?.loesung,1)?{loesung:kurz(z.daten.loesung,4000)}:{})}:{})}});
   if(!buero)return {fragen:l,offen:[]};
   const gestellt=new Set(fragen.filter(f=>f&&f.an==="bauherr"&&!f.zurueck_am).map(f=>f.zeile_id));
   const offen=zeilen.filter(z=>z&&z.daten?.verantwortlich==="AG"&&["offen","in Klärung"].includes(z.daten?.status)&&kurz(z.daten?.sachverhalt,1)&&!gestellt.has(z.id))

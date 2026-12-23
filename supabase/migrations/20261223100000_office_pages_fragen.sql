@@ -85,7 +85,7 @@ begin
   if exists (select 1 from public.office_pages_fragen q where q.id = p_kennung) then return jsonb_build_object('ok', true, 'schon', true); end if;
   if (select count(*) from public.office_pages_fragen q where q.project_id = p_projekt and q.an = 'buero' and q.am > now() - interval '1 day') >= 20 then raise exception 'zu_viele' using errcode = '54000'; end if;
   insert into public.office_pages_fragen (id, project_id, an, frage, von, zeile_id)
-  values (p_kennung, p_projekt, 'buero', v_frage, v_wer, private.office_pages_klaerung(p_projekt, jsonb_build_object('sachverhalt', v_frage, 'verantwortlich', 'ARCH',
+  values (p_kennung, p_projekt, 'buero', v_frage, v_wer, private.office_pages_klaerung(p_projekt, jsonb_build_object('sachverhalt', v_frage, 'verantwortlich', 'ARCH', 'disziplinen', '["AG"]'::jsonb,
     'fundstelle', 'Frage der Bauherrschaft in Pages, ' || to_char(now() at time zone 'Europe/Berlin', 'DD.MM.YYYY')))) returning * into f;
   perform private.office_pages_braucht_sie(f, 'Frage der Bauherrschaft', v_frage, 'Gestellt in Pages von ' || v_wer || '. Die Antwort sieht die Bauherrschaft dort.',
     jsonb_build_object('pages', 'fragen', 'frage', f.id, 'antworten', '[["pages","Antworten"]]'::jsonb));

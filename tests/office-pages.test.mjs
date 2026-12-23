@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {sichtbar,bereichAn,filtern,termineAus,dateiFreigegeben,kleinPfad,downloadName,startbilderAus,entscheidungenAus,wahlPruefen,wahlEintrag,belegText,
-  BEREICHE,NUR_EINGESCHALTET,fassungVon,wahlAktuell} from '../supabase/functions/pages-tuer/logik.mjs';
+  BEREICHE,NUR_EINGESCHALTET,fassungVon,wahlAktuell,fragenAus,frageFehler} from '../supabase/functions/pages-tuer/logik.mjs';
 import * as FASSUNG from '../supabase/functions/_office/entscheidung-fassung.mjs';
 import {pfadErlaubt,pruefePfade,schluesselForm,sha256Hex} from '../supabase/functions/pages-import/core.mjs';
 
@@ -367,9 +367,9 @@ test('Entscheidungen: eigene Tabelle der Wahlen mit RLS, schreiben nur die Tür,
 
 test('Entscheidungen: Seite mit eigenem Bereich, Wahl mit Rückfrage; im Office «Bauherr wählt B am …» und vorbelegter Dialog',()=>{
   const js=read('pages/pages.js'),html=read('pages/index.html'),pd=read('projektdokumente.js');
-  assert.match(js,/\['termine','Termine'\],\['entscheidungen','Entscheidungen'\],\['kosten','Kosten'\]/);
-  assert.match(js,/const NUR_EIN=\['kosten','entscheidungen'\];/);
-  assert.match(js,/entscheidungen:sicht==='bauherr'&&an\('entscheidungen'\)\?\(roh\.entscheidungen\|\|\[\]\):\[\],/,'Vorschau wie die Tür: nur die Bauherrschaft');
+  assert.match(js,/\['termine','Termine'\],\['entscheidungen','Entscheidungen'\],\['fragen','Fragen'\],\['kosten','Kosten'\]/);
+  assert.match(js,/const NUR_EIN=\['kosten','entscheidungen','spielraum','fragen'\];/);
+  assert.match(js,/entscheidungen:sicht==='bauherr'&&an\('entscheidungen'\)\?\(roh\.entscheidungen\|\|\[\]\)\.map\(e=>an\('spielraum'\)\?e:\{\.\.\.e,spielraum:''\}\):\[\],/,'Vorschau wie die Tür: nur die Bauherrschaft');
   assert.match(js,/await tuer\('waehlen',\{projekt:projektId,zeile:zid,variante:vid,fassung:fassung\|\|''\}\)/);
   assert.match(js,/data-wahl="\$\{esc\(e\.id\)\}\|\$\{esc\(o\.id\)\}\|\$\{esc\(o\.fassung\|\|''\)\}"/,'die Seite schickt die Fassung mit, die sie zeigt');
   assert.match(js,/gewaehlt=aktuell&&w\.variante===o\.id/,'«Ihre Wahl» nur für die vorgelegte Fassung');
@@ -386,6 +386,41 @@ test('Entscheidungen: Seite mit eigenem Bereich, Wahl mit Rückfrage; im Office 
   assert.match(pd,/'Bauherrschaft \(Wahl in Pages'/,'der Dialog schlägt die Wahl vor; speichern muss die Projektleitung');
 });
 
+
+// Der Spielraum einer Entscheidung und die Fragen (23.12.2026).
+const TPLAN=(x={},id='plan-0001')=>({id,phase:'LPH8',state:{project:{start:'2027-01-04',end:'2027-02-12',calendar:{nonWorkingDates:[]},...x},tasks:[{id:'e',name:'Entscheidung Bauherrschaft: Boden',type:'milestone',start:'2027-01-15',end:'2027-01-15',dependencies:[]},
+  {id:'v',name:'Boden vergeben',type:'task',start:'2027-01-20',end:'2027-02-02',dependencies:[{pred:'e',rel:'EA',lagDays:0}]},{id:'b',name:'Bezug',type:'milestone',start:'2027-02-12',end:'2027-02-12',dependencies:[{pred:'v',rel:'EA',lagDays:8}]}]}});
+test('Entscheidungen: Tag und Spielraum aus dem freigegebenen Terminplan; der Spielraum nur mit eigenem Schalter',()=>{
+  const an={bereiche:{entscheidungen:true}},mit={bereiche:{entscheidungen:true,spielraum:true}},z=x=>EZ('z1',1,'vorgelegt',{bis:'',termin:'plan-0001/e',festliegt:'Die Fußbodenheizung richtet sich danach.',...x}),
+    l=(sicht,seite,plaene,x)=>entscheidungenAus({sicht,seite,dokumente:DOKS,zeilen:[z(x)],plaene,heute:'2026-12-23'})[0];
+  assert.ok(NUR_EINGESCHALTET.has('spielraum'));const e=l('bauherr',an,[TPLAN()]);assert.deepEqual([e.bis,e.spielraum,e.festliegt],['2027-01-15','','Die Fußbodenheizung richtet sich danach.']);
+  const s=l('bauherr',mit,[TPLAN()]).spielraum;assert.match(s,/^Entscheiden Sie bis 15\.01\.2027, bleibt alles wie geplant\. .* nach dem \d\d\.01\.2027 verschiebt sich auch «Bezug» \(geplant am 12\.02\.2027\)\.$/);assert.doesNotMatch(s,/Arbeitstag|Puffer/);
+  assert.equal(l('buero',an,[TPLAN()]).spielraum,s,'das Büro sieht ihn vorher');
+  // Ein Entwurf gilt für niemanden, auch nicht für den Tag; ohne Terminplan gilt, was eingetragen ist.
+  for(const sicht of ['bauherr','buero'])assert.deepEqual([l(sicht,mit,[TPLAN({entwurf:true})]).bis,l(sicht,mit,[TPLAN({entwurf:true})]).spielraum],['','']);assert.deepEqual([l('bauherr',mit,[],{bis:'2027-01-20'}).bis,l('bauherr',mit,[],{bis:'2027-01-20'}).spielraum],['2027-01-20','']);
+  assert.ok(!JSON.stringify(e).includes('plan-0001'),'keine Kennungen aus dem Terminplan');
+});
+const FR=(id,an,x={})=>({id,project_id:'p1',an,frage:'Frage '+id,von:an==='buero'?'Frau Muster':'Anna Büro',von_id:'u-geheim',am:'2026-12-2'+id.slice(1)+'T10:00:00Z',bis:null,zeile_id:null,antwort:null,antwort_von:null,antwort_von_id:null,antwort_am:null,zurueck_am:null,...x});
+const KL=(id,nr,daten)=>({id,nr,daten:{sachverhalt:'Klärung '+nr,verantwortlich:'AG',status:'offen',frist:'',loesung:'intern: teuer',...daten}});
+test('Fragen: aus, bis man sie einschaltet; die Bauherrschaft sieht ihre und die gestellten, das Büro auch, was noch nicht gestellt ist',()=>{
+  const an={bereiche:{fragen:true}},fragen=[FR('f1','buero',{zeile_id:'k1'}),FR('f2','bauherr',{zeile_id:'k2',bis:'2027-01-15',antwort:'Ja.',antwort_von:'Frau Muster',antwort_am:'2026-12-23T08:00:00Z'}),FR('f3','bauherr',{zeile_id:'k3',zurueck_am:'2026-12-23T09:00:00Z'})],
+    zeilen=[KL('k1',1,{verantwortlich:'ARCH',loesung:'Im März.'}),KL('k2',2,{status:'in Klärung'}),KL('k3',3),KL('k4',4,{frist:'2027-01-08'}),KL('k5',5,{status:'gelöst'}),KL('k6',6,{verantwortlich:'TWP'})];
+  assert.ok(BEREICHE.includes('fragen')&&NUR_EINGESCHALTET.has('fragen'));for(const sicht of ['bauherr','buero_lesen','fachplanung'])assert.deepEqual(fragenAus({sicht,seite:{bereiche:{}},fragen,zeilen}),{fragen:[],offen:[]},sicht);
+  assert.deepEqual(fragenAus({sicht:'fachplanung',seite:an,fragen,zeilen}),{fragen:[],offen:[]},'die Fachplanung hat ihre Fragenliste');
+  const b=fragenAus({sicht:'bauherr',seite:an,fragen,zeilen});assert.deepEqual(b.fragen.map(f=>[f.id,f.an,f.bis,f.antwort]),[['f2','bauherr','2027-01-15','Ja.'],['f1','buero','','']],'eine zurückgenommene sieht sie nicht');assert.deepEqual(b.offen,[]);
+  assert.doesNotMatch(JSON.stringify(b),/zeile_id|status|geheim|intern|Klärung \d|zurueck/,'nichts aus der Klärungsliste');
+  const o=fragenAus({sicht:'buero',seite:{bereiche:{}},fragen,zeilen});assert.deepEqual(o.fragen.map(f=>[f.id,f.nr,f.status]),[['f3',3,'offen'],['f2',2,'in Klärung'],['f1',1,'offen']]);assert.deepEqual(o.offen,[{zeile:'k4',nr:4,frage:'Klärung 4',bis:'2027-01-08'},{zeile:'k3',nr:3,frage:'Klärung 3',bis:''}],'nur was an der Bauherrschaft hängt, offen ist und nicht gestellt; das Dringende zuerst');
+  assert.deepEqual(o.fragen.map(f=>f.loesung),[undefined,undefined,'Im März.'],'zur Frage der Bauherrschaft die Lösung aus der Liste, als Vorschlag für die Antwort');assert.doesNotMatch(JSON.stringify(o),/geheim|intern/);
+});
+test('Fragen: Tür und Datenbank; die Bauherrschaft schreibt nur über die Service-Rolle, das Büro nur als Projektleitung',()=>{
+  assert.deepEqual([['zu_viele',429],['bereich_aus',404],['schon_beantwortet',409],['antwort_laenge',400],['anderes',500]].map(([m])=>frageFehler({message:m})[0]),[429,404,409,400,500]);
+  const tuer=read('supabase/functions/pages-tuer/index.ts'),m=read('supabase/migrations/20261223100000_office_pages_fragen.sql'),ohne=m.replace(/--.*$/gm,'');
+  assert.match(tuer,/if\(k\.art!=="pages"\|\|zugang\.sicht!=="bauherr"\)return \{status:403,body:\{error:"not_allowed"\}\};/);assert.doesNotMatch(tuer,/from\("office_pages_fragen"\)[^;]*\.(update|insert|upsert|delete)\(/);assert.match(tuer,/buero\?\{fragen_offen:fragen\.offen\}:\{\}/);
+  assert.match(m,/alter table public\.office_pages_fragen enable row level security;/);assert.match(m,/revoke all on public\.office_pages_fragen from public, anon, authenticated;\ngrant select on public\.office_pages_fragen to authenticated;/);assert.doesNotMatch(ohne,/for (insert|update|delete|all) to|\b(drop|truncate)\b|delete from/i);
+  for(const f of ['office_pages_bauherr_fragt','office_pages_bauherr_antwortet']){assert.match(m,new RegExp('revoke all on function public\\.'+f+'\\([^)]*\\) from public, anon, authenticated;\\ngrant execute on function public\\.'+f+'\\([^)]*\\) to service_role;'),f)}
+  for(const f of ['office_pages_frage_stellen','office_pages_frage_beantworten','office_pages_frage_zurueck']){assert.match(m,new RegExp('grant execute on function public\\.'+f+'\\([^)]*\\) to authenticated;'),f);const i=m.indexOf('create function public.'+f);assert.match(m.slice(i,m.indexOf('end $$;',i)),/private\.office_leads_project\(/,f)}
+  for(const fn of m.match(/create function [\s\S]*?\$\$;/g))assert.match(fn,/security definer set search_path = ''|immutable set search_path = ''/);
+});
 
 // Termine wie im Office (Gari, 21.12.2026: «es más difícil hacer que aparezca algo diferente a reproducir el mismo que ya
 // tenemos en Office»): die Tür liefert den Plan im Format des Office, nur mit dem, was die Sicht sehen darf; Pages zeigt

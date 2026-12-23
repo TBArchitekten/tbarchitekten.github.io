@@ -28,6 +28,10 @@ Nennt eine Unterlage eine Dauer, die deutlich von der Annahme des Musters abweic
 
 Bereitet jemand im Team eine Ausgabe vor oder schreibt ein Gespräch auf, in dem etwas entschieden ist, legt er es der Projektleitung vor. Es steht dann hier, mit «Ansehen und ausgeben» oder «Ansehen und festhalten» (`docs/AUSTAUSCH.md`).
 
+## Was die Bauherrschaft fragt oder antwortet (seit 23.12.2026)
+
+Fragt die Bauherrschaft in Pages etwas, steht es hier mit «Antworten»: Der Knopf öffnet Pages, denn nur was dort steht, liest sie. Antwortet sie auf eine Frage des Büros, führt «In der Klärungsliste öffnen» zur Klärung, «Gelesen» legt die Karte ab (`docs/PAGES.md`).
+
 ## Mitteilung
 
 Was nicht warten kann, geht als Mitteilung an die Projektleitung, zu ihren Zeiten; hat das Projekt noch keine, an die Büroleitung. Auf dem Schreibtisch steht unter «Braucht Sie» je geleitetem Projekt die wichtigste Frage.

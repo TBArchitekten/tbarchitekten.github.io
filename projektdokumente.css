@@ -916,4 +916,5 @@ tr.la-weg-markiert>td:not(.pd-check){text-decoration:line-through;text-decoratio
 .pd-bauherrwahl.alt{background:var(--m-attention-soft);color:var(--m-attention);font-weight:400}
 .pd-bauherrwahl-text{margin:4px 0 8px;color:var(--m-success);font-weight:600}.pd-bauherrwahl-text .meta{font-weight:400}
 .pd-bauherrwahl-text.alt{color:var(--m-attention);font-weight:400}
+.pd-bauherrwahl-text.frage{color:inherit;font-weight:400}
 

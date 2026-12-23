@@ -40,8 +40,8 @@ begin
   begin perform public.office_pages_bauherr_fragt(q, k2, 'Andere Seite?', 'Frau Muster'); raise exception 'ohne Seite angenommen'; exception when insufficient_privilege then null; end;
   execute 'reset role';
   select f0.zeile_id, f0.frage || '/' || f0.von || '/' || f0.an into z, t from public.office_pages_fragen f0 where f0.id = k1; if t <> 'Wann beginnt der Rohbau?/Frau Muster/buero' then raise exception 'gespeichert: %', t; end if;
-  select x.daten ->> 'status' || '/' || (x.daten ->> 'verantwortlich') || '/' || (x.daten ->> 'sachverhalt') || '/' || (x.daten ->> 'runde') || '/' || (x.created_by = a)::text into t from public.office_projektdokument_zeilen x where x.id = z;
-  if t is distinct from 'offen/ARCH/Wann beginnt der Rohbau?/01/true' then raise exception 'Klärung: %', t; end if;
+  select x.daten ->> 'status' || '/' || (x.daten ->> 'verantwortlich') || '/' || (x.daten ->> 'sachverhalt') || '/' || (x.daten ->> 'runde') || '/' || (x.daten ->> 'disziplinen') || '/' || (x.created_by = a)::text into t from public.office_projektdokument_zeilen x where x.id = z;
+  if t is distinct from 'offen/ARCH/Wann beginnt der Rohbau?/01/["AG"]/true' then raise exception 'Klärung: %', t; end if;
   if (select count(*) from public.office_projektdokument_zeilen x join public.office_projektdokumente d on d.id = x.dokument_id where d.project_id = p) <> 1 then raise exception 'Klärung doppelt'; end if;
   select x.titel || '/' || x.status || '/' || x.gewicht || '/' || (x.bezug -> 'antworten' -> 0 ->> 0) into t from public.office_projekt_fragen x where x.project_id = p and x.schluessel = 'bauherr:' || k1; if t is distinct from 'Frage der Bauherrschaft/offen/88/pages' then raise exception 'Braucht Sie: %', t; end if;
   -- Lesen: Team und Leitung, sonst niemand.

@@ -25,7 +25,7 @@ function fakeSb(db) {
     const f = []; let einzeln = false, grenze = null, ord = null, bereich = null;
     const q = {
       select() { return q; }, eq(k, v) { f.push(r => String(r[k]) === String(v)); return q; }, neq(k, v) { f.push(r => String(r[k]) !== String(v)); return q; },
-      in(k, v) { f.push(r => v.map(String).includes(String(r[k]))); return q; }, order(k, o = {}) { ord = [k, o.ascending !== false]; return q; },
+      in(k, v) { f.push(r => v.map(String).includes(String(r[k]))); return q; }, is(k, v) { f.push(r => (r[k] ?? null) === v); return q; }, order(k, o = {}) { ord = [k, o.ascending !== false]; return q; },
       limit(n) { grenze = n; return q; }, range(a, b) { bereich = [a, b]; return q; }, maybeSingle() { einzeln = true; return q; },
       then(ok, bad) {
         anfragen.push(table);
@@ -208,6 +208,7 @@ test('Produkte, Hersteller, Mustermappe und Pages: was im Projekt verwendet, ang
     office_pages_kosten: [], office_pages_verlauf: [], office_pages_medien: [{ project_id: P, veroeffentlicht: true }, { project_id: P, veroeffentlicht: false }], office_pages_plaene: [{ project_id: P, id: 'pl1' }],
     // Wahl der Bauherrschaft in Pages (21.12.2026): die neueste je Entscheidung; sie ist nur eine Rückmeldung.
     // Seit dem Befund von Dot (21.12.2026) mit der Fassung der gewählten Variante: unverändert, also «für die aktuelle Fassung».
+    office_pages_fragen: [{ project_id: P, an: 'buero', frage: 'Wann beginnt der Rohbau?', von: 'Frau Muster', am: '2026-12-23T08:00:00Z' }, { project_id: P, an: 'bauherr', frage: 'Soll der Kamin bleiben?', von: 'Anna', am: '2026-12-22T08:00:00Z', bis: '2027-01-15', antwort: 'Ja.', antwort_von: 'Frau Muster', antwort_am: '2026-12-22T09:00:00Z' }, { project_id: P, an: 'bauherr', frage: 'Zurückgenommen', am: '2026-12-01T08:00:00Z', zurueck_am: '2026-12-02T08:00:00Z' }],
     office_pages_wahlen: [{ project_id: P, zeile_id: 'e2', variante: 'A', am: '2026-12-21T08:00:00Z', wer: 'Frau Muster', fassung: fassungVon({ id: 'A', text: 'Feinsteinzeug' }) },
       { project_id: P, zeile_id: 'e2', variante: 'B', am: '2026-12-20T08:00:00Z', wer: 'Frau Muster' }] };
   const sb = fakeSb(db);
@@ -235,6 +236,8 @@ test('Produkte, Hersteller, Mustermappe und Pages: was im Projekt verwendet, ang
   assert.deepEqual(pg.medien, { gesamt: 2, veroeffentlicht: 1 });
   assert.equal(pg.seite.bereiche.entscheidungen, false, 'Entscheidungen nur, wenn eingeschaltet');
   assert.deepEqual(pg.wahlen_der_bauherrschaft, [{ entscheidung: 'E-05', thema: 'Boden Bäder', gewaehlt: 'A', am: '2026-12-21', status_in_der_liste: 'offen', fuer_aktuelle_fassung: true }]);
+  assert.equal(pg.seite.bereiche.fragen, false, 'Fragen nur, wenn eingeschaltet');
+  assert.deepEqual(pg.fragen, [{ von: 'Bauherrschaft', frage: 'Wann beginnt der Rohbau?', am: '2026-12-23' }, { von: 'Büro', frage: 'Soll der Kamin bleiben?', am: '2026-12-22', bis: '2027-01-15', antwort: 'Ja.', beantwortet_am: '2026-12-22' }]);
   assert.doesNotMatch(JSON.stringify(pg), /Frau Muster/, 'ohne Namen der Bauherrschaft');
 });
 

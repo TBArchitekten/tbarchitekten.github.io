@@ -631,7 +631,7 @@ async function renderOverview(){
   $$('[data-cockpit-more]').forEach(button=>button.onclick=()=>{paraTiExpanded=!paraTiExpanded;void renderOverview()});
   fuerDichBinden(body,{eintraege:m.pending,projektVon:()=>projectId,meldung:setStatus,nachher:renderOverview});
   if(m.brauchtSie)void getSession().then(session=>window.TBA_BRAUCHT_SIE.binden(body.querySelector('#brauchtSie'),{sb,ich:session?.user?.id||null,projekt:{id:projectId,name:project?.name||''},heute:today,m:m.brauchtSie,plaene:m.plans,
-    meldung:brauchtMeldung,nachher:renderOverview,oeffnePlan:id=>openToolTab('terminplan',id),oeffneListe:(art,zeile)=>openListe?.(projectId,art,zeile),oeffneLeitidee,oeffneAustausch,oeffneKosten:id=>openToolTab('kosten',id),oeffneTeam:()=>void window.TBA_OFFICE_PROJECTS?.openTeam?.(projectId,renderOverview)}));
+    meldung:brauchtMeldung,nachher:renderOverview,oeffnePlan:id=>openToolTab('terminplan',id),oeffneListe:(art,zeile)=>openListe?.(projectId,art,zeile),oeffneLeitidee,oeffneAustausch,oeffnePages,oeffneKosten:id=>openToolTab('kosten',id),oeffneTeam:()=>void window.TBA_OFFICE_PROJECTS?.openTeam?.(projectId,renderOverview)}));
   body.querySelector('.bs-ueberfaellig')?.addEventListener('toggle',e=>{paraTiExpanded=e.target.open});
   $$('[data-work-wissen]').forEach(button=>button.onclick=()=>{window.TBA_OFFICE_WISSEN?.vormerken?.(projectId,{ansicht:button.dataset.workWissen,seite:button.dataset.wissenTitel});document.querySelector('[data-work-view="knowledge"]')?.click()});
   $$('[data-cockpit-thread]').forEach(button=>button.onclick=()=>{activeThreadId=button.dataset.cockpitThread;document.querySelector('[data-work-view="threads"]')?.click()});
@@ -1075,7 +1075,8 @@ const WORK_TOOLS={
  // Ändern darf die Projektleitung oder ein Admin, das Team sieht die Seite. Das frühere Werkzeug projekt-hub.html
  // (Inhalte im Projekt von Pages) bleibt nur noch für Bernried-alt erreichbar.
  hub:{page:'../pages/',name:'Pages',single:true,
-  src:pid=>'../pages/?projekt='+encodeURIComponent(pid)+'&im=office'},
+  // Aus «Braucht Sie» und der Klärungsliste gleich bei den Fragen der Bauherrschaft (pagesZiel, einmal).
+  src:pid=>{const z=pagesZiel;pagesZiel=null;return '../pages/?projekt='+encodeURIComponent(pid)+'&im=office'+(/^[a-z]{3,20}$/.test(z||'')?'#'+z:'')}},
  // Leitidee und Notizbuch (Edgar Martínez, 22.12.2026): eine Seite je Projekt, gleich nach dem Panorama. Aus «Braucht Sie»
  // öffnet sie mit dem Blatt «Ist sie noch da?» (leitideeZiel, einmal).
  leitidee:{page:'../leitidee.html',name:'Leitidee',single:true,
@@ -1128,7 +1129,7 @@ async function loadVergaben(pid){
  if(error)return {data:null,error};
  return {data:(data||[]).map(r=>({id:r.id,phase:(r.ve?'VE '+r.ve+' · ':'')+(r.titel||'Vergabe'),updated_at:r.updated_at,server_revision:r.server_revision})),error:null};
 }
-let listenAblauf=null,listenZiel=null,leitideeZiel=null,austauschZiel=null;
+let listenAblauf=null,listenZiel=null,leitideeZiel=null,austauschZiel=null,pagesZiel=null;
 const WORK_TOOL_PICK_KEY='tba-office-work-tool-v1';
 // Abschnitte je Projekt (Gari, 25.11.2026): Terminplan, Kostenberechnung, Mustermappe, Produkte und Hersteller braucht
 // nicht jedes Projekt (eine Machbarkeitsstudie etwa keinen davon). Das Projekt nimmt sie über «+» am Ende der Reiter
@@ -1274,6 +1275,7 @@ function reiterNeu(kind){
 }
 function oeffneLeitidee(ziel=null){if(ziel){leitideeZiel=ziel;reiterNeu('leitidee')}void openToolTab('leitidee')}
 function oeffneAustausch(ziel=null){if(ziel){austauschZiel=ziel;reiterNeu('austausch')}void openToolTab('austausch')}
+function oeffnePages(ziel=null){if(ziel){pagesZiel=ziel;reiterNeu('hub')}void openToolTab('hub')}
 async function openToolTab(kind,id=null){
  if(!isToolView(kind)||!project?.id)return;
  // Ein Link (Panorama, «Neuer Terminplan») auf einen ausgeblendeten Abschnitt nimmt ihn für das Projekt auf.
@@ -1335,6 +1337,7 @@ function onToolOeffnen(e){
  const id=typeof e.data.id==='string'&&/^[0-9a-f-]{36}$/i.test(e.data.id)?e.data.id:null;
  // Der Austausch öffnet bei der Ausgabe, die in der Liste «Ausgaben» diese Zeile hat, oder mit einem neuen Gespräch.
  if(e.data.kind==='listen'){if(project?.id)openListe(String(project.id),e.data.liste,id||'');return}
+ if(e.data.kind==='pages'){oeffnePages(e.data.ansicht);return}
  if(e.data.kind==='austausch'){oeffneAustausch(e.data.gespraech==='neu'?{gespraech:'neu'}:id?{zeile:id}:null);return}
  void openToolTab(e.data.kind,id);
 }

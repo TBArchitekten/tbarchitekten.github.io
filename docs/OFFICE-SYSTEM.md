@@ -137,6 +137,7 @@ Jeder Schritt zeigt den Stand aus seinem Werkzeug.
 ## Entscheidungen
 
 Was die Bauherrschaft entscheidet, steht an einem Ort: in der **Entscheidungsliste**. Hinein kommt es aus:
+- dem Terminplan: Entscheidungen der Bauherrschaft mit einem Klick; ihr Tag folgt dem Plan;
 - der Klärungsliste;
 - den Gesprächen im Austausch: was entschieden ist, hält die Projektleitung fest;
 - der Mustermappe (jede Position eine Entscheidung);
@@ -289,20 +290,20 @@ Ohne Projektleitung und Team entsteht in einem Projekt keine neue Seite.
 ## Pages
 
 Pages ist die Seite eines Projekts für Bauherrschaft und Fachplanung. Ansichten:
-- Start, Pläne, Modell, Termine, Entscheidungen, Kosten;
+- Start, Pläne, Modell, Termine, Entscheidungen, Fragen, Kosten;
 - Verlauf, Dokumente, Bilder, Kontakt;
 - für das Büro: Zugänge.
 
 Woraus sie besteht:
-- **Termine** aus dem verknüpften Terminplan, je Publikum. Die Bauherrschaft sieht Meilensteine und die Vorgänge von Bauherr und Bau, die Fachplanung auch die der Planung.
-- **Planstände** aus dem Desktop (Ordner «Pages»): Präsentation, Vorabzug (VA), Freigabe (a, b, c), mit Fassungen je Plan und Vergleich.
+- **Termine** aus dem verknüpften Terminplan: für die Bauherrschaft Meilensteine und die Vorgänge von Bauherr und Bau, für die Fachplanung auch die der Planung.
+- **Planstände** aus dem Desktop (Ordner «Pages»): Präsentation, Vorabzug (VA), Freigabe (a, b, c), mit Vergleich der Fassungen.
 - **Dokumente, Bilder und Videos** (in Alben) und ein Modell aus dem Desktop.
 - **Kostenstände** als PDF mit Summen, von Hand freigegeben.
-- **Entscheidungen** «vorgelegt» aus der Entscheidungsliste, nur für die Bauherrschaft und nur eingeschaltet. Ihre Wahl steht in der Liste als «Bauherr wählt B am …»; «entschieden» setzt die Projektleitung. Sie gilt nur für die vorgelegte Fassung der Variante.
-- **Von Hand:** Verlauf, Kontakt (Büro, Personen), Links (z. B. ein 360°-Rundgang), Titel- und Startbilder.
-- **Claude** kann eine Seite über einen Import mit einmaligem Schlüssel füllen.
+- **Entscheidungen** «vorgelegt» aus der Entscheidungsliste, nur für die Bauherrschaft und nur eingeschaltet. Ihre Wahl («Bauherr wählt B am …») gilt für die vorgelegte Fassung der Variante; «entschieden» setzt die Projektleitung. Eigener Schalter: wie lange eine Entscheidung warten kann.
+- **Fragen**, nur eingeschaltet: Die Bauherrschaft fragt (Klärung und «Braucht Sie»), oder das Büro stellt ihr eine Klärung.
+- **Von Hand:** Verlauf, Kontakt, Links (z. B. ein 360°-Rundgang), Titel- und Startbilder.
 
-Bearbeiten darf die Projektleitung (mit den Admins). Jeder Stand hat Schalter: veröffentlicht, für die Bauherrschaft, für die Fachplanung. «Ansicht» zeigt die Seite wie die Bauherrschaft oder die Fachplanung. Im Office zeigt der Reiter Work → Pages die Seite selbst.
+Bearbeiten darf die Projektleitung (mit den Admins). Jeder Stand hat Schalter: veröffentlicht, Bauherrschaft, Fachplanung. «Ansicht» zeigt die Seite, wie diese sie sehen. Im Office zeigt sie der Reiter Work → Pages.
 
 Zugriff:
 - Bauherrschaft und Fachplanung haben eigene Zugänge und sehen nur Freigegebenes.
@@ -435,7 +436,7 @@ Zeiten in Winterzeit.
 
 ## Was das Office noch nicht kann
 
-- **Pages:** Fragen der Bauherrschaft an das Büro, Bauablauf und Modellansicht fehlen.
+- **Pages:** Bauablauf und Modellansicht fehlen.
 - **Bibliotheken:** Karten der LPH 6 und 7 lassen sich noch nicht in ein Projekt übernehmen. Das alte Kostenarchiv wird noch nicht im Browser eingelesen.
 - **Austausch:** Er verschickt nichts selbst und hat kein eigenes Postfach. Schnitte und Schemata der Fachplaner vergleicht er nicht mit unseren.
 - **Machbarkeit:** Hochwasser und Schutzgebiete fragt sie nur in Baden-Württemberg und Bayern ab.

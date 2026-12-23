@@ -256,6 +256,11 @@ jobs:
           container=$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -1)
           docker exec -i "$container" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d postgres \
             < tests/sql/office-pages-wahlen-acceptance.sql
+      - name: Verify the questions in Pages (the client writes only through the door, the project lead asks and answers, team reads, one point in the clarification list and one card each, nothing twice)
+        run: |
+          container=$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -1)
+          docker exec -i "$container" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d postgres \
+            < tests/sql/office-pages-fragen-acceptance.sql
       - name: Verify notifications in the browser and each person's hours (push-service addresses only, keys unreadable, moves with the browser, requests wait for the hours)
         run: |
           container=$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -1)
