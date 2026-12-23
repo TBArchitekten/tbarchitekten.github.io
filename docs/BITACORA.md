@@ -17,6 +17,25 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-23 · Planner: Die Karten der LPH 1 und 2, 5, 6 und 7 sind Arbeitsplätze wie die der LPH 3 · Claude
+- Qué cambió y por qué: Edgar Martínez, 23.12.2026, 15:16: «las mismas tarjetas de los Aufgaben podrían incluir ya las listen o los Tools que hay para hacerlo». 15:24 hat er dem Vorschlag und der Reihenfolge zugestimmt: zuerst die LPH 3 (#435), danach die übrigen Phasen.
+  - **Womit und Belege für alle 152 Karten** der vier Bibliotheken. Von 886 Prüfpunkten macht das Office 111, 368 bereitet es vor, 407 bleiben Arbeit der Person.
+  - **Jede Phase zählt für sich:** Was vor ihrem Beginn liegt, belegt nichts; ohne Terminplan der Phase schlägt das Office ab der LPH 5 nichts als erledigt vor. Eine Kostenberechnung belegt keine Kostenschätzung.
+  - **LPH 1 und 2** lesen Machbarkeit, Angaben zum Projekt und Leitidee. Die Studie sichert dafür, was sie belegt, in ihrem Stand.
+  - **LPH 6 und 7:** Die Karte einer Vergabe bündelt die der Bibliothek und liest Leistungsverzeichnis, Termine und Angebote ihrer Einheit, ohne Namen von Firmen.
+  - **«Leistungen»** gibt es für jede Phase, mit Wahl der Phase; in der Vergabe je Vergabeeinheit. Die Anleitungen der LPH 1 und 2 und der LPH 5 nennen je Karte «Womit» und wer den Prüfpunkt trägt.
+  - «Gebraucht für … Aufgaben» steht jetzt auch in der Vergabe (nur die Karten dieser Einheit) und im Kostenvergleich.
+  - Behoben: Ein Werkzeug, das ein Projekt noch nicht als Reiter hat, öffnete aus der Karte das Panorama statt des Werkzeugs.
+- Archivos: neu `karten-zuordnung.js`, `scripts/womit-anleitung.mjs`; geändert `karten-werkzeuge.js`, `karten-verweis.js`, `app/{karten-platz,work}.js`, `app/planner-wochen.css`, `machbarkeit.js`, die Seiten, die `karten-werkzeuge.js` laden, dazu `lv.html` und `kostenvergleich.html`; `scripts/lph2/anleitung.mjs`, `scripts/muster-lph{3,5}/build_anleitung.mjs`, `planner-lph{2,5}-hilfe.html`; Tests `tests/office-karten-werkzeuge.test.mjs`, `tests/browser/office-karten-platz.chromium.mjs`; `docs/{PLANNER-KARTEN,OFFICE-SYSTEM,ESTADO,BITACORA}.md`, `docs/technik/PLANNER-KARTEN.md`.
+- Base de datos: ninguna (die Belege der Studie stehen in ihrem vorhandenen Stand).
+- Deploy de funciones: ninguno.
+- Cómo verificarlo: vier neue Einheitentests (Grenzen der Phasen, LPH 1 und 2, Vergabe, Leistungen je Einheit) und die Zuordnung aller vier Bibliotheken; zwei neue Browser-Tests, auch am Telefon.
+- Pendiente / limitaciones: Mit echten Projekten noch nicht angesehen. Eine Studie zeigt ihre Belege erst, nachdem sie das nächste Mal gesichert wurde.
+- Nachtrag: PR #442 (Bauen mit Worten) wurde am 23.12.2026 um 22:08 zusammengeführt; `office-skizzen-ai` ist seit 22:09 bereitgestellt, die Seiten sind mit main verglichen. Mit echten Antworten der KI ist es noch nicht probiert.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-23 · Skizzenbuch: Bauen mit Worten, geschrieben oder gesprochen · Claude
 - Qué cambió y por qué: Edgar Martínez, 23.12.2026, 19:35: «si además le agregamos un agente, que le podamos decir lo que dibuje también, escribiendo o con voz». 19:54: «Avanza como lo has propuesto» (vierter Schritt der vereinbarten Reihenfolge).
   - **Eine Zeile im Werkzeug «Bauen»:** «Haus 12 mal 8, links Wohnen, rechts zwei Zimmer» wird ein Grundriss mit Räumen, Türen und Fenstern; «noch eines daneben mit Satteldach» ein Baukörper auf dem Lageplan. Tippen oder sprechen; die Aufnahme wird nur geschrieben, nicht aufbewahrt.

@@ -133,7 +133,7 @@ function stand(schluessel,d,k=null){
     case 'gespraech':{if(!d.gespraeche)return {text:'',art:''};const [b]=k?gespraecheZu(k,d):[];if(!b)return fehlt('noch nicht vorbereitet');return b.status==='festgehalten'?satz(['festgehalten am '+tag(b.datum)]):satz([(spaet(b.datum,h)?'war am ':'vorbereitet für ')+tag(b.datum)],spaet(b.datum,h)?'achtung':'da')}
     case 'ausgabe':{if(!d.ausgaben)return {text:'',art:''};const [a]=k?ausgabenZu(k,d):[],l=liste(d.ausgaben).filter(x=>x.status==='ausgegeben').sort((x,y)=>s(y.datum).localeCompare(s(x.datum)))[0];if(a)return satz([a.status==='ausgegeben'?'ausgegeben am '+tag(a.datum):a.status==='vorgelegt'?'liegt der Projektleitung vor':'in Vorbereitung']);return l?satz(['zuletzt am '+tag(l.datum)],''):fehlt('noch keine')}
     case 'eingang':{if(!d.eingaenge)return {text:'',art:''};const l=liste(d.eingaenge),o=l.filter(x=>x.status!=='eingegangen').length,e=l.filter(x=>x.status==='eingegangen').sort((x,y)=>s(y.datum).localeCompare(s(x.datum)))[0];return !l.length?fehlt('noch keiner'):satz([e&&'zuletzt am '+tag(e.datum),o&&o+' noch nicht eingetragen'],o?'achtung':'da')}
-    case 'terminplan':{if(!d.terminplan)return {text:'',art:''};if(!d.terminplan.length)return fehlt();const o=offeneVorgaenge(d),u=o.filter(t=>spaet(t.end||t.start,h)).length,m=o.filter(t=>t.type==='milestone'&&!spaet(t.start,h)).sort((x,y)=>s(x.start).localeCompare(s(y.start)))[0];return satz([m&&'nächster Termin '+tag(m.start),u&&u+' überfällig'],u?'achtung':'da')}
+    case 'terminplan':{if(!d.terminplan)return {text:'',art:''};if(!d.terminplan.length)return fehlt();const o=offeneVorgaenge(planDer(k,d)),u=o.filter(t=>spaet(t.end||t.start,h)).length,m=o.filter(t=>t.type==='milestone'&&!spaet(t.start,h)).sort((x,y)=>s(x.start).localeCompare(s(y.start)))[0];return satz([m&&'nächster Termin '+tag(m.start),u&&u+' überfällig'],u?'achtung':'da')}
     case 'kosten':{if(d.kosten===undefined)return {text:'',art:''};if(!d.kosten)return fehlt();if(k&&falscheStufe(d,codeVon(k)))return satz(['noch als '+d.kosten.stufenName+' geführt; Stufe in «Quellen» wählen'],'achtung');return satz([d.kosten.netto?euro(d.kosten.netto)+' netto':'noch ohne Beträge',d.kosten.prozent!==null&&d.kosten.prozent!==undefined&&d.kosten.prozent+' % geklärt'])}
     case 'mappe':{if(!d.listen)return {text:'',art:''};const l=k?mappenZu(k,d):mappen(d);if(!l.length)return fehlt();const p=l.flatMap(m=>punkteDer(d,m));return satz([l.length>1?l.length+' Mappen':'',wahr(p.length,'Position','Positionen'),p.length&&p.filter(x=>x.status==='entschieden').length+' entschieden'])}
     case 'produkte':return d.produkte===undefined?{text:'',art:''}:d.produkte?satz([d.produkte+' ausgewählt']):fehlt('noch keine ausgewählt');
@@ -150,6 +150,8 @@ function stand(schluessel,d,k=null){
 /* Eine Kostenschätzung belegt keine Karte der LPH 3, und umgekehrt: Welche Stufe gilt, steht in der Kostenberechnung. */
 const falscheStufe=(d,code)=>{const soll=/^L[12]\./.test(s(code))?['rahmen','schaetzung']:/^L3\./.test(s(code))?['berechnung']:null;return !!soll&&voll(d.kosten?.stufe)&&!soll.includes(d.kosten.stufe)};
 const kurz=(t,n)=>{const x=s(t).replace(/\s+/g,' ').trim();return x.length>n?x.slice(0,n-1).replace(/\s+\S*$/,'')+' …':x};
+// Zu einer Karte zählt der Plan ihrer Phase; gibt es ihn nicht, zählen alle.
+const planDer=(k,d,code=mit(k,'p'))=>{const l=liste(d.terminplan).filter(p=>p.phase===phaseVon(code));return code&&l.length?{...d,terminplan:l}:d};
 const offeneVorgaenge=d=>liste(d.terminplan).filter(p=>p.state?.project?.entwurf!==true).flatMap(p=>liste(p.state?.tasks)).filter(t=>t&&ISO.test(s(t.start))&&t.status!=='Abgeschlossen'&&!ISO.test(s(t.actualEnd)));
 // Wie in der Liste (zustaendigkeit in projektdokumente-kern.js): genau eine planende Stelle (G oder B), nichts mit «?»; «–» braucht keine.
 const eindeutig=x=>{if(s(x.eindeutig).trim()==='–')return true;const w=Object.entries(x).filter(([k])=>k.startsWith('z_')).map(e=>s(e[1])).join(' ').toUpperCase();return !w.includes('?')&&(w.match(/[GB]/g)||[]).length===1};
@@ -282,7 +284,7 @@ const REGELN={
     return null;
   },
   dokumente(d){const z=zeilen(d,'dokumente').filter(x=>voll(x.ergebnis)),m=z.filter(x=>voll(x.stand));return m.length?B(false,'Im Register haben '+m.length+' von '+wahr(z.length,'Ergebnis','Ergebnissen')+' einen Stand.'):null},
-  termin(d,k,a){const t=offeneVorgaenge(d).filter(x=>new RegExp(a,'i').test(s(x.name))).sort((x,y)=>s(x.start).localeCompare(s(y.start)))[0];return t?B(false,'Im Terminplan: «'+kurz(t.name,80)+'» am '+tag(t.start)+'.'):null},
+  termin(d,k,a,x){const t=offeneVorgaenge(planDer(k,d,x.code)).filter(x=>new RegExp(a,'i').test(s(x.name))).sort((x,y)=>s(x.start).localeCompare(s(y.start)))[0];return t?B(false,'Im Terminplan: «'+kurz(t.name,80)+'» am '+tag(t.start)+'.'):null},
   bezug(d,k,a,x){const b=d.kosten?.bezug;if(!b||falscheStufe(d,x.code))return null;const l=a.split(' '),f=l.filter(x=>voll(b[x])),e={BGF:' m²',BRI:' m³',NUF:' m²'};return f.length?B(f.length===l.length&&x.code==='L3.MEN.1','In der '+(d.kosten.stufenName||'Kostenberechnung')+': '+auf(f.map(x=>x+' '+Number(b[x]).toLocaleString('de-DE',{maximumFractionDigits:0})+e[x]))+(f.length<l.length?'; es fehlt '+auf(l.filter(x=>!f.includes(x))):'')+'.'):null},
   kosten(d,k,a,q){
     const x=d.kosten;if(!x||falscheStufe(d,q.code))return null;const n=x.positionen||0;
@@ -373,7 +375,7 @@ function leistungen(bib,tasks=[]){
     return {code:t.id,titel:t.title,abgabe:b.id,abgabeName:s(b.title),hoai:liste(t.hoai),rolle:s(t.owner),task,punkte:c.length||liste(t.checks).length,getan:c.filter(x=>x.done).length,erledigt:!!task?.completed_at||teil&&c.length>0&&c.every(x=>x.done),grad,...o};
   };
   const karten=!mitVe?liste(bib.buckets).flatMap(b=>liste(b.tasks).map(t=>zeile(t,b,je.get(t.id)||null))):ves.flatMap(v=>liste(bib.buckets).filter(b=>(b.id==='S1')===(v==='00')).flatMap(b=>liste(b.tasks).map((t,i)=>{
-    const task=je.get(v==='00'?'VE00.S'+(i+1):'VE'+v+'.'+b.id);return task&&liste(task.checklist).some(x=>s(x.id).startsWith(t.id+'-'))?zeile(t,b,task,true,{abgabe:v==='00'?'Grundlagen':'VE '+v,abgabeName:v==='00'?'':s(task.title).split(' · ').slice(1).join(' · ')}):null}).filter(Boolean)));
+    const task=je.get(v==='00'?'VE00.S'+(i+1):'VE'+v+'.'+b.id);return task&&liste(task.checklist).some(x=>s(x.id).startsWith(t.id+'-'))?zeile(t,b,task,true,{ve:v,abgabe:v==='00'?'Grundlagen':'VE '+v,abgabeName:v==='00'?'':s(task.title).split(' · ').slice(1).join(' · ')}):null}).filter(Boolean)));
   const zahlen=l=>{const da=l.filter(k=>k.task);return {karten:l.length,da:da.length,erledigt:da.filter(k=>k.erledigt).length,punkte:da.reduce((n,k)=>n+k.punkte,0),getan:da.reduce((n,k)=>n+(k.erledigt?k.punkte:k.getan),0),grad:l.reduce((g,k)=>({o:g.o+k.grad.o,v:g.v+k.grad.v,s:g.s+k.grad.s}),{o:0,v:0,s:0})}};
   return {titel:L.titel,gruppen:L.liste.map(([buchstabe,name,text])=>{const l=karten.filter(k=>buchstabe?k.hoai.includes(buchstabe):!k.hoai.length);return {buchstabe,kurz:name,text,karten:l,zahlen:zahlen(l)}}).filter(g=>g.karten.length),zahlen:zahlen(karten),fehlen:karten.filter(k=>!k.task).length};
 }

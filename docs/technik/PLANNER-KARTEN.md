@@ -13,11 +13,12 @@ Für die, die das Office bauen. Die Anleitung für das Team ist `docs/PLANNER-KA
 |---|---|
 | `app/planner-bibliothek.js`, `app/planner-bibliothek-dialog.js` | Karten aus der Bibliothek anlegen und mit dem Terminplan verbinden |
 | `app/planner-wochen.js`, `planner-wochen-kern.js` | Ansicht «Wochen»; die Umschaltung Board, Wochen, Leistungen |
-| `karten-werkzeuge.js` | Zuordnung: Karte → Werkzeuge, Prüfpunkt → Grad, Werkzeug und Beleg; Grundleistungen der HOAI. Rein, ohne DOM |
+| `karten-zuordnung.js` | nur Daten: Karte → Werkzeuge, Prüfpunkt → Grad, Werkzeug und Beleg; Schritte der Vergabe; Grundleistungen der HOAI je Phase |
+| `karten-werkzeuge.js` | was die Zuordnung bedeutet: Stand der Werkzeuge, Regeln der Belege, Leistungen. Rein, ohne DOM; braucht `karten-zuordnung.js` davor |
 | `app/karten-platz.js` | liest den Stand des Projekts, zeigt «Womit» und Belege in der Karte, Ansicht «Leistungen» |
 | `karten-verweis.js` | auf Listen und Werkzeugen: «Gebraucht für … Aufgaben» |
 
-### Zuordnung (`karten-werkzeuge.js`)
+### Zuordnung (`karten-zuordnung.js`)
 
 ```
 'L3.PLI.1': { w: [['planliste','Planliste führen'], …],          // Werkzeug, was man dort tut
@@ -26,10 +27,15 @@ Für die, die das Office bauen. Die Anleitung für das Team ist `docs/PLANNER-KA
 
 - **Grad:** `o` macht das Office, `v` bereitet es vor, `s` macht die Person.
 - **Beleg:** eine Funktion in `REGELN`. Sie bekommt die Daten des Projekts und die Karte und gibt `{voll, text}` oder `null`. `voll` nur, wenn der ganze Satz des Prüfpunkts in den Daten steht; bei Grad `s` nie.
+- Endet ein Prüfpunkt auf ` teil`, trägt der Beleg nur einen Teil des Satzes: Er steht da, aber nie als erledigt.
+- **Phase:** `phaseVon(code)` nennt den Terminplan einer Karte (LPH 1 → `LPH2`, LPH 7 und Vergaben → `LPH6`), `beginn()` seinen ersten Tag. Regeln bekommen das als viertes Argument `{code, von, alt(datum), ungewiss, id}`.
+- **Stufe der Kosten:** Eine Kostenberechnung belegt keine Karte der LPH 2, eine Kostenschätzung keine der LPH 3 (`falscheStufe`).
+- **Vergabe:** `VE03.S2` ist keine Karte der Bibliothek, sondern bündelt sie (`teileVon`). Die Prüfpunkte behalten ihre Nummern (`L6.LVB.1-02`); `vergabeZu()` findet die Vergabe über die Nummer der Einheit. `vergabeKurz()` in `app/karten-platz.js` rechnet mit `lv-kern.js` und `preisspiegel-kern.js` und lässt die Namen der Firmen weg.
+- **Machbarkeit:** `belege()` in `machbarkeit-projekt.js` nennt die Prüfpunkte mit ihrem Satz; `machbarkeit.js` legt sie beim Sichern in `state.belege`, die Regel `studie` liest sie dort.
 - `g` und `a` sind die Namen, an denen Gespräch und Ausgabe einer Karte erkannt werden, wenn sie nicht über den Vorgang des Terminplans verbunden sind; `paket` ist das Themenpaket der Mustermappe.
 - `braucht(codes)` sagt, welche Tabellen und Listen für diese Karten zu lesen sind.
 
-Eine weitere Phase braucht: ihre Karten in `KARTEN`, ihre Grundleistungen in `LEISTUNGEN`, ihre Bibliothek in `BIB` (`app/karten-platz.js`) und `ANLEITUNG`. Der Test `tests/office-karten-werkzeuge.test.mjs` verlangt, dass jeder Prüfpunkt der Bibliothek zugeordnet ist.
+Eine weitere Phase braucht: ihre Karten in `KARTEN`, ihre Grundleistungen in `LEISTUNGEN`, ihre Bibliothek in `MUSTER_PLANNER` (`app/work.js`), dazu `PHASE` und `ANLEITUNG` (`app/karten-platz.js`). Der Test `tests/office-karten-werkzeuge.test.mjs` verlangt, dass jeder Prüfpunkt der Bibliothek zugeordnet ist.
 
 ### Regeln
 

@@ -2451,7 +2451,8 @@ function oeffneWerkzeug(key,kind,ziel=null){
  if(!key||!(isToolView(kind)||['desktop','knowledge','planner','overview'].includes(kind)))return;
  if(ziel){if(kind==='austausch')austauschZiel=ziel;else if(kind==='skizzen')skizzenZiel=ziel;else if(kind==='listen'&&ziel.ablauf)listenAblauf=ziel.ablauf;else if(ziel.id)rememberToolPick(String(key),kind,ziel.id)}
  const offen=ziel?$$('#workToolHost [data-work-tool-pane="'+kind+'"] iframe'):[],los=async()=>{
-  if(OPTIONAL.has(kind)){try{const {data,error}=await sb.from('office_project_abschnitte').select('abschnitt').eq('project_id',key).eq('abschnitt',kind).limit(1);if(!error&&!data?.length){const session=await getSession();await sb.from('office_project_abschnitte').insert({project_id:key,abschnitt:kind,created_by:session?.user?.id})}}catch{}}
+  // Ein Abschnitt, den das Projekt noch nicht hat, kommt dazu; auch in das, was hier schon gelesen ist, sonst öffnete statt des Werkzeugs das Panorama.
+  if(OPTIONAL.has(kind)){try{const {data,error}=await sb.from('office_project_abschnitte').select('abschnitt').eq('project_id',key).eq('abschnitt',kind).limit(1);let da=!error&&!!data?.length;if(!error&&!da){const session=await getSession(),r=await sb.from('office_project_abschnitte').insert({project_id:key,abschnitt:kind,created_by:session?.user?.id});da=!r.error||r.error.code==='23505'}if(da)abschnitte.get(String(key))?.add(kind)}catch{}}
   window.MINDS_WORK.open(key,kind);
  };
  if(!offen.length||!WORK_TOOLS[kind]?.single){void los();return}
