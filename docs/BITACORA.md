@@ -31,7 +31,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Quedó pendiente o sin probar: das echte Modell an einem echten Kick-off.
 - Riesgos o decisiones que necesitan a Gari: ninguno.
 - Nachtrag: #421 ist seit dem 23.12., 10:01 in main und veröffentlicht. Die Migrationen `20261223100000_office_pages_fragen` und `20261223101000_office_besprechung_vermerk_leer` sind seit 10:02 angewendet; `pages-tuer`, `office-werkzeug-lesen`, `office-projekt-check` und `office-dokumente-ai` sind ausgeliefert (antworten ohne Anmeldung mit 401). Frage und Antwort in beide Richtungen in der echten Datenbank mit den echten Rollen durchgespielt, in einer zurückgerollten Transaktion: Ohne den Schalter wird abgelehnt, dieselbe Frage entsteht nur einmal, eine Antwort lässt sich nicht überschreiben.
-- PR: (siehe Merge)
+- PR: #422
 
 ---
 
