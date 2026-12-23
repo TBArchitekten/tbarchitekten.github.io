@@ -187,6 +187,7 @@ In Pages stehen freigegebene Kostenstände: als PDF mit Summen oder, seit 21.12.
 
 **Vergaben im Projekt** (Reiter «Vergabe» in Work: über «+» oder von selbst mit der ersten Vergabe; je Vergabeeinheit eine Vergabe, «Neue Vergabe» legt sie leer, aus einem Muster-LV oder aus einer GAEB-Datei an)
 - Je Vergabeeinheit sind LV, Angebote und Angaben gespeichert. Die Termine kommen aus dem Vergabeterminplan.
+- LV bearbeiten: Titel, Untertitel und Positionen, am Griff ⠿ verschiebbar bis zum Versand. «Positionen übernehmen …» holt sie aus der Kostenberechnung (mit Menge und Preis) oder aus einem LV des Büros (Texte).
 - Preisspiegel je Position: bis acht Angebote (X84), Prüfhinweise, Rang, Mischkalkulation, Nachlass.
 - Von dort geht es weiter:
   - in den Kostenvergleich (je Titel eine Teilleistung);

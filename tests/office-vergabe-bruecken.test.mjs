@@ -214,3 +214,20 @@ test('Herkunft der Kostenvorgaben bleibt im gespeicherten LV; Unlesbares fällt 
   assert.equal(V.normalisiere({lv:{...lv05(),kostenvorgabenQuelle:{kosten:'kein-uuid'}}}).lv.kostenvorgabenQuelle,undefined);
   assert.equal(V.normalisiere({lv:lv05()}).lv.kostenvorgabenQuelle,undefined);
 });
+
+test('Positionen übernehmen: aus der Kostenberechnung mit Menge und Preis, aus einem anderen LV nur die Texte',()=>{
+  const V=require('../vergabe-stand.js'),lv=lv05(),pos=(id,kg,gewerk,titel,rest={})=>({id,kg,gewerk,titel,modus:'menge',menge:'12.5',einheit:'Stk',mengenquelle:{art:'manuell'},kennwert:{art:'angebot',wert:'1100'},notiz:'nur fürs Büro',...rest});
+  const kb={schema:R.SCHEMA,ustProzent:'19',kostenstand:'2026-Q4',indizes:[],regionalfaktor:{wert:''},zuschlag:{wert:''},katalog:[{kg:'334',titel:'Außenwandöffnungen'},{kg:'350',titel:'Decken'}],elemente:[],gruppen:{},positionen:[
+    pos('a','334','FE','Oberlicht'),pos('b','334','FE','Öffnerantrieb',{modus:'betrag',betrag:'4200',menge:null,einheit:null}),pos('c','334','SO','Raffstore'),pos('d','350','EST','Estrich',{einheit:'qm'}),pos('e','334','FE',lv.bereiche[1].positionen[0].kurztext),pos('f','334','FE','Entfällt',{status:'entfaellt'}),pos('g','334','FE','Ohne Preis',{kennwert:{art:'angebot',wert:''}})]};
+  const z=B.positionenAusKb({lv,kb,R}),je=id=>z.find(x=>x.id===id);
+  assert.deepEqual(z.map(x=>[x.id,x.passt,x.schon]),[['a',true,false],['b',true,false],['c',false,false],['e',false,true],['g',true,false],['d',false,false]],'vorgewählt sind die Gewerke des LV; was schon da ist, nicht noch einmal');
+  assert.deepEqual([je('a').menge,je('a').einheit,je('a').ep,je('a').gruppe,je('a').langtext],['12.5','St','1100','Außenwandöffnungen','']);assert.deepEqual([je('b').menge,je('b').einheit,je('b').ep,je('b').art],['1','psch','4200','pauschal']);assert.deepEqual([je('d').einheit,je('g').ep],['m²','']);
+  assert.doesNotMatch(JSON.stringify(z),/fürs Büro/,'Notizen bleiben im Büro');assert.ok(B.positionenAusKb({lv:{...lv,gewerke:[]},kb,R}).find(x=>x.id==='c').passt,'ohne Gewerke zählen die Kostengruppen');
+  // In einen Titel, mit Herkunft; die Kostenkontrolle rechnet sofort damit.
+  const ziel=lv.bereiche[1],n=ziel.positionen.length,neu=V.positionenDazu(lv,[je('a'),je('b')],{bereich:ziel.id,herkunft:{art:'kostenberechnung',text:'Kostenberechnung LPH 3, Stand 01.12.2026'}});
+  assert.equal(ziel.positionen.length,n+2);assert.deepEqual([neu[0].kg,neu[0].ep,neu[1].art,neu[0].herkunft.art],['334','1100','pauschal','kostenberechnung']);assert.deepEqual(L.pruefen(lv).filter(x=>x.schwere==='fehler'),[]);assert.equal(V.normalisiere({lv}).lv.bereiche[1].positionen.at(-2).herkunft.text,'Kostenberechnung LPH 3, Stand 01.12.2026');
+  // Aus einem anderen LV: Texte und Titel, ohne Menge und Preis jenes Projekts.
+  const leer=V.leer({titel:'Neu'}).lv,quelle=lv05(),a=B.positionenAusLv({lv:leer,quelle});assert.equal(a.length,22);assert.ok(a.every(x=>!x.ep&&!x.passt&&(x.art==='pauschal'?x.menge==='1':x.menge==='')));assert.ok(a.some(x=>x.langtext.length>40));
+  const dazu=V.positionenDazu(leer,a.slice(0,6));assert.deepEqual(leer.bereiche.map(b=>[b.titel,b.oz,b.positionen.length]),[[quelle.bereiche[0].titel,'01',4],[quelle.bereiche[1].titel,'02',2]]);assert.equal(dazu.length,6);
+  assert.deepEqual([...new Set(L.pruefen(leer).filter(x=>x.schwere==='fehler').map(x=>x.art))],['menge'],'fehlende Mengen nennt die Prüfung');assert.throws(()=>V.positionenDazu(leer,Array(3000).fill(a[0])),/höchstens 3000/);
+});

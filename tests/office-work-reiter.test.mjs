@@ -218,7 +218,7 @@ test('Reiter «Vergabe»: Vergaben je Vergabeeinheit im Rahmen, über «+» wäh
   assert.match(lv,/if\(!lv&&NEU&&IM_REITER\)\{await ladeMitglied\(\);await ladeListe\(\);/);
   assert.match(lv,/if\(IM_REITER\)dialog\.addEventListener\('close',\(\)=>\{if\(!angelegt\)abgebrochen\(\)\},\{once:true\}\);/);
   assert.match(lv,/function abgebrochen\(\)\{try\{window\.parent\.postMessage\(\{tbaOfficeTool:'abgebrochen'\},location\.origin\)\}catch\{\}\}/);
-  assert.match(read('lv.html'),/<script src="\.\/lv\.js\?v=11"><\/script>/);
+  assert.match(read('lv.html'),/<script src="\.\/lv\.js\?v=12"><\/script>/);
   const sql=read('supabase/migrations/20261220210000_office_vergabe_reiter_und_verlauf.sql');
   assert.match(sql,/alter table public\.office_project_abschnitte drop constraint office_project_abschnitte_abschnitt_check;\nalter table public\.office_project_abschnitte add constraint office_project_abschnitte_abschnitt_check\n  check \(abschnitt = any \(array\['terminplan','kosten','mustermappe','produkte','hersteller','kostenvergleich','vergabe'\]::text\[\]\)\);/);
   assert.match(sql,/alter table public\.office_projekt_ereignisse drop constraint office_projekt_ereignisse_bereich_check;\nalter table public\.office_projekt_ereignisse add constraint office_projekt_ereignisse_bereich_check\n  check \(bereich = any \(array\['planner','terminplan','liste','desktop','kosten','produkte','vergabe'\]::text\[\]\)\);/);

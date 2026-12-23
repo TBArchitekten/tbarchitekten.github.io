@@ -82,6 +82,15 @@
 .lv-kg{display:inline-flex;align-items:center;gap:4px}
 .lv-tab .c-akt{width:1%;white-space:nowrap;text-align:right}
 .lv-tab-edit td{padding:6px 8px}
+.lv-griff{appearance:none;border:0;background:none;color:var(--m-ink-faint);cursor:grab;font:inherit;font-size:15px;line-height:1;padding:6px 6px 6px 0;margin:0;touch-action:none;vertical-align:middle}
+.lv-griff:hover,.lv-griff:focus-visible{color:var(--m-blue)}
+.lv-zieht td{opacity:.45}
+.lv-linie{position:fixed;z-index:30;height:2px;border-radius:1px;background:var(--m-blue);pointer-events:none}
+@media print{.lv-griff,.lv-linie{display:none}}
+.lv-holen-liste{max-height:min(46vh,460px);overflow:auto;border-top:1px solid var(--m-border-soft);border-bottom:1px solid var(--m-border-soft)}
+.lv-holen-titel td{font-weight:600;padding-top:12px}
+.lv-holen .lv-mini td{vertical-align:top}
+.lv-holen .lv-mini .meta{margin-left:24px}
 .lv-tab-edit .c-menge,.lv-tab-edit .c-ep{width:110px}
 .lv-tab-edit .c-eh{width:92px}
 .lv-unterkopf{font-size:14px;margin:14px 0 6px}

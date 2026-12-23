@@ -197,7 +197,7 @@ test('LV im Projekt bearbeiten: Menge, Kurztext, neue Position ohne verlorenen K
     await page.locator(`[data-lv-pos-neu="${b1.id}"]`).click();
     await page.waitForFunction(()=>document.querySelectorAll('tr.lv-pos').length===23);
     const neu=page.locator('tr.lv-pos').nth(4);
-    assert.equal(await neu.locator('td.c-oz').innerText(),'01.0050');
+    assert.match(await neu.locator('td.c-oz').innerText(),/01\.0050$/);
     assert.equal(await page.evaluate(()=>document.activeElement?.dataset?.k),'kurztext','Fokus im Kurztext der neuen Position');
     await page.keyboard.type('Zusätzliche Bemusterung vor Ort');
     await page.keyboard.press('Tab');
@@ -352,6 +352,26 @@ test('Nur lesen: das übrige Office sieht die Vergabe, ändert nichts und bekomm
     assert.equal(await page.locator('[data-act="neu"]').count(),0);
     assert.deepEqual(fehler,[]);
   }finally{await ctx.close()}
+});
+
+test('LV ordnen: am Griff ziehen, mit den Pfeiltasten, Untertitel; ab dem Versand bleibt jede Ordnungszahl',async()=>{
+  const st=V.leer({lv:MUSTER.lvs.find(x=>x.ve==='05')}),{ctx,page,fehler}=await oeffne({vorgaben:{__vgVergabe:st},ziel:'lv.html?id=77777777-7777-4777-8777-777777777777'});
+  try{
+    await page.locator('[data-act="bearbeiten"]').click();await page.locator('table.lv-tab-edit').waitFor();
+    const [b1,b2]=st.lv.bereiche,folge=async b=>(await vergabe(page)).state.lv.bereiche.find(x=>x.id===b.id)?.positionen.map(p=>p.id),griff=id=>page.locator('[data-lv-griff="'+id+'"]'),mitte=async l=>{const b=await l.boundingBox();return {x:b.x+b.width/2,y:b.y+b.height/2,h:b.height,o:b.y}};
+    // Die letzte Position des ersten Titels vor die erste ziehen: Die Linie zeigt, wohin, danach steht sie mit neuer Nummer da.
+    const letzte=b1.positionen.at(-1),erste=b1.positionen[0];await page.locator('tr[data-id="'+erste.id+'"]').evaluate(e=>scrollTo(0,e.getBoundingClientRect().top+scrollY-160));const von=await mitte(griff(letzte.id)),nach=await mitte(page.locator('tr[data-id="'+erste.id+'"]'));
+    await page.mouse.move(von.x,von.y);await page.mouse.down();await page.mouse.move(von.x,nach.o+6,{steps:8});await page.locator('.lv-linie:not([hidden])').waitFor();if(process.env.FOTOS)await page.screenshot({path:process.env.FOTOS+'/lv-ordnen-ziehen.png'});await page.mouse.up();
+    await page.locator('tr[data-id="'+letzte.id+'"] td.c-oz',{hasText:'01.0010'}).waitFor();await gespeichert(page,2);assert.deepEqual(await folge(b1),[letzte.id,...b1.positionen.slice(0,-1).map(p=>p.id)]);assert.equal(await page.locator('.lv-linie:not([hidden])').count(),0);
+    // Pfeil nach oben aus dem zweiten Titel: ans Ende des ersten; der Griff behält den Fokus. Esc bricht einen Zug ab.
+    const p2=b2.positionen[0];await griff(p2.id).focus();await page.keyboard.press('ArrowUp');await gespeichert(page,3);assert.equal((await folge(b1)).at(-1),p2.id);assert.equal(await page.evaluate(()=>document.activeElement?.dataset?.lvGriff),p2.id);await page.keyboard.press('ArrowDown');await gespeichert(page,4);assert.equal((await folge(b2))[0],p2.id);
+    await griff(p2.id).evaluate(e=>scrollTo(0,e.getBoundingClientRect().top+scrollY-400));const m=await mitte(griff(p2.id));await page.mouse.move(m.x,m.y);await page.mouse.down();await page.mouse.move(m.x,m.y-120,{steps:4});await page.keyboard.press('Escape');await page.mouse.up();assert.equal((await folge(b2))[0],p2.id);
+    // Untertitel: Er nimmt die Positionen des Titels auf und lässt sich gleich benennen.
+    await page.locator('[data-lv-unter-neu="'+b1.id+'"]').click();await page.keyboard.type('Baustelle einrichten');await page.keyboard.press('Tab');let neu;for(let i=0;i<40&&neu?.bereiche?.[0]?.titel!=='Baustelle einrichten';i++){await page.waitForTimeout(100);neu=(await vergabe(page)).state.lv.bereiche[0]}assert.deepEqual([neu.positionen.length,neu.bereiche.length,neu.bereiche[0].titel,neu.bereiche[0].positionen.length],[0,1,'Baustelle einrichten',b1.positionen.length]);
+    await page.locator('tr[data-id="'+letzte.id+'"] td.c-oz',{hasText:'01.01.0010'}).waitFor();if(process.env.FOTOS)await page.screenshot({path:process.env.FOTOS+'/lv-ordnen-untertitel.png'});assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+  const weg=V.leer({lv:MUSTER.lvs.find(x=>x.ve==='05')});weg.vergabe=V.vergabeNormal({termine:{versand:'2026-01-15'}});const u=await oeffne({vorgaben:{__vgVergabe:weg},ziel:'lv.html?id=77777777-7777-4777-8777-777777777777'});
+  try{await u.page.locator('[data-act="bearbeiten"]').click();await u.page.locator('table.lv-tab-edit').waitFor();assert.equal(await u.page.locator('[data-lv-griff],[data-lv="nummerieren"]').count(),0);assert.match(await u.page.locator('body').innerText(),/Das LV ist seit dem 15\.01\.2026 bei den Bietern: Ordnungszahlen bleiben/);assert.deepEqual(u.fehler,[])}finally{await u.ctx.close()}
 });
 
 test('iPhone: das LV im Projekt bearbeiten ohne Querscrollen der Seite',async()=>{
@@ -581,6 +601,26 @@ test('Kostenvorgaben aus der Kostenberechnung: Vorschlag je Kostengruppe, nur di
     assert.match(await page.locator('.lv-vorgaben-quelle').innerText(),/^Aus der Kostenberechnung LPH 3 vom 01\.12\.2026, übernommen am \d\d\.\d\d\.\d{4} \(Gewerke FE\)\.$/);
     assert.equal(await page.locator('[data-lv-vorgabe="334"]').inputValue(),'220000,00','im Feld ohne Tausenderpunkt');
     assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+});
+
+test('Positionen übernehmen: aus der Kostenberechnung vorgewählt, aus einem Muster-LV gesucht; die Menge fehlt dann noch',async()=>{
+  const R=require('../../kosten-rechnen.js'),pos=(id,kg,gewerk,titel,menge,ep)=>({id,kg,gewerk,titel,modus:'menge',menge,einheit:'St',mengenquelle:{art:'manuell'},kennwert:{art:'angebot',wert:ep},notiz:'nur fürs Büro'});
+  const kb={schema:R.SCHEMA,ustProzent:'19',kostenstand:'2026-Q4',indizes:[],regionalfaktor:{wert:''},zuschlag:{wert:''},katalog:[{kg:'334',titel:'Außenwandöffnungen'},{kg:'362',titel:'Dachöffnungen'}],
+    positionen:[pos('f1','334','FE','Rundfenster, festverglast','3','2400'),pos('r1','334','SO','Raffstore','20','900'),pos('d1','362','SPE','Lichtkuppel','2','1800')],elemente:[],gruppen:{}};
+  const {ctx,page,fehler}=await oeffne({vorgaben:{__vgVergabe:V.leer({lv:MUSTER.lvs.find(x=>x.ve==='05')}),__vgKosten:kb},ziel:'lv.html?id=77777777-7777-4777-8777-777777777777'});
+  try{
+    await page.locator('[data-act="bearbeiten"]').click();await page.locator('[data-lv="holen"]').click();const dlg=page.locator('#lvDialog'),knopf=dlg.locator('button[type="submit"]');
+    await dlg.locator('td',{hasText:'Rundfenster'}).waitFor();assert.deepEqual(await dlg.locator('input[type=checkbox][value]').evaluateAll(l=>l.filter(x=>x.dataset.gruppe===undefined).map(x=>[x.value,x.checked])),[['f1',true],['r1',false],['d1',false]]);assert.equal(await knopf.innerText(),'Übernehmen (1)');
+    assert.doesNotMatch(await dlg.innerText(),/fürs Büro/);assert.match(await dlg.innerText(),/Dachöffnungen/);if(process.env.FOTOS)await page.screenshot({path:process.env.FOTOS+'/lv-holen-kb.png'});
+    assert.equal(await dlg.locator('select[name="titel"] option:checked').innerText(),'02 Fenster','dort stehen die meisten Positionen der KG 334');await knopf.click();await page.locator('.ps-meldung',{hasText:'Eine Position übernommen.'}).waitFor();await gespeichert(page,2);
+    const p=(await vergabe(page)).state.lv.bereiche[1].positionen.at(-1);assert.deepEqual([p.kurztext,p.menge,p.ep,p.kg,p.herkunft.text],['Rundfenster, festverglast','3','2400','334','Kostenberechnung LPH 3, Stand 01.12.2026']);
+    // Aus dem Muster-LV Innentüren: suchen, anhaken, in einen Titel wie dort. Die Menge trägt das Büro ein.
+    await page.locator('[data-lv="holen"]').click();await dlg.locator('td',{hasText:'Rundfenster'}).waitFor();assert.match(await dlg.locator('tr',{hasText:'Rundfenster'}).innerText(),/steht schon im LV/);
+    await dlg.locator('select[name="quelle"]').selectOption('muster:16');await page.waitForFunction(()=>document.querySelectorAll('#lvDialog .lv-holen-liste tr').length>9);const alle=await dlg.locator('.lv-holen-liste input[value]').count();
+    await dlg.locator('input[name="suche"]').fill('schiebe');const treffer=await dlg.locator('.lv-holen-liste input[type=checkbox]:not([data-gruppe])').count();assert.ok(treffer>0&&treffer<alle,'gefunden '+treffer+' von '+alle);await dlg.locator('.lv-holen-liste input[type=checkbox]:not([data-gruppe])').first().check();if(process.env.FOTOS)await page.screenshot({path:process.env.FOTOS+'/lv-holen-muster.png'});
+    assert.equal(await dlg.locator('select[name="titel"] option:checked').innerText(),'Titel wie in der Quelle');await knopf.click();await page.locator('.ps-meldung',{hasText:'Eine Position übernommen; einer fehlt noch die Menge.'}).waitFor();await gespeichert(page,3);
+    const q=(await vergabe(page)).state.lv.bereiche.at(-1).positionen[0];assert.deepEqual([q.menge,q.ep,/^Muster-LV VE 16/.test(q.herkunft.text),q.langtext.length>20],['',undefined,true,true]);assert.equal(await page.evaluate(()=>document.activeElement?.dataset?.k),'menge','gleich im Feld, das fehlt');assert.deepEqual(fehler,[]);
   }finally{await ctx.close()}
 });
 
