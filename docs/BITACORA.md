@@ -31,7 +31,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Quedó pendiente o sin probar: am echten iPhone (der Rand ist im Browser nachgestellt).
 - Riesgos o decisiones que necesitan a Gari: ninguno. Eine Zeile nennt weiter die Modellierungsrichtlinien von Graphisoft, weil ihre Lizenz es verlangt.
 - Nachtrag: #432 ist seit dem 23.12., 15:46 in main.
-- PR: (siehe Merge)
+- PR: #433
 
 ---
 
