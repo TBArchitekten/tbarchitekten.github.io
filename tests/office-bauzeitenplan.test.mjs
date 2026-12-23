@@ -138,7 +138,7 @@ test('Holzbau-Villa: Varianten, Größe skaliert, laufende Vergaben aus den Kost
   assert.equal(by.get('l_ZI').durationAT,40,'Lieferzeit nicht');
   assert.equal(by.get('t406').durationAT,30,'Trocknung nicht');
   assert.deepEqual([by.get('v_ZI').durationAT,by.get('v_ZI').status],[5,'In Bearbeitung']);
-  assert.deepEqual([by.get('v_FE').durationAT,by.get('v_FE').status,by.get('v_FE').progress],[1,'Erledigt',100]);
+  assert.deepEqual([by.get('v_FE').durationAT,by.get('v_FE').status,by.get('v_FE').progress],[1,'Abgeschlossen',100]);
   assert.equal(B.faktor(100),0.75);assert.equal(B.faktor(5000),1.6);assert.equal(B.faktor(null),1);
 });
 
@@ -224,7 +224,7 @@ test('Entwurf: nicht in den Fristen, nicht in Pages, nicht im Abgleich; frist:fa
 
 test('Anlegen im Office: Baubeginn, Zuschnitt aus der Kostenberechnung, Meilenstein als Anker, Entwurf',()=>{
   const js=read('app/office-projects.js');
-  assert.match(js,/const BZ_SKRIPTE=\['\.\.\/kosten-rechnen\.js\?v=office6','\.\.\/gewerke\.js\?v=1','\.\.\/bauzeit\.js\?v=3'\];/);
+  assert.match(js,/const BZ_SKRIPTE=\['\.\.\/kosten-rechnen\.js\?v=office6','\.\.\/gewerke\.js\?v=1','\.\.\/bauzeit\.js\?v=4'\];/);
   assert.match(js,/document\.getElementById\('officePlanStartLabel'\)\.textContent=bau\?'Baubeginn':vergabe\?'Beginn \(aus dem Bauzeitenplan gerechnet\)':'Projektstart';/);
   assert.match(read('bauzeit.js'),/planArt:'bauzeitenplan',entwurf:true,/);
   assert.match(js,/B\.erzeugen\(\{muster:template\.state,/);
@@ -234,9 +234,9 @@ test('Anlegen im Office: Baubeginn, Zuschnitt aus der Kostenberechnung, Meilenst
   // Baubeginn nach Meilenstein: 40 AT nach dem Meilenstein, dann beginnt der Bauzeitenplan mit ihm (Vergabe Erd- und Rohbau).
   assert.match(js,/name="ankerAT" min="0" max="260" step="1" value="40"/);
   // Die Module lädt der Dialog erst beim Bauzeitenplan; dieselben Versionen wie auf den Seiten.
-  for(const f of ['bauablauf.html'])for(const s of ['kosten-rechnen.js?v=office6','gewerke.js?v=1','bauzeit.js?v=3','bauablauf.js?v=4'])assert.ok(read(f).includes(s),f+' '+s);
+  for(const f of ['bauablauf.html'])for(const s of ['kosten-rechnen.js?v=office6','gewerke.js?v=1','bauzeit.js?v=4','bauablauf.js?v=5'])assert.ok(read(f).includes(s),f+' '+s);
   const tp=read('terminplan.html');
-  for(const s of ['kosten-rechnen.js?v=office6','gewerke.js?v=1','bauzeit.js?v=3','terminplan-bauzeit.js?v=2'])assert.ok(tp.includes(s),s);
+  for(const s of ['kosten-rechnen.js?v=office6','gewerke.js?v=1','bauzeit.js?v=4','terminplan-bauzeit.js?v=2'])assert.ok(tp.includes(s),s);
   assert.ok(tp.indexOf('terminplan-engine.js')<tp.indexOf('terminplan-bauzeit.js'),'Motor vor der Leiste');
   assert.match(tp,/<div class="bz-leiste" id="bzLeiste" hidden><\/div>/);
   assert.match(tp,/bau:'#8a6d3b'/);
@@ -279,6 +279,23 @@ test('Abgleich mit der Kostenberechnung: neue und entfallene Gewerke, andere BGF
   assert.match(js,/from\('office_kosten_instances'\)\.select\('id,state,is_archived'\)\.eq\('id',id\)\.maybeSingle\(\)/);
   assert.match(js,/return \[\.\.\.kbHinweise\(d\),\.\.\.liste\];/);
   assert.match(js,/' · seitdem geändert, siehe Hinweise'/);
+});
+
+test('Von der Entscheidung bis zum Einbau: Kette aus den Verknüpfungen, Stand aus der Entscheidungsliste',()=>{
+  const {st}=plan(VILLA,{baubeginn:'2027-04-12'}),by=new Map(st.tasks.map(t=>[t.id,t])),k=A.kette(st.tasks,'e_FE');
+  // Fenster: Werkplanung, dann Fertigung und Lieferung, dann der Einbau; jede Angabe steht so im Plan.
+  assert.equal(k.liefer.von,by.get('l_FE').start);assert.equal(k.liefer.bis,by.get('l_FE').end);assert.equal(k.einbau,by.get('t204').start);assert.ok(k.vorher.von>by.get('e_FE').start&&k.vorher.bis<k.liefer.von);
+  assert.deepEqual(A.kette(st.tasks,'gibt-es-nicht'),{vorher:null,liefer:null,einbau:'',davor:null});
+  // Einbau ist der des eigenen Gewerks; was ein anderes früher braucht, steht dabei.
+  const z=(id,gewerk,start,dependencies,rest={})=>({id,name:id,type:'task',category:'bau',group:'g01',gewerk,start,end:start,dependencies:dependencies.map(pred=>({pred})),...rest}),ks=[{id:'e',type:'milestone',gewerk:'AZ',group:'g00',start:'2027-03-01',end:'2027-03-01'},z('v','AZ','2027-03-05',['e'],{group:'g00',category:'arch'}),z('Unterfahrt','BM','2027-05-05',['v']),z('Fertigung und Lieferung','AZ','2027-09-01',['v'],{group:'g00',lieferzeit:true}),z('Montage','AZ','2028-01-10',['Fertigung und Lieferung'])];
+  assert.deepEqual(A.kette(ks,'e'),{vorher:{von:'2027-03-05',bis:'2027-03-05'},liefer:{von:'2027-09-01',bis:'2027-09-01'},einbau:'2028-01-10',davor:{datum:'2027-05-05',name:'Unterfahrt'}});
+  const p={id:'bz-1',phase:'LPH8',state:st},m=A.modell(p,{heute:'2027-01-10',liste:[{daten:{termin:'bz-1/e_FE',status:'entschieden',entschieden_am:'2027-01-08'}},{daten:{termin:'bz-1/e_AZ',status:'vorgelegt'}},{daten:{termin:'anderer-plan/e_ELT',status:'entschieden'}},{daten:{status:'entschieden'}}]}),je=id=>m.entscheidungen.find(e=>e.id===id);
+  assert.deepEqual([je('e_FE').erledigt,je('e_FE').am,je('e_FE').liegtVor],[true,'2027-01-08',false]);if(je('e_AZ'))assert.deepEqual([je('e_AZ').erledigt,je('e_AZ').liegtVor],[false,true]);assert.equal(je('e_ELT').erledigt,false,'nur der eigene Plan zählt');
+  // Jede Entscheidung liegt vor dem, was auf sie folgt; keine nennt einen Puffer.
+  for(const e of m.entscheidungen)for(const d of [e.vorher?.von,e.liefer?.von,e.einbau].filter(Boolean))assert.ok(d>=e.datum,e.name);assert.ok(m.entscheidungen.filter(e=>e.einbau).length>=m.entscheidungen.length-1,'fast jede führt bis auf die Baustelle');
+  // Im Terminplan erledigt heißt «Abgeschlossen»; auch dann ist nichts überfällig.
+  const alt=structuredClone(st);Object.assign(alt.tasks.find(t=>t.id==='e_ELT'),{status:'Abgeschlossen',start:'2026-12-01',end:'2026-12-01'});const x=A.modell({id:'bz-1',state:alt},{heute:'2027-01-10'}).entscheidungen.find(e=>e.id==='e_ELT');assert.deepEqual([x.erledigt,x.ueberfaellig],[true,false]);
+  const svg=A.svgEntscheidungen(m);assert.equal((svg.match(/class="ba-raute[ "]/g)||[]).length,m.entscheidungen.length);assert.match(svg,/ba-raute-leer/);assert.match(svg,/Fertigung und Lieferung: \d\d\.\d\d\.\d{4} bis/);assert.doesNotMatch(svg,/NaN|undefined/);assert.equal(A.svgEntscheidungen({entscheidungen:[]}),'');
 });
 
 test('Terminentwicklung (MTA): Linien über die Basispläne, erreicht auf der Diagonale, Farbe je Meilenstein',()=>{
