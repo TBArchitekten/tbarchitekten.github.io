@@ -546,6 +546,18 @@ test('Pages im Büro: Pläne hochladen zeigt vorher Nummer, Titel und Index; Tit
   await page.close();
 });
 
+// Dateien des Projekts legt nur sein Team ab, auch bei der Büroleitung (Durchsicht vom 22.12.2026): einmal fragen, dann weiter.
+test('Pages im Büro: Hochladen, wenn man nicht im Projektteam ist: eine Frage, dann geht es weiter',async()=>{
+  const {page,fehler}=await seite({office:{access_token:'office-token',user:{id:'u-office',email:'pl@bernhardarchitekten.com',user_metadata:{}}},daten:{office_project_members:[]}});
+  await page.goto(adresse('pages/#dokumente'));await page.waitForSelector('#app:not(.hidden)');await page.evaluate(()=>{window.__schreiben.length=0;sessionStorage.removeItem('__schreiben')});
+  await page.click('#bearbBtn');await page.click('[data-aktion="hoch|dokument"]');await page.setInputFiles('#fDateien',{name:'Bericht.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4 test')});
+  const frage=page.locator('dialog[data-projektteam]');await page.click('#dlgKnoepfe .b');await frage.waitFor();assert.match(await frage.innerText(),/kann nur das Team von «/);
+  await frage.locator('[data-nein]').click();await page.waitForFunction(()=>/nur das Projektteam/.test(document.querySelector('#dlg .fortschritt').textContent));assert.deepEqual(await page.evaluate(()=>window.__schreiben),[],'nichts geschrieben');
+  await page.click('#dlgKnoepfe .b');await frage.waitFor();await frage.locator('[data-ja]').click();await page.waitForFunction(()=>!document.getElementById('dlg').open);
+  const w=await page.evaluate(()=>window.__schreiben.map(x=>x.tabelle));assert.equal(w[0],'office_project_members');assert.equal(w.filter(x=>x==='office_project_members').length,1,'danach nicht noch einmal');assert.equal(w.at(-1),'office_pages_medien');
+  assert.deepEqual(fehler.filter(x=>!/Projektteam/.test(x)),[]);await page.close();
+});
+
 test('Pages im Büro: Vorschläge aus dem Office für den Verlauf (Entscheidungen, Planstände), nur Angehaktes, nicht veröffentlicht',async()=>{
   const daten={office_projektdokumente:[{id:'d2',project_id:PID,art:'entscheidungsliste'}],
     office_projektdokument_zeilen:[{id:'e1',dokument_id:'d2',nr:3,daten:{status:'entschieden',thema:'Fassade',entscheidung:'B: Holzfassade Lärche',entschieden_am:'2026-12-05',entscheider:'Bauherrschaft'}},

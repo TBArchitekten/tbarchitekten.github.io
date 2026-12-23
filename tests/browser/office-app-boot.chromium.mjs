@@ -250,6 +250,30 @@ for(const leitet of [false,true]){
   });
 }
 
+// Der Desktop eines Projekts gehört dem Team, auch bei der Büroleitung (Regel in der Datenbank). Wer nicht dabei ist, sah einen leeren
+// Desktop und beim Hochladen einen englischen Fehler; jetzt steht dort, warum, und die Büroleitung nimmt sich auf (23.12.2026).
+for(const rolle of ['admin','member']){
+  test('Work: Desktop, wenn man nicht im Projektteam ist ('+(rolle==='admin'?'Büroleitung: ein Klick, dann ist er da':'andere: die Projektleitung nimmt auf')+')',async()=>{
+    const page=await browser.newPage({viewport:{width:1400,height:1000}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
+    await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase/,r=>r.fulfill({contentType:'text/javascript',body:fake}));await page.route(/supabase\.co|fonts\.(googleapis|gstatic)/,r=>r.abort());
+    const me='11111111-1111-4111-8111-111111111111',leitung='22222222-2222-4222-8222-222222222222',P='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+    await page.addInitScript(([me,leitung,P,role])=>{window.__fakeLive=['office_project_members'];window.__fakeRows={
+      office_members:[{user_id:me,email:'gari@fixture.invalid',display_name:'Gari Beispiel',role,is_active:true,must_change_password:false},{user_id:leitung,email:'k@fixture.invalid',display_name:'Antonia Beispiel',role:'member',is_active:true,must_change_password:false}],
+      office_project_members:[{id:'m1',project_id:P,user_id:leitung}]}},[me,leitung,P,rolle]);
+    try{
+      await page.goto(`http://localhost:${server.address().port}/app/#section=work&project=${P}`);await page.waitForFunction(()=>window.MINDS_WORK?.open);await page.waitForTimeout(1200);
+      await page.evaluate(()=>window.MINDS_WORK.open(null,'desktop'));const leer=page.locator('#workBody .work-empty',{hasText:'sieht nur das Projektteam (Antonia Beispiel)'});await leer.waitFor();
+      assert.equal(await page.locator('[data-work-upload]').count(),0,'nichts zum Hochladen');
+      if(rolle==='member'){assert.equal(await leer.locator('button').count(),0);assert.match(await leer.innerText(),/Die Projektleitung kann Sie unter Projekte ins Team aufnehmen/)}
+      else{
+        await leer.locator('button',{hasText:'Ins Team aufnehmen'}).click();await page.locator('[data-work-upload]').waitFor();assert.match(await page.locator('[data-work-team]').innerText(),/Antonia Beispiel, Gari Beispiel/);
+        assert.deepEqual(await page.evaluate(()=>window.__writes.filter(w=>w.table==='office_project_members').map(w=>[w.op,w.value])),[['insert',{project_id:P,user_id:me,added_by:me}]]);
+      }
+      assert.deepEqual(errors,[]);
+    }finally{await page.close()}
+  });
+}
+
 // Anfragen (29.11.2026): was eine Kollegin über ihren Assistenten von dieser Person will, steht unter «Braucht Sie», mit
 // Absender, Projekt und Text; beantwortet wird direkt auf der Karte, mit der Sitzung der Person. Seit 07.12.2026 (Gari:
 // «Has la C») ist «Braucht Sie» am Desktop ein Panel im Schreibtisch, und Heute führt dorthin; am Telefon bleibt Heute.

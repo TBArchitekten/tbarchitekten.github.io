@@ -98,6 +98,14 @@ test('Zwei Lieferungen an einem Tag haben je ihren Ordner, auch vom selben Büro
   assert.equal((await ordnerVon())['2701_HLS_GR_OG_100_a.pdf'],'06 Fachplanung/Haustechnik/2027-02-02 Arbeitsstand 01 (2)');assert.deepEqual(t.fehler,[]);await t.ctx.close();
 });
 
+test('Zwei Personen am selben Eingang: Eine ordnet zu, die andere hakt ab, was fehlt; beides steht danach darin, eingetragen wird der neue Stand',async()=>{
+  const t=await seite(),{page}=t;await t.gib([LIEFERUNG]);await t.ruhe(1);const dort=w=>page.evaluate(w=>{const e=window.__db.office_eingaenge[0];if(w.fehlt)e.inhalt={...e.inhalt,fehlt:w.fehlt};if(w.wer)e.optionen={...e.optionen,pruefen:{wer:w.wer,bis:'2027-02-09'}};e.updated_at=w.am},w);
+  await dort({fehlt:['Schächte'],wer:'c2',am:'2026-12-22T12:00:01.000Z'});await page.locator('[data-e-frage]').first().check();await page.waitForFunction(()=>/Jemand hat diesen Eingang inzwischen auch geändert\. Jetzt steht beides hier\./.test(document.querySelector('[data-melde]').textContent));
+  let [e]=await t.db('office_eingaenge');assert.deepEqual([e.inhalt.fehlt,e.optionen.pruefen.wer,Object.keys(e.optionen.antworten).length],[['Schächte'],'c2',1]);assert.equal(await page.getAttribute('[data-e-fehlt="Schächte"]','aria-pressed'),'true');assert.equal(await page.inputValue('[data-e-wer]'),'c2');
+  await dort({fehlt:['Schächte','Technikflächen'],am:'2026-12-22T12:00:02.000Z'});await page.click('[data-e-eintragen]');await page.waitForFunction(()=>/^Jemand hat diesen Eingang inzwischen .*Bitte ansehen, dann eintragen\.$/.test(document.querySelector('[data-melde]').textContent));assert.equal(await page.getAttribute('[data-e-fehlt="Technikflächen"]','aria-pressed'),'true');
+  await page.click('[data-e-eintragen]');await page.locator('[data-e-post]').waitFor();[e]=await t.db('office_eingaenge');assert.deepEqual([e.status,e.inhalt.fehlt],['eingegangen',['Schächte','Technikflächen']]);assert.deepEqual(t.fehler,[]);await t.ctx.close();
+});
+
 test('Nachfragen: Was überfällig ist, steht oben; die E-Mail nennt Tag und Grund. Am Handy passt alles in die Breite',async()=>{
   const t=await seite({viewport:{width:390,height:844},zeit:'2027-03-01T09:00:00+01:00'}),{page}=t;assert.match(await t.text('.aw-liste >> nth=0'),/Beiträge zum Arbeitsstand 01\s*von Haustechnik, Tragwerk und Elektro/);await page.locator('[data-e-nachfragen]').first().click();await page.locator('.aw-nach').waitFor();assert.deepEqual(await page.locator('.aw-nach [data-n]').allInnerTexts(),['Haustechnik','Tragwerk','Elektro']);
   assert.match(await page.inputValue('.aw-nach .aw-text'),/war Ihr Beitrag zum Arbeitsstand 01 zum \d{2}\.\d{2}\.2027 vereinbart\. Bei uns ist er noch nicht angekommen\./);await t.foto('eingang-9-nachfragen',{fullPage:false});await page.click('.aw-nach [data-zu]');assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'nichts ragt heraus');

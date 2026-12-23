@@ -311,8 +311,8 @@ test('Oberfläche: Reiter «Wissen» neben Panorama, geladen vor work.js, liest 
   assert.match(work,/\['overview','planner','knowledge'\]\.includes\(b\.dataset\.workView\)/);
   assert.match(work,/:view==='knowledge'\?\(OFFICE\?renderWissen\(\):renderKnowledge\(\)\)/);
   assert.match(work,/isCurrent:\(\)=>current===workRenderVersion&&view==='knowledge'&&project\?\.id===id/);
-  assert.ok(index.indexOf('<script src="./office-wissen.js?v=office9"></script>')>0);
-  assert.ok(index.indexOf('./office-wissen.js?v=office9')<index.indexOf('./work.js?v=office105'),'vor work.js');
+  assert.ok(index.indexOf('<script src="./office-wissen.js?v=office10"></script>')>0);
+  assert.ok(index.indexOf('./office-wissen.js?v=office10')<index.indexOf('./work.js?v=office105'),'vor work.js');
   assert.match(index,/<link rel="stylesheet" href="\.\/office-wissen\.css\?v=office3">/);
   // Keine direkten Schreibzugriffe; nur die Funktionen für das Team (seit 01.12.2026 auch «Passt so» im Abgleich der Fristen).
   assert.doesNotMatch(js,/\.(insert|update|upsert|delete)\(/);

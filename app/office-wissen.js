@@ -441,7 +441,8 @@ async function render(ctx,{behalten=false}={}){
   if(ctx.isCurrent&&!ctx.isCurrent())return;
   if(daten.imTeam===false){
     body.innerHTML='<div class="wissen"><div class="wissen-leer"><h3>Das Projektwissen sieht das Projektteam</h3>'+
-      '<p>Sie gehören nicht zum Team von «'+esc(project.name)+'». Die Projektleitung kann Sie unter Projekte ins Team aufnehmen.</p></div></div>';
+      '<p>Sie gehören nicht zum Team von «'+esc(project.name)+'».'+(daten.leitung?'</p><p><button type="button" class="secondary" data-wissen-insteam>Ins Team aufnehmen</button></p>':' Die Projektleitung kann Sie unter Projekte ins Team aufnehmen.</p>')+'</div></div>';
+    const b=body.querySelector('[data-wissen-insteam]');if(b)b.onclick=async()=>{b.disabled=true;try{await window.TBA_PROJEKTTEAM.aufnehmen({sb:ctx.sb,projekt:project,ich:daten.uid});await render(ctx)}catch(e){b.disabled=false;b.insertAdjacentText('afterend',' '+(e.message||e))}};
     return;
   }
   if(vorgemerkt){const s=daten.seiten.find(x=>norm(x.title)===norm(vorgemerkt));if(s){zustand.ansicht='seite';zustand.seite=s.id}}

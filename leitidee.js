@@ -5,7 +5,7 @@
    Prüfen und Streifen: leitidee-streifen.js, Zeichnen: leitidee-skizze.js. */
 (()=>{
 'use strict';
-const L=window.TBA_LEITIDEE_KERN,T=window.TBA_LEITIDEE,CHECK=window.TBA_PROJEKT_CHECK,sb=window.MINDS_SUPABASE;
+const L=window.TBA_LEITIDEE_KERN,T=window.TBA_LEITIDEE,CHECK=window.TBA_PROJEKT_CHECK,G=window.TBA_GEMEINSAM,sb=window.MINDS_SUPABASE;
 const root=document.getElementById('li'),inApp=!!window.WINDOW_NATIVE?.available,params=new URLSearchParams(location.search),UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PROJEKT=UUID.test(params.get('projekt')||'')?params.get('projekt'):null,IM_REITER=window.self!==window.top&&window.name!=='tba-werkzeug';
 const s=v=>v===null||v===undefined?'':String(v),esc=t=>s(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -54,7 +54,7 @@ async function start(){
     imTeam=!!te.data?.length;darf=mi.data.role==='admin'||projekt.projektleiter_id===ich||imTeam;
     if(!darf)return fehler('Die Leitidee sieht das Projektteam. Die Projektleitung nimmt Sie ins Team auf.');
     if(!st||ei.error)return fehler('Die Leitidee ist gerade nicht erreichbar. Bitte noch einmal öffnen.');
-    stand=st;satz=s(st.leitidee.satz);zeilen=L.saetze(st.leitidee.saetze);if(!zeilen.length)zeilen=[{id:'s1',text:'',wo:''}];eintraege=ei.data||[];plaene=tp.data||[];
+    stand=st;satz=s(st.leitidee.satz);zeilen=L.saetze(st.leitidee.saetze);gemeinsam={id:PROJEKT,fassung:s(st.leitidee.updated_at),basis:{satz,saetze:G.kopie(st.leitidee.saetze||[])}};if(!zeilen.length)zeilen=[{id:'s1',text:'',wo:''}];eintraege=ei.data||[];plaene=tp.data||[];
     zeige();await ladeBilder();
     if(params.get('pruefen')==='1')pruefen({terminplan:params.get('plan')||'',vorgang:params.get('vorgang')||''});
   }catch(e){console.error('Leitidee',e);fehler(e?.message||'Die Leitidee ist nicht erreichbar.')}
@@ -83,17 +83,26 @@ function zeigeGeprueft(){
   const p=stand.pruefungen,e=$('[data-geprueft]');if(!e)return;
   e.innerHTML=p.length?'<details class="li-geprueft"><summary>Zuletzt geprüft: '+esc(L.anlassMitTag(p[0].anlass,p[0].created_at))+': '+esc(L.zusammen(p[0].antworten))+'</summary><ul>'+p.slice(0,20).map(x=>'<li><b>'+esc(L.anlassMitTag(x.anlass,x.created_at))+'</b>'+(x.antworten||[]).map(a=>'<span><i class="li-punkt '+esc(a.ist)+'" aria-hidden="true"></i>'+esc(a.text)+' <em>'+esc(L.istName(a.ist))+(a.notiz?': '+esc(a.notiz):'')+'</em></span>').join('')+'</li>').join('')+'</ul></details>':'';
 }
-let uhr=0,offen=false,kette=Promise.resolve();
+// Auf welchem gemeinsamen Stand diese Seite weiterschreibt; neuMalen: Während jemand in einem Satz schreibt, wird die Liste erst danach neu gemalt.
+let uhr=0,offen=false,kette=Promise.resolve(),neuMalen=false,gemeinsam={id:PROJEKT,fassung:'',basis:{satz:'',saetze:[]}};
 function sichern(){offen=true;clearTimeout(uhr);uhr=setTimeout(()=>void schreibe(),900)}
 function schreibe(){
   clearTimeout(uhr);if(!offen)return kette;offen=false;
   const werte={satz:satz.trim().slice(0,600),saetze:L.saetze(zeilen)};
   kette=kette.then(async()=>{
-    const fort=()=>sb.from('office_leitideen').update(werte).eq('project_id',PROJEKT).select('project_id');
-    let r=stand.da?await fort():await sb.from('office_leitideen').insert({project_id:PROJEKT,...werte}).select('project_id');
-    if(r.error&&s(r.error.code)==='23505')r=await fort();
-    if(r.error||!r.data?.length){offen=true;melde('Nicht gespeichert'+(r.error?.message?': '+r.error.message:'')+'. Ihr Text bleibt hier stehen.',{schlecht:true});return}
-    stand.da=true;stand.leitidee={...stand.leitidee,...werte};melde('Gespeichert');
+    let r;const z=gemeinsam;
+    if(!z.fassung){
+      const n=await sb.from('office_leitideen').insert({project_id:PROJEKT,...werte}).select('updated_at');
+      if(!n.error&&n.data?.length){z.fassung=s(n.data[0].updated_at);z.basis=G.kopie(werte);r={ok:true,felder:werte}}
+      else if(s(n.error?.code)==='23505')z.fassung='1970-01-01T00:00:00Z';   // im selben Moment hat sie jemand anderes begonnen
+      else r={fehler:n.error||{}};
+    }
+    // Hat inzwischen jemand anderes geschrieben, steht danach beides da (gemeinsam-kern.js).
+    r=r||await G.speichere(sb,'office_leitideen',z,werte,'','project_id');
+    if(!r.ok){offen=true;melde('Nicht gespeichert'+(r.fehler?.message?': '+r.fehler.message:'')+'. Ihr Text bleibt hier stehen.',{schlecht:true});return}
+    stand.da=true;stand.leitidee={...stand.leitidee,...r.felder};if(!r.anders)return melde('Gespeichert');
+    const jetzt=G.drei(werte,{satz:satz.trim().slice(0,600),saetze:L.saetze(zeilen)},r.felder);satz=s(jetzt.satz);zeilen=L.saetze(jetzt.saetze);if(!zeilen.length)zeilen=[{id:'s1',text:'',wo:''}];
+    const h=$('[data-satz-haupt]');if(h&&h!==document.activeElement){h.value=satz;wachsen(h)}if(!document.activeElement?.closest?.('[data-saetze]'))zeigeSaetze();else neuMalen=true;zeigeBuch();beispiel();melde('Jemand hat die Leitidee inzwischen auch geändert. Jetzt steht beides hier.');
   }).catch(e=>{offen=true;melde('Nicht gespeichert: '+(e?.message||e),{schlecht:true})});
   return kette;
 }
@@ -238,7 +247,7 @@ root.addEventListener('input',e=>{
   if(t.dataset.satzHaupt!==undefined){satz=t.value;beispiel();sichern();return}
   const li=t.closest('[data-saetze] [data-satz]');if(li&&t.dataset.feld){const x=zeilen.find(z=>z.id===li.dataset.satz);if(x){x[t.dataset.feld]=t.value;beispiel();sichern()}}
 });
-root.addEventListener('focusout',e=>{if(e.target.closest('.li-idee,.li-saetze'))void schreibe()});
+root.addEventListener('focusout',e=>{if(e.target.closest('.li-idee,.li-saetze'))void schreibe();if(neuMalen&&!e.relatedTarget?.closest?.('[data-saetze]')){neuMalen=false;zeigeSaetze()}});
 root.addEventListener('keydown',e=>{
   if(e.key!=='Enter'||e.shiftKey||!e.target.matches?.('[data-satz-haupt],[data-saetze] textarea,[data-saetze] input'))return;
   e.preventDefault();const li=e.target.closest('[data-satz]');if(e.target.dataset.feld==='text')li.querySelector('[data-feld=wo]').focus();else if(li&&li===li.parentElement.lastElementChild)satzNeu();else (li?.nextElementSibling||$('[data-saetze] li'))?.querySelector('textarea')?.focus()||(!li&&!zeilen.length&&satzNeu());

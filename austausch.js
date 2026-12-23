@@ -9,7 +9,7 @@
    Gespeichert wird in office_ausgaben; das Ausgeben selbst macht office_ausgabe_ausgeben in einem Zug. */
 (()=>{
 'use strict';
-const A=window.TBA_AUSGABE,K=window.TBA_PROJEKTDOKUMENTE,D=window.TBA_AUSTAUSCH_DATEIEN,PN=window.TBA_PLANNAME,PB=window.TBA_PDF_BLATT,X=window.TBA_PROJEKTDOKUMENTE_EXPORT,N=window.TBA_NETZ,sb=window.MINDS_SUPABASE,root=document.getElementById('aw');
+const A=window.TBA_AUSGABE,K=window.TBA_PROJEKTDOKUMENTE,D=window.TBA_AUSTAUSCH_DATEIEN,PN=window.TBA_PLANNAME,PB=window.TBA_PDF_BLATT,X=window.TBA_PROJEKTDOKUMENTE_EXPORT,N=window.TBA_NETZ,G=window.TBA_GEMEINSAM,sb=window.MINDS_SUPABASE,root=document.getElementById('aw');
 const params=new URLSearchParams(location.search),UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,PROJEKT=UUID.test(params.get('projekt')||'')?params.get('projekt'):null,IM_REITER=window.self!==window.top&&window.name!=='tba-werkzeug',inApp=!!window.WINDOW_NATIVE?.available;
 const s=v=>v===undefined||v===null?'':String(v),esc=v=>s(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),$=q=>root.querySelector(q),tag=A.tag,wahr=(n,e,m)=>n+' '+(n===1?e:m),muss=r=>{if(r?.error)throw Error(r.error.message||s(r.error));return r?.data};
 const heute=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())},neueId=()=>Math.random().toString(36).slice(2,10),PAGES='https://tbarchitekten.github.io/pages/';
@@ -138,13 +138,16 @@ async function anlegen(w){
   if(r.error&&/23505/.test(s(r.error.code))){await laden();return vorbereiten(w.zeile_id)}
   ausgaben.unshift(muss(r));await oeffne(r.data.id);
 }
+// Der Entwurf, wie die Seite ihn führt: fassung und basis sagen, auf welchem gemeinsamen Stand sie weiterschreibt (gemeinsam-kern.js).
+const bereit=r=>{const z={...r,inhalt:{plaene:[],unterlagen:[],weg:[],...r.inhalt},optionen:{...r.optionen},nachricht:{...r.nachricht},fassung:s(r.updated_at)};z.basis=G.kopie(G.nur(r,zuSpeichern(z)));return z};
+const holeBilder=async()=>{adr=await D.adressen(sb,a.inhalt.plaene.map(p=>p.vorschau_pfad&&p.vorschau_pfad.slice(0,-4)+'_k.jpg')).catch(()=>new Map())};
 function adresse(){const q=new URLSearchParams({projekt:PROJEKT});if(a)q.set('ausgabe',a.id);try{history.replaceState(null,'','?'+q)}catch{}}
 async function oeffne(id){
   const r=muss(await sb.from('office_ausgaben').select('*').eq('id',id).maybeSingle());if(!r)return uebersicht();ein.vergiss();be.vergiss();const i=ausgaben.findIndex(x=>x.id===id);if(i<0)ausgaben.unshift(r);else ausgaben[i]=r;
   // Kommen seine Dateien noch an, ist es derselbe Entwurf wie eben.
-  const l=laeufe.von(id);a=l&&r.status!=='ausgegeben'?l:{...r,inhalt:{plaene:[],unterlagen:[],weg:[],...r.inhalt},optionen:{...r.optionen},nachricht:{...r.nachricht}};if(a===l){dirty=true;clearTimeout(uhr);uhr=setTimeout(()=>void speichern(),700)}auf='';adresse();
+  const l=laeufe.von(id);a=l&&r.status!=='ausgegeben'?l:bereit(r);if(a===l){dirty=true;clearTimeout(uhr);uhr=setTimeout(()=>void speichern(),700)}auf='';adresse();
 
-  adr=await D.adressen(sb,a.inhalt.plaene.map(p=>p.vorschau_pfad&&p.vorschau_pfad.slice(0,-4)+'_k.jpg')).catch(()=>new Map());
+  await holeBilder();
   if(a.status==='ausgegeben')return beleg();
   await bib(phase());zeige();void vergleicheAlle();
 }
@@ -251,17 +254,34 @@ const zuSpeichern=(z=a)=>({titel:s(z.titel).trim()||'Ausgabe',datum:z.datum||nul
 function beruehrt(z){if(z.status==='vorgelegt'&&!leitet){z.status='entwurf';void frageZu(z.id)}}
 function geaendert({neu=true}={}){beruehrt(a);dirty=true;clearTimeout(uhr);uhr=setTimeout(()=>void speichern(),700);if(neu)zeige()}
 async function speichern(){
-  clearTimeout(uhr);if(speichert)await speichert;if(!dirty||!a||a.status==='ausgegeben')return true;dirty=false;const id=a.id,w=zuSpeichern();
-  speichert=(async()=>{const r=await sb.from('office_ausgaben').update(w).eq('id',id).select('id');if(r.error||!r.data?.length){dirty=true;melde('Nicht gespeichert'+(r.error?': '+r.error.message:'; bitte neu laden.'),{schlecht:true});return false}const i=ausgaben.findIndex(x=>x.id===id);if(i>=0)ausgaben[i]={...ausgaben[i],...w};return true})();const g=await speichert;speichert=null;return g;
+  clearTimeout(uhr);if(speichert)await speichert;if(!dirty||!a||a.status==='ausgegeben')return true;dirty=false;
+  speichert=sichere(a);const g=await speichert;speichert=null;return g;
 }
-const laeufe=D.unterwegs(async z=>{
-  if(a===z){dirty=true;return speichern()}const w=zuSpeichern(z),r=await sb.from('office_ausgaben').update(w).eq('id',z.id).select('id');if(r.error)throw Error(r.error.message);
-  const i=ausgaben.findIndex(x=>x.id===z.id);if(i>=0&&r.data?.length)ausgaben[i]={...ausgaben[i],...w};if(nurUebersicht())uebersicht();return true;
-});
+/* Schreibt einen Entwurf, ob er gerade offen ist oder nicht, eins nach dem anderen. Hat ihn inzwischen jemand anderes geändert, steht danach
+   beides darin, hier wie dort; was währenddessen getippt wurde, auch. */
+const sichere=z=>z.kette=(z.kette||Promise.resolve()).then(()=>schreibe(z)).catch(e=>{console.error('Speichern',e);return false});
+async function schreibe(z){
+  if(z.weg)return true;const w=G.kopie(zuSpeichern(z)),r=await G.speichere(sb,'office_ausgaben',z,w,'ausgegeben');
+  if(r.fehler){if(a===z){dirty=true;melde('Nicht gespeichert: '+s(r.fehler.message),{schlecht:true})}return false}
+  if(r.weg||r.zu){z.weg=!!r.weg;if(a===z){dirty=false;await oeffne(z.id);melde(r.weg?'Diesen Entwurf hat jemand verworfen.':'Diese Ausgabe ist inzwischen ausgegeben.',{schlecht:true,bleibt:true})}return true}
+  const i=ausgaben.findIndex(x=>x.id===z.id);if(i>=0)ausgaben[i]={...ausgaben[i],...r.felder};if(nurUebersicht())uebersicht();
+  if(r.anders){uebernimm(z,G.drei(w,zuSpeichern(z),r.felder));if(a===z){await holeBilder();if(a===z){zeige();void vergleicheAlle();melde('Jemand hat diesen Entwurf inzwischen auch geändert. Jetzt steht beides hier.',{bleibt:true})}}return 'anders'}return true;
+}
+function uebernimm(z,w){const alt=new Map(z.inhalt.plaene.map(p=>[p.id,p]));Object.assign(z,w,{inhalt:{...w.inhalt,plaene:[...w.inhalt.plaene.map(p=>({...p,...(alt.get(p.id)?.klein?{klein:alt.get(p.id).klein}:{})})),...z.inhalt.plaene.filter(p=>p.liest)]}})}
+// Zurück auf der Seite, oder bevor etwas hinausgeht: Hat jemand den Entwurf inzwischen geändert, steht zuerst der neue Stand da (dann false).
+async function frisch(dann=''){
+  const z=a;if(!z||dirty||speichert||geschieht||z.status==='ausgegeben'||laeufe.von(z.id))return true;const {data:r,error}=await sb.from('office_ausgaben').select('updated_at').eq('id',z.id).maybeSingle();
+  if(error||a!==z||dirty||r&&s(r.updated_at)===z.fassung)return true;await oeffne(z.id);melde(!r?'Diesen Entwurf hat jemand verworfen.':a?.status==='ausgegeben'?'Diese Ausgabe ist inzwischen ausgegeben.':'Jemand hat diesen Entwurf inzwischen geändert. Hier steht jetzt der neue Stand.'+dann,{bleibt:true});return false;
+}
+// Bevor etwas hinausgeht: gesichert und auf dem neuesten Stand. Sonst steht jetzt da, was neu ist, und wer ausgibt, sieht es zuerst an.
+async function neuester(z){
+  const dann=' Bitte ansehen, dann ausgeben.',g=await speichern();if(g==='anders'&&a===z)melde('Jemand hat diesen Entwurf inzwischen auch geändert. Jetzt steht beides hier.'+dann,{bleibt:true});return g===true&&await frisch(dann)&&a===z;
+}
+const laeufe=D.unterwegs(z=>sichere(z));
 // Eine Datei ist da (oder nicht aufgenommen): In der offenen Ausgabe sieht man es, sonst wird sie im Hintergrund gesichert.
 function angekommen(z){if(z.weg)return;if(a===z)geaendert();else{beruehrt(z);void laeufe.sichern(z)}}
 const alles=()=>{void speichern();void ein.speichern();void be.speichern()};
-addEventListener('pagehide',alles);document.addEventListener('visibilitychange',()=>{if(document.hidden)alles();else void be.frisch()});
+addEventListener('pagehide',alles);document.addEventListener('visibilitychange',()=>{if(document.hidden)alles();else{void frisch();void ein.frisch();void be.frisch()}});
 
 // ---------- Dateien ----------
 const ordnerName=(z,tag='')=>(tag?tag+' ':'')+s(z.titel).slice(0,80).trim()+(tag?'':' (in Vorbereitung)'),ordnerLauf=new Map();
@@ -367,8 +387,10 @@ async function ausgeben(){
   if(!await insTeam())return;
   // Bei schlechter Verbindung dauert schon das Sichern: Der Knopf zeigt, dass etwas geschieht.
   const k0=$('[data-ausgeben]'),wieder=()=>{const k=$('[data-ausgeben]');if(k){k.disabled=false;k.textContent='Ausgeben'}};if(k0){k0.disabled=true;k0.textContent='Einen Moment …'}
-  await speichern();let x=stand();const datum=a.datum||heute(),namen=A.aufzaehlen(a.empfaenger.map(e=>e.name));
+  const z=a;if(!await neuester(z))return wieder();const x=stand(),datum=a.datum||heute(),namen=A.aufzaehlen(a.empfaenger.map(e=>e.name));
   const ja=await frage('Ausgeben an '+namen+'?','<p>'+esc([x.plaene.length&&wahr(x.plaene.length,'Plan','Pläne')+' mit Planliste',x.unterlagen.length&&wahr(x.unterlagen.length,'Unterlage','Unterlagen')].filter(Boolean).join(' und '))+', Datum '+tag(datum)+'.'+(x.pages.bauherr||x.pages.fachplanung?' In Pages sieht das '+[x.pages.bauherr&&'die Bauherrschaft',x.pages.fachplanung&&'die Fachplanung'].filter(Boolean).join(' und ')+' sofort.':'')+'</p>'+(nichtDabei().length?'<p class="aw-warn">'+esc(A.aufzaehlen(nichtDabei().map(q=>'«'+q.name+'»'),3))+(nichtDabei().length===1?' ist':' sind')+' nicht dabei.</p>':'')+(x.hinweise.length?'<p class="aw-warn">'+wahr(x.hinweise.length,'Hinweis ist','Hinweise sind')+' noch offen.</p>':'')+'<p class="meta">Die Nachricht schicken Sie danach selbst. Was ausgegeben ist, lässt sich nicht mehr ändern.</p>','Ausgeben');if(!ja)return wieder();
+  // Während jemand die Frage liest, kann eine Kollegin noch etwas dazulegen.
+  if(!await neuester(z))return wieder();
   const kn=$('[data-ausgeben]');if(kn){kn.disabled=true;kn.textContent='Wird ausgegeben …'}
   if(await hinaus(()=>ausgebenJetzt(x,datum))!=='unklar')wieder();
 }

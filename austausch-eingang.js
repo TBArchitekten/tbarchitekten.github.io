@@ -6,7 +6,7 @@
    Teil von austausch.js, das den Rahmen gibt (c). Rechnen: eingang-kern.js, post-kern.js, plan-lage.js (als Worker). */
 (()=>{
 'use strict';
-const E=window.TBA_EINGANG,A=window.TBA_AUSGABE,K=window.TBA_PROJEKTDOKUMENTE,D=window.TBA_AUSTAUSCH_DATEIEN,P=window.TBA_POST,N=window.TBA_NETZ;
+const E=window.TBA_EINGANG,A=window.TBA_AUSGABE,K=window.TBA_PROJEKTDOKUMENTE,D=window.TBA_AUSTAUSCH_DATEIEN,P=window.TBA_POST,N=window.TBA_NETZ,G=window.TBA_GEMEINSAM;
 window.TBA_EINGANG_SEITE=c=>{
 const {sb,root,PROJEKT,s,esc,$,tag,wahr,muss,heute,neueId,knopf,melde,teil,frage}=c;
 let liste=[],team=null,e=null,dirty=false,uhr=0,speichert=null,adr=new Map(),geht='',alleDa=false;
@@ -52,11 +52,13 @@ async function oeffne(id){
   const r=muss(await sb.from('office_eingaenge').select('*').eq('id',id).maybeSingle());if(!r)return c.uebersicht();const i=liste.findIndex(x=>x.id===id);if(i<0)liste.unshift(r);else liste[i]=r;
   // Kommt noch etwas an, ist es derselbe Eingang wie eben.
   const l=laeufe.von(id);c.schliesseAusgabe();e=l&&r.status!=='eingegangen'?l:bereit(r);if(e===l){dirty=true;clearTimeout(uhr);uhr=setTimeout(()=>void speichern(),700)}adresse();
-  adr=await D.adressen(sb,e.inhalt.plaene.map(p=>p.vorschau_pfad&&p.vorschau_pfad.slice(0,-4)+'_k.jpg')).catch(()=>new Map());if(e.status==='eingegangen')return beleg();
+  await holeBilder();if(e.status==='eingegangen')return beleg();
   if(!team){const m=await sb.from('office_project_members').select('user_id').eq('project_id',PROJEKT),ids=(m.data||[]).map(x=>x.user_id),n=ids.length?await sb.from('office_members').select('user_id,display_name').in('user_id',ids):{data:[]};team=(n.data||[]).map(x=>({id:x.user_id,name:s(x.display_name)})).sort((a,b)=>a.name.localeCompare(b.name,'de'))}
   zeige();void pruefeAlle();
 }
-const bereit=r=>({...r,von:{...r.von},inhalt:{plaene:[],unterlagen:[],fehlt:[],...r.inhalt},optionen:{...r.optionen},antwort:{...r.antwort}});
+// Der Eingang, wie die Seite ihn führt: fassung und basis sagen, auf welchem gemeinsamen Stand sie weiterschreibt (gemeinsam-kern.js).
+const FELDER={titel:1,datum:1,disziplin:1,stand:1,von:1,inhalt:1,antwort:1,optionen:1},bereit=r=>{const z={...r,von:{...r.von},inhalt:{plaene:[],unterlagen:[],fehlt:[],...r.inhalt},optionen:{...r.optionen},antwort:{...r.antwort},fassung:s(r.updated_at)};z.basis=G.kopie(G.nur(r,FELDER));return z};
+const holeBilder=async()=>{adr=await D.adressen(sb,e.inhalt.plaene.map(p=>p.vorschau_pfad&&p.vorschau_pfad.slice(0,-4)+'_k.jpg')).catch(()=>new Map())};
 async function anlegen(){const r=muss(await sb.from('office_eingaenge').insert({project_id:PROJEKT,titel:'Eingang',datum:heute(),inhalt:{plaene:[],unterlagen:[],fehlt:[]}}).select('*').single());liste.unshift(r);return bereit(r)}
 
 // ---------- Rechnen: alles, was die Seite weiß ----------
@@ -123,14 +125,26 @@ const fuer=(z,tun)=>{const alt=e;e=z;try{return tun()}finally{e=alt}};
 function zuSpeichern(){const x=stand();return {titel:x.titel.slice(0,200),datum:e.datum,disziplin:e.disziplin,stand:x.stand,von:e.von,inhalt:{...e.inhalt,plaene:e.inhalt.plaene.filter(p=>!p.liest).map(({klein,liest,ecke,...p})=>p)},antwort:e.antwort,optionen:e.optionen}}
 function geaendert({neu=true}={}){dirty=true;clearTimeout(uhr);uhr=setTimeout(()=>void speichern(),700);if(neu)zeige()}
 async function speichern(){
-  clearTimeout(uhr);if(speichert)await speichert;if(!dirty||!e||e.status==='eingegangen')return true;dirty=false;const id=e.id,w=zuSpeichern();
-  speichert=(async()=>{const r=await sb.from('office_eingaenge').update(w).eq('id',id).select('id');if(r.error||!r.data?.length){dirty=true;melde('Nicht gespeichert'+(r.error?': '+r.error.message:'; bitte neu laden.'),{schlecht:true});return false}const i=liste.findIndex(x=>x.id===id);if(i>=0)liste[i]={...liste[i],...w};return true})();const g=await speichert;speichert=null;return g;
+  clearTimeout(uhr);if(speichert)await speichert;if(!dirty||!e||e.status==='eingegangen')return true;dirty=false;
+  speichert=sichere(e);const g=await speichert;speichert=null;return g;
 }
-
-const laeufe=D.unterwegs(async z=>{
-  if(e===z){dirty=true;return speichern()}const w=fuer(z,zuSpeichern),r=await sb.from('office_eingaenge').update(w).eq('id',z.id).select('id');if(r.error)throw Error(r.error.message);
-  const i=liste.findIndex(x=>x.id===z.id);if(i>=0&&r.data?.length)liste[i]={...liste[i],...w};if(c.nurUebersicht())c.uebersicht();return true;
-});
+/* Schreibt einen Eingang, ob er gerade offen ist oder nicht, eins nach dem anderen. Hat ihn inzwischen jemand anderes geändert, steht danach
+   beides darin, hier wie dort; was währenddessen getippt wurde, auch. */
+const sichere=z=>z.kette=(z.kette||Promise.resolve()).then(()=>schreibe(z)).catch(x=>{console.error('Speichern',x);return false});
+async function schreibe(z,mit={}){
+  if(z.weg)return true;const w={...G.kopie(fuer(z,zuSpeichern)),...mit},r=await G.speichere(sb,'office_eingaenge',z,w,'eingegangen');
+  if(r.fehler){if(e===z){dirty=true;melde('Nicht gespeichert: '+s(r.fehler.message),{schlecht:true})}return false}
+  if(r.weg||r.zu){z.weg=!!r.weg;if(e===z){dirty=false;await oeffne(z.id);melde(r.weg?'Diesen Eingang hat jemand verworfen.':'Dieser Eingang ist inzwischen eingetragen.',{schlecht:true,bleibt:true})}return true}
+  const i=liste.findIndex(x=>x.id===z.id);if(i>=0)liste[i]={...liste[i],...r.felder};if(c.nurUebersicht())c.uebersicht();
+  if(r.anders){uebernimm(z,G.drei(w,fuer(z,zuSpeichern),r.felder));if(e===z){await holeBilder();if(e===z){zeige();void pruefeAlle();melde('Jemand hat diesen Eingang inzwischen auch geändert. Jetzt steht beides hier.',{bleibt:true})}}return 'anders'}return true;
+}
+function uebernimm(z,w){const alt=new Map(z.inhalt.plaene.map(p=>[p.id,p]));Object.assign(z,w,{inhalt:{...w.inhalt,plaene:[...w.inhalt.plaene.map(p=>({...p,...(alt.get(p.id)?.klein?{klein:alt.get(p.id).klein}:{})})),...z.inhalt.plaene.filter(p=>p.liest)]}})}
+// Zurück auf der Seite, oder bevor eingetragen wird: Hat jemand den Eingang inzwischen geändert, steht zuerst der neue Stand da (dann false).
+async function frisch(dann=''){
+  const z=e;if(!z||dirty||speichert||z.status==='eingegangen'||laeufe.von(z.id))return true;const {data:r,error}=await sb.from('office_eingaenge').select('updated_at').eq('id',z.id).maybeSingle();
+  if(error||e!==z||dirty||r&&s(r.updated_at)===z.fassung)return true;await oeffne(z.id);melde(!r?'Diesen Eingang hat jemand verworfen.':e?.status==='eingegangen'?'Dieser Eingang ist inzwischen eingetragen.':'Jemand hat diesen Eingang inzwischen geändert. Hier steht jetzt der neue Stand.'+dann,{bleibt:true});return false;
+}
+const laeufe=D.unterwegs(z=>sichere(z));
 // Eine Datei ist da (oder nicht dabei): Im offenen Eingang sieht man es, sonst wird er im Hintergrund gesichert.
 const angekommen=z=>{if(z.weg)return;if(e===z)geaendert();else void laeufe.sichern(z)};
 
@@ -253,9 +267,14 @@ async function dateiOeffnen(u){
 
 // ---------- Eintragen ----------
 // Bis er eingetragen ist, lässt sich auf der Seite nichts anderes anklicken (hinaus).
-async function eintragen(kn){if(!await c.insTeam())return;kn.disabled=true;kn.textContent='Wird eingetragen …';await c.hinaus(()=>eintragenJetzt())}
+async function eintragen(kn){
+  if(!await c.insTeam())return;const z=e;kn.disabled=true;kn.textContent='Einen Moment …';
+  const dann=' Bitte ansehen, dann eintragen.',g=await speichern();if(g==='anders'&&e===z)melde('Jemand hat diesen Eingang inzwischen auch geändert. Jetzt steht beides hier.'+dann,{bleibt:true});
+  if(g!==true||!await frisch(dann)||e!==z){if(kn.isConnected){kn.disabled=false;kn.textContent='Eintragen'}return}
+  kn.textContent='Wird eingetragen …';await c.hinaus(()=>eintragenJetzt());
+}
 async function eintragenJetzt(){
-  await speichern();const x=stand(),t=text(x),z=e;let gerufen=false;
+  const x=stand(),t=text(x),z=e;let gerufen=false;
   // Ob er eingetragen ist, sagt die Datenbank, nicht die Verbindung.
   const steht=async()=>(await sb.from('office_eingaenge').select('status').eq('id',z.id).maybeSingle()).data?.status==='eingegangen',fertig=async()=>{await c.laden();await oeffne(z.id);melde('Eingetragen. Jetzt die Antwort schicken.',{bleibt:true})};
   try{
@@ -265,7 +284,7 @@ async function eintragenJetzt(){
     const punkte=E.belege(kr,x,{liste:c.listen.eingang||[],kreis:kreis()}),p=E.register({...x,beantwortet,aufgabe,punkte});
     // Festgehalten wird, was gerechnet ist: Lage, letzte Fassung und unser Stand stehen danach im Eingang selbst.
     e.antwort={...t,eigen:!!e.antwort.eigen};e.inhalt={...e.inhalt,alles:x.alles,plaene:x.plaene.map(({klein,liest,ecke,...q})=>({...q,vorher:q.vorher?{index:q.vorher.index,eingegangen:q.vorher.eingegangen,datei_id:q.vorher.datei_id,seite:q.vorher.seite}:null,grund:(({stand,titel,auf,gueltig,neu})=>stand?{stand,titel,auf,gueltig,neu}:null)(E.grundlageVon(q,x.unsere))}))};
-    const w=zuSpeichern(),{fehlte,...opt}=w.optionen;muss(await sb.from('office_eingaenge').update({...w,optionen:opt}).eq('id',e.id).select('id'));dirty=false;
+    const {fehlte,...optionen}=e.optionen;dirty=false;const w=await schreibe(z,{optionen});if(e!==z||z.weg)return;if(w!==true)throw Error(w?'Jemand hat den Eingang gerade geändert. Bitte ansehen und noch einmal eintragen':'Keine Verbindung, bitte noch einmal versuchen');
     if(e.optionen.ordner){const oben=x.fach?await D.ordner(sb,PROJEKT,[...(await D.hatOrdner(sb,PROJEKT,'06 Fachplanung')?['06 Fachplanung']:['Eingang']),E.NAME[e.disziplin]]):await D.hatOrdner(sb,PROJEKT,'09 Schriftverkehr')?await D.ordner(sb,PROJEKT,['09 Schriftverkehr']):null;await D.benennen(sb,e.optionen.ordner,(e.datum+' '+(x.fach?E.STAND[x.stand]||'Eingang':x.titel)).slice(0,90),oben)}
     gerufen=true;muss(await N.akt(()=>sb.rpc('office_eingang_eintragen',{p_eingang:z.id,p}),steht));void D.reste(sb,PROJEKT,{eingang:z.id},dateienVon(z)).catch(()=>{});await fertig();
   }catch(q){
@@ -330,6 +349,6 @@ root.addEventListener('change',ev=>{const t=ev.target,d=t.dataset;
   else if('eDatum' in d&&t.value){e.datum=t.value;geaendert()}
 });
 root.addEventListener('submit',ev=>{const f=ev.target.closest('[data-e-mehrform]');if(!f||!e)return;ev.preventDefault();const t=f.t.value.trim();if(!t)return;f.t.blur();e.inhalt.fehlt=[...new Set([...(e.inhalt.fehlt||[]),t])];delete e.inhalt.alles;geaendert()});
-return {laden,oeffne,neuOeffnen:()=>e&&oeffne(e.id),nimm,wurf,entwuerfe,kommen,erwartetes,listeHtml,zeichnetAuf,speichern,offen:()=>!!e,entwurfOffen:()=>!!e&&e.status!=='eingegangen',pending:()=>dirty,arbeitet:laeufe.arbeitet,zuEnde:laeufe.zuEnde,gibtEs:id=>liste.some(x=>x.id===id),schliesse:async()=>{await speichern();e=null},vergiss:()=>{e=null},hat:()=>liste.length>0};
+return {laden,oeffne,neuOeffnen:()=>e&&oeffne(e.id),nimm,wurf,entwuerfe,kommen,erwartetes,listeHtml,zeichnetAuf,speichern,offen:()=>!!e,entwurfOffen:()=>!!e&&e.status!=='eingegangen',pending:()=>dirty,frisch,arbeitet:laeufe.arbeitet,zuEnde:laeufe.zuEnde,gibtEs:id=>liste.some(x=>x.id===id),schliesse:async()=>{await speichern();e=null},vergiss:()=>{e=null},hat:()=>liste.length>0};
 };
 })();

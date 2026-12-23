@@ -903,22 +903,29 @@ async function duplicatesPanel(){
 // Datenbank zeigt jedem im Team alle Ordner und Dateien des Projekts, gleich wer sie abgelegt hat. Damit das sichtbar
 // ist, nennt die Leiste das Team und jede Datei, wer sie abgelegt hat. Löschen kann eine Datei nur, wer sie hochgeladen
 // hat (Storage); umbenennen und verschieben alle im Team.
-let desktopTeam={id:undefined,namen:[],person:new Map()};
+let desktopTeam={id:undefined,namen:[],person:new Map(),dabei:null};
 async function loadDesktopTeam(){
   const id=project?.id||null;
   if(desktopTeam.id===id)return desktopTeam;
-  desktopTeam={id,namen:[],person:new Map()};
+  desktopTeam={id,namen:[],person:new Map(),dabei:null};
   try{
-    const [m,p]=await Promise.all([id?sb.from('office_project_members').select('user_id').eq('project_id',id).limit(500):Promise.resolve({data:[]}),
-      sb.from('office_members').select('user_id,display_name').limit(500)]);
-    const person=new Map((p.data||[]).map(x=>[x.user_id,x.display_name||'']));
-    desktopTeam={id,person,namen:(m.data||[]).map(x=>person.get(x.user_id)).filter(Boolean).sort((a,b)=>a.localeCompare(b,'de'))};
+    const [m,p,ses]=await Promise.all([id?sb.from('office_project_members').select('user_id').eq('project_id',id).limit(500):Promise.resolve({data:[]}),
+      sb.from('office_members').select('user_id,display_name,role').limit(500),getSession()]);
+    const ich=ses?.user?.id||'',person=new Map((p.data||[]).map(x=>[x.user_id,x.display_name||'']));
+    // Wer nicht im Team ist, bekommt von der Datenbank keine Dateien: Das heißt nicht, dass es keine gibt (23.12.2026).
+    desktopTeam={id,person,ich,dabei:!id||!ich||m.error?null:(m.data||[]).some(x=>x.user_id===ich),admin:(p.data||[]).find(x=>x.user_id===ich)?.role==='admin',namen:(m.data||[]).map(x=>person.get(x.user_id)).filter(Boolean).sort((a,b)=>a.localeCompare(b,'de'))};
   }catch{}
   return desktopTeam;
 }
 async function renderDesktop(){
   await loadFolders();
   const team=await loadDesktopTeam();
+  if(team.dabei===false){
+    $('#workBody').innerHTML='<div class="work-empty work-empty-wide" role="status"><p>Die Dateien von «'+esc(project?.name||'')+'» sieht nur das Projektteam'+(team.namen.length?' ('+esc(team.namen.join(', '))+')':'')+', und Sie sind nicht dabei.</p>'+
+      (team.admin?'<button type="button" class="secondary" data-work-insteam>Ins Team aufnehmen</button><p class="small">Dann sehen Sie auch die Fristen und Mitteilungen des Projekts.</p>':'<p>Die Projektleitung kann Sie unter Projekte ins Team aufnehmen.</p>')+'</div>';
+    const b=$('[data-work-insteam]');if(b)b.onclick=async()=>{b.disabled=true;try{await window.TBA_PROJEKTTEAM.aufnehmen({sb,projekt:{id:project.id},ich:team.ich});desktopTeam.id=undefined;await renderDesktop()}catch(e){b.disabled=false;setStatus(e.message||String(e))}};
+    return;
+  }
   if(folderId&&!folders.some(f=>f.id===folderId))folderId=null;
   let fq=documentScope(sb.from('minds_work_files').select('id,user_id,folder_id,name,mime_type,size_bytes,source_kind,index_status,metadata,storage_path,created_at')).order('created_at',{ascending:false});
   fq=folderId?fq.eq('folder_id',folderId):fq.is('folder_id',null);
@@ -950,7 +957,7 @@ async function renderDesktop(){
 async function newFolder(){const name=window.prompt('Name des Ordners');if(!name?.trim())return;setStatus('Lege Ordner an …');const {error}=await sb.from('minds_work_folders').insert({project_id:project?.id||null,parent_id:folderId,name:name.trim()});setStatus(error?'Der Ordner konnte nicht angelegt werden.':'');if(!error)await renderDesktop()}
 async function uploadFiles(list){
   const session=await getSession();if(!session||(projectKey!==OFFICE_ROOT&&!project))return;
-  const attempted=[...(list||[])],failed=[],hinweise=[];let succeeded=0;
+  const attempted=[...(list||[])],failed=[],hinweise=[];let succeeded=0;if(desktopTeam.id===(project?.id||null)&&desktopTeam.dabei===false)return;
   setStatus(`Lade ${attempted.length} Datei${attempted.length===1?'':'en'} hoch …`);
   for(const original of attempted){
     // HEIC → JPEG, IFC → Modellauszug, Hinweis bei DWG/PLN (datei-vorbereitung.js aus Window, 05.12.2026).

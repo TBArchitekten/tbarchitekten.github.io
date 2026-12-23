@@ -2991,6 +2991,8 @@ async function applyDesktopFileProposal(p){
   const {data:{session}}=await sb.auth.getSession();if(!session)throw new Error('Bitte melde dich zuerst im Office an.');
   const name=deskName(p.file_name,p.mime_type);
   if(!p.project_id||!name)throw new Error('Der Vorschlag ist unvollständig.');
+  // Dateien des Projekts legt nur sein Team ab; wer nicht dabei ist, wird hier gefragt (shared/projekt-team.js, 23.12.2026).
+  if(!await (window.TBA_PROJEKTTEAM?.sicher({sb,projekt:{id:p.project_id,name:p.project||'diesem Projekt'},ich:session.user.id})??true))throw new Error('Nicht abgelegt: Dateien ablegen kann nur das Projektteam.');
   if(p.folder_id){
     const f=await sb.from('minds_work_folders').select('id').eq('id',p.folder_id).eq('project_id',p.project_id).maybeSingle();
     if(f.error||!f.data)throw new Error('Den Ordner «'+(p.folder||'')+'» gibt es im Projekt nicht mehr.');
