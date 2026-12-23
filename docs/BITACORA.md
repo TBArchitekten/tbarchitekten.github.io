@@ -31,7 +31,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Quedó pendiente o sin probar: mit echten Projekten (Karten der LPH 3 gibt es dort schon). LPH 1 und 2, 5, 6 und 7 folgen mit derselben Zuordnung.
 - Riesgos o decisiones que necesitan a Gari: ninguno. Die Übersicht zeigt, wo dem Office noch ein Werkzeug fehlt: Objektbeschreibung (c) und Teile der Genehmigungsfähigkeit (d).
 - Nachtrag: #434 ist seit dem 23.12., 17:30 in main; die Migration `20261223180000_office_skizzen.sql` ist angewendet, das Skizzenbuch ist online.
-- PR: (siehe Merge)
+- PR: #435
 
 ---
 
