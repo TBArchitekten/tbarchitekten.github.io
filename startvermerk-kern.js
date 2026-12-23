@@ -1,7 +1,8 @@
 /* TBA Office · Der Projektstartvermerk schreibt sich mit (23.12.2026, Claude; Edgar Martínez, 23.12.: «Concuerdo con lo que tú propones»).
    Was beim Projektbeginn beantwortet, im Projektauftakt besprochen und in den Unterlagen des Projekts belegt ist, gehört in den Vermerk und
    in sein Protokoll (M00). Hier steht, welche Angabe in welches Feld kommt, und wie sie sich mit dem verträgt, was dort schon steht: Leeres
-   wird gefüllt, Eingetragenes bleibt, außer jemand sagt «Ersetzen». Ohne DOM und ohne Netz: window.TBA_STARTVERMERK, module.exports. */
+   wird gefüllt, Eingetragenes bleibt, außer jemand sagt «Ersetzen». Wie das geht, steht in werk(); das Kick-off nimmt dasselbe
+   (kickoff-kern.js). Ohne DOM und ohne Netz: window.TBA_STARTVERMERK, module.exports. */
 (function(root){
 'use strict';
 const hol=(n,d)=>root[n]||(typeof require==='function'?require(d):null),T=()=>hol('TBA_PD_TEXTE','./projektdokumente-texte.js'),P=()=>hol('TBA_PROJEKTANGABEN','./projektangaben-kern.js'),B=()=>hol('TBA_BESPRECHUNG','./besprechung-kern.js');
@@ -28,11 +29,6 @@ const REIHENFOLGE=['Auftrag','Grundlagen','Leistungsumfang','Fachplaner','Parame
 const HONORAR=/honorar|stundensatz|stundens(ä|ae)tze|verg(ü|ue)tung/i;
 
 // Woran sich ein Eintrag wiederfindet: am Feld; Leistungen, von denen es mehrere gibt, dazu an ihrem Namen.
-/* Mehrere Quellen zum selben Feld: Die erste gilt, die zweite füllt, was sie offen lässt. Was so nicht im Text steht, kommt zuletzt. */
-function zusammen(eintraege){
-  const m=new Map();for(const e of [...eintraege.filter(x=>!x.ohne_beleg),...eintraege.filter(x=>x.ohne_beleg)]){const k=kennung(e),da=m.get(k);if(!da)m.set(k,{...e});else for(const f of ['wert','ja','lph','fundstelle'])if(!s(da[f]).trim()&&!e.ohne_beleg)da[f]=e[f]}
-  return [...m.values()];
-}
 const kennung=e=>s(e?.feld)+(/^(besondere|weitere)$/.test(s(e?.feld))?':'+glatt(e.wert).slice(0,80):'');
 /* Ein Eintrag {feld,wert,ja,lph,fundstelle} → was in welche Spalte kommt: {key, block, woran, name, werte:{spalte:wert}, neu?} oder null */
 function ziel(e){
@@ -43,7 +39,7 @@ function ziel(e){
   // Liegt es vor, steht der Stand da und der Haken; fehlt es, steht, was offen ist.
   else if(f.block==='grundlagen'){x.code=e.feld;if(ja==='nein')v.offen=mitQ||'fehlt';else{if(mitQ)v.stand=mitQ;if(ja==='ja')v.bestaetigt='ja'}}
   else if(f.block==='grundleistungen'){x.code=f.code;if(ja)v.beauftragt=ja;if(mitQ)v.bemerkung=mitQ}
-  else if(f.block==='besondere'||f.block==='weitere'){if(!w||ja==='nein')return null;x.thema=w;v.vereinbart='ja'}
+  else if(f.block==='besondere'||f.block==='weitere'){if(!w||ja==='nein')return null;x.thema=w;x.sonst={thema:w};v.vereinbart='ja'}
   else if(f.block==='ausschluesse')v.ausschluesse=mitQ;
   else if(f.block==='fachplaner'){x.kuerzel=e.feld.slice(3);if(w)v.buero=w;if(ja)v.beauftragt=ja;if(eins(e.lph))v.lph=eins(e.lph).slice(0,60);if(q)v.bemerkung=q}
   else if(f.block==='parameter'){x.code=e.feld;v.festlegung=w||ja}
@@ -95,31 +91,40 @@ function ausGespraech(b,{ich=''}={}){
 }
 
 /* ---------- Mit dem abgleichen, was dort steht ---------- */
-// zeilen: [{id,daten}] des Vermerks. Woran eine Zeile zu erkennen ist: am Code, am Kürzel oder am Thema.
-const passt=(d,z)=>d?.block===z.block&&(z.code?eins(d.code)===z.code:z.kuerzel?eins(d.kuerzel)===z.kuerzel:z.thema?glatt(d.thema).startsWith(glatt(z.thema))||z.block!=='rollen'&&(glatt(d.thema).includes(glatt(z.thema))||glatt(z.thema).includes(glatt(d.thema))):true);
+/* Ein Dokument mit festen Zeilen (projektdokumente-texte.js) füllen, ohne etwas zu verlieren. art: das Dokument; kennung, ziel, satz: was ein
+   Eintrag ist und wohin er gehört. Ein Ziel: {key, block, name, werte:{spalte:wert}} für eine Zeile, die an code, kuerzel, thema oder an
+   {spalte:wert} zu erkennen ist (gibt es sie nicht, entsteht sie aus «sonst»), oder {key, block, name, neu:{…}, woran} für eine neue. */
+function werk({art:ART,gruppe:GRUPPE,reihenfolge:REIHENFOLGE,kennung,ziel,satz}){
+/* Mehrere Quellen zum selben Feld: Die erste gilt, die zweite füllt, was sie offen lässt. Was so nicht im Text steht, kommt zuletzt. */
+function zusammen(eintraege){
+  const m=new Map();for(const e of [...eintraege.filter(x=>!x.ohne_beleg),...eintraege.filter(x=>x.ohne_beleg)]){const k=kennung(e),da=m.get(k);if(!da)m.set(k,{...e});else for(const f of ['wert','ja','lph','fundstelle'])if(!s(da[f]).trim()&&!e.ohne_beleg)da[f]=e[f]}
+  return [...m.values()];
+}
+// zeilen: [{id,daten}] des Dokuments.
+const passt=(d,z)=>d?.block===z.block&&(z.an?Object.entries(z.an).every(([k,v])=>glatt(d[k])===glatt(v)||k==='disziplin'&&T().kuerzelVon(d[k])===v):z.code?eins(d.code)===z.code:z.kuerzel?eins(d.kuerzel)===z.kuerzel:z.thema?glatt(d.thema).startsWith(glatt(z.thema))||z.block!=='rollen'&&(glatt(d.thema).includes(glatt(z.thema))||glatt(z.thema).includes(glatt(d.thema))):true);
 /* → [{key,name,gruppe,zeile,alt,neu,art}]; art: 'leer' (dort steht nichts, oder das Neue führt es nur weiter: «11.01.2027» und
    «11.01.2027, 10:00 Uhr, im Büro»), 'anders' (dort steht etwas anderes), 'dazu' (neue Zeile).
    Was schon genau so dort steht, fehlt in der Liste. */
 function vergleich(zeilen,ziele){
   const l=[];
   for(const z of ziele){
-    if(z.neu){if(!zeilen.some(r=>r.daten?.block===z.block&&glatt(r.daten.thema)===glatt(z.neu.thema)))l.push({key:z.key,name:z.name,gruppe:GRUPPE[z.block],block:z.block,zeile:null,neu:z.neu,art:'dazu'});continue}
+    if(z.neu){const w=z.woran||'thema';if(!zeilen.some(r=>r.daten?.block===z.block&&glatt(r.daten[w])===glatt(z.neu[w])))l.push({key:z.key,name:z.name,gruppe:GRUPPE[z.block],block:z.block,zeile:null,neu:z.neu,art:'dazu'});continue}
     const r=zeilen.find(q=>passt(q.daten,z));
-    if(!r){if(z.thema&&(z.block==='besondere'||z.block==='weitere'))l.push({key:z.key,name:z.name,gruppe:GRUPPE[z.block],block:z.block,zeile:null,neu:{thema:z.thema,...z.werte},art:'dazu'});continue}
+    if(!r){if(z.sonst)l.push({key:z.key,name:z.name,gruppe:GRUPPE[z.block],block:z.block,zeile:null,neu:{...z.sonst,...z.werte},art:'dazu'});continue}
     const d=r.daten,alt={},neu={};for(const [k,v] of Object.entries(z.werte))if(glatt(d[k])!==glatt(v)){alt[k]=s(d[k]);neu[k]=v}
     if(Object.keys(neu).length)l.push({key:z.key,name:z.name,gruppe:GRUPPE[z.block],block:z.block,zeile:r.id,alt,neu,art:Object.entries(alt).some(([k,v])=>v.trim()&&!glatt(neu[k]).startsWith(glatt(v)))?'anders':'leer'});
   }
   return l;
 }
-/* Der Auftrag für office_besprechung_festhalten und die Seite des Vermerks. eintraege: von KI, Unterlagen oder Projektbeginn; ziele: aus dem
-   Gespräch; weg: was niemand will; ersetzen: wo das Neue gilt (beides Kennungen). zeilen=null: Es gibt noch keinen Vermerk.
-   → {anlegen:[daten]} oder {zeilen:[{zeile,alt,daten}],neu:[daten]}, dazu zahl: wie viele Angaben hineinkommen; null, wenn nichts zu tun ist. */
+/* Der Auftrag für office_besprechung_festhalten und die Seite des Dokuments. eintraege: von KI, Unterlagen oder Projektbeginn; ziele: aus dem
+   Gespräch; weg: was niemand will; ersetzen: wo das Neue gilt (beides Kennungen). zeilen=null: Es gibt das Dokument noch nicht.
+   → {art, anlegen:[daten]} oder {art, zeilen:[{zeile,alt,daten}],neu:[daten]}, dazu zahl: wie viele Angaben hineinkommen; null, wenn nichts zu tun ist. */
 function auftrag({zeilen=null,eintraege=[],ziele=[],weg=new Set(),ersetzen=new Set(),ctx={}}={}){
   const alle=[...zusammen(eintraege).map(ziel).filter(Boolean),...ziele].filter(z=>!weg.has(z.key)),frisch=!zeilen,da=frisch?T().vorlage(ART,ctx).map((daten,i)=>({id:'v'+i,daten:{...daten}})):zeilen.map(r=>({id:r.id,daten:{...r.daten}}));
   const aend=new Map(),neu=[];let zahl=0;
   for(const v of vergleich(da,alle)){
     if(v.art==='dazu'){
-      const nach=[...da,...neu.map(daten=>({id:null,daten}))],d={...T().neueZeile(ART,v.block,nach,v.neu.thema),...v.neu,block:v.block};neu.push(d);zahl++;continue;
+      const nach=[...da,...neu.map(daten=>({id:null,daten}))],d={...T().neueZeile(ART,v.block,nach,v.neu[T().neuFeld(T().block(ART,v.block))]),...v.neu,block:v.block};neu.push(d);zahl++;continue;
     }
     // Was die Vorlage aus dem Projekt vorgibt, weicht dem, was gesagt oder belegt ist; was jemand eingetragen hat, nur auf Wunsch. Halb
     // übernommen wird nichts: «angefordert» und der Haken «bestätigt» daneben wären falsch.
@@ -127,10 +132,10 @@ function auftrag({zeilen=null,eintraege=[],ziele=[],weg=new Set(),ersetzen=new S
     const r=da.find(q=>q.id===v.zeile);Object.assign(r.daten,v.neu);const a=aend.get(r.id)||{zeile:r.id,alt:{},daten:{}};for(const k of Object.keys(v.neu)){if(!(k in a.alt))a.alt[k]=v.alt[k];a.daten[k]=v.neu[k]}aend.set(r.id,a);zahl++;
   }
   if(!zahl&&!frisch)return null;
-  if(!frisch)return {zeilen:[...aend.values()],neu,zahl};
+  if(!frisch)return {art:ART,zeilen:[...aend.values()],neu,zahl};
   // Neue Zeilen stehen gleich an ihrem Platz, hinter der letzten Zeile ihres Abschnitts.
   const l=da.map(r=>r.daten);for(const d of neu){let i=l.map(x=>x.block).lastIndexOf(d.block);if(i<0){const folge=T().gespeichert(ART).map(b=>b.id),vor=folge.slice(0,folge.indexOf(d.block));i=l.map(x=>vor.includes(x.block)).lastIndexOf(true)}l.splice(i+1,0,d)}
-  return {anlegen:l,zahl};
+  return {art:ART,anlegen:l,zahl};
 }
 /* Was die Seite zum Ansehen zeigt: je Eintrag ein Satz, ob er hineinkommt, und was dort schon steht. an: {kennung:true|false}, was jemand
    angehakt oder abgehakt hat. Ohne das gilt: hinein, außer es stand so nicht im Text oder dort steht schon etwas anderes. */
@@ -142,6 +147,9 @@ function vorschau({zeilen=null,eintraege=[],ziele=[],an={}}={}){
   return l.sort((a,b)=>REIHENFOLGE.indexOf(a.gruppe)-REIHENFOLGE.indexOf(b.gruppe));
 }
 const auswahl=l=>({weg:new Set(l.filter(x=>!x.an).map(x=>x.key)),ersetzen:new Set(l.filter(x=>x.an&&x.dort).map(x=>x.key))});
-const api={ART,FELDER,GRUPPE,REIHENFOLGE,HONORAR,kennung,zusammen,ziel,satz,ausAngaben,istAuftakt,ausGespraech,vergleich,vorschau,auswahl,auftrag};
+return {ART,zusammen,vergleich,vorschau,auswahl,auftrag};
+}
+const {zusammen,vergleich,vorschau,auswahl,auftrag}=werk({art:ART,gruppe:GRUPPE,reihenfolge:REIHENFOLGE,kennung,ziel,satz});
+const api={ART,TITEL:'Projektstartvermerk',FELDER,GRUPPE,REIHENFOLGE,HONORAR,werk,kennung,zusammen,ziel,satz,ausAngaben,istAuftakt,ausGespraech,vergleich,vorschau,auswahl,auftrag};
 root.TBA_STARTVERMERK=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
