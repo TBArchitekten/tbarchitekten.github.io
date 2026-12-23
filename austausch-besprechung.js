@@ -4,7 +4,7 @@
    Entscheidungen, Klärungen, Antworten und Aufgaben ein. Teil von austausch.js, das den Rahmen gibt (c). Rechnen: besprechung-kern.js. */
 (()=>{
 'use strict';
-const B=window.TBA_BESPRECHUNG,E=window.TBA_EINGANG,A=window.TBA_AUSGABE,K=window.TBA_PROJEKTDOKUMENTE,D=window.TBA_AUSTAUSCH_DATEIEN,PB=window.TBA_PDF_BLATT,PLANUNG=window.TBATerminplanPlanning;
+const B=window.TBA_BESPRECHUNG,E=window.TBA_EINGANG,A=window.TBA_AUSGABE,K=window.TBA_PROJEKTDOKUMENTE,D=window.TBA_AUSTAUSCH_DATEIEN,PB=window.TBA_PDF_BLATT,PLANUNG=window.TBATerminplanPlanning,N=window.TBA_NETZ;
 window.TBA_BESPRECHUNG_SEITE=c=>{
 const {sb,root,PROJEKT,s,esc,$,tag,wahr,muss,heute,neueId,knopf,melde,teil,frage}=c;
 let liste=[],b=null,team=[],aufgaben=[],offeneFragen=[],dirty=false,uhr=0,speichert=null,verteilt=false,aufnahme=null,alleDa=false,weitereAuf=false,pdf=null,auf='',ohneAuf=false,spaet=0,neuHier='',stand='',zuletzt='';
@@ -217,7 +217,9 @@ async function verteilen(){
 // ---------- Festhalten ----------
 const ordnerProtokolle=async()=>D.ordner(sb,PROJEKT,[await D.hatOrdner(sb,PROJEKT,'05 Termine und Protokolle')?'05 Termine und Protokolle':'Protokolle']);
 async function festhalten(kn){
-  if(!await speichern())return;kn.disabled=true;kn.textContent='Wird festgehalten …';let datei=null;
+  if(!await speichern())return;kn.disabled=true;kn.textContent='Wird festgehalten …';let datei=null,gerufen=false;
+  // Ob es festgehalten ist, sagt die Datenbank, nicht die Verbindung.
+  const z=b,m=mitNachricht(),steht=async()=>(await sb.from('office_besprechungen').select('status').eq('id',z.id).maybeSingle()).data?.status==='festgehalten',fertig=async()=>{await c.laden();neuHier='';await oeffne(z.id);melde(m?'Festgehalten. Jetzt die '+(ausMail()?'Antwort':'Nachricht')+' schicken.':'Festgehalten.',{bleibt:m})};
   try{
     const code=b.vorgang?await c.karteZu(b.vorgang):'',karten=code?muss(await sb.from('isabella_tasks').select('id,checklist').eq('project_id',PROJEKT).is('archived_at',null).eq('metadata->office_planner->>task_code',code).limit(2))||[]:[],r=eintrag(karten),d=daten();
     const liegt=!!b.optionen.vorlage&&!!b.optionen.liegtVor,name=('Protokoll '+b.datum+' '+b.titel).replace(/[/\\:]+/g,' ').slice(0,110)+'.pdf';
@@ -225,9 +227,12 @@ async function festhalten(kn){
     if(!liegt)datei=await D.ablegen({sb,ich:c.ich,projekt:PROJEKT,ordnerId:await ordnerProtokolle(),blob:new Blob([B.protokollBlatt(d,PB)],{type:'application/pdf'}),name,meta:{besprechung:b.id}});
     // Die Mitschrift verschwindet, also auch, was wörtlich aus ihr stammt.
     const ohne=({beleg,ohneBeleg,vonIhnen,hand,...x})=>x,w=zuSpeichern(),{unklar,...opt}=w.optionen;Object.assign(w,{punkte:w.punkte.map(p=>p.erg?{...p,erg:ohne(p.erg)}:p),neu:w.neu.map(ohne),optionen:opt});
-    muss(await sb.from('office_besprechungen').update(w).eq('id',b.id).select('id'));dirty=false;muss(await sb.rpc('office_besprechung_festhalten',{p_besprechung:b.id,p:{...r,protokoll:liegt?b.optionen.vorlage.datei_id||null:datei.id}}));if(b.optionen.vorgelegt)await frageZu(b.id);
-    const id=b.id,m=mitNachricht();await c.laden();neuHier='';await oeffne(id);melde(m?'Festgehalten. Jetzt die '+(ausMail()?'Antwort':'Nachricht')+' schicken.':'Festgehalten.',{bleibt:m});
-  }catch(x){console.error('Festhalten',x);if(datei)await D.entfernen(sb,{datei_id:datei.id,pfad:datei.pfad}).catch(()=>{});melde('Nicht festgehalten: '+(x?.message||x),{schlecht:true,bleibt:true});await c.laden().catch(()=>{});const k=$('[data-b-festhalten]');if(k){k.disabled=false;k.textContent='Festhalten'}}
+    muss(await sb.from('office_besprechungen').update(w).eq('id',b.id).select('id'));dirty=false;const p={...r,protokoll:liegt?b.optionen.vorlage.datei_id||null:datei.id};gerufen=true;muss(await N.akt(()=>sb.rpc('office_besprechung_festhalten',{p_besprechung:z.id,p}),steht));if(z.optionen.vorgelegt)await frageZu(z.id);
+    await fertig();
+  }catch(x){
+    console.error('Festhalten',x);if(await steht().catch(()=>false))return fertig().catch(()=>melde('Festgehalten. Bitte die Seite neu laden.',{bleibt:true}));
+    if(gerufen&&N.riss({error:x}))return melde('Keine Verbindung. Ob das Gespräch schon festgehalten ist, zeigt die Seite, sobald sie wieder lädt. Bitte erst neu laden, dann weiter.',{schlecht:true,bleibt:true});
+    if(datei)await D.entfernen(sb,{datei_id:datei.id,pfad:datei.pfad}).catch(()=>{});melde('Nicht festgehalten: '+(x?.message||x),{schlecht:true,bleibt:true});await c.laden().catch(()=>{});const k=$('[data-b-festhalten]');if(k){k.disabled=false;k.textContent='Festhalten'}}
 }
 async function frageZu(id){const r=await sb.from('office_projekt_fragen').update({status:'erledigt',antwort_quelle:'system'}).eq('project_id',PROJEKT).eq('schluessel','besprechung:'+id).eq('status','offen').select('id');if(r.error)console.warn('Frage',r.error)}
 async function vorlegen(){

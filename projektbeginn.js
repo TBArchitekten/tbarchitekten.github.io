@@ -322,9 +322,9 @@ async function einrichten(){
   // Beginn und Ferien gelten auch, wenn sie niemand geändert hat: als Annahme.
   if(!sauber.termine&&wert('phase').beginn)sauber.termine={wert:{...wert('termine'),start:lage?.terminplan?.start||heute()},stand:'angenommen',quelle:'muster'};
   let r;
-  try{r=await E.einrichten({sb,ich,projekt:{id:projekt.id,nummer:projekt.nummer.trim(),name:projekt.name.trim()},leitung:projekt.leitung||null,team:[...projekt.team],angaben:sauber,vorlagen,bib:bibs.get(wert('phase').beginn)||null,dateien,heute:heute(),stand:mal},M)}
+  try{r=await E.einrichten({sb,ich,projekt:{id:projekt.id,neu:projekt.neu,nummer:projekt.nummer.trim(),name:projekt.name.trim()},leitung:projekt.leitung||null,team:[...projekt.team],angaben:sauber,vorlagen,bib:bibs.get(wert('phase').beginn)||null,dateien,heute:heute(),stand:mal},M)}
   catch(e){r={schritte:[{titel:'Einrichten',stand:'fehler',text:e?.message||s(e)}],abbruch:'x',projekt}}
-  laeuft=false;
+  laeuft=false;if(r.projekt?.neu)projekt.neu=r.projekt.neu;
   if(r.abbruch){
     $$('[data-fragen] :disabled').forEach(e=>{if(e.dataset.team!==ich)e.disabled=false});ergebnis();
     h.insertAdjacentHTML('afterbegin','<div class="pb-banner warn" role="alert">'+esc(r.schritte.at(-1).text)+'</div>');h.scrollIntoView({block:'nearest'});return;

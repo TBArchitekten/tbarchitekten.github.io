@@ -6,7 +6,7 @@
    Teil von austausch.js, das den Rahmen gibt (c). Rechnen: eingang-kern.js, post-kern.js, plan-lage.js (als Worker). */
 (()=>{
 'use strict';
-const E=window.TBA_EINGANG,A=window.TBA_AUSGABE,K=window.TBA_PROJEKTDOKUMENTE,D=window.TBA_AUSTAUSCH_DATEIEN,P=window.TBA_POST;
+const E=window.TBA_EINGANG,A=window.TBA_AUSGABE,K=window.TBA_PROJEKTDOKUMENTE,D=window.TBA_AUSTAUSCH_DATEIEN,P=window.TBA_POST,N=window.TBA_NETZ;
 window.TBA_EINGANG_SEITE=c=>{
 const {sb,root,PROJEKT,s,esc,$,tag,wahr,muss,heute,neueId,knopf,melde,teil,frage}=c;
 let liste=[],team=null,e=null,arbeit=0,dirty=false,uhr=0,speichert=null,adr=new Map(),geht='',alleDa=false;
@@ -50,7 +50,7 @@ async function nachfragen(k){
 function adresse(){const q=new URLSearchParams({projekt:PROJEKT});if(e)q.set('eingang',e.id);try{history.replaceState(null,'','?'+q)}catch{}}
 async function oeffne(id){
   const r=muss(await sb.from('office_eingaenge').select('*').eq('id',id).maybeSingle());if(!r)return c.uebersicht();const i=liste.findIndex(x=>x.id===id);if(i<0)liste.unshift(r);else liste[i]=r;
-  c.schliesseAusgabe();e={...r,von:{...r.von},inhalt:{plaene:[],unterlagen:[],fehlt:[],...r.inhalt},optionen:{...r.optionen},antwort:{...r.antwort}};adresse();
+  c.schliesseAusgabe();if(e?.id!==id)nichtDa=[];e={...r,von:{...r.von},inhalt:{plaene:[],unterlagen:[],fehlt:[],...r.inhalt},optionen:{...r.optionen},antwort:{...r.antwort}};adresse();
   adr=await D.adressen(sb,e.inhalt.plaene.map(p=>p.vorschau_pfad&&p.vorschau_pfad.slice(0,-4)+'_k.jpg')).catch(()=>new Map());if(e.status==='eingegangen')return beleg();
   if(!team){const m=await sb.from('office_project_members').select('user_id').eq('project_id',PROJEKT),ids=(m.data||[]).map(x=>x.user_id),n=ids.length?await sb.from('office_members').select('user_id,display_name').in('user_id',ids):{data:[]};team=(n.data||[]).map(x=>({id:x.user_id,name:s(x.display_name)})).sort((a,b)=>a.name.localeCompare(b.name,'de'))}
   zeige();void pruefeAlle();
@@ -80,8 +80,8 @@ function male(x=stand()){
 }
 function laufHtml(){const n=e.inhalt.plaene.filter(p=>p.liest).length+arbeit;return n?'<div class="aw-lauf"><progress></progress><span>'+(n===1?'Eine Datei wird':n+' Dateien werden')+' gelesen und abgelegt …</span></div>':geht?'<div class="aw-lauf"><progress></progress><span>'+esc(geht)+'</span></div>':''}
 function hinweiseHtml(x){
-  const m=e.inhalt.mail,da=m&&liste.find(q=>q.id!==e.id&&q.inhalt?.mail?.betreff===m.betreff&&q.inhalt.mail.datum===m.datum&&q.inhalt.mail.zeit===m.zeit),link=m&&!x.plaene.length&&!x.unterlagen.length&&!arbeit?E.linkIn(m.text):'',nein=[...(link?['In der E-Mail steht nur ein Link ('+link+'). Bitte die Dateien dort laden und hierher ziehen.']:[]),...(e.optionen.nichtGelesen||[])];if(!x.hinweise.length&&!da&&!nein.length)return '';
-  return '<section class="aw-karte aw-ansehen"><h2>Bitte ansehen</h2><ul>'+(da?'<li><p>Diese E-Mail liegt schon im Austausch'+(da.status==='eingegangen'?', eingetragen am '+tag(s(da.eingetragen_am).slice(0,10)||da.datum):'')+'.</p><div>'+knopf('Dorthin','data-e-oeffnen="'+da.id+'"','btn aw-klein')+'</div></li>':'')+nein.map(t=>'<li><p>'+esc(t)+'</p></li>').join('')+x.hinweise.map((h,i)=>'<li><p>'+esc(h.text)+'</p><div>'+(h.plaene.length===1&&['grundlage','gleicher_index','zurueck'].includes(h.art)?knopf('Ansehen','data-e-blick="'+h.plaene[0]+'" data-e-art="'+(h.art==='grundlage'?'unser':'alt')+'"','btn aw-klein'):'')+(h.art==='widerspruch'&&h.plaene.length===1?(p=>[p.index,p.widerspruch].map(v=>knopf(esc(v),'data-e-index="'+esc(v)+'" data-e-plan="'+p.id+'"','btn aw-klein')).join(''))(x.plaene.find(p=>p.id===h.plaene[0])):'')+knopf(h.antwort?'Nicht in die Antwort':'Ist in Ordnung','data-e-gesehen="'+i+'"','btn btn-quiet aw-klein')+'</div></li>').join('')+'</ul></section>';
+  const m=e.inhalt.mail,da=m&&liste.find(q=>q.id!==e.id&&q.inhalt?.mail?.betreff===m.betreff&&q.inhalt.mail.datum===m.datum&&q.inhalt.mail.zeit===m.zeit),link=m&&!x.plaene.length&&!x.unterlagen.length&&!arbeit?E.linkIn(m.text):'',nein=[...(link?['In der E-Mail steht nur ein Link ('+link+'). Bitte die Dateien dort laden und hierher ziehen.']:[]),...(e.optionen.nichtGelesen||[])];if(!x.hinweise.length&&!da&&!nein.length&&!nichtDa.length)return '';
+  return '<section class="aw-karte aw-ansehen"><h2>Bitte ansehen</h2><ul>'+(da?'<li><p>Diese E-Mail liegt schon im Austausch'+(da.status==='eingegangen'?', eingetragen am '+tag(s(da.eingetragen_am).slice(0,10)||da.datum):'')+'.</p><div>'+knopf('Dorthin','data-e-oeffnen="'+da.id+'"','btn aw-klein')+'</div></li>':'')+nichtDa.map(q=>'<li><p>«'+esc(q.d.name)+'» ist nicht dabei: '+esc(q.grund)+'.</p><div>'+knopf('Noch einmal','data-e-nochmal="'+q.id+'"','btn aw-klein')+knopf('Ohne diese Datei','data-e-ohne="'+q.id+'"','btn btn-quiet aw-klein')+'</div></li>').join('')+nein.map(t=>'<li><p>'+esc(t)+'</p></li>').join('')+x.hinweise.map((h,i)=>'<li><p>'+esc(h.text)+'</p><div>'+(h.plaene.length===1&&['grundlage','gleicher_index','zurueck'].includes(h.art)?knopf('Ansehen','data-e-blick="'+h.plaene[0]+'" data-e-art="'+(h.art==='grundlage'?'unser':'alt')+'"','btn aw-klein'):'')+(h.art==='widerspruch'&&h.plaene.length===1?(p=>[p.index,p.widerspruch].map(v=>knopf(esc(v),'data-e-index="'+esc(v)+'" data-e-plan="'+p.id+'"','btn aw-klein')).join(''))(x.plaene.find(p=>p.id===h.plaene[0])):'')+knopf(h.antwort?'Nicht in die Antwort':'Ist in Ordnung','data-e-gesehen="'+i+'"','btn btn-quiet aw-klein')+'</div></li>').join('')+'</ul></section>';
 }
 const LAGE={neu:['neu',''],neuer_index:['neuer Index','blau'],gleich:['unverändert','leise'],zurueck:['älter als der letzte','warn'],neue_fassung:['neue Fassung','blau'],aelter:['ältere Fassung','leise']};
 const grundText=g=>g.stand==='aktuell'?['liegt auf '+g.titel+(g.gueltig.index?' '+g.gueltig.index:'')+', gültig','gut']:g.stand==='ueberholt'?['liegt auf '+g.titel+(g.auf.index?' '+g.auf.index:' vom '+tag(g.auf.datum))+', überholt','warn']:null;
@@ -130,24 +130,33 @@ async function nimm(dateien){
   // Mehrere E-Mails auf einmal: je Absender ein eigener Eingang.
   if(!e&&alle.filter(d=>/msg|eml/.test(P.art(d.name,d.bytes))).length>1){
     const g=new Map();for(const d of alle){let k='';if(/msg|eml/.test(P.art(d.name,d.bytes))){const w=E.absender({mails:(await P.auspacken([d])).mails,kreis:kreis(),frueher:eingetragen(),eigene:c.meineMail});k=w.disziplin||w.von.email||d.name}g.set(k,[...(g.get(k)||[]),d])}
-    if(g.size>1){for(const x of g.values()){await packeAus(x);await speichern();e=null}await c.laden();c.uebersicht();melde(g.size+' Eingänge sind da. Bitte einzeln ansehen und eintragen.',{bleibt:true});return}
+    if(g.size>1){for(const x of g.values()){
+      await packeAus(x);
+      // Der Nächste ist dran: Was hier fehlt, steht danach in diesem Eingang.
+      if(e&&nichtDa.length){e.optionen.nichtGelesen=[...(e.optionen.nichtGelesen||[]),...nichtDa.map(q=>'«'+q.d.name+'» ist nicht dabei: '+q.grund+'. Bitte noch einmal hierher ziehen.')].slice(-12);dirty=true}
+      await speichern();e=null;nichtDa=[]}await c.laden();c.uebersicht();melde(g.size+' Eingänge sind da. Bitte einzeln ansehen und eintragen.',{bleibt:true});return}
   }
   await packeAus(alle);
 }
+// Was von diesem Eingang nicht im Desktop gelandet ist: Es steht unter «Bitte ansehen», bis es da ist oder jemand darauf verzichtet.
+let nichtDa=[];
+const fehltHier=(d,x)=>{nichtDa=[...nichtDa.filter(q=>q.d.name!==d.name),{id:neueId(),d,grund:s(x?.message||x).replace(/[.\s]+$/,'')}]};
 async function packeAus(roh){
   if(!e)await anlegen();const z=e;arbeit++;zeige();let r;
   try{r=await P.auspacken(roh)}finally{arbeit--}
   if(e!==z)return;const nein=[...r.fehler.map(f=>'«'+f.name+'» ließ sich nicht öffnen: '+f.grund),...r.dateien.filter(d=>d.bytes.length>49e6).map(d=>'«'+d.name+'» ist größer als 49 MB und liegt nicht dabei.')];if(nein.length)z.optionen.nichtGelesen=[...(z.optionen.nichtGelesen||[]),...nein].slice(-12);
   absender(z,r.mails,r.dateien.map(d=>({name:d.name})));geaendert();
-  const gut=r.dateien.filter(d=>d.bytes.length<=49e6),pdf=gut.filter(d=>A.endung(d.name)==='pdf'),rest=gut.filter(d=>A.endung(d.name)!=='pdf'),ord=gut.length?await ordner():null,datei=(d,typ='')=>new File([d.bytes],d.name,{type:typ});
-  await Promise.all(pdf.map(d=>{const p={id:neueId(),name:d.name,titel:d.name,liest:true};z.inhalt.plaene.push(p);return c.nacheinander(()=>liesPdf(z,p,d,datei(d,'application/pdf'),ord)).catch(x=>{console.error(d.name,x);z.inhalt.plaene=z.inhalt.plaene.filter(q=>q!==p);melde('«'+d.name+'» ließ sich nicht lesen: '+(x?.message||x),{schlecht:true})}).finally(()=>{if(e===z)geaendert()})}).concat([male()]));
-  for(const d of rest){arbeit++;male();try{const f=await D.ablegen({sb,ich:c.ich,projekt:PROJEKT,ordnerId:ord,blob:datei(d),name:d.name,meta:{eingang:z.id}});einordnen(z,{id:neueId(),name:d.name,datei_id:f.id,pfad:f.pfad,groesse:d.bytes.length,...(d.ordner?{ordner:d.ordner}:{})})}catch(x){melde('«'+d.name+'» ließ sich nicht ablegen: '+x.message,{schlecht:true})}finally{arbeit--;if(e===z)geaendert()}}
+  const gut=r.dateien.filter(d=>d.bytes.length<=49e6),pdf=gut.filter(d=>A.endung(d.name)==='pdf'),rest=gut.filter(d=>A.endung(d.name)!=='pdf');nichtDa=nichtDa.filter(q=>!gut.some(d=>d.name===q.d.name));
+  let ord=null;if(gut.length)try{ord=await ordner()}catch(x){console.error('Ordner',x);if(e===z){for(const d of gut)fehltHier(d,x);geaendert()}return}
+  const datei=(d,typ='')=>new File([d.bytes],d.name,{type:typ});
+  await Promise.all(pdf.map(d=>{const p={id:neueId(),name:d.name,titel:d.name,liest:true};z.inhalt.plaene.push(p);return c.nacheinander(()=>liesPdf(z,p,d,datei(d,'application/pdf'),ord)).catch(x=>{console.error(d.name,x);z.inhalt.plaene=z.inhalt.plaene.filter(q=>q!==p);if(e===z)fehltHier(d,x)}).finally(()=>{if(e===z)geaendert()})}).concat([male()]));
+  for(const d of rest){arbeit++;male();try{const f=await D.ablegen({sb,ich:c.ich,projekt:PROJEKT,ordnerId:ord,blob:datei(d),name:d.name,meta:{eingang:z.id}});einordnen(z,{id:neueId(),name:d.name,datei_id:f.id,pfad:f.pfad,groesse:d.bytes.length,...(d.ordner?{ordner:d.ordner}:{})})}catch(x){console.error(d.name,x);if(e===z)fehltHier(d,x)}finally{arbeit--;if(e===z)geaendert()}}
   // Sagt die Post nichts, sagen es vielleicht die Planköpfe.
   if(e===z){if(!z.disziplin)absender(z,[],[...z.inhalt.plaene.map(p=>({name:p.name,ecke:p.ecke})),...z.inhalt.unterlagen.map(u=>({name:u.name}))]);geaendert();void pruefeAlle()}
 }
 function absender(z,mails,dateien){
   const w=E.absender({mails,dateien,kreis:kreis(),frueher:eingetragen(),eigene:c.meineMail}),m=w.mail;
-  if(m){const t=E.nurOben(m.text).slice(0,20000);if(z.inhalt.mail)z.inhalt.mail={...z.inhalt.mail,text:[z.inhalt.mail.text,t].filter(Boolean).join('\n\n')};else{z.inhalt.mail={betreff:s(m.betreff).slice(0,300),datum:s(m.datum)||heute(),zeit:s(m.zeit),text:t};if(m.datum&&m.datum<=heute())z.datum=m.datum}}
+  if(m){const t=E.nurOben(m.text).slice(0,20000);if(z.inhalt.mail){if(!s(z.inhalt.mail.text).includes(t))z.inhalt.mail={...z.inhalt.mail,text:[z.inhalt.mail.text,t].filter(Boolean).join('\n\n')}}else{z.inhalt.mail={betreff:s(m.betreff).slice(0,300),datum:s(m.datum)||heute(),zeit:s(m.zeit),text:t};if(m.datum&&m.datum<=heute())z.datum=m.datum}}
   if(!z.optionen.vonHand){if(w.von.name||w.von.email||!z.von.email)z.von={...z.von,...Object.fromEntries(Object.entries(w.von).filter(([,v])=>v)),...(w.rolle?{rolle:w.rolle}:{})};if(w.disziplin&&(!z.disziplin||w.sicher))z.disziplin=w.disziplin}
 }
 // Eine Austauschdatei gehört zu dem Plan gleichen Namens, sonst zu den Unterlagen.
@@ -209,7 +218,9 @@ async function dateiOeffnen(u){const t=window.open('','_blank');const f=muss(awa
 
 // ---------- Eintragen ----------
 async function eintragen(kn){
-  await speichern();const x=stand(),t=text(x);kn.disabled=true;kn.textContent='Wird eingetragen …';
+  await speichern();const x=stand(),t=text(x),z=e;kn.disabled=true;kn.textContent='Wird eingetragen …';let gerufen=false;
+  // Ob er eingetragen ist, sagt die Datenbank, nicht die Verbindung.
+  const steht=async()=>(await sb.from('office_eingaenge').select('status').eq('id',z.id).maybeSingle()).data?.status==='eingegangen',fertig=async()=>{await c.laden();await oeffne(z.id);melde('Eingetragen. Jetzt die Antwort schicken.',{bleibt:true})};
   try{
     // Die Karten der Koordination, deren Prüfpunkt der Eingang belegt
     const kr=x.fach&&['arbeitsstand','endstand'].includes(x.stand)?muss(await sb.from('isabella_tasks').select('id,checklist').eq('project_id',PROJEKT).is('archived_at',null).like('metadata->office_planner->>task_code','%.KLA.%').limit(30))||[]:[];
@@ -219,8 +230,11 @@ async function eintragen(kn){
     e.antwort={...t,eigen:!!e.antwort.eigen};e.inhalt={...e.inhalt,alles:x.alles,plaene:x.plaene.map(({klein,liest,ecke,...q})=>({...q,vorher:q.vorher?{index:q.vorher.index,eingegangen:q.vorher.eingegangen,datei_id:q.vorher.datei_id,seite:q.vorher.seite}:null,grund:(({stand,titel,auf,gueltig,neu})=>stand?{stand,titel,auf,gueltig,neu}:null)(E.grundlageVon(q,x.unsere))}))};
     muss(await sb.from('office_eingaenge').update(zuSpeichern()).eq('id',e.id).select('id'));dirty=false;
     if(e.optionen.ordner){const oben=x.fach?await D.ordner(sb,PROJEKT,[...(await D.hatOrdner(sb,PROJEKT,'06 Fachplanung')?['06 Fachplanung']:['Eingang']),E.NAME[e.disziplin]]):await D.hatOrdner(sb,PROJEKT,'09 Schriftverkehr')?await D.ordner(sb,PROJEKT,['09 Schriftverkehr']):null;await sb.from('minds_work_folders').update({name:(e.datum+' '+(x.fach?E.STAND[x.stand]||'Eingang':x.titel)).replace(/[/\\:]+/g,' ').slice(0,90),...(oben?{parent_id:oben}:{})}).eq('id',e.optionen.ordner)}
-    muss(await sb.rpc('office_eingang_eintragen',{p_eingang:e.id,p}));const id=e.id;await c.laden();await oeffne(id);melde('Eingetragen. Jetzt die Antwort schicken.',{bleibt:true});
-  }catch(q){console.error('Eintragen',q);melde('Nicht eingetragen: '+(q?.message||q),{schlecht:true,bleibt:true});await c.laden().catch(()=>{});zeige();const k=$('[data-e-eintragen]');if(k){k.disabled=false;k.textContent='Eintragen'}}
+    gerufen=true;muss(await N.akt(()=>sb.rpc('office_eingang_eintragen',{p_eingang:z.id,p}),steht));await fertig();
+  }catch(q){
+    console.error('Eintragen',q);if(await steht().catch(()=>false))return fertig().catch(()=>melde('Eingetragen. Bitte die Seite neu laden.',{bleibt:true}));
+    if(gerufen&&N.riss({error:q}))return melde('Keine Verbindung. Ob der Eingang schon eingetragen ist, zeigt die Seite, sobald sie wieder lädt. Bitte erst neu laden, dann weiter.',{schlecht:true,bleibt:true});
+    melde('Nicht eingetragen: '+(q?.message||q),{schlecht:true,bleibt:true});await c.laden().catch(()=>{});zeige();const k=$('[data-e-eintragen]');if(k){k.disabled=false;k.textContent='Eintragen'}}
 }
 // Ein Protokoll im Anhang, eine Entscheidung in der Nachricht: ausgewertet wird beides wie ein Gespräch (austausch-besprechung.js).
 const auswerten=(datei='')=>{const g=c.gespraechAus(e.id,datei);return knopf(!g?'Auswerten':g.status==='festgehalten'?'Ausgewertet':'Weiter auswerten','data-e-auswerten="'+esc(datei)+'"','btn btn-quiet aw-klein')},HINWEIS='<p class="meta">«Auswerten» bringt in die Listen, was darin entschieden, beantwortet oder vereinbart ist. Vorher sehen Sie es durch.</p>';
@@ -247,6 +261,8 @@ root.addEventListener('click',async ev=>{
     else if(d.eBlick)await blick(e.status==='eingegangen'?plan(d.eBlick):stand().plaene.find(p=>p.id===d.eBlick),d.eArt);
     else if(d.eDatei)await dateiOeffnen(e.inhalt.unterlagen.find(u=>u.id===d.eDatei));
     else if(d.eIndex){const p=plan(d.ePlan);if(p){p.eigen={...p.eigen,index:d.eIndex};geaendert()}}
+    else if(d.eNochmal){const q=nichtDa.find(x=>x.id===d.eNochmal);if(q)await packeAus([q.d])}
+    else if(d.eOhne){nichtDa=nichtDa.filter(x=>x.id!==d.eOhne);male()}
     else if(d.eGesehen){const h=stand().hinweise[+d.eGesehen];if(h){e.optionen.gesehen=[...(e.optionen.gesehen||[]),h.art+':'+h.plaene.join(',')].slice(-60);geaendert()}}
     else if(d.eHeraus){const p=plan(d.eHeraus),u=e.inhalt.unterlagen.find(x=>x.id===d.eHeraus);if(p){e.inhalt.plaene=e.inhalt.plaene.filter(x=>x!==p);if(!e.inhalt.plaene.some(x=>x.datei_id===p.datei_id))for(const q of [p,...(p.austausch||[])])void D.entfernen(sb,q).catch(()=>{})}if(u){e.inhalt.unterlagen=e.inhalt.unterlagen.filter(x=>x!==u);void D.entfernen(sb,u).catch(()=>{})}geaendert()}
     else if('eAuswerten' in d){b.disabled=true;await c.auswerten(e,d.eAuswerten)}

@@ -83,9 +83,10 @@ async function ablegen({sb,ich,projekt,ordnerId,blob,name,meta={}}){
   if(r.error){await sb.storage.from(BUCKET).remove([pfad]).catch(()=>{});throw Error(r.error.message)}
   return {id:r.data.id,pfad};
 }
+// Ein Vorschaubild ist eine Hilfe: Fehlt es, ist der Plan trotzdem da.
 async function vorschauAblegen({sb,ich,projekt,gross,klein,name}){
   if(!gross)return null;const pfad=ich+'/'+projekt+'/vorschau/'+zufall()+'-'+sicher(s(name).replace(/\.[^.]+$/,''))+'_v.jpg';
-  for(const [p,b] of [[pfad,gross],[pfad.slice(0,-4)+'_k.jpg',klein]])if(b)muss(await sb.storage.from(BUCKET).upload(p,b,{contentType:'image/jpeg',upsert:false}));
+  try{for(const [p,b] of [[pfad,gross],[pfad.slice(0,-4)+'_k.jpg',klein]])if(b)muss(await sb.storage.from(BUCKET).upload(p,b,{contentType:'image/jpeg',upsert:false}))}catch(e){console.warn('Vorschau',e);return null}
   return pfad;
 }
 // Nimmt eine Datei des Entwurfs wieder heraus: Zeile, Datei und Vorschau.

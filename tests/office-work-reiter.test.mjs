@@ -75,7 +75,7 @@ test('Im Rahmen leiht die Seite die Brücke der App (die App nimmt nur den Haupt
   assert.ok(client.indexOf('parentNative.call(message.type, message)')<client.indexOf('if (!bridge) bridge = window.webkit?.messageHandlers?.windowNative;'),
     'erst die Brücke der App, dann die eigene');
   for(const p of ['app/index.html','index.html','terminplan.html','kostenberechnung.html','produktbibliothek.html','projektdokumente.html','app/live/index.html'])
-    assert.match(read(p),/supabase-client\.js\?v=office4/,p);
+    assert.match(read(p),/supabase-client\.js\?v=office5/,p);
 });
 
 test('Karte: Status als Etikett neben dem Datum (Vorschlag A), der Kreis nur zum Erledigen',()=>{

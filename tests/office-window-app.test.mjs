@@ -7,7 +7,7 @@ const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 test('In the app the office session comes from the app, never from the page', ()=>{
   const client=read('shared/supabase-client.js');
   // Outside the app (browser) nothing changes: own session with the office storage key.
-  assert.match(client,/if \(!bridge\) \{\n    window\.MINDS_SUPABASE = window\.supabase\.createClient\(config\.url, config\.publishableKey, \{\n      auth: \{\n        storageKey: office\.storageKey,/);
+  assert.match(client,/if \(!bridge\) \{\n    window\.MINDS_SUPABASE = fertig\(window\.supabase\.createClient\(config\.url, config\.publishableKey, \{\n      global,\n      auth: \{\n        storageKey: office\.storageKey,/);
   // Inside the app: access token borrowed through the bridge, no stored session, sign-in in the app.
   assert.match(client,/accessToken: async \(\) => \(await current\(\)\)\?\.access_token \?\? null/);
   assert.match(client,/localStorage\.removeItem\(office\.storageKey\)/);
@@ -30,7 +30,7 @@ test('Office tabs in the app: Romy, Heute, Kalender, Work, Tools; switch to Pers
   assert.match(shell,/includes\('account\.switch'\)/);
   assert.match(shell,/native\.call\('account\.switch',\{to:'personal'\}\)/);
   const index=read('app/index.html');
-  for(const s of ['../shared/supabase-client.js?v=office4','./shell.js?v=office94','./app.js?v=office92','./sync.js?v=office8'])
+  for(const s of ['../shared/supabase-client.js?v=office5','./shell.js?v=office94','./app.js?v=office92','./sync.js?v=office8'])
     assert.ok(index.includes(s),s);
 });
 

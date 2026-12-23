@@ -9,7 +9,7 @@
    Gespeichert wird in office_ausgaben; das Ausgeben selbst macht office_ausgabe_ausgeben in einem Zug. */
 (()=>{
 'use strict';
-const A=window.TBA_AUSGABE,K=window.TBA_PROJEKTDOKUMENTE,D=window.TBA_AUSTAUSCH_DATEIEN,PN=window.TBA_PLANNAME,PB=window.TBA_PDF_BLATT,X=window.TBA_PROJEKTDOKUMENTE_EXPORT,sb=window.MINDS_SUPABASE,root=document.getElementById('aw');
+const A=window.TBA_AUSGABE,K=window.TBA_PROJEKTDOKUMENTE,D=window.TBA_AUSTAUSCH_DATEIEN,PN=window.TBA_PLANNAME,PB=window.TBA_PDF_BLATT,X=window.TBA_PROJEKTDOKUMENTE_EXPORT,N=window.TBA_NETZ,sb=window.MINDS_SUPABASE,root=document.getElementById('aw');
 const params=new URLSearchParams(location.search),UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,PROJEKT=UUID.test(params.get('projekt')||'')?params.get('projekt'):null,IM_REITER=window.self!==window.top&&window.name!=='tba-werkzeug',inApp=!!window.WINDOW_NATIVE?.available;
 const s=v=>v===undefined||v===null?'':String(v),esc=v=>s(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),$=q=>root.querySelector(q),tag=A.tag,wahr=(n,e,m)=>n+' '+(n===1?e:m),muss=r=>{if(r?.error)throw Error(r.error.message||s(r.error));return r?.data};
 const heute=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())},neueId=()=>Math.random().toString(36).slice(2,10),PAGES='https://tbarchitekten.github.io/pages/';
@@ -19,7 +19,7 @@ let ich='',ichName='',meineMail='',leitet=false,projekt=null,angaben={},docs={},
 
 function fehler(t){root.innerHTML='<div class="pb-wrap">'+zurueckLink()+'<div class="pb-banner warn">'+esc(t)+'</div></div>'}
 const zurueckLink=()=>IM_REITER?'':'<a class="pb-back" href="./app/#section=work'+(PROJEKT?'&project='+PROJEKT:'')+'">‹ Zum Projekt</a>';
-let meldeUhr=0;function melde(t,{schlecht=false,bleibt=false}={}){const e=$('[data-melde]');if(!e)return;clearTimeout(meldeUhr);e.classList.toggle('schlecht',schlecht);e.textContent=t;if(t&&!bleibt)meldeUhr=setTimeout(()=>{if(e.isConnected)e.textContent=''},schlecht?12000:4500)}
+let meldeUhr=0;function melde(t,{schlecht=false,bleibt=false}={}){const e=$('[data-melde]');if(!e)return;clearTimeout(meldeUhr);e.classList.toggle('schlecht',schlecht);e.textContent=t;if(t&&!bleibt)meldeUhr=setTimeout(()=>{const n=$('[data-melde]');if(n?.textContent===t)n.textContent=''},schlecht?12000:4500)}
 const knopf=(t,attr,k='btn')=>'<button type="button" class="'+k+'" '+attr+'>'+t+'</button>';
 // Solange niemand das Projekt leitet, liegt Vorgelegtes bei der Büroleitung.
 const beiWem=()=>projekt?.projektleiter_id?'der Projektleitung':'der Büroleitung',werDarf=()=>projekt?.projektleiter_id?'die Projektleitung':'die Büroleitung';
@@ -85,7 +85,7 @@ const wt=d=>['So','Mo','Di','Mi','Do','Fr','Sa'][new Date(d+'T12:00:00Z').getUTC
 function kopf(k,titel,rechts=''){return zurueckLink()+'<header class="aw-kopf"><div><p class="kicker">'+esc(k)+'</p><h1>'+titel+'</h1></div><div class="aw-knoepfe">'+rechts+'</div></header><p class="aw-melde" data-melde role="status" aria-live="polite"></p>'}
 let alleGeplant=false;
 function uebersicht(){
-  a=null;ein.vergiss();be.vergiss();adresse();const g=geplant(),frei=ausgaben.filter(x=>x.status!=='ausgegeben'&&!g.some(y=>y.entwurf?.id===x.id)),fertig=ausgaben.filter(x=>x.status==='ausgegeben').sort((x,y)=>s(y.datum).localeCompare(s(x.datum))||s(y.ausgegeben_am).localeCompare(s(x.ausgegeben_am))),alt=(pages.staende||[]).filter(x=>x.datum&&!fertig.some(f=>f.nachweis?.stand===x.id)).sort((x,y)=>y.datum.localeCompare(x.datum));
+  a=null;nichtDabei=[];ein.vergiss();be.vergiss();adresse();const g=geplant(),frei=ausgaben.filter(x=>x.status!=='ausgegeben'&&!g.some(y=>y.entwurf?.id===x.id)),fertig=ausgaben.filter(x=>x.status==='ausgegeben').sort((x,y)=>s(y.datum).localeCompare(s(x.datum))||s(y.ausgegeben_am).localeCompare(s(x.ausgegeben_am))),alt=(pages.staende||[]).filter(x=>x.datum&&!fertig.some(f=>f.nachweis?.stand===x.id)).sort((x,y)=>y.datum.localeCompare(x.datum));
   const kn=e=>!e?['Vorbereiten','']:e.status==='vorgelegt'?[leitet?'Ansehen und ausgeben':'Ansehen','liegt '+beiWem()+' vor']:['Weiter vorbereiten',inhaltText(e.inhalt)||'Entwurf'];
   const raus=g.map(x=>{const [t,st]=kn(x.entwurf),spaet=x.datum&&x.datum<heute();return {datum:x.datum,tun:true,html:'<li class="aw-zeile"><div class="aw-tag"><b>'+(x.datum?tag(x.datum).slice(0,6):'offen')+'</b><span'+(spaet?' class="spaet"':'')+'>'+(x.datum?wt(x.datum)+' · '+inTagen(x.datum):'ohne Termin')+'</span></div><div class="aw-was"><b>'+esc(A.kurzTitel(x.titel))+'</b><span>'+esc([x.an&&'an '+x.an.replace(/^Auftraggeber$/,'den Auftraggeber'),st].filter(Boolean).join(' · '))+'</span></div>'+knopf(t,'data-vor="'+esc(x.zeile||x.vorgang)+'"')+'</li>'}});
   // Oben, was angefangen ist; danach, was hinausgeht, was kommen soll und was zu besprechen ist, nach Tagen. Bei gleichem Tag zuerst, was
@@ -126,7 +126,7 @@ async function anlegen(w){
 }
 function adresse(){const q=new URLSearchParams({projekt:PROJEKT});if(a)q.set('ausgabe',a.id);try{history.replaceState(null,'','?'+q)}catch{}}
 async function oeffne(id){
-  const r=muss(await sb.from('office_ausgaben').select('*').eq('id',id).maybeSingle());if(!r)return uebersicht();ein.vergiss();be.vergiss();const i=ausgaben.findIndex(x=>x.id===id);if(i<0)ausgaben.unshift(r);else ausgaben[i]=r;
+  const r=muss(await sb.from('office_ausgaben').select('*').eq('id',id).maybeSingle());if(!r)return uebersicht();ein.vergiss();be.vergiss();if(a?.id!==id)nichtDabei=[];const i=ausgaben.findIndex(x=>x.id===id);if(i<0)ausgaben.unshift(r);else ausgaben[i]=r;
   a={...r,inhalt:{plaene:[],unterlagen:[],weg:[],...r.inhalt},optionen:{...r.optionen},nachricht:{...r.nachricht}};auf='';adresse();
   adr=await D.adressen(sb,a.inhalt.plaene.map(p=>p.vorschau_pfad&&p.vorschau_pfad.slice(0,-4)+'_k.jpg')).catch(()=>new Map());
   if(a.status==='ausgegeben')return beleg();
@@ -163,7 +163,13 @@ function rahmen(x){
     '<div class="aw-spalten"><div class="aw-links"><label class="aw-wurf'+(n?' klein':'')+'" data-wurf><input type="file" multiple data-dateien><b>'+(n?'Weitere Dateien':'Pläne hierher ziehen')+'</b><span>'+(n?'hierher ziehen oder auswählen; gleiche Pläne werden ersetzt':'alle auf einmal, auch DWG, IFC und Unterlagen, oder auswählen')+'</span></label><div data-lauf></div><div data-hinweise></div><div data-plaene></div><div data-fehlt></div><div data-unterlagen></div></div>'+
     '<div class="aw-rechts"><div data-leute></div><div data-nachricht></div><div data-schluss></div></div></div></div>';
 }
-function zeige(){const x=stand();if(!$('[data-wurf]')||$('[data-wurf]').classList.contains('klein')!==(x.plaene.length+x.unterlagen.length>0))rahmen(x);male(x)}
+function zeige(){
+  const x=stand();if(!$('[data-wurf]')||$('[data-wurf]').classList.contains('klein')!==(x.plaene.length+x.unterlagen.length>0)){
+    // Was gerade gemeldet ist, bleibt stehen, auch wenn der Rahmen neu entsteht.
+    const m=$('[data-wurf]')&&$('[data-melde]'),t=m?.textContent||'',rot=!!m?.classList.contains('schlecht');rahmen(x);if(t){const n=$('[data-melde]');n.textContent=t;n.classList.toggle('schlecht',rot)}
+  }
+  male(x);
+}
 function male(x=stand()){
   const f=document.activeElement?.closest?.('[data-aenderung],[data-text],[data-betreff]');
   teil('[data-lauf]',laufHtml());teil('[data-hinweise]',hinweiseHtml(x));if(!f?.matches('[data-aenderung]'))teil('[data-plaene]',plaeneHtml(x));teil('[data-fehlt]',fehltHtml(x));teil('[data-unterlagen]',unterlagenHtml(x));teil('[data-leute]',leuteHtml(x));if(!f?.matches('[data-text],[data-betreff]'))teil('[data-nachricht]',nachrichtHtml(x));teil('[data-schluss]',schlussHtml(x));
@@ -174,8 +180,12 @@ function teil(q,h){
   e.innerHTML=h;e.dataset.h=h;e.querySelectorAll('textarea').forEach(hoch);if(k)e.querySelector(k)?.focus({preventScroll:true});
 }
 function hoch(t){t.style.height='auto';t.style.height=Math.min(900,t.scrollHeight+2)+'px'}
-function laufHtml(){const l=a.inhalt.plaene.filter(p=>p.liest).length+arbeit;return l?'<div class="aw-lauf"><progress></progress><span>'+(l===1?'Eine Datei wird':l+' Dateien werden')+' gelesen und abgelegt …</span></div>':''}
+function laufHtml(){const l=a.inhalt.plaene.filter(p=>p.liest).length+arbeit;return (l?'<div class="aw-lauf"><progress></progress><span>'+(l===1?'Eine Datei wird':l+' Dateien werden')+' gelesen und abgelegt …</span></div>':'')+nichtDabeiHtml()}
 const plan=id=>a.inhalt.plaene.find(p=>p.id===id);
+// Dateien, die nicht im Paket gelandet sind, stehen da, bis sie es sind oder jemand auf sie verzichtet: Eine Meldung, die nach Sekunden verschwindet, übersieht man.
+let nichtDabei=[];
+const grund=e=>s(e?.message||e).replace(/[.\s]+$/,''),fehlt=(f,e,fest=false)=>{nichtDabei=[...nichtDabei.filter(x=>x.datei.name!==f.name),{id:neueId(),datei:f,grund:grund(e),fest}]};
+function nichtDabeiHtml(){return nichtDabei.length?'<section class="aw-karte aw-ansehen"><h2>Nicht im Paket</h2><ul>'+nichtDabei.map(x=>'<li><p>«'+esc(x.datei.name)+'»: '+esc(x.grund)+'.</p><div>'+(x.fest?'':knopf('Noch einmal','data-nochmal="'+x.id+'"','btn aw-klein'))+knopf('Ohne diese Datei','data-ohne="'+x.id+'"','btn btn-quiet aw-klein')+'</div></li>').join('')+'</ul></section>':''}
 function hinweiseHtml(x){
   if(!x.hinweise.length)return '';
   return '<section class="aw-karte aw-ansehen"><h2>Bitte ansehen</h2><ul>'+x.hinweise.map((h,i)=>'<li><p>'+esc(h.text)+'</p><div>'+(h.knoepfe||[]).map(([v,t])=>knopf(esc(t),'data-setze="'+esc(v)+'" data-plan="'+h.plaene[0]+'"','btn aw-klein')).join('')+(h.art==='ohne_index'&&h.plaene.length===1?'<label class="aw-index">Index <input data-index="'+h.plaene[0]+'" maxlength="6" size="5"></label>':'')+(['gleicher_index','doppelt'].includes(h.art)?knopf('Ansehen','data-blick="'+h.plaene.at(-1)+'"','btn aw-klein'):'')+knopf('Ist in Ordnung','data-gesehen="'+i+'"','btn btn-quiet aw-klein')+'</div></li>').join('')+'</ul></section>';
@@ -234,11 +244,11 @@ const warte=[];let laufende=0;
 const nacheinander=fn=>new Promise((ok,nein)=>{warte.push(async()=>{try{ok(await fn())}catch(e){nein(e)}});weiter()});
 function weiter(){while(laufende<2&&warte.length){laufende++;void warte.shift()().finally(()=>{laufende--;weiter()})}}
 async function nimm(dateien){
-  const l=[...dateien].filter(f=>f.size>0);if(!l.length)return;const zuGross=l.filter(f=>f.size>49e6);if(zuGross.length)melde(zuGross.map(f=>f.name).join(', ')+': größer als 49 MB, das geht noch nicht.',{schlecht:true});
+  const l=[...dateien].filter(f=>f.size>0);if(!l.length)return;nichtDabei=nichtDabei.filter(x=>!l.some(f=>f.name===x.datei.name));for(const f of l.filter(f=>f.size>49e6))fehlt(f,'größer als 49 MB, das geht noch nicht',true);
   const gut=l.filter(f=>f.size<=49e6),pdf=gut.filter(f=>A.endung(f.name)==='pdf'),rest=gut.filter(f=>A.endung(f.name)!=='pdf');
-  const ord=await ordnerDerAusgabe();const jetzt=a;
-  await Promise.all(pdf.map(f=>{const p={id:neueId(),name:f.name,liest:true};jetzt.inhalt.plaene.push(p);return nacheinander(()=>liesPdf(jetzt,p,f,ord)).catch(e=>{console.error(f.name,e);jetzt.inhalt.plaene=jetzt.inhalt.plaene.filter(x=>x!==p);melde('«'+f.name+'» ließ sich nicht lesen: '+(e?.message||e),{schlecht:true})}).finally(()=>{if(a===jetzt)geaendert()})}).concat([zeige()]));
-  for(const f of rest){arbeit++;zeige();try{const d=await D.ablegen({sb,ich,projekt:PROJEKT,ordnerId:ord,blob:f,name:f.name,meta:{ausgabe:jetzt.id}}),x={id:neueId(),name:f.name,datei_id:d.id,pfad:d.pfad,groesse:f.size};einordnen(jetzt,x)}catch(e){melde('«'+f.name+'» ließ sich nicht ablegen: '+e.message,{schlecht:true})}finally{arbeit--;if(a===jetzt)geaendert()}}
+  const jetzt=a;let ord;try{ord=await ordnerDerAusgabe()}catch(e){console.error('Ordner',e);for(const f of gut)fehlt(f,e);if(a===jetzt)zeige();return}
+  await Promise.all(pdf.map(f=>{const p={id:neueId(),name:f.name,liest:true};jetzt.inhalt.plaene.push(p);return nacheinander(()=>liesPdf(jetzt,p,f,ord)).catch(e=>{console.error(f.name,e);jetzt.inhalt.plaene=jetzt.inhalt.plaene.filter(x=>x!==p);if(a===jetzt)fehlt(f,e)}).finally(()=>{if(a===jetzt)geaendert()})}).concat([zeige()]));
+  for(const f of rest){arbeit++;zeige();try{const d=await D.ablegen({sb,ich,projekt:PROJEKT,ordnerId:ord,blob:f,name:f.name,meta:{ausgabe:jetzt.id}}),x={id:neueId(),name:f.name,datei_id:d.id,pfad:d.pfad,groesse:f.size};einordnen(jetzt,x)}catch(e){console.error(f.name,e);if(a===jetzt)fehlt(f,e)}finally{arbeit--;if(a===jetzt)geaendert()}}
   if(a===jetzt)void vergleicheAlle();
 }
 // Eine Austauschdatei gehört zu ihrem Plan (gleiche Nummer), sonst zu den Unterlagen.
@@ -310,10 +320,12 @@ async function planlisteAblegen(x,datum,ord){
 }
 async function ausgeben(){
   await speichern();let x=stand();const datum=a.datum||heute(),namen=A.aufzaehlen(a.empfaenger.map(e=>e.name));
-  const ja=await frage('Ausgeben an '+namen+'?','<p>'+esc([x.plaene.length&&wahr(x.plaene.length,'Plan','Pläne')+' mit Planliste',x.unterlagen.length&&wahr(x.unterlagen.length,'Unterlage','Unterlagen')].filter(Boolean).join(' und '))+', Datum '+tag(datum)+'.'+(x.pages.bauherr||x.pages.fachplanung?' In Pages sieht das '+[x.pages.bauherr&&'die Bauherrschaft',x.pages.fachplanung&&'die Fachplanung'].filter(Boolean).join(' und ')+' sofort.':'')+'</p>'+(x.hinweise.length?'<p class="aw-warn">'+wahr(x.hinweise.length,'Hinweis ist','Hinweise sind')+' noch offen.</p>':'')+'<p class="meta">Die Nachricht schicken Sie danach selbst. Was ausgegeben ist, lässt sich nicht mehr ändern.</p>','Ausgeben');if(!ja)return;
+  const ja=await frage('Ausgeben an '+namen+'?','<p>'+esc([x.plaene.length&&wahr(x.plaene.length,'Plan','Pläne')+' mit Planliste',x.unterlagen.length&&wahr(x.unterlagen.length,'Unterlage','Unterlagen')].filter(Boolean).join(' und '))+', Datum '+tag(datum)+'.'+(x.pages.bauherr||x.pages.fachplanung?' In Pages sieht das '+[x.pages.bauherr&&'die Bauherrschaft',x.pages.fachplanung&&'die Fachplanung'].filter(Boolean).join(' und ')+' sofort.':'')+'</p>'+(nichtDabei.length?'<p class="aw-warn">'+esc(A.aufzaehlen(nichtDabei.map(q=>'«'+q.datei.name+'»'),3))+(nichtDabei.length===1?' ist':' sind')+' nicht dabei.</p>':'')+(x.hinweise.length?'<p class="aw-warn">'+wahr(x.hinweise.length,'Hinweis ist','Hinweise sind')+' noch offen.</p>':'')+'<p class="meta">Die Nachricht schicken Sie danach selbst. Was ausgegeben ist, lässt sich nicht mehr ändern.</p>','Ausgeben');if(!ja)return;
   const kn=$('[data-ausgeben]');if(kn){kn.disabled=true;kn.textContent='Wird ausgegeben …'}
   // Scheitert ein Schritt, ist der Entwurf wieder, wie er war: gelesene Planköpfe und eigene Angaben gehören dazu, die Planliste nicht.
-  const z=a,vorher={inhalt:a.inhalt,nachricht:a.nachricht,datum:a.datum};let pl=null;
+  const z=a,vorher={inhalt:a.inhalt,nachricht:a.nachricht,datum:a.datum};let pl=null,gerufen=false;
+  // Ob sie draußen ist, sagt die Datenbank, nicht die Verbindung.
+  const draussen=async()=>(await sb.from('office_ausgaben').select('status').eq('id',z.id).maybeSingle()).data?.status==='ausgegeben',fertig=async()=>{await laden();await oeffne(z.id);melde('Ausgegeben. Jetzt die Nachricht schicken.',{bleibt:true})};
   try{
     const t=text(x);a.nachricht={...t,eigen:!!a.nachricht.eigen};a.datum=datum;const ord=await ordnerDerAusgabe();pl=await planlisteAblegen(x,datum,ord);
     // Der Ordner trägt ab jetzt den Tag der Ausgabe.
@@ -323,9 +335,11 @@ async function ausgeben(){
     // Festgehalten wird, was gerechnet ist: Nummer, Titel, Index und Vermerk stehen danach in der Ausgabe selbst.
     a.inhalt={plaene:x.plaene.map(({klein,vorher,liest,ohneVergleich,vergleich,kopf,eigen,...q})=>({...q,vorher:vorher?{index:vorher.index,datum:vorher.datum,datei_id:vorher.datei_id}:null})),unterlagen:[...(pl?[pl]:[]),...a.inhalt.unterlagen.filter(u=>!u.planliste)],fehlt:x.fehlt};
     muss(await sb.from('office_ausgaben').update({titel:a.titel,datum,inhalt:a.inhalt,empfaenger:a.empfaenger,nachricht:a.nachricht,optionen:a.optionen}).eq('id',a.id).select('id'));dirty=false;
-    muss(await sb.rpc('office_ausgabe_ausgeben',{p_ausgabe:a.id,p}));
-    const id=a.id;await laden();await oeffne(id);melde('Ausgegeben. Jetzt die Nachricht schicken.',{bleibt:true});
-  }catch(e){console.error('Ausgeben',e);if(pl)await D.entfernen(sb,pl).catch(()=>{});Object.assign(z,vorher);dirty=true;await speichern();await laden().catch(()=>{});zeige();melde('Nicht ausgegeben: '+(e?.message||e),{schlecht:true,bleibt:true});const k=$('[data-ausgeben]');if(k){k.disabled=false;k.textContent='Ausgeben'}}
+    gerufen=true;muss(await N.akt(()=>sb.rpc('office_ausgabe_ausgeben',{p_ausgabe:z.id,p}),draussen));await fertig();
+  }catch(e){
+    console.error('Ausgeben',e);if(await draussen().catch(()=>false))return fertig().catch(()=>fehler('Ausgegeben. Bitte die Seite neu laden.'));
+    if(gerufen&&N.riss({error:e}))return melde('Keine Verbindung. Ob die Ausgabe schon eingetragen ist, zeigt die Seite, sobald sie wieder lädt. Bitte erst neu laden, dann weiter.',{schlecht:true,bleibt:true});
+    if(pl)await D.entfernen(sb,pl).catch(()=>{});Object.assign(z,vorher);dirty=true;await speichern();await laden().catch(()=>{});zeige();melde('Nicht ausgegeben: '+(e?.message||e),{schlecht:true,bleibt:true});const k=$('[data-ausgeben]');if(k){k.disabled=false;k.textContent='Ausgeben'}}
 }
 // Wird die vorgelegte Ausgabe geändert oder verworfen, steht sie nicht länger unter «Braucht Sie».
 async function frageZu(id){const r=await sb.from('office_projekt_fragen').update({status:'erledigt',antwort_quelle:'system'}).eq('project_id',PROJEKT).eq('schluessel','ausgabe:'+id).eq('status','offen').select('id');if(r.error)console.warn('Frage',r.error)}
@@ -371,6 +385,8 @@ root.addEventListener('click',async e=>{
     else if(d.blick)await zeigeBlick(stand().plaene.find(p=>p.id===d.blick));
     else if(d.fest)await zeigeBlick(a.inhalt.plaene.find(x=>x.id===d.fest));
     else if(d.heraus){const p=plan(d.heraus);if(p){a.inhalt.plaene=a.inhalt.plaene.filter(x=>x!==p);geaendert();for(const q of [p,...(p.austausch||[])])void D.entfernen(sb,q).catch(()=>{})}}
+    else if(d.nochmal){const x=nichtDabei.find(q=>q.id===d.nochmal);if(x)void nimm([x.datei]).then(sucheUnterlagen)}
+    else if(d.ohne){nichtDabei=nichtDabei.filter(q=>q.id!==d.ohne);male()}
     else if(d.herausU){const u=a.inhalt.unterlagen.find(x=>x.id===d.herausU);if(u){a.inhalt.unterlagen=a.inhalt.unterlagen.filter(x=>x!==u);geaendert();if(!u.fremd)void D.entfernen(sb,u).catch(()=>{})}}
     else if(d.folgt){const w=new Set(a.inhalt.weg||[]);w.has(d.folgt)?w.delete(d.folgt):w.add(d.folgt);a.inhalt.weg=[...w];geaendert()}
     else if(d.folgtAlle!==undefined){a.inhalt.weg=d.folgtAlle==='1'?[]:stand().offen.map(z=>z.id);geaendert()}
