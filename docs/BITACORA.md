@@ -32,7 +32,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo verificarlo: vier neue Einheitentests (Grenzen der Phasen, LPH 1 und 2, Vergabe, Leistungen je Einheit) und die Zuordnung aller vier Bibliotheken; zwei neue Browser-Tests, auch am Telefon.
 - Pendiente / limitaciones: Mit echten Projekten noch nicht angesehen. Eine Studie zeigt ihre Belege erst, nachdem sie das nächste Mal gesichert wurde.
 - Nachtrag: PR #442 (Bauen mit Worten) wurde am 23.12.2026 um 22:08 zusammengeführt; `office-skizzen-ai` ist seit 22:09 bereitgestellt, die Seiten sind mit main verglichen. Mit echten Antworten der KI ist es noch nicht probiert.
-- PR: (siehe Merge)
+- PR: #443
 
 ---
 
