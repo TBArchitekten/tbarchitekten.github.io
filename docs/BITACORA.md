@@ -31,7 +31,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Quedó pendiente o sin probar: die erste echte Abgabe. Offen aus #130: Freigabe durch eine zweite Person; Steuerbasis je Preis bei BKI.
 - Riesgos o decisiones que necesitan a Gari: in den beiden Kostenberechnungen, die aus einer Kostenfortschreibung stammen, die Art wählen (ein Klick in «Quellen»).
 - Nachtrag: #428 ist seit dem 23.12., 13:21 in main; `office-kosten-ai`, `office-kostenvergleich-ai`, `office-projekt-check` und `office-werkzeug-lesen` sind ausgeliefert (antworten ohne Anmeldung mit 401).
-- PR: (siehe Merge)
+- PR: #429
 
 ---
 
