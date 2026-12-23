@@ -2,7 +2,7 @@
 // Gespräch unter RLS lesen (wer nicht im Projektteam ist, bekommt nichts), jede Anfrage vor dem bezahlten Aufruf zählen, die Antwort nach
 // festem Schema prüfen. Die Funktion schreibt nichts; die Mitschrift kommt mit der Anfrage und wird hier nicht gespeichert.
 import {createClient} from "npm:@supabase/supabase-js@2.57.0";
-import {MODEL,VERSION,GRENZE,SCHEMA,SCHEMA_AUFTAKT,SCHEMA_UNTERLAGEN,SUCHWORTE,anweisungen,anweisungenUnterlagen,auftrag,auszuege,pruefe,pruefeUnterlagen} from "./core.mjs";
+import {MODEL,VERSION,GRENZE,SCHEMA,SCHEMA_AUFTAKT,SCHEMA_KICKOFF,SCHEMA_UNTERLAGEN,SUCHWORTE,anweisungen,anweisungenUnterlagen,auftrag,auszuege,pruefe,pruefeUnterlagen} from "./core.mjs";
 import {dienstFuer,verbrauchSchreiben} from "../_office/ki-verbrauch.mjs";
 
 const ORIGIN="https://tbarchitekten.github.io";
@@ -100,10 +100,13 @@ Deno.serve(async req=>{
   const [{data:projekt},team]=await Promise.all([sb.from("office_projects").select("name").eq("id",b.project_id).maybeSingle(),teamVon(b.project_id)]);
   // deno-lint-ignore no-explicit-any
   const punkte=(Array.isArray(b.punkte)?b.punkte:[]) as any[],runde=(Array.isArray(b.mit)?b.mit:[]).map((p:any)=>String(p?.name||"").trim()).filter(Boolean);
-  // Im Projektauftakt entsteht nebenbei der Projektstartvermerk.
-  const auftakt=punkte.some(p=>/^s:auftakt:/.test(String(p?.id||"")));
-  const r=await frage({projekt:b.project_id,aufgabe:"verteilen",name:auftakt?"office_besprechung_auftakt_v1":"office_besprechung_v1",schema:auftakt?SCHEMA_AUFTAKT:SCHEMA,instructions:anweisungen({auftakt}),text:JSON.stringify(auftrag({besprechung:b,projekt:projekt||{},team,notizen}))});
+  // Was mit dieser Runde offen ist und nicht auf der Tagesordnung stand, nennt die Seite dazu: Wird es beantwortet, entsteht nichts doppelt.
+  // deno-lint-ignore no-explicit-any
+  const weitere=((Array.isArray(input.weitere)?input.weitere:[]) as any[]).filter(p=>p&&typeof p.id==="string"&&p.id&&!punkte.some(q=>q?.id===p.id)).slice(0,GRENZE.weitere);
+  // Im Projektauftakt entsteht nebenbei der Projektstartvermerk, im Kick-off mit den Fachplanern sein Protokoll.
+  const auftakt=punkte.some(p=>/^s:auftakt:/.test(String(p?.id||""))),kickoff=!auftakt&&punkte.some(p=>/^s:kickoff:/.test(String(p?.id||"")));
+  const r=await frage({projekt:b.project_id,aufgabe:"verteilen",name:auftakt?"office_besprechung_auftakt_v1":kickoff?"office_besprechung_kickoff_v1":"office_besprechung_v1",schema:auftakt?SCHEMA_AUFTAKT:kickoff?SCHEMA_KICKOFF:SCHEMA,instructions:anweisungen({auftakt,kickoff}),text:JSON.stringify(auftrag({besprechung:b,projekt:projekt||{},team,notizen,weitere}))});
   if(r.fehler)return r.fehler;
-  try{return respond(200,{version:VERSION,authority:"none",model:MODEL,result:pruefe(r.antwort,{punkte,namen:[...team,...runde],team,notizen,tag:b.datum,auftakt})})}
+  try{return respond(200,{version:VERSION,authority:"none",model:MODEL,result:pruefe(r.antwort,{punkte,weitere,namen:[...team,...runde],team,notizen,tag:b.datum,auftakt,kickoff})})}
   catch{return respond(502,{error:"ai_invalid_response"})}
 });

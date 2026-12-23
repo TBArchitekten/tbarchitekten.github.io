@@ -78,7 +78,7 @@ test('Datenbank: Das Festhalten bleibt, wie es war, mit einem Schritt mehr; kein
 test('Datenbank: Ein leerer Vermerk hält das Festhalten nicht auf; geändert sind nur die zwei Zeilen, die ihn anlegen',()=>{
   const m=read('supabase/migrations/20261223101000_office_besprechung_vermerk_leer.sql'),alt=read('supabase/migrations/20261223093000_office_besprechung_vermerk.sql'),ab=t=>t.slice(t.indexOf('create or replace function')).split('\n'),neu=ab(m),vor=ab(alt);
   assert.equal(neu.length,vor.length);const anders=neu.map((z,i)=>z===vor[i]?'':z.trim()).filter(Boolean);assert.equal(anders.length,2);assert.match(anders[0],/^if exists \(select 1 from public\.office_projektdokument_zeilen z where z\.dokument_id = v_dok\) then raise exception/);assert.match(anders[1],/^if v_dok is null then insert into public\.office_projektdokumente /);
-  assert.match(read('austausch-besprechung.js'),/vermerkDa=\(\)=>c\.docs\.projektstartvermerk&&c\.listen\.projektstartvermerk\?\.length\?c\.listen\.projektstartvermerk:null/);
+  assert.match(read('austausch-besprechung.js'),/vermerkDa=\(\)=>\{const a=W\(\)\.ART;return c\.docs\[a\]&&c\.listen\[a\]\?\.length\?c\.listen\[a\]:null\}/);
 });
 test('Seiten: Kern vor den Seiten geladen, dieselbe Funktion, keine Namen von Projekten',()=>{
   for(const [html,seite] of [['austausch.html','austausch-besprechung.js'],['projektdokumente.html','projektdokumente.js']]){const h=read(html),i=['projektdokumente-texte.js','startvermerk-kern.js',seite].map(f=>h.indexOf('src="./'+f+'?v='));assert.ok(i[0]>0&&i[0]<i[1]&&i[1]<i[2],html);assert.ok(h.indexOf('projektangaben-kern.js?v=')>0&&h.indexOf('projektangaben-kern.js?v=')<i[2],html)}

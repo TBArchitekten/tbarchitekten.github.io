@@ -45,12 +45,17 @@ Steht das Gespräch nicht im Terminplan: oben **«Gespräch festhalten»**, den 
 
 Nach der Besprechung, auf der Baustelle oder gleich nach einem Anruf, auch am Telefon:
 
-1. **Erzählen,** getippt oder diktiert, in der eigenen Sprache. Das Office verteilt es auf die Punkte, schreibt Deutsch und nennt, was neu ist: Aufgaben, Klärungen, Fragen, Entscheidungen. Hat jemand anderes das Protokoll geschrieben, seine Datei hineinziehen (PDF, Word oder E-Mail).
+1. **Erzählen,** getippt oder diktiert, in der eigenen Sprache. Das Office verteilt es auf die Punkte, schreibt Deutsch und nennt, was neu ist: Aufgaben, Klärungen, Fragen, Entscheidungen. Ist etwas beantwortet, was offen war und nicht auf der Tagesordnung stand, schließt es diesen Punkt. Hat jemand anderes das Protokoll geschrieben, seine Datei hineinziehen (PDF, Word oder E-Mail).
 2. **Durchsehen.** Was so nicht in der Mitschrift steht, nennt «Bitte ansehen». «Ändern» öffnet eine Zeile. Was von Hand geändert ist, bleibt, auch wenn neu verteilt wird. Ein Name oder Tag, den niemand genannt hat, bleibt leer. Kommt eine Entscheidung später als vorgesehen, steht darunter, was daraus folgt, wenn es sich nicht aufholen lässt; «Ins Protokoll» übernimmt den Satz. Der Terminplan bleibt, wie er freigegeben ist.
 3. **«Festhalten»** schreibt in einem Zug: Entscheidungs-, Klärungs- und Fragenliste, Aufgaben im Planner, den Vorgang im Terminplan. Das Protokoll liegt als PDF im Desktop unter «05 Termine und Protokolle».
 4. Die **Nachricht** ist fertig: was entschieden ist, was wir von ihnen brauchen, was wir übernehmen. Verschickt wird sie im eigenen Programm; am Telefon geht das Protokoll mit «Mit Protokoll teilen» gleich mit.
 
 **Beim Projektauftakt** schreibt sich der Projektstartvermerk mit: Runde, Tagesordnung, nächste Schritte und offene Punkte kommen von selbst hinein. Was zu Grundlagen, Leistungsumfang, Fachplanern und Rollen gesagt wurde, steht unter «Für den Projektstartvermerk» zum Anhaken. Steht dort schon etwas anderes, bleibt es, bis jemand das Neue anhakt.
+
+**Beim Kick-off mit den Fachplanern** entsteht ebenso «Kick-off Fachplanung»: wer da war, was je Punkt festgelegt ist, beantwortete Rückfragen mit ihrer Nummer. Lieferumfang und Kosten je Büro, Schnittstellen, Dateien und Rhythmus stehen unter «Mit den Fachplanern vereinbart» zum Anhaken.
+- Sagt ein Büro einen späteren Tag zu, als im Terminplan steht, steht gleich darunter, was sich verschiebt, wenn es sich nicht aufholen lässt: solange noch alle am Tisch sitzen.
+- Umfang und zugesagte Tage kommen auch in die Liste «Eingang»; danach fragt das Office nach, wenn etwas fehlt.
+- Das Protokoll nennt jede Vereinbarung, die Nachricht jedem Büro, was wir von ihm brauchen und bis wann.
 
 Festhalten kann das ganze Team. **Ist etwas entschieden, hält es die Projektleitung fest;** alle anderen legen es ihr vor. Was festgehalten ist, bleibt; war es falsch, nimmt es die Projektleitung heraus.
 
