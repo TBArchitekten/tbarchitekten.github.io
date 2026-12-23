@@ -16,7 +16,7 @@
   // anderen antworten wie bisher immer mit allen Zeilen. RPCs kann ein Test über window.__fakeRpc beantworten.
   const live=new Set(window.__fakeLive||[]);let nextId=0;
   // Tabellen in window.__fakeGenau antworten nur mit den Zeilen, nach denen mit eq gefragt ist; window.__fakeWarte(tabelle,eqs) sagt, wie
-  // viele Millisekunden eine Antwort braucht (auch 'storage').
+  // viele Millisekunden eine Antwort braucht (auch 'storage'); window.__fakeFehler(tabelle,op,ids) gibt den Fehler der Datenbank.
   const genau=new Set(window.__fakeGenau||[]),pause=(t,eqs)=>{const ms=window.__fakeWarte?.(t,eqs)||0;return ms?new Promise(r=>setTimeout(r,ms)):null};
   function builder(table){
     let single=false,head=false,op=null,val=null;
@@ -28,6 +28,7 @@
     q.eq=(col,v)=>{if(col==='id')ids.push(v);eqs.push([col,v]);return q};
     q.single=()=>{single=true;return q};q.maybeSingle=()=>{single=true;return q};
     q.then=(ok,bad)=>{window.__calls.push(table);
+      const nein=op&&window.__fakeFehler?.(table,op,ids);if(nein)return Promise.resolve({data:null,error:nein}).then(ok,bad);
       if(live.has(table)&&op==='insert'){const neu=(Array.isArray(val)?val:[val]).map(v=>({id:'fake-'+(++nextId),...JSON.parse(JSON.stringify(v))}));
         (rows[table]=rows[table]||[]).push(...neu);return Promise.resolve({data:single?neu[0]:neu,error:null}).then(ok,bad)}
       if(live.has(table)&&op==='delete'){rows[table]=(rows[table]||[]).filter(x=>!ids.includes(x.id));return Promise.resolve({data:null,error:null}).then(ok,bad)}
@@ -41,7 +42,7 @@
     from:(t)=>builder(t),
     rpc:async(name,args)=>{window.__calls.push('rpc:'+name);window.__rpcArgs.push({name,args:args===undefined?null:JSON.parse(JSON.stringify(args))});
       const f=window.__fakeRpc&&window.__fakeRpc[name];return typeof f==='function'?await f(args):{data:null,error:null}},
-    storage:{from:()=>({upload:async()=>{await pause('storage',[]);return {error:null}},createSignedUrl:async()=>({data:{signedUrl:'about:blank'},error:null}),remove:async()=>({error:null}),download:async()=>({data:null,error:null})})},
+    storage:{from:()=>({upload:async()=>{await pause('storage',[]);return {error:null}},createSignedUrl:async()=>({data:{signedUrl:'about:blank'},error:null}),remove:async p=>{(window.__entfernt=window.__entfernt||[]).push(...p);return {data:[],error:null}},download:async()=>({data:null,error:null})})},
     functions:{invoke:async()=>({data:null,error:null})},
     channel:()=>({on(){return this},subscribe(){return this}}),removeChannel(){}
   };

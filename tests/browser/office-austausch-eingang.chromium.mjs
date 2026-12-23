@@ -106,6 +106,13 @@ test('Zwei Personen am selben Eingang: Eine ordnet zu, die andere hakt ab, was f
   await page.click('[data-e-eintragen]');await page.locator('[data-e-post]').waitFor();[e]=await t.db('office_eingaenge');assert.deepEqual([e.status,e.inhalt.fehlt],['eingegangen',['Schächte','Technikflächen']]);assert.deepEqual(t.fehler,[]);await t.ctx.close();
 });
 
+test('Im Desktop gelöscht: Der Eingang sagt es, bevor er eingetragen wird',async()=>{
+  const t=await seite(),{page}=t;await t.gib([LIEFERUNG]);await t.ruhe(1);const name=await page.evaluate(()=>{const e=window.__db.office_eingaenge[0],p=e.inhalt.plaene[0];window.__db.minds_work_files=window.__db.minds_work_files.filter(f=>f.id!==p.datei_id);return p.name});
+  await page.click('[data-e-eintragen]');await page.waitForFunction(()=>/^Eine Datei liegt nicht mehr im Desktop\. Bitte ansehen, dann eintragen\.$/.test(document.querySelector('[data-melde]').textContent));assert.notEqual((await t.db('office_eingaenge'))[0].status,'eingegangen');
+  assert.match(await page.locator('.aw-ansehen').first().innerText(),new RegExp('«'+name.replace(/[.]/g,'\\.')+'» ist nicht dabei: liegt nicht mehr im Desktop'));await page.waitForFunction(n=>!window.__db.office_eingaenge[0].inhalt.plaene.some(p=>p.name===n),name);
+  await page.waitForFunction(()=>{const k=document.querySelector('[data-e-eintragen]');return k&&!k.disabled&&k.textContent==='Eintragen'});assert.deepEqual(t.fehler,[]);await t.ctx.close();
+});
+
 test('Nachfragen: Was überfällig ist, steht oben; die E-Mail nennt Tag und Grund. Am Handy passt alles in die Breite',async()=>{
   const t=await seite({viewport:{width:390,height:844},zeit:'2027-03-01T09:00:00+01:00'}),{page}=t;assert.match(await t.text('.aw-liste >> nth=0'),/Beiträge zum Arbeitsstand 01\s*von Haustechnik, Tragwerk und Elektro/);await page.locator('[data-e-nachfragen]').first().click();await page.locator('.aw-nach').waitFor();assert.deepEqual(await page.locator('.aw-nach [data-n]').allInnerTexts(),['Haustechnik','Tragwerk','Elektro']);
   assert.match(await page.inputValue('.aw-nach .aw-text'),/war Ihr Beitrag zum Arbeitsstand 01 zum \d{2}\.\d{2}\.2027 vereinbart\. Bei uns ist er noch nicht angekommen\./);await t.foto('eingang-9-nachfragen',{fullPage:false});await page.click('.aw-nach [data-zu]');assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'nichts ragt heraus');

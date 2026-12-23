@@ -301,6 +301,29 @@ test('Work: Was spät antwortet, malt nichts ins andere Projekt; was hochlädt, 
   }finally{await page.close()}
 });
 
+// Löschen im Desktop: zuerst der Eintrag, dann die Datei (Durchsicht, 23.12.2026). Vorher war die Datei schon weg, wenn die Datenbank Nein
+// sagte, und Pages zeigte einen Plan, der sich nicht mehr öffnen ließ; bei «Duplikate» traf es alle auf einmal.
+test('Work: Was Pages zeigt, bleibt beim Löschen ganz; Kopien an ihrem Ort sind keine Duplikate',async()=>{
+  const page=await browser.newPage({viewport:{width:1400,height:1000}}),errors=[];page.on('pageerror',e=>errors.push(e.message));const fragen=[];page.on('dialog',d=>{fragen.push(d.message());void d.accept()});
+  await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase/,r=>r.fulfill({contentType:'text/javascript',body:fake}));await page.route(/supabase\.co|fonts\.(googleapis|gstatic)/,r=>r.abort());
+  const me='11111111-1111-4111-8111-111111111111',P='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  await page.addInitScript(([me,P])=>{const datei=(id,name,metadata,tag)=>({id,project_id:P,user_id:me,folder_id:null,name,size_bytes:4000,mime_type:'application/pdf',source_kind:'document',index_status:'stored',storage_path:me+'/'+P+'/root/'+id+'.pdf',created_at:'2026-12-'+tag+'T08:00:00Z',metadata});
+    window.__fakeGenau=['minds_work_files'];window.__fakeLive=['minds_work_files'];window.__fakeRows={office_project_members:[{id:'m1',project_id:P,user_id:me}],minds_work_folders:[],
+      minds_work_files:[datei('d1','Grundriss EG.pdf',{},'01'),datei('d2','Grundriss EG.pdf',{},'02'),datei('d3','Grundriss EG.pdf',{pages:true},'03'),datei('d4','Grundriss EG.pdf',{eingang:'x'},'04'),datei('d5','Grundriss EG (1).pdf',{},'05'),datei('d6','Schnitt.pdf',{ausgabe:'y'},'06')]};
+    // Pages zeigt auch d2, ohne dass die Datei es weiß
+    window.__fakeFehler=(t,op,ids)=>t==='minds_work_files'&&op==='delete'&&ids.some(x=>['d2','d3'].includes(x))?{code:'23001',message:'update or delete on table "minds_work_files" violates RESTRICT setting of foreign key constraint "office_pages_medien_datei_id_fkey" on table "office_pages_medien"'}:null},[me,P]);
+  const weg=()=>page.evaluate(()=>(window.__entfernt||[]).map(p=>p.split('/').pop())),status=()=>page.locator('#workStatus').innerText(),loesche=async id=>{await page.locator('.office-desktop-item',{has:page.locator('[data-work-file="'+id+'"]')}).locator('button.is-danger').click()};
+  try{
+    await page.goto(`http://localhost:${server.address().port}/app/#section=work&project=${P}`);await page.waitForFunction(()=>window.MINDS_WORK?.open);await page.waitForTimeout(1200);await page.evaluate(()=>window.MINDS_WORK.open(null,'desktop'));await page.locator('[data-work-file="d6"]').waitFor();
+    await loesche('d3');await page.waitForFunction(()=>/Nicht gelöscht: Sie steht in Pages/.test(document.querySelector('#workStatus').textContent));assert.deepEqual(await weg(),[],'die Datei selbst ist unberührt');
+    await loesche('d6');await page.waitForFunction(()=>/Datei gelöscht/.test(document.querySelector('#workStatus').textContent));assert.deepEqual(await weg(),['d6.pdf']);assert.match(fragen.at(-1),/Sie gehört zu einer Ausgabe, die vorbereitet wird\. Dort fehlt sie dann\./);
+    // Duplikate: d1 bleibt als älteste, d2 und d5 sind Kopien; Pages (d3) und der Eingang (d4) zählen nicht
+    const k=page.locator('[data-work-dupes]');await page.waitForFunction(()=>/Duplikate · 2/.test(document.querySelector('[data-work-dupes]').textContent));await k.click();await page.locator('[data-dupe]').first().waitFor();assert.deepEqual(await page.locator('[data-dupe]').evaluateAll(l=>l.map(e=>e.dataset.dupe)),['d2','d5']);
+    await page.locator('[data-dupes-delete]').click();await page.locator('[data-dupes-delete]').click();await page.waitForFunction(()=>/1 Duplikat gelöscht\. Es bleibt: «Grundriss EG\.pdf»\. Sie steht in Pages/.test(document.querySelector('#workStatus').textContent));
+    assert.deepEqual(await weg(),['d6.pdf','d5.pdf'],'was die Datenbank hält, bleibt auch als Datei');assert.deepEqual(errors,[]);
+  }catch(e){console.log('Status:',await status().catch(()=>''));throw e}finally{await page.close()}
+});
+
 // Anfragen (29.11.2026): was eine Kollegin über ihren Assistenten von dieser Person will, steht unter «Braucht Sie», mit
 // Absender, Projekt und Text; beantwortet wird direkt auf der Karte, mit der Sitzung der Person. Seit 07.12.2026 (Gari:
 // «Has la C») ist «Braucht Sie» am Desktop ein Panel im Schreibtisch, und Heute führt dorthin; am Telefon bleibt Heute.

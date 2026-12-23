@@ -54,7 +54,7 @@ async function oeffne(id){
   const l=laeufe.von(id);c.schliesseAusgabe();e=l&&r.status!=='eingegangen'?l:bereit(r);if(e===l){dirty=true;clearTimeout(uhr);uhr=setTimeout(()=>void speichern(),700)}adresse();
   await holeBilder();if(e.status==='eingegangen')return beleg();
   if(!team){const m=await sb.from('office_project_members').select('user_id').eq('project_id',PROJEKT),ids=(m.data||[]).map(x=>x.user_id),n=ids.length?await sb.from('office_members').select('user_id,display_name').in('user_id',ids):{data:[]};team=(n.data||[]).map(x=>({id:x.user_id,name:s(x.display_name)})).sort((a,b)=>a.name.localeCompare(b.name,'de'))}
-  zeige();void pruefeAlle();
+  zeige();void pruefeAlle();void gibtEsNoch(e);
 }
 // Der Eingang, wie die Seite ihn führt: fassung und basis sagen, auf welchem gemeinsamen Stand sie weiterschreibt (gemeinsam-kern.js).
 const FELDER={titel:1,datum:1,disziplin:1,stand:1,von:1,inhalt:1,antwort:1,optionen:1},bereit=r=>{const z={...r,von:{...r.von},inhalt:{plaene:[],unterlagen:[],fehlt:[],...r.inhalt},optionen:{...r.optionen},antwort:{...r.antwort},fassung:s(r.updated_at)};z.basis=G.kopie(G.nur(r,FELDER));return z};
@@ -139,6 +139,11 @@ async function schreibe(z,mit={}){
   if(r.anders){uebernimm(z,G.drei(w,fuer(z,zuSpeichern),r.felder));if(e===z){await holeBilder();if(e===z){zeige();void pruefeAlle();melde('Jemand hat diesen Eingang inzwischen auch geändert. Jetzt steht beides hier.',{bleibt:true})}}return 'anders'}return true;
 }
 function uebernimm(z,w){const alt=new Map(z.inhalt.plaene.map(p=>[p.id,p]));Object.assign(z,w,{inhalt:{...w.inhalt,plaene:[...w.inhalt.plaene.map(p=>({...p,...(alt.get(p.id)?.klein?{klein:alt.get(p.id).klein}:{})})),...z.inhalt.plaene.filter(p=>p.liest)]}})}
+// Was im Desktop inzwischen gelöscht ist, kann nicht eingetragen werden: Es steht dann unter «nicht dabei» → true, wenn etwas fehlt.
+async function gibtEsNoch(z){
+  if(!c.imTeam||z.status==='eingegangen'||laeufe.von(z.id))return false;const v=await D.verschwunden(sb,z.inhalt).catch(()=>null);if(!v||e!==z)return false;
+  z.inhalt.plaene=v.plaene;z.inhalt.unterlagen=v.unterlagen;delete z.inhalt.alles;z.optionen.fehlte=[...(z.optionen.fehlte||[]).filter(x=>!v.namen.includes(x.name)),...v.namen.map(name=>({id:neueId(),name,grund:'liegt nicht mehr im Desktop'}))].slice(-60);geaendert();return true;
+}
 // Zurück auf der Seite, oder bevor eingetragen wird: Hat jemand den Eingang inzwischen geändert, steht zuerst der neue Stand da (dann false).
 async function frisch(dann=''){
   const z=e;if(!z||dirty||speichert||z.status==='eingegangen'||laeufe.von(z.id))return true;const {data:r,error}=await sb.from('office_eingaenge').select('updated_at').eq('id',z.id).maybeSingle();
@@ -270,7 +275,8 @@ async function dateiOeffnen(u){
 async function eintragen(kn){
   if(!await c.insTeam())return;const z=e;kn.disabled=true;kn.textContent='Einen Moment …';
   const dann=' Bitte ansehen, dann eintragen.',g=await speichern();if(g==='anders'&&e===z)melde('Jemand hat diesen Eingang inzwischen auch geändert. Jetzt steht beides hier.'+dann,{bleibt:true});
-  if(g!==true||!await frisch(dann)||e!==z){if(kn.isConnected){kn.disabled=false;kn.textContent='Eintragen'}return}
+  let gut=g===true&&await frisch(dann)&&e===z;if(gut&&await gibtEsNoch(z)){melde('Eine Datei liegt nicht mehr im Desktop.'+dann,{schlecht:true,bleibt:true});gut=false}
+  if(!gut){const k=$('[data-e-eintragen]');if(k){k.disabled=false;k.textContent='Eintragen'}return}
   kn.textContent='Wird eingetragen …';await c.hinaus(()=>eintragenJetzt());
 }
 async function eintragenJetzt(){

@@ -4,6 +4,7 @@
 -- Verbindung genau dazwischen für länger ab, lag beim nächsten Öffnen ein Entwurf ohne gelesene Planköpfe da, und die Ausgabe
 -- daraus bekam falsche Namen und neue Zeilen in der Planliste. Jetzt kommt der Inhalt mit dem Aufruf und steht erst dann in der
 -- Zeile, wenn auch alles andere geschrieben ist. Eine Seite, die noch alt im Speicher liegt, arbeitet weiter wie bisher.
+-- Dazu: Ist eine Datei der Ausgabe inzwischen aus dem Desktop gelöscht, geht sie nicht hinaus, sondern die Funktion sagt es.
 -- Sonst ist die Funktion dieselbe wie in 20261222235500; keine Daten ändern sich.
 
 /* p: {datum, ausgabe:{…Felder der Liste «Ausgaben»}, planliste:[{zeile|neu, daten}], pages:{…}|null, termin:{plan,vorgang}|null,
@@ -36,6 +37,14 @@ begin
         nachricht = coalesce(p -> 'fest' -> 'nachricht', g.nachricht), optionen = coalesce(p -> 'fest' -> 'optionen', g.optionen)
       where g.id = a.id returning g.* into a;
     if a.id is null then raise exception 'Diese Ausgabe ist nicht da.' using errcode = 'P0002'; end if;
+  end if;
+  -- Was hinausgeht, muss es geben: Eine Datei, die inzwischen aus dem Desktop gelöscht ist, stünde sonst für immer als ausgegeben da.
+  if (select private.office_project_team_has_access(a.project_id)) and exists (
+    select 1 from (
+      select e ->> 'datei_id' as id from jsonb_array_elements(coalesce(a.inhalt -> 'plaene', '[]'::jsonb) || coalesce(a.inhalt -> 'unterlagen', '[]'::jsonb)) e
+      union select d ->> 'datei_id' from jsonb_array_elements(coalesce(a.inhalt -> 'plaene', '[]'::jsonb)) e, jsonb_array_elements(coalesce(e -> 'austausch', '[]'::jsonb)) d) q
+     where coalesce(q.id, '') <> '' and not exists (select 1 from public.minds_work_files f where f.project_id = a.project_id and f.id::text = q.id)) then
+    raise exception 'Eine Datei dieser Ausgabe liegt nicht mehr im Desktop. Bitte die Seite neu laden.' using errcode = '23503';
   end if;
   perform set_config('office.ausgeben', a.id::text, true);
 

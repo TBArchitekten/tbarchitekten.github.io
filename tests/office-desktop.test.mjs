@@ -61,5 +61,5 @@ test('Desktop des Projektteams (Gari, 25.11.2026): Leiste nennt das Team, Dateie
   assert.match(ops,/if\(!office&&!ownUpload\(item\)\)\{setStatus\('Löschen kann diese Datei nur, wer sie hochgeladen hat\.'\);return\}/);
   assert.match(ops,/if\(isFolder\|\|office\|\|ownUpload\(item\)\)create\('Löschen'/);
   assert.match(work,/rows=gewaehlt\.filter\(f=>String\(f\.storage_path\|\|''\)\.split\('\/'\)\[0\]===uid\)/);
-  assert.match(read('app/index.html'),/office-desktop-ops\.js\?v=office40/);
+  assert.match(read('app/index.html'),/office-desktop-ops\.js\?v=office41/);
 });

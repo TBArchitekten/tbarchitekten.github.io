@@ -22,7 +22,7 @@ test('Aufnehmen ohne Frage (Work, Projektwissen): wer es nicht darf, erfährt, w
   await assert.rejects(welt({einfuegen:{code:'42501',message:'new row violates row-level security policy for table "office_project_members"'}}).aufnehmen(),/Aufnehmen kann Sie die Projektleitung oder die Büroleitung/);
 });
 test('Work, Aufgaben, Assistent und Pages fragen, bevor eine Datei ins Projekt geht',()=>{
-  for(const [n,m] of [['app/work.js',/team\.dabei===false/],['app/office-wissen.js',/TBA_PROJEKTTEAM\.aufnehmen/],['app/task-detail.js',/if\(!await imTeam\(project,userId\)\)return;\n  for\(const file of files\)/],['app/app.js',/TBA_PROJEKTTEAM\?\.sicher\([^\n]+\n  if\(p\.folder_id\)/],['pages/pages.js',/async function ordner\(name\)\{\n  await imTeam\(\);/]])assert.match(lies(n),m,n);
+  for(const [n,m] of [['app/work.js',/team\.dabei===false/],['app/office-wissen.js',/TBA_PROJEKTTEAM\.aufnehmen/],['app/task-detail.js',/if\(!await imTeam\(project,userId\)\)return;\n  for\(const file of files\)/],['app/app.js',/TBA_PROJEKTTEAM\?\.sicher\([^\n]+\n  const mime=[^\n]+\n  const path=/],['pages/pages.js',/async function ordner\(name\)\{\n  await imTeam\(\);/]])assert.match(lies(n),m,n);
   for(const [h,vor] of [['app/index.html','./office-wissen.js'],['pages/index.html','pages.js']]){const t=lies(h);assert.ok(t.indexOf('shared/projekt-team.js?v=1')>0&&t.indexOf('shared/projekt-team.js')<t.indexOf('"'+vor),h)}
 });
 test('Jede Seite, die es nutzt, lädt es vorher',()=>{

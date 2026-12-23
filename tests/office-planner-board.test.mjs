@@ -14,8 +14,9 @@ test('renderPlanner merkt sich das Board vor dem Neuzeichnen und stellt es danac
   assert.ok(start>0);
   const ende=work.indexOf('\nasync function ',start+10);
   const fn=work.slice(start,ende>0?ende:undefined);
-  // Gleich zu Beginn (vor loadPlanner, das warten kann) und noch einmal unmittelbar vor dem Ersetzen.
-  assert.match(fn,/^async function renderPlanner\(preview=false\)\{\n  rememberBoard\(\$\('#workBody'\)\);/);
+  // Gleich zu Beginn (vor loadPlanner, das warten kann) und noch einmal unmittelbar vor dem Ersetzen. Davor steht seit dem 23.12.2026 nur
+  // die Wache: Ist ein anderes Projekt oder ein anderer Reiter offen, wird nichts gemalt (browser/office-app-boot: «Was spät antwortet»).
+  assert.match(fn,/^async function renderPlanner\(preview=false\)\{\n  if\(view!=='planner'\)return;const gilt=laufFuer\('planner'\);[^\n]*\n  rememberBoard\(\$\('#workBody'\)\);/);
   const merken=fn.indexOf('  rememberBoard(body);'),ersetzen=fn.indexOf('body.innerHTML=`<div class="work-planner-toolbar">'),
     zurueck=fn.indexOf('  restoreBoard(body);');
   assert.ok(merken>0&&ersetzen>merken&&zurueck>ersetzen,'Reihenfolge: merken, ersetzen, wiederherstellen');

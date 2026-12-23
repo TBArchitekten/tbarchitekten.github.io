@@ -868,8 +868,8 @@ function duplicateGroups(rows){
 async function loadDuplicateGroups(){
   const session=await getSession();if(!session)return [];
   const {data,error}=await documentScope(sb.from('minds_work_files').select('id,user_id,folder_id,name,size_bytes,metadata,storage_path,created_at')).eq('user_id',session.user.id).order('created_at',{ascending:true}).limit(3000);
-  // Dateien einer Ausgabe (Austausch) sind keine Duplikate: Was hinausging, bleibt.
-  if(error)throw error;return duplicateGroups((data||[]).filter(f=>!f.metadata?.ausgabe&&!f.metadata?.ausgegeben));
+  // Was an seinem Ort gebraucht wird, ist kein Duplikat: im Austausch (Ausgabe, Eingang, Gespräch), in Pages, in Leitidee und Machbarkeit.
+  if(error)throw error;return duplicateGroups((data||[]).filter(f=>!['ausgabe','ausgegeben','eingang','eingegangen','besprechung','pages','leitidee','machbarkeit'].some(k=>f.metadata?.[k])));
 }
 async function duplicatesPanel(){
   let groups=[];try{groups=await loadDuplicateGroups()}catch{setStatus('Duplikate konnten nicht gesucht werden.');return}
@@ -894,12 +894,10 @@ async function duplicatesPanel(){
     const gewaehlt=copies.filter(f=>ids.includes(f.id)),rows=gewaehlt.filter(f=>String(f.storage_path||'').split('/')[0]===uid);
     if(rows.length<gewaehlt.length)setStatus('Löschen kann eine Datei nur, wer sie hochgeladen hat: '+(gewaehlt.length-rows.length)+' Kopie(n) bleiben.');
     if(!rows.length){button.disabled=false;button.textContent='Nichts gelöscht';return}
-    const removal=await sb.storage.from('minds-work').remove(rows.map(f=>f.storage_path).filter(Boolean));
-    if(removal.error){button.disabled=false;button.textContent='Erneut versuchen';setStatus('Die Dateien konnten nicht gelöscht werden.');return}
-    const {error}=await sb.from('minds_work_files').delete().in('id',rows.map(f=>f.id));
-    if(error){button.disabled=false;button.textContent='Erneut versuchen';setStatus('Die Dateien wurden entfernt, aber das Register konnte nicht aktualisiert werden.');return}
-    window.ISABELLA_APP?.closeModal?.();setStatus(rows.length+' Duplikat'+(rows.length===1?'':'e')+' gelöscht.');
-    await renderDesktop();
+    // Zuerst der Eintrag, dann die Datei; was anderswo gebraucht wird, bleibt (office-desktop-ops.js).
+    const {weg,bleibt}=await window.TBA_OFFICE_DESKTOP.loesche(sb,rows);
+    window.ISABELLA_APP?.closeModal?.();await renderDesktop();
+    setStatus(weg.length+' Duplikat'+(weg.length===1?'':'e')+' gelöscht.'+(bleibt.length?' Es '+(bleibt.length===1?'bleibt':'bleiben')+': '+bleibt.map(x=>'«'+x.datei.name+'»').join(', ')+'. '+bleibt[0].grund:''));
   };
 }
 // Der Desktop eines Projekts ist der des ganzen Projektteams (Gari, 25.11.2026: alle im Projekt sollen ihn sehen): die

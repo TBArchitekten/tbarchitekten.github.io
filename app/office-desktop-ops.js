@@ -22,6 +22,20 @@ function chooseTarget(folders,root,excludedId=null){
   }
   return choices[n]?.id||null;
 }
+/* Löscht Dateien endgültig: zuerst den Eintrag, dann die Datei selbst. Ob sie weg darf, sagt die Datenbank am Eintrag (was Pages zeigt, was
+   ausgegeben oder eingegangen ist, bleibt). Andersherum war die Datei schon weg, wenn die Datenbank Nein sagte, und Pages zeigte einen Plan,
+   der sich nicht mehr öffnen ließ (Durchsicht, 23.12.2026). → {weg:[Datei],bleibt:[{datei,grund}]} */
+const grundVon=e=>/office_pages_/.test(String(e?.message))?'Sie steht in Pages. Zuerst dort von der Seite nehmen.':/^Diese Datei /.test(String(e?.message))?String(e.message):'Sie ließ sich nicht löschen.';
+async function loesche(sb,dateien,{tabelle='minds_work_files',projekt=null}={}){
+  const weg=[],bleibt=[],imProjekt=q=>projekt?q.eq('project_id',projekt):q;
+  for(const datei of dateien){
+    const {data,error}=await imProjekt(sb.from(tabelle).delete().eq('id',datei.id)).select('id');
+    // Keine Antwort oder nichts gelöscht: Ist der Eintrag trotzdem weg, war es schon geschehen.
+    if(error||!data?.length){const da=await sb.from(tabelle).select('id').eq('id',datei.id);if(da.error||da.data?.length){bleibt.push({datei,grund:grundVon(error)});continue}}
+    weg.push(datei);if(datei.storage_path)try{await sb.storage.from('minds-work').remove([datei.storage_path])}catch{}
+  }
+  return {weg,bleibt};
+}
 async function enhance({sb,folders,files,refresh,projectName,office=false,projectId=null}){
   const folderTable=office?'office_project_folders':'minds_work_folders';
   const fileTable=office?'office_project_files':'minds_work_files';
@@ -83,17 +97,15 @@ async function enhance({sb,folders,files,refresh,projectName,office=false,projec
     await refresh();setStatus('Ordner gelöscht.');
   }
   async function removeFile(item){
-    if(item.metadata?.ausgegeben){setStatus('Diese Datei ist ausgegeben und bleibt im Desktop.');return}
+    const m=item.metadata||{};
+    if(m.ausgegeben){setStatus('Diese Datei ist ausgegeben und bleibt im Desktop.');return}
+    if(m.eingegangen){setStatus('Diese Datei gehört zu einem Eingang und bleibt im Desktop.');return}
     if(!office&&!ownUpload(item)){setStatus('Löschen kann diese Datei nur, wer sie hochgeladen hat.');return}
-    if(!window.confirm('Datei „'+label(item)+'“ endgültig löschen?'))return;
-    const removed=await sb.storage.from('minds-work').remove([item.storage_path]);
-    if(removed.error){setStatus('Datei konnte nicht gelöscht werden.');return}
-    let request=sb.from(fileTable).delete().eq('id',item.id);
-    if(office&&projectId)request=request.eq('project_id',projectId);
-    const {data,error}=await request.select('id');
-    if(error||!data?.length){
-      setStatus('Datei entfernt; das Register konnte nicht aktualisiert werden. Bitte erneut versuchen.');return;
-    }
+    // Wer sie im Austausch gerade braucht, soll es wissen: Dort fehlt sie sonst.
+    const wo=m.ausgabe?'einer Ausgabe, die vorbereitet wird':m.eingang?'einem Eingang, der noch nicht eingetragen ist':m.besprechung?'einem Gespräch im Austausch':'';
+    if(!window.confirm('Datei „'+label(item)+'“ endgültig löschen?'+(wo?'\n\nSie gehört zu '+wo+'. Dort fehlt sie dann.':'')))return;
+    const {bleibt}=await loesche(sb,[item],{tabelle:fileTable,projekt:office?projectId:null});
+    if(bleibt.length){setStatus('Nicht gelöscht: '+bleibt[0].grund);return}
     await refresh();setStatus('Datei gelöscht.');
   }
   function addActions(tile,item,isFolder){
@@ -129,5 +141,5 @@ async function enhance({sb,folders,files,refresh,projectName,office=false,projec
     if(item)addActions(tile,item,false);
   }
 }
-window.TBA_OFFICE_DESKTOP={enhance};
+window.TBA_OFFICE_DESKTOP={enhance,loesche};
 })();

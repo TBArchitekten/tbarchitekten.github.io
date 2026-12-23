@@ -149,7 +149,7 @@ async function oeffne(id){
 
   await holeBilder();
   if(a.status==='ausgegeben')return beleg();
-  await bib(phase());zeige();void vergleicheAlle();
+  await bib(phase());zeige();void vergleicheAlle();void gibtEsNoch(a);
 }
 async function bib(p){if(BIB[p]&&!bibs[p])try{bibs[p]=await(await fetch(BIB[p])).json()}catch{bibs[p]=null}return bibs[p]||null}
 // Die Karte, die zu einem Meilenstein gehört: sein Abschluss oder seine Ausgabe in der Aufgabenbibliothek («L3.A3.ABS»), sonst keine
@@ -268,6 +268,11 @@ async function schreibe(z){
   if(r.anders){uebernimm(z,G.drei(w,zuSpeichern(z),r.felder));if(a===z){await holeBilder();if(a===z){zeige();void vergleicheAlle();melde('Jemand hat diesen Entwurf inzwischen auch geändert. Jetzt steht beides hier.',{bleibt:true})}}return 'anders'}return true;
 }
 function uebernimm(z,w){const alt=new Map(z.inhalt.plaene.map(p=>[p.id,p]));Object.assign(z,w,{inhalt:{...w.inhalt,plaene:[...w.inhalt.plaene.map(p=>({...p,...(alt.get(p.id)?.klein?{klein:alt.get(p.id).klein}:{})})),...z.inhalt.plaene.filter(p=>p.liest)]}})}
+// Was im Desktop inzwischen gelöscht ist, kann nicht hinausgehen: Es steht dann unter «nicht dabei» → true, wenn etwas fehlt.
+async function gibtEsNoch(z){
+  if(!imTeam||z.status==='ausgegeben'||laeufe.von(z.id))return false;const v=await D.verschwunden(sb,z.inhalt).catch(()=>null);if(!v||a!==z)return false;
+  z.inhalt.plaene=v.plaene;z.inhalt.unterlagen=v.unterlagen;z.optionen.fehlte=[...nichtDabei(z).filter(x=>!v.namen.includes(x.name)),...v.namen.map(name=>({id:neueId(),name,grund:'liegt nicht mehr im Desktop'}))].slice(-60);geaendert();return true;
+}
 // Zurück auf der Seite, oder bevor etwas hinausgeht: Hat jemand den Entwurf inzwischen geändert, steht zuerst der neue Stand da (dann false).
 async function frisch(dann=''){
   const z=a;if(!z||dirty||speichert||geschieht||z.status==='ausgegeben'||laeufe.von(z.id))return true;const {data:r,error}=await sb.from('office_ausgaben').select('updated_at').eq('id',z.id).maybeSingle();
@@ -275,7 +280,8 @@ async function frisch(dann=''){
 }
 // Bevor etwas hinausgeht: gesichert und auf dem neuesten Stand. Sonst steht jetzt da, was neu ist, und wer ausgibt, sieht es zuerst an.
 async function neuester(z){
-  const dann=' Bitte ansehen, dann ausgeben.',g=await speichern();if(g==='anders'&&a===z)melde('Jemand hat diesen Entwurf inzwischen auch geändert. Jetzt steht beides hier.'+dann,{bleibt:true});return g===true&&await frisch(dann)&&a===z;
+  const dann=' Bitte ansehen, dann ausgeben.',g=await speichern();if(g==='anders'&&a===z)melde('Jemand hat diesen Entwurf inzwischen auch geändert. Jetzt steht beides hier.'+dann,{bleibt:true});if(g!==true||!await frisch(dann)||a!==z)return false;
+  if(await gibtEsNoch(z)){melde('Eine Datei liegt nicht mehr im Desktop.'+dann,{schlecht:true,bleibt:true});return false}return a===z;
 }
 const laeufe=D.unterwegs(z=>sichere(z));
 // Eine Datei ist da (oder nicht aufgenommen): In der offenen Ausgabe sieht man es, sonst wird sie im Hintergrund gesichert.

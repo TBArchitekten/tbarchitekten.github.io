@@ -109,6 +109,15 @@ async function ablegen({sb,ich,projekt,ordnerId,blob,name,meta={}}){
 }
 // Was das Office selbst erzeugt (Planliste, Protokoll), gibt es je Ausgabe und Gespräch einmal: Was ein abgebrochener Versuch liegen ließ, kommt weg.
 const mitMerkmal=(sb,projekt,meta)=>{let q=sb.from('minds_work_files').select('id,name,storage_path').eq('project_id',projekt);for(const [k,v] of Object.entries(meta))q=q.eq('metadata->>'+k,String(v));return q.limit(80)};
+/* Was jemand inzwischen im Desktop gelöscht hat, führt der Entwurf noch. → null, wenn alles da ist oder es sich nicht nachsehen lässt; sonst
+   {plaene,unterlagen} ohne das Gelöschte und die Namen (Durchsicht, 23.12.2026). Fragen darf nur, wer im Team ist: Andere sehen keine Datei. */
+async function verschwunden(sb,{plaene=[],unterlagen=[]}){
+  const ids=[...new Set([...plaene.filter(p=>!p.liest),...unterlagen].flatMap(p=>[p.datei_id,...(p.austausch||[]).map(d=>d.datei_id)]).filter(Boolean))],da=new Set();if(!ids.length)return null;
+  for(let i=0;i<ids.length;i+=80){const r=await sb.from('minds_work_files').select('id').in('id',ids.slice(i,i+80));if(r.error||!r.data)return null;for(const f of r.data)da.add(f.id)}
+  if(da.size===ids.length)return null;
+  const namen=[],gibt=d=>{if(!d.datei_id||da.has(d.datei_id))return true;namen.push(s(d.name||d.titel));return false},bleibt=l=>l.filter(p=>p.liest||gibt(p)).map(p=>(p.austausch||[]).some(d=>d.datei_id&&!da.has(d.datei_id))?{...p,austausch:p.austausch.filter(gibt)}:p);
+  return {plaene:bleibt(plaene),unterlagen:bleibt(unterlagen),namen};
+}
 // Nach einem Abriss kann eine Datei zweimal da sein. Es bleibt die, die der Entwurf kennt; eine andere gleichen Namens aus demselben Entwurf kommt weg.
 async function reste(sb,projekt,meta,dateien){
   const kennt=new Set(dateien.map(d=>d.datei_id).filter(Boolean)),namen=new Set(dateien.map(d=>d.name));
@@ -151,5 +160,5 @@ async function paket(dateien){
   return new Blob([X.zip(l)],{type:'application/zip'});
 }
 function herunter(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
-window.TBA_AUSTAUSCH_DATEIEN={oeffne,lies,blaetter,text,inGrau,leinwand,vorschau,vergleiche,ueberlagert,ordner,hatOrdner,eigenerOrdner,benennen,ablegen,erzeugtes,reste,vorschauAblegen,entfernen,laden,adressen,unterwegs,paket,herunter,sicher,kleiner};
+window.TBA_AUSTAUSCH_DATEIEN={oeffne,lies,blaetter,text,inGrau,leinwand,vorschau,vergleiche,ueberlagert,ordner,hatOrdner,eigenerOrdner,benennen,ablegen,erzeugtes,reste,verschwunden,vorschauAblegen,entfernen,laden,adressen,unterwegs,paket,herunter,sicher,kleiner};
 })();

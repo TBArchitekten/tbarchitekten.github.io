@@ -137,13 +137,25 @@ test('Weitergehen, während Pläne gelesen werden: Sie stehen danach im Entwurf,
 test('Zwei Personen am selben Entwurf: Niemand überschreibt den anderen, und ausgegeben wird nur, was man gesehen hat',async()=>{
   const t=await seite({frage:'&zeile=z-d-aus-1'}),{page}=t;await page.locator('[data-wurf]').waitFor();await t.gib([ERSTE[0]]);await t.ruhe(1);
   // Die Kollegin hat denselben Entwurf offen: Sie legt einen Plan und einen Empfänger dazu.
-  const kollegin=(name,nr)=>page.evaluate(([name,nr])=>{const a=window.__db.office_ausgaben[0];a.inhalt={...a.inhalt,plaene:[...a.inhalt.plaene,{...a.inhalt.plaene[0],id:'von-ihr-'+nr,name,datei_id:'f-'+nr,vorschau_pfad:null,kopf:{...a.inhalt.plaene[0].kopf,nummer:'2701-3-GR-1OG-0'+nr,titel:'Grundriss 1. Obergeschoss '+nr}}]};a.empfaenger=[...a.empfaenger,{name:'Kollegin '+nr,rolle:'fachplaner'}];a.updated_at='2026-12-22T12:00:0'+nr+'.000Z'},[name,nr]);
+  const kollegin=(name,nr)=>page.evaluate(([name,nr])=>{const a=window.__db.office_ausgaben[0];window.__db.minds_work_files.push({...window.__db.minds_work_files[0],id:'f-'+nr,name});a.inhalt={...a.inhalt,plaene:[...a.inhalt.plaene,{...a.inhalt.plaene[0],id:'von-ihr-'+nr,name,datei_id:'f-'+nr,vorschau_pfad:null,kopf:{...a.inhalt.plaene[0].kopf,nummer:'2701-3-GR-1OG-0'+nr,titel:'Grundriss 1. Obergeschoss '+nr}}]};a.empfaenger=[...a.empfaenger,{name:'Kollegin '+nr,rolle:'fachplaner'}];a.updated_at='2026-12-22T12:00:0'+nr+'.000Z'},[name,nr]);
   await kollegin('2701-3-GR-1OG-01_VA01.pdf',1);await page.fill('[data-titel]','Arbeitsstand 01, mit Obergeschoss');await page.waitForFunction(()=>/Jemand hat diesen Entwurf inzwischen auch geändert\. Jetzt steht beides hier\./.test(document.querySelector('[data-melde]').textContent));
   assert.equal(await page.locator('.aw-plan').count(),2);const [a]=await t.db('office_ausgaben');assert.deepEqual([a.titel,a.inhalt.plaene.map(p=>p.name),a.empfaenger.some(e=>e.name==='Kollegin 1')],['Arbeitsstand 01, mit Obergeschoss',['2701-3-GR-EG-01_VA01.pdf','2701-3-GR-1OG-01_VA01.pdf'],true]);
   // Kurz vor dem Ausgeben kommt noch etwas von ihr: Zuerst steht es da, ausgegeben wird beim zweiten Mal.
   await kollegin('2701-3-GR-1OG-02_VA01.pdf',2);await page.click('[data-ausgeben]');await page.waitForFunction(()=>/^Jemand hat diesen Entwurf inzwischen .*Bitte ansehen, dann ausgeben\.$/.test(document.querySelector('[data-melde]').textContent));assert.equal(await page.locator('.aw-frage').count(),0);assert.equal(await page.locator('.aw-plan').count(),3);
   await page.click('[data-ausgeben]');await page.locator('.aw-frage').waitFor();await kollegin('2701-3-GR-1OG-03_VA01.pdf',3);await t.ja();await page.waitForFunction(()=>document.querySelectorAll('.aw-plan').length===4);assert.equal((await t.db('office_ausgaben'))[0].status,'entwurf','auch während der Frage');
   await page.click('[data-ausgeben]');await t.ja();await page.locator('[data-mail]').waitFor();const [b]=await t.db('office_ausgaben');assert.deepEqual([b.status,b.inhalt.plaene.length],['ausgegeben',4]);assert.deepEqual(t.fehler,[]);await t.ctx.close();
+});
+
+// Wer im Desktop aufräumt, trifft auch einmal einen Plan, der gerade hinausgehen soll (Durchsicht, 23.12.2026): Der Entwurf zeigte ihn weiter,
+// und beim Ausgeben kam ein englischer Satz aus der Datenbank oder die Ausgabe enthielt eine Datei, die es nicht mehr gibt.
+test('Im Desktop gelöscht: Der Entwurf sagt es, und was fehlt, geht nicht hinaus',async()=>{
+  const t=await seite({frage:'&zeile=z-d-aus-1'}),{page}=t;await page.locator('[data-wurf]').waitFor();await t.gib(ERSTE.slice(0,2));await t.ruhe(2);
+  const name=await page.evaluate(()=>{const p=window.__db.office_ausgaben[0].inhalt.plaene[1];window.__db.minds_work_files=window.__db.minds_work_files.filter(f=>f.id!==p.datei_id);return p.name});
+  await page.click('[data-ausgeben]');await page.waitForFunction(()=>/^Eine Datei liegt nicht mehr im Desktop\. Bitte ansehen, dann ausgeben\.$/.test(document.querySelector('[data-melde]').textContent));assert.equal(await page.locator('.aw-frage').count(),0);assert.equal(await page.locator('.aw-plan').count(),1);
+  const karte=page.locator('.aw-ansehen',{hasText:'Nicht aufgenommen'});assert.match(await karte.innerText(),new RegExp('«'+name.replace(/[.]/g,'\\.')+'»: liegt nicht mehr im Desktop\\. Bitte noch einmal hierher ziehen\\.'));await t.foto('austausch-11-geloescht');
+  // Wer den Entwurf neu öffnet, sieht es auch; noch einmal hineingezogen, ist der Plan wieder dabei.
+  await page.click('[data-uebersicht]');await page.locator('[data-vor="z-d-aus-1"]').click();await page.locator('[data-wurf]').waitFor();await karte.waitFor();await t.gib([ERSTE[1]]);await t.ruhe(2);await karte.waitFor({state:'detached'});
+  await page.click('[data-ausgeben]');await t.ja();await page.locator('[data-mail]').waitFor();const [a]=await t.db('office_ausgaben'),da=new Set((await t.db('minds_work_files')).map(f=>f.id));assert.equal(a.status,'ausgegeben');assert.equal(a.inhalt.plaene.length,2);assert.ok(a.inhalt.plaene.every(p=>da.has(p.datei_id)));assert.deepEqual(t.fehler,[]);await t.ctx.close();
 });
 
 test('Büroleitung, nicht im Team: Bevor die erste Datei kommt, fragt das Office, nimmt sie auf und macht weiter; Nachlieferung am selben Tag',async()=>{
