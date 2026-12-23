@@ -195,7 +195,7 @@ async function refresh(){
 // Baubeginn als Datum oder nach einem Meilenstein eines anderen Plans des Projekts. Er entsteht als Entwurf: erst nach
 // «Freigeben» im Terminplan stehen seine Meilensteine in den Fristen des Teams und in Pages. Die Module lädt der Dialog
 // erst, wenn das Muster gewählt ist.
-const BZ_SKRIPTE=['../kosten-rechnen.js?v=office6','../gewerke.js?v=2','../bauzeit.js?v=4'];
+const BZ_SKRIPTE=['../kosten-rechnen.js?v=office7','../gewerke.js?v=2','../bauzeit.js?v=4'];
 let bzLaden=null;
 function bzModule(){
   if(window.TBA_BAUZEIT&&window.TBA_GEWERKE&&window.TBA_KOSTEN_RECHNEN)return Promise.resolve();
