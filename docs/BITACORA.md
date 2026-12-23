@@ -26,6 +26,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Deploy de funciones: ninguno.
 - Cómo verificarlo: Browser-Test am Telefon (zu, auf, mit Filter); zwölf Browser-Tests rund um den Planner.
 - Pendiente / limitaciones: auf einem echten iPhone nicht angesehen.
+- Nachtrag: PR #444 (vier kleine Dinge) wurde am 23.12.2026 um 22:50 zusammengeführt.
 - PR: (siehe Merge)
 
 ---
