@@ -157,6 +157,15 @@
       "worte": "Skizze Entwurf Idee Stift iPad"
     },
     {
+      "id": "skizzenbuch",
+      "gruppe": "entwurf",
+      "name": "Skizzenbuch",
+      "titel": "Skizzenbuch: zeichnen auf leerem Papier, auf Fotos und auf Plänen",
+      "pfad": "docs/SKIZZENBUCH.md",
+      "kurz": "Notieren und skizzieren, auf Fotos und auf Plänen im Maßstab, mit Transparentpapier; teilen als PDF.",
+      "worte": "Skizze zeichnen Stift iPad Pencil Transparentpapier Varianten Maßstab Foto Plan Notizen Schablonen Fläche messen"
+    },
+    {
       "id": "austausch",
       "gruppe": "austausch",
       "name": "Austausch",

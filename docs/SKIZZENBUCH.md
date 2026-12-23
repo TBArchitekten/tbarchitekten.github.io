@@ -1,0 +1,77 @@
+# Skizzenbuch · zeichnen auf Papier, auf Fotos und auf Plänen
+
+Work → Projekt → **Skizzenbuch**, für alle Skizzen eines Projekts. Unter Werkzeuge → **Skizzenbuch** liegt das eigene, das nur Sie sehen.
+
+## Anfangen
+
+- **Leeres Blatt:** ein Papier ohne Rand, zum Notieren und Skizzieren.
+- **Auf einem Plan:** die Pläne des Projekts, jeder in seinem letzten Index. Der Plan liegt in wirklicher Größe auf dem Blatt, und der Maßstab kommt aus dem Plankopf.
+- **Auf einem Foto, Bild oder PDF:** aufnehmen, vom Gerät auswählen, einfügen oder auf die Seite ziehen. Bei mehrseitigen PDF fragt das Office nach dem Blatt.
+- Im Desktop öffnet **Skizzieren** eine Datei gleich als Unterlage.
+
+Alles sichert sich von selbst, Strich für Strich. Ohne Netz zeichnen Sie weiter: Die Striche liegen auf dem Gerät und kommen ins Office, sobald es wieder Netz hat. Ein Blatt, auf dem nichts steht, bleibt nicht liegen.
+
+## Stifte
+
+Fineliner, Füller, Bleistift, Marker, Pinsel und Radierer stehen unten bereit. Ein zweites Antippen öffnet Stärke, Deckkraft und Farbe; jeder Stift merkt sich seine.
+
+- **Druck** macht den Strich breiter. Der **Bleistift** wird flach gehalten zur Schraffur.
+- Der **Marker** liegt durchscheinend über dem, was schon da ist, wie auf Papier.
+- Die Stärke gilt am Bildschirm: Auch weit hineingezoomt bleibt der Strich gleich stark. «Stärke in mm auf dem Papier» legt sie fest.
+- Der **Radierer** nimmt nur weg, was er berührt, und nur auf dem Blatt, auf dem Sie zeichnen. Auf Wunsch entfernt er ganze Striche.
+
+## Gesten
+
+- Der Stift zeichnet, der Handballen zählt nicht. Sobald ein Stift da ist, schieben die Finger das Papier. Wer ohne Stift arbeitet, zeichnet mit dem Finger; unter «Mehr» lässt es sich umstellen.
+- **Zwei Finger** schieben und zoomen. **Zwei Finger tippen** nimmt den letzten Schritt zurück, **drei Finger** holen ihn wieder.
+- **Am Ende eines Strichs kurz still halten:** Aus dem Strich wird eine gerade Linie, ein Bogen, ein Kreis, ein Rechteck oder ein Vieleck. Solange der Stift aufliegt, lässt sich die Form noch ziehen.
+- Am Rechner zoomt das Mausrad, die Leertaste schiebt, die Umschalttaste zieht gerade. Alle Tasten stehen unter «Mehr» → «Gesten und Tasten».
+
+## Transparentpapier
+
+Unter dem Zeichen mit den Blättern legt **+ Transparentpapier** ein neues Blatt über alles, was da ist; es scheint durch. So entsteht je Variante ein Blatt, und Plan und Bestand bleiben unberührt.
+
+Jedes Blatt lässt sich ausblenden, umbenennen, sperren, duplizieren und verschieben. «Nur dieses zeigen» stellt eine Variante frei. «Schleier» sagt, wie stark das Papier das Darunterliegende dämpft.
+
+## Maßstab, Maße und Flächen
+
+- Bei einem Plan steht der Maßstab von selbst da. Kommt ein zweiter Plan in anderem Maßstab dazu, etwa ein Lageplan, bringt ihn das Office auf den der Skizze.
+- Für Fotos und Scans: Lineal → **An einer bekannten Strecke einstellen**. Eine Tür oder eine Maßkette nachziehen und die Länge nennen.
+- Unter den Formen misst **Maß** eine Strecke, und **Fläche** rechnet Quadratmeter. Beim Ziehen steht die Länge neben dem Stift.
+- **Schablonen:** Möbel, Küche und Bad, Türen und Treppen, Menschen, Autos und Bäume in ihrer wirklichen Größe, dazu Nordpfeil und Höhenkote.
+
+Maße aus einer Skizze sind Anhaltspunkte. Verbindlich bleibt der Plan.
+
+## Auswählen und Text
+
+- Das **Lasso** umkreist, was zusammengehört; ein Tippen wählt einen einzelnen Strich. Danach verschieben, drehen, vergrößern, umfärben, duplizieren oder auf ein anderes Blatt legen.
+- **Text** beginnt dort, wo Sie tippen. Auf dem iPad schreibt der Stift von Hand hinein.
+- Kopieren und Einfügen geht auch von einer Skizze in die andere.
+
+## Papier
+
+Unter «Mehr» → «Papier»: blanko, Punkte, Karo, Linien, Millimeter, Isometrie oder Perspektive mit einem oder zwei Fluchtpunkten, in Weiß, Creme, Grau, Transparent oder Schwarz. Das Raster hilft beim Zeichnen und kommt nur auf Wunsch mit in die Ausgabe.
+
+## Zu zweit
+
+Zeichnen zwei in derselben Skizze, sieht jeder die Striche des anderen kurz danach. «Rückgängig» nimmt nur die eigenen zurück.
+
+## Teilen und drucken
+
+«Mehr» → **Teilen oder herunterladen**:
+- **PDF in der Größe des Plans:** Der Plan bleibt scharf, wie er war, die Striche liegen als Linien darüber.
+- **PDF in A3 oder A4,** eingepasst und mit Fußzeile. Steht dort «nicht im Maßstab», lässt sich daraus nicht messen.
+- **Bild,** oder nur die Striche ohne Papier.
+
+**In den Desktop legen** sichert das PDF im Ordner «Skizzen». **Entstehung ansehen** zeichnet die Skizze noch einmal, Strich für Strich.
+
+## Ordnung halten
+
+- Eine Skizze lässt sich benennen, oben anheften, duplizieren und in den **Papierkorb** legen. Dort bleibt sie, bis jemand sie zurückholt. Endgültig löschen kann nur, wer sie angelegt hat.
+- Aus dem eigenen Buch geht eine Skizze mit «In ein Projekt kopieren …» ins Projekt; dann sieht sie das Team. Die eigene bleibt, wie sie ist.
+- Fotos und PDF, die Sie in eine Projektskizze legen, stehen auch im Desktop, Ordner «Skizzen».
+- Die Suche findet Namen, geschriebenen Text und Plannummern.
+
+## Wer sie sieht
+
+Skizzen eines Projekts sieht das Projektteam. Eigene Skizzen sieht nur, wer sie gezeichnet hat, auch die Büroleitung nicht. Die Bauherrschaft sieht keine von beiden.

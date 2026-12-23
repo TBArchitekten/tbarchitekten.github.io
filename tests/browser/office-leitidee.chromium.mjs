@@ -103,17 +103,20 @@ test('Notizbuch: Notiz, Theorie, Referenz mit Link, Bild; filtern, ändern, entf
     await page.click('[data-melde] button');await page.locator('[data-eintrag="'+id(14)+'"]').waitFor();assert.deepEqual(fehler,[]);
   }finally{await ctx.close()}
 });
-test('Skizze: zeichnen, zurücknehmen, auf einem Bild weiterzeichnen; sie liegt als Datei im Ordner',async()=>{
+test('Skizze: gezeichnet wird im Skizzenbuch des Projekts, das Bild kommt ins Notizbuch und erneuert sich beim Weiterzeichnen',async()=>{
   const {ctx,page,fehler,foto,db,warteDb}=await seite(voll);
   try{
-    await page.click('[data-neu="skizze"]');await page.locator('.sk[open]').waitFor();assert.ok(await page.locator('[data-fertig]').isDisabled());
-    const zug=async(...p)=>{await page.mouse.move(...p[0]);await page.mouse.down();for(const q of p.slice(1))await page.mouse.move(...q,{steps:9});await page.mouse.up()};
-    await zug([260,560],[260,380],[640,300],[820,380],[820,560]);await zug([180,560],[960,560]);await page.click('[data-stift="marker"]');await page.click('[data-ton="--m-blue"]');await zug([840,600],[980,585],[1110,600]);await page.click('[data-stift="fein"]');await zug([300,470],[780,470]);await page.click('[data-zurueck]');await foto('leitidee-skizze');
-    await page.click('[data-zu]');assert.match(await page.locator('[data-zu]').innerText(),/verwerfen/,'nichts geht mit einem Klick verloren');await page.click('[data-fertig]');await page.locator('.sk').waitFor({state:'detached'});
-    await warteDb('office_leitidee_eintraege','l.length===7');const e=(await db('office_leitidee_eintraege')).at(-1);assert.equal(e.art,'skizze');assert.ok((await db('minds_work_files')).some(f=>f.id===e.file_id&&f.mime_type==='image/png'));
-    const g=await page.locator('.li-karte').first().locator('img').evaluate(async i=>{await i.decode();return [i.naturalWidth,i.naturalHeight]});assert.ok(g[0]>400&&g[0]<1280,'beschnitten auf den Inhalt: '+g);
-    await page.click('[data-eintrag="'+id(15)+'"]');await page.click('.li-dialog [data-zeichnen]');await page.locator('.sk[open]').waitFor();await page.waitForTimeout(150);await page.click('[data-ton="--m-error"]');await zug([500,300],[760,300],[760,420]);await foto('leitidee-darauf');await page.click('[data-fertig]');await warteDb('office_leitidee_eintraege','l.length===8');
-    const z=(await db('office_leitidee_eintraege')).at(-1);assert.equal(z.titel,'Skizze zu «Schnitt durch den Hang»');assert.deepEqual(z.satz_ids,['s1','s3']);assert.deepEqual(fehler,[]);
+    const zug=async(...p)=>{await page.mouse.move(...p[0]);await page.mouse.down();for(const q of p.slice(1))await page.mouse.move(...q,{steps:9});await page.mouse.up()},auf=()=>page.locator('.sz-tisch.da').waitFor(),zu=async()=>{await page.click('[data-zurueck]');await page.locator('.sz-tisch').waitFor({state:'detached'})};
+    // Wer nichts zeichnet, hinterlässt nichts.
+    await page.click('[data-neu="skizze"]');await auf();await zu();await warteDb('office_skizzen','l.length===0');assert.equal((await db('office_leitidee_eintraege')).length,6);
+    await page.click('[data-neu="skizze"]');await auf();await zug([260,560],[260,380],[640,300],[820,380],[820,560]);await zug([180,560],[960,560]);await foto('leitidee-skizze');await zu();
+    await warteDb('office_leitidee_eintraege','l.length===7');const e=(await db('office_leitidee_eintraege')).at(-1),z=(await db('office_skizzen'))[0];assert.equal(e.art,'skizze');assert.equal(z.project_id,P);const f=(await db('minds_work_files')).find(x=>x.id===e.file_id);assert.equal(f.mime_type,'image/png');assert.equal(f.metadata.skizze,z.id);assert.ok(f.metadata.leitidee);
+    const g=await page.locator('.li-karte').first().locator('img').evaluate(async i=>{await i.decode();return [i.naturalWidth,i.naturalHeight]});assert.ok(g[0]>400&&g[0]<=2400,'beschnitten auf den Inhalt: '+g);
+    // Weiterzeichnen öffnet dieselbe Skizze; der Eintrag zeigt danach das neue Bild.
+    await page.locator('.li-karte').first().click();assert.equal(await page.locator('.li-dialog [data-zeichnen]').innerText(),'Weiterzeichnen');await page.click('.li-dialog [data-zeichnen]');await auf();await zug([400,480],[700,470]);await zu();await warteDb('office_leitidee_eintraege',`l.find(x=>x.id==="${e.id}").file_id!=="${e.file_id}"`);assert.equal((await db('office_leitidee_eintraege')).length,7);assert.equal((await db('office_skizzen')).length,1);
+    // Auf einem Bild des Notizbuchs: Es liegt als Unterlage in einer neuen Skizze, das Original bleibt.
+    await page.click('[data-eintrag="'+id(15)+'"]');await page.click('.li-dialog [data-zeichnen]');await auf();await page.waitForFunction(()=>window.__db.office_skizze_schritte.flatMap(z=>z.was).some(o=>o[0]==='+'&&o[1].a==='u'));await page.click('.sz-farben [data-farbe=rot]');await zug([500,300],[760,300],[760,420]);await foto('leitidee-darauf');await zu();await warteDb('office_leitidee_eintraege','l.length===8');
+    const y=(await db('office_leitidee_eintraege')).at(-1);assert.equal(y.titel,'Skizze zu «Schnitt durch den Hang»');assert.deepEqual(y.satz_ids,['s1','s3']);const u=(await db('office_skizze_schritte')).flatMap(q=>q.was).find(o=>o[0]==='+'&&o[1].a==='u')[1];assert.equal(u.datei,id(3));assert.deepEqual(fehler,[]);
   }finally{await ctx.close()}
 });
 test('Aus anderen Projekten: eine Referenz wird kopiert, das Original bleibt',async()=>{

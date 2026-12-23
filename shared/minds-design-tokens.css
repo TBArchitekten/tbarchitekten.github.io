@@ -77,6 +77,34 @@
   /* Entscheidungspunkte des Auftraggebers (Projektdokumente) */
   --m-decision:#5b3b8c;
   --m-decision-soft:#f3eefb;
+  /* Skizzenbuch (23.12.2026): Farben der Stifte und des Papiers. Sie gehören zur Zeichnung, nicht zur Bedienung; in Skizzen steht der Farbwert. */
+  --m-stift-tinte:#1b1c1e;
+  --m-stift-graphit:#43464b;
+  --m-stift-grau1:#dcdee1;
+  --m-stift-grau2:#b9bdc3;
+  --m-stift-grau3:#8b9098;
+  --m-stift-grau4:#5a5f67;
+  --m-stift-rot:#cf3a30;
+  --m-stift-orange:#e67a2e;
+  --m-stift-gelb:#f1c232;
+  --m-stift-gruen:#3d8f5c;
+  --m-stift-oliv:#8a9a4a;
+  --m-stift-blau:#2563c9;
+  --m-stift-himmel:#83b7de;
+  --m-stift-violett:#7b57b2;
+  --m-stift-rosa:#e08fa6;
+  --m-stift-braun:#8b5b3c;
+  --m-stift-sand:#d8b98c;
+  --m-stift-weiss:#ffffff;
+  --m-stift-raster:#dfe2e6;
+  --m-stift-rasterhell:#43474e;
+  --m-stift-leer:#eef0f2;
+  --m-stift-linie:#c6cad0;
+  --m-stift-pauspapier:#fbf6e8;
+  --m-papier-creme:#f9f4e8;
+  --m-papier-grau:#eceef0;
+  --m-papier-pause:#f4e9c9;
+  --m-papier-schwarz:#24262a;
   /* Abstände */
   --m-space-1:4px;
   --m-space-2:8px;

@@ -1,0 +1,11 @@
+/* TBA Office · Das Skizzenbuch auf einer anderen Seite (23.12.2026, Claude): Die Leitidee öffnet eine Skizze, ohne wegzugehen. Geladen wird erst,
+   wenn jemand zeichnet; Reihenfolge und Fassungen wie in skizzenbuch.html (tests/office-skizzen.test.mjs vergleicht beide). */
+(()=>{
+'use strict';
+const STIL='skizzenbuch.css?v=1',DATEIEN=['plan-dateiname.js?v=2','plankopf-kern.js?v=2','austausch-dateien.js?v=5','app/datei-vorbereitung.js?v=1','skizzen-kern.js?v=1','skizzen-schablonen.js?v=1','skizzen-malen.js?v=1',
+  'skizzen-tafel.js?v=1','skizzen-unterlage.js?v=1','skizzen-speicher.js?v=1','skizzen-auswahl.js?v=1','skizzen-ausgabe.js?v=1','skizzen-tisch.js?v=1'];
+let lauf=null;
+const lade=(e,q)=>new Promise((ok,nein)=>{e.onload=ok;e.onerror=()=>{e.remove();nein(Error('Das Skizzenbuch lässt sich gerade nicht laden. Bitte mit Netz noch einmal.'))};if(e.tagName==='LINK'){e.rel='stylesheet';e.href=q}else{e.async=false;e.src=q}document.head.append(e)});
+const da=n=>document.querySelector('script[src*="/'+n.split('?')[0]+'?"],script[src*="./'+n.split('?')[0]+'?"],link[href*="'+n.split('?')[0]+'?"]');
+window.TBA_SKIZZEN_LADEN=()=>lauf||(lauf=(async()=>{if(!da(STIL))await lade(document.createElement('link'),'./'+STIL);for(const n of DATEIEN)if(!da(n))await lade(document.createElement('script'),'./'+n);return {tisch:window.TBA_SKIZZE_TISCH,speicher:window.TBA_SKIZZE_SPEICHER}})().catch(e=>{lauf=null;throw e}));
+})();

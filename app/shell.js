@@ -133,6 +133,12 @@ document.body.innerHTML = `
           <span><strong>Das Büro nach Wochen</strong><small>Alle Projekte nebeneinander: was in welcher Woche läuft, was das Büro verlässt und welche Entscheidungen der Auftraggeber zuerst fallen müssen.</small></span>
           <span class="office-tools-arrow" aria-hidden="true">›</span>
         </button>
+        <!-- Skizzenbuch (Edgar Martínez, 23.12.2026): ein eigenes Werkzeug, in jedem Projekt und für jede Person. -->
+        <button type="button" class="office-tools-card" id="officeToolsSkizzen" aria-label="Skizzenbuch öffnen">
+          <span class="office-tools-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></span>
+          <span><strong>Skizzenbuch</strong><small>Zeichnen auf leerem Papier, auf Fotos und auf den Plänen der Projekte, im Maßstab und auf Transparentpapier, mit Stift, Finger oder Maus. Jedes Projekt hat sein Buch; dazu gibt es eins nur für Sie.</small></span>
+          <span class="office-tools-arrow" aria-hidden="true">›</span>
+        </button>
         <!-- Machbarkeit (Edgar Martínez, 22.12.2026): was auf ein Grundstück passt, selbst gebaut. -->
         <button type="button" class="office-tools-card" id="officeToolsMachbarkeit" aria-label="Machbarkeit öffnen">
           <span class="office-tools-symbol" aria-hidden="true">${NAV_ICONS.work}</span>
@@ -262,6 +268,7 @@ document.body.innerHTML = `
         <div class="work-tabs" role="tablist">
           <button data-work-view="overview" class="active">Panorama</button>
           <button data-work-view="leitidee" hidden>Leitidee</button>
+          <button data-work-view="skizzen" hidden>Skizzenbuch</button>
           <button data-work-view="knowledge" hidden>Wissen</button>
           <button data-work-view="desktop">Desktop</button>
           <button data-work-view="planner">Planner</button>

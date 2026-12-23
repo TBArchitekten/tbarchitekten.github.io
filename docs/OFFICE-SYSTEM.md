@@ -12,11 +12,11 @@ Wie man ein Werkzeug bedient, steht in seiner eigenen Anleitung im Handbuch. Der
 
 Alles im Office gehört zu einem Projekt und seinem Team. Das **Projektteam** sieht und bearbeitet alles, was im Projekt liegt:
 - Planner, Terminpläne, Listen, Austausch;
-- Desktop, Projektwissen, Leitidee;
+- Desktop, Projektwissen, Leitidee, Skizzenbuch;
 - Kostenberechnung, Kostenvergleich, Vergaben;
 - Mustermappe, Pages.
 
-Privat bleiben: eigene Aufgaben, der eigene Kalender, die Threads und das Gespräch mit dem eigenen Assistenten.
+Privat bleiben: eigene Aufgaben, der eigene Kalender, das eigene Skizzenbuch, die Threads und das Gespräch mit dem eigenen Assistenten.
 
 - **Projektleitung**: zusätzlich
   - Pläne ausgeben und Entscheidungen festhalten;
@@ -30,7 +30,7 @@ Privat bleiben: eigene Aufgaben, der eigene Kalender, die Threads und das Gespr�
 ## Work: die Reiter eines Projekts
 
 **Immer da:**
-- Panorama, Leitidee, Wissen, Desktop, Planner;
+- Panorama, Leitidee, Skizzenbuch, Wissen, Desktop, Planner;
 - Listen, Austausch, Controlling, Pages, Threads.
 
 **Über «+»** nimmt ein Projekt die Werkzeuge auf, die es braucht: Terminplan, Kostenberechnung, Kostenvergleich, Vergabe, Machbarkeit, Mustermappe, Produkte, Hersteller. Die Wahl gilt für das ganze Team. Ausblenden löscht nichts; «+» holt den Reiter zurück.
@@ -38,7 +38,7 @@ Privat bleiben: eigene Aufgaben, der eigene Kalender, die Threads und das Gespr�
 **Unter «Werkzeuge»** steht, was für alle Projekte gilt:
 - die Muster: Terminpläne, Muster-Planner, Muster-Kostenberechnung, Bürovorlagen des Projektstarts;
 - Produktbibliothek und Herstellerkatalog;
-- Leistungsverzeichnis, Machbarkeit;
+- Leistungsverzeichnis, Machbarkeit, das eigene Skizzenbuch;
 - «Das Büro nach Wochen» und die Übersicht des Controllings;
 - das Handbuch: alle Anleitungen in einem Buch.
 
@@ -47,6 +47,8 @@ Privat bleiben: eigene Aufgaben, der eigene Kalender, die Threads und das Gespr�
 **Neues Projekt** (Werkzeuge → Projekte): eine Seite mit allen Fragen. «Projekt einrichten» legt Team, Angaben, Ordner, Terminplan, Karten im Planner, Planliste und die offenen Fragen an. Die Angaben zum Projekt (Auftraggeber, Aufgabe, Kostenvorgabe, Baurecht, Termine) stehen danach im Panorama; andere Werkzeuge rechnen mit ihnen.
 
 **Leitidee**: ein Leitsatz, drei bis fünf Sätze, die man im Plan sieht, und ein Notizbuch mit Bildern, Skizzen, Referenzen. Bevor der Entwurf das Büro verlässt, neben jeder Entscheidung und vor dem Sparen fragt das Office: «Ist sie noch da?» Es urteilt nicht.
+
+**Skizzenbuch**: alle Skizzen eines Projekts, gezeichnet auf leerem Papier, auf Fotos oder auf dem letzten Index eines Plans, mit Transparentpapier für Varianten. Der Maßstab kommt aus dem Plan; die Skizze misst Strecken und Flächen. Als PDF bleibt der Plan darunter scharf.
 
 **Machbarkeit**: Adresse und, wenn vorhanden, Bebauungsplan genügen. Das Office holt Kataster, Nachbarhäuser und Gelände, liest die Festsetzungen und rechnet Varianten mit Kosten, Honorar, Flächen und Terminen. Korrigiert wird danach, im Modell oder in Zahlen. Von dort gehen Fragen an die Gemeinde in die Klärungsliste, Fachplaner in den Fachplanerbedarf und die Karten der LPH 1 und 2 in den Planner. Abstandsflächen sind für Baden-Württemberg und Bayern hinterlegt; sonst gilt die Musterbauordnung, zur Prüfung.
 
