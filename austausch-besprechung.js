@@ -7,7 +7,7 @@
 const B=window.TBA_BESPRECHUNG,E=window.TBA_EINGANG,A=window.TBA_AUSGABE,K=window.TBA_PROJEKTDOKUMENTE,D=window.TBA_AUSTAUSCH_DATEIEN,PB=window.TBA_PDF_BLATT,PLANUNG=window.TBATerminplanPlanning;
 window.TBA_BESPRECHUNG_SEITE=c=>{
 const {sb,root,PROJEKT,s,esc,$,tag,wahr,muss,heute,neueId,knopf,melde,teil,frage}=c;
-let liste=[],b=null,team=[],aufgaben=[],dirty=false,uhr=0,speichert=null,verteilt=false,aufnahme=null,alleDa=false,weitereAuf=false,pdf=null,auf='',ohneAuf=false,spaet=0,neuHier='',stand='',zuletzt='';
+let liste=[],b=null,team=[],aufgaben=[],offeneFragen=[],dirty=false,uhr=0,speichert=null,verteilt=false,aufnahme=null,alleDa=false,weitereAuf=false,pdf=null,auf='',ohneAuf=false,spaet=0,neuHier='',stand='',zuletzt='';
 
 // ---------- Laden und Übersicht ----------
 async function laden(){const r=await sb.from('office_besprechungen').select('*').eq('project_id',PROJEKT).order('datum',{ascending:false}).limit(300);if(r.error)console.warn('Gespräche',r.error);liste=r.data||[]}
@@ -35,6 +35,7 @@ function adresse(){const q=new URLSearchParams({projekt:PROJEKT});if(b)q.set('ge
 async function dazu(){
   if(!team.length){const m=await sb.from('office_project_members').select('user_id').eq('project_id',PROJEKT),ids=(m.data||[]).map(x=>x.user_id),n=ids.length?await sb.from('office_members').select('user_id,display_name').in('user_id',ids):{data:[]};team=(n.data||[]).map(x=>({id:x.user_id,name:s(x.display_name)})).sort((x,y)=>x.name.localeCompare(y.name,'de'))}
   const t=await sb.from('isabella_tasks').select('id,title,due_date,metadata').eq('project_id',PROJEKT).is('archived_at',null).is('completed_at',null).eq('metadata->>source','besprechung').limit(60);aufgaben=t.data||[];
+  const q=await sb.from('office_projekt_fragen').select('id,schluessel,titel,gewicht,status').eq('project_id',PROJEKT).in('status',['offen','spaeter']).limit(200);offeneFragen=q.data||[];
 }
 async function anlegen({vorgang=null,titel='',datum=heute(),art='',dabei=[],notizen='',optionen={}}={}){
   // Liegt dafür schon ein Entwurf, an dem noch niemand etwas getan hat, gilt er; den eigenen nimmt das Verlassen wieder weg.
@@ -74,7 +75,7 @@ let weitere=[];
 const vonFrueher=()=>aufgaben.filter(t=>{const q=liste.find(x=>x.id===t.metadata?.besprechung_id);return !q||q.mit.some(p=>p.rolle!=='team'&&b.mit.some(x=>x.name===p.name))||!B.gaeste(q.mit).length&&!B.gaeste(b.mit).length});
 // Die Tagesordnung folgt der Runde und dem Tag; was jemand herausgenommen, dazugenommen oder schon beantwortet hat, bleibt.
 function rechne(){
-  const o=b.optionen,weg=new Set(o.weg||[]),dz=new Set(o.dazu||[]),veraltet=[...B.codes(b.mit)].map(d=>({disziplin:d,text:A.aufzaehlen(c.zeichnetAuf({disziplin:d}),4)})).filter(x=>x.text),t=B.tagesordnung({mit:b.mit,listen:c.listen,datum:b.datum,heute:heute(),termin:v=>K.terminVon(v),erwartet:c.kommen(),veraltet,ausgaben:c.ausgaben,plaene:c.plaene,aufgaben:vonFrueher(),letzte:fertig().find(x=>x.datum<b.datum&&B.gaeste(x.mit).some(p=>b.mit.some(q=>q.name===p.name)))?.datum||'',vorgang:b.vorgang?.vorgang||''}),alle=[...t.punkte,...t.weitere],fest=b.punkte.filter(p=>p.art==='eigen'||p.erg);
+  const o=b.optionen,weg=new Set(o.weg||[]),dz=new Set(o.dazu||[]),veraltet=[...B.codes(b.mit)].map(d=>({disziplin:d,text:A.aufzaehlen(c.zeichnetAuf({disziplin:d}),4)})).filter(x=>x.text),t=B.tagesordnung({mit:b.mit,listen:c.listen,datum:b.datum,heute:heute(),termin:v=>K.terminVon(v),erwartet:c.kommen(),veraltet,ausgaben:c.ausgaben,plaene:c.plaene,aufgaben:vonFrueher(),letzte:fertig().find(x=>x.datum<b.datum&&B.gaeste(x.mit).some(p=>b.mit.some(q=>q.name===p.name)))?.datum||'',vorgang:b.vorgang?.vorgang||'',offen:offeneFragen}),alle=[...t.punkte,...t.weitere],fest=b.punkte.filter(p=>p.art==='eigen'||p.erg);
   const l=alle.filter(p=>!weg.has(p.id)&&(t.punkte.includes(p)||dz.has(p.id)||fest.some(q=>q.id===p.id))).map(p=>({...p,...(q=>q?{erg:q.erg}:{})(fest.find(q=>q.id===p.id))}));
   const R=B.REIHE;b.punkte=[...l,...fest.filter(q=>!l.some(p=>p.id===q.id))].map((p,i)=>[p,i]).sort((x,y)=>(R[x[0].art]||8)-(R[y[0].art]||8)||x[1]-y[1]).map(([p])=>p);weitere=alle.filter(p=>!b.punkte.some(q=>q.id===p.id));
   if(!o.eigenerTitel)b.titel=B.titelFuer(b.mit,b.datum,heute());
@@ -115,7 +116,7 @@ const steht=(nr,titel,text,wb,id,spaeter='',folgt=false)=>'<li class="aw-punkt s
 function spaeter(p){const g=p.erg,f=folge(p),da=!f||!!f.protokoll&&s(g.text).includes(f.protokoll);return p.bis&&g.bis>p.bis&&p.bis>=b.datum&&/^(offen|vertagt)$/.test(g.status)?['Vorgesehen war der '+tag(p.bis)+'.'+(da?'':' '+f.text),!da&&!!f.protokoll]:[]}
 function punktHtml(p,nr){
   const g=p.erg;if(g&&schonDa()&&auf!==p.id)return steht(nr,p.titel,B.ergebnisText(p),werBis(g.wer,g.status==='entschieden'||g.status==='vertagt'?'':g.bis),p.id,...spaeter(p));
-  const info=[!/^(eigen|termine|rueckmeldung)$/.test(p.art)&&B.NAME[p.art],p.text,p.bis&&(p.bis<heute()?'überfällig seit ':'bis ')+tag(p.bis),(r=>r&&!g&&(r.puffer?'kann '+wahr(r.puffer,'Arbeitstag','Arbeitstage')+' warten':'kein Puffer'))(raum(p))].filter(Boolean).join(' · ');
+  const info=[!/^(eigen|termine|rueckmeldung|projekt)$/.test(p.art)&&B.NAME[p.art],p.text,p.bis&&(p.bis<heute()?'überfällig seit ':'bis ')+tag(p.bis),(r=>r&&!g&&(r.puffer?'kann '+wahr(r.puffer,'Arbeitstag','Arbeitstage')+' warten':'kein Puffer'))(raum(p))].filter(Boolean).join(' · ');
   return '<li class="aw-punkt"><span class="aw-nr">'+nr+'</span><div class="aw-punkttext"><b>'+esc(p.titel)+'</b>'+(info?'<span>'+esc(info)+'</span>':'')+(!schonDa()||p.art==='termine'&&!g?'':'<div class="aw-pillen klein">'+B.wahl(p).map(k=>knopf(B.STATUS[k],'data-b-erg="'+esc(p.id)+'" data-b-status="'+k+'" aria-pressed="'+(g?.status===k)+'"','pill')).join('')+'</div>'+
     (g?.status==='entschieden'&&p.optionen?.length?'<div class="aw-pillen klein">'+p.optionen.map(o=>knopf(esc(o.id+' '+o.text),'data-b-option="'+esc(p.id)+'" data-b-wahl="'+esc(o.id)+'" aria-pressed="'+(g.option===o.id)+'"','pill')).join('')+'</div>':'')+
     (g?'<textarea class="pb-input" rows="1" data-b-text="'+esc(p.id)+'" placeholder="Ergebnis" aria-label="Ergebnis zu '+esc(p.titel)+'">'+esc(g.text)+'</textarea>'+(['offen','vertagt','besprochen'].includes(g.status)?'<div class="aw-werbis">'+feldWer(p.id,g.wer)+feldBis(p.id,g.bis)+'</div>':'')+zu('data-b-heraus="'+esc(p.id)+'"','Punkt herausnehmen'):''))+'</div>'+(g&&schonDa()?'':'<button type="button" class="aw-weg" data-b-heraus="'+esc(p.id)+'" aria-label="'+esc(p.titel)+' herausnehmen" title="Nicht auf die Tagesordnung">×</button>')+'</li>';
@@ -123,7 +124,7 @@ function punktHtml(p,nr){
 // Gezählt wird wie im Protokoll: Sobald es Ergebnisse gibt, bekommt nur eine Nummer, was besprochen wurde; der Rest rückt zusammen.
 function punkteHtml(){
   const fertig=hatErgebnis(),vorn=fertig?b.punkte.filter(p=>p.erg):b.punkte,ohne=fertig?b.punkte.filter(p=>!p.erg&&p.art!=='termine'):[],ol=(l,z)=>'<ol class="aw-punkte">'+l.map((p,i)=>punktHtml(p,z?i+1:'')).join('')+'</ol>';
-  return '<section class="aw-karte"><h2>'+(schonDa()?fertig?ausMail()?'Beantwortet':'Besprochen':'Offen mit dieser Runde':'Tagesordnung<small>aus dem, was mit dieser Runde offen ist</small>')+'</h2>'+(vorn.length?ol(vorn,true):fertig?'':'<p class="aw-leer">'+(B.gaeste(b.mit).length?'Mit dieser Runde ist nichts offen.':'Unter «Mit» wählen, mit wem Sie sprechen. Dann steht hier, was mit ihnen offen ist.')+'</p>')+
+  return '<section class="aw-karte"><h2>'+(schonDa()?fertig?ausMail()?'Beantwortet':'Besprochen':'Offen mit dieser Runde':'Tagesordnung<small>'+(vorn.some(p=>s(p.id).startsWith('s:'))?'wie im Büro üblich, dazu, was offen ist':'aus dem, was mit dieser Runde offen ist')+'</small>')+'</h2>'+(vorn.length?ol(vorn,true):fertig?'':'<p class="aw-leer">'+(B.gaeste(b.mit).length?'Mit dieser Runde ist nichts offen.':'Unter «Mit» wählen, mit wem Sie sprechen. Dann steht hier, was mit ihnen offen ist.')+'</p>')+
     (ohne.length?knopf(ohneAuf?'Weniger':wahr(ohne.length,'Punkt','Punkte')+' ohne Ergebnis','data-b-ohne','btn btn-quiet aw-klein')+(ohneAuf?ol(ohne,false):''):'')+'<form class="aw-person zwei" data-b-punktform><input class="pb-input" name="t" placeholder="Weiterer Punkt" maxlength="200" aria-label="Weiterer Punkt"><button class="btn">Dazu</button></form>'+
     (weitere.length?knopf((weitereAuf?'Weniger':wahr(weitere.length,'weiterer offener Punkt','weitere offene Punkte')),'data-b-weitere','btn btn-quiet aw-klein')+(weitereAuf?'<div class="aw-dazu">'+weitere.slice(0,60).map(p=>knopf('+ '+esc(B.kurz(p.titel,90)),'data-b-dazu="'+esc(p.id)+'"','pill')).join('')+'</div>':''):'')+'</section>';
 }

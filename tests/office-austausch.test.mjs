@@ -119,6 +119,8 @@ test('Titel: wie man die Ausgabe nennt, mit Artikel und richtiger Endung',()=>{
   for(const [a,b] of Object.entries(soll))assert.equal(A.kurzTitel(a),b);
   const satz=t=>A.nachricht(basis({titel:t,unterlagen:[{name:'Bericht.pdf'}]})).text.split('\n')[2].split(':')[0];
   assert.equal(satz('Vorläufige Planungsgrundlagen'),'hier sind die vorläufigen Planungsgrundlagen für «Haus am Hang»');assert.equal(satz('Integrierter Architekturarbeitsstand 02'),'hier ist der integrierte Architekturarbeitsstand 02 für «Haus am Hang»');
+  assert.equal(satz('Abschlussbesprechung · Ergebnisse LPH 3 übergeben und erläutern'),'hier sind die Ergebnisse der Entwurfsplanung für «Haus am Hang»');assert.equal(satz('Planungsgrundlagen und Planläufe für LPH 5 geklärt'),'hier sind die Planungsgrundlagen und Planläufe für die Ausführungsplanung zu «Haus am Hang»');
+  assert.doesNotMatch(A.nachricht(basis({keineFreigabe:true,unterlagen:[{name:'Bericht.pdf'}]})).text,/Rückmeldung|Freigabe/,'um keine Rückmeldung gebeten, also steht nichts über sie da');
   assert.equal(satz('Unterlagen für das Bauamt'),'hier sind die Unterlagen für das Bauamt zu «Haus am Hang»');assert.equal(satz('Skizzenbuch'),'hier ist «Skizzenbuch» für «Haus am Hang»');
 });
 test('Fristen: aus dem Terminplan, und keine, wenn die Zeit nach einer späten Ausgabe nicht mehr reicht',()=>{
