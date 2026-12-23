@@ -4,7 +4,8 @@
  * später in Pages zeichnen kann.
  *  - Gesamtablauf: eine Zeile je Plan des Projekts (Entwurfsplanung, Ausführungsplanung, Vergabe, Bauzeit);
  *  - Bauablauf: die Abschnitte des Bauzeitenplans als Balken nach Monaten, mit den Meilensteinen für die Bauherrschaft;
- *  - Ihre Entscheidungen: was die Bauherrschaft bis wann entscheidet (der späteste Tag);
+ *  - Ihre Entscheidungen: was die Bauherrschaft bis wann entscheidet (der späteste Tag); seit 23.12.2026 auf der Zeitachse mit dem, was danach
+ *    kommt, bis zum Einbau (kette, svgEntscheidungen), und mit dem Stand aus der Entscheidungsliste, wo sie dort verknüpft ist;
  *  - Mittelabfluss: die Kostenberechnung (KG 200 bis 600, nach Gewerken) über die Ausführung der Gewerke verteilt, je
  *    Monat. Baunebenkosten (KG 700) und Vorgänge ohne Ausführung (Lieferzeit, Trocknung) tragen keine Kosten.
  *  - Terminentwicklung (09.12.2026, Meilenstein-Trendanalyse): je Meilenstein eine Linie über die gesicherten
@@ -74,8 +75,23 @@
     }
     return {monate:[],summeCent:summe,ohneTermin:ohne,ohneTerminCent:ohneSumme};
   }
+  // Was auf eine Entscheidung folgt, bis das Bauteil eingebaut wird: Vergabe und Werkplanung, Fertigung und Lieferung, Einbau. Gefolgt wird den
+  // Verknüpfungen des Plans; jeder Weg endet beim ersten Vorgang auf der Baustelle. Aus den Terminen des Plans gelesen, nichts geschätzt.
+  // Einbau ist der erste Vorgang des eigenen Gewerks; braucht ein anderes die Entscheidung früher (die Unterfahrt den Aufzug), steht das in davor.
+  function kette(tasks,id){
+    const nach=new Map(),je=new Map(tasks.map(t=>[t.id,t]));for(const t of tasks)for(const d of t.dependencies||[])nach.set(d.pred,[...(nach.get(d.pred)||[]),t.id]);
+    const da=t=>ISO.test(String(t?.start||''))&&ISO.test(String(t?.end||'')),vorher=[],liefer=[],baut=[];const gesehen=new Set([id]),offen=[id];
+    while(offen.length)for(const n of nach.get(offen.shift())||[]){
+      if(gesehen.has(n))continue;gesehen.add(n);const t=je.get(n);if(!da(t))continue;
+      if(t.category==='bau'&&!t.lieferzeit&&!t.wartezeit&&t.type!=='milestone'&&t.group!=='g00'){baut.push(t);continue}
+      if(t.group!=='g00'&&!t.lieferzeit)continue;if(t.type!=='milestone')(t.lieferzeit&&/liefer|fertigung/i.test(String(t.name||''))?liefer:vorher).push(t);offen.push(n);
+    }
+    baut.sort((a,b)=>a.start.localeCompare(b.start));const g=je.get(id)?.gewerk,einbau=(baut.find(t=>g&&t.gewerk===g)||baut[0])?.start||'',erste=baut[0];
+    return {vorher:spanne(vorher),liefer:spanne(liefer),einbau,davor:erste&&erste.start<einbau?{datum:erste.start,name:String(erste.name||'')}:null};
+  }
+  const fertig=t=>t?.status==='Abgeschlossen'||t?.status==='Erledigt'||Number(t?.progress||0)>=100;
   // Das Modell der Ansicht: plan ist die Zeile des Bauzeitenplans ({id, phase, state}), plaene alle Pläne des Projekts.
-  function modell(plan,{plaene=[],gewerkeCent=null,ustProzent='19',heute=''}={}){
+  function modell(plan,{plaene=[],gewerkeCent=null,ustProzent='19',heute='',liste=[]}={}){
     const st=plan?.state||{},p=st.project||{};
     const tasks=Array.isArray(st.tasks)?st.tasks:[];
     const gesamt=[];
@@ -93,9 +109,12 @@
     }).filter(Boolean);
     const meilensteine=tasks.filter(t=>t.type==='milestone'&&t.bauherr===true&&ISO.test(String(t.start||'')))
       .map(t=>({id:t.id,name:t.name.replace(/\s*\(.*\)$/,''),datum:t.start})).sort((a,b)=>a.datum.localeCompare(b.datum));
+    // liste: Zeilen der Entscheidungsliste; verknüpft über daten.termin = «<Plan>/<Vorgang>». Dort steht, ob sie vorliegt oder entschieden ist.
+    const verknuepft=new Map((liste||[]).map(z=>z?.daten||z).filter(d=>d?.termin).map(d=>[String(d.termin),d]));
+    const standVon=t=>{const d=verknuepft.get(String(plan?.id)+'/'+t.id),am=String(d?.entschieden_am||'').slice(0,10),erledigt=fertig(t)||d?.status==='entschieden';return {erledigt,liegtVor:!erledigt&&d?.status==='vorgelegt',am:erledigt&&ISO.test(am)?am:''}};
     const entscheidungen=tasks.filter(t=>String(t.id).startsWith('e_')&&ISO.test(String(t.start||'')))
       .map(t=>({id:t.id,name:t.name.replace(/^Entscheidung Bauherrschaft:\s*/,''),datum:t.start,gewerk:t.gewerk||'',
-        erledigt:t.status==='Erledigt'||Number(t.progress||0)>=100,ueberfaellig:!!heute&&t.start<heute&&t.status!=='Erledigt'}))
+        ...kette(tasks,t.id),...standVon(t),ueberfaellig:!!heute&&t.start<heute&&!standVon(t).erledigt}))
       .sort((a,b)=>a.datum.localeCompare(b.datum));
     const alle=[...gesamt.flatMap(g=>[g.von,g.bis]),...bloecke.flatMap(b=>[b.von,b.bis])].filter(Boolean).sort();
     let ma=null;
@@ -174,6 +193,33 @@
       const hx=x(m.heute);teile.push('<line class="ba-heute" x1="'+hx.toFixed(1)+'" x2="'+hx.toFixed(1)+'" y1="'+(kopf-4)+'" y2="'+hoehe+'"/>');
     }
     return '<svg class="ba-svg" viewBox="0 0 '+breite+' '+(hoehe+18)+'" role="img" aria-label="Bauablauf nach Monaten">'+teile.join('')+'</svg>';
+  }
+  // Für die schmale Spalte: ohne den Zusatz in Klammern, am Wortende gekürzt; der ganze Name steht in der Tabelle.
+  function knapp(n,max=34){
+    const t=String(n||'').replace(/\s*\(.*$/,'').trim();if(t.length<=max)return t;
+    return t.slice(0,max).replace(/\s+\S*$/,'').replace(/(,|\s+(und|oder|mit|für))+$/,'')+' …';
+  }
+  /* Ihre Entscheidungen auf der Zeitachse: je Zeile die Raute am spätesten Tag, danach Vergabe und Werkplanung, Fertigung und Lieferung, der
+     Beginn des Einbaus. Zeigt, warum über Fenster entschieden wird, Monate bevor jemand sie einbaut. */
+  function svgEntscheidungen(m,{breite=1120,links=250}={}){
+    const l=(m?.entscheidungen||[]);if(!l.length)return '';
+    const alle=l.flatMap(e=>[e.datum,e.vorher?.von,e.vorher?.bis,e.liefer?.von,e.liefer?.bis,e.einbau]).filter(Boolean).sort(),anfang=new Date(tag(alle[0].slice(0,7)+'-01'));anfang.setUTCMonth(anfang.getUTCMonth()-1);
+    const monate=monatsListe(iso(anfang),alle.at(-1)),bisD=new Date(tag(monate.at(-1)+'-01'));bisD.setUTCMonth(bisD.getUTCMonth()+1);
+    const spalte=(breite-links-12)/((bisD-anfang)/864e5),x=s=>links+((tag(s)-anfang)/864e5)*spalte,zeile=26,kopf=40,hoehe=kopf+l.length*zeile+6,t=[];let vorjahr='';
+    monate.forEach(k=>{
+      const x0=x(k+'-01'),d=new Date(tag(k+'-01'));d.setUTCMonth(d.getUTCMonth()+1);const x1=links+((d-anfang)/864e5)*spalte,jahr=k.slice(0,4),mon=Number(k.slice(5,7))-1;
+      t.push('<rect class="ba-monat'+(mon%2?' ba-monat-b':'')+'" x="'+x0.toFixed(1)+'" y="'+kopf+'" width="'+(x1-x0).toFixed(1)+'" height="'+(hoehe-kopf)+'"/><text class="ba-mtext" x="'+((x0+x1)/2).toFixed(1)+'" y="'+(kopf-8)+'" text-anchor="middle">'+MONATE[mon]+'</text>');
+      if(jahr!==vorjahr){t.push('<text class="ba-jahr" x="'+(x0+2).toFixed(1)+'" y="'+(kopf-24)+'">'+jahr+'</text>');vorjahr=jahr}
+    });
+    l.forEach((e,i)=>{
+      const y=kopf+i*zeile+13,mx=x(e.datum)+spalte/2,ende=e.einbau||e.liefer?.bis||e.vorher?.bis||e.datum,name=knapp(e.name),balken=(z,art,was)=>z?'<rect class="ba-'+art+'" x="'+x(z.von).toFixed(1)+'" y="'+(y-5)+'" width="'+Math.max(3,x(z.bis)+spalte-x(z.von)).toFixed(1)+'" height="10" rx="2"><title>'+esc(name+', '+was+': '+de(z.von)+' bis '+de(z.bis))+'</title></rect>':'';
+      t.push('<text class="ba-label'+(e.erledigt?' ba-fertig':'')+'" x="4" y="'+(y+4)+'">'+esc(name)+'</text><line class="ba-kette" x1="'+mx.toFixed(1)+'" x2="'+x(ende).toFixed(1)+'" y1="'+y+'" y2="'+y+'"/>'+balken(e.vorher,'vorher','Vergabe und Werkplanung')+balken(e.liefer,'liefer','Fertigung und Lieferung')+
+        (e.davor?'<rect class="ba-davor" x="'+(x(e.davor.datum)-1).toFixed(1)+'" y="'+(y-7)+'" width="4" height="14" rx="1"><title>'+esc(name+', gebraucht schon ab '+de(e.davor.datum)+': '+e.davor.name)+'</title></rect>':'')+
+        (e.einbau?'<rect class="ba-einbau" x="'+(x(e.einbau)-1).toFixed(1)+'" y="'+(y-8)+'" width="4" height="16" rx="1"><title>'+esc(name+', Einbau ab '+de(e.einbau))+'</title></rect>':'')+
+        '<path class="ba-raute'+(e.erledigt?' ba-raute-leer':e.ueberfaellig?' ba-raute-spaet':'')+'" d="M'+mx.toFixed(1)+' '+(y-7)+'l7 7-7 7-7-7z"><title>'+esc(name+': '+(e.erledigt?'entschieden':'spätestens '+de(e.datum)))+'</title></path><text class="ba-mslabel" x="'+(mx-11).toFixed(1)+'" y="'+(y+4)+'" text-anchor="end">'+esc(de(e.datum).slice(0,6))+'</text>');
+    });
+    if(m.heute&&m.heute>=iso(anfang)&&tag(m.heute)<bisD){const hx=x(m.heute);t.push('<line class="ba-heute" x1="'+hx.toFixed(1)+'" x2="'+hx.toFixed(1)+'" y1="'+(kopf-4)+'" y2="'+hoehe+'"/>')}
+    return '<svg class="ba-svg" viewBox="0 0 '+breite+' '+hoehe+'" role="img" aria-label="Ihre Entscheidungen auf der Zeitachse, bis zum Einbau">'+t.join('')+'</svg>';
   }
   // Mittelabfluss als Säulen je Monat (eine Reihe, brutto), mit Beschriftung des größten Monats.
   function svgMittelabfluss(ma,{breite=1120,hoehe=170,links=70}={}){
@@ -283,5 +329,5 @@
     for(const mk of marken)t.push('<text class="ba-label" x="'+f(mk.x+10)+'" y="'+f(mk.y+4)+'">'+esc(mk.text)+'</text>');
     return '<svg class="ba-svg" viewBox="0 0 '+breite+' '+hoehe+'" role="img" aria-label="Terminentwicklung der Meilensteine über die gesicherten Basispläne">'+t.join('')+'</svg>';
   }
-  return Object.freeze({modell,mittelabfluss,svg,svgMittelabfluss,mta,svgMta,MTA_IDS,MTA_FARBEN,istBauzeit,de});
+  return Object.freeze({modell,kette,mittelabfluss,svg,svgEntscheidungen,svgMittelabfluss,mta,svgMta,MTA_IDS,MTA_FARBEN,istBauzeit,de});
 });

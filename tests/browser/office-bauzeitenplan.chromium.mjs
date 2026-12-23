@@ -143,7 +143,8 @@ test('Bauherren-Ansicht: Ablauf nach Monaten, Meilensteine, Entscheidungen, Mitt
     try{
       await page.locator('h1',{hasText:'T-08 · Testvilla'}).waitFor();
       assert.match(await page.locator('.ba-meta').textContent(),/Entwurf, noch nicht freigegeben/);
-      assert.equal(await page.locator('svg.ba-svg').count(),3,'Ablauf, Terminentwicklung und Mittelabfluss');
+      assert.equal(await page.locator('svg.ba-svg').count(),4,'Ablauf, Entscheidungen, Terminentwicklung und Mittelabfluss');
+      const kette=page.locator('section',{hasText:'Von Ihrer Entscheidung bis zum Einbau'}).first();assert.match(await kette.locator('.ba-naechste').innerText(),/^(Als Nächstes|Noch offen): .+/);assert.ok(await kette.locator('svg .ba-einbau').count()>=6);assert.equal(await kette.locator('svg .ba-raute').count(),await page.locator('.ba-zwei section',{hasText:'Ihre Entscheidungen'}).locator('tbody tr').count());
       // Terminentwicklung: vier Meilensteine, zwei Basispläne und heute, Verschiebung in Kalendertagen.
       const trend=page.locator('section',{hasText:'Terminentwicklung'});
       assert.deepEqual(await trend.locator('.ba-leg').allTextContents(),['Baubeginn','Richtfest','Gebäude dicht','Übergabe']);
@@ -153,7 +154,7 @@ test('Bauherren-Ansicht: Ablauf nach Monaten, Meilensteine, Entscheidungen, Mitt
       const ablauf=await page.locator('svg.ba-svg').first().textContent();
       for(const s of ['Gesamtablauf','Ausführungsplanung (LPH 5)','Vergabe und Bemusterung','Bauzeit','Erdarbeiten und Rohbau','Innenausbau','Baubeginn','Richtfest'])
         assert.ok(ablauf.includes(s),s);
-      const entsch=page.locator('section',{hasText:'Ihre Entscheidungen'}).locator('tbody tr');
+      const entsch=page.locator('.ba-zwei section',{hasText:'Ihre Entscheidungen'}).locator('tbody tr');
       assert.ok(await entsch.count()>=6);
       assert.match(await entsch.first().textContent(),/bis \d\d\.\d\d\.\d{4}/);
       const ma=page.locator('section',{hasText:'Voraussichtlicher Mittelabfluss'});

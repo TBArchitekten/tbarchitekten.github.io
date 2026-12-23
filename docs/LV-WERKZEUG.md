@@ -95,8 +95,11 @@ Auf der Startseite des Werkzeugs: alle 24 Vergabeeinheiten der Muster-Villa mit 
   - Kopf: Titel, VE, Stand, Gewerke, Umsatzsteuer, Vorbemerkungen und die Kostenvorgaben je KG;
   - «Aus der Kostenberechnung …» (seit 20.12.2026): je Kostengruppe des LV der Wert der Kostenberechnung des Projekts netto; hat das LV Gewerke, zählen nur Positionen dieser Gewerke (sonst die ganze Kostengruppe, das steht dabei). Jede Position zählt bei der genauesten Kostengruppe des LV; Positionen ohne Wert werden genannt. Man sieht alt und neu, wählt die Zeilen und übernimmt; die Herkunft («Aus der Kostenberechnung LPH 3 vom …, übernommen am …») steht unter den Vorgaben (`vergabe-bruecken.js`, kostenvorgaben);
   - je Titel «+ Position»; je Position Kurztext, Art (normal, Bedarf, Pauschal), KG, Menge, Einheit, Einheitspreis und Langtext.
+  - «+ Untertitel» (23.12.2026): Hat der Titel schon Positionen, nimmt der erste Untertitel sie auf; Titel und Positionen nebeneinander kennt GAEB nicht. Höchstens zwei Ebenen.
+  - Ordnen (23.12.2026; `vergabe-stand.js`: verschiebePosition, verschiebeTitel, schritt): am Griff ziehen oder mit den Pfeiltasten, auch in einen anderen Titel. Nummeriert wird danach nur, wo sich etwas geändert hat (Zehnerschritte).
+  - «Positionen übernehmen …» (23.12.2026; `vergabe-bruecken.js`: positionenAusKb, positionenAusLv): aus der Kostenberechnung des Projekts mit Menge und Einheitspreis netto, vorgewählt nach Gewerk, sonst Kostengruppe des LV; aus einem LV des Büros oder einem Muster-LV nur Texte, Einheit und Kostengruppe. Notizen der Kostenberechnung und LVs der Fachplanung kommen nicht vor. Die Herkunft steht an der Position (`herkunft`), nicht in der GAEB-Datei.
   - Zahlen in deutscher Schreibweise («12,5»), in den Feldern ohne Tausenderpunkt. Ein ungültiger Wert ist markiert und wird nicht gespeichert.
-  - Neue Positionen bekommen die nächste freie OZ (Zehnerschritte nach der höchsten). «Neu nummerieren» gibt es nur, solange keine Angebote vorliegen; so passen die Angebote weiter zu den OZ.
+  - Neue Positionen bekommen die nächste freie OZ (Zehnerschritte nach der höchsten). Ist das LV bei den Bietern (der Versand laut Terminen ist vorbei oder ein Angebot liegt vor: `ozFest`), bleibt jede OZ: Ziehen und «Neu nummerieren» gibt es dann nicht.
 - **Stände:** «Stand festhalten» mit Bezeichnung (Tabelle `office_vergabe_versions`). Ein Stand lässt sich zurückholen; vorher hält das Office den jetzigen fest.
 - **Termine aus dem Vergabeterminplan:** hat das Projekt einen Vergabeterminplan (Terminplan, LPH 6) mit dieser VE, übernimmt «Termine aus dem Vergabeterminplan» Versand, Angebotsfrist, Vorschlag, Entscheidung und Auftrag. Fragen bis und Bindefrist rechnet das Office wie oben; Ausführung von und bis kommen aus dem Bauzeitenplan und sind einzutragen. Ist der Vergabeterminplan noch ein Entwurf, sagen Knopf, Meldung und Überschrift das («aus dem Entwurf des Vergabeterminplans»).
 - **Verlauf des Projekts** (Bereich Kosten): angelegt; geändert, wenn sich die Zahl der Positionen, die Zahl der Angebote oder der Vorschlag ändern, nicht bei jedem Text.
@@ -114,7 +117,6 @@ Auf der Startseite des Werkzeugs: alle 24 Vergabeeinheiten der Muster-Villa mit 
   - allgemeine Positionen, die jedes LV hat (Baustelleneinrichtung, Stundenlohn, Bemusterung, Aufmaß, Reinigung …), zählen nicht;
   - mit dem Vergabeterminplan des Projekts: Vergabeeinheiten ohne LV, nach dem Versand laut Plan, und LVs ohne Einheit im Plan.
   - Hinweise aus gleichen Wörtern, keine Wertung; was zu klären ist, kommt in die Schnittstellenliste des Projekts (Link). Nur lesen, nichts wird gespeichert.
-- **Noch nicht:** Positionen verschieben; Untertitel anlegen (ein GAEB-LV mit Untertiteln lässt sich bearbeiten); eine eigene Ansicht «Vergabe» in Work.
 
 ## Rechnen
 

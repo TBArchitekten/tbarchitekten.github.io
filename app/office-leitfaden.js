@@ -11,9 +11,9 @@
 const sb=window.MINDS_SUPABASE;
 const LEITFADEN='desktop';
 const TEXTE={
-  '2026-11-26':{
+  '2026-12-23':{
     titel:'Was darf ins TBA Office?',
-    stand:'26.11.2026',
+    stand:'23.12.2026',
     bloecke:[
       {h:'Kurz gesagt'},
       {p:'Was wir ins TBA Office hochladen oder dort schreiben, kann eine KI lesen, damit wir ihr Fragen zum Projekt stellen können. So ist es eingerichtet:'},
@@ -65,6 +65,13 @@ const TEXTE={
         [null,'Was Rot ist, bleibt Rot, auch ohne Training.']]},
       {h:'Im Zweifel'},
       {p:'Im Zweifel nicht hochladen und die Projektleitung fragen. Ein gekürztes oder geschwärztes Dokument ist besser als keines.'},
+      {h:'Warum das erlaubt ist'},
+      {p:'Projektunterlagen im Office abzulegen und von einer KI lesen zu lassen, ist nach der DSGVO erlaubt, wenn drei Dinge stimmen: ein Vertrag mit jedem Dienstleister, eine Regel, was hochgeladen wird (dieser Leitfaden), und ein Hinweis in der Datenschutzinformation des Büros. Nach demselben Prinzip liegen unsere E-Mails und Teams-Chats heute schon bei Microsoft.'},
+      {punkte:[
+        ['Im Auftrag, nicht an Dritte:','Supabase (Speicher) und OpenAI (KI) arbeiten nach Weisung des Büros, mit einem Vertrag nach Art. 28 DSGVO (siehe oben).'],
+        ['Übermittlung in die USA:','Findet eine Verarbeitung dort statt, gelten die Standardvertragsklauseln der EU, die im Vertrag mit OpenAI stehen.'],
+        ['Keine strafbare Schweigepflicht:','Architektinnen und Architekten gehören nicht zu den Berufen des § 203 StGB, wie Ärzte, Anwälte und Steuerberater. Für uns gelten die DSGVO und die Verträge mit den Auftraggebern. Deshalb stehen vertrauliche Unterlagen unter Gelb oder Rot.'],
+        ['Freigegeben:','Die Büroleitung hat die Nutzung der KI nach diesem Leitfaden schriftlich freigegeben. Ihn zu lesen ist auch die Maßnahme des Büros zur KI-Kompetenz (Art. 4 KI-Verordnung).']]},
       {p:'Diese Seite ist eine Arbeitshilfe, keine Rechtsberatung.',klein:true},
       {quellen:[
         ['OpenAI: Your data (API)','https://developers.openai.com/api/docs/guides/your-data','kein Training seit 1. März 2023, Protokolle bis 30 Tage'],
@@ -73,6 +80,8 @@ const TEXTE={
         ['OpenAI: Data residency','https://developers.openai.com/api/docs/guides/data-residency.md','Freischaltung, nur neue Projekte, europäischer Zugang'],
         ['DSK-Kurzpapier Nr. 13: Auftragsverarbeitung','https://lfd.niedersachsen.de/download/126580','Auftragsverarbeiter ist kein Dritter, keine weitere Rechtsgrundlage nötig'],
         ['Art. 28 DSGVO: Vertrag zur Auftragsverarbeitung','https://www.dr-datenschutz.de/auftragsverarbeitung-und-datenschutz-grundverordnung/',''],
+        ['§ 203 StGB','https://www.gesetze-im-internet.de/stgb/__203.html','Berufe mit strafbarer Schweigepflicht'],
+        ['Art. 4 KI-Verordnung','https://www.buzer.de/4_KI-VO.htm','KI-Kompetenz'],
         ['Erwägungsgrund 14 DSGVO','https://www.activemind.legal/de/gesetze/dsgvo/erwaegungsgrund-14','Daten juristischer Personen sind nicht erfasst'],
         ['§ 5 VgV: Wahrung der Vertraulichkeit','https://www.gesetze-im-internet.de/vgv_2016/__5.html',''],
         ['DIN Media: Normen in ChatGPT und KI','https://support.dinmedia.de/en/support/solutions/articles/80001170855-import-and-use-of-standards-in-chatgpt-and-ai','']]}

@@ -6,6 +6,8 @@
  *    je Datei mit dem gelesenen Angebot), Angaben der Vergabe; unbekannte Felder fallen weg, Längen sind begrenzt.
  *  - ausAnsicht({lv, angebote, vergabe}): der Stand zum Speichern aus dem, was die Seite zeigt.
  *  - Bearbeiten des LV: neueId, titelNeu, positionNeu (nächste freie Ordnungszahl, ohne die anderen zu ändern), entfernen.
+ *  - Ordnen (23.12.2026): Positionen und Titel verschieben, Untertitel; nummeriert wird nur, wo sich etwas geändert hat.
+ *    Ist das LV bei den Bietern (Versand vorbei oder ein Angebot da), bleibt jede Ordnungszahl: ozFest.
  * Rein und ohne DOM; braucht lv-kern.js.
  */
 (function(root,factory){
@@ -159,6 +161,19 @@
     const p={id:neueId('p'),oz:naechsteOz(b,lv.gliederung?.position||4),kurztext,langtext:'',menge,einheit,art:'normal'};
     b.positionen.push(p);return p;
   }
+  /* Mehrere Positionen auf einmal (vergabe-bruecken.js positionenAusKb, positionenAusLv): in den Titel «bereich» oder, ohne ihn, in Titel wie in
+     der Quelle; einen gleichnamigen gibt es schon oder er entsteht. → die neuen Positionen */
+  function positionenDazu(lv,zeilen,{bereich='',herkunft=null}={}){
+    const n=[...L.allePositionen(lv)].length;if(n+zeilen.length>L.GRENZEN.positionen)throw Error('Ein LV hat höchstens '+L.GRENZEN.positionen+' Positionen.');
+    const gleich=(a,b)=>String(a).trim().toLowerCase()===String(b).trim().toLowerCase(),blatt=()=>blaetter(lv.bereiche),neu=[];
+    for(const z of zeilen){
+      const ziel=bereich||(blatt().find(b=>gleich(b.titel,z.gruppe))||titelNeu(lv,{titel:s(z.gruppe,GRENZE.titel)||'Neuer Titel'})).id;
+      const p=positionNeu(lv,ziel,{kurztext:s(z.kurztext,GRENZE.kurztext),einheit:s(z.einheit,8),menge:zahl(z.menge)});
+      p.langtext=s(z.langtext,GRENZE.langtext);p.art=L.ARTEN.includes(z.art)?z.art:'normal';if(zahl(z.ep)!=='')p.ep=zahl(z.ep);if(/^[1-8]\d\d$/.test(String(z.kg||'')))p.kg=String(z.kg);
+      if(herkunft)p.herkunft={art:s(herkunft.art,40),text:s(herkunft.text,300)};neu.push(p);
+    }
+    return neu;
+  }
   function finde(lv,id){
     const geh=liste=>{for(const b of liste||[]){if(b.id===id)return b;const u=geh(b.bereiche);if(u)return u}return null};
     return geh(lv.bereiche);
@@ -176,6 +191,60 @@
     return geh(lv.bereiche);
   }
 
+  // ---------- Ordnen ----------
+  // Die Ordnungszahl sagt den Bietern, welche Position gemeint ist: Ab dem Versand und mit dem ersten Angebot bleibt sie.
+  const ozFest=(st,heute='')=>!!(st?.angebote||[]).length||!!(st?.vergabe?.termine?.versand&&heute&&st.vergabe.termine.versand<=heute);
+  // Wo ein Titel steht: {liste, i, ueber (der Titel darüber oder null), b}
+  function ort(lv,id){
+    const geh=(liste,ueber)=>{const i=liste.findIndex(b=>b.id===id);if(i>=0)return {liste,i,ueber,b:liste[i]};
+      for(const b of liste){const r=geh(b.bereiche||[],b);if(r)return r}return null};
+    return geh(lv.bereiche||[],null);
+  }
+  const stellen=(lv,tiefe)=>{const l=lv.gliederung?.stufen||[2];return l[Math.min(tiefe,l.length-1)]||2};
+  const zaehlePositionen=(lv,b)=>(b?.positionen||[]).forEach((p,i)=>{p.oz=String((i+1)*10).padStart(lv.gliederung?.position||4,'0')});
+  const zaehleTitel=(lv,liste,ueber)=>liste.forEach((b,i)=>{b.oz=String(i+1).padStart(stellen(lv,ueber?1:0),'0')});
+  /* Eine Position in einen Titel, vor die Position «vor» (ohne sie ans Ende). → true, wenn sich etwas geändert hat */
+  function verschiebePosition(lv,id,{bereich,vor=''}={}){
+    const f=findePosition(lv,id),ziel=finde(lv,bereich);if(!f||!ziel||(ziel.bereiche||[]).length||vor===id)return false;
+    const alt=f.b.positionen.findIndex(p=>p.id===id);f.b.positionen.splice(alt,1);
+    const i=vor?ziel.positionen.findIndex(p=>p.id===vor):-1,neu=i<0?ziel.positionen.length:i;ziel.positionen.splice(neu,0,f.p);
+    if(ziel===f.b&&neu===alt)return false;
+    zaehlePositionen(lv,ziel);if(ziel!==f.b)zaehlePositionen(lv,f.b);return true;
+  }
+  /* Ein Titel an eine andere Stelle: vor den Titel «vor» derselben Ebene, sonst ans Ende von «in» (ein Titel ohne Positionen) oder der
+     obersten Ebene. Ein Titel mit Untertiteln bleibt oben: Tiefer als zwei Ebenen gliedert das Werkzeug nicht. */
+  function verschiebeTitel(lv,id,{vor='',in:hinein=''}={}){
+    const q=ort(lv,id);if(!q||vor===id||hinein===id)return false;
+    const z=vor?ort(lv,vor):null,ueber=vor?z?.ueber:hinein?finde(lv,hinein):null;if(vor&&!z)return false;
+    if(ueber&&(ueber===q.b||(ueber.positionen||[]).length||(q.b.bereiche||[]).length||ort(lv,ueber.id)?.ueber))return false;
+    if(ueber&&(lv.gliederung?.stufen||[]).length<2)lv.gliederung={...lv.gliederung,stufen:[lv.gliederung?.stufen?.[0]||2,2]};
+    const liste=ueber?ueber.bereiche:lv.bereiche;q.liste.splice(q.i,1);const i=vor?liste.findIndex(b=>b.id===vor):-1,neu=i<0?liste.length:i;liste.splice(neu,0,q.b);
+    if(liste===q.liste&&neu===q.i)return false;
+    zaehleTitel(lv,liste,ueber);if(liste!==q.liste)zaehleTitel(lv,q.liste,q.ueber);return true;
+  }
+  // Ein Untertitel. Hat der Titel schon Positionen, gehen sie in den ersten: Beides nebeneinander kennt GAEB nicht.
+  function untertitelNeu(lv,id,{titel='Neuer Untertitel'}={}){
+    const q=ort(lv,id);if(!q)throw Error('Titel nicht gefunden.');if(q.ueber)throw Error('Ein Untertitel hat keine eigenen Untertitel.');
+    if((lv.gliederung?.stufen||[]).length<2)lv.gliederung={...lv.gliederung,stufen:[lv.gliederung?.stufen?.[0]||2,2]};
+    const b={id:neueId('b'),oz:naechsteTitelOz(q.b.bereiche,stellen(lv,1)),titel,vorbemerkung:'',positionen:[],bereiche:[]};
+    if((q.b.positionen||[]).length){b.positionen=q.b.positionen;q.b.positionen=[]}
+    q.b.bereiche=[...(q.b.bereiche||[]),b];return b;
+  }
+  // Alle Titel, in denen Positionen stehen können, in ihrer Reihenfolge
+  const blaetter=l=>(l||[]).flatMap(b=>(b.bereiche||[]).length?blaetter(b.bereiche):[b]);
+  // Einen Schritt nach oben oder unten, auch über die Grenze eines Titels hinweg (Tastatur).
+  function schritt(lv,id,richtung){
+    const f=findePosition(lv,id);
+    if(f){
+      const i=f.b.positionen.findIndex(p=>p.id===id),j=i+richtung;if(j>=0&&j<f.b.positionen.length)return verschiebePosition(lv,id,{bereich:f.b.id,vor:richtung>0?f.b.positionen[j+1]?.id||'':f.b.positionen[j].id});
+      const blatt=blaetter(lv.bereiche),n=blatt[blatt.indexOf(f.b)+richtung];
+      return n?verschiebePosition(lv,id,{bereich:n.id,vor:richtung>0?n.positionen[0]?.id||'':''}):false;
+    }
+    const q=ort(lv,id),j=q?q.i+richtung:-1;if(!q||j<0||j>=q.liste.length)return false;
+    return verschiebeTitel(lv,id,{vor:richtung>0?q.liste[j+1]?.id||'':q.liste[j].id,in:q.ueber?.id||''});
+  }
+
   return Object.freeze({SCHEMA,GRENZE,TERMINE,neueId,leer,normalisiere,lvNormal,angebotNormal,vergabeNormal,ausAnsicht,angebotZumLesen,
-    naechsteOz,naechsteTitelOz,titelNeu,positionNeu,finde,findePosition,entfernePosition,entferneTitel});
+    naechsteOz,naechsteTitelOz,titelNeu,positionNeu,positionenDazu,finde,findePosition,entfernePosition,entferneTitel,
+    ozFest,ort,verschiebePosition,verschiebeTitel,untertitelNeu,schritt});
 });

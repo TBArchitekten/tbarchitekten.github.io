@@ -37,10 +37,26 @@
   .ba-mslabel{font-size:11px;fill:var(--m-ink)}
   .ba-heute{stroke:var(--m-attention-fill);stroke-width:1.5;stroke-dasharray:4 3}
   .ba-saeule{fill:var(--m-success-fill)}
+  .ba-kette{stroke:var(--m-ink-faint);stroke-width:1}
+  .ba-vorher{fill:var(--m-ink-faint);opacity:.45}
+  .ba-liefer{fill:var(--m-ink-soft)}
+  .ba-einbau{fill:var(--m-success-fill)}
+  .ba-davor{fill:var(--m-paper);stroke:var(--m-success-fill);stroke-width:1.2}
+  .ba-raute{fill:var(--m-decision);stroke:var(--m-decision);stroke-width:1.5}
+  .ba-raute-leer{fill:var(--m-paper)}
+  .ba-raute-spaet{fill:var(--m-attention-fill);stroke:var(--m-attention-fill)}
+  .ba-fertig{fill:var(--m-ink-soft)}
+  .ba-leg i.ba-zeichen{display:inline-block;width:18px;height:9px;border-radius:2px}
+  .ba-leg i.ba-zeichen.d{width:9px;border-radius:0;transform:rotate(45deg);background:var(--m-decision)}
+  .ba-leg i.ba-zeichen.v{background:var(--m-ink-faint);opacity:.45}
+  .ba-leg i.ba-zeichen.l{background:var(--m-ink-soft)}
+  .ba-leg i.ba-zeichen.e{width:4px;height:14px;border-radius:1px;background:var(--m-success-fill)}
+  .ba-leg i.ba-zeichen.s{width:4px;height:12px;border-radius:1px;border:1px solid var(--m-success-fill)}
   table.ba-tab{width:100%;border-collapse:collapse;font-size:14px}
   .ba-tab th{text-align:left;font-size:var(--m-size-meta);color:var(--m-ink-soft);font-weight:600;border-bottom:1px solid var(--m-border);padding:6px 8px}
   .ba-tab td{border-bottom:1px solid var(--m-hairline);padding:6px 8px;vertical-align:top;overflow-wrap:break-word;-webkit-hyphens:auto;hyphens:auto}
-  @media(max-width:760px){.ba-tab th,.ba-tab td{padding:6px 4px}.ba-karte{padding:var(--m-space-3) var(--m-space-3)}}
+  .ba-tab .ba-schmal{display:none}
+  @media(max-width:760px){.ba-roll{overflow-x:auto}.ba-roll .ba-svg{width:860px}.ba-tab .ba-breit{display:none}.ba-tab .ba-schmal{display:block}.ba-tab th,.ba-tab td{padding:6px 4px}.ba-karte{padding:var(--m-space-3) var(--m-space-3)}}
   .ba-tab .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
   .ba-tab td.ba-datum,.ba-tab th.ba-datum{width:1%;text-align:left;font-variant-numeric:tabular-nums;white-space:nowrap}
   .ba-tab tr.ba-erledigt td{color:var(--m-ink-faint)}
@@ -48,6 +64,8 @@
   .ba-zwei{display:grid;grid-template-columns:minmax(0,1fr);gap:0 var(--m-space-4)}
   @media(min-width:900px){.ba-zwei{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}}
   .ba-fehler{color:var(--m-error)}
+  .ba-klein{font-size:var(--m-size-meta);color:var(--m-ink-soft)}
+  .ba-naechste{margin:0 0 var(--m-space-2)}
   /* Terminentwicklung (Meilenstein-Trendanalyse): Legende, Tabelle der Stände. */
   .ba-legende{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0 0 var(--m-space-2);font-size:var(--m-size-meta);color:var(--m-ink-soft)}
   .ba-leg{display:inline-flex;align-items:center;gap:6px}
@@ -72,8 +90,8 @@
 <main id="ba" class="ba"><p class="ba-meta">Bauablauf wird geladen …</p></main>
 <script src="./kosten-rechnen.js?v=office6"></script>
 <script src="./gewerke.js?v=1"></script>
-<script src="./bauzeit.js?v=3"></script>
-<script src="./bauablauf.js?v=4"></script>
+<script src="./bauzeit.js?v=4"></script>
+<script src="./bauablauf.js?v=5"></script>
 <script>
 (()=>{
   'use strict';
@@ -99,11 +117,14 @@
     if(error||!plan){fehler('Bauzeitenplan nicht gefunden oder ohne Zugriff.');return}
     if(!A.istBauzeit(plan)){fehler('Dieser Plan ist kein Bauzeitenplan.');return}
     const kbId=plan.state?.project?.ausKostenberechnung?.id||null;
-    const [pl,kb,gw]=await Promise.all([
+    const [pl,kb,gw,li]=await Promise.all([
       sb.from('office_terminplan_instances').select('id,phase,state,is_archived').eq('project_id',plan.project_id).eq('is_archived',false).limit(20),
       kbId?sb.from('office_kosten_instances').select('id,updated_at,state').eq('id',kbId).maybeSingle()
         :sb.from('office_kosten_instances').select('id,updated_at,state').eq('project_id',plan.project_id).eq('is_archived',false).order('updated_at',{ascending:false}).limit(1).maybeSingle(),
-      sb.from('office_gewerke').select('code,name,stlb,block,reihenfolge,vorlauf_wochen,witterung,aliase,aktiv').order('reihenfolge')
+      sb.from('office_gewerke').select('code,name,stlb,block,reihenfolge,vorlauf_wochen,witterung,aliase,aktiv').order('reihenfolge'),
+      // Stand je Entscheidung aus der Entscheidungsliste, wo sie dort mit dem Bauzeitenplan verknüpft ist; ohne Zugriff bleibt er «offen».
+      sb.from('office_projektdokumente').select('id').eq('project_id',plan.project_id).eq('art','entscheidungsliste').maybeSingle()
+        .then(r=>r.data?sb.from('office_projektdokument_zeilen').select('daten').eq('dokument_id',r.data.id).limit(1000):{data:[]}).catch(()=>({data:[]}))
     ]);
     let gewerkeCent=null,ust='19',kbStand='';
     if(kb.data?.state){
@@ -111,34 +132,44 @@
         gewerkeCent=new Map([...m.gewerke].map(([c,g])=>[c,g.cent]));ust=kb.data.state.ustProzent||'19';kbStand=String(kb.data.updated_at||'').slice(0,10)}catch{}
     }
     let trend=null;try{trend=A.mta(plan,{heute:heute()})}catch{}
-    zeige(A.modell(plan,{plaene:pl.data||[],gewerkeCent,ustProzent:ust,heute:heute()}),kbStand,trend);
+    zeige(A.modell(plan,{plaene:pl.data||[],gewerkeCent,ustProzent:ust,heute:heute(),liste:li?.data||[]}),kbStand,trend);
+  }
+  // Am Telefon in lesbarer Größe, seitlich verschiebbar; sonst über die ganze Breite.
+  const roll=svg=>'<div class="ba-roll">'+svg+'</div>';
+  // «Als Nächstes: Fenster und Aufzug, bis 10.03.2027.» Alle offenen des nächsten Tages; Überfälliges zuerst.
+  function naechste(m){
+    const offen=m.entscheidungen.filter(e=>!e.erledigt);if(!offen.length)return '<p class="ba-hinweis">Alles entschieden.</p>';
+    const spaet=offen.filter(e=>e.ueberfaellig),l=spaet.length?spaet:offen.filter(e=>e.datum===offen[0].datum),n=l.map(e=>e.name.replace(/\s*\(.*$/,'')),und=n.length>1?n.slice(0,-1).join(', ')+' und '+n.at(-1):n[0];
+    return '<p class="ba-naechste">'+(spaet.length?'Noch offen: <strong>'+esc(und)+'</strong>. Der späteste Tag ist vorbei.':'Als Nächstes: <strong>'+esc(und)+'</strong>, bis '+esc(A.de(l[0].datum))+'.')+'</p>';
   }
   function zeige(m,kbStand,trend){
     const ma=m.mittelabfluss;
     const ktText=n=>(n>0?'+'+n:n<0?'−'+Math.abs(n):'±0')+' KT';
     const trendHtml=trend?'<section class="ba-karte"><h2>Terminentwicklung</h2>'+
-      '<p class="ba-legende">'+trend.reihen.map(r=>'<span class="ba-leg"><i style="background:'+r.farbe+'"></i>'+esc(r.name)+'</span>').join('')+'</p>'+A.svgMta(trend)+
+      '<p class="ba-legende">'+trend.reihen.map(r=>'<span class="ba-leg"><i style="background:'+r.farbe+'"></i>'+esc(r.name)+'</span>').join('')+'</p>'+roll(A.svgMta(trend))+
       '<div class="ba-tab-scroll"><table class="ba-tab"><thead><tr><th class="ba-datum">Stand</th><th>Basisplan</th>'+trend.reihen.map(r=>'<th class="ba-datum">'+esc(r.name)+'</th>').join('')+'</tr></thead><tbody>'+
       trend.staende.map(x=>'<tr><td class="ba-datum">'+(x.heute?'heute':esc(A.de(x.datum)))+'</td><td>'+(x.heute?'aktueller Plan':esc(x.label))+'</td>'+
         trend.reihen.map(r=>'<td class="ba-datum">'+(esc(A.de(x.termine[r.id]))||'—')+'</td>').join('')+'</tr>').join('')+
       '<tr class="ba-summe"><td colspan="2">Verschiebung seit dem ersten Basisplan</td>'+trend.reihen.map(r=>'<td class="ba-datum">'+ktText(r.verschiebungKT)+'</td>').join('')+'</tr></tbody></table></div>'+
       '<p class="ba-hinweis">Je Meilenstein eine Linie über die gesicherten Basispläne bis heute. Waagrecht heißt: Der Termin hält. Steigt die Linie, hat er sich nach hinten verschoben, fällt sie, nach vorn. Erreichte Meilensteine enden auf der gestrichelten Linie. KT: Kalendertage.</p></section>'
       :'<section class="ba-karte ba-drucken"><h2>Terminentwicklung</h2><p class="ba-hinweis">Erscheint, sobald im Bauzeitenplan ein Basisplan gesichert ist (im Terminplan unter «•••» → «Basisplan sichern»).</p></section>';
-    const entsch=m.entscheidungen.map(e=>'<tr class="'+(e.erledigt?'ba-erledigt':'')+'"><td class="ba-datum'+(e.ueberfaellig?' ba-faellig':'')+'">bis '+esc(A.de(e.datum))+'</td><td>'+esc(e.name)+'</td><td>'+
-      (e.erledigt?'entschieden':e.ueberfaellig?'<span class="ba-faellig">überfällig</span>':'offen')+'</td></tr>').join('');
+    const entsch=m.entscheidungen.map(e=>'<tr class="'+(e.erledigt?'ba-erledigt':'')+'"><td class="ba-datum'+(e.ueberfaellig?' ba-faellig':'')+'">bis '+esc(A.de(e.datum))+'</td><td>'+esc(e.name)+(e.davor?'<br><span class="ba-klein">gebraucht schon ab '+esc(A.de(e.davor.datum))+': '+esc(e.davor.name)+'</span>':'')+(e.einbau?'<span class="ba-klein ba-schmal">Einbau ab '+esc(A.de(e.einbau))+'</span>':'')+'</td><td class="ba-datum ba-breit">'+(e.einbau?esc(A.de(e.einbau)):'')+'</td><td>'+
+      (e.erledigt?'entschieden'+(e.am?' am '+esc(A.de(e.am)):''):e.liegtVor&&!e.ueberfaellig?'liegt Ihnen vor':e.ueberfaellig?'<span class="ba-faellig">überfällig</span>':'offen')+'</td></tr>').join('');
     const ms=m.meilensteine.map(x=>'<tr><td class="ba-datum">'+esc(A.de(x.datum))+'</td><td>'+esc(x.name)+'</td></tr>').join('');
     const maTab=ma&&ma.monate.length?'<table class="ba-tab"><thead><tr><th>Monat</th><th class="num">brutto</th><th class="num">kumuliert</th></tr></thead><tbody>'+
       ma.monate.map(x=>'<tr><td>'+MONATE[Number(x.monat.slice(5,7))-1]+' '+x.monat.slice(0,4)+'</td><td class="num">'+euro(x.brutto)+'</td><td class="num">'+euro(x.bruttoKumuliert)+'</td></tr>').join('')+'</tbody></table>':'';
     root.innerHTML='<header class="ba-kopf"><div><p class="ba-kicker">Bauablauf für die Bauherrschaft</p><h1>'+esc(m.titel)+'</h1>'+
       '<p class="ba-meta">Stand '+esc(A.de(m.stand)||A.de(heute()))+(m.entwurf?'<span class="ba-entwurf">Entwurf, noch nicht freigegeben</span>':'')+'</p></div>'+
       '<button type="button" class="ba-knopf ba-drucken" id="baDrucken">Drucken / PDF</button></header>'+
-      '<section class="ba-karte"><h2>Ablauf nach Monaten</h2>'+A.svg(m)+
+      '<section class="ba-karte"><h2>Ablauf nach Monaten</h2>'+roll(A.svg(m))+
         '<p class="ba-hinweis">Oben die Planung und die Vergabe, darunter die Abschnitte der Ausführung. Die Termine sind der Planungsstand und können sich ändern, etwa durch Witterung, Lieferzeiten oder Entscheidungen.</p></section>'+
+      (m.entscheidungen.length?'<section class="ba-karte"><h2>Von Ihrer Entscheidung bis zum Einbau</h2>'+naechste(m)+
+        '<p class="ba-legende"><span class="ba-leg"><i class="ba-zeichen d"></i>spätester Tag Ihrer Entscheidung</span><span class="ba-leg"><i class="ba-zeichen v"></i>Vergabe und Werkplanung</span><span class="ba-leg"><i class="ba-zeichen l"></i>Fertigung und Lieferung</span><span class="ba-leg"><i class="ba-zeichen e"></i>Einbau beginnt</span>'+(m.entscheidungen.some(e=>e.davor)?'<span class="ba-leg"><i class="ba-zeichen s"></i>vorher schon gebraucht</span>':'')+'</p>'+roll(A.svgEntscheidungen(m))+'</section>':'')+
       '<div class="ba-zwei"><section class="ba-karte"><h2>Meilensteine</h2>'+(ms?'<table class="ba-tab"><tbody>'+ms+'</tbody></table>':'<p class="ba-hinweis">Keine Meilensteine.</p>')+'</section>'+
-      '<section class="ba-karte"><h2>Ihre Entscheidungen</h2>'+(entsch?'<table class="ba-tab"><thead><tr><th class="ba-datum">Bis wann</th><th>Was</th><th>Stand</th></tr></thead><tbody>'+entsch+'</tbody></table>'+
+      '<section class="ba-karte"><h2>Ihre Entscheidungen</h2>'+(entsch?'<table class="ba-tab"><thead><tr><th class="ba-datum">Bis wann</th><th>Was</th><th class="ba-datum ba-breit">Einbau ab</th><th>Stand</th></tr></thead><tbody>'+entsch+'</tbody></table>'+
         '<p class="ba-hinweis">Das Datum ist der späteste Tag: danach verschiebt sich die Ausführung, weil Vergabe, Werkplanung, Fertigung und Lieferung Zeit brauchen. Früher zu entscheiden schafft Spielraum.</p>':'<p class="ba-hinweis">Keine offenen Entscheidungen im Plan.</p>')+'</section></div>'+
       trendHtml+
-      (ma&&ma.monate.length?'<section class="ba-karte"><h2>Voraussichtlicher Mittelabfluss</h2>'+A.svgMittelabfluss(ma)+maTab+
+      (ma&&ma.monate.length?'<section class="ba-karte"><h2>Voraussichtlicher Mittelabfluss</h2>'+roll(A.svgMittelabfluss(ma))+maTab+
         '<p class="ba-hinweis">Die Baukosten der Kostenberechnung'+(kbStand?' vom '+esc(A.de(kbStand)):'')+' (Kostengruppen 200 bis 600, brutto mit '+esc(ma.ustProzent)+' % Umsatzsteuer: '+euro(ma.summeBrutto)+'), je Gewerk über die Zeit seiner Ausführung verteilt. '+
         'Ohne Baunebenkosten (Honorare, Gebühren), Anzahlungen und Einbehalte; Abschläge folgen dem Baufortschritt.'+
         (ma.ohneTermin.length?' Ohne Vorgang im Plan: '+esc(ma.ohneTermin.map(x=>x.gewerk).join(', '))+' ('+euro(ma.ohneTerminCent)+' netto).':'')+'</p></section>':'');

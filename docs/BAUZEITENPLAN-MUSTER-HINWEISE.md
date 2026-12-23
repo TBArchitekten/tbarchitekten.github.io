@@ -74,7 +74,7 @@ Die Hinweise verschieben nichts:
 
 - **Gesamtablauf:** die Pläne der Planung, die Vergabe und die Bauzeit.
 - **Abschnitte 01–06** nach Monaten, in ihren Arbeitszeiträumen (Vorgänge mit weniger als drei Wochen Abstand bilden einen Balken; die Weihnachtspause trennt nicht), mit den Meilensteinen.
-- **Ihre Entscheidungen:** das Datum ist der späteste Tag.
+- **Ihre Entscheidungen:** das Datum ist der späteste Tag. Seit 23.12.2026 stehen sie auf der Zeitachse (`kette`, `svgEntscheidungen`): Raute am spätesten Tag, Vergabe und Werkplanung, Fertigung und Lieferung, Beginn des Einbaus. Gelesen wird aus den Verknüpfungen des Plans, nichts wird geschätzt; eine Entscheidung, an der nichts hängt, zeigt nur die Raute. Braucht ein anderes Gewerk sie früher als das eigene (der Rohbau die Maße des Aufzugs), steht das dabei. Kein Puffer. Der Stand («liegt Ihnen vor», «entschieden am …») kommt aus der Entscheidungsliste, wo die Zeile über `termin` mit dem Plan verknüpft ist, sonst aus dem Status im Plan («Abgeschlossen»).
 - **Terminentwicklung** (Meilenstein-Trendanalyse, `mta`, `svgMta`, seit 09.12.2026): Baubeginn, Richtfest, Gebäude dicht und Übergabe über die gesicherten Basispläne bis heute; ein Meilenstein, dessen Termin nicht mehr nach dem Stand liegt, endet auf der Diagonale. Farben aus der geprüften Palette (#257de0, #f47230, #00b894, #f2a600; Kontrast unter 3:1, deshalb Namen an den Linien und eine Tabelle mit der Verschiebung in Kalendertagen). Ohne Basisplan steht nur am Bildschirm ein Hinweis.
 - **Mittelabfluss:**
   - Die Kosten je Gewerk (KG 200–600; Gewerk wie in der Kostenberechnung) werden gleichmäßig über die Arbeitstage seiner Ausführung verteilt; Lieferzeit und Trocknung zählen nicht als Ausführung.

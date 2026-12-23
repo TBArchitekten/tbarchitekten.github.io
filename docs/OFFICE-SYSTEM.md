@@ -101,7 +101,7 @@ Alle drei schreiben in einem Zug in die Register: Listen, Terminplan, Prüfpunkt
 
 **Bauablauf-Ansicht** (`bauablauf.html`)
 - Ansicht für die Bauherrschaft, auf A3 quer.
-- Zeigt Gesamtablauf, Bauablauf nach Monaten, Entscheidungen, Terminentwicklung und Mittelabfluss.
+- Zeigt Gesamtablauf, Bauablauf nach Monaten, je Entscheidung den Weg bis zum Einbau (Vergabe, Fertigung, Lieferung), Terminentwicklung und Mittelabfluss.
 - Liegt im Office; in Pages ist sie noch nicht.
 
 **Vergabeterminplan (LPH 6 und 7)**
@@ -187,6 +187,7 @@ In Pages stehen freigegebene Kostenstände: als PDF mit Summen oder, seit 21.12.
 
 **Vergaben im Projekt** (Reiter «Vergabe» in Work: über «+» oder von selbst mit der ersten Vergabe; je Vergabeeinheit eine Vergabe, «Neue Vergabe» legt sie leer, aus einem Muster-LV oder aus einer GAEB-Datei an)
 - Je Vergabeeinheit sind LV, Angebote und Angaben gespeichert. Die Termine kommen aus dem Vergabeterminplan.
+- LV bearbeiten: Titel, Untertitel und Positionen, am Griff ⠿ verschiebbar bis zum Versand. «Positionen übernehmen …» holt sie aus der Kostenberechnung (mit Menge und Preis) oder aus einem LV des Büros (Texte).
 - Preisspiegel je Position: bis acht Angebote (X84), Prüfhinweise, Rang, Mischkalkulation, Nachlass.
 - Von dort geht es weiter:
   - in den Kostenvergleich (je Titel eine Teilleistung);
@@ -328,7 +329,8 @@ Gestaltung wie die Website des Büros (21.12.2026): Start als Galerie, Pläne al
 Jede Person hat ihren eigenen Assistenten, mit eigenem Namen und Avatar, im Office und auf dem iPhone. Er läuft mit dem Motor aus Window. In «Mein Assistent» stellt jede Person ein:
 - Name, Aussehen und Arbeitsweise;
 - Kontaktzeiten und Wünsche;
-- das Gedächtnis.
+- ob er sich Persönliches merken darf (aus, bis die Person es einschaltet): Dann liest er nachts die Gespräche des Tages noch einmal;
+- das Gedächtnis: ansehen und vergessen lassen.
 
 Er schreibt von sich aus nur in den eigenen Kontaktzeiten.
 
