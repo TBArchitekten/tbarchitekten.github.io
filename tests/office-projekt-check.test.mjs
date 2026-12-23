@@ -73,6 +73,12 @@ test('Tag für Tag: keine Frage nach etwas, das der Plan schon weiß; die Leitid
     for(const x of wartet){assert.doesNotMatch(x.titel,/ARC|Projektteam|Reserve/);if(!x.bezug.vorgang)continue;const t=p.state.tasks.find(t=>t.id===x.bezug.vorgang),dauer=C.arbeitstage(t.start,t.end)+1;assert.ok(dauer<3||C.arbeitstage(t.start,x.heute)>=dauer/2-1,'nicht schon am ersten Tag: '+x.titel+' am '+x.heute)}
   }
 });
+test('Kennt das Office die Fachplaner eines laufenden Projekts nicht, fragt es einmal danach; in LPH 1 und 2 und wenn eine Liste sie nennt, nicht',()=>{
+  const frage=(phase,o={})=>pruefe({heute:'2027-01-20',plaene:[plan(phase)],karten:[],listen:{},angaben:{},...o}).filter(x=>x.schluessel==='angabe:fachplaner');
+  assert.equal(frage('LPH5').length,1);assert.deepEqual([frage('LPH3')[0].titel,frage('LPH3')[0].antworten],['Welche Fachplaner gibt es schon?',[['angabe','Eintragen']]]);assert.equal(frage('LPH2').length,0);assert.equal(A.FRAGE.get('fachplaner').titel,frage('LPH3')[0].titel,'dieselbe Frage wie beim Projektbeginn');
+  for(const o of [{angaben:{fachplaner:{wert:{VER:'beauftragt'}}}},{listen:{fachplanerbedarf:[{id:'f1',daten:{kuerzel:'TWP',beauftragt:'ja'}}]}},{listen:{eingang:[{id:'g1',daten:{disziplin:'TWP',buero:'JB'}}]}},{plaene:[]}])assert.equal(frage('LPH5',o).length,0,JSON.stringify(o));
+  assert.equal(frage('LPH5',{listen:{fachplanerbedarf:[{id:'f1',daten:{kuerzel:'TWP',beauftragt:''}}]}}).length,1,'die leere Vorlage nennt niemanden');
+});
 test('Warten: Was mehrere Fachplaner schulden, steht in einer Karte, auch mit verschiedenen Tagen; «sofern beauftragt» zählt nur, wer dabei ist',()=>{
   const p=plan('LPH3'),brs=p.state.tasks.find(t=>/^BRS · Fachplanungsbeitrag/.test(t.name)),bph=p.state.tasks.find(t=>/^BPH · Fachplanungsbeitrag/.test(t.name)),warte=(o={},heute=brs.end)=>pruefe({heute,plaene:[p],karten:[],listen:{},angaben:{},...o}).filter(x=>x.schluessel.startsWith('wartet:'));
   assert.equal(bph.end,brs.end);assert.match(warte()[0].titel,/^Wartet auf die Beiträge von TWP, HLS, ELT, BPH und BRS bis \d\d\.\d\d\.\d{4}$/,'ohne Angaben alle');assert.equal(warte()[0].text,'Der Tag ist heute.');assert.deepEqual(warte()[0].antworten,[['austausch','Zum Austausch']]);

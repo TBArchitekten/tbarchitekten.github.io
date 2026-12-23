@@ -38,6 +38,7 @@ test('Tagesordnung mit einem Fachplaner: seine Klärungen und Fragen, was fehlt,
 test('Runde und Titel: Wer laut Projekt dazugehört, ist schon gewählt; angefragte Büros nicht',()=>{
   const kreis=[AG,HLS,{name:'JB Ingenieure',rolle:'fachplaner',disziplin:'TWP',beauftragt:false},{name:'Bauamt',rolle:'behoerde'}],r=art=>B.runde({art,kreis,team:[{id:'u1',name:'Erika Beispiel'},{id:'u2',name:'Max Muster'}],ich:'u1'}).map(p=>p.name);
   assert.deepEqual([r('auftraggeber'),r('fachplaner'),r('')],[['Erika Beispiel','Familie Sommer'],['Erika Beispiel','Lang & Söhne'],['Erika Beispiel']]);assert.deepEqual([B.titelFuer([ICH,AG],'2027-03-03','2027-03-03'),B.titelFuer([ICH,{name:'Auftraggeber',rolle:'auftraggeber'}],'2027-03-04','2027-03-03'),B.titelFuer([ICH])],['Gespräch mit Familie Sommer','Besprechung mit dem Auftraggeber','Gespräch']);
+  assert.deepEqual(['Haustechnik Lang','JB Ingenieure','Auftraggeber','Büro Sailer TWP'].map(B.alsGast),[{name:'Haustechnik Lang',rolle:'fachplaner',disziplin:'HLS'},{name:'JB Ingenieure',rolle:'sonstige'},{name:'Auftraggeber',rolle:'auftraggeber'},{name:'Büro Sailer TWP',rolle:'fachplaner',disziplin:'TWP'}],'getippt und erkannt, nicht geraten');
 });
 
 // ---------- Einladung ----------

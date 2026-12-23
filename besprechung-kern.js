@@ -31,6 +31,8 @@ function runde({art='auftraggeber',kreis=[],team=[],ich=''}={}){
   for(const e of kreis){const d=E().code(e.disziplin);if(art==='auftraggeber'?e.rolle==='auftraggeber':art==='fachplaner'?e.rolle==='fachplaner'&&e.beauftragt!==false:false)l.push({name:e.name,rolle:e.rolle,...(d?{disziplin:d}:{})})}
   return l;
 }
+// Von Hand dazugenommen: «Haustechnik Lang» ist die Haustechnik, und was mit ihr offen ist, steht gleich da.
+function alsGast(name){const n=s(name).trim(),d=E().disziplinAus([[n,1]]);return /^(auftraggeber|bauherr)/i.test(n)?{name:n,rolle:'auftraggeber'}:d&&d!=='AG'?{name:n,rolle:'fachplaner',disziplin:d}:{name:n,rolle:'sonstige'}}
 const codes=mit=>new Set(mit.map(p=>E().code(p.disziplin)).filter(Boolean)),mitAG=mit=>mit.some(p=>p.rolle==='auftraggeber');
 
 /* ---------- Die Tagesordnung ---------- */
@@ -217,6 +219,6 @@ function register(b,{team=[],zeilen=new Map(),karten=[]}={}){
 }
 const entscheidet=r=>(r.entscheidungen||[]).some(x=>x.daten?.status==='entschieden');
 function titelFuer(mit=[],datum='',heute=''){const g=gaeste(mit);return (datum&&datum>heute?'Besprechung':'Gespräch')+(g.length?' mit '+auf(g.map(p=>p.name.replace(/^Auftraggeber$/,'dem Auftraggeber')),3):'')}
-const api={ZUM_PROJEKT,STANDARD,istGespraech,geplant,titelAus,artAus,runde,tagesordnung,REIHE,NAME,STATUS,NEU,wahl,einladung,kalender,uebernehme,ergebnisText,optionText,hat,unfertig,kapitel,protokollBlatt,nachricht,register,entscheidet,titelFuer,spielraum,folge,zeilenAus,wordText,istProtokoll,schriftstueck,gaeste,mitAG,codes,kurz,wochentag,punktSatz};
+const api={ZUM_PROJEKT,STANDARD,istGespraech,geplant,titelAus,artAus,runde,alsGast,tagesordnung,REIHE,NAME,STATUS,NEU,wahl,einladung,kalender,uebernehme,ergebnisText,optionText,hat,unfertig,kapitel,protokollBlatt,nachricht,register,entscheidet,titelFuer,spielraum,folge,zeilenAus,wordText,istProtokoll,schriftstueck,gaeste,mitAG,codes,kurz,wochentag,punktSatz};
 root.TBA_BESPRECHUNG=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

@@ -407,7 +407,7 @@ root.addEventListener('change',e=>{const t=e.target,d=t.dataset;if(!a&&!('dateie
   else if('datum' in d){a.datum=t.value||null;geaendert()}
   else if(d.pg){a.optionen[d.pg]=t.checked;geaendert()}
 });
-root.addEventListener('submit',e=>{const f=e.target.closest('[data-person]');if(!f)return;e.preventDefault();const n=f.name.value.trim();if(!n)return;if(!a.empfaenger.some(x=>x.name===n))a.empfaenger=[...a.empfaenger,{name:n,rolle:f.rolle.value}];geaendert()});
+root.addEventListener('submit',e=>{const f=e.target.closest('[data-person]');if(!f)return;e.preventDefault();const n=f.name.value.trim();if(!n)return;if(!a.empfaenger.some(x=>x.name===n)){const d=f.rolle.value==='fachplaner'?window.TBA_EINGANG.disziplinAus([[n,1]]):'';a.empfaenger=[...a.empfaenger,{name:n,rolle:f.rolle.value,...(d&&d!=='AG'?{disziplin:d}:{})}]}geaendert()});
 // Was hier abgelegt wird: in einer Ausgabe gehört es zum Paket, sonst ist es angekommen. Auch ganze Ordner.
 async function ausAblage(dt){
   const ein=[...(dt.items||[])].map(i=>i.webkitGetAsEntry?.()).filter(Boolean),flach=[...dt.files];if(!ein.some(x=>x.isDirectory))return flach;const l=[];

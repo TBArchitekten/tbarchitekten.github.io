@@ -309,7 +309,7 @@ root.addEventListener('change',ev=>{const t=ev.target,d=t.dataset;if(!b||b.statu
 root.addEventListener('submit',ev=>{if(!b)return;const f=ev.target,t=s(f.t?.value||f.name?.value).trim();
   if(f.matches('[data-b-punktform]')){ev.preventDefault();if(!t)return;f.t.value='';f.t.blur();b.punkte.push({id:'n:'+neueId(),art:'eigen',titel:t,text:''});rechne();geaendert()}
   else if(f.matches('[data-b-neuform]')){ev.preventDefault();if(!t)return;f.t.value='';f.t.blur();const n={id:neueId(),art:'aufgabe',titel:t,text:'',wer:'',bis:'',hand:true};b.neu.push(n);auf=n.id;geaendert()}
-  else if(f.matches('[data-b-personform]')){ev.preventDefault();const n=s(f.elements.name.value).trim();if(!n)return;f.elements.name.value='';f.elements.name.blur();if(!b.mit.some(p=>p.name===n))b.mit=[...b.mit,{name:n,rolle:'sonstige'}];rechne();geaendert()}
+  else if(f.matches('[data-b-personform]')){ev.preventDefault();const n=s(f.elements.name.value).trim();if(!n)return;f.elements.name.value='';f.elements.name.blur();if(!b.mit.some(p=>p.name===n))b.mit=[...b.mit,B.alsGast(n)];rechne();geaendert()}
 });
 return {laden,ziel,naechste,listeHtml,speichern,pending:()=>dirty,offen:()=>!!b,entwurfOffen:()=>!!b&&b.status!=='festgehalten'&&schonDa(),nimm,zuEingang,ausEingang,frisch,schliesse:async()=>{await speichern();await leerWeg();b=null;aufnahme?.stop()},vergiss:()=>{b=null}};
 };
