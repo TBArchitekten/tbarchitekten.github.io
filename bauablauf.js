@@ -80,7 +80,8 @@
     const tasks=Array.isArray(st.tasks)?st.tasks:[];
     const gesamt=[];
     for(const x of (plaene||[]).filter(x=>x&&!x.is_archived&&!istBauzeit(x)).sort((a,b)=>String(a.phase).localeCompare(String(b.phase)))){
-      const s=spanne(x.state?.tasks);if(s)gesamt.push({label:PHASE[x.phase]||String(x.phase||'Plan'),...s,art:'planung'});
+      // Steht in einem Terminplan der Planung eine Übersicht der Bauzeit, zählt sie hier nicht mit: Dafür gibt es die Zeile «Bauzeit».
+      const eigene=(x.state?.tasks||[]).filter(t=>t.category!=='bau'),s=spanne(eigene.length?eigene:x.state?.tasks);if(s)gesamt.push({label:PHASE[x.phase]||String(x.phase||'Plan'),...s,art:'planung'});
     }
     const vergabe=spanne(tasks.filter(t=>t.group==='g00'));
     if(vergabe)gesamt.push({label:'Vergabe und Bemusterung',...vergabe,art:'vergabe'});

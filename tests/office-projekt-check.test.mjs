@@ -244,3 +244,29 @@ test('Suchwörter passen in den Filter der Datenbank; ein Ausschnitt beginnt bei
   for(const q of A.FRAGEN)if(q.key!=='leitidee')assert.ok(S.SUCHE[q.key]?.length,q.key);
   const t='x'.repeat(5000)+' Bebauungsplan Obere Straße '+'y'.repeat(5000)+' DE89 3704 0044 0532 0130 00';const a=S.ausschnitt(t,['bebauungsplan']);assert.ok(a.includes('Bebauungsplan Obere Straße')&&a.length<=1100);assert.ok(!S.ausschnitt('IBAN DE89 3704 0044 0532 0130 00',['iban']).includes('3704'));
 });
+
+test('zwei Terminpläne, zwei Tage: Übersicht der Bauzeit und Bauzeitenplan werden verglichen (23.12.2026)',()=>{
+  const ms=(id,name,start)=>({id,name,type:'milestone',start,end:start,category:'bau'}),plan=(id,phase,tasks,am,project={})=>({id,phase,updated_at:am,state:{project,tasks}});
+  const lph5=plan('a','LPH5',[ms('m60','M07 · Ausführungsplanung zur Ausgabe bereit','2027-03-30'),ms('m90','Maßnahmenbeginn · Baustellenbeginn','2027-04-01'),ms('m91','Gebäude dicht','2027-12-22'),ms('m92','Bezugsfertigkeit (Oktober/November 2028)','2028-11-30'),ms('m93','Fertigstellung Freianlagen und Gesamtmaßnahme','2028-12-22')],'2026-12-16T17:00:00Z');
+  const bau=(b,d,u,f,o={})=>plan('b','LPH8',[ms('m100','Baugenehmigung liegt vor, Baubeginn angezeigt','2027-03-20'),ms('m101','Baubeginn',b),ms('m102','Richtfest','2027-10-06'),ms('m201','Gebäude dicht (Dach und Fenster geschlossen)',d),ms('m602','Übergabe an die Bauherrschaft',u),ms('m501','Außenanlagen fertig',f)],'2026-12-08T21:00:00Z',{planArt:'bauzeitenplan',entwurf:true,...o});
+  const karten=l=>C.pruefe({heute:'2026-12-23',plaene:l,karten:[],listen:{},angaben:{}},{}).filter(x=>x.schluessel.startsWith('bauzeit:'));
+  const [k,...mehr]=karten([lph5,bau('2027-05-28','2027-11-04','2028-06-26','2028-05-30')]);
+  assert.equal(mehr.length,0,'eine Karte für alle Abweichungen');assert.equal(k.art,'abweichung');
+  assert.equal(k.titel,'Zwei Terminpläne nennen verschiedene Tage: Baubeginn am 01.04.2027 oder am 28.05.2027');
+  assert.match(k.text,/Auch «Gebäude dicht», «Bezugsfertigkeit» und «Freianlagen fertig» gehen auseinander\. Zuletzt geändert: der Terminplan LPH 5, am 16\.12\.2026\.$/);
+  assert.deepEqual(k.bezug,{terminplan:'b',anderer:'a'});
+  assert.deepEqual(karten([lph5,bau('2027-04-01','2027-12-22','2028-11-30','2028-12-22')]),[],'gleich: keine Karte');
+  assert.deepEqual(karten([lph5,bau('2027-04-06','2027-12-22','2028-11-30','2028-12-22')]),[],'bis zu einer Woche gilt als gleich');
+  assert.deepEqual(karten([bau('2027-05-28','2027-11-04','2028-06-26','2028-05-30')]),[],'nur ein Plan nennt die Bauzeit');
+  assert.deepEqual(karten([{...lph5,state:{...lph5.state,project:{entwurf:true}}},bau('2027-05-28','2027-11-04','2028-06-26','2028-05-30')]),[],'gegen einen Entwurf der Planung wird nicht verglichen');
+});
+test('Server: lange Listen kommen in Scheiben, sonst fehlt der Rest ohne ein Wort (23.12.2026)',async()=>{
+  const {alle}=await import('../supabase/functions/_office/alle.mjs');
+  const quelle=n=>{const rufe=[];return {rufe,frage:()=>({range(a,b){rufe.push([a,b]);const l=Array.from({length:n},(_,i)=>({id:i}));return Promise.resolve({data:l.slice(a,Math.min(b+1,a+1000)),error:null})}})}};
+  for(const [n,rufe] of [[0,1],[999,1],[1000,2],[2345,3]]){const q=quelle(n),r=await alle(q.frage);assert.equal(r.data.length,n);assert.equal(q.rufe.length,rufe,String(n));assert.equal(new Set(r.data.map(x=>x.id)).size,n)}
+  const fehler=await alle(()=>({range:async()=>({data:null,error:{message:'weg'}})}));assert.equal(fehler.error.message,'weg');
+  assert.equal((await alle(quelle(50000).frage,{hoechstens:3000})).data.length,3000);
+  // Wer im Server mehr als 1.000 verlangt, bekommt sie nur so.
+  const {readdirSync,readFileSync}=await import('node:fs');const ordner=['_office','office-muster-mcp','office-mcp','office-dokumente-ai','office-projekt-check','office-abgleich','office-muster-abgleich'];
+  for(const o of ordner)for(const f of readdirSync(new URL('../supabase/functions/'+o+'/',import.meta.url)).filter(f=>/\.(mjs|ts)$/.test(f)))for(const m of readFileSync(new URL('../supabase/functions/'+o+'/'+f,import.meta.url),'utf8').matchAll(/\.limit\((\d+)\)/g))assert.ok(Number(m[1])<=1000,o+'/'+f+': limit('+m[1]+')');
+});

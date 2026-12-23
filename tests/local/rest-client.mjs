@@ -33,7 +33,7 @@ export function sitzung(env, sub, { hole = fetch } = {}) {
       for (const k of ['eq', 'neq', 'gt', 'gte', 'lt', 'lte']) q[k] = (c, v) => { st.p.push([c, k + '.' + wert(v)]); return q; };
       q.is = (c, v) => { st.p.push([c, 'is.' + wert(v)]); return q; }; q.not = (c, o, v) => { st.p.push([c, 'not.' + o + '.' + wert(v)]); return q; };
       q.in = (c, l) => { st.p.push([c, 'in.(' + l.map(x => '"' + String(x).replace(/["\\]/g, '\\$&') + '"').join(',') + ')']); return q; };
-      q.order = (c, o = {}) => { st.p.push(['order', c + (o.ascending === false ? '.desc' : '.asc')]); return q; }; q.limit = n => { st.p.push(['limit', String(n)]); return q; };
+      q.order = (c, o = {}) => { st.p.push(['order', c + (o.ascending === false ? '.desc' : '.asc')]); return q; }; q.limit = n => { st.p.push(['limit', String(n)]); return q; }; q.range = (von, bis) => { st.p.push(['offset', String(von)], ['limit', String(bis - von + 1)]); return q; };
       q.single = () => { st.ein = 'genau'; return q; }; q.maybeSingle = () => { st.ein = 'einer'; return q; };
       const lauf = async () => {
         const u = new URLSearchParams(); if (st.sel) u.set('select', st.sel); else if (st.op === 'GET') u.set('select', '*');

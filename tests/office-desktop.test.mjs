@@ -61,5 +61,11 @@ test('Desktop des Projektteams (Gari, 25.11.2026): Leiste nennt das Team, Dateie
   assert.match(ops,/if\(!office&&!ownUpload\(item\)\)\{setStatus\('Löschen kann diese Datei nur, wer sie hochgeladen hat\.'\);return\}/);
   assert.match(ops,/if\(isFolder\|\|office\|\|ownUpload\(item\)\)create\('Löschen'/);
   assert.match(work,/rows=gewaehlt\.filter\(f=>String\(f\.storage_path\|\|''\)\.split\('\/'\)\[0\]===uid\)/);
-  assert.match(read('app/index.html'),/office-desktop-ops\.js\?v=office41/);
+  assert.match(read('app/index.html'),/office-desktop-ops\.js\?v=office42/);
+});
+test('wer eine Datei löscht, liest, wo sie dann fehlt: Austausch, Leitidee, Machbarkeit (23.12.2026)',()=>{
+  const ops=read('app/office-desktop-ops.js');
+  for(const [k,wo] of [['ausgabe','einer Ausgabe, die vorbereitet wird'],['eingang','einem Eingang, der noch nicht eingetragen ist'],['besprechung','einem Gespräch im Austausch'],['leitidee','der Leitidee'],['machbarkeit','einer Machbarkeit']])
+    assert.ok(ops.includes('m.'+k+"?'"+wo+"'"),k);
+  assert.match(read('leitidee.js'),/leitidee:true/);assert.match(read('machbarkeit.js'),/machbarkeit:true/);
 });

@@ -99,9 +99,9 @@ function fakeSb(log=[]){
       eq(c,v){q.filters.push(r=>r[c]===v);return api},
       in(c,vs){q.filters.push(r=>vs.includes(r[c]));return api},
       is(c,v){q.filters.push(r=>(r[c]??null)===v);return api},
-      order(){return api},limit(n){q.limit=n;return api},
+      order(){return api},limit(n){q.limit=n;return api},range(a,b){q.range=[a,b];return api},
       then(ok,bad){
-        const data=(DB[table]||[]).filter(r=>q.filters.every(f=>f(r))).slice(0,q.limit||Infinity).map(r=>({...r}));
+        const data=(DB[table]||[]).filter(r=>q.filters.every(f=>f(r))).slice(...(q.range?[q.range[0],q.range[1]+1]:[0,q.limit||Infinity])).map(r=>({...r}));
         return Promise.resolve({data,error:null}).then(ok,bad);
       }
     };

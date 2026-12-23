@@ -184,7 +184,7 @@ test('Anlegen: Baubeginn nach Meilenstein, Zuschnitt aus der Kostenberechnung, E
         office_project_members:[{project_id:P,user_id:'11111111-1111-4111-8111-111111111111'}],
         office_terminplan_templates:[{id:'tpl-8',phase:'LPH8',version:'0.1',title:'Muster-Bauzeitenplan',state:MUSTER}],
         office_terminplan_instances:[{id:'tp-5',project_id:P,phase:'LPH5',is_archived:false,updated_at:'2026-12-01T08:00:00Z',
-          state:{project:{phase:'LPH5'},groups:[],tasks:[{id:'m07',type:'milestone',name:'M07 · Ausführungsplanung zur Ausgabe bereit',start:'2027-03-30',end:'2027-03-30'}]}}],
+          state:{project:{phase:'LPH5'},groups:[],tasks:[{id:'m07',type:'milestone',name:'M07 · Ausführungsplanung zur Ausgabe bereit',start:'2027-03-30',end:'2027-03-30'},{id:'m90',type:'milestone',name:'Maßnahmenbeginn · Baustellenbeginn',start:'2027-04-12',end:'2027-04-12'}]}}],
         office_kosten_instances:[{id:'kb-1',updated_at:'2026-12-01T10:00:00Z',state:kbState}],office_gewerke:[],
         office_kostenvergleiche:[{titel:'Fenster',state:{bieter:[{name:'A'},{name:'B'}],vergabe:{bieter:''},stand:'2026-11-19'}}]};
     },{P,MUSTER,kbState});
@@ -199,6 +199,10 @@ test('Anlegen: Baubeginn nach Meilenstein, Zuschnitt aus der Kostenberechnung, E
     assert.equal(await page.locator('#officePlanStartLabel').textContent(),'Baubeginn');
     assert.equal(await form.locator('input[name="ausKosten"]').isChecked(),true);
     assert.match(await form.locator('[name="extraDays"]').inputValue(),/24\.12\.\d{4}–06\.01\.\d{4}/);
+    // Der Terminplan der Planung nennt den Baubeginn selbst: Er ist vorgewählt, am selben Tag. Ein anderer Meilenstein schlägt wieder 40 AT vor.
+    assert.equal(await form.locator('select[name="anker"]').inputValue(),'tp-5:m90');
+    assert.equal(await form.locator('input[name="ankerAT"]').inputValue(),'0');
+    assert.equal(await form.locator('input[name="start"]').inputValue(),'2027-04-12');
     await form.locator('select[name="anker"]').selectOption('tp-5:m07');
     assert.equal(await form.locator('input[name="ankerAT"]').inputValue(),'40');
     // M07 am 30.03.2027 + 40 Arbeitstage (Ostern, 1. Mai, Himmelfahrt, Pfingsten, Fronleichnam frei) = 28.05.2027.
@@ -249,6 +253,8 @@ test('PDF: Bauzeitenplan in A1 quer, lesbar ohne Verkleinern',async()=>{
     assert.equal(info.wochen,false,'Kalenderwochen');
     assert.ok(parseFloat(info.schrift)>=7,'Schrift '+info.schrift);
     assert.equal(info.namen,voll.state.tasks.length,'jeder Vorgang mit Namen neben dem Balken');
+    // Ein weißer Rand um die Schrift schriebe jeden Namen zweimal ins PDF; Suchen und Kopieren ginge nicht (23.12.2026).
+    assert.equal(await page.locator('#printSheet svg text[stroke]').count(),0,'Namen ohne Rand, auf einem weißen Streifen');
     assert.match(info.legende,/Architektur.*Ausführung.*Meilenstein/);
     // Druckansicht in der Größe der bedruckbaren Fläche von A1 quer (841 × 594 mm, Rand 8 mm).
     const mm=96/25.4;

@@ -234,7 +234,7 @@ test('Anlegen im Office: Baubeginn, Zuschnitt aus der Kostenberechnung, Meilenst
   // Baubeginn nach Meilenstein: 40 AT nach dem Meilenstein, dann beginnt der Bauzeitenplan mit ihm (Vergabe Erd- und Rohbau).
   assert.match(js,/name="ankerAT" min="0" max="260" step="1" value="40"/);
   // Die Module lädt der Dialog erst beim Bauzeitenplan; dieselben Versionen wie auf den Seiten.
-  for(const f of ['bauablauf.html'])for(const s of ['kosten-rechnen.js?v=office6','gewerke.js?v=1','bauzeit.js?v=3','bauablauf.js?v=3'])assert.ok(read(f).includes(s),f+' '+s);
+  for(const f of ['bauablauf.html'])for(const s of ['kosten-rechnen.js?v=office6','gewerke.js?v=1','bauzeit.js?v=3','bauablauf.js?v=4'])assert.ok(read(f).includes(s),f+' '+s);
   const tp=read('terminplan.html');
   for(const s of ['kosten-rechnen.js?v=office6','gewerke.js?v=1','bauzeit.js?v=3','terminplan-bauzeit.js?v=2'])assert.ok(tp.includes(s),s);
   assert.ok(tp.indexOf('terminplan-engine.js')<tp.indexOf('terminplan-bauzeit.js'),'Motor vor der Leiste');
@@ -312,4 +312,11 @@ test('Terminentwicklung (MTA): Linien über die Basispläne, erreicht auf der Di
   assert.match(html,/<h2>Terminentwicklung<\/h2>/);
   assert.match(html,/Verschiebung seit dem ersten Basisplan/);
   assert.match(html,/ba-karte ba-drucken"><h2>Terminentwicklung<\/h2><p class="ba-hinweis">Erscheint, sobald im Bauzeitenplan ein Basisplan gesichert ist/);
+});
+test('Bauherren-Ansicht: eine Übersicht der Bauzeit im Terminplan der Planung verlängert die Zeile der Planung nicht (23.12.2026)',()=>{
+  const v=(id,name,start,end,category)=>({id,name,type:'task',start,end,category}),st={project:{projectNumber:'2701',projectName:'Haus am Hang'},groups:[],tasks:[]};
+  const lph5={id:'a',phase:'LPH5',state:{tasks:[v('t1','Ausführungspläne','2027-01-11','2027-03-30','arch'),v('t2','Rohbau','2027-04-01','2028-12-22','bau')]}};
+  const g=A.modell({id:'b',phase:'LPH8',state:st},{plaene:[lph5]}).gesamt[0];
+  assert.deepEqual([g.label,g.von,g.bis],['Ausführungsplanung (LPH 5)','2027-01-11','2027-03-30']);
+  assert.equal(A.modell({id:'b',phase:'LPH8',state:st},{plaene:[{...lph5,state:{tasks:[lph5.state.tasks[1]]}}]}).gesamt[0].bis,'2028-12-22','gibt es nur Bauzeit, bleibt sie');
 });
