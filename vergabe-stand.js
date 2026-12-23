@@ -6,6 +6,7 @@
  *    je Datei mit dem gelesenen Angebot), Angaben der Vergabe; unbekannte Felder fallen weg, Längen sind begrenzt.
  *  - ausAnsicht({lv, angebote, vergabe}): der Stand zum Speichern aus dem, was die Seite zeigt.
  *  - Bearbeiten des LV: neueId, titelNeu, positionNeu (nächste freie Ordnungszahl, ohne die anderen zu ändern), entfernen.
+ *  - Grund- und Wahlpositionen (23.12.2026): alternativeNeu legt zu einer Position eine andere Ausführung an, waehle sagt, welche zählt.
  *  - Ordnen (23.12.2026): Positionen und Titel verschieben, Untertitel; nummeriert wird nur, wo sich etwas geändert hat.
  *    Ist das LV bei den Bietern (Versand vorbei oder ein Angebot da), bleibt jede Ordnungszahl: ozFest.
  * Rein und ohne DOM; braucht lv-kern.js.
@@ -45,6 +46,7 @@
       menge:zahl(p?.menge),einheit:s(p?.einheit,8),art};
     const ep=zahl(p?.ep);if(ep!=='')out.ep=ep;
     if(/^[1-8]\d\d$/.test(String(p?.kg||'')))out.kg=String(p.kg);
+    if(L.wahlVon(p))out.wahl=L.wahlVon(p);
     if(p?.herkunft&&typeof p.herkunft==='object')out.herkunft={art:s(p.herkunft.art,40),text:s(p.herkunft.text,300)};
     return out;
   }
@@ -70,6 +72,8 @@
       ...(x.projekt&&typeof x.projekt==='object'?{projekt:{name:s(x.projekt.name,160),nummer:s(x.projekt.nummer,40)}}:{}),
       // Wer das LV aufgestellt hat: das Büro (ohne Angabe) oder eine Fachplanung mit Disziplin und Büro.
       ...(x.herkunft&&typeof x.herkunft==='object'&&x.herkunft.art==='fachplanung'?{herkunft:{art:'fachplanung',disziplin:s(x.herkunft.disziplin,60),buero:s(x.herkunft.buero,120)}}:{}),
+      // Welche Ausführung je Gruppe zählt; ohne Eintrag die Grundposition
+      ...(w=>w.length?{wahl:Object.fromEntries(w)}:{})(Object.entries(x.wahl&&typeof x.wahl==='object'?x.wahl:{}).filter(([g,n])=>L.wahlVon({wahl:{g:Number(g),n}})&&n>0)),
       kostenvorgaben:vorgaben,
       ...(vorgabenQuelle(x.kostenvorgabenQuelle)?{kostenvorgabenQuelle:vorgabenQuelle(x.kostenvorgabenQuelle)}:{}),
       bereiche:(Array.isArray(x.bereiche)?x.bereiche:[]).slice(0,L.GRENZEN.bereiche).map(b=>bereich(b,ids,1))};
@@ -86,6 +90,7 @@
         for(const k of ['menge','ep','gp'])if(zahl(p?.[k])!=='')q[k]=zahl(p[k]);
         if(p?.kurztext)q.kurztext=s(p.kurztext,GRENZE.kurztext);
         if(L.ARTEN.includes(p?.art)&&p.art!=='normal')q.art=p.art;
+        if(p?.nichtAngeboten===true)q.nichtAngeboten=true;
         return q;
       }),
       bereiche:(Array.isArray(b?.bereiche)?b.bereiche:[]).slice(0,L.GRENZEN.bereiche).map(knapp)});
@@ -165,13 +170,16 @@
      der Quelle; einen gleichnamigen gibt es schon oder er entsteht. → die neuen Positionen */
   function positionenDazu(lv,zeilen,{bereich='',herkunft=null}={}){
     const n=[...L.allePositionen(lv)].length;if(n+zeilen.length>L.GRENZEN.positionen)throw Error('Ein LV hat höchstens '+L.GRENZEN.positionen+' Positionen.');
-    const gleich=(a,b)=>String(a).trim().toLowerCase()===String(b).trim().toLowerCase(),blatt=()=>blaetter(lv.bereiche),neu=[];
+    const gleich=(a,b)=>String(a).trim().toLowerCase()===String(b).trim().toLowerCase(),blatt=()=>blaetter(lv.bereiche),neu=[],gruppen=new Map();
     for(const z of zeilen){
       const ziel=bereich||(blatt().find(b=>gleich(b.titel,z.gruppe))||titelNeu(lv,{titel:s(z.gruppe,GRENZE.titel)||'Neuer Titel'})).id;
       const p=positionNeu(lv,ziel,{kurztext:s(z.kurztext,GRENZE.kurztext),einheit:s(z.einheit,8),menge:zahl(z.menge)});
       p.langtext=s(z.langtext,GRENZE.langtext);p.art=L.ARTEN.includes(z.art)?z.art:'normal';if(zahl(z.ep)!=='')p.ep=zahl(z.ep);if(/^[1-8]\d\d$/.test(String(z.kg||'')))p.kg=String(z.kg);
       if(herkunft)p.herkunft={art:s(herkunft.art,40),text:s(herkunft.text,300)};neu.push(p);
+      if(L.wahlVon(z))gruppen.set(z.wahl.g,[...(gruppen.get(z.wahl.g)||[]),[z.wahl.n,p]]);
     }
+    // Grund- und Wahlpositionen bleiben beisammen, mit einer Gruppe, die hier noch frei ist; eine allein ist eine gewöhnliche Position.
+    for(const l of gruppen.values())if(l.length>1){const g=freieGruppe(lv);l.sort((a,b)=>a[0]-b[0]).forEach(([,p],n)=>{p.wahl={g,n}})}
     return neu;
   }
   function finde(lv,id){
@@ -184,7 +192,32 @@
   }
   function entfernePosition(lv,id){
     const f=findePosition(lv,id);if(!f)return false;
-    f.b.positionen=f.b.positionen.filter(p=>p.id!==id);return true;
+    f.b.positionen=f.b.positionen.filter(p=>p.id!==id);if(L.wahlVon(f.p))gruppeOrdnen(lv,f.p.wahl.g);return true;
+  }
+
+  // ---------- Grund- und Wahlpositionen ----------
+  const freieGruppe=lv=>{const da=L.wahlgruppen(lv);for(let g=1;g<=999;g++)if(!da.has(g))return g;throw Error('Ein LV hat höchstens 999 Gruppen von Wahlpositionen.')};
+  // Nach dem Entfernen: Ist die Grundposition weg, ist es die nächste Ausführung; bleibt nur eine, ist sie eine gewöhnliche Position.
+  function gruppeOrdnen(lv,g){
+    const x=L.wahlgruppen(lv).get(g),v=x?.varianten||[],gewaehlt=v.find(q=>q.n===x?.gewaehlt)?.id;
+    if(v.length===1)delete v[0].position.wahl;else if(v.length&&v[0].n!==0)v[0].position.wahl={g,n:0};
+    if(lv.wahl){const p=v.length>1&&v.find(q=>q.id===gewaehlt)?.position;if(p&&p.wahl.n>0&&lv.wahl[g]!==undefined)lv.wahl[g]=p.wahl.n;else delete lv.wahl[g];if(!Object.keys(lv.wahl).length)delete lv.wahl}
+  }
+  /* Eine andere Ausführung zu einer Position: dieselbe noch einmal, als Wahlposition gleich darunter, ohne Preis. Sind die Ordnungszahlen fest,
+     kommt sie mit der nächsten freien ans Ende des Titels. → die neue Position */
+  function alternativeNeu(lv,id,{fest=false}={}){
+    const f=findePosition(lv,id);if(!f)throw Error('Position nicht gefunden.');if(f.p.art==='bedarf')throw Error('Eine Bedarfsposition hat keine Wahlposition.');
+    if(!L.wahlVon(f.p))f.p.wahl={g:freieGruppe(lv),n:0};
+    const g=f.p.wahl.g,v=L.wahlgruppen(lv).get(g).varianten,n=v[v.length-1].n+1;if(n>9)throw Error('Zu einer Grundposition gibt es höchstens neun Wahlpositionen.');
+    const p={id:neueId('p'),oz:naechsteOz(f.b,lv.gliederung?.position||4),kurztext:f.p.kurztext,langtext:f.p.langtext,menge:f.p.menge,einheit:f.p.einheit,art:f.p.art,...(f.p.kg?{kg:f.p.kg}:{}),wahl:{g,n}};
+    if(fest){f.b.positionen.push(p);return p}
+    const hier=new Set(v.map(q=>q.id)),i=f.b.positionen.reduce((m,q,k)=>hier.has(q.id)?k:m,0);f.b.positionen.splice(i+1,0,p);zaehlePositionen(lv,f.b);return p;
+  }
+  // Diese Ausführung zählt, statt der bisherigen. → true, wenn sich etwas geändert hat
+  function waehle(lv,id){
+    const f=findePosition(lv,id),w=f&&L.wahlVon(f.p);if(!w||L.wahlgruppen(lv).get(w.g).gewaehlt===w.n)return false;
+    if(w.n>0)lv.wahl={...lv.wahl,[w.g]:w.n};else{delete lv.wahl?.[w.g];if(lv.wahl&&!Object.keys(lv.wahl).length)delete lv.wahl}
+    return true;
   }
   function entferneTitel(lv,id){
     const geh=liste=>{const i=(liste||[]).findIndex(b=>b.id===id);if(i>=0){liste.splice(i,1);return true}return (liste||[]).some(b=>geh(b.bereiche))};
@@ -245,6 +278,6 @@
   }
 
   return Object.freeze({SCHEMA,GRENZE,TERMINE,neueId,leer,normalisiere,lvNormal,angebotNormal,vergabeNormal,ausAnsicht,angebotZumLesen,
-    naechsteOz,naechsteTitelOz,titelNeu,positionNeu,positionenDazu,finde,findePosition,entfernePosition,entferneTitel,
+    naechsteOz,naechsteTitelOz,titelNeu,positionNeu,positionenDazu,finde,findePosition,entfernePosition,entferneTitel,alternativeNeu,waehle,
     ozFest,ort,verschiebePosition,verschiebeTitel,untertitelNeu,schritt});
 });

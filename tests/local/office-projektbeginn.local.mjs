@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import { createRequire } from 'node:module';
 import { umgebung, sitzung } from './rest-client.mjs';
+import { ownTasks, ownTaskIds } from '../../supabase/functions/_shared/own-tasks.mjs';
 const require = createRequire(import.meta.url), env = umgebung(), wurzel = new URL('../../', import.meta.url);
 const A = 'a1000000-0000-4000-8000-0000000000a1', B = 'b1000000-0000-4000-8000-0000000000b1', C = 'c1000000-0000-4000-8000-0000000000c1';
 const core = require('../../office-core.js'), An = require('../../projektangaben-kern.js'), E = require('../../projektbeginn-einrichten.js'), K = require('../../projektdokumente-kern.js'), V = require('../../projektdokumente-vorlagen.js');
@@ -60,5 +61,21 @@ for (const [phase, nummer, datei, karten, plaene, netzWeg] of [['LPH2', '9911', 
 await pruefe('Vergebene Projektnummer: klar gesagt, nichts entsteht', async () => {
   const r = await E.einrichten({ sb: sbA, ich: A, projekt: { nummer: '9911', name: 'Noch einmal' }, leitung: A, team: [A], angaben: {}, vorlagen, bib: null, heute: '2027-01-20' }, m);
   assert.match(r.abbruch, /bereits vergeben/); assert.equal(r.schritte.length, 1);
+});
+// Wovon die Assistentin mit wem spricht (23.12.2026): die Regel von «Heute», gefragt an der echten REST-Schnittstelle, mit eigener Sitzung
+// (Gespräch) und mit dem Dienst (Hinweise im Hintergrund). Die Beziehung steht mit Namen da, denn zwischen Karte und Person gibt es zwei.
+await pruefe('Eigene Aufgaben: die zugewiesenen und die selbst angelegten ohne Zuständige, für jede Person', async () => {
+  const [p] = await lies(sbA, 'office_projects', { number: '9912' }), karten = await lies(sbA, 'isabella_tasks', { project_id: p.id }), sbC = sitzung(env, C);
+  const frei = karten.filter(k => k.user_id === A), meine = async (sb, wer) => { const r = await ownTasks(sb, wer, { multi_user: true }, 'id,user_id,title,due_date,project_id', q => q.is('completed_at', null).is('archived_at', null).order('due_date', { ascending: true, nullsFirst: false }), 500); assert.equal(r.error, null, JSON.stringify(r.error)); return r.data; };
+  const zugewiesen = async () => { const je = new Map(); for (const z of await lies(sbA, 'minds_work_task_assignees')) je.set(z.task_id, [...(je.get(z.task_id) || []), z.person_id]); return je; };
+  const vorher = await zugewiesen(), offen = frei.find(k => !vorher.has(k.id)); assert.ok(offen, 'eine Karte ohne Zuständige');
+  const g = await sbA.from('minds_work_task_assignees').insert({ task_id: offen.id, person_id: C, project_id: p.id }); assert.equal(g.error, null, JSON.stringify(g.error));
+  const je = await zugewiesen(), soll = wer => k => je.has(k.id) ? je.get(k.id).includes(wer) : k.user_id === wer, alle = (await lies(sbA, 'isabella_tasks')).filter(k => !k.completed_at && !k.archived_at), ids = l => l.map(k => k.id).sort();
+  const vonA = await meine(sbA, A), vonC = await meine(sbC, C);
+  assert.deepEqual(ids(vonA), ids(alle.filter(soll(A)))); assert.ok(!ids(vonA).includes(offen.id), 'wer sie anlegt und weitergibt, bekommt sie nicht mehr'); assert.ok(ids(vonC).includes(offen.id), 'wer zuständig ist, bekommt sie');
+  assert.ok(vonC.every(k => je.get(k.id)?.includes(C) || (!je.has(k.id) && k.user_id === C))); assert.equal((await meine(sitzung(env, B), B)).filter(k => k.project_id === p.id).length, 0);
+  assert.equal('team' in vonA[0], false); assert.deepEqual(vonA.map(k => k.due_date || '9999'), vonA.map(k => k.due_date || '9999').sort(), 'die nächsten zuerst');
+  assert.deepEqual([...(await ownTaskIds(sbC, C, karten.slice(0, 60)))].sort(), ids(karten.slice(0, 60).filter(soll(C))));
+  const dienst = sitzung(env, 'dienst'); assert.deepEqual(ids(await meine(dienst, C)), ids(vonC)); assert.deepEqual(ids(await meine(dienst, A)), ids(vonA));
 });
 console.log(zahl + ' geprüft');

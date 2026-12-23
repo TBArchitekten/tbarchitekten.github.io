@@ -342,7 +342,7 @@ Er schreibt von sich aus nur in den eigenen Kontaktzeiten.
   - Terminplan: alle Vorgänge mit PSP, Dauer, Status, Verantwortlichen und Vorgängern; ein Vergabeterminplan im Entwurf ist als Entwurf erkennbar; dazu Angaben zum Projekt, «Braucht Sie», Leitidee, Machbarkeit und was hinausging, ankam und besprochen wurde;
   - Kostenberechnung: Summe, Kostengruppen, was fehlt, die Positionen einer Kostengruppe;
   - Kostenvergleich: Bieter, Summen, Rang;
-  - Vergabe: LV mit Kostenkontrolle, Angebote, Termine, Vorschlag;
+  - Vergabe: LV mit Kostenkontrolle, Angebote mit Rang wie im Preisspiegel, Wahlpositionen (was sie kosten, wer dann vorn liegt), Termine, Vorschlag;
   - Produkte und Hersteller des Projekts; Mustermappe mit Kennwerten und dem Abgleich der Anforderungen je Variante; Pages;
   - Controlling nur mit Zugang: Honorar, Leistungsstand, Zahlungen.
 - Die Änderungen in Planner, Terminplan, Listen, Desktop, Kostenberechnung, Kostenvergleich, Vergabe und Produkten (Projekt-Ereignisse der letzten 180 Tage).

@@ -87,27 +87,8 @@
   }
 
   // ---------- Wertung ----------
-  // Zuschlagskriterium ist der Preis (VOB/A § 16d Abs. 1 Nr. 4 und 5: nur genannte Kriterien; die Aufforderung nennt
-  // ihn). Wertungssumme: die geprüfte Summe abzüglich eines Nachlasses ohne Bedingungen in Prozent aus der GAEB-Datei
-  // (X84); nur dort angegebene Nachlässe werden gewertet (§ 13 Abs. 4, § 16d Abs. 4; VHB 212 Nr. 3.7: «als Vomhundertsatz
-  // auf die Abrechnungssumme»), Skonti nie. Ein Nachlass als Betrag wird nicht gewertet, bleibt aber Teil des Angebots.
-  // Nur vollständige Angebote haben einen Rang; gleiche Summen teilen ihn. aendert: die Reihenfolge ist eine andere als
-  // die nach der geprüften Summe (Preisspiegel).
-  const prozentDe=p=>String(p).replace('.',',');
-  const nachlassSkaliert=b=>{const p=b?.nachlass?.prozent;if(p===null||p===undefined||p==='')return null;const s=L.skaliert(L.dezimal(p),2);return s&&s>0n?s:null};
-  function wertung(ps){
-    const je=new Map();
-    (ps?.bieter||[]).forEach((b,j)=>{
-      if(!b.vollstaendig)return;
-      const s=nachlassSkaliert(b),nachlassCent=s?runde(b.geprueftCent*s,10000n):0n;
-      const betrag=b.nachlass?.betragCent;
-      je.set(j,{prozent:s?L.dezimal(b.nachlass.prozent):null,nachlassCent,wertungCent:b.geprueftCent-nachlassCent,
-        betragCent:!s&&typeof betrag==='bigint'&&betrag>0n?betrag:null});
-    });
-    const folge=[...je.entries()].sort((a,b)=>a[1].wertungCent<b[1].wertungCent?-1:a[1].wertungCent>b[1].wertungCent?1:a[0]-b[0]),rang=new Map();
-    folge.forEach(([j,w],k)=>rang.set(j,k>0&&folge[k-1][1].wertungCent===w.wertungCent?rang.get(folge[k-1][0]):k+1));
-    return {je,rang,mitNachlass:[...je.values()].some(w=>w.nachlassCent>0n),aendert:[...rang.entries()].some(([j,r])=>r!==ps.bieter[j].rang)};
-  }
+  // Die Regel steht in preisspiegel-kern.js: Dort rechnen auch die Wahlpositionen und die Assistentin damit.
+  const {wertung,nachlassSkaliert}=P,prozentDe=p=>String(p).replace('.',',');
   // Summe des Auftrags: geprüfte Summe abzüglich des Nachlasses laut Angebot, auch eines Betrags (nicht gewertet, aber
   // Inhalt des Angebots und damit des Auftrags; VHB 212 Nr. 3.7).
   function auftragssumme(ps,j){
@@ -125,7 +106,7 @@
   function kostenstand(lv,ps,j){
     const pos=positionen(lv),kk=L.kostenkontrolle(lv,lv?.kostenvorgaben||{}),auftrag=new Map();
     if(j!==null&&j!==undefined&&ps?.bieter?.[j])for(const z of ps.zeilen){
-      if(z.typ!=='position'||z.art==='bedarf')continue;
+      if(z.typ!=='position'||z.art==='bedarf'||z.zaehlt===false)continue;
       const w=z.werte[j],kg=pos.get(z.id)?.kg||'ohne';
       if(w?.gpCent!==null&&w?.gpCent!==undefined)auftrag.set(kg,(auftrag.get(kg)||0n)+w.gpCent);
     }
@@ -142,6 +123,9 @@
     const b=ps?.bieter?.[j];if(!b)throw Error('Kein Vorschlag gewählt.');
     if(!b.vollstaendig)throw Error('Das Angebot von '+b.name+' ist unvollständig; für den Auftrag braucht jede Position einen Einheitspreis.');
     const st=JSON.parse(JSON.stringify(lv)),je=new Map(ps.zeilen.filter(z=>z.typ==='position').map(z=>[z.id,z.werte[j]]));
+    // Eine Wahlposition, die weder gewählt noch angeboten ist, gehört nicht in den Auftrag.
+    const weg=new Set(ps.zeilen.filter(z=>z.typ==='position'&&z.zaehlt===false&&z.art!=='bedarf'&&je.get(z.id).epM===null).map(z=>z.id));
+    if(weg.size)(function raus(l){for(const x of l||[]){x.positionen=(x.positionen||[]).filter(p=>!weg.has(p.id));raus(x.bereiche)}})(st.bereiche);
     for(const {position:p} of L.allePositionen(st)){const w=je.get(p.id);p.ep=L.dezimal(L.text(w.epM,3))}
     delete st.kostenvorgaben;
     return st;
@@ -251,13 +235,14 @@
         ['Abgabe','in Textform per E-Mail an die Projektleitung von '+BUERO.name+': Angebotsschreiben und Leistungsverzeichnis als GAEB-Datei (X84) und als PDF'],
         ['Fragen','bis '+deDatum(t.fragenBis)+' in Textform, ebenso Hinweise auf Unklarheiten in den Vergabeunterlagen; die Antworten erhalten alle Bieter gleich'],
         ['Bindefrist','bis '+deDatum(t.bindefrist)],['Nebenangebote',neben],
-        ['Zuschlagskriterium','der Preis: die geprüfte Angebotssumme netto ohne Bedarfspositionen, abzüglich eines Nachlasses ohne Bedingungen in Prozent'],
+        ['Zuschlagskriterium','der Preis: die geprüfte Angebotssumme netto '+(wahlImLv(fall.lv)?'mit den Ausführungen, die gewählt werden, ':'')+'ohne Bedarfspositionen, abzüglich eines Nachlasses ohne Bedingungen in Prozent'],
         ...(istDatum(t.auftrag)?[['Auftrag','geplant am '+deDatum(t.auftrag)]]:[]),
         ['Ausführung',ausfuehrungText(t)]]),
       {typ:'absatz',text:'Sehr geehrte Damen und Herren,\nim Auftrag der Bauherrschaft bitten wir Sie um ein Angebot für die Leistungen des beiliegenden Leistungsverzeichnisses.'},
       {typ:'h2',text:'Zum Angebot'},
       {typ:'absatz',text:'Bitte jede Position mit Einheitspreis und Gesamtbetrag anbieten, in Euro, netto, mit zwei Nachkommastellen. Ein Angebot, in dem geforderte Preise fehlen, ist unvollständig; fehlende Preise werden grundsätzlich nicht nachgefordert. '+
-        'Bedarfspositionen sind gekennzeichnet; bitte auch sie mit Einheitspreis anbieten, sie zählen nicht zur Angebotssumme.'},
+        'Bedarfspositionen sind gekennzeichnet; bitte auch sie mit Einheitspreis anbieten, sie zählen nicht zur Angebotssumme.'+
+        (wahlImLv(fall.lv)?' Zu einigen Grundpositionen gibt es Wahlpositionen: eine andere Ausführung, für die sich die Bauherrschaft vor dem Auftrag entscheiden kann. Bitte jede mit Einheitspreis anbieten; in der Angebotssumme steht die Grundposition.':'')},
       {typ:'absatz',text:'Bitte die Mengen und Texte des Leistungsverzeichnisses nicht ändern; gewertet wird mit den Mengen des Leistungsverzeichnisses. Stimmt ein Gesamtbetrag nicht mit Menge × Einheitspreis überein, gilt der Einheitspreis.'},
       {typ:'absatz',text:'Preisnachlässe ohne Bedingungen bitte nur als Prozentsatz auf die Angebotssumme in der GAEB-Datei (X84) angeben; nur so angegebene werden bei der Wertung berücksichtigt. '+
         'Skonti und Nachlässe mit Bedingungen werden nicht gewertet; nicht gewertete Nachlässe bleiben Teil des Angebots.'},
@@ -313,9 +298,15 @@
       {typ:'unterschrift',links:BUERO.name,rechts:'Bieter: '+b.name+' (bestätigt)'}];
   }
 
+  // Grund- und Wahlpositionen: Gibt es sie, und was ist statt der Grundposition gewählt?
+  const wahlImLv=lv=>[...L.wahlgruppen(lv).values()].some(g=>g.varianten.length>1);
+  function wahlAbsaetze(fall){
+    const l=P.ersetzt(fall.ps).map(({neu,alt})=>'statt '+alt.oz+' «'+alt.kurztext+'» die Wahlposition '+neu.oz+' «'+neu.kurztext+'»');
+    return l.length?[{typ:'absatz',text:'Gewählt '+(l.length===1?'ist ':'sind ')+l.join('; ')+'. Die geprüften Summen und die Reihenfolge rechnen damit; die Summe laut Angebot enthält die Grundposition'+(l.length===1?'':'en')+'.'}]:[];
+  }
   // Erklärung unter der Tabelle der Angebote (Vorschlag und Vermerk).
   const summenErklaerung=(fall,{mitBrutto=true}={})=>{const mit=wertung(fall.ps).mitNachlass;
-    return 'Geprüfte Summe: Einheitspreise der Bieter mit den Mengen des Leistungsverzeichnisses, ohne Bedarfspositionen.'+
+    return 'Geprüfte Summe: Einheitspreise der Bieter mit den Mengen des Leistungsverzeichnisses, '+P.ohneText(fall.ps)+'.'+
       (mit?' Wertungssumme: die geprüfte Summe abzüglich eines Nachlasses ohne Bedingungen in Prozent laut GAEB-Datei.':'')+
       (mitBrutto?' Brutto mit '+ustText(fall.lv)+' % Umsatzsteuer.':'')+' Einen Rang haben nur vollständige Angebote, nach der '+(mit?'Wertungssumme':'geprüften Summe')+'.'};
   // «226.401,95 € netto (geprüfte Summe 231.022,40 € abzüglich 2 % Nachlass (4.620,45 €)), 269.418,32 € brutto»
@@ -331,7 +322,7 @@
       {typ:'klein',text:summenErklaerung(fall)},
       {typ:'h2',text:'Prüfung und Wertung'},
       {typ:'absatz',text:'Alle Angebote wurden rechnerisch geprüft; bei Abweichungen gilt der Einheitspreis. Der Preisspiegel je Position vergleicht die Einheitspreise mit dem bepreisten Leistungsverzeichnis des Büros und untereinander. Gewertet wird nach dem Preis.'},
-      ...hinweisAbsaetze(fall),
+      ...hinweisAbsaetze(fall),...wahlAbsaetze(fall),
       {typ:'h2',text:'Kosten je Kostengruppe, netto'},kostenTabelle(fall),
       {typ:'h2',text:'Vorschlag'},
       {typ:'absatz',text:'Wir schlagen vor, den Auftrag an '+b.name+(b.ort?', '+b.ort+',':'')+' zu erteilen: Auftragssumme '+summeSatz(fall,s)+'.'+
@@ -374,6 +365,7 @@
       {typ:'h2',text:'Prüfung und Wertung'},
       {typ:'absatz',text:'Rechnerische Prüfung mit den Mengen des Leistungsverzeichnisses; bei Abweichungen gilt der Einheitspreis. Preisspiegel je Position mit dem bepreisten Leistungsverzeichnis als Bezug; auffällig sind ab drei Preisen Einheitspreise mehr als '+P.GRENZE+' % über oder unter dem Median. '+
         'Zuschlagskriterium ist der Preis; Nachlässe ohne Bedingungen zählen, wenn sie als Prozentsatz in der GAEB-Datei stehen, Skonti nicht.'},
+      ...wahlAbsaetze(fall),
       ...hinweisAbsaetze(fall),
       {typ:'h2',text:'Ergebnis je Bieter'},
       ...ergebnisJeBieter(fall),
@@ -443,12 +435,13 @@
     for(const z of fall.ps.zeilen){
       if(z.typ!=='position')continue;
       const w=z.werte[j],r=erste+zeilen.length,p=pos.get(z.id)||{};
-      zeilen.push([z.oz,z.kurztext,z.art==='bedarf'?'Bedarf':z.art==='pauschal'?'Pauschal':'',p.kg||'',Number(L.dezimal(z.menge)??0),z.einheit,
+      if(w.epM===null)continue;
+      zeilen.push([z.oz,z.kurztext,P.artWort(z),p.kg||'',Number(L.dezimal(z.menge)??0),z.einheit,
         {betrag:Number(w.epM)/1000},{formel:'ROUND(E'+r+'*G'+r+',2)',wert:String(Number(w.gpCent)/100),betrag:true},
         z.lvEpM===null?'':{betrag:Number(z.lvEpM)/1000},w.abMedian===null?'':P.prozentText(w.abMedian),herkunft]);
     }
     const letzte=erste+Math.max(zeilen.length,1)-1,summeZeile=erste+zeilen.length;
-    zeilen.push(['','Auftragssumme netto (ohne Bedarfspositionen)','','','','','',{formel:'SUMIF($C$'+erste+':$C$'+letzte+',"<>Bedarf",H'+erste+':H'+letzte+')',wert:String(Number(b.geprueftCent)/100),betrag:true},'','','']);
+    zeilen.push(['','Auftragssumme netto ('+P.ohneText(fall.ps)+')','','','','','',{formel:P.summenFormel(fall.ps,'H',erste,letzte),wert:String(Number(b.geprueftCent)/100),betrag:true},'','','']);
     // Nachlass laut Angebot (Prozent oder Betrag) und die Summe danach; die Einheitspreise oben sind die vor dem Nachlass.
     const s=auftragssumme(fall.ps,j);
     if(s.abzugCent>0n){
