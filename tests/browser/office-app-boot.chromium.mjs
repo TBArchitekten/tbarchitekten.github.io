@@ -274,6 +274,33 @@ for(const rolle of ['admin','member']){
   });
 }
 
+// Langsames Netz und zwei Projekte (Durchsicht, 23.12.2026): Die späte Antwort des vorigen Projekts malte dessen Ordner in den Desktop des neuen,
+// und wer beim Hochladen das Projekt wechselte, hatte den Rest der Dateien im falschen.
+test('Work: Was spät antwortet, malt nichts ins andere Projekt; was hochlädt, bleibt bei seinem',async()=>{
+  const page=await browser.newPage({viewport:{width:1400,height:1000}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase/,r=>r.fulfill({contentType:'text/javascript',body:fake}));await page.route(/supabase\.co|fonts\.(googleapis|gstatic)/,r=>r.abort());
+  const me='11111111-1111-4111-8111-111111111111',A='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',B='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+  await page.addInitScript(([me,A,B])=>{
+    const je=f=>[A,B].map((id,i)=>f(id,'AB'[i],i));window.__fakeGenau=['isabella_projects','minds_work_folders','minds_work_files','minds_work_buckets','isabella_tasks','office_project_members'];
+    window.__fakeRows={isabella_projects:je((id,n,i)=>({id,client_key:id,name:'Haus '+n,number:'10'+i,archived:false})),office_projects:je((id,n,i)=>({id,number:'10'+i,name:'Haus '+n,status:'aktiv',projektleiter_id:me})),
+      office_project_members:je((id,n)=>({id:'m'+n,project_id:id,user_id:me})),minds_work_folders:je((id,n)=>({id:'f'+n,project_id:id,parent_id:null,name:'Ordner '+n,sort_order:1})),minds_work_files:[],
+      minds_work_buckets:je((id,n)=>({id:'b'+n,project_id:id,name:'Bucket '+n,archived:false,sort_order:1})),isabella_tasks:[],minds_work_task_assignees:[]};
+  },[me,A,B]);
+  try{
+    await page.goto(`http://localhost:${server.address().port}/app/#section=work&project=${B}`);await page.waitForFunction(()=>window.MINDS_WORK?.open);await page.waitForTimeout(1200);
+    for(const [v,t,wort] of [['desktop','minds_work_folders','Ordner'],['planner','minds_work_buckets','Bucket']]){
+      await page.evaluate(([t,A])=>{window.__fakeWarte=(x,eqs)=>x===t&&eqs.some(([c,w])=>c==='project_id'&&w===A)?1500:0},[t,A]);
+      await page.evaluate(([A,v])=>window.MINDS_WORK.open(A,v),[A,v]);await page.waitForTimeout(600);await page.evaluate(([B,v])=>window.MINDS_WORK.open(B,v),[B,v]);await page.locator('#workBody',{hasText:wort+' B'}).waitFor();
+      await page.waitForTimeout(1800);const text=await page.locator('#workBody').innerText();assert.ok(text.includes(wort+' B')&&!text.includes(wort+' A'),v+': '+text.replace(/\n+/g,' | ').slice(0,300));
+    }
+    await page.evaluate(()=>{window.__fakeWarte=x=>x==='storage'?500:0});await page.evaluate(B=>window.MINDS_WORK.open(B,'desktop'),B);await page.locator('[data-work-folder="fB"]').waitFor();
+    await page.locator('#workFileInput').setInputFiles(['1','2','3'].map(n=>({name:'Plan '+n+'.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4')})));await page.waitForTimeout(700);
+    await page.evaluate(A=>window.MINDS_WORK.open(A,'desktop'),A);await page.locator('#workStatus',{hasText:'3 Dateien auf dem Desktop gespeichert: Haus B.'}).waitFor();
+    assert.deepEqual(await page.evaluate(()=>window.__writes.filter(w=>w.table==='minds_work_files').map(w=>[w.value.name,w.value.project_id,w.value.folder_id])),['1','2','3'].map(n=>['Plan '+n+'.pdf',B,null]));
+    assert.deepEqual(errors,[]);
+  }finally{await page.close()}
+});
+
 // Anfragen (29.11.2026): was eine Kollegin über ihren Assistenten von dieser Person will, steht unter «Braucht Sie», mit
 // Absender, Projekt und Text; beantwortet wird direkt auf der Karte, mit der Sitzung der Person. Seit 07.12.2026 (Gari:
 // «Has la C») ist «Braucht Sie» am Desktop ein Panel im Schreibtisch, und Heute führt dorthin; am Telefon bleibt Heute.

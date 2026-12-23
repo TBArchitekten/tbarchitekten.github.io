@@ -804,7 +804,10 @@ async function knowledgeToAkte(id){
   setStatus(error?'Es konnte nicht in die Akte übernommen werden.':(type==='deadline'?'Frist':'Entscheidung')+' eingetragen: '+title.slice(0,80));
 }
 function documentScope(q){return project?q.eq('project_id',project.id):q.is('project_id',null)}
-async function loadFolders(){const {data,error}=await documentScope(sb.from('minds_work_folders').select('id,user_id,parent_id,name,sort_order,created_at')).order('sort_order').order('name');if(error)throw error;folders=data||[]}
+// Eine späte Antwort gehört vielleicht zu einem Projekt oder Reiter, die nicht mehr offen sind: Dann wird nichts gemerkt und nichts gemalt
+// (Durchsicht, 23.12.2026: Der Desktop eines Projekts zeigte bei langsamem Netz die Ordner des vorigen). Je Ansicht gilt nur der letzte Lauf.
+const laeufe={};function laufFuer(was){const nr=laeufe[was]=(laeufe[was]||0)+1,key=project?.client_key||'',v=view;return ()=>laeufe[was]===nr&&(project?.client_key||'')===key&&view===v}
+async function loadFolders(gilt=()=>true){const {data,error}=await documentScope(sb.from('minds_work_folders').select('id,user_id,parent_id,name,sort_order,created_at')).order('sort_order').order('name');if(!gilt())return;if(error)throw error;folders=data||[]}
 function folderTrail(){const out=[];let id=folderId,guard=0;while(id&&guard++<30){const f=folders.find(x=>x.id===id);if(!f)break;out.unshift(f);id=f.parent_id}return out}
 function workKnowledgeStatus(file){
   const k=String(file?.index_status||'stored');
@@ -907,19 +910,21 @@ let desktopTeam={id:undefined,namen:[],person:new Map(),dabei:null};
 async function loadDesktopTeam(){
   const id=project?.id||null;
   if(desktopTeam.id===id)return desktopTeam;
-  desktopTeam={id,namen:[],person:new Map(),dabei:null};
+  let neu={id,namen:[],person:new Map(),dabei:null};
   try{
     const [m,p,ses]=await Promise.all([id?sb.from('office_project_members').select('user_id').eq('project_id',id).limit(500):Promise.resolve({data:[]}),
       sb.from('office_members').select('user_id,display_name,role').limit(500),getSession()]);
     const ich=ses?.user?.id||'',person=new Map((p.data||[]).map(x=>[x.user_id,x.display_name||'']));
     // Wer nicht im Team ist, bekommt von der Datenbank keine Dateien: Das heißt nicht, dass es keine gibt (23.12.2026).
-    desktopTeam={id,person,ich,dabei:!id||!ich||m.error?null:(m.data||[]).some(x=>x.user_id===ich),admin:(p.data||[]).find(x=>x.user_id===ich)?.role==='admin',namen:(m.data||[]).map(x=>person.get(x.user_id)).filter(Boolean).sort((a,b)=>a.localeCompare(b,'de'))};
+    neu={id,person,ich,dabei:!id||!ich||m.error?null:(m.data||[]).some(x=>x.user_id===ich),admin:(p.data||[]).find(x=>x.user_id===ich)?.role==='admin',namen:(m.data||[]).map(x=>person.get(x.user_id)).filter(Boolean).sort((a,b)=>a.localeCompare(b,'de'))};
+    if((project?.id||null)===id)desktopTeam=neu;
   }catch{}
-  return desktopTeam;
+  return neu;
 }
 async function renderDesktop(){
-  await loadFolders();
-  const team=await loadDesktopTeam();
+  const gilt=laufFuer('desktop');
+  await loadFolders(gilt);if(!gilt())return;
+  const team=await loadDesktopTeam();if(!gilt())return;
   if(team.dabei===false){
     $('#workBody').innerHTML='<div class="work-empty work-empty-wide" role="status"><p>Die Dateien von «'+esc(project?.name||'')+'» sieht nur das Projektteam'+(team.namen.length?' ('+esc(team.namen.join(', '))+')':'')+', und Sie sind nicht dabei.</p>'+
       (team.admin?'<button type="button" class="secondary" data-work-insteam>Ins Team aufnehmen</button><p class="small">Dann sehen Sie auch die Fristen und Mitteilungen des Projekts.</p>':'<p>Die Projektleitung kann Sie unter Projekte ins Team aufnehmen.</p>')+'</div>';
@@ -929,7 +934,7 @@ async function renderDesktop(){
   if(folderId&&!folders.some(f=>f.id===folderId))folderId=null;
   let fq=documentScope(sb.from('minds_work_files').select('id,user_id,folder_id,name,mime_type,size_bytes,source_kind,index_status,metadata,storage_path,created_at')).order('created_at',{ascending:false});
   fq=folderId?fq.eq('folder_id',folderId):fq.is('folder_id',null);
-  const {data:fileRows,error:fe}=await fq;if(fe)throw fe;files=fileRows||[];
+  const {data:fileRows,error:fe}=await fq;if(!gilt())return;if(fe)throw fe;files=fileRows||[];
   const childFolders=folders.filter(x=>(x.parent_id||null)===(folderId||null)),trail=folderTrail(),body=$('#workBody');
   body.innerHTML=`<div class="work-desktop-toolbar"><div class="work-breadcrumb"><button data-work-project-root>${esc(project?.name||'Büro')}</button>${trail.map(f=>`<span>›</span><button data-work-crumb="${f.id}">${esc(f.name)}</button>`).join('')}</div><div class="work-toolbar-actions"><button data-work-dupes hidden>Duplikate</button><button data-work-new-folder>＋ Ordner</button><button data-work-upload>↑ Dateien</button></div></div>
     ${project?.id&&team.namen.length?`<p class="small work-desktop-team" data-work-team>Gemeinsamer Desktop des Projektteams: ${esc(team.namen.join(', '))}. Alle im Team sehen dieselben Ordner und Dateien.</p>`:''}
@@ -955,21 +960,27 @@ async function renderDesktop(){
     loadDuplicateGroups().then(groups=>{const n=groups.reduce((a,g)=>a+g.length-1,0);if(n&&document.body.contains(dupesButton)){dupesButton.hidden=false;dupesButton.textContent='Duplikate · '+n}}).catch(()=>{})}
 }
 async function newFolder(){const name=window.prompt('Name des Ordners');if(!name?.trim())return;setStatus('Lege Ordner an …');const {error}=await sb.from('minds_work_folders').insert({project_id:project?.id||null,parent_id:folderId,name:name.trim()});setStatus(error?'Der Ordner konnte nicht angelegt werden.':'');if(!error)await renderDesktop()}
-async function uploadFiles(list){
+// Solange etwas hochlädt, fragt der Browser vor dem Schließen.
+let laedtHoch=0;window.addEventListener('beforeunload',e=>{if(laedtHoch)e.preventDefault()});
+async function uploadFiles(list){laedtHoch++;try{await uploadDorthin(list)}finally{laedtHoch--}}
+async function uploadDorthin(list){
   const session=await getSession();if(!session||(projectKey!==OFFICE_ROOT&&!project))return;
-  const attempted=[...(list||[])],failed=[],hinweise=[];let succeeded=0;if(desktopTeam.id===(project?.id||null)&&desktopTeam.dabei===false)return;
+  // Ziel ist, wo die Dateien abgelegt wurden, auch wenn jemand derweil in einen anderen Ordner oder ein anderes Projekt geht (23.12.2026).
+  const ziel={id:project?.id||null,key:project?.client_key||'office',name:project?.name||'Büro',ordner:folderId},dort=()=>(project?.id||null)===ziel.id;
+  const attempted=[...(list||[])],failed=[],hinweise=[];let succeeded=0;
+  if(desktopTeam.id===(project?.id||null)&&desktopTeam.dabei===false){setStatus('Nicht hochgeladen: Dateien ablegen kann nur das Projektteam.');return}
   setStatus(`Lade ${attempted.length} Datei${attempted.length===1?'':'en'} hoch …`);
   for(const original of attempted){
     // HEIC → JPEG, IFC → Modellauszug, Hinweis bei DWG/PLN (datei-vorbereitung.js aus Window, 05.12.2026).
     const prep=await Promise.resolve(globalThis.MINDS_DATEI_VORBEREITUNG?.vorbereiten(original,{status:setStatus})).catch(()=>null)||{file:original,metadata:{}};
     const file=prep.file||original;if(prep.hinweis)hinweise.push(prep.hinweis);
-    const path=`${session.user.id}/${project?.client_key||'office'}/${folderId||'root'}/${Date.now()}-${Math.random().toString(36).slice(2,8)}-${safeName(file.name)}`;
+    const path=`${session.user.id}/${ziel.key}/${ziel.ordner||'root'}/${Date.now()}-${Math.random().toString(36).slice(2,8)}-${safeName(file.name)}`;
     let stored=false;
     try{
       const {error:ue}=await sb.storage.from('minds-work').upload(path,file,{contentType:file.type||'application/octet-stream',upsert:false});
       if(ue)throw ue;
       stored=true;
-      const {error:ie}=await sb.from('minds_work_files').insert({project_id:project?.id||null,folder_id:folderId,name:file.name,mime_type:file.type||'application/octet-stream',size_bytes:file.size,storage_path:path,source_kind:sourceKind(file),metadata:{last_modified:file.lastModified||null,...(prep.metadata||{})}});
+      const {error:ie}=await sb.from('minds_work_files').insert({project_id:ziel.id,folder_id:ziel.ordner,name:file.name,mime_type:file.type||'application/octet-stream',size_bytes:file.size,storage_path:path,source_kind:sourceKind(file),metadata:{last_modified:file.lastModified||null,...(prep.metadata||{})}});
       if(ie)throw ie;
       succeeded++;
     }catch(e){
@@ -977,28 +988,28 @@ async function uploadFiles(list){
       if(stored)try{await sb.storage.from('minds-work').remove([path])}catch{}
     }
   }
-  try{await renderDesktop()}catch(e){setStatus('Der Upload ist fertig, aber der Desktop konnte nicht aktualisiert werden. Bitte neu laden.');return}
+  if(dort()&&view==='desktop')try{await renderDesktop()}catch(e){setStatus('Der Upload ist fertig, aber der Desktop konnte nicht aktualisiert werden. Bitte neu laden.');return}
   const extra=hinweise.length?' '+hinweise.join(' '):'';
   if(failed.length)setStatus(`${succeeded} Datei${succeeded===1?'':'en'} gespeichert; ${failed.length} nicht gespeichert: ${failed.join(', ')}. Bitte diese erneut hochladen.`+extra);
-  else setStatus(`${succeeded} Datei${succeeded===1?'':'en'} auf dem Desktop gespeichert.`+extra);
+  else setStatus(`${succeeded} Datei${succeeded===1?'':'en'} auf dem Desktop gespeichert${dort()?'':': '+ziel.name}.`+extra);
 }
 async function openFile(id){const f=files.find(x=>x.id===id);if(!f)return;const {data,error}=await sb.storage.from('minds-work').createSignedUrl(f.storage_path,900);if(error||!data?.signedUrl){setStatus('Die Datei konnte nicht geöffnet werden.');return}window.open(data.signedUrl,'_blank','noopener')}
-async function loadPlanner(){
-  let {data:b,error:be}=await sb.from('minds_work_buckets').select('id,name,description,terminplan_ref,sort_order,archived').eq('project_id',project.id).eq('archived',false).order('sort_order').order('id');if(be)throw be;
+async function loadPlanner(gilt=()=>true){
+  const pid=project.id;
+  let {data:b,error:be}=await sb.from('minds_work_buckets').select('id,name,description,terminplan_ref,sort_order,archived').eq('project_id',pid).eq('archived',false).order('sort_order').order('id');if(be)throw be;
   if(!b?.length){
     // Defaults are only seeded for brand-new projects. Archiving the last Bucket must not recreate them.
-    const existing=await sb.from('minds_work_buckets').select('id').eq('project_id',project.id).limit(1);
+    const existing=await sb.from('minds_work_buckets').select('id').eq('project_id',pid).limit(1);
     if(existing.error)throw existing.error;
     if(!existing.data?.length){
-      const rows=DEFAULT_BUCKETS.map((name,i)=>({project_id:project.id,name,sort_order:i*10}));
+      const rows=DEFAULT_BUCKETS.map((name,i)=>({project_id:pid,name,sort_order:i*10}));
       const ins=await sb.from('minds_work_buckets').insert(rows).select('id,name,description,terminplan_ref,sort_order,archived');
       if(ins.error)throw ins.error;
       b=ins.data||[];
     }
   }
-  buckets=b||[];
-  const {data:t,error:te}=await sb.from('isabella_tasks').select('id,client_key,title,due_date,completed_at,notes,work_bucket_id,work_status,priority,start_date,assignee,labels,checklist,attachments,links,sort_order,work_sort_order,assignee_person_id,user_id,metadata').eq('project_id',project.id).is('archived_at',null).order('work_sort_order',{ascending:true,nullsFirst:false}).order('sort_order').order('id');if(te)throw te;tasks=t||[];
-  if(tasks.length){
+  const {data:t,error:te}=await sb.from('isabella_tasks').select('id,client_key,title,due_date,completed_at,notes,work_bucket_id,work_status,priority,start_date,assignee,labels,checklist,attachments,links,sort_order,work_sort_order,assignee_person_id,user_id,metadata').eq('project_id',pid).is('archived_at',null).order('work_sort_order',{ascending:true,nullsFirst:false}).order('sort_order').order('id');if(te)throw te;const karten=t||[];
+  if(karten.length){
   const teamIdsFor=(links,primary)=>{
     const ids=[...new Set([...links].filter(x=>x.person_id)
       .sort((a,b)=>String(a.created_at||'').localeCompare(String(b.created_at||''))||
@@ -1010,13 +1021,14 @@ async function loadPlanner(){
     return ids;
   };
     const {data:links,error:ae}=await sb.from('minds_work_task_assignees')
-      .select('task_id,person_id,created_at').in('task_id',tasks.map(t=>t.id));
+      .select('task_id,person_id,created_at').in('task_id',karten.map(t=>t.id));
     if(ae)throw ae;
-    for(const task of tasks){
+    for(const task of karten){
       const ids=teamIdsFor((links||[]).filter(l=>l.task_id===task.id),task.assignee_person_id);
       task.assignee_person_ids=ids.length?ids:(task.assignee_person_id?[task.assignee_person_id]:[]);
     }
   }
+  if(gilt()){buckets=b||[];tasks=karten}
 }
 function localIso(){const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
 function taskMeta(t){
@@ -1596,12 +1608,13 @@ async function syncFromTerminplan(){
   };
 }
 async function renderPlanner(preview=false){
+  if(view!=='planner')return;const gilt=laufFuer('planner');   // die Karte kann von woanders gemeldet haben
   rememberBoard($('#workBody'));
   if(preview){
     const phase=musterPhase()||'LPH3',M=MUSTER_PLANNER[phase];
     const result=await fetch(M.daten,{cache:'no-store'});
     if(!result.ok)throw new Error('Das '+M.kurz+' konnte nicht geladen werden.');
-    const source=await result.json();
+    const source=await result.json();if(!gilt())return;
     if(source.phase!==phase||source.draft!==true||!Array.isArray(source.buckets)||
        source.buckets.some(b=>b.kind!==M.art||!b.gate))throw new Error('Das Muster ist nicht freigegeben oder fehlerhaft.');
     buckets=source.buckets.map((b,i)=>({id:b.id,name:b.title,description:b.plannerDescription||b.summary,terminplan_ref:b.gate,
@@ -1617,8 +1630,8 @@ async function renderPlanner(preview=false){
     })));
     team=[];
   }else{
-    await loadPlanner();team=await window.MINDS_WORK_TEAM.members(project.id);
-    plannerMe=(await getSession())?.user?.id||null;
+    await loadPlanner(gilt);if(!gilt())return;const leute=await window.MINDS_WORK_TEAM.members(project.id),me=(await getSession())?.user?.id||null;if(!gilt())return;
+    team=leute;plannerMe=me;
     const f=plannerFilter();
     if(!['all','mine','none'].includes(f.person)&&!team.some(p=>p.id===f.person))savePlannerFilter({...f,person:'all'});
   }
@@ -2019,13 +2032,13 @@ async function saveTask(existing){
   pendingTaskFiles=[];editingAttachments=[];window.ISABELLA_APP?.closeModal?.();await renderPlanner();setTimeout(()=>window.ISABELLA_SYNC_PULL_NOW?.(),0);
 }
 
-async function loadThreads(){
+async function loadThreads(gilt=()=>true){
   const {data,error}=await sb.from('minds_work_threads')
     .select('id,project_id,conversation_id,title,summary,status,capability_profile,sort_order,last_activity_at,updated_at,metadata')
     .eq('project_id',project.id).in('status',['active','archived'])
     .order('sort_order',{ascending:true}).order('updated_at',{ascending:false});
-  if(error)throw error;threads=data||[];
-  const ids=threads.map(x=>x.conversation_id).filter(Boolean);
+  if(!gilt())return;if(error)throw error;let liste=data||[];
+  const ids=liste.map(x=>x.conversation_id).filter(Boolean);
   if(ids.length){
     const {data:msgs}=await sb.from('conversation_messages')
       .select('conversation_id,role,content,created_at')
@@ -2033,8 +2046,9 @@ async function loadThreads(){
       .order('created_at',{ascending:false}).limit(240);
     const latest=new Map();
     for(const m of msgs||[])if(!latest.has(m.conversation_id))latest.set(m.conversation_id,m);
-    threads=threads.map(t=>({...t,preview:latest.get(t.conversation_id)||null}));
+    liste=liste.map(t=>({...t,preview:latest.get(t.conversation_id)||null}));
   }
+  if(gilt())threads=liste;
 }
 function threadDate(value){
   if(!value)return '';
@@ -2045,7 +2059,7 @@ function threadError(message){
   else if(message)setStatus(message);
 }
 async function renderThreads(){
-  await loadThreads();
+  const gilt=laufFuer('threads');await loadThreads(gilt);if(!gilt())return;
   const active=threads.filter(x=>x.status==='active'),archived=threads.filter(x=>x.status==='archived');
   if(activeThreadId&&active.some(x=>x.id===activeThreadId)){await renderThreadConversation(activeThreadId);return}
   activeThreadId=null;
@@ -2296,7 +2310,7 @@ async function renderThreadConversation(id){
   const thread=threads.find(x=>x.id===id);if(!thread){activeThreadId=null;await renderThreads();return}
   const body=$('#workBody');body.innerHTML='<div class="surface-loading">Thread wird geöffnet …</div>';
   try{
-    const messages=await loadThreadMessages(thread);
+    const messages=await loadThreadMessages(thread);if(view!=='threads'||activeThreadId!==id)return;
     body.innerHTML=`<section class="work-thread-conversation">
       <header class="work-thread-head"><button data-thread-back class="text-btn">‹ Threads</button><div><strong>${esc(thread.title)}</strong><span>${esc(project.name)}</span></div>${OFFICE?'':`<a class="work-thread-claude" href="${esc(claudeContinueUrl(thread))}" target="_blank" rel="noopener" title="Abrir este tema en Claude con el conector Window">In Claude fortsetzen</a>`}<button data-thread-actions class="work-thread-head-more" aria-label="Thread-Optionen">•••</button></header>
       ${themenblattMarkup(thread)}<div class="work-thread-log" id="workThreadLog">${messages.map(threadMessageMarkup).join('')||'<div class="work-thread-empty">Dieser Thread ist noch leer. Stellen Sie die erste Frage.</div>'}</div>
@@ -2327,7 +2341,7 @@ async function renderThreadConversation(id){
     threadAnhaengeZeichnen(thread.id);
     void hydrateThreadArtifacts(body);
     requestAnimationFrame(()=>{const log=$('#workThreadLog');if(log)log.scrollTop=log.scrollHeight});
-  }catch(e){console.error(e);body.innerHTML='<div class="work-empty">Dieser Thread konnte nicht geöffnet werden.</div>'}
+  }catch(e){console.error(e);if(view==='threads'&&activeThreadId===id)body.innerHTML='<div class="work-empty">Dieser Thread konnte nicht geöffnet werden.</div>'}
 }
 async function sendThreadMessage(thread,overrideMessage=null){
   if(threadInFlight.has(thread.id))return;

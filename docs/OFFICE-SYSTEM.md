@@ -24,7 +24,7 @@ Privat bleiben: eigene Aufgaben, der eigene Kalender, die Threads und das Gespr�
   - Beschlüsse im Projektwissen prüfen;
   - neue Fassungen von Prüfpunkten aus dem Musterabgleich übernehmen;
   - mit den Admins den Katalog der Gewerke pflegen.
-- **Admin**: Mitglieder, Leitfaden «Was darf ins TBA Office?», Kosten der KI und Systemstatus.
+- **Admin**: Mitglieder, Leitfaden «Was darf ins TBA Office?», Kosten der KI und Systemstatus. Dateien und Projektwissen sehen auch Admins nur in Projekten, zu deren Team sie gehören; wo es darauf ankommt, fragt das Office und nimmt sie mit einem Klick auf.
 - **Controlling**: Sätze, Gehälter und Stunden je Person nur mit eigenem Zugang. Das Team sieht den Gewinn nur als Stufe.
 
 ## Work: die Reiter eines Projekts

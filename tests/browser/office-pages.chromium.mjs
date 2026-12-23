@@ -546,6 +546,17 @@ test('Pages im Büro: Pläne hochladen zeigt vorher Nummer, Titel und Index; Tit
   await page.close();
 });
 
+// Die spätere Antwort des vorigen Projekts darf die Seite des neuen nicht ersetzen (Durchsicht vom 22.12.2026).
+test('Pages mit zwei Projekten: Wer schnell wechselt, sieht das Projekt, das gewählt ist',async()=>{
+  const ZWEI='aaaaaaaa-0000-4000-8000-0000000000b2',{page,fehler}=await seite({pages:{access_token:'pages-token-zwei',user:{id:'u1',email:'ana@example.org',user_metadata:{}}}});let langsam='';
+  await page.route(/functions\/v1\/pages-tuer/,async r=>{const body=JSON.parse(r.request().postData()||'{}');if(body.aktion!=='seite')return r.fallback();const a=antwort('pages-token-zwei',body);a.seite={...a.seite,titel:body.projekt===ZWEI?'Haus am Hang':'Haus am See'};
+    if(body.projekt===langsam)await new Promise(t=>setTimeout(t,1200));await r.fulfill({status:200,contentType:'application/json',body:JSON.stringify(a)})});
+  await page.goto(adresse('pages/'));await page.waitForSelector('#app:not(.hidden)');const waehle=async id=>{await page.click('#projektKnopf');await page.click('#projektMenue [data-projekt="'+id+'"]')},titel=()=>page.$eval('#v-start h1',e=>e.textContent.trim());
+  await waehle(ZWEI);await page.waitForFunction(()=>/Haus am Hang/.test(document.querySelector('#v-start h1').textContent));
+  langsam=PID;await waehle(PID);await page.waitForTimeout(150);await waehle(ZWEI);await page.waitForTimeout(1900);
+  assert.equal(await titel(),'Haus am Hang');assert.equal(await page.evaluate(()=>localStorage.getItem('tba-pages-projekt')),ZWEI);assert.deepEqual(fehler,[]);await page.close();
+});
+
 // Dateien des Projekts legt nur sein Team ab, auch bei der Büroleitung (Durchsicht vom 22.12.2026): einmal fragen, dann weiter.
 test('Pages im Büro: Hochladen, wenn man nicht im Projektteam ist: eine Frage, dann geht es weiter',async()=>{
   const {page,fehler}=await seite({office:{access_token:'office-token',user:{id:'u-office',email:'pl@bernhardarchitekten.com',user_metadata:{}}},daten:{office_project_members:[]}});

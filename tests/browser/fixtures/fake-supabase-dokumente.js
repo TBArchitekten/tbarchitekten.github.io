@@ -72,15 +72,15 @@
     // Eine gleichzeitige Änderung von jemand anderem: Feld setzen und Revision erhöhen.
     fremd(zeileId,feld,wert){const z=db.office_projektdokument_zeilen.find(x=>x.id===zeileId);z.daten={...z.daten,[feld]:wert};z.server_revision++;z.updated_at=jetzt();sichern()}};
   function builder(table){
-    const filter=[];let op='select',daten=null,einzeln=false,zurueck=false,sort=null,grenze=null;
+    const filter=[];let op='select',daten=null,einzeln=false,zurueck=false,sort=[],grenze=null,ab=0;
     const q={
       select(){if(op!=='select')zurueck=true;return q},
       eq(c,v){filter.push(r=>String(r[c])===String(v));return q},
       is(c,v){filter.push(r=>(r[c]??null)===v);return q},
       in(c,v){const s=new Set(v.map(String));filter.push(r=>s.has(String(r[c])));return q},
       gt(c,v){filter.push(r=>String(r[c])>String(v));return q},
-      order(c,o){sort=[c,o?.ascending!==false];return q},
-      limit(n){grenze=n;return q},
+      order(c,o){sort.push([c,o?.ascending!==false]);return q},
+      limit(n){grenze=n;return q},range(a,b){ab=a;grenze=b-a+1;return q},
       insert(p){op='insert';daten=p;return q},
       update(p){op='update';daten=p;return q},
       delete(){op='delete';return q},
@@ -147,8 +147,9 @@
         // Wie der Verlauf (vorgang «geloescht»): die Nummern gelöschter Zeilen je Dokument.
         if(table==='office_projektdokument_zeilen')db.__geloescht=(db.__geloescht||[]).concat(treffer.map(r=>({dokument_id:r.dokument_id,nr:r.nr})));
         db[table]=zeilen.filter(r=>!treffer.includes(r));sichern();return {data:null,error:null}}
-      if(sort)treffer=[...treffer].sort((a,b)=>{const x=a[sort[0]],y=b[sort[0]];return (typeof x==='number'&&typeof y==='number'?x-y:String(x)<String(y)?-1:String(x)>String(y)?1:0)*(sort[1]?1:-1)});
-      if(grenze)treffer=treffer.slice(0,grenze);
+      if(sort.length)treffer=[...treffer].sort((a,b)=>{for(const [c,auf] of sort){const x=a[c],y=b[c],d=(typeof x==='number'&&typeof y==='number'?x-y:String(x)<String(y)?-1:String(x)>String(y)?1:0)*(auf?1:-1);if(d)return d}return 0});
+      // Wie die Datenbank: höchstens tausend Zeilen auf einmal, und sie sagt nicht, dass etwas fehlt.
+      treffer=treffer.slice(ab,ab+Math.min(grenze||1000,1000));
       return {data:einzeln?(treffer[0]?kopie(treffer[0]):null):kopie(treffer),error:null};
     }
     return q;

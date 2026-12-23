@@ -182,7 +182,9 @@ $('#mehrKnopf').addEventListener('click',e=>{e.stopPropagation();const auf=$('#l
 document.addEventListener('click',e=>{if(!e.target.closest('#projekt,#leisteUnten,#mehrKnopf'))menueZu()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')menueZu()});
 async function laden(){
-  try{P=await tuer('seite',{projekt:projektId})}catch(e){$('#laden').classList.remove('hidden');$('#laden').textContent='Die Projektseite konnte nicht geladen werden.';return}
+  // Wer inzwischen ein anderes Projekt gewählt hat, bekommt dessen Seite, nicht die spätere Antwort des vorigen (23.12.2026).
+  const fuer=projektId;let neu=null;try{neu=await tuer('seite',{projekt:fuer})}catch(e){if(projektId!==fuer)return;$('#laden').classList.remove('hidden');$('#laden').textContent='Die Projektseite konnte nicht geladen werden.';return}
+  if(projektId!==fuer)return;P=neu;
   try{localStorage.setItem('tba-pages-projekt',projektId)}catch{}
   ROH=P;if(!P.bearbeiten)bearb=false;anwenden();
   $('#laden').classList.add('hidden');$('#app').classList.remove('hidden');

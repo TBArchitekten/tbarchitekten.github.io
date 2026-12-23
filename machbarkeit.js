@@ -214,7 +214,7 @@ async function holeAmt(){
   if(r){let lo=1e9,hi=-1e9;for(const v of r.z)if(Number.isFinite(v)){lo=Math.min(lo,v);hi=Math.max(hi,v)}a.raster={...r,x0:r.x0-E0,y0:r.y0-N0,min:lo,max:hi};
     if(!st.ort.gelaende){const sw=4,n=Math.ceil((WEIT+8)/sw),x0=st.ort.punkt[0]-n*sw,y0=st.ort.punkt[1]-n*sw,nx=2*n+1,h0=Math.floor(lo),zz=[];for(let j=0;j<nx;j++)for(let i=0;i<nx;i++)zz.push(Math.round((O.hoeheIm(a.raster,x0+i*sw,y0+j*sw)-h0)*100));st.ort.gelaende={x0:rund3(x0),y0:rund3(y0),s:sw,nx,ny:nx,h0,z:zz};R=null;dirty=true}}
   st.ort.quelle=k?.quelle||'';if(land==='BY'||!a.flurstuecke.length)a.karte=await bildVon(O.karte(land==='BY'?'parzellenfarbe_BY':'karte',kasten(),2048,2048)).then(i=>land==='BY'?O.ruhig(i):i).catch(()=>null);
-  amt=a;amtlicheFlaechen();
+  if(st.ort!==wo)return;amt=a;amtlicheFlaechen();   // inzwischen eine andere Studie offen: Ihre Umgebung holt sie selbst
 }
 // Was auf dem eigenen Grundstück steht, weicht dem Neuen, solange niemand sagt, dass es bleibt; auch ein Gebäude, das über die Grenze reicht.
 const istBestand=(h,eigen=st.flaechen.filter(f=>f.art==='grundstueck'))=>h.p.length>2&&eigen.some(g=>K.ueberlapp(h.p,g.p)>12);
@@ -435,7 +435,7 @@ async function stelle(r){
 }
 async function ladeBild(){
   const b=st.bild;if(!b){schliesseBlatt();plan=null;zeichnen?.setzeBild(null);return}const f=dateien.find(x=>x.id===b.file_id);if(!f)return;
-  try{if(blatt?.id!==f.id){schliesseBlatt();blatt={id:f.id,doc:await UL.oeffne(await herunter(f),istPdf(f))}}const c=await blatt.doc.bild(b.seite,3400);if(b.px&&b.px!==c.width)b.m*=b.px/c.width;b.px=c.width;b.py=c.height;plan=c;zeichnen?.setzeBild({href:UL.jpeg(c,9e6)||c.toDataURL('image/jpeg',.8),breite:c.width,hoehe:c.height});if(ueber==='plan')zeigeModell()}catch(e){console.warn('Plan',e.message)}
+  try{if(blatt?.id!==f.id){schliesseBlatt();blatt={id:f.id,doc:await UL.oeffne(await herunter(f),istPdf(f))}}const c=await blatt.doc.bild(b.seite,3400);const j=st.bild;if(j?.file_id!==b.file_id||j.seite!==b.seite)return;if(j.px&&j.px!==c.width)j.m*=j.px/c.width;j.px=c.width;j.py=c.height;plan=c;zeichnen?.setzeBild({href:UL.jpeg(c,9e6)||c.toDataURL('image/jpeg',.8),breite:c.width,hoehe:c.height});if(ueber==='plan')zeigeModell()}catch(e){console.warn('Plan',e.message)}
 }
 
 // ---------- Umgebung ----------
