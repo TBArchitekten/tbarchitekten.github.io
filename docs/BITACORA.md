@@ -17,6 +17,23 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-23 · Desktop: Ordner für alle Projekte, mit «Anleitungen»; das Handbuch · Claude
+- Qué cambió y por qué: Edgar Martínez, 23.12.2026, 14:37: «en los Desktop debe de haber Ordner que todos los equipos y proyectos vean, por ejemplo un Ordner para Anleitungen que sale en todos los Desktops», und 14:43: «pensé en hacer con todos los Anleitungen un “Buch” de Office en donde está todo adentro». Bisher lagen 41 Anleitungen verstreut hinter ihren Werkzeugen; die meisten kannte nur der Assistent.
+  - **Ordner für alle Projekte:** Jeder Desktop zeigt sie vor den eigenen, grau und mit dem Zusatz «für alle Projekte». «＋ Ordner» fragt, wer ihn sieht: das Projektteam oder alle Projekte. Was darin liegt, gibt es einmal. Auch wer nicht im Projektteam ist, sieht diese Ordner.
+  - **«Anleitungen»** ist in jedem Desktop da, ohne dass jemand etwas hochlädt: alle Anleitungen in neun Kapiteln, jede mit einer Zeile, wozu sie gut ist, durchsuchbar und immer in der heutigen Fassung. Eigene Anleitungen des Büros zieht man einfach hinein.
+  - **Das Handbuch** (Werkzeuge → Handbuch): dieselben Anleitungen als ein Buch mit Kapiteln und Nummern, einer Suche bis in den Text, «Weiter» zur nächsten und einem Druck, ganz oder je Kapitel, mit Umschlag, Inhalt und Seitenzahlen. Es gibt keinen zweiten Text zu pflegen.
+  - «Neuer Ordner» fragt jetzt in einem Fenster des Office statt im Dialog des Browsers.
+- Archivos: neu `anleitung.html`, `anleitung-kern.js`, `anleitung-seite.js`, `app/desktop-buero.{js,css}`, `tests/office-handbuch.test.mjs`, `tests/browser/{office-handbuch,office-desktop-ordner}.chromium.mjs`, `tests/sql/office-ordner-fuer-alle-acceptance.sql`; `anleitungen.json` (Kapitel, Name, Zeile, Stichworte), `anleitung.css`, `app/{index.html,work.js,shell.js,office-desktop-ops.js,office-werkzeug.js}`, die großen Anleitungen (nur Fassung), Tests mit Fassungen; `.github/workflows/{verify,verify-romy-browser}.yml`; `docs/{OFFICE-SYSTEM,ESTADO,BITACORA}.md`.
+- Base de datos: sin migración; las reglas de carpetas sin proyecto existen desde el 04.11.2026.
+- Deploy de funciones: ninguno.
+- Cómo se probó: `node --test`; Abnahme in der Datenbank mit den echten Regeln (zwei Personen, eine ohne Projektteam, eine fremde); Browser: ablegen, umbenennen, löschen, Projekt wechseln, iPhone-Breite; das ganze Handbuch als PDF gesetzt (477 Seiten A4, kein Verweis ins Leere).
+- Quedó pendiente o sin probar: Die Texte der Anleitungen selbst sind noch nicht durchgesehen (folgt); Drucken aus der iPhone-App.
+- Riesgos o decisiones que necesitan a Gari: ninguno.
+- Nachtrag: #430 ist seit dem 23.12., 14:49 in main; Migration `20261223170000_office_kosten_importe.sql` um 14:50 angewendet (Tabelle mit RLS, zwei Regeln, nur Lesen und Anlegen).
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-23 · Kostenberechnung: von der Menge zurück bis zum Bauteil in Archicad · Claude
 - Qué cambió y por qué: Edgar Martínez, 23.12.2026, 07:13: «Empieza con todo lo que puedas hacer tú». Offen seit dem 22.11. (Issue #129): Beim Einlesen der Mengen aus Archicad blieb nur die Summe je Bauteiltyp. Aus welchen Bauteilen eine Menge kam und welche davon neu sind, war nicht mehr zu sagen.
   - **Jede Auswertung bleibt aufbewahrt**, Zeile für Zeile und unveränderlich, mit Dateiname, Prüfsumme und auf Wunsch dem Stand des Modells («Vorabzug 02»), der dann auch im Mengennachweis steht.

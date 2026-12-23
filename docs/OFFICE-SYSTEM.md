@@ -39,7 +39,8 @@ Privat bleiben: eigene Aufgaben, der eigene Kalender, die Threads und das Gespr�
 - die Muster: Terminpläne, Muster-Planner, Muster-Kostenberechnung, Bürovorlagen des Projektstarts;
 - Produktbibliothek und Herstellerkatalog;
 - Leistungsverzeichnis, Machbarkeit;
-- «Das Büro nach Wochen» und die Übersicht des Controllings.
+- «Das Büro nach Wochen» und die Übersicht des Controllings;
+- das Handbuch: alle Anleitungen in einem Buch.
 
 ## Projektbeginn, Leitidee und Machbarkeit
 
@@ -238,6 +239,13 @@ Der **Desktop** hält Ordner und Dateien des Projekts. Hinein kommen Dateien:
 - aus Pages (Ordner «Pages» mit Unterordnern).
 
 Löschen kann eine Datei, wer sie hochgeladen hat. Was Pages zeigt und was im Austausch ausgegeben oder eingegangen ist, bleibt.
+
+### Ordner für alle Projekte
+
+Seit 23.12.2026 zeigt jeder Desktop vor seinen eigenen Ordnern die des ganzen Büros: grau, mit dem Zusatz «für alle Projekte». Was darin liegt, gibt es nur einmal, und jede Person im Büro sieht es, auch wer nicht im Projektteam ist.
+- **«Anleitungen»** ist immer da: alle Anleitungen des Office in der heutigen Fassung, mit Suche. Darunter steht, was das Büro selbst dazulegt (PDF, Word); einfach hineinziehen.
+- **Weitere anlegen:** «＋ Ordner» → «Alle Projekte», zum Beispiel für Vorlagen. Umbenennen und, wenn er leer ist, löschen lässt er sich wie jeder andere.
+- Nichts hineinlegen, was nur ein Projekt angeht. Der Assistent liest diese Dateien nicht; er liest Projektdateien und die Anleitungen.
 
 ### Wie Dateien gelesen werden
 
@@ -455,7 +463,13 @@ Zeiten in Winterzeit.
 
 ## Anleitungen des Office
 
-Die Liste liegt im Office (`anleitungen.json`); der Assistent liest sie alle. In Klammern die Id für `office_anleitung`:
+Alle zusammen sind das **Handbuch** (Werkzeuge → Handbuch, seit 23.12.2026): Kapitel, Suche bis in den Text, «Weiter» zur nächsten Anleitung, und zum Drucken oder als PDF ganz oder je Kapitel. Dieselben Anleitungen stehen in jedem Desktop im Ordner «Anleitungen».
+
+Der Assistent liest sie alle; man kann ihn auch einfach fragen.
+
+### Alle Anleitungen und ihre Id
+
+In Klammern die Id, unter der der Assistent sie nachschlägt:
 - So arbeitet das Office (system).
 - Beginn: Projektbeginn (projektbeginn), Leitidee (leitidee), Machbarkeit (machbarkeit), Braucht Sie (braucht-sie), Das Büro nach Wochen (wochen).
 - Austausch (austausch): ausgeben, annehmen, besprechen.
