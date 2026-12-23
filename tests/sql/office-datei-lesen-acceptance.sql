@@ -113,29 +113,34 @@ begin
   if t <> 'Grundriss.pdf:Grundriss Erdgeschoss / Satzung.pdf:Grundriss Erdgeschoss / Vertrag.pdf:Seite eins, vom Modell' then raise exception 'Bestand: %', t; end if;
   if (select count(*) from public.minds_work_source_text_receipts where file_id in (f6, f7, f8)) <> 3 or (select count(*) from public.minds_work_source_segments where file_id in (f6, f7, f8)) <> 6 then raise exception 'doppelte Belege'; end if;
 
+  -- Mit den Rechten, mit denen der Dienst läuft. Was nur er aufrufen darf und nicht mit eigenen Rechten läuft, fragt nichts im Schema private:
+  -- Das sieht er nicht (am 23.12.2026 brach deshalb jeder Lauf ab, und die Abnahme lief als Eigentümer).
+  select string_agg(q.proname, ', ') into t from pg_proc q join pg_namespace s on s.oid = q.pronamespace
+   where s.nspname = 'public' and q.prokind = 'f' and not q.prosecdef and q.prosrc ~* '\mprivate\.' and has_function_privilege('service_role', q.oid, 'execute') and not has_function_privilege('authenticated', q.oid, 'execute');
+  if t is not null then raise exception 'Der Dienst sieht das Schema private nicht: %', t; end if;
   -- Der Server: ein frisches PDF lässt er zehn Minuten dem Browser, dann nimmt er es, auch mit 30 MB; ein Film wartet auf nichts.
   delete from public.minds_work_files where project_id = p and id <> f1;
   update public.minds_work_files set index_status = 'indexed' where project_id <> p and index_status = 'stored';
   insert into public.minds_work_files (id, user_id, project_id, name, mime_type, size_bytes, storage_path, source_kind, created_at) values
     (f4, a, p, 'Studie.pdf', 'application/pdf', 45000000, a || '/x/root/studie-fa23.pdf', 'document', now() - interval '5 minutes');
-  perform public.minds_reconcile_work_ingest(2, false);
+  execute 'set local role service_role'; perform public.minds_reconcile_work_ingest(2, false); execute 'reset role';
   if exists (select 1 from public.minds_work_ingest_queue where file_id = f4) then raise exception 'zu früh genommen'; end if;
   delete from public.minds_work_files where id = f4;
   insert into public.minds_work_files (id, user_id, project_id, name, mime_type, size_bytes, storage_path, source_kind, created_at) values
     (f4, a, p, 'Studie.pdf', 'application/pdf', 45000000, a || '/x/root/studie-fa23b.pdf', 'document', now() - interval '11 minutes'),
     (f5, a, p, 'Bild.png', 'image/png', 25000000, a || '/x/root/bild-fa23.png', 'image', now() - interval '12 minutes');
-  perform public.minds_reconcile_work_ingest(2, false);
+  execute 'set local role service_role'; perform public.minds_reconcile_work_ingest(2, false); execute 'reset role';
   select string_agg(f.name || '=' || q.status || '/' || coalesce(q.last_error, '-'), ', ' order by f.name) into t from public.minds_work_ingest_queue q join public.minds_work_files f on f.id = q.file_id where q.file_id in (f4, f5);
   if t <> 'Bild.png=waiting_parser/docling_required_large_source, Studie.pdf=queued/-' then raise exception 'Einordnung: %', t; end if;
   -- Was früher zurückgestellt war, kommt wieder dran: ein PDF nach drei Tagen, ein Bild sofort; das zu große Bild bleibt für einen Browser.
   update public.minds_work_ingest_queue set status = 'waiting_parser', last_error = 'docling_required_large_source', updated_at = now() where file_id = f4;
-  v := public.minds_reconcile_work_ingest(2, false); if (v ->> 'resumed')::int <> 0 then raise exception 'sofort wieder: %', v; end if;
+  execute 'set local role service_role'; v := public.minds_reconcile_work_ingest(2, false); execute 'reset role'; if (v ->> 'resumed')::int <> 0 then raise exception 'sofort wieder: %', v; end if;
   insert into public.minds_work_files (id, user_id, project_id, name, mime_type, size_bytes, storage_path, source_kind, index_status, created_at) values
     (f2, a, p, 'Ansicht.jpg', 'image/jpeg', 11000000, a || '/x/root/ansicht-fa23.jpg', 'image', 'waiting_parser', now() - interval '5 days');
   insert into public.minds_work_ingest_queue (file_id, project_id, user_id, status, last_error, updated_at) values (f2, p, a, 'waiting_parser', 'needs_private_docling_image', now());
-  v := public.minds_reconcile_work_ingest(2, false); if (v ->> 'resumed')::int <> 1 or (select status from public.minds_work_ingest_queue where file_id = f2) <> 'queued' then raise exception 'Bild nicht wieder dran: %', v; end if;
+  execute 'set local role service_role'; v := public.minds_reconcile_work_ingest(2, false); execute 'reset role'; if (v ->> 'resumed')::int <> 1 or (select status from public.minds_work_ingest_queue where file_id = f2) <> 'queued' then raise exception 'Bild nicht wieder dran: %', v; end if;
   update public.minds_work_ingest_queue set updated_at = now() - interval '73 hours' where file_id in (f4, f5);
-  perform public.minds_reconcile_work_ingest(2, false);
+  execute 'set local role service_role'; perform public.minds_reconcile_work_ingest(2, false); execute 'reset role';
   select string_agg(q.status, ',' order by f.name) into t from public.minds_work_ingest_queue q join public.minds_work_files f on f.id = q.file_id where q.file_id in (f4, f5);
   if t <> 'waiting_parser,queued' then raise exception 'wieder dran: %', t; end if;
   raise notice 'Dateien lesen, Abnahme bestanden';

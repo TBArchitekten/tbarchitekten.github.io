@@ -89,7 +89,9 @@ test('die Funktion: Anmeldung und Projektteam vor dem bezahlten Aufruf; höchste
 test('zwei Wege: zuerst ein Browser am Rechner, nach zehn Minuten der Server; geladen wird in der App, dieselben Fassungen wie im Austausch',()=>{
   const l=read('app/datei-lesen.js'),m=read('supabase/migrations/20261223081500_office_datei_lesen.sql'),h=read('app/index.html'),a=read('austausch.html');
   assert.match(l,/matchMedia\('\(min-width:1000px\) and \(pointer:fine\)'\)/);assert.match(l,/navigator\.locks\.request\('tba-datei-lesen',\{ifAvailable:true\}/);
-  assert.match(m,/f\.created_at<now\(\)-interval '10 minutes' or not private\.office_datei_im_browser\(f\.name\)/);
+  // Der Server fragt dieselben Endungen, steht aber im Schema public: Das Schema private sieht der Dienst nicht (23.12.2026).
+  const s=read('supabase/migrations/20261223085500_office_datei_lesen_dienst.sql'),endungen=x=>/\((pdf\|png[^)]*)\)\$/.exec(x)?.[1];assert.match(s,/f\.created_at<now\(\)-interval '10 minutes' or lower\(f\.name\) !~ '/);assert.ok(endungen(m));assert.equal(endungen(s),endungen(m));
+  assert.doesNotMatch(s.slice(s.indexOf('create or replace')),/private\./);
   for(const f of ['post-kern.js','besprechung-kern.js']){const v=new RegExp('\\./'+f.replace('.','\\.')+'\\?v=(\\d+)').exec(a)[1];assert.ok(l.includes("'../"+f+'?v='+v+"'"),f+' v'+v)}
   assert.ok(h.indexOf('../datei-lesen-kern.js?v=')<h.indexOf('./datei-lesen.js?v=')&&h.indexOf('./datei-lesen.js?v=')<h.indexOf('./work.js?v='));
   // Dieselben Endungen im Browser und in der Datenbank
