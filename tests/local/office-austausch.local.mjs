@@ -89,5 +89,8 @@ await pruefe('Projektauftakt festhalten: der Projektstartvermerk entsteht im sel
   const plan2 = V.auftrag({ zeilen: await zeilen(art), eintraege: [...c4, { feld: 'P-MUS', wert: '', ja: 'ja' }], ziele: [] }), m = muss(await halt(b, plan2)); assert.deepEqual((Array.isArray(m) ? m[0] : m).vermerk, { alt: 1, neu: 0 });
   const nach = await zeilen(art); assert.deepEqual([nach.find(z => z.id === vier.id).daten.stand, nach.find(z => z.id === vier.id).daten.bestaetigt, nach.find(z => z.daten.code === 'P-MUS').daten.festlegung], ['angefordert', undefined, 'ja'], 'nichts wird halb übernommen');
   assert.equal((await lies('office_projektdokument_aenderungen', { dokument_id: await liste(art) })).filter(x => x.vorgang === 'geaendert' && x.feld === 'festlegung').length, 1, 'steht im Verlauf der Liste');
+  // Angelegt, aber leer (geöffnet und nicht ausgefüllt): Die Vorlage kommt in dasselbe Dokument, das Gespräch wird festgehalten.
+  const dok = await liste(art); muss(await sbA.from('office_projektdokument_zeilen').delete().eq('dokument_id', dok).select('id')); assert.equal((await zeilen(art)).length, 0);
+  const c = await gespraech('2027-01-13', punkt('Fünf Schlafzimmer.')), l = muss(await halt(c, erst)); assert.deepEqual((Array.isArray(l) ? l[0] : l).vermerk, { angelegt: true }); assert.equal((await lies('office_projektdokumente', { ...f, art })).length, 1); assert.equal((await zeilen(art)).length, erst.anlegen.length);
 });
 console.log(zahl + ' geprüft');

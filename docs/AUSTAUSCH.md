@@ -37,7 +37,7 @@ Fachplaner legen unseren Grundriss unter ihre Leitungen. Das Office findet ihn d
 2. Unter **«Mit»** wählen, wer dabei ist; die Punkte folgen. Ein getipptes Büro erkennt das Office an seinem Namen («Haustechnik …», «… TWP»). Was nicht hineingehört, mit × heraus; was fehlt, unter «weitere offene Punkte» oder als eigener Punkt dazu.
 3. Die **Einladung** ist geschrieben. Sie sagt auch, zu welchen Punkten eine Entscheidung mitzubringen ist. Steht die Uhrzeit fest, gibt es den Kalendereintrag dazu.
 
-Hängt eine Entscheidung an einem Meilenstein («bis M05»), steht bei ihr, wie lange sie warten kann. Hat sie keinen Puffer, nennt die Einladung, was daran hängt.
+Hängt eine Entscheidung an einem Vorgang oder Meilenstein des Terminplans, steht bei ihr, wie lange sie warten kann. Hat sie keinen Puffer, nennt die Einladung, was daran hängt.
 
 Steht das Gespräch nicht im Terminplan: oben **«Gespräch festhalten»**, den Tag wählen.
 

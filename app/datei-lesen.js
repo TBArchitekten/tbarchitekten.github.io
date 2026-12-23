@@ -73,7 +73,7 @@ async function schrift(blob,name,art){
   if(art==='mail'){const m=P.art(name,b)==='msg'?P.msg(b):P.eml(b);return eins([m.betreff,['Von: '+(m.von?.name||m.von?.email||''),m.datum].filter(Boolean).join(', '),m.text,m.anhaenge?.length&&'Anhänge: '+m.anhaenge.map(a=>a.name).join(', ')].filter(Boolean).join('\n\n'))}
   let z;try{z=await P.zip(b)}catch{throw nie('Die Datei ist beschädigt')}
   if(art==='folien'){const l=K.folien(z,als);return {seiten:l,gesamt:l.length}}
-  if(!window.TBA_BESPRECHUNG)await skript('../besprechung-kern.js?v=3');const t=K.wort(z,als,window.TBA_BESPRECHUNG.wordText);if(t===null)throw nie('Die Datei ist beschädigt');return eins(t);
+  if(!window.TBA_BESPRECHUNG)await skript('../besprechung-kern.js?v=4');const t=K.wort(z,als,window.TBA_BESPRECHUNG.wordText);if(t===null)throw nie('Die Datei ist beschädigt');return eins(t);
 }
 /* Eine Datei lesen. hilfe: {ansehen,melde,nurText} → {seiten,gesamt} */
 async function lies(blob,name,hilfe={}){const a=K.art(name);if(a==='pdf')return pdf(blob,hilfe);if(a==='bild')return bild(blob,hilfe);if(a)return schrift(blob,name,a);throw nie('Kein Leser für dieses Format')}

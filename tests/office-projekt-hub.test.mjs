@@ -197,7 +197,7 @@ test('Seite und Werkzeug: nur öffentliche Schlüssel, Anmeldung je Person, kurz
   assert.match(werkzeug,/const HUB_FUNKTION='https:\/\/mmrteayudgywutghpdev\.supabase\.co\/functions\/v1\/hub-office';/);
   assert.match(werkzeug,/headers:\{'Content-Type':'application\/json',Authorization:'Bearer '\+token\}/);
   assert.match(werkzeug,/await sb\.from\('office_projektdokument_zeilen'\)\.insert\(\{dokument_id:dok\.id,daten:K\.ausgabeZeile\(/);
-  assert.match(work,/ hub:\{page:'\.\.\/pages\/',name:'Pages',single:true,\n  src:pid=>'\.\.\/pages\/\?projekt='\+encodeURIComponent\(pid\)\+'&im=office'\},/,'der Reiter zeigt die Seite selbst');
+  assert.match(work,/ hub:\{page:'\.\.\/pages\/',name:'Pages',single:true,\n[^\n]*\n  src:pid=>\{const z=pagesZiel;pagesZiel=null;return '\.\.\/pages\/\?projekt='\+encodeURIComponent\(pid\)\+'&im=office'\+/,'der Reiter zeigt die Seite selbst, aus «Braucht Sie» gleich bei den Fragen');
   assert.match(shell,/<button data-work-view="hub" hidden>Pages<\/button>/);
   // Seit dem Leistungsverzeichnis (19.12.2026) steht lv.html hinter dem Hub in der Liste.
   assert.match(read('app/office-werkzeug.js'),/'projekt-hub\.html',('lv\.html',)?('vergabe-hilfe\.html',)?('planner-lph5-hilfe\.html')?(,'planner-lph2-hilfe\.html')?(,'projektbeginn\.html')?(,'leitidee\.html')?(,'wochen\.html')?(,'machbarkeit\.html')?(,'austausch\.html')?\]\);/);

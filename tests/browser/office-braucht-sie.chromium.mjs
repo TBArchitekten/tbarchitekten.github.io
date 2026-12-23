@@ -117,6 +117,19 @@ test('Nach der Präsentation: «Festhalten, was war» öffnet das Gespräch im R
     assert.deepEqual(fehler,[]);
   }finally{await ctx.close()}
 });
+// Fragen in Pages (23.12.2026): Die Karten legt die Datenbank an, wenn die Bauherrschaft fragt oder antwortet.
+test('Die Bauherrschaft fragt oder antwortet in Pages: «Antworten» öffnet dort die Fragen, ihre Antwort führt zur Klärung; «Gelesen» legt sie ab',async()=>{
+  const Z7='eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',karte=(id,titel,text,bezug)=>({id,project_id:P,schluessel:'bauherr:'+id,art:'frage',titel,text,warum:'In Pages.',gewicht:88,status:'offen',quelle:'system',belege:[],bezug:{pages:'fragen',...bezug},faellig:null,created_at:'2027-02-04T09:00:00Z',updated_at:'2027-02-04T09:00:00Z'});
+  const d=db0({office_projekt_fragen:[karte('q1','Frage der Bauherrschaft','Wann beginnt der Rohbau?',{antworten:[['pages','Antworten']]}),karte('q2','Antwort der Bauherrschaft','«Bleibt der Kamin?» Ja.',{liste:'klaerungsliste',zeile:Z7,antworten:[['oeffnen','In der Klärungsliste öffnen'],['gelesen','Gelesen']]})],office_projektdokumente:[{id:'d-k',project_id:P,art:'klaerungsliste',meta:{}}],office_projektdokument_zeilen:[{id:Z7,dokument_id:'d-k',nr:7,daten:{sachverhalt:'Kamin',status:'offen',verantwortlich:'AG'}}]});
+  const {ctx,page,fehler,foto,db}=await panorama(d,'2027-02-05'),src=w=>page.waitForFunction(w=>document.querySelector('#workToolHost [data-work-tool-pane="'+w+'"] iframe')?.getAttribute('src')||false,w,{polling:50}).then(h=>h.jsonValue()),zurueck=()=>page.evaluate(()=>document.querySelector('[data-work-view="overview"]').click());
+  try{
+    const k=page.locator('[data-bs="bauherr:q1"]'),a=page.locator('[data-bs="bauherr:q2"]');await k.waitFor();await a.waitFor();assert.match(await k.innerText(),/Frage der Bauherrschaft\s+Wann beginnt der Rohbau\?/);// Nur ein Weg zu antworten: Was man hier hineinschriebe, läse die Bauherrschaft nie.
+    assert.deepEqual(await k.locator('button:visible').allInnerTexts(),['Antworten','Später']);assert.deepEqual(await a.locator('button:visible').allInnerTexts(),['In der Klärungsliste öffnen','Gelesen','Später']);await foto('braucht-pages');
+    await k.locator('[data-bs-antwort="pages"]').click();assert.match(await src('hub'),/\/pages\/\?projekt=[^&]+&im=office#fragen$/);assert.equal((await db('office_projekt_fragen')).find(x=>x.id==='q1').status,'offen','beantwortet ist sie erst in Pages');
+    await zurueck();await a.locator('[data-bs-antwort="oeffnen"]').click();assert.match(await src('listen'),/projektdokumente\.html\?[^#]*liste=klaerungsliste&zeile=eeeeeeee-/);
+    await zurueck();await a.locator('[data-bs-antwort="gelesen"]').click();await a.waitFor({state:'detached'});const f=(await db('office_projekt_fragen')).find(x=>x.id==='q2');assert.deepEqual([f.status,f.antwort],['beantwortet','Gelesen']);assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+});
 test('Ein laufender Terminplan ohne Stand: eine Frage, ein Dialog, alles in einem Zug',async()=>{
   const {ctx,page,fehler,foto,db}=await panorama(db0({office_terminplan_instances:[plan('LPH5')]}),'2027-03-15');
   try{

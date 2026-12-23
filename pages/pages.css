@@ -87,7 +87,7 @@ label.f{display:block;font-size:var(--pg-klein);color:var(--m-ink-soft);margin:1
 .projekt-text small{font-size:16px;overflow:hidden;text-overflow:ellipsis}
 .projekt-text small:not(:empty)::before{content:"\00a0·\00a0"}
 .projekt-pfeil{flex:none;display:grid;color:var(--m-ink-faint)}.projekt-pfeil svg{width:14px;height:14px}
-.leiste.eng .projekt-knopf{max-width:min(240px,24vw)}
+.leiste.eng .projekt-knopf{max-width:min(240px,24vw)}.leiste.kurz .projekt-text small{display:none}
 .projekt-menue{position:absolute;left:0;top:calc(100% + 10px);z-index:40;width:max(100%,340px);display:flex;flex-direction:column;gap:2px;padding:6px;background:var(--m-paper);color:var(--m-ink);border:1px solid var(--m-border);border-radius:2px;box-shadow:var(--m-shadow-float)}
 .projekt-menue button,.projekt-menue a{display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 10px;border:0;border-radius:2px;background:transparent;text-align:left;text-decoration:none;color:var(--m-ink);font-size:15px}
 .projekt-menue button:hover,.projekt-menue a:hover{background:var(--m-surface)}
@@ -476,4 +476,14 @@ body.eingebettet.auf-start .leiste .nav{visibility:visible}
 .ev-beleg{font-size:13px}.ev-empfehlung{background:var(--m-surface);border-left:2px solid var(--m-blue);padding:12px 14px;margin-top:4px}
 .ev-empfehlung p{margin-top:4px}.ev-wahl{margin-top:12px;color:var(--m-success)}
 .ev-wahl.alt{color:var(--m-attention);background:var(--m-attention-soft);padding:10px 14px}
+.ev-fest{margin:0 0 12px}.ev-fest b{display:block;font-size:var(--pg-klein);font-weight:400;color:var(--m-ink-soft)}
+.ev-raum{margin:0 0 14px;padding-left:12px;border-left:2px solid var(--m-decision)}.ev-raum .meta{display:block;margin-top:2px}
+
+/* Fragen (23.12.2026): eine Spalte zum Lesen; Frage groß, Antwort darunter eingerückt */
+.nav-zahl{font-size:13px;color:var(--m-decision);margin-left:-5px}.nav.kompakt .nav-zahl{margin-left:-8px}
+.fr-teil{margin-bottom:36px}.fr-teil>h2{font-size:16px;font-weight:700;text-transform:uppercase;letter-spacing:.02em;margin:0 0 6px}.fr-teil>.meta{margin:0 0 4px}
+.fr{padding:16px 0;border-top:1px solid var(--m-border)}.fr-frage{margin:4px 0 10px;white-space:pre-line;overflow-wrap:anywhere}.fr textarea,.fr-teil>textarea{display:block;max-width:760px;resize:vertical}.fr-teil .fortschritt:empty{min-height:0;margin:0}
+.fr-antwort{border-left:2px solid var(--m-border-strong,var(--m-border));padding-left:14px}.fr-antwort p{margin:0;white-space:pre-line;overflow-wrap:anywhere}.fr-antwort .lnk{margin-top:6px}
+.fr-fuss{margin-top:10px;gap:10px 18px}.fr-haken,.fr-bis{display:inline-flex;align-items:center;gap:8px;font-size:var(--pg-klein)}.fr-bis input[type=date]{width:auto;min-height:36px;padding:4px 8px}
+.fr button.lnk,.fr p button.lnk{min-height:0;padding:0;border:0;background:transparent;color:var(--m-blue);font:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.wand-bild :is(img,video){opacity:1}}

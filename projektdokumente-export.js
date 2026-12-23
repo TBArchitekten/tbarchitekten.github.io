@@ -270,7 +270,7 @@ function listenBlatt(K,art,zeilen,{projekt='',heute=K.heuteIso(),ausgaben=[]}={}
     const d=z.daten||{},r=7+j;
     return spalten.map(sp=>{
       if(sp.key==='nr')return art==='klaerungsliste'?z.nr:K.nummer(art,z.nr);
-      if(sp.typ==='datum')return {datum:K.excelTag(d[sp.key])};
+      if(sp.typ==='datum')return {datum:K.excelTag(art==='entscheidungsliste'&&sp.key==='bis'?K.entscheidungTermin(d).datum:d[sp.key])};
       if(sp.key==='ueberfaellig'){
         const f=spalte(ref(art==='klaerungsliste'?'frist':'bis'))+r,st=spalte(ref('status'))+r;
         const fertig=art==='klaerungsliste'?['gelöst','entfällt']:['entschieden','entfällt'];

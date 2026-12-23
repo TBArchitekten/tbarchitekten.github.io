@@ -1,6 +1,6 @@
 # Listen und Projektstart
 
-Stand: 21.12.2026. Im Projekt der Reiter «Listen» in Work; das Muster mit den Bürovorlagen unter Werkzeuge › Projektstart.
+Stand: 23.12.2026. Im Projekt der Reiter «Listen» in Work; das Muster mit den Bürovorlagen unter Werkzeuge › Projektstart.
 
 ## Wozu
 
@@ -21,6 +21,17 @@ Edgar: das Kürzel nicht von Hand, die Daten der Ausgaben aus den Abgaben des Te
 - **Datum einer Ausgabe:** das eingetragene ist das der wirklichen Ausgabe. Ohne Eintrag gilt das des Terminplans, grau: über den verknüpften Vorgang, den Meilenstein («M01») oder die PSP-Nummer der Abgabe («01.03»), die die Aufgabenbibliothek der Phase ihrem Vorgang zuordnet. Verschiebt sich der Termin, wandert das Datum mit.
 - **Ausgegeben** ist eine Ausgabe mit eingetragenem Datum oder wenn ihr Vorgang im Terminplan abgeschlossen ist (Status «Abgeschlossen» oder Ist-Ende; dann gilt das Ist-Ende). Ist das geplante Datum vorbei, steht sie als «überfällig» (Filter «Überfällig», über den Spalten der Planliste «offen»), bis eine Person sie bestätigt: ein Versandnachweis entsteht nie aus einem geplanten Termin, wie im Eingang.
 - Die Spalten «Ausgabe n» der Planliste und das Excel zeigen dieses Datum.
+
+## Entscheidungsliste und Terminplan (seit 23.12.2026)
+
+- **Entscheidungen aus dem Terminplan:** Stehen im Terminplan Entscheidungen der Bauherrschaft («Entscheidung Bauherrschaft: Fenster (Profil, Farbe, Glas)»), die in der Liste noch fehlen, sagt es die Liste. «In die Liste …» legt je Entscheidung eine Zeile an: Thema «Fenster», als Anlass, was dabei zu entscheiden ist.
+- **«Entscheidung bis» folgt dem Terminplan**, grau wie in der Planliste: Die Entscheidung hängt an einem Vorgang (im Detail «Im Terminplan», frei wählbar) oder an einem Meilenstein («M05»). Verschiebt er sich, wandert der Tag mit; ein eingetragener Tag gilt vor. Aus einem Entwurf steht der Tag da, macht aber nichts überfällig.
+- **Wie lange sie warten kann,** steht im Detail: «Kann 3 Arbeitstage warten, bis 20.01.2027; danach verschiebt sich «Bezug»», gerechnet mit dem Netzplan. Hängt im Terminplan nichts an ihr, sagt das Office das. Die Bauherrschaft liest in Pages höchstens einen Satz mit zwei Tagen, wenn die Projektleitung ihn einschaltet (`docs/PAGES.md`).
+- Gespräche, «Braucht Sie» und Pages nehmen denselben Tag.
+
+## Klärungsliste und Pages (seit 23.12.2026)
+
+Was an der Bauherrschaft hängt («verantwortlich: AG»), stellt die Projektleitung ihr mit «In Pages stellen …» als kurze Frage; den Text ändert sie vorher, wenn er zu intern ist. Fragt die Bauherrschaft in Pages, entsteht hier eine offene Klärung. In der Zeile steht «in Pages gefragt», «Bauherrschaft hat geantwortet» oder «Bauherrschaft fragt»; im Detail macht «Übernehmen, Klärung gelöst» ihre Antwort zur Lösung.
 
 ## Zuerst die Planliste, dann der Plankopf (seit 22.12.2026)
 

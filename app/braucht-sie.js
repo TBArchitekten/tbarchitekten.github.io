@@ -34,7 +34,7 @@ async function laden(sb,projektId,{plaene=[],karten=[],heute}){
 function karte(x){
   const kn=(x.antworten||[]).map(([w,t],i)=>'<button type="button" class="'+(i?'secondary':'')+'" data-bs-antwort="'+esc(w)+'">'+esc(t)+'</button>').join('');
   return '<article class="cockpit-card bs-karte'+(x.art==='abweichung'?' is-conflict':'')+'" data-bs="'+esc(x.schluessel)+'"><span class="cockpit-kind bs-'+esc(x.art)+'">'+esc(ART[x.art]||'Frage')+'</span><p>'+esc(x.titel)+'</p>'+(x.text?'<small>'+esc(x.text)+'</small>':'')+(x.warum?'<small class="bs-warum">'+esc(x.warum)+'</small>':'')+
-    '<div class="cockpit-actions" data-bs-knoepfe>'+kn+(kn?'':'<button type="button" data-bs-antwort="frei">Antworten …</button>')+'</div><form data-bs-form hidden></form><div class="bs-fuss"><button type="button" data-bs-spaeter>Später</button>'+(x.art==='frage'||x.art==='hinweis'?'<button type="button" data-bs-weg>Nicht nötig</button>':'')+(kn&&x.art==='frage'?'<button type="button" data-bs-antwort="frei">Antworten …</button>':'')+'</div></article>';
+    '<div class="cockpit-actions" data-bs-knoepfe>'+kn+(kn?'':'<button type="button" data-bs-antwort="frei">Antworten …</button>')+'</div><form data-bs-form hidden></form><div class="bs-fuss"><button type="button" data-bs-spaeter>Später</button>'+((x.art==='frage'||x.art==='hinweis')&&!x.bezug?.pages?'<button type="button" data-bs-weg>Nicht nötig</button>':'')+(kn&&x.art==='frage'&&!x.bezug?.pages?'<button type="button" data-bs-antwort="frei">Antworten …</button>':'')+'</div></article>';
 }
 function markup(m,projektId){
   if(!m)return '';
@@ -43,7 +43,7 @@ function markup(m,projektId){
     (m.beantwortet.length?'<div class="bs-selbst"><h3>Vom Office beantwortet</h3>'+m.beantwortet.slice(0,5).map(f=>'<div class="bs-selbst-zeile" data-bs-id="'+esc(f.id)+'"><div><b>'+esc(f.titel)+'</b><span>'+esc(f.antwort||'')+'</span>'+((f.belege||[])[0]?'<small>«'+esc(f.belege[0].zitat||'')+'» · '+esc([f.belege[0].name,f.belege[0].stelle].filter(Boolean).join(', '))+'</small>':'')+'</div><span class="bs-fuss"><button type="button" data-bs-stimmt>Stimmt</button><button type="button" data-bs-stimmt-nicht>Stimmt nicht</button></span></div>').join('')+'</div>':'');
 }
 
-/* ctx: {sb,ich,projekt:{id,name,key},heute,m,plaene,meldung(text),nachher(),oeffnePlan(id),oeffneListe(art,zeile),oeffneLeitidee(ziel),oeffneAustausch(ziel),oeffneKosten(id),oeffneTeam()} */
+/* ctx: {sb,ich,projekt:{id,name,key},heute,m,plaene,meldung(text),nachher(),oeffnePlan(id),oeffneListe(art,zeile),oeffneLeitidee(ziel),oeffneAustausch(ziel),oeffnePages(ansicht),oeffneKosten(id),oeffneTeam()} */
 function binden(root,ctx){
   const {m}=ctx;if(!root||!m)return;const {sb}=ctx,pid=ctx.projekt.id;
   const finde=e=>m.fragen.find(x=>x.schluessel===e.closest('[data-bs]')?.dataset.bs);
@@ -100,6 +100,8 @@ function binden(root,ctx){
     // Austausch: was kommen soll (die Übersicht), ein Gespräch, die vorbereitete Ausgabe oder die, die der Terminplan als Nächstes verlangt.
     if(w==='leitung'){ctx.oeffneTeam?.();return}
     if(w==='austausch'){ctx.oeffneAustausch?.();return}
+    // Eine Frage der Bauherrschaft beantwortet man in Pages, dort, wo sie die Antwort liest.
+    if(w==='pages'){ctx.oeffnePages?.(x.bezug?.pages||'fragen');return}
     if(w==='gespraech'){ctx.oeffneAustausch?.({gespraech:x.bezug?.besprechung||x.bezug?.vorgang});return}
     if(w==='ausgabe'){ctx.oeffneAustausch?.(x.bezug?.ausgabe?{ausgabe:x.bezug.ausgabe}:{vorgang:x.bezug?.vorgang});return}
     if(w==='leitidee'){ctx.oeffneLeitidee?.(x.bezug?.vorgang?{plan:x.bezug.terminplan,vorgang:x.bezug.vorgang}:null);return}

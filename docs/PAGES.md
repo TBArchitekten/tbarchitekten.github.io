@@ -25,7 +25,8 @@ Gari, 17.12.2026: «hazlo como tú propones» zum Konzept «eine Tür» (Konzept
   - was in der Kostenberechnung des Office in Arbeit ist, erscheint erst nach der Freigabe;
   - seit 21.12.2026 «Aus der Kostenberechnung» (im Bearbeiten unter «Kosten»): eine Kostenberechnung des Projekts und ein Stand wählen, oder «Jetzt festhalten» (legt dort zuerst die Fassung «Freigabe für Pages · …» an). Der Eintrag trägt die Fassung (`kosten_version_id`) und die Summen je Kostengruppe der 1. Ebene, netto und brutto mit der Umsatzsteuer der Kostenberechnung; offene Positionen zählen nicht mit und stehen im Dialog (und als Vorschlag in der Notiz). Ein PDF ist dann nicht nötig.
 - **Entscheidungen** (seit 21.12.2026): eigener Abschnitt unten, «Entscheidungen für die Bauherrschaft».
-- **Kopfleiste:** reicht der Platz nicht (das Büro hat mehr Bereiche), zeigt sie nur die Symbole mit dem Namen als Titel; vorher fielen links Bereiche heraus. Reichen auch die Symbole nicht (Büro bei rund 1000 px), wird das Projekt links schmaler (`.leiste.eng`); der Name des Projekts bleibt immer ganz, Ort und Phase werden gekürzt.
+- **Fragen** (seit 23.12.2026): eigener Abschnitt unten, «Fragen zwischen Bauherrschaft und Büro».
+- **Kopfleiste:** reicht der Platz nicht, fallen zuerst Ort und Phase neben dem Projekt weg (`.leiste.kurz`, seit 23.12.2026; die Bauherrschaft behält die Wörter bis rund 1020 px). Reicht das nicht (das Büro hat mehr Bereiche), zeigt sie nur die Symbole mit dem Namen als Titel. Neben «Entscheidungen» und «Fragen» steht, wie viele auf die Person warten. Reichen auch die Symbole nicht (Büro bei rund 1000 px), wird das Projekt links schmaler (`.leiste.eng`); der Name des Projekts bleibt immer ganz, Ort und Phase werden gekürzt.
 - **Modell:** Platz für ein IFC-Modell; der Betrachter folgt mit dem ersten IFC. Bilder aus D5 stehen unter Bilder.
 - **Einspielen durch Claude:** die Funktion `pages-import` arbeitet mit einem einmaligen Schlüssel. In `office_pages_import_schluessel` steht nur sein Hash mit Ablauf, Besitzer und Projekten. Sie gibt nur Adressen zum Hochladen in den Desktop dieser Projekte aus.
   - Präsentationen und Studien als PDF (seit 21.12.2026, Gari: «¿Le has bajado la calidad al documento de pdf …?»): die Bilder in ihrer eigenen Auflösung (höchstens 3600 px, JPEG 88; vorher 2000 px, JPEG 80, auf A3 sichtbar weich), linearisiert, damit die erste Seite früh kommt; so bleiben sie unter rund 50 MB (Grenze beim Hochladen). Eine Datei im Desktop ändert ihren Speicherort nie (`office_desktop_file_guard`): die bessere Fassung kommt als neue Datei, `office_pages_medien.datei_id` zeigt auf sie, die vorige bleibt im Ordner «Pages» als «… (komprimiert).pdf» (für das Wissen des Projekts schon gelesen).
@@ -53,19 +54,37 @@ Technik:
 - Migrationen `supabase/migrations/20261217131500_office_pages_im_office.sql`, `20261217141500_office_pages_kosten.sql`, `20261217150000_office_pages_startbilder.sql` und `20261221080000_office_pages_wahlen.sql` und `20261221100000_office_pages_wahlen_fassung.sql` (jede Tabelle mit RLS über `private.office_*`).
 - Funktionen `supabase/functions/pages-tuer/` (Regeln in `logik.mjs`) und `supabase/functions/pages-import/` (Regeln in `core.mjs`); beide mit `verify_jwt = false`, weil sie selbst prüfen.
 - Seite: `pages/index.html`, `pages/pages.js`, `pages/pages.css`.
-- Tests: `tests/office-pages.test.mjs`, `tests/browser/office-pages.chromium.mjs`, `tests/sql/office-pages-wahlen-acceptance.sql`; im Office `tests/browser/office-projektdokumente.chromium.mjs` (Wahl in der Entscheidungsliste).
+- Tests: `tests/office-pages.test.mjs`, `tests/browser/office-pages.chromium.mjs`, `tests/sql/office-pages-wahlen-acceptance.sql`; im Office `tests/browser/office-projektdokumente.chromium.mjs` (Wahl in der Entscheidungsliste) und `tests/browser/office-listen-pages.chromium.mjs` (Terminplan und Fragen in den Listen).
 
 ## Entscheidungen für die Bauherrschaft (seit 21.12.2026)
 
 Edgar Martínez, 21.12.2026: so wie vorgeschlagen. Die Bauherrschaft sieht die Entscheidungen, die das Büro ihr vorlegt, und meldet ihre Wahl; entschieden wird im Office.
 
 - der Bereich «Entscheidungen» ist aus, bis die Projektleitung ihn unter «Seite bearbeiten» einschaltet; die Fachplanung sieht ihn nie;
-- die Bauherrschaft sieht nur Entscheidungen der Entscheidungsliste mit Status «vorgelegt»: Thema, Frage, Varianten (Beschreibung, Produkt, Kennwert × Menge oder Betrag, netto und brutto mit 19 %, Mehr- oder Minderkosten gegenüber der Empfehlung, Folgen, Beleg), Empfehlung mit Begründung und «Entscheidung bis»;
+- die Bauherrschaft sieht nur Entscheidungen der Entscheidungsliste mit Status «vorgelegt»: Thema, Frage, Varianten (Beschreibung, Produkt, Kennwert × Menge oder Betrag, netto und brutto mit 19 %, Mehr- oder Minderkosten gegenüber der Empfehlung, Folgen, Beleg), Empfehlung mit Begründung, «Was danach festliegt» und «Entscheidung bis»;
 - nie Fundstellen (sie nennen andere Projekte und Zeilen), Verweise auf Kostenberechnung oder Produkte, Herkunft, Anlass, Annahmen oder die Entscheidung selbst;
 - sie meldet ihre Wahl mit einer Rückfrage («Variante B wählen?»); die Tür (`waehlen`) prüft Konto, Schalter, Status, Variante und Fassung und schreibt in `office_pages_wahlen` (Variante, ihr Text, Fassung, ihre Angaben, Name aus dem Zugang, Zeit). Dieselbe Variante in derselben Fassung noch einmal ist keine neue Wahl; eine andere ersetzt sie;
 - die Wahl gilt der Fassung, die vorgelegt war, nicht nur dem Buchstaben (Befund von Dot, 21.12.2026). Die Fassung ist ein Fingerabdruck aus Beschreibung, Produkt, Kennwert, Menge, Betrag und Folgen der Variante (`_office/entscheidung-fassung.mjs`, gleich in `projektdokumente-kern.js`; Belege zählen nicht). Ändert das Büro danach Produkt oder Preis, zeigt Pages «Ihre frühere Wahl …», die Variante ist wieder wählbar, und im Office steht «Frühere Wahl: B am …» statt «Bauherr wählt»; «Entscheidung eintragen» schlägt sie dann nicht vor. Die Seite schickt die Fassung mit, die sie zeigt: war sie vor der Änderung geöffnet, speichert die Tür nichts (`fassung_geaendert`), die Seite lädt neu. Ohne Änderung bleibt die Wahl erhalten;
 - die Entscheidungsliste ändert sich dadurch nicht. Im Office steht in der Zeile «Bauherr wählt B am …», im Detail mit Text und Namen; «Entscheidung eintragen» schlägt die Wahl vor, gespeichert und «entschieden» wird nur von Hand. Jede Wahl ist ein Ereignis des Projekts (Bereich Listen), Agnes liest sie unter Pages;
 - das Büro sieht dieselben Karten (auch bei ausgeschaltetem Bereich), wählt aber nicht in Pages.
+
+### Wie lange eine Entscheidung warten kann (seit 23.12.2026)
+
+Edgar Martínez, 21.12.2026 und 23.12.2026: so wie vorgeschlagen. Der Puffer bleibt im Büro; das ist die eine Ausnahme, in Worten und mit eigenem Schalter.
+
+- Hängt die Entscheidung an einem Vorgang des Terminplans (`docs/LISTEN-PROJEKTSTART.md`), kommt ihr Tag von dort. Ist «Entscheidungen: wie lange sie warten können» eingeschaltet, steht darunter ein Satz: «Entscheiden Sie bis 15.01.2027, bleibt alles wie geplant. Kommt Ihre Entscheidung später, rücken die nächsten Schritte nach; nach dem 20.01.2027 verschiebt sich auch «Bezug» (geplant am 12.02.2027).»
+- Gerechnet wird mit dem Netzplan des Terminplans, für diese Entscheidung allein (`entscheidung-termin-kern.js`). Nie eine Zahl von Arbeitstagen, nie aus einem Entwurf. Hängt im Terminplan nichts an ihr oder ist er in sich nicht stimmig, steht nichts da. Das Büro sieht den Satz immer, auch solange er ausgeschaltet ist.
+
+## Fragen zwischen Bauherrschaft und Büro (seit 23.12.2026)
+
+Edgar Martínez, 23.12.2026: so wie vorgeschlagen. Der Bereich «Fragen» ist aus, bis die Projektleitung ihn unter «Seite bearbeiten» einschaltet; die Fachplanung sieht ihn nie, sie hat ihre Fragenliste.
+
+- **Ihre Frage an uns:** Die Bauherrschaft schreibt eine kurze Frage. Sie wird eine offene Klärung der Klärungsliste, eine Karte in «Braucht Sie» mit Mitteilung an die Projektleitung und ein Punkt der Tagesordnung im nächsten Gespräch mit ihr. Die Antwort schreibt die Projektleitung in Pages; mit «Antwort zeigen» liest die Bauherrschaft sie, und auf Wunsch ist die Klärung damit gelöst. Steht in der Klärungsliste schon eine Lösung, ist sie als Antwort vorgeschlagen.
+- **Das Büro fragt Sie:** Eine Klärung mit «verantwortlich: AG» sieht die Bauherrschaft erst, wenn jemand aus der Projektleitung sie stellt, einzeln oder alle auf einmal: Der Text in der Liste ist für das Büro geschrieben und lässt sich vorher ändern. Ihre Antwort steht danach bei der Klärung («Bauherrschaft hat geantwortet») und in «Braucht Sie»; «Übernehmen» macht sie zur Lösung.
+- «Gelöst» setzt immer das Büro. Eine Frage lässt sich zurücknehmen, solange sie nicht beantwortet ist; eine Antwort des Büros lässt sich ändern, die der Bauherrschaft nicht.
+- Höchstens zwanzig Fragen am Tag je Projekt. Eine Frage, die nach einem Abriss noch einmal ankommt, entsteht nicht doppelt.
+- Alle mit einem Zugang der Bauherrschaft lesen dieselben Fragen und Antworten. Der Assistent liest sie im Office unter Pages, ohne Namen.
+- Technik: Tabelle `office_pages_fragen` (Migration `20261223100000_office_pages_fragen.sql`; lesen Projektteam und Projektleitung, geschrieben nur über Funktionen: die der Bauherrschaft ruft allein `pages-tuer`, Aktionen `fragen` und `antworten`, die des Büros die Projektleitung). Prüfung `tests/sql/office-pages-fragen-acceptance.sql`.
 
 ## Bis 16.12.2026: Pages als eigenes Projekt (heute `pages/alt.html`)
 
@@ -185,6 +204,7 @@ Passwort vergessen: die Projektleitung setzt im Werkzeug ein neues Startpasswort
 ## Phase 2 (noch nicht gebaut)
 
 - **Entscheidungen:** gebaut am 21.12.2026 (oben). Offen: Fotos der Mustermappe zu den Varianten.
-- **Fragen:** Fragen der Bauherrschaft gehen in «Braucht Sie» oder in die Klärungsliste (noch nicht gebaut, braucht eine Entscheidung).
+- **Fragen:** gebaut am 23.12.2026 (oben).
+- **Bauablauf:** wartet, bis die Bauherren-Ansicht eines Bauzeitenplans angesehen ist. **Modellansicht:** wartet auf das erste IFC.
 - **Projektverlauf:** aus dem Office seit 21.12.2026 als Vorschläge im Bearbeiten («Vorschläge aus dem Office»: Entscheidungen der Entscheidungsliste und Planstände, die noch nicht im Verlauf stehen; nur Angehaktes, nicht veröffentlicht). Termine folgen.
 - **Die alte Seite `/Bernried/`:** auf `/pages/` umleiten, sobald ihr Repository in der Sitzung ist; danach die Gruppenzugänge entfernen.

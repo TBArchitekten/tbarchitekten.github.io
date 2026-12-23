@@ -20,6 +20,8 @@
       if(st.op==='insert'||st.op==='upsert'){
         const neu=[].concat(st.value).map(v=>{const z=jetzt();return {id:uuid(),created_by:UID,created_at:z,updated_at:z,...(table==='office_terminplan_instances'?{server_revision:1,is_archived:false}:{}),...(table==='office_machbarkeiten'?{server_revision:1,archiviert:false}:{}),...(table==='office_projects'?{status:'aktiv'}:{}),
           ...(table==='office_projekt_fragen'?{status:'offen',belege:[],text:'',warum:'',bezug:{},gewicht:50,faellig:null}:{}),...(table==='office_projekt_angaben'?{stand:'angegeben',verlauf:[]}:{}),...(table==='office_muster_erkenntnisse'?{status:'offen'}:{}),...(table==='isabella_tasks'?{completed_at:null,archived_at:null}:{}),...kopie(v)}});
+        // Die Nummer einer Zeile vergibt die Datenbank, je Dokument weitergezählt (23.12.2026).
+        if(table==='office_projektdokument_zeilen')for(const r of neu)r.nr=r.nr||rows.concat(neu).filter(x=>x!==r&&x.dokument_id===r.dokument_id).reduce((m,x)=>Math.max(m,Number(x.nr)||0),0)+1;
         for(const u of EINDEUTIG[table]||[])for(const r of neu){const da=rows.find(x=>u.every(c=>(x[c]??null)===(r[c]??null))&&!u.every(c=>(r[c]??null)===null));
           if(da){if(st.op==='upsert'){if(!st.opt?.ignoreDuplicates)Object.assign(da,r,{id:da.id});r.__da=da;continue}return {data:null,error:{code:'23505',message:'duplicate key value violates unique constraint'}}}}
         const dazu=neu.filter(r=>!r.__da);rows.push(...dazu);const out=neu.map(r=>r.__da||r);

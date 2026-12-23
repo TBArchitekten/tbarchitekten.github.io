@@ -21,17 +21,17 @@ const groesse=b=>!b?'':b>1048576?(b/1048576).toLocaleString('de-DE',{maximumFrac
 const heute=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`};
 const norm=s=>String(s||'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 
-const VIEWS=[['start','Start'],['plaene','Pläne'],['modell','Modell'],['termine','Termine'],['entscheidungen','Entscheidungen'],['kosten','Kosten'],['verlauf','Verlauf'],['dokumente','Dokumente'],['bilder','Bilder'],['kontakt','Kontakt'],['zugaenge','Zugänge']];
+const VIEWS=[['start','Start'],['plaene','Pläne'],['modell','Modell'],['termine','Termine'],['entscheidungen','Entscheidungen'],['fragen','Fragen'],['kosten','Kosten'],['verlauf','Verlauf'],['dokumente','Dokumente'],['bilder','Bilder'],['kontakt','Kontakt'],['zugaenge','Zugänge']];
 const GRUPPEN={lage:'Lage',grundrisse:'Grundrisse',ansichten:'Ansichten',schnitte:'Schnitte',details:'Details',nachweise:'Nachweise',konzept:'Konzept',sonstige:'Weitere'};
 const STAND_ART={praesentation:'Präsentation',vorabzug:'Vorabzug',freigabe:'Freigabe'};
 const KR=window.TBA_KOSTEN_RECHNEN||null;
 // Kern der Projektdokumente (Betrag und Mehrkosten einer Variante wie in der Entscheidungsvorlage).
 const PK=window.TBA_PROJEKTDOKUMENTE||null;
-// Kosten und Entscheidungen erscheinen nur, wenn sie ausdrücklich eingeschaltet sind (wie in der Tür, logik.mjs).
-const NUR_EIN=['kosten','entscheidungen'];
+// Kosten, Entscheidungen, ihr Spielraum und Fragen erscheinen nur, wenn sie ausdrücklich eingeschaltet sind (wie in der Tür, logik.mjs).
+const NUR_EIN=['kosten','entscheidungen','spielraum','fragen'];
 const STUFE={kostenrahmen:'Kostenrahmen',kostenschaetzung:'Kostenschätzung',kostenberechnung:'Kostenberechnung',kostenanschlag:'Kostenanschlag',kostenfeststellung:'Kostenfeststellung'};
 const VART={planstand:'Planstand',termin:'Termin',entscheidung:'Entscheidung',besuch:'Besuch',meilenstein:'Meilenstein',sonstiges:'Projekt'};
-const BEREICHE=[['plaene','Pläne'],['termine','Termine'],['entscheidungen','Entscheidungen'],['kosten','Kosten'],['verlauf','Verlauf'],['dokumente','Dokumente'],['bilder','Bilder'],['modell','Modell'],['kontakt','Kontakt']];
+const BEREICHE=[['plaene','Pläne'],['termine','Termine'],['entscheidungen','Entscheidungen'],['spielraum','Entscheidungen: wie lange sie warten können'],['fragen','Fragen'],['kosten','Kosten'],['verlauf','Verlauf'],['dokumente','Dokumente'],['bilder','Bilder'],['modell','Modell'],['kontakt','Kontakt']];
 
 // Symbole im Strich des Office (app/shell.js, app/work-lens.js), damit Pages und Office ein System bleiben.
 const svg=p=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'+p+'</svg>';
@@ -41,6 +41,7 @@ const ICON={
   modell:svg('<path d="m12 2 9 5v10l-9 5-9-5V7z"/><path d="m3 7 9 5 9-5M12 12v10"/>'),
   termine:svg('<path d="M3 3v18h18"/><path d="M7 8h6M10 12h7M8 16h5"/>'),
   entscheidungen:svg('<path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>'),
+  fragen:svg('<path d="M21 12a8 8 0 0 1-8 8H4l2.2-2.9A8 8 0 1 1 21 12z"/><path d="M10.5 9.8a2 2 0 1 1 2.6 2.1c-.5.2-.8.6-.8 1.1v.3M12.3 16h.01"/>'),
   kosten:svg('<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8"/><path d="M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01"/>'),
   verlauf:svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
   dokumente:svg('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>'),
@@ -204,7 +205,9 @@ function alsSicht(roh,sicht){
     medien:roh.medien.filter(m=>frei(m)&&an(bereichVon(m))&&(!m.stand_id||ids.has(m.stand_id))),
     verlauf:an('verlauf')?roh.verlauf.filter(frei):[],kosten:an('kosten')?roh.kosten.filter(frei):[],
     // Entscheidungen nur für die Bauherrschaft (die Fachplanung sieht keine), wie die Tür.
-    entscheidungen:sicht==='bauherr'&&an('entscheidungen')?(roh.entscheidungen||[]):[],
+    entscheidungen:sicht==='bauherr'&&an('entscheidungen')?(roh.entscheidungen||[]).map(e=>an('spielraum')?e:{...e,spielraum:''}):[],
+    // Fragen ebenso: die eigenen und die des Büros, ohne die zurückgenommenen; was noch nicht gestellt ist, bleibt im Büro.
+    fragen:sicht==='bauherr'&&an('fragen')?(roh.fragen||[]).filter(f=>!f.zurueck_am):[],fragen_offen:[],
     termine:an('termine')?termineFuer(roh.termine,sicht):null,terminplan:an('termine')?terminplanFuer(roh.terminplan,sicht):null,
     seite:{...roh.seite,kontakt:an('kontakt')?roh.seite.kontakt:{},startbilder:(roh.seite.startbilder||[]).filter(b=>frei(b)&&(!b.stand_id||ids.has(b.stand_id)))}};
 }
@@ -235,6 +238,8 @@ function hat(v){
     case 'modell':return medien(['modell']).length>0;
     case 'termine':return !!(P.terminplan?.tasks?.length||P.termine?.vorgaenge?.length);
     case 'entscheidungen':return (P.entscheidungen||[]).length>0||edit()&&b.entscheidungen===true;
+    // Fragen kann die Bauherrschaft immer stellen, sobald der Bereich an ist; das Büro sieht ihn auch, um ihn vorzubereiten.
+    case 'fragen':return P.sicht==='bauherr'?b.fragen===true:buero()?b.fragen===true||edit()||(P.fragen||[]).length>0:P.sicht!=='fachplanung'&&(P.fragen||[]).length>0;
     case 'kosten':return P.kosten.length>0||edit()&&b.kosten===true;
     case 'verlauf':return P.verlauf.length>0||edit();
     case 'dokumente':return medien(['dokument']).length>0||edit();
@@ -243,6 +248,11 @@ function hat(v){
     case 'zugaenge':return konto?.art==='office'&&ansichtAls==='buero';
   }
   return false;
+}
+// Was auf jemanden wartet: bei der Bauherrschaft Fragen des Büros und Entscheidungen ohne Wahl, beim Büro Fragen der Bauherrschaft.
+function offen(v){
+  if(v==='fragen')return (P.fragen||[]).filter(f=>!f.antwort&&!f.zurueck_am&&f.an===(P.sicht==='bauherr'?'bauherr':'buero')).length;
+  return v==='entscheidungen'&&P.sicht==='bauherr'?(P.entscheidungen||[]).filter(e=>!e.wahl?.aktuell).length:0;
 }
 function aktuell(){const h=location.hash.slice(1);return VIEWS.some(v=>v[0]===h)&&hat(h)?h:'start'}
 function zeigen(){
@@ -255,18 +265,20 @@ function zeigen(){
   $('#neuFenster').classList.toggle('hidden',!EINGEBETTET||BRUECKE);$('#neuFenster').href='./?projekt='+encodeURIComponent(projektId);
   $('#abmelden').classList.toggle('hidden',EINGEBETTET||(BRUECKE&&konto?.art==='office'));
   document.body.classList.toggle('auf-start',cur==='start');document.body.classList.toggle('buero-konto',konto?.art==='office');
-  $('#tabs').innerHTML=VIEWS.filter(v=>hat(v[0])).map(v=>`<a class="nav-item" href="#${v[0]}" title="${v[1]}" ${v[0]===cur?'aria-current="page"':''}><span class="nav-icon">${ICON[v[0]]||''}</span><span class="nav-label">${v[1]}</span></a>`).join('');
+  $('#tabs').innerHTML=VIEWS.filter(v=>hat(v[0])).map(v=>{const n=offen(v[0]);return `<a class="nav-item" href="#${v[0]}" title="${v[1]}${n?', '+n+' offen':''}" ${v[0]===cur?'aria-current="page"':''}><span class="nav-icon">${ICON[v[0]]||''}</span><span class="nav-label">${v[1]}</span>${n?`<span class="nav-zahl" aria-label="${n} offen">${n}</span>`:''}</a>`}).join('');
   VIEWS.forEach(v=>$('#v-'+v[0]).classList.toggle('hidden',v[0]!==cur));
   if(cur!=='start'){LAUF?.stop();LAUF=null}
   navPasst();
   R[cur]?.();
 }
-// Reicht der Platz in der Kopfleiste nicht (das Büro hat mehr Bereiche und Werkzeuge), zeigt sie nur die Symbole; der Name
-// steht im Titel jedes Bereichs. Am Telefon wischt man durch die Bereiche wie bisher.
+// Reicht der Platz in der Kopfleiste nicht, weichen zuerst Ort und Phase neben dem Projekt (sie stehen im Menü der Projekte): Wörter sind im
+// Menü mehr wert (23.12.2026). Reicht es dann immer noch nicht (das Büro hat mehr Bereiche und Werkzeuge), zeigt sie nur die Symbole; der
+// Name steht im Titel jedes Bereichs. Am Telefon wischt man durch die Bereiche wie bisher.
 function navPasst(){
-  const n=$('#tabs');if(!n)return;const l=n.closest('.leiste');n.classList.remove('kompakt');l?.classList.remove('eng');
+  const n=$('#tabs');if(!n)return;const l=n.closest('.leiste');n.classList.remove('kompakt');l?.classList.remove('eng','kurz');
   if(matchMedia('(max-width:949px)').matches)return;
-  if(n.scrollWidth>n.clientWidth+1)n.classList.add('kompakt');
+  if(n.scrollWidth>n.clientWidth+1)l?.classList.add('kurz');
+  if(n.scrollWidth>n.clientWidth+1){n.classList.add('kompakt');l?.classList.remove('kurz')}
   // Reichen auch die Symbole nicht (Büro bei rund 1000 px: Bilder, Kontakt und Zugänge lagen unerreichbar hinter dem Rand),
   // wird das Projekt links schmaler; Ort und Phase stehen im Menü der Projekte (21.12.2026).
   if(n.scrollWidth>n.clientWidth+1)l?.classList.add('eng');
@@ -624,6 +636,8 @@ function entscheidungKarte(e,kunde,vorschau){
   }).join('');
   return `<article class="card ev"><div class="row"><span class="chip">${esc(e.nr)}</span>${e.bis?`<span class="chip ${e.bis<heute()?'at':'dc'}">Entscheidung bis ${esc(datum(e.bis))}</span>`:''}</div>`+
     `<h3>${esc(e.thema||e.frage)}</h3>${e.thema&&e.frage?`<p class="ev-frage">${esc(e.frage)}</p>`:''}<div class="ev-varianten">${varianten}</div>`+
+    (e.festliegt?`<p class="ev-fest"><b>Was danach festliegt</b> ${esc(e.festliegt)}</p>`:'')+
+    (e.spielraum?`<p class="ev-raum">${esc(e.spielraum)}<span class="meta">Gerechnet nach dem Terminplan, wenn nur diese Entscheidung später kommt.${!kunde&&P.seite.bereiche?.spielraum!==true?' Die Bauherrschaft sieht diesen Satz nicht; einschalten unter «Seite bearbeiten».':''}</span></p>`:'')+
     (emp||e.begruendung?`<div class="ev-empfehlung"><b>Empfehlung des Büros${emp?': Variante '+esc(emp):''}</b>${e.begruendung?`<p>${esc(e.begruendung)}</p>`:''}</div>`:'')+
     (w&&aktuell?`<p class="ev-wahl">${kunde?'Ihre Wahl':'Bauherr wählt'} ${esc(w.variante)} am ${esc(datum(w.am))}${w.wer?' · '+esc(w.wer):''}</p>`:'')+
     (w&&!aktuell?`<p class="ev-wahl alt">${kunde
@@ -653,6 +667,67 @@ function waehle(zid,vid,fassung){
       }
       await laden();meldung('Danke. Ihre Wahl ist beim Büro.')}]]);
 }
+
+/* Fragen (23.12.2026; Edgar Martínez: «hazlo así»): in beide Richtungen, kurz und nachlesbar. Die Bauherrschaft fragt das Büro (daraus wird eine
+   Klärung, und die Projektleitung erfährt es), oder sie beantwortet, was das Büro sie fragt. Eine Antwort des Büros sieht sie, sobald es sie
+   zeigt; «gelöst» setzt das Büro. Was jemand tippt, bleibt stehen, bis es angekommen ist. */
+const FR={text:{},bis:{},geloest:{},kennung:''};
+const frVon=(f,feld)=>[f[feld],datum(f[feld==='von'?'am':'antwort_am'])].filter(Boolean).join(', ');
+const frFeld=(k,platz,label,wert='')=>`<textarea data-fr-text="${esc(k)}" rows="3" maxlength="${k==='neu'||k.startsWith('s:')?2000:4000}" placeholder="${esc(platz)}" aria-label="${esc(label)}">${esc(FR.text[k]??wert)}</textarea>`;
+const frFuss=(k,knoepfe)=>`<div class="row fr-fuss">${knoepfe}</div><p class="fortschritt" role="status" data-fr-melde="${esc(k)}"></p>`;
+const frNr=f=>f.zeile_id?`<button type="button" class="lnk" data-fr="klaerung|${esc(f.zeile_id)}">Klärung${f.nr?' Nr '+f.nr:''}</button>${f.status?' · '+esc(f.status):''}`:'';
+function frBeantwortet(l,kunde){
+  return l.length?`<section class="fr-teil"><h2>Beantwortet</h2>${[...l].sort((a,b)=>String(b.antwort_am).localeCompare(String(a.antwort_am))).map(f=>{
+    const vonIhnen=f.an==='buero',aendern=!kunde&&P.bearbeiten&&vonIhnen;
+    return `<article class="fr"><p class="meta">${esc((kunde?(vonIhnen?'Ihre Frage':'Frage des Büros'):(vonIhnen?'Frage der Bauherrschaft':'Frage des Büros'))+' · '+frVon(f,'von'))}${!kunde&&f.zeile_id?' · '+frNr(f):''}</p><p class="fr-frage">${esc(f.frage)}</p>`+
+      (aendern&&FR.text['a:'+f.id]!==undefined?frFeld('a:'+f.id,'','Antwort',f.antwort)+frFuss('a:'+f.id,`<button type="button" class="b" data-fr="beantworten|${esc(f.id)}">Antwort zeigen</button><button type="button" data-fr="lassen|${esc(f.id)}">Abbrechen</button>`)
+        :`<div class="fr-antwort"><p class="meta">${esc((vonIhnen?'Antwort des Büros':kunde?'Ihre Antwort':'Antwort der Bauherrschaft')+' · '+frVon(f,'antwort_von'))}</p><p>${esc(f.antwort)}</p>${aendern?`<button type="button" class="lnk" data-fr="aendern|${esc(f.id)}">Antwort ändern</button>`:''}</div>`)+'</article>'}).join('')}</section>`:'';
+}
+R.fragen=()=>{
+  const kunde=P.sicht==='bauherr',l=(P.fragen||[]).filter(f=>!f.zurueck_am),darf=kunde&&konto?.art==='pages',leitung=buero()&&P.bearbeiten,offenAn=an=>l.filter(f=>!f.antwort&&f.an===an),fertig=l.filter(f=>f.antwort),an=P.seite.bereiche?.fragen===true;
+  let html=kopf('fragen','Fragen',esc(kunde?'Kurze Fragen zwischen Ihnen und dem Büro. Was hier steht, lesen alle mit einem Zugang der Bauherrschaft und das Projektteam.':'Kurze Fragen zwischen Bauherrschaft und Büro. Eine Frage der Bauherrschaft wird eine Klärung und steht in «Braucht Sie»; die Antwort sieht sie, sobald Sie sie zeigen.'+(an?'':' Für die Bauherrschaft ist der Bereich noch ausgeschaltet (Seite bearbeiten → Fragen).')));
+  if(kunde){
+    const sie=offenAn('bauherr'),wir=offenAn('buero'),aus=darf?'':' disabled';
+    if(!darf)html+='<p class="meta">Vorschau: fragen und antworten kann nur die Bauherrschaft mit ihrem Zugang.</p>';
+    if(sie.length)html+=`<section class="fr-teil"><h2>Das Büro fragt Sie</h2>${sie.map(f=>`<article class="fr"><p class="meta">${esc(frVon(f,'von'))}${f.bis?` · <span class="chip ${f.bis<heute()?'at':'dc'}">Antwort bis ${esc(datum(f.bis))}</span>`:''}</p><p class="fr-frage">${esc(f.frage)}</p>${frFeld(f.id,'Ihre Antwort','Ihre Antwort auf: '+f.frage)}${frFuss(f.id,`<button type="button" class="b" data-fr="antworten|${esc(f.id)}"${aus}>Antwort senden</button>`)}</article>`).join('')}</section>`;
+    html+=`<section class="fr-teil"><h2>Ihre Frage an uns</h2>${frFeld('neu','Was möchten Sie wissen?','Ihre Frage an das Büro')}${frFuss('neu',`<button type="button" class="b" data-fr="fragen"${aus}>Frage senden</button><span class="meta">Die Antwort steht danach hier.</span>`)}${wir.map(f=>`<article class="fr"><p class="meta">${esc(frVon(f,'von'))} · <span class="chip">beim Büro</span></p><p class="fr-frage">${esc(f.frage)}</p></article>`).join('')}</section>`;
+  }else{
+    const fragt=offenAn('buero'),gestellt=offenAn('bauherr'),vor=P.fragen_offen||[];
+    if(fragt.length)html+=`<section class="fr-teil"><h2>Die Bauherrschaft fragt</h2>${fragt.map(f=>`<article class="fr"><p class="meta">${esc(frVon(f,'von'))}${f.zeile_id?' · '+frNr(f):''}</p><p class="fr-frage">${esc(f.frage)}</p>${leitung?frFeld('a:'+f.id,'Ihre Antwort; die Bauherrschaft liest sie so','Antwort auf: '+f.frage,f.loesung||'')+(f.loesung?'<p class="meta">Vorgeschlagen ist die Lösung aus der Klärungsliste; die Bauherrschaft liest sie so.</p>':'')+frFuss('a:'+f.id,`<button type="button" class="b" data-fr="beantworten|${esc(f.id)}">Antwort zeigen</button><label class="fr-haken"><input type="checkbox" data-fr-geloest="${esc(f.id)}"${FR.geloest[f.id]===false?'':' checked'}> Die Klärung ist damit gelöst</label>`):'<p class="meta">Es antwortet die Projektleitung.</p>'}</article>`).join('')}</section>`;
+    if(vor.length)html+=`<section class="fr-teil"><h2>Noch nicht gestellt</h2><p class="meta">Diese Klärungen hängen an der Bauherrschaft («verantwortlich: AG»). Sie sieht eine erst, wenn sie gestellt ist, und liest dann diesen Text.</p>${vor.map(o=>`<article class="fr"><p class="meta">${frNr({zeile_id:o.zeile,nr:o.nr})}</p>${leitung?frFeld('s:'+o.zeile,'','Frage an die Bauherrschaft',o.frage)+frFuss('s:'+o.zeile,`<button type="button" data-fr="stellen|${esc(o.zeile)}">Stellen</button><label class="fr-bis">Antwort bis <input type="date" data-fr-bis="${esc(o.zeile)}" value="${esc(FR.bis[o.zeile]??o.bis)}"></label>`):`<p class="fr-frage">${esc(o.frage)}</p>`}</article>`).join('')}${leitung&&vor.length>1?`<div class="row fr-fuss"><button type="button" class="b" data-fr="alle">Alle ${vor.length} stellen</button></div>`:''}</section>`;
+    if(leitung)html+=`<section class="fr-teil"><h2>Frage an die Bauherrschaft</h2>${frFeld('neu','So liest sie die Bauherrschaft','Neue Frage an die Bauherrschaft')}${frFuss('neu',`<button type="button" class="b" data-fr="stellen|">Stellen</button><label class="fr-bis">Antwort bis <input type="date" data-fr-bis="neu" value="${esc(FR.bis.neu||'')}"></label>`)}</section>`;
+    if(gestellt.length)html+=`<section class="fr-teil"><h2>Gestellt, noch ohne Antwort</h2>${gestellt.map(f=>`<article class="fr"><p class="meta">${esc(frVon(f,'von'))}${f.bis?` · <span class="chip ${f.bis<heute()?'at':'dc'}">Antwort bis ${esc(datum(f.bis))}</span>`:''}${f.zeile_id?' · '+frNr(f):''}</p><p class="fr-frage">${esc(f.frage)}</p>${leitung?`<button type="button" class="lnk" data-fr="zurueck|${esc(f.id)}">Zurücknehmen</button>`:''}</article>`).join('')}</section>`;
+  }
+  $('#fragen').innerHTML=html+frBeantwortet(fertig,kunde)+(!kunde&&!leitung&&!l.length&&!(P.fragen_offen||[]).length?'<p class="leer">Noch keine Frage.</p>':'');
+};
+const FR_FEHLER={zu_viele:'Heute sind schon zwanzig Fragen beim Büro. Bitte rufen Sie uns an.',schon_beantwortet:'Diese Frage hat inzwischen jemand beantwortet.',frage_fehlt:'Diese Frage hat das Büro zurückgenommen.',bereich_aus:'Fragen nimmt diese Seite gerade nicht an.'};
+async function frage(was,id='',knopf=null){
+  const k=was==='fragen'||was==='stellen'&&!id?'neu':was==='stellen'?'s:'+id:was==='beantworten'?'a:'+id:id,feld=k=>$(`[data-fr-text="${CSS.escape(k)}"]`),melde=t=>{const m=$(`[data-fr-melde="${CSS.escape(k)}"]`);if(m)m.textContent=t;else if(t)meldung(t)};
+  if(was==='klaerung'){
+    if(EINGEBETTET&&window.parent!==window)window.parent.postMessage({tbaOfficeTool:'oeffnen',kind:'listen',liste:'klaerungsliste',id},location.origin);
+    else location.href='../projektdokumente.html?projekt='+encodeURIComponent(projektId)+'&liste=klaerungsliste&zeile='+encodeURIComponent(id);
+    return;
+  }
+  if(was==='aendern'||was==='lassen'){if(was==='aendern')FR.text['a:'+id]=(P.fragen||[]).find(f=>f.id===id)?.antwort||'';else delete FR.text['a:'+id];R.fragen();feld('a:'+id)?.focus();return}
+  const alle=was==='alle'?(P.fragen_offen||[]).map(o=>o.zeile):null,text=x=>(feld(x)?.value||'').trim(),t=alle?'':text(k);
+  if(!alle&&was!=='zurueck'&&!t){melde(was==='beantworten'||was==='antworten'?'Die Antwort fehlt noch.':'Die Frage fehlt noch.');feld(k)?.focus();return}
+  const vorher=knopf?.textContent;if(knopf){knopf.disabled=true;knopf.textContent='Wird gesendet …'}melde('');
+  const nein=e=>{if(e)throw e};
+  try{
+    if(was==='fragen'){FR.kennung=FR.kennung||window.TBA_NETZ.neueId();await tuer('fragen',{projekt:projektId,kennung:FR.kennung,frage:t});FR.kennung=''}
+    else if(was==='antworten')await tuer('antworten',{projekt:projektId,id,antwort:t});
+    else if(was==='beantworten')nein((await office.rpc('office_pages_frage_beantworten',{p_frage:id,p_antwort:t,p_geloest:FR.geloest[id]!==false&&!(P.fragen||[]).find(f=>f.id===id)?.antwort})).error);
+    else if(was==='zurueck')nein((await office.rpc('office_pages_frage_zurueck',{p_frage:id})).error);
+    else{const eine=z=>({zeile:z||null,frage:text(z?'s:'+z:'neu'),bis:$(`[data-fr-bis="${CSS.escape(z||'neu')}"]`)?.value||null}),l=(alle||[id]).map(eine).filter(x=>x.frage);nein((await office.rpc('office_pages_frage_stellen',{p_projekt:projektId,p:l})).error);for(const x of l)for(const [m,s] of [[FR.text,x.zeile?'s:'+x.zeile:'neu'],[FR.bis,x.zeile||'neu']])delete m[s]}
+    delete FR.text[k];await laden();
+    meldung({fragen:'Danke. Ihre Frage ist beim Büro.',antworten:'Danke. Ihre Antwort ist beim Büro.',beantworten:'Die Bauherrschaft sieht die Antwort jetzt.',zurueck:'Zurückgenommen. Die Klärung bleibt.'}[was]||(alle?'Alle Fragen sind gestellt.':'Die Frage ist gestellt.')+(P.seite.bereiche?.fragen===true?'':' Die Bauherrschaft sieht sie, sobald «Fragen» eingeschaltet ist.'));
+  }catch(e){
+    console.warn('Fragen',e);if(knopf){knopf.disabled=false;knopf.textContent=vorher}
+    const grund=FR_FEHLER[e?.message];if(grund&&e.message!=='zu_viele'){await laden();meldung(grund);return}
+    melde(grund||'Das ging gerade nicht. Ihr Text steht noch hier; bitte versuchen Sie es noch einmal.');
+  }
+}
+document.addEventListener('input',e=>{const d=e.target.dataset||{};if(d.frText!==undefined)FR.text[d.frText]=e.target.value;else if(d.frBis!==undefined)FR.bis[d.frBis]=e.target.value;else if(d.frGeloest!==undefined)FR.geloest[d.frGeloest]=e.target.checked});
 
 /* Kosten */
 R.kosten=()=>{
@@ -1016,7 +1091,7 @@ const AKTION={
   'seite':async()=>{const s=P.seite,b=s.bereiche||{};
     // Terminpläne des Projekts aus dem Office; Bauherrschaft und Fachplanung sehen daraus nur ihre Vorgänge und die Meilensteine.
     let tps=[];try{const r=await office.from('office_terminplan_instances').select('id,phase,updated_at,plan:state->project').eq('project_id',projektId).eq('is_archived',false).order('updated_at',{ascending:false});tps=r.data||[]}catch{}
-    dlg('Seite bearbeiten',`<label class="f" for="fTitel">Titel</label><input type="text" id="fTitel" value="${esc(s.titel)}"><label class="f" for="fOrt">Ort</label><input type="text" id="fOrt" value="${esc(s.ort||'')}"><label class="f" for="fPhase">Phase</label><input type="text" id="fPhase" value="${esc(s.phase||'')}"><label class="f" for="fTp">Terminplan</label><select id="fTp"><option value="">Kein Terminplan</option>${tps.map(t=>{const ew=t.plan?.entwurf===true;return `<option value="${esc(t.id)}" ${t.id===s.terminplan_id?'selected':''}${ew&&t.id!==s.terminplan_id?' disabled':''}>${esc(t.phase==='LPH6'?'Vergabeterminplan':t.phase==='LPH8'?'Bauzeitenplan':t.phase||'Terminplan')} · Stand ${datum(t.updated_at)}${ew?' · Entwurf, erst nach der Freigabe':''}</option>`}).join('')}</select><p class="meta">Bauherrschaft und Fachplanung sehen daraus nur ihre Vorgänge und die Meilensteine, ohne Notizen und Verantwortliche.</p><p class="f">Bereiche für Bauherrschaft und Fachplanung</p><div class="schalter">${BEREICHE.map(([k,t])=>`<label><input type="checkbox" data-bereich="${k}" ${NUR_EIN.includes(k)?(b[k]===true?'checked':''):(b[k]!==false?'checked':'')}> ${t}</label>`).join('')}</div><p class="meta">Kosten und Entscheidungen erscheinen erst, wenn sie hier eingeschaltet sind. Entscheidungen sieht nur die Bauherrschaft, und nur die mit Status «vorgelegt».</p>`,
+    dlg('Seite bearbeiten',`<label class="f" for="fTitel">Titel</label><input type="text" id="fTitel" value="${esc(s.titel)}"><label class="f" for="fOrt">Ort</label><input type="text" id="fOrt" value="${esc(s.ort||'')}"><label class="f" for="fPhase">Phase</label><input type="text" id="fPhase" value="${esc(s.phase||'')}"><label class="f" for="fTp">Terminplan</label><select id="fTp"><option value="">Kein Terminplan</option>${tps.map(t=>{const ew=t.plan?.entwurf===true;return `<option value="${esc(t.id)}" ${t.id===s.terminplan_id?'selected':''}${ew&&t.id!==s.terminplan_id?' disabled':''}>${esc(t.phase==='LPH6'?'Vergabeterminplan':t.phase==='LPH8'?'Bauzeitenplan':t.phase||'Terminplan')} · Stand ${datum(t.updated_at)}${ew?' · Entwurf, erst nach der Freigabe':''}</option>`}).join('')}</select><p class="meta">Bauherrschaft und Fachplanung sehen daraus nur ihre Vorgänge und die Meilensteine, ohne Notizen und Verantwortliche.</p><p class="f">Bereiche für Bauherrschaft und Fachplanung</p><div class="schalter">${BEREICHE.map(([k,t])=>`<label><input type="checkbox" data-bereich="${k}" ${NUR_EIN.includes(k)?(b[k]===true?'checked':''):(b[k]!==false?'checked':'')}> ${t}</label>`).join('')}</div><p class="meta">Kosten, Entscheidungen, wie lange sie warten können, und Fragen erscheinen erst, wenn sie hier eingeschaltet sind. Entscheidungen und Fragen sieht nur die Bauherrschaft, und Entscheidungen nur mit Status «vorgelegt».</p>`,
     [['Abbrechen'],['Speichern',true,async()=>{const bereiche={};$$('[data-bereich]').forEach(x=>bereiche[x.dataset.bereich]=x.checked);
       const {error}=await office.from('office_pages_seiten').update({titel:$('#fTitel').value.trim()||s.titel,ort:$('#fOrt').value.trim()||null,phase:$('#fPhase').value.trim()||null,terminplan_id:$('#fTp').value||null,bereiche}).eq('project_id',projektId);if(error)throw error;await laden();meldung('Gespeichert.')}]])},
   // Startbilder (Gari, 17.12.2026): Bilder aus «Bilder» wählen. Seit dem 21.12.2026 (Galerie wie «Vernissage») stehen sie in
@@ -1212,13 +1287,14 @@ document.addEventListener('click',e=>{
   else if('vollbild' in d)planVollbild();
   else if(d.fassungStand){Z.stand=d.fassungStand;Z.vgl=false;R.plaene()}
   else if('vgl' in d){Z.vgl=!Z.vgl;R.plaene()}
-  else if(d.projekt){menueZu();if(d.projekt!==projektId){projektId=d.projekt;Object.assign(Z,{stand:null,plan:null,gruppe:'alle',vgl:false,album:'alle'});projektMenue();laden().then(()=>{location.hash='start'})}}
+  else if(d.projekt){menueZu();if(d.projekt!==projektId){projektId=d.projekt;Object.assign(Z,{stand:null,plan:null,gruppe:'alle',vgl:false,album:'alle'});Object.assign(FR,{text:{},bis:{},geloest:{},kennung:''});projektMenue();laden().then(()=>{location.hash='start'})}}
   else if(d.datei){const [art,id,zweck]=d.datei.split('|');datei(art,id,zweck)}
   else if(d.album){Z.album=d.album;R.bilder()}
   else if(d.bild)zeigeBild(d.bild);
   else if(d.video)zeigeFilm(d.video);
   else if(d.standlink){e.preventDefault();Object.assign(Z,{stand:d.standlink,plan:null,gruppe:'alle',vgl:false});if(location.hash==='#plaene')R.plaene();else location.hash='plaene';scrollTo(0,0)}
   else if(d.wahl){const [z,v,f]=d.wahl.split('|');waehle(z,v,f)}
+  else if(d.fr){const [was,id]=d.fr.split('|');void frage(was,id,t)}
   else if(d.aktion){const [a,arg]=d.aktion.split('|');AKTION[a]?.(arg)}
   else if(d.loeschen){const [tab,id]=d.loeschen.split('|');loeschen(tab,id)}
   else if(d.startbild){(async()=>{const ids=(ROH.seite.startbilder||[]).map(b=>b.id),n=ids.indexOf(d.startbild);if(n>=0)ids.splice(n,1);else ids.push(d.startbild);

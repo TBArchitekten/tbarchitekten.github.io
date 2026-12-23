@@ -31,6 +31,8 @@
         signOut:async()=>{session=null;return {error:null}}
       },
       from:q,
+      // Handlungen des Büros (Fragen, 23.12.2026): merken; ein Test kann window.__rpc antworten lassen.
+      rpc:async(name,werte)=>{window.__schreiben.push({tabelle:'rpc:'+name,aktion:'rpc',werte});return window.__rpc?window.__rpc(name,werte):{data:null,error:null}},
       storage:{from:()=>({upload:async()=>({data:{},error:null}),remove:async()=>({data:{},error:null})})}
     };
   }

@@ -17,6 +17,26 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-23 · Entscheidungen hängen am Terminplan; Fragen zwischen Bauherrschaft und Büro in Pages · Claude
+- Qué cambió y por qué: Edgar Martínez, 23.12.2026, 07:19, zu den Vorschlägen für Pages (was danach festliegt, wie lange eine Entscheidung warten kann, Fragen in beide Richtungen): «Concuerdo con lo que tú propones así que hazlo así».
+  - **Der Tag einer Entscheidung folgt dem Terminplan.** Bisher trug ihn jemand ein, und er blieb stehen, wenn der Plan sich verschob. Jetzt hängt die Entscheidung an einem Vorgang oder Meilenstein; die Liste sagt, bis wann sie warten kann und was sich danach verschiebt. Stehen im Terminplan Entscheidungen der Bauherrschaft, die in der Liste fehlen, legt ein Klick sie an.
+  - **Pages, Entscheidungen:** «Was danach festliegt» steht dabei und, mit eigenem Schalter, ein Satz mit zwei Tagen («Entscheiden Sie bis …, bleibt alles wie geplant … nach dem … verschiebt sich auch «Bezug»»). Nie eine Zahl von Arbeitstagen, nie aus einem Entwurf. Der Puffer selbst bleibt im Büro.
+  - **Pages, Fragen** (eigener Schalter, aus): Die Bauherrschaft fragt; daraus wird eine offene Klärung, eine Karte in «Braucht Sie» und ein Punkt im nächsten Gespräch mit ihr. Die Antwort liest sie, wenn die Projektleitung sie zeigt. Umgekehrt stellt das Büro ihr eine Klärung mit «verantwortlich: AG»; ihre Antwort steht danach bei der Klärung. «Gelöst» setzt immer das Büro.
+  - **Anders als vorgeschlagen:** Eine Klärung erscheint nicht von selbst bei der Bauherrschaft, erst mit «Stellen» (auch alle auf einmal). Der Text der Liste ist für das Büro geschrieben und kann Dinge nennen, die nicht für sie sind.
+  - Auf den Karten dieser Fragen fehlt «Antworten …»: Was man dort hineinschriebe, läse die Bauherrschaft nie.
+  - Kopfleiste von Pages: Zuerst fallen Ort und Phase weg, dann erst die Wörter der Bereiche.
+  - Ein angelegter, aber leerer Projektstartvermerk hielt das Festhalten des Projektauftakts auf; er wird jetzt gefüllt.
+- Archivos: `entscheidung-termin-kern.js` (neu, dieselbe Datei in `supabase/functions/_office/`), `projektdokumente{,-kern,-export}.js`, `projektdokumente.{html,css}`, `austausch.{js,html}`, `austausch-besprechung.js`, `besprechung-kern.js`, `projekt-check-kern.js`, `app/{work,braucht-sie}.js`, `app/index.html`, `pages/{pages.js,pages.css,index.html}`, `supabase/functions/pages-tuer/{logik.mjs,index.ts}`, `supabase/functions/_office/werkzeug-lesen.mjs`, Kopien der Kerne in `office-dokumente-ai` und `office-projekt-check`; Tests `tests/office-entscheidung-termin.test.mjs`, `tests/browser/office-listen-pages.chromium.mjs`, `tests/sql/office-pages-fragen-acceptance.sql` (alle neu), `tests/office-{pages,startvermerk,werkzeug-lesen,projekt-hub}.test.mjs`, `tests/local/office-austausch.local.mjs`, `tests/browser/{office-pages,office-braucht-sie}.chromium.mjs`, Versionsnummern; `docs/{PAGES,LISTEN-PROJEKTSTART,BRAUCHT-SIE,AUSTAUSCH,OFFICE-SYSTEM,ESTADO}.md`.
+- Base de datos: migraciones `20261223100000_office_pages_fragen.sql` (eine Tabelle mit RLS, fünf Funktionen; nichts Bestehendes ändert sich) y `20261223101000_office_besprechung_vermerk_leer.sql` (ersetzt `office_besprechung_festhalten`, zwei Zeilen anders) — aplicadas en Supabase: noch nicht; nach dem Merge.
+- Deploy de funciones: `pages-tuer`, `office-werkzeug-lesen`, `office-projekt-check`, `office-dokumente-ai` und was dieselben Dateien lädt, nach dem Merge; steht im nächsten Eintrag.
+- Cómo se probó: `node --test`; Abnahme der Fragen mit den echten Rollen (Dienst, Projektleitung, Team, fremd); Austausch und Projektbeginn mit echten Sitzungen gegen das echte Schema; Browser für Pages, Listen, Austausch, «Braucht Sie» und die App; `deno check`; der Kern an einem echten Bauzeitenplan gegengerechnet.
+- Quedó pendiente o sin probar: Bauherrschaft mit einem echten Zugang; eingeschaltet ist in keinem Projekt etwas. Wer die beiden Schalter braucht, setzt sie unter «Seite bearbeiten».
+- Riesgos o decisiones que necesitan a Gari: «Stellen» statt von selbst, siehe oben; ist es ihm zu viel, lässt es sich ändern.
+- Nachtrag: #420 ist seit dem 23.12., 09:23 in main und veröffentlicht. Die Migration `20261223093000_office_besprechung_vermerk` ist seit 09:24 angewendet, `office-besprechung-ai` ausgeliefert (antwortet ohne Anmeldung mit 401). Der Server hat inzwischen auch die beiden anderen Bilder gelesen, die seit dem 17.12. warteten (09:10 und 09:15).
+- PR: #421
+
+---
+
 ### 2026-12-23 · Der Projektstartvermerk schreibt sich mit · Claude
 - Qué cambió y por qué: Edgar Martínez, 23.12.2026, 07:19, zum Vorschlag, den Vermerk aus dem Projektauftakt entstehen zu lassen: «Concuerdo con lo que tú propones así que hazlo así». Bisher füllte ihn jemand von Hand aus, meist nach dem Gespräch und aus dem Gedächtnis.
   - **Projektauftakt festhalten schreibt ihn mit.** Gibt es ihn noch nicht, entsteht er dabei mit allen Zeilen der Bürovorlage. Runde, Ergebnisse je Punkt der Tagesordnung, nächste Schritte und offene Punkte stehen dann im Protokoll zu M00. Was zu Grundlagen, Leistungsumfang, Fachplanern, Parametern und Rollen gesagt wurde, steht vorher unter «Für den Projektstartvermerk» zum Anhaken; was so nicht in der Mitschrift steht, ist nicht angehakt.

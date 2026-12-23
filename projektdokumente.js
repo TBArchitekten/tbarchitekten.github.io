@@ -34,6 +34,8 @@ const V=window.TBA_PD_VORLAGEN||{};
 // Texte des Projektstarts (projektdokumente-texte.js, 29.11.2026): Projektstartvermerk und Kick-off Fachplanung, gespeichert
 // als Zeilen wie die Listen (je Zeile daten.block). ARTEN sind alle Dokumente, die Zeilen haben.
 const T=window.TBA_PD_TEXTE||null,SV=window.TBA_STARTVERMERK||{};
+// Woran eine Entscheidung im Terminplan hängt und wie lange sie warten kann (entscheidung-termin-kern.js, 23.12.2026).
+const ET=window.TBA_ENTSCHEIDUNG_TERMIN||null,PLANUNG=window.TBATerminplanPlanning||null;
 const TEXTE=T?T.ARTEN:[];
 const ARTEN=[...K.ARTEN,...TEXTE];
 const istText=art=>TEXTE.includes(art);
@@ -43,7 +45,7 @@ const feldName=(art,key,daten)=>istText(art)?T.feldName(art,key,daten):K.feldNam
 // Ablauf «Phasenwechsel» (phasenwechsel-kern.js, 29.11.2026): jeder Schritt liest seinen Stand aus seinem Werkzeug.
 const PW=window.TBA_PHASENWECHSEL||null;
 const pw={von:'',nach:'',daten:null,laedt:null};
-let terminplaeneListe=[];
+let terminplaeneListe=[],terminplaene=[];
 const sb=window.MINDS_SUPABASE||(window.supabase&&OFFICE?window.supabase.createClient(OFFICE.url,OFFICE.key,
   {auth:{storageKey:OFFICE.storageKey,persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}}):null);
 const inApp=!!window.WINDOW_NATIVE?.available;
@@ -114,6 +116,8 @@ let vorschlaege=[];
 // Wahl der Bauherrschaft in Pages (21.12.2026): je Zeile der Entscheidungsliste die neueste («Bauherr wählt B am …»).
 // Nur eine Rückmeldung; «entschieden» trägt die Projektleitung ein.
 let wahlen=new Map();
+// Fragen in Pages (23.12.2026): je Klärung die neueste, an die Bauherrschaft oder von ihr. «Gelöst» setzt das Büro. pages: die Seite des Projekts.
+let fragenZu=new Map(),pages=null;
 const offene=art=>vorschlaege.filter(v=>artVon(v.dokument_id)===art);
 function leer(){return Object.fromEntries(ARTEN.map(a=>[a,[]]))}
 const heute=()=>K.heuteIso();
@@ -228,11 +232,14 @@ async function ladeProjekt(){
 // Daten der Meilensteine (M00 … M11) aus dem Terminplan des Projekts: der Plan der LPH 3 zuerst, sonst der zuletzt
 // geänderte. Nur gelesen; geändert wird ein Termin im Terminplan.
 let termineDa=false;
+// Der Spielraum je Entscheidung, einmal gerechnet, bis der Terminplan neu geladen ist.
+const spielraum=new Map(),raumVon=d=>{const k=(d.termin||'')+'|'+(d.bis||'');if(!spielraum.has(k))spielraum.set(k,ET?ET.raum(d,terminplaene,PLANUNG):null);return spielraum.get(k)};
 async function ladeTermine(){
-  const {data,error}=await sb.from('office_terminplan_instances').select('phase,state,updated_at').eq('project_id',projekt.id)
+  const {data,error}=await sb.from('office_terminplan_instances').select('id,phase,state,updated_at').eq('project_id',projekt.id)
     .eq('is_archived',false).order('updated_at',{ascending:false}).limit(10);
   if(error){console.warn('Terminplan',error);return}
   terminplaeneListe=(data||[]).map(p=>({phase:p.phase,updated_at:p.updated_at,is_archived:false,entwurf:p.state?.project?.entwurf===true}));
+  terminplaene=(data||[]).map(p=>({id:p.id,phase:p.phase,state:p.state}));spielraum.clear();
   const liste={},meilensteine=[];
   const plaene=[...(data||[])].sort((a,b)=>Number(b.phase==='LPH3')-Number(a.phase==='LPH3'));
   for(const p of plaene)for(const t of Array.isArray(p.state?.tasks)?p.state.tasks:[]){
@@ -241,7 +248,7 @@ async function ladeTermine(){
     if(m&&K.gueltigIso(tag)&&!(m[1] in liste))liste[m[1]]=tag;
     // jeder Meilenstein mit seiner ID: die Ausgaben folgen ihm (Gari, 21.12.2026)
     if(t.id&&K.gueltigIso(tag))meilensteine.push({id:String(t.id),name:String(t.name||''),datum:tag,phase:String(p.phase||''),
-      ist:String(t.actualEnd||'').slice(0,10),abgeschlossen:t.status==='Abgeschlossen'});
+      ist:String(t.actualEnd||'').slice(0,10),abgeschlossen:t.status==='Abgeschlossen',plan:p.id,entwurf:p.state?.project?.entwurf===true});
   }
   K.setzeTermine(liste);K.setzeTerminplan(meilensteine);termineDa=Object.keys(liste).length>0;
 }
@@ -272,15 +279,19 @@ async function ladeZeilen(){
   const ids=Object.values(dokumente).map(d=>d.id);
   geladenUm=Date.now();
   if(!ids.length){vorschlaege=[];return}
-  const [{data,error},vs,wa]=await Promise.all([
+  const [{data,error},vs,wa,fr,ps]=await Promise.all([
     // alle, auch über tausend: Die Datenbank schickt sonst nur die ersten und sagt es nicht (shared/netz.js)
     window.TBA_NETZ.alle(()=>sb.from('office_projektdokument_zeilen').select(ZEILE).in('dokument_id',ids).order('nr').order('id')),
     sb.from('office_projektdokument_vorschlaege').select(VORSCHLAG).in('dokument_id',ids).eq('status','offen').order('created_at'),
-    dokumente.entscheidungsliste?sb.from('office_pages_wahlen').select('zeile_id,variante,variante_text,wer,am,fassung').eq('project_id',projekt.id).order('am',{ascending:false}).limit(500):Promise.resolve({data:[]})]);
+    dokumente.entscheidungsliste?sb.from('office_pages_wahlen').select('zeile_id,variante,variante_text,wer,am,fassung').eq('project_id',projekt.id).order('am',{ascending:false}).limit(500):Promise.resolve({data:[]}),
+    sb.from('office_pages_fragen').select('id,an,frage,von,am,bis,zeile_id,antwort,antwort_von,antwort_am').eq('project_id',projekt.id).is('zurueck_am',null).order('am',{ascending:false}).limit(300),
+    sb.from('office_pages_seiten').select('bereiche').eq('project_id',projekt.id).maybeSingle()]);
   if(error)throw error;
   vorschlaege=vs.error?[]:(vs.data||[]);
   wahlen=new Map();
   for(const w of (wa?.error?[]:wa?.data)||[])if(!wahlen.has(w.zeile_id))wahlen.set(w.zeile_id,w);
+  fragenZu=new Map();pages=ps?.error?null:ps?.data||null;
+  for(const f of (fr?.error?[]:fr?.data)||[])if(f.zeile_id&&!fragenZu.has(f.zeile_id))fragenZu.set(f.zeile_id,f);
   const neu=leer();
   for(const r of data||[]){
     const art=artVon(r.dokument_id);if(!art)continue;
@@ -839,6 +850,11 @@ function zellInhalt(art,z,sp){
     return v?'<a href="'+esc(url({projekt:projekt.id,vorlage:v.id}))+'" data-nav>'+esc(K.nummer('entscheidungsvorlagen',v.nr))+' öffnen</a>'
       :'<button type="button" class="pd-link" data-act="vorlage-anlegen" data-z="'+z.id+'">Vorlage anlegen</button>';
   }
+  // «Entscheidung bis» ohne eigenen Tag: der des Terminplans, grau, und er folgt ihm.
+  if(art==='entscheidungsliste'&&k==='bis'&&!K.gueltigIso(d.bis)){
+    const t=K.entscheidungTermin(d);if(!t.datum)return '';
+    return '<span class="pd-mute" title="'+esc('Aus dem Terminplan'+(t.entwurf?' (Entwurf)':'')+': '+t.name+'. Ein eigener Tag lässt sich hier eintragen.')+'">'+esc(K.datumKurz(t.datum))+'</span>'+(K.ueberfaellig(art,d)?' <span class="chip chip-err">überfällig</span>':'');
+  }
   if(sp.typ==='datum'){
     const t=K.datumKurz(d[k]);
     const ueber=(k==='frist'||k==='bis')&&K.ueberfaellig(art,d);
@@ -877,8 +893,44 @@ function zellInhalt(art,z,sp){
 function zelle(art,z,sp,vorschlag=false){
   const romy=Array.isArray(z.daten._romy)&&z.daten._romy.includes(sp.key);
   if(ui.edit&&ui.edit.z===z.id&&ui.edit.k===sp.key)return '<td class="pd-c pd-c-edit pd-t-'+sp.typ+'">'+editor(art,z,sp)+'</td>';
-  const wahl=art==='entscheidungsliste'&&sp.key==='status'&&z.daten.status!=='entschieden'?wahlHinweis(z,true):'';
+  const wahl=sp.key!=='status'?'':art==='entscheidungsliste'&&z.daten.status!=='entschieden'?wahlHinweis(z,true):art==='klaerungsliste'&&!K.erledigt(art,z.daten)?frageMarke(z):'';
   return '<td class="pd-c pd-t-'+sp.typ+(romy?' pd-romy':'')+(vorschlag?' pd-vs-zelle':'')+'" data-z="'+z.id+'" data-k="'+sp.key+'">'+zellInhalt(art,z,sp)+(romy?'<span class="pd-r" title="von der KI vorgeschlagen und übernommen">KI</span>':'')+wahl+'</td>';
+}
+// Eine Klärung und die Bauherrschaft in Pages: als Marke in der Zeile, im Detail mit dem, was als Nächstes zu tun ist.
+const leitet=()=>istAdmin()||projekt?.projektleiter_id===nutzer.id,tagVon=t=>K.datumLang(String(t||'').slice(0,10));
+function frageMarke(z){
+  const f=fragenZu.get(z.id);if(!f)return '';
+  const [t,alt]=f.an==='buero'?f.antwort?['in Pages beantwortet',true]:['Bauherrschaft fragt',false]:f.antwort?['Bauherrschaft hat geantwortet',false]:['in Pages gefragt',true];
+  return '<span class="pd-bauherrwahl'+(alt?' alt':'')+'" title="'+esc(f.antwort?'«'+f.frage+'» '+f.antwort:f.frage)+'">'+esc(t)+'</span>';
+}
+function frageTeil(z){
+  const f=fragenZu.get(z.id),d=z.daten,fertig=K.erledigt('klaerungsliste',d);
+  if(!f&&(!pages||fertig||d.verantwortlich!=='AG'))return '';
+  const knopf=(act,text)=>'<button type="button" class="btn" data-act="'+act+'" data-z="'+z.id+'">'+esc(text)+'</button>',zeile=(kopf,text,art='frage')=>'<p class="pd-bauherrwahl-text '+art+'">'+esc(text)+' <span class="meta">('+esc(kopf)+')</span></p>';
+  let html='';
+  if(!f)html='<p class="meta">Die Bauherrschaft kann das in Pages kurz beantworten. Sie sieht die Frage erst, wenn sie gestellt ist.</p>'+(leitet()?knopf('frage-stellen','In Pages stellen …'):'<p class="meta">Gestellt wird sie von der Projektleitung.</p>');
+  else if(f.an==='buero')html=zeile('Frage der Bauherrschaft, '+f.von+', '+tagVon(f.am),f.frage)+(f.antwort?zeile('in Pages gezeigt am '+tagVon(f.antwort_am)+', '+f.antwort_von,f.antwort):'<p class="meta">Die Antwort steht in Pages, sobald die Projektleitung sie dort gibt.</p>'+knopf('frage-pages','In Pages antworten'));
+  else html=zeile('in Pages gefragt am '+tagVon(f.am)+(f.bis?', Antwort bis '+tagVon(f.bis):''),f.frage)+(f.antwort?zeile('Antwort der Bauherrschaft am '+tagVon(f.antwort_am)+', '+f.antwort_von,f.antwort,'')+(fertig?'':knopf('frage-uebernehmen','Übernehmen, Klärung gelöst')+(leitet()&&pages?' '+knopf('frage-stellen','Noch etwas fragen …'):'')):'<p class="meta">Noch keine Antwort.</p>');
+  return '<div class="pd-entscheidung"><p class="pd-feld-titel">Bauherrschaft in Pages</p>'+html+'</div>';
+}
+function frageStellenDialog(z){
+  const d=z.daten,an=pages?.bereiche?.fragen===true;
+  dialog.innerHTML='<form method="dialog" class="pd-dlg"><h2>Der Bauherrschaft in Pages stellen</h2><label class="pd-feld"><span>So liest sie die Bauherrschaft</span><textarea class="pd-in" id="fs-frage" rows="4" maxlength="2000" required>'+esc(d.sachverhalt)+'</textarea></label>'+
+    '<label class="pd-feld"><span>Antwort bis</span><input type="date" class="pd-in" id="fs-bis" value="'+esc(K.gueltigIso(d.frist)?d.frist:'')+'"></label>'+(an?'':'<p class="meta">«Fragen» ist auf der Seite noch ausgeschaltet (Pages → Bearbeiten → Seite bearbeiten). Bis dahin sieht die Bauherrschaft sie nicht.</p>')+'<p class="pd-dlg-fehler" role="alert"></p>'+
+    '<div class="pd-dlg-aktionen"><button type="button" class="btn" data-dlg="zu">Abbrechen</button><button type="submit" class="btn btn-primary">Stellen</button></div></form>';
+  dialog.querySelector('[data-dlg="zu"]').onclick=()=>dialog.close();
+  dialog.querySelector('form').onsubmit=async ev=>{
+    ev.preventDefault();const los=dialog.querySelector('[type="submit"]'),frage=dialog.querySelector('#fs-frage').value.trim();if(frage.length<3)return;los.disabled=true;
+    const {error}=await sb.rpc('office_pages_frage_stellen',{p_projekt:projekt.id,p:[{zeile:z.id,frage,bis:dialog.querySelector('#fs-bis').value||null}]});
+    if(error){los.disabled=false;dialog.querySelector('.pd-dlg-fehler').textContent=error.message||'Das hat nicht geklappt.';return}
+    dialog.close();await ladeZeilen();meldung('In Pages gestellt.');render();
+  };
+  dialog.showModal();
+}
+// Die Antwort der Bauherrschaft wird die Lösung; was dort schon steht, bleibt davor stehen.
+function frageUebernehmen(z){
+  const f=fragenZu.get(z.id);if(!f?.antwort)return;const alt=String(z.daten.loesung||'').trim(),neu='Bauherrschaft am '+tagVon(f.antwort_am)+': '+f.antwort;
+  setze('klaerungsliste',z,'loesung',alt&&!alt.includes(f.antwort)?alt+'\n'+neu:alt||neu);setze('klaerungsliste',z,'status','gelöst');meldung('Übernommen; die Klärung ist gelöst.');render();
 }
 // «Bauherr wählt B am …»: kurz als Marke in der Zeile, lang im Detail und beim Eintragen der Entscheidung.
 // Gilt die Wahl der Bauherrschaft noch? Nur, solange die gewählte Variante dieselbe Fassung hat wie beim Wählen
@@ -994,6 +1046,9 @@ function renderListe(){
     const naechste=K.nummer('entscheidungsliste',(alle.reduce((m,z)=>Math.max(m,z.nr),0))+1);
     banner+=warten.map(z=>'<div class="pd-banner info">In der Klärungsliste ist Nr '+z.nr+' ('+esc(K.kurz(z.daten.sachverhalt,80))+') als Entscheidungspunkt des Auftraggebers markiert, steht aber noch nicht hier.'+
       '<div class="pd-banner-actions"><button type="button" class="btn" data-act="ep-uebernehmen" data-z="'+z.id+'">Als '+esc(naechste)+' übernehmen</button><button type="button" class="btn btn-quiet" data-act="ep-spaeter" data-z="'+z.id+'">Später</button></div></div>').join('');
+    const plan=ui.spaeter.has('terminplan')?[]:fehlendeEntscheidungen();
+    if(plan.length)banner+='<div class="pd-banner info">'+esc('Im Terminplan '+(plan.length===1?'steht eine Entscheidung der Bauherrschaft, die':'stehen '+plan.length+' Entscheidungen der Bauherrschaft, die')+' hier noch '+(plan.length===1?'fehlt':'fehlen')+': '+K.kurz(plan.slice(0,4).map(x=>x.daten.thema).join(', '),150)+(plan.length>4?' …':'')+'.')+
+      '<div class="pd-banner-actions"><button type="button" class="btn" data-act="et-uebernehmen">In die Liste …</button><button type="button" class="btn btn-quiet" data-act="et-spaeter">Später</button></div></div>';
   }
   const auswahl=[...ui.auswahl].map(id=>alle.find(z=>z.id===id)).filter(Boolean);
   const eigene=art==='klaerungsliste'?'<button type="button" class="btn" data-act="aufgaben">Aufgaben im Planner anlegen</button><button type="button" class="btn" data-act="in-entscheidungen">In die Entscheidungsliste</button>'
@@ -1410,6 +1465,29 @@ function optionenEditor(z){
     '<div class="pd-option-aktionen"><button type="button" class="btn" data-act="option-neu" data-z="'+z.id+'">+ Variante</button>'+
     (romy.bereit&&Z&&R&&P&&opts.some(o=>String(o.text||'').trim())?'<button type="button" class="btn btn-romy" data-act="romy-zahlen" data-z="'+z.id+'">KI: Zahlen holen</button>':'')+'</div></div>';
 }
+// Woran die Entscheidung im Terminplan hängt. Ist sie verknüpft, folgt ihr Tag dem Plan, und hier steht, wie lange sie warten kann.
+function terminWahl(z){
+  const d=z.daten,l=ET?ET.kandidaten(terminplaene):[];if(!l.length&&!d.termin)return '';
+  const w=x=>'<option value="'+esc(x.ref)+'"'+(x.ref===d.termin?' selected':'')+'>'+esc(K.datumLang(x.datum)+' · '+(x.code?x.code+' · ':'')+K.kurz(x.name,90)+(x.entwurf?' (Entwurf)':''))+'</option>',passt=l.filter(x=>x.passt),mehr=l.filter(x=>!x.passt),da=!d.termin||l.some(x=>x.ref===d.termin),text=ET?ET.intern(raumVon(d)):'';
+  return '<div class="pd-feld"><label for="f-termin">Im Terminplan</label><select class="pd-in" data-feld="termin" data-z="'+z.id+'" id="f-termin"><option value="">nicht verknüpft</option>'+(da?'':'<option value="'+esc(d.termin)+'" selected>'+esc(terminName(d.termin))+'</option>')+
+    (passt.length?'<optgroup label="Entscheidungen und Freigaben">'+passt.map(w).join('')+'</optgroup>':'')+(mehr.length?'<optgroup label="Andere Meilensteine">'+mehr.map(w).join('')+'</optgroup>':'')+'</select>'+
+    '<p class="meta">'+esc(text||'Verknüpft folgt der Tag dem Terminplan, und das Office sagt, wie lange die Entscheidung warten kann.')+(text&&K.gueltigIso(d.bis)&&d.termin?' Ohne eigenen Tag folgt sie dem Terminplan.':'')+'</p></div>';
+}
+const terminName=ref=>{const v=ET?.vorgangZu({termin:ref},terminplaene);return v?ET.kurz(v.t.name):'Vorgang im Terminplan'};
+// Entscheidungen, die der Terminplan verlangt («Entscheidung Bauherrschaft: Fenster …»), in die Liste: alle auf einmal, jede mit ihrem Tag.
+const fehlendeEntscheidungen=()=>ET?ET.ausTerminplan(terminplaene,zeilen.entscheidungsliste):[];
+function ausTerminplanDialog(){
+  const l=fehlendeEntscheidungen();if(!l.length)return;
+  dialog.innerHTML='<form method="dialog" class="pd-dlg"><div class="pd-detail-kopf"><h2>Entscheidungen aus dem Terminplan</h2><button type="button" class="pd-x" data-dlg="zu" aria-label="Schließen">×</button></div><p class="meta">Jede bekommt eine Zeile. Ihr Tag folgt dem Terminplan'+(l.some(x=>x.entwurf)?', auch solange er ein Entwurf ist':'')+'.</p><div class="pd-dlg-liste">'+
+    l.map((x,i)=>'<label><input type="checkbox" name="t" value="'+i+'" checked> <span>'+esc(x.daten.thema)+'<span class="pd-unter">'+esc('bis '+K.datumLang(x.datum)+(x.daten.anlass?' · '+x.daten.anlass:''))+'</span></span></label>').join('')+
+    '</div><div class="pd-dlg-aktionen"><button type="button" class="btn" data-dlg="zu">Abbrechen</button><button type="submit" class="btn btn-primary">In die Liste</button></div></form>';
+  for(const k of dialog.querySelectorAll('[data-dlg="zu"]'))k.onclick=()=>dialog.close();
+  dialog.querySelector('form').onsubmit=ev=>{
+    ev.preventDefault();const an=[...dialog.querySelectorAll('[name="t"]:checked')].map(x=>l[+x.value]);dialog.close();if(!an.length)return;
+    void sicher(async()=>{await einSchritt(async()=>{for(const x of an){const z=await neueZeile('entscheidungsliste',x.daten);merke({typ:'neu',art:'entscheidungsliste',id:z.id,nr:z.nr,daten:kopie(z.daten)})}});meldung(mehrzahl(an.length,'Entscheidung','Entscheidungen')+' aus dem Terminplan übernommen.');render()});
+  };
+  dialog.showModal();
+}
 function detailPanel(art){
   const z=zeilen[art].find(x=>x.id===ui.detail);if(!z)return '';
   const d=z.daten;
@@ -1428,14 +1506,15 @@ function detailPanel(art){
       '</div><p class="meta">'+esc(HINWEIS.schnittstellen)+'</p></div>':'';
     felder=vorne.join('')+K.SPALTEN[art].filter(sp=>sp.key!=='nr'&&sp.typ!=='zustaendigkeit').map(sp=>sp.key==='eindeutig'?matrix+feldEingabe(art,z,sp.key):feldEingabe(art,z,sp.key)).join('');
   }else if(art==='klaerungsliste'){
-    felder=['runde','erfasst_am','disziplinen','ort','plan','sachverhalt','loesung','verantwortlich','frist','status','ag','folgen','erledigt_am','protokoll'].map(k=>feldEingabe(art,z,k)).join('');
+    // Hat die Bauherrschaft gefragt oder geantwortet, steht das zuerst da; sonst nur das Angebot, sie zu fragen, am Schluss.
+    const vorn=fragenZu.has(z.id);felder=(vorn?frageTeil(z):'')+['runde','erfasst_am','disziplinen','ort','plan','sachverhalt','loesung','verantwortlich','frist','status','ag','folgen','erledigt_am','protokoll'].map(k=>feldEingabe(art,z,k)).join('')+(vorn?'':frageTeil(z));
   }else{
     felder=leitideePlatz(z)+feldEingabe(art,z,'thema')+feldEingabe(art,z,'herkunft')+feldEingabe(art,z,'anlass',{lang:true,label:'Anlass · Sachverhalt'})+feldEingabe(art,z,'frage')+
       feldEingabe(art,z,'gesichert',{lang:true})+feldEingabe(art,z,'angenommen',{lang:true,label:'Angenommen (zu bestätigen)'})+
       '<div class="pd-feld"><label>Optionen und Folgen je Option</label>'+optionenEditor(z)+'</div>'+
       feldEingabe(art,z,'empfehlung',{typ:'auswahl',werte:K.optionen(d).map(o=>o.id),label:'Empfehlung des Büros: Variante'})+feldEingabe(art,z,'begruendung',{lang:true,label:'Begründung der Empfehlung'})+
       feldEingabe(art,z,'kostenbezug',{label:'Kostenstand · Kostengruppe',hinweis:'z. B. Kostenstand 4. Quartal 2026, KG 352'})+
-      feldEingabe(art,z,'festliegt')+feldEingabe(art,z,'wenn_spaeter',{lang:true})+feldEingabe(art,z,'bis')+feldEingabe(art,z,'annahme')+
+      feldEingabe(art,z,'festliegt')+feldEingabe(art,z,'wenn_spaeter',{lang:true})+feldEingabe(art,z,'bis')+terminWahl(z)+feldEingabe(art,z,'annahme')+
       feldEingabe(art,z,'status')+feldEingabe(art,z,'vorgelegt_am')+
       '<div class="pd-entscheidung"><p class="pd-feld-titel">Entscheidung des Auftraggebers</p>'+wahlHinweis(z,false)+
       (d.status==='entschieden'?'<p>'+esc(d.entscheidung)+' · '+esc(d.entscheider)+' · am '+esc(K.datumLang(d.entschieden_am))+'</p>'+feldEingabe(art,z,'bestaetigt_am',{hinweis:K.ohneBestaetigung(d)?'Die Bestätigung in Textform fehlt noch.':''}):'<p class="meta">Noch nicht entschieden.</p>')+
@@ -1473,6 +1552,7 @@ function wertText(art,key,v){
   const sp=K.SPALTEN[art]?.find(x=>x.key===key);
   if(sp?.typ==='datum'||/_am$|^frist$|^bis$/.test(key))return K.datumKurz(v)||String(v);
   if(key==='optionen')return K.optionenText({optionen:v})||'–';
+  if(key==='termin')return art==='entscheidungsliste'?terminName(v):K.kurz(K.terminplanAufgaben().find(a=>a.id===v)?.name||v,80);
   if(Array.isArray(v))return v.join(', ')||'–';
   if(typeof v==='object')return key==='herkunft_ref'?'Nr '+(v.nr??''):'…';
   return K.kurz(v,80);
@@ -4277,6 +4357,11 @@ root.addEventListener('click',e=>{
   else if(act==='staende-liste')void sicher(()=>staendeDialog(art));
   else if(act==='aufgaben')void sicher(()=>aufgabenAnlegen([...ui.auswahl].map(zeileVon).filter(Boolean)));
   else if(act==='aufgabe')void sicher(()=>aufgabenAnlegen([zeileVon(el.dataset.z)].filter(Boolean)));
+  else if(act==='et-uebernehmen')ausTerminplanDialog();
+  else if(act==='frage-stellen'){const z=zeileVon(el.dataset.z);if(z)frageStellenDialog(z)}
+  else if(act==='frage-uebernehmen'){const z=zeileVon(el.dataset.z);if(z)frageUebernehmen(z)}
+  else if(act==='frage-pages'){if(IM_REITER&&window.parent!==window)window.parent.postMessage({tbaOfficeTool:'oeffnen',kind:'pages',ansicht:'fragen'},location.origin);else location.href='./pages/?projekt='+encodeURIComponent(projekt.id)+'#fragen'}
+  else if(act==='et-spaeter'){ui.spaeter.add('terminplan');render()}
   else if(act==='in-entscheidungen')void sicher(()=>inEntscheidungen([...ui.auswahl].map(zeileVon).filter(Boolean)));
   else if(act==='in-entscheidungen-eine')void sicher(()=>inEntscheidungen([zeileVon(el.dataset.z)].filter(Boolean)));
   else if(act==='ep-uebernehmen')void sicher(async()=>{const k=zeileVon(el.dataset.z);if(k)await inEntscheidungen([k])});
