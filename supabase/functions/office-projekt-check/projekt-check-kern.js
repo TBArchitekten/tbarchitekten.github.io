@@ -199,7 +199,7 @@ function vergabeKarten(plaene,karten,heute,out){
 }
 
 /* daten: {heute,plaene:[{id,phase,state,created_at,updated_at}],karten:[isabella_tasks],listen:{entscheidungsliste:[{id,nr,daten}],eingang:[…]},
-   angaben:{key:{wert,…}},kosten:{id,summe,basis,umfang}|null,leitidee:{satz,saetze,pruefungen:[{bezug}]}|null,gespraeche:[{id,titel,datum,vorgang,status}] (noch nicht festgehalten)}; m: {planung (terminplan-planning.js, für den Puffer), vergabe (vergabe.js)}. → [{schluessel,art,titel,text,warum,gewicht,faellig,bezug,antworten}] */
+   angaben:{key:{wert,…}},kosten:{id,summe,basis,umfang}|null,abgabe:{id,kosten,am,an,summe,heute}|null (letzter abgegebener Kostenstand, netto),leitidee:{satz,saetze,pruefungen:[{bezug}]}|null,gespraeche:[{id,titel,datum,vorgang,status}] (noch nicht festgehalten)}; m: {planung (terminplan-planning.js, für den Puffer), vergabe (vergabe.js)}. → [{schluessel,art,titel,text,warum,gewicht,faellig,bezug,antworten}] */
 function pruefe(daten,m={}){
   const heute=iso(daten?.heute),out=[],angaben=daten?.angaben||{};if(!heute)return out;
   // «M03» in einer Liste meint den Meilenstein im Terminplan (LPH 3 zuerst), sonst steht dort ein Datum.
@@ -250,6 +250,10 @@ function pruefe(daten,m={}){
     const ist=v.basis===k.basis?k.summe:v.basis==='brutto'?k.summe*1.19:k.summe/1.19,mehr=ist/v.betrag-1;
     if(mehr>.03)out.push({schluessel:'kosten:'+(k.id||'')+':'+Math.round(mehr*20)*5,art:'abweichung',titel:'Die Kosten liegen '+Math.round(mehr*100)+' % über der Vorgabe',text:'Vorgabe '+euro(v.betrag)+' '+v.basis+(k.umfang?' ('+k.umfang+')':'')+', nach der Kostenberechnung '+euro(ist)+' '+v.basis+'.',warum:'Je früher der Auftraggeber es weiß, desto mehr lässt sich noch entscheiden.'+(satzVon(daten.leitidee)?' Vor dem Sparen: «'+satzVon(daten.leitidee)+'»':''),gewicht:88,faellig:null,bezug:{kosten:k.id||''},antworten:[['kosten','Kostenberechnung öffnen'],['gesagt','Der Auftraggeber weiß es']]});
   }
+  // Kosten seit der letzten Abgabe (23.12.2026): Wer eine Zahl bekommen hat, rechnet mit ihr, bis jemand etwas sagt.
+  const g=daten.abgabe,seit=Number(g?.heute)-Number(g?.summe);
+  if(Number(g?.summe)>0&&seit>=10000&&seit/g.summe>.05)out.push({schluessel:'kosten:abgabe:'+s(g.id)+':'+Math.round(seit/g.summe*20)*5,art:'abweichung',titel:'Seit der Abgabe sind die Kosten um '+Math.round(seit/g.summe*100)+' % gestiegen',
+    text:'Am '+d(g.am)+' gingen '+euro(g.summe)+' netto an '+s(g.an)+', heute sind es '+euro(g.heute)+'. Woher der Unterschied kommt, zeigt die Kostenberechnung unter «Vergleich».',warum:'Wer die Zahl von damals kennt, plant mit ihr.',gewicht:87,faellig:null,bezug:{kosten:s(g.kosten),seit:s(g.id)},antworten:[['kosten','Vergleich öffnen'],['gesagt','Der Auftraggeber weiß es']]});
   return ordnen(out);
 }
 const satzVon=l=>l?s(l.satz).trim()||s(l.saetze?.[0]?.text).trim():'';

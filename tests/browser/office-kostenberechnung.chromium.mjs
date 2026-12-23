@@ -151,8 +151,8 @@ test('Ablauf: anlegen, Mengen aus Archicad, Kennwert mit Herkunft, Vergleich, Be
     for(const t of ['Kostenberechnung nach DIN 276:2018-12','Testhaus','Zusammenstellung, 1. Ebene','Positionen','Vergleich mit der Kostenschätzung','Quellen','BKI-Buch: BKI Bauelemente, S. 120'])
       assert.ok((await bericht.textContent()).includes(t),'fehlt im Bericht: '+t);
     await page.fill('#kbStand input[name="label"]','Stand zur Kostenbesprechung');
-    await page.click('#kbStand button[type="submit"]');
-    await page.locator('.mini',{hasText:'Stand zur Kostenbesprechung'}).waitFor();
+    await page.click('#kbStand button[value="festhalten"]');
+    await page.locator('.kb-stand',{hasText:'Stand zur Kostenbesprechung'}).waitFor();
     const version=await page.evaluate(()=>window.__fake.db.office_kosten_versions[0]);
     assert.equal(version.label,'Stand zur Kostenbesprechung');
     assert.equal(version.server_revision,(await stand(page)).server_revision);
@@ -216,8 +216,8 @@ test('Als Reiter in Work: Sitzung über die App, kein Rücksprung, Abbrechen gem
     // Ansichten, knappe Angaben (voll im Tooltip), Speicherstand, «Mengen aus Archicad» und «?» für die Anleitung.
     assert.equal(await f.locator('.kb-head').count(),0,'keine Kopfzeile');
     await f.locator('.kb-zeile .tabs').waitFor();
-    assert.match(await f.locator('.kb-zeile-info').textContent(),/LPH 3 · DIN 276/);
-    assert.match(await f.locator('.kb-zeile-info').getAttribute('title'),/T-01 · LPH 3 · DIN 276/);
+    assert.match(await f.locator('.kb-zeile-info').textContent(),/^Kostenberechnung · DIN 276/);
+    assert.match(await f.locator('.kb-zeile-info').getAttribute('title'),/T-01 · Kostenberechnung · DIN 276/);
     const zeile=await f.locator('.kb-zeile').evaluate(z=>[...z.children].filter(e=>e.offsetWidth).map(e=>Math.round(e.getBoundingClientRect().top+e.getBoundingClientRect().height/2)));
     assert.ok(Math.max(...zeile)-Math.min(...zeile)<=8,'eine Zeile: '+zeile.join(', '));
     assert.equal(await f.locator('.kb-zeile .kb-hilfe').getAttribute('href'),'./kostenberechnung-hilfe.html');
@@ -256,7 +256,7 @@ test('Vollständigkeit ohne Vorbelegung des Musters; bestätigen zählt; Kostens
     const jetzt=new Date(),aktuell=jetzt.getFullYear()+'-Q'+(Math.floor(jetzt.getMonth()/3)+1);
     const optionen=await page.locator('select[data-key="st:kostenstand"] option').evaluateAll(o=>o.map(x=>x.value));
     assert.equal(optionen[0],aktuell,'keine künftigen Quartale');
-    assert.match(await page.locator('label.feld',{hasText:'Kostenstand der Kostenberechnung'}).textContent(),/Zeitpunkt der Ermittlung \(DIN 276\), höchstens das laufende Quartal\./);
+    assert.match(await page.locator('label.feld:has([data-key="st:kostenstand"])').textContent(),/Zeitpunkt der Ermittlung \(DIN 276\), höchstens das laufende Quartal\./);
     await page.locator('[data-act="kg-bestaetigen"][data-kg="100"]').click();
     await gespeichert(page);
     assert.equal((await page.evaluate(()=>window.__fake.db.office_kosten_instances[0].state.gruppen['100'].vorbelegt)),false);
@@ -851,5 +851,96 @@ test('Bericht als Excel: ein Klick, eine Datei mit Formeln; auch wer nur lesen d
     // Das Gewerk, das auf der Seite gilt (hier der Vorschlag der Regel), steht auch in der Datei.
     assert.match(t,/<t xml:space="preserve">FE<\/t>/);assert.match(t,/<f>ROUND\(E\d+\*G\d+,2\)<\/f><v>25027\.2<\/v>/);assert.match(t,/T-01 · Testhaus/);
     assert.equal(await page.locator('[data-act="excel"]').isEnabled(),true);assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+});
+
+test('Stände: festhalten, abgeben, wieder öffnen und sehen, was sich seitdem geändert hat und warum',async()=>{
+  const {ctx,page,fehler}=await oeffne();
+  try{
+    await anlegen(page);await gespeichert(page);
+    // Ein Haus mit Wand (Angebot), Fenster (Preis allein von der KI) und Heizung (Pauschale der Fachplanung).
+    await page.evaluate(()=>{const i=window.__fake.db.office_kosten_instances[0],m=(id,kg,titel,menge,ep,art,fundstelle)=>({id,kg,titel,modus:'menge',menge,einheit:'m²',mengenquelle:{art:'manuell'},kennwert:{art,wert:ep,fundstelle,brutto:false,regional:false}});
+      i.state.positionen=[m('w','331','Wand Ziegel','400','210','angebot','Angebot A'),m('f','334','Fenster Holz','120','1150','ki',''),{id:'h',kg:'420',titel:'Heizung',modus:'betrag',betrag:'60000',kennwert:{art:'fachplanung',fundstelle:'Kostenbeitrag'}}];
+      window.__fake.db.office_projekt_angaben=[{project_id:window.__fake.PID,schluessel:'auftraggeber',wert:{name:'Familie Muster',art:'privat'},stand:'vereinbart'}];window.__fake.sichern()});
+    await page.goto(page.url().split('#')[0]+'#tab=quellen');await page.reload();
+    // Art der Kostenermittlung: steht über dem Bericht und in der Liste.
+    await page.selectOption('[data-key="st:stufe"]','fortschreibung');await gespeichert(page);
+    assert.match(await page.locator('.kb-intro').textContent(),/T-01 · Kostenfortschreibung · DIN 276/);
+    await page.click('.kb-actions [data-tab="bericht"]');
+    const bericht=page.locator('#kbBericht');
+    assert.match(await bericht.textContent(),/Kostenfortschreibung nach DIN 276:2018-12/);assert.match(await bericht.textContent(),/Leistungsphasen 5 bis 7/);assert.doesNotMatch(await bericht.textContent(),/Leistungsphase 3/);
+    assert.match((await bericht.locator('table').first().textContent()).replace(/\u202f/g,' '),/500Gruppe 500ohne Ansatz/,'ohne eine Position steht nicht «0 €»');assert.doesNotMatch(await bericht.locator('table').first().textContent(),/Gruppe \d000?\s€/);
+    // Worauf die Beträge beruhen, steht im Bericht erst, wenn jemand es dort haben will.
+    assert.equal(await bericht.locator('.kb-grundlage').count(),0);await page.check('[data-bericht-grundlage]');await gespeichert(page);assert.equal((await stand(page)).state.bericht.grundlage,true);
+    assert.match((await bericht.locator('.kb-grundlage').textContent()).replace(/\u202f/g,' '),/Annahme KI \(Assistent\)138\.000 €48,9 %.*Angebot oder Richtpreis84\.000 €29,8 %.*Fachplanung60\.000 €21,3 %/,'worauf die Beträge beruhen');
+
+    // Festhalten und abgeben: Der Dialog sagt, was zu diesem Stand gehört, und kennt die Bauherrschaft.
+    await page.fill('#kbStand input[name="label"]','Kostenbesprechung 1');await page.click('#kbStand button[value="abgeben"]');
+    const dlg=page.locator('#kbAbgabe');await dlg.waitFor();
+    const text=(await dlg.textContent()).replace(/\u202f/g,' ');
+    assert.match(text,/«Kostenbesprechung 1»: 282\.000 € netto, 335\.580 € brutto/);assert.match(text,/48,9 % der Summe sind Annahmen/);assert.match(text,/1 Preis stammt allein von der KI \(138\.000 €\); bestätigt hat ihn noch niemand/);assert.match(text,/Das Office verschickt nichts/);
+    assert.equal(await dlg.locator('[name="an"]').inputValue(),'Familie Muster');await foto(page,'20-abgeben');
+    await dlg.locator('button[type="submit"]').click();await dlg.waitFor({state:'detached'}).catch(()=>{});
+    const zeile=page.locator('.kb-stand',{hasText:'Kostenbesprechung 1'});await zeile.locator('.chip',{hasText:'abgegeben'}).waitFor();
+    assert.match(await zeile.textContent(),/an Familie Muster/);assert.match(await zeile.textContent(),/seitdem gleich/);
+    const v=await page.evaluate(()=>window.__fake.db.office_kosten_versions[0]);
+    assert.equal(v.abgegeben_an,'Familie Muster');assert.equal(v.abgabe_pruefung.ki_preise,1);assert.equal(v.abgabe_pruefung.annahmen_prozent,48.9);
+
+    // Danach ändert sich etwas: mehr Fenster zu einem Preis aus einem Angebot, die Wand entfällt, ein Aufzug kommt dazu.
+    await page.evaluate(()=>{const i=window.__fake.db.office_kosten_instances[0],p=i.state.positionen;p[1].menge='132';Object.assign(p[1].kennwert,{art:'angebot',wert:'1210',fundstelle:'Angebot F'});p[0].status='entfaellt';p.push({id:'a',kg:'461',titel:'Aufzug',modus:'betrag',betrag:'45000',kennwert:{art:'angebot',fundstelle:'Angebot L'}});window.__fake.sichern()});
+    await page.goto(page.url().split('#')[0]+'#tab=uebersicht');await page.reload();
+    const karte=page.locator('.sum .card').first();await karte.locator('.kb-zur').waitFor();
+    assert.match((await karte.textContent()).replace(/\u202f/g,' '),/Kostenfortschreibung.*Abgegeben am \d\d\.\d\d\.\d{4}: 282\.000 €seitdem −17\.280 €/);await foto(page,'21-uebersicht-abgabe');
+    await karte.locator('.kb-zur').click();
+    const seit=page.locator('#kbSeit');await seit.waitFor();const s=(await seit.textContent()).replace(/\u202f/g,' ');
+    assert.match(s,/Seit der Abgabe am [\d.]+ −17\.280 € netto \(−6,1 %\), von 282\.000 € auf 264\.720 €/);
+    assert.match(s,/Mengen\+13\.800 €Preise\+7\.920 €Neu oder erstmals mit Betrag\+45\.000 €Entfallen−84\.000 €Unterschied−17\.280 €/);
+    assert.match(s,/334Fenster HolzMenge 120 → 132 m² \(\+13\.800 €\), Preis 1\.150,00 → 1\.210,00 €\/m² \(\+7\.920 €\)\+21\.720 €/);assert.match(s,/331Wand Ziegelentfallen−84\.000 €/);assert.match(s,/1 Position ist gleich geblieben/);
+    await foto(page,'22-seit-abgabe');
+    // Im Bericht zeigen, wenn man es will; es bleibt mit der Kostenberechnung gespeichert.
+    await page.check('[data-seit-bericht]');await gespeichert(page);
+    assert.equal((await stand(page)).state.bericht.seit,v.id);
+    await page.click('.kb-actions [data-tab="bericht"]');assert.match(await bericht.textContent(),/Änderungen seit «Kostenbesprechung 1»/);assert.match(await bericht.textContent(),/entfallen/);await foto(page,'23-bericht-mit-vergleich');
+    // Die Position ist vom Vergleich aus zu erreichen.
+    await page.click('.tab[data-tab="vergleich"]');await seit.locator('.kb-zur',{hasText:'Fenster Holz'}).click();await page.locator('.inspektor').waitFor();assert.match(await page.locator('.inspektor').textContent(),/Fenster Holz|334/);
+
+    // Den Stand wieder öffnen: wie er war, nichts zu bearbeiten, auch als Bericht mit dem Tag der Abgabe.
+    await page.click('.kb-actions [data-tab="bericht"]');await page.locator('.kb-stand a',{hasText:'Ansehen'}).click();await page.waitForURL(/stand=/);
+    await page.locator('.kb-banner',{hasText:'nur zum Ansehen'}).waitFor();const alt=(await bericht.textContent()).replace(/\u202f/g,' ');
+    assert.match(alt,/282\.000 €/);assert.match(alt,/Abgegeben am [\d.]+ an Familie Muster/);assert.doesNotMatch(alt,/Aufzug/);assert.equal(await page.locator('#kbStand').count(),0);assert.equal(await page.locator('[data-act="import"]').count(),0);
+    await page.click('.tab[data-tab="positionen"]');assert.equal(await page.locator('.ktab textarea, .ktab input').count(),0,'im Stand lässt sich nichts ändern');await foto(page,'24-stand-ansehen');
+    const vorher=(await stand(page)).server_revision;await page.locator('.kb-banner a',{hasText:'Was ist seitdem anders?'}).click();await seit.waitFor();assert.doesNotMatch(page.url(),/stand=/);assert.equal((await stand(page)).server_revision,vorher,'Ansehen ändert nichts');
+
+    // Falsch eingetragen: berichtigen oder zurücknehmen; der Stand bleibt.
+    await page.click('.kb-actions [data-tab="bericht"]');await zeile.locator('button',{hasText:'Abgabe berichtigen …'}).click();await dlg.waitFor();
+    assert.equal(await dlg.locator('[name="an"]').inputValue(),'Familie Muster');await dlg.locator('#kbAbgabeZurueck').click();
+    await zeile.locator('button',{hasText:'Abgegeben …'}).waitFor();assert.equal(await zeile.locator('.chip',{hasText:'abgegeben'}).count(),0);assert.match(await zeile.textContent(),/Festgehalten am/);
+    await zeile.locator('button',{hasText:'Abgegeben …'}).click();await dlg.waitFor();assert.equal(await dlg.locator('#kbAbgabeZurueck').count(),0,'nichts zurückzunehmen');await dlg.locator('button[type="submit"]').click();await zeile.locator('.chip',{hasText:'abgegeben'}).waitFor();
+    await page.click('.tab[data-tab="vergleich"]');await seit.waitFor();
+
+    // Die Kostenschätzung aus einem Stand statt von Hand.
+    await page.selectOption('[data-ks-stand]',v.id);await gespeichert(page);
+    assert.deepEqual(Object.fromEntries(Object.entries((await stand(page)).state.kostenschaetzung).filter(([,x])=>x)),{'300':'222000.00','400':'60000.00'});
+    assert.deepEqual(fehler,[],'Fehler auf der Seite');
+  }finally{await ctx.close()}
+});
+
+test('Stände am iPhone: ohne Querscrollen, und eine Abgabe in der Zukunft geht nicht',async()=>{
+  const {ctx,page,fehler}=await oeffne({width:390,height:844});
+  try{
+    await anlegen(page);await gespeichert(page);
+    await page.evaluate(()=>{const f=window.__fake,i=f.db.office_kosten_instances[0],p=(id,kg,t,m,ep)=>({id,kg,titel:t,modus:'menge',menge:m,einheit:'m²',mengenquelle:{art:'manuell'},kennwert:{art:'angebot',wert:ep,fundstelle:'Angebot'}});
+      const alt=structuredClone(i.state);alt.positionen=[p('w','331','Eine Wand mit einem recht langen Namen, damit die Zeile umbricht','400','210')];i.state.positionen=[p('w','331','Eine Wand mit einem recht langen Namen, damit die Zeile umbricht','460','215'),p('x','334','Fenster','20','900')];
+      f.db.office_kosten_versions=[{id:'v1',instance_id:i.id,label:'Kostenbesprechung mit der Bauherrschaft vor dem Bauantrag',state:alt,server_revision:3,created_at:'2026-11-02T09:00:00Z',abgegeben_am:'2026-11-03',abgegeben_an:'Eine Bauherrengemeinschaft mit langem Namen'},{id:'v2',instance_id:i.id,label:'Vor Übernahme aus dem Kostenvergleich «Fenster» · 05.11.2026',state:alt,server_revision:4,created_at:'2026-11-05T09:00:00Z'}];f.sichern()});
+    await page.goto(page.url().split('#')[0]+'#tab=vergleich');await page.reload();await page.locator('#kbSeit').waitFor();await page.locator('.kb-ursache').first().waitFor();
+    assert.equal(await page.locator('[data-seit]').inputValue(),'v1','verglichen wird zuerst mit dem, was abgegeben wurde');
+    const breite=()=>page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth);
+    assert.ok(await breite()<=0,'Vergleich');await foto(page,'25-iphone-vergleich');
+    await page.click('.tab[data-tab="bericht"]');await page.locator('.kb-stand').first().waitFor();assert.ok(await breite()<=0,'Stände');await foto(page,'26-iphone-staende');
+    await page.locator('.kb-stand',{hasText:'Vor Übernahme'}).locator('[data-act="stand-abgeben"]').click();const dlg=page.locator('#kbAbgabe');await dlg.waitFor();
+    await dlg.locator('[name="an"]').fill('Bank');await dlg.locator('[name="am"]').evaluate(x=>{x.removeAttribute('max');x.value='2099-01-01'});await dlg.locator('button[type="submit"]').click();
+    await page.waitForFunction(()=>/nicht in der Zukunft/.test(document.getElementById('kbAbgabeFehler')?.textContent||''));await dlg.locator('[data-dlg="zu"]').click();
+    assert.equal(await page.evaluate(()=>window.__fake.db.office_kosten_versions[1].abgegeben_am??null),null);
+    assert.deepEqual(fehler,[],'Fehler auf der Seite');
   }finally{await ctx.close()}
 });

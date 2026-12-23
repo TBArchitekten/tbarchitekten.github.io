@@ -172,7 +172,7 @@ export async function projektCheck(p, c) {
   const da = new Map(fr.map(f => [f.schluessel, f])), merker = da.get(MERKER), gelesen = merker?.bezug?.version === VERSION ? merker.geprueft_am : null;
 
   // 1 · Regeln
-  const leitidee = { ...(li[0] || { satz: '', saetze: [] }), pruefungen: lp }, kosten = await kostenVon(p, angaben, c), live = C.pruefe({ heute, plaene, karten, listen, angaben, leitidee, kosten, gespraeche, leitung: 'projektleiter_id' in p ? p.projektleiter_id || '' : undefined }, { planung: c.planung, vergabe: c.vergabe }).slice(0, 12), lebt = new Set(live.map(x => x.schluessel));
+  const leitidee = { ...(li[0] || { satz: '', saetze: [] }), pruefungen: lp }, kosten = await kostenVon(p, angaben, c), abgabe = await abgabeVon(p, c), live = C.pruefe({ heute, plaene, karten, listen, angaben, leitidee, kosten, abgabe, gespraeche, leitung: 'projektleiter_id' in p ? p.projektleiter_id || '' : undefined }, { planung: c.planung, vergabe: c.vergabe }).slice(0, 12), lebt = new Set(live.map(x => x.schluessel));
   for (const x of live) {
     const f = da.get(x.schluessel), zeile = { art: x.art, titel: kurz(x.titel, 240), text: s(x.text).slice(0, 1600), warum: s(x.warum).slice(0, 800), gewicht: x.gewicht, bezug: { ...(x.bezug || {}), antworten: x.antworten }, faellig: x.faellig || null };
     if (!f) { z.neu++; if (!probe) muss(await sb.from('office_projekt_fragen').upsert({ project_id: p.id, schluessel: x.schluessel, quelle: 'system', created_by: null, ...zeile }, { onConflict: 'project_id,schluessel', ignoreDuplicates: true }), 'frage_neu'); }
@@ -256,6 +256,16 @@ async function kostenVon(p, angaben, c) {
   const v = angaben.kostenvorgabe?.wert;if (!c.R || !(Number(v?.betrag) > 0) || !v.basis) return null;
   const k = muss(await c.sb.from('office_kosten_instances').select('id,state').eq('project_id', p.id).eq('is_archived', false).order('updated_at', { ascending: false }).limit(1), 'kosten')?.[0];
   try { const w = k && kostenSumme(k.state, v.umfang, c.R);return w ? { id: k.id, basis: 'netto', ...w } : null; } catch { return null; }
+}
+// Der letzte abgegebene Kostenstand und was dieselbe Kostenberechnung heute ergibt, beide netto (23.12.2026).
+export async function abgabeVon(p, c) {
+  if (!c.R) return null;
+  const inst = muss(await c.sb.from('office_kosten_instances').select('id,state').eq('project_id', p.id).eq('is_archived', false).order('updated_at', { ascending: false }).limit(4), 'kosten') || [];
+  if (!inst.length) return null;
+  const v = muss(await c.sb.from('office_kosten_versions').select('id,instance_id,state,abgegeben_am,abgegeben_an').in('instance_id', inst.map(i => i.id)).not('abgegeben_am', 'is', null)
+    .order('abgegeben_am', { ascending: false }).order('created_at', { ascending: false }).limit(1), 'abgabe')?.[0];
+  const netto = state => Number(c.R.berechne(state).gesamt.bekanntCent) / 100, i = v && inst.find(x => x.id === v.instance_id);
+  try { return i ? { id: v.id, kosten: i.id, am: v.abgegeben_am, an: kurz(v.abgegeben_an, 120), summe: netto(v.state), heute: netto(i.state) } : null; } catch { return null; }
 }
 // Ein Fund wird eine Erkenntnis für das Muster und ein Hinweis in jedem Projekt, das den Vorgang noch vor sich hat.
 async function fund(f, p, c) {

@@ -124,7 +124,7 @@ test('Migration der Startbilder: nur eine Spalte ergänzt, höchstens zwölf; di
 test('Seite: Gestaltung aus den Tokens, nur öffentliche Schlüssel, Anmeldung nach Adresse, Kosten nur freigegeben',()=>{
   const html=read('pages/index.html'),js=read('pages/pages.js'),css=read('pages/pages.css'),tuer=read('supabase/functions/pages-tuer/index.ts');
   assert.match(html,/<link rel="stylesheet" href="\.\.\/shared\/minds-design-tokens\.css\?v=\d+">\n  <link rel="stylesheet" href="pages\.css\?v=\d+">/);
-  assert.match(html,/<script src="\.\.\/office-config\.js\?v=1"><\/script>\n<script src="\.\.\/shared\/netz\.js\?v=\d+"><\/script>\n<script src="\.\.\/shared\/supabase-client\.js\?v=office5"><\/script>\n<script src="\.\.\/kosten-rechnen\.js\?v=office7"><\/script>\n<script src="\.\.\/projekt-hub-kern\.js\?v=office4"><\/script>\n<script src="\.\.\/projektdokumente-kern\.js\?v=office16"><\/script>\n<script src="\.\.\/plan-dateiname\.js\?v=\d+"><\/script>\n<script src="\.\.\/shared\/projekt-team\.js\?v=\d+"><\/script>\n<script src="pages\.js\?v=\d+"><\/script>/);
+  assert.match(html,/<script src="\.\.\/office-config\.js\?v=1"><\/script>\n<script src="\.\.\/shared\/netz\.js\?v=\d+"><\/script>\n<script src="\.\.\/shared\/supabase-client\.js\?v=office5"><\/script>\n<script src="\.\.\/kosten-rechnen\.js\?v=office7"><\/script>\n<script src="\.\.\/projekt-hub-kern\.js\?v=office5"><\/script>\n<script src="\.\.\/projektdokumente-kern\.js\?v=office16"><\/script>\n<script src="\.\.\/plan-dateiname\.js\?v=\d+"><\/script>\n<script src="\.\.\/shared\/projekt-team\.js\?v=\d+"><\/script>\n<script src="pages\.js\?v=\d+"><\/script>/);
   // Büro mit dem Client des Office: in der iPhone-App die Sitzung der App über die Brücke, nie von Pages abgemeldet
   assert.match(js,/const office=window\.MINDS_SUPABASE\|\|window\.supabase\.createClient\(CFG\.url,CFG\.key,\{auth:auth\(CFG\.storageKey\)\}\);\nconst BRUECKE=!!window\.WINDOW_NATIVE\?\.available;/);
   assert.match(js,/\$\('#abmelden'\)\.addEventListener\('click',async\(\)=>\{if\(BRUECKE&&konto\?\.art==='office'\)return;/);
@@ -183,7 +183,7 @@ test('Terminplan im Entwurf: in Pages nicht wählbar, die Tür zeigt ihn nur dem
 // Lücke 6 der Systemkarte (21.12.2026): Kosten direkt aus der Kostenberechnung, Planstände in die Liste «Ausgaben».
 test('Kosten aus der Kostenberechnung: Summen je Kostengruppe der 1. Ebene, brutto mit der USt der KB, Offenes gezählt',async()=>{
   const {createRequire}=await import('node:module');const require=createRequire(import.meta.url);
-  const HK=require('../projekt-hub-kern.js'),KR=require('../kosten-rechnen.js');
+  const HK=require('../projekt-hub-kern.js'),KR=require('../kosten-rechnen.js'),KS=require('../kosten-stand.js');
   const pos=(id,kg,menge,wert)=>({id,kg,titel:id,modus:'menge',menge,einheit:'m²',mengenquelle:{art:'manuell'},kennwert:{art:'annahme',wert}});
   const st={schema:KR.SCHEMA,ustProzent:'19',kostenstand:'2026-Q4',indizes:[],regionalfaktor:{wert:''},zuschlag:{wert:''},elemente:[],gruppen:{},
     katalog:[{kg:'300',titel:'Bauwerk (Test)'},{kg:'330',titel:'Wände (Test)'},{kg:'400',titel:'Technik (Test)'},{kg:'410',titel:'Wasser (Test)'},{kg:'500',titel:'Außen (Test)'}],
@@ -194,9 +194,11 @@ test('Kosten aus der Kostenberechnung: Summen je Kostengruppe der 1. Ebene, brut
   assert.equal(s.offen,1,'die Position ohne Menge zählt nicht mit, wird aber gezählt');assert.equal(s.ohneAnsatz,1,'KG 500 ohne Ansatz');assert.equal(s.vollstaendig,false);
   assert.equal(HK.kostenSummen({...st,ustProzent:'7'},KR).gesamtBrutto,39590);
   assert.deepEqual(['LPH2','LPH 3','lph5','LPH6','LPH7','LPH8',''].map(HK.stufeDerPhase),['kostenschaetzung','kostenberechnung','kostenberechnung','kostenanschlag','kostenanschlag','kostenfeststellung','kostenberechnung']);
+  assert.deepEqual([{stufe:'schaetzung'},{stufe:'fortschreibung'},{stufe:'feststellung'},{},null].map(s=>HK.stufeDesStands(s,'LPH3')),['kostenschaetzung','kostenberechnung','kostenfeststellung','kostenberechnung','kostenberechnung'],'was in der Kostenermittlung selbst steht, geht vor der Phase');
+  assert.deepEqual(Object.keys(HK.STUFE_DES_STANDS),KS.STUFEN.map(x=>x.key));
   // Wie die Datenbank: höchstens 40 Summen, Stufen aus der Liste der Tabelle.
   const sql=read('supabase/migrations/20261217141500_office_pages_kosten.sql');
-  for(const stufe of Object.values(HK.STUFE_DER_PHASE))assert.match(sql,new RegExp("'"+stufe+"'"));
+  for(const stufe of [...Object.values(HK.STUFE_DER_PHASE),...Object.values(HK.STUFE_DES_STANDS)])assert.match(sql,new RegExp("'"+stufe+"'"));
   // Die Seite: «jetzt festhalten» legt erst eine Fassung in der Kostenberechnung an; der Eintrag trägt sie, die Summen und die Freigabe.
   const seite=read('pages/pages.js');
   assert.match(seite,/office\.from\('office_kosten_versions'\)\.insert\(\{instance_id:kb\.id,label:\('Freigabe für Pages · '\+titel\)\.slice\(0,160\),state:frisch\.state,server_revision:frisch\.server_revision,created_by:uid\(\)\}\)/);

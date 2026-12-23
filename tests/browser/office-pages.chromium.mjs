@@ -480,8 +480,8 @@ test('Pages im Büro: Kostenstand aus der Kostenberechnung (jetzt festhalten ode
   const st=(wert)=>({schema:KB,ustProzent:'19',kostenstand:'2026-Q4',indizes:[],regionalfaktor:{wert:''},zuschlag:{wert:''},elemente:[],gruppen:{},
     katalog:[{kg:'300',titel:'Bauwerk (Test)'},{kg:'330',titel:'Wände (Test)'},{kg:'400',titel:'Technik (Test)'},{kg:'410',titel:'Wasser (Test)'}],
     positionen:[pos('a','330','100',wert),pos('b','410','10','1200')]});
-  const daten={office_kosten_instances:[{id:'kb1',project_id:PID,phase:'LPH3',is_archived:false,updated_at:'2026-12-20T10:00:00Z',server_revision:5,state:st('250')}],
-    office_kosten_versions:[{id:'v1',instance_id:'kb1',label:'Kostenbesprechung',created_at:'2026-12-10T09:00:00Z',state:st('200')}],
+  const daten={office_kosten_instances:[{id:'kb1',project_id:PID,phase:'LPH3',is_archived:false,updated_at:'2026-12-20T10:00:00Z',server_revision:5,state:{...st('250'),stufe:'fortschreibung'}}],
+    office_kosten_versions:[{id:'v1',instance_id:'kb1',label:'Kostenbesprechung',created_at:'2026-12-10T09:00:00Z',state:{...st('200'),stufe:'schaetzung'}}],
     office_projektdokumente:[],office_projektdokument_zeilen:[]};
   const {page,fehler}=await seite({office:{access_token:'office-token',user:{id:'u-office',email:'pl@bernhardarchitekten.com',user_metadata:{}}},daten});
   await page.goto(adresse('pages/'));
@@ -494,17 +494,17 @@ test('Pages im Büro: Kostenstand aus der Kostenberechnung (jetzt festhalten ode
   assert.match(await page.textContent('#fVorschau'),/Gesamt 37\.000\s€ netto · 44\.030\s€ brutto · 2 Kostengruppen/);
   assert.deepEqual(await page.$$eval('#fStandKb option',o=>o.map(x=>x.value)),['jetzt','v1']);
   assert.equal(await page.inputValue('#fStufe'),'kostenberechnung');
-  assert.match(await page.inputValue('#fTitel'),/^Kostenberechnung · \d\d\.\d\d\.\d{4}$/);
+  assert.match(await page.inputValue('#fTitel'),/^Kostenfortschreibung · \d\d\.\d\d\.\d{4}$/,'heißt, wie sie in der Kostenberechnung heißt (23.12.2026)');
   assert.equal(await page.isChecked('#fFp'),false,'für die Fachplanung aus');
   // ein festgehaltener Stand
   await page.selectOption('#fStandKb','v1');
   await page.waitForFunction(()=>/32\.000/.test(document.querySelector('#fVorschau')?.textContent||''));
-  assert.equal(await page.inputValue('#fTitel'),'Kostenbesprechung');
+  assert.equal(await page.inputValue('#fTitel'),'Kostenbesprechung');assert.equal(await page.inputValue('#fStufe'),'kostenschaetzung','die Stufe des gewählten Stands');
   await page.click('#dlgKnoepfe button.b');
   await page.waitForFunction(()=>window.__schreiben.some(w=>w.tabelle==='office_pages_kosten'));
   let k=(await page.evaluate(()=>window.__schreiben)).find(w=>w.tabelle==='office_pages_kosten').werte;
   assert.deepEqual({titel:k.titel,stufe:k.stufe,datum:k.datum,v:k.kosten_version_id,n:k.gesamt_netto,b:k.gesamt_brutto,s:k.summen.map(z=>[z.kg,z.netto])},
-    {titel:'Kostenbesprechung',stufe:'kostenberechnung',datum:'2026-12-10',v:'v1',n:32000,b:38080,s:[['300',20000],['400',12000]]});
+    {titel:'Kostenbesprechung',stufe:'kostenschaetzung',datum:'2026-12-10',v:'v1',n:32000,b:38080,s:[['300',20000],['400',12000]]});
   assert.equal(k.fuer_fachplanung,false);assert.equal(k.veroeffentlicht,false);assert.ok(k.freigegeben_am&&k.freigegeben_von==='u-office');
   assert.equal((await page.evaluate(()=>window.__schreiben)).some(w=>w.tabelle==='office_kosten_versions'),false,'ein vorhandener Stand wird nicht noch einmal festgehalten');
   // jetzt festhalten: erst die Fassung in der Kostenberechnung, dann der Eintrag mit ihr

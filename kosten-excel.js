@@ -22,8 +22,8 @@ const SPALTEN=Object.freeze([['KG',7],['GW',7],['Bezeichnung',52],['Ort',16],['M
 const zahl=c=>Number(c)/100;
 
 // ---------- Die Blätter ----------
-// opt: {R, projekt, stand, name(position), gewerkName(code), gewerkOrdnung(code)}
-function mappe(state,{R,projekt='',stand='',name=null,gewerkName=c=>c,gewerkOrdnung=null}={}){
+// opt: {R, art (Art der Kostenermittlung), projekt, stand, grundlage (worauf die Beträge beruhen), name(position), gewerkName(code), gewerkOrdnung(code)}
+function mappe(state,{R,art='Kostenberechnung',projekt='',stand='',grundlage='',name=null,gewerkName=c=>c,gewerkOrdnung=null}={}){
   const e=R.berechne(state),erg=new Map(e.positionen.map(r=>[r.id,r])),ust=Number(R.dezimal(state.ustProzent)??'19')/100,brutto=c=>zahl(BigInt(c)+R.teile(BigInt(c)*R.mikro(R.dezimal(state.ustProzent)??'19'),100000000n));
   const katalog=(state.katalog||[]).filter(k=>/^[1-8]\d\d$/.test(String(k.kg))),titelVon=new Map(katalog.map(k=>[String(k.kg),k.titel])),optional=new Set(katalog.filter(k=>k.optional).map(k=>String(k.kg)));
   // Positionen je Kostengruppe, wie im Bericht: Was unter einer entfallenen Kostengruppe steht, zählt nicht und fehlt hier.
@@ -53,7 +53,7 @@ function mappe(state,{R,projekt='',stand='',name=null,gewerkName=c=>c,gewerkOrdn
   for(const kg of kgs)if(R.ebene(kg)===1)gruppe(kg);
   const letzte=Math.max(ERSTE,r0()-1),g=e.gesamt,quartal=R.quartalText(state.kostenstand),vorlaeufig=!g.vollstaendig;
   const untertitel=['nach '+(state.norm||'DIN 276'),quartal?'Kostenstand '+quartal:'',stand?'Stand '+stand:'',vorlaeufig?'vorläufig':''].filter(Boolean).join(' · ');
-  const detail={name:BLATT,titel:'Kostenberechnung',untertitel,projekt,breiten:SPALTEN.map(s=>s[1]),koepfe:SPALTEN.map(s=>s[0]),reihen,letzte,fix:{spalten:3,zeilen:KOPF},gliederung:true,quer:true,papier:8,
+  const detail={name:BLATT,titel:art,untertitel,projekt,breiten:SPALTEN.map(s=>s[1]),koepfe:SPALTEN.map(s=>s[0]),reihen,letzte,fix:{spalten:3,zeilen:KOPF},gliederung:true,quer:true,papier:8,
     oben:{4:[[7,'Umsatzsteuer','r'],[8,{n:ust},'prozent']],5:[[2,'Summe','fett'],[7,{f:'SUBTOTAL(9,H'+ERSTE+':H'+letzte+')',n:zahl(g.bekanntCent)},'summe'],[8,{f:'ROUND(H5*(1+$I$4),2)',n:zahl(e.bruttoCent)},'summe']]}};
 
   // Zusammenfassung: verweist auf die Zeilen des Blatts daneben
@@ -70,9 +70,9 @@ function mappe(state,{R,projekt='',stand='',name=null,gewerkName=c=>c,gewerkOrdn
   const menge=(t,x)=>{const d=R.dezimal(x);return d?t+' '+R.zahl(d,2):''},texte=[
     vorlaeufig?'Vorläufig: '+e.vollstaendigkeit.erledigt+' von '+e.vollstaendigkeit.gesamt+' Kostengruppen sind geklärt.':'',
     ['Bezugsgrößen',[menge('BGF',state.bezug?.BGF)+(R.dezimal(state.bezug?.BGF)?' m²':''),menge('BRI',state.bezug?.BRI)+(R.dezimal(state.bezug?.BRI)?' m³':''),menge('NUF',state.bezug?.NUF)+(R.dezimal(state.bezug?.NUF)?' m²':'')].filter(Boolean).join(', ')].filter(Boolean),
-    ['Baupreisindex',state.indexReihe||''],['Regionalfaktor',R.dezimal(state.regionalfaktor?.wert)?R.zahl(state.regionalfaktor.wert,3)+(state.regionalfaktor.fundstelle?' ('+state.regionalfaktor.fundstelle+')':''):'']
+    ['Herkunft der Beträge',grundlage],['Baupreisindex',state.indexReihe||''],['Regionalfaktor',R.dezimal(state.regionalfaktor?.wert)?R.zahl(state.regionalfaktor.wert,3)+(state.regionalfaktor.fundstelle?' ('+state.regionalfaktor.fundstelle+')':''):'']
   ].map(x=>Array.isArray(x)?x[1]?x.join(': '):'':x).filter(Boolean);
-  const uebersicht={name:'Zusammenfassung',titel:'Kostenberechnung',untertitel,projekt,breiten:[7,58,17,17,10,15],koepfe:['KG','Bezeichnung','Netto','Brutto','Anteil','Netto je m² BGF'],reihen:zus,letzte:ERSTE+zus.length-1,
+  const uebersicht={name:'Zusammenfassung',titel:art,untertitel,projekt,breiten:[7,58,17,17,10,15],koepfe:['KG','Bezeichnung','Netto','Brutto','Anteil','Netto je m² BGF'],reihen:zus,letzte:ERSTE+zus.length-1,
     fix:{spalten:0,zeilen:KOPF},gliederung:true,quer:false,papier:9,oben:bgf>0?{4:[[4,'BGF in m²','r'],[5,{n:bgf},'menge']]}:{},nach:texte};
 
   // Gewerke

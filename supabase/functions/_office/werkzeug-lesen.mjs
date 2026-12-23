@@ -174,7 +174,9 @@ export function terminplanVorgaenge(instanz, { suche = '', von = '', bis = '', n
 }
 
 // ---------- Kostenberechnung: Summen je Kostengruppe, was fehlt, Positionen nur für eine Kostengruppe ----------
-export function kostenUeberblick(instanz, { R, kostenKontext, kg = '', projekt = '' } = {}) {
+// Wie die Kostenermittlung heißt (kosten-stand.js, STUFEN); ohne Eintrag die Kostenberechnung der LPH 3.
+export const KOSTENERMITTLUNG = Object.freeze({ rahmen: 'Kostenrahmen', schaetzung: 'Kostenschätzung', berechnung: 'Kostenberechnung', fortschreibung: 'Kostenfortschreibung', anschlag: 'Kostenanschlag', feststellung: 'Kostenfeststellung' });
+export function kostenUeberblick(instanz, { R, kostenKontext, kg = '', projekt = '', staende = [] } = {}) {
   const st = instanz?.state || {};
   const bereich = String(kg || '').replace(/\D/gu, '').slice(0, 3);
   const stamm = bereich.replace(/0+$/u, '');
@@ -183,7 +185,11 @@ export function kostenUeberblick(instanz, { R, kostenKontext, kg = '', projekt =
   const katalog = (k.katalog || []).filter(x => bereich ? String(x.kg).startsWith(stamm) : ebene(x.kg) <= 2);
   const alle = bereich ? (k.positionen || []).filter(p => String(p.kg || '').startsWith(stamm)) : [];
   const positionen = alle.slice(0, GRENZEN.positionen);
-  return kompakt({ phase: s(instanz?.phase, 12), geaendert_am: tag(instanz?.updated_at), norm: k.norm, kostenstand: k.kostenstand,
+  // Was abgegeben wurde, mit der Summe von damals, soweit sie gelesen ist; sonst, was festgehalten ist.
+  const heute = Number(R.berechne(st).gesamt.bekanntCent) / 100, meine = staende.filter(v => v.instance_id === instanz?.id), netto = v => { try { return v.state ? Number(R.berechne(v.state).gesamt.bekanntCent) / 100 : null; } catch { return null; } };
+  const abgegeben = meine.filter(v => v.abgegeben_am).slice(0, 6).map(v => { const n = netto(v);return kompakt({ stand: s(v.label, 160), am: tag(v.abgegeben_am), an: s(v.abgegeben_an, 120), summe_netto: n, seitdem_netto: n === null ? null : Math.round((heute - n) * 100) / 100 }); });
+  return kompakt({ art: KOSTENERMITTLUNG[st.stufe] || KOSTENERMITTLUNG.berechnung, geaendert_am: tag(instanz?.updated_at), norm: k.norm, kostenstand: k.kostenstand,
+    abgegeben, festgehalten: meine.filter(v => !v.abgegeben_am).slice(0, 8).map(v => s(v.label, 120) + ' (' + tag(v.created_at) + ')'),
     summe: k.summe, grundlagen: k.grundlagen, vergleich_kostenschaetzung: k.vergleich, was_fehlt: (k.was_fehlt || []).slice(0, 25),
     kostengruppen: katalog, positionen,
     hinweis: !bereich ? 'Positionen gibt es mit kg (z. B. 300 oder 334) für diesen Bereich.'
@@ -321,8 +327,12 @@ export async function werkzeugLesen(sb, a = {}, deps = {}) {
       .order('updated_at', { ascending: false }).limit(4), 'kosten') || [];
     if (!rows.length) return { ...kopf, status: 'keine_kostenberechnung', guidance: 'The project has no Kostenberechnung yet (or the member cannot read it). Never guess costs.' };
     const kg = String(a?.kg || '').replace(/\D/gu, '').slice(0, 3);
+    // Stände: alle mit Namen; den Inhalt nur vom zuletzt abgegebenen, für die Summe von damals.
+    const staende = muss(await sb.from('office_kosten_versions').select('id,instance_id,label,created_at,abgegeben_am,abgegeben_an').in('instance_id', rows.map(r => r.id)).order('created_at', { ascending: false }).limit(60), 'staende') || [];
+    const letzte = [...staende].filter(v => v.abgegeben_am).sort((x, y) => String(y.abgegeben_am).localeCompare(String(x.abgegeben_am)))[0];
+    if (letzte) letzte.state = muss(await sb.from('office_kosten_versions').select('state').eq('id', letzte.id).maybeSingle(), 'stand')?.state || null;
     return { ...kopf, kostenberechnungen: rows.map(r => {
-      try { return kostenUeberblick(r, { ...deps, kg, projekt: label(P) }); }
+      try { return kostenUeberblick(r, { ...deps, kg, projekt: label(P), staende }); }
       catch (e) { return { phase: s(r.phase, 12), fehler: /too_large/u.test(String(e?.message)) ? 'Zu viele Positionen zum Lesen; bitte im Werkzeug ansehen.' : 'nicht lesbar' }; }
     }) };
   }

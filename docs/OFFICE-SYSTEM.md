@@ -163,7 +163,7 @@ Im Projektwissen selbst stehen nur Beschlüsse der Projektleitung zur eigenen Pl
 - Kennwerte mit Herkunft und Baupreisindex (Destatis-Reihe im Muster; Claude trägt neue Quartale vierteljährlich nach).
 - Gewerke nach dem Katalog des Büros.
 - Ein Assistent hilft beim Rechnen und schreibt nur, was man übernimmt.
-- Der Bericht geht als PDF oder als Excel mit Formeln hinaus.
+- Der Bericht geht als PDF oder als Excel mit Formeln hinaus. Er nennt die Art der Kostenermittlung (vom Kostenrahmen bis zur Kostenfeststellung) und auf Wunsch, worauf die Beträge beruhen, vom Angebot bis zur Annahme (seit 23.12.2026).
 
 **Datenpool**
 - Alle Kostenberechnungen des Büros, das Kostenarchiv und die Angebote der Vergaben (seit 23.12.2026: je Position ein Preis, ohne Namen der Firmen).
@@ -178,7 +178,17 @@ Im Projektwissen selbst stehen nur Beschlüsse der Projektleitung zur eigenen Pl
 - In die Mustermappe (Mengen, Kennwerte); zurück kommt der Kennwert der entschiedenen Variante.
 - In den Phasenwechsel (Kostenstand).
 
-In Pages stehen freigegebene Kostenstände: als PDF mit Summen oder, seit 21.12.2026, direkt aus der Kostenberechnung (ein festgehaltener Stand mit Summen je Kostengruppe der 1. Ebene). Planstände kommen auf Knopfdruck in die Liste «Ausgaben»; Entscheidungen und Planstände schlägt das Office für den Verlauf vor.
+### Kostenstände: festhalten, abgeben, vergleichen
+
+Seit 23.12.2026, in der Kostenberechnung unter «Bericht» und «Vergleich».
+
+- Ein festgehaltener Stand bleibt, wie er war, und lässt sich wieder öffnen, mit Bericht und Excel.
+- «Festhalten und abgeben …» trägt ein, wann und an wen er ging. Das Office verschickt dabei nichts. Vorher sagt der Dialog, wie viel der Summe Annahme ist und was noch offen ist.
+- Der Vergleich mit heute zeigt, woher der Unterschied kommt: Grundlagen, Mengen, Preise, neue und entfallene Positionen ergeben zusammen genau die Differenz.
+- Steigen die Kosten seit der letzten Abgabe um mehr als 5 % und mindestens 10.000 €, fragt «Braucht Sie» danach.
+- Eine Kostenberechnung mit einem abgegebenen Stand lässt sich archivieren, nicht löschen.
+
+In Pages stehen freigegebene Kostenstände: als PDF mit Summen oder, seit 21.12.2026, direkt aus der Kostenberechnung (ein festgehaltener Stand mit Summen je Kostengruppe der 1. Ebene); sieht ihn die Bauherrschaft, gilt er als abgegeben. Planstände kommen auf Knopfdruck in die Liste «Ausgaben»; Entscheidungen und Planstände schlägt das Office für den Verlauf vor.
 
 ## Vergabe und Leistungsverzeichnis
 

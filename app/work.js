@@ -631,7 +631,7 @@ async function renderOverview(){
   $$('[data-cockpit-more]').forEach(button=>button.onclick=()=>{paraTiExpanded=!paraTiExpanded;void renderOverview()});
   fuerDichBinden(body,{eintraege:m.pending,projektVon:()=>projectId,meldung:setStatus,nachher:renderOverview});
   if(m.brauchtSie)void getSession().then(session=>window.TBA_BRAUCHT_SIE.binden(body.querySelector('#brauchtSie'),{sb,ich:session?.user?.id||null,projekt:{id:projectId,name:project?.name||''},heute:today,m:m.brauchtSie,plaene:m.plans,
-    meldung:brauchtMeldung,nachher:renderOverview,oeffnePlan:id=>openToolTab('terminplan',id),oeffneListe:(art,zeile)=>openListe?.(projectId,art,zeile),oeffneLeitidee,oeffneAustausch,oeffnePages,oeffneKosten:id=>openToolTab('kosten',id),oeffneTeam:()=>void window.TBA_OFFICE_PROJECTS?.openTeam?.(projectId,renderOverview)}));
+    meldung:brauchtMeldung,nachher:renderOverview,oeffnePlan:id=>openToolTab('terminplan',id),oeffneListe:(art,zeile)=>openListe?.(projectId,art,zeile),oeffneLeitidee,oeffneAustausch,oeffnePages,oeffneKosten:(id,seit)=>{if(id&&/^[0-9a-f-]{36}$/i.test(seit||'')){kostenZiel=seit;reiterNeu('kosten')}void openToolTab('kosten',id)},oeffneTeam:()=>void window.TBA_OFFICE_PROJECTS?.openTeam?.(projectId,renderOverview)}));
   body.querySelector('.bs-ueberfaellig')?.addEventListener('toggle',e=>{paraTiExpanded=e.target.open});
   $$('[data-work-wissen]').forEach(button=>button.onclick=()=>{window.TBA_OFFICE_WISSEN?.vormerken?.(projectId,{ansicht:button.dataset.workWissen,seite:button.dataset.wissenTitel});document.querySelector('[data-work-view="knowledge"]')?.click()});
   $$('[data-cockpit-thread]').forEach(button=>button.onclick=()=>{activeThreadId=button.dataset.cockpitThread;document.querySelector('[data-work-view="threads"]')?.click()});
@@ -1058,7 +1058,9 @@ function workAvatarInitials(name){
 const WORK_TOOLS={
  terminplan:{table:'office_terminplan_instances',page:'../terminplan.html',name:'Terminplan',
   none:'Für dieses Projekt gibt es noch keinen Terminplan.',create:'Terminplan anlegen'},
+ // «Braucht Sie» öffnet sie gleich beim Vergleich mit dem abgegebenen Stand (kostenZiel, einmal).
  kosten:{table:'office_kosten_instances',page:'../kostenberechnung.html',name:'Kostenberechnung',
+  src:(pid,target,neu)=>{const z=neu?'':kostenZiel;kostenZiel='';return '../kostenberechnung.html'+(neu?'?neu=':'?id=')+encodeURIComponent(target)+(z?'#tab=vergleich&seit='+z:'')},
   none:'Für dieses Projekt gibt es noch keine Kostenberechnung.',create:'Kostenberechnung anlegen'},
  // Kostenvergleich (Gari, 30.11.2026): je Vergabeeinheit einer (etwa Holzbau, Fenster), gewählt über ihren Titel.
  kostenvergleich:{table:'office_kostenvergleiche',page:'../kostenvergleich.html',name:'Kostenvergleich',load:loadKostenvergleiche,
@@ -1129,7 +1131,7 @@ async function loadVergaben(pid){
  if(error)return {data:null,error};
  return {data:(data||[]).map(r=>({id:r.id,phase:(r.ve?'VE '+r.ve+' · ':'')+(r.titel||'Vergabe'),updated_at:r.updated_at,server_revision:r.server_revision})),error:null};
 }
-let listenAblauf=null,listenZiel=null,leitideeZiel=null,austauschZiel=null,pagesZiel=null;
+let listenAblauf=null,listenZiel=null,leitideeZiel=null,austauschZiel=null,pagesZiel=null,kostenZiel='';
 const WORK_TOOL_PICK_KEY='tba-office-work-tool-v1';
 // Abschnitte je Projekt (Gari, 25.11.2026): Terminplan, Kostenberechnung, Mustermappe, Produkte und Hersteller braucht
 // nicht jedes Projekt (eine Machbarkeitsstudie etwa keinen davon). Das Projekt nimmt sie über «+» am Ende der Reiter

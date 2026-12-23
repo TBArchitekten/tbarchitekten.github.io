@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {createRequire} from 'node:module';
 import {projektStand} from '../supabase/functions/_office/werkzeug-lesen.mjs';
-import {kostenSumme} from '../supabase/functions/_office/projekt-check.mjs';
+import {abgabeVon,kostenSumme} from '../supabase/functions/_office/projekt-check.mjs';
 const require=createRequire(import.meta.url),read=p=>fs.readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const L=require('../leitidee-kern.js'),C=require('../projekt-check-kern.js'),R=require('../kosten-rechnen.js');
 const idee={satz:' Zur Straße verschlossen,\n zum See ganz offen. ',saetze:[{id:'s1',text:'Von der Haustür sieht man bis zum Wasser.',wo:'Grundriss EG'},{id:'s2',text:'Die Straßenseite hat eine einzige Öffnung.'},{id:'s3',text:'  '}]};
@@ -48,6 +48,22 @@ test('Kosten gegen Vorgabe: gleicher Umfang, gleiche Basis; eine halbe Kostenber
   const f=(v,leitidee)=>C.pruefe({heute:'2027-02-01',plaene:[],karten:[],listen:{},angaben:{kostenvorgabe:{wert:v}},kosten:{id:'k',basis:'netto',...kostenSumme(voll,v.umfang,R)},leitidee})[0];
   const x=f({betrag:1200000,basis:'brutto',umfang:'300_400'},idee);assert.equal(x.titel,'Die Kosten liegen 19 % über der Vorgabe');assert.match(x.text,/Vorgabe 1\.200\.000 € brutto \(nur Bauwerk, KG 300 und 400\), nach der Kostenberechnung 1\.428\.000 € brutto/);assert.match(x.warum,/Vor dem Sparen: «Zur Straße verschlossen/);assert.equal(f({betrag:1200000,basis:'netto',umfang:'300_400'}),undefined,'in der Vorgabe: nichts sagen');
   assert.ok(C.REGEL_SERVER.test(x.schluessel)&&!C.REGEL.test(x.schluessel),'der Browser zeigt, was der Server gespeichert hat');
+});
+test('Kosten seit der Abgabe: ab fünf Prozent und 10.000 €, mit Datum und Empfänger; der Klick öffnet den Vergleich (23.12.2026)',async()=>{
+  const g=(summe,heute)=>C.pruefe({heute:'2027-02-01',plaene:[],karten:[],listen:{},angaben:{},abgabe:{id:'v1',kosten:'k1',am:'2027-01-12',an:'Bauherrschaft',summe,heute}}).find(x=>/^kosten:abgabe:/.test(x.schluessel));
+  const x=g(1000000,1120000);assert.equal(x.schluessel,'kosten:abgabe:v1:10');assert.equal(x.titel,'Seit der Abgabe sind die Kosten um 12 % gestiegen');assert.match(x.text,/^Am 12\.01\.2027 gingen 1\.000\.000 € netto an Bauherrschaft, heute sind es 1\.120\.000 €\./);
+  assert.deepEqual(x.bezug,{kosten:'k1',seit:'v1'});assert.deepEqual(x.antworten.map(a=>a[0]),['kosten','gesagt']);assert.ok(C.REGEL_SERVER.test(x.schluessel)&&!C.REGEL.test(x.schluessel),'der Browser zeigt, was der Server gespeichert hat');
+  for(const [a,b] of [[1000000,1050000],[1000000,900000],[100000,109000],[0,50000]])assert.equal(g(a,b),undefined,a+' → '+b);
+  assert.notEqual(g(1000000,1200000).schluessel,x.schluessel,'steigen sie weiter, ist es eine neue Frage');assert.equal(g(1000000,1115000).schluessel,x.schluessel,'dieselbe Frage kommt nicht wegen jeder kleinen Änderung wieder');
+  assert.match(read('app/braucht-sie.js'),/ctx\.oeffneKosten\?\.\(x\.bezug\?\.kosten\|\|null,x\.bezug\?\.seit\|\|''\)/);assert.match(read('app/work.js'),/#tab=vergleich&seit='\+z/);
+  // Der Server: der zuletzt abgegebene Stand einer Kostenberechnung, die noch gilt; ohne Abgabe nichts.
+  const st=b=>({schema:R.SCHEMA,ustProzent:'19',kostenstand:'2026-Q4',indizes:[],regionalfaktor:{wert:''},zuschlag:{wert:''},katalog:[{kg:'300',titel:'Bauwerk'},{kg:'331',titel:'Wände'}],elemente:[],gruppen:{},positionen:[{id:'p1',kg:'331',titel:'x',modus:'betrag',betrag:String(b),kennwert:{art:'angebot',fundstelle:'A'}}]});
+  const sb=(inst,vers)=>({from:t=>{const f=[];let ord=[];const q={select:()=>q,eq:(k,v)=>{f.push(r=>r[k]===v);return q},in:(k,v)=>{f.push(r=>v.includes(r[k]));return q},not:(k,o,v)=>{f.push(r=>(r[k]??null)!==v);return q},order:(k,o)=>{ord.push([k,o.ascending?1:-1]);return q},limit:()=>q,
+    then:(ja,nein)=>Promise.resolve({data:(t==='office_kosten_instances'?inst:vers).filter(r=>f.every(x=>x(r))).sort((a,b)=>{for(const [k,s] of ord){const n=String(a[k]).localeCompare(String(b[k]))*s;if(n)return n}return 0}),error:null}).then(ja,nein)};return q}});
+  const inst=[{id:'k1',project_id:'p',is_archived:false,updated_at:'2027-01-30',state:st(560000)},{id:'k0',project_id:'p',is_archived:true,updated_at:'2027-01-31',state:st(1)}];
+  const v=(id,am,b,k='k1')=>({id,instance_id:k,abgegeben_am:am,abgegeben_an:'Bauherrschaft',created_at:'2027-01-0'+id.slice(1),state:st(b)});
+  assert.deepEqual(await abgabeVon({id:'p'},{sb:sb(inst,[v('v1','2026-12-01',400000),v('v2','2027-01-12',500000),v('v3',null,1),v('v4','2027-01-31',2,'k0')]),R}),{id:'v2',kosten:'k1',am:'2027-01-12',an:'Bauherrschaft',summe:500000,heute:560000});
+  assert.equal(await abgabeVon({id:'p'},{sb:sb(inst,[v('v3',null,1)]),R}),null);assert.equal(await abgabeVon({id:'p'},{sb:sb([],[]),R}),null);assert.equal(await abgabeVon({id:'p'},{sb:sb(inst,[])}),null);
 });
 test('Einbindung: Reiter nach dem Panorama, Leitsatz unter dem Projektnamen, Streifen in Listen und Kostenberechnung, erlaubt im Werkzeugrahmen',()=>{
   assert.match(read('app/shell.js'),/Panorama<\/button>\s*<button data-work-view="leitidee" hidden>Leitidee<\/button>/);assert.match(read('app/work.js'),/leitidee:\{page:'\.\.\/leitidee\.html',name:'Leitidee',single:true/);assert.match(read('app/work.js'),/class="cockpit-leitidee" data-work-go="leitidee"/);assert.match(read('app/work-lens.js'),/leitidee:svg\(/);assert.match(read('app/office-werkzeug.js'),/'leitidee\.html'/);

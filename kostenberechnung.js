@@ -11,6 +11,8 @@ const R=window.TBA_KOSTEN_RECHNEN,I=window.TBA_KOSTEN_IMPORT,A=window.TBA_KOSTEN
 // Gewerke des Büros (08.12.2026, gewerke.js und Tabelle office_gewerke): ohne Eintrag in der Spalte GW schlägt die Regel
 // das Gewerk aus KG und Text vor (grau, «?» = prüfen); gespeichert wird nur, was jemand in GW schreibt.
 const G=window.TBA_GEWERKE||null;
+// Art der Kostenermittlung, Stände vergleichen, worauf die Summe beruht (kosten-stand.js, 23.12.2026).
+const K=window.TBA_KOSTEN_STAND;
 let katalog=G?G.index(null):null,katalogZeilen=null,gwWirksam=new Map();
 const sb=window.MINDS_SUPABASE||(window.supabase&&OFFICE?window.supabase.createClient(OFFICE.url,OFFICE.key,
   {auth:{storageKey:OFFICE.storageKey,persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}}):null);
@@ -20,6 +22,8 @@ const inApp=!!window.WINDOW_NATIVE?.available;
 const IM_REITER=window.self!==window.top&&window.name!=='tba-werkzeug';
 const params=new URLSearchParams(location.search);
 const ID=params.get('id'),MUSTER_ID=params.get('muster');
+// ?id=…&stand=<Kennung>: ein festgehaltener Stand, nur zum Ansehen.
+const STAND_ID=ID?params.get('stand'):null;let istStand=null;
 // ?neu=<Projekt-ID>: aus dem Reiter «Kostenberechnung» eines Projekts ohne Kostenberechnung (Work), mit diesem Projekt.
 const NEU=params.get('neu');
 const root=document.getElementById('kb'),dialog=document.getElementById('kbDialog');
@@ -135,7 +139,7 @@ async function zeigeListe(){
   const instanzen=listeDaten.instanzen.map(i=>{
     let summe='',stand='';
     try{const e=R.berechne(i.state);summe=R.euro(e.gesamt.bekanntCent)+' netto';stand=e.gesamt.vollstaendig?'vollständig':e.vollstaendigkeit.prozent+' % geklärt'}catch{summe='Stand nicht lesbar'}
-    return '<article class="card"><span class="nr">'+esc(i.project_number)+' · '+esc(i.phase)+'</span><h2>'+esc(i.project_name)+'</h2>'+
+    return '<article class="card"><span class="nr">'+esc(i.project_number)+' · '+esc(K.stufe(i.state).name)+'</span><h2>'+esc(i.project_name)+'</h2>'+
       '<p class="meta">'+esc(summe)+(stand?' · '+esc(stand):'')+'</p><p class="meta">Zuletzt geändert: '+esc(datum(i.updated_at))+'</p>'+
       '<div class="acts"><a class="btn btn-primary" href="./kostenberechnung.html?id='+encodeURIComponent(i.id)+'">Öffnen</a></div></article>';
   }).join('')||'<p class="meta">Noch keine Kostenberechnung angelegt.</p>';
@@ -209,6 +213,7 @@ function dialogNeu(vorwahl=null){
   const q=aktuellesQuartal();
   dialog.innerHTML='<form class="dlg" id="kbNeu" method="dialog"><h2>Kostenberechnung anlegen</h2>'+
     '<label class="feld">Projekt<select name="projekt" required>'+d.projekte.map(p=>'<option value="'+esc(p.id)+'"'+(p.id===vorwahl?' selected':'')+'>'+esc(p.number+' · '+p.name)+'</option>').join('')+'</select></label>'+
+    '<label class="feld">Art der Kostenermittlung<select name="stufe">'+K.STUFEN.map(x=>'<option value="'+x.key+'"'+(x.key==='berechnung'?' selected':'')+'>'+esc(x.name+' · '+x.kurz)+'</option>').join('')+'</select></label>'+
     '<label class="feld">Muster<select name="muster" required>'+d.muster.map(t=>'<option value="'+esc(t.id)+'">'+esc(t.title+' · '+t.version)+'</option>').join('')+'</select></label>'+
     '<label class="feld">Kostenstand<select name="kostenstand">'+quartale().map(x=>'<option value="'+x+'"'+(x===q?' selected':'')+'>'+esc(R.quartalText(x))+'</option>').join('')+'</select></label>'+
     '<p class="meta att" id="kbNeuFehler" role="alert"></p>'+
@@ -222,7 +227,7 @@ function dialogNeu(vorwahl=null){
     const projekt=d.projekte.find(p=>p.id===f.elements.projekt.value),muster=d.muster.find(t=>t.id===f.elements.muster.value);
     try{
       if(!projekt||!muster)throw Error('Bitte Projekt und Muster wählen.');
-      const state=JSON.parse(JSON.stringify(muster.state));state.kostenstand=f.elements.kostenstand.value;
+      const state=JSON.parse(JSON.stringify(muster.state));state.kostenstand=f.elements.kostenstand.value;state.stufe=K.stufe({stufe:f.elements.stufe.value}).key;
       for(const g of Object.values(state.gruppen||{}))if(g?.status==='entfaellt')g.vorbelegt=true;
       const {data,error}=await sb.from('office_kosten_instances').insert({project_id:projekt.id,template_id:muster.id,template_version:muster.version,
         project_number:projekt.number,project_name:projekt.name,phase:'LPH3',owner_id:nutzer.id,state}).select('id').single();
@@ -256,14 +261,18 @@ async function ladeKostenberechnung(id){
   // Archiv: eine alte Kostenberechnung bleibt, wie sie war; sie liefert Kennwerte, geändert wird sie nicht.
   istArchiv=row.is_archived===true;if(istArchiv)kannBearbeiten=false;
   speicherText=istArchiv?'Archiv · nur lesen':'gespeichert · Revision '+serverRevision;
-  ui.tab=tabAusHash()||'uebersicht';ui.zu=ladeZu();
+  if(STAND_ID){
+    const v=await holeStand(STAND_ID);if(!v||v.state?.schema!==R.SCHEMA)throw Error('Diesen Stand gibt es nicht.');
+    istStand=v;st=v.state;kannBearbeiten=false;speicherText='';
+  }
+  ui.tab=tabAusHash()||'uebersicht';ui.zu=ladeZu();ui.seit=new URLSearchParams(location.hash.slice(1)).get('seit')||'';
   render();
   void ladeStaende();void ladeProjektangabe();
 }
 // Kostenvorgabe aus den Angaben zum Projekt (22.12.2026): dieselbe Zahl steht nur einmal im Projekt; hier genügt ein Klick.
 let angabe=null,leitidee=null;
 async function ladeProjektangabe(){
-  if(!doc?.project_id||istMuster||istArchiv)return;
+  if(!doc?.project_id||istMuster||istArchiv||istStand)return;
   const {data}=await sb.from('office_projekt_angaben').select('wert,stand').eq('project_id',doc.project_id).eq('schluessel','kostenvorgabe').maybeSingle();
   if(!(Number(data?.wert?.betrag)>0))return;angabe=data.wert;if(ui.tab==='uebersicht'&&calc?.vorgabe.cent===null)render();
 }
@@ -342,15 +351,15 @@ function sichernAlsDatei(){
 
 // Für alle, die weiterrechnen: die ganze Kostenberechnung als Excel mit Formeln (kosten-excel.js, 23.12.2026). Lesen genügt; die Module
 // kommen beim ersten Klick.
-const EXCEL=[['TBA_PROJEKTDOKUMENTE_EXPORT','./projektdokumente-export.js?v=office8'],['TBA_KOSTEN_EXCEL','./kosten-excel.js?v=1']];
+const EXCEL=[['TBA_PROJEKTDOKUMENTE_EXPORT','./projektdokumente-export.js?v=office8'],['TBA_KOSTEN_EXCEL','./kosten-excel.js?v=2']];
 async function alsExcel(knopf){
   knopf.disabled=true;
   try{
     for(const [global,src] of EXCEL)if(!window[global])await new Promise((ja,nein)=>{const s=document.createElement('script');s.src=src;s.onload=ja;s.onerror=()=>nein(Error(src));document.head.append(s)});
-    const m=window.TBA_KOSTEN_EXCEL.mappe(mitGewerken(st),{R,projekt:[doc.project_number,doc.project_name].filter(Boolean).join(' · '),stand:datum(doc.updated_at||new Date().toISOString()),gewerkName:gwName,gewerkOrdnung:gwOrdnung(),
-      name:p=>p.titel&&p.titel!==titel(p.kg)?p.titel:[p.bauteiltyp,aufbauText(p)].filter(Boolean).join(' · ')});
+    const m=window.TBA_KOSTEN_EXCEL.mappe(mitGewerken(st),{R,projekt:[doc.project_number,doc.project_name].filter(Boolean).join(' · '),stand:standDatum(),gewerkName:gwName,gewerkOrdnung:gwOrdnung(),name:posName,
+      art:art().name,grundlage:st.bericht?.grundlage?K.grundlage(st,{R}).teile.map(x=>x.name+' '+R.prozent(x.prozent)).join(', '):''});
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([window.TBA_KOSTEN_EXCEL.xlsx(m,window.TBA_PROJEKTDOKUMENTE_EXPORT)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
-    a.download=String(doc.project_number||'')+'_Kostenberechnung_'+heuteIso()+'.xlsx';document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
+    a.download=String(doc.project_number||'')+'_'+art().name+'_'+(istStand?.created_at?new Date(istStand.created_at).toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'}):heuteIso())+'.xlsx';document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
   }catch(e){console.error('Kostenberechnung als Excel',e);ui.meldung='Die Excel-Datei ließ sich gerade nicht erzeugen. Bitte noch einmal versuchen.';render()}
   finally{knopf.disabled=false}
 }
@@ -365,18 +374,117 @@ function klassifizierungLaden(){
 }
 
 // ---------- Stände ----------
+// Ein Stand bleibt, wie er ist. Seit 23.12.2026 lässt er sich wieder öffnen (?stand=…), mit heute vergleichen und als abgegeben eintragen
+// (office_kosten_stand_abgeben). Alle stehen in der Liste; den Inhalt holt die Seite für die neuesten und die abgegebenen, sonst auf Wunsch.
+const STAND_SPALTEN='id,label,created_at,server_revision,abgegeben_am,abgegeben_an';
+const art=()=>K.stufe(st),standDatum=()=>datum(istStand?.created_at||doc.updated_at||new Date().toISOString());
+// So heißt eine Position in Vergleich und Bericht.
+const posName=p=>(p.titel&&p.titel!==titel(p.kg)?p.titel:[p.bauteiltyp,aufbauText(p)].filter(Boolean).join(' · '))||titel(p.kg)||'Position';
+const adresse=(mehr={},hash='')=>{const q=new URLSearchParams(location.search);q.delete('stand');for(const [k,v] of Object.entries(mehr))q.set(k,v);return location.pathname+'?'+q+(hash?'#'+hash:'')};
+async function holeStand(id){
+  const {data,error}=await sb.from('office_kosten_versions').select(STAND_SPALTEN+',state').eq('instance_id',doc.id).eq('id',id).maybeSingle();
+  if(error)throw error;return data;
+}
+function standSumme(v){try{const e=R.berechne(v.state);v.cent=e.gesamt.bekanntCent;v.brutto=e.bruttoCent}catch{v.cent=null}return v}
 async function ladeStaende(){
   if(!doc||istMuster)return;
-  const {data,error}=await sb.from('office_kosten_versions').select('id,label,created_at,server_revision,state').eq('instance_id',doc.id).order('created_at',{ascending:false}).limit(20);
-  ui.staende=error?[]:(data||[]).map(v=>{let s='';try{s=R.euro(R.berechne(v.state).gesamt.bekanntCent)}catch{}return {id:v.id,label:v.label,datum:v.created_at,revision:v.server_revision,summe:s}});
-  if(ui.tab==='bericht')render();
+  const {data,error}=await sb.from('office_kosten_versions').select(STAND_SPALTEN).eq('instance_id',doc.id).order('created_at',{ascending:false}).limit(200);
+  const liste=(error?[]:data||[]).map(v=>({id:v.id,label:v.label,datum:v.created_at,revision:v.server_revision,am:v.abgegeben_am||'',an:v.abgegeben_an||'',cent:undefined}));
+  const ids=new Set([...liste.slice(0,12),...liste.filter(v=>v.am),...liste.filter(v=>v.id===ui.seit||v.id===st?.bericht?.seit)].map(v=>v.id));
+  const [voll,pages]=await Promise.all([ids.size?sb.from('office_kosten_versions').select('id,state').in('id',[...ids]):{data:[]},
+    liste.length?sb.from('office_pages_kosten').select('kosten_version_id').eq('project_id',doc.project_id).eq('veroeffentlicht',true):{data:[]}]);
+  for(const x of voll.data||[]){const v=liste.find(y=>y.id===x.id);if(v){v.state=x.state;standSumme(v)}}
+  for(const x of pages.data||[]){const v=liste.find(y=>y.id===x.kosten_version_id);if(v)v.pages=true}
+  ui.staende=liste;
+  if(['uebersicht','vergleich','bericht'].includes(ui.tab))render();
 }
-async function standFesthalten(label){
+const standLaedt=new Set();
+function standInhalt(v){ // holt nach, was die Liste nicht mitgebracht hat
+  if(v.state||standLaedt.has(v.id))return;standLaedt.add(v.id);
+  void holeStand(v.id).then(x=>{v.state=x?.state||null;if(v.state)standSumme(v);else v.weg=true}).catch(()=>{v.weg=true}).finally(()=>{standLaedt.delete(v.id);if(ui.tab==='vergleich'||ui.tab==='bericht')render()});
+}
+async function standFesthalten(label,abgeben=false){
   await speichernJetzt();
   if(konflikt)return;
-  const {error}=await sb.from('office_kosten_versions').insert({instance_id:doc.id,label:label.slice(0,160),state:st,server_revision:serverRevision,created_by:nutzer.id});
+  const {data,error}=await sb.from('office_kosten_versions').insert({instance_id:doc.id,label:label.slice(0,160),state:st,server_revision:serverRevision,created_by:nutzer.id}).select('id').single();
   ui.meldung=error?'Der Stand konnte nicht festgehalten werden.':'Stand «'+label+'» festgehalten.';
   await ladeStaende();render();
+  const v=!error&&abgeben&&ui.staende.find(x=>x.id===data?.id);if(v)void dialogAbgeben(v);
+}
+const letzteAbgabe=()=>(ui.staende||[]).filter(v=>v.am&&v.cent!==undefined&&v.cent!==null).sort((a,b)=>b.am.localeCompare(a.am)||b.datum.localeCompare(a.datum))[0]||null;
+const seitdem=v=>{const d=calc.gesamt.bekanntCent-v.cent;return d===0n?'<span class="meta">seitdem gleich</span>':'<span class="meta">seitdem</span> <span class="'+(d>0n?'att':'okc')+'">'+R.euro(d,{vorzeichen:true})+'</span>'};
+function karteStaende(){
+  if(istMuster||istArchiv||istStand)return '';
+  const l=ui.staende,zeige=l&&(ui.alleStaende?l:l.slice(0,8));
+  return '<section class="card kb-noprint kb-staende" id="kbStaende"><h2 class="kb-h2">Stände</h2><p class="meta" style="margin:6px 0 12px">Ein Stand bleibt, wie er ist: zum Nachlesen, zum Vergleichen und als Nachweis, was abgegeben wurde.</p>'+
+    (kannBearbeiten?'<form id="kbStand" class="form kb-stand-neu"><label class="feld">Bezeichnung<input name="label" required maxlength="160" value="'+esc(art().name+' '+datum(new Date().toISOString()))+'"></label>'+
+      '<button class="btn" type="submit" value="festhalten">Stand festhalten</button><button class="btn" type="submit" value="abgeben">Festhalten und abgeben …</button></form>':'')+
+    (l===null?'<p class="meta">Stände werden geladen …</p>':!l.length?'<p class="meta">Noch kein Stand festgehalten.</p>':zeige.map(v=>
+      '<div class="kb-stand"><div class="kb-stand-name"><strong>'+esc(v.label)+'</strong>'+(v.am?' <span class="chip chip-ok">abgegeben</span>':'')+(v.pages?' <span class="chip chip-src">in Pages</span>':'')+
+        '<p class="meta">'+esc((v.am?'Abgegeben am '+datum(v.am)+' an '+v.an+' · f':'F')+'estgehalten am '+datum(v.datum)+' · Revision '+v.revision)+'</p></div>'+
+      '<div class="kb-stand-summe num">'+(v.cent===undefined?'':v.cent===null?'<span class="meta">nicht lesbar</span>':'<strong>'+R.euro(v.cent)+'</strong><br>'+seitdem(v))+'</div>'+
+      '<div class="kb-stand-tun"><a class="btn" href="'+esc(adresse({stand:v.id},'tab=bericht'))+'">Ansehen</a><button type="button" class="btn" data-act="stand-vergleich" data-id="'+esc(v.id)+'">Vergleichen</button>'+
+        (kannBearbeiten?'<button type="button" class="btn btn-quiet" data-act="stand-abgeben" data-id="'+esc(v.id)+'">'+(v.am?'Abgabe berichtigen …':'Abgegeben …')+'</button>':'')+'</div></div>').join(''))+
+    (l&&l.length>8?'<p style="margin:10px 0 0"><button type="button" class="btn btn-quiet" style="padding:0" data-act="alle-staende">'+(ui.alleStaende?'Weniger anzeigen':'Alle '+l.length+' ansehen')+'</button></p>':'')+'</section>';
+}
+// Abgeben heißt hier: eintragen, was ein Mensch getan hat. Was über den Stand zu wissen ist, steht vorher da und wird mit gespeichert.
+async function dialogAbgeben(v){
+  if(!v.state){const x=await holeStand(v.id).catch(()=>null);if(!x?.state){ui.meldung='Dieser Stand lässt sich gerade nicht lesen.';render();return}v.state=x.state;standSumme(v)}
+  let an=v.an;
+  if(!an){const {data}=await sb.from('office_projekt_angaben').select('wert').eq('project_id',doc.project_id).eq('schluessel','auftraggeber').maybeSingle();an=String(data?.wert?.name||'').trim()}
+  const p=K.pruefung(v.state,{R}),texte=K.saetze(p,R);
+  dialog.innerHTML='<form class="dlg" id="kbAbgabe" method="dialog"><h2>Als abgegeben eintragen</h2>'+
+    '<p style="margin:0">«'+esc(v.label)+'»: '+R.euro(v.cent)+' netto, '+R.euro(v.brutto)+' brutto.</p>'+
+    (texte.length?'<div class="kb-banner warn" style="margin:0"><strong>Das gehört zu diesem Stand:</strong><ul class="archiv-hinweise">'+texte.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div>':'')+
+    '<div class="form"><div class="two"><label class="feld">An<input name="an" required maxlength="200" value="'+esc(an)+'" placeholder="Bauherrschaft, Bank, Projektsteuerung …"></label>'+
+    '<label class="feld">Am<input type="date" name="am" required max="'+heuteIso()+'" value="'+esc(v.am||heuteIso())+'"></label></div></div>'+
+    '<p class="meta">Das Office verschickt nichts. Es merkt sich, was wann an wen ging, und vergleicht später damit. Eine Kostenberechnung mit einem abgegebenen Stand lässt sich nicht mehr löschen.</p>'+
+    '<p class="meta att" id="kbAbgabeFehler" role="alert"></p>'+
+    '<div class="dlg-actions">'+(v.am?'<button type="button" class="btn btn-quiet kb-links" id="kbAbgabeZurueck">Eintrag zurücknehmen</button>':'')+'<button type="button" class="btn" data-dlg="zu">Abbrechen</button><button class="btn btn-primary" type="submit">Eintragen</button></div></form>';
+  dialog.showModal();if(an)dialog.querySelector('[type="submit"]').focus();
+  const nichtGegangen=error=>{dialog.querySelector('#kbAbgabeFehler').textContent=/^[A-ZÄÖÜ].*[.]$/.test(error.message||'')?error.message:'Das ließ sich gerade nicht eintragen. Bitte noch einmal versuchen.'};
+  dialog.querySelector('#kbAbgabeZurueck')?.addEventListener('click',async ev=>{
+    const knopf=ev.currentTarget;knopf.disabled=true;const {error}=await sb.rpc('office_kosten_stand_abgeben',{p_stand:v.id,p_an:null,p_zurueck:true});
+    if(error){nichtGegangen(error);knopf.disabled=false;return}
+    dialog.close();ui.meldung='«'+v.label+'» gilt nicht mehr als abgegeben.';await ladeStaende();render();
+  });
+  dialog.querySelector('#kbAbgabe').addEventListener('submit',async ev=>{
+    ev.preventDefault();const f=ev.target,knopf=f.querySelector('[type="submit"]'),wem=f.elements.an.value.trim(),am=f.elements.am.value;knopf.disabled=true;
+    const {error}=await sb.rpc('office_kosten_stand_abgeben',{p_stand:v.id,p_an:wem,p_am:am||null,p_pruefung:K.pruefungKurz(p)});
+    if(error){nichtGegangen(error);knopf.disabled=false;return}
+    dialog.close();ui.meldung='Eingetragen: «'+v.label+'» am '+datum(am)+' an '+wem+' abgegeben.';await ladeStaende();render();
+  });
+}
+// ---------- Was sich seit einem Stand geändert hat ----------
+function seitWahl(){const l=ui.staende||[];return l.find(v=>v.id===ui.seit)||letzteAbgabe()||l.find(v=>!/^Vor /.test(v.label))||l[0]||null}
+function karteSeit(){
+  if(istMuster||istArchiv||istStand)return '';
+  const l=ui.staende,kopf='<h2 class="kb-h2">Änderungen seit einem Stand</h2>';
+  if(!l)return '<section class="card kb-seit">'+kopf+'<p class="meta" style="margin-top:8px">Stände werden geladen …</p></section>';
+  if(!l.length)return '<section class="card kb-seit">'+kopf+'<p class="meta" style="margin-top:8px">Noch kein Stand festgehalten. Im Reiter «Bericht» lässt sich einer festhalten, etwa vor einer Kostenbesprechung; hier steht dann, was sich seitdem geändert hat und warum.</p></section>';
+  const v=seitWahl();if(!v.state&&!v.weg)standInhalt(v);
+  return '<section class="card kb-seit" id="kbSeit"><div class="kb-seit-kopf">'+kopf+'<label class="meta">Stand <select data-seit aria-label="Stand zum Vergleichen">'+l.map(x=>'<option value="'+esc(x.id)+'"'+(x===v?' selected':'')+'>'+esc((x.am?'Abgegeben '+datum(x.am)+': ':'')+x.label)+'</option>').join('')+'</select></label></div>'+
+    (v.weg?'<p class="meta att">Dieser Stand lässt sich gerade nicht lesen.</p>':!v.state?'<p class="meta">Der Stand wird geladen …</p>':seitHtml(v)+
+      (kannBearbeiten?'<label class="check kb-noprint" style="margin-top:14px"><input type="checkbox" data-seit-bericht value="'+esc(v.id)+'"'+(st.bericht?.seit===v.id?' checked':'')+'> Diesen Vergleich im Bericht zeigen</label>':''))+'</section>';
+}
+function seitHtml(v,{bericht=false}={}){
+  let d;try{d=K.vergleiche(v.state,st,{R,name:posName})}catch{return '<p class="meta att">Dieser Stand lässt sich nicht vergleichen.</p>'}
+  const von=v.am?'der Abgabe am '+datum(v.am):'dem '+datum(v.datum),farbe=c=>c>0n?'att':c<0n?'okc':'';
+  if(!d.positionen.length&&d.deltaCent===0n)return '<p style="margin:10px 0 0">Seit '+esc(von)+' ist jede Position gleich geblieben: '+R.euro(d.neu.cent)+' netto.</p>';
+  const groesste=d.ursachen.reduce((m,u)=>{const a=u.cent<0n?-u.cent:u.cent;return a>m?a:m},1n),breite=c=>Math.max(1,Number(R.teile((c<0n?-c:c)*1000n,groesste))/10)+'%';
+  const balken='<div class="kb-ursachen" role="table" aria-label="Woher der Unterschied kommt">'+d.ursachen.map(u=>'<div class="kb-ursache" role="row"><span role="cell">'+esc(u.titel)+'</span><span class="kb-balken" aria-hidden="true"><i class="'+(u.cent>0n?'mehr':'weniger')+'" style="width:'+breite(u.cent)+'"></i></span><span class="num '+farbe(u.cent)+'" role="cell">'+R.euro(u.cent,{vorzeichen:true})+'</span></div>').join('')+
+    '<div class="kb-ursache summe" role="row"><span role="cell">Unterschied</span><span></span><span class="num" role="cell">'+R.euro(d.deltaCent,{vorzeichen:true})+'</span></div></div>';
+  const gruppen=d.gruppen.filter(g=>g.ebene===1||g.deltaCent!==0n),alle=bericht||ui.alleAenderungen,liste=alle?d.positionen:d.positionen.slice(0,12),da=new Set((st.positionen||[]).map(p=>p.id));
+  return '<p class="kb-seit-satz">Seit '+esc(von)+' <strong class="'+farbe(d.deltaCent)+'">'+(d.deltaCent===0n?'unverändert in der Summe':R.euro(d.deltaCent,{vorzeichen:true})+' netto ('+R.prozent(d.prozent,{vorzeichen:true})+')')+'</strong>, von '+R.euro(d.alt.cent)+' auf '+R.euro(d.neu.cent)+'.'+
+      (d.alt.kostenstand&&d.neu.kostenstand&&d.alt.kostenstand!==d.neu.kostenstand?' Kostenstand damals '+esc(R.quartalText(d.alt.kostenstand))+', jetzt '+esc(R.quartalText(d.neu.kostenstand))+'.':'')+'</p>'+
+    (d.ursachen.length>1?'<h3 class="sec">Woher der Unterschied kommt</h3>'+balken:d.ursachen.length?'<p class="meta" style="margin:6px 0 0">Grund: '+esc(d.ursachen[0].titel)+'.</p>':'')+
+    '<div class="tbl" style="margin-top:16px"><table class="kb-table"><thead><tr><th>Kostengruppe</th><th class="num">Damals</th><th class="num">Jetzt</th><th class="num">Unterschied</th><th class="num">%</th></tr></thead><tbody>'+
+      gruppen.map(g=>'<tr'+(g.ebene===1?' style="font-weight:650"':'')+'><td'+(g.ebene===2?' style="padding-left:24px"':'')+'><span class="kg">'+esc(g.kg)+'</span>'+esc(titel(g.kg))+'</td><td class="num">'+R.euro(g.altCent)+'</td><td class="num">'+R.euro(g.neuCent)+'</td><td class="num '+farbe(g.deltaCent)+'">'+(g.deltaCent===0n?'–':R.euro(g.deltaCent,{vorzeichen:true}))+'</td><td class="num">'+(g.deltaCent===0n?'':g.altCent===0n?'neu':R.prozent(g.prozent,{vorzeichen:true}))+'</td></tr>').join('')+
+      '</tbody><tfoot><tr><td>Summe netto</td><td class="num">'+R.euro(d.alt.cent)+'</td><td class="num">'+R.euro(d.neu.cent)+'</td><td class="num">'+R.euro(d.deltaCent,{vorzeichen:true})+'</td><td class="num">'+R.prozent(d.prozent,{vorzeichen:true})+'</td></tr></tfoot></table></div>'+
+    (liste.length?'<h3 class="sec">Was sich geändert hat</h3><div class="tbl"><table class="kb-table"><thead><tr><th>KG</th><th>Position</th><th>Was ist anders</th><th class="num">Unterschied</th></tr></thead><tbody>'+
+      liste.map(z=>'<tr><td>'+esc(z.kg)+'</td><td>'+(!bericht&&da.has(z.id)?'<button type="button" class="kb-zur" data-act="waehle" data-id="'+esc(z.id)+'">'+esc(z.name)+'</button>':esc(z.name))+'</td><td>'+esc(K.satz(z,R))+'</td><td class="num '+farbe(z.deltaCent)+'">'+(z.deltaCent===0n?'–':R.euro(z.deltaCent,{vorzeichen:true}))+'</td></tr>').join('')+'</tbody></table></div>':'')+
+    (d.positionen.length>12&&!bericht?'<p style="margin:10px 0 0"><button type="button" class="btn btn-quiet kb-noprint" style="padding:0" data-act="alle-aenderungen">'+(ui.alleAenderungen?'Weniger anzeigen':'Alle '+d.positionen.length+' ansehen')+'</button></p>':'')+
+    (d.gleich?'<p class="meta" style="margin-top:8px">'+d.gleich+(d.gleich===1?' Position ist gleich geblieben.':' Positionen sind gleich geblieben.')+'</p>':'');
 }
 
 // ---------- Gliederung ----------
@@ -521,8 +629,8 @@ function render(){
   const aktiv=document.activeElement?.dataset?.key||null,imInspektor=!!document.activeElement?.closest?.('.inspektor');
   const kopf='<a class="kb-back" href="./kostenberechnung.html">‹ Kostenberechnungen</a>'+
     '<header class="kb-head"><div class="kb-head-text"><p class="kicker">Office · Kostenberechnung'+(istMuster?' · Muster':'')+(istArchiv?' · Archiv':'')+'</p>'+
-    '<h1>'+esc(doc.project_name)+'</h1><p class="kb-intro">'+esc([doc.project_number!=='Muster'?doc.project_number:'',istArchiv?(st.archiv?.dokumentKurz||'Archiv'):doc.phase==='LPH3'?'LPH 3':doc.phase,
-      (st.norm||'DIN 276')+' bis zur 3. Ebene','Kostenstand '+(R.quartalText(st.kostenstand)||'offen'),istMuster?'Version '+doc.version:'Stand '+datum(doc.updated_at)].filter(Boolean).join(' · '))+'</p></div>'+
+    '<h1>'+esc(doc.project_name)+'</h1><p class="kb-intro">'+esc([doc.project_number!=='Muster'?doc.project_number:'',istArchiv?(st.archiv?.dokumentKurz||'Archiv'):istMuster?'LPH 3':art().name,
+      (st.norm||'DIN 276')+' bis zur 3. Ebene','Kostenstand '+(R.quartalText(st.kostenstand)||'offen'),istMuster?'Version '+doc.version:'Stand '+standDatum()].filter(Boolean).join(' · '))+'</p></div>'+
     '<div class="kb-actions">'+ANLEITUNG+
     (kannBearbeiten?'<button type="button" class="btn" data-act="import">'+ICON_IMPORT+'Mengen aus Archicad</button>':'')+
     '<button type="button" class="btn btn-primary" data-act="tab" data-tab="bericht">Bericht für die Kostenbesprechung</button></div></header>'+
@@ -530,6 +638,8 @@ function render(){
   let banner='';
   if(istMuster)banner='<div class="kb-banner info">Muster · nur Ansicht. Eine Kostenberechnung für ein Projekt legst du in der <a href="./kostenberechnung.html">Übersicht</a> an; das Muster bleibt dabei unverändert.</div>';
   else if(istArchiv)banner=archivBanner();
+  else if(istStand)banner='<div class="kb-banner info"><strong>«'+esc(istStand.label)+'», nur zum Ansehen.</strong> Festgehalten am '+esc(datum(istStand.created_at))+(istStand.abgegeben_am?', abgegeben am '+esc(datum(istStand.abgegeben_am))+' an '+esc(istStand.abgegeben_an):'')+'.'+
+    '<div class="kb-banner-actions"><a class="btn" href="'+esc(adresse())+'">Zur heutigen Fassung</a><a class="btn" href="'+esc(adresse({},'tab=vergleich&seit='+istStand.id))+'">Was ist seitdem anders?</a></div></div>';
   else if(!kannBearbeiten)banner='<div class="kb-banner info">Nur Ansicht: Fortschreiben können das Projektteam, die Projektleitung und wer die Kostenberechnung angelegt hat.</div>';
   if(konflikt)banner+='<div class="kb-banner warn"><strong>Nicht gespeichert.</strong> Auf dem Server liegt ein neuerer Stand, oder die Verbindung ist unterbrochen. Deine Änderungen sind noch in diesem Fenster.'+
     '<div class="kb-banner-actions"><button type="button" class="btn" data-act="sichern">Meine Fassung als Datei sichern</button><button type="button" class="btn" data-act="neuladen">Neu laden</button></div></div>';
@@ -539,10 +649,10 @@ function render(){
   // Eine Werkzeugzeile im Reiter von Work (B2, 27.11.2026): keine Kopfzeile; Ansichten, knappe Angaben (voll im Tooltip),
   // Speicherstand, «Mengen aus Archicad» und «?» für die Anleitung in einer Zeile. Den Bericht öffnet sein Reiter.
   if(IM_REITER){
-    const angaben=[istArchiv?(st.archiv?.dokumentKurz||'Archiv'):doc.phase==='LPH3'?'LPH 3':doc.phase,st.norm||'DIN 276',
+    const angaben=[istArchiv?(st.archiv?.dokumentKurz||'Archiv'):istMuster?'LPH 3':art().name,st.norm||'DIN 276',
       'Kostenstand '+(R.quartalText(st.kostenstand)||'offen')].filter(Boolean).join(' · ');
     const voll=[doc.project_number!=='Muster'?doc.project_number:'',angaben,(st.norm||'DIN 276')+' bis zur 3. Ebene',
-      istMuster?'Version '+doc.version:'Stand '+datum(doc.updated_at)].filter(Boolean).join(' · ');
+      istMuster?'Version '+doc.version:'Stand '+standDatum()].filter(Boolean).join(' · ');
     // Mit reduzierter Leiste in Work wählt man die Fassung am Anfang der Zeile (shared/reiter-fassung.js füllt den Ort).
     const zeile='<div class="kb-zeile"><span data-reiter-fassung hidden></span>'+tabs+'<span class="kb-zeile-info" title="'+esc(voll)+'">'+esc(angaben)+'</span>'+
       '<p class="kb-save meta" id="kbSave"></p>'+
@@ -551,7 +661,7 @@ function render(){
     root.innerHTML='<div class="kb-wrap">'+banner+zeile+'<section id="kbBody">'+inhalt()+'</section></div>'+datalistKg()+datalistGw();
   }else
   root.innerHTML='<div class="kb-wrap">'+kopf+banner+tabs+'<section id="kbBody">'+inhalt()+'</section></div>'+datalistKg()+datalistGw();
-  if(ui.tab==='uebersicht'&&!istMuster&&!istArchiv)zeigeLeitidee();
+  if(ui.tab==='uebersicht'&&!istMuster&&!istArchiv&&!istStand)zeigeLeitidee();
   root.classList.toggle('mit-inspektor',ui.tab==='positionen'&&!!root.querySelector('.inspektor'));
   if(ui.tab==='positionen')hoehenAnpassen();
   assistent?.sync();
@@ -579,11 +689,11 @@ function tabUebersicht(){
   const g=calc.gesamt,vgl=calc.ksSummeCent,vorgabe=calc.vorgabe,v=calc.vollstaendigkeit;
   const proz=(a,b)=>b&&b!==0n?Number(R.teile(BigInt(a)*10000n,BigInt(b)))/100:null;
   const karten='<section class="sum" aria-label="Zusammenfassung">'+
-    '<div class="card"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 8px;align-items:center"><p class="sum-label">Kostenberechnung</p>'+
+    '<div class="card"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 8px;align-items:center"><p class="sum-label">'+esc(istMuster||istArchiv?'Kostenberechnung':art().name)+'</p>'+
       (g.vollstaendig?'<span class="chip chip-ok">vollständig</span>':'<span class="chip chip-att">vorläufig</span>')+'</div>'+
       '<p class="big">'+betrag(g.bekanntCent)+'</p><p class="meta">'+(ui.brutto?'brutto · netto '+R.euro(g.bekanntCent):'netto · brutto '+R.euro(calc.bruttoCent))+'</p>'+
-      (calc.kennzahlen.jeBGF!==null?'<p class="meta">Bauwerk '+R.euro(calc.kennzahlen.jeBGF)+'/m² BGF</p>':'')+'</div>'+
-    '<div class="card"><p class="sum-label">Kostenschätzung</p>'+(vgl===null?'<p class="big">–</p><p class="meta"><button type="button" class="btn btn-quiet" style="padding:0;min-height:0" data-act="tab" data-tab="vergleich">Werte eintragen</button></p>':
+      (calc.kennzahlen.jeBGF!==null?'<p class="meta">Bauwerk '+R.euro(calc.kennzahlen.jeBGF)+'/m² BGF</p>':'')+abgabeZeile()+'</div>'+
+    '<div class="card"><p class="sum-label">Kostenschätzung</p>'+(vgl===null&&vorSchaetzung()?'<p class="big">–</p><p class="meta">Daran misst sich später die Kostenberechnung.</p>':vgl===null?'<p class="big">–</p><p class="meta"><button type="button" class="btn btn-quiet" style="padding:0;min-height:0" data-act="tab" data-tab="vergleich">Werte eintragen</button></p>':
       '<p class="big">'+betrag(vgl)+'</p><p class="meta '+(calc.deltaSummeCent>0n?'att':'okc')+'">'+R.euro(anzeigeCent(calc.deltaSummeCent),{vorzeichen:true})+' · '+R.prozent(proz(calc.deltaSummeCent,vgl),{vorzeichen:true})+'</p>')+'</div>'+
     '<div class="card"><p class="sum-label">Kostenvorgabe</p>'+(vorgabe.cent===null?'<p class="big">–</p><p class="meta"><button type="button" class="btn btn-quiet" style="padding:0;min-height:0" data-act="tab" data-tab="quellen">Budget eintragen</button></p>'+angabeHinweis():
       '<p class="big">'+betrag(vorgabe.cent)+'</p><p class="meta '+(vorgabe.differenzCent>0n?'att':'okc')+'">'+(vorgabe.differenzCent>0n?'überschritten um '+R.euro(anzeigeCent(vorgabe.differenzCent)):'unterschritten um '+R.euro(anzeigeCent(-vorgabe.differenzCent)))+'</p>')+'</div>'+
@@ -617,6 +727,13 @@ function tabUebersicht(){
     '<p class="num" style="margin:0;font-size:22px;font-weight:700;letter-spacing:-.02em">'+R.euro(g.bekanntCent)+'</p></div></section>';
   return karten+'<div class="cols">'+liste+'<aside class="side" aria-label="Was noch fehlt">'+karteFehlt()+karteArchicad()+karteHerkunft()+'</aside></div>';
 }
+// Was zuletzt abgegeben wurde, steht neben dem, was heute gilt.
+function abgabeZeile(){
+  const v=!istStand&&letzteAbgabe();if(!v)return '';const d=calc.gesamt.bekanntCent-v.cent;
+  return '<p class="meta" style="margin-top:6px">Abgegeben am '+esc(datum(v.am))+': '+R.euro(v.cent)+(d===0n?', seitdem gleich':'<br><button type="button" class="kb-zur" data-act="stand-vergleich" data-id="'+esc(v.id)+'">seitdem <span class="'+(d>0n?'att':'okc')+'">'+R.euro(d,{vorzeichen:true})+'</span></button>')+'</p>';
+}
+// Kostenrahmen und Kostenschätzung haben keine Kostenschätzung vor sich.
+const vorSchaetzung=()=>['rahmen','schaetzung'].includes(art().key);
 function zeileUebersicht(k,klasse,kn,werte,chev){
   const pauschal=!kn,aus=kn?.status==='entfaellt';
   const b=pauschal?positionenIn(k.kg).reduce((s,p)=>{const r=calc.positionen.find(x=>x.id===p.id);return s+(r?.betragCent&&!r.ausgeschlossen?r.betragCent:0n)},0n):(kn.bekanntCent||0n);
@@ -636,7 +753,7 @@ function aufbauText(p){
 function karteFehlt(){
   // Was zu klären ist, zuerst: «KG 391: Gehört KG 390 in die Summe?»
   const kl=offeneKlaerungen().map(k=>{const z=klZiel(k);return {art:'klaeren',schwere:'hoch',kg:z.kg,positionId:z.position,code:k.id,text:'KG '+z.kg+': '+(k.frage||'Zu klären')}});
-  const f=[...kl,...calc.fehlt];
+  const f=[...kl,...calc.fehlt.filter(x=>x.art!=='vergleich'||!vorSchaetzung())];
   if(!f.length)return '<section class="card" style="padding:18px 20px"><h2 class="kb-h2">Was noch fehlt</h2><p class="meta" style="margin-top:8px">Nichts. Jede Kostengruppe ist geklärt, jede Position hat Menge, Kennwert und Quelle.</p></section>';
   const sortiert=sortiereFehlt(f);
   const zeige=ui.alleFehlt?sortiert:sortiert.slice(0,7);
@@ -661,8 +778,8 @@ function karteArchicad(){
 function karteHerkunft(){
   const h=Object.entries(calc.herkunft).filter(([,c])=>c>0n).sort((a,b)=>(b[1]>a[1]?1:-1));
   if(!h.length)return '';
-  const summe=h.reduce((s,[,c])=>s+c,0n);
-  return '<section class="card" style="padding:18px 20px"><h2 class="kb-h2">Herkunft der Beträge</h2><div style="margin-top:8px">'+h.map(([art,c])=>
+  const summe=h.reduce((s,[,c])=>s+c,0n),g=K.grundlage(st,{R,e:calc});
+  return '<section class="card" style="padding:18px 20px"><h2 class="kb-h2">Herkunft der Beträge</h2>'+K.herkunftSaetze(g,R).map(x=>'<p class="meta" style="margin-top:6px">'+esc(x)+'</p>').join('')+'<div style="margin-top:8px">'+h.map(([art,c])=>
     '<div class="mini"><span>'+esc(R.ARTEN[art]?.label||'ohne Quelle')+'</span><span class="num">'+R.prozent(Number(R.teile(c*1000n,summe))/10)+'</span></div>').join('')+'</div></section>';
 }
 
@@ -1145,8 +1262,9 @@ function tabQuellen(){
   const quellen=[...new Map((st.positionen||[]).filter(p=>p.kennwert?.art&&p.status!=='entfaellt').map(p=>{const a=p.kennwert.art,f=String(p.kennwert.fundstelle||'').trim();return [a+'|'+f,{a,f}]})).values()]
     .sort((x,y)=>x.a.localeCompare(y.a)||x.f.localeCompare(y.f,'de'));
   return '<div class="grid-sec">'+
-    '<section class="card"><h2 class="kb-h2">Kostenstand und Steuer</h2><div class="form" style="margin-top:12px"><div class="two">'+
-      auswahl('Kostenstand der Kostenberechnung','st:kostenstand',st.kostenstand,standOpt,
+    '<section class="card"><h2 class="kb-h2">Kostenermittlung</h2><div class="form" style="margin-top:12px">'+
+      (istMuster||istArchiv?'':auswahl('Art der Kostenermittlung','st:stufe',art().key,K.STUFEN.map(x=>[x.key,x.name+' · '+x.kurz]),'Steht über dem Bericht und bleibt mit jedem Stand erhalten.'))+'<div class="two">'+
+      auswahl('Kostenstand','st:kostenstand',st.kostenstand,standOpt,
         'Zeitpunkt der Ermittlung (DIN 276), höchstens das laufende Quartal.'+(letzter&&ohneIndex(st.kostenstand)?' Der Baupreisindex dafür erscheint erst nach dem Quartal; bis dahin wird bis '+R.quartalText(letzter)+' fortgeschrieben.':''))+
       feld('Umsatzsteuer (%)','st:ustProzent',R.zahl(st.ustProzent,2),{attr:'inputmode="decimal"'})+'</div>'+
       feld('Kostenvorgabe des Bauherrn, netto (€)','st:kostenvorgabe',R.zahl(st.kostenvorgabe,2),{attr:'inputmode="decimal"',hinweis:'Budget aus Vertrag oder Kostenrahmen'})+'</div></section>'+
@@ -1242,10 +1360,12 @@ function tabVergleich(){
       '<td class="num '+(v.deltaCent>0n?'att':'')+'">'+(v.deltaCent===null?'–':R.euro(v.deltaCent,{vorzeichen:true}))+'</td>'+
       '<td class="num">'+R.prozent(v.deltaProzent,{vorzeichen:true})+'</td>'+
       '<td><input type="text" data-key="ursache:'+v.kg+'" value="'+esc(v.ursache)+'" placeholder="Ursache der Abweichung" aria-label="Ursache KG '+esc(v.kg)+'"'+(kannBearbeiten?'':' readonly')+'></td></tr>'}).join('');
-  const ks=calc.ksSummeCent,d=calc.deltaSummeCent;
-  return '<section class="card" style="padding:18px 20px"><h2 class="kb-h2">Kostenschätzung und Kostenberechnung</h2>'+
-    '<p class="meta" style="margin:6px 0 12px">Werte der Kostenschätzung aus der LPH 2, netto, je Kostengruppe der 1. Ebene. Größere Abweichungen brauchen eine Ursache; sie geht in den Bericht.</p>'+
-    '<div class="tbl"><table class="kb-table" style="min-width:760px"><thead><tr><th>Kostengruppe</th><th style="width:150px">Kostenschätzung (€)</th><th class="num">Kostenberechnung</th><th class="num">Abweichung</th><th class="num">%</th><th style="width:30%">Ursache</th></tr></thead>'+
+  const ks=calc.ksSummeCent,d=calc.deltaSummeCent,seit=karteSeit();
+  if(vorSchaetzung()&&ks===null&&seit)return seit;
+  const auswahlStand=kannBearbeiten&&(ui.staende||[]).length?'<p style="margin:0 0 12px"><label class="meta">Aus einem Stand übernehmen <select data-ks-stand><option value="">Stand wählen …</option>'+ui.staende.map(v=>'<option value="'+esc(v.id)+'">'+esc(v.label)+'</option>').join('')+'</select></label></p>':'';
+  return seit+'<section class="card" style="padding:18px 20px"><h2 class="kb-h2">Kostenschätzung und '+esc(istMuster||istArchiv||vorSchaetzung()?'Kostenberechnung':art().name)+'</h2>'+
+    '<p class="meta" style="margin:6px 0 12px">Werte der Kostenschätzung aus der LPH 2, netto, je Kostengruppe der 1. Ebene. Größere Abweichungen brauchen eine Ursache; sie geht in den Bericht.</p>'+auswahlStand+
+    '<div class="tbl"><table class="kb-table" style="min-width:760px"><thead><tr><th>Kostengruppe</th><th style="width:150px">Kostenschätzung (€)</th><th class="num">'+esc(istMuster||istArchiv?'Kostenberechnung':art().name)+'</th><th class="num">Abweichung</th><th class="num">%</th><th style="width:30%">Ursache</th></tr></thead>'+
     '<tbody>'+zeilen+'</tbody><tfoot><tr><td>Summe netto</td><td class="num">'+R.euro(ks)+'</td><td class="num">'+R.euro(calc.gesamt.bekanntCent)+'</td>'+
     '<td class="num">'+(d===null?'–':R.euro(d,{vorzeichen:true}))+'</td><td class="num">'+(ks?R.prozent(Number(R.teile(d*10000n,ks))/100,{vorzeichen:true}):'–')+'</td><td></td></tr>'+
     (calc.vorgabe.cent!==null?'<tr><td>Kostenvorgabe</td><td class="num">'+R.euro(calc.vorgabe.cent)+'</td><td></td><td class="num">'+R.euro(calc.vorgabe.differenzCent,{vorzeichen:true})+'</td><td></td><td></td></tr>':'')+
@@ -1254,15 +1374,26 @@ function tabVergleich(){
 
 // Bericht
 function tabBericht(){
-  const st2=ui.staende;
-  const steuerung='<div class="cols kb-noprint" style="margin-bottom:20px"><section class="card main" style="padding:18px 20px"><h2 class="kb-h2">Annahmen und Erläuterungen</h2>'+
+  const hk=K.grundlage(st,{R,e:calc});
+  const steuerung=(istStand?'':'<section class="card kb-noprint" style="padding:18px 20px;margin-bottom:20px"><h2 class="kb-h2">Annahmen und Erläuterungen</h2>'+
     '<label class="feld" style="margin-top:10px">Text für den Bericht<textarea data-key="st:annahmen"'+(kannBearbeiten?'':' readonly')+' placeholder="Grundlagen, Annahmen, Ausschlüsse, Risiken">'+esc(st.annahmen||'')+'</textarea></label>'+
-    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button type="button" class="btn btn-primary" data-act="drucken">Drucken oder als PDF sichern</button><button type="button" class="btn" data-act="excel" title="Alle Blätter mit Formeln: Zusammenfassung, Kostenberechnung, Gewerke, offene Punkte">Excel</button></div></section>'+
-    (istMuster?'':'<aside class="side"><section class="card" style="padding:18px 20px"><h2 class="kb-h2">Stände</h2><p class="meta" style="margin:6px 0 10px">Einen Stand festhalten, etwa für die Kostenbesprechung. Er bleibt unverändert.</p>'+
-      (kannBearbeiten?'<form id="kbStand" class="form"><label class="feld">Bezeichnung<input name="label" required maxlength="160" value="Kostenberechnung '+esc(datum(new Date().toISOString()))+'"></label><button class="btn" type="submit">Stand festhalten</button></form>':'')+
-      (st2===null?'<p class="meta">Stände werden geladen …</p>':st2.length?st2.map(v=>'<div class="mini"><span>'+esc(v.label)+'<br><span class="meta">'+esc(datum(v.datum))+' · Revision '+esc(v.revision)+'</span></span><span class="num">'+esc(v.summe)+'</span></div>').join(''):'<p class="meta">Noch kein Stand festgehalten.</p>')+
-      '</section></aside>')+'</div>';
+    (hk.teile.length?'<label class="check" style="margin-top:12px"><input type="checkbox" data-bericht-grundlage'+(st.bericht?.grundlage?' checked':'')+(kannBearbeiten?'':' disabled')+'> Im Bericht zeigen, worauf die Beträge beruhen</label><p class="meta" style="margin:4px 0 0">Jetzt: '+esc(hk.teile.map(x=>x.name+' '+R.prozent(x.prozent)).join(', '))+'.</p>':'')+'</section>')+
+    karteStaende()+
+    '<div class="kb-noprint kb-drucken"><button type="button" class="btn btn-primary" data-act="drucken">Drucken oder als PDF sichern</button><button type="button" class="btn" data-act="excel" title="Alle Blätter mit Formeln: Zusammenfassung, Kostenberechnung, Gewerke, offene Punkte">Excel</button></div>';
   return steuerung+'<article class="card report" id="kbBericht">'+bericht()+'</article>';
+}
+// Worauf die Beträge beruhen: Wer eine Summe liest, soll wissen, was davon Angebot ist und was Annahme. Im Bericht nur, wenn jemand es dort
+// haben will: Was aus dem alten Büro-Excel kam, heißt «Annahme TBA», auch wenn nur niemand mehr weiß, woher der Preis ist.
+function berichtGrundlage(){
+  if(!st.bericht?.grundlage)return '';
+  const g=K.grundlage(st,{R,e:calc});if(!g.teile.length)return '';
+  return '<h3>Worauf die Beträge beruhen</h3><div class="tbl"><table class="kb-table kb-grundlage"><thead><tr><th>Quelle</th><th class="num">Betrag netto</th><th class="num">Anteil</th></tr></thead><tbody>'+
+    g.teile.map(x=>'<tr><td>'+esc(x.name)+'</td><td class="num">'+R.euro(x.cent)+'</td><td class="num">'+R.prozent(x.prozent)+'</td></tr>').join('')+'</tbody></table></div>';
+}
+function berichtSeit(){
+  const v=!istStand&&!istMuster&&!istArchiv&&st.bericht?.seit&&(ui.staende||[]).find(x=>x.id===st.bericht.seit);if(!v)return '';
+  if(!v.state){if(!v.weg)standInhalt(v);return ''}
+  return '<h3>Änderungen seit «'+esc(v.label)+'»</h3>'+seitHtml(v,{bericht:true});
 }
 // Betrag oder Stand einer Kostengruppe im Bericht.
 function berichtWert(kg){
@@ -1274,7 +1405,8 @@ function berichtWert(kg){
     if(n.status==='frei')return '–';
     return R.euro(n.bekanntCent)+(n.status==='offen'?' (offen)':'');
   }
-  return R.euro(n.bekanntCent);
+  // Nichts darunter ist nicht dasselbe wie null Euro.
+  return n.anzahl?R.euro(n.bekanntCent):'ohne Ansatz';
 }
 function bericht(){
   const g=calc.gesamt;
@@ -1305,7 +1437,7 @@ function bericht(){
   // Positionen wie im Büro-Excel: je Kostengruppe, darin die Elemente mit Summe und ihre Positionen.
   const ergebnis=new Map(calc.positionen.map(r=>[r.id,r]));
   const posZeileB=(p,imEl)=>{const r=ergebnis.get(p.id),kw=p.kennwert||{},bet=p.modus==='betrag';
-    const name=(p.titel&&p.titel!==titel(p.kg)?p.titel:[p.bauteiltyp,aufbauText(p)].filter(Boolean).join(' · '))||'Position';
+    const name=posName(p);
     return '<tr class="'+(imEl?'p2':'p1')+'"><td></td><td>'+esc(r.gewerk||'')+'</td><td>'+esc(name)+'</td><td>'+esc(p.ort||'')+'</td>'+
       '<td class="num">'+(bet?'1':(R.dezimal(p.menge)?esc(R.zahl(p.menge,2)):''))+'</td><td>'+(bet?'psch':esc(p.einheit||''))+'</td>'+
       '<td class="num">'+(bet?euroGenau(r.betragCent):(r.kennwertCent===null?'':euroGenau(r.kennwertCent)))+'</td>'+
@@ -1334,17 +1466,19 @@ function bericht(){
     gwListe.map(([c,s])=>'<tr><td>'+esc(c)+'</td><td>'+esc(gwName(c))+'</td><td class="num">'+euroGenau(s.bekanntCent)+'</td><td class="num">'+euroGenau(bruttoVon(s.bekanntCent))+'</td></tr>').join('')+
     (ohneGw?.anzahl?'<tr><td>–</td><td>ohne Gewerk</td><td class="num">'+euroGenau(ohneGw.bekanntCent)+'</td><td class="num">'+euroGenau(bruttoVon(ohneGw.bekanntCent))+'</td></tr>':'')+
     '</tbody><tfoot><tr><td></td><td>Summe</td><td class="num">'+euroGenau(g.bekanntCent)+'</td><td class="num">'+euroGenau(calc.bruttoCent)+'</td></tr></tfoot></table></div>':'';
-  const vgl=calc.ksSummeCent===null?'<p class="meta">Keine Kostenschätzung eingetragen.</p>':'<div class="tbl"><table class="kb-table"><thead><tr><th>KG</th><th class="num">Kostenschätzung</th><th class="num">Kostenberechnung</th><th class="num">Abweichung</th><th>Ursache</th></tr></thead><tbody>'+
+  const vgl=calc.ksSummeCent===null?'<p class="meta">Keine Kostenschätzung eingetragen.</p>':'<div class="tbl"><table class="kb-table"><thead><tr><th>KG</th><th class="num">Kostenschätzung</th><th class="num">'+esc(art().name)+'</th><th class="num">Abweichung</th><th>Ursache</th></tr></thead><tbody>'+
     calc.vergleich.filter(v=>!v.entfaellt).map(v=>'<tr><td>'+esc(v.kg)+'</td><td class="num">'+R.euro(v.ksCent)+'</td><td class="num">'+R.euro(v.kbCent)+'</td><td class="num">'+(v.deltaCent===null?'–':R.euro(v.deltaCent,{vorzeichen:true})+' · '+R.prozent(v.deltaProzent,{vorzeichen:true}))+'</td><td>'+esc(v.ursache)+'</td></tr>').join('')+'</tbody></table></div>';
   const offen=sortiereFehlt(calc.fehlt.filter(f=>f.schwere==='hoch'));
   const quellen=[...new Set((st.positionen||[]).filter(p=>p.kennwert?.art&&p.status!=='entfaellt').map(p=>[R.ARTEN[p.kennwert.art]?.label,p.kennwert.fundstelle].filter(Boolean).join(': ')))].sort((a,b)=>a.localeCompare(b,'de'));
-  return '<div class="titelblock"><div><p class="kicker">Kostenberechnung nach '+esc(st.norm||'DIN 276')+'</p><h2>'+esc(doc.project_name)+'</h2>'+
-    '<p class="meta">'+esc([doc.project_number!=='Muster'?doc.project_number:'','Leistungsphase 3','Kostenstand '+(R.quartalText(st.kostenstand)||'offen'),'Stand '+datum(doc.updated_at||new Date().toISOString())].filter(Boolean).join(' · '))+'</p></div>'+
+  const a=art();
+  return '<div class="titelblock"><div><p class="kicker">'+esc(a.name)+' nach '+esc(st.norm||'DIN 276')+'</p><h2>'+esc(doc.project_name)+'</h2>'+
+    '<p class="meta">'+esc([doc.project_number!=='Muster'?doc.project_number:'',a.phase,'Kostenstand '+(R.quartalText(st.kostenstand)||'offen'),'Stand '+standDatum()].filter(Boolean).join(' · '))+'</p>'+
+    (istStand?.abgegeben_am?'<p class="meta">Abgegeben am '+esc(datum(istStand.abgegeben_am))+' an '+esc(istStand.abgegeben_an)+'</p>':'')+'</div>'+
     '<div style="text-align:right"><p class="meta">Summe netto'+(g.vollstaendig?'':', vorläufig')+'</p><p style="font-size:24px;font-weight:700;margin:2px 0" class="num">'+R.euro(g.bekanntCent)+'</p>'+
     (calc.kennzahlen.jeBGF!==null?'<p class="meta">Bauwerk (KG 300 + 400) '+R.euro(calc.kennzahlen.jeBGF)+'/m² BGF</p>':'')+'</div></div>'+
     (g.vollstaendig?'':'<p class="meta att" style="margin-top:10px">Vorläufig: '+calc.vollstaendigkeit.erledigt+' von '+calc.vollstaendigkeit.gesamt+' Kostengruppen geklärt; '+offen.length+' Punkte sind noch offen (Abschnitt «Offene Punkte»).</p>')+
-    '<h3>Zusammenstellung, 1. Ebene</h3>'+ebene1+'<h3>Kostenberechnung bis zur 3. Ebene</h3>'+ebene3+'<h3>Positionen: Mengen, Kennwerte und Quellen</h3>'+herleitung+gewerkeTab+
-    '<h3>Vergleich mit der Kostenschätzung</h3>'+vgl+
+    '<h3>Zusammenstellung, 1. Ebene</h3>'+ebene1+berichtGrundlage()+berichtSeit()+'<h3>'+esc(a.name)+' bis zur 3. Ebene</h3>'+ebene3+'<h3>Positionen: Mengen, Kennwerte und Quellen</h3>'+herleitung+gewerkeTab+
+    (vorSchaetzung()&&calc.ksSummeCent===null?'':'<h3>Vergleich mit der Kostenschätzung</h3>'+vgl)+
     (st.annahmen?'<h3>Annahmen und Erläuterungen</h3><p style="white-space:pre-line;font-size:13px">'+esc(st.annahmen)+'</p>':'')+
     (offen.length?'<h3>Offene Punkte</h3><ul style="font-size:13px;margin:0;padding-left:18px">'+offen.map(f=>'<li>'+esc(f.text)+'</li>').join('')+'</ul>':'')+
     '<h3>Quellen</h3>'+(quellen.length?'<ul style="font-size:13px;margin:0;padding-left:18px">'+quellen.map(q=>'<li>'+esc(q)+'</li>').join('')+'</ul>':'<p class="meta">Keine Quellen angegeben.</p>')+
@@ -1556,6 +1690,9 @@ root.addEventListener('click',ev=>{
   if(act==='waehle'){ui.pool=null;ui.auswahl=d.id;ui.kgAuswahl=null;ui.elAuswahl=null;ui.loeschen=null;if(ui.tab!=='positionen'){ui.tab='positionen';merkeTab()}render();zeigePanel();return}
   if(act==='goto'){geheZu(d);return}
   if(act==='klaerung'){zeigeKlaerung(d.id);return}
+  if(act==='alle-staende'){ui.alleStaende=!ui.alleStaende;render();return}
+  if(act==='alle-aenderungen'){ui.alleAenderungen=!ui.alleAenderungen;render();return}
+  if(act==='stand-vergleich'){ui.seit=d.id;ui.alleAenderungen=false;ui.tab='vergleich';ui.meldung='';merkeTab();render();setTimeout(()=>window.scrollTo({top:0}),0);return}
   if(act==='excel'){void alsExcel(b);return}
   if(act==='drucken'){if(ui.tab!=='bericht'){ui.tab='bericht';render()}setTimeout(()=>window.print(),50);return}
   if(act==='import'&&kannBearbeiten){dialogImport();return}
@@ -1572,6 +1709,7 @@ root.addEventListener('click',ev=>{
       (g.ursprung.kostenstand&&g.ursprung.kostenstand!==st.kostenstand?' (Kostenstand '+R.quartalText(g.ursprung.kostenstand)+')':'')+'.';
     ui.pool=null;geaendert();render();return;
   }
+  if(act==='stand-abgeben'){const v=(ui.staende||[]).find(x=>x.id===d.id);if(v)void dialogAbgeben(v);return}
   if(act==='pos-neu'){neuePosition(d.kg||'',d.el||'',d.quelle==='tabelle');return}
   if(act==='kl-neu'){
     const pos=d.id?(st.positionen||[]).find(x=>x.id===d.id):null,kg=pos?.kg||d.kg;
@@ -1668,10 +1806,25 @@ root.addEventListener('pointerdown',ev=>{
   const los=()=>{window.removeEventListener('pointermove',ziehen);window.removeEventListener('pointerup',los);merkePrefs()};
   window.addEventListener('pointermove',ziehen);window.addEventListener('pointerup',los);
 });
-root.addEventListener('change',ev=>{const el=ev.target;if(el.matches('[data-key]'))aendereFeld(el)});
+root.addEventListener('change',ev=>{
+  const el=ev.target;if(el.matches('[data-key]')){aendereFeld(el);return}
+  if(el.matches('[data-seit]')){ui.seit=el.value;ui.alleAenderungen=false;render();return}
+  if(!kannBearbeiten)return;
+  if(el.matches('[data-bericht-grundlage]')){if(el.checked)st.bericht={...(st.bericht||{}),grundlage:true};else if(st.bericht)delete st.bericht.grundlage;geaendert();render();return}
+  if(el.matches('[data-seit-bericht]')){if(el.checked)st.bericht={...(st.bericht||{}),seit:el.value};else if(st.bericht)delete st.bericht.seit;geaendert();render();return}
+  if(el.matches('[data-ks-stand]')&&el.value)void schaetzungAusStand(el.value);
+});
+// Die Kostenschätzung der LPH 2 aus ihrem festgehaltenen Stand statt von Hand: je Kostengruppe der 1. Ebene die Summe von damals.
+async function schaetzungAusStand(id){
+  const v=(ui.staende||[]).find(x=>x.id===id);if(!v)return;
+  try{if(!v.state)v.state=(await holeStand(id))?.state;const e=R.berechne(v.state),neu={};
+    for(const k of st.katalog||[]){if(R.ebene(k.kg)!==1)continue;const n=e.knoten.get(k.kg),c=n?.status==='entfaellt'?0n:n?.bekanntCent||0n;neu[k.kg]=c?String(c/100n)+'.'+String(c%100n).padStart(2,'0'):''}
+    st.kostenschaetzung=neu;ui.meldung='Kostenschätzung aus «'+v.label+'» übernommen.';geaendert();render();
+  }catch{ui.meldung='Dieser Stand lässt sich gerade nicht lesen.';render()}
+}
 root.addEventListener('submit',ev=>{
   if(ev.target.id!=='kbStand')return;ev.preventDefault();
-  const label=ev.target.elements.label.value.trim();if(label)void standFesthalten(label);
+  const label=ev.target.elements.label.value.trim();if(label)void standFesthalten(label,ev.submitter?.value==='abgeben');
 });
 dialog.addEventListener('click',ev=>{if(ev.target.closest('[data-dlg="zu"]')||ev.target===dialog)dialog.close()});
 // Katalog der Gewerke (Dialog): Felder speichern beim Verlassen, «Gewerk anlegen» legt ein neues Kürzel an.
@@ -1679,7 +1832,7 @@ dialog.addEventListener('click',ev=>{if(ev.target.closest('[data-gw-act="neu"]')
 dialog.addEventListener('change',ev=>{const el=ev.target.closest('[data-gw-feld]');if(!el)return;
   void katalogAendern(el.dataset.code,el.dataset.gwFeld,el.type==='checkbox'?el.checked:el.value)});
 function tabAusHash(){const t=new URLSearchParams(location.hash.slice(1)).get('tab');return TABS.some(([k])=>k===t)?t:null}
-window.addEventListener('hashchange',()=>{const t=tabAusHash();if(t&&t!==ui.tab&&st){ui.tab=t;render()}});
+window.addEventListener('hashchange',()=>{const t=tabAusHash(),s=new URLSearchParams(location.hash.slice(1)).get('seit');if(s)ui.seit=s;if(t&&(t!==ui.tab||s)&&st){ui.tab=t;render()}});
 
 // KI-Assistent (kosten-assistent.js): im gemeinsamen Fenster der Assistenten (wie beim Terminplan), unten rechts als
 // Reiter, verschiebbar. Er liest den Stand, schlägt vor und übernimmt erst nach «Prüfen und übernehmen»; gespeichert
@@ -1687,7 +1840,7 @@ window.addEventListener('hashchange',()=>{const t=tabAusHash();if(t&&t!==ui.tab&
 const assistent=A?.init({sb,R,I,esc,root,
   stand:()=>st,setzeStand:neu=>{st=neu},doc:()=>doc,revision:()=>serverRevision,nutzerId:()=>nutzer?.id||'',
   darfBearbeiten:()=>kannBearbeiten&&!istMuster,konflikt:()=>konflikt,tabPositionen:()=>ui.tab==='positionen',
-  verfuegbar:()=>!!doc&&!istMuster&&!istArchiv,
+  verfuegbar:()=>!!doc&&!istMuster&&!istArchiv&&!istStand,
   auswahl:()=>{
     const p=(st?.positionen||[]).find(x=>x.id===ui.auswahl);if(p)return {kg:p.kg,position:p.id,titel:p.titel};
     const e=ui.elAuswahl?(st?.elemente||[]).find(x=>x.id===ui.elAuswahl):null;if(e)return {kg:e.kg};
