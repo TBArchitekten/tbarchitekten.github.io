@@ -13,7 +13,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {filtern,termineAus,terminplanAus,startbilderAus,entscheidungenAus,fragenAus,wahlPruefen,wahlEintrag,fassungVon} from '../../supabase/functions/pages-tuer/logik.mjs';
+import {filtern,termineAus,terminplanAus,startbilderAus,entscheidungenAus,fragenAus,wahlPruefen,wahlEintrag,fassungVon,planlaufAus,dateienPruefen,angekommen} from '../../supabase/functions/pages-tuer/logik.mjs';
 
 const root=fileURLToPath(new URL('../../',import.meta.url));
 const fake=fs.readFileSync(new URL('./fixtures/fake-supabase-pages.js',import.meta.url),'utf8');
@@ -78,6 +78,10 @@ let EWAHLEN=[];
 const K1='cccccccc-0000-4000-8000-000000000001',K2='cccccccc-0000-4000-8000-000000000002',K3='cccccccc-0000-4000-8000-000000000003',Q1='dddddddd-0000-4000-8000-000000000001',Q2='dddddddd-0000-4000-8000-000000000002',Q3='dddddddd-0000-4000-8000-000000000003';
 const FZEILEN=[{id:K1,nr:4,daten:{sachverhalt:'Soll der Kamin bleiben?',verantwortlich:'AG',status:'offen'}},{id:K2,nr:7,daten:{sachverhalt:'Bauherr zögert bei der Küche',verantwortlich:'AG',status:'in Klärung',frist:'2099-02-01'}},{id:K3,nr:9,daten:{sachverhalt:'Wann beginnt der Rohbau?',verantwortlich:'ARCH',status:'offen'}}];
 let FRAGEN=[],FFEHLER=null;
+// Planlauf der Fachplanung (23.12.2026): Konten mit «-fach» sind eine Fachplanung, «-lauf» schaltet den Bereich ein. OBEN: was hochgeladen ist.
+const LZEILEN=[{id:'l1',daten:{disziplin:'TWP',umfang01:'Deckenstärken, Stützenraster',erwartet01:'2027-01-05',umfang_end:'Pläne mit Index',erwartet_end:'2027-04-30'}},{id:'l2',daten:{disziplin:'HLS',umfang01:'Schächte und Technikflächen',erwartet01:'2027-01-05',eingang01:'2026-12-18'}}];
+const LEINGANG=[{id:'e1',status:'eingegangen',eingetragen_am:'2026-12-18T10:00:00Z',inhalt:{fehlt:['Schemata']}}],LALT={id:'b0',disziplin:'HLS',art:'arbeitsstand',ergebnis:'',nachricht:'',von:'Hans Heiz',mail:'hans@example.org',dateien:[{name:'Schacht.pdf'}],status:'uebernommen',eingang_id:'e1',am:'2026-12-17T09:00:00Z'};
+let LAUF=[],OBEN={},LFEHLER=null;
 function antwort(token,body){
   const mitEntscheidungen=token.includes('-entsch');
   if(body.aktion==='waehlen'){
@@ -93,19 +97,32 @@ function antwort(token,body){
     if(body.aktion==='fragen')FRAGEN=[{id:body.kennung,an:'buero',frage:body.frage,von:'Ana Muster',am:'2026-12-23T09:00:00Z',zeile_id:K3},...FRAGEN];else Object.assign(FRAGEN.find(f=>f.id===body.id),{antwort:body.antwort,antwort_von:'Ana Muster',antwort_am:'2026-12-23T09:05:00Z'});
     return {ok:true};
   }
+  if(body.aktion==='beitrag'||body.aktion==='beitrag_da'){
+    if(LFEHLER){const f=LFEHLER;LFEHLER=null;return f}
+    let b=LAUF.find(x=>x.id===body.id);
+    if(body.aktion==='beitrag'){
+      const r=dateienPruefen(body.dateien,'o');if(r.fehler)return {error:r.fehler,status:400};
+      if(!b)LAUF.unshift(b={id:body.id,von:'Tina Trag',mail:'tina@example.org'});
+      Object.assign(b,{disziplin:body.disziplin,art:body.art,ergebnis:body.ergebnis,stand_id:body.stand||null,nachricht:body.nachricht,dateien:r.dateien,status:'laedt',am:'2026-12-23T09:00:00Z'});
+      return {ok:true,dateien:r.dateien.map(d=>({name:d.name,url:'https://files.example.org/hoch/'+d.pfad}))};
+    }
+    const fehlt=angekommen(b.dateien,Object.entries(OBEN).map(([n,size])=>({name:n,metadata:{size}})));if(fehlt.length)return {error:'unvollstaendig',fehlt,status:409};
+    b.status='da';return {ok:true};
+  }
   if(body.aktion==='projekte'&&token==='pages-alt-token')return {konto:'pages',wer:'Test',projekte:[],ohne_seite:1};
   if(body.aktion==='projekte'&&token.endsWith('-zwei'))return {konto:token.startsWith('office')?'office':'pages',wer:'Test',ohne_seite:0,
     projekte:[{id:PID,titel:'Haus am See',ort:'Seeweg 1, Musterstadt',phase:'LPH 2'},{id:'aaaaaaaa-0000-4000-8000-0000000000b2',titel:'Haus am Hang',ort:'Hangweg 2, Musterstadt',phase:'Machbarkeitsstudie'}]};
   if(body.aktion==='projekte')return {konto:token.startsWith('office')?'office':'pages',wer:'Test',projekte:[{id:PID,titel:'Haus am See',phase:'LPH 2'}],ohne_seite:0};
   if(body.aktion==='datei')return {url:'https://files.example.org/datei.pdf',name:'datei.pdf'};
-  const sicht=token.startsWith('office')?'buero':'bauherr';
+  const sicht=token.startsWith('office')?'buero':token.includes('-fach')?'fachplanung':'bauherr';
   const f=filtern({sicht,seite:ROH.seite,staende:ROH.staende,plaene:ROH.plaene,indizes:ROH.indizes,medien:ROH.medien,verlauf:ROH.verlauf,kosten:ROH.kosten});
   // wie die Tür: Startbilder nur, soweit die Person sie sehen darf; das Büro bekommt die Schalter dazu
   const sb=startbilderAus({sicht,seite:ROH.seite,medien:ROH.medien,staende:ROH.staende}).map(m=>({id:m.id,titel:m.titel,bild:m.vorschau,
     ...(sicht==='buero'?{stand_id:m.stand_id,veroeffentlicht:m.veroeffentlicht,fuer_bauherr:m.fuer_bauherr,fuer_fachplanung:m.fuer_fachplanung}:{})}));
-  const seite={...ROH.seite,startbilder:sb,bereiche:{...ROH.seite.bereiche,...(mitEntscheidungen?{entscheidungen:true}:{}),...(token.includes('-raum')?{spielraum:true}:{}),...(token.includes('-fragen')?{fragen:true}:{})}};
+  const seite={...ROH.seite,startbilder:sb,bereiche:{...ROH.seite.bereiche,...(mitEntscheidungen?{entscheidungen:true}:{}),...(token.includes('-raum')?{spielraum:true}:{}),...(token.includes('-fragen')?{fragen:true}:{}),...(token.includes('-lauf')?{planlauf:true}:{})}};
   const entscheidungen=entscheidungenAus({sicht,seite,dokumente:EDOKS,zeilen:EZEILEN,wahlen:EWAHLEN,plaene:EPLAENE,heute:'2026-12-23'}),fr=fragenAus({sicht,seite,fragen:FRAGEN,zeilen:FZEILEN});
-  return {sicht,bearbeiten:sicht==='buero',projekt:{id:PID,nummer:'0000',name:'Testhaus'},seite,termine:termineAus(PLAN,sicht),terminplan:terminplanAus(PLAN,sicht),entscheidungen,fragen:fr.fragen,...(sicht==='buero'?{fragen_offen:fr.offen}:{}),...f};
+  const planlauf=planlaufAus({sicht,seite,meine:LAUF.find(b=>b.mail==='tina@example.org'&&b.status!=='laedt')?.disziplin||'',mail:'tina@example.org',zeilen:LZEILEN,beitraege:[...LAUF,LALT],eingaenge:LEINGANG,staende:ROH.staende.map(x=>x.id===S2?{...x,veroeffentlicht:true}:x)});
+  return {sicht,bearbeiten:sicht==='buero',projekt:{id:PID,nummer:'0000',name:'Testhaus'},seite,termine:termineAus(PLAN,sicht),terminplan:terminplanAus(PLAN,sicht),entscheidungen,...(planlauf?{planlauf}:{}),fragen:fr.fragen,...(sicht==='buero'?{fragen_offen:fr.offen}:{}),...f};
 }
 async function zu(page,v){await page.click(`#tabs a[href="#${v}"]`);await page.waitForSelector(`#v-${v}:not(.hidden)`)}
 async function seite(sitzung,breite=1280){
@@ -119,9 +136,12 @@ async function seite(sitzung,breite=1280){
   await page.route(/functions\/v1\/pages-tuer/,async r=>{const body=JSON.parse(r.request().postData()||'{}');const token=(r.request().headers().authorization||'').replace('Bearer ','');
     aufrufe.push({body,token});const a=antwort(token,body);const status=a.status||200;delete a.status;
     await r.fulfill({status,contentType:'application/json',body:JSON.stringify(a)})});
-  await page.route(/files\.example\.org/,r=>r.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200"><rect width="300" height="200" fill="#ccc"/></svg>'}));
+  await page.route(/files\.example\.org/,r=>r.request().method()==='PUT'?hoch(r):r.request().method()==='OPTIONS'?r.fulfill({status:200,headers:CORS}):r.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200"><rect width="300" height="200" fill="#ccc"/></svg>'}));
   return {page,fehler,aufrufe};
 }
+// Der Speicher nimmt eine Datei an; PUTFEHLER: wie viele der nächsten er ablehnt.
+const CORS={'access-control-allow-origin':'*','access-control-allow-methods':'PUT','access-control-allow-headers':'*'};let PUTFEHLER=0;
+const hoch=r=>{if(PUTFEHLER>0){PUTFEHLER--;return r.fulfill({status:500,headers:CORS,body:'{}'})}OBEN[r.request().url().split('/').pop()]=(r.request().postDataBuffer()||'').length;return r.fulfill({status:200,headers:CORS,contentType:'application/json',body:'{}'})};
 const sichtbar=(page,sel)=>page.$eval(sel,e=>!!(e.offsetWidth||e.offsetHeight||e.getClientRects().length)).catch(()=>false);
 // Termine zeigt den Terminplan des Office selbst (terminplan.html?pages=1) im Rahmen: dessen Tabelle lesen.
 async function terminplanText(page){
@@ -705,6 +725,35 @@ test('Pages im Büro: antworten, Klärungen erst mit «Stellen» zeigen, zurück
   assert.deepEqual(await rpc(),[['office_pages_frage_beantworten',{p_frage:Q1,p_antwort:'Am 01.04.2027.',p_geloest:true}],['office_pages_frage_stellen',{p_projekt:PID,p:[{zeile:K2,frage:'Welche Küche soll es werden?',bis:'2099-02-01'}]}],['office_pages_frage_stellen',{p_projekt:PID,p:[{zeile:null,frage:'Wer nimmt die Pakete an?',bis:'2027-01-20'}]}],['office_pages_frage_zurueck',{p_frage:Q2}]]);
   // So sieht es die Bauherrschaft: ohne Klärungen und ohne, was noch nicht gestellt ist.
   await page.selectOption('#alsWahl','bauherr');assert.doesNotMatch(await text(),/Klärung|zögert/);assert.match(await text(),/Vorschau: fragen und antworten kann nur die Bauherrschaft/);await page.selectOption('#alsWahl','fachplanung');assert.doesNotMatch(await page.textContent('#tabs'),/Fragen/);assert.deepEqual(fehler,[]);await page.close();
+});
+
+test('Pages: Planlauf der Fachplanung; ihre Dateien und ihr Text bleiben, bis alles da ist, und kommen nur einmal an',async()=>{
+  LAUF=[];OBEN={};LFEHLER=null;PUTFEHLER=0;const konto=t=>({pages:{access_token:t,user:{id:'u2',email:'tina@example.org',user_metadata:{}}}}),datei=(name,n)=>({name,mimeType:'application/pdf',buffer:Buffer.alloc(n,1)});
+  for(const t of ['pages-fach-token','pages-lauf-token']){const a=await seite(konto(t));await a.page.goto(adresse('pages/'));await a.page.waitForSelector('#app:not(.hidden)');assert.doesNotMatch(await a.page.textContent('#tabs'),/Planlauf/,t+': ohne Schalter nicht, bei der Bauherrschaft nie');await a.page.close()}
+  const {page,fehler,aufrufe}=await seite(konto('pages-fach-lauf-token'),390);await page.goto(adresse('pages/#planlauf'));await page.waitForSelector('#v-planlauf:not(.hidden)');const text=()=>page.textContent('#planlauf'),melde=k=>page.textContent(`[data-pl-melde="${k}"]`);
+  // Noch weiß niemand, welche Disziplin sie ist: Sie wählt, und bis dahin steht nichts von anderen da.
+  assert.doesNotMatch(await text(),/Schächte|Hans|Das brauchen wir/);for(const r of [/Bitte prüfen/,/Entwurf · Vorabzug 01 vom 15\.12\.2026/,/Ihre Disziplin/])assert.match(await text(),r);
+  await page.click('[data-pl="senden"]');assert.match(await melde('senden'),/Disziplin/);await page.selectOption('#plDisziplin','TWP');await page.click('[data-pl="senden"]');assert.match(await melde('senden'),/noch keine Datei/);
+  await page.click('[data-pl="art|arbeitsstand"]');assert.equal(await page.inputValue('#plDisziplin'),'TWP','die Wahl bleibt');
+  await page.setInputFiles('[data-pl-dateien="dateien"]',[datei('Decke über EG.pdf',3000),datei('Modell.ifc',5000)]);await page.setInputFiles('[data-pl-dateien="dateien"]',[datei('Falsch.pdf',10)]);await page.click('[data-pl="weg|dateien:2"]');assert.deepEqual(await page.locator('.pl-dateien span').allTextContents(),['Decke über EG.pdf','Modell.ifc']);
+  await page.fill('[data-pl-text="text"]','Bitte die Stütze in Achse 3 ansehen.');if(process.env.FOTOS)await page.screenshot({path:process.env.FOTOS+'/pages-planlauf-telefon.png',fullPage:true});
+  // Eine Datei kommt nicht hinauf: Alles bleibt stehen; beim zweiten Mal ist es derselbe Beitrag.
+  PUTFEHLER=1;await page.click('[data-pl="senden"]');await page.waitForFunction(()=>/stehen noch hier/.test(document.querySelector('[data-pl-melde="senden"]')?.textContent||''));assert.equal(await page.inputValue('[data-pl-text="text"]'),'Bitte die Stütze in Achse 3 ansehen.');assert.equal(await page.locator('.pl-dateien li').count(),2);assert.equal(LAUF[0].status,'laedt');
+  await page.click('[data-pl="senden"]');await page.waitForFunction(()=>/beim Büro/.test(document.querySelector('#meldung')?.textContent||''));const b=aufrufe.filter(a=>a.body.aktion==='beitrag').map(a=>a.body);assert.equal(b.length,2);assert.equal(b[0].id,b[1].id);
+  assert.deepEqual([b[1].disziplin,b[1].art,b[1].nachricht,b[1].dateien],['TWP','arbeitsstand','Bitte die Stütze in Achse 3 ansehen.',[{name:'Decke über EG.pdf',groesse:3000},{name:'Modell.ifc',groesse:5000}]]);assert.equal(LAUF.length,1);
+  // Danach kennt Pages ihre Disziplin: was wir brauchen und bis wann, und was sie geschickt hat.
+  for(const r of [/Das brauchen wir/,/geschickt, wird geprüft/,/Deckenstärken, Stützenraster/,/bis 30\.04\.2027/,/Geschickt[\s\S]*beim Büro[\s\S]*Decke über EG\.pdf, Modell\.ifc/])assert.match(await text(),r);assert.doesNotMatch(await text(),/Schächte|Hans|Ihre Disziplin/);assert.equal(await page.locator('.pl-dateien li').count(),0);
+  // Vorbehalt zum Planstand: ohne Text geht er nicht hinaus.
+  await page.click('[data-pl="auf"]');await page.click('[data-pl="vorbehalt"]');assert.match(await melde('pruefen'),/Was stimmt nicht/);await page.fill('[data-pl-text="vorbehalt"]','Unterzug fehlt.');await page.click('[data-pl="vorbehalt"]');await page.waitForFunction(()=>/Vorbehalt zu Entwurf · Vorabzug 01/.test(document.querySelector('#planlauf').textContent));
+  const r=aufrufe.filter(a=>a.body.aktion==='beitrag').pop().body;assert.deepEqual([r.art,r.ergebnis,r.stand,r.nachricht,r.dateien],['rueckmeldung','vorbehalt',S2,'Unterzug fehlt.',[]]);assert.notEqual(r.id,b[0].id);assert.doesNotMatch(await text(),/Bitte prüfen/,'dazu hat sie sich geäußert');
+  if(process.env.FOTOS)await page.screenshot({path:process.env.FOTOS+'/pages-planlauf-danach.png',fullPage:true});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,'am Telefon nichts seitwärts');assert.deepEqual(fehler,[]);await page.close();
+});
+test('Pages im Büro: Der Planlauf zeigt alle Disziplinen und führt in den Austausch; die Vorschau als Fachplanung schickt nichts',async()=>{
+  LAUF=[{id:'b9',disziplin:'TWP',art:'arbeitsstand',ergebnis:'',nachricht:'Bitte ansehen.',von:'Tina Trag',mail:'tina@example.org',dateien:[{name:'Decke.pdf',pfad:'o/1'}],status:'da',am:'2026-12-23T09:00:00Z'}];
+  const {page,fehler}=await seite({office:{access_token:'office-lauf-token',user:{id:'u-office',email:'pl@bernhardarchitekten.com',user_metadata:{}}}});await page.goto(adresse('pages/#planlauf'));await page.waitForSelector('#v-planlauf:not(.hidden)');const text=()=>page.textContent('#planlauf');
+  for(const r of [/Tragwerk · 23\.12\.2026 · Tina Trag · beim Büro/,/Haustechnik · 17\.12\.2026 · Hans Heiz · eingetragen am 18\.12\.2026/,/Es fehlt noch: Schemata/,/Tragwerk · geschickt, wird geprüft/])assert.match(await text(),r);assert.match(await page.textContent('#tabs'),/Planlauf1/,'eins wartet im Austausch');assert.equal(await page.locator('[data-pl="austausch"]').count(),1);assert.equal(await page.locator('[data-pl="senden"]').count(),0);
+  if(process.env.FOTOS)await page.screenshot({path:process.env.FOTOS+'/pages-planlauf-buero.png',fullPage:true});
+  await page.selectOption('#alsWahl','fachplanung');await page.waitForFunction(()=>/Vorschau/.test(document.querySelector('#planlauf').textContent));assert.ok(await page.isDisabled('[data-pl="senden"]'));await page.selectOption('#alsWahl','bauherr');assert.doesNotMatch(await page.textContent('#tabs'),/Planlauf/);assert.deepEqual(fehler,[]);await page.close();
 });
 
 // Befund von Dot (21.12.2026): «Die Wahl an den vorgelegten Stand binden, nicht nur an den Buchstaben. Ändert sich Produkt

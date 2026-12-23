@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {sichtbar,bereichAn,filtern,termineAus,dateiFreigegeben,kleinPfad,downloadName,startbilderAus,entscheidungenAus,wahlPruefen,wahlEintrag,belegText,
-  BEREICHE,NUR_EINGESCHALTET,fassungVon,wahlAktuell,fragenAus,frageFehler} from '../supabase/functions/pages-tuer/logik.mjs';
+  BEREICHE,NUR_EINGESCHALTET,fassungVon,wahlAktuell,fragenAus,frageFehler,planlaufAus,tagAus,disziplinCode,DISZIPLIN,dateienPruefen,angekommen,beitragTitel,MAX_DATEI} from '../supabase/functions/pages-tuer/logik.mjs';
 import * as FASSUNG from '../supabase/functions/_office/entscheidung-fassung.mjs';
 import {pfadErlaubt,pruefePfade,schluesselForm,sha256Hex} from '../supabase/functions/pages-import/core.mjs';
 
@@ -367,8 +367,8 @@ test('Entscheidungen: eigene Tabelle der Wahlen mit RLS, schreiben nur die Tür,
 
 test('Entscheidungen: Seite mit eigenem Bereich, Wahl mit Rückfrage; im Office «Bauherr wählt B am …» und vorbelegter Dialog',()=>{
   const js=read('pages/pages.js'),html=read('pages/index.html'),pd=read('projektdokumente.js');
-  assert.match(js,/\['termine','Termine'\],\['entscheidungen','Entscheidungen'\],\['fragen','Fragen'\],\['kosten','Kosten'\]/);
-  assert.match(js,/const NUR_EIN=\['kosten','entscheidungen','spielraum','fragen'\];/);
+  assert.match(js,/\['termine','Termine'\],\['entscheidungen','Entscheidungen'\],\['fragen','Fragen'\],\['planlauf','Planlauf'\],\['kosten','Kosten'\]/);
+  assert.match(js,/const NUR_EIN=\['kosten','entscheidungen','spielraum','fragen','planlauf'\];/);
   assert.match(js,/entscheidungen:sicht==='bauherr'&&an\('entscheidungen'\)\?\(roh\.entscheidungen\|\|\[\]\)\.map\(e=>an\('spielraum'\)\?e:\{\.\.\.e,spielraum:''\}\):\[\],/,'Vorschau wie die Tür: nur die Bauherrschaft');
   assert.match(js,/await tuer\('waehlen',\{projekt:projektId,zeile:zid,variante:vid,fassung:fassung\|\|''\}\)/);
   assert.match(js,/data-wahl="\$\{esc\(e\.id\)\}\|\$\{esc\(o\.id\)\}\|\$\{esc\(o\.fassung\|\|''\)\}"/,'die Seite schickt die Fassung mit, die sie zeigt');
@@ -472,4 +472,46 @@ test('Termine: derselbe Terminplan wie im Office, gefiltert für die Sicht, ohne
   assert.ok(!/Puffer|Float/i.test(JSON.stringify(nb)),'keine Puffer');
   assert.match(tp,/if\(!IN_PAGES\)window\.OfficePlanFeatures\?\.mount\(\{/,'in Pages kein Netzplan auf dem Ausschnitt');
   assert.match(tp,/if\(IN_PAGES\)pagesNetzMarken\(\);/);
+});
+
+// Planlauf der Fachplanung (23.12.2026; Edgar Martínez, 17.12.2026: «Planlauf … en Pages: sí, pero solo a partir de la LPH 3»).
+const PLAN3={phase:'LPH3',state:{project:{start:'2027-01-04',end:'2027-06-30'},tasks:[{id:'m3',name:'M03 Beiträge zum Arbeitsstand 01',type:'milestone',start:'2027-01-29',end:'2027-01-29'}]}};
+test('Planlauf: aus, bis man ihn einschaltet; jede Disziplin sieht nur ihren, die Bauherrschaft keinen, das Büro alle',()=>{
+  assert.ok(BEREICHE.includes('planlauf')&&NUR_EINGESCHALTET.has('planlauf'));
+  const an={bereiche:{planlauf:true}},S='11111111-0000-4000-8000-000000000001',
+    zeilen=[{id:'z1',daten:{disziplin:'TWP',umfang01:'Deckenstärken, Stützenraster',erwartet01:'M03',erwartet_end:'2027-04-30',umfang_end:'Pläne mit Index'}},{id:'z2',daten:{disziplin:'HLS',umfang01:'Schächte',erwartet01:'M03',eingang01:'2027-01-20'}}],
+    beitraege=[{id:'b1',disziplin:'TWP',art:'arbeitsstand',ergebnis:'',nachricht:'Bitte prüfen',von:'Tina Trag',mail:'t@example.org',dateien:[{name:'Decke.pdf',pfad:'geheim/1-Decke.pdf'}],status:'da',am:'2027-01-20T09:00:00Z'},
+      {id:'b2',disziplin:'HLS',art:'arbeitsstand',ergebnis:'',nachricht:'',von:'Hans Heiz',mail:'h@example.org',dateien:[{name:'Schacht.pdf'}],status:'uebernommen',eingang_id:'e2',am:'2027-01-19T09:00:00Z'},
+      {id:'b3',disziplin:'HLS',art:'rueckmeldung',ergebnis:'stimmt',stand_id:S,nachricht:'',von:'Hans Heiz',mail:'h@example.org',dateien:[],status:'uebernommen',am:'2027-01-18T09:00:00Z'},{id:'b4',disziplin:'TWP',art:'endstand',status:'laedt',mail:'t@example.org',von:'Tina Trag',dateien:[],am:'2027-01-21T09:00:00Z'}],
+    eingaenge=[{id:'e2',status:'eingegangen',eingetragen_am:'2027-01-20T12:00:00Z',inhalt:{fehlt:['Schemata']}}],staende=[{id:S,titel:'Vorabzug 01',art:'vorabzug',datum:'2027-01-12',...pub},{id:'s0',titel:'Intern',art:'vorabzug',datum:'2027-01-15',veroeffentlicht:false,fuer_bauherr:true,fuer_fachplanung:true}],
+    fuer=(sicht,mehr={})=>planlaufAus({sicht,seite:an,zeilen,beitraege,eingaenge,staende,tag:x=>tagAus(x,[PLAN3]),...mehr});
+  for(const sicht of ['bauherr','fachplanung'])assert.equal(planlaufAus({sicht,seite:{bereiche:{}},zeilen,beitraege}),null,sicht);assert.equal(fuer('bauherr'),null,'die Bauherrschaft nie');
+  const t=fuer('fachplanung',{meine:'TWP',mail:'t@example.org'});
+  assert.deepEqual(t.offen,[{disziplin:'TWP',art:'arbeitsstand',umfang:'Deckenstärken, Stützenraster',bis:'2027-01-29',da:'',geschickt:true},{disziplin:'TWP',art:'endstand',umfang:'Pläne mit Index',bis:'2027-04-30',da:'',geschickt:false}],'der Tag kommt aus dem Terminplan');
+  assert.deepEqual([t.pruefen,t.beitraege.map(b=>[b.id,b.status,b.dateien])],[{stand_id:S,titel:'Vorabzug 01',datum:'2027-01-12'},[['b1','da',['Decke.pdf']]]],'nur Veröffentlichtes, nur ihre Disziplin, nichts halb Geladenes');
+  assert.doesNotMatch(JSON.stringify(t),/geheim|example\.org|Schächte|Hans/,'keine Pfade, keine Adressen, nichts von anderen');
+  const h=fuer('fachplanung',{meine:'HLS',mail:'h@example.org'});assert.equal(h.pruefen,null,'dazu hat sie sich schon geäußert');assert.deepEqual([h.offen[0].da,h.beitraege[0].eingetragen,h.beitraege[0].fehlt],['2027-01-20','2027-01-20',['Schemata']]);
+  // Wer noch nie etwas geschickt hat, dessen Disziplin kennt das Office nicht: Er wählt sie; bis dahin steht dort nichts von anderen.
+  const neu=fuer('fachplanung',{meine:'',mail:'neu@example.org'});assert.deepEqual([neu.meine,neu.offen,neu.beitraege,neu.disziplinen.length],['',[],[],Object.keys(DISZIPLIN).length]);
+  const b=fuer('buero');assert.deepEqual([b.offen.length,b.beitraege.map(x=>x.id),b.pruefen],[3,['b1','b2','b3'],null]);
+  // Übernommen, aber noch nicht eingetragen: weiter «wird geprüft». Wieder herausgenommen: nicht übernommen.
+  const halb=fuer('fachplanung',{meine:'HLS',zeilen:[{id:'z2',daten:{disziplin:'HLS',umfang01:'Schächte',erwartet01:'M03'}}],eingaenge:[{id:'e2',status:'entwurf',inhalt:{fehlt:['Intern']}}]});assert.deepEqual([halb.offen[0].geschickt,halb.beitraege[0].status,halb.beitraege[0].fehlt],[true,'uebernommen',[]]);
+  const weg=fuer('fachplanung',{meine:'HLS',eingaenge:[]});assert.deepEqual([weg.beitraege[0].status,weg.beitraege[1].status],['verworfen','uebernommen']);
+});
+test('Planlauf: Dateien mit Regeln, Pfade ohne Sonderzeichen, und erst «da», wenn alles oben ist; die Disziplinen wie im Austausch',()=>{
+  const d=dateienPruefen([{name:'Pläne/Decke über EG.pdf',groesse:10},{name:'decke über eg.PDF',groesse:11}],'o');assert.deepEqual(d.dateien.map(x=>x.name),['Decke über EG.pdf','decke über eg (2).PDF'],'gleichnamige ersetzen sich nicht');
+  for(const x of d.dateien)assert.match(x.pfad,/^o\/\d+-[A-Za-z0-9._-]+$/);assert.equal(dateienPruefen([{name:'..\\..\\x.pdf',groesse:1}],'o').dateien[0].pfad,'o/1-x.pdf');
+  assert.deepEqual([[{name:'a.exe',groesse:1}],[{name:'a.pdf',groesse:MAX_DATEI+1}],[{name:'a.pdf',groesse:0}],[{name:'',groesse:1}],Array.from({length:41},(_,i)=>({name:i+'.pdf',groesse:1})),Array.from({length:8},(_,i)=>({name:i+'.pdf',groesse:4e7})),'x'].map(l=>dateienPruefen(l,'o').fehler),['dateiart','zu_gross','eingabe','eingabe','zu_viele_dateien','zu_gross','eingabe']);
+  const oben=[{name:d.dateien[0].pfad.slice(2),metadata:{size:10}},{name:d.dateien[1].pfad.slice(2),metadata:{size:3}}];assert.deepEqual(angekommen(d.dateien,oben),['decke über eg (2).PDF'],'halb oben ist nicht da');oben[1].metadata.size=11;assert.deepEqual(angekommen(d.dateien,oben),[]);
+  const E=createRequire(import.meta.url)('../eingang-kern.js');assert.deepEqual(DISZIPLIN,Object.fromEntries(E.FACH.map(k=>[k,E.NAME[k]])),'dieselben Disziplinen');for(const x of ['TGA','BGR','hls','Tragwerk','ALLE','',null])assert.equal(disziplinCode(x),x==='Tragwerk'?'TWP':E.FACH.includes(E.code(x))?E.code(x):'','wie eingang-kern.js: '+x);
+  assert.deepEqual([beitragTitel({disziplin:'TWP',art:'arbeitsstand'}),beitragTitel({disziplin:'HLS',art:'rueckmeldung',ergebnis:'vorbehalt'},'Vorabzug 01')],['Tragwerk: Arbeitsstand 01','Haustechnik: Vorbehalt zu Vorabzug 01']);
+});
+test('Planlauf: Tür und Datenbank; die Fachplanung schickt nur über die Service-Rolle, die Dateien holt nur das Projektteam',()=>{
+  const tuer=read('supabase/functions/pages-tuer/index.ts'),sql=read('supabase/migrations/20261223130000_office_pages_planlauf.sql'),nur=/if\(k\.art!=="pages"\|\|zugang\.sicht!=="fachplanung"\)return \{status:403/g;
+  assert.equal(tuer.match(nur).length,2,'ankündigen und abschließen: nur ein Zugang der Fachplanung');assert.match(tuer,/if\(!zugang\|\|k\.art!=="office"\)return \{status:403,body:\{error:"no_access"\}\};\n  const \{data:b\}=await db\.from\("office_pages_beitraege"\)\.select\("id,status,dateien"\)/);
+  assert.match(tuer,/createSignedUploadUrl\(d\.pfad,\{upsert:true\}\)/);assert.match(tuer,/if\(!\["uebernommen","verworfen"\]\.includes\(b\.status\)\)return \{status:409/,'aufgeräumt wird erst danach');
+  assert.match(sql,/alter table public\.office_pages_beitraege enable row level security;\nrevoke all on public\.office_pages_beitraege from public, anon, authenticated;\ngrant select on public\.office_pages_beitraege to authenticated;/);
+  for(const f of ['beginnt(uuid, uuid, jsonb)','da(uuid, uuid, jsonb, text)','geleert(uuid)'])assert.ok(sql.includes('revoke all on function public.office_pages_beitrag_'+f+' from public, anon, authenticated;\ngrant execute on function public.office_pages_beitrag_'+f+' to service_role;'),f);
+  for(const f of ['uebernehmen(uuid, uuid, uuid, text)','verwerfen(uuid)'])assert.ok(sql.includes('revoke all on function public.office_pages_beitrag_'+f+' from public, anon;\ngrant execute on function public.office_pages_beitrag_'+f+' to authenticated;'),f);
+  assert.doesNotMatch(sql,/\b(drop|delete from|truncate)\b/i);
 });

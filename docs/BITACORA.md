@@ -17,6 +17,24 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-23 · Pages: Planlauf der Fachplanung · Claude
+- Qué cambió y por qué: Edgar Martínez, 17.12.2026, zum Konzept von Pages: «Planlauf … en Pages: sí, pero solo a partir de la LPH 3»; 23.12.2026: «Empieza con todo lo que puedas hacer tú». Bisher kam alles von der Fachplanung per E-Mail, und niemand außerhalb wusste, ob es angekommen ist und ob etwas fehlt.
+  - **Die Fachplanung liefert in Pages** (eigener Schalter, aus): Sie sieht, was wir von ihr brauchen und bis wann (aus der Liste «Eingang», der Tag folgt dem Terminplan), legt ihre Dateien ab und sieht danach, dass sie da sind, wann sie eingetragen wurden und was noch fehlt. Jede Disziplin sieht nur ihre.
+  - **Rückmeldung zum Planstand:** «stimmt überein» oder «Vorbehalt» mit Text und Dateien. Sie kommt mit einem Klick in die Zeile ihrer Disziplin.
+  - **Im Büro** wartet es im Austausch und als Karte in «Braucht Sie» mit Mitteilung an die Projektleitung. «Ansehen» macht daraus denselben Eingang wie aus einer E-Mail: Plankopf, Vergleich, Lage auf unserem Grundriss, Antwort. Nach dem, was schon wartet, fragt der Austausch nicht mehr nach. Vorher liegen die Dateien nicht im Desktop, und keine KI liest sie.
+  - Reißt die Verbindung ab, auf der einen oder der anderen Seite, geht es mit demselben Beitrag weiter; nichts kommt doppelt an.
+  - Im Überblick `docs/OFFICE-SYSTEM.md` stand noch, dass es Fragen der Bauherrschaft nicht gibt; seit #421 gibt es sie.
+- Archivos: `pages/{pages.js,pages.css,index.html}`, `supabase/functions/pages-tuer/{logik.mjs,index.ts}`, `austausch-eingang.js`, `austausch.{js,html}`, `supabase/functions/_office/werkzeug-lesen.mjs`; Tests `tests/sql/office-pages-planlauf-acceptance.sql` (neu, mit Schritt in `verify.yml`), `tests/office-{pages,werkzeug-lesen}.test.mjs`, `tests/browser/office-{pages,austausch-eingang}.chromium.mjs`; `docs/{PAGES,AUSTAUSCH,OFFICE-SYSTEM,ESTADO}.md`.
+- Base de datos: migración `20261223130000_office_pages_planlauf.sql` (eine Tabelle mit RLS, fünf Funktionen; nichts Bestehendes ändert sich) — aplicada en Supabase: noch nicht; nach dem Merge.
+- Deploy de funciones: `pages-tuer` und `office-werkzeug-lesen` nach dem Merge; steht im nächsten Eintrag.
+- Cómo se probó: `node --test`; Abnahme mit den echten Rollen (Dienst, Team, fremd, ohne Anmeldung); Browser für Pages (Büro und Fachplanung, am Telefon, abgebrochenes Hochladen) und Austausch (Holen reißt ab, Vorbehalt, Verwerfen, jemand war schneller); an einem erfundenen Projekt vom Einschalten bis zum Eintragen durchgespielt, mit der echten Tür, dem echten Schema und den echten Seiten auf dem eigenen Rechner; `deno check`.
+- Quedó pendiente o sin probar: ein echter Zugang der Fachplanung mit echten Dateien; eingeschaltet ist in keinem Projekt etwas.
+- Riesgos o decisiones que necesitan a Gari: ninguno; der Schalter steht unter «Seite bearbeiten».
+- Nachtrag: #422 und #423 sind seit dem 23.12., 10:21 und 10:42 in main und veröffentlicht. Die Migration `20261223113000_office_leitfaden_warum` ist seit 10:43 angewendet, der Leitfaden bleibt aus. Neun Funktionen des Motors sind ausgeliefert (antworten ohne Anmeldung mit 401). Was der Assistent sich über eine Person merkt, ist seitdem für alle aus, bis sie es selbst einschaltet; für Edgar Martínez ist es wie bisher an.
+- PR: #424
+
+---
+
 ### 2026-12-23 · LV ordnen und füllen; vom Entschluss bis zum Einbau; Persönliches nur mit Ja · Claude
 - Qué cambió y por qué: Edgar Martínez, 23.12.2026, 07:13: «Empieza con todo lo que puedas hacer tú»; 07:19: «Concuerdo con lo que tú propones así que hazlo así».
   - **LV bearbeiten:** Titel und Positionen lassen sich am Griff verschieben, auch in einen anderen Titel, mit der Maus, dem Finger oder den Pfeiltasten; «+ Untertitel». Nummeriert wird nur, wo sich etwas geändert hat. Ist das LV bei den Bietern (Versand vorbei oder ein Angebot da), bleibt jede Ordnungszahl.

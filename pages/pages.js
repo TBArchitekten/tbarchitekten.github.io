@@ -21,17 +21,17 @@ const groesse=b=>!b?'':b>1048576?(b/1048576).toLocaleString('de-DE',{maximumFrac
 const heute=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`};
 const norm=s=>String(s||'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 
-const VIEWS=[['start','Start'],['plaene','Pläne'],['modell','Modell'],['termine','Termine'],['entscheidungen','Entscheidungen'],['fragen','Fragen'],['kosten','Kosten'],['verlauf','Verlauf'],['dokumente','Dokumente'],['bilder','Bilder'],['kontakt','Kontakt'],['zugaenge','Zugänge']];
+const VIEWS=[['start','Start'],['plaene','Pläne'],['modell','Modell'],['termine','Termine'],['entscheidungen','Entscheidungen'],['fragen','Fragen'],['planlauf','Planlauf'],['kosten','Kosten'],['verlauf','Verlauf'],['dokumente','Dokumente'],['bilder','Bilder'],['kontakt','Kontakt'],['zugaenge','Zugänge']];
 const GRUPPEN={lage:'Lage',grundrisse:'Grundrisse',ansichten:'Ansichten',schnitte:'Schnitte',details:'Details',nachweise:'Nachweise',konzept:'Konzept',sonstige:'Weitere'};
 const STAND_ART={praesentation:'Präsentation',vorabzug:'Vorabzug',freigabe:'Freigabe'};
 const KR=window.TBA_KOSTEN_RECHNEN||null;
 // Kern der Projektdokumente (Betrag und Mehrkosten einer Variante wie in der Entscheidungsvorlage).
 const PK=window.TBA_PROJEKTDOKUMENTE||null;
 // Kosten, Entscheidungen, ihr Spielraum und Fragen erscheinen nur, wenn sie ausdrücklich eingeschaltet sind (wie in der Tür, logik.mjs).
-const NUR_EIN=['kosten','entscheidungen','spielraum','fragen'];
+const NUR_EIN=['kosten','entscheidungen','spielraum','fragen','planlauf'];
 const STUFE={kostenrahmen:'Kostenrahmen',kostenschaetzung:'Kostenschätzung',kostenberechnung:'Kostenberechnung',kostenanschlag:'Kostenanschlag',kostenfeststellung:'Kostenfeststellung'};
 const VART={planstand:'Planstand',termin:'Termin',entscheidung:'Entscheidung',besuch:'Besuch',meilenstein:'Meilenstein',sonstiges:'Projekt'};
-const BEREICHE=[['plaene','Pläne'],['termine','Termine'],['entscheidungen','Entscheidungen'],['spielraum','Entscheidungen: wie lange sie warten können'],['fragen','Fragen'],['kosten','Kosten'],['verlauf','Verlauf'],['dokumente','Dokumente'],['bilder','Bilder'],['modell','Modell'],['kontakt','Kontakt']];
+const BEREICHE=[['plaene','Pläne'],['termine','Termine'],['entscheidungen','Entscheidungen'],['spielraum','Entscheidungen: wie lange sie warten können'],['fragen','Fragen'],['planlauf','Planlauf der Fachplanung (ab LPH 3)'],['kosten','Kosten'],['verlauf','Verlauf'],['dokumente','Dokumente'],['bilder','Bilder'],['modell','Modell'],['kontakt','Kontakt']];
 
 // Symbole im Strich des Office (app/shell.js, app/work-lens.js), damit Pages und Office ein System bleiben.
 const svg=p=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'+p+'</svg>';
@@ -44,6 +44,7 @@ const ICON={
   fragen:svg('<path d="M21 12a8 8 0 0 1-8 8H4l2.2-2.9A8 8 0 1 1 21 12z"/><path d="M10.5 9.8a2 2 0 1 1 2.6 2.1c-.5.2-.8.6-.8 1.1v.3M12.3 16h.01"/>'),
   kosten:svg('<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8"/><path d="M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01"/>'),
   verlauf:svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+  planlauf:svg('<path d="M4 7h11l-3-3M20 17H9l3 3"/><path d="M15 7h1a4 4 0 0 1 4 4M9 17H8a4 4 0 0 1-4-4"/>'),
   dokumente:svg('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>'),
   bilder:svg('<path d="M18 22H4a2 2 0 0 1-2-2V6"/><path d="m22 13-1.3-1.3a2.4 2.4 0 0 0-3.4 0L11 18"/><circle cx="12" cy="8" r="2"/><rect width="16" height="16" x="6" y="2" rx="2"/>'),
   kontakt:svg('<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="11" r="2.5"/><path d="M5.5 17a3.5 3.5 0 0 1 7 0"/><path d="M15 9h3"/><path d="M15 13h3"/>'),
@@ -208,6 +209,8 @@ function alsSicht(roh,sicht){
     entscheidungen:sicht==='bauherr'&&an('entscheidungen')?(roh.entscheidungen||[]).map(e=>an('spielraum')?e:{...e,spielraum:''}):[],
     // Fragen ebenso: die eigenen und die des Büros, ohne die zurückgenommenen; was noch nicht gestellt ist, bleibt im Büro.
     fragen:sicht==='bauherr'&&an('fragen')?(roh.fragen||[]).filter(f=>!f.zurueck_am):[],fragen_offen:[],
+    // Den Planlauf sieht nur die Fachplanung, jede Disziplin ihren eigenen; die Vorschau zeigt alle.
+    planlauf:sicht==='fachplanung'&&an('planlauf')?roh.planlauf||null:null,
     termine:an('termine')?termineFuer(roh.termine,sicht):null,terminplan:an('termine')?terminplanFuer(roh.terminplan,sicht):null,
     seite:{...roh.seite,kontakt:an('kontakt')?roh.seite.kontakt:{},startbilder:(roh.seite.startbilder||[]).filter(b=>frei(b)&&(!b.stand_id||ids.has(b.stand_id)))}};
 }
@@ -240,6 +243,7 @@ function hat(v){
     case 'entscheidungen':return (P.entscheidungen||[]).length>0||edit()&&b.entscheidungen===true;
     // Fragen kann die Bauherrschaft immer stellen, sobald der Bereich an ist; das Büro sieht ihn auch, um ihn vorzubereiten.
     case 'fragen':return P.sicht==='bauherr'?b.fragen===true:buero()?b.fragen===true||edit()||(P.fragen||[]).length>0:P.sicht!=='fachplanung'&&(P.fragen||[]).length>0;
+    case 'planlauf':return !!P.planlauf&&(P.sicht==='fachplanung'||b.planlauf===true||edit()||P.planlauf.beitraege.length>0);
     case 'kosten':return P.kosten.length>0||edit()&&b.kosten===true;
     case 'verlauf':return P.verlauf.length>0||edit();
     case 'dokumente':return medien(['dokument']).length>0||edit();
@@ -252,6 +256,8 @@ function hat(v){
 // Was auf jemanden wartet: bei der Bauherrschaft Fragen des Büros und Entscheidungen ohne Wahl, beim Büro Fragen der Bauherrschaft.
 function offen(v){
   if(v==='fragen')return (P.fragen||[]).filter(f=>!f.antwort&&!f.zurueck_am&&f.an===(P.sicht==='bauherr'?'bauherr':'buero')).length;
+  // Beim Büro, was im Austausch wartet; bei der Fachplanung, was in zwei Wochen fällig oder schon überfällig ist, und ein Planstand ohne ihr Urteil.
+  if(v==='planlauf'){const x=P.planlauf;if(!x)return 0;if(buero())return x.beitraege.filter(b=>b.status==='da').length;const bald=new Date(Date.now()+14*864e5).toISOString().slice(0,10);return x.offen.filter(o=>!o.da&&!o.geschickt&&o.bis&&o.bis<=bald).length+(x.pruefen?1:0)}
   return v==='entscheidungen'&&P.sicht==='bauherr'?(P.entscheidungen||[]).filter(e=>!e.wahl?.aktuell).length:0;
 }
 function aktuell(){const h=location.hash.slice(1);return VIEWS.some(v=>v[0]===h)&&hat(h)?h:'start'}
@@ -728,6 +734,58 @@ async function frage(was,id='',knopf=null){
   }
 }
 document.addEventListener('input',e=>{const d=e.target.dataset||{};if(d.frText!==undefined)FR.text[d.frText]=e.target.value;else if(d.frBis!==undefined)FR.bis[d.frBis]=e.target.value;else if(d.frGeloest!==undefined)FR.geloest[d.frGeloest]=e.target.checked});
+
+/* Planlauf der Fachplanung (23.12.2026; Edgar Martínez, 17.12.2026: ab der LPH 3). Sie sieht, was wir von ihr brauchen und bis wann, legt ihre
+   Dateien hier ab statt in eine E-Mail und sagt zu unserem Planstand «stimmt überein» oder «Vorbehalt». Im Büro wartet es im Austausch; dort liest
+   das Office die Pläne, vergleicht und trägt ein. Danach steht hier, dass es da ist und was noch fehlt. */
+const PL={disziplin:'',art:'',text:'',vorbehalt:'',dateien:[],anlagen:[],ids:{},offen:false},PL_ART={arbeitsstand:'Arbeitsstand 01',endstand:'Endstand',zwischenstand:'Zwischenstand'};
+const plGroesse=n=>n>1e6?(n/1e6).toLocaleString('de-DE',{maximumFractionDigits:1})+' MB':Math.max(1,Math.round(n/1e3))+' kB',plName=c=>(P.planlauf?.disziplinen||[]).find(d=>d.code===c)?.name||c;
+const plDateien=(k,l,aus)=>`<label class="drop"${aus?' aria-disabled="true"':''}>Dateien hierher ziehen oder <b>auswählen</b><input type="file" multiple data-pl-dateien="${k}"${aus}></label>${l.length?`<ul class="pl-dateien">${l.map((f,i)=>`<li><span>${esc(f.name)}</span><small>${esc(plGroesse(f.size))}</small><button type="button" class="lnk" data-pl="weg|${k}:${i}" aria-label="${esc(f.name)} nicht schicken">entfernen</button></li>`).join('')}</ul>`:''}`;
+const plStand=b=>b.status==='verworfen'?'<span class="chip at">nicht übernommen, wir melden uns</span>':b.eingetragen?`<span class="chip ok">eingetragen am ${esc(datum(b.eingetragen))}</span>`:b.status==='uebernommen'?(b.art==='rueckmeldung'?'<span class="chip ok">beim Projekt vermerkt</span>':'<span class="chip bl">wird geprüft</span>'):'<span class="chip">beim Büro</span>';
+R.planlauf=()=>{
+  const x=P.planlauf||{offen:[],beitraege:[],disziplinen:[]},fp=P.sicht==='fachplanung',darf=fp&&konto?.art==='pages',aus=darf?'':' disabled',ich=PL.disziplin||x.meine||'',an=P.seite.bereiche?.planlauf===true,mehrere=!fp||!x.meine;
+  let html=kopf('planlauf','Planlauf',esc(fp?'Was wir von Ihnen brauchen, und was Sie uns schicken. Legen Sie Ihre Dateien hier ab statt in eine E-Mail: Sie sehen, dass sie da sind und ob noch etwas fehlt.':'So liefert die Fachplanung über Pages. Was sie schickt, wartet im Austausch, bis jemand aus dem Projektteam es übernimmt.'+(an?'':' Für die Fachplanung ist der Bereich noch ausgeschaltet (Seite bearbeiten → Planlauf).')),
+    fp?'':'<button type="button" data-pl="austausch">Zum Austausch</button>');
+  if(fp&&!darf)html+='<p class="meta">Vorschau: Jede Fachplanung sieht nur ihre eigene Disziplin; schicken kann nur sie mit ihrem Zugang.</p>';
+  const offen=x.offen.filter(o=>!o.da),da=x.offen.filter(o=>o.da),zeile=o=>`<article class="fr"><p class="meta">${[mehrere?esc(plName(o.disziplin)):'',o.da?`<span class="chip ok">angekommen am ${esc(datum(o.da))}</span>`:o.geschickt?'<span class="chip bl">geschickt, wird geprüft</span>':o.bis?`<span class="chip ${o.bis<heute()?'at':'dc'}">bis ${esc(datum(o.bis))}</span>`:'<span class="chip">Tag noch offen</span>'].filter(Boolean).join(' · ')}</p><p class="fr-frage"><b>${esc(PL_ART[o.art])}</b>${o.umfang?'\n'+esc(o.umfang):''}</p></article>`;
+  if(offen.length)html+=`<section class="fr-teil"><h2>Das brauchen wir</h2>${offen.map(zeile).join('')}</section>`;
+  if(x.pruefen){const p=x.pruefen;html+=`<section class="fr-teil"><h2>Bitte prüfen</h2><article class="fr"><p class="fr-frage"><b>${esc(p.titel)}</b>${p.datum?' vom '+esc(datum(p.datum)):''}</p><p class="meta">Stimmt dieser Stand mit Ihrer Planung überein? ${P.plaene.length?'<a class="lnk" href="#plaene">Zu den Plänen</a>':''}</p>${PL.offen?`<textarea data-pl-text="vorbehalt" rows="4" maxlength="4000" placeholder="Was stimmt nicht überein?" aria-label="Ihr Vorbehalt">${esc(PL.vorbehalt)}</textarea>${plDateien('anlagen',PL.anlagen,aus)}<div class="row fr-fuss"><button type="button" class="b" data-pl="vorbehalt"${aus}>Vorbehalt senden</button><button type="button" data-pl="zu">Abbrechen</button></div>`:`<div class="row fr-fuss"><button type="button" class="b" data-pl="stimmt"${aus}>Stimmt überein</button><button type="button" data-pl="auf"${aus}>Vorbehalt …</button></div>`}<p class="fortschritt" role="status" data-pl-melde="pruefen"></p></article></section>`}
+  if(fp){
+    if(!PL.art)PL.art=offen.find(o=>!o.geschickt)?.art||'zwischenstand';
+    html+=`<section class="fr-teil"><h2>Dateien schicken</h2>${x.meine?'':`<label class="f" for="plDisziplin">Ihre Disziplin</label><select id="plDisziplin" data-pl-disziplin${aus}><option value="">Bitte wählen</option>${x.disziplinen.map(d=>`<option value="${esc(d.code)}"${d.code===ich?' selected':''}>${esc(d.name)}</option>`).join('')}</select>`}
+      <div class="chips pl-art" role="group" aria-label="Wozu gehört es?">${Object.entries(PL_ART).map(([k,n])=>`<button type="button" data-pl="art|${k}" aria-pressed="${k===PL.art}"${aus}>${esc(n)}</button>`).join('')}</div>
+      ${plDateien('dateien',PL.dateien,aus)}<p class="meta">Pläne als PDF, dazu DWG oder IFC; auch ein ZIP. Je Datei höchstens 49 MB.</p>
+      <textarea data-pl-text="text" rows="3" maxlength="4000" placeholder="Nachricht (wenn nötig)" aria-label="Nachricht an das Büro">${esc(PL.text)}</textarea>
+      <div class="row fr-fuss"><button type="button" class="b" data-pl="senden"${aus}>Senden</button></div><p class="fortschritt" role="status" data-pl-melde="senden"></p></section>`;
+  }
+  if(da.length&&fp)html+=`<section class="fr-teil"><h2>Schon da</h2>${da.map(zeile).join('')}</section>`;
+  if(x.beitraege.length)html+=`<section class="fr-teil"><h2>${fp?'Geschickt':'Von der Fachplanung'}</h2>${x.beitraege.map(b=>`<article class="fr"><p class="meta">${esc([mehrere?plName(b.disziplin):'',datum(b.am),b.von].filter(Boolean).join(' · '))} · ${plStand(b)}</p><p class="fr-frage"><b>${esc(b.art==='rueckmeldung'?(b.ergebnis==='vorbehalt'?'Vorbehalt zu '+(b.stand||'unserem Planstand'):(b.stand||'Unser Planstand')+' stimmt überein'):PL_ART[b.art])}</b>${b.nachricht?'\n'+esc(b.nachricht):''}</p>${b.dateien.length?`<p class="meta">${b.dateien.map(esc).join(', ')}</p>`:''}${b.fehlt.length?`<p class="fr-antwort">Es fehlt noch: ${b.fehlt.map(esc).join(', ')}</p>`:''}</article>`).join('')}</section>`;
+  $('#planlauf').innerHTML=html+(!fp&&!x.offen.length&&!x.beitraege.length?'<p class="leer">Noch nichts gekommen. Was die Fachplanung liefern soll, steht in der Liste «Eingang».</p>':'');
+};
+const PL_FEHLER={bereich_aus:'Der Planlauf ist gerade ausgeschaltet. Bitte schicken Sie uns eine E-Mail.',zu_viele:'Heute ist schon sehr viel angekommen. Bitte rufen Sie uns kurz an.',zu_viele_dateien:'Höchstens vierzig Dateien auf einmal; ein ZIP zählt als eine.',dateiart:'Eine dieser Dateien hat eine Endung, die wir nicht annehmen. Pläne bitte als PDF, DWG oder IFC, anderes im ZIP.',zu_gross:'Eine Datei ist größer als 49 MB, oder alle zusammen sind größer als 300 MB. Bitte teilen Sie sie auf.',unvollstaendig:'Nicht alles ist angekommen. Bitte noch einmal auf «Senden»; was schon oben ist, geht schnell.'};
+function plHoch(url,f,anteil,laufend){return new Promise((ja,nein)=>{const r=new XMLHttpRequest();laufend.add(r);r.onloadend=()=>laufend.delete(r);r.open('PUT',url);r.setRequestHeader('Content-Type',f.type||'application/octet-stream');r.setRequestHeader('x-upsert','true');r.upload.onprogress=e=>anteil(e.loaded);r.onload=()=>r.status<300?ja():nein(new Error('hochladen'));r.onerror=r.onabort=()=>nein(new Error('hochladen'));r.send(f)})}
+async function planlauf(was,knopf){
+  const [w,k='']=was.split('|'),x=P.planlauf;
+  if(w==='austausch'){if(EINGEBETTET&&window.parent!==window)window.parent.postMessage({tbaOfficeTool:'oeffnen',kind:'austausch'},location.origin);else location.href='../austausch.html?projekt='+encodeURIComponent(projektId);return}
+  if(w==='art'){PL.art=k;R.planlauf();return}if(w==='auf'||w==='zu'){PL.offen=w==='auf';if(w==='zu'){PL.vorbehalt='';PL.anlagen=[]}R.planlauf();$('[data-pl-text="vorbehalt"]')?.focus();return}
+  if(w==='weg'){const [l,i]=k.split(':');PL[l].splice(Number(i),1);R.planlauf();return}
+  const urteil=w!=='senden',feld=urteil?'pruefen':'senden',melde=t=>{const m=$(`[data-pl-melde="${feld}"]`);if(m)m.textContent=t},disziplin=PL.disziplin||x.meine,dateien=w==='stimmt'?[]:urteil?PL.anlagen:PL.dateien,nachricht=w==='stimmt'?'':(urteil?PL.vorbehalt:PL.text).trim();
+  if(!disziplin){melde('Bitte wählen Sie unten zuerst Ihre Disziplin.');$('#plDisziplin')?.focus();return}
+  if(w==='senden'&&!dateien.length){melde('Es ist noch keine Datei dabei.');return}if(w==='vorbehalt'&&!nachricht&&!dateien.length){melde('Was stimmt nicht überein?');$('[data-pl-text="vorbehalt"]')?.focus();return}
+  $$('#planlauf button,#planlauf input').forEach(b=>b.disabled=true);const alle=dateien.reduce((s,f)=>s+f.size,0),oben=new Map(),laufend=new Set();let aus=false;const zeig=()=>{if(!aus)melde(alle?'Wird hochgeladen … '+Math.min(99,Math.round([...oben.values()].reduce((a,b)=>a+b,0)/alle*100))+' %':'Wird gesendet …')};zeig();
+  try{
+    // Dieselbe Kennung, bis alles da ist: Nach einem Abriss geht es mit demselben Beitrag weiter.
+    const id=PL.ids[feld]=PL.ids[feld]||window.TBA_NETZ.neueId();
+    const r=await tuer('beitrag',{projekt:projektId,id,disziplin,art:urteil?'rueckmeldung':PL.art,ergebnis:urteil?w:'',stand:urteil?x.pruefen.stand_id:'',nachricht,dateien:dateien.map(f=>({name:f.name,groesse:f.size}))});
+    const warte=(r.dateien||[]).map((d,i)=>[d.url,dateien[i]]);await Promise.all([1,2,3].map(async()=>{for(let n;n=warte.shift();){const [url,f]=n;await plHoch(url,f,b=>{oben.set(f,b);zeig()},laufend);oben.set(f,f.size);zeig()}}));
+    if(!r.schon)await tuer('beitrag_da',{projekt:projektId,id});
+    PL.ids[feld]='';if(urteil){PL.vorbehalt='';PL.anlagen=[];PL.offen=false}else{PL.text='';PL.dateien=[];PL.art=''}
+    await laden();meldung(urteil?'Danke. Ihre Rückmeldung ist beim Büro.':'Danke. Ihre Dateien sind beim Büro.');
+  }catch(e){aus=true;for(const r of laufend)r.abort();console.warn('Planlauf',e);R.planlauf();melde(PL_FEHLER[e?.message]||'Das ging gerade nicht. Ihre Dateien und Ihr Text stehen noch hier; bitte versuchen Sie es noch einmal.')}
+}
+document.addEventListener('input',e=>{const d=e.target.dataset||{};if(d.plText)PL[d.plText]=e.target.value;else if(d.plDisziplin!==undefined)PL.disziplin=e.target.value});
+document.addEventListener('change',e=>{const k=e.target.dataset?.plDateien;if(k){PL[k].push(...e.target.files);R.planlauf()}});
+for(const n of ['dragover','drop'])document.addEventListener(n,e=>{const l=e.target.closest?.('#planlauf .drop'),k=l?.querySelector('input:not([disabled])')?.dataset.plDateien;if(!k)return;e.preventDefault();if(n==='drop'){PL[k].push(...e.dataTransfer.files);R.planlauf()}});
 
 /* Kosten */
 R.kosten=()=>{
@@ -1295,6 +1353,7 @@ document.addEventListener('click',e=>{
   else if(d.standlink){e.preventDefault();Object.assign(Z,{stand:d.standlink,plan:null,gruppe:'alle',vgl:false});if(location.hash==='#plaene')R.plaene();else location.hash='plaene';scrollTo(0,0)}
   else if(d.wahl){const [z,v,f]=d.wahl.split('|');waehle(z,v,f)}
   else if(d.fr){const [was,id]=d.fr.split('|');void frage(was,id,t)}
+  else if(d.pl)void planlauf(d.pl,t)
   else if(d.aktion){const [a,arg]=d.aktion.split('|');AKTION[a]?.(arg)}
   else if(d.loeschen){const [tab,id]=d.loeschen.split('|');loeschen(tab,id)}
   else if(d.startbild){(async()=>{const ids=(ROH.seite.startbilder||[]).map(b=>b.id),n=ids.indexOf(d.startbild);if(n>=0)ids.splice(n,1);else ids.push(d.startbild);

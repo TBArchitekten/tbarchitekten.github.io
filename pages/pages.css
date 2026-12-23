@@ -485,5 +485,8 @@ body.eingebettet.auf-start .leiste .nav{visibility:visible}
 .fr{padding:16px 0;border-top:1px solid var(--m-border)}.fr-frage{margin:4px 0 10px;white-space:pre-line;overflow-wrap:anywhere}.fr textarea,.fr-teil>textarea{display:block;max-width:760px;resize:vertical}.fr-teil .fortschritt:empty{min-height:0;margin:0}
 .fr-antwort{border-left:2px solid var(--m-border-strong,var(--m-border));padding-left:14px}.fr-antwort p{margin:0;white-space:pre-line;overflow-wrap:anywhere}.fr-antwort .lnk{margin-top:6px}
 .fr-fuss{margin-top:10px;gap:10px 18px}.fr-haken,.fr-bis{display:inline-flex;align-items:center;gap:8px;font-size:var(--pg-klein)}.fr-bis input[type=date]{width:auto;min-height:36px;padding:4px 8px}
+/* Planlauf der Fachplanung */
+.pl-art{margin:14px 0 0}.pl-dateien{list-style:none;margin:0 0 12px;padding:0;max-width:760px}.pl-dateien li{display:flex;gap:12px;align-items:baseline;padding:6px 0;border-bottom:1px solid var(--m-border)}.pl-dateien span{flex:1;min-width:0;overflow-wrap:anywhere}.pl-dateien small{color:var(--m-ink-soft);white-space:nowrap}.pl-dateien button.lnk{min-height:0;padding:0;border:0;background:transparent;color:var(--m-blue);font:inherit}
+#planlauf .drop{max-width:760px}#planlauf textarea{margin-top:14px}#planlauf .fr-antwort{margin:10px 0 0}#planlauf a.lnk{color:var(--m-blue);text-decoration:none}#planlauf select{max-width:360px}#planlauf .drop[aria-disabled]{opacity:.55;cursor:default}
 .fr button.lnk,.fr p button.lnk{min-height:0;padding:0;border:0;background:transparent;color:var(--m-blue);font:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.wand-bild :is(img,video){opacity:1}}

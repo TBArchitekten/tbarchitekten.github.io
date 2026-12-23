@@ -10,6 +10,16 @@ Seit 22.12.2026. Work → Projekt → **Austausch**. Pläne hineinziehen, ansehe
 4. **«Vereinbarter Umfang»** kommt aus der Liste «Eingang». Was in den Dateien steht, ist abgehakt. Was fehlt, anklicken; die Antwort bittet darum.
 5. **Offene Fragen** an diese Disziplin stehen daneben. Spricht die E-Mail davon, ist die Antwort vorgeschlagen; ein Haken genügt.
 
+## Was über Pages kommt
+
+Ist in Pages der Bereich «Planlauf der Fachplanung» eingeschaltet (gedacht ab LPH 3), schickt die Fachplanung keine E-Mail mehr, sie legt ihre Dateien dort ab. Die Projektleitung bekommt eine Karte in «Braucht Sie», und hier steht oben «über Pages».
+
+- **«Ansehen»** macht daraus einen Eingang wie aus einer E-Mail: Pläne gelesen, verglichen, auf unseren Grundriss gelegt. Von wem es ist und wozu es gehört, steht schon da.
+- **Eine Rückmeldung zu unserem Planstand** («stimmt überein» oder «Vorbehalt») kommt mit «Übernehmen» in die Zeile der Disziplin in der Liste «Eingang».
+- **In Pages** sieht die Fachplanung, dass es beim Büro ist, wann es eingetragen wurde und was laut Eingang noch fehlt. Mehr nicht.
+- **«Verwerfen»:** Dort steht dann «nicht übernommen, wir melden uns». Bitte auch wirklich melden.
+- Reißt das Holen der Dateien ab, geht es mit «Jetzt holen» weiter.
+
 ## Auf welchem Stand gezeichnet ist
 
 Fachplaner legen unseren Grundriss unter ihre Leitungen. Das Office findet ihn dort wieder und sieht an den Wänden, welche unserer Fassungen es ist. Liegt noch die alte darunter, steht es da, mit dem, was inzwischen neu ist, und die Antwort bittet um den gültigen Stand.
