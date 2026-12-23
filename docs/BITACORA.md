@@ -17,6 +17,24 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-23 · Jede Karte der LPH 3 ist der Arbeitsplatz ihrer Aufgabe; Ansicht «Leistungen» · Claude
+- Qué cambió y por qué: Edgar Martínez, 23.12.2026, 15:16: «las mismas tarjetas de los Aufgaben podrían incluir ya las listas o los Tools que hay para hacerlo»; 15:24: «Excelente, avanza con lo que propones …», y 16:02 otra vez. Los cuatro puntos:
+  - **Womit:** Eine Karte der LPH 3 nennt ihre Listen und Werkzeuge, was dort zu tun ist, und wie weit es im Projekt ist («Planliste · 34 Pläne · 3 ohne Index»). Ein Klick öffnet sie an der richtigen Stelle; Gespräch und Ausgabe beim Vorgang der Karte.
+  - **Belege:** Ging der Plan hinaus, ist das Gespräch festgehalten oder die Entscheidung bestätigt, steht das am Prüfpunkt, und jemand bestätigt es mit einem Klick. Teilweise Belegtes sagt, was fehlt. Das Office hakt nie selbst ab.
+  - **Drei Grade, ohne Schminke:** Von den 365 Prüfpunkten der LPH 3 macht das Office 44, 179 bereitet es vor, 142 trägt die Person allein. Daraus entsteht im Planner neben Board und Wochen die Ansicht **Leistungen**: je Grundleistung der HOAI, was erledigt ist, was als Nächstes kommt und wer es macht; im Muster dieselbe Übersicht ohne Projekt.
+  - **Und zurück:** Listen und Werkzeuge nennen unter ihrer Überschrift die Aufgaben, für die man sie braucht; ein Klick öffnet die Karte.
+  - **In der Karte** stehen zuerst Ergebnis, Termin, Verantwortliche und Status, dann «Womit» und die Prüfpunkte; der Rest liegt unter «Weitere Angaben». Lange Titel brechen um (auf dem Telefon waren sie abgeschnitten).
+- Archivos: neu `karten-werkzeuge.js` (Zuordnung und Belege), `app/karten-platz.js` (Lesen und Zeigen), `karten-verweis.js`, `tests/office-karten-werkzeuge.test.mjs`, `tests/browser/office-karten-platz.chromium.mjs`; geändert `app/{task-detail,work,planner-wochen}.js`, `app/{task-detail,planner-wochen,work-polish}.css`, `app/index.html`, acht Seiten (nur das neue Skript), `scripts/muster-lph3/build_anleitung.mjs` und `planner-lph3-hilfe.html` (Womit und Grad je Prüfpunkt), `anleitungen.json`, `docs/{PLANNER-KARTEN,OFFICE-SYSTEM,ESTADO,BITACORA}.md`, `docs/technik/PLANNER-KARTEN.md`, `.github/workflows/verify-romy-browser.yml`.
+- Base de datos: sin migración.
+- Deploy de funciones: ninguno.
+- Cómo se probó: `node --test` (12 neue Tests zur Zuordnung: jeder Prüfpunkt hat einen Grad, jeder Beleg sagt nur, was in den Daten steht); fünf neue Browser-Tests; alle Abfragen gegen das echte Schema; die Browser-Tests von Planner, Listen, Mustermappe und Kostenberechnung wie bisher.
+- Quedó pendiente o sin probar: mit echten Projekten (Karten der LPH 3 gibt es dort schon). LPH 1 und 2, 5, 6 und 7 folgen mit derselben Zuordnung.
+- Riesgos o decisiones que necesitan a Gari: ninguno. Die Übersicht zeigt, wo dem Office noch ein Werkzeug fehlt: Objektbeschreibung (c) und Teile der Genehmigungsfähigkeit (d).
+- Nachtrag: #434 ist seit dem 23.12., 17:30 in main; die Migration `20261223180000_office_skizzen.sql` ist angewendet, das Skizzenbuch ist online.
+- PR: #435
+
+---
+
 ### 2026-12-23 · Skizzenbuch: zeichnen auf leerem Blatt, Bild und Plan, in jedem Projekt · Claude
 - Qué cambió y por qué: Edgar Martínez, 23.12.2026, 15:45: «ese Tool Skizze podría ser un propio Tool que entra en todos los proyectos … podríamos agregar fotos y dibujar sobre ellas, o usar los planos del proyecto (PDFs) … cada Skizze se guarda dentro … Podría servir también con el Apple Pencil en el iPad»; 15:48: «que también pueda subir cualquier imagen aunque no esté en el Office … y que también pueda usarlo sin nada debajo, o sea como una libreta»; 16:00: «lo mejor posible. Al nivel de las que ya están en el mercado pero 10 veces mejor».
   - **Eigenes Werkzeug und Reiter in jedem Projekt** (`skizzenbuch.html`), dazu ein Buch «Nur für mich», das außer der Person niemand öffnen kann, auch kein Admin.

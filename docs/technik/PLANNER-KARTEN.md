@@ -6,3 +6,35 @@ Für die, die das Office bauen. Die Anleitung für das Team ist `docs/PLANNER-KA
 - Jede Karte trägt `client_key` «lph5-bibliothek:<Projekt>:<Code>» (einmalig) und in `metadata.office_planner` Code, Version der Bibliothek und die Verbindung (`terminplan`).
 - Prüfpunkte: `checklist[{id,text,done,nicht_gemacht,beleg}]`. `beleg` ist der Satz, mit dem ein Werkzeug des Office den Punkt belegt (etwa die Machbarkeit für die LPH 1 und 2); er steht in der Karte unter dem Punkt.
 - LPH 6 und 7: `einheiten()` liest die Vergaben aus dem Terminplan, `jeVergabe()` macht daraus eine Bibliothek in der Form der anderen Phasen. Codes `VE05.S2` bis `VE05.S6`, Grundlagen `VE00.S1` bis `VE00.S3`; die Prüfpunkte behalten die Codes der Bibliothek, damit der Musterabgleich sie findet.
+
+## Die Karte als Arbeitsplatz und «Leistungen»
+
+| Datei | Aufgabe |
+|---|---|
+| `app/planner-bibliothek.js`, `app/planner-bibliothek-dialog.js` | Karten aus der Bibliothek anlegen und mit dem Terminplan verbinden |
+| `app/planner-wochen.js`, `planner-wochen-kern.js` | Ansicht «Wochen»; die Umschaltung Board, Wochen, Leistungen |
+| `karten-werkzeuge.js` | Zuordnung: Karte → Werkzeuge, Prüfpunkt → Grad, Werkzeug und Beleg; Grundleistungen der HOAI. Rein, ohne DOM |
+| `app/karten-platz.js` | liest den Stand des Projekts, zeigt «Womit» und Belege in der Karte, Ansicht «Leistungen» |
+| `karten-verweis.js` | auf Listen und Werkzeugen: «Gebraucht für … Aufgaben» |
+
+### Zuordnung (`karten-werkzeuge.js`)
+
+```
+'L3.PLI.1': { w: [['planliste','Planliste führen'], …],          // Werkzeug, was man dort tut
+              p: { '01': 'o planliste planliste:arten', … } }     // Grad Werkzeug Beleg:Angabe
+```
+
+- **Grad:** `o` macht das Office, `v` bereitet es vor, `s` macht die Person.
+- **Beleg:** eine Funktion in `REGELN`. Sie bekommt die Daten des Projekts und die Karte und gibt `{voll, text}` oder `null`. `voll` nur, wenn der ganze Satz des Prüfpunkts in den Daten steht; bei Grad `s` nie.
+- `g` und `a` sind die Namen, an denen Gespräch und Ausgabe einer Karte erkannt werden, wenn sie nicht über den Vorgang des Terminplans verbunden sind; `paket` ist das Themenpaket der Mustermappe.
+- `braucht(codes)` sagt, welche Tabellen und Listen für diese Karten zu lesen sind.
+
+Eine weitere Phase braucht: ihre Karten in `KARTEN`, ihre Grundleistungen in `LEISTUNGEN`, ihre Bibliothek in `BIB` (`app/karten-platz.js`) und `ANLEITUNG`. Der Test `tests/office-karten-werkzeuge.test.mjs` verlangt, dass jeder Prüfpunkt der Bibliothek zugeordnet ist.
+
+### Regeln
+
+- Was sich nicht lesen lässt, fehlt in den Daten; dann sagt die Karte nichts dazu. «Noch nicht angelegt» steht nur da, wenn die Listen wirklich gelesen sind.
+- Listen, Austausch, Leitidee und Machbarkeit gibt die Datenbank nur dem Team, der Projektleitung und der Büroleitung, den Desktop nur dem Team. Wer nicht dabei ist, liest «Den Stand sieht das Projektteam».
+- Geschrieben wird allein über die Karte (`task-detail.js`): «Bestätigen» setzt `done` und den Beleg (`checklist[].beleg`).
+- Die Kosten rechnet `kosten-rechnen.js`, wie in der Kostenberechnung selbst.
+- Ein Werkzeug mit Ziel öffnet `MINDS_WORK.oeffneWerkzeug(projekt, reiter, ziel)`; aus einem Werkzeug öffnet `{tbaOfficeTool:'oeffnen', kind:'aufgabe', id}` die Karte.

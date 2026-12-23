@@ -94,41 +94,33 @@ function render(ctx){
   const checklist=yes(t.checklist),attachments=yes(t.attachments),links=yes(t.links);
   const officeInfo=HIDE_CATEGORY?(t.metadata?.office_planner||{}):{};
   const checks=checklist.map(c=>checkRow(c)).join('');
+  // Die Karte als Arbeitsplatz ihrer Aufgabe (23.12.2026, karten-platz.js): womit man arbeitet und wie weit es ist, dann die Prüfpunkte, dann das Fachliche.
+  const platz=window.TBA_KARTEN_PLATZ?.kennt?.(officeInfo.task_code)?window.TBA_KARTEN_PLATZ.markup(officeInfo.task_code,{nurLesen:!!ctx.readOnly||!ctx.task,task:ctx.task}):'';
   const attachmentsHtml=attachments.map(a=>'<div class="minds-task-attachment"><button type="button" data-task-attachment="'+E(a.path||'')+'">'+E(a.name||'Anhang')+'</button></div>').join('');
   const linksHtml=links.map((l,i)=>'<div class="minds-task-link"><a target="_blank" rel="noopener noreferrer" href="'+
     (String(l.url||'').match(/^https?:\/\//i)?E(l.url):'#')+'">'+E(l.title||l.url||'Link')+'</a>'+
     '<button type="button" data-task-link-remove="'+i+'" title="Link entfernen">×</button></div>').join('');
   const estimate=Number(t.metadata?.planning?.estimated_minutes||0);
-  // New from the calendar: the complete form at once, and one tap to make it a Termin instead.
-  const kindSwitch=!ctx.task&&typeof ctx.opts.onSwitchKind==='function'
-    ?'<div class="minds-new-kind" role="group" aria-label="Art"><button type="button" class="is-active" aria-pressed="true">Aufgabe</button>'+
-      '<button type="button" id="taskDetailToEvent" aria-pressed="false">Termin</button></div>':'';
-  const body='<div class="minds-task-detail" data-task-detail>'+kindSwitch+
-    '<header class="minds-task-detail-top"><button type="button" class="minds-task-complete'+(t.completed_at?' is-done':'')+'" id="taskDetailComplete" aria-pressed="'+!!t.completed_at+'" aria-label="'+(t.completed_at?'Aufgabe wieder öffnen':'Als erledigt markieren')+'">'+
-    (t.completed_at?'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m5 12 4 4 10-10"/></svg>':'')+'</button><input id="taskDetailTitle" aria-label="Titel" placeholder="Titel der Aufgabe" value="'+E(t.title||ctx.opts.title||'')+'">'+
-    '<button class="minds-task-more" type="button" id="taskDetailMore" aria-label="Aufgabenoptionen">···</button></header>'+
-    '<div id="taskDetailMenu" class="minds-task-menu hidden">'+
-    '<button type="button" data-task-action="archive">Archivieren</button>'+
-    '<button type="button" data-task-action="delete" class="danger-text">Endgültig löschen …</button></div>'+
-    '<div class="minds-task-fields">'+
-    '<label>Projekt<select id="taskDetailProject">'+projectOptions+'</select></label>'+
-    '<label>Bucket<select id="taskDetailBucket">'+bucketOptions+'</select></label>'+
-    '<label>Beginn<input type="date" id="taskDetailStart" value="'+E(t.start_date||ctx.opts.startDate||'')+'"></label>'+
-    '<label>Fällig<input type="date" id="taskDetailDue" value="'+E(t.due_date||ctx.opts.date||'')+'"></label>'+
-    '<div class="minds-task-team-field"><span>Verantwortlich</span>'+window.MINDS_TASK_TEAM.selectorHtml(ctx)+'</div>'+
-    '<label>Status<select id="taskDetailWorkStatus">'+
-    [['not_started','Nicht begonnen'],['in_progress','In Bearbeitung'],['waiting','Warten'],['completed','Erledigt']]
-      .map(([id,name])=>selectOption(id,name,statusValue)).join('')+'</select></label>'+
-    '<label>Priorität<select id="taskDetailPriority">'+
-    [['low','Niedrig'],['normal','Normal'],['important','Wichtig'],['urgent','Dringend']]
-      .map(([id,name])=>selectOption(id,name,priority)).join('')+'</select></label>'+
-    (HIDE_CATEGORY?'':'<label>Kategorie<select id="taskDetailCategory">'+categoryOptions+'</select></label>')+
-    '<label>Geschätzte Zeit (min)<input id="taskDetailEstimate" type="number" min="0" max="43200" step="15" value="'+(estimate||'')+'" placeholder="Keine Schätzung"></label>'+
-    '<label>Erinnerung<input id="taskDetailReminder" type="time" value="'+E(String(t.reminder_time||'').slice(0,5))+'"></label>'+
-    '</div>'+
-    '<label class="minds-task-long-field">Labels<input id="taskDetailLabels" value="'+E(yes(t.labels).join(', '))+'" placeholder="TGA, Bauherr, Freigabe"></label>'+
-    '<label class="minds-task-long-field">Notizen<textarea id="taskDetailNotes" rows="3" placeholder="Notizen hinzufügen">'+E(t.notes||'')+'</textarea></label>'+
-    (HIDE_CATEGORY?'<div class="minds-task-office-context">'+
+  // Die Felder der Aufgabe. In der Karte aus der Bibliothek steht oben nur, was man täglich braucht; der Rest liegt unter «Weitere Angaben».
+  const feld={
+    projekt:'<label>Projekt<select id="taskDetailProject">'+projectOptions+'</select></label>',
+    bucket:'<label>Bucket<select id="taskDetailBucket">'+bucketOptions+'</select></label>',
+    beginn:'<label>Beginn<input type="date" id="taskDetailStart" value="'+E(t.start_date||ctx.opts.startDate||'')+'"></label>',
+    faellig:'<label>Fällig<input type="date" id="taskDetailDue" value="'+E(t.due_date||ctx.opts.date||'')+'"></label>',
+    team:'<div class="minds-task-team-field"><span>Verantwortlich</span>'+window.MINDS_TASK_TEAM.selectorHtml(ctx)+'</div>',
+    status:'<label>Status<select id="taskDetailWorkStatus">'+
+      [['not_started','Nicht begonnen'],['in_progress','In Bearbeitung'],['waiting','Warten'],['completed','Erledigt']]
+        .map(([id,name])=>selectOption(id,name,statusValue)).join('')+'</select></label>',
+    prioritaet:'<label>Priorität<select id="taskDetailPriority">'+
+      [['low','Niedrig'],['normal','Normal'],['important','Wichtig'],['urgent','Dringend']]
+        .map(([id,name])=>selectOption(id,name,priority)).join('')+'</select></label>',
+    kategorie:HIDE_CATEGORY?'':'<label>Kategorie<select id="taskDetailCategory">'+categoryOptions+'</select></label>',
+    zeit:'<label>Geschätzte Zeit (min)<input id="taskDetailEstimate" type="number" min="0" max="43200" step="15" value="'+(estimate||'')+'" placeholder="Keine Schätzung"></label>',
+    erinnerung:'<label>Erinnerung<input id="taskDetailReminder" type="time" value="'+E(String(t.reminder_time||'').slice(0,5))+'"></label>'
+  };
+  const labels='<label class="minds-task-long-field">Labels<input id="taskDetailLabels" value="'+E(yes(t.labels).join(', '))+'" placeholder="TGA, Bauherr, Freigabe"></label>';
+  const notizen='<label class="minds-task-long-field">Notizen<textarea id="taskDetailNotes" rows="3" placeholder="Notizen hinzufügen">'+E(t.notes||'')+'</textarea></label>';
+  const kontext=(HIDE_CATEGORY?'<div class="minds-task-office-context">'+
       '<div class="minds-task-office-refs"><label>Aufgabe / Kennung<input id="taskDetailTaskCode" maxlength="100" placeholder="z. B. L3-ENT-01" value="'+E(officeInfo.task_code||'')+'"></label>'+
       '<label>Terminplan PSP<input id="taskDetailPSP" maxlength="180" placeholder="z. B. 01.01" value="'+E(officeInfo.terminplan_psp||'')+'"></label></div>'+
       '<label class="minds-task-long-field">Prüfbares Arbeitsergebnis<textarea id="taskDetailWorkResult" rows="2" placeholder="Welches konkrete Ergebnis muss die Aufgabe liefern?">'+E(officeInfo.work_result||'')+'</textarea></label>'+
@@ -141,9 +133,21 @@ function render(ctx){
       // Ebenso die Karten der LPH 1 und 2 (22.12.2026).
       (/^L[12]\.[A-Z0-9]{2,3}\.[A-Z0-9]{1,3}$/.test(officeInfo.task_code||'')?'<a class="minds-task-office-help" href="../planner-lph2-hilfe.html#'+E(officeInfo.task_code)+'" target="_blank" rel="noopener">Anleitung zu dieser Karte ›</a>':'')+
       codeVerweise(t,officeInfo,checklist)+
-    '</div>':'')+
-    '<div class="minds-task-section"><div class="minds-task-section-head"><strong>Checklist</strong><span>'+checklist.filter(c=>c.done).length+'/'+checklist.length+(checklist.some(c=>c.nicht_gemacht&&!c.done)?' · '+checklist.filter(c=>c.nicht_gemacht&&!c.done).length+' nicht gemacht':'')+'</span></div>'+
-    '<div id="taskDetailChecks">'+checks+'</div><button type="button" class="minds-task-inline-add" id="taskDetailAddCheck">＋ Schritt hinzufügen</button></div>'+
+    '</div>':'');
+  // New from the calendar: the complete form at once, and one tap to make it a Termin instead.
+  const kindSwitch=!ctx.task&&typeof ctx.opts.onSwitchKind==='function'
+    ?'<div class="minds-new-kind" role="group" aria-label="Art"><button type="button" class="is-active" aria-pressed="true">Aufgabe</button>'+
+      '<button type="button" id="taskDetailToEvent" aria-pressed="false">Termin</button></div>':'';
+  const body='<div class="minds-task-detail" data-task-detail>'+kindSwitch+
+    '<header class="minds-task-detail-top"><button type="button" class="minds-task-complete'+(t.completed_at?' is-done':'')+'" id="taskDetailComplete" aria-pressed="'+!!t.completed_at+'" aria-label="'+(t.completed_at?'Aufgabe wieder öffnen':'Als erledigt markieren')+'">'+
+    (t.completed_at?'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m5 12 4 4 10-10"/></svg>':'')+'</button><textarea id="taskDetailTitle" rows="1" maxlength="300" aria-label="Titel" placeholder="Titel der Aufgabe">'+E(t.title||ctx.opts.title||'')+'</textarea>'+
+    '<button class="minds-task-more" type="button" id="taskDetailMore" aria-label="Aufgabenoptionen">···</button></header>'+
+    '<div id="taskDetailMenu" class="minds-task-menu hidden">'+
+    '<button type="button" data-task-action="archive">Archivieren</button>'+
+    '<button type="button" data-task-action="delete" class="danger-text">Endgültig löschen …</button></div>'+
+    (platz?(officeInfo.work_result?'<p class="kp-ergebnis"><b>Ergebnis</b> '+E(officeInfo.work_result)+'</p>':'')+
+        '<div class="minds-task-fields kp-felder">'+feld.beginn+feld.faellig+feld.team+feld.status+'</div>'+platz+pruefteil(checklist,checks,'Prüfpunkte')+notizen
+      :'<div class="minds-task-fields">'+Object.values(feld).join('')+'</div>'+labels+notizen+kontext+pruefteil(checklist,checks))+
     '<div class="minds-task-section"><div class="minds-task-section-head"><strong>Anhänge</strong>'+
     '<button type="button" class="minds-task-inline-add" id="taskDetailAddFile">＋ Datei hinzufügen</button></div>'+
     '<div id="taskDetailAttachments">'+(attachmentsHtml||'<span class="minds-task-muted">Keine Anhänge</span>')+'</div>'+
@@ -156,6 +160,7 @@ function render(ctx){
     '<div class="minds-task-session-actions"><button type="button" class="minds-task-inline-add" id="taskDetailPropose">◇ Blöcke vorschlagen</button>'+ 
     '<button type="button" class="minds-task-inline-add" id="taskDetailBook">＋ Zeit reservieren</button></div></div>'+
     '<div id="taskDetailSessions"><span class="minds-task-muted">Die Reservierungen gehören zu derselben Aufgabe.</span></div></div>'+
+    (platz?'<details class="kp-mehr"><summary>Weitere Angaben</summary><div class="minds-task-fields">'+feld.projekt+feld.bucket+feld.prioritaet+feld.kategorie+feld.zeit+feld.erinnerung+'</div>'+labels+kontext+'</details>':'')+
     '<footer class="minds-task-footer"><span id="taskDetailStatus" role="status" aria-live="polite">'+
     (ctx.readOnly?'Muster · nur Ansicht · keine Änderungen am Projekt':ctx.task?'Änderungen werden automatisch gespeichert':'Felder ausfüllen und die Aufgabe anlegen')+'</span>'+
     (!ctx.task?'<button type="button" class="minds-task-create" id="taskDetailCreate">Aufgabe anlegen</button>':'')+
@@ -164,13 +169,28 @@ function render(ctx){
   fitChecks();requestAnimationFrame(fitChecks);
   if(ctx.readOnly){
     const host=$('[data-task-detail]');
+    if(platz&&host)window.TBA_KARTEN_PLATZ.grade(host,officeInfo.task_code);
     host?.classList.add('is-muster-readonly');
     host?.querySelectorAll('input,textarea,select,button').forEach(el=>{el.disabled=true;});
     host?.querySelector('#taskDetailMenu')?.classList.add('hidden');
     return; // No autoguardado, Upload, Checklistenänderung, Archiv oder Zeitplanung.
   }
   bind(ctx);
+  if(platz&&ctx.task)void platzZeigen(ctx);
   if(ctx.task)void loadSessions(ctx);
+}
+function pruefteil(checklist,checks,name='Checklist'){
+  const nicht=checklist.filter(c=>c.nicht_gemacht&&!c.done).length;
+  return '<div class="minds-task-section"><div class="minds-task-section-head"><strong>'+name+'</strong><span>'+checklist.filter(c=>c.done).length+'/'+checklist.length+(nicht?' · '+nicht+' nicht gemacht':'')+'</span></div>'+
+    '<div id="taskDetailChecks">'+checks+'</div><button type="button" class="minds-task-inline-add" id="taskDetailAddCheck">＋ Schritt hinzufügen</button></div>';
+}
+// Was das Office belegen kann, steht am Prüfpunkt; den Haken setzt eine Person, und der Beleg bleibt beim Punkt.
+function platzZeigen(ctx){
+  const ort=$('[data-task-detail]');if(!ort)return;
+  return window.TBA_KARTEN_PLATZ.zeige({sb,ort,task:ctx.task,projekt:ctx.task.project_id,bestaetige:liste=>{
+    for(const {id,text} of liste){const z=$$('#taskDetailChecks [data-task-check-id]').find(r=>r.dataset.taskCheckId===id);if(!z)continue;z.querySelector('[data-task-check-done]').checked=true;z.dataset.taskCheckBeleg=text;z.removeAttribute('data-task-check-offen')}
+    return update(ctx,{checklist:collectChecks()},true);
+  }}).catch(e=>console.warn('Karte',e));
 }
 // Checklist (Gari, 24.11.2026): long steps wrap onto further lines instead of being cut off, and steps can be
 // reordered by dragging the handle (mouse and touch) or with Alt + arrow up/down, as in Microsoft Planner.
@@ -214,7 +234,8 @@ function checkRow(c){
     '<button type="button" data-task-check-remove title="Schritt entfernen">×</button></div>';
 }
 function fitCheck(node){if(!node)return;node.style.height='auto';node.style.height=node.scrollHeight+'px'}
-function fitChecks(){$$('#taskDetailChecks [data-task-check-text]').forEach(fitCheck)}
+// Der Titel bricht um wie die Schritte (23.12.2026; auf dem Telefon war er abgeschnitten).
+function fitChecks(){$$('#taskDetailTitle,#taskDetailChecks [data-task-check-text]').forEach(fitCheck)}
 function checkOrder(){return $$('#taskDetailChecks [data-task-check-id]').map(row=>row.dataset.taskCheckId).join('|')}
 function bindChecklist(ctx){
   const list=$('#taskDetailChecks');if(!list)return;
@@ -277,7 +298,9 @@ function bind(ctx){
     ctx.opts.onSwitchKind({title:d.title,date:d.due_date||d.start_date||ctx.opts.date||null,
       projectKey:project?.client_key||null,notes:d.notes,categoryKey:ctx.choices.categories.find(c=>c.id===d.category_id)?.client_key||null});
   });
-  blur('#taskDetailTitle',value=>({title:value.trim()}));
+  blur('#taskDetailTitle',value=>({title:value.replace(/\s+/g,' ').trim()}));
+  $('#taskDetailTitle').addEventListener('input',e=>fitCheck(e.target));
+  $('#taskDetailTitle').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();e.target.blur()}});
   blur('#taskDetailNotes',value=>({notes:value}));
   // Keep professional results and Terminplan references in existing task metadata.
   // A deferred patch is computed against the latest saved metadata to avoid lost

@@ -123,7 +123,7 @@ test('Seite und Panorama: Ablauf eingebunden, Werkzeuge öffnen als Reiter',()=>
   // «Bibliothek der LPH x ansehen» öffnet den Muster-Planner der Phase (LPH 7 im Muster LPH 6 und 7).
   assert.match(js,/muster='\+esc\(PW\.musterVon\(pw\.nach\)\|\|pw\.nach\)\+'"'/);
   for(const m of PW.MIT_BIBLIOTHEK.map(PW.musterVon))assert.match(work,new RegExp('\\n  '+m+':\\{titel:'),m+' in MUSTER_PLANNER');
-  assert.match(work,/function onToolOeffnen\(e\)\{\n if\(e\.origin!==location\.origin\|\|e\.data\?\.tbaOfficeTool!=='oeffnen'\|\|!isToolView\(e\.data\.kind\)\)return;/);
+  assert.match(work,/function onToolOeffnen\(e\)\{\n if\(e\.origin!==location\.origin\|\|e\.data\?\.tbaOfficeTool!=='oeffnen'\|\|!\(isToolView\(e\.data\.kind\)\|\|e\.data\.kind==='aufgabe'\)\)return;/);
   assert.match(work,/if\(!\$\$\('#workToolHost \[data-work-tool-pane\] iframe'\)\.some\(f=>f\.contentWindow===e\.source\)\)return;/);
-  assert.match(read('app/index.html'),/\.\/work\.js\?v=office113/);
+  assert.match(read('app/index.html'),/\.\/work\.js\?v=office114/);
 });

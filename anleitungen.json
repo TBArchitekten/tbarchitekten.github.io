@@ -81,8 +81,8 @@
       "name": "Planner: Karten aus der Bibliothek",
       "titel": "Planner: Karten aus der Bibliothek (anlegen, schließen, zurück in den Terminplan)",
       "pfad": "docs/PLANNER-KARTEN.md",
-      "kurz": "Die Prüfpunkte des Büros mit einem Klick in den Planner; das Board und die Ansicht nach Wochen.",
-      "worte": "Buckets Karten anlegen Prüfpunkte schließen Wochen Kalenderwoche"
+      "kurz": "Die Prüfpunkte des Büros mit einem Klick in den Planner; Board, Wochen und Leistungen; jede Karte mit ihren Werkzeugen.",
+      "worte": "Buckets Karten anlegen Prüfpunkte schließen Wochen Kalenderwoche Leistungen Grundleistungen HOAI Womit Beleg bestätigen"
     },
     {
       "id": "aufgaben-woche",

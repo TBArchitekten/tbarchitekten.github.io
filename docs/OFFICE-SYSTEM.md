@@ -79,6 +79,7 @@ Alle drei schreiben in einem Zug in die Register: Listen, Terminplan, Prüfpunkt
 **Planner**
 - Aufgaben des Teams in Buckets.
 - «Wochen» zeigt dieselben Karten je Kalenderwoche: was fertig wird, was beginnt und zu welcher Abgabe die Woche führt, auf Wunsch nur die eigenen.
+- «Leistungen» ordnet die Karten der LPH 3 nach den Grundleistungen der HOAI.
 - «Aus der Bibliothek …» legt die Karten der LPH 1 und 2, 3 oder 5 in einem Schritt an, mit Terminen aus dem Terminplan; für LPH 6 und 7 je Vergabe fünf Karten, nur für die Vergaben, die dran sind. Karten aus der Bibliothek tragen
   - Prüfpunkte mit Code (z. B. L3.PSV.1-02, L5.GRL.1-02);
   - und eine Anleitung je Karte.
@@ -94,6 +95,13 @@ Alle drei schreiben in einem Zug in die Register: Listen, Terminplan, Prüfpunkt
 - Läuft werktags um 6:47.
 - Prüft die Fristen der nächsten drei Wochen gegen das Projektwissen.
 - Widerspricht eine Seite, bekommt das Team einen Hinweis: im Wissen, beim Assistenten und als Mitteilung.
+
+## Karten, Werkzeuge und Belege
+
+- Eine Karte der LPH 3 nennt unter «Womit» ihre Listen und Werkzeuge mit dem Stand im Projekt; ein Klick öffnet sie an der richtigen Stelle.
+- An jedem Prüfpunkt steht, wer ihn trägt: das Office macht ihn, bereitet ihn vor, oder die Person macht ihn allein.
+- Was das Office belegen kann (Ausgabe, Protokoll, bestätigte Entscheidung, vollständige Liste), steht am Prüfpunkt. Bestätigt wird immer von einer Person.
+- Umgekehrt nennen Listen und Werkzeuge unter ihrer Überschrift die Aufgaben, für die man sie braucht.
 
 ## Bauzeitenplan, Vergabeterminplan und Bauablauf
 

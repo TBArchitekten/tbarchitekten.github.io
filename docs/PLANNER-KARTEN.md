@@ -35,6 +35,40 @@ Die Tage kommen aus dem Terminplan. Hat sich dort etwas verschoben, stehen die W
 
 Im Muster-Planner (LPH 1 und 2, LPH 3, LPH 5) gibt es dieselbe Ansicht als Woche 1, 2, 3 …, und die Anleitungen der Leistungsphasen beginnen damit, dort auch getrennt nach Projektleitung und Mitarbeiter/in.
 
+## Die Karte als Arbeitsplatz (LPH 3)
+
+Eine Karte der LPH 3 bringt mit, womit man ihre Aufgabe erledigt. Unter Termin, Verantwortlichen und Status steht:
+
+- **Womit:** die Listen und Werkzeuge dieser Aufgabe, mit dem, was dort zu tun ist, und dem Stand im Projekt: «Lieferumfang prüfen · Planliste · 34 Pläne · 3 ohne Index». Ein Klick öffnet sie an der richtigen Stelle; was es noch nicht gibt, lässt sich dort anlegen. Gespräch und Ausgabe öffnen beim Termin dieser Karte.
+- **Prüfpunkte:** An jedem Punkt steht, wer ihn trägt.
+
+| Zeichen | Bedeutung |
+|---|---|
+| ● | macht das Office, Sie bestätigen |
+| ◐ | bereitet das Office vor, Sie entscheiden |
+| ○ | machen Sie |
+
+- **Was schon belegt ist:** Ist der Plan ausgegeben, das Gespräch festgehalten oder die Entscheidung bestätigt, steht der Beleg am Prüfpunkt, zum Beispiel «Ausgegeben am 26.01.2027 an Auftraggeber, 12 Pläne mit Index». «Bestätigen» hakt den Punkt ab, und der Beleg bleibt dabei stehen. Ist nur ein Teil belegt, steht da, was fehlt, und der Haken bleibt offen.
+
+Das Office hakt nie selbst ab. Den Stand der Listen und des Austauschs sieht, wer im Projektteam ist oder das Projekt leitet.
+
+Weiter unten stehen Notizen, Anhänge und Zeiten; Projekt, Bucket, Priorität und die fachliche Einordnung liegen unter «Weitere Angaben».
+
+## Nach Leistungen
+
+Gibt es Karten der LPH 3, steht neben Board und Wochen die Ansicht **Leistungen**: dieselben Karten je Grundleistung der HOAI (a bis g).
+
+- Je Leistung: wie viele Karten erledigt sind, was als Nächstes kommt und wer es macht.
+- Aufgeklappt: ihre Karten nach Abgaben, mit Termin, Werkzeugen und der Zahl der Prüfpunkte, die das Office macht, vorbereitet oder Ihnen überlässt.
+- «nicht im Planner» heißt: Die Bibliothek sieht die Karte vor, im Projekt gibt es sie nicht.
+- Eine Karte, die zwei Leistungen dient, steht unter beiden und zählt im Ganzen einmal.
+
+Der Muster-Planner LPH 3 zeigt dieselbe Übersicht ohne Projekt.
+
+## Vom Werkzeug zurück zur Aufgabe
+
+Jede Liste und die Werkzeuge des Projekts nennen unter ihrer Überschrift, wofür man sie braucht: «Gebraucht für 16 Aufgaben, als Nächstes: Planliste und Dokumentenstruktur anlegen (bis 08.01.)». Ein Klick zeigt alle, mit Termin und dem, was hier zu tun ist; ein Klick auf eine Aufgabe öffnet ihre Karte.
+
 ## LPH 6 und 7: je Vergabe
 
 - Die Bibliothek beschreibt eine Vergabe, ein Projekt hat viele. Darum wählt man, für welche Vergaben Karten entstehen; vorgewählt ist, was läuft oder in den nächsten acht Wochen beginnt. Die anderen kommen später über denselben Weg dazu.

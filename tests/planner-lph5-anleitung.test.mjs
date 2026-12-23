@@ -97,7 +97,7 @@ test('Alle Codes: Tabelle und shared/codes-lph5.js aus der Bibliothek, aktuell; 
 
 test('Karten im Projekt laden die Codes der LPH 5 und verlinken jede Bibliothek auf ihre Anleitung',()=>{
   const index=read('app/index.html'),detail=read('app/task-detail.js');
-  const c3=index.indexOf('../shared/codes-lph3.js?v=1'),c5=index.indexOf('../shared/codes-lph5.js?v=1'),karte=index.indexOf('./task-detail.js?v=office12');
+  const c3=index.indexOf('../shared/codes-lph3.js?v=1'),c5=index.indexOf('../shared/codes-lph5.js?v=1'),karte=index.indexOf('./task-detail.js?v=office13');
   assert.ok(c3>0&&c5>c3&&c5<karte,'vor der Karte geladen');
   assert.match(detail,/\{vorsatz:'L5\.',modul:\(\)=>window\.TBA_LPH5_CODES,seite:'planner-lph5-hilfe\.html',/);
   assert.match(detail,/href="\.\.\/planner-lph5-hilfe\.html#alle-codes" target="_blank" rel="noopener">Alle Codes erklärt ›<\/a>/);

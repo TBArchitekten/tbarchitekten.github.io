@@ -7,8 +7,10 @@
 'use strict';
 const K=()=>window.TBA_PLANNER_WOCHEN_KERN,W=()=>window.TBA_WOCHEN,ANSICHT='tba-office-planner-ansicht-v1';
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const an=()=>{try{return localStorage.getItem(ANSICHT)==='wochen'}catch{return false}},setze=x=>{try{localStorage.setItem(ANSICHT,x?'wochen':'board')}catch{}};
-const wahl=x=>'<div class="work-filter-seg ww-wahl" role="group" aria-label="Ansicht des Planners">'+[['board','Board'],['wochen','Wochen']].map(([v,l])=>'<button type="button" data-ww-ansicht="'+v+'" aria-pressed="'+(x===(v==='wochen'))+'">'+l+'</button>').join('')+'</div>';
+// Board, Wochen oder (karten-platz.js, für Projekte mit Karten der LPH 3) Leistungen
+const ANSICHTEN=[['board','Board'],['wochen','Wochen'],['leistungen','Leistungen']];
+const ansicht=()=>{try{const a=localStorage.getItem(ANSICHT);return ANSICHTEN.some(x=>x[0]===a)?a:'board'}catch{return 'board'}},setze=x=>{try{localStorage.setItem(ANSICHT,x)}catch{}};
+const wahl=(x,leistungen=false)=>'<div class="work-filter-seg ww-wahl" role="group" aria-label="Ansicht des Planners">'+ANSICHTEN.filter(a=>a[0]!=='leistungen'||leistungen).map(([v,l])=>'<button type="button" data-ww-ansicht="'+v+'" aria-pressed="'+(x===v)+'">'+l+'</button>').join('')+'</div>';
 const TAGE=['So','Mo','Di','Mi','Do','Fr','Sa'],tag=i=>TAGE[new Date(i+'T12:00:00Z').getUTCDay()]+' '+i.slice(8,10)+'.'+i.slice(5,7)+'.';
 const MONATE=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
 const spanne=(a,b)=>{const [m,n]=[a,b].map(x=>MONATE[Number(x.slice(5,7))-1]);return Number(a.slice(8,10))+'.'+(m===n?'':' '+m)+' – '+Number(b.slice(8,10))+'. '+n};
@@ -80,9 +82,9 @@ function filtern(body,passt){
   return {gezeigt:gezeigt.size,alle:alle.size};
 }
 function binden(body,{neu}){
-  body.querySelectorAll('[data-ww-ansicht]').forEach(b=>b.addEventListener('click',()=>{const w=b.dataset.wwAnsicht==='wochen';if(w===an())return;setze(w);void neu()}));
+  body.querySelectorAll('[data-ww-ansicht]').forEach(b=>b.addEventListener('click',()=>{if(b.getAttribute('aria-pressed')==='true')return;setze(b.dataset.wwAnsicht);void neu()}));
   const p=body.querySelector('.ww')?.dataset.wwProjekt;
   body.querySelectorAll('.ww-woche').forEach(d=>d.addEventListener('toggle',()=>gemerkt.set(p+':'+d.dataset.ww,d.open)));
 }
-window.TBA_PLANNER_WOCHEN=Object.freeze({an,wahl,termine,html,filtern,binden});
+window.TBA_PLANNER_WOCHEN=Object.freeze({ansicht,wahl,termine,html,filtern,binden});
 })();
