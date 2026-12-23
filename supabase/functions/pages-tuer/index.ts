@@ -5,7 +5,7 @@
 // Zugangsnachweis; Abrufe aus dem Büro nicht (keine Kontrolle unter Kolleginnen und Kollegen).
 // verify_jwt = false: Konten von Pages sind keine Konten dieses Projekts; die Funktion prüft jede Anfrage selbst.
 import {createClient} from "npm:@supabase/supabase-js@2.57.0";
-import {ENTSCHEIDUNG_SICHTEN,FRAGEN_SICHTEN,PAGES_KEY,PAGES_URL,SICHT_AUS_AUDIENZ,bereichAn,dateiFreigegeben,downloadName,entscheidungenAus,filtern,frageFehler,fragenAus,startbilderAus,
+import {DISZIPLIN,ENTSCHEIDUNG_SICHTEN,FRAGEN_SICHTEN,PAGES_KEY,PAGES_URL,PLANLAUF_ART,PLANLAUF_SICHTEN,SICHT_AUS_AUDIENZ,angekommen,beitragTitel,bereichAn,dateienPruefen,dateiFreigegeben,disziplinCode,planlaufAus,tagAus,downloadName,entscheidungenAus,filtern,frageFehler,fragenAus,startbilderAus,
   kleinPfad,terminplanAus,termineAus,wahlEintrag,wahlPruefen} from "./logik.mjs";
 
 const URSPRUENGE=new Set(["https://tbarchitekten.github.io"]);
@@ -166,8 +166,20 @@ async function seite(k:Konto,pid:string){
     const {data:zl}=kl.data?await db.from("office_projektdokument_zeilen").select("id,nr,daten").eq("dokument_id",(kl.data as {id:string}).id).limit(1000):{data:[]};
     if(!fr.error)fragen=fragenAus({sicht,seite:s,fragen:fr.data||[],zeilen:zl||[]});
   }
+  // Planlauf der Fachplanung (23.12.2026): was sie liefern soll, was sie geschickt hat. Ein Lesefehler nimmt nur diesen Bereich.
+  let planlauf:unknown=null;
+  if(PLANLAUF_SICHTEN.has(sicht)&&bereichAn(s,"planlauf",sicht)){
+    const mail=k.art==="pages"?k.wer:"";
+    const [be,li,tps,meine]=await Promise.all([db.from("office_pages_beitraege").select("*").eq("project_id",pid).neq("status","laedt").order("am",{ascending:false}).limit(300),
+      db.from("office_projektdokumente").select("id").eq("project_id",pid).eq("art","eingang").maybeSingle(),
+      db.from("office_terminplan_instances").select("id,phase,state").eq("project_id",pid).eq("is_archived",false).limit(10),mail?disziplinVon(pid,mail):""]);
+    const eids=[...new Set((be.data||[]).map((b:{eingang_id:string|null})=>b.eingang_id).filter(Boolean))];
+    const [zl,ei]=await Promise.all([li.data?db.from("office_projektdokument_zeilen").select("id,daten").eq("dokument_id",(li.data as {id:string}).id).limit(200):Promise.resolve({data:[]}),
+      eids.length?db.from("office_eingaenge").select("id,status,datum,eingetragen_am,inhalt").in("id",eids):Promise.resolve({data:[]})]);
+    if(!be.error)planlauf=planlaufAus({sicht,seite:s,meine,mail,zeilen:zl.data||[],beitraege:be.data||[],eingaenge:ei.data||[],staende:st.data||[],tag:(x:unknown)=>tagAus(x,tps.data||[])});
+  }
   await protokoll(k,pid,"seite",null,"besuch");
-  return {status:200,body:{sicht,bearbeiten,projekt,entscheidungen,fragen:fragen.fragen,...(buero?{fragen_offen:fragen.offen}:{}),
+  return {status:200,body:{sicht,bearbeiten,projekt,entscheidungen,...(planlauf?{planlauf}:{}),fragen:fragen.fragen,...(buero?{fragen_offen:fragen.offen}:{}),
     seite:{titel:s.titel,ort:s.ort,phase:s.phase,bereiche:s.bereiche,kontakt:s.kontakt,links:s.links||[],titelbild:tb?url.get(tb.storage_path)||null:null,
       startbilder:sb.map((m:Record<string,any>)=>{const p=startPfad(m);return {id:m.id,titel:m.titel,bild:p?url.get(p)||null:null,
         ...(buero?{stand_id:m.stand_id,veroeffentlicht:m.veroeffentlicht,fuer_bauherr:m.fuer_bauherr,fuer_fachplanung:m.fuer_fachplanung}:{})}}),
@@ -222,6 +234,80 @@ async function bauherr(k:Konto,pid:string,f:{kennung?:string,frage?:string,id?:s
   return {status:200,body:{ok:true}};
 }
 
+// Welche Disziplin ein Zugang hat, sagt das Office: was er zuletzt über Pages geschickt hat, sonst der letzte Eingang mit derselben Adresse.
+async function disziplinVon(pid:string,mail:string){
+  const {data:b}=await db.from("office_pages_beitraege").select("disziplin").eq("project_id",pid).eq("mail",mail).order("am",{ascending:false}).limit(1).maybeSingle();
+  if(b?.disziplin)return String(b.disziplin);
+  const {data:e}=await db.from("office_eingaenge").select("disziplin").eq("project_id",pid).eq("status","eingegangen").ilike("von->>email",mail.replace(/[\\%_]/g,"\\$&")).order("datum",{ascending:false}).limit(1).maybeSingle();
+  return disziplinCode(e?.disziplin);
+}
+const ordnerVon=(pid:string,id:string)=>`pages-eingang/${pid}/${id}`;
+// Alles, was für einen Beitrag oben liegt, auch was ein abgebrochener Versuch übrig ließ.
+async function ordnerLeeren(pid:string,id:string){
+  const o=ordnerVon(pid,id),{data,error}=await db.storage.from(BUCKET).list(o,{limit:200});
+  if(error)return false;
+  return !data?.length||!(await db.storage.from(BUCKET).remove(data.map((x:{name:string})=>o+"/"+x.name))).error;
+}
+// Begonnenes, das nach einer Woche nicht fertig geschickt ist: Seine Dateien liegen nicht länger herum.
+async function liegengeblieben(pid:string){
+  const {data}=await db.from("office_pages_beitraege").select("id").eq("project_id",pid).eq("status","laedt").lt("am",new Date(Date.now()-7*864e5).toISOString()).neq("dateien","[]").limit(5);
+  for(const b of data||[])if(await ordnerLeeren(pid,b.id))await db.from("office_pages_beitraege").update({dateien:[]}).eq("id",b.id);
+}
+
+/* Die Fachplanung schickt etwas: erst die Ankündigung (Namen und Größen; zurück kommen die Adressen zum Hochladen), dann «alles oben». Die Tür
+   vergleicht, was wirklich im Speicher liegt. Bis das Büro es im Austausch übernimmt, liest es niemand sonst, auch keine KI. */
+async function beitrag(k:Konto,pid:string,id:string,b:Record<string,unknown>){
+  const zugang=await sichtFuer(k,pid);
+  if(!zugang)return {status:403,body:{error:"no_access"}};
+  if(k.art!=="pages"||zugang.sicht!=="fachplanung")return {status:403,body:{error:"not_allowed"}};
+  const art=String(b.art||""),disziplin=String(b.disziplin||""),ergebnis=art==="rueckmeldung"?String(b.ergebnis||""):"",stand=art==="rueckmeldung"?String(b.stand||""):"",ordner=ordnerVon(pid,id);
+  const pr=dateienPruefen(b.dateien,ordner);
+  if(pr.fehler)return {status:400,body:{error:pr.fehler}};
+  const dateien=pr.dateien||[],nachricht=String(b.nachricht||"");
+  if(!PLANLAUF_ART.has(art)||!(disziplin in DISZIPLIN)||nachricht.length>6000||(art==="rueckmeldung"?!["stimmt","vorbehalt"].includes(ergebnis)||!UUID.test(stand)||ergebnis==="vorbehalt"&&!nachricht.trim()&&!dateien.length:!dateien.length))return {status:400,body:{error:"eingabe"}};
+  const {data,error}=await db.rpc("office_pages_beitrag_beginnt",{p_projekt:pid,p_id:id,p:{disziplin,art,ergebnis,stand,nachricht:nachricht.slice(0,4000),von:k.namen.get(pid)||k.wer,mail:k.wer,dateien}});
+  if(error){const m=String(error.message||"");return {status:m.includes("zu_viele")?429:m.includes("bereich_aus")?409:400,body:{error:m.includes("zu_viele")?"zu_viele":m.includes("bereich_aus")?"bereich_aus":"eingabe"}}}
+  if(data!=="laedt")return {status:200,body:{ok:true,schon:true,dateien:[]}};
+  await liegengeblieben(pid);
+  const out=[];
+  for(const d of dateien){
+    const r=await db.storage.from(BUCKET).createSignedUploadUrl(d.pfad,{upsert:true});
+    if(r.error||!r.data?.signedUrl)return {status:502,body:{error:"sign_failed"}};
+    out.push({name:d.name,url:r.data.signedUrl});
+  }
+  return {status:200,body:{ok:true,dateien:out}};
+}
+async function beitragDa(k:Konto,pid:string,id:string){
+  const zugang=await sichtFuer(k,pid);
+  if(!zugang)return {status:403,body:{error:"no_access"}};
+  if(k.art!=="pages"||zugang.sicht!=="fachplanung")return {status:403,body:{error:"not_allowed"}};
+  const {data:b}=await db.from("office_pages_beitraege").select("*").eq("id",id).eq("project_id",pid).eq("mail",k.wer).maybeSingle();
+  if(!b)return {status:404,body:{error:"not_found"}};
+  if(b.status!=="laedt")return {status:200,body:{ok:true}};
+  if((b.dateien||[]).length){
+    const {data:da,error}=await db.storage.from(BUCKET).list(ordnerVon(pid,id),{limit:200});
+    if(error)return {status:502,body:{error:"list_failed"}};
+    const fehlt=angekommen(b.dateien,da||[]);if(fehlt.length)return {status:409,body:{error:"unvollstaendig",fehlt}};
+  }
+  const {data:st}=b.stand_id?await db.from("office_pages_staende").select("titel").eq("id",b.stand_id).maybeSingle():{data:null};
+  const {error}=await db.rpc("office_pages_beitrag_da",{p_projekt:pid,p_id:id,p_dateien:b.dateien,p_titel:beitragTitel(b,st?.titel||"")});
+  return error?{status:500,body:{error:"write_failed"}}:{status:200,body:{ok:true}};
+}
+// Für das Projektteam im Austausch: die Dateien eines wartenden Beitrags (Adressen, eine Stunde) und, wenn sie übernommen oder verworfen sind,
+// das Aufräumen. Wer den Beitrag übernehmen darf, prüft die Datenbank; hier zählt die Mitgliedschaft im Projekt.
+async function beitragDateien(k:Konto,pid:string,id:string,weg:boolean){
+  const zugang=await sichtFuer(k,pid);
+  if(!zugang||k.art!=="office")return {status:403,body:{error:"no_access"}};
+  const {data:b}=await db.from("office_pages_beitraege").select("id,status,dateien").eq("id",id).eq("project_id",pid).maybeSingle();
+  if(!b||b.status==="laedt")return {status:404,body:{error:"not_found"}};
+  const pfade=(b.dateien||[]).map((d:{pfad?:string})=>d.pfad).filter(Boolean);
+  if(!weg){const url=await signiere(pfade);return {status:200,body:{dateien:(b.dateien||[]).map((d:{name:string,pfad?:string})=>({name:d.name,url:d.pfad?url.get(d.pfad)||null:null}))}}}
+  if(!["uebernommen","verworfen"].includes(b.status))return {status:409,body:{error:"offen"}};
+  if(!await ordnerLeeren(pid,id))return {status:502,body:{error:"remove_failed"}};
+  if(pfade.length)await db.rpc("office_pages_beitrag_geleert",{p_id:id});
+  return {status:200,body:{ok:true}};
+}
+
 async function dateiUrl(k:Konto,pid:string,art:string,id:string,zweck:string){
   const zugang=await sichtFuer(k,pid);
   if(!zugang)return {status:403,body:{error:"no_access"}};
@@ -272,6 +358,12 @@ Deno.serve(async req=>{
       const id=String(aktion==="fragen"?body.kennung:body.id||""),t=String(aktion==="fragen"?body.frage||"":body.antwort||"");
       if(!UUID.test(id)||!t.trim()||t.length>6000)return new Response(JSON.stringify({error:"invalid_input"}),{status:400,headers:h});
       const r=await bauherr(k,pid,aktion==="fragen"?{kennung:id,frage:t}:{id,antwort:t});
+      return new Response(JSON.stringify(r.body),{status:r.status,headers:h});
+    }
+    if(["beitrag","beitrag_da","beitrag_dateien","beitrag_weg"].includes(aktion)){
+      const id=String(body.id||"");
+      if(!UUID.test(id))return new Response(JSON.stringify({error:"invalid_id"}),{status:400,headers:h});
+      const r=aktion==="beitrag"?await beitrag(k,pid,id,body):aktion==="beitrag_da"?await beitragDa(k,pid,id):await beitragDateien(k,pid,id,aktion==="beitrag_weg");
       return new Response(JSON.stringify(r.body),{status:r.status,headers:h});
     }
     return new Response(JSON.stringify({error:"unknown_action"}),{status:400,headers:h});

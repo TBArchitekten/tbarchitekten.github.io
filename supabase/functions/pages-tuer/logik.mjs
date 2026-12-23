@@ -14,10 +14,10 @@ export {fassungVon};
 export const PAGES_URL="https://mmrteayudgywutghpdev.supabase.co";
 export const PAGES_KEY="sb_publishable_P4lOIuijwNF7oleGDoeAuQ_7OLJOaGV";
 export const SICHT_AUS_AUDIENZ={bauherren:"bauherr",fachplaner:"fachplanung",tba:"buero_lesen"};
-export const BEREICHE=["plaene","modell","termine","entscheidungen","fragen","kosten","verlauf","dokumente","bilder","kontakt"];
+export const BEREICHE=["plaene","modell","termine","entscheidungen","fragen","planlauf","kosten","verlauf","dokumente","bilder","kontakt"];
 // Ausdrücklich einzuschalten: Kosten (Gari, 17.12.2026), Entscheidungen (Gari, 21.12.2026: «el interruptor viene apagado»), ihr Spielraum und
-// die Fragen (23.12.2026).
-export const NUR_EINGESCHALTET=new Set(["kosten","entscheidungen","spielraum","fragen"]);
+// die Fragen (23.12.2026) und der Planlauf der Fachplanung (Gari, 17.12.2026: ab der LPH 3).
+export const NUR_EINGESCHALTET=new Set(["kosten","entscheidungen","spielraum","fragen","planlauf"]);
 
 export function sichtbar(sicht,e){
   if(sicht==="buero")return true;
@@ -233,4 +233,65 @@ export function fragenAus({sicht,seite,fragen=[],zeilen=[]}){
 export function frageFehler(e){
   const m=txt(e?.message);for(const [w,s] of [["zu_viele",429],["bereich_aus",404],["frage_fehlt",404],["schon_beantwortet",409],["frage_laenge",400],["antwort_laenge",400]])if(m.includes(w))return [s,w];
   return [500,"write_failed"];
+}
+
+// ---------- Planlauf der Fachplanung (23.12.2026; Edgar Martínez, 17.12.2026: ab der LPH 3) ----------
+/* Was die Fachplanung liefern soll (Liste «Eingang»), welche Planstände sie noch nicht beurteilt hat und was sie schon geschickt hat. Sie sieht
+   nur ihre eigene Disziplin; solange das Office nicht weiß, welche das ist, wählt sie sie selbst. Nie, was das Büro in die Liste schreibt
+   («fehlt · angemahnt am», Vorbehalte anderer), nur den vereinbarten Umfang, die Tage und was laut Eingang noch fehlt. */
+export const PLANLAUF_SICHTEN=new Set(["buero","fachplanung"]);
+/** Ein Tag oder der Code eines Meilensteins («M03»), wie er in der Liste steht. @param {any} x @param {any[]} plaene */
+export const tagAus=(x,plaene=[])=>globalThis.TBA_ENTSCHEIDUNG_TERMIN.bis({bis:txt(x).trim()},plaene);
+// Kürzel und Namen wie im Austausch (eingang-kern.js); ein Test vergleicht sie.
+export const DISZIPLIN={TWP:"Tragwerk",HLS:"Haustechnik",ELT:"Elektro",BPH:"Bauphysik",BRS:"Brandschutz",GEO:"Baugrund",VER:"Vermessung",FRA:"Freianlagen",AUF:"Aufzug"};
+const ANDERS={BGR:"GEO",TGA:"HLS",HLSK:"HLS"};
+export const disziplinCode=x=>{const c=kurz(x,40).toUpperCase(),k=ANDERS[c]||c;return k in DISZIPLIN?k:Object.keys(DISZIPLIN).find(d=>DISZIPLIN[d].toUpperCase()===k)||""};
+export const PLANLAUF_ART=new Set(["arbeitsstand","endstand","zwischenstand","rueckmeldung"]);
+const ENDUNGEN=new Set("pdf dwg dxf dgn ifc ifczip ifcxml bcf bcfzip zip rvt pln pla skp 3dm stp step xlsx xls csv docx doc txt rtf jpg jpeg png tif tiff heic".split(" "));
+export const MAX_DATEI=49e6,MAX_DATEIEN=40,MAX_SUMME=300e6;
+/** Name wie geschickt, ohne Pfad und Steuerzeichen; der Pfad im Speicher nur aus unverfänglichen Zeichen.
+ * @param {any} l @param {string} ordner @returns {{fehler?:string,dateien?:{name:string,groesse:number,pfad:string}[]}} */
+export function dateienPruefen(l,ordner){
+  if(!Array.isArray(l))return {fehler:"eingabe"};if(l.length>MAX_DATEIEN)return {fehler:"zu_viele_dateien"};
+  const out=[],da=new Set();let summe=0;
+  for(const [i,d] of l.entries()){
+    let name=String(d?.name||"").normalize("NFC").replace(/[\u0000-\u001f\u007f]/g,"").split(/[\\/]/).pop().trim().slice(0,180),groesse=Number(d?.groesse),endung=(/\.([a-z0-9]{1,8})$/i.exec(name)?.[1]||"").toLowerCase();
+    if(!name||!Number.isInteger(groesse)||groesse<1)return {fehler:"eingabe"};if(!ENDUNGEN.has(endung))return {fehler:"dateiart"};if(groesse>MAX_DATEI)return {fehler:"zu_gross"};
+    // Zwei gleichnamige aus verschiedenen Ordnern: Im Büro ersetzt sonst die zweite die erste.
+    for(let n=2,alt=name;da.has(name.toLowerCase());n++)name=alt.replace(/(\.[^.]+)$/,` (${n})$1`);da.add(name.toLowerCase());
+    summe+=groesse;out.push({name,groesse,pfad:ordner+"/"+(i+1)+"-"+name.normalize("NFKD").replace(/[^A-Za-z0-9._-]+/g,"_").slice(-80)});
+  }
+  return summe>MAX_SUMME?{fehler:"zu_gross"}:{dateien:out};
+}
+/** Was angekündigt war, gegen das, was im Speicher liegt. @param {any[]} dateien @param {any[]} da */
+export function angekommen(dateien,da){
+  const je=new Map((da||[]).map(x=>[String(x?.name),Number(x?.metadata?.size)]));
+  return (dateien||[]).filter(d=>je.get(String(d.pfad).split("/").pop())!==Number(d.groesse)).map(d=>d.name);
+}
+const BEITRAG={arbeitsstand:"Arbeitsstand 01",endstand:"Endstand",zwischenstand:"Zwischenstand"};
+/** «Tragwerk: Arbeitsstand 01», «Haustechnik: VA01 stimmt überein». @param {any} b @param {string} [stand] */
+export const beitragTitel=(b,stand="")=>(DISZIPLIN[b.disziplin]||b.disziplin)+": "+(b.art==="rueckmeldung"?(b.ergebnis==="vorbehalt"?"Vorbehalt zu "+(stand||"unserem Planstand"):(stand||"unser Planstand")+" stimmt überein"):BEITRAG[b.art]||"Unterlagen");
+/** @param {{sicht:string,seite:any,meine?:string,mail?:string,zeilen?:any[],beitraege?:any[],eingaenge?:any[],staende?:any[],tag?:(x:any)=>string}} a */
+export function planlaufAus({sicht,seite,meine="",mail="",zeilen=[],beitraege=[],eingaenge=[],staende=[],tag=x=>isoTag(x)}){
+  if(!PLANLAUF_SICHTEN.has(sicht)||!bereichAn(seite,"planlauf",sicht))return null;
+  const buero=sicht==="buero",ein=new Map(eingaenge.filter(Boolean).map(e=>[e.id,e])),st=new Map(staende.filter(Boolean).map(x=>[x.id,x]));
+  const eigene=x=>buero||x&&(meine?x===meine:false);
+  const l=beitraege.filter(b=>b&&b.status!=="laedt"&&(eigene(b.disziplin)||!buero&&mail&&b.mail===mail)).sort((a,b)=>zeit(b.am)-zeit(a.am));
+  const offen=[];
+  for(const z of zeilen){
+    const d=z?.daten||{},c=disziplinCode(d.disziplin);if(!c||!eigene(c))continue;
+    for(const [art,umfang,bis,da] of [["arbeitsstand","umfang01","erwartet01","eingang01"],["endstand","umfang_end","erwartet_end","eingang_end"]]){
+      const u=kurz(d[umfang],2000),t=tag(d[bis]),e=isoTag(d[da]);if(!u&&!t)continue;
+      // Der Endstand steht erst da, wenn der Arbeitsstand da ist oder sein eigener Umfang vereinbart ist.
+      offen.push({disziplin:c,art,umfang:u,bis:t,da:e,geschickt:!e&&l.some(b=>b.disziplin===c&&b.art===art&&(b.status==="da"||b.status==="uebernommen"&&ein.has(b.eingang_id)&&ein.get(b.eingang_id).status!=="eingegangen"))});
+    }
+  }
+  offen.sort((a,b)=>(a.da?1:0)-(b.da?1:0)||(a.bis||"9999").localeCompare(b.bis||"9999"));
+  const beurteilt=new Set(l.filter(b=>b.art==="rueckmeldung"&&b.status!=="verworfen").map(b=>b.disziplin+"/"+b.stand_id)),neueste=[...staende].filter(x=>x&&x.art!=="praesentation"&&sichtbar("fachplanung",x)).sort((a,b)=>String(b.datum||"").localeCompare(String(a.datum||"")))[0];
+  return {meine,disziplinen:Object.entries(DISZIPLIN).map(([code,name])=>({code,name})),offen,
+    pruefen:!buero&&neueste&&!(meine&&beurteilt.has(meine+"/"+neueste.id))?{stand_id:neueste.id,titel:kurz(neueste.titel,200),datum:isoTag(neueste.datum)}:null,
+    beitraege:l.slice(0,60).map(b=>{const e=ein.get(b.eingang_id),fertig=e?.status==="eingegangen";return {id:b.id,disziplin:b.disziplin,art:b.art,ergebnis:b.ergebnis,stand:kurz(st.get(b.stand_id)?.titel,200),nachricht:kurz(b.nachricht,4000),am:b.am||null,von:kurz(b.von,200),
+      dateien:(b.dateien||[]).map(d=>kurz(d?.name,180)).filter(Boolean),
+      // Hat das Büro den Eingang wieder herausgenommen, ist der Beitrag nicht übernommen.
+      status:b.status==="uebernommen"&&b.art!=="rueckmeldung"&&!e?"verworfen":b.status,eingetragen:fertig?isoTag(String(e.eingetragen_am||e.datum||"").slice(0,10)):"",fehlt:fertig?(e.inhalt?.fehlt||[]).map(x=>kurz(x,160)).filter(Boolean).slice(0,30):[],...(buero?{eingang_id:b.eingang_id||null}:{})}})};
 }

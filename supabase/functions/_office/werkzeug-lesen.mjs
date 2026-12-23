@@ -390,7 +390,7 @@ export async function werkzeugLesen(sb, a = {}, deps = {}) {
     // Was ausgegeben, was angekommen und was besprochen ist, gehört dazu, auch ohne Seite. Fehlt die Tabelle, fehlt nur dieser Teil.
     const ar = await sb.from('office_ausgaben').select(AUSGABE).eq('project_id', P.id).order('created_at', { ascending: false }).limit(80), er = await sb.from('office_eingaenge').select(EINGANG).eq('project_id', P.id).order('datum', { ascending: false }).limit(80), br = await sb.from('office_besprechungen').select(GESPRAECH).eq('project_id', P.id).order('datum', { ascending: false }).limit(60), raus = ar && !ar.error && ar.data?.length ? ausgabenStand(ar.data, { suche: a?.suche }) : null, rein = er && !er.error && er.data?.length ? eingaengeStand(er.data, { suche: a?.suche }) : null, rede = br && !br.error && br.data?.length ? gespraecheStand(br.data, { suche: a?.suche }) : null, austausch = raus || rein || rede ? { austausch: { ...raus, ...rein, ...rede } } : {};
     if (!seite) return { ...kopf, status: 'keine_pages', guidance: 'This project has no Pages yet, or the member is not in the project team.', ...austausch };
-    const [staende, kosten, verlauf, medien, plaene, wahlen, fragen] = await Promise.all([
+    const [staende, kosten, verlauf, medien, plaene, wahlen, fragen, beitraege] = await Promise.all([
       sb.from('office_pages_staende').select('titel,art,datum,phase,fuer_bauherr,fuer_fachplanung,veroeffentlicht').eq('project_id', P.id).order('datum', { ascending: false }).limit(30),
       sb.from('office_pages_kosten').select('titel,stufe,datum,gesamt_netto,gesamt_brutto,fuer_bauherr,fuer_fachplanung,veroeffentlicht').eq('project_id', P.id).order('datum', { ascending: false }).limit(20),
       sb.from('office_pages_verlauf').select('datum,art,titel,fuer_bauherr,fuer_fachplanung,veroeffentlicht').eq('project_id', P.id).order('datum', { ascending: false }).limit(15),
@@ -399,17 +399,19 @@ export async function werkzeugLesen(sb, a = {}, deps = {}) {
       // Wahl der Bauherrschaft zu vorgelegten Entscheidungen (21.12.2026); fehlt die Tabelle, bleibt die Liste leer.
       sb.from('office_pages_wahlen').select('zeile_id,variante,am,fassung').eq('project_id', P.id).order('am', { ascending: false }).limit(60),
       // Fragen zwischen Büro und Bauherrschaft (23.12.2026)
-      sb.from('office_pages_fragen').select('an,frage,am,bis,antwort,antwort_am').eq('project_id', P.id).is('zurueck_am', null).order('am', { ascending: false }).limit(40)
+      sb.from('office_pages_fragen').select('an,frage,am,bis,antwort,antwort_am').eq('project_id', P.id).is('zurueck_am', null).order('am', { ascending: false }).limit(40),
+      // Was die Fachplanung über Pages schickt (23.12.2026); in den Registern steht es erst, wenn jemand es im Austausch einträgt.
+      sb.from('office_pages_beitraege').select('disziplin,art,ergebnis,nachricht,dateien,status,am').eq('project_id', P.id).order('am', { ascending: false }).limit(30)
     ]);
     const b = seite.bereiche && typeof seite.bereiche === 'object' ? seite.bereiche : {};
-    const an = k => ['kosten', 'entscheidungen', 'spielraum', 'fragen'].includes(k) ? b[k] === true : b[k] !== false;
+    const an = k => ['kosten', 'entscheidungen', 'spielraum', 'fragen', 'planlauf'].includes(k) ? b[k] === true : b[k] !== false;
     const wer = x => !x.veroeffentlicht ? 'unveröffentlicht' : [x.fuer_bauherr ? 'Bauherrschaft' : '', x.fuer_fachplanung ? 'Fachplanung' : ''].filter(Boolean).join(', ') || 'niemand';
     const m = muss(medien, 'medien') || [];
     const neueste = new Map();
     for (const w of (wahlen && !wahlen.error ? wahlen.data : null) || []) if (!neueste.has(w.zeile_id)) neueste.set(w.zeile_id, w);
     const zeilen = neueste.size ? ((await sb.from('office_projektdokument_zeilen').select('id,nr,daten').in('id', [...neueste.keys()])).data || []) : [];
     return { ...kopf, ...austausch, seite: kompakt({ titel: s(seite.titel, 160), ort: s(seite.ort, 120), phase: s(seite.phase, 40), geaendert_am: tag(seite.updated_at),
-      bereiche: Object.fromEntries(['plaene', 'termine', 'entscheidungen', 'spielraum', 'fragen', 'kosten', 'verlauf', 'dokumente', 'bilder', 'modell', 'kontakt'].map(k => [k, an(k)])),
+      bereiche: Object.fromEntries(['plaene', 'termine', 'entscheidungen', 'spielraum', 'fragen', 'planlauf', 'kosten', 'verlauf', 'dokumente', 'bilder', 'modell', 'kontakt'].map(k => [k, an(k)])),
       terminplan_verbunden: !!seite.terminplan_id }),
       planstaende: (muss(staende, 'staende') || []).map(x => kompakt({ titel: s(x.titel, 120), art: s(x.art, 40), datum: tag(x.datum), phase: s(x.phase, 40), sichtbar_fuer: wer(x) })),
       plaene: (muss(plaene, 'plaene') || []).length,
@@ -419,6 +421,8 @@ export async function werkzeugLesen(sb, a = {}, deps = {}) {
       medien: { gesamt: m.length, veroeffentlicht: m.filter(x => x.veroeffentlicht).length },
       // Ohne Namen; beantwortet ist eine Frage der Bauherrschaft erst, wenn das Büro die Antwort in Pages gezeigt hat.
       fragen: ((fragen && !fragen.error ? fragen.data : null) || []).map(f => kompakt({ von: f.an === 'buero' ? 'Bauherrschaft' : 'Büro', frage: s(f.frage, 400), am: tag(f.am), bis: tag(f.bis), antwort: s(f.antwort, 600), beantwortet_am: tag(f.antwort_am) })),
+      von_der_fachplanung: ((beitraege && !beitraege.error ? beitraege.data : null) || []).map(b => kompakt({ disziplin: s(b.disziplin, 8), was: { arbeitsstand: 'Arbeitsstand 01', endstand: 'Endstand', zwischenstand: 'Zwischenstand', rueckmeldung: b.ergebnis === 'vorbehalt' ? 'Vorbehalt zum Planstand' : 'Planstand stimmt überein' }[b.art],
+        am: tag(b.am), dateien: (b.dateien || []).length || '', nachricht: s(b.nachricht, 400), stand: { da: 'wartet im Austausch', uebernommen: 'im Austausch übernommen', verworfen: 'nicht übernommen' }[b.status] })),
       // Nur Rückmeldung der Bauherrschaft: entschieden ist erst, was in der Entscheidungsliste «entschieden» steht. Eine Wahl
       // gilt nur für die Fassung der Variante, die vorgelegt war (21.12.2026): hat das Büro sie danach geändert, ist sie
       // eine frühere Rückmeldung (fuer_aktuelle_fassung: false).
