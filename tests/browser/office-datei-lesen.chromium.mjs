@@ -11,6 +11,8 @@ const browser=await chromium.launch({headless:true});test.after(async()=>{await 
 async function halle(files,{viewport={width:1440,height:900},versuche={},modell='gut'}={}){ // vorher: wie weit ein Modell schon gelesen hat
   for(const f of files)dateien.set(f.id,f.bytes);const ctx=await browser.newContext({viewport}),page=await ctx.newPage(),fehler=[];page.on('pageerror',e=>fehler.push(e.message));
   await page.route(/cdn\.jsdelivr\.net/,r=>{const p=new URL(r.request().url()).pathname.replace(/^\/npm\/pdfjs-dist@[^/]+\//,'');fs.readFile(path.join(paket('pdfjs-dist'),p),(e,b)=>e?r.abort():r.fulfill({contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:b}))});
+  // Jede geöffnete Datei hat ihren Arbeiter; wer fertig ist, muss ihn beenden, sonst bleibt sie im Speicher.
+  await page.addInitScript(()=>{const W=window.Worker;window.__arbeiter={auf:0,zu:0};window.Worker=class extends W{constructor(...a){super(...a);window.__arbeiter.auf++}terminate(){window.__arbeiter.zu++;super.terminate()}}});
   await page.addInitScript(({files,versuche,modell})=>{
     const offen=new Map(files.map(f=>[f.id,f])),L=window.__log={rpc:[],ansehen:[],stand:[]};window.addEventListener('office:datei-lesen',e=>L.stand.push(e.detail.name+': '+e.detail.text));
     window.MINDS_SUPABASE={rpc:async(n,a)=>{L.rpc.push([n,a]);if(n==='office_dateien_zu_lesen')return {data:[...offen.values()].slice(0,1),error:null};if(n==='office_datei_lesen_beginnen')return {data:versuche[a.p_file]??1,error:null};offen.delete(a.p_file);return {data:{status:'completed'},error:null}},
@@ -20,7 +22,7 @@ async function halle(files,{viewport={width:1440,height:900},versuche={},modell=
     const st=window.setTimeout;window.setTimeout=(f,ms,...a)=>st(f,ms>=1000&&ms<=3000?5:ms,...a);
   },{files:files.map(f=>({id:f.id,name:f.name,storage_path:f.id,project_id:'p',size_bytes:f.bytes.length,vorher:f.vorher||null})),versuche,modell});
   await page.goto('http://127.0.0.1:'+server.address().port+'/app/halle.html');
-  const t={page,fehler,log:()=>page.evaluate(()=>window.__log),lies:async()=>{await page.evaluate(()=>window.TBA_DATEI_LESEN.runde());return t.log()},ab:l=>l.rpc.filter(([n])=>n==='office_datei_lesen_ablegen').map(([,a])=>a),weg:l=>l.rpc.filter(([n])=>n==='office_datei_lesen_gescheitert').map(([,a])=>a),zu:()=>ctx.close()};return t;
+  const t={page,fehler,log:()=>page.evaluate(()=>window.__log),arbeiter:async()=>{await page.waitForTimeout(400);return page.evaluate(()=>[window.__arbeiter.auf,window.__arbeiter.zu])},lies:async()=>{await page.evaluate(()=>window.TBA_DATEI_LESEN.runde());return t.log()},ab:l=>l.rpc.filter(([n])=>n==='office_datei_lesen_ablegen').map(([,a])=>a),weg:l=>l.rpc.filter(([n])=>n==='office_datei_lesen_gescheitert').map(([,a])=>a),zu:()=>ctx.close()};return t;
 }
 const A4={breite:595,hoehe:842},A3={breite:1191,hoehe:842},A1={breite:2384,hoehe:1684};
 const TEXT=[[60,780,18,'Objektbeschreibung'],[60,740,11,'Das Haus steht am Hang, die Räume öffnen sich nach Süden. Der Grund-'],[60,724,11,'riss folgt dem Gelände.'],[60,690,11,'KG 300'],[300,690,11,'1.234.567 €']];
@@ -35,6 +37,7 @@ test('eine große Präsentation: jede Seite mit ihrem Text und ihrer Nummer; das
   assert.match(p.segmente[2].content,/^Grundriss Erdgeschoss M 1:100[\s\S]*Wohnen 45,30 m² \| Küche 18,20 m²[\s\S]*Dargestellt \(von der KI beschrieben\): Zeichnung auf Seite 4\.$/);assert.equal(p.segmente[2].locator.reading,undefined);
   assert.deepEqual(l.ansehen.map(g=>g.map(s=>[s.seite,s.aufgabe,s.bilder,s.jpeg,/^Grundriss Erdgeschoss/.test(s.vorhanden||'')])),[[[2,'lesen',1,true,false],[4,'zeigen',1,true,true]]]);
   assert.deepEqual(p.angaben,{seiten:4,vom_modell:1,beschrieben:2});assert.equal(l.stand.at(-1),'Präsentation.pdf: Gelesen');assert.ok(l.stand.some(x=>/Seite 3 von 4/.test(x)));
+  assert.deepEqual(await t.arbeiter(),[1,1],'nach dem Lesen ist die Datei wieder zu');
   await t.zu();
 });
 
@@ -57,6 +60,7 @@ test('das Modell ist nicht erreichbar: später noch einmal; beim dritten Mal gil
   const l=await t.lies(),ab=t.ab(l),weg=t.weg(l);assert.deepEqual(t.fehler,[]);
   assert.deepEqual(ab.map(a=>a.p_file),['drei']);assert.equal(ab[0].p.umfang,'partial_text');assert.deepEqual(ab[0].p.angaben.ohne,[2]);assert.equal(ab[0].p.segmente.length,1);
   assert.deepEqual(weg.map(a=>[a.p_file,a.p_endgueltig,a.p_pause]),[['eins',false,180],['scan',false,180],['kaputt',true,60],['leer',true,60]]);assert.equal(weg[2].p_grund,'Die Datei ist beschädigt');assert.equal(weg[3].p_grund,'Kein Text und nichts zu erkennen');
+  const [auf,zu]=await t.arbeiter();assert.equal(auf,5);assert.equal(zu,5,'auch die kaputte');
   await t.zu();
 });
 

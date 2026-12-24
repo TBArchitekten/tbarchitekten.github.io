@@ -58,7 +58,7 @@ test('Aus einem Satz ein Grundriss: ein Schritt, der sich zurücknehmen lässt; 
   }finally{await t.ctx.close()}
 });
 
-test('Sprechen: antippen, sagen, noch einmal antippen; das Gesagte steht da und wird gezeichnet',async()=>{
+test('Sprechen: antippen, sagen, noch einmal antippen; das Gesagte steht da und wird gezeichnet',{skip:process.env.SAFARI&&'WebKit hat hier kein erfundenes Mikrofon'},async()=>{
   const t=await seite({db:{office_machbarkeiten:[]},antworten:[{antwort:'Zwei Fenster nach Süden.',tun:[{tun:'haus',breite:10,tiefe:8,winkel_breite:leer,winkel_tiefe:leer,name:leer},{tun:'fenster',raum:leer,wand:leer,seite:'Süd',anzahl:2,breite:leer,hoehe:leer,bruestung:leer}]}]}),{page}=t;
   try{
     await t.blatt();await page.click('.sz-sagen [data-sprich]');await page.locator('.sz-sagen.hoert').waitFor();assert.match(await page.getAttribute('.sz-sagen [data-worte]','placeholder'),/^Ich höre zu/);assert.equal(await page.getAttribute('.sz-sagen [data-sprich]','aria-pressed'),'true');await t.foto('hoert');await page.waitForTimeout(1300);await page.click('.sz-sagen [data-sprich]');

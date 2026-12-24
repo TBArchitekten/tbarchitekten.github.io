@@ -37,7 +37,7 @@ const inDerUhr=oben=>[...document.querySelectorAll('a,button,input,select,h1,h2,
   const x=Math.min(Math.max((r.left+r.right)/2,1),innerWidth-1),y=Math.max(1,Math.min((Math.max(r.top,0)+Math.min(r.bottom,oben))/2,oben-1)),t=document.elementFromPoint(x,y);return !!t&&(e===t||e.contains(t));
 }).map(e=>e.tagName+' «'+(e.textContent||e.value||'').trim().slice(0,40)+'» '+Math.round(e.getBoundingClientRect().top)).slice(0,4);
 
-test('Jede Seite allein im Fenster: Unter der Uhr liegt nichts zum Antippen, auch nicht nach dem Blättern',async()=>{
+test('Jede Seite allein im Fenster: Unter der Uhr liegt nichts zum Antippen, auch nicht nach dem Blättern',{skip:process.env.SAFARI&&'braucht die Entwicklerwerkzeuge von Chromium'},async()=>{
   for(const f of SEITEN){
     const {ctx,page,foto}=await auf(f);
     try{
@@ -48,7 +48,7 @@ test('Jede Seite allein im Fenster: Unter der Uhr liegt nichts zum Antippen, auc
   }
 });
 
-test('Handbuch: «‹ Inhalt» lässt sich oben und nach dem Blättern antippen; ein Sprung landet unter der Leiste',async()=>{
+test('Handbuch: «‹ Inhalt» lässt sich oben und nach dem Blättern antippen; ein Sprung landet unter der Leiste',{skip:process.env.SAFARI&&'braucht die Entwicklerwerkzeuge von Chromium'},async()=>{
   const {ctx,page}=await auf('anleitung.html?id=austausch');
   try{
     await page.locator('.a-weiter').waitFor();const r=await page.locator('#aZurueck').boundingBox();assert.ok(r.y>=OBEN,'unter der Uhr: '+r.y);assert.ok(r.height>=44&&r.width>=44);
@@ -59,7 +59,7 @@ test('Handbuch: «‹ Inhalt» lässt sich oben und nach dem Blättern antippen;
   }finally{await ctx.close()}
 });
 
-test('Im Rahmen (Reiter von Work) kommt kein Rand dazu',async()=>{
+test('Im Rahmen (Reiter von Work) kommt kein Rand dazu',{skip:process.env.SAFARI&&'braucht die Entwicklerwerkzeuge von Chromium'},async()=>{
   const {ctx,page}=await auf('anleitung.html');
   try{
     await page.setContent('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><iframe src="/produktbibliothek.html" style="width:380px;height:700px;border:0"></iframe>');

@@ -39,8 +39,10 @@ async function mitModell(seiten,liste,bilder,{ansehen,melde}){
   return seiten;
 }
 async function pdf(blob,hilfe){
-  let doc;try{doc=await(await pdfLib()).getDocument({data:new Uint8Array(await blob.arrayBuffer()),...PDF_DAZU}).promise}
-  catch(e){if(/password/i.test(e?.name+' '+e?.message))throw nie('Mit Kennwort geschützt');if(/invalid|corrupt|missing pdf/i.test(e?.name+' '+e?.message))throw nie('Die Datei ist beschädigt');throw e}
+  // Geschlossen wird über den Auftrag: Er beendet auch den Arbeiter. doc.destroy gibt es in dieser Fassung von pdf.js nicht mehr, und jede
+  // gelesene Datei blieb ganz im Speicher, bis jemand den Tab schloss (24.12.2026).
+  const auf=(await pdfLib()).getDocument({data:new Uint8Array(await blob.arrayBuffer()),...PDF_DAZU});let doc;try{doc=await auf.promise}
+  catch(e){void auf.destroy();if(/password/i.test(e?.name+' '+e?.message))throw nie('Mit Kennwort geschützt');if(/invalid|corrupt|missing pdf/i.test(e?.name+' '+e?.message))throw nie('Die Datei ist beschädigt');throw e}
   try{
     const seiten=[];
     // aus: der Ausschnitt in Anteilen des Blatts. Mit «print» malt pdf.js weiter, auch wenn jemand den Tab wechselt.
@@ -55,7 +57,7 @@ async function pdf(blob,hilfe){
     if(hilfe.nurText&&!seiten.some(x=>!x.leer&&K.aufgabe(x)!=='lesen'))throw nie('Schon gelesen');
     await mitModell(seiten,K.fuerDasModell(seiten),async(x,auf)=>{const l=[];for(const t of K.teile(x,auf)){await ruhig();l.push(await alsAdresse(await male(x.seite,1800,t)))}return l},hilfe);
     return {seiten,gesamt:doc.numPages};
-  }finally{void doc.destroy?.()}
+  }finally{void auf.destroy()}
 }
 async function bild(blob,hilfe){
   let b;try{b=await createImageBitmap(blob,{imageOrientation:'from-image'})}catch{throw nie('Dieses Bild kann der Browser nicht öffnen')}

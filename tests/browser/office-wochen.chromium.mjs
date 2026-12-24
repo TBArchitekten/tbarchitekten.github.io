@@ -28,7 +28,7 @@ const grund={office_members:[{user_id:ICH,display_name:'Anna Beispiel',role:'adm
   office_project_members:[{project_id:id(1),user_id:ICH}],office_terminplan_templates:vorlagen,office_terminplan_instances:[plan(1,1,'LPH5','2026-11-02'),plan(2,2,'LPH3','2026-12-07'),plan(3,3,'LPH2','2027-01-11',{zieltermin:'2027-03-12'})],
   isabella_projects:[],isabella_tasks:[],minds_work_buckets:[],minds_work_folders:[],minds_work_files:[],office_projektdokumente:[],office_projektdokument_zeilen:[],office_projekt_angaben:[],office_projekt_fragen:[],office_leitideen:[],office_project_abschnitte:[]};
 async function seite(adresse,warte,{db={},viewport={width:1440,height:1000}}={}){
-  const ctx=await browser.newContext({viewport,permissions:['clipboard-read','clipboard-write']}),page=await ctx.newPage(),fehler=[];page.on('pageerror',e=>fehler.push(e.message));
+  const ctx=await browser.newContext({viewport}),page=await ctx.newPage(),fehler=[];await page.addInitScript(()=>{navigator.clipboard.writeText=async t=>{window.__kopiert=t}});page.on('pageerror',e=>fehler.push(e.message));
   await page.clock.setFixedTime(new Date('2026-12-22T09:00:00+01:00'));
   await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase/,r=>r.fulfill({contentType:'text/javascript',body:fs.readFileSync(new URL('./fixtures/fake-supabase-db.js',import.meta.url),'utf8')}));
   await page.route(/supabase\.co|fonts\.(googleapis|gstatic)/,r=>r.abort());
@@ -49,7 +49,7 @@ test('Tafel: je Projekt eine Zeile, Abgaben und Entscheidungen als Rauten, die g
     await page.click('[data-schritt="1"]');assert.match(await page.locator('[data-woche-detail]').innerText(),/KW 11/);
     const alles=await page.locator('.wo').innerText();assert.ok(!/Stunden\b(?!\.)|überlastet|Warnung|Achtung/i.test(alles.replace('keine Stunden','')));assert.ok(!/Anna Beispiel/.test(alles));
     const e=await page.locator('[data-entscheidungen]').innerText();assert.match(e,/Umbau Mühle/);assert.match(e,/kann nicht warten|kann \d+ Arbeitstage? warten/);
-    await page.locator(`[data-ag="${id(3)}"] [data-kopieren]`).click();const t=await page.evaluate(()=>navigator.clipboard.readText());assert.match(t,/^Entscheidungen im Projekt Umbau Mühle:\n- bis \d\d\.\d\d\.2027: /);assert.ok(!/warten/.test(t),'der Puffer bleibt im Büro');
+    await page.locator(`[data-ag="${id(3)}"] [data-kopieren]`).click();const t=await page.evaluate(()=>window.__kopiert);assert.match(t,/^Entscheidungen im Projekt Umbau Mühle:\n- bis \d\d\.\d\d\.2027: /);assert.ok(!/warten/.test(t),'der Puffer bleibt im Büro');
     assert.deepEqual(fehler,[]);
   }finally{await ctx.close()}
 });

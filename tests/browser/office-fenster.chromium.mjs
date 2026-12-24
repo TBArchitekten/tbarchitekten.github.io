@@ -110,3 +110,20 @@ test('Terminplan: Ein geschützter Abgabetermin fragt nach; bis zur Antwort gelt
     assert.deepEqual(fehler,[]);
   }finally{await ctx.close()}
 });
+
+// Beides fiel erst mit der Technik von Safari auf (24.12.2026): Ein Fenster, dessen einziger Knopf am Ende steht, ging unten auf, und ein langer
+// Eintrag in einem Auswahlfeld machte am iPhone die ganze Seite seitlich verschiebbar.
+test('Ein langes Fenster beginnt oben, und ein langer Eintrag in einem Auswahlfeld macht die Seite nicht breiter',async()=>{
+  const ctx=await browser.newContext({viewport:{width:390,height:700},locale:'de-DE'}),page=await ctx.newPage();
+  try{
+    await page.route(/supabase|jsdelivr|fonts\.(googleapis|gstatic)/,r=>r.abort());await page.goto(basis()+'lv.html');await page.waitForFunction(()=>window.TBA_FENSTER);
+    const oben=async html=>page.evaluate(async html=>{const q=document.createElement('dialog');q.innerHTML=html;q.style.maxHeight='400px';document.body.append(q);q.showModal();await new Promise(r=>setTimeout(r,300));const h=q.querySelector('h2').getBoundingClientRect(),r=q.getBoundingClientRect(),a=document.activeElement;const e=[h.top>=r.top-1&&h.bottom<=r.bottom+1,a.tagName+(a.name?' '+a.name:'')];q.close();q.remove();return e},html);
+    const lang='<p>Text</p>'.repeat(80);
+    assert.deepEqual(await oben('<h2>Anfang</h2>'+lang+'<button>Schließen</button>'),[true,'H2'],'der einzige Knopf steht unten');
+    assert.deepEqual(await oben('<form style="max-height:380px;overflow:auto"><h2>Anfang</h2>'+lang+'<button>Schließen</button></form>'),[true,'H2'],'gerollt wird innen');
+    assert.deepEqual(await oben('<h2>Anfang</h2><input name="erstes">'+lang+'<button>Schließen</button>'),[true,'INPUT erstes'],'was zu sehen ist, bleibt gewählt');
+    assert.deepEqual(await oben('<h2>Kurz</h2><button>Schließen</button>'),[true,'BUTTON']);
+    const breite=await page.evaluate(()=>{const d=document.createElement('div');d.innerHTML='<label style="display:flex;gap:8px">Stand <select style="max-width:60vw"><option>'+'Kostenbesprechung mit der Bauherrschaft vor dem Bauantrag '.repeat(4)+'</option></select></label><label style="display:block;position:relative">Datei<input type="file" style="position:absolute;right:0;width:1px;height:1px;opacity:0"></label>';document.body.append(d);const b=document.documentElement.scrollWidth-document.documentElement.clientWidth;d.remove();return b});
+    assert.ok(breite<=0,'zu breit um '+breite+' px');
+  }finally{await ctx.close()}
+});

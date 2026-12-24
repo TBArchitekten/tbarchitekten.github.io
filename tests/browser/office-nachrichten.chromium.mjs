@@ -385,7 +385,8 @@ test('Eingabefeld wie beim Assistenten: Form, Farben, Knöpfe, Schrift, Fokus',a
 test('wie ein Chat: Blasen in zwei Farben, Reaktionen, Antworten mit Zitat, Kopieren, Menü',async()=>{
   const {page,errors}=await boot();
   try{
-    await page.context().grantPermissions(['clipboard-read','clipboard-write'],{origin:`http://localhost:${server.address().port}`});
+    // Was kopiert wird, merkt sich die Seite selbst: Die Zwischenablage auszulesen erlaubt nicht jeder Browser.
+    await page.evaluate(()=>{navigator.clipboard.writeText=async t=>{window.__kopiert=t}});
     await page.waitForFunction(()=>!document.querySelector('.lens-nav-item[data-nav="nachrichten"]').hidden);
     await page.click('.lens-nav-item[data-nav="nachrichten"]');
     await page.waitForSelector('[data-nn-id="m4"]');
@@ -463,7 +464,7 @@ test('wie ein Chat: Blasen in zwei Farben, Reaktionen, Antworten mit Zitat, Kopi
     await page.click('.nn-aktionen-menue [data-nn-aktion="kopieren"]');
     await page.waitForSelector('[data-nn-meldung]:not([hidden])');
     assert.equal(await page.textContent('[data-nn-meldung]'),'Kopiert.');
-    assert.match(await page.evaluate(()=>navigator.clipboard.readText()),/^<img src=x onerror="window.__xss=1"> Bodenbelag/);
+    assert.match(await page.evaluate(()=>window.__kopiert),/^<img src=x onerror="window.__xss=1"> Bodenbelag/);
     // Meine Nachricht: auch Bearbeiten und Löschen; bearbeitet wird in der Blase.
     await page.click('[data-nn-id="m1"] .nn-blase');
     assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('.nn-aktionen-menue [data-nn-aktion]')].map(b=>b.dataset.nnAktion)),
