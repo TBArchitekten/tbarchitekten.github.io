@@ -30,7 +30,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Archivos: `skizzen-{kern,tafel,tisch,grundriss,waende,bauen,bauteile,raumfeld,worte,sagen,ausgabe,unterlage,laden}.js`, `skizzenbuch.{js,css,html}`, `aufbauten-{kern,dialog}.js`, `aufbauten.css`, `leitidee.html`; neu `tests/office-skizzen-zu-zweit.test.mjs`, erweitert `tests/office-skizzen-{grundriss,worte}.test.mjs`, `tests/browser/office-skizzen{,-grundriss}.chromium.mjs`; `docs/{SKIZZENBUCH,BITACORA}.md`, `docs/technik/SKIZZENBUCH.md`.
 - Base de datos: ninguna. Im Bestand lag beim Prüfen noch keine Skizze, es war also nichts umzurechnen.
 - Deploy de funciones: ninguno.
-- Cómo verificarlo: Zufallsabläufe für zwei Personen, Grundrisse, Ecken, Längen und Anweisungen in Worten; ein Rundgang mit zufälligen Strichen und Tippen auf acht Bildschirmgrößen ohne Fund; jeder Zustand als Bild am Telefon (hoch und quer), auf dem iPad und am Rechner. Die neuen Tests schlagen ohne die Änderung an.
+- Cómo verificarlo: Zufallsabläufe für zwei Personen, Grundrisse, Ecken, Längen und Anweisungen in Worten; ein Rundgang mit zufälligen Strichen und Tippen auf sechs Bildschirmgrößen ohne Fund; jeder Zustand als Bild am Telefon (hoch und quer), auf dem iPad und am Rechner. Die neuen Tests schlagen ohne die Änderung an.
 - Pendiente / limitaciones: mit einem echten Pencil und einer echten KI noch nicht geprüft.
 - Nachtrag: PR #446 (Teil 1) wurde am 24.12.2026 um 09:27 zusammengeführt, `office-projekt-check` danach veröffentlicht, die Seiten sind mit main verglichen. Dieselbe Lücke im Planner von Window ist seit 09:18 geschlossen (Window, PR #392).
 - PR: (siehe Merge)
