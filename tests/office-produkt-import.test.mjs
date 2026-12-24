@@ -197,7 +197,7 @@ test('Seite: Unterlagen hochladen statt eines einzelnen Datenblatts, auch im Pro
   assert.match(ui,/dokument_id:m\.seite&&dokId\[m\.datei\]\?dokId\[m\.datei\]:null/);
   assert.match(ui,/const dok=await speichereDokument\(eintrag\.id,datei,'bild',null,false\);/);
   assert.match(ui,/if\(error\.code!=='23505'\|\|versuch\)throw/,'ein belegter Code wird einmal neu vergeben');
-  for(const s of ['./kosten-rechnen.js?v=office7','./kosten-pool.js?v=office5','./vergabe-preise.js?v=2','./produktbibliothek-import.js?v=1','./produktbibliothek.js?v=office17'])
+  for(const s of ['./kosten-rechnen.js?v=office7','./kosten-pool.js?v=office5','./vergabe-preise.js?v=2','./produktbibliothek-import.js?v=1','./produktbibliothek.js?v=office18'])
     assert.ok(html.includes(s),s);
   assert.ok(html.indexOf('produktbibliothek-import.js')<html.indexOf('produktbibliothek.js?v='),'der Kern vor der Seite');
   assert.match(read('produktbibliothek.css'),/\.pb-thumb\[aria-pressed="true"\]\{border:2px solid var\(--m-blue\)/);

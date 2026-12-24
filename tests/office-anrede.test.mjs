@@ -10,6 +10,6 @@ const ohne=t=>t.replace(/<!--[\s\S]*?-->/g,'').replace(/\/\*[\s\S]*?\*\//g,'').r
 test('Außerhalb des Assistenten siezt das Office',()=>{
   const da=[];for(const f of ['','app/','pages/'].flatMap(liste)){if(ASSISTENT.test(f))continue;
     // «dir» ist im Code auch eine Richtung: Es zählt nur in einem Satz.
-    for(const m of ohne(fs.readFileSync(new URL(f,wurzel),'utf8')).matchAll(/(?<![\p{L}\d_.$'"-])(dich|dein(?:e[nmrs]?)?|du)(?![\p{L}\d_.(=:-])/gu)){const s=m.input.slice(Math.max(0,m.index-40),m.index+40);if(!/^\s*[,)=]/.test(m.input.slice(m.index+m[0].length)))da.push(f+': …'+s.replace(/\s+/g,' ')+'…')}}
+    for(const m of ohne(fs.readFileSync(new URL(f,wurzel),'utf8')).matchAll(/(?<![\p{L}\d_.$'"[-])([Dd]ich|[Dd]ein(?:e[nmrs]?)?|[Dd]u)(?![\p{L}\d_.(=:-])/gu)){const s=m.input.slice(Math.max(0,m.index-40),m.index+40);if(!/^\s*[,)=]/.test(m.input.slice(m.index+m[0].length)))da.push(f+': …'+s.replace(/\s+/g,' ')+'…')}}
   assert.deepEqual(da,[]);
 });

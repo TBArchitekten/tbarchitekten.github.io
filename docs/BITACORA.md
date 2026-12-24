@@ -17,6 +17,23 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-24 · Kostenberechnung: Entscheidungen mit Kosten, die noch nicht eingerechnet sind · Claude
+- Qué cambió y por qué: Gari (24.12.2026, 12:58) hat die Liste der offenen Arbeiten freigegeben, darunter «Deuda técnica: … resto de #132». Bisher blieb offen, ob das, was der Auftraggeber entschieden hat, in den Kosten angekommen ist.
+  - **Übersicht:** «Entscheidungen mit Kosten» nennt, was in der Entscheidungsliste entschieden ist, Geld kostet und hier noch fehlt: Variante, Betrag, Unterschied zur Empfehlung.
+  - **Einrechnen …** bringt die Zahl in eine vorhandene Position, deren Menge bleibt, oder in eine neue, mit der Entscheidung als Fundstelle. «Schon drin» und «Ohne Folgen» schließen sie mit Name und Tag. Was über die Mappe übernommen wurde, erkennt das Werkzeug.
+  - **Offen bleibt offen:** Fällt die Entscheidung später anders aus oder wird ihre Position gelöscht, steht sie wieder da. Von selbst ändert sich kein Betrag.
+  - **Abgeben:** Der Dialog nennt, was noch nicht eingerechnet ist. **Braucht Sie:** Nachts entsteht eine Karte je Projekt; ist alles eingerechnet, schließt der nächste Lauf sie.
+  - **Dabei berichtigt:** Die Anleitung verweist auf die Richtlinien von Graphisoft für Archicad 26, mit dem das Büro arbeitet, statt auf die Ausgabe für 28. Sieben Sätze außerhalb des Assistenten sagten noch «du».
+- Archivos: `kosten-entscheidungen.js` (neu, mit Abschrift in `office-projekt-check/`), `kostenberechnung.{js,css,html}`, `kostenberechnung-hilfe.html`, `projekt-check-kern.js` (mit Abschrift), `supabase/functions/_office/projekt-check.mjs`, `office-projekt-check/index.ts`, `oauth-consent.html`, `produktbibliothek.js`, `projektdokumente.js`, `app/app.js`, `docs/BRAUCHT-SIE.md`, `docs/technik/BRAUCHT-SIE.md`, Tests.
+- Base de datos: ninguna. Der Stand einer Kostenberechnung kann ein Feld `entscheidungen` tragen; ältere Stände ändern sich nicht.
+- Deploy de funciones: `office-projekt-check`, nach dem Zusammenführen; noch nicht geschehen.
+- Cómo verificarlo: `tests/office-kosten-entscheidungen.test.mjs`, `tests/office-projekt-check.test.mjs`, `tests/local/office-projekt-check.local.mjs` (echtes Schema: Karte entsteht, wird eingerechnet, schließt sich), `tests/browser/office-kostenberechnung.chromium.mjs` (Chromium und WebKit), `tests/office-anrede.test.mjs` (jetzt auch groß geschriebenes «Du»).
+- Pendiente / limitaciones: Von Issue #132 bleibt die feste Kennung von Räumen und Bauteilen aus Archicad; sie hängt an #129.
+- Nachtrag: PR #460 (Baukörper mit schrägen Seiten) wurde am 24.12.2026 um 17:15 zusammengeführt; die 23 geänderten Dateien stimmen auf der Seite.
+- PR: #461
+
+---
+
 ### 2026-12-24 · Skizzenbuch und Machbarkeit: Baukörper mit schrägen Seiten · Claude
 - Qué cambió y por qué: Gari (24.12.2026, 12:58) hat die Liste der offenen Arbeiten freigegeben, darunter «Skizzenbuch: contornos inclinados». Bisher wurde aus jedem Umriss ein Rechteck oder ein Winkel aus Rechtecken.
   - **Zeichnen:** Was deutlich schräg gezogen ist, bleibt schräg, auch um einen Hof herum. Entlang einer schrägen Baugrenze liegt die Wand genau auf ihr. Was nur ungenau gezogen ist, wird weiterhin gerade; «Rechtwinklig» macht aus einem schrägen Haus eines ohne schräge Seiten.

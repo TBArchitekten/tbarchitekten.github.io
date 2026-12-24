@@ -140,7 +140,7 @@ test('Entscheidungen vom selben Tag stehen in einer Karte; ein genauer Hinweis e
   assert.deepEqual(C.zusammen([],[v],'2027-01-20').map(x=>x.id),['v']);assert.deepEqual(C.zusammen([],[v,l],'2027-01-20').map(x=>x.id),['l']);assert.deepEqual(C.zusammen([],[v,{...l,status:'beantwortet',antwort_quelle:'person'}],'2027-01-20').map(x=>x.id),[]);
 });
 test('Server: die Kopien der Kerne sind gleich; der Zeitplan und die Mitteilung stehen in der Migration',()=>{
-  for(const f of ['projekt-check-kern.js','projektangaben-kern.js','terminplan-planning.js','vergabe.js'])assert.equal(read('supabase/functions/office-projekt-check/'+f),read(f),f);
+  for(const f of ['projekt-check-kern.js','projektangaben-kern.js','terminplan-planning.js','vergabe.js','kosten-entscheidungen.js'])assert.equal(read('supabase/functions/office-projekt-check/'+f),read(f),f);
   const m=read('supabase/migrations/20261222160000_office_projekt_check_zeitplan.sql').replace(/--.*$/gm,'');assert.ok(!/\b(drop|truncate|delete\s+from)\b/i.test(m));assert.match(m,/office_projekt_check_eilig_v1', '\*\/10 5-18/);assert.match(read('supabase/config.toml'),/\[functions\.office-projekt-check\]\nverify_jwt = false/);
   assert.equal(webZiel({ziel:'work',quelle_id:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'}),'./#section=work&projekt=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa&braucht=sie');
 });
@@ -310,4 +310,13 @@ test('Server: lange Listen kommen in Scheiben, sonst fehlt der Rest ohne ein Wor
   // Wer im Server mehr als 1.000 verlangt, bekommt sie nur so.
   const {readdirSync,readFileSync}=await import('node:fs');const ordner=['_office','office-muster-mcp','office-mcp','office-dokumente-ai','office-projekt-check','office-abgleich','office-muster-abgleich'];
   for(const o of ordner)for(const f of readdirSync(new URL('../supabase/functions/'+o+'/',import.meta.url)).filter(f=>/\.(mjs|ts)$/.test(f)))for(const m of readFileSync(new URL('../supabase/functions/'+o+'/'+f,import.meta.url),'utf8').matchAll(/\.limit\((\d+)\)/g))assert.ok(Number(m[1])<=1000,o+'/'+f+': limit('+m[1]+')');
+});
+
+test('Entschieden, aber noch nicht eingerechnet: ein Hinweis für alle zusammen, der nach der Kostenberechnung führt; ohne Offenes keiner',()=>{
+  const frage=offen=>C.pruefe({heute:'2027-02-05',plaene:[],karten:[],listen:{},angaben:{},eingerechnet:{kosten:'kb1',offen}},{}).filter(x=>x.schluessel.startsWith('kosten:entscheidung:')),f={id:'z7',nr:'E-07',thema:'Fassade',euro:88800};
+  assert.deepEqual(frage([]),[]);const [a]=frage([f]);assert.equal(a.titel,'E-07 «Fassade» ist entschieden, aber noch nicht eingerechnet');assert.equal(a.text,'88.800 € netto laut Entscheidungsliste.');assert.deepEqual(a.bezug,{kosten:'kb1'});assert.deepEqual(a.antworten,[['kosten','Kostenberechnung öffnen']]);assert.ok(C.REGEL_SERVER.test(a.schluessel),'der Server schließt ihn wieder');
+  assert.match(frage([{...f,euro:0}])[0].text,/^Die Folgen für die Kosten stehen in der Entscheidungsliste\.$/);
+  const [b]=frage([f,{id:'z9',nr:'E-09',thema:'Aufzug',euro:0}]);assert.equal(b.titel,'2 Entscheidungen mit Kosten sind noch nicht eingerechnet');assert.equal(b.text,'E-07 Fassade (88.800 € netto) und E-09 Aufzug.');
+  // Dieselben Entscheidungen, derselbe Hinweis; kommt eine dazu, ist es ein neuer.
+  assert.equal(frage([{id:'z9',nr:'E-09',thema:'Aufzug'},f])[0].schluessel,b.schluessel);assert.notEqual(a.schluessel,b.schluessel);
 });

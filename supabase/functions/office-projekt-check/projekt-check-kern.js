@@ -211,7 +211,7 @@ function vergabeKarten(plaene,karten,heute,out){
 }
 
 /* daten: {heute,plaene:[{id,phase,state,created_at,updated_at}],karten:[isabella_tasks],listen:{entscheidungsliste:[{id,nr,daten}],eingang:[…]},
-   angaben:{key:{wert,…}},kosten:{id,summe,basis,umfang}|null,abgabe:{id,kosten,am,an,summe,heute}|null (letzter abgegebener Kostenstand, netto),leitidee:{satz,saetze,pruefungen:[{bezug}]}|null,gespraeche:[{id,titel,datum,vorgang,status}] (noch nicht festgehalten)}; m: {planung (terminplan-planning.js, für den Puffer), vergabe (vergabe.js)}. → [{schluessel,art,titel,text,warum,gewicht,faellig,bezug,antworten}] */
+   angaben:{key:{wert,…}},kosten:{id,summe,basis,umfang}|null,abgabe:{id,kosten,am,an,summe,heute}|null (letzter abgegebener Kostenstand, netto),eingerechnet:{kosten,offen:[{id,nr,thema,euro}]}|null (entschieden, noch nicht in der Kostenberechnung),leitidee:{satz,saetze,pruefungen:[{bezug}]}|null,gespraeche:[{id,titel,datum,vorgang,status}] (noch nicht festgehalten)}; m: {planung (terminplan-planning.js, für den Puffer), vergabe (vergabe.js)}. → [{schluessel,art,titel,text,warum,gewicht,faellig,bezug,antworten}] */
 function pruefe(daten,m={}){
   const heute=iso(daten?.heute),out=[],angaben=daten?.angaben||{};if(!heute)return out;
   // «M03» in einer Liste meint den Meilenstein im Terminplan (LPH 3 zuerst), sonst steht dort ein Datum.
@@ -266,6 +266,11 @@ function pruefe(daten,m={}){
   const g=daten.abgabe,seit=Number(g?.heute)-Number(g?.summe);
   if(Number(g?.summe)>0&&seit>=10000&&seit/g.summe>.05)out.push({schluessel:'kosten:abgabe:'+s(g.id)+':'+Math.round(seit/g.summe*20)*5,art:'abweichung',titel:'Seit der Abgabe sind die Kosten um '+Math.round(seit/g.summe*100)+' % gestiegen',
     text:'Am '+d(g.am)+' gingen '+euro(g.summe)+' netto an '+s(g.an)+', heute sind es '+euro(g.heute)+'. Woher der Unterschied kommt, zeigt die Kostenberechnung unter «Vergleich».',warum:'Wer die Zahl von damals kennt, plant mit ihr.',gewicht:87,faellig:null,bezug:{kosten:s(g.kosten),seit:s(g.id)},antworten:[['kosten','Vergleich öffnen'],['gesagt','Der Auftraggeber weiß es']]});
+  // Entschieden, aber noch nicht eingerechnet (24.12.2026): Sonst geht die nächste Zahl an den Auftraggeber von der alten Annahme aus.
+  const nd=daten.eingerechnet?.offen||[];
+  if(nd.length)out.push({schluessel:'kosten:entscheidung:'+s(daten.eingerechnet.kosten)+':'+kennung(nd.map(x=>s(x.id)).sort().join()),art:'hinweis',titel:nd.length===1?s(nd[0].nr)+' «'+s(nd[0].thema)+'» ist entschieden, aber noch nicht eingerechnet':nd.length+' Entscheidungen mit Kosten sind noch nicht eingerechnet',
+    text:(nd.length===1?Number(nd[0].euro)?euro(nd[0].euro)+' netto laut Entscheidungsliste.':'':aufzaehlen(nd.map(x=>s(x.nr)+' '+s(x.thema)+(Number(x.euro)?' ('+euro(x.euro)+' netto)':'')),4)+'.')+(nd.length===1&&!Number(nd[0].euro)?'Die Folgen für die Kosten stehen in der Entscheidungsliste.':''),
+    warum:'Die Kostenberechnung geht sonst weiter von der alten Annahme aus.',gewicht:71,faellig:null,bezug:{kosten:s(daten.eingerechnet.kosten)},antworten:[['kosten','Kostenberechnung öffnen']]});
   return ordnen(out);
 }
 const satzVon=l=>l?s(l.satz).trim()||s(l.saetze?.[0]?.text).trim():'';
