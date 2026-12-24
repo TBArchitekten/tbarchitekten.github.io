@@ -23,7 +23,7 @@ Si trabajas sin acceso al repositorio (un chat normal), termina dándole a Gari 
 - **SQL destructivo** (DROP, DELETE, TRUNCATE, quitar columnas o políticas) solo con el OK explícito de Gari para ese cambio concreto.
 - **Toda tabla nueva lleva RLS** con los helpers `private.office_*`, probada en una transacción que se revierte.
 - Las migraciones van en `supabase/migrations/` con nombre `AAAAMMDDhhmmss_descripcion.sql`. Anota en la bitácora si ya se aplicaron a Supabase y cómo.
-- Las pruebas nunca llaman a producción. Corre `node --test tests/*.test.cjs tests/*.test.mjs` antes de cada PR. Si un test deja de cuadrar, actualízalo a conciencia; no lo borres.
+- Las pruebas nunca llaman a producción. Corre `node --test tests/*.test.cjs tests/*.test.mjs` antes de cada PR. Si un test deja de cuadrar, actualízalo a conciencia; no lo borres. `tests/office-namen.test.mjs` necesita el paquete `typescript`: GitHub lo instala; en local, `PRUEF_MODULE=<carpeta con node_modules>`, y sin él se salta esa prueba.
 - La interfaz de la oficina está en **alemán** y las fechas en formato `de-DE`.
 - **Las Anleitungen son para todo el equipo, a nivel profesional** (Gari, 23.12.2026). Explican cómo se trabaja; nunca quién lo pidió, de dónde salió la idea, desde cuándo existe, versiones, otros asistentes ni cómo está programado. El origen va en la bitácora y la técnica en `docs/technik/`. Lo vigila `tests/office-anleitung-ton.test.mjs`.
 - Si cambias un JS o CSS, sube su `?v=` en el HTML que lo carga. GitHub Pages guarda en caché.

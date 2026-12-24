@@ -14,6 +14,11 @@ on:
       - "office-config.js"
       - "style.css"
       - "window-editor.css"
+      - "*.js"
+      - "*.html"
+      - "*.css"
+      - "pages/**"
+      - "scripts/**"
       - "app/**"
       - "shared/**"
       - "supabase/**"
@@ -34,6 +39,11 @@ on:
       - "office-config.js"
       - "style.css"
       - "window-editor.css"
+      - "*.js"
+      - "*.html"
+      - "*.css"
+      - "pages/**"
+      - "scripts/**"
       - "app/**"
       - "shared/**"
       - "supabase/**"
@@ -46,7 +56,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # Für tests/office-namen.test.mjs: Ruft ein Skript etwas, das es nicht gibt?
+      - name: Install the parser for the name check
+        run: npm install --no-save --ignore-scripts --no-audit --no-fund typescript@5.9.3
       - name: Test dependency rules
+        env:
+          NAMEN_PFLICHT: '1'
         run: node --test tests/*.test.cjs tests/*.test.mjs
       - name: Parse Terminplan browser script
         run: |

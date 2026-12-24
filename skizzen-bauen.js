@@ -122,7 +122,7 @@ function neu(o){
   }
   function stelle(){
     if(l_.hidden)return;const x=ding(wahl);if(!x)return;const e=(istHaus(x)||x.e==='oeffnung'?[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>um(x,i*x.w/2,j*x.v/2)):wand.eckenVon(x)).map(p=>o.schirm(p)),r=o.rahmen(),w=l_.offsetWidth,hh=l_.offsetHeight,unten=Math.max(...e.map(p=>p[1])),oben=Math.min(...e.map(p=>p[1])),mx=(Math.min(...e.map(p=>p[0]))+Math.max(...e.map(p=>p[0])))/2,boden=r.h-o.dock()-hh-10;
-    let y=unten+34;if(y>boden)y=oben-hh-34>r.oben?oben-hh-34:boden;l_.style.transform='translate('+Math.round(K.klemme(mx-w/2,8,Math.max(8,r.b-w-8)))+'px,'+Math.round(Math.max(r.oben,y))+'px)';
+    let y=unten+34;if(y>boden)y=oben-hh-34>r.oben?oben-hh-34:boden;l_.style.transform='translate('+Math.round(K.klemme(mx-w/2,8,Math.max(8,r.b-w-8)))+'px,'+Math.round(Math.max(r.oben,y))+'px)';o.frei?.();
   }
   l_.addEventListener('click',e=>{const b=e.target.closest('[data-bau]'),x=ding(wahl);if(!b||!x)return;const k=b.dataset.bau,alle=gruppe(x);if(!istHaus(x)){wand.klick(k,x,b);if(k!=='weg'){if(!['typ','masse','laenge'].includes(k))leiste();o.nass()}return}
     if(k==='waende'){if(grundriss(x.i))o.melde('Die Außenwände stehen auf einem eigenen Blatt. Zeichnen Sie jetzt die Innenwände; ein Zug von Wand zu Wand genügt.',{ms:7000});return}
