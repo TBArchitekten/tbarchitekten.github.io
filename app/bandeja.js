@@ -89,7 +89,6 @@ async function holen(){
 }
 function publish(n){
   count=n;countAt=Date.now();
-  $$('[data-bandeja-badge]').forEach(b=>{b.textContent=n>99?'99+':String(n);b.classList.toggle('hidden',!(n>0))});
   try{window.dispatchEvent(new CustomEvent('minds:bandeja-count',{detail:{count:n}}))}catch{}
 }
 function load(force=false){

@@ -40,7 +40,7 @@ test('Wetter in Augsburg, von Open-Meteo, mit Quelle und ohne Schlüssel',()=>{
   assert.match(app,/const OFFICE_WETTER=\{ort:'Augsburg',breite:48\.3705,laenge:10\.8978,/);
   assert.match(app,/fetch\('https:\/\/api\.open-meteo\.com\/v1\/forecast\?'\+q\.toString\(\)\)/);
   assert.match(app,/Wetterdaten: Open-Meteo\.com/);
-  assert.match(app,/if\(OFFICE\)\{renderOfficeWeather\(\);return\}/);
+  assert.match(app,/window\.MINDS_AHORA\?\.render\?\.\(\{inbox:!!options\.inbox\}\);renderOfficeWeather\(\)/);
   const code=app.slice(app.indexOf('function wetterCode'),app.indexOf('function officeWetterHolen'));
   const wetterCode=new Function(code+';return wetterCode')();
   assert.deepEqual(wetterCode(0),['☀️','Klar']);

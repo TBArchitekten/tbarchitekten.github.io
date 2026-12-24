@@ -9,26 +9,11 @@
  background:#fff;padding:13px 2px;font:inherit;font-size:15px;line-height:1.5;
  color:var(--m-ink,#111);cursor:pointer
 }
-.office-app .office-assistant-history-controls{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:16px}
-.office-app .office-assistant-history-controls button{padding:9px 12px}
-.office-app .office-assistant-mode{display:flex;align-items:center;gap:8px;font-size:12px;color:#606874}
-.office-app .office-assistant-mode select{padding:7px;border:1px solid #ddd;border-radius:8px;background:white;color:#222}
-.office-app .office-assistant-history{display:flex;flex-direction:column;gap:3px;max-height:50dvh;overflow-y:auto}
 .office-app .office-assistant-history-row{display:flex;min-width:0;align-items:center;gap:3px;border-bottom:1px solid #f1f1f2;padding:3px}
 .office-app .office-assistant-history-row button{font:inherit;cursor:pointer;border:0;background:transparent;border-radius:8px}
 .office-app .office-assistant-history-open{min-width:0;flex:1;text-align:left;padding:11px 9px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#212121;font-size:14px}
 .office-app .office-assistant-history-open[aria-current=true]{background:#f2f3f6}
-.office-app .office-assistant-history-edit{padding:9px 7px;color:#626b75}
 .office-app .office-assistant-history-row button:hover,.office-app .office-assistant-history-row button:focus-visible{background:#f2f3f6}
-
-/* Romy's review cards stay inside Window's original message surface. */
-.office-app .romy-pending-review{align-self:center;width:min(100%,540px);padding:15px 18px;margin:8px auto;border:1px solid #dce2e8;border-radius:14px;background:#f8f9fa;color:#202124}
-.office-app .romy-pending-review strong{font-size:13px}
-.office-app .romy-pending-review p{font-size:13px;line-height:1.5;color:#505a63;overflow-wrap:anywhere}
-.office-app .romy-review-actions{display:flex;gap:8px;justify-content:flex-end}
-.office-app .romy-review-actions button{padding:8px 13px;border:1px solid #d7dbe0;background:#fff;color:#262a30;border-radius:9px;cursor:pointer}
-.office-app .romy-review-actions button:first-child{background:#181818;color:#fff}
-.office-app .romy-review-actions button:disabled{opacity:.5}
 
 /* Musterabgleich (05.12.2026): neue Fassungen aus der Aufgabenbibliothek, vorher und nachher je Prüfpunkt. Nur Tokens. */
 .muster-abgleich{display:grid;gap:var(--m-space-3);margin-top:var(--m-space-3);max-height:min(52vh,560px);overflow:auto}

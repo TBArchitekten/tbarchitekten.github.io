@@ -17,7 +17,7 @@ test('Seite: neue Fassungen der Chat-Dateien, deutsche Texte für jede Phase',()
   // Thread und Hauptchat zeigen das Etikett schon an (onProgress → label).
   assert.match(read('app/work.js'),/onProgress:event=>\{if\(event\?\.phase==='reading'\)threadGelesen\(thread\.id\);if\(event\?\.label\)setThreadProgress\(thread\.id,'thinking',String\(event\.label\),event\.done\)\}/);
   // Hauptchat (08.12.2026): «Gelesen» bei «reading», der Schritt mit seinem «done» für die Liste der erledigten Schritte.
-  assert.match(read('app/app.js'),/onProgress:event=>\{if\(event\?\.phase==='reading'\)zeigeGelesen\(userTurn\?\.id\);if\(event\?\.label\)\{orb\('thinking',event\.label\);setChatActivity\(event\.label,event\)\}\}/);
+  assert.match(read('app/app.js'),/onProgress:event=>\{if\(event\?\.phase==='reading'\)zeigeGelesen\(userTurn\?\.id\);if\(event\?\.label\)\{setChatActivity\(event\.label,event\)\}\}/);
 });
 
 test('Motor: Verbindung bleibt offen, eine Wiederholung pro Turn, Code des Anbieters im Lauf',()=>{

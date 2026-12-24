@@ -309,7 +309,7 @@ test('Oberfläche: Reiter «Wissen» neben Panorama, geladen vor work.js, liest 
   const shell=read('app/shell.js'),work=read('app/work.js'),index=read('app/index.html'),js=read('app/office-wissen.js');
   assert.match(shell,/<button data-work-view="overview" class="active">Panorama<\/button>\n\s*<button data-work-view="leitidee" hidden>Leitidee<\/button>\n\s*<button data-work-view="skizzen" hidden>Skizzenbuch<\/button>\n\s*<button data-work-view="knowledge" hidden>Wissen<\/button>\n\s*<button data-work-view="desktop">Desktop<\/button>/);
   assert.match(work,/\['overview','planner','knowledge'\]\.includes\(b\.dataset\.workView\)/);
-  assert.match(work,/:view==='knowledge'\?\(OFFICE\?renderWissen\(\):renderKnowledge\(\)\)/);
+  assert.match(work,/:view==='knowledge'\?renderWissen\(\)/);
   assert.match(work,/isCurrent:\(\)=>current===workRenderVersion&&view==='knowledge'&&project\?\.id===id/);
   assert.ok(index.indexOf('<script src="./office-wissen.js?v=office11"></script>')>0);
   assert.ok(index.indexOf('./office-wissen.js?v=office11')<index.indexOf('./work.js?v=office123'),'vor work.js');

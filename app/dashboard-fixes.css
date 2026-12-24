@@ -17,7 +17,6 @@
     background:#fff;z-index:20;
   }
   body.desk-enabled .topbar-brand {visibility:hidden}
-  body.desk-enabled .orb-dock {height:32px;width:36px;transform:scale(.7)}
   body.desk-enabled .top-actions .dots {font-size:18px}
   body.desk-enabled #desktopLenses {
     display:flex!important;grid-column:1!important;grid-row:2!important;

@@ -18,17 +18,6 @@ const fromIso=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d
 const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
 const today=()=>iso(new Date());
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const humanSurface=()=>window.MINDS_HUMAN_SURFACE;
-function humanStateHTML(value,technical=''){
-  if(!value)return '';
-  const labels=humanSurface()?.metaLabels?.(value)||{};
-  const meta=[labels.owner,labels.certainty,labels.action].filter(Boolean).map(x=>'<span>'+esc(x)+'</span>').join('');
-  return '<div class="human-state tone-'+esc(value.tone||'neutral')+'"><b>'+esc(value.headline||'')+'</b>'+
-    (value.detail?'<p>'+esc(value.detail)+'</p>':'')+
-    (meta?'<div class="human-state-meta">'+meta+'</div>':'')+
-    (technical?'<details class="human-tech"><summary>Technische Details</summary>'+technical+'</details>':'')+
-    '</div>';
-}
 
 const clone=x=>x==null?null:JSON.parse(JSON.stringify(x));
 const signedAssetCache=new Map();
@@ -135,11 +124,6 @@ function repairKnownDuplicate(){
     mutation('event','delete',old,null,'manual');
     save();
   }
-}
-function setOrbPalette(){
-  const o=$('#orbButton');if(!o)return;
-  const h=new Date().getHours();
-  o.dataset.period=h<7?'dawn':h<12?'morning':h<18?'day':h<22?'evening':'night';
 }
 function canonicalFeedPreferences(value={}){
   const p=value&&typeof value==='object'?value:{};
@@ -282,47 +266,11 @@ function artifactSurfaceGroups(artifacts=[]){
   };
 }
 function minutes(t){const[a,b]=t.split(':').map(Number);return a*60+b}
-function greet(){const h=new Date().getHours();return h<12?'Buenos días.':h<19?'Buenas tardes.':'Buenas noches.'}
-let reviewDeepLinkHandled=false;
-function reviewRequestIdFromUrl(){
-  try{
-    const id=new URL(window.location.href).searchParams.get('review')||'';
-    return /^[0-9a-f-]{36}$/i.test(id)?id:'';
-  }catch{return ''}
-}
-function clearReviewDeepLink(){
-  try{
-    const url=new URL(window.location.href);url.searchParams.delete('review');
-    history.replaceState(history.state,'',url.pathname+url.search+url.hash);
-  }catch{}
-}
-async function handleReviewDeepLink(){
-  if(reviewDeepLinkHandled)return false;
-  const requestId=reviewRequestIdFromUrl();if(!requestId)return false;
-  const sb=window.MINDS_SUPABASE;if(!sb)return false;
-  try{
-    const {data:{session}}=await sb.auth.getSession();if(!session)return false;
-    const {data:rows,error}=await sb.from('minds_shadow_decisions')
-      .select('request_id,candidate,status,created_at')
-      .eq('request_id',requestId).eq('status','pending')
-      .order('created_at',{ascending:false}).limit(1);
-    if(error)return false;
-    reviewDeepLinkHandled=true;show('assistant');clearReviewDeepLink();
-    const row=rows?.[0]||null;
-    if(row?.candidate){
-      confirmProposal({...row.candidate,request_id:requestId});
-      return true;
-    }
-    modal('Prüfung',`<div class="small">Dieser Vorschlag ist nicht mehr offen oder schon erledigt. Du kannst im Gespräch mit ${esc(KI('{wem}'))} weitermachen.</div>`);
-    return true;
-  }catch{return false}
-}
 function init(){
   repairKnownDuplicate();
   state.messages=normalizeMessages(state.messages);
   if(!OFFICE&&!state.messages.length)state.messages=[{id:uid(),role:'assistant',text:'Hola. Soy Isabella.'}];
   save();
-  setOrbPalette();
   bind();
   initSituationPullRefresh();
   renderMessages(true);
@@ -336,14 +284,12 @@ function init(){
     void syncDurableChatJobs();
     setInterval(()=>{if(!document.hidden)void syncDurableChatJobs()},7000);
   }
-  const reviewId=OFFICE?null:reviewRequestIdFromUrl();
-  const officeHash=OFFICE?new URLSearchParams(String(location.hash||'').replace(/^#/,'')).get('section'):null;
-  show(reviewId?'assistant':(OFFICE&&WINDOW_SECTIONS.includes(officeHash)?officeHash:state.screen));
+  const officeHash=new URLSearchParams(String(location.hash||'').replace(/^#/,'')).get('section');
+  show(WINDOW_SECTIONS.includes(officeHash)?officeHash:state.screen);
   if(OFFICE)window.addEventListener('hashchange',()=>{
     const section=new URLSearchParams(String(location.hash||'').replace(/^#/,'')).get('section');
     if(WINDOW_SECTIONS.includes(section))show(section);
   });
-  if(reviewId)setTimeout(()=>void handleReviewDeepLink(),0);
   let calendarToday=today();
   void markPresenceSeen();
   document.addEventListener('visibilitychange',()=>{
@@ -370,91 +316,6 @@ async function markPresenceSeen(){
       confidence:1,evidence:[{source:'isabella_client',kind:'app_visible',at}],updated_at:at},{onConflict:'user_id,preference_key'});
   }catch{}
 }
-let proactiveCycleBusy=false;
-async function maybePrewarmFeed(){
-  try{
-    if(!window.ISABELLA_AI?.startFeedRefresh)return;
-    const key='isabella-feed-prewarm-at',last=Number(localStorage.getItem(key)||0),now=Date.now(),dirty=localStorage.getItem('isabella-feed-dirty')==='1';
-    if(!dirty&&now-last<3*60*60*1000)return;
-    const result=await window.ISABELLA_AI.startFeedRefresh(state,{force:false,currentItems:feedItems||[]});
-    if(result?.accepted||result?.skipped){localStorage.setItem(key,String(now));localStorage.removeItem('isabella-feed-dirty')}
-  }catch{}
-}
-async function maybePrewarmResearch(){
-  try{
-    if(!window.ISABELLA_AI?.startResearch)return;
-    const key='isabella-research-prewarm-at',last=Number(localStorage.getItem(key)||0),now=Date.now();
-    if(now-last<12*60*60*1000)return;
-    const result=await window.ISABELLA_AI.startResearch();
-    if(result?.accepted||result?.skipped)localStorage.setItem(key,String(now));
-  }catch{}
-}
-async function maybeReactivateIdeas(){
-  const sb=window.MINDS_SUPABASE;if(!sb)return;
-  try{
-    const {data:{session}}=await sb.auth.getSession();if(!session)return;
-    const now=new Date().toISOString();
-    const {data:rows}=await sb.from('isabella_return_queue').select('id,reference_id,reactivate_after').eq('status','waiting').not('reactivate_after','is',null).lte('reactivate_after',now).limit(10);
-    for(const row of rows||[]){
-      if(row.reference_id&&/^[0-9a-f-]{36}$/i.test(String(row.reference_id))){
-        await sb.from('minds_surface_items').update({status:'active',lifecycle_state:'changed',expires_at:new Date(Date.now()+24*60*60*1000).toISOString()}).eq('id',row.reference_id);
-      }
-      await sb.from('isabella_return_queue').update({status:'returned',last_trigger_at:now,updated_at:now}).eq('id',row.id);
-    }
-  }catch{}
-}
-async function afterSync(){
-  if(OFFICE)return;
-  if(proactiveCycleBusy)return;
-  proactiveCycleBusy=true;
-  try{
-    const reviewOpened=await handleReviewDeepLink();
-    if(reviewOpened)return;
-    void maybePrewarmFeed();
-    void maybePrewarmResearch();
-    void maybeReactivateIdeas();
-    void refreshOperatingModel(false);
-    // Phase 1, step 8: Isabella's own messages come from the server (isabella-presence), at most once
-    // a day for all devices. The browser no longer runs background "nudge" or profile-question turns.
-  }finally{proactiveCycleBusy=false}
-}
-/* Dear: Thoughts stays authoritative in Architectures.
- * The opaque-origin sandbox intentionally has no access to MINDS auth or storage.
- * Load WebGL only on entry, and destroy the browsing context on exit.
- */
-const THOUGHTS_ORIGINAL_URL='https://gari01234.github.io/architectures/dear_thoughts.html?hide=1';
-function mountThoughts(){
-  const host=$('#thoughtsHost'),status=$('#thoughtsLoadStatus'),error=$('#thoughtsFrameError');
-  if(!host||host.querySelector('iframe'))return;
-  status?.classList.remove('hidden');
-  error?.classList.add('hidden');
-  const frame=document.createElement('iframe');
-  frame.id='thoughtsFrame';
-  frame.className='thoughts-frame';
-  frame.title='Dear: Thoughts — obra original';
-  frame.setAttribute('sandbox','allow-scripts');
-  frame.setAttribute('referrerpolicy','no-referrer');
-  frame.setAttribute('loading','eager');
-  frame.addEventListener('load',()=>{
-    if(frame.isConnected)status?.classList.add('hidden');
-  });
-  frame.addEventListener('error',()=>{
-    if(!frame.isConnected)return;
-    status?.classList.add('hidden');
-    error?.classList.remove('hidden');
-  });
-  // Fresh HTML on each visit follows updates to the original artwork.
-  const url=new URL(THOUGHTS_ORIGINAL_URL);
-  url.searchParams.set('opened',String(Date.now()));
-  frame.src=url.toString();
-  host.appendChild(frame);
-}
-function unmountThoughts(){
-  const frame=$('#thoughtsHost iframe');
-  if(frame)frame.remove(); // release WebGL and stop the original page's animation loop
-  $('#thoughtsLoadStatus')?.classList.remove('hidden');
-  $('#thoughtsFrameError')?.classList.add('hidden');
-}
 function placeGlobalMenu(name){
   const button=$('#menuButton');
   const desk=!!window.matchMedia?.('(min-width: 950px)')?.matches&&!!document.querySelector('[data-menu-slot="sidebar"]');
@@ -472,7 +333,7 @@ const WINDOW_TAB_FOR=OFFICE?{assistant:'chat',feed:'ahora',calendar:'tiempo',wor
   :{assistant:'chat',feed:'ahora',calendar:'tiempo',work:'work',bandeja:'bandeja',ideas:'bandeja'};
 // Administration (27.11.2026): KI-Nutzung, Systemstatus und Mitglieder sind Seiten der App (office-verwaltung.js).
 // Werkzeug (01.12.2026): eine Werkzeugseite in der App, neben der Seitenleiste (office-werkzeug.js).
-const WINDOW_SECTIONS=['assistant','feed','bandeja','ideas','work','calendar','tools','projects','plans','planners','werkzeug','readings','thoughts','kinutzung','systemstatus','mitglieder','nachrichten'];
+const WINDOW_SECTIONS=['assistant','feed','bandeja','work','calendar','tools','projects','plans','planners','werkzeug','kinutzung','systemstatus','mitglieder','nachrichten'];
 let windowShell=false,windowShellTab='chat',windowShellCaps=[];
 function show(name,options={}){
   if(windowShell){
@@ -512,8 +373,6 @@ function applyWindowShellHash(){
 }
 function showSection(name,options={}){
   if(!WINDOW_SECTIONS.includes(name))name='assistant';
-  // Ideas now live in the Bandeja, next to Isabella's other proposals.
-  if(name==='ideas'){name='bandeja';options={...options,view:'ideas'}}
   // Office (27.11.2026, Gari: «una sola bandeja… y una sola vista del día»): der Eingang steht in Heute unter «Braucht Sie».
   if(OFFICE&&name==='bandeja'){name='feed';options={...options,inbox:true}}
   // Office (07.12.2026, Gari: «Has la C»): am Desktop ist Heute Teil des Schreibtischs («Braucht Sie», Kalender, Heute und
@@ -525,13 +384,7 @@ function showSection(name,options={}){
   // Return them to their original screen BEFORE that screen becomes active.
   window.dispatchEvent(new CustomEvent('isabella:before-screen-change',{detail:{next:name}}));
   const previous=state.screen;
-  if(previous==='thoughts'&&name!=='thoughts')unmountThoughts();
   // Preserve the selected date when changing lenses; Hoy is an explicit action.
-  if(name!=='readings'&&$('#readingsScreen')?.classList.contains('sofia-chat-active')){
-    // Switching lenses is a visual suspension, not a command to discard Sofía's draft.
-    $('#readingsScreen')?.classList.remove('sofia-chat-active');
-    document.body.classList.remove('sofia-chat-open');
-  }
   state.screen=name;
   $$('.screen').forEach(x=>x.classList.toggle('active',x.dataset.screen===name));
   document.querySelectorAll('.main-nav-item, .lens-nav-item').forEach(x=>{
@@ -542,7 +395,6 @@ function showSection(name,options={}){
   });
   document.body.dataset.section=name;
   placeGlobalMenu(name);
-  syncOrbCompact();
   save();
   if(name==='assistant'&&previous!=='assistant')setTimeout(()=>scrollAssistantToLatest(true),0);
   if(name==='calendar'){
@@ -552,8 +404,7 @@ function showSection(name,options={}){
   if(name==='assistant'&&previous!=='assistant')void recoverReviewedTaskReceipts();
   // Ahora and the Bandeja read through modules that load after app.js (ai.js, ahora.js, bandeja.js).
   const whenLoaded=fn=>document.readyState==='complete'?fn():window.addEventListener('load',fn,{once:true});
-  if(name==='feed')whenLoaded(()=>{if(state.screen!=='feed')return;window.MINDS_AHORA?.render?.({inbox:!!options.inbox});renderFeed()});
-  if(name==='bandeja')whenLoaded(()=>{if(state.screen==='bandeja')window.MINDS_BANDEJA?.show?.(options.view)});
+  if(name==='feed')whenLoaded(()=>{if(state.screen!=='feed')return;window.MINDS_AHORA?.render?.({inbox:!!options.inbox});renderOfficeWeather()});
   if(name==='work')setTimeout(()=>window.MINDS_WORK?.render?.(),0);
   if(name==='projects')whenLoaded(()=>{if(state.screen==='projects')window.TBA_OFFICE_PROJECTS?.render?.()});
   if(name==='plans')whenLoaded(()=>{if(state.screen==='plans')window.TBA_OFFICE_PROJECTS?.render?.()});
@@ -562,22 +413,6 @@ function showSection(name,options={}){
   if(['kinutzung','systemstatus','mitglieder'].includes(name))whenLoaded(()=>{if(state.screen===name)window.TBA_OFFICE_VERWALTUNG?.zeigen?.(name)});
   // Nachrichten (30.11.2026): Chats je Projekt und Direktnachrichten (office-nachrichten.js).
   if(name==='nachrichten')whenLoaded(()=>{if(state.screen==='nachrichten')void window.TBA_OFFICE_NACHRICHTEN?.zeigen?.()});
-  if(name==='readings')ensureReadings();
-  if(name==='thoughts')mountThoughts();
-}
-function surfaceAgentLabel(agent){return agent==='sofia'?'SOFÍA':agent==='minds'?'MINDS':'ISABELLA'}
-function feedStoryKey(item){
-  const source=String(item?.source_url||item?.metadata?.source_url||'').trim();
-  const title=String(item?.title||'').trim().toLowerCase();
-  return source||title;
-}
-function feedEntities(item){
-  const raw=Array.isArray(item?.entities)?item.entities:(Array.isArray(item?.metadata?.entities)?item.metadata.entities:[]);
-  return raw.map(x=>typeof x==='string'?{name:x,type:'other',focus:''}:x).filter(x=>String(x?.name||'').trim()).slice(0,4);
-}
-function recordFeedSignal(kind,item,extra={}){
-  const signal={id:uid(),kind,at:new Date().toISOString(),title:String(item?.title||''),source_url:String(item?.source_url||item?.metadata?.source_url||''),entities:feedEntities(item).map(x=>x.name),...extra};
-  state.feedSignals=[...(state.feedSignals||[]),signal].slice(-80);save();
 }
 // Weather symbols as small multicolour vectors: identical on every OS and size.
 function weatherSymbolSvg(symbol){
@@ -599,173 +434,7 @@ function weatherSymbolSvg(symbol){
   };
   return '<svg class="minds-weather-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" aria-hidden="true" focusable="false">'+(art[key]||art['🌡'])+'</svg>';
 }
-function weatherConditionEmoji(description){
-  const text=String(description||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
-  if(/torment|truen|gewitter|thunder|storm/.test(text))return '⛈️';
-  if(/nieve|snow|schnee/.test(text))return '❄️';
-  if(/lluv|rain|regen|schauer|drizzle|chubasc/.test(text))return '🌧️';
-  if(/niebla|nebl|fog|mist|dunst/.test(text))return '🌫️';
-  if(/parcial|interval|teilweise|partly|wolkig.*sonn|sonn.*wolk/.test(text))return '⛅';
-  if(/nubl|cloud|bewolk|wolk/.test(text))return '☁️';
-  if(/solead|despejad|sunny|clear|sonnig|heiter/.test(text))return '☀️';
-  return '🌡️'; // Neutral marker when no condition can be derived.
-}
-function surfaceCard(item,surface){
-  const agent=String(item.agent||'isabella'),prompt=String(item.action_prompt||item.metadata?.action_prompt||'').trim(),icon=String(item.icon||'').trim();
-  const kind=String(item.kind||item.metadata?.kind||'').toLowerCase(),improvement=kind==='isabella_improvement',details=Array.isArray(item.details)?item.details:(Array.isArray(item.metadata?.details)?item.metadata.details:[]);
-  const weather=kind==='weather',news=kind==='news',rawSource=String(item.source_url||item.metadata?.source_url||'').trim(),sourceUrl=/^https?:\/\//i.test(rawSource)?rawSource:'';
-  const weatherSymbol=weather?weatherConditionEmoji(item.body):'';
-  const sourceTitle=String(item.source_title||item.metadata?.source_title||'Fuente').trim()||'Fuente';
-  const why=String(item.why||item.metadata?.why||'').trim();
-  const deliverable=String(item.deliverable||item.metadata?.deliverable||'').trim();
-  const detailHtml=weather&&details.length?`<div class="weather-week hidden">${details.slice(0,8).map(d=>`<div class="weather-row"><span>${esc(d.label||d.day||'')}</span><b>${(()=>{const v=String(d.value||d.summary||''),sym=weatherConditionEmoji(v);return (sym==='🌡️'?'':`<span class="weather-row-symbol" aria-hidden="true">${weatherSymbolSvg(sym)}</span>`)+esc(v.replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u,''))})()}</b></div>`).join('')}</div>`:'';
-  const storyKey=feedStoryKey(item),itemKey=String(item.id||storyKey||item.title||'');
-  const operational=weather||kind==='commitment'||kind==='pending';
-  const feedStory=surface==='feed'&&!operational;
-  const contextualReview=feedStory&&String(item.metadata?.reason_code||'')==='contextual_reassessment';
-  const idea=surface==='idea';
-  const feedback=String(item.user_feedback||'');
-  const lifecycle=String(item.lifecycle_state||'new');
-  return `<article class="surface-card ${weather?'weather-card':''} ${news?'news-card':''} ${feedback==='liked'?'liked':''}" data-agent="${esc(agent)}" data-surface-item="${esc(itemKey)}">
-    <div class="surface-card-top">${icon?`<span class="surface-icon">${esc(icon)}</span>`:`<span class="surface-icon surface-icon-dot${news?' is-news':''}" aria-hidden="true"></span>`}<span class="surface-card-agent">${improvement?'ISABELLA · AUTOEVALUACIÓN':surfaceAgentLabel(agent)}</span>${surface==='feed'&&!operational&&lifecycle==='new'?'<span class="surface-state">NUEVO</span>':''}</div>
-    <h2>${weather?'<span class="weather-location-symbol" aria-hidden="true">'+weatherSymbolSvg('📍')+'</span>':''}${esc(item.title||'')}</h2><p>${weather?'<span class="weather-condition-symbol" aria-hidden="true">'+weatherSymbolSvg(weatherSymbol)+'</span>':''}${esc(item.body||'')}</p>${detailHtml}${idea&&deliverable?`<div class="idea-deliverable"><span>RESULTADO</span><strong>${esc(deliverable)}</strong></div>`:''}
-    ${why?`<div class="surface-why-copy hidden" data-why-copy="${esc(itemKey)}">${esc(why)}</div>`:''}
-    <div class="surface-card-actions">
-      ${weather&&details.length?'<button class="weather-toggle">Ver semana</button>':''}
-      ${feedStory&&!contextualReview?`<button class="surface-readmore" data-news-key="${esc(storyKey)}">Leer más</button>`:''}
-      ${feedStory&&why?`<button class="surface-why" data-why-key="${esc(itemKey)}">¿Por qué esto?</button>`:''}
-      ${feedStory&&sourceUrl?`<a class="surface-source" data-feed-source="${esc(storyKey)}" href="${esc(sourceUrl)}" target="_blank" rel="noopener">${esc(sourceTitle)}</a>`:''}
-      ${idea?`<button class="surface-discuss" data-idea-workspace="${esc(itemKey)}">Convertir en trabajo</button>`:(!feedStory&&prompt?`<button class="surface-discuss" data-surface-agent="${esc(agent)}" data-surface-prompt="${esc(prompt)}">${agent==='sofia'?'Hablar con Sofía':'Hablar con Isabella'}</button>`:'')}
-    </div>
-    ${feedStory?`<div class="surface-feedback"><button class="${feedback==='liked'?'active':''}" data-feed-feedback="liked" data-feed-item="${esc(itemKey)}">${contextualReview?'Me ayudó':'Me gusta'}</button><button data-feed-feedback="not_relevant" data-feed-item="${esc(itemKey)}">${contextualReview?'No encajaba':'No es relevante'}</button><button class="danger-text" data-feed-feedback="dismissed" data-feed-item="${esc(itemKey)}">Eliminar</button></div>`:''}
-    ${idea?`<div class="surface-feedback idea-lifecycle"><button data-idea-sleep="${esc(itemKey)}">Dormir</button><button class="danger-text" data-idea-dismiss="${esc(itemKey)}">Descartar</button></div>`:''}
-  </article>`;
-}
 
-function surfaceItemByKey(key){
-  const all=[...(feedItems||[]),...(ideaItems||[])];
-  return all.find(x=>String(x?.id||feedStoryKey(x)||x?.title||'')===String(key))||null;
-}
-function dbSurfaceId(item){
-  if(String(item?.metadata?.source_table||'')==='isabella_research_queue')return null;
-  const id=String(item?.id||'');return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)?id:null;
-}
-async function persistSurfaceFeedback(item,action){
-  if(!item)return;
-  const sb=window.MINDS_SUPABASE,id=dbSurfaceId(item),storyKey=feedStoryKey(item);
-  // Review feedback is evidence about one proposal, not preference training for feed topics.
-  if(String(item.metadata?.reason_code||'')!=='contextual_reassessment')recordFeedSignal(action,item);
-  if(action==='liked')item.user_feedback='liked';
-  if(action==='not_relevant')item.user_feedback='not_relevant';
-  if(action==='dismissed'||action==='not_relevant'){
-    feedItems=(feedItems||[]).filter(x=>String(x?.id||feedStoryKey(x)||'')!==String(item.id||storyKey));
-    if(item?.research_id)researchItems=(researchItems||[]).filter(x=>String(x?.research_id||'')!==String(item.research_id));
-    renderFeedItems(feedItems);
-  }else renderFeedItems(feedItems);
-  if(!sb)return;
-  try{
-    const {data:{session}}=await sb.auth.getSession();if(!session)return;
-    await sb.from('minds_surface_feedback').insert({
-      user_id:session.user.id,item_id:id,surface:'feed',action,title:String(item.title||''),
-      metadata:{kind:String(item.kind||item.metadata?.kind||''),section:String(item.section||item.metadata?.section||''),entities:feedEntities(item).map(x=>x.name),source_url:String(item.source_url||item.metadata?.source_url||''),
-        review_feedback:String(item.metadata?.reason_code||'')==='contextual_reassessment'?
-          (action==='liked'?'explicit_useful':action==='not_relevant'?'explicit_not_applicable':'not_a_rating'):null}
-    });
-    if(id){
-      const patch=action==='liked'?{user_feedback:'liked'}:action==='not_relevant'?{user_feedback:'not_relevant',status:'dismissed',lifecycle_state:'dismissed'}:action==='dismissed'?{status:'dismissed',lifecycle_state:'dismissed'}:{};
-      if(Object.keys(patch).length)await sb.from('minds_surface_items').update(patch).eq('id',id);
-    }
-    const researchId=String(item?.research_id||'');
-    if(researchId&&(action==='not_relevant'||action==='dismissed'))await sb.from('isabella_research_queue').update({status:'dismissed',updated_at:new Date().toISOString()}).eq('id',researchId);
-  }catch{}
-}
-async function markSurfaceSeen(item){
-  const id=dbSurfaceId(item);if(!id||String(item.lifecycle_state||'')==='seen')return;
-  item.lifecycle_state='seen';item.seen_at=new Date().toISOString();
-  const sb=window.MINDS_SUPABASE;if(!sb)return;
-  try{
-    const {data:{session}}=await sb.auth.getSession();if(!session)return;
-    await Promise.all([
-      sb.from('minds_surface_items').update({lifecycle_state:'seen',seen_at:item.seen_at}).eq('id',id),
-      sb.from('minds_surface_feedback').insert({user_id:session.user.id,item_id:id,surface:'feed',action:'seen',title:String(item.title||''),metadata:{}})
-    ]);
-  }catch{}
-}
-async function updateIdeaLifecycle(item,lifecycle,status='active'){
-  const id=dbSurfaceId(item),sb=window.MINDS_SUPABASE;if(!id||!sb)return;
-  try{await sb.from('minds_surface_items').update({lifecycle_state:lifecycle,status}).eq('id',id)}catch{}
-}
-function ideaWorkspaceCard(w){
-  const artifact=String(w.artifact_content||'').trim(),done=w.status==='done';
-  const stateLabel=done?'PRODUCIDO':artifact?'ARTEFACTO EN DESARROLLO':'EN PRODUCCIÓN';
-  return `<button class="idea-workspace-card ${done?'done':''}" data-open-idea-workspace="${esc(w.id)}"><span class="idea-workspace-card-state">${stateLabel}</span><strong>${esc(w.title||'Trabajo')}</strong><span>${artifact?'Artefacto disponible':'Trabajo activo'} · ${new Date(w.updated_at||w.created_at||Date.now()).toLocaleDateString('de-DE')}</span></button>`;
-}
-async function loadIdeaWorkspaces(){
-  const sb=window.MINDS_SUPABASE;if(!sb)return [];
-  try{
-    const {data:{session}}=await sb.auth.getSession();if(!session)return [];
-    const {data,error}=await sb.from('minds_idea_workspaces').select('*').in('status',['active','done']).order('updated_at',{ascending:false}).limit(24);
-    if(error)throw error;
-    return data||[];
-  }catch{return []}
-}
-function bindIdeaWorkspaceCards(){
-  document.querySelectorAll('[data-open-idea-workspace]').forEach(b=>b.onclick=()=>void openIdeaWorkspace(b.dataset.openIdeaWorkspace||''));
-}
-function renderIdeaItems(items){
-  const box=$('#ideasList');if(!box)return;
-  ideaItems=(items||[]).filter(Boolean);
-  const active=(ideaWorkspaces||[]).filter(w=>w.status==='active'),done=(ideaWorkspaces||[]).filter(w=>w.status==='done').slice(0,6);
-  const activeHtml=active.length?`<section class="idea-workspaces-section"><h2 class="feed-section-title">En producción</h2><div class="idea-workspace-cards">${active.map(ideaWorkspaceCard).join('')}</div></section>`:'';
-  const proposalsHtml=ideaItems.length?`<section class="idea-suggestions-section"><h2 class="feed-section-title">Propuestas</h2>${ideaItems.map(x=>surfaceCard(x,'idea')).join('')}</section>`:'<div class="surface-empty">Ahora mismo no apareció una propuesta suficientemente fuerte para convertirla en trabajo.</div>';
-  const doneHtml=done.length?`<section class="idea-workspaces-section idea-produced-section"><h2 class="feed-section-title">Producido</h2><div class="idea-workspace-cards">${done.map(ideaWorkspaceCard).join('')}</div></section>`:'';
-  box.innerHTML=activeHtml+proposalsHtml+doneHtml;
-  bindSurfaceActions();bindIdeaWorkspaceCards();
-}
-async function openIdeaWorkspaceFromIdea(key){
-  const item=surfaceItemByKey(key);if(!item)return;
-  const sb=window.MINDS_SUPABASE;if(!sb)return;
-  try{
-    const {data:{session}}=await sb.auth.getSession();if(!session){sayEvent('Conecta la memoria para abrir un espacio de trabajo persistente.');return}
-    const sourceId=dbSurfaceId(item),deliverable=String(item.deliverable||item.metadata?.deliverable||'').trim();
-    let workspace=null;
-    if(sourceId){
-      const {data}=await sb.from('minds_idea_workspaces').select('*').eq('source_item_id',sourceId).maybeSingle();
-      workspace=data||null;
-    }
-    if(!workspace){
-      const {data,error}=await sb.from('minds_idea_workspaces').insert({
-        user_id:session.user.id,source_item_id:sourceId,title:String(item.title||'Idea'),
-        brief:String(item.body||'')+(deliverable?'\n\nResultado esperado: '+deliverable:''),
-        why:String(item.why||item.metadata?.why||''),agent:String(item.agent||'minds'),status:'active'
-      }).select('*').single();
-      if(error)throw error;workspace=data;
-      await updateIdeaLifecycle(item,'active','active');
-      ideaWorkspaces=[workspace,...ideaWorkspaces.filter(x=>x.id!==workspace.id)];
-    }
-    await openIdeaWorkspace(workspace.id,{kickoff:true});
-  }catch(e){modal('Idea','<div class="small">No pude abrir este espacio de trabajo ahora mismo.</div>')}
-}
-async function openIdeaWorkspace(id,{kickoff=false}={}){
-  const sb=window.MINDS_SUPABASE;if(!sb||!id)return;
-  try{
-    const [{data:workspace,error:werr},{data:messages,error:merr},{data:artifacts,error:aerr}]=await Promise.all([
-      sb.from('minds_idea_workspaces').select('*').eq('id',id).single(),
-      sb.from('minds_idea_messages').select('id,role,content,sources,created_at').eq('workspace_id',id).order('created_at',{ascending:true}).limit(120),
-      sb.from('minds_artifacts').select('id,workspace_id,source_kind,kind,title,mime_type,storage_path,metadata,created_at').eq('workspace_id',id).order('created_at',{ascending:true}).limit(40)
-    ]);
-    if(werr||merr||aerr||!workspace)throw werr||merr||aerr||new Error('Workspace not found');
-    activeIdeaWorkspace={...workspace,messages:messages||[],artifacts:artifacts||[]};
-    $('#ideaWorkspace').classList.remove('hidden');$('#ideaWorkspace').setAttribute('aria-hidden','false');document.body.classList.add('idea-workspace-open');
-    renderIdeaWorkspace();
-    if(kickoff&&!activeIdeaWorkspace.messages.length){
-      await runIdeaWorkspace('Convierte esta propuesta en trabajo real. Produce ahora una primera versión útil del artefacto siempre que el contexto sea suficiente; pregunta solo si falta una decisión que bloquee de verdad el siguiente avance.',{kickoff:true});
-    }
-  }catch(e){modal('Idea','<div class="small">No pude cargar este espacio de trabajo.</div>')}
-}
-function closeIdeaWorkspace(){
-  $('#ideaWorkspace').classList.add('hidden');$('#ideaWorkspace').setAttribute('aria-hidden','true');document.body.classList.remove('idea-workspace-open');activeIdeaWorkspace=null;
-}
 function artifactPreviewMarkup(a,compact=false){
   const title=String(a?.title||'Vista previa'),path=String(a?.storage_path||'');if(!path)return '';
   return `<button class="generated-artifact-preview ${compact?'compact':''}" data-artifact-open-image="${esc(path)}" data-artifact-title="${esc(title)}" type="button" aria-label="Vorschau öffnen"><img loading="lazy" data-artifact-image="${esc(path)}" alt="Dokumentvorschau"></button>`;
@@ -816,187 +485,6 @@ async function hydrateArtifactFiles(root=document){
     node.href=signed;node.dataset.loaded='1';
   }));
   bindArtifactActions(root);
-}
-// The idea worker answers {"reply","artifact"} as JSON. When that JSON reached the
-// thread as text (long drafts can arrive cut off), recover the prose and the draft.
-function ideaWorkerParts(text){
-  const clean=String(text||'').trim().replace(/^`{3}(?:json)?\s*/i,'').replace(/\s*`{3}$/,'').trim();
-  if(!/^\{\s*"reply"\s*:/.test(clean))return null;
-  try{
-    const o=JSON.parse(clean);
-    if(o&&typeof o.reply==='string')return {reply:o.reply,artifact:o.artifact&&String(o.artifact.content||'').trim()?{title:String(o.artifact.title||''),content:String(o.artifact.content)}:null,complete:true};
-  }catch{}
-  const decode=raw=>{const safe=raw.replace(/\\u[0-9a-fA-F]{0,3}$|\\$/,'');try{return JSON.parse('"'+safe+'"')}catch{return safe.replace(/\\n/g,'\n').replace(/\\"/g,'"').replace(/\\\\/g,'\\')}};
-  const field=(key,from=0)=>{
-    const re=new RegExp('"'+key+'"\\s*:\\s*"','g');re.lastIndex=from;const m=re.exec(clean);if(!m)return null;
-    let i=m.index+m[0].length,out='';
-    for(;i<clean.length;i++){const c=clean[i];if(c==='\\'){out+=clean.slice(i,i+2);i++;continue}if(c==='"')return {value:decode(out),closed:true,at:i};out+=c}
-    return {value:decode(out),closed:false,at:i};
-  };
-  const reply=field('reply');if(!reply)return null;
-  const at=clean.indexOf('"artifact"',reply.at),title=at>=0?field('title',at):null,content=at>=0?field('content',at):null;
-  return {reply:reply.value,artifact:content&&content.value.trim()?{title:title?.value||'',content:content.value}:null,complete:!!(content?content.closed:reply.closed)};
-}
-function renderIdeaWorkspace(){
-  const w=activeIdeaWorkspace;if(!w)return;
-  $('#ideaWorkspaceTitle').textContent=w.title||'Trabajo';
-  $('#ideaWorkspaceBrief').textContent=w.brief||'';
-  $('#ideaWorkspaceStatus').textContent=w.status==='done'?'PRODUCIDO':'EN PRODUCCIÓN';
-  const artifact=$('#ideaWorkspaceArtifact'),content=String(w.artifact_content||'').trim(),files=Array.isArray(w.artifacts)?w.artifacts:[];
-  if(content||files.length){
-    artifact.classList.remove('hidden');
-    const textActions=content?`<button id="copyIdeaArtifact">Kopieren</button><button id="downloadIdeaArtifact">.md herunterladen</button>`:'';
-    const textArtifact=content?`<div class="idea-markdown-artifact"><div class="idea-artifact-label">BORRADOR DE TRABAJO</div><div class="idea-markdown-render">${formatMessageText(content)}</div></div>`:'';
-    artifact.innerHTML=`<div class="idea-artifact-head"><div><span>PRODUCTO</span><strong>${esc(w.artifact_title||files.at(-1)?.title||'Artefacto')}</strong></div><div>${textActions}<button id="toggleIdeaWorkspaceDone">${w.status==='done'?'Reabrir':'Marcar producido'}</button></div></div>${files.length?`<div class="idea-file-artifacts">${files.map(x=>artifactMarkup(x)).join('')}</div>`:''}${textArtifact}`;
-    if(content){$('#copyIdeaArtifact').onclick=()=>navigator.clipboard?.writeText(content);$('#downloadIdeaArtifact').onclick=()=>downloadIdeaArtifact(w)}
-    $('#toggleIdeaWorkspaceDone').onclick=()=>void toggleIdeaWorkspaceStatus(w.status==='done'?'active':'done');
-    void hydrateArtifactFiles();
-  }else{artifact.classList.add('hidden');artifact.innerHTML=''}
-  const thread=$('#ideaWorkspaceThread');
-  thread.innerHTML=(w.messages||[]).map(m=>{const parts=m.role==='assistant'?ideaWorkerParts(m.content):null,draft=parts?.artifact&&!content?parts.artifact:null;
-    return `<div class="idea-workspace-message ${m.role}"><div>${formatMessageText(parts?parts.reply:(m.content||''))}</div>${draft?`<div class="idea-message-draft"><div class="idea-artifact-label">${esc(draft.title||'BORRADOR')}</div><div class="idea-markdown-render">${formatMessageText(draft.content)}</div>${parts.complete?'':'<p class="idea-draft-cut">El borrador llegó incompleto. Pide a Isabella que lo continúe.</p>'}</div>`:''}${Array.isArray(m.sources)&&m.sources.length?`<div class="feed-thread-sources">${m.sources.map(s=>`<a href="${/^https?:\/\//i.test(String(s.url||''))?esc(s.url):'#'}" target="_blank" rel="noopener">${esc(s.title||'Quelle')}</a>`).join('')}</div>`:''}</div>`}).join('');
-  requestAnimationFrame(()=>{const sc=$('#ideaWorkspaceScroll');if(sc)sc.scrollTop=sc.scrollHeight});
-}
-function downloadIdeaArtifact(w){
-  const content=String(w?.artifact_content||'');if(!content)return;
-  const blob=new Blob([content],{type:'text/markdown;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
-  a.href=url;a.download=(String(w.artifact_title||w.title||'entregable').replace(/[^a-z0-9áéíóúüñ_-]+/gi,'-').replace(/^-|-$/g,'')||'entregable')+'.md';
-  a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
-}
-async function toggleIdeaWorkspaceStatus(status){
-  const w=activeIdeaWorkspace,sb=window.MINDS_SUPABASE;if(!w||!sb)return;
-  try{
-    const patch={status,updated_at:new Date().toISOString()};
-    const {error}=await sb.from('minds_idea_workspaces').update(patch).eq('id',w.id);if(error)throw error;
-    Object.assign(w,patch);ideaWorkspaces=[{...w,messages:undefined},...ideaWorkspaces.filter(x=>x.id!==w.id)];
-    renderIdeaWorkspace();
-  }catch{}
-}
-async function runIdeaWorkspace(message,{kickoff=false}={}){
-  const w=activeIdeaWorkspace,sb=window.MINDS_SUPABASE;if(!w||!sb||!message)return;
-  const form=$('#ideaWorkspaceForm'),input=$('#ideaWorkspaceInput'),send=form?.querySelector('.send');let session=null;
-  try{
-    form?.classList.add('working');setWorking(send,true);$('#ideaWorkspaceStatus').textContent='PRODUCIENDO…';
-    const auth=await sb.auth.getSession();session=auth.data.session;if(!session)throw new Error('Sin sesión');
-    if(w.status==='done'){
-      await sb.from('minds_idea_workspaces').update({status:'active',updated_at:new Date().toISOString()}).eq('id',w.id);w.status='active';
-    }
-    if(!kickoff){
-      const {data,error}=await sb.from('minds_idea_messages').insert({workspace_id:w.id,user_id:session.user.id,role:'user',content:message,sources:[]}).select('id,role,content,sources,created_at').single();
-      if(error)throw error;w.messages.push(data);renderIdeaWorkspace();$('#ideaWorkspaceStatus').textContent='PRODUCIENDO…';
-    }
-    const result=await window.ISABELLA_AI?.ideaWork?.(w,message,w.messages||[],state);
-    if(result?.generated_artifact)w.artifacts=[...(w.artifacts||[]),result.generated_artifact].filter((x,i,a)=>a.findIndex(y=>String(y.id)===String(x.id))===i);
-    if(result?.artifact?.content){
-      const patch={artifact_title:String(result.artifact.title||w.title||'Artefacto'),artifact_content:String(result.artifact.content),artifact_format:'markdown',updated_at:new Date().toISOString()};
-      const {error}=await sb.from('minds_idea_workspaces').update(patch).eq('id',w.id);if(error)throw error;Object.assign(w,patch);
-    }else{
-      const patch={updated_at:new Date().toISOString()};await sb.from('minds_idea_workspaces').update(patch).eq('id',w.id);Object.assign(w,patch);
-    }
-    if(result?.reply){
-      const {data,error}=await sb.from('minds_idea_messages').insert({workspace_id:w.id,user_id:session.user.id,role:'assistant',content:result.reply,sources:result.sources||[]}).select('id,role,content,sources,created_at').single();
-      if(error)throw error;w.messages.push(data);
-    }
-    ideaWorkspaces=[{...w,messages:undefined},...ideaWorkspaces.filter(x=>x.id!==w.id)];
-  }catch(e){
-    const content=/créditos|OpenAI|limitando/.test(String(e?.message||''))?String(e.message):'No pude avanzar este trabajo ahora mismo. Inténtalo otra vez.';
-    if(session){try{const {data}=await sb.from('minds_idea_messages').insert({workspace_id:w.id,user_id:session.user.id,role:'assistant',content,sources:[]}).select('id,role,content,sources,created_at').single();if(data)w.messages.push(data)}catch{}}
-    else w.messages.push({id:uid(),role:'assistant',content,sources:[],created_at:new Date().toISOString()});
-  }finally{
-    form?.classList.remove('working');setWorking(send,false);renderIdeaWorkspace();if(input)input.focus()
-  }
-}
-function sleepIdea(key){
-  const item=surfaceItemByKey(key);if(!item)return;
-  modal('Dormir idea',`<div class="form"><div class="small">La idea sale de la vista activa y puede volver más adelante.</div><button data-sleep-days="7" class="secondary">Una semana</button><button data-sleep-days="30" class="secondary">Un mes</button><button data-sleep-days="" class="secondary">Hasta que haya nueva evidencia</button></div>`);
-  document.querySelectorAll('[data-sleep-days]').forEach(b=>b.onclick=async()=>{
-    const raw=b.dataset.sleepDays,days=raw?Number(raw):null,reactivate=days?new Date(Date.now()+days*86400000).toISOString():null;
-    const sb=window.MINDS_SUPABASE,id=dbSurfaceId(item);
-    if(sb){try{
-      const {data:{session}}=await sb.auth.getSession();
-      if(session){
-        await sb.from('isabella_return_queue').insert({user_id:session.user.id,kind:'idea',reference_id:id||String(item.id||''),title:String(item.title||'Idea'),reason:'Idea dormida por el usuario',status:'waiting',reactivate_after:reactivate,metadata:{source:'ideas'}});
-        if(id)await sb.from('minds_surface_items').update({lifecycle_state:'pending',status:'dismissed'}).eq('id',id);
-      }
-    }catch{}}
-    ideaItems=ideaItems.filter(x=>String(x.id||x.title)!==String(item.id||item.title));closeModal();renderIdeaItems(ideaItems);
-  });
-}
-async function dismissIdea(key){
-  const item=surfaceItemByKey(key);if(!item)return;
-  await updateIdeaLifecycle(item,'dismissed','dismissed');
-  ideaItems=ideaItems.filter(x=>String(x.id||x.title)!==String(item.id||item.title));
-  renderIdeaItems(ideaItems);
-}
-function bindSurfaceActions(){
-  document.querySelectorAll('[data-news-key]').forEach(b=>b.onclick=()=>openFeedStory(b.dataset.newsKey||''));
-  document.querySelectorAll('[data-why-key]').forEach(b=>b.onclick=()=>{const key=b.dataset.whyKey||'',copy=document.querySelector('[data-why-copy="'+CSS.escape(key)+'"]');if(!copy)return;const opening=copy.classList.contains('hidden');copy.classList.toggle('hidden',!opening);b.textContent=opening?'Ocultar razón':'¿Por qué esto?'});
-  document.querySelectorAll('[data-feed-feedback]').forEach(b=>b.onclick=()=>{const item=surfaceItemByKey(b.dataset.feedItem||'');if(item)void persistSurfaceFeedback(item,b.dataset.feedFeedback||'')});
-  document.querySelectorAll('[data-idea-workspace]').forEach(b=>b.onclick=()=>void openIdeaWorkspaceFromIdea(b.dataset.ideaWorkspace||''));
-  document.querySelectorAll('[data-idea-sleep]').forEach(b=>b.onclick=()=>sleepIdea(b.dataset.ideaSleep||''));
-  document.querySelectorAll('[data-idea-dismiss]').forEach(b=>b.onclick=()=>void dismissIdea(b.dataset.ideaDismiss||''));
-  document.querySelectorAll('[data-feed-source]').forEach(a=>a.onclick=()=>{const item=feedItems.find(x=>feedStoryKey(x)===(a.dataset.feedSource||''));if(item)recordFeedSignal('source_opened',item)});
-  document.querySelectorAll('[data-surface-prompt]').forEach(b=>b.onclick=()=>{
-    const prompt=b.dataset.surfacePrompt||'',agent=b.dataset.surfaceAgent||'isabella';
-    if(agent==='sofia'){
-      show('readings');
-      setTimeout(()=>$('#readingsFrame')?.contentWindow?.postMessage({type:'minds:sofia-prompt',prompt},location.origin),220);
-    }else{
-      show('assistant');
-      setTimeout(()=>handle(prompt),80);
-    }
-  });
-  document.querySelectorAll('.weather-toggle').forEach(b=>b.onclick=()=>{
-    const card=b.closest('.weather-card'),week=card?.querySelector('.weather-week');if(!week)return;
-    const opening=week.classList.contains('hidden');week.classList.toggle('hidden',!opening);b.textContent=opening?'Ocultar semana':'Ver semana';
-  });
-}
-let feedBusy=false,ideasBusy=false,feedItems=[],ideaItems=[],ideaWorkspaces=[],researchItems=[],activeFeedStory=null,activeIdeaWorkspace=null;
-const feedOverviewRequests=new Set(),feedQuestionRequests=new Set();
-function dedupeFeedItems(items){
-  return (items||[]).filter(Boolean).filter((x,i,arr)=>{
-    const key=feedStoryKey(x)||String(x.id||x.title||'');
-    return arr.findIndex(y=>(feedStoryKey(y)||String(y.id||y.title||''))===key)===i;
-  }).slice(0,24);
-}
-function fixedTodayFeedItems(){
-  const td=today();
-  const events=(state.events||[]).filter(x=>x.date===td).sort((a,b)=>String(a.start||'').localeCompare(String(b.start||''))).map(x=>({
-    id:'today-event-'+x.id,agent:'minds',section:'today',kind:'commitment',title:(x.start?x.start+' · ':'')+x.title,
-    body:[x.projectId?project(x.projectId):'',x.categoryId?cat(x.categoryId):'',x.duration?x.duration+' min':''].filter(Boolean).join(' · '),
-    icon:'',action_prompt:''
-  }));
-  const tasks=(state.tasks||[]).filter(x=>(x.date===td||taskSpansDay(x,td))&&!x.done&&!x.archivedAt).sort(taskOrder).map(x=>({
-    id:'today-task-'+x.id,agent:'minds',section:'today',kind:'pending',title:x.title,
-    body:[x.projectId?project(x.projectId):'',x.categoryId?cat(x.categoryId):'',x.reminderTime?'Recordatorio '+x.reminderTime:''].filter(Boolean).join(' · '),
-    icon:'',action_prompt:''
-  }));
-  return [...events,...tasks].slice(0,10);
-}
-function renderFeedItems(items){
-  const box=$('#feedList');if(!box)return;
-  const all=dedupeFeedItems(items),generation=String(all.find(x=>x?.metadata?.generation_id)?.metadata?.generation_id||'');
-  const current=all.filter(x=>!generation||String(x?.metadata?.generation_id||'')===generation);
-  const kindOf=x=>String(x?.kind||x?.metadata?.kind||'').toLowerCase(),sectionOf=x=>String(x?.section||x?.metadata?.section||'').toLowerCase();
-  const weather=current.find(x=>kindOf(x)==='weather')||all.find(x=>kindOf(x)==='weather');
-  const allowed=x=>!['weather','clear','news','commitment','pending','research'].includes(kindOf(x))&&sectionOf(x)!=='news'&&sectionOf(x)!=='work';
-  const now=current.filter(allowed).slice(0,5);
-  const norm=v=>String(v||'').toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
-  const anchors=x=>{const text=norm((x?.title||'')+' '+(x?.body||'')),out=new Set();for(const e of (x?.entities||x?.metadata?.entities||[])){const n=norm(e?.name||'');if(n)out.add(n)}for(const p of state.projects||[]){const n=norm(p?.name||'');if(n&&text.includes(n))out.add(n)}const first=norm(x?.title||'').match(/[a-z0-9][a-z0-9&/-]{4,}/)?.[0];if(first)out.add(first);return out};
-  const overlaps=(a,b)=>{const aa=anchors(a),bb=anchors(b);return [...aa].some(x=>bb.has(x))};
-  const ongoing=all.filter(x=>allowed(x)&&(!generation||String(x?.metadata?.generation_id||'')!==generation)&&(String(x.lifecycle_state||'')==='seen'||String(x.user_feedback||'')==='liked')&&!now.some(n=>overlaps(x,n))).slice(0,2);
-  feedItems=dedupeFeedItems([...(weather?[weather]:[]),...now,...ongoing]);
-  const nowHtml=now.length?now.map(x=>surfaceCard(x,'feed')).join(''):'<div class="surface-empty feed-now-empty">No hay sugerencias nuevas. Esto no significa que no tengas pendientes.</div>';
-  const ongoingHtml=ongoing.length?`<section class="feed-section feed-ongoing"><h2 class="feed-section-title">Retomar</h2>${ongoing.map(x=>surfaceCard(x,'feed')).join('')}</section>`:'';
-  renderAhoraWeather(weather);
-  box.innerHTML=`<section class="feed-section feed-suggestions" aria-label="Sugerencias de Isabella">${nowHtml}</section>${ongoingHtml}`;
-  bindSurfaceActions();
-}
-// Ahora: the weather is a small pill next to the title; a tap opens the week.
-function weatherNumbers(body){
-  const text=String(body||'');
-  const now=text.match(/(-?\d+)\s*°C ahora/),range=text.match(/máx\.\s*(-?\d+)°\s*\/\s*mín\.\s*(-?\d+)°/);
-  return {now:now?now[1]:null,max:range?range[1]:null,min:range?range[2]:null,label:text.split('·')[0].trim()};
 }
 // Office · Wetter in Augsburg (Gari, 27.11.2026: «agrega el clima… como lo tiene persönlich, pero para Augsburg»).
 // Das Office hat keinen Feed: die Werte kommen direkt von Open-Meteo (ohne Schlüssel), höchstens alle 30 Minuten neu,
@@ -1057,191 +545,8 @@ function renderOfficeWeather(){
     button.onclick=()=>{const opening=week.classList.contains('hidden');week.classList.toggle('hidden',!opening);button.setAttribute('aria-expanded',String(opening))};
   });
 }
-function renderAhoraWeather(weather){
-  const pill=$('#situationWeather'),week=$('#ahoraWeatherWeek');if(!pill||!week)return;
-  if(OFFICE){renderOfficeWeather();return}
-  if(!weather){
-    pill.innerHTML='<button type="button" class="ahora-weather-pill is-empty" data-weather-settings aria-label="Wetter: kein Ort. Einstellen">'+weatherSymbolSvg('🌡️')+'<span><strong>Wetter</strong><small>Einstellen</small></span></button>';
-    week.innerHTML='';week.classList.add('hidden');
-    pill.querySelector('[data-weather-settings]').onclick=feedPreferencesPanel;
-    return;
-  }
-  const n=weatherNumbers(weather.body),details=Array.isArray(weather.details)?weather.details:(Array.isArray(weather.metadata?.details)?weather.metadata.details:[]);
-  const place=String(weather.title||'').replace(/^Clima\s*·\s*/,'');
-  const range=n.max!=null&&n.min!=null?n.max+'° / '+n.min+'°':'';
-  pill.innerHTML='<button type="button" class="ahora-weather-pill" aria-expanded="'+String(!week.classList.contains('hidden'))+'" aria-controls="ahoraWeatherWeek" aria-label="'+esc('Wetter in '+place+': '+(n.now!=null?n.now+' Grad, ':'')+n.label+'. Woche anzeigen')+'">'+weatherSymbolSvg(weatherConditionEmoji(weather.body))+
-    '<span><strong>'+esc(n.now!=null?n.now+'°':n.label)+'</strong>'+(range?'<small>'+esc(range)+'</small>':'')+'</span></button>';
-  week.innerHTML='<div class="ahora-weather-place"><strong>'+esc(place)+'</strong><span>'+esc(weather.body||'')+'</span></div>'+
-    details.slice(0,7).map(d=>{const v=String(d.value||d.summary||''),sym=weatherConditionEmoji(v);return '<div class="weather-row"><span>'+esc(d.label||d.day||'')+'</span><b>'+(sym==='🌡️'?'':'<span class="weather-row-symbol" aria-hidden="true">'+weatherSymbolSvg(sym)+'</span>')+esc(v)+'</b></div>'}).join('')+
-    '<button type="button" class="ahora-text-button" data-weather-settings>Ort ändern</button>';
-  const button=pill.querySelector('.ahora-weather-pill');
-  button.onclick=()=>{const opening=week.classList.contains('hidden');week.classList.toggle('hidden',!opening);button.setAttribute('aria-expanded',String(opening))};
-  week.querySelector('[data-weather-settings]').onclick=feedPreferencesPanel;
-}
-async function renderFeed(force=false){
-  if(OFFICE){renderOfficeWeather();return}
-  void window.MINDS_SITUATION?.render?.();
-  if(!String(state.feedPreferences?.weatherLocation||'').trim()&&!$('#situationWeather')?.children.length)renderAhoraWeather(null);
-  const box=$('#feedList'),status=$('#feedRefreshStatus');if(!box||feedBusy)return;feedBusy=true;
-  let visible=[...feedItems];
-  try{
-    const cached=await (window.ISABELLA_AI?.loadSurface?.('feed','isabella',{allowStale:true})||[]);
-    visible=dedupeFeedItems([...(cached||[]),...visible]);
-    if(visible.length)renderFeedItems(visible);else box.innerHTML='<div class="surface-loading">Lade …</div>';
-    const hasCurrent=(cached||[]).some(x=>Number(x?.metadata?.surface_version||0)>=11);
-    if(status&&(force||!hasCurrent))status.textContent='Aktualisiere …';
-    const request=await window.ISABELLA_AI?.startFeedRefresh?.(state,{force,currentItems:visible});
-    if(!request||request.skipped){try{localStorage.removeItem('isabella-feed-dirty')}catch{}if(status)status.textContent='';return}
-    if(status)status.textContent='Aktualisiere …';
-    const result=await window.ISABELLA_AI?.waitForFeedRefresh?.(request.generation_id,{timeoutMs:90000,intervalMs:1600});
-    if(result?.status==='succeeded'){
-      try{localStorage.removeItem('isabella-feed-dirty')}catch{}
-      const fresh=result.items||await window.ISABELLA_AI?.loadSurface?.('feed','isabella',{allowStale:true})||[];
-      if(fresh.length)renderFeedItems(fresh);
-      if(status){status.textContent='Aktuell';setTimeout(()=>{if(status.textContent==='Aktuell')status.textContent=''},1800)}
-    }else if(result?.status==='pending'){
-      if(status)status.textContent='Aktualisiere im Hintergrund …';
-      setTimeout(()=>{if(status.textContent==='Aktualisiere im Hintergrund …')status.textContent=''},4500);
-    }
-  }catch(err){
-    if(visible.length)renderFeedItems(visible);else box.innerHTML='<div class="surface-empty">Konnte gerade nicht aktualisieren.</div>';
-    if(status){status.textContent='Nicht aktualisiert';setTimeout(()=>{if(status.textContent==='Nicht aktualisiert')status.textContent=''},2600)}
-  }finally{
-    feedBusy=false;
-  }
-}
-function feedThreadFor(item){
-  const key=feedStoryKey(item);if(!key)return null;
-  if(!state.feedThreads[key])state.feedThreads[key]={key,title:String(item.title||''),source_url:String(item.source_url||item.metadata?.source_url||''),created:new Date().toISOString(),updated:new Date().toISOString(),overview:'',messages:[]};
-  const thread=state.feedThreads[key];
-  if(Object.prototype.hasOwnProperty.call(thread,'overviewLoading'))delete thread.overviewLoading;
-  if(typeof thread.overview!=='string')thread.overview='';
-  if(!thread.overview&&Array.isArray(thread.messages)&&thread.messages.length&&thread.messages[0]?.role==='assistant'){
-    const firstUser=thread.messages.findIndex(m=>m.role==='user');
-    if(firstUser!==0){thread.overview=String(thread.messages[0].text||'');thread.overviewSources=thread.messages[0].sources||[];thread.messages=thread.messages.slice(1);save()}
-  }
-  return thread;
-}
-function renderFeedOverview(item){
-  const thread=feedThreadFor(item),article=$('#feedDetailArticle');if(!article||!thread)return;
-  const itemDetail=String(item.detail||item.metadata?.detail||'').trim();
-  const detail=itemDetail||String(thread.overview||'').trim();
-  if(feedOverviewRequests.has(thread.key)&&!detail){article.innerHTML='<div class="feed-detail-loading">Buscando contexto y antecedentes…</div>';return}
-  article.innerHTML=detail?`<div class="feed-detail-copy">${formatMessageText(detail)}</div>${Array.isArray(thread.overviewSources)&&thread.overviewSources.length?`<div class="feed-detail-sources">${thread.overviewSources.map(s=>`<a href="${/^https?:\/\//i.test(String(s.url||''))?esc(s.url):'#'}" target="_blank" rel="noopener">${esc(s.title||'Fuente')}</a>`).join('')}</div>`:''}`:'';
-}
-function renderFeedThread(item){
-  const thread=feedThreadFor(item),log=$('#feedThreadLog');if(!thread||!log)return;
-  const pending=feedQuestionRequests.has(thread.key)?'<div class="feed-thread-message assistant pending"><div class="feed-thread-text">Buscando una respuesta…</div></div>':'';
-  log.innerHTML=(thread.messages||[]).map(m=>`<div class="feed-thread-message ${m.role}"><div class="feed-thread-text">${formatMessageText(m.text||'')}</div>${Array.isArray(m.sources)&&m.sources.length?`<div class="feed-thread-sources">${m.sources.map(s=>`<a href="${/^https?:\/\//i.test(String(s.url||''))?esc(s.url):'#'}" target="_blank" rel="noopener">${esc(s.title||'Fuente')}</a>`).join('')}</div>`:''}</div>`).join('')+pending;
-  requestAnimationFrame(()=>{const sc=$('#feedDetailScroll');if(sc&&(thread.messages?.length||pending))sc.scrollTop=sc.scrollHeight});
-}
-async function hydrateFeedStory(item){
-  const thread=feedThreadFor(item);if(!thread)return;
-  const key=thread.key;if(feedOverviewRequests.has(key))return;
-  const existing=String(item.detail||item.metadata?.detail||thread.overview||'').trim();if(existing){renderFeedOverview(item);return}
-  feedOverviewRequests.add(key);renderFeedOverview(item);
-  try{
-    const result=await window.ISABELLA_AI?.feedStory?.(item,state,'',[]);
-    if(!result?.reply)throw new Error('La ampliación no devolvió contenido.');
-    thread.overview=String(result.reply);thread.overviewSources=result.sources||[];thread.updated=new Date().toISOString();recordFeedSignal('expanded',item);
-  }catch(e){
-    thread.overview='No pude ampliar esta noticia ahora mismo. Puedes abrir la fuente original o intentarlo de nuevo más tarde.';
-  }finally{
-    feedOverviewRequests.delete(key);thread.updated=new Date().toISOString();save();renderFeedOverview(item)
-  }
-}
 
-function feedFollowChip(entity){
-  const name=String(entity?.name||'').trim();if(!name)return '';
-  const followed=(state.feedPreferences?.followGraph||[]).some(x=>String(x.name||'').toLowerCase()===name.toLowerCase());
-  return `<button class="feed-follow-chip ${followed?'following':''}" data-feed-follow-name="${esc(name)}" data-feed-follow-type="${esc(entity.type||'other')}" data-feed-follow-focus="${esc(entity.focus||'')}">${followed?'Siguiendo':'Seguir'} · ${esc(name)}</button>`;
-}
-function bindFeedFollowChips(){
-  $$('#feedDetail [data-feed-follow-name]').forEach(b=>b.onclick=()=>{
-    const name=b.dataset.feedFollowName||'',type=b.dataset.feedFollowType||'other',focus=b.dataset.feedFollowFocus||'';if(!name)return;
-    const graph=state.feedPreferences.followGraph||[];
-    if(!graph.some(x=>String(x.name||'').toLowerCase()===name.toLowerCase())){
-      graph.push({id:uid(),name,type,focus,active:true});state.feedPreferences.followGraph=graph;state.feedPreferences.following=graph.map(x=>x.name);recordFeedSignal('followed',activeFeedStory,{entity:name});save();
-    }
-    b.textContent='Siguiendo · '+name;b.classList.add('following');
-  });
-}
-function openFeedStory(key){
-  const item=feedItems.find(x=>feedStoryKey(x)===key);if(!item)return;
-  activeFeedStory=item;recordFeedSignal('opened',item);void markSurfaceSeen(item);$('#feedDetailTitle').textContent=item.title||'';$('#feedDetailSummary').textContent=item.body||'';
-  const kind=String(item.kind||item.metadata?.kind||'news').toLowerCase(),sourceUrl=String(item.source_url||item.metadata?.source_url||'').trim(),sourceTitle=String(item.source_title||item.metadata?.source_title||'Fuente').trim()||'Fuente';
-  const detail=String(item.detail||item.metadata?.detail||'').trim(),imageUrl=String(item.image_url||item.metadata?.image_url||'').trim(),imageAlt=String(item.image_alt||item.metadata?.image_alt||item.title||'').trim();
-  $('#feedDetailMeta').innerHTML=`<span>SEÑAL</span>${/^https?:\/\//i.test(sourceUrl)?`<a href="${esc(sourceUrl)}" target="_blank" rel="noopener">${esc(sourceTitle)} ↗</a>`:''}`;
-  const media=$('#feedDetailMedia');media.innerHTML=/^https?:\/\//i.test(imageUrl)?`<figure><img src="${esc(imageUrl)}" alt="${esc(imageAlt)}"><figcaption>${esc(sourceTitle)}</figcaption></figure>`:'';
-  media.querySelector('img')?.addEventListener('error',()=>{media.innerHTML=''});
-  $('#feedDetailFollow').innerHTML='';
-  $('#feedDetail').classList.remove('hidden');$('#feedDetail').setAttribute('aria-hidden','false');document.body.classList.add('feed-detail-open');renderFeedOverview(item);renderFeedThread(item);
-  if(!['weather','commitment','pending'].includes(kind)&&!detail)hydrateFeedStory(item);
-}
-function closeFeedStory(){$('#feedDetail').classList.add('hidden');$('#feedDetail').setAttribute('aria-hidden','true');document.body.classList.remove('feed-detail-open');activeFeedStory=null}
-async function submitFeedStoryQuestion(text){
-  const item=activeFeedStory,thread=item?feedThreadFor(item):null;if(!item||!thread)return;
-  const key=thread.key;if(feedQuestionRequests.has(key))return;
-  const q=String(text||'').trim();if(!q)return;
-  const send=$('#feedThreadForm .send');
-  thread.messages.push({id:uid(),role:'user',text:q,at:new Date().toISOString()});thread.updated=new Date().toISOString();save();recordFeedSignal('questioned',item);
-  feedQuestionRequests.add(key);setWorking(send,true);renderFeedThread(item);
-  try{
-    const result=await window.ISABELLA_AI?.feedStory?.(item,state,q,thread.messages||[]);
-    if(!result?.reply)throw new Error('La respuesta del Feed llegó vacía.');
-    thread.messages.push({id:uid(),role:'assistant',text:result.reply,sources:result.sources||[],at:new Date().toISOString()})
-  }catch(e){
-    thread.messages.push({id:uid(),role:'assistant',text:'No pude profundizar esta señal ahora mismo. Inténtalo de nuevo.',at:new Date().toISOString()})
-  }finally{
-    feedQuestionRequests.delete(key);setWorking(send,false);thread.updated=new Date().toISOString();save();
-    if(activeFeedStory&&feedStoryKey(activeFeedStory)===key)renderFeedThread(item)
-  }
-}
 
-async function renderIdeas(force=false){
-  const box=$('#ideasList'),generate=$('#generateIdeas');if(!box||ideasBusy)return;ideasBusy=true;
-  if(force&&generate){generate.disabled=true;setWorking(generate,true)}
-  box.innerHTML='<div class="surface-loading">Buscando una propuesta que pueda convertirse en trabajo…</div>';
-  try{
-    const [items,workspaces]=await Promise.all([window.ISABELLA_AI?.ideas?.(state,{force})||[],loadIdeaWorkspaces()]);
-    ideaWorkspaces=workspaces||[];
-    renderIdeaItems((items||[]).slice(0,3));
-  }catch(err){box.innerHTML='<div class="surface-empty">No pude actualizar Ideas ahora mismo.</div>'}
-  finally{ideasBusy=false;if(generate){generate.disabled=false;setWorking(generate,false)}}
-}
-function readingsUrl(){
-  return location.pathname.includes('/isabella/')?'../theory/?embedded=1':'./theory/?embedded=1';
-}
-let queuedSofiaRequest=null;
-function sendReadingsMessage(message){
-  $('#readingsFrame')?.contentWindow?.postMessage(message,location.origin);
-}
-function ensureReadings(){
-  const frame=$('#readingsFrame');if(!frame)return;
-  if(!frame.dataset.bridgeBound){
-    frame.dataset.bridgeBound='1';
-    frame.addEventListener('load',()=>{
-      frame.dataset.ready='1';
-      sendReadingsMessage({type:'minds:sofia-state-request'});
-      if(queuedSofiaRequest){const request=queuedSofiaRequest;queuedSofiaRequest=null;sendReadingsMessage(request)}
-    });
-  }
-  if(!frame.dataset.loaded){frame.dataset.loaded='1';frame.src=readingsUrl()}
-  else if(frame.dataset.ready==='1')sendReadingsMessage({type:'minds:sofia-state-request'});
-}
-function openSofia(prompt=''){
-  show('readings');
-  const frame=$('#readingsFrame'),request={type:prompt?'minds:sofia-prompt':'minds:sofia-open',prompt};
-  if(frame?.dataset.ready==='1')sendReadingsMessage(request);
-  else queuedSofiaRequest=request;
-}
-window.addEventListener('message',e=>{
-  const frame=$('#readingsFrame');
-  if(e.origin!==location.origin||e.source!==frame?.contentWindow||e.data?.type!=='minds:sofia-state')return;
-  const open=!!e.data.open&&document.body.dataset.section==='readings';
-  $('#readingsScreen')?.classList.toggle('sofia-chat-active',open);
-  document.body.classList.toggle('sofia-chat-open',open);
-});
 let pendingReplyTo=null;
 function isEventMessage(m){
   return m?.role==='assistant'&&(m.metadata?.author==='system'||!!window.MINDS_TURN_INTEGRITY?.isSystemNotice?.(m.text));
@@ -1380,17 +685,6 @@ function say(role,text,meta={}){
   if(state.messages.length>800)state.messages=state.messages.slice(-800);
   save();renderMessages();
   return message;
-}
-function syncOrbCompact(force=null){
-  const scroller=$('.assistant-scroll'),orb=$('#orbButton'),home=$('#orbHome'),dock=$('#orbDock');if(!scroller||!orb||!home||!dock)return;
-  const hasUserConversation=state.messages.some(m=>m.role==='user'&&String(m.text||'').trim());
-  const compact=force===null?hasUserConversation:!!force;
-  const docked=compact&&state.screen==='assistant';
-  scroller.classList.toggle('orb-compact',compact);
-  document.body.classList.toggle('isabella-orb-docked',docked);
-  const target=docked?dock:home;
-  if(orb.parentElement!==target)target.appendChild(orb);
-  dock.setAttribute('aria-hidden',docked?'false':'true');
 }
 function captureAssistantScroll(){
   const scroller=$('.assistant-scroll'),box=$('#messages');if(!scroller||!box)return {nearBottom:true};
@@ -1537,7 +831,6 @@ function renderMessages(forceBottom=false){
   const box=$('#messages');
   state.messages=normalizeMessages(state.messages);
   const nextRenderKey=messageRenderKey(state.messages);
-  syncOrbCompact();
   if(nextRenderKey===lastMessagesRenderKey){
     if(forceBottom)requestAnimationFrame(()=>scrollAssistantToLatest(true));
     return;
@@ -1750,7 +1043,6 @@ function bindMessageReactions(){
 }
 
 function renderToday(){const d=today(),ev=state.events.filter(x=>x.date===d).sort((a,b)=>a.start.localeCompare(b.start)),ta=state.tasks.filter(x=>(x.date===d||taskSpansDay(x,d))&&activeTask(x)&&x.mine!==false);$('#todaySummary').textContent=`${ev.length} ${ev.length===1?'Termin':'Termine'} · ${ta.length} ${ta.length===1?'Aufgabe':'Aufgaben'}`;$('#todayNext').textContent=ev[0]?`${ev[0].start} · ${ev[0].title}`:'Kein nächster Termin'}
-function orb(mode='idle',label=''){const o=$('#orbButton');if(!o)return;o.classList.remove('listening','thinking');if(mode!=='idle')o.classList.add(mode);const s=$('#orbStatus');if(s)s.textContent=label}
 function setWorking(el,on){if(el)el.classList.toggle('is-working',!!on);if(el?.id==='sendButton')composerStand()}
 function localFallback(text){const n=text.toLowerCase();if(/was habe ich heute|was steht heute|heute an|qué tengo hoy|que tengo hoy/.test(n)){const d=today(),e=state.events.filter(x=>x.date===d),t=state.tasks.filter(x=>x.date===d&&activeTask(x));return `Heute: ${e.length} ${e.length===1?'Termin':'Termine'} und ${t.length} ${t.length===1?'offene Aufgabe':'offene Aufgaben'}.`}if(/kalender|calendario|agenda/.test(n)){show('calendar');return 'Ich öffne den Kalender.'}return KI('{Wer} ist gerade nicht erreichbar. Bitte versuche es gleich noch einmal.')}
 function rememberCandidates(items){for(const m of items||[]){if(!m?.content)continue;const exists=(state.memory||[]).some(x=>(typeof x==='object'?x.content:String(x))===m.content);if(!exists)state.memory.push({id:uid(),kind:normalizeMemoryKind(m.kind),content:m.content,confidence:Number(m.confidence??.7),status:'active',source:m.source||'ai_derived',metadata:{...(m.metadata||{}),derived:true,accepted_fact:false}})}save()}
@@ -2476,7 +1768,7 @@ function applyFeedPreferencesProposal(p){
   graph=graph.filter(x=>x.name).slice(0,120);
   const weatherLocation=Object.prototype.hasOwnProperty.call(p,'weather_location')?String(p.weather_location||'').trim():String(prefs.weatherLocation||'');
   state.feedPreferences={...prefs,topics,customTopics,followGraph:graph,following:graph.map(x=>x.name),instructions,weatherLocation};
-  save();closeModal();renderFeed(true);
+  save();closeModal();
   const added=(p.add_entities||[]).length,removed=(p.remove_entities||[]).length,weatherChanged=Object.prototype.hasOwnProperty.call(p,'weather_location');
   sayEvent(`Listo. Actualicé tu Feed${added?' y añadí '+added+(added===1?' seguimiento':' seguimientos'):''}${removed?'; quité '+removed:''}${weatherChanged?(weatherLocation?'; usaré '+weatherLocation+' como lugar habitual para el clima':'; dejé el clima sin ubicación habitual'):''}. La próxima edición ya usará estos ajustes.`);
 }
@@ -3204,10 +2496,10 @@ async function handle(text,attachments=[],replyTo=null,options={}){
     ?{source_turn_id:pending.source_turn_id,receipt_id:pending.receipt_id}:null;
   const userTurn=say('user',text||'Ich sende dir dieses Bild.',{id:durableRequestId||undefined,attachments:copy,replyTo,
     metadata:durableRequestId?{durable_request_id:durableRequestId}:{} });
-  clearReplyTarget();setChatActivity(KI('📨 Wird an {wen} gesendet …'));orb('thinking',KI('{Wer} denkt nach…'));setWorking($('#sendButton'),true);
+  clearReplyTarget();setChatActivity(KI('📨 Wird an {wen} gesendet …'));setWorking($('#sendButton'),true);
   try{
     if(window.ISABELLA_AI?.ask){
-      const result=await window.ISABELLA_AI.ask(text||'Ich sende dir dieses Bild.',state,{attachments:copy,replyTo,durableRequestId,continuation:candidate,onProgress:event=>{if(event?.phase==='reading')zeigeGelesen(userTurn?.id);if(event?.label){orb('thinking',event.label);setChatActivity(event.label,event)}},onTextDelta:(delta,full)=>{setChatActivity(KI('✍️ {Wer} antwortet …'),{done:'Antwort geschrieben'});streamAssistantDelta(delta,full)},onTextReset:()=>clearAssistantStream()});
+      const result=await window.ISABELLA_AI.ask(text||'Ich sende dir dieses Bild.',state,{attachments:copy,replyTo,durableRequestId,continuation:candidate,onProgress:event=>{if(event?.phase==='reading')zeigeGelesen(userTurn?.id);if(event?.label){setChatActivity(event.label,event)}},onTextDelta:(delta,full)=>{setChatActivity(KI('✍️ {Wer} antwortet …'),{done:'Antwort geschrieben'});streamAssistantDelta(delta,full)},onTextReset:()=>clearAssistantStream()});
       state.pendingIntent=null;
       clearAssistantStream();
       if(result?.durable){
@@ -3313,7 +2605,7 @@ async function handle(text,attachments=[],replyTo=null,options={}){
     void syncDurableChatJobs();
   }
   finally{
-    clearAssistantStream();setChatActivity('');orb();setWorking($('#sendButton'),false);
+    clearAssistantStream();setChatActivity('');setWorking($('#sendButton'),false);
     if(OFFICE&&window.APP_CHAT_RUNTIME!=='legacy'){
       if(copy.length)await persistOfficeAttachments(durableRequestId,copy);
       void window.TBA_OFFICE_ENGINE_CHAT?.reconcile?.();
@@ -3462,12 +2754,7 @@ async function hydrateChatImages(){
 }
 
 function bind(){
- const assistantScroll=$('.assistant-scroll');
- const updateOrbCompact=()=>syncOrbCompact(state.messages.some(m=>m.role==='user'&&String(m.text||'').trim())||Number(assistantScroll?.scrollTop||0)>48);
- assistantScroll?.addEventListener('scroll',updateOrbCompact,{passive:true});
- updateOrbCompact();
  const i=$('#chatInput'),imageInput=$('#chatImageInput'),attachButton=$('#attachButton');
- i.addEventListener('focus',()=>syncOrbCompact(true));
  const autosize=()=>{i.style.height='auto';i.style.height=Math.min(i.scrollHeight,156)+'px';composerStand()};
  chatNachUnten();
  attachButton.onclick=()=>imageInput.click();
@@ -3498,25 +2785,11 @@ function bind(){
  document.querySelectorAll('.main-nav-item').forEach(b=>b.onclick=()=>show(b.dataset.nav));
  document.querySelectorAll('.lens-nav-item').forEach(b=>b.onclick=()=>show(b.dataset.nav));
 
- $('#generateIdeas').onclick=()=>renderIdeas(true);
- $('#closeFeedDetail').onclick=closeFeedStory;
- const feedThreadInput=$('#feedThreadInput'),feedThreadForm=$('#feedThreadForm');
- const autosizeFeedThread=()=>{feedThreadInput.style.height='auto';feedThreadInput.style.height=Math.min(feedThreadInput.scrollHeight,132)+'px'};
- feedThreadInput.addEventListener('input',autosizeFeedThread);autosizeFeedThread();
- feedThreadInput.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();feedThreadForm.requestSubmit()}});
- feedThreadForm.onsubmit=e=>{e.preventDefault();const q=feedThreadInput.value.trim();if(!q)return;feedThreadInput.value='';autosizeFeedThread();submitFeedStoryQuestion(q)};
- $('#openSofiaButton').onclick=()=>openSofia();
- $('#closeIdeaWorkspace').onclick=closeIdeaWorkspace;
- const ideaWorkspaceInput=$('#ideaWorkspaceInput'),ideaWorkspaceForm=$('#ideaWorkspaceForm');
- const autosizeIdeaWorkspace=()=>{ideaWorkspaceInput.style.height='auto';ideaWorkspaceInput.style.height=Math.min(ideaWorkspaceInput.scrollHeight,132)+'px'};
- ideaWorkspaceInput.addEventListener('input',autosizeIdeaWorkspace);autosizeIdeaWorkspace();
- ideaWorkspaceInput.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();ideaWorkspaceForm.requestSubmit()}});
- ideaWorkspaceForm.onsubmit=e=>{e.preventDefault();const q=ideaWorkspaceInput.value.trim();if(!q)return;ideaWorkspaceInput.value='';autosizeIdeaWorkspace();void runIdeaWorkspace(q)};
  $('#todayCard').onclick=()=>{state.date=today();state.view='month';show('calendar')};$('#backButton').onclick=()=>show('assistant');$('#todayButton').onclick=()=>{state.date=today();save();renderCalendar()};$('#prevButton').onclick=()=>move(-1);$('#nextButton').onclick=()=>move(1);$$('[data-view]').forEach(b=>b.onclick=()=>{state.view=b.dataset.view;save();renderCalendar()});$('#menuButton').onclick=openDrawer;window.matchMedia?.('(min-width: 950px)')?.addEventListener?.('change',()=>placeGlobalMenu(state.screen));$('#closeDrawer').onclick=closeDrawer;$('#drawerBackdrop').onclick=closeDrawer;$('#closeModal').onclick=closeModal;$('#modalBackdrop').onclick=closeModal;$$('[data-action]').forEach(b=>b.onclick=()=>{closeDrawer();action(b.dataset.action)});$$('#drawer [data-shell-nav]').forEach(b=>b.onclick=()=>{closeDrawer();showSection(b.dataset.shellNav)});initVoice();void initWindowShell(); }
 /* Pull-to-refresh checks existing sources; generating entirely new Ideas remains an explicit choice. */
 function initSituationPullRefresh(){
-  for(const view of ['feed','bandeja']){
-    const screen=$('#'+(view==='feed'?'feedScreen':'bandejaScreen'));
+  for(const view of ['feed']){
+    const screen=$('#feedScreen');
     const scroller=screen?.querySelector('.surface-scroll');
     const indicator=screen?.querySelector('[data-pull-indicator="'+view+'"]');
     const label=indicator?.querySelector('span');
@@ -3528,7 +2801,7 @@ function initSituationPullRefresh(){
       if(!refreshing){indicator.style.opacity='';label.style.transform='';label.textContent='Zum Aktualisieren ziehen'}
     };
     scroller.addEventListener('touchstart',event=>{
-      if(refreshing||event.touches.length!==1||!screen.classList.contains('active')||scroller.scrollTop>1||feedBusy&&view==='feed'||document.body.classList.contains('drawer-open'))return;
+      if(refreshing||event.touches.length!==1||!screen.classList.contains('active')||scroller.scrollTop>1||document.body.classList.contains('drawer-open'))return;
       if(event.target.closest?.('button,a,input,textarea,select,[contenteditable="true"]'))return;
       start={x:event.touches[0].clientX,y:event.touches[0].clientY};
       travel=0;pulling=false;
@@ -3553,7 +2826,7 @@ function initSituationPullRefresh(){
       indicator.style.opacity='1';
       label.style.transform='translateY(4px)';
       label.textContent='Aktualisiere …';
-      Promise.resolve().then(()=>view==='feed'?Promise.all([window.MINDS_AHORA?.render?.({fresh:true}),window.ISABELLA_SYNC_PULL_NOW?.(),renderFeed(false)]):window.MINDS_BANDEJA?.refresh?.()).catch(()=>{
+      Promise.all([window.MINDS_AHORA?.render?.({fresh:true}),window.ISABELLA_SYNC_PULL_NOW?.(),renderOfficeWeather()]).catch(()=>{
         label.textContent='Nicht aktualisiert';
       }).finally(()=>{
         refreshing=false;indicator.classList.remove('is-refreshing');
@@ -3564,7 +2837,6 @@ function initSituationPullRefresh(){
     scroller.addEventListener('touchcancel',()=>finish(true),{passive:true});
   }
 }
-function initSwipe(){const a=$('#swipeArea');let sx=0,sy=0,on=false;a.addEventListener('touchstart',e=>{if(e.touches.length!==1)return;if(e.target.closest?.('.message,.message-actions,.composer-wrap,.generated-artifact,a,button,input,textarea')){on=false;return}const t=e.touches[0];sx=t.clientX;sy=t.clientY;on=true},{passive:true});a.addEventListener('touchend',e=>{if(!on)return;on=false;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;if(Math.abs(dx)>46&&Math.abs(dx)>Math.abs(dy)*1.05){if(dx<0&&state.screen==='assistant')show('calendar');else if(dx>0&&state.screen==='calendar')show('assistant')}},{passive:true})}
 function initVoice(){
   const R=window.SpeechRecognition||window.webkitSpeechRecognition;
   let recorder=null,stream=null,chunks=[],discard=false,fallbackRec=null,phase='idle';
@@ -3586,13 +2858,13 @@ function initVoice(){
     setTimeout(()=>{try{transcript.focus();transcript.setSelectionRange(transcript.value.length,transcript.value.length)}catch{}},80);
   };
   const transcribe=async(blob)=>{
-    phase='transcribing';transcript.readOnly=true;$('#focusStatus').textContent='Transkribiere …';setText('');primary.textContent='…';secondary.textContent='Abbrechen';orb('thinking','Transkribiere …');
+    phase='transcribing';transcript.readOnly=true;$('#focusStatus').textContent='Transkribiere …';setText('');primary.textContent='…';secondary.textContent='Abbrechen';
     try{
       const text=await window.ISABELLA_AI.transcribe(blob);
       if(!text){$('#focusStatus').textContent='Audio nicht verstanden';secondary.textContent='Wiederholen';primary.textContent='Schließen';phase='empty';return}
-      review(text);orb();
+      review(text);
     }catch(err){
-      $('#focusStatus').textContent='Transkription fehlgeschlagen';setText(err?.message||'Bitte erneut versuchen.');transcript.readOnly=true;secondary.textContent='Wiederholen';primary.textContent='Schließen';phase='error';orb();
+      $('#focusStatus').textContent='Transkription fehlgeschlagen';setText(err?.message||'Bitte erneut versuchen.');transcript.readOnly=true;secondary.textContent='Wiederholen';primary.textContent='Schließen';phase='error';
     }
   };
   const browserFallback=()=>{
@@ -3607,7 +2879,7 @@ function initVoice(){
   };
   const start=async()=>{
     window.ISABELLA_VOICE_OUTPUT?.stop();
-    discard=false;openFocus();orb('listening','Höre zu …');phase='recording';
+    discard=false;openFocus();phase='recording';
     transcript.readOnly=true;setText('');$('#focusStatus').textContent='Höre zu …';primary.textContent='Stopp';secondary.textContent='Abbrechen';
     if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder||!window.ISABELLA_AI?.transcribe){browserFallback();return}
     try{
@@ -3651,7 +2923,7 @@ function initVoice(){
   // zur Sprachleiste. Nur wenn das hier nicht starten kann, öffnet der Knopf Live auf einer eigenen Seite.
   const liveButton=$('#liveButton');if(liveButton)liveButton.onclick=()=>{window.ISABELLA_VOICE_OUTPUT?.stop();if(!window.ISABELLA_VOICE_CHAT?.start())location.href='./live/'};
 }
-function openFocus(){$('#focusMode').classList.remove('hidden');$('#focusStatus').textContent='Höre zu …';const t=$('#focusTranscript');if(t){t.value='';t.textContent='';t.readOnly=true}}function closeFocus(){$('#focusMode').classList.add('hidden');orb()}
+function openFocus(){$('#focusMode').classList.remove('hidden');$('#focusStatus').textContent='Höre zu …';const t=$('#focusTranscript');if(t){t.value='';t.textContent='';t.readOnly=true}}function closeFocus(){$('#focusMode').classList.add('hidden')}
 function startWeek(d){const x=new Date(d);const day=(x.getDay()+6)%7;return addDays(x,-day)} function weekNo(d){const x=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const n=x.getUTCDay()||7;x.setUTCDate(x.getUTCDate()+4-n);const y=new Date(Date.UTC(x.getUTCFullYear(),0,1));return Math.ceil((((x-y)/86400000)+1)/7)}
 function move(dir){let d=fromIso(state.date);if(state.view==='day')d=addDays(d,dir);else if(state.view==='week'||state.view==='aufgaben')d=addDays(d,dir*7);else d=new Date(d.getFullYear(),d.getMonth()+dir,1);state.date=iso(d);save();renderCalendar()}
 /* Native continuous planning shows the *same* canonical tasks on Week/Month.
@@ -4499,18 +3771,10 @@ function toggleTaskDone(id){
   mutation('task',t.done?'complete':'reopen',before,t,'manual');save();renderCalendar();
   if(!$('#modal')?.classList.contains('hidden'))closeModal();
 }
-function completeTask(id){
-  const t=state.tasks.find(x=>x.id===id);if(!t||t.done)return;toggleTaskDone(id);
-}
 function archiveTask(id){
   const t=state.tasks.find(x=>x.id===id);if(!t)return;const before=clone(t);
   t.archivedAt=new Date().toISOString();
   mutation('task','archive',before,t,'manual');save();renderCalendar();closeModal();
-}
-function restoreTask(id){
-  const t=state.tasks.find(x=>x.id===id);if(!t)return;const before=clone(t);
-  t.archivedAt=null;t.done=false;t.completedAt=null;
-  mutation('task','restore',before,t,'manual');save();tasksPanel();
 }
 function deleteItem(kind,id){
   const item=itemBy(kind,id);if(!item)return;
@@ -4698,237 +3962,8 @@ function openDrawer(){
       :'TBA Office · Version '+assetVersion;
   }
   const refresh=$('#refreshViewAction');if(refresh){refresh.classList.toggle('hidden',!['feed','bandeja'].includes(state.screen));refresh.textContent=state.screen==='feed'?'Heute aktualisieren':'Eingang aktualisieren'}const d=$('#drawer');d.classList.remove('hidden');d.scrollTop=0;$('#drawerBackdrop').classList.remove('hidden');document.body.classList.add('drawer-open')}function closeDrawer(){$('#drawer').classList.add('hidden');$('#drawerBackdrop').classList.add('hidden');document.body.classList.remove('drawer-open')}function modal(title,body){$('#modalTitle').textContent=title;$('#modalBody').innerHTML=body;$('#modal').classList.remove('artifact-image-modal');$('#modal').classList.remove('hidden');$('#modalBackdrop').classList.remove('hidden')}function closeModal(){$('#modal').classList.add('hidden');$('#modal').classList.remove('artifact-image-modal');$('#modalBackdrop').classList.add('hidden')}
-function action(a){if(a==='refreshview'){if(state.screen==='feed'){window.MINDS_AHORA?.render?.({fresh:true});void renderFeed(false)}if(state.screen==='bandeja')void window.MINDS_BANDEJA?.refresh?.()}if(a==='tasks')tasksPanel();if(a==='new')newPanel();if(a==='memory')memoryPanel();if(a==='assistantprefs')assistantPreferencesPanel();if(a==='push')void pushNotificationsPanel();if(a==='permissions')void contextualAutonomyPanel();if(a==='reviews')void reviewEconomyPanel();if(a==='routines')routinesPanel();if(a==='intents')void standingIntentsPanel();if(a==='continuity')void continuityPanel();if(a==='skills')skillsPanel();if(a==='doctor')void doctorPanel();if(a==='feedprefs')feedPreferencesPanel();if(a==='artifacts')void artifactsPanel();if(a==='aiusage')void aiUsagePanel();if(a==='categories')categoriesPanel()}
-function reviewAgeCopy(hours){
-  const n=Math.max(0,Number(hours||0));
-  if(n<1)return 'ahora';
-  if(n<24)return 'hace '+Math.max(1,Math.round(n))+' h';
-  const d=Math.max(1,Math.floor(n/24));
-  return d===1?'hace 1 día':'hace '+d+' días';
-}
-function reviewExpiryCopy(value){
-  if(!value)return '';
-  const ms=new Date(value).getTime()-Date.now();
-  if(!Number.isFinite(ms))return '';
-  if(ms<=0)return 'caduca al próximo mantenimiento';
-  const h=Math.ceil(ms/3600000);
-  if(h<24)return 'caduca en '+h+' h';
-  const d=Math.ceil(h/24);return 'caduca en '+d+(d===1?' día':' días');
-}
-function reviewProposalFromItem(item){
-  const meta=item?.metadata&&typeof item.metadata==='object'?item.metadata:{};
-  const candidate=meta.candidate&&typeof meta.candidate==='object'?meta.candidate:null;
-  if(item?.item_kind!=='shadow_decision'||!candidate)return null;
-  return {...candidate,request_id:meta.request_id||candidate.request_id||null};
-}
-function reviewEconomyRow(item,buttonLabel='Revisar'){
-  const expiry=reviewExpiryCopy(item.review_expires_at);
-  const lane=item.review_lane==='authority_boundary'?'Decisión individual':item.review_lane==='bounded_change'?'Cambio acotado':'Reversible';
-  return `<div class="review-economy-row">
-    <div class="row-main"><b>${esc(item.title||'Revisión pendiente')}</b><div class="small">${esc(lane)} · ${esc(reviewAgeCopy(item.age_hours))}${expiry?' · '+esc(expiry):''}</div></div>
-    <button class="secondary" data-review-item-kind="${esc(item.item_kind)}" data-review-item-id="${esc(item.item_id)}">${esc(buttonLabel)}</button>
-  </div>`;
-}
-async function reviewEconomyPanel(){
-  const sb=window.MINDS_SUPABASE;
-  if(!sb){modal('Revisiones','<div class="small">Conecta la memoria para ver las revisiones pendientes.</div>');return}
-  modal('Revisiones','<div class="surface-loading">Organizando lo que realmente necesita tu decisión…</div>');
-  try{
-    const {data:{session}}=await sb.auth.getSession();if(!session)throw new Error('Sin sesión');
-    const [summaryQ,queueQ,batchesQ,admissionQ]=await Promise.all([
-      sb.rpc('minds_review_debt_summary'),
-      sb.from('minds_review_routing_v1').select('item_kind,item_id,title,review_class,consequence,reversibility,created_at,age_hours,metadata,batchable,batch_key,expiry_policy,review_expires_at,protected_from_expiry,review_lane,dependency_blocking,window_closing,routing_reason').order('created_at',{ascending:true}).limit(160),
-      sb.from('minds_review_batches_v1').select('batch_key,review_class,proposal_kind,item_count,oldest_created_at,next_expiry_at,items').order('oldest_created_at',{ascending:true}).limit(40),
-      sb.from('minds_review_admission_events').select('outcome,reason_code,created_at').order('created_at',{ascending:false}).limit(60)
-    ]);
-    if(summaryQ.error)throw summaryQ.error;if(queueQ.error)throw queueQ.error;if(batchesQ.error)throw batchesQ.error;
-    const summary=summaryQ.data||{},queue=queueQ.data||[],batches=batchesQ.data||[],admissions=admissionQ.data||[];
-    const batchedIds=new Set(batches.flatMap(b=>(Array.isArray(b.items)?b.items:[]).map(x=>String(x.item_id||''))).filter(Boolean));
-    const actionable=queue.filter(x=>x.item_kind==='shadow_decision'||x.item_kind==='operating_hypothesis');
-    const individual=actionable.filter(x=>!batchedIds.has(String(x.item_id))&&(x.review_lane!=='cheap_reversible'||x.dependency_blocking||x.window_closing));
-    const canWait=actionable.filter(x=>!batchedIds.has(String(x.item_id))&&x.review_lane==='cheap_reversible'&&!x.dependency_blocking&&!x.window_closing);
-    const hidden=Math.max(0,Number(summary.total||0)-actionable.length);
-    const avoided=admissions.filter(x=>['duplicate','suppressed'].includes(x.outcome)).length;
-    const batchHtml=batches.map((b,i)=>{
-      const count=Number(b.item_count||0),expiry=reviewExpiryCopy(b.next_expiry_at);
-      return `<div class="review-economy-batch"><div class="row-main"><b>${count} cambios compatibles</b><div class="small">Una sola revisión humana en lugar de ${count}${expiry?' · '+esc(expiry):''}</div></div><button class="primary" data-review-batch="${i}">Revisar juntas</button></div>`;
-    }).join('');
-    const individualHtml=individual.map(x=>reviewEconomyRow(x,x.item_kind==='operating_hypothesis'?'Revisar regla':'Revisar')).join('');
-    const waitHtml=canWait.map(x=>reviewEconomyRow(x,'Revisar ahora')).join('');
-    modal('Revisiones',`<div class="review-economy-panel">
-      <div class="continuity-intro"><p><b>${Number(summary.total||0)} revisiones pendientes</b></p><p>Agrupo únicamente cambios compatibles y reversibles. Nada se aprueba por estar agrupado, por llevar tiempo pendiente ni por parecer obvio.</p></div>
-      <div class="review-economy-summary"><span><b>${Number(summary.high||0)}</b> importantes</span><span><b>${Number(summary.compatible_batches||0)}</b> grupos</span><span><b>${avoided}</b> revisiones evitadas recientemente</span></div>
-      ${individualHtml?'<div class="small section-label">Necesitan decisión individual</div>'+individualHtml:''}
-      ${batchHtml?'<div class="small section-label">Puedes revisar juntas</div>'+batchHtml:''}
-      ${waitHtml?'<div class="small section-label">Puede esperar</div>'+waitHtml:''}
-      ${!individualHtml&&!batchHtml&&!waitHtml?'<div class="empty-panel">No hay ninguna revisión accionable que necesite tu atención ahora.</div>':''}
-      ${hidden?`<div class="small review-economy-context">${hidden} revisión${hidden===1?' permanece':' permanecen'} en su contexto original —por ejemplo Work o Habilidades— hasta que esa superficie permita resolverla correctamente.</div>`:''}
-      <details class="human-tech"><summary>Por qué esta lista es más corta</summary><p>Review Economy elimina duplicados dentro de una misma ejecución, no te pide confirmar estados que ya ocurrieron, agrupa solo cambios baratos y reversibles, y deja caducar propuestas operativas que perdieron utilidad. Las decisiones de autoridad, verdad de proyecto y reglas de comportamiento no caducan por edad.</p><div class="human-tech-grid"><span>Sin score oculto</span><b>${esc(summary.scoring||'none')}</b><span>Caducables</span><b>${Number(summary.expirable_items||0)}</b><span>Protegidas</span><b>${Number(summary.protected_items||0)}</b></div></details>
-    </div>`);
+function action(a){if(a==='refreshview'&&state.screen==='feed'){window.MINDS_AHORA?.render?.({fresh:true});renderOfficeWeather()}if(a==='tasks')tasksPanel();if(a==='new')newPanel()}
 
-    $$('[data-review-batch]').forEach(btn=>btn.onclick=()=>{
-      const batch=batches[Number(btn.dataset.reviewBatch)],items=Array.isArray(batch?.items)?batch.items:[];
-      const proposals=items.map(reviewProposalFromItem).filter(Boolean);
-      if(proposals.length)confirmProposals(proposals);
-    });
-    $$('[data-review-item-id]').forEach(btn=>btn.onclick=()=>{
-      const row=queue.find(x=>String(x.item_id)===String(btn.dataset.reviewItemId)&&x.item_kind===btn.dataset.reviewItemKind);
-      if(!row)return;
-      if(row.item_kind==='shadow_decision'){
-        const proposal=reviewProposalFromItem(row);if(proposal)confirmProposal(proposal);
-      }else if(row.item_kind==='operating_hypothesis')void memoryPanel();
-    });
-  }catch(e){
-    modal('Revisiones','<div class="small">No pude organizar las revisiones ahora mismo. No se ha aprobado ni descartado nada.</div>');
-  }
-}
-
-function commitmentStatusLabel(status){return humanSurface()?.commitment?.(status)?.headline||String(status||'')}
-async function continuityPanel(){
-  const sb=window.MINDS_SUPABASE;if(!sb){modal('Continuidad','<div class="small">Conecta la memoria para ver qué mantiene vivo MINDS.</div>');return}
-  modal('Continuidad','<div class="surface-loading">Leyendo lo que sigue vivo…</div>');
-  try{
-    const {data:{session}}=await sb.auth.getSession();if(!session)throw new Error('Sin sesión');
-    const [commitQ,eventQ,workspaceQ,itemQ]=await Promise.all([
-      sb.from('minds_commitments').select('id,title,objective,scope,status,completion_criteria,source_kind,source_open_loop,metadata,created_at,updated_at,project_id,isabella_projects(name)').order('updated_at',{ascending:false}).limit(100),
-      sb.from('minds_commitment_events').select('commitment_id,event_type,body,from_status,to_status,source_kind,source,metadata,created_at').order('created_at',{ascending:false}).limit(300),
-      sb.from('minds_commitment_workspaces').select('id,commitment_id,status,summary,updated_at').order('updated_at',{ascending:false}).limit(100),
-      sb.from('minds_commitment_workspace_items').select('workspace_id,kind,status,created_at').order('created_at',{ascending:false}).limit(500)
-    ]);
-    if(commitQ.error)throw commitQ.error;if(eventQ.error)throw eventQ.error;if(workspaceQ.error)throw workspaceQ.error;if(itemQ.error)throw itemQ.error;
-    const rows=commitQ.data||[],events=eventQ.data||[],workspaces=workspaceQ.data||[],workspaceItems=itemQ.data||[],latest=new Map(),workspaceByCommitment=new Map(workspaces.map(w=>[w.commitment_id,w]));
-    for(const e of events)if(!latest.has(e.commitment_id))latest.set(e.commitment_id,e);
-    const rank={active:0,waiting:1,paused:2,completed:3,cancelled:4};
-    rows.sort((a,b)=>(rank[a.status]??9)-(rank[b.status]??9)||new Date(b.updated_at).getTime()-new Date(a.updated_at).getTime());
-    const cards=rows.map(x=>{
-      const e=latest.get(x.id),last=x?.metadata?.last_continuity||null,projectName=x.isabella_projects?.name||null,workspace=workspaceByCommitment.get(x.id);
-      const missionCount=workspace?workspaceItems.filter(i=>i.workspace_id===workspace.id).length:0;
-      const workspaceState=workspace?humanSurface()?.workspace?.(workspace.status):null;
-      const workspaceTechnical=workspace?`<div class="human-tech-grid"><span>Mission Workspace</span><b>${esc(workspace.status)}</b><span>Entradas</span><b>${missionCount}</b><span>Aktualisiert</span><b>${new Date(workspace.updated_at).toLocaleString('de-DE')}</b></div>`:'';
-      const mission=workspace?`<div class="continuity-cause human-work-card">${humanStateHTML(workspaceState,workspaceTechnical)}${workspace.summary?`<p class="human-work-summary">${esc(workspace.summary)}</p>`:''}<button class="secondary" data-mission-workspace="${esc(workspace.id)}">Ver trabajo</button></div>`:'';
-      const why=last?.signal_title?`<div class="continuity-cause"><span>ÚLTIMO CAMBIO RELEVANTE</span><b>${esc(last.signal_title)}</b>${last.signal_body?`<p>${esc(last.signal_body)}</p>`:''}<small>${esc(last.reason||'')} · ${new Date(last.linked_at||last.occurred_at||x.updated_at).toLocaleString('de-DE')}</small></div>`:(e&&['reactivated','signal_linked'].includes(e.event_type)?`<div class="continuity-cause"><span>ÚLTIMO CAMBIO</span><b>${esc(e.body||e.event_type)}</b><small>${new Date(e.created_at).toLocaleString('de-DE')}</small></div>`:'');
-      return `<article class="commitment-card ${esc(x.status)}"><div class="commitment-card-head"><span class="commitment-status">${esc(commitmentStatusLabel(x.status))}</span><span class="commitment-project">${esc(projectName||x.scope||'global')}</span></div><h3>${esc(x.title)}</h3><p>${esc(x.objective)}</p>${x.completion_criteria?`<div class="commitment-criteria"><span>CIERRE</span>${esc(x.completion_criteria)}</div>`:''}${x.source_open_loop?'<div class="small">Nació de un open loop que tú decidiste elevar.</div>':''}${mission}${why}</article>`;
-    }).join('');
-    modal('Continuidad',`<div class="continuity-intro">Aquí puedes ver lo que Isabella mantiene vivo para que no tengas que recordar cada asunto abierto por tu cuenta. Nada entra en esta lista sin tu revisión y algo que hayas pausado no se reactiva por sí solo.</div><div class="commitment-list">${cards||'<div class="empty-panel">Todavía no has decidido mantener ningún asunto vivo. Puedes decirle a Isabella “esto no quiero perderlo” cuando algo merezca continuidad.</div>'}</div>`);
-    document.querySelectorAll('[data-mission-workspace]').forEach(b=>b.onclick=()=>void missionWorkspacePanel(b.dataset.missionWorkspace));
-  }catch(e){modal('Continuidad','<div class="small">No pude cargar la continuidad ahora mismo.</div>')}
-}
-function missionRunStatusLabel(status){return humanSurface()?.mission?.({status})?.headline||String(status||'')}
-async function missionRunControlUI(runId,action,workspaceId){
-  const sb=window.MINDS_SUPABASE;if(!sb||!runId)return;
-  try{
-    const rpc=action==='pause'?'minds_pause_mission_run':action==='resume'?'minds_resume_mission_run':'minds_cancel_mission_run';
-    const params=action==='resume'?{p_run_id:runId,p_instruction:null}:{p_run_id:runId};
-    const {data,error}=await sb.rpc(rpc,params);if(error)throw error;
-    if(data?.status!=='ok')throw new Error(data?.status||'No disponible');
-    await missionWorkspacePanel(workspaceId);
-  }catch(e){sayEvent('Diese Arbeit konnte gerade nicht geändert werden: '+(e?.message||String(e)))}
-}
-async function missionWorkspacePanel(id){
-  const sb=window.MINDS_SUPABASE;if(!sb||!id)return;
-  modal(KI('Woran {wer} arbeitet'),'<div class="surface-loading">Lese, was gerade läuft …</div>');
-  try{
-    const [wQ,iQ,rQ]=await Promise.all([
-      sb.from('minds_commitment_workspaces').select('id,commitment_id,title,objective_snapshot,completion_criteria_snapshot,status,summary,updated_at').eq('id',id).single(),
-      sb.from('minds_commitment_workspace_items').select('id,kind,status,content,provenance_class,source_kind,source_ref,created_at').eq('workspace_id',id).order('created_at',{ascending:true}).limit(200),
-      sb.from('minds_mission_runs').select('id,status,phase,iteration,max_iterations,retry_count,result_summary,blocker_question,last_error,wait_kind,wait_ref,wake_at,metadata,started_at,completed_at,updated_at').eq('workspace_id',id).order('created_at',{ascending:false}).limit(12)
-    ]);
-    if(wQ.error)throw wQ.error;if(iQ.error)throw iQ.error;if(rQ.error)throw rQ.error;
-    const w=wQ.data,items=iQ.data||[],runs=rQ.data||[],current=runs.find(x=>['queued','running','waiting','waiting_for_user','paused'].includes(x.status))||runs[0]||null;
-    const labels={plan:'Plan',finding:'Befund',source:'Quelle',question:'Frage',decision:'Vorgeschlagene Entscheidung',note:'Notiz'};
-    const itemRows=items.map(x=>`<div class="doctor-log"><b>${esc(labels[x.kind]||x.kind)}</b><span>${esc(x.content)}</span><time>${new Date(x.created_at).toLocaleString('de-DE')}</time><details class="human-tech"><summary>Herkunft</summary><div class="small">${esc(x.status)} · ${esc(x.provenance_class)} · ${esc(x.source_kind)}</div></details></div>`).join('');
-    const runControls=current&&['queued','running','waiting'].includes(current.status)?`<button class="secondary" data-mission-run-action="pause" data-run-id="${esc(current.id)}">Pausieren</button><button class="secondary" data-mission-run-action="cancel" data-run-id="${esc(current.id)}">Abbrechen</button>`:current?.status==='paused'?`<button class="secondary" data-mission-run-action="resume" data-run-id="${esc(current.id)}">Fortsetzen</button><button class="secondary" data-mission-run-action="cancel" data-run-id="${esc(current.id)}">Abbrechen</button>`:current?.status==='waiting_for_user'?`<button class="secondary" data-mission-run-action="cancel" data-run-id="${esc(current.id)}">Abbrechen</button>`:'';
-    const workspaceState=humanSurface()?.workspace?.(w.status);
-    const workspaceTechnical=`<div class="human-tech-grid"><span>Mission Workspace</span><b>${esc(w.status)}</b><span>Aktualisiert</span><b>${new Date(w.updated_at).toLocaleString('de-DE')}</b></div>`;
-    const runState=current?humanSurface()?.mission?.(current,w.title):null;
-    const waitTechnical=current?.status==='waiting'?`<span>Wartet auf</span><b>${esc(current.wait_kind||'—')}</b>${current.wake_at?`<span>Weiter am</span><b>${new Date(current.wake_at).toLocaleString('de-DE')}</b>`:''}`:'';
-    const runTechnical=current?`<div class="human-tech-grid"><span>Mission Run</span><b>${esc(current.status)}</b><span>Phase</span><b>${esc(current.phase||'—')}</b><span>Checkpoint</span><b>${Number(current.iteration||0)} / ${Number(current.max_iterations||0)}</b><span>Neuversuche</span><b>${Number(current.retry_count||0)}</b>${waitTechnical}<span>Aktualisiert</span><b>${new Date(current.updated_at).toLocaleString('de-DE')}</b></div>`:'';
-    const runPanel=current?`<div class="mission-run-card">${humanStateHTML(runState,runTechnical)}${current.last_error&&current.status==='failed'?`<div class="human-inline-error">${esc(current.last_error)}</div>`:''}${runControls?`<div class="confirm-actions">${runControls}</div>`:''}</div>`:'';
-    modal(KI('Woran {wer} arbeitet'),`<div class="continuity-intro"><b>${esc(w.title)}</b><p>${esc(w.objective_snapshot)}</p>${w.completion_criteria_snapshot?`<div class="commitment-criteria"><span>Wann es gelöst ist</span>${esc(w.completion_criteria_snapshot)}</div>`:''}${humanStateHTML(workspaceState,workspaceTechnical)}${w.summary?`<div class="continuity-cause"><span>Was ich bisher weiß</span><p>${esc(w.summary)}</p></div>`:''}${runPanel}<div class="small">Hier bewahre ich die Zwischenarbeit auf, um über Gespräche hinweg weitermachen zu können. Befunde bleiben Arbeitsbelege — weder persönliches Gedächtnis noch bestätigte Tatsachen; Aktionen nach außen oder eine Entscheidung kann ich von mir aus ebenfalls nicht durchführen.</div></div><div class="small section-label">Was ich zusammengetragen habe</div>${itemRows||'<div class="empty-panel">Zu dieser Arbeit habe ich noch keine Fortschritte festgehalten.</div>'}`);
-    document.querySelectorAll('[data-mission-run-action]').forEach(b=>b.onclick=()=>void missionRunControlUI(b.dataset.runId,b.dataset.missionRunAction,id));
-  }catch{modal(KI('Woran {wer} arbeitet'),'<div class="small">Diese Arbeit konnte gerade nicht gelesen werden.</div>')}
-}
-async function previewArtifactIntake(id){
-  const sb=window.MINDS_SUPABASE;if(!sb||!id)return;
-  const status=$('#artifactIntakeStatus');if(status)status.textContent='Preparando vista previa…';
-  try{
-    const {data,error}=await sb.functions.invoke('isabella-artifact-intake',{body:{action:'preview',intake_id:id}});
-    if(error||data?.error)throw new Error(data?.detail||data?.error||error?.message||'No pude abrir la vista previa.');
-    if(!data?.url)throw new Error('No recibí una vista previa válida.');
-    window.open(data.url,'_blank','noopener');
-    if(status)status.textContent='';
-  }catch(e){if(status)status.textContent=e?.message||'No pude abrir la vista previa.'}
-}
-async function reviewArtifactIntake(id,decision){
-  const sb=window.MINDS_SUPABASE;if(!sb||!id||!['accepted','rejected'].includes(decision))return;
-  const status=$('#artifactIntakeStatus');if(status)status.textContent=decision==='accepted'?'Conservando…':'Rechazando…';
-  try{
-    const {data,error}=await sb.rpc('minds_review_artifact_intake',{p_intake_id:id,p_decision:decision,p_note:null});
-    if(error||data?.error)throw new Error(data?.error||error?.message||'No pude registrar tu decisión.');
-    if(decision==='accepted'){
-      const promoted=await sb.functions.invoke('isabella-artifact-intake',{body:{action:'promote',intake_id:id}});
-      if(promoted.error||promoted.data?.error)throw new Error(promoted.data?.detail||promoted.data?.error||promoted.error?.message||'El archivo quedó aceptado, pero todavía no pude conservarlo definitivamente.');
-    }
-    await artifactsPanel();
-  }catch(e){if(status)status.textContent=e?.message||'No pude completar esta acción.'}
-}
-async function promoteAcceptedArtifactIntake(id){
-  const sb=window.MINDS_SUPABASE;if(!sb||!id)return;
-  const status=$('#artifactIntakeStatus');if(status)status.textContent='Terminando de conservar…';
-  try{
-    const {data,error}=await sb.functions.invoke('isabella-artifact-intake',{body:{action:'promote',intake_id:id}});
-    if(error||data?.error)throw new Error(data?.detail||data?.error||error?.message||'No pude terminar de conservar el archivo.');
-    await artifactsPanel();
-  }catch(e){if(status)status.textContent=e?.message||'No pude terminar de conservar el archivo.'}
-}
-async function artifactsPanel(){
-  const sb=window.MINDS_SUPABASE;if(!sb){modal('Artefactos','<div class=\"small\">Conecta la memoria para ver tus artefactos.</div>');return}
-  modal('Artefactos','<div class=\"surface-loading\">Cargando artefactos…</div>');
-  try{
-    const {data:{session}}=await sb.auth.getSession();if(!session)throw new Error('Sin sesión');
-    const [intakeQ,artifactQ]=await Promise.all([
-      sb.from('minds_artifact_intake')
-        .select('id,status,title,kind,mime_type,size_bytes,sha256,accepted_artifact_id,expires_at,created_at,metadata')
-        .in('status',['pending','accepted'])
-        .order('created_at',{ascending:false})
-        .limit(50),
-      sb.from('minds_artifacts')
-        .select('id,workspace_id,source_kind,kind,title,mime_type,storage_path,metadata,created_at')
-        .order('created_at',{ascending:false})
-        .limit(100)
-    ]);
-    if(intakeQ.error)throw intakeQ.error;if(artifactQ.error)throw artifactQ.error;
-    const pending=intakeQ.data||[],rows=artifactQ.data||[];
-    const pendingHtml=pending.length?`<div class=\"small section-label\">Por revisar</div><div class=\"artifact-library\">${pending.map(a=>{
-      const accepted=a.status==='accepted';
-      const meta=[String(a.kind||'').toUpperCase(),Math.max(1,Math.round(Number(a.size_bytes||0)/1024))+' KB',new Date(a.created_at).toLocaleString('de-DE')].join(' · ');
-      return `<div class=\"artifact-library-item\"><div class=\"continuity-cause\"><span>${accepted?'ACEPTADO · PENDIENTE DE PROMOCIÓN':'ISABELLA HA PRODUCIDO UN ARCHIVO'}</span><b>${esc(a.title||'Artefacto')}</b><p class=\"small\">${esc(meta)}</p><details class=\"human-tech\"><summary>Ver procedencia técnica</summary><div class=\"small\">SHA-256 · ${esc(String(a.sha256||''))}</div></details><div class=\"confirm-actions\"><button class=\"secondary\" data-intake-preview=\"${esc(a.id)}\">Vista previa</button>${accepted?`<button class=\"primary\" data-intake-promote=\"${esc(a.id)}\">Terminar de conservar</button>`:`<button class=\"primary\" data-intake-accept=\"${esc(a.id)}\">Conservar</button><button class=\"secondary\" data-intake-reject=\"${esc(a.id)}\">Rechazar</button>`}</div></div></div>`;
-    }).join('')}</div><div id=\"artifactIntakeStatus\" class=\"small\" aria-live=\"polite\"></div>`:'';
-    const permanentHtml=rows.length?`<div class=\"small section-label\">Conservados</div><div class=\"artifact-library\">${rows.map(a=>`<div class=\"artifact-library-item\"><div class=\"artifact-library-meta\"><span>${esc(a.source_kind==='idea'?'TRABAJO':a.source_kind==='mission_runtime'?'MISSION':'CHAT')}</span><time>${new Date(a.created_at).toLocaleDateString('de-DE')}</time></div>${artifactMarkup(a)}</div>`).join('')}</div>`:'<div class=\"small\">Todavía no hay artefactos conservados.</div>';
-    $('#modalBody').innerHTML=pendingHtml+permanentHtml;
-    document.querySelectorAll('[data-intake-preview]').forEach(b=>b.onclick=()=>void previewArtifactIntake(b.dataset.intakePreview));
-    document.querySelectorAll('[data-intake-accept]').forEach(b=>b.onclick=()=>void reviewArtifactIntake(b.dataset.intakeAccept,'accepted'));
-    document.querySelectorAll('[data-intake-reject]').forEach(b=>b.onclick=()=>void reviewArtifactIntake(b.dataset.intakeReject,'rejected'));
-    document.querySelectorAll('[data-intake-promote]').forEach(b=>b.onclick=()=>void promoteAcceptedArtifactIntake(b.dataset.intakePromote));
-    await hydrateArtifactFiles($('#modalBody'));
-  }catch{$('#modalBody').innerHTML='<div class=\"small\">No pude cargar los artefactos ahora mismo.</div>'}
-}
-async function aiUsagePanel(){
-  if(window.MINDS_CREDIT?.panel)return window.MINDS_CREDIT.panel(modal);
-  const sb=window.MINDS_SUPABASE;if(!sb){modal('Uso IA','<div class="small">Conecta la memoria para medir el uso de MINDS.</div>');return}
-  modal('Uso IA','<div class="surface-loading">Leyendo consumo…</div>');
-  try{
-    const {data:{session}}=await sb.auth.getSession();if(!session)throw new Error('Sin sesión');
-    const from=new Date(Date.now()-7*86400000).toISOString();
-    const {data,error}=await sb.from('minds_ai_usage').select('feature,model,input_tokens,cached_input_tokens,output_tokens,total_tokens,created_at').gte('created_at',from).order('created_at',{ascending:false}).limit(1000);if(error)throw error;
-    const rows=data||[],fmt=n=>new Intl.NumberFormat('de-DE',{notation:n>=100000?'compact':'standard',maximumFractionDigits:1}).format(n||0);
-    const totals=rows.reduce((a,x)=>{a.input+=Number(x.input_tokens||0);a.cached+=Number(x.cached_input_tokens||0);a.output+=Number(x.output_tokens||0);a.total+=Number(x.total_tokens||0);return a},{input:0,cached:0,output:0,total:0}),groups={};
-    for(const x of rows){const k=String(x.feature||'otro');groups[k]=groups[k]||{calls:0,tokens:0};groups[k].calls++;groups[k].tokens+=Number(x.total_tokens||0)}
-    const labels={isabella_chat:'Chat Isabella',isabella_background:'Procesos de Isabella',isabella_embedding:'Memoria semántica',decision_router:'Router adaptativo',memory_flush:'Checkpoint de memoria',work_file_read:'Lectura Work',situational_feed:'Feed',feed_detail:'Detalle del Feed',ideas_generation:'Ideas',idea_worker:'Trabajos de Ideas',artifact_image:'Imágenes',sofia_chat:'Chat Sofía',sofia_background:'Procesos de Sofía',research:'Investigación',routine:'Rutinas'};
-    const breakdown=Object.entries(groups).sort((a,b)=>b[1].tokens-a[1].tokens).map(([k,v])=>`<div class="usage-row"><span>${esc(labels[k]||k)}</span><strong>${fmt(v.tokens)} tok.</strong><em>${v.calls} llamada${v.calls===1?'':'s'}</em></div>`).join(''),hit=totals.input?Math.round(totals.cached/totals.input*100):0;
-    modal('Uso IA',`<div class="usage-panel"><div class="usage-summary"><div><span>TOKENS · 7 DÍAS</span><strong>${fmt(totals.total)}</strong></div><div><span>CACHÉ DE INPUT</span><strong>${hit}%</strong></div></div><div class="small">Medición interna disponible desde Build 42. El gasto exacto sigue estando en OpenAI; aquí vemos qué parte de MINDS consume los tokens.</div><div class="usage-breakdown">${breakdown||'<div class="small">Todavía no hay llamadas medidas.</div>'}</div></div>`);
-  }catch{modal('Uso IA','<div class="small">No pude leer el consumo ahora mismo.</div>')}
-}
 // Office: die Aufgabenliste zeigt nur meine Aufgaben (Gari, 23.11.2026); alle Aufgaben eines Projekts stehen im Planner.
 const listTasks=()=>OFFICE?state.tasks.filter(t=>t.mine!==false):state.tasks;
 function tasksPanel(){
@@ -4999,9 +4034,6 @@ function newPanel(presetDate=null,kind='task',draft={}){
     state.events.push(item);mutation('event','create',null,item,'manual');
     save();closeModal();renderCalendar();
   };
-}
-function autonomyContextLabel(key){
-  return ({fast_task_dated_v1:'Tarea sencilla con fecha · petición directa',fast_task_undated_v1:'Tarea sencilla sin fecha · petición directa',fast_unverified:'Ruta rápida · contexto sin verificar',interactive_review:'Conversación con revisión',source_derived:'Con fuentes de proyecto o externas',background:'Trabajo en segundo plano',unknown_context:'Contexto no verificado'})[key]||key;
 }
 /* Explicit Sunsama-inspired work session, linked to the existing canonical task.
  * No task duplication, no automatic calendar writes, no invented estimates. */
@@ -5079,798 +4111,8 @@ function setTaskEstimatedMinutes(taskId){
   };
   return true;
 }
-function autonomyEvidenceHTML(e){
-  const fields=Object.entries(e.changed_fields||{}).map(([k,n])=>`${({date:'fecha',title:'título',category:'categoría',project:'proyecto',notes:'notas'})[k]||k}: ${n}`).join(' · ');
-  const outcomeCorrections=Number(e.outcome_corrections||0);
-  const human=humanSurface()?.autonomy?.(e);
-  const technical=`<div class="human-tech-grid"><span>Contexto</span><b>${esc(autonomyContextLabel(e.context_key))}</b><span>Sin cambios</span><b>${Number(e.accepted_unchanged)||0}</b><span>Editadas</span><b>${Number(e.edited)||0}</b><span>Rechazadas</span><b>${Number(e.rejected)||0}</b><span>Días revisados</span><b>${Number(e.review_days)||0}</b>${outcomeCorrections?`<span>Correcciones posteriores confirmadas</span><b>${outcomeCorrections}</b>`:''}${fields?`<span>Campos corregidos</span><b>${esc(fields)}</b>`:''}${e.last_review_at?`<span>Última revisión</span><b>${new Date(e.last_review_at).toLocaleString('de-DE')}</b>`:''}</div>`;
-  return `<div class="human-permission-case"><div class="human-case-title">${esc(e.action==='create_task'?'Crear tarea':e.action)} · ${esc(e.scope_label)}</div>${humanStateHTML(human,technical)}</div>`;
-}
-function counterfactualSupported(unit){
-  return unit?.action==='create_task'
-    && unit?.eligible_class===true
-    && ['fast_task_undated_v1','fast_task_dated_v1'].includes(unit?.context_key);
-}
-function counterfactualEffectCopy(row){
-  const effect=row?.counterfactual_effect;
-  if(effect==='same_result_without_confirmation')return 'Habría hecho exactamente lo que terminaste aprobando, sin volver a preguntarte.';
-  if(effect==='would_act_before_correction')return 'Habría actuado antes de que hicieras tu corrección.';
-  if(effect==='would_act_despite_rejection')return 'Habría actuado aunque después rechazaste esta propuesta.';
-  if(effect==='already_autonomous')return 'Este caso ya se ejecutó bajo un permiso real; no es contrafactual.';
-  return 'No sé qué habrías decidido en este caso y no lo cuento a favor ni en contra.';
-}
-function counterfactualCaseHTML(row){
-  const candidate=row?.candidate||{},reviewed=row?.reviewed||{};
-  const fields=(row?.changed_fields||[]).map(postActionFieldLabel).join(', ');
-  const when=row?.created_at?new Date(row.created_at).toLocaleString('de-DE'):'';
-  const finalChanged=row?.actual_outcome==='edited'&&reviewed
-    ? '<p class="small">Resultado revisado: '+esc(reviewed.title||candidate.title||'Tarea')+(reviewed.date?' · '+esc(reviewed.date):'')+'</p>'
-    :'';
-  return '<div class="human-permission-case counterfactual-case"><div class="human-case-title">'
-    +esc(candidate.title||'Tarea')
-    +(candidate.date?' · '+esc(candidate.date):'')
-    +'</div><div class="human-state"><b>'+esc(counterfactualEffectCopy(row))+'</b>'
-    +(fields?'<p>Cambiaste: '+esc(fields)+'.</p>':'')
-    +finalChanged
-    +'<div class="human-state-meta"><span>'+esc(candidate.category||'')+'</span><span>'+esc(when)+'</span></div></div></div>';
-}
-async function contextualCounterfactualPanel(unit){
-  const sb=window.MINDS_SUPABASE;
-  if(!sb||!counterfactualSupported(unit)){
-    modal('Qué habría pasado','<div class="small">Esta clase no admite simulación contrafactual.</div>');
-    return;
-  }
-  modal('Qué habría pasado','<div class="surface-loading">Reconstruyendo tus casos reales…</div>');
-  try{
-    const {data,error}=await sb.rpc('minds_preview_contextual_counterfactual',{
-      p_action:unit.action,
-      p_context_key:unit.context_key,
-      p_scope_key:unit.scope_key
-    });
-    if(error)throw error;
-    const s=data?.summary||{},cases=data?.cases||[];
-    const reviewed=Number(s.historical_reviews||0);
-    const same=Number(s.would_have_matched_final||0);
-    const corrected=Number(s.would_have_preceded_correction||0);
-    const rejected=Number(s.would_have_preceded_rejection||0);
-    const unknown=Number(s.unknown_outcome||0);
-    const parts=[];
-    if(reviewed>0)parts.push('Hay '+reviewed+' revisiones humanas comparables.');
-    if(same>0)parts.push('En '+same+' habría hecho exactamente lo que terminaste aprobando.');
-    if(corrected>0)parts.push('En '+corrected+' habría actuado antes de una corrección tuya.');
-    if(rejected>0)parts.push('En '+rejected+' habría actuado en algo que terminaste rechazando.');
-    if(unknown>0)parts.push('En '+unknown+' no hay una decisión humana final y no infiero qué habría pasado.');
-    if(!parts.length)parts.push('Todavía no hay historia comparable suficiente para esta clase.');
-    const consequential=cases.filter(x=>['would_act_before_correction','would_act_despite_rejection'].includes(x.counterfactual_effect));
-    const unknownCases=cases.filter(x=>x.counterfactual_effect==='unknown');
-    const sameCases=cases.filter(x=>x.counterfactual_effect==='same_result_without_confirmation');
-    const detail=[...consequential,...unknownCases,...sameCases].slice(0,12).map(counterfactualCaseHTML).join('');
-    modal('Qué habría pasado',`<div class="continuity-intro"><p><b>Simulación, no permiso.</b></p><p>${esc(parts.join(' '))}</p><p>La simulación supone únicamente que este permiso exacto hubiera estado activo en cada petición compatible de los últimos 30 días. No ejecuta nada ni cambia tus permisos.</p><details class="human-tech"><summary>Cómo se calcula</summary><p>Comparo el candidato original de cada request con lo que terminaste aceptando, corrigiendo o rechazando. No uso un score ni un modelo para adivinar tu intención. Los casos pendientes o caducados quedan como desconocidos. Tampoco reconstruyo versiones históricas de políticas globales que no estén registradas.</p></details></div>${detail||'<div class="empty-panel">No hay casos cerrados que mostrar.</div>'}<div class="proposal-actions"><button id="counterfactualBack" class="secondary">Volver a Permisos</button></div>`);
-    $('#counterfactualBack').onclick=()=>void contextualAutonomyPanel();
-  }catch{
-    modal('Qué habría pasado','<div class="small">No pude reconstruir esta simulación. No se ha cambiado ningún permiso ni se ha ejecutado ninguna acción.</div><div class="proposal-actions"><button id="counterfactualBack" class="secondary">Volver a Permisos</button></div>');
-    $('#counterfactualBack').onclick=()=>void contextualAutonomyPanel();
-  }
-}
-function reviewContextualPermission(unit,permission,mode){
-  const grant=mode==='allow',scope=unit||permission;
-  modal(grant?'Autorizar este permiso':'Volver a confirmar',`<div class="continuity-intro"><p>${grant?'Isabella podrá guardar tareas sencillas en esta categoría, sin proyecto, cuando tu petición directa incluya la categoría y el texto de la tarea.':'Isabella volverá a pedirte confirmación para esta clase de tarea.'}</p><p><b>${esc(scope.scope_label)}</b><br>${esc(autonomyContextLabel(scope.context_key))}</p><p>${grant?'El permiso dura 30 días. Puedes revocarlo aquí en cualquier momento. Eventos, tareas de proyecto, recurrencias y recordatorios quedan fuera. Ante dudas o nuevas correcciones, Isabella vuelve a pedir confirmación.':'Las tareas ya guardadas se conservan. Este cambio afecta a las peticiones siguientes.'}</p></div>${grant?autonomyEvidenceHTML(unit):''}<div class="proposal-actions"><button id="permissionCancel" class="secondary">Abbrechen</button><button id="permissionConfirm" class="primary">${grant?'Autorizar durante 30 días':'Revocar permiso'}</button></div><div id="permissionError" class="small" role="status"></div>`);
-  const requestId=crypto.randomUUID();
-  $('#permissionCancel').onclick=()=>void contextualAutonomyPanel();
-  $('#permissionConfirm').onclick=async()=>{
-    const button=$('#permissionConfirm');if(button.disabled)return;button.disabled=true;
-    try{
-      const {error}=await window.MINDS_SUPABASE.rpc('minds_review_contextual_permission',{
-        p_action:scope.action,p_context_key:scope.context_key,p_scope_key:scope.scope_key,p_mode:mode,
-        p_evidence_version:unit?.evidence_version||null,p_expected_revision:permission?.revision||0,p_request_id:requestId,p_confirmed:true
-      });
-      if(error)throw error;
-      await contextualAutonomyPanel();
-    }catch(e){const box=$('#permissionError');if(box)box.textContent='No se confirmó el cambio. Vuelve a abrir Permisos de Isabella para revisar el estado actual.';}
-    finally{if(button.isConnected)button.disabled=false;}
-  };
-}
-function postActionFieldLabel(field){
-  return ({date:'fecha',title:'título',categoryId:'categoría',notes:'notas',deleted:'eliminación'})[field]||field;
-}
-function postActionCandidateTitle(candidate){
-  return String(candidate?.before_state?.title||candidate?.after_state?.title||'Tarea');
-}
-function postActionCandidateHTML(candidate){
-  const fields=(candidate.changed_fields||[]).map(postActionFieldLabel).join(', ');
-  const deleted=(candidate.changed_fields||[]).includes('deleted');
-  return `<div class="human-permission-case post-action-review-case"><div class="human-case-title">${esc(postActionCandidateTitle(candidate))}</div><div class="human-state tone-waiting"><b>${deleted?'Después de crearla, eliminaste esta tarea.':'Después de crearla, cambiaste esta tarea.'}</b><p>Detecté una relación temporal con una acción que hice bajo un permiso tuyo, pero no sé si fue una corrección a Isabella o simplemente un cambio posterior. ${fields?`Cambió: ${esc(fields)}.`:''}</p><div class="human-state-meta"><span>${esc(candidate.scope_label||'')}</span><span>Solo tú decides si esto cuenta como corrección</span></div></div><p class="small">Si confirmas que fue una corrección, volveré a pedirte confirmación en esta clase de tarea. Si fue un cambio posterior, no lo usaré como aprendizaje causal.</p><div class="confirm-actions"><button class="primary" data-post-action-correction="${esc(candidate.id)}">Sí, fue una corrección</button><button class="secondary" data-post-action-later="${esc(candidate.id)}">Fue un cambio posterior</button></div></div>`;
-}
-async function reviewPostActionFeedback(id,outcome){
-  const sb=window.MINDS_SUPABASE;if(!sb||!id||!['correction','later_change'].includes(outcome))return;
-  const buttons=[...document.querySelectorAll('[data-post-action-correction],[data-post-action-later]')];
-  buttons.forEach(b=>b.disabled=true);
-  try{
-    const {data,error}=await sb.rpc('minds_review_post_action_feedback',{
-      p_candidate_id:id,p_outcome:outcome,p_note:null,p_confirmed:true
-    });
-    if(error)throw error;
-    if(data?.status==='expired')throw new Error('Esta revisión ya había caducado.');
-    await contextualAutonomyPanel();
-  }catch(e){
-    const box=$('#postActionFeedbackError');
-    if(box)box.textContent=e instanceof Error?e.message:'No pude guardar esta revisión. No he aprendido nada de este cambio.';
-    buttons.forEach(b=>{if(b.isConnected)b.disabled=false});
-  }
-}
-async function contextualAutonomyPanel(){
-  const sb=window.MINDS_SUPABASE;if(!sb){modal('Permisos de Isabella','<div class="small">Conecta la memoria para consultar tus permisos.</div>');return}
-  modal('Permisos de Isabella','<div class="surface-loading">Leyendo evidencia y permisos…</div>');
-  try{
-    const [{data,error},{data:calendarPref,error:calendarError}]=await Promise.all([
-      sb.rpc('minds_get_contextual_autonomy'),
-      sb.from('minds_calendar_execution_preferences').select('create_mode').maybeSingle()
-    ]);
-    if(error||calendarError)throw error||calendarError;
-    // 12.11.2026: Anlegen mit «Rückgängig» ist der Normalfall; nur eine ausdrückliche Wahl schaltet es ab.
-    const directCalendar=calendarPref?.create_mode!=='review';
-    const directCalendarHTML='<div class="human-permission-case"><div class="human-case-title">Aufgaben und Termine aus dem Chat anlegen</div>'+
-      '<div class="human-state tone-complete"><b>'+(directCalendar?'Legt sofort an, mit «Rückgängig»':'Bestätigung vor dem Anlegen')+'</b>'+
-      '<p>'+esc(directCalendar?KI('Wenn du {wen} bittest, eine eigene Aufgabe oder einen eigenen Termin einzutragen, steht der Eintrag sofort da, und du hast 10 Minuten «Rückgängig». Was {wer} von sich aus vorschlägt, kommt weiter als Karte.'):KI('{Wer} zeigt dir vor jeder Aufgabe und jedem Termin eine Karte.'))+
-      ' Ändern, Verschieben und Löschen brauchen weiterhin deine Bestätigung.</p></div>'+
-      '<button type="button" id="calendarCreationMode" class="secondary">'+
-      (directCalendar?'Wieder vorher bestätigen':'Sofort anlegen mit «Rückgängig»')+'</button></div>';
-    const units=data?.units||[],permissions=data?.permissions||[];
-    const candidates=data?.post_action_candidates||[],outcomeFeedback=data?.outcome_feedback||[];
-    const pendingCorrections=candidates.filter(x=>x.status==='pending');
-    const reviewedCorrections=candidates.filter(x=>['confirmed_correction','not_causal'].includes(x.status));
-    const findPermission=e=>permissions.find(p=>p.action===e.action&&p.context_key===e.context_key&&p.scope_key===e.scope_key);
-    const grants=permissions.filter(p=>p.mode==='allow');
-    const active=grants.map((p,i)=>`<div class="human-permission-case"><div class="human-case-title">${esc(p.scope_label)}</div><div class="human-state tone-complete"><b>Puedo hacerlo sin volver a preguntarte.</b><p>Este permiso dura hasta el ${new Date(p.expires_at).toLocaleDateString('de-DE')} y solo vale para este caso concreto.</p><div class="human-state-meta"><span>Tú lo autorizaste</span><span>${esc(autonomyContextLabel(p.context_key))}</span></div></div><button data-permission-revoke="${i}" class="secondary">Volver a preguntarme siempre</button></div>`).join('');
-    const evidence=units.map((e,i)=>{const p=findPermission(e);const enabled=p?.mode==='allow'&&p.expires_at&&new Date(p.expires_at)>new Date();const preview=counterfactualSupported(e)?`<button data-permission-counterfactual="${i}" class="secondary">Ver qué habría pasado</button>`:'';const review=e.eligibility==='eligible'&&!enabled?`<button data-permission-review="${i}" class="secondary">Revisar propuesta de permiso</button>`:'';return autonomyEvidenceHTML(e)+preview+review}).join('');
-    const history=(data?.reviews||[]).map(r=>{const p=permissions.find(p=>p.id===r.permission_id);return `<div class="doctor-log"><b>${r.decision==='allow'?'Autorizado por ti':'Revocado por ti'} · ${esc(p?.scope_label||'Permiso')}</b><time>${new Date(r.created_at).toLocaleString('de-DE')}</time></div>`}).join('');
-    const executions=(data?.executions||[]).map(r=>`<div class="doctor-log"><b>${esc(r.candidate?.title||'Tarea')}</b><span>Guardada bajo un permiso tuyo · no cuenta como aprobación nueva</span><time>${new Date(r.created_at).toLocaleString('de-DE')}</time></div>`).join('');
-    const correctionHistory=reviewedCorrections.slice(0,12).map(r=>{
-      const causal=r.status==='confirmed_correction';
-      const feedback=outcomeFeedback.find(x=>x.candidate_id===r.id);
-      return `<div class="doctor-log"><b>${causal?'Corrección confirmada':'Cambio posterior'} · ${esc(postActionCandidateTitle(r))}</b><span>${causal?'Volví a pedir confirmación para ese permiso.':'No lo utilicé como aprendizaje causal.'}${feedback?.changed_fields?.length?' · '+esc(feedback.changed_fields.map(postActionFieldLabel).join(', ')):''}</span><time>${new Date(r.reviewed_at||r.created_at).toLocaleString('de-DE')}</time></div>`;
-    }).join('');
-    const pendingHtml=pendingCorrections.map(postActionCandidateHTML).join('');
-    modal('Permisos de Isabella',`<div class="continuity-intro"><p>Isabella aprende de cómo revisas sus propuestas y, ahora, también puede preguntarte por una corrección después de una acción autónoma. Una edición posterior nunca se interpreta sola como feedback: primero solo crea una duda y tú decides si existe relación causal. Antes de autorizar una clase, puedes simular con tu historial qué habría ocurrido si ese permiso hubiera estado activo.</p><details class="human-tech"><summary>Cómo decide cuándo proponértelo</summary><p>Para permisos nuevos se exige evidencia por acción, contexto y alcance: al menos 12 revisiones sin cambios en 3 días distintos durante los últimos 30 días, ninguna corrección o rechazo y una revisión en los últimos 7 días. Después de una acción autónoma solo considero como posible corrección la primera edición manual relevante dentro de 48 horas. Confirmar causalidad reduce el permiso a “volver a preguntar”; nunca amplía autonomía.</p></details></div>${pendingHtml?`<div class="small section-label">Correcciones por revisar</div>${pendingHtml}<div id="postActionFeedbackError" class="small" role="status"></div>`:''}<div class="small section-label">Autorización de calendario</div>${directCalendarHTML}<div id="calendarModeError" class="small" role="status"></div><div class="small section-label">Lo que ya me permitiste hacer</div>${active||'<div class="empty-panel">Todavía no me has dado ningún permiso para actuar sin volver a preguntarte.</div>'}<div class="small section-label">Dónde sigo aprendiendo cómo prefieres trabajar</div>${evidence||'<div class="empty-panel">Todavía no tengo suficiente experiencia en estos casos. Seguiré preguntándote antes de actuar.</div>'}${correctionHistory?'<div class="small section-label">Revisiones posteriores a una acción</div>'+correctionHistory:''}${history?'<div class="small section-label">Tus decisiones de permiso</div>'+history:''}${executions?'<div class="small section-label">Últimas ejecuciones autorizadas</div>'+executions:''}`);
-    const modeButton=$('#calendarCreationMode');
-    if(modeButton)modeButton.onclick=async()=>{
-      modeButton.disabled=true;
-      const desired=directCalendar?'review':'direct';
-      try{
-        const {data:{session}}=await sb.auth.getSession();
-        if(!session?.user?.id)throw new Error('Sesión no disponible');
-        const {error:modeError}=await sb.from('minds_calendar_execution_preferences')
-          .upsert({user_id:session.user.id,create_mode:desired,updated_at:new Date().toISOString()},
-            {onConflict:'user_id'});
-        if(modeError)throw modeError;
-        await contextualAutonomyPanel();
-      }catch(e){
-        const el=$('#calendarModeError');
-        if(el)el.textContent='No pude modificar la autorización: '+String(e?.message||e);
-        modeButton.disabled=false;
-      }
-    };
-    document.querySelectorAll('[data-permission-counterfactual]').forEach(b=>b.onclick=()=>{const e=units[Number(b.dataset.permissionCounterfactual)];void contextualCounterfactualPanel(e)});
-    document.querySelectorAll('[data-permission-review]').forEach(b=>b.onclick=()=>{const e=units[Number(b.dataset.permissionReview)];reviewContextualPermission(e,findPermission(e),'allow')});
-    $$('[data-permission-revoke]').forEach(b=>b.onclick=()=>reviewContextualPermission(null,grants[Number(b.dataset.permissionRevoke)],'confirm'));
-    $$('[data-post-action-correction]').forEach(b=>b.onclick=()=>void reviewPostActionFeedback(b.dataset.postActionCorrection,'correction'));
-    $$('[data-post-action-later]').forEach(b=>b.onclick=()=>void reviewPostActionFeedback(b.dataset.postActionLater,'later_change'));
-  }catch{modal('Permisos de Isabella','<div class="small">No pude leer los permisos. No se ha autorizado ningún cambio desde esta pantalla.</div>')}
-}
 
-function pushEnvironment(){
-  const supported='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
-  const standalone=window.matchMedia?.('(display-mode: standalone)')?.matches||navigator.standalone===true;
-  const ios=/iPad|iPhone|iPod/i.test(navigator.userAgent)||(/Macintosh/i.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
-  return {supported,standalone,ios};
-}
-function pushKeyBytes(value){
-  const normalized=String(value||'').replace(/-/g,'+').replace(/_/g,'/');
-  const padded=normalized+'='.repeat((4-normalized.length%4)%4);
-  const raw=atob(padded),bytes=new Uint8Array(raw.length);
-  for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
-  return bytes;
-}
-function pushDeviceMeta(env){
-  return {
-    user_agent:navigator.userAgent||'',
-    platform:navigator.userAgentData?.platform||navigator.platform||'',
-    display_mode:env.standalone?'standalone':'browser'
-  };
-}
-async function enablePushNotifications(){
-  const env=pushEnvironment(),sb=window.MINDS_SUPABASE;
-  if(!env.supported){throw new Error('Este navegador no permite avisos push.')}
-  if(env.ios&&!env.standalone){throw new Error('En iPhone o iPad, añade Isabella a la pantalla de inicio y ábrela desde allí antes de activar los avisos.')}
-  if(!sb)throw new Error('Conecta la memoria antes de activar los avisos.');
 
-  const permission=await Notification.requestPermission();
-  if(permission!=='granted')throw new Error(permission==='denied'?'Los avisos están bloqueados en los ajustes del dispositivo.':'No se concedió permiso para avisos.');
-
-  const {data:{session}}=await sb.auth.getSession();
-  if(!session)throw new Error('Conecta la memoria antes de activar los avisos.');
-
-  const {data:config,error:configError}=await sb.functions.invoke('isabella-push',{body:{action:'config'}});
-  if(configError||!config?.public_key)throw new Error('No pude preparar los avisos de Isabella.');
-
-  const registration=await navigator.serviceWorker.ready;
-  let subscription=await registration.pushManager.getSubscription();
-  if(!subscription){
-    subscription=await registration.pushManager.subscribe({
-      userVisibleOnly:true,
-      applicationServerKey:pushKeyBytes(config.public_key)
-    });
-  }
-  const serialized=subscription.toJSON();
-  const {error}=await sb.rpc('minds_register_push_subscription',{
-    p_subscription:serialized,
-    p_device:pushDeviceMeta(env)
-  });
-  if(error){
-    try{await subscription.unsubscribe()}catch{}
-    throw new Error('No pude guardar este dispositivo para los avisos.');
-  }
-  try{await navigator.clearAppBadge?.()}catch{}
-  return subscription;
-}
-/* Re-enroll only from an explicit click: a second RPC with the same endpoint
- * is not a renewal. Revoke the old registration and subscribe again.
- */
-async function renewPushNotifications(){
-  const sb=window.MINDS_SUPABASE;
-  if(!sb)throw new Error('Conecta la memoria antes de renovar los avisos.');
-  const registration=await navigator.serviceWorker.ready;
-  const previous=await registration.pushManager.getSubscription();
-  if(previous){
-    const {error}=await sb.rpc('minds_remove_push_subscription',{p_endpoint:previous.endpoint});
-    if(error)throw new Error('No pude retirar el registro anterior; no se ha cambiado este dispositivo.');
-    const removed=await previous.unsubscribe();
-    if(!removed)throw new Error('iOS no pudo retirar el registro anterior. Cierra y vuelve a abrir Isabella.');
-  }
-  return enablePushNotifications();
-}
-async function disablePushNotifications(){
-  const sb=window.MINDS_SUPABASE;
-  if(!('serviceWorker' in navigator))return;
-  const registration=await navigator.serviceWorker.ready;
-  const subscription=await registration.pushManager?.getSubscription?.();
-  if(!subscription)return;
-  if(sb){
-    const {error}=await sb.rpc('minds_remove_push_subscription',{p_endpoint:subscription.endpoint});
-    if(error)throw new Error('No pude desactivar este dispositivo en MINDS.');
-  }
-  await subscription.unsubscribe();
-  try{await navigator.clearAppBadge?.()}catch{}
-}
-function pushStatusCopy(env,permission,subscribed){
-  if(!env.supported)return 'Este navegador no admite avisos push.';
-  if(env.ios&&!env.standalone)return 'En iPhone o iPad, primero añade Isabella a la pantalla de inicio y ábrela desde allí.';
-  if(permission==='denied')return 'Los avisos están bloqueados por el dispositivo. Puedes volver a permitirlos desde los ajustes del sistema.';
-  if(subscribed)return 'Este dispositivo tiene permiso y una suscripción local. Usa «Enviar aviso de prueba» para comprobar si iOS muestra realmente la notificación.';
-  return 'Isabella todavía no puede avisarte fuera de MINDS en este dispositivo.';
-}
-async function pushNotificationsPanel(){
-  const env=pushEnvironment(),sb=window.MINDS_SUPABASE;
-  modal('Avisos de Isabella','<div class="surface-loading">Comprobando este dispositivo…</div>');
-  let subscription=null,permission=typeof Notification!=='undefined'?Notification.permission:'unsupported',history=[];
-  try{
-    if(env.supported){
-      const registration=await navigator.serviceWorker.ready;
-      subscription=await registration.pushManager.getSubscription();
-    }
-    if(sb){
-      const {data:{session}}=await sb.auth.getSession();
-      if(session){
-        const {data}=await sb.from('minds_delivery_intents')
-          .select('status,sent_at,created_at,last_error')
-          .order('created_at',{ascending:false}).limit(5);
-        history=data||[];
-      }
-    }
-  }catch{}
-  const active=!!subscription&&permission==='granted';
-  const recent=history.map(row=>{
-    const label=row.status==='sent'?'Aviso enviado':row.status==='retry'?'Volveré a intentarlo':row.status==='failed'?'No se pudo entregar':row.status==='skipped'?'Ya no era necesario':'Preparando aviso';
-    return '<div class="doctor-log"><b>'+esc(label)+'</b><time>'+new Date(row.sent_at||row.created_at).toLocaleString('de-DE')+'</time></div>';
-  }).join('');
-  const iosHelp=env.ios&&!env.standalone?'<div class="continuity-intro"><p>En iPhone, abre esta página en Safari, usa <b>Compartir → Añadir a pantalla de inicio</b> y después abre Isabella desde su icono. Apple solo permite solicitar avisos desde una web app instalada.</p></div>':'';
-  const actionButton=env.supported&&!(env.ios&&!env.standalone)
-    ?'<div class="proposal-actions"><button id="pushToggle" class="'+(active?'secondary':'primary')+'">'+(active?'Desactivar avisos en este dispositivo':'Permitir avisos en este dispositivo')+'</button></div>'
-    :'';
-  modal('Avisos de Isabella',
-    '<div class="continuity-intro"><p><b>'+esc(active?'Avisos activados':'Avisos no activados')+'</b></p><p>'+esc(pushStatusCopy(env,permission,active))+'</p><p>Activarlos no cambia cuándo decido avisarte; solo permite que el aviso pueda llegar hasta este dispositivo cuando realmente haga falta.</p><details class="human-tech"><summary>Technische Details</summary><p>Internamente, Attention Economy sigue decidiendo si una señal debe interrumpir, esperar al briefing, aparecer en Feed o permanecer silenciosa. Delivery Layer solo transporta los interrupts ya decididos.</p></details></div>'+
-    iosHelp+actionButton+
-    (active?'<div class="proposal-actions"><button id="pushTest" class="secondary">Enviar aviso de prueba</button><button id="pushRenew" class="secondary">Renovar registro</button></div>':'')+
-    (recent?'<div class="small section-label">Entregas recientes</div>'+recent:'')+
-    '<div id="pushError" class="small" role="status"></div>'
-  );
-  const testButton=$('#pushTest');
-  if(testButton)testButton.onclick=async()=>{
-    if(testButton.disabled)return;
-    testButton.disabled=true;
-    const box=$('#pushError');if(box)box.textContent='Solicitando prueba de entrega…';
-    try{
-      const {data,error}=await sb.functions.invoke('isabella-push',{body:{action:'test'}});
-      if(error||!data?.ok)throw new Error(data?.message||data?.detail||'El servidor no pudo enviar el aviso de prueba.');
-      if(box)box.textContent='Servicio Push: aceptado. Comprueba si el iPhone muestra el aviso; esta aceptación no garantiza su visualización.';
-    }catch(e){if(box)box.textContent=e instanceof Error?e.message:String(e)}
-    finally{if(testButton.isConnected)testButton.disabled=false}
-  };
-  const renewButton=$('#pushRenew');
-  if(renewButton)renewButton.onclick=async()=>{
-    if(renewButton.disabled)return;renewButton.disabled=true;
-    try{await renewPushNotifications();await pushNotificationsPanel()}
-    catch(e){const box=$('#pushError');if(box)box.textContent=e instanceof Error?e.message:String(e);renewButton.disabled=false}
-  };
-  const button=$('#pushToggle');
-  if(button)button.onclick=async()=>{
-    if(button.disabled)return;button.disabled=true;
-    const box=$('#pushError');if(box)box.textContent='';
-    try{
-      if(active)await disablePushNotifications();else await enablePushNotifications();
-      await pushNotificationsPanel();
-    }catch(e){
-      if(box)box.textContent=e instanceof Error?e.message:'No pude cambiar los avisos.';
-      if(button.isConnected)button.disabled=false;
-    }
-  };
-}
-
-function attentionRouteOptions(selected){
-  return [
-    ['interrupt','Avisarme en cuanto ocurra'],
-    ['briefing','Guardarlo para el próximo resumen'],
-    ['ambient','Dejarlo discretamente en Feed'],
-    ['silent','No avisarme automáticamente']
-  ].map(([v,l])=>`<option value="${v}" ${selected===v?'selected':''}>${l}</option>`).join('');
-}
-async function attentionHistoryPanel(){
-  const sb=window.MINDS_SUPABASE;if(!sb){modal('Cómo decide Isabella avisarte','<div class="small">Conecta la memoria para ver cómo Isabella ha distribuido tu atención.</div>');return}
-  modal('Cómo decide Isabella avisarte','<div class="surface-loading">Leyendo decisiones recientes…</div>');
-  try{
-    const {data,error}=await sb.from('minds_attention_events')
-      .select('id,title,event_type,route,reason,status,source_type,created_at,delivered_at')
-      .order('created_at',{ascending:false}).limit(100);
-    if(error)throw error;
-    const labels={interrupt:'Te avisé en el momento',briefing:'Lo guardé para el resumen',ambient:'Lo dejé en Feed',silent:'No te interrumpí'};
-    const rows=(data||[]).map(x=>`<div class="human-permission-case"><div class="human-case-title">${esc(labels[x.route]||x.route)} · ${esc(x.title)}</div><p class="small">${esc(x.reason)}</p><details class="human-tech"><summary>Technische Details</summary><div class="human-tech-grid"><span>Ruta</span><b>${esc(x.route)}</b><span>Fuente</span><b>${esc(x.source_type)}</b><span>Estado</span><b>${esc(x.status)}</b><span>Fecha</span><b>${new Date(x.created_at).toLocaleString('de-DE')}</b></div></details></div>`).join('');
-    modal('Cómo decide Isabella avisarte',`<div class="continuity-intro">Aquí puedes ver por qué te avisé en el momento, guardé algo para más tarde, lo dejé en Feed o decidí no interrumpirte. Cada decisión conserva una razón concreta; no uso un score oculto de importancia.</div>${rows||'<div class="empty-panel">Todavía no he tenido que decidir cómo ocupar tu atención.</div>'}`);
-  }catch{modal('Cómo decide Isabella avisarte','<div class="small">No pude leer las decisiones de atención ahora mismo.</div>')}
-}
-function assistantPreferencesPanel(){
-  const prefs={...base.assistantPreferences,...(state.assistantPreferences||{})};
-  const attention=canonicalAttentionPreferences(prefs.attention);
-  const rules=[...(prefs.behaviorRules||[])];
-  modal('Proactividad de Isabella',`<div class="form assistant-preferences">
-    <label class="settings-check"><input id="curiosityEnabled" type="checkbox" ${prefs.curiosityEnabled!==false?'checked':''}><span>${esc(KI('{Wer} darf mir zuerst schreiben (höchstens dreimal am Tag, werktags von 7:30 bis 19 Uhr, nur wenn es sich lohnt)'))}</span></label>
-    <div class="small">Lo decide cada día a partir de lo que hablasteis y de tu agenda; si no hay nada que valga la pena, no escribe.</div>
-    <div class="small section-label">Cuándo quieres que te avise</div>
-    <div class="small">Puedo mantener cosas vivas y trabajar en segundo plano sin interrumpirte cada vez. Si me dices explícitamente “avísame cuando termines”, esa petición tiene prioridad sobre estas reglas.</div>
-    <label>Cuando termino un trabajo en segundo plano<select id="attentionMissionCompleted">${attentionRouteOptions(attention.missionCompleted)}</select></label>
-    <label>Cuando no puedo terminar un trabajo en segundo plano<select id="attentionMissionFailed">${attentionRouteOptions(attention.missionFailed)}</select></label>
-    <label>Evento próximo<select id="attentionImminentEvent">${attentionRouteOptions(attention.imminentEvent)}</select></label>
-    <label>Tareas vencidas<select id="attentionOverdueTasks">${attentionRouteOptions(attention.overdueTasks)}</select></label>
-    <label>Fallo de una rutina<select id="attentionRoutineFailure">${attentionRouteOptions(attention.routineFailure)}</select></label>
-    <div class="small section-label">Proyectos (Projektakte)</div>
-    <label>Un plazo del registro vence hoy, mañana o pasado<select id="attentionAkteFristen">${attentionRouteOptions(attention.akteFristen)}</select></label>
-    <label>Hay entradas por confirmar (decisiones, plazos, tareas)<select id="attentionAkteOffen">${attentionRouteOptions(attention.akteOffen)}</select></label>
-    <div class="small">Solo entre las 8 y las 20 h. Lo confirmas en Proyecto → Panorama.</div>
-    <label>Máximo de avisos no urgentes por hora<select id="attentionMaxInterruptions">${[0,1,2,3,4,6].map(n=>`<option value="${n}" ${Number(attention.maxInterruptionsPerHour)===n?'selected':''}>${n===0?'Ninguna':n}</option>`).join('')}</select></label>
-    <label class="settings-check"><input id="attentionQuietEnabled" type="checkbox" ${attention.quietHoursEnabled?'checked':''}><span>Usar horas silenciosas para avisos que pueden esperar</span></label>
-    <div class="two-col"><label>Desde<input id="attentionQuietStart" type="time" value="${esc(attention.quietStart)}"></label><label>Hasta<input id="attentionQuietEnd" type="time" value="${esc(attention.quietEnd)}"></label></div>
-    <button id="attentionHistory" class="secondary" type="button">Ver por qué te avisé o no te avisé</button>
-    <div><div class="small section-label">Mejoras de comportamiento adoptadas</div><div id="assistantRuleRows">${rules.length?rules.map((r,i)=>`<div class="assistant-rule-row"><span>${esc(r)}</span><button data-rule-remove="${i}" aria-label="Löschen">×</button></div>`).join(''):'<div class="small empty-panel">Todavía no has adoptado reglas adicionales.</div>'}</div></div>
-    <button id="saveAssistantPreferences" class="primary">Guardar</button>
-  </div>`);
-  document.querySelectorAll('[data-rule-remove]').forEach(b=>b.onclick=()=>{const i=Number(b.dataset.ruleRemove);state.assistantPreferences={...prefs,attention,behaviorRules:rules.filter((_,idx)=>idx!==i)};save();assistantPreferencesPanel()});
-  $('#attentionHistory').onclick=()=>void attentionHistoryPanel();
-  $('#saveAssistantPreferences').onclick=()=>{
-    const nextAttention=canonicalAttentionPreferences({
-      missionCompleted:$('#attentionMissionCompleted').value,
-      missionFailed:$('#attentionMissionFailed').value,
-      imminentEvent:$('#attentionImminentEvent').value,
-      overdueTasks:$('#attentionOverdueTasks').value,
-      routineFailure:$('#attentionRoutineFailure').value,
-      akteFristen:$('#attentionAkteFristen').value,
-      akteOffen:$('#attentionAkteOffen').value,
-      maxInterruptionsPerHour:Number($('#attentionMaxInterruptions').value||3),
-      quietHoursEnabled:$('#attentionQuietEnabled').checked,
-      quietStart:$('#attentionQuietStart').value,
-      quietEnd:$('#attentionQuietEnd').value
-    });
-    state.assistantPreferences={...prefs,attention:nextAttention,curiosityEnabled:$('#curiosityEnabled').checked,curiosityCadenceHours:Number(prefs.curiosityCadenceHours||30),behaviorRules:state.assistantPreferences?.behaviorRules||rules};
-    save();closeModal();
-  };
-}
-async function routinesPanel(){
-  modal('Rutinas','<div class="small">Cargando rutinas…</div>');
-  try{
-    const sb=window.MINDS_SUPABASE;if(!sb)throw new Error('Supabase no disponible');
-    const {data:{session}}=await sb.auth.getSession();if(!session){modal('Rutinas','<div class="small">Conecta la memoria para gestionar rutinas.</div>');return}
-    const {data,error}=await sb.from('isabella_routines').select('id,title,instruction,schedule,timezone,enabled,next_run_at,last_run_at,last_error').order('created_at',{ascending:false});
-    if(error)throw error;
-    const rows=data||[];
-    const body=rows.length?rows.map(r=>{
-      const sch=r.schedule||{},days=sch.kind==='weekly'&&Array.isArray(sch.weekdays)?' · '+sch.weekdays.map(d=>['So','Mo','Di','Mi','Do','Fr','Sa'][Number(d)]||d).join(', '):'';
-      const next=r.next_run_at?new Date(r.next_run_at).toLocaleString('de-DE'):'Sin próxima ejecución';
-      const scheduleLabel=sch.kind==='once'?('Una vez · '+String(sch.date||'')+' · '+String(sch.time||'09:00')):(sch.kind==='weekly'?'Semanal':'Todos los días')+' · '+String(sch.time||'08:00')+days;
-      return `<div class="routine-row"><div class="row-main"><b>${esc(r.title)}</b><div class="small routine-schedule">${esc(scheduleLabel)} · ${esc(r.timezone||'')}</div><div class="small">${esc(r.instruction||'')}</div><div class="small routine-next">Próxima: ${esc(next)}</div>${r.last_error?`<div class="small danger-text">${esc(r.last_error)}</div>`:''}</div><label class="routine-toggle"><input type="checkbox" data-routine-enabled="${r.id}" ${r.enabled?'checked':''}><span></span></label><button data-routine-delete="${r.id}" aria-label="Löschen">×</button></div>`;
-    }).join(''):'<div class="small">Todavía no has programado ninguna rutina.</div>';
-    modal('Rutinas',body);
-    document.querySelectorAll('[data-routine-enabled]').forEach(x=>x.onchange=async()=>{await sb.from('isabella_routines').update({enabled:x.checked}).eq('id',x.dataset.routineEnabled);routinesPanel()});
-    document.querySelectorAll('[data-routine-delete]').forEach(x=>x.onclick=async()=>{await sb.from('isabella_routines').delete().eq('id',x.dataset.routineDelete);routinesPanel()});
-  }catch(e){modal('Rutinas','<div class="small">No pude cargar las rutinas ahora mismo.</div>')}
-}
-function expectationLocalParts(row){
-  const tz=String(row?.timezone||Intl.DateTimeFormat().resolvedOptions().timeZone||'Europe/Berlin');
-  const d=new Date(row.due_at);
-  const parts=new Intl.DateTimeFormat('en-CA',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(d);
-  const get=t=>parts.find(x=>x.type===t)?.value||'';
-  return {date:`${get('year')}-${get('month')}-${get('day')}`,time:`${get('hour')}:${get('minute')}`,timezone:tz};
-}
-function expectationDueLabel(row){
-  const p=expectationLocalParts(row),d=new Date(row.due_at);
-  return row.due_precision==='datetime'
-    ?d.toLocaleString('de-DE',{timeZone:p.timezone,dateStyle:'medium',timeStyle:'short'})
-    :d.toLocaleDateString('de-DE',{timeZone:p.timezone,dateStyle:'medium'});
-}
-function expectationStateLabel(status){
-  return status==='active'?'En espera':status==='due_unconfirmed'?'Pendiente de comprobar':status==='fulfilled'?'Ocurrió':status==='not_occurred'?'No ocurrió':'Cancelada';
-}
-async function reviewExpectation(id,decision){
-  const sb=window.MINDS_SUPABASE;if(!sb||!id)return;
-  try{
-    const {data,error}=await sb.rpc('minds_review_expectation',{
-      p_expectation_id:id,
-      p_decision:decision,
-      p_note:null,
-      p_occurred_at:decision==='fulfilled'?new Date().toISOString():null,
-      p_next_date:null,
-      p_next_time:null,
-      p_next_precision:null,
-      p_timezone:null,
-      p_request_id:crypto.randomUUID(),
-      p_confirmed:true
-    });
-    if(error)throw error;
-    await standingIntentsPanel();
-  }catch(e){sayEvent('No pude actualizar esa expectativa: '+(e?.message||String(e)))}
-}
-function rescheduleExpectation(row){
-  const local=expectationLocalParts(row);
-  modal('Nueva fecha esperada',`<div class="form">
-    <div class="small">Cambiar la fecha no afirma nada sobre lo que ocurrió antes; solo mueve la expectativa hacia adelante.</div>
-    <label>Fecha<input id="expectationNextDate" type="date" value="${esc(local.date)}"></label>
-    <label>Hora exacta (opcional)<input id="expectationNextTime" type="time" value="${row.due_precision==='datetime'?esc(local.time):''}"></label>
-    <div class="confirm-actions"><button id="expectationRescheduleCancel" class="secondary">Volver</button><button id="expectationRescheduleSave" class="primary">Cambiar fecha</button></div>
-  </div>`);
-  $('#expectationRescheduleCancel').onclick=()=>void standingIntentsPanel();
-  $('#expectationRescheduleSave').onclick=async()=>{
-    const date=$('#expectationNextDate').value,time=$('#expectationNextTime').value||null;
-    if(!date)return;
-    const sb=window.MINDS_SUPABASE;
-    try{
-      const {error}=await sb.rpc('minds_review_expectation',{
-        p_expectation_id:row.id,
-        p_decision:'reschedule',
-        p_note:null,
-        p_occurred_at:null,
-        p_next_date:date,
-        p_next_time:time,
-        p_next_precision:time?'datetime':'date',
-        p_timezone:local.timezone,
-        p_request_id:crypto.randomUUID(),
-        p_confirmed:true
-      });
-      if(error)throw error;
-      await standingIntentsPanel();
-    }catch(e){sayEvent('No pude cambiar la fecha: '+(e?.message||String(e)))}
-  };
-}
-async function standingIntentsPanel(){
-  const sb=window.MINDS_SUPABASE;if(!sb){modal('Memoria futura','<div class="small">Conecta la memoria para verla.</div>');return}
-  modal('Memoria futura','<div class="small">Cargando…</div>');
-  try{
-    const [expectQ,intentQ,channelQ]=await Promise.all([
-      sb.from('minds_expectations')
-        .select('id,title,expected_event,expectation_type,due_at,due_precision,timezone,status,fulfilled_at,not_occurred_at,cancelled_at,project_id,created_at,isabella_projects(name)')
-        .order('due_at',{ascending:true}).limit(100),
-      sb.from('minds_standing_intents')
-        .select('id,mode,observation_mode,channel_kind,channel_ref,freshness_minutes,last_checked_at,last_observed_at,trigger_text,reminder_text,status,cooldown_minutes,max_triggers,trigger_count,last_trigger_at,expires_at,cancelled_at,expired_at,project_id,isabella_projects(name)')
-        .order('created_at',{ascending:false}),
-      sb.rpc('minds_watch_capabilities')
-    ]);
-    if(expectQ.error)throw expectQ.error;if(intentQ.error)throw intentQ.error;
-    const expectations=expectQ.data||[],intents=intentQ.data||[],channels=channelQ.error?[]:(channelQ.data||[]);
-    const open=expectations.filter(x=>['active','due_unconfirmed'].includes(x.status));
-    const closed=expectations.filter(x=>!['active','due_unconfirmed'].includes(x.status)).sort((a,b)=>new Date(b.due_at)-new Date(a.due_at));
-
-    const expectationCard=x=>{
-      const due=expectationDueLabel(x),project=x.isabella_projects?.name?esc(x.isabella_projects.name)+' · ':'';
-      const actions=x.status==='due_unconfirmed'
-        ?`<div class="confirm-actions"><button class="primary" data-expectation-review="${x.id}" data-expectation-decision="fulfilled">Sí, ocurrió</button><button class="secondary" data-expectation-review="${x.id}" data-expectation-decision="not_occurred">No ocurrió</button><button class="secondary" data-expectation-reschedule="${x.id}">Nueva fecha</button><button class="secondary" data-expectation-review="${x.id}" data-expectation-decision="cancel">Abbrechen</button></div>`
-        :`<div class="confirm-actions"><button class="secondary" data-expectation-review="${x.id}" data-expectation-decision="fulfilled">Ya ocurrió</button><button class="secondary" data-expectation-reschedule="${x.id}">Cambiar fecha</button><button class="secondary" data-expectation-review="${x.id}" data-expectation-decision="cancel">Abbrechen</button></div>`;
-      return `<div class="intent-row expectation-row ${esc(x.status)}"><div class="row-main"><b>${esc(x.title)}</b><div>${esc(x.expected_event)}</div><div class="small">${project}${esc(expectationStateLabel(x.status))} · ${esc(due)}</div>${x.status==='due_unconfirmed'?'<div class="small">La fecha ya llegó, pero MINDS no sabe todavía si ocurrió.</div>':''}${actions}</div></div>`;
-    };
-
-    const openHtml=open.length?open.map(expectationCard).join(''):'<div class="small">No hay expectativas abiertas.</div>';
-    const historyHtml=closed.length?`<details class="human-tech"><summary>Historial de expectativas (${closed.length})</summary>${closed.slice(0,40).map(x=>`<div class="intent-row ${esc(x.status)}"><div class="row-main"><b>${esc(x.title)}</b><div>${esc(x.expected_event)}</div><div class="small">${esc(expectationStateLabel(x.status))} · ${esc(expectationDueLabel(x))}</div></div></div>`).join('')}</details>`:'';
-
-    const reminders=intents.filter(x=>(x.mode||'reminder')==='reminder');
-    const watches=intents.filter(x=>x.mode==='watch');
-    const liveReminders=reminders.filter(x=>!['cancelled','done','expired'].includes(x.status));
-    const historyReminders=reminders.filter(x=>['cancelled','done','expired'].includes(x.status));
-    const liveWatches=watches.filter(x=>!['cancelled','done','expired'].includes(x.status));
-    const historyWatches=watches.filter(x=>['cancelled','done','expired'].includes(x.status));
-
-    const cancelButton=x=>['pending','armed','fired'].includes(x.status)?`<button data-intent-cancel="${x.id}">Abbrechen</button>`:'';
-    const reminderCard=x=>`<div class="intent-row ${esc(x.status)}"><div class="row-main"><b>Cuando: ${esc(x.trigger_text)}</b><div>${esc(x.reminder_text)}</div><div class="small">${x.isabella_projects?.name?esc(x.isabella_projects.name)+' · ':''}Recordatorio · visto a través de ti · ${esc(x.status)} · ${x.trigger_count||0}/${x.max_triggers||3} activaciones${x.expires_at?' · caduca '+new Date(x.expires_at).toLocaleDateString('de-DE'):''}</div><div class="small">No es vigilancia: MINDS detecta la condición cuando reaparece en la conversación.</div></div>${cancelButton(x)}</div>`;
-    const channelByKey=new Map(channels.map(x=>[String(x.channel_key||''),x]));
-    const watchCard=x=>{
-      const last=x.last_checked_at?new Date(x.last_checked_at).toLocaleString('de-DE'):'todavía no comprobado';
-      const observed=x.last_observed_at?' · última observación '+new Date(x.last_observed_at).toLocaleString('de-DE'):'';
-      const ch=channelByKey.get(String(x.channel_kind||''))||null;
-      const coverage=ch?.available
-        ?'canal disponible'
-        :'sin cobertura autónoma'+(ch?.reason?' · '+String(ch.reason):'');
-      return `<div class="intent-row ${esc(x.status)}"><div class="row-main"><b>Vigilar: ${esc(x.trigger_text)}</b><div>${esc(x.reminder_text)}</div><div class="small">${x.isabella_projects?.name?esc(x.isabella_projects.name)+' · ':''}Vigilancia autónoma · canal ${esc(x.channel_kind||'—')} · ${esc(coverage)} · frescura ${Number(x.freshness_minutes||0)} min · ${esc(x.status)}</div><div class="small">Última comprobación: ${esc(last)}${esc(observed)}</div></div>${cancelButton(x)}</div>`;
-    };
-    const reminderHtml=liveReminders.length?liveReminders.map(reminderCard).join(''):'<div class="small">No hay recordatorios contextuales activos.</div>';
-    const reminderHistory=historyReminders.length?`<details class="human-tech"><summary>Historial de recordatorios (${historyReminders.length})</summary>${historyReminders.slice(0,40).map(reminderCard).join('')}</details>`:'';
-    const watchHtml=liveWatches.length?liveWatches.map(watchCard).join(''):'<div class="small">No hay vigilancias activas.</div>';
-    const watchHistory=historyWatches.length?`<details class="human-tech"><summary>Historial de vigilancias (${historyWatches.length})</summary>${historyWatches.slice(0,40).map(watchCard).join('')}</details>`:'';
-    const channelHtml=channels.length
-      ?`<details class="human-tech"><summary>Canales de observación (${channels.length})</summary>${channels.map(x=>`<div class="small"><b>${esc(x.label||x.channel_key)}</b> · ${x.available?'disponible':'no disponible'} · frescura ${Number(x.freshness_minutes||0)} min · ${esc(x.reason||'')}</div>`).join('')}</details>`
-      :'<div class="small">No hay canales autónomos de observación conectados. Isabella no afirmará que está vigilando fuentes externas hasta que exista uno.</div>';
-
-    modal('Memoria futura',`<div class="small section-label">Expectativas con fecha</div><div class="small" style="margin-bottom:12px">Cosas del mundo que esperas que ocurran. Una fecha vencida sin evidencia queda pendiente de comprobar, no se considera un fallo.</div>${openHtml}${historyHtml}<div class="small section-label" style="margin-top:22px">Recordatorios por situación</div><div class="small" style="margin-bottom:12px">Se activan cuando reaparece una situación en la conversación. No significan que MINDS esté vigilando una fuente externa.</div>${reminderHtml}${reminderHistory}<div class="small section-label" style="margin-top:22px">Vigilancias</div><div class="small" style="margin-bottom:12px">Solo existen cuando MINDS tiene un canal autónomo verificado, con frescura conocida y una condición concreta.</div>${watchHtml}${watchHistory}${channelHtml}`);
-
-    document.querySelectorAll('[data-expectation-review]').forEach(b=>b.onclick=()=>void reviewExpectation(b.dataset.expectationReview,b.dataset.expectationDecision));
-    document.querySelectorAll('[data-expectation-reschedule]').forEach(b=>b.onclick=()=>{const row=expectations.find(x=>x.id===b.dataset.expectationReschedule);if(row)rescheduleExpectation(row)});
-    document.querySelectorAll('[data-intent-cancel]').forEach(b=>b.onclick=async()=>{
-      const {error}=await sb.rpc('minds_cancel_prospective_memory',{p_id:b.dataset.intentCancel,p_confirmed:true});
-      if(error)sayEvent('No pude cancelar ese elemento de memoria futura: '+error.message);
-      await standingIntentsPanel();
-    });
-  }catch{modal('Memoria futura','<div class="small">No pude cargarla ahora mismo.</div>')}
-}
-function healthDot(status){return status==='ok'?'<span class="health-dot ok"></span>':status==='warn'?'<span class="health-dot warn"></span>':status==='idle'?'<span class="health-dot idle"></span>':'<span class="health-dot error"></span>'}
-function doctorCards(q,now=Date.now()){
-  const usage=q.usageQ?.data||[];
-  const rows=k=>q[k]?.data||[],error=(...keys)=>keys.map(k=>q[k]?.error?.message).filter(Boolean).join(' · ');
-  const latest=f=>rows('runsQ').find(r=>r.feature===f),chat=latest('isabella_chat'),hb=latest('heartbeat');
-  const stale=r=>r?.status==='running'&&now-new Date(r.started_at).getTime()>10*60000;
-  const routines=rows('routinesQ'),bad=routines.filter(r=>r.last_error),late=routines.filter(r=>r.next_run_at&&new Date(r.next_run_at).getTime()<now-10*60000);
-  const shadow=rows('shadowQ'),shadowExact=shadow.filter(x=>x.status==='accepted').length,shadowEdited=shadow.filter(x=>x.status==='edited').length,shadowRejected=shadow.filter(x=>x.status==='rejected').length;
-  const missions=rows('missionsQ'),missionItems=rows('missionItemsQ'),durableRuns=rows('missionRunsQ'),attentionRows=rows('attentionQ');
-  const durableActive=durableRuns.filter(x=>['queued','running'].includes(x.status)).length,durableWaiting=durableRuns.filter(x=>x.status==='waiting_for_user').length,durableFailed=durableRuns.filter(x=>x.status==='failed').length;
-  const attentionInterrupts=attentionRows.filter(x=>x.route==='interrupt'&&x.status==='delivered').length,attentionBriefing=attentionRows.filter(x=>x.route==='briefing'&&x.status==='pending').length,attentionAmbient=attentionRows.filter(x=>x.route==='ambient'&&x.status==='delivered').length;
-  const specialistRuns=rows('runsQ').filter(r=>String(r.feature||'').startsWith('specialist_'));
-  const orchestrationRuns=rows('runsQ').filter(r=>r.feature==='isabella_specialist_orchestration');
-  const specialistErrors=[...specialistRuns,...orchestrationRuns].filter(r=>r.status==='error'||stale(r));
-  const specialistCounts=specialistRuns.reduce((acc,r)=>{const key=String(r.feature||'').replace(/^specialist_/,'');acc[key]=(acc[key]||0)+1;return acc},{});
-  const specialistDetail=Object.entries(specialistCounts).map(([k,v])=>k+' '+v).join(' · ');
-  const card=(name,keys,status,detail)=>[name,error(...keys)?'error':status,error(...keys)||detail];
-  const checkpointError=chat?.metadata?.checkpoint_error;
-  return [
-    card('Isabella Chat',['runsQ'],chat?.status==='error'||stale(chat)?'error':chat?.status==='running'?'warn':chat?'ok':'idle',stale(chat)?'Ejecución sin terminar en más de 10 min':chat?chat.status==='running'?'In Bearbeitung':'Última ejecución '+new Date(chat.started_at).toLocaleTimeString('de-DE'):'Sin actividad en 24 h'),
-    card('Rutinas',['routinesQ','runsQ'],bad.length||late.length?'error':routines.length?'ok':'idle',bad.length?bad.length+' con error':late.length?late.length+' retrasadas más de 10 min':routines.length+' activas'),
-    card('Heartbeat',['runsQ','heartQ'],hb?.status==='error'||stale(hb)?'error':hb?.status==='success'&&now-new Date(hb.started_at).getTime()<45*60000?'ok':'warn',hb?'Último chequeo: '+new Date(hb.started_at).toLocaleTimeString('de-DE'):'Sin chequeo registrado'),
-    card('Active Memory',['embedQ','flushQ'],checkpointError?'error':rows('embedQ').length?'ok':'idle',checkpointError||rows('embedQ').length+' fragmentos · '+rows('flushQ').length+' checkpoints recientes'),
-    card('Sofía',['runsQ','usageQ'],stale(latest('sofia_chat'))||latest('sofia_chat')?.status==='error'?'error':usage.some(x=>String(x.feature).startsWith('sofia_'))?'ok':'idle',usage.some(x=>String(x.feature).startsWith('sofia_'))?'Con actividad reciente':'Sin llamadas recientes; normal si no hizo falta'),
-    card('Work',['filesQ','claimsQ'],'ok',rows('filesQ').length+' archivos · '+rows('claimsQ').length+' afirmaciones'),
-    card('Skills personales',['skillsQ'],'ok',rows('skillsQ').length+' activas'),
-    card('Especialistas internos',['runsQ'],specialistErrors.length?'error':specialistRuns.length||orchestrationRuns.length?'ok':'idle',specialistRuns.length||orchestrationRuns.length?(specialistRuns.length+' delegaciones · '+orchestrationRuns.length+' orquestaciones'+(specialistDetail?' · '+specialistDetail:'')):'Aún sin delegaciones; normal si no hicieron falta'),
-    card('Mission Workspaces',['missionsQ','missionItemsQ'],missions.length?'ok':'idle',missions.length?missions.length+' activos/pausados · '+missionItems.length+' entradas':'Aún sin workspaces; se abren al avanzar Commitments aprobados'),
-    card('Durable Missions',['missionRunsQ'],durableFailed?'error':durableWaiting?'warn':durableActive?'ok':'idle',durableRuns.length?(durableActive+' trabajando/en cola · '+durableWaiting+' esperando · '+durableFailed+' con error'):'Aún sin ejecuciones durables'),
-    card('Attention Economy',['attentionQ'],attentionBriefing?'warn':attentionRows.length?'ok':'idle',attentionRows.length?(attentionInterrupts+' interrupciones · '+attentionBriefing+' esperando briefing · '+attentionAmbient+' en Feed'):'Aún sin decisiones de atención'),
-    card('Shadow Agency',['shadowQ'],shadow.length?'ok':'idle',shadow.length?shadow.length+' observaciones · '+shadowExact+' tal cual · '+shadowEdited+' corregidas · '+shadowRejected+' rechazadas':'Aún sin observaciones')
-  ];
-}
-async function doctorPanel(){
-  const sb=window.MINDS_SUPABASE;if(!sb){modal('Estado de MINDS','<div class="small">Conecta la memoria para diagnosticar MINDS.</div>');return}
-  modal('Estado de MINDS','<div class="surface-loading">Comprobando sistemas…</div>');
-  try{
-    const {data:{session}}=await sb.auth.getSession();if(!session)throw new Error('Sin sesión');
-    const since=new Date(Date.now()-24*3600000).toISOString();
-    const [runsQ,routinesQ,heartQ,flushQ,skillsQ,claimsQ,filesQ,embedQ,usageQ,shadowQ,missionsQ,missionItemsQ,missionRunsQ,attentionQ]=await Promise.all([
-      sb.from('minds_agent_runs').select('feature,status,error,started_at,completed_at,latency_ms,route,metadata').gte('started_at',since).order('started_at',{ascending:false}).limit(120),
-      sb.from('isabella_routines').select('title,enabled,last_run_at,next_run_at,last_error').eq('enabled',true),
-      sb.from('minds_heartbeat_events').select('event_type,severity,title,status,last_seen_at').order('last_seen_at',{ascending:false}).limit(20),
-      sb.from('minds_memory_flushes').select('agent,created_at').order('created_at',{ascending:false}).limit(5),
-      sb.from('minds_user_skills').select('id,agent,enabled').eq('enabled',true),
-      sb.from('minds_work_claims').select('id,status').limit(500),
-      sb.from('minds_work_files').select('id,index_status').limit(500),
-      sb.from('isabella_embeddings').select('source_id').limit(1000),
-      sb.from('minds_ai_usage').select('feature,created_at').gte('created_at',since).order('created_at',{ascending:false}).limit(300),
-      sb.from('minds_shadow_decisions').select('action,status,created_at').gte('created_at',new Date(Date.now()-30*86400000).toISOString()).order('created_at',{ascending:false}).limit(500),
-      sb.from('minds_commitment_workspaces').select('id,status,updated_at').in('status',['active','paused']).limit(100),
-      sb.from('minds_commitment_workspace_items').select('id,workspace_id,kind,status,created_at').limit(1000),
-      sb.from('minds_mission_runs').select('id,status,phase,iteration,max_iterations,last_error,updated_at').order('updated_at',{ascending:false}).limit(100),
-      sb.from('minds_attention_events').select('id,route,status,reason_code,created_at').gte('created_at',since).order('created_at',{ascending:false}).limit(200)
-    ]);
-    const runs=runsQ.data||[],routines=routinesQ.data||[],heart=heartQ.data||[],usage=usageQ.data||[];
-    const cards=doctorCards({runsQ,routinesQ,heartQ,flushQ,skillsQ,claimsQ,filesQ,embedQ,usageQ,shadowQ,missionsQ,missionItemsQ,missionRunsQ,attentionQ});
-    const errors=runs.filter(x=>x.status==='error').slice(0,8);
-    const hbEvents=heart.filter(x=>x.status==='new').slice(0,6);
-    const durableRuns=missionRunsQ.data||[];
-    const summary=humanSurface()?.systemSummary?.({
-      errors:cards.filter(([,status])=>status==='error').length,
-      waiting:durableRuns.filter(x=>x.status==='waiting_for_user').length,
-      working:durableRuns.filter(x=>['queued','running'].includes(x.status)).length,
-      briefing:(attentionQ.data||[]).filter(x=>x.route==='briefing'&&x.status==='pending').length
-    });
-    const technical=`<div class="doctor-grid">${cards.map(([name,status,detail])=>`<div class="doctor-card">${healthDot(status)}<div><b>${esc(name)}</b><div class="small">${esc(detail)}</div></div></div>`).join('')}</div>${errors.length?`<div class="small section-label">Errores recientes</div>${errors.map(x=>`<div class="doctor-log"><b>${esc(x.feature)}</b><span>${esc(x.error||'Error')}</span><time>${new Date(x.started_at).toLocaleString('de-DE')}</time></div>`).join('')}`:''}${hbEvents.length?`<div class="small section-label">Señales del heartbeat</div>${hbEvents.map(x=>`<div class="doctor-log"><b>${esc(x.title)}</b><span>${esc(x.event_type)}</span><time>${new Date(x.last_seen_at).toLocaleString('de-DE')}</time></div>`).join('')}`:''}`;
-    modal('Estado de MINDS',`<div class="doctor-panel">${humanStateHTML(summary)}<details class="human-tech doctor-tech"><summary>Ver estado técnico de MINDS</summary>${technical}</details></div>`);
-  }catch(e){modal('Estado de MINDS','<div class="small">No pude completar el diagnóstico ahora mismo.</div>')}
-}
-async function skillsPanel(){
-  modal('Habilidades','<div class="small">Cargando habilidades…</div>');
-  try{
-    const list=await window.ISABELLA_AI.listSkills();
-    const pack=window.MINDS_AKTE_SKILLS,packRows=pack?pack.akteSkillRows():[];
-    const installed=new Set(list.filter(s=>s.source==='personal'&&s.agent==='isabella').map(s=>s.slug));
-    const missing=packRows.filter(r=>!installed.has(r.slug));
-    const packHtml=pack?`<div class="skill-pack"><div class="row-main"><div class="skill-agent-label">PAQUETE · PROJEKTAKTE (ALEMÁN)</div><b>Protokoll, Jour fixe, Schriftverkehr, E-Mails, Fristen…</b><div class="small">${packRows.length} habilidades de trabajo en alemán ligadas a la Akte. Isabella las usa aquí y Claude las ofrece en el menú «+» → Window. Si editas una aquí, Claude usa tu versión.</div></div>${missing.length?`<button id="installAktePack" class="primary">${missing.length===packRows.length?'Instalar':'Instalar las '+missing.length+' que faltan'}</button>`:'<div class="skill-meta">Instalado</div>'}</div>`:'';
-    modal('Habilidades',`${packHtml}<button id="newPersonalSkill" class="secondary">＋ Crear habilidad personal</button>${list.map((s,i)=>`<div class="skill-row"><div class="row-main"><div class="skill-agent-label">${s.agent==='sofia'?'SOFÍA':'ISABELLA'}${s.source==='personal'?' · PERSONAL':''}</div><b>${esc(s.name)}</b><div class="small">${esc(s.description)}</div><div class="skill-meta">v${Number(s.version||1)} · ${s.enabled===false?'Pausada':'Activa'}</div>${s.source==='personal'?`<div class="skill-controls"><button data-skill-edit="${i}">Editar y revisar</button><button data-skill-toggle="${i}">${s.enabled===false?'Activar':'Pausar'}</button><button data-skill-history="${i}">Versiones</button></div>`:''}</div></div>`).join('')}`);
-    $('#newPersonalSkill').onclick=()=>window.MINDS_PROPOSALS.edit({kind:'skill_proposal',agent:'isabella',preferred_tools:[]});
-    const installPack=$('#installAktePack');
-    if(installPack)installPack.onclick=async()=>{installPack.disabled=true;installPack.textContent='Instalando…';
-      const {error}=await window.MINDS_SUPABASE.from('minds_user_skills').insert(missing);
-      if(error){installPack.disabled=false;installPack.textContent='Reintentar';sayEvent('No pude instalar el paquete de habilidades: '+error.message);return}
-      void skillsPanel()};
-    $$('[data-skill-edit]').forEach(b=>b.onclick=()=>window.MINDS_PROPOSALS.edit({...list[Number(b.dataset.skillEdit)],kind:'skill_proposal',request_id:crypto.randomUUID()}));
-    $$('[data-skill-toggle]').forEach(b=>b.onclick=async()=>{b.disabled=true;const x=list[Number(b.dataset.skillToggle)];const {error}=await window.MINDS_SUPABASE.from('minds_user_skills').update({enabled:x.enabled===false,updated_at:new Date().toISOString()}).eq('id',x.id);if(error){b.disabled=false;sayEvent('No pude cambiar la habilidad: '+error.message)}else void skillsPanel()});
-    $$('[data-skill-history]').forEach(b=>b.onclick=async()=>{
-      const x=list[Number(b.dataset.skillHistory)];
-      const {data,error}=await window.MINDS_SUPABASE.from('minds_user_skill_versions').select('version,snapshot,created_at').eq('skill_id',x.id).order('version',{ascending:false});
-      if(error){sayEvent('No pude leer las versiones: '+error.message);return}
-      modal('Versiones de '+x.name,`<div class="skill-history">${(data||[]).map((v,i)=>`<details><summary>v${v.version} · ${new Date(v.created_at).toLocaleString('de-DE')}</summary><pre>${esc(v.snapshot.instructions)}</pre><button data-restore-skill="${i}" class="secondary">Revisar como nueva versión</button></details>`).join('')||'<p>Aún no hay versiones registradas.</p>'}</div>`);
-      $$('[data-restore-skill]').forEach(b=>b.onclick=()=>window.MINDS_PROPOSALS.edit({...data[Number(b.dataset.restoreSkill)].snapshot,kind:'skill_proposal',request_id:crypto.randomUUID()}));
-    });
-  }catch(e){modal('Habilidades','<p>No pude cargar las habilidades: '+esc(e.message)+'</p>')}
-}
-const operatingDimensionLabels={time_planning:'Planificación del tiempo',scheduling:'Planificación del tiempo',task_management:'Tareas',focus:'Concentración',work_rhythm:'Ritmo de trabajo',interruption:'Interrupciones',interruptions:'Interrupciones',decision_making:'Decisiones',decision_style:'Decisiones',autonomy:'Autonomía',planning:'Planificación',interaction:'Cómo colaboramos',communication:'Cómo colaboramos',tooling:'Herramientas',review:'Revisión'};
-function emptyOperatingModel(){return {accepted:[],proposed:[],recent_reviews:[],observation_count:0}}
-async function loadOperatingModel(){
-  const sb=window.MINDS_SUPABASE;if(!sb){window.ISABELLA_OPERATING_RULES=[];return emptyOperatingModel()}
-  try{
-    const {data:{session}}=await sb.auth.getSession();if(!session){window.ISABELLA_OPERATING_RULES=[];return emptyOperatingModel()}
-    const {data,error}=await sb.rpc('minds_get_personal_operating_model');if(error)throw error;
-    const model=data||emptyOperatingModel(),accepted=Array.isArray(model.accepted)?model.accepted:[];
-    window.ISABELLA_OPERATING_RULES=accepted.map(x=>({dimension:String(x.dimension||''),statement:String(x.accepted_statement||x.statement||'').trim()})).filter(x=>x.statement).slice(0,12);
-    return {...emptyOperatingModel(),...model,accepted,proposed:Array.isArray(model.proposed)?model.proposed:[],recent_reviews:Array.isArray(model.recent_reviews)?model.recent_reviews:[]};
-  }catch{window.ISABELLA_OPERATING_RULES=[];return emptyOperatingModel()}
-}
-async function refreshOperatingModel(force=false){
-  const sb=window.MINDS_SUPABASE;if(!sb)return loadOperatingModel();
-  try{
-    const {data:{session}}=await sb.auth.getSession();if(!session)return loadOperatingModel();
-    const key='isabella-operating-model-refresh:'+session.user.id,last=Number(localStorage.getItem(key)||0),now=Date.now();
-    if(force||now-last>=24*60*60*1000){
-      const {data,error}=await sb.functions.invoke('isabella-operating-model',{body:{action:'refresh'}});
-      if(!error&&!data?.error)localStorage.setItem(key,String(now));
-    }
-  }catch{}
-  return loadOperatingModel();
-}
-async function reviewOperatingHypothesis(id,decision,finalStatement=null){
-  const sb=window.MINDS_SUPABASE;if(!sb||!id)return;
-  try{
-    const {data,error}=await sb.rpc('minds_review_operating_hypothesis',{p_hypothesis_id:id,p_decision:decision,p_final_statement:finalStatement,p_request_id:crypto.randomUUID(),p_confirmed:true});
-    if(error||data?.error)throw new Error(data?.error||error?.message||'Die Prüfung konnte nicht gespeichert werden.');
-    await loadOperatingModel();await memoryPanel();
-  }catch(e){sayEvent('No pude actualizar esa regla ahora mismo: '+(e?.message||String(e)))}
-}
-function correctOperatingHypothesis(id,current){
-  modal('Corregir regla de trabajo',`<div class="form"><div class="small">Die Korrektur wird als bestätigte Regel gespeichert. Die ursprüngliche Formulierung und deine Prüfung bleiben im Verlauf.</div><label>Richtige Formulierung<textarea id="operatingCorrection" rows="5">${esc(current||'')}</textarea></label><button id="saveOperatingCorrection" class="primary">Usar esta regla</button></div>`);
-  $('#saveOperatingCorrection').onclick=async()=>{const text=$('#operatingCorrection').value.trim();if(!text)return;await reviewOperatingHypothesis(id,'correct',text)};
-}
-// Isabella's nightly dreaming (08.11.2026): what she understood, the threads she wants to come back
-// to (Gari can dismiss them) and her diary of the night. Read-only except dismissing a thread.
-const DREAM_PAGE_LABELS={gari:'Tú',person:'Persona',topic:'Tema',relationship:'Nosotros',isabella:'Isabella'};
-function dreamSectionHtml(dream){
-  const diary=(dream.runs||[]).filter(r=>r?.metadata?.diario).slice(0,3).map(r=>`<div class="memory-row"><div class="row-main"><div>${esc(r.metadata.diario)}</div><div class="small">${esc(new Date(r.started_at).toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'}))}</div></div></div>`).join('')||'<div class="small">Noch kein nächtlicher Rückblick.</div>';
-  const pages=(dream.pages||[]).map(e=>`<div class="memory-row"><div class="row-main"><div><strong>${esc(e.name)}</strong> · <span class="small">${esc(DREAM_PAGE_LABELS[e.entity_type]||e.entity_type)}</span></div><div class="small">${esc(e.metadata?.page?.resumen||'')}</div></div></div>`).join('')||'<div class="small">Noch nichts.</div>';
-  // Her own follow-ups (point 4f) say when she will come back; «Cancelar» closes them like any thread.
-  const when=iso=>{const d=new Date(iso);return isNaN(d)?'':d.toLocaleString('de-DE',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})};
-  const threads=(dream.threads||[]).map(t=>{const own=t.metadata?.kind==='seguimiento_propio';return `<div class="memory-row"><div class="row-main"><div>${esc(t.title)}</div>${own?`<div class="small">Kommt darauf zurück: ${esc(when(t.metadata.due_at))}</div>`:t.metadata?.quote?`<div class="small">«${esc(t.metadata.quote)}»</div>`:''}</div><button type="button" class="ghost small" data-dream-thread-dismiss="${esc(t.id)}">${own?'Cancelar':'Descartar'}</button></div>`}).join('')||'<div class="small">Ninguno ahora.</div>';
-  const temporary=(dream.temporary||[]).map(x=>`<div class="memory-row"><div class="row-main">«${esc(x.cita)}»<div class="small">${esc(x.fecha)}</div></div></div>`).join('');
-  return `${temporary?'<div class="small section-label memory-section-title">Wie es mir ging</div>'+temporary+'<button type="button" data-dream-clear-state>Borrar estas notas</button>':''}<div class="small section-label memory-section-title">Repaso de la noche</div>${diary}<div class="small section-label memory-section-title">Lo que Isabella entiende</div>${pages}<div class="small section-label memory-section-title">Hilos que quiere retomar</div>${threads}`;
-}
-async function loadDreamSection(sb){
-  // Order matches the queries below (review of PR #311).
-  const [temporary,runs,pages,threads]=await Promise.all([
-    sb.from('isabella_preferences').select('value').eq('preference_key','isabella_estado').maybeSingle(),
-    sb.from('minds_agent_runs').select('started_at,metadata').eq('feature','isabella_dream').eq('status','success').order('started_at',{ascending:false}).limit(3),
-    sb.from('isabella_entities').select('entity_type,name,metadata').not('metadata->page','is',null).is('metadata->>forgotten_at',null).order('updated_at',{ascending:false}).limit(30),
-    sb.from('isabella_return_queue').select('id,title,metadata').eq('kind','conversation_thread').eq('status','ready').order('created_at',{ascending:false}).limit(10)
-  ]);
-  return {temporary:(temporary.data?.value?.items||[]).filter(x=>x.cita&&Date.parse(x.expires_at)>Date.now()),runs:runs.data||[],pages:pages.data||[],threads:threads.data||[]};
-}
-async function memoryPanel(){
-  const items=(state.memory||[]).filter(m=>typeof m!=='object'||m.status!=='deleted');
-  let claims=[],operating=emptyOperatingModel(),dream={runs:[],pages:[],threads:[]};
-  try{
-    const sb=window.MINDS_SUPABASE,{data:{session}}=await sb.auth.getSession();
-    if(session){
-      try{dream=await loadDreamSection(sb)}catch{}
-      const [{data:claimRows},model]=await Promise.all([sb.from('isabella_model_claims').select('id,claim_type,claim,status,confidence,source_type,last_seen_at').in('status',['confirmed','hypothesis']).order('status',{ascending:true}).order('confidence',{ascending:false}).limit(60),loadOperatingModel()]);
-      claims=claimRows||[];operating=model||emptyOperatingModel();
-    }
-  }catch{}
-  const modelHtml=claims.length?claims.map(c=>`<div class="model-claim-row ${esc(c.status)}"><div class="row-main"><div>${esc(c.claim)}</div><div class="small">${c.status==='confirmed'?'Bestätigt':'Vermutung'} · ${esc(c.claim_type)} · ${Math.round(Number(c.confidence||0)*100)}%</div></div><div class="model-claim-actions">${c.status==='hypothesis'?`<button data-model-confirm="${esc(c.id)}">Bestätigen</button><button data-model-reject="${esc(c.id)}">Nein</button>`:''}<button data-model-correct="${esc(c.id)}" data-model-text="${esc(c.claim)}">Korrigieren</button></div></div>`).join(''):'<div class="small">Noch keine Annahmen über dich.</div>';
-  const accepted=operating.accepted||[],proposed=operating.proposed||[];
-  const acceptedHtml=accepted.length?accepted.map(x=>`<div class="model-claim-row confirmed"><div class="row-main"><div>${esc(x.accepted_statement||x.statement||'')}</div><div class="small">Bestätigt · ${esc(operatingDimensionLabels[x.dimension]||x.dimension)}</div></div><div class="model-claim-actions"><button data-operating-retire="${esc(x.id)}">Zurücknehmen</button></div></div>`).join(''):'<div class="small">Noch keine bestätigten Arbeitsregeln.</div>';
-  const proposedHtml=proposed.length?proposed.map(x=>{const evidence=Array.isArray(x.evidence)?x.evidence:[];return `<div class="model-claim-row hypothesis"><div class="row-main"><div>${esc(x.statement||'')}</div><div class="small">Vorschlag · ${esc(operatingDimensionLabels[x.dimension]||x.dimension)}</div>${x.rationale?`<p class="small">${esc(x.rationale)}</p>`:''}${evidence.length?`<details class="human-tech"><summary>Warum ich das vorschlage</summary>${evidence.map(e=>`<div class="small">${esc(e.summary||'')} · ${esc(e.provenance_class||'')}</div>`).join('')}</details>`:''}</div><div class="model-claim-actions"><button data-operating-accept="${esc(x.id)}">Ja, übernehmen</button><button data-operating-correct="${esc(x.id)}" data-operating-text="${esc(x.statement||'')}">Korrigieren</button><button data-operating-reject="${esc(x.id)}">Nein</button></div></div>`}).join(''):'<div class="small">Keine neuen Regeln zu prüfen.</div>';
-  const operatingHtml=`<div class="small">${esc(KI('{Wer} kann Arbeitsmuster beobachten; die Arbeitsweise ändert sich aber erst, wenn du eine Vermutung bestätigst.'))}</div><div class="small section-label">Bestätigte Regeln</div>${acceptedHtml}<div class="small section-label memory-section-title">Zu prüfen</div>${proposedHtml}<div class="small">Beobachtungen bisher: ${Number(operating.observation_count||0)}</div>`;
-  const memoryHtml=items.length?items.map((m,i)=>{const text=typeof m==='object'?m.content:String(m),kind=typeof m==='object'?(m.kind||'context'):'context';const id=typeof m==='object'?(m.id||String(i)):String(i);return `<div class="memory-row"><div class="row-main"><div>${esc(text)}</div><div class="small">${esc(kind)}</div></div><button data-memory-edit="${esc(id)}">Bearbeiten</button><button data-memory-delete="${esc(id)}">×</button></div>`}).join(''):'<div class="small">Noch keine persönlichen Notizen gespeichert.</div>';
-  modal(KI('Was {wer} über mich weiß'),`<div class="small section-label">Über mich</div><div class="personal-model-list">${modelHtml}</div><div class="small section-label memory-section-title">Wie ich arbeite</div><div class="personal-model-list">${operatingHtml}</div><div class="small section-label memory-section-title">Gespeicherte Notizen</div>${memoryHtml}${dreamSectionHtml(dream)}`);
-  const clearState=document.querySelector('[data-dream-clear-state]');
-  if(clearState)clearState.onclick=async()=>{
-    clearState.disabled=true;
-    try{
-      const sb=window.MINDS_SUPABASE,{data:{user}}=await sb.auth.getUser();
-      if(!user)throw new Error();
-      const result=await sb.from('isabella_preferences').update({value:{items:[],forgot_before:Date.now()},updated_at:new Date().toISOString()})
-        .eq('user_id',user.id).eq('preference_key','isabella_estado').select('updated_at').single();
-      if(result.error||!result.data)throw new Error();
-      await memoryPanel();
-    }catch{clearState.disabled=false;clearState.textContent='No pude borrarlas. Reintentar';}
-  };
-  document.querySelectorAll('[data-dream-thread-dismiss]').forEach(b=>b.onclick=async()=>{
-    try{const sb=window.MINDS_SUPABASE;await sb.from('isabella_return_queue').update({status:'dismissed',updated_at:new Date().toISOString()}).eq('id',b.dataset.dreamThreadDismiss);b.closest('.memory-row')?.remove()}catch{}
-  });
-  document.querySelectorAll('[data-model-confirm]').forEach(b=>b.onclick=()=>void setModelClaimStatus(b.dataset.modelConfirm,'confirmed'));
-  document.querySelectorAll('[data-model-reject]').forEach(b=>b.onclick=()=>void setModelClaimStatus(b.dataset.modelReject,'contradicted'));
-  document.querySelectorAll('[data-model-correct]').forEach(b=>b.onclick=()=>correctModelClaim(b.dataset.modelCorrect,b.dataset.modelText||''));
-  document.querySelectorAll('[data-operating-accept]').forEach(b=>b.onclick=()=>void reviewOperatingHypothesis(b.dataset.operatingAccept,'accept',null));
-  document.querySelectorAll('[data-operating-reject]').forEach(b=>b.onclick=()=>void reviewOperatingHypothesis(b.dataset.operatingReject,'reject',null));
-  document.querySelectorAll('[data-operating-correct]').forEach(b=>b.onclick=()=>correctOperatingHypothesis(b.dataset.operatingCorrect,b.dataset.operatingText||''));
-  document.querySelectorAll('[data-operating-retire]').forEach(b=>b.onclick=async()=>{if(await window.TBA_FENSTER.ja(KI('Diese Arbeitsregel zurücknehmen?'),{text:KI('{Wer} verwendet sie danach nicht mehr.'),knopf:'Zurücknehmen'}))void reviewOperatingHypothesis(b.dataset.operatingRetire,'retire',null)});
-  $$('[data-memory-edit]').forEach(b=>b.onclick=()=>editMemory(b.dataset.memoryEdit));
-  $$('[data-memory-delete]').forEach(b=>b.onclick=()=>deleteMemory(b.dataset.memoryDelete));
-}
-async function setModelClaimStatus(id,status){
-  const sb=window.MINDS_SUPABASE;if(!sb||!id)return;
-  try{
-    const patch={status,last_seen_at:new Date().toISOString()};
-    if(status==='confirmed'){patch.confidence=1;patch.confirmed_at=new Date().toISOString();patch.source_type='explicit'}
-    await sb.from('isabella_model_claims').update(patch).eq('id',id);
-  }catch{}
-  memoryPanel();
-}
-function correctModelClaim(id,current){
-  modal(KI('Korrigieren, was {wer} annimmt'),`<div class="form"><label>Richtige Formulierung<textarea id="modelClaimCorrection" rows="4">${esc(current)}</textarea></label><button id="saveModelClaimCorrection" class="primary">Korrektur speichern</button></div>`);
-  $('#saveModelClaimCorrection').onclick=async()=>{
-    const claim=$('#modelClaimCorrection').value.trim();if(!claim)return;
-    const sb=window.MINDS_SUPABASE;
-    try{
-      const {data:{session}}=await sb.auth.getSession();if(!session)return;
-      await sb.from('isabella_model_claims').update({status:'contradicted',last_seen_at:new Date().toISOString()}).eq('id',id);
-      await sb.from('isabella_model_claims').insert({user_id:session.user.id,claim_type:'other',claim,status:'confirmed',confidence:1,source_type:'explicit',evidence:[{source:'user_correction',at:new Date().toISOString()}],confirmed_at:new Date().toISOString()});
-    }catch{}
-    memoryPanel();
-  };
-}
-function memoryById(id){
-  return (state.memory||[]).find((m,i)=>String(typeof m==='object'?(m.id||i):i)===String(id));
-}
-function editMemory(id){
-  const m=memoryById(id);if(!m)return;
-  const obj=typeof m==='object'?m:{id,kind:'context',content:String(m),status:'active',confidence:1,source:'manual'};
-  modal('Notiz bearbeiten',`<div class="form"><label>Inhalt<textarea id="memoryText" rows="5">${esc(obj.content||'')}</textarea></label><label>Art<select id="memoryKind">${['fact','person','routine','episodic','preference','context'].map(k=>`<option value="${k}" ${k===obj.kind?'selected':''}>${k}</option>`).join('')}</select></label><button id="memorySave" class="primary">Speichern</button><button id="memoryDeleteFromEdit" class="secondary danger-text">Notiz löschen</button></div>`);
-  $('#memorySave').onclick=()=>{
-    if(typeof m!=='object'){const idx=state.memory.indexOf(m);state.memory[idx]=obj}
-    obj.content=$('#memoryText').value.trim()||obj.content;obj.kind=$('#memoryKind').value;obj.status='active';obj.source=obj.source||'manual';save();memoryPanel();
-  };
-  $('#memoryDeleteFromEdit').onclick=()=>deleteMemory(id);
-}
-function deleteMemory(id){
-  const m=memoryById(id);if(!m)return;
-  if(typeof m==='object'){m.status='deleted'}else{const idx=state.memory.indexOf(m);state.memory[idx]={id:uid(),kind:'context',content:String(m),status:'deleted',confidence:1,source:'manual'}}
-  save();memoryPanel();
-}
 function feedFollowRow(node={}){
   const types=[['architecture_studio','Estudio de arquitectura'],['artist','Artista'],['architect','Arquitecto/a'],['institution','Museo / institución'],['publication','Revista / publicación'],['gallery','Galería'],['person','Persona'],['topic','Tema'],['other','Otro']];
   return `<div class="feed-follow-row" data-follow-id="${esc(node.id||uid())}">
@@ -5880,46 +4122,14 @@ function feedFollowRow(node={}){
     <button type="button" data-follow-remove aria-label="Löschen">×</button>
   </div>`;
 }
-function feedPreferencesPanel(){
-  const prefs=canonicalFeedPreferences(state.feedPreferences||base.feedPreferences);
-  modal('Ajustar Feed',`<div class="form feed-preferences">
-    <div class="small">El Feed ya no se cura por temas ni noticias. Isabella reevalúa tu situación y solo muestra señales que merecen atención ahora.</div>
-    <label>Lugar habitual para el clima <span class="small">(opcional; no se inferirá una localidad que no hayas confirmado)</span><input id="weatherLocation" value="${esc(prefs.weatherLocation||'')}" placeholder="Ciudad o localidad"></label>
-    <label>Qué merece emerger<textarea id="feedInstructions" rows="5" placeholder="Ej. señala conflictos y concentraciones entre proyectos; evita consejos genéricos; no me interrumpas por cosas obvias.">${esc(prefs.instructions||'')}</textarea></label>
-    <button id="saveFeedPreferences" class="primary">Guardar</button>
-  </div>`);
-  $('#saveFeedPreferences').onclick=()=>{
-    state.feedPreferences=canonicalFeedPreferences({...prefs,instructions:$('#feedInstructions').value.trim(),weatherLocation:$('#weatherLocation').value.trim()});
-    save();closeModal();renderFeed(true);
-  };
-}
 
 
-function categoriesPanel(){
-  const rows=state.categories.map(x=>`<div class="settings-row color-row"><input type="color" data-cat-color="${x.id}" value="${esc(x.color||fallbackColor(x.id))}" aria-label="Farbe"><input data-cat-name="${x.id}" value="${esc(x.name)}"><button data-cat-delete="${x.id}" aria-label="Löschen">×</button></div>`).join('');
-  const prows=state.projects.map(x=>`<div class="settings-row project-color-row"><input type="color" data-project-color="${x.id}" value="${esc(x.color||fallbackColor(x.id))}" aria-label="Farbe"><input data-project-name="${x.id}" value="${esc(x.name)}"><select data-project-cat="${x.id}">${state.categories.map(cat=>`<option value="${cat.id}" ${cat.id===x.categoryId?'selected':''}>${esc(cat.name)}</option>`).join('')}</select><button data-project-delete="${x.id}" aria-label="Löschen">×</button></div>`).join('');
-  modal(OFFICE?'Kategorien':'Categorías y proyectos',`<div class="small section-label">Kategorien</div><div id="categoryRows">${rows}</div><button id="addCategory" class="secondary settings-add">+ Kategorie</button><div class="small section-label settings-projects-title">Projekte</div>${OFFICE?'<p class="small">Die Projekte kommen aus dem Office: <a href="#section=projects" id="officeCategoryProjectsLink">Projekte verwalten</a>.</p>':`<div id="projectRows">${prows}</div><button id="addProject" class="secondary settings-add">+ Projekt</button>`}<button id="saveTaxonomy" class="primary settings-save">Änderungen speichern</button>`);
-  $('#officeCategoryProjectsLink')?.addEventListener('click',event=>{event.preventDefault();closeModal();show('projects');history.replaceState(null,'','#section=projects')});
-  $('#addCategory').onclick=()=>{const id=uid();state.categories.push({id,name:'Neue Kategorie',color:fallbackColor(id)});save();categoriesPanel()};
-  if($('#addProject'))$('#addProject').onclick=()=>{const id=uid();state.projects.push({id,categoryId:state.categories[0]?.id||'personal',name:'Neues Projekt',color:fallbackColor(id)});save();categoriesPanel()};
-  $$('[data-cat-delete]').forEach(b=>b.onclick=()=>{const id=b.dataset.catDelete;if(state.categories.length<=1)return;state.categories=state.categories.filter(x=>x.id!==id);state.projects.forEach(p=>{if(p.categoryId===id)p.categoryId=state.categories[0]?.id||'personal'});state.tasks.forEach(t=>{if(t.categoryId===id)t.categoryId='personal'});state.events.forEach(e=>{if(e.categoryId===id)e.categoryId='personal'});save();categoriesPanel()});
-  $$('[data-project-delete]').forEach(b=>b.onclick=()=>{const id=b.dataset.projectDelete;state.projects=state.projects.filter(x=>x.id!==id);state.tasks.forEach(t=>{if(t.projectId===id)t.projectId=null});state.events.forEach(e=>{if(e.projectId===id)e.projectId=null});save();categoriesPanel()});
-  $('#saveTaxonomy').onclick=()=>{
-    $$('[data-cat-name]').forEach(i=>{const x=state.categories.find(c=>c.id===i.dataset.catName);if(x&&i.value.trim())x.name=i.value.trim()});
-    $$('[data-cat-color]').forEach(i=>{const x=state.categories.find(c=>c.id===i.dataset.catColor);if(x)x.color=i.value});
-    $$('[data-project-name]').forEach(i=>{const x=state.projects.find(p=>p.id===i.dataset.projectName);if(x&&i.value.trim())x.name=i.value.trim()});
-    $$('[data-project-color]').forEach(i=>{const x=state.projects.find(p=>p.id===i.dataset.projectColor);if(x)x.color=i.value});
-    $$('[data-project-cat]').forEach(i=>{const x=state.projects.find(p=>p.id===i.dataset.projectCat);if(x)x.categoryId=i.value});
-    save();renderCalendar();closeModal();
-  };
-}
 window.addEventListener('isabella:synced',()=>{
   // Sync can restore a remote pre-acceptance message. Recheck accepted receipts
   // against the canonical task after every successful state replacement.
   void recoverReviewedTaskReceipts();
   if(document.body.dataset.section==='feed'){void window.MINDS_SITUATION?.render?.();window.MINDS_AHORA?.render?.()}
   window.MINDS_BANDEJA?.refreshCount?.();
-  void afterSync();
 });
 window.ISABELLA_APP={
   getState:()=>JSON.parse(JSON.stringify(state)),
@@ -5983,7 +4193,6 @@ window.ISABELLA_APP={
   setAssistantRules,
   addUserMessage:(text)=>say('user',text),
   refresh:()=>{renderMessages();renderToday();renderCalendar()},
-  openAiUsage:()=>void aiUsagePanel(),
   editTaskById:(id)=>editItem('task',id),
   editEventById:(id)=>editItem('event',id),
   toggleTaskById:(id)=>toggleTaskDone(id),
@@ -6001,8 +4210,6 @@ window.ISABELLA_APP={
   openCanonicalTaskById,
   formatMessageText,
   openNewItem:(date)=>newPanel(date),
-  renderSuggestions:(force=false)=>renderFeed(force),
-  renderIdeas:(force=false)=>renderIdeas(force),
   openModal:modal,
   closeModal,
   show,

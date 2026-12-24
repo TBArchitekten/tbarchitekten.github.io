@@ -70,8 +70,8 @@ test('Office runs the shared Window chat under Office profile; the former assist
     assert.ok(!engine.includes(gone),'office-engine-chat.js still has '+gone);
   assert.doesNotMatch(shell,/officePlansDrawer|>Terminplan-Muster</);
   assert.match(shell,/id="officeProjectsDrawer" href="#section=projects">Projekte verwalten<\/a>/);
-  for(const nav of ['bandeja','readings','thoughts'])
-    assert.match(shell,new RegExp(`data-nav="${nav}"[^>]*hidden`),nav+' stays hidden');
+  // Window's personal screens are not in the Office copy any more (24.12.2026, #117); the Eingang is part of Heute.
+  for(const nav of ['bandeja','readings','thoughts'])assert.ok(!shell.includes('data-nav="'+nav+'"')&&!shell.includes('data-shell-nav="'+nav+'"'),nav+' is gone');
   assert.match(shell,/data-nav="assistant" aria-label="\$\{shellKI\('\{name\}'\)\}" data-assistant-aria="\{name\}"/);
   assert.match(shell,/<button data-work-view="desktop">Desktop<\/button>/,'Desktop remains available');
   assert.match(src('office.css'),/\.office-app \[hidden\]\{display:none !important\}/);

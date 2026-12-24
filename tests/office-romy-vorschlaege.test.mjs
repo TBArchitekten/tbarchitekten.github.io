@@ -34,32 +34,16 @@ const tables=files=>{const m=new Map();for(const f of files){const s=read(f);for
   if(/storage\s*$/.test(s.slice(Math.max(0,x.index-12),x.index)))continue;m.set(x[1],[...(m.get(x[1])||[]),f])}}return m};
 
 // Nur in Window; im Office nicht erreichbar. Wird eines davon portiert, gehört es hier hinaus.
-const NUR_WINDOW_RPC={
-  minds_get_personal_operating_model:'afterSync endet im Office sofort; Gedächtnis-Panel verborgen',
-  minds_review_operating_hypothesis:'Gedächtnis-Panel (data-action="memory") verborgen',
-  minds_preview_contextual_counterfactual:'Berechtigungen (data-action="permissions") verborgen',
-  minds_review_contextual_permission:'Berechtigungen (data-action="permissions") verborgen',
-  minds_review_post_action_feedback:'Berechtigungen (data-action="permissions") verborgen',
-  minds_review_debt_summary:'Prüfungen (data-action="reviews") verborgen',
-  minds_review_artifact_intake:'Artefakte (data-action="artifacts") verborgen',
-  minds_register_push_subscription:'Web-Push (data-action="push") verborgen; Romys Mitteilungen kommen über die Window-App (office-push, APNs)',
-  minds_remove_push_subscription:'Push (data-action="push") verborgen',
-  minds_retry_window_code_v1:'Selbstprüfung von Window: im Office ohne Einstellungen (project&&!OFFICE)',
-  minds_set_window_code_v1:'Selbstprüfung von Window: im Office ohne Einstellungen (project&&!OFFICE)',
-  minds_review_improvement_v1:'Selbstprüfung von Window: im Office ohne Einstellungen (project&&!OFFICE)'
-};
+// Seit 24.12.2026 leer: die Panels, die nur Window hat, sind aus der Office-Kopie entfernt (#117).
+const NUR_WINDOW_RPC={};
 const NUR_WINDOW_RPC_SERVER={
   minds_store_vapid_pair_if_absent:'Web-Push: isabella-delivery-runner endet im Office-Profil (multi_user) vorher'
 };
 const NUR_WINDOW_TABELLEN={
-  minds_surface_items:'Feed/Ideen und afterSync; im Office ohne Feed',
-  minds_surface_feedback:'Feed; im Office ohne Feed',
-  isabella_research_queue:'Lecturas; im Office verborgen',
-  minds_feed_jobs:'Feed; im Office ohne Feed',
-  minds_idea_workspaces:'Ideen; Tab im Eingang verborgen',
-  minds_idea_messages:'Ideen; Tab im Eingang verborgen',
-  sofia_skills:'Fähigkeiten-Panel (data-action="skills") verborgen; Sofía gibt es im Office nicht',
-  minds_window_code_jobs:'Selbstprüfung von Window: im Office ohne Einstellungen (project&&!OFFICE)'
+  minds_surface_items:'app/ai.js kommt aus Window; im Office ruft es niemand (kein Feed)',
+  isabella_research_queue:'app/ai.js kommt aus Window; im Office ruft es niemand (keine Lecturas)',
+  minds_feed_jobs:'app/ai.js kommt aus Window; im Office ruft es niemand (kein Feed)',
+  sofia_skills:'app/ai.js kommt aus Window; Sofía gibt es im Office nicht'
 };
 const NUR_WINDOW_TABELLEN_SERVER={
   minds_surface_items:'Heartbeat schreibt nur im Profil window hinein',
@@ -84,15 +68,15 @@ test('Jede Tabelle, die App und Server ansprechen, entsteht in einer Migration (
     assert.ok(!tabellen.has(n),n+' gibt es jetzt im Office; aus der Liste nehmen');
 });
 
-test('Was nur Window hat, bleibt im Office tatsächlich verborgen',()=>{
+// Bis zum 24.12.2026 stand es verborgen in der Kopie, rund 200.000 Zeichen, die jedes Telefon mitlud (#117).
+test('Was nur Window hat, ist aus der Office-Kopie entfernt: Panels, Feed, Ideen, Lecturas, Thoughts, Selbstprüfung',()=>{
   const app=read('app/app.js'),shell=read('app/shell.js'),work=read('app/work.js');
-  assert.match(app,/async function afterSync\(\)\{\n  if\(OFFICE\)return;/);
-  assert.match(work,/const settings=project&&!OFFICE\?await waitForWork\(/);
-  const i=shell.indexOf('<div class="office-hidden-actions" hidden>');
-  assert.ok(i>0,'die verborgenen Aktionen sind nicht mehr verborgen');
-  const verborgen=shell.slice(i,shell.indexOf('</div>',i));
-  for(const a of ['memory','push','permissions','reviews','skills','artifacts'])
-    assert.match(verborgen,new RegExp('data-action="'+a+'"'),a+' ist nicht mehr verborgen');
+  assert.doesNotMatch(shell,/office-hidden-actions|id="(readings|thoughts|bandeja|ideas)Screen"|id="(feedDetail|ideaWorkspace|feedList)"/);
+  assert.deepEqual([...shell.matchAll(/data-action="([a-z]+)"/g)].map(m=>m[1]).filter(a=>!['tasks','new','refreshview'].includes(a)),[],'jede Aktion im Menü gibt es');
+  assert.match(app,/^function action\(a\)\{.*if\(a==='tasks'\)tasksPanel\(\);if\(a==='new'\)newPanel\(\)\}$/m);assert.equal((app.match(/^function action\(a\).*$/m)[0].match(/a===/g)||[]).length,3);
+  assert.doesNotMatch(app,/memoryPanel|routinesPanel|doctorPanel|skillsPanel|renderIdeas|ensureReadings|mountThoughts|afterSync|orbButton/);
+  assert.doesNotMatch(work,/renderSelfReview|minds_self_review_settings|renderKnowledge|cockpitParaTi/);
+  for(const s of ["id=\"workScreen\"","id=\"feedScreen\"","id=\"calendarScreen\"","id=\"assistantScreen\"","id=\"nachrichtenScreen\"","id=\"toolsScreen\""])assert.ok(shell.includes(s),s);
   assert.match(read('supabase/functions/isabella-delivery-runner/index.ts'),/if\(resolveAssistantProfile\(Deno\.env\.get\("ASSISTANT_PROFILE"\)\|\|"window"\)\.multi_user\)/);
 });
 
@@ -100,8 +84,9 @@ test('Romys Vorschläge: acht Funktionen, jede prüft Anmeldung und Mitgliedscha
   const app=read('app/app.js');
   const acht=['minds_create_prospective_memory','minds_ack_standing_intents','minds_cancel_prospective_memory',
     'minds_create_expectation','minds_review_expectation','minds_create_commitment','minds_save_work_claim','minds_apply_personal_skill'];
+  // Zwei gehörten nur zu Panels, die im Office nie zu sehen waren; ihre Funktionen bleiben in der Datenbank.
   for(const f of acht){
-    assert.ok(app.includes("sb.rpc('"+f+"'"),'die App ruft '+f+' nicht mehr auf');
+    if(!['minds_cancel_prospective_memory','minds_review_expectation'].includes(f))assert.ok(app.includes("sb.rpc('"+f+"'"),'die App ruft '+f+' nicht mehr auf');
     const start=neu.indexOf('create or replace function public.'+f+'(');
     assert.ok(start>=0,f+' fehlt in der Migration');
     const body=neu.slice(start,neu.indexOf('\n$$;',start));
