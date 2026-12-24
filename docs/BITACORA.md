@@ -29,7 +29,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Deploy de funciones: `office-wissen-pflege`, `office-mcp` und die Funktionen, die den Motor laden, noch nicht (nach dem Zusammenführen).
 - Cómo verificarlo: SQL-Abnahme mit vier erfundenen Personen und drei Projekten; Unit-Tests für jeden Grund und jede Art von Ausfall; Browser-Test der Karten auf dem Schreibtisch; `node --test tests/*.test.cjs tests/*.test.mjs`.
 - Pendiente / limitaciones: Die Pflege der Projektakten startet GitHub, manchmal Stunden später als 3:30; der Status meldet sie erst nach 40 Stunden.
-- PR: (siehe Merge)
+- PR: #455
 
 ---
 
