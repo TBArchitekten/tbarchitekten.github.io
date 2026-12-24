@@ -14,9 +14,10 @@ const vz=p=>{let a=0;for(let i=0;i<p.length;i++){const q=p[(i+1)%p.length];a+=p[
 const flaeche=p=>Math.abs(vz(p));
 const linksherum=p=>vz(p)<0?[...p].reverse():p;
 function mitte(p){const a=vz(p);if(Math.abs(a)<EPS)return p.reduce((m,q)=>[m[0]+q[0]/p.length,m[1]+q[1]/p.length],[0,0]);let x=0,y=0;for(let i=0;i<p.length;i++){const q=p[(i+1)%p.length],k=p[i][0]*q[1]-q[0]*p[i][1];x+=(p[i][0]+q[0])*k;y+=(p[i][1]+q[1])*k}return [x/(6*a),y/(6*a)]}
-function abstand(p,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy,t=l?klemme(((p[0]-a[0])*dx+(p[1]-a[1])*dy)/l,0,1):0;return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy)}
-const amRand=(p,poly)=>Math.min(...poly.map((a,i)=>abstand(p,a,poly[(i+1)%poly.length])));
-function innen(p,poly,tol=.02){let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const [x1,y1]=poly[i],[x2,y2]=poly[j];if((y1>p[1])!==(y2>p[1])&&p[0]<(x2-x1)*(p[1]-y1)/(y2-y1)+x1)c=!c}return c||amRand(p,poly)<=tol}
+// Diese drei laufen in jeder Suche millionenfach: ohne Zerlegen, ohne Zwischenlisten.
+function abstand(p,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy,t=l?klemme(((p[0]-a[0])*dx+(p[1]-a[1])*dy)/l,0,1):0,u=p[0]-a[0]-t*dx,v=p[1]-a[1]-t*dy;return Math.sqrt(u*u+v*v)}
+function amRand(p,poly){let m=Infinity;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const d=abstand(p,poly[j],poly[i]);if(d<m)m=d}return m}
+function innen(p,poly,tol=.02){const x=p[0],y=p[1];let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])c=!c}return c||amRand(p,poly)<=tol}
 function kreuzt(a,b,c,d){const o=(p,q,r)=>(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]),e=1e-4;const u=o(a,b,c),v=o(a,b,d),w=o(c,d,a),x=o(c,d,b);return (u>e&&v<-e||u<-e&&v>e)&&(w>e&&x<-e||w<-e&&x>e)}
 // Liegt das eine Vieleck ganz im anderen? Ecken und Seitenmitten innen, keine Seite kreuzt.
 function liegtIn(p,aussen,tol=.05){for(let i=0;i<p.length;i++){const q=p[(i+1)%p.length];if(!innen(p[i],aussen,tol)||!innen([(p[i][0]+q[0])/2,(p[i][1]+q[1])/2],aussen,tol))return false}return !p.some((a,i)=>aussen.some((c,j)=>{const b=p[(i+1)%p.length],d=aussen[(j+1)%aussen.length];return kreuzt(a,b,c,d)&&Math.min(amRand(a,aussen),amRand(b,aussen))>tol}))}
@@ -66,16 +67,53 @@ function einruecken(p,d){
   return q.length>2&&flaeche(q)>4?q:null;
 }
 
-// ---------- Landesrecht (gelesen am 22.12.2026) ----------
+// ---------- Landesrecht (gelesen am 22. und 24.12.2026) ----------
+/* Abstandsflächen und Vollgeschosse nach der Bauordnung jedes Landes. Was hier nicht steht, ist wie im Muster (Musterbauordnung § 6, Fassung 27.09.2024).
+   faktor, faktorNutzung (je Baugebiet), min   Tiefe = Faktor · H, mindestens min; schmal: vor schmalen Wänden weniger
+   fest        Tiefe je Gebäudeklasse statt eines Faktors
+   klein       vor Häusern der Klassen 1 und 2 mit höchstens drei oberirdischen Geschossen genügt min; wohnen: nur vor Wohngebäuden
+   dach        (Neigung, Faktor) → Anteil der Dachhöhe, der über einer Traufwand zählt
+   giebel      (Neigung, Breite, Höhe, Haus) → Anteil der Giebelhöhe; null: Der Giebel zählt in seiner Form, giebelFrei: ohne die Spitze, die schmaler ist
+   gauben      (Haus, Seite) → welche Gaube eine eigene Wand ist und wie viel Höhe alle zusammen bringen; ohne: jede ist eine Wand hinter der Fassade
+   rund, winkel, runde   gemessen wird von jedem Punkt, auch um die Ecke; bis zu welchem Winkel zwei Häuser Abstand halten; auf dieses Maß abgerundet
+   vorbau      was ein Balkon darf, ohne zu zählen; rest: so viel Abstand muss einer behalten, der zu nah kommt
+   voll        Vollgeschoss: Anteil der Fläche mit licht (2,30 m), keller: so weit muss die Decke über dem Gelände liegen */
+const drittel=w=>w>=70?1:1/3,steil=anteil=>w=>w>70?1:w>45?anteil:0;
+// Jeder Punkt der Dachhaut zählt für sich: Erst ein sehr steiles Dach (bei 0,4 H über 68°) braucht mehr als die Wand darunter.
+const punktweise=(w,fk)=>Math.max(0,1-1/(fk*Math.tan(w*RAD)));
+const gaubenBreite=(h,i)=>(h.gauben||[]).reduce((a,g)=>a+(g.seite===i?g.b:0),0);
+// Gauben zählen erst, wenn sie zusammen breiter sind als die halbe Wand, dann das ganze Dach zu einem Anteil. Bündig mit der Fassade sind sie Wand.
+const halbeWand=anteil=>(h,i)=>({wand:g=>(g.u||0)<.05,plus:gaubenBreite(h,i)>seitenLaenge(h,i)/2+EPS?steigung(h)*anteil:0});
+// Hessen: Wand ist eine Gaube bis 0,50 m hinter der Fassade oder wenn alle zusammen mehr als die halbe Wand einnehmen; ab einem Fünftel zählt ihre Höhe zu einem Drittel.
+const gaubenHE=(h,i)=>{const b=gaubenBreite(h,i),l=seitenLaenge(h,i),hoch=Math.max(0,...(h.gauben||[]).map(g=>{const m=g.seite===i?gaubeMass(h,g):null;return m?m.zf-m.z0:0}));return {wand:g=>(g.u||0)<=.5+EPS||b>l/2+EPS,plus:h.dach.neigung<=45&&b>l/5+EPS&&b<=l/2+EPS?hoch/3:0}};
+// Rheinland-Pfalz: Ein Giebel, der in ein Dreieck von 8 m Breite und 4 m Höhe passt, zählt nicht, solange keine Gaube näher als 1,50 m daran steht.
+const giebelRP=(w,b,d,h)=>w>70?1:b<=8+EPS&&d<=4+EPS&&!(h.gauben||[]).some(g=>seitenLaenge(h,g.seite)/2-Math.abs(g.x)-g.b/2<1.5-EPS)?0:1/3;
+const MUSTER={faktor:.4,faktorNutzung:{GE:.2,GI:.2},min:3,klein:{wohnen:true},dach:drittel,giebel:null,vorbau:{je:null,anteil:1/3,tief:1.5,grenze:2},voll:{anteil:2/3,keller:1.4}},land=(name,quelle,satz,mehr={})=>({...MUSTER,name,quelle,satz,...mehr});
+const KLEIN='Vor Häusern mit höchstens zwei Wohnungen, 400 m² und drei Geschossen genügen 3 m.',PUNKT='Jeder Punkt der Dachhaut zählt für sich: Ein Dach bis 68° braucht nicht mehr Abstand als die Wand darunter, der Giebel zählt in seiner Form.',DRITTEL='Das Dach zählt zu einem Drittel, der Giebel in seiner Form.';
 const LAND=Object.freeze({
-  BW:{name:'Baden-Württemberg',quelle:'§ 5 LBO Baden-Württemberg, Fassung 16.03.2026',faktor:.4,faktorNutzung:{MK:.2,MD:.2,MDW:.2,MU:.2,WB:.2,GE:.125,GI:.125,SO:.125},min:2.5,schmal:{breite:5,min:2},dach:w=>w>70?1:w>45?.25:0,giebel:()=>.25,gaubeAnWand:true,vorbau:{je:5,anteil:null,tief:1.5,grenze:2},voll:{anteil:.75,keller:1.4}},
+  BW:{name:'Baden-Württemberg',quelle:'§ 5 LBO Baden-Württemberg, Fassung 16.03.2026',satz:'0,4 H, mindestens 2,50 m. Giebel und Dächer über 45° zählen zu einem Viertel.',faktor:.4,faktorNutzung:{MK:.2,MD:.2,MDW:.2,MU:.2,WB:.2,GE:.125,GI:.125,SO:.125},min:2.5,schmal:{breite:5,min:2},dach:w=>w>70?1:w>45?.25:0,giebel:()=>.25,gaubeAnWand:true,vorbau:{je:5,anteil:null,tief:1.5,grenze:2},voll:{anteil:.75,keller:1.4}},
   // Bayern seit 01.02.2021 (Vollzugshinweise des Ministeriums): Die Giebelwand ist eine Wand wie jede andere, ihre Abstandsfläche hat die Form des Giebels; Gauben zählen.
-  BY:{name:'Bayern',quelle:'Art. 6 BayBO, geltend ab 01.05.2026',faktor:.4,faktorNutzung:{GE:.2,GI:.2},min:3,dach:w=>w>70?1:1/3,giebel:null,vorbau:{je:5,anteil:1/3,tief:1.5,grenze:2},voll:{anteil:2/3,keller:1.2},
-    grossstadt:{faktor:1,min:3,halb:16,dach:w=>w>70?1:w>45?1/3:0,giebel:w=>w>70?1:1/3,gaubeFrei:(h,g)=>g.b<=5&&g.b*g.s<=4&&g.s<=2.5&&(h.gauben||[]).filter(x=>x.seite===g.seite).reduce((a,x)=>a+x.b,0)<=seitenLaenge(h,g.seite)/3+EPS,hinweis:'In Gemeinden über 250.000 Einwohnern gilt 1 H, wo Gebäude der Klassen 1 bis 3 die Umgebung prägen; vor bis zu zwei Wänden bis 16 m Länge genügt die Hälfte (Art. 6 Abs. 5a).'}},
-  // Das Recht der übrigen vierzehn Länder ist noch nicht einzeln hinterlegt; bis dahin rechnet das Office nach dem Muster und sagt es.
-  andere:{name:'anderes Bundesland',quelle:'Musterbauordnung, § 6',muster:true,faktor:.4,faktorNutzung:{GE:.2,GI:.2},min:3,dach:w=>w>70?1:1/3,giebel:null,vorbau:{je:null,anteil:1/3,tief:1.5,grenze:2},voll:{anteil:2/3,keller:1.4}}
+  BY:{name:'Bayern',quelle:'Art. 6 BayBO, geltend ab 01.05.2026',satz:'0,4 H, mindestens 3 m. Dächer bis 70° zählen zu einem Drittel, der Giebel in seiner Form.',faktor:.4,faktorNutzung:{GE:.2,GI:.2},min:3,dach:w=>w>70?1:1/3,giebel:null,vorbau:{je:5,anteil:1/3,tief:1.5,grenze:2},voll:{anteil:2/3,keller:1.2},
+    grossstadt:{faktor:1,min:3,halb:16,dach:w=>w>70?1:w>45?1/3:0,giebel:w=>w>70?1:1/3,gaubeFrei:(h,g)=>g.b<=5&&g.b*g.s<=4&&g.s<=2.5&&(h.gauben||[]).filter(x=>x.seite===g.seite).reduce((a,x)=>a+x.b,0)<=seitenLaenge(h,g.seite)/3+EPS,satz:'In Gemeinden über 250.000 Einwohnern gilt 1 H, wo Gebäude der Klassen 1 bis 3 die Umgebung prägen; vor bis zu zwei Wänden bis 16 m Länge genügt die Hälfte (Art. 6 Abs. 5a).'}},
+  BE:land('Berlin','§ 6 BauO Bln, geltend ab 23.07.2026','0,4 H, mindestens 3 m. '+PUNKT+' '+KLEIN,{dach:punktweise,klein:{},paragraf34:'kleiner'}),
+  // Vollgeschoss nach § 2 Abs. 4 BbgBO in der Fassung von 2008, die dafür weiter gilt: jedes oberirdische Geschoss, in dem ein Aufenthaltsraum möglich ist.
+  BB:land('Brandenburg','§ 6 BbgBO, geändert am 29.06.2026','0,4 H, mindestens 3 m. '+PUNKT+' '+KLEIN+' Als Vollgeschoss zählt jedes nutzbare Geschoss, auch unter dem Dach.',{dach:punktweise,klein:{},vorbau:{je:5,anteil:null,tief:2,grenze:2},voll:{anteil:0,keller:1.4}}),
+  HB:land('Bremen','§ 6 BremLBO vom 29.05.2024','0,4 H, mindestens 3 m. '+DRITTEL+' '+KLEIN+' Den Nachbarn schützen nur drei Viertel der Tiefe, mindestens 2,50 m.',{klein:{},vorbau:{je:null,anteil:1/3,tief:1.6,grenze:2},paragraf34:'keine'}),
+  HH:land('Hamburg','§ 6 HBauO, geltend ab 01.01.2026','0,4 H, mindestens 2,50 m. '+DRITTEL,{min:2.5,klein:null,vorbau:{je:null,anteil:1/3,tief:1.5,grenze:2.5}}),
+  HE:land('Hessen','§ 6 HBO, geltend ab 14.10.2025','0,4 H, mindestens 2,50 m, auf 0,10 m abgerundet. Dächer über 45° zählen zu einem Drittel, vor dem Giebel die mittlere Wandhöhe.',{min:2.5,klein:null,runde:.1,dach:steil(1/3),giebel:()=>.5,gauben:gaubenHE,voll:{anteil:.75,keller:1.4}}),
+  // Feste Tiefen seit 12.06.2026. Für Gewerbe- und Industriegebiete nennt das Gesetz daneben 0,2 H, ohne zu sagen, was vorgeht: gerechnet wird mit der festen Tiefe.
+  MV:land('Mecklenburg-Vorpommern','§ 6 LBauO M-V, geltend ab 12.06.2026','Feste Tiefen: 3 m bis Gebäudeklasse 3, 4 m in Klasse 4, 5 m in Klasse 5.',{fest:{1:3,2:3,3:3,4:4,5:5},klein:null,paragraf34:'kleiner'}),
+  NI:land('Niedersachsen','§§ 5 und 7 NBauO, 0,4 H seit 01.07.2024','0,4 H, mindestens 3 m, auf 0,10 m abgerundet. Gemessen wird von jedem Punkt des Hauses, auch um die Ecke; Giebelspitzen bis 6 m Breite zählen nicht.',{klein:null,runde:.1,dach:punktweise,giebelFrei:6,rund:true,winkel:90,vorbau:{je:null,anteil:1/3,tief:1.5,grenze:2,rest:t=>Math.max(t*2/3,t-1.5)},voll:{anteil:2/3,keller:1.4,licht:2.2}}),
+  NW:land('Nordrhein-Westfalen','§ 6 BauO NRW 2018, geltend ab 01.09.2026','0,4 H, mindestens 3 m. Giebel und Dächer über 45° zählen zu einem Drittel. '+KLEIN,{faktorNutzung:{GE:.2,GI:.2,MK:.25},dach:steil(1/3),giebel:w=>w>70?1:1/3,gauben:halbeWand(1/3),vorbau:{je:null,anteil:1/3,tief:1.6,grenze:2},voll:{anteil:.75,keller:1.6}}),
+  RP:land('Rheinland-Pfalz','§ 8 LBauO, geändert am 19.11.2025','0,4 H, mindestens 3 m. Dächer über 45° zählen zu einem Drittel, Giebel auch, kleine bis 8 m Breite und 4 m Höhe nicht.',{faktorNutzung:{GE:.25,GI:.25},klein:null,dach:steil(1/3),giebel:giebelRP,gauben:halbeWand(1/3),voll:{anteil:.75,keller:1.4}}),
+  SL:land('Saarland','§ 7 LBO, geändert am 27.08.2025','0,4 H, mindestens 3 m. Giebel und Dächer über 45° zählen zu einem Drittel. '+KLEIN,{dach:steil(1/3),giebel:w=>w>=70?1:1/3,gauben:halbeWand(1/3),voll:{anteil:.75,keller:1.4}}),
+  SN:land('Sachsen','§ 6 SächsBO, geltend ab 19.03.2024','0,4 H, mindestens 3 m. '+DRITTEL+' '+KLEIN),
+  ST:land('Sachsen-Anhalt','§ 6 BauO LSA, geltend ab 24.01.2026','0,4 H, mindestens 3 m. '+DRITTEL+' '+KLEIN,{voll:{anteil:2/3,keller:1.6}}),
+  SH:land('Schleswig-Holstein','§ 6 LBO Schleswig-Holstein, Fassung 05.07.2024','0,4 H, mindestens 3 m. Dächer über 45° zählen zu einem Viertel, der Giebel in seiner Form. '+KLEIN,{dach:steil(.25),gauben:halbeWand(.25),voll:{anteil:.75,keller:1.4},paragraf34:'kleiner'}),
+  TH:land('Thüringen','§ 6 ThürBO vom 02.07.2024','0,4 H, mindestens 3 m. '+PUNKT+' '+KLEIN,{dach:punktweise,klein:{},vorbau:{je:null,anteil:1/3,tief:1.6,grenze:2},paragraf34:'keine'}),
+  andere:land('Bundesland nicht gewählt','Musterbauordnung, § 6','0,4 H, mindestens 3 m. '+DRITTEL+' '+KLEIN,{muster:true})
 });
-const WINKEL=75;   // Wände, die steiler zueinander stehen, dürfen sich überdecken
+const WINKEL=75;   // Wände, die steiler zueinander stehen, dürfen sich überdecken; in Niedersachsen gilt das zwischen zwei Häusern nicht
 // Das Abstandsflächenrecht, das für diese Regeln gilt; in großen Städten mit eigener Vorschrift deren Werte.
 const recht=r=>{const L=LAND[r?.land??'BW']||LAND.andere;return r?.gross&&L.grossstadt&&!['GE','GI','MK','MU'].includes(r.nutzung)?{...L,...L.grossstadt}:L};
 
@@ -97,17 +135,17 @@ const unten=h=>h.gg?h.eg-h.hoehe:h.eg;
 const ebenenName=['Gartengeschoss','EG','1. OG','2. OG','3. OG','4. OG','5. OG'];
 // Breite im Dachraum, in der über dem Boden noch die lichte Höhe steht.
 const dachBreite=(h,ueber,licht)=>{const w=spanne(h),fehlt=licht-ueber;return fehlt<=0?w:klemme(w-2*fehlt/Math.tan(h.dach.neigung*RAD),0,w)};
-/* Flächen je Ebene (BGF, wo die lichte Höhe steht) und welche Ebenen Vollgeschosse sind. */
+/* Flächen je Ebene (BGF, wo die lichte Höhe steht) und welche Ebenen Vollgeschosse sind. raum: Dort ist ein Aufenthaltsraum möglich, unter der Schräge also
+   die lichte Höhe über mindestens der Hälfte dessen, was höher als 1,50 m ist, beides mit 0,30 m für das Dach; ein Spitzboden ist damit kein Geschoss. */
 function ebenen(h,{licht=2.3,land='BW'}={}){
   const out=[],grund=standflaeche(h),V=LAND[land]?.voll||LAND.andere.voll,oben=first(h);
   for(let i=h.gg?-1:0;i<20;i++){
     const boden=h.eg+i*h.hoehe,ueber=h.traufe-boden;if(oben-boden<licht-EPS&&i>=0)break;if(h.dach.form==='flach'&&ueber<licht-EPS)break;
-    let f=grund;
-    if(ueber<licht-EPS){const w=dachBreite(h,ueber,licht),q=h.dach.first==='l'?h.l:h.b;f=(h.dach.form==='walm'?w*Math.max(0,q-(spanne(h)-w)):w*q)+gaubenFlaeche(h,boden,licht)}
+    const mit=hoch=>{if(ueber>=hoch-EPS)return grund;const w=dachBreite(h,ueber,hoch),q=h.dach.first==='l'?h.l:h.b;return (h.dach.form==='walm'?w*Math.max(0,q-(spanne(h)-w)):w*q)+gaubenFlaeche(h,boden,hoch)},f=mit(licht),fv=V.licht&&V.licht!==licht?mit(V.licht):f;
     if(f<grund*.03)break;
-    const an=h.anbau&&i-(h.gg?-1:0)<h.anbau.geschosse?h.anbau.l*h.anbau.t:0,decke=Math.min(boden+h.hoehe,oben),darunter=out.length?out.at(-1).haupt:grund;
+    const an=h.anbau&&i-(h.gg?-1:0)<h.anbau.geschosse?h.anbau.l*h.anbau.t:0,decke=Math.min(boden+h.hoehe,oben),darunter=out.length?out.at(-1).haupt:grund,oberirdisch=boden>=h.gelaende-.5||decke-h.gelaende>V.keller,raum=ueber>=licht-EPS||mit(licht+.3)>=mit(1.8)/2-EPS;
     // Vollgeschoss: genug Höhe über genug Fläche; ein Geschoss am Hang nur, wenn seine Decke weit genug über dem Gelände liegt.
-    out.push({ebene:i,name:ebenenName[i+1]||i+'. OG',boden,flaeche:f+an,haupt:f,voll:(f>=darunter*V.anteil-EPS||f>=grund*V.anteil-EPS)&&(boden>=h.gelaende-.5||decke-h.gelaende>V.keller)});
+    out.push({ebene:i,name:ebenenName[i+1]||i+'. OG',boden,flaeche:f+an,haupt:f,oberirdisch,raum,voll:(fv>=darunter*V.anteil-EPS||fv>=grund*V.anteil-EPS)&&oberirdisch&&(V.anteil>0||raum)});
   }
   if(h.dach.form!=='flach'&&out.length>1&&out.at(-1).haupt<grund*.999&&out.at(-1).boden>=h.traufe-.6*h.hoehe)out.at(-1).name='Dachgeschoss';
   return out;
@@ -244,7 +282,7 @@ const balkonOben=(h,k)=>h.eg+Math.max(0,...k.ebenen)*h.hoehe+BRUESTUNG;
 const balkonFlaeche=h=>(h.balkone||[]).reduce((a,k)=>a+k.b*k.t*k.ebenen.length,0);
 /* Kleine Vorbauten bleiben bei den Abstandsflächen außer Betracht: eine Breite je Balkon, ein Anteil an der Wand, 1,50 m Tiefe, 2 m zum Nachbarn. */
 function balkonFrei(h,seite,r,feld){
-  const V=recht(r).vorbau,l=(h.balkone||[]).filter(k=>k.seite===seite&&k.ebenen?.length);if(!l.length)return true;
+  const V=recht(r).vorbau,l=(h.balkone||[]).filter(k=>k.seite===seite&&k.ebenen?.length);if(!l.length)return true;if(V.rest)return false;
   if(l.some(k=>k.t>V.tief+.005||V.je&&k.b>V.je+.005)||V.anteil&&l.reduce((a,k)=>a+k.b,0)>V.anteil*seitenLaenge(h,seite)+.005)return false;
   if(!feld?.grundstuecke?.length)return true;const eigen=grundVon(h,feld);
   return l.every(k=>aufGrundstueck([[-1,0],[1,0],[1,1],[-1,1]].map(([a,o])=>anSeite(h,seite,k.x+a*(k.b/2+(o?V.grenze:0)),-o*(k.t+V.grenze))),eigen,feld.oeffentlich||[])<=.05);
@@ -271,18 +309,18 @@ function balkonVorschlag(h0,r={},feld=null,bf=null,{seiten=null,tief=null}={}){
   const eb=ebenen(h,r),we=wohnungen(h,r,bf),sum=eb.reduce((a,e)=>a+e.flaeche,0)||1,hoch=e=>e.boden-h.gelaende>1.1,voll=eb.filter(e=>hoch(e)&&h.traufe-e.boden>=2.2),dach=eb.filter(e=>hoch(e)&&h.traufe-e.boden<2.2),je=l=>Math.max(...l.map(e=>Math.max(1,Math.round(we*e.flaeche/sum))),1);
   const ecke=ecken(h),wert=i=>{const a=azimut(wandAus(ecke,i).n,r.nord||0),ziel=r.blick??200;return Math.cos((a-ziel)*RAD)-(h.anbau?.seite===i?2:0)},reihenfolge=[0,1,2,3].filter(i=>!seiten||seiten.includes(i)).sort((a,b)=>wert(b)-wert(a)).filter(i=>seiten||wert(i)>-.75&&h.anbau?.seite!==i),out=[];
   // Wie tief: von 2 m abwärts die erste Tiefe, bei der die Abstandsflächen passen und die Baugrenze höchstens geringfügig überschritten ist.
-  const eigen=feld?.grundstuecke?.length?grundVon(h,feld):null,passt=k=>{const x={...h,balkone:[...out,k]};if(bf&&vorDerGrenze(balkonEcken(h,k),bf.p)>Math.max(R.ueber,1.5)+.005)return false;return !eigen||balkonFrei(x,k.seite,r,feld)||streifenAlle(x,r,feld,null).filter(a=>a.teil==='balkon'&&a.seite===k.seite).every(a=>aufGrundstueck(a.p,eigen,feld.oeffentlich||[])<=.05)};
+  const eigen=feld?.grundstuecke?.length?grundVon(h,feld):null,passt=(k,liste=[...out,k])=>{const x={...h,balkone:liste};if(bf&&vorDerGrenze(balkonEcken(h,k),bf.p)>Math.max(R.ueber,1.5)+.005)return false;return !eigen||balkonFrei(x,k.seite,r,feld)||streifenAlle(x,r,feld,null).filter(a=>a.teil==='balkon'&&a.seite===k.seite).every(a=>aufGrundstueck(a.p,eigen,feld.oeffentlich||[])<=.05)};
   const setze=(seite,n,ebenen0,breit,maxT)=>{
     const L=seitenLaenge(h,seite),platz=Math.min(L-1.2,breit),anteil=Math.min(V.anteil?V.anteil*L:Infinity,R.anteil?R.anteil*L:Infinity);let da=0;
-    for(const t of tief?[tief]:[2,1.8,1.5,1.2])if(t<=maxT+.005){
-      // Bis 1,50 m Tiefe zählen Balkone bei den Abstandsflächen nicht, solange sie schmal genug bleiben.
+    for(const t of tief?[tief]:[...new Set([2,1.8,V.tief,1.5,1.2])].sort((a,b)=>b-a))if(t<=maxT+.005){
+      // Bis zu dieser Tiefe zählen Balkone bei den Abstandsflächen nicht, solange sie schmal genug bleiben.
       const summe=Math.min(platz,t<=V.tief?anteil:R.anteil?R.anteil*L:Infinity);let m=n;while(m>1&&(summe-(platz<L-1.3?0:(m-1)*.6))/m<2.4)m--;const b=Math.floor(Math.min(summe/m,V.je||5,R.breite||5,3.8)*10)/10;if(b<1.8)continue;
-      const l=Array.from({length:m},(_,i)=>({seite,x:Math.round((m===1?0:-platz/2+platz*(i+.5)/m)*100)/100,b,t,ebenen:ebenen0}));if(!l.every(passt))continue;out.push(...l);da=m;break}
+      const l=Array.from({length:m},(_,i)=>({seite,x:Math.round((m===1?0:-platz/2+platz*(i+.5)/m)*100)/100,b,t,ebenen:ebenen0}));if(!l.every(k=>passt(k)))continue;out.push(...l);da=m;break}
     return da;
   };
   const maxT=R.tief||2;if(voll.length){let n=je(voll);for(const s0 of reihenfolge){if(n<1)break;n-=setze(s0,Math.min(n,Math.max(1,Math.floor(seitenLaenge(h,s0)/4.4))),voll.map(e=>e.ebene),seitenLaenge(h,s0)-1.2,maxT)}}
   // Im Dachgeschoss nur vor dem Giebel, unter der Dachhaut; über einem Balkon des Geschosses darunter nur, wenn er dort schon steht oder die Wand frei ist.
-  for(const e of dach)if(h.dach.form==='sattel'){let n=je([e]);for(const s0 of reihenfolge.filter(i=>istGiebel(h,i))){if(n<1)break;const w=giebelBreite(h,e.boden)-.4;if(w<2)continue;const unter=out.find(k=>k.seite===s0&&Math.abs(k.x)+k.b/2<=w/2+.01);if(unter){unter.ebenen=[...unter.ebenen,e.ebene];n--;continue}if(setze(s0,1,[e.ebene],Math.min(w,3.8),R.dachTief||Math.min(maxT,1.5)))n--}}
+  for(const e of dach)if(h.dach.form==='sattel'){let n=je([e]);for(const s0 of reihenfolge.filter(i=>istGiebel(h,i))){if(n<1)break;const w=giebelBreite(h,e.boden)-.4;if(w<2)continue;const unter=out.find(k=>k.seite===s0&&Math.abs(k.x)+k.b/2<=w/2+.01);if(unter){const vorher=unter.ebenen;unter.ebenen=[...vorher,e.ebene];if(passt(unter,out))n--;else unter.ebenen=vorher;continue}if(setze(s0,1,[e.ebene],Math.min(w,3.8),R.dachTief||Math.min(maxT,1.5)))n--}}
   return out.filter(k=>k.ebenen.length);
 }
 // ---------- Von Hand ----------
@@ -329,29 +367,54 @@ function balkonePruefen(h,r,bf){
 }
 
 // ---------- Abstandsflächen ----------
-const faktor=(land,nutzung,gross)=>{const L=recht({land,nutzung,gross});return L.faktorNutzung[nutzung]??L.faktor};
+const faktorVon=(L,r)=>L.faktorNutzung[r?.nutzung||'']??L.faktor,faktor=(land,nutzung,gross)=>faktorVon(recht({land,nutzung,gross}),{nutzung});
+/* Die Klasse eines Hauses nach der Musterbauordnung § 2, in allen Ländern gleich: Es zählt der Fußboden des obersten Geschosses, in dem ein Aufenthalts-
+   raum möglich ist, über dem Gelände (boden); dazu Zahl und Größe der Wohnungen, ohne Keller. frei: steht für sich. */
+function hausklasse(h,r={},{bf=null,boden=h.gelaende,frei=true}={}){
+  const e=ebenen(h,r),oben=e.findLast(x=>x.raum)||e.at(-1);if(!oben)return null;const hoehe=oben.boden-boden,we=wohnungen(h,r,bf),flaeche=e.filter(x=>x.ebene>=0).reduce((a,x)=>a+x.flaeche,0);
+  return {klasse:hoehe<=7?we<=2&&flaeche<=400?frei?1:2:3:hoehe<=13&&flaeche/we<=400?4:5,hoehe,we,flaeche,frei,geschosse:e.filter(x=>x.oberirdisch&&x.raum).length};
+}
+/* Eine Tiefe, die nicht aus der Wandhöhe folgt: nach der Gebäudeklasse, oder das Mindestmaß vor kleinen Häusern. null: Es gilt der Faktor.
+   Mehrere Baukörper, die zusammen ein Haus sind, gelten nicht als klein. */
+function festeTiefe(h,r,L,feld){
+  if(!L.fest&&(!L.klein||h.gruppe||L.klein.wohnen&&['GE','GI'].includes(r.nutzung)||faktorVon(L,r)*(first(h)+1.5-h.gelaende)<=L.min))return null;
+  const k=hausklasse(h,r,{bf:feld?.baufenster?.find(b=>b.id===h.bf)||null});if(!k)return null;return L.fest?L.fest[k.klasse]:k.klasse<=2&&k.geschosse<=3?L.min:null;
+}
 // Wandhöhe H einer Seite: bis zur Dachhaut, dazu der Anteil von Dach oder Giebel nach Landesrecht; ohne Abzug zählt der Giebel bis zum First.
-function wandhoehe(h,i,r={}){const L=recht(r),d=steigung(h),w=h.dach.neigung;return Math.max(0,h.traufe-h.gelaende)+(h.dach.form==='flach'?0:d*(istGiebel(h,i)?L.giebel?L.giebel(w):1:L.dach(w)))}
-function tiefe(H,breite,r={},k=1){const L=recht(r);return Math.max(L.schmal&&breite<=L.schmal.breite?L.schmal.min:L.min,(L.faktorNutzung[r.nutzung||'']??L.faktor)*k*H)}
+function wandhoehe(h,i,r={},k=1){
+  const L=recht(r),T=Math.max(0,h.traufe-h.gelaende),d=steigung(h),w=h.dach.neigung;if(h.dach.form==='flach')return T;
+  if(istGiebel(h,i))return T+d*(L.giebel?L.giebel(w,seitenLaenge(h,i),d,h):1);
+  return T+Math.max(d*L.dach(w,faktorVon(L,r)*k),L.gauben&&h.gauben?.length?L.gauben(h,i).plus:0);
+}
+function tiefe(H,breite,r={},k=1,fest=null){
+  if(fest!==null)return fest;const L=recht(r),t=Math.max(L.schmal&&breite<=L.schmal.breite?L.schmal.min:L.min,faktorVon(L,r)*k*H);return L.runde?Math.floor(t/L.runde+1e-6)*L.runde:t;
+}
 /* Alle Abstandsflächen eines Hauses vor seinen Wänden, jede konvex: Rechtecke, vor einem Giebel ohne Abzug dazu das Dreieck darüber (still:
    «umriss» am Rechteck zeigt beides). Vorbau, Gauben und Balkone, die zählen, haben eigene. halb: Seiten, vor denen die Hälfte genügt. */
 function streifenAlle(h,r,feld,halb){
-  const L=recht(r),e=ecken(h),out=[],k=i=>halb?.has(i)?.5:1;
-  const streifen=(w,H,seite,teil)=>{const t=tiefe(H,w.l,r,k(seite)),a={seite,teil,H,tiefe:t,n:w.n,wand:[w.a,w.b],p:[w.a,w.b,[w.b[0]+w.n[0]*t,w.b[1]+w.n[1]*t],[w.a[0]+w.n[0]*t,w.a[1]+w.n[1]*t]]};out.push(a);return a};
+  const L=recht(r),e=ecken(h),out=[],k=i=>halb?.has(i)?.5:1,fest=festeTiefe(h,r,L,feld),T=Math.max(0,h.traufe-h.gelaende);
+  const streifen=(w,H,seite,teil,rest=null)=>{const t0=tiefe(H,w.l,r,k(seite),fest),t=rest?rest(t0):t0,a={seite,teil,H,tiefe:t,n:w.n,wand:[w.a,w.b],p:[w.a,w.b,[w.b[0]+w.n[0]*t,w.b[1]+w.n[1]*t],[w.a[0]+w.n[0]*t,w.a[1]+w.n[1]*t]],...(L.winkel?{winkel:L.winkel}:{})};out.push(a);return a};
   for(let i=0;i<e.length;i++){
-    const w=wandAus(e,i);if(L.giebel||!istGiebel(h,i)){streifen(w,wandhoehe(h,i,r),i,'haus');continue}
-    const T=Math.max(0,h.traufe-h.gelaende),F=Math.max(0,first(h)-h.gelaende),a=streifen(w,T,i,'haus'),t0=a.tiefe,t1=tiefe(F,w.l,r,k(i));a.H=F;if(t1<=t0+.01)continue;
-    const fk=(L.faktorNutzung[r.nutzung||'']??L.faktor)*k(i),v=klemme((t0/fk-T)/Math.max(EPS,F-T),0,1)/2,q=(u,t)=>[w.a[0]+(w.b[0]-w.a[0])*u+w.n[0]*t,w.a[1]+(w.b[1]-w.a[1])*u+w.n[1]*t];
-    a.tiefe=t1;a.umriss=[w.a,w.b,q(1,t0),...(v>.001?[q(1-v,t0)]:[]),q(.5,t1),...(v>.001?[q(v,t0)]:[]),q(0,t0)];out.push({seite:i,teil:'giebel',still:true,H:F,tiefe:t1,n:w.n,wand:[w.a,w.b],p:[q(v,t0),q(1-v,t0),q(.5,t1)]});
+    const w=wandAus(e,i);if(L.giebel||!istGiebel(h,i)){streifen(w,wandhoehe(h,i,r,k(i)),i,'haus');continue}
+    // kappe: der Teil der Breite, in dem die Spitze nicht zählt (Niedersachsen)
+    const G=Math.max(0,first(h)-h.gelaende),kappe=Math.min(1,(L.giebelFrei||0)/w.l),F=T+(G-T)*(1-kappe),a=streifen(w,T,i,'haus'),t0=a.tiefe,t1=tiefe(F,w.l,r,k(i),fest);a.H=F;if(t1<=t0+.01)continue;
+    const fk=faktorVon(L,r)*k(i),v=klemme((t0/fk-T)/Math.max(EPS,G-T),0,1)/2,o=kappe/2,q=(u,t)=>[w.a[0]+(w.b[0]-w.a[0])*u+w.n[0]*t,w.a[1]+(w.b[1]-w.a[1])*u+w.n[1]*t],spitze=o>.001?[q(.5+o,t1),q(.5-o,t1)]:[q(.5,t1)];
+    a.tiefe=t1;a.umriss=[w.a,w.b,q(1,t0),...(v>.001?[q(1-v,t0)]:[]),...spitze,...(v>.001?[q(v,t0)]:[]),q(0,t0)];out.push({seite:i,teil:'giebel',still:true,H:F,tiefe:t1,n:w.n,wand:[w.a,w.b],p:[q(v,t0),q(1-v,t0),...spitze],...(L.winkel?{winkel:L.winkel}:{})});
+  }
+  // Wird von jedem Punkt aus gemessen, reicht die Fläche an einer Ecke im Bogen von einer Wand zur nächsten.
+  if(L.rund)for(let i=0;i<e.length;i++){
+    const a=wandAus(e,(i+e.length-1)%e.length),b=wandAus(e,i),quer=a.n[0]*b.n[1]-a.n[1]*b.n[0],w=Math.atan2(quer,a.n[0]*b.n[0]+a.n[1]*b.n[1]);if(w<.02)continue;const t=tiefe(T,99,r,1,fest),n=Math.max(2,Math.ceil(w/(18*RAD))),c=e[i];
+    const p=[c];for(let j=0;j<=n;j++){const s0=w*j/n,co=Math.cos(s0),si=Math.sin(s0);p.push([c[0]+(a.n[0]*co-a.n[1]*si)*t,c[1]+(a.n[0]*si+a.n[1]*co)*t])}
+    const m0=Math.hypot(a.n[0]+b.n[0],a.n[1]+b.n[1])||1;out.push({seite:i,teil:'ecke',H:T,tiefe:t,n:[(a.n[0]+b.n[0])/m0,(a.n[1]+b.n[1])/m0],wand:[c,c],p,winkel:L.winkel});
   }
   // Ein Vorbau: Front und beide Flanken, nach außen (die Kante am Haus zählt nicht).
-  const vor=(p,H,teil,seite)=>{const q=linksherum(p);for(let i=0;i<4;i++){const w=wandAus(q,i),mi=[(w.a[0]+w.b[0])/2,(w.a[1]+w.b[1])/2];if(e.some((_,j)=>j===seite&&abstand(mi,e[j],e[(j+1)%4])<.02))continue;streifen(w,H,seite,teil)}};
+  const vor=(p,H,teil,seite,rest=null)=>{const q=linksherum(p);for(let i=0;i<4;i++){const w=wandAus(q,i),mi=[(w.a[0]+w.b[0])/2,(w.a[1]+w.b[1])/2];if(e.some((_,j)=>j===seite&&abstand(mi,e[j],e[(j+1)%4])<.02))continue;streifen(w,H,seite,teil,rest)}};
   const an=anbauEcken(h);if(an)vor(an,Math.max(0,unten(h)+h.anbau.geschosse*h.hoehe-h.gelaende),'anbau',h.anbau.seite);
-  // Gauben: in Baden-Württemberg zählt ihre Stirn zur Wandhöhe, sonst sind sie eine eigene Wand hinter der Fassade.
-  for(const g of h.gauben||[]){const m=gaubeMass(h,g);if(!m||L.gaubeFrei?.(h,g))continue;
-    const hg=g.art==='giebel'?(m.zf-m.zv)*(L.giebel?L.giebel(h.dach.neigung):1):0,wand=L.gaubeAnWand,x0=g.x-g.b/2,x1=g.x+g.b/2,um=g.seite===0||g.seite===1,[a,b]=[anSeite(h,g.seite,um?x0:x1,wand?0:m.u),anSeite(h,g.seite,um?x1:x0,wand?0:m.u)];
+  // Gauben: in Baden-Württemberg zählt ihre Stirn zur Wandhöhe, sonst sind sie eine eigene Wand hinter der Fassade, in manchen Ländern erst ab einer Breite.
+  for(const g of h.gauben||[]){const m=gaubeMass(h,g);if(!m||L.gaubeFrei?.(h,g)||L.gauben&&!L.gauben(h,g.seite).wand(g))continue;
+    const hg=g.art==='giebel'?(m.zf-m.zv)*(L.giebel?L.giebel(h.dach.neigung,g.b,m.zf-m.zv,h):1):0,wand=L.gaubeAnWand,x0=g.x-g.b/2,x1=g.x+g.b/2,um=g.seite===0||g.seite===1,[a,b]=[anSeite(h,g.seite,um?x0:x1,wand?0:m.u),anSeite(h,g.seite,um?x1:x0,wand?0:m.u)];
     streifen({a,b,l:g.b,n:wandAus(e,g.seite).n},Math.max(0,(wand?h.traufe+g.s:m.zv)-h.gelaende)+hg,g.seite,'gaube')}
-  if(h.balkone?.length)for(const seite of [0,1,2,3])if(!balkonFrei(h,seite,r,feld))for(const b of h.balkone.filter(b=>b.seite===seite))vor(balkonEcken(h,b),Math.max(0,balkonOben(h,b)-h.gelaende),'balkon',seite);
+  if(h.balkone?.length)for(const seite of [0,1,2,3])if(!balkonFrei(h,seite,r,feld)){const l=h.balkone.filter(b=>b.seite===seite),rest=L.vorbau.rest&&l.reduce((a,b)=>a+b.b,0)<=L.vorbau.anteil*seitenLaenge(h,seite)+.005?L.vorbau.rest:null;for(const b of l)vor(balkonEcken(h,b),Math.max(0,balkonOben(h,b)-h.gelaende),'balkon',seite,rest)}
   return out;
 }
 function abstandsflaechen(h,r={},feld=null){
@@ -363,17 +426,18 @@ function abstandsflaechen(h,r={},feld=null){
 // Zum Zeichnen: je Wand eine Fläche, der Giebel in seiner Form.
 const abstandsUmrisse=(h,r,feld)=>abstandsflaechen(h,r,feld).filter(a=>!a.still).map(a=>a.umriss?{...a,p:a.umriss}:a);
 // Überdecken sich die Abstandsflächen zweier Häuser? Wände, die mehr als 75° zueinander stehen, zählen nicht.
-function ueberdeckung(a,b){let f=0;for(const p of a)for(const q of b){const w=Math.acos(klemme(Math.abs(p.n[0]*q.n[0]+p.n[1]*q.n[1]),0,1))/RAD;if(w<=WINKEL)f+=gemeinsam(p.p,q.p)}return f}
+function ueberdeckung(a,b){let f=0;for(const p of a)for(const q of b){const w=Math.acos(klemme(Math.abs(p.n[0]*q.n[0]+p.n[1]*q.n[1]),0,1))/RAD;if(w<=Math.max(p.winkel||WINKEL,q.winkel||WINKEL))f+=gemeinsam(p.p,q.p)}return f}
 /* Liegt eine Abstandsfläche auf dem eigenen Grundstück? Auf öffentlichen Flächen reicht sie bis zu deren Mitte. */
-function aufGrundstueck(p,grund,oeffentlich=[],tol=.05){
-  const punkte=[];for(let i=0;i<p.length;i++){const q=p[(i+1)%p.length];for(const t of [0,.25,.5,.75])punkte.push([p[i][0]+t*(q[0]-p[i][0]),p[i][1]+t*(q[1]-p[i][1])])}
+function fehltHier(c,grund,oeffentlich,tol){
+  for(let i=0;i<grund.length;i++)if(innen(c,grund[i],tol))return 0;
+  const hier=Math.min(...grund.map(g=>amRand(c,g))),o=oeffentlich.find(o=>innen(c,o,tol));if(!o)return hier;
+  const drueben=Math.min(...o.map((a,i)=>{const b=o[(i+1)%o.length],m=[(a[0]+b[0])/2,(a[1]+b[1])/2];return grund.some(g=>amRand(m,g)<.5)?Infinity:abstand(c,a,b)}));
+  return hier>drueben+tol?(hier-drueben)/2:0;
+}
+// bis: Ab diesem Maß genügt es zu wissen, dass etwas fehlt; dann ist beim ersten Punkt Schluss.
+function aufGrundstueck(p,grund,oeffentlich=[],tol=.05,bis=Infinity){
   let fehlt=0;
-  for(const c of punkte){
-    if(grund.some(g=>innen(c,g,tol)))continue;const hier=Math.min(...grund.map(g=>amRand(c,g))),o=oeffentlich.find(o=>innen(c,o,tol));
-    if(!o){fehlt=Math.max(fehlt,hier);continue}
-    const drueben=Math.min(...o.map((a,i)=>{const b=o[(i+1)%o.length],m=[(a[0]+b[0])/2,(a[1]+b[1])/2];return grund.some(g=>amRand(m,g)<.5)?Infinity:abstand(c,a,b)}));
-    if(hier>drueben+tol)fehlt=Math.max(fehlt,(hier-drueben)/2);
-  }
+  for(let s0=0;s0<4;s0++)for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length],t=s0/4,f=fehltHier([a[0]+t*(b[0]-a[0]),a[1]+t*(b[1]-a[1])],grund,oeffentlich,tol);if(f>fehlt){fehlt=f;if(fehlt>bis)return fehlt}}
   return fehlt;
 }
 
@@ -504,7 +568,7 @@ function hoechsteTraufe(h,bf,feld,r){
   const rise=steigung(h);let t=Math.min(bf.th&&h.dach.form!=='flach'?bf.th:Infinity,bf.gh?bf.gh-rise:Infinity);
   if(!Number.isFinite(t))t=h.eg+(r.geschosse||2)*h.hoehe+(h.dach.form==='flach'?.4:.3);
   if(!(feld.grundstuecke||[]).length)return t;
-  const eigen=grundVon(h,feld),passt=x=>abstandsflaechen({...h,traufe:x},r,feld).every(a=>aufGrundstueck(a.p,eigen,feld.oeffentlich||[])<=.05);
+  const eigen=grundVon(h,feld),passt=x=>abstandsflaechen({...h,traufe:x},r,feld).every(a=>aufGrundstueck(a.p,eigen,feld.oeffentlich||[],.05,.05)<=.05);
   if(passt(t))return t;let lo=h.eg+2.2,hi=t;if(lo>=hi||!passt(lo))return null;for(let i=0;i<12;i++){const mi=(lo+hi)/2;passt(mi)?lo=mi:hi=mi}return Math.floor(lo*100)/100;
 }
 /* Dasselbe Haus mit den Gauben, die passen. Zählen sie bei den Abstandsflächen, sinkt die Traufe, bis es wieder stimmt. null: sie bringen nichts. */
@@ -638,7 +702,7 @@ const ARTEN=Object.freeze([
 const ART=new Map(ARTEN),RECHNET=Object.freeze(['nutzung','grz','gfz','vollgeschosse','th','gh','wohnungen','dachform','neigung','anbau']);
 /* Die wievielte Fassung der Rechnung. Wer ändert, was zählt oder geprüft wird (RECHNET, KRITERIEN, die Vorgaben in LEER(), die Regeln der Suche), zählt hier eins weiter.
    Ein Ergebnis von vorher heißt dann «mit einer früheren Fassung gerechnet»; sonst behauptete die Seite, in der Studie habe sich etwas geändert. */
-const RECHNUNG=1;
+const RECHNUNG=2;
 const nutzungAus=t=>(/\b(WA|WR|WB|WS|MI|MD|MDW|MU|MK|GE|GI|SO)\b/.exec(s(t))||[])[1]||(/allgemeines wohngebiet/i.test(t)?'WA':/reines wohngebiet/i.test(t)?'WR':/mischgebiet/i.test(t)?'MI':/urbanes gebiet/i.test(t)?'MU':/kerngebiet/i.test(t)?'MK':/gewerbegebiet/i.test(t)?'GE':'');
 const dachAus=t=>[/sattel/i.test(t)&&'sattel',/walm/i.test(t)&&'walm',/flach/i.test(t)&&'flach'].filter(Boolean);
 /* Aus bestätigten Festsetzungen die Regeln; was für ein Baufenster gilt, steht dort. Offene Zeilen rechnen nie mit. */
@@ -835,6 +899,6 @@ function vorgabenAus(state,feld,regeln){
   for(const b of feld.baufenster){const c=mitte(b.p),hoch=gelaendeAn(feld.gelaende,c[0],c[1]);je[b.id]={eg:z(v.eg)??Math.round((hoch+.15)*100)/100,befreiung:z(v.befreiung?.[b.id])||0}}
   return {hoehe:z(v.hoehe)||3,gg:!!v.gg,gelaende:0,schritt:z(v.schritt)||1,tief:z(v.tief)||0,first:v.first==='l'||v.first==='b'?[v.first]:null,anbau:v.anbau&&regeln.anbau?regeln.anbau:null,gauben:v.gauben??!!(regeln.gauben?.gelesen&&regeln.gauben.erlaubt),balkone:(v.balkone??true)&&regeln.balkone?.erlaubt!==false,je};
 }
-const api={RECHNUNG,spur,mitteVon,standflaeche,umfang,GAUBE,traufseiten,seitenLaenge,anSeite,gaubeMass,gaubenFlaeche,gaubeFlaechen,gaubenHoehe,gaubenRegeln,gaubenVorschlag,gaubenPruefen,mitGauben,haltGrz,gaubenText,recht,abstandsUmrisse,balkonEcken,balkonOben,balkonFlaeche,balkonFrei,balkonRegeln,balkonVorschlag,balkonePruefen,balkonText,giebelBreite,mitBalkonen,gaubenReihe,balkonReihe,balkonGeschosse,jeSeite,schiebe,nachziehen,gaubenGrund,betrifftDran,BRUESTUNG,erklaert,wertText,gegenstand,gruppen,wichtigste,stellplatzRegeln,stellplaetze,rangVon,unterlageArt,fehlendeZiffern,verweisArt,fehlendeUnterlagen,zaehlt,groesstesRechteck,teileFenster,zweifel,fremd,THEMEN,WIRKUNG,wirkungVon,rasterAn,LEER,normal,planFehlt,plaeneDazu,fehlt,bereit,vorgabenAus,gelaendeAus,gelaendeAn,einruecken,flaeche,mitte,innen,liegtIn,schneide,teile,gemeinsam,dreiecke,ueberlapp,drehe,rechteck,alsRechteck,wandAus,abstand,amRand,linksherum,LAND,faktor,spanne,steigung,first,istGiebel,ecken,anbauEcken,unten,ebenen,bgf,grundflaeche,rauminhalt,huelle,wandhoehe,tiefe,abstandsflaechen,ueberdeckung,aufGrundstueck,grundVon,ausnutzung,sonne,TAGE,richtung,azimut,richtungsName,koerper,hoeheAn,frei,sonnenstunden,pruefe,wohnungen,wohnflaeche,fensterNach,verbauung,kennzahlen,KRITERIEN,hoechsteTraufe,haeuserIn,einpassen,suche,sucheSchritte,vorschlaege,werten,schritt,warumNicht,laengs,ARTEN,ART,RECHNET,regelnAus,feldAus,befreiungen,DACH,nutzungAus,dachAus,zahlVon:z,rund};
+const api={RECHNUNG,spur,mitteVon,standflaeche,umfang,GAUBE,traufseiten,seitenLaenge,anSeite,gaubeMass,gaubenFlaeche,gaubeFlaechen,gaubenHoehe,gaubenRegeln,gaubenVorschlag,gaubenPruefen,mitGauben,haltGrz,gaubenText,recht,hausklasse,abstandsUmrisse,balkonEcken,balkonOben,balkonFlaeche,balkonFrei,balkonRegeln,balkonVorschlag,balkonePruefen,balkonText,giebelBreite,mitBalkonen,gaubenReihe,balkonReihe,balkonGeschosse,jeSeite,schiebe,nachziehen,gaubenGrund,betrifftDran,BRUESTUNG,erklaert,wertText,gegenstand,gruppen,wichtigste,stellplatzRegeln,stellplaetze,rangVon,unterlageArt,fehlendeZiffern,verweisArt,fehlendeUnterlagen,zaehlt,groesstesRechteck,teileFenster,zweifel,fremd,THEMEN,WIRKUNG,wirkungVon,rasterAn,LEER,normal,planFehlt,plaeneDazu,fehlt,bereit,vorgabenAus,gelaendeAus,gelaendeAn,einruecken,flaeche,mitte,innen,liegtIn,schneide,teile,gemeinsam,dreiecke,ueberlapp,drehe,rechteck,alsRechteck,wandAus,abstand,amRand,linksherum,LAND,faktor,spanne,steigung,first,istGiebel,ecken,anbauEcken,unten,ebenen,bgf,grundflaeche,rauminhalt,huelle,wandhoehe,tiefe,abstandsflaechen,ueberdeckung,aufGrundstueck,grundVon,ausnutzung,sonne,TAGE,richtung,azimut,richtungsName,koerper,hoeheAn,frei,sonnenstunden,pruefe,wohnungen,wohnflaeche,fensterNach,verbauung,kennzahlen,KRITERIEN,hoechsteTraufe,haeuserIn,einpassen,suche,sucheSchritte,vorschlaege,werten,schritt,warumNicht,laengs,ARTEN,ART,RECHNET,regelnAus,feldAus,befreiungen,DACH,nutzungAus,dachAus,zahlVon:z,rund};
 root.TBA_MACHBARKEIT=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

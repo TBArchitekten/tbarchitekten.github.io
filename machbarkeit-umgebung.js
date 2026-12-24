@@ -1,6 +1,6 @@
 /* TBA Office · Machbarkeit, die Umgebung (22.12.2026, Claude): was um das Grundstück herum gilt und was das für den Entwurf heißt.
    Hochwasser, Schutzgebiete, Boden, Lärm und Denkmal fragt das Office bei den Fachdiensten der Länder und des Bundes ab, mit dem Umriss
-   des Grundstücks. Starkregen, Hang, Nachbarschaft und Sonne rechnet es selbst aus Gelände und Gebäuden: Die Karte des Bundes für
+   des Grundstücks; für vierzehn Länder antwortet bei Hochwasser und Schutzgebieten der Bund (24.12.2026). Starkregen, Hang, Nachbarschaft und Sonne rechnet es selbst aus Gelände und Gebäuden: Die Karte des Bundes für
    Starkregen kennt Baden-Württemberg und Bayern nicht. Jeder Punkt sagt in einem Satz, was zu tun ist, und nennt seine Quelle; was sich
    nicht abfragen ließ, steht als nicht abgefragt da, nie als unauffällig. window.TBA_MB_UMGEBUNG, in Node module.exports (Tests). */
 (function(root){
@@ -23,6 +23,31 @@ function esriText(t){const out=[];let felder=null,layer='';for(const z of s(t).s
 const LGRB='https://services.lgrb-bw.de/index.phtml?SERVICE_NAME=',klar=t=>s(t).replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;|&#39;/g,"'").replace(/&amp;/g,'&').trim();
 function gmlFelder(t){const out=[];for(const m of s(t).matchAll(/<([\w-]+)_feature>([\s\S]*?)<\/\1_feature>/g)){const f={ebene:m[1]};for(const q of m[2].replace(/<gml:boundedBy>[\s\S]*?<\/gml:boundedBy>/g,'').matchAll(/<([A-Za-zÄÖÜäöüß/]+)>([^<]*)<\/\1>/g))f[q[1]]=klar(q[2]);out.push(f)}return out}
 async function lgrb(dienst,ebenen,p){const l=ebenen.join(',');return gmlFelder(await O.hole(LGRB+dienst+'&service=WMS&version=1.1.1&request=GetFeatureInfo&layers='+l+'&query_layers='+l+'&styles=&srs=EPSG:25832&bbox='+[p[0]-1000,p[1]-1000,p[0]+1000,p[1]+1000].map(v=>v.toFixed(2)).join(',')+'&width=401&height=401&x=200&y=200&format=image/png&feature_count=12&info_format=application/vnd.ogc.gml','text',12000))}
+/* Die Dienste des Bundes, dieselbe Liste wie in office-amtsdaten/core.mjs. Gefragt wird zuerst über das Office, weil nicht jeder Dienst einem Browser
+   antwortet, sonst direkt. Gibt die Antwort je Punkt. */
+const BUND=Object.freeze({
+  gefahr:{url:'https://geoportal.bafg.de/arcgis1/services/INSPIRE/NZ/MapServer/WmsServer',layer:'NZ.HazardArea',format:'text/xml'},
+  wasser:{url:'https://geoportal.bafg.de/arcgis1/services/INSPIRE/AM/MapServer/WmsServer',layer:'AM.DrinkingWaterProtectionArea,AM.MineralSpringProtectionArea,AM.Floodplain',format:'application/geo+json'},
+  natur:{url:'https://geodienste.bfn.de/ogc/wms/schutzgebiet',layer:'Naturschutzgebiete,Nationalparke,Nationale_Naturmonumente,Fauna_Flora_Habitat_Gebiete,Vogelschutzgebiete,Biosphaerenreservate,Landschaftsschutzgebiete,Naturparke',format:'application/geo+json'}
+});
+const bundAnfrage=(was,[lat,lon])=>{const d=BUND[was],r=.0005;return d.url+'?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetFeatureInfo&SRS=EPSG:4326&BBOX='+[lon-r,lat-r,lon+r,lat+r].map(v=>v.toFixed(5)).join(',')+'&WIDTH=101&HEIGHT=101&X=50&Y=50&LAYERS='+d.layer+'&QUERY_LAYERS='+d.layer+'&STYLES=&FORMAT=image/png&FEATURE_COUNT=30&INFO_FORMAT='+encodeURIComponent(d.format)};
+async function bund(was,punkte,amt){
+  const l=punkte.map(p=>O.geo(...p).slice(0,2).map(v=>Math.round(v*1e6)/1e6));
+  if(amt)try{const r=await amt({action:'umgebung',was,punkte:l});if(Array.isArray(r?.antworten)&&r.antworten.length===l.length)return r.antworten.map(s)}catch(e){console.warn('Umgebung über das Office',was,e?.message||e)}
+  return Promise.all(l.map(q=>O.hole(bundAnfrage(was,q),'text',14000)));
+}
+// Hochwasser: welche Stufen einen Punkt erreichen («high» häufig, «medium» etwa alle hundert Jahre, «low/extrem» extrem) und ob es das Meer ist.
+function liesGefahr(texte){
+  const out={stufen:new Set(),meer:false};for(const t of texte){if(!/FeatureInfoResponse|<FIELDS/i.test(t)||/ServiceException/i.test(t))throw Error('unerwartete Antwort');for(const m of t.matchAll(/<FIELDS\b[^>]*>/gi)){const w=/LikelihoodOfOccurrence="([^"]*)"/i.exec(m[0])?.[1].toLowerCase();if(!w||w==='null')continue;out.stufen.add(/^low|extrem/.test(w)?'extrem':w);if(/seaWater/i.test(m[0]))out.meer=true}}
+  return out;
+}
+const WASSER=Object.freeze({'AM.DrinkingWaterProtectionArea':'Wasserschutzgebiet','AM.MineralSpringProtectionArea':'Heilquellenschutzgebiet','AM.Floodplain':'Überschwemmungsgebiet'}),NATUR=Object.freeze({Naturschutzgebiete:'Naturschutzgebiet',Nationalparke:'Nationalpark',Nationale_Naturmonumente:'Nationales Naturmonument',Fauna_Flora_Habitat_Gebiete:'FFH-Gebiet',Vogelschutzgebiete:'Vogelschutzgebiet',Biosphaerenreservate:'Biosphärenreservat',Landschaftsschutzgebiete:'Landschaftsschutzgebiet',Naturparke:'Naturpark'});
+// Gebiete aus einer Antwort in GeoJSON: Art und Name, jedes einmal.
+function liesGebiete(texte,arten){
+  const out=new Map();for(const t of texte){const j=JSON.parse(t);if(!Array.isArray(j?.features))throw Error('unerwartete Antwort');
+    for(const f of j.features){const art=arten[f.layerName];if(!art)continue;const o=f.properties||{},n=wort(o,'NAME')||s(Object.entries(o).find(([k,v])=>/name/i.test(k)&&s(v).trim()&&!/^null$/i.test(s(v)))?.[1]).trim();out.set(art+'|'+n,[art,n])}}
+  return [...out.values()].sort((a,b)=>Object.values(arten).indexOf(a[0])-Object.values(arten).indexOf(b[0]));
+}
 // Was die Karte der Baugrundgefahren nennt, und was das für den Entwurf heißt.
 const GEFAHR=Object.freeze({geola_ing_rgk:['Rutschungsgebiet','achtung','Hang und Baugrube früh mit einem Baugrundgutachter planen.'],geola_ing_rgv:['Steinschlag oder Felssturz möglich','achtung','Vor dem Entwurf mit dem Landratsamt klären.'],geola_ing_heb:['Ölschiefer, der sich heben kann','achtung','Nicht austrocknen lassen, die Bodenplatte darauf auslegen.'],
   geola_ing_setz:['Setzungen möglich','achtung','Die Gründung früh mit einem Baugrundgutachter klären.'],geola_ing_kgf:['Verkarstung','achtung','Mit Hohlräumen rechnen; Versickerung und Erdwärme vorher prüfen.'],geola_ing_jv:['Boden, der mit der Jahreszeit schrumpft und quillt','info','Tiefer gründen und Abstand zu großen Bäumen halten.'],geola_ing_vfg:['Fels, der an der Luft rasch zerfällt','info','Die Baugrube schnell schließen, Böschungen schützen.']});
@@ -54,16 +79,36 @@ function nachbarschaft(gebaeude,mitte,boden,umkreis=70){
   return {n:l.length,first:{mitte:q(x=>x.first,.5),hoch:q(x=>x.first,.9),max:q(x=>x.first,1)},traufe:{mitte:q(x=>x.traufe,.5),hoch:q(x=>x.traufe,.9)},grund:{mitte:q(x=>x.flaeche,.5),hoch:q(x=>x.flaeche,.9)},lang:q(x=>x.lang,.85),haeuser:l};
 }
 
+// Welche Schutzgebiete hier gelten und was das heißt; treffer: [Art, Name]. null, wenn keines.
+function schutzSatz(treffer){
+  const l=einmal(treffer.map(t=>t.filter(Boolean).join(' ')));if(!l.length)return null;const streng=treffer.some(t=>/Natursch|FFH|Vogel|Biotop|Landschaftss|Landschaftsb|Nationalp|Naturmonument/.test(t[0])),wsg=treffer.some(t=>/wasser|quelle/i.test(t[0]));
+  return {stand:streng||wsg?'achtung':'info',satz:(l.length===1?'Hier gilt: ':'Hier gelten: ')+l.slice(0,4).join(', ')+'.'+(streng?' Vor dem Bauantrag mit der unteren Naturschutzbehörde sprechen.':'')+(wsg?' Im Wasserschutzgebiet: Verordnung lesen, vor allem für Gründung, Erdwärme und Versickerung.':''),werte:l.slice(0,8).map(x=>[x,'betroffen'])};
+}
+
 // ---------- Alles zusammen ----------
-/* o: {land, umriss (Grundstück in UTM), mitte (UTM), gelaende (Raster in UTM), boden(x,y), gebaeude (mit Umriss), haeuser (eigene, im Plan), regeln, feld}
+/* o: {land, umriss (Grundstück in UTM), mitte (UTM), gelaende (Raster in UTM), boden(x,y), gebaeude (mit Umriss), haeuser (eigene, im Plan), amt (fragt office-amtsdaten)}
    melde(punkt) nach jedem fertigen Punkt. Gibt die Liste in fester Reihenfolge. */
 /* o.nurHier: nur die eigene Rechnung aus Gelände und Nachbarhäusern, ohne die Dienste noch einmal zu fragen. */
 async function pruefe(o,melde=()=>{}){
   const p=o.umriss,pr=probe(p),BW=o.land==='BW',BY=o.land==='BY',out=new Map(),setze=x=>{out.set(x.key,x);melde(x)},frage=async(key,titel,quelle,f)=>{try{setze({key,titel,quelle,...await f()})}catch(e){console.warn('Umgebung',key,e?.message||e);setze({key,titel,quelle,stand:'fehlt',satz:'Der Dienst hat gerade nicht geantwortet.'})}};
   const fern=[];if(o.nurHier){eigene();return REIHE.map(k=>out.get(k)).filter(Boolean)}
   // Was in diesem Land kein offener Dienst beantwortet, steht da und zählt nicht als ruhig. nie: Noch einmal fragen hilft nicht.
-  const wer={hochwasser:['Hochwasser','Die Hochwassergefahrenkarte dieses Landes ist noch nicht angebunden. Auskunft gibt die Wasserbehörde oder das Geoportal des Landes.'],schutz:['Schutzgebiete','Die Schutzgebiete dieses Landes sind noch nicht angebunden. Auskunft gibt die untere Naturschutzbehörde.'],denkmal:['Denkmal','Eine offene Denkmalkarte ist für dieses Land nicht angebunden. Auskunft gibt die Gemeinde oder die untere Denkmalschutzbehörde.']};
-  for(const k of [...(BW||BY?[]:['hochwasser','schutz']),...(BY?[]:['denkmal'])])setze({key:k,titel:wer[k][0],quelle:'',stand:'fehlt',nie:true,satz:wer[k][1]});
+  if(!BY)setze({key:'denkmal',titel:'Denkmal',quelle:'',stand:'fehlt',nie:true,satz:'Eine offene Denkmalkarte ist für dieses Land nicht angebunden. Auskunft gibt die Gemeinde oder die untere Denkmalschutzbehörde.'});
+  // Vierzehn Länder: der Bund sammelt, was sie melden. Fällt einer der beiden Dienste aus, steht dabei, was nicht gefragt werden konnte.
+  if(!BW&&!BY){
+    const still=q=>q.catch(e=>{console.warn('Umgebung, Bund',e?.message||e);return null}),wasser=still(bund('wasser',pr,o.amt).then(t=>liesGebiete(t,WASSER)));
+    fern.push(frage('hochwasser','Hochwasser','Hochwassergefahrenflächen und Überschwemmungsgebiete, WasserBLIcK/BfG und zuständige Behörden der Länder',async()=>{
+      const [g,w]=await Promise.all([still(bund('gefahr',pr,o.amt).then(liesGefahr)),wasser]),fest=!!w?.some(x=>x[0]==='Überschwemmungsgebiet');if(!g&&!fest)throw Error('keine Antwort');
+      const hundert=!!g&&(g.stufen.has('medium')||g.stufen.has('high')),extrem=!!g&&g.stufen.has('extrem'),ja=(x,da=true)=>da?x?'ja':'nein':'nicht abgefragt',werte=[['Überschwemmungsgebiet',ja(fest,!!w)],['Hundertjährliches Hochwasser',ja(hundert,!!g)],['Extremhochwasser',ja(extrem||hundert,!!g)]],flut=g?.meer?' Es ist eine Sturmflut, kein Fluss.':'';
+      return fest?{stand:'achtung',satz:'Das Grundstück liegt in einem Überschwemmungsgebiet. Bauen geht dort nur mit Ausnahme nach § 78 WHG; das EG über den Wasserstand legen.'+flut,werte}
+        :hundert?{stand:'achtung',satz:'Das Grundstück liegt in der Fläche eines hundertjährlichen Hochwassers.'+flut+' Mit der Wasserbehörde klären, ob dort ein Überschwemmungsgebiet gilt; das EG über den Wasserstand legen.',werte}
+        :extrem?{stand:'info',satz:'Nur ein Extremhochwasser erreicht das Grundstück.'+flut+' Keller, Technik und Öltanks danach planen.',werte}
+        :{stand:'ruhig',satz:'Laut der Karte des Bundes liegt das Grundstück außerhalb der Hochwasserflächen. Kleine Bäche fehlen dort; verbindlich ist die Karte des Landes.',werte}}));
+    fern.push(frage('schutz','Schutzgebiete','Schutzgebiete, Bundesamt für Naturschutz; Wasserschutzgebiete, WasserBLIcK/BfG und zuständige Behörden der Länder',async()=>{
+      const [n,w]=await Promise.all([still(bund('natur',pr,o.amt).then(t=>liesGebiete(t,NATUR))),wasser]);if(!n&&!w)throw Error('keine Antwort');
+      const fehlt=!n?'Natur- und Landschaftsschutzgebiete ließen sich gerade nicht abfragen.':!w?'Wasserschutzgebiete ließen sich gerade nicht abfragen.':'',x=schutzSatz([...(n||[]),...(w||[]).filter(q=>q[0]!=='Überschwemmungsgebiet')]);
+      return x?{...x,satz:x.satz+(fehlt?' '+fehlt:'')}:fehlt?{stand:'fehlt',satz:fehlt}:{stand:'ruhig',satz:'Kein Natur-, Landschafts- oder Wasserschutzgebiet auf dem Grundstück. Geschützte Biotope nennt die Übersicht des Bundes nicht.'}}));
+  }
   if(BW||BY)fern.push(frage('hochwasser','Hochwasser',BW?'Hochwassergefahrenkarten Baden-Württemberg, LUBW':'Hochwassergefahrenflächen und Überschwemmungsgebiete, LfU Bayern',async()=>{
     let hq100,extrem,fest;if(BW){const [a,b,c]=await Promise.all([lubw('wms/UIS_0100000026600003',0,p,'OBJECTID'),lubw('wms/UIS_0100000026600004',0,p,'OBJECTID'),lubw('wms/UIS_0100000003900001',0,p,'OBJECTID').catch(()=>[])]);hq100=a.length;extrem=b.length;fest=c.length}
     else{const je=await Promise.all(['hwgf_hq100','hwgf_hqextrem','festsetzung,sicherung'].map(l=>wms(LFU+'wasser/ueberschwemmungsgebiete',l,pr).then(t=>t.some(x=>esriText(x).length))));[hq100,extrem,fest]=je}
@@ -72,8 +117,7 @@ async function pruefe(o,melde=()=>{}){
   if(BW||BY)fern.push(frage('schutz','Schutzgebiete',BW?'Schutzgebiete, LUBW':'Schutzgebiete, LfU Bayern',async()=>{
     const treffer=[];if(BW){const N=['Naturschutzgebiet','Biosphärenreservat','FFH-Gebiet','Vogelschutzgebiet','Naturpark','Landschaftsschutzgebiet'];await Promise.all([...N.map((n,i)=>lubw('wms/GDI_Schutzgebiete_Natur',i,p).then(l=>{for(const x of l)treffer.push([n,wort(x,'OBJEKT','NAME')])})),lubw('wms/GDI_Schutzgebiete_Wasser',0,p).then(l=>{for(const x of l)treffer.push(['Wasserschutzgebiet',wort(x,'KURZNAME','WSG_NAME','NAME')])}),lubw('wms/UIS_0100000030200001',0,p).then(l=>{for(const x of l)treffer.push(['Geschütztes Biotop',wort(x,'BIOTOP','BIOTOPNAME')])})])}
     else await Promise.all([['natur/schutzgebiete',[['naturschutzgebiet','Naturschutzgebiet'],['landschaftsschutzgebiet','Landschaftsschutzgebiet'],['fauna_flora_habitat_gebiet','FFH-Gebiet'],['vogelschutzgebiet','Vogelschutzgebiet'],['naturpark','Naturpark'],['landschaftsbestandteil_flaechig','Geschützter Landschaftsbestandteil']]],['wasser/wsg',[['twsg','Trinkwasserschutzgebiet'],['hqsg','Heilquellenschutzgebiet']]]].flatMap(([d,l])=>l.map(([la,n])=>wms(LFU+d,la,pr.slice(0,3)).then(t=>{for(const x of t.flatMap(esriText))treffer.push([n,wort(x,'NAME','NAME_','BEZEICHNUNG','GEBIETSNAME')])}))));
-    const l=einmal(treffer.map(t=>t.filter(Boolean).join(' ')));const streng=treffer.some(t=>/Natursch|FFH|Vogel|Biotop|Landschaftss|Landschaftsb/.test(t[0])),wsg=treffer.some(t=>/wasser|quelle/i.test(t[0]));
-    return l.length?{stand:streng||wsg?'achtung':'info',satz:(l.length===1?'Hier gilt: ':'Hier gelten: ')+l.slice(0,4).join(', ')+'.'+(streng?' Vor dem Bauantrag mit der unteren Naturschutzbehörde sprechen.':'')+(wsg?' Im Wasserschutzgebiet: Verordnung lesen, vor allem für Gründung, Erdwärme und Versickerung.':''),werte:l.slice(0,8).map(x=>[x,'betroffen'])}:{stand:'ruhig',satz:'Kein Natur-, Landschafts- oder Wasserschutzgebiet auf dem Grundstück.'}}));
+    return schutzSatz(treffer)||{stand:'ruhig',satz:'Kein Natur-, Landschafts- oder Wasserschutzgebiet auf dem Grundstück.'}}));
   if(BY)fern.push(frage('denkmal','Denkmal','Bayerischer Denkmal-Atlas, BLfD',async()=>{
     const t=(await wms('https://geoservices.bayern.de/od/wms/gdi/v1/denkmal','einzeldenkmalO,bauensembleO,bodendenkmalO,landschaftsdenkmalO',pr)).join('\n'),art=[['einzeldenkmal','Baudenkmal'],['bauensemble','Ensemble'],['bodendenkmal','Bodendenkmal'],['landschaftsdenkmal','landschaftsprägendes Denkmal']].filter(([k])=>new RegExp("Layer '"+k+"O?'[\\s\\S]{0,40}Feature",'i').test(t)).map(x=>x[1]);
     return art.length?{stand:'achtung',karte:{url:'https://geoservices.bayern.de/od/wms/gdi/v1/denkmal',layer:'einzeldenkmalO,bauensembleO,bodendenkmalO'},satz:(art.length===1?art[0]:art.join(' und '))+' auf oder am Grundstück: denkmalrechtliche Erlaubnis nötig'+(art.includes('Bodendenkmal')?', beim Bodendenkmal vor jedem Erdeingriff':'')+'.',werte:art.map(x=>[x,'betroffen'])}:{stand:'ruhig',satz:'Kein Bau- oder Bodendenkmal auf dem Grundstück eingetragen.'}}));
@@ -107,6 +151,6 @@ const buek=(lat,lon)=>{const b=BLAETTER.find(x=>lon>=x[2]&&lon<x[2]+1.3334&&lat>
 // Karte eines Punktes als Bild über dem Modell.
 const kartenBild=(k,box,px)=>k.dienst==='lubw'?LUBW+k.name+'/MapServer/export?bbox='+box.map(v=>v.toFixed(1)).join(',')+'&bboxSR=25832&imageSR=25832&size='+px+','+px+'&format=png32&transparent=true&f=image':k.url+(k.url.includes('?')?'&':'?')+'service=WMS&version=1.1.1&request=GetMap&layers='+k.layer+'&styles=&srs=EPSG:25832&bbox='+box.map(v=>v.toFixed(1)).join(',')+'&width='+px+'&height='+px+'&format=image/png&transparent=true';
 
-const api={pruefe,wasser,nachbarschaft,esriText,gmlFelder,baugrundBW,buek,kartenBild,REIHE,probe,lubw,wms};
+const api={pruefe,BUND,bundAnfrage,liesGefahr,liesGebiete,wasser,nachbarschaft,esriText,gmlFelder,baugrundBW,buek,kartenBild,REIHE,probe,lubw,wms};
 root.TBA_MB_UMGEBUNG=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

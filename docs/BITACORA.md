@@ -17,6 +17,24 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-24 · Machbarkeit: die Bauordnungen aller Länder, Hochwasser und Schutzgebiete in ganz Deutschland · Claude
+- Qué cambió y por qué: Gari (24.12.2026, 12:58) hat die Liste der offenen Arbeiten freigegeben, darunter «Machbarkeit: los otros 14 Länder, Hochwasser, Schutzgebiete». Bisher rechnete die Machbarkeit außerhalb von Bayern und Baden-Württemberg nach der Musterbauordnung und fragte dort weder Hochwasser noch Schutzgebiete ab.
+  - **Abstandsflächen und Vollgeschosse** nach der Bauordnung jedes Landes: Tiefe, Mindestmaß, wie Dach, Giebel, Gauben und Balkone zählen, Erleichterungen für kleine Häuser, feste Tiefen in Mecklenburg-Vorpommern, in Niedersachsen auch um die Ecke gemessen. Unter «Baurecht» steht in zwei, drei Sätzen, wie das Land rechnet, mit Fundstelle und Fassung.
+  - **Hochwasser und Schutzgebiete** kommen in den vierzehn übrigen Ländern vom Bund. Antwortet ein Dienst nicht, steht das da; «unauffällig» heißt es nur, wenn er geantwortet hat.
+  - **Spitzboden:** zählt nicht mehr als Geschoss, wenn dort kein Aufenthaltsraum möglich ist. Die Gebäudeklasse konnte dadurch zu hoch sein.
+  - **Dabei berichtigt:** Ein vorgeschlagener Balkon konnte im Dachgeschoss eine Ebene dazubekommen, ohne dass die Abstandsfläche noch einmal geprüft wurde; der Vorschlag ragte dann über die Grenze. Das betraf auch Bayern.
+  - **Schneller:** Die Suche braucht rund ein Drittel der Zeit, mit denselben Ergebnissen (81.482 Häuser alt gegen neu verglichen).
+- Archivos: `machbarkeit-{kern,umgebung,projekt}.js`, `machbarkeit.js`, `supabase/functions/office-amtsdaten/{core.mjs,index.ts}`, `docs/MACHBARKEIT.md`, `docs/technik/MACHBARKEIT.md`, `docs/ESTADO.md`, Tests.
+- Base de datos: ninguna.
+- Deploy de funciones: `office-amtsdaten`, nach dem Zusammenführen; noch nicht geschehen.
+- Cómo verificarlo: `tests/office-machbarkeit-laender.test.mjs` (von Hand nachgerechnet, und für vier Regeln noch einmal Punkt für Punkt aus der Hülle), `tests/office-machbarkeit.test.mjs`, `tests/office-amtsdaten.test.mjs`, `tests/browser/office-machbarkeit.chromium.mjs`.
+- Pendiente / limitaciones: Die Dienste des Bundes sind im Betrieb noch nicht beobachtet; ihre Adressen stammen aus veröffentlichten Beschreibungen. Vorhandene Studien melden «mit einer früheren Fassung gerechnet»; «Neu suchen» genügt. Noch offen aus derselben Liste: Querhäuser.
+- Riesgos o decisiones que necesitan a Gari: Die Studie ersetzt keine Prüfung des Baurechts; vor dem Bauantrag den Gesetzestext ansehen.
+- Nachtrag: PR #461 (Entscheidungen mit Kosten) wurde am 24.12.2026 um 19:59 zusammengeführt; `office-projekt-check` ist veröffentlicht, die 21 geänderten Dateien stimmen auf der Seite.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-24 · Skizzenbuch und Machbarkeit: Baukörper mit schrägen Seiten · Claude
 - Qué cambió y por qué: Gari (24.12.2026, 12:58) hat die Liste der offenen Arbeiten freigegeben, darunter «Skizzenbuch: contornos inclinados». Bisher wurde aus jedem Umriss ein Rechteck oder ein Winkel aus Rechtecken.
   - **Zeichnen:** Was deutlich schräg gezogen ist, bleibt schräg, auch um einen Hof herum. Entlang einer schrägen Baugrenze liegt die Wand genau auf ihr. Was nur ungenau gezogen ist, wird weiterhin gerade; «Rechtwinklig» macht aus einem schrägen Haus eines ohne schräge Seiten.

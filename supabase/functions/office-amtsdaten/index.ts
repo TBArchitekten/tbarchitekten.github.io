@@ -1,9 +1,9 @@
 // TBA Office · Amtsdaten für die Machbarkeit (22.12.2026, Claude). Anmeldung und Mitgliedschaft prüfen, dann fragen, was die Länder offen
 // anbieten: Flurstücke (flurstuecke), Bebauungspläne an einem Ort (plaene), eine Unterlage daraus (dokument) und, wo der Dienst nur den
-// Namen kennt, die Suche auf den Seiten der Gemeinde (suche). Speichert nichts. An die Dienste geht der Ort, an die Suche Gemeinde, Straße
+// Namen kennt, die Suche auf den Seiten der Gemeinde (suche). Hochwasser und Schutzgebiete kommen von den Diensten des Bundes (umgebung). Speichert nichts. An die Dienste geht der Ort, an die Suche Gemeinde, Straße
 // und Name des Plans, sonst nichts aus dem Projekt.
 import {createClient} from "npm:@supabase/supabase-js@2.57.0";
-import {LAENDER,PLAENE,SUCHE_ANWEISUNG,SUCHE_SCHEMA,VERSION,beleg,erlaubt,flurstueckeAus,gleich,jahr,ladeUnterlage,lies,nutzungAus,ordnePlaene,pruefeFund,pruefeOrt,pruefeSuche,suchText,wfsAnfrage} from "./core.mjs";
+import {LAENDER,PLAENE,SUCHE_ANWEISUNG,SUCHE_SCHEMA,VERSION,beleg,bundAnfrage,erlaubt,flurstueckeAus,gleich,jahr,ladeUnterlage,lies,nutzungAus,ordnePlaene,pruefeFund,pruefeOrt,pruefeSuche,pruefeUmgebung,suchText,wfsAnfrage} from "./core.mjs";
 import {MODEL} from "../office-machbarkeit-ai/core.mjs";
 import {dienstFuer,verbrauchSchreiben} from "../_office/ki-verbrauch.mjs";
 
@@ -41,7 +41,7 @@ Deno.serve(async req=>{
   let input:any;
   try{const raw=await req.text();if(raw.length>20000)return respond(413,{error:"request_too_large"});input=JSON.parse(raw)}catch{return respond(400,{error:"invalid_json"})}
   const action=input?.action;
-  if(!["status","flurstuecke","plaene","dokument","suche"].includes(action))return respond(400,{error:"invalid_request"});
+  if(!["status","flurstuecke","plaene","dokument","suche","umgebung"].includes(action))return respond(400,{error:"invalid_request"});
   const {data:member,error:memberError}=await sb.from("office_members").select("role").eq("user_id",auth.user.id).eq("is_active",true).maybeSingle();
   if(memberError||!member)return respond(403,{error:"not_an_office_member"});
   if(action==="status")return respond(200,{ready:true,version:VERSION,kataster:Object.entries(LAENDER).filter(([,l])=>(l as {url?:string}).url).map(([k])=>k),plaene:Object.keys(PLAENE)});
@@ -55,6 +55,15 @@ Deno.serve(async req=>{
       let nutzung:unknown[]=[];try{if(n)nutzung=nutzungAus(lies(n,o.L.nutzung))}catch{/* ohne Straßen geht es auch */}
       return respond(200,{result:{dienst:true,zone:o.L.zone,flurstuecke:flurstueckeAus(lies(f,o.L.typ)),nutzung,quelle:"Kataster: "+jahr(o.L.quelle)}});
     }catch(e){console.error("Office cadastre service failed",o.land,String((e as Error)?.message||"").slice(0,80));return respond(502,{error:"service_unavailable"})}
+  }
+
+  if(action==="umgebung"){
+    // deno-lint-ignore no-explicit-any
+    let o:any;try{o=pruefeUmgebung(input)}catch(e){return respond(400,{error:(e as Error).message})}
+    try{
+      const l=await Promise.all(o.punkte.map(async(q:[number,number])=>{const t=await text(bundAnfrage(o.was,q),15000);if(t.length>400000)throw Error("answer_too_large");return t}));
+      return respond(200,{result:{antworten:l}});
+    }catch(e){console.error("Office federal map service failed",o.was,String((e as Error)?.message||"").slice(0,80));return respond(502,{error:"service_unavailable"})}
   }
 
   if(action==="plaene"){
