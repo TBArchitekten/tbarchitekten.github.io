@@ -375,9 +375,9 @@ test('Panorama: ohne Team keine Karte; ohne Projektwissen ein Hinweis, wie es en
 // (bestätigt wird über die Funktion des Wissens, nie direkt), dazu Themen, die beschlossenen Entscheidungen und «Neu im
 // Desktop». Ein Teammitglied ohne Projektleitung sieht keine Knöpfe zum Bestätigen.
 test('Panorama: «Braucht Sie» mit Bestätigen für die Projektleitung, Themen, Entscheidungen, Neu im Desktop',async()=>{
-  const {page,errors}=await oeffnen('panorama',undefined,'#cockpitParaTi');
+  const {page,errors}=await oeffnen('panorama',undefined,'#brauchtSieTitel');
   try{
-    const fuer=page.locator('section[aria-labelledby="cockpitParaTi"]');
+    const fuer=page.locator('section[aria-labelledby="brauchtSieTitel"]');
     assert.match(await fuer.innerText(),/Braucht Sie[\s\S]*1 zur Bestätigung[\s\S]*Feinsteinzeug 60 × 60 in den Fluren/);
     assert.match(await page.locator('section[aria-labelledby="cockpitRegister"]').innerText(),/Keine Teppiche in den Fluren/);
     assert.doesNotMatch(await page.locator('section[aria-labelledby="cockpitRegister"]').innerText(),/Naturstein|Feinsteinzeug/,'nur beschlossene');
@@ -386,14 +386,14 @@ test('Panorama: «Braucht Sie» mit Bestätigen für die Projektleitung, Themen,
     await fuer.locator('[data-wissen-pruefen="d1"][data-ja="1"]').click();
     await page.waitForFunction(()=>window.__rpc.some(c=>c.name==='office_wissen_entscheidung_pruefen'&&c.args.p_id==='d1'&&c.args.p_beschliessen===true));
     await page.waitForFunction(()=>/Feinsteinzeug 60 × 60 in den Fluren/.test(document.querySelector('section[aria-labelledby="cockpitRegister"]')?.textContent||''));
-    assert.match(await page.locator('section[aria-labelledby="cockpitParaTi"]').innerText(),/Nichts offen/);
+    assert.match(await page.locator('section[aria-labelledby="brauchtSieTitel"]').innerText(),/Nichts offen/);
     assert.deepEqual(await page.evaluate(()=>window.__writes),[],'kein direktes Schreiben');
     assert.deepEqual(errors,[]);
   }finally{await page.close()}
-  const ana=await oeffnen('panoramaana',undefined,'#cockpitParaTi');
+  const ana=await oeffnen('panoramaana',undefined,'#brauchtSieTitel');
   try{
     assert.equal(await ana.page.locator('[data-wissen-pruefen]').count(),0,'ohne Projektleitung keine Knöpfe');
-    assert.doesNotMatch(await ana.page.locator('section[aria-labelledby="cockpitParaTi"]').innerText(),/Feinsteinzeug/);
+    assert.doesNotMatch(await ana.page.locator('section[aria-labelledby="brauchtSieTitel"]').innerText(),/Feinsteinzeug/);
     assert.deepEqual(ana.errors,[]);
   }finally{await ana.page.close()}
 });
@@ -402,7 +402,7 @@ test('Panorama: «Braucht Sie» mit Bestätigen für die Projektleitung, Themen,
 // an die Seite der Entscheidung (sie bleibt offen); «Verwerfen …» fragt nach dem Grund, verwirft über die Funktion des
 // Wissens und hält den Grund als Hinweis fest. Nie ein direktes Schreiben.
 test('Panorama: Rückmeldung an einer Entscheidung, Hinweis oder Verwerfen mit Grund',async()=>{
-  const {page,errors}=await oeffnen('panorama',undefined,'#cockpitParaTi');
+  const {page,errors}=await oeffnen('panorama',undefined,'#brauchtSieTitel');
   try{
     const karte=page.locator('[data-cockpit-entscheidung="d1"]');
     await karte.locator('[data-cockpit-rueck="korrektur"]').click();
@@ -428,7 +428,7 @@ test('Panorama: Rückmeldung an einer Entscheidung, Hinweis oder Verwerfen mit G
     teilen=(await rpcs(page)).filter(c=>c.name==='office_wissen_beitrag_teilen');
     assert.equal(teilen.at(-1).args.p_titel,'Verworfen: «Feinsteinzeug 60 × 60 in den Fluren»');
     assert.match(teilen.at(-1).args.p_inhalt,/^Keine Projektentscheidung, nur eine Idee aus der Besprechung\.\n\nVerworfen wurde die vorgeschlagene Entscheidung/);
-    await page.waitForFunction(()=>/Nichts offen/.test(document.querySelector('section[aria-labelledby="cockpitParaTi"]')?.textContent||''));
+    await page.waitForFunction(()=>/Nichts offen/.test(document.querySelector('section[aria-labelledby="brauchtSieTitel"]')?.textContent||''));
     assert.deepEqual(await page.evaluate(()=>window.__writes),[],'kein direktes Schreiben');
     assert.deepEqual(errors,[]);
   }finally{await page.close()}

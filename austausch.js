@@ -15,7 +15,7 @@ const s=v=>v===undefined||v===null?'':String(v),esc=v=>s(v).replace(/[&<>"']/g,c
 const heute=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())},neueId=()=>Math.random().toString(36).slice(2,10),PAGES='https://tbarchitekten.github.io/pages/';
 const BIB={LPH2:'./app/data/muster-planner-lph2-v0.1.json?v=lph2-01',LPH3:'./app/data/muster-planner-lph3-v0.3.json?v=lph3-038',LPH5:'./app/data/muster-planner-lph5-v0.1.json?v=lph5-02'};
 const PHASE={LPH2:'Vorplanung',LPH3:'Entwurfsplanung',LPH4:'Genehmigungsplanung',LPH5:'Ausführungsplanung',LPH8:'Bauausführung'};
-let ich='',ichName='',meineMail='',leitet=false,projekt=null,angaben={},docs={},listen={},plaene=[],karten=[],ausgaben=[],pages={seite:null,plaene:[]},bibs={},a=null,uhr=0,dirty=false,speichert=null,adr=new Map(),auf='',blick=null,geht=null;
+let ich='',ichName='',meineMail='',leitet=false,projekt=null,angaben={},docs={},listen={},plaene=[],karten=[],ausgaben=[],pages={seite:null,plaene:[]},bibs={},a=null,uhr=0,dirty=false,speichert=null,adr=new Map(),auf='',geht=null;
 
 function fehler(t){root.innerHTML='<div class="pb-wrap">'+zurueckLink()+'<div class="pb-banner warn">'+esc(t)+'</div></div>'}
 const zurueckLink=()=>IM_REITER?'':'<a class="pb-back" href="./app/#section=work'+(PROJEKT?'&project='+PROJEKT:'')+'">‹ Zum Projekt</a>';

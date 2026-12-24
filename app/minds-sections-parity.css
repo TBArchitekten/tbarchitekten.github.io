@@ -104,37 +104,6 @@ body.desk-enabled .app.app :is(.calendar-create-row button,[data-work-upload],[d
 body.desk-enabled .app.app :is(.calendar-create-row button,[data-work-upload],[data-work-new-thread],[data-knowledge-new]):hover{
   background:var(--m-blue-hover);color:#fff;
 }
-/* Tabs (Work tabs): one hairline across the toolbar, blue active rule. */
-body.desk-enabled .app .situation-toolbar{
-  width:min(100%,810px);
-  padding:0 15px;
-  border-bottom:1px solid rgba(26,29,36,.1);
-  margin-bottom:22px;
-}
-body.desk-enabled .app .situation-tabs{
-  gap:3px;
-  margin-left:-15px;
-  border-bottom:0;
-  align-self:stretch;
-}
-body.desk-enabled .app .situation-tabs button{
-  margin-bottom:-1px;
-  min-height:44px;
-  padding:10px 15px 12px;
-  border:0;
-  border-bottom:2px solid transparent;
-  border-radius:0;
-  background:transparent;
-  color:#6b6c73;
-  font-size:13px;
-  font-weight:560;
-  letter-spacing:-.006em;
-}
-body.desk-enabled .app .situation-tabs button:hover:not(.active){color:#23252a}
-body.desk-enabled .app .situation-tabs button.active{
-  color:var(--m-blue);
-  border-bottom-color:var(--m-blue);
-}
 /* Eyebrow labels: one size, one tracking, one grey. */
 body.desk-enabled .app :is(.surface-card-agent,.idea-workspace-card-state,.idea-deliverable span,
   .work-overview-intro .eyebrow,.situation-context-label){
@@ -158,29 +127,10 @@ body.desk-enabled .app :is(#feedScreen,#ideasScreen) .surface-scroll{
   font-size:1em;
   vertical-align:-.14em;
 }
-.app .situation-weather .weather-location-symbol .minds-weather-icon{width:1.05em;height:1.05em}
-.app .situation-weather .weather-condition-symbol .minds-weather-icon{width:1.18em;height:1.18em}
 .app .weather-row-symbol{
   display:inline-flex;vertical-align:-4px;margin-right:6px;
 }
 .app .weather-row-symbol .minds-weather-icon{width:18px;height:18px}
-body.desk-enabled .app .situation-weather .weather-card .weather-toggle{
-  font-size:12.5px;font-weight:560;color:#5d626a;
-}
-/* Ledger: "Calendario ↗" sits on the coverage line instead of a row of its own. */
-body.desk-enabled .app .situation-heading{
-  position:relative;
-  height:0;
-  overflow:visible;
-}
-body.desk-enabled .app .situation-heading>button{
-  position:absolute;
-  right:0;top:-8px;
-}
-body.desk-enabled .app .situation-coverage{
-  padding-right:140px;
-  min-height:20px;
-}
 body.desk-enabled .app .situation-item{
   transition:background-color .15s ease,box-shadow .15s ease;
 }
@@ -188,29 +138,6 @@ body.desk-enabled .app .situation-item:hover{
   background:#f7f8fa;
   box-shadow:-10px 0 0 #f7f8fa,10px 0 0 #f7f8fa;
 }
-/* Suggestion cards: calm agent dot, accent link, quiet secondary actions. */
-body.desk-enabled .app .surface-icon{font-size:18px;min-width:24px}
-.app .surface-card .surface-icon.surface-icon-dot{
-  display:inline-block;
-  flex:none;
-  width:7px;height:7px;min-width:7px;
-  margin:0 4px 0 1px;
-  border-radius:50%;
-  background:var(--m-blue);
-  font-size:0;
-}
-.app [data-agent="sofia"] .surface-icon-dot{background:#8a72c7}
-.app .surface-icon-dot.is-news{background:#9ba1aa}
-body.desk-enabled .app .surface-state{
-  padding:2px 7px;
-  border-radius:6px;
-  background:var(--m-blue-soft);
-  color:#0a6ad6;
-  font-size:10px;
-  font-weight:650;
-  letter-spacing:.06em;
-}
-body.desk-enabled .app .surface-card-actions{gap:4px;margin-top:6px}
 body.desk-enabled .app :is(.surface-readmore,.surface-discuss,.surface-why){
   display:inline-flex;align-items:center;
   min-height:32px;
@@ -228,45 +155,7 @@ body.desk-enabled .app :is(.surface-readmore,.surface-discuss,.surface-why){
 body.desk-enabled .app .surface-card-actions>:is(.surface-readmore,.surface-discuss,.surface-why):first-child{margin-left:-9px}
 body.desk-enabled .app :is(.surface-readmore,.surface-discuss){color:var(--m-blue)}
 body.desk-enabled .app :is(.surface-readmore,.surface-discuss)::after{content:"›";margin-left:4px;color:inherit;opacity:.7}
-body.desk-enabled .app .surface-why{color:#5d626a;font-weight:560}
 body.desk-enabled .app :is(.surface-readmore,.surface-discuss,.surface-why):hover{background:#f1f3f6}
-body.desk-enabled .app .surface-why:hover{color:#1d1d1f}
-body.desk-enabled .app .surface-why-copy{
-  border-radius:12px;background:#f5f6f8;color:#5d626a;font-size:12.5px;
-}
-body.desk-enabled .app .surface-feedback{gap:2px;border-top-color:rgba(37,45,59,.09)}
-body.desk-enabled .app .surface-feedback button{
-  margin:0;
-  padding:5px 8px;
-  border-radius:8px;
-  font-size:12px;
-  color:#6b7079;
-  transition:background-color .15s ease,color .15s ease;
-}
-body.desk-enabled .app .surface-feedback button:first-child{margin-left:-8px}
-body.desk-enabled .app .surface-feedback button:hover{background:#f1f3f6;color:#1d1d1f}
-body.desk-enabled .app .surface-feedback button.active{color:var(--m-blue);font-weight:600}
-body.desk-enabled .app .surface-feedback .danger-text:hover{background:#fff2f3;color:#c32231}
-
-/* 4 · Hoy · Ideas ─ same column, same rhythm as Ahora. */
-body.desk-enabled .app #ideasList{
-  width:min(100%,780px);
-  max-width:780px;
-  margin-left:auto;margin-right:auto;
-}
-body.desk-enabled .app .idea-workspace-card{
-  gap:4px;
-  transition:background-color .15s ease,box-shadow .15s ease;
-}
-body.desk-enabled .app .idea-workspace-card:hover{
-  background:#f7f8fa;
-  box-shadow:-10px 0 0 #f7f8fa,10px 0 0 #f7f8fa;
-}
-body.desk-enabled .app .idea-workspace-card>span:last-child{font-size:12px;color:#727680}
-body.desk-enabled .app .idea-deliverable{
-  border-radius:12px;background:#f5f6f8;padding:12px 14px;
-}
-body.desk-enabled .app .idea-deliverable strong{font-size:13px;font-weight:600;color:#202126}
 
 /* 5 · Calendario ─ one compact segment, quiet chrome, blue selection. */
 body.desk-enabled .app .cal-toolbar{
@@ -375,9 +264,7 @@ body.desk-enabled .app .calendar-content>.calendar-create-row:first-child+*{
 body.desk-enabled .app .calendar-content>.calendar-create-row:not(:first-child){padding:12px 24px}
 body.desk-enabled .app .minds-native-plan-head{font-size:11.5px;color:#6b7079}
 body.desk-enabled .app .minds-plan-span-label{font-size:11.5px}
-body.desk-enabled .app .whead{font-size:13.5px;font-weight:650;color:#25262b;border-bottom-color:rgba(37,45,59,.09)}
 body.desk-enabled .app .wday{border-left-color:rgba(37,45,59,.07)}
-body.desk-enabled .app .witem{border-radius:10px;font-size:12px;line-height:1.4}
 /* Day events read from the top, like every calendar. */
 body.desk-enabled .app .hours .event{
   display:flex;
@@ -389,20 +276,6 @@ body.desk-enabled .app .hours .event{
   border-radius:9px;
 }
 body.desk-enabled .app .hours .event .meta{margin-top:0}
-
-/* 6 · Work ──────────────────────────────────────────────────────────────── */
-/* Panorama: status chips, not 8px outlined capsules. */
-body.desk-enabled .app .model-badge{
-  padding:3px 7px;
-  border:0;
-  border-radius:7px;
-  background:#fff4e5;
-  color:#9a5b00;
-  font-size:10.5px;
-  font-weight:620;
-  letter-spacing:.02em;
-}
-body.desk-enabled .app .model-badge.attention{background:#fff2f3;color:#c32231}
 body.desk-enabled .app .work-overview-item small{font-size:12px;color:#727680}
 /* Desktop: Finder-like tiles on the Planner card. */
 body.desk-enabled .app .work-breadcrumb{gap:2px}
@@ -464,17 +337,6 @@ body.desk-enabled .app .work-file small{
   margin-top:4px;
   font-size:11.5px;line-height:1.4;color:#727680;
 }
-/* Conocimiento: Planner cards and fields. */
-body.desk-enabled .app .knowledge-card{
-  padding:18px 20px;
-  border:1px solid rgba(30,33,45,.09);
-  border-radius:16px;
-  box-shadow:0 1px 2px rgba(15,19,30,.035),0 5px 16px rgba(27,32,45,.035);
-}
-body.desk-enabled .app .knowledge-meta{font-size:12px;color:#6b7079}
-body.desk-enabled .app .knowledge-meta b{color:#25262b;font-weight:620}
-body.desk-enabled .app .knowledge-actions{gap:8px}
-body.desk-enabled .app .knowledge-actions button{min-height:32px;padding:6px 12px}
 body.desk-enabled .app .knowledge-filters :is(input,select){
   min-height:40px;
   padding:9px 12px;
@@ -506,9 +368,6 @@ body.desk-enabled .app .work-thread-more{
   color:#5d626a;
 }
 body.desk-enabled .app .work-thread-more:hover{background:#f1f3f6;color:#151515}
-
-/* 7 · Lecturas shell ─ no hairline under the bar (no other section has one). */
-body.desk-enabled .app .readings-topline{border-bottom:0}
 
 /* 8 · Reactions ─ larger applied badge; roomier picker with vector tabs (all widths). */
 .message-reaction-badge{
@@ -575,5 +434,4 @@ body.desk-enabled .app .readings-topline{border-bottom:0}
 }
 @media(prefers-contrast:more){
   body.desk-enabled .app :is(.work-file,.knowledge-card){border-color:#7e8792}
-  body.desk-enabled .app .surface-feedback button,body.desk-enabled .app .surface-why{color:#3c4049}
 }

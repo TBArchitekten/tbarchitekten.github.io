@@ -343,7 +343,6 @@ function zeigeSpeicherstand(){
   el.textContent=speicherText();el.classList.toggle('warn',!!speicher.fehler);
 }
 function markiere(z){clearTimeout(z.timer);z.timer=setTimeout(()=>{z.timer=null;void speichere(z)},350);zeigeSpeicherstand()}
-async function sofort(z,opt){if(z.timer){clearTimeout(z.timer);z.timer=null}return speichere(z,opt)}
 async function speichere(z,{vorschlagId=null}={}){
   if(z.inFlight){z.nochmal=true;return z.inFlight}
   const art=artVon(z.dokument_id);

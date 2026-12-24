@@ -257,11 +257,7 @@ body[data-section="assistant"].desk-enabled .desk-panel-footer button:hover{
   color:var(--minds-ui-accent);
   text-decoration:none;
 }
-body[data-section="assistant"].desk-enabled .desk-subtitle,
-body[data-section="assistant"].desk-enabled .desk-plan-date,
-body[data-section="assistant"].desk-enabled .desk-empty,
-body[data-section="assistant"].desk-enabled .desk-small,
-body[data-section="assistant"].desk-enabled .desk-panel-footer span{
+body[data-section="assistant"].desk-enabled .desk-subtitle,body[data-section="assistant"].desk-enabled .desk-plan-date,body[data-section="assistant"].desk-enabled .desk-empty,body[data-section="assistant"].desk-enabled .desk-panel-footer span{
   color:#68717d;
 }
 body[data-section="assistant"].desk-enabled .desk-task-detail strong{

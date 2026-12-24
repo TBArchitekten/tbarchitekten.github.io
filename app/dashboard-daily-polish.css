@@ -101,8 +101,7 @@
     min-height:32px;
     padding:6px 4px;
   }
-  body[data-section="assistant"].desk-enabled .desk-empty,
-  body[data-section="assistant"].desk-enabled .desk-small{
+  body[data-section="assistant"].desk-enabled .desk-empty{
     color:#67676f;
     font-size:11px;
   }

@@ -17,6 +17,21 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-24 · Die App ohne das, was nur Window hat: ein Drittel weniger zu laden (#117) · Claude
+- Qué cambió y por qué: Gari (24.12.2026, 12:58) hat die Liste der offenen Arbeiten freigegeben, darunter «Deuda técnica: #117». Die App des Office begann als Kopie von Window und trug dessen persönliche Bereiche verborgen mit: Gedächtnis, Routinen, Berechtigungen, Fähigkeiten, Diagnose, Feed, Ideen, Lecturas, Thoughts, Selbstprüfung, den alten Eingang. Im Office waren sie nie zu sehen, aber jedes Telefon lud sie mit.
+  - **Entfernt:** rund 180 Funktionen aus `app/app.js` und `app/work.js` (von 721.000 auf 522.000 Zeichen), ihre Bildschirme und Knöpfe in `app/shell.js` und 95.000 Zeichen Gestaltung, die zu nichts mehr gehörten. Dazu eine Handvoll übriger Namen in den Werkzeugen.
+  - **Nichts sieht anders aus:** 50 Ansichten der App (Schreibtisch, Heute, Kalender, Work mit allen Reitern, Karte, Tools, Verwaltung, Nachrichten; am Rechner und am Telefon) sind vorher und nachher Punkt für Punkt gleich.
+  - **Damit es so bleibt:** Bei jedem PR meldet eine Prüfung Funktionen, die von nirgendwo zu erreichen sind, auch Gruppen, die nur einander rufen.
+- Archivos: `app/{app,work,shell,bandeja,sync,work-team}.js`, 16 Dateien `app/*.css`, `austausch.js`, `karten-werkzeuge.js`, `kickoff-kern.js`, `lv.js`, `machbarkeit.js`, `projektdokumente.js`, `skizzen-auswahl.js`, `terminplan-features.js`, `pages/portal.js`, Seiten (Fassungen), `scripts/namen-pruefen.mjs`, `docs/ESTADO.md`; Tests `tests/office-namen.test.mjs` (neu: Ungenutztes) und zehn, die bisher das Verborgene erwarteten.
+- Base de datos: ninguna (Tabellen und Funktionen von Window, die es im Office gibt, bleiben).
+- Deploy de funciones: ninguno.
+- Cómo verificarlo: `node --test tests/*.test.cjs tests/*.test.mjs`; Browser-Tests der ganzen App; Vergleich der Bilder vorher und nachher.
+- Pendiente / limitaciones: `app/ai.js` und `app/live/` kommen wörtlich aus Window und behalten, was nur dort gebraucht wird.
+- Nachtrag: PR #454 (Planliste) wurde am 24.12.2026 um 14:26 zusammengeführt, `office-dokumente-ai` ist veröffentlicht. PR #455 (Nachtläufe) um 14:33; die Migration `office_nachtlaeufe_und_vorschlaege` ist angewendet, die zehn Funktionen sind veröffentlicht, der Systemstatus zeigt beide Bereiche.
+- PR: #456
+
+---
+
 ### 2026-12-24 · Was nachts läuft, ist zu sehen; Vorschläge entscheidet die Projektleitung; ein Konto nimmt nichts mit · Claude
 - Qué cambió y por qué: Gari (24.12.2026, 12:58) hat die Liste der offenen Arbeiten freigegeben, darunter «Deuda técnica: … autor en la Projektakte, motivo de una pasada nocturna fallida, código sin uso en Window, ejemplos con nombres inventados».
   - **Gescheiterte Nächte:** Im Systemstatus stehen jetzt die Pflege der Projektakten und die Wissenspflege, mit dem Grund, wenn etwas nicht gelang («das Guthaben bei OpenAI war aufgebraucht», «die Zeit ist abgelaufen» …). In der Nacht zum 22.12.2026 waren 42 Läufe ohne Guthaben vergeblich, und der Status sagte «alle in Ordnung».

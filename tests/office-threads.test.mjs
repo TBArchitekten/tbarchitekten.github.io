@@ -24,7 +24,7 @@ test('Work shows Threads in the office; Romy answers on the shared engine, the s
   assert.match(shell,/<button data-work-view="threads">Threads<\/button>/);
   // Seit dem 26.11.2026 öffnet «Wissen» im Office das Projektwissen (nicht mehr das Panorama).
   assert.match(work,/view=!anderes&&localStorage\.getItem\('minds-work-view'\)\|\|'overview'/);
-  assert.match(work,/:view==='knowledge'\?\(OFFICE\?renderWissen\(\):renderKnowledge\(\)\)/);
+  assert.match(work,/:view==='knowledge'\?renderWissen\(\)/);
   // Un solo motor (28.11.2026): the thread runs on isabella-chat like the chat with Romy; the server writes the
   // question and the answer into the thread's conversation, the page only sends with a request id and reloads.
   assert.doesNotMatch(work,/sendOfficeThreadMessage|TBA_ROMY_TRANSPORT|office_assistant_messages|action:'review_proposal'|office-romy-artifacts/);

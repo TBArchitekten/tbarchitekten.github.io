@@ -6,7 +6,6 @@
  'use strict';
  const planner=root.TBATerminplanPlanning;
  if(!planner)return;
- const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c]));
  const fmt=s=>s?new Date(s+'T00:00:00Z').toLocaleDateString('de-DE',{timeZone:'UTC',day:'2-digit',month:'2-digit',year:'numeric'}):'—';
  const fmtDelta=n=>n===null||n===undefined?'—':(n>0?'+':'')+n+' KT';
  const hour=n=>typeof n==='number'&&Number.isFinite(n)?n.toLocaleString('de-DE')+' h':'—';

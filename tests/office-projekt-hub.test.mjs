@@ -175,7 +175,7 @@ test('Seite und Werkzeug: nur öffentliche Schlüssel, Anmeldung je Person, kurz
   assert.match(portal,/const path=`\$\{project\.slug\}\/\$\{folder\}\//);
   assert.match(seite,/if\(q\.get\('vorschau'\)\)location\.replace\('vorschau\.html'\+location\.search\+location\.hash\)/);
   assert.match(seite,/<meta name="robots" content="noindex">/);
-  assert.match(seite,/<script src="hub-kern\.js\?v=3"><\/script>\n  <script src="portal\.js\?v=1"><\/script>/);
+  assert.match(seite,/<script src="hub-kern\.js\?v=3"><\/script>\n  <script src="portal\.js\?v=2"><\/script>/);
   assert.doesNotMatch(seite+portal,/access\.invalid|PROJECT_SLUG/,'keine Gruppenzugänge und kein festes Projekt im Code');
   assert.match(hub,/const HUB_KEY='sb_publishable_[A-Za-z0-9_]+';/);
   assert.doesNotMatch(hub+werkzeug,/service_role|sb_secret_/);

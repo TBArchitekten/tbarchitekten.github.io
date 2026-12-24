@@ -16,9 +16,6 @@ const localDateTime=(date,time)=>new Date(date+'T'+(time||'09:00')+':00');
 const pad=n=>String(n).padStart(2,'0');
 const isoDate=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const timeOf=d=>`${pad(d.getHours())}:${pad(d.getMinutes())}`;
-const MEMORY_KINDS=new Set(['fact','person','routine','episodic','preference','context']);
-const MEMORY_KIND_ALIASES={schedule:'routine',habit:'routine',working_style:'preference',interaction:'preference',constraint:'context',goal:'context',priority:'context',value:'preference',project:'context',relation:'context',relationship:'person',work:'context',identity:'fact',note:'context',other:'context'};
-function normalizeMemoryKind(kind){const k=String(kind||'context').trim().toLowerCase();return MEMORY_KINDS.has(k)?k:(MEMORY_KIND_ALIASES[k]||'context')}
 function canonicalFeedPreferences(value={}){
   const p=value&&typeof value==='object'?value:{};
   return {mode:'situational_personal',instructions:String(p.instructions||'').trim(),weatherLocation:String(p.weatherLocation||'').trim(),topics:[],customTopics:[],following:[],followGraph:[]};

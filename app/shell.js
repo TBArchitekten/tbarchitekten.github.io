@@ -5,7 +5,6 @@ const NAV_ICONS = ({
   calendar:navIcon('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/>'),
   work:navIcon('<path d="M3 7V5a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 10h18"/>'),
   readings:navIcon('<path d="M12 21V5a4 4 0 0 0-4-2H3v16h5a4 4 0 0 1 4 2zm0 0V5a4 4 0 0 1 4-2h5v16h-5a4 4 0 0 0-4 2z"/>'),
-  thoughts:navIcon('<path d="m12 2 9 5-9 5-9-5 9-5zM3 7v10l9 5 9-5V7M12 12v10"/>'),
   nachrichten:navIcon('<path d="M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z"/><path d="M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1"/>'),
   bandeja:navIcon('<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>')
 });
@@ -29,7 +28,6 @@ NAV_ICONS.kosten='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 const shellKI=t=>{try{if(typeof window.MINDS_ASSISTANT_TEXT==='function')return String(window.MINDS_ASSISTANT_TEXT(t))}catch{}
   return String(t).replace(/\{(name|Wer|wer|wem|wen)\}/g,(_,k)=>({name:'KI-Assistent',Wer:'Der KI-Assistent',wer:'der KI-Assistent',wem:'dem KI-Assistenten',wen:'den KI-Assistenten'})[k])};
 // Only «Zu bestätigen» carries a number; the web and the iPhone show the same count.
-const bandejaBadge='<span class="nav-badge hidden" data-bandeja-badge aria-hidden="true"></span>';
 // Nachrichten (30.11.2026): ungelesene Nachrichten aus Chats, deren Mitteilungen nicht aus sind.
 // In der Window-App (eigene Tableiste ohne Nachrichten) steht oben rechts ein Knopf dafür (Gari, 07.12.2026: «en el iPhone
 // no veo la sección de chat»); im Browser bleiben Seitenleiste und untere Leiste.
@@ -50,9 +48,6 @@ document.body.innerHTML = `
     <button class="lens-nav-item" data-nav="calendar" aria-label="Kalender"><span class="lens-glyph" aria-hidden="true">${NAV_ICONS.calendar}</span><span class="lens-copy"><strong>Kalender</strong><small>Termine und Aufgaben</small></span></button>
     <button class="lens-nav-item" data-nav="work" aria-label="Work"><span class="lens-glyph" aria-hidden="true">${NAV_ICONS.work}</span><span class="lens-copy"><strong>Work</strong><small>Projekte</small></span></button>
     <button class="lens-nav-item office-link" data-nav="tools" aria-label="Tools"><span class="lens-glyph" aria-hidden="true">${NAV_ICONS.tools}</span><span class="lens-copy"><strong>Tools</strong><small>Terminplan und Muster</small></span></button>
-    <button class="lens-nav-item" data-nav="bandeja" aria-label="Eingang" hidden><span class="lens-glyph" aria-hidden="true">${NAV_ICONS.bandeja}${bandejaBadge}</span><span class="lens-copy"><strong>Eingang</strong><small>Vorschläge</small></span></button>
-    <button class="lens-nav-item" data-nav="readings" aria-label="Lektüren" hidden><span class="lens-glyph" aria-hidden="true">${NAV_ICONS.readings}</span><span class="lens-copy"><strong>Lecturas</strong><small></small></span></button>
-    <button class="lens-nav-item" data-nav="thoughts" aria-label="Thoughts" hidden><span class="lens-glyph" aria-hidden="true">${NAV_ICONS.thoughts}</span><span class="lens-copy"><strong>Thoughts</strong><small></small></span></button>
     <div class="minds-menu-slot lens-menu-slot" data-menu-slot="sidebar"></div>
     <div class="lenses-foot">Titus Bernhard Architekten</div>
   </nav>
@@ -91,30 +86,6 @@ document.body.innerHTML = `
         <section id="ahoraBald" class="ahora-section hidden" aria-labelledby="ahoraBaldTitle"></section>
         <section id="ahoraUeberfaellig" class="ahora-section hidden" aria-labelledby="ahoraUeberfaelligTitle"></section>
         <section id="ahoraNext" class="ahora-section hidden" aria-labelledby="ahoraNextTitle"></section>
-      </div>
-    </section>
-
-    <section id="bandejaScreen" class="screen surface-screen bandeja-screen" data-screen="bandeja" aria-label="Eingang">
-      <div class="surface-scroll bandeja-scroll">
-        <div class="pull-refresh-indicator" data-pull-indicator="bandeja" aria-hidden="true"><span>Zum Aktualisieren ziehen</span></div>
-        <header class="bandeja-head">
-          <div><h1>Eingang</h1><p data-assistant-text="Was {wer} vorschlägt — für wenn du Zeit hast.">${shellKI('Was {wer} vorschlägt — für wenn du Zeit hast.')}</p></div>
-          <span class="minds-menu-slot" data-menu-slot="bandeja"></span>
-        </header>
-        <div class="bandeja-tabs" role="tablist" aria-label="Ansicht des Eingangs">
-          <button type="button" role="tab" class="active" aria-selected="true" aria-controls="bandejaConfirm" data-bandeja-view="confirm">Zu bestätigen</button>
-          <button type="button" role="tab" aria-selected="false" aria-controls="bandejaSuggest" data-bandeja-view="suggest" hidden>Vorschläge</button>
-          <button type="button" role="tab" aria-selected="false" aria-controls="ideasScreen" data-bandeja-view="ideas" hidden>Ideen</button>
-        </div>
-        <div id="bandejaConfirm" class="bandeja-panel" role="tabpanel" data-bandeja-panel="confirm"><div class="surface-loading">Lese, was auf Bestätigung wartet …</div></div>
-        <div id="bandejaSuggest" class="bandeja-panel hidden" role="tabpanel" data-bandeja-panel="suggest">
-          <div class="bandeja-tools"><span id="feedRefreshStatus" class="surface-refresh-status" aria-live="polite"></span></div>
-          <div id="feedList" class="surface-list"><div class="surface-loading">Lese die Lage …</div></div>
-        </div>
-        <div id="ideasScreen" class="bandeja-panel hidden" role="tabpanel" data-bandeja-panel="ideas" data-screen-alias="ideas">
-          <div class="bandeja-tools"><button type="button" id="generateIdeas" class="surface-text-action">Neue Ideen erkunden</button></div>
-          <div id="ideasList" class="surface-list"><div class="surface-loading">Suche etwas, das sich zu produzieren lohnt …</div></div>
-        </div>
       </div>
     </section>
 
@@ -299,55 +270,7 @@ document.body.innerHTML = `
       <div class="cal-nav"><button id="prevButton" class="round">‹</button><div id="calTitle" class="cal-title"></div><button id="nextButton" class="round">›</button></div>
       <div id="calendarContent" class="calendar-content"></div>
     </section>
-
-    <section id="readingsScreen" class="screen readings-screen" data-screen="readings">
-      <div class="readings-topline"><div><span class="readings-agent">SOFÍA</span><span class="readings-title">Readings</span></div><div class="readings-top-actions"><button id="openSofiaButton" class="sofia-button">Hablar con Sofía</button><span class="minds-menu-slot" data-menu-slot="readings"></span></div></div>
-      <iframe id="readingsFrame" class="readings-frame" title="MINDS Readings · Sofía" loading="lazy"></iframe>
-    </section>
-
-    <section id="thoughtsScreen" class="screen thoughts-screen" data-screen="thoughts" aria-label="Dear: Thoughts">
-      <div id="thoughtsHost" class="thoughts-host">
-        <div id="thoughtsLoadStatus" class="thoughts-load-status" role="status">Abriendo Thoughts…</div>
-        <div id="thoughtsFrameError" class="thoughts-load-error hidden" role="alert">
-          Thoughts konnte nicht geladen werden. <a href="https://gari01234.github.io/architectures/dear_thoughts.html" target="_blank" rel="noopener noreferrer">Das Original öffnen</a>
-        </div>
-      </div>
-    </section>
   </main>
-
-  <section id="feedDetail" class="feed-detail hidden" aria-hidden="true">
-    <div class="feed-detail-head"><div class="eyebrow">MINDS · FEED</div><button id="closeFeedDetail" class="round" aria-label="Cerrar">×</button></div>
-    <div id="feedDetailScroll" class="feed-detail-scroll">
-      <div id="feedDetailMeta" class="feed-detail-meta"></div>
-      <h1 id="feedDetailTitle"></h1>
-      <div id="feedDetailMedia" class="feed-detail-media"></div>
-      <p id="feedDetailSummary" class="feed-detail-summary"></p>
-      <div id="feedDetailArticle" class="feed-detail-article"></div>
-      <div id="feedDetailFollow" class="feed-detail-follow"></div>
-      <div id="feedThreadLog" class="feed-thread-log"></div>
-    </div>
-    <form id="feedThreadForm" class="feed-thread-form">
-      <textarea id="feedThreadInput" rows="1" placeholder="Dazu etwas fragen …"></textarea>
-      <button class="send" aria-label="Senden"><svg class="chat-ui-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button>
-    </form>
-  </section>
-
-  <section id="ideaWorkspace" class="idea-workspace hidden" aria-hidden="true">
-    <div class="idea-workspace-head">
-      <div><div class="eyebrow">MINDS · TRABAJO</div><div id="ideaWorkspaceStatus" class="idea-workspace-status">EN PRODUCCIÓN</div></div>
-      <button id="closeIdeaWorkspace" class="round" aria-label="Cerrar">×</button>
-    </div>
-    <div id="ideaWorkspaceScroll" class="idea-workspace-scroll">
-      <h1 id="ideaWorkspaceTitle"></h1>
-      <p id="ideaWorkspaceBrief" class="idea-workspace-brief"></p>
-      <div id="ideaWorkspaceArtifact" class="idea-workspace-artifact hidden"></div>
-      <div id="ideaWorkspaceThread" class="idea-workspace-thread"></div>
-    </div>
-    <form id="ideaWorkspaceForm" class="idea-workspace-form">
-      <textarea id="ideaWorkspaceInput" rows="1" placeholder="An dieser Idee weiterarbeiten …"></textarea>
-      <button class="send" aria-label="Senden"><svg class="chat-ui-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button>
-    </form>
-  </section>
 
   <nav id="mainNav" class="main-nav" aria-label="MINDS">
     <button class="main-nav-item" data-nav="assistant" aria-label="${shellKI('{name}')}" data-assistant-aria="{name}"><span class="nav-icon">${NAV_ICONS.assistant}</span></button>
@@ -356,11 +279,10 @@ document.body.innerHTML = `
     <button class="main-nav-item" data-nav="calendar" aria-label="Kalender"><span class="nav-icon">${NAV_ICONS.calendar}</span></button>
     <button class="main-nav-item" data-nav="work" aria-label="Work"><span class="nav-icon">${NAV_ICONS.work}</span></button>
     <button class="main-nav-item office-link" data-nav="tools" aria-label="Tools"><span class="nav-icon">${NAV_ICONS.tools}</span></button>
-    <button class="main-nav-item" data-nav="bandeja" aria-label="Eingang" hidden><span class="nav-icon">${NAV_ICONS.bandeja}${bandejaBadge}</span></button>
   </nav>
 
   <div id="drawerBackdrop" class="backdrop hidden"></div>
-  <aside id="drawer" class="drawer hidden"><div class="drawer-head"><div><div class="eyebrow">TBA OFFICE</div><div class="drawer-title">Mehr</div><div id="officeIdentity" class="drawer-note drawer-ich" hidden></div></div><button id="closeDrawer" class="round">×</button></div><a class="drawer-link" id="officeProjectsDrawer" href="#section=projects">Projekte verwalten</a><a class="drawer-link" href="#section=mitglieder" data-office-verwaltung="mitglieder" data-office-admin hidden>Mitglieder</a><a class="drawer-link" href="#section=kinutzung" data-office-verwaltung="kinutzung" data-office-admin hidden>Kosten</a><a class="drawer-link" href="#section=systemstatus" data-office-verwaltung="systemstatus" data-office-admin hidden>Systemstatus</a><button data-action="new">Neu anlegen</button><button data-action="tasks">Aufgaben</button><a class="drawer-link" href="#section=nachrichten" data-office-nachrichten hidden>Nachrichten</a><a class="drawer-link" href="#mitteilungen" data-office-mitteilungen>Mitteilungen</a><a class="drawer-link" href="../#password" data-office-verwaltung="passwort">Passwort ändern</a><button id="officeSwitchAccount" type="button" hidden>Zu Persönlich wechseln</button><button id="officeSignOut">Abmelden</button><button id="authButton" hidden>Synchronisieren</button><button id="refreshViewAction" data-action="refreshview" class="hidden">Ansicht aktualisieren</button><div class="office-hidden-actions" hidden><button data-shell-nav="readings">Lecturas</button><button data-shell-nav="thoughts">Thoughts</button><button data-action="memory"></button><button data-action="assistantprefs"></button><button data-action="push"></button><button data-action="permissions"></button><button data-action="reviews"></button><button data-action="routines"></button><button data-action="intents"></button><button data-action="continuity"></button><button data-action="skills"></button><button data-action="doctor"></button><button data-action="feedprefs"></button><button data-action="artifacts"></button><button data-action="aiusage"></button></div><div id="syncStatus" class="drawer-note">Verbinde mit dem Office …</div><div id="currentBuildInfo" class="drawer-note">TBA Office · auf Basis von Window</div></aside>
+  <aside id="drawer" class="drawer hidden"><div class="drawer-head"><div><div class="eyebrow">TBA OFFICE</div><div class="drawer-title">Mehr</div><div id="officeIdentity" class="drawer-note drawer-ich" hidden></div></div><button id="closeDrawer" class="round">×</button></div><a class="drawer-link" id="officeProjectsDrawer" href="#section=projects">Projekte verwalten</a><a class="drawer-link" href="#section=mitglieder" data-office-verwaltung="mitglieder" data-office-admin hidden>Mitglieder</a><a class="drawer-link" href="#section=kinutzung" data-office-verwaltung="kinutzung" data-office-admin hidden>Kosten</a><a class="drawer-link" href="#section=systemstatus" data-office-verwaltung="systemstatus" data-office-admin hidden>Systemstatus</a><button data-action="new">Neu anlegen</button><button data-action="tasks">Aufgaben</button><a class="drawer-link" href="#section=nachrichten" data-office-nachrichten hidden>Nachrichten</a><a class="drawer-link" href="#mitteilungen" data-office-mitteilungen>Mitteilungen</a><a class="drawer-link" href="../#password" data-office-verwaltung="passwort">Passwort ändern</a><button id="officeSwitchAccount" type="button" hidden>Zu Persönlich wechseln</button><button id="officeSignOut">Abmelden</button><button id="authButton" hidden>Synchronisieren</button><button id="refreshViewAction" data-action="refreshview" class="hidden">Ansicht aktualisieren</button><div id="syncStatus" class="drawer-note">Verbinde mit dem Office …</div><div id="currentBuildInfo" class="drawer-note">TBA Office · auf Basis von Window</div></aside>
   <div id="focusMode" class="focus hidden" role="dialog" aria-modal="true"><div class="focus-head"><div class="focus-name" data-assistant-name>${shellKI('{name}')}</div><button id="focusClose" class="round">×</button></div><div class="focus-center"><div class="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div id="focusStatus" class="focus-status">Höre zu …</div><textarea id="focusTranscript" class="focus-transcript" rows="5" readonly placeholder="Hier erscheint die Transkription."></textarea></div><label class="focus-voice-option"><input id="focusSpeakReply" type="checkbox"><span>Antwort anhören</span></label><div class="focus-actions"><button id="focusKeyboard">Abbrechen</button><button id="focusStop" class="dark">Stopp</button></div></div>
   <div id="modalBackdrop" class="backdrop hidden"></div><div id="modal" class="modal hidden"><div class="modal-head"><div id="modalTitle" class="modal-title"></div><button id="closeModal" class="round">×</button></div><div id="modalBody"></div></div>
 </div>`;

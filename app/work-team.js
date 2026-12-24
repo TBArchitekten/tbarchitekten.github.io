@@ -2,9 +2,6 @@
 (()=>{
 'use strict';
 const sb=window.MINDS_SUPABASE;
-const $=s=>document.querySelector(s);
-const $$=s=>[...document.querySelectorAll(s)];
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 // TBA Office (07.11.2026): one team per project, office_project_members, edited in Projekte.
 async function members(projectId){

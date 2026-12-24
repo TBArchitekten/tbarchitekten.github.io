@@ -24,7 +24,4 @@
 .minds-month-span-week .minds-plan-span-bar{height:20px;border-radius:4px}
 .minds-month-span-week .minds-plan-span-label{font-size:9px;padding:2px 3px}
 .minds-plan-more{grid-column:2 / -1;border:0;background:#fff;color:#727883;text-align:left;font-size:10px;padding:3px 0;cursor:pointer}
-.minds-native-week-contents{min-width:910px}
-.minds-plan-no-tasks{font-size:10px;color:#999;padding:4px}
-.minds-plan-legend{font-size:10px;color:#888b91;padding:0 17px 8px}
 @media(max-width:700px){.minds-plan-controls{padding:8px 12px;gap:6px}.minds-plan-filter-row select{max-width:145px}.minds-month-span-week{grid-template-columns:24px minmax(0,1fr)}.minds-plan-span-identity{display:none}}

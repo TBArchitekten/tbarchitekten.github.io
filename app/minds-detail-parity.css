@@ -378,29 +378,9 @@ body[data-section="work"] .work-task-toggle{
   margin-top:-2px;
 }
 
-/* 8 · Work Panorama ─ open movements were native buttons with default borders. */
-body[data-section="work"] .work-overview-task{
-  border:0;
-  border-top:1px solid rgba(37,45,59,.09);
-  border-radius:0;
-  padding:12px 0;
-  transition:background-color .15s ease,box-shadow .15s ease;
-}
-/* Hover tint bleeds 10px past the text column without moving the rules. */
-body[data-section="work"] .work-overview-task:hover{
-  background:#f5f6f8;
-  box-shadow:-10px 0 0 #f5f6f8,10px 0 0 #f5f6f8;
-}
-body[data-section="work"] .work-overview-task:focus-visible{
-  outline:3px solid rgba(0,98,204,.36);
-  outline-offset:-3px;
-}
-
 @media(prefers-reduced-motion:reduce){
   body[data-section="assistant"].desk-enabled :is(.desk-panel-grip,.desk-add-task,.desk-task-check,
-    .desk-task-estimate,.desk-plan-task,.desk-task-handle),
-  body[data-section="assistant"].desk-enabled .desk-task-row::after,
-  body[data-section="work"] .work-overview-task{
+    .desk-task-estimate,.desk-plan-task,.desk-task-handle),body[data-section="assistant"].desk-enabled .desk-task-row::after{
     transition:none!important;
   }
 }

@@ -10,7 +10,6 @@
 @media(min-width:950px){
   body.desk-enabled .app{grid-template-rows:0 minmax(0,1fr)!important}
   body.desk-enabled .topbar{display:none!important}
-  body.desk-enabled .orb-dock{display:none!important}
   body.desk-enabled #desktopLenses .lens-menu-slot{
     display:flex;
     flex:0 0 auto;
@@ -348,32 +347,11 @@ body .app .month-session-link{
   box-shadow:none;
 }
 :is(.idea-workspace-form,.feed-thread-form,.work-thread-composer) .send:hover{background:var(--m-blue-hover)!important}
-.idea-workspace-form .send,.feed-thread-form .send{width:46px;height:46px;min-width:46px;flex:none}
-.idea-markdown-render{font-size:14px;line-height:1.62;color:#2a3039}
-.idea-markdown-artifact .idea-markdown-render{
-  padding:16px 18px;
-  border:1px solid rgba(30,33,45,.09);
-  border-radius:14px;
-  background:#fff;
-  box-shadow:0 1px 2px rgba(15,19,30,.035),0 5px 16px rgba(27,32,45,.035);
-}
-.idea-message-draft{
-  margin-top:12px;
-  padding:14px 16px;
-  border:1px solid rgba(30,33,45,.09);
-  border-radius:14px;
-  background:#fafbfc;
-}
-.idea-message-draft .idea-artifact-label,.idea-markdown-artifact .idea-artifact-label{
-  margin-bottom:8px;
-  font-size:10.5px;font-weight:650;letter-spacing:.07em;text-transform:uppercase;color:#8a8f98;
-}
-.idea-draft-cut{margin:10px 0 0;font-size:12px;color:#9a5b00}
 
 /* 5 · Working state ─ Isabella "typing": three soft dots, never a spinner or colour ring.
    Chat: the status line becomes a typing bubble where the reply will appear and the
    send button simply rests (dimmed). Other composers show the dots inside their send. */
-.send.is-working::before,.surface-refresh.is-working::before{
+.send.is-working::before{
   content:none;
   animation:none;
   -webkit-mask:none;mask:none;
@@ -424,17 +402,6 @@ body[data-section="assistant"].desk-enabled .desk-stage .desk-panel--chat .compo
   opacity:1;
   animation:minds-dots-soft 1.2s ease-in-out infinite;
 }
-.app .surface-text-action.is-working::before{
-  content:"";
-  display:inline-block;
-  width:4px;height:4px;
-  margin:0 17px 0 1px;
-  border-radius:50%;
-  background:#c3c8cf;
-  box-shadow:6px 0 0 #c3c8cf,12px 0 0 #c3c8cf;
-  vertical-align:2px;
-  animation:minds-dots-soft 1.2s ease-in-out infinite;
-}
 /* One dot lifts at a time, left to right (dot = element, then its two shadows). */
 @keyframes minds-dots-soft{
   0%,100%{background:#7d848f;box-shadow:8px 0 0 #c3c8cf,16px 0 0 #c3c8cf}
@@ -448,8 +415,7 @@ body[data-section="assistant"].desk-enabled .desk-stage .desk-panel--chat .compo
 }
 
 @media(prefers-reduced-motion:reduce){
-  .app .chat-activity::before,.app .surface-text-action.is-working::before,
-  :is(.idea-workspace-form,.feed-thread-form,.work-thread-composer) .send.is-working::after{
+  .app .chat-activity::before,:is(.idea-workspace-form,.feed-thread-form,.work-thread-composer) .send.is-working::after{
     animation:none!important;
   }
   body .app :is(.week-timegrid .wk-event,.hours .event,.week-timegrid .wk-chip,.day-all .pill),
@@ -459,70 +425,10 @@ body[data-section="assistant"].desk-enabled .desk-stage .desk-panel--chat .compo
   body .app :is(.week-timegrid .wk-event,.hours .event){border-color:var(--item-color,#2f6fb0)}
   body .app .week-timegrid .wk-col{border-left-color:#9aa1ab}
 }
-
-/* Workspace and story headings use the system face like every other title. */
-.idea-workspace h1,.feed-detail h1{
-  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Arial,sans-serif;
-  font-size:30px;font-weight:700;letter-spacing:-.03em;line-height:1.15;color:#17181c;
-}
-.idea-workspace .eyebrow,.idea-workspace-status,.feed-detail-head .eyebrow{
-  font-size:10.5px;font-weight:650;letter-spacing:.07em;color:#8a8f98;
-}
-.idea-workspace-status{margin-top:4px}
-@media(max-width:520px){.idea-workspace h1,.feed-detail h1{font-size:26px}}
-
-/* 7. AI credit: Uso IA panel and the Ahora signal. Same quiet cards as Work; one accent only when it matters. */
-#modal .credit-panel{gap:22px;min-width:0}
-#modal .credit-panel>*{min-width:0}
-#modal .credit-summary{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-#modal .credit-summary>div{align-content:start;gap:4px;padding:14px 14px 13px;border:1px solid #e9ebef;border-radius:14px;background:#fff}
-#modal .credit-summary span{font-size:10px;font-weight:650;letter-spacing:.07em;color:#8a8f98}
-#modal .credit-summary strong{font-size:23px;font-weight:600;letter-spacing:-.02em;color:#17181c;font-variant-numeric:tabular-nums}
-#modal .credit-summary small{font-size:11.5px;line-height:1.4;color:#7a7f88}
-#modal .credit-summary.is-low>div:first-child{border-color:rgba(214,138,0,.35);background:#fffaf0}
-#modal .credit-summary.is-critical>div:first-child,#modal .credit-summary.is-empty>div:first-child{border-color:rgba(215,48,48,.32);background:#fff6f6}
-#modal .credit-summary.is-low>div:first-child strong{color:#a76400}
-#modal .credit-summary.is-critical>div:first-child strong,#modal .credit-summary.is-empty>div:first-child strong{color:#c32231}
-#modal .credit-form{display:grid;grid-template-columns:minmax(0,1fr);gap:7px}
-#modal .credit-form label{font-size:12px;font-weight:560;color:#5d626a}
-#modal .credit-form-row{display:flex;gap:8px}
-#modal .credit-form input{flex:1 1 0%;width:0;min-width:0;min-height:42px;padding:10px 12px;border:1px solid #dadde4;border-radius:11px;background:#fbfbfd;color:#1d1d1f;font:500 14px/1.2 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
-#modal .credit-form input:focus{outline:3px solid rgba(0,98,204,.18);border-color:rgba(0,98,204,.55);background:#fff}
-#modal .credit-form button{min-height:42px;padding:0 18px;border:0;border-radius:11px;background:var(--m-blue);color:#fff;font:600 14px/1 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Arial,sans-serif;cursor:pointer}
-#modal .credit-form button:hover{background:var(--m-blue-hover)}
-#modal .credit-form small,#modal .credit-note{font-size:11.5px;line-height:1.45;color:#7a7f88}
-#modal .credit-form output{font-size:12px;color:#5d626a;min-height:0}
-#modal .credit-form output:empty{display:none}
-#modal .credit-heading{margin:0 0 10px;font-size:13px;font-weight:650;letter-spacing:-.01em;color:#25262b}
-#modal .credit-chart{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:4px;align-items:end;height:132px;padding:0 2px}
-#modal .credit-day{display:grid;grid-template-rows:16px 1fr 16px;gap:4px;height:100%;min-width:0;text-align:center}
-#modal .credit-day-value{font-size:9.5px;color:#6b7079;white-space:nowrap;overflow:visible;font-variant-numeric:tabular-nums;align-self:end}
-#modal .credit-day-bar{position:relative;display:block;border-radius:5px;background:#f2f3f6;overflow:hidden}
-#modal .credit-day-bar i{position:absolute;left:0;right:0;bottom:0;border-radius:5px;background:var(--m-blue)}
-#modal .credit-day-label{font-size:9.5px;color:#8a8f98;white-space:nowrap;font-variant-numeric:tabular-nums}
-#modal .credit-day-flag,#modal .credit-note b{color:#d68a00;font-weight:750;margin-left:1px}
-#modal .credit-chart-wrap .credit-note{margin:10px 0 0}
-#modal .credit-row strong{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
-#modal .credit-row em{font-size:11px}
-@media(max-width:560px){
-  #modal .credit-summary{grid-template-columns:1fr}
-  #modal .credit-day-value{font-size:0}
-  #modal .credit-chart{height:104px;gap:3px}
-  #modal .credit-day-label{overflow:visible;font-size:9px}
-  #modal .credit-day:nth-last-child(even) .credit-day-label{visibility:hidden}
-}
-.app .situation-item.situation-credit{display:flex;flex-direction:column;gap:3px;width:100%;text-align:left;font:inherit;cursor:pointer;background:transparent}
-.app .situation-item.situation-credit strong::before{content:"";display:inline-block;width:7px;height:7px;margin:0 8px 1px 0;border-radius:50%;background:#d68a00;vertical-align:middle}
 .app .situation-item.situation-credit:is(.is-critical,.is-empty) strong::before{background:#d73030}
-.app .situation-item.situation-credit:hover{background:#f7f8fa}
-.app .situation-item.situation-credit:focus-visible{outline:2px solid var(--m-blue);outline-offset:2px}
 
 /* 8. Work threads: replies Claude saved through the Window connector are signed. */
 .work-thread-message .work-thread-author{margin:0 0 4px;font-size:11px;font-weight:650;letter-spacing:.04em;color:#c96442}
-
-/* 9. No orb in the top bar on any screen size: the composer's mic starts voice, the ••• menu stays. */
-.orb-dock{visibility:hidden!important;pointer-events:none!important}
-.orb-dock *{visibility:hidden!important}
 
 /* 10. Projektakte (German): Themenblatt in a thread, Steckbrief and register in the project overview. */
 .work-thread-head .work-thread-claude{margin-left:auto;margin-right:8px;padding:7px 12px;border:1px solid rgba(201,100,66,.28);border-radius:999px;background:#fff8f4;color:#b4532f;font:600 12.5px/1 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Arial,sans-serif;text-decoration:none;white-space:nowrap}
@@ -539,19 +445,7 @@ body[data-section="assistant"].desk-enabled .desk-stage .desk-panel--chat .compo
 .work-themenblatt-body small{color:#7a7f88}
 .work-themenblatt-body em{font-style:normal;font-size:11px;color:#a76400}
 .work-themenblatt-stand{margin:0}
-.work-akte{margin:0 0 18px}
-.work-akte-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
-.work-akte-brief,.work-akte-register{padding:14px 16px;border:1px solid #e9ebef;border-radius:14px;background:#fff}
 .work-akte-brief-text{white-space:pre-wrap;font-size:13.5px;line-height:1.55;color:#2b2d33}
-.work-akte-entry{padding:10px 0;border-top:1px solid #f0f1f4}
-.work-akte-entry:first-of-type{border-top:0}
-.work-akte-entry p{margin:2px 0;font-size:13.5px;line-height:1.45;color:#22242a}
-.work-akte-entry small{font-size:11.5px;color:#7a7f88}
-.work-akte-kind{font-size:10.5px;font-weight:650;letter-spacing:.05em;text-transform:uppercase;color:#8a8f98}
-.work-akte-entry.is-proposed .work-akte-kind{color:#a76400}
-.work-akte-actions{display:flex;gap:8px;margin-top:8px}
-.work-akte-actions button{min-height:32px;padding:0 12px;border:0;border-radius:9px;background:var(--m-blue);color:#fff;font:600 12.5px/1 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Arial,sans-serif;cursor:pointer}
-.work-akte-actions button.secondary{background:#f1f3f6;color:#25262b}
 
 /* 11. Work scrolling. On wide screens the Work body is fixed-height for the planner board,
    which left Desktop folders, Conocimiento and the thread list without a scrollbar. */
@@ -560,15 +454,6 @@ body[data-section="work"] #workBody.work-scroll-host{overflow-y:auto!important;o
 .work-thread-conversation:has(>.work-themenblatt){grid-template-rows:auto auto minmax(0,1fr) auto}
 .work-thread-conversation>.work-themenblatt{margin:10px 14px 0}
 .work-thread-conversation>.work-themenblatt .work-themenblatt-body{max-height:26vh}
-/* Akte-Pflege (nightly by Isabella): last run line, proposed tasks, contradictions, undo. */
-.work-akte-pflege{margin:0 0 10px;font-size:12px;color:#6b7079;line-height:1.5}
-.work-akte-pflege small{color:#9a9fa8}
-.work-akte-entry.is-conflict{border-color:#f0d9b5;background:#fffaf2}
-.work-akte-detail{display:block;white-space:pre-wrap;margin-top:3px}
-.work-akte-undo{margin-left:auto;border:0;background:transparent;color:#0a66d8;font-size:11.5px;cursor:pointer;padding:2px 0}
-.skill-pack{display:flex;gap:14px;align-items:center;border:1px solid #e3e7ee;background:#f7f9fc;border-radius:14px;padding:13px 14px;margin:0 0 12px}
-.skill-pack .row-main{flex:1;min-width:0}
-.skill-pack button{flex:none}
 /* Desktop duplicates */
 .work-dupes{display:grid;gap:12px}
 .work-dupe-group{border:1px solid #e9ebef;border-radius:12px;padding:10px 12px;display:grid;gap:6px}
@@ -597,8 +482,6 @@ body[data-section="work"] #workBody.work-scroll-host{overflow-y:auto!important;o
 .cockpit-countdown{display:flex;flex-direction:column;align-items:center;justify-content:center;width:58px;height:58px;border-radius:13px;background:#fff;border:1px solid #e6e8ec}
 .cockpit-countdown b{font-size:22px;line-height:1}
 .cockpit-countdown span{font-size:11px;color:#6b7079}
-.cockpit-pflege{margin:-8px 0 0;font-size:13.5px;line-height:1.5;color:#4a4e57}
-.cockpit-pflege b{color:#1d1d1f;font-weight:600}
 .cockpit-section{display:flex;flex-direction:column;gap:12px}
 .cockpit-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
 .cockpit-head>span{font-size:13.5px;color:#6b7079}
@@ -638,11 +521,8 @@ button.cockpit-line:hover .cockpit-line-title{text-decoration:underline}
 .cockpit-chip.is-frist{color:#fff;background:#b3261e}
 .cockpit-chip.is-event{color:#00449e;background:#e8f1fd}
 .cockpit-panel.cockpit-side{background:#fbfbfc}
-.cockpit-brief-block{display:flex;flex-direction:column;gap:3px;margin-top:6px}
-.cockpit-brief-block span{font-size:11.5px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:#6b7079}
-.cockpit-brief-block p,.cockpit-brief-text{margin:0;font-size:14px;line-height:1.6;white-space:normal}
+.cockpit-brief-text{margin:0;font-size:14px;line-height:1.6;white-space:normal}
 .cockpit-brief-text{white-space:pre-wrap}
-.cockpit-brief-block em{font-style:normal;color:#6b7079}
 .cockpit-foot{margin:auto 0 0;padding-top:8px;font-size:12px;color:#6b7079}
 .cockpit-topics{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
 .cockpit-topic{display:flex;flex-direction:column;gap:8px;padding:16px;border-radius:16px;border:1px solid #e6e8ec;min-width:0}
@@ -665,70 +545,7 @@ button.cockpit-line:hover .cockpit-line-title{text-decoration:underline}
 .cockpit-file small{font-size:12px;color:#6b7079;white-space:nowrap}
 .cockpit-file:hover span{text-decoration:underline}
 .cockpit-text{margin:4px 0 8px;font-size:14px;line-height:1.5;color:#3a3d44}
-.cockpit-wide-button{margin-top:auto;min-height:42px;border:0;border-radius:999px;background:#eceef2;color:#1d1d1f;font-size:13.5px;font-weight:600;cursor:pointer}
 @media(max-width:620px){.work-cockpit{padding:14px 0 40px;gap:22px}.cockpit-header h1{font-size:32px}.cockpit-timeline{grid-template-columns:78px minmax(0,1fr)}}
-
-/* 13. Conocimiento: triage by document. */
-.kn-view{max-width:1280px;margin:0 auto;padding:22px 8px 56px;display:flex;flex-direction:column;gap:18px;color:#1d1d1f}
-.kn-header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
-.kn-header h1{margin:0 0 4px;font-size:32px;line-height:1.1;font-weight:700;letter-spacing:-.02em}
-.kn-header p{margin:0;font-size:14.5px;color:#4a4e57}
-.kn-search{display:flex;align-items:center;gap:10px;min-height:46px;padding:0 14px;border:1px solid #d5d8de;border-radius:14px;background:#fff;color:#6b7079}
-.kn-search input{flex:1;min-width:0;border:0;outline:none;font:inherit;font-size:14.5px;color:#1d1d1f;background:transparent}
-.kn-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-.kn-summary{display:flex;flex-wrap:wrap;gap:18px;padding:16px 18px;border-radius:16px;background:#f5f7fa;border:1px solid #e6e8ec}
-.kn-summary>div:first-child{flex:999 1 480px;min-width:0}
-.kn-summary>div:last-child{flex:1 1 260px;min-width:0}
-.kn-summary h2{margin:0 0 6px;font-size:14.5px;font-weight:700}
-.kn-summary p,.kn-summary li{margin:0;font-size:13.5px;line-height:1.55;color:#3a3d44}
-.kn-summary ul{margin:0;padding-left:18px}
-.kn-tech{margin-top:6px;font-size:13px}
-.kn-tech summary{color:var(--m-blue);cursor:pointer}
-.kn-layout{display:flex;flex-wrap:wrap;gap:22px;align-items:flex-start}
-.kn-aside{flex:1 1 200px;max-width:240px;display:flex;flex-direction:column;gap:2px}
-.kn-label{font-size:11.5px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:#6b7079;padding:14px 10px 6px}
-.kn-label:first-child{padding-top:0}
-.kn-filter{display:flex;justify-content:space-between;align-items:center;min-height:38px;padding:0 10px;border:0;border-radius:10px;background:transparent;color:#1d1d1f;font-size:13.5px;font-weight:500;cursor:pointer;text-align:left}
-.kn-filter span{color:#6b7079;font-weight:500}
-.kn-filter.is-active{background:#e8f1fd;color:#00449e;font-weight:600}
-.kn-filter.is-active span{color:#00449e}
-.kn-segment{display:flex;gap:3px;margin:0 10px;padding:3px;border-radius:10px;background:#eceef2}
-.kn-segment button{flex:1;min-height:32px;border:0;border-radius:8px;background:transparent;color:#3a3d44;font-size:12.5px;font-weight:500;cursor:pointer}
-.kn-segment button.is-active{background:#fff;color:#1d1d1f;font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.06)}
-.kn-main{flex:999 1 600px;min-width:0;display:flex;flex-direction:column;gap:14px}
-.kn-group{border:1px solid #e6e8ec;border-radius:16px;overflow:hidden;background:#fff}
-.kn-group-head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px 16px;background:#fbfbfc}
-.kn-group-head>div:first-child{display:flex;flex-direction:column;gap:2px;min-width:0}
-.kn-group-head strong{font-size:14.5px;font-weight:650;overflow-wrap:anywhere}
-.kn-group-head span{font-size:12.5px;color:#6b7079}
-.kn-group-actions{display:flex;gap:6px;flex-wrap:wrap}
-.kn-link{min-height:36px;border:0;background:transparent;color:var(--m-blue);font-size:13px;font-weight:500;padding:0 8px;cursor:pointer}
-.kn-primary{min-height:36px;border:0;border-radius:999px;background:var(--m-blue);color:#fff;font-size:13px;font-weight:600;padding:0 14px;cursor:pointer}
-.kn-row{display:flex;gap:12px;align-items:flex-start;padding:10px 16px;border-top:1px solid #eef0f3}
-.kn-row.is-frist{background:#fffaf2}
-.kn-type{flex:none;width:104px;margin-top:2px;font-size:11.5px;font-weight:600;color:#4a4e57;background:#eef0f3;border-radius:6px;padding:3px 6px;text-align:center;box-sizing:border-box}
-.kn-type.is-frist{color:#8a4b00;background:#fff1dc}
-.kn-claim{flex:1;min-width:0}
-.kn-claim>summary{list-style:none;cursor:pointer;font-size:14.5px;line-height:1.45;padding:2px 0}
-.kn-claim>summary::-webkit-details-marker{display:none}
-.kn-claim[open]>summary{font-weight:500}
-.kn-flag{display:block;font-style:normal;font-size:12px;font-weight:600;color:#8a4b00;margin-top:2px}
-.kn-claim blockquote{margin:8px 0 0;padding:7px 10px;border-radius:9px;background:#f7f8fa;font-size:12.5px;line-height:1.5;color:#4a4e57}
-.kn-claim blockquote span{font-weight:600;color:#1d1d1f}
-.kn-more{display:flex;gap:6px;margin-top:8px}
-.kn-more button{min-height:32px;border:1px solid #d5d8de;border-radius:9px;background:#fff;font-size:12.5px;padding:0 10px;cursor:pointer}
-.kn-actions{display:flex;gap:6px;flex:none}
-.kn-icon{width:38px;height:38px;border:1px solid #d5d8de;border-radius:11px;background:#fff;color:#1e7a44;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
-.kn-icon.is-reject{color:#5a5e66}
-.kn-icon:hover{background:#f3f8f4}
-.kn-icon.is-reject:hover{background:#f5f5f6}
-.kn-akte{min-height:38px;border:1px solid #d5d8de;border-radius:11px;background:#fff;color:#1d1d1f;font-size:12.5px;font-weight:500;padding:0 10px;cursor:pointer;white-space:nowrap}
-.kn-row.is-frist .kn-akte{background:var(--m-blue);border-color:var(--m-blue);color:#fff;font-weight:600}
-.kn-actions button:disabled{opacity:.45}
-.kn-note{margin:0;padding:10px 16px;font-size:12.5px;color:#6b7079;border-top:1px solid #eef0f3}
-.kn-more-groups{align-self:flex-start;border:0;background:transparent;color:var(--m-blue);font-size:13.5px;font-weight:500;padding:6px 0;cursor:pointer}
-@media(max-width:700px){.kn-aside{max-width:none;flex-basis:100%}.kn-row{flex-wrap:wrap}.kn-type{width:auto}.kn-actions{width:100%;justify-content:flex-end}}
-.kn-origin{margin:8px 0 0;font-size:12px;color:#6b7079}
 .cockpit-row.is-top{align-items:flex-start}
 .cockpit-link{white-space:nowrap}
 
@@ -779,8 +596,6 @@ body .app .agenda-item.frist-item .meta{color:#b3261e}
 
 /* 16 · Window iPhone app: the app draws its own tab bar; the page drops its own. */
 body.window-app-shell .app .main-nav{display:none!important}
-/* Ahora | Ideas is the app's own switch above the page. */
-body.window-app-shell .situation-tabs [data-situation-view]{display:none!important}
 
 /* The other account's calendar (Window app): read-only, hatched gray, no hover lift, no drag. */
 body .app .week-timegrid .wk-event.other-account-entry,

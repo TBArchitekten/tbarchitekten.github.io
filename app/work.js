@@ -18,7 +18,7 @@ const adresseNach=()=>{const id=ausAdresse();if(id&&id!==projectKey)history.repl
 const genannt=ausAdresse(),anderes=!!genannt&&genannt!==localStorage.getItem('minds-work-project');if(anderes)localStorage.setItem('minds-work-project',genannt);
 let projectKey=genannt||localStorage.getItem('minds-work-project')||OFFICE_ROOT,view=!anderes&&localStorage.getItem('minds-work-view')||'overview',folderId=null,project=null,folders=[],files=[],buckets=[],tasks=[],threads=[],activeThreadId=null,bound=false,pendingTaskFiles=[],editingAttachments=[],draggedWorkTaskId=null,draggedWorkBucketId=null;
 const workSignedCache=new Map();
-let team=[],reviewSettings=null,reviewReportLimit=20,workRenderVersion=0;
+let team=[],reviewReportLimit=20,workRenderVersion=0;
 /* Purely visual preferences and labels; no task statuses are rewritten. */
 const WORK_MOBILE_LAYOUT_KEY='minds-work-mobile-planner-layout-v1';
 // Das Board behält seine Stelle (Gari, 23.11.2026): nach einer Änderung in einem Bucket ganz rechts sprang es an den
@@ -210,22 +210,15 @@ async function render(){
     $$('[data-work-view]').forEach(b=>{if(b.dataset.workView==='desktop')b.hidden=false;else if(['overview','planner','knowledge'].includes(b.dataset.workView)||isToolView(b.dataset.workView))b.hidden=projectKey===OFFICE_ROOT||!abschnittAn(b.dataset.workView)});
     zeigeAbschnitte();
     paintChrome();
-    const settings=project&&!OFFICE?await waitForWork(
-      sb.from('minds_self_review_settings').select('enabled,timezone,local_hour,code_preparation_enabled')
-        .eq('project_id',project.id).eq('user_id',session.user.id).maybeSingle(),
-      'project settings'
-    ):null;
     if(!latest())return;
-    reviewSettings=settings?.data||null;
     if(!project&&projectKey!==OFFICE_ROOT){
       workBootFailure('Dieses Projekt wurde nicht gefunden.');
       return;
     }
     const scene=projectKey===OFFICE_ROOT?renderDesktop()
-      :view==='overview'&&reviewSettings?renderSelfReview()
       :view==='overview'?renderOverview()
       :view==='threads'?renderThreads()
-      :view==='knowledge'?(OFFICE?renderWissen():renderKnowledge())
+      :view==='knowledge'?renderWissen()
       :view==='planner'?renderPlanner()
       :isToolView(view)?renderTool(view):renderDesktop();
     await waitForWork(scene,'view');
@@ -237,50 +230,6 @@ async function render(){
     workBootFailure(selbst?'Work ist gerade nicht erreichbar. Das Office versucht es gleich noch einmal.':'Work konnte nicht geöffnet werden. Bitte Verbindung oder Anmeldung prüfen und erneut versuchen.','Projekte konnten nicht geladen werden',{selbst:true});
   }
 }
-async function renderSelfReview(){
-  const body=$('#workBody');
-  const [reportsQ,proposalsQ,codeQ]=await Promise.all([
-    sb.from('minds_self_review_reports').select('id,review_key,window_start,window_end,status,report,evidence,coverage,error,created_at,completed_at',{count:'exact'}).eq('project_id',project.id).order('created_at',{ascending:false}).limit(reviewReportLimit),
-    sb.from('minds_self_review_proposals').select('id,report_id,title,details,status,owner_note,created_at,reviewed_at').eq('project_id',project.id).order('created_at',{ascending:false}).limit(200),
-    sb.from('minds_window_code_jobs').select('id,proposal_id,status,base_sha,branch,pr_url,result,attempts,retry_requested,history,created_at,completed_at').order('created_at',{ascending:false}).limit(100)
-  ]);
-  if(reportsQ.error||proposalsQ.error)throw reportsQ.error||proposalsQ.error;
-  const reports=reportsQ.data||[],proposals=proposalsQ.data||[];
-  const codeJobs=codeQ?.data||[];
-  const codeState={preparing:'Preparando código',review_ready:'Borrador listo para revisar',no_change:'No se propone cambiar el código actual',failed:'La preparación no se completó',blocked:'Preparación bloqueada'};
-  const codeView=p=>{const j=codeJobs.find(j=>j.proposal_id===p.id);if(!j)return '';const url=String(j.pr_url||'');const safe=/^https:\/\/github\.com\/gari01234\/minds\/pull\/[0-9]+$/.test(url);return `<div class="work-empty"><strong>${esc(codeState[j.status]||j.status)}</strong><p>${esc(j.result?.reason||'')}</p>${safe?`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">Revisar cambios en GitHub</a>`:''}<p class="small">Pruebas: ${j.result?.test_exit_code===0?'suite de regresión y construcción correctas':typeof j.result?.test_exit_code==='number'?'fallaron o no se completaron':'no ejecutadas'}. Base: ${esc(j.base_sha?.slice(0,12)||'')}</p><p class="small">${esc((j.result?.limitations||[]).join(' · '))}</p><p class="small">${esc(j.branch||'')} · No publicado en producción.</p>${j.result?.diagnostics?`<details><summary>Diagnóstico de pruebas</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(j.result.diagnostics)}</pre></details>`:''}${j.status==='failed'&&!j.branch&&(j.attempts||1)<3?`<button data-code-retry="${esc(j.id)}" ${j.retry_requested?'disabled':''}>${j.retry_requested?'Reintento solicitado':'Solicitar otro intento'}</button>`:''}</div>`};
-  const labels={proposed:'Pendiente',accepted:'Aceptada para trabajar',rejected:'Descartada',testing:'En prueba',implemented:'Implementada',verified:'Verificada'};
-  const prose=t=>`<p style="white-space:pre-wrap">${esc(t||'')}</p>`;
-  const field=(label,text)=>text?`<strong>${label}</strong>${prose(text)}`:'';
-  body.innerHTML=`<div class="work-threads">
-    <div class="work-desktop-toolbar"><div><strong>Revisión de Isabella</strong><p class="small">Esta es la revisión de Window como aplicación: cómo te está funcionando y qué mejorar. La Akte de cada proyecto (Projektsteckbrief, Entscheidungen & Fristen) está en el Panorama de ese proyecto.</p><p class="small">${reviewSettings.enabled?'Revisión cada 3 días':'Revisión pausada'} · ${String(reviewSettings.local_hour).padStart(2,'0')}:15 · ${esc(reviewSettings.timezone)}. Cubre todo lo ocurrido desde la anterior. Los informes se guardan aquí, sin avisos.</p><p class="small">Aceptar una propuesta permite planificarla; no cambia el código, los permisos ni el comportamiento de Isabella.</p></div></div>
-    ${codeQ?.error?'<p>No pude consultar el estado de preparación de código.</p>':''}
-    <p class="small">Preparación de código: ${reviewSettings.code_preparation_enabled?'activada, solo a mano. Una propuesta aceptada espera hasta que se lanza en GitHub → Actions → «Window code preparation»':'pausada'}. Los resultados y los bloqueos quedan registrados aquí.</p><button data-code-toggle>${reviewSettings.code_preparation_enabled?'Pausar preparación de código':'Activar preparación de código'}</button>
-    <h3>Propuestas · ${proposals.filter(p=>p.status==='proposed').length} pendientes</h3>
-    ${proposals.length?proposals.map(p=>`<details class="work-thread-row" style="display:block;padding:14px"><summary><strong>${esc(p.title)}</strong> · ${esc(labels[p.status]||p.status)}</summary>
-      ${codeView(p)}${field('Observación',p.details.observation)}${field('Causa probable, pendiente de comprobar',p.details.suspected_cause)}${field('Cambio propuesto',p.details.change)}${field('Prueba de aceptación',p.details.acceptance_test)}${field('Qué hace falta',p.details.owner_action)}
-      <p class="small">Propuesta ${esc(p.id)} · Informe ${esc(p.report_id)} · Confianza declarada: ${esc(p.details.confidence)}</p>
-      <details><summary>Referencias de evidencia</summary>${prose((p.details.evidence_refs||[]).join('\n'))}<p class="small">Puedes consultar estos registros en el informe de origen.</p></details>
-      ${['proposed','accepted','rejected'].includes(p.status)?`<label>Tu comentario<textarea data-review-note="${p.id}" rows="3">${esc(p.owner_note)}</textarea></label><div class="work-thread-toolbar-actions"><button data-review-decision="accepted" data-id="${p.id}">Aceptar propuesta</button><button data-review-decision="rejected" data-id="${p.id}">Descartar</button><button data-review-decision="proposed" data-id="${p.id}">Dejar pendiente</button></div>`:prose(p.owner_note)}
-    </details>`).join(''):'<p>Todavía no hay propuestas. Una revisión puede concluir sin proponer cambios.</p>'}
-    <h3>Informes · ${reportsQ.count||0}</h3>
-    ${reports.length?reports.map(r=>`<details class="work-thread-row" style="display:block;padding:14px"><summary><strong>${r.review_key==='baseline'?'Revisión inicial':esc(r.review_key)}</strong> · ${esc({completed:'Guardado',running:'En revisión',pending:'Pendiente',failed:'No se pudo completar'}[r.status])}</summary>
-      <p class="small">${esc(new Date(r.window_start).toLocaleString('de-DE'))} — ${esc(new Date(r.window_end).toLocaleString('de-DE'))} · ${esc(r.id)}</p>
-      ${r.status==='completed'?`${field('Evaluación',r.report.summary)}${field('Qué funcionó',r.report.what_worked)}${field('Límites de la revisión',r.report.limitations)}<p class="small">Esta evaluación es una propuesta del modelo, no una verificación independiente.</p>`:prose(r.error||'El informe aparecerá cuando termine la revisión.')}
-      <details><summary>Cobertura y evidencia consultada</summary>${prose(JSON.stringify(r.coverage,null,2))}${(r.evidence||[]).map(e=>`<details><summary>${esc(e.ref)}</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(JSON.stringify(e,null,2))}</pre></details>`).join('')}</details>
-    </details>`).join(''):'<p>La primera revisión está pendiente. Se conservará aquí al terminar.</p>'}
-    ${(reportsQ.count||0)>reports.length?'<button data-more-reviews>Mostrar informes anteriores</button>':''}
-  </div>`;
-  $$('[data-code-retry]').forEach(b=>b.onclick=async()=>{b.disabled=true;const r=await sb.rpc('minds_retry_window_code_v1',{p_id:b.dataset.codeRetry});if(r.error){b.disabled=false;setStatus('No pude solicitar el reintento.');return}await render()});
-  $('[data-code-toggle]')?.addEventListener('click',async()=>{const r=await sb.rpc('minds_set_window_code_v1',{p_enabled:!reviewSettings.code_preparation_enabled});if(r.error){setStatus('No pude cambiar la preparación de código.');return}await render()});
-  $('[data-more-reviews]')?.addEventListener('click',()=>{reviewReportLimit+=20;void renderSelfReview()});
-  $$('[data-review-decision]').forEach(b=>b.onclick=async()=>{
-    b.disabled=true;
-    try{const note=$(`[data-review-note="${b.dataset.id}"]`)?.value||'';const result=await sb.rpc('minds_review_improvement_v1',{p_id:b.dataset.id,p_status:b.dataset.reviewDecision,p_note:note});if(result.error)throw result.error;await renderSelfReview();setStatus('Revisión guardada. No se ha aplicado ningún cambio al sistema.');}
-    catch(e){b.disabled=false;setStatus('Deine Prüfung konnte nicht gespeichert werden: '+(e.message||String(e)))}
-  });
-}
-let knowledgeRows=[],knowledgeFilter='review',knowledgeQuery='',projectModelSnapshot=null;
 
 /* Build 90.3 — Project as a usable, source-bound understanding lens.
    Read-only projection: no bucket creation, canonical mutation or secondary model. */
@@ -306,27 +255,6 @@ async function saveAkteTask(id){
   void window.ISABELLA_SYNC_PULL_NOW?.();
   return {ok:true,message:'Als Aufgabe im Planner angelegt.'};
 }
-async function decideAkteEntry(id,decision){
-  const result=await saveAkteDecision(id,decision);
-  if(!result.ok)setStatus(result.message);
-  await renderOverview();
-}
-async function akteEntryToTask(id){
-  const result=await saveAkteTask(id);
-  setStatus(result.message||'');
-  await renderOverview();
-}
-// Descriptive updates are applied directly but versioned; this restores the previous Steckbrief.
-async function undoSteckbrief(id){
-  const {data:row,error}=await sb.from('minds_work_memory').select('id,body,metadata').eq('id',id).maybeSingle();
-  const prev=row?.metadata?.versionen?.[0];
-  if(error||!prev){setStatus('Es gibt keine frühere Fassung des Steckbriefs.');return}
-  const {error:saveError}=await sb.from('minds_work_memory').update({body:prev.body,updated_at:new Date().toISOString(),
-    metadata:{...row.metadata,felder:prev.felder||{},versionen:row.metadata.versionen.slice(1),aktualisiert_von:'Gari (rückgängig)'}}).eq('id',row.id);
-  if(saveError){setStatus('Die Änderung konnte nicht rückgängig gemacht werden.');return}
-  setStatus('Projektsteckbrief: vorherige Version wiederhergestellt.');
-  await renderOverview();
-}
 async function completeTaskFromPanorama(id){
   const {error}=await sb.from('isabella_tasks').update({completed_at:new Date().toISOString(),work_status:'completed',updated_at:new Date().toISOString()}).eq('id',id);
   if(error){setStatus('Die Aufgabe konnte nicht als erledigt markiert werden.');return}
@@ -347,14 +275,6 @@ function cockpitAgo(iso,today){
   return n<=0?'heute':n===1?'gestern':n<14?'vor '+n+' Tagen':n<60?'vor '+Math.round(n/7)+' Wochen':'vor '+Math.round(n/30)+' Monaten';
 }
 function cockpitIn(n){return n===0?'heute':n===1?'morgen':n===-1?'gestern':n>1?'in '+n+' Tagen':'vor '+(-n)+' Tagen'}
-function cockpitPflegeLine(state){
-  const run=state?.projects?.[project?.id]?.letzter_lauf;if(!run)return '';
-  const when=run.am?akteDate(run.am):'';
-  if(run.status==='fehler')return '<p class="cockpit-pflege"><b>KI:</b> konnte die Akte letzte Nacht nicht prüfen ('+esc(when)+'). Heute Nacht versucht sie es erneut.</p>';
-  if(run.status==='nichts_neu')return '<p class="cockpit-pflege"><b>KI, '+esc(when)+':</b> nichts Neues seit der letzten Prüfung.</p>';
-  const parts=[run.steckbrief?'Steckbrief actualizado':'',run.fristen?run.fristen+' Frist(en)':'',run.entscheidungen?run.entscheidungen+' Entscheidung(en)':'',run.aufgaben?run.aufgaben+' Aufgabe(n)':'',run.widersprueche?run.widersprueche+' Widerspruch/-sprüche':''].filter(Boolean);
-  return '<p class="cockpit-pflege"><b>KI, '+esc(when)+':</b> '+esc(run.zusammenfassung||(parts.length?'hat '+parts.join(', ')+' vorgeschlagen.':'nichts Relevantes im Neuen.'))+'</p>';
-}
 function cockpitSource(r){
   const bits=[r.metadata?.thema,r.metadata?.quelle,r.metadata?.source==='isabella_akte_pflege'||r.metadata?.author_kind==='system'?'Vorschlag der KI':r.metadata?.source==='claude_connector'?'Claude':''].filter(Boolean);
   return bits.length?'<small>'+esc(bits.join(' · '))+'</small>':'';
@@ -381,17 +301,6 @@ function akteToConfirm(rows){
     ...list.filter(r=>(r.memory_type==='decision'||r.memory_type==='deadline')&&r.status==='proposed'),
     ...list.filter(r=>r.memory_type==='commitment'&&r.status==='proposed'&&r.metadata?.kind==='aufgabe')];
 }
-function cockpitParaTi(m){
-  const cards=[...m.conflicts,...m.pending,...m.proposedTasks].map(akteCard);
-  for(const t of m.overdue)cards.push('<article class="cockpit-card is-overdue"><span class="cockpit-kind">Überfällig · '+esc(cockpitIn(cockpitDayDiff(m.today,t.due_date)))+'</span><p>'+esc(t.title||'Ohne Titel')+'</p>'+(t.assignee?'<small>'+esc(t.assignee)+'</small>':'')+
-    '<div class="cockpit-actions"><button type="button" class="secondary" data-work-edit-task="'+esc(t.id)+'">Aufgabe öffnen</button><button type="button" class="secondary" data-cockpit-done="'+esc(t.id)+'">Erledigt</button></div></article>');
-  const toConfirm=m.conflicts.length+m.pending.length+m.proposedTasks.length;
-  const head=[toConfirm?toConfirm+' zu bestätigen':'',m.overdue.length?m.overdue.length+(m.overdue.length===1?' überfällig':' überfällig'):''].filter(Boolean).join(' · ');
-  const limit=8,shown=paraTiExpanded?cards:cards.slice(0,limit);
-  return '<section class="cockpit-section" aria-labelledby="cockpitParaTi"><div class="cockpit-head"><h2 id="cockpitParaTi">Für dich</h2><span>'+esc(head||'Nichts offen')+'</span></div>'+
-    (cards.length?'<div class="cockpit-cards">'+shown.join('')+'</div>'+(cards.length>limit?'<button type="button" class="cockpit-more" data-cockpit-more>'+(paraTiExpanded?'Weniger anzeigen':(cards.length-limit)+' weitere anzeigen')+'</button>':'')
-      :'<p class="cockpit-empty">Alles bestätigt und nichts überfällig. Neues von Claude oder der KI erscheint hier.</p>')+'</section>';
-}
 function cockpitTimeline(m){
   const end=cockpitAddDays(m.today,14),byDay=new Map(),add=(day,item)=>{if(!day||day<m.today||day>end)return;if(!byDay.has(day))byDay.set(day,[]);byDay.get(day).push(item)};
   for(const x of m.tasks){const status=x.work_status&&x.work_status!=='not_started'?workStatusText(x.work_status):'';
@@ -403,46 +312,6 @@ function cockpitTimeline(m){
   const rows=days.map(day=>{const n=cockpitDayDiff(m.today,day);return '<div class="cockpit-day"><strong>'+esc(cockpitWeekday(day)+' '+cockpitShort(day))+'</strong>'+(n<=1||n%7===0||day===days[days.length-1]?'<span>'+esc(cockpitIn(n))+'</span>':'')+'</div><div class="cockpit-day-items">'+byDay.get(day).sort((a,b)=>a.order-b.order).map(x=>x.html).join('')+'</div>'}).join('');
   return '<section class="cockpit-panel cockpit-wide" aria-labelledby="cockpitNext"><div class="cockpit-head"><h2 id="cockpitNext">Nächste 14 Tage</h2><button type="button" class="cockpit-link" data-work-go="planner">Planner öffnen</button></div>'+
     (m.tasksError?'<p class="cockpit-empty">Die Aufgaben dieses Projekts konnten nicht geladen werden.</p>':rows?'<div class="cockpit-timeline">'+rows+'</div>':'<p class="cockpit-empty">In den nächsten 14 Tagen ist nichts terminiert.</p>')+'</section>';
-}
-function cockpitSteckbrief(m){
-  const b=m.brief;
-  if(!b)return '<section class="cockpit-panel cockpit-side" aria-labelledby="cockpitBrief"><div class="cockpit-head"><h2 id="cockpitBrief">Projektsteckbrief</h2></div><p class="cockpit-empty">Noch kein Steckbrief. Bitte Claude oder '+esc(KI('{wen}'))+', ihn anzulegen: Phase, Meilensteine und Beteiligte.</p></section>';
-  const f=b.metadata?.felder||{},list=v=>Array.isArray(v)?v:[];
-  const block=(label,lines)=>lines.length?'<div class="cockpit-brief-block"><span>'+esc(label)+'</span><p>'+lines.join('<br>')+'</p></div>':'';
-  const structured=f&&(f.phase||list(f.beteiligte).length||list(f.meilensteine).length||list(f.prioritaeten).length);
-  const content=structured?
-    block('Beteiligte',list(f.beteiligte).map(x=>typeof x==='string'?esc(x):(x.rolle?'<em>'+esc(x.rolle)+'</em> ':'')+esc(x.name||'')))+
-    block('Meilensteine',list(f.meilensteine).map(x=>typeof x==='string'?esc(x):(x.datum?esc(cockpitShort(x.datum))+' ':'')+esc(x.was||x.text||'')))+
-    block('Prioritäten',list(f.prioritaeten).map(x=>esc(x)))+(f.notizen?block('Notizen',[esc(f.notizen)]):'')
-    :'<div class="cockpit-brief-text">'+esc(b.body||'')+'</div>';
-  const canUndo=Array.isArray(b.metadata?.versionen)&&b.metadata.versionen.length;
-  return '<section class="cockpit-panel cockpit-side" aria-labelledby="cockpitBrief"><div class="cockpit-head"><h2 id="cockpitBrief">Projektsteckbrief</h2>'+(canUndo?'<button type="button" class="cockpit-link" data-akte-undo="'+esc(b.id)+'">Rückgängig</button>':'')+'</div>'+content+
-    '<p class="cockpit-foot">Actualizado '+esc(akteDate(b.updated_at))+(b.metadata?.aktualisiert_von?' · '+esc(b.metadata.aktualisiert_von):'')+'</p></section>';
-}
-function cockpitTopics(m){
-  const fristen=new Map();for(const r of m.deadlines)if(r.metadata?.thema_id)fristen.set(r.metadata.thema_id,(fristen.get(r.metadata.thema_id)||0)+1);
-  const cards=m.threads.map(t=>{
-    const tb=t.metadata?.themenblatt,stand=tb?.stand||t.summary||'';
-    const q=Array.isArray(tb?.offene_fragen)?tb.offene_fragen.length:0,f=fristen.get(t.id)||0;
-    const meta=[q?q+(q===1?' offene Frage':' offene Fragen'):'',f?f+(f===1?' Frist':' Fristen'):''].filter(Boolean).join(' · ');
-    return '<article class="cockpit-topic'+(stand?'':' is-empty')+'"><div class="cockpit-topic-head"><button type="button" data-cockpit-thread="'+esc(t.id)+'">'+esc(t.title)+'</button><span>'+esc(cockpitAgo(tb?.aktualisiert_am||t.last_activity_at||t.updated_at,m.today))+'</span></div>'+
-      '<p>'+esc(stand||'Noch kein Themenblatt. Es entsteht nach der ersten abgeschlossenen Sitzung.')+'</p>'+(meta?'<small>'+esc(meta)+'</small>':'')+
-      '<a class="cockpit-claude" href="'+esc(claudeContinueUrl(t))+'" target="_blank" rel="noopener noreferrer">'+(stand?'In Claude fortsetzen':'Empezar en Claude')+'</a></article>';
-  });
-  return '<section class="cockpit-section" aria-labelledby="cockpitTopics"><div class="cockpit-head"><h2 id="cockpitTopics">Themen</h2><button type="button" class="cockpit-link" data-work-go="threads">Alle Threads</button></div>'+
-    (cards.length?'<div class="cockpit-topics">'+cards.join('')+'</div>':'<p class="cockpit-empty">Noch keine Themen. Lege eines unter Threads an.</p>')+'</section>';
-}
-function cockpitRegister(m){
-  const rows=m.confirmed.slice(0,8).map(r=>'<div class="cockpit-register-row"><span class="cockpit-chip'+(r.memory_type==='deadline'?' is-frist':'')+'">'+(r.memory_type==='deadline'?'Frist':'Entscheidung')+'</span><div><p>'+esc(r.title)+'</p>'+cockpitSource(r)+'</div><span class="cockpit-date">'+esc(cockpitShort(r.occurred_at||r.confirmed_at||r.created_at))+'</span></div>').join('');
-  return '<section class="cockpit-panel cockpit-wide" aria-labelledby="cockpitRegister"><div class="cockpit-head"><h2 id="cockpitRegister">Entscheidungen &amp; Fristen</h2><span>'+(m.confirmed.length?m.confirmed.length+' bestätigt':'')+'</span></div>'+
-    (rows||'<p class="cockpit-empty">Noch keine bestätigten Einträge. Was du unter «Für dich» bestätigst, steht hier mit Datum und Quelle.</p>')+'</section>';
-}
-function cockpitDocs(m){
-  const files=m.files.map(f=>'<button type="button" class="cockpit-file" data-cockpit-file="'+esc(f.id)+'"><span>'+esc(f.name)+'</span><small>'+esc([f.metadata?.art==='email'?'E-Mail':String(f.name||'').split('.').pop().toUpperCase().slice(0,5),f.metadata?.von,cockpitShort(f.created_at)].filter(Boolean).join(' · '))+'</small></button>').join('');
-  return '<div class="cockpit-side cockpit-stack"><section class="cockpit-panel" aria-labelledby="cockpitNew"><div class="cockpit-head"><h2 id="cockpitNew">Neu im Desktop</h2><button type="button" class="cockpit-link" data-work-go="desktop">Desktop öffnen</button></div>'+
-    (files||'<p class="cockpit-empty">Der Desktop ist leer.</p>')+(m.fileCount!=null?'<p class="cockpit-foot">'+esc(m.fileCount+' documentos en total')+'</p>':'')+'</section>'+
-    '<section class="cockpit-panel" aria-labelledby="cockpitDocs"><h2 id="cockpitDocs">Aus den Dokumenten</h2><p class="cockpit-text">'+(m.claimsError?'Das Projektwissen konnte nicht geprüft werden.':m.claimsToReview?esc(m.claimsToReview+(m.claimsToReview===1?' Aussage wartet':' Aussagen warten')+' auf Prüfung'+(m.claimDeadlines?'; '+m.claimDeadlines+(m.claimDeadlines===1?' sieht nach einer Frist aus.':' sehen nach Fristen aus.'):'.')):'Nichts offen de revisar en los documentos.')+'</p>'+
-    '<button type="button" class="cockpit-wide-button" data-work-go="knowledge">Im Wissen prüfen</button></section></div>';
 }
 function cockpitHeader(m){
   const f=m.brief?.metadata?.felder||{};
@@ -554,7 +423,7 @@ function officeBrauchtSie(m){
   const zeilen=m.overdue.map(t=>'<li><span><b>'+esc(t.title||'Ohne Titel')+'</b><small>'+esc(['Überfällig '+cockpitIn(cockpitDayDiff(m.today,t.due_date)),t.assignee].filter(Boolean).join(' · '))+'</small></span><span class="bs-fuss"><button type="button" data-work-edit-task="'+esc(t.id)+'">Öffnen</button><button type="button" data-cockpit-done="'+esc(t.id)+'">Erledigt</button></span></li>').join('');
   const zahlFragen=m.brauchtSie?.fragen.length||0;
   const head=[zahlFragen?zahlFragen+(zahlFragen===1?' Frage':' Fragen'):'',ents.length?ents.length+' zur Bestätigung':'',m.overdue.length?m.overdue.length+' überfällig':''].filter(Boolean).join(' · ');
-  return '<section class="cockpit-section" id="brauchtSie" aria-labelledby="cockpitParaTi"><div class="cockpit-head"><h2 id="cockpitParaTi">Braucht Sie</h2><span>'+esc(head||'Nichts offen')+'</span></div>'+fragen+
+  return '<section class="cockpit-section" id="brauchtSie" aria-labelledby="brauchtSieTitel"><div class="cockpit-head"><h2 id="brauchtSieTitel">Braucht Sie</h2><span>'+esc(head||'Nichts offen')+'</span></div>'+fragen+
     (cards.length?'<div class="cockpit-cards">'+cards.join('')+'</div>':'')+
     (zeilen?'<details class="bs-ueberfaellig"'+(paraTiExpanded?' open':'')+'><summary>'+(m.overdue.length===1?'Eine Aufgabe ist überfällig':m.overdue.length+' Aufgaben sind überfällig')+'</summary><ul>'+zeilen+'</ul></details>':'')+
     (!fragen&&!cards.length&&!zeilen?'<p class="cockpit-empty">Im Moment braucht das Projekt nichts von Ihnen.</p>':'')+'</section>';
@@ -581,14 +450,10 @@ function officeDesktop(m){
     (files||'<p class="cockpit-empty">Der Desktop ist leer.</p>')+(m.fileCount?'<p class="cockpit-foot">'+esc(m.fileCount+(m.fileCount===1?' Dokument insgesamt':' Dokumente insgesamt'))+'</p>':'')+'</section></div>';
 }
 function cockpitMarkup(m){
-  if(OFFICE)return '<div class="work-overview work-cockpit" aria-label="Panorama '+esc(project.name)+'">'+cockpitHeader(m)+officeBrauchtSie(m)+
+  return '<div class="work-overview work-cockpit" aria-label="Panorama '+esc(project.name)+'">'+cockpitHeader(m)+officeBrauchtSie(m)+
     '<div class="cockpit-row">'+cockpitTimeline(m)+officeTerminplaene(m)+'</div>'+officeThemen(m)+
     '<div class="cockpit-row is-top">'+officeRegister(m)+officeDesktop(m)+'</div>'+
     (m.partial?'<p class="cockpit-foot">Teilweise geladen: eine Quelle hat nicht geantwortet. Bitte das Panorama gleich noch einmal öffnen.</p>':'')+'</div>';
-  return '<div class="work-overview work-cockpit" aria-label="Panorama de '+esc(project.name)+'">'+cockpitHeader(m)+cockpitPflegeLine(m.pflege)+cockpitParaTi(m)+
-    '<div class="cockpit-row">'+cockpitTimeline(m)+cockpitSteckbrief(m)+'</div>'+cockpitTopics(m)+
-    '<div class="cockpit-row is-top">'+cockpitRegister(m)+cockpitDocs(m)+'</div>'+
-    (m.partial?'<p class="cockpit-foot">Unvollständig: Eine Quelle hat nicht geantwortet. Bitte die Übersicht gleich noch einmal öffnen.</p>':'')+'</div>';
 }
 async function renderOverview(){
   const body=$('#workBody'),projectId=project.id;
@@ -599,11 +464,11 @@ async function renderOverview(){
   const wissen=OFFICE?window.TBA_OFFICE_WISSEN:null;
   const [t,c,f,a,pf,th,ev,pl,wi]=await Promise.allSettled([
     sb.from('isabella_tasks').select(OFFICE?'id,title,due_date,start_date,assignee,work_status,completed_at,archived_at,metadata':'id,title,due_date,start_date,assignee,work_status').eq('project_id',projectId).is('completed_at',null).is('archived_at',null).order('due_date',{ascending:true,nullsFirst:false}).limit(150),
-    OFFICE?none:sb.from('minds_work_claims').select('id,claim_type,status').eq('project_id',projectId).in('status',['proposed','disputed']).limit(1000),
+    none,
     sb.from('minds_work_files').select('id,name,source_kind,created_at,storage_path,metadata',{count:'exact'}).eq('project_id',projectId).order('created_at',{ascending:false}).limit(5),
     // Im Office nur Entscheidungen und Fristen (die Seiten des Wissens liest das Wissen selbst).
     sb.from('minds_work_memory').select('id,memory_type,title,body,status,occurred_at,confirmed_at,metadata,updated_at,created_at').eq('project_id',projectId).in('memory_type',OFFICE?['decision','deadline']:['document_state','decision','deadline','commitment','open_question']).in('status',['proposed','confirmed']).order('created_at',{ascending:false}).limit(150),
-    OFFICE?none:sb.from('isabella_preferences').select('value').eq('preference_key','akte_pflege').limit(1),
+    none,
     sb.from('minds_work_threads').select('id,title,summary,metadata,last_activity_at,updated_at,conversation_id').eq('project_id',projectId).eq('status','active').order('updated_at',{ascending:false}).limit(12),
     sb.from('isabella_events').select('id,title,starts_at,all_day').eq('project_id',projectId).gte('starts_at',today).lte('starts_at',horizon).order('starts_at',{ascending:true}).limit(40),
     OFFICE?sb.from('office_terminplan_instances').select('id,phase,state,created_at,updated_at').eq('project_id',projectId).eq('is_archived',false).order('updated_at',{ascending:false}):none,
@@ -634,11 +499,7 @@ async function renderOverview(){
   $$('[data-work-go]').forEach(button=>button.onclick=()=>document.querySelector('[data-work-view="'+button.dataset.workGo+'"]')?.click());
   $$('[data-office-new-plan]').forEach(button=>button.onclick=()=>void window.TBA_OFFICE_PROJECTS?.openNewPlan?.(button.dataset.officeNewPlan,{onCreated:id=>openToolTab('terminplan',id)}));
   $$('[data-work-edit-task]').forEach(button=>button.onclick=()=>void window.ISABELLA_APP?.openCanonicalTaskById?.(button.dataset.workEditTask));
-  $$('[data-akte-decide]').forEach(button=>button.onclick=()=>{button.disabled=true;void decideAkteEntry(button.dataset.akteId,button.dataset.akteDecide)});
-  $$('[data-akte-task]').forEach(button=>button.onclick=()=>{button.disabled=true;void akteEntryToTask(button.dataset.akteTask)});
-  $$('[data-akte-undo]').forEach(button=>button.onclick=()=>{button.disabled=true;void undoSteckbrief(button.dataset.akteUndo)});
   $$('[data-cockpit-done]').forEach(button=>button.onclick=()=>{button.disabled=true;void completeTaskFromPanorama(button.dataset.cockpitDone)});
-  $$('[data-cockpit-more]').forEach(button=>button.onclick=()=>{paraTiExpanded=!paraTiExpanded;void renderOverview()});
   fuerDichBinden(body,{eintraege:m.pending,projektVon:()=>projectId,meldung:setStatus,nachher:renderOverview});
   if(m.brauchtSie)void getSession().then(session=>window.TBA_BRAUCHT_SIE.binden(body.querySelector('#brauchtSie'),{sb,ich:session?.user?.id||null,projekt:{id:projectId,name:project?.name||''},heute:today,m:m.brauchtSie,plaene:m.plans,
     meldung:brauchtMeldung,nachher:renderOverview,oeffnePlan:id=>openToolTab('terminplan',id),oeffneListe:(art,zeile)=>openListe?.(projectId,art,zeile),oeffneLeitidee,oeffneAustausch,oeffnePages,oeffneKosten:(id,seit)=>{if(id&&/^[0-9a-f-]{36}$/i.test(seit||'')){kostenZiel=seit;reiterNeu('kosten')}void openToolTab('kosten',id)},oeffneTeam:()=>void window.TBA_OFFICE_PROJECTS?.openTeam?.(projectId,renderOverview)}));
@@ -647,171 +508,14 @@ async function renderOverview(){
   $$('[data-cockpit-thread]').forEach(button=>button.onclick=()=>{activeThreadId=button.dataset.cockpitThread;document.querySelector('[data-work-view="threads"]')?.click()});
   $$('[data-cockpit-file]').forEach(button=>button.onclick=async()=>{const file=m.files.find(x=>x.id===button.dataset.cockpitFile);if(!file)return;const r=await sb.storage.from('minds-work').createSignedUrl(file.storage_path,900);if(r.error||!r.data?.signedUrl){setStatus('Die Datei konnte nicht geöffnet werden.');return}window.open(r.data.signedUrl,'_blank','noopener')});
 }
-const knowledgeStates={proposed:'Propuesto',confirmed:'Confirmado',disputed:'En disputa',superseded:'Sustituido',resolved:'Resuelto',rejected:'Descartado'};
-const provenanceNames={user:'Angabe der Person',project_source:'Projektquelle',external:'Fuente externa',inferred:'Inferencia',system:'Sistema'};
-function knowledgeFlags(c){
-  const evidence=c.minds_work_evidence||[];
-  return {contradiction:c.status==='disputed'||evidence.some(e=>e.stance==='contradicts'),expired:!!c.valid_to&&new Date(c.valid_to)<new Date(),unreviewed:c.status==='proposed',noEvidence:!evidence.length};
-}
 // Projektwissen (Gari, 26.11.2026): «Wissen» zeigt im Office den gemeinsamen Wissenspool des Projektteams
-// (app/office-wissen.js). Window's Ansicht der Aussagen aus Dokumenten (renderKnowledge) bleibt hier ungenutzt.
+// (app/office-wissen.js).
 function renderWissen(){
   const body=$('#workBody'),current=workRenderVersion,id=project?.id;
   const modul=window.TBA_OFFICE_WISSEN;
   if(!modul){body.innerHTML='<div class="work-empty" role="status"><p>Das Projektwissen ist gerade nicht verfügbar.</p><button type="button" data-work-retry class="secondary">Erneut versuchen</button></div>';return}
   return modul.render({sb,project,body,setStatus,openModal:(titel,html)=>window.ISABELLA_APP?.openModal?.(titel,html),
     isCurrent:()=>current===workRenderVersion&&view==='knowledge'&&project?.id===id});
-}
-async function renderKnowledge(){
-  const [q,fq,mq]=await Promise.all([
-    sb.from('minds_work_claims').select('*,minds_work_evidence(*)').eq('project_id',project.id).order('updated_at',{ascending:false}),
-    sb.from('minds_work_files').select('id,name,storage_path,index_status').eq('project_id',project.id),
-    sb.rpc('minds_project_model_snapshot',{p_project_id:project.id})
-  ]);
-  if(q.error)throw q.error;knowledgeRows=q.data||[];
-  if(fq.error)throw fq.error;files=fq.data||[];
-  projectModelSnapshot=mq.error?null:(mq.data||null);
-  paintKnowledge();
-}
-function projectModelPanel(){
-  const m=projectModelSnapshot;if(!m)return '<section class="project-model-panel"><div><b>Lesart der KI</b><p class="small">Das Projektmodell ist gerade nicht verfügbar. Das bestätigte Wissen steht darunter.</p></div></section>';
-  const revision=m.current_revision||null,claims=Array.isArray(m.claims)?m.claims:[],variants=Array.isArray(m.variants)?m.variants:[],elements=Array.isArray(m.revision_elements)?m.revision_elements:[],perimeter=Array.isArray(m.perimeter)?m.perimeter:[];
-  const claimById=new Map(claims.map(x=>[String(x.id),x]));
-  const inferred=claims.filter(x=>x.status==='proposed'||x.status==='disputed'||x.author_kind==='isabella'||x.model_kind).slice(0,6);
-  const gaps=elements.filter(x=>x.element_kind==='gap').slice(0,6);
-  const weakPerimeter=perimeter.filter(x=>x.observation_mode==='unobserved'||['missing','unknown'].includes(x.coverage)||['unreadable','unknown'].includes(x.readability)).slice(0,6);
-  const revWhen=revision?.published_at||revision?.created_at;
-  return `<section class="project-model-panel">
-    <div class="project-model-head"><div><b>Lesart der KI</b><p class="small">Versionierte Lesart des Projekts; sie ersetzt weder Entscheidungen noch bestätigte Tatsachen.</p></div><div class="project-model-revision">${revision?`Rev. ${esc(String(revision.id||'').slice(0,8))}${revWhen?' · '+esc(new Date(revWhen).toLocaleString('de-DE')):''}`:'Keine veröffentlichte Fassung'}</div></div>
-    <div class="project-model-grid">
-      <article><strong>Was sie gerade annimmt</strong>${inferred.map(x=>`<p><span class="model-badge">${esc(x.status==='disputed'?'Strittig':'Annahme')}</span> ${esc(x.statement)}</p>`).join('')||'<p class="small">Noch keine geordneten Annahmen.</p>'}</article>
-      <article><strong>Spannungen / Varianten</strong>${variants.filter(x=>x.status==='open').slice(0,6).map(v=>{const a=claimById.get(String(v.source_claim_id)),b=claimById.get(String(v.target_claim_id));return `<p><span class="model-badge attention">${esc(v.variant_kind)}</span> ${esc(a?.statement||'Neue Formulierung')}${b?.statement?' ↔ '+esc(b.statement):''}</p>`}).join('')||'<p class="small">In der aktuellen Fassung gibt es keine offenen Varianten.</p>'}</article>
-      <article><strong>Was sie nicht weiß</strong>${gaps.map(g=>`<p>${esc(g.metadata?.source_class||g.metadata?.verdict||g.element_ref)}</p>`).join('')||weakPerimeter.map(p=>`<p>${esc(p.source_class)} · ${esc(p.coverage)} · ${esc(p.observation_mode)}</p>`).join('')||'<p class="small">Keine erkennbaren Lücken.</p>'}</article>
-    </div>
-    <details class="project-model-inspect"><summary>Grundlage und Abdeckung ansehen</summary>
-      <div class="small">Trigger: ${esc(revision?.trigger_kind||'—')}${revision?.parent_revision_id?' · abgeleitet von '+esc(String(revision.parent_revision_id).slice(0,8)):''}</div>
-      <div class="project-model-perimeter">${perimeter.map(p=>`<p><b>${esc(p.source_class)}</b> · ${esc(p.observation_mode)} · ${esc(p.coverage)} · ${esc(p.readability)}${p.last_checked_at?' · geprüft '+esc(new Date(p.last_checked_at).toLocaleString('de-DE')):''}</p>`).join('')||'<p class="small">Der Umfang ist noch nicht festgelegt.</p>'}</div>
-    </details>
-  </section>`;
-}
-// Conocimiento: triage by document. Quick ✓ / ✗, bulk confirm per document, and "A la Akte" for decisions and deadlines.
-const KN_TYPES={decision:['Entscheidung','Entscheidungen'],deadline:['Frist','Fristen'],requirement:['Anforderung','Anforderungen'],dependency:['Abhängigkeit','Abhängigkeiten'],open_question:['Offene Frage','Offene Fragen'],constraint:['Randbedingung','Randbedingungen'],assumption:['Annahme','Annahmen'],fact:['Fakt','Fakten'],other:['Sonstiges','Sonstiges']};
-const KN_STATES={review:['proposed','disputed'],confirmed:['confirmed'],history:['superseded','rejected','resolved']};
-let knowledgeType='all',knowledgeGroup='document',knowledgeGroupsShown=10,knowledgeOpenGroups=new Set(),knowledgeBusy=new Set();
-function knowledgeOrigin(x){return provenanceNames[x.provenance_class]||x.provenance_class||'Herkunft nicht eingeordnet'}
-function knowledgeFileOf(c){const e=(c.minds_work_evidence||[]).find(x=>x.source_file_id);return e?e.source_file_id:null}
-function knowledgeDateIn(text){
-  const t=String(text||'');let m=t.match(/\b(\d{4})-(\d{2})-(\d{2})\b/);if(m)return m[1]+'-'+m[2]+'-'+m[3];
-  m=t.match(/\b(\d{1,2})\.(\d{1,2})\.(\d{4})\b/);if(m)return m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');
-  return null;
-}
-function knowledgeVisible(){
-  const q=knowledgeQuery.toLocaleLowerCase().trim(),states=KN_STATES[knowledgeFilter]||KN_STATES.review;
-  const fileName=id=>files.find(x=>x.id===id)?.name||'';
-  return knowledgeRows.filter(c=>states.includes(c.status)&&(!q||[c.statement,c.subject,c.topic,c.discipline,fileName(knowledgeFileOf(c))].join(' ').toLocaleLowerCase().includes(q)));
-}
-function knowledgeSummary(){
-  const m=projectModelSnapshot;if(!m)return '';
-  const claims=Array.isArray(m.claims)?m.claims:[],elements=Array.isArray(m.revision_elements)?m.revision_elements:[],perimeter=Array.isArray(m.perimeter)?m.perimeter:[];
-  const understood=claims.filter(x=>x.status==='confirmed'||x.author_kind==='isabella'||x.model_kind).slice(0,3).map(x=>x.statement).filter(Boolean);
-  const gaps=[...elements.filter(x=>x.element_kind==='gap').map(g=>g.metadata?.source_class||g.metadata?.verdict||''),...perimeter.filter(x=>['missing','unknown'].includes(x.coverage)).map(p=>p.source_class)].filter(Boolean).slice(0,3);
-  if(!understood.length&&!gaps.length)return '';
-  return '<section class="kn-summary"><div><h2>Was die KI vom Projekt versteht</h2>'+(understood.length?'<ul>'+understood.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'<p>Noch keine Lesart des Projekts.</p>')+'</div>'+
-    '<div><h2>Was sie nicht weiß</h2><p>'+esc(gaps.length?gaps.join(' · '):'Keine Lücken erfasst.')+'</p><details class="kn-tech"><summary>Technisches Detail</summary>'+projectModelPanel()+'</details></div></section>';
-}
-function knowledgeRow(c,canAct){
-  const f=knowledgeFlags(c),type=KN_TYPES[c.claim_type]||KN_TYPES.other,busy=knowledgeBusy.has(c.id);
-  const evidence=c.minds_work_evidence||[];
-  const toAkte=c.claim_type==='deadline'?'Als Frist eintragen':c.claim_type==='decision'?'Als Entscheidung eintragen':'';
-  const actions=canAct?'<div class="kn-actions">'+(c.status==='proposed'?'<button type="button" class="kn-icon" aria-label="Bestätigen" data-kn-review="confirmed" data-kn-id="'+esc(c.id)+'"'+(busy?' disabled':'')+'><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>':'')+
-    '<button type="button" class="kn-icon is-reject" aria-label="Verwerfen" data-kn-review="rejected" data-kn-id="'+esc(c.id)+'"'+(busy?' disabled':'')+'><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>'+
-    (toAkte?'<button type="button" class="kn-akte" data-kn-akte="'+esc(c.id)+'"'+(busy?' disabled':'')+'>'+toAkte+'</button>':'')+'</div>':'';
-  return '<div class="kn-row'+(c.claim_type==='deadline'&&canAct?' is-frist':'')+'"><span class="kn-type'+(c.claim_type==='deadline'?' is-frist':'')+'">'+esc(type[0])+'</span>'+
-    '<details class="kn-claim"><summary>'+esc(c.statement)+(f.contradiction?'<em class="kn-flag">Widerspruch zu prüfen</em>':'')+(f.expired?'<em class="kn-flag">Vigencia vencida</em>':'')+'</summary>'+
-    (evidence.length?evidence.slice(0,4).map(e=>'<blockquote><span>'+esc(e.stance==='contradicts'?'Contradice':e.stance==='context'?'Contexto':'Apoya')+'</span> '+esc(e.excerpt||'Ohne Auszug')+(e.locator?.page?' <small>· S. '+esc(e.locator.page)+'</small>':'')+'</blockquote>').join(''):'<p class="small">Kein Beleg gespeichert.</p>')+
-    '<p class="kn-origin">'+esc('Origen: '+knowledgeOrigin(c)+(c.confirmed_at?' · revisada '+akteDate(c.confirmed_at):''))+'</p><div class="kn-more"><button type="button" data-knowledge-edit="'+esc(c.id)+'">Editar</button><button type="button" data-knowledge-replace="'+esc(c.id)+'">Proponer sustitución</button></div></details>'+actions+'</div>';
-}
-function paintKnowledge(){
-  const visible=knowledgeVisible();
-  const typeCounts=new Map();for(const c of visible)typeCounts.set(c.claim_type,(typeCounts.get(c.claim_type)||0)+1);
-  const rows=knowledgeType==='all'?visible:visible.filter(c=>c.claim_type===knowledgeType);
-  const stateCount=k=>knowledgeRows.filter(c=>KN_STATES[k].includes(c.status)).length;
-  const groups=new Map();
-  for(const c of rows){const key=knowledgeGroup==='topic'?'t:'+(c.topic||c.discipline||''):'f:'+(knowledgeFileOf(c)||'');if(!groups.has(key))groups.set(key,[]);groups.get(key).push(c)}
-  const ordered=[...groups.entries()].sort((a,b)=>b[1].length-a[1].length||String(b[1][0].updated_at||'').localeCompare(String(a[1][0].updated_at||'')));
-  const canAct=knowledgeFilter==='review';
-  const groupHtml=ordered.slice(0,knowledgeGroupsShown).map(([key,list])=>{
-    const fileId=key.startsWith('f:')?key.slice(2):'',file=files.find(x=>x.id===fileId);
-    const title=key.startsWith('t:')?(key.slice(2)||'Sin tema'):(file?.name||'Sin documento');
-    const confirmable=list.filter(c=>c.status==='proposed');
-    const open=knowledgeOpenGroups.has(key)||ordered.indexOf(ordered.find(x=>x[0]===key))<3;
-    return '<section class="kn-group"><div class="kn-group-head"><div><strong>'+esc(title)+'</strong><span>'+esc(list.length+(canAct?' por revisar':knowledgeFilter==='confirmed'?' confirmadas':' en el historial'))+'</span></div><div class="kn-group-actions">'+
-      (file?'<button type="button" class="kn-link" data-evidence-file="'+esc(file.id)+'">Dokument öffnen</button>':'')+
-      (canAct&&confirmable.length>1?'<button type="button" class="kn-primary" data-kn-bulk="'+esc(key)+'">'+(confirmable.length===list.length?'Alle ':'')+confirmable.length+' bestätigen</button>':'')+
-      (open?'':'<button type="button" class="kn-link" data-kn-open="'+esc(key)+'">Mostrar</button>')+'</div></div>'+
-      (open?list.slice(0,40).map(c=>knowledgeRow(c,canAct)).join('')+(list.length>40?'<p class="kn-note">'+esc((list.length-40)+' más en este grupo. Usa la búsqueda o el filtro por tipo.')+'</p>':''):'')+'</section>';
-  }).join('');
-  const empty=knowledgeRows.length?(canAct?'Nichts zu prüfen. Alle Aussagen aus den Dokumenten sind bestätigt oder verworfen.':'Keine passenden Aussagen.'):'Für dieses Projekt gibt es noch keine Aussagen. Der Desktop enthält '+files.length+' Datei(en); '+files.filter(f=>f.index_status==='indexed').length+' davon sind indexiert. Eine abgelegte Datei ist nicht automatisch geprüftes Wissen.';
-  const typeButtons=Object.keys(KN_TYPES).filter(k=>typeCounts.get(k)).map(k=>'<button type="button" class="kn-filter'+(knowledgeType===k?' is-active':'')+'" data-kn-type="'+k+'">'+esc(KN_TYPES[k][1])+'<span>'+typeCounts.get(k)+'</span></button>').join('');
-  $('#workBody').innerHTML='<div class="kn-view"><div class="kn-header"><div><h1>Conocimiento de '+esc(project.name)+'</h1><p>Was die Dokumente sagen. Prüfe es je Dokument und übernimm das Wichtige in die Akte.</p></div><button type="button" data-knowledge-new>＋ Hinzufügen</button></div>'+
-    '<label class="kn-search"><span class="kn-sr">Buscar en los documentos</span><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-3.5-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="knowledgeSearch" type="search" placeholder="Busca en las afirmaciones y en los nombres de documento…" value="'+esc(knowledgeQuery)+'"></label>'+
-    knowledgeSummary()+
-    '<div class="kn-layout"><aside class="kn-aside" aria-label="Filtros"><span class="kn-label">Estado</span>'+
-      [['review','Zu prüfen'],['confirmed','Bestätigt'],['history','Verlauf']].map(([k,l])=>'<button type="button" class="kn-filter'+(knowledgeFilter===k?' is-active':'')+'" data-kn-state="'+k+'">'+l+'<span>'+stateCount(k)+'</span></button>').join('')+
-      (typeButtons?'<span class="kn-label">Tipo</span><button type="button" class="kn-filter'+(knowledgeType==='all'?' is-active':'')+'" data-kn-type="all">Todos<span>'+visible.length+'</span></button>'+typeButtons:'')+
-      '<span class="kn-label">Agrupar por</span><div class="kn-segment"><button type="button" class="'+(knowledgeGroup==='document'?'is-active':'')+'" data-kn-group="document">Documento</button><button type="button" class="'+(knowledgeGroup==='topic'?'is-active':'')+'" data-kn-group="topic">Tema</button></div></aside>'+
-    '<div class="kn-main">'+(groupHtml||'<div class="work-empty">'+esc(empty)+'</div>')+(ordered.length>knowledgeGroupsShown?'<button type="button" class="kn-more-groups" data-kn-more>'+Math.min(10,ordered.length-knowledgeGroupsShown)+' weitere Gruppen (noch '+(ordered.length-knowledgeGroupsShown)+')</button>':'')+'</div></div></div>';
-  const search=$('#knowledgeSearch');if(search)search.oninput=e=>{knowledgeQuery=e.target.value;clearTimeout(paintKnowledge.t);paintKnowledge.t=setTimeout(()=>{paintKnowledge();const el=$('#knowledgeSearch');if(el){el.focus();el.setSelectionRange(el.value.length,el.value.length)}},250)};
-  $$('[data-kn-state]').forEach(b=>b.onclick=()=>{knowledgeFilter=b.dataset.knState;knowledgeType='all';knowledgeGroupsShown=10;paintKnowledge()});
-  $$('[data-kn-type]').forEach(b=>b.onclick=()=>{knowledgeType=b.dataset.knType;paintKnowledge()});
-  $$('[data-kn-group]').forEach(b=>b.onclick=()=>{knowledgeGroup=b.dataset.knGroup;knowledgeOpenGroups=new Set();paintKnowledge()});
-  $$('[data-kn-open]').forEach(b=>b.onclick=()=>{knowledgeOpenGroups.add(b.dataset.knOpen);paintKnowledge()});
-  $$('[data-kn-more]').forEach(b=>b.onclick=()=>{knowledgeGroupsShown+=10;paintKnowledge()});
-  $$('[data-kn-review]').forEach(b=>b.onclick=()=>void reviewKnowledge([b.dataset.knId],b.dataset.knReview));
-  $$('[data-kn-bulk]').forEach(b=>b.onclick=()=>{const list=groups.get(b.dataset.knBulk)||[];void reviewKnowledge(list.filter(c=>c.status==='proposed').map(c=>c.id),'confirmed')});
-  $$('[data-kn-akte]').forEach(b=>b.onclick=()=>void knowledgeToAkte(b.dataset.knAkte));
-  $('[data-knowledge-new]').onclick=()=>window.MINDS_PROPOSALS?.edit({kind:'work_claim',project:project.name,status:'proposed',claim_type:'fact',provenance_class:'user'});
-  $$('[data-knowledge-edit]').forEach(b=>b.onclick=()=>{const c=knowledgeRows.find(x=>x.id===b.dataset.knowledgeEdit);window.MINDS_PROPOSALS?.edit({...c,kind:'work_claim',project:project.name,evidence_excerpt:null})});
-  $$('[data-knowledge-replace]').forEach(b=>b.onclick=()=>{const c=knowledgeRows.find(x=>x.id===b.dataset.knowledgeReplace);window.MINDS_PROPOSALS?.edit({kind:'work_claim',project:project.name,statement:c.statement,claim_type:c.claim_type,topic:c.topic,discipline:c.discipline,provenance_class:c.provenance_class,status:'confirmed',supersedes_id:c.id})});
-  $$('[data-evidence-file]').forEach(b=>b.onclick=()=>void openFile(b.dataset.evidenceFile));
-}
-// Reviews go through minds_save_work_claim, so every change keeps its previous version and a receipt.
-async function saveClaimReview(c,status){
-  if(c.provenance_class==='system'){
-    const {error}=await sb.from('minds_work_claims').update({status,updated_at:new Date().toISOString(),...(status==='confirmed'?{confirmed_at:new Date().toISOString()}:{})}).eq('id',c.id);
-    return error;
-  }
-  const {error}=await sb.rpc('minds_save_work_claim',{p_claim:{id:c.id,project_id:project.id,statement:c.statement,claim_type:c.claim_type,subject:c.subject||'',topic:c.topic||'',discipline:c.discipline||'',
-    status,provenance_class:c.provenance_class,confidence:c.confidence,valid_from:c.valid_from||'',valid_to:c.valid_to||''},p_evidence:[],p_request_id:crypto.randomUUID(),p_confirmed:true});
-  return error;
-}
-async function reviewKnowledge(ids,status){
-  const list=ids.map(id=>knowledgeRows.find(x=>x.id===id)).filter(Boolean);if(!list.length)return;
-  list.forEach(c=>knowledgeBusy.add(c.id));paintKnowledge();
-  let failed=0;
-  for(const c of list){const error=await saveClaimReview(c,status);if(error)failed++;else c.status=status;knowledgeBusy.delete(c.id)}
-  paintKnowledge();
-  setStatus(failed?failed+' von '+list.length+' konnten nicht gespeichert werden. Bitte erneut versuchen.':(list.length===1?(status==='confirmed'?'Bestätigt.':'Verworfen.'):list.length+' bestätigt.'));
-}
-// A decision or deadline from a document goes straight into the project register (confirmed: Gari chose it).
-async function knowledgeToAkte(id){
-  const c=knowledgeRows.find(x=>x.id===id);if(!c)return;
-  knowledgeBusy.add(c.id);paintKnowledge();
-  const fileId=knowledgeFileOf(c),file=files.find(x=>x.id===fileId),type=c.claim_type==='deadline'?'deadline':'decision';
-  const title=String(c.statement||'').trim().slice(0,240);
-  const existing=await sb.from('minds_work_memory').select('id,title').eq('project_id',project.id).eq('memory_type',type).limit(500);
-  const norm=s=>String(s||'').toLocaleLowerCase().replace(/\s+/g,' ').trim();
-  let error=existing.error;
-  if(!error&&!(existing.data||[]).some(r=>norm(r.title)===norm(title))){
-    const day=knowledgeDateIn(c.statement)||knowledgeDateIn((c.minds_work_evidence||[]).map(e=>e.excerpt).join(' '));
-    const res=await sb.from('minds_work_memory').insert({project_id:project.id,memory_type:type,title,body:((c.minds_work_evidence||[])[0]?.excerpt||'').slice(0,4000),
-      status:'confirmed',confirmed_at:new Date().toISOString(),occurred_at:day?day+'T12:00:00Z':null,source_file_ids:fileId?[fileId]:[],
-      metadata:{source:'conocimiento',claim_id:c.id,quelle:file?.name||undefined,thema:c.topic||undefined},provenance:[{kind:'work_claim',claim_id:c.id,at:new Date().toISOString()}]});
-    error=res.error;
-  }
-  if(!error&&c.status!=='confirmed'){error=await saveClaimReview(c,'confirmed');if(!error)c.status='confirmed'}
-  knowledgeBusy.delete(c.id);paintKnowledge();
-  setStatus(error?'Es konnte nicht in die Akte übernommen werden.':(type==='deadline'?'Frist':'Entscheidung')+' eingetragen: '+title.slice(0,80));
 }
 // Ordner für alle Projekte (23.12.2026, desktop-buero.js): Der Desktop bleibt der des Projekts, gelesen und geschrieben wird dort ohne Projekt.
 const BUERO=()=>window.TBA_DESKTOP_BUERO;let fuerAlle=false;const imBuero=()=>fuerAlle&&!!folderId,desktopId=()=>imBuero()?null:project?.id||null;
@@ -1053,12 +757,6 @@ async function loadPlanner(gilt=()=>true){
   if(gilt()){buckets=b||[];tasks=karten}
 }
 function localIso(){const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
-function taskMeta(t){
-  const parts=[];if(t.priority&&t.priority!=='normal')parts.push(t.priority==='urgent'?'Dringend':t.priority==='important'?'Wichtig':'Niedrig');
-  const ids=t.assignee_person_ids||[],name=ids.length?ids.map(id=>team.find(p=>p.id===id)?.name||'Verantwortlich').join(', '):t.assignee;
-  if(name)parts.push(name);
-  return parts.join(' · ')
-}
 function taskChecklist(t){return Array.isArray(t.checklist)?t.checklist:[]}
 function taskAttachments(t){return Array.isArray(t.attachments)?t.attachments:[]}
 

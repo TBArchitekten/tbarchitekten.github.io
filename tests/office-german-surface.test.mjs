@@ -52,19 +52,14 @@ test('Die Quittungen nach dem Speichern sind deutsch',()=>{
 });
 
 test('Der Assistent heißt im Office, wie die Person ihn nennt, nie Isabella; was das Projektteam liest, sagt «KI»',()=>{
-  assert.ok(app.includes("modal(KI('Woran {wer} arbeitet')"),'der Arbeitsraum trägt den Namen des Assistenten');
   assert.ok(!app.includes("modal('Trabajo de Isabella'"));
-  assert.ok(work.includes("'<p class=\"cockpit-pflege\"><b>KI, '"),'die Pflegezeile des Projekts sagt «KI»');
+  assert.ok(work.includes("'Vorschlag der KI'"),'ein Vorschlag aus der Nacht kommt von der «KI»');
   for(const f of [app,work])assert.doesNotMatch(f.replace(/^\s*\/\/.*$/gm,''),/'[^'\n]*\bRomys?\b[^'\n]*'/,'kein «Romy» in Texten');
   assert.ok(!work.includes("'propuesta de Isabella'"));
 });
 
-test('Der Eingang ist deutsch und zeigt nur den Tab, den das Office hat',()=>{
-  assert.match(shell,/<h1>Eingang<\/h1>/);
-  assert.match(shell,/data-bandeja-view="confirm">Zu bestätigen</);
-  // isabella-feed und isabella-ideas gibt es im Office nicht: diese Tabs bleiben verborgen.
-  assert.match(shell,/data-bandeja-view="suggest" hidden>/);
-  assert.match(shell,/data-bandeja-view="ideas" hidden>/);
+test('Der Eingang ist kein eigener Bildschirm mehr, auch kein verborgener',()=>{
+  assert.doesNotMatch(shell,/bandejaScreen|data-bandeja-view|<h1>Eingang<\/h1>/);
   for(const gone of ['<h1>Bandeja</h1>','Por confirmar','Desliza para actualizar','Lo que Isabella propone'])
     assert.ok(!shell.includes(gone),'noch spanisch: '+gone);
 });

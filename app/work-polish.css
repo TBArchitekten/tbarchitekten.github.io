@@ -434,16 +434,6 @@ body[data-section="work"] details.work-completed[hidden]{display:none!important}
 body[data-section="work"] .work-board.is-filtered .work-task-list[data-work-task-list="open"]:not(:has(> [data-work-task]:not([hidden])))::after{
   content:"Keine passenden Aufgaben";display:block;padding:10px 4px;color:#9a9ea7;font-size:12px}
 
-/* Terminplan and Kostenberechnung tabs: a short choice when a project has several. */
-.work-tool-menu{
-  position:fixed;z-index:1000;min-width:240px;max-width:260px;padding:6px;border-radius:12px;background:#fff;
-  border:1px solid rgba(30,35,45,.12);box-shadow:0 12px 32px rgba(20,25,35,.18)}
-.work-tool-menu a{
-  display:flex;flex-direction:column;gap:2px;padding:9px 10px;border-radius:8px;color:#1f2228;text-decoration:none;
-  font-size:13px;font-weight:600}
-.work-tool-menu a small{color:#7a7f89;font-weight:500;font-size:11px}
-.work-tool-menu a:hover,.work-tool-menu a:focus-visible{background:#f1f4f8;outline:none}
-
 /* Terminplan und Kostenberechnung als Reiter (Gari, 24.11.2026): Die Werkzeugseite füllt den Platz unter den Reitern
    und bleibt beim Wechsel offen. Mehrere Fassungen (z. B. LPH 3 und LPH 5) wählt man über der Seite. */
 body[data-section="work"] #workScreen #workBody[hidden],
