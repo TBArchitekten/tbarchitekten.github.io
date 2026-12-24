@@ -56,7 +56,7 @@ async function haus(t){
 test('Erst wählen, dann zeichnen: Außenwände in einem Zug, Innenwände von Wand zu Wand, Fenster und Tür mit einem Tippen',async()=>{
   const t=await seite({adresse:'',db:{office_machbarkeiten:[]}}),{page}=t;
   try{
-    await t.leer();const namen=await page.locator('.sz-bauwahl [data-modus]').allInnerTexts();assert.equal(namen.length,5);await t.modus('wand');assert.match(await page.locator('.sz-womit').innerText(),/Außenwand\s+46 cm\s+Innenwand\s+14,5 cm\s+EG/);
+    await t.leer();const namen=await page.locator('.sz-bauwahl [data-modus]').allInnerTexts();assert.equal(namen.length,8);await t.modus('wand');assert.match(await page.locator('.sz-womit').innerText(),/Außenwand\s+46 cm\s+Innenwand\s+14,5 cm\s+EG/);
     await t.z([[0,0],[10,0],[10,8],[0,8],[0,.15]]);let b=await t.bau();assert.equal(b.waende.length,4);nah(b.waende.reduce((a,w)=>a+lang(w),0),36,.8);for(const w of b.waende)assert.ok(Math.abs(w.a[0]-w.b[0])<.005||Math.abs(w.a[1]-w.b[1])<.005,'im Lot');assert.equal(b.raeume.length,1);assert.ok(b.waende.every(w=>w.typ==='aw-ziegel'&&Math.abs(w.s-.46)<.002));
     await page.click('[data-opt=innenwand]');assert.equal(await page.locator('[data-opt=innenwand]').getAttribute('aria-pressed'),'true');await t.z([[4,.3],[4,7.7]]);await t.z([[4.1,4],[9.8,4]]);b=await t.bau();assert.equal(b.raeume.length,3,'drei Räume');assert.deepEqual(b.waende.slice(4).map(w=>w.typ),['iw-115','iw-115']);
     // Ohne Wand kein Fenster; auf der Wand sitzt es, wo getippt wurde.

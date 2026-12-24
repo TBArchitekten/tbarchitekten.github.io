@@ -46,8 +46,8 @@ function neu(o){
   }
   function beginne(p,{z,nurZu}){
     const q=plan(p),g=griff(p,z);vorschau=null;if(g){zug={...g,...stand()};return}const t=treffer(p,z),mo=o.modus();
-    if(mo==='fenster'||mo==='tuer'){if(t?.e==='oeffnung'){zug={art:'tipp',t,nurZu};return}const w=wandBei(q,waende(),nahe(z));zug=w?{art:'setz',w:w.w,m0:laengs(w.w,q),q0:q}:{art:'tipp',t:null,nurZu,leer:true};if(w)setzVorschau(q);return}
-    zug={art:'strich',l:[p],t,nurZu,z};
+    if(mo==='fenster'||mo==='tuer'){if(t?.e==='oeffnung'){zug={art:'tipp',t,nurZu};return}const w=wandBei(q,waende(),nahe(z));const x=w?null:o.anderes?.(p,z)||null;zug=w?{art:'setz',w:w.w,m0:laengs(w.w,q),q0:q}:{art:'tipp',t:x,nurZu,leer:!x};if(w)setzVorschau(q);return}
+    zug={art:'strich',l:[p],t:t||o.anderes?.(p,z)||null,nurZu,z};
   }
   // Neue Achsen; die Öffnungen bleiben, wo sie im Haus sind. Was in einer kürzeren Wand keinen Platz mehr hat, ist beim Ziehen nicht zu sehen (an: '')
   // und geht erst, wenn man loslässt.
@@ -64,7 +64,7 @@ function neu(o){
     o.melde((nur('fenster')?n===1?'Ein Fenster hat':n+' Fenster haben':nur('tuer')?n===1?'Eine Tür hat':n+' Türen haben':n+' Öffnungen haben')+' in der Wand keinen Platz mehr.',{rueck:true});
   }
   function setzVorschau(q){
-    const g=zug,tuer=o.modus()==='tuer',m1=laengs(g.w,q),weit=Math.abs(m1-g.m0),frei=weit>.4,breit=frei?Math.round(weit/.05)*.05:std().w,x=oeffnungen().filter(y=>y.an===g.w.i),l=G.sitz(g.w,frei?(m1+g.m0)/2:g.m0,breit,x);
+    const g=zug,tuer=o.modus()==='tuer',m1=laengs(g.w,q),weit=Math.abs(m1-g.m0),frei=weit>.4,breit=frei?Math.round(weit/.05)*.05:std().w,x=oeffnungen().filter(y=>y.an===g.w.i),l=G.sitz(g.w,frei?(m1+g.m0)/2:g.m0,breit,x,.05,G.hausecke(waende(),g.w));
     // Die Tür schlägt auf die Seite auf, zu der der Stift zeigt; von wo man zieht, da sitzt das Band.
     vorschau=l===null?null:{w:g.w,m:l,breit,au:seiteVon(g.w,Math.abs(G.fuss(q,g.w.a,g.w.b).n)>g.w.s/2?q:g.q0),sp:tuer&&frei&&m1<g.m0?1:0};
   }
@@ -96,7 +96,7 @@ function neu(o){
   }
   function randSchieben(l,i,d){const n=l.length,a=l[i],b=l[(i+1)%n],u=G.richt(a,b),q=G.plus(a,G.links(u),d),v0=l[(i+n-1)%n],v1=l[(i+2)%n],A1=G.schnitt(q,u,v0,G.richt(v0,a)),B1=G.schnitt(q,u,b,G.richt(b,v1));if(!A1||!B1)return null;const o1=l.map(p=>[...p]);o1[i]=A1;o1[(i+1)%n]=B1;return Math.abs(G.flaeche(o1))>.5?o1:null}
   function quer(q,i,d,r){const n=Math.round(d/r)*r;zeige(q,schritteFuer(q,G.bewege(q.waende,{i,quer:n})));return n}
-  function schieb(g,um,fein,schirm=null){const m1=G.sitz(g.w,g.x.m+um,g.x.w,g.oeff.filter(y=>y.an===g.w.i&&y.i!==g.x.i),fein?.01:.05);if(m1===null)return;zeige(g,[['~',g.x.i,R.oeffDing(grund(),g.w,m1,g.x.w)]]);if(schirm)o.hinweis(m(m1-g.x.w/2)+' · '+m(G.abst(g.w.a,g.w.b)-m1-g.x.w/2),schirm)}
+  function schieb(g,um,fein,schirm=null){const m1=G.sitz(g.w,g.x.m+um,g.x.w,g.oeff.filter(y=>y.an===g.w.i&&y.i!==g.x.i),fein?.01:.05,G.hausecke(g.waende,g.w));if(m1===null)return;zeige(g,[['~',g.x.i,R.oeffDing(grund(),g.w,m1,g.x.w)]]);if(schirm)o.hinweis(m(m1-g.x.w/2)+' · '+m(G.abst(g.w.a,g.w.b)-m1-g.x.w/2),schirm)}
   function ende(p,{weg}){
     const g=zug,q=vorschau;zug=null;vorschau=null;o.hinweis('');if(!g)return;const x=grund();
     if(g.art==='strich'){
@@ -201,20 +201,21 @@ function neu(o){
     const zeig=()=>{const n=geschoss(),da=new Set([...R.mitWaenden(o.d()).map(R.geschossVon),n]),alle=[...da].sort((p,q)=>q-p),oben=Math.max(...da)+1,unten=Math.min(...da)-1,hoch=blattJetzt()?.gh>0?blattJetzt().gh:R.GH,kann=waende().length>2;
       b.innerHTML='<div class="sz-kopf"><strong>Geschoss</strong></div><div class="sz-geschosse"><button type="button" class="neu" data-neu="'+oben+'">'+o.I.plus+'<span>'+R.geschossName(oben)+'</span></button>'+alle.map(q=>'<button type="button" data-ge="'+q+'" aria-pressed="'+(q===n)+'"><span>'+R.geschossName(q)+'</span></button>').join('')+'<button type="button" class="neu" data-neu="'+unten+'">'+o.I.plus+'<span>'+R.geschossName(unten)+'</span></button></div>'+(kann?'<label class="sz-haken"><input type="checkbox" data-mit '+(mit?'checked':'')+'><span>Außenwände ins neue Geschoss mitnehmen</span></label>':'')+feld('Geschosshöhe','gh',de(hoch),'m')+'<p class="sz-hilfe">Die Höhe zählt von Boden zu Boden. Jedes Geschoss liegt auf seinem eigenen Transparentpapier.</p>'};zeig();o.platziere(b,anker);
     b.onclick=e=>{const q=e.target.closest('button');if(!q)return;if(q.dataset.neu){const n=+q.dataset.neu;o.zu();o.geschossBlatt(n,mit&&waende().length>2?aussenwaende():[]);return}if(q.dataset.ge){const n=+q.dataset.ge;o.zu();if(n!==geschoss())o.geschossBlatt(n)}};
-    b.onchange=e=>{if('mit' in e.target.dataset){mit=e.target.checked;return}if(e.target.dataset.f==='gh'){const n=zahl(e.target.value);if(!(n>=2&&n<=12)){zeig();return o.melde('Bitte eine Höhe zwischen 2 und 12 Metern.')}o.tu([['b',{id:o.blatt(),gh:Math.round(n*100)/100}]])}};
+    b.onchange=e=>{if('mit' in e.target.dataset){mit=e.target.checked;return}if(e.target.dataset.f==='gh'){const n=zahl(e.target.value);if(!(n>=2&&n<=12)){zeig();return o.melde('Bitte eine Höhe zwischen 2 und 12 Metern.')}const gh=Math.round(n*100)/100;o.tu([['b',{id:o.blatt(),gh}],...R.treppenNach(o.d(),o.blatt(),gh)])}};
   }
   /* Vom Baukörper zum Grundriss: teile (Rechtecke in Metern) → seine Außenwände, innen am Umriss, auf einem eigenen Blatt */
   function beginnen(teile){const p=G.vereint(teile);if(!p)return false;const st=dickeVon('aussenwand'),x=grund();o.geschossBlatt(0,G.ausUmriss(p,st).map(w=>({a:'e',e:'wand',...R.wandDing(x,{...w,s:st}),...mitTyp('aussenwand')})),{neu:true});v.wandart='innenwand';o.sichere();return true}
 
+  const geschossKnopf=()=>'<button type="button" class="sz-ge" data-opt="geschoss" aria-label="Geschoss: '+R.geschossName(geschoss())+'" aria-expanded="false">'+R.geschossName(geschoss())+'</button>';
   // Was die Werkzeugleiste zum Gewählten zeigt: womit das nächste Teil gezeichnet wird
   function optionen(){
-    const mo=o.modus(),ge='<button type="button" class="sz-ge" data-opt="geschoss" aria-label="Geschoss: '+R.geschossName(geschoss())+'" aria-expanded="false">'+R.geschossName(geschoss())+'</button>',eins=(was,n,w,an=null)=>'<button type="button" class="sz-typ" data-opt="'+was+'" aria-expanded="false"'+(an===null?'':' aria-pressed="'+an+'"')+'><b>'+esc(n)+'</b><span>'+esc(w)+'</span></button>';
+    const mo=o.modus(),ge=geschossKnopf(),eins=(was,n,w,an=null)=>'<button type="button" class="sz-typ" data-opt="'+was+'" aria-expanded="false"'+(an===null?'':' aria-pressed="'+an+'"')+'><b>'+esc(n)+'</b><span>'+esc(w)+'</span></button>';
     const womit=a=>[v.dick[a]>0?'':typVon(a).kuerzel,zenti(dickeVon(a))].filter(Boolean).join(' · ');
     if(mo==='wand')return eins('aussenwand','Außenwand',womit('aussenwand'),v.wandart==='aussenwand')+eins('innenwand','Innenwand',womit('innenwand'),v.wandart==='innenwand')+ge;
     if(mo==='decke')return eins('decke',v.dick.decke>0?'Eigene Dicke':A.titel(typVon('decke')),womit('decke'))+ge;const n=std();return eins('masse',mo==='tuer'?'Tür':n.bh<.05?'Bodentief':'Fenster',de(n.w)+' × '+de(n.hh))+ge;
   }
   function option(was,b){if(was==='geschoss')return geschossWahl(b);if(was==='masse')return oeffnungWahl(b);if(was==='decke')return typenWahl(b,null,'decke');if(v.wandart!==was){v.wandart=was;o.sichere();o.zeigen();return}typenWahl(b,null,was)}
-  return {beginne,ziehe,ende,abbruch,male,zeiger,griff,treffer,eckenVon,leiste,klick,loesche,imRaum,optionen,option,beginnen,raumBei,aussenwaende,womit:()=>{const a={aussen:'aussenwand',innen:'innenwand',decke:'decke'},je=f=>Object.fromEntries(Object.entries(a).map(([k1,x])=>[k1,f(x)]));return {dicke:je(dickeVon),typ:je(x=>v.dick[x]>0?'':typVon(x).id)}},get zieht(){return !!zug}};
+  return {umriss:deckeAus,geschossKnopf,beginne,ziehe,ende,abbruch,male,zeiger,griff,treffer,eckenVon,leiste,klick,loesche,imRaum,optionen,option,beginnen,raumBei,aussenwaende,womit:()=>{const a={aussen:'aussenwand',innen:'innenwand',decke:'decke'},je=f=>Object.fromEntries(Object.entries(a).map(([k1,x])=>[k1,f(x)]));return {dicke:je(dickeVon),typ:je(x=>v.dick[x]>0?'':typVon(x).id)}},get zieht(){return !!zug}};
 }
 window.TBA_SKIZZE_WAENDE=Object.freeze({neu,VORGABE,FENSTER,TUEREN,RAUMNAMEN});
 })();

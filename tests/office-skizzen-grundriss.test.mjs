@@ -45,7 +45,8 @@ test('Verbunden bleibt verbunden: eine Wand schieben, eine Ecke ziehen',()=>{
 });
 
 test('Öffnungen bleiben in ihrer Wand, mit Abstand zu Ecke und Nachbarn',()=>{
-  const w=HAUS[0];assert.equal(G.sitz(w,5,1.26),5);nah(G.sitz(w,.2,1.26),.75,.03);nah(G.sitz(w,9.9,1.26),9.25,.03);assert.equal(G.sitz(W('k',[0,0],[1,0]),.5,1.26),null,'zu kurz');
+  const w=HAUS[0];nah(G.sitz(w,5,1.26)-.63,4.35,1e-9);// Der Pfeiler neben der Öffnung bekommt ein rundes Maß, gemessen von der Ecke des Hauses.
+  const ecke=G.hausecke(HAUS,w);nah(ecke,-HAUS.find(x=>x!==w&&(x.b[0]===w.a[0]&&x.b[1]===w.a[1]||x.a[0]===w.a[0]&&x.a[1]===w.a[1])).s/2,1e-6);const m0=G.sitz(w,3.1,1.26,[],.05,ecke),pf=m0-.63-ecke;nah(pf/.05,Math.round(pf/.05),1e-6);nah(G.sitz(w,.2,1.26),.75,.03);nah(G.sitz(w,9.9,1.26),9.25,.03);assert.equal(G.sitz(W('k',[0,0],[1,0]),.5,1.26),null,'zu kurz');
   const m=G.sitz(w,5.2,1.26,[{m:5,w:1.26}]);assert.ok(Math.abs(m-5)>=1.36-1e-6,'neben dem Fenster, das schon da ist: '+m);
 });
 

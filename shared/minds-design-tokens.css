@@ -149,6 +149,7 @@
 :root[data-avatar-farbe="gelb"]{--m-akzent:#f6cd57;--m-akzent-hover:#ddb84e;--m-auf-akzent:#1d1d1f;--m-akzent-rand:rgba(246,205,87,.62);--m-akzent-ring:rgba(246,205,87,.16)}
 :root[data-avatar-farbe="koralle"]{--m-akzent:#ef876e;--m-akzent-hover:#d77a63;--m-auf-akzent:#1d1d1f;--m-akzent-rand:rgba(239,135,110,.62);--m-akzent-ring:rgba(239,135,110,.16)}
 
-/* Safari zählt den ganzen Text eines Auswahl- oder Dateifelds zur Breite der Seite, auch das Abgeschnittene: Ein langer Eintrag machte am
-   iPhone die Seite seitlich verschiebbar. Eine Regel für alle Seiten, weil es jede treffen kann (24.12.2026). */
-select,input[type=file]{contain:paint}
+/* Safari zählt den ganzen Text eines Auswahl- oder Dateifelds zur Breite der Seite, auch das Abgeschnittene: Ein langer Eintrag machte die Seite
+   seitlich verschiebbar. Am iPhone trifft das ein Dateifeld, auch ein verstecktes, und dort hilft nur overflow. Eine Regel für alle Seiten, weil es
+   jede treffen kann (24.12.2026). */
+select,input[type=file]{contain:paint}input[type=file]{overflow:hidden}

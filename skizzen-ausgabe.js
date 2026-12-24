@@ -49,7 +49,7 @@ function pdfFlaeche({grund,schrift,schriftFett,unterlagen}){
     setTransform(...m){lage=m;out.push(m.map(n).join(' ')+' cm')},transform(...m){lage=K.mal(lage,m);out.push(m.map(v=>String(Math.round(v*1e6)/1e6)).join(' ')+' cm')},translate(a,b){x.transform(1,0,0,1,a,b)},rotate(w){const a=Math.cos(w),b=Math.sin(w);x.transform(a,b,-b,a,0,0)},scale(a,b){x.transform(a,0,0,b,0,0)},
     beginPath(){p=new Pfad()},moveTo:(a,b)=>p.moveTo(a,b),lineTo:(a,b)=>p.lineTo(a,b),bezierCurveTo:(...a)=>p.bezierCurveTo(...a),quadraticCurveTo:(...a)=>p.quadraticCurveTo(...a),arc:(...a)=>p.arc(...a),rect:(...a)=>p.rect(...a),closePath:()=>p.closePath(),clip(){out.push(p.o.join(' ')+' W n')},
     fill(q){zeile(q||p,'f')},stroke(q){zeile(q||p,'S')},fillRect(a,b,w,h){const q=new Pfad();q.rect(a,b,w,h);zeile(q,'f')},strokeRect(a,b,w,h){const q=new Pfad();q.rect(a,b,w,h);zeile(q,'S')},
-    fillText(t,a,b){schreib(t,a,b,0)},strokeText(t,a,b){schreib(t,a,b,1)},drawImage(){},createPattern(){return '#000000'},setLineDash(){},
+    measureText(t){const m=/(\d{3}) ([\d.]+)px/.exec(c.font)||[0,'400','4'],F=+m[1]>=600?schriftFett:schrift;return {width:teile(t,F.font).reduce((a,q)=>a+F.font.widthOfTextAtSize(q.t,q.hoch?+m[2]*.6:+m[2]),0)}},fillText(t,a,b){schreib(t,a,b,0)},strokeText(t,a,b){schreib(t,a,b,1)},drawImage(){},createPattern(){return '#000000'},setLineDash(){},
     kornMuster(k,bild){if(!muster.has(k))muster.set(k,{name:'M'+muster.size,bild:bild()});return muster.get(k)},
     unterlage(u){const e=unterlagen.get(u.i);if(!e)return;c.m=u.plan?'multiply':'';out.push('q '+gs()+e.lage(u.w,u.v).map(v=>String(Math.round(v*1e6)/1e6)).join(' ')+' cm /'+e.name+' Do Q');c.m=''}};
   return x;
@@ -63,7 +63,7 @@ const FORMAT={A4:[210,297],A3:[297,420]},BLATT=[...Object.values(FORMAT),[420,59
 /* Der Grundriss ohne den Lageplan: alles, was gebaut ist, mit etwas Rand. Was gezeichnet oder geschrieben ist und bis dorthin reicht, kommt ganz
    mit; auf einem Lageplan gilt das für die Blätter des Hauses und für jeden Text, sonst liefe eine Straße das Blatt voll. */
 function hausfeld(d){
-  let k=K.leer();const bau=new Set(),da=x=>K.blattVon(d,x.b)?.da!==0;for(const x of d.dinge.values())if((x.ax||x.pl)&&da(x)){k=K.vereint(k,K.ausmass(x));bau.add(x.b)}if(K.istLeer(k))return null;
+  let k=K.leer();const bau=new Set(),da=x=>K.blattVon(d,x.b)?.da!==0;for(const x of d.dinge.values())if((x.ax||x.pl||x.e==='treppe')&&da(x)){k=K.vereint(k,K.ausmass(x));bau.add(x.b)}if(K.istLeer(k))return null;{const u=window.TBA_SKIZZE_BAUTEILE.ueberstand(d);if(!K.istLeer(u))k=K.vereint(k,u)}
   const g=R().grund(d),rest=[...d.dinge.values()].filter(x=>!x.ax&&!x.pl&&!['u','m','e'].includes(x.a)&&da(x)&&(g?.art!=='lage'||bau.has(x.b)||x.a==='t')).map(x=>{const a=K.ausmass(x);return K.weiter(x.a==='t'?[a[0],a[1],a[2]+(a[2]-a[0])*.12,a[3]]:a,1.5)});
   k=K.weiter(k,R().mmJeMeter(g));for(let neu=true;neu;){neu=false;for(let i=rest.length;i--;)if(K.schneidet(rest[i],k)){const q=K.vereint(k,rest.splice(i,1)[0]);neu=neu||q.some((v,j)=>v!==k[j]);k=q}}
   return k;

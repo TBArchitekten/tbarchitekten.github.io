@@ -168,7 +168,8 @@ function neu(ort,{melde=()=>{},bilder=null,grundzoom=5}={}){
   }
   function radiere(spur){
     const z=zug,k=K.kasten(spur,z.r),treffer=[];
-    for(const x of reihe()){if(!['s','g','f','k','t','e'].includes(x.a)||!K.schneidet(kasten(x),k))continue;const bl=K.blattVon(d,x.b)||d.blaetter[0];if(bl.da===0||bl.fest||bl.id!==blatt().id)continue;
+    // Das Dach liegt genau über den Außenwänden: Wer eine Wand wegnimmt, meint nicht das Dach.
+    for(const x of reihe()){if(!['s','g','f','k','t','e'].includes(x.a)||x.e==='dach'||!K.schneidet(kasten(x),k))continue;const bl=K.blattVon(d,x.b)||d.blaetter[0];if(bl.da===0||bl.fest||bl.id!==blatt().id)continue;
       if(x.a!=='s'||gerat.ganz){if(spur.some(p=>K.getroffen(x,p,z.r))||x.a==='s'&&K.radiere(K.punkteVon(x),spur,z.r,x.g*.5))treffer.push([x,[]]);continue}
       const rest=K.radiere(K.punkteVon(x),spur,z.r,x.g*.5);if(rest)treffer.push([x,rest]);
     }

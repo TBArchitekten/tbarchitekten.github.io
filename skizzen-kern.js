@@ -409,7 +409,7 @@ function versetzt(x,m){
   if(x.a==='s'||x.a==='f'||x.a==='g')return {m:(x.m?mal(m,x.m):m).map((v,i)=>rund(v,i<4?6:4)),...(x.g&&Math.abs(k-1)>1e-6?{g:rund(x.g*k,4)}:{})};
   if(x.ax)return {ax:paare(x.ax).flatMap(p=>wendeAn(m,p)).map(n=>rund(n,3)),...(Math.abs(k-1)>1e-6?{s:rund(x.s*k,3)}:{})};
   if(x.pl)return {pl:paare(x.pl).flatMap(p=>wendeAn(m,p)).map(n=>rund(n,3))};
-  if(x.a==='u'||x.a==='k'||x.a==='e'){const q=wendeAn(m,[x.x+x.w/2,x.y+x.v/2]),b=x.w*k,h=x.v*k;return {x:rund(q[0]-b/2),y:rund(q[1]-h/2),w:rund(b),v:rund(h),d:rund((x.d||0)+w,5)}}
+  if(x.a==='u'||x.a==='k'||x.a==='e'){const q=wendeAn(m,[x.x+x.w/2,x.y+x.v/2]),b=x.w*k,h=x.v*k;return {x:rund(q[0]-b/2),y:rund(q[1]-h/2),w:rund(b),v:rund(h),d:rund((x.d||0)+w,5),...(x.lb&&Math.abs(k-1)>1e-6?{lb:rund(x.lb*k),...(x.ta?{ta:rund(x.ta*k)}:{})}:{})}}
   if(x.a==='t'){const q=wendeAn(m,[x.x,x.y]);return {x:rund(q[0]),y:rund(q[1]),g:rund(x.g*k),...(x.w?{w:rund(x.w*k)}:{})}}
   if(x.a==='m'){const q=wendeAn(m,[x.x,x.y]);return {x:rund(q[0]),y:rund(q[1])}}
   return {};
@@ -429,7 +429,8 @@ function getroffen(x,p,r){
   if(x.a==='e'){const c=Math.cos(x.d||0),e=Math.sin(x.d||0),u=p[0]-x.x-x.w/2,v=p[1]-x.y-x.v/2;return Math.abs(u*c+v*e)<=x.w/2+r&&Math.abs(v*c-u*e)<=x.v/2+r}
   const k=ausmass(x);return p[0]>=k[0]-r&&p[0]<=k[2]+r&&p[1]>=k[1]-r&&p[1]<=k[3]+r;
 }
-const inhalt=d=>{let k=leer();for(const x of d.dinge.values())k=vereint(k,ausmass(x));return k};
+// Alles, was zu sehen ist, auch was sich aus den Dingen ergibt und über sie hinausreicht: Maßketten und der Überstand eines Dachs (skizzen-bauteile.js)
+const inhalt=d=>{let k=leer();for(const x of d.dinge.values())k=vereint(k,ausmass(x));const u=root.TBA_SKIZZE_BAUTEILE?.ueberstand?.(d);return u&&!istLeer(u)?vereint(k,u):k};
 
 const api={s,klemme,misch,abstand,rund,kennung,packe,entpacke,feinheitFuer,feinheitVon,glaetter,WERKZEUGE,werkzeug,radien,umriss,linie,svgPfad,laeufe,kreis,
   leer,istLeer,vereint,weiter,schneidet,kasten,zumSegment,zurLinie,innen,flaeche,laenge,schwerpunkt,radiere,ecken,winkel,rasten,erkenne,massstabAus,massstabText,meter,quadrat,eichen,meterAus,

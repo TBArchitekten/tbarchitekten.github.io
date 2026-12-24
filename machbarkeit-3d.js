@@ -35,7 +35,7 @@ async function einrichten(el,o){
   const lack=(f,opt={})=>new T.MeshLambertMaterial({color:f,side:T.DoubleSide,...opt});
   const mat={fremd:lack('#dfe0e1'),fremdDach:lack('#cfd1d3'),wand:lack('#ffffff'),dach:lack('#8b8f96'),falsch:lack('#fbe3df'),griff:new T.MeshBasicMaterial({color:farbe('--m-blue','#0062cc')}),bruestung:lack('#ffffff',{transparent:true,opacity:.55,depthWrite:false}),platte:lack('#d9dbde'),kante:new T.LineBasicMaterial({color:farbe('--m-ink','#171717')}),kanteFremd:new T.LineBasicMaterial({color:'#9a9da3'}),kanteBlau:new T.LineBasicMaterial({color:farbe('--m-blue','#0062cc')}),kanteRot:new T.LineBasicMaterial({color:farbe('--m-error','#b3261e')})};
   // Bauteile aus dem Skizzenbuch: weiße Wände, helle Böden, Glas, Rahmen und Türblatt
-  const stoff={wand:mat.wand,decke:lack('#ebe8e2'),rahmen:lack('#5c6066'),blatt:lack('#c9b591'),glas:lack('#a9c3d6',{transparent:true,opacity:.38,depthWrite:false}),aus:lack('#c5daf5')};
+  const stoff={wand:mat.wand,decke:lack('#ebe8e2'),rahmen:lack('#5c6066'),blatt:lack('#c9b591'),stufe:lack('#ddd7cb'),dach:lack('#b4aea4'),glas:lack('#a9c3d6',{transparent:true,opacity:.38,depthWrite:false}),aus:lack('#c5daf5')};
   let teile=[],gewaehlt='';
   const glas=(f,d)=>new T.MeshBasicMaterial({color:f,transparent:true,opacity:d,depthWrite:false,side:T.DoubleSide});
   const leere=g=>{g.traverse(x=>{x.geometry?.dispose?.();if(x.userData.eigen)x.material?.dispose?.()});g.clear()};
