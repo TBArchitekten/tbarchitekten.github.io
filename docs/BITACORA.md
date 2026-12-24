@@ -29,7 +29,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo verificarlo: 16 Seiten auf zufälligen Wegen am Rechner und am Telefon; Einheitentests und die Browser-Tests von 23 betroffenen Seiten und Abläufen.
 - Pendiente / limitaciones: Umbenennen und Verschieben im Desktop fragen noch mit dem Fenster des Browsers.
 - Nachtrag: PR #447 (Skizzenbuch) wurde am 24.12.2026 um 09:53 zusammengeführt; die Seiten sind mit main verglichen.
-- PR: (siehe Merge)
+- PR: #448
 
 ---
 
