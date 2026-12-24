@@ -60,8 +60,14 @@ function ausschnitt(d){
   if(!K.istLeer(plan)){const p=K.weiter(plan,6);if(k[0]>=p[0]&&k[1]>=p[1]&&k[2]<=p[2]&&k[3]<=p[3])return plan;return K.weiter(K.vereint(plan,k),4)}return K.weiter(k,6);
 }
 const FORMAT={A4:[210,297],A3:[297,420]},BLATT=[...Object.values(FORMAT),[420,594],[594,841],[841,1189]];
-// Der Grundriss ohne den Lageplan: um alles, was gebaut ist, mit etwas Rand
-function hausfeld(d){let k=K.leer();for(const x of d.dinge.values())if((x.ax||x.pl)&&K.blattVon(d,x.b)?.da!==0)k=K.vereint(k,K.ausmass(x));return K.istLeer(k)?null:K.weiter(k,R().mmJeMeter(R().grund(d)))}
+/* Der Grundriss ohne den Lageplan: alles, was gebaut ist, mit etwas Rand. Was gezeichnet oder geschrieben ist und bis dorthin reicht, kommt ganz
+   mit; auf einem Lageplan gilt das für die Blätter des Hauses und für jeden Text, sonst liefe eine Straße das Blatt voll. */
+function hausfeld(d){
+  let k=K.leer();const bau=new Set(),da=x=>K.blattVon(d,x.b)?.da!==0;for(const x of d.dinge.values())if((x.ax||x.pl)&&da(x)){k=K.vereint(k,K.ausmass(x));bau.add(x.b)}if(K.istLeer(k))return null;
+  const g=R().grund(d),rest=[...d.dinge.values()].filter(x=>!x.ax&&!x.pl&&!['u','m','e'].includes(x.a)&&da(x)&&(g?.art!=='lage'||bau.has(x.b)||x.a==='t')).map(x=>{const a=K.ausmass(x);return K.weiter(x.a==='t'?[a[0],a[1],a[2]+(a[2]-a[0])*.12,a[3]]:a,1.5)});
+  k=K.weiter(k,R().mmJeMeter(g));for(let neu=true;neu;){neu=false;for(let i=rest.length;i--;)if(K.schneidet(rest[i],k)){const q=K.vereint(k,rest.splice(i,1)[0]);neu=neu||q.some((v,j)=>v!==k[j]);k=q}}
+  return k;
+}
 async function pdf(d,{format='passend',sb,lager,titel='',fuss='',raster=false,feld=null,marken=null}){
   const L=await pdfLib(),PT=72/25.4,plan=/^1:(\d+)$/.exec(format),k=plan&&hausfeld(d)||feld||ausschnitt(d),w=k[2]-k[0],h=k[3]-k[1],doc=await L.PDFDocument.create();doc.setTitle(titel||'Skizze');doc.setProducer('TBA Office');doc.setCreator('TBA Office · Skizzenbuch');
   let pb=w,ph=h,f=1,ox=0,oy=0;if(FORMAT[format]){[pb,ph]=w>h?[...FORMAT[format]].reverse():FORMAT[format];const r=10,u=fuss?8:0;f=Math.min((pb-2*r)/w,(ph-2*r-u)/h);const m=d.seite.massstab;if(m&&f<1&&f>.995)f=1;ox=(pb-w*f)/2;oy=r+(ph-2*r-u-h*f)/2}
@@ -91,7 +97,7 @@ async function pdf(d,{format='passend',sb,lager,titel='',fuss='',raster=false,fe
   const e=f*PT*g/z,grund=[e,0,0,-e,ox*PT*g,(ph-oy)*PT*g],ctx=pdfFlaeche({grund,schrift,schriftFett,unterlagen}),ton=(d.seite.ton||'weiss')!=='weiss';
   if(ton&&(FORMAT[format]||plan)){ctx.fillStyle=M.papierton(d.seite);ctx.fillRect(0,0,w*z,h*z)}
   M.alles(ctx,d,{...sicht,druck:f,...(plan?{ohneSchleier:true,ohneUnterlagen:true,ohneHaeuser:true}:{}),z,x:-k[0]*z,y:-k[1]*z,dpr:1,markenZoom:5,schrift:2.6/Math.min(1,f),ohneMarken:!marken,ohneRaster:!raster,bilder:()=>null},k);
-  if((FORMAT[format]||plan)&&fuss){ctx.save();ctx.setTransform(1/e*PT*g,0,0,1/e*PT*g,-ox*PT*g/e,-oy*PT*g/e);ctx.fillStyle=M.farbe('grau4');ctx.font='400 2.8px x';ctx.textBaseline='alphabetic';ctx.fillText([fuss,zusatz].filter(Boolean).join(' · '),10,ph-7);const m=d.seite.massstab;if(m){ctx.textAlign='right';ctx.fillText(plan?format:Math.abs(f-1)<.004?'1:'+K.massstabText(m):'verkleinert, nicht im Maßstab',pb-10,ph-7)}ctx.restore()}
+  if((FORMAT[format]||plan)&&fuss){ctx.save();ctx.setTransform(1/e*PT*g,0,0,1/e*PT*g,-ox*PT*g/e,-oy*PT*g/e);ctx.fillStyle=M.farbe('grau4');ctx.font='400 2.8px x';ctx.textBaseline='alphabetic';ctx.fillText([fuss,zusatz].filter(Boolean).join(' · '),10,ph-7);const m=d.seite.massstab;if(m){ctx.textAlign='right';ctx.fillText(plan?format:Math.abs(f-1)<.004?'1:'+K.massstabText(m):(f<1?'verkleinert':'vergrößert')+', nicht im Maßstab',pb-10,ph-7)}ctx.restore()}
   ctx.out.push('Q');
   for(const {name,a,m} of ctx.deck.values())gsSetzen(L,doc,seite,name,{Type:'ExtGState',ca:a,CA:a,...(m?{BM:'Multiply'}:{})});
   if(ctx.muster.size){
@@ -125,7 +131,7 @@ async function png(d,{lager,geschoss,lang=3600,durchsichtig=false,raster=true,fe
 // ---------- Dialog ----------
 const blattgroesse=k=>{const w=Math.round(k[2]-k[0]),h=Math.round(k[3]-k[1]),a=[['A0',841,1189],['A1',594,841],['A2',420,594],['A3',297,420],['A4',210,297]].find(([,x,y])=>Math.abs(Math.min(w,h)-x)<6&&Math.abs(Math.max(w,h)-y)<6);return a?a[0]:w+' × '+h+' mm'};
 async function oeffne(art,o){
-  const {d,melde,dateiName,projekt,skizze,sb,ich,lager}=o,fuss=[projekt&&[projekt.number,projekt.name].filter(Boolean).join(' '),o.titel!=='Ohne Titel'&&o.titel,new Date().toLocaleDateString('de-DE')].filter(Boolean).join(' · ');
+  const {d,melde,dateiName,projekt,skizze,sb,ich,lager}=o,fuss=[projekt&&[projekt.number,projekt.name].filter(Boolean).join(' '),o.titel!=='Ohne Titel'&&o.titel,new Date().toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'})].filter(Boolean).join(' · ');
   if(!d.dinge.size)return melde('Auf der Skizze ist noch nichts gezeichnet.');
   if(art==='ablage'){try{await navigator.clipboard.write([new ClipboardItem({'image/png':png(d,{lager,geschoss:o.geschoss,lang:2400,raster:false})})]);melde('Das Bild liegt in der Zwischenablage.')}catch(e){console.warn('Zwischenablage',e);melde('Dieser Browser lässt das Kopieren nicht zu. «Teilen oder herunterladen» geht immer.')}return}
   const inDesktop=async(blob,name)=>{const A=D();if(window.TBA_PROJEKTTEAM&&!await window.TBA_PROJEKTTEAM.sicher({sb,projekt,ich}))return null;const ordnerId=await A.ordner(sb,projekt.id,['Skizzen']);return A.ablegen({sb,ich,projekt:projekt.id,ordnerId,blob,name,meta:{skizze_ausgabe:skizze.id}})};
@@ -156,7 +162,7 @@ function zeige({d,h,lager,el,esc,name,feld=null}){
 
 // ---------- Entstehung: die Skizze wächst noch einmal ----------
 async function entstehung({sb,skizze,h,lager,el,I}){
-  const zeilen=await V.schritte(sb,skizze.id),ops=zeilen.flatMap(z=>(z.was||[]).map(o=>[o,z.nr]));if(ops.length<2)return;
+  const zeilen=await V.schritte(sb,skizze.id),ops=zeilen.flatMap(z=>(z.was||[]).map((o,k)=>[o,K.nummer(z.nr,k)]));if(ops.length<2)return;
   const ende=K.ausSchritten(zeilen),b=el(`<div class="sz-film" role="dialog" aria-label="Entstehung"><canvas></canvas><div class="sz-filmleiste"><button type="button" data-spiel aria-label="Anhalten"></button><input type="range" min="0" max="1000" value="0" aria-label="Stelle"><button type="button" data-tempo aria-label="Tempo">1×</button><button type="button" data-zu aria-label="Schließen">×</button></div></div>`);h.append(b);
   const c=b.querySelector('canvas'),g=c.getContext('2d'),r=h.getBoundingClientRect(),dpr=Math.min(2,devicePixelRatio||1),k=K.weiter(K.inhalt(ende),6);c.width=r.width*dpr;c.height=r.height*dpr;const z=Math.min((r.width-40)/(k[2]-k[0]),(r.height-150)/(k[3]-k[1]),14),v={z,x:(r.width-(k[0]+k[2])*z)/2,y:(r.height-90-(k[1]+k[3])*z)/2,dpr,breite:r.width,hoehe:r.height,bilder:x=>lager.bilder(x)},feld=[-v.x/z,-v.y/z,(r.width-v.x)/z,(r.height-v.y)/z],fest=M.leinwand(c.width,c.height),q=fest.getContext('2d');
   // Jeder Strich dauert nach seiner Länge, alles zusammen zwischen 6 und 40 Sekunden.
@@ -169,5 +175,5 @@ async function entstehung({sb,skizze,h,lager,el,I}){
   b.querySelector('input').oninput=e=>{const ziel=e.target.value/1000*summe;if(ziel<t)neu();t=ziel;bis_(t);zeig()};b.querySelector('[data-spiel]').onclick=()=>{if(!lauf&&t>=summe){neu();t=0}lauf=!lauf;knopf()};b.querySelector('[data-tempo]').onclick=e=>{tempo=tempo===1?2:tempo===2?4:1;e.target.textContent=tempo+'×'};
   const schluss=()=>{weg=true;b.remove();removeEventListener('keydown',esc_,true)},esc_=e=>{if(e.key==='Escape'){e.stopPropagation();schluss()}};b.querySelector('[data-zu]').onclick=schluss;addEventListener('keydown',esc_,true);
 }
-window.TBA_SKIZZE_AUSGABE=Object.freeze({varianten,zeige,oeffne,pdf,png,ausschnitt,entstehung,Pfad});
+window.TBA_SKIZZE_AUSGABE=Object.freeze({varianten,zeige,oeffne,pdf,png,ausschnitt,hausfeld,entstehung,Pfad});
 })();

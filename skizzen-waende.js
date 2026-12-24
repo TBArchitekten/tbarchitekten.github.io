@@ -20,6 +20,8 @@ function neu(o){
   const grund=()=>R.grund(o.d()),k=()=>R.mmJeMeter(grund()),plan=p=>R.zuPlan(grund(),p),blattP=p=>R.zuPapier(grund(),p);
   const waende=()=>R.waende(o.d(),grund(),o.blatt()),oeffnungen=l=>R.oeffnungen(o.d(),grund(),o.blatt(),l),decken=()=>R.decken(o.d(),grund(),o.blatt()),ding=i=>{const x=o.d().dinge.get(i);return x?.a==='e'&&x.b===o.blatt()?x:null};
   const art=()=>o.modus()==='decke'?'decke':v.wandart,typVon=a=>A.finde(v.typ[a],o.typen())||A.VORLAGEN.find(t=>t.art===a),dickeVon=a=>v.dick[a]>0?v.dick[a]:A.dicke(typVon(a)),nahe=(z,px=grob?17:10)=>px/z/k(),raster=z=>{const px=z*k();return px>60?.05:px>18?.125:.25};
+  // Eine Öffnung endet spätestens unter der Decke dieses Geschosses.
+  const unterDecke=()=>{const g=R.gebaut(o.d(),o.blatt()).find(q=>q.b.id===o.blatt());return Math.round(Math.max(1,g?g.hoehe-g.decke:R.GH-.3)*100)/100},passtDrunter=n=>{const h=unterDecke(),bh=Math.max(0,Math.min(n.bh||0,h-.3));return {...n,bh,hh:Math.min(n.hh,Math.round((h-bh)*1000)/1000)}};
   const std=()=>o.modus()==='tuer'?v.tuer:v.fenster,mitTyp=a=>v.dick[a]>0?{}:{typ:typVon(a).id};
   // Was unter dem Stift liegt: erst Öffnungen, dann Wände, zuletzt der Rand einer Decke; mit dem Werkzeug Decke auch ihre Fläche
   function treffer(p,z){
@@ -32,12 +34,12 @@ function neu(o){
   const naechster=(l,q)=>l.map(x=>({...x,n:G.abst(x.p,q)})).sort((a,b)=>a.n-b.n)[0];
 
   // ---------- Die Hand ----------
-  // Der Stand vor dem Ziehen: Achsen der Wände, Lage der Öffnungen, Umrisse der Decken
-  const stand=()=>({alt:new Map(K.reihe(o.d(),o.blatt()).filter(x=>x.a==='e'&&x.e!=='haus'&&x.e!=='raum').map(x=>[x.i,x.ax?{ax:x.ax}:x.pl?{pl:x.pl}:{x:x.x,y:x.y,w:x.w,v:x.v,d:x.d}])),waende:waende(),oeff:oeffnungen()});
+  // Der Stand vor dem Ziehen: Achsen der Wände und Lage der Öffnungen
+  const stand=()=>({waende:waende(),oeff:oeffnungen()});
   // Greift ein Griff des Gewählten oder das Gewählte selbst? → der Zug. Ist ein Teil klein zu sehen, bleibt in seiner Mitte Platz zum Schieben.
   function griff(p,z){
     const g=ding(o.wahl());if(!g)return null;const q=plan(p),nah=nahe(z);
-    if(g.e==='wand'){const w=waende().find(x=>x.i===g.i),e=w&&naechster(griffeWand(w),q);if(e&&e.n<Math.min(nah,G.abst(w.a,w.b)*.3))return {art:'ecke',p:e.p,fest:e.ende==='a'?w.b:w.a};if(w&&K.getroffen(g,p,4/z))return {art:'quer',i:g.i,von:q,w}}
+    if(g.e==='wand'){const w=waende().find(x=>x.i===g.i),e=w&&naechster(griffeWand(w),q);if(e&&e.n<Math.min(nah,G.abst(w.a,w.b)*.3))return {art:'ecke',i:g.i,p:e.p,fest:e.ende==='a'?w.b:w.a};if(w&&K.getroffen(g,p,4/z))return {art:'quer',i:g.i,von:q,w}}
     else if(g.e==='oeffnung'){const l=waende(),x=oeffnungen(l).find(y=>y.i===g.i),w=x&&l.find(y=>y.i===x.an);if(w){const e=naechster(griffeOeff(x,w),q);if(e.n<Math.min(nah*.8,x.w*.3))return {art:'breite',x,w,ende:e.ende};if(K.getroffen(g,p,6/z))return {art:'schieb',x,w,von:laengs(w,q)}}}
     else if(g.e==='decke'){const x=decken().find(y=>y.i===g.i),e=x&&naechster(griffeDecke(x),q);if(e&&e.n<nah)return {art:'rand',x,i:e.i,von:q}}
     return null;
@@ -47,15 +49,20 @@ function neu(o){
     if(mo==='fenster'||mo==='tuer'){if(t?.e==='oeffnung'){zug={art:'tipp',t,nurZu};return}const w=wandBei(q,waende(),nahe(z));zug=w?{art:'setz',w:w.w,m0:laengs(w.w,q),q0:q}:{art:'tipp',t:null,nurZu,leer:true};if(w)setzVorschau(q);return}
     zug={art:'strich',l:[p],t,nurZu,z};
   }
-  // Neue Achsen, und die Öffnungen bleiben an ihrer Stelle in der Wand
+  // Neue Achsen; die Öffnungen bleiben, wo sie im Haus sind. Was in einer kürzeren Wand keinen Platz mehr hat, ist beim Ziehen nicht zu sehen (an: '')
+  // und geht erst, wenn man loslässt.
   function schritteFuer(q,l){
-    const x=grund(),ops=l.map(w=>['~',w.i,R.wandDing(x,{a:w.a,b:w.b})]),je=new Map(l.map(w=>[w.i,w]));
-    for(const f of q.oeff){const w=je.get(f.an);if(!w)continue;const alt=q.waende.find(y=>y.i===f.an),ort=n=>laengs(neuW,G.plus(alt.a,G.richt(alt.a,alt.b),n)),neuW={...alt,...w},m1=G.sitz(neuW,ort(f.m),f.w,q.oeff.filter(y=>y.an===f.an&&y.i!==f.i).map(y=>({m:ort(y.m),w:y.w})))??Math.min(G.abst(neuW.a,neuW.b)/2,f.m);ops.push(['~',f.i,R.oeffDing(x,neuW,m1,f.w)])}
+    const x=grund(),ops=l.map(w=>['~',w.i,R.wandDing(x,{a:w.a,b:w.b})]);
+    for(const w of l){const alt=q.waende.find(y=>y.i===w.i),neuW={...alt,...w};for(const f of G.mitWand(alt,neuW,q.oeff.filter(y=>y.an===w.i)))ops.push(['~',f.i,f.weg?{an:''}:R.oeffDing(x,neuW,f.m,f.w)])}
     return ops;
   }
-  // Beim Ziehen zeigt das Blatt den neuen Stand; was sich nicht mehr ändert, geht auf den alten zurück.
-  function zeige(q,ops){const da=new Set(ops.map(x=>x[1])),vor=q.ops||[];q.ops=ops;o.still([...vor.filter(x=>!da.has(x[1])&&ding(x[1])).map(x=>['~',x[1],q.alt.get(x[1])]),...ops])}
-  function sichere(q){const ops=q.ops||[];if(!ops.length)return;o.still(ops.filter(x=>ding(x[1])).map(x=>['~',x[1],q.alt.get(x[1])]));const echt=ops.filter(([,i,w])=>{const a=q.alt.get(i);return a&&Object.keys(w).some(f=>JSON.stringify(w[f])!==JSON.stringify(a[f]))});if(echt.length)o.tu(echt)}
+  // Beim Ziehen zeigt das Blatt den neuen Stand; ein Schritt wird er mit dem Loslassen.
+  function zeige(q,ops){q.ops=ops;o.still(ops)}
+  function sichere(q){
+    o.still([]);const l=[],weg=[];for(const [,i,w] of q.ops||[]){const g=ding(i);if(!g)continue;if(w.an===''){l.push(['-',i]);weg.push(g.art)}else if(Object.keys(w).some(f=>JSON.stringify(w[f])!==JSON.stringify(g[f])))l.push(['~',i,w])}
+    if(l.length)o.tu(l);if(!weg.length)return;const n=weg.length,nur=a=>weg.every(q=>q===a);
+    o.melde((nur('fenster')?n===1?'Ein Fenster hat':n+' Fenster haben':nur('tuer')?n===1?'Eine Tür hat':n+' Türen haben':n+' Öffnungen haben')+' in der Wand keinen Platz mehr.',{rueck:true});
+  }
   function setzVorschau(q){
     const g=zug,tuer=o.modus()==='tuer',m1=laengs(g.w,q),weit=Math.abs(m1-g.m0),frei=weit>.4,breit=frei?Math.round(weit/.05)*.05:std().w,x=oeffnungen().filter(y=>y.an===g.w.i),l=G.sitz(g.w,frei?(m1+g.m0)/2:g.m0,breit,x);
     // Die Tür schlägt auf die Seite auf, zu der der Stift zeigt; von wo man zieht, da sitzt das Band.
@@ -82,7 +89,7 @@ function neu(o){
     else if(g.art==='ecke'){
       // Die Ecke bleibt in der Richtung ihrer Wand, bis man sie deutlich herauszieht; an anderen Ecken greift sie.
       const u=G.richt(g.fest,g.p),t=(q[0]-g.fest[0])*u[0]+(q[1]-g.fest[1])*u[1],n=Math.abs((q[0]-g.fest[0])*-u[1]+(q[1]-g.fest[1])*u[0]);let zu=fein?q:n<nahe(z,26)?G.plus(g.fest,u,Math.round(t/r)*r):[Math.round(q[0]/r)*r,Math.round(q[1]/r)*r];
-      if(!fein){let nah=nahe(z,14);for(const w of g.waende){for(const e of [w.a,w.b])if(G.abst(e,g.p)>.08&&G.abst(e,q)<nah){nah=G.abst(e,q);zu=e}}}zeige(g,schritteFuer(g,G.bewege(g.waende,{p:g.p,zu})));o.hinweis(m(G.abst(g.fest,zu)),schirm)}
+      if(!fein){let nah=nahe(z,14);for(const w of g.waende){for(const e of [w.a,w.b])if(G.abst(e,g.p)>.08&&G.abst(e,q)<nah){nah=G.abst(e,q);zu=e}}}zeige(g,schritteFuer(g,G.bewege(g.waende,{i:g.i,p:g.p,zu})));o.hinweis(m(G.abst(g.fest,zu)),schirm)}
     else if(g.art==='schieb')schieb(g,laengs(g.w,q)-g.von,fein,schirm);
     else if(g.art==='breite'){const t=laengs(g.w,q),fest=g.ende?g.x.m-g.x.w/2:g.x.m+g.x.w/2,r1=fein?.01:.05,breit=Math.max(.4,Math.round(Math.abs(t-fest)/r1)*r1),m1=fest+(g.ende?1:-1)*breit/2,frei=G.sitz(g.w,m1,breit,g.oeff.filter(y=>y.an===g.w.i&&y.i!==g.x.i),.005);if(frei!==null&&Math.abs(frei-m1)<.02){zeige(g,[['~',g.x.i,R.oeffDing(grund(),g.w,m1,breit)]]);o.hinweis(m(breit),schirm)}}
     else if(g.art==='rand'){const l=g.x.p,a=l[g.i],b=l[(g.i+1)%l.length],u=G.richt(a,b),n=G.links(u),d=Math.round(((q[0]-g.von[0])*n[0]+(q[1]-g.von[1])*n[1])/r)*r,neuP=randSchieben(l,g.i,d);if(neuP){zeige(g,[['~',g.x.i,R.deckeDing(grund(),neuP)]]);o.hinweis(m(Math.abs(d)),schirm)}}
@@ -98,11 +105,11 @@ function neu(o){
       if(!q){if(weg>40)o.melde('Daraus wird noch keine Wand. Ziehen Sie sie so lang, wie sie werden soll.');return}
       const a=art(),st=dickeVon(a);o.tu(q.waende.map(w=>['+',{i:K.kennung(),a:'e',e:'wand',b:o.blatt(),...R.wandDing(x,{...w,s:st}),...mitTyp(a)}]));o.waehle('');return;
     }
-    if(g.art==='setz'){if(!q)return o.melde('Hier ist kein Platz für diese Öffnung.');const tuer=o.modus()==='tuer',n=std(),i=K.kennung();o.tu([['+',{i,a:'e',e:'oeffnung',art:tuer?'tuer':'fenster',an:q.w.i,b:o.blatt(),...R.oeffDing(x,q.w,q.m,q.breit),bh:n.bh,hh:n.hh,...(tuer?{au:q.au,...(q.sp?{sp:1}:{})}:{})}]]);o.waehle(i);return}
+    if(g.art==='setz'){if(!q)return o.melde('Hier ist kein Platz für diese Öffnung.');const tuer=o.modus()==='tuer',n=passtDrunter(std()),i=K.kennung();o.tu([['+',{i,a:'e',e:'oeffnung',art:tuer?'tuer':'fenster',an:q.w.i,b:o.blatt(),...R.oeffDing(x,q.w,q.m,q.breit),bh:n.bh,hh:n.hh,...(tuer?{au:q.au,...(q.sp?{sp:1}:{})}:{})}]]);o.waehle(i);return}
     if(g.art==='tipp'){if(g.t)return o.waehle(g.t.i);o.waehle('');if(g.leer&&weg<12&&!g.nurZu)o.melde(waende().length?'Tippen Sie auf die Wand, in die es kommt.':'Zuerst braucht es eine Wand.');return}
     if(g.zieht)sichere(g);
   }
-  function abbruch(){const g=zug;zug=null;vorschau=null;o.hinweis('');if(g?.zieht&&g.ops)o.still(g.ops.filter(x=>ding(x[1])).map(x=>['~',x[1],g.alt.get(x[1])]))}
+  function abbruch(){zug=null;vorschau=null;o.hinweis('');o.still([])}
   function setzeDecke(p){const i=K.kennung();o.tu([['+',{i,a:'e',e:'decke',b:o.blatt(),...R.deckeDing(grund(),p,dickeVon('decke')),...mitTyp('decke')}]]);o.waehle(i)}
   function deckeBei(p){const q=plan(p),e=B.gerechnet(o.d(),o.blatt()),u=e.raeume.aussen.find(x=>G.innen(q,x.p));if(!u)return o.melde('Zeichnen Sie den Umriss der Decke, oder tippen Sie in ein Haus, dessen Wände sich schließen.');setzeDecke([...u.p].reverse())}
 
@@ -145,7 +152,7 @@ function neu(o){
     if(was==='spiegeln')return o.tu([['~',g.i,{sp:g.sp?null:1}]]);if(was==='wenden')return o.tu([['~',g.i,{au:g.au<0?1:-1}]]);
     if(was==='typ')return typenWahl(b,g);
     if(was==='laenge'){const w=waende().find(x=>x.i===g.i),q=o.auf(b,'<div class="sz-kopf"><strong>Länge der Achse</strong></div>'+feld('Länge','l',de(G.abst(w.a,w.b)),'m'),{klasse:'sz-genauwahl'});if(!q)return;const i=q.querySelector('input');i.focus();i.select();
-      q.onchange=e=>{const n=zahl(e.target.value);if(!(n>=.2&&n<=100))return o.melde('Bitte eine Länge zwischen 0,20 und 100 Metern.');const st=stand(),x=st.waende.find(y=>y.i===g.i);o.tu(schritteFuer(st,G.bewege(st.waende,{p:x.b,zu:G.plus(x.a,G.richt(x.a,x.b),n)})));o.zu()};return}
+      q.onchange=e=>{const n=zahl(e.target.value);if(!(n>=.2&&n<=100))return o.melde('Bitte eine Länge zwischen 0,20 und 100 Metern.');const st=stand();o.zu();sichere({ops:schritteFuer(st,G.bewege(st.waende,{i:g.i,laenge:n}))})};return}
     if(was==='masse')oeffnungWahl(b,g);
   }
   // Maße einer Öffnung: am gewählten Teil oder für die nächste; Vorschläge als kleine Ansichten
@@ -153,7 +160,7 @@ function neu(o){
   function oeffnungWahl(anker,g=null){
     const tuer=g?g.art==='tuer':o.modus()==='tuer',jetzt=()=>{const x=g&&ding(g.i);return x?{w:x.w/k(),bh:x.bh||0,hh:x.hh}:tuer?v.tuer:v.fenster},b=o.auf(anker,'',{klasse:'sz-genauwahl'});if(!b)return;
     const zeig=()=>{const n=jetzt(),gleich=q=>Math.abs(q.w-n.w)<.006&&Math.abs(q.bh-n.bh)<.006&&Math.abs(q.hh-n.hh)<.006;b.innerHTML='<div class="sz-kopf"><strong>'+(tuer?'Tür':'Fenster')+'</strong></div><div class="sz-ansichten">'+(tuer?TUEREN:FENSTER).map(([t,q],i)=>'<button type="button" data-vor="'+i+'" aria-pressed="'+gleich(q)+'">'+ansicht(q)+'<span>'+t+'</span></button>').join('')+'</div>'+feld('Breite','w',de(n.w),'m')+feld('Höhe','hh',de(n.hh),'m')+(tuer?'':feld('Brüstung','bh',de(n.bh),'m'))+(g&&o.produkt?'<button type="button" class="sz-zeile" data-produkt>'+o.I.plus+'<span>'+esc(ding(g.i)?.pn||'Produkt wählen')+'</span></button>':'')};zeig();o.platziere(b,anker);
-    const setz=neu1=>{const n={...jetzt(),...neu1};if(g){const x=ding(g.i);if(!x)return;const l=waende(),y=oeffnungen(l).find(q=>q.i===x.i),w=l.find(q=>q.i===y.an),m1=G.sitz(w,y.m,n.w,oeffnungen(l).filter(q=>q.an===w.i&&q.i!==y.i),.005);if(m1===null)return o.melde('So breit passt sie nicht in diese Wand.');o.tu([['~',x.i,{...R.oeffDing(grund(),w,m1,n.w),bh:n.bh,hh:n.hh}]])}const r=Object.fromEntries(Object.entries(n).map(([f,q])=>[f,Math.round(q*1000)/1000]));if(tuer)v.tuer=r;else v.fenster=r;o.sichere();o.zeigen();zeig()};
+    const setz=neu1=>{const will={...jetzt(),...neu1},n=passtDrunter(will);if(n.hh<will.hh-.0005||n.bh<will.bh-.0005)o.melde('Bis zur Decke sind es '+m(unterDecke())+(n.hh<will.hh-.0005?': '+(tuer?'Die Tür':'Das Fenster')+' ist jetzt '+m(n.hh)+' hoch.':'.'));if(g){const x=ding(g.i);if(!x)return;const l=waende(),y=oeffnungen(l).find(q=>q.i===x.i),w=l.find(q=>q.i===y.an),m1=G.sitz(w,y.m,n.w,oeffnungen(l).filter(q=>q.an===w.i&&q.i!==y.i),.005);if(m1===null)return o.melde('So breit passt sie nicht in diese Wand.');o.tu([['~',x.i,{...R.oeffDing(grund(),w,m1,n.w),bh:n.bh,hh:n.hh}]])}const r=Object.fromEntries(Object.entries(n).map(([f,q])=>[f,Math.round(q*1000)/1000]));if(tuer)v.tuer=r;else v.fenster=r;o.sichere();o.zeigen();zeig()};
     b.onclick=async e=>{const q=e.target.closest('[data-vor]');if(q)return setz((tuer?TUEREN:FENSTER)[+q.dataset.vor][1]);if(!e.target.closest('[data-produkt]'))return;const x=ding(g.i);o.zu();const w=await o.produkt({titel:tuer?'Tür':'Fenster',ab:'fenster_tueren',wahl:x?.pr});if(w&&ding(g.i))o.tu([['~',g.i,w.ohne?{pr:null,pn:null}:{pr:w.id,pn:w.n}]])};b.onchange=e=>{const f=e.target.dataset.f,n=zahl(e.target.value);if(!f)return;if(!(n>=(f==='bh'?0:.3)&&n<=12)){zeig();return o.melde('Dieses Maß geht hier nicht.')}setz({[f]:n})};
   }
 
@@ -175,7 +182,7 @@ function neu(o){
 
   // ---------- Räume: Name, Boden und Wand ----------
   function raumBei(p){
-    const x=grund(),e=B.gerechnet(o.d(),o.blatt()),q=plan(p),r=e.raeume.raeume.find(y=>G.innen(q,y.p));if(!r)return;const da=()=>K.reihe(o.d(),o.blatt()).find(y=>y.a==='e'&&y.e==='raum'&&G.innen(R.zuPlan(x,[y.x,y.y]),r.p)),b=o.blaseBei(p,'sz-raumname');if(!b)return;
+    const x=grund(),e=B.gerechnet(o.d(),o.blatt()),q=plan(p),r=e.raeume.raeume.find(y=>G.imRaum(q,y));if(!r)return;const da=()=>K.reihe(o.d(),o.blatt()).find(y=>y.a==='e'&&y.e==='raum'&&G.imRaum(R.zuPlan(x,[y.x,y.y]),r)),b=o.blaseBei(p,'sz-raumname');if(!b)return;
     const belag=(k,n)=>{const w=da()?.[k];return '<button type="button" class="sz-zeile" data-belag="'+k+'"><i class="sz-probe"'+(w?.f?' style="--tinte:'+esc(w.f)+'"':'')+'></i><span>'+esc(w?w.n:n+' wählen')+(w?'<small>'+n+'</small>':'')+'</span></button>'};
     b.innerHTML='<div class="sz-kopf"><strong>Raum</strong><span>'+B.flaecheText(r.flaeche)+'</span></div><input class="pb-input" data-name placeholder="Name des Raums" aria-label="Name des Raums" maxlength="40" autocomplete="off" value="'+esc(da()?.t||'')+'"><div class="sz-namen">'+RAUMNAMEN.map(n=>'<button type="button" data-n="'+n+'">'+n+'</button>').join('')+'</div>'+(o.produkt?'<hr>'+belag('bb','Bodenbelag')+belag('wb','Wandbelag'):'');b.neuOrt?.();
     // Der Raum trägt nur, was man ihm gibt; Fläche und Form kommen aus den Wänden. Trägt er nichts mehr, verschwindet er.
@@ -188,11 +195,11 @@ function neu(o){
   // ---------- Geschosse: Jedes liegt auf seinem Blatt ----------
   const blattJetzt=()=>K.blattVon(o.d(),o.blatt()),geschoss=()=>R.geschossVon(blattJetzt());
   // Die Außenwände dieses Geschosses als neue Dinge für ein anderes Blatt
-  function aussenwaende(){const e=B.gerechnet(o.d(),o.blatt()),x=grund();return e.waende.filter((w,i)=>{const u=G.richt(w.a,w.b),n=G.links(u),mitte=G.plus(w.a,u,G.abst(w.a,w.b)/2),drin=q=>e.raeume.raeume.some(r=>G.innen(G.plus(mitte,n,q*(w.s/2+.15)),r.p));return drin(1)!==drin(-1)}).map(w=>({a:'e',e:'wand',...R.wandDing(x,w),...(w.typ?{typ:w.typ}:{})}))}
+  function aussenwaende(){const e=B.gerechnet(o.d(),o.blatt()),x=grund();return e.waende.filter(w=>G.freieSeite(w,e.raeume.aussen)).map(w=>({a:'e',e:'wand',...R.wandDing(x,w),...(w.typ?{typ:w.typ}:{})}))}
   function geschossWahl(anker){
     const b=o.auf(anker,'',{klasse:'sz-genauwahl'});if(!b)return;let mit=true;
     const zeig=()=>{const n=geschoss(),da=new Set([...R.mitWaenden(o.d()).map(R.geschossVon),n]),alle=[...da].sort((p,q)=>q-p),oben=Math.max(...da)+1,unten=Math.min(...da)-1,hoch=blattJetzt()?.gh>0?blattJetzt().gh:R.GH,kann=waende().length>2;
-      b.innerHTML='<div class="sz-kopf"><strong>Geschoss</strong></div><div class="sz-geschosse"><button type="button" class="neu" data-neu="'+oben+'">'+o.I.plus+'<span>'+R.geschossName(oben)+'</span></button>'+alle.map(q=>'<button type="button" data-ge="'+q+'" aria-pressed="'+(q===n)+'"><span>'+R.geschossName(q)+'</span></button>').join('')+'<button type="button" class="neu" data-neu="'+unten+'">'+o.I.plus+'<span>'+R.geschossName(unten)+'</span></button></div>'+(kann?'<label class="sz-haken"><input type="checkbox" data-mit '+(mit?'checked':'')+'><span>Außenwände ins neue Geschoss mitnehmen</span></label>':'')+feld('Höhe, Boden zu Boden','gh',de(hoch),'m')+'<p class="sz-hilfe">Jedes Geschoss liegt auf seinem eigenen Transparentpapier.</p>'};zeig();o.platziere(b,anker);
+      b.innerHTML='<div class="sz-kopf"><strong>Geschoss</strong></div><div class="sz-geschosse"><button type="button" class="neu" data-neu="'+oben+'">'+o.I.plus+'<span>'+R.geschossName(oben)+'</span></button>'+alle.map(q=>'<button type="button" data-ge="'+q+'" aria-pressed="'+(q===n)+'"><span>'+R.geschossName(q)+'</span></button>').join('')+'<button type="button" class="neu" data-neu="'+unten+'">'+o.I.plus+'<span>'+R.geschossName(unten)+'</span></button></div>'+(kann?'<label class="sz-haken"><input type="checkbox" data-mit '+(mit?'checked':'')+'><span>Außenwände ins neue Geschoss mitnehmen</span></label>':'')+feld('Geschosshöhe','gh',de(hoch),'m')+'<p class="sz-hilfe">Die Höhe zählt von Boden zu Boden. Jedes Geschoss liegt auf seinem eigenen Transparentpapier.</p>'};zeig();o.platziere(b,anker);
     b.onclick=e=>{const q=e.target.closest('button');if(!q)return;if(q.dataset.neu){const n=+q.dataset.neu;o.zu();o.geschossBlatt(n,mit&&waende().length>2?aussenwaende():[]);return}if(q.dataset.ge){const n=+q.dataset.ge;o.zu();if(n!==geschoss())o.geschossBlatt(n)}};
     b.onchange=e=>{if('mit' in e.target.dataset){mit=e.target.checked;return}if(e.target.dataset.f==='gh'){const n=zahl(e.target.value);if(!(n>=2&&n<=12)){zeig();return o.melde('Bitte eine Höhe zwischen 2 und 12 Metern.')}o.tu([['b',{id:o.blatt(),gh:Math.round(n*100)/100}]])}};
   }

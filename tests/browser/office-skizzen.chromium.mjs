@@ -151,6 +151,49 @@ test('Am Telefon passt die Leiste ohne Schieben; die übrigen Werkzeuge liegen m
   }finally{await t.ctx.close()}
 });
 
+// Kreis mit dem Lasso um eine Stelle
+const kreis=(page,x,y,r)=>page.evaluate(([x,y,r])=>zeichne(kurve(t=>[x+r*Math.cos(t*6.4),y+r*.6*Math.sin(t*6.4)])),[x,y,r]);
+
+test('Die Leiste der Auswahl steht gleich an der Auswahl; auf neuem Papier liegt der letzte Stift in der Hand; ein langer Dialog beginnt oben',async()=>{
+  const t=await seite();const {page}=t;
+  try{
+    await t.neu();await t.stift('blei');await page.evaluate(()=>zeichne(kurve(t=>[560+t*120,430])));await t.gesichert(1);await t.stift('lasso');await kreis(page,620,430,130);await page.locator('[data-auswahl]:not([hidden])').waitFor();
+    const m=await page.evaluate(()=>{const a=document.querySelector('[data-auswahl]').getBoundingClientRect(),w=document.querySelector('.sz-wahl').getBoundingClientRect();return {x:a.left+a.width/2-(w.left+w.width/2),y:w.top-a.bottom}});assert.ok(Math.abs(m.x)<3&&m.y>0&&m.y<70,'ohne zu schieben oder zu zoomen: '+JSON.stringify(m));
+    await page.keyboard.press('Escape');await t.stift('radierer');await page.click('[data-blaetter]');await page.click('.sz-blattwahl [data-neu]');await page.waitForFunction(()=>document.querySelector('.sz-strich[data-stift=blei]').getAttribute('aria-pressed')==='true');assert.equal(await page.getAttribute('.sz-hand [data-stift=radierer]','aria-pressed'),'false');await page.keyboard.press('Escape');
+    await page.setViewportSize({width:1180,height:560});await page.click('[data-mehr]');await page.click('[data-hilfe]');const h=await page.evaluate(()=>{const q=document.querySelector('.sz-dialog');return [q.scrollTop,q.scrollHeight>q.clientHeight+20,q.querySelector('h2').getBoundingClientRect().top>0]});assert.deepEqual(h,[0,true,true]);await page.keyboard.press('Escape');await page.locator('.sz-dialog').waitFor({state:'detached'});assert.deepEqual(t.fehler,[]);
+  }finally{await t.ctx.close()}
+});
+
+test('Am Telefon: Meldungen nutzen die Breite, ein Text am Rand bricht um und bleibt so; quer steht das Modell neben dem Blatt',async()=>{
+  const t=await seite({},{viewport:{width:390,height:844}});const {page}=t;
+  try{
+    await t.neu();await page.click('[data-weitere]');await page.click('[data-w=text]');await page.mouse.click(340,300);await page.keyboard.type('Eingang von Süden, Licht von oben, die Treppe an der Nordwand');const f=await page.evaluate(()=>{const r=document.querySelector('.sz-text').getBoundingClientRect();return {links:r.left,rechts:innerWidth-r.right,hoch:r.height,breit:r.width}});
+    assert.ok(f.links>=0&&f.rechts>=8&&f.breit>200&&f.hoch>40,JSON.stringify(f));await page.keyboard.press('Escape');await t.gesichert(1);const x=(await t.dinge()).dinge[0];assert.ok(x.t.split('\n').length>1,'die Zeilen bleiben, wie sie standen');assert.equal(x.t.replace(/\n/g,' '),'Eingang von Süden, Licht von oben, die Treppe an der Nordwand');
+    const k=await page.evaluate(()=>{const a=window.TBA_SKIZZE_KERN.ausmass([...window.__db.office_skizze_schritte].flatMap(z=>z.was).at(-1)[1]);return a[2]-a[0]});assert.ok(k>0);
+    await page.click('[data-blaetter]');await page.click('.sz-blattwahl [data-neu]');await t.meldung('Neues Transparentpapier');assert.ok((await page.locator('.sz-meldung').boundingBox()).width>330,'die Meldung nutzt die Breite');await page.keyboard.press('Escape');
+    await page.click('[data-mehr]');assert.equal(await page.locator('.sz-randwahl').isVisible(),false,'einen Regler am Rand gibt es hier nicht');await page.keyboard.press('Escape');
+    // Quer, mit einem Haus und dem Modell: Zum Zeichnen bleibt mehr als die Hälfte der Höhe.
+    await page.setViewportSize({width:844,height:390});await page.waitForTimeout(300);await t.stift('bau');await page.evaluate(()=>zeichne([[180,110],[330,190]].flatMap((p,i,l)=>i?[]:kurve(t=>[p[0]+(l[1][0]-p[0])*t,p[1]+(l[1][1]-p[1])*t]))));await page.locator('.sz-raum:not([hidden])').waitFor();await page.waitForTimeout(400);
+    const q=await page.evaluate(()=>{const b=n=>{const e=document.querySelector(n),r=e?.getBoundingClientRect();return r&&r.width?[r.left,r.top,r.right,r.bottom]:null};return {tisch:b('.sz-tisch'),raum:b('.sz-raum'),oben:b('.sz-oben'),dock:b('.sz-dock'),bau:b('.sz-bauwahl')}});
+    assert.ok(q.raum[0]>=q.tisch[2]-1&&q.raum[1]<=0&&q.raum[3]>=389,'daneben, nicht darunter: '+JSON.stringify(q));assert.ok(q.bau[1]-q.oben[3]>160,'Platz zum Zeichnen: '+JSON.stringify(q));assert.ok(q.dock[2]<=q.tisch[2]&&q.bau[3]<=q.dock[1],'nichts liegt übereinander');assert.deepEqual(t.fehler,[]);
+  }finally{await t.ctx.close()}
+});
+
+test('Ausgeben: Knöpfe nur, wo sie etwas tun; eine kleine Skizze auf A3 heißt vergrößert; der Name der Datei ist sauber; der Grundriss schneidet nichts ab',async()=>{
+  const t=await seite();const {page}=t;
+  try{
+    await page.click('[data-start=blatt]');await t.offen();await page.evaluate(()=>zeichne(kurve(t=>[300+t*100,300])));await t.gesichert(1);
+    await page.click('[data-mehr]');await page.click('.sz-blase [data-name]');await page.fill('.sz-dialog input','Haus/Garten: «Nord» & West!');await page.click('.sz-dialog button[type=submit],.sz-dialog .btn-primary');await page.locator('.sz-dialog').waitFor({state:'detached'});
+    await page.click('[data-mehr]');await page.click('.sz-blase [data-mass]');await page.click('.sz-massliste [data-m="100"]');
+    await page.evaluate(()=>{delete navigator.canShare;Object.defineProperty(navigator,'canShare',{configurable:true,value:undefined})});await page.click('[data-mehr]');await page.click('[data-aus=teilen]');assert.equal(await page.locator('.sz-dialog [data-w=teilen]').isVisible(),false,'dieses Gerät teilt nicht');assert.equal(await page.locator('.sz-dialog .btn-primary:visible').count(),1);
+    await page.check('.sz-dialog [value=A3]');await page.waitForFunction(()=>/Fertig/.test(document.querySelector('.sz-ausstand')?.textContent||''),null,{timeout:20000});const [l]=await Promise.all([page.waitForEvent('download'),page.click('.sz-dialog [data-w=laden]')]);assert.match(l.suggestedFilename(),/^2701_Haus Garten Nord West_\d{4}-\d\d-\d\d\.pdf$/);
+    const doc=await PDFDocument.load(fs.readFileSync(await l.path())),inhalt=doc.context.enumerateIndirectObjects().filter(([,o])=>o instanceof PDFRawStream&&!o.dict.get(PDFName.of('Subtype'))).map(([,o])=>Buffer.from(decodePDFRawStream(o).decode()).toString('latin1')).join('\n'),hex=q=>Buffer.from(q,'latin1').toString('hex');assert.ok(inhalt.toLowerCase().includes(hex('vergrößert, nicht im Maßstab')),'die Fußzeile sagt, was geschehen ist');assert.deepEqual(t.fehler,[]);
+    // Wände in 1:100 und ein Text, der über die Hausecke hinausläuft: Er kommt ganz mit.
+    const r=await page.evaluate(()=>{const K=window.TBA_SKIZZE_KERN,A=window.TBA_SKIZZE_AUSGABE,w=(i,...ax)=>['+',{i,a:'e',e:'wand',b:'b1',ax,s:4}],d=K.ausSchritten([{nr:1,was:[['s',{massstab:100}],['b',{id:'b1',name:'Blatt 1',da:1}],w('w1',100,100,200,100),w('w2',200,100,200,180),w('w3',200,180,100,180),w('w4',100,180,100,100),['+',{i:'t1',a:'t',b:'b1',x:190,y:140,t:'Terrasse nach Westen',g:4,c:'#1b1c1e'}],['+',{i:'t2',a:'t',b:'b1',x:400,y:400,t:'weit weg',g:4,c:'#1b1c1e'}]]}]);return {feld:A.hausfeld(d),text:K.ausmass(d.dinge.get('t1')),weit:K.ausmass(d.dinge.get('t2'))}});
+    assert.ok(r.feld[0]<=88&&r.feld[1]<=88&&r.feld[3]>=192,JSON.stringify(r));assert.ok(r.feld[2]>=r.text[2],'der Text ist ganz auf dem Blatt: '+JSON.stringify(r));assert.ok(r.feld[2]<r.weit[0],'was nicht bis ans Haus reicht, bleibt weg');
+  }finally{await t.ctx.close()}
+});
+
 test('Handballen und Finger: Ist der Stift da, malt kein Finger mehr; ohne Stift zeichnet er',async()=>{
   const t=await seite();const {page}=t;
   try{
@@ -261,7 +304,7 @@ test('Übersicht: suchen, anheften, Papierkorb und zurück; das eigene Buch blei
 
 test('Aus dem eigenen Buch ins Projekt: Das Foto wird eine Datei des Teams; bricht es ab, bleibt keine halbe Kopie liegen',async()=>{
   const foto=ICH+'/personal/skizzen/x/foto.png',t=await seite({office_skizzen:[{id:id(140),project_id:null,eigen:ICH,titel:'Baustelle',merkmale:{},lesetext:'',vorschau:null,angeheftet:false,archiviert:false,created_by:ICH,created_at:'2026-12-20T10:00:00Z',updated_at:'2026-12-20T10:00:00Z'}],
-    office_skizze_schritte:[{nr:1,skizze_id:id(140),kennung:'aaaaaaaa11',person:ICH,created_at:'2026-12-20T10:00:00Z',was:[['b',{id:'eins',name:'Blatt 1'}],['+',{i:'bild1',a:'u',b:'eins',x:0,y:0,w:200,v:1,art:'bild',name:'Foto.png',pfad:foto}],['+',{i:'text1',a:'t',b:'eins',x:10,y:20,t:'Riss prüfen',c:'#c43a2c',g:18}]]}]},{adresse:'?buch=eigen',bilder:{[foto]:'data:image/png;base64,'+FOTO.toString('base64')}});const {page}=t;
+    office_skizze_schritte:[{nr:1,skizze_id:id(140),kennung:'aaaaaaaa11',person:ICH,created_at:'2026-12-20T10:00:00Z',was:[['b',{id:'eins',name:'Blatt 1',da:1,h:1}],['+',{i:'bild1',a:'u',b:'eins',x:0,y:0,w:200,v:1,art:'bild',name:'Foto.png',pfad:foto}],['+',{i:'text1',a:'t',b:'eins',x:10,y:20,t:'Riss prüfen',c:'#c43a2c',g:18}]]}]},{adresse:'?buch=eigen',bilder:{[foto]:'data:image/png;base64,'+FOTO.toString('base64')}});const {page}=t;
   const kopiere=async()=>{await page.locator('.sb-mehr').first().click();await page.click('[data-tu=projekt]');await page.click('.sb-projektwahl [data-p]')};
   const sagt=r=>page.waitForFunction(r=>new RegExp(r).test(document.querySelector('[data-melde]')?.textContent||''),r);
   try{

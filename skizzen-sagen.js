@@ -48,7 +48,7 @@ function neu(o){
     if(!tot&&!feld.hidden&&matchMedia('(pointer:fine)').matches)zeile.focus();
   }
   // Der Grundriss auf dem Blatt, an dem gezeichnet wird; auf einem leeren Blatt ein leerer
-  function grundriss(){const d=o.d(),b=o.blatt();return (R.grund(d)?R.gebaut(d,b):[]).find(g=>g.b.id===b)||{waende:[],oeffnungen:[],decken:[],namen:[],name:R.geschossName(R.geschossVon(K.blattVon(d,b)))}}
+  function grundriss(){const d=o.d(),b=o.blatt();return (R.grund(d)?R.gebaut(d,b):[]).find(g=>g.b.id===b)||{waende:[],oeffnungen:[],decken:[],namen:[],name:R.geschossName(R.geschossVon(K.blattVon(d,b))),hoehe:K.blattVon(d,b)?.gh||R.GH,decke:.3}}
   /* Der Lageplan dieses Blatts: Baufenster und Grundstücke aus der Studie, wie sie jetzt ist (sonst aus der Zeichnung), dazu die Baukörper */
   function lageplan(){
     const d=o.d(),b=o.blatt(),x=R.grund(d);if(!x)return {felder:[],koerper:[],nord:0};const hier=K.reihe(d,b).some(q=>q.a==='u'&&q.art==='lage'),u=o.umfeld(),ARTEN={baufenster:'Baufenster',grundstueck:'Grundstück'},zahl={};

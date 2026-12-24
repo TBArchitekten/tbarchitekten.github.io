@@ -107,3 +107,56 @@ test('Produkte: aus Schichten, Räumen und Öffnungen, mit Menge und Ort',()=>{
   // Wandfläche eines Raums: ringsum in lichter Höhe, ohne seine Öffnungen
   const r=G.raeume(HAUS).raeume[0],o=[{i:'o',an:'d',m:4,w:1.26,bh:.9,hh:1.38,art:'fenster'},{i:'t',an:'e',m:2,w:1.01,bh:0,hh:2.13,art:'tuer'},{i:'x',an:'b',m:2,w:2,bh:0,hh:2,art:'fenster'}];nah(G.wandflaeche(r,{waende:HAUS,oeffnungen:o},2.6),2*(4-.2-.0575+7.6)*2.6-1.26*1.38-1.01*2.13,1e-6);
 });
+
+// Ein erfundenes Haus mit Innenwänden, die immer wieder teilen; jede Wand in zufälliger Richtung gezeichnet
+function erfunden(n){
+  let t=n*7919;const r=()=>{t=t+0x6d2b79f5|0;let x=Math.imul(t^t>>>15,1|t);x=x+Math.imul(x^x>>>7,61|x)^x;return((x^x>>>14)>>>0)/4294967296},w=[],B=8+r()*8,H=7+r()*6,wand=(a,b,s)=>w.push(r()<.5?W('w'+w.length,a,b,s):W('w'+w.length,b,a,s));
+  wand([0,0],[B,0],.4);wand([B,0],[B,H],.4);wand([B,H],[0,H],.4);wand([0,H],[0,0],.4);
+  const teile=(x0,y0,x1,y1,k)=>{const b=x1-x0,h=y1-y0;if(k<=0||Math.max(b,h)<4)return;if(b>h){const m=x0+b*(.35+r()*.3);wand([m,y0],[m,y1],.15);teile(x0,y0,m,y1,k-1);teile(m,y0,x1,y1,k-1)}else{const m=y0+h*(.35+r()*.3);wand([x0,m],[x1,m],.15);teile(x0,y0,x1,m,k-1);teile(x0,m,x1,y1,k-1)}};teile(0,0,B,H,3);return {w,B,H,r};
+}
+const danach=(w,l)=>w.map(x=>({...x,...l.find(q=>q.i===x.i)})),lose=w=>G.anschluesse(w).filter(q=>q.enden.length===1&&q.stoss===undefined).length;
+
+test('Ein Kern, der frei im Raum steht, zählt einmal: im Umriss des Hauses, nicht im Raum; der Name steht daneben',()=>{
+  const kern=[W('k1',[4,3],[6,3],.2),W('k2',[6,3],[6,5],.2),W('k3',[6,5],[4,5],.2),W('k4',[4,5],[4,3],.2)],r=G.raeume([...HAUS.slice(0,4),...kern]);assert.equal(r.raeume.length,2);assert.equal(r.aussen.length,1,'der Kern hat keinen eigenen Umriss');nah(r.aussen[0].flaeche,10.4*8.4);
+  const gross=r.raeume.find(x=>x.loecher?.length),klein=r.raeume.find(x=>x!==gross);nah(gross.flaeche,9.6*7.6-2.2*2.2);nah(klein.flaeche,1.8*1.8);assert.ok(!G.imRaum([5,4],gross)&&G.imRaum([5,4],klein)&&G.imRaum(gross.mitte,gross),'der Name des Raums steht nicht im Kern');
+  const m=G.mengen({waende:[...HAUS.slice(0,4),...kern]});nah(m.bgf,10.4*8.4);nah(m.nrf,9.6*7.6-2.2*2.2+1.8*1.8);nah(G.dreiecke(gross.p,gross.loecher).reduce((a,[p,q,s])=>a+Math.abs((q[0]-p[0])*(s[1]-p[1])-(s[0]-p[0])*(q[1]-p[1]))/2,0),gross.flaeche,1e-6,'der Boden im Modell');
+});
+
+test('Welche Seite einer Wand außen liegt, stimmt auch, wenn in ihrer Mitte eine Innenwand anschließt',()=>{
+  const l=[...HAUS.slice(0,4),W('m',[5,0],[5,8],.115),W('q',[5,4],[10,4],.115)],a=G.raeume(l).aussen;assert.deepEqual(l.map(w=>G.freieSeite(w,a)),[-1,-1,-1,-1,0,0]);assert.equal(G.freieSeite({...l[0],a:[10,0],b:[0,0]},a),1,'andersherum gezeichnet');assert.equal(G.freieSeite(l[0],[]),0);
+  for(let n=1;n<=60;n++){const {w}=erfunden(n),a2=G.raeume(w).aussen;assert.deepEqual(w.filter(x=>G.freieSeite(x,a2)).map(x=>x.i),['w0','w1','w2','w3'],'Haus '+n)}
+});
+
+test('Schieben, eine Ecke ziehen, eine Länge eintippen: Alle Räume bleiben, nichts hängt lose, und nichts wird schief',()=>{
+  // Die Ecke zieht die Außenwand schräg; die Innenwand, die an sie anstößt, wächst mit.
+  const l=[...HAUS.slice(0,4),W('m',[5,0],[5,8],.115)],e=danach(l,G.bewege(l,{p:[10,8],zu:[10,9]}));assert.equal(G.raeume(e).raeume.length,2);assert.equal(lose(e),0);nah(e[4].b[1],8.5,1e-6);
+  // Die Länge der Außenwand: Das Haus wird länger, die Wand am Ende geht im Ganzen mit.
+  const g=danach(l,G.bewege(l,{i:'a',laenge:12}));assert.deepEqual([g[0].b,g[1].a,g[1].b,g[2].a],[[12,0],[12,0],[12,8],[12,8]]);assert.equal(G.raeume(g).raeume.length,2);assert.deepEqual(G.bewege(l,{i:'a',laenge:10}),[]);
+  // Ein freies Ende bewegt sich, das angeschlossene bleibt.
+  const s=[...HAUS.slice(0,4),W('s',[3,2.5],[3,0],.115)];assert.deepEqual(danach(s,G.bewege(s,{i:'s',laenge:4}))[4].a,[3,4]);
+  for(let n=1;n<=250;n++){const {w,B,H,r}=erfunden(n),vor=G.raeume(w).raeume.length,pruef=(q,was)=>{assert.equal(G.raeume(q).raeume.length,vor,was+' '+n);assert.equal(lose(q),0,was+' '+n)},x=w[Math.floor(r()*w.length)],lg=G.abst(x.a,x.b),neu=Math.round((lg+(r()-.4)*.8)*100)/100;
+    pruef(danach(w,G.bewege(w,{i:x.i,quer:(r()-.5)*.9})),'quer');pruef(danach(w,G.bewege(w,{p:[B,H],zu:[B+(r()-.5)*2,H+(r()-.5)*2]})),'Ecke');
+    const q=danach(w,G.bewege(w,{i:x.i,laenge:neu}));pruef(q,'Länge');nah(lang(q.find(y=>y.i===x.i)),neu,.011,'Haus '+n);assert.ok(q.every(y=>{const u=G.richt(y.a,y.b);return Math.min(Math.abs(u[0]),Math.abs(u[1]))<.001}),'gerade '+n)}
+});
+
+test('Wird eine Wand kürzer, bleiben ihre Fenster im Haus, wo sie sind; wer keinen Platz mehr hat, geht mit',()=>{
+  const alt=W('a',[0,0],[10,0]),f=[{i:'f1',m:1.5,w:1.2},{i:'f2',m:5,w:1.2},{i:'f3',m:9,w:1.2}];
+  assert.deepEqual(G.mitWand(alt,{...alt,a:[1,0]},f.slice(1)).map(x=>[x.i,x.m]),[['f2',4],['f3',8]],'von links kürzer: dieselbe Stelle im Haus');
+  const k=G.mitWand(alt,{...alt,b:[6,0]},f);assert.deepEqual(k.map(x=>[x.i,!!x.weg]),[['f1',false],['f2',false],['f3',true]]);nah(k[1].m,5,.3);
+  const eng=G.mitWand(alt,{...alt,b:[2,0]},f).filter(x=>!x.weg);assert.equal(eng.length,1,'nie zwei übereinander');assert.ok(eng[0].m-.6>=0&&eng[0].m+.6<=2);
+  // Ein Fenster zählt nur, soweit es unter der Decke endet.
+  nah(G.lichte({bh:.9,hh:3},2.7),1.8);nah(G.lichte({bh:0,hh:2.135},2.7),2.135);assert.equal(G.lichte({bh:3,hh:1},2.7),0);
+});
+
+test('Eine Decke über dem Haus geht mit, wenn sich seine Wände ändern; eine, die anders liegt, bleibt',()=>{
+  // Papier in Millimetern bei 1:100: ein Haus 10 × 8 m in den Achsen, 40 cm dicke Wände
+  const wand=(i,ax,s=4)=>['+',{i,a:'e',e:'wand',b:'b1',ax,s}],d=K.ausSchritten([{nr:1,was:[['s',{massstab:100}],['b',{id:'b1',name:'EG',da:1}],wand('a',[0,0,100,0]),wand('b',[100,0,100,80]),wand('c',[100,80,0,80]),wand('d',[0,80,0,0]),
+    ['+',{i:'dg',a:'e',e:'decke',b:'b1',pl:[-2,-2,102,-2,102,82,-2,82],s:3}],['+',{i:'ds',a:'e',e:'decke',b:'b1',pl:[10,10,40,10,40,40,10,40],s:3}]]}]),x=R.grund(d);assert.ok(x);
+  const kasten=pl=>[Math.min(...pl.filter((_,i)=>i%2===0)),Math.min(...pl.filter((_,i)=>i%2)),Math.max(...pl.filter((_,i)=>i%2===0)),Math.max(...pl.filter((_,i)=>i%2))];
+  // Die rechte Wand rückt um zwei Meter, die beiden an ihr werden länger.
+  const l=[['~','b',{ax:[120,0,120,80]}],['~','a',{ax:[0,0,120,0]}],['~','c',{ax:[120,80,0,80]}]],m=G.mitDecken(d,l);assert.deepEqual(m.slice(0,3),l);assert.equal(m.length,4,'nur die Decke über dem Haus');assert.equal(m[3][1],'dg');assert.deepEqual(kasten(m[3][2].pl),[-2,-2,122,82]);
+  // Werden die Wände dicker, liegt sie wieder genau darüber; eine Tür oder ein Name ändern nichts; ist die Decke selbst im Schritt, bleibt es dabei.
+  assert.deepEqual(kasten(G.mitDecken(d,['a','b','c','d'].map(i=>['~',i,{s:6}])).at(-1)[2].pl),[-3,-3,103,83]);const t=[['~','a',{typ:'x'}],['s',{ton:'warm'}]];assert.equal(G.mitDecken(d,t),t);assert.equal(G.mitDecken(d,[...l,['-','dg']]).length,4);
+  // Fällt das Haus auseinander, bleibt sie liegen.
+  assert.equal(G.mitDecken(d,[['-','b']]).length,1);
+});

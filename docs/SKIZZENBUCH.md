@@ -64,17 +64,17 @@ Erst wählen, dann zeichnen: Werkzeug **Bauen**, in der Leiste darüber das Baut
 - **Decke:** ins Haus tippen, dann reicht sie bis zur Außenkante der Wände, oder ihren Umriss zeichnen, zum Beispiel für einen Balkon.
 - **Räume** entstehen von selbst, mit ihrer Fläche. In einen Raum tippen gibt ihm einen Namen, einen Bodenbelag und einen Wandbelag aus der Produktbibliothek. Das Modell zeigt den Boden in der Farbe des Produkts.
 
-**Ändern:** antippen, dann ziehen. Was verbunden ist, bleibt verbunden: Wer eine Wand schiebt, nimmt die Nachbarn mit, und Fenster bleiben an ihrer Stelle. In der Leiste am Bauteil stehen Aufbau, Länge oder Maße zum Eintippen. Mit gedrückter Umschalttaste gilt jedes Maß genau so, wie es gezogen wird.
+**Ändern:** antippen, dann ziehen. Was verbunden ist, bleibt verbunden: Wer eine Wand schiebt, nimmt die Nachbarn mit, und Fenster bleiben an ihrer Stelle. In der Leiste am Bauteil stehen Aufbau, Länge oder Maße zum Eintippen: Eine neue Länge macht das Haus länger oder kürzer, nicht schief. Eine Decke, die das ganze Haus deckt, geht mit. Hat ein Fenster in der kürzeren Wand keinen Platz mehr, fällt es weg; das Buch sagt es, und «Rückgängig» holt es zurück. Mit gedrückter Umschalttaste gilt jedes Maß genau so, wie es gezogen wird.
 
 **Geschosse:** Rechts in der Leiste steht, an welchem Geschoss gezeichnet wird. Ein Tippen darauf legt ein Geschoss darüber oder darunter an, auf Wunsch mit den Außenwänden, und stellt die Höhe von Boden zu Boden. Jedes Geschoss liegt auf seinem Transparentpapier; was darüber liegt, geht beim Zeichnen aus dem Weg.
 
 **3D** ist offen bis zu dem Geschoss, an dem gezeichnet wird. Ein Tippen auf eine Wand im Modell wählt sie auch in der Zeichnung, Ziehen verschiebt sie.
 
-**Aufbauten des Projekts:** In der Liste der Aufbauten macht der Stift aus einer Vorlage einen eigenen, zum Beispiel AW 1. Er besteht aus Schichten mit Dicke, jede auf Wunsch mit einem Produkt; nennt das Produkt seine Dicke, kommt sie mit. Der Aufbau gilt im ganzen Projekt: Wer eine Schicht ändert, ändert alle Wände und Decken, die daraus gezeichnet sind, in jeder Skizze. «Stand» sagt, ob er eine Annahme ist, unsere Vorgabe an die Bauphysik oder schon aus dem Bauteilkatalog.
+**Aufbauten des Projekts:** In der Liste der Aufbauten macht der Stift aus einer Vorlage einen eigenen, zum Beispiel AW 1. Er besteht aus Schichten mit Dicke, jede auf Wunsch mit einem Produkt; nennt das Produkt seine Dicke, kommt sie mit. Der Aufbau gilt im ganzen Projekt: Wer eine Schicht ändert, ändert alle Wände und Decken, die daraus gezeichnet sind, in jeder Skizze. «Stand» sagt, ob er eine Annahme ist, unsere Vorgabe an die Bauphysik oder schon aus dem Bauteilkatalog. Hat ihn inzwischen jemand anderes geändert, steht dessen Stand da; die eigene Fassung lässt sich mit einem Tippen wieder einsetzen.
 
 **Mengen:** Neben dem Modell stehen Bruttogrundfläche, Raumfläche, die Wände je Aufbau ohne Öffnungen, Decken, Fenster und Türen, darunter die Produkte mit ihrer Menge und den Räumen. **In die Produkte des Projekts** schlägt sie dort vor; entschieden ist damit nichts, und die Mengen bleiben ein Überschlag: Gerechnet wird in der Kostenberechnung.
 
-**Drucken:** **Teilen oder herunterladen** bietet den Grundriss für sich in 1:100 und 1:50 an, jedes Geschoss auf seinem Blatt. In 1:50 zeigen die Wände ihre Schichten.
+**Drucken:** **Teilen oder herunterladen** bietet den Grundriss für sich in 1:100 und 1:50 an, jedes Geschoss auf seinem Blatt. Notizen, die bis ans Haus reichen, kommen ganz mit. In 1:50 zeigen die Wände ihre Schichten.
 
 Die Vorlagen sind Annahmen, mit denen eine Skizze beginnt, und die Aufbauten des Projekts sind unsere Aufbauvorgaben. Den Bauteilkatalog mit den bemessenen Aufbauten erstellt die Bauphysik. Ausführungspläne und Details entstehen in Archicad.
 
@@ -127,7 +127,7 @@ Maße aus einer Skizze sind Anhaltspunkte. Verbindlich bleibt der Plan.
 ## Auswählen und Text
 
 - Das **Lasso** umkreist, was zusammengehört; ein Tippen wählt einen einzelnen Strich. Danach verschieben, drehen, vergrößern, umfärben, duplizieren oder auf ein anderes Blatt legen.
-- **Text** beginnt dort, wo Sie tippen. Auf dem iPad schreibt der Stift von Hand hinein.
+- **Text** beginnt dort, wo Sie tippen, und bricht am Rand des Bildschirms um. Auf dem iPad schreibt der Stift von Hand hinein.
 - Kopieren und Einfügen geht auch von einer Skizze in die andere.
 
 ## Papier

@@ -47,6 +47,7 @@ function lager({holen,neu}){
     e.laedt=false;if(!zu)for(const y of dinge.get(k)||[])neu(y);
   }
   function eintrag(x){
+    if(x.art==='lage')return {}; // Ein Lageplan aus der Machbarkeit ist gezeichnet, er hat keine Datei.
     const k=schluessel(x);if(!dinge.has(k))dinge.set(k,new Set());dinge.get(k).add(x);let e=m.get(k);if(!e){e={laedt:true};m.set(k,e);void laden(x,k)}return e;
   }
   return {
