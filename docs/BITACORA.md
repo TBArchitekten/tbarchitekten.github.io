@@ -17,6 +17,22 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-24 · Was nachts läuft, ist zu sehen; Vorschläge entscheidet die Projektleitung; ein Konto nimmt nichts mit · Claude
+- Qué cambió y por qué: Gari (24.12.2026, 12:58) hat die Liste der offenen Arbeiten freigegeben, darunter «Deuda técnica: … autor en la Projektakte, motivo de una pasada nocturna fallida, código sin uso en Window, ejemplos con nombres inventados».
+  - **Gescheiterte Nächte:** Im Systemstatus stehen jetzt die Pflege der Projektakten und die Wissenspflege, mit dem Grund, wenn etwas nicht gelang («das Guthaben bei OpenAI war aufgebraucht», «die Zeit ist abgelaufen» …). In der Nacht zum 22.12.2026 waren 42 Läufe ohne Guthaben vergeblich, und der Status sagte «alle in Ordnung».
+  - **Dabei gefunden:** Die Wissenspflege übersprang eine Unterlage nach zwei vergeblichen Versuchen, auch wenn OpenAI ausgefallen war. Eine Nacht ohne Guthaben hätte neue Unterlagen für immer ausgelassen (passiert ist es nicht: In jener Nacht lag keine mehr an). Jetzt zählt nur, was an der Unterlage liegen kann.
+  - **Vorschläge der Projektakte:** Entscheiden konnte nur das Mitglied, unter dem ein Vorschlag technisch gespeichert ist; allen anderen, auch der Projektleitung, sagte die Karte «nicht mehr offen». Und die vorgeschlagenen Aufgaben waren nirgends zu sehen, drei liegen seit dem 18.12.2026. Jetzt sieht die Projektleitung alle, mit Datei und Zitat, und entscheidet. Eine Aufgabe entsteht mit dem Vorschlag in einem Schritt, nie zweimal. Fristen, die schon vorbei sind, werden nicht mehr vorgeschlagen.
+  - **Konten:** An einem Konto hängen über hundert Beziehungen mit «on delete cascade», darunter alle Aufgaben, die eine Person angelegt hat. Das Office deaktiviert nur; wer ein Konto aber in Supabase löschte, nahm sie mit. Die Datenbank weist das jetzt ab.
+  - **Aufgeräumt:** Der ungenutzte Teil für Fragen und Erinnerungen aus dem Browser ist weg (sie kommen seit November vom Server); Beispiele in Werkzeugen, Eingabefeldern und Tests nennen erfundene Projekte.
+- Archivos: `supabase/migrations/20261224140000_office_nachtlaeufe_und_vorschlaege.sql`, `supabase/functions/_office/wissen-pflege.mjs`, `supabase/functions/office-wissen-pflege/index.ts`, `office-uebersicht.js`, `app/{work,bandeja,app,office-nachrichten-kern}.js`, `projektstart.html`, `supabase/functions/office-mcp/index.ts`; aus Window (PR #395, d4d25ca) `supabase/functions/_shared/{akte-pflege,office-tools,isabella-dream,…}.mjs`, `isabella-chat/index.ts`, `app/ai.js`; `docs/{OFFICE-SYSTEM,ESTADO}.md`; Tests `tests/office-{wissen-pflege,uebersicht}.test.mjs`, `tests/browser/office-braucht-sie.chromium.mjs`, `tests/sql/office-nachtlaeufe-vorschlaege-acceptance.sql`.
+- Base de datos: migración `20261224140000_office_nachtlaeufe_und_vorschlaege.sql` — todavía no aplicada (nach dem Zusammenführen; nur Ergänzungen: eine Funktion erweitert, eine neu, ein Schutz beim Löschen von Konten).
+- Deploy de funciones: `office-wissen-pflege`, `office-mcp` und die Funktionen, die den Motor laden, noch nicht (nach dem Zusammenführen).
+- Cómo verificarlo: SQL-Abnahme mit vier erfundenen Personen und drei Projekten; Unit-Tests für jeden Grund und jede Art von Ausfall; Browser-Test der Karten auf dem Schreibtisch; `node --test tests/*.test.cjs tests/*.test.mjs`.
+- Pendiente / limitaciones: Die Pflege der Projektakten startet GitHub, manchmal Stunden später als 3:30; der Status meldet sie erst nach 40 Stunden.
+- PR: #455
+
+---
+
 ### 2026-12-24 · Planliste: der Stand eines Plans heißt in jeder Leistungsphase, wie er dort heißt · Claude
 - Qué cambió y por qué: Gari (24.12.2026, 12:58) hat die Liste der offenen Arbeiten freigegeben, darunter «Planliste: estados de la LPH 5». Bisher kannte die Spalte «Status» nur die Stände der LPH 3; in der Ausführungsplanung passte keiner davon.
   - **Planliste:** LPH 1 und 2 (Zwischenstand, Vorentwurf), LPH 3 wie bisher, LPH 4 (zur Abstimmung, eingereicht, genehmigt), ab LPH 5 (Vorabzug, zur Abstimmung, zur Ausführung). Welche gelten, sagt die Phase der Liste. Wechselt die Phase, behält jeder Plan seinen Stand; der Filter «Stand einer anderen Phase» zeigt, welche noch weitergehen müssen.

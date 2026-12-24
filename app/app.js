@@ -1929,7 +1929,7 @@ function proposalEditor(p,onDone){
       <div class="small">Das hat keine feste Uhrzeit. ${esc(KI('{Wer}'))} erinnert dich daran, sobald diese Situation wieder auftaucht — mit Sperrzeit und begrenzter Anzahl.</div>
       <label>Wenn das eintritt<textarea id="standingTrigger" rows="3">${esc(p.trigger_text||'')}</textarea></label>
       <label>Daran erinnern<textarea id="standingReminder" rows="3">${esc(p.reminder_text||'')}</textarea></label>
-      <label>Projekt (optional)<input id="standingProject" value="${esc(p.project||'')}" placeholder="Bernried, Schwarz…"></label>
+      <label>Projekt (optional)<input id="standingProject" value="${esc(p.project||'')}" placeholder="z. B. Haus am Hang"></label>
       <label>Auslösende Wörter<input id="standingTerms" value="${esc((p.trigger_terms||[]).join(', '))}" placeholder="dachentwässerung, entwässerung"></label>
       <div class="form-grid-3"><label>Sperrzeit (h)<input id="standingCooldown" type="number" min="0" value="${Number(p.cooldown_hours??24)}"></label><label>Max. Hinweise<input id="standingMax" type="number" min="1" max="12" value="${Number(p.max_triggers||3)}"></label><label>Läuft ab (Tage)<input id="standingExpiry" type="number" min="1" max="365" value="${Number(p.expires_days||90)}"></label></div>
       <div class="confirm-actions"><button id="proposalEditCancel" class="secondary">Zurück</button><button id="proposalEditSave" class="primary">Übernehmen</button></div>
@@ -1945,7 +1945,7 @@ function proposalEditor(p,onDone){
       <div class="small">Das ist keine Aufgabe, sondern etwas, das du erwartest. Kommt das Datum ohne Bestätigung, markiert ${esc(KI('{wer}'))} es als unbestätigt und nimmt nicht an, dass es nicht eingetreten ist.</div>
       <label>Name<input id="expectationTitle" value="${esc(p.title||'')}" placeholder="Antwort des Beraters"></label>
       <label>Was du erwartest<textarea id="expectationEvent" rows="4">${esc(p.expected_event||'')}</textarea></label>
-      <div class="form-grid-2"><label>Art<select id="expectationType">${types.map(([v,l])=>`<option value="${v}" ${v===(p.expectation_type||'other')?'selected':''}>${l}</option>`).join('')}</select></label><label>Projekt (optional)<input id="expectationProject" value="${esc(p.project||'')}" placeholder="Bernried, Schwarz…"></label></div>
+      <div class="form-grid-2"><label>Art<select id="expectationType">${types.map(([v,l])=>`<option value="${v}" ${v===(p.expectation_type||'other')?'selected':''}>${l}</option>`).join('')}</select></label><label>Projekt (optional)<input id="expectationProject" value="${esc(p.project||'')}" placeholder="z. B. Haus am Hang"></label></div>
       <div class="form-grid-2"><label>Erwartetes Datum<input id="expectationDate" type="date" value="${esc(p.due_date||'')}"></label><label>Genaue Uhrzeit (optional)<input id="expectationTime" type="time" value="${esc(p.due_time||'')}"></label></div>
       <div class="confirm-actions"><button id="proposalEditCancel" class="secondary">Zurück</button><button id="proposalEditSave" class="primary">Übernehmen</button></div>
     </div>`);
@@ -1972,7 +1972,7 @@ function proposalEditor(p,onDone){
       ${sourceNote}
       <label>Name<input id="commitmentTitle" value="${esc(p.title||'')}" placeholder="Was präsent bleiben soll"></label>
       <label>Ziel<textarea id="commitmentObjective" rows="5">${esc(p.objective||'')}</textarea></label>
-      <div class="form-grid-2"><label>Bereich<select id="commitmentScope">${[['global','Global'],['personal','Persönlich'],['project','Projekt'],['theory','Theory'],['other','Anderes']].map(([v,l])=>`<option value="${v}" ${v===(p.scope||'global')?'selected':''}>${l}</option>`).join('')}</select></label><label>Projekt (optional)<input id="commitmentProject" value="${esc(p.project||'')}" placeholder="Bernried, Schwarz…"></label></div>
+      <div class="form-grid-2"><label>Bereich<select id="commitmentScope">${[['global','Global'],['personal','Persönlich'],['project','Projekt'],['theory','Theory'],['other','Anderes']].map(([v,l])=>`<option value="${v}" ${v===(p.scope||'global')?'selected':''}>${l}</option>`).join('')}</select></label><label>Projekt (optional)<input id="commitmentProject" value="${esc(p.project||'')}" placeholder="z. B. Haus am Hang"></label></div>
       <label>Abschlusskriterium (optional)<textarea id="commitmentCriteria" rows="3">${esc(p.completion_criteria||'')}</textarea></label>
       <div class="confirm-actions"><button id="proposalEditCancel" class="secondary">Zurück</button><button id="proposalEditSave" class="primary">${p.persistent_work?'Übernimm das':'Präsent halten'}</button></div>
     </div>`);

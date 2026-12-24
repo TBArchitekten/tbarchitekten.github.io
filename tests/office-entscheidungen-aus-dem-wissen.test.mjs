@@ -117,7 +117,7 @@ test('Connector: das Werkzeug ist angemeldet, die Anleitung schickt Entscheidung
 test('«Braucht Sie»: Vorschläge aus dem Wissen für die Projektleitung, ansehen in der Liste oder verwerfen',()=>{
   const bandeja=read('app/bandeja.js'),ahora=read('app/ahora.js'),work=read('app/work.js'),index=read('app/index.html');
   assert.match(bandeja,/\.eq\('daten->>herkunft','Projektwissen'\)\.eq\('office_projektdokumente\.art','entscheidungsliste'\)/);
-  assert.match(bandeja,/return \[\.\.\.fragen,\.\.\.offen\(mem\.data,listen\)\.filter\(r=>\{const p=projekte\.get\(r\.project_id\);return !!p&&\(admin\|\|p\.projektleiter_id===uid\)\}\)/);
+  assert.match(bandeja,/const meine=offen\(mem\.data,listen\)\.filter\(r=>\{const p=projekte\.get\(r\.project_id\);return !!p&&\(admin\|\|p\.projektleiter_id===uid\)\}\);\n  return \[\.\.\.fragen,\.\.\.await mitQuelle\(sb,meine\)\.catch\(\(\)=>meine\)\]/);
   assert.match(bandeja,/update\(\{status:'verworfen'\}\)\.eq\('id',id\)\.eq\('status','offen'\)/);
   assert.match(bandeja,/^\s*listenvorschlagVerwerfen,$/m);
   assert.match(ahora,/if\(r\.art==='listenvorschlag'\)return listenvorschlagKarte\(r\);/);
@@ -129,7 +129,7 @@ test('«Braucht Sie»: Vorschläge aus dem Wissen für die Projektleitung, anseh
   assert.doesNotMatch(karte.replace(/esc\([^)]*\)/g,''),/\+\s*(d|r)\.[a-z_]+/);
   assert.match(work,/function openListe\(key,liste,zeile=''\)\{/);
   assert.match(work,/window\.MINDS_WORK=\{akte:\{card:akteCard,toConfirm:akteToConfirm,decide:saveAkteDecision,toTask:saveAkteTask\},openListe,/);
-  for(const v of ['work.js?v=office122','bandeja.js?v=office5','ahora.js?v=office10'])assert.ok(index.includes('./'+v),v);
+  for(const v of ['work.js?v=office123','bandeja.js?v=office6','ahora.js?v=office10'])assert.ok(index.includes('./'+v),v);
 });
 
 test('Entscheidungsliste: Filter nach Thema (Kern und Seite)',()=>{

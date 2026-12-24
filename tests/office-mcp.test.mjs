@@ -19,7 +19,7 @@ function fakeSb(answer,log=[]){
   };
   return {from:make,storage:{from:()=>({download:async()=>({data:new Blob([answer('storage',{})]),error:null})})}};
 }
-const projects=[{id:P,client_key:'bernried',name:'Bernried',number:'2401',archived:false}];
+const projects=[{id:P,client_key:'haus-am-hang',name:'Haus am Hang',number:'2701',archived:false}];
 const now=()=>new Date('2026-11-07T10:00:00Z');
 
 test('today: overdue and multi-day tasks in progress, own and assigned marked, like Window and Romy', async()=>{
@@ -33,7 +33,7 @@ test('today: overdue and multi-day tasks in progress, own and assigned marked, l
   const tools=createOfficeTools({sb,userId:ME,now});
   const r=await tools.listTasks({range:'today'});
   assert.equal(r.today,'2026-11-07');
-  assert.deepEqual(r.tasks.map(t=>[t.id,!!t.overdue,!!t.mine,t.project]),[['t1',true,true,null],['t2',false,true,'Bernried'],['t3',false,true,'Bernried']]);
+  assert.deepEqual(r.tasks.map(t=>[t.id,!!t.overdue,!!t.mine,t.project]),[['t1',true,true,null],['t2',false,true,'Haus am Hang'],['t3',false,true,'Haus am Hang']]);
   assert.equal(r.tasks[1].assignee,'Gari');
   assert.equal(inRange({start_date:'2026-11-10',due_date:'2026-11-12'},'2026-11-07','2026-11-14'),true);
 });
@@ -42,7 +42,7 @@ test('Fristen are the Terminplan milestones in range', async()=>{
   const plans=[{id:'p',project_id:P,phase:'LPH3',state:{tasks:[{type:'milestone',name:'Abgabe Entwurf',start:'2026-11-16'},{type:'task',name:'Entwurf',start:'2026-11-08'},{type:'milestone',name:'Alt',start:'2026-10-01'}]}}];
   const sb=fakeSb(t=>t==='isabella_projects'?projects:t==='office_terminplan_instances'?plans:[]);
   const r=await createOfficeTools({sb,userId:ME,now}).deadlines({});
-  assert.deepEqual(r.deadlines,[{date:'2026-11-16',title:'Abgabe Entwurf',project:'Bernried',plan:'Terminplan LPH3'}]);
+  assert.deepEqual(r.deadlines,[{date:'2026-11-16',title:'Abgabe Entwurf',project:'Haus am Hang',plan:'Terminplan LPH3'}]);
 });
 
 test('read_file: text directly, PDF/Word/Excel through extractText, paged', async()=>{
@@ -50,7 +50,7 @@ test('read_file: text directly, PDF/Word/Excel through extractText, paged', asyn
   const sb=fakeSb(t=>t==='isabella_projects'?projects:t==='minds_work_files'?file:t==='storage'?'abcdefghij':[]);
   const tools=createOfficeTools({sb,userId:ME,now});
   const r=await tools.readFile({file_id:file.id,max_chars:1000});
-  assert.equal(r.text,'abcdefghij');assert.equal(r.next_offset,null);assert.equal(r.file.project,'Bernried');
+  assert.equal(r.text,'abcdefghij');assert.equal(r.next_offset,null);assert.equal(r.file.project,'Haus am Hang');
   let called=null;
   const pdf={...file,name:'Statik.pdf',mime_type:'application/pdf'};
   const sb2=fakeSb(t=>t==='isabella_projects'?projects:t==='minds_work_files'?pdf:t==='storage'?'%PDF':[]);
@@ -102,10 +102,10 @@ test('create_task writes as the employee; update_task refused when RLS returns n
   const log=[];
   const sb=fakeSb((t,q)=>t==='isabella_projects'?projects:t==='isabella_tasks'&&q.write?{id:q.write.id,title:q.write.title,due_date:q.write.due_date,project_id:q.write.project_id}:[],log);
   const tools=createOfficeTools({sb,userId:ME,now,uuid:()=>'dddddddd-dddd-4ddd-8ddd-dddddddddddd'});
-  const r=await tools.createTask({title:'Fenster prüfen',project:'Bernried',due_date:'2026-11-10'});
+  const r=await tools.createTask({title:'Fenster prüfen',project:'Haus am Hang',due_date:'2026-11-10'});
   const ins=log.find(q=>q.table==='isabella_tasks'&&q.write).write;
   assert.equal(ins.user_id,ME);assert.equal(ins.client_key,ins.id);assert.equal(ins.project_id,P);assert.deepEqual(ins.metadata,{source:'claude_connector'});
-  assert.equal(r.created.project,'Bernried');
+  assert.equal(r.created.project,'Haus am Hang');
   await assert.rejects(()=>tools.createTask({title:'x',due_date:'10.11.2026'}),ToolError);
   const sb2=fakeSb((t,q)=>t==='isabella_projects'?projects:t==='isabella_tasks'?(q.write?null:{id:'t',title:'x',user_id:OTHER}):[]);
   await assert.rejects(()=>createOfficeTools({sb:sb2,userId:ME,now}).updateTask({task_id:'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',done:true}),/nicht ändern/);

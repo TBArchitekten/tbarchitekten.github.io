@@ -102,7 +102,7 @@ function buildServer(tools:ReturnType<typeof createOfficeTools>,akte:ReturnType<
     inputSchema:z.object({}),annotations:READ},run(()=>tools.overview()));
   server.registerTool("list_projects",{title:"Projekte",description:"Active office projects (number, name, id).",inputSchema:z.object({}),annotations:READ},run(()=>tools.listProjects()));
   server.registerTool("project_context",{title:"Projekt öffnen",description:"One project: team, Planner buckets, open tasks, Fristen (Terminplan milestones, next 120 days), desktop folders and files with ids for read_file. Call this first in a project conversation.",
-    inputSchema:z.object({project:z.string().describe("Project name, number or id, e.g. 'Bernried'")}),annotations:READ},run(a=>tools.projectContext(a)));
+    inputSchema:z.object({project:z.string().describe("Project name, number or id, e.g. 'Haus am Hang' or '2701'")}),annotations:READ},run(a=>tools.projectContext(a)));
   server.registerTool("list_deadlines",{title:"Fristen",description:"Upcoming Fristen: milestones of the active Terminpläne, optionally for one project, for the next N days (default 60).",
     inputSchema:z.object({project:z.string().optional(),days:z.number().int().min(1).max(366).optional()}),annotations:READ},run(a=>tools.deadlines(a)));
   server.registerTool("search_files",{title:"Dokumente suchen",description:"Search the project desktops by file and folder name (German names are common, e.g. 'Statik', 'Protokoll', 'Bauantrag'). Returns file ids for read_file.",

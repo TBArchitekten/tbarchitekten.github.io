@@ -366,15 +366,39 @@ test('Fehler: ein Dokument scheitert zweimal und wird dann übersprungen; die an
   const { sb, db } = fakeDb();
   projekt(db); projekt(db, { id: P2, nummer: 'T-02', name: 'Zweithaus' });
   dokument(db); dokument(db, { project: P2, name: 'Bericht.pdf' });
-  const m = modell({ ...STANDARD, datei: a => a.projekt === P1 ? new Error('modell_500') : STANDARD.datei });
+  const m = modell({ ...STANDARD, datei: a => a.projekt === P1 ? new Error('modell_400') : STANDARD.datei });
   const r = await W.pflegeLauf({ sb, rufeModell: m.rufe, jetzt: JETZT });
-  assert.equal(r.zahlen.fehler, 1);
+  assert.equal(r.zahlen.fehler, 1); assert.equal(r.zahlen.grund_model_failed, 1, 'der Systemstatus erfährt, woran es lag');
   assert.equal(db.office_wissen_beitraege.filter(b => b.project_id === P2).length, 1, 'das zweite Projekt bekam seinen Beitrag');
   await W.pflegeLauf({ sb, rufeModell: m.rufe, jetzt: JETZT });
   const m3 = modell(STANDARD);
   await W.pflegeLauf({ sb, rufeModell: m3.rufe, jetzt: JETZT });
   assert.ok(!m3.eingaben.some(e => e.aufgabe === 'datei' && e.projekt === P1), 'nach zwei Fehlversuchen nicht mehr');
   assert.equal(db.office_wissen_pflege_quellen.filter(q => q.ergebnis === 'fehler').length, 2);
+});
+
+// 24.12.2026: In der Nacht zum 22.12. war das Guthaben bei OpenAI aufgebraucht. Lagen da neue Unterlagen, wären sie nach zwei
+// vergeblichen Läufen, also nach 20 Minuten, für immer übersprungen worden.
+test('Fällt OpenAI aus oder ist das Guthaben leer, kommt die Unterlage wieder dran', async () => {
+  for (const [meldung, wort, versuche] of [['modell_guthaben', 'model_credit', 0], ['modell_429', 'model_busy', 0], ['modell_503', 'model_busy', 0], ['modell_502', 'model_down', 1], ['The operation was aborted', 'timeout', 1]]) {
+    const { sb, db } = fakeDb(); projekt(db); dokument(db);
+    const aus = modell({ ...STANDARD, datei: () => new Error(meldung) });
+    let r; for (const h of ['22:00', '23:30', '02:10', '04:50']) r = await W.pflegeLauf({ sb, rufeModell: aus.rufe, jetzt: () => new Date('2026-12-2' + (h < '12' ? '2' : '1') + 'T' + h + ':00Z') });
+    assert.equal(aus.eingaben.length, 4, meldung + ': jeder Lauf versucht es noch einmal');
+    assert.equal(r.zahlen['grund_' + wort], 1, meldung);
+    assert.equal(db.office_wissen_pflege_quellen.filter(q => q.ergebnis === 'fehler').length, versuche, meldung + ': eine Nacht zählt höchstens einmal');
+    const m = modell(STANDARD); await W.pflegeLauf({ sb, rufeModell: m.rufe, jetzt: () => new Date('2026-12-22T22:10:00Z') });
+    assert.ok(m.eingaben.some(e => e.aufgabe === 'datei'), meldung + ': in der nächsten Nacht wird sie gelesen');
+  }
+});
+
+test('Der Grund ist eines von wenigen Wörtern und zitiert nichts', () => {
+  const g = (m, x = {}) => W.grundWort(Object.assign(new Error(m), x));
+  assert.deepEqual([g('antwort'), g('seite_gekuerzt'), g('konflikt'), g('schreiben:23505'), g('beginnen: 42501'), g('modell_unvollstaendig'), g('x', { name: 'AbortError' }), g('Vertrag Müller.pdf ist kaputt'), W.grundWort(undefined)],
+    ['model_answer_unreadable', 'model_answer_unreadable', 'conflict', 'database', 'database', 'model_incomplete', 'timeout', 'unknown', 'unknown']);
+  let s; try { JSON.parse('{') } catch (e) { s = e } assert.equal(W.grundWort(s), 'model_answer_unreadable');
+  const fn = read('supabase/functions/office-wissen-pflege/index.ts');
+  assert.match(fn, /throw new Error\("modell_" \+ \(\/quota\|billing\|credit\/i\.test\(code\) \? "guthaben" : r\.status\)\);/, '429 trennt aufgebrauchtes Guthaben von zu vielen Anfragen');
 });
 
 test('Seite: eine viel kürzere Fassung wird nicht geschrieben; nach zwei Versuchen bleibt der Beitrag offen für die nächste Nacht', async () => {

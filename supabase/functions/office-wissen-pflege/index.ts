@@ -63,7 +63,11 @@ Deno.serve(async req => {
           text: {format: {type: "json_schema", name: "office_wissen_" + a.aufgabe + "_v1", strict: true, schema: a.schema}}
         })
       });
-      if (!r.ok) throw new Error("modell_" + r.status);
+      if (!r.ok) {
+        // 429 heißt zweierlei: gerade zu viel auf einmal, oder das Guthaben ist aufgebraucht.
+        const code = String((await r.json().catch(() => null))?.error?.code || "");
+        throw new Error("modell_" + (/quota|billing|credit/i.test(code) ? "guthaben" : r.status));
+      }
       const payload = await r.json();
       await verbrauchSchreiben(sb, {funktion: "wissen_pflege", modell, payload, projectId: a.projekt, details: {aufgabe: String(a.aufgabe)}});
       const t = ausgabeText(payload);

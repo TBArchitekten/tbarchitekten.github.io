@@ -1,13 +1,13 @@
 {
   "source_repository": "gari01234/minds",
-  "source_sha": "0f4ec57b31137aaca088f11e3799424cc14dd2ef",
+  "source_sha": "d4d25caeceeec574ace50fcc4022f0f970e336c5",
   "mode": "app",
   "files": [
     {
       "source": "apps/isabella/ai.js",
       "target": "app/ai.js",
-      "sha": "a479f819b06e1eb964d93432567eb7a91485640b",
-      "bytes": 38480
+      "sha": "334c62c59c48846eab1685568442064d4ec2a871",
+      "bytes": 36618
     },
     {
       "source": "apps/isabella/assistant-i18n.js",

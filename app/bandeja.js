@@ -32,7 +32,15 @@ function offen(rows,listen=[]){
   return [...list.filter(r=>r.memory_type==='open_question'&&r.metadata?.kind==='widerspruch'),
     ...list.filter(r=>r.memory_type==='decision'||r.memory_type==='deadline'),
     ...listen,
-    ...list.filter(r=>r.memory_type==='commitment'&&r.metadata?.kind==='aufgabe')];
+    // Die Vorschläge der nächtlichen Pflege tragen bis zum 24.12.2026 keine Art: ohne die zweite Bedingung sah sie niemand.
+    ...list.filter(r=>r.memory_type==='commitment'&&(r.metadata?.kind==='aufgabe'||!!r.metadata?.proposal_origin))];
+}
+// Zu jedem Vorschlag gehört seine Quelle: fehlt der Dateiname im Eintrag, kommt er aus der Ablage.
+async function mitQuelle(sb,rows){
+  const ohne=rows.filter(r=>r.metadata?.source_file_id&&!r.metadata?.quelle),ids=[...new Set(ohne.map(r=>r.metadata.source_file_id))];if(!ids.length)return rows;
+  const {data}=await sb.from('minds_work_files').select('id,name').in('id',ids);
+  const namen=new Map((data||[]).map(f=>[f.id,f.name]));
+  return rows.map(r=>ohne.includes(r)&&namen.has(r.metadata.source_file_id)?{...r,metadata:{...r.metadata,quelle:namen.get(r.metadata.source_file_id)}}:r);
 }
 // Offene Vorschläge aus dem Projektwissen für die Entscheidungslisten (die Datenbank zeigt nur die eigenen Projekte).
 const LISTENVORSCHLAG='id,daten,fundstelle,begruendung,created_at,office_projektdokumente!inner(project_id,art)';
@@ -75,7 +83,8 @@ async function holen(){
   if(mem.error)throw mem.error;
   const admin=mitglied.data?.role==='admin',projekte=new Map((proj.data||[]).map(p=>[p.id,p]));
   const fragen=await holenProjektfragen(sb,uid,projekte).catch(()=>[]);
-  return [...fragen,...offen(mem.data,listen).filter(r=>{const p=projekte.get(r.project_id);return !!p&&(admin||p.projektleiter_id===uid)})]
+  const meine=offen(mem.data,listen).filter(r=>{const p=projekte.get(r.project_id);return !!p&&(admin||p.projektleiter_id===uid)});
+  return [...fragen,...await mitQuelle(sb,meine).catch(()=>meine)]
     .map(r=>({...r,projekt:projekte.get(r.project_id)}));
 }
 function publish(n){

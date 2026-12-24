@@ -6,8 +6,8 @@ import {REBUILD_SCHEMA,REBUILD_INSTRUCTIONS,validateRebuild} from '../supabase/f
 const require=createRequire(import.meta.url);
 const builder=require('../terminplan-rebuild.js');
 const read=p=>fs.readFileSync(new URL('../'+p,import.meta.url),'utf8');
-const template={project:{projectNumber:'2401',projectName:'Bernried',phase:'LPH3',
- name:'Bernried LPH3',start:'2026-11-05',end:'2027-04-02',standDate:'2026-11-05'},
+const template={project:{projectNumber:'2701',projectName:'Haus am Hang',phase:'LPH3',
+ name:'Haus am Hang LPH3',start:'2026-11-05',end:'2027-04-02',standDate:'2026-11-05'},
  groups:[{id:'g00',wbs:'00',name:'Alt',category:'qa'}],
  tasks:[{id:'m00',group:'g00',name:'Alter Meilenstein',type:'milestone',
  start:'2026-11-05',end:'2026-11-05',owner:'ARC',category:'arch'}]};
@@ -31,8 +31,8 @@ test('Source extraction schema supports entire schedule without 8 task cap',()=>
  assert.equal(validateRebuild({...source,expected_counts:{groups:3,activities:2,milestones:1}}).ok,false);
 });
 test('Complete replacement preserves project identity and replaces all rows/groups',()=>{
- const s=builder.convert(template,source,'Bernried.pdf','2026-11-05');
- assert.equal(s.project.projectNumber,'2401');
+ const s=builder.convert(template,source,'Haus am Hang.pdf','2026-11-05');
+ assert.equal(s.project.projectNumber,'2701');
  assert.equal(s.project.start,'2026-07-27');
  assert.equal(s.project.end,'2026-12-18');
  assert.deepEqual(s.groups.map(g=>g.name),['Konzeption','Abgabe']);
@@ -48,7 +48,7 @@ test('Model uncertainties, invalid dependencies and changed revision reject repl
  const bad={...source,tasks:source.tasks.map((x,i)=>i===1?{...x,predecessors:[{row_id:'missing',relation:'EA',lag_workdays:0}]}:x)};
  assert.equal(validateRebuild(bad).ok,false);
  const original=builder.stable(template);
- const p=builder.preview({state:template,result:source,revision:5,requestId:'r',sourceName:'Bernried.pdf',standDate:'2026-11-05'});
+ const p=builder.preview({state:template,result:source,revision:5,requestId:'r',sourceName:'Haus am Hang.pdf',standDate:'2026-11-05'});
  assert.equal(builder.review(p.proposal,template,5).ok,true);
  assert.equal(builder.review(p.proposal,template,6).ok,false);
  assert.equal(builder.stable(template),original);
@@ -56,7 +56,7 @@ test('Model uncertainties, invalid dependencies and changed revision reject repl
 
 test('Structural edits preserve old task identity, progress and protected dates, but drop notes (no notes in a Terminplan)',()=>{
  const before={
-  project:{projectNumber:'2401',projectName:'Bernried',phase:'LPH3',
+  project:{projectNumber:'2701',projectName:'Haus am Hang',phase:'LPH3',
    start:'2026-07-01',end:'2027-05-31',standDate:'2026-11-05',sourceFileName:'Source.pdf'},
   groups:[{id:'g-a',wbs:'01',name:'Alte Gruppe',category:'arch',collapsed:true}],
   tasks:[{id:'t-a',group:'g-a',name:'Bestehende Planung',type:'task',
@@ -140,7 +140,7 @@ test('Assistant floats, resizes and can open its own window',()=>{
 
 test('Work uses Window tables; the team is office_project_members, edited in Projekte',()=>{
  const index=read('app/index.html'),team=read('app/work-team.js'),projects=read('app/office-projects.js');
- assert.match(index,/src="\.\/work\.js\?v=office122"/);
+ assert.match(index,/src="\.\/work\.js\?v=office123"/);
  assert.match(team,/from\('office_project_members'\)\s*\.select\('user_id'\)\.eq\('project_id',projectId\)/);
  assert.doesNotMatch(team,/minds_work_project_people/);
  assert.match(team,/projects\.openTeam\(project\.id/);
@@ -152,7 +152,7 @@ test('Work uses Window tables; the team is office_project_members, edited in Pro
 
 
 test('Rebuild never carries notes: a legacy note is removed and shown as an edit, a source note is ignored',()=>{
- const before={project:{projectNumber:'2401',projectName:'X',phase:'LPH3',start:'2026-07-01',end:'2027-05-31',standDate:'2026-11-05'},
+ const before={project:{projectNumber:'2701',projectName:'X',phase:'LPH3',start:'2026-07-01',end:'2027-05-31',standDate:'2026-11-05'},
   groups:[{id:'g-a',wbs:'01',name:'A',category:'arch',collapsed:false}],
   tasks:[{id:'t-a',group:'g-a',name:'Planung',type:'task',start:'2026-09-01',end:'2026-09-30',owner:'ARC',category:'arch',
    status:'Nicht begonnen',progress:0,critical:false,note:'Alte Notiz',pred:'',rel:'EA',dependencies:[]}]};

@@ -64,13 +64,13 @@ test('ein gespeichertes Token gilt 40 Minuten und nur für denselben Schlüssel'
 
 test('der Text reist verschlüsselt: Nonce ‖ Geheimtext ‖ Tag, wie CryptoKit ihn öffnet', async () => {
   const schluessel = crypto.getRandomValues(new Uint8Array(32));
-  const nachricht = core.inhalt({id: '11111111-2222-4333-8444-555555555555', art: 'romy', titel: 'Romy', text: 'Morgen um 9 ist die Bemusterung in Bernried.'});
+  const nachricht = core.inhalt({id: '11111111-2222-4333-8444-555555555555', art: 'romy', titel: 'Romy', text: 'Morgen um 9 ist die Bemusterung im Haus am Hang.'});
   const versiegelt = await core.versiegeln(b64(schluessel), nachricht);
   const alles = Buffer.from(versiegelt, 'base64');
   assert.equal(alles.length, 12 + Buffer.byteLength(JSON.stringify(nachricht)) + 16);
   const key = await crypto.subtle.importKey('raw', schluessel, {name: 'AES-GCM'}, false, ['decrypt']);
   const klar = await crypto.subtle.decrypt({name: 'AES-GCM', iv: alles.subarray(0, 12), tagLength: 128}, key, alles.subarray(12));
-  assert.deepEqual(JSON.parse(new TextDecoder().decode(klar)), {t: 'Romy', b: 'Morgen um 9 ist die Bemusterung in Bernried.', z: 'romy', k: 'romy', i: '11111111-2222-4333-8444-555555555555'});
+  assert.deepEqual(JSON.parse(new TextDecoder().decode(klar)), {t: 'Romy', b: 'Morgen um 9 ist die Bemusterung im Haus am Hang.', z: 'romy', k: 'romy', i: '11111111-2222-4333-8444-555555555555'});
   assert.notEqual(await core.versiegeln(b64(schluessel), nachricht), versiegelt, 'jede Mitteilung mit eigener Nonce');
   const fremd = await crypto.subtle.importKey('raw', crypto.getRandomValues(new Uint8Array(32)), {name: 'AES-GCM'}, false, ['decrypt']);
   await assert.rejects(crypto.subtle.decrypt({name: 'AES-GCM', iv: alles.subarray(0, 12), tagLength: 128}, fremd, alles.subarray(12)));
@@ -79,7 +79,7 @@ test('der Text reist verschlüsselt: Nonce ‖ Geheimtext ‖ Tag, wie CryptoKit
 });
 
 test('die Anfrage an APNs: Apple sieht nur «TBA Office · Neue Mitteilung»', async () => {
-  const text = 'Der Jour fixe Bernried beginnt in 30 Minuten.';
+  const text = 'Der Jour fixe Haus am Hang beginnt in 30 Minuten.';
   const geraet = {apns_token: 'ab'.repeat(32), umgebung: 'production', bundle_id: 'com.example.window'};
   const nachricht = {id: '11111111-2222-4333-8444-555555555555', art: 'hinweis', titel: 'Romy', text, gueltig_bis: '2026-11-27T10:00:00Z'};
   const versiegelt = await core.versiegeln(b64(crypto.getRandomValues(new Uint8Array(32))), core.inhalt(nachricht));
@@ -97,7 +97,7 @@ test('die Anfrage an APNs: Apple sieht nur «TBA Office · Neue Mitteilung»', a
   assert.equal(body.aps['thread-id'], 'romy');
   assert.equal(body.o, 1, 'ein Tippen öffnet das Office');
   assert.equal(body.e, versiegelt);
-  assert.ok(!r.body.includes('Jour fixe') && !r.body.includes('Bernried'), 'kein Klartext an Apple');
+  assert.ok(!r.body.includes('Jour fixe') && !r.body.includes('Haus am Hang'), 'kein Klartext an Apple');
   assert.ok(Buffer.byteLength(r.body) < 4096, 'APNs nimmt höchstens 4 KB');
   assert.equal(core.anfrage({geraet: {...geraet, umgebung: 'development'}, jwt: 'j', nachricht, versiegelt}).url.split('/3/')[0],
     'https://api.sandbox.push.apple.com');

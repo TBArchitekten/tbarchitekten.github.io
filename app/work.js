@@ -288,26 +288,23 @@ let knowledgeRows=[],knowledgeFilter='review',knowledgeQuery='',projectModelSnap
 // Shared with the Bandeja (every project at once), so the entry's own project counts, not the open one.
 async function saveAkteDecision(id,decision){
   if(!id||!['confirmed','rejected','resolved'].includes(decision))return {ok:false,message:'Ungültige Entscheidung.'};
-  const patch={status:decision,updated_at:new Date().toISOString(),...(decision==='confirmed'?{confirmed_at:new Date().toISOString()}:{})};
-  const {data,error}=await sb.from('minds_work_memory').update(patch).eq('id',id).eq('status','proposed').select('id,status');
-  if(error)return {ok:false,message:'Die Entscheidung konnte nicht gespeichert werden. Bitte erneut versuchen.'};
-  if(!Array.isArray(data)||data.length!==1||data[0].status!==decision)return {ok:false,message:'Dieser Vorschlag ist nicht mehr offen.'};
+  return akteEntscheiden(id,decision);
+}
+// Entscheiden darf die Projektleitung, gleich unter welchem Konto der Vorschlag gespeichert ist (24.12.2026): die nächtliche
+// Pflege braucht technisch ein Mitglied als Besitzer, und bis dahin konnte nur dieses Mitglied bestätigen oder verwerfen.
+async function akteEntscheiden(id,status){
+  const {data,error}=await sb.rpc('office_akte_vorschlag_entscheiden',{p_id:id,p_status:status});
+  if(error)return {ok:false,message:['42501','22023'].includes(error.code)&&error.message?error.message:'Die Entscheidung konnte nicht gespeichert werden. Bitte erneut versuchen.'};
   window.MINDS_BANDEJA?.changed?.();
-  return {ok:true};
+  return data?.offen===false?{ok:true,schon:true,message:'Dieser Vorschlag war schon entschieden.'}:{ok:true};
 }
 // A task proposed by the nightly Akte-Pflege becomes a real task in the planner of its project.
 async function saveAkteTask(id){
-  const {data:entry,error}=await sb.from('minds_work_memory').select('id,project_id,title,occurred_at,metadata,status').eq('id',id).maybeSingle();
-  if(error||!entry||entry.status!=='proposed')return {ok:false,message:'Dieser Vorschlag ist nicht mehr offen.'};
-  if(!entry.project_id)return {ok:false,message:'Dieser Vorschlag hat kein Projekt.'};
-  const due=entry.metadata?.faellig||String(entry.occurred_at||'').slice(0,10)||null;
-  const res=await sb.from('isabella_tasks').insert({title:entry.title,project_id:entry.project_id,due_date:due,work_status:'not_started',
-    notes:entry.metadata?.quelle?'Quelle: '+entry.metadata.quelle:'',metadata:{source:'akte_pflege',memory_id:entry.id}}).select('id').single();
-  if(res.error)return {ok:false,message:'Die Aufgabe konnte nicht angelegt werden.'};
-  await sb.from('minds_work_memory').update({status:'confirmed',confirmed_at:new Date().toISOString(),updated_at:new Date().toISOString(),metadata:{...(entry.metadata||{}),task_id:res.data.id}}).eq('id',entry.id);
-  window.MINDS_BANDEJA?.changed?.();
+  // Karte und Vorschlag in einem Schritt in der Datenbank: tippen zwei Personen zugleich, entsteht nur eine Karte.
+  const r=await akteEntscheiden(id,'aufgabe');
+  if(!r.ok||r.schon)return r;
   void window.ISABELLA_SYNC_PULL_NOW?.();
-  return {ok:true,message:'Aufgabe angelegt: '+entry.title};
+  return {ok:true,message:'Als Aufgabe im Planner angelegt.'};
 }
 async function decideAkteEntry(id,decision){
   const result=await saveAkteDecision(id,decision);
@@ -359,12 +356,12 @@ function cockpitPflegeLine(state){
   return '<p class="cockpit-pflege"><b>KI, '+esc(when)+':</b> '+esc(run.zusammenfassung||(parts.length?'hat '+parts.join(', ')+' vorgeschlagen.':'nichts Relevantes im Neuen.'))+'</p>';
 }
 function cockpitSource(r){
-  const bits=[r.metadata?.thema,r.metadata?.quelle,r.metadata?.source==='isabella_akte_pflege'?'Vorschlag der KI':r.metadata?.source==='claude_connector'?'Claude':''].filter(Boolean);
+  const bits=[r.metadata?.thema,r.metadata?.quelle,r.metadata?.source==='isabella_akte_pflege'||r.metadata?.author_kind==='system'?'Vorschlag der KI':r.metadata?.source==='claude_connector'?'Claude':''].filter(Boolean);
   return bits.length?'<small>'+esc(bits.join(' · '))+'</small>':'';
 }
 // Why Isabella proposes it: her one-line reason and the exact passage of the source.
 function cockpitWhy(r){
-  const why=String(r.body||'').trim(),quote=String(r.metadata?.zitat||'').trim();
+  const why=String(r.body||'').trim(),quote=String(r.metadata?.zitat||r.metadata?.source_quote||'').trim();
   if(!why&&!quote)return '';
   return '<details class="cockpit-why"><summary>Warum</summary>'+(why?'<p>'+esc(why)+'</p>':'')+(quote?'<blockquote>'+esc(quote)+'</blockquote>':'')+'</details>';
 }

@@ -296,6 +296,23 @@ export function pruefeWoche(a, { seiten = [] } = {}) {
 }
 
 // ---------- Lesen (Dienst) ----------
+/**
+ * Warum ein Schritt nicht gelungen ist, als festes Wort (24.12.2026); dieselben Wörter wie in _shared/akte-pflege.mjs. Der Systemstatus
+ * zeigt sie. Nie die Meldung selbst: sie könnte aus einer Unterlage zitieren.
+ */
+export function grundWort(err) {
+  const m = String(err?.message ?? err ?? '');
+  if (/^modell_guthaben$/.test(m)) return 'model_credit';
+  if (/^modell_(429|503|529)$/.test(m)) return 'model_busy';
+  if (/^modell_5\d\d$/.test(m)) return 'model_down';
+  if (/^modell_unvollstaendig$/.test(m)) return 'model_incomplete';
+  if (/^modell_/.test(m)) return 'model_failed';
+  if (err instanceof SyntaxError || /^(antwort|seite_leer|seite_gekuerzt)$/.test(m)) return 'model_answer_unreadable';
+  if (/^(Timeout|Abort)Error$/.test(String(err?.name || '')) || /timed? ?out|aborted/i.test(m)) return 'timeout';
+  if (/^konflikt$/.test(m)) return 'conflict';
+  if (/^[a-zäöüß_]{3,40}: ?[A-Za-z0-9]{0,12}$/.test(m)) return 'database';
+  return 'unknown';
+}
 function muss(res, was) {
   if (res?.error) throw new Error(was + ': ' + String(res.error.code || res.error.message || 'fehler'));
   return res?.data;
@@ -567,10 +584,17 @@ async function einheitSeite(e, c) {
 const EINHEITEN = { datei: einheitDatei, liste: einheitListe, plan: einheitPlan, seite: einheitSeite, woche: einheitWoche };
 
 // Fehler einer Datei-Einheit: die Fassung bekommt einen Fehlversuch (zwei: übersprungen).
-async function fehlversuch(sb, p, e, err) {
-  if (e.art !== 'datei') return;
+// Nach zwei Fehlversuchen wird eine Unterlage übersprungen. Es zählt nur, was an ihr liegen kann (24.12.2026): Ist das Guthaben
+// aufgebraucht, OpenAI überlastet oder die Datenbank nicht da, kommt sie einfach wieder dran; fällt OpenAI aus oder läuft die Zeit
+// ab, zählt die ganze Nacht als ein Versuch. Vorher hätte eine einzige Nacht ohne Guthaben Unterlagen für immer ausgelassen.
+const NICHT_DIE_UNTERLAGE = new Set(['model_credit', 'model_busy', 'database', 'conflict']), EINMAL_JE_NACHT = new Set(['model_down', 'timeout']);
+// Die Nacht von 23 bis 6 Uhr ist eine Nacht: zwölf Stunden zurück ist immer derselbe Tag.
+const nachtVon = d => tagBerlin(new Date(d.getTime() - 12 * 36e5));
+async function fehlversuch(sb, p, e, err, jetzt) {
+  const grund = grundWort(err);
+  if (e.art !== 'datei' || NICHT_DIE_UNTERLAGE.has(grund)) return;
   await sb.rpc('office_wissen_pflege_quelle', { p_project: p.id, p_art: 'datei', p_ref: e.datei.file_id,
-    p_fassung: e.datei.fassung + '#f' + Date.now(), p_ergebnis: 'fehler', p_beitrag: null, p_hinweis: String(err?.message || err).slice(0, 200) });
+    p_fassung: e.datei.fassung + '#f' + (EINMAL_JE_NACHT.has(grund) ? nachtVon(jetzt) : Date.now()), p_ergebnis: 'fehler', p_beitrag: null, p_hinweis: String(err?.message || err).slice(0, 200) });
 }
 
 /**
@@ -626,8 +650,9 @@ export async function pflegeLauf({ sb, rufeModell, jetzt = () => new Date(), zei
           await EINHEITEN[e.art](e, { sb, p, regeln, jetzt: jetzt(), zahlen, rufe, log });
         } catch (err) {
           zaehle(zahlen, 'fehler');
+          zaehle(zahlen, 'grund_' + grundWort(err));
           log('wissen_pflege_einheit', e.art, String(err?.message || err).slice(0, 160));
-          try { await fehlversuch(sb, p, e, err); } catch { /* festhalten ist nicht wichtiger als weiterarbeiten */ }
+          try { await fehlversuch(sb, p, e, err, jetzt()); } catch { /* festhalten ist nicht wichtiger als weiterarbeiten */ }
           aktiv.delete(p.id);
         }
       }
@@ -638,6 +663,7 @@ export async function pflegeLauf({ sb, rufeModell, jetzt = () => new Date(), zei
   } catch (err) {
     status = 'fehler';
     fehler = String(err?.message || err).slice(0, 300);
+    zaehle(zahlen, 'grund_' + grundWort(err));
     log('wissen_pflege_lauf', fehler);
   }
   await sb.rpc('office_wissen_pflege_beenden', { p_lauf: lauf, p_status: status, p_zahlen: zahlen, p_fehler: fehler });
